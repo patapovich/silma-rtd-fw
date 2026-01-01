@@ -1,0 +1,7 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	RMW	P38:0x38D5	0x20	0x00	-	const	transmitter SSC off	the RL6432's order for panel_off steps 7-11 and sysclk_txoff steps 6-8; written with the keys of the first chip like every sequence here (README, "Step tables")	-	-	main	P38.D5	-	-
+2	RMW	P55:0x5573	0x40	0x00	-	const	transmitter LDO off	-	-	-	main	P55.73	-	-
+3	RMW	P55:0x5500	0xE0	0x00	-	const	bias, port A and port B power off	port B too: no step of this chip's power group puts it on, the PHY on does (ip/edp/edp_tx_rl6432.c)	-	-	main	P55.00	-	-
+4	RMW	P55:0x5526	0x80	0x80	-	const	port A weak pull-down on	-	-	-	main	P55.26	-	-
+5	RMW	P55:0x5536	0xC0	0x80	-	const	port B weak pull-down on, strong off	-	-	-	main	P55.36	-	-
+6	RMW	P55:0x5500	0x08	0x00	-	const	CMU off	clears the software flag CMU programmed, as panel_off step 11	-	-	main	P55.00	-	-

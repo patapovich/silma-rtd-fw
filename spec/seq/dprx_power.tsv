@@ -1,0 +1,12 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: chip power groups of the USB-C DP input (PWR_); writer chip_dp_pwr_up() of chip/rl6492/chip_dp.c, DP build only (make DP=1), C (never-write rule M1A.OTHERGROUPS, amendment M4.DPGRP); caller svc/svc_dp.c as soon as the kernel runs in run mode (the AUX side needs only this group)	the factory firmware powers these groups at about 570-600 ms of its boot with nothing attached	-	-	main	-	-	-
+2	W	P6F:0x6F27	-	0x01	-	const	USB-C group: block reset on, switches off	register row P6F.27 carries rule M1A.OTHERGROUPS: the firmware stage amends it for M4 (as the HDMI group was amended for M1b)	-	-	main	P6F.27	-	-
+3	W	P6F:0x6F27	-	0x11	-	const	USB-C group: weak power switch on	-	-	-	main	P6F.27	-	-
+4	POLL	P6F:0x6F27	0x40	0x40	10ms	const	USB-C group: wait for the weak power-good flag	the trace logs no reads; the poll mirrors the HDMI group order of rx_power; the 10 ms are counted on the millisecond tick (at least 10, at most 11 ms), not as a number of 5 us polls; timeout: error, group left in reset with its switches as written; the byte reads F0 after every boot of a DP build, and the reset bit is let go only after both flags rose	-	-	main	P6F.27	-	-
+5	W	P6F:0x6F27	-	0x31	-	const	USB-C group: strong power switch on	-	-	-	main	P6F.27	-	-
+6	POLL	P6F:0x6F27	0x80	0x80	10ms	const	USB-C group: wait for the strong power-good flag	timed like the weak flag's wait (millisecond tick, 10-11 ms); timeout: error, group left in reset with its switches as written; the byte reads F0 after every boot of a DP build, and the reset bit is let go only after both flags rose	-	-	main	P6F.27	-	-
+7	RMW	P00:0x00F0	0x04	0x04	-	const	release the analog isolation of the USB-C block	bit 2 of the isolation byte; the bit meaning rests on the register database text only	-	-	main	P00.F0	-	-
+8	W	P6F:0x6F27	-	0x30	-	const	USB-C group: block reset released	-	-	-	main	P6F.27	-	-
+9	NOTE	-	-	-	-	const	DP / USB3 PHY group: the HDMI receiver already powers it (rx_power steps 3-20); the DP input shares it	-	-	-	main	-	-	-
+10	NOTE	-	-	-	-	const	analog PHY power: the DP analog power and signal detect bits are already set by the HDMI path (value 0x30); the USB3 retimer bits 1:0 stay 0 (the board has no USB3 data path)	-	-	-	main	-	-	-
+11	NOTE	-	-	-	-	const	digital port D0 group (PWR_RXPORT_FIRST_GROUP): the factory firmware never writes it in 12 s; Silma never writes it either and shows a DP picture at every link rate and lane count	-	-	-	main	-	-	-
