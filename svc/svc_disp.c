@@ -1,0 +1,975 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Display path service: decides when the display path (ip/scaler, ip/dpll) changes; no register
+ * access of its own (INTERFACES L3: the only caller of the scaler and DPLL verbs). States:
+ * docs/disp_states.md (DS_* in svc/svc_disp_int.h). Boot: the panel free run of M1a
+ * (svc/svc_disp_boot.c). The receiver service talks to this one only through events: EV_IN_TIMING
+ * after it published svc_in, EV_IN_LOST, EV_IN_STABLE. A timing gets the plan of its policy
+ * decision (lib/mode_policy, lib/disp_plan: 1:1 or scaled into a panel window),
+ * the handover runs free run -> set-up -> frame sync -> clean frames -> picture; a loss holds the
+ * path black with the backlight on (mode change and loss = black picture with
+ * backlight on, the stream kept valid); the same timing again returns by the fast path without a
+ * DPLL change. The stream of a new plan goes to the panel service as data (svc_stream) with
+ * EV_DISP_STREAM; it answers EV_PNL_STREAM_OK. EV_DISP_SHOW tells it the picture is on. No
+ * interrupt part: the display watchdog acts in hardware, the monitor polls it.
+ */
+#include "ip/colour/srgb.h"
+#include "ip/dpll/dpll.h"
+#include "ip/measure/measure.h"
+#include "ip/scaler/scaler.h"
+#include "kernel/k.h"
+#include "lib/disp_plan.h"
+#include "lib/disp_tune.h"
+#include "lib/long_div.h"
+#include "lib/records.h"
+#include "lib/video_timing.h"
+#include "lib/xcopy.h" /* XDATA_COPY: design:xcopy */
+#include "panel/panel.h"
+#include "svc/svc.h"
+#include "lib/mode_policy.h" /* mode_policy_decide, POLICY_* */
+#include "svc/svc_disp_dbg.h"
+#include "svc/svc_disp_int.h"
+#include "svc/svc_hdmi_lab.h" /* svc_hdmi_ring_ev: LAB event ring, empty macro elsewhere */
+#include "svc/disp_timing.h"  /* DISP_STREAM_MS, DISP_BOOT_BG: spec/video/disp_timing.tsv */
+#include "svc/rx_timing.h"    /* GLITCH_CLEAN_TRIES: spec/video/rx_timing.tsv glitch_clean_tries */
+
+/*
+ * (spec/seq/disp_fsync.tsv steps 12-15): the FIFO flags must stay clean this
+ * many frames
+ */
+#define DISP_CLEAN_FRAMES 2u
+/* frames of slack on every frame-scaled wait (design:rx-rules bounded waits) */
+#define DISP_SLACK_FRAMES 1u
+/* frame time used before a timing is known (a 24 Hz frame, the longest M1b takes) */
+#define DISP_FRAME_MAX_MS 42u
+/* period of the monitor in DS_ACTIVE (design: 1 s monitor of faults and trips) */
+#define DISP_MON_MS 1000u
+/* a failed tune in HOLD is tried again after this long (return well inside B1b.5's 3 s) */
+#define DISP_RETRY_MS 500u
+/* a refused card that waits for the backlight looks for it this often */
+#define DISP_CARD_LOOK_MS 100u
+/*
+ * (spec/seq/meas_region.tsv step 7): input frames the region counts run before their
+ * pop (the factory firmware pops two input frames after the display count start)
+ */
+#define DISP_FINE_FRAMES 2u
+/* one whole display frame lies between two frame starts */
+#define DISP_TUNE_STARTS 2u
+STATIC_ASSERT(DISP_FINE_FRAMES == DISP_CLEAN_FRAMES, "one frame count serves both waits");
+
+STATIC_ASSERT(LAB_RING_EV_DISP + DS_QUIET < LAB_RING_SAT8, "every display state is a ring kind");
+
+static struct {
+	uint8_t state; /* DS_* */
+	uint8_t err;   /* last E_* of the display path */
+	bool planned;  /* plan and held timing belong together */
+	bool plan_due; /* DS_PLAN: the decision ended (E_OK); its plan, then its sync delay are due
+			*/
+	uint8_t aspect_set; /* aspect setting + 1 (design:aspect); 0 = POLICY_ASPECT_DEFAULT */
+	bool aspect_due;    /* the setting changed after the held plan: plan again before a show */
+	uint8_t tries;      /* fault clears left of a glitch return (DS_TUNE) */
+	bool setup_stale;   /* EV_IN_LOST or a FIFO hold since the set-up: write it again */
+	bool fine_due;      /* a new DPLL code of the plan waits for its fine tune */
+	int16_t fine_steps; /* N.F code steps of the fine tune */
+	struct disp_tune_in fine; /* counts and geometry of the fine tune */
+	/* frame-sync delay written, input clocks, 0 = none (info page); DS_PLAN: still to write */
+	uint32_t sync_clocks;
+	/* a new lock or mode (EV_IN_TIMING): the next show, or its refusal, posts the card */
+	bool card_due;
+	uint16_t frame_ms;             /* one input frame, ms, rounded up */
+	uint8_t starts;                /* DS_TUNE: display frame starts still to come */
+	uint16_t t_wait;               /* DS_TUNE: tick at the start of the frame wait */
+	struct svc_in_timing in;       /* timing of the plan */
+	struct policy_in pol_in;       /* svc_in as the policy sees it */
+	struct policy_panel pol_panel; /* panel geometry of the policy */
+	struct mode_decision dec;      /* decision of the plan */
+	struct disp_plan plan;
+	struct scale_sizes sz;  /* captured size and window size of a scaled plan */
+	struct scale_pass down; /* scale-down pass of a scaled plan */
+	struct scale_pass up;   /* scale-up pass of a scaled plan */
+	struct disp_panel_geom geom;
+	struct scaler_capture cap;
+	struct scaler_timing tm;
+	struct dp_link link;
+} XDATA disp;
+
+struct svc_disp_stream XDATA svc_stream;
+
+static void disp_go(uint8_t state, uint8_t err)
+{
+	disp.state = state;
+	disp.err = err;
+	disp_hr_state(state, err);
+	st_put8(ST_DISP_ERR, err);
+	/* LAB: the receiver event ring takes the display states too (an observer) */
+	svc_hdmi_ring_ev((uint8_t)(LAB_RING_EV_DISP + state), err, &disp.in.t);
+}
+
+/*
+ * free run + background in one write, then watchdog off (design:rx-rules watchdog order); a trip
+ * before that turned the OSD overlay off: svc_osd turns it on again for a shown page
+ */
+static void disp_hold_black(void)
+{
+	scaler_frame_sync(false);
+	scaler_watchdog_disarm();
+	scaler_double_buffer(false);
+	k_timer_stop(TMR_DISP);
+	k_post(SVC_OSD, EV_OSD_PARK);
+}
+
+/* one input frame in ms, rounded up; DISP_FRAME_MAX_MS while the clock is unknown */
+static uint16_t disp_frame_ms(const struct video_timing XDATA *t)
+{
+	uint32_t clocks = (uint32_t)t->h_total * t->v_total;
+
+	if (t->pixel_khz == 0u)
+		return DISP_FRAME_MAX_MS;
+	return (uint16_t)((clocks + t->pixel_khz - 1u) / t->pixel_khz);
+}
+
+/* the panel facts of the plan: active size and starts of the profile */
+static void disp_geom(void)
+{
+	disp.geom.width = panel.h_active;
+	disp.geom.height = panel.v_active;
+	disp.geom.h_start = panel.h_start;
+	disp.geom.v_start = panel.v_start;
+	disp.geom.v_sync = panel.v_sync;
+	disp.link.link_rate = panel.link_rate;
+	disp.link.lanes = panel.lanes;
+	disp.link.bpc = panel.bpc;
+	disp.link.tu_size_symbols = panel.tu_size_symbols;
+}
+
+/*
+ * the policy facts of svc_in and the panel profile: the AVI pixel repetition factor of svc_hdmi
+ * and its field check (design:interlace): an interlaced input is one field, shown only by bob
+ * (POLICY_BOB; else the policy refuses it, POLICY_REASON_INTERLACE)
+ */
+static void disp_policy_in(void)
+{
+	disp.pol_in.pixel_khz = disp.in.t.pixel_khz;
+	disp.pol_in.h_total = disp.in.t.h_total;
+	disp.pol_in.v_total = disp.in.t.v_total;
+	disp.pol_in.h_active = disp.in.t.h_active;
+	disp.pol_in.v_active = disp.in.t.v_active;
+	disp.pol_in.pixel_rep = disp.in.pixel_rep;
+	disp.pol_in.pic_aspect = disp.in.pic_aspect;
+	disp.pol_in.interlaced = false; /* if, no compare result bit (SDCC bit area) */
+	if (disp.in.field != SVC_FIELD_NONE)
+		disp.pol_in.interlaced = true;
+	disp.pol_in.bob = POLICY_BOB != 0u;
+	disp.pol_panel.width = panel.h_active;
+	disp.pol_panel.height = panel.v_active;
+	disp.pol_panel.dv_start = panel.v_start;
+}
+
+/*
+ * DS_PLAN: the policy decision of svc_in starts; it runs in steps, one per pass (EV_DISP_PLAN,
+ * design:mode-policy cost), so the other services run between them
+ */
+static void disp_plan_begin(void)
+{
+	XDATA_COPY(disp.in, svc_in);
+	disp.planned = false;
+	disp.plan_due = false;
+	disp.aspect_due = false; /* this plan takes the setting in use */
+	disp_go(DS_PLAN, E_OK);
+	disp_geom();
+	disp_policy_in();
+	mode_policy_start(&disp.pol_in, svc_disp_aspect(), &disp.pol_panel);
+	k_post(SVC_DISP, EV_DISP_PLAN);
+}
+
+/*
+ * the refused card of a new lock or mode (design:refusal-card), once the backlight is on: a source
+ * at power-on or one that woke the panel is refused in the dark, where nobody would see the card
+ *. The hold has no other timer; a loss ends the wait (disp_on_timer)
+ */
+static void disp_refused_card(void)
+{
+	if (!disp.card_due)
+		return;
+	if (!svc_panel_bl_lit()) {
+		k_timer_start(TMR_DISP, DISP_CARD_LOOK_MS);
+		return;
+	}
+	disp.card_due = false;
+	k_post(SVC_OSD, EV_OSD_UNSUPP);
+}
+
+/*
+ * the end of the decision (err: E_OK or E_POLICY), then its plan; false = no plan (the reason in
+ * disp.err, a policy refusal is E_POLICY with the policy reason in the HR plan field). The
+ * receiver stays ACTIVE either way (class policy-OOR). The 1:1 path gets disp_plan_1to1(), every
+ * other path disp_plan_scaled() (window, Dt of the decision). At N30 the decision is 1:1 with DH
+ * 2348 (verified tier, design:dh-rule: spec/video/disp_plan.tsv dh_policy), the DH the beta-2
+ * B1b.3 CRC was taken with.
+ */
+static bool disp_plan_in(uint8_t err)
+{
+	disp_hr_policy(&disp.dec);
+	/*
+	 * a new lock or mode the mode policy refused: the card that says so (design:refusal-card);
+	 * a plan the scaled path refuses later (disp_plan_scaled) posts no card
+	 */
+	if (err == E_POLICY)
+		disp_refused_card();
+	if (err == E_OK && disp.dec.path == POLICY_PATH_1TO1)
+		err = disp_plan_1to1(&disp.in.t, &disp.in.w, &disp.geom, disp.dec.dh, &disp.plan);
+	else if (err == E_OK)
+		err = disp_plan_scaled(&disp.in.t, &disp.in.w, &disp.geom, &disp.dec, &disp.plan);
+	if (err != E_OK) {
+		disp_go(DS_HOLD, err);
+		return false;
+	}
+	disp.frame_ms = disp_frame_ms(&disp.in.t);
+	disp.planned = true;
+	return true;
+}
+
+/*
+ * capture window of the plan; V start + V delay stays the measured start + 1 line
+ * (first 6 / 1, final 4 / 3); the measure
+ * gives the start one line before the auto-function start, so the sum is that start (key
+ * disp_plan.cap_v_auto_lead, 6 + 1 = 7). A start
+ * above the plan's V start gives delay 0, never a negative one (key
+ * P00.1C: -4 became 508 lines and the picture wrapped by a third of the frame)
+ */
+static void disp_capture(void)
+{
+	uint16_t v_first = disp.in.w.v_start + 1u;
+
+	disp.cap.h_start = disp.plan.cap_h_start;
+	disp.cap.h_delay = disp.plan.cap_h_delay;
+	disp.cap.width = disp.plan.width;
+	disp.cap.v_start = disp.plan.cap_v_start;
+	disp.cap.v_delay = 0u;
+	if (v_first > disp.plan.cap_v_start)
+		disp.cap.v_delay = (uint16_t)(v_first - disp.plan.cap_v_start);
+	disp.cap.height = disp.plan.height;
+	disp.cap.h_total = disp.in.t.h_total;
+	scaler_capture_window(&disp.cap);
+}
+
+/*
+ * display timing of the plan: the background is the whole panel, the active area the plan's
+ * window (the whole panel at 1:1, so both windows are the same there as in beta-2); both move
+ * down by the plan's dv_shift (disp_sync_delay(), the V rows of spec/seq/disp_timing.tsv
+ * steps 13-20 + dv_shift; 0 at 1:1)
+ */
+static void disp_timing(void)
+{
+	disp.tm.dh_total = disp.plan.dh_total;
+	disp.tm.h_sync = (uint8_t)panel.h_sync;
+	disp.tm.v_sync = (uint8_t)panel.v_sync;
+	disp.tm.bg.h_start = panel.h_start;
+	disp.tm.bg.width = panel.h_active;
+	disp.tm.bg.v_start = panel.v_start + disp.plan.dv_shift;
+	disp.tm.bg.height = panel.v_active;
+	disp.tm.act.h_start = disp.plan.disp_h_start;
+	disp.tm.act.width = disp.plan.win_w;
+	disp.tm.act.v_start = disp.plan.disp_v_start + disp.plan.dv_shift;
+	disp.tm.act.height = disp.plan.win_h;
+	disp.tm.wd_dv_total = disp.plan.wd_dv_total;
+	disp.tm.fr_dv_total = disp.plan.fr_dv_setup;
+	scaler_display_timing(&disp.tm);
+}
+
+/*
+ * a tune failed while the receiver keeps its lock: black, HOLD, a new tune after DISP_RETRY_MS.
+ * (F2, key P0_28): Pi display off / on keeps the TMDS clock, so neither
+ * EV_IN_LOST nor EV_IN_TIMING follows a watchdog trip and the hold had no exit (design:loss-return)
+ */
+static void disp_hold_retry(uint8_t err)
+{
+	disp_hold_black();
+	disp.tries = 0u;
+	if (err == E_FIFO) /* see disp_retune(): a FIFO fault needs the scaler set-up again */
+		disp.setup_stale = true;
+	disp_go(DS_HOLD, err);
+	k_timer_start(TMR_DISP, DISP_RETRY_MS);
+}
+
+/*
+ * the frame wait of DS_TUNE: two frame periods with two display frame starts in them (design:events
+ * "Frame waits"); the flag of a start before the wait is cleared here
+ */
+static void disp_frames_start(void)
+{
+	(void)scaler_frame_seen();
+	disp.starts = DISP_TUNE_STARTS;
+	disp.t_wait = k_now16();
+	k_timer_start(TMR_DISP, 0u);
+}
+
+/*
+ * EV_TIMER in DS_TUNE, every tick: true when the frame wait is over; without the frame starts it
+ * ends after one more frame by the clock
+ */
+static bool disp_frames_over(void)
+{
+	uint8_t frames = DISP_CLEAN_FRAMES;
+
+	if (disp.starts != 0u) {
+		if (scaler_frame_seen())
+			disp.starts--;
+		if (disp.starts != 0u)
+			frames = DISP_CLEAN_FRAMES + DISP_SLACK_FRAMES;
+	}
+	if ((uint16_t)(k_now16() - disp.t_wait) > disp.frame_ms * frames)
+		return true;
+	k_timer_start(TMR_DISP, 0u);
+	return false;
+}
+
+/* the clean-frame wait of DS_TUNE: flags cleared, clean frames waited for */
+static void disp_clean_wait(void)
+{
+	scaler_faults_clear();
+	scaler_dvs_clear();
+	if (scaler_dvs_seen()) { /* rule I4: the flag must read 0 after the clear */
+		disp_hold_retry(E_DVS);
+		return;
+	}
+	disp_frames_start();
+	if (COLOUR_SRGB_IMAGE)
+		k_post(SVC_SET, EV_SET_PICTURE); /* time for the tables of the preset sRGB */
+}
+
+/*
+ * DS_TUNE entry: frame sync on (background kept); the first tune of a new DPLL code starts the
+ * region counts of its fine tune (spec/seq/meas_region.tsv), every other one the clean frames
+ */
+static void disp_tune(void)
+{
+	disp_go(DS_TUNE, E_OK);
+	disp_hr_inc(HR_DISP_TUNES);
+	scaler_frame_sync(true);
+	if (disp.fine_due) {
+		measure_region_start();
+		disp_frames_start();
+		return;
+	}
+	disp_clean_wait();
+}
+
+/*
+ * the tune input from the counts read and the plan they were taken under, the tune math and the
+ * trim: HR_DISP_FINE_TRIM when the trim was written, HR_DISP_FINE_MATH when the math refused
+ */
+static uint8_t disp_fine_trim(void)
+{
+	disp.fine.in_h_total = disp.in.t.h_total;
+	disp.fine.in_v_total = disp.in.t.v_total;
+	disp.fine.in_h_active = disp.in.t.h_active;
+	disp.fine.in_v_active = disp.in.t.v_active;
+	disp.fine.dh_total = disp.plan.dh_total;
+	disp.fine.dv_total = disp.plan.dv_total;
+	disp.fine.win_w = disp.plan.win_w;
+	disp.fine.win_h = disp.plan.win_h;
+	disp.fine.code = dpll_code();
+	if (disp_tune_steps(&disp.fine, &disp.fine_steps) != E_OK)
+		return HR_DISP_FINE_MATH;
+	dpll_trim(disp.fine_steps);
+	return HR_DISP_FINE_TRIM;
+}
+
+/*
+ * the display clock fine tune of a new DPLL code, once per plan (design:display-path fine tune;
+ * spec/seq/dpll_plan.tsv steps 14-15): the two region counts of the frame-synced frames give the
+ * code steps that make one display frame one input frame less DISP_TUNE_LAST_SHORT display clocks
+ * (lib/disp_tune). A refused count or correction keeps the planned code (OF-M1B-FINETUNE in
+ * spec/open_facts.md: its error is the pixel clock's half-count bound). The HR block takes the
+ * result, the steps (0 unless the trim was written) and the code after.
+ */
+static void disp_fine(void)
+{
+	uint8_t res = HR_DISP_FINE_READ;
+
+	disp.fine_due = false;
+	disp.fine_steps = 0;
+	if (measure_region_read(&disp.fine.count_in, &disp.fine.count_disp) == E_OK)
+		res = disp_fine_trim();
+	disp_hr_fine(res, disp.fine_steps);
+	disp_hr_dpll(dpll_code());
+}
+
+/* DS_STREAM: the panel writes the stream of the plan; its answer is EV_PNL_STREAM_OK */
+static void disp_stream_post(void)
+{
+	disp_stream(&disp.plan, &disp.link, &svc_stream.s);
+	svc_stream.err = E_STREAM;
+	disp_go(DS_STREAM, E_OK);
+	k_post(SVC_PANEL, EV_DISP_STREAM);
+	k_timer_start(TMR_DISP, DISP_STREAM_MS);
+}
+
+/*
+ * EV_PNL_STREAM_OK in DS_STREAM, or its timer: the panel's error code decides. A refusal (DS_HOLD
+ * E_STREAM) keeps the set-up of the plan (scaler, DPLL) for disp_on_video(); planned is false, so
+ * every other event plans again
+ */
+static void disp_stream_end(void)
+{
+	if (svc_stream.err != E_OK) {
+		disp_hr_inc(HR_DISP_STREAM_FAILS);
+		disp.planned = false;
+		disp_go(DS_HOLD, svc_stream.err);
+		return;
+	}
+	disp_tune();
+}
+
+/* the scaler's field mode of the shown input (the sense follows the latch, interlace.md D4) */
+static uint8_t disp_field_mode(void)
+{
+	if (disp.in.field == SVC_FIELD_MAC)
+		return SCALER_FIELD_MAC;
+	if (disp.in.field == SVC_FIELD_CAPTURE)
+		return SCALER_FIELD_CAPTURE;
+	return SCALER_FIELD_OFF;
+}
+
+/*
+ * the scaling of the held plan: both passes from the captured size to the window (lib/disp_plan
+ * disp_scale_plan; at 1:1 every axis bypasses both passes, spec/seq/disp_bypass.tsv, else
+ * spec/seq/disp_scale.tsv)
+ */
+static uint8_t disp_scaling(void)
+{
+	uint8_t err;
+
+	disp.sz.in[SCALE_H] = disp.plan.width;
+	disp.sz.in[SCALE_V] = disp.plan.height;
+	disp.sz.out[SCALE_H] = disp.plan.win_w;
+	disp.sz.out[SCALE_V] = disp.plan.win_h;
+	err = disp_scale_plan(&disp.sz, &disp.down, &disp.up);
+	if (err != E_OK)
+		return err;
+	/* bob: the field offset in the V phase, then the compensation (design:interlace) */
+	if (POLICY_BOB && disp.in.field != SVC_FIELD_NONE) {
+		if (!disp_scale_bob(&disp.up))
+			return E_POLICY; /* the policy never plans a field without V scale-up */
+	}
+	scaler_scaling(&disp.down, &disp.up);
+	if (POLICY_BOB)
+		scaler_field(disp_field_mode());
+	disp_hr_scale(&disp.down, &disp.up);
+	return E_OK;
+}
+
+/* the held plan's sync delay into sync_clocks (disp_sync_delay() also moves its capture start) */
+static void disp_sync_calc(void)
+{
+	disp.sync_clocks = disp_sync_delay(&disp.plan, &disp.in.t, &disp.geom);
+}
+
+/*
+ * the scaler part of the set-up of the held plan: capture, scaling, the sync delay of
+ * disp_sync_calc(), totals
+ */
+static uint8_t disp_scaler_setup(void)
+{
+	uint8_t err;
+
+	disp_capture();
+	err = disp_scaling();
+	if (err == E_OK)
+		err = scaler_sync_delay(disp.sync_clocks);
+	if (err != E_OK)
+		disp.sync_clocks = 0u;
+	disp_timing();
+	disp.setup_stale = false;
+	return err;
+}
+
+/* DS_SETUP: everything at the free run, then the clock of the plan; the stream stays valid */
+static void disp_setup(void)
+{
+	uint8_t err;
+
+	disp_go(DS_SETUP, E_OK);
+	disp_hold_black();
+	err = disp_scaler_setup(); /* sync delay: the pass before (disp_on_plan()) */
+	disp_hr_plan(&disp.plan);
+	LDIV.n = disp.plan.dclk_hz; /* kHz by the long division (lib/long_div.h) */
+	LDIV.d = HZ_PER_KHZ;
+	long_div_far();
+	if (err == E_OK && dpll_set_khz_step(LDIV.q) != STEP_DONE)
+		err = E_PLAN_DPLL;
+	disp_hr_dpll(dpll_code());
+	if (err != E_OK) {
+		disp.planned = false;
+		disp_go(DS_HOLD, err);
+		return;
+	}
+	disp.fine_due = true;
+	disp_stream_post();
+}
+
+static void disp_on_timing(void); /* below: a new plan of the held input (aspect setting) */
+
+/*
+ * DS_ACTIVE entry: free-run total of the picture, watchdog armed, double buffers, background off
+ * (kept forced while the source AV mute is on)
+ */
+static void disp_show(void)
+{
+	/* an aspect setting that came during the set-up, park or hold: that plan is not shown */
+	if (disp.aspect_due) {
+		disp_on_timing();
+		return;
+	}
+	scaler_free_run_total(disp.plan.fr_dv_active);
+	svc_disp_pic_show(); /* range, sharpness, contrast, dither: before the watchdog is armed */
+	scaler_watchdog_arm();
+	scaler_double_buffer(true);
+	/* a source still in AV mute stays black after a park or tune (svc_in.avmute) */
+	scaler_background(svc_in.avmute);
+	disp.tries = 0u;
+	disp_go(DS_ACTIVE, E_OK);
+	disp_hr_time(HR_DISP_T_SHOW);
+	disp_hr_black(svc_in.avmute); /* HR2 black_ms closes unless muted (DEBUG hook) */
+	disp_hr_crc_arm();
+	k_post(SVC_PANEL, EV_DISP_SHOW);
+	if (disp.card_due) /* a new lock or mode change; glitch and tune re-shows post no card */
+		k_post(SVC_OSD, EV_OSD_SIGNAL);
+	disp.card_due = false;
+	svc_input_armed(); /* fault flags count as glitch triggers from now on */
+	k_timer_start(TMR_DISP, DISP_MON_MS);
+}
+
+/*
+ * EV_TIMER in DS_TUNE: the frames are over; a DVS seen and no fault = clean. A glitch return
+ * clears the faults again while tries are left (design:glitch-return, reference build glitch
+ * ride-through step), then the hold retry runs the same-plan fast path
+ */
+static void disp_tune_end(void)
+{
+	uint8_t faults;
+
+	if (disp.fine_due) { /* the region counts are over: fine tune, then the clean frames */
+		disp_fine();
+		disp_clean_wait();
+		return;
+	}
+	faults = scaler_faults();
+	disp_hr_faults(faults);
+	if (!scaler_dvs_seen()) {
+		disp_hold_retry(E_DVS);
+	} else if (faults != SCALER_FAULT_NONE && disp.tries) {
+		disp.tries--;
+		disp_tune();
+	} else if (faults != SCALER_FAULT_NONE) {
+		disp_hold_retry(E_FIFO);
+	} else {
+		disp_show();
+	}
+}
+
+/* EV_TIMER in DS_ACTIVE: faults and watchdog trips; a trip runs the fast path again */
+static void disp_monitor(void)
+{
+	disp_hr_faults(scaler_faults());
+	disp_hr_crc_copy();
+	if (scaler_watchdog_tripped()) {
+		disp_hr_inc(HR_DISP_TRIPS);
+		disp_hold_black();
+		disp_tune();
+		return;
+	}
+	k_timer_start(TMR_DISP, DISP_MON_MS);
+}
+
+/*
+ * the same plan again, without a DPLL or stream write; a stale set-up is written first.
+ * After EV_IN_LOST the receiver has run its active-window measure (spec/seq/rx_measure.tsv
+ * steps 35-47, key P00.1E and the auto function), which shares the capture path.
+ * (b1b5_offon_ff, HR disp_tunes 10, faults 0x01 FIFO on every tune after the
+ * re-measure; the hold retry without a re-measure returned 10 of 10 in beta-1). A FIFO hold is
+ * stale too: (N60 quiet, key P00.02 fault flags: HOLD E_FIFO for ~4 min,
+ * disp_tunes 20 -> 255 on hold retries without the set-up; only a return with the set-up brought
+ * the picture back)
+ */
+static void disp_retune(void)
+{
+	uint8_t err = E_OK;
+
+	if (disp.setup_stale) {
+		disp_sync_calc();
+		err = disp_scaler_setup();
+	}
+	if (err != E_OK) {
+		disp.planned = false;
+		disp_go(DS_HOLD, err);
+		return;
+	}
+	disp_tune();
+}
+
+/* EV_IN_TIMING of the held plan after a loss: black, then the same plan again (disp_retune()) */
+static void disp_return(void)
+{
+	disp_hr_inc(HR_DISP_RETURNS);
+	disp_hr_time(HR_DISP_T_BACK);
+	disp_hold_black();
+	disp_retune();
+}
+
+static void disp_on_lost(void);
+
+/*
+ * EV_IN_TIMING: the same timing at the same line rate (and the same AVI picture aspect,
+ * design:aspect) returns without a DPLL or stream write (fast path); another one is a stream
+ * update: new plan, DPLL in place, stream, no link training (design:boot-fast-path, design:rx-rules
+ * state never-write). N30 and N60 differ only in the line rate, so
+ * video_timing_same() alone took the fast path on a rate change
+ */
+static void disp_on_timing(void)
+{
+	/*
+	 * the DP receiver refused the input: black, and the card with its reason, no plan. Asked
+	 * first: the timing may be the held one, now on a link too slow for it
+	 */
+	if (svc_input_refused(&disp.dec) != 0u) {
+		disp_on_lost();
+		disp.planned = false;
+		disp.aspect_due = false;
+		(void)disp_plan_in(E_POLICY);
+		return;
+	}
+	/* planned read where used, not kept: a bool local took internal RAM (DEBUG LAB link) */
+	if (disp.state == DS_HOLD && disp.planned && !disp.aspect_due &&
+	    disp.in.pic_aspect == svc_in.pic_aspect &&
+	    video_timing_same_rate(&svc_in.t, &disp.in.t)) {
+		disp_return();
+		return;
+	}
+	if (disp.planned)
+		disp_hr_inc(HR_DISP_UPDATES);
+	disp_plan_begin();
+}
+
+/*
+ * EV_DISP_PLAN: the next step of the decision of DS_PLAN; after its end the plan, the sync delay
+ * and the set-up, each in a pass of its own (design:mode-policy cost: one long service event each;
+ * the delay's long divisions took 1.4 of the set-up's 4.6 ms, emu2 release N30). After a loss
+ * (state) nothing; a new timing has started a new decision. E_ORDER (another decision or another
+ * work arena user changed its values: svc_dp in DP builds, the updater) starts it again. A
+ * refusal holds at once.
+ */
+static void disp_on_plan(void)
+{
+	uint8_t err;
+
+	if (disp.state != DS_PLAN)
+		return;
+	if (disp.planned) {
+		if (disp.plan_due) {
+			disp_sync_calc();
+			disp.plan_due = false;
+			k_post(SVC_DISP, EV_DISP_PLAN);
+			return;
+		}
+		disp_setup();
+		return;
+	}
+	if (disp.plan_due) {
+		if (!disp_plan_in(E_OK))
+			return;
+	} else {
+		err = mode_policy_step(&disp.dec);
+		if (err == E_ORDER) {
+			disp_plan_begin();
+			return;
+		}
+		if (err == E_OK) {
+			disp.plan_due = true;
+		} else if (err != POLICY_MORE) {
+			(void)disp_plan_in(err);
+			return;
+		}
+	}
+	k_post(SVC_DISP, EV_DISP_PLAN);
+}
+
+/*
+ * EV_IN_TIMING of the receiver: a new lock or a mode change, the only source of the signal card
+ * (spec/osd/STYLE.md "Signal card"); a panel recovery (disp_on_video) or a glitch return does not
+ * set it
+ */
+static void disp_on_new_timing(void)
+{
+	disp.card_due = true;
+	disp_on_timing();
+}
+
+/*
+ * EV_PNL_VIDEO: the panel's video runs again. A plan whose stream it refused (DS_HOLD E_STREAM,
+ * planned false) had no exit: the receiver stays locked and sends no new EV_IN_TIMING. A C5 03
+ * with the source on lets the receiver lock before the panel's video-on sequence; the plan's stream
+ * then gets E_STREAM and the display stays black (spec/seq/edptx_stream.tsv step 15: a
+ * refused stream gets one recovery, run 20261211T120414 b1b1_active:
+ * DS_HOLD 0x23, rx LOCKED E_OK, P0_28 = A3). svc_in still holds the locked timing: EV_IN_LOST
+ * clears disp.err to E_OK, a new decision leaves DS_HOLD. So in DS_HOLD E_STREAM the set-up of
+ * the refused plan is in place and only its stream is due (spec/seq/disp_stream_update.tsv step
+ * 16), unless a panel bring-up wrote its boot timing and clock since (setup_stale: the whole plan
+ * again, as before). A cold boot measures the input before the panel's video (panel VCC at T6;
+ * the boot timing and clock run at ~60 ms), and the whole plan again cost ~45 ms there
+ * (bl-166 N30 release, measure 614 ms, video 743, frame sync 792).
+ */
+static void disp_on_video(void)
+{
+	if (disp.state != DS_HOLD || disp.err != E_STREAM)
+		return;
+	if (disp.setup_stale) {
+		disp_on_timing();
+		return;
+	}
+	disp.planned = true;
+	disp_stream_post();
+}
+
+/*
+ * EV_PNL_STREAM_OK: the answer in DS_STREAM; a late one after the DISP_STREAM_MS wait (DS_HOLD
+ * E_STREAM) that says the panel took the stream sets the plan up again like EV_PNL_VIDEO, so
+ * the hold always ends when the panel can take a stream (a refusal ends at the next PS_VIDEO
+ * entry, a late acceptance here). See spec/seq/disp_stream_update.tsv step 16;
+ * (see k_timer_start: a wait that expired before the panel answered left DS_HOLD
+ * E_STREAM with the panel in PS_VIDEO)
+ */
+static void disp_on_stream_ok(void)
+{
+	if (disp.state == DS_STREAM)
+		disp_stream_end();
+	else if (svc_stream.err == E_OK)
+		disp_on_video();
+}
+
+/* EV_IN_GLITCH / EV_IN_QUIET: park black (no PHY, DPLL, geometry or stream write) */
+static void disp_on_glitch(uint8_t state)
+{
+	if (disp.state != DS_ACTIVE && disp.state != DS_TUNE)
+		return;
+	disp_hold_black();
+	disp_hr_black(true); /* every park opens the HR2 black period (DEBUG hook) */
+	disp_go(state, E_OK);
+}
+
+/*
+ * EV_IN_AVMUTE, the source AV mute started or ended (svc_in.avmute; the AV mute rows of
+ * spec/seq/rx_pkt_watch.tsv): the background only. In the other states the picture is not shown;
+ * disp_show() takes svc_in.avmute when it shows it.
+ */
+static void disp_on_avmute(void)
+{
+	if (disp.state != DS_ACTIVE)
+		return;
+	scaler_background(svc_in.avmute);
+	disp_hr_black(svc_in.avmute);
+}
+
+/*
+ * EV_IN_RESUME / EV_IN_SHOW: stored plan again, frame sync, clean frames (design:glitch-return). A
+ * picture that a tune showed before the receiver's return (the park came in DS_HOLD) stays: its
+ * arm found the receiver outside RXS_LOCKED, so it is armed again here
+ */
+static void disp_on_resume(void)
+{
+	if (disp.state == DS_ACTIVE)
+		svc_input_armed();
+	if (disp.state != DS_GLITCH && disp.state != DS_QUIET)
+		return;
+	disp_hr_inc(HR_DISP_RETURNS);
+	disp_hr_time(HR_DISP_T_BACK);
+	disp.tries = GLITCH_CLEAN_TRIES;
+	disp_tune();
+}
+
+/* EV_IN_LOST: black at once, plan, DPLL, display totals and stream unchanged, backlight on */
+static void disp_on_lost(void)
+{
+	disp.err = E_OK; /* no tune retry after a real loss: the return is EV_IN_TIMING */
+	disp.setup_stale = true;
+	disp.sync_clocks = 0u; /* the info page shows no delay without a picture */
+	/*
+	 * the panel's answer to a new stream is not awaited any more, or a plan was not set up yet:
+	 * the return plans again
+	 */
+	if (disp.state == DS_STREAM || disp.state == DS_PLAN)
+		disp.planned = false;
+	if (disp.state == DS_FREERUN || disp.state == DS_HOLD)
+		return;
+	disp_hold_black();
+	disp_hr_inc(HR_DISP_LOSSES);
+	disp_hr_time(HR_DISP_T_LOSS);
+	disp_go(DS_HOLD, E_OK);
+}
+
+/* EV_TIMER: the frame wait of the state is over */
+static void disp_on_timer(void)
+{
+	if (disp.state == DS_STREAM)
+		disp_stream_end();
+	else if (disp.state == DS_TUNE && disp_frames_over())
+		disp_tune_end();
+	else if (disp.state == DS_ACTIVE)
+		disp_monitor();
+	else if (disp.state == DS_HOLD && disp.err != E_OK && disp.planned) /* disp_hold_retry() */
+		disp_retune();
+	else if (disp.state == DS_HOLD && disp.err == E_POLICY)
+		disp_refused_card();
+}
+
+/*
+ * The receiver events (svc_hdmi): a new timing, the loss, the glitch class and the level-2 re-set
+ * of the link-quality monitor park and return the picture (design:link-watch, design:glitch).
+ * EV_IN_STABLE needs nothing: free run and hold already show the background.
+ */
+static void disp_on_input(uint8_t ev)
+{
+	if (ev == EV_IN_AVMUTE)
+		disp_on_avmute();
+	else if (ev == EV_IN_TIMING)
+		disp_on_new_timing();
+	else if (ev == EV_IN_LOST)
+		disp_on_lost();
+	else if (ev == EV_IN_GLITCH && svc_input_glitch_old() == 0u)
+		disp_on_glitch(DS_GLITCH);
+	else if (ev == EV_IN_QUIET)
+		disp_on_glitch(DS_QUIET);
+	else if (ev == EV_IN_RESUME || ev == EV_IN_SHOW)
+		disp_on_resume();
+}
+
+/*
+ * EV_DISP_ASPECT (design:aspect): a shown or tuning picture is planned again now from the held
+ * input timing through the stream-update path of disp_on_timing() (DPLL in place, stream, no link
+ * training, the receiver untouched); a plan in set-up, parked or held is planned again before it
+ * is shown (disp_show()) or at its return (the fast path is closed); a plan that failed in a
+ * hold with the input still locked (err set; a loss clears it) is tried again with the new
+ * setting; without a plan the next timing takes the setting
+ */
+static void disp_on_aspect(void)
+{
+	if (disp.state == DS_PLAN) { /* decision steps or a plan not set up: again, new setting */
+		disp.planned = false;
+		disp_on_timing();
+		return;
+	}
+	/* one read of planned: a second read took an internal RAM temporary (DEBUG LAB link) */
+	if (!disp.planned) {
+		/* a plan the last setting could not make: the locked input sends no new timing */
+		if (disp.state == DS_HOLD && disp.err != E_OK)
+			disp_on_timing();
+		return;
+	}
+	if (disp.state == DS_ACTIVE || disp.state == DS_TUNE) {
+		disp_on_timing();
+		return;
+	}
+	disp.aspect_due = true;
+}
+
+uint8_t svc_disp_aspect_set(uint8_t id) BANKED
+{
+	if (id >= POLICY_ASPECT_COUNT)
+		return E_ARG;
+	if (id != svc_disp_aspect()) {
+		disp.aspect_set = (uint8_t)(id + 1u);
+		k_post(SVC_DISP, EV_DISP_ASPECT);
+	}
+	return E_OK;
+}
+
+/*
+ * No EV_START reaches the display service at boot (kernel/init.c), so the zero of the cleared
+ * memory stands for the default: aspect_emu.py k1080c planned Full while
+ * the setting was kept in a byte that only EV_START set
+ */
+uint8_t svc_disp_aspect(void) BANKED
+{
+	if (!disp.aspect_set)
+		return POLICY_ASPECT_DEFAULT;
+	return (uint8_t)(disp.aspect_set - 1u);
+}
+
+bool svc_disp_shown(void) BANKED
+{
+	return disp.state == DS_ACTIVE;
+}
+
+uint32_t svc_disp_sync_clocks(void) BANKED
+{
+	return disp.sync_clocks;
+}
+
+const struct mode_decision XDATA *svc_disp_refusal(void) BANKED
+{
+	return &disp.dec;
+}
+
+bool svc_disp_oor_card(void) BANKED
+{
+	/* an input the display path refused has its own card and facts (DP builds) */
+	if (disp.err != E_OK || !svc_panel_bl_lit())
+		return false;
+	disp.dec.reason = POLICY_REASON_BAND;
+	disp.dec.unit = POLICY_UNIT_NONE;
+	k_post(SVC_OSD, EV_OSD_UNSUPP);
+	return true;
+}
+
+/**
+ * svc_disp_run() - event entry of the display path service
+ * @ev: EV_START, EV_TIMER, EV_DISP_BOOT_TIMING / _CLOCK (panel boot, answered with EV_STEP),
+ *      EV_IN_STABLE, EV_IN_TIMING, EV_IN_LOST, EV_IN_GLITCH / _RESUME, EV_IN_QUIET / _SHOW,
+ *      EV_IN_AVMUTE (receiver; kernel/k.h), EV_PNL_STREAM_OK, EV_PNL_VIDEO (panel),
+ *      EV_DISP_ASPECT (svc_disp_aspect_set()), EV_DISP_PLAN (its own: the next decision step)
+ *
+ * Context: main (kernel dispatch); no wait, every frame wait is the timer TMR_DISP.
+ */
+void svc_disp_run(uint8_t ev) BANKED
+{
+	switch (ev) {
+	case EV_START:
+		disp.planned = false;
+		disp.card_due = false;
+		disp.aspect_due = false;
+		disp_go(DS_FREERUN, E_OK);
+		break;
+	case EV_DISP_BOOT_TIMING:
+		scaler_display_init();   /* display free run, after the AUX init, before the CMU */
+		disp.setup_stale = true; /* and the DPLL next: a held plan's set-up is gone */
+		k_post(SVC_PANEL, EV_STEP);
+		break;
+	case EV_DISP_BOOT_CLOCK:
+		disp_boot_clock(); /* the DPLL off and on at the panel clock */
+		/* then the black background and the display CRC restart */
+		scaler_background_colour(DISP_BOOT_BG, DISP_BOOT_BG, DISP_BOOT_BG);
+		(void)scaler_crc_start(SCALER_CRC_DISPLAY);
+		k_post(SVC_PANEL, EV_STEP);
+		break;
+	case EV_PNL_STREAM_OK:
+		disp_on_stream_ok();
+		break;
+	case EV_PNL_VIDEO:
+		disp_on_video();
+		break;
+	case EV_DISP_ASPECT:
+		disp_on_aspect();
+		break;
+	case EV_DISP_PLAN:
+		disp_on_plan();
+		break;
+	case EV_TIMER:
+		disp_on_timer();
+		break;
+	default: /* EV_IN_*: the receiver events */
+		disp_on_input(ev);
+		break;
+	}
+}

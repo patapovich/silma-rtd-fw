@@ -1,0 +1,26 @@
+# Luma form of an RGB picture for the display sharpness block (OF-COLOUR-SHP-LUMA, design:colour "Sharpness").
+# ip/colour/colour_luma.h is generated from it (tools/gen_consts.py). Full-range BT.709 there and back: the RGB to
+# YCbCr conversion of the capture side (P00.9C / P00.9D) puts Y on the lane the block peaks, the YCbCr to RGB block
+# behind it (P14.A1) computes R = Y + k13 Cr, G = Y - k22 Cb - k23 Cr, B = Y + k32 Cb. Values computed here.
+name	value	unit	meaning
+scale	10000	-	scale of the luma weights below
+kr	2126	-	weight of red in luma, in 1 / scale (0.2126); green carries the rest
+kb	722	-	weight of blue in luma, in 1 / scale (0.0722)
+one	8192	-	coefficient code of 1.0 in both conversions
+neg_base	524288	-	a negative coefficient of the first conversion is stored as neg_base minus its size
+coef_hi_shift	11	-	right shift of a coefficient code for its high byte (bits 11 up)
+coef_lo_shift	3	-	right shift of a coefficient code for its middle / low byte (bits 10:3)
+coef_rest_max	7	-	the three bits below the middle byte, sent last, two coefficients in a byte
+coef_rest_shift	4	-	left shift of the first coefficient of such a pair
+y_r	expr:(kr * one * 2 + scale) / (scale * 2)	-	Y from red (1742)
+y_b	expr:(kb * one * 2 + scale) / (scale * 2)	-	Y from blue (591)
+y_g	expr:one - y_r - y_b	-	Y from green (5859)
+half	expr:one / 2	-	Cb from blue and Cr from red (4096)
+cb_r_mag	expr:(kr * one + (scale - kb)) / ((scale - kb) * 2)	-	size of the negative Cb from red (939)
+cb_g_mag	expr:half - cb_r_mag	-	size of the negative Cb from green (3157)
+cr_b_mag	expr:(kb * one + (scale - kr)) / ((scale - kr) * 2)	-	size of the negative Cr from blue (376)
+cr_g_mag	expr:half - cr_b_mag	-	size of the negative Cr from green (3720)
+k13	expr:((scale - kr) * one * 4 + scale) / (scale * 2)	-	red from Cr, second conversion (12901)
+k32	expr:((scale - kb) * one * 4 + scale) / (scale * 2)	-	blue from Cb (15201)
+k22	expr:((kb * k32 * 2 + (scale - kr - kb)) / ((scale - kr - kb) * 2))	-	size of the negative green from Cb (1535)
+k23	expr:((kr * k13 * 2 + (scale - kr - kb)) / ((scale - kr - kb) * 2))	-	size of the negative green from Cr (3835)

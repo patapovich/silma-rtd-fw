@@ -1,0 +1,25 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	block: the line-in converter (spec/audio/README.md S13); writers ip/audio/audio_linein.c, the board's pin file, ip/hdmi_rx/mac_audio_play.c	-	-	-	const	-	boards with linein among their inputs only: none exists, nothing of it has run on a chip (OF-AUD-LINEIN)	-	-	main	-	-	-
+2	NOTE	verb audio_linein(1)	-	-	-	const	-	in the set-up of the receiver side: volume 0, DAC powered	-	-	main	-	-	-
+3	W	P10:0x102A	-	0x03	-	const	pin 69 = audio line-in L	-	-	-	main	P10.2A.fn	-	-
+4	W	P10:0x102B	-	0x03	-	const	pin 70 = audio line-in R	-	-	-	main	P10.2B.fn	-	-
+5	RMW	P06:0x06B4	0xCC	0x48	-	const	AUDIO_AD_CTRL: no loop-back, high-pass filter, zero detect function 2	-	-	-	main	P06.B4	-	-
+6	RMW	P06:0x06B0	0xC0	0xC0	-	const	AUDIO_AD_PWR: converter on	-	-	-	main	P06.B0	-	-
+7	RMW	P06:0x06C0	0x03	0x03	-	const	AUDIO_DAC_PWR: bias and common mode	on already with the DAC	-	-	main	P06.C0	-	-
+8	RMW	P06:0x06B2	0x38	0x38	-	const	AUDIO_AD_CTRL0: offset cancellation and its clock	-	-	-	main	P06.B2	-	-
+9	RMW	P06:0x06B3	0x77	0x77	-	const	AUDIO_AD_FE_GAIN: -5 dB, both channels	-	-	-	main	P06.B3	-	-
+10	RMW	P06:0x06B0	0x01	0x01	-	const	AUDIO_AD_PWR.inbuf_bypass = 1	-	-	-	main	P06.B0.inbuf_bypass	-	-
+11	RMW	P06:0x06B6	0x3F	0x17	-	const	AUDIO_AD_GAIN_L.ad_gain_l = 0 dB	-	-	-	main	P06.B6.ad_gain_l	-	-
+12	RMW	P06:0x06B7	0x3F	0x17	-	const	AUDIO_AD_GAIN_R.ad_gain_r = 0 dB	-	-	-	main	P06.B7.ad_gain_r	-	-
+13	RMW	P06:0x06B6	0x80	0x80	-	const	AUDIO_AD_GAIN_L.ad_gain_db = 1: both gains take effect	-	-	-	main	P06.B6.ad_gain_db	-	-
+14	W	P06:0x06B5	-	0x00	-	const	AUDIO_AD_MUTE: converter not muted, no boost	last of the converter: the reference has it before the gains	-	-	main	P06.B5	-	-
+15	RMW	P06:0x06D1	0x08	0x08	-	const	AUDIO_DA_MUTE.dac_pcm_insel = 1: the converter	-	-	-	main	P06.D1.dac_pcm_insel	-	-
+16	RMW	P6F:0x6F01	0x07	0x06	-	const	AUDIO_DAC_SRC.src = 6: line-in	-	-	-	main	P6F.01.src	-	-
+17	RMW	P08:0x08A0	0x40	0x40	-	const	AUDIO_DVC_CTRL.aud_cnt_disable = 1	-	-	-	main	P08.A0.aud_cnt_disable	-	-
+18	RMW	P08:0x08A0	0x40	0x00	-	const	AUDIO_DVC_CTRL.aud_cnt_disable = 0: the ramp counter starts anew	-	-	-	main	P08.A0.aud_cnt_disable	-	-
+19	NOTE	verb hdmirx_audio_linein: the steps of hdmirx_audio_gen (rx_audio_play.tsv), then	-	-	-	const	-	the converter needs the 48 kHz clock of the audio PLL	-	-	main	-	-	-
+20	PORT	P02:0x02C9/0x02CA[03]	0x5F	0x00	-	const	HDMIRX_P_AUD_FIFO_CTRL: generator and FIFO outputs off	-	-	-	main	P02.CA[03]	-	-
+21	NOTE	verb audio_linein(0): audio_dvc_init (audio_out.tsv), then	-	-	-	const	-	before a stream or the generator plays, in power saving and with the output off; nothing plays	-	-	main	-	-	-
+22	RMW	P06:0x06D1	0x08	0x00	-	const	AUDIO_DA_MUTE.dac_pcm_insel = 0: the volume block	-	-	-	main	P06.D1.dac_pcm_insel	-	-
+23	RMW	P06:0x06B5	0xC0	0xC0	-	const	AUDIO_AD_MUTE: converter muted	the reset state	-	-	main	P06.B5	-	-
+24	RMW	P06:0x06B0	0xC1	0x00	-	const	AUDIO_AD_PWR: converter off	bias and common mode belong to the DAC	-	-	main	P06.B0	-	-

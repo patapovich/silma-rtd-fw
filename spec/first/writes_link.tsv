@@ -1,0 +1,44 @@
+# What the link look (spec/first.md "The link look") writes besides the rows of writes.tsv, writes_core.tsv and writes_look.tsv, in the same form.
+# No row lets the backlight on. The main link carries the training patterns and the idle pattern, never a picture.
+chip	target	values	reason
+rl6432	P9D:0x9DA4	80	AUX request: native write; only first_link_request() has it, with the addresses of the next rows
+rl6432	P9D:0x9DA5	01 06	DPCD address bits 15:8 of the link configuration (100-10A) and of the power state (600)
+rl6432	P9D:0x9DA6	00 01 02 03 07 0A 10	DPCD address bits 7:0: 600, 100, 101, 102, 103, 107, 10A written; 100, 200, 210 read
+rl6432	P9D:0x9DA7	00 03 04 0F	length - 1
+rl6432	P9D:0x9DA8	-	data of those writes; the levels of DPCD 103-106 are the ones the panel asks for
+rl6432	P38:0x3880	-	no P / N swap (bits 3:0, the rest as read)
+rl6432	P38:0x3883	23	lanes 3 and 2 of this board
+rl6432	P38:0x3884	01	lanes 1 and 0 of this board
+rl6432	P38:0x3885	-	training pattern on, lane delays
+rl6432	P38:0x3886	-	lane delays (bits 7:2, the rest as read)
+rl6432	P38:0x3888	-	training pattern 1 or 2, scrambler seed, 8-bit interface
+rl6432	P38:0x3889	-	scrambler and eDP mode (bits 6:3 and 1, the rest as read)
+rl6432	P38:0x388E	00 0F	lane outputs off, on
+rl6432	P38:0x3891	-	digital PHY reset (bit 0, the rest as read)
+rl6432	P38:0x38D5	-	link clock: watchdog, spread (bits 7:3, the rest as read)
+rl6432	P38:0x38D6	-	link clock: no manual value (single bit, the rest as read)
+rl6432	P38:0x38DD	83 85	link clock N of 1.62 and 2.7 Gb/s
+rl6432	P38:0x38DE	49 A4	link clock N.F of 1.62 and 2.7 Gb/s
+rl6432	P38:0x38DF	27 97	link clock F of 1.62 and 2.7 Gb/s
+rl6432	P38:0x38E1	01	spread: period, high byte
+rl6432	P38:0x38E2	C0	spread: period, low byte
+rl6432	P38:0x38E3	00	spread: step, high byte
+rl6432	P38:0x38E4	0A	spread: step, low byte, as the factory firmware has it
+rl6432	P55:0x5500	-	link clock, lane and bias supplies (bits 7:5 and 3, the rest as read)
+rl6432	P55:0x5501	-	common mode 1.0 V (bits 4:0, the rest as read)
+rl6432	P55:0x5502	-	bias current (bits 3:0, the rest as read)
+rl6432	P55:0x5503,0x550E,0x550F,0x555D,0x5570,0x5572	-	link clock loop, the fields of spec/seq/dptx_cmu.tsv (the rest as read)
+rl6432	P55:0x550D	FE	link clock loop
+rl6432	P55:0x5526,0x5536	-	lane pull-downs (bits 7:6, the rest as read)
+rl6432	P55:0x5550,0x5551,0x5552,0x5553	-	no pre-emphasis (bits 4:0, the rest as read)
+rl6432	P55:0x5556	FF	lane drivers at double current
+rl6432	P55:0x5557,0x5558	22	lane currents, as the factory firmware has them
+rl6432	P55:0x5561	-	termination select (bits 3:0, the rest as read)
+rl6432	P55:0x5562,0x5563	88	termination, nominal
+rl6432	P55:0x5573	-	link clock from the crystal, its supply (bits 7, 6 and 0, the rest as read)
+rl6432	P9C:0x9C00	-	four lanes (bits 7:4, the rest as read)
+rl6432	P9C:0x9C01	-	idle pattern (bits 7:4 and 1:0); no row or code sets video
+rl6432	P9C:0x9C0D	-	scrambler reset at blank start (bit 4, the rest as read)
+rl6432	P9C:0x9C10	-	lane FIFO restart (bit 7, the rest as read)
+rl6432	P9C:0x9C13	1B	lane order
+rl6432	P9C:0x9CA0	-	four lanes, enhanced framing (bits 2:0, the rest as read)

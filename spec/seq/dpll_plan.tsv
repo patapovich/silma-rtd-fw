@@ -1,0 +1,28 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: display PLL (DTG_DPLL_); writer ip/dpll/dpll_nf.c	verbs: dpll_set_khz_step, dpll_trim; one table never crosses a block (L7)	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	verb dpll_set_khz_step	the steps below up to the next verb note	-	-	main	-	-	-
+3	W	P01:0x01CA	-	0x00	-	const	DTG_DPLL_SSC = 0x00 (byte 0x0 OFF, sscg_en 0, down_spread_mode 0, sscg_tbase_cal_en 0, sscg_mod_rate 0, sscg_tbase_cal_done 0): display PLL spread spectrum control (M1a row)	written by the verb after step 12 (after the N.F apply), as in the boot clock (display_freerun step 47); the value is what this row fixes, not the place. The factory firmware writes it 21 ms before its plan, when its capture is set up (emulator run at N30); the end state is the same	-	-	main	P01.CA	-	-
+4	NOTE	-	-	-	-	const	DPLL plan values for a display clock DCLK (computed, the writes follow)	post divider p from 16 x DCLK: <= 600 MHz -> 3, <= 1200 -> 2, <= 2400 -> 1, <= 4800 -> 0; N.F = 2^(p + 1) x DCLK / 14.318 MHz; written code = N.F - 0x200000; bias / charge pump bytes by the M1a rules from N and the VCO. N30 reference DCLK 102.45 MHz: p = 1. Reference: p = 1 at 83.7-142.5 MHz, p = 0 at 175-211 MHz; p = 2 and 3 (below 75 MHz) stay belief: it refuses 20 Hz too, so no mode reaches them	-	-	main	-	-	-
+5	RMW	P01:0x01D0	0x70	-	-	derived	DTG_DPLL_DIV: display PLL analog settings (M1a rows)	value: (p << 5) | 0x10; reference p 1 -> 0x30, p 0 -> 0x10	-	-	main	P01.D0	-	-
+6	RMW	P01:0x01BF	0x80	-	-	derived	DTG_DPLL_CLK.bypass2: 1 bypasses the fixed divide-by-2 after the DPLL VCO	value: 0x80 only when 16 x DCLK > 4800 MHz (no listed plan), else 0x00	-	-	main	P01.BF.bypass2	-	-
+7	W	P01:0x01D3	-	-	-	derived	DTG_DPLL_CP: display PLL analog settings (M1a rows)	value: M1a rule from N; reference 5B at N 23, 7B at N 24-29, BB at N 39	-	-	main	P01.D3	-	-
+8	W	P01:0x01D2	-	-	-	derived	DTG_DPLL_BIAS: display PLL analog settings (M1a rows)	value: M1a rule from the VCO; bit 2 = 1 always; reference 46 at 335-350 MHz, 26 at 409-426 MHz, 06 at 570 MHz	-	-	main	P01.D2	-	-
+9	W	P01:0x01C1	-	-	-	derived	DTG_DPLL_NF2: display PLL N.F code (M1a rows)	value: (code >> 16) & 0xFF, code = NF - 0x200000	-	-	main	P01.C1	-	-
+10	W	P01:0x01C2	-	-	-	derived	DTG_DPLL_NF3: display PLL N.F code (M1a rows)	value: (code >> 8) & 0xFF	-	-	main	P01.C2	-	-
+11	W	P01:0x01C3	-	-	-	derived	DTG_DPLL_NF4: display PLL N.F code (M1a rows)	value: code & 0xFF	-	-	main	P01.C3	-	-
+12	RMW	P01:0x01C0	0x8F	-	-	derived	DTG_DPLL_NF1: display PLL N.F code (M1a rows)	value: 0x80 | ((code >> 24) & 0x0F)	-	-	main	P01.C0	-	-
+13	NOTE	-	-	-	-	const	verb dpll_trim	the steps below up to the next verb note	-	-	main	-	-	-
+14	NOTE	P30:0x3045	-	-	-	const	display clock fine tune from the region counts (at most 5 passes, no N.F write inside)	per pass: one input frame; D = display active-region count, I = input active-region count; NF_new = NF_old x D / I; DCLK_new = DCLK x NF_new / NF_old; outside the panel clock limits the DH total changes and another pass runs	-	-	main	P30.45	-	-
+15	NOTE	-	-	-	-	const	last-line retarget and the final N.F code	Dtotal = DVtotal x DH + last; Dtotal_est = Dtotal x NF_new / NF_old; last_est = Dtotal_est mod DH; target T = panel DH total - 150; Dtotal_new = Dtotal_est - last_est + T (+ DH when last_est > T + DH / 2, - DH when last_est < T - DH / 2); NF_fin = NF_new x Dtotal_new / Dtotal_est, checked against the panel clock limits; Dt += ((Dtotal_new - Dtotal_est) x IVh / DVtotal x IHtot / DH) >> 1. Silma folds steps 14-15 into one pass (lib/disp_tune.c, design:display-path): NF_fin = NF x (D / I) x (input region / input frame) / (display region / (DVtotal x DH - 150)), regions = (lines - 1) x H total + active width; the same target T, also for scaled plans	-	-	main	-	-	-
+16	W	P01:0x01C1	-	-	-	derived	DTG_DPLL_NF2: display PLL N.F code (M1a rows)	value: code = NF_fin - 0x200000: (code >> 16) & 0xFF	-	-	main	P01.C1	-	-
+17	W	P01:0x01C2	-	-	-	derived	DTG_DPLL_NF3: display PLL N.F code (M1a rows)	value: (code >> 8) & 0xFF	-	-	main	P01.C2	-	-
+18	W	P01:0x01C3	-	-	-	derived	DTG_DPLL_NF4: display PLL N.F code (M1a rows)	value: code & 0xFF	-	-	main	P01.C3	-	-
+19	RMW	P01:0x01C0	0x8F	-	-	derived	DTG_DPLL_NF1: display PLL N.F code (M1a rows)	value: 0x80 | ((code >> 24) & 0x0F)	-	-	main	P01.C0	-	-
+20	NOTE	-	-	-	-	const	verb dpll_sleep	power saving (spec/power/power.md P7): the clock stops, the divider, charge pump, current and N.F registers keep their values	-	-	main	-	-	-
+21	RMW	P01:0x01D2	0x04	0x00	-	const	DPLL LDO off	as display_freerun step 35	-	-	main	P01.D2.ldo_en	-	-
+22	RMW	P01:0x01D1	0x01	0x01	-	const	DPLL power down	as display_freerun step 36	-	-	main	P01.D1.pd	-	-
+23	NOTE	-	-	-	-	const	verb dpll_wake	the end of the power saving (spec/power/power.md P8); nothing when no clock was set since the power-on	-	-	main	-	-	-
+24	RMW	P01:0x01D1	0x01	0x00	-	const	DPLL power on	as display_freerun step 40	-	-	main	P01.D1.pd	-	-
+25	RMW	P01:0x01D2	0x04	0x04	-	const	DPLL LDO on	as display_freerun step 41	-	-	main	P01.D2.ldo_en	-	-
+26	WAIT	-	-	-	>= 150 us	const	DPLL settle before the code	as display_freerun step 42	-	-	main	-	-	-
+27	NOTE	-	-	-	-	const	the kept N.F code applied again: steps 9-12	the same bytes as before the sleep	-	-	main	-	-	-

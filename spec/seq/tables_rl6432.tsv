@@ -1,0 +1,16 @@
+table	file	steps	note
+video_msa	video_on	11-15	buffer triggers, firmware M/N mode, MSA block reset
+video_pixgen	video_on	33-37	MSA trigger, H delay off, pixel generator reset
+rx_hdmi14	rx_mac_init	23,25,27,29-30	HDMI 1.4 only. Not on this chip: 24 (no SCDC block), 26 (no pin choice for the hot plug sense). Not written: 28, the path switch between HDMI and DP; the first image gets its picture without it
+rx_irq_off	rx_mac_init	36-39,43	interrupt enables of the MAC off, HDCP decryption off. Not on this chip: 40-42 (SCDC and hot plug interrupts)
+rx_porch	rx_mac_verify	40-46	porch colour black
+meas_front	rx_measure	5-14	capture input front
+meas_stop	rx_measure	16-17	off-line measure stopped
+meas_go	rx_measure	19	continuous measure started
+meas_win_h	rx_measure	37-41	boundary search H window
+meas_win_v	rx_measure	43-46	boundary search V window, auto function started
+rx_irq_route	rx_irq_route	3-4	scaler interrupt master enable towards INT0
+meas_irq	rx_irq_route	7-8	on-line measure overflow and V sync timeout interrupt enables off
+meas_watch_off	meas_watch	3	on-line measure stopped
+meas_watch_delta	meas_watch	5	on-line measure change tolerances
+meas_watch_go	meas_watch	7	on-line measure started, continuous

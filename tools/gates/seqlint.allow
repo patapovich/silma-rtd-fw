@@ -1,0 +1,2 @@
+# gate_seqlint.py waivers: file#step CODE reason (spec/seq/README.md). Every entry names when it goes away.
+dptx_cmu.tsv#1 SEQ-ACCESS conditional clear of a CMU left running (only when P55_00 bit 3 reads 1); becomes a step of its own once the spec player plays conditional steps (refactor S2-E)
