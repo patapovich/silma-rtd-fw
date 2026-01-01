@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * The flash's write protect pin on PCB800869 (P4.2, spec/board/pcb800869_pins.tsv).
+ * ip/flash/flash.c alone includes this file, by its plain name: the board's include path picks the
+ * pin.
+ */
+#ifndef SILMA_BOARD_PCB800869_FLASH_PIN_H
+#define SILMA_BOARD_PCB800869_FLASH_PIN_H
+
+#define BOARD_FLASH_LOCKED 0 /* the firmware keeps its settings in the flash */
+
+#include "chip_fields.h"
+#include "hal/reg.h"
+
+/**
+ * flash_wp_open() - /WP high: the flash's status register takes a write
+ *
+ * Context: main context, flash_open() only (never-write rule R1.WP).
+ */
+inline void flash_wp_open(void)
+{
+	reg_wr_byte(SYS_PIN_FLASH_WP, SYS_PIN_FLASH_WP_PORT42_PIN_REG_HIGH);
+}
+
+/**
+ * flash_wp_close() - /WP low
+ *
+ * Context: main context, flash_close().
+ */
+inline void flash_wp_close(void)
+{
+	reg_wr_byte(SYS_PIN_FLASH_WP, SYS_PIN_FLASH_WP_PORT42_PIN_REG_LOW);
+}
+
+#endif /* SILMA_BOARD_PCB800869_FLASH_PIN_H */

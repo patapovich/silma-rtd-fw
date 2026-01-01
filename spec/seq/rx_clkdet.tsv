@@ -1,0 +1,43 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: TMDS clock frequency detector (HDMIRX_DET_*); writer ip/hdmi_rx/clkdet.c	verbs: hdmirx_clkdet_init (steps 2-11, also the restart after a loss), _watch (12-15), _count (16-18), _window (19-22), the read-only state macro (23), the VCO count of the analog-CDR fine tune _vco_begin (24-27a), _vco_count (28-30), _vco_end (31-32b), _vco_restore (33-35); the control bytes HDMIRX_DET_CTRL and HDMIRX_DET_STABLE_IRQ are shared with the INT0 handler: every main write of them runs with EX0 = 0 (watch steps) or before EX0 is first set (init); no step table (SEQ-ISR)	-	-	main	-	-	-
+2	RMW	P02:0x02E1	0x80	0x80	-	const	HDMIRX_DET_CLK_CTRL.clk_en = 1: detector clock on	reference order: written among the PHY bias steps; the block cut moves it here (belief: independent)	-	-	main	P02.E1.clk_en	-	-
+3	RMW	P02:0x02E1	0x20	0x20	-	const	HDMIRX_DET_CLK_CTRL.ref_sel = 1: detector reference = the internal 26.984 MHz clock	reset value 1 and the bench board reads 1; written explicitly (explicit init rule)	-	-	main	P02.E1.ref_sel	-	-
+4	RMW	P02:0x02E6	0x01	0x00	-	const	HDMIRX_DET_CTRL.unstable_wdg_en = 0: no watchdog action on instability	explicit init of an interrupt-class enable the receiver does not use	-	-	main	P02.E6.unstable_wdg_en	-	-
+5	RMW	P02:0x02E6	0xB0	0x00	-	const	HDMIRX_DET_CTRL: stop, source = TMDS_CLK	bit 7 run, bits 5:4 source; done (RO) and the W1C unstable flag are written 0 (W1C rule: a write puts 0 into flag bits it does not clear)	-	-	main	P02.E6	-	-
+6	RMW	P02:0x02E7	0x07	0x02	-	const	HDMIRX_DET_TOLERANCE.tolerance = RX_DEFAULT (2)	-	-	-	main	P02.E7.tolerance	-	-
+7	W	P02:0x02E8	-	0x33	-	derived	HDMIRX_DET_WINDOW_HI_M: widest window upper bound 13096, high byte	13096 counts = about 353 MHz (port limit 340 MHz + 4 %); bit 7 kept 0	-	-	main	P02.E8	-	-
+8	W	P02:0x02E9	-	0x28	-	derived	HDMIRX_DET_WINDOW_HI_L: upper bound low byte	-	-	-	main	P02.E9	-	-
+9	W	P02:0x02EA	-	0x03	-	derived	HDMIRX_DET_WINDOW_LO_M: widest window lower bound 888, high byte	888 counts = about 24 MHz (25 MHz - 4 %)	-	-	main	P02.EA	-	-
+10	W	P02:0x02EB	-	0x78	-	derived	HDMIRX_DET_WINDOW_LO_L: lower bound low byte	-	-	-	main	P02.EB	-	-
+11	W	P02:0x02EC	-	0x3F	-	const	HDMIRX_DET_STABLE.time = RX_4MS7: 63 windows of 74.1 us before stable	latch bit 7 written 0	-	-	main	P02.EC	-	-
+11a	RMW	P02:0x02E6	0x80	0x80	-	const	HDMIRX_DET_CTRL.start = 1: detector runs	the reference saw its first stable interrupt 5 ms later with the source already sending; on a loss the same init runs again (stop in step 5, start here)	-	-	main	P02.E6.start	-	-
+12	RMW	P02:0x02E6	0x02	0x00	-	const	watch STABLE: HDMIRX_DET_CTRL.unstable_irq_en = 0	EX0 = 0 around steps 12-13	ex0_off_s	-	main	P02.E6.unstable_irq_en	-	-
+13	RMW	P02:0x02EF	0xC0	0xC0	-	const	watch STABLE: HDMIRX_DET_STABLE_IRQ stable_irq_en = 1, stable_flag cleared	the bench board reads 40 after the lock (enable cleared by the handler ack)	ex0_off_s	-	main	P02.EF	-	-
+13a	RMW	P02:0x02E6	0x04	0x04	-	const	watch STABLE: HDMIRX_DET_CTRL unstable flag cleared	A/B on the bench board at N30: without the clear (run 2) after an unstable interrupt no stable interrupt came in 60 s although the count read 3654 at each of 28 detector restarts, while after losses without an unstable interrupt (run 1) the stable interrupt came every time; with the clear (20 source off / on cycles) every one of 79 HR reads after an unstable interrupt shows the receiver left WAIT_CLK by the stable interrupt (detector restarts 0, count-poll exits 0); so a latched unstable flag holds the stable event back and this clear lets it through; clearing a flag whose enable is 0 changes nothing else	ex0_off_s	-	main	P02.E6.unstable_flag	-	-
+14	RMW	P02:0x02E6	0x06	0x06	-	const	watch UNSTABLE: HDMIRX_DET_CTRL unstable flag cleared, unstable_irq_en = 1	the bench board reads C2 at lock; EX0 = 0 around this step	-	-	main	P02.E6	-	-
+14a	NOTE	-	-	-	-	const	unstable interrupt confirm: the service reads the count (steps 16-18); inside the tracking window = false alarm, step 14 again and nothing else changes; outside = loss	run 2: the unstable interrupt came 3 ms after the PHY lock while the count read 3654 / 3655 before and after it (source unchanged); run 1: once in five locks, 1 ms after the lock	-	-	main	-	-	-
+14b	NOTE	-	-	-	-	const	no stable interrupt within the no-signal time: the service reads the count (16-18); a count inside a band row with a clock lane count (rx_mac_verify.tsv lane counter) that is not 0 = the clock is there, go on to the PHY lock without the interrupt (watch NONE); else init again (2-11a) and watch STABLE	poll fallback of the wait for the clock; the HR block counts its use; the lane counter because the detector keeps the count of a clock that is gone (step 16)	-	-	main	-	-	-
+15	NOTE	-	-	-	-	const	watch NONE: steps 12 and 13 with both enables 0	same EX0 = 0 window	-	-	main	-	-	-
+16	RMW	P02:0x02EC	0x80	0x80	-	const	HDMIRX_DET_STABLE.latch = 1: copy the count into the result registers	without a clock every latch gives the last count again, also after a detector restart; the clock lane count is 0 then	-	-	main	P02.EC.latch	-	-
+17	R	P02:0x02ED	0x7F	-	-	calibrated	HDMIRX_DET_COUNT_M: count bits 14:8	bench: 3654 at 98.63 MHz, 7309 at 197.27 MHz, 7756 at 209.32 MHz; count = floor(f / 26984 Hz) - 1	-	-	main	P02.ED	-	-
+18	R	P02:0x02EE	-	-	-	calibrated	HDMIRX_DET_COUNT_L: count bits 7:0	-	-	-	main	P02.EE	-	-
+19	W	P02:0x02E8	-	-	-	derived	HDMIRX_DET_WINDOW_HI_M = hi(c + (c >> 6)) & 0x7F	tracking window count -/+ 1/64; 3654 -> 3597..3711 on the bench	-	-	main	P02.E8	-	-
+20	W	P02:0x02E9	-	-	-	derived	HDMIRX_DET_WINDOW_HI_L = lo(c + (c >> 6))	-	-	-	main	P02.E9	-	-
+21	W	P02:0x02EA	-	-	-	derived	HDMIRX_DET_WINDOW_LO_M = hi(c - (c >> 6)) & 0x7F	-	-	-	main	P02.EA	-	-
+22	W	P02:0x02EB	-	-	-	derived	HDMIRX_DET_WINDOW_LO_L = lo(c - (c >> 6))	-	-	-	main	P02.EB	-	-
+23	NOTE	-	-	-	-	const	state read-out: HDMIRX_DET_CTRL start, done, unstable flag and enable, HDMIRX_DET_STABLE_IRQ stable flag and enable; two reads, no write, no latch	DEBUG read-out (HR block) that tells a held-back stable flag from an interrupt that is not delivered	-	-	main	-	-	-
+24	NOTE	-	-	-	-	const	verb hdmirx_clkdet_vco_begin: the detector counts the CDR VCO for the VCO band fine tune of the analog-CDR path (spec/seq/rx_phy_lock.tsv procedure F); EX0 = 0 around steps 25-27a	only inside the PHY lock, when no detector interrupt is armed (the service arms one after the lock)	-	-	main	-	-	-
+25	W	P02:0x02EC	-	0x02	-	const	HDMIRX_DET_STABLE.time = 2: three windows per count (latch bit 7 written 0)	the reference: measure count 64 -> 3	-	-	main	P02.EC	-	-
+26	RMW	P02:0x02E6	0x80	0x00	-	const	HDMIRX_DET_CTRL.start = 0: stop	W1C rule as step 5	ex0_off_v	-	main	P02.E6.start	-	-
+27	RMW	P02:0x02E6	0x30	0x10	-	const	HDMIRX_DET_CTRL.source = CDR_VCO	-	ex0_off_v	-	main	P02.E6.source	-	-
+27a	RMW	P02:0x02E6	0x80	0x80	-	const	HDMIRX_DET_CTRL.start = 1: count the VCO	-	ex0_off_v	-	main	P02.E6.start	-	-
+28	NOTE	-	-	-	-	const	verb hdmirx_clkdet_vco_count: done bit set = latch and read the count (steps 16-18), else 0	the reference polls 5 us x 61; Silma reads once after a tick (>= 300 us)	-	-	main	-	-	-
+29	R	P02:0x02E6	0x40	-	-	const	HDMIRX_DET_CTRL.done: a count is ready	-	-	-	main	P02.E6.done	-	-
+30	NOTE	-	-	-	-	const	done: steps 16-18 (latch, count bits 14:8, bits 7:0)	-	-	-	main	-	-	-
+31	NOTE	-	-	-	-	const	verb hdmirx_clkdet_vco_end: source back to the TMDS clock and a restart (one TMDS count before vco_restore); EX0 = 0 around step 32-32b	-	-	-	main	-	-	-
+32	RMW	P02:0x02E6	0xB0	0x00	-	const	HDMIRX_DET_CTRL: stop, source = TMDS_CLK	as step 5	ex0_off_e	-	main	P02.E6	-	-
+32b	RMW	P02:0x02E6	0x80	0x80	-	const	HDMIRX_DET_CTRL.start = 1: count the TMDS clock again	-	ex0_off_e	-	main	P02.E6.start	-	-
+33	NOTE	-	-	-	-	const	verb hdmirx_clkdet_vco_restore: drop the count of the VCO (latch), stable time of the init, unstable flag cleared; EX0 = 0 around step 35	the service arms its watch after the lock (steps 12-14)	-	-	main	-	-	-
+34	RMW	P02:0x02EC	0x80	0x80	-	const	HDMIRX_DET_STABLE.latch = 1: the dummy pop	-	-	-	main	P02.EC.latch	-	-
+34a	W	P02:0x02EC	-	0x3F	-	const	HDMIRX_DET_STABLE.time = RX_4MS7 (as step 11)	-	-	-	main	P02.EC	-	-
+35	RMW	P02:0x02E6	0x04	0x04	-	const	HDMIRX_DET_CTRL unstable flag cleared	the VCO count may have left the window	-	-	main	P02.E6.unstable_flag	-	-

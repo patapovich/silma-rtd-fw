@@ -1,0 +1,9 @@
+# Compile-only audio description (make AUDIO=dout, design:audio): a board without the chip's DAC whose digital outputs feed an external
+# codec with its own amplifier. No such board exists: every value is a choice for the compile check, no image of it goes to a board.
+item	value	unit	meaning
+inputs	hdmi0	-	audio follows the selected video input
+outputs	i2s,spdif	-	I2S on pins 71-73 (word clock, data 0, data 1), SPDIF on pin 74
+speaker_amp	codec	-	the amplifier behind the codec, with a shutdown pin
+amp_release	allowed	-	the board may release its amplifier
+mute_ramp_max_ms	400	ms	as the first board
+edid_audio	lpcm_2ch_32_44_48_16_20_24	-	as the first board

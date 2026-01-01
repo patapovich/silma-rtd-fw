@@ -1,0 +1,16 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: capture window of the scaler input (SCALER_CAP_); writer ip/scaler/scaler.c	verbs: scaler_capture_window; one table never crosses a block (L7)	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	verb scaler_capture_window	the steps below up to the next verb note	-	-	main	-	-	-
+3	NOTE	-	-	-	-	const	capture H start and H sync delay from the measured active start act_hs	cap_hs = 10 when act_hs <= 983, else act_hs - 973; H sync delay = act_hs - cap_hs; capture start register = cap_hs - 2 (minimum capture start 10, delay at most 1023). N30: act_hs 71 -> cap_hs 10 (register 8), delay 61	-	-	main	-	-	-
+4	W	P00:0x0014	-	-	-	derived	SCALER_CAP_H_HI: capture H start bits 11:8 (3:0) and H width bits 11:8 (7:4); double-buffered	value: (h_width >> 8) << 4 | ((cap_hs - 2) >> 8)	-	-	main	P00.14	-	-
+5	W	P00:0x0016	-	-	-	derived	SCALER_CAP_H_WIDTH_TOP: capture H width bit 12 (0) and double-clock (3)	value: (h_width >> 12) & 1	-	-	main	P00.16	-	-
+6	W	P00:0x0017	-	-	-	derived	SCALER_CAP_H_WIDTH: capture H width bits 7:0	value: h_width & 0xFF	-	-	main	P00.17	-	-
+7	W	P00:0x0018	-	-	-	derived	SCALER_CAP_V_HI: capture V start bits 11:8 (3:0) and V length bits 11:8 (7:4)	value: shadow	-	-	main	P00.18	-	-
+8	W	P00:0x001B	-	-	-	derived	SCALER_CAP_V_HEIGHT: capture V length bits 7:0	value: v_height & 0xFF	-	-	main	P00.1B	-	-
+9	W	P00:0x0015	-	-	-	derived	SCALER_CAP_H_START: capture H start bits 7:0	value: (cap_hs - 2) & 0xFF	-	-	main	P00.15	-	-
+10	W	P00:0x001D	-	-	-	derived	SCALER_CAP_HS_DELAY: IHS delay (pixels) bits 7:0	value: ihs_delay & 0xFF (bit 8 -> 001E bit 0, bit 9 -> 001E bit 2: reference build capture set-up step)	-	-	main	P00.1D	-	-
+11	NOTE	-	-	-	-	const	capture V start and initial V sync delay from the measured active start act_vs	vstart = act_vs; when vstart + v_height + FPmin >= v_total the excess moves into the V sync delay (init_vdelay) and vstart drops by it, at most 240; the final split comes from the frame-sync step (disp_sync_delay)	-	-	main	-	-	-
+12	W	P00:0x0019	-	-	-	derived	SCALER_CAP_V_START: capture V start bits 7:0	value: vstart & 0xFF	-	-	main	P00.19	-	-
+13	W	P00:0x001C	-	-	-	derived	SCALER_CAP_VS_DELAY: IVS delay (lines) bits 7:0	value: init_vdelay & 0xFF (bit 8 -> 001E bit 1: reference build capture set-up step)	-	-	main	P00.1C	-	-
+14	W	P00:0x001E	-	-	-	derived	SCALER_CAP_HV_DELAY: IHS/IVS delay high bits and auto-function delays	value: ((ihs_delay >> 9) & 1) << 2 | ((ivs_delay >> 8) & 1) << 1 | ((ihs_delay >> 8) & 1); bits 7:3 = 0; reference 01, 04 and 05 at wide H blanks (H bits 8 and 9); the V bit (delay above 255 lines) was not reached	-	-	main	P00.1E	-	-
+15	RMW	P00:0x0010	0x01	0x01	-	const	SCALER_CAP_INPUT_CTRL.ivrun_en = 1: capture running	-	-	-	main	P00.10.ivrun_en	-	-

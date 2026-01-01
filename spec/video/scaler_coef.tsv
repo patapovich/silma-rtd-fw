@@ -1,0 +1,9 @@
+name	value	unit	meaning
+taps	4	taps	taps of one phase of the scale-up filter
+phases	16	phases	stored phases per table, tap-major (word = tap x phases + phase)
+phase_den	32	1/pixel	phase p is an offset of p / phase_den pixel; the hardware mirrors the other half (symmetric kernel)
+centre_tap	2	tap	tap at distance 0 for phase 0; tap t sits at distance centre_tap - t - p / phase_den
+unit	1024	-	weight 1.0 (the taps of one phase sum to unit)
+word_bits	12	bits	two's complement width of one weight, stored low byte first
+tables	2	tables	tables the port loads (table 1 = horizontal, table 2 = vertical, P00.35 read selects)
+lanczos_a	2	lobes	Lanczos window size: weight(x) = sinc(x) x sinc(x / a) for |x| < a, else 0; both tables use it

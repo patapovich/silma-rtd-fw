@@ -1,0 +1,6 @@
+# Compile-only audio description (make AUDIO=none, design:audio): a board without an audio output. Its images hold no audio code.
+item	value	unit	meaning
+outputs	none	-	no audio output
+speaker_amp	none	-	no amplifier
+amp_release	forbidden	-	nothing to release
+edid_audio	none	-	the EDID never declares audio

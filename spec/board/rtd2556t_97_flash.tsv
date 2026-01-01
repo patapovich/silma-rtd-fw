@@ -1,0 +1,9 @@
+# SPI flash map of board rtd2556t_97 (columns and readers: spec/board/pcb800869_flash.tsv). No normal full image exists
+# for this board yet, only a trial image (docs/porting-guide.md, "The trial image"; its sectors: tools/trial_board.py).
+# nokey: no range of this flash is kept from a writer because of a key. An image for this board brings a key set of its
+# own (design:hdcp) and reads none from here.
+kind	start	size	jedec	reason	writer
+flash	0x00000	0x100000	5E6014	part	-
+nokey	-	-	-	hdcp_key	-
+protect	0xBB000	0x2000	-	factory_other	allow
+protect	0xBD000	0x2000	-	settings	allow
