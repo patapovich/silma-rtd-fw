@@ -1,0 +1,28 @@
+# The consumer of each value item of spec/osd/menu.tsv in the firmware (svc/svc_menu.c, spec/keys/README.md "Menu in
+# the firmware"). consumer: the code that takes the value (C name MENU_USE_<CONSUMER> of svc/svc_menu.h); `-` = no
+# consumer yet: the firmware menu shows the row but never selects or changes it (disabled in the firmware table,
+# a value that changes nothing would mislead). Every item of a menu page (not the card pages quick / signal)
+# needs a row here (tools/gen_keys.py stops otherwise). Each value with a store row also goes to the settings store (spec/settings/README.md "The menu and the store").
+page	label	consumer	note
+picture	Brightness	brightness	quick card value; the backlight takes it through svc_bl_brightness() (spec/backlight.md "Release slice")
+picture	Contrast	contrast	the settings store hands the value to the display service (svc_disp_values(), design:colour "Contrast"), written at the next frame change
+menu	Input	input_sel	DP builds (the row is in menu_dp.tsv alone): svc_input_select() with the choice index, the C5 40 request (spec/osd/README.md "Input rows in DP builds"); no such row in the other builds: the consumer is absent there (tools/gen_keys.py MENU_USE_ABSENT)
+picture	Colour	colour	the settings store hands the choice to the display service (svc_disp_values(), design:colour "Colour presets"; DDC/CI changes it too, VCP 0x14); svc_osd_choice() has the OSD load the name (spec/osd/README.md "Loaded names"); the choice index = the preset id
+picture	Aspect	aspect	svc_disp_aspect_set() with the id of the choice (spec/video/aspect.md "Values"): a shown picture is planned again, black for the set-up, no new lock
+osd	Rotation	orientation	svc_osd_orient(): only the OSD turns (Amendment 3); all four in every build (spec/osd/README.md "Rotation")
+picture	Sharpness	sharpness	the settings store hands the value to the display service (svc_disp_values()), written in the next vertical blank (design:colour "Sharpness")
+led	Preset	led_preset	svc_set_put() / svc_set_get() (code bank 6, the store) with the id SV_LED_MENU + LED_MF_PRESET: the preset the three states match, a choice writes the three states (spec/led_menu.md "Preset row")
+led	State	led_state	the menu itself (svc/svc_menu.c): picks the stored value the next three rows belong to and the state the LEDs show while the page is open; no store row
+led	Colour	led_colour	svc_set_put(): the colour part of the stored value of the state in the row State; the store hands every LED value to svc_led_values()
+led	Style	led_style	the style part of the same value, like Colour
+led	Level	led_level	the level part of the same value, like Colour
+led	Swap colours	led_swap	the store value led_swap, like Colour
+settings	Signal info	signal_info	svc_osd_card()
+settings	Scaler delay	signal_delay	svc_osd_card()
+osd	Position	osd_position	svc_osd_place() with the choice index = the preset number (spec/osd/STYLE.md "Position"): the menu moves at once, the cards that follow it at their next build
+osd	Transparency	osd_blend	svc_osd_blend(): the shown page changes at once
+osd	Picture edit	picture_edit	lib/osd_menu itself (osd_menu_set_compact())
+settings	Reset all settings	settings_reset	svc_set_reset() on the second OK (lib/osd_menu MENU_ROW_CONFIRM); no store row (an action, not a value); E_BUSY before the load = refused, the row stays asked
+audio	Audio	audio	the settings store hands the value to the audio output (svc_audio_values()): the served EDID and the output (spec/audio/README.md S10); the page is in the images with the audio output only (spec/osd/menu_audio.tsv)
+audio	Volume	audio_volume	the store value volume, applied while audio is On
+audio	Mute	audio_mute	the store value audio_mute, applied while audio is On

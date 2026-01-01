@@ -1,0 +1,14 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	precondition	-	-	-	const	Timer2 runs, IE.EA = 1, main loop check-in started	-	-	-	main	-	-	-
+2	W	MCU:0xFFC4	-	0x11	-	const	watchdog interrupt to INT2	already written in phase 05	-	-	main	MCU.FFC4	-	-
+3	SFR	EIE (0xE8)	-	0x01	-	const	INT2 enable	clear EXIF bit 4 (ANL EXIF,#0xEF) right before this write: it is a request flag only software clears, so a request left from before would be taken here (QUESTIONS Q8 closed)	-	-	main	-	-	-
+4	W	MCU:0xFFB0	-	0xF0	-	const	threshold bits 11:8 = 0xF, no mask	-	-	-	main	MCU.FFB0	-	-
+5	W	MCU:0xFFAE	-	0xFF	-	const	threshold bits 7:0 = 0xFF	threshold 0xFFF = 585.7 ms after a kick (watchdog.md)	-	-	main	MCU.FFAE	-	-
+6	W	MCU:0xFFAF	-	0x00	-	const	no threshold mask	-	-	-	main	MCU.FFAF	-	-
+7	W	MCU:0xFFEB	-	0x18	-	const	timer mode (+ latch strobe)	-	-	-	main	MCU.FFEB	-	-
+8	W	MCU:0xFFEA	-	0xC7	-	const	enable, clear counters, N = 8	-	-	-	main	MCU.FFEA	-	-
+9	W	MCU:0xFFEB	-	0x98	-	const	clear the match flag (write 1), timer mode	-	-	-	main	MCU.FFEB	-	-
+10	W	MCU:0xFFEB	-	0x1C	-	const	timer mode + interrupt enable	-	-	-	main	MCU.FFEB	-	-
+11	SFRBIT	EXIF.4 (IE2)	-	0	-	const	clear a stale INT2 request	ANL EXIF,#0xEF	-	-	main	-	-	-
+12	NOTE	kick	-	-	-	const	Timer2 handler writes FFEA = 0xC7 while the main check-in is younger than 500 ms	the factory firmware clears in its INT2 handler and in the tick only when counter 1 > 4 ; Silma kicks every tick but only while main is alive	-	-	isr	-	-	-
+13	NOTE	INT2 handler	-	-	-	const	crash record, debug slave off, soft reset	seq reset_paths.tsv	-	-	main	-	-	-
