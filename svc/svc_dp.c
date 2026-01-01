@@ -1,0 +1,258 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * DP receiver service of the DP build (make DP=1 only): brings the USB-C block up, sets the AUX
+ * channel and the USB-C port up as soon as the kernel runs its boot or run mode (the block needs
+ * only its own power group), turns the AUX replies on once the HDMI receiver has set the shared
+ * receive PHY group and receive path up (svc_dp_rx_up(), the end of its init: the DP input shares
+ * the PHY group, and the HDMI receiver's MAC set-up writes the path select to HDMI, so a DP link
+ * accepted before that init would lose the path), then tells the source HPD high and answers its
+ * link training from the main loop, once per pass (svc_dp_pass(), called by the kernel's pass; an
+ * empty inline of svc/svc.h in other builds). Until the replies are on the source sees HPD low, so
+ * it never trains against lanes that cannot lock. No event, no timer: the AUX interrupt route is
+ * open, so the service polls. A pass may be longer than the source's 100 us read interval
+ * (spec/dp/dpcd_caps.tsv): the source then reads the previous answer and repeats its request, which
+ * costs it a loop (emu2 matrix of the DP milestone: every cell trains first time; pass time on the
+ * chip not measured, belief).
+ *
+ * The service talks to the input through its verbs (ip/in/in.h, in_dp_*). Each new video
+ * description of the input gets the receiver policy's verdict (design:refusal-facts): the
+ * input's own refusal with its facts, or mode_policy_decide() with the image's panel, the same
+ * decision the HDMI input's picture gets. The verdict is kept for the debug port. The display path
+ * takes the DP input as it takes the HDMI input's (M4 beta-1 plan, decision 4): a description the
+ * input itself accepts is published in svc_in_dp with EV_IN_TIMING to the input service
+ * (svc/svc_input.c, the one owner of the display feed), which shows it; the display path makes
+ * the same policy decision (a refusal there shows like the HDMI input's, design:refusal-facts).
+ * A description the input refuses (attributes, pixel format) and the loss of the stream post
+ * EV_IN_LOST, as the HDMI receiver's out-of-range and loss do. The input service decides whether a
+ * training takes the receive path (in_dp_path_hold(), its input select); when the source leaves
+ * (no training, no link) the path goes back to the HDMI receiver (in_dp_path_release()), so a new
+ * HDMI source can be measured. When the input service gives the path to the DP input while its
+ * link is not up (a select, the HDMI input lost), the source is told HPD low for DP_HPD_LOW_MS and
+ * high again, so it trains again (a low longer than 2 ms is an unplug); a new USB-C
+ * partner ends the input service's bar on the DP input (svc_input_dp_plug()).
+ *
+ * Receiver order (M4 beta-1 plan): the HDMI receiver owns the receive PHY group. Run mode
+ * begins only after the display group A and the switch to the run clock (svc/svc_clk.c), and the
+ * group's clock dividers take that clock's PLL (chip/rl6492/chip.c), so the replies start no
+ * earlier than the run mode without a new boot order (emu2: replies 3 ms after the HDMI init).
+ */
+#include "svc/svc.h"
+#include "chip/chip.h" /* chip_dp_rx_ready() */
+#include "ip/in/in.h"
+#include "ip/typec/typec.h"    /* the USB-C port as a sink */
+#include "kernel/k.h"          /* k_get_mode() */
+#include "lib/mode_policy.h"   /* mode_policy_decide() */
+#include "lib/policy_limits.h" /* POLICY_PIC_NONE, POLICY_ASPECT_DEFAULT */
+#include "lib/pd.h"            /* pd_sink_hpd(): the HPD level told to the source */
+#include "lib/records.h"       /* MODE_RUN, E_OK */
+#include "panel/panel.h"       /* panel: the geometry of the policy */
+
+/* service phases */
+#define DP_WAIT_RUN 0u /* not in run mode yet (safe mode, debug hold-off): nothing touched */
+#define DP_WAIT_RX  1u /* AUX set up, replies off: the HDMI receiver's init has not run yet */
+#define DP_RUN      2u /* replies on, training answered */
+#define DP_FAIL     3u /* the USB-C group did not come up: the input stays off */
+
+/*
+ * HPD low time that makes the source train again (DP1.2 counts a low longer than 2 ms
+ * as an unplug; over USB-C each level goes out in its own Attention, so the low
+ * must outlast one PD message exchange)
+ */
+#define DP_HPD_LOW_MS 100u
+
+/**
+ * struct svc_dp_state - the DP receiver service
+ * @phase: DP_*
+ * @rx_up: the HDMI receiver's init has run: PHY, MAC and receive path set
+ * @err: the power-up result (DP_FAIL), else E_OK
+ * @status: IN_ST_* of the last pass
+ * @gen: in_dp_gen() of the description @verdict belongs to
+ * @verdict: E_OK (a plan in @dec), E_POLICY (@dec.reason and its facts), E_VIDEO (no stream),
+ *           E_FMT_CS / E_FMT_DEPTH (pixel format the capture path does not take)
+ * @info: the pixel facts of the description (valid at IN_ST_VIDEO)
+ * @in: the policy's input of the description (valid when the input gave it)
+ * @pan: the panel geometry the decision used
+ * @dec: the policy's decision (the plan fields only with @verdict E_OK)
+ * @fed: the input service has the DP input's timing (svc_in_dp, EV_IN_TIMING, no EV_IN_LOST since)
+ * @away: the USB-C port was seen detached (the next attach is a new partner)
+ * @hpd_low: the source is told HPD low for a new training since @t_low
+ * @t_low: tick of that HPD low
+ */
+static struct svc_dp_state {
+	uint8_t phase;
+	uint8_t rx_up;
+	uint8_t err;
+	uint8_t status;
+	uint8_t gen;
+	uint8_t verdict;
+	struct in_info info;
+	struct policy_in in;
+	struct policy_panel pan;
+	struct mode_decision dec;
+	uint8_t fed;
+	uint8_t away;
+	uint8_t hpd_low;
+	uint16_t t_low;
+} XDATA svc_dp;
+
+static void dp_unfeed(void);
+
+/* the DP input's accepted description to the input service (svc/svc.h svc_in_dp) */
+static void dp_feed(void)
+{
+	if (!in_dp_timing(&svc_in_dp.t, &svc_in_dp.w)) {
+		dp_unfeed(); /* not reached: called for an accepted description only */
+		return;
+	}
+	svc_in_dp.pixel_rep = 1u;                      /* DP sends the transported size */
+	svc_in_dp.pic_aspect = POLICY_PIC_NONE;        /* the stream attributes carry no aspect */
+	svc_in_dp.avmute = false;                      /* no AV mute on the DP input */
+	svc_in_dp.src_polarity = svc_in_dp.t.polarity; /* the stream attributes' signs */
+	svc_in_dp.known = true;
+	svc_dp.fed = 1u;
+	svc_input_dp(EV_IN_TIMING);
+}
+
+/*
+ * the input service loses the DP input's timing, or hears of a refused description (each new
+ * one): a stream without a description (E_VIDEO) is not a refusal
+ */
+static void dp_unfeed(void)
+{
+	if (svc_dp.fed == 0u && svc_dp.verdict == E_VIDEO)
+		return;
+	svc_dp.fed = 0u;
+	svc_in_dp.known = false;
+	svc_input_dp(EV_IN_LOST);
+}
+
+/*
+ * the USB-C partner and the source's training: a new partner ends the input service's bar; a
+ * receive path given to the DP input without a link up makes the source train again (HPD low,
+ * then high after DP_HPD_LOW_MS once the low has reached the source). A request while a pulse
+ * runs is covered by that pulse: the source trains at its high.
+ */
+static void dp_port(uint8_t st)
+{
+	uint8_t tc = typec_state();
+
+	if (tc == TYPEC_DETACHED) {
+		svc_dp.away = 1u;
+	} else if (tc == TYPEC_ATTACHED && svc_dp.away != 0u) {
+		svc_dp.away = 0u;
+		svc_input_dp_plug();
+	}
+	if (svc_input_dp_retrain() != 0u && st < IN_ST_LOCKED && svc_dp.hpd_low == 0u) {
+		pd_sink_hpd(false, false);
+		svc_dp.hpd_low = 1u;
+		svc_dp.t_low = k_now16();
+	}
+	if (svc_dp.hpd_low == 0u || (uint16_t)(k_now16() - svc_dp.t_low) < DP_HPD_LOW_MS)
+		return;
+	/*
+	 * the levels go out as Attentions (level based): a high set before the low
+	 * was told would replace it unseen, so the high waits for the low, unless DP Alt Mode is
+	 * not configured (no source on the lanes to tell)
+	 */
+	if (pd_sink_hpd_told() != 0u && pd_sink_dp(0) == PD_DP_CONFIGURED)
+		return;
+	svc_dp.hpd_low = 0u;
+	pd_sink_hpd(true, false);
+}
+
+/* the verdict of a new video description (main context, once per change) */
+static void dp_verdict(void)
+{
+	svc_dp.gen = in_dp_gen();
+	(void)in_dp_info(&svc_dp.info);
+	svc_dp.verdict = in_dp_policy_in(&svc_dp.in, &svc_dp.dec);
+	if (svc_dp.verdict != E_OK) {
+		dp_unfeed();
+		return;
+	}
+	svc_dp.pan.width = panel.h_active;
+	svc_dp.pan.height = panel.v_active;
+	svc_dp.pan.dv_start = panel.v_start;
+	svc_dp.verdict =
+		mode_policy_decide(&svc_dp.in, POLICY_ASPECT_DEFAULT, &svc_dp.pan, &svc_dp.dec);
+	dp_feed();
+}
+
+/**
+ * svc_dp_rx_up() - the HDMI receiver's init has run: the replies may start
+ *
+ * Called at the end of the HDMI receiver's init (group up, PHY, MAC and the receive path set).
+ * Context: main.
+ */
+void svc_dp_rx_up(void) BANKED
+{
+	svc_dp.rx_up = 1u;
+}
+
+/**
+ * svc_dp_pass() - one main loop pass of the DP receiver
+ *
+ * Context: main (the kernel's pass, after the services).
+ */
+void svc_dp_pass(void) BANKED
+{
+	uint8_t st;
+
+	svc_input_pass();
+	switch (svc_dp.phase) {
+	case DP_WAIT_RUN:
+		/*
+		 * the run-mode rule of the receivers (design:rx-rules safe mode, debug hold-off):
+		 * never in safe mode or during the hold-off. The USB-C block needs neither the
+		 * display group nor the run clock, so the port comes up while the boot still brings
+		 * the display up (the factory boot arms it at about 860 ms):
+		 * the source's contract and DP Alt Mode are done by the time the receiver can reply
+		 * (the kernel's first pass handles the clock service's start, which sets
+		 * the hold-off, before this poll runs)
+		 */
+		if (k_get_mode() != MODE_RUN && k_get_mode() != MODE_BOOT)
+			break;
+		svc_dp.err = in_dp_power_up();
+		if (svc_dp.err != E_OK) {
+			svc_dp.phase = DP_FAIL;
+			break;
+		}
+		svc_dp.verdict = E_VIDEO;
+		/* the port as a sink: the source's power contract and its video mode over USB PD */
+		typec_setup();
+		svc_dp.phase = DP_WAIT_RX;
+		break;
+	case DP_WAIT_RX:
+		typec_pass(k_now16());
+		if (svc_dp.rx_up != 0u && chip_dp_rx_ready()) {
+			in_dp_answer();
+			svc_dp.gen = in_dp_gen();
+			/*
+			 * the receiver replies from now on: the source is told HPD high (in the DP
+			 * Status answer, or by an Attention once DP Alt Mode is configured;
+			 *). It stays high (the receiver never stops replying) but for
+			 * the low pulse of a new training (dp_port()).
+			 */
+			pd_sink_hpd(true, false);
+			/* a path decision before the replies needs no new training */
+			(void)svc_input_dp_retrain();
+			svc_dp.phase = DP_RUN;
+		}
+		break;
+	case DP_RUN:
+		typec_pass(k_now16());
+		st = in_dp_lock_step();
+		/* the source left (no training, no link): the receive path back to HDMI */
+		if (st == IN_ST_NONE && svc_dp.status != IN_ST_NONE)
+			in_dp_path_release();
+		svc_dp.status = st;
+		if (in_dp_gen() != svc_dp.gen)
+			dp_verdict();
+		dp_port(st);
+		break;
+	default:
+		/* DP_FAIL: the input stays off */
+		break;
+	}
+}

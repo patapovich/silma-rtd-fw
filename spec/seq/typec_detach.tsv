@@ -1,0 +1,8 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: USB-C port detach (VBUS gone or the state machine left the attached sink state); writer ip/typec; Silma's own order, back to the set-up values; steps 2-7 are the step table typec_detach (spec/seq/tables_dp.tsv)	-	-	-	main	-	-	-
+2	W	P65:0x6502	-	0x00	-	const	BMC transmitter and receiver off	the set-up value	-	-	main	P65.02	-	-
+3	W	P66:0x6625	-	0x00	-	const	BMC line receiver and transmitter off	the set-up value	-	-	main	P66.25	-	-
+4	W	P65:0x6503	-	0x00	-	const	PD block held in reset	the set-up value	-	-	main	P65.03	-	-
+5	W	P66:0x660C	-	0xF0	-	const	CC1 and CC2 detection and channels on again	the set-up value	-	-	main	P66.0C	-	-
+6	W	P10:0x10A1	-	0x00	-	const	AUX pair pin pulls off, first byte (no DP Alt Mode, nothing on the SBU contacts)	the value of the reference build before DP Alt Mode (00 at every port check); written at DP Configure by chip_dp_lanes, OF-DP-14	-	-	main	P10.A1	-	-
+7	W	P10:0x10A2	-	0x00	-	const	AUX pair pin pulls off, second byte	as step 6	-	-	main	P10.A2	-	-

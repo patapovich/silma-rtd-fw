@@ -1,0 +1,9 @@
+key	target	what	layout
+RT.BOOT	XDATA:0xD700..0xD71F	boot record: boot_count, reset cause, flags, build id, uptimes, crt0 snapshot	debug_slave.md, Boot record
+RT.CRASH	XDATA:0xD720..0xD73F	crash record: interrupted PC, SP, PSW, code bank, service, event, tick, check-in age, IE, IRAM below the frame	debug_slave.md, Crash record
+RT.BC.IDX	XDATA:0xD740..0xD740	breadcrumb index: the next entry of the ring (0-31)	debug_slave.md, Breadcrumbs
+RT.GA.BC	XDATA:0xD750..0xD752	display_power breadcrumb: 0x47, open count, check byte	debug_slave.md, Records in the no-init area; edp/power_domain.md
+RT.BC	XDATA:0xD780..0xD7FF	breadcrumb ring: 32 entries of tick bits 15:0, service id, event id	debug_slave.md, Breadcrumbs
+RT.STATUS	XDATA:0xD800..0xD83F	status block v1: mode, tick, build id and flags, clock, boot errors, boot_count, reset cause	debug_slave.md, Status block v1
+RT.SVC.ERR	XDATA:0xD830..0xD831	receiver and display last E_* codes: status block v1 0x30 (HDMI receiver), 0x31 (display service), written in every build	debug_slave.md, Status block v1
+RT.PANEL	XDATA:0xD840..0xD89F	M1a status block: panel state, last E_* code (0x04), error count (0x05), breadcrumb open count at display_power entry (0x4E)	edp/debug_panel.md, M1a status block

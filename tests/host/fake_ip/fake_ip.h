@@ -1,0 +1,89 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Fake block drivers for the host build of the core (docs/architecture.md, "Checks").
+ *
+ * Every verb of the alpha blocks (docs/architecture.md, "Verbs of the alpha blocks") exists here as
+ * a function that records its call (verb name and up to two arguments) and returns a scripted value
+ * (0 = E_OK / false / none when nothing is scripted). lib/ and svc/ modules link against this file
+ * on the host; a test drives the service, then reads the call log to check the order of the verbs.
+ *
+ * The prototypes are the firmware's own: this header includes the blocks' verb headers,
+ * chip/chip.h, the board header and kernel/k.h, so that the fake and the firmware share one
+ * prototype.
+ */
+#ifndef SILMA_TESTS_HOST_FAKE_IP_H
+#define SILMA_TESTS_HOST_FAKE_IP_H
+
+#include <stdbool.h>
+#include <stdint.h>
+#include "port/compiler.h"
+/* the fakes share the firmware's prototypes: the verb headers of the blocks and the kernel API */
+#include "board.h"
+#include "chip/chip.h"
+#include "ip/colour/csc.h"
+#include "ip/colour/dither.h"
+#include "ip/hdcp/hdcp_rx.h"
+#include "ip/hdmi_rx/clkdet.h"
+#include "ip/hdmi_rx/mac.h"
+#include "ip/hdmi_rx/phy.h"
+#include "ip/measure/measure.h"
+#include "ip/osd/osd.h"
+#include "ip/dpll/dpll.h"
+#include "ip/scaler/scaler.h"
+#include "panel/panel.h"
+#include "svc/svc_disp_int.h"
+#include "lib/panel_facts.h"
+#include "svc/svc.h"
+#include "kernel/k.h"
+
+#define FAKE_LOG_MAX 512u /* calls kept per test; later calls are counted, not kept */
+
+/**
+ * struct fake_call - one recorded call of a fake verb
+ * @verb: name of the verb (a string literal)
+ * @arg:  first two integer arguments, 0 where the verb has fewer
+ */
+struct fake_call {
+	const char *verb;
+	uint16_t arg[2];
+};
+
+void fake_reset(void);
+void fake_forget(void);
+uint16_t fake_calls(void);
+const struct fake_call *fake_call_at(uint16_t i);
+int fake_find(const char *verb, uint16_t from);
+uint16_t fake_count(const char *verb);
+void fake_script(const char *verb, const uint16_t *vals, uint8_t n);
+
+/* hooks that fill the caller's struct in the read verbs (NULL = left untouched) */
+extern void (*fake_measure_read_fill)(struct video_timing XDATA *t);
+extern void (*fake_measure_active_fill)(struct video_window XDATA *w);
+extern void (*fake_measure_watch_fill)(struct video_timing XDATA *t); /* on MEASURE_WATCH_POP */
+extern uint32_t fake_region_count[2]; /* measure_region_read(): input, display count */
+extern void (*fake_avi_fill)(uint8_t XDATA *pb5);
+/* hdmirx_mac_lane_count() value instead of the script (NULL = the script): long lane patterns */
+extern uint16_t (*fake_lane_count_fill)(uint8_t lane);
+/* what svc_panel_facts() returns (the panel service is not linked): set by the tests */
+extern struct panel_facts XDATA fake_panel_facts;
+
+/*
+ * fake kernel for a service under test: k_timer_start / k_timer_stop / k_post / k_int0_arm record
+ * their call; k_get_mode, k_display_up and k_tmds_take return scripted values; k_now16 returns
+ * fake_now, which the test advances (not recorded: services read it often)
+ */
+extern uint16_t fake_now;
+/* ms a seen scaler_den_stop_wait() moves fake_now: the edge comes this long into the wait */
+#define FAKE_DEN_WAIT_MS 2u
+
+/* the status block of st_put8() (release state trail, ST_* of lib/records.h), not in the log */
+extern uint8_t fake_st[ST_SIZE];
+
+/*
+ * HDCP verbs (ip/hdcp/hdcp_rx.h): not in the call log (the receiver tests count positions), only
+ * counted here: loads, losses, polls since fake_reset()
+ */
+extern unsigned int fake_hdcp_loads, fake_hdcp_lost, fake_hdcp_polls;
+
+#endif /* SILMA_TESTS_HOST_FAKE_IP_H */
