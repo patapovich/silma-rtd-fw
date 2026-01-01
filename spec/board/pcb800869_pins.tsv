@@ -1,0 +1,95 @@
+reg	pin	board_net	reset	factory	silma	silma_where	match	safe	never_write	note
+0x1000	7	USB-C SBU2 = DP AUX P	0x03	0x00	-	LAB builds only: 0x00 (option bit 4)	factory only	keep the reset function (DP AUX P)	M1A.LABOPT	reads 0x03 (AUX P) after a chip reset; the factory firmware writes 0x00 at boot and after each USB-C detach, the USB-C controller takes the pin later
+0x1001	8	USB-C SBU1 = DP AUX N	0x03	0x00	-	LAB builds only: 0x00 (option bit 4)	factory only	keep the reset function (DP AUX N)	M1A.LABOPT	as pin 7
+0x1002	9	not identified	0x00	0x02	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	factory open drain released = high impedance, the same as an input
+0x1003	10	VGA DDC SCL function; no VGA port on this board	0x00	0x00	-	-	same (factory writes the reset value 0x00)	keep the reset function (VGA DDC)	PIN.UNUSED	the factory value equals the reset value
+0x1004	11	VGA DDC SDA function; no VGA port on this board	0x00	0x00	-	-	same (factory writes the reset value 0x00)	keep the reset function (VGA DDC)	PIN.UNUSED	as pin 10
+0x1005	-	no pin in the pin-share map of the chip	0x00	0x01	-	-	factory only	no write	PIN.UNUSED	the factory firmware writes 0x01 (push-pull) at 11 ms; no package pin, so no board effect is expected
+0x1006	14	lead of the DP AUX bias on the SBU contacts (open fact OF-DP-13)	0x00	0x01	-	-	factory only	input: leave at reset, no write until OF-DP-13 is settled	PIN.UNUSED	the factory firmware drives it push-pull (port P1.6): the one factory output Silma leaves floating on a known lead; DP work decides it
+0x1007	15	lead of the DP AUX bias on the SBU contacts (open fact OF-DP-13)	0x00	0x02	-	-	factory only	input: leave at reset, no write until OF-DP-13 is settled	PIN.UNUSED	factory open drain
+0x1008	16	not identified	0x00	0x00	-	-	same (factory writes the reset value 0x00)	input: leave at reset, no write	PIN.UNUSED	the factory value equals the reset value
+0x1009	17	not identified	0x00	0x00	-	-	same (factory writes the reset value 0x00)	input: leave at reset, no write	PIN.UNUSED	the factory value equals the reset value
+0x100A	18	UART TX function in the factory firmware; board net not identified	0x00	0x80	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	a LAB console on pins 18 / 19 is the only use in view. The chip has serial port 0 only; Timer1 and Timer2, its two baud rate sources, carry the backlight PWM and the tick, so only mode 2 is left: 9 bits at the MCU clock / 32 or / 64 = 2.74 or 1.37 Mbit/s. No pad of the pin is known, and the debug slave already does the job
+0x100B	19	UART RX function in the factory firmware; board net not identified	0x00	0x80	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	as pin 18; reads 0x00 under the reference build although the factory firmware writes 0x80: bit 7 is not kept in this register (0x100A keeps it)
+0x100C	20	second I2C SCL in the factory firmware; no I2C part found on the board	0x00	0x80	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	also the D1 HPD-sense pin of 0x1045 bit 0 = 0; the sense interrupt stays off (regs.tsv P10.0C, P10.45). The hardware I2C master (FF55-FF5F, up to 24 bytes a transfer, clock from the MCU clock) uses the same data buffer as the IIC slave at 0x35 / 0x37: it can run only while that slave is off, so an I2C part on this board gets a software master
+0x100D	21	second I2C SDA in the factory firmware; no I2C part found on the board	0x00	0x80	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	as pin 20; reads 0x00 under the reference build although the factory firmware writes 0x80: bit 7 is not kept in this register (0x100C keeps it)
+0x100E	22	IR receiver input in the factory firmware; receiver fit not known	0x00	0x05	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	an input function in both firmwares
+0x100F	23	USB-C VBUS source switch (P3.7, 1 = sourcing)	0x00	0x01	0x01	crt0; board/pcb800869/gpio.c	same	keep 0x01 with P3.7 = 0	VBUS (P3.7); VBUS.PIN one_of 0x01	as an input the switch control would float: the function stays push-pull with the latch at 0
+0x1010	24	not identified	0x00	0x00	-	-	same (factory writes the reset value 0x00)	input: leave at reset, no write	PIN.UNUSED	the factory value equals the reset value
+0x1011	-	no pin in the pin-share map of the chip	0x00	0x01	-	-	factory only	no write	PIN.UNUSED	as 0x1005
+0x1012	29	SPI flash /WP (FE02)	0x00	0x01	0x01	board/pcb800869/gpio.c; loader	same	keep 0x01	R1.WP.PIN	-
+0x1013	30	not identified	0x00	0x02	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	factory open drain released
+0x1014	32	HDMI HPD drive through an inverting transistor (FE04)	0x00	0x01	0x01	board/pcb800869/gpio.c	same	keep 0x01 (latch 1 = HPD low)	HPD.PIN one_of 0x01	-
+0x1015	33	HDMI +5 V detect input (FE05; reads 0 on this board)	-	0x00	0x00	board/pcb800869/gpio.c	same	keep 0x00	5V.PIN one_of 0x00	-
+0x1016	37	not identified; factory code drives a bit-banged I2C channel on pins 37 / 42	0x00	0x02	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	no EEPROM found on the board; factory open drain released
+0x1017	38	open drain released at boot; role not proven (possibly a core regulator enable)	0x00	0x02	0x02	board/pcb800869/gpio.c (FE07 = 1 in ip/pwr/pwr_group.c)	same	keep 0x02 with FE07 = 1	PIN38 one_of 0x02	a push-pull 0 here could switch a regulator off: only the factory form is allowed
+0x1018	39	not identified	0x00	0x02	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	factory open drain released
+0x1019	40	not identified	0x00	0x02	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	factory open drain released
+0x101A	41	not identified	0x00	0x02	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	factory open drain released
+0x101B	42	not identified; partner of pin 37 in the factory bit-banged I2C channel	0x00	0x02	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	factory open drain released
+0x101C	43	not identified	0x00	0x02	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	factory open drain released
+0x101D	44	not identified	0x00	0x02	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	factory open drain released
+0x101E	45	LED1, red (FE0E, 0 = on)	0x00	0x01	0x01; 0x05 PWM0 where the LED PWM runs	board/pcb800869/gpio.c; hal/led_pwm.c; loader	same	keep 0x01 (latch 1 = off)	LED1.PIN one_of 0x01, 0x05 only in the LED PWM start	-
+0x101F	46	LED2 (FE0F, 0 = on)	0x00	0x01	0x01	board/pcb800869/gpio.c; loader	same	keep 0x01 (latch 1 = off)	LED2.PIN one_of 0x01	-
+0x1020	58	eDP main-link lane pin to the panel	0x00	0x04	0x04	ip/edp/edp_clk.c (edptx_pins_init)	same	keep 0x04	M1A.EDPPINS	the factory firmware writes it again after each display power-up
+0x1021	59	eDP main-link lane pin to the panel	-	0x04	0x04	ip/edp/edp_clk.c (edptx_pins_init)	same	keep 0x04	M1A.EDPPINS	the factory firmware writes it again after each display power-up
+0x1022	60	eDP main-link lane pin to the panel	-	0x04	0x04	ip/edp/edp_clk.c (edptx_pins_init)	same	keep 0x04	M1A.EDPPINS	the factory firmware writes it again after each display power-up
+0x1023	61	eDP main-link lane pin to the panel	-	0x04	0x04	ip/edp/edp_clk.c (edptx_pins_init)	same	keep 0x04	M1A.EDPPINS	the factory firmware writes it again after each display power-up
+0x1024	62	eDP main-link lane pin to the panel	-	0x04	0x04	ip/edp/edp_clk.c (edptx_pins_init)	same	keep 0x04	M1A.EDPPINS	the factory firmware writes it again after each display power-up
+0x1025	63	eDP main-link lane pin to the panel	-	0x04	0x04	ip/edp/edp_clk.c (edptx_pins_init)	same	keep 0x04	M1A.EDPPINS	the factory firmware writes it again after each display power-up
+0x1026	64	eDP main-link lane pin to the panel	-	0x04	0x04	ip/edp/edp_clk.c (edptx_pins_init)	same	keep 0x04	M1A.EDPPINS	the factory firmware writes it again after each display power-up
+0x1027	65	eDP main-link lane pin to the panel	-	0x04	0x04	ip/edp/edp_clk.c (edptx_pins_init)	same	keep 0x04	M1A.EDPPINS	the factory firmware writes it again after each display power-up
+0x1028	66	eDP main-link lane pin to the panel	-	0x04	0x04	ip/edp/edp_clk.c (edptx_pins_init)	same	keep 0x04	M1A.EDPPINS	the factory firmware writes it again after each display power-up
+0x1029	67	eDP main-link lane pin to the panel	-	0x04	0x04	ip/edp/edp_clk.c (edptx_pins_init)	same	keep 0x04	M1A.EDPPINS	the factory firmware writes it again after each display power-up
+0x102A	69	line-in L function; no line-in on the board	0x00	0x02	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	factory open drain released
+0x102B	70	line-in R function; no line-in on the board	0x00	0x02	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	factory open drain released
+0x102C	71	audio DAC reference	0x00	0x03	-	-	DEBUG: board/pcb800869/audio_out.c	input at reset; 0x03 when the audio output of a DEBUG image starts (C5 48 04 01)	PIN.AUDIO	audio not in the firmware yet (spec/audio/README.md)
+0x102D	72	audio DAC speaker out L	0x00	0x03	-	-	DEBUG: board/pcb800869/audio_out.c	input at reset; 0x03 when the audio output of a DEBUG image starts (C5 48 04 01)	PIN.AUDIO	amplifier muted by pin 81 meanwhile
+0x102E	73	audio DAC speaker out R	0x00	0x03	-	-	DEBUG: board/pcb800869/audio_out.c	input at reset; 0x03 when the audio output of a DEBUG image starts (C5 48 04 01)	PIN.AUDIO	amplifier muted by pin 81 meanwhile
+0x102F	74	audio DAC headphone out L	0x00	0x03	-	-	DEBUG: board/pcb800869/audio_out.c	input at reset; 0x03 when the audio output of a DEBUG image starts (C5 48 04 01)	PIN.AUDIO	amplifier muted by pin 81 meanwhile
+0x1030	75	audio DAC headphone out R	0x00	0x03	-	-	DEBUG: board/pcb800869/audio_out.c	input at reset; 0x03 when the audio output of a DEBUG image starts (C5 48 04 01)	PIN.AUDIO	amplifier muted by pin 81 meanwhile
+0x1031	78	panel VCC enable (FE21, 1 = on)	0x00	0x01	0x01	crt0; board/pcb800869/gpio.c	same	keep 0x01	M1A.PIN78	-
+0x1032	80	not identified (the hardware-PWM backlight mod would wire it to the adapter, spec/backlight.md)	0x00	0x01	-	-	factory only	input: leave at reset, no write	M1A.PWM (refuse)	the factory firmware makes it push-pull and drives FE22 = 1 at 648 ms; Silma leaves it floating; as an input under Silma the pin reads 1 as well, the level the factory firmware drives
+0x1033	79	backlight enable BL_EN through an inverting transistor (FE23, 0 = on)	0x00	0x02	0x02	crt0; board/pcb800869/gpio.c	same	keep 0x02 (latch 1 = off)	BL.PIN; M1A.PIN79	never push-pull
+0x1034	81	audio amplifier mute (FE24, 1 = muted)	0x00	0x02	0x02	board/pcb800869/gpio.c	same	keep 0x02 (latch 1 = muted)	M1A.AMP	-
+0x1035	82	not identified; D2 HPD-sense pin of 0x1045 bit 0 = 1; headphone detect candidate (OF-AUD-JACK)	0x00	0x02	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	factory open drain released
+0x1036	83	eDP AUX P	0x00	0x03	0x03	ip/edp/edp_clk.c (edptx_pins_init)	same	keep 0x03	M1A.EDPPINS	-
+0x1037	84	eDP AUX N	-	0x03	0x03	ip/edp/edp_clk.c (edptx_pins_init)	same	keep 0x03	M1A.EDPPINS	-
+0x1038	85	eDP HPD input	-	0x03	0x03	ip/edp/edp_clk.c (edptx_pins_init)	same	keep 0x03	M1A.EDPPINS	-
+0x1039	91	not identified	0x00	0x00	-	-	same (factory writes the reset value 0x00)	input: leave at reset, no write	PIN.UNUSED	the factory value equals the reset value
+0x103A	86	SAR ADC line 0; no key on it	0x00	0x03	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	the factory firmware routes it to the converter (0x03), reference build reads 03; input is as safe
+0x103B	87	key ladder (rocker), SAR ADC line 1	-	0x03	0x03	board/pcb800869/gpio.c	same	keep 0x03	KEY.PIN one_of 0x03	-
+0x103C	88	not identified	0x00	0x00	-	-	same (factory writes the reset value 0x00)	input: leave at reset, no write	PIN.UNUSED	the factory value equals the reset value
+0x103D	89	SAR ADC line 3; no key on it	0x00	0x03	-	-	factory only	input: leave at reset, no write	PIN.UNUSED	as pin 86
+0x103E	97	DDC2 SCL function; no port on this board	0x00	0x00	-	-	same (factory writes the reset value 0x00)	keep the reset function (DDC2)	PIN.UNUSED	the factory value equals the reset value
+0x103F	98	DDC2 SDA function; no port on this board	0x00	0x00	-	-	same (factory writes the reset value 0x00)	keep the reset function (DDC2)	PIN.UNUSED	the factory value equals the reset value
+0x1040	99	HDMI DDC SCL (DDC1): EDID, debug slave and ISP	0x00	0x00	-	-	same (factory writes the reset value 0x00)	keep the reset function (DDC1)	R1.PIN.DDC1_SCL	the recovery path
+0x1041	100	HDMI DDC SDA (DDC1): EDID, debug slave and ISP	0x00	0x00	-	-	same (factory writes the reset value 0x00)	keep the reset function (DDC1)	R1.PIN.DDC1_SDA	the recovery path
+0x1042	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x1043	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x1044	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x1045	-	not a pin function: HDMI HPD-sense interrupt pin select (bit 0)	0x00 in bits 7:1	0x00	0x00 in bit 0	ip/hdmi_rx/mac.c (rx_mac_init, read-modify-write of bit 0)	same	keep	HPDSENSE: bit 0 = 0 by a read-modify-write in the receiver MAC init only	the factory firmware writes 0x00 417 times; the sense interrupt stays off
+0x1046	-	not a pin function: trim of the 1 MOhm pull resistors of the USB-C AUX pair (pins 7 / 8)	0x55	efuse 0xBF	efuse 0xBF (DP builds)	ip/typec/typec_trim.c	same in DP builds; factory only in the others	keep	AUXPULL: only typec_trim (DP builds)	the factory firmware loads the byte at 11 ms; the trace shows 0x00 because the emulator's efuse is empty, the board reads 0xAA
+0x1047	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x1048	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x1049	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x104A	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x104B	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x104C	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x104D	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x104E	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x104F	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x1050	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x1051	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x1052	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x1053	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x1054	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x1055	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x1056	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x1057	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x1058	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x1059	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x105A	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x105B	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x105C	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware
+0x105D	-	no pin in the pin-share map of the chip	0x00	-	-	-	both untouched	no write	PIN.UNUSED	never written by the factory firmware

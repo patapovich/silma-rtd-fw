@@ -1,0 +1,56 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	block: digital volume, DAC and outputs (spec/audio/README.md A13-A18, O1-O5); writers ip/audio/audio_dvc.c, ip/audio/audio_dac.c, board/pcb800869/audio_out.c	-	-	-	const	-	DEBUG images without LAB, after Audio On or C5 48 04 01; the order and the times are svc/svc_audio.c	-	-	main	-	-	-
+2	NOTE	rule AUD.AMP: the amplifier mute	-	-	-	const	-	FE24 = 1 is the one value the audio code writes (board_amp_mute); amp_release = forbidden, spec/board/pcb800869_audio.tsv	-	-	main	-	-	-
+3	W	MCU:0xFE24	-	0x01	-	const	SYS_PIN_AMP_MUTE = 1: muted	first step of the start and of every mute	-	-	main	MFE.24	-	-
+4	NOTE	verb audio_dvc_target(0): before anything opens	-	-	-	const	-	the reset target is full scale	-	-	main	-	-	-
+5	RMW	P08:0x08A5	0x3F	0x00	-	const	AUDIO_DVC_GAIN_H: target bits 13:8	-	-	-	main	P08.A5.dvc_gain	-	-
+6	W	P08:0x08A6	-	0x00	-	const	AUDIO_DVC_GAIN_L: target bits 7:0	-	-	-	main	P08.A6	-	-
+7	RMW	P08:0x08A7	0x40	0x40	-	const	AUDIO_DVC_READ_H.dvc_gain_db = 1: take-over, the ramp starts	-	-	-	main	P08.A7.dvc_gain_db	-	-
+8	NOTE	verb audio_dvc_init	-	-	-	const	-	-	-	-	main	-	-	-
+9	RMW	P6F:0x6F01	0x07	0x00	-	const	AUDIO_DAC_SRC.src = 0: the receivers	-	-	-	main	P6F.01.src	-	-
+10	RMW	P08:0x08A0	0x40	0x40	-	const	AUDIO_DVC_CTRL.aud_cnt_disable = 1	the other bits keep the reset state 0x8F: on, 1/8 dB steps	-	-	main	P08.A0.aud_cnt_disable	-	-
+11	RMW	P08:0x08A0	0x40	0x00	-	const	AUDIO_DVC_CTRL.aud_cnt_disable = 0: the ramp counter starts anew	-	-	-	main	P08.A0.aud_cnt_disable	-	-
+12	NOTE	verb audio_dvc_direct(1): the gain in use = 0 at once	-	-	-	const	-	only while the receiver's output gate is closed and the gain read back is not 0: after a reset, or a ramp down whose samples stopped	-	-	main	-	-	-
+13	RMW	P08:0x08A0	0x80	0x00	-	const	AUDIO_DVC_CTRL.dvc_en = 0: no ramp	then audio_dvc_target(0)	-	-	main	P08.A0.dvc_en	-	-
+14	RMW	P08:0x08A0	0x80	0x80	-	const	AUDIO_DVC_CTRL.dvc_en = 1	audio_dvc_direct(0), once the gain read back is 0, before the gate opens	-	-	main	P08.A0.dvc_en	-	-
+15	NOTE	stage 1 (audio_out_stage AUD_OUT_INIT)	-	-	-	const	-	with the panel powered	-	-	main	-	-	-
+16	W	P10:0x102C	-	0x03	-	const	pin 71 = audio reference	-	-	-	main	P10.2C.fn	-	-
+17	W	P10:0x102D	-	0x03	-	const	pin 72 = audio speaker out L	-	-	-	main	P10.2D.fn	-	-
+18	W	P10:0x102E	-	0x03	-	const	pin 73 = audio speaker out R	-	-	-	main	P10.2E.fn	-	-
+19	W	P10:0x102F	-	0x03	-	const	pin 74 = audio headphone out L	-	-	-	main	P10.2F.fn	-	-
+20	W	P10:0x1030	-	0x03	-	const	pin 75 = audio headphone out R	-	-	-	main	P10.30.fn	-	-
+21	RMW	P06:0x06C0	0xCB	0xCB	-	const	AUDIO_DAC_PWR: converter, reference, output stage, bias, common mode	-	-	-	main	P06.C0	-	-
+22	RMW	P06:0x06C0	0x20	0x20	-	const	AUDIO_DAC_PWR.reg_pow_aout = 1	-	-	-	main	P06.C0.reg_pow_aout	-	-
+23	RMW	P06:0x06C0	0x10	0x10	-	const	AUDIO_DAC_PWR.reg_pow_hpout = 1	the byte is 0xFB now	-	-	main	P06.C0.reg_pow_hpout	-	-
+24	RMW	P06:0x06D4	0x10	0x10	-	const	AUDIO_DA_CLK.depop_clk_en = 1	the byte is 0x12	-	-	main	P06.D4.depop_clk_en	-	-
+25	RMW	P06:0x06C1	0xF0	0xF0	-	const	AUDIO_DAC_DEPOP: pop suppression on, 1.65 V kept	the byte is 0xF1	-	-	main	P06.C1	-	-
+26	RMW	P06:0x06D0	0x30	0x00	-	const	AUDIO_DA_CTRL.da_dither_sel = 0	-	-	-	main	P06.D0.da_dither_sel	-	-
+27	RMW	P06:0x06D1	0xC8	0x00	-	const	AUDIO_DA_MUTE: L and R open, samples from the volume block	-	-	-	main	P06.D1	-	-
+28	RMW	P06:0x06C5	0x01	0x01	-	const	AUDIO_ANA_CTRL.reg_vcm_ready = 1	-	-	-	main	P06.C5.reg_vcm_ready	-	-
+29	NOTE	registers left at their reset values	-	-	-	const	-	P06.D2 / D3 = 0x57 (DAC gain), P06.E0 = 0 (L on left), P06.C8 = 0 (0 dB): the reference writes the same values	-	-	main	-	-	-
+30	WAIT	-	-	-	100 ms	const	-	AUD_DAC_CHARGE_MS	-	-	main	-	-	-
+31	RMW	P06:0x06C5	0x01	0x01	-	const	stage 2: reg_vcm_ready = 1	both outputs have their power since stage 1	-	-	main	P06.C5.reg_vcm_ready	-	-
+32	WAIT	-	-	-	500 ms	const	-	AUD_DAC_DEPOP_MS	-	-	main	-	-	-
+33	RMW	P06:0x06C5	0x01	0x00	-	const	stage 3: reg_vcm_ready = 0	-	-	-	main	P06.C5.reg_vcm_ready	-	-
+34	RMW	P06:0x06C6	0xC0	0x00	-	const	AUDIO_LINE_OUT: drivers on	-	-	-	main	P06.C6	-	-
+35	RMW	P06:0x06C7	0xC0	0x00	-	const	AUDIO_HP_OUT: drivers on	-	-	-	main	P06.C7	-	-
+36	RMW	P06:0x06C5	0x01	0x01	-	const	reg_vcm_ready = 1	-	-	-	main	P06.C5.reg_vcm_ready	-	-
+37	WAIT	-	-	-	100 ms	const	-	AUD_DAC_NORMAL_MS	-	-	main	-	-	-
+38	RMW	P06:0x06C6	0x08	0x08	-	const	stage 4: AUDIO_LINE_OUT.reg_aout_norm = 1	-	-	-	main	P06.C6.reg_aout_norm	-	-
+39	RMW	P06:0x06C7	0x08	0x08	-	const	AUDIO_HP_OUT.reg_hp_norm = 1	-	-	-	main	P06.C7.reg_hp_norm	-	-
+40	RMW	P06:0x06C5	0x01	0x00	-	const	reg_vcm_ready = 0: the DAC is ready	-	-	-	main	P06.C5.reg_vcm_ready	-	-
+41	NOTE	for each rate, while nothing plays: audio_out_range, audio_dvc_window	-	-	-	const	-	P06.D4 bits 7:6 = 0 up to 64 kHz, 1 up to 128 kHz, 2 above; P08.A3 bits 3:0 = 0; P08.A4 = the samples of 2 ms x 25 / 64: a full ramp (512 steps) ends in 400 ms at every rate, also in silence	-	-	main	-	-	-
+42	NOTE	unmute	-	-	-	const	-	audio_fifo_watch(1), target = volume x 0x3FFF / 100 with its take-over, wait for P08.A9 bit 7 = 1 and the read-back = target; no amplifier release on this board	-	-	main	-	-	-
+43	NOTE	mute	-	-	-	const	-	board_amp_mute first, target 0, the same wait or 400 ms, audio_fifo_watch(0)	-	-	main	-	-	-
+44	NOTE	the way down (AUD_OUT_OFF), after a mute	-	-	-	const	-	C5 48 04 00, or the panel without power	-	-	main	-	-	-
+45	RMW	P06:0x06C5	0x01	0x00	-	const	reg_vcm_ready = 0	-	-	-	main	P06.C5.reg_vcm_ready	-	-
+46	RMW	P06:0x06C6	0x08	0x00	-	const	reg_aout_norm = 0	-	-	-	main	P06.C6.reg_aout_norm	-	-
+47	RMW	P06:0x06C7	0x08	0x00	-	const	reg_hp_norm = 0	-	-	-	main	P06.C7.reg_hp_norm	-	-
+48	RMW	P06:0x06C6	0xC0	0xC0	-	const	drivers off	-	-	-	main	P06.C6	-	-
+49	RMW	P06:0x06C7	0xC0	0xC0	-	const	drivers off	-	-	-	main	P06.C7	-	-
+50	RMW	P06:0x06C5	0x01	0x01	-	const	reg_vcm_ready = 1	-	-	-	main	P06.C5.reg_vcm_ready	-	-
+51	RMW	P06:0x06C5	0x01	0x00	-	const	reg_vcm_ready = 0	-	-	-	main	P06.C5.reg_vcm_ready	-	-
+52	RMW	P06:0x06D4	0x10	0x00	-	const	depop_clk_en = 0	-	-	-	main	P06.D4.depop_clk_en	-	-
+53	RMW	P06:0x06C0	0xFB	0x00	-	const	AUDIO_DAC_PWR = 0	-	-	-	main	P06.C0	-	-
+54	RMW	P06:0x06C1	0xF0	0x00	-	const	AUDIO_DAC_DEPOP: pop suppression off	the byte is 0x01	-	-	main	P06.C1	-	-
+55	NOTE	peak detector (DEBUG, C5 48 07 level)	-	-	-	const	-	P08.C0 bit 7 = 0; level 0: stays off; else P08.C0 = 0x03 (the latched flags cleared, W1C), P08.C2 and P08.C7 = level, P08.C0 bit 7 = 1; every step reads P08.C0 bits 1:0	-	-	main	-	-	-

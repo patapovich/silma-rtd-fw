@@ -1,0 +1,30 @@
+# Mode policy limits of the LG LP097QX1 panel (design:mode-policy, design:panel-limits): the panel side of the window a
+# display plan must stay inside, one set per confidence tier. The chip and scaler side (measure and capture counters,
+# Dt, scale factors, grades) stays in spec/video/policy_limits.tsv. tools/gen_consts.py -> panel/lp097qx1_policy.h
+# (prefix PANEL_POLICY_); the board names its panel's header in board/<board>/board_panel.h (build-time choice, one
+# image per board). Integer units in the name. Tier 0 = verified (every limit seen working on the bench panel),
+# 1 = nominal (own-firmware limits, default), 2 = experimental (opt-in, never watched on the panel).
+# A tier without an lr_cap row has no line-rate cap beyond dclk_max / dh_min (the policy core computes it).
+name	value	unit	meaning
+verified_dclk_min	83000	khz	lowest display clock of tier 0
+verified_dclk_max	218700	khz	highest display clock of tier 0
+verified_lr_cap	101200	hz	highest panel line rate of tier 0
+verified_vblank_max	1840	us	longest vertical blank the panel shows, tier 0 (frame sync: the display blank lasts as long as the input blank; the edge is a time, not a line count, design:vrr)
+verified_f_min	23976	mhz	lowest frame rate of tier 0
+verified_dh_max	2348	-	longest display H total of tier 0, pixels
+nominal_dclk_min	50000	khz	lowest display clock of tier 1
+nominal_dclk_max	220000	khz	highest display clock of tier 1
+nominal_vblank_max	2000	us	longest vertical blank the panel shows, tier 1
+nominal_f_min	23000	mhz	lowest frame rate of tier 1
+nominal_dh_max	2348	-	longest display H total of tier 1, pixels
+experimental_dclk_min	30000	khz	lowest display clock of tier 2
+experimental_dclk_max	220000	khz	highest display clock of tier 2
+experimental_vblank_max	2000	us	longest vertical blank the panel shows, tier 2
+experimental_f_min	10000	mhz	lowest frame rate of tier 2
+experimental_dh_max	2880	-	longest display H total of tier 2, pixels
+dh_min	2160	-	shortest display H total of every tier, pixels
+dv_min_full	1545	-	shortest display V total at full panel height, lines
+dv_min_win	1553	-	shortest display V total of a window under full height, lines
+dclk_typ	205210	khz	display clock the DH rule aims at
+dh_mult	4	-	DH rounding step: DH = round(dclk_typ / line rate / dh_mult) * dh_mult, clamped
+fp_min	3	-	shortest display V front porch, lines

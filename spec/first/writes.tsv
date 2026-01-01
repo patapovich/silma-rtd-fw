@@ -1,0 +1,39 @@
+# What a first image may write (spec/first.md), and nothing else: tools/gates/gate_first.py checks every write of the linked
+# image against these rows. No row names a flash register, a scaler page or, for a board whose pins are not known, a pin.
+# chip: '-' = every chip. target: SPACE:FIRST[..LAST], several with commas; SFR:0xNN = a port bit; PTR:MODULE:FUNCTION =
+# the writes of this function through a pointer, looked at by hand; LINK = the linker's XRAM
+# window; LIB:NAME = a module of the compiler's library in the link. values: the bytes allowed (hex), '-' = any; clr / setb for a port bit.
+chip	target	values	reason
+-	XDATA:0xD700..0xDFFF	-	plain RAM: the records and status blocks (used: D700-D8FF)
+-	LINK	-	the linker's XRAM window (spec/chip/<chip>/boot.tsv)
+-	PTR:kernel_crt0:crt0_zero	-	the clear of the RAM at the start: the block list of kernel/crt0.s
+-	PTR:kernel_tick:_k_now32	-	the caller's four bytes for the tick
+-	PTR:lib_bootrec_calc:_rec_seal	-	the boot record in the no-init RAM
+-	PTR:lib_bootrec_calc:_rec_set_uptime	-	the boot record in the no-init RAM
+-	PTR:lib_bootrec_calc:_bootrec_decide	-	the boot record in the no-init RAM and the decision for kernel/bootrec.c
+rl6492	XDATA:0xE100..0xE2FF	-	DDC RAMs: the EDID of DDC1 at E180-E27F (the gate sees whole pages)
+rl6432	XDATA:0xE200..0xE3FF	-	DDC RAMs: the EDID of DDC1 at E280-E37F (the gate sees whole pages)
+rl6432	PTR:loader_first_ddc:_edid_load	-	the EDID to DDC RAM 0, 2 and 3: E080, E480, E680, 256 bytes each (loader/first_ddc.c)
+-	LIB:_divulong	-	division (hal/delay.c): writes its own variables only
+-	LIB:_mullong	-	multiplication (hal/delay.c): writes its own variables only
+-	MCU:0xFF1D,0xFF20,0xFF2E,0xFE66	18 19	control 2 of a DDC channel: programming slave on, DDC/CI path on, with or without the SCL hold
+rl6432	MCU:0xFE6F	18 19	control 2 of DDC3
+-	MCU:0xFFEC	94	address of the programming slave: 0x4A
+-	MCU:0xFF1B,0xFF1C,0xFF1E,0xFF1F,0xFF2C,0xFF2D,0xFE64,0xFE65	-	EDID enable and bus set-up of VGA, DDC0, DDC1, DDC2
+-	MCU:0xFFE4,0xFFE5,0xFFE7,0xFE69	-	EDID slave status: NACK on, NACK off
+rl6432	MCU:0xFE6D,0xFE6E,0xFE72	-	the same three of DDC3
+-	MCU:0xFF22,0xFF23,0xFF26..0xFF2B	-	debug slave 0x35: channel, address, reply byte, flags, buffer
+-	MCU:0xFE86,0xFE87,0xFE8C	-	second slave: off
+-	MCU:0xFFB8,0xFFB9,0xFFC4	-	interrupt lines and their routes
+-	MCU:0xFFEA,0xFFEB,0xFFAA..0xFFB0	-	watchdog
+-	MCU:0xFFEE	-	MCU divider; the soft reset of the crash path
+-	MCU:0xFFE9,0xFFED	-	crystal clock of MCU and flash
+-	MCU:0xFF08..0xFF0C,0xFDA0,0xFDA1	-	code cache
+-	MCU:0xFFFC..0xFFFF	-	bank control, bank 0
+-	MCU:0xFFF4	-	indirect scaler address, put back by the handlers
+rl6492	P10:0x100F	01	PCB800869, reset entry: VBUS switch driven off
+rl6492	P10:0x1031	01	PCB800869, reset entry: panel supply pin driven
+rl6492	P10:0x1033	02	PCB800869, reset entry: backlight pin open drain
+rl6492	MCU:0xFE21	00	PCB800869, reset entry: panel supply off
+rl6492	MCU:0xFE23	01	PCB800869, reset entry and crash path: backlight off
+rl6492	SFR:0xB7	clr	PCB800869, reset entry: VBUS switch off

@@ -1,0 +1,17 @@
+# RL6432 boot and memory facts (chip facts). The form of spec/chip/rl6492/boot.tsv. This die starts without a boot
+# marker: the row boot_marker = none stands for the two marker rows of that file (tools/board_spec.py boot()). The only
+# image built for this chip is the first image (spec/first.md).
+key	value	note
+boot_bank	0	flash offset 0 runs after reset: no header, no checksum, the reset vector is code 0x0000
+bank_size	0x10000	code bank N = flash N * bank_size + code address
+sector_size	0x1000	the 4 KB sector erase the ISP writer uses; the flash part of the board decides whether it fits
+boot_marker	none	no marker before the start: the chip runs whatever bank 0 holds. The marker-last rule of the RL6492 (a cut write leaves a chip that only answers the programmer) does not protect this die
+code_limit	0xFE00	no image byte at or above this bank offset, as on the RL6492
+bank_switch	MCU.FFFF.PBANK_SWITCH	code bank of the program space; a first image has bank 0 only
+xram_first	0xD700	first byte of XRAM
+xram_last	0xF6FF	last byte of XRAM that is known to exist (8 KB in all); the RL6492 link range E800-FCFF does not fit
+xram_link_first	0xE800	first byte of the linker's XRAM window, above the DDC RAMs
+xram_link_last	0xF6FF	last byte of the linker's XRAM window = the last byte known to be RAM (xram_last)
+ddcram_first	0xE000	DDC RAMs lie inside the XRAM: VGA E000, DDC0 E080, DDC1 E280, DDC2 E480, DDC3 E680, 256 bytes each (VGA 128). A served channel sends these bytes to the host, so no variable of the firmware may lie there
+ddcram_last	0xE77F	last byte of the DDC3 RAM
+movx_ri_page	not P2	MOVX @Ri does not take its high address byte from P2; whether MPAGE (SFR 0x92) pages it as on the RL6492 is not known on this die
