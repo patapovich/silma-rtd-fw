@@ -1,0 +1,71 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	block: the receiver side of playing DP audio (spec/audio/README.md A20-A24); writer ip/dp_rx/dp_audio.c	-	-	-	const	-	DEBUG DP images, after C5 48 04 01 or Audio On; the receive path is DP; the audio PLL steps are those of rx_audio_play.tsv with the clock source of step 2 here	-	-	main	-	-	-
+2	RMW	P02:0x02AB	0x01	0x00	-	const	HDMIRX_AUDIO_SYNC_SEL.aud_hd_dp_sel = 0: the audio PLL follows the DP input	writer hdmirx_audio_clk_src(), before step 0 of hdmirx_audio_pll()	-	-	main	P02.AB.aud_hd_dp_sel	-	-
+3	NOTE	verb dprx_audio_init: the audio path, after hdmirx_audio_play_init()	-	-	-	const	-	the reference sets both receivers up at every boot (A21)	-	-	main	-	-	-
+4	RMW	PB6:0xB674	0x82	0x00	-	const	DPRX_AUD_FSM: sample buffer stopped, no hardware mute by the VB-ID	the service follows the bit (O4)	-	-	main	PB6.74	-	-
+5	RMW	PB6:0xB650	0x8D	0x04	-	const	DPRX_AUD_DET: detector off, 2 ms window, 44.1 and 48 kHz apart	-	-	-	main	PB6.50	-	-
+6	RMW	PB6:0xB639	0xC0	0x00	-	const	DPRX_AUD_WDG: buffer watches off	armed with the unmute	-	-	main	PB6.39	-	-
+7	W	PB6:0xB652	-	0x00	-	const	DPRX_AUD_TH_H0: count limits, high bits	-	-	-	main	PB6.52	-	-
+8	W	PB6:0xB653	-	0x00	-	const	DPRX_AUD_TH_H1: count limits, high bits	-	-	-	main	PB6.53	-	-
+9	W	PB6:0xB654	-	0x28	-	const	DPRX_AUD_TH_NONE: 20 kHz	-	-	-	main	PB6.54	-	-
+10	W	PB6:0xB655	-	0x4C	-	const	DPRX_AUD_TH_G1: 38 kHz	-	-	-	main	PB6.55	-	-
+11	W	PB6:0xB656	-	0x5C	-	const	DPRX_AUD_TH_G2: 46 kHz	-	-	-	main	PB6.56	-	-
+12	W	PB6:0xB657	-	0x70	-	const	DPRX_AUD_TH_G3: 56 kHz	-	-	-	main	PB6.57	-	-
+13	W	PB6:0xB62B	-	0x8F	-	const	DPRX_SDP_RS: error correction on, its flags cleared, bad packets marked	-	-	-	main	PB6.2B	-	-
+14	W	PB6:0xB651	-	0xA9	-	const	DPRX_AUD_XTAL_DIV: 27 MHz reference	-	-	-	main	PB6.51	-	-
+15	W	PB6:0xB683	-	0x00	-	const	tracking: boundary I code, start value	-	-	-	main	PB6.83	-	-
+16	W	PB6:0xB684	-	0x40	-	const	tracking: boundary I code, start value	-	-	-	main	PB6.84	-	-
+17	W	PB6:0xB685	-	0x7F	-	const	tracking: boundary P code	-	-	-	main	PB6.85	-	-
+18	W	PB6:0xB686	-	0xFF	-	const	tracking: boundary P code	-	-	-	main	PB6.86	-	-
+19	W	PB6:0xB699	-	0x00	-	const	tracking: trend I code	-	-	-	main	PB6.99	-	-
+20	W	PB6:0xB69A	-	0x02	-	const	tracking: trend I code	-	-	-	main	PB6.9A	-	-
+21	W	PB6:0xB69B	-	0x7F	-	const	tracking: trend P code	-	-	-	main	PB6.9B	-	-
+22	W	PB6:0xB69C	-	0xFF	-	const	tracking: trend P code	-	-	-	main	PB6.9C	-	-
+23	W	PB6:0xB6B1	-	0x00	-	const	DPRX_AUD_ID: audio packets with ID 0	-	-	-	main	PB6.B1	-	-
+24	W	PB6:0xB658	-	0x30	-	const	coarse divider of a rate family	-	-	-	main	PB6.58	-	-
+25	W	PB6:0xB659	-	0x20	-	const	coarse divider of a rate family	-	-	-	main	PB6.59	-	-
+26	W	PB6:0xB65A	-	0x20	-	const	coarse divider of a rate family	-	-	-	main	PB6.5A	-	-
+27	W	PB6:0xB65B	-	0x29	-	const	fine tuning of a rate family	-	-	-	main	PB6.5B	-	-
+28	W	PB6:0xB65C	-	0xE0	-	const	fine tuning of a rate family	-	-	-	main	PB6.5C	-	-
+29	W	PB6:0xB65D	-	0xD3	-	const	fine tuning of a rate family	-	-	-	main	PB6.5D	-	-
+30	W	PB6:0xB65E	-	0x34	-	const	fine tuning of a rate family	-	-	-	main	PB6.5E	-	-
+31	W	PB6:0xB65F	-	0x29	-	const	fine tuning of a rate family	-	-	-	main	PB6.5F	-	-
+32	W	PB6:0xB660	-	0xE0	-	const	fine tuning of a rate family	-	-	-	main	PB6.60	-	-
+33	W	PB6:0xB676	-	0x8F	-	const	DPRX_AUD_DVC: fade on, 1/8 dB steps	-	-	-	main	PB6.76	-	-
+34	W	PB6:0xB677	-	0x01	-	const	DPRX_AUD_DVC_STEP	-	-	-	main	PB6.77	-	-
+35	W	PB6:0xB678	-	0x00	-	const	DPRX_AUD_DVC_WIN_H	-	-	-	main	PB6.78	-	-
+36	W	PB6:0xB679	-	0x25	-	const	DPRX_AUD_DVC_WIN_L: the window of 48 kHz	-	-	-	main	PB6.79	-	-
+37	W	PB6:0xB6B3	-	0x00	-	const	DPRX_AUD_CH: output gate closed	closed until dprx_audio_gate(1)	-	-	main	PB6.B3	-	-
+38	RMW	PB6:0xB680	0xC0	0xC0	-	const	DPRX_AUD_SDM: fractional divider on, fine tuning code by the detector	-	-	-	main	PB6.80	-	-
+39	NOTE	tracking off as in dprx_audio_track(0)	-	-	-	const	-	-	-	-	main	-	-	-
+40	RMW	PB6:0xB6B0	0xA0	0xA0	-	const	DPRX_AUD_CTRL: sample buffer on, coding type from the packet header	-	-	-	main	PB6.B0	-	-
+41	RMW	PB6:0xB650	0x80	0x80	-	const	DPRX_AUD_DET.afreq_det = 1: detector on	-	-	-	main	PB6.50.afreq_det	-	-
+42	RMW	PB6:0xB6B8	0x0F	0x0F	-	const	DPRX_AUD_I2S: lines to the audio unit on	-	-	-	main	PB6.B8	-	-
+43	RMW	PB6:0xB6A9	0x0F	0x0F	-	const	DPRX_AUD_SPDIF: lines to the audio unit on	-	-	-	main	PB6.A9	-	-
+44	W	PB6:0xB670	-	0x03	-	const	DPRX_AUD_BUF: overflow and underflow flags cleared (W1C)	-	-	-	main	PB6.70	-	-
+45	RMW	PB6:0xB674	0x80	0x80	-	const	DPRX_AUD_FSM.aud_en = 1: samples go through the buffer	-	-	-	main	PB6.74.aud_en	-	-
+46	NOTE	verb dprx_audio_poll: every 10 ms	-	-	-	const	-	reads B6.01 bit 4 (mute by the source; the state changes after 5 polls in a row that say so, as a lane with bit errors shows wrong VB-ID bits), B6.B0 bits 4:0 (0 = LPCM), B6.70 bits 1:0, B6.61, B6.62; answers 0 when bit 7 of B6.74 or of B6.B0 is gone: the whole set-up again	-	-	main	-	-	-
+47	NOTE	verb dprx_audio_track(1): a rate that fits its count	-	-	-	const	-	flags cleared first; flags still up: B6.74 bit 7 off, clear, on	-	-	main	-	-	-
+48	W	PB6:0xB684	-	0x40	-	const	boundary I code, start value	-	-	-	main	PB6.84	-	-
+49	RMW	PB6:0xB681	0x80	0x80	-	const	DPRX_AUD_BDRY.tr_bdry_en = 1	-	-	-	main	PB6.81.tr_bdry_en	-	-
+50	RMW	PB6:0xB692	0x80	0x80	-	const	DPRX_AUD_TRND.tr_trnd_en = 1	-	-	-	main	PB6.92.tr_trnd_en	-	-
+51	WAIT	-	-	-	100 ms	const	-	then verb dprx_audio_steady	-	-	main	-	-	-
+52	W	PB6:0xB684	-	0x02	-	const	boundary I code of a steady stream	-	-	-	main	PB6.84	-	-
+53	NOTE	verb dprx_audio_track(0): a rate change, a rate that does not fit, no samples	-	-	-	const	-	-	-	-	main	-	-	-
+54	W	PB6:0xB684	-	0x40	-	const	boundary I code, start value	-	-	-	main	PB6.84	-	-
+55	RMW	PB6:0xB681	0x80	0x00	-	const	DPRX_AUD_BDRY.tr_bdry_en = 0	-	-	-	main	PB6.81.tr_bdry_en	-	-
+56	RMW	PB6:0xB692	0x80	0x00	-	const	DPRX_AUD_TRND.tr_trnd_en = 0	-	-	-	main	PB6.92.tr_trnd_en	-	-
+57	RMW	PB6:0xB67C	0x80	0x80	-	const	DPRX_AUD_LOAD.aud_load_offset = 1: the nominal fine tuning code again	-	-	-	main	PB6.7C.aud_load_offset	-	-
+58	NOTE	verb dprx_audio_watch(1): with the unmute	-	-	-	const	-	flags cleared first	-	-	main	-	-	-
+59	RMW	PB6:0xB639	0xC0	0xC0	-	const	DPRX_AUD_WDG: buffer watches on	-	-	-	main	PB6.39	-	-
+60	NOTE	verb dprx_audio_watch(0): after the ramp down	-	-	-	const	-	-	-	-	main	-	-	-
+61	RMW	PB6:0xB639	0xC0	0x00	-	const	DPRX_AUD_WDG: buffer watches off	-	-	-	main	PB6.39	-	-
+62	NOTE	verb dprx_audio_gate: every step; open = LPCM, and the gain in use 0 or a state after WAIT	-	-	-	const	-	-	-	-	main	-	-	-
+63	W	PB6:0xB6B3	-	0xFF	-	const	DPRX_AUD_CH: gate open	-	-	-	main	PB6.B3	-	-
+64	W	PB6:0xB6B3	-	0x00	-	const	DPRX_AUD_CH: gate closed (else)	-	-	-	main	PB6.B3	-	-
+65	NOTE	verb dprx_audio_stop: the DAC is off or the receive path went to HDMI	-	-	-	const	-	gate closed and tracking off as above	-	-	main	-	-	-
+66	RMW	PB6:0xB650	0x80	0x00	-	const	DPRX_AUD_DET.afreq_det = 0	-	-	-	main	PB6.50.afreq_det	-	-
+67	RMW	PB6:0xB674	0x80	0x00	-	const	DPRX_AUD_FSM.aud_en = 0	-	-	-	main	PB6.74.aud_en	-	-
+68	RMW	PB6:0xB6B0	0x80	0x00	-	const	DPRX_AUD_CTRL.abuf_en = 0	-	-	-	main	PB6.B0.abuf_en	-	-
+69	NOTE	verb dprx_audio_look: C5 48 01 on the DP path (DEBUG)	-	-	-	const	-	-	-	-	main	-	-	-
+70	RMW	PB6:0xB600	0x20	0x20	-	const	DPRX_MSA_CTRL.mn_audio_popup = 1: the last audio M / N pair into B6.20-B6.25	-	-	-	main	PB6.00.mn_audio_popup	-	-

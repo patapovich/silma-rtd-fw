@@ -1,0 +1,16 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	when	C5 11 00 (DEBUG) in M1a; M2 adds power saving. State POWERING_OFF; afterwards HELD_OFF (C5 11 00 holds the panel off until C5 11 01, debug_panel.md). A C5 11 00 during a bring-up lets the running AUX transaction end (done, failed or aborted) before step 2	-	-	main	-	-	-
+2	W	MCU:0xFE23	-	0x01	-	const	backlight off first	rule M1A.BL.FIRST	-	-	main	MCU.FE23	-	-
+3	WAIT	-	-	-	>= 200 ms	profile	backlight off -> video off (PANEL.t_video_after_bl_off)	-	-	-	main	-	-	-
+4	RMW	P9C:0x9C01	0xF0	0x00	-	const	main link: idle pattern	-	-	-	main	P9C.01	-	-
+5	RMW	P9C:0x9C01	0x03	0x02	-	const	pattern change at V sync	P9C_01 = 0x02	-	-	main	P9C.01	-	-
+6	WAIT	-	-	-	>= 40 ms	profile	idle -> transmitter off (PANEL.t_vcc_after_idle)	-	-	-	main	-	-	-
+7	RMW	P38:0x38D5	0x20	0x00	-	const	transmitter SSC off	an AUX transaction still running here (none can today) is driven to its end for at most 100 ms, then cancelled (aux.md step 11, hardware review 2026-12-06: no unbounded wait before the eDP clock is gated)	-	-	main	P38.D5	-	-
+8	RMW	P55:0x5573	0x40	0x00	-	const	transmitter LDO off	-	-	-	main	P55.73	-	-
+9	RMW	P55:0x5500	0xC0	0x00	-	const	bias and port A power off	bit 5 (port B pad power) stays 1	-	-	main	P55.00	-	-
+10	RMW	P55:0x5526	0x80	0x80	-	const	port A weak pull-down on	-	-	-	main	P55.26	-	-
+11	RMW	P55:0x5500	0x08	0x00	-	const	CMU off	clears the software flag CMU programmed (round 3; was "CMU locked"): the next power-on runs dptx_cmu first, in state OFF (seq dptx_cmu step 1)	-	-	main	P55.00	-	-
+12	RMW	P01:0x01C8	0x02	0x00	-	const	eDP transmitter clock off	TX_UP = 0 before this write (INT1 masked): peeks of pages 9C and 9D stop until panel_on step 14. The factory firmware then reads P38_91 (read-modify-write, step 14) with this clock off: page 38 answers reads with the eDP clock gated	-	-	main	P01.C8.edpclk	-	-
+13	W	P38:0x388E	-	0x00	-	const	lanes off	-	-	-	main	P38.8E	-	-
+14	RMW	P38:0x3891	0x01	0x00	-	const	digital PHY reset	-	-	-	main	P38.91.rstn	-	-
+15	W	MCU:0xFE21	-	0x00	-	const	panel VCC off	tick -> the T6 variable (linker XRAM, seq panel_on step 2) and the export copy status M1a 0x34 (T6 counts from here); state HELD_OFF (C5 11 00) or OFF_WAIT, OFF after 600 ms	-	-	main	MCU.FE21	-	-
