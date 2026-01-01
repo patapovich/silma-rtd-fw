@@ -1,0 +1,269 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+"""edid_values.py - the numbers of the board's EDID description and the EDID bytes they make (design:edid-caps).
+
+values() resolves every row of spec/board/pcb800869_edid.tsv to an integer (str: rows stay text). An expr: row is a
+formula over
+  - other rows of the same file (dtd.0.h_active) and macros of lib/edid_gen.h,
+  - panel.NAME: a plain number of the panel profile spec/panel/<panel>.tsv, or an '#@ NAME: number' line of it,
+  - limit.NAME: a row of the panel's mode policy limits spec/panel/<panel>_policy.tsv,
+so a new panel or a moved panel limit moves the EDID with it. <panel> is PANEL of board/pcb800869/board.mk, the panel
+the image is built for. Formulas are parsed with ast over a small grammar (+ - * | and the formula macros of
+lib/edid_gen.h, FUNCS here); no bare numbers: a number gets a row of its own.
+
+encode() makes the 256 bytes. It is written from the layout tables of spec/edid_m0.md, on its own, not after
+lib/edid_gen.c. tools/gen_edid.py writes the same formulas as C expressions; the host test
+tests/host/test_edid_gen.c lets the compiler work them out, makes the bytes with the C generator and compares, so an
+error in one of the two (a formula or the layout) shows. Used by tools/gen_edid.py and
+tests/host/test_refresh_caps.py."""
+import ast
+import csv
+import os
+import re
+import sys
+
+BOARD_SPEC = 'spec/board/pcb800869_edid.tsv'
+BOARD_MK = 'board/pcb800869/board.mk'
+BLOCK = 128                   # bytes of one EDID block
+DESC = 18                     # bytes of one descriptor
+NAME = re.compile(r'[A-Za-z_]\w*(?:\.\w+)*')
+META = re.compile(r'^#@\s*(\w+):\s*(\d+)\s*$')
+
+
+def die(msg):
+    sys.exit('gen_edid: ' + msg)
+
+
+# the formula macros of lib/edid_gen.h with the same names (units: see there)
+FUNCS = {
+    'EDID_MM_TO_CM': lambda mm: (mm + 5) // 10,
+    'EDID_UM_TO_MM': lambda um: (um + 500) // 1000,
+    'EDID_PCLK_10KHZ': lambda h_total, v_total, hz: (h_total * v_total * hz + 5000) // 10000,
+    'EDID_RANGE_V_LO': lambda mhz: mhz // 1000,
+    'EDID_RANGE_V_HI': lambda disp_khz, line_hz, dh, dv: min(disp_khz * 1000 // (dh * dv), line_hz // dv),
+    'EDID_RANGE_H_HI': lambda line_hz: (line_hz + 999) // 1000,
+    'EDID_RANGE_PCLK': lambda tmds_5mhz: (tmds_5mhz + 1) // 2,
+}
+BINOP = {ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b, ast.Mult: lambda a, b: a * b,
+         ast.BitOr: lambda a, b: a | b}
+
+
+def value_column(path):
+    """{path: value text} of the board table (tools/gen_edid.py checks its rows)"""
+    rows = {}
+    with open(path) as f:
+        for r in csv.DictReader((ln for ln in f if not ln.startswith('#')), delimiter='\t'):
+            rows[r['path']] = r['value']
+    return rows
+
+
+def panel_files(root):
+    """the profile and the policy limits of the panel the board is built with"""
+    with open(os.path.join(root, BOARD_MK)) as f:
+        m = re.search(r'^PANEL := (\w+)$', f.read(), re.M)
+    if not m:
+        die('%s: no PANEL' % BOARD_MK)
+    return 'spec/panel/%s.tsv' % m.group(1), 'spec/panel/%s_policy.tsv' % m.group(1)
+
+
+def plain_numbers(path):
+    """name -> integer of a spec table: the rows with a plain number and the '#@ name: number' lines"""
+    out = {}
+    with open(path) as f:
+        for ln in f:
+            m = META.match(ln)
+            if m:
+                out[m.group(1)] = int(m.group(2))
+            col = ln.rstrip('\n').split('\t')
+            if ln.startswith('#') or len(col) < 2:
+                continue
+            try:
+                out[col[0]] = int(col[1], 0)
+            except ValueError:
+                pass          # a formula or a name: no plain number, unknown to expr:
+    return out
+
+
+def panel_tables(root):
+    """{prefix: (file, its plain numbers)} of the panel names a formula may use"""
+    profile, policy = panel_files(root)
+    return {'panel': (profile, plain_numbers(os.path.join(root, profile))),
+            'limit': (policy, plain_numbers(os.path.join(root, policy)))}
+
+
+def panel_value(where, name, tables):
+    """the value of panel.NAME / limit.NAME, or None for a name of another kind"""
+    table, _, key = name.partition('.')
+    if table not in tables or not key:
+        return None
+    path, tab = tables[table]
+    if key not in tab:
+        die('%s: %s is no plain number of %s' % (where, key, path))
+    return tab[key]
+
+
+def formula(where, text, lookup):
+    """the value of a formula; lookup(name) gives the value of a name"""
+    names = []
+
+    def slot(m):
+        if m.group(0) in FUNCS:
+            return m.group(0)
+        names.append(m.group(0))
+        return 'v_%d' % (len(names) - 1)
+
+    def walk(n):
+        if isinstance(n, ast.BinOp) and type(n.op) in BINOP:
+            return BINOP[type(n.op)](walk(n.left), walk(n.right))
+        if isinstance(n, ast.Name) and n.id not in FUNCS:
+            return lookup(names[int(n.id[2:])])
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in FUNCS and not n.keywords:
+            try:
+                return FUNCS[n.func.id](*[walk(a) for a in n.args])
+            except TypeError:
+                die('%s: wrong number of arguments for %s' % (where, n.func.id))
+        return die('%s: not allowed in a formula: %s' % (where, ast.dump(n)[:60]))
+
+    if re.search(r'(?<![\w.])\d', text):
+        die('%s: a number in expr:%s (give it a row of its own)' % (where, text))
+    try:
+        tree = ast.parse(NAME.sub(slot, text.strip()), mode='eval')
+    except SyntaxError as e:
+        die('%s: formula does not parse: %s' % (where, e.msg))
+    return walk(tree.body)
+
+
+def values(root, macros):
+    """{path: integer, or the text of a str: row} of the board's EDID description"""
+    rows, tables = value_column(os.path.join(root, BOARD_SPEC)), panel_tables(root)
+    done, open_paths = {}, []
+
+    def lookup(name):
+        if name in rows:
+            return get(name)
+        n = panel_value(open_paths[-1], name, tables)
+        if n is None:
+            n = macros.get(name)
+        return die('%s: unknown name %s' % (open_paths[-1], name)) if n is None else n
+
+    def get(path):
+        if path in done:
+            return done[path]
+        if path in open_paths:
+            die('%s: formula loop' % path)
+        open_paths.append(path)
+        v = rows[path]
+        if v.startswith('str:'):
+            n = v[len('str:'):]
+        elif v.startswith('chroma:'):
+            unit, one = macros['EDID_CHROMA_X_UNIT'], macros['EDID_CHROMA_ONE']
+            n = (round(float(v[len('chroma:'):]) * unit) * one + unit // 2) // unit
+        elif v.startswith('='):
+            n = lookup(v[1:])
+        elif v.startswith('expr:'):
+            n = formula(path, v[len('expr:'):], lookup)
+        else:
+            try:
+                n = int(v, 0)
+            except ValueError:
+                die('%s: value %s is no integer' % (path, v))
+        open_paths.pop()
+        done[path] = n
+        return n
+
+    for p in rows:
+        get(p)
+    return done
+
+
+def field(where, n, bits):
+    if not 0 <= n < 1 << bits:
+        die('%s: %d does not fit %d bits' % (where, n, bits))
+    return n
+
+
+def dtd(v, pre):
+    """an 18-byte detailed timing descriptor"""
+    def g(name, bits):
+        return field('%s.%s' % (pre, name), v['%s.%s' % (pre, name)], bits)
+    ha, hb, va, vb = g('h_active', 12), g('h_blank', 12), g('v_active', 12), g('v_blank', 12)
+    hf, hs, vf, vs = g('h_front', 10), g('h_sync', 10), g('v_front', 6), g('v_sync', 6)
+    hm, vm = g('h_mm', 12), g('v_mm', 12)
+    out = list(g('pclk_10khz', 16).to_bytes(2, 'little'))
+    for a, b in ((ha, hb), (va, vb)):
+        out += [a % 256, b % 256, a // 256 * 16 + b // 256]
+    out += [hf % 256, hs % 256, vf % 16 * 16 + vs % 16,
+            hf // 256 * 64 + hs // 256 * 16 + vf // 16 * 4 + vs // 16]
+    return out + [hm % 256, vm % 256, hm // 256 * 16 + vm // 256, 0, 0, g('flags', 8)]
+
+
+def display_descriptor(tag, payload):
+    """an 18-byte display descriptor: 00 00 00 tag 00 + 13 bytes, closed by 0A and filled with spaces"""
+    body = list(payload)
+    if len(body) < DESC - 5:
+        body += [0x0A] + [0x20] * (DESC - 6 - len(body))
+    if len(body) != DESC - 5:
+        die('descriptor %02X: %d bytes' % (tag, len(body)))
+    return [0, 0, 0, tag, 0] + body
+
+
+def close(block):
+    """the block filled with zeros, its checksum in the last byte"""
+    if len(block) > BLOCK - 1:
+        die('an EDID block of %d bytes does not fit' % (len(block) + 1))
+    block = block + [0] * (BLOCK - 1 - len(block))
+    return block + [-sum(block) % 256]
+
+
+def standard_timing(v, k):
+    """the two bytes of one standard timing; 01 01 = unused"""
+    if not v.get(k + 'h_active'):
+        return [1, 1]
+    if v[k + 'h_active'] % 8:
+        die('%sh_active: %d is no multiple of 8' % (k, v[k + 'h_active']))
+    return [field(k + 'h_active', v[k + 'h_active'] // 8 - 31, 8),
+            field(k + 'aspect', v[k + 'aspect'], 2) * 64 + field(k + 'refresh', v[k + 'refresh'] - 60, 6)]
+
+
+def base_block(v):
+    def b(name):
+        return field(name, v[name], 8)
+    maker = 0
+    for c in v['mfg']:
+        maker = maker * 32 + ord(c) - ord('A') + 1
+    out = [0] + [0xFF] * 6 + [0] + list(maker.to_bytes(2, 'big')) + list(v['product'].to_bytes(2, 'little')) + [0] * 4
+    out += [b(n) for n in ('week', 'year_since_1990', 'version', 'revision', 'input', 'h_cm', 'v_cm', 'gamma_code',
+                           'features')]
+    xy = [field(c, v['chroma.' + c], 10) for c in ('red_x', 'red_y', 'green_x', 'green_y', 'blue_x', 'blue_y',
+                                                   'white_x', 'white_y')]
+    for four in (xy[:4], xy[4:]):      # the low 2 bits of four codes per byte, the first on top
+        out.append(four[0] % 4 * 64 + four[1] % 4 * 16 + four[2] % 4 * 4 + four[3] % 4)
+    out += [c // 4 for c in xy]
+    out += [b('established.%d' % i) for i in range(3)]
+    for i in range(8):
+        out += standard_timing(v, 'std.%d.' % i)
+    out += dtd(v, 'dtd.0') + dtd(v, 'dtd.1')
+    out += display_descriptor(0xFD, [b(n) for n in ('range_v_min', 'range_v_max', 'range_h_min', 'range_h_max',
+                                                    'range_pclk_10mhz', 'range_timing')])
+    out += display_descriptor(0xFC, v['name'].encode('ascii'))
+    return close(out + [1])            # one extension block
+
+
+def cta_block(v):
+    def b(name):
+        return field(name, v[name], 8)
+    data = [2 * 32 + field('n_vics', v['n_vics'], 5)] + [b('vics.%d' % i) for i in range(v['n_vics'])]
+    tmds = b('hdmi_max_tmds_5mhz')
+    data += [3 * 32 + (7 if tmds else 5), 0x03, 0x0C, 0x00, b('hdmi_phys_a'), b('hdmi_phys_b')]
+    data += [0, tmds] if tmds else []
+    if v['amd_vrr_max_hz']:
+        data += [3 * 32 + 8, 0x1A, 0x00, 0x00, 1, 1, b('amd_vrr_min_hz'), b('amd_vrr_max_hz'), 0]
+    out = [2, b('cta_revision'), 4 + len(data), b('cta_flags') + b('cta_native_dtds')] + data
+    for i in range(v['n_cta_dtd']):
+        out += dtd(v, 'cta_dtd.%d' % i)
+    return close(out)
+
+
+def encode(v):
+    """the 256 EDID bytes (base block + CTA-861 extension) of the values"""
+    return base_block(v) + cta_block(v)

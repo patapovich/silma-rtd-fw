@@ -1,0 +1,1486 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+"""osd_design.py - Silma OSD style v2 (spec/osd/STYLE.md): density rule, page scenes, SRAM fit, page hash v2.
+
+Pure functions, no FreeType: glyph tiles come from a tile source (tools/osd_mockup.py renders them with FreeType; the
+host test reads the committed tile file of the bench profile). Inputs: spec/osd/style.tsv (numbers of STYLE.md),
+style_palette.tsv, menu.tsv (page text), panel_profiles.tsv, font_inter_metrics.tsv (advances and ink extents in font
+units), limits.tsv (chip limits, through tools/osd_layout.py).
+
+Frames. "Viewer" pixels: the panel as the user sees it after turning it (orientation 90 / 270 swap width and height).
+"Plane" pixels: the OSD before double size (scale 1 or 2). The scene is built in the viewer frame; the panel frame
+(what the scaler outputs and the hash covers) is the viewer crop turned by the orientation (page_hash.md v2).
+
+Sliders. Every range item shows a track with a fill and its number; the slider tiles are pure
+geometry (slider_tile), keys ('k', pos, filled steps, em); a value change rewrites map cells only (value_change).
+Hint line: generated from the board's key set (spec/keys/hints.tsv), never fixed text. Only variant A is built.
+
+Text. 2-bit cells are a fixed tile_w wide, so a label is rendered whole (proportional, anti-aliased) into a strip and
+cut into tiles of tile_w x cell_h; live numbers use one centred digit per cell. Tile keys: ('s', text, em, align, i)
+and ('d', digit, em). Tile pixels are levels 0-3; a cell maps level k to its colour entry k (level 0 = entry 0 =
+clear, so the windows under the text show through).
+"""
+import hashlib
+import math
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from osd_layout import LayoutError, read_table, load_limits  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OSD = os.path.join(ROOT, 'spec', 'osd')
+ORIENTS = (0, 90, 180, 270)
+VARIANTS = ('A',)  # STYLE.md "Variants": B (edge rail) and C (bottom bar) were dropped
+PAGES = ('info', 'picture', 'quick')  # quick = the brightness card of the closed menu (STYLE.md "Quick card")
+MENU_PAGES = ('info', 'picture', 'details', 'system')  # pages placed by the "OSD position" setting
+# pages with live digit runs refreshed while shown (STYLE.md "Info values"): laid out as their own set, so the set
+# above (its cell mode, text size and pinned hashes) stays as it is; signal = the card of EV_OSD_SIGNAL at the quick
+# card place
+LIVE_PAGES = ('details', 'signal', 'system', 'nosig', 'refused')  # page ids in this order after PAGES (svc_osd: live = id >= details)
+# STYLE.md "Position": the nine viewer-relative presets, index = setting value (row by row, top-left first)
+PLACES = ('top_left', 'top', 'top_right', 'left', 'centre', 'right', 'bottom_left', 'bottom', 'bottom_right')
+GLYPH_NAMES = {'up': '\u2191', 'down': '\u2193', 'left': '\u2190', 'right': '\u2192'}  # spec/keys/hints.tsv names
+TRANSPARENT = 0xFF
+HASH_VERSION = 'v2'
+DIGITS = '0123456789'
+DIGIT_DASH = '-'  # a live digit cell with no value (lib/info_calc info_dash): loaded on the live pages only
+BLANK_MAX = 255  # limits.tsv blank cell width 1-255
+# narrowest blank cell drawn as its width: a blank of 1-5 px followed by another cell, or of 1-3 px at the row end,
+# draws another picture (D CRC against wider blanks); 6 px and wider always match [
+# ]
+BLANK_MIN = 6
+# lowest row height drawn as given: a 1-line row draws another picture than the line it stands for; 2 lines match
+ROW_MIN_H = 2
+
+
+def gap_blanks(width, col=0):
+    """clear (col 0) or coloured blank cells for a gap of @width pixels: as few cells as BLANK_MAX allows, equal
+    widths, none below BLANK_MIN (LayoutError for a gap 1..BLANK_MIN - 1)"""
+    if width <= 0:
+        return []
+    if width < BLANK_MIN:
+        raise LayoutError('blank gap of %d px is below the narrowest drawn blank (%d px)'
+                          % (width, BLANK_MIN))
+    n = -(-width // BLANK_MAX)
+    return [('b', width // n + (1 if k < width % n else 0), col) for k in range(n)]
+# Release version drawn on the info page (menu.tsv {version}): the one default of layout_pages, the mockups and the
+# pinned host hashes (a build with another version draws other text, so other hashes).
+RELEASE_VERSION = '0.3.0'
+
+
+# ---------------------------------------------------------------- data
+def rnd(x):
+    """Round half up, the one rounding rule of every em-derived length (STYLE.md "Rounding")."""
+    return int(math.floor(x + 0.5))
+
+
+def load_numbers(path):
+    out = {}
+    for r in read_table(path):
+        v = r['value']
+        out[r['item']] = float(v) if re.fullmatch(r'-?\d+(\.\d+)?', v) else v
+    return out
+
+
+def load_panels(path):
+    return [{'name': r['name'], 'w': int(r['h_active']), 'h': int(r['v_active']), 'diag_in': float(r['diagonal_in']),
+             'orient': int(r['orientation']), 'em_max': int(r['em_max']), 'note': r['note']} for r in read_table(path)]
+
+
+def load_font_metrics(path):
+    head = {}
+    for line in open(path, encoding='utf-8').read().splitlines():
+        if line.startswith('#@ '):
+            k, v = line[3:].split(None, 1)
+            head[k] = v.strip()
+    glyphs = {}
+    for r in read_table(path):
+        glyphs[int(r['code'], 16)] = tuple(int(r[k]) for k in ('advance', 'x_min', 'x_max', 'y_min', 'y_max'))
+    return {'upm': int(head['upm']), 'cap': int(head['cap']), 'font': head.get('font', ''), 'glyphs': glyphs,
+            'sha256': head.get('font_sha256')}
+
+
+def _lin(c):
+    c /= 255.0
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _srgb(v):
+    v = v * 12.92 if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055
+    return max(0, min(255, int(v * 255 + 0.5)))
+
+
+def mix_colour(fg, bg, k, levels=3):
+    """Linear-light mix of fg over bg at coverage k / levels (style_palette.tsv mix rows)."""
+    a = k / levels
+    return tuple(_srgb(a * _lin(f) + (1 - a) * _lin(b)) for f, b in zip(fg, bg))
+
+
+def load_style_palette(path):
+    """16 entries (R, G, B, name); mix rows 'fg/bg/k' are computed from the named base entries."""
+    rows = read_table(path)
+    base = {r['name']: (int(r['R']), int(r['G']), int(r['B'])) for r in rows if not r['mix']}
+    pal = {}
+    for r in rows:
+        if r['mix']:
+            fg, bg, k = r['mix'].split('/')
+            rgb = mix_colour(base[fg], base[bg], int(k))
+        else:
+            rgb = base[r['name']]
+        pal[int(r['index'])] = rgb + (r['name'],)
+    if sorted(pal) != list(range(16)):
+        raise LayoutError('style palette: need exactly the indexes 0-15')
+    return [pal[i] for i in range(16)]
+
+
+def rel_luma(rgb):
+    return 0.2126 * _lin(rgb[0]) + 0.7152 * _lin(rgb[1]) + 0.0722 * _lin(rgb[2])
+
+
+def contrast_ratio(a, b):
+    """WCAG 2 contrast ratio of two sRGB colours (STYLE.md "Contrast")."""
+    la, lb = rel_luma(a), rel_luma(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def entry(palette, name):
+    for i, e in enumerate(palette):
+        if e[3] == name:
+            return i
+    raise LayoutError('unknown palette name %r' % name)
+
+
+def ramp(palette, fg, bg):
+    """2-bit cell colours for text fg over a window of colour bg: (clear, mix 1/3, mix 2/3, fg).
+
+    Chip rule (CAPABILITIES, README "Multi-bit glyphs"): entries of levels 0 and 3 share bit 3, levels 1 and 2 too.
+    """
+    out = (entry(palette, 'clear'), entry(palette, '%s_%s_1' % (fg, bg)), entry(palette, '%s_%s_2' % (fg, bg)),
+           entry(palette, fg))
+    if (out[0] ^ out[3]) & 8 or (out[1] ^ out[2]) & 8:
+        raise LayoutError('ramp %s over %s breaks the 2-bit colour pairing rule: %r' % (fg, bg, out))
+    return out
+
+
+def slider_ramp(palette, track, fill):
+    """2-bit cell colours of a slider tile: (clear, track, fill, text); the same pairing rule as ramp()."""
+    out = (entry(palette, 'clear'), entry(palette, track), entry(palette, fill), entry(palette, 'text'))
+    if (out[0] ^ out[3]) & 8 or (out[1] ^ out[2]) & 8:
+        raise LayoutError('slider %s / %s breaks the 2-bit colour pairing rule: %r' % (track, fill, out))
+    return out
+
+
+def load_keys(tree):
+    """spec/keys: hint lines per (key set, state), the key set of each board."""
+    kd = os.path.join(tree, 'spec', 'keys')
+    hints = {(r['keyset'], r['state']): (r['text'], r['text_short']) for r in read_table(os.path.join(kd, 'hints.tsv'))}
+    boards = {r['board']: r['keyset'] for r in read_table(os.path.join(kd, 'boards.tsv'))}
+    return {'hints': hints, 'boards': boards, 'sets': sorted({k for k, _ in hints})}
+
+
+def load_values(path):
+    """spec/menu/values.tsv: {(page, label): (min, max, step)} of the number items."""
+    return {(r['page'], r['label']): (int(r['min']), int(r['max']), int(r['step'])) for r in read_table(path)}
+
+
+def read_menu(path):
+    """menu rows of @path: a menu.tsv path, or (menu.tsv path, overlay path) of an input variant (INPUTS): an overlay
+    row replaces the menu.tsv row of the same page, kind and label in place (row order and numbers stay)"""
+    if isinstance(path, str):
+        return label_forms(read_table(path))
+    base, over = path
+    rows = label_forms(read_table(base))
+    key = [(r['page'], r['kind'], r['label']) for r in rows]
+    for r in label_forms(read_table(over)):
+        k = (r['page'], r['kind'], r['label'])
+        if key.count(k) != 1:
+            raise LayoutError('%s: row %r is not one row of %s' % (over, k, base))
+        if 'label_forms' in rows[key.index(k)] and 'label_forms' not in r:
+            raise LayoutError('%s: row %r drops the label forms of %s' % (over, k, base))
+        rows[key.index(k)] = r
+    return rows
+
+
+def label_forms(rows):
+    """@rows with the label forms of an enum line split off: its label column `A|B` names one label per choice (the
+    row's key and built label = A, r['label_forms'] = [A, B]; the no signal card's settings reset form, spec/keys/
+    README.md "Settings reset at power-on") [one enum record changes label and value together]"""
+    for r in rows:
+        if '|' not in r['label']:
+            continue
+        forms = [t for t in r['label'].split('|') if t]
+        if len(forms) < 2:
+            raise LayoutError('row %r: label forms need two labels or more' % r['label'])
+        if r['kind'] != 'line' or r['vkind'] != 'enum' or len(forms) != len([c for c in r['choices'].split('|') if c]):
+            raise LayoutError('row %r: label forms only on an enum line, one per choice' % r['label'])
+        r['label'], r['label_forms'] = forms[0], forms
+    return rows
+
+
+def load_menu(path, page, version, panel=None):
+    """rows of @page (@path as read_menu takes it); {version} = @version, {panel} / {native} = the name / active size
+    of the panel profile @panel (static numbers drawn whole at build time, STYLE.md "Info values"; without @panel the
+    first profile's)"""
+    lines = [r for r in read_menu(path) if r['page'] == page]
+    if not lines:
+        raise LayoutError('no page %r in %s' % (page, path))
+    if panel is None:  # the first profile of panel_profiles.tsv = the bench panel
+        base = path if isinstance(path, str) else path[0]
+        panel = load_panels(os.path.join(os.path.dirname(base), 'panel_profiles.tsv'))[0]
+    for r in lines:
+        for k in ('label', 'value', 'choices'):
+            r[k] = r[k].replace('{version}', version).replace('{panel}', panel['name']).replace(
+                '{native}', '%d × %d' % (panel['w'], panel['h']))
+    return lines
+
+
+# input variants of the page stream (spec/osd/README.md "Input rows in DP builds"): name -> menu overlay file of
+# spec/osd/ (read_menu) and the code banks of its tile pool. None = the one-input menu of every other build. The DP
+# variant's pool fills banks 3, 4 and then code bank 5 [m4-21: its rows need 2265 bytes more than banks 3 / 4
+# hold; bank 5 keeps budget.toml bank5_code_reserve_bytes for the DP build's code]; the one-input pool too since the
+# card for a refused input came (design:refusal-card: its tiles are 1748 bytes more than banks 3 / 4 hold)
+INPUTS = {None: (None, (3, 4, 5)), 'dp': ('menu_dp.tsv', (3, 4, 5))}
+
+
+def load_all(tree=ROOT, inputs=None):
+    """the OSD spec data; @inputs = an INPUTS name (data['inputs'], data['pool_banks'], data['menu_path'])"""
+    if inputs not in INPUTS:
+        raise LayoutError('input variant %r: only %s' % (inputs, ', '.join(str(k) for k in INPUTS)))
+    osd = os.path.join(tree, 'spec', 'osd')
+    over, banks = INPUTS[inputs]
+    style = load_numbers(os.path.join(osd, 'style.tsv'))
+    lim = {r['item']: r['value'] for r in read_table(os.path.join(osd, 'limits.tsv'))}
+    style['sram_words'] = int(lim['SRAM size'])  # single source: limits.tsv
+    style['tiles_max'] = int(re.search(r'-(\d+)', lim['2-bit / 4-bit glyph index range']).group(1)) + 1
+    keys = load_keys(tree)
+    chars = set()
+    for t in keys['hints'].values():
+        for s in t:
+            for name, glyph in GLYPH_NAMES.items():
+                s = s.replace('{%s}' % name, glyph)
+            chars.update(s)
+    return {
+        'style': style,
+        'palette': load_style_palette(os.path.join(osd, 'style_palette.tsv')),
+        'limits': load_limits(os.path.join(osd, 'limits.tsv')),
+        'metrics': load_font_metrics(os.path.join(osd, 'font_inter_metrics.tsv')),
+        'panels': load_panels(os.path.join(osd, 'panel_profiles.tsv')),
+        'menu_path': os.path.join(osd, 'menu.tsv') if over is None else (os.path.join(osd, 'menu.tsv'),
+                                                                          os.path.join(osd, over)),
+        'inputs': inputs,
+        'pool_banks': banks,
+        'keys': keys,
+        # the board's key set: the only board of spec/keys/boards.tsv; a build with more boards passes keyset=
+        'keyset': next(iter(keys['boards'].values())) if len(keys['boards']) == 1 else None,
+        'values': load_values(os.path.join(tree, 'spec', 'menu', 'values.tsv')),
+        'hint_chars': chars,
+        'position_step': int(load_numbers(os.path.join(osd, 'layout.tsv'))['position_step']),
+    }
+
+
+# ---------------------------------------------------------------- density and size
+def page_set(page):
+    """the page set a page is laid out with (one cell mode and text size per set)"""
+    return LIVE_PAGES if page in LIVE_PAGES else PAGES
+
+
+def viewer_size(panel, orient):
+    return (panel['h'], panel['w']) if orient in (90, 270) else (panel['w'], panel['h'])
+
+
+def text_density(panel, orient, style):
+    """ppi, viewing distance and cap heights (pixels) for the target and the minimum angle (STYLE.md "Size")."""
+    vw, vh = viewer_size(panel, orient)
+    ppi = math.hypot(vw, vh) / panel['diag_in']
+    view_mm = style['view_base_mm'] + style['view_per_diag'] * panel['diag_in'] * 25.4
+
+    def cap(arcmin):
+        return view_mm * math.tan(math.radians(arcmin / 60.0)) / 25.4 * ppi
+
+    return {'ppi': ppi, 'view_mm': view_mm, 'cap_target': cap(style['cap_arcmin_target']),
+            'cap_min': max(cap(style['cap_arcmin_min']), style['cap_px_min'])}
+
+
+def text_chars(lines):
+    s = set(DIGITS)
+    for r in lines:
+        for k in ('label', 'label_short', 'value', 'choices', 'unit'):
+            s.update(r.get(k, ''))
+    s.discard('|')
+    return s
+
+
+def ink_span(metrics, chars):
+    g = metrics['glyphs']
+    miss = sorted(c for c in chars if ord(c) not in g)
+    if miss:
+        raise LayoutError('font metrics have no glyph for %r' % ''.join(miss))
+    ink = [g[ord(c)] for c in chars if g[ord(c)][4] > g[ord(c)][3]]
+    return max(v[4] for v in ink), min(v[3] for v in ink)
+
+
+def em_limit(tile_w, cell_h, metrics, chars):
+    """Largest em (pixels) whose ink of `chars` fits cell_h with one spare line and whose digits fit tile_w."""
+    top, bot = ink_span(metrics, chars)
+    upm = metrics['upm']
+    dig = max(metrics['glyphs'][ord(d)][0] for d in DIGITS)
+    em = 4
+    if math.ceil(top * em / upm) + math.ceil(-bot * em / upm) + 1 > cell_h:
+        return 0
+    while (math.ceil(top * (em + 1) / upm) + math.ceil(-bot * (em + 1) / upm) + 1 <= cell_h and
+           dig * (em + 1) / upm <= tile_w - 1):
+        em += 1
+    return em
+
+
+def baseline_row(cell_h, em, metrics, chars):
+    top, bot = ink_span(metrics, chars)
+    asc = math.ceil(top * em / metrics['upm'])
+    desc = math.ceil(-bot * em / metrics['upm'])
+    return (cell_h - asc - desc) // 2 + asc
+
+
+def cap_px(metrics, em):
+    return metrics['cap'] * em / metrics['upm']
+
+
+def text_width(metrics, text, em):
+    return math.ceil(sum(metrics['glyphs'][ord(c)][0] for c in text) * em / metrics['upm'])
+
+
+def cell_modes(limits, orient):
+    """(tile_w, cell_h, scale) in order of preference (STYLE.md "Cell mode"): native cells before pixel doubling,
+    small before large; 90 / 270 exclude double size (spec/osd/README.md "Rotation")."""
+    small = (limits['glyph_cols'], limits['glyph_rows'])
+    big = (2 * small[0], 2 * small[1])  # limits.tsv cell (24x36 mode)
+    modes = [small + (1,), big + (1,)]
+    if orient not in (90, 270):
+        modes += [small + (limits['scale_double'],), big + (limits['scale_double'],)]
+    return modes
+
+
+def corner_radius(target, height):
+    """Nearest chip corner size (limits.tsv rounded corner sizes 8, 16, 32) not above half the window height."""
+    sizes = [s for s in (8, 16, 32) if 2 * s <= height]
+    if not sizes:
+        return 0
+    return min(sizes, key=lambda s: (abs(s - target), s))
+
+
+# ---------------------------------------------------------------- slider tiles (STYLE.md "Sliders")
+def track_geometry(ctx, chars):
+    """(top line, thickness) of the slider track in a cell: even thickness (round ends of radius t / 2), centred on
+    the middle of the capital letters of the item text."""
+    st, em, ch, m = ctx['style'], ctx['em'], ctx['cell_h'], ctx['metrics']
+    t = 2 * max(2, rnd(st['slider_track_em'] * em / 2))
+    y0 = baseline_row(ch, em, m, chars) - rnd(cap_px(m, em) / 2) - t // 2
+    if y0 < 0 or y0 + t > ch:
+        raise LayoutError('slider track of %d lines does not fit the %d-line cell' % (t, ch))
+    return y0, t
+
+
+def handle_geometry(ctx):
+    """(width, height) of the bar handle of the value-edit state (STYLE.md "Sliders"): slider_handle_w_em and
+    slider_handle_h_em made even, at least as wide as half the track and 4 lines higher than it (it must stand out of
+    the track), centred on the track; it must fit the cell."""
+    st, em = ctx['style'], ctx['em']
+    y0, t = ctx['track']
+    w = max(2 * max(1, t // 4), 2 * rnd(st['slider_handle_w_em'] * em / 2))
+    h = max(t + 4, 2 * rnd(st['slider_handle_h_em'] * em / 2))
+    cy2 = 2 * y0 + t  # twice the track centre line (t is even: a line boundary)
+    if cy2 - h < 0 or cy2 + h > 2 * ctx['cell_h']:
+        raise LayoutError('slider handle of %d lines does not fit the %d-line cell' % (h, ctx['cell_h']))
+    return w, h
+
+
+# the tiles of a track: position (left end, middle, right end) x its round end empty (0) or in the fill colour (1)
+SLIDER_TILES = (('L', 0), ('L', 1), ('M', 0), ('R', 0), ('R', 1))
+# the windows drawn OVER the characters (README "Windows over the characters"): the fill bar of
+# each range item of a page in menu order, and the handle of the value-edit state above both
+BAR_WINDOWS = (2, 8)
+HANDLE_WINDOW = 9
+
+
+def slider_tile(ctx, key):
+    """Pixels (levels 0-3) of slider tile ('k', pos, a, em): pos L / M / R (left end, middle, right end), a = 1: the
+    round end (half the track thickness long) in the fill colour. Level 1 = track, 2 = fill, 0 = clear. The round ends
+    use the corner rule of the windows (corner_cut), so the track ends match the card corners. The fill between the
+    ends is a window over the characters (slider_windows), not a tile."""
+    pos, a, em = key[1:]
+    if em != ctx['em']:
+        raise LayoutError('slider tile %r built at em %d' % (key, ctx['em']))
+    if (pos, a) not in SLIDER_TILES:
+        raise LayoutError('no slider tile %r' % (key,))
+    tw, ch = ctx['tile_w'], ctx['cell_h']
+    y0, t = ctx['track']
+    cap = t // 2
+    pix = [[0] * tw for _ in range(ch)]
+    for i in range(t):
+        cut = corner_cut(cap, min(i, t - 1 - i))
+        for x in range(cut if pos == 'L' else 0, tw - cut if pos == 'R' else tw):
+            end = x < cap if pos == 'L' else x >= tw - cap
+            pix[y0 + i][x] = 2 if a and end else 1
+    return pix
+
+
+def slider_keys(ctx):
+    """Every tile of a track (loaded with the page: a value change rewrites map cells and windows only)."""
+    return {('k', p, a, ctx['em']) for p, a in SLIDER_TILES}
+
+
+def fill_pos(k, steps, span):
+    """the fill end of value lo + k in 0..steps, rounded half up in integers: rnd(k / span * steps) without a float,
+    the rule of the player (ip/osd fill_pos)"""
+    return (2 * k * steps + span) // (2 * span)
+
+
+def bar_px(k, width, span, cap):
+    """Filled pixels of a track of @width pixels at value lo + k of lo .. lo + span: none at the least value, the whole
+    width at the greatest, and every value between them on the straight part between the two round ends (cap pixels
+    each), so a step near an end moves the fill end like any other; the rule of the player (ip/osd/osd_bar.c fill_px)"""
+    if k == span:
+        return width
+    return cap + fill_pos(k, width - 2 * cap, span) if k else 0
+
+
+def bar_box(px, width, cap):
+    """(first, end) pixel of the fill window of a bar with @px filled pixels: between the round ends, which are tiles;
+    (0, 0) = no window (only the left end is filled)"""
+    end = min(px, width - cap)
+    return (cap, end) if end > cap else (0, 0)
+
+
+def handle_box(px, width, hw):
+    """(first, end) pixel of the handle window: centred on the fill end, kept inside the track"""
+    c = max(hw // 2, min(width - hw // 2, px))
+    return c - hw // 2, c + hw // 2
+
+
+def slider_px(ctx, n, value, lo, hi, label):
+    """bar_px of @value on a track of n cells, checked"""
+    if hi <= lo:
+        raise LayoutError('slider %r: empty range %d..%d' % (label, lo, hi))
+    if not lo <= value <= hi:
+        raise LayoutError('slider %r: value %s outside %d..%d (the menu clamps before)' % (label, value, lo, hi))
+    if n < 3:
+        raise LayoutError('slider %r: a track of %d cells (two ends and a middle at least)' % (label, n))
+    return bar_px(value - lo, n * ctx['tile_w'], hi - lo, ctx['track'][1] // 2)
+
+
+def slider_cells(ctx, n, value, lo, hi, ramp, label):
+    """n cells of a track showing value in lo..hi: the empty track, its left end filled above the least value, its
+    right end at the greatest; the fill between them is slider_windows()."""
+    px = slider_px(ctx, n, value, lo, hi, label)
+    ends = {0: ('L', int(px > 0)), n - 1: ('R', int(px == n * ctx['tile_w']))}
+    return [('t', ('k',) + ends.get(i, ('M', 0)) + (ctx['em'],), ramp, ('slider', label)) for i in range(n)]
+
+
+def slider_windows(ctx, meta, value, label):
+    """The windows of one slider at @value (viewer frame, over the characters): its fill bar in steps of one pixel,
+    and in value-edit state its handle. meta = live[label]['meta'] (x, y = the track's corner). A bar without a box
+    (value at the least or only the round end filled) stays in the list as `empty`: the window is off."""
+    w, (y, t) = meta['n'] * ctx['tile_w'], (meta['y'], ctx['track'][1])
+    px = slider_px(ctx, meta['n'], value, meta['lo'], meta['hi'], label)
+    a, b = bar_box(px, w, t // 2)
+    one = dict(radius=0, corners='', over=True, bar=meta['x'], label=label)
+    out = [dict(one, n=meta['win'], x0=meta['x'] + a, x1=meta['x'] + b - 1, y0=y, y1=y + t - 1,
+                colour=meta['slider_ramp'][2], empty=a == b)]
+    if meta['edit']:
+        hw, hh = ctx['handle']
+        a, b = handle_box(px, w, hw)
+        out.append(dict(one, n=HANDLE_WINDOW, x0=meta['x'] + a, x1=meta['x'] + b - 1, y0=y + t // 2 - hh // 2,
+                        y1=y + t // 2 + hh // 2 - 1, colour=meta['slider_ramp'][3], empty=False))
+    return out
+
+
+def digit_cells(ctx, value, slots, ramp, label):
+    """A number in a fixed count of digit cells, right-aligned; unused leading cells are clear blanks of one cell
+    width, so every value has the same cells (a change rewrites map words only)."""
+    s = str(value)
+    if len(s) > slots:
+        raise LayoutError('value %s has more than %d digits' % (s, slots))
+    tw, em = ctx['tile_w'], ctx['em']
+    return ([('b', tw, 0, ('digits', label))] * (slots - len(s)) +
+            [('t', ('d', d, em), ramp, ('digits', label)) for d in s])
+
+
+def has_state(keys, keyset, state):
+    """True when the key set enters the menu state; hints.tsv text '-' = never (a set without an OK key edits a value
+    straight from the list), so no hint line of that state exists."""
+    row = keys['hints'].get((keyset, state))
+    return row is not None and row[0].strip() != '-'
+
+
+def hint_text(ctx, state, short):
+    """Hint line of the board's key set (spec/keys/hints.tsv; glyph names {up} ... as arrows), never fixed text;
+    None for a state the key set never enters (the row text '-' is never drawn)."""
+    if not has_state(ctx['keys'], ctx['keyset'], state):
+        return None
+    row = ctx['keys']['hints'][(ctx['keyset'], state)]
+    text = row[1] if short and row[1].strip() not in ('', '-') else row[0]
+    for name, glyph in GLYPH_NAMES.items():
+        text = text.replace('{%s}' % name, glyph)
+    return text
+
+
+# ---------------------------------------------------------------- scene
+class PageScene:
+    """Rows of cells + windows in plane pixels of the viewer frame, plus the tile keys the page uses.
+
+    Cells: ('b', width, colour[, tag]) | ('t', key, ramp[, tag]); tag ('slider' | 'digits', label) marks the cells a
+    value change rewrites (value_change). live[label] = {'slider': [(row, cell)], 'digits': [...], meta}."""
+
+    def __init__(self, ctx):
+        self.ctx = ctx
+        self.rows = []      # dicts: h, y, cells
+        self.windows = []   # dicts: n, x0, y0, x1, y1, colour, radius, corners (+ slider_windows: over, empty, bar)
+        self.keys = set()
+        self.live = {}
+        self.y = 0
+        self.inline = True
+        self.hint_keys, self.alt_keys, self.own_keys = set(), set(), set()
+        # items[label] = {'rows': (first, end) scene rows, 'cue': the value-edit pill box (x0, y0, x1, y1) and its
+        # 'radius'}: the compact card of a picture item (gen_osd_page.py card_compact, USER Amendment 15)
+        self.items = {}
+
+    def spacer(self, h):
+        if h == 1:
+            raise LayoutError('spacer of 1 line: rows below %d lines do not draw' % ROW_MIN_H)
+        while h > 0:
+            part = min(h, self.ctx['row_max'])
+            if h - part == 1:       # no 1-line part at the end
+                part -= 1
+            self.rows.append({'h': part, 'y': self.y, 'cells': [('b', BLANK_MIN, 0)]})
+            self.y += part
+            h -= part
+
+    def row(self, h, segs):
+        """segs: (x, width, cells) placed left to right; gaps become clear blank cells."""
+        if h > self.ctx['row_max']:
+            raise LayoutError('row height %d above the chip limit %d' % (h, self.ctx['row_max']))
+        cells, x = [], 0
+        for sx, sw, sc in sorted(segs, key=lambda s: s[0]):
+            if sx < x:
+                raise LayoutError('page text overlaps at x %d' % sx)
+            cells += gap_blanks(sx - x)
+            cells += sc
+            x = sx + sw
+        if not cells:
+            cells = [('b', BLANK_MIN, 0)]
+        ri = len(self.rows)
+        for ci, cell in enumerate(cells):
+            if len(cell) > 3:
+                self.live.setdefault(cell[3][1], {}).setdefault(cell[3][0], []).append((ri, ci))
+        self.rows.append({'h': h, 'y': self.y, 'cells': cells})
+        self.y += h
+
+    def text(self, x, text, role, em, align='left'):
+        """Segment for a strip; align right: x is the right edge. Returns (x, width, cells)."""
+        c = self.ctx
+        w = text_width(c['metrics'], text, em)
+        n = max(1, -(-w // c['tile_w']))
+        x0 = x - n * c['tile_w'] if align == 'right' else x
+        keys = [('s', text, em, align, i) for i in range(n)]
+        self.keys.update(keys)
+        return (x0, n * c['tile_w'], [('t', k, c['ramps'][role]) for k in keys])
+
+    def window(self, n, x0, y0, x1, y1, colour, radius, corners):
+        self.windows.append({'n': n, 'x0': x0, 'y0': y0, 'x1': x1, 'y1': y1, 'colour': entry(self.ctx['palette'], colour),
+                             'radius': radius, 'corners': corners})
+
+
+def value_parts(r):
+    """Value of a row as parts: ('d', digits, slots) for live digits, ('s', text) for fixed text.
+    number: digits + unit; live: digit runs (slots from the digits column, '|' separated) between text runs."""
+    if r['vkind'] == 'number':
+        parts = [('d', r['value'], int(r['digits']))]
+        return parts + ([('s', ' ' + r['unit'])] if r['unit'] else [])
+    if r['vkind'] == 'live':
+        slots = [int(s) for s in r['digits'].split('|')]
+        parts = []
+        for run in re.findall(r'\d+|\D+', r['value']):
+            parts.append(('d', run, slots.pop(0)) if run.isdigit() else ('s', run))
+        if slots:
+            raise LayoutError('row %r: %d digit slots left over' % (r['label'], len(slots)))
+        return parts
+    return [('s', r['value'])]
+
+
+# live rows: one span of cells per row, the value composed right-aligned in it (the firmware's composer, svc/
+# svc_osd_live.c): the digits of each run without leading blanks (a fraction keeps its zeros), a run followed by "."
+# ends in a digit+dot cell, then the run's text strip; blanks fill the span on the left ["30.00 Hz" reads as
+# one word, no inner gaps, USER Amendment 13]. Strip form (strip_form): the last strip is right-aligned in its cells
+# (its last ink on the one right edge of every value, like an enum); a strip with a run after it is placed between the
+# digits. Its edge spaces and the cell slack together make the gap on each side: the form (edge spaces kept or not)
+# and pen offset whose gaps (with the digit cell's own margin) come closest to the text's own (a space where the text
+# has one, none where it has none; never under half a space where it has one, like WORD_CHOICES), ties to the even
+# split [no wide gap on one side, "2128 / 1545", "0.05 ms (2 lines)", USER Amendment 16]. Code table of a span (gen_osd_page
+# digit_rows): 0-9, blank, dash (lib/info_calc), DIGIT_DOT + the same with a dot (blank+dot unused), then the strip
+# cells of the runs in run order from DIGIT_STRIP.
+DOT = '.'
+DIGIT_DOT = 12
+DIGIT_STRIP = 24
+
+
+def live_runs(r):
+    """runs of a live row: (example digits, slots, dot, text strip after the run or '')"""
+    runs = []
+    for p in value_parts(r):
+        if p[0] == 'd':
+            runs.append([p[1], p[2], False, ''])
+        elif not runs:
+            raise LayoutError('row %r: a live value starts with a digit run' % r['label'])
+        elif p[1] == DOT:
+            runs[-1][2] = True
+        else:
+            runs[-1][3] = p[1]
+    return [tuple(x) for x in runs]
+
+
+def strip_cells(ctx, text, em):
+    return -(-text_width(ctx['metrics'], text, em) // ctx['tile_w']) if text else 0
+
+
+def strip_form(ctx, runs, i, em):
+    """(text, cells, align) of the strip after run @i of @runs; align 'atN' = pen offset N px in the first cell (may be
+    negative by the first glyph's left bearing; cells = the fewest that hold N + advance)"""
+    text = runs[i][3]
+    if not text:
+        return '', 0, 'at0'
+    m, tw = ctx['metrics'], ctx['tile_w']
+    sp = text_width(m, ' ', em)
+    want_l, want_r = (sp if text[0] == ' ' else 0), (sp if text[-1] == ' ' else 0)
+    last = i == len(runs) - 1
+    edge = (tw - rnd(m['glyphs'][ord('0')][0] * em / m['upm'])) / 2  # a digit sits centred in its cell
+    best = None
+    for lead in {text, text.lstrip(' ')}:
+        for form in {lead, lead.rstrip(' ')} if not last else {lead}:
+            if not form.strip(' '):
+                continue
+            w = text_width(m, form, em)
+            lsb = rnd(m['glyphs'][ord(form.lstrip(' ')[0])][1] * em / m['upm']) if form[0] != ' ' else 0
+            n = -(-(w - lsb) // tw)  # the pen may start left of the cell: the first glyph's ink stays inside
+            gl0, gr0 = len(form) - len(form.lstrip(' ')), len(form) - len(form.rstrip(' '))
+            for o in ([n * tw - w] if last else range(-lsb, n * tw - w + 1)):
+                gl, gr = gl0 * sp + o + edge, gr0 * sp + n * tw - w - o + edge
+                if (want_l and gl < sp / 2) or (want_r and gr < sp / 2):
+                    continue
+                cost = (abs(gl - want_l) + (0 if last else abs(gr - want_r)), abs(gl - gr), n, form, o)
+                best = min(best, cost) if best else cost
+    _, _, n, form, o = best
+    return form, n, 'at%d' % o
+
+
+def run_strip_keys(ctx, runs, i, em):
+    form, n, align = strip_form(ctx, runs, i, em)
+    return [('s', form, em, align, j) for j in range(n)]
+
+
+def span_size(ctx, r, em):
+    """cells of the live span of row @r: every run's slots + its strip cells"""
+    runs = live_runs(r)
+    return sum(x[1] + strip_form(ctx, runs, i, em)[1] for i, x in enumerate(runs))
+
+
+def span_keys(ctx, r, em, values=None):
+    """tile keys of the span of live row @r, None = a clear blank of the tile width. values: per run its digits as
+    shown (a fraction keeps its zeros) or None = one dash (lib/info_calc info_dash); default the menu example; False = the row off
+    (every cell blank)"""
+    runs, n = live_runs(r), span_size(ctx, r, em)
+    if values is False:
+        return [None] * n
+    keys = []
+    for j, ((_, slots, dot, _), v) in enumerate(zip(runs, values or [x[0] for x in runs])):
+        s = DIGIT_DASH if v is None else v
+        if not 0 < len(s) <= slots:
+            raise LayoutError('value %r does not fit %d slots of %r' % (s, slots, r['label']))
+        ks = [('d', ch, em) for ch in s]
+        if dot:
+            ks[-1] = ('d', s[-1] + DOT, em)
+        keys += ks + run_strip_keys(ctx, runs, j, em)
+    return [None] * (n - len(keys)) + keys
+
+
+def span_codes(ctx, r, em):
+    """the code table of live row @r: tile key per code (None = clear blank); rows without a dot run leave the dot
+    codes blank (their tiles stay unloaded)"""
+    runs = live_runs(r)
+    base = list(DIGITS) + [None, DIGIT_DASH]
+    keys = [None if d is None else ('d', d, em) for d in base]
+    dots = [None if d is None else ('d', d + DOT, em) for d in base] if any(x[2] for x in runs) else [None] * len(base)
+    if len(keys + dots) != DIGIT_STRIP:
+        raise LayoutError('code table base is not %d codes' % DIGIT_STRIP)
+    return keys + dots + [k for j in range(len(runs)) for k in run_strip_keys(ctx, runs, j, em)]
+
+
+def part_width(ctx, p, em):
+    tw = ctx['tile_w']
+    return p[2] * tw if p[0] == 'd' else -(-text_width(ctx['metrics'], p[1], em) // tw) * tw
+
+
+# enum rows whose choices are built from word cells [OSD memory; the four polarity choices as whole strips
+# load 19 tiles (lp097qx1 17), as the words "H+" / "H-" and " V+" / " V-" about 9]: every word is its own strip,
+# right-aligned in its cells (the value keeps its right edge); a later word keeps its leading space only when its
+# own cells leave less than half a space of room on the left ["H+ V+" read as two values with the space
+# and the slack together, USER Amendment 13 look]; the same word in two choices is the same tiles
+WORD_CHOICES = ('Polarity',)
+
+
+# label choices: the choices column of a live line names the label's forms (the DP signal card: the label is the input,
+# HDMI | USB-C, spec/osd/README.md "Input rows in DP builds"); every form's tiles stay loaded, the label starts at its
+# left edge and clear blanks of the tile width after it fill the cells of the widest form, so a change of form is map
+# writes in place (gen_osd_page.py label_scene) [like an enum value, mirrored]
+def label_choices(r):
+    """the label forms of row @r (its choices column on a live line, or the label forms of an enum line: read_menu
+    label_forms), [] for a row with one label"""
+    if 'label_forms' in r:
+        return r['label_forms']
+    return [c for c in r['choices'].split('|') if c] if r['vkind'] == 'live' else []
+
+
+def place_label(scene, r, x, text, role, em):
+    """segments of the label @text of row @r at x: the strip, then for a row with label choices the clear blanks up to
+    the widest form's cells (every form's tiles loaded)"""
+    seg = scene.text(x, text, role, em)
+    forms = label_choices(r)
+    if not forms:
+        return [seg]
+    if text not in forms:
+        raise LayoutError('row %r: label %r is not one of its label choices %r' % (r['label'], text, forms))
+    most = max(len(scene.text(x, t, role, em)[2]) for t in forms)
+    pad = most - len(seg[2])
+    tw = scene.ctx['tile_w']
+    return [seg] + ([(seg[0] + seg[1], pad * tw, [('b', tw, 0)] * pad)] if pad > 0 else [])
+
+
+def choice_parts(ctx, label, text, em):
+    """strips of one enum choice of row @label: the whole text, or its words for WORD_CHOICES rows"""
+    if label not in WORD_CHOICES:
+        return [text]
+    m, tw = ctx['metrics'], ctx['tile_w']
+    half = text_width(m, ' ', em) / 2
+
+    def word(w):
+        slack = -(-text_width(m, w, em) // tw) * tw - text_width(m, w, em)
+        return w if slack >= half else ' ' + w
+    words = text.split(' ')
+    return words[:1] + [word(w) for w in words[1:]]
+
+
+# value kinds drawn as fixed choice strips, all loaded: enum, and confirm (idle | asked, spec/keys/README.md
+# "Confirm row")
+ENUM_KINDS = ('enum', 'confirm')
+
+
+def value_width(ctx, r, em, short=False):
+    """Widest form of an item value: every enum choice, or the digit slots + text parts."""
+    if r['vkind'] in ENUM_KINDS:
+        opts = [o for o in r['choices'].split('|') if o]
+        return max(sum(part_width(ctx, ('s', t), em) for t in choice_parts(ctx, r['label'], o, em)) for o in opts) \
+            if opts else 0
+    if r['vkind'] == 'none':
+        return 0
+    if r['vkind'] == 'live':
+        return span_size(ctx, r, em) * ctx['tile_w']
+    return sum(part_width(ctx, p, em) for p in value_parts(r))
+
+
+def place_value(scene, r, x_right, role, em):
+    """Segments of a value, right-aligned at x_right; digit parts are tagged for value_change."""
+    ctx = scene.ctx
+    if r['vkind'] in ENUM_KINDS:
+        most = 0
+        for o in r['choices'].split('|'):  # every choice stays loaded: a change needs no tile upload
+            most = max(most, sum(len(scene.text(4095, t, 'label', em, 'right')[2])
+                                 for t in choice_parts(ctx, r['label'], o, em)))
+        segs, x = [], x_right
+        for t in reversed(choice_parts(ctx, r['label'], r['value'], em)):
+            segs.insert(0, scene.text(x, t, role, em, 'right'))
+            x = segs[0][0]
+        # clear blanks of the tile width up to the widest choice's cells: a choice change rewrites cells in place
+        # (gen_osd_page.py enum_scene), the pixels are the gap's [map writes, no SRAM size change]
+        pad = most - sum(len(sg[2]) for sg in segs)
+        if pad > 0:
+            segs.insert(0, (x - pad * ctx['tile_w'], pad * ctx['tile_w'], [('b', ctx['tile_w'], 0)] * pad))
+        return segs
+    if r['vkind'] == 'live':
+        tw, n, tag = ctx['tile_w'], span_size(ctx, r, em), ('digits', r['label'])
+        scene.keys.update(k for k in span_codes(ctx, r, em) if k is not None)
+        ramp = ctx['ramps'][role]
+        return [(x_right - n * tw, n * tw, [('b', tw, 0, tag) if k is None else ('t', k, ramp, tag)
+                                            for k in span_keys(ctx, r, em)])]
+    parts = value_parts(r)
+    x = x_right - sum(part_width(ctx, p, em) for p in parts)
+    segs = []
+    for i, p in enumerate(parts):
+        w = part_width(ctx, p, em)
+        if p[0] == 'd':
+            scene.keys.update(('d', d, em) for d in DIGITS + (DIGIT_DASH if ctx.get('dash') else ''))
+            segs.append((x, w, digit_cells(ctx, p[1], p[2], ctx['ramps'][role], r['label'])))
+        else:
+            # the last text part ends at the value's right edge like an enum (its slack on the left), the others
+            # follow the digits on their left [one right edge for every value column, USER Amendment 13]
+            last = i == len(parts) - 1
+            seg = scene.text(x + w if last else x, p[1], role, em, 'right' if last else 'left')
+            segs.append((x, w, seg[2]))
+        x += w
+    return segs
+
+
+def item_roles(state, edit):
+    """(label, value, slider) roles of a row (STYLE.md "States")."""
+    if state == 'disabled':
+        return 'off', 'off', 'slider_off'
+    if state == 'selected':
+        # STYLE.md "Highlight only in the menu": the edited row has no pill, its value and slider
+        # keep their normal look (the handle is its marker), the label stays text while the other labels dim
+        return ('label', 'value', 'slider') if edit else ('sel', 'sel', 'slider_sel')
+    # the other rows dim while a value is edited: the label takes the value colour (map words only, no tile)
+    return ('value' if edit else 'label'), 'value', 'slider'
+
+
+def list_scene(ctx, lines, variant, short):
+    """Variant A (floating card, accent pill): title, items (range items with a slider), hint of the key set."""
+    st, em, ch, tw, m = ctx['style'], ctx['em'], ctx['cell_h'], ctx['tile_w'], ctx['metrics']
+    sc = PageScene(ctx)
+    pad_x, pad_y = rnd(st['pad_x_em'] * em), rnd(st['pad_y_em'] * em)
+    pitch = max(ch, min(ctx['row_max'], rnd(st['line_pitch_em'] * em)))
+    gap_lv, gap_s = rnd(st['label_value_gap_em'] * em), rnd(st['slider_gap_em'] * em)
+    pill = rnd(st['pill_pad_x_em'] * em)
+    items = [r for r in lines if r['kind'] in ('item', 'line')]
+    title = next((r for r in lines if r['kind'] == 'title'), None)
+    hint = next((r for r in lines if r['kind'] == 'hint'), None)
+    lab = lambda r: (r['label_short'] or r['label']) if short else r['label']  # noqa: E731
+    hints = {s: hint_text(ctx, s, short) for s in ('list', 'edit')} if hint else {}
+    hints = {s: t for s, t in hints.items() if t is not None}
+    nums = [r for r in items if r['vkind'] == 'number']
+    # the track length does not follow the value step: the fill moves by pixels [style.tsv slider_cells_min]
+    n_min = int(st['slider_cells_min']) if nums else 0
+    n_row = max(n_min, -(-rnd(st['slider_w_em'] * em) // tw))
+    lw = max([text_width(m, t, em) for r in items for t in (label_choices(r) or [lab(r)])] + [0])
+    vw = max([value_width(ctx, r, em) for r in items] + [0])
+    inner = max(lw + gap_lv + vw, rnd(st['card_min_em'] * em) - 2 * pad_x,
+                text_width(m, title['label'], em) if title else 0,
+                max([text_width(m, h, ctx['em_hint']) for h in hints.values()] + [0]))
+    if nums:  # STYLE.md "Sliders": label | slider | number in one row when the viewer leaves room, else stacked
+        lwn = max(text_width(m, lab(r), em) for r in nums)
+        vwn = max(value_width(ctx, r, em) for r in nums)
+        need = lwn + gap_s + n_row * tw + gap_s + vwn
+        sc.inline = need <= ctx['avail_w'] - 2 * pad_x
+        if sc.inline:
+            inner = max(inner, need)
+    # STYLE.md "Quick card" (USER U9 2026-12-16): the quick card is as wide as the picture page, so the compact card of
+    # the same item (the picture page cut to its row) takes its place without a jump
+    if items and items[0]['page'] == 'quick' and 'picture_w' in ctx:
+        inner = max(inner, ctx['picture_w'] - 2 * pad_x)
+    inner = -(-inner // tw) * tw
+    n_stack = inner // tw
+    if nums and not sc.inline and n_stack < n_min:
+        raise LayoutError('slider needs %d cells, the card has %d' % (n_min, n_stack))
+    card_w = inner + 2 * pad_x
+    # STYLE.md "Vertical metrics": the card padding is measured to the optical edges of the text block, the cap top
+    # of the first row and the baseline of the last row (Inter cap height, not the cell), equal above and below.
+    top_ink = baseline_row(ch, em, m, ctx['chars']) - rnd(cap_px(m, em))
+    last_em, last_h = (ctx['em_hint'], ch) if hint else (em, pitch)
+    below = last_h - baseline_row(ch, last_em, m, ctx['chars'])
+    # the card keeps its height (2 * pad_y around the rows); the split moves so both optical gaps are equal
+    pad_top = max(0, min(2 * pad_y, (2 * pad_y + below - top_ink) // 2))
+    pad_bot = 2 * pad_y - pad_top
+    sc.spacer(pad_top)
+    if title:
+        sc.row(ch + rnd(st['title_gap_em'] * em), [sc.text(pad_x, title['label'], 'title', em)])
+    for r in items:
+        edit = ctx['edit'] and r['state'] == 'selected'
+        lr, vr, sr = item_roles(r['state'], ctx['edit'])
+        segs = place_label(sc, r, pad_x, lab(r), lr, em)
+        first = len(sc.rows)
+        if r['vkind'] != 'none':
+            segs += place_value(sc, r, pad_x + inner, vr, em)
+        ty = sc.y
+        y_pill = ty + ctx['mid'] - pitch // 2  # pill centred on the cap-height middle, the slider track line
+        if r['vkind'] == 'number':
+            lo, hi, _ = ctx['values'][(r['page'], r['label'])]
+            n = n_row if sc.inline else n_stack
+            sc.keys |= slider_keys(ctx)
+            bars = sum('slider' in v['meta'] for v in sc.live.values() if 'meta' in v)
+            if bars >= len(BAR_WINDOWS):
+                raise LayoutError('page with more than %d sliders: no bar window left' % len(BAR_WINDOWS))
+            cells = slider_cells(ctx, n, int(r['value']), lo, hi, ctx['ramps'][sr], r['label'])
+            meta = {'n': n, 'lo': lo, 'hi': hi, 'slots': int(r['digits']), 'slider_ramp': ctx['ramps'][sr],
+                    'digit_ramp': ctx['ramps'][vr], 'edit': edit, 'slider': bars, 'win': BAR_WINDOWS[bars],
+                    'x': pad_x + inner - vwn - gap_s - n * tw if sc.inline else pad_x,
+                    'y': ty + (0 if sc.inline else pitch) + ctx['track'][0]}
+            sc.live.setdefault(r['label'], {})['meta'] = meta
+            sc.windows += slider_windows(ctx, meta, int(r['value']), r['label'])
+            if sc.inline:
+                sx = meta['x']
+                segs.append((sx, n * tw, cells))
+                sc.row(pitch, segs)
+                box = (sx - pill, y_pill, pad_x + inner + pill - 1, y_pill + pitch - 1)
+            else:
+                sc.row(pitch, segs)
+                sc.row(pitch, [(pad_x, n * tw, cells)])
+                box = ((pad_x - pill, y_pill + pitch) if edit else (pad_x - pill, y_pill)) + \
+                    (pad_x + inner + pill - 1, y_pill + 2 * pitch - 1)
+        else:
+            sc.row(pitch, segs)
+            vx = pad_x + inner - value_width(ctx, r, em)
+            box = (vx - pill if edit else pad_x - pill, y_pill, pad_x + inner + pill - 1, y_pill + pitch - 1)
+        # the value-edit pill of the row (the edit cue of a range or enum item, STYLE.md "Edit cue")
+        if r['vkind'] == 'number' and sc.inline:
+            cue = (sx - pill, y_pill, pad_x + inner + pill - 1, y_pill + pitch - 1)
+        elif r['vkind'] == 'number':
+            cue = (pad_x - pill, y_pill + pitch, pad_x + inner + pill - 1, y_pill + 2 * pitch - 1)
+        else:
+            cue = (pad_x + inner - value_width(ctx, r, em) - pill, y_pill, pad_x + inner + pill - 1,
+                   y_pill + pitch - 1)
+        sc.items[r['label']] = {'rows': (first, len(sc.rows)), 'cue': cue,
+                                'radius': corner_radius(st['pill_radius_em'] * em, cue[3] - cue[1] + 1)}
+        if r['state'] == 'selected' and not ctx['edit']:  # the pill marks the menu cursor only, never an edit
+            sc.window(5, box[0], box[1], box[2], box[3], 'accent',
+                      corner_radius(st['pill_radius_em'] * em, box[3] - box[1] + 1), 'tl tr bl br')
+    if hint:
+        state = 'edit' if ctx['edit'] else 'list'
+        sc.spacer(rnd(st['hint_gap_em'] * em))
+        before = set(sc.keys)
+        seg = sc.text(pad_x, hints[state], 'hint', ctx['em_hint'])
+        sc.hint_keys = sc.keys - before
+        other = 'list' if state == 'edit' else 'edit'
+        if other in hints:  # a key set without edit state has one hint line only
+            sc.text(pad_x, hints[other], 'hint', ctx['em_hint'])
+        sc.alt_keys = sc.keys - before - sc.hint_keys  # in flash; loaded into the hint slots on a state change
+        sc.keys -= sc.alt_keys
+        sc.row(ch, [seg])
+        # tiles only this state shows (own) and only the other state shows (alt): page_tiles counts the larger
+        sc.own_keys = set(sc.hint_keys)
+    card_h = sc.y + pad_bot
+    sc.window(0, 0, 0, card_w - 1, card_h - 1, 'card', corner_radius(st['card_radius_em'] * em, card_h),
+              'tl tr bl br')
+    sc.w, sc.h = card_w, card_h
+    return sc
+
+
+def value_change(scene, label, value):
+    """Map cells a value change rewrites (STYLE.md "Sliders": no tile upload): [(row, cell index, cell)] of the slider
+    and digit cells of row `label` that differ from what the scene shows now (only those: 50 -> 51 is one or two
+    cells); written into scene.rows they give the page of a fresh layout at `value` (host test). The driver generator
+    turns them into map word writes. A value outside lo..hi is a LayoutError: the menu clamps before."""
+    live = scene.live[label]
+    meta, ctx = live['meta'], scene.ctx
+    new = slider_cells(ctx, meta['n'], value, meta['lo'], meta['hi'], meta['slider_ramp'], label)
+    new += digit_cells(ctx, value, meta['slots'], meta['digit_ramp'], label)
+    where = live['slider'] + live['digits']
+    if len(new) != len(where):
+        raise LayoutError('value change of %r: %d cells for %d places' % (label, len(new), len(where)))
+    for c in new:
+        if c[0] == 't' and c[1] not in scene.keys:
+            raise LayoutError('value %s of %r needs tile %r that the page does not load' % (value, label, c[1]))
+    return [(ri, ci, c) for (ri, ci), c in zip(where, new) if scene.rows[ri]['cells'][ci] != c]
+
+
+def value_windows(scene, label, value):
+    """the windows of the page when row `label` shows @value: its bar (and handle) moved, every other as it is"""
+    mine = {w['n']: w for w in slider_windows(scene.ctx, scene.live[label]['meta'], value, label)}
+    return [mine.get(w['n'], w) if w.get('label') == label and not w.get('off') else w for w in scene.windows]
+
+
+def words_per_tile(tile_w, cell_h, bits):
+    return tile_w * cell_h * bits // 24  # limits.tsv words per 2-bit glyph: 18 (12x18), 72 (24x36)
+
+
+def page_tiles(scene):
+    """Tile slots of a page: its tiles + the room the other state (hint line) needs beyond the tiles
+    only this state shows; equal for the list and the value-edit scene of a page."""
+    return len(scene.keys) + max(0, len(scene.alt_keys) - len(scene.own_keys))
+
+
+def map_words(scene):
+    """Rows + end marker + one word per cell (CAPABILITIES "Budget": map = R + 1 + cells)."""
+    return len(scene.rows) + 1 + sum(len(r['cells']) for r in scene.rows)
+
+
+def build_mode(data, menus, variant, mode, em, em_min, vw, vh, pages, keyset, edit, chars, mem_short=True):
+    """Scenes + memory of every page for one cell mode and text size; LayoutError if a page does not fit. mem_short:
+    a page over the OSD memory may use its short forms (else only a page over the viewer does; the text shrinks
+    first, STYLE.md "Memory")."""
+    st, lim, m, pal = data['style'], data['limits'], data['metrics'], data['palette']
+    words_max = int(st['sram_words']) - int(st['sram_headroom_words'])  # STYLE.md "Memory": headroom
+    cw, ch, scale = mode
+    em_hint = max(em_min, rnd(st['hint_scale'] * em))
+    margin = max(rnd(st['margin_em'] * em * scale), rnd(st['margin_share'] * min(vw, vh)))
+    ctx = {'style': st, 'metrics': m, 'palette': pal, 'tile_w': cw, 'cell_h': ch, 'scale': scale, 'em': em,
+           'em_hint': em_hint, 'viewer_w': vw, 'viewer_h': vh, 'row_max': lim['max_row_height'],
+           'avail_w': (vw - 2 * margin) // scale, 'keys': data['keys'], 'keyset': keyset, 'edit': edit,
+           'values': data['values'], 'dash': any(p in LIVE_PAGES for p in pages),
+           'ramps': {'title': ramp(pal, 'dim', 'card'), 'label': ramp(pal, 'text', 'card'),
+                     'value': ramp(pal, 'dim', 'card'), 'hint': ramp(pal, 'dim', 'card'),
+                     'off': ramp(pal, 'off', 'card'), 'sel': ramp(pal, 'text', 'accent'),
+                     'slider': slider_ramp(pal, 'track', 'fill'), 'slider_sel': slider_ramp(pal, 'card', 'text'),
+                     'slider_off': slider_ramp(pal, 'track', 'off')}}
+    ctx['chars'] = chars
+    ctx['mid'] = baseline_row(ch, em, m, chars) - rnd(cap_px(m, em) / 2)  # STYLE.md "Vertical metrics"
+    ctx['track'] = track_geometry(ctx, chars)
+    ctx['handle'] = handle_geometry(ctx)
+    wpt = words_per_tile(cw, ch, int(st['tile_bits']))
+    scenes = {}
+    for p in pages:
+        sc, last = None, None
+        for short in (False, True):
+            try:
+                cand = list_scene(ctx, menus[p], variant, short)
+            except LayoutError as e:
+                last = e
+                continue
+            words = page_tiles(cand) * wpt + map_words(cand)
+            if cand.w * scale + 2 * margin > vw or cand.h * scale + 2 * margin > vh:
+                last = LayoutError('page %s %d x %d px (+ margin %d) does not fit the viewer %d x %d' %
+                                   (p, cand.w * scale, cand.h * scale, margin, vw, vh))
+            elif page_tiles(cand) > int(st['tiles_max']) or words > words_max:
+                last = LayoutError('page %s: %d tiles, OSD memory %d words above %d (limit %d - headroom %d; %d tiles)'
+                                   % (p, page_tiles(cand), words, words_max, int(st['sram_words']),
+                                      int(st['sram_headroom_words']), int(st['tiles_max'])))
+                if not mem_short:
+                    break
+            else:  # STYLE.md "Portrait and small panels": the short forms when the long ones do not fit
+                sc = cand
+                sc.short = short
+                break
+        if sc is None:
+            raise last
+        if p == 'picture':
+            ctx['picture_w'] = sc.w  # PAGES order: picture before quick
+        if p == 'quick':
+            ctx['quick_h'] = sc.h  # the compact card's height (gen_osd_page.compact_scene)
+        for r in sc.rows:
+            if len(r['cells']) > lim['max_cols']:
+                raise LayoutError('page %s: a row has %d cells, chip limit %d' % (p, len(r['cells']), lim['max_cols']))
+        if len(sc.rows) > lim['max_rows']:
+            raise LayoutError('page %s: %d rows, chip limit %d' % (p, len(sc.rows), lim['max_rows']))
+        scenes[p] = sc
+    keys = set()
+    for sc in scenes.values():
+        keys |= sc.keys | sc.alt_keys
+    # STYLE.md "Memory": only the shown page's tiles are loaded (the OSD is off while a page loads), so the largest
+    # page counts; a page holds the tiles of every value its items can show and slots for the longer hint line.
+    ptiles = max(page_tiles(sc) for sc in scenes.values())
+    page_total = max(page_tiles(sc) * wpt + map_words(sc) for sc in scenes.values())
+    sram = {'tiles': ptiles, 'tiles_all_pages': len(keys), 'words_per_tile': wpt, 'glyph_words': ptiles * wpt,
+            'map_words': max(map_words(sc) for sc in scenes.values()), 'total': page_total,
+            'limit': int(st['sram_words']), 'headroom': int(st['sram_headroom_words']),
+            'free': int(st['sram_words']) - page_total, 'flash_bytes': len(keys) * wpt * 3}
+    if ptiles > int(st['tiles_max']):
+        raise LayoutError('%d tiles above the 2-bit index range %d' % (ptiles, int(st['tiles_max'])))
+    if page_total > words_max:
+        raise LayoutError('OSD memory %d words (largest page) above %d (limit %d - headroom %d)' %
+                          (page_total, words_max, sram['limit'], sram['headroom']))
+    return ctx, scenes, keys, sram, margin, em_hint
+
+
+_MENU_EM = {}  # layout_pages: (mode, em) of the menu set per panel, orientation, variant, version, key set
+
+
+def select_menu(lines, label):
+    """the rows of one page with the selection moved (the OSD's select records, tools/gen_osd_page.py select_rows):
+    the `selected` row of menu.tsv turns `normal` and item @label `selected`; @label None = no row selected. A disabled
+    row cannot be selected."""
+    out = [dict(r, state='normal') if r['state'] == 'selected' else dict(r) for r in lines]
+    if label is not None:
+        at = [i for i, r in enumerate(out) if r['kind'] == 'item' and r['label'] == label]
+        if len(at) != 1 or out[at[0]]['state'] != 'normal':
+            raise LayoutError('select: %r is not one selectable item of the page' % label)
+        out[at[0]]['state'] = 'selected'
+    return out
+
+
+def layout_pages(data, panel, orient, variant, pages=PAGES, version=RELEASE_VERSION, keyset=None, edit=False,
+                 placement=None, select=None):
+    """All pages of one panel orientation in the first cell mode that is large enough and fits; LayoutError lists
+    why every mode failed. keyset: key set of spec/keys (default: the board's, data['keyset']); edit: the selected
+    row is in value-edit state (a key set that never enters it, has_state, shows the list state). Text shrinks towards
+    the minimum before a page uses its short forms for memory (STYLE.md "Memory"). Returns dict: mode, em, cap, density,
+    scenes {page: scene}, keys, sram {...}, margin, places / place / origin / pos (page_places;
+    placement: a preset name for every page or {page: name}). select: {page: item label or None}, the selection of
+    those pages moved (select_menu)."""
+    if variant not in VARIANTS:
+        raise LayoutError('style variant %r: only %s are built (STYLE.md "Variants")' % (variant, '/'.join(VARIANTS)))
+    st, lim, m = data['style'], data['limits'], data['metrics']
+    keyset = keyset or data['keyset']
+    if not has_state(data['keys'], keyset, 'list'):
+        raise LayoutError('no hint line for key set %r (spec/keys/hints.tsv)' % keyset)
+    edit = edit and has_state(data['keys'], keyset, 'edit')
+    dens = text_density(panel, orient, st)
+    vw, vh = viewer_size(panel, orient)
+    menus = {p: load_menu(data['menu_path'], p, version, panel) for p in pages}
+    for p, label in (select or {}).items():
+        menus[p] = select_menu(menus[p], label)
+    # the live set (info pages, signal card) never draws larger text than the menu set of the same panel and
+    # orientation: one text size from the menu into the info pages, and the two sets share their tiles in the pool
+    em_cap = None
+    if tuple(pages) == LIVE_PAGES:
+        key = (id(data), panel['name'], orient, variant, version, keyset)
+        if key not in _MENU_EM:
+            ml = layout_pages(data, panel, orient, variant, PAGES, version, keyset)
+            _MENU_EM[key] = (ml['mode'], ml['em'])
+        em_cap = _MENU_EM[key]
+    chars = set(data['hint_chars'])
+    for p in pages:
+        chars |= text_chars([r for r in menus[p] if r['kind'] != 'hint'])
+    why = []
+    for cw, ch, scale in cell_modes(lim, orient):
+        em_hi = em_limit(cw, ch, m, chars)
+        cap_hi = cap_px(m, em_hi) * scale
+        if cap_hi < dens['cap_min']:
+            why.append('%dx%d x%d: largest text %.1f px below the minimum %.1f' % (cw, ch, scale, cap_hi, dens['cap_min']))
+            continue
+        em_min = math.ceil(dens['cap_min'] / scale / (m['cap'] / m['upm']))
+        em_pick = max(em_min, min(em_hi, rnd(dens['cap_target'] / scale / (m['cap'] / m['upm']))))
+        if em_cap and (cw, ch, scale) == em_cap[0]:
+            em_pick = max(em_min, min(em_pick, em_cap[1]))
+        if panel.get('em_max'):  # the panel's own limit (panel_profiles.tsv): the tile pool holds one text size
+            em_pick = max(em_min, min(em_pick, panel['em_max']))
+        got = None
+        for mem_short in (False, True):  # memory: smaller text first, short forms after (STYLE.md "Memory")
+            for em in range(em_pick, em_min - 1, -1):  # text shrinks towards the minimum before the mode changes
+                try:
+                    got = build_mode(data, menus, variant, (cw, ch, scale), em, em_min, vw, vh, pages, keyset, edit,
+                                     chars, mem_short)
+                    break
+                except LayoutError as e:
+                    last = e
+            if got is not None:
+                break
+        if got is None:
+            why.append('%dx%d x%d em %d..%d: %s' % (cw, ch, scale, em_pick, em_min, last))
+            continue
+        ctx, scenes, keys, sram, margin, em_hint = got
+        cap = cap_px(m, em) * scale
+        lay = {'mode': (cw, ch, scale), 'em': em, 'em_hint': em_hint, 'cap': cap, 'margin': margin,
+               'cap_hint': cap_px(m, em_hint) * scale, 'density': dens, 'scenes': scenes, 'keys': keys,
+               'sram': sram, 'viewer': (vw, vh), 'ctx': ctx, 'chars': chars, 'keyset': keyset}
+        # STYLE.md "Position": every preset must fit (LayoutError); pos = viewer-frame corner of the page's preset
+        # after the step rounding, origin = (h, v) of the position registers, places = all nine (the run-time table)
+        lay['places'], lay['place'], lay['origin'], lay['pos'] = {}, {}, {}, {}
+        step = data['position_step']
+        for p, sc in scenes.items():
+            table, pick = page_places(lay, data, orient, p, placement)
+            if pick not in table:
+                raise LayoutError('position %r: one of %s (STYLE.md "Position")' % (pick, ', '.join(PLACES)))
+            hx, py = table[pick]
+            pw, ph = (sc.h * scale, sc.w * scale) if orient in (90, 270) else (sc.w * scale, sc.h * scale)
+            lay['places'][p], lay['place'][p], lay['origin'][p] = table, pick, (hx, py)
+            lay['pos'][p] = panel_to_view(orient, hx * step, py, pw, ph, vw, vh)
+        return dict(lay, **{
+                'arcmin': math.degrees(math.atan(cap / dens['ppi'] * 25.4 / dens['view_mm'])) * 60})
+    raise LayoutError('%s %s orientation %d variant %s: no cell mode fits:\n  %s' %
+                      (panel['name'], '%dx%d' % (panel['w'], panel['h']), orient, variant, '\n  '.join(why)))
+
+
+def place_view(preset, w, h, vw, vh, margin):
+    """STYLE.md "Position": top-left corner of a w x h card in the vw x vh viewer at one of the nine presets, the
+    margin from the edges it is anchored to, centred on the other axis (floor)."""
+    if preset not in PLACES:
+        raise LayoutError('position %r: one of %s (STYLE.md "Position")' % (preset, ', '.join(PLACES)))
+    row, col = divmod(PLACES.index(preset), 3)
+    return tuple((margin, (v - n) // 2, v - n - margin)[k] for k, v, n in ((col, vw, w), (row, vh, h)))
+
+
+def view_to_panel(orient, x, y, w, h, vw, vh):
+    """Viewer-frame box (x, y, w, h) -> its panel-frame top-left corner and size, the same turn as turn()."""
+    if orient == 0:
+        return x, y, w, h
+    if orient == 180:
+        return vw - x - w, vh - y - h, w, h
+    if orient == 90:
+        return y, vw - x - w, h, w
+    return vh - y - h, x, h, w
+
+
+def panel_to_view(orient, px, py, pw, ph, vw, vh):
+    """Inverse of view_to_panel: panel-frame box -> viewer-frame top-left corner."""
+    if orient in (0, 180):
+        return view_to_panel(orient, px, py, pw, ph, vw, vh)[:2]
+    if orient == 90:
+        return vw - py - ph, px
+    return py, vh - px - pw
+
+
+def place_origin(preset, orient, w, h, vw, vh, margin, step):
+    """(h, v) of the OSD position registers for the card: the panel-frame top-left corner of the turned card box
+    (spec/osd/README.md "Position", until OF-OSD-ROTATE closes), h in `step` pixels,
+    v in lines. The horizontal corner is rounded down to the step, up when that would eat the left margin; a card
+    closer than the margin to any panel edge is a LayoutError (every preset x profile x orientation is checked)."""
+    x, y = place_view(preset, w, h, vw, vh, margin)
+    px, py, pw, ph = view_to_panel(orient, x, y, w, h, vw, vh)
+    pvw, pvh = (vh, vw) if orient in (90, 270) else (vw, vh)
+    hx = px // step
+    if hx * step < margin <= px:
+        hx += 1
+    if hx * step < margin or hx * step + pw > pvw - margin or py < margin or py + ph > pvh - margin:
+        raise LayoutError('position %s at %d: card %d x %d at (%d, %d) leaves less than the margin %d of the panel '
+                          '%d x %d' % (preset, orient, pw, ph, hx * step, py, margin, pvw, pvh))
+    return hx, py
+
+
+def page_places(lay, data, orient, page, placement=None):
+    """{preset: (h, v)} of one laid-out page for all nine presets, and the page's preset (placement: preset name or
+    {page: name}; default style.tsv osd_position for the menu pages, quick_position for the quick card)."""
+    st = data['style']
+    sc, scale = lay['scenes'][page], lay['mode'][2]
+    vw, vh = lay['viewer']
+    w, h = sc.w * scale, sc.h * scale
+    table = {p: place_origin(p, orient, w, h, vw, vh, lay['margin'], data['position_step']) for p in PLACES}
+    if isinstance(placement, dict):
+        placement = placement.get(page)
+    pick = placement or (st['osd_position'] if page in MENU_PAGES or int(st['quick_with_menu']) else
+                         st['quick_position'])
+    return table, pick
+
+
+def flash_sets(data, panel, variant, keysets=None, size=None):
+    """Flash bytes of every tile set a build ships for one panel (STYLE.md "Memory"), for every key set (default all
+    of spec/keys; a build ships the board's one, the worst counts): the landscape set (0 and the chip-rotated 90 / 270
+    share upright tiles when the key and cell mode are equal) and the portrait tiles not in it, each tile once (the
+    driver's tile pool). The software 180 page stores no turned set: the player turns each upright tile at upload
+    (ip/osd osd_tile_turn). Edit state adds no tile (both hint lines are in lay['keys']).
+    size(lay, key) -> flash bytes of one tile (default raw: words x 3; the host test passes the zero-run packed
+    size). Returns {'keysets': {keyset: {landscape, portrait, total, tiles}}, 'worst', 'total', 'tiles'}."""
+    bits = int(data['style']['tile_bits'])
+
+    def raw(lay, key):
+        return words_per_tile(lay['mode'][0], lay['mode'][1], bits) * 3
+    size = size or raw
+    out = {}
+    for ks in keysets or data['keys']['sets']:
+        lays = {o: layout_pages(data, panel, o, variant, keyset=ks) for o in (0, 90)}
+        sets = {o: {(lay['mode'][:2], k) for k in lay['keys']} for o, lay in lays.items()}
+        port = sets[90] - sets[0]
+        land = sum(size(lays[0], k) for _, k in sets[0])
+        portb = sum(size(lays[90], k) for _, k in port)
+        out[ks] = {'landscape': land, 'portrait': portb, 'total': land + portb, 'tiles': len(sets[0]) + len(port)}
+    worst = max(sorted(out), key=lambda k: out[k]['total'])
+    return {'keysets': out, 'worst': worst, 'total': out[worst]['total'], 'tiles': out[worst]['tiles']}
+
+
+# the code banks of the OSD tile pool, filled in this order (AUTO osd bank 3 / bank 4 2026-12-14, docs/banking.md
+# "Bank 3", "Bank 4"); the stream offsets from POOL_AT up are pool offsets [bank 2 keeps 26.25 KB for the
+# directories, programs and tables (16.6 KB at the bank 4 split, 18.4 KB with the second info page, 22.3 KB with the
+# compact cards of USER Amendment 15, 25.3 KB with the 90 / 270 grid maps of 2026-12-15 (no zero words there,
+# ), 25.9 KB of the DP stream with the Exit row and the no signal card; 29.5 KB since the slider bars
+# left bank 2 (BL-126 stage 4c): bank 2 keeps 2 KB of its 31.5 KB area for its own code, the stream reader and the
+# turn table, 1369 B at the move), each section entry names its code bank, so the pool grows by one more bank here
+# (docs/banking.md "Bank 4")]
+POOL_BANKS = INPUTS[None][1]
+POOL_AT = 0x7600
+POOL_READER_BYTES = 256  # bytes of each pool bank kept for its reader function [the reader links to 145 B]
+
+
+def pool_rooms(tree=ROOT, banks=POOL_BANKS):
+    """Pool bytes each bank of @banks (POOL_BANKS, or an input variant's, INPUTS) holds: the smaller of budget.toml
+    bankN_limit_bytes and the area bankN_start..bankN_end, less POOL_READER_BYTES and less bankN_code_reserve_bytes
+    (other code in that bank)."""
+    import tomllib
+    with open(os.path.join(tree, 'budget.toml'), 'rb') as f:
+        flat = {k: v for t in tomllib.load(f).values() if isinstance(t, dict) for k, v in t.items()}
+    return [min(flat['bank%d_limit_bytes' % n], flat['bank%d_end' % n] - flat['bank%d_start' % n] + 1)
+            - POOL_READER_BYTES - flat.get('bank%d_code_reserve_bytes' % n, 0) for n in banks]
+
+
+def flash_room(tree=ROOT):
+    """Flash bytes of the OSD tile pool: the pool banks together (pool_rooms; docs/banking.md "Bank 3", "Bank 4":
+    the tiles live in the pool banks, the page programs in bank 2; each section entry names its bank, so the 16-bit
+    offsets bind each bank's part only)."""
+    return sum(pool_rooms(tree))
+
+
+def flash_check(fl, room):
+    """Bytes left in the OSD tile pool banks after the tiles of the worst key set (flash_sets); LayoutError when over.
+    The stream's directories and page programs are in bank 2 (gate_image counts both banks whole)."""
+    if fl['total'] > room:
+        raise LayoutError('OSD tiles in flash: key set %s needs %d bytes, the OSD tile pool banks hold %d (budget.toml '
+                          'bankN_*, docs/banking.md "Bank 3", "Bank 4")' % (fl['worst'], fl['total'], room))
+    return room - fl['total']
+
+
+def sram_worst(data, panel, variant):
+    """Largest page memory over every key set x orientation x edit state (STYLE.md "Memory" headroom):
+    (words, free words, key set, orientation, edit)."""
+    worst = None
+    for orient in (0, 90):  # 180 / 270 lay out as 0 / 90
+        for ks in data['keys']['sets']:
+            for edit in (False, True):
+                s = layout_pages(data, panel, orient, variant, keyset=ks, edit=edit)['sram']
+                if worst is None or s['total'] > worst[0]:
+                    worst = (s['total'], s['free'], ks, orient, edit)
+    return worst
+
+
+# ---------------------------------------------------------------- render + hash v2
+def corner_cut(radius, i):
+    """Pixels cut on corner line i (0 = outermost) of a circle of `radius` (STYLE.md corners; OF-OSD-ROUND)."""
+    d = radius - i - 0.5
+    return radius - int(math.floor(math.sqrt(max(0.0, radius * radius - d * d)) + 0.5))
+
+
+def render_scene(scene, tiles):
+    """Plane (viewer frame, before double size) as rows of palette indexes / TRANSPARENT (page_hash.md v2)."""
+    c = scene.ctx
+    w, h = scene.w, scene.h
+    plane = [[TRANSPARENT] * w for _ in range(h)]
+
+    def draw(win):
+        r = win['radius']
+        for y in range(max(0, win['y0']), min(h, win['y1'] + 1)):
+            lo, hi = win['x0'], win['x1']
+            top, bot = y - win['y0'], win['y1'] - y
+            if r:
+                if top < r:
+                    lo += corner_cut(r, top) if 'tl' in win['corners'] else 0
+                    hi -= corner_cut(r, top) if 'tr' in win['corners'] else 0
+                elif bot < r:
+                    lo += corner_cut(r, bot) if 'bl' in win['corners'] else 0
+                    hi -= corner_cut(r, bot) if 'br' in win['corners'] else 0
+            row = plane[y]
+            for x in range(max(0, lo), min(w, hi + 1)):
+                row[x] = win['colour']
+
+    # a window a state turns off (gen_osd_page.py compact_scene) and a bar without a box draw nothing
+    wins = sorted((v for v in scene.windows if not v.get('off') and not v.get('empty')), key=lambda v: v['n'])
+    for win in wins:
+        if not win.get('over'):
+            draw(win)
+    for r in scene.rows:
+        x = 0
+        for cell in r['cells']:
+            if cell[0] == 'b':
+                if cell[2]:
+                    for y in range(r['y'], min(h, r['y'] + r['h'])):
+                        plane[y][x:x + cell[1]] = [cell[2]] * min(cell[1], w - x)
+                x += cell[1]
+                continue
+            pix = tiles[cell[1]]
+            cols = cell[2]
+            for ty in range(min(c['cell_h'], r['h'])):
+                if r['y'] + ty >= h:
+                    break
+                row = plane[r['y'] + ty]
+                for tx in range(c['tile_w']):
+                    lv = cols[pix[ty][tx]]  # page_hash.md v2: palette index 0 is clear
+                    if lv and x + tx < w:
+                        row[x + tx] = lv
+            x += c['tile_w']
+    for win in wins:  # the slider bars and the handle: over the characters
+        if win.get('over'):
+            draw(win)
+    return plane
+
+
+def scale_plane(plane, s):
+    if s == 1:
+        return plane
+    out = []
+    for row in plane:
+        wide = [p for p in row for _ in range(s)]
+        out.extend([wide] * s)
+    return out
+
+
+def turn(img, orient):
+    """Viewer-frame image -> panel frame: the panel is turned by `orient` degrees clockwise for the viewer."""
+    if orient == 0:
+        return img
+    if orient == 180:
+        return [row[::-1] for row in img[::-1]]
+    h, w = len(img), len(img[0])
+    if orient == 90:   # viewer frame turned back counter-clockwise
+        return [[img[y][w - 1 - x] for y in range(h)] for x in range(w)]
+    return [[img[h - 1 - y][x] for y in range(h)] for x in range(w)]
+
+
+def page_hash_v2(palette, orient, img):
+    """sha256 of page_hash.md v2: header with orientation and size, 16 palette entries, pixel bytes."""
+    h = len(img)
+    w = len(img[0]) if h else 0
+    m = hashlib.sha256()
+    m.update(('SILMA-OSD-PAGE %s %d %d %d 0 0\n' % (HASH_VERSION, orient, w, h)).encode('ascii'))
+    for e in palette:
+        m.update(bytes(e[0:3]))
+    for row in img:
+        m.update(bytes(row))
+    return m.hexdigest()
+
+
+def panel_image(scene, tiles, orient):
+    return turn(scale_plane(render_scene(scene, tiles), scene.ctx['scale']), orient)
+
+
+# ---------------------------------------------------------------- software 180 (STYLE.md "Orientation")
+CORNER_180 = {'tl': 'br', 'br': 'tl', 'tr': 'bl', 'bl': 'tr'}
+
+
+class TurnedTiles:
+    """Tile source of the software-180 page: key ('r', key) = tile `key` turned by 180 degrees."""
+
+    def __init__(self, tiles):
+        self.tiles = tiles
+
+    def __getitem__(self, key):
+        return [row[::-1] for row in self.tiles[key[1]][::-1]]
+
+
+def scene_180(scene):
+    """The page as the chip draws it for orientation 180 in software (page_hash.md v2): rows and cells reversed,
+    tiles turned, a clear blank in front so each row ends at the card edge, a row taller than the cell split into a
+    clear row above + a cell-high row, the bottom card padding as clear rows on top, windows mirrored with their corner
+    bits swapped. Rendered with TurnedTiles it
+    must equal turn(image, 180) (tests/host/test_osd_design.py)."""
+    c = scene.ctx
+    out = PageScene(c)
+    out.w, out.h = scene.w, scene.h
+    out.spacer(scene.h - scene.y)  # the bottom card padding (no rows) comes first
+    for r in reversed(scene.rows):
+        width = sum(cl[1] if cl[0] == 'b' else c['tile_w'] for cl in r['cells'])
+        cells = gap_blanks(scene.w - width)
+        cells += [cl[:3] if cl[0] == 'b' else ('t', ('r', cl[1]), cl[2]) for cl in reversed(r['cells'])]
+        if r['h'] > c['cell_h'] and any(cl[0] == 't' for cl in cells):
+            out.rows.append({'h': r['h'] - c['cell_h'], 'y': out.y, 'cells': [('b', BLANK_MIN, 0)]})
+            out.y += r['h'] - c['cell_h']
+            out.rows.append({'h': c['cell_h'], 'y': out.y, 'cells': cells})
+            out.y += c['cell_h']
+        else:
+            out.rows.append({'h': r['h'], 'y': out.y, 'cells': cells})
+            out.y += r['h']
+    for w in scene.windows:
+        out.windows.append(dict(w, x0=scene.w - 1 - w['x1'], x1=scene.w - 1 - w['x0'], y0=scene.h - 1 - w['y1'],
+                                y1=scene.h - 1 - w['y0'],
+                                corners=' '.join(CORNER_180[k] for k in w['corners'].split())))
+    return out
+
+
+# ---------------------------------------------------------------- tile file (committed tiles for the host test)
+def read_tile_file(path):
+    tiles, cur = {}, None
+    for line in open(path, encoding='utf-8').read().splitlines():
+        if not line or line[0] == '#':
+            continue
+        if line.startswith('tile\t'):
+            cur = eval_key(line.split('\t', 1)[1])
+            tiles[cur] = []
+        else:
+            tiles[cur].append([int(ch) for ch in line])
+    return tiles
+
+
+def eval_key(text):
+    parts = text.split('\t')
+    if parts[0] == 'd':
+        return ('d', parts[1], int(parts[2]))
+    if parts[0] == 'k':
+        return ('k', parts[1]) + tuple(int(p) for p in parts[2:])
+    return ('s', parts[1], int(parts[2]), parts[3], int(parts[4]))
+
+
+def key_text(key):
+    return '\t'.join(str(k) for k in key)

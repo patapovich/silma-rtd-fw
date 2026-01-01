@@ -1,0 +1,6 @@
+# sp_gate.py allowlist for Silma: KIND LABEL SKEL8 reason
+#   KIND ok   = audited, correct as it is; KIND diag = reads stack bytes only to log them
+#   SKEL8 = the skeleton hash sp_gate prints for the routine: a code change makes the entry stale (FAIL ALLOW-STALE)
+# code bank 1 trampoline (kernel/bankcall.s, docs/banking.md): sdcc_banked_ret pops the bank byte that
+# sdcc_banked_call pushed below the return address; every banked function ends with ljmp sdcc_banked_ret
+ok sdcc_banked_ret 7a158a48 bank trampoline return: pops the saved bank pushed by sdcc_banked_call (into the XDATA shadow + FFFF), then ret

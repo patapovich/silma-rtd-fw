@@ -1,0 +1,6 @@
+# gate_neverwrite.py allowlist: audited writes through an address the gate cannot follow, in functions that also
+# write never-write registers. One per line, tab-separated: COMPUTED, function, the C source text of the line (as
+# SDCC prints it in the assembly), reason. The _seq_run entry is the only one for the sequencer and counts only while
+# the table check runs and passes (--seq: seq_tables.json present, fresh, every table row clear of the rules).
+COMPUTED	_isr_exint1	XBYTE(a) = b;	DEBUG builds only: the 3B poke; the target and value are checked at run time against poke_tab, generated from the allowlist spec/debug_poke_allow.tsv (gate dbgallow: no never-write target, nothing in the linker XRAM)
+COMPUTED	_seq_run	XBYTE(a) = v;	the sequencer's register write (lib/seq.c): every address and value comes from a generated step table whose rows the gates check as writes of the function that passes the table to seq_run (seqsites.py; spec/seq/README.md, Step tables); valid only while that table check passes

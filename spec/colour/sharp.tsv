@@ -1,0 +1,8 @@
+# The Sharpness setting of the picture (design:colour "Sharpness", OF-COLOUR-SHP-STEPS). ip/colour/colour_sharp.h is generated
+# from it (tools/gen_consts.py). A step above off turns on the edge peaking of the display sharpness block alone, on luma
+# (spec/colour/luma.tsv); the step gains are candidates until the user has looked at them.
+name	value	unit	meaning
+off	0	-	setting: no sharpening, the picture passes exactly (reset values of the block, both colour conversions free for the range expansion alone)
+setting_max	4	-	highest setting code: 1 .. 4 sharpen luma
+setting_default	0	-	setting after boot: off
+gain_first	4	-	edge peaking gain of setting 1 in 64ths of the detail; every step doubles it: 4, 8, 16, 32 (computed overshoot at an edge of 64 codes: 5.5, 10.8, 21.2, 42.2 codes)
