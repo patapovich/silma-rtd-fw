@@ -1,0 +1,1055 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * OSD service (spec/osd/): the owner of ip/osd, it decides when. build() puts the block into its
+ * off state before the first page. The first EV_OSD_SHOW plays the generated info page program of
+ * the orientation (palette, corner profiles, rows, map and font, window; L6 steps of one pass
+ * each), places it, sets the blend of the panel-colour windows, starts the engine and shows the
+ * page after OSD_ENGINE_WAIT_MS; later shows and hides only switch the overlay mix. Only the DEBUG
+ * command C5 09 posts EV_OSD_SHOW; svc_disp posts EV_OSD_SIGNAL on a new lock or mode change, and
+ * the signal card shows when the setting "Signal info" is On: OSD_CARD_DEFAULT, Off in a release
+ * build and On in a DEBUG build (spec/osd/driver.tsv card_default_release / card_default_debug), so
+ * a release build shows no OSD by itself. Code bank 1 (BANK1_SRCS), main context.
+ */
+#include <stddef.h> /* NULL */
+
+#include "ip/osd/osd.h"
+#include "ip/osd/osd_tables.h"
+#include "ip/osd/osd_tiles.h"
+#include "ip/scaler/scaler.h"
+#include "kernel/k.h"
+#include "lib/info_calc.h"
+#include "lib/key_timing.h"
+#include "lib/records.h"
+#include "lib/settings_values.h" /* SV_* ids only: the store is svc_set (bank 6) */
+#include "svc/svc.h"
+#include "svc/svc_osd_live.h"
+
+/* the info pages' live values are written again every OSD_INFO_REFRESH_MS while one is shown */
+#define OSD_INFO_REFRESH_MS 500u /* ~2 Hz, USER Amendment 10 */
+/* the signal card stays this long after a new lock or mode */
+#define OSD_CARD_HIDE_MS 3000u /* ~3 s, USER Amendment 10 */
+
+enum osd_phase {
+	OSD_PH_COLD,  /* SRAM not written yet */
+	OSD_PH_FONT,  /* page written, font upload in steps */
+	OSD_PH_WAIT,  /* engine on, waiting OSD_ENGINE_WAIT_MS */
+	OSD_PH_TURN,  /* 90 / 270: the font library turn runs, read every OSD_FONT_TURN_POLL_MS */
+	OSD_PH_READY, /* built: shown or hidden by the overlay mix only */
+	OSD_PH_EDIT,  /* built, a value-edit state change plays in steps */
+};
+
+/*
+ * the live refresh pass of a shown live page (READY), one part per EV_OSD_STEP so every handler
+ * call stays under page_step_us of spec/osd/driver.tsv (L6): the input values, then one live row
+ * per step, then the choice rows
+ */
+enum osd_live_part {
+	OSD_LP_IDLE,   /* no pass running */
+	OSD_LP_VALUES, /* svc_osd_live_part(OSD_LV_VALUES) */
+	OSD_LP_RATES,  /* OSD_LV_RATES */
+	OSD_LP_DELAY,  /* OSD_LV_DELAY */
+	OSD_LP_ROWS,   /* the next row of svc_osd_live_row(): digit rows, then the choice row */
+};
+
+/* L12: the one state of the service */
+static struct {
+	uint8_t phase;  /* enum osd_phase */
+	bool want;      /* the last request: shown */
+	uint8_t orient; /* panel orientation 0..3 = 0, 90, 180, 270 degrees (only the OSD turns) */
+	/*
+	 * E_OK or the error of the last request (E_ARG: orientation not proven, or a page program
+	 * section the player refused, osd_page_err); read from its
+	 * XDATA address by the emulator proof of the debug commands, no firmware reader yet
+	 */
+	uint8_t err;
+	uint8_t page;      /* OSD_PG_PAGE_* of the page set (info by default; picture as a demo) */
+	uint8_t menu_page; /* the page of svc_osd_page(); the signal card takes page for its time */
+	bool blend;        /* blend of the panel-colour windows (style v2), on by default */
+	uint8_t place;     /* OSD position preset of the menu pages, OSD_PG_PLACE_DEFAULT */
+	bool quick;    /* the quick card is up (svc_osd_quick); in READY TMR_OSD is its auto-hide */
+	uint8_t qv;    /* value index of the quick card's range item, OSD_PG_QUICK_MENU at start */
+	bool card;     /* the signal card is up; in READY TMR_OSD is its hide time */
+	bool card_on;  /* setting "Signal info": OSD_CARD_DEFAULT per build (settings log later) */
+	bool card_dly; /* setting "Signal info: delay" (menu default Off): the card's delay row */
+	uint8_t lp;    /* enum osd_live_part of the running live pass */
+	bool compact;  /* a picture item's compact card is up (USER Amendment 15) */
+	uint8_t crow;  /* the menu row of that compact card (valid while compact) */
+	uint8_t sel;   /* menu row the menu selects (svc_osd_select), OSD_PG_SELECT_NONE = built */
+	uint8_t polls; /* reads of the font library turn bit in OSD_PH_TURN */
+	uint8_t again; /* a rebuild came in OSD_PH_TURN: it runs when the turn is over */
+	bool vis;      /* the overlay is on (also during a fade-out) */
+	uint8_t fade;  /* enum osd_fade: the running page fade */
+	uint8_t fstep; /* its shown step, 0 .. steps - 1; OSD_FADE_STEP_NONE before the first */
+	uint8_t fms;   /* DEBUG: step time in ms of the next fades, 0 = OSD_FADE_STEP_MS */
+	uint16_t fbeg; /* k_now16() at the fade's start */
+	uint16_t ft0;  /* k_now16() at its first write: step s is due at ft0 + s x step time */
+	uint16_t fte;  /* k_now16() at the last display enable stop it saw */
+	uint16_t fper; /* display frame period in us, from frame_us() at the start */
+	/*
+	 * fade-through (spec/osd/README.md "Fade-through"): the overlay fades out, the state change
+	 * of svc_osd_edit() plays with the overlay off, the overlay fades in
+	 */
+	bool xf;      /* a fade-through runs: its fades take the OSD_XFADE_* step times */
+	uint8_t xon;  /* the state change waiting for the fade-out (SVC_OSD_EDIT_*), XF_NONE */
+	uint8_t xrow; /* its row for osd_page_edit() (with OSD_PG_ROW_COMPACT) */
+} XDATA osd_svc;
+
+#define XF_NONE UINT8_MAX /* osd_svc.xon with no state change waiting */
+
+#define OSD_FADE_STEP_NONE UINT8_MAX /* osd_svc.fstep before the first write */
+#define OSD_US_PER_MS      1000u     /* (unit conversion): microseconds in one millisecond */
+/* (unit conversion): one second in us, times INFO_X100 (the rates are in 1/100 Hz) */
+#define OSD_US_X100_PER_S ((uint32_t)OSD_US_PER_MS * OSD_US_PER_MS * INFO_X100)
+/* a handler's hard time limit (docs/design_notes.md), the bound of the edge wait */
+#define OSD_HANDLER_MAX_MS 5u
+STATIC_ASSERT(OSD_FADE_EDGE_WAIT_MS < OSD_HANDLER_MAX_MS, "the edge wait fits one handler call");
+/*
+ * the unit of the next-edge sum of fade_frame: 10 us, a rounding of at most 10 us a
+ * frame against the fade_edge_guard_ms; a step time (at most UINT8_MAX ms) plus a frame period
+ * (at most UINT16_MAX us) fits 16 bits in it
+ */
+#define OSD_FADE_SUM_US     10u
+#define OSD_FADE_SUM_PER_MS (OSD_US_PER_MS / OSD_FADE_SUM_US)
+STATIC_ASSERT(UINT16_MAX - UINT16_MAX / OSD_FADE_SUM_US >= UINT8_MAX * OSD_FADE_SUM_PER_MS,
+	      "the next-edge sum fits 16 bits");
+/* the lowest rate whose period in us fits 16 bits (15.26 Hz) */
+#define OSD_FADE_HZ_X100_MIN ((uint16_t)(OSD_US_X100_PER_S / UINT16_MAX + 1u))
+
+/* page fades (USER Amendment 17): the whole OSD, text too, mixes with the video at a ramped level
+ */
+enum osd_fade {
+	OSD_FADE_NONE,
+	OSD_FADE_IN,  /* from the video to the page, then the card blend */
+	OSD_FADE_OUT, /* from the page to the video, then the overlay off */
+};
+
+static const uint8_t CODE fade_in_w[OSD_FADE_IN_STEPS] = OSD_FADE_IN_W;
+static const uint8_t CODE fade_out_w[OSD_FADE_OUT_STEPS] = OSD_FADE_OUT_W;
+
+/* the live pages are the last page ids (osd_design.py): live = id >= OSD_PG_PAGE_DETAILS */
+STATIC_ASSERT(OSD_PG_PAGE_DETAILS > OSD_PG_PAGE_QUICK, "the live pages are the last pages");
+STATIC_ASSERT(OSD_PG_PAGE_SIGNAL > OSD_PG_PAGE_DETAILS, "the live pages are the last pages");
+STATIC_ASSERT(OSD_PG_PAGE_SYSTEM > OSD_PG_PAGE_SIGNAL, "the live pages are the last pages");
+STATIC_ASSERT(OSD_LP_DELAY - OSD_LP_VALUES == OSD_LV_DELAY, "the value parts in pass order");
+
+/* the panel colour's blend: the style's level or opaque (spec/osd/style.tsv blend_opacity) */
+static void blend(void)
+{
+	osd_blend(osd_svc.blend ? OSD_BLEND_LEVEL : 0u, OSD_BLEND_CARD);
+}
+
+/* the level a page ends a fade-in at (its blend), and starts a fade-out from */
+static uint8_t fade_end_level(void)
+{
+	return osd_svc.blend ? OSD_BLEND_LEVEL : 0u;
+}
+
+/*
+ * the step time of the running fade: OSD_FADE_STEP_MS, the shorter OSD_XFADE_* times of a
+ * fade-through, or the DEBUG bench value
+ */
+static uint8_t fade_step_ms(void)
+{
+	if (osd_svc.fms != 0u)
+		return osd_svc.fms;
+	if (!osd_svc.xf)
+		return OSD_FADE_STEP_MS;
+	return osd_svc.fade == OSD_FADE_IN ? OSD_XFADE_IN_STEP_MS : OSD_XFADE_OUT_STEP_MS;
+}
+
+/* the number of steps of the running fade */
+static uint8_t fade_steps(void)
+{
+	return osd_svc.fade == OSD_FADE_IN ? OSD_FADE_IN_STEPS : OSD_FADE_OUT_STEPS;
+}
+
+/*
+ * a running fade goes to its end state at once: at the last step's frame edge, and on a key
+ * press or request during a fade (USER Amendment 17: no queued animations; that write is not
+ * frame-timed). A fade-in ends shown with the card blend (also when no step was shown yet), a
+ * fade-out hidden.
+ */
+static void fade_finish(void)
+{
+	if (osd_svc.fade == OSD_FADE_NONE)
+		return;
+	k_timer_stop(TMR_OSD_FADE);
+	if (osd_svc.fade == OSD_FADE_OUT) {
+		osd_visible(false);
+		osd_svc.vis = false;
+	} else {
+		osd_visible(true);
+		osd_svc.xf = false; /* a fade-through ends with its fade-in */
+	}
+	osd_svc.fade = OSD_FADE_NONE;
+	blend();
+	/* a fade-through's state change waits for this fade-out: it plays from the next step */
+	if (osd_svc.xon != XF_NONE)
+		k_post(SVC_OSD, EV_OSD_STEP);
+}
+
+/*
+ * Frame-timed fade (spec/osd/README.md "Fade timing"): the level register takes effect at once,
+ * mid-frame too, so a write during the active region shows one frame mixed from two levels
+ * [0-2 such frames per fade]. Every fade write is made right after
+ * the display enable stop (P00.05 total_stop_irq, the start of the vertical blank). The service
+ * looks for the first edge with one bounded busy wait (OSD_FADE_EDGE_WAIT_MS) a pass, then
+ * predicts the next edges from the frame period and busy-waits for each from
+ * OSD_FADE_EDGE_GUARD_MS before; a missed edge holds the level and the search starts again. Only
+ * a waited-for edge gives the phase: a polled event flag is up to a pass old [
+ * 2026-12-16: with 1 ms polls a quarter of the fades found no usable edge in time]. The step
+ * shown at an edge is the one
+ * the time since the first write has reached, so a 30 Hz input shows every other step and a fade
+ * keeps its length.
+ */
+
+/* the display frame period in us: the input's (frame sync), else the free-run assumption */
+static uint16_t frame_us(void)
+{
+	uint16_t r = info_refresh_x100(svc_in.t.pixel_khz, svc_in.t.h_total, svc_in.t.v_total);
+
+	/* period = 1 s / rate; a rate under OSD_FADE_HZ_X100_MIN would not fit 16 bits */
+	if (r < OSD_FADE_HZ_X100_MIN)
+		return OSD_FADE_FREERUN_US;
+	return (uint16_t)(OSD_US_X100_PER_S / r);
+}
+
+/* look for the next display enable stop: one bounded wait in each of the next passes */
+static void fade_seek(void)
+{
+	k_timer_start(TMR_OSD_FADE, 1u);
+}
+
+/* the level of step s of the running fade, whole OSD, written now */
+static void fade_level(uint8_t s)
+{
+	uint8_t end = fade_end_level();
+	uint8_t w = osd_svc.fade == OSD_FADE_IN ? fade_in_w[s] :
+						  (uint8_t)(OSD_LEVEL_MAX - fade_out_w[s]);
+
+	/* the video weight w of the span above the page's own level */
+	osd_blend((uint8_t)(end + (uint8_t)(((uint16_t)(OSD_LEVEL_MAX - end) * w) >> 8)),
+		  OSD_BLEND_WHOLE);
+}
+
+/*
+ * At a display enable stop (now, osd_svc.fte): the step the fade has reached, or its end state;
+ * then the timer for the edge of the next step, OSD_FADE_EDGE_GUARD_MS before it.
+ */
+static void fade_frame(void)
+{
+	uint8_t step = fade_step_ms();
+	uint8_t s = 0u;
+	uint16_t el = 0u;
+	uint16_t need; /* from this edge to the next step's time, in OSD_FADE_SUM_US */
+	uint16_t per;  /* the frame period in OSD_FADE_SUM_US */
+	uint16_t at;   /* the frames counted so far, in OSD_FADE_SUM_US, then in ms */
+
+	if (osd_svc.fstep == OSD_FADE_STEP_NONE)
+		osd_svc.ft0 = osd_svc.fte; /* the first write: the fade's time starts here */
+	else
+		el = (uint16_t)(osd_svc.fte - osd_svc.ft0);
+	if (el / step >= fade_steps()) {
+		fade_finish();
+		return;
+	}
+	s = (uint8_t)(el / step);
+	if (s != osd_svc.fstep) {
+		fade_level(s);
+		/* a fade-in's first step turns the overlay on, in the same blank */
+		if (osd_svc.fade == OSD_FADE_IN && osd_svc.fstep == OSD_FADE_STEP_NONE)
+			osd_visible(true);
+		osd_svc.fstep = s;
+	}
+	/*
+	 * the first edge at or after the next step's time, in whole frames: a 16-bit sum in
+	 * OSD_FADE_SUM_US, not a 32-bit one in us (SDCC keeps the temporaries of a 32-bit compare
+	 * in IRAM, which is full)
+	 */
+	need = (uint16_t)((uint16_t)(s + 1u) * step - el);
+	need = (uint16_t)(need * OSD_FADE_SUM_PER_MS);
+	per = osd_svc.fper / OSD_FADE_SUM_US;
+	at = per;
+	while (at < need)
+		at += per;
+	at /= OSD_FADE_SUM_PER_MS;
+	if (at > OSD_FADE_EDGE_GUARD_MS)
+		k_timer_start(TMR_OSD_FADE, (uint16_t)(at - OSD_FADE_EDGE_GUARD_MS));
+	else
+		k_timer_start(TMR_OSD_FADE, 1u);
+}
+
+/* start a fade (osd_svc.fade set): its first write waits for a display enable stop */
+static void fade_begin(void)
+{
+	osd_svc.fstep = OSD_FADE_STEP_NONE;
+	osd_svc.fper = frame_us();
+	osd_svc.fbeg = k_now16();
+	fade_seek();
+}
+
+/* the overlay on by a fade-in (it is off) */
+static void fade_in(void)
+{
+	osd_svc.vis = true;
+	osd_svc.fade = OSD_FADE_IN;
+	fade_begin();
+}
+
+/*
+ * the overlay on: a fade-in when it was off, nothing more when it is on already; during a
+ * fade-through the end of its state change fades in (not the half-played state)
+ */
+static void appear(void)
+{
+	fade_finish();
+	if (osd_svc.vis || osd_svc.xf)
+		return;
+	fade_in();
+}
+
+/* the overlay off by a fade-out; @now: at once, no fade (a rebuild) */
+static void vanish(bool now)
+{
+	fade_finish();
+	if (!osd_svc.vis)
+		return;
+	if (now) {
+		osd_visible(false);
+		osd_svc.vis = false;
+		return;
+	}
+	osd_svc.fade = OSD_FADE_OUT;
+	fade_begin();
+}
+
+/* EV_OSD_FADE: a bounded busy wait for a frame edge, searched for or predicted */
+static void fade_tick(void)
+{
+	uint16_t since; /* ms since the fade's start, or since its first write */
+	uint16_t limit; /* the most it may be */
+
+	if (osd_svc.fade == OSD_FADE_NONE)
+		return; /* a step posted before fade_finish() stopped the timer */
+	/*
+	 * no first edge in OSD_FADE_SEEK_MAX_MS, or no end OSD_FADE_SEEK_MAX_MS after the fade's
+	 * length: no display frames (or another frame period), end at once
+	 */
+	if (osd_svc.fstep == OSD_FADE_STEP_NONE) {
+		since = (uint16_t)(k_now16() - osd_svc.fbeg);
+		limit = OSD_FADE_SEEK_MAX_MS;
+	} else {
+		since = (uint16_t)(k_now16() - osd_svc.ft0);
+		limit = (uint16_t)((uint16_t)fade_steps() * fade_step_ms() + OSD_FADE_SEEK_MAX_MS);
+	}
+	if (since >= limit) {
+		fade_finish();
+		return;
+	}
+	if (!scaler_den_stop_wait(OSD_FADE_EDGE_WAIT_MS)) {
+		fade_seek(); /* no edge in this window: the level stays, the next window */
+		return;
+	}
+	osd_svc.fte = k_now16();
+	fade_frame();
+}
+
+/*
+ * the preset of the built page: the quick card and a compact card (USER Amendment 15) keep the
+ * quick-card preset unless OSD_PG_QUICK_WITH_MENU
+ */
+static uint8_t page_place(void)
+{
+	if (osd_svc.compact ||
+	    ((osd_svc.page == OSD_PG_PAGE_QUICK || osd_svc.page == OSD_PG_PAGE_SIGNAL) &&
+	     OSD_PG_QUICK_WITH_MENU == 0u))
+		return OSD_PG_PLACE_QUICK;
+	return osd_svc.place;
+}
+
+/*
+ * the quick card at its value, shown; the auto-hide time starts again (phase READY only); one
+ * value change of the card row, under 1.4 ms per handler call (L6) [spec/osd/driver.tsv
+ * quick_show_us]
+ */
+static void quick_show(void)
+{
+	/* qv is the index on the value grid; the player takes the value in the item's unit */
+	uint8_t v = (uint8_t)(OSD_PG_QUICK_FIRST + osd_svc.qv * OSD_PG_QUICK_STEP);
+
+	osd_svc.err = osd_page_value(OSD_PG_QUICK_ROW, v);
+	appear();
+	k_timer_start(TMR_OSD, KEY_QUICK_HIDE_MS);
+}
+
+/* the quick card goes (a menu request or a hide): its auto-hide timer runs only in READY */
+static void quick_end(void)
+{
+	if (osd_svc.quick && osd_svc.phase == OSD_PH_READY)
+		k_timer_stop(TMR_OSD);
+	osd_svc.quick = false;
+}
+
+/*
+ * READY and shown: the live page's timer (refresh, or the card's hide time) and a new live pass;
+ * the pass runs in EV_OSD_STEP parts (live_step), the 32-bit divisions of the input values and each
+ * row's digit lookups in their own handler calls [spec/osd/driver.tsv live_step_us]
+ */
+static void live_show(void)
+{
+	if (osd_svc.page < OSD_PG_PAGE_DETAILS) {
+		/*
+		 * DP builds: the info page's input row names the shown input (svc_input_named()),
+		 * again every OSD_INFO_REFRESH_MS while shown (osd_page_value() writes the map only
+		 * when the choice changed); a one-input stream has no such row, the branch is
+		 * constant false there
+		 * [spec/osd/README.md "Input rows in DP builds"]
+		 */
+		if (OSD_ROW_HAS(OSD_PG_ROW_INFO_INPUT) && osd_svc.page == OSD_PG_PAGE_INFO) {
+			k_timer_start(TMR_OSD, OSD_INFO_REFRESH_MS);
+			if (osd_page_value(OSD_PG_ROW_INFO_INPUT, svc_input_named()) != E_OK)
+				osd_svc.err = E_ARG;
+		}
+		return;
+	}
+	k_timer_start(TMR_OSD, osd_svc.card ? OSD_CARD_HIDE_MS : OSD_INFO_REFRESH_MS);
+	svc_osd_live_begin(osd_svc.page, osd_svc.card_dly,
+			   (uint16_t)(OSD_PG_QUICK_FIRST + osd_svc.qv * OSD_PG_QUICK_STEP));
+	osd_svc.lp = OSD_LP_VALUES;
+	k_post(SVC_OSD, EV_OSD_STEP);
+}
+
+/*
+ * the signal card's height follows its delay row (USER Amendment 13): one row with the delay off,
+ * two with it on, by the row's edit record (window writes, then the place of that height in
+ * osd_page_move once the list played; no tile or map upload) [gen_osd_page.py
+ * card_short]. True when a state change plays (phase EDIT); the pass goes on after it.
+ */
+static bool card_height(void)
+{
+	if (osd_page_edit(OSD_PG_ROW_SIGNAL_SCALER_DELAY, !osd_svc.card_dly) != E_OK) {
+		osd_svc.err = E_ARG;
+		return false;
+	}
+	osd_svc.phase = OSD_PH_EDIT;
+	k_post(SVC_OSD, EV_OSD_STEP);
+	return true;
+}
+
+/* one part of the running live pass; the next part is posted until the pass ends */
+static void live_step(void)
+{
+	const struct osd_live_row XDATA *r;
+	uint8_t err = E_OK;
+
+	if (osd_svc.lp <= OSD_LP_DELAY && osd_svc.lp >= OSD_LP_VALUES) {
+		svc_osd_live_part((uint8_t)(osd_svc.lp - OSD_LP_VALUES));
+		osd_svc.lp++;
+	} else if (osd_svc.lp == OSD_LP_ROWS) {
+		/* a row comes back with no codes when its digits did not change */
+		r = svc_osd_live_row();
+		if (!r) {
+			osd_svc.lp = OSD_LP_IDLE;
+			return;
+		}
+		if (r->choice) {
+			err = osd_page_value(r->row, r->codes[0]);
+			if (err == E_OK && osd_svc.page == OSD_PG_PAGE_SIGNAL &&
+			    r->row == OSD_PG_ROW_SIGNAL_SCALER_DELAY && card_height())
+				return;
+		} else if (r->n != 0u) {
+			err = osd_page_digits(r->row, r->codes);
+		}
+		if (err != E_OK)
+			osd_svc.err = E_ARG;
+	} else {
+		return;
+	}
+	k_post(SVC_OSD, EV_OSD_STEP);
+}
+
+static void rebuild(void);
+static void edit_taken(void);
+
+/*
+ * the menu's row selected again after a program or state change list drew the built selection
+ * (ip/osd osd_page_select: E_ORDER while a value-edit state is up, which shows the built row)
+ */
+static void select_again(void)
+{
+	if (osd_svc.sel != OSD_PG_SELECT_NONE && osd_page_select(osd_svc.sel) == E_ARG)
+		osd_svc.err = E_ARG;
+}
+
+/* the page program of the orientation; its upload runs in steps (EV_OSD_STEP) */
+static void build(void)
+{
+	osd_svc.compact = false; /* a new page opens in its list state */
+	svc_osd_live_reset();
+	osd_svc.lp = OSD_LP_IDLE;
+	osd_setup();
+	osd_svc.err = osd_page_open(osd_svc.page, osd_svc.orient);
+	if (osd_svc.err != E_OK)
+		return;
+	osd_svc.phase = OSD_PH_FONT;
+	k_post(SVC_OSD, EV_OSD_STEP);
+}
+
+static void font_step(void)
+{
+	if (osd_svc.phase != OSD_PH_FONT)
+		return;
+	if (!osd_page_step()) {
+		k_post(SVC_OSD, EV_OSD_STEP);
+		return;
+	}
+	/* a section the player refused (corrupt stream): the build goes on, the error stays */
+	if (osd_page_err() != E_OK)
+		osd_svc.err = osd_page_err();
+	osd_page_place();
+	if (osd_page_move(page_place()) != E_OK)
+		osd_svc.err = E_ARG;
+	select_again(); /* before the engine and the fade-in: no visible cursor move */
+	blend();
+	osd_engine(true);
+	osd_svc.phase = OSD_PH_WAIT;
+	k_timer_start(TMR_OSD, OSD_ENGINE_WAIT_MS);
+}
+
+/*
+ * EV_OSD_VALUES: the settings store changed from another side (DDC/CI) or was loaded at boot
+ * (spec/settings/README.md SL.SOURCE): the card value, the position, the blend and the menu's
+ * value slots follow it; the setters below hand the same values back to the store, which changes
+ * nothing then
+ */
+static void values_take(void)
+{
+	svc_osd_bright(svc_set_get(SV_BRIGHTNESS)); /* nearest card step, shown at once */
+	(void)svc_osd_place(svc_set_get(SV_OSD_POSITION));
+	/* constants as the argument: a compare result would cost an IRAM bit */
+	if (svc_set_get(SV_OSD_BLEND) != 0u)
+		svc_osd_blend(true);
+	else
+		svc_osd_blend(false);
+	svc_menu_values(); /* menu slots, orientation, signal card, LED rows (svc/svc_menu.c) */
+}
+
+/*
+ * EV_OSD_STEP in phase EDIT: the state change of svc_osd_edit() (or the signal card's height),
+ * bounded steps like the upload (L6). A fade-through starts its list once the fade-out ended
+ * (fade_finish posts the step) and fades in at the list's end.
+ */
+static void change_step(void)
+{
+	if (osd_svc.xon != XF_NONE) {
+		if (osd_svc.fade != OSD_FADE_NONE)
+			return; /* the fade-out runs: its end posts the step */
+		osd_svc.err = osd_page_edit(osd_svc.xrow, osd_svc.xon != SVC_OSD_EDIT_OFF);
+		if (osd_svc.err == E_OK) {
+			edit_taken();
+			return;
+		}
+		/* refused after the fade-out (a list that does not read): READY, the page fades in
+		 */
+		osd_svc.xon = XF_NONE;
+		k_post(SVC_OSD, EV_OSD_STEP);
+		return;
+	}
+	if (!osd_page_step()) {
+		k_post(SVC_OSD, EV_OSD_STEP);
+		return;
+	}
+	osd_svc.phase = OSD_PH_READY;
+	if (osd_page_err() != E_OK)
+		osd_svc.err = osd_page_err();
+	/* the card of two heights moves by its own height; the same place otherwise */
+	if (osd_page_move(page_place()) != E_OK)
+		osd_svc.err = E_ARG;
+	select_again();
+	/* a fade-through: the new state fades in, unless the page was hidden meanwhile */
+	if (osd_svc.xf) {
+		if (osd_svc.want)
+			fade_in();
+		else
+			osd_svc.xf = false;
+	}
+	if (osd_svc.lp != OSD_LP_IDLE)
+		k_post(SVC_OSD, EV_OSD_STEP); /* the live pass goes on */
+}
+
+/*
+ * An if chain, not a switch: SDCC's short-jump switch table is an indirect jump the bank 1 gate
+ * (tools/gates/gate_xbank.py X4) does not take.
+ */
+void svc_osd_run(uint8_t ev) BANKED
+{
+	if (ev == EV_START) {
+		/*
+		 * No register write here: EV_START runs before display_power's group-A ready check
+		 * (emu2 E1a.3 "no group-A access before the ready check"), and its group soft reset
+		 * puts every OSD register back to reset (engine and overlay off) anyway; build()
+		 * runs the "Off" set (osd_setup) before the first page (spec/osd/driver.tsv
+		 * boot_nonreset_writes).
+		 */
+		osd_svc.phase = OSD_PH_COLD;
+		osd_svc.want = false;
+		osd_svc.orient = OSD_ORIENT_DEFAULT;
+		osd_svc.page = OSD_PG_PAGE_INFO;
+		osd_svc.menu_page = OSD_PG_PAGE_INFO;
+		osd_svc.err = E_OK;
+		osd_svc.blend = true;
+		osd_svc.place = OSD_PG_PLACE_DEFAULT;
+		osd_svc.quick = false;
+		osd_svc.qv = OSD_PG_QUICK_MENU;
+		osd_svc.sel = OSD_PG_SELECT_NONE;
+		osd_svc.card = false;
+		osd_svc.card_on = OSD_CARD_DEFAULT != 0u;
+		osd_svc.card_dly = false;
+		osd_svc.lp = OSD_LP_IDLE;
+		osd_svc.vis = false;
+		osd_svc.fade = OSD_FADE_NONE;
+		osd_svc.fms = 0u;
+		osd_svc.xf = false;
+		osd_svc.xon = XF_NONE;
+	} else if (ev == EV_OSD_FADE) {
+		fade_tick();
+	} else if (ev == EV_OSD_SHOW) {
+		quick_end();
+		osd_svc.card = false;
+		osd_svc.want = true;
+		if (osd_svc.page == OSD_PG_PAGE_SIGNAL && osd_svc.menu_page != OSD_PG_PAGE_SIGNAL) {
+			/* a signal card left its page built: the menu page again */
+			osd_svc.page = osd_svc.menu_page;
+			rebuild();
+		}
+		if (osd_svc.phase == OSD_PH_COLD) {
+			build();
+		} else if (osd_svc.phase == OSD_PH_READY || osd_svc.phase == OSD_PH_EDIT) {
+			appear();
+			if (osd_svc.phase == OSD_PH_READY)
+				live_show();
+		}
+	} else if (ev == EV_OSD_SIGNAL) {
+		/*
+		 * a new lock / mode change (svc_disp, not its glitch or tune re-shows): the signal
+		 * card at the quick card place for OSD_CARD_HIDE_MS, never over a shown menu page,
+		 * only with the setting On; menu_page stays for the next EV_OSD_SHOW
+		 */
+		if (osd_svc.card_on && (!osd_svc.want || osd_svc.card || osd_svc.quick)) {
+			quick_end();
+			osd_svc.card = true;
+			osd_svc.want = true;
+			if (osd_svc.page != OSD_PG_PAGE_SIGNAL) {
+				osd_svc.page = OSD_PG_PAGE_SIGNAL;
+				rebuild();
+			}
+			if (osd_svc.phase == OSD_PH_COLD) {
+				build();
+			} else if (osd_svc.phase == OSD_PH_READY) {
+				appear();
+				live_show();
+			}
+		}
+	} else if (ev == EV_OSD_VALUES) {
+		values_take();
+	} else if (ev == EV_OSD_HIDE) {
+		quick_end();
+		if (osd_svc.phase == OSD_PH_READY &&
+		    (osd_svc.page >= OSD_PG_PAGE_DETAILS || osd_svc.card ||
+		     (OSD_ROW_HAS(OSD_PG_ROW_INFO_INPUT) && osd_svc.page == OSD_PG_PAGE_INFO)))
+			k_timer_stop(TMR_OSD);
+		osd_svc.card = false;
+		osd_svc.want = false;
+		osd_svc.lp = OSD_LP_IDLE; /* a running live pass ends with the page hidden */
+		if (osd_svc.phase == OSD_PH_READY || osd_svc.phase == OSD_PH_EDIT)
+			vanish(false);
+	} else if (ev == EV_OSD_STEP && osd_svc.phase == OSD_PH_EDIT) {
+		change_step();
+	} else if (ev == EV_OSD_STEP && osd_svc.phase == OSD_PH_READY) {
+		live_step();
+	} else if (ev == EV_OSD_STEP) {
+		font_step();
+	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_WAIT &&
+		   (osd_svc.orient == OSD_ORIENT_90 || osd_svc.orient == OSD_ORIENT_270)) {
+		/*
+		 * the tiles went up upright: the font library turn needs the engine, which has run
+		 * for OSD_ENGINE_WAIT_MS now; the overlay stays off until it is done
+		 * (spec/osd/README.md "Rotation")
+		 */
+		osd_font_turn();
+		osd_svc.polls = 0u;
+		osd_svc.again = 0u;
+		osd_svc.phase = OSD_PH_TURN;
+		k_timer_start(TMR_OSD, OSD_FONT_TURN_POLL_MS);
+	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_TURN && osd_font_turn_busy()) {
+		/* up to OSD_FONT_TURN_POLLS frames; then the page stays hidden */
+		if (++osd_svc.polls < OSD_FONT_TURN_POLLS) {
+			k_timer_start(TMR_OSD, OSD_FONT_TURN_POLL_MS);
+		} else {
+			/* the library is in an unknown state: the next show builds it again */
+			osd_svc.err = E_RETRY_LIMIT;
+			osd_svc.again = 0u;
+			osd_svc.phase = OSD_PH_COLD;
+		}
+	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_TURN && osd_svc.again) {
+		/* a rebuild came during the turn: it runs now that the library is free */
+		osd_svc.again = 0u;
+		osd_svc.phase = OSD_PH_COLD;
+		if (osd_svc.want)
+			build();
+	} else if (ev == EV_TIMER &&
+		   (osd_svc.phase == OSD_PH_WAIT || osd_svc.phase == OSD_PH_TURN)) {
+		osd_svc.phase = OSD_PH_READY;
+		if (osd_svc.quick && osd_svc.want) {
+			quick_show();
+		} else {
+			if (osd_svc.want) {
+				appear();
+				live_show();
+			} else {
+				vanish(true);
+			}
+		}
+	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_READY && osd_svc.quick) {
+		/* the quick card's auto-hide time ran out: hidden, SRAM stays */
+		osd_svc.quick = false;
+		osd_svc.want = false;
+		vanish(false);
+	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_READY && osd_svc.card) {
+		/* the signal card's time ran out: hidden, SRAM stays */
+		osd_svc.card = false;
+		osd_svc.want = false;
+		vanish(false);
+	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_READY && osd_svc.want) {
+		live_show(); /* the live page's refresh pass (DP builds: the info page's too) */
+	}
+}
+
+/*
+ * one step writes at most OSD_PG_STEP_BYTES - 1 + one zero run (OSD_TILE_ZR_RUN bytes): a program
+ * of OSD_PG_LEAST_BYTES or more never ends in its first step (the stale-timer argument of
+ * rebuild())
+ */
+STATIC_ASSERT(OSD_PG_STEP_BYTES + OSD_TILE_ZR_RUN <= OSD_PG_LEAST_BYTES,
+	      "every page program takes more than one step");
+
+/* a built page set no longer matches: build it again, now if shown, else at the next show */
+static void rebuild(void)
+{
+	if (osd_svc.phase == OSD_PH_COLD)
+		return;
+	/*
+	 * no SRAM write while the hardware rotates the stored glyphs (the overlay is off then):
+	 * the TURN timer runs the rebuild when the turn is over
+	 */
+	if (osd_svc.phase == OSD_PH_TURN) {
+		osd_svc.again = 1u;
+		return;
+	}
+	/*
+	 * The old build's engine wait ends here: its timer is stopped, so it posts no event later.
+	 * An EV_TIMER it posted before this stop is still pending, but the kernel hands out the
+	 * lowest event bit first (kernel/sched.c), so it reaches this service before any
+	 * EV_OSD_STEP of the new build, while the phase is COLD or FONT, and is ignored; every
+	 * page program takes more than one step (static assert below). A pending
+	 * EV_OSD_STEP of the old build is the same event bit as the new build's first step.
+	 */
+	k_timer_stop(TMR_OSD);
+	vanish(true);
+	osd_svc.xf = false; /* a fade-through's state change ends with the old build */
+	osd_svc.xon = XF_NONE;
+	osd_svc.phase = OSD_PH_COLD;
+	if (osd_svc.want)
+		build();
+}
+
+uint8_t svc_osd_page(uint8_t p) BANKED
+{
+	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
+	if (p >= OSD_PG_PAGES) {
+		osd_svc.err = E_ARG;
+		return E_ARG;
+	}
+	if (p != OSD_PG_PAGE_QUICK)
+		quick_end();
+	if (p != OSD_PG_PAGE_SIGNAL)
+		osd_svc.card = false;
+	osd_svc.menu_page = p;
+	if (p != osd_svc.page) {
+		osd_svc.page = p;
+		osd_svc.sel = OSD_PG_SELECT_NONE; /* a new page opens with its built row */
+		rebuild();
+	}
+	osd_svc.err = E_OK;
+	return E_OK;
+}
+
+/* svc_osd_value() without the fade end: map cell writes only, the page must be built */
+static uint8_t value_set(uint8_t row, uint8_t value)
+{
+	if (osd_svc.phase != OSD_PH_READY)
+		osd_svc.err = E_ORDER;
+	else
+		osd_svc.err = osd_page_value(row, value);
+	return osd_svc.err;
+}
+
+uint8_t svc_osd_value(uint8_t row, uint8_t value) BANKED
+{
+	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
+	return value_set(row, value); /* fast enough for key repeat */
+}
+
+uint8_t svc_osd_redraw_value(uint8_t row, uint8_t value)
+{
+	return value_set(row, value);
+}
+
+void svc_osd_key(void)
+{
+	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
+}
+
+/*
+ * the state change of osd_svc.xrow / xon taken by the player: the compact card's row and mode
+ * follow it (only then: a list that did not start leaves them as they were), steps follow
+ */
+static void edit_taken(void)
+{
+	osd_svc.compact = osd_svc.xon == SVC_OSD_EDIT_COMPACT;
+	osd_svc.crow = osd_svc.xrow & (uint8_t)~OSD_PG_ROW_COMPACT;
+	osd_svc.xon = XF_NONE;
+	k_post(SVC_OSD, EV_OSD_STEP);
+}
+
+/* svc_osd_edit() without the fade end */
+static uint8_t edit_set(uint8_t row, uint8_t on)
+{
+	/*
+	 * value-edit state of a range item: tile uploads into the hint slots + map words + the
+	 * pill window, played in bounded steps (EV_OSD_STEP) while the page stays shown
+	 */
+	/*
+	 * the compact bit is the service's choice, never the caller's (a debug argument). At 90 /
+	 * 270 the edit state's tile uploads would land upright in the turned font library
+	 * (spec/osd/README.md "Rotation"; open), so no edit
+	 * state there.
+	 */
+	if ((row & OSD_PG_ROW_COMPACT) || osd_svc.orient == OSD_ORIENT_90 ||
+	    osd_svc.orient == OSD_ORIENT_270) {
+		osd_svc.err = E_ARG;
+		return E_ARG;
+	}
+	/*
+	 * while a compact card is up only its own row may end it: osd_page_edit() takes the OFF of
+	 * another row as done (E_OK, nothing played), and the card would stay up unnoticed
+	 */
+	if (osd_svc.phase != OSD_PH_READY ||
+	    (on == SVC_OSD_EDIT_OFF && osd_svc.compact && row != osd_svc.crow)) {
+		osd_svc.err = E_ORDER;
+		return E_ORDER;
+	}
+	/*
+	 * OSD_COMPACT: the row's compact card at the quick-card preset; OSD_OFF leaves the state
+	 * the row is in [gen_osd_page.py card_compact]
+	 */
+	if (on == SVC_OSD_EDIT_COMPACT || (on == SVC_OSD_EDIT_OFF && osd_svc.compact))
+		row |= OSD_PG_ROW_COMPACT;
+	/*
+	 * Shown: a fade-through (spec/osd/README.md "Fade-through"; BL-185 item 5): the list
+	 * changes the page in steps of up to compact_step_us, whole rows, windows and the place,
+	 * far more than one vertical blank, so it plays with the overlay off between a fade-out
+	 * and a fade-in, never on a shown page (a torn, half-changed frame). The player only
+	 * answers now (osd_page_edit_ask); its first write waits for the fade-out's end. A running
+	 * fade (a redraw does not end it) is waited for: E_ORDER, the menu draws again later.
+	 */
+	if (osd_svc.vis && osd_svc.fade != OSD_FADE_NONE) {
+		osd_svc.err = E_ORDER;
+		return E_ORDER;
+	}
+	if (osd_svc.vis)
+		osd_svc.err = osd_page_edit_ask(row, on != SVC_OSD_EDIT_OFF);
+	else
+		osd_svc.err = osd_page_edit(row, on != SVC_OSD_EDIT_OFF);
+	if (osd_svc.err == E_OK) {
+		osd_svc.phase = OSD_PH_EDIT;
+		osd_svc.xrow = row;
+		osd_svc.xon = on;
+		if (osd_svc.vis) {
+			osd_svc.xf = true;
+			vanish(false);
+		} else {
+			edit_taken(); /* the list started: steps follow */
+		}
+	}
+	return osd_svc.err;
+}
+
+uint8_t svc_osd_edit(uint8_t row, uint8_t on) BANKED
+{
+	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
+	return edit_set(row, on);
+}
+
+uint8_t svc_osd_redraw_edit(uint8_t row, uint8_t on)
+{
+	return edit_set(row, on);
+}
+
+uint8_t svc_osd_select(uint8_t row)
+{
+	osd_svc.sel = row;
+	/* not built yet, or a state change plays: its end selects the row (select_again) */
+	if (osd_svc.phase != OSD_PH_READY)
+		return E_OK;
+	osd_svc.err = osd_page_select(osd_svc.sel); /* not @row: no XDATA copy of the argument */
+	if (osd_svc.err == E_ORDER)
+		osd_svc.err = E_OK; /* a value-edit state is up: its `off` list's end selects */
+	return osd_svc.err;
+}
+
+uint8_t svc_osd_orient(uint8_t o) BANKED
+{
+	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
+	/*
+	 * The orientation of the page set: 0..3 = 0, 90, 180, 270. 90 / 270 use the chip's map
+	 * remap with the font library turn (spec/osd/README.md "Rotation" [
+	 *]); 180 is the generator's turned page
+	 * (spec/osd/page_hash.md v2).
+	 */
+	if (o >= OSD_ORIENT_COUNT) {
+		osd_svc.err = E_ARG;
+		return E_ARG;
+	}
+#if !SILMA_DEBUG
+	/*
+	 * 90 / 270 are refused outside DEBUG builds: the turn of the cell grid is bench-proven, the
+	 * glyphs under it are not (OF-OSD-ROTATE)
+	 */
+	if (o == OSD_ORIENT_90 || o == OSD_ORIENT_270) {
+		osd_svc.err = E_ARG;
+		return E_ARG;
+	}
+#endif
+	if (o != osd_svc.orient) {
+		osd_svc.orient = o;
+		rebuild();
+	}
+	osd_svc.err = E_OK;
+	return E_OK;
+}
+
+void svc_osd_blend(bool on) BANKED
+{
+	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
+	osd_svc.blend = on;
+	(void)svc_set_put(SV_OSD_BLEND, on ? 1u : 0u, SV_SRC_KEY);
+	if (osd_svc.phase != OSD_PH_COLD && osd_svc.phase != OSD_PH_FONT)
+		blend();
+}
+
+#if SILMA_DEBUG /* the DEBUG commands C5 17-1B (svc/svc_dbg.c) only */
+void svc_osd_sram_read(uint16_t word) BANKED
+{
+	if (osd_svc.phase == OSD_PH_READY) /* a built page, no build or edit in steps */
+		osd_sram_read(word);
+}
+
+void svc_osd_dbg_poke(uint8_t op, uint8_t a, uint8_t b) BANKED
+{
+	if (op == SVC_OSD_POKE_FADE_MS)
+		osd_svc.fms = a; /* the step time of the next fades (bench), any phase */
+	else if (osd_svc.phase == OSD_PH_READY) /* a built page, no build or edit in steps */
+		osd_dbg_poke(op, a, b);
+}
+#endif
+
+uint8_t svc_osd_place(uint8_t p) BANKED
+{
+	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
+	if (p >= OSD_PG_PLACES) {
+		osd_svc.err = E_ARG;
+		return E_ARG;
+	}
+	osd_svc.place = p;
+	(void)svc_set_put(SV_OSD_POSITION, p, SV_SRC_KEY);
+	osd_svc.err = E_OK;
+	/* a placed page moves at once (position registers only); else the next build places it */
+	if (osd_svc.phase != OSD_PH_COLD && osd_svc.phase != OSD_PH_FONT)
+		osd_svc.err = osd_page_move(page_place());
+	return osd_svc.err;
+}
+
+/* the quick card at osd_svc.qv, shown (built first if needed): quick and quick_show */
+static uint8_t quick_go(void)
+{
+	osd_svc.quick = true;
+	osd_svc.want = true;
+	osd_svc.err = E_OK;
+	if (osd_svc.page != OSD_PG_PAGE_QUICK) {
+		osd_svc.page = OSD_PG_PAGE_QUICK;
+		rebuild();
+	}
+	/* a build in progress shows the value once ready (EV_TIMER of the engine wait) */
+	if (osd_svc.phase == OSD_PH_COLD)
+		build();
+	else if (osd_svc.phase == OSD_PH_READY)
+		quick_show();
+	return osd_svc.err;
+}
+
+uint8_t svc_osd_quick(bool up) BANKED
+{
+	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
+	/* closed-state quick adjust only: a shown menu page takes the keys itself */
+	if (osd_svc.want && !osd_svc.quick) {
+		osd_svc.err = E_ORDER;
+		return E_ORDER;
+	}
+	if (up && osd_svc.qv + 1u < OSD_PG_QUICK_COUNT)
+		osd_svc.qv++;
+	else if (!up && osd_svc.qv != 0u)
+		osd_svc.qv--;
+	return quick_go(); /* a static helper: a BANKED tail call would be a banked jump */
+}
+
+void svc_osd_bright(uint8_t v) BANKED
+{
+	/* the nearest index of the card's value grid (value = FIRST + index x STEP) */
+	uint8_t k = v > OSD_PG_QUICK_FIRST ? (uint8_t)(v - OSD_PG_QUICK_FIRST) : 0u;
+	uint8_t i = (uint8_t)((uint8_t)(k + (OSD_PG_QUICK_STEP >> 1u)) / OSD_PG_QUICK_STEP);
+
+	osd_svc.qv = i < OSD_PG_QUICK_COUNT ? i : (uint8_t)(OSD_PG_QUICK_COUNT - 1u);
+	if (osd_svc.quick && osd_svc.phase == OSD_PH_READY)
+		osd_svc.err =
+			osd_page_value(OSD_PG_QUICK_ROW, (uint8_t)(OSD_PG_QUICK_FIRST +
+								   osd_svc.qv * OSD_PG_QUICK_STEP));
+}
+
+void svc_osd_card(bool on, bool dly) BANKED
+{
+	osd_svc.card_on = on;
+	osd_svc.card_dly = dly;
+}
+
+void svc_osd_quick_end(void) BANKED
+{
+	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
+	if (!osd_svc.quick)
+		return;
+	quick_end();
+	osd_svc.want = false;
+	if (osd_svc.phase == OSD_PH_READY)
+		vanish(false);
+}
+
+uint8_t svc_osd_quick_show(void) BANKED
+{
+	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
+	if (osd_svc.want && !osd_svc.quick) {
+		osd_svc.err = E_ORDER;
+		return E_ORDER;
+	}
+	return quick_go();
+}

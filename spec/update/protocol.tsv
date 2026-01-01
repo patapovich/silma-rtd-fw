@@ -1,0 +1,51 @@
+# Firmware update protocol on DDC/CI (spec/update/protocol.md): message framing, the three manufacturer VCP codes,
+# commands, status offsets, session states and error codes. One source for the updater (tools/gen_consts.py ->
+# lib/upd_proto.h) and for the host tool and its fake target (tools/fwupd_proto.py reads this file). The framing
+# rows are DDC/CI 1.1 / MCCS 2.2 as spec/ddcci of the M3 work states them; the rest are Silma choices.
+name	value	unit	source	meaning
+ci_addr	0x37	-	(protocol.md; DDC/CI 1.1 display address)	7-bit slave address of DDC/CI
+ci_src	0x51	-	(protocol.md; DDC/CI 1.1 host source byte)	first byte of a host write after the address
+ci_dest	0x6E	-	(protocol.md; DDC/CI 1.1)	address byte of a host write, first byte of the checksum of a request
+ci_seed	0x50	-	(protocol.md; DDC/CI 1.1)	first byte of the checksum of a reply
+ci_len	0x80	-	(protocol.md; DDC/CI 1.1)	length byte flag (0x80 | payload bytes)
+ci_buf	16	-	(protocol.md; OF-DDCCI-BUF, 16 assumed)	bytes of the slave data buffer: length, payload and checksum of a host write
+op_table_write	0xE7	-	(protocol.md; MCCS 2.2 Table Write)	opcode: table write, VCP code, offset (2), data
+op_table_read	0xE2	-	(protocol.md; MCCS 2.2 Table Read)	opcode: table read request, VCP code, offset (2)
+op_table_reply	0xE4	-	(protocol.md; MCCS 2.2 Table Read reply)	opcode of a table read reply, offset (2), data
+vcp_data	0xF0	-	(protocol.md; MCCS manufacturer range E0-FF)	VCP code of the package data writes
+vcp_ctrl	0xF1	-	(protocol.md)	VCP code of the commands
+vcp_status	0xF2	-	(protocol.md)	VCP code of the status reads
+proto_version	1	-	(protocol.md)	protocol version in the identity reply
+data_unit	4	-	(protocol.md)	the data write offset counts this many bytes (a 16-bit offset reaches 256 KB)
+data_max	8	-	(protocol.md; ci_buf 16 = length, E7 F0, 2 offset, 8 data, 2 CRC-16, checksum)	data bytes of one data write
+reply_max	8	-	(protocol.md; ci_buf 16 = 6E, length, E4, 2 offset, 8 data, checksum)	data bytes of one status reply
+cmd_arm	1	-	(protocol.md)	command: ARM magic(4) slot length(3): start a session on a staging slot
+cmd_erase	2	-	(protocol.md)	command: ERASE sector: erase one sector of the armed slot
+cmd_commit	3	-	(protocol.md)	command: COMMIT flags CRC-32(4): check the package, append STAGED (and INSTALL), close
+cmd_abort	4	-	(protocol.md)	command: ABORT: close the session, nothing appended
+arm_magic0	0x53	-	(protocol.md)	ARM magic byte 0, ASCII S
+arm_magic1	0x4C	-	(protocol.md)	ARM magic byte 1, ASCII L
+arm_magic2	0x55	-	(protocol.md)	ARM magic byte 2, ASCII U
+arm_magic3	0x50	-	(protocol.md)	ARM magic byte 3, ASCII P
+commit_install	0x01	-	(protocol.md)	COMMIT flag: also ask the loader to install it (without: staged only, decision D8)
+st_identity	0x0000	-	(protocol.md)	status offset: protocol, board, chip, variant, loader version, data_max, reply_max, 0xFF
+st_image	0x0001	-	(protocol.md)	status offset: running image version (4), build id (4)
+st_ids	0x0002	-	(protocol.md)	status offset: running image id (4), newest CONFIRMED id (4)
+st_session	0x0003	-	(protocol.md)	status offset: state, armed slot, last error, free slot, armed length (3), 0xFF
+st_staged	0x0004	-	(protocol.md)	status offset: STAGED id of slot A (4), of slot B (4)
+st_sector	0x0100	-	(protocol.md UP.T.VERIFY)	status offset + n: CRC-32 of sector n of the armed slot (4)
+ss_idle	0	-	(protocol.md)	session state: no session
+ss_armed	1	-	(protocol.md)	session state: armed, data writes taken
+ss_busy	2	-	(protocol.md)	session state: an erase or the commit check runs (the host polls)
+ss_done	3	-	(protocol.md)	session state: committed; with INSTALL the image resets into the loader
+err_none	0	-	(protocol.md)	last error: none
+err_crc	1	-	(protocol.md)	last error: a data write's CRC-16 differs (nothing written)
+err_state	2	-	(protocol.md)	last error: no session, or a session already open
+err_range	3	-	(protocol.md)	last error: offset or sector outside the armed length
+err_not_erased	4	-	(protocol.md UP.T.IDEM)	last error: a data byte would program a byte that is neither 0xFF nor equal
+err_flash	5	-	(protocol.md)	last error: a program or erase read back different
+err_package	6	-	(protocol.md UP.P.CHECK)	last error: COMMIT: the package check failed or its CRC is not the one sent
+err_id	7	-	(protocol.md UP.P.HOST)	last error: COMMIT: board, chip or loader version do not fit
+err_slot	8	-	(protocol.md UP.T.ALLOW)	last error: ARM: the slot holds the confirmed image's package, or no such slot
+err_magic	9	-	(protocol.md)	last error: ARM magic wrong
+session_s	10	s	(protocol.md)	a session without traffic for this long closes (0x37 hands back to the share rule)
