@@ -1,0 +1,11 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	pages 1A, 1C, 1D, 17, 02, 7B, 7C, 80 (HDMI and combo PHY, TMDS MAC)	-	-	-	const	not written in M0	the factory firmware trace writes them from 393 ms on; M1b owns them	-	-	main	-	-	-
+2	NOTE	pages B5, B6, B7, B8, B9, BA (DP Rx), 64, 65, 66, 6F, 7F (Type-C, PD, USB3 retimer, ADI power)	-	-	-	const	not written in M0	left at reset values; the Type-C CC state at reset is open fact OF-TYPEC	-	-	main	-	-	-
+3	NOTE	HDCP registers (page 2 HDCP port, key load)	-	-	-	const	never read or written in M0	keys stay in the board flash; no key byte in any image or log	-	-	main	-	-	-
+4	NOTE	page 06 C0-E0 (audio DAC), pins 69-75	-	-	-	const	not written in M0	amplifier muted by pin 81	-	-	main	-	-	-
+5	NOTE	pages 38, 39, 55, 9C, 9D (eDP TX), page 00/01 display PLL, page 40 sync processor	-	-	-	const	not written in M0	M1a owns them, including the VCCK_OFF ready check through page 39	-	-	main	-	-	-
+6	NOTE	MCU PWM FF3A-FF53, FFF2	-	-	-	const	not written in M0	FF3A bit 6 (watchdog enable 2) stays at its reset value 1	-	-	main	-	-	-
+7	NOTE	MCU SAR ADC FF08-FF17, I2C master FF55-FF5F	-	-	-	const	not written in M0	-	-	-	main	-	-	-
+8	NOTE	MCU flash engine FF60-FF75 except FF6C	-	-	-	const	never written before M3	recovery rule R7	-	-	main	-	-	-
+9	NOTE	P0_01 HOST_CTRL	-	-	-	const	never written in M0	bit 7 gates the crystal clock	-	-	main	-	-	-
+10	NOTE	P80_0E / P80_0F crystal control	-	-	-	const	never written in M0	bit 7 of P80_0E disables the crystal	-	-	main	-	-	-

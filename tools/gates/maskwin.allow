@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+#
+# gate_maskwin.py allowlist: audited unmasked reads of a counter field by the re-read rule.
+# REREAD module:function symbol reason
+# The field is big-endian and its handler only advances it by one with carry; the gate checks the read order on the
+# generated code, tests/sim/ucsim_tick.py lands a tick at every instruction of each function.
+REREAD kernel_tick:k_now16 _k_tick Timer2 tick, one carry out of the low byte per 256 ms; the main loop never masks Timer2 (spec/watchdog.md, tick reads)
+REREAD kernel_tick:k_now32 _k_tick Timer2 tick, one carry out of the low byte per 256 ms; the main loop never masks Timer2 (spec/watchdog.md, tick reads)

@@ -1,0 +1,7 @@
+key	kind	target	values	gate	reason
+PK.P00.PWR	allow	P00:0x0009, P00:0x00F0..0x00F1	-	-	power-group controls: always on, the first thing to read when group A does not come up
+PK.P6F.PWR	allow	P6F:0x6F20..0x6F26	-	GA	power switches of the other groups: plain read / write bits and flags
+PK.P10.PINS	allow	P10:0x1000..0x105D	-	GA	pin functions: plain read / write bits. The pins that group A feeds keep nothing without it
+PK.P39.TYPE	allow	P39:0x3900	-	GA	output type of the transmitter, the ready probe of group A
+PK.P01.M2PLL	allow	P01:0x01E0..0x01E5	-	GA	the PLL of the RUN clock: plain read / write bits and its lock flag
+PK.P06.TRIM	allow	P06:0x06A0..0x06A6	-	GA	trim of the internal oscillator: its count and code
