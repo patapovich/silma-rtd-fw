@@ -1,0 +1,5 @@
+# What the show look (spec/first.md "The show look") writes besides the rows of writes.tsv, writes_core.tsv, writes_input.tsv, writes_look.tsv,
+# writes_link.tsv and writes_stream.tsv, in the same form: no register of its own, only its record. No row lets the backlight on.
+chip	target	values	reason
+rl6432	PTR:loader_first_show:_sh_count	-	a counter of the record 54 in its own buffer
+rl6432	PTR:loader_first_show:_first_show_pass	-	the record 54 in the log, at the place where first_core_rec() put it

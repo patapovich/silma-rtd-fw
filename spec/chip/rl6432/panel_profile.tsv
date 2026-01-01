@@ -1,0 +1,15 @@
+# The rows of the panel profile that belong to this chip. Columns and the rest of the profile: spec/edp/panel_profile.tsv.
+#@ drive_for: swing_level 0, preemph_level 0, link_rate 0x0A
+# drive_for = the level and lane speed the bytes drive and preemph are for; tools/gen_panel.py stops at a pair that asks for another one.
+# The display clock comes from another PLL here: ip/dpll/dpll_mn.c works out its multiplier and offset from freerun_khz, and the
+# bytes of the RL6492's PLL stay 0.
+path	value	meaning
+drive	0x22	lane current selects of both ports, the same byte for each (ip/edp/edp_tx_rl6432.c)
+preemph	0x00	pre-emphasis code of the fixed level
+dpll_div	0	not read by ip/dpll/dpll_mn.c
+dpll_cp	0	not read by ip/dpll/dpll_mn.c
+dpll_bias	0	not read by ip/dpll/dpll_mn.c
+dpll_nf.PANEL_DPLL_NF2_IDX	0	not read by ip/dpll/dpll_mn.c
+dpll_nf.PANEL_DPLL_NF3_IDX	0	not read by ip/dpll/dpll_mn.c
+dpll_nf.PANEL_DPLL_NF4_IDX	0	not read by ip/dpll/dpll_mn.c
+dpll_nf.PANEL_DPLL_NF1_IDX	0	not read by ip/dpll/dpll_mn.c

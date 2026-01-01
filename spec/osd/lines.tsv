@@ -1,0 +1,48 @@
+# The bottom line of a menu page while the value of a row is changed (STYLE.md "Bottom line"): what the row is for, one
+# short sentence. The keys that change the value stand before it (spec/keys/hints.tsv state `change`), in the list state the line is
+# the key help. One line per value row of menu.tsv, menu_dp.tsv, menu_audio.tsv and menu_mem.tsv; no wider than the text of the card.
+page	label	text
+menu	Brightness	Also with the menu closed
+menu	Volume	How loud the sound is
+menu	Input	Press = use this input
+menu	Picture size	How it fills the screen
+menu	Colour mode	User = your White balance
+picture	Contrast	50 = as it comes
+picture	Sharpness	Crisper edges. Off = as it comes
+picture	Gamma	Mid tones. Higher = darker
+picture	Saturation	Low = pale. 50 = as it comes
+picture	Hue	Colour tint. 50 = as it comes
+white	Temperature	Lower = warmer. Changes gains
+white	Red gain	Red in brights. 255 = full
+white	Green gain	Green in brights. 255 = full
+white	Blue gain	Blue in brights. 255 = full
+white	Red offset	Red in darks. 128 = no change
+white	Green offset	Green in darks. 128 = no change
+white	Blue offset	Blue in darks. 128 = no change
+colour	RGB range	Black looks grey? Try Limited
+colour	HDR	Bright highlights. Press = use
+colour	VRR	Variable refresh. Press = use
+colour	AMD VRR	For AMD graphics. Press = use
+fields	RGB range	Black looks grey? Try Limited
+fields	Motion start	Clean = no jagged lines, later
+turn	RGB range	Black looks grey? Try Limited
+turn	Turn picture	For a panel hung upside down
+osd	Rotation	Turns the menu, not the picture
+osd	Position	Where the menu sits
+osd	Transparency	How much picture shows through
+osd	Signal card	On + delay adds Scaler delay
+led	Lit	Custom = as set below
+led	Swap red / green	On if the colours are wrong
+look0	Colour	Colour of the light. Off = dark
+look0	Style	How the light behaves
+look0	Level	How bright the light is
+look1	Colour	Colour of the light. Off = dark
+look1	Style	How the light behaves
+look1	Level	How bright the light is
+look2	Colour	Colour of the light. Off = dark
+look2	Style	How the light behaves
+look2	Level	How bright the light is
+settings	Rocker direction	Reversed swaps up and down
+settings	Power saving	Off = screen on without signal
+audio	Output	Off = no sound. Press = use
+audio	Mute	Silence. The volume is kept

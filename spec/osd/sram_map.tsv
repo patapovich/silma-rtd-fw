@@ -1,0 +1,6 @@
+region	base	size	unit	moved_by
+row commands (map A)	0x000	rows + 1	word	OSD_ROW_BASE (two-map mode only; one-map mode reads from word 0)
+character map (map A)	map_base	rows x cols	word	OSD_MAP_BASE_LO + OSD_BASES[7:4] (12 bits)
+font	font_base	glyphs x 9 (1-bit 12x18)	word	OSD_FONT_LOAD[4:3] + OSD_FONT_BASE + OSD_BASES[3:0] (14 bits)
+whole SRAM	0x000	10240	word (3 bytes)	-
+window records (not SRAM: window-control space, target 0)	0x100 + 4 n	4 words per window	word	fixed
