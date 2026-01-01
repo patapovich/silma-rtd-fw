@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+#
+# tools/style/run_checkpatch.py: checkpatch findings that come from SDCC syntax checkpatch does not know. One rule per
+# line, tab-separated: type, regex on the message, regex on the source line it names (a rule with the word NEXT before
+# the line regex tests the line after it), reason. Findings on the lines of an __asm ... __endasm block are dropped
+# by the wrapper itself (inline assembler is not C).
+SPACING	^No space is necessary after a cast$	.	clang-format (gate style) sets the spacing of casts and knows the types; checkpatch reads SDCC's '__interrupt(n)' after a declarator and variables named '*_t' as casts
+SPACING	^spaces preferred around that '\*' \(ctx:WxV\)$	\b(XDATA|CODE|DATA|IDATA|__xdata|__code|__data|__idata) \*	an SDCC memory-space qualifier before a pointer declarator, not a multiplication
+LINE_SPACING	^Missing a blank line after declarations$	\b(XDATA|CODE|DATA|IDATA) \*	the line is a declaration of a pointer with an SDCC memory-space qualifier
+AVOID_EXTERNS	^extern prototypes should be avoided in \.h files$	\b__at\(	an extern data declaration at an absolute XDATA address (SDCC __at), not a function prototype
+FUNCTION_ARGUMENTS	^function definition argument 'void' should also have an identifier name$	\b__interrupt\(	an interrupt handler declaration: '(void) __interrupt(n)' is not an argument list followed by a cast
+CAMELCASE	^Avoid CamelCase: <_Static_assert>$	.	the C11 keyword _Static_assert
+CONSTANT_COMPARISON	^Comparisons should place the constant on the right side of the test$	\b(TH2|TL2) != hi\b	TH2 is a volatile SFR read, not a constant; the operand order is the read order of the timer bytes
+BRACES	^braces \{\} should be used on all arms of this statement$	^\t\t\tif \(d_cmd == CMD_PEEK \|\| d_cmd == CMD_BURST\) \{$	kernel/isr_exint1.c: #if SILMA_DEBUG splits this else-if chain, and checkpatch reads the 'else' of the 'if (ok)' after it as one more arm (every arm here has braces)
+COMPLEX_MACRO	^Macros with complex values should be enclosed in parentheses$	^#define SEQ_(END|W|WP|RMW|RMWP|POLL|WAIT_US|WAIT_MS|WAIT_MSP)\b	a step macro of lib/seq.h: it expands to the comma-separated bytes of one step inside a generated table initializer; parentheses would turn them into one comma expression
+NEW_TYPEDEFS	^do not add new typedefs$	^\ttypedef char silma_static_assert\[	port/compiler.h: the array type inside STATIC_ASSERT, whose negative size stops the build; no code uses the type

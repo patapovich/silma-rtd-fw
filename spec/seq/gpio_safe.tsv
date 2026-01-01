@@ -1,0 +1,25 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	SFRBIT	P3.7 (0xB7)	-	0	-	const	VBUS source switch off	P3 resets to 0xFF: the pin would source VBUS once pinshare 0x100F makes it an output	-	-	main	-	-	-
+2	W	MCU:0xFE60	-	0xFF	-	const	ports P1..P9 read back pin levels	-	-	-	main	MCU.FE60	-	-
+3	W	MCU:0xFE61	-	0xFF	-	const	ports PA..PD read back pin levels	-	-	-	main	MCU.FE61	-	-
+4	W	MCU:0xFE04	-	0x01	-	const	HDMI HPD deasserted (pin driven 1 = HPD low, inverted)	M0 scope keeps HPD low. the factory firmware trace writes 0x00 (HPD asserted) at boot and 0x01 only for its 200 ms pulse	-	-	main	MCU.FE04	-	-
+5	W	MCU:0xFE02	-	0x00	-	const	flash /WP low (protected)	-	-	-	main	MCU.FE02	-	-
+6	W	MCU:0xFE07	-	0x01	-	const	pin 38 released	-	-	-	main	MCU.FE07	-	-
+7	W	MCU:0xFE23	-	0x01	-	const	backlight enable released (off)	released = BL_EN low through the board's inverting transistor = backlight off (0.18 V measured); the pin then reads 0 (board/pcb800869.md, backlight enable; OF-BLEN closed). Written before FE21 (rule M1A.BL.FIRST, spec/edp/safety.md): an ISP-halt restart keeps a lit panel's FE21 = 1 and FE23 = 0, so this boot must switch the backlight off before panel VCC. The factory firmware writes FE21 first	-	-	main	MCU.FE23	-	-
+8	W	MCU:0xFE21	-	0x00	-	const	panel VCC off	after FE23 = 1 (step 7). The tick of this write (0) starts the 600 ms T6 floor of the first panel power-on (spec/seq/panel_on.tsv step 2)	-	-	main	MCU.FE21	-	-
+9	W	MCU:0xFE24	-	0x01	-	const	amplifier muted (open drain released)	equals the reset value; the factory firmware trace never writes FE24	-	-	main	MCU.FE24	-	-
+10	W	MCU:0xFE0F	-	0x01	-	const	LED2 off	FE0F before FE0E, as the factory firmware	-	-	main	MCU.FE0F	-	-
+11	W	MCU:0xFE0E	-	0x01	-	const	LED1 off	-	-	-	main	MCU.FE0E	-	-
+12	W	P10:0x100F	-	0x01	-	const	pin 23 output push-pull	-	-	-	main	P10.0F	-	-
+13	W	P10:0x1012	-	0x01	-	const	pin 29 output push-pull (/WP)	-	-	-	main	P10.12	-	-
+14	W	P10:0x1014	-	0x01	-	const	pin 32 output push-pull (HPD)	-	-	-	main	P10.14	-	-
+15	W	P10:0x1015	-	0x00	-	const	pin 33 input (+5 V detect)	-	-	-	main	P10.15	-	-
+16	W	P10:0x1017	-	0x02	-	const	pin 38 output open drain	-	-	-	main	P10.17	-	-
+17	W	P10:0x101E	-	0x01	-	const	pin 45 output push-pull (LED1)	-	-	-	main	P10.1E	-	-
+18	W	P10:0x101F	-	0x01	-	const	pin 46 output push-pull (LED2)	-	-	-	main	P10.1F	-	-
+19	W	P10:0x1031	-	0x01	-	const	pin 78 output push-pull (panel VCC)	-	-	-	main	P10.31	-	-
+20	W	P10:0x1033	-	0x02	-	const	pin 79 output open drain (BL_EN)	never 0x01 push-pull and never an alternate function (board/pcb800869.md, backlight enable)	-	-	main	P10.33	-	-
+21	W	P10:0x1034	-	0x02	-	const	pin 81 output open drain (amplifier mute)	-	-	-	main	P10.34	-	-
+22	W	P10:0x103B	-	0x03	-	const	pin 87 SAR ADC 1 input (key ladder)	an input function, safe at any time; without it the key line reads its reset result F8 whatever is pressed (spec/keys/adc_ladder.tsv)	-	-	main	P10.3B	-	-
+23	NOTE	P10:0x1040,0x1041	-	-	-	const	DDC1 pins 99/100 not written	their reset function is DDC1 (ISP works at reset values); never_write.tsv	-	-	main	-	-	-
+24	NOTE	other pins	-	-	-	const	left at reset	the factory pin table for the other pins is in board/pcb800869.md for later milestones	-	-	main	-	-	-

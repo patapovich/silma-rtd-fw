@@ -1,0 +1,9 @@
+key	kind	target	values	reason
+PO.RAM.REC	allow	XDATA:0xD700..0xD7FF	any	no-init records (boot record, crash record, breadcrumbs): data only, every reader checks a magic and a check byte, so a poke changes at most how the next boot is counted
+PO.RAM.FIXED	allow	XDATA:0xD800..0xDFFF	any	status blocks (export copies, the firmware takes no decision from them) and free RAM; what the firmware does take a decision from is carved out below
+PO.NO.LINK	refuse	XDATA:0xE800..0xF6FF	-	SDCC linker XRAM: parameters and locals, register addresses and values on their way to a write among them
+PO.NO.DDCRAM	refuse	XDATA:0xE000..0xE7FF	-	DDC RAM: the EDID being served
+PO.NO.M3	refuse	XDATA:0xD900..0xD9FF	-	state of the settings and DDC/CI services: the next flash step and the reply being served come from these bytes
+PO.NO.HR	refuse	XDATA:0xDA00..0xDB3F	-	export blocks of the receiver and display services: a poke would show a state the firmware never had
+PO.NO.SAVE	refuse	XDATA:0xDB63..0xDB64, XDATA:0xDB67..0xDB7F	-	what the settings power-cut hook shows: the flash status and the saved values. Its trigger, its pause and the two arms DB65 / DB66 are free (spec/settings/README.md SL.ARM)
+PO.NO.ARENA	refuse	XDATA:0xDC00..0xDDFF	-	the work arena of a DEBUG image (kernel/work_arena_abs.s) and the bytes after it: a poke would change a plan while it is worked out

@@ -1,0 +1,117 @@
+name	value	unit	meaning
+gamma_nodes	1025	-	nodes of one channel of the output gamma table
+gamma_node_bytes	2	-	bytes of one node in the data stream
+gamma_pad_bytes	2	-	bytes after the last node of a channel
+gamma_slots	1026	-	word slots of the table port of one channel
+gamma_addr_node_scale	2	-	node of an address word, per address unit (address-mode loads: not used by Silma)
+gamma_pad_value	0	-	value of each pad byte after the last node
+gamma_node_max	0x3FFF	-	largest node value
+gamma_in_bits	12	-	bits of the gamma stage input
+gamma_node_step	4	-	input codes between two nodes
+gamma_out_bits	14	-	bits of the gamma stage output
+gamma_identity_step	expr:gamma_node_step * 4	-	node value step of the identity table (node k = k times this)
+gain_unity	0x800	-	gain code that leaves a channel unchanged
+gain_max	0xFFF	-	largest gain code (about 2)
+gain_hi_shift	4	-	shift of the gain code to its high byte
+ofs_zero	0x200	-	offset code that leaves a channel unchanged
+ofs_max	0x3FF	-	largest offset code
+ofs_hi_shift	2	-	shift of the offset code to its high byte
+gain_frac_bits	0	-	fraction bits below the 12-bit code in the gain stage result
+cb_out_max	0xFFF	-	largest gain or offset stage result (12-bit code)
+pix8_max	255	-	largest 8-bit component value
+pix8_scale	16	-	factor from an 8-bit component to the 12-bit stage code
+gamma_invert_top	expr:pix8_max * pix8_scale / gamma_node_step	-	node of the inverting proof table that maps to 0; node k gives (top - k) x identity step, 0 above top
+gamma_probe_start_step	16	-	nodes per step of the probe start argument
+ig_nodes	129	-	input gamma nodes of one channel with an input position
+ig_pad_nodes	1	-	nodes after the end node in the table stream
+ig_pack_nodes	2	-	nodes per packed group of the input gamma stream
+ig_pack_bytes	3	-	bytes per packed group of the input gamma stream
+ig_split_bits	4	-	bits of each node in the middle byte of a packed group
+ig_grid_step	32	-	12-bit input codes between two input gamma nodes
+ig_node_max	0xFFF	-	largest input gamma node value
+ig_end_value	0xFFC	-	stored value of the end node of the computed tables
+ig_end_input	4096	-	12-bit input position of the end node; the last segment runs from node 127 at 4064
+ig_stretch_from	4080	-	12-bit input code over which the input position is stretched
+ig_stretch_div	3	-	divisor of the stretch over ig_stretch_from
+ig_scale_fine	16	-	factor of the stored value over the 12-bit output for the nodes up to the low threshold
+ig_scale_mid	4	-	factor of the stored value over the 12-bit output for the nodes between the thresholds
+ig_out_frac_bits	2	-	fraction bits below the 12-bit code in the D CRC view of the input gamma output
+ig_unit_left	1	-	1: the input gamma output is rounded half up in the unit of the left node of its interval
+ig_count_bits	12	-	bits of the count of units of the input gamma output (ig_unit_left gives the unit where it is coarser)
+ig_bypass_lo	7	-	low threshold (node index) of the identity proof table
+ig_bypass_hi	31	-	high threshold (node index) of the identity proof table
+ig_rescaled_lo	3	-	low threshold of the re-scaled identity proof table
+ig_rescaled_hi	15	-	high threshold of the re-scaled identity proof table
+ig_kink_fine_node	4	-	node raised in the fine division of the kink proof table
+ig_kink_codes	64	-	12-bit codes added at each node of the kink proof table
+ig_kink_fine_add	expr:ig_kink_codes * ig_scale_fine	-	value added to the fine-division kink node
+ig_kink_mid_node	20	-	node raised in the middle division of the kink proof table
+ig_kink_mid_add	expr:ig_kink_codes * ig_scale_mid	-	value added to the middle-division kink node
+ig_kink_coarse_node	80	-	node raised in the coarse division of the kink proof table
+ig_kink_coarse_add	expr:ig_kink_codes	-	value added to the coarse-division kink node
+ig_half_fine_node	3	-	node raised by half a code in the fine division of the rounding proof table
+ig_half_fine_add	8	-	value added to the fine-division rounding node
+ig_half_mid_node	12	-	node raised by half a code in the middle division of the rounding proof table
+ig_half_mid_add	2	-	value added to the middle-division rounding node
+ig_frac_fine_add	1	-	value added per node index to the fine nodes of the output width proof table
+ig_frac_mid_node	9	-	node raised in the middle division of the output width proof table
+ig_frac_mid_add	1	-	value added to the middle-division node of the output width proof table
+ig_fine2_add	2	-	value added to the fine nodes of the hand-over proof table
+ig_latch_end_fine0	256	-	node 0 of the latch end proof table (fine scale)
+ig_latch_end_step	32	-	step between two fine nodes of the latch end proof table
+ig_latch_end_mid	128	-	first middle node of the latch end proof table (middle scale)
+ig_latch_endh_add	8	-	value added to the fine nodes of the half latch end proof table
+ig_latch_endh_mid_add	2	-	value added to the first middle node of the half latch end proof table
+ig_chain_frac_bits	4	-	fraction bits below the 12-bit code of the input gamma output the output gamma takes
+gamma_round_half_up	1	-	1: the output gamma rounds its interpolated output half up (0 would be down)
+pcm_latch_nodes	74	-	nodes of the latch of one channel
+pcm_latch_end	32	-	12-bit output gamma input below which the latch serves while the input gamma is on
+pcm_latch_ramp_step	64	-	value step of the latch ramp proof table
+pcm_latch_pos_frac_bits	8	-	fraction bits below the 12-bit output gamma input code of the latch positions (pcm_latch_seg*)
+pcm_latch_seg0_step	1	-	position step of latch words 0 .. 3 (1/256 code)
+pcm_latch_seg1_start	4	-	position of latch word 4, where the step pcm_latch_seg1_step starts
+pcm_latch_seg1_step	4	-	position step of latch words 4 .. 6 (1/64 code)
+pcm_latch_seg2_start	16	-	position of latch word 7, where the step pcm_latch_seg2_step starts
+pcm_latch_seg2_step	16	-	position step of latch words 7 .. 21 (1/16 code)
+pcm_latch_seg3_start	256	-	position of latch word 22, where the step pcm_latch_seg3_step starts
+pcm_latch_seg3_step	64	-	position step of latch words 22 .. 49 (1/4 code)
+pcm_latch_seg4_start	2048	-	position of latch word 50, where the step pcm_latch_seg4_step starts
+pcm_latch_seg4_step	256	-	position step of latch words 50 .. 73 (1 code); the words are interpolated linearly
+matrix_coefs	9	-	coefficients of one matrix load
+matrix_offsets	3	-	offsets of one matrix load
+matrix_coef_sign	0x800	-	sign bit of a coefficient code
+matrix_coef_lo_shift	3	-	shift of a coefficient code to its low byte
+matrix_coef_hi_mask	7	-	coefficient bits that go to the high byte bits 7:5
+matrix_coef_hi_pos	5	-	position of coefficient bits 2:0 in the high byte
+matrix_round_half_up	1	-	1: the matrix sum is rounded half up (the gain stage truncates: gain_frac_bits)
+matrix_frac_bits	0	-	fraction bits below the 12-bit code in the matrix stage result with the input gamma off
+matrix_ig_count_bits	12	-	bits of the count of steps of the matrix result with the input gamma in the path (the step a power of four)
+matrix_ig_min_step	256	-	finest step of the matrix result with the input gamma in the path, as a fraction of a 12-bit code (1 / this)
+matrix_ig_prod_step	512	-	step each matrix product is cut to, as a fraction of a 12-bit code (1 / this)
+matrix_og_in_step	256	-	finest step of the output gamma input taken from the matrix with the input gamma on, as a fraction of a 12-bit code (1 / this)
+matrix_out_max	0xFFF	-	largest matrix stage result (12-bit code)
+matrix_ofs_mask	0x1FFF	-	bits of an offset word that hold the offset
+matrix_reset_reads	250	-	port reset reads of one matrix load
+matrix_one_shift2	1024	-	coefficient code of 1.0 at the scale S1_10 (swap proof table: R and B exchanged)
+matrix_proof_half	1024	-	coefficient code of the half and green-plus-red proof tables
+matrix_proof_lsb	1	-	coefficient code of the one-code proof tables
+matrix_proof_min	0x800	-	magnitude of the green-minus-red coefficient
+matrix_proof_double	512	-	coefficient code of the double proof table
+matrix_proof_shift0	1024	-	coefficient code of the reset-scale proof table
+matrix_proof_ofs	256	-	offset of the red offset proof table (12-bit codes)
+matrix_proof_ofs_neg	3840	-	magnitude of the negative green offset proof table (12-bit codes)
+pg_init_hi_pos	4	-	start value bit that lands in bit 0 of the channel's start register
+pg_init_mid_pos	2	-	start value bit that lands in bit 0 of the channel's COLOR_DPG_INIT_MID field
+pg_delta_mid_pos	2	-	delta bit that lands in bit 0 of the delta register
+pg_delta_hi_pos	10	-	delta bit that lands in bit 0 of the delta's COLOR_DPG_HI_BITS field
+pg_step_frac_bits	3	-	fraction bits of a pixel or line step
+pg_step_hi_pos	11	-	step bit that lands in the step's COLOR_DPG_INIT_MID bit
+pg_level_shift	4	-	shift of an 8-bit patch level to the 12-bit start value
+pg_code_white	0xFF0	-	start value of a full channel
+pg_code_grey	0x800	-	start value of a mid grey channel
+pg_ramp_delta	16	-	delta of a ramp pattern, 12-bit codes
+pg_hramp_step	8	-	pixel step of the horizontal ramp pattern, whole pixels
+pg_vramp_step	6	-	line step of the vertical ramp pattern, whole lines
+pg_fine_delta	1	-	delta of the fine ramp pattern, 12-bit codes
+pg_fine_step	1	-	pixel step of the fine ramp pattern, whole pixels
+pg_pair_spread	0x15	-	multiplier that copies a 2-bit pair into the red, green and blue places

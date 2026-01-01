@@ -1,0 +1,51 @@
+# The LP097QX1 profile on an RL6432 (board rtd2556t_97): only the rows that differ from spec/panel/lp097qx1.tsv.
+#@ base: lp097qx1.tsv
+#@ identity: the panel of the board rtd2556t_97, 9.7 in, 2048 x 1536, eDP 4 lanes, driven by an RL6432 (spec/board/rtd2556t_97.md)
+# tools/gen_panel.py writes panel/lp097qx1_rl6432.c for a board with that chip (make panel). A row takes the place of the
+# base's row with its path, the value - leaves that row out. Columns as in the base.
+# The display clock comes from another PLL here: ip/dpll/dpll_mn.c works out its multiplier and offset from freerun_khz, and the
+# bytes of the RL6492's PLL stay 0. The panel itself is not identified; its EDID fits this profile.
+path	value	meaning
+t_vcc_after_idle	200	idle pattern -> transmitter and VCC off, ms
+swing_level	0	fixed swing index
+drive	0x22	lane current selects of both ports, the same byte for each (ip/edp/edp_tx_rl6432.c)
+preemph	0x00	pre-emphasis code of the fixed level
+dpll_x16	-	left out
+dpll_p_lim3	-	left out
+dpll_p_lim2	-	left out
+dpll_p_lim1	-	left out
+dpll_vco_mult	-	left out
+dpll_f_bits	-	left out
+dpll_icp_mul_a	-	left out
+dpll_icp_mul_b	-	left out
+dpll_icp_mul_c	-	left out
+dpll_icp_div_a	-	left out
+dpll_icp_div_b	-	left out
+dpll_icp_step	-	left out
+dpll_icp_offset	-	left out
+dpll_ipi_lim3	-	left out
+dpll_ipi_lim2	-	left out
+dpll_ipi_lim1	-	left out
+dpll_p_shift	-	left out
+dpll_icp_shift	-	left out
+dpll_ipi_shift	-	left out
+dpll_prediv_flag	-	left out
+dpll_vco_band	-	left out
+dpll_cp_low	-	left out
+dpll_bias_low	-	left out
+dpll_n_offset	-	left out
+dpll_apply_shift	-	left out
+dpll_post_p	-	left out
+dpll_vco_khz	-	left out
+dpll_nf_raw	-	left out
+dpll_n	-	left out
+dpll_f	-	left out
+dpll_icp	-	left out
+dpll_ipi	-	left out
+dpll_div	0	not read by ip/dpll/dpll_mn.c
+dpll_cp	0	not read by ip/dpll/dpll_mn.c
+dpll_bias	0	not read by ip/dpll/dpll_mn.c
+dpll_nf.PANEL_DPLL_NF2_IDX	0	not read by ip/dpll/dpll_mn.c
+dpll_nf.PANEL_DPLL_NF3_IDX	0	not read by ip/dpll/dpll_mn.c
+dpll_nf.PANEL_DPLL_NF4_IDX	0	not read by ip/dpll/dpll_mn.c
+dpll_nf.PANEL_DPLL_NF1_IDX	0	not read by ip/dpll/dpll_mn.c
