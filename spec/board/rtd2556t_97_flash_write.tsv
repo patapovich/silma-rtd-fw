@@ -1,0 +1,20 @@
+# Flash layout and part facts of the RTD2556T 9.7 inch board (columns, readers and rules: spec/board/pcb800869_flash_write.tsv).
+# write = other: data of the board's own firmware in the half of the flash the write window leaves open; no image writes or
+# reads it, and only the allow list keeps it (FL.ALLOW). No key move exists for this board (nokey row of its flash map): it has no keymove row.
+kind	name	start	size	write	value
+region	image_banks	0x00000	0x60000	image	-
+region	image_bank6	0x60000	0x10000	image	-
+region	image_bank7	0x70000	0x10000	image	-
+region	factory_settings	0xBB000	0x2000	other	-
+region	settings_a	0xBD000	0x1000	settings	-
+region	settings_b	0xBE000	0x1000	settings	-
+param	sector_bytes	-	-	-	0x1000
+param	page_bytes	-	-	-	0x100
+param	piece_bytes	-	-	-	8
+param	unlock_sr1	-	-	-	0x30
+param	unlock_sr2	-	-	-	0x00
+param	loader_unlock_sr1	-	-	-	0x24
+param	loader_guard_bytes	-	-	-	65536
+param	lock_sr1	-	-	-	0xBC
+param	lock_sr2	-	-	-	0x00
+param	erase_max_ms	-	-	-	300

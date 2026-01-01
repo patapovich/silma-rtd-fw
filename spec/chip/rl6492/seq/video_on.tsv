@@ -1,0 +1,50 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	precondition	training passed (link_training); DPLL running at PANEL.dclk_freerun; main link idle. Values for 205.344 MHz at 2.7 Gb/s x 4	-	-	main	-	-	-
+2	RMW	P9C:0x9CD9	0x0C	0x00	-	const	progressive, single MAC (no front-back)	-	-	-	main	P9C.D9.fb	-	-
+3	RMW	P9C:0x9CD7	0x04	0x00	-	const	CTS FIFO reset	-	-	-	main	P9C.D7.cts	-	-
+4	RMW	P9C:0x9CD7	0x04	0x04	-	const	CTS FIFO run	-	-	-	main	P9C.D7.cts	-	-
+5	W	P9C:0x9CA9	-	0x00	-	derived	Mvid [23:16]	Mvid = round(DCLK / (27 MHz x 0x0A) x 32768) = round(24921.4) = 0x006159	-	-	main	P9C.A9	-	-
+6	W	P9C:0x9CAA	-	0x61	-	derived	Mvid [15:8]	-	-	-	main	P9C.AA	-	-
+7	W	P9C:0x9CAB	-	0x59	-	derived	Mvid [7:0]	-	-	-	main	P9C.AB	-	-
+8	W	P9C:0x9CAC	-	0x00	-	const	Nvid [23:16]	Nvid = 0x008000	-	-	main	P9C.AC	-	-
+9	W	P9C:0x9CAD	-	0x80	-	const	Nvid [15:8]	-	-	-	main	P9C.AD	-	-
+10	W	P9C:0x9CAE	-	0x00	-	const	Nvid [7:0]	-	-	-	main	P9C.AE	-	-
+11	RMW	P9C:0x9CB4	0x40	0x00	-	const	MSA and Mvid/Nvid double buffers apply on their trigger bits, not at V blank	P9C_B4 bit 6 (msa_db_vblank) = 0: the double buffers of the MSA (P9C_B4 bit 7) and of Mvid/Nvid (P9C_A8 bit 6) take effect when their trigger bit is written; with 1 they would wait for the next V blank. The bit is shared by both buffers	-	-	main	P9C.B4	-	-
+12	RMW	P9C:0x9CA8	0xC0	0x40	-	const	firmware M/N mode, Mvid/Nvid double-buffer trigger	bit 7 (mn_vid_auto_en) = 0: firmware M/N values (with P9C_F3 bit 0 = 0, step 13); bit 6 = 1: trigger that loads steps 5-10 into the double buffer, cleared by the hardware (write-clear). Reads back 0x00 (the reference build reads 0x00); a read-back check expects 0x00, not 0x40. The factory firmware first pulses bit 7 (hardware Mvid measure); Silma does not measure (the clock is its own)	-	-	main	P9C.A8	-	-
+13	W	P9C:0x9CF3	-	0x00	-	const	M/N code generation from the firmware values (bit 0 = 0); bits 7:1 dummy	bit 0 is the M/N mode bit independent of the MSA path (0 firmware, 1 hardware count); firmware Mvid needs both P9C_A8 bit 7 = 0 and this bit = 0	-	-	main	P9C.F3	-	-
+14	RMW	P9C:0x9CA1	0x40	0x40	-	const	MSA and secondary block reset	-	-	-	main	P9C.A1	-	-
+15	RMW	P9C:0x9CA1	0x40	0x00	-	const	MSA block run	-	-	-	main	P9C.A1	-	-
+16	W	P9C:0x9CB7	-	0x08	-	profile	MSA H total high (PANEL.h_total 2208)	P9C_B7..C6 written in address order, high byte first	-	-	main	P9C.B7	-	-
+17	W	P9C:0x9CB8	-	0xA0	-	profile	MSA H total low	-	-	-	main	P9C.B8	-	-
+18	W	P9C:0x9CB9	-	0x00	-	profile	MSA H start high (PANEL.h_start 48)	-	-	-	main	P9C.B9	-	-
+19	W	P9C:0x9CBA	-	0x30	-	profile	MSA H start low	-	-	-	main	P9C.BA	-	-
+20	W	P9C:0x9CBB	-	0x08	-	profile	MSA H width high (2048)	-	-	-	main	P9C.BB	-	-
+21	W	P9C:0x9CBC	-	0x00	-	profile	MSA H width low	-	-	-	main	P9C.BC	-	-
+22	W	P9C:0x9CBD	-	0x00	-	profile	MSA H sync width high (PANEL.h_sync 4)	-	-	-	main	P9C.BD	-	-
+23	W	P9C:0x9CBE	-	0x04	-	profile	MSA H sync width low	-	-	-	main	P9C.BE	-	-
+24	W	P9C:0x9CBF	-	0x06	-	profile	MSA V total high (PANEL.v_total 1550)	the factory firmware writes 06 10 from its own D-domain measure in the emulator; the panel ignores the MSA timing (0x107 bit 7)	-	-	main	P9C.BF	-	-
+25	W	P9C:0x9CC0	-	0x0E	-	profile	MSA V total low	-	-	-	main	P9C.C0	-	-
+26	W	P9C:0x9CC1	-	0x00	-	profile	MSA V start high (PANEL.v_start 6)	-	-	-	main	P9C.C1	-	-
+27	W	P9C:0x9CC2	-	0x06	-	profile	MSA V start low	-	-	-	main	P9C.C2	-	-
+28	W	P9C:0x9CC3	-	0x06	-	profile	MSA V height high (1536)	-	-	-	main	P9C.C3	-	-
+29	W	P9C:0x9CC4	-	0x00	-	profile	MSA V height low	-	-	-	main	P9C.C4	-	-
+30	W	P9C:0x9CC5	-	0x00	-	profile	MSA V sync width high (PANEL.v_sync 2)	-	-	-	main	P9C.C5	-	-
+31	W	P9C:0x9CC6	-	0x02	-	profile	MSA V sync width low	-	-	-	main	P9C.C6	-	-
+32	RMW	P9C:0x9CB5	0xE6	0x20	-	profile	MSA MISC0: RGB, 8 bpc (PANEL.bpc)	bits 2:1 colour space 00, bits 7:5 depth 001	-	-	main	P9C.B5.misc0	-	-
+33	W	P9C:0x9CB6	-	0x00	-	const	MSA MISC1	-	-	-	main	P9C.B6	-	-
+34	RMW	P9C:0x9CB4	0xC0	0x80	-	const	MSA double-buffer trigger, applied at once	bit 7 (msa_db) = 1: loads the MSA values of steps 16-33 into the double buffer, cleared by the hardware (write-clear); bit 6 = 0: at once, not at V blank (step 11). Reads back 0x00 (the reference build reads 0x00); a read-back check expects 0x00, not 0x80	-	-	main	P9C.B4	-	-
+35	RMW	P9C:0x9CD3	0x80	0x00	-	const	hardware H delay off	-	-	-	main	P9C.D3.hdly	-	-
+36	RMW	P9C:0x9CA1	0x80	0x80	-	const	pixel generator reset	-	-	-	main	P9C.A1	-	-
+37	RMW	P9C:0x9CA1	0x80	0x00	-	const	pixel generator run	-	-	-	main	P9C.A1	-	-
+38	W	P9C:0x9CCC	-	0x20	-	const	transfer unit size 32	-	-	-	main	P9C.CC	-	-
+39	W	P9C:0x9CCD	-	0x12	-	derived	valid symbols per TU, integer part	eighths = round(8 x 32 x 3 x 205.344 / (4 x 270)) = 146: 146 >> 3 = 18 (0x12), 146 & 7 = 2; below 8 eighths the factory firmware writes 01 / 00	-	-	main	P9C.CD	-	-
+40	W	P9C:0x9CCE	-	0x02	-	derived	valid symbols per TU, eighths	-	-	-	main	P9C.CE	-	-
+41	W	P9C:0x9CCA	-	0x06	-	derived	video data per line high	ceil(2048 x 24 / 32) = 1536 = 0x0600	-	-	main	P9C.CA	-	-
+42	W	P9C:0x9CCB	-	0x00	-	derived	video data per line low	-	-	-	main	P9C.CB	-	-
+43	RMW	P9C:0x9CD3	0x80	0x80	-	const	hardware H delay on	-	-	-	main	P9C.D3.hdly	-	-
+44	WAIT	-	-	-	>= 45 ms	const	one frame at 23 Hz for the new TU set-up	kernel timer	-	-	main	-	-	-
+45	W	P9C:0x9CD4	-	0x00	-	const	arbiter secondary end count high	-	-	-	main	P9C.D4	-	-
+46	W	P9C:0x9CD5	-	0x10	-	const	arbiter secondary end count low	factory value; the factory firmware and the reference build write 0x47; open fact OF-ARBITER	-	-	main	P9C.D5	-	-
+47	W	P9C:0x9CA4	-	0xFF	-	const	clear the FIFO status flags	the reference build reads 0x00 while running (no error)	-	-	main	P9C.A4	-	-
+48	RMW	P9C:0x9C01	0xF0	0x40	-	const	main link: video pattern	-	-	-	main	P9C.01	-	-
+49	RMW	P9C:0x9C01	0x03	0x02	-	const	pattern change at V sync	P9C_01 = 0x42; state VIDEO; tick of this write starts the 200 ms of backlight_on	-	-	main	P9C.01	-	-

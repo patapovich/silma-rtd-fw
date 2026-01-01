@@ -1,0 +1,13 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: receiver PHY error counters (RXPHY_ERRCNT_, RXPHY_DCDR_TIMER); writer ip/hdmi_rx/phy_rl6492.c	verbs: hdmirx_phy_errors_on, hdmirx_phy_errors; one table never crosses a block (L7)	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	verb hdmirx_phy_errors_on	on at RX_ACTIVE entry (reference build link-quality step), off on loss (reference build input loss step)	-	-	main	-	-	-
+3	RMW	P1D:0x1D49	0xF0	0xF0	-	const	RXPHY_ERRCNT_KP = errcnt_en_l0 1 ON, errcnt_en_l1 1 ON, errcnt_en_l2 1 ON, errcnt_en_l3 1 ON (dyn_kp bits kept)	the band row owns bits 3:1 (dynamic KP): only the enable nibble changes; read F0 in ACTIVE at N30 on the Silma image (enables read ON, dyn_kp bits read 0)	-	-	main	P1D.49	-	-
+4	RMW	P1D:0x1D49	0xF0	0x00	-	const	RXPHY_ERRCNT_KP = errcnt_en_l0..l3 0 OFF (dyn_kp bits kept)	-	-	-	main	P1D.49	-	-
+5	NOTE	-	-	-	-	const	verb hdmirx_phy_errors	once per LQ_WINDOW_MS window: 10-bit count per lane = high bits from RXPHY_ERRCNT_HI, low byte from RXPHY_ERRCNT_Ln; export only (HR D0-DF)	-	-	main	-	-	-
+6	R	P1D:0x1D4A	-	-	-	const	RXPHY_ERRCNT_HI: bits 9:8 of the lane 0-3 counts	-	-	-	main	P1D.4A	-	-
+7	R	P1D:0x1D4B	-	-	-	const	RXPHY_ERRCNT_L0: lane 0 count bits 7:0	-	-	-	main	P1D.4B	-	-
+8	R	P1D:0x1D4C	-	-	-	const	RXPHY_ERRCNT_L1: lane 1 count bits 7:0	-	-	-	main	P1D.4C	-	-
+9	R	P1D:0x1D4D	-	-	-	const	RXPHY_ERRCNT_L2: lane 2 count bits 7:0	-	-	-	main	P1D.4D	-	-
+10	R	P1D:0x1D4E	-	-	-	const	RXPHY_ERRCNT_L3: lane 3 (clock lane) count bits 7:0	-	-	-	main	P1D.4E	-	-
+11	R	P1D:0x1D5C	-	-	-	const	RXPHY_DCDR_TIMER0 read-back (BER timer, HR2 19 only)	reference build link-quality step: no decision reads it	-	-	main	P1D.5C	-	-
+12	R	P1D:0x1D5D	-	-	-	const	RXPHY_DCDR_TIMER1 read-back (BER timer, HR2 1A only)	-	-	-	main	P1D.5D	-	-

@@ -1,0 +1,23 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: service order of a new measured timing in DS_HOLD or DS_ACTIVE (design:loss-return, design:glitch-return; design:rx-rules state never-write)	CALL steps only: the scaler, DPLL and transmitter verbs own the registers; no step table (L7)	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	choice of the path	lib/disp_plan gives the same plan: same-plan fast path, steps 3-8; another plan: stream update, steps 9-21; mode change = black picture with the backlight on, the backlight write count does not move	-	-	main	-	-	-
+3	CALL	seq/disp_fsync.tsv steps 22	-	-	-	const	fast path: park (scaler_frame_sync(false))	-	-	-	main	-	-	-
+4	CALL	seq/disp_fsync.tsv steps 4-5	-	-	-	const	fast path: scaler_watchdog_disarm	-	-	-	main	-	-	-
+5	CALL	seq/disp_fsync.tsv steps 21	-	-	-	const	fast path: scaler_frame_sync(true); no DPLL and no stream write	-	-	-	main	-	-	-
+6	NOTE	-	-	-	-	const	fast path: short tune	the beta-1 DS_TUNE check over one or two frames	-	-	main	-	-	-
+7	CALL	seq/disp_fsync.tsv steps 24-34	-	-	-	const	fast path: scaler_watchdog_arm	-	-	-	main	-	-	-
+8	CALL	seq/disp_fsync.tsv steps 36	-	-	-	const	fast path: scaler_background(false), then EV_DISP_SHOW	-	-	-	main	-	-	-
+9	CALL	seq/disp_fsync.tsv steps 22	-	-	-	const	stream update: park (scaler_frame_sync(false))	-	-	-	main	-	-	-
+10	CALL	seq/disp_fsync.tsv steps 4-5	-	-	-	const	stream update: scaler_watchdog_disarm	-	-	-	main	-	-	-
+11	CALL	seq/disp_capture.tsv	-	-	-	const	stream update: scaler_capture_window	-	-	-	main	-	-	-
+12	CALL	seq/disp_bypass.tsv	-	-	-	const	stream update: scaler_scaling, both passes off	-	-	-	main	-	-	-
+13	CALL	seq/disp_sync_delay.tsv	-	-	-	const	stream update: scaler_sync_delay	-	-	-	main	-	-	-
+14	CALL	seq/disp_timing.tsv	-	-	-	const	stream update: scaler_display_timing	-	-	-	main	-	-	-
+15	CALL	seq/dpll_plan.tsv	-	-	-	const	stream update: dpll_set_khz_step in place (DPLL stays powered)	-	-	-	main	-	-	-
+16	NOTE	-	-	-	-	const	stream update: EV_DISP_STREAM to svc_panel	one stream post after the clock (beta-1 bench form); the answer within DISP_STREAM_MS (spec/video/disp_timing.tsv)	-	-	main	-	-	-
+17	CALL	seq/edptx_stream.tsv steps 3-14	-	-	-	const	stream update: edptx_set_stream (Mvid, TU, MSA totals and their triggers)	-	-	-	main	-	-	-
+18	NOTE	-	-	-	-	const	stream update: the panel's answer, no link read	design:display-path: the panel service answers EV_PNL_STREAM_OK in the same pass with no AUX transaction: E_OK while the video runs (link trained, video on done), else E_STREAM. The stream update writes no link-level register (step 19), so it cannot change the lane status; the lane status after the change is read by the link monitor (seq/link_monitor.tsv steps 2-8, every 1000 ms; two bad reads: retrain, and the retrain writes the plan stream again) and, before the first light, by the backlight check (seq/backlight_on.tsv step 6)	-	-	main	-	-	-
+19	NOTE	-	-	-	-	const	never in a stream update	design:rx-rules state never-write: no link training, training or idle pattern, video off, transmitter PHY or CMU, DPLL power or backlight write	-	-	main	-	-	-
+20	CALL	seq/disp_fsync.tsv steps 21	-	-	-	const	stream update: scaler_frame_sync(true) and the DS_TUNE check	-	-	-	main	-	-	-
+21	CALL	seq/disp_fsync.tsv steps 24-36	-	-	-	const	stream update: arm block and background release as in steps 7-8	-	-	-	main	-	-	-
+22	CALL	seq/video_on.tsv steps 47	-	-	-	const	both paths, on EV_DISP_SHOW: the panel service clears the eDP pixel FIFO flags (edptx_fifo_clear)	the write-1-to-clear flags the DPLL change sets (DS_SETUP, before DS_STREAM) are no fault of the shown picture; backlight_on step 5 then reads them clear. reference build writes P9C.A4 only in its video on	-	-	main	-	-	-

@@ -1,0 +1,1703 @@
+=== help
+$ ./silma help
+silma: say which board and panel you have, make the image for them, and put it into the device.
+
+  ./silma setup            answer a few questions about your hardware; writes the file silma.conf
+                           (setup --all asks the rare choices of the board too)
+  ./silma list             the boards and panels Silma knows
+  ./silma show             your choice           (show board NAME, show panel NAME: all its facts)
+  ./silma check            does your pair work?  (check BOARD PANEL: any two; check FILE: one file)
+  ./silma build            make the image         (the first time it fetches the compiler, 22 MB)
+
+With the device on the display cable of this computer:
+
+  ./silma detect           what is it?           (its screen goes dark for a moment)
+  ./silma status           how is the Silma in it doing?
+  ./silma backup           a copy of its whole flash into a file
+  ./silma install          the image into the device, after a copy of its flash
+                           (install FOLDER: another image)
+  ./silma restore FILE     a copy back into the device  (restore: which copies are there)
+                           (both move the keys of the board inside it when they have to)
+  ./silma update PACKAGE   a newer image through the running Silma; the old one stays as a spare
+  ./silma learn            a device that is in no list: Silma asks it and you, and writes its files
+  ./silma share            these files as one text, for others who have the same hardware
+
+  --bus N                  the I2C bus of the cable, when Silma does not find the device by itself
+  --copies FOLDER          where the copies are, when not in copies/
+
+Nothing is written to a device before you have typed the word "write".
+A board and a panel are one file of values each, in hw/ (hw/README.md).
+[exit 0]
+=== no command of that name
+$ ./silma biuld
+There is no command "biuld". Did you mean "build"?
+All commands: ./silma help
+[exit 2]
+=== list
+$ ./silma list
+Boards   (first column: the name to write in silma.conf)
+  pcb800869    PCB800869                HDMI + USB-C  chip RTD2556VD  works
+  rtd2556t_97  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+
+Panels
+  097l1jy12a  9.7 inch panel "097L1JY12A"  9.7 in  2048 x 1536  eDP  test images only
+  lp097qx1    LG LP097QX1                  9.7 in  2048 x 1536  eDP  works
+
+Pairs somebody has run
+  PCB800869 + LG LP097QX1: works   (project bench since 2026-12; with adapter yklzjb-v2)
+  RTD2556T 9.7 inch board + 9.7 inch panel "097L1JY12A": test images only   (project bench since
+      2026-12-23)
+
+What the words in the last column mean: works = shows a picture as a monitor; test images only = on
+the project's bench, no picture as a monitor yet; new = a file somebody has started.
+Every fact of one of them: ./silma show board NAME   or   ./silma show panel NAME
+Do two of them work together? ./silma check BOARD PANEL
+[exit 0]
+=== no silma.conf yet
+$ ./silma check
+There is no silma.conf yet. Start with: ./silma setup
+[exit 1]
+=== setup, every question asked for help
+$ ./silma setup
+Silma setup. A few questions about your hardware; the answers go into the file silma.conf.
+Nothing is sent to any device.
+
+1. Which board do you have?
+   Look for the text printed on the circuit board.
+
+    1  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+   No image for these yet:
+    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    0  mine is not in the list
+    ?  help me find out
+   Your answer: ?
+
+   How to find out which board you have
+     1. Look for white text printed on the circuit board itself, often near an edge.
+        For most boards that text is the name in the list.
+        A board whose printed text nobody has recorded yet is listed by its chip and size.
+     2. The largest chip carries its own text, for example RTD2556VD.
+        The list shows the chip of every board.
+     The text on your board is in no line of the list? Then Silma does not know the board yet.
+     Type 0 at the question.
+
+   Your answer: 1
+
+   This board has the chip RTD2556VD. You do not choose the chip: it follows from the board.
+
+2. Which panel is connected to it?
+   Look at the sticker on the back of the panel.
+
+   Known to work with this board:
+    1  LG LP097QX1                  9.7 in  2048 x 1536  eDP
+   Cannot be used with this board:
+    -  9.7 inch panel "097L1JY12A"  9.7 in  2048 x 1536  eDP
+          The supply voltage of 9.7 inch panel "097L1JY12A" is not on record
+              (hw/panels/097l1jy12a.conf line 22).
+          (and 4 more reasons: ./silma check pcb800869 097l1jy12a)
+    0  mine is not in the list
+    ?  help me find out
+   Your answer: ?
+
+   How to find out which panel you have
+     Look at the sticker on the metal back of the panel.
+     The model is the longest text, such as 097L1JY12A.
+     Letters in brackets after it, like (SP)(A1), are a version of the same panel.
+     The model is in no line of the list? Then Silma does not know the panel yet.
+     Type 0 at the question.
+
+   Your answer: 1
+
+3. Which way is the panel mounted?
+   0 = landscape, 180 = landscape upside down, 90 and 270 = the two portrait ways. This turns
+   Silma's own menu so that it reads upright. The picture itself is turned by the display settings
+   of your computer. Not sure? Take 0.
+   Your answer [0]: 
+
+4. Do you want the USB-C input as well as HDMI? On this board it is still in test.
+   yes or no [no]: 
+
+Written: silma.conf
+   board    = pcb800869      # PCB800869
+   panel    = lp097qx1       # LG LP097QX1
+   rotation = 0
+   usb-c    = no
+
+PCB800869 with LG LP097QX1: known to work together.
+Good to know:
+  - The LED strings of the panel are driven by the adapter YKLZJB-V2 backlight board. It must sit
+    between board and panel.
+  - On this board as delivered the backlight is on whenever the board has power (option
+    backlight-switch = no). Silma cannot switch or dim it.
+Every check with its numbers: ./silma check
+
+This board has 2 more choices, with the usual answers unless you changed them (backlight-switch =
+no, button-direction = mirrored). To see or change them: ./silma setup --all
+Next: ./silma build
+[exit 0]
+--- silma.conf
+# Silma: what is this image for?   Written by ./silma setup; you may edit it by hand.
+board    = pcb800869      # PCB800869
+panel    = lp097qx1       # LG LP097QX1
+rotation = 0
+usb-c    = no
+=== setup, a board that has no image and one that is not there
+$ ./silma setup
+Silma setup. A few questions about your hardware; the answers go into the file silma.conf.
+Nothing is sent to any device.
+There is a silma.conf already. Press Enter at a question to keep its answer.
+
+1. Which board do you have?
+   Look for the text printed on the circuit board.
+
+    1  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+   No image for these yet:
+    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    0  mine is not in the list
+    ?  help me find out
+   Your answer [1]: 2
+   Type a number from the list, 0, or ? for help.
+   Your answer [1]: rtd2556t_97
+   That one cannot be chosen here; the list says why.
+   Your answer [1]: 0
+
+Silma does not know your board yet. Nothing was written.
+A device that shows a picture with its own firmware can tell Silma about itself: ./silma learn
+How a board is described: hw/README.md, "A board file".
+[exit 1]
+=== setup, a panel that is not there
+$ ./silma setup
+Silma setup. A few questions about your hardware; the answers go into the file silma.conf.
+Nothing is sent to any device.
+There is a silma.conf already. Press Enter at a question to keep its answer.
+
+1. Which board do you have?
+   Look for the text printed on the circuit board.
+
+    1  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+   No image for these yet:
+    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    0  mine is not in the list
+    ?  help me find out
+   Your answer [1]: PCB800869
+
+   This board has the chip RTD2556VD. You do not choose the chip: it follows from the board.
+
+2. Which panel is connected to it?
+   Look at the sticker on the back of the panel.
+
+   Known to work with this board:
+    1  LG LP097QX1                  9.7 in  2048 x 1536  eDP
+   Cannot be used with this board:
+    -  9.7 inch panel "097L1JY12A"  9.7 in  2048 x 1536  eDP
+          The supply voltage of 9.7 inch panel "097L1JY12A" is not on record
+              (hw/panels/097l1jy12a.conf line 22).
+          (and 4 more reasons: ./silma check pcb800869 097l1jy12a)
+    0  mine is not in the list
+    ?  help me find out
+   Your answer [1]: 097L1JY12A
+   That one cannot be chosen here; the list says why.
+   Your answer [1]: 0
+
+Silma does not know your panel yet. Nothing was written.
+How a panel is described: hw/README.md, "A panel file".
+[exit 1]
+=== setup, the answers end
+$ ./silma setup
+Silma setup. A few questions about your hardware; the answers go into the file silma.conf.
+Nothing is sent to any device.
+There is a silma.conf already. Press Enter at a question to keep its answer.
+
+1. Which board do you have?
+   Look for the text printed on the circuit board.
+
+    1  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+   No image for these yet:
+    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    0  mine is not in the list
+    ?  help me find out
+   Your answer [1]: 1
+
+   This board has the chip RTD2556VD. You do not choose the chip: it follows from the board.
+
+2. Which panel is connected to it?
+   Look at the sticker on the back of the panel.
+
+   Known to work with this board:
+    1  LG LP097QX1                  9.7 in  2048 x 1536  eDP
+   Cannot be used with this board:
+    -  9.7 inch panel "097L1JY12A"  9.7 in  2048 x 1536  eDP
+          The supply voltage of 9.7 inch panel "097L1JY12A" is not on record
+              (hw/panels/097l1jy12a.conf line 22).
+          (and 4 more reasons: ./silma check pcb800869 097l1jy12a)
+    0  mine is not in the list
+    ?  help me find out
+   Your answer [1]: 
+No answer. Nothing was written.
+[exit 1]
+=== show
+$ ./silma show
+Your choice (silma.conf)
+  board     pcb800869 = PCB800869
+  chip      RTD2556VD   (follows from the board; it is the text on the largest chip)
+  panel     lp097qx1 = LG LP097QX1
+  rotation  0
+  usb-c     no
+  backlight-switch = no   (as delivered: the backlight is on whenever the board has power; Silma
+      cannot switch or dim it)
+  button-direction = mirrored   (up and down swapped against the factory firmware (the project's
+      default))
+
+The files behind it: ./silma show board pcb800869   ./silma show panel lp097qx1
+Do the two work together? ./silma check
+[exit 0]
+=== show a panel
+$ ./silma show panel LP097QX1 (SP)(A1)
+LG LP097QX1   (hw/panels/lp097qx1.conf)
+  [panel]
+    name                           LG LP097QX1
+    label                          LP097QX1
+    status                         works
+    size                           9.7 in
+    active area                    196.608 x 147.456 mm
+    resolution                     2048 x 1536
+    colour depth                   8 bit
+  [connection]
+    kind                           edp
+    connector                      not known
+    lanes                          4
+    lane speeds                    1.62 Gb/s, 2.7 Gb/s
+    use lane speed                 2.7 Gb/s
+    spread                         off
+    stream timing ignored          yes
+    supply                         3.3 V
+  [backlight]
+    kind                           led strings
+    strings                        12 x 18.5 mA
+  [timing]
+    pixel clock                    205.21 MHz
+    refresh                        60 Hz
+    h total                        2208
+    h sync                         4
+    h back porch                   44
+    v total                        1550
+    v sync                         2
+    v back porch                   4
+  [power]
+    supply on to link start        10 ms
+    wait for panel ready           200 ms
+    panel ready to link training   50 ms
+    picture to backlight           200 ms
+    backlight off to picture off   200 ms
+    picture off to supply off      40 ms
+    supply off to supply on        600 ms
+  [limits]
+    pixel clock                    50 .. 220 MHz
+    vertical blank                 up to 2000 us
+    refresh                        from 23 Hz
+    h total                        2160 .. 2348
+    v total                        from 1545
+    v total in a window            from 1553
+    v front porch                  from 3
+    variable refresh blank         up to 2300 us
+  [seen working]
+    pixel clock                    83 .. 218.7 MHz
+    line rate                      up to 101.2 kHz
+    vertical blank                 up to 1840 us
+    refresh                        from 23.976 Hz
+    h total                        2160 .. 2348
+  [limits experimental]
+    pixel clock                    30 .. 220 MHz
+    vertical blank                 up to 2000 us
+    refresh                        from 10 Hz
+    h total                        2160 .. 2880
+  [reports]
+    ids                            APP C104
+[exit 0]
+=== check
+$ ./silma check
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
+
+  ok    connection      eDP on both
+  note  panel supply    panel 3.3 V, board not measured: accepted because this pair is known to work
+  ok    lanes           panel 4, board 4
+  ok    lane speed      2.7 Gb/s: the picture needs 4.93 of 8.64 Gb/s
+  ok    pixel clock     205.34 MHz (h total x v total x refresh); the chip has been run up to 218.7
+                        MHz
+  note  backlight       the LED strings of the panel are driven by the adapter YKLZJB-V2 backlight
+                        board. It must sit between board and panel.
+  note  backlight       on this board as delivered the backlight is on whenever the board has power
+                        (option backlight-switch = no). Silma cannot switch or dim it.
+  note  connector       not on record: accepted because this pair is known to work
+  ok    pair            known to work together (project bench since 2026-12; with adapter yklzjb-v2)
+
+Result: this pair can be built.   Next: ./silma build
+[exit 0]
+=== check a pair, the names in the other order
+$ ./silma check 097l1jy12a pcb800869
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  9.7 inch panel "097L1JY12A", 9.7 in, 2048 x 1536   hw/panels/097l1jy12a.conf
+
+  ok    connection      eDP on both
+  STOP  panel supply    The supply voltage of 9.7 inch panel "097L1JY12A" is not on record
+                        (hw/panels/097l1jy12a.conf line 22).
+                        Why: The wrong voltage can destroy the panel the moment it gets power, so
+                             Silma does not guess.
+                        Do:  Find the voltage (the data sheet of the panel) and write it into that
+                             line.
+  STOP  panel supply    The supply voltage of PCB800869 is not on record (hw/boards/pcb800869.conf
+                        line 33).
+                        Why: The wrong voltage can destroy the panel the moment it gets power, so
+                             Silma does not guess.
+                        Do:  Find the voltage (a meter at the panel connector, or the jumper setting
+                             printed on the board) and write it into that line.
+  ok    lanes           panel 4, board 4
+  ok    lane speed      2.7 Gb/s: the picture needs 4.93 of 8.64 Gb/s
+  ok    pixel clock     205.34 MHz (h total x v total x refresh); the chip has been run up to 218.7
+                        MHz
+  STOP  backlight       How the backlight of 9.7 inch panel "097L1JY12A" is fed is not on record
+                        (hw/panels/097l1jy12a.conf line 25).
+                        Why: A backlight on the wrong feed can burn, so Silma does not guess.
+                        Do:  Find it out (the data sheet of the panel) and write it into that line.
+  STOP  connector       The connector of 9.7 inch panel "097L1JY12A" is not on record
+                        (hw/panels/097l1jy12a.conf line 16).
+                        Why: Two connectors with the same number of contacts can be wired
+                             differently.
+                        Do:  Look it up (the data sheet of the panel) and write its name into that
+                             line. The names: hw/connectors.conf
+  STOP  connector       The connector of PCB800869 is not on record (hw/boards/pcb800869.conf line
+                        26).
+                        Why: Two connectors with the same number of contacts can be wired
+                             differently.
+                        Do:  Look it up (the seller's page or the board itself) and write its name
+                             into that line. The names: hw/connectors.conf
+
+Result: this pair cannot be built. Read each STOP line above.
+[exit 1]
+=== check a board that has no image
+$ ./silma check rtd2556t_97 097l1jy12a
+Board  RTD2556T 9.7 inch board, chip RTD2556T   hw/boards/rtd2556t_97.conf
+Panel  9.7 inch panel "097L1JY12A", 9.7 in, 2048 x 1536   hw/panels/097l1jy12a.conf
+
+  STOP  board           There is no image of Silma for RTD2556T 9.7 inch board yet. Only the ones
+                        the project tests it with exist.
+                        Why: The firmware does not know this board well enough.
+                        Do:  Nothing on your side: the board becomes a choice when its status is
+                             "works" (./silma list).
+
+Result: no image can be made for this board yet.
+[exit 1]
+=== check one name
+$ ./silma check pcb800869
+pcb800869 is a board. To check a pair, name both: ./silma check BOARD PANEL
+To check its file alone: ./silma check hw/boards/pcb800869.conf
+[exit 1]
+=== check a file
+$ ./silma check hw/boards/rtd2556t_97.conf
+hw/boards/rtd2556t_97.conf: no mistakes found. Every line is a value Silma understands.
+
+Still to do before this board can be used in a new pair:
+  line 7: printed = not read yet
+  line 26: connector = not known: the connector, one of the names of hw/connectors.conf
+  line 33: supply = not measured: the supply voltage the board gives a panel
+  line 34: backlight = not known: what the board offers a backlight: none, led strings or supply N V
+[exit 0]
+=== build
+$ ./silma build
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
+Pair   known to work together
+
+Taking the compiler, SDCC 4.6.5 #17339, from the file sdcc-made-up.tar.bz2 in
+~/.cache/silma-compiler.
+The file is the right one (SHA-256). Unpacking it, which takes up to a minute.
+
+Making the image: make BOARD=pcb800869 PANEL=lp097qx1
+The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
+
+Built: build/pcb800869/out/
+   silma-pcb800869-1mb.bin is the image for PCB800869 with LG LP097QX1, and only for them.
+
+Next, with the device on the display cable of this computer: ./silma install
+[exit 0]
+--- build/silma-build.log
+make BOARD=pcb800869 PANEL=lp097qx1
+SDCC_BIN=~/.cache/silma-compiler/sdcc-4.6.5-17339/sdcc/bin SILMA_STYLE_GATE=0
+=== setup with the rare choices
+$ ./silma setup --all
+Silma setup. A few questions about your hardware; the answers go into the file silma.conf.
+Nothing is sent to any device.
+There is a silma.conf already. Press Enter at a question to keep its answer.
+
+1. Which board do you have?
+   Look for the text printed on the circuit board.
+
+    1  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+   No image for these yet:
+    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    0  mine is not in the list
+    ?  help me find out
+   Your answer [1]: 
+
+   This board has the chip RTD2556VD. You do not choose the chip: it follows from the board.
+
+2. Which panel is connected to it?
+   Look at the sticker on the back of the panel.
+
+   Known to work with this board:
+    1  LG LP097QX1                  9.7 in  2048 x 1536  eDP
+   Cannot be used with this board:
+    -  9.7 inch panel "097L1JY12A"  9.7 in  2048 x 1536  eDP
+          The supply voltage of 9.7 inch panel "097L1JY12A" is not on record
+              (hw/panels/097l1jy12a.conf line 22).
+          (and 4 more reasons: ./silma check pcb800869 097l1jy12a)
+    0  mine is not in the list
+    ?  help me find out
+   Your answer [1]: 
+
+3. Which way is the panel mounted?
+   0 = landscape, 180 = landscape upside down, 90 and 270 = the two portrait ways. This turns
+   Silma's own menu so that it reads upright. The picture itself is turned by the display settings
+   of your computer. Not sure? Take 0.
+   Your answer [0]: 90
+
+4. Do you want the USB-C input as well as HDMI? On this board it is still in test.
+   yes or no [no]: yes
+
+5. Is resistor R4 on the small backlight board bridged?
+   no        as delivered: the backlight is on whenever the board has power; Silma cannot switch or
+             dim it
+   yes       Silma switches and dims the backlight
+   Not sure? Press Enter: "no" is the usual answer.
+   Your answer [no]: y
+
+6. Which way do the up and down buttons run?
+   mirrored  up and down swapped against the factory firmware (the project's default)
+   normal    as the factory firmware
+   Not sure? Press Enter: "mirrored" is the usual answer.
+   Your answer [mirrored]: n
+
+Written: silma.conf
+   board    = pcb800869      # PCB800869
+   panel    = lp097qx1       # LG LP097QX1
+   rotation = 90
+   usb-c    = yes
+   backlight-switch = yes
+   button-direction = normal
+
+PCB800869 with LG LP097QX1: known to work together.
+Good to know:
+  - The LED strings of the panel are driven by the adapter YKLZJB-V2 backlight board. It must sit
+    between board and panel.
+  - The USB-C input is still in test on this board.
+Every check with its numbers: ./silma check
+
+Next: ./silma build
+[exit 0]
+--- silma.conf
+# Silma: what is this image for?   Written by ./silma setup; you may edit it by hand.
+board    = pcb800869      # PCB800869
+panel    = lp097qx1       # LG LP097QX1
+rotation = 90
+usb-c    = yes
+backlight-switch = yes
+button-direction = normal
+=== build with other choices
+$ ./silma build
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
+Pair   known to work together
+
+Making the image: make BOARD=pcb800869 PANEL=lp097qx1 DP=1
+The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
+
+Built: build/pcb800869-dp/out/
+   silma-pcb800869-dp-1mb.bin is the image for PCB800869 with LG LP097QX1, and only for them.
+
+Every image starts with the usual settings. Set these once in the menu of the device:
+   Rotation: 90 degrees
+   Rocker direction: Reversed
+
+Next, with the device on the display cable of this computer: ./silma install
+[exit 0]
+--- build/silma-build.log
+make BOARD=pcb800869 PANEL=lp097qx1 DP=1
+SDCC_BIN=~/.cache/silma-compiler/sdcc-4.6.5-17339/sdcc/bin SILMA_STYLE_GATE=0
+=== build that stops
+$ ./silma build
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
+Pair   known to work together
+
+Making the image: make BOARD=pcb800869 PANEL=lp097qx1 DP=1
+The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
+
+The build stopped, so there is no new image. The last lines of build/silma-build.log:
+   make BOARD=pcb800869 PANEL=lp097qx1 DP=1
+   SDCC_BIN=~/.cache/silma-compiler/sdcc-4.6.5-17339/sdcc/bin SILMA_STYLE_GATE=0
+   a gate failed
+[exit 1]
+=== build that leaves no image
+$ ./silma build
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
+Pair   known to work together
+
+Making the image: make BOARD=pcb800869 PANEL=lp097qx1 DP=1
+The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
+
+make reported no mistake, but build/pcb800869-dp/out/silma-pcb800869-dp-1mb.bin is not there. What
+it said: build/silma-build.log
+[exit 1]
+=== a misspelt option
+$ ./silma setup --al
+./silma setup has no option "--al". Did you mean --all?
+The command reads: ./silma setup   or   ./silma setup --all
+[exit 1]
+=== a wrong name
+$ ./silma check
+silma.conf line 1: there is no board called "pcb800896". Did you mean pcb800869?
+All names: ./silma list
+[exit 1]
+=== wrong lines
+$ ./silma build
+silma.conf line 3: "rotaton" is not a line Silma knows. Did you mean "rotation"? The lines are:
+board, panel, rotation, usb-c, untested, accept panel id, backlight-switch, button-direction
+silma.conf line 4: usb-c = maybe: write yes or no
+[exit 1]
+=== capitals and quotes
+$ ./silma show
+Your choice (silma.conf)
+  board     pcb800869 = PCB800869
+  chip      RTD2556VD   (follows from the board; it is the text on the largest chip)
+  panel     lp097qx1 = LG LP097QX1
+  rotation  90
+  usb-c     no
+  backlight-switch = no   (as delivered: the backlight is on whenever the board has power; Silma
+      cannot switch or dim it)
+  button-direction = mirrored   (up and down swapped against the factory firmware (the project's
+      default))
+
+The files behind it: ./silma show board pcb800869   ./silma show panel lp097qx1
+Do the two work together? ./silma check
+[exit 0]
+=== a misspelt board line
+$ ./silma check
+silma.conf line 1: "bord" is not a line Silma knows. Did you mean "board"? The lines are: board,
+panel, rotation, usb-c, untested, accept panel id
+silma.conf has no line "board = ...". Add it, or run ./silma setup
+[exit 1]
+=== a pair that misses facts
+$ ./silma build
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  9.7 inch panel "097L1JY12A", 9.7 in, 2048 x 1536   hw/panels/097l1jy12a.conf
+
+  STOP  panel supply    The supply voltage of 9.7 inch panel "097L1JY12A" is not on record
+                        (hw/panels/097l1jy12a.conf line 22).
+                        Why: The wrong voltage can destroy the panel the moment it gets power, so
+                             Silma does not guess.
+                        Do:  Find the voltage (the data sheet of the panel) and write it into that
+                             line.
+  STOP  panel supply    The supply voltage of PCB800869 is not on record (hw/boards/pcb800869.conf
+                        line 33).
+                        Why: The wrong voltage can destroy the panel the moment it gets power, so
+                             Silma does not guess.
+                        Do:  Find the voltage (a meter at the panel connector, or the jumper setting
+                             printed on the board) and write it into that line.
+  STOP  backlight       How the backlight of 9.7 inch panel "097L1JY12A" is fed is not on record
+                        (hw/panels/097l1jy12a.conf line 25).
+                        Why: A backlight on the wrong feed can burn, so Silma does not guess.
+                        Do:  Find it out (the data sheet of the panel) and write it into that line.
+  STOP  connector       The connector of 9.7 inch panel "097L1JY12A" is not on record
+                        (hw/panels/097l1jy12a.conf line 16).
+                        Why: Two connectors with the same number of contacts can be wired
+                             differently.
+                        Do:  Look it up (the data sheet of the panel) and write its name into that
+                             line. The names: hw/connectors.conf
+  STOP  connector       The connector of PCB800869 is not on record (hw/boards/pcb800869.conf line
+                        26).
+                        Why: Two connectors with the same number of contacts can be wired
+                             differently.
+                        Do:  Look it up (the seller's page or the board itself) and write its name
+                             into that line. The names: hw/connectors.conf
+
+Nothing was built. The whole list: ./silma check
+[exit 1]
+=== a file with mistakes
+$ ./silma check hw/panels/example_fhd_133.conf
+hw/panels/example_fhd_133.conf: 4 mistakes
+  the line "h sync" is missing in [timing]
+  line 14: connector = I-PEX 30 pin: this is not one of the connector names Silma compares. Did you
+    mean "edp 30 contacts"? The names and what each means: hw/connectors.conf. A connector that is
+    not there gets a new line there first
+  line 20: supply = 33 V: expected a value from 1 to 20 V; is a digit or a point missing?
+  line 30: "h synk" is not a line of [timing]. Did you mean "h sync"?
+Until the file has no mistakes, ./silma setup and ./silma list leave it out.
+[exit 1]
+=== the lists leave it out
+$ ./silma list
+Boards   (first column: the name to write in silma.conf)
+  pcb800869    PCB800869                HDMI + USB-C  chip RTD2556VD  works
+  rtd2556t_97  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+
+Panels
+  097l1jy12a  9.7 inch panel "097L1JY12A"  9.7 in  2048 x 1536  eDP  test images only
+  lp097qx1    LG LP097QX1                  9.7 in  2048 x 1536  eDP  works
+
+Pairs somebody has run
+  PCB800869 + LG LP097QX1: works   (project bench since 2026-12; with adapter yklzjb-v2)
+  RTD2556T 9.7 inch board + 9.7 inch panel "097L1JY12A": test images only   (project bench since
+      2026-12-23)
+
+What the words in the last column mean: works = shows a picture as a monitor; test images only = on
+the project's bench, no picture as a monitor yet; new = a file somebody has started.
+Every fact of one of them: ./silma show board NAME   or   ./silma show panel NAME
+Do two of them work together? ./silma check BOARD PANEL
+
+Left out, because the file has mistakes:
+  hw/panels/example_fhd_133.conf   (./silma check hw/panels/example_fhd_133.conf)
+[exit 0]
+=== silma.conf names it
+$ ./silma build
+silma.conf line 2 names the panel "example_fhd_133", and its file hw/panels/example_fhd_133.conf has
+mistakes. Correct them first:
+  the line "h sync" is missing in [timing]
+  line 14: connector = I-PEX 30 pin: this is not one of the connector names Silma compares. Did you
+    mean "edp 30 contacts"? The names and what each means: hw/connectors.conf. A connector that is
+    not there gets a new line there first
+  line 20: supply = 33 V: expected a value from 1 to 20 V; is a digit or a point missing?
+  line 30: "h synk" is not a line of [timing]. Did you mean "h sync"?
+[exit 1]
+=== a sound file
+$ ./silma check hw/panels/example_fhd_133.conf
+hw/panels/example_fhd_133.conf: no mistakes found. Every line is a value Silma understands.
+Nothing is left to fill in. Next: ./silma setup
+[exit 0]
+=== a board the firmware does not have
+$ ./silma check example_board example_fhd_133
+Board  Example board (made up), chip RTD2556VD   hw/boards/example_board.conf
+Panel  EXAMPLE-FHD-133 (made up), 13.3 in, 1920 x 1080   hw/panels/example_fhd_133.conf
+
+  ok    connection      eDP on both
+  ok    panel supply    3.3 V on both
+  ok    lanes           panel 2, board 4
+  ok    lane speed      2.7 Gb/s: the picture needs 3.33 of 4.32 Gb/s
+  ok    pixel clock     138.65 MHz (h total x v total x refresh); the chip has been run up to 218.7
+                        MHz
+  ok    backlight       the panel has its own driver; the board feeds it with 12 V
+  ok    connector       edp 30 contacts on both
+  STOP  image           The firmware has no part for Example board (made up) yet.
+                        Why: The file of a board alone does not make an image yet.
+                        Do:  Choose a board that ./silma list calls "works".
+
+Result: this pair cannot be built. Read each STOP line above.
+[exit 1]
+=== a panel no image can be made for
+$ ./silma check example_board example_fhd_133
+Board  Example board (made up), chip RTD2556VD   hw/boards/example_board.conf
+Panel  EXAMPLE-FHD-133 (made up), 13.3 in, 1920 x 1080   hw/panels/example_fhd_133.conf
+
+  ok    connection      eDP on both
+  ok    panel supply    3.3 V on both
+  ok    lanes           panel 2, board 4
+  ok    lane speed      2.7 Gb/s: the picture needs 3.33 of 4.32 Gb/s
+  ok    pixel clock     138.65 MHz (h total x v total x refresh); the chip has been run up to 218.7
+                        MHz
+  ok    backlight       the panel has its own driver; the board feeds it with 12 V
+  ok    connector       edp 30 contacts on both
+  STOP  image           No image can be made for Example board (made up) with EXAMPLE-FHD-133 (made
+                        up): the limits of the panel leave no picture.
+                        Why: An image is made from the numbers of the two files, and these do not
+                             give one.
+                        Do:  If a value is wrong, correct it: hw/panels/example_fhd_133.conf. If
+                             they are right, choose another panel.
+
+Result: this pair cannot be built. Read each STOP line above.
+[exit 1]
+=== setup, a pair nobody has run, not tried
+$ ./silma setup
+Silma setup. A few questions about your hardware; the answers go into the file silma.conf.
+Nothing is sent to any device.
+There is a silma.conf already. Press Enter at a question to keep its answer.
+
+1. Which board do you have?
+   Look for the text printed on the circuit board.
+
+    1  Example board (made up)  HDMI          chip RTD2556VD  works
+    2  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+   No image for these yet:
+    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    0  mine is not in the list
+    ?  help me find out
+   Your answer [2]: example_board
+
+   This board has the chip RTD2556VD. You do not choose the chip: it follows from the board.
+
+2. Which panel is connected to it?
+   Look at the sticker on the back of the panel.
+
+   Fit on paper, but nobody has run them with this board:
+    1  EXAMPLE-FHD-133 (made up)    13.3 in  1920 x 1080  eDP
+   Cannot be used with this board:
+    -  9.7 inch panel "097L1JY12A"  9.7 in   2048 x 1536  eDP
+          The supply voltage of 9.7 inch panel "097L1JY12A" is not on record
+              (hw/panels/097l1jy12a.conf line 22).
+          (and 2 more reasons: ./silma check example_board 097l1jy12a)
+    -  LG LP097QX1                  9.7 in   2048 x 1536  eDP
+          LG LP097QX1 has bare LED strings and needs a driver for them. Example board (made up) has
+              none (its backlight output: supply 12 V).
+          (and 1 more reason: ./silma check example_board lp097qx1)
+    0  mine is not in the list
+    ?  help me find out
+   Your answer [1]: 1
+
+   Nobody has run Example board (made up) with EXAMPLE-FHD-133 (made up) yet. On paper they fit.
+     Paper is not proof: wiring that is in no file (a cable, a jumper) can still be wrong. Do you
+     want to be the first to try it?
+   Type  try  to go on (anything else stops here): no
+
+Nothing was written. To choose again: ./silma setup
+[exit 1]
+=== setup, a pair nobody has run
+$ ./silma setup
+Silma setup. A few questions about your hardware; the answers go into the file silma.conf.
+Nothing is sent to any device.
+There is a silma.conf already. Press Enter at a question to keep its answer.
+
+1. Which board do you have?
+   Look for the text printed on the circuit board.
+
+    1  Example board (made up)  HDMI          chip RTD2556VD  works
+    2  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+   No image for these yet:
+    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    0  mine is not in the list
+    ?  help me find out
+   Your answer [2]: example_board
+
+   This board has the chip RTD2556VD. You do not choose the chip: it follows from the board.
+
+2. Which panel is connected to it?
+   Look at the sticker on the back of the panel.
+
+   Fit on paper, but nobody has run them with this board:
+    1  EXAMPLE-FHD-133 (made up)    13.3 in  1920 x 1080  eDP
+   Cannot be used with this board:
+    -  9.7 inch panel "097L1JY12A"  9.7 in   2048 x 1536  eDP
+          The supply voltage of 9.7 inch panel "097L1JY12A" is not on record
+              (hw/panels/097l1jy12a.conf line 22).
+          (and 2 more reasons: ./silma check example_board 097l1jy12a)
+    -  LG LP097QX1                  9.7 in   2048 x 1536  eDP
+          LG LP097QX1 has bare LED strings and needs a driver for them. Example board (made up) has
+              none (its backlight output: supply 12 V).
+          (and 1 more reason: ./silma check example_board lp097qx1)
+    0  mine is not in the list
+    ?  help me find out
+   Your answer [1]: 1
+
+   Nobody has run Example board (made up) with EXAMPLE-FHD-133 (made up) yet. On paper they fit.
+     Paper is not proof: wiring that is in no file (a cable, a jumper) can still be wrong. Do you
+     want to be the first to try it?
+   Type  try  to go on (anything else stops here): try
+
+3. Which way is the panel mounted?
+   0 = landscape, 180 = landscape upside down, 90 and 270 = the two portrait ways. This turns
+   Silma's own menu so that it reads upright. The picture itself is turned by the display settings
+   of your computer. Not sure? Take 0.
+   Your answer [0]: 
+
+Written: silma.conf
+   board    = example_board   # Example board (made up)
+   panel    = example_fhd_133 # EXAMPLE-FHD-133 (made up)
+   rotation = 0
+   untested = yes             # nobody has run this pair before
+
+Example board (made up) with EXAMPLE-FHD-133 (made up): fits on paper; you are the first to try it.
+Every check with its numbers: ./silma check
+
+Next: ./silma build
+[exit 0]
+--- silma.conf
+# Silma: what is this image for?   Written by ./silma setup; you may edit it by hand.
+board    = example_board   # Example board (made up)
+panel    = example_fhd_133 # EXAMPLE-FHD-133 (made up)
+rotation = 0
+untested = yes             # nobody has run this pair before
+=== build it
+$ ./silma build
+Board  Example board (made up), chip RTD2556VD   hw/boards/example_board.conf
+Panel  EXAMPLE-FHD-133 (made up), 13.3 in, 1920 x 1080   hw/panels/example_fhd_133.conf
+Pair   nobody has run it yet; you chose to try it (untested = yes)
+
+Making the image: make BOARD=example_board PANEL=example_fhd_133
+The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
+
+Built: build/example_board-example_fhd_133/out/
+   silma-example_board-example_fhd_133-1mb.bin is the image for Example board (made up) with
+   EXAMPLE-FHD-133 (made up), and only for them.
+
+Next, with the device on the display cable of this computer: ./silma install
+[exit 0]
+=== the image says it is for another panel
+$ ./silma build
+Board  Example board (made up), chip RTD2556VD   hw/boards/example_board.conf
+Panel  EXAMPLE-FHD-133 (made up), 13.3 in, 1920 x 1080   hw/panels/example_fhd_133.conf
+Pair   nobody has run it yet; you chose to try it (untested = yes)
+
+Making the image: make BOARD=example_board PANEL=example_fhd_133
+The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
+
+build/example_board-example_fhd_133/out/manifest.json says that the image is for example_board with
+other_panel, so do not use it. What make said: build/silma-build.log
+[exit 1]
+=== the chip in small letters
+$ ./silma show
+Your choice (silma.conf)
+  board     example_board = Example board (made up)
+  chip      RTD2556VD   (follows from the board; it is the text on the largest chip)
+  panel     example_fhd_133 = EXAMPLE-FHD-133 (made up)
+  rotation  0
+  untested  yes   (nobody has run this pair before; you chose to try it)
+
+The files behind it: ./silma show board example_board   ./silma show panel example_fhd_133
+Do the two work together? ./silma check
+[exit 0]
+=== an input the board does not have
+$ ./silma check
+Board  Example board (made up), chip RTD2556VD   hw/boards/example_board.conf
+Panel  EXAMPLE-FHD-133 (made up), 13.3 in, 1920 x 1080   hw/panels/example_fhd_133.conf
+
+  ok    connection      eDP on both
+  ok    panel supply    3.3 V on both
+  ok    lanes           panel 2, board 4
+  ok    lane speed      2.7 Gb/s: the picture needs 3.33 of 4.32 Gb/s
+  ok    pixel clock     138.65 MHz (h total x v total x refresh); the chip has been run up to 218.7
+                        MHz
+  ok    backlight       the panel has its own driver; the board feeds it with 12 V
+  ok    connector       edp 30 contacts on both
+  STOP  inputs          silma.conf asks for the USB-C input. Example board (made up) has no USB-C
+                        input.
+                        Do:  Remove the line "usb-c = yes" or run ./silma setup again.
+
+Result: this pair cannot be built. Read each STOP line above. To choose again: ./silma setup
+[exit 1]
+=== build it without the line
+$ ./silma build
+Board  Example board (made up), chip RTD2556VD   hw/boards/example_board.conf
+Panel  EXAMPLE-FHD-133 (made up), 13.3 in, 1920 x 1080   hw/panels/example_fhd_133.conf
+
+  ASK   pair            Nobody has run Example board (made up) with EXAMPLE-FHD-133 (made up) yet.
+                        On paper they fit: every check of the two files passed.
+                        Why: Paper is not proof. Wiring that is in no file (a cable, a jumper) can
+                             still be wrong.
+                        Do:  If you want to be the first, add the line "untested = yes" to
+                             silma.conf (./silma setup does it when you type  try ). Check the
+                             supply voltage and the cable twice before the first power-on.
+
+Nothing was built. The whole list: ./silma check
+[exit 1]
+=== accept another panel id
+$ ./silma check
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
+
+  ok    connection      eDP on both
+  note  panel supply    panel 3.3 V, board not measured: accepted because this pair is known to work
+  ok    lanes           panel 4, board 4
+  ok    lane speed      2.7 Gb/s: the picture needs 4.93 of 8.64 Gb/s
+  ok    pixel clock     205.34 MHz (h total x v total x refresh); the chip has been run up to 218.7
+                        MHz
+  note  backlight       the LED strings of the panel are driven by the adapter YKLZJB-V2 backlight
+                        board. It must sit between board and panel.
+  note  backlight       on this board as delivered the backlight is on whenever the board has power
+                        (option backlight-switch = no). Silma cannot switch or dim it.
+  note  connector       not on record: accepted because this pair is known to work
+  note  panel id        the image also lights a panel that says it is XMP 0133 (accept panel id in
+                        silma.conf); the file of LG LP097QX1 has APP C104.
+  ok    pair            known to work together (project bench since 2026-12; with adapter yklzjb-v2)
+
+Result: this pair can be built.   Next: ./silma build
+[exit 0]
+=== show it
+$ ./silma show
+Your choice (silma.conf)
+  board     pcb800869 = PCB800869
+  chip      RTD2556VD   (follows from the board; it is the text on the largest chip)
+  panel     lp097qx1 = LG LP097QX1
+  rotation  0
+  usb-c     no
+  accept panel id = XMP 0133   (the image also lights a panel that says it is this one)
+  backlight-switch = no   (as delivered: the backlight is on whenever the board has power; Silma
+      cannot switch or dim it)
+  button-direction = mirrored   (up and down swapped against the factory firmware (the project's
+      default))
+
+The files behind it: ./silma show board pcb800869   ./silma show panel lp097qx1
+Do the two work together? ./silma check
+[exit 0]
+=== build it with the id
+$ ./silma build
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
+Pair   known to work together
+
+Making the image: make BOARD=pcb800869 PANEL=lp097qx1 ACCEPT_ID=XMP0133
+The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
+
+Built: build/pcb800869-id-XMP0133/out/
+   silma-pcb800869-id-XMP0133-1mb.bin is the image for PCB800869 with LG LP097QX1, and only for
+   them.
+   It also lights a panel that says it is XMP 0133.
+
+Next, with the device on the display cable of this computer: ./silma install
+[exit 0]
+--- build/silma-build.log
+make BOARD=pcb800869 PANEL=lp097qx1 ACCEPT_ID=XMP0133
+SDCC_BIN=~/.cache/silma-compiler/sdcc-4.6.5-17339/sdcc/bin SILMA_STYLE_GATE=0
+=== setup keeps the id of the same panel
+$ ./silma setup
+Silma setup. A few questions about your hardware; the answers go into the file silma.conf.
+Nothing is sent to any device.
+There is a silma.conf already. Press Enter at a question to keep its answer.
+
+1. Which board do you have?
+   Look for the text printed on the circuit board.
+
+    1  Example board (made up)  HDMI          chip RTD2556VD  works
+    2  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+   No image for these yet:
+    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    0  mine is not in the list
+    ?  help me find out
+   Your answer [2]: 
+
+   This board has the chip RTD2556VD. You do not choose the chip: it follows from the board.
+
+2. Which panel is connected to it?
+   Look at the sticker on the back of the panel.
+
+   Known to work with this board:
+    1  LG LP097QX1                  9.7 in   2048 x 1536  eDP
+   Cannot be used with this board:
+    -  9.7 inch panel "097L1JY12A"  9.7 in   2048 x 1536  eDP
+          The supply voltage of 9.7 inch panel "097L1JY12A" is not on record
+              (hw/panels/097l1jy12a.conf line 22).
+          (and 4 more reasons: ./silma check pcb800869 097l1jy12a)
+    -  EXAMPLE-FHD-133 (made up)    13.3 in  1920 x 1080  eDP
+          The supply voltage of PCB800869 is not on record (hw/boards/pcb800869.conf line 33).
+          (and 2 more reasons: ./silma check pcb800869 example_fhd_133)
+    0  mine is not in the list
+    ?  help me find out
+   Your answer [1]: 
+
+3. Which way is the panel mounted?
+   0 = landscape, 180 = landscape upside down, 90 and 270 = the two portrait ways. This turns
+   Silma's own menu so that it reads upright. The picture itself is turned by the display settings
+   of your computer. Not sure? Take 0.
+   Your answer [0]: 
+
+4. Do you want the USB-C input as well as HDMI? On this board it is still in test.
+   yes or no [no]: 
+
+Written: silma.conf
+   board    = pcb800869      # PCB800869
+   panel    = lp097qx1       # LG LP097QX1
+   rotation = 0
+   usb-c    = no
+   accept panel id = XMP 0133
+
+PCB800869 with LG LP097QX1: known to work together.
+Good to know:
+  - The LED strings of the panel are driven by the adapter YKLZJB-V2 backlight board. It must sit
+    between board and panel.
+  - On this board as delivered the backlight is on whenever the board has power (option
+    backlight-switch = no). Silma cannot switch or dim it.
+  - The image also lights a panel that says it is XMP 0133 (accept panel id in silma.conf); the file
+    of LG LP097QX1 has APP C104.
+Every check with its numbers: ./silma check
+
+This board has 2 more choices, with the usual answers unless you changed them (backlight-switch =
+no, button-direction = mirrored). To see or change them: ./silma setup --all
+Next: ./silma build
+[exit 0]
+--- silma.conf
+# Silma: what is this image for?   Written by ./silma setup; you may edit it by hand.
+board    = pcb800869      # PCB800869
+panel    = lp097qx1       # LG LP097QX1
+rotation = 0
+usb-c    = no
+accept panel id = XMP 0133
+=== an id that is none
+$ ./silma check
+silma.conf line 3: accept panel id = XMP0133: an id is three capital letters and four hex digits,
+like "APP C116"
+[exit 1]
+=== an id the file has
+$ ./silma check
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
+
+  ok    connection      eDP on both
+  note  panel supply    panel 3.3 V, board not measured: accepted because this pair is known to work
+  ok    lanes           panel 4, board 4
+  ok    lane speed      2.7 Gb/s: the picture needs 4.93 of 8.64 Gb/s
+  ok    pixel clock     205.34 MHz (h total x v total x refresh); the chip has been run up to 218.7
+                        MHz
+  note  backlight       the LED strings of the panel are driven by the adapter YKLZJB-V2 backlight
+                        board. It must sit between board and panel.
+  note  backlight       on this board as delivered the backlight is on whenever the board has power
+                        (option backlight-switch = no). Silma cannot switch or dim it.
+  note  connector       not on record: accepted because this pair is known to work
+  note  panel id        the file of LG LP097QX1 has the id APP C104 already. The line "accept panel
+                        id" of silma.conf changes nothing.
+  ok    pair            known to work together (project bench since 2026-12; with adapter yklzjb-v2)
+
+Result: this pair can be built.   Next: ./silma build
+[exit 0]
+=== and it builds the usual image
+$ ./silma build
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
+Pair   known to work together
+
+Making the image: make BOARD=pcb800869 PANEL=lp097qx1
+The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
+
+Built: build/pcb800869/out/
+   silma-pcb800869-1mb.bin is the image for PCB800869 with LG LP097QX1, and only for them.
+
+Next, with the device on the display cable of this computer: ./silma install
+[exit 0]
+=== a panel file without an id
+$ ./silma check
+Board  Example board (made up), chip RTD2556VD   hw/boards/example_board.conf
+Panel  EXAMPLE-FHD-133 (made up), 13.3 in, 1920 x 1080   hw/panels/example_fhd_133.conf
+
+  ok    connection      eDP on both
+  ok    panel supply    3.3 V on both
+  ok    lanes           panel 2, board 4
+  ok    lane speed      2.7 Gb/s: the picture needs 3.33 of 4.32 Gb/s
+  ok    pixel clock     138.65 MHz (h total x v total x refresh); the chip has been run up to 218.7
+                        MHz
+  ok    backlight       the panel has its own driver; the board feeds it with 12 V
+  ok    connector       edp 30 contacts on both
+  note  panel id        the file of EXAMPLE-FHD-133 (made up) has no id yet, so the image compares
+                        the size of the panel alone. The line "accept panel id" of silma.conf
+                        changes nothing.
+  note  pair            nobody has run this pair yet; you chose to try it (untested = yes)
+
+Result: this pair can be built.   Next: ./silma build
+[exit 0]
+=== setup with another panel drops the id
+$ ./silma setup
+Silma setup. A few questions about your hardware; the answers go into the file silma.conf.
+Nothing is sent to any device.
+There is a silma.conf already. Press Enter at a question to keep its answer.
+
+1. Which board do you have?
+   Look for the text printed on the circuit board.
+
+    1  Example board (made up)  HDMI          chip RTD2556VD  works
+    2  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+   No image for these yet:
+    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    0  mine is not in the list
+    ?  help me find out
+   Your answer [1]: pcb800869
+
+   This board has the chip RTD2556VD. You do not choose the chip: it follows from the board.
+
+2. Which panel is connected to it?
+   Look at the sticker on the back of the panel.
+
+   Known to work with this board:
+    1  LG LP097QX1                  9.7 in   2048 x 1536  eDP
+   Cannot be used with this board:
+    -  9.7 inch panel "097L1JY12A"  9.7 in   2048 x 1536  eDP
+          The supply voltage of 9.7 inch panel "097L1JY12A" is not on record
+              (hw/panels/097l1jy12a.conf line 22).
+          (and 4 more reasons: ./silma check pcb800869 097l1jy12a)
+    -  EXAMPLE-FHD-133 (made up)    13.3 in  1920 x 1080  eDP
+          The supply voltage of PCB800869 is not on record (hw/boards/pcb800869.conf line 33).
+          (and 2 more reasons: ./silma check pcb800869 example_fhd_133)
+    0  mine is not in the list
+    ?  help me find out
+   Your answer: lp097qx1
+
+3. Which way is the panel mounted?
+   0 = landscape, 180 = landscape upside down, 90 and 270 = the two portrait ways. This turns
+   Silma's own menu so that it reads upright. The picture itself is turned by the display settings
+   of your computer. Not sure? Take 0.
+   Your answer [0]: 
+
+4. Do you want the USB-C input as well as HDMI? On this board it is still in test.
+   yes or no [no]: 
+
+Written: silma.conf
+   board    = pcb800869      # PCB800869
+   panel    = lp097qx1       # LG LP097QX1
+   rotation = 0
+   usb-c    = no
+
+PCB800869 with LG LP097QX1: known to work together.
+Good to know:
+  - The LED strings of the panel are driven by the adapter YKLZJB-V2 backlight board. It must sit
+    between board and panel.
+  - On this board as delivered the backlight is on whenever the board has power (option
+    backlight-switch = no). Silma cannot switch or dim it.
+Every check with its numbers: ./silma check
+
+This board has 2 more choices, with the usual answers unless you changed them (backlight-switch =
+no, button-direction = mirrored). To see or change them: ./silma setup --all
+Next: ./silma build
+[exit 0]
+--- silma.conf
+# Silma: what is this image for?   Written by ./silma setup; you may edit it by hand.
+board    = pcb800869      # PCB800869
+panel    = lp097qx1       # LG LP097QX1
+rotation = 0
+usb-c    = no
+=== another voltage
+$ ./silma check example_board example_5v_116
+Board  Example board (made up), chip RTD2556VD   hw/boards/example_board.conf
+Panel  EXAMPLE-5V-116 (made up), 13.3 in, 1920 x 1080   hw/panels/example_5v_116.conf
+
+  ok    connection      eDP on both
+  STOP  panel supply    EXAMPLE-5V-116 (made up) needs 5 V. Example board (made up) gives 3.3 V.
+                        Why: The wrong voltage can destroy the panel the moment it gets power. No
+                             firmware can prevent that.
+                        Do:  Choose another panel or board. If one of the numbers is wrong, correct
+                             it: hw/panels/example_5v_116.conf line 20 or
+                             hw/boards/example_board.conf line 30.
+  ok    lanes           panel 2, board 4
+  ok    lane speed      2.7 Gb/s: the picture needs 3.33 of 4.32 Gb/s
+  ok    pixel clock     138.65 MHz (h total x v total x refresh); the chip has been run up to 218.7
+                        MHz
+  ok    backlight       the panel has its own driver; the board feeds it with 12 V
+  ok    connector       edp 30 contacts on both
+
+Result: this pair cannot be built. Read each STOP line above.
+[exit 1]
+=== share what Silma has
+$ ./silma share pcb800869 lp097qx1
+PCB800869 and LG LP097QX1 are in Silma already: there is nothing to share.
+[exit 0]
+=== share one name
+$ ./silma share pcb800869
+Name both, the board and the panel: ./silma share BOARD PANEL
+[exit 1]
+=== share a new board and a new panel
+$ ./silma share
+Written: silma-share-example_board-example_fhd_133.txt
+  It holds hw/boards/example_board.conf and hw/panels/example_fhd_133.conf, line for line.
+  Silma puts in nothing of the copy of your flash, no key, no serial number and nothing about you or
+  this computer. It is plain text: read it before you give it away.
+With it the next person who has this hardware types nothing: ./silma list has it then, and ./silma
+detect knows the board by how its firmware holds the pins.
+There is no public place to send it to yet. Keep the file until there is one.
+[exit 0]
+=== share a new panel for a known board
+$ ./silma share pcb800869 example_fhd_133
+Written: silma-share-pcb800869-example_fhd_133.txt
+  It holds hw/panels/example_fhd_133.conf, line for line.
+  Silma puts in nothing of the copy of your flash, no key, no serial number and nothing about you or
+  this computer. It is plain text: read it before you give it away.
+With it the next person who has this hardware types nothing: ./silma list has it then, and ./silma
+detect knows the board by how its firmware holds the pins.
+There is no public place to send it to yet. Keep the file until there is one.
+[exit 0]
+=== share a letter that does not fit
+$ ./silma share
+hw/panels/example_fhd_133.conf line 5 has a letter or sign that a shared file cannot carry: \xe4.
+Change the line, then run the same command again.
+[exit 1]
+=== share a line that is too long
+$ ./silma share
+hw/panels/example_fhd_133.conf line 56 is longer than 200 letters. Change the line, then run the
+same command again.
+[exit 1]
+=== no device
+$ ./silma detect
+STOP: No device answers. Is it switched on? Is the display cable plugged in at both ends? Does this
+computer give access to its I2C buses (sudo modprobe i2c-dev, and run this command with sudo)?
+Another bus: --bus N
+[exit 1]
+=== detect
+$ ./silma detect
+Asking the device on the cable. Its screen goes dark for a moment ...
+  chip      RTD2556VD
+  flash     id 5E6014
+  firmware  the firmware of PCB800869 that is not Silma
+  picture   2048 x 1536 on its panel
+
+This is the board "PCB800869": the firmware holds its pins as the file of this board says.
+[exit 0]
+=== status without a Silma
+$ ./silma status
+No Silma answers on the cable. What is in the device: ./silma detect
+[exit 1]
+=== restore without a copy
+$ ./silma restore
+The copies in copies, oldest first: none
+[exit 1]
+=== install without an image
+$ ./silma install
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
+There is no image for them yet. Make it: ./silma build
+[exit 1]
+=== install an image that ./silma build did not make
+$ ./silma install
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
+The image in build/pcb800869/out/ was not made by ./silma build. Make the image again: ./silma build
+[exit 1]
+=== install after a change of a file
+$ ./silma install
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
+hw/panels/lp097qx1.conf changed after the image was made. Make the image again: ./silma build
+[exit 1]
+=== install, another word
+$ ./silma install
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
+Image    1234ABCD for PCB800869, from build/pcb800869/out
+Asking the device on the cable ...
+  ok    chip    RTD2556VD
+  ok    flash   id 5E6014
+  ok    board   PCB800869
+  ok    panel   it shows a picture of 2048 x 1536 now
+
+The device holds the firmware of PCB800869 that is not Silma. The steps:
+  1. Copy its whole flash into a file (about 5 minutes).
+  2. Write Silma (about 4 minutes). The keys of the board and the settings are not written.
+  3. Start the device again and ask it how it is.
+The screen is dark during 1 and 2.
+Write to the device now?
+Type  write  to go on (anything else stops here): 
+STOP: Nothing was written.
+[exit 1]
+=== install
+$ ./silma install
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
+Image    1234ABCD for PCB800869, from build/pcb800869/out
+Asking the device on the cable ...
+  ok    chip    RTD2556VD
+  ok    flash   id 5E6014
+  ok    board   PCB800869
+  ok    panel   it shows a picture of 2048 x 1536 now
+
+The device holds the firmware of PCB800869 that is not Silma. The steps:
+  1. Copy its whole flash into a file (about 5 minutes).
+  2. Write Silma (about 4 minutes). The keys of the board and the settings are not written.
+  3. Start the device again and ask it how it is.
+The screen is dark during 1 and 2.
+Write to the device now?
+Type  write  to go on (anything else stops here):      Copying the flash: 25 %
+     Copying the flash: 50 %
+     Copying the flash: 75 %
+     Copying the flash: 100 %
+     Read twice, both reads equal. Saved: copies/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin and its
+     .txt
+     Keep the two files together. Do not give the copy to anyone: it holds keys that belong to your
+     board alone. The small text file says what the copy holds.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     16 pieces written, each one read back and equal. Only after that the device was allowed to
+     start again.
+     Silma 1234ABCD answers.
+
+Done. The picture comes within 10 seconds. A dark screen: ./silma status tells why.
+Back to the firmware it had before Silma:
+./silma restore copies/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin
+[exit 0]
+=== status
+$ ./silma status
+  firmware           Silma 1234ABCD
+  it is              running, 60 s since its start
+  panel answered     yes, 4 lanes
+  picture            shown
+
+All is well: a picture is shown.
+[exit 0]
+=== restore: which copies
+$ ./silma restore
+The copies in copies, oldest first:
+  silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin
+    made YYYY-MM-DD HH:MM; it holds: the firmware of PCB800869 that is not Silma
+Put one back: ./silma restore FILE
+[exit 0]
+=== restore
+$ ./silma restore copies/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin
+Copy     copies/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin
+         made YYYY-MM-DD HH:MM from "pcb800869". It holds the firmware of PCB800869 that is not
+Silma.
+Asking the device on the cable ...
+  ok    chip    RTD2556VD
+  ok    flash   id 5E6014
+  ok    board   PCB800869
+
+The device holds Silma 1234ABCD now. After the restore it holds the firmware of PCB800869 that is
+not Silma, with the settings of YYYY-MM-DD HH:MM.
+The keys of the board stay as they are in the device: they are not written.
+This takes up to 8 minutes, and the screen is dark until then.
+Write the copy to the device now?
+Type  write  to go on (anything else stops here):      Comparing: 25 %
+     Comparing: 50 %
+     Comparing: 75 %
+     Comparing: 100 %
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     16 pieces written, each one read back and equal. Only after that the device was allowed to
+     start again.
+
+Done. The device started again. It holds the firmware of PCB800869 that is not Silma.
+[exit 0]
+=== install an image with the updater, and the tool cannot be made
+$ ./silma install updater --copies moved
+Image    1234ABCD for PCB800869, from updater
+Asking the device on the cable ...
+  ok    chip    RTD2556VD
+  ok    flash   id 5E6014
+  ok    board   PCB800869
+  ok    panel   it shows a picture of 2048 x 1536 now
+
+Making the tool that moves the keys: make keymove BOARD=pcb800869
+The first time this takes a minute. What it says goes into build/silma-build.log
+
+The build stopped, so there is no new tool that moves the keys. The last lines of
+build/silma-build.log:
+   make keymove BOARD=pcb800869
+
+STOP: This firmware has the keys of the board at another place in the flash, and there is no tool
+here to move them. Nothing was written.
+[exit 1]
+=== install an image with the updater, the power fails
+$ ./silma install updater --copies moved
+Image    1234ABCD for PCB800869, from updater
+Asking the device on the cable ...
+  ok    chip    RTD2556VD
+  ok    flash   id 5E6014
+  ok    board   PCB800869
+  ok    panel   it shows a picture of 2048 x 1536 now
+
+Making the tool that moves the keys: make keymove BOARD=pcb800869
+The first time this takes a minute. What it says goes into build/silma-build.log
+
+
+The device holds the firmware of PCB800869 that is not Silma. The steps:
+  1. Copy its whole flash into a file (about 5 minutes).
+  2. Move the keys of the board inside the device to where this Silma reads them (about 1 minute). A
+  small program does it there: it copies them and compares, and only then the old place is given up.
+  3. Write Silma (about 4 minutes). The keys of the board and the settings are not written.
+  4. Start the device again and ask it how it is.
+The screen is dark during 1, 2 and 3.
+Write to the device now?
+Type  write  to go on (anything else stops here):      Copying the flash: 25 %
+     Copying the flash: 50 %
+     Copying the flash: 75 %
+     Copying the flash: 100 %
+     Read twice, both reads equal. Saved: moved/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin and its
+     .txt
+     Keep the two files together. Do not give the copy to anyone: it holds keys that belong to your
+     board alone. The small text file says what the copy holds.
+First the small program that moves the keys of the board.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     16 pieces written, each one read back and equal. Only after that the device was allowed to
+     start again.
+
+STOP: the device does not answer ([Errno 121] Remote I/O error). No firmware is in the device now,
+and it still answers on the cable. The keys are in the device and in your copy of its flash. Do: the
+same command again
+[exit 1]
+=== detect after that
+$ ./silma detect
+Asking the device on the cable. Its screen goes dark for a moment ...
+  chip      RTD2556VD
+  flash     id 5E6014
+  firmware  only the small program that moves the keys of the board
+  picture   2048 x 1536 on its panel
+
+An install or a restore was cut. The device cannot say which board it is until its flash is whole
+again: run that command once more.
+[exit 1]
+=== the same command again
+$ ./silma install updater --copies moved
+Image    1234ABCD for PCB800869, from updater
+Asking the device on the cable ...
+  ok    chip    RTD2556VD
+  ok    flash   id 5E6014
+  ?     board   The device cannot say which board it is.
+                Which text is printed on the circuit board?   ok    board   PCB800869
+  ok    panel   it shows a picture of 2048 x 1536 now
+
+The device holds only the small program that moves the keys of the board. The steps:
+  1. Copy its whole flash into a file (about 5 minutes).
+  2. Write Silma (about 4 minutes). The keys of the board and the settings are not written.
+  3. Start the device again and ask it how it is.
+The screen is dark during 1 and 2.
+Write to the device now?
+Type  write  to go on (anything else stops here):      Copying the flash: 25 %
+     Copying the flash: 50 %
+     Copying the flash: 75 %
+     Copying the flash: 100 %
+     Read twice, both reads equal. Saved: moved/silma-backup-pcb800869-YYYY-MM-DD-HHMM-2.bin and its
+     .txt
+     Keep the two files together. Do not give the copy to anyone: it holds keys that belong to your
+     board alone. The small text file says what the copy holds.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     14 pieces written, each one read back and equal. Only after that the device was allowed to
+     start again.
+     Silma 1234ABCD answers.
+
+Done. The picture comes within 10 seconds. A dark screen: ./silma status tells why.
+Back to the firmware it had before Silma:
+./silma restore moved/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin
+[exit 0]
+=== restore moves the keys back
+$ ./silma restore silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin --copies moved
+Copy     moved/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin
+         made YYYY-MM-DD HH:MM from "pcb800869". It holds the firmware of PCB800869 that is not
+Silma.
+Asking the device on the cable ...
+  ok    chip    RTD2556VD
+  ok    flash   id 5E6014
+  ok    board   PCB800869
+
+Making the tool that moves the keys: make keymove BOARD=pcb800869
+The first time this takes a minute. What it says goes into build/silma-build.log
+
+
+The device holds Silma with its updater 1234ABCD now. After the restore it holds the firmware of
+PCB800869 that is not Silma, with the settings of YYYY-MM-DD HH:MM.
+That firmware reads the keys of the board at another place. A small program moves them there first,
+inside the device (about 1 minute): it copies them and compares, and only then the old place is
+given up. The keys in the copy are not written.
+This takes up to 8 minutes, and the screen is dark until then.
+Write the copy to the device now?
+Type  write  to go on (anything else stops here):      Comparing: 25 %
+     Comparing: 50 %
+     Comparing: 75 %
+     Comparing: 100 %
+First the small program that moves the keys of the board.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     4 pieces written, each one read back and equal. Only after that the device was allowed to start
+     again.
+     The keys of the board are at their new place: read back, and equal to those at the old one.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     24 pieces written, each one read back and equal. Only after that the device was allowed to
+     start again.
+
+Done. The device started again. It holds the firmware of PCB800869 that is not Silma.
+[exit 0]
+=== install over the firmware the board came with
+$ ./silma install build/pcb800869/out --copies came
+Image    1234ABCD for PCB800869, from build/pcb800869/out
+Asking the device on the cable ...
+  ok    chip    RTD2556VD
+  ok    flash   id 5E6014
+  ok    board   PCB800869
+  ok    panel   it shows a picture of 2048 x 1536 now
+
+The device holds the firmware of PCB800869 that is not Silma. The steps:
+  1. Copy its whole flash into a file (about 5 minutes).
+  2. Move the keys of the board inside the device to where this Silma reads them (about 1 minute). A
+  small program does it there: it copies them and compares, and only then the old place is given up.
+  3. Write Silma (about 4 minutes). The keys of the board and the settings are not written.
+  4. Start the device again and ask it how it is.
+The screen is dark during 1, 2 and 3.
+Write to the device now?
+Type  write  to go on (anything else stops here):      Copying the flash: 25 %
+     Copying the flash: 50 %
+     Copying the flash: 75 %
+     Copying the flash: 100 %
+     Read twice, both reads equal. Saved: came/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin and its
+     .txt
+     Keep the two files together. Do not give the copy to anyone: it holds keys that belong to your
+     board alone. The small text file says what the copy holds.
+     The keys of the board were found in the firmware it has.
+
+Making the tool that moves the keys: make keymove-block KM_BLOCK=0x15A59 KM_PLACE=0x5F000
+KM_B=build/keymove-pcb800869-15A59-5F000 BOARD=pcb800869
+The first time this takes a minute. What it says goes into build/silma-build.log
+
+First the small program that moves the keys of the board.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     16 pieces written, each one read back and equal. Only after that the device was allowed to
+     start again.
+     The keys of the board are at their new place: read back, and equal to those at the old one.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     10 pieces written, each one read back and equal. Only after that the device was allowed to
+     start again.
+     Silma 1234ABCD answers.
+
+Done. The picture comes within 10 seconds. A dark screen: ./silma status tells why.
+Back to the firmware it had before Silma:
+./silma restore came/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin
+[exit 0]
+=== restore of that firmware
+$ ./silma restore silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin --copies came
+Copy     came/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin
+         made YYYY-MM-DD HH:MM from "pcb800869". It holds the firmware of PCB800869 that is not
+Silma.
+Asking the device on the cable ...
+  ok    chip    RTD2556VD
+  ok    flash   id 5E6014
+  ok    board   PCB800869
+
+Making the tool that moves the keys: make keymove-block KM_BLOCK=0x15A59 KM_PLACE=0x5F000
+KM_B=build/keymove-pcb800869-15A59-5F000 BOARD=pcb800869
+The first time this takes a minute. What it says goes into build/silma-build.log
+
+
+The device holds Silma 1234ABCD now. After the restore it holds the firmware of PCB800869 that is
+not Silma, with the settings of YYYY-MM-DD HH:MM.
+That firmware reads the keys of the board at another place. A small program moves them there first,
+inside the device (about 1 minute): it copies them and compares, and only then the old place is
+given up. The keys in the copy are not written.
+This takes up to 8 minutes, and the screen is dark until then.
+Write the copy to the device now?
+Type  write  to go on (anything else stops here):      Comparing: 25 %
+     Comparing: 50 %
+     Comparing: 75 %
+     Comparing: 100 %
+First the small program that moves the keys of the board.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     10 pieces written, each one read back and equal. Only after that the device was allowed to
+     start again.
+     The keys of the board are at their new place: read back, and equal to those at the old one.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     17 pieces written, each one read back and equal. Only after that the device was allowed to
+     start again.
+
+Done. The device started again. It holds the firmware of PCB800869 that is not Silma.
+[exit 0]
+=== backup into another folder
+$ ./silma backup --copies mine
+Asking the device on the cable ...
+It holds the firmware of PCB800869 that is not Silma. Copying its flash takes about 5 minutes; the
+screen is dark until then.
+     Copying the flash: 25 %
+     Copying the flash: 50 %
+     Copying the flash: 75 %
+     Copying the flash: 100 %
+     Read twice, both reads equal. Saved: mine/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin and its
+     .txt
+     Keep the two files together. Do not give the copy to anyone: it holds keys that belong to your
+     board alone. The small text file says what the copy holds.
+[exit 0]
+=== learn a board Silma knows
+$ ./silma learn
+Asking the device on the cable ...
+  chip   RTD2556VD
+  panel  2048 x 1536, 4 lanes
+
+STOP: Silma knows this board already: pcb800869. There is nothing to learn.
+No file was written.
+Nothing was written to the device; it has the firmware it had.
+[exit 1]
+=== learn, and no learner can be made
+$ ./silma learn
+Asking the device on the cable ...
+
+Making the learner: make first LEARN=1 BOARD=pcb800869
+The first time this takes a minute. What it says goes into build/silma-build.log
+
+
+STOP: There is no image in build/first-learn-pcb800869 (it has no manifest.json).
+No file was written.
+Nothing was written to the device; it has the firmware it had.
+[exit 1]
+=== learn, another word
+$ ./silma learn
+Asking the device on the cable ...
+
+Making the learner: make first LEARN=1 BOARD=pcb800869
+The first time this takes a minute. What it says goes into build/silma-build.log
+
+  chip   RTD2556VD
+  panel  2048 x 1536, 4 lanes
+  board  none Silma knows
+
+Silma can learn it from the device itself, because the device works: what its own firmware does to
+the board and the panel is right for them. Silma reads that, repeats it one pin at a time, and asks
+you what you see.
+
+  You need    your eyes on the screen and on the board. No data sheet, no meter.
+  It takes    about 10 minutes. The screen goes dark several times: read this on another one.
+  It changes  the firmware of the device: the learner replaces it. A copy of it is saved first.
+  Before      unplug everything from the board but its power, the panel and this cable.
+Type  write  to go on (anything else stops here): 
+STOP: you did not type write.
+No file was written.
+Nothing was written to the device; it has the firmware it had.
+[exit 1]
+=== the end of a learn, files 1, time 1
+
+Silma knows this hardware now, by hw/boards/new_one.conf and hw/panels/new_one.conf.
+An image for it cannot be made yet: a new board also needs a part in the firmware, and that is
+written in the project. What it needs from you is these two files, in one text:
+./silma share new_one new_one
+[exit 0]
+=== the end of a learn, files 1, time 2
+
+Silma knows this hardware now, by hw/boards/new_one.conf and hw/panels/new_one.conf.
+An image for it cannot be made yet: a new board also needs a part in the firmware, and that is
+written in the project. What it needs from you is these two files, in one text:
+./silma share new_one new_one
+[exit 0]
+=== the end of a learn, files 2, time 1
+
+Silma knows this hardware now, by hw/boards/new_one_2.conf and hw/panels/new_one_2.conf.
+An image for it cannot be made yet: a new board also needs a part in the firmware, and that is
+written in the project. What it needs from you is these two files, in one text:
+./silma share new_one_2 new_one_2
+[exit 0]
+=== the end of a learn, files 2, time 2
+
+Silma knows this hardware now, by hw/boards/new_one_2.conf and hw/panels/new_one_2.conf.
+An image for it cannot be made yet: a new board also needs a part in the firmware, and that is
+written in the project. What it needs from you is these two files, in one text:
+./silma share new_one_2 new_one_2
+[exit 0]

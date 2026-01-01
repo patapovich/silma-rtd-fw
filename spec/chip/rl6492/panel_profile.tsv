@@ -1,0 +1,46 @@
+# The rows of the panel profile that belong to this chip: its display PLL and the drive of its transmitter. Columns and the rest
+# of the profile: spec/edp/panel_profile.tsv.
+#@ drive_for: swing_level 2, preemph_level 0, link_rate 0x0A
+# drive_for = the level and lane speed the bytes drive and preemph are for; tools/gen_panel.py stops at a pair that asks for another one.
+path	value	meaning
+drive	0xC0	table drive of the fixed level at 2.7 Gb/s
+preemph	0x04	pre-emphasis code of the fixed level
+dpll_x16	16	DCLK multiple for the post-divider choice
+dpll_p_lim3	600000	16 x DCLK limit for p = 3, kHz
+dpll_p_lim2	1200000	16 x DCLK limit for p = 2, kHz
+dpll_p_lim1	2400000	16 x DCLK limit for p = 1, kHz
+dpll_vco_mult	2	VCO / (DCLK x 2^p)
+dpll_f_bits	20	DPLL F bits
+dpll_icp_mul_a	chip:CHIP_DPLL_ICP_MUL_A	chip DPLL fit: Icp code formula: numerator factor 1 of 3 of N (fit of the trace, unitless)
+dpll_icp_mul_b	chip:CHIP_DPLL_ICP_MUL_B	chip DPLL fit: Icp code formula: numerator factor 2 of 3 of N (fit of the trace, unitless)
+dpll_icp_mul_c	chip:CHIP_DPLL_ICP_MUL_C	chip DPLL fit: Icp code formula: numerator factor 3 of 3 of N (fit of the trace, unitless)
+dpll_icp_div_a	chip:CHIP_DPLL_ICP_DIV_A	chip DPLL fit: Icp code formula: divisor 1 of 2 (fit of the trace, unitless)
+dpll_icp_div_b	chip:CHIP_DPLL_ICP_DIV_B	chip DPLL fit: Icp code formula: divisor 2 of 2 (fit of the trace, unitless)
+dpll_icp_step	chip:CHIP_DPLL_ICP_STEP	chip DPLL fit: Icp code formula: rounding step of the scaled N, one code per step
+dpll_icp_offset	chip:CHIP_DPLL_ICP_OFFSET	chip DPLL fit: Icp code formula: offset subtracted after the rounding step
+dpll_ipi_lim3	chip:CHIP_DPLL_IPI_LIM3_KHZ	chip DPLL fit: VCO limit for PI code 3, kHz
+dpll_ipi_lim2	chip:CHIP_DPLL_IPI_LIM2_KHZ	chip DPLL fit: VCO limit for PI code 2, kHz
+dpll_ipi_lim1	chip:CHIP_DPLL_IPI_LIM1_KHZ	chip DPLL fit: VCO limit for PI code 1, kHz
+dpll_p_shift	reg:DTG_DPLL_DIV_POST_DIV_SHIFT	post-divider p field shift
+dpll_icp_shift	reg:DTG_DPLL_CP_CP_CURRENT_SHIFT	Icp code field shift
+dpll_ipi_shift	reg:DTG_DPLL_BIAS_PI_CURRENT_SHIFT	PI current code field shift
+dpll_prediv_flag	0x10	DTG_DPLL_DIV pre-divider flag
+dpll_vco_band	0x08	DTG_DPLL_DIV VCO band 10
+dpll_cp_low	0x1B	DTG_DPLL_CP loop filter bits 4:0
+dpll_bias_low	0x02	DTG_DPLL_BIAS bit 1
+dpll_n_offset	2	DPLL N register offset
+dpll_apply_shift	reg:DTG_DPLL_NF1_APPLY_SHIFT	DTG_DPLL_NF1 apply bit
+dpll_post_p	expr:(dclk_freerun_khz * dpll_x16 <= dpll_p_lim3) + (dclk_freerun_khz * dpll_x16 <= dpll_p_lim2) + (dclk_freerun_khz * dpll_x16 <= dpll_p_lim1)	post-divider p (0)
+dpll_vco_khz	expr:dclk_freerun_khz * (1 << dpll_post_p) * dpll_vco_mult	VCO, kHz (410688)
+dpll_nf_raw	expr:(dpll_vco_khz << dpll_f_bits) // xtal_khz	N.F with a 20-bit fraction
+dpll_n	expr:dpll_nf_raw >> dpll_f_bits	DPLL N (28)
+dpll_f	expr:dpll_nf_raw & ((1 << dpll_f_bits) - 1)	DPLL F (0xAEEF1)
+dpll_icp	expr:rdiv(dpll_n * dpll_icp_mul_a * dpll_icp_mul_b * dpll_icp_mul_c // dpll_icp_div_a // dpll_icp_div_b, dpll_icp_step) - dpll_icp_offset	Icp code (3)
+dpll_ipi	expr:(dpll_vco_khz < dpll_ipi_lim3) + (dpll_vco_khz < dpll_ipi_lim2) + (dpll_vco_khz < dpll_ipi_lim1)	PI current code (1)
+dpll_div	expr:dpll_post_p << dpll_p_shift | dpll_prediv_flag | dpll_vco_band	DTG_DPLL_DIV: p, pre-divider flag, VCO band 10
+dpll_cp	expr:dpll_icp << dpll_icp_shift | dpll_cp_low	DTG_DPLL_CP: Icp code | loop filter bits
+dpll_bias	expr:dpll_ipi << dpll_ipi_shift | dpll_bias_low	DTG_DPLL_BIAS: PI current code (bits 6:5), bit 1
+dpll_nf.PANEL_DPLL_NF2_IDX	expr:((dpll_n - dpll_n_offset) & nib_mask) << nib_bits | b2(dpll_f)	DTG_DPLL_NF2 = (N - 2)[3:0] << 4 | F[19:16]
+dpll_nf.PANEL_DPLL_NF3_IDX	expr:b1(dpll_f)	DTG_DPLL_NF3 = F[15:8]
+dpll_nf.PANEL_DPLL_NF4_IDX	expr:b0(dpll_f)	DTG_DPLL_NF4 = F[7:0]
+dpll_nf.PANEL_DPLL_NF1_IDX	expr:(1 << dpll_apply_shift) | (dpll_n - dpll_n_offset) >> nib_bits	DTG_DPLL_NF1 = APPLY | (N - 2)[7:4]
