@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Display PLL (the display clock DCLK). One variant per chip family: dpll_nf.c = N.F feedback code
+ * (RL6492). Owner: svc_disp; the only writer of the DTG_DPLL_* registers. Main context only.
+ */
+#ifndef SILMA_IP_DPLL_H
+#define SILMA_IP_DPLL_H
+
+#include "port/compiler.h"
+#include "lib/records.h" /* bool */
+
+/**
+ * dpll_power() - power the DPLL down or up (boot only: never while the stream is on)
+ * @on: false = crystal reference, regulator off, power down;
+ *      true = analog settings of the panel profile, power on, regulator on, settle
+ *
+ * See spec/seq/display_freerun.tsv steps 34-36 (down) and 37-42 (up).
+ *
+ * Context: main context; the caller holds the display clock gate (k_dclk_up = 0).
+ */
+void dpll_power(bool on) BANKED;
+
+/**
+ * dpll_set_khz_step() - set the DPLL to a display clock, applied in place, spread off
+ * @khz: display clock in kHz
+ *
+ * INTERFACES L6 step. See spec/seq/display_freerun.tsv steps 43-47 and
+ * spec/seq/dpll_plan.tsv steps 3-12: post divider and N.F code of the clock
+ * (disp_dpll_nf), the analog fields that differ (post divider, charge pump, PI current from
+ * disp_dpll_analog; in place, the DPLL stays powered), code bytes, apply, spread off.
+ * Context: main context, after dpll_power(true).
+ * Return: STEP_DONE, or STEP_FAIL (DPLL off or clock out of range; nothing written, the code of
+ * dpll_code() and dpll_trim() unchanged).
+ */
+uint8_t dpll_set_khz_step(uint32_t khz) BANKED;
+
+/**
+ * dpll_trim() - move the N.F code by a number of steps, one apply
+ *       (spec/seq/dpll_plan.tsv steps 16-19)
+ * @steps: code steps, signed (the fine tune moves up to 200 ppm of the code: beyond int8_t)
+ *
+ * Does nothing before a dpll_set_khz_step() STEP_DONE (also after dpll_power(false)) and when the
+ * moved code would leave the register range (below 0 or above the top field).
+ * Context: main context, after dpll_set_khz_step() returned STEP_DONE.
+ */
+void dpll_trim(int16_t steps);
+
+/**
+ * dpll_code() - N.F register code written last (the tune math, HR bytes)
+ *
+ * Context: main context.
+ * Return: the code (N.F - CHIP_DPLL_NF_BASE); 0 before a dpll_set_khz_step() STEP_DONE and after
+ * dpll_power(false).
+ */
+uint32_t dpll_code(void);
+
+/**
+ * dpll_is_on() - tell whether the DPLL is powered (the check of
+ * spec/seq/backlight_on.tsv step 2)
+ *
+ * Context: main context.
+ * Return: true when the DPLL power-down bit is clear.
+ */
+bool dpll_is_on(void) BANKED;
+
+#endif /* SILMA_IP_DPLL_H */

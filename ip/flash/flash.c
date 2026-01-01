@@ -1,0 +1,334 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * The flash engine (spec/flash/README.md): read port, write window, program pieces, sector erase,
+ * status polls, read-back. The allow list is the board's (flash_layout.h, generated from
+ * spec/board/pcb800869_flash_write.tsv); nothing outside it is ever programmed or erased
+ * (FL.ALLOW). Register order of the erase: the bench-proven ISP writer's (pcb800869/flash_fast,
+ * `tools/flash` rules), from the MCU side; the program goes through the flash port as the stock
+ * firmware's does (FL.PORT). code bank 6.
+ *
+ * FL.UPD (builds with the image's updater, SILMA_UPD: layout L1b release and DEBUG): flash_scope()
+ * switches the allow list to the update scope of the image's updater (svc/svc_upd.c): erase,
+ * program and read in the staging slots and the boot record log of the board's update layout
+ * (upd_layout.h), reads also of the live image header's sector; the settings sectors are outside
+ * that scope. The two key places, bank 0 and the live slot's code are in neither list (static
+ * asserts below).
+ *
+ * FL.CODE: the module's code starts at its first global function: the static helpers follow
+ * the globals (prototypes below), so the link map's first global of module flash is where the
+ * engine's code begins (the emulator's never-write rule R1.FLASH reads the range from the map).
+ */
+#include <stddef.h>
+#include "chip_sfr.h"
+#include "chip_fields.h"
+#include "hal/reg.h"
+#include "lib/records.h"
+#include "flash_layout.h"
+#include "ip/flash/flash.h"
+#include "ip/flash/flash_cmd.h"
+#include "upd_layout.h"
+#include "lib/upd_fmt.h"
+
+/* the allow list has two sectors (spec/settings/README.md, sectors A and B) */
+#define ALLOW_SECTORS 2u
+STATIC_ASSERT(FLASH_ALLOW_COUNT == ALLOW_SECTORS, "flash.c checks two allowed sectors");
+/* the key sector and the image banks are never in the allow list (FL.ALLOW; spec/image.md BK6)
+ */
+STATIC_ASSERT(FLASH_ALLOW_0 != FLASH_HDCP_KEYS_START && FLASH_ALLOW_1 != FLASH_HDCP_KEYS_START,
+	      "the key sector is never writable");
+STATIC_ASSERT(FLASH_ALLOW_0 - FLASH_IMAGE_BANKS_START >= FLASH_IMAGE_BANKS_SIZE &&
+		      FLASH_ALLOW_1 - FLASH_IMAGE_BANKS_START >= FLASH_IMAGE_BANKS_SIZE &&
+		      FLASH_ALLOW_0 - FLASH_IMAGE_BANK6_START >= FLASH_IMAGE_BANK6_SIZE &&
+		      FLASH_ALLOW_1 - FLASH_IMAGE_BANK6_START >= FLASH_IMAGE_BANK6_SIZE,
+	      "no code bank is writable");
+STATIC_ASSERT(FLASH_ALLOW_0 % FLASH_SECTOR_BYTES == 0u && FLASH_ALLOW_1 % FLASH_SECTOR_BYTES == 0u,
+	      "allowed sectors are sector aligned");
+
+/* FL.UPD: the update scope in sector numbers (one byte: 4 KB sectors of a 1 MB part) */
+/* 4 KB sectors: FLASH_SECTOR_BYTES = 1 << FL_SEC_SHIFT (asserted below) */
+#define FL_SEC_SHIFT 12u
+#define FL_SEC(a)    ((uint8_t)((a) >> FL_SEC_SHIFT))
+#define FL_STA0      FL_SEC(UPDL_STAGE_A_START)
+#define FL_STA1      FL_SEC(UPDL_STAGE_A_START + UPDL_STAGE_A_SIZE - 1u)
+#define FL_STB0      FL_SEC(UPDL_STAGE_B_START)
+#define FL_STB1      FL_SEC(UPDL_STAGE_B_START + UPDL_STAGE_B_SIZE - 1u)
+#define FL_LOG0      FL_SEC(UPDL_LOG_START)
+#define FL_LOG1      FL_SEC(UPDL_LOG_START + UPDL_LOG_SIZE - 1u)
+#define FL_HDR       FL_SEC(UPDL_LIVE_START + UPD_HDR_AT)
+/* is sector number k inside [lo, hi] (constants only: the asserts below) */
+#define FL_IN(k, lo, hi) ((k) >= (lo) && (k) <= (hi))
+/* the same for a variable k: one compare of its distance from lo (none always true at 0xFF) */
+#define FL_INR(k, lo, hi) ((uint8_t)((k) - (lo)) <= (uint8_t)((hi) - (lo)))
+#define FL_OUT_UPD(k) \
+	(!FL_IN(k, FL_STA0, FL_STA1) && !FL_IN(k, FL_STB0, FL_STB1) && !FL_IN(k, FL_LOG0, FL_LOG1))
+STATIC_ASSERT(FLASH_SECTOR_BYTES - UPDL_SECTOR == 0u &&
+		      FLASH_SECTOR_BYTES - (1UL << FL_SEC_SHIFT) == 0u,
+	      "one sector size");
+/* neither key place, no settings sector, no sector of bank 0 or the live slot is in the scope */
+STATIC_ASSERT(FL_OUT_UPD(FL_SEC(UPDL_KEYS_START)) && FL_OUT_UPD(FL_SEC(UPDL_OLD_KEYS_START)) &&
+		      FL_OUT_UPD(FL_SEC(FLASH_HDCP_KEYS_START)),
+	      "no key place in the update scope");
+STATIC_ASSERT(FL_OUT_UPD(FL_SEC(FLASH_ALLOW_0)) && FL_OUT_UPD(FL_SEC(FLASH_ALLOW_1)),
+	      "no settings sector in the update scope");
+STATIC_ASSERT(UPDL_LOADER_START + UPDL_LOADER_SIZE <= UPDL_LIVE_START &&
+		      UPDL_LIVE_START + UPDL_LIVE_SIZE <= UPDL_STAGE_B_START &&
+		      UPDL_STAGE_B_START + UPDL_STAGE_B_SIZE <= UPDL_LOG_START &&
+		      UPDL_LOG_START + UPDL_LOG_SIZE <= UPDL_STAGE_A_START,
+	      "bank 0 and the live slot lie below the update scope");
+STATIC_ASSERT(UPDL_LIVE_START - UPDL_HOME_BANK * UPDL_BANK == 0u,
+	      "the live header in the home bank");
+STATIC_ASSERT(FL_OUT_UPD(FL_HDR) && FL_HDR - FL_SEC(UPDL_KEYS_START) != 0u &&
+		      FL_HDR - FL_SEC(UPDL_OLD_KEYS_START) != 0u &&
+		      FL_HDR - FL_SEC(FLASH_HDCP_KEYS_START) != 0u,
+	      "the live header sector is read-only and no key place");
+
+/* the offset of an address inside its page / sector */
+#define PAGE_OFFSET(a)   ((uint16_t)((a) & (FLASH_PAGE_BYTES - 1u)))
+#define SECTOR_START(a)  ((a) & ~(uint32_t)(FLASH_SECTOR_BYTES - 1u))
+#define SECTOR_OFFSET(a) ((uint16_t)((a) & (FLASH_SECTOR_BYTES - 1u)))
+
+static bool XDATA win_open; /* the write window is open */
+/* flash_program()'s source (volatile: reloaded, never an IRAM spill; main only, not reentrant) */
+static const uint8_t XDATA *volatile XDATA prog_src;
+static uint16_t XDATA prog_end;
+static volatile uint32_t XDATA prog_addr;
+
+#ifdef SILMA_UPD
+static bool XDATA fl_upd; /* FL.UPD: the update scope is on (flash_scope()) */
+#define FL_UPD fl_upd
+#else
+#define FL_UPD false
+#endif
+/* FL.UPD: sector number k is in the update scope (staging slots, log, the live header to read) */
+#define FL_UPD_IN(k)                                                   \
+	(FL_INR(k, FL_STA0, FL_STA1) || FL_INR(k, FL_STB0, FL_STB1) || \
+	 FL_INR(k, FL_LOG0, FL_LOG1) || (k) == FL_HDR)
+/* FL.UPD: in the update scope the live header's sector is read, never erased or programmed */
+#define FL_RDONLY(a) (FL_UPD && FL_SEC(a) == FL_HDR)
+
+/* the helpers, defined after the globals (FL.CODE) */
+static uint8_t flash_cmd(uint8_t ctl, uint8_t op, bool wait);
+static uint8_t flash_rdsr(uint8_t op);
+static void flash_addr_set(uint32_t a);
+static uint8_t flash_wrsr(uint8_t sr1, uint8_t sr2);
+static bool flash_allowed(uint32_t a, uint16_t n);
+static void flash_port_at(uint32_t a);
+static void flash_port_end(void);
+
+void flash_read(uint32_t addr, uint8_t XDATA *dst, uint8_t n) BANKED
+{
+	/* FL.ALLOW for reads too, so never the key sector (gate_hdcpguard K5): refused = erased */
+	if (!flash_allowed(addr, n)) {
+		while (n-- != 0u)
+			*dst++ = FL_ERASED;
+		return;
+	}
+	flash_port_at(addr);
+	while (n-- != 0u)
+		*dst++ = reg_rd(MCU_FLASH_PORT_DATA_REG);
+	flash_port_end();
+}
+
+uint8_t flash_verify(uint32_t addr, const uint8_t XDATA *src, uint8_t n) BANKED
+{
+	uint8_t r = E_OK;
+	uint8_t want = FL_ERASED;
+
+	if (!flash_allowed(addr, n)) /* FL.ALLOW for reads too (gate_hdcpguard K5) */
+		return E_ARG;
+	flash_port_at(addr);
+	while (n-- != 0u) {
+		if (src)
+			want = *src++;
+		if (reg_rd(MCU_FLASH_PORT_DATA_REG) != want)
+			r = E_FLASH;
+	}
+	flash_port_end();
+	return r;
+}
+
+#ifdef SILMA_UPD
+void flash_scope(bool upd) BANKED
+{
+	fl_upd = upd;
+}
+#endif
+
+uint8_t flash_open(void) BANKED
+{
+	if (win_open)
+		return E_ORDER;
+	/* /WP high: the status register takes a write (SRP0 = 1 on this board) */
+	reg_wr_byte(SYS_PIN_FLASH_WP, SYS_PIN_FLASH_WP_PORT42_PIN_REG_HIGH);
+	win_open = true;
+	if (flash_wrsr(FLASH_UNLOCK_SR1, FLASH_UNLOCK_SR2) != E_OK ||
+	    ((flash_rdsr(MCU_FLASH_OPCODE_OP_RDSR) ^ FLASH_UNLOCK_SR1) & FL_SR1_CHECK) != 0u ||
+	    ((flash_rdsr(MCU_FLASH_OPCODE_OP_RDSR2) ^ FLASH_UNLOCK_SR2) & FL_SR2_CHECK) != 0u) {
+		flash_close();
+		return E_FLASH;
+	}
+	return E_OK;
+}
+
+void flash_close(void) BANKED
+{
+	/* every step even after a failed one: the lock value, no write enable, /WP low */
+	(void)flash_wrsr(FLASH_LOCK_SR1, FLASH_LOCK_SR2);
+	(void)flash_cmd(FL_C_WRITE, MCU_FLASH_OPCODE_OP_WRDI, true);
+	(void)flash_rdsr(MCU_FLASH_OPCODE_OP_RDSR); /* FF60 back to a read type */
+	reg_wr_byte(SYS_PIN_FLASH_WP, SYS_PIN_FLASH_WP_PORT42_PIN_REG_LOW);
+	win_open = false;
+}
+
+bool flash_busy(void) BANKED
+{
+	/* FL.PORT: FF6F is never read (the ISP engine is the host's) */
+	if (reg_ftest(MCU_FLASH_CMD_GO) != 0u)
+		return true;
+	if ((flash_rdsr(MCU_FLASH_OPCODE_OP_RDSR) & FL_SR1_WIP) != 0u)
+		return true;
+	return false;
+}
+
+#if SILMA_DEBUG /* the DEBUG boot export of svc_set (spec/flash/README.md FL.BP.READ) only */
+uint8_t flash_status(bool sr2) BANKED
+{
+	return flash_rdsr(sr2 ? MCU_FLASH_OPCODE_OP_RDSR2 : MCU_FLASH_OPCODE_OP_RDSR);
+}
+#endif
+
+uint8_t flash_program(uint32_t addr, const uint8_t XDATA *src, uint8_t n) BANKED
+{
+	uint8_t i;
+
+	prog_addr = addr; /* both kept in XDATA across the calls below: no SDCC spill bytes in IRAM
+			   */
+	prog_src = src;
+	if (!src || n == 0u || n > FLASH_PIECE_BYTES)
+		return E_ARG;
+	/* the page end, one term per statement (no spill bytes) */
+	prog_end = PAGE_OFFSET(prog_addr);
+	prog_end += n;
+	if (prog_end > FLASH_PAGE_BYTES || !flash_allowed(prog_addr, n) || FL_RDONLY(prog_addr))
+		return E_ARG;
+	if (!win_open || flash_busy())
+		return E_ORDER;
+	/*
+	 * FL.PORT: the port program of the stock firmware, never the ISP engine of FF6F / FF70 /
+	 * FF71 (m3-3q 2026-12-16: that engine started from the running MCU wrote nothing and
+	 * stopped the MCU). Program opcode, write enable as the port's pre-opcode: FF63 = 06h with
+	 * the FF60 type at 4, the state of the stock firmware's writes (its last instruction was
+	 * the unlock status write; here the type is set again without the go bit, nothing starts),
+	 * port on at the address, one write per byte: each is its own program and the MCU stands
+	 * still until it ends (FL.STALL; the factory runtime program routine).
+	 */
+	reg_wr_byte(MCU_FLASH_PROG_OP, MCU_FLASH_PROG_OP_OP_PAGE_PROGRAM);
+	reg_wr_byte(MCU_FLASH_EWSR_OP, MCU_FLASH_EWSR_OP_OP_WREN);
+	reg_fwr_name(MCU_FLASH_CMD_TYPE, MCU_FLASH_CMD_TYPE_EWSR_WRITE);
+	flash_port_at(prog_addr);
+	for (i = 0u; i < n; i++)
+		reg_wr(MCU_FLASH_PORT_DATA_REG, prog_src[i]);
+	flash_port_end();
+	reg_wr_byte(MCU_FLASH_EWSR_OP, MCU_FLASH_EWSR_OP_OP_EWSR);
+	return E_OK;
+}
+
+uint8_t flash_erase(uint32_t addr) BANKED
+{
+	if (SECTOR_OFFSET(addr) != 0u || !flash_allowed(addr, FLASH_SECTOR_BYTES) ||
+	    FL_RDONLY(addr))
+		return E_ARG;
+	if (!win_open || flash_busy())
+		return E_ORDER;
+	if (flash_cmd(FL_C_WRITE, MCU_FLASH_OPCODE_OP_WREN, true) != E_OK)
+		return E_FLASH;
+	flash_addr_set(addr);
+	/* the go bit stays set while the sector erases: flash_busy() polls it (FL.STALL, FL.DOG) */
+	return flash_cmd(FL_C_ERASE, MCU_FLASH_OPCODE_OP_SECTOR_ERASE, false);
+}
+
+/* start a common instruction; with @wait, poll its go bit until it clears */
+static uint8_t flash_cmd(uint8_t ctl, uint8_t op, bool wait)
+{
+	uint8_t i;
+
+	reg_wr(MCU_FLASH_CMD_REG, ctl);
+	reg_wr(MCU_FLASH_OPCODE_REG, op);
+	reg_wr(MCU_FLASH_CMD_REG, (uint8_t)(ctl | MCU_FLASH_CMD_GO_START));
+	if (!wait)
+		return E_OK;
+	for (i = 0u; i < FL_CMD_POLLS; i++)
+		if (reg_ftest(MCU_FLASH_CMD_GO) == 0u)
+			return E_OK;
+	return E_FLASH;
+}
+
+/* one status register (RDSR @op): the byte, or 0xFF when the instruction did not finish */
+static uint8_t flash_rdsr(uint8_t op)
+{
+	if (flash_cmd(FL_C_RDSR, op, true) != E_OK)
+		return REG_FIELDS_ON;
+	return reg_rd(MCU_FLASH_RDATA_REG);
+}
+
+static void flash_addr_set(uint32_t a)
+{
+	reg_wr(MCU_FLASH_ADDR_HI_REG, HI8_24(a));
+	reg_wr(MCU_FLASH_ADDR_MID_REG, HI8((uint16_t)a));
+	reg_wr(MCU_FLASH_ADDR_LO_REG, LO8(a));
+}
+
+/* volatile status write SR1 SR2 (EWSR pre-opcode 50h, never a WREN: FL.WINDOW), then the status
+ * polled back to a read type (the page program takes its pre-opcode from FF63 while the type is
+ * 100)
+ */
+static uint8_t flash_wrsr(uint8_t sr1, uint8_t sr2)
+{
+	uint8_t i;
+
+	reg_wr_byte(MCU_FLASH_EWSR_OP, MCU_FLASH_EWSR_OP_OP_EWSR);
+	reg_wr(MCU_FLASH_ADDR_HI_REG, sr1);
+	reg_wr(MCU_FLASH_ADDR_MID_REG, sr2);
+	if (flash_cmd(FL_C_WRSR_V, MCU_FLASH_OPCODE_OP_WRSR, true) != E_OK)
+		return E_FLASH;
+	for (i = 0u; i < FL_OPEN_POLLS; i++)
+		if ((flash_rdsr(MCU_FLASH_OPCODE_OP_RDSR) & FL_SR1_WIP) == 0u)
+			return E_OK;
+	return E_FLASH;
+}
+
+/* [a, a + n) lies inside one allowed sector (FL.ALLOW) */
+static bool flash_allowed(uint32_t a, uint16_t n)
+{
+	uint32_t s = SECTOR_START(a);
+
+	/* if-form returns: a returned compare costs an IRAM bit (SDCC spill bit) */
+	if (n == 0u || (uint32_t)SECTOR_OFFSET(a) + n > FLASH_SECTOR_BYTES)
+		return false;
+	/* cppcheck-suppress knownConditionTrueFalse ; FL_UPD is false without SILMA_UPD */
+	/* FL.UPD: the update scope alone (one compare per range: no call, a leaf) */
+	if (FL_UPD) {
+		if (FL_UPD_IN(FL_SEC(s)))
+			return true;
+		return false;
+	}
+	if (s == FLASH_ALLOW_0 || s == FLASH_ALLOW_1)
+		return true;
+	return false;
+}
+
+/* the read port at @a (the factory order: port on, then the address) */
+static void flash_port_at(uint32_t a)
+{
+	reg_wr_byte(MCU_FLASH_PORT_CTRL,
+		    MCU_FLASH_PORT_CTRL_FLASH_PORT_EN_ON | MCU_FLASH_PORT_CTRL_B1_ON);
+	reg_wr(MCU_FLASH_PORT_ADDR_HI_REG, HI8_24(a));
+	reg_wr(MCU_FLASH_PORT_ADDR_MID_REG, HI8((uint16_t)a));
+	reg_wr(MCU_FLASH_PORT_ADDR_LO_REG, LO8(a));
+}
+
+static void flash_port_end(void)
+{
+	reg_wr_byte(MCU_FLASH_PORT_CTRL, MCU_FLASH_PORT_CTRL_B1_ON);
+}

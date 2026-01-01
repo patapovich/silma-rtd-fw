@@ -1,0 +1,54 @@
+# LAB CDR / EQ sweep write table (design:lab-sweep, design:cdr-learning; LAB builds only): C5 35 lo v writes page-1D register lo,
+# C5 36 lo v the page-02 (receiver MAC) register lo, under the row mask after a fresh read (bits outside the mask
+# stay) when the sweep is armed (C5 33) and the value passes the row rule. restore: set = the full PHY set of a
+# re-search (C5 30, C5 33 0, arm expiry) rewrites the register as part of the band row; a byte = the PHY set does
+# not write it, the disarm writes the mask bits of this byte back (bits outside the mask stay; sweep safety rule:
+# registers outside the band row are restored explicitly). Register names: spec/chip/rl6492/regs.tsv. Not in the
+# table (refused): CDR path select, CMU control, power-group bits, 1D15, 16, 19, 0F, 13, 20, 50-52; of 1D14 only
+# the spare bits 1:0, of 1D17 only the termination level 7:4 (never the lane enables); page 02 only B7.nl (gate
+# dbgallow LC-ONLY / LC-BITS, rule M1B.LAB.CDR). tools/gen_debug_tables.py --lab -> the LAB-only table of
+# dbg_tables.h.
+# Bench use: every ISP halt restarts the image (the restart's PHY set writes F0 / F2 = 0
+# again), so a C5 35 write and the ISP peek that checks it share one lock only when the peek is the last step
+# of the test (one value per lock); a written lane 0 DFE init row (A2 / A4 / A5) shows in P1D.F1 at once.
+key	target	name	mask	rule	restore	meaning
+LW.1D.10	P1D:0x1D10	RXPHY_READY_EQ	0x01	one_only	set	sweep knob RXPHY_READY_EQ under mask 0x01; rule: the masked bit may only be set (adaptation left on); the adaptation pulse is C5 34.
+LW.1D.14	P1D:0x1D14	RXPHY_BANDGAP	0x03	mask	0x02	sweep knob RXPHY_BANDGAP.spare (1:0) under mask 0x03, the reserved analog bits only (bandgap, bias and input-pair enables never); rule: any value under the mask. Restore byte: the reset value 2 that the receiver init keeps (its writes leave 1:0) and the reference writes.
+LW.1D.17	P1D:0x1D17	RXPHY_TERM_P0	0xF0	mask	0x60	sweep knob RXPHY_TERM_P0.level (7:4) under mask 0xF0, never the lane enables 3:0; rule: any value under the mask. Restore byte: level RX_DEFAULT (6) of the receiver init, which a re-search does not write again.
+LW.1D.1F	P1D:0x1D1F	RXPHY_CMU_SPARE	0x0F	mask	0x0F	sweep knob RXPHY_CMU_SPARE.spare_lo (3:0) under mask 0x0F, the reserved CMU bits the reference writes nonzero; rule: any value under the mask. Restore byte: the reset value 0xF the receiver init keeps (it writes only 5:4).
+LW.1D.28	P1D:0x1D28	RXPHY_OFS_L2	0x40	mask	set	sweep knob RXPHY_OFS_L2 under mask 0x40; rule: any value under the mask.
+LW.1D.2B	P1D:0x1D2B	RXPHY_LE_GAIN	0x80	mask	set	sweep knob RXPHY_LE_GAIN under mask 0x80; rule: any value under the mask.
+LW.1D.2C	P1D:0x1D2C	RXPHY_LE_CURRENT	0xE0	mask	set	sweep knob RXPHY_LE_CURRENT under mask 0xE0; rule: any value under the mask.
+LW.1D.2D	P1D:0x1D2D	RXPHY_LE_LOAD	0xE0	mask	set	sweep knob RXPHY_LE_LOAD under mask 0xE0; rule: any value under the mask.
+LW.1D.2E	P1D:0x1D2E	RXPHY_FLD_CTRL0	0xBF	mask	set	sweep knob RXPHY_FLD_CTRL0 under mask 0xBF (auto 7, time 5:3, tap_en 2:0; not manual 6); rule: any value under the mask.
+LW.1D.2F	P1D:0x1D2F	RXPHY_ADAPT_CTRL	0x7A	mask	set	sweep knob RXPHY_ADAPT_CTRL under mask 0x7A (adapt_time 6:4, adapt_eq_off 3, adapt_manual 1; not vco_lpf_en, cp_manual, band_rst); rule: any value under the mask.
+LW.1D.30	P1D:0x1D30	RXPHY_ADAPT_CLK	0x03	mask	set	sweep knob RXPHY_ADAPT_CLK under mask 0x03; rule: any value under the mask.
+LW.1D.31	P1D:0x1D31	RXPHY_CDR_LOOP	0xFF	mask	set	sweep knob RXPHY_CDR_LOOP under mask 0xFF; rule: any value under the mask.
+LW.1D.32	P1D:0x1D32	RXPHY_FLD_CTRL4	0x0C	mask	set	sweep knob RXPHY_FLD_CTRL4 under mask 0x0C; rule: any value under the mask.
+LW.1D.33	P1D:0x1D33	RXPHY_VCO_BAND	0x7F	band0_near	set	sweep knob RXPHY_VCO_BAND under mask 0x7F; rule: only the VCO band latched at the first C5 33 of an arm, plus or minus one.
+LW.1D.34	P1D:0x1D34	RXPHY_VCO_BAND_RD	0x80	mask	set	sweep knob RXPHY_VCO_BAND_RD under mask 0x80; rule: any value under the mask.
+LW.1D.49	P1D:0x1D49	RXPHY_ERRCNT_KP	0xFE	errcnt_pairs	0x00	sweep knob RXPHY_ERRCNT_KP under mask 0xFE; rule: counter-enable nibble all off or all on, dynamic-KP bits 3:1 all off or all on.
+LW.1D.56	P1D:0x1D56	RXPHY_KP_L0	0xFF	mask	set	sweep knob RXPHY_KP_L0 under mask 0xFF; rule: any value under the mask.
+LW.1D.57	P1D:0x1D57	RXPHY_KP_L1	0xFF	mask	set	sweep knob RXPHY_KP_L1 under mask 0xFF; rule: any value under the mask.
+LW.1D.58	P1D:0x1D58	RXPHY_KP_L2	0xFF	mask	set	sweep knob RXPHY_KP_L2 under mask 0xFF; rule: any value under the mask.
+LW.1D.5D	P1D:0x1D5D	RXPHY_DCDR_TIMER1	0x1F	mask	0x84	sweep knob RXPHY_DCDR_TIMER1 under mask 0x1F; rule: any value under the mask. Host stage rule: only after the counter calibration step.
+LW.1D.A2	P1D:0x1DA2	RXPHY_DFE_L0_LE_INIT	0x1F	mask	set	sweep knob RXPHY_DFE_L0_LE_INIT under mask 0x1F; rule: any value under the mask.
+LW.1D.B2	P1D:0x1DB2	RXPHY_DFE_L1_LE_INIT	0x1F	mask	set	sweep knob RXPHY_DFE_L1_LE_INIT under mask 0x1F; rule: any value under the mask.
+LW.1D.C2	P1D:0x1DC2	RXPHY_DFE_L2_LE_INIT	0x1F	mask	set	sweep knob RXPHY_DFE_L2_LE_INIT under mask 0x1F; rule: any value under the mask.
+LW.1D.A4	P1D:0x1DA4	RXPHY_DFE_L0_INIT2	0x1F	mask	set	sweep knob RXPHY_DFE_L0_INIT2 under mask 0x1F; rule: any value under the mask.
+LW.1D.B4	P1D:0x1DB4	RXPHY_DFE_L1_INIT2	0x1F	mask	set	sweep knob RXPHY_DFE_L1_INIT2 under mask 0x1F; rule: any value under the mask.
+LW.1D.C4	P1D:0x1DC4	RXPHY_DFE_L2_INIT2	0x1F	mask	set	sweep knob RXPHY_DFE_L2_INIT2 under mask 0x1F; rule: any value under the mask.
+LW.1D.A5	P1D:0x1DA5	RXPHY_DFE_L0_INIT3	0x3F	mask	set	sweep knob RXPHY_DFE_L0_INIT3 under mask 0x3F; rule: any value under the mask.
+LW.1D.B5	P1D:0x1DB5	RXPHY_DFE_L1_INIT3	0x3F	mask	set	sweep knob RXPHY_DFE_L1_INIT3 under mask 0x3F; rule: any value under the mask.
+LW.1D.C5	P1D:0x1DC5	RXPHY_DFE_L2_INIT3	0x3F	mask	set	sweep knob RXPHY_DFE_L2_INIT3 under mask 0x3F; rule: any value under the mask.
+LW.1D.F0	P1D:0x1DF0	RXPHY_DFE_READ_SEL	0xFF	mask	0x00	sweep knob RXPHY_DFE_READ_SEL under mask 0xFF; rule: any value under the mask. Host stage rule: diagnosis step only.
+LW.1D.F2	P1D:0x1DF2	RXPHY_DFE_READ_LANE	0xFF	mask	0x00	sweep knob RXPHY_DFE_READ_LANE under mask 0xFF; rule: any value under the mask. Host stage rule: diagnosis step only.
+LW.1D.A6	P1D:0x1DA6	RXPHY_DFE_L0_INIT4	0x3F	mask	set	sweep knob RXPHY_DFE_L0_INIT4.tap2_init_lane0 (5:0) under mask 0x3F; rule: any value under the mask.
+LW.1D.B6	P1D:0x1DB6	RXPHY_DFE_L1_INIT4	0x3F	mask	set	sweep knob RXPHY_DFE_L1_INIT4.tap2_init_lane1 (5:0) under mask 0x3F; rule: any value under the mask.
+LW.1D.C6	P1D:0x1DC6	RXPHY_DFE_L2_INIT4	0x3F	mask	set	sweep knob RXPHY_DFE_L2_INIT4.tap2_init_lane2 (5:0) under mask 0x3F; rule: any value under the mask.
+LW.1D.AA	P1D:0x1DAA	RXPHY_DFE_L0_LOAD	0x17	mask	set	sweep knob RXPHY_DFE_L0_LOAD (load strobe of the initial values) under mask 0x17, the bits the PHY set pulses; rule: any value under the mask. Host stage rule: write the strobe, then 0x00, as the PHY set does.
+LW.1D.BA	P1D:0x1DBA	RXPHY_DFE_L1_LOAD	0x17	mask	set	sweep knob RXPHY_DFE_L1_LOAD (load strobe of the initial values) under mask 0x17, the bits the PHY set pulses; rule: any value under the mask. Host stage rule: write the strobe, then 0x00, as the PHY set does.
+LW.1D.CA	P1D:0x1DCA	RXPHY_DFE_L2_LOAD	0x17	mask	set	sweep knob RXPHY_DFE_L2_LOAD (load strobe of the initial values) under mask 0x17, the bits the PHY set pulses; rule: any value under the mask. Host stage rule: write the strobe, then 0x00, as the PHY set does.
+LW.1D.F4	P1D:0x1DF4	RXPHY_EYE_CTRL	0x03	mask	0x00	sweep knob RXPHY_EYE_CTRL.scan_en (1) and scan_mode (0) under mask 0x03: the eye monitor scan of one sibling database, not shown on RL6492 yet; rule: any value under the mask. Host stage rule: diagnosis step only; read score_valid (F4 bit 7) and RXPHY_EYE_SCORE (FF) by the ISP peek as the last step. Restore byte: the value read at lock and with no signal.
+LW.1D.FB	P1D:0x1DFB	RXPHY_DFE_DEBUG	0x0F	mask	0x00	sweep knob RXPHY_DFE_DEBUG.debug_sel (3:0) under mask 0x0F; rule: any value under the mask. Host stage rule: diagnosis step only (which signal a value selects is unknown). Restore byte: the reset value; no Silma image writes it otherwise.
+LW.02.B7	P02:0x02B7	HDMIRX_ERR_CORR	0xE0	mask	0x60	sweep knob HDMIRX_ERR_CORR.nl (7:5, error-correction level of the TMDS decoder) under mask 0xE0, written by C5 36; rule: any value under the mask. Restore byte: nl = DEBOUNCE_SYNC_MASK (3) of the MAC init, which a re-search does not write again.

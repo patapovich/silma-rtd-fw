@@ -1,0 +1,14 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	period	link monitor (steps 2-8) every 1000 ms in VIDEO and LIT; D CRC copy (steps 9-13) every 1000 ms whenever DCLK_UP = 1 (any panel state). The deferred A0 read is served between monitor reads (debug_panel.md)	-	-	main	-	-	-
+2	R	P9C:0x9C70	0x04	HPD level	-	const	panel HPD	status M1a 0x3F bit 2	-	-	main	P9C.70	-	-
+3	AUXR	DPCD 0x00200 (8)	-	expect 01 00 77 77 01 01 00 00	-	const	sink count, IRQ vector, lane status, alignment, sink status, adjust requests	status M1a 0x20..0x27. An AUX failure counts as a bad read	-	-	main	-	-	-
+4	CHECK	link state	-	HPD = 1, 0x202 = 0x77, 0x203 = 0x77, 0x204 bit 0 = 1	-	const	link up	two bad reads in a row: link lost (E_LINK_LOST), step 5. Remember whether HPD was low	-	-	main	-	-	-
+5	W	MCU:0xFE23	-	0x01	-	const	backlight off first	state RETRAIN	-	-	main	MCU.FE23	-	-
+6	RMW	P9C:0x9C01	0xF3	0x02	-	const	idle pattern	-	-	-	main	P9C.01.pat	-	-
+7	CALL	seq/link_training.tsv steps 2-49	-	-	-	const	retrain	HPD was high: from step 2 (0x600 = 01), no T3 wait. HPD was low: first the HPD poll of panel_on step 25 (up to 200 ms), then the T3 wait of link_training step 6 (50 ms after HPD high), then link_training from step 2. Retrain limit: at most 3 retrains in any 60 s window (status M1a 0x0F counts all retrains); a 4th link loss within 60 s of the 1st of them, or 5 failed attempts of one retrain: fault power-off, counted as a failed bring-up (seq fault_paths A)	-	-	main	-	-	-
+8	CALL	seq/video_on.tsv, seq/backlight_on.tsv	-	-	-	const	video, backlight after >= 200 ms	-	-	-	main	-	-	-
+9	W	P00:0x0003	-	0x08	-	const	clear the D V sync event (D CRC copy)	only while DCLK_UP = 1 and P0_28 bit 0 = 1	-	-	main	P00.03	-	-
+10	POLL	P00:0x0003	0x08	0x08	50 ms	const	D V sync	kernel-timer poll every pass; timeout: no copy this period, status M1a 0x4D bit 2 = 0	-	-	main	P00.03.dvs	-	-
+11	WAIT	-	-	-	>= 2 ms	const	CRC settled after the D V sync	the CRC result is double-buffered and takes effect at the D V sync rising edge; the factory firmware reads it 2 ms after the D V sync event	-	-	main	-	-	-
+12	R	P36:0x362D..0x3632	-	status M1a 0x50..0x55	-	const	copy the D CRC	six reads in address order, high byte first. Status M1a 0x4F (copy sequence) is made odd before the six status writes and even after them; a reader takes a copy only when 0x4F is even and equal before and after its burst (the INT1 burst can interrupt the main loop between two writes)	-	-	main	-	-	-
+13	NOTE	-	-	-	-	const	copy valid	status M1a 0x4D bit 2 = 1 after the first complete copy	-	-	main	-	-	-
