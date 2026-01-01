@@ -1,0 +1,4 @@
+# The pins a first image of rtd2556t_97 writes, on top of writes.tsv (tools/gates/gate_first.py has the columns)
+chip	target	values	reason
+rl6432	MCU:0xFE23	00	rtd2556t_97: hot plug of the HDMI input, P8.3 low = the source sees a display
+rl6432	P10:0x1033	02	rtd2556t_97: P8.3 is an open drain output

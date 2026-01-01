@@ -1,0 +1,11 @@
+# What the light look (spec/first.md "The light look") writes besides the rows of the colour look's tables, in the same form.
+# The only table with a row that lets the backlight on.
+chip	target	values	reason
+rl6432	MCU:0xFE14	00	rtd2556t_97: backlight enable P6.4 = 0: on
+rl6432	P10:0x1025	00 03	rtd2556t_97: P6.5 = PWM5, the brightness; input again
+rl6432	MCU:0xFF43	-	PWM5 second divider, high bits (bits 3:0, the rest as read)
+rl6432	MCU:0xFF45	E8	PWM5 second divider: 240 Hz from the crystal
+rl6432	MCU:0xFF48	-	PWM5 on, off (bit 5, the rest as read)
+rl6432	MCU:0xFF49	-	PWM5 behind both dividers (bit 5, the rest as read)
+rl6432	MCU:0xFF51	7F	PWM5 duty: half
+rl6432	MCU:0xFF53	-	PWM5 duty 8 bits wide (bit 5, the rest as read)

@@ -1,0 +1,94 @@
+# The port pins of board rtd2556t_97 (spec/board/rtd2556t_97.md "Pins"). reset, level: read on the board, every pin as the reset left it,
+# FE60 / FE61 = FF (pin levels). factory_fn, factory_set: what the factory
+# firmware writes in its set-up; - = it does not write the register. factory_pic: the level read under the factory firmware while the source sends a picture.
+# What the firmware does with a pin: hw/boards/rtd2556t_97.conf. Reset state and fixed jobs: spec/chip/<chip>/pins.tsv (spec/board/README.md).
+fn_reg	pin	board_net	level	factory_fn	factory_set	factory_pic	silma	note
+0x1000	P1.0	not identified	1	0x01	-	0	leave at reset, no write	-
+0x1001	P1.1	not identified	0	0x02	0	0	leave at reset, no write	the factory firmware holds it low from the start
+0x1002	P1.2	not identified	1	0x01	-	1	leave at reset, no write	-
+0x1003	P1.3	not identified	1	0x00	-	1	leave at reset, no write	-
+0x1004	P1.4	not identified	1	0x00	-	1	leave at reset, no write	-
+0x1005	P1.5	not identified	1	0x00	-	1	leave at reset, no write	-
+0x1006	P1.6	not identified	1	-	-	1	leave at reset, no write	-
+0x1007	P1.7	not identified	1	0x01	-	1	leave at reset, no write	-
+0x1008	P3.0	not identified	0	0x03	-	0	leave at reset, no write	-
+0x1009	P3.1	not identified	0	0x03	-	0	leave at reset, no write	-
+0x100A	P3.2	HDMI connector DDC SCL / SDA pair (DDC1)	1	0x00	-	1	keep the reset function	the debug slave answers here
+0x100B	P3.3	HDMI connector DDC SCL / SDA pair (DDC1)	1	-	-	1	keep the reset function	as P3.2
+0x100C	P3.4	key line 0: MENU, plus, minus, EXIT	1	0x03	-	0	0x03, key converter (gpio_safe_init)	spec/keys/adc_ladder.tsv
+0x100D	P3.5	key line 1: POWER	1	0x03	-	0	0x03, key converter (gpio_safe_init)	spec/keys/adc_ladder.tsv
+0x100E	P3.6	not identified	1	0x01	-	1	leave at reset, no write	-
+0x100F	P3.7	not identified	1	0x01	-	1	leave at reset, no write	-
+0x1010	P4.0	not identified	1	0x01	-	1	leave at reset, no write	-
+0x1011	P4.1	not identified	1	0x01	-	1	leave at reset, no write	-
+0x1012	P4.2	not identified	1	0x01	-	0	leave at reset, no write	-
+0x1013	P4.3	not identified	1	0x01	-	0	leave at reset, no write	-
+0x1014	P4.4	not identified	1	0x03	-	0	leave at reset, no write	-
+0x1015	P4.5	not identified	1	0x03	-	0	leave at reset, no write	-
+0x1016	P4.6	not identified	1	0x03	-	0	leave at reset, no write	-
+0x1017	P4.7	not identified	1	0x03	1	0	leave at reset, no write	no LED: the factory's function 03 is the left analog audio output, so the level it writes there reaches no pin
+0x1018	P5.0	not identified	1	0x03	1	0	leave at reset, no write	no LED: function 03 is the right analog audio output, as P4.7
+0x1019	P5.1	eDP AUX	0	0x06	-	0	0x06 in the full firmware (edptx_pins_init) and in the panel look	function code of the register table
+0x101A	P5.2	eDP AUX	0	0x06	-	0	0x06 in the full firmware (edptx_pins_init) and in the panel look	as P5.1
+0x101B	P5.3	eDP hot plug from the panel	0	0x03	-	1	0x03 in the full firmware (edptx_pins_init) and in the panel look	rises 39 ms after the panel's supply comes on, falls with it
+0x101C	P5.4	not identified	0	0x01	-	1	leave at reset, no write	-
+0x101D	P5.5	not identified	0	0x01	-	1	leave at reset, no write	-
+0x101E	P5.6	not identified	0	0x01	-	1	leave at reset, no write	-
+0x101F	P5.7	not identified	0	0x01	-	1	leave at reset, no write	-
+0x1020	P6.0	not identified	0	0x01	-	1	leave at reset, no write	-
+0x1021	P6.1	not identified	0	0x01	-	1	leave at reset, no write	-
+0x1022	P6.2	panel supply switch, 0 = on	0	0x01	1	0	off (1, push-pull) from gpio_safe_init on; on by the panel service of the full firmware; panel look: on for under 2 s	the last pin the factory code sets to 1 when it switches the panel off, the first it sets to 0 when it switches it on
+0x1023	P6.3	not identified	0	0x02	1	1	leave at reset, no write	-
+0x1024	P6.4	backlight enable, 0 = on	0	0x02	1	0	let go (open drain, 1) by the panel look and every image built on it and by the input look; driven to 0 by the light look and by the panel service of the full firmware; never driven high	the factory code sets it to 1 before and to 0 after the panel supply; reads 0 let go as well as driven
+0x1025	P6.5	backlight brightness (PWM5)	0	0x03	-	1	not driven; light look: PWM5, half duty; full firmware: PWM5 at the brightness set while the panel is on	PWM5 under the factory firmware, on at its duty with the backlight off too; the level read is a snapshot of the PWM
+0x1026	P6.6	not identified	0	0x01	-	1	leave at reset, no write	-
+0x1027	P6.7	not identified	0	0x01	-	1	leave at reset, no write	-
+0x1028	P7.0	not identified	0	0x01	-	1	leave at reset, no write	-
+0x1029	P7.1	flash /WP, 0 = protected	0	0x01	0	0	driven by the flash writer while the status register is written, and by the firmware while its write window is open (chip/rl6432/flash_pin.h)	the flash took a write only with it high; driven high it reads 1, let go it reads 0
+0x102A	P7.2	not identified	1	0x06	0	1	leave at reset, no write	-
+0x102B	P7.3	not identified	1	0x01	-	1	leave at reset, no write	-
+0x102C	P7.4	not identified	1	0x02	1	1	leave at reset, no write	-
+0x102D	P7.5	not identified	1	0x00	-	1	leave at reset, no write	-
+0x102E	P7.6	not identified	1	0x01	-	1	leave at reset, no write	-
+0x102F	P7.7	not identified	1	0x01	1	1	leave at reset, no write	-
+0x1030	P8.0	supply of power group A of the chip, 1 = on	0	0x01	1	1	on (1, push-pull) in the full firmware from the power-up of group A on (gpio_group_a_on); panel look: on	the factory code moves it together with the chip's power isolation
+0x1031	P8.1	not identified	1	0x02	1	1	leave at reset, no write	-
+0x1032	P8.2	not identified	1	0x01	0	0	leave at reset, no write	-
+0x1033	P8.3	hot plug of the HDMI input through an inverting transistor, 0 = the source sees a display	0	0x02	0	0	open drain, low: board_pins.h gpio_hotplug_show()	let go, the source sees no display; open drain, not push-pull
+0x1034	P8.4	red LED that the factory firmware lights without a picture, 0 = on	1	0x02	1	1	open drain from gpio_safe_init on; the LED service lights it (LED1)	0 while the factory firmware searches and in power saving, 1 with a picture and when off; no PWM function; seen lit by the user
+0x1035	P8.5	green LED that the factory firmware lights with a picture, 0 = on	1	0x02	1	0	open drain from gpio_safe_init on; the LED service lights it (LED2)	0 with a picture (read on the board under the factory firmware), 1 while it searches, in power saving and when off; no PWM function; seen lit by the user
+0x1036	P8.6	not identified	1	0x02	-	1	leave at reset, no write	-
+0x1037	P8.7	not identified	1	0x02	-	1	leave at reset, no write	-
+0x1038	P9.0	not identified	1	0x01	-	1	leave at reset, no write	-
+0x1039	P9.1	write protection of an EEPROM	1	0x02	1	1	leave at reset, no write	the factory code pulls it low round each EEPROM write
+0x103A	P9.2	EEPROM I2C	1	0x02	-	1	leave at reset, no write	driven bit by bit by the factory code
+0x103B	P9.3	EEPROM I2C	1	0x02	-	1	leave at reset, no write	as P9.2
+0x103C	P9.4	not identified	0	0x82	-	0	leave at reset, no write	-
+0x103D	P9.5	not identified	0	0x02	-	0	leave at reset, no write	-
+0x103E	P9.6	not identified	1	0x00	-	1	leave at reset, no write	-
+0x103F	P9.7	not identified	1	-	-	1	leave at reset, no write	-
+0x1040	PA.0	not identified	1	0x02	-	1	leave at reset, no write	-
+0x1045	PA.1	not identified	0	0x02	-	0	leave at reset, no write	-
+0x1046	PA.2	not identified	0	0x02	-	0	leave at reset, no write	-
+0x1047	PA.3	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1048	PA.4	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1049	PA.5	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x104A	PA.6	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x104B	PA.7	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x104C	PB.0	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x104D	PB.1	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x104E	PB.2	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x104F	PB.3	not identified	0	0x02	-	0	leave at reset, no write	-
+0x1050	PB.4	not identified	0	0x02	-	0	leave at reset, no write	-
+0x1051	PB.5	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1052	PB.6	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1053	PB.7	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1054	PC.0	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1055	PC.1	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1056	PC.2	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1057	PC.3	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1058	PC.4	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1059	PC.5	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x105A	PC.6	eDP lane pin	0	0x04	-	0	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x105B	PC.7	not identified	1	0x01	-	1	leave at reset, no write	-
+0x105C	PD.0	not identified	1	0x01	-	1	leave at reset, no write	-

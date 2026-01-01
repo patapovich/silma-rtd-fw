@@ -1,0 +1,37 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: display timing generator: format window, totals, last line, region counts (DTG_, MEAS_REGION_); writer ip/scaler/scaler.c	verbs: scaler_display_timing, scaler_free_run_total, scaler_last_line, scaler_region_count_start; one table never crosses a block (L7)	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	verb scaler_display_timing	the steps below up to the next verb note	-	-	main	-	-	-
+3	PORT	P00:0x002A/0x002B[02]	-	-	-	derived	DTG_DH_SYNC_END: display H sync end	value: PANEL.h_sync (0x04)	-	-	main	P00.2B[02]	-	-
+4	PORT	P00:0x002A/0x002B[03]	-	-	-	derived	DTG_DH_BG_START_HI: display H background start, high bits	value: PANEL.h_start >> 8 (0x00)	-	-	main	P00.2B[03]	-	-
+5	PORT	P00:0x002A/0x002B[04]	-	-	-	derived	DTG_DH_BG_START: display H background start, low	value: PANEL.h_start & 0xFF (0x30 = 48)	-	-	main	P00.2B[04]	-	-
+6	PORT	P00:0x002A/0x002B[09]	-	-	-	derived	DTG_DH_BG_END_HI: display H background end, high bits	value: (PANEL.h_start + 2048) >> 8 (0x08)	-	-	main	P00.2B[09]	-	-
+7	PORT	P00:0x002A/0x002B[0A]	-	-	-	derived	DTG_DH_BG_END: display H background end, low	value: (PANEL.h_start + 2048) & 0xFF (0x30)	-	-	main	P00.2B[0A]	-	-
+8	PORT	P00:0x002A/0x002B[05]	-	-	-	derived	DTG_DH_ACT_START_HI: display H active start, high bits	value: (PANEL.h_start + win_x) >> 8 (0x00); DFP 05-08 read 00 30 08 30 at N30 = the formulas of steps 8-11 at win_x 0; read 00 48 08 18 with win_x 24, win_w 2000	-	-	main	P00.2B[05]	-	-
+9	PORT	P00:0x002A/0x002B[06]	-	-	-	derived	DTG_DH_ACT_START: display H active start, low	value: (PANEL.h_start + win_x) & 0xFF (0x30); as step 8	-	-	main	P00.2B[06]	-	-
+10	PORT	P00:0x002A/0x002B[07]	-	-	-	derived	DTG_DH_ACT_END_HI: display H active end, high bits	value: (PANEL.h_start + win_x + win_w) >> 8 (0x08); as step 8 (win_w 2048)	-	-	main	P00.2B[07]	-	-
+11	PORT	P00:0x002A/0x002B[08]	-	-	-	derived	DTG_DH_ACT_END: display H active end, low	value: (PANEL.h_start + win_x + win_w) & 0xFF (0x30); as step 8 (win_w 2048)	-	-	main	P00.2B[08]	-	-
+12	PORT	P00:0x002A/0x002B[0D]	-	-	-	derived	DTG_DV_SYNC_END: display V sync end	value: PANEL.v_sync (0x02)	-	-	main	P00.2B[0D]	-	-
+13	PORT	P00:0x002A/0x002B[0E]	-	-	-	derived	DTG_DV_BG_START_HI: display V background start, high	value: (PANEL.v_start + dv_shift) >> 8 (0x00); DFP 0E 0F 14 15 read 00 06 06 06 at N30 = the formulas of steps 13-16 at dv_shift 0; read 00 0E 06 0E at dv_shift 8, 00 0C 06 0C at 6, 00 20 06 20 at 26	-	-	main	P00.2B[0E]	-	-
+14	PORT	P00:0x002A/0x002B[0F]	-	-	-	derived	DTG_DV_BG_START: display V background start, low	value: (PANEL.v_start + dv_shift) & 0xFF (0x06); as step 13	-	-	main	P00.2B[0F]	-	-
+15	PORT	P00:0x002A/0x002B[14]	-	-	-	derived	DTG_DV_BG_END_HI: display V background end, high	value: ((PANEL.v_start + dv_shift) + 1536) >> 8 (0x06); as step 13	-	-	main	P00.2B[14]	-	-
+16	PORT	P00:0x002A/0x002B[15]	-	-	-	derived	DTG_DV_BG_END: display V background end, low	value: ((PANEL.v_start + dv_shift) + 1536) & 0xFF (0x06); as step 13	-	-	main	P00.2B[15]	-	-
+17	PORT	P00:0x002A/0x002B[10]	-	-	-	derived	DTG_DV_ACT_START_HI: display V active start, high	value: ((PANEL.v_start + dv_shift) + win_y) >> 8 (0x00); DFP 10-13 read 00 06 06 06 at N30 = the formulas of steps 17-20 at dv_shift 0, win_y 0, win_h 1536; read 00 1E 05 FA with dv_shift 6, win_y 18, win_h 1500	-	-	main	P00.2B[10]	-	-
+18	PORT	P00:0x002A/0x002B[11]	-	-	-	derived	DTG_DV_ACT_START: display V active start, low	value: ((PANEL.v_start + dv_shift) + win_y) & 0xFF (0x06); as step 17	-	-	main	P00.2B[11]	-	-
+19	PORT	P00:0x002A/0x002B[12]	-	-	-	derived	DTG_DV_ACT_END_HI: display V active end, high	value: ((PANEL.v_start + dv_shift) + win_y + win_h) >> 8 (0x06); as step 17	-	-	main	P00.2B[12]	-	-
+20	PORT	P00:0x002A/0x002B[13]	-	-	-	derived	DTG_DV_ACT_END: display V active end, low	value: ((PANEL.v_start + dv_shift) + win_y + win_h) & 0xFF (0x06); as step 17	-	-	main	P00.2B[13]	-	-
+21	PORT	P00:0x002A/0x002B[00]	-	-	-	derived	DTG_DH_TOTAL_HI: display H total - 4, bits 12:8 (DB widths differ: RTD2775TM 4:0, RTD2525AR 3:0)	value: (DH - 4) >> 8 (0x08 at DH 2208, 0x09 at DH 2348)	-	-	main	P00.2B[00]	-	-
+22	PORT	P00:0x002A/0x002B[01]	-	-	-	derived	DTG_DH_TOTAL: display H total - 4, bits 7:0	value: (DH - 4) & 0xFF (0x9C at 2208)	-	-	main	P00.2B[01]	-	-
+23	PORT	P00:0x002A/0x002B[32]	-	-	-	derived	DTG_FIXED_LAST_LINE_HI: fixed last line bits 12:8	value: (DH - 4) >> 8	-	-	main	P00.2B[32]	-	-
+24	PORT	P00:0x002A/0x002B[33]	-	-	-	derived	DTG_FIXED_LAST_LINE: fixed last line bits 7:0	value: (DH - 4) & 0xFF	-	-	main	P00.2B[33]	-	-
+25	PORT	P00:0x002A/0x002B[0B]	-	-	-	derived	DTG_DV_TOTAL_HI: watchdog DV total, high bits	value: (Vout + 64) >> 8 (0x06)	-	-	main	P00.2B[0B]	-	-
+26	PORT	P00:0x002A/0x002B[0C]	-	-	-	derived	DTG_DV_TOTAL: watchdog DV total, low	value: (Vout + 64) & 0xFF (0x4A = 1610 at the Pi mode)	-	-	main	P00.2B[0C]	-	-
+27	PORT	P00:0x002A/0x002B[30]	-	-	-	derived	DTG_FREE_RUN_DV_TOTAL_HI: fixed DV total bits 12:8 used in frame sync	value: Vout >> 8 (0x06); Vout = watchdog DV total - 64 (steps 25-26, read on the bench at N30 and R44). The reference writes WD - 64 here at two modes (0x060A, 0x0648); steps 30-31 overwrite it on ACTIVE, so no bench read sees it: an emu2 run of the release build of main f9cd626 (silma2 bl-039c4) wrote 0x060A (N30) and 0x0649 (R44) here after the input lock, the bench-read WD - 64	-	-	main	P00.2B[30]	-	-
+28	PORT	P00:0x002A/0x002B[31]	-	-	-	derived	DTG_FREE_RUN_DV_TOTAL: fixed DV total bits 7:0	value: Vout & 0xFF (0x0A = 1546 at the Pi mode); as step 27	-	-	main	P00.2B[31]	-	-
+29	NOTE	-	-	-	-	const	verb scaler_free_run_total	the steps below up to the next verb note	-	-	main	-	-	-
+30	PORT	P00:0x002A/0x002B[30]	-	-	-	derived	DTG_FREE_RUN_DV_TOTAL_HI: fixed DV total bits 12:8 used in frame sync	value: (WD + 1) >> 8	-	-	main	P00.2B[30]	-	-
+31	PORT	P00:0x002A/0x002B[31]	-	-	-	derived	DTG_FREE_RUN_DV_TOTAL: fixed DV total bits 7:0	value: (WD + 1) & 0xFF (0x4B = 1611)	-	-	main	P00.2B[31]	-	-
+32	NOTE	-	-	-	-	const	verb scaler_last_line	the steps below up to the next verb note	-	-	main	-	-	-
+33	RMW	P00:0x0043	0xE0	0x00	-	const	DTG_SYNC_CTRL = 0x00 (last_line_by_field 0, last_line_field_sel 0, measure_current 0): frame-sync fine tune: last-line measure mode, frame start source, line skip (3)	-	-	-	main	P00.43	-	-
+34	NOTE	-	-	-	-	const	verb scaler_region_count_start	the steps below up to the next verb note	-	-	main	-	-	-
+35	RMW	P30:0x3040	0x01	-	-	derived	MEAS_REGION_IN_CTRL.start	value: 0x00 then 0x01	-	-	main	P30.40.start	-	-
+36	RMW	P30:0x3040	0x01	-	-	derived	MEAS_REGION_IN_CTRL.start	value: 0x00 then 0x01	-	-	main	P30.40.start	-	-

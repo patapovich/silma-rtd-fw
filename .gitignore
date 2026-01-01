@@ -1,0 +1,36 @@
+# build outputs
+/build/
+*.ihx
+*.hex
+# spec data files are sources, not build outputs
+!spec/**/*.hex
+!spec/*.hex
+*.bin
+*.rel
+*.rst
+*.lst
+*.sym
+*.map
+*.noi
+*.mem
+*.lk
+*.asm.tmp
+
+# never in this repository: private research, vendor data, keys
+/private/
+*.key
+*hdcp*key*
+
+# Python bytecode
+__pycache__/
+
+# what ./silma setup writes: the user's own choice of board and panel
+/silma.conf
+
+# what the device commands of ./silma leave: copies of a device's flash (they hold its keys), a learnt device, a file to share
+/copies/
+/learnt/
+/silma-share-*.txt
+
+# checkpatch's camel-case cache, written into the repository root by the style gate
+/.checkpatch-camelcase.*

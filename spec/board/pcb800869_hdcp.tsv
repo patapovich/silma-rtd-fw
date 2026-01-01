@@ -1,0 +1,8 @@
+# PCB800869 HDCP 1.4 key block: WHERE the board keeps it (address and lengths only; no value of it is ever in this
+# repository, an image, a log or a test). tools/gen_hdcp_cfg.py writes board/pcb800869/hdcp_cfg.h from it and refuses
+# a block that does not lie inside the board's hdcp_key protected range of spec/board/pcb800869_flash.tsv.
+# Facts: spec/hdcp/README.md H13-H15; design:hdcp. The block is read at run time only (spec/hdcp/README.md S1-S5).
+key	value	meaning
+block_start	0x5FBD8	flash address of the key block (Bksv first)
+ksv_len	5	receiver KSV bytes at the start of the block
+keys_len	320	download-port bytes after the KSV

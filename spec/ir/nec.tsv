@@ -1,0 +1,9 @@
+# The pulse times of the NEC remote protocol and the windows the decoder takes (spec/ir/README.md "Windows"). us:
+# nominal, minus, plus = microseconds; unit = sample periods of one register step.
+name	nominal	minus	plus	unit	source	meaning
+burst	9000	1000	1000	4		leading burst
+leader	4500	600	600	4		space after the leading burst of a command
+repeat	2250	500	500	4		space after the leading burst of a repeat code
+mark	560	220	220	1		burst of a bit
+space0	560	220	220	1		space of a 0 bit
+space1	1690	350	350	1		space of a 1 bit
