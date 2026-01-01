@@ -1,0 +1,12 @@
+# HR block power-saving fields (DEBUG builds, XDATA DA00-DAFF, offsets E0-EB; export only, the firmware takes no
+# decision from them). svc/hr_pwr.h is generated from it (tools/gen_consts.py); svc_hdmi writes them.
+name	value	unit	meaning
+state	0xE0	-	PWR_* state of the receiver power policy
+awake	0x00	-	power state: the panel follows the boot and picture rules
+saving	0x01	-	power state: power saving asked of the panel (no signal); a stable TMDS clock wakes it
+keywake	0x02	-	power state: awake by a key without a signal (spec/power/power.md KW2); saving again keywake after the newest key event
+saves	0xE1	-	8-bit, saturating: power-saving entries since boot
+wakes	0xE2	-	8-bit, saturating: wakes by a stable TMDS clock since boot
+keywakes	0xE3	-	8-bit, saturating: key wakes since boot (also counted in wakes)
+t_save	0xE4	-	32-bit ms tick of the newest power-saving entry (big-endian like the HR times)
+t_wake	0xE8	-	32-bit ms tick of the newest wake (the stable clock)

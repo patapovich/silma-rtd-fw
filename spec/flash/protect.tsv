@@ -1,0 +1,25 @@
+# Which flash parts Silma writes, and how each one takes a change of its block protection. Hand-written, one row per ID (command 9Fh), every
+# cell from the data sheet of the part; a part without a row is not written. Rules: spec/flash/README.md FL.PARTS, FL.SR2.
+# parts: the parts of this ID whose data sheets were read
+# map: what the bits SEC TB BP2-BP0 (status 1, bits 6-2) and CMP (status 2, bit 6) protect. low64k = with CMP 0, SEC 0, TB 1 and BP 1-4 the
+#   lowest 64 KB << (BP - 1), with BP 11x everything; SRP0 is bit 7 of status 1, SRP1 bit 0 of status 2. - = another map
+# sr_write: the change that a power cut undoes, command 50h and then 01h with status 1 and 2 (01x2) or with status 1 alone (01).
+#   - = the data sheet has none: each save would wear the lasting bits, and a cut inside such a write could leave any protection
+# erase_max_ms: the longest erase of 4 KB. The processor stands still for it, so a part above ERASE_LIMIT_MS of tools/board_spec.py is not written
+# tried: the boards on which Silma wrote this part; no = by the data sheet alone, and ./silma says so before it writes
+id	parts	map	sr_write	erase_max_ms	tried	note
+5E6014	ZB25VQ80	low64k	01x2	300	pcb800869 rtd2556t_97	the part of both boards
+EF4014	W25Q80DV W25Q80RL	low64k	01x2	300	no	a write of status 1 alone clears CMP, QE and SRP1, so status 2 always goes with it
+C84014	GD25Q80C GD25Q80E	low64k	01x2	300	no	the grades for 105 and 125 degrees C may need 500 and 800 ms for an erase
+856014	P25Q80H P25D80H PY25Q80HB	low64k	01x2	450	no	12, 20 and 450 ms: the longest of the three counts
+A14014	FM25Q08 FM25Q08A	low64k	01x2	300	no	1200 ms is for a supply below 2.7 V; these boards have 3.3 V
+1F8501	AT25SF081B	low64k	01	200	no	each status register has a command of its own: 01h with two bytes is not taken
+204014	XM25QH80B	low64k	01x2	300	no	M45PE80 has the same ID and no such status write: the trial before the first erase tells it apart
+C46014	GT25Q80C	low64k	01x2	8	no	-
+BA4014	ZD25WQ80C	low64k	01x2	20	no	-
+EF4015	W25Q16JV	low64k	01x2	400	no	2 MB: Silma uses the lower half
+C84015	GD25Q16E	low64k	01x2	300	no	2 MB: Silma uses the lower half; the hotter grades as with GD25Q80E
+0B4014	XT25F08F	low64k	01x2	3000	no	one erase may hold the processor for 3 s
+1C3014	EN25Q80B	-	-	300	no	no command 50h; status bits 5-2 are BP3-BP0, another map
+C22014	MX25L8006E	-	-	200	no	no command 50h
+684014	BY25D80AS	-	-	-	no	no command 50h

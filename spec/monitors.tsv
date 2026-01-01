@@ -1,0 +1,9 @@
+# What a computer reads a monitor by, one row per board of the firmware: the product code and the name in its list of timings (EDID). The
+# project gives them, as it gives a panel its number (spec/panel/panels.tsv): a computer keeps its settings per product code, so no
+# two boards have the same. name: at most 13 characters. max_tmds_5mhz: the fastest TMDS clock a source may use on HDMI, in steps of 5 MHz:
+# not above what the board's receiver has shown with 10 bits a colour (design:edid-caps). hdmi_options: the options byte of the HDMI block: 0x30 = 30 and 36
+# bits a pixel, for a board whose receiver takes them (design:hdmi-deep): 36 belong to any deep colour (6.2.4); else 0x00. The rest of the list is the same for every board (spec/edid.tsv) or
+# follows from the panel's file.
+board	product	name	max_tmds_5mhz	hdmi_options	why
+pcb800869	0x2556	Silma HDMI	52	0x30	after the chip RTD2556; 260 MHz: 2048x1536 at 60 Hz with 10 bits a colour needs 255.85 (shown at 262.75)
+rtd2556t_97	0x2557	Silma T 9.7	45	0x00	the next one after the first board's; 225 MHz covers every listed timing at 8 bits, its receiver is right to 340 MHz on a short cable, no mode needs it

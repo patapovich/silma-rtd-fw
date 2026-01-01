@@ -1,0 +1,10 @@
+# The numbers the firmware writes a flash part with, by the map of its block protection (protect.tsv, which names the parts of a map).
+# tools/gen_flash.py puts them into build/board/<board>/flash_layout.h. The same bytes protect the same range in every part of a map, so an
+# image made for one of them fits all. They were tried on the boards with the part 5E6014. The longest erase stands in protect.tsv, the
+# size of an erase sector and of a page in parts.tsv. What the part gets back when a write ends is the board's: hw/boards/<board>.conf,
+# flash status.
+map	name	value	meaning
+low64k	piece_bytes	8	bytes of one program: 30 us + 8 x 2.5 us = 50 us typical, inside the shortest longer PWM phase, 276 us at 1815 Hz
+low64k	unlock_sr1	0x30	status 1 in the image's write window (FL.HALF, OF-FL-BP): TB = 1, BP = 100 protects 0x00000-0x7FFFF
+low64k	loader_unlock_sr1	0x24	status 1 in the loader's write window (UP.L.BP, OF-FL-BP): TB = 1, BP = 001 protects bank 0
+low64k	keymove_unlock_sr1	0x00	status 1 in the write window of the key move tool: nothing protected, its progress sector is in bank 0 (KM.ALLOW)

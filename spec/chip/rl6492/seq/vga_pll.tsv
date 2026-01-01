@@ -1,0 +1,22 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: sampling PLL of the analog input (spec/vga/README.md "Sampling clock"); writer ip/vga/vga_pll.c; numbers lib/vga_clk.c	-	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	table vga_pll_base: off, then the values every rate has	-	-	-	main	-	-	-
+3	W	P01:0x01BB	-	0x1B	-	const	VGA_PLL_PMAX_L: old tracking mode, its two limits	-	-	-	main	P01.BB	-	-
+4	W	P01:0x01AA	-	0x00	-	const	VGA_PLL_APPLY: no fast lock	-	-	-	main	P01.AA	-	-
+5	RMW	P01:0x01AF	0x01	0x01	-	const	VGA_PLL_CTRL.off = OFF	-	-	-	main	P01.AF.off	-	-
+6	W	P01:0x01A0	-	0x08	-	const	VGA_PLL_TRACK: delay compensation 2	-	-	-	main	P01.A0	-	-
+7	W	P01:0x01B9	-	0xFF	-	const	VGA_PLL_PMAX_H: no limit	-	-	-	main	P01.B9	-	-
+8	W	P01:0x01BA	-	0xFF	-	const	VGA_PLL_PMAX_M: no limit	-	-	-	main	P01.BA	-	-
+9	NOTE	-	-	-	-	const	verb vga_pll_start: lock limit P01.B8, divider and output divider P01.B1 / B2, loop P01.AE, N and K P01.AD, M P01.AC from lib/vga_clk.c	-	-	-	main	-	-	-
+10	RMW	P01:0x01A4	0x80	0x00	-	const	VGA_PLL_CAL_H.run = 0	-	-	-	main	P01.A4.run	-	-
+11	RMW	P01:0x01A4	0x80	0x80	-	const	VGA_PLL_CAL_H.run = 1: the chip measures its delay unit	-	-	-	main	P01.A4.run	-	-
+12	CHECK	P01:0x01A4	0x80	0x00	100 ms	const	run reads 0 within 100 ms	then the unit is in P01.A4 / A5	-	-	main	P01.A4.run	-	-
+13	NOTE	-	-	-	-	const	verb vga_pll_step: the loop codes P01.A1 / A2 / A3 / B6, then	-	-	-	main	-	-	-
+14	NOTE	-	-	-	-	const	table vga_pll_go: phase 0, power on	-	-	-	main	-	-	-
+15	W	P01:0x01B4	-	0x00	-	const	VGA_PLL_PHASE = 0	taken with the write of P01.B3	-	-	main	P01.B4	-	-
+16	RMW	P01:0x01F2	0x80	0x00	-	const	VGA_PLL_COMMON.off = ON	-	-	-	main	P01.F2.off	-	-
+17	RMW	P01:0x01AF	0x01	0x00	-	const	VGA_PLL_CTRL.off = ON	-	-	-	main	P01.AF.off	-	-
+18	CHECK	P01:0x01B8	0x01	0x01	150 ms	const	VGA_PLL_LOCK.locked within 150 ms, looked at from 2 ms on (the bit keeps its old answer up to 0.6 ms behind the start)	without it the input reports an error	-	-	main	P01.B8.locked	-	-
+19	NOTE	-	-	-	-	const	table vga_pll_off	-	-	-	main	-	-	-
+20	RMW	P01:0x01AF	0x01	0x01	-	const	VGA_PLL_CTRL.off = OFF	-	-	-	main	P01.AF.off	-	-
+21	RMW	P01:0x01F2	0x80	0x80	-	const	VGA_PLL_COMMON.off = OFF	as after reset	-	-	main	P01.F2.off	-	-

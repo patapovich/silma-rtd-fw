@@ -1,0 +1,29 @@
+name	value	unit	meaning
+MEAS_WIN_H_START	2	pixels	boundary search window: first column
+MEAS_WIN_END	4095	-	boundary search window: last column and last line, the end of the 12-bit scale
+AUTO_PHASE_STEPS	32	steps	phase steps of a hardware auto phase run
+RX_SERVO_START	16	steps	HDMI receiver: start value of the servo
+RX_TAP0_START	15	steps	HDMI receiver: start value of feedback tap 0
+RX_VTH_START	4	steps	HDMI receiver: start value of the slicer threshold
+RX_TAP0_MAX	21	steps	HDMI receiver: largest feedback tap 0
+RX_TAP2_MAX	10	steps	HDMI receiver: largest feedback tap 2
+RX_TAP2_MIN	6	steps	HDMI receiver: largest feedback tap 2, negative side
+RX_TAP3_MIN	3	steps	HDMI receiver: largest feedback tap 3, negative side
+RX_TAP4_MIN	3	steps	HDMI receiver: largest feedback tap 4, negative side
+RX_VTH_MAX	6	steps	HDMI receiver: largest slicer threshold
+RX_TAP0_LOW	10	steps	HDMI receiver: tap 0 below this lets the threshold go up
+RX_SERVO_DIV	40	clocks	HDMI receiver: symbol clocks for each step of the servo loop
+RX_TAP_DIV	10	clocks	HDMI receiver: symbol clocks for each step of the tap loops
+RX_VTH_DIV	15	steps	HDMI receiver: tap steps for each step of the threshold loop
+HPD_HALF_MS_CLK	421	clocks	eDP HPD: 0.5 ms timer, set to 0.25 ms, clocks of 1.69 MHz
+HPD_MS_CLK	3372	clocks	eDP HPD: 1 ms timer, set to 2 ms
+HPD_10MS_CLK	50621	clocks	eDP HPD: 10 ms timer, set to 30 ms
+MEM_PLL_TIMES	66	-	frame memory: multiplier of its PLL
+MEM_PLL_LOWER	2253	1/32768	frame memory: part the clock is lowered by, 236.25 to 220.0 MHz
+MEM_REFRESH_CLK	13	clocks	frame memory: time of a refresh
+MEM_REFRESH_UNITS	13	256 clocks	frame memory: refresh interval, 15.1 us at 220 MHz, 15.6 us at most
+MEM_CLOSE_CLK	3	clocks	frame memory: time to close a row
+MEM_PORT_BYTES	32	bytes	frame memory: one command of the test port
+MEM_BURST_BYTES	16	bytes	frame memory: a burst of 8 on 16 data lines
+MEM_STOP_CLK	2	clocks	frame memory: clock stopped while its delay changes
+MEM_STOP_WAIT_CLK	2	clocks	frame memory: wait behind that

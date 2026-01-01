@@ -1,0 +1,45 @@
+# YCbCr input to RGB (design:ycc). ip/colour/colour_ycc.h is generated from it (tools/gen_consts.py). The YCbCr to RGB block
+# of the display domain (spec/chip/rl6492/regs.tsv COLOR_CSC_*) takes Cr, Y, Cb on the lanes R, G, B and computes
+# R = k11 Y + k13 Cr, G = k11 Y - k22 Cb - k23 Cr, B = k11 Y + k32 Cb, with 2048 (mid-scale) off Cb and Cr before and the offset
+# behind it; number formats as in spec/colour/luma.tsv. One set of coefficients per matrix, for full and for limited range
+# (Y 16-235, Cb and Cr 16-240). The black level of a limited Y goes off in the offset, not by the clamp bit of the control byte: the
+# offsets and the coefficients act at once, the control byte waits in the double buffer. Values computed here.
+name	value	unit	meaning
+scale	10000	-	scale of the luma weights below
+one	8192	-	coefficient code of 1.0
+top8	255	-	span of a full-range 8-bit component
+y_span	219	-	span of a limited-range 8-bit Y
+c_span	224	-	span of a limited-range 8-bit Cb or Cr
+y_lim	expr:(top8 * one * 2 + y_span) / (y_span * 2)	-	k11 of a limited-range Y (9539); full range: one
+ofs_mag	expr:y_lim / 2	-	size of the negative offset of a limited-range Y (4769)
+ofs	expr:65536 - ofs_mag	-	offset code of each channel for a limited-range Y (0xED5F)
+kr_601	2990	-	weight of red in luma, in 1 / scale
+kb_601	1140	-	weight of blue in luma, in 1 / scale
+k13_601_full	expr:((scale - kr_601) * one * 4 + scale) / (scale * 2)	-	red from Cr (11485)
+k32_601_full	expr:((scale - kb_601) * one * 4 + scale) / (scale * 2)	-	blue from Cb (14516)
+k22_601_full	expr:(kb_601 * k32_601_full * 2 + (scale - kr_601 - kb_601)) / ((scale - kr_601 - kb_601) * 2)	-	size of the negative green from Cb (2819)
+k23_601_full	expr:(kr_601 * k13_601_full * 2 + (scale - kr_601 - kb_601)) / ((scale - kr_601 - kb_601) * 2)	-	size of the negative green from Cr (5850)
+k13_601_lim	expr:((scale - kr_601) * top8 * (one / 8) + (c_span / 32) * scale) / ((c_span / 32) * scale * 2)	-	red from Cr (13075)
+k32_601_lim	expr:((scale - kb_601) * top8 * (one / 8) + (c_span / 32) * scale) / ((c_span / 32) * scale * 2)	-	blue from Cb (16525)
+k22_601_lim	expr:(kb_601 * k32_601_lim * 2 + (scale - kr_601 - kb_601)) / ((scale - kr_601 - kb_601) * 2)	-	size of the negative green from Cb (3209)
+k23_601_lim	expr:(kr_601 * k13_601_lim * 2 + (scale - kr_601 - kb_601)) / ((scale - kr_601 - kb_601) * 2)	-	size of the negative green from Cr (6660)
+kr_709	2126	-	weight of red in luma, in 1 / scale
+kb_709	722	-	weight of blue in luma, in 1 / scale
+k13_709_full	expr:((scale - kr_709) * one * 4 + scale) / (scale * 2)	-	red from Cr (12901)
+k32_709_full	expr:((scale - kb_709) * one * 4 + scale) / (scale * 2)	-	blue from Cb (15201)
+k22_709_full	expr:(kb_709 * k32_709_full * 2 + (scale - kr_709 - kb_709)) / ((scale - kr_709 - kb_709) * 2)	-	size of the negative green from Cb (1535)
+k23_709_full	expr:(kr_709 * k13_709_full * 2 + (scale - kr_709 - kb_709)) / ((scale - kr_709 - kb_709) * 2)	-	size of the negative green from Cr (3835)
+k13_709_lim	expr:((scale - kr_709) * top8 * (one / 8) + (c_span / 32) * scale) / ((c_span / 32) * scale * 2)	-	red from Cr (14686)
+k32_709_lim	expr:((scale - kb_709) * top8 * (one / 8) + (c_span / 32) * scale) / ((c_span / 32) * scale * 2)	-	blue from Cb (17305)
+k22_709_lim	expr:(kb_709 * k32_709_lim * 2 + (scale - kr_709 - kb_709)) / ((scale - kr_709 - kb_709) * 2)	-	size of the negative green from Cb (1747)
+k23_709_lim	expr:(kr_709 * k13_709_lim * 2 + (scale - kr_709 - kb_709)) / ((scale - kr_709 - kb_709) * 2)	-	size of the negative green from Cr (4366)
+kr_2020	2627	-	weight of red in luma, in 1 / scale
+kb_2020	593	-	weight of blue in luma, in 1 / scale
+k13_2020_full	expr:((scale - kr_2020) * one * 4 + scale) / (scale * 2)	-	red from Cr (12080)
+k32_2020_full	expr:((scale - kb_2020) * one * 4 + scale) / (scale * 2)	-	blue from Cb (15412)
+k22_2020_full	expr:(kb_2020 * k32_2020_full * 2 + (scale - kr_2020 - kb_2020)) / ((scale - kr_2020 - kb_2020) * 2)	-	size of the negative green from Cb (1348)
+k23_2020_full	expr:(kr_2020 * k13_2020_full * 2 + (scale - kr_2020 - kb_2020)) / ((scale - kr_2020 - kb_2020) * 2)	-	size of the negative green from Cr (4681)
+k13_2020_lim	expr:((scale - kr_2020) * top8 * (one / 8) + (c_span / 32) * scale) / ((c_span / 32) * scale * 2)	-	red from Cr (13752)
+k32_2020_lim	expr:((scale - kb_2020) * top8 * (one / 8) + (c_span / 32) * scale) / ((c_span / 32) * scale * 2)	-	blue from Cb (17545)
+k22_2020_lim	expr:(kb_2020 * k32_2020_lim * 2 + (scale - kr_2020 - kb_2020)) / ((scale - kr_2020 - kb_2020) * 2)	-	size of the negative green from Cb (1535)
+k23_2020_lim	expr:(kr_2020 * k13_2020_lim * 2 + (scale - kr_2020 - kb_2020)) / ((scale - kr_2020 - kb_2020) * 2)	-	size of the negative green from Cr (5328)

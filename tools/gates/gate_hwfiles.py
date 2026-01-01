@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+"""gate_hwfiles.py ROOT
+
+The files a person picks a board and a panel from (hw/, hw/README.md). The images take the panel, the crystal and the drive level
+from them (tools/silmalib/values.py); chip, sound, the way of dimming, the pins, the LEDs and the wiring of HDMI and of the lanes too
+(tools/gen_board.py, gate board), the buttons (tools/gen_keys.py) and the flash (tools/gen_flash.py).
+  HW-FILE    a file of hw/ has a mistake (tools/silmalib/conf.py, fit.py), or a board or panel of the firmware has no file. The file
+             of a board or panel that is in no pair of hw/tested.conf is somebody's work in progress: only told
+  HW-BOARD   the file of a board of the firmware has a line that no image takes from it yet
+  HW-SOURCE  spec/panel/<panel>.md does not say where a line of a panel with a number (spec/panel/panels.tsv) comes from, or it
+             speaks of a line that is not there
+  HW-DOC     the names in the tables of hw/README.md are not those of hw/schema.conf
+  HW-PAIR    hw/tested.conf names a board or panel that has no file, or a panel no image can be made for
+"""
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import gen_hw_readme  # noqa: E402
+import target  # noqa: E402
+from silmalib import conf as C  # noqa: E402
+from silmalib import fit as F  # noqa: E402
+from silmalib import values  # noqa: E402
+
+ROOT = target.ROOT                      # main() takes another one
+bad = []
+
+
+def fail(code, text):
+    bad.append('%-9s  %s' % (code, text))
+
+
+def read(rel):
+    with open(os.path.join(ROOT, rel), encoding='utf-8') as f:
+        return f.read()
+
+
+# ---- the board -----------------------------------------------------------------------------------------------
+
+def check_board(b):
+    code = 'HW-BOARD'
+    for line, what in F.not_taken(b):
+        fail(code, '%s line %d: %s: no image takes this from the file yet, so a board of the firmware cannot say it (hw/README.md)' % (
+            b.path, line, what))
+
+
+# ---- the panel -----------------------------------------------------------------------------------------------
+
+ROW = re.compile(r'^\| `\[([a-z ]+)\] ([a-z ]+)` \|(.*)$', re.M)
+
+
+def check_panel(p):
+    """the images are made from this file, so there is no second place to compare it with; what each value rests on is
+    in spec/panel/<panel>.md: one row per line of the file"""
+    where = 'spec/panel/%s.md' % p.name
+    if not os.path.exists(os.path.join(ROOT, where)):
+        fail('HW-SOURCE', '%s: no page %s says where its values come from' % (p.path, where))
+        return
+    found = ROW.findall(read(where))
+    full = any(cell.strip() for _, _, cell in found)        # a published page has the lines without the column of sources
+    rows = [(part, key) for part, key, cell in found if not full or re.fullmatch(r' *\S.*\|', cell)]
+    for part, key in sorted(set(rows)):
+        if rows.count((part, key)) > 1:
+            fail('HW-SOURCE', '%s: two rows for `[%s] %s`' % (where, part, key))
+    want = values.lines(p)
+    for part, key in want:
+        if (part, key) not in rows:
+            fail('HW-SOURCE', '%s: %s has no row `[%s] %s`' % (p.where(part, key), where, part, key))
+    for part, key in rows:
+        if (part, key) not in want:
+            fail('HW-SOURCE', '%s: the row `[%s] %s` is about no line of %s that an image uses' % (where, part, key, p.path))
+
+
+def main(root):
+    global ROOT
+    ROOT = root
+    bad.clear()
+    try:
+        hw = F.Hw(os.path.join(ROOT, 'hw'))
+    except C.ConfError as e:
+        print('HW-FILE    %s\n# hwfiles: the files cannot be compared' % e)
+        return 1
+    for text in F.contact_problems(hw):
+        fail('HW-FILE', 'hw/connectors.conf %s' % text)
+    ours = {'hw/%ss/%s.conf' % (kind, pair[i]) for pair in hw.tested for i, kind in enumerate(('board', 'panel'))}
+    for e in hw.bad:
+        if e.path in ours or e.path.startswith('hw/chips/'):
+            fail('HW-FILE', e)
+        else:
+            print('left out   %s' % e)
+    if gen_hw_readme.main(['--check', ROOT]):
+        fail('HW-DOC', 'hw/README.md')
+    known = target.panels(ROOT)
+    for pn in sorted(known):
+        if pn not in hw.panels and 'hw/panels/%s.conf' % pn not in hw.left_out:
+            fail('HW-FILE', '%s: %s has no file hw/panels/%s.conf' % (target.PANELS, pn, pn))
+        elif pn in hw.panels:
+            check_panel(hw.panels[pn])
+    pairs = 0
+    for (bn, pn), _ in sorted(hw.tested.items()):
+        b, p = hw.boards.get(bn), hw.panels.get(pn)
+        if not b or not p:
+            fail('HW-PAIR', 'hw/tested.conf: %s + %s: no sound file for %s' % (bn, pn, pn if b else bn))
+            continue
+        why = target.why_not(ROOT, bn, pn)
+        if why:
+            fail('HW-PAIR', 'hw/tested.conf: %s + %s: no image can be made: %s' % (bn, pn, why))
+            continue
+        check_board(b)
+        pairs += 1
+    for line in bad:
+        print(line)
+    print('# hwfiles: %d boards, %d panels, %d pairs, %d findings' % (
+        len(hw.boards), len(hw.panels), pairs, len(bad)))
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(os.path.abspath(sys.argv[1])) if len(sys.argv) == 2 else __doc__)

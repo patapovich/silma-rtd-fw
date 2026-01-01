@@ -1,0 +1,66 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: power groups of the RTD2556T with switches of their own (spec/chip/rl6432/power.md "Order"); writer chip/rl6432/chip.c	-	-	-	main	-	-	-
+2	RMW	PC0:0xC00A	0x01	0x01	-	const	group B: digital part in reset	-	-	-	main	PC0.0A	-	-
+3	RMW	P6F:0x6F26	0x01	0x01	-	const	group ADI: digital part in reset	-	-	-	main	P6F.26	-	-
+4	RMW	P6F:0x6F22	0x01	0x01	-	const	group D2: digital part in reset	-	-	-	main	P6F.22	-	-
+5	RMW	P6F:0x6F23	0x01	0x01	-	const	group D3: digital part in reset	-	-	-	main	P6F.23	-	-
+6	RMW	P6F:0x6F20	0x01	0x01	-	const	group D0: digital part in reset	-	-	-	main	P6F.20	-	-
+7	RMW	P6F:0x6F21	0x01	0x01	-	const	group D1: digital part in reset	-	-	-	main	P6F.21	-	-
+8	RMW	PC0:0xC00A	0x10	0x10	-	const	group B: weak switch on, it charges the group	-	-	-	main	PC0.0A	-	-
+9	POLL	PC0:0xC00A	0x40	0x40	250 us	const	group B: weak switch reports on	-	-	-	main	PC0.0A	-	0x13
+10	RMW	PC0:0xC00A	0x20	0x20	-	const	group B: strong switch on	-	-	-	main	PC0.0A	-	-
+11	POLL	PC0:0xC00A	0x80	0x80	250 us	const	group B: strong switch reports on	-	-	-	main	PC0.0A	-	0x13
+12	RMW	P6F:0x6F26	0x10	0x10	-	const	group ADI: weak switch on, it charges the group	-	-	-	main	P6F.26	-	-
+13	POLL	P6F:0x6F26	0x40	0x40	250 us	const	group ADI: weak switch reports on	-	-	-	main	P6F.26	-	0x13
+14	RMW	P6F:0x6F26	0x20	0x20	-	const	group ADI: strong switch on	-	-	-	main	P6F.26	-	-
+15	POLL	P6F:0x6F26	0x80	0x80	250 us	const	group ADI: strong switch reports on	-	-	-	main	P6F.26	-	0x13
+16	RMW	P6F:0x6F22	0x10	0x10	-	const	group D2: weak switch on, it charges the group	-	-	-	main	P6F.22	-	-
+17	POLL	P6F:0x6F22	0x40	0x40	250 us	const	group D2: weak switch reports on	-	-	-	main	P6F.22	-	0x13
+18	RMW	P6F:0x6F22	0x20	0x20	-	const	group D2: strong switch on	-	-	-	main	P6F.22	-	-
+19	POLL	P6F:0x6F22	0x80	0x80	250 us	const	group D2: strong switch reports on	-	-	-	main	P6F.22	-	0x13
+20	RMW	P6F:0x6F23	0x10	0x10	-	const	group D3: weak switch on, it charges the group	-	-	-	main	P6F.23	-	-
+21	POLL	P6F:0x6F23	0x40	0x40	250 us	const	group D3: weak switch reports on	-	-	-	main	P6F.23	-	0x13
+22	RMW	P6F:0x6F23	0x20	0x20	-	const	group D3: strong switch on	-	-	-	main	P6F.23	-	-
+23	POLL	P6F:0x6F23	0x80	0x80	250 us	const	group D3: strong switch reports on	-	-	-	main	P6F.23	-	0x13
+24	RMW	P6F:0x6F20	0x10	0x10	-	const	group D0: weak switch on, it charges the group	-	-	-	main	P6F.20	-	-
+25	POLL	P6F:0x6F20	0x40	0x40	250 us	const	group D0: weak switch reports on	-	-	-	main	P6F.20	-	0x13
+26	RMW	P6F:0x6F20	0x20	0x20	-	const	group D0: strong switch on	-	-	-	main	P6F.20	-	-
+27	POLL	P6F:0x6F20	0x80	0x80	250 us	const	group D0: strong switch reports on	-	-	-	main	P6F.20	-	0x13
+28	RMW	P6F:0x6F21	0x10	0x10	-	const	group D1: weak switch on, it charges the group	-	-	-	main	P6F.21	-	-
+29	POLL	P6F:0x6F21	0x40	0x40	250 us	const	group D1: weak switch reports on	-	-	-	main	P6F.21	-	0x13
+30	RMW	P6F:0x6F21	0x20	0x20	-	const	group D1: strong switch on	-	-	-	main	P6F.21	-	-
+31	POLL	P6F:0x6F21	0x80	0x80	250 us	const	group D1: strong switch reports on	-	-	-	main	P6F.21	-	0x13
+32	RMW	PC0:0xC00A	0x02	0x00	-	const	group B: digital isolation off	-	-	-	main	PC0.0A	-	-
+33	RMW	P6F:0x6F26	0x02	0x00	-	const	group ADI: digital isolation off	-	-	-	main	P6F.26	-	-
+34	RMW	P6F:0x6F22	0x02	0x00	-	const	group D2: digital isolation off	-	-	-	main	P6F.22	-	-
+35	RMW	P6F:0x6F23	0x02	0x00	-	const	group D3: digital isolation off	-	-	-	main	P6F.23	-	-
+36	RMW	P6F:0x6F20	0x02	0x00	-	const	group D0: digital isolation off	-	-	-	main	P6F.20	-	-
+37	RMW	P6F:0x6F21	0x02	0x00	-	const	group D1: digital isolation off	-	-	-	main	P6F.21	-	-
+38	RMW	P00:0x00F0	0x08	0x00	-	const	group B: analog isolation off	-	-	-	main	P00.F0	-	-
+39	RMW	P00:0x00F1	0x4F	0x00	-	const	groups ADI, D0 to D3: analog isolation off	-	-	-	main	P00.F1	-	-
+40	RMW	PC0:0xC00A	0x01	0x00	-	const	group B: digital part runs	-	-	-	main	PC0.0A	-	-
+41	RMW	P6F:0x6F26	0x01	0x00	-	const	group ADI: digital part runs	-	-	-	main	P6F.26	-	-
+42	RMW	P6F:0x6F22	0x01	0x00	-	const	group D2: digital part runs	-	-	-	main	P6F.22	-	-
+43	RMW	P6F:0x6F23	0x01	0x00	-	const	group D3: digital part runs	-	-	-	main	P6F.23	-	-
+44	RMW	P6F:0x6F20	0x01	0x00	-	const	group D0: digital part runs	-	-	-	main	P6F.20	-	-
+45	RMW	P6F:0x6F21	0x01	0x00	-	const	group D1: digital part runs	-	-	-	main	P6F.21	-	-
+46	RMW	P00:0x00F0	0x08	0x08	-	const	group B: analog isolation on	-	-	-	main	P00.F0	-	-
+47	RMW	P00:0x00F1	0x4F	0x4F	-	const	groups ADI, D0 to D3: analog isolation on	-	-	-	main	P00.F1	-	-
+48	RMW	PC0:0xC00A	0x02	0x02	-	const	group B: digital isolation on	-	-	-	main	PC0.0A	-	-
+49	RMW	P6F:0x6F26	0x02	0x02	-	const	group ADI: digital isolation on	-	-	-	main	P6F.26	-	-
+50	RMW	P6F:0x6F21	0x02	0x02	-	const	group D1: digital isolation on	-	-	-	main	P6F.21	-	-
+51	RMW	P6F:0x6F22	0x02	0x02	-	const	group D2: digital isolation on	-	-	-	main	P6F.22	-	-
+52	RMW	P6F:0x6F23	0x02	0x02	-	const	group D3: digital isolation on	-	-	-	main	P6F.23	-	-
+53	RMW	P6F:0x6F20	0x02	0x02	-	const	group D0: digital isolation on	-	-	-	main	P6F.20	-	-
+54	RMW	PC0:0xC00A	0x20	0x00	-	const	group B: strong switch off	-	-	-	main	PC0.0A	-	-
+55	RMW	PC0:0xC00A	0x10	0x00	-	const	group B: weak switch off	-	-	-	main	PC0.0A	-	-
+56	RMW	P6F:0x6F26	0x20	0x00	-	const	group ADI: strong switch off	-	-	-	main	P6F.26	-	-
+57	RMW	P6F:0x6F26	0x10	0x00	-	const	group ADI: weak switch off	-	-	-	main	P6F.26	-	-
+58	RMW	P6F:0x6F21	0x20	0x00	-	const	group D1: strong switch off	-	-	-	main	P6F.21	-	-
+59	RMW	P6F:0x6F21	0x10	0x00	-	const	group D1: weak switch off	-	-	-	main	P6F.21	-	-
+60	RMW	P6F:0x6F22	0x20	0x00	-	const	group D2: strong switch off	-	-	-	main	P6F.22	-	-
+61	RMW	P6F:0x6F22	0x10	0x00	-	const	group D2: weak switch off	-	-	-	main	P6F.22	-	-
+62	RMW	P6F:0x6F23	0x20	0x00	-	const	group D3: strong switch off	-	-	-	main	P6F.23	-	-
+63	RMW	P6F:0x6F23	0x10	0x00	-	const	group D3: weak switch off	-	-	-	main	P6F.23	-	-
+64	RMW	P6F:0x6F20	0x20	0x00	-	const	group D0: strong switch off	-	-	-	main	P6F.20	-	-
+65	RMW	P6F:0x6F20	0x10	0x00	-	const	group D0: weak switch off	-	-	-	main	P6F.20	-	-

@@ -1,0 +1,4 @@
+# Two names for the same bytes of the fixed XDATA on purpose (tools/fixed_map.py, rule OVERLAP): NAME NAME REASON.
+ct_blk ct_res the results are the end of the export block of the core test (ip/core/core_test_dbg.c)
+hr lab_hr LAB images: the receiver block as the sweep and the frame check write it (svc/svc_hdmi_lab.c)
+hr2 ring_hr2 LAB images: the link-quality block as the event ring reads it (svc/svc_hdmi_ring_lab.c)
