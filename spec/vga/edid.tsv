@@ -1,0 +1,22 @@
+# The EDID of the analog input: 128 bytes, no extension block (README.md "DDC and EDID"). What is not named here is the board's
+# HDMI description (spec/board/<board>_edid.tsv): maker, product, year, size of the screen, gamma, colours, frame rates of the
+# range limits. tools/gen_vga_edid.py makes edid.hex and the table of the image from it (make vgaedid).
+# value: a number, str:TEXT, or mode:KEY[ KEY...] = rows of modes.tsv, so that no timing is offered that the input does not know.
+# Every timing named here gets a plan from the mode policy and is found by the mode search: tests/host/test_vga_edid.c.
+path	value	source	meaning
+input	0x08		analog, 0.7 V picture and 0.3 V sync, separate H and V sync only (first scope), no setup level
+features	0xEE		as the HDMI input, and the three sleep states: with H, V or both syncs away the display saves power
+name	str:Silma VGA		monitor name
+extensions	0		the DDC memory of the channel has 128 bytes
+established	mode:640x480_60 800x600_60 1024x768_60		established timings, as the HDMI input
+std.0	mode:1920x1080_60		standard timing 1
+std.1	mode:1600x1200_60		standard timing 2
+std.2	mode:1680x1050_60		standard timing 3
+std.3	mode:1400x1050_60		standard timing 4
+std.4	mode:1280x1024_60		standard timing 5
+std.5	mode:1280x960_60		standard timing 6
+std.6	mode:1440x900_60		standard timing 7
+std.7	mode:1280x800_60		standard timing 8
+dtd.0	mode:2048x1536_60		preferred: the panel's own size with its own short timing. Its blank is the shortest of all for the clamp: OF-VGA-NATIVE
+dtd.1	mode:1920x1200_60_rb		the largest usual size with a normal blank far under the converter's limit
+range_h_min	30		lowest line rate in kHz: 31.5 kHz of the old VGA modes; lower rates are later work

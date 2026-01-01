@@ -1,0 +1,10 @@
+# The key set of each board (build-time choice; spec/keys/README.md). mirror: yes = swap the keys of the two rocker
+# side rows of spec/keys/adc_ladder.tsv (a board option to mirror the rocker; no = the factory
+# orientation). reset: the physical keys of the settings reset hold at power-on, joined by + (- = none; spec/keys/README.md
+# "Settings reset at power-on"). menu: own = the OSD page stream and the menu table are made for this board, its hint line too:
+# the first such row in ip/osd/, another one in variant/<board>/ip/osd/ (spec/osd/README.md "Page stream of a second board");
+# - = the board takes those of the board STANDIN names (board.mk). open: yes = the board's real key set is not known yet (how
+# the keys are read is a separate fact, see note).
+board	keyset	mirror	reset	menu	open	note
+pcb800869	rocker3	yes	press	own	no	the key set is a fact; the AD ladder (ADC1, windows, debounce) is in spec/keys/adc_ladder.tsv; which rocker side is UP: answered by the (the factory orientation was the wrong way round, so mirror = yes). No separate power key known (open fact).
+rtd2556t_97	buttons5	no	menu	own	no	which key gives which code is read from the factory firmware; no key has been pressed under this firmware yet

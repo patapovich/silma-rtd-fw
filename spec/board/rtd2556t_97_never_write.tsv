@@ -1,0 +1,32 @@
+key	target	mask	allowed	rule	reason	check
+PORT.UNUSED	MCU:0xFE00..0xFE48	0xFF	none, except the registers with a row of their own	never written: every port pin without a row of its own stays as the reset left it	what most pins of this board do is not known (spec/board/rtd2556t_97_pins.tsv)	static
+R1.PIN.DDC1_SCL	P10:0x100A	0xFF	none (never written)	never written by Silma	P3.2 must keep its reset function: the HDMI connector's DDC pair	static
+R1.PIN.DDC1_SDA	P10:0x100B	0xFF	none (never written)	never written by Silma	as P3.2	static
+R1.WP	MCU:0xFE19	0x01	0x01 in flash_open only; 0x00 in flash_close only	1 only inside the write window of the flash engine, back to 0 on every path (FL.WINDOW)	P7.1 is the flash's /WP: low, the flash's status register takes no write	static
+R1.WP.PIN	P10:0x1029	0xFF	0x01 in flash_open only; 0x00 in flash_close only	push-pull only inside the write window, else an input as a reset leaves it	as R1.WP; let go, the board holds the pin low	static
+VBUS	-	-	not on this board	-	P3.7 has no known job here; NW-SFR of gate neverwrite still refuses to set it	-
+GA.SUPPLY	MCU:0xFE20	0x01	0x01	only 0x01, by pwr_group_up	P8.0 = 1 is the supply of the chip's power group A; nothing takes it away again but a reset	static
+GA.SUPPLY.PIN	P10:0x1030	0xFF	0x01	only 0x01 (push-pull), by pwr_group_up	as GA.SUPPLY	static
+PANEL	MCU:0xFE12	0x01	0x01 always; 0x00 only by pnl_vcc_on	0x00 only from state OFF of the panel service	P6.2 = 0 switches the panel's supply on: one writer, which has the panel's times (board/rtd2556t_97/panel_profile.c). A reset makes the pin an input and the supply goes off	static
+BL	MCU:0xFE14	0x01	0x01 always; 0x00 only by pnl_bl_on	0x00 only at the end of the panel service's check window: video in sync for 200 ms, the brightness PWM on P6.5	P6.4 = 0 switches the backlight on: one writer, as on the first board (M1A.BL.ON)	static
+BL.PIN	P10:0x1024	0xFF	0x02	only 0x02 (open drain)	P6.4 is never driven high: what pulls it up is not known	static
+PIN.AUDIO	-	-	not on this board	-	no audio output is identified (spec/board/rtd2556t_97_audio.tsv)	-
+PIN.IR	-	-	not on this board	-	no infrared receiver is identified	-
+VBUS.PIN	-	-	not on this board	-	as VBUS	-
+HPD.PIN	P10:0x1033	0xFF	0x02	only 0x02 (open drain)	P8.3 is the hot plug of the HDMI input through an inverting transistor: never push-pull	static
+5V.PIN	-	-	not on this board	-	the +5 V detect of the HDMI input is not identified	-
+PIN38	-	-	not on this board	-	a pin of the first board	-
+LED1.PIN	P10:0x1034	0xFF	0x02	only 0x02 (open drain)	P8.4 sinks the LED's current as under the factory firmware; what hangs on the pin was not measured, so it is never driven high	static
+LED2.PIN	P10:0x1035	0xFF	0x02	only 0x02 (open drain)	P8.5, as LED1.PIN	static
+LED.LEVEL	MCU:0xFE24..0xFE25	0x01	0x00, 0x01	only by the start-up (0x01), gpio_leds and the LED slots (hal/led_soft.h), the Timer2 handler with them	0 lights the LED of P8.4 or P8.5; with the pins open drain (LED1.PIN, LED2.PIN) a 1 only lets go	static
+KEY.PIN	P10:0x100C, P10:0x100D	0xFF	0x03	only 0x03 (key converter)	P3.4 and P3.5 are the two key lines: an input function, and with another one no key press is seen	static
+M1A.CRT0.PINS	-	-	not on this board	-	crt0 writes no pin here: a reset makes P6.2 and P6.4 inputs, and the panel has no supply then	-
+M1A.PIN78	P10:0x1022	0xFF	0x01	only 0x01 (push-pull)	P6.2, the panel's supply switch	static
+M1A.EDPPINS	P10:0x1019, P10:0x101A, P10:0x101B	0xFF	0x06 (0x1019, 0x101A), 0x03 (0x101B)	written only by edptx_pins_init, only these values	AUX P, AUX N and hot plug of the panel; the main link's pins have no function select on this chip	static
+M1A.AMP	-	-	not on this board	-	no amplifier is identified	-
+BL.PWM.PIN	P10:0x1025	0xFF	0x03 by bl_pwm_ready, 0x00 by bl_pwm_end	0x03 (PWM5, push-pull) only with the PWM set up, 0x00 (input) once the backlight and the panel's supply are off	P6.5 is the brightness input of the backlight	static
+M1A.PWM	MCU:0xFF3A..0xFF54	0xFF, 0x0C, 0x0F, 0x20, 0x80, 0xC0	only by the backlight's PWM5 driver (hal/bl_hw.c): FF45 = 0x00 by bl_pwm_ready, the duty FF51 and FF52 by bl_hw_duty, the bits of PWM5 in the shared registers by bl_pwm_ready and bl_pwm_end	read-modify-writes that keep the other channels; FF3A (a watchdog enable is in it), FF3B and the registers of the other channels never	PWM5 is the one channel with a pin on this board; the red LED's PWM0 of the first board has none here	static
+MEM.PLL	P00:0x00F5..0x00FE	0xFF	none (never written)	never written	the clock of the frame memory stays off: the same board exists with a chip that has no such memory (spec/board/rtd2556t_97.md "Frame memory")	static
+MEM.CTRL	P04:0x0400..0x04FF	0xFF	none (never written)	never written	the pads and the controller of the frame memory, as MEM.PLL	static
+MEM.STORE	P05:0x0500..0x05FF	0xFF	0x00 for 0x05E4; every other register of the page none, but the line buffer's own (0x05B7..0x05B9, 0x05BC..0x05BF, 0x05CD..0x05D0, 0x05F2)	the line buffer's registers by the scaler, 0x05E4 only 0x00, the others never	the places, the count and the freeze of whole frames in the memory: without them the page is a line buffer, as on the first board's chip, which has no memory	static
+M1B.HPD	MCU:0xFE23	0x01	0x00 and 0x01 by board_hdmi_hpd	written by board_hdmi_hpd only	0 = the source sees a display	static

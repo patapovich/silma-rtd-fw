@@ -1,0 +1,36 @@
+# CEC messages the display knows as a TV (spec/cec/README.md "The display as a TV"); lib/cec_words.h is generated from it (make consts).
+name	value	unit	source	meaning
+view_image	0x04	-	(CEC message table)	Image View On: a source wants its picture seen
+view_text	0x0D	-	(CEC message table)	Text View On: the same, and menus go away
+standby	0x36	-	(CEC message table)	Standby: to one device or to all
+abort_reply	0x00	-	(CEC message table)	Feature Abort: opcode refused, reason
+menu_lang	0x32	-	(CEC message table)	Set Menu Language: three letters, to all
+give_osd_name	0x46	-	(CEC message table)	Give OSD Name
+osd_name	0x47	-	(CEC message table)	Set OSD Name: up to 14 letters
+active_source	0x82	-	(CEC message table)	Active Source: physical address, to all
+give_phys	0x83	-	(CEC message table)	Give Physical Address
+phys	0x84	-	(CEC message table)	Report Physical Address: address, device type, to all
+menu_status	0x8E	-	(CEC message table)	Menu Status
+give_power	0x8F	-	(CEC message table)	Give Device Power Status
+power	0x90	-	(CEC message table)	Report Power Status
+get_menu_lang	0x91	-	(CEC message table)	Get Menu Language
+inactive_source	0x9D	-	(CEC message table)	Inactive Source
+version	0x9E	-	(CEC message table)	CEC Version
+get_version	0x9F	-	(CEC message table)	Get CEC Version
+abort	0xFF	-	(CEC message table)	Abort: the test message that is always refused
+to_all_first	0x80	-	(CEC message table: Routing Change 80 to Device Vendor ID 87 go to all, but for Give Physical Address 83)	first opcode of the block that is only sent to all
+to_all_last	0x87	-	(as to_all_first)	last opcode of that block
+version_14	0x05	-	(CEC operand CEC Version)	CEC version 1.4
+type_tv	0x00	-	(CEC operand Device Type)	device type TV
+power_lit	0x00	-	(CEC operand Power Status)	on
+power_standby	0x01	-	(CEC operand Power Status)	standby
+power_to_on	0x02	-	(CEC operand Power Status)	on its way from standby to on
+power_to_standby	0x03	-	(CEC operand Power Status)	on its way from on to standby
+why_opcode	0x00	-	(CEC operand Abort Reason)	unrecognized opcode
+why_refused	0x04	-	(CEC operand Abort Reason)	refused
+addr_tv	0	-	(CEC logical addresses)	logical address of a TV
+addr_free	14	-	(CEC logical addresses: a second TV takes the free one)	taken when another device answers at the address of the TV
+path_mask	0xF0	-	(CEC physical address A.B.C.D, four bits each)	first digit of a physical address: the input of the TV
+path_input	0x10	-	(the HDMI input is 1.0.0.0: hdmi_phys_a of spec/board/pcb800869_edid.tsv; tests/host/test_cec_tv.c compares the two)	first digit of every source at the HDMI input
+claim_tries	2	-	(one try can fail on a disturbed line; every try costs 30 ms at the start)	tries of the poll that asks if an address is taken
+claim_wait	100	-	(key samples of 10 ms: 1 s)	wait before the next poll when the line was held or disturbed

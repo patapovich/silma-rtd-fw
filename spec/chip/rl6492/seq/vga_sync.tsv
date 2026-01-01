@@ -1,0 +1,34 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: sync processor of the analog input (spec/vga/README.md); writer ip/vga/vga_sync.c	images with an analog input only; needs the input group supply and the clock P40.06 = 0x1D of every image	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	table vga_sync_on: the processor and the H trigger on, syncs from the pins	-	-	-	main	-	-	-
+3	RMW	P00:0x00C7	0x04	0x00	-	const	VGA_ADC_VOLT.save = 0: with the bit set no edge is seen	set after reset	-	-	main	P00.C7.save	-	-
+4	W	P00:0x00F4	-	0xE9	-	const	VGA_HS_TRIG: on, positive, second set of levels, rising 2.0 V, falling 1.0 V	levels are not measured on this chip (BENCH-PLAN of the board bring-up)	-	-	main	P00.F4	-	-
+5	RMW	P00:0x0047	0xFC	0x00	-	const	VGA_SYNC_SEL: clock on, no type run, no split, H from the pin	bit 7 is set after reset	-	-	main	P00.47	-	-
+6	W	P00:0x0048	-	0x10	-	const	VGA_SYNC_OUT: H output on, nothing inverted, no coast	the coast is for composite syncs	-	-	main	P00.48	-	-
+7	RMW	P00:0x0049	0xF4	0x04	-	const	VGA_SYNC_PATH: raw syncs, the measure takes the processed H	-	-	-	main	P00.49	-	-
+8	NOTE	-	-	-	-	const	verb vga_sync_on, the port registers	-	-	-	main	-	-	-
+9	PORT	P00:0x005C/0x005D[09]	-	0x02	-	const	VGA_SYNC_DEBOUNCE.len = 2 clocks	-	-	-	main	P00.5D[09]	-	-
+10	PORT	P00:0x005C/0x005D[19]	-	0xC2	-	const	VGA_SYNC_DETECT: edge detectors on, debounce 2 clocks	-	-	-	main	P00.5D[19]	-	-
+11	PORT	P00:0x005C/0x005D[04]	-	0x02	-	const	VGA_CLAMP_EDGE: clamp counted from the trailing edge of H	-	-	-	main	P00.5D[04]	-	-
+12	PORT	P00:0x005C/0x005D[05]	-	0x01	-	const	VGA_CLAMP_MASK: no mask	-	-	-	main	P00.5D[05]	-	-
+13	PORT	P00:0x005C/0x005D[07]	-	0x21	-	const	VGA_COAST_LINES: 2 lines before, 1 behind	0x11 once the mode is known	-	-	main	P00.5D[07]	-	-
+14	PORT	P00:0x005C/0x005D[08]	-	0x00	-	const	VGA_SYNC_WINDOW: window of 6 clocks	-	-	-	main	P00.5D[08]	-	-
+15	PORT	P00:0x005C/0x005D[18]	-	0x08	-	const	VGA_SYNC_MEAS_SEL.window_hs = 1: the measured H comes from the window	the factory sets bit 6 too, which the layout calls reserved: left as it is	-	-	main	P00.5D[18]	-	-
+16	PORT	P00:0x005C/0x005D[06]	-	0x30	-	const	VGA_CLAMP_CTRL: clamp to the converter on	-	-	-	main	P00.5D[06]	-	-
+17	NOTE	-	-	-	-	const	verb vga_sync_look: one look for edges, five in a row for an H sync	-	-	-	main	-	-	-
+18	RMW	P00:0x005B	0x80	0x80	-	const	VGA_SYNC_SEEN.hs: write 1 clears	read again 300 us later or more	-	-	main	P00.5B.hs	-	-
+19	NOTE	-	-	-	-	const	verb vga_sync_stable: the stable measure	-	-	-	main	-	-	-
+20	RMW	P00:0x0048	0x08	-	-	derived	VGA_SYNC_OUT.raw_inv: the second try with H inverted	-	-	-	main	P00.48.raw_inv	inv	-
+21	RMW	P00:0x004F	0x01	0x00	-	const	VGA_SYNC_STABLE.run = 0: clears the measure	-	-	-	main	P00.4F.run	-	-
+22	RMW	P00:0x004F	0x01	0x01	-	const	VGA_SYNC_STABLE.run = 1	-	-	-	main	P00.4F.run	-	-
+23	CHECK	P00:0x004F	0x80	0x80	12 ms	const	VGA_SYNC_STABLE.stable within 12 ms	-	-	-	main	P00.4F.stable	-	-
+24	RMW	P00:0x004F	0x02	0x02	-	const	VGA_SYNC_STABLE.pop: period and high time latched	-	-	-	main	P00.4F.pop	-	-
+25	NOTE	-	-	-	-	const	verb vga_sync_type_start: which kind of sync	-	-	-	main	-	-	-
+26	RMW	P00:0x005B	0x03	0x03	-	const	VGA_SYNC_SEEN.vs_level_sel = SET_LEVEL	the W1C bits of the byte are written 0	-	-	main	P00.5B.vs_level_sel	-	-
+27	W	P00:0x004D	-	-	-	derived	VGA_SYNC_VS_LEVEL_L: a third of the period, high bits in P00.4C	-	-	-	main	P00.4D	level	-
+28	RMW	P00:0x004F	0x01	0x00	-	const	VGA_SYNC_STABLE.run = 0	-	-	-	main	P00.4F.run	-	-
+29	RMW	P00:0x0047	0x60	0x00	-	const	VGA_SYNC_SEL: detection off, no split	-	-	-	main	P00.47	-	-
+30	RMW	P00:0x0047	0x40	0x40	-	const	VGA_SYNC_SEL.type_run = 1	stays 1: the stable measure and the change flags run on with it	-	-	main	P00.47.type_run	-	-
+31	CHECK	P00:0x004C	0x80	0x80	120 ms	const	VGA_SYNC_TYPE.ready within 120 ms	type SEPARATE goes on	-	-	main	P00.4C.ready	-	-
+32	NOTE	-	-	-	-	const	table vga_sync_off	-	-	-	main	-	-	-
+33	RMW	P00:0x0047	0xC0	0x80	-	const	VGA_SYNC_SEL: detection off, clock stopped	as after reset	-	-	main	P00.47	-	-
