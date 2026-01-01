@@ -1,0 +1,64 @@
+# What the colour look (spec/first.md "The colour look") writes besides the rows of writes.tsv, writes_core.tsv, writes_look.tsv and writes_link.tsv, in the same form.
+# No row lets the backlight on. The picture is one plain colour at a time, made by the chip itself.
+chip	target	values	reason
+rl6432	P00:0x0003	08	display V sync flag, write 1 to clear
+rl6432	P00:0x0028	A3 20	display timing: runs free with the background colour, and its reset value
+rl6432	P00:0x002A,0x002B	-	display timing port: index and data from the table co_dtg (tests/host/test_first.py compares it with the panel's numbers)
+rl6432	P00:0x002F	-	display timing double buffer off (bits 7:6, the rest as read)
+rl6432	P00:0x0044	-	show the measured V total (bit 7, the rest as read)
+rl6432	P00:0x006A	00	display dither off
+rl6432	P00:0x006C	-	background colour port access (bit 5, the rest as read)
+rl6432	P00:0x006D	-	background colour from the table co_colour, low bits 0
+rl6432	P01:0x01BF	3B	display PLL: M + 2 = 61
+rl6432	P01:0x01C0	00	display PLL: N = 2, output divider 1
+rl6432	P01:0x01C1	7B	display PLL loop, as the factory firmware has it
+rl6432	P01:0x01C2	-	display PLL power, watchdog set (bits 5 and 0, the rest as read)
+rl6432	P01:0x01C3	-	display PLL VCO mode, calibration bypassed (bits 7:2, the rest as read)
+rl6432	P01:0x01C4	17	display clock 1952 / 32768 below the PLL
+rl6432	P01:0x01C5	A0	display clock 1952 / 32768 below the PLL
+rl6432	P01:0x01C6	-	display clock: no spread, apply the offset (bits 7:2, the rest as read)
+rl6432	P01:0x01CA	-	display clock: offset on, off (bits 1:0, the rest as read)
+rl6432	P01:0x01D8	-	display PLL from the crystal (bit 1, the rest as read)
+rl6432	P01:0x01D9	80	display PLL: a write of N applies M and N
+rl6432	P01:0x01DA	-	pixel clock divider 1 (bits 1:0, the rest as read)
+rl6432	P36:0x362C	00 08	display CRC off, on
+rl6432	P9C:0x9CA1	-	MSA and pixel generator reset (bits 7 and 6, the rest as read)
+rl6432	P9C:0x9CA4	FF	FIFO flags, write 1 to clear
+rl6432	P9C:0x9CA8	-	M / N mode and its load bit (bits 7:6, the rest as read)
+rl6432	P9C:0x9CA9	00	Mvid of 205.343 MHz at 2.7 Gb/s: 006159
+rl6432	P9C:0x9CAA	61	Mvid
+rl6432	P9C:0x9CAB	59	Mvid
+rl6432	P9C:0x9CAC	00	Nvid 008000
+rl6432	P9C:0x9CAD	80	Nvid
+rl6432	P9C:0x9CAE	00	Nvid
+rl6432	P9C:0x9CB4	-	MSA load bit (bits 7:6, the rest as read)
+rl6432	P9C:0x9CB5	-	MSA: RGB, 8 bits a colour (bits 7:5 and 2:1, the rest as read)
+rl6432	P9C:0x9CB6	-	MSA: MISC1 0 (bits 7 and 2:0, the rest as read)
+rl6432	P9C:0x9CB7	08	MSA H total 2208
+rl6432	P9C:0x9CB8	A0	MSA H total
+rl6432	P9C:0x9CB9	00	MSA H start 48
+rl6432	P9C:0x9CBA	30	MSA H start
+rl6432	P9C:0x9CBB	08	MSA H width 2048
+rl6432	P9C:0x9CBC	00	MSA H width
+rl6432	P9C:0x9CBD	00	MSA H sync 4
+rl6432	P9C:0x9CBE	04	MSA H sync
+rl6432	P9C:0x9CBF	06	MSA V total 1550
+rl6432	P9C:0x9CC0	0E	MSA V total
+rl6432	P9C:0x9CC1	00	MSA V start 6
+rl6432	P9C:0x9CC2	06	MSA V start
+rl6432	P9C:0x9CC3	06	MSA V height 1536
+rl6432	P9C:0x9CC4	00	MSA V height
+rl6432	P9C:0x9CC5	00	MSA V sync 2
+rl6432	P9C:0x9CC6	02	MSA V sync
+rl6432	P9C:0x9CCA	06	data symbols a line and lane: 1536
+rl6432	P9C:0x9CCB	00	data symbols a line and lane
+rl6432	P9C:0x9CCC	20	transfer unit 32
+rl6432	P9C:0x9CCD	12	valid symbols of a transfer unit: 18 and 2 / 8
+rl6432	P9C:0x9CCE	02	valid symbols of a transfer unit
+rl6432	P9C:0x9CD3	-	hardware H delay off, on (bit 7, the rest as read)
+rl6432	P9C:0x9CC9	-	framing of the main link on (bit 0, the rest as read)
+rl6432	P9C:0x9CD4	00	end of the secondary data, 16
+rl6432	P9C:0x9CD5	10	end of the secondary data, 16
+rl6432	P9C:0x9CD7	-	CTS FIFO reset, run (bit 2, the rest as read)
+rl6432	P9C:0x9CD9	-	one stream (bits 3:2, the rest as read)
+rl6432	P9C:0x9CF3	-	M / N from the firmware (bit 0, the rest as read)
