@@ -1,0 +1,33 @@
+# MCCS VCP codes Silma answers (spec/ddcci/README.md). setting = the name in spec/settings/values.tsv (value + range
+# from there), or a fixed / computed source. access rw = Get and Set, ro = Get only (a Set is ignored). Any other code:
+# Get VCP reply rc = 01 (unsupported). tools/gen_settings.py makes the code table; the capabilities string lists these.
+# codes: for a list of choices, the MCCS code of each stored value 0 .. max (hex); Get gives the code, Set takes only these codes
+# (another one is ignored), the capabilities string names them. - = the value itself. A code with a + stands for the value max + 1, which
+# only the images of the kind colour have.
+# image: all = every image, audio = only the images with the audio output (lib/audio_image.h SILMA_AUDIO_OUT): another image answers unsupported and does not list the code;
+# colour = only the images with the user colours (lib/colour_image.h SILMA_COLOUR_USER), README.md "User colours": a code
+# without a row of values.tsv here has code of its own (svc/svc_ddcci.c, svc/svc_vcp.c). access wo = Set only, Get answers unsupported.
+# hdmi = only the images whose one input is HDMI (lib/input_image.h SILMA_HDMI_ONLY; README.md "Input"); dp = only those with the DP receiver:
+# a list without a stored setting, served by svc/svc_ddcci.c. A code may have one row of each of these two kinds.
+vcp	name	access	setting	max	source	codes	image
+0x08	restore colour defaults	wo	(preset Neutral, user colours cleared)	1	MCCS 2.2 (any value but 0)	-	colour
+0x0B	colour temperature increment	ro	(mtx_temp_inc)	100	MCCS 2.2; spec/colour/matrices.tsv mtx_temp_inc	-	colour
+0x0C	colour temperature request	rw	colour_temp	70	MCCS 2.2 (3000 K + value x increment); spec/colour/matrices.tsv mtx_temp_*	-	colour
+0x10	luminance (brightness)	rw	brightness	100	MCCS 2.2; BLD.DDC	-	all
+0x12	contrast	rw	contrast	100	MCCS 2.2	-	all
+0x14	colour preset	rw	colour	4	MCCS 2.2 (select colour preset: 02 display native, 05 6500 K, 04 5000 K, 08 9300 K, 01 sRGB, 0B user 1)	02 05 04 08 01 +0B	all
+0x16	video gain red	rw	gain_red	255	MCCS 2.2	-	colour
+0x18	video gain green	rw	gain_green	255	MCCS 2.2	-	colour
+0x1A	video gain blue	rw	gain_blue	255	MCCS 2.2	-	colour
+0x60	input source	rw	input	0	MCCS 2.2 (input select: 11 HDMI 1)	11	hdmi
+0x60	input source	rw	(input select)	1	MCCS 2.2 (input select: 11 HDMI 1, 0F DisplayPort 1); the USB-C input is 0F, the signal it carries (MCCS has no code for the plug); the order = SVC_NAMED_* of svc/svc.h	11 0F	dp
+0x62	audio speaker volume	rw	volume	100	MCCS 2.2; spec/audio/README.md C1, S7; a Set above the maximum is ignored, not clamped (a host that means "mute" or "fixed" by a high code must not get full volume)	-	audio
+0x6C	video black level red	rw	black_red	254	MCCS 2.2; spec/colour/contrast.tsv black_zero	-	colour
+0x6E	video black level green	rw	black_green	254	MCCS 2.2; spec/colour/contrast.tsv black_zero	-	colour
+0x70	video black level blue	rw	black_blue	254	MCCS 2.2; spec/colour/contrast.tsv black_zero	-	colour
+0x72	gamma	rw	(setting gamma)	0	MCCS 2.2 (low byte 00: absolute, high byte gamma x 100 - 100; 05: no gamma correction); spec/colour/curves.tsv gamma_choice_*	-	colour
+0x8A	colour saturation	rw	saturation	100	MCCS 2.2; spec/colour/matrices.tsv mtx_sh_*	-	colour
+0x8D	audio mute	rw	audio_mute	1	MCCS 2.2 (01 mute, 02 unmute); spec/audio/README.md S7	02 01	audio
+0x90	hue	rw	hue	100	MCCS 2.2; spec/colour/matrices.tsv mtx_sh_*	-	colour
+0xD6	power mode	ro	(01 picture on, 04 power saving)	5	MCCS 2.2 (DPM states 01-05); (no power key: report only)	-	all
+0xDF	VCP version	ro	(0x0202)	0	MCCS 2.2 (version 2.2)	-	all

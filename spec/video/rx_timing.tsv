@@ -1,0 +1,20 @@
+name	value	unit	meaning
+lq_poll	100	ms	poll period of the CH0 character-error update flag (the link-quality proxy) in RX_ACTIVE
+lq_window	1000	ms	link-quality window: PHY and bit-error counts are read and the class is judged once per window
+lq_quiet_bound	3000	ms	level-2 re-set (EV_IN_QUIET .. EV_IN_SHOW) bound; past it the input counts as lost
+lq_proxy_rearm_max	3	-	failed proxy re-arms (CED counting off and on) before the proxy is disabled for the link
+meas_settle	3000	ms	RXS_MEASURE settle window: no RX_SAME_NEEDED equal results this long after the measure start -> measure fail (E_MEAS, HR 50-55: step RXM_POLL, result 0 = unsettled), the loss path
+glitch_escalate	1000	ms	no plan-matching frame this long after the first bad frame (clock stable): re-measure (EV_IN_LOST reason timing)
+glitch_nok_fast	2	frames	good frames matching the stored plan before EV_IN_RESUME at an input of glitch_nok_edge Hz or more
+glitch_nok_slow	1	frames	good frames matching the stored plan before EV_IN_RESUME below glitch_nok_edge Hz
+glitch_nok_edge	48	Hz	input frame-rate edge between glitch_nok_slow and glitch_nok_fast
+glitch_clean_tries	3	-	fault clears of the glitch return that wait for one clean input frame; then the same-plan fast path
+glitch_rate_max	6	-	glitches inside glitch_rate_window above which the HR2 source-unstable flag is set (export only)
+glitch_rate_window	60	s	window of the glitch rate count
+pop_agree	3	-	consecutive counting off-line pops that agree on another timing = a timing change; fewer = a glitch
+pop_clk_tol_shift	6	-	a counting pop: H total x line rate inside the detector clock count +- (count >> this)
+rx_sync_invert_h	0	-	H sync invert the receiver sets before the measure (1 = invert)
+rx_sync_invert_v	0	-	V sync invert the receiver sets before the measure (1 = invert)
+pkt_watch	130	ms	period of the packet watch (AVI / GCP flags, AV mute) in RX_ACTIVE; a DVI input reads the HDMI flag only
+avmute_clear_checks	2	-	packet-watch checks with AV mute clear before the mute ends (EV_IN_AVMUTE)
+hdr_keep	2000	ms	time without a DRM InfoFrame after which the input is SDR again

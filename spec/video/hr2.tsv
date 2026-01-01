@@ -1,0 +1,73 @@
+# HR2 block: glitch and link-quality detail (DEBUG builds, XDATA DB00-DB3F; export only, the firmware takes no
+# decision from it; the debug slave refuses pokes there: spec/debug_poke_allow.tsv PO.NO.HR). Offsets from DB00 and the
+# bit values of the flag bytes. 25-38 = the learning export (zero until learning runs). svc/hr2.h is generated (tools/gen_consts.py).
+name	value	unit	meaning
+size	0x40	-	bytes of the block
+tag	0x00	-	2 bytes: the block tag TAG_HI TAG_LO
+tag_hi	0x48	-	first tag byte, ASCII H
+tag_lo	0x32	-	second tag byte, ASCII 2
+glitches	0x02	-	16-bit: glitches since boot (RX_GLITCH entries)
+glitches_60s	0x04	-	8-bit: glitches in the last 60 s (rate check window)
+flags	0x05	-	FLAG_* bits of the glitch class
+flag_in_glitch	0x01	-	flags bit: the receiver is in RX_GLITCH
+flag_unstable	0x02	-	flags bit: source unstable (more glitches a minute than the rate limit)
+flag_fast	0x04	-	flags bit: the last glitch returned on the fast path (0 = escalated)
+flag_clk_lost	0x08	-	flags bit: the clock was lost during a glitch
+flag_bad	0x10	-	flags bit: a glitch while the link class was BAD
+flag_armed	0x20	-	flags bit: the last glitch entry came after svc_disp armed its faults (EV_DISP_ARMED); 0 = during the set-up or return tune (HR_DISP t_show is the first picture only, it cannot tell)
+black_ms	0x06	-	16-bit: black time of the last glitch in ms
+black_max_ms	0x08	-	16-bit: longest glitch black time in ms
+bad_v_period	0x0A	-	16-bit: V period of the last bad timing
+bad_v_height	0x0C	-	16-bit: V height of the last bad timing
+bad_h_width	0x0E	-	16-bit: H width of the last bad timing
+range_flags	0x10	-	the last on-line measure over-range flags (MEAS_ONLINE_IRQ_RANGE)
+nok	0x11	-	good frames needed (N_ok) at the last glitch return
+proxy	0x12	-	CED proxy: polls of the last window with the CH0 update flag set
+bad_windows	0x13	-	consecutive windows with the proxy at or above its bad count
+ced_bytes	0x14	-	3 bytes: the last character-error bytes CH0, CH1, CH2 (HDMIRX_CED_CH0 .. CH2)
+class	0x17	-	link class (lib/link_quality class codes) with the CLASS_* bits
+class_paused	0x40	-	class bit: counters paused for the host reader
+class_suspended	0x80	-	class bit: the monitor is suspended (glitch or quiet input)
+reason	0x18	-	REASON_* bits of the class
+reason_phy	0x01	-	reason bit: PHY error rate; never set: the PHY lane counts are not a link-quality metric, the bit stays free in the layout
+reason_bed	0x02	-	reason bit: MAC bit-error rate
+reason_proxy	0x04	-	reason bit: CED proxy
+ber_timers	0x19	-	2 bytes: read-back of RXPHY_DCDR_TIMER0, RXPHY_DCDR_TIMER1
+clear_trial	0x1B	-	CLEAR_* bits of the CH0 flag re-arm in the current counting span (svc_hdmi_lq; zero at every monitor start)
+clear_ok	0x01	-	clear_trial bit: a re-arm was seen clearing the CH0 flag in this span
+clear_proxy_off	0x80	-	clear_trial bit: the proxy is disabled for this span (until the next monitor start)
+bl_shadow	0x1C	-	backlight shadow of the panel service: 1 = last wrote on, 0 = off (the pin reads the same in both states)
+bl_off_writes	0x1D	-	16-bit: backlight-off writes since boot (the soak checks it does not move)
+trigger	0x1F	-	TRIG_* code of the trigger of the last glitch entry (svc_hdmi_glitch_enter)
+trig_meas_error	0x01	-	trigger code: the watch pop carried a measure error flag (MEASURE_WATCH_ERROR)
+trig_meas_idle	0x02	-	trigger code: no off-line measure was running (MEASURE_WATCH_IDLE) or it gave no result for MEASURE_WAIT_MS
+trig_not_counting	0x03	-	trigger code: a pop that does not count (video_timing_counting false)
+trig_other_timing	0x04	-	trigger code: one counting pop on another timing, fewer than POP_AGREE (POP_WAIT)
+trig_range	0x05	-	trigger code: a new on-line over-range flag bit
+trig_scaler_fault	0x06	-	trigger code: a scaler fault flag after the picture was shown
+trig_watchdog	0x07	-	trigger code: the display watchdog tripped after the picture was shown
+trig_format	0x08	-	trigger code: the AVI format (colour format, picture aspect, RGB range or pixel repetition) changed while the clock was stable
+trig_packet	0x09	-	trigger code: the AVI or GCP packet stopped arriving or changed while the clock was stable
+bad_h_period	0x20	-	16-bit: H period of the pop at the last glitch entry (measure clock counts)
+bad_h_total	0x22	-	16-bit: H total of the pop at the last glitch entry
+bad_polarity	0x24	-	polarity bits of the pop at the last glitch entry (VIDEO_*SYNC_POSITIVE)
+learn_state	0x25	-	LEARN_* state of the CDR / EQ learning
+learn_idle	0x00	-	learning state: idle
+learn_cached	0x01	-	learning state: trying the cached knobs of this rate row
+learn_search	0x02	-	learning state: searching the knob grid
+learn_done	0x03	-	learning state: done, the pick is applied
+learn_refused_arm	0x04	-	learning state: refused, a LAB sweep is armed
+learn_off_option	0x05	-	learning state: off by the options record
+learn_off_lab	0x06	-	learning state: off by the LAB learning switch command
+learn_score	0x27	-	score of the pick, log2 of the score (learn_score())
+cache_hits	0x2A	-	8-bit, saturating: learning cache hits since boot
+cache_misses	0x2B	-	8-bit, saturating: learning cache misses since boot
+cache_entries	0x2C	-	valid entries of the learning cache
+learn_row	0x2F	-	rate row id and CDR path of the last search (row in bits 6:0, path in bit 7)
+learn_row_path	0x80	-	learn_row bit: the last search ran on the analog CDR path
+score_map	0x30	-	9 bytes 30-38: score (log2) of the 3 x 3 knob grid of the last search, row by row
+susp_phy_errs	0x39	-	16-bit: PHY error count sum read during the last suspension
+susp_bed	0x3B	-	MAC bit-error data errors during the last suspension
+susp_proxy	0x3C	-	proxy polls with the CH0 flag set during the last suspension
+susp_len	0x3D	-	length of the last suspension in 100 ms units, saturating
+avmute_count	0x3E	-	8-bit, saturating: AV mute entries (EV_IN_AVMUTE, mute start) since boot

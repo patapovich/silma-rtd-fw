@@ -1,0 +1,3 @@
+# Numbers of the infrared decoder that belong to no protocol (spec/ir/README.md); tools/gen_ir.py reads them.
+name	value	source	meaning
+sample_clocks	286		crystal clocks of one sample: the factory divider 0x011D + 1

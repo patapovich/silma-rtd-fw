@@ -1,0 +1,19 @@
+# AVI InfoFrame fields the receiver service reads (CTA-861 AVI InfoFrame, data bytes 1-5 as ip/hdmi_rx reads them,
+# index 0 = data byte 1). svc/avi_fields.h is generated from it (tools/gen_consts.py); svc/svc_hdmi.c and svc/svc_hdmi_glitch.c use them.
+name	value	unit	meaning
+colour_byte	0	-	index of the byte with the colour format field in the bytes read
+colour_mask	0x60	-	colour format field (Y2 bit 7 stays 0 for RGB, 4:2:2 and 4:4:4)
+colour_rgb	0x00	-	colour format value RGB inside colour_mask
+repeat_byte	4	-	index of the byte with the pixel repetition field in the bytes read
+repeat_mask	0x0F	-	pixel repetition field: the repetition factor minus one
+pic_byte	1	-	index of the byte with the picture aspect field in the bytes read (design:aspect)
+pic_mask	0x30	-	picture aspect field
+pic_4_3	0x10	-	picture aspect value 4:3 inside pic_mask
+pic_16_9	0x20	-	picture aspect value 16:9 inside pic_mask (00 = no data, 11 = reserved: both taken as not sent)
+quant_byte	2	-	index of the byte with the RGB quantization range field in the bytes read (design:range)
+quant_mask	0x0C	-	RGB quantization range field
+quant_limited	0x04	-	quantization value limited range (16-235) inside quant_mask
+quant_full	0x08	-	quantization value full range (0-255) inside quant_mask (00 = default by the video format, 11 = reserved: both taken as not sent)
+vic_byte	3	-	index of the byte with the VIC in the bytes read (design:range)
+vic_it	0	-	VIC value of a timing outside the CTA-861 table: default RGB range full
+vic_vga	1	-	the one CTA-861 VIC whose default RGB range is full; every other VIC defaults to limited

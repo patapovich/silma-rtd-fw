@@ -1,0 +1,25 @@
+# PCB800869 audio description (milestone MA, design:audio): which audio modules this board links and the board
+# facts they need. Facts of the chip: spec/audio/README.md. tools/gen_edid.py makes
+# board/pcb800869/edid_feat.c (the audio blocks of the EDID) from the row edid_audio; tools/gen_audio_cfg.py makes
+# board/pcb800869/audio_cfg.h (kind of output, amp release, stage times) from outputs, amp_release, dac_*_ms and
+# mute_ramp_max_ms. The pins and the amp hook are code: board/pcb800869/audio_out.c. Every image but LAB links the
+# output; it is off until the setting Audio (or the DEBUG command C5 48), and the amp stays muted.
+# Columns: item, value, unit, meaning.
+item	value	unit	meaning
+inputs	hdmi0,typec0	-	audio follows the selected video input (the DP input with M4)
+outputs	dac_speaker,dac_headphone	-	pins 72 / 73 speaker out L / R, 74 / 75 headphone out L / R, 71 DAC reference (spec/audio/README.md A18)
+speaker_amp	sp_out_2x2w	-	2 x 2 W speaker connector SP OUT behind an amplifier; no speakers on the bench board
+amp_part	unknown	-	part number not known (OF-AUD-AMP)
+amp_mute_pin	81	-	pin 81 (MCU pin register FE24, open drain), 1 = muted, reset 1; the stock firmware drives it only on mute / unmute
+amp_mute_level	1	-	level of a muted amp; the safe state at reset, in safe mode and on every fault path
+amp_unmute_pattern	0,1,0	5us	stock release pattern (ends 0); kept as data until the amp part is known (OF-AUD-AMP)
+amp_release	forbidden	-	no image releases the amp mute until the user allows it (no speakers on SP OUT)
+jack_detect	none	-	the factory firmware reads no candidate pin (24, 80, 82, 88, 91); a wire from the jack to one of them is not ruled out (OF-AUD-JACK)
+dac_charge_ms	100	ms	DAC start: initial to charge (A16)
+dac_depop_ms	500	ms	DAC start: charge to depop, output drivers on (A16)
+dac_normal_ms	100	ms	DAC start: depop to normal, DAC ready (A16)
+mute_ramp_max_ms	400	ms	longest wait for the DVC ramp down before the mute counts as done (O4)
+vol_max	100	%	cap of the volume (the DVC target at 100 = full scale, C1)
+vol_default	50	%	default of the stock settings table
+edid_audio	lpcm_2ch_32_44_48_16_20_24	-	short audio descriptor of the EDID audio block (09 07 07, speaker block 01), served while the setting Audio is On (spec/audio/README.md S10), or after the DEBUG command C5 48 03 01
+i2s_spdif	none	-	pins 45 / 46 (I2S SD0 / SPDIF0, SD1 / SPDIF1 alternates) drive the LEDs: no digital audio output (A19); not changed

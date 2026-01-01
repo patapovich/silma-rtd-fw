@@ -1,0 +1,10 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	verb measure_start: the capture input front of the RL6432	rx_measure steps 5-14 for this chip; its step 6 is left out: P31.0C stays as it comes up (70), with 00 the flags of the V sync P00.03 stay 0	-	-	main	-	-	-
+2	W	P31:0x3100	-	0x50	-	const	SCALER_FMTCONV_IN_SEL: format-conversion input 5, the HDMI receiver of page 71	-	-	-	main	P31.00	-	-
+3	W	P00:0x0010	-	0x0D	-	const	SCALER_CAP_INPUT_CTRL: capture input 3, digital mode off, capture running	bit 1 = 1 gives another picture and the flag P00.02 = 40	-	-	main	P00.10	-	-
+4	W	P31:0x31C0	-	0x00	-	const	SCALER_DBUF_CTRL: no double buffer triggers	-	-	-	main	P31.C0	-	-
+5	W	P00:0x0012	-	0x00	-	const	SCALER_CAP_DELAY_CTRL: no delay	-	-	-	main	P00.12	-	-
+6	W	P00:0x0011	-	0x00	-	const	SCALER_CAP_SYNC_INV: no signal inverted	-	-	-	main	P00.11	-	-
+7	W	P00:0x001E	-	0x00	-	const	SCALER_CAP_HV_DELAY: no delay, high bits	-	-	-	main	P00.1E	-	-
+8	W	P00:0x001D	-	0x00	-	const	SCALER_CAP_HS_DELAY: no delay	-	-	-	main	P00.1D	-	-
+9	W	P00:0x001C	-	0x00	-	const	SCALER_CAP_VS_DELAY: no delay	-	-	-	main	P00.1C	-	-
