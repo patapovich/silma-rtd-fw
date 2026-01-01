@@ -1,0 +1,15 @@
+# Hint line of the menu card per key set and menu state (spec/keys/README.md "Hint line"). Words are short English;
+# arrows are glyph names in braces ({up} {down} {left} {right}) that the design tool and the firmware generator map to
+# their glyphs. text_short: the form for narrow panels. state: list (a row is selected) or edit (a value is changed).
+# text - : the key set never enters that state (a set without an OK key has no edit state).
+keyset	state	text	text_short
+rocker5	list	{up}{down} choose   {left}{right} change   hold OK back	{up}{down}  {left}{right}  hold OK
+rocker5	edit	{up}{down} change   OK done	{up}{down}  OK
+rocker3	list	{up}{down} choose   press select   hold press back	{up}{down}  press  hold press
+rocker3	edit	{up}{down} change   press done	{up}{down}  press
+buttons3	list	+ - choose   MENU open   hold MENU back	+ -  MENU  hold
+buttons3	edit	+ - change   MENU done	+ -  MENU
+buttons5	list	{up}{down} choose   MENU open   EXIT back	{up}{down}  MENU  EXIT
+buttons5	edit	{up}{down} change   MENU done	{up}{down}  MENU
+buttons6	list	{up}{down} choose   {right} open   {left}{right} change   hold MENU back	{up}{down}  {right}  {left}{right}  hold MENU
+buttons6	edit	-	-

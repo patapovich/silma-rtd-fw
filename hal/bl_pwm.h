@@ -1,0 +1,104 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Software PWM on the backlight enable pin (spec/backlight.md, spec/seq/bl_pwm.tsv): Timer1 and its
+ * handler kernel/bl_pwm_run.c toggle BL_EN at one free-running frequency; Timer0 is the time base.
+ * Release and DEBUG images without LAB and with the RUN clock (SILMA_BL_PWM=1, set by the
+ * Makefile).
+ */
+#ifndef SILMA_HAL_BL_PWM_H
+#define SILMA_HAL_BL_PWM_H
+
+#include "port/compiler.h"
+#include "chip/chip.h"
+#include "hal/clk.h"
+
+/* the values after every boot */
+/* spec/backlight.md: free-running, so away from every multiple of the frame rates */
+#define BL_PWM_FREQ_HZ 1815u
+/* shortest ON and OFF time that gave steady light */
+#define BL_PWM_ON_MIN_US  75u
+#define BL_PWM_OFF_MIN_US 41u
+/* spec/backlight.md: no command sets a shorter ON or OFF time */
+#define BL_PWM_FLOOR_US 20u
+/* spec/backlight.md OF-BL-JITTER: an edge later than this counts as late */
+#define BL_PWM_LATE_US 2u
+
+/*
+ * the Timer1 interrupt comes this many counts (23 us) before the end of a
+ * pulse, for the time until the pin loop runs from the code cache; limit 220 (bl_edge_at())
+ */
+#define BL_PWM_LEAD 170u
+/* a pulse up to this many counts (50 us) is made in one handler run; limit 400 */
+#define BL_PWM_ONE_RUN 366u
+/* bl_pulse_short waits for a longer one in two parts, the second of this length */
+#define BL_PWM_PART 180u
+
+/* a pulse can be this much shorter than set: added to both limits */
+#define BL_PWM_MARGIN 2u
+
+/* Timer0 and Timer1 count machine cycles of the RUN clock, as Timer2 does (t2_reload) */
+#define BL_PWM_CYCLE_HZ (CHIP_MCU_RUN_KHZ * 1000UL / T2_CLKS_PER_CYCLE)
+/* counts of a time, rounded up (a minimum stays a minimum) */
+#define BL_PWM_US(us) ((uint16_t)(((us) * BL_PWM_CYCLE_HZ + 999999UL) / 1000000UL))
+
+/**
+ * bl_pwm_set() - set the backlight duty
+ * @percent: 1-100 (checked by the caller, kernel/int1.h); 100 = steady on. The shortest ON and OFF
+ * times limit the values between.
+ * @lit: the backlight is on now
+ *
+ * A running PWM takes the new duty at the start of its next period. With the backlight off the
+ * value waits for bl_pwm_start().
+ * Context: main context.
+ */
+void bl_pwm_set(uint8_t percent, bool lit);
+
+/**
+ * bl_pwm_tune() - set the PWM frequency or the shortest ON and OFF times
+ * @freq_hz: frequency; 0 = keep. The caller has checked the range (kernel/int1.h)
+ * @on_min_us: shortest ON time; 0 = keep
+ * @off_min_us: shortest OFF time; 0 = keep
+ * @lit: the backlight is on now
+ *
+ * A time below BL_PWM_FLOOR_US is raised to it. Changes nothing when the two times do not fit into
+ * one period. Takes effect as bl_pwm_set().
+ * Context: main context.
+ */
+void bl_pwm_tune(uint16_t freq_hz, uint8_t on_min_us, uint8_t off_min_us, bool lit);
+
+/**
+ * bl_pwm_start() - start the PWM for the duty set before; at 100 % only report steady on
+ *
+ * Context: main context, with the backlight pin driven on. Raises the priority of Timer1 and lowers
+ * that of Timer2.
+ */
+void bl_pwm_start(void);
+
+/**
+ * bl_pwm_stop() - stop the PWM; the pin keeps the level it has
+ *
+ * After the return no interrupt writes the pin, so the caller's backlight-off write is final.
+ * Context: main context, before every backlight-off write (rule BLD.ORDER).
+ */
+void bl_pwm_stop(void);
+
+/* bl_pwm_quiet() without a running PWM: no edge to keep away from */
+#define BL_PWM_QUIET_ALL 0xFFFFu
+
+#if SILMA_BL_PWM
+/**
+ * bl_pwm_quiet() - counts until the next Timer1 interrupt of the PWM (an edge, or the lead before
+ * one)
+ *
+ * A flash program piece that stalls the MCU (spec/flash/README.md FL.STALL) starts only when its
+ * stall ends before this (BLD.FLASH): the remaining Timer1 counts, read without masking.
+ * Context: main context.
+ * Return: the counts (BL_PWM_US() units), BL_PWM_QUIET_ALL while the PWM does not run.
+ */
+uint16_t bl_pwm_quiet(void);
+#else
+#define bl_pwm_quiet() BL_PWM_QUIET_ALL
+#endif
+
+#endif /* SILMA_HAL_BL_PWM_H */
