@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+"""Host test of tools/gen_keys.py board data: the LED page is in the menu of a board with LEDs and not in the menu of
+a board with 0 LEDs (BOARD_LEDS of board.h, USER Amendment 10); the other pages and their rows stay the same. The
+firmware menu (board/<board>/menu_cfg.[ch], spec/keys/README.md "Menu in the firmware") holds only what the OSD page
+stream draws: without a page program for the list of pages it is the first drawable page alone; a row the OSD cannot
+show selected or without a consumer (spec/menu/consumers.tsv) is disabled; every item needs a consumer row."""
+import copy
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+os.chdir(ROOT)
+import gen_keys as K  # noqa: E402
+
+
+def names(pages):
+    return [n for n, _t, _r in pages]
+
+
+def strip(pages):
+    return [(n, t, [{k: v for k, v in d.items() if k != 'slot'} for d in r]) for n, t, r in pages]
+
+
+def test_board_leds():
+    board = K.menu_board()
+    assert K.board_define(board, 'BOARD_LEDS') > 0, board
+    with_led = K.menu_pages()
+    assert 'led' in names(with_led)
+    assert with_led == K.menu_pages({'BOARD_LEDS': K.board_define(board, 'BOARD_LEDS')})
+    no_led = K.menu_pages({'BOARD_LEDS': 0})
+    assert 'led' not in names(no_led)
+    assert [d['label'] for d in no_led[0][2]] == [d['label'] for d in with_led[0][2] if d['page'] != 'led']
+    # the pages after the LED page keep their rows; their value slots move down by the LED rows
+    assert strip(p for p in no_led if p[0] != 'menu') == strip(p for p in with_led if p[0] not in ('menu', 'led'))
+    led = dict((n, r) for n, _t, r in with_led)['led']
+    assert [(d['label'], d['choices'][d['init']]) for d in led] == [('Active', 'On'), ('Power save', 'Steady')]
+
+
+def test_pages_h_compact_row():
+    # pages_h() needs exactly one enum row Compact|Full marked compact (the setting "Picture edit"): else it dies
+    pages = K.menu_pages()
+    assert 'MENU_COMPACT_SLOT' in K.pages_h(pages)
+    none = copy.deepcopy(pages)
+    for _n, _t, prow in none:
+        for d in prow:
+            d.pop('compact', None)
+    two = copy.deepcopy(pages)
+    extra = next(d for _n, _t, prow in two for d in prow if d['kind'] == 'ENUM' and not d.get('compact'))
+    extra['compact'] = True
+    swapped = copy.deepcopy(pages)
+    comp = next(d for _n, _t, prow in swapped for d in prow if d.get('compact'))
+    comp['choices'] = list(reversed(comp['choices']))
+    for bad in (none, two, swapped):
+        try:
+            K.pages_h(bad)
+        except SystemExit as e:
+            assert 'Compact|Full' in str(e), e
+        else:
+            raise AssertionError('pages_h accepted a menu without one Compact|Full row')
+
+
+def test_ladder_mirror():
+    # the board option mirror swaps the keys of the two side rows and nothing else; both settings build
+    board = K.menu_board()
+    br = [r for r in K.rows(K.BOARDS) if r['board'] == board][0]
+    ks = K.keysets()[br['keyset']]
+    names = [k[0] for k in ks]
+    lad0 = K.ladder(board, ks, 'no')
+    lad1 = K.ladder(board, ks, 'yes')
+    line, idle, plain = lad0
+    mirr = lad1[2]
+    assert (line, idle) == (1, 4)
+    keys = {w[4]: names[w[2]] for w in plain}
+    assert keys == {'centre': 'press', 'side_a': 'up', 'side_b': 'down'}, keys
+    keys_m = {w[4]: names[w[2]] for w in mirr}
+    assert keys_m == {'centre': 'press', 'side_a': 'down', 'side_b': 'up'}, keys_m
+    assert [(w[0], w[1], w[3]) for w in plain] == [(w[0], w[1], w[3]) for w in mirr]
+    assert {w[4]: w[3] for w in plain} == {'centre': 8, 'side_a': 4, 'side_b': 4}
+    # the generated .c files of both settings differ only in the mask of the two side rows; the .h define below
+    h = K.hints(K.keysets())
+    _, c0 = K.board_files(board, ks, br['keyset'], h, lad0, 'no')
+    h1, c1 = K.board_files(board, ks, br['keyset'], h, lad1, 'yes')
+    diff = [(a, b) for a, b in zip(c0.split('\n'), c1.split('\n')) if a != b]
+    assert len(diff) == 2 and all('side_' in a for a, _ in diff), diff
+    assert '#define BOARD_KEY_MIRROR 1u' in h1
+    try:
+        K.ladder(board, ks, 'maybe')
+    except SystemExit:
+        pass
+    else:
+        raise AssertionError('mirror maybe accepted')
+
+
+def enabled(pages):
+    return {(n, d['label']) for n, _t, r in pages for d in r if d['kind'] != 'LINE' and not d['disabled']
+            and not d.get('fw_off')}
+
+
+def test_fw_pages():
+    pages, cons = K.menu_pages(), K.consumers()
+    # the stream of today: no list page -> the picture page alone; every item with a select record (BL-185 item 3:
+    # a page with a `selected` row, items not disabled) and a consumer: Brightness and Orientation
+    fw, info = K.fw_pages(pages, cons, K.stream_pages())
+    assert info['flat'] and names(fw) == ['picture'], names(fw)
+    assert enabled(fw) == {('picture', 'Brightness'), ('picture', 'Orientation')}, enabled(fw)
+    # a stream with every page: the full tree; only the rows of pages with select records, never one without consumer
+    full, info = K.fw_pages(pages, cons, names(pages))
+    assert not info['flat'] and names(full) == names(pages)
+    sel = {(n, d['label']) for n, _t, r in pages if any(d.get('state') == 'selected' for d in r) for d in r
+           if d['kind'] != 'LINE' and d.get('state') != 'disabled'}
+    assert enabled(full) - {('menu', d['label']) for d in pages[0][2]} == {k for k in sel if cons.get(k) != '-'}
+    # the generated files keep every value slot of every page (start value and consumer), also of left-out pages
+    board = K.menu_board()
+    h, c = K.menu_cfg_files(board, pages, cons)
+    assert '#define BOARD_MENU_PAGES 1u' in h and '#define BOARD_MENU_SLOTS %du' % sum(
+        1 for _n, _t, r in pages for d in r if 'slot' in d) in h
+    for n, _t, r in pages:
+        for d in r:
+            if 'slot' in d:
+                assert '/* %s/%s */' % (n, d['label']) in c, (n, d['label'])
+    # an item without a consumer row stops the build
+    short = dict(cons)
+    short.pop(('led', 'Active'))
+    try:
+        K.menu_cfg_files(board, pages, short)
+    except SystemExit as e:
+        assert 'led/Active' in str(e), e
+    else:
+        raise AssertionError('menu_cfg_files accepted an item without a consumer row')
+    # a quick card row without a consumer would leave the whole menu off (lib/osd_menu refuses it): refused
+    noq = dict(cons)
+    noq[('picture', 'Brightness')] = '-'
+    try:
+        K.menu_cfg_files(board, pages, noq)
+    except SystemExit as e:
+        assert 'quick card row' in str(e) or 'selectable row' in str(e), e  # today Brightness is the only row
+    else:
+        raise AssertionError('menu_cfg_files accepted a disabled quick card row')
+
+
+def main():
+    test_board_leds()
+    test_fw_pages()
+    test_pages_h_compact_row()
+    test_ladder_mirror()
+    print('test_gen_keys: ok')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,56 @@
+# gate_cleanroom.py allowlist: 'IDENT name' or 'NGRAM6 path', reason after '#'.
+# refactor S1 (2026-12-07), private stage on the register model; every line checked by hand
+IDENT RL6492          # the die name of the chip (a fact, also in every spec file)
+IDENT RTD2556VD       # the chip's part number (board fact)
+IDENT PCB800869       # the board's name
+IDENT RTD2172         # chip names (public register database names)
+IDENT RTD2525AR       # as above
+IDENT RTD2537T        # as above
+IDENT RTD2775TM       # as above
+IDENT RTD2785TM       # as above
+IDENT RTD2797UPM      # as above
+IDENT InfoFrame       # HDMI/CTA-861 term
+IDENT VCCK_OFF        # board net name (spec/board/pcb800869.md)
+IDENT pll_wd_ckrdy    # register field name in a meaning text (register names are facts, SC-17)
+IDENT DW8051          # the MCU core's public name
+IDENT python3         # Python and its standard library
+IDENT capture_output  # as above
+IDENT bit_length      # as above
+IDENT DictReader      # as above
+IDENT exist_ok        # as above
+IDENT store_true      # as above
+IDENT ValueError      # as above
+IDENT is_field        # Silma's own JSON key (tools/gen_regs.py)
+NGRAM6 chip/rl6492/fields.h            # board pin facts and the flash read-mode code list of the meaning column
+NGRAM6 spec/chip/rl6492/regs.tsv       # as above (the same rows; earlier in spec/regs/xfr.tsv and scaler.tsv)
+NGRAM6 tests/host/test_gen_regs.py     # the 8051 core SFR address list (DS80C320 user guide) and Python boilerplate
+NGRAM6 tests/host/test_linkcheck.py    # Python boilerplate (os.path.dirname(os.path.abspath(__file__)))
+NGRAM6 tests/regmodel/test_regmodel.py # as above
+NGRAM6 tools/gates/gate_access.py      # as above (sys.path.insert)
+NGRAM6 tools/gen_regs.py               # as above
+# M1b alpha ip code (2026-12-08): generic words and Silma's own interface names, checked by hand
+IDENT RL6432          # die name of the second chip (compile-only target, docs/architecture.md), like RL6492
+IDENT rl6432          # the same die name as the directory of its compile-check tables (chip/rl6432, spec/chip/rl6432)
+IDENT reg_rd          # Silma's own register access API (hal/reg.h), plain words
+IDENT reg_wr          # as above
+IDENT lane_count      # INTERFACES.md section 5 argument name (clock count of one TMDS lane)
+IDENT measure_start   # INTERFACES.md section 5 verb of ip/measure
+IDENT h_active        # video timing terms of the public timing standards (VESA / CTA-861)
+IDENT h_start         # as above
+IDENT h_sync          # as above
+IDENT h_total         # as above
+IDENT v_active        # as above
+IDENT v_start         # as above
+IDENT v_sync          # as above
+IDENT v_total         # as above
+# M1b gamma code banking (2026-12-11): plain English names, no chip or vendor content
+IDENT now_ms          # "now in milliseconds": the caller's time argument of the rate window (lib/rate_window)
+IDENT common_end      # "end of the common code area": banking image tools (tools/pack.py, gates/gate_xbank.py)
+# backlight PWM (2026-12-12, private stage ext index): the 12 hits are pairs of 8051 instructions that store or load a
+# register pair through DPTR ("mov a,r7 / movx @dptr,a"), each looked at by hand; the handler was written for Silma
+NGRAM6 kernel/isr_timer1.s             # as above
+# third_party/inter/OFL.txt = the verbatim SIL OFL 1.1 licence of the Inter font (it must ship unchanged with the tiles).
+# Its one hit in the private stage ext index (tools/gates/cleanroom_tok.py 6-grams, 2026-12-14) is the licence
+# disclaimer wording "software is provided as is without", common to many licences; path-scoped, no other file
+NGRAM6 third_party/inter/OFL.txt
+IDENT mccs_ver          # MCCS 2.2 capabilities string keyword (the version tag of the public standard)
