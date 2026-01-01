@@ -1,0 +1,26 @@
+# CTA-861 video formats (VICs) as the receiver sees them on the wire: one row per VIC that an EDID of this repo lists
+# or listed. Read by tests/host/test_edid_caps.c (design:edid-caps): every VIC in the generated EDID must have a row
+# here, and the mode policy (lib/mode_policy) must show its timing. Columns: vic; h_active (pixels as transported,
+# with pixel repetition); v_active (lines per frame); h_total; v_total (lines per frame, both fields of an interlaced
+# format); pixel_khz (pixel clock of the integer frame rate, as transported); ntsc (1 = the format also runs at
+# rate x 1000 / 1001, CTA-861 "59.94 / 60 Hz" families); interlaced (1 = two fields per frame); pixel_rep
+# (repetition factor of the AVI InfoFrame, 1 = none); source; meaning.
+vic	h_active	v_active	h_total	v_total	pixel_khz	ntsc	interlaced	pixel_rep	meaning
+1	640	480	800	525	25200	1	0	1	640x480p 60 Hz 4:3
+2	720	480	858	525	27027	1	0	1	720x480p 60 Hz 4:3
+3	720	480	858	525	27027	1	0	1	720x480p 60 Hz 16:9
+4	1280	720	1650	750	74250	1	0	1	1280x720p 60 Hz 16:9
+5	1920	1080	2200	1125	74250	1	1	1	1920x1080i 60 Hz 16:9
+6	1440	480	1716	525	27027	1	1	2	720(1440)x480i 60 Hz 4:3, pixel repetition 2
+7	1440	480	1716	525	27027	1	1	2	720(1440)x480i 60 Hz 16:9, pixel repetition 2
+16	1920	1080	2200	1125	148500	1	0	1	1920x1080p 60 Hz 16:9
+17	720	576	864	625	27000	0	0	1	720x576p 50 Hz 4:3
+18	720	576	864	625	27000	0	0	1	720x576p 50 Hz 16:9
+19	1280	720	1980	750	74250	0	0	1	1280x720p 50 Hz 16:9
+20	1920	1080	2640	1125	74250	0	1	1	1920x1080i 50 Hz 16:9
+21	1440	576	1728	625	27000	0	1	2	720(1440)x576i 50 Hz 4:3, pixel repetition 2
+22	1440	576	1728	625	27000	0	1	2	720(1440)x576i 50 Hz 16:9, pixel repetition 2
+31	1920	1080	2640	1125	148500	0	0	1	1920x1080p 50 Hz 16:9
+32	1920	1080	2750	1125	74250	1	0	1	1920x1080p 24 Hz 16:9
+33	1920	1080	2640	1125	74250	0	0	1	1920x1080p 25 Hz 16:9
+34	1920	1080	2200	1125	74250	1	0	1	1920x1080p 30 Hz 16:9

@@ -1,0 +1,4 @@
+key	kind	target	values	gate	reason
+PK.VGA.CAP	allow	P30:0x30A0..0x30A2, P30:0x30A4..0x30A9, P30:0x30AB..0x30AE	-	GA	capture stage of the analog input: signs, edges, window and delays the driver set. Register rows only, none of them a data port; a read clears nothing
+PK.VGA.AUTO	allow	P30:0x30C0..0x30D7, P30:0x30E4..0x30E4	-	GA	measuring block of the capture stage and its flags: edges of the picture, sum, levels. Register rows only; the flags are cleared by a write of 1, none by a read
+PK.VGA.PATH	allow	P30:0x3000..0x3002, P31:0x3100, P40:0x4006..0x4007	-	GA	source of the frame measure and of the scaler, clock dividers of the sync processor and the measure: was the analog input chosen, do the clocks stand

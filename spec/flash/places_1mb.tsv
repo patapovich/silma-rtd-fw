@@ -1,0 +1,24 @@
+# The places Silma uses in a flash of 1 MB, for every board with one (spec/update/layout.md, spec/image.md, spec/settings/README.md).
+# tools/board_spec.py reads it with the board's own places (hw/boards/<board>.conf, [protected flash]); tools/gen_flash.py makes
+# the headers of a board from both. A flash of another size has a table of its own: spec/flash/places_<size>mb.tsv.
+# A name with several rows: the first row that is free on the board counts, so a later row is what a board takes whose own data lie in
+# the place of the row above it. Free = no place of [protected flash] and no place of the rows above is in it. A place "settings N" or
+# "calibration N" of the board is ours when it is the very sector of the row. No row fits: the board gets no image.
+# layout: l0 = bank 0 is the image; l1b = bank 0 is the loader of the firmware update, the image starts in bank 1; both.
+# for: all; keys = a board that keeps keys (keys of the board = a place); a chip family = only boards with it.
+name	start	size	layout	for	meaning
+image	0x00000	0x80000	l0	all	code banks 0 to 7. A protected place at the end of a bank makes that bank shorter (tools/board_spec.py bank_len)
+loader	0x00000	0x10000	l1b	all	bank 0: the loader, written only by the ISP slave (UP.LOADER)
+live	0x10000	0x80000	l1b	all	live slot: banks 1 to 8 whole (UP.L1B.MAP). It holds the place of the board's keys, erased only after the key guard (UP.L1B.GUARD)
+settings_a	0xBB000	0x1000	both	all	settings, sector A
+settings_a	0xBD000	0x1000	both	all	settings, sector A: behind factory data at 0xBB000
+settings_b	0xBC000	0x1000	both	all	settings, sector B
+settings_b	0xBE000	0x1000	both	all	settings, sector B: behind factory data at 0xBB000
+calib_a	0xFE000	0x1000	both	rl6492	calibration table, first sector: the top of the part. No image for the other chip has the table; the place stays free there
+calib_b	0xFF000	0x1000	both	rl6492	calibration table, second sector
+keys	0xBF000	0x1000	l1b	keys	the board's keys after the key move (spec/update/keys.md): in no list, the key guard reads its KSV
+stage_b	0x90000	0x2B000	l1b	all	staging slot B, below the settings: the largest package (UP.L.SIZE)
+log	0xBD000	0x2000	l1b	all	boot record log: two sectors, one erased at a time
+log	0xFC000	0x2000	l1b	all	boot record log: behind staging slot A, for a board with its settings at 0xBD000
+stage_a	0xC0000	0x3E000	l1b	all	staging slot A: ends below the two calibration sectors
+stage_a	0xC0000	0x3C000	l1b	all	staging slot A: ends below the boot record log

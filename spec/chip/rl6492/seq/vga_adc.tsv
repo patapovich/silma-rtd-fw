@@ -1,0 +1,31 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: converter of the analog input (spec/vga/README.md); writer ip/vga/vga_adc.c	P00.C6 has a never-write rule (M1A.ADCBG, never_write_vga.tsv) and stays in C	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	table vga_adc_clock: before the converter gets its power	-	-	-	main	-	-	-
+3	RMW	P00:0x00BC	0xFE	0x40	-	const	VGA_ADC_CLK_OUT: normal edge, not divided, no delay	-	-	-	main	P00.BC	-	-
+4	RMW	P00:0x00BB	0xFC	0xB0	-	const	VGA_ADC_CLK_IN: clock from the sampling PLL	-	-	-	main	P00.BB	-	-
+5	NOTE	-	-	-	-	const	verb vga_adc_on: the power	-	-	-	main	-	-	-
+6	RMW	P00:0x00C6	0xE7	0xC7	-	const	VGA_ADC_POWER: regulator, clock, red, green, blue on; the bandgap and its pull are left	the comparator for sync on green stays off; on in the factory files	-	-	main	P00.C6	-	-
+7	NOTE	-	-	-	-	const	table vga_adc_set: working point, clamp level, gain and offset	-	-	-	main	-	-	-
+8	RMW	P00:0x00DA	0x03	0x01	-	const	VGA_ADC_LDO2.volt	-	-	-	main	P00.DA.volt	-	-
+9	RMW	P00:0x00D9	0xE8	0x00	-	const	VGA_ADC_DITHER: offset dither off, no early reset	on after reset	-	-	main	P00.D9	-	-
+10	RMW	P00:0x00C7	0xFC	0x50	-	const	VGA_ADC_VOLT: bandgap and regulator voltage, power saving off	-	-	-	main	P00.C7	-	-
+11	RMW	P00:0x00C8	0xFC	0x44	-	const	VGA_ADC_BUFFER: bias, input filter off, reference filter on	-	-	-	main	P00.C8	-	-
+12	RMW	P00:0x00D5	0x70	0x50	-	const	VGA_ADC_COMPARE: correction on, bias	-	-	-	main	P00.D5	-	-
+13	W	P00:0x00CF	-	0x40	-	const	VGA_CLAMP_RED: level code 4, to the bottom	-	-	-	main	P00.CF	-	-
+14	W	P00:0x00D0	-	0x40	-	const	VGA_CLAMP_GREEN: level code 4	-	-	-	main	P00.D0	-	-
+15	W	P00:0x00D1	-	0x40	-	const	VGA_CLAMP_BLUE: level code 4	-	-	-	main	P00.D1	-	-
+16	W	P00:0x00C0	-	0x80	-	const	VGA_GAIN_RED: the value after reset	gain and offset get their stored values with the settings of the input	-	-	main	P00.C0	-	-
+17	W	P00:0x00C1	-	0x80	-	const	VGA_GAIN_GREEN	-	-	-	main	P00.C1	-	-
+18	W	P00:0x00C2	-	0x80	-	const	VGA_GAIN_BLUE	-	-	-	main	P00.C2	-	-
+19	W	P00:0x00C3	-	0x80	-	const	VGA_OFFSET_RED	-	-	-	main	P00.C3	-	-
+20	W	P00:0x00C4	-	0x80	-	const	VGA_OFFSET_GREEN	-	-	-	main	P00.C4	-	-
+21	W	P00:0x00C5	-	0x80	-	const	VGA_OFFSET_BLUE	-	-	-	main	P00.C5	-	-
+22	NOTE	-	-	-	-	const	verb vga_adc_clamp: the clamp pulse behind H sync, by the back porch of the mode	-	-	-	main	-	-	-
+23	PORT	P00:0x005C/0x005D[00]	-	0x04	-	const	VGA_CLAMP_G_START	by the mode: spec/vga/README.md "Clamp"	-	-	main	P00.5D[00]	-	-
+24	PORT	P00:0x005C/0x005D[01]	-	0x10	-	const	VGA_CLAMP_G_END	-	-	-	main	P00.5D[01]	-	-
+25	PORT	P00:0x005C/0x005D[02]	-	0x04	-	const	VGA_CLAMP_BR_START	the same as green	-	-	main	P00.5D[02]	-	-
+26	PORT	P00:0x005C/0x005D[03]	-	0x10	-	const	VGA_CLAMP_BR_END	-	-	-	main	P00.5D[03]	-	-
+27	PORT	P00:0x005C/0x005D[0D]	-	0x00	-	const	VGA_CLAMP_G_HIGH	-	-	-	main	P00.5D[0D]	-	-
+28	PORT	P00:0x005C/0x005D[0E]	-	0x00	-	const	VGA_CLAMP_BR_HIGH	-	-	-	main	P00.5D[0E]	-	-
+29	NOTE	-	-	-	-	const	verb vga_adc_off	-	-	-	main	-	-	-
+30	RMW	P00:0x00C6	0xE7	0x00	-	const	VGA_ADC_POWER: all but the bandgap off	after the sampling PLL is off	-	-	main	P00.C6	-	-

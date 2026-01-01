@@ -1,0 +1,9 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: scaler interrupt routing for the receiver (SYS_ / MEAS_ enables); writer chip/rl6492 glue	verbs: chip_hdmi_irq_route; one table never crosses a block (L7)	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	verb chip_hdmi_irq_route	the steps below up to the next verb note	-	-	main	-	-	-
+3	RMW	P00:0x0004	0x80	0x80	-	const	SYS_IRQ_CTRL0.global_en = 1: master enable of scaler interrupts towards INT0	-	-	-	main	P00.04.global_en	-	-
+4	RMW	P00:0x0004	0x23	0x00	-	const	SYS_IRQ_CTRL0 = 0x00 (irq_ihv_en 0, irq_buffer_en 0, irq_iena_en 0): scaler interrupt controls: master enable (7), IHV (5), buffer (1), IEN start (0)	-	-	-	main	P00.04	-	-
+5	W	P00:0x0005	-	0x00	-	const	SYS_IRQ_CTRL1 = 0x00 (frame_stop_irq_en 0, frame_stop_irq 0, total_stop_irq_en 0, total_stop_irq 0, total_start_irq_en 0, total_start_irq 0): display total start/stop IRQ enables (5, 3) and flags (4, 2; W1C)	-	-	-	main	P00.05	-	-
+6	W	P16:0x1616	-	0x70	-	const	MEAS_ONLINE_IRQ_RANGE = 0x70 (hs_over_range 1, vs_over_range 1, hs_pulse_ovr 1, hs_ovr_irq_en 0, vs_ovr_irq_en 0, hs_pulse_ovr_irq_en 0): online measure over-range flags (6:4) and their IRQ enables (2:0)	-	-	-	main	P16.16	-	-
+7	W	P16:0x1619	-	0x00	-	const	MEAS_ONLINE_IRQ_OVF = 0x00 (vs_overflow_a_irq_en 0, hs_overflow_a_irq_en 0, vs_overflow_d_irq_en 0, hs_overflow_d_irq_en 0): online measure overflow IRQ enables	-	-	-	main	P16.19	-	-
+8	RMW	P16:0x161C	0x08	0x00	-	const	MEAS_VS_TIMEOUT_CTRL.vs_time_out_irq_en = 0	-	-	-	main	P16.1C.vs_time_out_irq_en	-	-

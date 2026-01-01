@@ -1,0 +1,14 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	SFR	T2CON (0xC8)	-	0x00	-	const	Timer2 stop, flags clear	-	-	-	main	-	-	-
+2	SFR	TCON (0x88)	-	0x00	-	const	Timer0/1 stopped, INT0/INT1 level triggered	-	-	-	main	-	-	-
+3	SFR	TMOD (0x89)	-	0x11	-	const	Timer0/1 16-bit mode (not started)	-	-	-	main	-	-	-
+4	SFR	IP (0xB8)	-	0x20	-	const	Timer2 high priority	-	-	-	main	-	-	-
+5	SFR	EIP (0xF8)	-	0x01	-	const	INT2 (watchdog warning) high priority	the factory firmware trace writes 0x02 (INT3 high); M0 never enables INT3	-	-	main	-	-	-
+6	SFR	TL2 (0xCC)	-	0x56	-	derived	first period, XTAL	0xFFFF - round(14318 kHz / 12 / 1 ms) = 0xFB56	-	-	main	-	-	-
+7	SFR	TH2 (0xCD)	-	0xFB	-	derived	first period, XTAL	-	-	-	main	-	-	-
+8	SFR	RCAP2L (0xCA)	-	0x56	-	derived	reload, XTAL	-	-	-	main	-	-	-
+9	SFR	RCAP2H (0xCB)	-	0xFB	-	derived	reload, XTAL	period 0x10000 - 0xFB56 = 1194 counts x 12 / 14.318 MHz = 1.00070 ms (999.3 ticks per second)	-	-	main	-	-	-
+10	SFR	T2CON (0xC8)	-	0x04	-	const	Timer2 run, auto-reload	-	-	-	main	-	-	-
+11	SFR	IE (0xA8)	-	0xA0	-	const	EA + Timer2	-	-	-	main	-	-	-
+12	CAL	delay loop	-	-	-	const	busy-wait loop count per 5 us	count loop iterations over a whole number of Timer2 periods; repeat after every clock profile change	-	-	main	-	-	-
+13	NOTE	Timer2 handler	-	-	-	const	vector 0x2B	clear TF2; tick + 1 (32-bit; read by main without masking Timer2, byte 2 before and after the low byte: watchdog.md, tick reads); watchdog kick (watchdog.md); save and restore FFF4	-	-	isr	-	-	-

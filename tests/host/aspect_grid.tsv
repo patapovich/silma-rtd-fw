@@ -1,0 +1,42 @@
+# Aspect-setting test modes (design:aspect, spec/video/aspect.md): standard and tall-blank timings, public numbers
+# (CTA-861 / VESA DMT / CVT, the EDID tall-blank DTDs of spec/edid_m0.md and its unlisted 720p one A720t), retro
+# modes of the reference model's spot list, and edge cases (A1919 odd width; A180: Integer at a factor below N, the
+# band has no room for N; A193: Integer of a source with a 5-line V blank; A1080c: 1080p60 with emu2's AVI 4:3, as
+# its i1080 run; A351: Integer shape kept by a 2 % width crop, graded with the 1/16 px zoom width; from the
+# sweep of design:aspect: A195 Integer next-factor line crop, A189 a cut aspect-kept width that rounds up, A744
+# zoom and squeeze of one window, the first one stays). pic = AVI picture aspect (none / 4:3 / 16:9).
+# tools/gen_policy_vectors.py reads it as a second --grid.
+id	size	htotal	vtotal	interlaced	pr	pclk_hz	pic
+A640	640x480	800	525	False	1	25175000	none
+A720c	720x480	858	525	False	1	27000000	4:3
+A720w	720x480	858	525	False	1	27000000	16:9
+A720n	720x480	858	525	False	1	27000000	none
+A576w	720x576	864	625	False	1	27000000	16:9
+A1280	1280x720	1650	750	False	1	74250000	16:9
+A720t	1280x720	1650	1000	False	1	99000000	16:9
+A1080	1920x1080	2200	1125	False	1	148500000	16:9
+A1080b	1920x1080	2200	1500	False	1	198000000	none
+A1080c	1920x1080	2000	1560	False	1	187200000	none
+A1200	1920x1200	2080	1235	False	1	154000000	none
+A1600	1600x1200	2160	1250	False	1	162000000	none
+A1680	1680x1050	1840	1080	False	1	119000000	none
+A1366	1366x768	1792	798	False	1	85500000	none
+A1024	1280x1024	1688	1066	False	1	108000000	none
+A768	1024x768	1344	806	False	1	65000000	none
+A240	1280x240	1716	262	False	4	26973000	none
+A224	1280x224	1716	262	False	4	26973000	none
+A1440	1920x1440	2112	1572	False	1	199208000	none
+A1080q	1920x1080	2000	1560	False	1	187200000	4:3
+A2560	2560x1080	2720	1560	False	1	127296000	none
+Acps1	1536x224	2048	262	False	4	31999998	none
+Anes	1280x240	1705	312	False	5	26601724	none
+A287	1280x287	1760	312	False	4	27456000	none
+A1919	1919x1080	2000	1560	False	1	187200000	none
+A270	1280x270	1716	300	False	4	30888000	none
+A180	320x180	400	225	False	1	5400000	none
+A193	320x193	400	198	False	1	4752000	none
+A1080c	1920x1080	2200	1125	False	1	148500000	4:3
+A351	720x351	858	381	False	1	19613880	none
+A195	320x195	400	204	False	1	4896000	none
+A189	320x189	400	219	False	1	5256000	none
+A744	1024x744	1344	774	False	1	62415360	none

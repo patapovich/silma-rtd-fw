@@ -1,0 +1,33 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: receiver PHY (RXPHY_ / HDMIRX_PHY_*); writer ip/hdmi_rx/phy.c	verbs: hdmirx_phy_init, hdmirx_phy_term; one table never crosses a block (L7)	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	verb hdmirx_phy_init	the steps below up to the next verb note	-	-	main	-	-	-
+3	RMW	P1D:0x1D1F	0x30	0x00	-	const	RXPHY_CMU_SPARE.spare_mid = 0	-	-	-	main	P1D.1F.spare_mid	-	-
+4	RMW	P1D:0x1D14	0x70	0x10	-	const	RXPHY_BANDGAP = 0x10 (bg_vsel 0, vco_bias_sel 1): GDI bandgap and input pair enables (RE-SOURCED from RTD2525AR 0x0BB4)	-	-	-	main	P1D.14	-	-
+5	RMW	P1D:0x1D15	0x20	0x20	-	const	RXPHY_BIAS_CTRL.ck_bias_boost = 1: clock lane buffer current boost	-	-	-	main	P1D.15.ck_bias_boost	-	-
+6	RMW	P1D:0x1D13	0x01	0x00	-	const	RXPHY_CLKDET_SRC.clkdet_en = 0	-	-	-	main	P1D.13.clkdet_en	-	-
+7	RMW	P1D:0x1D14	0x80	0x80	-	const	RXPHY_BANDGAP.bg_en = 1: GDI (receiver) bandgap enable	-	-	-	main	P1D.14.bg_en	-	-
+8	RMW	P1D:0x1D17	0x0F	0x00	-	const	RXPHY_TERM_P0.en = 0x0 OFF: termination enable per lane (4 lanes incl. clock)	-	-	-	main	P1D.17.en	-	-
+9	RMW	P1D:0x1D16	0xA0	0x00	-	const	RXPHY_PORT_SEL = 0x00 (port 0, dp_mode 0): port select of the shared analog front end and DP/HDMI analog mode (RE-SOURCED from RTD2525AR 0x0BB6)	-	-	-	main	P1D.16	-	-
+10	RMW	P1D:0x1D15	0x10	0x10	-	const	RXPHY_BIAS_CTRL.power_save = 1: CDR power-saving mode (reference clock only)	-	-	-	main	P1D.15.power_save	-	-
+11	RMW	P1D:0x1D18	0x01	0x00	-	const	RXPHY_TERM_200.term_200 = 0	-	-	-	main	P1D.18.term_200	-	-
+12	W	P1D:0x1D01	-	0xE4	-	const	RXPHY_LANE_MUX = 0xE4 (sel 0xe4): lane mux: which physical lane feeds each MAC lane (2 bits per lane)	-	-	-	main	P1D.01	-	-
+13	RMW	P1D:0x1D03	0xF0	0x00	-	const	RXPHY_PN_SWAP.pn_swap = 0x0	-	-	-	main	P1D.03.pn_swap	-	-
+14	RMW	P1D:0x1D20	0x80	0x80	-	const	RXPHY_LANE_EN = 0x80: per-lane receiver enable (7:4) and CDR enable (3:0)	-	-	-	main	P1D.20	-	-
+15	RMW	P1D:0x1D21	0x60	0x00	-	const	RXPHY_CMU_CTRL.ref_sel = 0	-	-	-	main	P1D.21.ref_sel	-	-
+16	RMW	P1D:0x1D30	0x0C	0x00	-	const	RXPHY_ADAPT_CLK.pd_sel = 0	-	-	-	main	P1D.30.pd_sel	-	-
+17	RMW	P1D:0x1D2A	0xC0	0x00	-	const	RXPHY_OFSCAL = 0x00 (en 0, auto 0): foreground offset calibration: enable/run (7), auto (6), lane-0 adjust (4:0)	-	-	-	main	P1D.2A	-	-
+18	RMW	P1D:0x1D17	0xF0	0x60	-	const	RXPHY_TERM_P0.level = 0x6 RX_DEFAULT: termination resistance adjust code	-	-	-	main	P1D.17.level	-	-
+19	RMW	P1D:0x1D19	0xF0	0x60	-	const	RXPHY_TERM_P1.level = 0x6	-	-	-	main	P1D.19.level	-	-
+20	RMW	P1D:0x1D14	0x0C	0x0C	-	const	RXPHY_BANDGAP = 0x0C (n_pair_en 1, p_pair_en 1): GDI bandgap and input pair enables (RE-SOURCED from RTD2525AR 0x0BB4)	-	-	-	main	P1D.14	-	-
+21	RMW	P1D:0x1D38	0x0F	0x0F	-	const	RXPHY_RESET = 0x0F (cdr_rst_n_l0 1, cdr_rst_n_l1 1, cdr_rst_n_l2 1, cdr_rst_n_l3 1): per-lane digital reset (7:4, lanes 0-3) and CDR reset (3:0), all active low	-	-	-	main	P1D.38	-	-
+22	RMW	P1D:0x1D00	0x0F	0x0F	-	const	RXPHY_LANE_RESET.lane_rst_n = 0xf	-	-	-	main	P1D.00.lane_rst_n	-	-
+23	RMW	P1D:0x1D0E	0x02	0x02	-	const	RXPHY_READY_CLK.clk_ready_manual = 1	-	-	-	main	P1D.0E.clk_ready_manual	-	-
+24	RMW	P1D:0x1D10	0x02	0x02	-	const	RXPHY_READY_EQ.manual = 1: 1 = manual equaliser enable	-	-	-	main	P1D.10.manual	-	-
+25	RMW	P1D:0x1D11	0x02	0x02	-	const	RXPHY_READY_DATA.manual = 1: 1 = manual data ready	-	-	-	main	P1D.11.manual	-	-
+26	RMW	P1D:0x1D05	0x80	0x80	-	const	RXPHY_DIG_MODE.hdmi_mode = 1: digital PHY input mode: 1 = HDMI, 0 = DP	-	-	-	main	P1D.05.hdmi_mode	-	-
+27	RMW	P1D:0x1D16	0x20	0x00	-	const	RXPHY_PORT_SEL.dp_mode = 0: analog front end in DP mode	-	-	-	main	P1D.16.dp_mode	-	-
+28	RMW	P1D:0x1D20	0x80	0x80	-	const	RXPHY_LANE_EN = 0x80: per-lane receiver enable (7:4) and CDR enable (3:0)	-	-	-	main	P1D.20	-	-
+29	RMW	P1D:0x1D21	0x01	0x01	-	const	RXPHY_CMU_CTRL.ok_bypass = 1	-	-	-	main	P1D.21.ok_bypass	-	-
+30	NOTE	-	-	-	-	const	verb hdmirx_phy_term	the steps below up to the next verb note	-	-	main	-	-	-
+31	RMW	P1D:0x1D17	0x0F	-	-	derived	RXPHY termination enables: on = the four lane bits from the saved calibration value, off = 0	the service gives on / off	-	-	main	P1D.17.en	term	-
+32	RMW	P1D:0x1D17	0x0F	0x0F	-	const	RXPHY_TERM_P0.en = 0xf ALL_ON: termination enable per lane (4 lanes incl. clock)	-	-	-	main	P1D.17.en	-	-

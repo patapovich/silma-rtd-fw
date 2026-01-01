@@ -1,0 +1,6 @@
+# What the input look (spec/first.md "The input look") writes to let the hot plug go some times, in the form of writes.tsv. Not in the show look,
+# which keeps its source.
+chip	target	values	reason
+rl6432	MCU:0xFE23	01	P8.3 released: the source sees no display, half a second long
+rl6432	PTR:loader_first_rxdrop:_dr_note	-	one time of the record 4C in its own buffer
+rl6432	PTR:loader_first_rxdrop:_dr_phase_to	-	the record 4C in the log, at the place where first_core_rec() put it

@@ -1,0 +1,16 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	precondition	-	-	-	const	power saving with the display clock stopped (dpll_plan steps 20-22), the panel held off, the receiver groups off with their clocks on the crystal (rx_power steps 34-45); in a DP build no source attached to the USB-C port	the order of the factory firmware: every block clock to the crystal, the MCU, then the M2PLL off	-	-	main	-	-	-
+2	RMW	P00:0x0022	0x04	0x00	-	const	internal clock from the crystal	divider and FIFO bits kept; no transmitter and no display clock runs	-	-	main	P00.22.xtal	-	-
+3	RMW	P80:0x8006	0x10	0x00	-	const	GDI clock from the crystal	verb of display_power step 30	-	-	main	P80.06.sel	-	-
+4	SFRBIT	IE.EA	-	0	-	const	interrupts off for the switch	steps 4-12	clock_save	5	main	-	-	-
+5	W	MCU:0xFFED	-	0x90	-	const	MCU clock from the crystal, first divider 4	the source changes first, with the RUN dividers	clock_save	5	main	MCU.FFED	-	-
+6	W	MCU:0xFFE9	-	0x81	-	const	flash divider 2 = 1	the crystal profile of clock_xtal step 1; the factory firmware keeps 2 here	clock_save	5	main	MCU.FFE9	-	-
+7	W	MCU:0xFFED	-	0x84	-	const	first divider 1	MCU 14.318 MHz	clock_save	5	main	MCU.FFED	-	-
+8	SFR	RCAP2L (0xCA)	-	0x56	-	derived	reload, XTAL	timer2: 0xFFFF - 1193 = 0xFB56	clock_save	5	main	-	-	-
+9	SFR	RCAP2H (0xCB)	-	0xFB	-	derived	reload, XTAL	-	clock_save	5	main	-	-	-
+10	SFR	TL2 (0xCC)	-	0x56	-	derived	the tick in progress starts again	with the RUN count left in it this tick would last up to 6 ms	clock_save	5	main	-	-	-
+11	SFR	TH2 (0xCD)	-	0xFB	-	derived	the tick in progress starts again	the tick gets under 1 ms longer; the switch back makes one under 1 ms shorter	clock_save	5	main	-	-	-
+12	SFRBIT	IE.EA	-	1	-	const	interrupts on	-	clock_save	-	main	-	-	-
+13	RMW	P01:0x01E5	0x01	0x01	-	const	M2PLL power down	the factory firmware switches the crystal off next; Silma keeps it on (R1.XTAL.EN)	-	-	main	P01.E5.pwdn	-	-
+14	NOTE	way back	-	-	-	const	before a look of the receiver and at a key wake: clock_run steps 2-22	the waits are busy waits (about 1.3 ms) with the crystal calibration of the delay loop. An abnormal PLL: the MCU stays on the crystal, error bit M2PLL, the next look tries again	-	-	main	-	-	-
+15	NOTE	way back	-	-	-	const	then sysclk_txoff steps 13, 14 and 14a; the receiver clocks come back in rx_power steps 23-24	-	-	-	main	-	-	-

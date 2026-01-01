@@ -1,0 +1,102 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	block: the LVDS output (spec/lvds/README.md); writer ip/lvds/lvds_tx.c	-	-	-	const	-	no board has an LVDS panel: no image links the code, no step has run on a chip; the bytes in the notes are those of a 1920x1080 panel, two ports, VESA, 148.5 MHz	-	-	main	-	-	-
+2	NOTE	verb lvds_pads_on	-	-	-	const	-	the panel has no supply yet	-	-	main	-	-	-
+3	RMW	P55:0x5526	0xC0	by ports	-	derived	weak pull-down of driver group A: 1 with two ports, 0 with one	0x80; the factory files with one port have 1 here too	-	-	main	P55.26	-	-
+4	RMW	P55:0x5536	0xC0	0x80	-	const	weak pull-down of driver group B	-	-	-	main	P55.36.pd	-	-
+5	RMW	P55:0x5500	0x80	0x00	-	const	bias of the drivers off	-	-	-	main	P55.00.bias_en	-	-
+6	W	P10:0x1020	-	0x00	-	const	pin 58 high-impedance	-	-	-	main	P10.20	-	-
+7	W	P10:0x1021	-	0x00	-	const	pin 59 high-impedance	-	-	-	main	P10.21	-	-
+8	W	P10:0x1022	-	0x00	-	const	pin 60 high-impedance	-	-	-	main	P10.22	-	-
+9	W	P10:0x1023	-	0x00	-	const	pin 61 high-impedance	-	-	-	main	P10.23	-	-
+10	W	P10:0x1024	-	0x00	-	const	pin 62 high-impedance	-	-	-	main	P10.24	-	-
+11	W	P10:0x1025	-	0x00	-	const	pin 63 high-impedance	-	-	-	main	P10.25	-	-
+12	W	P10:0x1026	-	0x00	-	const	pin 64 high-impedance	-	-	-	main	P10.26	-	-
+13	W	P10:0x1027	-	0x00	-	const	pin 65 high-impedance	-	-	-	main	P10.27	-	-
+14	W	P10:0x1028	-	0x00	-	const	pin 66 high-impedance	-	-	-	main	P10.28	-	-
+15	W	P10:0x1029	-	0x00	-	const	pin 67 high-impedance	-	-	-	main	P10.29	-	-
+16	RMW	P55:0x5500	0x60	0x60	-	const	supply of the pads, both groups	-	-	-	main	P55.00	-	-
+17	NOTE	verb lvds_setup	-	-	-	const	-	the PLL is off	-	-	main	-	-	-
+18	RMW	P39:0x3900	0x07	0x01	-	const	output type LVDS	the state after reset; an eDP image has 4 here (rule M1A.DISPTYPE)	-	-	main	P39.00.type	-	-
+19	W	P39:0x391D	-	0x00	-	const	the clock pair stands still	-	-	-	main	P39.1D	-	-
+20	W	P39:0x3901	-	by description	-	derived	ports, bits, bit table	0x42; one part, four data pairs a port. A 6 bit panel: input bits 0 and table 2 (JEIDA) always: table 1 would leave the two top bits on the pair it does not have	-	-	main	P39.01	-	-
+21	W	P39:0x3902	-	by description	-	derived	which data port each port sends	0x01; swapped 0x10, one port 0x00 (the factory files with one port have 0x01)	-	-	main	P39.02	-	-
+22	W	P39:0x3906	-	by description	-	derived	slot order, clock channel, mirror, plus and minus	0x08; bit 3 always 1; the clock channel of lib/lvds_plan.c	-	-	main	P39.06	-	-
+23	W	P39:0x3907	-	by description	-	derived	sync signs, own colour outside the picture	0x01	-	-	main	P39.07	-	-
+24	W	P39:0x3908	-	0x00	-	const	colour outside the picture: black	-	-	-	main	P39.08	-	-
+25	W	P39:0x3909	-	0x00	-	const	colour outside the picture: black	-	-	-	main	P39.09	-	-
+26	W	P39:0x390A	-	0x00	-	const	colour outside the picture: black	-	-	-	main	P39.0A	-	-
+27	W	P39:0x390B	-	0x00	-	const	colour outside the picture: black	-	-	-	main	P39.0B	-	-
+28	W	P39:0x390C	-	0x00	-	const	colour outside the picture: black	-	-	-	main	P39.0C	-	-
+29	W	P39:0x390D	-	0x00	-	const	colour outside the picture: black	-	-	-	main	P39.0D	-	-
+30	W	P39:0x390E	-	0x80	-	const	spare bit 0, data enable, V sync, H sync of port A	the state after reset	-	-	main	P39.0E	-	-
+31	W	P39:0x390F	-	0x80	-	const	the same for port B	the state after reset	-	-	main	P39.0F	-	-
+32	W	P55:0x5501	-	by description	-	derived	common-mode feedback on, common-mode voltage	0x6A = 1.2 V	-	-	main	P55.01	-	-
+33	W	P55:0x550C	-	by description	-	derived	drive current	0x58 = the step called 3.0 mA	-	-	main	P55.0C	-	-
+34	W	P55:0x5520	-	0x00	-	const	no double current, group A	-	-	-	main	P55.20	-	-
+35	W	P55:0x5530	-	by ports	-	derived	double current of the clock pair with two ports	0x08; one pair feeds both halves of the panel	-	-	main	P55.30	-	-
+36	RMW	P55:0x5526	0x34	0x00	-	const	no termination in the chip, group A	-	-	-	main	P55.26.term	-	-
+37	RMW	P55:0x5536	0x0F	0x00	-	const	no termination in the chip, group B	-	-	-	main	P55.36.term	-	-
+38	RMW	P55:0x5561	0x0F	0x00	-	const	the same, pads shared with the eDP lanes	-	-	-	main	P55.61.z0	-	-
+39	W	P55:0x5562	-	0x00	-	const	the same	-	-	-	main	P55.62	-	-
+40	W	P55:0x5563	-	0x00	-	const	the same	-	-	-	main	P55.63	-	-
+41	RMW	P55:0x5539	0x03	0x00	-	const	no pre-emphasis	-	-	-	main	P55.39.pre	-	-
+42	W	P55:0x553A	-	0x00	-	const	no pre-emphasis	-	-	-	main	P55.3A	-	-
+43	RMW	P55:0x5550	0x1F	0x00	-	const	no pre-emphasis, pads shared with the eDP lanes	-	-	-	main	P55.50.pre	-	-
+44	RMW	P55:0x5551	0x1F	0x00	-	const	no pre-emphasis, pads shared with the eDP lanes	-	-	-	main	P55.51.pre	-	-
+45	RMW	P55:0x5552	0x1F	0x00	-	const	no pre-emphasis, pads shared with the eDP lanes	-	-	-	main	P55.52.pre	-	-
+46	RMW	P55:0x5553	0x1F	0x00	-	const	no pre-emphasis, pads shared with the eDP lanes	-	-	-	main	P55.53.pre	-	-
+47	W	P55:0x5521	-	0x80	-	const	serial clock inverted, no half bit of delay, group A	-	-	-	main	P55.21	-	-
+48	W	P55:0x5531	-	0x80	-	const	the same for group B	-	-	-	main	P55.31	-	-
+49	RMW	P55:0x5522	0xC0	0x00	-	const	fastest edges, group A	-	-	-	main	P55.22.slew	-	-
+50	RMW	P55:0x5532	0xC0	0x00	-	const	fastest edges, group B	-	-	-	main	P55.32.slew	-	-
+51	W	P55:0x5523	-	0x3F	-	const	edge shaping, group A	-	-	-	main	P55.23	-	-
+52	W	P55:0x5533	-	0x3F	-	const	edge shaping, group B	-	-	-	main	P55.33	-	-
+53	RMW	P55:0x5504	0x0F	0x00	-	const	phase interpolator 0 at phase 0	the state after reset	-	-	main	P55.04.ph	-	-
+54	W	P55:0x5505	-	0x30	-	const	phase interpolator 0 at phase 0	the state after reset	-	-	main	P55.05	-	-
+55	RMW	P55:0x5524	0x0C	0x00	-	const	every pair takes interpolator 0	the state after reset	-	-	main	P55.24.p0	-	-
+56	RMW	P55:0x5524	0x03	0x00	-	const	every pair takes interpolator 0	the state after reset	-	-	main	P55.24.p1	-	-
+57	W	P55:0x5525	-	0x00	-	const	every pair takes interpolator 0	the state after reset	-	-	main	P55.25	-	-
+58	RMW	P55:0x5534	0x0C	0x00	-	const	every pair takes interpolator 0	-	-	-	main	P55.34.p0	-	-
+59	RMW	P55:0x5534	0x03	0x00	-	const	every pair takes interpolator 0	-	-	-	main	P55.34.p1	-	-
+60	W	P55:0x5535	-	0x00	-	const	every pair takes interpolator 0	-	-	-	main	P55.35	-	-
+61	NOTE	verb lvds_clock	-	-	-	const	-	the PLL is off, the display PLL has the pixel clock	-	-	main	-	-	-
+62	W	P55:0x5503	-	by clock	-	derived	band of the interpolators, large Kvco with CCO, interpolators in use	0x45	-	-	main	P55.03	-	-
+63	RMW	P55:0x5504	0x60	by clock	-	derived	band of the interpolators	0x40; limits of the bit rate x 16/15: 250, 400, 600 MHz	-	-	main	P55.04.band	-	-
+64	RMW	P55:0x5506	0x60	by clock	-	derived	band of the interpolators	0x40; limits of the bit rate x 16/15: 250, 400, 600 MHz	-	-	main	P55.06.band	-	-
+65	RMW	P55:0x5508	0x60	by clock	-	derived	band of the interpolators	0x40; limits of the bit rate x 16/15: 250, 400, 600 MHz	-	-	main	P55.08.band	-	-
+66	RMW	P55:0x550A	0x60	by clock	-	derived	band of the interpolators	0x40; limits of the bit rate x 16/15: 250, 400, 600 MHz	-	-	main	P55.0A.band	-	-
+67	RMW	P55:0x5573	0x81	0x80	-	const	LVDS mode, reference = the display clock	-	-	-	main	P55.73	-	-
+68	RMW	P38:0x38D6	0x3F	0x20	-	const	feedback divider by hand, bits 8:4	7 - 2 = 5	-	-	main	P38.D6	-	-
+69	W	P38:0x38D7	-	0x50	-	const	feedback divider bits 3:0, phase 0	-	-	-	main	P38.D7	-	-
+70	RMW	P55:0x5572	0x0F	0x00	-	const	no pre- and post-divider	-	-	-	main	P55.72.div	-	-
+71	RMW	P55:0x550E	0xFC	0xFC	-	const	PLL supplies 2.0 V	as in dptx_cmu	-	-	main	P55.0E	-	-
+72	RMW	P55:0x555D	0xF8	0xF8	-	const	read clock duty 4/6	as in dptx_cmu	-	-	main	P55.5D.duty	-	-
+73	W	P55:0x550D	-	0xFE	-	const	loop filter and charge pump	as in dptx_cmu	-	-	main	P55.0D	-	-
+74	RMW	P55:0x5570	0x0F	0x03	-	const	phase interpolator of the PLL, current code 3	as in dptx_cmu	-	-	main	P55.70.pi	-	-
+75	W	P55:0x550F	-	by clock	-	derived	divider behind the VCO, loop filter of second order	0x05; bit rate x 16/15 above 375 MHz /4, above 187.5 MHz /8, else /16	-	-	main	P55.0F	-	-
+76	NOTE	the panel's supply on, then T1 of the panel	-	-	-	const	-	the caller's	-	-	main	-	-	-
+77	NOTE	verb lvds_drivers(true)	-	-	-	const	-	the pairs drive a constant level	-	-	main	-	-	-
+78	RMW	P55:0x5500	0x80	0x80	-	const	bias of the drivers on	-	-	-	main	P55.00.bias_en	-	-
+79	W	P10:0x1020	-	0x04	-	const	pin 58 = LVDS pair	-	-	-	main	P10.20	-	-
+80	W	P10:0x1021	-	0x04	-	const	pin 59 = LVDS pair	-	-	-	main	P10.21	-	-
+81	W	P10:0x1022	-	0x04	-	const	pin 60 = LVDS pair	-	-	-	main	P10.22	-	-
+82	W	P10:0x1023	-	0x04	-	const	pin 61 = LVDS pair	-	-	-	main	P10.23	-	-
+83	W	P10:0x1024	-	0x04	-	const	pin 62 = LVDS pair	-	-	-	main	P10.24	-	-
+84	W	P10:0x1025	-	0x04	-	const	pin 63 = LVDS pair	-	-	-	main	P10.25	-	-
+85	W	P10:0x1026	-	0x04	-	const	pin 64 = LVDS pair	-	-	-	main	P10.26	-	-
+86	W	P10:0x1027	-	0x04	-	const	pin 65 = LVDS pair	-	-	-	main	P10.27	-	-
+87	W	P10:0x1028	-	0x04	-	const	pin 66 = LVDS pair	-	-	-	main	P10.28	-	-
+88	W	P10:0x1029	-	0x04	-	const	pin 67 = LVDS pair	-	-	-	main	P10.29	-	-
+89	NOTE	T2 of the panel	-	-	-	const	-	the caller's	-	-	main	-	-	-
+90	NOTE	verb lvds_pll_on	-	-	-	const	-	the data pairs send	-	-	main	-	-	-
+91	RMW	P55:0x5500	0x1C	0x18	-	const	PLL and serial clock on	bits 4 and 2 are reserved in the layout: their meaning is a belief	-	-	main	P55.00	-	-
+92	WAIT	-	-	-	>= 2 ms	const	PLL settles	LVDS_PLL_MS; no ready flag is read	-	-	main	-	-	-
+93	NOTE	verb lvds_clk_on	-	-	-	const	-	-	-	-	main	-	-	-
+94	W	P39:0x391D	-	0xE3	-	const	the clock pair sends 1100011	the state after reset	-	-	main	P39.1D	-	-
+95	NOTE	T3 of the panel, then the backlight	-	-	-	const	-	the caller's	-	-	main	-	-	-
+96	NOTE	verb lvds_stop	-	-	-	const	-	before the display PLL changes (then lvds_clock and lvds_pll_on again) and, after the backlight is off and T4 is over, on the way down	-	-	main	-	-	-
+97	RMW	P55:0x5500	0x1C	0x04	-	const	PLL and serial clock off	-	-	-	main	P55.00	-	-
+98	W	P39:0x391D	-	0x00	-	const	the clock pair stands still	-	-	-	main	P39.1D	-	-
+99	NOTE	verb lvds_drivers(false)	-	-	-	const	-	the steps after lvds_pads_on again: bias off, pins 58 to 67 = 0x00; then T5 and the panel's supply off	-	-	main	-	-	-
+100	NOTE	verb lvds_pads_off	-	-	-	const	-	the panel has no supply	-	-	main	-	-	-
+101	RMW	P55:0x5500	0x60	0x00	-	const	supply of the pads off	-	-	-	main	P55.00	-	-
