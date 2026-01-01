@@ -1,0 +1,391 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+"""gen_colour_matrices.py [--check] [--show]
+
+The computed preset matrices of the 3x3 colour matrix stage (design:colour "Preset matrices") from
+spec/colour/matrices.tsv (and the matrix format of spec/colour/pipe.tsv) into ip/colour/colour_matrices.c and .h and
+tests/host/colour_matrix_vectors.h; and the channel gains of the colour presets into ip/colour/colour_presets.h.
+
+Every matrix preset is the linear-light RGB to RGB matrix of a source colour space to the panel primaries:
+  N(P, W) = the RGB to XYZ matrix of primaries P (CIE 1931 xy) whose white W has Y = 1
+  A(Ws, Wd) = B^-1 diag(B Wd / B Ws) B, B the Bradford matrix: the source white to the panel white
+  M = N(panel)^-1 A(Ws, Wp) N(source)
+so M (1, 1, 1) = (1, 1, 1): greys pass and the white point stays the gain stage's. A half preset is I + h (M - I).
+The stage computes R' = R + round(RR R + RG G + RB B): the stored coefficients are M - I as
+12-bit two's complement codes at the finest scale (srgb_preci) whose codes all fit; each coefficient is rounded to
+the nearest code and the rounding error of a row goes to its diagonal, so the codes of a row sum to 0 and a grey
+stays exact. The generator refuses a preset whose stored coefficient misses the exact one by more than mtx_coef_tol
+codes.
+A colour preset (Neutral, Warm, Cool) is three channel gains on signal codes: g = N(panel)^-1 W (W the XYZ of the preset
+white: D65 or a point of the CIE daylight locus), divided by the largest, to the power 1 / panel gamma. The header holds
+the part each channel loses, 1 - g in 1 / mtx_cut_one, to the nearest step.
+The colour preset sRGB is a matrix behind the input gamma, in linear light: N(panel)^-1 N(sRGB, D65), all of it divided by
+its largest row sum, so white comes out as the light of D65 on the panel with the strongest channel full. No Bradford
+adaptation and no gains: the white is exact at every grey. Its port bytes and scale go to colour_presets.h (ip/colour/srgb.c).
+--check compares the committed files with a fresh generation (whitespace ignored). --show prints each matrix, its
+codes and the port bytes.
+"""
+import argparse
+import ast
+import csv
+import math
+import operator
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'style'))
+import cfmt  # noqa: E402
+
+SPEC = os.path.join('spec', 'colour', 'matrices.tsv')
+PIPE = os.path.join('spec', 'colour', 'pipe.tsv')
+HDR_C = '// SPDX-License-Identifier: GPL-2.0-or-later\n/* Copyright (C) 2026 The Silma authors */\n'
+HDR_H = '/* SPDX-License-Identifier: GPL-2.0-or-later */\n/* Copyright (C) 2026 The Silma authors */\n'
+GUARD = 'SILMA_IP_COLOUR_COLOUR_MATRICES_H'
+OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
+CH = 'RGB'
+# (scale name, row of its code of 1.0), finest first
+SCALES = (('S0_011', 'mtx_one_s0_011'), ('S0_11', 'mtx_one_s0_11'), ('S1_10', 'mtx_one_s1_10'),
+          ('S2_9', 'mtx_one_s2_9'))
+# (enum suffix, source primaries prefix, share of the full matrix or None, comment)
+PRESETS = (('SRGB', 'mtx_bt709', None, 'sRGB / BT.709 primaries (D65) to the panel primaries'),
+           ('UHD', 'mtx_bt2020', None, 'BT.2020 (UHD) primaries (D65) to the panel primaries'),
+           ('UHD_HALF', 'mtx_bt2020', 'mtx_half_mix', 'half of the BT.2020 (UHD) matrix, for signal codes'))
+
+
+def die(msg):
+    sys.exit('gen_colour_matrices: ' + msg)
+
+
+def rows(path):
+    """the rows of a constants table after its header; the generator reads only name and value, so a copy of the
+    table without the evidence column (source) reads the same"""
+    with open(os.path.join(ROOT, path), newline='') as f:
+        r = [x for x in csv.reader((ln for ln in f if not ln.startswith('#')), delimiter='\t') if x]
+    if not r or r[0][:3] != ['name', 'value', 'unit']:
+        die('%s: header must start name, value, unit' % path)
+    return r[1:], len(r[0])
+
+
+def evaluate(text, env, where):
+    """a number or an expression of numbers and names (+ - * /); 'expr:' prefix allowed"""
+    if text.startswith('expr:'):
+        text = text[5:]
+
+    def ev(n):
+        if isinstance(n, ast.Expression):
+            return ev(n.body)
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)):
+            return n.value
+        if isinstance(n, ast.Name):
+            if n.id not in env:
+                die('%s: unknown name %s' % (where, n.id))
+            return env[n.id]
+        if isinstance(n, ast.BinOp) and type(n.op) in OPS:
+            return OPS[type(n.op)](ev(n.left), ev(n.right))
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.USub):
+            return -ev(n.operand)
+        die('%s: %r is not a number expression' % (where, text))
+    try:
+        return ev(ast.parse(text.strip(), mode='eval'))
+    except SyntaxError:
+        die('%s: %r does not parse' % (where, text))
+
+
+def load():
+    env = {}
+    for path in (PIPE, SPEC):
+        table, width = rows(path)
+        for n, r in enumerate(table, 2):
+            if len(r) < width:
+                die('%s row %d: %d columns' % (path, n, width))
+            env[r[0]] = evaluate(r[1], env, '%s row %d' % (path, n))
+    return env
+
+
+def mmul(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+
+
+def mvec(a, v):
+    return [sum(a[i][k] * v[k] for k in range(3)) for i in range(3)]
+
+
+def minv(m):
+    (a, b, c), (d, e, f), (g, h, i) = m
+    det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+    if abs(det) < 1e-12:
+        die('singular matrix')
+    return [[(e * i - f * h) / det, (c * h - b * i) / det, (b * f - c * e) / det],
+            [(f * g - d * i) / det, (a * i - c * g) / det, (c * d - a * f) / det],
+            [(d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det]]
+
+
+def xyz(x, y):
+    return [x / y, 1.0, (1 - x - y) / y]
+
+
+def npm(p, pre, white):
+    """RGB to XYZ of the primaries pre_rx .. pre_by with the white (x, y) at Y = 1"""
+    cols = [xyz(p['%s_%sx' % (pre, c)], p['%s_%sy' % (pre, c)]) for c in 'rgb']
+    m = [[cols[j][i] for j in range(3)] for i in range(3)]
+    s = mvec(minv(m), xyz(*white))
+    return [[m[i][j] * s[j] for j in range(3)] for i in range(3)]
+
+
+def bradford(p, ws, wd):
+    b = [[p['mtx_brad_%d%d' % (i, j)] for j in (1, 2, 3)] for i in (1, 2, 3)]
+    cs, cd = mvec(b, xyz(*ws)), mvec(b, xyz(*wd))
+    d = [[cd[i] / cs[i] if i == j else 0.0 for j in range(3)] for i in range(3)]
+    return mmul(minv(b), mmul(d, b))
+
+
+def exact(p, pre, mix):
+    """the exact linear-light matrix of one preset"""
+    d65 = (p['mtx_d65_x'], p['mtx_d65_y'])
+    wp = (p['mtx_panel_wx'], p['mtx_panel_wy'])
+    m = mmul(minv(npm(p, 'mtx_panel', wp)), mmul(bradford(p, d65, wp), npm(p, pre, d65)))
+    if mix:
+        h = p[mix]
+        m = [[(1.0 if i == j else 0.0) + h * (m[i][j] - (1.0 if i == j else 0.0)) for j in range(3)]
+             for i in range(3)]
+    return m
+
+
+def code(p, m):
+    """(scale name, code of 1.0, 3x3 codes of M - I, largest miss in codes)"""
+    lo, hi, tol = int(p['mtx_code_min']), int(p['mtx_code_max']), p['mtx_coef_tol']
+    for name, key in SCALES:
+        one = int(p[key])
+        d = [[(m[i][j] - (1.0 if i == j else 0.0)) * one for j in range(3)] for i in range(3)]
+        c = [[int(math.floor(v + 0.5)) for v in r] for r in d]
+        for i in range(3):
+            c[i][i] -= sum(c[i])
+        if any(not lo <= v <= hi for r in c for v in r):
+            continue
+        miss = max(abs(c[i][j] - d[i][j]) for i in range(3) for j in range(3))
+        if miss > tol:
+            die('a coefficient at %s misses by %.3f codes (tolerance %s)' % (name, miss, tol))
+        return name, one, c, miss
+    die('a coefficient does not fit the widest scale')
+
+
+def build(p):
+    return [(suf, pre, mix, cmt, exact(p, pre, mix)) + code(p, exact(p, pre, mix))
+            for suf, pre, mix, cmt in PRESETS]
+
+
+def port_bytes(p, c):
+    """the 24 bytes of one load: nine coefficients high byte first, then three zero offset words"""
+    sign, lo_shift = int(p['matrix_coef_sign']), int(p['matrix_coef_lo_shift'])
+    hi_mask, hi_pos = int(p['matrix_coef_hi_mask']), int(p['matrix_coef_hi_pos'])
+    out = []
+    for r in c:
+        for v in r:
+            w = v & 0xFFFF
+            out += [((w & hi_mask) << hi_pos) | (1 if w & sign else 0), (w >> lo_shift) & 0xFF]
+    return out + [0] * 6
+
+
+def stage(p, c, one, rgb):
+    """the stage on a 12-bit pixel: sum rounded half up once, clamp, no offset"""
+    top = int(p['matrix_out_max'])
+    out = []
+    for i in range(3):
+        s = sum(c[i][j] * rgb[j] for j in range(3))
+        out.append(max(0, min(top, rgb[i] + (2 * s + one) // (2 * one))))
+    return out
+
+
+def selfcheck(p, res):
+    for suf, _, _, _, m, _, one, c, _ in res:
+        for i in range(3):
+            if abs(sum(m[i]) - 1.0) > 1e-9:
+                die('%s: row %d sums to %.9f' % (suf, i, sum(m[i])))
+        for g in (0, 1, 2048, 4080, 4095):
+            if stage(p, c, one, [g, g, g]) != [g, g, g]:
+                die('%s: grey %d does not pass' % (suf, g))
+
+
+def daylight(p, cct):
+    """CIE 1931 (x, y) of the daylight locus at a colour temperature"""
+    k = 'mtx_day_a%d' if cct <= p['mtx_day_split'] else 'mtx_day_b%d'
+    x = sum(p[k % n] / cct ** n for n in range(4))
+    return x, p['mtx_day_y2'] * x * x + p['mtx_day_y1'] * x + p['mtx_day_y0']
+
+
+def whites(p):
+    """(name, white or None, comment) in the order of the setting (spec/settings/values.tsv colour)"""
+    warm, cool = p['mtx_warm_cct'], p['mtx_cool_cct']
+    return (('NATIVE', None, 'the panel as it is: no channel is cut'),
+            ('NEUTRAL', (p['mtx_d65_x'], p['mtx_d65_y']), 'D65, the white of sRGB (6500 K)'),
+            ('WARM', daylight(p, warm), 'daylight locus, %d K' % warm),
+            ('COOL', daylight(p, cool), 'daylight locus, %d K' % cool),
+            ('SRGB', None, 'sRGB in linear light (ip/colour/srgb.h), no gain cut'))
+
+
+def srgb(p):
+    """(exact matrix, scale name, port bytes) of the colour preset sRGB: D65 stays D65"""
+    d65 = (p['mtx_d65_x'], p['mtx_d65_y'])
+    m = mmul(minv(npm(p, 'mtx_panel', (p['mtx_panel_wx'], p['mtx_panel_wy']))), npm(p, 'mtx_bt709', d65))
+    top = max(sum(r) for r in m)
+    m = [[v / top for v in r] for r in m]
+    name, key = SCALES[0]
+    one = int(p[key])
+    c = [[int(math.floor((m[i][j] - (i == j)) * one + 0.5)) for j in range(3)] for i in range(3)]
+    if not all(p['mtx_code_min'] <= v <= p['mtx_code_max'] for r in c for v in r):
+        die('the sRGB preset does not fit the finest scale')
+    if max(sum(r) for r in c) != 0:
+        die('the sRGB preset: white of the strongest channel is not full')
+    return m, name, port_bytes(p, c)
+
+
+def cuts(p, white):
+    """what each channel loses, in 1 / mtx_cut_one"""
+    if white is None:
+        return [0, 0, 0]
+    g = mvec(minv(npm(p, 'mtx_panel', (p['mtx_panel_wx'], p['mtx_panel_wy']))), xyz(*white))
+    if min(g) <= 0:
+        die('a preset white lies outside the panel gamut')
+    one = p['mtx_cut_one']
+    c = [int(math.floor(one * (1.0 - (v / max(g)) ** (1.0 / p['mtx_panel_gamma'])) + 0.5)) for v in g]
+    if max(c) > 0xFF:
+        die('a preset cut does not fit a byte')
+    return c
+
+
+def gen_presets(p):
+    names = '\n'.join('\tCOLOUR_PRESET_%s, /* %s */' % (n, c) for n, _, c in whites(p))
+    vals = '\n'.join('#define COLOUR_PRESET_CUT_%s { %s }' % (n, ', '.join('%du' % v for v in cuts(p, w)))
+                     for n, w, _ in whites(p) if n != 'SRGB')
+    one = int(p['mtx_cut_one'])
+    if one != 256:
+        die('mtx_cut_one is not 256 (ip/colour/contrast.c takes whole bytes)')
+    m, scale, byts = srgb(p)
+    mat = ('/*\n * the matrix of COLOUR_PRESET_SRGB (linear light, D65 kept) as the port of the matrix stage takes\n'
+           ' * it, and its scale: rows %s\n */\n'
+           '#define COLOUR_PRESET_SRGB_BYTES %du\n#define COLOUR_PRESET_SRGB_MATRIX { %s }\n'
+           '#define COLOUR_PRESET_SRGB_SCALE P00_68_SRGB_PRECI_%s' % (
+               ' /\n * '.join(' '.join('%+.5f' % v for v in r) for r in m), len(byts),
+               ', '.join('0x%02Xu' % b for b in byts), scale))
+    guard = 'SILMA_IP_COLOUR_COLOUR_PRESETS_H'
+    return (HDR_H + '/*\n * Generated by tools/gen_colour_matrices.py from spec/colour/matrices.tsv; do not edit.\n'
+            ' * The colour presets as channel gains on signal codes (design:colour "Colour presets"): what each\n'
+            ' * channel (R, G, B) loses of its gain code. Computed from typical panel data.\n */\n'
+            '#ifndef %s\n#define %s\n\n'
+            '/* the values of the stored setting colour (spec/settings/values.tsv) */\n'
+            'enum colour_preset {\n%s\n\tCOLOUR_PRESETS,\n};\n\n'
+            '/* a channel keeps gain code x (this - cut) / this; the cuts in the order of the gain port, R G B */\n#define COLOUR_PRESET_CUT_ONE %du\n#define COLOUR_PRESET_CHANNELS 3u\n%s\n\n%s\n\n#endif /* %s */\n'
+            % (guard, guard, names, one, vals, mat, guard))
+
+
+def gen_h(res):
+    items = '\n'.join('\tCOLOUR_MATRIX_PRESET_%s, /* %s */' % (r[0], r[3]) for r in res)
+    return (HDR_H + '/*\n * Generated by tools/gen_colour_matrices.py from spec/colour/matrices.tsv; do not edit.\n'
+            ' * Computed preset matrices of the colour matrix stage (design:colour "Preset matrices"):\n'
+            ' * linear-light source primaries to the panel primaries, the panel white kept (every row sums\n'
+            ' * to 1). Each preset holds the nine coefficient codes of the matrix minus the identity (16-bit\n'
+            ' * two\'s complement, 12 bits used; R G B rows, R G B columns) and its srgb_preci scale.\n */\n'
+            '#ifndef %s\n#define %s\n\n#include <stdint.h>\n\n#include "port/compiler.h"\n\n'
+            '/* the presets, in the order of the rows of colour_matrix_preset_coef[] */\n'
+            'enum colour_matrix_preset {\n%s\n\tCOLOUR_MATRIX_PRESETS,\n};\n\n'
+            '/* coefficients of one preset: RR RG RB GR GG GB BR BG BB */\n'
+            '#define COLOUR_MATRIX_PRESET_COEFS 9u\n\n'
+            'extern const uint16_t CODE colour_matrix_preset_coef[COLOUR_MATRIX_PRESETS]'
+            '[COLOUR_MATRIX_PRESET_COEFS];\n'
+            'extern const uint8_t CODE colour_matrix_preset_scale[COLOUR_MATRIX_PRESETS];\n\n#endif /* %s */\n'
+            % (GUARD, GUARD, items, GUARD))
+
+
+def gen_c(res):
+    parts, scales = [], []
+    for suf, _, _, _, m, scale, one, c, miss in res:
+        lines = ['\t/* %s: scale %s (1.0 = %d codes), largest miss %.2f code */' % (suf, scale, one, miss), '\t{']
+        for i in range(3):
+            lines.append('\t\t/* %s row: %s */' % (CH[i], ' '.join('%+.5f' % v for v in m[i])))
+            lines.append('\t\t' + ' '.join('0x%04Xu,' % (v & 0xFFFF) for v in c[i]))
+        lines[-1] = lines[-1].rstrip(',')
+        lines.append('\t},')
+        parts.append('\n'.join(lines))
+        scales.append('\tP00_68_SRGB_PRECI_%s, /* %s */' % (scale, suf))
+    body = '\n'.join(parts).rstrip(',')
+    return (HDR_C + '/*\n * Generated by tools/gen_colour_matrices.py from spec/colour/matrices.tsv; do not edit.\n'
+            ' * Coefficient codes (the matrix minus the identity) and scales of the computed preset matrices;\n'
+            ' * the comment of each row gives the exact linear-light matrix row.\n */\n\n'
+            '#include "chip_fields.h"\n#include "ip/colour/colour_matrices.h"\n\n'
+            'const uint16_t CODE colour_matrix_preset_coef[COLOUR_MATRIX_PRESETS][COLOUR_MATRIX_PRESET_COEFS] = {\n'
+            '%s\n};\n\n'
+            'const uint8_t CODE colour_matrix_preset_scale[COLOUR_MATRIX_PRESETS] = {\n%s\n};\n'
+            % (body, '\n'.join(scales).rstrip(',')))
+
+
+# 12-bit test pixels of the host vectors: primaries, secondaries, a grey and two mixed colours
+PIXELS = ((4080, 0, 0), (0, 4080, 0), (0, 0, 4080), (4080, 4080, 0), (0, 4080, 4080), (4080, 0, 4080),
+          (2048, 2048, 2048), (3000, 1200, 400), (400, 1600, 3600))
+
+
+def gen_vec(p, res):
+    byts = ',\n'.join('\t{ %s }' % ', '.join('0x%02Xu' % b for b in port_bytes(p, r[7])) for r in res)
+    outs = ',\n'.join('\t{ %s }' % ', '.join('{ %s }' % ', '.join('%du' % v for v in stage(p, r[7], r[6], px))
+                                            for px in PIXELS) for r in res)
+    pix = ', '.join('{ %s }' % ', '.join('%du' % v for v in px) for px in PIXELS)
+    return (HDR_H + '/*\n * Generated by tools/gen_colour_matrices.py from spec/colour/matrices.tsv; do not edit.\n'
+            ' * Host-test vectors of the preset matrices: the 24 port bytes of each load (nine coefficients\n'
+            ' * high byte first, three zero offset words) and the stage output of a few 12-bit pixels\n'
+            ' * (the matrix stage: the sum rounded half up once, clamped to 0 .. 4095).\n'
+            ' */\n#ifndef SILMA_TESTS_HOST_COLOUR_MATRIX_VECTORS_H\n#define SILMA_TESTS_HOST_COLOUR_MATRIX_VECTORS_H\n\n'
+            '#define MTX_VEC_PRESETS %du\n#define MTX_VEC_BYTES 24u\n#define MTX_VEC_PIXELS %du\n\n'
+            'static const uint8_t mtx_vec_bytes[MTX_VEC_PRESETS][MTX_VEC_BYTES] = {\n%s\n};\n\n'
+            'static const uint16_t mtx_vec_pixel[MTX_VEC_PIXELS][3] = { %s };\n\n'
+            'static const uint16_t mtx_vec_out[MTX_VEC_PRESETS][MTX_VEC_PIXELS][3] = {\n%s\n};\n\n'
+            '#endif /* SILMA_TESTS_HOST_COLOUR_MATRIX_VECTORS_H */\n'
+            % (len(res), len(PIXELS), byts, pix, outs))
+
+
+def squash(t):
+    return re.sub(r'\s+', '', t)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--check', action='store_true', help='fail if the committed files are stale')
+    ap.add_argument('--show', action='store_true', help='print the matrices, codes and port bytes')
+    a = ap.parse_args()
+    p = load()
+    res = build(p)
+    selfcheck(p, res)
+    if a.show:
+        for name, white, cmt in whites(p):
+            print('colour preset %s (%s): cut %s / %d' % (name, cmt, cuts(p, white), p['mtx_cut_one']))
+        m, scale, byts = srgb(p)
+        print('colour preset SRGB: scale %s, rows %s' % (scale, m))
+        print('  bytes ' + ' '.join('%02X' % b for b in byts))
+        for suf, _, _, cmt, m, scale, one, c, miss in res:
+            print('%s (%s): scale %s, 1.0 = %d codes, largest miss %.3f code' % (suf, cmt, scale, one, miss))
+            for i in range(3):
+                print('  %s  %s' % (' '.join('%+.5f' % v for v in m[i]), ' '.join('%6d' % v for v in c[i])))
+            print('  bytes ' + ' '.join('%02X' % b for b in port_bytes(p, c)))
+        return
+    files = cfmt.format_generated({'ip/colour/colour_matrices.h': gen_h(res),
+                                   'ip/colour/colour_matrices.c': gen_c(res),
+                                   'ip/colour/colour_presets.h': gen_presets(p),
+                                   'tests/host/colour_matrix_vectors.h': gen_vec(p, res)},
+                                  'gen_colour_matrices')
+    if a.check:
+        bad = [k for k, t in files.items()
+               if not os.path.exists(os.path.join(ROOT, k)) or squash(open(os.path.join(ROOT, k)).read()) != squash(t)]
+        if bad:
+            die('stale: %s (run: make matrices)' % ', '.join(bad))
+        print('gen_colour_matrices: %d presets: fresh' % len(res))
+        return
+    for k, t in files.items():
+        with open(os.path.join(ROOT, k), 'w') as f:
+            f.write(t)
+    print('gen_colour_matrices: wrote %s; scales %s' % (', '.join(files), ', '.join(
+        '%s %s' % (r[0], r[5]) for r in res)))
+
+
+if __name__ == '__main__':
+    main()

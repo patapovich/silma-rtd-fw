@@ -1,0 +1,358 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+"""gen_settings.py - saved settings, the board's flash layout and the DDC/CI VCP list as generated C.
+
+Reads spec/settings/values.tsv (index, range, default, save, VCP code of every saved value), spec/ddcci/vcp.tsv (the
+VCP codes answered) and spec/board/<board>_flash_write.tsv (flash regions and part / write-window numbers of the
+settings writer; its settings sectors and HDCP key range must match the board's flash map spec/board/<board>_flash.tsv
+of tools/board_spec.py) and writes:
+  lib/settings_values.h          SV_* indices, the range / default / save / VCP tables as CODE arrays (one row per
+                                 index; index gaps and the bytes of 'retired' rows (save = retired: a value that is
+                                 no longer kept) that no kept value took are reserved bytes: range, default and
+                                 record byte the erased flash byte 0xFF, not saved; a retired row also gives
+                                 SV_RETIRED_<NAME> and SV_RETIRED_<NAME>_MAX (its old range, for a migration)); the
+                                 VCP rows of image = audio only in images with the audio output
+  board/<board>/flash_layout.h   FLASH_* region starts and sizes, the allow list of the flash engine (FL.ALLOW, the
+                                 regions with write = settings, table order = sector A, B) and the part numbers
+Build errors: a duplicate index of two kept or two retired values, a duplicate name, an index above the payload (24 bytes), a default outside min..max, a VCP
+code of values.tsv that vcp.tsv does not list (or the other way round for a 'rw' row), a settings region whose
+size is not one sector, not exactly two settings regions, a settings region that overlaps a 'never' or 'image'
+region. --check compares the committed files with a fresh generation through the same formatter, whitespace ignored.
+"""
+import argparse
+import csv
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+from style import cfmt  # noqa: E402
+import board_spec  # noqa: E402
+import target  # noqa: E402
+
+VALUES = 'spec/settings/values.tsv'
+VCP = 'spec/ddcci/vcp.tsv'
+FLASH = 'spec/board/%s_flash_write.tsv'
+OUT_VALUES = 'lib/settings_values.h'
+OUT_VALUES_C = 'lib/settings_values.c'
+OUT_FLASH = 'board/%s/flash_layout.h'
+PAYLOAD = 24          # SLOG_PAYLOAD of lib/settings_log.h (checked against the header below)
+RESERVED = 0xFF       # SLOG_ERASED of lib/settings_log.h: range, default and record byte of a reserved index
+SECTORS = 2           # SLOG_SECTORS
+LICENCE = ['/* SPDX-License-Identifier: GPL-2.0-or-later */', '/* Copyright (C) 2026 The Silma authors */']
+BOARDS = (target.board(),)
+
+
+def die(msg):
+    sys.exit('gen_settings: ' + msg)
+
+
+def rows(path):
+    with open(os.path.join(ROOT, path), newline='') as f:
+        lines = [ln for ln in f if not ln.startswith('#') and ln.strip()]
+    return list(csv.DictReader(lines, delimiter='\t'))
+
+
+def num(s):
+    return int(s, 0)
+
+
+def header_const(name):
+    """a #define of lib/settings_log.h (no hand copy of the payload size)"""
+    text = open(os.path.join(ROOT, 'lib/settings_log.h')).read()
+    m = re.search(r'#define\s+%s\s+(\w+?)u?\b' % name, text)
+    if not m:
+        die('lib/settings_log.h: no %s' % name)
+    return int(m.group(1), 0)
+
+
+def values():
+    """(kept values by index, retired values by index)"""
+    seen_n, kept, retired = set(), {}, {}
+    for r in rows(VALUES):
+        i, n = num(r['index']), r['name']
+        out = retired if r['save'] == 'retired' else kept
+        if i in out or n in seen_n:
+            die('%s: duplicate index %d or name %s' % (VALUES, i, n))
+        if i >= PAYLOAD:
+            die('%s: %s: index %d above the payload (%d bytes)' % (VALUES, n, i, PAYLOAD))
+        lo, hi, d = num(r['min']), num(r['max']), num(r['default'])
+        if not lo <= d <= hi or hi > 0xFF:
+            die('%s: %s: default %d outside %d..%d (or max above 255)' % (VALUES, n, d, lo, hi))
+        if r['save'] not in ('yes', 'no', 'retired'):
+            die('%s: %s: save must be yes, no or retired' % (VALUES, n))
+        if r['save'] == 'retired' and r['ddc'] != '-':
+            die('%s: %s: a retired value has no VCP code' % (VALUES, n))
+        if cname(n) in {cname(x) for x in seen_n}:
+            die('%s: %s gives the same C name as another value' % (VALUES, n))
+        seen_n.add(n)
+        out[i] = dict(name=n, lo=lo, hi=hi, d=d, save=r['save'] == 'yes',
+                      ddc=None if r['ddc'] == '-' else num(r['ddc']), src=r['source'])
+    return kept, retired
+
+
+def vcps(vals):
+    by_name = {v['name']: (i, v) for i, v in vals.items()}
+    out, seen = [], set()
+    for r in rows(VCP):
+        code = num(r['vcp'])
+        if code in seen:
+            die('%s: duplicate VCP code 0x%02X' % (VCP, code))
+        seen.add(code)
+        if r['access'] not in ('rw', 'ro'):
+            die('%s: 0x%02X: access must be rw or ro' % (VCP, code))
+        if r['image'] not in ('all', 'audio'):
+            die('%s: 0x%02X: image must be all or audio' % (VCP, code))
+        audio = r['image'] == 'audio'
+        if r['setting'] in by_name:
+            i, v = by_name[r['setting']]
+            if v['ddc'] != code:
+                die('%s: 0x%02X: values.tsv %s has ddc %s' % (VCP, code, v['name'], v['ddc']))
+            if r['max'] != '-' and num(r['max']) != v['hi']:
+                die('%s: 0x%02X: max %s differs from values.tsv %s max %d' % (VCP, code, r['max'], v['name'], v['hi']))
+            codes = [] if r['codes'] == '-' else [int(c, 16) for c in r['codes'].split()]
+            if codes and (len(codes) != v['hi'] + 1 or len(set(codes)) != len(codes)):
+                die('%s: 0x%02X: one own code for each value 0..%d' % (VCP, code, v['hi']))
+            out.append(dict(code=code, rw=r['access'] == 'rw', index=i, mx=v['hi'], name=r['name'], codes=codes,
+                            audio=audio))
+        else:
+            if r['access'] == 'rw':
+                die('%s: 0x%02X: a rw code needs a setting of values.tsv' % (VCP, code))
+            out.append(dict(code=code, rw=False, index=None, mx=num(r['max']), name=r['name'], codes=[],
+                            audio=audio))
+    for i, v in vals.items():
+        if v['ddc'] is not None and v['ddc'] not in [x['code'] for x in out]:
+            die('%s: %s: VCP 0x%02X not in %s' % (VALUES, v['name'], v['ddc'], VCP))
+    return out
+
+
+def comment(text, width=96):
+    """a C comment on its own line(s), kernel block style when it does not fit one line"""
+    if '*/' in text or '/*' in text:
+        die('a source text holds a comment mark: %r' % text)
+    if len(text) + 6 <= width:
+        return ['/* %s */' % text]
+    import textwrap
+    return ['/*'] + [' * ' + ln for ln in textwrap.wrap(text, width - 3)] + [' */']
+
+
+def caps(vcp):
+    codes = ' '.join('%02X' % v['code'] + ('(%s)' % ' '.join('%02X' % c for c in v['codes']) if v['codes'] else '')
+                     for v in vcp)
+    return '(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(%s)mccs_ver(2.2))' % codes
+
+
+def vcp_name(v):
+    return cname(v['name'].split(' (')[0])
+
+
+def codes_name(v):
+    return 'sv_%s_code' % vcp_name(v).lower()
+
+
+def code_macros(vcp):
+    """which codes of an image have a list of values, and the MCCS code of a stored value of such a code"""
+    lst = [v for v in vcp if v['codes']]
+    # one list: the code is not looked at, the void keeps it a used argument
+    get = '%s%s[v]' % ('(void)(code), ' if len(lst) == 1 else '', codes_name(lst[-1]))
+    for v in reversed(lst[:-1]):
+        get = '(code) == VCP_%s ? %s[v] : %s' % (vcp_name(v), codes_name(v), get)
+    return ['#define SV_VCP_LISTED(code) (%s)' % ' || '.join('(code) == VCP_%s' % vcp_name(v) for v in lst),
+            '#define SV_VCP_CODE(code, v) (%s)' % get]
+
+
+def guard(v, lines):
+    """the lines of a VCP row, compiled only in the images that answer it"""
+    return ['#if SILMA_AUDIO_OUT'] + lines + ['#endif'] if v['audio'] else lines
+
+
+def cname(s):
+    return re.sub(r'[^A-Za-z0-9]+', '_', s).strip('_').upper()
+
+
+def values_h(vals, retired, vcp):
+    n = max(list(vals) + list(retired)) + 1
+    out = LICENCE + ['/*', ' * Saved settings of spec/settings/values.tsv and the VCP codes of spec/ddcci/vcp.tsv.',
+                     ' * Generated by tools/gen_settings.py: do not edit (make settings). The tables are in',
+                     ' * lib/settings_values.c (code bank 6: only bank 6 code reads them).', ' */',
+                     '#ifndef SILMA_LIB_SETTINGS_VALUES_H', '#define SILMA_LIB_SETTINGS_VALUES_H', '',
+                     '#include <stdint.h>', '#include "port/compiler.h"',
+                     '#include "lib/audio_image.h"', '']
+    for i in range(n):
+        if i in retired:
+            out += comment(retired[i]['src'])
+            out.append('#define SV_RETIRED_%s %du' % (cname(retired[i]['name']), i))
+            out.append('#define SV_RETIRED_%s_MAX %du' % (cname(retired[i]['name']), retired[i]['hi']))
+        if i in vals:
+            out += comment(vals[i]['src'])
+            out.append('#define SV_%s %du' % (cname(vals[i]['name']), i))
+    out += ['', '/* values in the store and the record (index 0 .. SV_COUNT - 1) */', '#define SV_COUNT %du' % n, '']
+    out += ['extern const uint8_t CODE sv_min[SV_COUNT];', 'extern const uint8_t CODE sv_max[SV_COUNT];',
+            'extern const uint8_t CODE sv_default[SV_COUNT];', '/* 1 = an OSD / key change is saved (SL.SOURCE) */',
+            'extern const uint8_t CODE sv_saved[SV_COUNT];']
+    out += ['', '/* MCCS VCP codes (spec/ddcci/vcp.tsv) */']
+    for v in vcp:
+        out.append('#define VCP_%s 0x%02Xu /* %s */' % (vcp_name(v), v['code'], v['name']))
+    plain = [v for v in vcp if not v['audio']]
+    out += ['', '/*', ' * the codes this image answers, and its MCCS 2.2 capabilities string: the opcodes of lib/mccs,',
+            ' * those codes', ' */', '#if SILMA_AUDIO_OUT', '#define VCP_COUNT %du' % len(vcp), '#define SV_CAPS "%s"' % caps(vcp)]
+    out += code_macros(vcp) + ['#else', '#define VCP_COUNT %du' % len(plain), '#define SV_CAPS "%s"' % caps(plain)]
+    out += code_macros(plain) + ['#endif']
+    out += ['', '/**', ' * struct sv_vcp - one VCP code', ' * @code: VCP code', ' * @rw: Set VCP changes the value',
+            ' * @index: SV_* of the value, SV_NONE for a computed one', ' * @max: maximum reported', ' */',
+            '#define SV_NONE 0xFFu', 'struct sv_vcp {', '\tuint8_t code;', '\tuint8_t rw;', '\tuint8_t index;',
+            '\tuint8_t max;', '};', '',
+            'extern const struct sv_vcp CODE sv_vcp[VCP_COUNT];', '',
+            '/* the MCCS code of each stored value 0 .. max of the codes with a list */']
+    for v in vcp:
+        if v['codes']:
+            out += guard(v, ['extern const uint8_t CODE %s[%du];' % (codes_name(v), len(v['codes']))])
+    out += ['', '#endif /* SILMA_LIB_SETTINGS_VALUES_H */', '']
+    return '\n'.join(out)
+
+
+def values_c(vals, retired, vcp):
+    n = max(list(vals) + list(retired)) + 1
+    out = ['// SPDX-License-Identifier: GPL-2.0-or-later', LICENCE[1]] + ['/*', ' * Tables of lib/settings_values.h. Generated by tools/gen_settings.py: do not edit',
+                     ' * (make settings).', ' */', '#include "lib/settings_values.h"', '']
+    cols = (('sv_min', 'lo'), ('sv_max', 'hi'), ('sv_default', 'd'))
+    for arr, k in cols:
+        cells = ', '.join('%du' % (vals[i][k] if i in vals else RESERVED)
+                          for i in range(n))
+        out.append('const uint8_t CODE %s[SV_COUNT] = { %s };' % (arr, cells))
+    cells = ', '.join('%du' % (1 if i in vals and vals[i]['save'] else 0) for i in range(n))
+    out.append('const uint8_t CODE sv_saved[SV_COUNT] = { %s };' % cells)
+    out.append('')
+    for v in vcp:
+        if v['codes']:
+            row = ['const uint8_t CODE %s[%du] = { %s };' % (
+                codes_name(v), len(v['codes']), ', '.join('0x%02Xu' % c for c in v['codes']))]
+            out += guard(v, row)
+    out += ['', 'const struct sv_vcp CODE sv_vcp[VCP_COUNT] = {']
+    for v in vcp:
+        out += guard(v, ['\t{ VCP_%s, %du, %s, %du },' % (
+            vcp_name(v), 1 if v['rw'] else 0,
+            'SV_NONE' if v['index'] is None else 'SV_' + cname(vals[v['index']]['name']), v['mx'])])
+    out += ['};', '']
+    return '\n'.join(out).replace('\n#endif\n#if SILMA_AUDIO_OUT\n', '\n')
+
+
+def protected_end(path, name, sr1, sr2):
+    """the end of the protected range of a write window (ZB25VQ80B block protection map, the rows CMP = 0, SEC = 0,
+    TB = 1: the lowest 64 KB << (BP - 1) bytes for BP 1-4); every other form is refused here"""
+    bp = sr1 >> 2 & 7
+    if sr2 & 0x40 or sr1 & 0x60 != 0x20 or not 1 <= bp <= 4:
+        die('%s: %s / unlock_sr2 0x%02X / 0x%02X protect no lower part of the flash' % (path, name, sr1, sr2))
+    return 0x10000 << (bp - 1)
+
+
+def flash_h(board):
+    path = FLASH % board
+    reg, par = [], {}
+    for r in rows(path):
+        if r['kind'] == 'region':
+            reg.append(dict(name=r['name'], start=num(r['start']), size=num(r['size']), write=r['write']))
+        elif r['kind'] == 'param':
+            par[r['name']] = num(r['value'])
+        else:
+            die('%s: unknown kind %s' % (path, r['kind']))
+    for k in ('sector_bytes', 'page_bytes', 'piece_bytes', 'unlock_sr1', 'unlock_sr2', 'loader_unlock_sr1',
+              'keymove_unlock_sr1', 'lock_sr1', 'lock_sr2',
+              'erase_max_ms'):
+        if k not in par:
+            die('%s: param %s missing' % (path, k))
+    sec = par['sector_bytes']
+    sets = [r for r in reg if r['write'] == 'settings']
+    if len(sets) != SECTORS:
+        die('%s: %d settings regions, need %d' % (path, len(sets), SECTORS))
+    for s in sets:
+        if s['size'] != sec or s['start'] % sec:
+            die('%s: %s is not one aligned sector' % (path, s['name']))
+        for o in reg:
+            if o['write'] != 'settings' and o['start'] < s['start'] + s['size'] and s['start'] < o['start'] + o['size']:
+                die('%s: %s overlaps %s' % (path, s['name'], o['name']))
+    # the board's flash map (spec/board/<board>_flash.tsv, read by the packer and the B10 gate) names the same
+    # settings sectors and the HDCP key range: one fact in both files, checked here
+    fm = board_spec.flash_map(ROOT, board)
+    want = sorted((s['start'], s['size']) for s in sets)
+    have = sorted((p[0], p[1]) for p in fm['protect'] if p[2] == 'settings')
+    if want != have:
+        die('%s: settings regions %s differ from the protect rows of the flash map %s' % (path, want, have))
+    keys = sorted((p[0], p[1]) for p in fm['protect'] if p[2] == 'hdcp_key')
+    never = [(r['start'], r['size']) for r in reg if r['write'] == 'never']
+    if any(k not in never for k in keys):
+        die('%s: the hdcp_key range of the flash map %s is not a never region here' % (path, keys))
+    # FL.HALF: what the image's write window leaves protected holds every code bank and key region, no settings sector
+    win = {r['name']: num(r['value']) for r in rows(path) if r['kind'] == 'param'}
+    guard_end = protected_end(path, 'unlock_sr1', win['unlock_sr1'], win['unlock_sr2'])
+    # UP.L.BP: the loader's window leaves its own bank protected (loader/ldr_flash.c checks the end against the update table)
+    ldr_end = protected_end(path, 'loader_unlock_sr1', win['loader_unlock_sr1'], win['unlock_sr2'])
+    for r in reg:
+        if (r['write'] == 'settings') != (r['start'] >= guard_end) or r['start'] < guard_end < r['start'] + r['size']:
+            die('%s: unlock_sr1 0x%02X protects 0x00000-0x%05X: wrong for region %s' % (
+                path, win['unlock_sr1'], guard_end - 1, r['name']))
+    last = next((r for r in reg if r['start'] + r['size'] == guard_end), None)
+    if last is None:
+        die('%s: no region ends at the end of the range unlock_sr1 protects, 0x%05X' % (path, guard_end))
+    g = 'SILMA_BOARD_%s_FLASH_LAYOUT_H' % board.upper()
+    out = LICENCE + ['/*', ' * Flash layout of the board (%s). Generated by tools/gen_settings.py:' % path,
+                     ' * do not edit (make settings). The flash engine takes FLASH_ALLOW_* as its whole allow list.',
+                     ' */', '#ifndef ' + g, '#define ' + g, '']
+    for r in reg:
+        n = cname(r['name'])
+        out += comment('%s; write: %s' % (r['name'], r['write']))
+        out.append('#define FLASH_%s_START 0x%05XUL' % (n, r['start']))
+        out.append('#define FLASH_%s_SIZE  0x%05XUL' % (n, r['size']))
+    out += [''] + comment('FL.ALLOW: the settings sectors in table order (sector A, sector B): the write = '
+                          'settings rows of %s' % path)
+    for i, s in enumerate(sets):
+        out.append('#define FLASH_ALLOW_%d FLASH_%s_START' % (i, cname(s['name'])))
+    out.append('#define FLASH_ALLOW_COUNT %du' % len(sets))
+    out += comment('FL.HALF: the end of the range that unlock_sr1 protects: the flash itself refuses every erase and program '
+                   'below this address while the write window of the image is open')
+    out.append('#define FLASH_GUARD_END (FLASH_%s_START + FLASH_%s_SIZE)' % (cname(last['name']), cname(last['name'])))
+    out += comment('UP.L.BP: the end of the range that loader_unlock_sr1 protects while the write window of the loader is open')
+    out.append('#define FLASH_LOADER_GUARD_END 0x%05XUL' % ldr_end)
+    out.append('')
+    for k in sorted(par):
+        v = par[k]
+        out.append('#define FLASH_%s 0x%02Xu' % (cname(k), v) if k.endswith(('sr1', 'sr2'))
+                   else '#define FLASH_%s %du' % (cname(k), v))
+    out += ['', '#endif /* %s */' % g, '']
+    return '\n'.join(out)
+
+
+def squash(t):
+    return re.sub(r'\s+', '', t)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--check', action='store_true', help='fail if a committed file is stale')
+    a = ap.parse_args()
+    if header_const('SLOG_PAYLOAD') != PAYLOAD or header_const('SLOG_SECTORS') != SECTORS or \
+            header_const('SLOG_ERASED') != RESERVED:
+        die('lib/settings_log.h: SLOG_PAYLOAD / SLOG_SECTORS / SLOG_ERASED differ from this generator')
+    vals, retired = values()
+    vcp = vcps(vals)
+    files = {OUT_VALUES: values_h(vals, retired, vcp), OUT_VALUES_C: values_c(vals, retired, vcp)}
+    for b in BOARDS:
+        files[OUT_FLASH % b] = flash_h(b)
+    files = cfmt.format_generated(files, 'gen_settings')
+    if a.check:
+        for out, text in files.items():
+            p = os.path.join(ROOT, out)
+            if not os.path.exists(p) or squash(open(p).read()) != squash(text):
+                die('stale: %s (run: make settings)' % out)
+        print('gen_settings: %d files fresh' % len(files))
+        return
+    for out, text in files.items():
+        with open(os.path.join(ROOT, out), 'w') as f:
+            f.write(text)
+        print('gen_settings: wrote %s' % out)
+
+
+if __name__ == '__main__':
+    main()

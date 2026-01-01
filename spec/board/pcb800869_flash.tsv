@@ -1,0 +1,15 @@
+# PCB800869 SPI flash map (board facts: where this board keeps its HDCP key and settings; design:memory-map).
+# tools/board_spec.py flash_map() reads it;
+# tools/pack.py refuses an image that would write a protected range and writes the map into manifest.json, and
+# tools/gates/gate_bootmark.py (B10 PROTECT) fails a sector list that touches one. The 'SPI flash' row of
+# spec/board/pcb800869.md must name the same size and JEDEC ID (board_spec checks both).
+# kind: flash = the part (start 0, size, jedec); protect = a range no Silma image ever writes.
+# reason: hdcp_key | settings | factory_other. writer: refuse = the ISP writer refuses the range without an explicit
+# flag (the HDCP sector guard of the bench ISP writer); allow = a restore may write it, a Silma image never does.
+# An hdcp_key row is always refuse; protect rows never overlap (board_spec refuses both).
+# Never-write 0x5F000 stays a hard rule (a project hard rule); this file names where it is, it does not relax it.
+kind	start	size	jedec	reason	writer
+flash	0x00000	0x100000	5E6014	part	-
+protect	0x5F000	0x1000	-	hdcp_key	refuse
+protect	0xBB000	0x1000	-	settings	allow
+protect	0xBC000	0x1000	-	settings	allow
