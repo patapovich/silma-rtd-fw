@@ -1,0 +1,22 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	W	MCU:0xFFEC	-	0x94	-	const	ISP slave at 0x4A	equals the reset value	-	-	main	MCU.FFEC	-	-
+2	W	MCU:0xFF1D	-	0x18	-	const	VGA DDC: ISP + DDC/CI path on, segment off, SCL free	chip value; the factory firmware trace writes 0x08 at on its zero base (bit 3 only)	-	-	main	MCU.FF1D	-	-
+3	W	MCU:0xFF20	-	0x18	-	const	DDC0: same	as step 2; the reference build reads 0x1C (segment enable), not needed in M0	-	-	main	MCU.FF20	-	-
+4	W	MCU:0xFF2E	-	0x18	-	const	DDC1 (HDMI): same	as step 2; bit 4 carries the debug slave 0x35 on DDC1	-	-	main	MCU.FF2E	-	-
+5	W	MCU:0xFE66	-	0x18	-	const	DDC2: same	bits 4 and 3 at their reset value 1 (chip/rl6492/regs.tsv); as step 2	-	-	main	MCU.FE66	-	-
+6	W	MCU:0xFF1B	-	0x02	-	derived	VGA EDID slave 0x50, debounce on, not served	-	-	-	main	MCU.FF1B	-	-
+7	W	MCU:0xFF1E	-	0x02	-	derived	DDC0 EDID slave 0x50, debounce on, not served	DP images serve it later: dprx_aux_init.tsv, ip/ddc/ddc_dp.c	-	-	main	MCU.FF1E	-	-
+8	W	MCU:0xFF2C	-	0x02	-	derived	DDC1 EDID slave 0x50, debounce on, not served yet	-	-	-	main	MCU.FF2C	-	-
+9	W	MCU:0xFE64	-	0x02	-	derived	DDC2 EDID slave 0x50, debounce on, not served	-	-	-	main	MCU.FE64	-	-
+10	W	MCU:0xFF1C	-	0x74	-	const	VGA DDC: debounce crystal / 2, 3 stages, DDC2 mode	-	-	-	main	MCU.FF1C	-	-
+11	W	MCU:0xFF1F	-	0x14	-	const	DDC0: debounce crystal / 1, 1 stage, DDC2 mode	-	-	-	main	MCU.FF1F	-	-
+12	W	MCU:0xFF2D	-	0x74	-	const	DDC1: debounce crystal / 2, 3 stages, DDC2 mode	-	-	-	main	MCU.FF2D	-	-
+13	W	MCU:0xFE65	-	0x34	-	derived	DDC2: 3 stages, DDC2 mode	chip value: reset 0x30 with bit 2 set (the factory firmware trace shows 0x04)	-	-	main	MCU.FE65	-	-
+14	W	MCU:0xFFE7	-	0x20	-	const	VGA EDID NACK	-	-	-	main	MCU.FFE7	-	-
+15	W	MCU:0xFFE4	-	0x20	-	const	DDC0 EDID NACK	-	-	-	main	MCU.FFE4	-	-
+16	W	MCU:0xFFE5	-	0x20	-	const	DDC1 EDID NACK during the load	-	-	-	main	MCU.FFE5	-	-
+17	W	MCU:0xFE69	-	0x20	-	const	DDC2 EDID NACK	-	-	-	main	MCU.FE69	-	-
+18	COPY	XDATA 0xE180..0xE27F	-	spec/edid_m0.hex (256 bytes)	-	const	EDID into DDC RAM 1	DDC RAM 0 (E080-E17F) only in DP images (dprx_aux_init.tsv); E280-E7FF never	-	-	main	-	-	-
+19	CHECK	XDATA 0xE180..0xE27F	-	equals spec/edid_m0.hex	-	const	read back	on mismatch: write again once, then set the EDID error bit in the status block and leave the NACK on	-	-	main	-	-	-
+20	W	MCU:0xFF2C	-	0x03	-	derived	DDC1 EDID served to the HDMI DDC bus	-	-	-	main	MCU.FF2C	-	-
+21	W	MCU:0xFFE5	-	0x00	-	const	release the DDC1 NACK	-	-	-	main	MCU.FFE5	-	-

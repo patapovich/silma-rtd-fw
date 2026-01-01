@@ -1,0 +1,5 @@
+table	file	steps	note
+mem_clock	mem_start	3-25	frame memory: its PLL at 220 MHz
+mem_ctrl	mem_start	27-75	frame memory: pads and controller, delays 0
+mem_reset	mem_start	77-83	frame memory: reset of the controller. After the start it is needed twice: behind one reset alone half of every block read is wrong
+mem_off	mem_start	85-93	frame memory: controller and pads to sleep, PLL off

@@ -1,0 +1,17 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: eDP transmitter stream attributes: Mvid, MSA totals, TU (EDPTX_); writer ip/edp/edp_video.c	verbs: edptx_set_stream; one table never crosses a block (L7)	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	verb edptx_set_stream	the steps below up to the next verb note	-	-	main	-	-	-
+3	NOTE	-	-	-	-	const	MSA fields no plan changes: H start, H width, H sync width, V start, V height, V sync width	panel-profile values written by the M1a stream set-up, not rewritten here (eDP stream always carries the whole panel frame)	-	-	main	-	-	-
+4	W	P9C:0x9CB7	-	-	-	derived	EDPTX_MSA_HTOTAL_H: MSA H total, high byte (double-buffered, P9C_B4)	value: DH >> 8 (0x08 at 2208, 0x09 at 2348)	-	-	main	P9C.B7	-	-
+5	W	P9C:0x9CB8	-	-	-	derived	EDPTX_MSA_HTOTAL_L: MSA H total, low byte (double-buffered, P9C_B4)	value: DH & 0xFF (0xA0 at 2208, 0x2C at 2348)	-	-	main	P9C.B8	-	-
+6	W	P9C:0x9CBF	-	-	-	derived	EDPTX_MSA_VTOTAL_H	value: DV total_fs >> 8 (0x06 at the Pi mode)	-	-	main	P9C.BF	-	-
+7	W	P9C:0x9CC0	-	-	-	derived	EDPTX_MSA_VTOTAL_L	value: DV total_fs & 0xFF (0x09 = 1545 at the Pi mode)	-	-	main	P9C.C0	-	-
+8	RMW	P9C:0x9CB4	0xC0	0x80	-	const	 = 0x80 (db.msa 1, db.when 0, msa_db 1, msa_db_vblank 0)	-	-	-	main	P9C.B4	-	-
+9	W	P9C:0x9CA9	-	-	-	derived	EDPTX_MVID_H	value: round(DCLK / (27 MHz x link_rate_code) x 32768)	-	-	main	P9C.A9	-	-
+10	W	P9C:0x9CAA	-	-	-	derived	EDPTX_MVID_M	value: (Mvid >> 8) & 0xFF (0x30 at DH 2208)	-	-	main	P9C.AA	-	-
+11	W	P9C:0x9CAB	-	-	-	derived	EDPTX_MVID_L	value: Mvid & 0xFF (0x84 at DH 2208)	-	-	main	P9C.AB	-	-
+12	RMW	P9C:0x9CA8	0xC0	0x40	-	const	 = 0x40 (mode.hwcnt 0, mode.db 1, mn_vid_auto_en 0, mn_vid_db 1)	-	-	-	main	P9C.A8	-	-
+13	W	P9C:0x9CCD	-	-	-	derived	EDPTX_TU_INT	value: vs = round(8 x 32 x 3 x DCLK / (4 x 270 MHz)) in eighths (x10 rounding step as M1a); CD = vs >> 3	-	-	main	P9C.CD	-	-
+14	W	P9C:0x9CCE	-	-	-	derived	EDPTX_TU_FRAC	value: vs & 7	-	-	main	P9C.CE	-	-
+15	WAIT	-	-	-	20 ms	const	wait for the panel service to confirm the stream after the clock change	EV_PNL_STREAM_OK within 20 ms (one or two main passes); EV_PNL_STREAM_BAD -> one recovery	-	-	main	-	-	-
+16	NOTE	-	-	-	20 ms	const	stream re-post after the fine tune	when Mvid or the TU of the final clock differs from the written bytes, the clock fields and their load trigger are written again; when the fine tune changed DH, the MSA H total and its load trigger too; then the 20 ms stream wait	-	-	main	-	-	-
