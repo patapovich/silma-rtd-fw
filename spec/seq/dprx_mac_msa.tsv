@@ -1,0 +1,35 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: DP receiver stream side (DPRX_); writer ip/dp_rx of the DP build (make DP=1), check in lib/dp_msa; C in stream_poll(), which dprx_poll() calls after the training answer, on every main loop pass while the link is trained (no wait loop: the DP service polls)	the mode record is dprx_mode() of ip/dp_rx/dp_rx.h	-	-	main	-	-	-
+2	R	PB6:0xB601	0x08	-	-	const	is a video stream sent (VB-ID no video = 0); while it is 1 the mode record says no video and nothing else is read	-	-	-	main	PB6.01.no_video	-	-
+3	R	PB6:0xB602	-	-	-	const	read MSA MISC byte 0	colour depth bits 7:5, component format bits 2:1	-	-	main	PB6.02	-	-
+4	R	PB6:0xB603	-	-	-	const	read MSA MISC byte 1	bit 7: one component only	-	-	main	PB6.03	-	-
+5	R	PB6:0xB608	-	-	-	const	read the MSA timing and M / N byte at offset 0	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.08	-	-
+6	R	PB6:0xB609	-	-	-	const	read the MSA timing and M / N byte at offset 1	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.09	-	-
+7	R	PB6:0xB60A	-	-	-	const	read the MSA timing and M / N byte at offset 2	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.0A	-	-
+8	R	PB6:0xB60B	-	-	-	const	read the MSA timing and M / N byte at offset 3	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.0B	-	-
+9	R	PB6:0xB60C	-	-	-	const	read the MSA timing and M / N byte at offset 4	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.0C	-	-
+10	R	PB6:0xB60D	-	-	-	const	read the MSA timing and M / N byte at offset 5	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.0D	-	-
+11	R	PB6:0xB60E	-	-	-	const	read the MSA timing and M / N byte at offset 6	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.0E	-	-
+12	R	PB6:0xB60F	-	-	-	const	read the MSA timing and M / N byte at offset 7	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.0F	-	-
+13	R	PB6:0xB610	-	-	-	const	read the MSA timing and M / N byte at offset 8	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.10	-	-
+14	R	PB6:0xB611	-	-	-	const	read the MSA timing and M / N byte at offset 9	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.11	-	-
+15	R	PB6:0xB612	-	-	-	const	read the MSA timing and M / N byte at offset 10	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.12	-	-
+16	R	PB6:0xB613	-	-	-	const	read the MSA timing and M / N byte at offset 11	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.13	-	-
+17	R	PB6:0xB614	-	-	-	const	read the MSA timing and M / N byte at offset 12	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.14	-	-
+18	R	PB6:0xB615	-	-	-	const	read the MSA timing and M / N byte at offset 13	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.15	-	-
+19	R	PB6:0xB616	-	-	-	const	read the MSA timing and M / N byte at offset 14	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.16	-	-
+20	R	PB6:0xB617	-	-	-	const	read the MSA timing and M / N byte at offset 15	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.17	-	-
+21	R	PB6:0xB618	-	-	-	const	read the MSA timing and M / N byte at offset 16	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.18	-	-
+22	R	PB6:0xB619	-	-	-	const	read the MSA timing and M / N byte at offset 17	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.19	-	-
+23	R	PB6:0xB61A	-	-	-	const	read the MSA timing and M / N byte at offset 18	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.1A	-	-
+24	R	PB6:0xB61B	-	-	-	const	read the MSA timing and M / N byte at offset 19	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.1B	-	-
+25	R	PB6:0xB61C	-	-	-	const	read the MSA timing and M / N byte at offset 20	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.1C	-	-
+26	R	PB6:0xB61D	-	-	-	const	read the MSA timing and M / N byte at offset 21	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.1D	-	-
+27	R	PB6:0xB61E	-	-	-	const	read the MSA timing and M / N byte at offset 22	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.1E	-	-
+28	R	PB6:0xB61F	-	-	-	const	read the MSA timing and M / N byte at offset 23	byte order belief (lower address = high byte); the measure block cross-checks the totals	-	-	main	PB6.1F	-	-
+29	NOTE	-	-	-	-	const	read MISC and the MSA block a second time; a stream whose two reads differ is not taken in this pass (the source may change the attributes between the reads)	-	-	-	main	-	-	-
+30	NOTE	-	-	-	-	const	words in register order: horizontal total, start, width, sync (bit 15 polarity), vertical total of the even and the odd field, start, height, sync (bit 15 polarity), then M and N (24 bits); the vertical total taken is the even-field word	byte order belief (lower address = high byte); even = odd for a progressive stream; polarity bit 1 = active low	-	-	main	-	-	-
+31	NOTE	-	-	-	-	const	the absolute check of the record (lib/dp_msa): sizes not 0, start + active within the total and sync within the start on both axes, defined depth and format codes, stream bits within the link (lanes x rate code x 27 MHz x 8 bits); pixel clock = M / N x rate code x 27 MHz	a refused stream keeps its attributes and the failed check in the record	-	-	main	-	-	-
+32	NOTE	-	-	-	-	const	an accepted record is held while the link (rate, lane count) and the stream stay; a refused one is read again on every pass; the popup / change flags of PB6.00 / PB6.36 are not read yet: whether a popup event latches the block (so it may read 0 or old values at stream start) is open (OF-DP-9)	-	-	-	main	-	-	-
+33	NOTE	-	-	-	-	const	measure the stream with the measure block: source code of D0 in the measure source field is open (OF-DP-1)	-	-	-	main	-	-	-
+34	NOTE	-	-	-	-	const	stream clock regeneration from M / N: shared with the HDMI deep-colour clock generator of page B5 or not is open (OF-DP-5)	-	-	-	main	-	-	-

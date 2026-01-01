@@ -1,0 +1,36 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	precondition	GA_UP = 1, RUN clock (sysclk_txoff set P0_22 bit 2 and the GDI clock P80_06 = 0x1D: the AUX block and its timeout run from 26.98 MHz, spec/edp/aux_cmu_findings.md R3.GDICLK; with LAB option bit 0 the GDI clock stays at the crystal, an experiment of B-AUX-1/2/3). Round 3 order (R3.ORDER): right after sysclk_txoff and before display_freerun (with dptx_cmu inside), as the factory firmware: AUX and HPD initial at 605 ms, right after its clock step and long before its CMU (621 ms) and panel VCC. Not run with E_CLK	-	-	main	-	-	-
+2	RMW	P9D:0x9DA0	0x01	0x00	-	const	AUX off	-	-	-	main	P9D.A0.en	-	-
+3	W	P9D:0x9D61	-	0xE3	-	const	AUX swing level 0xE (bits 7:4), receive P-side trim 3 (bits 3:0)	trace value; the factory firmware writes bits 7:4 first (0xE0), then bits 3:0. The factory firmware writes 0x0 or 0x8 to bits 3:0	-	-	main	P9D.61	-	-
+4	W	P9D:0x9D60	-	0x20	-	const	AUX transmitter setting (byte value; RL6492 field layout not known)	-	-	-	main	P9D.60	-	-
+5	W	P9D:0x9D62	-	0x09	-	const	single-ended off, receive threshold 50 mV, receive P-side large termination on	trace value (neither factory AUX mode writes this combination; aux.md)	-	-	main	P9D.62	-	-
+6	W	P9D:0x9D66	-	0x13	-	const	receive N-side large termination on, N-side trim 3	trace value	-	-	main	P9D.66	-	-
+7	W	P9D:0x9D67	-	0x88	-	const	transmit P/N 50 Ohm trim 8/8	-	-	-	main	P9D.67	-	-
+8	W	P9D:0x9D64	-	0xC0	-	const	AUX common-mode buffer bias current select 11	-	-	-	main	P9D.64	-	-
+9	W	P9D:0x9DA1	-	0x95	-	const	AUX reply timeout on, count 21	(21 + 1) x 512 / 26.98 MHz = 417 us with the internal clock of sysclk_txoff (gives the count in periods of 1/27 us); 787 us if the crystal clocked it (open fact OF-AUXCLK)	-	-	main	P9D.A1	-	-
+10	W	P9D:0x9DAF	-	0x0A	-	const	AUX hardware retry limit 10	with P9D_B0 bit 5 (set per transaction) the hardware repeats a request that got no reply up to 10 times: (10 + 1) x (417 us + request time) = about 5.7 ms before the retry-limit flag (aux.md, software window)	-	-	main	P9D.AF	-	-
+11	RMW	P9D:0x9DF6	0x02	0x02	-	const	sync-end pattern error handling off	-	-	-	main	P9D.F6.syncend	-	-
+12	RMW	P9D:0x9DA3	0xE0	0x20	-	const	AUX firmware handle mode on, address-only off, ALPM wake off	bit 7 = 0 (address only), bit 6 = 0 (eDP 1.4 ALPM wake), bit 5 = 1; bit 0 (start) is not written here. set once here and again at the start of every transaction (aux.md)	-	-	main	P9D.A3	-	-
+13	RMW	P9D:0x9DA0	0x01	0x01	-	const	AUX on	-	-	-	main	P9D.A0.en	-	-
+14	W	P9C:0x9C73	-	0x1D	-	const	HPD timers: 0.5 ms timer bits 11:8 = 1, 1 ms timer bits 11:8 = 0xD	whole-byte value as the factory firmware (it writes 0x10 first) and the reference build; bits 7:4 and 3:0 are the high nibbles of the 0.5 ms and 1 ms target counts	-	-	main	P9C.73	-	-
+15	W	P9C:0x9C74	-	0xA5	-	const	HPD 0.5 ms timer bits 7:0 (0x1A5 = 421 counts = 0.25 ms)	counts of the internal clock / 16 (P9C_70 bits 6:5 = 01, step 19): 421 / (26.98 MHz / 16) = 0.250 ms	-	-	main	P9C.74	-	-
+16	W	P9C:0x9C75	-	0x2C	-	const	HPD 1 ms timer bits 7:0 (0xD2C = 3372 counts = 2.0 ms)	3372 / 1.686 MHz = 2.000 ms (the factory firmware names the target: the 1 ms timer set to 2 ms)	-	-	main	P9C.75	-	-
+17	W	P9C:0x9C78	-	0xC5	-	const	HPD 10 ms timer high byte (set to 30 ms)	P9C_78 is the high byte, P9C_79 the low byte: 0xC5BD = 50621 counts = 30.0 ms at 26.98 MHz / 16; the reset value 0x41DC = 16860 counts = 10.0 ms checks the same byte order	-	-	main	P9C.78	-	-
+18	W	P9C:0x9C79	-	0xBD	-	const	HPD 10 ms timer low byte (set to 30 ms)	see step 17	-	-	main	P9C.79	-	-
+19	RMW	P9C:0x9C70	0xF8	0x28	-	const	HPD detection off; HPD clock = internal clock / 16; debounce level 01	bits 6:5 = 01 (divide by 16) and bits 4:3 = 01 are the chip reset values and what the reference build runs with (0xAC & 0x78 = 0x28); the factory firmware and the factory firmware leave them at reset, Silma writes them (rule R6)	-	-	main	P9C.70	-	-
+20	RMW	P9C:0x9C70	0x80	0x80	-	const	HPD detection on	bit 2 then shows the debounced HPD level (0xAC with the panel on)	-	-	main	P9C.70.hpd.en	-	-
+21	W	P9C:0x9C71	-	0xFE	-	const	clear HPD event flags	-	-	-	main	P9C.71	-	-
+22	W	P9C:0x9C72	-	0x00	-	const	HPD interrupts off	no INT0 source in M1a (irq.tsv unchanged)	-	-	main	P9C.72	-	-
+23	RMW	P9C:0x9C10	0x80	0x80	-	const	small FIFO: 10-bit output per lane	-	-	-	main	P9C.10.run	-	-
+24	RMW	P9C:0x9CC9	0x01	0x01	-	const	arbiter stuffing and framing on	-	-	-	main	P9C.C9.arb	-	-
+25	RMW	P24:0x24A3	0x01	0x00	-	const	efuse clock on	efuse read of the drive byte (address 0xC0), once per boot (edp_phy.md)	-	-	main	P24.A3.ctl.clkoff	-	-
+26	RMW	P24:0x24A2	0x80	0x80	-	const	efuse address type 1	-	-	-	main	P24.A2.type	-	-
+27	W	P24:0x24A1	-	0x1A	-	const	efuse start address 0xC0 - 0xA6	-	-	-	main	P24.A1	-	-
+28	RMW	P24:0x24A3	0xE0	0x40	-	const	efuse read	bits 7:5 = 010: read enable 1, read select 0 (normal read, 16 bytes into P24_A6..B5), program enable 0. Bit 7 is never written 1 (rule M1A.EFUSE.PROG)	-	-	main	P24.A3	-	-
+29	POLL	P24:0x24A3	0x40	0x00	>= 10 us, then up to 1 ms	const	efuse read done (read enable cleared by the hardware)	bit 6 (read enable) clears itself when the read is done. The factory firmware waits 10 us and does not poll; Silma waits 10 us, then polls up to 1 ms (busy wait < 1 ms). Timeout: efuse status 3 (status M1a 0x45), step 30 skipped, drive = 0xC0 (step 33), E_EFUSE (information only)	-	-	main	P24.A3.ctl.rd	-	-
+30	R	P24:0x24A6	-	efuse byte e	-	calibrated	efuse drive byte	expected about 0x61 on this chip (drive 0xBE); status M1a 0x39; open fact OF-EFUSE	-	-	main	P24.A6	-	-
+31	RMW	P24:0x24A2	0x80	0x00	-	const	efuse address type back to 0	-	-	-	main	P24.A2.type	-	-
+32	RMW	P24:0x24A3	0x01	0x01	-	const	efuse clock off	-	-	-	main	P24.A3.ctl.clkoff	-	-
+33	NOTE	-	-	-	-	derived	drive value	e = 0: drive 0xC0 (the table drive of the fixed level at 2.7 Gb/s; factory rule); 78 <= e <= 118: drive = min(0xFF, e x 0xC0 / 98) (factory rule, for this chip: e about 97, drive 0xBE); any other e: drive 0xC0, efuse status 2, E_EFUSE (information only). the window is 98 +- 20 %, so a blank or corrupt byte (0xFF would give the full drive 0xFF) never sets an extreme drive. Status M1a 0x38 drive, 0x39 e, 0x45 efuse status (0 in range, 1 zero, 2 outside the window, 3 read not done)	-	-	main	-	-	-
+34	RMW	P9D:0x9DAB	0x1C	0x00	-	const	AUX FIFO options: no read-fail auto retry, no forced request interval, I2C length select 0	bits 4:2 at their reset values 0, written (rule R6); bits 1:0 are the FIFO reset strobes (aux.md)	-	-	main	P9D.AB.opt	-	-
+35	W	P9D:0x9DB2	-	0x00	-	const	AUX interrupt enables off	all seven enables at their reset value 0, written (rule R6): no AUX interrupt in M1a (irq.tsv unchanged); the AUX service polls P9D_B1	-	-	main	P9D.B2	-	-

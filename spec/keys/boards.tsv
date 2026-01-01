@@ -1,0 +1,5 @@
+# The key set of each board (build-time choice; spec/keys/README.md). mirror: yes = swap the keys of the two rocker
+# side rows of spec/keys/adc_ladder.tsv (a board option to mirror the rocker; no = the factory
+# orientation). open: yes = the board's real key set is not known yet (how the keys are read is a separate fact, see note).
+board	keyset	mirror	open	note
+pcb800869	rocker3	yes	no	the key set is a fact; the AD ladder (ADC1, windows, debounce) is in spec/keys/adc_ladder.tsv; which rocker side is UP: answered by the (the factory orientation was the wrong way round, so mirror = yes). No separate power key known (open fact).
