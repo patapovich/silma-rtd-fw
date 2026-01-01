@@ -1,0 +1,492 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Port driver of the USB-C video port (DP build only, code bank 5): the port as a USB PD sink.
+ * Register meanings are the register database's (P65 / P66 / P7F rows of the spec, blocks
+ * TYPEC-PD, TYPEC-CC, TYPEC-ADC); the set-up values are the factory boot's, the attach
+ * writes the reference build's (until the USB-C cable batch on the bench), the sink-only arm,
+ * the polled flags and the detach order Silma's own. The attach state machine of the CC
+ * logic finds the source and the CC pin; this driver adds VBUS from the converter, sets the PD
+ * block up for that pin and runs lib/pd: received messages and transmit results go in, the
+ * messages and hard resets it asks for go out, one transmit at a time (the block takes no start
+ * while one runs). No interrupt: every enable of the three blocks stays off and the flags are
+ * read by the main loop, each of its passes.
+ */
+#include "ip/typec/typec.h"
+#include "chip_fields.h"
+#include "chip/chip.h" /* the USB-C port step tables */
+#include "hal/reg.h"
+#include "lib/pd.h"
+#include "ip/typec/typec_pd.h"
+#include "ip/typec/typec_trim.h"
+#include "pd_cfg.h" /* the board's port description, board_pd_cfg */
+
+/* field switches */
+#define FIELD_OFF 0u
+#define FIELD_ON  1u
+
+/*
+ * VBUS present: channel 0 above the factory boot's VBUS-on threshold (the threshold pair of
+ * the set-up, 161 = 3.8 V in the converter scale of the open fact on that scale, the USB-C
+ * sink's VBUS-present level). The 10-bit result is split over two registers: bits 9:2 and 1:0.
+ */
+#define VBUS_ON      161u
+#define VBUS_LO_BITS TYPEC_ADC_CH0_LO_ADC_A0_DATA_WIDTH
+#define VBUS_ON_HI   (VBUS_ON >> VBUS_LO_BITS)                     /* vbus-split */
+#define VBUS_ON_LO   (VBUS_ON & TYPEC_ADC_CH0_LO_ADC_A0_DATA_MASK) /* vbus-split */
+
+/*
+ * Timeouts: a transmit with its retries ends within a few ms (about 1 ms per
+ * try and the acknowledgment wait); the guard ends a transmit whose result never shows as failed.
+ * After a hard reset the source removes VBUS and brings it back within about 2 s (
+ * safe 0 V, recovery and turn-on times); after the wait the port counts as detached.
+ */
+#define TX_GUARD_MS 25u
+#define HR_VBUS_MS  3000u
+
+/* transmit in flight (this module's codes) */
+#define TX_IDLE 0u
+#define TX_MSG  1u
+#define TX_HARD 2u
+
+/**
+ * struct typec_port - the port driver
+ * @st: TYPEC_*
+ * @tx: TX_* in flight
+ * @vbus_gone: in TYPEC_HARD_RESET: VBUS went below the present level
+ * @fsm_left: in TYPEC_HARD_RESET: the state machine left the attached state
+ * @rev: the revision the retry count was set for (PD_REV_*)
+ * @fsm: the state machine register of this pass
+ * @vbus_hi: the last VBUS result, bits 9:2
+ * @vbus_lo: the last VBUS result, bits 1:0
+ * @lvl: the CC level register of this pass (the source's Rp)
+ * @now: the millisecond clock of this pass
+ * @t0: start of the running transmit (TX_MSG) or of the hard reset wait
+ * @rx: the message being handed in
+ * @lanes: the combo PHY's lanes are set for the DP Alt Mode configuration of now
+ *
+ * All in XDATA: the DP image's internal RAM is full.
+ */
+static struct typec_port {
+	uint8_t st;
+	uint8_t tx;
+	uint8_t vbus_gone;
+	uint8_t fsm_left;
+	uint8_t rev;
+	uint8_t fsm;
+	uint8_t vbus_hi;
+	uint8_t vbus_lo;
+	uint8_t lvl;
+	uint16_t now;
+	uint16_t t0;
+	struct pd_msg rx;
+	uint8_t lanes;
+	uint8_t pin; /* the configured pin assignment (PD_PIN_*) */
+} XDATA tc;
+
+/*
+ * The flag clears of the set-up (spec/seq/typec_setup.tsv, the W1C writes between the step table
+ * and the arm): every flag of the PD block written 1 with its interrupt enable 0, the three
+ * receive FIFOs freed, in the factory boot's order. The self test error count is cleared whole
+ * (the factory writes 1 to its lowest bit only).
+ */
+static void flags_clear(void)
+{
+	reg_wr(TYPEC_PD_BIST_ERR_HI_REG, TYPEC_PD_BIST_ERR_HI_W1C_MASK);
+	reg_wr(TYPEC_PD_BIST_ERR_LO_REG, TYPEC_PD_BIST_ERR_LO_W1C_MASK);
+	reg_wr(TYPEC_PD_TX_PHY_IRQ_REG, TYPEC_PD_TX_PHY_IRQ_W1C_MASK);
+	reg_wr(TYPEC_PD_TX_RESULT_REG, TYPEC_PD_TX_RESULT_W1C_MASK);
+	reg_wr(TYPEC_PD_RX_PHY_ERR_REG, TYPEC_PD_RX_PHY_ERR_W1C_MASK);
+	reg_wr(TYPEC_PD_RX_STATUS_REG, TYPEC_PD_RX_STATUS_W1C_MASK);
+	/* receive FIFO 0: message, error, header, message class and command flags, then freed */
+	reg_wr(TYPEC_PD_RX0_MSG_IRQ_REG, TYPEC_PD_RX0_MSG_IRQ_W1C_MASK);
+	reg_wr(TYPEC_PD_RX0_ERR_IRQ_REG, TYPEC_PD_RX0_ERR_IRQ_W1C_MASK);
+	reg_wr(TYPEC_PD_RX0_HDR_ERR_REG, TYPEC_PD_RX0_HDR_ERR_W1C_MASK);
+	reg_wr(TYPEC_PD_RX0_KIND_IRQ_REG, TYPEC_PD_RX0_KIND_IRQ_W1C_MASK);
+	reg_wr(TYPEC_PD_RX0_CMD_IRQ_REG, TYPEC_PD_RX0_CMD_IRQ_W1C_MASK);
+	reg_wr_byte(TYPEC_PD_RX_FIFO_USED, TYPEC_PD_RX_FIFO_USED_RX_FIFO0_OVERFLOW_CLEAR |
+						   TYPEC_PD_RX_FIFO_USED_RX_FIFO0_USED_CLEAR);
+	/* receive FIFO 1 */
+	reg_wr(TYPEC_PD_RX1_MSG_IRQ_REG, TYPEC_PD_RX1_MSG_IRQ_W1C_MASK);
+	reg_wr(TYPEC_PD_RX1_ERR_IRQ_REG, TYPEC_PD_RX1_ERR_IRQ_W1C_MASK);
+	reg_wr(TYPEC_PD_RX1_HDR_ERR_REG, TYPEC_PD_RX1_HDR_ERR_W1C_MASK);
+	reg_wr(TYPEC_PD_RX1_KIND_IRQ_REG, TYPEC_PD_RX1_KIND_IRQ_W1C_MASK);
+	reg_wr(TYPEC_PD_RX1_CMD_IRQ_REG, TYPEC_PD_RX1_CMD_IRQ_W1C_MASK);
+	reg_wr_byte(TYPEC_PD_RX_FIFO_USED, TYPEC_PD_RX_FIFO_USED_RX_FIFO1_OVERFLOW_CLEAR |
+						   TYPEC_PD_RX_FIFO_USED_RX_FIFO1_USED_CLEAR);
+	/* receive FIFO 2 */
+	reg_wr(TYPEC_PD_RX2_MSG_IRQ_REG, TYPEC_PD_RX2_MSG_IRQ_W1C_MASK);
+	reg_wr(TYPEC_PD_RX2_ERR_IRQ_REG, TYPEC_PD_RX2_ERR_IRQ_W1C_MASK);
+	reg_wr(TYPEC_PD_RX2_HDR_ERR_REG, TYPEC_PD_RX2_HDR_ERR_W1C_MASK);
+	reg_wr(TYPEC_PD_RX2_KIND_IRQ_REG, TYPEC_PD_RX2_KIND_IRQ_W1C_MASK);
+	reg_wr(TYPEC_PD_RX2_CMD_IRQ_REG, TYPEC_PD_RX2_CMD_IRQ_W1C_MASK);
+	reg_wr_byte(TYPEC_PD_RX_FIFO_USED, TYPEC_PD_RX_FIFO_USED_RX_FIFO2_OVERFLOW_CLEAR |
+						   TYPEC_PD_RX_FIFO_USED_RX_FIFO2_USED_CLEAR);
+}
+
+/*
+ * The arm of the attach state machine (spec/seq/typec_setup.tsv, the last writes): stopped, CC
+ * detection off, the role and the first state set, detection on, reset with its flags cleared,
+ * then connecting. Sink only, so no try-sink (Silma never sources VBUS). With role code 2, the
+ * register's reset value, the state machine never leaves state 0. The done
+ * and detach interrupts are off (polled).
+ */
+static void fsm_arm(void)
+{
+	reg_wr_byte(TYPEC_CC_FSM_CTRL, reg_fval(TYPEC_CC_FSM_CTRL_HW_CONNECT_EN, FIELD_OFF));
+	reg_wr_byte(TYPEC_CC_DET, reg_fval(TYPEC_CC_DET_TPC_CC1_DET_EN, FIELD_OFF) |
+					  reg_fval(TYPEC_CC_DET_TPC_CC2_DET_EN, FIELD_OFF));
+	reg_wr_byte(TYPEC_BMC_LINE, reg_fval(TYPEC_BMC_LINE_BMC_RX_EN, FIELD_OFF) |
+					    reg_fval(TYPEC_BMC_LINE_BMC_TX_EN, FIELD_OFF));
+	reg_wr(TYPEC_CC_LEVEL_IRQ_REG, TYPEC_CC_LEVEL_IRQ_W1C_MASK);
+	reg_wr_byte(TYPEC_CC_FSM_CFG, reg_fval(TYPEC_CC_FSM_CFG_TPC_VERSION_SEL, FIELD_ON) |
+					      TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_SINK);
+	reg_wr_byte(TYPEC_CC_FSM_INIT, TYPEC_CC_FSM_INIT_HW_INIT_ST_UNATTACHED_SNK);
+	reg_wr_byte(TYPEC_CC_DET, reg_fval(TYPEC_CC_DET_TPC_CC1_DET_EN, FIELD_ON) |
+					  reg_fval(TYPEC_CC_DET_TPC_CC2_DET_EN, FIELD_ON) |
+					  reg_fval(TYPEC_CC_DET_TPC_CC1_CHANNEL_EN, FIELD_ON) |
+					  reg_fval(TYPEC_CC_DET_TPC_CC2_CHANNEL_EN, FIELD_ON));
+	reg_wr_byte(TYPEC_CC_FSM_CTRL,
+		    reg_fval(TYPEC_CC_FSM_CTRL_TPC_CC_MODE_SEL, FIELD_ON) |
+			    reg_fval(TYPEC_CC_FSM_CTRL_HW_MODE_FSM_RST, FIELD_ON) |
+			    TYPEC_CC_FSM_CTRL_W1C_MASK);
+	reg_wr_byte(TYPEC_CC_FSM_VBUS, reg_fval(TYPEC_CC_FSM_VBUS_VBUS_DET_DIS, FIELD_OFF));
+	reg_wr_byte(TYPEC_CC_LEVEL_DIG, reg_fval(TYPEC_CC_LEVEL_DIG_DET_RESISTOR_EN, FIELD_ON));
+	reg_wr_byte(TYPEC_CC_FSM_CTRL,
+		    reg_fval(TYPEC_CC_FSM_CTRL_TPC_CC_MODE_SEL, FIELD_ON) |
+			    reg_fval(TYPEC_CC_FSM_CTRL_HW_MODE_FSM_RST, FIELD_ON) |
+			    reg_fval(TYPEC_CC_FSM_CTRL_HW_CONNECT_EN, FIELD_ON) |
+			    TYPEC_CC_FSM_CTRL_W1C_MASK);
+}
+
+void typec_setup(void)
+{
+	/*
+	 * spec/seq/typec_setup.tsv: the step table, then the chip's own trims over its fixed ones
+	 * (spec/seq/typec_trim.tsv), the flag clears, the arm
+	 */
+	chip_typec_setup();
+	typec_trim();
+	flags_clear();
+	fsm_arm();
+	pd_sink_init(&board_pd_cfg);
+	tc.tx = TX_IDLE;
+	tc.st = TYPEC_DETACHED;
+}
+
+uint8_t typec_state(void)
+{
+	return tc.st;
+}
+
+/* the retry count without acknowledgment for the revision in use: 3 at 2.0, 2 at 3.0 */
+static void retries_set(void)
+{
+	tc.rev = pd_sink_rev();
+	if (tc.rev == PD_REV_20)
+		reg_wr_byte(TYPEC_PD_TX_RETRIES, TYPEC_PD_TX_RETRIES_TX_CRC_RETRY_CNT_MAX_THREE);
+	else
+		reg_wr_byte(TYPEC_PD_TX_RETRIES, TYPEC_PD_TX_RETRIES_TX_CRC_RETRY_CNT_MAX_TWO);
+}
+
+/*
+ * The tests below return 0 or 1 as a byte, not as a bool: a bool result takes a bit of internal
+ * RAM, which the DP image does not have to spare.
+ */
+
+/* attached as sink: the state machine's state code */
+static uint8_t fsm_attached(void)
+{
+	if ((uint8_t)(tc.fsm & TYPEC_CC_FSM_STATE_HW_FSM_ST_MASK) ==
+	    TYPEC_CC_FSM_STATE_HW_FSM_ST_ATTACHED_SNK)
+		return 1u;
+	return 0u;
+}
+
+/* the connection is on CC1 */
+static uint8_t pin_cc1(void)
+{
+	if ((uint8_t)(tc.fsm & TYPEC_CC_FSM_STATE_HW_CC_PORT_SEL_MASK) ==
+	    TYPEC_CC_FSM_STATE_HW_CC_PORT_SEL_CC_PIN1)
+		return 1u;
+	return 0u;
+}
+
+/* VBUS above the present level */
+static uint8_t vbus_present(void)
+{
+	if (tc.vbus_hi > VBUS_ON_HI)
+		return 1u;
+	if (tc.vbus_hi == VBUS_ON_HI && tc.vbus_lo > VBUS_ON_LO)
+		return 1u;
+	return 0u;
+}
+
+/*
+ * The sink may start a message: at revision 2.0 always; at 3.0 unless the source's Rp on the
+ * connected pin is the 1.5 A level, which a source shows while it runs its own exchange
+ * (USB-PD collision avoidance: 1.5 A holds the sink back, 3 A lets it start). Any other
+ * level lets the sink start: a source that keeps the default level would otherwise never get
+ * the HPD message (emu2 run m4-8f), and a collision only costs a retry. The level codes are a
+ * belief, open fact OF-TC-2.
+ */
+static uint8_t may_start(void)
+{
+	tc.lvl = reg_rd(TYPEC_CC_LEVEL_REG);
+	if (tc.rev == PD_REV_20)
+		return 1u;
+	if (pin_cc1() != 0u) {
+		if ((uint8_t)(tc.lvl & TYPEC_CC_LEVEL_CC1_DET_R_VTH_MASK) ==
+		    TYPEC_CC_LEVEL_CC1_DET_R_VTH_RP_MEDIUM)
+			return 0u;
+		return 1u;
+	}
+	if ((uint8_t)(tc.lvl & TYPEC_CC_LEVEL_CC2_DET_R_VTH_MASK) ==
+	    TYPEC_CC_LEVEL_CC2_DET_R_VTH_RP_MEDIUM)
+		return 0u;
+	return 1u;
+}
+
+/*
+ * attach (spec/seq/typec_attach.tsv): the connected pin's detection, channel and line, the PD
+ * block out of reset for SOP messages and hard reset, the received and hard reset flags cleared
+ * (interrupts off), VBUS detection kept, the retry count of revision 3.0; then both message id
+ * counters restart
+ */
+/*
+ * drop what the receive FIFOs still hold: messages of before a hard reset or a detach belong to
+ * no policy state of now (at most one per FIFO)
+ */
+static void rx_drain(void)
+{
+	(void)typec_pd_rx(&tc.rx);
+	(void)typec_pd_rx(&tc.rx);
+	(void)typec_pd_rx(&tc.rx);
+}
+
+static void attach_blocks(void)
+{
+	chip_typec_attach(pin_cc1() ? FIELD_ON : FIELD_OFF);
+	rx_drain();
+	reg_wr_byte(TYPEC_PD_RX_STATUS, TYPEC_PD_RX_STATUS_RX_MSG_RCV_DONE_IRQ_CLEAR |
+						TYPEC_PD_RX_STATUS_RX_RCV_HARDRESET_IRQ_CLEAR);
+	reg_wr_byte(TYPEC_CC_FSM_VBUS, reg_fval(TYPEC_CC_FSM_VBUS_VBUS_DET_DIS, FIELD_OFF));
+	reg_wr_byte(TYPEC_PD_TX_RETRIES, TYPEC_PD_TX_RETRIES_TX_CRC_RETRY_CNT_MAX_TWO);
+	tc.rev = PD_REV_30;
+	typec_pd_ids_reset();
+	tc.tx = TX_IDLE;
+	tc.lanes = 0u; /* a new attach (maybe flipped) sets the lanes again at its configuration */
+}
+
+static void attach(void)
+{
+	attach_blocks();
+	pd_sink_attach(tc.now);
+	tc.st = TYPEC_ATTACHED;
+}
+
+/*
+ * detach (spec/seq/typec_detach.tsv): the line and the PD block off, both pins detected again, the
+ * AUX pair's pin pulls off
+ */
+static void detach(void)
+{
+	chip_typec_detach();
+	pd_sink_detach();
+	tc.tx = TX_IDLE;
+	tc.st = TYPEC_DETACHED;
+}
+
+/* a hard reset was sent or received: wait for VBUS to go and come back */
+static void hard_reset_wait(void)
+{
+	typec_pd_ids_reset();
+	tc.vbus_gone = 0u;
+	tc.fsm_left = 0u;
+	tc.t0 = tc.now;
+	tc.st = TYPEC_HARD_RESET;
+}
+
+/* a Soft_Reset message: control message (not extended, no data object) of that type */
+static uint8_t is_soft_reset(const struct pd_msg XDATA *m)
+{
+	if ((m->hdr & PD_HDR_EXTENDED) != 0u)
+		return 0u;
+	if ((uint8_t)((uint8_t)(m->hdr >> PD_HDR_NOBJ_SH) & PD_HDR_NOBJ_M) != 0u)
+		return 0u;
+	if ((uint8_t)((uint8_t)m->hdr & PD_HDR_TYPE_M) == PD_CTRL_SOFT_RESET)
+		return 1u;
+	return 0u;
+}
+
+/*
+ * start what lib/pd asked for. Every caller runs with no transmit in flight (a result is taken
+ * first, and no message or poll is handed in while one runs), so the start is never lost.
+ */
+static void act(uint8_t a)
+{
+	const struct pd_msg XDATA *m;
+
+	tc.t0 = tc.now;
+	if (a == PD_ACT_SEND) {
+		m = pd_sink_out();
+		/* a Soft_Reset restarts both id counters; it goes out with id 0 */
+		if (is_soft_reset(m))
+			typec_pd_ids_reset();
+		typec_pd_tx(m);
+		tc.tx = TX_MSG;
+	} else if (a == PD_ACT_HARD_RESET) {
+		typec_pd_tx_hard_reset();
+		tc.tx = TX_HARD;
+	}
+}
+
+/*
+ * the transmit in flight ended, or its guard ran out: then it counts as not acknowledged (a hard
+ * reset as sent). Belief: after 25 ms the block has ended it too; were it still sending, the next
+ * start would be lost and end at the next guard.
+ */
+static void tx_check(void)
+{
+	uint8_t r = typec_pd_tx_result();
+
+	if (r == TYPEC_TX_BUSY) {
+		if ((uint16_t)(tc.now - tc.t0) < TX_GUARD_MS)
+			return;
+		r = TYPEC_TX_FAIL;
+	}
+	if (tc.tx == TX_HARD) {
+		/*
+		 * lib/pd already waits for VBUS; sent or not, the port waits too (a failed
+		 * signalling ends in the same wait and, without VBUS back, in a detach)
+		 */
+		tc.tx = TX_IDLE;
+		hard_reset_wait();
+		return;
+	}
+	tc.tx = TX_IDLE;
+	if (r == TYPEC_TX_OK)
+		act(pd_sink_tx_done(true, tc.now));
+	else
+		act(pd_sink_tx_done(false, tc.now));
+}
+
+/* attached: results, received messages, timers */
+static void attached_pass(void)
+{
+	if (!fsm_attached() || !vbus_present()) {
+		detach();
+		return;
+	}
+	if (tc.tx != TX_IDLE) {
+		tx_check();
+		if (tc.tx != TX_IDLE || tc.st != TYPEC_ATTACHED)
+			return;
+	}
+	/* a result is handed in before the next received message (lib/pd) */
+	if (typec_pd_rx(&tc.rx)) {
+		if (is_soft_reset(&tc.rx))
+			typec_pd_ids_reset();
+		act(pd_sink_rx(&tc.rx, tc.now));
+		if (tc.tx != TX_IDLE)
+			return;
+	}
+	if (pd_sink_rev() != tc.rev)
+		retries_set();
+	if (may_start() != 0u)
+		act(pd_sink_poll(tc.now, true));
+	else
+		act(pd_sink_poll(tc.now, false));
+}
+
+/*
+ * waiting after a hard reset: VBUS gone and back with the state machine attached again ends it
+ * (the blocks set up again when the state machine counted the gap as a detach). At the
+ * end of the wait: VBUS that never went (a source without power delivery ignores the signalling)
+ * counts as back, so lib/pd counts its hard resets up to giving up; no VBUS: detached.
+ */
+static void hard_reset_pass(void)
+{
+	if (!vbus_present())
+		tc.vbus_gone = 1u;
+	if (!fsm_attached())
+		tc.fsm_left = 1u;
+	if (fsm_attached() && vbus_present() &&
+	    (tc.vbus_gone != 0u || (uint16_t)(tc.now - tc.t0) >= HR_VBUS_MS)) {
+		if (tc.fsm_left != 0u)
+			attach_blocks();
+		else
+			rx_drain();
+		pd_sink_vbus_back(tc.now);
+		tc.st = TYPEC_ATTACHED;
+		return;
+	}
+	if ((uint16_t)(tc.now - tc.t0) >= HR_VBUS_MS)
+		detach();
+}
+
+/*
+ * the combo PHY's lanes follow DP Alt Mode: set once per configuration for the connected pin,
+ * the moment the source's DP Configure was accepted (before it is told HPD high, so its training
+ * finds the lanes ready); a configuration that ends by a hard reset or Soft_Reset arms the next
+ * one at the next pass, a detach at the next attach (attach_blocks()). The lanes keep their setting
+ * while nothing is configured (the reference build puts its USB default back at a detach;
+ * Silma has no USB path that would use it); the AUX pair's pin pulls set with them stay on until
+ * the detach or the next attach (the same source, the same orientation). A source configured while
+ * the boot still brings the receive PHY's power group up has its lanes set once that group is up:
+ * the same registers would not keep them before (belief), and the source hears HPD high only then.
+ */
+static void lanes_pass(void)
+{
+	if (pd_sink_dp(&tc.pin) != PD_DP_CONFIGURED) {
+		tc.lanes = 0u;
+		return;
+	}
+	if (tc.lanes != 0u || !chip_dp_rx_ready())
+		return;
+	chip_dp_lanes(pin_cc1(), (tc.pin == PD_PIN_E) ? 1u : 0u);
+	tc.lanes = 1u;
+}
+
+/*
+ * VBUS of this pass. The converter keeps a channel's result until its valid flag is written 1
+ * (P7F.02): the pair is read while the flag holds it still, then the flag is
+ * cleared for the next conversion. Without a new result the last one stays.
+ */
+static void vbus_read(void)
+{
+	if (reg_ftest(TYPEC_ADC_VALID_ADC_OUTPUT_VALID_0) == 0u)
+		return;
+	tc.vbus_hi = reg_frd(TYPEC_ADC_CH0_HI_ADC_A0_DATA);
+	tc.vbus_lo = reg_frd(TYPEC_ADC_CH0_LO_ADC_A0_DATA);
+	reg_clear(TYPEC_ADC_VALID_ADC_OUTPUT_VALID_0);
+}
+
+void typec_pass(uint16_t now)
+{
+	if (tc.st == TYPEC_OFF)
+		return;
+	tc.now = now;
+	tc.fsm = reg_rd(TYPEC_CC_FSM_STATE_REG);
+	vbus_read();
+	if (tc.st == TYPEC_DETACHED) {
+		if (fsm_attached() && vbus_present())
+			attach();
+		return;
+	}
+	/* the source's hard reset: any transmit is void, the policy waits for VBUS */
+	if (typec_pd_rx_hard_reset()) {
+		tc.tx = TX_IDLE;
+		pd_sink_hard_reset_rx();
+		hard_reset_wait();
+		return;
+	}
+	/* no transmit runs while the port waits (the hard reset was the last one) */
+	if (tc.st == TYPEC_HARD_RESET) {
+		hard_reset_pass();
+		return;
+	}
+	attached_pass();
+	if (tc.st == TYPEC_ATTACHED)
+		lanes_pass();
+}

@@ -1,0 +1,9 @@
+# The D-domain dither setting (design:dither): temporal dither on for every shown picture by default, as the factory
+# firmware does (reference build leaves P00.6A = 0x30 under a picture: emu2 run of reference build, rows, and the bench read of
+# 0x006A under reference build). Off keeps the display CRC steady for the proofs (debug command C5 4B). ip/colour/colour_dither.h
+# is generated from it (tools/gen_consts.py); the tables are spec/colour/dither_tables.tsv.
+name	value	unit	meaning
+on	0	-	setting: dither on at every show (the default: the zero of the cleared memory)
+off	1	-	setting: dither off at once and at every show (steady display CRC)
+setting_max	1	-	highest setting code
+setting_default	0	-	the setting after a reset

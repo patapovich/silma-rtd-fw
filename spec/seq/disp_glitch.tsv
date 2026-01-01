@@ -1,0 +1,17 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: service order of the glitch class (design:glitch-return; svc_hdmi RXS_GLITCH, svc_disp DS_GLITCH)	CALL steps only: the scaler and measure verbs own the registers; no step table (L7)	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	trigger, svc_hdmi in RXS_LOCKED-ACTIVE, every main pass, clock stable only	a bad off-line pop that is no timing change (meas_watch, measure_watch_poll), off-line error flags, scaler_faults(), measure_range_flags(), scaler_watchdog_tripped(); clock stable = no unstable interrupt, detector count inside its window, hdmirx_mac_clock_present(); the link class does not gate it	-	-	main	-	-	-
+3	CALL	seq/disp_fsync.tsv steps 22	-	-	-	const	park: scaler_frame_sync(false) = background forced and free run in one write	-	-	-	main	-	-	-
+4	CALL	seq/disp_fsync.tsv steps 4-5	-	-	-	const	scaler_watchdog_disarm after the free run	design:rx-rules watchdog order: never disarm before the free run	-	-	main	-	-	-
+5	NOTE	-	-	-	-	const	nothing else in DS_GLITCH	design:rx-rules glitch ride-through: no PHY, HPD, DPLL, scaler-geometry, stream or backlight write; backlight stays on; HR2 counts the glitch and keeps the last bad values	-	-	main	-	-	-
+6	NOTE	-	-	-	-	const	return condition	N_ok consecutive good frames matching the stored plan: GLITCH_NOK_FAST_FRAMES at GLITCH_NOK_EDGE_HZ or more, else GLITCH_NOK_SLOW_FRAMES (spec/video/rx_timing.tsv) -> EV_IN_RESUME	-	-	main	-	-	-
+7	CALL	seq/disp_fsync.tsv steps 21	-	-	-	const	scaler_frame_sync(true)	-	-	-	main	-	-	-
+8	CALL	seq/disp_fsync.tsv steps 12-13	-	-	-	const	scaler_dvs_clear and one settle frame (scaler_dvs_seen)	-	-	-	main	-	-	-
+9	CALL	seq/disp_fsync.tsv steps 17-18	-	-	-	const	scaler_faults_clear: every latched source	-	-	-	main	-	-	-
+10	CALL	seq/disp_fsync.tsv steps 19	-	-	-	const	one clean input frame: scaler_faults() reads 0	else clear again, at most GLITCH_CLEAN_TRIES, then the same-plan fast path (disp_stream_update steps 3-8)	-	-	main	-	-	-
+11	CALL	seq/disp_timing.tsv steps 29-	-	-	-	const	scaler_free_run_total: fixed display V total	-	-	-	main	-	-	-
+12	CALL	seq/disp_fsync.tsv steps 24-34	-	-	-	const	scaler_watchdog_arm	-	-	-	main	-	-	-
+13	CALL	seq/disp_fsync.tsv steps 8-10	-	-	-	const	scaler_double_buffer(true)	-	-	-	main	-	-	-
+14	CALL	seq/disp_fsync.tsv steps 36	-	-	-	const	scaler_background(false), then EV_DISP_SHOW	budget: N_ok + 2 frames after the last bad frame (3 frames at 30 Hz, 4 at 60 Hz)	-	-	main	-	-	-
+15	NOTE	-	-	-	-	const	escalation	no plan-matching frame GLITCH_ESCALATE_MS after the first bad frame with the clock stable: EV_IN_LOST reason timing, DS_HOLD; POP_AGREE agreeing counting pops on another timing: at once; clock lost: the loss path	-	-	main	-	-	-
+16	NOTE	-	-	-	-	const	rate	more than GLITCH_RATE_MAX glitches inside GLITCH_RATE_WINDOW_S set the HR2 source-unstable flag only	-	-	main	-	-	-

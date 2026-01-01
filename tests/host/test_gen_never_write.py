@@ -1,0 +1,240 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+"""Host test: tools/gen_never_write.py covers every row of spec/never_write.tsv and spec/edp/never_write_panel.tsv and
+produces the expected rules of the static never-write gate (the debug slave's tables:
+tests/host/test_gen_debug_tables.py)."""
+import csv, json, os, re, subprocess, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+fails = 0
+
+
+def check(cond, msg):
+    global fails
+    if not cond:
+        fails += 1
+        print('FAIL: ' + msg)
+
+
+with tempfile.TemporaryDirectory() as d:
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gen_never_write.py'), os.path.join(ROOT, 'spec'), d],
+                       capture_output=True, text=True)
+    check(r.returncode == 0, 'generator failed: ' + r.stderr)
+    nw = json.load(open(os.path.join(d, 'nw_rules.json')))
+    rules = {x['key']: x for x in nw['rules']}
+    rules_hold = nw.get('hold', {})
+keys = [row['key'] for row in csv.DictReader(open(os.path.join(ROOT, 'spec', 'never_write.tsv')), delimiter='\t')]
+for k in keys:
+    check(k in rules, 'spec key %s has no static rule' % k)
+check(rules['R1.ISP.ADDR']['values'] == [0x94], 'ISP address only 0x94')
+check(rules['R1.ISP.DDC1']['only_in'].get('0x19') == ['_isr_exint1'], 'SCL hold only in the INT1 handler')
+check(set(rules['R1.RESET']['only_in'].get('0x46', [])) == {'_int2_crash', '_k_reset_deliberate'},
+      'soft reset only in the reset paths')
+check(rules['R1.PIN.DDC1_SCL']['kind'] == 'refuse', 'DDC pin function never written')
+check(rules['BANK']['values'] == [0x00], 'code bank only 0')
+check(rules['WDT.CTRL']['values'] == [0xC7] and rules['WDT.CTRL']['only_in'].get('0x47') == ['__crt0'], 'watchdog values')
+
+
+def rule_at(addr):
+    """the gate's choice: the narrowest rule that covers addr"""
+    best = None
+    for r in nw['rules']:
+        if r['kind'] != 'sfrbit' and r['first'] <= addr <= r['last']:
+            if best is None or r['last'] - r['first'] < best['last'] - best['first']:
+                best = r
+    return best
+
+
+# the review 2026-12-06: the second IIC slave, the flash port, the MCU-to-scaler interface, the external MCU clock,
+# DDC RAM control, ISP channel select, the cache
+# M3 (spec/flash/README.md, spec/ddcci/README.md): the flash engine owns its port; slave 1 stays as phase 05 parks it
+# (m3-3i 2026-12-16: slave 1 on DDC1 silenced 0x35), DDC/CI shares slave 0 by its address
+r = rule_at(0xFE86)
+check(r and r['key'] == 'R1.IIC1.CH' and r['values'] == [0x07] and r['only_in'] == {},
+      'FE86 only 0x07 (no channel), never 0x02 (DDC1)')
+r = rule_at(0xFE87)
+check(r and r['key'] == 'R1.IIC1.ADDR' and r['values'] == [0x3D] and r['only_in'] == {},
+      'FE87 only 0x3D (parked)')
+r = rule_at(0xFE8C)
+check(r and r['key'] == 'R1.IIC1.IRQ' and r['values'] == [0x00], 'FE8C only 0x00')
+for a in (0xFE88, 0xFE8B, 0xFE8D, 0xFE93):
+    r = rule_at(a)
+    check(r and r['key'] == 'R1.IIC1' and r['kind'] == 'refuse', '0x%04X never written (second IIC slave)' % a)
+F_FLASH_FUNCS = ['_flash_cmd', '_flash_addr_set', '_flash_wrsr', '_flash_port_at', '_flash_port_end', '_flash_program']
+for a in (0xFF60, 0xFF75, 0xFF76, 0xFF7B, 0xFF81, 0xFF82):
+    r = rule_at(a)
+    check(r and r['key'] == 'R1.FLASH' and r['kind'] == 'funcs' and
+          sorted(r['only_in'].get('*', [])) == sorted(F_FLASH_FUNCS),
+          '0x%04X written only by the flash engine' % a)
+# M5a (design:hdcp): the read port's address and enable also in the HDCP key loader
+for a in (0xFF78, 0xFF79, 0xFF7A, 0xFF7C):
+    r = rule_at(a)
+    check(r and r['key'] == 'R1.FLASH' and r['kind'] == 'funcs' and
+          sorted(r['only_in'].get('*', [])) == sorted(F_FLASH_FUNCS + ['_hdcp_flash_at', '_hdcp_flash_end']),
+          '0x%04X written only by the flash engine and the HDCP key loader' % a)
+r = rule_at(0xFF6F)
+check(r and r['kind'] == 'rmw' and r['only_in'] == {'_flash_program': [[0x30, 0x20]]},
+      'FF6F only bit 5 set by read-modify-write in flash_program (bit 7 never)')
+r = rule_at(0xFE02)
+check(r and r['values'] == [0x00] and r['only_in'] == {'0x01': ['_flash_open']}, 'FE02 /WP 1 only in flash_open')
+r = rule_at(0x02C1)
+check(r and r['key'] == 'M1B.HDCP.KEY' and r['kind'] == 'funcs' and r['only_in'].get('*') == ['_hdcp_stream_block'],
+      'download port written only by the key stream')
+check(rule_at(0xFF6C)['key'] == 'R1.FLASH.READMODE' and rule_at(0xFF6F)['key'] == 'R1.ISPMODE', 'FF6C/FF6F own rules')
+for a in (0xFFF3, 0xFFF5, 0xFFF8, 0xFFFB):
+    r = rule_at(a)
+    check(r and r['key'] == 'R1.SCAIF' and r['kind'] == 'refuse', '0x%04X never written (MCU-to-scaler interface)' % a)
+r = rule_at(0xFFF4)
+check(r and r['key'] == 'R1.SCAIF.ADDR' and r['values'] == [] and
+      set(r['only_in'].get('*', [])) == {'_isr_exint0', '_isr_exint1', '_isr_timer1', '_isr_timer2',
+                                         '_isr_ct_timer0', '_isr_ct_int3'},
+      'FFF4 only the handlers\' save and restore (INT0 = M1b receiver clock detector; Timer0 / INT3 = core test 7)')
+for a, k in ((0xFFEF, 'R1.MCUCLK.EXT'), (0xFFD0, 'R1.DDCRAMCTL'), (0xFFD4, 'R1.DDCRAMCTL'), (0xFFE0, 'R1.ISP.CHSEL'),
+             (0xFDA2, 'R1.CACHE'), (0xFDCC, 'R1.CACHE')):
+    r = rule_at(a)
+    check(r and r['key'] == k and r['kind'] == 'refuse', '0x%04X never written (%s)' % (a, k))
+check(rule_at(0xFDA1) is None and rule_at(0xFDCD) is None, 'FDA1 and FDCD outside R1.CACHE')
+check(rules['R1.T2STOP']['kind'] == 'refuse', 'FFF0 never written')
+t2 = [x for x in csv.DictReader(open(os.path.join(ROOT, 'spec', 'never_write.tsv')), delimiter='\t') if x['key'] == 'R1.T2STOP']
+check(t2 and t2[0]['mask'] == '0x08', 'R1.T2STOP mask 0x08 (bit 3, as its rule)')
+# OF-BLEN (board/pcb800869.md, backlight enable): BL_EN released (FE23 = 1) and pin 79 only open drain
+check(rules['BL']['values'] == [0x01] and rule_at(0x1033)['key'] == 'BL.PIN' and rule_at(0x1033)['values'] == [0x02]
+      and rule_at(0x1033)['only_in'] == {}, 'FE23 only 0x01, pin 79 function only 0x02 (open drain)')
+# OF-PARK (spec/debug_slave_park.md): the debug slave address 0x6A anywhere, the park address 0xFE only in the park
+# paths, never the ISP or EDID address
+r = rules['R1.IIC.ADDR']
+check(r['values'] == [0x6A] and set(r['only_in'].get('0xFE', [])) ==
+      {'_dbgslave_init', '_k_reset_deliberate', '_int2_crash', '_dbgslave_park'} and
+      r['only_in'].get('0x6E') == ['_dbgslave_to_ci'] and set(r['only_in']) == {'0xFE', '0x6E'} and
+      not any(k in r['only_in'] for k in ('0x94', '0xA0')),
+      'FF23: 0x6A, 0xFE only in the park paths, 0x6E only in the switch to CI, never 0x94/0xA0')
+check(rules_hold.get('park') == [[0xFF28, 0x00], [0xFF23, 0xFE], [0xFF22, 0x00]],
+      'the park the SCL-hold rules order after the release: FF28 = 0, FF23 = 0xFE, FF22 = 0')
+# hold path rules for the never-write gate
+check(rules_hold.get('reg') == 0xFF2E and rules_hold.get('release') == 0x18 and rules_hold.get('mask') == 0x01,
+      'SCL-hold rule on FF2E, release 0x18')
+check('_int2_crash' in rules_hold.get('release_first_in', []), 'crash path releases the hold first')
+# ---- M1a (spec/edp/never_write_panel.tsv): every key is an address rule, a rule it names ('see'), the write-order
+# rule, the handler rule or an emulator check
+m1a = [x['key'] for x in csv.DictReader(open(os.path.join(ROOT, 'spec', 'edp', 'never_write_panel.tsv')), delimiter='\t')]
+other = {o['key'] for o in nw.get('order', [])} | {nw.get('isr', {}).get('key')} | \
+    {nw.get('rstvcc', {}).get('key'), nw.get('crt0', {}).get('key'), nw.get('lab', {}).get('key')} | \
+    {nw.get('blpwm', {}).get('key')} | {'M1A.BL.ON', 'M1A.VCC.ON', 'M1A.PIN79', 'M1A.DPCDW', 'BLD.PIN'}
+for k in m1a:
+    check(k in rules or k in other, 'M1a key %s has no rule' % k)
+check(rules['PANEL']['values'] == [0x00] and rules['PANEL']['only_in'] == {'0x01': ['_pnl_vcc_on']},
+      'FE21 = 1 only in pnl_vcc_on (M1A.VCC.ON)')
+check(rules['BL']['only_in'] == {'0x00': ['_pnl_bl_on', '_bl_edge_at', '_bl_edge_now']},
+      'FE23 = 0 only in pnl_bl_on (M1A.BL.ON) and the backlight PWM handler (BLD.PIN)')
+check(rule_at(0x1031)['key'] == 'M1A.PIN78' and rule_at(0x1031)['values'] == [0x01], 'pin 78 function only 0x01')
+for a in (0x1020, 0x1029):
+    r = rule_at(a)
+    check(r['key'] == 'M1A.EDPPINS' and r['values'] == [] and r['only_in'] == {'0x04': ['_edptx_pins_init']},
+          'P10_%02X only 0x04, only in edptx_pins_init' % (a & 0xFF))
+for a in (0x1036, 0x1038):
+    r = rule_at(a)
+    check(r['key'] == 'M1A.EDPPINS' and r['only_in'] == {'0x03': ['_edptx_pins_init']}, 'P10_%02X only 0x03' % (a & 0xFF))
+for a, k in ((0x24A0, 'M1A.EFUSE.LOCK'), (0x24A4, 'M1A.EFUSE.ADDR'), (0x24B5, 'M1A.EFUSE.ADDR'),
+             (0x6F28, 'M1A.OTHERGROUPS'), (0x800B, 'M1A.OTHERGROUPS'), (0xFF3A, 'M1A.PWM'),
+             (0xFF53, 'M1A.PWM')):
+    r = rule_at(a)
+    check(r and r['key'] == k and r['kind'] == 'refuse', '0x%04X never written (%s)' % (a, k))
+# the boot read, the DEBUG dump C5 4C (BL-159b) and the USB-C port's trims (spec/seq/typec_trim.tsv)
+EFUSE_FUNCS = ('_edptx_efuse_read', '_edptx_efuse_dump', '_typec_trim', '_trim_start')
+check(rule_at(0x24A3)['kind'] == 'rmw' and
+      rule_at(0x24A3)['only_in'] == {f: [[0x01, 0x00], [0xE0, 0x40], [0x01, 0x01]] for f in EFUSE_FUNCS},
+      'P24_A3 only in the efuse reads and the dump, program enable never 1 (BL-159)')
+check(rule_at(0x24A2)['kind'] == 'rmw' and
+      rule_at(0x24A2)['only_in'] == {f: [[0x80, 0x80], [0x80, 0x00]] for f in EFUSE_FUNCS},
+      'P24_A2 bit 7 only, in the efuse reads and the dump (BL-159)')
+check(rule_at(0x24A1)['kind'] == 'one_of' and rule_at(0x24A1)['values'] == [] and
+      rule_at(0x24A1)['only_in'] == {'0x1A': ['_edptx_efuse_read'], '0x00': ['_typec_trim', '_trim_start'],
+                                       '0x10': ['_typec_trim', '_trim_start'], '*': ['_edptx_efuse_dump']},
+      'P24_A1: 0x1A only in the boot read, 0x00 / 0x10 only for the USB-C trims, any address only in the DEBUG dump')
+check(set(rule_at(0x0022)['only_in']['*']) == {'_edp_sysclk_select', '_scaler_scaling'},
+      'M1A.SYSCLK: P0_22 only in sysclk_txoff and the scaler fifo clock field write (1:1 and scaled)')
+check(set(rule_at(0x0009)['only_in']['*']) == {'_pwr_group_up', '_pwr_group_release'}, 'P0_09 only in the group-A power-up')
+check(rule_at(0x3900)['only_in'] == {'0x01': ['_pwr_group_ready_probe'], '*': ['_edptx_phy_on']}, 'P39_00 writers')
+check(set(rule_at(0x9DA3)['only_in']['*']) == {'_aux_issue', '_edptx_aux_hpd_init'}, 'P9D_A3 writers')
+check(set(rule_at(0x01E0)['only_in']['*']) == {'_clk_pll_on', '_clk_pll_wd_pulse', '_clk_pll_run'}, 'M2PLL only in phase 08')
+o = nw.get('order', [])
+check(len(o) == 1 and o[0]['key'] == 'M1A.BL.FIRST' and (o[0]['reg'], o[0]['value'], o[0]['after_reg'],
+      o[0]['after_value']) == (0xFE21, 0x00, 0xFE23, 0x01), 'order rule: FE21 = 0 after FE23 = 1')
+i = nw.get('isr', {})
+check(i.get('key') == 'M1A.ISR' and sorted(map(tuple, i.get('except', []))) ==
+      [(f, 0xFE23, v) for f in ('_bl_edge_at', '_bl_edge_now') for v in (0, 1)] + [('_int2_crash', 0xFE23, 0x01)] and
+      {'_isr_timer1', '_bl_pwm_run', '_bl_edge_at', '_bl_edge_now', '_pulse_count', '_duty_take'} <= set(i['funcs']) and
+      [0xFE21, 0xFE21] in i.get('ranges', []) and [0x9C00, 0x9DFF] in i.get('ranges', []),
+      'handler rule: only the crash path (FE23 = 1, OF-VCCGLITCH) and the backlight PWM (FE23) write a panel pin')
+b = nw.get('blpwm', {})
+check(b.get('stop') == '_bl_pwm_stop' and '_pnl_bl_off' not in b['exempt'] and '_pnl_vcc_off' not in b['exempt'],
+      'backlight PWM rule: the stop before every backlight-off write of the panel service (BLD.ORDER)')
+# OF-VCCGLITCH (hardware review 2026-12-06): no FE21 write where the chip is reset; crt0 writes the panel pins in order
+r = nw.get('rstvcc', {})
+check(r.get('key') == 'M1A.RST.VCC' and r.get('reg') == 0xFE21 and r.get('reset') == [0xFFEE, 0x02],
+      'reset-path rule: no FE21 write in a function that writes FFEE bit 1')
+c = nw.get('crt0', {})
+check(c.get('key') == 'M1A.CRT0.PINS' and c.get('func') == '__crt0' and
+      c.get('seq') == [[0xFE23, 0x01], [0xFE21, 0x00], [0x1033, 0x02], [0x1031, 0x01]] and
+      c.get('after_read') == [0x1033],
+      'crt0 rule: FE23 = 1, FE21 = 0, P10_33 = 2, P10_31 = 1 after the snapshot')
+# ---- round 3 (spec/edp/aux_cmu_findings.md): read-modify-write rules with their writer functions, masks and values
+r = rule_at(0x8006)
+check(r and r['key'] == 'M1A.GDICLK' and r['kind'] == 'rmw' and
+      r['only_in'] == {'_edp_gdiclk_select': [[0x1F, 0x1D]], '_edp_gdiclk_xtal': [[0x10, 0x00]]},
+      'P80_06: two writers, sysclk_txoff step 14a (mask 1F value 1D) and the display_power end step 30 (mask 10 value 00)')
+check(rule_at(0x00C6)['kind'] == 'rmw' and rule_at(0x00C6)['only_in'] == {'_edp_adc_bandgap': [[0x18, 0x08]]} and
+      rule_at(0x00D4)['only_in'] == {'_edp_adc_bandgap': [[0x0A, 0x08]]}, 'P0_C6 / P0_D4 only the bandgap bits in sysclk_txoff')
+PWR = {'_rx_switches_on', '_rx_release', '_chip_pwr_down'}   # M1b receiver power groups (chip/rl6492/chip.c)
+for a in (0x00F1, 0x6F26, 0x6F29):
+    r = rule_at(a)
+    check(r and r['key'] == 'M1A.OTHERGROUPS' and r['kind'] == 'funcs' and set(r['only_in'].get('*', [])) == PWR,
+          '0x%04X only the receiver power groups' % a)
+# M4.DPGRP (DP build only): the USB-C group P6F_27 only in the DP power function; P0_F0 also there
+r = rule_at(0x6F27)
+check(r and r['key'] == 'M1A.OTHERGROUPS' and r['kind'] == 'funcs' and r['only_in'] == {'*': ['_chip_dp_pwr_up']},
+      '0x6F27 only the USB-C group power of the DP build (M4.DPGRP)')
+check('_chip_dp_pwr_up' in rule_at(0x00F0)['only_in']['*'], 'P0_F0: the DP build writes the Type-C isolation bit')
+for a, m, v, rx, fn in ((0x4006, 0x1F, 0x1D, True, '_lab_hw_clk_restore'),
+                        (0x4007, 0x1F, 0x14, True, '_lab_hw_clk_restore'),
+                        (0x000B, 0x30, 0x00, False, '_lab_hw_auxps_iosc')):
+    r = rule_at(a)
+    want = {fn: [[m, v]]}
+    if rx:
+        want['_rx_release'] = [[m, v]]   # M1b rx_power receiver release, same mask and value
+    else:
+        want['_dprx_aux_init'] = [[m, v]]   # M4.AUXPS: the DP build's AUX set-up, same mask and value
+    check(r and r['key'] == 'M1A.LABOPT' and r['kind'] == 'rmw' and r['only_in'] == want,
+          '0x%04X only the LAB option step, mask 0x%02X value 0x%02X' % (a, m, v))
+for a in (0x1000, 0x1001):
+    r = rule_at(a)
+    check(r and r['key'] == 'M1A.LABOPT' and r['values'] == [] and r['only_in'] == {'0x00': ['_lab_hw_sbu_input']},
+          'P10_%02X only 0x00 and only in the LAB option step' % (a & 0xFF))
+check(rule_at(0x800E)['key'] == 'R1.XTAL.EN' and rule_at(0x800E)['kind'] == 'refuse', 'P80_0E never written')
+lab = nw.get('lab', {})
+check(lab.get('key') == 'M1A.LAB' and lab.get('pages') == {'9C': 'TX', '9D': 'TX', '38': 'GA', '55': 'GA'},
+      'LAB table: pages 9C/9D (TX) and 38/55 (GA) only')
+check([0x38D5, 0x38D5] in lab.get('never', []) and [0x9DA3, 0x9DAB] in lab.get('never', []) and
+      [0x5500, 0x7F] in lab.get('bits', []) and [0x5573, 0xBF] in lab.get('bits', []) and
+      [0x9D61, 0xF0] in lab.get('bits', []),
+      'LAB table: never the watchdog enable register or the AUX ports; no CMU power, pad power or AUX swing bit')
+# a row with a lost tab (every later column shifted) is refused, not read with a missing check column
+with tempfile.TemporaryDirectory() as d:
+    for sub in ('edp', 'video'):
+        os.makedirs(os.path.join(d, 'spec', sub))
+    for rel in ('never_write.tsv', 'edp/never_write_panel.tsv', 'video/never_write_video.tsv'):
+        with open(os.path.join(ROOT, 'spec', rel)) as f:
+            text = f.read()
+        if rel.startswith('edp/'):
+            head, rest = text.split('\nM1A.LABOPT\t', 1)
+            row, tail = rest.split('\n', 1)
+            text = head + '\nM1A.LABOPT\t' + row.replace('\t', ' ', 1) + '\n' + tail
+        with open(os.path.join(d, 'spec', rel), 'w') as f:
+            f.write(text)
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gen_never_write.py'), os.path.join(d, 'spec'),
+                        os.path.join(d, 'out')], capture_output=True, text=True)
+    check(r.returncode != 0 and 'M1A.LABOPT: the row has fewer columns' in r.stderr,
+          'a spec row with a lost tab is refused: ' + r.stderr[-200:])
+print('%s: test_gen_never_write (%d failures)' % ('FAIL' if fails else 'PASS', fails))
+sys.exit(1 if fails else 0)
