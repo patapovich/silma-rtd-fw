@@ -1,0 +1,10 @@
+name	value	unit	meaning	user
+long	800	ms	a key with a long event held this long gives its long event at once (no wait for the release)	lib/key_event
+repeat_delay	500	ms	a repeat key held this long after its press gives its event again	lib/key_event
+repeat_period	125	ms	after the first repeat, a held repeat key gives its event again every this many ms	lib/key_event
+accel_after	1000	ms	a number key held this long (counted in repeats after repeat_delay, one per repeat_period) steps the row's accel steps per repeat	lib/osd_menu
+idle_close	15000	ms	the open menu closes (editing ends, values kept) when no key event came for this long	lib/osd_menu
+debounce_period	10	ms	the time between two key samples of the debounce; a key position counts after its equal-window samples in a row (spec/keys/adc_ladder.tsv column samples: side 4, centre 8)	svc/svc_keys.c
+quick_hide	2000	ms	the quick card of the closed menu (UP / DOWN quick brightness) hides when no key event came for this long	lib/osd_menu svc/svc_osd
+reset_window	1000	ms	the reset keys of spec/keys/boards.tsv must be the debounced mask within this time after the first key sample, else the settings reset hold is off until the next power-on	svc/svc_keys.c
+reset_hold	5000	ms	the reset keys held alone this long from their first debounced sample reset every setting to its default (spec/keys/README.md "Settings reset at power-on")	svc/svc_keys.c
