@@ -1,0 +1,25 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	precondition	-	-	-	const	XTAL profile, Timer2 runs, watchdog configured	build option SILMA_CLK_RUN=0 skips this phase (bench fallback)	-	-	main	-	-	-
+2	RMW	P01:0x01E5	0x01	0x01	-	const	M2PLL power down	-	-	-	main	P01.E5.pwdn	-	-
+3	W	P01:0x01E0	-	0x2F	-	const	M = 49	-	-	-	main	P01.E0	-	-
+4	W	P01:0x01E1	-	0x00	-	const	N = 2, output divider 1 (applies M and N)	M2PLL = 14.318 MHz x 49 / 2 = 350.79 MHz	-	-	main	P01.E1	-	-
+5	W	P01:0x01E4	-	0x73	-	const	loop filter and charge pump	-	-	-	main	P01.E4	-	-
+6	RMW	P01:0x01E5	0x02	0x00	-	const	VCO reset off	-	-	-	main	P01.E5.vcorstb	-	-
+7	RMW	P01:0x01E5	0x01	0x00	-	const	M2PLL power on	-	-	-	main	P01.E5.pwdn	-	-
+8	WAIT	-	-	-	>= 150 us	const	power-up	-	-	-	main	-	-	-
+9	RMW	P01:0x01E5	0x20	0x20	-	const	watchdog set pulse on	-	-	-	main	P01.E5.wdset	-	-
+10	WAIT	-	-	-	>= 5 us	const	pulse	-	-	-	main	-	-	-
+11	RMW	P01:0x01E5	0x20	0x00	-	const	pulse off	-	-	-	main	P01.E5.wdset	-	-
+12	WAIT	-	-	-	>= 1 ms	const	M2PLL settle	-	-	-	main	-	-	-
+13	POLL	P01:0x01E5	0x80	0x00	single read	const	M2PLL not abnormal	1: power the M2PLL down again, stay on XTAL, set the clock error bit in the status block	-	-	main	P01.E5.wdo	-	-
+14	SFRBIT	IE.EA	-	0	-	const	interrupts off for the switch	steps 14-22: atomic group clk_switch, gaps bounded by max_gap_us (before S2.0 the bound was free text here)	clk_switch	5	main	-	-	-
+15	W	MCU:0xFDA0	-	0x01	-	const	cache stays on	-	clk_switch	5	main	MCU.FDA0	-	-
+16	W	MCU:0xFFED	-	0x90	-	const	first divider 4, still crystal	-	clk_switch	5	main	MCU.FFED	-	-
+17	W	MCU:0xFFE9	-	0x82	-	const	flash divider 2 = 2	-	clk_switch	5	main	MCU.FFE9	-	-
+18	W	MCU:0xFFEE	-	0x44	-	const	MCU divider 1	-	clk_switch	5	main	MCU.FFEE	-	-
+19	W	MCU:0xFFED	-	0x92	-	const	MCU clock from the M2PLL	-	clk_switch	5	main	MCU.FFED	-	-
+20	SFR	RCAP2L (0xCA)	-	0x73	-	derived	reload, RUN	0xFFFF - round(14318 kHz x 49 / (12 x 2 x 4 x 1) / 1 ms) = 0xFFFF - 7308 = 0xE373	clk_switch	5	main	-	-	-
+21	SFR	RCAP2H (0xCB)	-	0xE3	-	derived	reload, RUN	period 7309 counts x 12 / 87.698 MHz = 1.00012 ms; the tick in progress ends early, by under 1 ms (TH2/TL2 not rewritten)	clk_switch	5	main	-	-	-
+22	SFRBIT	IE.EA	-	1	-	const	interrupts on	-	clk_switch	-	main	-	-	-
+23	CAL	delay loop	-	-	-	const	recalibrate the busy-wait loop	-	-	-	main	-	-	-
+24	NOTE	profile RUN	-	-	-	derived	MCU clock 87.70 MHz, flash clock 43.85 MHz	MCU = M2PLL / FFED[5:2] (4) / FFEE[5:2] (1); flash = M2PLL / 4 / FFE9[3:0] (2). Scaler clock dividers (pages 00, 40, 80) are left to M1	-	-	main	-	-	-

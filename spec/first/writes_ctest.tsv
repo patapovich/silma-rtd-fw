@@ -1,0 +1,6 @@
+# What the core test (spec/core_test.md) of the core image and of the images built on it writes besides the rows of writes.tsv and writes_core.tsv, in the
+# same form. The input look has no core test. RI:MODULE:FUNCTION = MOVX through R0 or R1 in this function, looked at by hand.
+chip	target	values	reason
+-	PTR:ip_core_core_test_dbg:_id_inc	-	core test 8: one of its counters
+-	PTR:ip_core_core_test_dbg:_test_idle	-	core test 8: its counters cleared
+-	RI:ip_core_core_test_dbg:_test_page	-	core test 3: writes only after two reads showed that MPAGE gives the page; its two bytes are RAM

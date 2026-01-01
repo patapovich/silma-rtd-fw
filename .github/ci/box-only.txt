@@ -1,0 +1,9 @@
+# Box-only checks: gates and files that run on the box only and are not part of this tree.
+# Each line: sha256 of the gate name (tools/gates/run_gates.sh) or of the file path, then its kind.
+# job.sh fails when one of them is in the tree; it never skips a gate.
+13af4d267cf3609a24969509250f4533d224565bb4cd2850951b80c89e0e3d20 gate
+5fa8939a89bf6eee53687eb6d70daf40238dd29c1afbe6b8cea7473b8f1765e3 gate
+adb951dbd07c640a88fe814a2e7fc59883aa2a473853be12498d27496e3e1cea gate
+34c51090493c182ba31d395c73fa5ca16d3d6bdeb2dd21e358648a94103334ee file
+73fa4f72c70655032a199bed57be53364c5ae7f471259c6b8705f6c8f25cdf80 file
+def4f15f6cac7242d4ad634ebf6a6bdcaa76797547d7fbb2da429a463f7ec023 file

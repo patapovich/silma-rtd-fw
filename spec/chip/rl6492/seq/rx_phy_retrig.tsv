@@ -1,0 +1,10 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: CDR re-trigger RETRIG of the receiver PHY (design:cdr-learning: one routine for the learning, level 2 and C5 34); writer ip/hdmi_rx/phy_rl6492.c	verbs hdmirx_phy_retrig_begin, hdmirx_phy_retrig_step; every write is a step of rx_phy_lock (tables rx_cdr_rst, rx_kofs, rx_dfe_load, rx_cdr_rel, rx_adapt_window, rx_eq_frozen): the same bytes the lock writes	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	1 digital CDR reset: rx_phy_lock #93 (table rx_cdr_rst)	lane resets stay released, the CDR resets of the four lanes asserted	-	-	main	P1D.38	-	-
+3	NOTE	-	-	-	-	const	2 analog-CDR path: loop open as procedure F (rx_phy_lock #108)	open item: procedure F is not in the spec yet; until L16 the analog bytes of the band row are written again after the DFE load (as the lock does)	-	-	main	-	-	-
+4	NOTE	-	-	-	-	const	3 the knob whole bytes: digital CDR gain KP of lanes 0-2 (1D56-1D58), CDR loop byte (1D31), LE start of the data lanes (1DA2 / 1DB2 / 1DC2)	M1B.BANDROW learning exception: whole bytes from the caller's knob set; C5 34 passes none (the bytes as they stand after C5 35)	-	-	main	P1D.56	-	-
+5	NOTE	-	-	-	-	const	4 K-offset restart: rx_phy_lock #89-90 (table rx_kofs), then 150 us (#91, one service tick)	skipped when the caller sets the skip-K-offset flag (candidate K1, design:lab-sweep)	-	-	main	P1D.2A	-	-
+6	NOTE	-	-	-	-	const	5 DFE load 17 -> 00 per lane: rx_phy_lock #76-81 (table rx_dfe_load)	the tap start values (#67-75) stay as the lock wrote them	-	-	main	P1D.AA	-	-
+7	NOTE	-	-	-	-	const	6 analog-CDR path: loop close with the Icp doubling (rx_phy_lock #109-111)	open item with step 2	-	-	main	-	-	-
+8	NOTE	-	-	-	-	const	7 CDR release: rx_phy_lock #94 (table rx_cdr_rel)	the value the lock leaves on both paths	-	-	main	P1D.38	-	-
+9	NOTE	-	-	-	-	const	8 adaptation window: rx_phy_lock #113 (rx_adapt_window), 290 us (#114, one service tick), then #115 (rx_eq_frozen)	the window stays open when the caller sets the keep-adaptation flag (candidate E13, design:lab-sweep)	-	-	main	P1D.10	-	-
