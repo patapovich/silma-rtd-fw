@@ -1,0 +1,256 @@
+# Backlight dimming
+
+Requirements for backlight brightness in Silma, written 2026-12-11 before the M3 work starts. The first
+slice (2026-12-12) is a DEBUG feature; what is measured stands with the open facts at the end.
+
+## What the board allows (PCB800869 + YKLZJB-V2)
+
+| fact |
+|---|
+| No scaler PWM output reaches the adapter. Only two pins can carry PWM0: 45, which drives the LED, and 80, which is a GPIO here. Pin 79 has no PWM function, and none of its test-bus signals follows the PWM0 duty |
+| Dimming is possible only by switching BL_EN (pin 79, `board/pcb800869.md`, backlight enable) as a software PWM, and only with R4 of the adapter bridged |
+| BL_EN drives the boost IC's EN pin. The converter dims cleanly with PWM on EN (100 and 300 Hz bit-banged over ISP) |
+| Every EN-on restarts the boost converter, so a pulse has a minimum useful length. With the factory firmware's interrupt load, ON pulses of 55 us flickered at 1.91 kHz and 64 us did not; the patch kept ON >= 75 us and OFF >= 41 us. How much of this is the IC and how much is interrupt jitter is not known (OF-BL-MINPULSE) |
+| A flash status-register write or program stalls the MCU; an interrupt-driven PWM freezes in its current phase meanwhile (bright or dark blink) |
+| The panel (LP097QX1) gives no PWM frequency or minimum duty; the LED driver is on the adapter |
+
+## What the bench board's earlier dimming patch did (reference, not a model)
+
+Timer1 interrupt toggling FE23, frequency chosen per duty from a 16-entry table (667 Hz - 1.91 kHz), 8-bit duty
+with 13/255 as the lowest steady value, state kept in unused PWM1-PWM5 registers, interrupt code copied into all
+nine banks, Timer1 priority re-asserted every period because other code rewrote IP, flash saves deferred 1.5 s and
+status-register writes made volatile to hide blinks. These were workarounds for code Silma does
+not have; Silma does not copy them.
+
+## Requirements
+
+| key | requirement | reason |
+|---|---|---|
+| BLD.METHOD | The board spec names the dimming method: `soft-pwm` on an enable pin (this board), `hw-pwm` channel + pin, or `dpcd` (eDP panel backlight registers). One backlight service serves all three; this board uses `soft-pwm` on pin 79 | other boards route a scaler PWM (e.g. adapters with a PWM input); broad support |
+| BLD.PIN | `soft-pwm` keeps pin 79 at function 0x02 (open drain) and writes only FE23; the phase lives in RAM, never read back from FE23 (a released pin reads 0) | rule BL.PIN |
+| BLD.FREQ | One fixed frequency over the whole range (no per-duty frequency table). Target 1-2 kHz; the value is set from OF-BL-JITTER and OF-BL-MINPULSE | constant flicker spectrum; the table was a jitter workaround |
+| BLD.SYNC | Only if the free-running PWM shows a beat or bands on the panel at 1815 Hz (OF-BL-BEAT): then the frequency becomes an integer multiple of the D-domain frame rate (e.g. 60 Hz x 30 = 1800 Hz) and its phase is re-aligned once per frame from the D V sync; free-run without a picture | no beat or rolling band against the panel refresh; a multiple of the frame rate helps only when the PWM is locked to it |
+| BLD.ISR | While the PWM runs, its timer interrupt is the only high-priority interrupt that returns (the watchdog's INT2 stays high: it runs once, into the reset); no other code writes its priority bit. The length of a pulse does not depend on when the interrupt comes nor on the code cache: its end is written at an exact timer count after its real start. Ordinary periods run in a short handler that touches no banked code or data | edge jitter far below the minimum pulse; code from the flash takes about 3 us per line |
+| BLD.RES | Duty resolution at least 10 bits effective, by spreading the fraction over successive periods (sigma-delta); every single period still meets the minimum ON/OFF pulse | smooth dark end; 8 bits gave a coarse bottom step |
+| BLD.EDGE | A new duty takes effect only at a period boundary. On, off and brightness changes ramp (length a in M3, about 100-300 ms); brightness changes: BLD.RAMP | no glitch, no visible step |
+| BLD.RAMP | With the backlight on, a new brightness is reached in 150 ms (`BL_RAMP_MS`), the lightness L* moving evenly with the time; one step per display frame, after the display enable stop that the OSD fades use too ("Brightness ramp" below) | a key step of the Brightness is a move, not a jump; the slider fill can move on the same frames |
+| BLD.CURVE | Brightness 0-100 % maps to duty on a perceptual curve (CIE L*); 0 % is the lowest steady duty, not off; 100 % is steady on (no PWM) | even steps; the patch's curve 13/255 at 0 % is the starting point |
+| BLD.FLASH | Settings saves are designed around the PWM: no non-volatile status-register write on a normal save, programming split into pieces that fit inside the longer PWM phase (or the PWM held in its longer phase for one piece), save deferred until the value is stable | no blink by design, not by later patch |
+| BLD.ORDER | Panel power order stays as M1a: the backlight service starts the PWM only in the panel's LIT state and stops it (pin released) before any panel-off step; T14/T15 (PWM vs LED_EN) do not apply because EN is the PWM | `edp/panel_power.md` |
+| BLD.SAFE | Every crash, watchdog and ISP-halt path leaves pin 79 released (backlight off), as in M1a | rule M1A.BL.FIRST |
+| BLD.OBS | The debug status block shows method, frequency, duty, effective resolution, last phase error against D V sync and the count of late edges; emu2 checks edge times from the trace | machine verification, no eyes on the panel |
+| BLD.DDC | DDC/CI VCP 0x10 and the OSD brightness set the same value; a DDC/CI set is not saved to flash | as the patch: automated changes never touch flash |
+
+## First slice (DEBUG images, 2026-12-12)
+
+Software PWM at one free-running frequency for every duty. DEBUG images without LAB and with the RUN clock held it
+first; since the release slice below, release images hold it too. LAB and crystal-clock images hold none of its code
+(gate `image`). Steps: `seq/bl_pwm.tsv`.
+
+## Release slice (release images)
+
+the brightness belongs in the bench rest image (silma_home, a release build).
+
+- Release and DEBUG images without LAB and with the RUN clock hold the soft PWM of the first slice, same code, same
+  limits (75 us ON / 41 us OFF, floor 20 us, OF-BL-MINPULSE not lowered) and 1815 Hz. LAB and crystal-clock images
+  hold none of it (gate `image` BLPWM).
+- The release debug slave stays read-only: the commands `C5 13` to `C5 15` and `C5 4D` are DEBUG code
+  (svc/svc_panel_dbg.c), not in release.
+- At duty 100 % (the value after every boot) nothing differs from an image without the PWM (first slice): no
+  interrupt, Timer1 off, the old priorities. A release image without a brightness caller therefore runs as before.
+- Bank 0 room: ip/scaler went to bank 5 for it (docs/banking.md "Scaler in bank 5"); the PWM code itself stays in the
+  common area (handler and HAL resident, BLD.SAFE paths need it without a bank).
+- Brightness source: the firmware menu's Brightness value (picture page and quick card, one value) goes to the
+  backlight through svc_bl_brightness() (svc/svc_bl.c, code bank 5) at every change. Images without the PWM keep the
+  value only.
+- Start value 100 % (spec/osd/menu.tsv): steady on, the light of an image without the PWM. It equals
+  the PWM's own value after a boot, so the menu start makes no call; the first PWM edge comes with the first change
+  below 100 %.
+- Map (BLD.CURVE, BL-187 part 1, 2026-12-18): the brightness is the CIE lightness L* and the light its
+  luminance Y = ((L* + 16) / 116)^3 (the straight part L* x 27 / 24389 below L* = 8), an effective gamma of about
+  2.4 at mid range (the perceptual curve "gamma ~2.2" of BL-187, as the standard lightness). Y is a level of the usable band (`bl_pwm_level()`, 1/32768 steps): ON time = shortest ON +
+  Y x (period - shortest OFF - shortest ON); 100 % = steady on. 0 % gives the shortest ON time (13.6 % at 1815 Hz), not
+  off. So no step falls into the dead bands under the ON limit or over the OFF limit (before: duty = brightness, values
+  below 13.6 % and from 92.5 to 99 % gave the same light, (private log,
+  NOTE-brightness-map.md)), and the dark end has the finest steps: at the defaults one step of 1 % is 3-5 counts (about
+  0.5 us) up to 11 %, 27 counts at 50 %, 68 counts at 90 %, 81 counts at 99 % (linear before: 40 counts every step,
+  none under 13.6 %); 50 % gives ON 1135 counts. From 99 to 100 % the light jumps by the OFF limit (92.5 % -> 100 %
+  duty at 1815 Hz) until OF-BL-MINPULSE lowers it. The debug command `C5 13` still sets a
+  raw duty in per cent.
+- DDC/CI VCP 0x10 and the settings store (M3, BLD.DDC) end at the same svc_bl_brightness().
+
+### Brightness ramp (BLD.RAMP, BL-187, 2026-12-19)
+
+- Length 150 ms [BL-187 asks 100-200 ms; longer than the key repeat of 125 ms (keys/timing.tsv), so a held key moves the light on without a stop between two repeats]. Straight in L*, so every part of the way looks alike; kept
+  in 1/8 %, where the level is the exact cube x^3 / 24389 with x = 8 L* + 128 (straight part below L* = 8: x 110592 /
+  24389). A 1 % step takes 8 such steps, a 5 % step 40.
+- A step follows the time since the last one: at every frame rate, and with a missed or no display frame, the ramp keeps
+  its length. One step counts at most 75 ms (a longer stall of the main loop stretches the ramp, no jump).
+- A new value during a ramp: on from the light of now, 150 ms to the new goal. The same value again (the store hands a
+  menu change on) leaves the ramp alone.
+- At once, without a ramp: the backlight is off (the value waits for bl_pwm_start()), it goes off during a ramp, and
+  svc_bl_now() (the updater's steady light before the flash stalls the MCU, update/protocol.md).
+- Frame tick: svc_bl_brightness() posts EV_OSD_RAMP; svc_osd, the owner of the frame edges (osd/README.md "Fade
+  timing"), calls svc_bl_frame() in the pass after each display enable stop it sees, also while no OSD shows. A page fade or a
+  cursor move keeps the timer; the ramp steps at the fade's edges and goes on after the move.
+- The frame edge is for the OSD's moves on the same tick; the light itself needs none: the PWM takes every new duty at its
+  own period start (BLD.EDGE), about 0.55 ms after the step at most.
+- The debug command `C5 13` (raw duty) does not ramp.
+- On the board (30 Hz): steps 33 ms apart on the even way, no step back with keys one after the
+  other over the whole range, 0 late ends of pulses.
+
+### Frame lock (BLD.SYNC, DEBUG, BL-187, 2026-12-19)
+
+`C5 4D m` in DEBUG images with the PWM (not LAB, not DP); release images hold none of it. It is the measured A/B of
+BLD.SYNC: m = 1 leaves the PWM free-running at 1815 Hz and logs its phase, m = 2 locks it to the display frames and logs
+the same, m = 0 ends both (the state after every boot).
+
+- Phase: Timer0 counts from the rising edge of the light to a display enable stop (the end of the active region, the edge
+  of the OSD fades). One edge about every 100 ms is timed: its two polls lie up to 100 us apart when the PWM handler
+  comes between them, and the middle is taken.
+- Lock: N = the whole number of periods in a frame nearest to 1815 Hz (30 at 60 Hz, 61 at 30 Hz, 36 at 50 Hz). The
+  period is set in whole Timer0 counts (1 count = 248 ppm) for the time up to the next sample: the mean of the
+  periods set so far (each takes 1/8), which is the one that fits the frames, and half of the phase error. So the mean frequency
+  is N x the frame rate and the phase stays near its target, 3/4 of a period. At 30.00 Hz the rate lies on the edge between
+  N = 60 and 61: the measured rate of the input decides (30.00 Hz gave 61, 30.01 Hz gave 60).
+- Measured: free, the frame edge goes through the whole period; locked, it stays within 5 to 12 % of a
+  period at duty 30, 50 and 90 % (30 and 60 Hz), and within 16 to 20 % at duty 5 % (30 Hz; the cause of the wider band is not
+  known). Nobody has looked at the light yet: OF-BL-BEAT decides whether a release image gets the lock.
+- The period goes the way of a new duty (double buffer, BLD.EDGE): no period is cut, the pulse limits stay.
+- A new refresh rate, no picture or the backlight off: free-running again, then a new start. After 16 waits without an
+  edge the search pauses for 200 ms.
+- It needs a running PWM: at duty 100 % (the state after a boot) there is no phase and the log stays empty; set `C5 13`
+  first. While locked, `C5 14` changes only the frequency the PWM returns to, and the status block shows that one.
+- The log is `svc_bl_sync_log` (svc/svc_bl_sync_dbg.c): the last 64 phases, the numbers of the lock, missed and coarse edges.
+
+What the timers and priorities did before it:
+
+| source | use | priority |
+|---|---|---|
+| Timer0 | unused | - |
+| Timer1 | unused, 16-bit mode set (TMOD = 0x11), stopped | - |
+| Timer2 | 1 ms tick and watchdog kick | high (IP = 0x20) |
+| INT0 | TMDS clock detector | low |
+| INT1 | debug slave 0x35 | low |
+| INT2 | watchdog threshold: crash record, reset | high (EIP = 0x01) |
+
+With Timer2 high, every tick could hold an edge back for the length of the tick handler. So the priorities change, and
+only while the PWM runs:
+
+| | duty 100 % (default), panel not LIT | PWM running |
+|---|---|---|
+| IP | 0x20: Timer2 high | 0x08: Timer1 high, Timer2 low |
+| EIP | 0x01: INT2 high | 0x01 |
+
+- At 100 % nothing differs from an image without the PWM: no interrupt, the old priorities.
+- Timer0 runs free as the time base of the PWM and is stopped with it; it has no interrupt.
+- Timer2 low: a tick waits for the end of a running INT0 or INT1 handler. TF2 keeps one tick, so ticks are lost only
+  behind a handler longer than 1 ms. The INT1 burst reply masked Timer2 already.
+- The watchdog path is unchanged: INT2 stays high. It can wait for one run of the PWM
+  handler (60 us, up to 80 us for a pulse made in one run; once at a new duty up to about 250 us, two pulses of at
+  most 110 us made in one run).
+- Code that clears EA (critical sections) can still hold an edge back. The lead covers windows up to about 10 us; the
+  longer ones are listed at OF-BL-JITTER.
+
+| quantity | value |
+|---|---|
+| frequency after a boot | 1815 Hz |
+| period | 4026 Timer0 counts at 1815 Hz |
+| shortest ON after a boot | 75 us = 549 counts (13.6 % at 1815 Hz) |
+| shortest OFF after a boot | 41 us = 300 counts (92.5 % at 1815 Hz) |
+| late end of a pulse | more than 2 us after its time |
+| frequency range (`C5 14`) | 1000-2400 Hz |
+| floor of both pulse limits (`C5 15`) | 20 us |
+| time base | Timer0, 16-bit, free-running while the PWM runs |
+| lead of the interrupt | 170 counts (23 us) before the end of a pulse |
+| pulse made in one handler run | up to 366 counts (50 us) |
+| the same for a pulse that starts on the long way of the handler (a new duty) | up to 800 counts (110 us) |
+| margin on both pulse limits | 2 counts |
+
+- Frequency and pulse limits are debug values to compare by eye in one session. They live in RAM; the values after a
+  boot are the ones above. Main computes the lengths; the handler only takes them, after a pulse.
+- A frequency and limits that do not fit together (ON limit + OFF limit longer than the period) change nothing.
+- With limits below the defaults the boost converter is outside what was measured (OF-BL-MINPULSE): only with a person
+  in front of the panel.
+- The limits are applied to the counts, not only to the command: at 1815 Hz a duty below 13.6 % gives 75 us ON,
+  one from 92.5 to 99 % gives 41 us OFF. The defaults stay until OF-BL-MINPULSE is measured.
+- The shorter phase of a period is the pulse: ON below 50 % duty, OFF above. The light depends on its length, not on
+  its place. So its start is written when the interrupt comes, and its end at an exact Timer0 count after that real
+  start. The starts follow the period whatever their delays, so the frequency stays.
+- The interrupt for the end comes 23 us early. The loop that waits for the count writes the pin in every pass, with the
+  old level until the time is there: the pass that makes the edge runs from the code cache like the ones before it.
+- A pulse of up to 50 us is made in one handler run, start and end. A new duty takes the long way through the handler,
+  whose code comes from the flash: a pulse of up to 110 us that starts there ends in the same run too, or the interrupt
+  for its end would come late. With ON limits set below the default the first light pulse after a
+  dark one can still end late once.
+- Every period starts with its rising edge: a light pulse (ON, below 50 %) is the start of its period, a dark pulse
+  (OFF, above 50 %) its end. A new duty is a double buffer: main writes the next lengths and sets the pending flag last;
+  the handler takes them only at a period start (the start of a light pulse, the end of a dark one), so the running
+  period always ends on its old values. Crossing 50 % no phase is longer than a period: light to dark, the period
+  start is a bare rising edge and the dark pulse comes at its end; dark to light, the light pulse starts with the end
+  of the dark one and its end is counted from that exact time (BL-187 part 1, 2026-12-18; before: the pin stayed one
+  whole period at the new long level, a light or dark flash at every crossing).
+- The kernel writes the uptime into the boot record once a second. It masked interrupts for the whole copy, about 130 us,
+  which would lengthen one pulse per second: a visible tick at a low duty. Now only the store of the uptime and the check
+  byte is masked (`debug_slave.md`, boot record), in every image.
+- Order: the PWM starts in the step VIDEO -> LIT after the pin is on, or by a command in LIT. It stops before every
+  backlight-off write: normal off, fault off, retrain, panel VCC off.
+- Crash path and deliberate reset: interrupts are off before FE23 = 1. A hardware watchdog reset returns FE23 to 1.
+  `C5 02` (interrupts off) leaves the pin in its phase until that reset, as it left the backlight on before.
+- ISP halt: the MCU cannot act, the pin keeps the phase it was in. The restart runs crt0, which releases the pin
+  first, as in M1a.
+
+## Best quality: hardware PWM (board mod, optional)
+
+A wire from pin 80 (PWM0 capable) to the adapter's "PWM" test pad (net C, boost EN) gives a scaler hardware PWM:
+no interrupt, no blink during flash writes, higher frequency limited only by the boost IC. Net C has a 1 kOhm pull-up
+to 5 V (R2): pin 80 must be open drain, or R2 changed. Hands-on, not planned; the `hw-pwm` method of BLD.METHOD
+covers it when someone does the mod. Not measured: the PWM0 pin path on pin 80 and the boost IC's EN limit.
+
+## Open facts (M3, not tested yet)
+
+| id | question | belief now | test |
+|---|---|---|---|
+| OF-BL-JITTER | Edge jitter of the PWM interrupt under load (HDMI picture, debug slave, timers) | answered with the firmware's own counters, see below: none of about 110 000 pulses ended more than 1.0 us late on the board | a probe on net A for the edges themselves; the counters read Timer0 in the same pass of the loop that writes the pin |
+| OF-BL-MINPULSE | Shortest EN pulse the boost IC turns into steady light | below 55 us if jitter was the cause | sweep ON time at a fixed frequency once OF-BL-JITTER is known; light sensor or the user's eye once |
+| OF-BL-BEAT | Does the free-running PWM beat visibly against the refresh | not at 1815 Hz (9 Hz or more from every usual multiple); at 1800 Hz possibly | a person compares 1800 and 1815 Hz at 30 and 60 Hz, flat grey and a dark picture, duty 50 % and the lowest; on a DEBUG image also `C5 4D 01` (free) against `C5 4D 02` (locked) |
+| OF-BL-USB | Why the factory-style dimming flickers on USB power (fine on 12 V): VBUS sag from the boost inrush at each EN-on? | inrush per period; a fixed, frame-locked frequency may or may not help | VBUS ripple at the board input with PWM at 50 %, USB vs 12 V |
+| OF-BL-TCON1 | Can TCON1 on pin 79 make a usable PWM | no, by desk check: a TCON output is one rectangle per frame, set by its first and last line and its first and last pixel in the D domain (public register reference of a sister scaler, RTD2668), so it pulses once per frame (60 Hz: visible flicker) or once per line inside the V window (about 1545 x 60 = 92.7 kHz: far beyond what the boost EN follows). The base resistor of pin 79 matters only for this path and is not measured. Closed unless a TCON mode with a kHz-range repeat is found | none planned |
+| OF-BL-PIN80 | Does PWM0 reach pin 80 with a pin-function write, and in which drive mode | believed yes (factory pin-share options) | with the hw-pwm mod only |
+
+### OF-BL-JITTER (2026-12-12)
+
+Why edges were late. With a plain handler 2 to 9 % of the edges came 10 to 33 us late on the board
+and none in the emulator. A DEBUG image kept the interrupted address of every late edge: 240 samples lie in more than 30
+functions all over the code, with interrupts enabled, so masked windows are not the cause. The delay grows in steps of
+about 3 us, before the first instruction of the handler and inside it: lines of code that are fetched from the flash. The
+cache is small (2 ways, 2 Kbyte at full size) against 57 Kbyte of code, so the main loop pushes the
+handler out between two edges. A pulse made in one go, from a loop that had run once, was never late.
+
+The final handler on the board, HDMI 2048x1536 at 30 Hz shown, 7 s per row:
+
+| set | late ends of pulses (over 2 us) | largest delay | MCU time (main loop passes per second) |
+|---|---|---|---|
+| 1200 Hz, 50 % | 0 of 8 600 | 1.0 us | 8 % |
+| 1800 Hz, 50 % | 0 of 12 900 | 1.0 us | 11 % |
+| 1815 Hz, 1 % and 50 % | 0 of 26 000 | 1.0 us | 11.5 % |
+| 1815 Hz, 95 % | 0 of 13 000 | 1.0 us | 18 % |
+| 2400 Hz, 1 % and 50 % | 0 of 34 500 | 1.0 us | 15 % |
+
+- The same with a lead of 30 us: no late end either, 12.6 % of the MCU at 1815 Hz. With 18 us: 0.2 % late, up to 4.2 us,
+  10.9 %. So the longest way to the pin loop is about 22 us, and 23 us is the lead.
+- The emulator shows 9 % at 1815 Hz. The rest is the fetch time of the handler and of the main loop code it pushes out.
+- The start of a pulse is not exact: it moves by the delay of the interrupt, about 3 to 25 us. The length of the pulse and
+  the frequency do not change by it.
+
+Emulator, same picture, the debug slave read without a pause: pulses 0.2 us shorter to 1.1 us longer
+than set at 1200, 1800, 1815 and 2400 Hz and six duties, also with random extra delays of 0 to 12 us at every interrupt;
+shortest ON 75.3 us, shortest OFF 41.8 us. With limits of 20 us the pulse is 20.4 to 20.5 us.
+
+What the PWM holds back at 1815 Hz: INT0, INT1 and the tick by at most one run of the handler, 46 us,
+80 us for a pulse made in one run. The longest INT1 handler grows from 0.40 to 0.42 ms (0.45 ms with a pulse made in
+one run), well below the 1 ms of a tick: no tick was lost in 10 s. On the board a run takes longer by its fetch time.
+A new duty can hold them back once by up to about 250 us (two pulses of at most 110 us in one run), still below a tick.
+
+Code that still masks interrupts longer than the lead covers: bootrec_stable(), once per boot, about 140 us, and the debug
+commands that clear the boot or crash record or set the next-safe flag. A pulse that ends in such a window is longer once.

@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+"""Host test of tools/gen_modules.py (the module table spec/build/modules.tsv -> mk/modules.mk): the committed
+mk/modules.mk is fresh; on made-up tables: variant conditions (all, debug, !dp, blpwm = no LAB and the RUN clock, debug !lab, coretest /
+!coretest = the core test builds and the others), link order =
+row order, area overrides with the last matching condition winning, hicode / hicode-code / hiconst, assembler rows
+in ASRCS; refused: a second row of one file, an unknown area, an unknown condition, an override without COND: AREA,
+an assembler file outside the main area, a missing why, a wrong header, !l1b, l1b in an area override; layout l1b rows
+are only in the l1b lists and render as += under ifeq ($(LAYOUT),l1b) in their configurations' blocks; --check finds a
+stale mk file; every build configuration of the real table (both layouts) links its vectors first and puts no file in
+two areas."""
+import os, subprocess, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import gen_modules as G  # noqa: E402
+
+GEN = os.path.join(ROOT, 'tools', 'gen_modules.py')
+HEAD = 'path\tarea\tvariants\twhy\n'
+fails = 0
+
+
+def check(name, ok, detail=''):
+    global fails
+    print('%s  %s%s' % ('PASS' if ok else 'FAIL', name, '' if ok else '\n      ' + str(detail)))
+    fails += 0 if ok else 1
+
+
+def table(d, text, name='t.tsv'):
+    p = os.path.join(d, name)
+    open(p, 'w').write(HEAD + text)
+    return p
+
+
+def refused(d, text, want):
+    try:
+        G.read_table(table(d, text))
+    except G.TableError as e:
+        return want in str(e)
+    return False
+
+
+p = subprocess.run([sys.executable, GEN, '--check'], capture_output=True, text=True)
+check('committed mk/modules.mk is fresh', p.returncode == 0, p.stdout + p.stderr)
+
+with tempfile.TemporaryDirectory() as d:
+    rows = G.read_table(table(d, ''.join([
+        'kernel/vectors.s\tmain\tall\tfirst\n',
+        'a.c\tmain\tall\tx\n',
+        'b.c\tbank1 | debug: hicode | dp: bank5\tall\tx\n',
+        'c.c\thicode-code\t!dp\tx\n',
+        'd.c\thiconst\tblpwm\tx\n',
+        'e.c\tbank5\tdebug !lab\tx\n',
+        'chip/{CHIP}/f.c\thicode\tlab\tx\n',
+        'k.s\tmain\tblpwm\tx\n'])))
+    rel, dbg, lab, dp, dpx = (G.lists(rows, k) for k in ('release', 'debug', 'lab', 'dp', 'dp-xtal'))
+    check('release lists (blpwm: release has the backlight PWM)', rel['CSRCS'] == ['a.c', 'b.c', 'c.c', 'd.c']
+          and rel['BANK1_SRCS'] == ['b.c'] and rel['HICODE_SRCS'] == ['c.c'] and rel['HICONST_SRCS'] == ['d.c']
+          and rel['ASRCS'] == ['kernel/vectors.s', 'k.s'], rel)
+    xt = G.lists(rows, 'xtal')
+    check('xtal: no blpwm', xt['CSRCS'] == ['a.c', 'b.c', 'c.c'] and xt['ASRCS'] == ['kernel/vectors.s'], xt)
+    check('debug: override, blpwm, debug !lab', dbg['CSRCS'] == ['a.c', 'b.c', 'c.c', 'd.c', 'e.c']
+          and dbg['HICODE_SRCS'] == ['b.c', 'c.c'] and dbg['HICONST_SRCS'] == ['b.c', 'd.c']
+          and dbg['BANK5_SRCS'] == ['e.c'] and dbg['ASRCS'] == ['kernel/vectors.s', 'k.s'], dbg)
+    check('lab: no blpwm, no debug !lab row', lab['CSRCS'] == ['a.c', 'b.c', 'c.c', 'chip/{CHIP}/f.c']
+          and lab['ASRCS'] == ['kernel/vectors.s'], lab)
+    check('dp: the last matching override wins', dp['BANK5_SRCS'] == ['b.c', 'e.c'] and 'c.c' not in dp['CSRCS']
+          and dp['HICODE_SRCS'] == [], dp)
+    check('dp-xtal: no blpwm', 'd.c' not in dpx['CSRCS'] and dpx['ASRCS'] == ['kernel/vectors.s'], dpx)
+    rdp = G.lists(rows, 'release-dp')
+    check('release-dp: dp rows, no debug rows, blpwm', rdp['CSRCS'] == ['a.c', 'b.c', 'd.c']
+          and rdp['BANK5_SRCS'] == ['b.c'] and rdp['HICONST_SRCS'] == ['d.c']
+          and rdp['ASRCS'] == ['kernel/vectors.s', 'k.s'], rdp)
+    ct = G.read_table(table(d, ''.join([
+        'kernel/vectors.s\tmain\tall\tfirst\n',
+        'on.s\tmain\tcoretest\tx\n',
+        'off.s\tmain\t!coretest\tx\n'])))
+    check('coretest: debug and debug-xtal only, !coretest every other build',
+          all(G.lists(ct, k)['ASRCS'] == ['kernel/vectors.s', 'on.s' if k in ('debug', 'debug-xtal') else 'off.s']
+              for k in G.KEYS), [(k, G.lists(ct, k)['ASRCS']) for k in G.KEYS])
+    mk = G.render(rows, 'spec/build/t.tsv')
+    check('render: placeholders and one block per configuration', '\tchip/$(CHIP)/f.c' in mk
+          and all('ifeq ($(MODULES_KEY),%s)' % k in mk for k in G.KEYS), mk[:300])
+
+    lr = G.read_table(table(d, ''.join([
+        'kernel/vectors.s\tmain\tall\tfirst\n',
+        'a.c\tmain\tall\tx\n',
+        'u.c\tbank6\tl1b !dp\tx\n',
+        'v.c\tbank6 | debug: bank5\tl1b debug\tx\n'])))
+    l0r, l1r, l1d, l1p = (G.lists(lr, 'release'), G.lists(lr, 'release', True), G.lists(lr, 'debug', True),
+                          G.lists(lr, 'release-dp', True))
+    check('l1b rows only in the l1b lists', l0r['CSRCS'] == ['a.c'] and l1r['CSRCS'] == ['a.c', 'u.c']
+          and l1r['BANK6_SRCS'] == ['u.c'] and l1d['BANK6_SRCS'] == ['u.c'] and l1d['BANK5_SRCS'] == ['v.c']
+          and l1p['CSRCS'] == ['a.c'], (l0r, l1r, l1d, l1p))
+    lmk = G.render(lr, 'spec/build/t.tsv')
+    blk = lmk.split('ifeq ($(MODULES_KEY),debug)')[1].split('MODULES_BL_PWM')[0]
+    dpb = lmk.split('ifeq ($(MODULES_KEY),release-dp)')[1].split('MODULES_BL_PWM')[0]
+    check('render: l1b rows as += under ifeq ($(LAYOUT),l1b), none where no row applies',
+          'ifeq ($(LAYOUT),l1b)\nCSRCS += \\\n\tu.c \\\n\tv.c\n' in blk and 'BANK5_SRCS += \\\n\tv.c\n' in blk
+          and 'LAYOUT' not in dpb, blk)
+    check('!l1b refused', refused(d, 'a.c\tmain\t!l1b\tx\n', '!l1b'))
+    check('l1b in an override refused', refused(d, 'a.c\tmain | l1b: bank6\tall\tx\n', 'area override'))
+    check('second row refused', refused(d, 'a.c\tmain\tall\tx\na.c\tmain\tdebug\tx\n', 'second row'))
+    check('unknown area refused', refused(d, 'a.c\tbank9\tall\tx\n', 'unknown area'))
+    check('unknown condition refused', refused(d, 'a.c\tmain\tdebgu\tx\n', 'unknown condition'))
+    check('override without COND: AREA refused', refused(d, 'a.c\tmain | bank1\tall\tx\n', 'COND: AREA'))
+    check('assembler outside main refused', refused(d, 'k.s\tbank1\tall\tx\n', 'main area only'))
+    check('missing why refused', refused(d, 'a.c\tmain\tall\t \n', 'no why'))
+    open(os.path.join(d, 'h.tsv'), 'w').write('path\tarea\na.c\tmain\n')
+    try:
+        G.read_table(os.path.join(d, 'h.tsv'))
+        check('wrong header refused', False)
+    except G.TableError as e:
+        check('wrong header refused', 'header' in str(e), e)
+
+    spec = table(d, 'a.c\tmain\tall\tx\n', 's.tsv')
+    out = os.path.join(d, 'm.mk')
+    subprocess.run([sys.executable, GEN, '--spec', spec, '--out', out], check=True, capture_output=True)
+    open(spec, 'a').write('b.c\tmain\tall\tx\n')
+    p = subprocess.run([sys.executable, GEN, '--spec', spec, '--out', out, '--check'], capture_output=True, text=True)
+    check('--check finds a stale mk file', p.returncode == 1 and 'stale' in p.stdout, p.stdout)
+
+real = G.read_table(os.path.join(ROOT, 'spec', 'build', 'modules.tsv'))
+for k, lay in ((k, lay) for k in G.KEYS for lay in (False, True)):
+    ls = G.lists(real, k, lay)
+    areas = [p for v in ('BANK1_SRCS', 'BANK2_SRCS', 'BANK3_SRCS', 'BANK4_SRCS', 'BANK5_SRCS', 'BANK6_SRCS') for p in ls[v]]
+    hic = set(ls['HICODE_SRCS']) | set(ls['HICONST_SRCS'])
+    ok = ls['ASRCS'][:1] == ['kernel/vectors.s'] and len(areas) == len(set(areas)) and not (hic & set(areas))
+    check('real table, %s%s: vectors first, one area per file' % (k, ' l1b' if lay else ''), ok, ls['ASRCS'][:2])
+
+print('test_gen_modules: %s' % ('PASS' if not fails else '%d FAIL' % fails))
+sys.exit(1 if fails else 0)

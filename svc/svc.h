@@ -1,0 +1,897 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Copyright (C) 2026 The Silma authors */
+/* Service entry points: one per service, called by the kernel only (kernel/sched.c). */
+#ifndef SILMA_SVC_H
+#define SILMA_SVC_H
+
+#include "port/compiler.h"
+#include "kernel/k.h"          /* SILMA_BL_SYNC */
+#include "ip/core/core_test.h" /* CORE_TEST_IMAGE, core_test_run(): the svc_dbg_core() hooks */
+#include "lib/video_timing.h"  /* struct svc_in_timing */
+#include "lib/disp_plan.h"     /* struct svc_disp_stream */
+
+/**
+ * svc_boot_run() - boot service: uptime into the boot record, stable-run count clear
+ * @ev: the kernel event (EV_*)
+ *
+ * Context: main context, kernel event loop.
+ */
+void svc_boot_run(uint8_t ev);
+
+/**
+ * svc_led_run() - LED service: the status LEDs from the mode
+ * @ev: the kernel event (EV_*)
+ *
+ * Context: main context, kernel event loop.
+ */
+void svc_led_run(uint8_t ev);
+
+/**
+ * svc_led_values() - the LED settings (spec/osd/menu.tsv page "led", spec/settings/values.tsv)
+ * @act: led_active: 0 On, 1 Off, 2 Dim (LED while the picture is on)
+ * @ps: led_save: 0 Off, 1 Breathing, 2 Steady (LED in power saving)
+ *
+ * The shown state follows at once. Called by the firmware menu (svc/svc_menu.c) at every change
+ * and by the settings store (svc_set, code bank 6) at its load and every change.
+ * Context: main context (bank 0: safe mode).
+ */
+void svc_led_values(uint8_t act, uint8_t ps);
+
+/**
+ * svc_bl_brightness() - the one boundary from a brightness in per cent to the backlight
+ * @pct: 0-100, the lightness L* (BLD.CURVE: 0 = the lowest steady light, not off; 100 = steady on)
+ *
+ * Called by the firmware menu (svc/svc_menu.c) and the settings store (svc_set) at every
+ * Brightness change; its start value 100 is the PWM's own value after a boot. The light is the
+ * CIE luminance of the lightness, as a level of the usable band (bl_pwm_level()): finer steps at
+ * the dark end, no dead steps under the ON limit or over the OFF limit. With the backlight on the
+ * light gets there in a ramp of BL_RAMP_MS (BLD.RAMP), from where it is when a ramp runs; with it
+ * off the value is taken at once. Images without the backlight PWM keep the value only.
+ * Context: main context; BANKED: code bank 5.
+ */
+void svc_bl_brightness(uint8_t pct) BANKED;
+
+#if SILMA_BL_PWM
+/**
+ * svc_bl_now() - as svc_bl_brightness(), the light at once, a running ramp ends
+ * @pct: 0-100
+ *
+ * For a caller that needs the PWM's state right after the call (svc/svc_upd.c: steady on before
+ * the flash stalls the MCU).
+ * Context: main context; BANKED: code bank 5.
+ */
+void svc_bl_now(uint8_t pct) BANKED;
+
+/**
+ * svc_bl_frame() - one step of the brightness ramp (BLD.RAMP)
+ *
+ * Called by svc_osd (EV_OSD_RAMP) in the pass after a display enable stop, or later when no frame
+ * comes: the step follows the time since the last one.
+ * Context: main context; BANKED: code bank 5.
+ * Return: nonzero while more steps follow.
+ */
+uint8_t svc_bl_frame(void) BANKED;
+#else
+/* no PWM in the image: the value is kept, nothing ramps */
+#define svc_bl_now(pct) svc_bl_brightness(pct)
+#define svc_bl_frame()  0u
+#endif
+
+#if SILMA_BL_SYNC
+/**
+ * svc_bl_sync() - debug: the backlight PWM against the display frames (C5 4D, spec/backlight.md
+ * "Frame lock")
+ * @mode: DBG_BL_SYNC_OFF, _MEASURE (free-running, its phase logged) or _LOCK
+ *
+ * The log is svc_bl_sync_log (svc/svc_bl_sync_dbg.c), read by a RAM peek.
+ * Context: main context; BANKED: code bank 6.
+ */
+void svc_bl_sync(uint8_t mode) BANKED;
+
+/**
+ * svc_bl_sync_tick() - debug: the next phase sample, and the next period while locked
+ *
+ * EV_BL_SYNC of the debug service. Context: main context; BANKED: code bank 6.
+ */
+void svc_bl_sync_tick(void) BANKED;
+#else
+#define svc_bl_sync(mode) ((void)(mode))
+#define svc_bl_sync_tick() \
+	do {               \
+	} while (0)
+#endif
+
+/**
+ * svc_panel_bl_lit() - the backlight is on now (pnl_bl_on() .. pnl_bl_off())
+ *
+ * Return: true while lit. Context: main context.
+ */
+bool svc_panel_bl_lit(void);
+
+/**
+ * svc_clk_run() - clock service: the internal oscillator check and the MCU clock profile
+ * @ev: the kernel event (EV_*)
+ *
+ * Context: main context, kernel event loop.
+ */
+void svc_clk_run(uint8_t ev);
+/* debug commands: DEBUG builds link svc/svc_dbg.c; release has no debug service (no-op hook below)
+ */
+#if SILMA_DEBUG
+void svc_dbg_run(uint8_t ev);
+#endif
+/*
+ * the 8051 core test C5 41 t a (BL-145, spec/core_test.md) inside svc_dbg_run() and its block setup
+ * at boot: the builds of ip/core/core_test.h CORE_TEST_IMAGE link ip/core/core_test_dbg.c; the
+ * others get empty hooks, as INT1 refuses C5 41 there (kernel/int1.h INT1_CORE_IMAGE)
+ */
+#if CORE_TEST_IMAGE
+#define svc_dbg_core(req, t, a)                  \
+	do {                                     \
+		if ((req) == DBG_CMD_CORE_TEST)  \
+			core_test_run((t), (a)); \
+	} while (0)
+#define svc_dbg_core_init() core_test_run(CORE_TEST_T_INIT, 0u)
+/* end of a main loop pass: one idle entry while a T8 soak runs (C5 41 8 2 until C5 41 8 0) */
+#define svc_core_pass()                        \
+	do {                                   \
+		if (core_test_soak != 0u)      \
+			core_test_idle_pass(); \
+	} while (0)
+#else
+#define svc_core_pass() \
+	do {            \
+	} while (0)
+#define svc_dbg_core(req, t, a) \
+	do {                    \
+		(void)(req);    \
+		(void)(t);      \
+		(void)(a);      \
+	} while (0)
+#define svc_dbg_core_init() \
+	do {                \
+	} while (0)
+#endif
+/*
+ * the eFuse dump C5 4C t a (BL-159, spec/edp/efuse_dump.md) inside svc_dbg_run(): DEBUG builds
+ * link ip/edp/edp_efuse_dbg.c; LAB builds (main area) and DP builds (XDATA) have no room, do not
+ * link it and get an empty hook, as INT1 refuses C5 4C there (kernel/int1.h)
+ */
+#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+#define svc_dbg_efuse(req, t, a)                    \
+	do {                                        \
+		if ((req) == DBG_CMD_EFUSE_DUMP)    \
+			edptx_efuse_dump((t), (a)); \
+	} while (0)
+#else
+#define svc_dbg_efuse(req, t, a) \
+	do {                     \
+		(void)(req);     \
+		(void)(t);       \
+		(void)(a);       \
+	} while (0)
+#endif
+/**
+ * svc_status_run() - status service: stack high-water mark and the status block
+ * @ev: the kernel event (EV_*)
+ *
+ * Context: main context, kernel event loop.
+ */
+void svc_status_run(uint8_t ev);
+/**
+ * svc_panel_run() - the panel service (svc/svc_panel*.c, spec/edp): bring-up, link training,
+ * power-off and side jobs, one step per event
+ * @ev: the event (EV_*)
+ */
+void svc_panel_run(uint8_t ev);
+void svc_hdmi_run(uint8_t ev);
+
+/**
+ * struct svc_in_timing - input timing svc_hdmi publishes (INTERFACES L3: data, not a call)
+ * @t: totals, starts, polarities and pixel clock, measured stable; on HDMI the polarities are
+ * those of the syncs the MAC makes from DE (both positive), not the source's
+ * @w: active window of @t
+ * @pixel_rep: pixel repetition factor of the AVI infoframe, 1 = none (also without an AVI)
+ * @field: SVC_FIELD_*: NONE for a progressive input; else the input is interlaced, @t holds one
+ *         field (V total = the shorter field, V active = lines per field, design:interlace) and the
+ *         value names the latch that saw the field toggle (it sets the sense of the bob
+ *         compensation, spec/video/interlace.md D4)
+ * @avmute: the source AV mute is on (spec/seq/rx_pkt_watch.tsv): svc_disp keeps the background
+ *          forced while it is true, also when a parked picture comes back; kept over a park
+ *          and a new measure, cleared when the mute ends, on a loss and on a DVI input
+ * @pic_aspect: picture aspect field of the AVI infoframe as read (POLICY_PIC_*: M1:M0 of CTA-861 in
+ *              bits 5:4; POLICY_PIC_NONE without an AVI, on a DVI or DP input; design:aspect)
+ * @limited: the source sends limited-range RGB (16-235): the AVI Q1:Q0 field, else the default of
+ *           the video format (CTA-861: every VIC but 0 and 1); false on a DVI or DP input
+ *           (design:range; svc_disp expands it when the range setting is auto)
+ * @known: the record holds a published timing: set with it, cleared with the EV_IN_LOST that ends
+ *         it (a loss, a re-measure, an input outside the mode list; in a DP build also no input
+ *         shown). The other fields keep their last values (the HDMI receiver compares a timing
+ *         that comes back with them); the OSD info rows show dashes without it
+ *         (spec/osd/info_fields.tsv "No measured timing")
+ * @src_polarity: the source's sync signs (VIDEO_*SYNC_POSITIVE): the HDMI MAC's stream view
+ *                (hdmirx_mac_sync_signs()), on DP the stream attributes (= @t's); only the OSD
+ *                polarity row reads it, the receivers compare @t
+ *
+ * Written by svc_hdmi, before it posts EV_IN_TIMING (@t, @w, @pixel_rep, @field, @pic_aspect,
+ * @limited, @known, @src_polarity) or EV_IN_AVMUTE (@avmute) to SVC_DISP, @known also at
+ * EV_IN_LOST. In a DP build the receivers write their own copies (svc_in_hdmi, svc_in_dp:
+ * @pixel_rep 1, @avmute false) and the input service (svc/svc_input.c) copies the shown input's
+ * into svc_in before it posts the event, and clears @known when nothing is shown. Read by svc_disp
+ * in those events and when it shows the picture, by the OSD info pages. Main context only.
+ */
+struct svc_in_timing {
+	struct video_timing t;
+	struct video_window w;
+	uint8_t pixel_rep;
+	uint8_t field;
+	bool avmute;
+	uint8_t pic_aspect;
+	bool limited;
+	bool known;
+	uint8_t src_polarity;
+};
+
+/* struct svc_in_timing.field (interface codes; 0 = the zeroed record is progressive) */
+#define SVC_FIELD_NONE 0u /* progressive */
+#define SVC_FIELD_MAC \
+	1u /* interlaced, seen by the MAC's even / odd latch (HS and VS in the stream) */
+#define SVC_FIELD_CAPTURE 2u /* interlaced, seen by the capture's field latch (DE-only stream) */
+
+extern struct svc_in_timing XDATA svc_in;
+
+#if SILMA_DP
+/* the receivers' own copies; svc/svc_input.c shows one of them in svc_in */
+extern struct svc_in_timing XDATA svc_in_hdmi;
+extern struct svc_in_timing XDATA svc_in_dp;
+/* the HDMI receiver's published timing (svc_hdmi, svc_hdmi_glitch) */
+#define SVC_IN_HDMI svc_in_hdmi
+#else
+#define SVC_IN_HDMI svc_in
+#endif
+
+/**
+ * struct svc_disp_stream - eDP stream of a display plan, svc_disp -> svc_panel (data, not a call)
+ * @s: written by svc_disp before it posts EV_DISP_STREAM to SVC_PANEL
+ * @err: written by svc_panel before it answers EV_PNL_STREAM_OK: E_OK, or E_STREAM (no video link)
+ */
+struct svc_disp_stream {
+	struct dp_stream s;
+	uint8_t err;
+};
+
+extern struct svc_disp_stream XDATA svc_stream;
+/**
+ * svc_disp_run() - the display path service (svc/svc_disp.c): the display parts of the panel boot
+ * @ev: the event (EV_DISP_BOOT_TIMING, EV_DISP_BOOT_CLOCK)
+ *
+ * Context: main loop, kernel event loop.
+ */
+void svc_disp_run(uint8_t ev) BANKED;
+
+/**
+ * svc_disp_aspect_set() - choose the aspect setting (design:aspect, spec/video/aspect.md)
+ * @id: POLICY_ASPECT_* of lib/policy_limits.h
+ *
+ * Stores the setting; a new value posts EV_DISP_ASPECT to the display service, which plans a held
+ * picture again without a receiver re-lock. Called by the menu, by the settings store at its load
+ * and by the debug command C5 42. Context: main only.
+ *
+ * Return: E_OK; E_ARG when @id is not a setting (the setting is unchanged).
+ */
+uint8_t svc_disp_aspect_set(uint8_t id) BANKED;
+
+/**
+ * svc_disp_aspect() - the aspect setting in use (POLICY_ASPECT_*)
+ *
+ * Context: main only.
+ */
+uint8_t svc_disp_aspect(void) BANKED;
+
+/**
+ * svc_disp_range_set() - choose the input RGB range setting (design:range, spec/colour/range.tsv)
+ * @id: RANGE_AUTO, RANGE_LIMITED or RANGE_FULL of ip/colour/colour_range.h
+ *
+ * Stores the setting; while the picture shows the expansion follows at once, else at the next
+ * show. Called by the debug command C5 4A now, by the menu and the settings store later. Context:
+ * main only.
+ *
+ * Return: E_OK; E_ARG when @id is not a setting (the setting is unchanged).
+ */
+uint8_t svc_disp_range_set(uint8_t id) BANKED;
+
+/**
+ * svc_disp_dither_set() - choose the D-dither setting (design:dither, spec/colour/dither.tsv)
+ * @id: DITHER_ON (the default) or DITHER_OFF of ip/colour/colour_dither.h
+ *
+ * Stores the setting. Off takes effect at once in any state (a steady display CRC for the
+ * proofs); on at once while the picture shows, else at the next show. Called by the debug
+ * command C5 4B. Context: main only.
+ *
+ * Return: E_OK; E_ARG when @id is not a setting (the setting is unchanged).
+ */
+uint8_t svc_disp_dither_set(uint8_t id) BANKED;
+
+/**
+ * svc_disp_running() - tell whether the display runs: timing generator on and DPLL powered
+ *
+ * Checks (spec/seq/backlight_on.tsv step 2). Context: main context.
+ * Return: true when both hold.
+ */
+bool svc_disp_running(void);
+
+/**
+ * svc_disp_sync_clocks() - the frame-sync delay the display path wrote for the picture on screen
+ *
+ * Return: display V sync after input V sync in input pixel clocks, as scaler_sync_delay() got it
+ * on the last set-up that succeeded; 0 before the first picture and after EV_IN_LOST. Read by the
+ * info page (lib/info_calc.h info_scaler_delay()). Context: main context.
+ */
+uint32_t svc_disp_sync_clocks(void) BANKED;
+
+struct panel_facts;
+
+/**
+ * svc_panel_facts() - what the panel reported, for the info page "Panel & system"
+ *
+ * Return: the panel service's cached facts (lib/panel_facts.h): the trained link while the video
+ * runs; EDID and DPCD "not read yet" (have bits clear) until the panel identification reads land
+ * (BL-098). Context: main context.
+ */
+const struct panel_facts XDATA *svc_panel_facts(void) BANKED;
+
+/**
+ * svc_osd_run() - the OSD service (svc/svc_osd.c, spec/osd/): owner of ip/osd
+ * @ev: EV_START (block off), EV_OSD_SHOW, EV_OSD_HIDE, EV_OSD_STEP, EV_OSD_SIGNAL, EV_TIMER,
+ *      EV_OSD_FADE (a frame edge is due), EV_OSD_RAMP (a brightness ramp: its start or a step),
+ *      EV_OSD_PARK (svc_disp parked the picture black: an input gap, a new plan)
+ *
+ * Builds the info page on the first show and keeps it in SRAM. Only the DEBUG command posts
+ * EV_OSD_SHOW; EV_OSD_SIGNAL (svc_disp, a new lock or mode change) shows the signal card when the
+ * setting "Signal info" is On: Off at boot of a release build, On of a DEBUG build
+ * (OSD_CARD_DEFAULT, spec/osd/driver.tsv card_default_*), so a release build shows no OSD by
+ * itself. Context: main context; BANKED: code bank 1.
+ */
+void svc_osd_run(uint8_t ev) BANKED;
+
+/**
+ * svc_keys_run() - the keys service (svc/svc_keys.c, spec/keys/): owner of ip/sar_adc
+ * @ev: EV_START (ADC on, tables checked, first sample timer; the clock service posts it when the
+ *      board reaches RUN, spec/keys/README.md), EV_TIMER (one sample)
+ *
+ * Context: main context; BANKED: code bank 1.
+ */
+void svc_keys_run(uint8_t ev) BANKED;
+
+/**
+ * svc_osd_orient() - set the panel orientation of the OSD (Amendment 3: only the OSD turns)
+ * @o: 0..3 = 0, 90, 180, 270 degrees
+ *
+ * 90 / 270 use the chip's map remap and font library turn (bench-proven 2026-12-15, spec/osd/
+ * README.md "Rotation"); a value above 3 keeps the orientation and leaves E_ARG in the service
+ * state (err). Return: E_OK or E_ARG. Context: main context; BANKED: code bank 1.
+ */
+uint8_t svc_osd_orient(uint8_t o) BANKED;
+
+/**
+ * svc_osd_page() - choose the page of the OSD (info, or the picture page as a demo)
+ * @p: OSD_PG_PAGE_* of ip/osd/osd_tiles.h
+ *
+ * A built page set is built again: hidden at the next show; shown as a fade-through (the old page
+ * fades out with its id kept, the new page builds with the overlay off and fades in;
+ * spec/osd/README.md "Fade-through"). A page the stream does not hold keeps the page and leaves
+ * E_ARG in the service state (err).
+ * Return: E_OK or E_ARG. Context: main context; BANKED: code bank 1.
+ */
+uint8_t svc_osd_page(uint8_t p) BANKED;
+
+/**
+ * svc_osd_value() - show another value of a range item of the built page (slider + number)
+ * @row: menu row number of the item (title = 0, spec/osd/menu.tsv order)
+ * @value: the value in the item's unit (spec/menu/values.tsv)
+ *
+ * Rewrites only the map cells that change; the result also stays in the service state (err).
+ * Return: E_OK, E_ORDER before the page is built, E_ARG for an unknown row or a value off the grid.
+ * Context: main context; BANKED: code bank 1.
+ */
+uint8_t svc_osd_value(uint8_t row, uint8_t value) BANKED;
+
+/* @on of svc_osd_edit(): the list page, value-edit state, the compact card (USER Amendment 15) */
+enum svc_osd_edit_mode {
+	SVC_OSD_EDIT_OFF,
+	SVC_OSD_EDIT_ON,
+	SVC_OSD_EDIT_COMPACT,
+	SVC_OSD_EDIT_MODES, /* count: the debug command's argument range */
+};
+
+/**
+ * svc_osd_edit() - put a range item of the built page into value-edit state or back
+ * @row: menu row number of the item (title 0; picture page: Brightness 1)
+ * @on: enum svc_osd_edit_mode as a byte (the debug argument): 0 = the list page, 1 = value-edit
+ *       state in place, 2 = the compact one-row card of a picture item at the quick-card position
+ *
+ * The state change plays in bounded steps; value changes are refused (E_ORDER) until it ends.
+ * Return: E_OK, E_ORDER before the page is built, while a change plays or for the list state of
+ * another row while a compact card is up, E_ARG for a row without an edit record (ip/osd
+ * osd_page_edit()) or with the compact bit OSD_PG_ROW_COMPACT (the service sets it).
+ */
+uint8_t svc_osd_edit(uint8_t row, uint8_t on) BANKED;
+
+/**
+ * svc_osd_redraw_value() - svc_osd_value() for a redraw that no key press asked for
+ * @row: as svc_osd_value()
+ * @value: as svc_osd_value()
+ *
+ * The same, but a running page fade goes on (USER Amendment 17 ends a fade on a key press only):
+ * the firmware menu's retries after E_ORDER, e.g. the values of a page whose fade-in just began.
+ * Return: as svc_osd_value().
+ * Context: main context; code bank 1, called from bank 1 only (svc/svc_menu.c): not BANKED.
+ */
+uint8_t svc_osd_redraw_value(uint8_t row, uint8_t value);
+
+/**
+ * svc_osd_redraw_edit() - svc_osd_edit() for a redraw that no key press asked for
+ * @row: as svc_osd_edit()
+ * @on: as svc_osd_edit()
+ *
+ * The same, but a running page fade goes on (see svc_osd_redraw_value()).
+ * Return: as svc_osd_edit().
+ * Context: main context; code bank 1, called from bank 1 only (svc/svc_menu.c): not BANKED.
+ */
+uint8_t svc_osd_redraw_edit(uint8_t row, uint8_t on);
+
+/**
+ * svc_osd_select() - the menu cursor: show menu row @row of the built page selected
+ * @row: menu row number of the item (title 0; spec/osd/menu.tsv order)
+ *
+ * The row is kept: a build of the page (an orientation change) selects it during the engine wait,
+ * before the page appears, and the end of a value-edit or compact list (which draw the built
+ * selection) selects it again before a fade-through fades in; a new page (svc_osd_page) opens with
+ * its built row. On a built page a cursor move: the rows made ready in this call, the lists in the
+ * next step, map words and the pill window written in one go after a display enable stop (hidden:
+ * in the next step); a row asked during a move follows when it ends (spec/osd/README.md "Cursor
+ * move").
+ * Return: E_OK (also when kept for the end of a build, state change or move), E_ARG for a row
+ * without a select record of the page (spec/osd/README.md "Select records"); the row is then
+ * forgotten.
+ * Context: main context; code bank 1, called from bank 1 only (svc/svc_menu.c): not BANKED.
+ */
+uint8_t svc_osd_select(uint8_t row);
+
+/**
+ * svc_osd_key() - a key press reached the menu: a running page fade goes to its end state
+ *
+ * USER Amendment 17 (no queued animations). The firmware menu calls it for every key event, so
+ * its redraws can use the svc_osd_redraw_*() verbs.
+ * Context: main context; code bank 1, called from bank 1 only (svc/svc_menu.c): not BANKED.
+ */
+void svc_osd_key(void);
+
+/**
+ * svc_osd_blend() - blend of the panel-colour windows on (the default) or off (opaque OSD)
+ * @on: true = the style's level (OSD_BLEND_LEVEL), false = level 0
+ *
+ * A built page switches at once (registers only), else the next build uses it.
+ * Context: main context; BANKED: code bank 1.
+ */
+void svc_osd_blend(bool on) BANKED;
+
+/**
+ * svc_osd_sram_read() - debug: read OSD SRAM words from @word into the read-back buffer
+ * @word: first SRAM word (osd_sram_read(); OF-OSD-READBACK)
+ *
+ * Only on a built page; DEBUG builds only. Context: main context; BANKED: code bank 1.
+ */
+void svc_osd_sram_read(uint16_t word) BANKED;
+
+/**
+ * svc_osd_dbg_poke() - debug: OSD poke step @op (osd_dbg_poke()) with @a, @b
+ * @op: 0 pointer, 1 stage, 2 write, 3 register poke (OSD_WREG), 4 colour entry (OSD_WLUT),
+ *      5 blend level and what (OSD_WLEVEL), SVC_OSD_POKE_FADE_MS the fade step time @a ms
+ *      (OSD_FADE_MS; 0 = the style's, any phase)
+ * @a: first argument byte
+ * @b: second argument byte
+ *
+ * Only on a built page (but the fade step time); DEBUG builds only. Context: main context;
+ * BANKED: code bank 1.
+ */
+void svc_osd_dbg_poke(uint8_t op, uint8_t a, uint8_t b) BANKED;
+#define SVC_OSD_POKE_FADE_MS 6u /* OSD_FADE_MS - OSD_WPTR */
+
+/**
+ * svc_osd_place() - set the OSD position preset (spec/osd/STYLE.md "Position", Amendment 9)
+ * @p: 0..OSD_PG_PLACES - 1 = top-left, top, top-right, left, centre, right, bottom-left, bottom,
+ *     bottom-right in the viewer frame (they follow the orientation)
+ *
+ * A built menu page moves at once (position registers only, ip/osd osd_page_move); otherwise the
+ * next build uses it. The quick card keeps its own preset unless OSD_PG_QUICK_WITH_MENU. No flash
+ * write: the setting is a build default until the settings log exists. Context: main context;
+ * BANKED: code bank 1.
+ * Return: E_OK, E_ARG for a preset out of range (also kept in the service state).
+ */
+uint8_t svc_osd_place(uint8_t p) BANKED;
+
+/**
+ * svc_osd_quick() - one quick-adjust step with the menu closed (Amendment 8: quick card)
+ * @up: true one step up, false one step down (clamped to the value range)
+ *
+ * Shows the quick card (page OSD_PG_PAGE_QUICK, built first if needed), steps its brightness value
+ * and restarts the auto-hide time KEY_QUICK_HIDE_MS (spec/keys/timing.tsv quick_hide); the card
+ * hides itself after it. A card that is not built yet (another page was built last) shows only
+ * after one build wait of the engine timer. Callers: the keys service (UP / DOWN with the menu
+ * closed) and the DEBUG command. The backlight does not follow yet (the PWM is a DEBUG-image
+ * feature, hal/bl_pwm.h). Context: main context; BANKED: code bank 1. Return: E_OK,
+ * E_ORDER while a menu page is shown (also kept in the service state).
+ */
+uint8_t svc_osd_quick(bool up) BANKED;
+
+/**
+ * svc_osd_quick_show() - the quick card at the brightness of svc_osd_bright() (Amendment 8)
+ *
+ * Shows the quick card (built first if needed) or redraws its value, and restarts its auto-hide
+ * time KEY_QUICK_HIDE_MS. Caller: the firmware menu in its quick state (svc/svc_menu.c).
+ * Return: E_OK, E_ORDER while a menu page is shown (also kept in the service state).
+ * Context: main context; BANKED: code bank 1.
+ */
+uint8_t svc_osd_quick_show(void) BANKED;
+
+/**
+ * svc_osd_quick_end() - hide the quick card now (BACK, or the menu's quick idle time); nothing
+ * else hides with it
+ *
+ * Context: main context; BANKED: code bank 1.
+ */
+void svc_osd_quick_end(void) BANKED;
+
+/**
+ * svc_osd_bright() - the brightness value the quick card and the info page show
+ * @v: in the Brightness unit (spec/menu/values.tsv), brought to the nearest grid step
+ *
+ * A shown quick card shows it at once. The backlight follows through svc_bl_brightness().
+ * Context: main context; BANKED: code bank 1.
+ */
+void svc_osd_bright(uint8_t v) BANKED;
+
+/**
+ * svc_osd_card() - the settings "Signal info" and "Signal info: delay" (spec/osd/menu.tsv page osd)
+ * @on: the signal card shows after a new lock or mode change
+ * @dly: the card has its scaler delay row
+ *
+ * The next card takes them; a shown card keeps its look until it hides.
+ * Context: main context; BANKED: code bank 1.
+ */
+void svc_osd_card(bool on, bool dly) BANKED;
+
+/**
+ * svc_menu_start() - the firmware menu (svc/svc_menu.c, spec/keys/README.md "Menu in the
+ * firmware"): the board's page table, start values, quick row and "Picture edit" slot
+ *
+ * Called by the keys service at its EV_START. Context: main context; BANKED: code bank 1.
+ */
+void svc_menu_start(void) BANKED;
+
+/**
+ * svc_menu_key() - one logical key event (KEV_* with KEV_REPEAT) to the menu
+ * @ev: the event of lib/key_event
+ *
+ * Context: main context (the keys service's sample); BANKED: code bank 1.
+ */
+void svc_menu_key(uint8_t ev) BANKED;
+
+/**
+ * svc_menu_tick() - the menu's time at every key sample: idle close, quick card hide, and the
+ * OSD drawing that waited for a built page
+ * @now_ms: k_now16()
+ *
+ * Context: main context (the keys service's sample); BANKED: code bank 1.
+ */
+void svc_menu_tick(uint16_t now_ms) BANKED;
+
+/**
+ * svc_menu_values() - the menu takes the settings store's values (svc_set_get())
+ *
+ * At the store's load and at a DDC/CI change (EV_OSD_VALUES, svc_osd values_take()), and once at
+ * svc_menu_start(): every value slot with a store row takes the store value; a changed one goes to
+ * its consumer (never back to the store: a DDC/CI value is not saved, BLD.DDC) and the shown page
+ * draws it at the next key sample (svc_menu_tick()). A consumer's refusal keeps the old menu value
+ * (the store keeps its own; the next call tries again). Release builds keep Signal info at its
+ * build value until bench B3.3 (spec/osd/driver.tsv card_default_release).
+ *
+ * Context: main context; code bank 1, called from bank 1 only (svc/svc_osd.c): not BANKED.
+ */
+void svc_menu_values(void);
+
+/**
+ * svc_disp_dvs_clear() - clear the display V sync start event (spec/seq/link_monitor.tsv step 9)
+ *
+ * Context: main context.
+ */
+void svc_disp_dvs_clear(void);
+
+/**
+ * svc_disp_dvs_seen() - tell whether a display V sync started since svc_disp_dvs_clear()
+ *
+ * Context: main context.
+ * Return: true when the event is set.
+ */
+bool svc_disp_dvs_seen(void);
+
+/**
+ * svc_disp_crc_read() - copy the six bytes of the display CRC, high byte first
+ * (spec/seq/link_monitor.tsv step 12)
+ * @out6: six bytes of XDATA for the result
+ *
+ * Context: main context.
+ * Return: E_OK, or the E_* code of the scaler (then @out6 is not valid).
+ */
+uint8_t svc_disp_crc_read(uint8_t XDATA *out6);
+
+/**
+ * svc_disp_background() - set the background colour (DEBUG panel command)
+ * @r: red, the upper 8 of 10 bits
+ * @g: green, the upper 8 of 10 bits
+ * @b: blue, the upper 8 of 10 bits
+ *
+ * Context: main context.
+ */
+void svc_disp_background(uint8_t r, uint8_t g, uint8_t b);
+
+/**
+ * svc_disp_error() - E_* code of the last boot clock part (EV_DISP_BOOT_CLOCK)
+ *
+ * Context: main context, after the EV_STEP answer.
+ * Return: E_OK, or E_ARG when the DPLL had no code for the panel clock (DCLK gate down).
+ */
+uint8_t svc_disp_error(void);
+
+/**
+ * svc_clk_set_holdoff() - hold the clock service back before the first event
+ * @on: 1 = hold off
+ *
+ * Context: boot (kernel/init.c).
+ */
+void svc_clk_set_holdoff(uint8_t on);
+/*
+ * boot holdoff (recovery rule R5): DEBUG builds (svc/svc_dbg.c) wait 2 s after a cold boot
+ * before the clock work; release starts the clock work at once
+ */
+#if SILMA_DEBUG
+void svc_dbg_boot_holdoff(void);
+/**
+ * svc_colour_dbg() - debug: colour stage proof operation @op with @v (C5 49, design:colour)
+ * @op: COLOUR_OFF .. COLOUR_IG of spec/debug_cmds.tsv (DBG_COLOUR_*)
+ * @v: channel (COLOUR_INVERT_CH), the code byte (COLOUR_GAIN, COLOUR_OFFSET), the form
+ * (COLOUR_PROBE), background forced 1 / released 0 (COLOUR_BG), the curve (COLOUR_CURVE) or the
+ * input gamma table + 1, 0 = off (COLOUR_IG)
+ *
+ * DEBUG builds only. Context: main context; BANKED: code bank 5.
+ */
+void svc_colour_dbg(uint8_t op, uint8_t v) BANKED;
+#else
+/**
+ * svc_dbg_run() - release hook: no debug service, the event is dropped
+ * @ev: the kernel event (unused)
+ *
+ * Context: main context (kernel/sched.c).
+ */
+inline void svc_dbg_run(uint8_t ev)
+{
+	(void)ev;
+}
+
+/**
+ * svc_dbg_boot_holdoff() - release hook: no boot holdoff, the clock work starts at once
+ *
+ * Context: main context, before the first event (kernel/init.c).
+ */
+inline void svc_dbg_boot_holdoff(void)
+{
+	svc_clk_set_holdoff(0u);
+}
+#endif
+/* the LAB block D8C0-D8FF (spec/edp/lab.md): LAB builds link svc/svc_lab.c; release no-op */
+#if SILMA_LAB
+void svc_lab_blk_init(void);
+#else
+/**
+ * svc_lab_blk_init() - release hook: no LAB block
+ *
+ * Context: boot (kernel/init.c), before phase 05.
+ */
+inline void svc_lab_blk_init(void)
+{
+}
+#endif
+/*
+ * the DP receiver (spec/dp/README.md) and the input service that shares the display path between
+ * the two inputs (svc/svc_input.c): DP builds (make DP=1) link svc/svc_dp.c and svc/svc_input.c;
+ * other builds keep svc_hdmi -> svc_disp direct (the macros below fold to the same code)
+ */
+/*
+ * svc_input_hdmi_path results (spec/dp/README.md "Input select"): HDMI = the receive path
+ * is the HDMI receiver's, also at its last look; DP = the DP input holds it (the measure and the
+ * watch would see the DP stream); BACK = the HDMI receiver's again after it was the DP input's,
+ * and the display feed moved meanwhile (a new plan, or the HDMI input not shown): look again;
+ * KEEP = the same, but the HDMI input stayed shown without a new plan (a parked picture returns
+ * by the glitch class)
+ */
+#define SVC_PATH_HDMI 0u
+#define SVC_PATH_DP   1u
+#define SVC_PATH_BACK 2u
+#define SVC_PATH_KEEP 3u
+/*
+ * results of svc_input_named(): the input the OSD's info / details Input lines name, as the
+ * choice index of the DP stream's input names (svc/svc_input.c checks them against
+ * OSD_PG_INPUT_*, tools/gen_osd_page.py input_name_defs)
+ */
+#define SVC_NAMED_HDMI 0u
+#define SVC_NAMED_DP   1u
+/* input select of svc_input_select (spec/dp/README.md "Input select") */
+#define SVC_INPUT_AUTO 0u /* the input that reached an accepted description last (default) */
+#define SVC_INPUT_HDMI 1u /* the HDMI input only */
+#define SVC_INPUT_DP   2u /* the DP input only */
+#if SILMA_DP
+void svc_dp_pass(void) BANKED;
+void svc_dp_rx_up(void) BANKED;
+void svc_input_hdmi(uint8_t ev) BANKED;
+void svc_input_hdmi_idle(void) BANKED;
+void svc_input_dp(uint8_t ev) BANKED;
+void svc_input_armed(void) BANKED;
+uint8_t svc_input_nosig(uint16_t XDATA *t_nosig) BANKED;
+uint8_t svc_input_hdmi_counts(void) BANKED;
+uint8_t svc_input_hdmi_path(void) BANKED;
+uint8_t svc_input_hdmi_park(void) BANKED;
+void svc_input_select(uint8_t sel) BANKED;
+uint8_t svc_input_asked(void) BANKED;
+uint8_t svc_input_named(void) BANKED;
+void svc_input_pass(void) BANKED;
+void svc_input_dp_plug(void) BANKED;
+uint8_t svc_input_dp_retrain(void) BANKED;
+/* the HDMI receiver's power look asked by the input service (EV_IN_PWR) */
+#define svc_input_pwr_look(ev) ((ev) == EV_IN_PWR)
+#else
+/*
+ * svc_input_hdmi() - build without the DP receiver: the HDMI receiver's event goes to the display
+ * path directly
+ */
+#define svc_input_hdmi(ev)       k_post(SVC_DISP, (ev))
+
+/* svc_input_hdmi_idle() - build without the DP receiver: no receive path to give (nothing) */
+#define svc_input_hdmi_idle()    ((void)0)
+
+/* svc_input_armed() - build without the DP receiver: EV_DISP_ARMED to the HDMI receiver */
+#define svc_input_armed()        k_post(SVC_HDMI, EV_DISP_ARMED)
+
+/*
+ * svc_input_nosig() - build without the DP receiver: never a DP input shown, the no-signal origin
+ * untouched (a constant, so the HDMI receiver's test of it compiles to nothing)
+ */
+#define svc_input_nosig(t_nosig) ((void)(t_nosig), 0u)
+
+/*
+ * svc_input_hdmi_counts() - build without the DP receiver: the HDMI input is the only one, always
+ * counted (a constant, so the HDMI receiver's tests of it compile to nothing)
+ */
+#define svc_input_hdmi_counts()  1u
+
+/*
+ * svc_input_hdmi_path() - build without the DP receiver: the receive path is always the HDMI
+ * receiver's (a constant, so the HDMI receiver's tests of it compile to nothing)
+ */
+#define svc_input_hdmi_path()    SVC_PATH_HDMI
+
+/* svc_input_hdmi_park() - build without the DP receiver: never asked (the path is never DP) */
+#define svc_input_hdmi_park()    1u
+
+/* svc_input_pwr_look() - build without the DP receiver: never asked (compiles to nothing) */
+#define svc_input_pwr_look(ev)   ((void)(ev), 0u)
+
+/*
+ * svc_input_select() - build without the DP receiver: one input, nothing to select (the menu's
+ * call is a constant-false branch there: MENU_USE_INPUT_SEL = MENU_USE_ABSENT)
+ */
+#define svc_input_select(sel)    ((void)(sel))
+
+/*
+ * svc_input_asked() - build without the DP receiver: auto, the one input (the menu's sync is a
+ * constant-false branch there: MENU_USE_INPUT_SEL = MENU_USE_ABSENT)
+ */
+#define svc_input_asked()        SVC_INPUT_AUTO
+
+/*
+ * svc_input_named() - build without the DP receiver: the one input (the OSD's input lines are
+ * constant-false branches there: OSD_PG_ROW_*_INPUT = OSD_PG_ROW_ABSENT)
+ */
+#define svc_input_named()        SVC_NAMED_HDMI
+
+/**
+ * svc_dp_pass() - build without the DP receiver: nothing to do
+ *
+ * Context: main (the kernel's pass).
+ */
+inline void svc_dp_pass(void)
+{
+}
+
+/**
+ * svc_dp_rx_up() - build without the DP receiver: nobody waits for the HDMI receiver's init
+ *
+ * Context: main.
+ */
+inline void svc_dp_rx_up(void)
+{
+}
+#endif
+
+/* ---- M3 settings store, settings log and DDC/CI (spec/settings/README.md, spec/ddcci/README.md)
+ */
+
+/* the side a value change comes from (SL.SOURCE, BLD.DDC) */
+#define SV_SRC_KEY 0u /* a key or OSD change: saved to flash after SL.DEBOUNCE */
+#define SV_SRC_DDC 1u /* a DDC/CI Set VCP: live only, never saved */
+
+/**
+ * svc_set_run() - settings service: load at boot, debounced saves, tidy steps of the settings log
+ * @ev: the kernel event (EV_START, EV_TIMER, EV_SET_STEP)
+ *
+ * Context: main context, kernel event loop; BANKED: code bank 6.
+ */
+void svc_set_run(uint8_t ev) BANKED;
+
+/**
+ * svc_set_get() - the live value of a setting
+ * @id: SV_* of lib/settings_values.h
+ *
+ * Return: the value (the default before the load ends), 0 for an unknown id.
+ * Context: main context; BANKED: code bank 6.
+ */
+uint8_t svc_set_get(uint8_t id) BANKED;
+
+/**
+ * svc_set_put() - change a setting from one side; the other sides follow
+ * @id: SV_* of lib/settings_values.h
+ * @v: the new value, inside its range of spec/settings/values.tsv
+ * @src: SV_SRC_KEY or SV_SRC_DDC
+ *
+ * The value takes effect at once (brightness: svc_bl_brightness(), LED settings:
+ * svc_led_values()). A DDC/CI change tells the OSD
+ * (EV_OSD_VALUES); a key change of a saved value starts the save debounce.
+ * Return: E_OK, E_ARG for an unknown id, a value out of range or an unknown source, E_BUSY before
+ * the load at boot ends (the log's values would replace this one).
+ * Context: main context; BANKED: code bank 6.
+ */
+uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src) BANKED;
+/*
+ * Read-arm steps of the DEBUG hook (spec/settings/README.md DB65, rule SL.ARM; numbering):
+ * 1 flash status read, 2 load, 3 the DDC/CI share of slave 0 starts (spec/ddcci/README.md "when
+ * on"; slave 1 is never written: m3-3i 2026-12-16)
+ */
+#define SET_ARM_STATUS 1u
+#define SET_ARM_LOAD   2u
+#define SET_ARM_STEPS  3u /* the last step: the share starts */
+#if SILMA_DEBUG
+/**
+ * svc_set_cut_poll() - the DEBUG power-cut hook of bench B3.2 (spec/settings/README.md "Power-cut
+ * hook"): the arm bytes (rule SL.ARM: the read arm starts the flash status read and the load, the
+ * write arm lets the log erase and program) and a trigger byte poked at X_SET_CUT that starts a
+ * slow save of a known image
+ *
+ * Return: the read-arm steps taken so far, 0-SET_ARM_STEPS (at most one more per call); the
+ * caller starts the DDC/CI share when SET_ARM_STEPS is reached.
+ * Context: main context (the DDC/CI poll tick); BANKED: code bank 6.
+ */
+uint8_t svc_set_cut_poll(void) BANKED;
+#else
+#define svc_set_cut_poll() SET_ARM_STEPS
+#endif
+
+/**
+ * svc_ddcci_run() - DDC/CI service: shares slave 0 between 0x35 and 0x37 by turns, polls it in
+ * the DDC/CI turn and answers MCCS requests
+ * @ev: the kernel event (EV_START, EV_TIMER)
+ *
+ * Context: main context, kernel event loop; BANKED: code bank 6.
+ */
+void svc_ddcci_run(uint8_t ev) BANKED;
+
+#endif /* SILMA_SVC_H */

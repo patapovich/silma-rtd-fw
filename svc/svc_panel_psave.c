@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Panel service, M2 power saving (spec/power/power.md): the receiver service asks for it after
+ * PWR_NOSIGNAL_MS without a signal (EV_PNL_SAVE) and ends it at the next stable TMDS clock
+ * (EV_PNL_WAKE). Saving is the normal panel off (spec/seq/panel_off.tsv) with the panel held
+ * off, the same path as the debug hold C5 11 00 (FE23 = 1 first, FE21 = 0 last, rule M1A.BL.FIRST);
+ * the wake releases only this hold, through OFF_WAIT, so the VCC off minimum T6 and every
+ * M1A.VCC.ON condition stay with the off state's own checks (spec/edp/safety.md). No register is
+ * written here. Code bank 1 (docs/banking.md): main context, called once per entry and wake, only
+ * common code below.
+ */
+#include "kernel/k.h"
+#include "kernel/kshared.h"
+#include "lib/records.h"
+#include "svc/svc.h"
+#include "svc/svc_panel_int.h"
+#include "svc/svc_panel_psave.h"
+
+/* true: the panel's off request or hold is the power-saving one (a debug hold is never released) */
+static bool XDATA psave_hold;
+
+/* spec/power/power.md P3 */
+static void psave_enter(void)
+{
+	/* no off before display group A is up, none over a hold or a clock fault (as C5 11 00) */
+	if (pnl.state == PS_GA_DOWN || pnl.state == PS_HELD_OFF || pnl.err_clk != 0u ||
+	    pnl.safe_run != 0u || pnl.off_req != 0u)
+		return;
+	psave_hold = true;
+	pnl.off_req = 1u;
+	if (pnl.idle != 0u && pnl.job == J_NONE)
+		(void)pnl_divert(); /* else the next divert point takes it (step end, job end) */
+}
+
+/* spec/power/power.md P5 */
+static void psave_wake(void)
+{
+	if (!psave_hold)
+		return;
+	psave_hold = false;
+	pnl.bl_free = false; /* the backlight waits for the picture again (design:boot-hold) */
+	if (pnl.state == PS_HELD_OFF) {
+		pnl.held = 0u;
+		pnl.fails = 0u;
+		st_m1a[PL_FAILS] = 0u;
+		pnl.backoff = 0u;
+		k_timer_stop(TMR_PNL);
+		pnl_set_state(PS_OFF_WAIT);
+		pnl_go(S_OFFWAIT);
+		return;
+	}
+	/*
+	 * the panel off sequence still running or not yet taken: it ends in OFF_WAIT and the
+	 * power-on follows
+	 */
+	pnl.off_req = 0u;
+	pnl.held = 0u;
+}
+
+void pnl_psave_run(uint8_t ev) BANKED
+{
+	if (ev == EV_PNL_SAVE)
+		psave_enter();
+	else
+		psave_wake();
+}

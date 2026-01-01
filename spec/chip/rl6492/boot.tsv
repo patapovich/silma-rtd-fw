@@ -1,0 +1,11 @@
+# RL6492 boot ROM and code-space facts (chip facts; spec/image.md, design:memory-map). One row per
+# fact; tools/board_spec.py boot() reads it, tools/pack.py and tools/gates/gate_bootmark.py take the image layout from
+# it and the Makefile its boot marker. Board facts (flash part, protected sectors) live in spec/board/<board>_flash.tsv.
+key	value	note
+boot_bank	0	after reset the MCU runs flash bank 0 (FFFF reads 0x00, reset vector = code 0x0000)
+bank_size	0x10000	code bank N = flash N * bank_size + code address (spec/image.md BK1)
+sector_size	0x1000	the 4 KB sector erase the ISP writer uses; the unit of the sector lists
+marker_addr	0x7000	bank 0 offset of the boot marker (spec/image.md BM1-BM6)
+marker_bytes	55AA	the two marker bytes; no other value is ever written (BM6)
+code_limit	0xFE00	no image byte at or above this bank offset; 0xFE00-0xFFFF stays 0xFF
+bank_switch	MCU.FFFF.PBANK_SWITCH	write-only in effect (spec/image.md BK7)

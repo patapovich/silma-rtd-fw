@@ -1,0 +1,851 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Host test of the firmware menu (svc/svc_menu.c with lib/osd_menu, the board's generated menu
+ * table board/<board>/menu_cfg.c, stub OSD and LED verbs): the key paths of spec/keys/README.md
+ * "Menu in the firmware" over logical events (the key set maps physical keys to them, proven per
+ * set by test_osd_menu): the quick card of the closed menu, OK opens the first page on the OSD,
+ * its values follow once the page is built (E_ORDER is tried again at the next sample), the
+ * compact card of a picture item, BACK out to closed, idle close; every consumer of
+ * spec/menu/consumers.tsv takes its value; a consumer's refusal keeps the old value; a key change
+ * goes to the settings store (stub), the store's values come back by svc_menu_values() and are
+ * never put back (spec/settings/README.md "The menu and the store"); OK on every enabled row
+ * changes something the user sees, also where a consumer refuses choices (spec/osd/STYLE.md "No
+ * silent choice").
+ */
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include "port/compiler.h"
+#include "lib/records.h"
+#include "tests/host/expect.h"
+
+#ifndef SILMA_DP
+#define SILMA_DP 0 /* the Makefile builds this test twice: the one-input and the DP menu table */
+#endif
+
+#include "lib/key_event.h"
+#include "lib/key_timing.h"
+#include "svc/svc_menu.c"
+#include "lib/settings_values.c"
+
+/* ---- stub OSD service: records the calls, refuses with E_ORDER while "building" */
+static unsigned int order_left; /* calls of value / edit still refused with E_ORDER */
+static uint8_t page_asked = 0xFFu;
+static unsigned int shows, hides, quick_shows, quick_ends, edits, values;
+static uint8_t edit_row, edit_mode_osd;
+static uint8_t osd_val[32]; /* last value per OSD row */
+static uint8_t bright = 0xFFu;
+static uint8_t bl_pct = 0xFFu; /* last svc_bl_brightness() value; 0xFF = never called */
+static uint8_t orient_asked = 0xFFu;
+static uint8_t orient_ret = E_OK;
+static uint8_t orient_refuse; /* bit o: svc_osd_orient(o) refuses (a release build: 90 / 270) */
+static int card_on = -1, card_dly = -1;
+static uint8_t led_act = 0xFFu, led_ps = 0xFFu;
+static uint8_t aspect_set = 0xFFu; /* last svc_disp_aspect_set() id; 0xFF = never called */
+static unsigned int keys_seen;     /* svc_osd_key() calls */
+static bool quick_refuse;          /* svc_osd_quick_show() refuses (the signal card is up) */
+
+void k_post(uint8_t svc, uint8_t ev)
+{
+	if (svc != SVC_OSD)
+		return;
+	if (ev == EV_OSD_SHOW)
+		shows++;
+	else if (ev == EV_OSD_HIDE)
+		hides++;
+}
+
+uint8_t svc_osd_page(uint8_t p)
+{
+	page_asked = p;
+	return p < OSD_PG_PAGES ? E_OK : E_ARG;
+}
+
+uint8_t svc_osd_redraw_value(uint8_t row, uint8_t value)
+{
+	if (order_left) {
+		order_left--;
+		return E_ORDER;
+	}
+	values++;
+	if (row < sizeof(osd_val))
+		osd_val[row] = value;
+	return E_OK;
+}
+
+uint8_t svc_osd_redraw_edit(uint8_t row, uint8_t on)
+{
+	if (order_left) {
+		order_left--;
+		return E_ORDER;
+	}
+	edits++;
+	edit_row = row;
+	edit_mode_osd = on;
+	return E_OK;
+}
+
+static unsigned int selects; /* svc_osd_select() calls */
+static uint8_t sel_row = 0xFFu;
+
+uint8_t svc_osd_select(uint8_t row)
+{
+	selects++;
+	sel_row = row;
+	return E_OK;
+}
+
+/* the menu ends a fade only by svc_osd_key() (a key press), never by a redraw */
+void svc_osd_key(void)
+{
+	keys_seen++;
+}
+
+uint8_t svc_osd_quick_show(void)
+{
+	if (quick_refuse)
+		return E_ORDER; /* another card is up */
+	quick_shows++;
+	return E_OK;
+}
+
+void svc_osd_quick_end(void)
+{
+	quick_ends++;
+}
+
+void svc_osd_bright(uint8_t v)
+{
+	bright = v;
+}
+
+/* stub backlight boundary (svc/svc_bl.c): records the last brightness */
+void svc_bl_brightness(uint8_t pct)
+{
+	bl_pct = pct;
+}
+
+void svc_osd_card(bool on, bool dly)
+{
+	card_on = on;
+	card_dly = dly;
+}
+
+uint8_t svc_osd_orient(uint8_t o)
+{
+	orient_asked = o;
+	if (o < 8u && (orient_refuse >> o) & 1u)
+		return E_ARG;
+	return orient_ret;
+}
+
+void svc_led_values(uint8_t act, uint8_t ps)
+{
+	led_act = act;
+	led_ps = ps;
+}
+
+/* stub display service (svc/svc_disp.c): the last aspect setting id */
+uint8_t svc_disp_aspect_set(uint8_t id)
+{
+	if (id >= POLICY_ASPECT_COUNT)
+		return E_ARG;
+	aspect_set = id;
+	return E_OK;
+}
+
+/* stub settings store (svc/svc_set.c): live values, the last put */
+static uint8_t store[SV_COUNT];
+static unsigned int store_puts;
+static uint8_t put_id = 0xFFu, put_v, put_src;
+static uint8_t put_ret = E_OK; /* E_BUSY: the store is not read yet */
+
+uint8_t svc_set_get(uint8_t id)
+{
+	return id < SV_COUNT ? store[id] : 0u;
+}
+
+uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src)
+{
+	store_puts++;
+	put_id = id;
+	put_v = v;
+	put_src = src;
+	if (put_ret != E_OK)
+		return put_ret;
+	if (id < SV_COUNT)
+		store[id] = v;
+	return E_OK;
+}
+
+static uint8_t input_asked = 0xFFu; /* the last svc_input_select() (DP build) */
+
+#if SILMA_DP
+/* the DP build's input select (svc/svc_input.c): the request only */
+void svc_input_select(uint8_t sel)
+{
+	input_asked = sel;
+}
+
+/* the select asked or in force: the last request (never taken here), Auto before any */
+uint8_t svc_input_asked(void)
+{
+	return input_asked <= SVC_INPUT_DP ? input_asked : SVC_INPUT_AUTO;
+}
+#endif
+
+static uint16_t now;
+
+/* one key sample: the event (KEV_NONE: none), then the sample's tick */
+static void sample(uint8_t ev)
+{
+	if (ev != KEV_NONE)
+		svc_menu_key(ev);
+	svc_menu_tick(now);
+	now = (uint16_t)(now + KEY_DEBOUNCE_PERIOD_MS);
+}
+
+/* samples without a key for @ms */
+static void idle(uint16_t ms)
+{
+	uint16_t t;
+
+	for (t = 0u; t < ms; t = (uint16_t)(t + KEY_DEBOUNCE_PERIOD_MS))
+		sample(KEV_NONE);
+}
+
+static uint8_t quick_slot(void)
+{
+	return board_menu_pages[BOARD_MENU_QUICK_PAGE].rows[BOARD_MENU_QUICK_ROW].slot;
+}
+
+static void test_start(void)
+{
+	uint8_t s;
+
+	svc_menu_start();
+	EXPECT(menu_svc.err == E_OK, "start: %u", menu_svc.err);
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "starts closed");
+	for (s = 0u; s < BOARD_MENU_SLOTS; s++) {
+		if (board_menu_use[s] == MENU_USE_SIGNAL_INFO)
+			EXPECT(osd_menu_value(s) == (OSD_CARD_DEFAULT ? MENU_VAL_SIGNAL_INFO_ON :
+									MENU_VAL_SIGNAL_INFO_OFF),
+			       "%s", "Signal info starts at the build default of the OSD service");
+		else if (board_menu_use[s] == MENU_USE_ORIENTATION)
+			EXPECT(osd_menu_value(s) == OSD_ORIENT_DEFAULT, "%s",
+			       "Orientation starts at the OSD default");
+		else if (board_menu_use[s] == MENU_USE_PICTURE_EDIT)
+			EXPECT(osd_menu_value(s) == (OSD_PG_COMPACT_DEFAULT ?
+							     MENU_VAL_PICTURE_EDIT_COMPACT :
+							     MENU_VAL_PICTURE_EDIT_FULL),
+			       "%s", "Picture edit starts at the OSD default");
+		else
+			EXPECT(osd_menu_value(s) == board_menu_init[s], "slot %u start value", s);
+	}
+	/* the backlight PWM starts at 100 % by itself: no call at start (spec/backlight.md) */
+	EXPECT(bl_pct == 0xFFu, "no backlight call at start: %u", bl_pct);
+	/* the store's defaults (svc_menu_values() at start) equal the start values: no consumer */
+	EXPECT(orient_asked == 0xFFu && card_on == -1 && led_act == 0xFFu && led_ps == 0xFFu, "%s",
+	       "no consumer call at start with the store's defaults");
+	EXPECT(osd_menu_value(quick_slot()) == 100u, "%s",
+	       "Brightness starts at 100 % (steady on)");
+	/* the quick card shows the value the OSD service starts with */
+	EXPECT(osd_menu_value(quick_slot()) ==
+		       OSD_PG_QUICK_FIRST + OSD_PG_QUICK_MENU * OSD_PG_QUICK_STEP,
+	       "%s", "quick row start = the card's start value");
+}
+
+static void test_quick(void)
+{
+	uint8_t v;
+	unsigned int q = quick_shows;
+
+	/* the start value is the top of the range (100 = steady on): begin two steps below it */
+	(void)osd_menu_set_value(quick_slot(),
+				 (uint8_t)(osd_menu_value(quick_slot()) - 2u * OSD_PG_QUICK_STEP));
+	v = osd_menu_value(quick_slot());
+	sample(KEV_UP);
+	EXPECT(osd_menu_state() == MENU_ST_QUICK, "%s", "UP closed: quick card");
+	EXPECT(quick_shows == q + 1u, "%s", "the card shows");
+	EXPECT(bright == v + OSD_PG_QUICK_STEP, "brightness %u -> %u", v, bright);
+	EXPECT(bl_pct == bright, "the backlight takes the value: %u", bl_pct);
+	sample(KEV_DOWN);
+	sample(KEV_DOWN);
+	EXPECT(bright == v - OSD_PG_QUICK_STEP, "brightness down: %u", bright);
+	q = quick_ends;
+	idle(KEY_QUICK_HIDE_MS + KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "the card hides after quick_hide");
+	EXPECT(quick_ends == q + 1u, "%s", "the OSD hides the card");
+	/* BACK hides the card at once */
+	sample(KEV_UP);
+	q = quick_ends;
+	sample(KEV_BACK);
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED && quick_ends == q + 1u, "%s", "BACK hides it");
+	/* another card is up: UP changes nothing (the value only with its card) */
+	quick_refuse = true;
+	v = osd_menu_value(quick_slot());
+	q = quick_shows;
+	bright = 0xFFu;
+	sample(KEV_UP);
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "refused card: the menu stays closed");
+	EXPECT(osd_menu_value(quick_slot()) == v && bright == 0xFFu && quick_shows == q,
+	       "refused card: value %u (was %u), brightness %u", osd_menu_value(quick_slot()), v,
+	       bright);
+	quick_refuse = false;
+	idle(KEY_QUICK_HIDE_MS + KEY_DEBOUNCE_PERIOD_MS);
+}
+
+/* every key event reaches the OSD as a key press (fade end); the draw retries of a tick do not */
+static void test_fade_keys(void)
+{
+	unsigned int k = keys_seen;
+
+	order_left = 3u; /* the page builds: its draws wait */
+	sample(KEV_OK);
+	EXPECT(keys_seen == k + 1u, "key presses seen %u", keys_seen - k);
+	idle(6u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(menu_svc.draw == 0u && keys_seen == k + 1u, "retries: draw %u, key presses %u",
+	       menu_svc.draw, keys_seen - k);
+	sample(KEV_BACK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED && keys_seen == k + 2u, "%s",
+	       "BACK closes (a key press)");
+}
+
+static void test_open_edit_close(void)
+{
+	unsigned int s = shows;
+	unsigned int h = hides;
+	uint8_t v;
+
+	order_left = 2u; /* the page builds: two refused draws */
+	sample(KEV_OK);
+	EXPECT(osd_menu_state() == MENU_ST_LIST, "%s", "OK opens the menu");
+	EXPECT(page_asked == board_menu_osd_page[0], "OSD page %u", page_asked);
+	EXPECT(shows == s + 1u, "%s", "the page is shown");
+	EXPECT(menu_svc.draw != 0u, "%s", "values wait for the built page");
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(menu_svc.draw == 0u, "draw left %u", menu_svc.draw);
+	EXPECT(values > 0u, "%s", "the values of the page went to the OSD");
+	EXPECT(osd_menu_row() != MENU_NO_ROW, "%s", "a row is selected");
+	/* OK on the quick row (Brightness, a picture item, "Picture edit" Compact): compact card */
+	EXPECT(osd_menu_page() == BOARD_MENU_QUICK_PAGE && osd_menu_row() == BOARD_MENU_QUICK_ROW,
+	       "%s", "the first selectable row is the quick row (Brightness)");
+	v = osd_menu_value(quick_slot());
+	sample(KEV_OK);
+	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_EDIT && osd_menu_compact(), "%s", "compact edit");
+	EXPECT(edit_mode_osd == SVC_OSD_EDIT_COMPACT &&
+		       edit_row == BOARD_MENU_QUICK_ROW + board_menu_osd_row0[0],
+	       "OSD edit row %u mode %u", edit_row, edit_mode_osd);
+	order_left = 1u; /* the state change still plays */
+	sample(KEV_UP);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(bright == v + OSD_PG_QUICK_STEP, "%s", "the value reaches its consumer");
+	EXPECT(osd_val[edit_row] == v + OSD_PG_QUICK_STEP, "OSD value %u of row %u",
+	       osd_val[edit_row], edit_row);
+	sample(KEV_BACK); /* the long press of OK on rocker3 */
+	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_LIST, "%s", "BACK leaves the edit");
+	EXPECT(edit_mode_osd == SVC_OSD_EDIT_OFF, "%s", "the OSD leaves the compact card");
+	sample(KEV_BACK);
+	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED && hides == h + 1u, "%s",
+	       "BACK on the first page closes");
+	/* closing from the compact card: the OSD leaves the card first, then hides */
+	sample(KEV_OK);
+	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
+	sample(KEV_OK);
+	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(edit_mode_osd == SVC_OSD_EDIT_COMPACT, "%s", "compact again");
+	h = hides;
+	/* the idle time on the compact card ends the edit; a further idle time closes */
+	idle(KEY_IDLE_CLOSE_MS + 4u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_LIST && edit_mode_osd == SVC_OSD_EDIT_OFF, "%s",
+	       "idle on the compact card: the edit ends");
+	idle(KEY_IDLE_CLOSE_MS + 4u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "a further idle time closes");
+	EXPECT(hides == h + 1u && edit_mode_osd == SVC_OSD_EDIT_OFF && menu_svc.draw == 0u,
+	       "hides %u mode %u draw %u", hides - h, edit_mode_osd, menu_svc.draw);
+}
+
+/*
+ * BL-185 item 3: the cursor moves over every row the OSD has a select record for (tools/gen_keys.py
+ * fw_pages), and the OSD selects the menu's row at the open and at every move
+ */
+static void test_cursor(void)
+{
+	unsigned int n;
+	uint8_t r0 = board_menu_osd_row0[0];
+	uint8_t first;
+
+	sample(KEV_OK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_LIST, "%s", "OK opens the menu");
+	first = osd_menu_row();
+	EXPECT(sel_row == (uint8_t)(first + r0), "open selects row %u (sel %u)", first, sel_row);
+	n = selects;
+	sample(KEV_DOWN);
+	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_row() != first, "%s", "DOWN moves the cursor (a second selectable row)");
+	EXPECT(selects == n + 1u && sel_row == (uint8_t)(osd_menu_row() + r0),
+	       "DOWN selects row %u in the OSD (sel %u)", osd_menu_row(), sel_row);
+	EXPECT(!board_menu_pages[0].rows[osd_menu_row()].disabled, "%s", "an enabled row");
+	sample(KEV_UP);
+	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_row() == first && sel_row == (uint8_t)(first + r0), "%s",
+	       "UP back to the first row, selected in the OSD");
+	sample(KEV_BACK);
+	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "BACK closes");
+}
+
+/* every consumer takes its slot's value; a refusal puts the old value back */
+static void test_consumers(void)
+{
+	uint8_t s;
+
+	for (s = 0u; s < BOARD_MENU_SLOTS; s++) {
+		(void)osd_menu_set_value(s, 1u);
+		EXPECT(values_put(s) == E_OK, "slot %u", s);
+		switch (board_menu_use[s]) {
+		case MENU_USE_BRIGHTNESS:
+			EXPECT(bright == 1u && bl_pct == 1u, "%s", "brightness, backlight");
+			break;
+		case MENU_USE_ORIENTATION:
+			EXPECT(orient_asked == 1u, "%s", "orientation");
+			break;
+		case MENU_USE_LED_ACTIVE:
+			EXPECT(led_act == 1u, "%s", "LED active");
+			break;
+		case MENU_USE_LED_SAVE:
+			EXPECT(led_ps == 1u, "%s", "LED power save");
+			break;
+		case MENU_USE_SIGNAL_INFO:
+			/* choice 1 = Off */
+			EXPECT(card_on == (MENU_VAL_SIGNAL_INFO_ON == 1u), "%s", "signal info");
+			break;
+		case MENU_USE_SIGNAL_DELAY:
+			break; /* with Signal info Off the delay is off as well (checked below) */
+		case MENU_USE_ASPECT:
+			/* choice 1 = Keep */
+			EXPECT(aspect_set == POLICY_ASPECT_AUTO, "aspect %u", aspect_set);
+			break;
+		case MENU_USE_INPUT_SEL:
+			/* choice 1 = HDMI: the select code itself */
+			EXPECT(input_asked == 1u, "%s", "input select");
+			break;
+		default:
+			break;
+		}
+	}
+	/* the DP menu has the input select, the one-input menu has none (MENU_USE_ABSENT) */
+	s = slot_of(MENU_USE_INPUT_SEL);
+	EXPECT((s < BOARD_MENU_SLOTS) == (SILMA_DP != 0), "input select slot %u", s);
+	if (s < BOARD_MENU_SLOTS) {
+		/* choices Auto | HDMI | USB-C (the MENU_VAL_INPUT_SEL_* of the DP header only) */
+		EXPECT(board_menu_init[s] == 0u, "%s", "the select starts at Auto");
+		input_asked = 0xFFu;
+		(void)osd_menu_set_value(s, 2u);
+		EXPECT(values_put(s) == E_OK && input_asked == 2u, "input select DP %u",
+		       input_asked);
+	} else {
+		EXPECT(input_asked == 0xFFu, "%s", "no input select without the DP menu");
+	}
+	s = slot_of(MENU_USE_SIGNAL_INFO);
+	if (s < BOARD_MENU_SLOTS) {
+		(void)osd_menu_set_value(s, MENU_VAL_SIGNAL_INFO_ON);
+		(void)osd_menu_set_value(slot_of(MENU_USE_SIGNAL_DELAY), MENU_VAL_SIGNAL_DELAY_ON);
+		(void)values_put(s);
+		EXPECT(card_on == 1 && card_dly == 1, "%s", "card on with its delay row");
+	}
+	EXPECT(slot_of(MENU_USES) == BOARD_MENU_SLOTS, "%s", "no slot of an unknown consumer");
+	s = slot_of(MENU_USE_ORIENTATION);
+	if (s < BOARD_MENU_SLOTS) {
+		orient_ret = E_ARG;
+		EXPECT(values_put(s) == E_ARG, "%s", "a refused orientation is told");
+		orient_ret = E_OK;
+	}
+}
+
+/*
+ * DP: a select asked from outside the menu (C5 40) moves the menu's picture / Input value at the
+ * next sample; the one-input menu has no such slot
+ */
+static void test_input_sync(void)
+{
+	uint8_t s = slot_of(MENU_USE_INPUT_SEL);
+
+	if (s >= BOARD_MENU_SLOTS) {
+		EXPECT(SILMA_DP == 0, "%s", "the DP menu has the input select");
+		return;
+	}
+	input_asked = SVC_INPUT_DP; /* C5 40 02 waiting for the input service's pass */
+	sample(KEV_NONE);
+	EXPECT(osd_menu_value(s) == SVC_INPUT_DP, "menu follows select DP: %u", osd_menu_value(s));
+	EXPECT(menu_svc.draw & MENU_DRAW_VALUES, "%s", "the shown page draws the value");
+	input_asked = SVC_INPUT_AUTO;
+	sample(KEV_NONE);
+	EXPECT(osd_menu_value(s) == SVC_INPUT_AUTO, "menu follows select auto: %u",
+	       osd_menu_value(s));
+	/* the menu's own change asks the same select: the next sample keeps it */
+	(void)osd_menu_set_value(s, SVC_INPUT_HDMI);
+	EXPECT(values_put(s) == E_OK && input_asked == SVC_INPUT_HDMI, "%s", "menu asks HDMI");
+	sample(KEV_NONE);
+	EXPECT(osd_menu_value(s) == SVC_INPUT_HDMI, "menu keeps its own choice: %u",
+	       osd_menu_value(s));
+}
+
+/* one key change of slot @s to @v: the store put it makes (store_puts counts it) */
+static void key_put(uint8_t s, uint8_t v)
+{
+	put_id = 0xFFu;
+	(void)osd_menu_set_value(s, v);
+	(void)values_put(s);
+}
+
+static void test_aspect(void)
+{
+	/* the menu's order Full | Keep | Zoom | 1:1 | Integer | Square -> spec/video/aspect.md ids
+	 */
+	static const uint8_t want[] = { 0u, 1u, 5u, 2u, 3u, 4u };
+	uint8_t s = slot_of(MENU_USE_ASPECT);
+	uint8_t v;
+
+	EXPECT(s < BOARD_MENU_SLOTS, "%s", "every menu has the Aspect row");
+	EXPECT(sv_max[SV_ASPECT] == POLICY_ASPECT_COUNT - 1u, "the store takes every id: %u",
+	       sv_max[SV_ASPECT]);
+	EXPECT(sv_default[SV_ASPECT] == POLICY_ASPECT_DEFAULT, "store default %u",
+	       sv_default[SV_ASPECT]);
+	EXPECT(aspect_id[board_menu_init[s]] == POLICY_ASPECT_DEFAULT, "menu start %u",
+	       board_menu_init[s]);
+	for (v = 0u; v < ARRAY_LEN(want); v++) {
+		aspect_set = 0xFFu;
+		key_put(s, v);
+		EXPECT(aspect_set == want[v], "choice %u to the display: %u", v, aspect_set);
+		EXPECT(put_id == SV_ASPECT && put_v == want[v], "choice %u to the store: %u", v,
+		       put_v);
+	}
+	/* from the store: the choice that shows the id, the display told, nothing put back */
+	store_puts = 0u;
+	for (v = 0u; v < ARRAY_LEN(want); v++) {
+		aspect_set = 0xFFu;
+		store[SV_ASPECT] = want[v];
+		svc_menu_values();
+		EXPECT(osd_menu_value(s) == v && aspect_set == want[v], "id %u: choice %u, set %u",
+		       want[v], osd_menu_value(s), aspect_set);
+	}
+	EXPECT(store_puts == 0u, "%s", "a loaded aspect never goes back to the store");
+	key_put(s, MENU_VAL_ASPECT_KEEP);
+}
+
+static void test_store_keys(void)
+{
+	uint8_t s;
+
+	store_puts = 0u;
+	s = slot_of(MENU_USE_BRIGHTNESS);
+	EXPECT(s < BOARD_MENU_SLOTS, "%s", "every menu has Brightness (the quick card)");
+	key_put(s, 37u);
+	EXPECT(store_puts == 1u && put_id == SV_BRIGHTNESS && put_v == 37u && put_src == SV_SRC_KEY,
+	       "brightness to the store as a key change: %u %u %u", put_id, put_v, put_src);
+	/* a store not read yet: the backlight takes the value all the same, the menu keeps it */
+	put_ret = E_BUSY;
+	bl_pct = 0xFFu;
+	(void)osd_menu_set_value(s, 38u);
+	EXPECT(values_put(s) == E_OK && bl_pct == 38u && osd_menu_value(s) == 38u, "E_BUSY: %u",
+	       bl_pct);
+	put_ret = E_OK;
+	s = slot_of(MENU_USE_SIGNAL_INFO);
+	if (s < BOARD_MENU_SLOTS) {
+		key_put(s, MENU_VAL_SIGNAL_INFO_OFF);
+		EXPECT(put_id == SV_SIGNAL_INFO && put_v == STORE_OFF, "signal info Off: %u",
+		       put_v);
+		key_put(s, MENU_VAL_SIGNAL_INFO_ON);
+		EXPECT(put_id == SV_SIGNAL_INFO && put_v == STORE_ON, "signal info On: %u", put_v);
+	}
+	s = slot_of(MENU_USE_SIGNAL_DELAY);
+	if (s < BOARD_MENU_SLOTS) {
+		key_put(s, MENU_VAL_SIGNAL_DELAY_ON);
+		EXPECT(put_id == SV_SIGNAL_DELAY && put_v == STORE_ON, "delay On: %u", put_v);
+	}
+	s = slot_of(MENU_USE_PICTURE_EDIT);
+	if (s < BOARD_MENU_SLOTS) {
+		key_put(s, MENU_VAL_PICTURE_EDIT_FULL);
+		EXPECT(put_id == SV_PICTURE_EDIT && put_v == STORE_OFF, "picture edit Full: %u",
+		       put_v);
+		key_put(s, MENU_VAL_PICTURE_EDIT_COMPACT);
+		EXPECT(put_id == SV_PICTURE_EDIT && put_v == STORE_ON, "compact: %u", put_v);
+	}
+	s = slot_of(MENU_USE_LED_SAVE);
+	if (s < BOARD_MENU_SLOTS) {
+		key_put(s, MENU_VAL_LED_SAVE_BREATHING);
+		EXPECT(put_id == SV_LED_SAVE && put_v == MENU_VAL_LED_SAVE_BREATHING, "LED save %u",
+		       put_v);
+	}
+	s = slot_of(MENU_USE_ORIENTATION);
+	if (s < BOARD_MENU_SLOTS) {
+		key_put(s, MENU_VAL_ORIENTATION_180);
+		EXPECT(put_id == SV_ORIENTATION && put_v == MENU_VAL_ORIENTATION_180, "orient %u",
+		       put_v);
+		orient_ret = E_ARG;
+		key_put(s, MENU_VAL_ORIENTATION_90);
+		EXPECT(put_id == 0xFFu, "%s", "a refused orientation is not stored");
+		orient_ret = E_OK;
+		key_put(s, MENU_VAL_ORIENTATION_0);
+	}
+	s = slot_of(MENU_USE_INPUT_SEL);
+	if (s < BOARD_MENU_SLOTS) {
+		key_put(s, SVC_INPUT_AUTO);
+		EXPECT(put_id == 0xFFu, "%s",
+		       "the DP input select is a request, not a store value");
+	}
+}
+
+static void test_store_values(void)
+{
+	uint8_t si = slot_of(MENU_USE_SIGNAL_INFO);
+	uint8_t si_old = si < BOARD_MENU_SLOTS ? osd_menu_value(si) : 0u;
+	uint8_t s;
+
+	store[SV_BRIGHTNESS] = 42u;
+	store[SV_ORIENTATION] = MENU_VAL_ORIENTATION_180;
+	store[SV_LED_SAVE] = MENU_VAL_LED_SAVE_OFF;
+	store[SV_SIGNAL_DELAY] = STORE_OFF;
+	store[SV_PICTURE_EDIT] = STORE_OFF;
+	store[SV_SIGNAL_INFO] = si_old == MENU_VAL_SIGNAL_INFO_ON ? STORE_OFF : STORE_ON;
+	store_puts = 0u;
+	bright = 0xFFu;
+	bl_pct = 0xFFu;
+	orient_asked = 0xFFu;
+	menu_svc.draw = 0u;
+	svc_menu_values();
+	EXPECT(store_puts == 0u, "%s", "a store value never goes back to the store (BLD.DDC)");
+	EXPECT(osd_menu_value(slot_of(MENU_USE_BRIGHTNESS)) == 42u && bright == 42u &&
+		       bl_pct == 42u,
+	       "brightness from the store: %u %u", bright, bl_pct);
+	EXPECT(menu_svc.draw & MENU_DRAW_VALUES, "%s", "the shown page draws the new values");
+	s = slot_of(MENU_USE_ORIENTATION);
+	if (s < BOARD_MENU_SLOTS)
+		EXPECT(osd_menu_value(s) == MENU_VAL_ORIENTATION_180 &&
+			       orient_asked == MENU_VAL_ORIENTATION_180,
+		       "orientation %u", orient_asked);
+	s = slot_of(MENU_USE_LED_SAVE);
+	if (s < BOARD_MENU_SLOTS)
+		EXPECT(osd_menu_value(s) == MENU_VAL_LED_SAVE_OFF &&
+			       led_ps == MENU_VAL_LED_SAVE_OFF,
+		       "LED save %u", led_ps);
+	s = slot_of(MENU_USE_PICTURE_EDIT);
+	if (s < BOARD_MENU_SLOTS)
+		EXPECT(osd_menu_value(s) == MENU_VAL_PICTURE_EDIT_FULL, "%s", "picture edit Full");
+	s = slot_of(MENU_USE_SIGNAL_DELAY);
+	if (s < BOARD_MENU_SLOTS)
+		EXPECT(osd_menu_value(s) == MENU_VAL_SIGNAL_DELAY_OFF, "%s", "delay Off");
+	/* the other way: store 1 = On / Compact (the delay row in release builds too) */
+	store[SV_SIGNAL_DELAY] = STORE_ON;
+	store[SV_PICTURE_EDIT] = STORE_ON;
+	svc_menu_values();
+	s = slot_of(MENU_USE_SIGNAL_DELAY);
+	if (s < BOARD_MENU_SLOTS)
+		EXPECT(osd_menu_value(s) == MENU_VAL_SIGNAL_DELAY_ON, "%s", "delay On");
+	s = slot_of(MENU_USE_PICTURE_EDIT);
+	if (s < BOARD_MENU_SLOTS)
+		EXPECT(osd_menu_value(s) == MENU_VAL_PICTURE_EDIT_COMPACT, "%s",
+		       "picture edit Compact");
+	EXPECT(store_puts == 0u, "%s", "still nothing back to the store");
+	if (si < BOARD_MENU_SLOTS) {
+		/* release keeps its build value until B3.3; DEBUG takes the store's */
+		if (OSD_CARD_DEFAULT == 0u)
+			EXPECT(osd_menu_value(si) == si_old, "%s", "release: signal info stays");
+		else
+			EXPECT(osd_menu_value(si) != si_old, "%s",
+			       "DEBUG: signal info from the store");
+	}
+	/* nothing changed: no consumer call */
+	bl_pct = 0xFFu;
+	orient_asked = 0xFFu;
+	svc_menu_values();
+	EXPECT(bl_pct == 0xFFu && orient_asked == 0xFFu, "%s", "same values: no consumer call");
+	/* a refused orientation keeps the menu's value */
+	s = slot_of(MENU_USE_ORIENTATION);
+	if (s < BOARD_MENU_SLOTS) {
+		orient_ret = E_ARG;
+		store[SV_ORIENTATION] = MENU_VAL_ORIENTATION_90;
+		svc_menu_values();
+		EXPECT(osd_menu_value(s) == MENU_VAL_ORIENTATION_180, "%s",
+		       "refused: old value kept");
+		orient_ret = E_OK;
+	}
+}
+
+/* the store's values come in before svc_menu_start() only through svc_menu_start() itself */
+static void test_store_before_start(void)
+{
+	menu_svc.up = false;
+	store[SV_BRIGHTNESS] = 7u;
+	bl_pct = 0xFFu;
+	svc_menu_values();
+	EXPECT(bl_pct == 0xFFu, "%s", "no consumer before the start");
+	svc_menu_start();
+	EXPECT(osd_menu_value(slot_of(MENU_USE_BRIGHTNESS)) == 7u && bl_pct == 7u,
+	       "the start takes a loaded store: %u", bl_pct);
+}
+
+/*
+ * (Orientation did nothing on the release image): OK on EVERY enabled row of the
+ * firmware menu does something the user sees: a value row and a picture enum enter their edit state
+ * in the OSD (spec/keys/README.md "Compact edit"), another enum row takes its next choice, and
+ * every press of a full cycle changes the value; a choice its consumer refuses is skipped (a
+ * release build: Orientation 90 / 270), never a silent press
+ */
+#define TEST_ROWS 32u /* rows of one page this test keeps track of */
+
+static void test_every_row(void)
+{
+	const struct menu_row CODE *d;
+	uint8_t seen[TEST_ROWS];
+	uint8_t rows = 0u;
+	uint8_t r;
+	uint8_t k;
+	uint8_t v;
+	uint8_t i;
+	unsigned int e;
+
+	memset(seen, 0, sizeof(seen));
+	orient_refuse =
+		(uint8_t)((1u << MENU_VAL_ORIENTATION_90) | (1u << MENU_VAL_ORIENTATION_270));
+	sample(KEV_OK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_LIST, "%s", "OK opens the menu");
+	for (;;) {
+		r = osd_menu_row();
+		if (r == MENU_NO_ROW || r >= TEST_ROWS || seen[r])
+			break;
+		seen[r] = 1u;
+		rows++;
+		d = &board_menu_pages[osd_menu_page()].rows[r];
+		EXPECT(!d->disabled, "row %u: the cursor stops on enabled rows only", r);
+		if (d->kind == MENU_ROW_ENUM && !d->pic_item) {
+			for (i = 0u; i <= d->max; i++) {
+				v = osd_menu_value(d->slot);
+				sample(KEV_OK);
+				idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+				EXPECT(osd_menu_value(d->slot) != v || d->max == 0u,
+				       "row %u: OK %u changes the choice (stays %u)", r, i, v);
+				/* the page's row shows the choice taken (STYLE.md No silent choice)
+				 */
+				EXPECT(osd_val[osd_row(r)] == osd_menu_value(d->slot),
+				       "row %u: OSD row %u shows choice %u, not %u", r, osd_row(r),
+				       osd_val[osd_row(r)], osd_menu_value(d->slot));
+				if (board_menu_use[d->slot] == MENU_USE_ORIENTATION)
+					EXPECT(!((orient_refuse >> osd_menu_value(d->slot)) & 1u) &&
+						       orient_asked == osd_menu_value(d->slot),
+					       "row %u: orientation %u is one the OSD took", r,
+					       osd_menu_value(d->slot));
+				EXPECT(osd_menu_state() == MENU_ST_LIST, "row %u: list state", r);
+			}
+			/* a full cycle of the choices taken comes back to the start value */
+			k = osd_menu_value(d->slot);
+			EXPECT(board_menu_use[d->slot] != MENU_USE_ORIENTATION ||
+				       k == MENU_VAL_ORIENTATION_0 || k == MENU_VAL_ORIENTATION_180,
+			       "row %u: orientation %u", r, k);
+			if (board_menu_use[d->slot] == MENU_USE_ORIENTATION) {
+				/*
+				 * the value record of the page program is on this row: without
+				 * it the row keeps its built 0° (osd3 orient-label F3)
+				 */
+				EXPECT(osd_row(r) == OSD_PG_ROW_PICTURE_ORIENTATION,
+				       "row %u: OSD row %u, the record's %u", r, osd_row(r),
+				       OSD_PG_ROW_PICTURE_ORIENTATION);
+				/* LEFT from 0 steps down: 270 refused, so 180 */
+				(void)osd_menu_set_value(d->slot, MENU_VAL_ORIENTATION_0);
+				sample(KEV_LEFT);
+				idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+				EXPECT(osd_menu_value(d->slot) == MENU_VAL_ORIENTATION_180 &&
+					       orient_asked == MENU_VAL_ORIENTATION_180,
+				       "row %u: LEFT from 0 takes 180 (%u)", r,
+				       osd_menu_value(d->slot));
+				sample(KEV_RIGHT);
+				idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+				EXPECT(osd_menu_value(d->slot) == MENU_VAL_ORIENTATION_0,
+				       "row %u: %s", r, "RIGHT from 180 takes 0");
+				/* only 0 taken: the press keeps 0, and the steps end */
+				orient_refuse = (uint8_t)~(1u << MENU_VAL_ORIENTATION_0);
+				sample(KEV_OK);
+				idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+				EXPECT(osd_menu_value(d->slot) == MENU_VAL_ORIENTATION_0 &&
+					       osd_menu_state() == MENU_ST_LIST,
+				       "row %u: no other choice taken: stays 0 (%u)", r,
+				       osd_menu_value(d->slot));
+				orient_refuse = (uint8_t)((1u << MENU_VAL_ORIENTATION_90) |
+							  (1u << MENU_VAL_ORIENTATION_270));
+			}
+		} else {
+			e = edits;
+			sample(KEV_OK);
+			idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+			EXPECT(osd_menu_state() == MENU_ST_EDIT && edits > e &&
+				       edit_mode_osd != SVC_OSD_EDIT_OFF,
+			       "row %u: OK opens the edit state in the OSD (state %u, mode %u)", r,
+			       osd_menu_state(), edit_mode_osd);
+			/*
+			 * a picture enum (Aspect) on its compact card: UP steps through every
+			 * choice, each one at the display and on the card's row
+			 */
+			for (i = 0u; d->kind == MENU_ROW_ENUM && i <= d->max; i++) {
+				v = osd_menu_value(d->slot);
+				aspect_set = 0xFFu;
+				sample(KEV_UP);
+				idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+				EXPECT(osd_menu_value(d->slot) != v &&
+					       osd_val[osd_row(r)] == osd_menu_value(d->slot),
+				       "row %u: UP %u changes the choice shown (%u)", r, i,
+				       osd_menu_value(d->slot));
+				EXPECT(edit_mode_osd == SVC_OSD_EDIT_COMPACT &&
+					       board_menu_use[d->slot] == MENU_USE_ASPECT &&
+					       aspect_set == aspect_id[osd_menu_value(d->slot)],
+				       "row %u: aspect %u on the compact card", r, aspect_set);
+			}
+			sample(KEV_BACK);
+			idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+			EXPECT(osd_menu_state() == MENU_ST_LIST &&
+				       edit_mode_osd == SVC_OSD_EDIT_OFF,
+			       "row %u: BACK leaves the edit state", r);
+		}
+		sample(KEV_DOWN);
+		idle(2u * KEY_DEBOUNCE_PERIOD_MS);
+	}
+	k = 0u;
+	d = board_menu_pages[osd_menu_page()].rows;
+	for (r = 0u; r < board_menu_pages[osd_menu_page()].count; r++)
+		k = (uint8_t)(k + (d[r].disabled ? 0u : 1u));
+	EXPECT(rows == k, "every enabled row visited: %u of %u", rows, k);
+	sample(KEV_MENU);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "MENU closes");
+	orient_refuse = 0u;
+	idle(KEY_IDLE_CLOSE_MS);
+}
+
+int main(void)
+{
+	uint8_t i;
+
+	for (i = 0u; i < SV_COUNT; i++)
+		store[i] = sv_default[i];
+	test_start();
+	test_quick();
+	test_fade_keys();
+	test_open_edit_close();
+	test_cursor();
+	test_every_row();
+	test_consumers();
+	test_input_sync();
+	test_store_keys();
+	test_aspect();
+	test_store_values();
+	test_store_before_start();
+	return expect_summary("test_svc_menu");
+}
