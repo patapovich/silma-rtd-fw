@@ -1,0 +1,13 @@
+area	warn_free_bytes	limit
+iram	16	budget.toml [data] limit_end (0x80; upper IRAM 0x80-0xFF: the stack, then the IDATA area)
+idata	4	0xFF, from budget.toml [idata] start (the IDATA area above the stack)
+main	512	budget.toml [areas] main_end (0x6FFF; spec/image.md BM1)
+hicode	512	budget.toml [areas] hicode_end (0xFDFF)
+bank1	512	budget.toml [areas] bank1_end (docs/banking.md)
+bank2	0	budget.toml [areas] bank2_end (docs/banking.md "Bank 2")
+bank3	0	budget.toml [areas] bank3_end (docs/banking.md "Bank 3")
+bank4	512	budget.toml [areas] bank4_end (docs/banking.md "Bank 4")
+bank5	512	budget.toml [areas] bank5_end (0x5EFFF, below the HDCP key sector; docs/banking.md "Bank 5")
+bank6	512	budget.toml [areas] bank6_end (docs/banking.md "Bank 6", the M3 bank)
+bank7	512	budget.toml [areas] bank7_end (layout L1b only: flash bank 8, docs/banking.md "Bank 7")
+xdata	64	budget.toml [xram] limit_bytes (linker XRAM E800-FCFF)

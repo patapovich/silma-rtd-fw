@@ -1,0 +1,17 @@
+name	field	expr	expect
+cmu_vco_max_mhz	-	3500	-
+cmu_prediv	-	2 if f_lo_khz >= 175000 else 1	B1=1;B2=1;B3=1;B4=2
+cmu_prediv_sel	P1D.25.prediv_sel	log2i(cmu_prediv)	B1=0;B2=0;B3=0;B4=1
+cmu_m	-	cmu_vco_max_mhz * 1000 * cmu_prediv // f_hi_khz	B1=80;B2=40;B3=20;B4=20
+cmu_n	P1D.1E.n	cmu_m - 4	B1=0x4C;B2=0x24;B3=0x10;B4=0x10
+cmu_out_div_log2	P1D.24.div	log2i(cmu_m // (10 * cmu_prediv))	B1=3;B2=2;B3=1;B4=0
+cdr_rate	P1D.3C.rate	cmu_out_div_log2 + 1	B1=4;B2=3;B3=2;B4=1
+fld_ref_div	P1D.36.div	fld_ref_count - 1	B1=0x1D;B2=0x31;B3=0x7C;B4=0xF9
+fld_cdr_count	-	fld_ref_count * 2 ** (cmu_out_div_log2 + 1)	B1=480;B2=400;B3=500;B4=500
+fld_cdr_div	P1D.37.div	(fld_cdr_count - 1) & 0xFF	B1=0xDF;B2=0x8F;B3=0xF3;B4=0xF3
+fld_cdr_div_hi	-	(fld_cdr_count - 1) >> 8	B1=1;B2=1;B3=1;B4=1
+# Rate values of the band rows, derived from the band edges of band_cols.tsv. expr: integer arithmetic (// = integer division, log2i = exact
+# log2) over the band_cols.tsv columns, the band edges in kHz (f_lo_khz / f_hi_khz = MHz x 1000) and the names above; expect: the values the trace / bench gave per band (B2 / B3 / B4, B1 belief); the generator
+# fails when a formula does not give them. field: the regs.tsv field the value goes into (band_rows.tsv cell @name), - = helper.
+# The generator emits every formula as a C macro of rxphy_bands.h (RXPHY_<NAME>(inputs)) with the per-band inputs as named constants;
+# table entries are expressions of them, and a STATIC_ASSERT per band and name holds each to the value computed here.

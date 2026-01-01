@@ -1,0 +1,50 @@
+# Computed preset matrices of the 3x3 colour matrix stage (design:colour "Preset matrices"). Each preset maps the
+# linear-light RGB of a source colour space to the linear-light RGB of the panel primaries, with the source white
+# adapted to the panel's native white (Bradford), so every row sums to 1: greys pass unchanged and the white point
+# stays the job of the gain stage (the colour preset gains). The stage computes R' = R + the coefficient sum, so the
+# stored coefficients are the matrix minus the identity. tools/gen_colour_matrices.py computes every matrix, picks the
+# finest coefficient scale its codes fit, rounds each coefficient to the nearest code with the rounding error of a row
+# moved to its diagonal (the codes of a row sum to 0: a grey stays exact) and writes ip/colour/colour_matrices.[ch]
+# and tests/host/colour_matrix_vectors.h (make matrices). The matrices assume linear light at the stage input: the
+# input gamma stage (PCM) linearises the source and the output gamma stage encodes for the panel. A value is a number
+# or an expression of numbers and names (+ - * /).
+name	value	unit	meaning
+mtx_bt709_rx	0.640	-	sRGB / BT.709 red primary, CIE 1931 x
+mtx_bt709_ry	0.330	-	sRGB / BT.709 red primary, CIE 1931 y
+mtx_bt709_gx	0.300	-	sRGB / BT.709 green primary, CIE 1931 x
+mtx_bt709_gy	0.600	-	sRGB / BT.709 green primary, CIE 1931 y
+mtx_bt709_bx	0.150	-	sRGB / BT.709 blue primary, CIE 1931 x
+mtx_bt709_by	0.060	-	sRGB / BT.709 blue primary, CIE 1931 y
+mtx_d65_x	0.3127	-	D65 white of sRGB, BT.709 and BT.2020, CIE 1931 x
+mtx_d65_y	0.3290	-	D65 white, CIE 1931 y
+mtx_bt2020_rx	0.708	-	BT.2020 red primary, CIE 1931 x
+mtx_bt2020_ry	0.292	-	BT.2020 red primary, CIE 1931 y
+mtx_bt2020_gx	0.170	-	BT.2020 green primary, CIE 1931 x
+mtx_bt2020_gy	0.797	-	BT.2020 green primary, CIE 1931 y
+mtx_bt2020_bx	0.131	-	BT.2020 blue primary, CIE 1931 x
+mtx_bt2020_by	0.046	-	BT.2020 blue primary, CIE 1931 y
+mtx_panel_rx	0.642	-	panel red primary, CIE 1931 x
+mtx_panel_ry	0.325	-	panel red primary, CIE 1931 y
+mtx_panel_gx	0.315	-	panel green primary, CIE 1931 x
+mtx_panel_gy	0.609	-	panel green primary, CIE 1931 y
+mtx_panel_bx	0.154	-	panel blue primary, CIE 1931 x
+mtx_panel_by	0.054	-	panel blue primary, CIE 1931 y
+mtx_panel_wx	0.306	-	panel native white, CIE 1931 x
+mtx_panel_wy	0.320	-	panel native white, CIE 1931 y
+mtx_brad_11	0.8951	-	Bradford matrix row 1 column 1
+mtx_brad_12	0.2664	-	Bradford matrix row 1 column 2
+mtx_brad_13	-0.1614	-	Bradford matrix row 1 column 3
+mtx_brad_21	-0.7502	-	Bradford matrix row 2 column 1
+mtx_brad_22	1.7135	-	Bradford matrix row 2 column 2
+mtx_brad_23	0.0367	-	Bradford matrix row 2 column 3
+mtx_brad_31	0.0389	-	Bradford matrix row 3 column 1
+mtx_brad_32	-0.0685	-	Bradford matrix row 3 column 2
+mtx_brad_33	1.0296	-	Bradford matrix row 3 column 3
+mtx_half_mix	0.5	-	share of the full BT.2020 matrix in the half preset
+mtx_code_min	-2048	-	smallest coefficient code
+mtx_code_max	2047	-	largest coefficient code
+mtx_one_s0_011	4096	-	coefficient code of 1.0 at the scale S0_011
+mtx_one_s0_11	2048	-	coefficient code of 1.0 at the scale S0_11
+mtx_one_s1_10	expr:matrix_one_shift2	-	coefficient code of 1.0 at the scale S1_10
+mtx_one_s2_9	512	-	coefficient code of 1.0 at the scale S2_9
+mtx_coef_tol	1	-	largest difference between a stored and an exact coefficient, codes
