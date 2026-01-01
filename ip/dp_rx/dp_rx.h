@@ -1,0 +1,147 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * DP receiver of the USB-C video input (DP build only, make DP=1; spec/dp/README.md): the AUX
+ * channel with its DPCD memory and the link training answer. The hardware answers the source's AUX
+ * reads from the DPCD memory; the driver fills that memory, notices the source's writes of the link
+ * setting, the training pattern and the drive levels, and writes the status bytes that
+ * lib/dp_sink decides; once the link is trained it reads the source's main stream attributes into
+ * the input's mode record (check in lib/dp_msa). Main context only: nothing here runs in a
+ * handler (the interrupt route of the AUX block is open), the service polls dprx_poll() once per
+ * main loop pass.
+ */
+#ifndef SILMA_IP_DP_RX_H
+#define SILMA_IP_DP_RX_H
+
+#include "port/compiler.h"
+#include "lib/records.h" /* bool */
+#include "lib/dp_msa.h"  /* struct dp_msa, DP_MSA_* */
+#include "lib/video_timing.h"
+
+/* struct dprx_mode.state */
+#define DPRX_MODE_NONE     0u /* no trained link */
+#define DPRX_MODE_NO_VIDEO 1u /* trained link, no video stream (or its two reads differed) */
+#define DPRX_MODE_BAD      2u /* a stream whose attributes fail the check: @why says which */
+#define DPRX_MODE_OK       3u /* a stream with consistent attributes: @t holds its timing */
+
+/**
+ * struct dprx_mode - the DP input's mode as the source describes it
+ * @t: the timing (DPRX_MODE_OK only): totals, active sizes, sync widths, polarity and the pixel
+ *     clock from M / N; the measure periods are 0
+ * @msa: the attributes as received (DPRX_MODE_BAD and DPRX_MODE_OK)
+ * @v_total_odd: the odd-field vertical total word beside the even one in @msa
+ * @vbid: the VB-ID byte when the attributes were taken (its interlace bit; the field bit changes
+ *        every field, so the held copy says nothing about it)
+ * @link_bw: the trained link's rate code (DPCD 0x100)
+ * @lanes: the trained lane count
+ * @state: DPRX_MODE_*
+ * @why: DP_MSA_* of lib/dp_msa.h, the first check that failed (DP_MSA_OK otherwise)
+ * @err: E_OK, E_VIDEO (no trained link or no stream) or E_MEAS (attributes refused)
+ * @gen: counts the changes of the record (wraps: compare for inequality only): a new state, every
+ *       newly accepted stream, a refused one whose reason, link or attribute bytes differ from the
+ *       last record taken; the same refused stream read again and a held record do not count
+ */
+struct dprx_mode {
+	struct video_timing t;
+	struct dp_msa msa;
+	uint16_t v_total_odd;
+	uint8_t vbid;
+	uint8_t link_bw;
+	uint8_t lanes;
+	uint8_t state;
+	uint8_t why;
+	uint8_t err;
+	uint8_t gen;
+};
+
+/**
+ * dprx_aux_init() - set the AUX channel up and load the DPCD capabilities, replies still off
+ *
+ * Until dprx_aux_on() the hardware does not answer the source, which then sees no receiver (as
+ * with the hot-plug line low). Needs the USB-C block's power group (chip_dp_pwr_up()) only.
+ * Context: main.
+ */
+void dprx_aux_init(void) BANKED;
+
+/**
+ * dprx_aux_on() - turn the hardware replies and the DPCD write flags on
+ *
+ * After dprx_aux_init(), once the lanes can lock: the source trains as soon as it is answered,
+ * and the lane logic needs the receive PHY's power group (the HDMI receiver's). Context: main.
+ */
+void dprx_aux_on(void) BANKED;
+
+/**
+ * dprx_poll() - take the source's DPCD writes and answer the training
+ *
+ * Reads the write flags, hands the link setting, pattern and drive levels to lib/dp_sink, reads the
+ * lane logic and writes the status bytes when they change. One read when no training runs and
+ * nothing was written. Context: main, after dprx_aux_on().
+ */
+void dprx_poll(void) BANKED;
+
+/**
+ * dprx_path_hdmi() - the shared receive path select back to HDMI
+ *
+ * A link setting the answer accepts takes the path to DP; this writes it back to HDMI, the value
+ * of the HDMI receiver's MAC set-up (spec/seq/rx_mac_init.tsv step 28). The next accepted setting
+ * takes it again, and so does the next write of a training that goes on. Context: main.
+ */
+void dprx_path_hdmi(void) BANKED;
+
+/**
+ * dprx_path_hold() - whether a link setting may take the shared receive path
+ * @held: 1 = the path stays HDMI (written now), 0 = an accepted setting takes it (now too, for a
+ *        setting accepted while it was held)
+ *
+ * The input service decides which input owns the path (svc/svc_input.c). Context: main.
+ */
+void dprx_path_hold(uint8_t held) BANKED;
+
+/* dprx_path_look results */
+#define DPRX_PATH_HDMI 0u /* HDMI, and it was HDMI at the last look too */
+#define DPRX_PATH_DP   1u /* the DP input's now */
+#define DPRX_PATH_BACK 2u /* HDMI again: it was the DP input's since the last look */
+
+/**
+ * dprx_path_look() - the shared receive path for the HDMI receiver's measure and watch
+ *
+ * A switch to DP and back between two looks still answers DPRX_PATH_BACK once. Context: main.
+ *
+ * Return: DPRX_PATH_HDMI, DPRX_PATH_DP or DPRX_PATH_BACK.
+ */
+uint8_t dprx_path_look(void) BANKED;
+
+/**
+ * dprx_path_idle() - the path is the DP input's, but nothing trains on it
+ *
+ * Context: main, after each dprx_poll().
+ *
+ * Return: 1 when the path is DP without a trained link and the source wrote no link setting,
+ *         pattern or drive level since the last call, else 0.
+ */
+uint8_t dprx_path_idle(void) BANKED;
+
+/**
+ * dprx_trained() - the source finished a training and every lane is still locked
+ *
+ * Context: main.
+ *
+ * Return: true while the link is up.
+ */
+bool dprx_trained(void) BANKED;
+
+/**
+ * dprx_mode() - the mode record of the DP input
+ *
+ * Kept by dprx_poll(): taken when a trained link carries a video stream, held while the link and
+ * the stream stay (a refused one is read again each pass). Valid after the first dprx_poll(). The
+ * receiver policy reads it; it never writes it.
+ *
+ * Context: main.
+ *
+ * Return: the record, valid until the next dprx_poll().
+ */
+const struct dprx_mode XDATA *dprx_mode(void) BANKED;
+
+#endif /* SILMA_IP_DP_RX_H */

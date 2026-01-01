@@ -1,0 +1,340 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * DDC/CI service (spec/ddcci/README.md): shares slave 0 between the debug protocol (0x35, mode
+ * DBG, the default) and DDC/CI (0x37, mode CI) by turns ("Silma's share rule"); in CI it polls the
+ * slave every DDCCI_POLL_MS, checks a request with lib/mccs and loads the reply; a value goes
+ * through the settings store (BLD.DDC: live only, never saved). One request per handler call
+ * (L6). Slave 1 is never written (m3-3i 2026-12-16: slave 1 on DDC1 silenced 0x35). Layout
+ * L1b builds hand the update messages to the image's updater (svc/svc_upd.c, spec/update/
+ * protocol.md), which also holds CI while its session is armed; other builds compile no updater.
+ * code bank 6.
+ */
+#include "lib/records.h"
+#include "lib/mccs.h"
+#include "lib/settings_values.h"
+#include "ip/dbgslave/dbgslave_ci.h"
+#include "kernel/k.h"
+#include "kernel/kshared.h"
+#include "svc/svc.h"
+#include "svc/svc_upd.h"
+
+/*
+ * poll period: a host waits at least 40 ms between a request and its read (DDC/CI 1.1), so
+ * a 5 ms poll answers well inside it (the 50 ms reply rule of the hand-off)
+ */
+#define DDCCI_POLL_MS 5u
+/*
+ * (open fact OF-DDCCI-SHARE, spec/ddcci/README.md "Silma's share rule"): a CI window opens
+ * every DDCCI_PROBE_MS and lasts DDCCI_WINDOW_MS; a host write or read at 0x37 keeps CI until
+ * DDCCI_QUIET_MS after the last one. A 0x35 client must retry a NACK for longer than one window
+ * (spec/ddcci/README.md "between transfers", OF-DDCCI-SHARE): d800-eio 2026-12-18, release
+ * images read by a client with 2 tries 10 ms apart met a window (burst D800+12 NACKed, errno 5) in
+ * every rest image run; with the retry over the window every read passed (m3-4d 2026-12-17:
+ * 5-6 NACKed tries before a read)
+ */
+#define DDCCI_PROBE_MS  200u
+#define DDCCI_WINDOW_MS 50u
+#define DDCCI_QUIET_MS  500u
+/* DBG time between two windows: a window starts every DDCCI_PROBE_MS while no host talks */
+#define DDCCI_DBG_MS (DDCCI_PROBE_MS - DDCCI_WINDOW_MS)
+STATIC_ASSERT(DDCCI_PROBE_MS > DDCCI_WINDOW_MS, "a probe period holds its window");
+/*
+ * a write still open at the quiet time gets this long to send its STOP (a 16-byte write
+ * takes 2 ms at 81 kHz): a write that began just before is not cut, a write that never ends
+ * still is
+ */
+#define DDCCI_GRACE_MS 20u
+/* the mode clock stops here: every limit of the share lies below it */
+#define DDCCI_MS_CAP (DDCCI_QUIET_MS + DDCCI_GRACE_MS)
+STATIC_ASSERT(DDCCI_QUIET_MS > DDCCI_WINDOW_MS && DDCCI_QUIET_MS > DDCCI_DBG_MS,
+	      "the quiet time is the longest limit but the grace");
+#define SHARE_DBG 0u /* slave 0 at 0x35: the debug protocol, INT1 (the boot mode) */
+#define SHARE_CI  1u /* slave 0 at 0x37: DDC/CI, polled here */
+
+STATIC_ASSERT(MCCS_REPLY_MAX >= MCCS_VCP_REPLY_SIZE, "the reply buffer takes every reply");
+STATIC_ASSERT(MCCS_REPLY_MAX >= MCCS_NULL_REPLY_SIZE, "the reply buffer takes the null message");
+
+/**
+ * struct ddcci_svc - DDC/CI service state
+ * @mode: SHARE_DBG or SHARE_CI
+ * @held: CI: a host write or read came in this turn, or an EDID read before it (CI ends at the
+ *        quiet time, not the window)
+ * @t0: k_now16() at the start of this mode (CI with @held: at the last host write or read)
+ * @ms: ms since @t0 at this tick, at most DDCCI_MS_CAP (@t0 trails the tick there: no wrap). The
+ *      kernel tick, not a count of polls: a soft timer runs at least its time, so 5 ms polls come
+ * every 5-6 ms (m3-3k share_run: 60 ms windows from a poll count)
+ * @edid: DBG: a host read the EDID, its DDC/CI request is likely next (CI opens at the next tick
+ *        with no 0x35 traffic)
+ * @int1: the low byte of the INT1 entry count (status block ST_INT1) at the last tick
+ * @i1: scratch: that byte now
+ * @windows: CI turns opened since boot
+ * @busy: switches to CI put off by an open 0x35 command or a C5 05 pause
+ * @n: bytes of the last host write in dbgslave_ci_buf
+ * @out: the reply
+ * @req: the checked request
+ * @reqs: requests answered or applied since boot
+ * @drops: requests dropped (checksum, length, unknown opcode, too long)
+ * @st: timing report scratch: status
+ * @h: line rate (10 Hz)
+ * @v: frame rate (0.01 Hz)
+ * @vf: the frame rate inputs and scratch of mccs_vfreq() (vf.tot = h_total x v_total)
+ * @p32: pixel rate product
+ *
+ * XDATA scratch fields, no locals: the DEBUG LAB link has no overlay RAM left.
+ */
+struct ddcci_svc {
+	uint8_t mode;
+	uint8_t held;
+	uint16_t t0;
+	uint16_t ms;
+	uint8_t edid;
+	uint8_t int1;
+	uint8_t i1;
+	uint16_t windows;
+	uint16_t busy;
+	uint8_t n;
+	uint8_t out[MCCS_REPLY_MAX];
+	struct mccs_req req;
+	uint16_t reqs;
+	uint16_t drops;
+	uint8_t st;
+	uint16_t h;
+	uint16_t v;
+	struct mccs_vf vf;
+	uint32_t p32;
+};
+
+/* fixed XDATA X_DDCCI_SVC (spec/settings/README.md "State block"): EV_START clears it first */
+static struct ddcci_svc XDATA __at(X_DDCCI_SVC) ddcci;
+STATIC_ASSERT(sizeof(struct ddcci_svc) <= X_HDMI_HR - X_DDCCI_SVC, "DDC/CI state fits its block");
+
+/* crt0 does not clear the state block: every boot starts from zero */
+static void state_clear(void)
+{
+	uint8_t i;
+
+	for (i = 0u; i < sizeof(ddcci); i++)
+		((uint8_t XDATA *)&ddcci)[i] = 0u;
+}
+
+/* the mode clock from now */
+static void clock_zero(void)
+{
+	ddcci.t0 = k_now16();
+	ddcci.ms = 0u;
+}
+
+/* the table row of a VCP code, or VCP_COUNT */
+static uint8_t vcp_row(uint8_t code)
+{
+	uint8_t i;
+
+	for (i = 0u; i < VCP_COUNT; i++)
+		if (sv_vcp[i].code == code)
+			break;
+	return i;
+}
+
+static uint8_t get_vcp(void)
+{
+	uint8_t r = vcp_row(ddcci.req.vcp);
+	uint16_t cur = 0u;
+
+	if (r == VCP_COUNT)
+		return mccs_reply_vcp(ddcci.out, ddcci.req.vcp, false, MCCS_TYPE_SET, 0u, 0u);
+	if (sv_vcp[r].index != SV_NONE)
+		cur = svc_set_get(sv_vcp[r].index);
+	else if (sv_vcp[r].code == VCP_POWER_MODE)
+		cur = MCCS_D6_ON; /* on while the MCU answers (report only, USER) */
+	else if (sv_vcp[r].code == VCP_VCP_VERSION)
+		cur = MCCS_VERSION_22;
+	return mccs_reply_vcp(ddcci.out, ddcci.req.vcp, true, MCCS_TYPE_SET, sv_vcp[r].max, cur);
+}
+
+static void set_vcp(void)
+{
+	uint8_t r = vcp_row(ddcci.req.vcp);
+
+	/* a read-only or unknown code: the Set is ignored (spec/ddcci/vcp.tsv) */
+	if (r == VCP_COUNT || sv_vcp[r].rw == 0u || sv_vcp[r].index == SV_NONE)
+		return;
+	(void)svc_set_put(sv_vcp[r].index, (uint8_t)mccs_clamp(ddcci.req.value, sv_vcp[r].max),
+			  SV_SRC_DDC);
+}
+
+static uint8_t timing(void)
+{
+	/* one 32-bit step per statement in XDATA scratch: no SDCC spill bytes in IRAM */
+	ddcci.st = 0u;
+	ddcci.h = 0u;
+	ddcci.v = 0u;
+	ddcci.vf.tot = svc_in.t.h_total;
+	ddcci.vf.tot *= svc_in.t.v_total;
+	if (ddcci.vf.tot == 0u || svc_in.t.pixel_khz == 0u) {
+		ddcci.st = MCCS_TIMING_UNSTABLE;
+	} else {
+		ddcci.vf.num = svc_in.t.pixel_khz;
+		ddcci.v = mccs_vfreq(&ddcci.vf);
+		ddcci.p32 = svc_in.t.pixel_khz;
+		ddcci.p32 *= MCCS_HZ10_PER_KHZ;
+		ddcci.h = (uint16_t)(ddcci.p32 / svc_in.t.h_total);
+		if ((svc_in.t.polarity & VIDEO_HSYNC_POSITIVE) != 0u)
+			ddcci.st |= MCCS_TIMING_HSYNC_POS;
+		if ((svc_in.t.polarity & VIDEO_VSYNC_POSITIVE) != 0u)
+			ddcci.st |= MCCS_TIMING_VSYNC_POS;
+	}
+	return mccs_reply_timing(ddcci.out, ddcci.st, ddcci.h, ddcci.v);
+}
+
+/* one finished host write: check it, then the reply or the change */
+static void serve(void)
+{
+	static const char CODE caps[] = SV_CAPS;
+	uint8_t len = 0u;
+
+	if (ddcci.n > DBGSLAVE_CI_DEPTH ||
+	    mccs_parse(dbgslave_ci_sub, dbgslave_ci_buf, ddcci.n, &ddcci.req) != E_OK) {
+		/* layout L1b: a well-formed request of no lib/mccs opcode may be an update message
+		 */
+		if (svc_upd_serve(ddcci.n))
+			return;
+		ddcci.drops++;
+		/* the software null message (spec/ddcci/README.md "SCL", the factory way) */
+		dbgslave_ci_reply(ddcci.out, mccs_reply_null(ddcci.out));
+		return;
+	}
+	ddcci.reqs++;
+	switch (ddcci.req.op) {
+	case MCCS_OP_GET_VCP:
+		len = get_vcp();
+		break;
+	case MCCS_OP_SET_VCP:
+		set_vcp();
+		break;
+	case MCCS_OP_TIMING:
+		len = timing();
+		break;
+	case MCCS_OP_CAPS:
+		len = mccs_reply_caps(ddcci.out, ddcci.req.offset, caps, sizeof(caps) - 1u,
+				      MCCS_CAPS_CHUNK_FOR(DBGSLAVE_CI_DEPTH));
+		break;
+	default:
+		/* MCCS_OP_SAVE: accepted, no flash write (BLD.DDC: the OSD saves) */
+		break;
+	}
+	if (len != 0u)
+		dbgslave_ci_reply(ddcci.out, len);
+}
+
+/*
+ * DBG turn: open a CI window when the DBG time is over and no 0x35 transfer can be cut
+ * (spec/ddcci/README.md "between transfers": no INT1 entry over the last tick; dbgslave_to_ci()
+ * refuses while a command is open or queued for main, a command byte or STOP waits, or a C5 05
+ * pause parks the slave). The DBG time counts from the last 0x35 transfer: a 0x35 host that
+ * talks keeps the slave, as a DDC/CI host keeps CI (rule "DBG time from the last 0x35 transfer";
+ * m3-red: E0.2 read commands 21 ms apart met a window after the second one).
+ * A host that read the EDID gets CI at once and for the quiet time: ddcutil makes all its tries
+ * within 3 ms, 14 ms or more after its EDID read, and so met a window in 8 of 30 runs only
+ * (rule "EDID read")
+ */
+static void dbg_turn(void)
+{
+	ddcci.i1 = st_blk[ST_INT1 + 1u];
+	if (ddcci.i1 != ddcci.int1) {
+		ddcci.int1 = ddcci.i1; /* 0x35 traffic in the last tick */
+		clock_zero();
+		return;
+	}
+	if (ddcci.ms < DDCCI_DBG_MS && ddcci.edid == 0u)
+		return;
+	if (dbgslave_to_ci() != E_OK) {
+		/* a command open or queued, a pause: the next tick tries again */
+		if (ddcci.busy != UINT16_MAX)
+			ddcci.busy++;
+		return;
+	}
+	ddcci.mode = SHARE_CI;
+	ddcci.held = ddcci.edid;
+	ddcci.edid = 0u;
+	clock_zero();
+	if (ddcci.windows != UINT16_MAX)
+		ddcci.windows++;
+}
+
+/*
+ * CI turn: serve the host; back to DBG at the window's end when no host talked, else at the quiet
+ * time after the last host write or read (a write still open does not reset the clock, so a host
+ * that never sends its STOP cannot keep 0x35 silent)
+ */
+static void ci_turn(void)
+{
+	ddcci.n = dbgslave_ci_poll();
+	if (ddcci.n == DBGSLAVE_CI_AGAIN) {
+		ddcci.held = 1u;
+		k_timer_start(TMR_DDCCI, DBGSLAVE_CI_AGAIN_MS);
+	} else if (ddcci.n != 0u) {
+		ddcci.held = 1u;
+		clock_zero();
+		if (ddcci.n != DBGSLAVE_CI_READ)
+			serve();
+	}
+	if (ddcci.edid != 0u) {
+		ddcci.edid = 0u;
+		ddcci.held = 1u;
+		clock_zero();
+		return;
+	}
+	if (ddcci.held != 0u) {
+		if (ddcci.ms < DDCCI_QUIET_MS)
+			return;
+		/* a write open at the quiet time: its STOP has the grace time */
+		if (ddcci.n == DBGSLAVE_CI_AGAIN && ddcci.ms < DDCCI_MS_CAP)
+			return;
+	} else if (ddcci.ms < DDCCI_WINDOW_MS) {
+		return;
+	}
+	/* an armed update session keeps 0x37 until it closes (its quiet time: svc_upd_tick()) */
+	if (svc_upd_hold())
+		return;
+	dbgslave_to_dbg();
+	ddcci.mode = SHARE_DBG;
+	clock_zero();
+}
+
+void svc_ddcci_run(uint8_t ev) BANKED
+{
+	if (ev == EV_START) {
+		/* every boot starts in DBG (spec/ddcci/README.md "service context") */
+		state_clear();
+		ddcci.mode = SHARE_DBG;
+		clock_zero();
+		ddcci.int1 = st_blk[ST_INT1 + 1u];
+		/* not last: a BANKED call there ends in sdcc_banked_jump (docs/banking.md) */
+		svc_upd_start();
+		k_timer_start(TMR_DDCCI, DDCCI_POLL_MS);
+		return;
+	}
+	if (ev != EV_TIMER)
+		return;
+	ddcci.ms = (uint16_t)(k_now16() - ddcci.t0);
+	if (ddcci.ms > DDCCI_MS_CAP) {
+		ddcci.ms = DDCCI_MS_CAP;
+		ddcci.t0 = (uint16_t)(k_now16() - DDCCI_MS_CAP);
+	}
+	k_timer_start(TMR_DDCCI, DDCCI_POLL_MS);
+	/*
+	 * DEBUG: the arms and the B3.2 hook ride on this tick; the share starts with the read arm's
+	 * last step (rule SL.ARM, spec/ddcci/README.md "when on"). Release: from the first tick.
+	 */
+	/* cppcheck-suppress [knownConditionTrueFalse,duplicateExpression] ; a constant */
+	if (svc_set_cut_poll() < SET_ARM_STEPS)
+		return;
+	svc_upd_tick();
+	if (dbgslave_edid_read())
+		ddcci.edid = 1u;
+	if (ddcci.mode == SHARE_CI)
+		ci_turn();
+	else
+		dbg_turn();
+}

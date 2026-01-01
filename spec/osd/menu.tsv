@@ -1,0 +1,59 @@
+# Silma OSD pages (style v2), English. kind: title, item (a setting), line (read-only fact), hint (key help).
+# vkind: number (digits = digit cells, + unit; a slider, range in spec/menu/values.tsv), enum (choices; every choice
+# stays loaded), confirm (an action asked twice: two choices, idle first; spec/keys/README.md "Confirm row"), live (digit runs in fixed cells, digits = cells per run '|' separated, + text strips), text (fixed at
+# build time), none. hint {keys}: the hint line of the board's key set (spec/keys/hints.tsv). label_short: used when the page does not fit the panel. {version} = build version.
+# picture: yes = the item changes the picture (USER Amendment 15): its value edit collapses the menu to the compact card
+# (lib/osd_menu MENU_CH_COMPACT, spec/keys/README.md "Compact edit") while the setting "Picture edit" is Compact.
+page	kind	label	label_short	value	vkind	digits	unit	choices	state	picture	note
+info	title	Silma									product name
+info	line	Version		{version}	text				normal		build version
+info	line	Input		HDMI	text				normal		one input; DP builds: enum HDMI|USB-C of the shown input (README.md "Input rows in DP builds", m4-22d)
+picture	title	Picture									settings page
+picture	item	Brightness		100	number	3	%		selected	yes	backlight PWM; start 100 = steady on, the light of an image without the PWM (spec/backlight.md "Release slice")
+picture	item	Contrast		50	number	3	%		normal	yes
+picture	item	Input		HDMI	enum			HDMI	disabled		one input on this board; DP builds: Auto|HDMI|USB-C, start Auto, normal, consumer input_sel (README.md "Input rows in DP builds")
+picture	item	Colour		Warm	enum			Warm	normal	yes	only the shown choice until the row has a consumer (spec/menu/consumers.tsv `-`: no key changes it, and the tiles of the other three would take OSD memory the Aspect row needs); then Neutral|Warm|Cool|sRGB, the order of spec/settings/values.tsv colour
+picture	item	Aspect		Keep	enum			Full|Keep|Zoom|1:1|Integer|Square	normal	yes	picture size (design:aspect, spec/video/aspect.md); the choice order is the menu's, svc/svc_menu.c maps it to the ids of policy_limits.tsv aspect_*; default Keep = aspect_default; Square = Integer square
+picture	item	Orientation		0°	enum			0°|90°|180°|270°	normal		panel orientation; landscape, portrait left, landscape flipped, portrait right
+picture	item	Power saving	Power	On	enum			On	normal		only the shown choice until the row has a consumer, as Colour; then On|Off
+picture	item	Exit			none				normal		closes the menu (no way out but a held press or the idle time); no value, no consumer row: lib/osd_menu MENU_ROW_EXIT
+picture	hint	{keys}									key help
+quick	item	Brightness		100	number	3	%		normal		quick brightness card (closed menu, rocker); label + slider + number, no title, no hint
+details	title	Signal									info page one of two (split for OSD memory, 12:13): input timing rows of spec/osd/info_fields.tsv, read-only, live ~2 Hz; example values = the bench mode N30 of the host tests
+details	line	Input		HDMI	text				normal		info_fields port; DP builds: enum HDMI|USB-C of the shown input (README.md "Input rows in DP builds", m4-22d)
+details	line	Resolution		2048 × 1536	live	4|4			normal		info_fields resolution
+details	line	Refresh		30.00 Hz	live	3|2			normal		info_fields refresh
+details	line	Pixel clock	Clock	98.6 MHz	live	3|1			normal		info_fields pixel_clock
+details	line	H frequency	H freq	46.3 kHz	live	3|1			normal		info_fields h_freq
+details	line	H / V total	Totals	2128 / 1545	live	4|4			normal		info_fields totals
+details	line	Polarity		H+ V+	enum			H+ V+|H+ V-|H- V+|H- V-	normal		info_fields polarity: one of four fixed strips
+details	line	Scaler delay	Delay	0.05 ms (2 lines)	live	1|2|4			normal		info_fields scaler_delay: svc_disp_sync_clocks() + lib/info_calc; never "input lag"
+system	title	Panel & system									info page two of two: panel facts (USER Amendment 14) and the firmware; read-only, live ~2 Hz
+system	line	Panel		{panel} (profile)	text				normal		info_fields panel: the board profile name until the panel service reads the EDID (BL-098); static strip
+system	line	Panel ID		not read yet	enum			not read yet|match|mismatch	normal		info_fields panel_check: lib/panel_facts panel_facts_check() order UNREAD|MATCH|MISMATCH, one of three fixed strips
+system	line	Native		{native} (profile)	text				normal		info_fields native: profile size rendered whole at build time (static numbers = label strips)
+system	line	Link		2.70 Gb/s × 4	live	1|2|1			normal		info_fields link: trained rate x lanes from the panel service, dashes while the link is down
+system	line	eDP		1.4	live	1|1			normal		info_fields edp: DPCD eDP revision, dashes until BL-098 reads the DPCD
+system	line	Backlight		100 %	live	3			normal		info_fields backlight: Brightness setting (USER Amendment 13: own row)
+system	line	Firmware		{version}	text				normal		info_fields firmware
+signal	line	HDMI		2048 × 1536 @ 30.00 Hz	live	4|4|3|2			normal		signal card (STYLE.md "Info values"): label = the input (DP builds: HDMI|USB-C, menu_dp.tsv); ~3 s after EV_OSD_SIGNAL at the quick card place; no title, no hint
+signal	line	Scaler delay	Delay	0.05 ms (2 lines)	live	1|2|4			normal		only when "Signal info: delay" is On
+nosig	line	Input|Settings		No signal	enum			No signal|Reset	normal		no signal card (STYLE.md "Info values"): at the quick card place, pwr_timing.tsv nosignal_card after the picture went, until a picture or the hide time of the signal card (the panel goes off in power saving before); no title, no hint. Label forms: one label per choice; the second form = the settings reset card (spec/keys/README.md "Settings reset at power-on")
+led	title	LED									LED colour per state (spec/led_menu.md "Pages and rows"); hidden on a board without LEDs (board data BOARD_LEDS); one-LED board: colour rows On|Off, no Swap row (tools/gen_keys.py)
+led	item	Preset		Factory	enum			Factory|No signal only|Picture only|All off|Custom	normal		derived from the three states, not stored (spec/led_menu.md "Preset row"); Custom = the last custom set of this power-on, refused (skipped) when there is none
+led	item	Picture		Green	enum			Green|Red|Both|Off	normal		the LED while the picture is on (store led_picture colour)
+led	item	Searching		Red	enum			Green|Red|Both|Off	normal		the LED while searching and on a "not supported" input (store led_search colour)
+led	item	No signal		Red	enum			Green|Red|Both|Off	normal		the LED in power saving and on a key wake without a source (store led_nosignal colour)
+led	item	Swap colours	Swap	Off	enum			Off|On	normal		red and green exchanged at the pins (store led_swap); also for the fixed looks
+ledstyle	title	LED style									style and level per state (spec/led_menu.md "Pages and rows": second page for the OSD memory); hidden like the LED page
+ledstyle	item	Picture style	Pic. style	Steady	enum			Steady|Breathing|Blink	normal		store led_picture style (spec/led_menu.md "Style timing")
+ledstyle	item	Picture level	Pic. level	100 %	enum			100 %|50 %|25 %|20 %	normal		store led_picture level (spec/led.md levels)
+ledstyle	item	Searching style	Search style	Steady	enum			Steady|Breathing|Blink	normal		store led_search style
+ledstyle	item	Searching level	Search level	100 %	enum			100 %|50 %|25 %|20 %	normal		store led_search level
+ledstyle	item	No signal style	No sig. style	Steady	enum			Steady|Breathing|Blink	normal		store led_nosignal style
+ledstyle	item	No signal level	No sig. level	100 %	enum			100 %|50 %|25 %|20 %	normal		store led_nosignal level
+osd	title	OSD									OSD settings
+osd	item	Signal info		On	enum			On|Off	normal		signal card after a new lock / mode; product default On, boot value per build in spec/osd/driver.tsv card_default_release / card_default_debug
+osd	item	Signal info: delay	Card delay	Off	enum			Off|On	normal		scaler delay row on the signal card
+osd	item	Picture edit	Pic. edit	Compact	enum			Compact|Full	normal		value edit of a picture item: Compact = the one-row card at the quick card place (USER Amendment 15), Full = in place in the menu; build default, stored with the settings later
+osd	item	Reset all settings	Reset	Press OK	confirm			Press OK|Press again	normal		every setting back to its default (design:settings-reset, spec/keys/README.md "Confirm row"): OK asks, OK again resets, any other key leaves it; the same reset as the held key at power-on

@@ -1,0 +1,1177 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Host test of the display path service (svc/svc_disp.c) against the fake verbs of
+ * tests/host/fake_ip: boot -> picture -> loss -> return of the same timing (fast path, no DPLL
+ * change), and the failure routes of a handover. The N30 bench mode: 2048x1536, H 2128, V
+ * 1545, 98.63 MHz.
+ */
+#include <string.h>
+#include "ip/colour/colour_range.h"
+#include "ip/colour/colour_dither.h"
+#include "lib/disp_tune.h"
+#include "lib/mode_policy.h"
+#include "lib/long_div.h"
+#include "lib/work_arena.h"
+#include "panel/panel.h" /* panel: the window starts */
+#include "svc/svc.h"
+#include "svc/svc_disp_dbg.h"
+#include "tests/host/expect.h"
+#include "tests/host/fake_ip/fake_ip.h"
+#include "tests/host/policy_vector.h"
+#include "tests/host/policy_vectors.h"
+
+#define T_H_TOTAL      2128u
+#define T_V_TOTAL      1545u
+#define T_H_ACTIVE     2048u
+#define T_V_ACTIVE     1536u
+#define T_H_START      71u
+#define T_V_START      6u
+#define T_PCLK_KHZ     98633u
+#define T_H_PERIOD_N60 946u /* N60 line period, N30 totals */
+
+#define ARRAY_SIZE(a)   (sizeof(a) / sizeof((a)[0]))
+#define EXPECT_EQ(a, b) EXPECT((a) == (b), "%s == %s", #a, #b)
+
+static const uint16_t one[] = { 1u };
+
+/*
+ * svc_disp_run(), then the decision steps the service posts to itself (EV_DISP_PLAN, one per
+ * kernel pass on the chip) until none is pending
+ */
+static void disp_run(uint8_t ev)
+{
+	fake_plan_due = false;
+	svc_disp_run(ev);
+	while (fake_plan_due) {
+		fake_plan_due = false;
+		svc_disp_run(EV_DISP_PLAN);
+	}
+}
+
+/*
+ * the panel's answer to EV_DISP_STREAM: the stream is written; the fine tune of a new DPLL code
+ * (region counts) is run to its end with the fake counts (0 by default: refused, the code stays)
+ */
+static void stream_ok(void)
+{
+	uint16_t mark = fake_calls();
+
+	svc_stream.err = E_OK;
+	disp_run(EV_PNL_STREAM_OK);
+	if (fake_find("measure_region_start", mark) >= 0)
+		disp_run(EV_TIMER);
+}
+
+/* svc_hdmi's part: publish the N30 timing */
+
+static void publish(void)
+{
+	memset(&svc_in, 0, sizeof(svc_in));
+	svc_in.pixel_rep = POLICY_PIXEL_REP_NONE;
+	svc_in.t.h_total = T_H_TOTAL;
+	svc_in.t.v_total = T_V_TOTAL;
+	svc_in.t.h_active = T_H_ACTIVE;
+	svc_in.t.v_active = T_V_ACTIVE;
+	svc_in.t.pixel_khz = T_PCLK_KHZ;
+	svc_in.w.h_start = T_H_START;
+	svc_in.w.h_end = T_H_START + T_H_ACTIVE - 1u;
+	svc_in.w.v_start = T_V_START;
+	svc_in.w.v_end = T_V_START + T_V_ACTIVE - 1u;
+}
+
+/* the newest call of a verb, NULL when none since @from */
+static const struct fake_call *last(const char *verb, uint16_t from)
+{
+	int i = fake_find(verb, from);
+	int j = i;
+
+	while (j >= 0) {
+		i = j;
+		j = fake_find(verb, (uint16_t)(i + 1));
+	}
+	return i < 0 ? NULL : fake_call_at((uint16_t)i);
+}
+
+/* tell whether @ev went to @svc since the last reset */
+/* the service @svc got @ev since call @from */
+static bool posted(uint8_t svc, uint8_t ev, uint16_t from)
+{
+	int i = fake_find("k_post", from);
+
+	while (i >= 0) {
+		const struct fake_call *c = fake_call_at((uint16_t)i);
+
+		if (c->arg[0] == svc && c->arg[1] == ev)
+			return true;
+		i = fake_find("k_post", (uint16_t)(i + 1));
+	}
+	return false;
+}
+
+/* the newest scaling since @from bypasses both passes on every axis (the 1:1 picture) */
+static bool bypass_since(uint16_t from)
+{
+	const struct fake_call *c = last("scaler_pass_on", from);
+
+	return c && !c->arg[0] && !c->arg[1];
+}
+
+static void boot_to_active(void)
+{
+	fake_reset();
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	disp_run(EV_START);
+	publish();
+	disp_run(EV_IN_STABLE);
+	EXPECT_EQ(fake_calls(), 0u);
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	EXPECT(fake_find("scaler_frame_sync", 0) >= 0, "free run first");
+	EXPECT_EQ(fake_call_at((uint16_t)fake_find("scaler_frame_sync", 0))->arg[0], 0u);
+	EXPECT(fake_find("scaler_frame_sync", 0) < fake_find("scaler_watchdog_disarm", 0),
+	       "free run before the watchdog off (design:rx-rules watchdog order)");
+	EXPECT(fake_find("scaler_capture_window", 0) < fake_find("scaler_sync_delay", 0),
+	       "capture before the sync delay (E_ORDER)");
+	EXPECT_EQ(last("scaler_display_timing", 0)->arg[0], 2348u); /* policy plan DH */
+	EXPECT_EQ(last("dpll_set_khz_step", 0)->arg[0], (uint16_t)108830u);
+	EXPECT_EQ(svc_stream.s.h_total, 2348u); /* policy plan: DH 2348, DV 1545 */
+	EXPECT_EQ(svc_stream.s.v_total, 1545u);
+	EXPECT_EQ(svc_stream.s.mvid, 0x3398u); /* spec/video/disp_plan.tsv mvid, tu_eighths 77 */
+	EXPECT_EQ(svc_stream.s.tu_int, 9u);
+	EXPECT_EQ(svc_stream.s.tu_frac, 5u);
+	EXPECT_EQ(last("scaler_frame_sync", 0)->arg[0], 1u);
+	EXPECT_EQ(fake_count("scaler_background"), 0u); /* background still forced in tune */
+	disp_run(EV_TIMER);                             /* clean frames over */
+	EXPECT_EQ(last("scaler_free_run_total", 0)->arg[0], 1611u);
+	EXPECT(fake_find("scaler_watchdog_arm", 0) >= 0, "watchdog armed");
+	EXPECT_EQ(last("scaler_double_buffer", 0)->arg[0], 1u);
+	EXPECT_EQ(last("scaler_background", 0)->arg[0], 0u);
+	EXPECT_EQ(last("k_timer_start", 0)->arg[1], 1000u);
+	EXPECT(posted(SVC_OSD, EV_OSD_SIGNAL, 0u), "the signal-info card");
+	EXPECT_EQ(svc_disp_sync_clocks(),
+		  (uint32_t)last("scaler_sync_delay", 0)->arg[0] |
+			  (uint32_t)last("scaler_sync_delay", 0)->arg[1] << 16);
+	EXPECT(svc_disp_sync_clocks() != 0u, "a delay for the info page");
+}
+
+static void test_loss_and_return(void)
+{
+	uint16_t mark;
+
+	boot_to_active();
+	disp_run(EV_TIMER); /* one quiet monitor pass */
+	EXPECT_EQ(fake_count("scaler_watchdog_disarm"), 1u);
+	mark = fake_calls();
+	disp_run(EV_IN_LOST);
+	EXPECT_EQ(svc_disp_sync_clocks(), 0u); /* no picture, no delay on the info page */
+	EXPECT_EQ(last("scaler_frame_sync", mark)->arg[0], 0u);
+	EXPECT(fake_find("scaler_watchdog_disarm", mark) >= 0, "watchdog off on loss");
+	EXPECT(fake_find("dpll_set_khz_step", mark) < 0, "DPLL kept on loss");
+	EXPECT(fake_find("scaler_display_timing", mark) < 0, "totals kept on loss");
+	mark = fake_calls();
+	disp_run(EV_IN_LOST); /* second loss: nothing */
+	EXPECT_EQ(fake_calls(), mark);
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	publish();
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	EXPECT(fake_find("dpll_set_khz_step", mark) < 0, "fast path: no DPLL change");
+	EXPECT(fake_find("scaler_capture_window", mark) < fake_find("scaler_faults_clear", mark),
+	       "return after a loss: capture again before the tune");
+	EXPECT(fake_find("scaler_capture_window", mark) >= 0, "return after a loss: scaler set-up");
+	EXPECT(fake_find("scaler_display_timing", mark) >= 0, "return after a loss: totals again");
+	EXPECT_EQ(last("scaler_frame_sync", mark)->arg[0], 1u);
+	disp_run(EV_TIMER);
+	EXPECT_EQ(last("scaler_background", mark)->arg[0], 0u);
+}
+
+/*
+ * ACTIVE -> lost -> the same timing back (V total one line off) ->
+ * ACTIVE: fast path, the tune clears the faults before its clean frames, clean frames show the
+ * picture and arm the receiver's fault triggers (the return
+ * stayed in DS_HOLD E_FIFO on the bench)
+ */
+static void test_return_faults_cleared(void)
+{
+	uint16_t mark;
+
+	boot_to_active();
+	disp_run(EV_IN_LOST);
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	publish();
+	mark = fake_calls();
+	disp_run(EV_IN_TIMING);
+	EXPECT(fake_find("dpll_set_khz_step", mark) < 0, "return: no DPLL write");
+	EXPECT(fake_find("scaler_capture_window", mark) >= 0, "return: scaler set-up again");
+	EXPECT(fake_find("scaler_faults_clear", mark) >= 0, "return: faults cleared");
+	EXPECT(fake_find("scaler_faults_clear", mark) > fake_find("scaler_frame_sync", mark),
+	       "faults cleared after frame sync on");
+	disp_run(EV_TIMER); /* clean frames, scaler_faults() = 0 */
+	EXPECT(fake_find("scaler_watchdog_arm", mark) >= 0, "return: shown");
+	EXPECT_EQ(last("scaler_background", mark)->arg[0], 0u);
+	EXPECT_EQ(last("k_post", mark)->arg[1], EV_DISP_ARMED);
+}
+
+/* a loss while the panel still applies a new stream: the return plans and sends the stream again */
+static void test_lost_in_stream(void)
+{
+	uint16_t mark;
+
+	fake_reset();
+	disp_run(EV_START);
+	publish();
+	disp_run(EV_IN_TIMING); /* DS_STREAM: no answer yet */
+	disp_run(EV_IN_LOST);
+	mark = fake_calls();
+	disp_run(EV_IN_TIMING);
+	EXPECT(fake_find("dpll_set_khz_step", mark) >= 0, "loss in DS_STREAM: full plan again");
+	EXPECT_EQ(last("k_post", mark)->arg[1], EV_DISP_STREAM);
+}
+
+/* a return one V line off is a new plan, never the stored one */
+static void test_return_vtotal_new_plan(void)
+{
+	uint16_t mark;
+
+	boot_to_active();
+	disp_run(EV_IN_LOST);
+	publish();
+	svc_in.t.v_total = T_V_TOTAL + 1u;
+	mark = fake_calls();
+	disp_run(EV_IN_TIMING);
+	EXPECT(fake_find("scaler_capture_window", mark) >= 0, "V total +1: full set-up");
+}
+
+static void test_failures(void)
+{
+	uint16_t mark;
+
+	/* DPLL refuses the clock: background stays, no frame sync */
+	fake_reset();
+	fake_script("dpll_set_khz_step", (const uint16_t[]){ STEP_FAIL }, 1u);
+	disp_run(EV_START);
+	publish();
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	EXPECT(last("scaler_frame_sync", 0)->arg[0] == 0u, "no frame sync without the clock");
+	/* faults in the clean frames: back to black */
+	fake_reset();
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	fake_script("scaler_faults", one, 1u);
+	disp_run(EV_START);
+	publish();
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	mark = fake_calls();
+	disp_run(EV_TIMER);
+	EXPECT_EQ(last("scaler_frame_sync", mark)->arg[0], 0u);
+	EXPECT_EQ(fake_count("scaler_background"), 0u);
+	/*
+	 * another size: the policy (Auto aspect) places it into a window of its own width, a window
+	 * path: the same scaling verb with every axis bypassed, line buffer = input width
+	 */
+	fake_reset();
+	disp_run(EV_START);
+	publish();
+	svc_in.t.h_active = T_H_ACTIVE / 2u;
+	svc_in.w.h_end = T_H_START + T_H_ACTIVE / 2u - 1u;
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	EXPECT(fake_find("scaler_scaling", 0) >= 0, "scaled plan, scaling written");
+	EXPECT_EQ(last("scaler_scaling", 0)->arg[0], T_H_ACTIVE / 2u);
+	EXPECT(bypass_since(0), "window plan, passes bypassed");
+	/* boot requests are answered with EV_STEP to the panel */
+	fake_reset();
+	disp_run(EV_DISP_BOOT_TIMING);
+	EXPECT_EQ(last("k_post", 0)->arg[0], SVC_PANEL);
+	EXPECT_EQ(last("k_post", 0)->arg[1], EV_STEP);
+}
+
+static void test_trip(void)
+{
+	uint16_t mark;
+
+	boot_to_active();
+	fake_script("scaler_watchdog_tripped", one, 1u);
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	mark = fake_calls();
+	disp_run(EV_TIMER);
+	EXPECT_EQ(last("scaler_frame_sync", mark)->arg[0], 1u); /* re-tune at the same plan */
+	EXPECT(fake_find("dpll_set_khz_step", mark) < 0, "trip: no DPLL change");
+	disp_run(EV_TIMER); /* clean frames over: the picture again */
+	EXPECT_EQ(last("scaler_background", mark)->arg[0], 0u);
+	EXPECT(!posted(SVC_OSD, EV_OSD_SIGNAL, mark), "a tune re-show shows no signal card");
+	EXPECT(posted(SVC_OSD, EV_OSD_PARK, mark), "a trip: the OSD overlay on again");
+}
+
+/* F2: a failed tune after a trip is tried again on the timer; a real loss stops the retries */
+static void test_hold_retry(void)
+{
+	uint16_t mark;
+
+	boot_to_active();
+	fake_script("scaler_watchdog_tripped", one, 1u);
+	disp_run(EV_TIMER); /* trip: tune */
+	disp_run(EV_TIMER); /* no DVS (input off, TMDS kept): HOLD */
+	EXPECT_EQ(last("scaler_frame_sync", 0)->arg[0], 0u);
+	EXPECT_EQ(last("k_timer_start", 0)->arg[1], 500u);
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	mark = fake_calls();
+	disp_run(EV_TIMER); /* retry: tune again */
+	EXPECT_EQ(last("scaler_frame_sync", mark)->arg[0], 1u);
+	EXPECT(fake_find("scaler_capture_window", mark) < 0, "retry without a loss: no set-up");
+	disp_run(EV_TIMER); /* clean frames: shown */
+	EXPECT(fake_find("k_post", mark) >= 0, "shown: posts");
+	/* EV_DISP_SHOW to the panel, then EV_DISP_ARMED to the receiver (fault triggers on) */
+	EXPECT_EQ(last("k_post", mark)->arg[0], SVC_HDMI);
+	EXPECT_EQ(last("k_post", mark)->arg[1], EV_DISP_ARMED);
+	/* a real loss in the retry hold: no more tunes */
+	boot_to_active();
+	fake_script("scaler_watchdog_tripped", one, 1u);
+	disp_run(EV_TIMER);
+	disp_run(EV_TIMER);
+	disp_run(EV_IN_LOST);
+	mark = fake_calls();
+	disp_run(EV_TIMER);
+	EXPECT(fake_find("scaler_frame_sync", mark) < 0, "loss: no retry");
+}
+
+/*
+ * H7: a FIFO fault in the clean frames holds, and the hold retry writes the scaler set-up again
+ * before its tune, without a DPLL write (retries without the set-up
+ * never showed a picture at N60)
+ */
+static void test_fifo_retry(void)
+{
+	uint16_t mark;
+
+	boot_to_active();
+	fake_script("scaler_watchdog_tripped", (const uint16_t[]){ 1u, 0u }, 2u);
+	fake_script("scaler_faults", (const uint16_t[]){ 0u, 1u, 0u }, 3u);
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u, 0u, 1u }, 4u);
+	disp_run(EV_TIMER); /* trip: tune */
+	disp_run(EV_TIMER); /* FIFO fault in the clean frames: HOLD */
+	EXPECT_EQ(last("scaler_frame_sync", 0)->arg[0], 0u);
+	mark = fake_calls();
+	disp_run(EV_TIMER); /* retry */
+	EXPECT(fake_find("scaler_capture_window", mark) >= 0, "FIFO retry: scaler set-up again");
+	EXPECT(fake_find("scaler_capture_window", mark) < fake_find("scaler_frame_sync", mark),
+	       "FIFO retry: set-up before the tune");
+	EXPECT(fake_find("dpll_set_khz_step", mark) < 0, "FIFO retry: no DPLL write");
+	disp_run(EV_TIMER); /* clean frames: shown */
+	EXPECT(fake_find("scaler_watchdog_arm", mark) >= 0, "FIFO retry: shown");
+}
+
+/* the panel refuses the stream, or does not answer: black, no frame sync, no tune timer */
+static void test_stream_refused(void)
+{
+	fake_reset();
+	disp_run(EV_START);
+	publish();
+	disp_run(EV_IN_TIMING);
+	EXPECT_EQ(last("k_post", 0)->arg[1], EV_DISP_STREAM);
+	EXPECT_EQ(last("k_timer_start", 0)->arg[1], 20u);
+	svc_stream.err = E_STREAM;
+	disp_run(EV_PNL_STREAM_OK);
+	EXPECT_EQ(last("scaler_frame_sync", 0)->arg[0], 0u);
+	fake_reset();
+	disp_run(EV_START);
+	publish();
+	disp_run(EV_IN_TIMING);
+	disp_run(EV_TIMER); /* 20 ms over, err still E_STREAM */
+	EXPECT_EQ(last("scaler_frame_sync", 0)->arg[0], 0u);
+	disp_run(EV_PNL_STREAM_OK); /* a late answer in DS_HOLD: nothing */
+	EXPECT_EQ(fake_count("scaler_background"), 0u);
+}
+
+/*
+ * the panel refused the stream (its video not up yet: a C5 03 with the source on, or a cold boot
+ * that measured the input first); EV_PNL_VIDEO posts the held plan's stream, its set-up kept (no
+ * decision, scaler or DPLL write), and the picture comes; outside an
+ * E_STREAM hold the event does nothing
+ */
+static void test_stream_refused_video(void)
+{
+	uint16_t mark;
+
+	fake_reset();
+	disp_run(EV_START);
+	publish();
+	disp_run(EV_PNL_VIDEO); /* free run: nothing */
+	EXPECT(fake_find("k_post", 0) < 0, "video in free run: no stream");
+	disp_run(EV_IN_TIMING);
+	svc_stream.err = E_STREAM;
+	disp_run(EV_PNL_STREAM_OK); /* refused: DS_HOLD E_STREAM */
+	mark = fake_calls();
+	disp_run(EV_PNL_VIDEO);
+	EXPECT_EQ(last("k_post", mark)->arg[1], EV_DISP_STREAM);
+	EXPECT(fake_find("scaler_watchdog_disarm", mark) < 0, "video: no set-up park");
+	EXPECT(fake_find("dpll_set_khz_step", mark) < 0, "video: the held clock");
+	EXPECT(fake_find("scaler_display_timing", mark) < 0, "video: the held set-up");
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	stream_ok();
+	EXPECT_EQ(last("scaler_frame_sync", mark)->arg[0], 1u);
+	disp_run(EV_TIMER); /* clean frames: shown */
+	EXPECT(fake_find("scaler_watchdog_arm", mark) >= 0, "video: shown");
+	mark = fake_calls();
+	disp_run(EV_PNL_VIDEO); /* active: nothing */
+	EXPECT(fake_find("k_post", mark) < 0, "video in ACTIVE: no stream");
+}
+
+/*
+ * the stream wait ran out before the panel answered: a late EV_PNL_STREAM_OK
+ * that took the stream sets the plan up again; a late refusal does not
+ */
+static void test_stream_late_ok(void)
+{
+	uint16_t mark;
+
+	fake_reset();
+	disp_run(EV_START);
+	publish();
+	disp_run(EV_IN_TIMING);
+	disp_run(EV_TIMER); /* no answer in DISP_STREAM_MS: DS_HOLD E_STREAM */
+	mark = fake_calls();
+	svc_stream.err = E_STREAM;
+	disp_run(EV_PNL_STREAM_OK); /* late refusal: still held */
+	EXPECT(fake_find("k_post", mark) < 0, "late refusal: no stream");
+	svc_stream.err = E_OK;
+	disp_run(EV_PNL_STREAM_OK); /* late acceptance: the held plan's stream again */
+	EXPECT_EQ(last("k_post", mark)->arg[1], EV_DISP_STREAM);
+	EXPECT(fake_find("dpll_set_khz_step", mark) < 0, "late ok: the held clock");
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	stream_ok();
+	EXPECT_EQ(last("scaler_frame_sync", mark)->arg[0], 1u);
+	disp_run(EV_TIMER);
+	EXPECT(fake_find("scaler_watchdog_arm", mark) >= 0, "late ok: shown");
+	mark = fake_calls();
+	disp_run(EV_PNL_STREAM_OK); /* active: nothing */
+	EXPECT(fake_find("k_post", mark) < 0, "stream ok in ACTIVE: no stream");
+}
+
+/*
+ * a panel bring-up (boot timing and clock) between the refusal and the video wrote the display
+ * free run and the panel clock over the held set-up: the whole plan again (decision, set-up,
+ * plan clock), then the stream
+ */
+static void test_stream_refused_bringup(void)
+{
+	uint16_t mark;
+
+	fake_reset();
+	disp_run(EV_START);
+	publish();
+	disp_run(EV_IN_TIMING);
+	svc_stream.err = E_STREAM;
+	disp_run(EV_PNL_STREAM_OK); /* refused: DS_HOLD E_STREAM */
+	disp_run(EV_DISP_BOOT_TIMING);
+	disp_run(EV_DISP_BOOT_CLOCK);
+	mark = fake_calls();
+	disp_run(EV_PNL_VIDEO);
+	EXPECT(fake_find("scaler_display_timing", mark) >= 0, "bring-up: set-up again");
+	EXPECT(fake_find("dpll_set_khz_step", mark) >= 0, "bring-up: plan clock again");
+	EXPECT_EQ(last("k_post", mark)->arg[1], EV_DISP_STREAM);
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	stream_ok();
+	disp_run(EV_TIMER);
+	EXPECT(fake_find("scaler_watchdog_arm", mark) >= 0, "bring-up: shown");
+}
+
+/* glitch: park only, then the stored plan again without a DPLL, stream or PHY write */
+static void test_glitch(void)
+{
+	uint16_t mark;
+
+	boot_to_active();
+	mark = fake_calls();
+	disp_run(EV_IN_GLITCH);
+	EXPECT_EQ(last("scaler_frame_sync", mark)->arg[0], 0u);
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	disp_run(EV_IN_RESUME);
+	EXPECT_EQ(last("scaler_frame_sync", mark)->arg[0], 1u);
+	disp_run(EV_TIMER);
+	EXPECT_EQ(last("scaler_background", mark)->arg[0], 0u);
+	EXPECT(fake_find("dpll_set_khz_step", mark) < 0, "glitch: no DPLL write");
+	EXPECT(fake_find("scaler_capture_window", mark) < 0, "glitch: no geometry write");
+	EXPECT(fake_find("hdmirx_phy_lock_begin", mark) < 0, "glitch: no PHY write");
+	EXPECT(fake_find("scaler_display_timing", mark) < 0, "glitch: no totals write");
+	EXPECT(!posted(SVC_OSD, EV_OSD_SIGNAL, mark), "a glitch return shows no signal card");
+	EXPECT(posted(SVC_OSD, EV_OSD_PARK, mark), "a glitch: the OSD overlay on again");
+}
+
+/* one EV_IN_AVMUTE of svc_hdmi: the source AV mute is now @on */
+static void avmute(bool on)
+{
+	svc_in.avmute = on;
+	disp_run(EV_IN_AVMUTE);
+}
+
+/* the glitch return of test_glitch(): park, resume, clean frames over */
+static void park_and_resume(void)
+{
+	disp_run(EV_IN_GLITCH);
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	disp_run(EV_IN_RESUME);
+	disp_run(EV_TIMER);
+}
+
+/*
+ * AV mute over a park / resume: the returning picture keeps the background forced while the
+ * mute is on (svc_in.avmute), a mute end while parked or in the tune releases it at the show,
+ * and a mute that starts in the tune is not lost
+ */
+static void test_avmute_park(void)
+{
+	uint16_t mark;
+
+	boot_to_active();
+	mark = fake_calls();
+	avmute(true);
+	EXPECT_EQ(last("scaler_background", mark)->arg[0], 1u);
+	EXPECT(fake_find("scaler_frame_sync", mark) < 0, "AV mute: background only");
+	mark = fake_calls();
+	park_and_resume();
+	EXPECT_EQ(last("scaler_frame_sync", mark)->arg[0], 1u);
+	EXPECT_EQ(last("scaler_background", mark)->arg[0], 1u); /* still muted: kept black */
+	mark = fake_calls();
+	avmute(false);
+	EXPECT_EQ(last("scaler_background", mark)->arg[0], 0u);
+
+	avmute(true); /* mute, then it ends while the picture is parked */
+	disp_run(EV_IN_GLITCH);
+	mark = fake_calls();
+	avmute(false);
+	EXPECT_EQ(fake_calls(), mark); /* parked: nothing written */
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	disp_run(EV_IN_RESUME);
+	avmute(true); /* starts in the tune: the show takes it */
+	EXPECT(fake_find("scaler_background", mark) < 0, "tune: no background write");
+	disp_run(EV_TIMER);
+	EXPECT_EQ(last("scaler_background", mark)->arg[0], 1u);
+
+	mark = fake_calls(); /* level-2 re-set while muted: park and return, mute kept */
+	disp_run(EV_IN_QUIET);
+	EXPECT_EQ(last("scaler_frame_sync", mark)->arg[0], 0u);
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	disp_run(EV_IN_SHOW);
+	disp_run(EV_TIMER);
+	EXPECT_EQ(last("scaler_background", mark)->arg[0], 1u);
+
+	disp_run(EV_IN_GLITCH); /* mute ends while parked: the show releases it */
+	avmute(false);
+	mark = fake_calls();
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	disp_run(EV_IN_RESUME);
+	disp_run(EV_TIMER);
+	EXPECT_EQ(last("scaler_background", mark)->arg[0], 0u);
+}
+
+/* N30 -> N60: same totals, other line rate = stream update with the DPLL in place */
+static void test_rate_change(void)
+{
+	uint16_t mark;
+
+	boot_to_active();
+	disp_run(EV_IN_LOST);
+	mark = fake_calls();
+	publish();
+	svc_in.t.h_period = T_H_PERIOD_N60;
+	svc_in.t.pixel_khz = 2u * T_PCLK_KHZ;
+	disp_run(EV_IN_TIMING);
+	EXPECT(fake_find("dpll_set_khz_step", mark) >= 0, "rate change: DPLL in place");
+	EXPECT(fake_find("scaler_capture_window", mark) >= 0, "rate change: new set-up");
+}
+
+/* the reference decision of grid mode @id at aspect Auto (tests/host/policy_vectors.h) */
+static const struct policy_vector *grid_mode(const char *id)
+{
+	size_t i;
+
+	for (i = 0u; i < ARRAY_SIZE(policy_vectors); i++) {
+		if (strcmp(policy_vectors[i].id, id) == 0 &&
+		    policy_vectors[i].aspect == POLICY_ASPECT_AUTO)
+			return &policy_vectors[i];
+	}
+	EXPECT(0, "grid row %s missing", id);
+	return &policy_vectors[0];
+}
+
+/* svc_hdmi's part for a grid mode: its totals and clock, the window at the N30 start */
+static void publish_mode(const struct policy_vector *v)
+{
+	publish();
+	svc_in.t.h_total = v->h_total;
+	svc_in.t.v_total = v->v_total;
+	svc_in.t.h_active = v->h_active;
+	svc_in.t.v_active = v->v_active;
+	svc_in.t.pixel_khz = v->pixel_khz;
+	svc_in.w.h_end = T_H_START + v->h_active - 1u;
+	svc_in.w.v_end = T_V_START + v->v_active - 1u;
+}
+
+/* scripted mode change N30 -> N54 -> R50 (policy-OOR: no set-up) -> N30 (gamma, design:mode-policy)
+ */
+static void test_mode_change(void)
+{
+	uint16_t mark;
+
+	boot_to_active();
+	disp_run(EV_IN_LOST);
+	mark = fake_calls();
+	publish_mode(grid_mode("N54"));
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	EXPECT(bypass_since(mark), "N54: 1:1 bypass");
+	EXPECT_EQ(last("scaler_display_timing", mark)->arg[0], grid_mode("N54")->dh);
+	disp_run(EV_IN_LOST);
+	mark = fake_calls();
+	publish_mode(grid_mode("R50"));
+	disp_run(EV_IN_TIMING);
+	EXPECT_EQ(grid_mode("R50")->ret, E_POLICY);
+	EXPECT(fake_find("scaler_capture_window", mark) < 0, "R50: policy-OOR, no set-up");
+	EXPECT(fake_find("dpll_set_khz_step", mark) < 0, "R50: policy-OOR, no DPLL step");
+	disp_run(EV_IN_LOST);
+	mark = fake_calls();
+	publish();
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	EXPECT(bypass_since(mark), "N30 again: 1:1 bypass");
+	EXPECT_EQ(last("scaler_display_timing", mark)->arg[0], grid_mode("N30")->dh);
+}
+
+/* the reference decision of aspect-grid mode @id at setting @aspect (tests/host/aspect_grid.tsv) */
+static const struct policy_vector *aspect_mode(const char *id, uint8_t aspect)
+{
+	size_t i;
+
+	for (i = 0u; i < ARRAY_SIZE(policy_vectors); i++) {
+		if (strcmp(policy_vectors[i].id, id) == 0 && policy_vectors[i].aspect == aspect)
+			return &policy_vectors[i];
+	}
+	EXPECT(0, "aspect row %s / %u missing", id, aspect);
+	return &policy_vectors[0];
+}
+
+/* the newest picture window since @from is the decision's (panel start + window place) */
+static void expect_window(const struct policy_vector *v, uint16_t from)
+{
+	const struct fake_call *c = last("scaler_display_act", from);
+	const struct fake_call *at = last("scaler_display_act_at", from);
+
+	EXPECT(c && at, "a display timing write");
+	if (!c || !at)
+		return;
+	EXPECT_EQ(c->arg[0], v->win_w);
+	EXPECT_EQ(c->arg[1], v->win_h);
+	EXPECT_EQ(at->arg[0], panel.h_start + v->win_x);
+	EXPECT_EQ(at->arg[1], panel.v_start + v->win_y);
+}
+
+/*
+ * the newest expansion write since @from: @on, written between a double-buffer off and the
+ * double buffer on again
+ */
+static void expect_range(uint16_t from, bool on, const char *what)
+{
+	int w = fake_find("colour_csc_expand", from);
+	int i = w;
+	const struct fake_call *off;
+	const struct fake_call *db_on;
+
+	while (i >= 0) { /* the newest write */
+		w = i;
+		i = fake_find("colour_csc_expand", (uint16_t)(w + 1));
+	}
+	EXPECT(w >= 0, "%s: an expansion write", what);
+	if (w < 0)
+		return;
+	EXPECT_EQ(fake_call_at((uint16_t)w)->arg[0], on);
+	off = w > 0 ? fake_call_at((uint16_t)(w - 1)) : NULL;
+	EXPECT(off && strcmp(off->verb, "scaler_double_buffer") == 0 && off->arg[0] == 0u,
+	       "%s: written with the double buffer off", what);
+	i = fake_find("scaler_double_buffer", (uint16_t)(w + 1));
+	db_on = i >= 0 ? fake_call_at((uint16_t)i) : NULL;
+	EXPECT(db_on && db_on->arg[0] == 1u, "%s: the double buffer on again after it", what);
+}
+
+/*
+ * design:range: auto follows the source (svc_in.limited) at each show; limited and full override
+ * it; a setting change while the picture shows is written at once, out of the picture it waits
+ * for the next show; an unknown setting changes nothing
+ */
+static void test_range(void)
+{
+	uint16_t mark;
+
+	svc_in.limited = false;
+	boot_to_active();
+	expect_range(0u, false, "auto, full-range source");
+	mark = fake_calls();
+	EXPECT_EQ(svc_disp_range_set(RANGE_LIMITED), E_OK);
+	expect_range(mark, true, "limited while shown");
+	mark = fake_calls();
+	EXPECT_EQ(svc_disp_range_set(RANGE_SETTING_MAX + 1u), E_ARG);
+	EXPECT_EQ(fake_calls(), mark);
+	EXPECT_EQ(svc_disp_range_set(RANGE_FULL), E_OK);
+	expect_range(mark, false, "full while shown");
+	/* out of the picture: stored, written at the next show (auto, a limited source now) */
+	disp_run(EV_IN_LOST);
+	mark = fake_calls();
+	EXPECT_EQ(svc_disp_range_set(RANGE_AUTO), E_OK);
+	EXPECT(fake_find("colour_csc_expand", mark) < 0, "no write out of the picture");
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	publish();
+	svc_in.limited = true; /* after publish(): it writes the whole record */
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	disp_run(EV_TIMER);
+	EXPECT_EQ(last("scaler_background", mark)->arg[0], 0u); /* shown */
+	expect_range(mark, true, "auto, limited source at the show");
+	mark = fake_calls();
+	EXPECT_EQ(svc_disp_range_set(RANGE_FULL), E_OK);
+	expect_range(mark, false, "full over a limited source");
+	EXPECT_EQ(svc_disp_range_set(RANGE_AUTO), E_OK);
+	svc_in.limited = false;
+}
+
+/* the newest D-dither write since @from: on or off */
+static void expect_dither(uint16_t from, bool on, const char *what)
+{
+	const struct fake_call *c = last("colour_dither", from);
+
+	EXPECT(c, "%s: a dither write", what);
+	if (c)
+		EXPECT_EQ(c->arg[0], on);
+}
+
+/*
+ * design:dither: on at every show by default; off at once in any state, on again at once while
+ * shown and else at the next show; an unknown setting changes nothing
+ */
+static void test_dither(void)
+{
+	uint16_t mark;
+
+	boot_to_active();
+	expect_dither(0u, true, "default at the show");
+	mark = fake_calls();
+	EXPECT_EQ(svc_disp_dither_set(DITHER_SETTING_MAX + 1u), E_ARG);
+	EXPECT_EQ(fake_calls(), mark);
+	EXPECT_EQ(svc_disp_dither_set(DITHER_OFF), E_OK);
+	expect_dither(mark, false, "off while shown");
+	mark = fake_calls();
+	EXPECT_EQ(svc_disp_dither_set(DITHER_ON), E_OK);
+	expect_dither(mark, true, "on while shown");
+	/* out of the picture: off at once, on waits for the show */
+	disp_run(EV_IN_LOST);
+	mark = fake_calls();
+	EXPECT_EQ(svc_disp_dither_set(DITHER_OFF), E_OK);
+	expect_dither(mark, false, "off out of the picture");
+	mark = fake_calls();
+	EXPECT_EQ(svc_disp_dither_set(DITHER_ON), E_OK);
+	EXPECT(fake_find("colour_dither", mark) < 0, "on: no write out of the picture");
+	EXPECT_EQ(svc_disp_dither_set(DITHER_OFF), E_OK);
+	mark = fake_calls();
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	publish();
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	disp_run(EV_TIMER);
+	EXPECT_EQ(last("scaler_background", mark)->arg[0], 0u); /* shown */
+	expect_dither(mark, false, "off kept at the next show");
+	EXPECT_EQ(svc_disp_dither_set(DITHER_ON), E_OK);
+}
+
+/* a shown picture through one aspect change: plan again, no receiver write, no signal card */
+static void aspect_change(uint8_t aspect, const char *id)
+{
+	uint16_t mark = fake_calls();
+
+	EXPECT_EQ(svc_disp_aspect_set(aspect), E_OK);
+	EXPECT(posted(SVC_DISP, EV_DISP_ASPECT, mark), "a new setting posts EV_DISP_ASPECT");
+	disp_run(EV_DISP_ASPECT);
+	EXPECT(posted(SVC_PANEL, EV_DISP_STREAM, mark), "stream update of the new plan");
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	stream_ok();
+	disp_run(EV_TIMER);
+	EXPECT_EQ(last("scaler_background", mark)->arg[0], 0u); /* shown again */
+	expect_window(aspect_mode(id, aspect), mark);
+	EXPECT(fake_find("hdmirx_phy_lock_begin", mark) < 0, "no receiver re-lock");
+	EXPECT(!posted(SVC_OSD, EV_OSD_SIGNAL, mark), "a setting change shows no signal card");
+}
+
+/*
+ * design:aspect: the setting re-plans a shown picture (1080p with V total 1560: Keep aspect
+ * 2048 x 1152 letter box, 1:1 1920 x 1080, Full); an unchanged or unknown id posts nothing; a
+ * change during the set-up or a hold is planned before the picture is shown
+ */
+static void test_aspect(void)
+{
+	const struct policy_vector *v = aspect_mode("A1080c", POLICY_ASPECT_AUTO);
+	const struct policy_vector *b = aspect_mode("A1080b", POLICY_ASPECT_AUTO);
+	uint16_t mark;
+
+	boot_to_active();
+	EXPECT_EQ(svc_disp_aspect(), POLICY_ASPECT_DEFAULT);
+	disp_run(EV_IN_LOST);
+	mark = fake_calls();
+	publish_mode(v);
+	disp_run(EV_IN_TIMING);
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	stream_ok();
+	disp_run(EV_TIMER);
+	expect_window(v, mark);
+	aspect_change(POLICY_ASPECT_NATIVE, "A1080c");
+	aspect_change(POLICY_ASPECT_FULL, "A1080c");
+	mark = fake_calls();
+	EXPECT_EQ(svc_disp_aspect_set(POLICY_ASPECT_FULL), E_OK);
+	EXPECT(!posted(SVC_DISP, EV_DISP_ASPECT, mark), "the same setting posts nothing");
+	EXPECT_EQ(svc_disp_aspect_set(POLICY_ASPECT_COUNT), E_ARG);
+	EXPECT_EQ(svc_disp_aspect(), POLICY_ASPECT_FULL);
+	EXPECT(!posted(SVC_DISP, EV_DISP_ASPECT, mark), "an unknown setting posts nothing");
+	/* a change while the panel writes the stream of another timing: that plan is never shown */
+	disp_run(EV_IN_LOST);
+	publish_mode(b);
+	disp_run(EV_IN_TIMING); /* DS_STREAM: no answer yet */
+	EXPECT_EQ(svc_disp_aspect_set(POLICY_ASPECT_AUTO), E_OK);
+	disp_run(EV_DISP_ASPECT);
+	mark = fake_calls();
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	stream_ok();
+	disp_run(EV_TIMER); /* the show plans again instead */
+	EXPECT(posted(SVC_PANEL, EV_DISP_STREAM, mark), "planned again before the show");
+	EXPECT(fake_find("scaler_watchdog_arm", mark) < 0, "the old plan is not shown");
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	stream_ok();
+	disp_run(EV_TIMER);
+	expect_window(b, mark);
+	/* a change in a hold: the return of the same timing is not the fast path */
+	disp_run(EV_IN_LOST);
+	EXPECT_EQ(svc_disp_aspect_set(POLICY_ASPECT_NATIVE), E_OK);
+	disp_run(EV_DISP_ASPECT);
+	mark = fake_calls();
+	disp_run(EV_IN_TIMING);
+	EXPECT(posted(SVC_PANEL, EV_DISP_STREAM, mark), "a new set-up, not the fast path");
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	stream_ok();
+	disp_run(EV_TIMER);
+	expect_window(aspect_mode("A1080b", POLICY_ASPECT_NATIVE), mark);
+	/* the AVI picture aspect changed in a hold: not the fast path either; then back to none */
+	disp_run(EV_IN_LOST);
+	svc_in.pic_aspect = POLICY_PIC_4_3;
+	mark = fake_calls();
+	disp_run(EV_IN_TIMING);
+	EXPECT(posted(SVC_PANEL, EV_DISP_STREAM, mark), "a new picture aspect: a stream update");
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	stream_ok();
+	disp_run(EV_TIMER);
+	disp_run(EV_IN_LOST);
+	svc_in.pic_aspect = POLICY_PIC_NONE;
+	mark = fake_calls();
+	disp_run(EV_IN_TIMING);
+	EXPECT(posted(SVC_PANEL, EV_DISP_STREAM, mark),
+	       "picture aspect none again: a stream update");
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	stream_ok();
+	disp_run(EV_TIMER);
+	expect_window(aspect_mode("A1080b", POLICY_ASPECT_NATIVE), mark);
+	/* a plan that failed under one setting is made again at the next one (no new timing comes)
+	 */
+	fake_script("dpll_set_khz_step", (const uint16_t[]){ STEP_DONE + 1u }, 1u);
+	EXPECT_EQ(svc_disp_aspect_set(POLICY_ASPECT_FULL), E_OK);
+	disp_run(EV_DISP_ASPECT);
+	mark = fake_calls();
+	EXPECT_EQ(svc_disp_aspect_set(POLICY_ASPECT_AUTO), E_OK);
+	disp_run(EV_DISP_ASPECT);
+	EXPECT(fake_find("scaler_capture_window", mark) >= 0, "the failed plan is made again");
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	stream_ok();
+	disp_run(EV_TIMER);
+	expect_window(aspect_mode("A1080b", POLICY_ASPECT_AUTO), mark);
+}
+
+/* the region counts of an N30 frame whose display clock runs @ppm fast against the target */
+static void fine_counts(double ppm)
+{
+	const double in_region = (T_V_ACTIVE - 1.0) * T_H_TOTAL + T_H_ACTIVE;
+	const double in_frame = (double)T_V_TOTAL * T_H_TOTAL;
+	/* the policy plan at N30: DH 2348, DV = the input V total, window = the input size */
+	const double d_region = (T_V_ACTIVE - 1.0) * 2348.0 + T_H_ACTIVE;
+	const double d_frame = (double)T_V_TOTAL * 2348.0 - DISP_TUNE_LAST_SHORT;
+
+	fake_region_count[0] = 3000000u;
+	fake_region_count[1] = (uint32_t)(3000000.0 * (d_region / d_frame) /
+						  (in_region / in_frame) / (1.0 + ppm / 1e6) +
+					  0.5);
+}
+
+/*
+ * a new plan: frame sync on, the region counts over two input frames + slack, read, the code steps
+ * of lib/disp_tune applied with dpll_trim() before the clean frames; the same steps as the math
+ * with the plan's geometry (a field of the wrong plan value changes them); once per DPLL code: a
+ * return after a loss and a glitch return run no counts, a refused read keeps the code
+ */
+static void test_fine_tune(void)
+{
+	struct disp_tune_in in;
+	int16_t want = 0;
+	uint16_t mark;
+	int16_t got;
+
+	fake_reset();
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	fine_counts(300.0);
+	disp_run(EV_START);
+	publish();
+	disp_run(EV_IN_TIMING);
+	svc_stream.err = E_OK;
+	disp_run(EV_PNL_STREAM_OK);
+	EXPECT(fake_find("measure_region_start", 0) > fake_find("scaler_frame_sync", 0),
+	       "counts start after frame sync on");
+	EXPECT(fake_find("scaler_faults_clear", 0) < 0, "no clean-frame wait during the counts");
+	/* N30: 1000 x 2128 x 1545 / 98633 kHz = 33.4 ms -> 34 ms; 2 frames + 1 of slack */
+	EXPECT_EQ(last("k_timer_start", 0)->arg[1], 34u * 3u);
+	mark = fake_calls();
+	disp_run(EV_TIMER);
+	memset(&in, 0, sizeof(in));
+	in.count_in = fake_region_count[0];
+	in.count_disp = fake_region_count[1];
+	in.in_h_total = T_H_TOTAL;
+	in.in_v_total = T_V_TOTAL;
+	in.in_h_active = T_H_ACTIVE;
+	in.in_v_active = T_V_ACTIVE;
+	in.dh_total = 2348u;
+	in.dv_total = T_V_TOTAL;
+	in.win_w = T_H_ACTIVE;
+	in.win_h = T_V_ACTIVE;
+	in.code = 0u; /* dpll_code() of the fake */
+	EXPECT_EQ(disp_tune_steps(&in, &want), E_OK);
+	EXPECT(want < 0, "300 ppm fast: steps down (%d)", want);
+	EXPECT(fake_find("measure_region_read", mark) >= 0, "counts read");
+	EXPECT(fake_find("dpll_trim", mark) > fake_find("measure_region_read", mark),
+	       "trim after the read");
+	got = fake_find("dpll_trim", mark) >= 0 ? (int16_t)last("dpll_trim", mark)->arg[0] : 0;
+	EXPECT_EQ(got, want);
+	EXPECT(fake_find("scaler_faults_clear", mark) > fake_find("dpll_trim", mark),
+	       "clean frames after the trim");
+	disp_run(EV_TIMER); /* clean frames: shown */
+	EXPECT(fake_find("scaler_watchdog_arm", mark) >= 0, "shown after the fine tune");
+
+	/* a return after a loss (same plan, no DPLL write): no counts */
+	disp_run(EV_IN_LOST);
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	publish();
+	mark = fake_calls();
+	disp_run(EV_IN_TIMING);
+	EXPECT(fake_find("measure_region_start", mark) < 0, "return: no fine tune");
+	disp_run(EV_TIMER);
+	/* a glitch return: no counts */
+	disp_run(EV_IN_GLITCH);
+	mark = fake_calls();
+	disp_run(EV_IN_RESUME);
+	EXPECT(fake_find("measure_region_start", mark) < 0, "glitch return: no fine tune");
+
+	/* a new plan whose counts are refused: no trim, the clean frames follow */
+	fake_reset();
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	fake_script("measure_region_read", (const uint16_t[]){ E_MEAS }, 1u);
+	disp_run(EV_START);
+	publish();
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	EXPECT(fake_find("measure_region_read", 0) >= 0, "refused: counts read");
+	EXPECT(fake_find("dpll_trim", 0) < 0, "refused read: no trim");
+	EXPECT(fake_find("scaler_faults_clear", 0) >= 0, "refused read: clean frames");
+	/* counts of other units (display count half the input): the math refuses, no trim */
+	fake_reset();
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	fake_region_count[0] = 0x162C41u; /* pair */
+	fake_region_count[1] = 0x0B15DAu;
+	disp_run(EV_START);
+	publish();
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	EXPECT(fake_find("dpll_trim", 0) < 0, "half count: no trim");
+}
+
+/*
+ * the decision runs in steps (design:mode-policy cost): nothing is written before its end; a loss
+ * in between ends it; a new timing, a new aspect setting or another decision in the work arena
+ * (svc_dp in DP builds, the updater) starts it again, with the same plan at the end
+ */
+static void test_plan_steps(void)
+{
+	uint16_t mark;
+	uint8_t steps = 0u;
+	uint8_t passes;
+	struct policy_in in = { T_PCLK_KHZ, T_H_TOTAL, T_V_TOTAL, T_H_ACTIVE, T_V_ACTIVE,
+				1u,         false,     false,     0u };
+	struct policy_panel pan = { 640u, 480u, 10u };
+	struct mode_decision d;
+
+	fake_reset();
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	disp_run(EV_START);
+	publish();
+	fake_plan_due = false;
+	svc_disp_run(EV_IN_TIMING);
+	EXPECT(fake_plan_due, "the first step posted");
+	EXPECT_EQ(fake_find("scaler_capture_window", 0), -1);
+	while (fake_plan_due && steps < 100u) {
+		fake_plan_due = false;
+		svc_disp_run(EV_DISP_PLAN);
+		steps++;
+	}
+	EXPECT(steps > 2u && steps < 100u, "a few steps (%u)", steps);
+	EXPECT(fake_find("scaler_capture_window", 0) >= 0, "set-up after the last step");
+
+	/*
+	 * after the decision's end the plan, the sync delay and the set-up, each a pass of its
+	 * own: a foreign write into the decision's values after its end starts nothing again
+	 * (three passes left); the plan and the delay are kept outside the arena, so another arena
+	 * user before the set-up changes nothing
+	 */
+	fake_reset();
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	disp_run(EV_START);
+	publish();
+	fake_plan_due = false;
+	svc_disp_run(EV_IN_TIMING);
+	for (passes = 3u; passes < steps; passes++) {
+		fake_plan_due = false;
+		svc_disp_run(EV_DISP_PLAN);
+	}
+	work_arena.bytes[sizeof(struct long_div) + 7u] ^= 0x5Au;
+	EXPECT(fake_plan_due, "the plan pass posted");
+	fake_plan_due = false;
+	svc_disp_run(EV_DISP_PLAN);
+	EXPECT(fake_plan_due, "the sync delay pass posted");
+	mark = fake_calls();
+	fake_plan_due = false;
+	svc_disp_run(EV_DISP_PLAN);
+	EXPECT(fake_plan_due, "the set-up pass posted");
+	/* the delay is worked out only: no register write */
+	EXPECT_EQ(fake_find("scaler_sync_delay", mark), -1);
+	EXPECT_EQ(fake_find("scaler_capture_window", 0), -1);
+	(void)mode_policy_decide(&in, POLICY_ASPECT_FULL, &pan, &d);
+	mark = fake_calls();
+	fake_plan_due = false;
+	svc_disp_run(EV_DISP_PLAN);
+	EXPECT(!fake_plan_due, "no pass after the set-up");
+	EXPECT(fake_find("scaler_capture_window", mark) >= 0, "set-up in the last pass");
+	stream_ok();
+	EXPECT_EQ(last("scaler_display_timing", 0)->arg[0], 2348u);
+	EXPECT_EQ(svc_stream.s.v_total, 1545u);
+
+	/* a loss between the plan and its set-up: no set-up, the return plans again */
+	fake_reset();
+	disp_run(EV_START);
+	publish();
+	fake_plan_due = false;
+	svc_disp_run(EV_IN_TIMING);
+	for (passes = 1u; passes < steps; passes++) {
+		fake_plan_due = false;
+		svc_disp_run(EV_DISP_PLAN);
+	}
+	svc_disp_run(EV_IN_LOST);
+	mark = fake_calls();
+	fake_plan_due = false;
+	disp_run(EV_DISP_PLAN);
+	EXPECT_EQ(fake_find("scaler_capture_window", mark), -1);
+	fake_plan_due = false;
+	svc_disp_run(EV_IN_TIMING);
+	EXPECT(fake_plan_due, "a new decision after the loss");
+	disp_run(EV_DISP_PLAN);
+	stream_ok();
+	EXPECT_EQ(last("scaler_display_timing", 0)->arg[0], 2348u);
+
+	/* a loss between two steps: the next step does nothing, the return plans again */
+	fake_reset();
+	disp_run(EV_START);
+	publish();
+	fake_plan_due = false;
+	svc_disp_run(EV_IN_TIMING);
+	svc_disp_run(EV_IN_LOST);
+	mark = fake_calls();
+	disp_run(EV_DISP_PLAN);
+	EXPECT_EQ(fake_find("scaler_capture_window", mark), -1);
+	EXPECT(!fake_plan_due, "no step after the loss");
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	EXPECT_EQ(last("scaler_display_timing", 0)->arg[0], 2348u);
+
+	/* another decision in the arena between two steps: started again, the same plan; then a
+	 * foreign write into the arena the same
+	 */
+	fake_reset();
+	disp_run(EV_START);
+	publish();
+	fake_plan_due = false;
+	svc_disp_run(EV_IN_TIMING);
+	fake_plan_due = false;
+	svc_disp_run(EV_DISP_PLAN);
+	(void)mode_policy_decide(&in, POLICY_ASPECT_FULL, &pan, &d);
+	mark = fake_calls();
+	disp_run(EV_DISP_PLAN);
+	stream_ok();
+	EXPECT(fake_find("scaler_capture_window", mark) >= 0, "set-up after the new start");
+	EXPECT_EQ(last("scaler_display_timing", 0)->arg[0], 2348u);
+	EXPECT_EQ(svc_stream.s.v_total, 1545u);
+	fake_reset();
+	disp_run(EV_START);
+	publish();
+	fake_plan_due = false;
+	svc_disp_run(EV_IN_TIMING);
+	fake_plan_due = false;
+	svc_disp_run(EV_DISP_PLAN);
+	/* a value of the decision (the long division operands before them are scratch) */
+	work_arena.bytes[sizeof(struct long_div) + 7u] ^= 0x5Au;
+	disp_run(EV_DISP_PLAN);
+	stream_ok();
+	EXPECT_EQ(last("scaler_display_timing", 0)->arg[0], 2348u);
+	EXPECT_EQ(svc_stream.s.v_total, 1545u);
+
+	/* a new setting between two steps: the decision starts again with it */
+	fake_reset();
+	disp_run(EV_START);
+	publish();
+	fake_plan_due = false;
+	svc_disp_run(EV_IN_TIMING);
+	EXPECT_EQ(svc_disp_aspect_set(POLICY_ASPECT_FULL), E_OK);
+	EXPECT(posted(SVC_DISP, EV_DISP_ASPECT, 0u), "aspect event");
+	disp_run(EV_DISP_ASPECT);
+	stream_ok();
+	EXPECT(fake_find("scaler_capture_window", 0) >= 0, "set-up with the new setting");
+	EXPECT_EQ(svc_disp_aspect_set(POLICY_ASPECT_DEFAULT), E_OK);
+	disp_run(EV_DISP_ASPECT);
+}
+
+int main(void)
+{
+	/* design:aspect: no EV_START reaches the service at boot, the cleared memory is the default
+	 */
+	EXPECT_EQ(svc_disp_aspect(), POLICY_ASPECT_DEFAULT);
+	test_loss_and_return();
+	test_return_faults_cleared();
+	test_lost_in_stream();
+	test_return_vtotal_new_plan();
+	test_failures();
+	test_trip();
+	test_hold_retry();
+	test_fifo_retry();
+	test_stream_refused();
+	test_stream_refused_video();
+	test_stream_late_ok();
+	test_stream_refused_bringup();
+	test_glitch();
+	test_avmute_park();
+	test_rate_change();
+	test_mode_change();
+	test_aspect();
+	test_range();
+	test_dither();
+	test_fine_tune();
+	test_plan_steps();
+	return expect_summary("svc_disp");
+}

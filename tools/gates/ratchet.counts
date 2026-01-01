@@ -1,0 +1,3 @@
+# Ratchet counts per file (tools/gates/gate_ratchet.py): a count may only go down; a file not listed
+# has 0 everywhere. Rewrite with: tools/gates/gate_ratchet.py . --write
+file	rawreg	ifbody	regcalls	chipinc
