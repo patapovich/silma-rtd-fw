@@ -1,0 +1,78 @@
+# Silma OSD pages (style v2), English. kind: title, item (a setting), line (read-only fact), hint (key help).
+# vkind: number (digits = digit cells, + unit; a slider, range in spec/menu/values.tsv), enum (choices; every choice
+# stays loaded), confirm (an action asked twice: two choices, idle first; spec/keys/README.md "Confirm row"), live (digit runs in fixed cells, digits = cells per run '|' separated, + text strips), text (fixed at
+# build time), none. hint {keys}: the hint line of the board's key set (spec/keys/hints.tsv). label_short: used when the page does not fit the panel. {version} = build version.
+# A choice in brackets, last in its list, is a name only: the row shows it while the value stands there, no key chooses it.
+# picture: yes = the item changes the picture (USER Amendment 15): its value edit collapses the menu to the compact card
+# (lib/osd_menu MENU_CH_COMPACT, spec/keys/README.md "Compact edit") while the setting "Picture edit" is Compact.
+page	kind	label	label_short	value	vkind	digits	unit	choices	state	picture	note
+menu	title	Silma									the first page: the list of pages (USER U1 2026-12-16, STYLE.md "Page tree"); rows of builds with USB-C or audio: menu_dp.tsv, menu_audio.tsv
+menu	item	Picture		›	page				selected		opens the page of that title (spec/keys/README.md "Page row")
+menu	item	LED		›	page				normal		the status LEDs; only on a board with LEDs
+menu	item	Menu		›	page				normal		what the menu itself looks like and where it is
+menu	item	Settings		›	page				normal		the other settings
+menu	item	Signal		›	page				normal		the input timing, read-only
+menu	item	Panel & system		›	page				normal		panel and firmware facts, read-only
+menu	item	Exit			none				normal		closes the menu (no way out but a held press or the idle time); no value, no consumer row: lib/osd_menu MENU_ROW_EXIT
+menu	hint	{keys}			short						key help
+picture	title	Picture									settings page
+picture	item	Brightness		100	number	3	%		selected	yes	backlight PWM; start 100 = steady on, the light of an image without the PWM (spec/backlight.md "Release slice")
+picture	item	Contrast		50	number	3	%		normal	yes
+picture	item	Colour		Neutral	enum			Native|Neutral|Warm|Cool|sRGB|(User)	normal	yes	colour preset (design:colour "Colour presets"); the choice index = the preset id (spec/settings/values.tsv colour); User = the user colours of DDC/CI, shown while they are in use; the page holds the tiles of the shown name, the compact card all of them (README.md "Loaded names")
+picture	item	Sharpness		Off	enum			Off|1|2|3|4	normal	yes	sharpening of picture edges (design:colour "Sharpness", steps of spec/colour/sharp.tsv; left the steps to us); the choice index = the setting; short label on the shipped page: the OSD memory (STYLE.md "Memory")
+picture	item	Aspect		Keep	enum			Full|Keep|Zoom|1:1|Integer|Square	normal	yes	picture size (design:aspect, spec/video/aspect.md); the choice order is the menu's, svc/svc_menu.c maps it to the ids of policy_limits.tsv aspect_*; default Keep = aspect_default; Square = Integer square
+picture	item	Back			none				normal		one page back, as a held press (spec/keys/README.md "Back row")
+picture	hint	{keys}			short						key help
+quick	item	Brightness		100	number	3	%		normal		quick brightness card (closed menu, rocker); label + slider + number, no title, no hint
+led	title	LED									colour, style and level of the LEDs per state (spec/led_menu.md "Page and rows"); hidden with its page row on a board without LEDs (board data BOARD_LEDS); one-LED board: Colour On|Off, no Swap row (tools/osd_design.py board_rows)
+led	item	Preset		Factory	enum			Factory|No signal|Picture|Off|Custom	selected		the states whose LED is lit: No signal = only without a picture, Picture = only with one; derived from the three states, not stored (spec/led_menu.md "Preset row"); Custom = the last custom set of this power-on, refused (skipped) when there is none
+led	item	State		Picture	enum			Picture|Searching|No signal	normal		which state the next three rows show and change; not stored, Picture at every opening of the page; while the page shows, the LEDs show this state (spec/led_menu.md "Page and rows")
+led	item	Colour		Green	enum			Green|Red|Both|Off	normal		colour part of the stored value of the state (led_picture, led_search, led_nosignal)
+led	item	Style		Steady	enum			Steady|Breathing|Blink	normal		style part of the same value (spec/led_menu.md "Style timing")
+led	item	Level		100 %	enum			100 %|50 %|25 %|20 %	normal		level part of the same value (spec/led.md levels)
+led	item	Swap colours	Swap	Off	enum			Off|On	normal		red and green exchanged at the pins (store led_swap); also for the fixed looks
+led	item	Back			none				normal		one page back, as a held press (spec/keys/README.md "Back row")
+led	hint	{keys}			short						key help
+osd	title	Menu									the menu itself: turn, place, look (STYLE.md "Page tree")
+osd	item	Rotation		0°	enum			0°|90°|180°|270°	normal		how the panel is mounted: turns the menu and the cards, never the picture; landscape, portrait left, landscape flipped, portrait right
+osd	item	Position		right	enum			top_left|top|top_right|left|centre|right|bottom_left|bottom|bottom_right	selected		place of the menu on the screen as the viewer sees it, drawn as a small screen with the card in it (STYLE.md "Position row"); choices = the presets of STYLE.md "Position" in the order of the store value osd_position; more than MENU_CYCLE_MAX choices: OK opens the edit state
+osd	item	Quick card		Bottom	enum			Bottom|At menu	normal		where the cards of a closed menu show (brightness, signal, No signal, the value edit card): Bottom = quick_position of style.tsv, At menu = the place of the row Position (STYLE.md "Quick card"); store quick_with_menu
+osd	item	Transparency		High	enum			High|Low|Off	normal		how much the picture shines through the card (style.tsv blend_opacity, blend_opacity_low, Off = opaque); store osd_blend
+osd	item	Picture edit		Compact	enum			Compact|Full	normal		value edit of a picture item: Compact = the one-row card at the quick card place (USER Amendment 15), Full = in place in the menu; build default, stored with the settings later
+osd	item	Back			none				normal		one page back, as a held press (spec/keys/README.md "Back row")
+osd	hint	{keys}			short						key help
+settings	title	Settings									settings that are no picture, menu or LED setting; the next rows (CEC, remote control) come with their code
+settings	item	Signal info		On	enum			On|Off	selected		signal card after a new lock / mode; product default On, boot value per build in spec/osd/driver.tsv card_default_release / card_default_debug
+settings	item	Scaler delay		Off	enum			Off|On	normal		scaler delay row on the signal card
+settings	item	Rocker direction		Normal	enum			Normal|Reversed	normal		Reversed = up and down swapped (left and right too), for a rocker mounted the other way round; Normal = the sides of the board data; store rocker
+settings	item	Power saving		On	enum			On|Off	normal		Off = the panel stays on without a signal (spec/power/power.md P2b); store power_saving
+settings	item	Reset all settings		Press OK	confirm			Press OK|Press again	normal		every setting back to its default (design:settings-reset, spec/keys/README.md "Confirm row"): OK asks, OK again resets, any other key leaves it; the same reset as the held key at power-on
+settings	item	Back			none				normal		one page back, as a held press (spec/keys/README.md "Back row")
+settings	hint	{keys}			short						key help
+details	title	Signal									info page one of two (split for OSD memory, 12:13): input timing rows of spec/osd/info_fields.tsv, read-only, live ~2 Hz; example values = the bench mode N30 of the host tests
+details	line	Input		HDMI	text				normal		info_fields port; DP builds: enum HDMI|USB-C of the shown input (README.md "Input rows in DP builds", m4-22d)
+details	line	Resolution		2048 × 1536	live	4|4			normal		info_fields resolution
+details	line	Refresh		30.00 Hz	live	3|2			normal		info_fields refresh
+details	line	Pixel clock	Clock	98.6 MHz	live	3|1			normal		info_fields pixel_clock
+details	line	H frequency	H freq	46.3 kHz	live	3|1			normal		info_fields h_freq
+details	line	H / V total	Totals	2128 / 1545	live	4|4			normal		info_fields totals
+details	line	Polarity		H+ V+	enum			H+ V+|H+ V-|H- V+|H- V-	normal		info_fields polarity: one of four fixed strips
+details	line	Scaler delay	Delay	0.05 ms (2 lines)	live	1|2|4			normal		info_fields scaler_delay: svc_disp_sync_clocks() + lib/info_calc; never "input lag"
+details	item	Back			none				selected		one page back, as a held press (spec/keys/README.md "Back row")
+system	title	Panel & system									info page two of two: panel facts (USER Amendment 14) and the firmware; read-only, live ~2 Hz
+system	line	Panel		{panel} (profile)	text				normal		info_fields panel: the board profile name until the panel service reads the EDID (BL-098); static strip
+system	line	Panel ID		not read yet	enum			not read yet|match|mismatch	normal		info_fields panel_check: lib/panel_facts panel_facts_check() order UNREAD|MATCH|MISMATCH, one of three fixed strips
+system	line	Native		{native} (profile)	text				normal		info_fields native: profile size rendered whole at build time (static numbers = label strips)
+system	line	Link		2.70 Gb/s × 4	live	1|2|1			normal		info_fields link: trained rate x lanes from the panel service, dashes while the link is down
+system	line	eDP		1.4	live	1|1			normal		info_fields edp: DPCD eDP revision, dashes until BL-098 reads the DPCD
+system	line	Backlight		100 %	live	3			normal		info_fields backlight: Brightness setting (USER Amendment 13: own row)
+system	line	Firmware		{version}	text				normal		info_fields firmware
+system	item	Back			none				selected		one page back, as a held press (spec/keys/README.md "Back row")
+signal	line	HDMI		2048 × 1536	live	4|4			normal		signal card (STYLE.md "Info values"): label = the input (DP builds: HDMI|USB-C, menu_dp.tsv); ~3 s after EV_OSD_SIGNAL at the quick card place; no title, no hint
+signal	line	Refresh		30.00 Hz	live	3|2			normal		its refresh rate, in a row of its own so the card has the width of the other cards (STYLE.md "One width")
+signal	line	Scaler delay	Delay	0.05 ms (2 lines)	live	1|2|4			normal		only when "Scaler delay" of the page Settings is On
+nosig	line	Input|Settings		No signal	enum			No signal|Reset	normal		no signal card (STYLE.md "Info values"): at the quick card place, pwr_timing.tsv nosignal_card after the picture went, until a picture or the hide time of the signal card (the panel goes off in power saving before); no title, no hint. Label forms: one label per choice; the second form = the settings reset card (spec/keys/README.md "Settings reset at power-on")
+refused	line	Input		Unsupported	text				normal		refused card (STYLE.md "Refused card", design:refusal-card): a new lock or mode the mode policy refused, in the signal card's place and with its setting; no title, no hint; a page of its own, so the no signal card stays one row high
+refused	line	Resolution		2048 × 1536	live	4|4			normal		the measured size, as the signal card shows it (info_fields resolution)
+refused	line	Refresh		30.00 Hz	live	3|2			normal		the measured refresh (info_fields refresh)
+refused	line	H frequency		23.00 - 75.00 OK	live	3|2|3|2		Timing|H frequency|Refresh|Resolution|H / V total	normal		the range the image takes, rounded like the measured refresh; the label shown = what was refused, chosen by svc/svc_osd_live.c range_ends() in the order of OSD_PG_RANGE_* (Timing: no range to name, one dash); pixels and lines have no decimals, no upper limit leaves nothing after the "-"

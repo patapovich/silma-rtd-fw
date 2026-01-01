@@ -1,0 +1,198 @@
+# What the input look (spec/first.md "The input look") writes besides the rows of writes.tsv and writes_core.tsv, in the same form.
+# The receiver of the HDMI connector, the interrupts of its clock detector, the supply of power group A it needs, the hot plug let go, and the
+# panel held off, the capture of the scaler and the CRC behind it: no key port.
+chip	target	values	reason
+rl6432	P80:0x8006	-	reference of the detector: M2PLL / 13 (bits 4:0, the rest as read)
+rl6432	P7A:0x7A17	-	receiver bias and HDMI mode (single fields, the rest as read)
+rl6432	P7A:0x7A18	-	terminations of the four lanes on, their code (two fields)
+rl6432	P7A:0x7A19	-	common mode resistance, manual code (fields, the rest as read)
+rl6432	P7A:0x7A1A	80 F0 F1 F3 F7	clock lane receiver on; for the lock the other lanes, then their clock recovery one by one
+rl6432	P7A:0x7A1B	-	amplifier of the MHL mode off, CMU: reference, lane 2, on or off (single fields, the rest as read)
+rl6432	P7B:0x7B30	-	HDMI, not DisplayPort (bit 3, the rest as read)
+rl6432	P71:0x71AC	-	HDMI receive function on (bit 6, the rest as read)
+rl6432	P71:0x71A7	-	lane inputs, the swaps of the board
+rl6432	P71:0x71AD	-	receiver not in power-down, the lane counted (bits 1 and 6:4, the rest as read)
+rl6432	P71:0x71E1	-	detector clock and its reference (bits 7 and 5, the rest as read)
+rl6432	P71:0x71E6	-	detector: stop, source, unstable flag, start; its interrupt
+rl6432	P71:0x71E7	-	detector: divider and tolerance
+rl6432	P71:0x71E8	33	detector: widest window, upper bound 13096
+rl6432	P71:0x71E9	28	detector: widest window, upper bound 13096
+rl6432	P71:0x71EA	03	detector: widest window, lower bound 888
+rl6432	P71:0x71EB	78	detector: widest window, lower bound 888
+rl6432	P71:0x71EC	-	detector: stable time, latch of the count
+rl6432	P71:0x71EF	-	detector: stable flag cleared, its interrupt
+rl6432	P71:0x71F6	01	detector: counting window
+rl6432	MCU:0xFE20	01	P8.0 = 1: supply of power group A on; without it the analog part of the receiver is dead
+rl6432	P00:0x0004	-	interrupts of the scaler class towards INT0 (bit 7, the rest as read)
+rl6432	P10:0x1030	01	P8.0 drives (push-pull)
+rl6432	P39:0x3900	-	ready probe of group A: transmitter type 1, then 0 again (one field, the rest as read)
+rl6432	MCU:0xFE14	01	P6.4 = 1: backlight enable released
+rl6432	P10:0x1024	02	P6.4 open drain
+rl6432	MCU:0xFE12	01	P6.2 = 1: panel supply off
+rl6432	P10:0x1022	01	P6.2 drives (push-pull)
+rl6432	P71:0x71A4	-	flags of what the decoder saw cleared; CRC of the decoded picture started and stopped (bits 2:0)
+rl6432	P71:0x71B0	-	FIFO of the lanes through a reset (bit 6, the rest as read)
+rl6432	P71:0x71C9	00 02 28 29 30 31 32 41 43 44 45 46 47 60 80	index: lane counter, packets, watchdogs, its interrupt flag, data out; never one of the content protection
+rl6432	P71:0x71CA	-	the registers of these indexes: lane counter started, decoder set up (fields, the rest as read)
+rl6432	P7B:0x7B00	07	digital part of the PHY out of reset
+rl6432	P7A:0x7A0E	-	ready signals by hand: clock
+rl6432	P7A:0x7A0F	-	watchdog of the CMU off
+rl6432	P7A:0x7A10	-	ready signals by hand: equaliser
+rl6432	P7A:0x7A11	-	ready signals by hand: data
+rl6432	P7A:0x7A12	-	lane 0: ready signals by hand
+rl6432	P7A:0x7A13	-	reference of the frequency lock detector (bit 5)
+rl6432	P7A:0x7A1C	-	test output off
+rl6432	P7A:0x7A1D	-	gain of the summing stage
+rl6432	P7A:0x7A1E	-	CMU charge pump and resistor
+rl6432	P7A:0x7A1F	-	CMU divider before the loop
+rl6432	P7A:0x7A20	-	CMU loop divider of the band (first_rxphy.c, rp_bands)
+rl6432	P7A:0x7A21	-	taps on, divider of the band
+rl6432	P7A:0x7A22	-	delay and boost of the equaliser
+rl6432	P7A:0x7A23	-	load and current of the equaliser
+rl6432	P7A:0x7A24	-	offset calibration
+rl6432	P7A:0x7A26	-	range of the offset calibration
+rl6432	P7A:0x7A27	-	hybrid mode off
+rl6432	P7A:0x7A2A	-	analog clock recovery of lane 2 (bits 7:6, the rest as read)
+rl6432	P7A:0x7A2B	-	analog clock recovery of lanes 1 and 0 (bits 7:6, the rest as read)
+rl6432	P7A:0x7A2C	-	frequency lock detector automatic; the analog loop closed by hand
+rl6432	P7A:0x7A2D	-	frequency lock detector: times, reset, top bits
+rl6432	P7A:0x7A2E	-	frequency lock detector: divider of the band
+rl6432	P7A:0x7A2F	-	frequency lock detector: divider of the band
+rl6432	P7A:0x7A30	-	VCO gain and common mode
+rl6432	P7A:0x7A31	4C 5A 55	charge pump and resistor of the clock recovery
+rl6432	P7A:0x7A32..0x7A34	-	VCO band of a data lane: the one its frequency lock detector found (bits 6:0, the rest as read)
+rl6432	P7A:0x7A35	-	VCO: wide temperature range
+rl6432	P7A:0x7A3A	00 F0 FF	lanes through a reset
+rl6432	P7A:0x7A44	-	rate of the digital clock recovery
+rl6432	P7A:0x7A56..0x7A58	-	integral gain 0
+rl6432	P7A:0x7A59	-	differential gain 0
+rl6432	P7A:0x7A5A..0x7A5C	-	proportional gain of the band
+rl6432	P7A:0x7AA0	-	lane control of the adaptation
+rl6432	P7A:0x7AA1	-	adaptation loops of the lane, of the band
+rl6432	P7A:0x7AA2,0x7AA5	-	start values of the lane, of the band
+rl6432	P7A:0x7AA3	-	start value of the servo: 90, by the offset 88 or 98
+rl6432	P7A:0x7AA4,0x7AA6..0x7AA9	0F 00 04	start values of the lane
+rl6432	P7A:0x7AAA	FF 20 00	start values taken over
+rl6432	P7A:0x7AAF	00	adaptation not held outside the picture
+rl6432	P7A:0x7AB0	-	lane control of the adaptation
+rl6432	P7A:0x7AB1	-	adaptation loops of the lane, of the band
+rl6432	P7A:0x7AB2,0x7AB5	-	start values of the lane, of the band
+rl6432	P7A:0x7AB3	-	start value of the servo: 90, by the offset 88 or 98
+rl6432	P7A:0x7AB4,0x7AB6..0x7AB9	0F 00 04	start values of the lane
+rl6432	P7A:0x7ABA	FF 20 00	start values taken over
+rl6432	P7A:0x7ABF	00	adaptation not held outside the picture
+rl6432	P7A:0x7AC0	-	lane control of the adaptation
+rl6432	P7A:0x7AC1	-	adaptation loops of the lane, of the band
+rl6432	P7A:0x7AC2,0x7AC5	-	start values of the lane, of the band
+rl6432	P7A:0x7AC3	-	start value of the servo: 90, by the offset 88 or 98
+rl6432	P7A:0x7AC4,0x7AC6..0x7AC9	0F 00 04	start values of the lane
+rl6432	P7A:0x7ACA	FF 20 00	start values taken over
+rl6432	P7A:0x7ACF	00	adaptation not held outside the picture
+rl6432	P7A:0x7AE0,0x7AE7	-	adaptation: mode, limit of tap 1, of the band
+rl6432	P7A:0x7AE1..0x7AE6,0x7AE8..0x7AED	01 44 26 28 58 35 51 80 18 03 A3 CA	adaptation: gains, limits, dividers
+rl6432	P7A:0x7AEF	-	adaptation through a reset
+rl6432	P7A:0x7AF8	30	adaptation: bits that count
+rl6432	P7A:0x7AF9	60	adaptation: threshold limits
+rl6432	P7A:0x7AFA	06	adaptation: gain of the bit before
+rl6432	PTR:loader_first_input:_in_count	-	one counter byte of the record 47 in its own buffer
+rl6432	PTR:loader_first_input:_lk_pass	-	the record 48 in the log, at the place where first_core_rec() put it
+rl6432	P71:0x71A6	-	data and clock out of the decoder, audio out off (bits 7:3, the rest as read)
+rl6432	P71:0x71AB	-	sync selection of the decoder (bits 7:6 = 0)
+rl6432	P71:0x71B5	-	deep colour bypass as it comes up (bit 7 = 0)
+rl6432	P71:0x71B7	-	filter of the data enable (bits 7:5, the rest as read)
+rl6432	P71:0x71B8	-	phase of the deep colour from the source (bits 3:2)
+rl6432	P71:0x71B9	00	the decoder's picture, not the fixed colour
+rl6432	P71:0x71CC	60	flags of the packets seen cleared
+rl6432	P71:0x7100	00	no HDMI 2.0
+rl6432	P71:0x7101	-	no search for scrambling, its interrupt off (bits 7, 5, 4)
+rl6432	P30:0x3000	-	source of the off-line measure (bits 7 and 3:0)
+rl6432	P30:0x3001	-	off-line measure: time base, no inversion, powered (single fields)
+rl6432	P30:0x3002	-	off-line measure: stop, start, results taken over (bits 6, 5, 0)
+rl6432	PTR:loader_first_rxmac:_rm_count	-	a counter of the record 4A in its own buffer
+rl6432	PTR:loader_first_rxmac:_rm_put	-	one word of the records 49 and 4A in their own buffers
+rl6432	PTR:loader_first_rxmac:_first_rxmac_pass	-	the records 49 and 4A in the log, at the place where first_core_rec() put them
+rl6432	PTR:loader_first_rxmac:_rm_list_add	-	the records 4D and 4E in the log, at the place where first_core_rec() put it
+rl6432	PTR:loader_first_rxirq:_first_rxirq_arm	-	the record 4B in the log, at the place where first_core_rec() put it
+rl6432	PTR:loader_first_input:_in_look_all	-	the record 47 in the log, at the place where first_core_rec() put it
+rl6432	P00:0x0002	03	overflow and underflow of the line buffer cleared
+rl6432	P00:0x0003	07 08 C0	flags of the input V sync and the input active area cleared, that of the display V sync, and the second pair of the line buffer
+rl6432	P00:0x0010	-	capture: input, running or not
+rl6432	P00:0x0011	00	capture: no inversion of a sync
+rl6432	P00:0x0012	00	capture: no delay of a clock
+rl6432	P00:0x0013	00	capture: no fields, nothing of the field signal turned round
+rl6432	P00:0x0014..0x0019,0x001B	-	capture window: the area the search found
+rl6432	P00:0x001C	00	capture: no V sync delay
+rl6432	P00:0x001D,0x001E	-	capture: H sync delay
+rl6432	P00:0x0070	0F	boundary search: the whole line
+rl6432	P00:0x0071	02	boundary search: the whole line
+rl6432	P00:0x0072	FF	boundary search: the whole line
+rl6432	P00:0x0073	0F	boundary search: the whole frame
+rl6432	P00:0x0074	00	boundary search: the whole frame
+rl6432	P00:0x0075	FF	boundary search: the whole frame
+rl6432	P00:0x0077	00 01	boundary search begun: 0, then 1
+rl6432	P00:0x007A	00	boundary search: progressive
+rl6432	P00:0x007B	F8	boundary search: no phase search
+rl6432	P00:0x007D	-	boundary search stopped, started
+rl6432	P31:0x3100	-	the receiver into the capture (path 0, the rest as read)
+rl6432	P31:0x31C0	00	no double buffer: a write applies at once
+rl6432	P36:0x3600	00 08	CRC behind the capture window: stopped, running
+rl6432	PTR:loader_first_rxcap:_cp_count	-	a counter of the record 4F
+rl6432	PTR:loader_first_rxcap:_cp_input_crc	-	six bytes of a CRC in the buffers of the record 4F
+rl6432	PTR:loader_first_rxcap:_cp_list_add	-	the record 50 in the log, at the place where first_core_rec() put it
+rl6432	PTR:loader_first_rxcap:_first_rxcap_pass	-	the record 4F in the log, at the place where first_core_rec() put it
+rl6432	P00:0x000C	00	display watchdog off
+rl6432	P00:0x0022	-	line buffer clock from the memory PLL (bits 1:0, the rest as read)
+rl6432	P00:0x0028	20 A3 2B 0B	display timing: its reset value, running free, started by the input's V sync, the background colour forced in all three; then the picture
+rl6432	P00:0x0030,0x0031	-	line buffer window port: index and size of the captured picture
+rl6432	P00:0x0032	-	scale-up off with everything else of it, then on for the width and the height (bits 1:0, the rest as read)
+rl6432	P00:0x0033,0x0034	-	scale-up port: index, factors and filter start
+rl6432	P00:0x0035	-	scale-up coefficients: write tables 1 and 2, then use them
+rl6432	P00:0x0036	-	scale-up coefficients: chip/rl6432/scaler_coef.c
+rl6432	P00:0x0037	-	scale-up: fixed coefficients on an axis that does not scale (bits 5:4, the rest as read)
+rl6432	P00:0x002A,0x002B	-	display timing port: index and data of the plan (loader/first_dplan.c)
+rl6432	P00:0x002F	-	display timing double buffer off (bits 7:6, the rest as read)
+rl6432	P00:0x003D..0x0041	-	delay from the input V sync to the display's
+rl6432	P00:0x0042	00	no second delay
+rl6432	P00:0x0043	-	frame sync: line skip on (bit 3, the rest as read)
+rl6432	P00:0x0044	-	show the clocks of the last line (bit 7, the rest as read)
+rl6432	P00:0x006A	00	display dither off
+rl6432	P00:0x006C	-	background colour port access (bit 5, the rest as read)
+rl6432	P00:0x006D	-	background colour: red, green or blue in full
+rl6432	P01:0x01BF	-	display PLL: M of the plan
+rl6432	P01:0x01C0	00	display PLL: N = 2, output divider 1
+rl6432	P01:0x01C1	-	display PLL loop for that M
+rl6432	P01:0x01C2	-	display PLL power, watchdog set (bits 5 and 0, the rest as read)
+rl6432	P01:0x01C3	-	display PLL VCO mode, calibration bypassed (bits 7:2, the rest as read)
+rl6432	P01:0x01C4,0x01C5	-	display clock below the PLL, of the plan, corrected by measure
+rl6432	P01:0x01C6	-	display clock: no spread, apply the offset (bits 7:2, the rest as read)
+rl6432	P01:0x01CA	-	display clock: offset on, off (bits 1:0, the rest as read)
+rl6432	P01:0x01D8	-	display PLL from the crystal (bit 1, the rest as read)
+rl6432	P01:0x01D9	80	display PLL: a write of N applies M and N
+rl6432	P01:0x01DA	-	pixel clock divider of the plan (bits 1:0, the rest as read)
+rl6432	P05:0x05B7,0x05B8	-	line buffer: lines of the captured picture
+rl6432	P05:0x05B9	82	line buffer: capture on, begun anew by the V sync
+rl6432	P05:0x05BC,0x05BD	00	line buffer: shown from the first line
+rl6432	P05:0x05BE,0x05BF	-	line buffer: pixels of the captured picture
+rl6432	P05:0x05CD,0x05CE	-	line buffer: lines shown
+rl6432	P05:0x05CF	05	line buffer: display on, from the capture
+rl6432	P05:0x05D0	10	line buffer: the settings apply; 24 bits a pixel
+rl6432	P05:0x05F2	00 80	line buffer: its self-test held in reset, then its test mode off, it comes up on
+rl6432	P00:0x0060	0C	colour stages: the entry with the switch of the window
+rl6432	P00:0x0061	00	colour stages: no window, no border of it
+rl6432	P00:0x0062,0x0067,0x009C	00	colour stages: matrix, gain and offset, output gamma, RGB to YCbCr off
+rl6432	P07:0x07C7,0x07CC,0x07D0,0x07E0,0x07F0	00	colour stages: contrast by the picture, single colours, backlight gain, pattern generator off
+rl6432	P09:0x09A1	20	colour stages: input gamma off
+rl6432	P09:0x09B0,0x09D0	00	colour stages: the two other gamma tables off
+rl6432	P11:0x11A1	02	colour stages: edge steepening of the input side off
+rl6432	P12:0x12A0	70	colour stages: sharpness off
+rl6432	P14:0x14A1,0x14C0	00	colour stages: YCbCr to RGB off, the second sharpness off (it made the green wrong)
+rl6432	P25:0x25A0	00	colour stages: ringing filter off
+rl6432	P34:0x3400	28	colour stages: uniformity correction off
+rl6432	P30:0x3040,0x3045	00 01 03	length of the active part of a frame, input and display: stopped, started, result taken over
+rl6432	P36:0x362C	00 08	display CRC off, on
+rl6432	PTR:loader_first_display:_first_display_pass	-	the record 51 in the log, at the place where first_core_rec() put it
+rl6432	LIB:_mulint	-	multiplication (loader/first_dplan.c, loader/first_display.c): writes its own variables only
+rl6432	PTR:loader_first_display:_di_count	-	a counter of the record 51
+rl6432	PTR:loader_first_scale:_sc_count	-	a counter of the record 52
+rl6432	PTR:loader_first_scale:_sc_input_crc	-	three bytes of a CRC in the buffers of the record 52
+rl6432	PTR:loader_first_scale:_first_scale_log	-	the records 52 and 53 in the log, at the places where first_core_rec() put them

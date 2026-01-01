@@ -1,0 +1,94 @@
+# Line-buffer mode policy limits (design:mode-policy): the chip and scaler side of the window that a display plan must
+# stay inside, the decision ids and the rules of the search. tools/gen_consts.py -> lib/policy_limits.h (prefix
+# POLICY_). Integer units in the name. The panel side (display clock, line rate, blank, frame rate floor and display
+# totals of each confidence tier) is the panel's description, spec/panel/<panel>_policy.tsv (design:panel-limits).
+# Tier 0 = verified (every limit seen working on the bench panel), 1 = nominal (own-firmware limits, default),
+# 2 = experimental (opt-in, never watched on the panel). Python reference: the mode-support policy model.
+name	value	unit	meaning
+tier_verified	0	-	tier id: every limit inside was seen working on the panel
+tier_nominal	1	-	tier id: own-firmware limits (default highest tier)
+tier_experimental	2	-	tier id: opt-in limits never watched on the panel
+tier_count	3	-	number of tiers
+dt_min	3	-	shortest Dt of the line-buffer path, input lines
+vsd_max	15	-	the policy keeps the V scale factor at or above 1 / vsd_max
+aspect_full	0	-	requested geometry: whole panel
+aspect_auto	1	-	requested geometry: largest panel window with the content aspect
+aspect_native	2	-	requested geometry: the captured size unscaled (1:1), centred; a larger source is cropped at the centre
+aspect_int	3	-	requested geometry: whole V factor of the lines, width from the display aspect
+aspect_int_square	4	-	requested geometry: whole V factor, whole H factor nearest the pixel aspect
+aspect_zoom	5	-	requested geometry: as Keep aspect; when the aspect cannot be kept, the panel width with the sides cropped (fill by crop) instead of the squeezed picture
+aspect_count	6	-	number of aspect settings (ids 0 .. aspect_count - 1)
+aspect_integer	1	-	build flag of the Integer settings (1 = Integer and Integer square planned as asked; 0 = both planned as Keep aspect)
+pic_none	0	-	picture aspect of the input = the AVI M1:M0 field as read (data byte 2 bits 5:4): none (no AVI, M1:M0 = 00, DP input); the reserved 11 is planned as none
+pic_4_3	0x10	-	the source says 4:3
+pic_16_9	0x20	-	the source says 16:9
+pic_16_9_w	16	-	display aspect width of a 16:9 picture
+pic_16_9_h	9	-	display aspect height of a 16:9 picture
+int_crop_min_pm	900	-	the next integer factor is tried with a line crop only down to this share of the lines, per mille
+path_1to1	0	-	decision path: no scaling, window = panel
+path_window	1	-	decision path: no scaling, window smaller than the panel
+path_scale_up	2	-	decision path: an axis scales up, none down
+path_scale_down	3	-	decision path: an axis scales down
+reason_none	0	-	policy reason: plan found
+reason_hs_counter	1	-	policy reason: line rate below the measure floor
+reason_vs_counter	2	-	policy reason: V total above the V period counter
+reason_ht_counter	3	-	policy reason: H total above the H total counter
+reason_capture	4	-	policy reason: active size above the capture counters
+reason_no_blank	5	-	policy reason: no horizontal or vertical blank
+reason_meas_timeout	6	-	policy reason: frame longer than the measure timeout
+reason_f_min	7	-	policy reason: frame rate below the tier floor
+reason_f_max	8	-	policy reason: frame rate above line rate cap / full-height DV floor
+reason_band	9	-	policy reason: no line-buffer height fits the limits
+reason_interlace	10	-	policy reason: interlaced input the image does not show (built without bob, or no V scale-up for the field)
+bob	0	-	build flag of bob deinterlace: the receiver checks the field latches (spec/video/interlace.md D3) and publishes an interlaced input per field, the policy plans each field scaled to the window, the display moves the second field by half a line, and the EDID lists the six interlaced VICs (1 = on; 0 = no field check: an interlaced input is measured as progressive, as before)
+reason_stream	11	-	policy reason: the source's own description of its stream is inconsistent (DP stream attributes: a size 0, a start past its total, a reserved format, a link setting outside DP 1.2)
+reason_link_bw	12	-	policy reason: the stream needs more bits per second than the trained DP link carries
+unit_none	0	-	refusal facts unit: no measured value goes with the reason
+unit_hz	1	-	refusal facts unit: input line rate, Hz
+unit_mhz	2	-	refusal facts unit: input frame rate, mHz
+unit_px	3	-	refusal facts unit: input pixels (H total or active width, as transported)
+unit_lines	4	-	refusal facts unit: input lines (V total or active height)
+unit_khz	5	-	refusal facts unit: input pixel clock, kHz
+meas_clk	87700	khz	clock the measure block counts H and V periods with
+meas_hperiod_count	8192	-	largest HS period the measure block counts, measure clocks
+meas_timeout_prescale	512	-	measure clocks per step of the measure timeout counter
+meas_timeout_count	16384	-	steps of the measure timeout counter
+meas_timeout_extra_ms	10	-	wait after the measure timeout, ms
+in_line_rate_min	expr:(meas_clk * 1000 + meas_hperiod_count - 1) / meas_hperiod_count	hz	lowest input line rate the measure block counts
+in_frame_rate_min	expr:1000000000 / (meas_timeout_prescale * meas_timeout_count * 10 / (meas_clk / 100) + meas_timeout_extra_ms * 1000)	mhz	lowest input frame rate inside the measure timeout
+in_vtotal_max	16384	-	largest input V total (14-bit V period counter)
+in_htotal_max	8192	-	largest input H total (13-bit counter)
+in_htotal_max_wide	expr:2 * in_htotal_max	-	largest input H total above in_wide_path
+in_wide_path	330000	khz	pixel clock above which the measure path takes two pixels per clock
+in_cap_w_max	8191	-	widest capture (13-bit width)
+in_cap_h_max	4095	-	tallest capture (12-bit height)
+dt_blank_margin	3	-	V scale-up needs input V blank >= dt_min + dt_blank_margin lines
+dt_dv_margin	2	-	full-height scale-up: DV >= panel lines + V start + fp_min + S x (dt_min + dt_dv_margin) - dt_dv_slack; this row is the extra Dt lines per scale step S
+dt_dv_slack	3	-	full-height scale-up: DV is reduced by this many lines (rule E, the subtracted term of the dt_dv_margin formula)
+dt_crop_min_pm	900	-	a Dt line crop is tried only down to this share of the lines, per mille
+dt_unit	256	-	fixed-point unit of the decision Dt
+dt_bypass_x256	expr:dt_unit * 5 / 2	-	Dt at V bypass, 1/256 lines
+dt_sd_base_x256	expr:2 * dt_unit	-	Dt base at V scale-down, 1/256 lines
+dt_sd_slope_x256	expr:dt_unit / 2	-	Dt slope at V scale-down (x input / output lines), 1/256 lines
+min_tier_blank	9	-	input V blank below this many lines needs the nominal tier
+int_factor_max	15	-	largest integer V factor tried as a candidate height
+exact_h_tol	1	-	exact grade: height within this many lines
+exact_w_tol	2	-	exact grade (full): width within this many pixels
+keep_w_slack	1	-	an aspect-kept width may exceed the panel by this many pixels before it is cut
+squeeze_gap	2	-	a squeeze candidate is added when the kept width is this far under the panel
+grade_exact_aspect_pm	5	-	aspect error of the exact grade, per mille
+grade_near_scale_pm	30	-	size error of the near grade, per mille
+grade_near_aspect_pm	10	-	aspect error of the near and resized grades, per mille
+grade_near_crop_pm	10	-	crop of the near grade, per mille
+grade_auto_crop_pm	20	-	crop the policy may add without asking, per mille
+grade_count	5	-	grades 0-4; a candidate graded grade_count is dropped
+sd_dar_w	4	-	display aspect width of SD / low-res sources
+sd_dar_h	3	-	display aspect height of SD / low-res sources
+sd_lines_a	480	-	SD active lines (525-line systems)
+sd_lines_b	486	-	SD active lines (525-line, full)
+sd_lines_c	576	-	SD active lines (625-line systems)
+sd_width_a	704	-	SD active width (no overscan pixels)
+sd_width_b	720	-	SD active width
+lowres_lines	300	-	active lines at or below which the SD aspect is assumed
+aspect_default	1	-	aspect setting at start-up (= aspect_auto, Keep aspect)
+pixel_rep_none	1	-	pixel repetition factor the display service passes while the AVI factor is not read
