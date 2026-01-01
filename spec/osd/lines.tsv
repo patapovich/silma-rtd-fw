@@ -1,0 +1,116 @@
+# The texts of the bottom line of a menu page (STYLE.md "Bottom line"), one short sentence each. An empty choice: what the row
+# is for, in the list while the row is selected, and while its value is changed. A choice: what that choice does, while the value is
+# changed and stands on it; a row has a line for every choice or for none. The keys that change the value stand before the text
+# then (spec/keys/hints.tsv state `edit`). Page `*` = every page. One line per row of menu.tsv, menu_dp.tsv,
+# menu_audio.tsv, menu_mem.tsv, menu_hdmi2.tsv and menu_vga.tsv the menu can select; no wider than the text of the card, the keys included.
+page	label	choice	text
+*	Back		One page back
+menu	Brightness		Works without the menu too
+menu	Volume		How loud the sound is
+menu	Input		Which input is shown
+menu	Input	Auto	Press = find a live input
+menu	Input	HDMI	Press = use HDMI
+menu	Input	USB-C	Press = use USB-C
+menu	Input	Mini HDMI	Press = use Mini HDMI
+menu	Input	VGA	Press = use VGA
+menu	Picture size		How the picture fills the screen
+menu	Picture size	Fit	Whole picture, right shape
+menu	Picture size	Fill	No black bars, edges are cut
+menu	Picture size	Stretch	Fills it all, changes shape
+menu	Picture size	1:1	Not scaled, pixel for pixel
+menu	Picture size	Integer	Only ×2, ×3 .., right shape
+menu	Picture size	Square	×2, ×3 .., shape can change
+menu	Colour mode		Ready-made white and colours
+menu	Colour mode	Neutral	Standard white, 6500 K
+menu	Colour mode	Warm	Yellowish, for the evening
+menu	Colour mode	Cool	Bluish white
+menu	Colour mode	sRGB	Standard for web and photos
+menu	Colour mode	Native	The panel as it is, brightest
+menu	Colour mode	User	Your own white balance
+menu	Colour mode	Calibrated	Measured for this display
+menu	Picture		Contrast, sharpness, colours
+menu	Settings		What you set once
+menu	Signal		What the source is sending now
+menu	Exit		Close the menu
+picture	Contrast		50 = as it comes
+picture	Sharpness		Crisper edges. Off = as it comes
+picture	Gamma		Mid tones. Higher = darker
+picture	Saturation		Low = pale. 50 = as it comes
+picture	Hue		Colour tint. 50 = as it comes
+picture	White balance		The colour of white, by hand
+picture	Reset picture		This page, Colour mode to default
+white	Temperature		Low = yellowish, high = bluish
+white	Red gain		Red in brights. 255 = full
+white	Green gain		Green in brights. 255 = full
+white	Blue gain		Blue in brights. 255 = full
+white	Red offset		Red in darks. 128 = no change
+white	Green offset		Green in darks. 128 = no change
+white	Blue offset		Blue in darks. 128 = no change
+white	Reset white balance		All rows of this page to default
+hub	Source		Settings for the source signal
+hub	Sound		Sound output and mute
+hub	Menu		Turn or move this menu
+hub	Status lights		The small lights of the display
+hub	System		Power saving, version, reset
+colour	RGB range		Try it if black looks grey
+colour	RGB range	Auto	As the source says
+colour	RGB range	Limited	Black is 16, as in video
+colour	RGB range	Full	Black is 0, as from a computer
+colour	HDR		Bright highlights in HDR films
+colour	HDR	Off	Press = HDR off
+colour	HDR	On	Press = HDR on
+colour	VRR		Variable refresh, for games
+colour	VRR	Off	Press = VRR off
+colour	VRR	On	Press = VRR on
+colour	AMD VRR		Variable refresh, AMD graphics
+colour	AMD VRR	Off	Press = AMD VRR off
+colour	AMD VRR	On	Press = AMD VRR on
+fields	RGB range		Try it if black looks grey
+fields	RGB range	Auto	As the source says
+fields	RGB range	Limited	Black is 16, as in video
+fields	RGB range	Full	Black is 0, as from a computer
+fields	Motion start		When a still picture starts to move
+fields	Motion start	Fast	At once, briefly jagged edges
+fields	Motion start	Clean	A moment later, no jagged edges
+turn	RGB range		Try it if black looks grey
+turn	RGB range	Auto	As the source says
+turn	RGB range	Limited	Black is 16, as in video
+turn	RGB range	Full	Black is 0, as from a computer
+turn	Turn picture		For a panel hung upside down
+turn	Turn picture	Off	The picture as it comes
+turn	Turn picture	180°	The picture upside down
+turn	VRR		Variable refresh, for games
+turn	VRR	Off	Press = VRR off
+turn	VRR	On	Press = VRR on
+turn	AMD VRR		Variable refresh, AMD graphics
+turn	AMD VRR	Off	Press = AMD VRR off
+turn	AMD VRR	On	Press = AMD VRR on
+vga	Auto adjust		Place and sharpness by itself
+vga	Auto colour		Show a white picture first
+vga	Left / right		Moves the picture sideways
+vga	Up / down		Moves the picture up or down
+vga	Clock		For wide blurred stripes
+vga	Phase		For soft or shaking text
+vga	RGB range		Try it if black looks grey
+vga	RGB range	Auto	As the source says
+vga	RGB range	Limited	Black is 16, as in video
+vga	RGB range	Full	Black is 0, as from a computer
+osd	Rotation		Turns the menu, not the picture
+osd	Position		Where the menu sits
+osd	Transparency		How see-through the menu is
+osd	Close after		When no key is pressed
+osd	Notifications		Notes about the signal
+osd	Notifications	Off	No notes, even without a signal
+osd	Notifications	On	Input, resolution, refresh rate
+osd	Notifications	On + delay	Also the picture delay
+led	Brightness		How bright the light is
+led	With picture		The light shows this choice now
+led	No picture		The light shows this choice now
+settings	Rocker direction		Reversed swaps up and down
+settings	Power saving		Off = screen on without signal
+settings	About		Firmware version, panel, link
+settings	Reset all settings		Everything to default
+audio	Output		Off = no sound
+audio	Output	Off	Press = sound off
+audio	Output	On	Press = sound on
+audio	Mute		Silence. The volume is kept

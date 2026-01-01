@@ -1,0 +1,9 @@
+# The HDCP 1.4 key block of a board: its form and its place inside the 4 KB sector that holds it (lengths and an offset only; no
+# value of it is ever in this repository, an image, a log or a test). Which sector: hw/boards/<board>.conf, keys of the board, and
+# after the key move the row keys of spec/flash/places_<size>mb.tsv. tools/gen_flash.py makes build/board/<board>/hdcp_cfg.h and the key guard
+# of upd_layout.h from it. Facts: spec/hdcp/README.md H12 to H15; design:hdcp.
+name	value	meaning
+ksv_at	0xBD8	offset of the block in its sector: the receiver KSV comes first (keys.md KM.VALID)
+ksv_len	5	bytes of a KSV (40 bits)
+ksv_ones	20	one bits of every valid KSV (20 of 40: KM.VALID)
+keys_len	320	bytes for the download port, right after the KSV

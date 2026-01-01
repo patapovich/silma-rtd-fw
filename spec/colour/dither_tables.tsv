@@ -1,0 +1,20 @@
+# D-domain dither tables that the display path loads before the dither runs (ip/colour/dither.c, design:dither).
+# The factory firmware reference build loads these bytes (emu2 run of reference build, rows; the bench reads 0x006A = 0x30 under
+# reference build): table = the access selected by P00.6A bits 7:6 (dither 10, sequence 01, temporal 11), offset = the
+# byte number in that table, bytes = 16 (or fewer) data-port writes in order. Generated into
+# ip/colour/dither_tables.[ch] by tools/gen_dither.py (make dither).
+table	offset	bytes
+dither	0	92 C2 7D 9D 0D B2 80 D0 FF 9C 33 CC 64 8B F4 9F
+dither	16	0F 30 93 FC 03 29 56 B9 C8 67 D8 47 68 F8 3B 6B
+dither	32	14 4E E1 B1 3E 11 6E D9 49 A6 35 9A A5 D5 85 AA
+dither	48	2A 7A 55 7B 6B 04 43 3C EC 76 89 66 75 A5 8A 7E
+dither	64	01 6E B8 97 07 63 CC 33 90 FF C0 B1 1E 4E C8 58
+dither	80	E7 29 79 96 22 F2 5D 60 F0 CF 74 8B E4 92 C2 7D
+dither	96	90 FF C0 BA 85 95 38 68 D7 2D 3D 92 DD 22 8D 2C
+dither	112	13 FC 88 58 F7 2E 3E 51 79 69 86 65 8A B5 9C 33
+dither	128	CC DF 20 0F 61 CE B1 E4 5B 0B 76 89 66 EB 84 D4
+seq	0	DC C4 31 02 17 4D 7D 10 05 AC 12 69 21 11 B5 39
+seq	16	07 12 FC 20 88 4A E2 02 E8 B5 E6 F6 72 97 5A 39
+seq	32	E1 45 16 7A 26 98 24 7D 37 70 D4 6B AC 1C 97 7E
+temporal	0	10 32 54 76 98 BA DC FE 10 32 54 76 98 BA DC FE
+temporal	16	10 32 54 76 98 BA DC FE 10 32 54 76 98 BA DC FE

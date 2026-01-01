@@ -1,0 +1,10 @@
+# What Silma offers a source for sound, the same on every board that has an audio output (`audio` of its file in hw/boards/). Columns:
+# item, value, unit, meaning. Read by
+# tools/gen_edid.py (edid_audio, edid_amd_vrr: build/board/<board>/edid_feat.c) and tools/gen_audio_cfg.py (inputs); a board with audio = none
+# has no audio block in its EDID. vol_default is the default of the row volume in spec/settings/values.tsv.
+item	value	unit	meaning
+inputs	hdmi0,typec0	-	audio follows the selected video input (the DP input with M4)
+vol_max	100	%	cap of the volume (the DVC target at 100 = full scale, C1)
+vol_default	50	%	default of the stock settings table
+edid_audio	lpcm_2ch_32_44_48_16_20_24	-	short audio descriptor of the EDID audio block (09 07 07, speaker block 01), served while the setting Audio is On (spec/audio/README.md S10), or after the DEBUG command C5 48 03 01
+edid_amd_vrr	none	-	AMD VRR data block served while the setting vrr or freesync is On (a board with a frame memory has its own, worked out from the panel: tools/first_edid.py): none, or range_<lowest>_<highest> in Hz. None until a source with variable refresh was seen on the board (design:vrr); then range_53_60

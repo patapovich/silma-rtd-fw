@@ -1,0 +1,10 @@
+# Silma OSD rows of the images with HDMI and the analog input (VGA=1 without DP=1, spec/vga/README.md "Builds"): the row Input of the first
+# page and the rows of menu.tsv that name the input (README.md "Rows of the analog input"). The columns are menu_dp.tsv's. The page of
+# the input itself: menu_vga.tsv.
+page	kind	label	label_short	value	vkind	digits	unit	choices	state	picture	before	note
+menu	item	Input		Auto	enum			Auto|HDMI|VGA	normal		Picture size	input select, consumer input_sel (spec/menu/consumers.tsv), as in menu_dp.tsv
+details	line	Input		HDMI	enum			HDMI|VGA	normal			the shown input
+signal	line	HDMI		2048 × 1536	live	4|4	|i	HDMI|VGA	normal			signal card: the label is the shown input, as in menu_dp.tsv
+nosig	line	HDMI|VGA|HDMI/VGA|Settings		No signal	enum			No signal|No signal|No signal|Defaults	normal			no signal card: the label is the input select (HDMI/VGA with Auto), the last form the settings reset card
+nosig	hint	{input}			text						-	only with an input chosen in the menu, as in menu_dp.tsv
+refused	line	HDMI|VGA		Unsupported	enum			Unsupported|Unsupported	normal			refused card: the label is the shown input

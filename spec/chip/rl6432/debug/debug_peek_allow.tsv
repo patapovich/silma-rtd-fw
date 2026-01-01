@@ -1,0 +1,18 @@
+key	kind	target	values	reason
+PK.RAM.FIXED	allow	XDATA:0xD700..0xDFFF	-	no-init records and status blocks: plain RAM, a read changes nothing
+PK.RAM.LINK	allow	XDATA:0xE800..0xF6FF	-	SDCC linker XRAM (firmware variables): plain RAM, a read changes nothing
+PK.XFR	allow	MCU:0xFD00..0xFFFF	-	MCU registers, the read-only port pins FE00-FE48 among them; the reads with side effects below are carved out
+PK.NO.CACHEDATA	refuse	MCU:0xFDC9	-	cache content data port
+PK.NO.DDC2RAM	refuse	MCU:0xFE68	-	DDC RAM access port of DDC2 (index auto-increment)
+PK.NO.DDC3RAM	refuse	MCU:0xFE70..0xFE71	-	the two registers after DDC3 control 2: on DDC2 this place holds the DDC RAM access port, so they are not read
+PK.NO.IICPORTS	refuse	MCU:0xFF24..0xFF26	-	the debug slave's own command, receive and reply ports: a read takes a byte out of the buffer
+PK.NO.DDCRAM.VGA	refuse	MCU:0xFF30	-	DDC RAM access port (index auto-increment)
+PK.NO.DDCRAM.DDC0	refuse	MCU:0xFF32	-	DDC RAM access port (index auto-increment)
+PK.NO.DDCRAM.DDC1	refuse	MCU:0xFF34	-	DDC RAM access port (index auto-increment)
+PK.NO.FLASHRD	refuse	MCU:0xFF67..0xFF69	-	flash read ports
+PK.NO.FLASHDATA	refuse	MCU:0xFF70	-	flash data port
+PK.NO.FLASHPORT	refuse	MCU:0xFF7B	-	flash port data: a read starts a flash access
+PK.NO.ISPCMD	refuse	MCU:0xFF81..0xFF82	-	ISP command insert configuration: plain read/write bits, but no M0 use; refused (QUESTIONS Q23 closed)
+PK.NO.SCADATA	refuse	MCU:0xFFF5	-	scaler indirect data port: a read starts a scaler access through FFF4
+PK.NO.SCAIF	refuse	MCU:0xFFF6..0xFFFB	-	MCU-to-scaler burst-write setup (start address, count, interval): plain read/write registers, but no M0 use; refused (QUESTIONS Q23 closed)
+PK.NO.DDCRAM	refuse	XDATA:0xE000..0xE7FF	-	DDC RAM window (not in any allow row; listed for the reason): shared with the EDID slaves

@@ -1,0 +1,254 @@
+key	value	tables	class	expr	right	basis
+P17.[ABCD]0.settle_gain	0x02	*	named	QUARTER	factory	the factory firmware writes it in the same step
+P17.[ABCD]1.loops	0x41	*	named	VTH_TAP0	factory	the factory firmware writes it in the same step
+P17.[ABCD]1.loops	0xC7	*	named	LE_VTH_TAP0_2	factory	the factory firmware writes it in the same step
+P17.[ABCD]1.loops	0xDF	*	named	ALL_BUT_SERVO	factory	the factory firmware writes it in the same step
+P17.[ABCD]2.le_min	0x08	*	computed	EQ_LE_MIN & 0xF	factory	the factory firmware writes it in the same step
+P17.[ABCD]3.le_min_hi	0x01	*	computed	EQ_LE_MIN >> 4	factory	the factory firmware writes it in the same step
+P17.[ABCD]3.le_start_hi	0x01	*	computed	EQ_LE_START >> 4	factory	the factory firmware writes it in the same step
+P17.[ABCD]3.servo	0x10	*	computed	EQ_SERVO_START	factory	the factory firmware writes it in the same step
+P17.[ABCD]4.start	0x15	*	computed	EQ_TAP0_START	factory	the factory firmware writes it in the same step
+P17.[ABCD]9.start	0x1C	*	open	-	factory	the factory firmware writes it in the same step; start value of the slicer level, but it lies above the highest level of 17F9 (15), so the two have different scales. Would settle it: the test board receiving a link with bit errors counted while the value is stepped
+P17.[ABCD]A.load	0xFF	*	named	ALL	factory	the factory firmware writes it in the same step
+P17.E0.mode	0x02	*	named	LEVEL_LE_OWN	factory	the factory firmware writes it in the same step
+P17.E0.tap1_delay	0x02	*	named	US2	factory	the factory firmware writes it in the same step
+P17.E4.servo	0x02	*	named	DIV256	factory	the factory firmware writes it in the same step
+P17.E5.le	0x02	*	named	DIV256	factory	the factory firmware writes it in the same step
+P17.E5.le2	0x06	*	named	OFF	factory	the factory firmware writes it in the same step
+P17.E6.max	0x1B	*	computed	EQ_TAP0_MAX	factory	the factory firmware writes it in the same step
+P17.E7.min	0x0A	*	computed	EQ_TAP1_MIN	factory	the factory firmware writes it in the same step
+P17.E8.max	0x06	*	computed	EQ_TAP2_MAX	factory	the factory firmware writes it in the same step
+P17.E8.min_hi	0x01	*	computed	EQ_TAP2_MIN >> 2	factory	the factory firmware writes it in the same step
+P17.E9.tap2_min_lo	0x02	*	computed	EQ_TAP2_MIN & 3	factory	the factory firmware writes it in the same step
+P17.E9.tap3_max	0x03	*	computed	EQ_TAP3_MAX	factory	the factory firmware writes it in the same step
+P17.EA.tap3_min	0x03	*	computed	EQ_TAP3_MIN	factory	the factory firmware writes it in the same step
+P17.EB.max_lo	0x03	*	computed	EQ_TAP4_MAX & 3	factory	the factory firmware writes it in the same step
+P17.EB.min	0x03	*	computed	EQ_TAP4_MIN	factory	the factory firmware writes it in the same step
+P17.EC.servo	0x28	*	computed	EQ_SERVO_DIV	factory	the factory firmware writes it in the same step
+P17.EC.vth_hi	0x03	*	computed	EQ_VTH_DIV >> 2	factory	the factory firmware writes it in the same step
+P17.ED.tap_div	0x0A	*	computed	EQ_TAP_DIV	factory	the factory firmware writes it in the same step
+P17.ED.vth_div	0x03	*	computed	EQ_VTH_DIV & 3	factory	the factory firmware writes it in the same step
+P17.EF.run	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P17.EF.tap0_level	0x0A	*	computed	EQ_TAP0_LEVEL	factory	the factory firmware writes it in the same step
+P17.F9.max	0x0F	*	open	-	factory	the factory firmware writes it in the same step; highest slicer level, the top of the field; the size of a step is not known. Would settle it: the test board receiving a link with bit errors counted while the value is stepped
+P17.F9.min	0x03	*	open	-	factory	the factory firmware writes it in the same step; lowest slicer level; the size of a step is not known. Would settle it: the test board receiving a link with bit errors counted while the value is stepped
+P17.FA.pre	0x06	*	named	OFF	factory	the factory firmware writes it in the same step
+P1A.01.ln0	0x05	*	open	-	factory	the factory firmware writes it in the same step; termination code by hand around 50 Ohm, the chip resets to 8; the lanes of a pair differ, the size and sense of a step are not known; the same in runs with three different fuse fills. Would settle it: a resistance measurement of the lane pins at two codes
+P1A.01.ln1	0x07	*	open	-	factory	the factory firmware writes it in the same step; termination code by hand around 50 Ohm, the chip resets to 8; the lanes of a pair differ, the size and sense of a step are not known; the same in runs with three different fuse fills. Would settle it: a resistance measurement of the lane pins at two codes
+P1A.02.ln2	0x05	*	open	-	factory	the factory firmware writes it in the same step; termination code by hand around 50 Ohm, the chip resets to 8; the lanes of a pair differ, the size and sense of a step are not known; the same in runs with three different fuse fills. Would settle it: a resistance measurement of the lane pins at two codes
+P1A.02.ln3	0x07	*	open	-	factory	the factory firmware writes it in the same step; termination code by hand around 50 Ohm, the chip resets to 8; the lanes of a pair differ, the size and sense of a step are not known; the same in runs with three different fuse fills. Would settle it: a resistance measurement of the lane pins at two codes
+P1A.04.half_rate	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1A.04.wide_temp	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1A.10.ln01	0x02	*	named	HALF_SYNC	factory	the factory firmware writes it in the same step
+P1A.10.ln01	0x05	*	named	FULL_3P	factory	the factory firmware writes it in the same step
+P1A.10.ln23	0x02	*	named	HALF_SYNC	factory	the factory firmware writes it in the same step
+P1A.10.ln23	0x05	*	named	FULL_3P	factory	the factory firmware writes it in the same step
+P1A.14.boost_ln01	0x04	*	named	STAGE3	factory	the factory firmware writes it in the same step
+P1A.14.boost_ln01	0x06	*	named	STAGE3_2	factory	the factory firmware writes it in the same step
+P1A.14.boost_ln23	0x04	*	named	STAGE3	factory	the factory firmware writes it in the same step
+P1A.14.boost_ln23	0x06	*	named	STAGE3_2	factory	the factory firmware writes it in the same step
+P1A.16.on	0x1F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1A.17.on	0x1F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1A.20.input_on	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1A.20.sigdet_on	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1A.23.rate	0x02	*	named	RBR	factory	the factory firmware writes it in the same step
+P1A.25.opt	0x14	*	open	-	factory	the factory firmware writes it in the same step; written at HBR2; bits 1:0 follow the link rate, bits 4 and 2 are always set; the sister chips describe other spare bits here. Would settle it: the bit error count of a link with one bit changed at a time
+P1A.25.opt	0x15	*	open	-	factory	the factory firmware writes it in the same step; written at HBR; bits 1:0 follow the link rate, bits 4 and 2 are always set; the sister chips describe other spare bits here. Would settle it: the bit error count of a link with one bit changed at a time
+P1A.25.opt	0x16	*	open	-	factory	the factory firmware writes it in the same step; written at RBR; bits 1:0 follow the link rate, bits 4 and 2 are always set; the sister chips describe other spare bits here. Would settle it: the bit error count of a link with one bit changed at a time
+P1A.25.opt	0x17	*	open	-	factory	the factory firmware writes it in the same step; written before the rate is known; bits 1:0 follow the link rate, bits 4 and 2 are always set; the sister chips describe other spare bits here. Would settle it: the bit error count of a link with one bit changed at a time
+P1A.26.bias	0x03	*	open	-	factory	the factory firmware writes it in the same step; bit 0 is the constant-gain bias in a sister chip, bit 1 is a spare analog bit. Would settle it: the supply current of the lanes with the bit changed
+P1A.26.current	0x02	*	named	GBPS5	factory	the factory firmware writes it in the same step
+P1A.26.load	0x03	*	named	GBPS2_7	factory	the factory firmware writes it in the same step
+P1A.28.phase	0x0F	*	open	-	factory	the factory firmware writes it in the same step; phase select of rotators that are off, so without effect as far as known. Would settle it: an eye scan with the rotators on
+P1A.29.current	0x02	*	named	GBPS5	factory	the factory firmware writes it in the same step
+P1A.29.load	0x03	*	named	GBPS2_7	factory	the factory firmware writes it in the same step
+P1A.2A.res	0x03	*	named	KOHM4	factory	the factory firmware writes it in the same step
+P1A.2A.res	0x04	*	named	KOHM5	factory	the factory firmware writes it in the same step
+P1A.2A.res	0x05	*	named	KOHM6	factory	the factory firmware writes it in the same step
+P1A.2A.res	0x06	*	named	KOHM8	factory	the factory firmware writes it in the same step
+P1A.2C.ln13	0x05	*	named	MV600	factory	the factory firmware writes it in the same step
+P1C.26.on	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1C.27.code	0x10	*	named	MID	factory	the factory firmware writes it in the same step
+P1C.28.code	0x0F	*	named	MID	factory	the factory firmware writes it in the same step
+P1C.28.sel	0x07	*	open	-	factory	the factory firmware writes it in the same step; selection field of the offset calibration, no source tells its codes. Would settle it: the calibration results of 1C29-1C2D at other codes
+P1C.2E.range	0x7F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1C.2F.code	0x10	*	named	MID	factory	the factory firmware writes it in the same step
+P1C.30.code	0x0F	*	named	MID	factory	the factory firmware writes it in the same step
+P1C.30.sel	0x07	*	open	-	factory	the factory firmware writes it in the same step; selection field of the offset calibration, no source tells its codes. Would settle it: the calibration results of 1C29-1C2D at other codes
+P1C.36.range	0x7F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1C.37.code	0x10	*	named	MID	factory	the factory firmware writes it in the same step
+P1C.38.code	0x0F	*	named	MID	factory	the factory firmware writes it in the same step
+P1C.38.sel	0x07	*	open	-	factory	the factory firmware writes it in the same step; selection field of the offset calibration, no source tells its codes. Would settle it: the calibration results of 1C29-1C2D at other codes
+P1C.3E.range	0x7F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1C.3F.code	0x10	*	named	MID	factory	the factory firmware writes it in the same step
+P1C.40.code	0x0F	*	named	MID	factory	the factory firmware writes it in the same step
+P1C.40.sel	0x07	*	open	-	factory	the factory firmware writes it in the same step; selection field of the offset calibration, no source tells its codes. Would settle it: the calibration results of 1C29-1C2D at other codes
+P1C.46.range	0x7F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1C.4D.bypass	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1C.4D.hand	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1C.4E.on	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1C.4F.on	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1C.4F.sel	0x0F	*	named	ALL_DIV8	factory	the factory firmware writes it in the same step
+P1C.50.auto	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1C.50.restart	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1C.51.band	0x50	dp_lane_rate_hbr,dp_lane_rate_hbr2	computed	LOCK_BAND_HBR	factory	the factory firmware writes it in the same step
+P1C.51.band	0x70	dp_lane_rate_rbr	computed	LOCK_BAND_RBR	factory	the factory firmware writes it in the same step
+P1C.52.band	0x50	dp_lane_rate_hbr,dp_lane_rate_hbr2	computed	LOCK_BAND_HBR	factory	the factory firmware writes it in the same step
+P1C.52.band	0x70	dp_lane_rate_rbr	computed	LOCK_BAND_RBR	factory	the factory firmware writes it in the same step
+P1C.53.band	0x50	dp_lane_rate_hbr,dp_lane_rate_hbr2	computed	LOCK_BAND_HBR	factory	the factory firmware writes it in the same step
+P1C.53.band	0x70	dp_lane_rate_rbr	computed	LOCK_BAND_RBR	factory	the factory firmware writes it in the same step
+P1C.54.band	0x50	dp_lane_rate_hbr,dp_lane_rate_hbr2	computed	LOCK_BAND_HBR	factory	the factory firmware writes it in the same step
+P1C.54.band	0x70	dp_lane_rate_rbr	computed	LOCK_BAND_RBR	factory	the factory firmware writes it in the same step
+P1C.55.pump_on	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1C.57.on	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1C.57.time	0x06	*	computed	ADAPT_WAIT_NS / ADAPT_TICK_NS - 1	factory	the factory firmware writes it in the same step
+P1C.58.on	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P1C.5D.ln0	0x0C	*	open	-	factory	the factory firmware writes it in the same step; pump current code at HBR2; current per step is not known. Would settle it: the jitter tolerance of the link, or the loop bandwidth, at two codes
+P1C.5D.ln0	0x0D	*	open	-	factory	the factory firmware writes it in the same step; pump current code at HBR; current per step is not known. Would settle it: the jitter tolerance of the link, or the loop bandwidth, at two codes
+P1C.5D.ln0	0x0E	*	open	-	factory	the factory firmware writes it in the same step; pump current code at RBR; current per step is not known. Would settle it: the jitter tolerance of the link, or the loop bandwidth, at two codes
+P1C.5D.ln0	0x0F	*	open	-	factory	the factory firmware writes it in the same step; pump current code while the lock is closed, the largest; current per step is not known. Would settle it: the jitter tolerance of the link, or the loop bandwidth, at two codes
+P1C.5D.ln1	0x0C	*	open	-	factory	the factory firmware writes it in the same step; pump current code at HBR2; current per step is not known. Would settle it: the jitter tolerance of the link, or the loop bandwidth, at two codes
+P1C.5D.ln1	0x0D	*	open	-	factory	the factory firmware writes it in the same step; pump current code at HBR; current per step is not known. Would settle it: the jitter tolerance of the link, or the loop bandwidth, at two codes
+P1C.5D.ln1	0x0E	*	open	-	factory	the factory firmware writes it in the same step; pump current code at RBR; current per step is not known. Would settle it: the jitter tolerance of the link, or the loop bandwidth, at two codes
+P1C.5D.ln1	0x0F	*	open	-	factory	the factory firmware writes it in the same step; pump current code while the lock is closed, the largest; current per step is not known. Would settle it: the jitter tolerance of the link, or the loop bandwidth, at two codes
+P1C.5E.ln2	0x0C	*	open	-	factory	the factory firmware writes it in the same step; pump current code at HBR2; current per step is not known. Would settle it: the jitter tolerance of the link, or the loop bandwidth, at two codes
+P1C.5E.ln2	0x0D	*	open	-	factory	the factory firmware writes it in the same step; pump current code at HBR; current per step is not known. Would settle it: the jitter tolerance of the link, or the loop bandwidth, at two codes
+P1C.5E.ln2	0x0E	*	open	-	factory	the factory firmware writes it in the same step; pump current code at RBR; current per step is not known. Would settle it: the jitter tolerance of the link, or the loop bandwidth, at two codes
+P1C.5E.ln2	0x0F	*	open	-	factory	the factory firmware writes it in the same step; pump current code while the lock is closed, the largest; current per step is not known. Would settle it: the jitter tolerance of the link, or the loop bandwidth, at two codes
+P1C.5E.ln3	0x0C	*	open	-	factory	the factory firmware writes it in the same step; pump current code at HBR2; current per step is not known. Would settle it: the jitter tolerance of the link, or the loop bandwidth, at two codes
+P1C.5E.ln3	0x0D	*	open	-	factory	the factory firmware writes it in the same step; pump current code at HBR; current per step is not known. Would settle it: the jitter tolerance of the link, or the loop bandwidth, at two codes
+P1C.5E.ln3	0x0E	*	open	-	factory	the factory firmware writes it in the same step; pump current code at RBR; current per step is not known. Would settle it: the jitter tolerance of the link, or the loop bandwidth, at two codes
+P1C.5E.ln3	0x0F	*	open	-	factory	the factory firmware writes it in the same step; pump current code while the lock is closed, the largest; current per step is not known. Would settle it: the jitter tolerance of the link, or the loop bandwidth, at two codes
+P1C.63.div	0x31	dp_lane_rate_hbr2	computed	LOCK_WINDOW_HBR2 - 1	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.63.div	0x31	dp_lane_rate_rbr	computed	LOCK_WINDOW_RBR - 1	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.63.div	0x63	dp_lane_rate_hbr	computed	LOCK_WINDOW_HBR - 1	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.64.div	0x31	dp_lane_rate_hbr2	computed	LOCK_WINDOW_HBR2 - 1	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.64.div	0x31	dp_lane_rate_rbr	computed	LOCK_WINDOW_RBR - 1	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.64.div	0x63	dp_lane_rate_hbr	computed	LOCK_WINDOW_HBR - 1	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.65.div	0x31	dp_lane_rate_hbr2	computed	LOCK_WINDOW_HBR2 - 1	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.65.div	0x31	dp_lane_rate_rbr	computed	LOCK_WINDOW_RBR - 1	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.65.div	0x63	dp_lane_rate_hbr	computed	LOCK_WINDOW_HBR - 1	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.66.div	0x31	dp_lane_rate_hbr2	computed	LOCK_WINDOW_HBR2 - 1	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.66.div	0x31	dp_lane_rate_rbr	computed	LOCK_WINDOW_RBR - 1	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.66.div	0x63	dp_lane_rate_hbr	computed	LOCK_WINDOW_HBR - 1	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.68.div	0x96	dp_lane_rate_rbr	computed	LOCK_COUNT_RBR	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.68.div	0xF4	dp_lane_rate_hbr	computed	LOCK_COUNT_HBR & 0xFF	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.68.div	0xF4	dp_lane_rate_hbr2	computed	LOCK_COUNT_HBR2 & 0xFF	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.69.div	0x96	dp_lane_rate_rbr	computed	LOCK_COUNT_RBR	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.69.div	0xF4	dp_lane_rate_hbr	computed	LOCK_COUNT_HBR & 0xFF	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.69.div	0xF4	dp_lane_rate_hbr2	computed	LOCK_COUNT_HBR2 & 0xFF	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.6A.div	0x96	dp_lane_rate_rbr	computed	LOCK_COUNT_RBR	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.6A.div	0xF4	dp_lane_rate_hbr	computed	LOCK_COUNT_HBR & 0xFF	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.6A.div	0xF4	dp_lane_rate_hbr2	computed	LOCK_COUNT_HBR2 & 0xFF	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.6B.div	0x96	dp_lane_rate_rbr	computed	LOCK_COUNT_RBR	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.6B.div	0xF4	dp_lane_rate_hbr	computed	LOCK_COUNT_HBR & 0xFF	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.6B.div	0xF4	dp_lane_rate_hbr2	computed	LOCK_COUNT_HBR2 & 0xFF	factory	the factory firmware writes it in the same step; the three rates give the same clock ratio, 540 Mb/s per count
+P1C.6C.hi	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P65.05.phy_hardrst_det_opt	0x05	*	computed	PD_IDLE_BITS_RESET	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.06.phy_trans_cnt	0x03	*	computed	PD_EDGES_BUSY	standard	USB PD: three transitions in the window, and the factory value
+P65.06.phy_trans_wnd	0x02	*	computed	PD_IDLE_CLK >> 8	standard	USB PD: window 12 to 20 us, and the factory value
+P65.07.phy_trans_wnd	0x30	*	computed	PD_IDLE_CLK & 0xFF	standard	USB PD: window 12 to 20 us, and the factory value
+P65.08.phy_tx_itfm_cnt	0x3F	*	computed	PD_TX_GAP_US	standard	USB PD: at least 25 us between frames, and the factory value
+P65.09.phy_rx_itfm_cnt	0x06	*	computed	PD_RX_GAP_US	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.0B.sys_clk_sel	0x02	*	named	IOSC	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.0C.clk_1m_div	0x1C	*	computed	IOSC_MHZ	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.0D.clk_1k_div	0x03	*	computed	US_PER_MS >> 8	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.0E.clk_1k_div	0xE8	*	computed	US_PER_MS & 0xFF	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.22.bmc_rx_tbit_dbc	0x03	*	computed	PD_RX_PULSE_CLK	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.24.tbit_lower	0x72	*	computed	PD_RX_BIT_MAX_CLK	standard	USB PD: 270 kb/s has to be taken, 246 kb/s is, and the factory value
+P65.26.tbit_upper	0x38	*	computed	PD_RX_BIT_MIN_CLK	differs	factory value: bit rates up to 500 kb/s pass; a sister chip's description prefers 77 clocks (364 kb/s). USB PD asks for 330 kb/s only, so both take every legal message; kept as the factory has it
+P65.27.bmc_rx_hw_ign_pre	0x02	*	named	N16	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.27.bmc_rx_hw_track_len	0x02	*	named	N16	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.2C.bmc_rx_fw_t_set	0x60	*	computed	PD_RX_BIT_CLK	standard	USB PD: 270 to 330 kb/s, and the factory value; not used while the bit time is tracked
+P65.2F.rx_rcv_timeout_cnt	0xC8	*	computed	PD_RX_TIMEOUT_US / PD_TICK_US	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.34.rx_valid_pkt_type	0x09	*	named	SOP_HARD_RESET	factory	the factory firmware writes it in the same step
+P65.36.rx_msg_header_spec	0x07	*	named	ANY	factory	the factory firmware writes it in the same step
+P65.38.rx_msg_id_check_opt	0x02	*	named	NOT_SAME	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.39.rx_error_fifo_clr_ctrl	0x38	*	named	SOP_CRC_END	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.3A.rx_crc_response_ctrl	0x08	*	named	CRC	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.58.reg_rx_ht_cfg_adj	0x18	*	computed	PD_RX_HALF_WIN_CLK	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.D4.bmc_tx_fw_ht_set	0x30	*	computed	PD_TX_BIT_CLK / 2 + 1	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.D6.bmc_tx_fw_t_set	0x5E	*	computed	PD_TX_BIT_CLK	standard	USB PD: 270 to 330 kb/s, and the factory value
+P65.D7.bmc_tx_pre_len	0x40	*	computed	PD_PREAMBLE_BITS	standard	USB PD: 64 bits, and the factory value
+P65.D8.tx_ana_on_cfg	0x02	*	named	N16	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.D8.tx_bmc_hold_low_cnt	0x08	*	computed	PD_TX_HOLD_US	standard	USB PD: 1 to 23 us, and the factory value
+P65.D9.tx_start_drv_cnt	0x64	*	computed	PD_TX_START_CLK	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P65.EE.tx_crc_timeout_cnt	0x64	*	computed	PD_ACK_TIMEOUT_US / PD_TICK_US	standard	USB PD: 0.9 to 1.1 ms, and the factory value
+P66.00.sys_clk_sel	0x02	*	named	IOSC	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P66.02.clk_1m_div	0x1C	*	computed	IOSC_MHZ	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P66.03.clk_1k_div	0x03	*	computed	US_PER_MS >> 8	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P66.04.clk_1k_div	0xE8	*	computed	US_PER_MS & 0xFF	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P66.05.count	0x03	*	computed	CC_GLITCH_UNITS	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P66.05.unit	0x02	*	named	US100	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P66.06.count	0x03	*	computed	CC_GLITCH_UNITS	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P66.06.unit	0x02	*	named	US100	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P66.07.tpc_db_time_tcc	0x6E	*	computed	CC_ATTACH_MS	standard	USB-C: 100 to 200 ms, and the factory value
+P66.08.tpc_db_time_tpd	0x0A	*	computed	CC_DETACH_MS	standard	USB-C: 10 to 20 ms, and the factory value
+P66.10.vref_0p2v_cc1	0x08	*	named	MV205	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.10.vref_0p4v_cc1	0x08	*	named	MV405	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.11.vref_0p66v_cc1	0x07	*	named	MV660	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.11.vref_0p8v_cc1	0x07	*	named	MV800	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.12.vref_1p23v_cc1	0x06	*	named	MV1225	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.12.vref_1p6v_cc1	0x07	*	named	MV1610	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.13.vref_0p49v_cc1	0x05	*	named	MV495	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.13.vref_2p6v_cc1	0x05	*	named	MV2600	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.14.vref_0p2v_cc2	0x08	*	named	MV205	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.14.vref_0p4v_cc2	0x08	*	named	MV405	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.15.vref_0p66v_cc2	0x07	*	named	MV660	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.15.vref_0p8v_cc2	0x07	*	named	MV800	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.16.vref_1p23v_cc2	0x06	*	named	MV1225	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.16.vref_1p6v_cc2	0x07	*	named	MV1610	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.17.vref_0p49v_cc2	0x05	*	named	MV495	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.17.vref_2p6v_cc2	0x05	*	named	MV2600	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.18.rd_code_cc1	0x0F	*	named	OHM5250	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.19.rp4p7k_code_cc1	0x0F	*	named	OHM4750	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.1A.rp12k_code_cc1	0x0F	*	named	OHM12000	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.1B.rp36k_code_cc1	0x0F	*	named	OHM36000	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.1C.rd_code_cc2	0x0F	*	named	OHM5250	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.1D.rp4p7k_code_cc2	0x0F	*	named	OHM4750	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.1E.rp12k_code_cc2	0x0F	*	named	OHM12000	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.1F.rp36k_code_cc2	0x0F	*	named	OHM36000	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.20.reg_vh_sink	0x03	*	named	MV518	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.20.reg_vl_sink	0x07	*	named	MV258	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.21.reg_vh_source	0x05	*	named	MV808	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.21.reg_vl_source	0x07	*	named	MV503	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P66.22.tx_term	0x08	*	named	OHM50	standard	USB PD: 33 to 75 Ohm, and the factory value
+P66.22.vswing	0x02	*	named	MV1000	differs	the factory value for a chip without calibration fuses, 1.00 V; USB PD asks for 1.05 to 1.2 V. The fuses of a trimmed chip replace it (typec_trim). To judge: the level on the CC line of the test board
+P66.23.sr_ctrl_n	0x08	*	open	-	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold; edge time code of the BMC driver, the middle of the field and the reset value; the scale is not known. Would settle it: the edges of the CC line on an oscilloscope at two codes (USB PD: at least 300 ns)
+P66.23.sr_ctrl_p	0x08	*	open	-	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold; edge time code of the BMC driver, the middle of the field and the reset value; the scale is not known. Would settle it: the edges of the CC line on an oscilloscope at two codes (USB PD: at least 300 ns)
+P66.24.band	0x04	*	named	KHZ1610	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P66.25.cc_bmc_rx_th_sel	0x03	*	named	SINK	factory	the factory firmware writes it in the same step
+P66.37.src_r_sel	0x02	*	named	RP_4K7	factory	the factory firmware writes it in the same step
+P66.39.time	0x40	*	computed	CC_SINK_MS	factory	the factory firmware writes it in the same step
+P66.3E.count	0x0A	*	computed	CC_FSM_GLITCH_MS	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P66.3E.unit	0x03	*	named	MS1	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P66.3F.count	0x0A	*	computed	CC_HOLD_100US	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P66.3F.unit	0x02	*	named	US100	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P7F.03.adc_clk_div	0x05	*	computed	VADC_CLK_DIV	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P7F.05.adc_ave_ctrl	0x02	*	named	N4	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P7F.08.adc_sw_tm	0x60	*	computed	VADC_SETTLE_CLK	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P7F.0B.adc_a0_deb_count	0x02	*	computed	VADC_RESULTS	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P7F.3C.adc_a0_vbus_on_deb	0x02	*	computed	VADC_RESULTS	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P7F.3F.adc_a0_vbus_off_deb	0x02	*	computed	VADC_RESULTS	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+P7F.42.adc_a0_vbus_on_thr	0x28	*	computed	VBUS_ON_CODE >> 2	differs	the factory firmware computes its threshold from the calibration fuses of the ADC; Silma keeps the one of a chip without fuses, 3.8 V
+P7F.43.adc_a0_vbus_on_thr	0x01	*	computed	VBUS_ON_CODE & 3	differs	the factory firmware computes its threshold from the calibration fuses of the ADC; Silma keeps the one of a chip without fuses, 3.8 V
+P7F.48.adc_a0_vbus_off_thr	0x28	*	computed	VBUS_ON_CODE >> 2	differs	the factory firmware computes its threshold from the calibration fuses of the ADC; Silma keeps the one of a chip without fuses, 3.8 V
+P7F.49.adc_a0_vbus_off_thr	0x01	*	computed	VBUS_ON_CODE & 3	differs	the factory firmware computes its threshold from the calibration fuses of the ADC; Silma keeps the one of a chip without fuses, 3.8 V
+P7F.55.reg_vref_adc_ldo	0x03	*	named	MV2010	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P7F.56.level	0x16	*	computed	(VCMP_LEVEL_MV - VCMP_BASE_MV) / VCMP_STEP_MV	factory	the factory firmware writes it on a chip without calibration fuses; with fuses the trim code replaces it
+P7F.59.reg_lpf_tune	0x04	*	named	KHZ250	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+PB7.60.reg_aux_sers	0x03	*	named	KOHM112	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+PB7.61.reg_aux_rx_adjr_p	0x03	*	open	-	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold; hand code of the AUX termination, the chip resets to 8; the size and sense of a step are not known. Would settle it: the level of the AUX lines at two codes
+PB7.61.reg_aux_vldo	0x07	*	named	MV1300	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+PB7.64.cm_bias	0x03	*	named	UA400	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+PB7.64.spare5_2	0x0A	*	open	-	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold; spare analog bits, the reset value of the chip. Would settle it: the AUX error count with one bit changed at a time
+PB7.66.reg_aux_rx_adjr_n	0x03	*	open	-	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold; hand code of the AUX termination, the chip resets to 8; the size and sense of a step are not known. Would settle it: the level of the AUX lines at two codes
+PB7.67.reg_aux_tx_adjr_n	0x0F	*	open	-	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold; hand code of the AUX termination, the chip resets to 8; the size and sense of a step are not known. Would settle it: the level of the AUX lines at two codes
+PB7.67.reg_aux_tx_adjr_p	0x0F	*	open	-	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold; hand code of the AUX termination, the chip resets to 8; the size and sense of a step are not known. Would settle it: the level of the AUX lines at two codes
+PB7.72.ave_pos	0x18	*	computed	AUX_AVE_START	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+PB7.74.pcharge_num	0x09	*	computed	AUX_PRECHARGE_EDGES	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+PB7.75.ave_num	0x0D	*	computed	AUX_HALF_BIT_CLK	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold
+PB7.A2.timeout_target_na	0x0A	*	open	-	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold; reply timeout; the unit is not known (DisplayPort: a reply within 300 us). Would settle it: the time from a request to the DEFER of the hardware on the AUX line, firmware held
+PB7.BE.dpcd_addr3	0x02	*	computed	DPCD_SYMBOL_ERRORS >> 8	standard	DisplayPort: symbol error count of lane 0 at 00210h, and the factory value
+PB7.BF.dpcd_addr3	0x10	*	computed	DPCD_SYMBOL_ERRORS & 0xFF	standard	DisplayPort: symbol error count of lane 0 at 00210h, and the factory value
+PB7.F1.timeout_target	0x0D	*	open	-	factory	the factory firmware writes it in the same step, whatever the calibration fuses hold; reply timeout; the unit is not known (DisplayPort: a reply within 300 us); the reset value of the chip. Would settle it: the time from a request to the DEFER of the hardware on the AUX line, firmware held
