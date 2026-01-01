@@ -1,0 +1,32 @@
+# PCB800869 flash layout for firmware updates (spec/update/layout.md, layout L1b, decisions D2 + D16 2026-12-17): the
+# fixed loader in bank 0, one live slot (banks 1-8 whole: the HDCP key sector was moved to 0xBF000 by the key move
+# stage, spec/update/keys.md), two staging slots, the boot record log. tools/gen_consts.py ->
+# board/pcb800869/upd_layout.h (the loader's and updater's allow lists, the key guard); tools/fwpkg.py and the host
+# tool read this file. tests/host/test_update_layout.py checks every row against the board flash map of layout L1b
+# (spec/board/pcb800869_flash_l1b.tsv): no range holds a protected row, bank 0 is only the loader's, the ranges do
+# not overlap, every range is whole sectors; keys_start is the L1b map's key sector, old_keys_start the L0 map's and
+# ksv_at / ksv_len the KSV of board/pcb800869/hdcp_cfg.h. The key sector and the settings sectors stay outside all
+# rows; the installer erases old_keys_start (bank 5 of the live slot) only after the key guard (UP.L1B.GUARD).
+name	value	unit	source	meaning
+sector	0x1000	-	(4 KB erase)	bytes of an erase sector of the part
+page	0x100	-		bytes of a program page (one program never crosses it)
+bank	0x10000	-	(image.md BK1)	bytes of a code bank (FFFF maps bank N to flash N * 0x10000)
+loader_start	0x00000	-	(layout.md L1)	bank 0: the loader, written only by the ISP slave (UP.LOADER)
+loader_size	0x10000	-	(layout.md L1)	bytes of the loader area
+board_id	1	-	(package.md)	board id of PCB800869 in image headers
+chip_id	1	-	(package.md)	chip id of RL6492 in image headers
+home_bank	1	-	(layout.md L1)	home bank of every image of the live slot
+last_bank	8	-	(layout.md L1b; UP.L.TOPBANK)	last code bank of the live slot
+live_start	0x10000	-	(layout.md L1b)	live slot: banks 1-8 whole (UP.L1B.MAP)
+live_size	0x80000	-	(layout.md L1b; UP.L.TOPBANK)	bytes of the live slot (ends below staging slot B)
+stage_a_start	0xC0000	-	(layout.md L1; UP.L.FREE)	staging slot A (erased on the factory board)
+stage_a_size	0x40000	-	(layout.md L1)	bytes of staging slot A
+stage_b_start	0x90000	-	(layout.md L1; UP.L.FREE)	staging slot B (below the settings sectors)
+stage_b_size	0x2B000	-	(layout.md L1; UP.L.TOPBANK)	bytes of staging slot B (the largest package, UP.L.SIZE)
+log_start	0xBD000	-	(layout.md L1; UP.L.FREE)	boot record log: two sectors, one erased at a time
+log_size	0x2000	-	(layout.md L1)	bytes of the boot record log
+keys_start	0xBF000	-	(layout.md UP.L1B.KEYS, D16)	the HDCP key sector of layout L1b: in no list, the key guard reads its KSV
+old_keys_start	0x5F000	-	(spec/board/pcb800869_flash.tsv hdcp_key row)	the key sector of layout L0, in live bank 5: erased only after the key guard (UP.L1B.GUARD)
+ksv_at	0xBD8	-	belief (spec/board/pcb800869_hdcp.tsv block_start, its offset in the sector)	offset of the receiver KSV in a key sector (keys.md KM.VALID)
+ksv_len	5	-		bytes of a KSV (40 bits)
+ksv_ones	20	-		one bits of every valid KSV (20 of 40: KM.VALID)

@@ -1,0 +1,7 @@
+# OSD page text, English only. One row of the file = one run of characters of one page row; a page row is built from
+# its runs left to right (a gap between runs is filled with spaces in the window colour). {version} = the build's
+# version string (tools/osd_layout.py substitutes it; the page grows to fit it). Colours: names of palette.tsv.
+# The preview (tools/osd_preview.py) and the firmware generator both read this file.
+page	row	col	fg	bg	text	note
+info	0	0	accent	panel	Silma	product name
+info	1	0	white	panel	{version}	build version

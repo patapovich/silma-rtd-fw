@@ -1,0 +1,205 @@
+# 8051 core test export block (DEBUG builds, not LAB, not DP; XDATA DC00-DC4F, cleared at boot; export only, the
+# firmware takes no decision from it; pokes refused there: spec/debug_poke_allow.tsv PO.NO.CORE). The debug command
+# C5 41 t a writes it (spec/core_test.md, ip/core/core_test_dbg.c). Offsets from DC00, state codes, test numbers, the T2
+# safe list and the marker bytes. ip/core/core_test_blk.h is generated (tools/gen_consts.py).
+name	value	unit	source	meaning
+size	0x50	-	(spec/core_test.md, export DC00-DC4F)	bytes of the block
+tag	0x00	-	(spec/core_test.md, export DC00-DC4F)	2 bytes: the block tag TAG_HI TAG_LO, written at boot
+tag_hi	0x43	-	(spec/core_test.md, export DC00-DC4F)	first tag byte, ASCII C
+tag_lo	0x54	-	(spec/core_test.md, export DC00-DC4F)	second tag byte, ASCII T
+seq	0x02	-	(spec/core_test.md, export DC00-DC4F)	8-bit: + 1 for every command main takes (also a refused one), written last
+t	0x03	-	(spec/core_test.md, export DC00-DC4F)	t of the last command
+a	0x04	-	(spec/core_test.md, export DC00-DC4F)	a of the last command
+state	0x05	-	(spec/core_test.md, export DC00-DC4F)	ST_* code of the last command
+detail	0x06	-	(spec/core_test.md, export DC00-DC4F)	E_OK or an E_* code of lib/records.h
+n	0x07	-	(spec/core_test.md, export DC00-DC4F)	number of result bytes written from RES
+hdr	0x08	-	(spec/core_test.md, export DC00-DC4F)	HEAD_BYTES bytes: the test-specific header
+head_bytes	8	-	(spec/core_test.md, export DC00-DC4F)	bytes of the header
+res	0x10	-	(spec/core_test.md, export DC00-DC4F)	RES_LEN result bytes
+res_len	0x40	-	(spec/core_test.md, export DC00-DC4F)	bytes of the result field (also the addresses of one dump half)
+st_none	0	-	(spec/core_test.md)	state: no command since boot
+st_run	1	-	(spec/core_test.md)	state: running (T8 soak)
+st_done	2	-	(spec/core_test.md)	state: done, result in RES
+st_refused	3	-	(spec/core_test.md)	state: refused in main (the argument is outside the test's range, or the test is not in this build: detail E_ARG)
+st_busy	4	-	(spec/core_test.md)	state: refused, the owner of a resource the test needs is busy
+st_early	5	-	(spec/core_test.md)	state: ended early (flood guard or bound reached, detail says which)
+t_init	0	-	(spec/core_test.md)	t of the boot setup (clear + tag); never from the debug slave (INT1 refuses t = 0)
+t_dump	1	-	(spec/core_test.md)	test 1: dump of 64 direct addresses
+t_masks	2	-	(spec/core_test.md)	test 2: write masks of one SFR of the safe list
+t_page	3	-	(spec/core_test.md)	test 3: MOVX @Ri page (MPAGE or P2)
+t_dptr1	4	-	(spec/core_test.md)	test 4: the second data pointer
+t_timers	5	-	(spec/core_test.md)	test 5: timer rates of Timer0 / Timer1 per mode at /12 and /4
+t_stretch	6	-	(spec/core_test.md)	test 6: MOVX stretch per CKCON.MD
+t_prio	7	-	(spec/core_test.md)	test 7: interrupt priorities (software-set TF0 and EXIF.5 into the counting handlers)
+t_idle	8	-	(spec/core_test.md)	test 8: idle mode (t = 9 stop mode is not in this design: main refuses it)
+t_led	10	-	(spec/core_test.md, spec/led.md)	test 10: the red LED through PWM0
+t_soft	11	-	(spec/core_test.md, spec/led.md)	test 11: the green LED by the software PWM of the kernel tick (the highest t; INT1 refuses a higher one)
+dump_a_max	1	-	(spec/core_test.md)	test 1: a = 0 dumps 0x80-0xBF, a = 1 dumps 0xC0-0xFF
+dump_sp	0x08	-	(spec/core_test.md)	test 1 header: SP read by the caller right before the dump call (the routine runs at SP + 2)
+dump_psw	0x09	-	(spec/core_test.md)	test 1 header: PSW read by the caller right before the dump call
+mask_addr	0x08	-	(spec/core_test.md)	test 2 header: the SFR address of the row
+mask_bits	0x09	-	(spec/core_test.md)	test 2 header: the bits the test may change (0 = read back only)
+mask_saved	0x00	-	(spec/core_test.md)	test 2 result offset: the value read before the test
+mask_rd0	0x01	-	(spec/core_test.md)	test 2 result offset: read after the bits were written 0
+mask_rd1	0x02	-	(spec/core_test.md)	test 2 result offset: read after the bits were written 1
+mask_rdback	0x03	-	(spec/core_test.md)	test 2 result offset: read after the saved value was written back
+mask_len	4	-	(spec/core_test.md)	test 2: result bytes
+row_mpage	0	-	(spec/core_test.md safe list)	test 2 row: MPAGE, all bits
+row_dpl1	1	-	(spec/core_test.md safe list)	test 2 row: DPL1, all bits
+row_dph1	2	-	(spec/core_test.md safe list)	test 2 row: DPH1, all bits
+row_ckcon	3	-	(spec/core_test.md safe list)	test 2 row: CKCON bits 7:6 (MD kept: it times every MOVX; the timer clocks kept)
+row_ip	4	-	(spec/core_test.md safe list)	test 2 row: IP bit 7
+row_eie	5	-	(spec/core_test.md safe list)	test 2 row: EIE bits 7:5
+row_eip	6	-	(spec/core_test.md safe list)	test 2 row: EIP bits 7:5
+row_pcon	7	-	(spec/core_test.md safe list)	test 2 row: PCON bits 7:2 (never 1:0: idle / stop)
+row_ta	8	-	(spec/core_test.md safe list)	test 2 row: TA, read back only (a write would open the timed access)
+row_sbuf0	9	-	(spec/core_test.md safe list)	test 2 row: SBUF0, all bits (no serial pin is wired)
+row_sbuf1	10	-	(spec/core_test.md safe list)	test 2 row: SBUF1, all bits
+row_scon0	11	-	(spec/core_test.md safe list)	test 2 row: SCON0, all bits (interrupts off; the saved value goes back)
+row_scon1	12	-	(spec/core_test.md safe list)	test 2 row: SCON1, all bits (the highest row)
+bits_all	0xFF	-	(spec/core_test.md safe list)	test 2 bits: the whole register
+bits_ckcon	0xC0	-	(spec/core_test.md safe list; spec/chip/rl6492/regs.tsv SFR.CKCON.WD bits 7:6)	test 2 bits of CKCON
+bits_ip	0x80	-	(spec/core_test.md safe list; spec/chip/rl6492/regs.tsv SFR.IP.rsv7)	test 2 bits of IP
+bits_eix	0xE0	-	(spec/core_test.md safe list; spec/chip/rl6492/regs.tsv SFR.EIE.rsv7_5, SFR.EIP.rsv7_5)	test 2 bits of EIE and EIP
+bits_pcon	0xFC	-	(spec/core_test.md safe list; spec/chip/rl6492/regs.tsv SFR.PCON 7:2)	test 2 bits of PCON
+bits_none	0x00	-	(spec/core_test.md safe list)	test 2 bits of TA: read back only
+dp_dps	0x08	-	(spec/core_test.md)	test 4 header: DPS before the test
+dp_dpl1	0x09	-	(spec/core_test.md)	test 4 header: DPL1 before the test
+dp_dph1	0x0A	-	(spec/core_test.md)	test 4 header: DPH1 before the test
+dp_lo0	0x0B	-	(spec/core_test.md)	test 4 header: low byte of the scratch address loaded into the first data pointer
+dp_lo1	0x0C	-	(spec/core_test.md)	test 4 header: low byte of the scratch address loaded into the second data pointer
+dp_regs	4	-	(spec/core_test.md)	test 4 result bytes 0-3: DPL, DPH, DPL1, DPH1 right after DPS went back to 0 (DPL / DPH = the scratch 0 address when the core has a second pointer, the scratch 1 address when not)
+dp_len	6	-	(spec/core_test.md)	test 4 result bytes: the four pointer bytes, then scratch 1 and scratch 0 after (a read and a write through the second pointer: scratch 1 = the complement of MARKER1)
+dp_scr1	0x04	-	(spec/core_test.md)	test 4 result offset: scratch 1 after the test (the complement of MARKER1 when the write through the second pointer landed)
+dp_scr0	0x05	-	(spec/core_test.md)	test 4 result offset: scratch 0 after the test (MARKER0: the first pointer's target untouched)
+marker0	0x3C	-	(spec/core_test.md)	test 4: scratch 0 marker (the first data pointer's target; must stay)
+marker1	0x5A	-	(spec/core_test.md)	test 4: scratch 1 marker (the second data pointer's target; read, then written complemented)
+page_r0	0x80	-	(spec/core_test.md)	test 3: the low address byte in R0 of MOVX @R0
+page_a	0xDC	-	(spec/core_test.md)	test 3: first marker page (byte DC80, behind the export block in the free fixed scratch DC50-DDFF)
+page_b	0xDD	-	(spec/core_test.md)	test 3: second marker page (byte DD80)
+page_mark_a	0x5A	-	(spec/core_test.md)	test 3: marker byte at page A
+page_mark_b	0xA5	-	(spec/core_test.md)	test 3: marker byte at page B
+page_mark_w	0xC3	-	(spec/core_test.md)	test 3: the byte written through MOVX @R0 with MPAGE = page B
+page_mpage	0x08	-	(spec/core_test.md)	test 3 header: MPAGE before the test (put back after it)
+page_p2	0x09	-	(spec/core_test.md)	test 3 header: P2 as read (never written: whether it drives pins is not known)
+page_rd_a	0x00	-	(spec/core_test.md)	test 3 result offset: MOVX A,@R0 with MPAGE = page A (MARK_A when MPAGE gives the page)
+page_rd_b	0x01	-	(spec/core_test.md)	test 3 result offset: MOVX A,@R0 with MPAGE = page B (MARK_B when MPAGE gives the page)
+page_wrote	0x02	-	(spec/core_test.md)	test 3 result offset: 1 = the write MOVX @R0,A ran (both reads showed the MPAGE page), 0 = left out (the page came from elsewhere: no write to an unknown address)
+page_at_a	0x03	-	(spec/core_test.md)	test 3 result offset: the byte at page A after the test (MARK_A: the write did not land there)
+page_at_b	0x04	-	(spec/core_test.md)	test 3 result offset: the byte at page B after the test (MARK_W when the write landed in the MPAGE page)
+page_len	5	-	(spec/core_test.md)	test 3: result bytes
+tm_a_max	7	-	(spec/core_test.md)	test 5: a = timer x 4 + mode (timer 0 / 1, mode 0-3)
+tm_timer_shift	2	-	(spec/core_test.md)	test 5: a shifted right this far gives the timer
+tm_mode_mask	0x03	-	(spec/core_test.md; spec/chip/rl6492/regs.tsv SFR.TMOD M1:M0 = bits 1:0 of each timer's half)	test 5: the mode bits of a and of each half of TMOD
+tm_t1_shift	4	-	(spec/chip/rl6492/regs.tsv SFR.TMOD: high half Timer1)	test 5: TMOD shift of Timer1's half
+tm_half	0x0F	-	(spec/chip/rl6492/regs.tsv SFR.TMOD: low half Timer0)	test 5: TMOD bits of Timer0's half
+tm_win	0x0400	count	(spec/core_test.md)	test 5: the window of one run in Timer2 counts (MCU clock / 12; shorter than one Timer2 period, so the tick is late but not lost)
+tm_loop_max	0x2000	-	(spec/core_test.md)	test 5: bound of the poll loop of one run (state EARLY, detail E_RETRY_LIMIT)
+tm_tmod	0x08	-	(spec/core_test.md)	test 5 / 6 header: TMOD before the test (put back after it)
+tm_ckcon	0x09	-	(spec/core_test.md)	test 5 / 6 header: CKCON before the test (put back after it)
+tm_rcap_lo	0x0A	-	(spec/core_test.md)	test 5 header: RCAP2L (the Timer2 reload: the period is 0x10000 minus it)
+tm_rcap_hi	0x0B	-	(spec/core_test.md)	test 5 header: RCAP2H
+tm_mode16	1	-	(spec/chip/rl6492/regs.tsv SFR.TMOD: mode 1 = 16-bit)	test 6: Timer0 mode of the timing run
+tm_run_len	8	-	(spec/core_test.md)	test 5: result bytes of one run; run 0 at /12 (T0M / T1M = 0), run 1 at /4
+tm_t2	0x00	-	(spec/core_test.md)	test 5 run offset: 2 bytes, low first: Timer2 counts of the run (at least TM_WIN)
+tm_ovf	0x02	-	(spec/core_test.md)	test 5 run offset: overflows of the timer (its own flag polled, interrupt off; at most 12 in a window)
+tm_ovf2	0x03	-	(spec/core_test.md)	test 5 run offset: overflows of the other flag (TF1 of TH0 in Timer0 mode 3, run by TR1; else 0)
+tm_tl	0x04	-	(spec/core_test.md)	test 5 run offset: TL of the timer at the end (from 0)
+tm_th	0x05	-	(spec/core_test.md)	test 5 run offset: TH of the timer at the end (from 0)
+tm_loops	0x06	-	(spec/core_test.md)	test 5 run offset: 2 bytes, low first: poll loops of the run (an overflow comes no faster than one loop: 256 counts in the 8-bit modes)
+tm_len	16	-	(spec/core_test.md)	test 5: result bytes (two runs)
+tm_runs	2	-	(spec/core_test.md)	test 5: runs of one case (/12, then /4)
+st_a_max	7	-	(spec/core_test.md; spec/chip/rl6492/regs.tsv SFR.CKCON.MD 2:0)	test 6: the largest a (CKCON.MD of the run)
+st_reads	256	-	(spec/core_test.md)	test 6: MOVX reads timed in one run
+st_tl	0x00	-	(spec/core_test.md)	test 6 result offset: TL0 at the end (Timer0 mode 1 at /4, from 0)
+st_th	0x01	-	(spec/core_test.md)	test 6 result offset: TH0 at the end
+st_ovf	0x02	-	(spec/core_test.md)	test 6 result offset: TF0 at the end (1 = Timer0 overflowed: the count is not valid)
+st_len	3	-	(spec/core_test.md)	test 6: result bytes
+pr_a_max	3	-	(spec/core_test.md)	test 7: the largest a (case)
+pr_case_low	0	-	(spec/core_test.md)	test 7 case: TF0 and EXIF.5 pending, both low priority (polling order: Timer0 first)
+pr_case_px3	1	-	(spec/core_test.md)	test 7 case: as case 0 with EIP.PX3 = 1 (INT3 high: INT3 first)
+pr_case_both	2	-	(spec/core_test.md)	test 7 case: as case 0 with IP.PT0 = 1 and EIP.PX3 = 1 (both high: polling order again)
+pr_case_held	3	-	(spec/core_test.md)	test 7 case: both flags set with ET0 and EX3 off for one wait (no entry: the flags wait), then both on (as case 0)
+pr_src_t0	0x0B	-	(spec/core_test.md; spec/irq.tsv Timer0 vector)	test 7 entry code of the Timer0 handler (its vector address)
+pr_src_int3	0x4B	-	(spec/core_test.md; spec/irq.tsv INT3 vector)	test 7 entry code of the INT3 handler (its vector address)
+pr_want	2	-	(spec/core_test.md)	test 7: entries a wait waits for (one per handler)
+pr_log_max	8	-	(spec/core_test.md)	test 7: entry codes logged (later entries only counted)
+pr_flood	8	-	(spec/core_test.md)	test 7 flood guard: INT3 entries in one test after which the INT3 handler clears EIE.EX3
+pr_wait	0x0100	count	(spec/core_test.md)	test 7: bound of one wait with the handlers enabled, in Timer2 counts (MCU clock / 12; well under 2 ms)
+pr_ip	0x0A	-	(spec/core_test.md)	test 7 header: IP before the test (put back after it); 0x08 / 0x09 = TMOD / CKCON as test 5
+pr_eip	0x0B	-	(spec/core_test.md)	test 7 header: EIP before the test (put back after it)
+pr_ie	0x0C	-	(spec/core_test.md)	test 7 header: IE before the test
+pr_eie	0x0D	-	(spec/core_test.md)	test 7 header: EIE before the test
+pr_exif	0x0E	-	(spec/core_test.md)	test 7 header: EXIF before the test
+pr_n	0x00	-	(spec/core_test.md)	test 7 result offset: entries of both handlers (8-bit, stops at 255)
+pr_log	0x01	-	(spec/core_test.md)	test 7 result offset: LOG_MAX bytes, the entry codes in entry order (0 = no entry)
+pr_int3_n	0x09	-	(spec/core_test.md)	test 7 result offset: INT3 entries (the flood guard counts these)
+pr_tf0_in	0x0A	-	(spec/core_test.md)	test 7 result offset: TCON.TF0 as the Timer0 handler read it (0 = the core cleared it on the vectoring; the handler clears it in any case)
+pr_exif_in	0x0B	-	(spec/core_test.md)	test 7 result offset: EXIF as the INT3 handler read it (bit 5 set = the flag waits for the software clear)
+pr_guard	0x0C	-	(spec/core_test.md)	test 7 result offset: 1 = the flood guard switched EX3 off (state EARLY, detail E_RETRY_LIMIT)
+pr_ilog_len	0x0D	-	(spec/core_test.md)	test 7: bytes the handlers write (result offsets 0 to GUARD; the test copies them)
+pr_held	0x0D	-	(spec/core_test.md)	test 7 result offset: entries during the wait with ET0 and EX3 off (case 3; 0 = the flags waited)
+pr_exif_end	0x0E	-	(spec/core_test.md)	test 7 result offset: EXIF after the waits, before the test clears it (bit 5 clear = the handler's clear worked)
+pr_t2	0x0F	-	(spec/core_test.md)	test 7 result offset: 2 bytes, low first: Timer2 counts of the waits (the handlers enabled)
+pr_len	0x11	-	(spec/core_test.md)	test 7: result bytes
+id_end	0	-	(spec/core_test.md)	test 8 a: end the soak (refused in main when no soak runs)
+id_single	1	-	(spec/core_test.md)	test 8 a: ID_N single idle entries in the test, then done
+id_soak	2	-	(spec/core_test.md)	test 8 a: soak, one idle entry at the end of every main loop pass until a = END (the highest a of test 8)
+id_n	16	-	(spec/core_test.md)	test 8: idle entries of a = SINGLE (each ends at the next Timer2 tick at the latest: about 16 ms)
+id_pcon	0x08	-	(spec/core_test.md)	test 8 header: PCON before the first idle entry
+id_pcon_end	0x09	-	(spec/core_test.md)	test 8 header: PCON after the last wake (bit 0 clear = the wake ended the idle request)
+id_rcap_lo	0x0A	-	(spec/core_test.md)	test 8 header: RCAP2L (the Timer2 reload: one tick period is 0x10000 minus it)
+id_rcap_hi	0x0B	-	(spec/core_test.md)	test 8 header: RCAP2H
+id_entries	0x00	-	(spec/core_test.md)	test 8 result offset: 2 bytes, low first: idle entries (stops at 0xFFFF)
+id_tick	0x02	-	(spec/core_test.md)	test 8 result offset: 2 bytes, low first: wakes with a Timer2 reload during the idle (the tick woke the core)
+id_int1	0x04	-	(spec/core_test.md)	test 8 result offset: 2 bytes, low first: wakes with an INT1 entry during the idle (a debug slave request woke the core)
+id_other	0x06	-	(spec/core_test.md)	test 8 result offset: 2 bytes, low first: wakes with neither (another interrupt: INT0, the PWM timer, the watchdog)
+id_longest	0x08	-	(spec/core_test.md)	test 8 result offset: 2 bytes, low first: the longest idle in Timer2 counts (at most one tick period)
+id_int1_n	0x0A	-	(spec/core_test.md)	test 8 result offset: 2 bytes, low first: INT1 entries during the idles (0x35 requests served while idle)
+id_words	6	-	(spec/core_test.md)	test 8: 16-bit counters of the result
+id_len	0x0C	-	(spec/core_test.md)	test 8: result bytes
+led_off	0	-	(spec/core_test.md, spec/led.md)	test 10 a: steady off (pin 45 back to a push-pull output, high)
+led_dim10	1	-	(spec/core_test.md, spec/led.md)	test 10 a: PWM0 at the 10 % level
+led_dim25	2	-	(spec/core_test.md, spec/led.md)	test 10 a: PWM0 at the 25 % level
+led_dim50	3	-	(spec/core_test.md, spec/led.md)	test 10 a: PWM0 at the 50 % level
+led_on	4	-	(spec/core_test.md, spec/led.md)	test 10 a: steady on (pin 45 back to a push-pull output, low)
+led_zero	5	-	(spec/core_test.md, spec/led.md)	test 10 a: PWM0 on the pin with duty 0 (OF-LED-PINREAD: the pin read while PWM0 holds it dark)
+led_full	6	-	(spec/core_test.md, spec/led.md)	test 10 a: PWM0 on the pin with the largest duty, one count short of the period (OF-LED-PINREAD)
+led_a_max	6	-	(spec/core_test.md)	test 10: the highest a
+led_ff3a	0x08	-	(spec/core_test.md)	test 10 header: FF3A read back (PWM0 source bit 0, watchdog enable 2 bit 6)
+led_ff3b	0x09	-	(spec/core_test.md)	test 10 header: FF3B read back (first divider)
+led_ff3d	0x0A	-	(spec/core_test.md)	test 10 header: FF3D read back (second divider bits 11:8)
+led_ff3e	0x0B	-	(spec/core_test.md)	test 10 header: FF3E read back (second divider bits 7:0)
+led_ff46	0x0C	-	(spec/core_test.md)	test 10 header: FF46 read back (output level)
+led_ff47	0x0D	-	(spec/core_test.md)	test 10 header: FF47 read back (frame restart)
+led_ff48	0x0E	-	(spec/core_test.md)	test 10 header: FF48 read back (duty load mode, enable)
+led_ff49	0x0F	-	(spec/core_test.md)	test 10 header: FF49 read back (counter clock stage)
+led_ff4a	0x00	-	(spec/core_test.md)	test 10 result offset: FF4A read back (duty bits 11:4)
+led_ff4c	0x01	-	(spec/core_test.md)	test 10 result offset: FF4C read back (duty bits 3:0)
+led_ff53	0x02	-	(spec/core_test.md)	test 10 result offset: FF53 read back (duty width)
+led_fff2	0x03	-	(spec/core_test.md)	test 10 result offset: FFF2 read back (output clock stop bit 0)
+led_pinfn	0x04	-	(spec/core_test.md)	test 10 result offset: P10.1E read back (pin 45 function)
+led_level	0x05	-	(spec/core_test.md)	test 10 result offset: FE0E read once before the samples (bit 0 = pin 45 level)
+led_duty	0x06	-	(spec/core_test.md)	test 10 result offset: 2 bytes, low first: the duty set (counts of the 4096-count period; 0 for the steady ends)
+led_samples	0x08	-	(spec/core_test.md)	test 10 result offset: 2 bytes, low first: pin reads made (LED_N)
+led_lit	0x0A	-	(spec/core_test.md)	test 10 result offset: 2 bytes, low first: reads that saw the pin low (LED lit)
+led_edges	0x0C	-	(spec/core_test.md)	test 10 result offset: 2 bytes, low first: dark to lit changes between two reads (one per PWM period)
+led_ms	0x0E	-	(spec/core_test.md)	test 10 result offset: 2 bytes, low first: milliseconds of the reads by the kernel tick (+- 1)
+led_len	0x10	-	(spec/core_test.md)	test 10: result bytes
+led_n	0xC000	-	(spec/core_test.md)	test 10: pin reads (49152: tens of milliseconds, many PWM periods, below the 16-bit counters' end)
+soft_off	0	-	(spec/core_test.md, spec/led.md)	test 11 a: steady off (no slots, pin 46 high)
+soft_dim50	1	-	(spec/core_test.md, spec/led.md)	test 11 a: the 50 % level (1 lit slot of 2)
+soft_dim25	2	-	(spec/core_test.md, spec/led.md)	test 11 a: the 25 % level (1 lit slot of 4)
+soft_dim20	3	-	(spec/core_test.md, spec/led.md)	test 11 a: the 20 % level (1 lit slot of 5)
+soft_on	4	-	(spec/core_test.md, spec/led.md)	test 11 a: steady on (no slots, pin 46 low)
+soft_dim10	5	-	(spec/core_test.md, spec/led.md)	test 11 a: the 10 % level (1 slot of 10, below the 200 Hz floor): the driver refuses it, state refused, detail E_ARG, the LED unchanged
+soft_a_max	5	-	(spec/core_test.md)	test 11: the highest a
+soft_p	0x00	-	(spec/core_test.md)	test 11 result offset: the period in slots the driver took (0 = steady)
+soft_n	0x01	-	(spec/core_test.md)	test 11 result offset: the lit slots the driver took (steady: 0 dark, 1 lit)
+soft_pinfn	0x02	-	(spec/core_test.md)	test 11 result offset: P10.1F read back (pin 46 function)
+soft_level	0x03	-	(spec/core_test.md)	test 11 result offset: FE0F read once before the samples (bit 0 = pin 46 level)
+soft_samples	0x04	-	(spec/core_test.md)	test 11 result offset: 2 bytes, low first: pin reads made (LED_N)
+soft_lit	0x06	-	(spec/core_test.md)	test 11 result offset: 2 bytes, low first: reads that saw the pin low (LED lit)
+soft_edges	0x08	-	(spec/core_test.md)	test 11 result offset: 2 bytes, low first: dark to lit changes between two reads (one per period)
+soft_ms	0x0A	-	(spec/core_test.md)	test 11 result offset: 2 bytes, low first: milliseconds of the reads by the kernel tick (+- 1)
+soft_len	0x0C	-	(spec/core_test.md)	test 11: result bytes

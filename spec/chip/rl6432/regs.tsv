@@ -1,0 +1,120 @@
+key	page	addr	port	name	field	bits	access	reset	values	write_value	apply	side_effect	meaning	rules	decl	use	use_note	notes
+SFR.SP	SFR	0x81			SP	7:0	RW	0x07					stack pointer; the stack grows upwards		sfr:SP	compile		
+SFR.DPL	SFR	0x82			DPL	7:0	RW	0x00					data pointer low byte		sfr:DPL	compile		
+SFR.DPH	SFR	0x83			DPH	7:0	RW	0x00					data pointer high byte		sfr:DPH	compile		
+SFR.DPS.SEL	SFR	0x86			SEL	0	RW	0					data pointer select: 0 = DPTR, 1 = second data pointer		sfr:DPS	compile		
+SFR.PCON.IDL	SFR	0x87			IDL	0	RW	0					idle mode request		sfr:PCON	compile		
+SFR.PCON.STOP	SFR	0x87			STOP	1	RW	0					stop mode request (on this core left only by reset)			compile		
+SFR.TCON.TF1	SFR	0x88			TF1	7	RW	0					Timer1 overflow flag		sfr:TCON	compile		
+SFR.TCON.TR1	SFR	0x88			TR1	6	RW	0					Timer1 run			compile		
+SFR.TCON.TF0	SFR	0x88			TF0	5	RW	0					Timer0 overflow flag			compile		
+SFR.TCON.TR0	SFR	0x88			TR0	4	RW	0					Timer0 run			compile		
+SFR.TCON.IE1	SFR	0x88			IE1	3	RW	0					INT1 edge flag (edge mode only)			compile		
+SFR.TCON.IT1	SFR	0x88			IT1	2	RW	0					INT1 type: 0 = level (low active), 1 = falling edge			compile		
+SFR.TCON.IE0	SFR	0x88			IE0	1	RW	0					INT0 edge flag (edge mode only)			compile		
+SFR.TCON.IT0	SFR	0x88			IT0	0	RW	0					INT0 type: 0 = level, 1 = edge			compile		
+SFR.TMOD	SFR	0x89			TMOD	7:0	RW	0x00					Timer0/1 modes (low nibble Timer0, high nibble Timer1)		sfr:TMOD	compile		
+SFR.CKCON.WD	SFR	0x8E			WD	7:6	RW	0					core watchdog interval of the DS80C320 family; not the RL6492 watchdog		sfr:CKCON	compile		
+SFR.CKCON.T2M	SFR	0x8E			T2M	5	RW	0					Timer2 clock: 0 = MCU clock / 12, 1 = MCU clock / 4			compile		
+SFR.CKCON.T1M	SFR	0x8E			T1M	4	RW	0					Timer1 clock: 0 = /12, 1 = /4			compile		
+SFR.CKCON.T0M	SFR	0x8E			T0M	3	RW	0					Timer0 clock: 0 = /12, 1 = /4			compile		
+SFR.CKCON.MD	SFR	0x8E			MD	2:0	RW	1					MOVX stretch: 0 = 2 machine cycles ... 7 = 9 machine cycles			compile		
+SFR.P1	SFR	0x90			P1	7:0	RW	0xFF					port 1 latch: package pins 7..14 (P1.0 = pin 7)			compile		
+SFR.EXIF.IE5	SFR	0x91			IE5	7	RW	0					INT5 request flag; set by the hardware on the input edge, cleared only by software; software may set it		sfr:EXIF	compile		
+SFR.EXIF.IE4	SFR	0x91			IE4	6	RW	0					INT4 request flag; set by the hardware on the input edge, cleared only by software; software may set it			compile		
+SFR.EXIF.IE3	SFR	0x91			IE3	5	RW	0					INT3 request flag; set by the hardware on the input edge, cleared only by software; software may set it			compile		
+SFR.EXIF.IE2	SFR	0x91			IE2	4	RW	0					INT2 request flag; set by the hardware on the input edge, cleared only by software; software may set it			compile		
+SFR.IE.EA	SFR	0xA8			EA	7	RW	0					global interrupt enable		sfr:IE;sbit:EA	compile		
+SFR.IE.ES1	SFR	0xA8			ES1	6	RW	0					serial port 1 interrupt enable			compile		
+SFR.IE.ET2	SFR	0xA8			ET2	5	RW	0					Timer2 interrupt enable		sbit:ET2	compile		
+SFR.IE.ES0	SFR	0xA8			ES0	4	RW	0					serial port 0 interrupt enable			compile		
+SFR.IE.ET1	SFR	0xA8			ET1	3	RW	0					Timer1 interrupt enable			compile		
+SFR.IE.EX1	SFR	0xA8			EX1	2	RW	0					INT1 interrupt enable		sbit:EX1	compile		
+SFR.IE.ET0	SFR	0xA8			ET0	1	RW	0					Timer0 interrupt enable			compile		
+SFR.IE.EX0	SFR	0xA8			EX0	0	RW	0					INT0 interrupt enable		sbit:EX0	compile		
+SFR.P3.7	SFR	0xB0			7	7	RW	1					port 3 bit 7 = package pin 23: Type-C VBUS source switch (1 = switch on)		sfr:P3;sbit:P3_7	compile		
+SFR.IP.PS1	SFR	0xB8			PS1	6	RW	0					serial 1 priority (1 = high level)		sfr:IP	compile		
+SFR.IP.PT2	SFR	0xB8			PT2	5	RW	0					Timer2 priority (1 = high level)			compile		
+SFR.IP.PS0	SFR	0xB8			PS0	4	RW	0					serial 0 priority (1 = high level)			compile		
+SFR.IP.PT1	SFR	0xB8			PT1	3	RW	0					Timer1 priority (1 = high level)			compile		
+SFR.IP.PX1	SFR	0xB8			PX1	2	RW	0					INT1 priority (1 = high level)			compile		
+SFR.IP.PT0	SFR	0xB8			PT0	1	RW	0					Timer0 priority (1 = high level)			compile		
+SFR.IP.PX0	SFR	0xB8			PX0	0	RW	0					INT0 priority (1 = high level)			compile		
+SFR.T2CON.TF2	SFR	0xC8			TF2	7	RW	0					Timer2 overflow flag; not cleared by hardware		sfr:T2CON;sbit:TF2	compile		
+SFR.T2CON.EXF2	SFR	0xC8			EXF2	6	RW	0					Timer2 external flag (only with EXEN2)		sbit:EXF2	compile		
+SFR.T2CON.RCLK	SFR	0xC8			RCLK	5	RW	0					serial receive clock from Timer2			compile		
+SFR.T2CON.TCLK	SFR	0xC8			TCLK	4	RW	0					serial transmit clock from Timer2			compile		
+SFR.T2CON.EXEN2	SFR	0xC8			EXEN2	3	RW	0					Timer2 external enable			compile		
+SFR.T2CON.TR2	SFR	0xC8			TR2	2	RW	0					Timer2 run		sbit:TR2	compile		
+SFR.T2CON.C_T2	SFR	0xC8			C_T2	1	RW	0					Timer2 counter (1) / timer (0)			compile		
+SFR.T2CON.CP_RL2	SFR	0xC8			CP_RL2	0	RW	0					capture (1) / auto-reload (0)			compile		
+SFR.RCAP2L	SFR	0xCA			RCAP2L	7:0	RW	0x00					Timer2 reload, low byte		sfr:RCAP2L	compile		
+SFR.RCAP2H	SFR	0xCB			RCAP2H	7:0	RW	0x00					Timer2 reload, high byte		sfr:RCAP2H	compile		
+SFR.TL2	SFR	0xCC			TL2	7:0	RW	0x00					Timer2 count, low byte		sfr:TL2	compile		
+SFR.TH2	SFR	0xCD			TH2	7:0	RW	0x00					Timer2 count, high byte		sfr:TH2	compile		
+SFR.PSW.RS	SFR	0xD0			RS	4:3	RW	0					register bank select		sfr:PSW	compile		
+SFR.EIE.EWDI	SFR	0xE8			EWDI	4	RW	0					core watchdog interrupt enable (vector 0x63); not the RL6492 watchdog		sfr:EIE	compile		
+SFR.EIE.EX5	SFR	0xE8			EX5	3	RW	0					INT5 enable			compile		
+SFR.EIE.EX4	SFR	0xE8			EX4	2	RW	0					INT4 enable			compile		
+SFR.EIE.EX3	SFR	0xE8			EX3	1	RW	0					INT3 enable			compile		
+SFR.EIE.EX2	SFR	0xE8			EX2	0	RW	0					INT2 enable (RL6492 watchdog interrupt when FFC4[5:3] = 2)		sbit:EX2	compile		
+SFR.EIP.PWDI	SFR	0xF8			PWDI	4	RW	0					core watchdog interrupt priority (1 = high level)		sfr:EIP	compile		
+SFR.EIP.PX5	SFR	0xF8			PX5	3	RW	0					INT5 priority (1 = high level)			compile		
+SFR.EIP.PX4	SFR	0xF8			PX4	2	RW	0					INT4 priority (1 = high level)			compile		
+SFR.EIP.PX3	SFR	0xF8			PX3	1	RW	0					INT3 priority (1 = high level)			compile		
+SFR.EIP.PX2	SFR	0xF8			PX2	0	RW	0					INT2 priority (1 = high level)			compile		
+MCU.FE21.PORT81_PIN_REG	MCU	0xFE21		SYS_PIN_PANEL_VCC	PORT81_PIN_REG	0	RW	-	LOW=0;HIGH=1				port pin output: panel VCC enable on the board of the compile check			compile		
+MCU.FE23.PORT83_PIN_REG	MCU	0xFE23		SYS_PIN_BL_EN	PORT83_PIN_REG	0	RW	-	LOW=0;HIGH=1				port pin output: backlight enable on the board of the compile check			compile		
+MCU.FFEB.ovf_flag	MCU	0xFFEB		WDT_TIMER_CFG	ovf_flag	7	W1C	-					threshold match flag; write 1 to clear			compile		
+MCU.FFEB.timer_mode	MCU	0xFFEB		WDT_TIMER_CFG	timer_mode	4	RW	-	ON=1				timer mode: the threshold match raises the flag and the interrupt			compile		
+MCU.FFEB.latch	MCU	0xFFEB		WDT_TIMER_CFG	latch	3	WO	-	STROBE=1				latch the running counters into FFAA-FFAD (strobe); does NOT clear them			compile		
+MCU.FFEB.irq_en	MCU	0xFFEB		WDT_TIMER_CFG	irq_en	2	RW	-	ON=1				interrupt on threshold match			compile		
+MCU.FFEB.bypass	MCU	0xFFEB		WDT_TIMER_CFG	bypass	1:0	RW	-					bypass counter 2 (bit 1) / counter 3 (bit 0)			compile		
+P00.09.sflag	00	0x0009		PWR_GA_CTRL	sflag	7	RO	-					strong power-on flag of group A			compile		
+P00.09.wflag	00	0x0009		PWR_GA_CTRL	wflag	6	RO	-					weak power-on flag of group A			compile		
+P00.09.sen	00	0x0009		PWR_GA_CTRL	sen	5	RW	-	OFF=0;ON=1				strong power switch of group A on			compile		
+P00.09.wen	00	0x0009		PWR_GA_CTRL	wen	4	RW	-	OFF=0;ON=1				weak power switch of group A on			compile		
+P00.09.xtalsel	00	0x0009		PWR_GA_CTRL	xtalsel	3	RW	-					crystal clock select: 0 external crystal, 1 internal oscillator			compile		
+P00.09.iso	00	0x0009		PWR_GA_CTRL	iso	1	RW	-	NORMAL=0;ISOLATED=1				group A digital isolation (1 = isolated)			compile		
+P00.09.rst	00	0x0009		PWR_GA_CTRL	rst	0	RW	-	RUN=0;RESET=1				group A soft reset (1 = held)			compile		
+P00.F0.gaiso	00	0x00F0		PWR_ISO_CTRL0	gaiso	5:4	RW	-					group A analog isolation; the polarity on this die is not settled, so no named values			compile		
+P00.F0.others	00	0x00F0		PWR_ISO_CTRL0	others	2:1	RW	-					analog isolation of the Type-C, USB3 retimer and DP PHY groups (1 = normal)			compile		
+P00.F0.rxphy_iso	00	0x00F0		PWR_ISO_CTRL0	rxphy_iso	0:0	RW	-					DP-PHY power group analog isolation			compile		
+P01.DC.edpclk	01	0x01DC		CLK_DCLK_GATE2	edpclk	1	RW	-	OFF=0;ON=1				eDP transmitter clock enable			compile		P01.C8 on RL6492
+PBC.D4.rdy	BC	0xBCD4		EDPTX_CMU_WDOG	rdy	7	RO	-					CMU clock ready			compile		P38.D4 on RL6492
+PBB.01.pat	BB	0xBB01		EDPTX_ML_PAT	pat	7:4	RW	-	IDLE=0;VIDEO=4				main link pattern (0000 idle, 0100 video)			compile		P9C.01 on RL6492
+PBB.01.chg	BB	0xBB01		EDPTX_ML_PAT	chg	1:0	RW	-	VSYNC=2				pattern change point (10: at V sync)			compile		P9C.01 on RL6492
+PBB.A4.err	BB	0xBBA4		EDPTX_PG_FIFO	err	7:2	W1C	-	CLEAR_ALL=0x3F				FIFO error flags, write 1 to clear: bit 7 long FIFO full, bit 6 long FIFO underflow, bit 5 underflow before overflow, bit 4 small FIFO full, bit 3 small FIFO overflow, bit 2 overflow before underflow			compile		P9C.A4 on RL6492
+PBB.A4.wl	BB	0xBBA4		EDPTX_PG_FIFO	wl	1	W1C	-	CLEAR=1				max water level clear (write 1)			compile		P9C.A4 on RL6492
+PBB.A4.rsv0	BB	0xBBA4		EDPTX_PG_FIFO	rsv0	0	RSV	-					reserved			compile		P9C.A4 on RL6492
+P00.22.div	00	0x0022		CLK_SYS_SEL	div	6:3	RW	-	DIV_13=13				divider of the M2PLL for the internal clock (13 = 1101)			compile		
+P00.22.xtal	00	0x0022		CLK_SYS_SEL	xtal	2	RW	-	XTAL=0;M2PLL=1				internal clock source: 0 crystal, 1 M2PLL / divider			compile		
+P00.22.fifo	00	0x0022		CLK_SYS_SEL	fifo	1:0	RW	-					FIFO clock select of the memory path (11 = M2PLL)			compile		
+P10.20.fn	10	0x1020		SYS_PIN58_FN	fn	7:0	RW	-					pin function select			compile		a pin function register, but which pin carries the link is a board fact of M6 (belief)
+P10.36.fn	10	0x1036		SYS_PIN83_FN	fn	7:0	RW	-					pin function select			compile		a pin function register, but which pin carries AUX is a board fact of M6 (belief)
+P80.06.sel	80	0x8006		CLK_GDI	sel	4	RW	-	XTAL=0;M2PLL=1				GDI clock select: 0 crystal, 1 M2PLL / divider (bits 3:0)			compile		
+P80.06.div	80	0x8006		CLK_GDI	div	3:0	RW	-	DIV_13=13				GDI clock divider of the M2PLL output, used while bit 4 = 1			compile		
+PBC.D4.wd	BC	0xBCD4		EDPTX_CMU_WDOG	wd	6:0	RW	-					CMU watchdog timing in crystal cycles: bits 6:4 base time (001 = 200), bits 3:2 ready time (00 = 3), bits 1:0 reset pulse width (01 = 4)			compile		P38.D4 on RL6492
+P00.09	00	0x0009		PWR_GA_CTRL		7:0	-	-					group A power control (spec/edp/power_domain.md)			compile		
+P00.09.rsv2_2	00	0x0009		PWR_GA_CTRL	Reserved	2:2	RSV	-								compile		
+P00.22	00	0x0022		CLK_SYS_SEL		7:0	-	-								compile		
+P00.22.tst_bg	00	0x0022		CLK_SYS_SEL	tst_bg	7:7	RO	-								compile		
+P00.F0	00	0x00F0		PWR_ISO_CTRL0		7:0	-	-					analog isolation of the power groups: bits 5:4 group A, bit 2 Type-C, bit 1 USB3 retimer, bit 0 DP PHY (1 = normal)			compile		
+P00.F0.rsv7_6	00	0x00F0		PWR_ISO_CTRL0	Reserved	7:6	RSV	-								compile		
+P00.F0.por_off_b	00	0x00F0		PWR_ISO_CTRL0	por_off_b	3:3	RW	-								compile		
+P01.DC	01	0x01DC		CLK_DCLK_GATE2		7:0	-						D-domain clock gates, second byte			compile		P01.C8 on RL6492
+P71.E6	71	0x71E6		HDMIRX_DET_CTRL		7:0	-	-					TMDS clock frequency detector control: start, done, measured clock select, unstable flag (W1C) and its IRQ enable			compile		P02.E6 on RL6492; port D2 (a second receiver port has the block at page 72)
+P71.E6.start	71	0x71E6		HDMIRX_DET_CTRL	start	7:7	RW	-					run the detector (restart = write 0 then 1)			compile		P02.E6 on RL6492; port D2 (a second receiver port has the block at page 72)
+P71.E6.done	71	0x71E6		HDMIRX_DET_CTRL	done	6:6	RO	-					first measurement finished			compile		P02.E6 on RL6492; port D2 (a second receiver port has the block at page 72)
+P71.E6.source	71	0x71E6		HDMIRX_DET_CTRL	source	5:4	RW	-	TMDS_CLK=0;CDR_VCO=1				clock measured by the detector: 00 TMDS input clock, 01 CDR VCO (used only for the VCO band fine tune)			compile		P02.E6 on RL6492; port D2 (a second receiver port has the block at page 72)
+P71.E6.ref_alt	71	0x71E6		HDMIRX_DET_CTRL	ref_alt	3:3	RW	-					reference clock choice of the detector			compile		P02.E6 on RL6492; port D2 (a second receiver port has the block at page 72)
+P71.E6.unstable_flag	71	0x71E6		HDMIRX_DET_CTRL	unstable_flag	2:2	W1C	-					TMDS clock left the tracking window, write 1 to clear			compile		P02.E6 on RL6492; port D2 (a second receiver port has the block at page 72)
+P71.E6.unstable_irq_en	71	0x71E6		HDMIRX_DET_CTRL	unstable_irq_en	1:1	RW	-					IRQ enable: frequency left the window			compile		P02.E6 on RL6492; port D2 (a second receiver port has the block at page 72)
+P71.E6.unstable_wdg_en	71	0x71E6		HDMIRX_DET_CTRL	unstable_wdg_en	0:0	RW	-					video watchdog trigger on instability			compile		P02.E6 on RL6492; port D2 (a second receiver port has the block at page 72)
+P71.EF	71	0x71EF		HDMIRX_DET_STABLE_IRQ		7:0	-	-					frequency stable IRQ enable, stable flag (W1C), no-clock status, error threshold			compile		P02.EF on RL6492; port D2 (a second receiver port has the block at page 72)
+P71.EF.stable_irq_en	71	0x71EF		HDMIRX_DET_STABLE_IRQ	stable_irq_en	7:7	RW	-					IRQ enable: frequency stable inside the window			compile		P02.EF on RL6492; port D2 (a second receiver port has the block at page 72)
+P71.EF.stable_flag	71	0x71EF		HDMIRX_DET_STABLE_IRQ	stable_flag	6:6	W1C	-					frequency is stable (write 1 to clear)			compile		P02.EF on RL6492; port D2 (a second receiver port has the block at page 72)
+P71.EF.no_clock	71	0x71EF		HDMIRX_DET_STABLE_IRQ	no_clock	5:5	RO	-					no input clock at the detector			compile		P02.EF on RL6492; port D2 (a second receiver port has the block at page 72)
+P71.EF.error_th	71	0x71EF		HDMIRX_DET_STABLE_IRQ	error_th	4:0	RW	-					error count limit			compile		P02.EF on RL6492; port D2 (a second receiver port has the block at page 72)
+P80.06	80	0x8006		CLK_GDI		7:0	-	-								compile		
+P80.06.rsv7_5	80	0x8006		CLK_GDI	Reserved	7:5	RSV	-								compile		

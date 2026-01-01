@@ -1,0 +1,10 @@
+# Value range of each number item of spec/osd/menu.tsv (lib/osd_menu): page and label name the item; min, max and step
+# in the item's unit; a key repeat changes the value by one step per repeat (spec/keys/timing.tsv, accel below). One
+# row per item (tools/gen_keys.py refuses a duplicate page + label).
+# accel: steps per repeat once the key is held spec/keys/timing.tsv accel_after (1 = one step per repeat;
+# spec/keys/README.md rule 6). The OSD draws a number item's value at run time (spec/osd/STYLE.md "Sliders"), so a
+# 1 % item costs the stream no more than a 5 % one.
+page	label	min	max	step	accel
+picture	Brightness	0	100	1	5
+picture	Contrast	0	100	1	5
+quick	Brightness	0	100	1	5
