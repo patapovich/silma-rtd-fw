@@ -1,0 +1,20 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	W	MCU:0xFF28	-	0x00	-	const	IIC slave interrupts off	a warm restart may find them on	-	-	main	MCU.FF28	-	-
+2	W	MCU:0xFF23	-	0xFE	-	const	slave address parked at 0x7F while it is configured	OF-PARK: 0x35 gets no acknowledge until step 19 (debug_slave_park.md; 0x35 NACKs while parked, 0x4A and 0x50 answer). From reset until here the slave decodes its reset address 0x37 with no handler; it cannot hold SCL (FF29 bit 7 = 0)	-	-	main	MCU.FF23	-	-
+3	W	MCU:0xFF22	-	0x00	-	const	slave events off DDC1 (ADC DDC channel selected; no host there)	reset value; written after the address is parked, the order of every park path (debug_slave_park.md; verification 2026-12-06, M0 close). FF22 alone does not park the slave: bit 4 of FF2E lets it decode on DDC1 whatever FF22 selects (debug_slave_park.md)	-	-	main	MCU.FF22	-	-
+4	W	MCU:0xFE87	-	0x3D	-	const	second IIC slave address 0x1E	-	-	-	main	MCU.FE87	-	-
+5	W	MCU:0xFE86	-	0x07	-	derived	second IIC slave on no channel	reset 0x01 (DDC0) with bits 2:0 set	-	-	main	MCU.FE86	-	-
+6	W	MCU:0xFE8C	-	0x00	-	const	second IIC slave interrupts off	-	-	-	main	MCU.FE8C	-	-
+7	W	MCU:0xFF2A	-	0x80	-	const	buffer auto reset on host write, host is the writer	-	-	-	main	MCU.FF2A	-	-
+8	W	MCU:0xFF27	-	0x00	-	const	clear slave status flags	-	-	-	main	MCU.FF27	-	-
+9	W	MCU:0xFF26	-	0x00	-	const	dummy reply byte	-	-	-	main	MCU.FF26	-	-
+10	W	MCU:0xFF29	-	0x00	-	const	clear buffer over/underflow, no forced NACK or SCL hold	-	-	-	main	MCU.FF29	-	-
+11	W	MCU:0xFF2A	-	0xC0	-	const	reset the data buffer (bit 6 clears itself)	-	-	-	main	MCU.FF2A	-	-
+12	W	MCU:0xFF2B	-	0x00	-	const	no null message, no buffer interrupts	-	-	-	main	MCU.FF2B	-	-
+13	W	MCU:0xFF28	-	0x12	-	const	interrupt on STOP_I, SUB_I	the factory firmware value is 0x16 (D_IN_I too); Silma reads the argument bytes at STOP_I, so no INT1 entry depends on the chip clearing D_IN_I (debug_slave.md, interrupts; open fact OF-IICFIFO)	-	-	main	MCU.FF28	-	-
+14	W	MCU:0xFFB9	-	0x80	-	const	INT1 line enabled, low active, level	equals the reset value	-	-	main	MCU.FFB9	-	-
+15	W	MCU:0xFFB8	-	0x80	-	const	INT0 line enabled, low active, level	equals the reset value; INT0 itself stays disabled (EX0 = 0)	-	-	main	MCU.FFB8	-	-
+16	W	MCU:0xFFC4	-	0x11	-	const	DDC-class interrupts to INT1, watchdog to INT2	-	-	-	main	MCU.FFC4	-	-
+17	SFR	IE (0xA8)	-	0xA4	-	const	EA + Timer2 + INT1	-	-	-	main	-	-	-
+18	W	MCU:0xFF22	-	0x02	-	const	slave events from DDC1 (HDMI)	the address is still parked: 0x35 answers only after step 19	-	-	main	MCU.FF22	-	-
+19	W	MCU:0xFF23	-	0x6A	-	const	slave address 0x35: the slave answers from here	last step (recovery rule R4): the address is enabled only once FFC4, FF28, IE (EA) and FF22 are set (debug_slave_park.md, connect sequence; 0x35 answers again after the connect)	-	-	main	MCU.FF23	-	-

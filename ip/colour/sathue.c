@@ -1,0 +1,362 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Saturation and hue, and the matrix of the colour preset sRGB (ip/colour/sathue.h, design:colour
+ * "Saturation and hue"). M = L + s cos h (I - L) + s sin h K on signal codes, F M in linear light
+ * behind the input gamma (F: the matrix of the preset). On signal codes the stage sees the picture
+ * behind the gains D and the black levels o, so it gets D M D^-1 with the offsets (I - D M D^-1) o:
+ * the white and the black of the preset stay. The load order is that of ip/colour/colour.c
+ *.
+ */
+#include "chip_fields.h"
+#include "hal/reg.h"
+#include "ip/colour/colour_pipe.h"
+#include "ip/colour/colour_presets.h"
+#include "ip/colour/colour_srgb.h"
+#include "ip/colour/contrast.h"
+#include "ip/colour/sathue.h"
+#include "lib/records.h" /* bool */
+#include "lib/work_arena.h"
+
+#if SILMA_COLOUR_USER
+
+uint8_t XDATA colour_user_sat;
+uint8_t XDATA colour_user_hue;
+
+#define N COLOUR_PRESET_CHANNELS
+
+/* the parts of the matrix: colour_presets.h COLOUR_SATHUE_BASE */
+enum base_part {
+	PART_L,
+	PART_I,
+	PART_K,
+	PARTS,
+};
+
+#define FORMS 2u /* on signal codes, behind the input gamma */
+
+static const int16_t CODE base[FORMS][PARTS][N][N] = COLOUR_SATHUE_BASE;
+static const uint16_t CODE sine[COLOUR_SATHUE_OFF + 1u] = COLOUR_SATHUE_SINE;
+static const uint8_t CODE drop[COLOUR_SATHUE_OFF + 1u] = COLOUR_SATHUE_DROP;
+static const uint8_t CODE srgb_matrix[COLOUR_PRESET_SRGB_BYTES] = COLOUR_PRESET_SRGB_MATRIX;
+
+/* interface codes of mx.key.want */
+#define WANT_OFF   0u
+#define WANT_CODES 1u /* on signal codes */
+#define WANT_CHAIN 2u /* behind the input gamma */
+
+/* what a matrix is computed from */
+struct mx_key {
+	uint8_t want;
+	uint8_t sat; /* as colour_user_sat */
+	uint8_t hue;
+	struct colour_white white;
+};
+
+/* interface codes of mx.loaded */
+#define LOADED_NOT     0u
+#define LOADED_YES     1u
+#define LOADED_REFUSED 2u /* the port did not answer: the stage stays off */
+
+static struct {
+	struct mx_key key; /* of the values in port[] */
+	uint8_t want;      /* WANT_*, for the next colour_sathue_set() */
+	uint8_t on;        /* the stage as written last */
+	uint8_t loaded;    /* LOADED_*: whether the chip has port[] */
+	uint8_t port[COLOUR_PRESET_SRGB_BYTES];
+} XDATA mx;
+
+/*
+ * the working values of one computation, in the shared work arena (lib/work_arena.h): each is
+ * written before it is read within one colour_sathue_prepare(). The helpers below take and give
+ * their values here: arguments would cost XDATA for the whole run.
+ */
+struct mx_work {
+	int32_t acc;      /* the sum of products in work, 0 between two sums */
+	int16_t v;        /* a value: the next factor, the last result */
+	int16_t m;        /* the other factor */
+	uint16_t d;       /* the divisor of the sum */
+	int16_t f[PARTS]; /* the factors of L, I and K */
+	int16_t row[N];   /* the coefficients of a row, codes less the identity */
+	uint8_t i;        /* the row */
+	uint8_t j;        /* the column */
+	uint8_t k;        /* the part */
+	uint8_t chain;    /* behind the input gamma */
+};
+
+WORK_ARENA_FITS(struct mx_work);
+#define W (*WORK_ARENA(struct mx_work))
+
+/* colour.matrix: the largest coefficient code; the smallest is -CODE_MAX - 1 */
+#define CODE_MAX ((int16_t)(COLOUR_MATRIX_COEF_SIGN - 1u))
+
+/*
+ * colour.sathue: an offset is minus the sum of codes (1 / COLOUR_SATHUE_ONE) x black
+ * levels, and a level is 4 of the 12-bit codes an offset counts
+ */
+#define OFS_UNIT (COLOUR_SATHUE_ONE >> COLOUR_OFS_HI_SHIFT)
+
+#define PER_CENT 100u /* unit of the saturation */
+
+/* a product more in the sum: W.v x W.m */
+static void add(void)
+{
+	int32_t p = (int32_t)W.v * W.m;
+
+	W.acc += p;
+}
+
+/* nearest gives -NEAR_BIAS.. NEAR_BIAS - 1, more than any use of it needs */
+#define NEAR_BIAS 0x2000u
+#define NEAR_SPAN (NEAR_BIAS << 1)
+
+/*
+ * W.v = the sum / W.d (up to COLOUR_SATHUE_ONE) to the nearest, a half up; the next sum starts at
+ * 0. colour.sathue: the bias makes the sum positive, so the division rounds down on both
+ * sides of 0.
+ */
+static void nearest(void)
+{
+	W.acc += W.acc;
+	W.acc += (int32_t)((uint32_t)W.d * (NEAR_SPAN + 1u));
+	W.v = -(int16_t)NEAR_BIAS;
+	if (W.acc > 0) {
+		W.d += W.d;
+		W.acc = (int32_t)((uint32_t)W.acc / W.d);
+		W.v = (int16_t)NEAR_BIAS - 1;
+		if (W.acc < (int32_t)NEAR_SPAN)
+			W.v = (int16_t)((uint16_t)W.acc - NEAR_BIAS);
+	}
+	W.acc = 0;
+}
+
+/* W.row[@i] = W.v as a coefficient code */
+static void put_row(uint8_t i)
+{
+	if (W.v > CODE_MAX)
+		W.v = CODE_MAX;
+	if (W.v < -CODE_MAX - 1)
+		W.v = -CODE_MAX - 1;
+	W.row[i] = W.v;
+}
+
+/* the factors of the settings */
+static void factors(void)
+{
+	uint8_t s = colour_user_sat ^ COLOUR_SATHUE_OFF;
+
+	W.acc = 0;
+	/* per cent: 2 a step up to the unchanged picture, 1 a step above it */
+	W.m = s <= COLOUR_SATHUE_OFF ? (uint8_t)(s + s) : (uint8_t)(s + COLOUR_SATHUE_OFF);
+	s = colour_user_hue ^ COLOUR_SATHUE_OFF;
+	s = s < COLOUR_SATHUE_OFF ? (uint8_t)(COLOUR_SATHUE_OFF - s) :
+				    (uint8_t)(s - COLOUR_SATHUE_OFF);
+	W.v = (int16_t)(COLOUR_SATHUE_ONE - drop[s] - drop[s]);
+	add();
+	W.d = PER_CENT;
+	nearest();
+	W.f[PART_I] = W.v;
+	W.f[PART_L] = (int16_t)COLOUR_SATHUE_ONE - W.v;
+	W.v = (int16_t)sine[s];
+	add();
+	W.d = PER_CENT;
+	nearest();
+	if ((colour_user_hue ^ COLOUR_SATHUE_OFF) < COLOUR_SATHUE_OFF)
+		W.v = -W.v;
+	W.f[PART_K] = W.v;
+}
+
+/* what the gain stage keeps of a channel, in 1 / COLOUR_PRESET_CUT_ONE: 1 .. 256 */
+static uint16_t keep(uint8_t ch)
+{
+	return COLOUR_PRESET_CUT_ONE - mx.key.white.cut[ch];
+}
+
+/*
+ * row W.i: L + a (I - L) + b K; on signal codes between the gains, its diagonal from the other two
+ * so that the white keeps its code; behind the input gamma the white is in the matrix
+ */
+static void form_row(void)
+{
+	const int16_t CODE *t;
+
+	for (W.j = 0u; W.j < N; W.j++) {
+		t = &base[W.chain][PART_L][W.i][W.j];
+		for (W.k = 0u; W.k < PARTS; W.k++) {
+			W.v = *t;
+			t += N * N;
+			W.m = W.f[W.k];
+			add();
+		}
+		W.d = COLOUR_SATHUE_ONE;
+		nearest();
+		if (W.chain == 0u) {
+			W.m = (int16_t)keep(W.i);
+			add();
+			W.d = keep(W.j);
+			nearest();
+		} else if (W.j == W.i) {
+			W.v -= (int16_t)COLOUR_SATHUE_ONE;
+		}
+		put_row(W.j);
+	}
+	if (W.chain != 0u)
+		return;
+	W.row[W.i] = 0;
+	for (W.j = 0u; W.j < N; W.j++) {
+		W.v = -W.row[W.j];
+		W.m = (int16_t)keep(W.j);
+		add();
+	}
+	W.d = keep(W.i);
+	nearest();
+	put_row(W.i);
+}
+
+/* the values of mx.key in the form of the port */
+static void compute(void)
+{
+	uint8_t XDATA *p = mx.port;
+	uint8_t lo;
+
+	W.chain = mx.key.want == WANT_CHAIN ? 1u : 0u;
+	if (W.chain != 0u && (mx.key.sat | mx.key.hue) == 0u) {
+		for (lo = 0u; lo < sizeof(mx.port); lo++)
+			mx.port[lo] = srgb_matrix[lo];
+		return;
+	}
+	factors();
+	for (W.i = 0u; W.i < N; W.i++) {
+		form_row();
+		for (W.j = 0u; W.j < N; W.j++) {
+			W.v = W.row[W.j];
+			lo = (uint8_t)(LO8(W.v) << COLOUR_MATRIX_COEF_HI_POS);
+			if (W.v < 0)
+				lo |= 1u;
+			*p++ = lo;
+			*p++ = LO8((uint16_t)W.v >> COLOUR_MATRIX_COEF_LO_SHIFT);
+			/* a level XOR its zero is its distance from the zero */
+			W.m = -(int8_t)mx.key.white.black[W.j];
+			add();
+		}
+		W.d = OFS_UNIT;
+		nearest();
+		lo = (uint8_t)((COLOUR_MATRIX_COEFS + W.i) << 1);
+		mx.port[lo] = HI8((uint16_t)W.v & COLOUR_MATRIX_OFS_MASK);
+		mx.port[lo + 1u] = LO8(W.v);
+	}
+}
+
+/* one byte of the key; true when it changed */
+static bool key_put(uint8_t XDATA *k, uint8_t v)
+{
+	if (*k == v)
+		return false;
+	*k = v;
+	return true;
+}
+
+/* the settings and the white in use as the key; true when anything changed */
+static bool key_new(void)
+{
+	bool diff = key_put(&mx.key.want, mx.want);
+	uint8_t i;
+
+	if (key_put(&mx.key.sat, colour_user_sat))
+		diff = true;
+	if (key_put(&mx.key.hue, colour_user_hue))
+		diff = true;
+	for (i = 0u; i < N; i++) {
+		if (key_put(&mx.key.white.cut[i], colour_white.cut[i]))
+			diff = true;
+		if (key_put(&mx.key.white.black[i], colour_white.black[i]))
+			diff = true;
+	}
+	return diff;
+}
+
+/* values, scale, apply flag: taken at a frame boundary; the enable as it is */
+static void load(void)
+{
+	uint8_t i = COLOUR_MATRIX_RESET_READS;
+
+	reg_clr(COLOR_PROC_CTRL_REG, COLOR_PROC_CTRL_SRGB_WR_READY_MASK);
+	reg_set(COLOR_PROC_CTRL_REG, COLOR_PROC_CTRL_SRGB_PORT_RESET_MASK);
+	while (reg_ftest(COLOR_PROC_CTRL_SRGB_PORT_RESET) != 0u) {
+		if (--i == 0u) {
+			mx.loaded = LOADED_REFUSED;
+			mx.want = WANT_OFF;
+			return;
+		}
+	}
+	reg_upd(COLOR_PROC_CTRL_REG, COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_MASK,
+		COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_AUTO);
+	i = 0u;
+	do {
+		reg_wr(COLOR_MATRIX_DATA_REG, mx.port[i]);
+	} while (++i != sizeof(mx.port));
+	if (mx.key.want == WANT_CHAIN && (mx.key.sat | mx.key.hue) == 0u)
+		reg_upd(P00_68_SRGB_PRECI_REG, P00_68_SRGB_PRECI_MASK, COLOUR_PRESET_SRGB_SCALE);
+	else
+		reg_upd(P00_68_SRGB_PRECI_REG, P00_68_SRGB_PRECI_MASK, COLOUR_SATHUE_SCALE);
+	reg_set(COLOR_PROC_CTRL_REG, COLOR_PROC_CTRL_SRGB_WR_READY_APPLY);
+	mx.loaded = LOADED_YES;
+}
+
+uint8_t colour_sathue_prepare(uint8_t form) BANKED
+{
+	mx.want = WANT_OFF;
+	if (form >= COLOUR_TABLES_CHAIN)
+		mx.want = WANT_CHAIN;
+	else if ((colour_user_sat | colour_user_hue) != 0u)
+		mx.want = WANT_CODES;
+	if (mx.want == WANT_OFF)
+		return COLOUR_MATRIX_READY;
+	if (key_new()) {
+		mx.loaded = LOADED_NOT;
+		compute();
+		return COLOUR_MATRIX_MORE;
+	}
+	if (mx.loaded == LOADED_REFUSED)
+		mx.want = WANT_OFF;
+	if (mx.loaded != LOADED_NOT)
+		return COLOUR_MATRIX_READY;
+	if (mx.on != 0u)
+		return COLOUR_MATRIX_BLANK;
+	reg_clr(COLOR_PROC_CTRL_REG, COLOR_PROC_CTRL_SRGB_ENABLE_MASK);
+	load();
+	reg_set(CLK_DCLK_GATE1_REG, CLK_DCLK_GATE1_SRGB_CLKEN_MASK);
+	return COLOUR_MATRIX_READY;
+}
+
+void colour_sathue_load(void) BANKED
+{
+	load();
+}
+
+/* the stage off, its values forgotten */
+static void off(void)
+{
+	if (mx.on != 0u)
+		reg_fwr_name(COLOR_PROC_CTRL_SRGB_ENABLE, COLOR_PROC_CTRL_SRGB_ENABLE_OFF);
+	mx.on = 0u;
+	mx.loaded = LOADED_NOT;
+}
+
+void colour_sathue_set(void) BANKED
+{
+	if (mx.want == WANT_OFF) {
+		off();
+		return;
+	}
+	if (mx.on == 0u)
+		reg_fwr_name(COLOR_PROC_CTRL_SRGB_ENABLE, COLOR_PROC_CTRL_SRGB_ENABLE_ON);
+	mx.on = 1u;
+}
+
+void colour_sathue_forget(void) BANKED
+{
+	off();
+}
+
+#endif /* SILMA_COLOUR_USER */

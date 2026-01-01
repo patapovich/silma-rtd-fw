@@ -1,0 +1,42 @@
+key	target	mask	allowed	rule	reason	check
+PORT.UNUSED	MCU:0xFE00..0xFE48	0xFF	none, except the registers with a row of their own	never written: every port pin without a row of its own stays as the reset left it	what most pins of this board do is not known (spec/board/rtd2556t_97_pins.tsv)	static
+R1.ISP.DDC3	MCU:0xFE6F	0x08	0x18	bit 3 = 1, bit 0 = 0	ISP enable on DDC3, a channel the first chip does not have; as R1.ISP.DDC2	static
+R1.PIN.DDC1_SCL	P10:0x100A	0xFF	none (never written)	never written by Silma	P3.2 must keep its reset function: the HDMI connector's DDC pair	static
+R1.PIN.DDC1_SDA	P10:0x100B	0xFF	none (never written)	never written by Silma	as P3.2	static
+R1.IIC1.ADDR	MCU:0xFE87	0xFE	0x3C	only 0x3C (the park address 0x1E), written by phase 05	as on the first board; bit 0 is reserved on this chip and stays 0	static
+R1.WP	MCU:0xFE19	0x01	none (never written)	never written	P7.1 is the flash's /WP: low, the flash takes no write. No image writes this board's flash itself yet (BL-450)	static
+R1.WP.PIN	P10:0x1029	0xFF	none (never written)	never written	as R1.WP: the pin stays an input	static
+VBUS	-	-	not on this board	-	P3.7 has no known job here; NW-SFR of gate neverwrite still refuses to set it	-
+GA.SUPPLY	MCU:0xFE20	0x01	0x01	only 0x01, by pwr_group_up	P8.0 = 1 is the supply of the chip's power group A; nothing takes it away again but a reset	static
+GA.SUPPLY.PIN	P10:0x1030	0xFF	0x01	only 0x01 (push-pull), by pwr_group_up	as GA.SUPPLY	static
+PANEL	MCU:0xFE12	0x01	0x01 always; 0x00 only by pnl_vcc_on	0x00 only from state OFF of the panel service	P6.2 = 0 switches the panel's supply on: one writer, which has the panel's times (panel/lp097qx1_rl6432.c). A reset makes the pin an input and the supply goes off	static
+BL	MCU:0xFE14	0x01	0x01	only 0x01, the Timer1 handler of the backlight PWM included	P6.4 = 0 switches the backlight on: no image of the full firmware does until a picture stands on the panel and the brightness PWM of P6.5 has a driver	static
+BL.PIN	P10:0x1024	0xFF	0x02	only 0x02 (open drain)	P6.4 is never driven high: what pulls it up is not known	static
+PIN.AUDIO	-	-	not on this board	-	no audio output is identified (spec/board/rtd2556t_97_audio.tsv)	-
+PIN.IR	-	-	not on this board	-	no infrared receiver is identified	-
+VBUS.PIN	-	-	not on this board	-	as VBUS	-
+HPD.PIN	P10:0x1033	0xFF	0x02	only 0x02 (open drain)	P8.3 is the hot plug of the HDMI input through an inverting transistor: never push-pull	static
+5V.PIN	-	-	not on this board	-	the +5 V detect of the HDMI input is not identified	-
+PIN38	-	-	not on this board	-	a pin of the first board	-
+LED1.PIN	-	-	not on this board	-	no LED is identified	-
+LED2.PIN	-	-	not on this board	-	no LED is identified	-
+KEY.PIN	-	-	not on this board	-	the key inputs P3.4 and P3.5 are read by no image yet	-
+HPDSENSE	-	-	not on this board	-	a register of the first chip	-
+AUXPULL	-	-	not on this board	-	a register of the first chip	-
+M1A.CRT0.PINS	-	-	not on this board	-	crt0 writes no pin here: a reset makes P6.2 and P6.4 inputs, and the panel has no supply then	-
+M1A.PIN78	P10:0x1022	0xFF	0x01	only 0x01 (push-pull)	P6.2, the panel's supply switch	static
+M1A.DISPTYPE	P39:0x3900	0x07	0x01, 0x04 (bits 2:0)	bits 2:0 only 001 (ready check) or 100 (eDP); the eDP write is a read-modify-write with mask 0x07, by edptx_aux_hpd_init and by edptx_phy_on	010 is Hi-Z, other codes are reserved; this board has the eDP type before its first AUX request	static
+M1A.EDPPINS	P10:0x1019, P10:0x101A, P10:0x101B	0xFF	0x06 (0x1019, 0x101A), 0x03 (0x101B)	written only by edptx_pins_init, only these values	AUX P, AUX N and hot plug of the panel; the main link's pins have no function select on this chip	static
+M1A.AMP	-	-	not on this board	-	no amplifier is identified	-
+M1A.XTALSEL	P00:0x0009	0x08	never written: every P0_09 write is a read-modify-write whose mask excludes bit 3	P00.09 is written only by the group A power-up, bit 1 or bit 0 alone (M1A.GAOFF)	the clock select of the crystal stands beside the bits of group A	static
+M1A.GAOFF	P00:0x0009, P00:0x00F0	0xFF	bits 1:0 of 0x0009 and bit 4 of 0x00F0, to 0	by pwr_group_up and pwr_group_release only	power group A: 0 = connected and running, the opposite polarity of the first chip's; nothing isolates the group or holds its reset	static
+M1A.OTHERGROUPS	P00:0x00F1, P6F:0x6F20..0x6F2F	0xFF	none (never written)	never written	the other power groups come up on; the receiver only reads the flags of its group (chip/rl6432/chip.c)	static
+M1A.EFUSE.PROG	P24:0x24A3	0xFF	none (never written)	never written	no image touches the eFuse block of this chip	static
+M1A.EFUSE.ADDR	P24:0x24A1, P24:0x24A2, P24:0x24A4..0x24B5	0xFF	none (never written)	never written	as M1A.EFUSE.PROG	static
+M1A.PWM	MCU:0xFF3A..0xFF53	0xFF	none (never written)	never written	P6.5 gets the brightness PWM later; the red LED's PWM0 of the first board has no pin here	static
+M1A.LABOPT	P40:0x4006, P40:0x4007, P00:0x000B	0x1F	0x4006: 0x1D by chip_pwr_up_step, 0x0D by chip_pwr_down; 0x4007: 0x14 and 0x0D by the same; 0x000B none (never written)	read-modify-writes of the five divider bits, only these values	clocks of the sync processor and of the measure: M2PLL / 13 and / 4 while the receiver is on, else the crystal, their reset value; no LAB image on this chip	static
+M1B.HDCP.KEY	P71:0x71C1	0xFF	none (never written)	never written	the key port of the receiver, on page 71 here: this board has no key set of ours (ip/hdcp/hdcp_none.c)	static
+M1B.HDCP.PORT	P71:0x71C3..0x71C4	0xFF	none (never written)	never written	as M1B.HDCP.KEY	static
+M1B.SCDC.ADDR	P71:0x7119	0x80	0x00 by a read-modify-write of bit 7 alone, only in hdmirx_mac_init	as on the first board	the HDMI 2.0 status channel is off by its enable bit alone	static
+M1B.HDCP.FLAGS	P71:0x71A9	0xFF	0xE4 only in hdmirx_mac_init, 0x90 only in the INT0 handler	whole-byte writes only	event flags cleared by their 1s, watchdog and interrupt off; no key loader on this board, so the interrupt the handler acknowledges is never on	static
+M1B.HPD	MCU:0xFE23	0x01	0x00 and 0x01 by board_hdmi_hpd	written by board_hdmi_hpd only	0 = the source sees a display	static
