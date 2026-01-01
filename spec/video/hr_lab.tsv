@@ -1,0 +1,35 @@
+# HR block LAB fields (LAB builds only, XDATA DA00-DAFF, offsets EC-FF; export only): the copy of the sweep write
+# request (C5 35 page 1D; C5 36 the page-02 row, same fields) and its result, the arm time left and the VCO band
+# latched at the arm, plus the status codes. Codes 1 (posted) and 6 (busy) are
+# not used: INT1 refuses a busy request on the slave and cannot write HR (rule M1A.ISR).
+# svc/hr_lab.h is generated from it (tools/gen_consts.py); svc/svc_hdmi_lab.c writes them. The request, the arm
+# counter and the band the firmware acts on live in its own state (linker XRAM); HR only exports them. EC-F3 and FF: the
+# LAB options of tests L15 (C5 3A) and L2 read-twice (C5 3C).
+name	value	unit	meaning
+status	0xF4	-	8-bit: status of the last C5 35 / 36 request (codes st_* below)
+addr_lo	0xF5	-	8-bit: register (low address byte) of the last request: page 1D after C5 35, page 02 after C5 36
+value	0xF6	-	8-bit: value of the last request
+read_before	0xF7	-	8-bit: fresh read of the register before the write
+read_after	0xF8	-	8-bit: read-back of the register after the write
+served	0xF9	-	16-bit: C5 35 / 36 requests written since boot
+refused	0xFB	-	16-bit: C5 35 / 36 requests refused or dropped in main since boot
+arm_left	0xFD	s	8-bit: seconds left of the sweep arm, 0 = not armed
+band0	0xFE	-	8-bit: VCO band read at the first C5 33 of the arm (rule band0_near)
+opts	0xFF	-	8-bit: LAB options in effect: bit opt_l15 = C5 3A ride-through, bit opt_lq_host = C5 3C LQ-host
+rt_phy1	0xEC	-	16-bit: first read of C5 3C 2: PHY error counts summed over the data lanes (saturated)
+rt_phy2	0xEE	-	16-bit: second read, right after the first (0 or small = a read clears the count)
+rt_bed1	0xF0	-	8-bit: first read: MAC bit-error count
+rt_bed2	0xF1	-	8-bit: second read: MAC bit-error count
+rt_age	0xF2	-	16-bit: ms from C5 3C 1 (the monitor's last read stopped there) to the first read, saturated
+opt_l15	0x01	-	field opts bit: ride-through on (C5 3A 1)
+opt_lq_host	0x02	-	field opts bit: LQ-host on (C5 3C 1)
+st_idle	0	-	status code: no request since boot
+st_posted	1	-	status code: a C5 34 re-trigger runs (its steps follow in the next looks)
+st_done	2	-	status code: written and read back
+st_refused_mask	3	-	status code: refused: the value has bits outside the row mask
+st_refused_gate	4	-	status code: refused: the sweep is not armed or the receiver is not locked
+st_refused_row	5	-	status code: refused: the register is not a row of the LAB write table
+st_refused_busy	6	-	status code: refused: a C5 34 re-trigger still runs
+st_refused_rule	7	-	status code: refused: the row value rule failed (one_only, band0_near, errcnt_pairs)
+st_dropped	8	-	status code: dropped by a disarm or a loss of the input before it ran
+tick	1000	ms	period of the sweep arm count-down

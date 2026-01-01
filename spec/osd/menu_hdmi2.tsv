@@ -1,0 +1,10 @@
+# Silma OSD rows of a board with a second HDMI connector (its board file has a section [hdmi 2]; tools/osd_design.py board_second_hdmi()):
+# the row Input of the first page, which menu.tsv does not have, and the rows of menu.tsv that name the input (README.md "Input rows with
+# a second HDMI connector"). The columns are menu_dp.tsv's. One further input is one further choice at the end of each list.
+page	kind	label	label_short	value	vkind	digits	unit	choices	state	picture	before	note
+menu	item	Input		Auto	enum			Auto|HDMI|Mini HDMI	normal		Picture size	input select, consumer input_sel (spec/menu/consumers.tsv): the choice index is the select code
+details	line	Input		HDMI	enum			HDMI|Mini HDMI	normal			the input shown, or shown last
+signal	line	HDMI		2048 × 1536	live	4|4	|i	HDMI|Mini HDMI	normal			signal card: the label is the input shown
+nosig	line	HDMI|Mini HDMI|HDMI|Settings		No signal	enum			No signal|No signal|No signal|Defaults	normal			no signal card: the label is the input select, with Auto HDMI for both connectors; the last form is the settings reset card
+nosig	hint	{input}			text						-	only with an input chosen in the menu, as in menu_dp.tsv
+refused	line	HDMI|Mini HDMI		Unsupported	enum			Unsupported|Unsupported	normal			refused card: the label is the input shown

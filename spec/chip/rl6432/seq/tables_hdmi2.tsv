@@ -1,0 +1,20 @@
+table	file	steps	note
+rx3_phy_init	rx_phy_port3	3-10	port D3: receiver PHY of this chip: HDMI mode, terminations off
+rx3_way_cmu	rx_phy_port3	12-25,29-36	port D3: lock up to 200 MHz: the CMU makes the clock
+rx3_way_ana	rx_phy_port3	12-21,26-34,37-38	port D3: lock above 200 MHz: a VCO on every data lane
+rx3_lock	rx_phy_port3	39-121	port D3: rate, dividers, equaliser; the slots are the row of the clock (spec/chip/rl6432/rxphy_rows.tsv)
+rx3_ofscal	rx_phy_port3	122-125	port D3: offset calibration once
+rx3_fld	rx_phy_port3	127-129,132-133	port D3: frequency lock detector started
+rx3_fld_ana	rx_phy_port3	127-133	port D3: the same with the CMU and the equaliser on before it
+rx3_cmu_on	rx_phy_port3	134-135	port D3: CMU on, clock recovery out of reset
+rx3_eq_on	rx_phy_port3	136-137	port D3: clock out, equaliser on
+rx3_adapt	rx_phy_port3	138-140	port D3: loops of the adaptation
+rx3_ana_open	rx_phy_port3	141-143	port D3: analog way: loops off for good
+rx3_ana_servo	rx_phy_port3	144-152	port D3: analog way: start value of the servo
+rx3_ana_wide	rx_phy_port3	153-154	port D3: analog way: detector off, wide locking range
+rx3_ana_close	rx_phy_port3	155	port D3: analog way: loops closed on the data
+rx3_ana_loop	rx_phy_port3	156	port D3: analog way: usual loop
+rx3_data_on	rx_phy_port3	157-158	port D3: data out
+rx3_hdmi14	rx_mac_port3	1-5	port D3: HDMI 1.4 only, as rx_hdmi14
+rx3_irq_off	rx_mac_port3	6-9	port D3: interrupt enables of the MAC off, as rx_irq_off. The HDCP enable is left as the reset has it: 0
+rx3_porch	rx_mac_port3	10-16	port D3: porch colour black, as rx_porch

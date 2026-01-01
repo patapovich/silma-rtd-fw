@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+#
+# warm caches: builds every variant of the default branch once a day and after each push to it, and saves the object
+# cache and SDCC. A cache saved on a ci/** branch is visible only to that branch; one saved here is restored by every
+# build check (build.yml restores objects-v1-<variant>-<toolchain>-*). Nothing is published; no write permission.
+name: warm-caches
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: warm
+  cancel-in-progress: true
+env:
+  SDCC_TAG: toolchain-sdcc-4.6.5-17339
+  SDCC_TAR: sdcc-snapshot-amd64-unknown-linux2.5-20261204-17339-cf-x86.tar.bz2
+  SDCC_SHA256: b361d619a90f6f1205b8d286356af505440258b97c71a24108fbeb33319d9d64
+  SILMA_SDCC_DIR: /opt/sdcc/snap17339/sdcc
+  SILMA_CACHE_DIR: /opt/silma-cache
+
+jobs:
+  warm:
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [release, debug, lab, dp, release-dp, xtal, debug-xtal, lab-xtal]
+    steps:
+      - name: Debian packages
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            make gcc libc6-dev python3 perl git ca-certificates curl bzip2 clang-format-19 cppcheck > /dev/null
+          ln -sf /usr/lib/llvm-19/bin/clang-format /usr/local/bin/clang-format
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: SDCC cache
+        id: sdcc-cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/sdcc/snap17339
+          key: sdcc-17339-${{ hashFiles('toolchain.lock') }}
+
+      - name: SDCC download
+        if: steps.sdcc-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 3 -o /tmp/sdcc.tar.bz2 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$SDCC_TAG/$SDCC_TAR"
+          echo "$SDCC_SHA256  /tmp/sdcc.tar.bz2" | sha256sum -c -
+          mkdir -p /opt/sdcc/snap17339
+          tar -xjf /tmp/sdcc.tar.bz2 -C /opt/sdcc/snap17339
+          rm -f /tmp/sdcc.tar.bz2
+
+      - name: Object cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/silma-cache
+          key: objects-v1-${{ matrix.variant }}-${{ hashFiles('toolchain.lock') }}-${{ github.sha }}
+          restore-keys: objects-v1-${{ matrix.variant }}-${{ hashFiles('toolchain.lock') }}-
+
+      - name: Build (fills the object cache)
+        run: |
+          export CI_JOBS=$(nproc)
+          bash .github/ci/job.sh warm "${{ matrix.variant }}"

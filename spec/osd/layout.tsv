@@ -1,0 +1,8 @@
+# OSD layout rule as data (BL-096, INTERFACES.md L13): the generator computes the window box from the panel
+# resolution, these items and the chip limits of limits.tsv; nothing here names a panel size.
+item	value	unit
+margin_cells	1	cells (of the final, doubled size) between the panel edge and the window box
+anchor	top-left	top-left, top-right, bottom-left or bottom-right of the panel
+double_min_width	1536	panel width in pixels from which cells are doubled (24 x 36 pixels on screen)
+position_step	4	pixels; the box position is rounded down to a multiple of it
+window_colour	panel	palette name of the window under the characters
