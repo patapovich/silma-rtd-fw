@@ -1,0 +1,259 @@
+# DisplayPort receiver on the USB-C input (milestone M4): spec draft
+
+Status: **draft**, code started. The register rows the sequences name are in `spec/chip/rl6492/regs.tsv`; rows a
+moved sequence uses carry `m4` in their `use` column, the others an empty one (notes "prio M4 draft"). The
+sequences of the firmware stage live in `spec/seq/` (`dprx_power`, `dprx_aux_init`, `dprx_train`, `dprx_mac_msa`).
+Step tables of the DP receiver are listed in `spec/seq/tables_dp.tsv` and generated into
+`chip/rl6492/seq_tables_dp.c` / `.h`, which only the DP builds link: `make DP=1` (release DP, variant
+`pcb800869-dp`) and `make DEBUG=1 DP=1` (variant `pcb800869-debug-dp`), `SILMA_DP=1`; refused with LAB. Every
+other image stays as it was.
+
+Builds (user decision 2026-12-17, `docs/DECISIONS.md`): the release DP image may be the rest image of the board
+before the exit tests of M4 have run on hardware. It is a release image in every other respect: the same gates,
+the release state trail as the only debug slave service (no poke, no C5 commands, so no C5 40 select: the input is
+chosen in the menu, picture / Input), the same release pre-check. On HDMI it behaves as the release image: the
+select is `auto` at boot, so with nothing on the USB-C port (or a partner that does not train a DP link) the HDMI
+input is shown as before, and only a DP source that reaches an accepted description takes the screen (section
+"Input select"). Its HDMI parity proof is the release suite of the bench on the release DP image (m4-29); the DP
+part itself is proven in the emulator only until the cable batch.
+
+## Board (spec/board/pcb800869.md, section "USB-C DP input")
+
+- Input D0 = a DisplayPort receiver behind the "USB-C video" receptacle (DP Alt Mode), EDID in DDC RAM 0.
+- Up to 4 lanes; the chip's limit on this input is 5.4 Gbit/s per lane (HBR2).
+- No HPD pin: hot-plug and IRQ_HPD go to the source as USB-C attention messages (M4 USB-C stage).
+- AUX on the SBU pins 7 / 8 (pin function 0x03 at reset).
+- Lane map by plug orientation in DPRX_LANE_MUX (pin assignment C: unflipped 0x4B, flipped 0xE1; E: 0xB4 / 0x1E), a
+  P/N swap of physical lanes 0 and 2 (C) or 1 and 3 (E) in DPRX_LANE_POL and the lane of the link clock: values of the
+  factory board configuration, written by `chip_dp_lanes` at DP Configure; not yet
+  seen on the bench (OF-M4-09).
+- No retimer, USB hub or external port controller; the CC / PD logic is on the chip.
+
+## Register blocks (rows in spec/chip/rl6492/regs.tsv)
+
+| page | block (functional names) | rows | what is known |
+|---|---|---|---|
+| 0B | DPRX_PHY_CTRL, _LANE_*, _CDR_READY, _SCRAMBLE, _DESKEW*, _CHFIFO_*, _EQ_CRC_*, _TPS*, _ERR_ACC, _SIGDET_* | 23 registers | layout of 14 register databases; the path select (P0B.00, HDMI = 1) is Silma's since M1b |
+| B5 | MAC output, measure, stream CRC, stream clock regenerator | existing rows (HDMI deep colour use) | whether the clock regenerator serves DP M / N too is open (OF-DP-5); no new rows yet |
+| B6 | DPRX_MSA_*, DPRX_VBID, DPRX_SEC_* | 31 registers | MSA as received, VB-ID, change flags, interrupt enables; audio and packets later |
+| B7 | DPRX_AUX_*, DPRX_DPCD_*, DPRX_FAKE_LT, DPRX_LT_STAGE | 61 registers | AUX engine, the access port of the on-chip DPCD memory, write interrupts per DPCD range, four programmable address matches |
+| 17, 1A, 1C | D0 PHY (DFE engine, analog, digital) | the registers a link training writes or reads, with fields; the other rows are whole registers the factory firmware writes | register layout of the register databases, values per link rate from the two reference firmwares (`seq/dprx_lanes.tsv`); lock with a real source open (OF-M4-13) |
+| 65 | TYPEC_PD_RX_*, TYPEC_PD_RX0-2_*, TYPEC_PD_TX_* | 27 registers | the USB PD block's message layer: receive FIFOs 0-2 (header, length, address, counting data port), the FIFO in use and freed flags, received / hard reset flags, transmit packet, header, FIFO, start bit and result, message id counter resets; field layout of the register database, use by the reference build (FIFO freeing, data byte order, start bit, result bits) until the cable batch; 8 of them written by the factory boot. Read and written by ip/typec/typec_pd.c (DP build only) |
+| 65 | TYPEC_PD_* set-up (clocks, BMC transmitter / receiver timing, resets, receive kinds, acknowledgment, retries, flag registers of the three FIFOs) | 59 registers | the PD block's set-up as the factory boot writes it, the attach-time writes of the reference build (BMC enable, resets, receive kinds, retries); rows of the draft sequences `seq/typec_*.tsv`, empty `use` until the port driver reads them |
+| 64, 66, 7F | TYPEC_BB_*, TYPEC_CC_*, TYPEC_BMC_*, TYPEC_ADC_*, TYPEC_VBUS_* | 9 + 60 registers | the CC state machine and ADC registers the factory boot touches first, then (m4-8d) the CC block's clocks, deglitch, debounce, comparator trims, BMC analog, the state machine's state / VBUS / level registers, the VBUS ADC's set-up, channel 0 result and VBUS thresholds; field layout of the register database |
+| 6F | PWR_RXPORT_FIRST_GROUP (D0), PWR_RXPORT_SECOND_GROUP (D1) | 2 registers | never written by the factory boot (OF-DP-2) |
+
+Field names are those of the register databases (the chip with the most common layout); meanings are
+our own words. Behaviour beyond the field names (which DPCD ranges the hardware serves, what the write interrupts
+cover, hardware-answered training) is until a trace or bench read confirms it.
+
+## Sequences (spec/seq/dprx_*.tsv)
+
+| file | content |
+|---|---|
+| `dprx_power.tsv` | USB-C group power-up, analog isolation; the DP / USB3 PHY group is the HDMI receiver's (rx_power) |
+| `dprx_aux_init.tsv` | AUX analog and digital set-up, DPCD table load, hardware replies on, DPCD write interrupts, address match 3 on 0x210-0x21F |
+| `dprx_train.tsv` | the firmware's answer to link training: lane count, pattern 1 check, status bytes, pattern 2 / 3 CRC check, alignment |
+| `dprx_lanes.tsv` | the lane receivers: set-up at DP Configure, then per training write the set-up of pattern 1 (clock recovery, by link rate) and of pattern 2 / 3 (equalizer, band correction), the pattern checks and the end |
+| `dprx_mac_msa.tsv` | once the link is trained: video stream present (VB-ID), MISC and MSA read twice, the record held until the link or the stream drops |
+
+### USB-C port as a PD sink (`spec/seq/typec_*.tsv`)
+
+The port driver `ip/typec/typec.c` (DP build, code bank 5) runs them; their write rows carry `use` = m4. The plain
+writes are the step tables `typec_setup`, `typec_attach` (parameter slots `cc_sel`, `cc_on`: the connected pin) and
+`typec_detach` of `spec/seq/tables_dp.tsv`, played by `chip/rl6492/chip_dp.c` (`chip_typec_*`, the common code area:
+banked code reaches the sequencer only through it). The writes of W1C bits (the flag clears) and the arm of the attach
+state machine stay C in `ip/typec`; the set-up plays its table first, so the interrupt enables, the transmit set-up
+and the VBUS thresholds go before the flag clears (the factory interleaves them). Host test
+`tests/host/test_typec.c` compares the driver's own set-up writes with this file's rows at run time.
+
+A trace of the factory boot comes from an emulator whose registers start at 0x00 and whose efuse answers no trims: a
+value the firmware makes by read-modify-write lacks the chip's reset bits there, and a value it takes from the efuse
+shows as the fixed fallback. Both were missed in the first set-up table (`typec_setup` steps 53, 70 and 31-50).
+The first table of the AUX set-up (`dprx_aux_init` steps 22, 28-31, 34) and the combo PHY mode byte (`chip_dp_lanes()`)
+lacked reset bits for the same reason.
+
+| file | content |
+|---|---|
+| `typec_setup.tsv` | once after the USB-C group is up: CC and PD block clocks, BMC transmitter / receiver timing, CC deglitch, debounce (110 / 10 ms), comparator and termination trims, VCONN off, PD block options and acknowledgment, the block held in reset, every flag cleared with its interrupt off, VBUS ADC channel 0 on with the VBUS-on / -off threshold 161 (3.8 V in the scale of OF-M4-A0, the USB-C sink's VBUS-present level), then the attach state machine armed as a sink only and connected |
+| `typec_trim.tsv` | right after the table of `typec_setup.tsv`: the chip's own trims from its efuse (CC comparator references, CC terminations, VBUS ADC reference, BMC thresholds and swing, VBUS comparator) over the fixed ones; a chip without trims (efuse 0xA9 bits 7:5 = 0) or a read that does not finish keeps the fixed ones. Read only, C in `ip/typec/typec_trim.c` (never-write rules M1A.EFUSE.*), host test `tests/host/test_typec_trim.c` |
+| `typec_attach.tsv` | the attached sink state with VBUS: detection of the connected CC pin only, BMC line receiver on, BMC on, PD resets released, SOP and hard reset taken, flags cleared, two retries; then the message id counters restart and the sink policy starts |
+| `typec_detach.tsv` | VBUS gone or state machine left the attached state: BMC off, PD block in reset, both CC pins detected again |
+
+The driver reads the state machine (TYPEC_CC_FSM_STATE: state 3 = attached sink, bit 7 = CC1, DIS of the reference
+build, OF-M4-03), VBUS as channel 0 (TYPEC_ADC_CH0_HI / _LO, the safe 5 V window 187-243 in the scale of OF-M4-A0; the
+converter keeps a result until its flag in TYPEC_ADC_VALID is written 1, a pass takes the result only
+when the flag is set and then clears it; a result takes about 60 us, so the VBUS of a pass is normally the one of just
+after the pass before; without a new result the last one stays) and
+the source's Rp level (TYPEC_CC_LEVEL: 3 A advertised = the sink may start a message, the collision avoidance of
+3.0, OF-TC-2). Named values in `regs.tsv` (belief until the cable batch): state ATTACHED_SNK = 3, pin
+CC_PIN1 = 1, Rp RP_DEFAULT / RP_MEDIUM / RP_HIGH = 1 / 3 / 7, role SINK = 1 (code 2 does not run), retries TWO / THREE.
+
+Driver rules (unless tagged): attach = attached-sink state with VBUS above 161 (the factory VBUS-on threshold;
+the safe 5 V window is not checked while the converter scale is a belief); detach = the state left or VBUS at or
+below 161, outside a hard reset; one transmit at a time, a result handed to lib/pd before the next received message;
+a transmit without a result after 25 ms counts as not acknowledged; a sent or received Soft_Reset restarts both
+message id counters; three retries at revision 2.0, two at 3.0; after a hard reset (sent or received) the
+port waits for VBUS to go and come back with the state machine attached (the attach writes again when the state
+machine left the attached state in the gap), 3 s at most: VBUS that never went then counts as back (a source without
+power delivery ignores the signalling, and lib/pd counts its hard resets up to giving up), no VBUS = detached; the
+receive FIFOs are emptied at attach and when VBUS is back (messages of before belong to no state of now); a hard reset
+without a result after 25 ms counts as sent. The factory boot's write of the PD PHY
+state register (read-only and reserved bits) and its 01 into the self test error count (cleared whole here) are not
+taken.
+
+## DPCD capabilities (`dpcd_caps.tsv`)
+
+`tools/gen_dpcd.py` (`make dpcd`) turns the table into `board/pcb800869/dpcd_caps.c` and `.h`, the stream the
+receiver loads through the DPCD access port (runs of consecutive addresses: byte count, address bits 19:16, 15:8,
+7:0, the bytes; a count of 0 ends it); every build checks that the committed files are fresh, only the DP build
+links them; host test `tests/host/test_gen_dpcd.py` reads the stream back against the rows.
+
+Own values, compared cell by cell with the factory firmware and the reference build. Their cells come from
+the emulators read with the access port rule of OF-DP-15 (the address moves only with the auto-increment bit set;
+belief until the bench): both set single bits with a read and a write at one port address, which the emulators
+placed one address later. Differences and why:
+- 0x002 = 0xC4: 4 lanes with training pattern 3, as the reference build (belief); DP 1.2 makes pattern 3
+  mandatory for an HBR2 receiver. The factory firmware drops to 2 lanes (0x82) at 647 ms of its boot
+  (belief). Fallback 0x84 if the bench check fails (OF-DP-8).
+- 0x003 = 0x01 as both (belief: the factory 0x82 read before OF-DP-15 was the 0x002 write above).
+- 0x007 = 0x80 as both: OUI and device identification, which DP 1.2 makes mandatory for a sink (user decision
+  2026-12-17).
+- 0x200 = 0x01: no content protection claimed before M5.
+- 0x400-0x40B: the sink OUI is the chip maker's public 00-E0-4C, as both others have it (Silma has none of its own);
+  the rest is Silma's: device id `SILMA` and a 0x00 byte (user decision 2026-12-20), hardware revision 1.0, firmware
+  revision = major and minor number of the release version (`RELEASE_VERSION` in `tools/osd_design.py`; the host test
+  compares them, so a new version also changes these two rows). The source's own OUI area 0x300-0x30B has no row: the
+  source writes it.
+- 0x00E bit 7 = 0 (no extended capability field); 0x2200-0x220F are a plain copy of 0x000-0x00F (both others claim
+  revision 1.4 at 0x2200 without the field bit, so a source does not read it).
+- The reference build offers 1.2 / HBR2 from a built-in value: the stored setting that picks the factory pair
+  (OF-M4-4A) plays no part in it (second emulator: the settings area cleared or as built, same answer).
+
+## USB-C port description (`pd_cfg.tsv`)
+
+One row per field of `struct pd_cfg` (`lib/pd.h`, the USB PD sink and DP Alt Mode answers): the current the sink
+asks for at 5 V, the identity answer's vendor id, product id, release number and adapter object, the hold time from
+DP Configure to HPD high, the highest specification revision, the UFP_D pin assignments the receptacle offers. `tools/gen_pd_cfg.py` (`make pdcfg`) writes `board/pcb800869/pd_cfg.c` and `.h` (the constant
+`board_pd_cfg`, code bank 5 with `lib/pd.c` in the DP build); every build checks that the committed files are fresh,
+only the DP build links them; host test `tests/host/test_gen_pd_cfg.py`. Own values: 500 mA (the
+reference build's request), vendor id 0 (none assigned, OF-PD-1), revision 2.0, adapter object 0x09 and 135 ms (the
+factory firmware's answers to a 3.0 laptop in the emulator, design note pd-sink), pins C and E (the reference build's mode answer;
+no D: the board has no USB 3 path).
+
+## Link-training matrix (exit E4.1)
+
+RBR, HBR and HBR2 with 1, 2 and 4 lanes, training patterns 1 to 3 (nine trainings in emu2 against the DP source
+model). Training pattern 4 and HBR3 are not applicable: the lane logic of this chip names patterns 1-3 only and the
+input's top rate is HBR2 (a DP 1.2 class receiver).
+
+The lanes are set up after every training write, 2 to 7 ms with the AUX replies off (the source gets DEFER and asks
+again; the reference firmwares take 1.2 ms for pattern 1 at HBR2 and 2.9 ms for pattern 2). emu2 checks the set-up
+since 2026-12-20: its lanes lock only with the rate's values, the lanes on, the lock search started and the lane map
+of the board's wiring (source option `phy_check`).
+
+The answer is written when the driver's poll takes the source's writes, so the source can be one pattern ahead:
+with DPCD 0x00E = 0 it reads the status 100 us (clock recovery) / 400 us (equalisation) after its write. A lane
+that reported clock recovery in pattern 1 therefore keeps it while its clock holds, also when the pattern 1 check
+already sees pattern 2 / 3 (emu2 m4-17: one training in a 20-switch run read "clock recovery lost" at its first
+equalisation read and fell back to HBR).
+
+## Input select (DP builds, `svc/svc_input.c`)
+
+One input is shown at a time; the other one's events are held and its last accepted description kept.
+
+- Select: `auto` (default), `HDMI`, `DP`. A request is taken at the next main loop pass. It comes from
+  the debug command C5 40 s (`spec/debug_cmds.tsv` INPUT_SEL, s = 00 auto / 01 HDMI / 02 DP; DP builds only, the
+  other builds refuse it): the INT1 handler checks s and hands it over in `k_in_req` (s + 1, written only while 0,
+  so an earlier select that has not been taken refuses the next one); the input service's pass takes and clears
+  it. The OSD input row follows with the M3 menu.
+- The source is told HPD high again only once the low has reached it (the level of the last DP Status answer or
+  Attention, `pd_sink_hpd_told()`), unless DP Alt Mode is not configured: the levels are level-based Attentions,
+  and a high set before the low went out would replace it unseen (no new training). A path decision while a
+  pulse runs needs no second pulse: the source trains at the high of the running one.
+- `auto`: the input that reached an accepted description last is shown; a DP source that trains takes the shared
+  receive path (`P0B.00.hdmi` = DP) and so the feed over a shown HDMI input. A DP input lost or refused is barred
+  from the receive path while an HDMI input is shown (the held HDMI description is shown again at once), so its
+  source cannot train again and take the path back, and a refused training does not keep it (no ping-pong). The
+  bar ends with an accepted DP description, a new USB-C plug-in or another select. With nothing shown the bar
+  holds as long as the HDMI receiver works on a source (from its stable clock to its loss restart or an input
+  outside the mode list): a refused or lost DP training that holds the path gives it back when an HDMI source
+  comes, so the HDMI lock and measure run on the HDMI path (also while a shown HDMI input measures again after a
+  timing change). With no HDMI source the barred DP input may take the path (and is told to train again). This
+  rests on the belief that the HDMI clock detector sees its port's clock while the path is DP (OF-DP-12).
+- An accepted link setting (DPCD 0x100 / 0x101) takes the receive path. Without a trained link the path goes back to
+  HDMI when the source ends its training or 500 ms after its last training write (link setting, pattern, drive level;
+ `DP_PATH_MS`): a source that writes the setting alone, or goes away in the middle of a training, changes no
+  status that would end it, and the HDMI measure would wait for good. A training source writes every few ms (0x00E =
+  0: it reads the status 100 / 400 us after a write), and a later write of the same training takes the path again
+  (host test `tests/host/test_dp_path.c`; found by reading, not seen on the board).
+- A trained link without a stream for 5 s (`DP_STREAM_MS`) counts as a lost DP input: in `auto` it is barred as
+  above. While an HDMI input is shown, or as soon as the HDMI receiver works on a source, the path goes to HDMI and
+  the link drops; without an HDMI source the link and the path stay, so a source that starts its stream later is
+  shown without a new training. Before, such a link kept the path and an HDMI source was never measured. A source
+  barred by it comes back with select `DP`, a new plug-in or the end of the HDMI input (it is told to train again when
+  the path is given back), so one that needs longer than the 5 s loses its picture to a present HDMI source. With
+  select `DP` such a link keeps the path; when an HDMI source waits for it, the select goes back to `auto` as below
+  (D4), though that source has no accepted timing yet. Emulator and host tests only: the bench has no USB-C source.
+- `HDMI`: the receive path stays HDMI (`in_dp_path_hold(1)`); a DP link setting is answered without the path
+  (OF-DP-12). `DP`: HDMI events are held, a DP loss shows nothing (LOST, searching LED).
+- Power saving follows the shown input (`spec/power/power.md` "Two inputs" D1-D4): an HDMI input that may not be
+  shown is no signal, so `DP` with a locked HDMI source and no DP picture saves the panel the no-signal time
+  after the select or the DP loss; a select that shows the held HDMI timing wakes it.
+- A select never keeps the panel dark while the other input has a picture (D4, `svc_input_nopic`,
+  ): when the no-signal time is over with nothing shown and the barred input holds an accepted
+  timing, the select goes back to `auto` as if C5 40 00 had asked for it, also later while the panel saves. The
+  menu's Input row follows. A selected DP input with a configured USB-C partner has 10 s from the select or its
+  loss (`DP_WAIT_MS`): a source that wakes or changes its mode trains longer than the no-signal time, and
+  `auto` with an HDMI picture would take the receive path from it.
+- The HDMI receiver's measure and glitch look read the receive path, so while the path is DP they would see the DP
+  stream (the emulator models it so since m4-12; belief, OF-DP-12): an HDMI input held under a shown DP input
+  published a mixed timing (the DP stream's active size with the HDMI clock), shown and planned at the next
+  return to HDMI until a later look measured again. While the path is DP the HDMI receiver therefore holds its
+  look: in `RXS_LOCKED` / `RXS_GLITCH` it keeps only the clock window check (a clock that leaves its window is the
+  loss path, as before), no measure pop, glitch trigger, escalation or link-quality step, and its held timing
+  stays; a shown and armed HDMI picture parks once (`RXS_GLITCH`, `EV_IN_GLITCH`: the capture sees the DP stream)
+  when the DP link is trained (`IN_ST_LOCKED` or later: its stream comes next) or when the path has stayed DP
+  longer than 42 ms (one 24 Hz frame, the slowest input of the mode list, so at least one frame of any HDMI input;
+  at the first look after it). A shorter DP time while the DP training runs parks nothing (grace): an
+  `auto` DP source whose training fails flips the path for its fallback chain (3-5 times in 25-40 ms in the
+  emulator, m4-14) and the picture stays shown, as it did before the look was held. The grace counts from the
+  first look that sees the path DP and ends with a look that sees it HDMI (so the real DP time before a park can be
+  up to one look period longer, and a DP time between two looks is seen only as the path back); an HDMI loss, a new
+  timing or a picture shown again (`EV_IN_LOST` / `EV_IN_TIMING` / `EV_IN_SHOW`) restarts it, so a picture never
+  parks by a DP time counted for an earlier one (its next look on the DP path counts afresh). A fixed time, not
+  the held timing's own frame: its 32-bit arithmetic does not fit the DEBUG DP image's internal RAM (m4-15). A
+  measure (`RXS_MEASURE`) waits at its start through both.
+  When the path is HDMI again (also after a switch to DP and back between two looks) it looks again: a measure
+  starts over; `RXS_LOCKED` / `RXS_GLITCH` restart the on-line watch on the held timing. If the HDMI input stayed
+  shown without a new plan meanwhile (the DP training failed before a description) a parked picture stays in
+  `RXS_GLITCH` with its escalation time from then and returns by N_ok pops (`EV_IN_RESUME`), and a picture that
+  stayed shown through a grace goes to `RXS_LOCKED` and is armed again at once by an `EV_DISP_ARMED` of the input
+  service (the link-quality monitor starts again; scaler faults and the display watchdog raised meanwhile count as
+  triggers at the next look, so a capture disturbed by the short DP time parks then; the on-line range flags and
+  the packet record are taken again as at any watch restart); else the display feed moved (a new plan, or the HDMI
+  input held) and it goes to `RXS_LOCKED` with the glitch class not armed (the display path's next plan arms it).
+  The timing is published again only when the new look sees another one (three agreeing pops: the usual measure
+  again). The path state comes from the DP receiver (`in_dp_path_look()`: DP now, HDMI, or HDMI again after DP
+  since the last look) through the input service, which adds whether the feed moved (`svc_input_hdmi_path()`); the
+  grace is the input service's too (`svc_input_hdmi_park()`, asked before a park: the HDMI receiver's own code
+  stays as small as before, its common code area is full in DEBUG DP). Limits (belief): the verify state and the
+  PHY lock read the HDMI MAC / PHY and do not wait (OF-DP-12); whether the capture keeps the HDMI picture through a
+  DP time up to 42 ms (two frames at 60 Hz) is OF-DP-12 too (bench); a level-2 re-set whose measure waits past its
+  bound is the stale-input loss. Builds without the DP receiver: the path is always HDMI (constant, nothing changes
+  in the HDMI images).
+- When the path becomes the DP input's while its link is not up, the receiver tells the source HPD low for 100 ms
+  and high again (each level in its own Attention over USB-C, a low over 2 ms is an
+  unplug), so the source trains again: a link that failed or was lost without the path does not return by itself.
+
+## Licence of the link-training code
+
+The user decided (2026-12-15, `docs/DECISIONS.md`): no code of any other receiver driver is ported. The
+link-training state machine is Silma's own, written from the DP standard and the chip facts of this spec; drivers of
+the same receiver family are read for structure and facts only, and the project stays GPL-2.0-or-later.
+The training sequence above is the spec of that state machine.
+
+## Open facts
+
+The M4 rows of `spec/open_facts.md` (OF-M4-*, OF-DP-*, OF-T*). Blocking the first firmware stage: OF-DP-1 (measure
+source code of D0), OF-DP-3 (interrupt route), OF-M4-09 (lane swap on the bench), OF-M4-01 (CC wiring, needs a cable).

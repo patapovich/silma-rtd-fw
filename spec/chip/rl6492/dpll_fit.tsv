@@ -1,0 +1,17 @@
+# Display PLL analog code fit of the chip (charge pump Icp code of N, PI current code of the VCO frequency).
+# These are facts of the chip DPLL, not of a panel: tools/gen_consts.py writes chip/rl6492/chip_dpll_fit.h
+# (make consts); ip/dpll/dpll_fit.c and the panel profile (spec/panel/lp097qx1.tsv chip: rows) use them.
+# Formula chip.dpll_icp (chip.dpll_icp in ip/dpll/dpll_fit.c, the panel row dpll_icp likewise):
+#   Icp code = rdiv(N * dpll_icp_mul_a * dpll_icp_mul_b * dpll_icp_mul_c // dpll_icp_div_a // dpll_icp_div_b,
+#   dpll_icp_step) - dpll_icp_offset, N = integer part of VCO / crystal.
+name	value	unit	meaning
+dpll_icp_mul_a	1400	-	Icp code formula: numerator factor 1 of 3 of N (fit of the trace, unitless)
+dpll_icp_mul_b	628	-	Icp code formula: numerator factor 2 of 3 of N (fit of the trace, unitless)
+dpll_icp_mul_c	20	-	Icp code formula: numerator factor 3 of 3 of N (fit of the trace, unitless)
+dpll_icp_div_a	1804	-	Icp code formula: divisor 1 of 2 (fit of the trace, unitless)
+dpll_icp_div_b	1300	-	Icp code formula: divisor 2 of 2 (fit of the trace, unitless)
+dpll_icp_step	50	-	Icp code formula: rounding step of the scaled N, one code per step
+dpll_icp_offset	1	-	Icp code formula: offset subtracted after the rounding step
+dpll_ipi_lim3	320000	kHz	VCO limit for PI code 3
+dpll_ipi_lim2	380000	kHz	VCO limit for PI code 2
+dpll_ipi_lim1	525000	kHz	VCO limit for PI code 1
