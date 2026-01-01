@@ -1,0 +1,93 @@
+# The port pins of board rtd2556t_97 (spec/board/rtd2556t_97.md "Pins"). reset, level: read on the board, every pin as the reset left it,
+# FE60 / FE61 = FF (pin levels). factory_fn, factory_set: what the factory
+# firmware writes in its set-up; - = it does not write the register. factory_pic: the level read under the factory firmware while the source sends a picture.
+fn_reg	level_reg	pin	reset	level	factory_fn	factory_set	factory_pic	board_net	silma	note
+0x1000	SFR 0x90	P1.0	0x00	1	0x01	-	0	not identified	leave at reset, no write	-
+0x1001	SFR 0x90	P1.1	0x00	0	0x02	0	0	not identified	leave at reset, no write	the factory firmware holds it low from the start
+0x1002	SFR 0x90	P1.2	0x00	1	0x01	-	1	not identified	leave at reset, no write	-
+0x1003	SFR 0x90	P1.3	0x00	1	0x00	-	1	not identified	leave at reset, no write	-
+0x1004	SFR 0x90	P1.4	0x00	1	0x00	-	1	not identified	leave at reset, no write	-
+0x1005	SFR 0x90	P1.5	0x00	1	0x00	-	1	not identified	leave at reset, no write	-
+0x1006	SFR 0x90	P1.6	0x00	1	-	-	1	not identified	leave at reset, no write	-
+0x1007	SFR 0x90	P1.7	0x00	1	0x01	-	1	not identified	leave at reset, no write	-
+0x1008	SFR 0xB0	P3.0	0x03	0	0x03	-	0	not identified	leave at reset, no write	-
+0x1009	SFR 0xB0	P3.1	0x03	0	0x03	-	0	not identified	leave at reset, no write	-
+0x100A	SFR 0xB0	P3.2	0x00	1	0x00	-	1	HDMI connector DDC SCL / SDA pair (DDC1)	keep the reset function	the debug slave answers here
+0x100B	SFR 0xB0	P3.3	0x00	1	-	-	1	HDMI connector DDC SCL / SDA pair (DDC1)	keep the reset function	as P3.2
+0x100C	SFR 0xB0	P3.4	0x00	1	0x03	-	0	key ADC input	leave at reset, no write	function code of the register table
+0x100D	SFR 0xB0	P3.5	0x00	1	0x03	-	0	key ADC input	leave at reset, no write	function code of the register table
+0x100E	SFR 0xB0	P3.6	0x00	1	0x01	-	1	not identified	leave at reset, no write	-
+0x100F	SFR 0xB0	P3.7	0x00	1	0x01	-	1	not identified	leave at reset, no write	-
+0x1010	0xFE00	P4.0	0x00	1	0x01	-	1	not identified	leave at reset, no write	-
+0x1011	0xFE01	P4.1	0x00	1	0x01	-	1	not identified	leave at reset, no write	-
+0x1012	0xFE02	P4.2	0x00	1	0x01	-	0	not identified	leave at reset, no write	-
+0x1013	0xFE03	P4.3	0x00	1	0x01	-	0	not identified	leave at reset, no write	-
+0x1014	0xFE04	P4.4	0x00	1	0x03	-	0	not identified	leave at reset, no write	-
+0x1015	0xFE05	P4.5	0x00	1	0x03	-	0	not identified	leave at reset, no write	-
+0x1016	0xFE06	P4.6	0x00	1	0x03	-	0	not identified	leave at reset, no write	-
+0x1017	0xFE07	P4.7	0x00	1	0x03	1	0	not identified	leave at reset, no write	one of four pins that the factory code switches as a group
+0x1018	0xFE08	P5.0	0x00	1	0x03	1	0	not identified	leave at reset, no write	one of four pins that the factory code switches as a group
+0x1019	0xFE09	P5.1	0x00	0	0x06	-	0	eDP AUX	leave at reset, no write; panel look: its function	function code of the register table
+0x101A	0xFE0A	P5.2	0x00	0	0x06	-	0	eDP AUX	leave at reset, no write; panel look: its function	as P5.1
+0x101B	0xFE0B	P5.3	0x00	0	0x03	-	1	eDP hot plug from the panel	leave at reset, no write; panel look: its function	reads 1 under the factory firmware, 0 under our image: the panel gets no supply from us, as far as this pin tells
+0x101C	0xFE0C	P5.4	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
+0x101D	0xFE0D	P5.5	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
+0x101E	0xFE0E	P5.6	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
+0x101F	0xFE0F	P5.7	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
+0x1020	0xFE10	P6.0	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
+0x1021	0xFE11	P6.1	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
+0x1022	0xFE12	P6.2	0x00	0	0x01	1	0	panel supply switch, 0 = on	not driven; panel look: on for under 2 s	the last pin the factory code sets to 1 when it switches the panel off, the first it sets to 0 when it switches it on
+0x1023	0xFE13	P6.3	0x00	0	0x02	1	1	not identified	leave at reset, no write	-
+0x1024	0xFE14	P6.4	0x00	0	0x02	1	0	backlight enable, 0 = on	not driven; panel look: kept off	the factory code sets it to 1 before and to 0 after the panel supply
+0x1025	0xFE15	P6.5	0x00	0	0x03	-	1	backlight brightness (PWM5)	not driven	PWM5 under the factory firmware; the level read is a snapshot of the PWM
+0x1026	0xFE16	P6.6	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
+0x1027	0xFE17	P6.7	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
+0x1028	0xFE18	P7.0	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
+0x1029	0xFE19	P7.1	0x00	0	0x01	0	0	flash /WP, 0 = protected	driven by the flash writer only, while the status register is written	the flash took a write only with it high; driven high it reads 1, let go it reads 0
+0x102A	0xFE1A	P7.2	0x00	1	0x06	0	1	not identified	leave at reset, no write	-
+0x102B	0xFE1B	P7.3	0x00	1	0x01	-	1	not identified	leave at reset, no write	-
+0x102C	0xFE1C	P7.4	0x00	1	0x02	1	1	not identified	leave at reset, no write	-
+0x102D	0xFE1D	P7.5	0x00	1	0x00	-	1	not identified	leave at reset, no write	-
+0x102E	0xFE1E	P7.6	0x00	1	0x01	-	1	not identified	leave at reset, no write	-
+0x102F	0xFE1F	P7.7	0x00	1	0x01	1	1	not identified	leave at reset, no write	-
+0x1030	0xFE20	P8.0	0x00	0	0x01	1	1	a chip supply for power saving	never write it before its job is known	the factory code moves it together with the chip's power isolation
+0x1031	0xFE21	P8.1	0x00	1	0x02	1	1	not identified	leave at reset, no write	-
+0x1032	0xFE22	P8.2	0x00	1	0x01	0	0	not identified	leave at reset, no write	-
+0x1033	0xFE23	P8.3	0x00	0	0x02	0	0	hot plug of the HDMI input through an inverting transistor, 0 = the source sees a display	open drain, low: board_pins.h gpio_hotplug_show()	let go, the source sees no display; open drain, not push-pull
+0x1034	0xFE24	P8.4	0x00	1	0x02	1	1	not identified	leave at reset, no write	one of four pins that the factory code switches as a group
+0x1035	0xFE25	P8.5	0x00	1	0x02	1	0	not identified	leave at reset, no write	one of four pins that the factory code switches as a group
+0x1036	0xFE26	P8.6	0x00	1	0x02	-	1	not identified	leave at reset, no write	-
+0x1037	0xFE27	P8.7	0x00	1	0x02	-	1	not identified	leave at reset, no write	-
+0x1038	0xFE28	P9.0	0x00	1	0x01	-	1	not identified	leave at reset, no write	-
+0x1039	0xFE29	P9.1	0x00	1	0x02	1	1	write protection of an EEPROM	leave at reset, no write	the factory code pulls it low round each EEPROM write
+0x103A	0xFE2A	P9.2	0x00	1	0x02	-	1	EEPROM I2C	leave at reset, no write	driven bit by bit by the factory code
+0x103B	0xFE2B	P9.3	0x00	1	0x02	-	1	EEPROM I2C	leave at reset, no write	as P9.2
+0x103C	0xFE2C	P9.4	0x00	0	0x82	-	0	not identified	leave at reset, no write	-
+0x103D	0xFE2D	P9.5	0x00	0	0x02	-	0	not identified	leave at reset, no write	-
+0x103E	0xFE2E	P9.6	0x00	1	0x00	-	1	not identified	leave at reset, no write	-
+0x103F	0xFE2F	P9.7	0x00	1	-	-	1	not identified	leave at reset, no write	-
+0x1040	0xFE30	PA.0	0x00	1	0x02	-	1	not identified	leave at reset, no write	-
+0x1045	0xFE31	PA.1	0x00	0	0x02	-	0	not identified	leave at reset, no write	-
+0x1046	0xFE32	PA.2	0x00	0	0x02	-	0	not identified	leave at reset, no write	-
+0x1047	0xFE33	PA.3	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1048	0xFE34	PA.4	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1049	0xFE35	PA.5	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x104A	0xFE36	PA.6	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x104B	0xFE37	PA.7	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x104C	0xFE38	PB.0	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x104D	0xFE39	PB.1	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x104E	0xFE3A	PB.2	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x104F	0xFE3B	PB.3	0x00	0	0x02	-	0	not identified	leave at reset, no write	-
+0x1050	0xFE3C	PB.4	0x00	0	0x02	-	0	not identified	leave at reset, no write	-
+0x1051	0xFE3D	PB.5	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1052	0xFE3E	PB.6	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1053	0xFE3F	PB.7	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1054	0xFE40	PC.0	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1055	0xFE41	PC.1	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1056	0xFE42	PC.2	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1057	0xFE43	PC.3	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1058	0xFE44	PC.4	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x1059	0xFE45	PC.5	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x105A	0xFE46	PC.6	0x00	0	0x04	-	0	eDP lane pin	leave at reset, no write	function code of the register table; which lanes the panel uses is not known
+0x105B	0xFE47	PC.7	0x00	1	0x01	-	1	not identified	leave at reset, no write	-
+0x105C	0xFE48	PD.0	0x00	1	0x01	-	1	not identified	leave at reset, no write	-

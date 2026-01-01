@@ -1,0 +1,26 @@
+# What the panel look (spec/first.md "The panel look") writes besides the rows of writes.tsv and writes_core.tsv, in the same form.
+# No row lets the backlight on, a main link lane on or a byte into the panel's DPCD.
+chip	target	values	reason
+rl6432	MCU:0xFE14	01	rtd2556t_97: backlight enable P6.4 released = off; 0 would switch it on
+rl6432	P10:0x1024	02	rtd2556t_97: P6.4 open drain, as the factory firmware has it
+rl6432	MCU:0xFE12	00 01	rtd2556t_97: panel supply P6.2, 1 = off, 0 = on
+rl6432	P10:0x1022	01	rtd2556t_97: P6.2 push-pull, as the factory firmware has it
+rl6432	P10:0x1019,0x101A	06	rtd2556t_97: P5.1, P5.2 = eDP AUX
+rl6432	P10:0x101B	03	rtd2556t_97: P5.3 = the panel's hot plug
+rl6432	MCU:0xFE60	FF	a pin register shows the pin, not its latch
+rl6432	P39:0x3900	-	output type: the ready probe of power group A, then eDP (bits 2:0, the rest as read)
+rl6432	P01:0x01DC	-	eDP transmitter clocks on (bits 1:0, the rest as read)
+rl6432	P80:0x8006	-	AUX clock = M2PLL / 13 (bits 4:0, the rest as read)
+rl6432	P9D:0x9D61,0x9D62	C8	AUX PHY as the factory firmware sets it
+rl6432	P9D:0x9D66	08	AUX PHY as the factory firmware sets it
+rl6432	P9D:0x9D67	88	AUX PHY as the factory firmware sets it
+rl6432	P9D:0x9DA0,0x9DA3,0x9DAB,0x9DAF,0x9DF6	-	AUX engine: on, start, FIFO reset, retry count, sync end check (single bits, the rest as read)
+rl6432	P9D:0x9DA1	95	AUX reply timeout
+rl6432	P9D:0x9DA4	10 40 50 90	AUX request: I2C read, I2C write (the EDID's address pointer), I2C read with more to come, native read; no native write (80)
+rl6432	P9D:0x9DA5	00 02	DPCD address bits 15:8
+rl6432	P9D:0x9DA6	00 50	DPCD address bits 7:0, or the EDID's I2C address
+rl6432	P9D:0x9DA7	00 0F	length - 1
+rl6432	P9D:0x9DA8	00	the only data byte: EDID address 00
+rl6432	P9D:0x9DB0	00 A0	repeat a request without a reply; off
+rl6432	P9D:0x9DB1	-	AUX event flags, write 1 to clear
+rl6432	P9D:0x9DB2	00	no AUX interrupt

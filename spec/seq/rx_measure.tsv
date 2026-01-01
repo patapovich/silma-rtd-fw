@@ -1,0 +1,53 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: measure block (MEAS_) and the capture input front (SCALER_); writer ip/measure/measure.c	verbs: measure_start, measure_poll, measure_read, measure_active, video_timing_same; one table never crosses a block (L7)	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	verb measure_start	the steps below up to the next verb note	-	-	main	-	-	-
+3	RMW	P0B:0x0B00	0x01	0x01	-	const	SYS_RXPATH_SEL.hdmi = 1: receive path: 0 = DP, 1 = HDMI	not played by measure_start (its table starts at step 5): hdmirx_mac_init writes the path select once (rx_mac_init step 28) and nothing changes it later; reference build writes the same value again at its measure start	-	-	main	P0B.00.hdmi	-	-
+4	RMW	P02:0x02AF	0x0C	0x00	-	const	HDMIRX_MODE_CTRL = 0x00 (vs_inv 0, hs_inv 0): DVI encryption mode (OESS) selection	not played by measure_start: hdmirx_mac_sync_invert writes the two sync invert bits (0 / 0 at M1b) and the receiver service calls it just before every measure_start; it is their only writer (spec/seq/rx_mac_init.tsv step 32 note)	-	-	main	P02.AF	-	-
+5	W	P31:0x3100	-	0x30	-	const	SCALER_FMTCONV_IN_SEL = 0x30 (path0_input 0x3): format-conversion path-0 input select (7:4)	-	-	-	main	P31.00	-	-
+6	W	P31:0x310C	-	0x00	-	const	SCALER_FMTCONV_FIFO_CTRL = 0x00 (Dummy 0, fc_en_force_rst_n 0, fc_en_vs_rst 0, clk_gating_dptx 0, Dummy 0x0): format-conversion CTS FIFO controls (force reset, VS reset, DPTX clock gating)	bit 4 clk_gating_dptx = 0 as the reference write log; the reference build reads 0x10 at steady state (bit 4 = 1), set outside its logged writes; with 0x00 Silma's input CRC equals the reference, so bit 4 does not reach the HDMI capture path; a Silma read-back is still open (spec/open_facts.md)	-	-	main	P31.0C	-	-
+7	W	P00:0x0010	-	0x0C	-	const	SCALER_CAP_INPUT_CTRL = 0x0C (random_en 0, vgiptst_en 0, double_ready 0, double_enable 0, in_sel 3, digital_mode 0, ivrun_en 0): capture (VGIP) control: input select (3:2), digital mode (1), capture run (0), double buffer (5:4)	-	-	-	main	P00.10	-	-
+8	W	P31:0x31C0	-	0x00	-	const	SCALER_DBUF_CTRL = 0x00 (imd_db_en 0, imd_db_ready 0, i_db_trig_pnt 0, d_db_trig_pnt 0, p31c0_b3_rsv 0, i_db_iblock_sel_en 0, i_db_iblock_sel 0): I/D double-buffer trigger points and block select	-	-	-	main	P31.C0	-	-
+9	W	P00:0x0012	-	0x00	-	const	SCALER_CAP_DELAY_CTRL = 0x00 (hdly_one 0, hs_syncedge 0, vs_syncedge 0, idly_sel 0): capture delay controls (one-clock H delay, sync edges, delay select)	-	-	-	main	P00.12	-	-
+10	W	P00:0x0011	-	0x00	-	const	SCALER_CAP_SYNC_INV = 0x00 (safe_mode 0, vsync_en 0, field_hs_inv 0, odd_inv 0, vs_inv 0, hs_inv 0, ena_inv 0, iclk_inv 0): capture signal polarity inversions (HS, VS, ENA, clock, odd) and safe mode	-	-	-	main	P00.11	-	-
+11	NOTE	P00:0x0020	-	-	-	const	the scaler input control byte at 0x0020 is never written by Silma	the reference writes it; Silma leaves it at its reset value (belief: not needed for the off-line measure)	-	-	main	-	-	-
+12	W	P00:0x001E	-	0x00	-	const	SCALER_CAP_HV_DELAY = 0x00 (auto_ihs_dly 0, auto_ivs_dly 0, hs_adjust_clk 0, ihs_dly 0, ivs_dly 0, ihs_dly 0): IHS/IVS delay high bits and auto-function delays	-	-	-	main	P00.1E	-	-
+13	W	P00:0x001D	-	0x00	-	const	SCALER_CAP_HS_DELAY = 0x00 (ihs_dly 0x0): IHS delay (pixels) bits 7:0	-	-	-	main	P00.1D	-	-
+14	W	P00:0x001C	-	0x00	-	const	SCALER_CAP_VS_DELAY = 0x00 (ivs_dly 0x0): IVS delay (lines) bits 7:0	-	-	-	main	P00.1C	-	-
+15	RMW	P30:0x3000	0x8F	-	-	derived	MEAS_OFFLINE_SOURCE: digital port D1 (0), the high-rate bit 7 set above 330.0 MHz	rate chosen at run time	-	-	main	P30.00	band	-
+16	RMW	P30:0x3001	0xD9	0xC0	-	const	MEAS_OFFLINE_CTRL0 = 0xC0 (time_clk_sel 3, meas_hs_den_swap 0, vsms_inv 0, power 0): off-line measure control 0: time clock select (7:6), power (0)	-	-	-	main	P30.01	-	-
+17	RMW	P30:0x3002	0x21	0x00	-	const	MEAS_OFFLINE_CTRL1 = 0x00 (continuous 0, start 0): off-line measure control 1: finished (7, R), pop-up (6), continuous (5), start (0)	-	-	-	main	P30.02	-	-
+18	WAIT	-	-	-	2 ms	const	measure reset time	kernel timer; the step returns 2 ms to the service	-	-	main	-	-	-
+19	RMW	P30:0x3002	0x21	0x21	-	const	MEAS_OFFLINE_CTRL1 = 0x21 (continuous 1, start 1): off-line measure control 1: finished (7, R), pop-up (6), continuous (5), start (0)	-	-	-	main	P30.02	-	-
+20	NOTE	-	-	-	-	const	verb measure_poll	the steps below up to the next verb note	-	-	main	-	-	-
+21	LOOP	P00:0x0003	0x01	-	10 ms	derived	wait for two input V syncs: clear the flag, read 0, then wait for 1, twice	each wait at most 2 frame periods + 10 ms	-	-	main	P00.03.ivs_start	-	-
+22	POLL	P30:0x3002	0x80	0x00	106 ms	const	MEAS_OFFLINE_CTRL1 result bit = 0: measure finished	timeout about 106 ms (belief); timeout: E_MEAS	-	-	main	P30.02.done	-	0x1E
+23	CHECK	P30:0x3003	0xB0	0x00	-	const	MEAS_OFFLINE_ERRORS: timeout and both overflow flags 0	any flag: E_MEAS; bit 6 (half timeout) is not judged: it is set on valid counts when the frame is longer than half the measure timeout (256 x 16384 measure clocks = 47.8 ms, below 20.9 Hz)	-	-	main	P30.03	-	-
+24	NOTE	-	-	-	-	const	verb measure_read	the steps below up to the next verb note	-	-	main	-	-	-
+25	RMW	P30:0x3002	0x40	0x40	-	const	MEAS_OFFLINE_CTRL1.pop = 1	-	-	-	main	P30.02.pop	-	-
+26	R	P30:0x3004	0xC0	-	-	derived	MEAS_OFFLINE_POLARITY: off-line measure polarity results (analog 7:6, digital 3:2)	H sync polarity bit 6, V sync polarity bit 7	-	-	main	P30.04	-	-
+27	R	P30:0x3005	-	-	-	derived	MEAS_OFFLINE_HPERIOD_M: off-line measure result: H period (analog) bits 12:8	H period = 13-bit value + 1, in measure clocks	-	-	main	P30.05	-	-
+28	R	P30:0x3008	-	-	-	derived	MEAS_OFFLINE_VPERIOD_M: off-line measure result: V period bits 13:8 (lines)	V total = 14-bit value + 1, in lines	-	-	main	P30.08	-	-
+29	R	P30:0x300A	-	-	-	derived	MEAS_OFFLINE_HSWIDTH_M: off-line measure result: HS pulse bits 12:8	H sync width = 13-bit value + 1	-	-	main	P30.0A	-	-
+30	R	P30:0x300C	-	-	-	derived	MEAS_OFFLINE_VSWIDTH_M: off-line measure result: VS pulse bits 13:8	V sync width = 14-bit value + 1	-	-	main	P30.0C	-	-
+31	R	P30:0x300E	-	-	-	derived	MEAS_OFFLINE_HTOTAL_D_M: off-line measure result: H period (digital path, DE) bits 12:8	H total of the digital path = 13-bit value + 1, in pixels	-	-	main	P30.0E	-	-
+32	R	P30:0x3011	-	-	-	derived	MEAS_OFFLINE_VACTIVE_D_M: off-line measure result: V period (digital) bits 13:8	active height of the digital path = 14-bit value + 1 (belief: meaning)	-	-	main	P30.11	-	-
+33	R	P30:0x3013	-	-	-	derived	MEAS_OFFLINE_HACTIVE_D_M: off-line measure result: HS pulse (digital) bits 12:8	active width of the digital path = 13-bit value + 1 (belief: meaning)	-	-	main	P30.13	-	-
+34	NOTE	-	-	-	-	const	verb measure_active	the steps below up to the next verb note	-	-	main	-	-	-
+35	RMW	P00:0x007D	0x01	0x00	-	const	MEAS_AUTO_CTRL1.now_af = 0	-	-	-	main	P00.7D.now_af	-	-
+36	W	P00:0x001E	-	-	-	derived	SCALER_CAP_HV_DELAY: delays 0 (bits 5:4 = 0) before the capture is set up	the other bits keep their copy	-	-	main	P00.1E	shadow	-
+37	W	P00:0x007A	-	0x00	-	const	MEAS_AUTO_CTRL0 = 0x00: field select off (progressive)	interlace (0x80 / 0xC0) is not M1b	-	-	main	P00.7A	-	-
+38	W	P00:0x007B	-	0xF8	-	const	MEAS_AUTO_PHASE_CTRL = 0xF8 (autosod_step_num 0x1f): hardware auto-phase control (VGA) left at 0xF8	-	-	-	main	P00.7B	-	-
+39	W	P00:0x0070	-	0x0F	-	const	MEAS_AUTO_HWIN_H = 0x0F (hb_sta 0x0, hb_end 0xf): boundary search H window high bits (start/end)	-	-	-	main	P00.70	-	-
+40	W	P00:0x0071	-	0x02	-	const	MEAS_AUTO_HWIN_START_L = 0x02 (hb_sta 0x2): boundary search H start bits 7:0	-	-	-	main	P00.71	-	-
+41	W	P00:0x0072	-	0xFF	-	const	MEAS_AUTO_HWIN_END_L = 0xFF (hb_end 0xff): boundary search H end bits 7:0	-	-	-	main	P00.72	-	-
+42	W	P00:0x0077	-	-	-	derived	MEAS_AUTO_NOISE_G: 0, then 1 (two writes)	the boundary search starts with the second write	-	-	main	P00.77	pulse	-
+43	W	P00:0x0073	-	0x0F	-	const	MEAS_AUTO_VWIN_H = 0x0F (vb_sta 0x0, vb_end 0xf): boundary search V window high bits	-	-	-	main	P00.73	-	-
+44	W	P00:0x0074	-	0x00	-	const	MEAS_AUTO_VWIN_START_L = 0x00 (vb_sta 0x0): boundary search V start bits 7:0	-	-	-	main	P00.74	-	-
+45	W	P00:0x0075	-	0xFF	-	const	MEAS_AUTO_VWIN_END_L = 0xFF (vb_end 0xff): boundary search V end bits 7:0	-	-	-	main	P00.75	-	-
+46	RMW	P00:0x007D	0xC3	0xC1	-	const	MEAS_AUTO_CTRL1 = 0xC1 (m_vgen_en 1, autophase_en 1, diff_en 0, now_af 1): auto-function control 1: start (bit 0), done (bit 6/7 read)	-	-	-	main	P00.7D	-	-
+47	W	P00:0x0003	-	0x01	-	const	SYS_STATUS1 = 0x01 (dvs 0, buffer_ovf2 0, buffer_udf2 0, dena_stop 0, dena_start 0, iena_stop 0, iena_start 0, ivs_start 1)	-	-	-	main	P00.03	-	-
+48	LOOP	P00:0x0003	0x01	-	10 ms	derived	wait for two latched input V syncs: clear, read 0, wait for 1, twice	each wait at most 2 frame periods + 10 ms	-	-	main	P00.03.ivs_start	-	-
+49	R	P00:0x007E	-	-	-	derived	boundary search results: active V start and end, H start and end (H values + 1)	read as 12-bit pairs from 0x007E-0x0083 and 0x0078	-	-	main	P00.7E	-	-
+50	NOTE	-	-	-	-	const	verb video_timing_same	the steps below up to the next verb note	-	-	main	-	-	-
+51	CHECK	-	-	-	-	derived	the search and the measure agree: active width and height differ by at most 2	mismatch: no publish, measure again	-	-	main	-	-	-
+52	CHECK	-	-	-	-	derived	sanity: active width < H total and active height < V total, and the mode passes the M1b policy	failure: RX_OOR	-	-	main	-	-	-
