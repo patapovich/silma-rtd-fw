@@ -1,0 +1,15 @@
+col	band_row	f_lo_mhz	f_hi_mhz	rate_band	rate_lo_mhz	rate_hi_mhz	path	fld_ref_count	note
+B1	0	22.0	43.5	B1	22.0	43.5	CMU	30	fld_ref_count: bench 0x1D + 1; upper edge: reference build at 43.4 / 43.6 MHz
+B2	1	43.5	87.5	B2	43.5	87.5	CMU	50	fld_ref_count: bench 0x31 + 1; upper edge: reference build at 87.4 / 87.6 MHz
+B3	2	87.5	150.0	B3	87.5	175.0	CMU	125	fld_ref_count: bench 0x7C + 1
+B3K	3	150.0	175.0	B3	87.5	175.0	CMU	125	rate values of B3; only the KP differs; lower edge: reference build at 149.5 / 150.5 MHz
+B4	4	175.0	200.0	B4	175.0	340.0	CMU	250	rate_hi = 340.0 MHz, the HDMI 1.4 maximum TMDS clock; fld_ref_count: bench 0xF9 + 1; lower edge: reference build at 174.5 / 175.5 MHz
+B4A	5	200.0	225.0	B4	175.0	340.0	ANALOG	250	the CDR path changes to analog from 200.0 MHz (column analog of band_rows.tsv): reference build at 199.5 / 200.5 MHz
+B4AL	6	225.0	340.0	B4	175.0	340.0	ANALOG	250	f_hi = 340.0 MHz, the HDMI 1.4 maximum TMDS clock; lower edge (equaliser start 0x0C): reference build at 224.5 / 225.5 MHz; no bench lock above 267.25 MHz
+# One row per row of the chip rate table (edge intervals, lowest first). f_lo_mhz / f_hi_mhz: the TMDS clock interval
+# of the row (tmds_band() picks the row by f_lo_mhz; generated into chip/rl6492/rxphy_rows.h). rate_band / rate_lo_mhz /
+# rate_hi_mhz: the CMU rate band whose edges feed band_derive.tsv (its expect column is keyed by rate_band). path: CDR path
+# of the row, CMU (digital CDR) or ANALOG (the analog-CDR path: column analog of band_rows.tsv on top of the row).
+# evidence = the evidence of every plain value of the column in band_rows.tsv; a value copied from another column (=B3) is
+# copied from B3, a derived value (@name) is by band_derive.tsv.
+# fld_ref_count: reference count of the frequency lock detector per rate band (source in note; register value = count - 1).

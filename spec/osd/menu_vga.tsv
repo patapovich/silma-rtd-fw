@@ -1,0 +1,15 @@
+# Silma OSD page of the analog input, in the images with VGA=1 (README.md "Rows of the analog input"). The columns are menu_audio.tsv's.
+# The page `vga` opens in place of the page `colour` while a picture of that input stands (tools/osd_design.py OPENS_FOR), under the
+# same title. vkind action = a press starts it, the value says what became of it: the choices are none, then those of
+# in_vga_auto_result() (ip/in/in.h) in their order; no key chooses them (spec/keys/README.md "Action row").
+page	kind	label	label_short	value	vkind	digits	unit	choices	state	picture	before	note
+vga	title	Source										how the input is read, for the analog one
+vga	item	Auto adjust			action			|Adjusting|Done|Too dark|No change	selected			clock, phase and place found from the picture (IN_VGA_PICTURE), about 3 s; Too dark = the edges cannot be seen, No change = it moves or shows too little; both leave the old values
+vga	item	Auto colour			action			|Adjusting|Done|Too dark|No change	normal			the levels of the three colours from a white in the picture (IN_VGA_COLOUR)
+vga	item	Left / right		50	plain	3			normal	yes		place of the picture, 50 = the mode's own, more = to the right (IN_VGA_H); kept for the mode, as the three rows below
+vga	item	Up / down		50	plain	3			normal	yes		more = up (IN_VGA_V)
+vga	item	Clock		50	plain	3			normal	yes		samples of a line, 50 = the mode's own number (IN_VGA_CLOCK)
+vga	item	Phase		0	plain	3			normal	yes		when a pixel is sampled (IN_VGA_PHASE)
+vga	item	RGB range		Auto	enum			Auto|Limited|Full	normal	yes		the row of the page colour, the same value: it is in force on this input too
+vga	item	Back			none				normal			one page back, as a held press (spec/keys/README.md "Back row")
+vga	hint	{keys}			short							key help

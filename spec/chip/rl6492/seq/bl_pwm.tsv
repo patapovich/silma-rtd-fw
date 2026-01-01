@@ -1,0 +1,18 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	start: only with the pin driven on (seq backlight_on step 10) and a duty below 100 %	rules BLD.METHOD, BLD.ORDER of spec/backlight.md. DEBUG builds without LAB and with the RUN clock only. At 100 % none of these steps runs: the pin stays on	-	-	main	-	-	-
+2	SFRBIT	TCON.4 (TR0), TCON.6 (TR1)	-	0	-	const	Timer0 and Timer1 stopped	TMOD is 0x11 since seq timer2 step 3: both 16-bit	-	-	main	-	-	-
+3	SFR	TH0 (0x8C), TL0 (0x8A)	-	0x00	-	const	time base from 0	-	-	-	main	-	-	-
+4	SFR	TH1 (0x8D), TL1 (0x8B)	-	0x10000 - counts to the first interrupt, high and low byte	-	derived	first phase: ON, whole length	the first pulse is never short	-	-	main	-	-	-
+5	SFRBIT	TCON.7 (TF1)	-	0	-	const	no stale overflow	-	-	-	main	-	-	-
+6	SFR	IP (0xB8)	-	0x08	-	const	Timer1 high priority, Timer2 low	rule BLD.ISR. INT0 and INT1 are low already. EIP.0 (INT2) stays 1: its handler never returns	-	-	main	-	-	-
+7	SFRBIT	IE.3 (ET1)	-	1	-	const	Timer1 interrupt on	-	-	-	main	-	-	-
+8	SFRBIT	TCON.4 (TR0), TCON.6 (TR1)	-	1	-	const	both timers run	Timer0 runs free from here until the stop	-	-	main	-	-	-
+9	NOTE	-	-	-	-	const	handler at the start of a pulse: the next two steps in a loop until 30 counts from now	the write in every pass, first with the level the pin has, so that the last pass runs from the code cache. The level is kept in RAM, FE23 is never read (rule BLD.PIN)	-	-	isr	-	-	-
+10	R	SFR TL0 (0x8A)	-	-	-	const	time of this pass	kept as the real start of the pulse	-	-	isr	-	-	-
+11	W	MCU:0xFE23	-	0x00 or 0x01	-	const	the level: 0 = on (pin driven low), 1 = off (pin released)	an ON pulse below 50 % duty, an OFF pulse above	-	-	isr	MCU.FE23	-	-
+12	SFR	TH1 (0x8D), TL1 (0x8B)	-	Timer0 - (real start + pulse - lead), high and low byte	-	derived	interrupt 23 us before the end of the pulse	Timer1 runs along with Timer0 at a fixed distance. Made twice: the second round runs from the cache, so nothing comes between the read of Timer0 and TR1 = 1	-	-	isr	-	-	-
+13	NOTE	-	-	-	-	const	handler at the end of a pulse: the loop of the start, until the real start + the length of the pulse	first thing in the handler. An end that is overdue is made at once or 12 us after its time, whichever is later: Timer1 past 255 counts says so	-	-	isr	-	-	-
+14	SFR	TH1 (0x8D), TL1 (0x8B)	-	Timer0 - next start, high and low byte	-	derived	interrupt at the next start	next start = this start as planned + the period: a delay does not add up. A new duty is taken only at a period start, a rising edge: the start of a light pulse or the end of a dark one, whose period ends with it (rule BLD.EDGE)	-	-	isr	-	-	-
+15	NOTE	-	-	-	-	const	duty set to 100 % while the PWM runs	the handler ends the running OFF phase as always, then writes the two stop steps below: steady on without a short OFF pulse	-	-	isr	-	-	-
+16	SFRBIT	IE.3 (ET1), TCON.6 (TR1), TCON.4 (TR0)	-	0	-	const	stop: interrupt and both timers off	in main before every FE23 = 1 (rule BLD.ORDER, gate neverwrite NW-BLPWM): with the interrupt on, the handler could drive the pin on again after it. A phase may be cut short here: the backlight goes off	-	-	any	-	-	-
+17	SFR	IP (0xB8)	-	0x20	-	const	Timer2 high priority again	the value of seq timer2 step 4. Main also writes TF1 = 0 before this	-	-	any	-	-	-

@@ -1,0 +1,5 @@
+# Silma OSD rows of the images that follow a source with variable refresh on their one HDMI input (lib/vary_image.h
+# HDMIRX_VARY_IMAGE): the rows they add to menu.tsv and menu_audio.tsv (README.md "Row VRR of the page Signal"). The columns
+# are menu_audio.tsv's. Read by tools/osd_design.py load_all(inputs='audio').
+page	kind	label	label_short	value	vkind	digits	unit	choices	state	picture	before	note
+details	line	VRR		Off	enum			Off|On	normal		Pixel clock	info_fields vrr: On while the source varies its refresh rate, not whether the setting VRR is on
