@@ -1,0 +1,138 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: the USB-C video port as a USB PD sink (CC logic page 66, PD block page 65, VBUS ADC page 7F); writer ip/typec (port driver of the DP build, make DP=1), once after the USB-C power group is up (dprx_power); the factory boot writes the same registers between 605 and 866 ms; steps 2-88, 93-95, 100, 107, 114 and 119-123 are the step table typec_setup (spec/seq/tables_dp.tsv), played first: the interrupt enables, transmit set-up and VBUS thresholds go before the flag clears (the factory interleaves them; no flag rises with its enable off); the flag clears (writes of W1C bits, steps 89-92, 96-99, 101-106, 108-113, 115-118) and the arm of the attach state machine (124-133, order kept) stay C in typec_setup	-	-	-	main	-	-	-
+2	W	P66:0x6600	-	0xA0	-	const	CC block on, its clock source	-	-	-	main	P66.00	-	-
+3	W	P66:0x6601	-	0x01	-	const	CC block clock divider	-	-	-	main	P66.01	-	-
+4	W	P66:0x6602	-	0x1C	-	const	CC block 1 MHz tick divider	-	-	-	main	P66.02	-	-
+5	W	P66:0x6603	-	0x03	-	const	CC block 1 kHz tick divider, high bits	-	-	-	main	P66.03	-	-
+6	W	P66:0x6604	-	0xE8	-	const	CC block 1 kHz tick divider, low bits	-	-	-	main	P66.04	-	-
+7	W	P7F:0x7F03	-	0x05	-	const	VBUS ADC clock divider	-	-	-	main	P7F.03	-	-
+8	W	P65:0x650B	-	0x81	-	const	PD block clock source and divider	-	-	-	main	P65.0B	-	-
+9	W	P65:0x650C	-	0x1C	-	const	PD block 1 MHz tick divider	-	-	-	main	P65.0C	-	-
+10	W	P65:0x650D	-	0x03	-	const	PD block 1 kHz tick divider, high bits	-	-	-	main	P65.0D	-	-
+11	W	P65:0x650E	-	0xE8	-	const	PD block 1 kHz tick divider, low bits	-	-	-	main	P65.0E	-	-
+12	W	P65:0x6506	-	0x62	-	const	PD PHY idle detection count and window	-	-	-	main	P65.06	-	-
+13	W	P65:0x6507	-	0x30	-	const	PD PHY idle detection window	-	-	-	main	P65.07	-	-
+14	W	P65:0x65D4	-	0x30	-	const	BMC transmitter half bit time	-	-	-	main	P65.D4	-	-
+15	W	P65:0x65D5	-	0x00	-	const	BMC transmitter bit time, high bits	-	-	-	main	P65.D5	-	-
+16	W	P65:0x65D6	-	0x5E	-	const	BMC transmitter bit time, low bits	-	-	-	main	P65.D6	-	-
+17	W	P65:0x65D9	-	0x64	-	const	BMC transmitter drive start count	-	-	-	main	P65.D9	-	-
+18	W	P65:0x6522	-	0x06	-	const	BMC receiver bit time debounce	-	-	-	main	P65.22	-	-
+19	W	P65:0x6523	-	0x00	-	const	BMC receiver bit time lower bound, high bits	-	-	-	main	P65.23	-	-
+20	W	P65:0x6524	-	0x72	-	const	BMC receiver bit time lower bound, low bits	-	-	-	main	P65.24	-	-
+21	W	P65:0x6525	-	0x00	-	const	BMC receiver bit time upper bound, high bits	-	-	-	main	P65.25	-	-
+22	W	P65:0x6526	-	0x38	-	const	BMC receiver bit time upper bound, low bits	-	-	-	main	P65.26	-	-
+23	W	P65:0x652C	-	0x60	-	const	BMC receiver fixed bit time	-	-	-	main	P65.2C	-	-
+24	W	P65:0x6558	-	0x18	-	const	PD receiver half-bit adjustment	-	-	-	main	P65.58	-	-
+25	W	P66:0x6605	-	0x03	-	const	CC1 deglitch level, first write	-	-	-	main	P66.05	-	-
+26	W	P66:0x6605	-	0x83	-	const	CC1 deglitch level with bit 7	-	-	-	main	P66.05	-	-
+27	W	P66:0x6606	-	0x03	-	const	CC2 deglitch level, first write	-	-	-	main	P66.06	-	-
+28	W	P66:0x6606	-	0x83	-	const	CC2 deglitch level with bit 7	-	-	-	main	P66.06	-	-
+29	W	P66:0x6607	-	0x6E	-	const	attach debounce 110 ms (belief: ms units, inside the USB-C 100-200 ms attach debounce)	-	-	-	main	P66.07	-	-
+30	W	P66:0x6608	-	0x0A	-	const	detach debounce 10 ms (belief: ms units, inside the USB-C 10-20 ms detach debounce)	-	-	-	main	P66.08	-	-
+31	W	P66:0x6610	-	0x88	-	const	CC1 comparator reference trims, pair 0	-	-	-	main	P66.10	-	-
+32	W	P66:0x6611	-	0x77	-	const	CC1 comparator reference trims, pair 1	-	-	-	main	P66.11	-	-
+33	W	P66:0x6612	-	0x67	-	const	CC1 comparator reference trims, pair 2	-	-	-	main	P66.12	-	-
+34	W	P66:0x6613	-	0x55	-	const	CC1 comparator reference trims, pair 3	-	-	-	main	P66.13	-	-
+35	W	P66:0x6614	-	0x88	-	const	CC2 comparator reference trims, pair 0	-	-	-	main	P66.14	-	-
+36	W	P66:0x6615	-	0x77	-	const	CC2 comparator reference trims, pair 1	-	-	-	main	P66.15	-	-
+37	W	P66:0x6616	-	0x67	-	const	CC2 comparator reference trims, pair 2	-	-	-	main	P66.16	-	-
+38	W	P66:0x6617	-	0x55	-	const	CC2 comparator reference trims, pair 3	-	-	-	main	P66.17	-	-
+39	W	P66:0x6618	-	0x0F	-	const	CC1 termination trim	-	-	-	main	P66.18	-	-
+40	W	P66:0x6619	-	0x0F	-	const	CC1 termination trim	-	-	-	main	P66.19	-	-
+41	W	P66:0x661A	-	0x0F	-	const	CC1 termination trim	-	-	-	main	P66.1A	-	-
+42	W	P66:0x661B	-	0x0F	-	const	CC1 termination trim	-	-	-	main	P66.1B	-	-
+43	W	P66:0x661C	-	0x0F	-	const	CC2 termination trim	-	-	-	main	P66.1C	-	-
+44	W	P66:0x661D	-	0x0F	-	const	CC2 termination trim	-	-	-	main	P66.1D	-	-
+45	W	P66:0x661E	-	0x0F	-	const	CC2 termination trim	-	-	-	main	P66.1E	-	-
+46	W	P66:0x661F	-	0x0F	-	const	CC2 termination trim	fixed values for a chip without trims; the chip's own trims follow from its efuse (typec_trim)	-	-	main	P66.1F	-	-
+46a	W	P66:0x665A	-	0x80	-	const	CC1 pull-down Rd on by hand as well	the factory boot and the reference build leave both pins so after their cable check, before they arm the state machine; whether it matters while the state machine drives the pins is open (OF-TC-3)	-	-	main	P66.5A	-	-
+46b	W	P66:0x665B	-	0x80	-	const	CC2 pull-down Rd on by hand as well	-	-	-	main	P66.5B	-	-
+46c	W	P66:0x6628	-	0x00	-	const	CC comparator thresholds 2 and 3 for a pin with Rd	the chip resets to 11; the factory boot and the reference build write 00 with Rd on the pins and FF with Rp	-	-	main	P66.28	-	-
+47	W	P66:0x6620	-	0x37	-	const	BMC receiver thresholds as a sink	-	-	-	main	P66.20	-	-
+48	W	P66:0x6621	-	0x57	-	const	BMC receiver thresholds as a source	-	-	-	main	P66.21	-	-
+49	W	P66:0x6622	-	0x82	-	const	BMC transmitter termination and swing	-	-	-	main	P66.22	-	-
+50	W	P7F:0x7F56	-	0x16	-	const	VBUS comparator channel	-	-	-	main	P7F.56	-	-
+51	W	P66:0x6623	-	0x88	-	const	BMC transmitter slew	-	-	-	main	P66.23	-	-
+52	W	P66:0x6624	-	0x08	-	const	BMC receiver filter	-	-	-	main	P66.24	-	-
+53	W	P66:0x660D	-	0x30	-	const	VCONN switches off, overcurrent mode automatic (the port supplies no VCONN: UFP_D, board P3.7 never sources VBUS)	the factory firmware clears bits 3:2 in a read-modify-write; the trace shows 00 because its emulator starts at 00, the chip resets to 30	-	-	main	P66.0D	-	-
+54	W	P66:0x663D	-	0x03	-	const	CC hardware deglitch and hold on	-	-	-	main	P66.3D	-	-
+55	W	P66:0x663E	-	0xCA	-	const	CC hardware deglitch threshold	-	-	-	main	P66.3E	-	-
+56	W	P66:0x663F	-	0x8A	-	const	CC level hold time	-	-	-	main	P66.3F	-	-
+57	W	P65:0x6502	-	0x00	-	const	BMC transmitter and receiver off until attach	-	-	-	main	P65.02	-	-
+58	W	P65:0x6505	-	0x50	-	const	PD PHY idle detection options	-	-	-	main	P65.05	-	-
+59	W	P65:0x650A	-	0x01	-	const	PD K-code options	-	-	-	main	P65.0A	-	-
+60	W	P65:0x6527	-	0x0A	-	const	BMC receiver tracking	-	-	-	main	P65.27	-	-
+61	W	P65:0x652F	-	0xC8	-	const	PD receive timeout count	-	-	-	main	P65.2F	-	-
+62	W	P65:0x6538	-	0x21	-	const	PD receive message id check options	-	-	-	main	P65.38	-	-
+63	W	P65:0x6539	-	0x78	-	const	PD receive error FIFO clear options	-	-	-	main	P65.39	-	-
+64	W	P65:0x653A	-	0x88	-	const	the block acknowledges good messages by itself	-	-	-	main	P65.3A	-	-
+65	W	P65:0x65D3	-	0x01	-	const	BMC transmitter bit time options	-	-	-	main	P65.D3	-	-
+66	W	P65:0x65D7	-	0x40	-	const	BMC transmitter preamble length	-	-	-	main	P65.D7	-	-
+67	W	P65:0x65D8	-	0x48	-	const	BMC transmitter hold-low count	-	-	-	main	P65.D8	-	-
+68	W	P65:0x65DA	-	0x01	-	const	PD transmit options (discard)	-	-	-	main	P65.DA	-	-
+69	W	P65:0x65EE	-	0x64	-	const	PD acknowledgment timeout count	-	-	-	main	P65.EE	-	-
+70	W	P7F:0x7F55	-	0x27	-	const	VBUS ADC LDO on, its reference at the reset value 3	the factory firmware sets bits 5 and 0 in a read-modify-write and keeps the reference (bits 3:1); the trace shows 21 because its emulator starts at 00, the chip resets to 07. The chip's own reference follows in typec_trim step 24	-	-	main	P7F.55	-	-
+71	W	P7F:0x7F59	-	0x0C	-	const	VBUS ADC input filter	-	-	-	main	P7F.59	-	-
+72	W	P7F:0x7F01	-	0x08	-	const	VBUS ADC: channel 0 (the port's VBUS) only	the factory boot also enables channel 2 (unknown net, OF-M4-P2A-1); the sink reads channel 0 only	-	-	main	P7F.01	-	-
+73	W	P7F:0x7F05	-	0x02	-	const	VBUS ADC averaging	-	-	-	main	P7F.05	-	-
+74	W	P7F:0x7F07	-	0x00	-	const	VBUS ADC channel switch time, high bits	-	-	-	main	P7F.07	-	-
+75	W	P7F:0x7F08	-	0x60	-	const	VBUS ADC channel switch time, low bits	-	-	-	main	P7F.08	-	-
+76	W	P7F:0x7F09	-	0x00	-	const	VBUS ADC idle time, high bits	-	-	-	main	P7F.09	-	-
+77	W	P7F:0x7F0A	-	0x00	-	const	VBUS ADC idle time, low bits	-	-	-	main	P7F.0A	-	-
+78	W	P7F:0x7F0B	-	0x02	-	const	VBUS ADC channel 0 debounce	-	-	-	main	P7F.0B	-	-
+79	W	P7F:0x7F00	-	0x60	-	const	VBUS ADC on, automatic mode	-	-	-	main	P7F.00	-	-
+80	W	P7F:0x7F3C	-	0x02	-	const	channel 0 VBUS-on debounce	-	-	-	main	P7F.3C	-	-
+81	W	P7F:0x7F3F	-	0x02	-	const	channel 0 VBUS-off debounce	-	-	-	main	P7F.3F	-	-
+82	W	P7F:0x7F75	-	0x14	-	const	the sink side of the port takes the VBUS comparator and ADC signals	-	-	-	main	P7F.75	-	-
+83	W	P65:0x6503	-	0x00	-	const	PD block held in reset until attach	-	-	-	main	P65.03	-	-
+84	W	P65:0x65E4	-	0x00	-	const	transmit message id counters held at 0	-	-	-	main	P65.E4	-	-
+85	W	P65:0x6532	-	0x00	-	const	receive message id checks held in reset	-	-	-	main	P65.32	-	-
+86	W	P65:0x6508	-	0x3F	-	const	inter-frame gap before a transmit	-	-	-	main	P65.08	-	-
+87	W	P65:0x6509	-	0x06	-	const	inter-frame gap after a reception	-	-	-	main	P65.09	-	-
+88	W	P65:0x65F0	-	0x00	-	const	self test mode off	-	-	-	main	P65.F0	-	-
+89	W	P65:0x65F5	-	0xFF	-	const	self test error count cleared, high byte	the factory boot writes 01; the count is a W1C field: every bit written 1 clears it whole	-	-	main	P65.F5	-	-
+90	W	P65:0x65F6	-	0xFF	-	const	self test error count cleared, low byte	the factory boot writes 01; every bit written 1 clears the whole count	-	-	main	P65.F6	-	-
+91	W	P65:0x65DB	-	0x0A	-	const	transmit PHY flags cleared, interrupts off	-	-	-	main	P65.DB	-	-
+92	W	P65:0x65DC	-	0x3F	-	const	transmit result flags cleared	-	-	-	main	P65.DC	-	-
+93	W	P65:0x65DD	-	0x00	-	const	transmit result interrupts off	-	-	-	main	P65.DD	-	-
+94	W	P65:0x65E0	-	0x00	-	const	transmit packet: message, SOP	-	-	-	main	P65.E0	-	-
+95	W	P65:0x65E8	-	0x11	-	const	transmit FIFO cleared, auto increment on	-	-	-	main	P65.E8	-	-
+96	W	P65:0x652E	-	0x4F	-	const	receive PHY error flags cleared, interrupts off	-	-	-	main	P65.2E	-	-
+97	W	P65:0x6543	-	0xAA	-	const	receive status flags cleared, interrupts off	-	-	-	main	P65.43	-	-
+98	W	P65:0x6550	-	0xAA	-	const	receive FIFO 0 message flags cleared, interrupts off	-	-	-	main	P65.50	-	-
+99	W	P65:0x6551	-	0x7F	-	const	receive FIFO 0 error flags cleared	-	-	-	main	P65.51	-	-
+100	W	P65:0x6552	-	0x00	-	const	receive FIFO 0 error interrupts off	-	-	-	main	P65.52	-	-
+101	W	P65:0x6553	-	0x79	-	const	receive FIFO 0 header mismatch flags cleared	-	-	-	main	P65.53	-	-
+102	W	P65:0x6560	-	0xAA	-	const	receive FIFO 0 message class flags cleared, interrupts off	-	-	-	main	P65.60	-	-
+103	W	P65:0x6562	-	0xAA	-	const	receive FIFO 0 command flags cleared, interrupts off	-	-	-	main	P65.62	-	-
+104	W	P65:0x6542	-	0x44	-	const	receive FIFO 0 freed	-	-	-	main	P65.42	-	-
+105	W	P65:0x6570	-	0xAA	-	const	receive FIFO 1 message flags cleared, interrupts off	-	-	-	main	P65.70	-	-
+106	W	P65:0x6571	-	0x7F	-	const	receive FIFO 1 error flags cleared	-	-	-	main	P65.71	-	-
+107	W	P65:0x6572	-	0x00	-	const	receive FIFO 1 error interrupts off	-	-	-	main	P65.72	-	-
+108	W	P65:0x6573	-	0x79	-	const	receive FIFO 1 header mismatch flags cleared	-	-	-	main	P65.73	-	-
+109	W	P65:0x6580	-	0xAA	-	const	receive FIFO 1 message class flags cleared, interrupts off	-	-	-	main	P65.80	-	-
+110	W	P65:0x6582	-	0xAA	-	const	receive FIFO 1 command flags cleared, interrupts off	-	-	-	main	P65.82	-	-
+111	W	P65:0x6542	-	0x22	-	const	receive FIFO 1 freed	-	-	-	main	P65.42	-	-
+112	W	P65:0x6590	-	0xAA	-	const	receive FIFO 2 message flags cleared, interrupts off	-	-	-	main	P65.90	-	-
+113	W	P65:0x6591	-	0x7F	-	const	receive FIFO 2 error flags cleared	-	-	-	main	P65.91	-	-
+114	W	P65:0x6592	-	0x00	-	const	receive FIFO 2 error interrupts off	-	-	-	main	P65.92	-	-
+115	W	P65:0x6593	-	0x79	-	const	receive FIFO 2 header mismatch flags cleared	-	-	-	main	P65.93	-	-
+116	W	P65:0x65A0	-	0xAA	-	const	receive FIFO 2 message class flags cleared, interrupts off	-	-	-	main	P65.A0	-	-
+117	W	P65:0x65A2	-	0xAA	-	const	receive FIFO 2 command flags cleared, interrupts off	-	-	-	main	P65.A2	-	-
+118	W	P65:0x6542	-	0x11	-	const	receive FIFO 2 freed	-	-	-	main	P65.42	-	-
+119	NOTE	-	-	-	-	const	the factory boot writes 00 to the PD PHY state register (P65.01); its bits are read-only or reserved: Silma does not write it	-	-	-	main	-	-	-
+120	W	P7F:0x7F42	-	0x28	-	const	channel 0 VBUS-on threshold 161, bits 9:2 (3.8 V in the scale of OF-M4-A0)	-	-	-	main	P7F.42	-	-
+121	W	P7F:0x7F43	-	0x01	-	const	channel 0 VBUS-on threshold, bits 1:0	-	-	-	main	P7F.43	-	-
+122	W	P7F:0x7F48	-	0x28	-	const	channel 0 VBUS-off threshold 161, bits 9:2	-	-	-	main	P7F.48	-	-
+123	W	P7F:0x7F49	-	0x01	-	const	channel 0 VBUS-off threshold, bits 1:0	-	-	-	main	P7F.49	-	-
+124	W	P66:0x6630	-	0x00	-	const	attach state machine stopped	-	-	-	main	P66.30	-	-
+125	W	P66:0x660C	-	0x00	-	const	CC detection off while the role is set	-	-	-	main	P66.0C	-	-
+126	W	P66:0x6625	-	0x00	-	const	BMC line receiver and transmitter off until attach	-	-	-	main	P66.25	-	-
+127	W	P66:0x662C	-	0xA0	-	const	CC level change flags cleared, interrupts off	-	-	-	main	P66.2C	-	-
+128	W	P66:0x6631	-	0xA0	-	const	attach state machine: sink only	role code 1 = sink only, no try-source / try-sink; the factory boot arms dual role with try-sink (E8), Silma presents Rd only (it never sources VBUS); the first value, code 2 (C8), left the state machine at state 0 on the board (OF-M4-03)	-	-	main	P66.31	-	-
+129	W	P66:0x6635	-	0x10	-	const	attach state machine starts as an unattached sink	-	-	-	main	P66.35	-	-
+130	W	P66:0x660C	-	0xF0	-	const	CC1 and CC2 detection and channels on	-	-	-	main	P66.0C	-	-
+131	W	P66:0x6630	-	0xCA	-	const	attach state machine reset, flags cleared, interrupts off	the factory boot writes CE (done interrupt on); Silma polls the state (no interrupt hook, OF-DP-3)	-	-	main	P66.30	-	-
+132	W	P66:0x6634	-	0x00	-	const	the state machine uses VBUS detection	-	-	-	main	P66.34	-	-
+133	W	P66:0x662B	-	0x40	-	const	CC level detection on	-	-	-	main	P66.2B	-	-
+134	W	P66:0x6630	-	0xEA	-	const	attach state machine connects (interrupts off)	the factory boot writes EE: the same with the done interrupt on	-	-	main	P66.30	-	-
