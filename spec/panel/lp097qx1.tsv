@@ -1,0 +1,220 @@
+# Panel profile table: the values of struct panel_profile (panel/panel.h), one row per value.
+#@ identity: LG LP097QX1, 9.7 in, 2048 x 1536, eDP 4 lanes (spec/panel/lp097qx1.md)
+#@ formulas: spec/edp display_timing.md, edp_phy.md, link_training.md, spec/seq/display_freerun.tsv, spec/seq/dptx_cmu.tsv, spec/seq/video_on.tsv
+# tools/gen_panel.py writes panel/lp097qx1.c from this file (make panel); tests/host/test_panel_profile.c computes the
+# derived values again. Meaning of the panel facts: spec/panel/lp097qx1.md.
+#@ active_h_um: 196608
+#@ active_v_um: 147456
+# active_h_um, active_v_um: the active area, um (196.608 x 147.456 mm); no member of the profile, the
+# board's EDID takes the image size from here (tools/gen_edid.py).
+# Columns: path (member, or member.index of an array: a number, or a name of panel/panel.h for a designated slot; a
+# path without a dot that is no member = a named input of the formulas), value (integer; reg:NAME = a name of
+# chip/rl6492/fields.h, written as that name; expr:FORMULA = a formula of named inputs: row names without a dot,
+# operators + - * // % << >> & |, one comparison == <= <, the helpers b0 b1 b2 (byte 0, 1, 2 of a value), rdiv
+# (rounded division), cdiv (division rounded up), all of panel/panel_expr.h; no number other than 0 and 1 in a
+# formula: give it a row), source (evidence / belief /,
+# one per ';' part; expr: rows carry panel.<key>), meaning.
+path	value	meaning
+t_vcc_settle	10	VCC on -> transmitter start, ms
+t_hpd_timeout	200	HPD poll after the PHY settle, ms
+t_lt_after_hpd	50	HPD high -> link training, ms
+t_bl_after_video	200	video valid -> backlight on, ms
+t_video_after_bl_off	200	backlight off -> video off, ms
+t_vcc_after_idle	40	idle pattern -> transmitter and VCC off, ms
+t_vcc_off_min	600	VCC off -> VCC on, ms
+h_total	2208	H total, pixels
+h_active	2048	H active, pixels
+h_start	48	H active start = sync 4 + back porch 44
+h_sync	4	H sync width, pixels
+v_total	1550	V total, lines
+v_active	1536	V active, lines
+v_start	6	V active start = sync 2 + back porch 4
+v_sync	2	V sync width, lines
+frame_rate_hz	60	free-run frame rate, Hz
+hz_per_khz	1000	Hz in a kHz
+dclk_freerun_khz	expr:h_total * v_total * frame_rate_hz // hz_per_khz	free-run DCLK, kHz (205344)
+dclk_khz.0	expr:b2(dclk_freerun_khz)	DCLK kHz, byte 2
+dclk_khz.1	expr:b1(dclk_freerun_khz)	DCLK kHz, byte 1
+dclk_khz.2	expr:b0(dclk_freerun_khz)	DCLK kHz, byte 0
+bpc	8	bits per colour
+link_rate	0x0A	DPCD LINK_BW_SET link rate code: 2.7 Gb/s
+lanes	4	lanes
+msa_timing_par_ignore	1	DPCD DOWNSPREAD_CTRL MSA_TIMING_PAR_IGNORE_EN when the sink allows it
+ssc	0	no downspread
+swing_level	2	fixed swing index (800 mV)
+preemph_level	0	fixed pre-emphasis index
+drive	0xC0	table drive of the fixed level at 2.7 Gb/s
+preemph	0x04	pre-emphasis code of the fixed level
+byte_bits	8	bits in a byte
+nib_bits	4	bits in a nibble
+nib_mask	expr:(1 << nib_bits) - 1	nibble mask
+xtal_khz	14318	board crystal, kHz
+dp_rate_unit_kbps	270000	link bit rate per link rate code unit, kb/s
+cmu_ref_mult	2	CMU reference = 2 x crystal
+cmu_n_offset	4	CMU N = integer part - 4
+cmu_f_scale	4096	CMU F: 12-bit fraction
+cmu_dd_fixed	0x80	EDPTX_CMU_N fixed bit 7
+link_kbps	expr:link_rate * dp_rate_unit_kbps	link bit rate, kb/s
+cmu_ref_khz	expr:cmu_ref_mult * xtal_khz	CMU reference, kHz
+cmu_n	expr:link_kbps // cmu_ref_khz - cmu_n_offset	CMU N (90)
+cmu_f	expr:link_kbps % cmu_ref_khz * cmu_f_scale // cmu_ref_khz	CMU F (1175)
+cmu.0	expr:b0(cmu_f)	EDPTX_CMU_F = F[7:0]
+cmu.1	expr:(cmu_n & nib_mask) << nib_bits | cmu_f >> byte_bits	EDPTX_CMU_NF = N[3:0] << 4 | F[11:8]
+cmu.2	expr:cmu_dd_fixed | cmu_n >> nib_bits	EDPTX_CMU_N = fixed bit 7 | N[8:4]
+ssc_khz	32	transmitter SSC modulation frequency, kHz
+ssc_tbase_unit	4	transmitter SSC period unit
+ssc_permille	5	transmitter SSC depth, per mille of the link clock (down-spread)
+per_mille	1000	per mille in a whole
+ssc_step_div	16	transmitter SSC step unit
+ssc_tbase	expr:rdiv(xtal_khz, ssc_khz * ssc_tbase_unit) * ssc_tbase_unit	transmitter SSC period tbase on a crystal timer clock (448; OF-EDP-SSCFREQ open: a 2 x crystal timer clock halves the period)
+ssc_nf	expr:(cmu_n + cmu_n_offset) * cmu_f_scale + cmu_f	link clock N.F in F codes (386199)
+ssc_step	expr:rdiv(ssc_nf * ssc_step_div * ssc_permille, per_mille * ssc_tbase)	transmitter SSC step per tbase tick (69)
+ssc_set.0	expr:b1(ssc_tbase)	P38_E1 = tbase[11:8]
+ssc_set.1	expr:b0(ssc_tbase)	P38_E2 = tbase[7:0]
+ssc_set.2	expr:b1(ssc_step)	P38_E3 = step[15:8]
+ssc_set.3	expr:b0(ssc_step)	P38_E4 = step[7:0]
+h_bg_end	expr:h_start + h_active	H background / active end (2096)
+v_bg_end	expr:v_start + v_active	V background / active end (1542)
+dport_a.0	reg:P00_2B_I02_INDEX	H sync end
+dport_a.1	=h_sync	H sync end = H sync
+dport_a.2	reg:P00_2B_I03_INDEX	H background start high
+dport_a.3	expr:b1(h_start)	H background start high
+dport_a.4	reg:P00_2B_I04_INDEX	H background start low
+dport_a.5	expr:b0(h_start)	H background start low
+dport_a.6	reg:P00_2B_I09_INDEX	H background end high
+dport_a.7	expr:b1(h_bg_end)	H background end high
+dport_a.8	reg:P00_2B_I0A_INDEX	H background end low
+dport_a.9	expr:b0(h_bg_end)	H background end low
+dport_a.10	reg:P00_2B_I05_INDEX	H active start high
+dport_a.11	expr:b1(h_start)	H active start high
+dport_a.12	reg:P00_2B_I06_INDEX	H active start low
+dport_a.13	expr:b0(h_start)	H active start low
+dport_a.14	reg:P00_2B_I07_INDEX	H active end high
+dport_a.15	expr:b1(h_bg_end)	H active end high
+dport_a.16	reg:P00_2B_I08_INDEX	H active end low
+dport_a.17	expr:b0(h_bg_end)	H active end low
+dport_a.18	reg:P00_2B_I0D_INDEX	V sync end
+dport_a.19	=v_sync	V sync end = V sync
+dport_a.20	reg:P00_2B_I0E_INDEX	V background start high
+dport_a.21	expr:b1(v_start)	V background start high
+dport_a.22	reg:P00_2B_I0F_INDEX	V background start low
+dport_a.23	expr:b0(v_start)	V background start low
+dport_a.24	reg:P00_2B_I14_INDEX	V background end high
+dport_a.25	expr:b1(v_bg_end)	V background end high
+dport_a.26	reg:P00_2B_I15_INDEX	V background end low
+dport_a.27	expr:b0(v_bg_end)	V background end low
+dport_a.28	reg:P00_2B_I10_INDEX	V active start high
+dport_a.29	expr:b1(v_start)	V active start high
+dport_a.30	reg:P00_2B_I11_INDEX	V active start low
+dport_a.31	expr:b0(v_start)	V active start low
+dport_a.32	reg:P00_2B_I12_INDEX	V active end high
+dport_a.33	expr:b1(v_bg_end)	V active end high
+dport_a.34	reg:P00_2B_I13_INDEX	V active end low
+dport_a.35	expr:b0(v_bg_end)	V active end low
+h_total_reg_ofs	4	H total register offset
+wd_v_margin	64	watchdog V total margin, lines
+freerun_v_extra	1	free-run V total extra line
+h_total_reg	expr:h_total - h_total_reg_ofs	H total register value (2204)
+wd_v_total	expr:v_total + wd_v_margin	watchdog V total (1614)
+fr_v_total	expr:v_total + freerun_v_extra	free-run V total (1551)
+mn_frame_rate_off	0	M:N frame rate off
+dport_b.0	reg:P00_2B_I25_INDEX	M:N frame rate
+dport_b.1	=mn_frame_rate_off	M:N frame rate off
+dport_b.2	reg:P00_2B_I00_INDEX	H total high
+dport_b.3	expr:b1(h_total_reg)	H total - 4 high
+dport_b.4	reg:P00_2B_I01_INDEX	H total low
+dport_b.5	expr:b0(h_total_reg)	H total - 4 low
+dport_b.6	reg:P00_2B_I32_INDEX	fixed last line high
+dport_b.7	expr:b1(h_total_reg)	fixed last line = H total register, high
+dport_b.8	reg:P00_2B_I33_INDEX	fixed last line low
+dport_b.9	expr:b0(h_total_reg)	fixed last line = H total register, low
+dport_b.10	reg:P00_2B_I0B_INDEX	watchdog V total high
+dport_b.11	expr:b1(wd_v_total)	watchdog V total high
+dport_b.12	reg:P00_2B_I0C_INDEX	watchdog V total low
+dport_b.13	expr:b0(wd_v_total)	watchdog V total low
+dport_b.14	reg:P00_2B_I30_INDEX	free-run V total high
+dport_b.15	expr:b1(fr_v_total)	free-run V total high
+dport_b.16	reg:P00_2B_I31_INDEX	free-run V total low
+dport_b.17	expr:b0(fr_v_total)	free-run V total low
+dpll_x16	16	DCLK multiple for the post-divider choice
+dpll_p_lim3	600000	16 x DCLK limit for p = 3, kHz
+dpll_p_lim2	1200000	16 x DCLK limit for p = 2, kHz
+dpll_p_lim1	2400000	16 x DCLK limit for p = 1, kHz
+dpll_vco_mult	2	VCO / (DCLK x 2^p)
+dpll_f_bits	20	DPLL F bits
+dpll_icp_mul_a	chip:CHIP_DPLL_ICP_MUL_A	chip DPLL fit: Icp code formula: numerator factor 1 of 3 of N (fit of the trace, unitless)
+dpll_icp_mul_b	chip:CHIP_DPLL_ICP_MUL_B	chip DPLL fit: Icp code formula: numerator factor 2 of 3 of N (fit of the trace, unitless)
+dpll_icp_mul_c	chip:CHIP_DPLL_ICP_MUL_C	chip DPLL fit: Icp code formula: numerator factor 3 of 3 of N (fit of the trace, unitless)
+dpll_icp_div_a	chip:CHIP_DPLL_ICP_DIV_A	chip DPLL fit: Icp code formula: divisor 1 of 2 (fit of the trace, unitless)
+dpll_icp_div_b	chip:CHIP_DPLL_ICP_DIV_B	chip DPLL fit: Icp code formula: divisor 2 of 2 (fit of the trace, unitless)
+dpll_icp_step	chip:CHIP_DPLL_ICP_STEP	chip DPLL fit: Icp code formula: rounding step of the scaled N, one code per step
+dpll_icp_offset	chip:CHIP_DPLL_ICP_OFFSET	chip DPLL fit: Icp code formula: offset subtracted after the rounding step
+dpll_ipi_lim3	chip:CHIP_DPLL_IPI_LIM3_KHZ	chip DPLL fit: VCO limit for PI code 3, kHz
+dpll_ipi_lim2	chip:CHIP_DPLL_IPI_LIM2_KHZ	chip DPLL fit: VCO limit for PI code 2, kHz
+dpll_ipi_lim1	chip:CHIP_DPLL_IPI_LIM1_KHZ	chip DPLL fit: VCO limit for PI code 1, kHz
+dpll_p_shift	reg:DTG_DPLL_DIV_POST_DIV_SHIFT	post-divider p field shift
+dpll_icp_shift	reg:DTG_DPLL_CP_CP_CURRENT_SHIFT	Icp code field shift
+dpll_ipi_shift	reg:DTG_DPLL_BIAS_PI_CURRENT_SHIFT	PI current code field shift
+dpll_prediv_flag	0x10	DTG_DPLL_DIV pre-divider flag
+dpll_vco_band	0x08	DTG_DPLL_DIV VCO band 10
+dpll_cp_low	0x1B	DTG_DPLL_CP loop filter bits 4:0
+dpll_bias_low	0x02	DTG_DPLL_BIAS bit 1
+dpll_n_offset	2	DPLL N register offset
+dpll_apply_shift	reg:DTG_DPLL_NF1_APPLY_SHIFT	DTG_DPLL_NF1 apply bit
+dpll_post_p	expr:(dclk_freerun_khz * dpll_x16 <= dpll_p_lim3) + (dclk_freerun_khz * dpll_x16 <= dpll_p_lim2) + (dclk_freerun_khz * dpll_x16 <= dpll_p_lim1)	post-divider p (0)
+dpll_vco_khz	expr:dclk_freerun_khz * (1 << dpll_post_p) * dpll_vco_mult	VCO, kHz (410688)
+dpll_nf_raw	expr:(dpll_vco_khz << dpll_f_bits) // xtal_khz	N.F with a 20-bit fraction
+dpll_n	expr:dpll_nf_raw >> dpll_f_bits	DPLL N (28)
+dpll_f	expr:dpll_nf_raw & ((1 << dpll_f_bits) - 1)	DPLL F (0xAEEF1)
+dpll_icp	expr:rdiv(dpll_n * dpll_icp_mul_a * dpll_icp_mul_b * dpll_icp_mul_c // dpll_icp_div_a // dpll_icp_div_b, dpll_icp_step) - dpll_icp_offset	Icp code (3)
+dpll_ipi	expr:(dpll_vco_khz < dpll_ipi_lim3) + (dpll_vco_khz < dpll_ipi_lim2) + (dpll_vco_khz < dpll_ipi_lim1)	PI current code (1)
+dpll_div	expr:dpll_post_p << dpll_p_shift | dpll_prediv_flag | dpll_vco_band	DTG_DPLL_DIV: p, pre-divider flag, VCO band 10
+dpll_cp	expr:dpll_icp << dpll_icp_shift | dpll_cp_low	DTG_DPLL_CP: Icp code | loop filter bits
+dpll_bias	expr:dpll_ipi << dpll_ipi_shift | dpll_bias_low	DTG_DPLL_BIAS: PI current code (bits 6:5), bit 1
+dpll_nf.PANEL_DPLL_NF2_IDX	expr:((dpll_n - dpll_n_offset) & nib_mask) << nib_bits | b2(dpll_f)	DTG_DPLL_NF2 = (N - 2)[3:0] << 4 | F[19:16]
+dpll_nf.PANEL_DPLL_NF3_IDX	expr:b1(dpll_f)	DTG_DPLL_NF3 = F[15:8]
+dpll_nf.PANEL_DPLL_NF4_IDX	expr:b0(dpll_f)	DTG_DPLL_NF4 = F[7:0]
+dpll_nf.PANEL_DPLL_NF1_IDX	expr:(1 << dpll_apply_shift) | (dpll_n - dpll_n_offset) >> nib_bits	DTG_DPLL_NF1 = APPLY | (N - 2)[7:4]
+ls_unit_khz	27000	link symbol clock per link rate code unit, kHz
+mvid_nvid	32768	Nvid, the Mvid scale
+ls_khz	expr:link_rate * ls_unit_khz	link symbol clock, kHz
+mvid_val	expr:rdiv(dclk_freerun_khz * mvid_nvid, ls_khz)	Mvid = round(DCLK / LS x 32768) (24921)
+mvid.0	expr:b2(mvid_val)	Mvid byte 2
+mvid.1	expr:b1(mvid_val)	Mvid byte 1
+mvid.2	expr:b0(mvid_val)	Mvid byte 0
+nvid.0	expr:b2(mvid_nvid)	Nvid byte 2
+nvid.1	expr:b1(mvid_nvid)	Nvid byte 1
+nvid.2	expr:b0(mvid_nvid)	Nvid byte 0
+msa.0	expr:b1(h_total)	MSA H total high
+msa.1	expr:b0(h_total)	MSA H total low
+msa.2	expr:b1(h_start)	MSA H start high
+msa.3	expr:b0(h_start)	MSA H start low
+msa.4	expr:b1(h_active)	MSA H width high
+msa.5	expr:b0(h_active)	MSA H width low
+msa.6	expr:b1(h_sync)	MSA H sync width high
+msa.7	expr:b0(h_sync)	MSA H sync width low
+msa.8	expr:b1(v_total)	MSA V total high
+msa.9	expr:b0(v_total)	MSA V total low
+msa.10	expr:b1(v_start)	MSA V start high
+msa.11	expr:b0(v_start)	MSA V start low
+msa.12	expr:b1(v_active)	MSA V height high
+msa.13	expr:b0(v_active)	MSA V height low
+msa.14	expr:b1(v_sync)	MSA V sync width high
+msa.15	expr:b0(v_sync)	MSA V sync width low
+misc0_bpc_base	6	bits per colour of MISC0 depth code 0
+misc0_bpc_step	2	bits per colour per MISC0 depth code
+misc0_depth_shift	5	MISC0 colour depth shift
+misc0	expr:(bpc - misc0_bpc_base) // misc0_bpc_step << misc0_depth_shift	MISC0: RGB, colour depth code of bpc (code 1 at 8 bpc)
+tu_size_symbols	32	transfer unit size, symbols
+colour_parts	3	colour components per pixel
+tu_eighths	8	TU valid symbol fraction steps
+tu_round_step	10	TU rounding step
+tu_frac_bits	3	TU fraction bits
+pixel_bits	expr:bpc * colour_parts	bits per pixel (24)
+tu_valid_x10	expr:tu_eighths * tu_size_symbols * pixel_bits * dclk_freerun_khz * tu_round_step // (lanes * byte_bits * ls_khz)	valid symbols per TU x 10, in eighths
+tu_valid_val	expr:rdiv(tu_valid_x10, tu_round_step)	valid symbols per TU in eighths (146)
+tu_valid.0	expr:tu_valid_val >> tu_frac_bits	EDPTX_TU_INT: whole symbols
+tu_valid.1	expr:tu_valid_val & ((1 << tu_frac_bits) - 1)	EDPTX_TU_FRAC: eighths
+vdata_val	expr:cdiv(h_active * pixel_bits, lanes * byte_bits)	video data per line (1536)
+vdata.0	expr:b1(vdata_val)	EDPTX_VDATA_H: high
+vdata.1	expr:b0(vdata_val)	EDPTX_VDATA_L: low

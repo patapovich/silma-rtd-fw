@@ -1,0 +1,123 @@
+field	member	B1	B2	B3	B3K	B4	B4A	B4AL	analog	readback	function	note
+P1D.0E.clk_ready_manual		=B3	ON	ON	=B3	ON	=B4	=B4		yes	clock-lane ready and clock out, manual	bit 4 is a read-only ready flag
+P1D.0E.clk_out_manual		=B3	ON	ON	=B3	ON	=B4	=B4		yes		
+P1D.0F.rst_width		=B3	0	0	=B3	0	=B4	=B4		yes	CMU watchdog timing	-
+P1D.0F.ready_time		=B3	1	1	=B3	1	=B4	=B4		yes		
+P1D.0F.base_time		=B3	3	3	=B3	3	=B4	=B4		yes		
+P1D.0F.en		=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.10.ready_time		=B3	7	7	=B3	7	=B4	=B4		yes	equaliser ready, adaptation window	73 only during the adaptation window (spec/seq/rx_phy_lock.tsv steps 113-115)
+P1D.10.manual		=B3	ON	ON	=B3	ON	=B4	=B4		yes		
+P1D.10.manual_en		=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.11.ready_time		=B3	7	7	=B3	7	=B4	=B4		yes	data ready and data out	bit 2 is a read-only ready flag
+P1D.11.manual		=B3	ON	ON	=B3	ON	=B4	=B4		yes		
+P1D.11.manual_en		=B3	ON	ON	=B3	ON	=B4	=B4		yes		
+P1D.12.lane_en		=B3	ON	ON	=B3	ON	=B4	=B4		yes	CDR path and clock-lane overrides	CMU (digital CDR) path; the analog-CDR path (from 200.0 MHz) is not in this table
+P1D.12.analog_cdr		=B3	OFF	OFF	=B3	OFF	=B4	=B4	ON	yes		
+P1D.12.ck_data_manual_en		=B3	OFF	OFF	=B3	OFF	=B4	=B4	ON	yes		
+P1D.12.ck_data_manual		=B3	OFF	OFF	=B3	OFF	=B4	=B4	ON	yes		
+P1D.12.ck_eq_manual_en		=B3	OFF	OFF	=B3	OFF	=B4	=B4	ON	yes		
+P1D.12.ck_eq_manual		=B3	OFF	OFF	=B3	OFF	=B4	=B4	ON	yes		
+P1D.1E.n	cmu_divn	@cmu_n	@cmu_n	@cmu_n	@cmu_n	@cmu_n	@cmu_n	@cmu_n		yes	CMU loop divider N	rate field: spec/seq/rx_phy_lock.tsv steps 23-50
+P1D.20.rx_en		=B3	ALL_ON	ALL_ON	=B3	ALL_ON	=B4	=B4		yes	lane receiver and CDR enables	-
+P1D.20.cdr_en		=B3	ALL_ON	ALL_ON	=B3	ALL_ON	=B4	=B4		yes		
+P1D.21.on		=B3	ON	ON	=B3	ON	=B4	=B4	OFF	yes	CMU control	CMU on; P/N short guard (bit 0) reads 0 after the lock
+P1D.21.ref_sel		=B3	RX_DEFAULT	RX_DEFAULT	=B3	RX_DEFAULT	=B4	=B4		yes		
+P1D.21.large_r		=B3	ON	ON	=B3	ON	=B4	=B4		yes		
+P1D.21.ok_bypass		=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.23.cp_sel		=B3	RX_DEFAULT	RX_DEFAULT	=B3	RX_DEFAULT	=B4	=B4	ANALOG	yes	CMU charge pump	-
+P1D.23.bias_boost		=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.24.in_div4	cmu_div	=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes	CMU divider and loop resistor	rate field
+P1D.24.rs_sel	cmu_div	=B3	RX_DEFAULT	RX_DEFAULT	=B3	RX_DEFAULT	=B4	=B4		yes		
+P1D.24.d4_sel	cmu_div	=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.24.charge_share	cmu_div	=B3	ON	ON	=B3	ON	=B4	=B4		yes		
+P1D.24.div	cmu_div	@cmu_out_div_log2	@cmu_out_div_log2	@cmu_out_div_log2	@cmu_out_div_log2	@cmu_out_div_log2	@cmu_out_div_log2	@cmu_out_div_log2		yes		
+P1D.25.prediv_sel	cmu_prediv	@cmu_prediv_sel	@cmu_prediv_sel	@cmu_prediv_sel	@cmu_prediv_sel	@cmu_prediv_sel	@cmu_prediv_sel	@cmu_prediv_sel		yes	CMU pre-divider	rate field: divide by 2 from 175.0 MHz
+P1D.25.prediv	cmu_prediv	=B3	RX_DEFAULT	RX_DEFAULT	=B3	RX_DEFAULT	=B4	=B4		yes		
+P1D.28.d2s_high_rate		=B3	ON	ON	=B3	ON	=B4	=B4		yes	equaliser delay	-
+P1D.28.dfe_delay		=B3	ON	ON	=B3	ON	=B4	=B4	OFF	yes		
+P1D.29.sa_bias_boost		=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes	summing amplifier	-
+P1D.29.sum_high_gain		=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.2A.en		=B3	ON	ON	=B3	ON	=B4	=B4		yes	offset calibration control	-
+P1D.2A.auto		=B3	ON	ON	=B3	ON	=B4	=B4		yes		
+P1D.2A.adj_l0		=B3	0x10	0x10	=B3	0x10	=B4	=B4		yes		
+P1D.2B.le_boost		=B3	0	0	=B3	0	=B4	=B4		yes	linear equaliser boost	-
+P1D.2B.ofs_adj_l1		=B3	0x10	0x10	=B3	0x10	=B4	=B4		yes		
+P1D.2C.le_current		=B3	0	0	=B3	0	=B4	=B4	2	yes	linear equaliser current	-
+P1D.2C.ofs_adj_l2		=B3	0x10	0x10	=B3	0x10	=B4	=B4		yes		
+P1D.2D.le_load		=B3	3	3	=B3	3	=B4	=B4	1	yes	linear equaliser load	-
+P1D.2D.ofs_adj_l3		=B3	0x10	0x10	=B3	0x10	=B4	=B4		yes		
+P1D.2E.auto		=B3	ON	ON	=B3	ON	=B4	=B4	OFF	yes	frequency lock control	-
+P1D.2E.manual		=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.2E.time		=B3	2	2	=B3	2	=B4	=B4		yes		
+P1D.2E.tap_en		=B3	ALL_ON	ALL_ON	=B3	ALL_ON	=B4	=B4		yes		
+P1D.2F.vco_lpf_en		=B3	ON	ON	=B3	ON	=B4	=B4		yes	adaptation control	-
+P1D.2F.adapt_time		=B3	0	0	=B3	0	=B4	=B4		yes		
+P1D.2F.adapt_eq_off		=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.2F.cp_manual		=B3	OFF	OFF	=B3	OFF	=B4	=B4	ON	yes		
+P1D.2F.adapt_manual		=B3	OFF	OFF	=B3	OFF	=B4	=B4	ON	yes		
+P1D.2F.band_rst		=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.30.xtal_en		=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes	adaptation clock	bit 7 is read-only
+P1D.30.xtal_sel		=B3	ON	ON	=B3	ON	=B4	=B4		yes		
+P1D.30.dfe_fast		=B3	ON	ON	=B3	ON	=B4	=B4		yes		
+P1D.30.pd_sel		=B3	RX_DEFAULT	RX_DEFAULT	=B3	RX_DEFAULT	=B4	=B4		yes		
+P1D.30.kvco		=B3	RX_DEFAULT	RX_DEFAULT	=B3	RX_DEFAULT	=B4	=B4		yes		
+P1D.31.cp_adj_en		=B3	ON	ON	=B3	ON	=B4	=B4		yes	CDR loop charge pump	-
+P1D.31.loop_r		=B3	4	4	=B3	4	=B4	=B4		yes		
+P1D.31.cp_current		=B3	0xC	0xC	=B3	0xC	=B4	=B4	6	yes		
+P1D.32.fld_rst_n		=B3	RUN	RUN	=B3	RUN	=B4	=B4		yes	frequency lock resets	-
+P1D.32.fsm_rst_n		=B3	RUN	RUN	=B3	RUN	=B4	=B4		yes		
+P1D.32.bias_boost		=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.32.bias_gain		=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.32.vcm		=B3	3	3	=B3	3	=B4	=B4		yes		
+P1D.32.freq_up		=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.32.freq_down		=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.33.wide_temp		=B3	ON	ON	=B3	ON	=B4	=B4		yes	VCO band	CMU path value
+P1D.33.band		=B3	0x40	0x40	=B3	0x40	=B4	=B4	code	yes		
+P1D.34.cont3_sel		=B3	ON	ON	=B3	ON	=B4	=B4		yes	VCO band read-back select	-
+P1D.35.ref_div_hi		=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes	frequency lock divider mode	-
+P1D.35.cdr_div_hi		=B3	ON	ON	=B3	ON	=B4	=B4		yes		
+P1D.35.cdr_div_delta		=B3	5	5	=B3	5	=B4	=B4		yes		
+P1D.36.div	fld_ref_div	@fld_ref_div	@fld_ref_div	@fld_ref_div	@fld_ref_div	@fld_ref_div	@fld_ref_div	@fld_ref_div		yes	frequency lock reference count	rate field
+P1D.37.div	fld_cdr_div	@fld_cdr_div	@fld_cdr_div	@fld_cdr_div	@fld_cdr_div	@fld_cdr_div	@fld_cdr_div	@fld_cdr_div		yes	frequency lock CDR count	rate field
+P1D.38.rst_n_l0		=B3	RUN	RUN	=B3	RUN	=B4	=B4		yes	lane and CDR resets	-
+P1D.38.rst_n_l1		=B3	RUN	RUN	=B3	RUN	=B4	=B4		yes		
+P1D.38.rst_n_l2		=B3	RUN	RUN	=B3	RUN	=B4	=B4		yes		
+P1D.38.rst_n_l3		=B3	RUN	RUN	=B3	RUN	=B4	=B4		yes		
+P1D.38.cdr_rst_n_l0		=B3	RUN	RUN	=B3	RUN	=B4	=B4	RESET	yes		
+P1D.38.cdr_rst_n_l1		=B3	RUN	RUN	=B3	RUN	=B4	=B4		yes		
+P1D.38.cdr_rst_n_l2		=B3	RUN	RUN	=B3	RUN	=B4	=B4		yes		
+P1D.38.cdr_rst_n_l3		=B3	RUN	RUN	=B3	RUN	=B4	=B4	RESET	yes		
+P1D.3C.acc2_manual	cdr_rate	=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes	rate select	rate field
+P1D.3C.squelch_tri	cdr_rate	=B3	OFF	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.3C.rate	cdr_rate	@cdr_rate	@cdr_rate	@cdr_rate	@cdr_rate	@cdr_rate	@cdr_rate	@cdr_rate		yes		
+P1D.49.errcnt_en_l0		=B3	=B3	OFF	=B3	OFF	=B4	=B4		yes	error counter enables	B3 read F0 in ACTIVE at N30: dyn_kp bits read 0 = this row; the enable nibble reads ON there (rx_phy_errcnt step 3 at RX_ACTIVE entry); the OFF enables of this row (set-up) are not read: is no evidence for them
+P1D.49.errcnt_en_l1		=B3	=B3	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.49.errcnt_en_l2		=B3	=B3	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.49.errcnt_en_l3		=B3	=B3	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.49.dyn_kp_l0		=B3	=B3	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.49.dyn_kp_l1		=B3	=B3	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.49.dyn_kp_l2		=B3	=B3	OFF	=B3	OFF	=B4	=B4		yes		
+P1D.56.kp	kp	=B3	=B3	0x20	0x14	0x14	=B4	=B4		yes	digital CDR gain KP, lanes 0-2 (1D56-1D58)	own row B3K from 150.0 MHz; the measured change to 14 from 150.0 MHz inside B3 waits for gamma
+P1D.5C.acc2_test		=B3	=B3	OFF	=B3	OFF	=B4	=B4		yes	CDR timer 0	-
+P1D.5C.lpf_time		=B3	=B3	4	=B3	4	=B4	=B4		yes		
+P1D.5C.eq_time		=B3	=B3	0	=B3	0	=B4	=B4		yes		
+P1D.5D.eq_time		=B3	=B3	4	=B3	4	=B4	=B4		yes	CDR timer 1	-
+P1D.5D.ber_time		=B3	=B3	4	=B3	4	=B4	=B4		yes		
+P1D.A2.le_init_lane0	le_start	4	6	9	=B3	9	=B4	0x0C		yes	equaliser start value, lanes 0-2 (1DA2 / 1DB2 / 1DC2)	one value per band; 0C from 225.0 MHz waits for gamma; the init byte is the running linear equaliser value (lane 0: P1D.F1 select 07 follows a written init at once, the adaptation does not move it; lanes 1-2 read their row bytes)
+P1D.A4.init_rev2_lane0		=B3	=B3	0	=B3	0	=B4	=B4		yes	equaliser tap 0 start, lanes 0-2	the init byte is the running tap 0 value (lane 0: P1D.F1 select 01 follows a written init at once, the adaptation does not move it; lanes 1-2 read their row bytes)
+P1D.A4.tap0_init_lane0		=B3	=B3	0xF	=B3	0xF	=B4	=B4		yes		
+P1D.A5.init_rev3_lane0		=B3	=B3	0	=B3	0	=B4	=B4		yes	equaliser tap 1 start, lanes 0-2	the init byte is the running tap 1 value (lane 0: P1D.F1 select 02 follows a written init at once, the adaptation does not move it; lanes 1-2 read their row bytes)
+P1D.A5.tap1_init_lane0		=B3	=B3	0	=B3	0	=B4	=B4		yes		
+P1D.F0.select		=B3	=B3	0x00	=B3	0x00	=B4	=B4		yes	coefficient read-back select	-
+P1D.F2.lane		=B3	=B3	0x00	=B3	0x00	=B4	=B4		yes	coefficient read-back lane	-
+P1D.F2.limit_sel		=B3	=B3	0x00	=B3	0x00	=B4	=B4		yes	limit read-back select	-
+P1D.F2.record_limit		=B3	=B3	0x00	=B3	0x00	=B4	=B4		yes	coefficient read-back lane and limit recording	-
+# One row per writable field of a band-row register (regs.tsv key; a register without field rows is one whole byte). B1..B4: the field
+# value after a lock on the CMU (digital CDR) path in band row 0..3 of lib/tmds_rate: a value name of regs.tsv, a number (a count or
+# a level of the field), =B3 (copied from B3) or @name (derived from the band edges by band_derive.tsv).
+# member: the byte of struct rxphy_band (band-dependent); empty = the same in every band row (read-back table rxphy_row_check).
+# readback: the field is compared after the lock (spec/seq/rx_phy_lock.tsv step 122). function / note: on the first field row of a register.
+# Generated into chip/rl6492/rxphy_bands.{h,c} by tools/gen_rxphy.py; writer ip/hdmi_rx/phy_rl6492.c.
+# B3K / B4A / B4AL (gamma): rows 3 / 5 / 6 of the edge-interval rate table (band_cols.tsv). analog: the field value on the analog-CDR path
+# (rows with path ANALOG; band_rows_m1b.tsv column B4 analog, belief until L16 / L2c); empty = the CMU value; code = written by the lock step
+# (VCO band of the fine tune), not by the table. Generated into the analog table rxphy_analog of rxphy_bands.c.

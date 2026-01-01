@@ -1,0 +1,135 @@
+# Silma size budget (design:banking, design:build-gates). gate_image.py fails at a limit and warns at 85 % of it.
+# Phase 1: one 64 KB image in bank 0 (code 0x0000-0xFDFF). Phase 2 (gamma, 23:59): plus code bank 1.
+
+[code]
+# whole image (vectors, crt0, code, constants); 0xFE00 = 65024 bytes, top of bank 0 kept free
+limit_bytes = 65024
+# milestone budget: M1 (design:banking estimate 35 KB, range 28-45 KB, SDCC large model; M0 was 16384). M1a (panel
+# and eDP, no input) is the first half of it. 2026-12-08 (M1b alpha): the receiver service put the
+# DEBUG+LAB image at 40804 bytes; the milestone budget moved then from 36 KB to the design range top (45 KB).
+# The hard limits stay: main area to main_end, HICODE to hicode_end, bank 0 to limit_bytes.
+# 2026-12-09 (M1b-beta-1): the display path (lib/disp_plan 32-bit plan math ~3.9 KB, scaler and DPLL
+# verbs, svc_disp) put DEBUG+LAB above 45 KB (46698 B with the plan math linked); every new module sits in HICODE.
+# USER decision 2026-12-09 ~14:50: the milestone budget is split per variant. The release budget stays 45 KB
+# (46080 B, top of the design range) and holds release and xtal; the DEBUG+LAB variants have their own budget
+# of 52 KB (53248 B). Why: the release image is the real bloat alarm; two raises in two days measured on
+# DEBUG+LAB hid the release figure. AUTO (M1b beta-1 size budget): debug and debug-xtal are checked against the DEBUG budget
+# too, since they exceed the release one now (49249 / 49065 B then, above 46080).
+# The plan-math shrink (fewer 32-bit library calls, the size shrink of beta-1) brought DEBUG+LAB back under
+# 53248 B and removed the temporary waiver of the beta-1 size budget. The hard limits stay:
+# main_end, hicode_end, limit_bytes.
+# USER decision 2026-12-10 ~08:00 (M1b-beta-2 slice estimate +4.5 KB: release/xtal ~2.2 KB and the LAB variants
+# ~4.3 KB over the old budgets; "en karsi ominaisuuksia"): release/xtal 46080 -> 51200 B (50 KB), the DEBUG+LAB
+# variants 53248 -> 60928 B (usable bank 0). Why: M1b absorbed most of M2 (60 Hz, link-quality monitor, glitch
+# class, fast mode change, CDR learning), so the design's 35 KB M1 estimate no longer fits the milestone; every
+# variant still fits bank 0 physically with beta-2. The hard limits are unchanged and stay gated. Cheap readable
+# moves (LAB/DEBUG code to HICODE, constant tables out of the main area) still apply; a code-bank mechanism is its
+# own stage before M1b gamma, not inside beta-2.
+# Headroom after the bank 0 slimming of 2026-12-15 (docs/banking.md "Display path in bank 1"): release bank 0
+# 43418 B = 84.8 % of milestone_bytes, about 100 B below the 85 % warning line (43520 B); debug 53397 B and
+# DEBUG+LAB 54494 B of milestone_debug_bytes. The next move with room is the scaler (~3.9 KB, same docs section).
+# (release picture + power save / wake, debug glitch path on the banked display path).
+milestone = "M1"
+milestone_bytes = 51200
+milestone_debug_bytes = 60928
+# USER decision 2026-12-10 23:59 ("tehdaan pankitus", space/decision.md of M1b gamma; design:memory-map/3.5 phase 2):
+# cold code moves to code bank 1 (flash 0x10000-0x1FFFF) in ALL variants, release included. The budgets above count
+# BANK 0 only (the resident image) with the same numbers; bank 1 has its own budget. Hard limit of bank 1: the BANK1
+# area ends at bank1_end (top 0x200 bytes of the bank kept free like bank 0); 0x10000-0x16FFF holds the copy of the
+# bank-0 common area (docs/banking.md), so the usable BANK1 area is 0x18000-0x1FDFF.
+bank1_limit_bytes = 32768
+# Code bank 2 = the OSD data bank (AUTO osd tile data bank 2026-12-14, docs/banking.md "Bank 2"): the packed OSD
+# tiles and their one reader function, area BANK2 0x28000-0x2FDFF (0x20000-0x26FFF holds the common-area copy)
+bank2_limit_bytes = 32768
+bank2_source = "AUTO osd tile data bank 2026-12-14"
+# Code bank 3 = the second OSD data bank (auto-decisions.log 2026-12-14 08:57:36 "AUTO osd bank 3",
+# docs/banking.md "Bank 3"): the OSD tile pool and its one reader function, area BANK3 0x38000-0x3FDFF
+# (0x30000-0x36FFF holds the common-area copy)
+bank3_limit_bytes = 32768
+bank3_source = "auto-decisions.log 2026-12-14 08:57:36 AUTO osd bank 3"
+# Code bank 4 = the third OSD data bank (AUTO osd bank 4 2026-12-14, docs/banking.md "Bank 4"): the tail of the OSD tile
+# pool and its one reader function, area BANK4 0x48000-0x4FDFF (0x40000-0x46FFF holds the common-area copy)
+bank4_limit_bytes = 32768
+bank4_source = "AUTO osd bank 4 2026-12-14"
+# bank 4 also holds lib/mode_policy.c (13.4 KB, moved from bank 1, AUTO osd mode policy bank 4 2026-12-14): the OSD
+# pool generator (tools/osd_design.py pool_rooms) keeps these bytes of bank 4 for code; 20 KB since lib/disp_tune,
+# lib/link_quality (2026-12-15 m3/osd merge) and lib/video_timing (m3/osd-rot merge) joined it: 18.2 + 1.9 KB;
+# both moved on to bank 5 on 2026-12-16 (design:aspect): the policy with the aspect settings is ~17 KB, bank 4's code
+# 20156 B
+bank4_code_reserve_bytes = 20480
+# Code bank 5 ("hdcp lohko talteen ja käytetään sen bankkia", docs/banking.md "Bank 5"): area BANK5
+# 0x58000-0x5EFFF (0x50000-0x56FFF holds the common-area copy); it ends below the board's HDCP key sector 0x5F000,
+# which no image writes (spec/board/pcb800869_flash.tsv), so the bank holds 28 KB of code, not 31.5 KB
+bank5_limit_bytes = 28672
+# Code bank 6 = the M3 bank (docs/banking.md "Bank 6"):
+# the settings store and log, DDC/CI, the backlight service and the flash engine, area BANK6 0x68000-0x6FDFF
+# (0x60000-0x66FFF holds the common-area copy)
+bank6_limit_bytes = 32768
+# Code bank 7 (the growth bank, docs/banking.md "Bank 7"): the audio code and, in layout L1b, the image's updater, area
+# BANK7 0x78000-0x7FDFF (0x70000-0x76FFF holds the common-area copy; layout L1b one bank up, flash bank 8)
+bank7_limit_bytes = 32768
+bank7_source = "2026-12-20 (layout L1b growth bank, UP.L1B.MAP); layout L0 2026-12-22 (BL-277, audio)"
+
+# bank 7 is the last pool bank of both page streams (tools/osd_design.py INPUTS): tiles past banks 3 / 4 and the large
+# map images; the pool generator keeps these bytes of bank 7 for code [a DEBUG image's audio code is 6.4 KB
+# (2026-12-23), a DEBUG image of layout L1b has the updater there too]
+bank7_code_reserve_bytes = 14336
+# the images with the audio output (tools/osd_design.py INPUTS 'audio', docs/banking.md "Bank 7") hold the audio code
+# there too: 18.8 KB in the DEBUG image of layout L1b with the updater and the pool's reader
+bank7_code_reserve_audio_bytes = 18880
+
+[areas]
+# Bank 0 code areas (spec/image.md BM1; decision 2026-12-08). The main area (HOME, CSEG, CONST, ... from 0x0080)
+# ends at main_end (link error past it, tools/linkcheck.py); 0x7000-0x7FFF holds only the boot marker; HICODE
+# (HICODE_SRCS code, HICONST_SRCS constants: area hicode rows of spec/build/modules.tsv) starts at hicode_start.
+# Record, not read by a gate. Measured 2026-12-08 after moving the sequencer and the step tables to HICODE
+# (SDCC 4.6.5, FORCE_FULL): free below 0x7000 / HICODE bytes per variant:
+#   release 5450 / 1162, debug 4315 / 1162, debug+lab 1293 / 2851,
+#   xtal 5623 / 1162, debug+xtal 4486 / 1162, debug+lab+xtal 1464 / 2851.
+main_end = 0x6FFF
+hicode_start = 0x8000
+hicode_end = 0xFDFF
+# code bank 1 area (docs/banking.md): BANK1_SRCS code and constants, linked at 0x18000 (bank 1, 0x8000)
+bank1_start = 0x18000
+bank1_end = 0x1FDFF
+# code bank 2 area (OSD data bank, docs/banking.md "Bank 2"): BANK2_SRCS, linked at 0x28000 (bank 2, 0x8000)
+bank2_start = 0x28000
+bank2_end = 0x2FDFF
+# code bank 3 area (second OSD data bank, docs/banking.md "Bank 3"): BANK3_SRCS, linked at 0x38000 (bank 3, 0x8000)
+bank3_start = 0x38000
+bank3_end = 0x3FDFF
+# code bank 4 area (third OSD data bank, docs/banking.md "Bank 4"): BANK4_SRCS, linked at 0x48000 (bank 4, 0x8000)
+bank4_start = 0x48000
+bank4_end = 0x4FDFF
+# code bank 5 area (docs/banking.md "Bank 5"): BANK5_SRCS, linked at 0x58000 (bank 5, 0x8000); ends at 0x5EFFF, the
+# sector 0x5F000 (HDCP key data) is never part of an image
+bank5_start = 0x58000
+bank5_end = 0x5EFFF
+# code bank 6 area (the M3 bank, docs/banking.md "Bank 6"): BANK6_SRCS, linked at 0x68000 (bank 6, 0x8000)
+bank6_start = 0x68000
+bank6_end = 0x6FDFF
+# code bank 7 area (the growth bank, docs/banking.md "Bank 7"): BANK7_SRCS, linked at 0x78000 (bank 7, 0x8000); layout
+# L1b at 0x88000 (flash bank 8, UP.L1B.MAP), measured on this address like every l1b area
+bank7_start = 0x78000
+bank7_end = 0x7FDFF
+
+[xram]
+# SDCC linker XRAM of the RL6492, E800-FCFF; on a chip with a smaller window (xram_link rows of its boot.tsv) that
+# window is the limit
+limit_bytes = 5376
+
+[data]
+# direct IRAM 0x00-0x7F incl. register bank 0 and the bit area (upper IRAM 0x80-0xFF: the stack, then [idata])
+limit_end = 0x80
+
+[idata]
+# indirect IRAM for cold variables (IDATA, the area ISEG; design:memory-map): linked from start up to
+# 0xFF (Makefile IDATA_LOC, the same value), above the stack 0x80..start-1. crt0 clears it; the stack canary
+# fills 0x80..start-1 only (spec/seq/crt0.tsv steps 18, 18a)
+start = 0xE8
+
+[stack]
+# worst case main + one low-priority + one high-priority handler (design:memory-map); 0x80 + limit_bytes =
+# [idata] start: the stack area 0x80-0xE7. Gate imgcheck G6 also fails when the worst case + the IDATA bytes
+# leave less than 16 B of upper IRAM free (margin rule, AUTO buildinfra IRAM 2026-12-17)
+limit_bytes = 104
