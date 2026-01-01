@@ -1,0 +1,20 @@
+# VESA DMT timings that the established and standard timings of an EDID name: a source that reads those EDID bytes
+# sends the DMT timing of the size and rate. Read by tests/host/test_edid_caps.c (design:edid-caps): every established
+# timing bit and every standard timing of the generated EDID must have a row here (or a detailed timing of the same size
+# and rate in the EDID), and the mode policy (lib/mode_policy) must show it. The 72 and 75 Hz rows are not listed by the
+# EDID: the test checks that the policy refuses them on this panel (the check bites). Reduced-blank variants have no
+# two-byte code and are no rows. Columns: h_active; v_active; h_total; v_total; pixel_khz (pixel clock); refresh_hz
+# (nominal rate); est_byte (established timings byte of the base block, 0x23 .. 0x25; 0 = no bit); est_bit (its bit);
+# source; meaning.
+h_active	v_active	h_total	v_total	pixel_khz	refresh_hz	est_byte	est_bit	meaning
+640	480	800	525	25175	60	0x23	5	640x480 60 Hz
+640	480	840	500	31500	75	0x23	2	640x480 75 Hz
+800	600	1056	628	40000	60	0x23	0	800x600 60 Hz
+800	600	1040	666	50000	72	0x24	7	800x600 72 Hz
+1024	768	1344	806	65000	60	0x24	3	1024x768 60 Hz
+1024	768	1312	800	78750	75	0x24	1	1024x768 75 Hz
+1280	960	1800	1000	108000	60	0	0	1280x960 60 Hz
+1280	1024	1688	1066	108000	60	0	0	1280x1024 60 Hz
+1280	1024	1688	1066	135000	75	0x24	0	1280x1024 75 Hz
+1400	1050	1864	1089	121750	60	0	0	1400x1050 60 Hz
+1600	1200	2160	1250	162000	60	0	0	1600x1200 60 Hz

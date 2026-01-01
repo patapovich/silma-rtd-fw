@@ -1,0 +1,51 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: DP receiver AUX channel and DPCD memory (DPRX_); writer ip/dp_rx of the DP build (make DP=1); steps 2-31 and 36-46 are the step tables dp_aux_setup and dp_aux_on (spec/seq/tables_dp.tsv), the rest C in dprx_aux_init, none in dprx_aux_on (the AUX power-saving clock write under amendment M4.AUXPS of rule M1A.LABOPT; the capability load with the port counter on); caller svc/svc_dp.c after the power group; the table dp_aux_on (replies on) runs in dprx_aux_on only once the HDMI receiver's groups are up (the lanes share their PHY group), so the source sees no receiver before its lanes can lock	order and values of the factory firmware boot at 394-505 ms, nothing attached; field meanings until a read confirms them	-	-	main	-	-	-
+2	W	PB7:0xB7C0	-	0x00	-	const	AUX / DPCD block: resets released, clock gating on, port auto increment off	-	-	-	main	PB7.C0	-	-
+3	W	PB7:0xB772	-	0xC0	-	const	AUX digital PHY set-up	field meaning open	-	-	main	PB7.72	-	-
+4	W	PB7:0xB766	-	0x00	-	const	AUX analog set-up, first value	-	-	-	main	PB7.66	-	-
+5	W	PB7:0xB773	-	0x40	-	const	AUX digital PHY set-up	-	-	-	main	PB7.73	-	-
+6	W	PB7:0xB7C6	-	0x00	-	const	hardware-answered link training off	-	-	-	main	PB7.C6	-	-
+7	W	PB7:0xB774	-	0x09	-	const	AUX digital PHY set-up	-	-	-	main	PB7.74	-	-
+8	W	PB7:0xB775	-	0x0D	-	const	AUX digital PHY set-up	-	-	-	main	PB7.75	-	-
+9	W	PB7:0xB7A2	-	0x0A	-	const	native AUX reply timeout	-	-	-	main	PB7.A2	-	-
+10	W	PB7:0xB7D0	-	0x01	-	const	AUX engine on, hardware replies still off (memory not loaded yet)	-	-	-	main	PB7.D0	-	-
+11	W	PB7:0xB7D1	-	0x02	-	const	I2C-over-AUX set-up	-	-	-	main	PB7.D1	-	-
+12	W	PB7:0xB7DA	-	0x08	-	const	AUX FIFO control	-	-	-	main	PB7.DA	-	-
+13	W	PB7:0xB7DB	-	0x10	-	const	AUX status: no-reply handling	-	-	-	main	PB7.DB	-	-
+14	W	PB7:0xB776	-	0x40	-	const	AUX digital PHY set-up	-	-	-	main	PB7.76	-	-
+15	W	PB7:0xB7F0	-	0x24	-	const	AUX reply timers on	-	-	-	main	PB7.F0	-	-
+16	W	PB7:0xB7F1	-	0x0D	-	const	AUX reply timeout target	-	-	-	main	PB7.F1	-	-
+17	W	PB7:0xB7F4	-	0x00	-	const	I2C-over-AUX DEFER cases off	-	-	-	main	PB7.F4	-	-
+18	W	PB7:0xB778	-	0x30	-	const	AUX digital PHY set-up	-	-	-	main	PB7.78	-	-
+19	W	PB7:0xB765	-	0x00	-	const	AUX analog: block in reset	-	-	-	main	PB7.65	-	-
+20	W	PB7:0xB765	-	0x80	-	const	AUX analog: reset released	-	-	-	main	PB7.65	-	-
+21	W	PB7:0xB761	-	0xE0	-	const	AUX analog set-up	-	-	-	main	PB7.61	-	-
+22	W	PB7:0xB760	-	0x2D	-	const	AUX analog set-up	the factory changes only some bits; the trace run started at 00 and lacked the bits of the reset value 0D	-	-	main	PB7.60	-	-
+23	W	PB7:0xB762	-	0x09	-	const	AUX analog set-up	-	-	-	main	PB7.62	-	-
+24	W	PB7:0xB766	-	0x10	-	const	AUX analog set-up	-	-	-	main	PB7.66	-	-
+25	W	PB7:0xB761	-	0xE3	-	const	AUX analog set-up	-	-	-	main	PB7.61	-	-
+26	W	PB7:0xB766	-	0x13	-	const	AUX analog set-up	-	-	-	main	PB7.66	-	-
+27	W	PB7:0xB767	-	0xFF	-	const	AUX analog set-up	-	-	-	main	PB7.67	-	-
+28	W	PB7:0xB760	-	0x2D	-	const	AUX analog set-up	the factory changes only some bits; the trace run started at 00 and lacked the bits of the reset value 0D	-	-	main	PB7.60	-	-
+29	W	PB7:0xB764	-	0xEA	-	const	AUX analog set-up	the factory changes only some bits; the trace run started at 00 and lacked the bits of the reset value AA	-	-	main	PB7.64	-	-
+30	W	PB7:0xB779	-	0xC0	-	const	AUX digital PHY set-up	the factory changes only some bits; the trace run started at 00 and lacked the bits of the reset value 40	-	-	main	PB7.79	-	-
+31	W	PB7:0xB7B0	-	0x80	-	const	AUX MAC reference clock divider cleared	the factory changes only some bits; the trace run started at 00 and lacked the bits of the reset value 8D	-	-	main	PB7.B0	-	-
+32	RMW	P00:0x000B	0x30	0x00	-	const	AUX power-saving clock from the internal oscillator	the trace writes the whole byte as 0x00; the other field (HDMI 2.0 reference clock) keeps its value here	-	-	main	P00.0B.auxps	-	-
+33	W	PB7:0xB773	-	0x41	-	const	AUX digital PHY set-up, final value	-	-	-	main	PB7.73	-	-
+34	W	PB7:0xB7B0	-	0x81	-	const	AUX MAC reference clock divider	divider value against the AUX clock: in the firmware stage; the factory changes only some bits; the trace run started at 00 and lacked the bits of the reset value 8D	-	-	main	PB7.B0	-	-
+35	COPY	DPCD:0x00000-0x02210	-	spec/dp/dpcd_caps.tsv	-	const	load the DPCD capability table through the access port (address high / middle / low, then data, auto increment)	own values; the factory firmware loads its table at 394-399 ms	-	-	main	-	-	-
+36	W	PB7:0xB7D0	-	0x03	-	const	AUX engine on, hardware replies from the DPCD memory	-	-	-	main	PB7.D0	-	-
+37	W	PB7:0xB7DA	-	0x0A	-	const	AUX FIFO control	-	-	-	main	PB7.DA	-	-
+38	W	PB7:0xB7DA	-	0x0C	-	const	AUX FIFO control	-	-	-	main	PB7.DA	-	-
+39	W	PB7:0xB7DC	-	0x00	-	const	AUX interrupts off, flags cleared	clear method of the flags open (OF-DP-3)	-	-	main	PB7.DC	-	-
+40	W	PB7:0xB777	-	0x00	-	const	AUX PHY interrupt off	-	-	-	main	PB7.77	-	-
+41	W	PB7:0xB7DE	-	0xE5	-	const	DPCD write interrupts on: 0x102, 0x100-0x101, 0x103-0x108, 0x270, 0x600	bit order from the register layout: 0xE5 = bits 7, 6, 5, 2, 0	-	-	main	PB7.DE	-	-
+42	W	PB7:0xB7FA	-	0x10	-	const	DPCD access update control	-	-	-	main	PB7.FA	-	-
+43	W	PB7:0xB7FB	-	0x00	-	const	DPCD address match interrupts off	-	-	-	main	PB7.FB	-	-
+44	W	PB7:0xB7BD	-	0x10	-	const	DPCD address match 3: wildcard nibble and address bits 19:16	0x10 / 0x02 / 0x10 = address 0x00210 with the low nibble a wildcard: the symbol error count bytes 0x210-0x21F	-	-	main	PB7.BD	-	-
+45	W	PB7:0xB7BE	-	0x02	-	const	DPCD address match 3: address bits 15:8	-	-	-	main	PB7.BE	-	-
+46	W	PB7:0xB7BF	-	0x10	-	const	DPCD address match 3: address bits 7:0	-	-	-	main	PB7.BF	-	-
+47	NOTE	-	-	-	-	const	interrupt route of the AUX block to the MCU: open (OF-DP-3); the factory firmware turns on the scaler interrupt master enable before the AUX set-up	-	-	-	main	-	-	-
+48	COPY	XDATA 0xE080..0xE17F	-	DDC RAM 1 (E180-E27F), the name's last word "DP", checksum	-	derived	EDID of the USB-C input into DDC RAM 0	copied at the DP receiver's start-up, only when DDC1 serves its EDID (spec/seq/ddc_isp_edid.tsv step 20); read back and both checksums checked, on an error the EDID error bit is set and the NACK stays	-	-	main	-	-	-
+49	W	MCU:0xFF1E	-	0x03	-	derived	DDC RAM 0 served to the AUX block as 0x50	-	-	-	main	MCU.FF1E	-	-
+50	W	MCU:0xFFE4	-	0x00	-	const	DDC0 EDID NACK released	-	-	-	main	MCU.FFE4	-	-

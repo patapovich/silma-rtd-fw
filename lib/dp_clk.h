@@ -1,0 +1,90 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Numbers of the DP receiver's stream clock and of the timing it makes for the capture side: PLL
+ * codes, tracking codes and the delay of the made V sync from the source's timing and the link
+ * rate (spec/seq/dprx_stream.tsv). Pure: the driver ip/dp_rx/dp_stream.c
+ * writes them.
+ */
+#ifndef SILMA_LIB_DP_CLK_H
+#define SILMA_LIB_DP_CLK_H
+
+#include "port/compiler.h"
+#include "lib/records.h"      /* bool */
+#include "lib/video_timing.h" /* struct video_timing */
+
+/*
+ * The made syncs: the receiver does not hand on the source's. Counted from
+ * the made H sync the active line starts 8 pixels before the end of the horizontal blanking.
+ * Counted from the made V sync, which is 3 lines wide, the active frame starts some lines before
+ * the end of the vertical blanking: in other words the made V sync comes that many lines after the
+ * source's blank began. Both syncs are positive.
+ *
+ * The lines, DP_CLK_V_LESS: the factory's 4, and 2 when the blanking is short: the
+ * display needs the first captured line about 7 lines after the V sync (lib/disp_plan.h
+ * disp_sync_delay()), and 2048x1536 at 30 Hz has 9 lines of blanking. The HDMI receiver's made
+ * sync comes after 2 as well.
+ */
+#define DP_CLK_H_START_LESS  8u
+#define DP_CLK_V_LESS_LONG   4u
+#define DP_CLK_V_LESS_SHORT  2u
+#define DP_CLK_V_BLANK_SHORT 12u /* 7 lines, the factory's 4 and one more */
+#define DP_CLK_V_LESS(blank) \
+	((blank) < DP_CLK_V_BLANK_SHORT ? DP_CLK_V_LESS_SHORT : DP_CLK_V_LESS_LONG)
+#define DP_CLK_V_SYNC 3u
+
+/**
+ * struct dp_clk - the numbers of one stream
+ * @vs_delay: from the source's vertical blank mark to the made V sync, in half link clocks
+ * @half_line: half a line in 27 MHz clocks (12 bits)
+ * @track_p: proportional code of the settled tracking
+ * @offs_hi: fine offset of the clock, bits 18:16: clock x (1 + offset / 2^21)
+ * @offs_mid: bits 15:8 of it
+ * @offs_lo: bits 7:0 of it
+ * @pll_m: the PLL's M code (M - 2)
+ * @div_o: first divider, clock / 2^O
+ * @div_s: second divider, clock / (2 x S), 0 = none
+ * @every: the tracking looks at every (x + 1)th line
+ * @slow: the pixel clock is below 50 MHz: the wide phase error limit
+ */
+struct dp_clk {
+	uint16_t vs_delay;
+	uint16_t half_line;
+	uint16_t track_p;
+	uint8_t offs_hi;
+	uint8_t offs_mid;
+	uint8_t offs_lo;
+	uint8_t pll_m;
+	uint8_t div_o;
+	uint8_t div_s;
+	uint8_t every;
+	uint8_t slow;
+};
+
+/**
+ * dp_clk_plan() - the numbers of a stream
+ * @t: the stream's timing: totals, active sizes, pixel clock
+ * @link_bw: the DPCD 0x100 rate code of the trained link
+ * @c: the result, filled only when the stream can be made
+ *
+ * 8 bits per component. Uses the shared division operands (lib/long_div.h).
+ *
+ * Context: main.
+ *
+ * Return: true, or false for a blanking too short for the made syncs or a pixel clock outside the
+ * PLL's range (8.5 to 600 MHz).
+ */
+bool dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, struct dp_clk XDATA *c);
+
+/**
+ * dp_clk_pump() - the PLL's charge pump code
+ * @pll_m: the M code of dp_clk_plan()
+ * @cal: the VCO code the PLL's calibration found (0-3)
+ *
+ * Context: any (pure).
+ *
+ * Return: the code (0-7).
+ */
+uint8_t dp_clk_pump(uint8_t pll_m, uint8_t cal);
+
+#endif /* SILMA_LIB_DP_CLK_H */

@@ -1,0 +1,37 @@
+# RL6432 power groups
+
+Desk facts for the second die; nothing here has run on hardware. Registers: `regs.tsv` of this directory, pages 00, 6F and
+C0. Sources: for the bits and their reset values, for the order and the waits,
+`@f578296` as a second source for group A.
+
+## Differences from the RL6492
+
+| | RL6432 | RL6492 |
+|---|---|---|
+| analog isolation bits (P00.F0, P00.F1) | 1 = isolated, 0 = normal | 1 = normal |
+| group A supply | switched outside the chip by a port pin of the board; P00.09 has no switch and no flag | weak and strong switch in P00.09 |
+| groups with their own switches | B, ADI and input ports D0 to D3 | A, input ports D0 and D1, ADI, DP PHY, USB3 retimer, HDCP 2.2 |
+| groups at power-up | switches on (group registers read 0xF0) and nothing isolated | group A off |
+
+A byte written with the RL6492 values isolates what it should connect. `ip/pwr/pwr_group.c` is therefore no source for this
+die; it needs a file of its own.
+
+## Order
+
+| step | up | down |
+|---|---|---|
+| 1 | reset of every group held (bit 0 = 1) | output pads off |
+| 2 | group A: supply pin on, 10 ms | isolation on in the order A, B, ADI, D1, D2, D3, D0: per group the analog bit first, then the digital bit |
+| 3 | B, ADI, D2, D3, D0, D1 in this order: weak switch on, wait for its flag, strong switch on, wait for its flag | switches off in the order B, ADI, D1, D2, D3, D0: per group the strong one first, then the weak one |
+| 4 | isolation off in the order A, B, ADI, D2, D3, D0, D1: per group the digital bit first, then the analog bit; right after the analog bit of group A the ready probe below | group A supply pin off, last |
+| 5 | resets released, output pads on | |
+
+- A flag wait is at most 50 polls, 5 us apart. The switches of a group are touched only when the group was isolated.
+- **Ready probe**: `EDPTX_OUT_TYPE` (P39.00) keeps no value while group A is off; write 1 until it reads 1 (one
+  source tries 20 times, the other 30, 1 ms apart), then wait 10 ms. The same probe as on the RL6492.
+- After group A was off, the pin settings that lose their value with it have to be written again; which ones is not known.
+
+## Open
+
+- Which port pin switches the group A supply, and whether a board has the switch at all, is a fact of the board.
+- The up order of the input ports and the times are one source's choice; which of them the die needs is not known.

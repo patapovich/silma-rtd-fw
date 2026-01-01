@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+"""regname: register name lookup both ways (tools/rules_check.md rule 12), from chip/<chip>/names.tsv.
+
+  regname P38.D5               address key -> functional name and fields
+  regname EDPTX_CMU_CTRL       functional name (also NAME.FIELD, NAME_FIELD) -> address key
+  regname 0x38D5 | P38_D5_CTL  address or address C name
+  regname --decode 0x38D5 0xF8 one log line: P38.D5 EDPTX_CMU_CTRL.CTL=0x1F
+  --chip CHIP (default rl6492), --table PATH (another names.tsv)
+Exit 1 when nothing matches.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import regnames  # noqa: E402
+
+
+def main():
+    a = sys.argv[1:]
+    opt = {}
+    for k in ('--chip', '--table'):
+        if k in a:
+            i = a.index(k)
+            opt[k] = a[i + 1]
+            del a[i:i + 2]
+    if not a or a[0] in ('-h', '--help'):
+        print(__doc__.strip())
+        return 0
+    t = regnames.load(opt.get('--chip', 'rl6492'), opt.get('--table'))
+    if a[0] == '--decode':
+        port = int(a[3], 16) if len(a) > 3 else None
+        print(t.describe(int(a[1], 16), int(a[2], 0), port))
+        return 0
+    rc = 1
+    for q in a:
+        for r in t.lookup(q):
+            rc = 0
+            print('%-10s %-7s %-5s %-6s %-24s %s' % (r['akey'], r['xaddr'], r['mask'], r['access'], r['c_name'],
+                                                    r['name'] or '-'))
+        if rc:
+            print('regname: no register or field %r' % q, file=sys.stderr)
+    return rc
+
+
+if __name__ == '__main__':
+    sys.exit(main())
