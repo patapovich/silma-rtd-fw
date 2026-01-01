@@ -1,0 +1,13 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: USB-C port attach as a sink; writer ip/typec, once the attach state machine reports the attached sink state with VBUS valid; the reference build in the emulator does the same steps at its attach; the CC pin of the connection decides steps 2-3 (parameter slots cc_sel and cc_on, set by ip/typec from the state machine's pin bit); steps 2-11 are the step table typec_attach (spec/seq/tables_dp.tsv)	-	-	-	main	-	-	-
+2	RMW	P66:0x660C	0xFC	-	-	derived	detection and channel of the connected CC pin only	CC1: A0; CC2: 50 (the other pin's bits; the reference build masks F0 with 57 for CC2)	-	-	main	P66.0C	cc_sel	-
+3	RMW	P66:0x660C	0xFC	-	-	derived	the connected CC pin on	CC1: A8; CC2: 54	-	-	main	P66.0C	cc_on	-
+4	W	P66:0x6625	-	0xB8	-	const	BMC line receiver on, transmit control by the PD block	-	-	-	main	P66.25	-	-
+5	W	P65:0x6502	-	0x06	-	const	BMC transmitter and receiver on	-	-	-	main	P65.02	-	-
+6	W	P65:0x6503	-	0x06	-	const	PD block timers and counters out of reset	-	-	-	main	P65.03	-	-
+7	W	P65:0x6503	-	0x27	-	const	PD PHY and protocol state machines out of reset	-	-	-	main	P65.03	-	-
+8	W	P65:0x6534	-	0x09	-	const	the receiver takes SOP messages and hard reset	-	-	-	main	P65.34	-	-
+9	W	P65:0x6543	-	0x88	-	const	receive and hard reset flags cleared, interrupts off	the reference build writes 4C (interrupts on); Silma polls (OF-DP-3); that the flags rise with the enables off is a belief until the cable batch	-	-	main	P65.43	-	-
+10	W	P66:0x6634	-	0x00	-	const	the state machine keeps VBUS detection	-	-	-	main	P66.34	-	-
+11	W	P65:0x65EC	-	0x10	-	const	two retries without acknowledgment (the retry count 3.0)	the reference build writes 18 (three retries, the revision 2.0 count); the driver writes 18 when the contract runs at revision 2.0	-	-	main	P65.EC	-	-
+12	NOTE	-	-	-	-	const	then the message layer restarts both message id counters (ip/typec typec_pd_ids_reset) and the sink policy starts (lib/pd pd_sink_attach)	-	-	-	main	-	-	-

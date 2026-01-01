@@ -1,0 +1,6 @@
+field	value	meaning	note
+snk_ma	500	operating current the sink asks for at 5 V, mA (10 mA steps)	the reference build asks for 500 mA in its Request (emulator run of m4-7p); the monitor runs from its own 5 V input, so the value only has to be one a source accepts (USB default current); bench open (OF-M4-A0, OF-PD-1)
+vid	0x0000	USB vendor id of the identity answer	no vendor id is assigned to Silma; the standard needs one only for certification (OF-PD-1, design note pd-sink)
+pid	0x0000	product id of the identity answer	0 with vendor id 0 (no assigned id)
+bcd	0x0000	device release number of the identity answer	0 with vendor id 0 (no assigned id)
+pins	C E	UFP_D pin assignments the receptacle offers in its DP mode answer	four DP lanes; the reference build's mode answer offers C and E (emulator run of m4-7p); D (two lanes + USB 3) is not offered: the board has no USB 3 path (no hub, spec/board/pcb800869.md "USB-C DP input"); the lane map per pin and orientation is open (OF-M4-09)
