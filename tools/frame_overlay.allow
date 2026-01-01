@@ -1,0 +1,8 @@
+# Functions that hand on the address of a local or a parameter (tools/frame_overlay.py, rule ADDRESS): MODULE FUNCTION REASON.
+# The other function may use the address only until this one returns; after that the bytes belong to somebody else. A new
+# line needs a look at every place the address goes to. (A line without a use in one image is right: DEBUG has more.)
+kernel_bootrec bootrec_uptime k_now32() writes the time through it, rec_set_uptime() copies it, neither keeps it
+kernel_bootrec k_reset_deliberate as bootrec_uptime
+kernel_now_ms_dbg k_now_ms k_now32() writes the time through it and does not keep it
+svc_svc_hdmi_hr hr_time k_now32() writes the time through it and does not keep it
+lib_seq seq_run its own array of operands, indexed here

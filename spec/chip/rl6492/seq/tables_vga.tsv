@@ -1,0 +1,9 @@
+table	file	steps	note
+vga_sync_on	vga_sync	3-7	analog input: sync processor and H trigger on, syncs from the pins
+vga_sync_off	vga_sync	33	analog input: sync processor stopped
+vga_adc_clock	vga_adc	3-4	analog input: clock of the converter, before its power
+vga_adc_set	vga_adc	8-21	analog input: working point of the converter, clamp level, gain and offset as after reset
+vga_pll_base	vga_pll	3-8	analog input: sampling PLL off, the values every rate has
+vga_pll_go	vga_pll	15-17	analog input: sampling PLL on with phase 0
+vga_pll_off	vga_pll	20-21	analog input: sampling PLL off
+vga_cap_on	vga_cap	3-9	analog input: capture stage on for the first measure

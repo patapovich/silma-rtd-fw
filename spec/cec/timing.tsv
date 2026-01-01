@@ -1,0 +1,32 @@
+# Times and limits of the CEC bit engine (spec/cec/README.md); hal/cec_timing.h is generated from it (make consts).
+name	value	unit	source	meaning
+tick	100	us	(every nominal time of the bus is a multiple of it, and the sampled falling edge is at most one step late: a sample 1.0 to 1.1 ms after the edge, inside 0.85 to 1.25 ms)	step of the bit engine while a frame is on the line
+tick_div	10	-	(tick: ten steps are the kernel's 1 ms)	steps in one kernel tick
+start_low_nom	3700	us	(CEC start bit: low 3.5 to 3.9 ms)	start bit: low time
+start_bit_nom	4500	us	(CEC start bit: 4.3 to 4.7 ms)	start bit: whole length
+one_low_nom	600	us	(CEC data bit 1: low 0.4 to 0.8 ms)	low time of a 1
+zero_low_nom	1500	us	(CEC data bit 0: low 1.3 to 1.7 ms)	low time of a 0
+bit_nom	2400	us	(CEC data bit: 2.05 to 2.75 ms)	length of a data bit
+sample_nom	1000	us	(CEC data bit sampled 0.85 to 1.25 ms after its falling edge); (the early side: the detected edge and the handler are late, never early)	time from the falling edge to the sample
+ack_low_nom	1400	us	(CEC acknowledge: low until 1.3 to 1.7 ms after the falling edge); (the edge was seen up to one step late, so the end is at 1.4 to 1.5 ms)	a follower's acknowledge: low until this long after the edge it saw
+start_low	expr:start_low_nom / tick	ticks	start_low_nom/tick	own start bit: release
+start_bit	expr:start_bit_nom / tick	ticks	start_bit_nom/tick	own start bit: the first data bit begins
+one_low	expr:one_low_nom / tick	ticks	one_low_nom/tick	own 1: release
+zero_low	expr:zero_low_nom / tick	ticks	zero_low_nom/tick	own 0: release
+bit	expr:bit_nom / tick	ticks	bit_nom/tick	own data bit: the next one begins
+sample	expr:sample_nom / tick	ticks	sample_nom/tick	the line is read
+ack_low	expr:ack_low_nom / tick	ticks	ack_low_nom/tick	acknowledge: release
+low_min	22	ticks	(a start bit is 3.5 ms low and is seen up to 1 ms late by the idle look, so 25 steps remain; a data bit is at most 1.7 ms low = 17 steps)	a shorter low is no start bit
+low_max	43	ticks	(the longest start bit is 3.9 ms low; two steps for the edge and the handler)	a longer low is a held line
+low_own_max	41	ticks	(own release at 37; a bus with a slow rising edge is high within 0.25 ms)	own start bit still low here: another device holds a later one, it goes first
+rise	17	ticks	(own start bit: the rise is seen 38 steps after the edge, so the first bit begins 7 steps later, at 45; another device's first bit then counts 0.2 to 1.3 ms after the rise, legal is 0.4 to 1.2 ms)	the high part of a start bit counts on from here as if it were a bit
+high_again	18	ticks	(after the longest legal low of 1.7 ms and one step)	the line must be high again; the bit ends no earlier than the next step
+bit_max	31	ticks	(longest legal bit 2.75 ms, plus two steps; also the high part of a start bit)	no next falling edge until here: the frame is cut short
+free_retry	8	ms	(CEC signal free time: 3 bit times = 7.2 ms before a retry)	line high this long before the same frame goes again
+free_lost	13	ms	(CEC signal free time: 5 bit times = 12 ms, a new initiator)	line high this long after another device won the line
+free_new	18	ms	(CEC signal free time: 7 bit times = 16.8 ms, the last initiator again); (used before every new frame: right for both cases)	line high this long before a new frame
+send_max	1000	ms	(longer than two frames of 16 bytes, 0.4 s each, and their free times)	a frame that found no free line in this time is given up
+tries_max	6	-	(CEC: a frame is sent again at most five times)	most tries of one frame
+frame_max	16	-	(CEC frame: header, opcode and up to 14 operands)	bytes of the longest frame
+rx_frames	4	-	(the shortest frame with an opcode takes 53 ms and the service looks every 10 ms: room for a main loop that is busy for 0.2 s; a power of two)	frames the receive ring holds
+broadcast	15	-	(CEC logical address 15: broadcast as a destination, unregistered as an initiator)	the address of everybody

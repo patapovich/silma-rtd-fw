@@ -1,0 +1,17 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	RMW	P72:0x7201	0xB0	0x00	-	const	HDMIRX_PORT3_SCRAMBLE_DET = 0x00 (hdmi_fmt_rst 0, scram_autodet_en 0, scram_det_ie 0): HDMI 2.0 scrambling auto detect and format-flag reset	as step 23 of rx_mac_init for port D2	-	-	main	P72.01	-	-
+2	W	P72:0x7200	-	0x00	-	const	HDMIRX_PORT3_H20_CTRL = 0x00 (scram_scdc_en 0, scram_en 0, sscp_det 0, sscp_det_ie 0, sscp_err 0, sscp_err_ie 0, sscp_nalign 0, h20_en 0): HDMI 2.0 receive control: scrambling, unscrambled-control-period checks and the switch for the 2.0 feature set	as step 25 of rx_mac_init for port D2	-	-	main	P72.00	-	-
+3	RMW	P72:0x72AC	0xE0	0xE0	-	const	HDMIRX_PORT3_DDC_FILTER = 0xE0 (ddcdbnc 1, hde 1, dbnc_level 1): HDCP DDC debounce, HDMI/DVI function enable, debounce level	as step 27 of rx_mac_init for port D2	-	-	main	P72.AC	-	-
+4	RMW	P72:0x72AD	0x02	0x00	-	const	HDMIRX_PORT3_CLKMEAS_CTRL.power_down = 0: HDMI MAC global power-down	as step 29 of rx_mac_init for port D2	-	-	main	P72.AD.power_down	-	-
+5	RMW	P72:0x72A7	0x1F	0x0F	-	const	HDMIRX_PORT3_INPUT_CTRL = 0x0F (iccaf 0, ecc 1, erip 1, egip 1, ebip 1): TMDS front-end control: DE-only sync generation, B/R and P/N swaps, lane enables	as step 30 of rx_mac_init for port D2	-	-	main	P72.A7	-	-
+6	RMW	P72:0x7214	0x20	0x00	-	const	HDMIRX_PORT3_CED_CH2.ced_update_ie_ch2 = 0	as step 36 of rx_mac_init for port D2	-	-	main	P72.14.ced_update_ie_ch2	-	-
+7	RMW	P72:0x7216	0x80	0x00	-	const	HDMIRX_PORT3_CED_CH1.ced_update_ie_ch1 = 0	as step 37 of rx_mac_init for port D2	-	-	main	P72.16.ced_update_ie_ch1	-	-
+8	RMW	P72:0x7217	0x80	0x00	-	const	HDMIRX_PORT3_CED_CH0.ced_update_ie_ch0 = 0: IRQ enable: CED update channel 0	as step 38 of rx_mac_init for port D2	-	-	main	P72.17.ced_update_ie_ch0	-	-
+9	RMW	P72:0x7218	0x07	0x00	-	const	HDMIRX_PORT3_CED_CTRL = 0x00 (lock_ie_ch2 0, lock_ie_ch1 0, lock_ie_ch0 0): CED update threshold and lock-transition IRQ enables	as step 39 of rx_mac_init for port D2	-	-	main	P72.18	-	-
+10	W	P72:0x72B9	-	0x00	-	const	HDMIRX_PORT3_PORCH_CTRL = 0x00 (tmds_bypass 0, rgb_yuv_sel_w 0, spare 0x0, rgb_yuv_sel 0): TMDS bypass and background (porch) colour select	as step 40 of rx_mac_verify for port D2	-	-	main	P72.B9	-	-
+11	W	P72:0x72BA	-	0x00	-	const	HDMIRX_PORT3_PORCH_R_H = 0x00 (tmds_rout_h 0x0): porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel	as step 41 of rx_mac_verify for port D2	-	-	main	P72.BA	-	-
+12	W	P72:0x72BB	-	0x00	-	const	HDMIRX_PORT3_PORCH_R_L = 0x00 (tmds_rout_l 0x0): porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel	as step 42 of rx_mac_verify for port D2	-	-	main	P72.BB	-	-
+13	W	P72:0x72BC	-	0x00	-	const	HDMIRX_PORT3_PORCH_G_H = 0x00 (tmds_gout_h 0x0): porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel	as step 43 of rx_mac_verify for port D2	-	-	main	P72.BC	-	-
+14	W	P72:0x72BD	-	0x00	-	const	HDMIRX_PORT3_PORCH_G_L = 0x00 (tmds_gout_l 0x0): porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel	as step 44 of rx_mac_verify for port D2	-	-	main	P72.BD	-	-
+15	W	P72:0x72BE	-	0x00	-	const	HDMIRX_PORT3_PORCH_B_H = 0x00 (tmds_bout_h 0x0): porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel	as step 45 of rx_mac_verify for port D2	-	-	main	P72.BE	-	-
+16	W	P72:0x72BF	-	0x00	-	const	HDMIRX_PORT3_PORCH_B_L = 0x00 (tmds_bout_l 0x0): porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel	as step 46 of rx_mac_verify for port D2	-	-	main	P72.BF	-	-
