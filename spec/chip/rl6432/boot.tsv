@@ -1,0 +1,24 @@
+# RL6432 boot and memory facts (chip facts). The form of spec/chip/rl6492/boot.tsv. This die starts without a boot
+# marker: the row boot_marker = none stands for the two marker rows of that file (tools/board_spec.py boot()). The only
+# image built for a board with this chip is the first image (spec/first.md); the full firmware is a trial image for the emulator.
+key	value	note
+boot_bank	0	flash offset 0 runs after reset: no header, no checksum, the reset vector is code 0x0000
+bank_size	0x10000	code bank N = flash N * bank_size + code address
+sector_size	0x1000	the 4 KB sector erase the ISP writer uses; the flash part of the board decides whether it fits
+boot_marker	none	no marker before the start: the chip runs whatever bank 0 holds. The marker-last rule of the RL6492 (a cut write leaves a chip that only answers the programmer) does not protect this die
+code_limit	0xFE00	no image byte at or above this bank offset, as on the RL6492
+bank_switch	MCU.FFFF.PBANK_SWITCH	code bank of the program space; banks 0 to 7 ran code from flash bank * 0x10000. A plain first image has bank 0 only
+xram_first	0xD700	first byte of XRAM
+xram_last	0xF6FF	last byte of XRAM (8 KB in all): one byte in each page F4 to F6 holds what is written, none in F7 to FC does; the RL6492 link range E800-FCFF does not fit
+xram_link_first	0xE800	first byte of the linker's XRAM window, above the DDC RAMs
+xram_link_last	0xF6FF	last byte of the linker's XRAM window = xram_last
+upd_state_at	0xDF00	XDATA address of the state of the image's updater (UP.L.TSTATE): the linker's window has no room for it
+ddcram_first	0xE000	DDC RAMs lie inside the XRAM: VGA E000, DDC0 E080, DDC1 E280, DDC2 E480, DDC3 E680, 256 bytes each (VGA 128). A served channel sends these bytes to the host, so no variable of the firmware may lie there
+ddcram_last	0xE77F	last byte of the DDC3 RAM
+movx_ri_page	MPAGE	MOVX @Ri takes its high address byte from MPAGE (SFR 0x92), as on the RL6492, not from P2 (read and write, P2 = 00)
+pins_first	none	the use whose level the first instruction after a reset sets (tools/gen_board.py): a reset leaves every pin of this chip an input
+pins_restart	none	uses made safe in the reset entry
+pins_start	backlight enable;panel supply;buttons;buttons 2;led 1;led 2	uses the safe set-up writes (gpio_safe_init). The others stay inputs until they are used: flash write protect only for a write, hot plug when the EDID is served, display supply with its power group
+pins_order	pin by pin	order of the safe set-up: a pin's level, then its function; or levels first
+pins_read	latches	what a read of a level register gives: what the firmware wrote; the read source stays at its reset, because an open drain pin of this chip can read 0 at the pin while it is let go
+pins_buttons	P3.4;P3.5;P3.6;P3.7	the pins of the lines 0 to 3 of the key converter (tools/gen_keys.py: which line reads a buttons pin of a board)

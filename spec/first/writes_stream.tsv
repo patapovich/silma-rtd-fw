@@ -1,0 +1,39 @@
+# What loader/first_stream.c writes, in the form of writes.tsv: the video stream on the link of writes_link.tsv, for the colour look and the
+# show look (spec/first.md). "from the plan" = what goes with the display timing: tests/host/test_first.py has the numbers of the colour look,
+# tests/host/test_first_dplan.c compares those of the show look with lib/disp_plan.c. Every other value is the only one the code can write.
+chip	target	values	reason
+rl6432	P9C:0x9CA1	-	MSA and pixel generator reset (bits 7 and 6, the rest as read)
+rl6432	P9C:0x9CA4	FF	FIFO flags, write 1 to clear
+rl6432	P9C:0x9CA8	-	M / N mode and its load bit (bits 7:6, the rest as read)
+rl6432	P9C:0x9CA9	00	Mvid, below 010000 for every display clock under 540 MHz
+rl6432	P9C:0x9CAA,0x9CAB	-	Mvid from the plan
+rl6432	P9C:0x9CAC	00	Nvid 008000
+rl6432	P9C:0x9CAD	80	Nvid
+rl6432	P9C:0x9CAE	00	Nvid
+rl6432	P9C:0x9CB4	-	MSA load bit (bits 7:6, the rest as read)
+rl6432	P9C:0x9CB5	-	MSA: RGB, 8 bits a colour (bits 7:5 and 2:1, the rest as read)
+rl6432	P9C:0x9CB6	-	MSA: MISC1 0 (bits 7 and 2:0, the rest as read)
+rl6432	P9C:0x9CB7,0x9CB8	-	MSA H total from the plan
+rl6432	P9C:0x9CB9	00	MSA H start 48
+rl6432	P9C:0x9CBA	30	MSA H start
+rl6432	P9C:0x9CBB	08	MSA H width 2048
+rl6432	P9C:0x9CBC	00	MSA H width
+rl6432	P9C:0x9CBD	00	MSA H sync 4
+rl6432	P9C:0x9CBE	04	MSA H sync
+rl6432	P9C:0x9CBF,0x9CC0	-	MSA V total from the plan
+rl6432	P9C:0x9CC1,0x9CC2	-	MSA V start from the plan
+rl6432	P9C:0x9CC3	06	MSA V height 1536
+rl6432	P9C:0x9CC4	00	MSA V height
+rl6432	P9C:0x9CC5	00	MSA V sync 2
+rl6432	P9C:0x9CC6	02	MSA V sync
+rl6432	P9C:0x9CC9	-	framing of the main link on (bit 0, the rest as read)
+rl6432	P9C:0x9CCA	06	data symbols a line and lane: 1536
+rl6432	P9C:0x9CCB	00	data symbols a line and lane
+rl6432	P9C:0x9CCC	20	transfer unit 32
+rl6432	P9C:0x9CCD,0x9CCE	-	valid symbols of a transfer unit from the plan, whole and eighths
+rl6432	P9C:0x9CD3	-	hardware H delay off, on (bit 7, the rest as read)
+rl6432	P9C:0x9CD4	00	end of the secondary data, 16
+rl6432	P9C:0x9CD5	10	end of the secondary data, 16
+rl6432	P9C:0x9CD7	-	CTS FIFO reset, run (bit 2, the rest as read)
+rl6432	P9C:0x9CD9	-	one stream (bits 3:2, the rest as read)
+rl6432	P9C:0x9CF3	-	M / N from the firmware (bit 0, the rest as read)
