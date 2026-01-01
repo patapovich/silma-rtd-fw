@@ -1,0 +1,2006 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Host test of the receiver service (svc/svc_hdmi.c) against the fake block drivers: a scripted
+ * source at 2048x1536 30 Hz (TMDS about 98.6 MHz) takes the normal path from EV_START to the
+ * published timing, then one clock loss restarts the detector watch; beta-2: the glitch class
+ * (bad pops park and return without a PHY write, escalation, timing change) and a rate change
+ * (one band row). The test plays the kernel: it fires the service's one-shot timer (the last
+ * k_timer_start of TMR_HDMI) after its time. Built twice: the DP build's part (SILMA_DP, the input
+ * service as stubs) adds the look held while the DP input holds the receive path.
+ */
+#include <stddef.h>
+#include <string.h>
+#include "chip/chip.h"
+#include "ip/hdmi_rx/mac.h"
+#include "kernel/k.h"
+#include "lib/cdr_learn.h"
+#include "lib/lq_limits.h"
+#include "lib/policy_limits.h" /* POLICY_BOB, POLICY_PIC_* */
+#include "lib/tmds_rate.h"
+#include "lib/video_timing.h"
+#include "svc/hr2.h"
+#include "svc/rx_timing.h"
+#include "svc/avi_fields.h"
+#include "svc/svc.h"
+#include "svc/svc_hdmi_glitch.h" /* svc_hdmi_glitch_is_shown() */
+#include "svc/svc_hdmi_learn.h"
+#include "svc/svc_hdmi_lq.h"
+#include "tests/host/expect.h"
+#include "tests/host/fake_ip/fake_ip.h"
+
+#ifndef SILMA_DP
+#define SILMA_DP 0 /* the Makefile builds this test twice: without and with the DP build's part */
+#endif
+
+#define T_RATE_100KHZ 986u /* 98.6 MHz: the bench mode of alpha */
+#define T_LANE_COUNT  1000u
+#define T_H_TOTAL     2128u
+#define T_V_TOTAL     1545u
+#define T_H_ACTIVE    2048u
+#define T_V_ACTIVE    1536u
+#define T_H_START     72u
+#define T_V_START     6u
+#define T_MAX_EVENTS  400u
+#define T_HPD_LOW_MS  200u /* RX_HPD_LOW_MS of svc_hdmi.c */
+/* CED flag reads of a bad proxy window: three set samples, each cleared by its re-arm */
+#define T_BAD_READS 7u
+/* CED flag reads of the stuck-flag window: six re-armed samples in pairs, then clean */
+#define T_STUCK_READS  13u
+#define T_RATE2_100KHZ 1485u /* another rate (148.5 MHz): another band row */
+#define T_RATE3_100KHZ 2093u /* 209.3 MHz: a row on the analog-CDR path (band_cols.tsv B4A) */
+#define T_V_OTHER      1600u /* V total of another timing at the same line rate */
+#define T_ESCALATE_MS  1000u /* GLITCH_ESCALATE_MS */
+#define T_LOOK_MS      5u    /* RX_STEP_POLL_MS: the watch look period */
+#define T_HDMI_POLLS   26u /* RX_HDMI_MS 130 / RX_STEP_POLL_MS 5: HDMI flag polls, the last final */
+/* verify and measure set-up before the first result: HDMI flag, sync, packets (RX_*_MS) */
+#define T_HDMI_STEPS_MS 400u
+/* RX_CDR_RECHECKS and RX_CDR_RELOCKS of svc/svc_hdmi.c */
+#define T_CDR_RECHECKS 2u
+#define T_CDR_RELOCKS  3u
+
+#if SILMA_DP
+/*
+ * the DP build's input service as the HDMI receiver sees it: its input is the shown one, its
+ * events go to the display path, and the receive path is the scripted t_path
+ */
+struct svc_in_timing XDATA svc_in;
+static uint8_t t_path = SVC_PATH_HDMI; /* SVC_PATH_BACK / KEEP are answered once, then HDMI */
+
+void svc_input_hdmi(uint8_t ev)
+{
+	memcpy(&svc_in, &svc_in_hdmi, sizeof(svc_in));
+	k_post(SVC_DISP, ev);
+}
+
+void svc_input_hdmi_idle(void)
+{
+}
+
+uint8_t svc_input_nosig(uint16_t XDATA *t_nosig)
+{
+	(void)t_nosig;
+	return 0u;
+}
+
+uint8_t svc_input_hdmi_counts(void)
+{
+	return 1u;
+}
+
+uint8_t svc_input_hdmi_path(void)
+{
+	uint8_t p = t_path;
+
+	if (p == SVC_PATH_BACK || p == SVC_PATH_KEEP)
+		t_path = SVC_PATH_HDMI;
+	return p;
+}
+
+static uint8_t t_park = 1u; /* svc_input_hdmi_park() answer: 0 = inside the grace */
+
+uint8_t svc_input_hdmi_park(void)
+{
+	return t_park;
+}
+
+void svc_dp_rx_up(void)
+{
+}
+#endif
+
+static uint16_t h_period; /* a counting H period of the test mode (set_h_period()) */
+static bool watched;      /* the service looked at the watch since the last pending_ms() */
+
+static uint16_t seen; /* log entries already looked at by pending_ms() */
+
+/* time of the service's timer started since the last look, -1 = none running */
+static int pending_ms(void)
+{
+	int ms = -1;
+	uint16_t n = fake_calls();
+	uint16_t i;
+
+	for (i = seen; i < n && i < FAKE_LOG_MAX; i++) {
+		const struct fake_call *c = fake_call_at(i);
+
+		if (strcmp(c->verb, "measure_watch_poll") == 0)
+			watched = true;
+		if (c->arg[0] != TMR_HDMI)
+			continue;
+		if (strcmp(c->verb, "k_timer_start") == 0)
+			ms = c->arg[1];
+		else if (strcmp(c->verb, "k_timer_stop") == 0)
+			ms = -1;
+	}
+	seen = n;
+	return ms;
+}
+
+/* RX_NOSIGNAL_MS of svc_hdmi.c: RXS_WAIT_CLK waits this long for the stable interrupt */
+#define T_WAIT_CLK_MS 2500
+/* RX_REARM_MAX and RX_POLL_MS of svc/svc_hdmi.c */
+#define T_STORM_REARMS  50u /* design:rx-rules storm guard: re-arms before the service polls */
+#define T_STORM_POLL_MS 2
+/* PWR_NOSIGNAL_MS (spec/power/pwr_timing.tsv nosignal): no signal this long -> power saving */
+#define T_NOSIG_MS 2300
+
+/*
+ * deliver one event, then fire the timer as long as the service keeps one running and is not
+ * waiting for the clock (its WAIT_CLK timer restarts the detector each T_WAIT_CLK_MS)
+ */
+static unsigned int pump(uint8_t ev)
+{
+	unsigned int events = 1;
+	int ms;
+
+	watched = false;
+	svc_hdmi_run(ev);
+	while ((ms = pending_ms()) >= 0 && ms < T_NOSIG_MS && events < T_MAX_EVENTS && !watched) {
+		fake_now = (uint16_t)(fake_now + ms);
+		svc_hdmi_run(EV_TIMER);
+		events++;
+	}
+	return events;
+}
+
+static void fill_timing(struct video_timing XDATA *t)
+{
+	memset(t, 0, sizeof(*t));
+	t->h_total = T_H_TOTAL;
+	t->v_total = T_V_TOTAL;
+	t->h_active = T_H_ACTIVE;
+	t->v_active = T_V_ACTIVE;
+	t->h_period = h_period;
+	t->v_period = T_V_TOTAL;
+}
+
+/* a pop that does not count (garbled: no H period) */
+static void fill_bad(struct video_timing XDATA *t)
+{
+	fill_timing(t);
+	t->h_period = 0u;
+}
+
+/* a counting pop on another timing */
+static void fill_other(struct video_timing XDATA *t)
+{
+	fill_timing(t);
+	t->v_total = T_V_OTHER;
+	t->v_period = T_V_OTHER;
+}
+
+static void fill_window(struct video_window XDATA *w)
+{
+	w->h_start = T_H_START;
+	w->h_end = T_H_START + T_H_ACTIVE - 1u;
+	w->v_start = T_V_START;
+	w->v_end = T_V_START + T_V_ACTIVE - 1u;
+}
+
+/* smallest detector count that gives the rate */
+static uint16_t count_of(uint16_t rate_100khz)
+{
+	uint16_t c;
+
+	for (c = 1u; c < 0xFFFFu; c++)
+		if (tmds_rate_100khz(c) == rate_100khz)
+			return c;
+	return 0u;
+}
+
+static uint16_t count_for_rate(void)
+{
+	return count_of(T_RATE_100KHZ);
+}
+
+/* an H period the lib takes as counting at the test rate (video_timing_counting()) */
+static void set_h_period(void)
+{
+	struct video_timing t;
+
+	h_period = 1u;
+	fill_timing(&t);
+	for (h_period = 1u; h_period < 0xFFFFu; h_period++) {
+		t.h_period = h_period;
+		if (video_timing_counting(&t, count_for_rate(), POP_CLK_TOL_SHIFT))
+			return;
+	}
+}
+
+static void script_source(uint16_t count)
+{
+	static const uint16_t mode[] = { MODE_RUN };
+	static const uint16_t one[] = { 1u };
+	static const uint16_t pwr[] = { 5u, STEP_DONE };
+	static const uint16_t lock[] = { 3u, 3u, STEP_DONE };
+	static const uint16_t signal[] = { HDMIRX_SIGNAL_HDMI };
+	static const uint16_t sync[] = { HDMIRX_SEEN_DATA | HDMIRX_SEEN_SYNCS };
+	static const uint16_t bpc[] = { 8u };
+	static const uint16_t lane[] = { T_LANE_COUNT };
+	const uint16_t cnt[] = { count };
+
+	fake_script("k_get_mode", mode, 1u);
+	fake_script("k_display_up", one, 1u);
+	fake_script("chip_pwr_up_step", pwr, 2u);
+	fake_script("hdmirx_clkdet_count", cnt, 1u);
+	fake_script("hdmirx_phy_lock_step", lock, 3u);
+	fake_script("hdmirx_mac_lane_count", lane, 1u);
+	fake_script("hdmirx_mac_signal", signal, 1u);
+	fake_script("hdmirx_mac_sync_seen", sync, 1u);
+	fake_script("hdmirx_mac_avi", one, 1u); /* data byte 1 stays 0: RGB */
+	fake_script("hdmirx_mac_colour_depth", bpc, 1u);
+	fake_script("measure_active_read", one, 1u);
+	fake_measure_read_fill = fill_timing;
+	fake_measure_active_fill = fill_window;
+}
+
+/* a and b are recorded, a before b */
+static bool before(const char *a, const char *b)
+{
+	int ia = fake_find(a, 0);
+	int ib = fake_find(b, 0);
+
+	return ia >= 0 && ib >= 0 && ia < ib;
+}
+
+/*
+ * key P02.AF.hs_inv / vs_inv (spec/seq/rx_mac_init.tsv step 32 note): the MAC set-up leaves the
+ * sync invert bits alone, so every measure_start needs its own hdmirx_mac_sync_invert call with
+ * the board values since the measure before. Return: the number of measures checked, -1 on a miss.
+ */
+static int invert_before_each_measure(void)
+{
+	int m, prev = -1, inv, n = 0;
+
+	for (m = fake_find("measure_start", 0); m >= 0;
+	     m = fake_find("measure_start", (uint16_t)(m + 1))) {
+		inv = fake_find("hdmirx_mac_sync_invert", (uint16_t)(prev + 1));
+		if (inv < 0 || inv > m || fake_call_at((uint16_t)inv)->arg[0] != RX_SYNC_INVERT_H ||
+		    fake_call_at((uint16_t)inv)->arg[1] != RX_SYNC_INVERT_V)
+			return -1;
+		prev = m;
+		n++;
+	}
+	return n;
+}
+
+static void test_normal_path(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	uint16_t count = count_for_rate();
+	int i;
+
+	fake_reset();
+	seen = 0u;
+	EXPECT(count != 0u, "a detector count gives %u x 100 kHz", T_RATE_100KHZ);
+	script_source(count);
+
+	pump(EV_START);
+	EXPECT(fake_count("board_hdmi_hpd") == 1u, "HPD raised once before the clock");
+	i = fake_find("chip_hdmi_irq_route", 0);
+	EXPECT(i >= 0 && fake_find("k_timer_start", (uint16_t)i) >= 0 &&
+		       fake_call_at((uint16_t)fake_find("k_timer_start", (uint16_t)i))->arg[1] ==
+			       T_HPD_LOW_MS,
+	       "HPD low time after the interrupt routing");
+	EXPECT(fake_find("hdmirx_phy_lock_begin", 0) == -1, "no PHY lock before a stable clock");
+
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+
+	EXPECT(before("chip_pwr_up_step", "hdmirx_phy_init"), "power group before the PHY");
+	EXPECT(before("hdmirx_phy_init", "hdmirx_mac_init"), "PHY before MAC");
+	EXPECT(before("hdmirx_clkdet_init", "chip_hdmi_irq_route"), "detector before the routing");
+	EXPECT(before("hdmirx_phy_term", "board_hdmi_hpd"), "terminations before HPD");
+	i = fake_find("hdmirx_phy_lock_begin", 0);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == tmds_band(T_RATE_100KHZ),
+	       "PHY lock with the band of the rate");
+	EXPECT(fake_count("hdmirx_phy_lock_step") == 3u, "lock steps until done");
+	EXPECT(before("hdmirx_phy_lock_step", "hdmirx_mac_input_restart"),
+	       "MAC restart after lock");
+	/* design:cdr-learning: a clean first lock costs nothing, no CDR learning cell is tried */
+	EXPECT(fake_count("hdmirx_phy_retrig_cell") == 0u &&
+		       fake_count("hdmirx_phy_retrig_step") == 0u,
+	       "no CDR learning on a clean lock");
+	i = fake_find("hdmirx_mac_lane_count", 0);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[1] == T_RATE_100KHZ,
+	       "lane count at the rate");
+	EXPECT(fake_count("hdmirx_mac_lane_count") == 4u, "clock lane and three data lanes");
+	EXPECT(before("hdmirx_mac_avi", "hdmirx_mac_video_out"), "AVI before video out");
+	i = fake_find("hdmirx_mac_video_out", 0);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == 1u, "video out on");
+	/* key P02.A7.de_only (rx_mac_verify #53): sync from DE once accepted, before the measure */
+	EXPECT(before("hdmirx_mac_video_out", "hdmirx_mac_de_only") &&
+		       before("hdmirx_mac_de_only", "measure_start"),
+	       "de_only after video out, before the measure");
+	i = fake_find("measure_start", 0);
+	EXPECT(i >= 0 && (fake_call_at((uint16_t)i)->arg[0] & MEASURE_SRC_PORT) ==
+				 MEASURE_SRC_HDMI_D1,
+	       "measure on port D1");
+	EXPECT(invert_before_each_measure() == 1, "sync invert bits set before the measure");
+	EXPECT(fake_count("measure_read") == 3u, "three equal measures, got %u",
+	       fake_count("measure_read"));
+	EXPECT(before("measure_read", "measure_active_start"), "active window after the measures");
+	i = fake_find("measure_active_read", 0);
+	EXPECT(i >= 0 && fake_find("measure_watch_start", (uint16_t)i) > i,
+	       "published: the on-line watch starts");
+	EXPECT(SVC_IN_HDMI.known, "published: the record holds a timing");
+	EXPECT(fake_find("hdmirx_mac_video_out",
+			 (uint16_t)(fake_find("hdmirx_mac_video_out", 0) + 1)) == -1,
+	       "video stays on");
+	i = fake_find("hdmirx_mac_signal", 0);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == 0u &&
+		       fake_count("hdmirx_mac_signal") == 1u,
+	       "HDMI flag at once: one signal call, not the final one");
+}
+
+/* AVI data byte 2 of the picture-aspect test (M1:M0 in bits 5:4) */
+static uint8_t avi_byte2;
+
+static void fill_avi(uint8_t XDATA *pb5)
+{
+	pb5[AVI_PIC_BYTE] = avi_byte2;
+}
+
+/*
+ * design:aspect: the published picture aspect is the AVI M1:M0 field (01 4:3, 10 16:9, 00 none,
+ * 11 kept for the policy to ignore); the active-format bits (3:0) do not change it
+ */
+static void test_pic_aspect(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t none[] = { HDMIRX_SIGNAL_NONE };
+	static const uint8_t byte2[] = { 0x10u, 0x2Au, 0x00u, 0x30u, 0x18u };
+	static const uint8_t pic[] = { POLICY_PIC_4_3, POLICY_PIC_16_9, POLICY_PIC_NONE,
+				       AVI_PIC_MASK, POLICY_PIC_4_3 };
+	uint8_t i;
+
+	for (i = 0u; i < sizeof(byte2); i++) {
+		fake_reset();
+		seen = 0u;
+		script_source(count_for_rate());
+		avi_byte2 = byte2[i];
+		fake_avi_fill = fill_avi;
+		pump(EV_START);
+		fake_script("k_tmds_take", stable, 2u);
+		pump(EV_IRQ);
+		EXPECT(fake_find("measure_watch_start", 0) >= 0, "AVI %02X: published", byte2[i]);
+		EXPECT(svc_in.pic_aspect == pic[i], "AVI byte 2 %02X: picture aspect %u, got %u",
+		       byte2[i], pic[i], svc_in.pic_aspect);
+	}
+	/* a DVI source after that HDMI one: no AVI, so none (not the bytes of the source before) */
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("hdmirx_mac_signal", none, 1u);
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	EXPECT(fake_find("measure_watch_start", 0) >= 0, "DVI after HDMI: published");
+	EXPECT(svc_in.pic_aspect == POLICY_PIC_NONE && svc_in.pixel_rep == POLICY_PIXEL_REP_NONE,
+	       "DVI after HDMI: picture aspect %u, repetition %u", svc_in.pic_aspect,
+	       svc_in.pixel_rep);
+}
+
+/*
+ * the published source polarity is the MAC's view of the stream's syncs (hdmirx_mac_sync_signs()),
+ * read at each publish (signs 0 = both low-going: the fake's default, so the read itself is
+ * checked too)
+ */
+static void test_src_polarity(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	uint16_t signs;
+
+	for (signs = 0u; signs <= (VIDEO_HSYNC_POSITIVE | VIDEO_VSYNC_POSITIVE); signs++) {
+		fake_reset();
+		seen = 0u;
+		script_source(count_for_rate());
+		fake_script("hdmirx_mac_sync_signs", &signs, 1u);
+		pump(EV_START);
+		fake_script("k_tmds_take", stable, 2u);
+		pump(EV_IRQ);
+		EXPECT(fake_find("measure_watch_start", 0) >= 0, "signs %u: published", signs);
+		EXPECT(svc_in.src_polarity == signs, "signs %u: source polarity %u", signs,
+		       svc_in.src_polarity);
+		EXPECT(fake_find("hdmirx_mac_sync_signs", 0) >= 0, "signs %u: read at the publish",
+		       signs);
+	}
+}
+
+static uint8_t avi_byte3;
+static uint8_t avi_byte4;
+
+static void fill_avi_range(uint8_t XDATA *pb5)
+{
+	pb5[AVI_QUANT_BYTE] = avi_byte3;
+	pb5[AVI_VIC_BYTE] = avi_byte4;
+}
+
+/*
+ * design:range: the published range is the AVI Q1:Q0 field when it says limited (01) or full (10),
+ * else the default of the VIC (CTA-861: 0 and 1 full, every other VIC limited); the other bits of
+ * byte 3 (colorimetry extension, IT content, scaling) do not change it; a DVI input is full
+ */
+static void test_range(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t none[] = { HDMIRX_SIGNAL_NONE };
+	static const uint8_t byte3[] = { 0x04u, 0x08u, 0x00u, 0x00u, 0x00u, 0x00u,
+					 0x0Cu, 0x88u, 0xF3u, 0x0Cu, 0x04u };
+	static const uint8_t byte4[] = { 0x00u, 0x10u, 0x00u, 0x01u, 0x10u, 0x04u,
+					 0x00u, 0x10u, 0x10u, 0x10u, 0x01u };
+	static const bool lim[] = { true,  false, false, false, true, true,
+				    false, false, true,  true,  true };
+	uint8_t i;
+
+	for (i = 0u; i < sizeof(byte3); i++) {
+		fake_reset();
+		seen = 0u;
+		script_source(count_for_rate());
+		avi_byte3 = byte3[i];
+		avi_byte4 = byte4[i];
+		fake_avi_fill = fill_avi_range;
+		pump(EV_START);
+		fake_script("k_tmds_take", stable, 2u);
+		pump(EV_IRQ);
+		EXPECT(fake_find("measure_watch_start", 0) >= 0, "AVI %02X %02X: published",
+		       byte3[i], byte4[i]);
+		EXPECT(svc_in.limited == lim[i], "AVI byte 3 %02X, VIC %u: limited %u, got %u",
+		       byte3[i], byte4[i], lim[i], svc_in.limited);
+	}
+	/* a DVI source after a limited HDMI one: full (not the bytes of the source before) */
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("hdmirx_mac_signal", none, 1u);
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	EXPECT(fake_find("measure_watch_start", 0) >= 0, "DVI after HDMI: published");
+	EXPECT(!svc_in.limited, "DVI after a limited HDMI source: full");
+}
+
+/*
+ * key P02.AF.dvi (spec/seq/rx_mac_verify.tsv): a DVI source (no HDMI flag) polls without the final
+ * flag until 130 ms, then one final call writes the DVI mode bit; the DVI path skips the packets
+ */
+static void test_dvi(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t none[] = { HDMIRX_SIGNAL_NONE };
+	uint16_t i;
+	uint16_t finals = 0u;
+	int last = -1;
+	int at;
+
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("hdmirx_mac_signal", none, 1u);
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+
+	for (i = 0u; i < fake_count("hdmirx_mac_signal"); i++) {
+		at = fake_find("hdmirx_mac_signal", (uint16_t)(last + 1));
+		if (at < 0)
+			break;
+		last = at;
+		finals = (uint16_t)(finals + fake_call_at((uint16_t)at)->arg[0]);
+	}
+	EXPECT(fake_count("hdmirx_mac_signal") == T_HDMI_POLLS,
+	       "the service polls the HDMI flag each poll period up to its time, %u calls",
+	       fake_count("hdmirx_mac_signal"));
+	EXPECT(finals == 1u && last >= 0 && fake_call_at((uint16_t)last)->arg[0] == 1u,
+	       "exactly one final call, the last one (finals %u)", finals);
+	EXPECT(fake_count("hdmirx_mac_avi") == 0u, "DVI: no AVI read");
+	at = fake_find("hdmirx_mac_video_out", 0);
+	EXPECT(at > last && fake_call_at((uint16_t)at)->arg[0] == 1u,
+	       "DVI: video out after the kind");
+	EXPECT(fake_find("measure_start", 0) > at, "DVI: the measure runs");
+}
+
+/*
+ * key P02.AF.dvi (spec/seq/rx_mac_verify.tsv steps 16a-16b): after a DVI source the link goes and
+ * an HDMI source comes; the service calls the detection restart before the first HDMI flag poll of
+ * the new source, and the new source takes the HDMI path. The bit write itself is the driver's
+ * (ip/hdmi_rx/mac.c), not checked here: the fake records the call only. Runs on the state
+ * test_dvi() leaves (DVI source published).
+ */
+static void test_dvi_to_hdmi(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+	uint16_t mark;
+	int restart;
+	int poll;
+
+	EXPECT(fake_count("hdmirx_mac_detect_restart") == 1u, "DVI source: one detection restart");
+
+	mark = fake_calls();
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	EXPECT(fake_find("hdmirx_mac_detect_restart", mark) == -1 &&
+		       fake_find("hdmirx_mac_signal", mark) == -1,
+	       "loss: no detection without a link");
+
+	mark = fake_calls();
+	script_source(count_for_rate());
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	restart = fake_find("hdmirx_mac_detect_restart", mark);
+	poll = fake_find("hdmirx_mac_signal", mark);
+	EXPECT(restart >= 0 && poll > restart,
+	       "swap: detection restart before the first HDMI flag poll (%d, %d)", restart, poll);
+	EXPECT(poll >= 0 && fake_call_at((uint16_t)poll)->arg[0] == 0u &&
+		       fake_find("hdmirx_mac_signal", (uint16_t)(poll + 1)) == -1,
+	       "swap: HDMI flag at once, one signal call, not the final one");
+	EXPECT(fake_find("hdmirx_mac_avi", mark) > poll, "swap: the HDMI path reads the AVI");
+}
+
+static void test_loss(void)
+{
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+	const uint16_t back[] = { count_for_rate() };
+	uint16_t mark = fake_calls();
+	int i;
+
+	/* the count is still inside its window: false alarm */
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	EXPECT(fake_find("hdmirx_clkdet_init", mark) == -1, "false alarm: no detector restart");
+	i = fake_find("hdmirx_clkdet_watch", mark);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == CLKDET_WATCH_UNSTABLE,
+	       "false alarm: unstable watch armed again");
+
+	mark = fake_calls();
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	i = fake_find("hdmirx_mac_video_out", mark);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == 0u, "loss: video out off");
+	EXPECT(fake_find("hdmirx_clkdet_init", mark) > i, "loss: detector restarted");
+	i = fake_find("hdmirx_clkdet_watch", mark);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == CLKDET_WATCH_STABLE,
+	       "loss: watch for a stable clock again");
+	EXPECT(fake_find("k_int0_arm", mark) > i, "loss: INT0 armed again");
+	EXPECT(!SVC_IN_HDMI.known && SVC_IN_HDMI.t.v_total == T_V_TOTAL,
+	       "loss: the record holds no timing (V total %u kept)", SVC_IN_HDMI.t.v_total);
+	i = fake_count("hdmirx_clkdet_init");
+	fake_now = (uint16_t)(fake_now + T_WAIT_CLK_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_count("hdmirx_clkdet_init") == (uint16_t)(i + 1),
+	       "no stable clock in WAIT_CLK: detector restarted");
+	EXPECT(fake_find("hdmirx_phy_lock_begin", mark) == -1, "loss: no lock without a clock");
+
+	/* the clock is back but no interrupt comes: the WAIT_CLK timer takes the count */
+	fake_script("hdmirx_clkdet_count", back, 1u);
+	fake_now = (uint16_t)(fake_now + T_WAIT_CLK_MS);
+	svc_hdmi_run(EV_TIMER);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_find("hdmirx_phy_lock_begin", mark) >= 0,
+	       "count in a band without the interrupt: PHY lock begins");
+}
+
+/* service svc got event ev after the mark */
+static bool posted_to(uint8_t svc, uint8_t ev, uint16_t mark)
+{
+	uint16_t i;
+
+	for (i = mark; i < fake_calls() && i < FAKE_LOG_MAX; i++) {
+		const struct fake_call *c = fake_call_at(i);
+
+		if (strcmp(c->verb, "k_post") == 0 && c->arg[0] == svc && c->arg[1] == ev)
+			return true;
+	}
+	return false;
+}
+
+/* ms of the newest TMR_HDMI start after the mark, -1 = none */
+static int timer_ms_since(uint16_t mark)
+{
+	int ms = -1;
+	uint16_t i;
+
+	for (i = mark; i < fake_calls() && i < FAKE_LOG_MAX; i++) {
+		const struct fake_call *c = fake_call_at(i);
+
+		if (strcmp(c->verb, "k_timer_start") == 0 && c->arg[0] == TMR_HDMI)
+			ms = c->arg[1];
+	}
+	return ms;
+}
+
+/*
+ * A source the handler cannot name keeps INT0 low: each re-arm brings the interrupt back. The storm
+ * guard must leave RXS_WAIT_CLK polling, not asleep on the interrupt-driven wait
+ */
+static void test_storm(void)
+{
+	static const uint16_t none[] = { 0u };
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	uint16_t mark;
+	uint8_t n;
+
+	test_normal_path();
+	fake_script("hdmirx_clkdet_count", none, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	svc_hdmi_run(EV_IRQ);
+	fake_script("k_tmds_take", none, 1u);
+	for (n = 0u; n < T_STORM_REARMS; n++)
+		svc_hdmi_run(EV_IRQ);
+	fake_forget();
+	mark = 0u;
+	svc_hdmi_run(EV_IRQ);
+	EXPECT(fake_find("hdmirx_mac_irq_ack", mark) >= 0, "unknown source: MAC pending cleared");
+	EXPECT(fake_find("k_int0_arm", mark) == -1, "storm: INT0 stays off");
+	EXPECT(timer_ms_since(mark) == T_STORM_POLL_MS, "storm: the clock wait polls, got %d ms",
+	       timer_ms_since(mark));
+}
+
+/*
+ * M2 power (spec/power/power.md P1-P4): a loss, PWR_NOSIGNAL_MS without a clock -> power saving
+ * once, then a stable clock wakes the panel and the lock goes on; ends locked as before
+ */
+static void test_power(void)
+{
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+	const uint16_t back[] = { count_for_rate() };
+	uint16_t mark = fake_calls();
+	uint16_t t_loss;
+
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	t_loss = fake_now;
+	EXPECT(posted_to(SVC_LED, EV_RUN, mark), "loss: LED searching");
+	EXPECT(timer_ms_since(mark) == T_NOSIG_MS,
+	       "loss: the first clock wait ends at the no-signal time");
+	EXPECT(!posted_to(SVC_PANEL, EV_PNL_SAVE, mark), "no power saving at the loss");
+
+	mark = fake_calls();
+	fake_now = (uint16_t)(t_loss + T_NOSIG_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_SAVE, mark), "no signal %u ms: power saving",
+	       T_NOSIG_MS);
+	EXPECT(posted_to(SVC_LED, EV_LED_SAVE, mark), "power saving: red LED");
+	EXPECT(fake_find("hdmirx_clkdet_init", mark) == -1,
+	       "the detector restart keeps its own period");
+	EXPECT(timer_ms_since(mark) == T_WAIT_CLK_MS - T_NOSIG_MS, "the rest of the clock wait");
+
+	mark = fake_calls();
+	fake_now = (uint16_t)(t_loss + T_WAIT_CLK_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_count("hdmirx_clkdet_init") > 0u && fake_find("hdmirx_clkdet_init", mark) >= 0,
+	       "no clock at the full wait: detector restarted");
+	(void)pending_ms();
+	fake_now = (uint16_t)(fake_now + T_WAIT_CLK_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(!posted_to(SVC_PANEL, EV_PNL_SAVE, mark), "power saving asked once");
+
+	mark = fake_calls();
+	fake_script("hdmirx_clkdet_count", back, 1u);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_WAKE, mark), "a stable clock wakes the panel");
+	EXPECT(fake_find("hdmirx_phy_lock_begin", mark) >= 0, "wake: the PHY lock goes on");
+	EXPECT(fake_find("measure_watch_start", mark) >= 0, "wake: locked again");
+
+	mark = fake_calls();
+	svc_hdmi_run(EV_DISP_ARMED);
+	EXPECT(posted_to(SVC_LED, EV_LED_ACTIVE, mark), "picture on: LED active");
+}
+
+/* SVC_DISP got this event after the mark */
+static bool posted(uint8_t ev, uint16_t mark)
+{
+	uint16_t i;
+
+	for (i = mark; i < fake_calls() && i < FAKE_LOG_MAX; i++) {
+		const struct fake_call *c = fake_call_at(i);
+
+		if (strcmp(c->verb, "k_post") == 0 && c->arg[0] == SVC_DISP && c->arg[1] == ev)
+			return true;
+	}
+	return false;
+}
+
+/* calls after the mark that write the link or the display path (the glitch class allows none) */
+static uint16_t link_writes(uint16_t mark)
+{
+	static const char *const prefix[] = {
+		"hdmirx_phy",           "board_hdmi_hpd",     "dpll_", "scaler_",
+		"hdmirx_mac_video_out", "hdmirx_clkdet_init", NULL
+	};
+	uint16_t n = 0u;
+	uint16_t i;
+	uint8_t p;
+
+	for (i = mark; i < fake_calls() && i < FAKE_LOG_MAX; i++) {
+		const char *v = fake_call_at(i)->verb;
+
+		if (strcmp(v, "scaler_faults") == 0 || strcmp(v, "scaler_watchdog_tripped") == 0)
+			continue;
+		for (p = 0u; prefix[p]; p++)
+			if (strncmp(v, prefix[p], strlen(prefix[p])) == 0)
+				n++;
+	}
+	return n;
+}
+
+/* the normal path from a fresh fake to RXS_LOCKED with the watch running */
+static void bring_up(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+}
+
+/* n watch looks of the service, each one after its own timer */
+static void look(uint8_t n, void (*fill)(struct video_timing XDATA *t))
+{
+	static const uint16_t pop[] = { MEASURE_WATCH_POP };
+	int ms;
+
+	fake_measure_watch_fill = fill;
+	fake_script("measure_watch_poll", pop, 1u);
+	while (n--) {
+		ms = pending_ms();
+		fake_now = (uint16_t)(fake_now + (ms > 0 ? ms : 1));
+		svc_hdmi_run(EV_TIMER);
+	}
+}
+
+/*
+ * design:link-watch DVI look (spec/seq/rx_pkt_watch.tsv step 13): a shown DVI source changes to
+ * HDMI with no clock loss. The look reads the HDMI flag only (no packet-watch clears); the flag up
+ * parks the picture (trigger (f)) and holds it parked, and at GLITCH_ESCALATE_MS the format is
+ * verified again: the detection restart comes before the HDMI flag poll, the HDMI path follows.
+ */
+static void test_dvi_to_hdmi_no_loss(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t none[] = { HDMIRX_SIGNAL_NONE };
+	static const uint16_t hdmi[] = { HDMIRX_SIGNAL_HDMI };
+	static const uint16_t up[] = { 1u };
+	uint16_t mark;
+	uint16_t start;
+	uint8_t i;
+	int restart;
+	int poll;
+
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("hdmirx_mac_signal", none, 1u);
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	svc_hdmi_run(EV_DISP_ARMED);
+	mark = fake_calls();
+	for (i = 0u; i < 3u; i++) {
+		fake_now = (uint16_t)(fake_now + PKT_WATCH_MS);
+		look(1u, fill_timing);
+	}
+	EXPECT(fake_count("hdmirx_mac_hdmi_flag") == 3u,
+	       "DVI shown: one HDMI flag read per PKT_WATCH_MS, %u reads",
+	       fake_count("hdmirx_mac_hdmi_flag"));
+	EXPECT(fake_find("hdmirx_mac_packet_watch", mark) == -1 &&
+		       fake_find("hdmirx_mac_avi", mark) == -1,
+	       "DVI look: no packet-watch clears, no AVI read");
+	EXPECT(!posted(EV_IN_GLITCH, mark), "DVI look, flag low: the picture stays");
+	EXPECT(!posted(EV_IN_AVMUTE, mark) && !svc_in.avmute, "DVI look: no AV mute");
+
+	fake_script("hdmirx_mac_hdmi_flag", up, 1u);
+	fake_now = (uint16_t)(fake_now + PKT_WATCH_MS);
+	look(1u, fill_timing);
+	EXPECT(posted(EV_IN_GLITCH, mark), "HDMI flag up in DVI: EV_IN_GLITCH");
+	start = fake_now;
+	look(1u, fill_timing);
+	EXPECT(!posted(EV_IN_RESUME, mark), "flag still up: no return on the held timing");
+	fake_now = (uint16_t)(start + T_ESCALATE_MS - T_LOOK_MS);
+	mark = fake_calls();
+	look(1u, fill_timing);
+	EXPECT(posted(EV_IN_LOST, mark) && !posted(EV_IN_RESUME, mark),
+	       "GLITCH_ESCALATE_MS with the flag up: EV_IN_LOST, the format again");
+
+	fake_script("hdmirx_mac_signal", hdmi, 1u);
+	(void)pending_ms(); /* forget the escalation look's watch poll */
+	pump(EV_TIMER);
+	restart = fake_find("hdmirx_mac_detect_restart", mark);
+	poll = fake_find("hdmirx_mac_signal", mark);
+	EXPECT(restart >= 0 && poll > restart,
+	       "re-verify: detection restart before the HDMI flag poll (%d, %d)", restart, poll);
+	EXPECT(poll >= 0 && fake_call_at((uint16_t)poll)->arg[0] == 0u,
+	       "re-verify: HDMI flag at once, not the final call");
+	EXPECT(fake_find("hdmirx_mac_avi", mark) > poll, "re-verify: the HDMI path reads the AVI");
+	EXPECT(fake_find("hdmirx_phy_lock_begin", mark) == -1, "re-verify: no PHY lock");
+}
+
+static void test_glitch(void)
+{
+	uint16_t mark;
+
+	bring_up();
+	mark = fake_calls();
+	look(1u, fill_bad);
+	EXPECT(posted(EV_IN_GLITCH, mark), "bad pop: EV_IN_GLITCH");
+	look(1u, fill_bad);
+	EXPECT(!posted(EV_IN_RESUME, mark), "no return on a bad pop");
+	look(1u, fill_timing); /* 30 Hz: N_ok = GLITCH_NOK_SLOW_FRAMES = 1 */
+	EXPECT(posted(EV_IN_RESUME, mark), "a pop on the held timing: EV_IN_RESUME");
+	EXPECT(link_writes(mark) == 0u, "glitch and return: no PHY / HPD / DPLL / scaler write");
+	EXPECT(!posted(EV_IN_LOST, mark), "glitch: no loss path");
+}
+
+/*
+ * an on-line range bit before EV_DISP_ARMED is set-up history (svc_disp's
+ * tune judges it); it becomes the baseline, and only a new bit after the arm is the range trigger
+ */
+static void test_range_before_arm(void)
+{
+	static const uint16_t v[] = { MEASURE_RANGE_V };
+	static const uint16_t vh[] = { MEASURE_RANGE_V | MEASURE_RANGE_H };
+	uint16_t mark;
+
+	bring_up();
+	mark = fake_calls();
+	fake_script("measure_range_flags", v, 1u);
+	look(1u, fill_timing);
+	EXPECT(fake_find("measure_range_flags", mark) >= 0,
+	       "the range flags are read before the arm");
+	EXPECT(!posted(EV_IN_GLITCH, mark), "range bit before EV_DISP_ARMED: no glitch");
+	svc_hdmi_run(EV_DISP_ARMED);
+	fake_script("measure_range_flags", v, 1u);
+	look(1u, fill_timing);
+	EXPECT(!posted(EV_IN_GLITCH, mark),
+	       "shown, the bit seen before the arm: baseline, no glitch");
+	fake_script("measure_range_flags", vh, 1u);
+	look(1u, fill_timing);
+	EXPECT(posted(EV_IN_GLITCH, mark), "shown, a new range bit: EV_IN_GLITCH");
+}
+
+/* one packet-watch look (PKT_WATCH_MS later) with the AV mute flag @mute of the source */
+static void pkt_look(uint16_t mute)
+{
+	const uint16_t bits[] = { mute ? HDMIRX_PKT_AVMUTE : 0u }; /* XOR with HDMI, AVI, GCP */
+
+	fake_script("hdmirx_mac_packet_watch", bits, 1u);
+	fake_now = (uint16_t)(fake_now + PKT_WATCH_MS);
+	look(1u, fill_timing);
+}
+
+/*
+ * The source AV mute stays in svc_in.avmute over a glitch park / resume (no new EV_IN_AVMUTE
+ * at the return: svc_disp shows the returning picture black from that state), ends after
+ * AVMUTE_CLEAR_CHECKS clear looks, and a loss forgets it
+ */
+static void test_avmute_kept(void)
+{
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+	static const uint16_t none[] = { 0u };
+	uint16_t mark;
+
+	bring_up();
+	fake_script("hdmirx_mac_avi", none, 1u); /* no AVI in the windows: no format trigger */
+	svc_hdmi_run(EV_DISP_ARMED);
+	mark = fake_calls();
+	pkt_look(1u);
+	EXPECT(posted(EV_IN_AVMUTE, mark) && svc_in.avmute,
+	       "AV mute seen: EV_IN_AVMUTE, avmute on");
+	look(1u, fill_bad);
+	EXPECT(posted(EV_IN_GLITCH, mark), "bad pop: EV_IN_GLITCH");
+	look(1u, fill_timing);
+	EXPECT(posted(EV_IN_RESUME, mark), "a pop on the held timing: EV_IN_RESUME");
+	EXPECT(svc_in.avmute, "AV mute kept over the park / resume");
+	svc_hdmi_run(EV_DISP_ARMED);
+	mark = fake_calls();
+	pkt_look(1u);
+	EXPECT(!posted(EV_IN_AVMUTE, mark) && svc_in.avmute,
+	       "still muted after the return: no event");
+	pkt_look(0u);
+	EXPECT(!posted(EV_IN_AVMUTE, mark), "one clear look: mute stays");
+	pkt_look(0u);
+	EXPECT(posted(EV_IN_AVMUTE, mark) && !svc_in.avmute,
+	       "AVMUTE_CLEAR_CHECKS clear: mute ends");
+	pkt_look(1u);
+	EXPECT(svc_in.avmute, "AV mute again");
+	mark = fake_calls();
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	EXPECT(posted(EV_IN_LOST, mark) && !svc_in.avmute, "a loss forgets the AV mute");
+}
+
+static void test_escalate(void)
+{
+	uint16_t mark;
+	uint16_t start;
+
+	bring_up();
+	mark = fake_calls();
+	look(1u, fill_bad);
+	start = fake_now; /* the log keeps FAKE_LOG_MAX calls: jump instead of 200 looks */
+	/* look() adds the look period before the look */
+	fake_now = (uint16_t)(start + T_ESCALATE_MS - 2u * T_LOOK_MS);
+	look(1u, fill_bad);
+	EXPECT(!posted(EV_IN_LOST, mark), "no escalation before GLITCH_ESCALATE_MS");
+	fake_now = (uint16_t)(start + T_ESCALATE_MS - T_LOOK_MS);
+	look(1u, fill_bad);
+	EXPECT(posted(EV_IN_LOST, mark), "bad pops for GLITCH_ESCALATE_MS: EV_IN_LOST");
+	svc_hdmi_run(EV_TIMER); /* RXS_MEASURE from its first sub-step */
+	EXPECT(fake_find("measure_start", mark) >= 0, "escalation: the timing is measured again");
+	EXPECT(fake_find("hdmirx_phy_lock_begin", mark) == -1, "escalation: no PHY lock");
+}
+
+/* measures and pops of the 1545-line mode, one line of jitter */
+#define JITTER_N 6u
+static const uint16_t jitter_v[JITTER_N] = { 1546u, 1545u, 1544u, 1545u, 1545u, 1545u };
+static uint8_t jitter_i;
+
+static void fill_jitter(struct video_timing XDATA *t)
+{
+	fill_timing(t);
+	t->v_total = jitter_v[jitter_i % JITTER_N];
+	jitter_i++;
+}
+
+/*
+ * the source goes off right after a pop that ended the glitch: no pop comes any more, the receiver
+ * must not stay in RXS_LOCKED, and the no-signal time counts from the first glitch
+ */
+static void test_no_result(void)
+{
+	static const uint16_t none[] = { MEASURE_WATCH_NONE };
+	uint16_t start;
+	uint16_t left;
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	look(1u, fill_bad);
+	start = fake_now;
+	look(1u, fill_timing);
+	EXPECT(posted(EV_IN_RESUME, 0u), "the last pop ends the glitch");
+	fake_forget();
+	seen = 0u;
+	fake_script("measure_watch_poll", none, 1u);
+	fake_now = (uint16_t)(fake_now + MEASURE_WAIT_MS - T_LOOK_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(!posted(EV_IN_GLITCH, 0u), "no pop inside the bound of one result: nothing");
+	fake_now = (uint16_t)(fake_now + T_LOOK_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(posted(EV_IN_GLITCH, 0u), "no pop for MEASURE_WAIT_MS: glitch");
+	fake_now = (uint16_t)(fake_now + T_ESCALATE_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(posted(EV_IN_LOST, 0u), "still no pop: the input is lost");
+	left = (uint16_t)(start + T_NOSIG_MS - fake_now);
+	EXPECT(left < T_NOSIG_MS, "test times: the no-signal time is not over yet");
+	fake_now = (uint16_t)(fake_now + left - 1u);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(!posted_to(SVC_PANEL, EV_PNL_SAVE, 0u), "no power saving before the time");
+	fake_now = (uint16_t)(fake_now + 1u);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_SAVE, 0u), "power saving counts from the first glitch");
+}
+
+/* the plan's timing is the stable (exact) V total; jittered pops stay on the held timing */
+static void test_jitter(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	uint16_t mark;
+
+	fake_reset();
+	seen = 0u;
+	jitter_i = 0u;
+	script_source(count_for_rate());
+	fake_measure_read_fill = fill_jitter;
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	EXPECT(fake_count("measure_read") == 6u, "jitter restarts the count, got %u",
+	       fake_count("measure_read"));
+	EXPECT(svc_in.t.v_total == T_V_TOTAL, "published V total %u, want %u", svc_in.t.v_total,
+	       T_V_TOTAL);
+	mark = fake_calls();
+	jitter_i = 0u;
+	look(6u, fill_jitter);
+	EXPECT(!posted(EV_IN_GLITCH, mark), "pops one line off: no glitch");
+	EXPECT(!posted(EV_IN_LOST, mark), "pops one line off: no timing change");
+}
+
+/* an input whose results never repeat: V total alternates on every read */
+static uint8_t unsettled_i;
+
+static void fill_unsettled(struct video_timing XDATA *t)
+{
+	fill_timing(t);
+	t->v_total = (uint16_t)(T_V_TOTAL + (unsettled_i & 1u));
+	unsettled_i++;
+}
+
+/*
+ * MEAS_SETTLE_MS (bench1/DIAG-N60.md design gap): results that never settle end in the measure
+ * fail (E_MEAS, the loss path) inside the settle window plus one poll, not in RXS_MEASURE forever
+ */
+static void test_unsettled(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	uint16_t start;
+	uint16_t i;
+	bool lost = false;
+
+	fake_reset();
+	seen = 0u;
+	unsettled_i = 0u;
+	script_source(count_for_rate());
+	fake_measure_read_fill = fill_unsettled;
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_IRQ);
+	start = fake_now;
+	for (i = 0u; i < (MEAS_SETTLE_MS + T_WAIT_CLK_MS) / T_LOOK_MS && !lost; i++) {
+		fake_forget();
+		seen = 0u;
+		fake_now = (uint16_t)(fake_now + T_LOOK_MS);
+		svc_hdmi_run(EV_TIMER);
+		lost = fake_find("hdmirx_clkdet_init", 0u) >= 0;
+	}
+	EXPECT(lost, "unsettled results: the measure fail (loss path) comes");
+	EXPECT((uint16_t)(fake_now - start) <= MEAS_SETTLE_MS + T_HDMI_STEPS_MS,
+	       "measure fail after %u ms, want <= %u", (unsigned int)(uint16_t)(fake_now - start),
+	       (unsigned int)(MEAS_SETTLE_MS + T_HDMI_STEPS_MS));
+	EXPECT((uint16_t)(fake_now - start) >= MEAS_SETTLE_MS, "no fail before the settle window");
+	EXPECT(posted(EV_IN_LOST, 0u), "measure fail: EV_IN_LOST");
+	EXPECT(!posted(EV_IN_TIMING, 0u), "unsettled: nothing published");
+}
+
+/*
+ * design:interlace (spec/video/interlace.md D3, D6, R1): the fields of an interlaced input read N
+ * and N + 1 lines; with bob (POLICY_BOB) and the MAC's field latch set after every clear the
+ * measure settles on the shorter field and publishes it as SVC_FIELD_MAC. Without bob no latch is
+ * touched (the alternating totals stay unsettled: test_unsettled). In a POLICY_BOB 0 build the
+ * bob half of the checks runs in a bob tree.
+ */
+static void test_interlace(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t one[] = { 1u };
+	uint16_t mark;
+
+	fake_reset();
+	seen = 0u;
+	unsettled_i = 0u;
+	script_source(count_for_rate());
+	fake_measure_read_fill = fill_unsettled;
+	fake_script("hdmirx_mac_field_toggled", one, 1u);
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	if (!POLICY_BOB) {
+		EXPECT(fake_find("hdmirx_mac_field_toggled", 0u) < 0, "no bob: a field latch read");
+		EXPECT(fake_find("hdmirx_mac_field_clear", 0u) < 0,
+		       "no bob: a field latch cleared");
+		return;
+	}
+	EXPECT(posted(EV_IN_TIMING, 0u), "interlaced: nothing published");
+	EXPECT(svc_in.field == SVC_FIELD_MAC, "interlaced: field %u, want MAC", svc_in.field);
+	EXPECT(svc_in.t.v_total == T_V_TOTAL, "interlaced: V total %u, want the shorter field %u",
+	       svc_in.t.v_total, T_V_TOTAL);
+	EXPECT(before("hdmirx_mac_field_clear", "measure_read"), "first pop read without a clear");
+	EXPECT(fake_count("hdmirx_mac_field_clear") >= fake_count("measure_read"),
+	       "a pop without its clear: %u clears, %u pops", fake_count("hdmirx_mac_field_clear"),
+	       fake_count("measure_read"));
+	/* shown: the watch sees both fields (N, N + 1) and keeps the picture */
+	mark = fake_calls();
+	unsettled_i = 0u;
+	look(6u, fill_unsettled);
+	EXPECT(!posted(EV_IN_GLITCH, mark), "interlaced shown: N / N + 1 fields glitch");
+	EXPECT(!posted(EV_IN_LOST, mark), "interlaced shown: N / N + 1 fields lost");
+}
+
+/*
+ * one stray latch on a progressive input (the first pop says interlaced, the next ones not):
+ * the count restarts and the input is published progressive (design:interlace)
+ */
+/* RX_SAME_NEEDED of svc/svc_hdmi.c: equal measures before the timing is published */
+#define T_SAME_NEEDED 3u
+
+static void test_interlace_stray(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t stray[] = { 1u, 0u };
+
+	if (!POLICY_BOB)
+		return;
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("hdmirx_mac_field_toggled", stray, 2u);
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	EXPECT(posted(EV_IN_TIMING, 0u), "stray latch: nothing published");
+	EXPECT(svc_in.field == SVC_FIELD_NONE, "stray latch: field %u, want NONE", svc_in.field);
+	EXPECT(fake_count("measure_read") == T_SAME_NEEDED + 1u,
+	       "stray latch: %u pops, want the count restarted once (%u)",
+	       fake_count("measure_read"), (unsigned int)(T_SAME_NEEDED + 1u));
+}
+
+static void test_timing_change(void)
+{
+	uint16_t mark;
+
+	bring_up();
+	mark = fake_calls();
+	look(1u, fill_other);
+	EXPECT(posted(EV_IN_GLITCH, mark), "one pop on another timing: parked as a glitch");
+	EXPECT(!posted(EV_IN_LOST, mark), "one pop on another timing is no change yet");
+	look(2u, fill_other); /* POP_AGREE = 3 agreeing pops */
+	EXPECT(posted(EV_IN_LOST, mark), "three agreeing pops: EV_IN_LOST, measure again");
+	svc_hdmi_run(EV_TIMER); /* RXS_MEASURE from its first sub-step */
+	EXPECT(fake_find("measure_start", mark) >= 0, "timing change: measure_start again");
+	EXPECT(invert_before_each_measure() >= 2,
+	       "timing change: sync invert bits set again before the new measure");
+	EXPECT(fake_find("hdmirx_phy_lock_begin", mark) == -1, "timing change: no PHY lock");
+}
+
+static void test_rate_change(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	const uint16_t other[] = { count_of(T_RATE2_100KHZ) };
+	uint16_t mark;
+	int i;
+
+	bring_up();
+	mark = fake_calls();
+	fake_script("hdmirx_clkdet_count", other, 1u);
+	look(1u, fill_timing);
+	EXPECT(posted(EV_IN_LOST, mark), "count out of the window: loss path");
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	EXPECT(fake_count("hdmirx_phy_lock_begin") == 2u, "rate change: one band row (lock begin)");
+	i = fake_find("hdmirx_phy_lock_begin", mark);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == tmds_band(T_RATE2_100KHZ),
+	       "rate change: the band of the new rate");
+}
+
+/* a rate change onto the analog-CDR path: one lock begin (the whole row once) on that row */
+static void test_rate_change_analog(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	const uint16_t other[] = { count_of(T_RATE3_100KHZ) };
+	uint16_t mark;
+	int i;
+
+	bring_up();
+	mark = fake_calls();
+	fake_script("hdmirx_clkdet_count", other, 1u);
+	look(1u, fill_timing);
+	EXPECT(posted(EV_IN_LOST, mark), "analog: count out of the window: loss path");
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	EXPECT(fake_count("hdmirx_phy_lock_begin") == 2u,
+	       "analog: the whole row once (lock begin)");
+	i = fake_find("hdmirx_phy_lock_begin", mark);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == tmds_band(T_RATE3_100KHZ),
+	       "analog: the row of the new rate");
+	EXPECT(tmds_band(T_RATE3_100KHZ) >= RXPHY_ROW_ANALOG_FIRST &&
+		       tmds_band(T_RATE3_100KHZ) < CHIP_TMDS_BANDS,
+	       "analog: the row is on the analog-CDR path");
+}
+
+/* index of the last kept call of a verb before an index, -1 when there is none */
+static int last_before(const char *verb, int end)
+{
+	int i, found = -1;
+
+	for (i = 0; i < end; i++) {
+		i = fake_find(verb, (uint16_t)i);
+		if (i < 0 || i >= end)
+			break;
+		found = i;
+	}
+	return found;
+}
+
+/* rx_watch_off() just before the lock begin at index @i: watch NONE, then a taken IRQ bit dropped
+ */
+static bool watch_off_before(int i)
+{
+	int w = last_before("hdmirx_clkdet_watch", i);
+	const struct fake_call *t = fake_call_at((uint16_t)(w + 1));
+
+	/* the take right after the watch: a later poll-path take does not count */
+	return w >= 0 && fake_call_at((uint16_t)w)->arg[0] == CLKDET_WATCH_NONE && t &&
+	       strcmp(t->verb, "k_tmds_take") == 0;
+}
+
+/* one link-quality window of looks, each one a proxy sample; @flags: the CED flag reads */
+static void lq_window_of(const uint16_t *flags, uint8_t n)
+{
+	uint8_t i;
+
+	fake_script("hdmirx_mac_ced_flags", flags, n);
+	for (i = 0u; i < LQ_WINDOW_MS / LQ_POLL_MS; i++) {
+		fake_now = (uint16_t)(fake_now + LQ_POLL_MS);
+		look(1u, fill_timing);
+	}
+}
+
+/* proxy BAD in two windows after INIT: level 2 = park, PHY of the same band, EV_IN_SHOW */
+static void test_level2(void)
+{
+	static const uint16_t clean[] = { 0u };
+	static const uint16_t bad[T_BAD_READS] = {
+		HDMIRX_CED_FLAG_CH0, 0u, HDMIRX_CED_FLAG_CH0, 0u, HDMIRX_CED_FLAG_CH0, 0u, 0u
+	};
+	int i;
+	uint8_t w;
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	EXPECT(fake_count("hdmirx_mac_ced_start") == 1u, "ACTIVE entry: CED counting set up once");
+	for (w = 0u; w + LQ_BAD_WINDOWS < LQ_INIT_S; w++)
+		lq_window_of(clean, 1u);
+	fake_forget();
+	seen = 0u;
+	lq_window_of(bad, T_BAD_READS);
+	EXPECT(!posted(EV_IN_QUIET, 0u), "one bad window: no level 2");
+	lq_window_of(bad, T_BAD_READS);
+	EXPECT(posted(EV_IN_QUIET, 0u), "two bad proxy windows after INIT: EV_IN_QUIET");
+	i = fake_find("hdmirx_phy_lock_begin", 0u);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == tmds_band(T_RATE_100KHZ),
+	       "level 2: the PHY of the same band again");
+	/* review 2026-12-13 defect 1: no armed unstable watch while procedure F counts the VCO */
+	EXPECT(i >= 0 && watch_off_before(i), "level 2: watch NONE and the IRQ bit dropped first");
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[1] == count_for_rate(),
+	       "level 2: procedure F gets the stable detector count");
+	(void)pending_ms(); /* the last look is seen: pump() runs to the next watch look */
+	pump(EV_TIMER);
+	/* design:cdr-learning, design:readapt-timing: the lock after a level 2 searches the grid */
+	EXPECT(fake_count("hdmirx_phy_retrig_cell") != 0u, "level 2: CDR learning search, %u cells",
+	       fake_count("hdmirx_phy_retrig_cell"));
+	EXPECT(posted(EV_IN_SHOW, 0u), "level 2 on the same timing: EV_IN_SHOW");
+	EXPECT(!posted(EV_IN_TIMING, 0u) && !posted(EV_IN_LOST, 0u),
+	       "level 2: no new plan, no loss");
+}
+
+/* lane counts of one lane check: clock lane, then the three data lanes */
+#define T_LANE_BAD    (T_LANE_COUNT / 2u) /* far outside tmds_lane_ok() */
+#define T_CHECK_READS 4u
+#define T_BAD_ALWAYS  0xFFu /* script_analog(): every lane check bad */
+
+static uint8_t bad_checks; /* lane checks left with the data lanes off the clock (0xFF: all) */
+static bool check_bad;     /* the data lanes of this lane check are off the clock */
+
+/* the clock lane is read first in a lane check (rx_verify_lanes()) */
+static uint16_t lane_fill(uint8_t lane)
+{
+	if (lane == HDMIRX_LANE_CLOCK) {
+		check_bad = bad_checks != 0u;
+		if (bad_checks != 0u && bad_checks != T_BAD_ALWAYS)
+			bad_checks--;
+		return T_LANE_COUNT;
+	}
+	return check_bad ? T_LANE_BAD : T_LANE_COUNT;
+}
+
+/* the source on the analog-CDR path; @bad lane checks with the data lanes off the clock */
+static void script_analog(uint8_t bad)
+{
+	static const uint16_t one[] = { 1u };
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("hdmirx_phy_on_analog", one, 1u);
+	bad_checks = bad;
+	fake_lane_count_fill = lane_fill;
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+}
+
+/*
+ * analog-CDR lane miss (f7d5893): RX_CDR_RECHECKS re-checks, then a relock of the row (procedure
+ * F again) with the detector watch off and a taken IRQ bit dropped (review 2026-12-13, defect 2)
+ */
+static void test_cdr_relock(void)
+{
+	int i;
+
+	script_analog(T_CDR_RECHECKS + 1u);
+	EXPECT(fake_count("hdmirx_phy_lock_begin") == 2u, "analog lane miss: one relock, %u locks",
+	       fake_count("hdmirx_phy_lock_begin"));
+	EXPECT(fake_count("hdmirx_mac_lane_count") == (T_CDR_RECHECKS + 2u) * T_CHECK_READS,
+	       "analog lane miss: re-checks before the relock, then one clean check");
+	i = fake_find("hdmirx_phy_lock_begin",
+		      (uint16_t)(fake_find("hdmirx_phy_lock_begin", 0) + 1));
+	EXPECT(i >= 0 && watch_off_before(i), "relock: watch NONE and the IRQ bit dropped first");
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[1] == count_for_rate(),
+	       "relock: procedure F gets the stable detector count");
+	i = fake_find("hdmirx_mac_video_out", 0);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == 1u, "relock: video out on");
+}
+
+/* kept calls of a verb before an index */
+static uint16_t count_before(const char *verb, int end)
+{
+	uint16_t n = 0u;
+	int i = -1;
+
+	while ((i = fake_find(verb, (uint16_t)(i + 1))) >= 0 && i < end)
+		n++;
+	return n;
+}
+
+/* lanes off the clock on every check: all re-checks and relocks, then the design:cdr-learning loss
+ */
+static void test_cdr_relock_bound(void)
+{
+	int loss;
+
+	script_analog(T_BAD_ALWAYS);
+	loss = fake_find("hdmirx_mac_video_out", 0); /* rx_lost(): video out off */
+	EXPECT(loss >= 0 && fake_call_at((uint16_t)loss)->arg[0] == 0u,
+	       "analog lane miss: lost in the end");
+	EXPECT(count_before("hdmirx_phy_lock_begin", loss) == 1u + T_CDR_RELOCKS,
+	       "analog lane miss: %u relocks before the loss, got %u locks", T_CDR_RELOCKS,
+	       count_before("hdmirx_phy_lock_begin", loss));
+	EXPECT(count_before("hdmirx_mac_lane_count", loss) ==
+		       (1u + T_CDR_RECHECKS + T_CDR_RELOCKS) * T_CHECK_READS,
+	       "analog lane miss: lane checks within the bound, got %u",
+	       count_before("hdmirx_mac_lane_count", loss));
+}
+
+/* QUAL test gaps (M1b close review logic.md gap 4, qual/RESULT.md): RXS_OOR and the stale count */
+#define T_RATE_OOR_100KHZ 3500u /* 350 MHz: above the top band row (review L1 refusal) */
+#define T_COUNT_WAIT_MS   20u   /* RX_COUNT_WAIT_MS of svc/svc_hdmi.c */
+#define T_STALE_STEPS_MAX 40u   /* timer steps the stale-count test allows */
+#define T_RA_WAIT_MS      3u    /* a scripted level-1 step wait */
+
+/* the newest TMR_HDMI call after the mark is a stop (the state waits for an interrupt only) */
+static bool timer_stopped_since(uint16_t mark)
+{
+	bool stopped = false;
+	uint16_t i;
+
+	for (i = mark; i < fake_calls() && i < FAKE_LOG_MAX; i++) {
+		const struct fake_call *c = fake_call_at(i);
+
+		if (c->arg[0] != TMR_HDMI)
+			continue;
+		if (strcmp(c->verb, "k_timer_stop") == 0)
+			stopped = true;
+		else if (strcmp(c->verb, "k_timer_start") == 0)
+			stopped = false;
+	}
+	return stopped;
+}
+
+/* argument 0 of the newest call of a verb after the mark, -1 when there is none */
+static int last_arg0(const char *verb, uint16_t mark)
+{
+	int i = fake_find(verb, mark), last = -1;
+
+	while (i >= 0) {
+		last = fake_call_at((uint16_t)i)->arg[0];
+		i = fake_find(verb, (uint16_t)(i + 1));
+	}
+	return last;
+}
+
+/* a source at 350 MHz up to the stable interrupt: RXS_PHY finds no band row, RXS_OOR */
+static uint16_t oor_source(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	uint16_t count = count_of(T_RATE_OOR_100KHZ);
+
+	fake_reset();
+	seen = 0u;
+	script_source(count);
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	return count;
+}
+
+/*
+ * rx_oor(E_RATE) (gap 4): a rate outside every band row stays out of M1b: video off, EV_IN_LOST,
+ * the tracking window of the count and an unstable watch, no timer; the detector is not restarted.
+ * A count inside the window is a false alarm; a count outside it is the loss, and the next stable
+ * clock in a band row locks.
+ */
+static void test_oor_rate(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	uint16_t count = oor_source();
+	const uint16_t back[] = { count_for_rate() };
+	uint16_t mark;
+	int i;
+
+	EXPECT(count != 0u && tmds_band(T_RATE_OOR_100KHZ) == TMDS_BAND_NONE,
+	       "OOR: %u x 100 kHz has a count and no band row", T_RATE_OOR_100KHZ);
+	EXPECT(fake_st[ST_RX_ERR] == E_RATE, "OOR: state trail E_RATE, got %u", fake_st[ST_RX_ERR]);
+	EXPECT(fake_find("hdmirx_phy_lock_begin", 0) == -1, "OOR: no PHY lock");
+	EXPECT(posted(EV_IN_LOST, 0u), "OOR: EV_IN_LOST to the display");
+	EXPECT(last_arg0("hdmirx_mac_video_out", 0u) == 0, "OOR: video out off");
+	i = fake_find("hdmirx_clkdet_window", 0);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == tmds_window_lo(count) &&
+		       fake_call_at((uint16_t)i)->arg[1] == tmds_window_hi(count),
+	       "OOR: the tracking window of the count");
+	EXPECT(last_arg0("hdmirx_clkdet_watch", 0u) == CLKDET_WATCH_UNSTABLE,
+	       "OOR: unstable watch");
+	EXPECT(fake_count("hdmirx_clkdet_init") == 1u, "OOR: the detector is not restarted");
+	EXPECT(timer_stopped_since(0u), "OOR: no timer, the interrupt wakes it");
+
+	/* without the storm guard the RXS_OOR timer step does nothing */
+	mark = fake_calls();
+	fake_now = (uint16_t)(fake_now + T_STORM_POLL_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_find("hdmirx_clkdet_count", mark) == -1 &&
+		       fake_find("k_timer_start", mark) == -1,
+	       "OOR: a stray timer event reads nothing, starts nothing");
+
+	mark = fake_calls();
+	fake_script("k_tmds_take", unstable, 2u);
+	svc_hdmi_run(EV_IRQ);
+	EXPECT(fake_find("hdmirx_mac_video_out", mark) == -1 &&
+		       last_arg0("hdmirx_clkdet_watch", mark) == CLKDET_WATCH_UNSTABLE,
+	       "OOR: count still in its window: false alarm, unstable watch again");
+
+	mark = fake_calls();
+	fake_script("hdmirx_clkdet_count", back, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	svc_hdmi_run(EV_IRQ);
+	EXPECT(fake_find("hdmirx_clkdet_init", mark) >= 0, "OOR left: detector restarted");
+	EXPECT(last_arg0("hdmirx_clkdet_watch", mark) == CLKDET_WATCH_STABLE,
+	       "OOR left: watch for a stable clock");
+	EXPECT(fake_st[ST_RX_ERR] == E_OK, "OOR left: state trail E_OK, got %u",
+	       fake_st[ST_RX_ERR]);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	i = fake_find("hdmirx_phy_lock_begin", mark);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == tmds_band(T_RATE_100KHZ),
+	       "OOR left: the band of the new rate locks");
+}
+
+/*
+ * rx_phy_begin() E_RX_STALE (gap 4): a stable interrupt but no count ready within
+ * RX_COUNT_WAIT_MS is a loss (detector restart, stable watch), never a lock
+ */
+static void test_rx_stale(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t none[] = { 0u };
+	uint16_t t0, mark, loss_ms = 0u;
+	uint8_t n;
+
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("hdmirx_clkdet_count", none, 1u);
+	pump(EV_START);
+	mark = fake_calls();
+	fake_script("k_tmds_take", stable, 2u);
+	svc_hdmi_run(EV_IRQ);
+	t0 = fake_now;
+	for (n = 0u; n < T_STALE_STEPS_MAX && fake_find("hdmirx_clkdet_init", mark) < 0; n++) {
+		fake_now = (uint16_t)(fake_now + 1u);
+		svc_hdmi_run(EV_TIMER);
+		loss_ms = (uint16_t)(fake_now - t0);
+	}
+	EXPECT(fake_find("hdmirx_clkdet_init", mark) >= 0, "stale count: loss path");
+	EXPECT(loss_ms == T_COUNT_WAIT_MS, "stale count: loss at %u ms, got %u", T_COUNT_WAIT_MS,
+	       loss_ms);
+	EXPECT(fake_st[ST_RX_ERR] == E_RX_STALE, "stale count: state trail E_RX_STALE, got %u",
+	       fake_st[ST_RX_ERR]);
+	EXPECT(fake_find("hdmirx_phy_lock_begin", 0) == -1, "stale count: no PHY lock");
+	EXPECT(posted(EV_IN_LOST, mark), "stale count: EV_IN_LOST");
+	EXPECT(last_arg0("hdmirx_clkdet_watch", mark) == CLKDET_WATCH_STABLE,
+	       "stale count: watch for a stable clock again");
+}
+
+/*
+ * rx_st_watch_poll() (QUAL qual-b no-test list): RXS_OOR in the storm guard polls the count; inside
+ * the window it stays, 0 (no count ready, ip/hdmi_rx/clkdet.h) is no loss, outside it is the loss
+ */
+static void test_oor_storm(void)
+{
+	static const uint16_t none[] = { 0u };
+	const uint16_t back[] = { count_for_rate() };
+	uint16_t mark;
+	uint8_t n;
+
+	(void)oor_source();
+	fake_script("k_tmds_take", none, 1u);
+	for (n = 0u; n <= T_STORM_REARMS; n++)
+		svc_hdmi_run(EV_IRQ);
+	mark = fake_calls();
+	EXPECT(timer_ms_since(0u) == T_STORM_POLL_MS, "OOR storm: polls every %d ms, got %d",
+	       T_STORM_POLL_MS, timer_ms_since(0u));
+
+	fake_now = (uint16_t)(fake_now + T_STORM_POLL_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_find("hdmirx_clkdet_count", mark) >= 0, "OOR storm: the poll reads the count");
+	EXPECT(fake_find("hdmirx_mac_video_out", mark) == -1 &&
+		       timer_ms_since(mark) == T_STORM_POLL_MS,
+	       "OOR storm: count in its window: stays, next poll");
+
+	mark = fake_calls();
+	fake_script("hdmirx_clkdet_count", none, 1u);
+	fake_now = (uint16_t)(fake_now + T_STORM_POLL_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_find("hdmirx_clkdet_init", mark) == -1 &&
+		       timer_ms_since(mark) == T_STORM_POLL_MS,
+	       "OOR storm: no count ready is no loss");
+
+	mark = fake_calls();
+	fake_script("hdmirx_clkdet_count", back, 1u);
+	fake_now = (uint16_t)(fake_now + T_STORM_POLL_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_find("hdmirx_clkdet_init", mark) >= 0 &&
+		       last_arg0("hdmirx_clkdet_watch", mark) == CLKDET_WATCH_STABLE,
+	       "OOR storm: count out of its window: loss, stable watch");
+}
+
+/* a shown picture with link-quality counting on, INIT windows clean up to the BAD threshold */
+static void lq_shown(void)
+{
+	static const uint16_t clean[] = { 0u };
+	uint8_t w;
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	for (w = 0u; w + LQ_BAD_WINDOWS < LQ_INIT_S; w++)
+		lq_window_of(clean, 1u);
+	fake_forget();
+	seen = 0u;
+}
+
+/*
+ * after lq_shown(): the level-2 limiter is kept over a start and over the tests (static state; an
+ * earlier test may have tried a level 2 within LQ_TRY_GAP_S), so a test that needs a level 2, or
+ * needs one to stay out for its own reason, first clears it: the remaining windows clean make
+ * LQ_INIT_S clean windows, which end in CLEAN (lib/link_quality.c lq_action() clears the limiter)
+ */
+static void lq_clear_limiter(void)
+{
+	static const uint16_t clean[] = { 0u };
+	uint8_t w;
+
+	EXPECT(LQ_INIT_S >= LQ_CLEAN_SPAN_S, "INIT windows reach the clean span");
+	for (w = 0u; w < LQ_BAD_WINDOWS; w++)
+		lq_window_of(clean, 1u);
+	fake_forget();
+	seen = 0u;
+}
+
+/*
+ * svc_hdmi_lq_hold() (LAB sweep park, design:lab-sweep): off -> stays off; on -> the windows keep
+ * reading the counts but the class takes no action until svc_hdmi_lq_start() (EV_DISP_ARMED)
+ */
+static void test_lq_hold(void)
+{
+	static const uint16_t bad[T_BAD_READS] = {
+		HDMIRX_CED_FLAG_CH0, 0u, HDMIRX_CED_FLAG_CH0, 0u, HDMIRX_CED_FLAG_CH0, 0u, 0u
+	};
+	static const uint16_t clean[] = { 0u };
+	uint8_t w;
+
+	bring_up();
+	svc_hdmi_lq_hold();
+	fake_forget();
+	seen = 0u;
+	lq_window_of(clean, 1u);
+	EXPECT(fake_count("hdmirx_mac_bed_errors") == 0u, "hold while off: counting stays off");
+
+	lq_shown();
+	lq_clear_limiter(); /* a level 2 below can only stay out by the hold */
+	svc_hdmi_lq_hold();
+	for (w = 0u; w < LQ_BAD_WINDOWS + 1u; w++)
+		lq_window_of(bad, T_BAD_READS);
+	EXPECT(fake_count("hdmirx_mac_bed_errors") == LQ_BAD_WINDOWS + 1u,
+	       "hold: every window still reads the counts, got %u",
+	       fake_count("hdmirx_mac_bed_errors"));
+	EXPECT(!posted(EV_IN_QUIET, 0u) && fake_find("hdmirx_phy_lock_begin", 0) == -1,
+	       "hold: bad windows take no level 2");
+	EXPECT(fake_count("hdmirx_phy_readapt_step") == 0u, "hold: no level 1 either");
+
+	/* start: the class runs again; after INIT a bad window is MARGINAL, two are BAD */
+	svc_hdmi_run(EV_DISP_ARMED);
+	for (w = 0u; w + LQ_BAD_WINDOWS < LQ_INIT_S; w++)
+		lq_window_of(clean, 1u);
+	lq_clear_limiter();
+	lq_window_of(bad, T_BAD_READS);
+	/* MARGINAL takes level 1 only with LQ_LEVEL1_ENABLE (0 until LAB L2 gives its threshold) */
+	EXPECT(fake_count("hdmirx_phy_readapt_step") == (LQ_LEVEL1_ENABLE ? 1u : 0u) &&
+		       !posted(EV_IN_QUIET, 0u),
+	       "start after hold: one bad window is MARGINAL, no level 2");
+	lq_window_of(bad, T_BAD_READS);
+	EXPECT(posted(EV_IN_QUIET, 0u), "start after hold: two bad windows take level 2 again");
+}
+
+/*
+ * the stuck CH0 flag (reference build link-quality step, open fact P-REF-6): a re-arm that
+ * clears the flag restarts the count, LQ_PROXY_REARM_MAX re-arms in a row with the flag still set
+ * turn the proxy off for the span (no more re-arms, no level 2), the next monitor start turns it
+ * on again. The DEBUG writer of HR2 clear_trial is not host-linked: emu2 lqcheck judges the byte.
+ */
+static void test_lq_stuck(void)
+{
+	/* reads in pairs (sample, after the re-arm): stuck 1, 2, cleared, stuck 1, 2, 3 = off */
+	static const uint16_t once[T_STUCK_READS] = { HDMIRX_CED_FLAG_CH0,
+						      HDMIRX_CED_FLAG_CH0,
+						      HDMIRX_CED_FLAG_CH0,
+						      HDMIRX_CED_FLAG_CH0,
+						      HDMIRX_CED_FLAG_CH0,
+						      0u,
+						      HDMIRX_CED_FLAG_CH0,
+						      HDMIRX_CED_FLAG_CH0,
+						      HDMIRX_CED_FLAG_CH0,
+						      HDMIRX_CED_FLAG_CH0,
+						      HDMIRX_CED_FLAG_CH0,
+						      HDMIRX_CED_FLAG_CH0,
+						      0u };
+	static const uint16_t stuck[] = { HDMIRX_CED_FLAG_CH0 };
+	uint8_t w;
+
+	EXPECT(LQ_PROXY_REARM_MAX == 3u, "the script counts 3 re-arms in a row");
+	lq_shown();
+	lq_clear_limiter();
+	lq_window_of(once, T_STUCK_READS);
+	EXPECT(fake_count("hdmirx_mac_ced_rearm") == 2u * LQ_PROXY_REARM_MAX,
+	       "a clearing re-arm restarts the count: 6 re-arms, got %u",
+	       fake_count("hdmirx_mac_ced_rearm"));
+	fake_forget();
+	for (w = 0u; w < LQ_BAD_WINDOWS + 1u; w++)
+		lq_window_of(stuck, 1u);
+	EXPECT(fake_count("hdmirx_mac_ced_rearm") == 0u, "proxy off: a set flag re-arms no more");
+	EXPECT(!posted(EV_IN_QUIET, 0u) && fake_find("hdmirx_phy_lock_begin", 0) == -1,
+	       "proxy off: the stuck flag takes no level 2");
+
+	svc_hdmi_run(EV_DISP_ARMED);
+	fake_forget();
+	lq_window_of(stuck, 1u);
+	EXPECT(fake_count("hdmirx_mac_ced_rearm") == LQ_PROXY_REARM_MAX,
+	       "monitor start: the proxy is on again, off after %u re-arms, got %u",
+	       LQ_PROXY_REARM_MAX, fake_count("hdmirx_mac_ced_rearm"));
+}
+
+/*
+ * svc_hdmi_lq_level1() (LAB C5 39 force, test L2b) and lq_readapt(): one step now, a request that
+ * meets a running level 1 is dropped, the feed takes the next step after its wait;
+ * svc_hdmi_lq_stop() closes an open level-1 window
+ */
+static void test_lq_level1(void)
+{
+	static const uint16_t ra[] = { T_RA_WAIT_MS, STEP_DONE };
+
+	lq_shown();
+	fake_script("hdmirx_phy_readapt_step", ra, 2u);
+	svc_hdmi_lq_level1();
+	EXPECT(fake_count("hdmirx_phy_readapt_step") == 1u, "level 1: one step at once");
+	svc_hdmi_lq_level1();
+	EXPECT(fake_count("hdmirx_phy_readapt_step") == 1u, "level 1 running: request dropped");
+	fake_now = (uint16_t)(fake_now + T_RA_WAIT_MS - 1u);
+	(void)svc_hdmi_lq_feed();
+	EXPECT(fake_count("hdmirx_phy_readapt_step") == 1u, "level 1: no step before its wait");
+	fake_now = (uint16_t)(fake_now + 1u);
+	(void)svc_hdmi_lq_feed();
+	EXPECT(fake_count("hdmirx_phy_readapt_step") == 2u, "level 1: next step after its wait");
+	svc_hdmi_lq_level1();
+	EXPECT(fake_count("hdmirx_phy_readapt_step") == 3u, "level 1 done: a new request runs");
+
+	fake_script("hdmirx_phy_readapt_step", ra, 2u);
+	svc_hdmi_lq_level1();
+	svc_hdmi_lq_stop();
+	EXPECT(fake_count("hdmirx_phy_readapt_step") == 5u, "stop: the open level-1 window closed");
+	svc_hdmi_lq_stop();
+	EXPECT(fake_count("hdmirx_phy_readapt_step") == 5u, "stop again: nothing open");
+}
+
+/* smallest HR2 bit length of the score map */
+static uint8_t map_min(void)
+{
+	uint8_t i, v, min = UINT8_MAX;
+
+	for (i = 0u; i < LEARN_CELLS; i++) {
+		v = svc_hdmi_learn_hr2((uint8_t)(HR2_SCORE_MAP + i));
+		if (v < min)
+			min = v;
+	}
+	return min;
+}
+
+/*
+ * svc_hdmi_learn_hr2() (design:cdr-learning HR2 export; the DEBUG writer is not host-linked): a
+ * clean link-up is a cache miss, a level-2 search fills the map and the cache, the next link-up
+ * of the same rate row is a cache hit; offsets that are no learning field read LEARN_HR2_NONE (0)
+ */
+static void test_learn_hr2(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+	static const uint16_t bad[T_BAD_READS] = {
+		HDMIRX_CED_FLAG_CH0, 0u, HDMIRX_CED_FLAG_CH0, 0u, HDMIRX_CED_FLAG_CH0, 0u, 0u
+	};
+	const uint16_t back[] = { count_for_rate() };
+	uint8_t row = tmds_band(T_RATE_100KHZ);
+	/* the counters run since boot (only the cache is emptied at EV_START): steps of them */
+	uint8_t misses = svc_hdmi_learn_hr2(HR2_CACHE_MISSES);
+	uint8_t hits = svc_hdmi_learn_hr2(HR2_CACHE_HITS);
+
+	EXPECT(misses < UINT8_MAX && hits < UINT8_MAX, "counters below saturation");
+	lq_shown();
+	EXPECT(svc_hdmi_learn_hr2(HR2_LEARN_STATE) == HR2_LEARN_IDLE, "link-up: learning idle");
+	EXPECT(svc_hdmi_learn_hr2(HR2_CACHE_MISSES) == misses + 1u &&
+		       svc_hdmi_learn_hr2(HR2_CACHE_HITS) == hits,
+	       "link-up: one cache miss, no hit");
+	EXPECT(svc_hdmi_learn_hr2(HR2_CACHE_ENTRIES) == 0u, "link-up: cache empty");
+	EXPECT(svc_hdmi_learn_hr2(HR2_LEARN_ROW) == row, "link-up: row of the lock");
+
+	lq_clear_limiter();
+	lq_window_of(bad, T_BAD_READS);
+	lq_window_of(bad, T_BAD_READS);
+	(void)pending_ms();
+	pump(EV_TIMER);
+	EXPECT(fake_count("hdmirx_phy_retrig_cell") != 0u, "level 2: the search ran");
+	EXPECT(svc_hdmi_learn_hr2(HR2_LEARN_STATE) == HR2_LEARN_DONE, "search: state done, got %u",
+	       svc_hdmi_learn_hr2(HR2_LEARN_STATE));
+	EXPECT(svc_hdmi_learn_hr2(HR2_CACHE_ENTRIES) == 1u, "search: the pick cached");
+	EXPECT(svc_hdmi_learn_hr2(HR2_LEARN_SCORE) == map_min(),
+	       "search: the pick score is the best of the map");
+	EXPECT(map_min() <= LEARN_SCORE_BITS, "search: map in bit lengths");
+
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	fake_script("hdmirx_clkdet_count", back, 1u);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	EXPECT(svc_hdmi_learn_hr2(HR2_CACHE_HITS) == hits + 1u, "relock: one cache hit, %u -> %u",
+	       hits, svc_hdmi_learn_hr2(HR2_CACHE_HITS));
+	EXPECT(svc_hdmi_learn_hr2(HR2_LEARN_STATE) == HR2_LEARN_CACHED, "relock: cached cell");
+
+	EXPECT(svc_hdmi_learn_hr2(HR2_SCORE_MAP + LEARN_CELLS) == 0u &&
+		       svc_hdmi_learn_hr2(HR2_BAD_POLARITY) == 0u,
+	       "no learning field: LEARN_HR2_NONE");
+}
+
+#if SILMA_DP
+/*
+ * spec/dp/README.md "Input select": while the DP input holds the receive path the locked receiver
+ * keeps only its clock check (no watch poll, no glitch on what the measure would see, no escalation
+ * of a running glitch), its timing stays, a shown picture parks once; back on HDMI the watch starts
+ * again on the held timing: a picture that stayed shown returns from its park (KEEP), else
+ * RXS_LOCKED unarmed (BACK); a measure waits at its start while the path is DP
+ */
+static void test_path_dp(void)
+{
+	const uint16_t far[] = { (uint16_t)(count_for_rate() * 2u) };
+	uint16_t mark;
+
+	/* not shown (no display arm): the look only waits */
+	bring_up();
+	t_path = SVC_PATH_DP;
+	mark = fake_calls();
+	look(5u, fill_other);
+	EXPECT(fake_find("measure_watch_poll", mark) == -1, "path DP: no watch poll");
+	EXPECT(fake_find("hdmirx_clkdet_count", mark) >= 0, "path DP: the clock check stays");
+	EXPECT(!posted(EV_IN_GLITCH, mark) && !posted(EV_IN_LOST, mark) &&
+		       !posted(EV_IN_QUIET, mark),
+	       "path DP, not shown: no glitch, loss or level-2 step");
+	t_path = SVC_PATH_BACK;
+	mark = fake_calls();
+	look(1u, fill_timing);
+	EXPECT(fake_find("measure_watch_start", mark) >= 0, "path back: the watch starts again");
+	EXPECT(!posted(EV_IN_TIMING, mark) && !posted(EV_IN_LOST, mark),
+	       "path back: no new publish on the same timing");
+	mark = fake_calls();
+	look(2u, fill_timing);
+	EXPECT(fake_find("measure_watch_poll", mark) >= 0 && !posted(EV_IN_GLITCH, mark),
+	       "path back: the look runs again, the held timing is no glitch");
+	look(1u, fill_bad);
+	EXPECT(posted(EV_IN_GLITCH, mark), "path back: a bad pop parks again");
+
+	/* shown: parked once at the path DP, back by the glitch class when it stayed shown */
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	t_path = SVC_PATH_DP;
+	mark = fake_calls();
+	look(5u, fill_other);
+	EXPECT(posted(EV_IN_GLITCH, mark) && !posted(EV_IN_LOST, mark),
+	       "path DP, shown: the picture parks, no loss");
+	EXPECT(fake_find("measure_watch_poll", mark) == -1, "path DP, shown: no watch poll");
+	fake_now = (uint16_t)(fake_now + 2u * T_ESCALATE_MS);
+	look(1u, fill_other);
+	EXPECT(!posted(EV_IN_LOST, mark), "path DP: the park does not escalate");
+	t_path = SVC_PATH_KEEP;
+	look(1u, fill_timing);
+	EXPECT(!posted(EV_IN_RESUME, mark), "path kept: no return before a pop");
+	look(1u, fill_timing); /* 30 Hz: N_ok = 1 */
+	EXPECT(posted(EV_IN_RESUME, mark) && !posted(EV_IN_LOST, mark),
+	       "path kept: the parked picture returns (EV_IN_RESUME)");
+	svc_hdmi_run(EV_DISP_ARMED);
+	t_path = SVC_PATH_DP;
+	look(1u, fill_timing);
+	t_path = SVC_PATH_BACK;
+	mark = fake_calls();
+	look(1u, fill_timing);
+	look(3u, fill_timing);
+	EXPECT(!posted(EV_IN_RESUME, mark) && !posted(EV_IN_GLITCH, mark),
+	       "path back after a moved feed: RXS_LOCKED, no return of its own");
+
+	/* a glitch while the path goes DP and the feed moves: no escalation then, RXS_LOCKED back
+	 */
+	bring_up();
+	mark = fake_calls();
+	look(1u, fill_bad);
+	EXPECT(posted(EV_IN_GLITCH, mark), "bad pop: EV_IN_GLITCH");
+	t_path = SVC_PATH_DP;
+	look(2u, fill_bad);
+	fake_now = (uint16_t)(fake_now + 2u * T_ESCALATE_MS);
+	look(2u, fill_bad);
+	EXPECT(!posted(EV_IN_LOST, mark), "path DP: the glitch does not escalate");
+	t_path = SVC_PATH_BACK;
+	look(1u, fill_timing);
+	mark = fake_calls();
+	look(3u, fill_timing);
+	EXPECT(!posted(EV_IN_LOST, mark) && !posted(EV_IN_GLITCH, mark),
+	       "path back from a glitch: RXS_LOCKED on the held timing");
+
+	/* the clock leaving its window while the path is DP: the loss path as before */
+	t_path = SVC_PATH_DP;
+	mark = fake_calls();
+	fake_script("hdmirx_clkdet_count", far, 1u);
+	look(1u, fill_timing);
+	EXPECT(posted(EV_IN_LOST, mark), "path DP: a clock out of its window is the loss");
+	t_path = SVC_PATH_HDMI;
+
+	/* a measure (timing change) waits while the path is DP */
+	bring_up();
+	look(1u, fill_other);
+	look(2u, fill_other);
+	t_path = SVC_PATH_DP;
+	mark = fake_calls();
+	svc_hdmi_run(EV_TIMER);
+	svc_hdmi_run(EV_TIMER);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_find("measure_start", mark) == -1, "path DP: no measure_start");
+	t_path = SVC_PATH_BACK;
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_find("measure_start", mark) >= 0, "path back: the measure starts");
+	t_path = SVC_PATH_HDMI;
+}
+
+/*
+ * spec/dp/README.md "Input select" grace: while the input service refuses the park
+ * (svc_input_hdmi_park() 0) a shown picture stays at the DP path and the look waits; back on HDMI
+ * (KEEP) the watch starts again and the input service's EV_DISP_ARMED arms it again; once the
+ * park is granted it parks and returns as before
+ */
+static void test_path_grace(void)
+{
+	uint16_t mark;
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	t_path = SVC_PATH_DP;
+	t_park = 0u; /* inside the grace */
+	mark = fake_calls();
+	look(5u, fill_other);
+	EXPECT(!posted(EV_IN_GLITCH, mark) && !posted(EV_IN_LOST, mark),
+	       "path DP in the grace, shown: no park, no loss");
+	EXPECT(fake_find("measure_watch_poll", mark) == -1, "path DP in the grace: no watch poll");
+	EXPECT(svc_hdmi_glitch_is_shown(), "path DP in the grace: still shown");
+	t_path = SVC_PATH_KEEP;
+	mark = fake_calls();
+	look(1u, fill_timing);
+	EXPECT(fake_find("measure_watch_start", mark) >= 0,
+	       "kept after a grace: the watch restarts");
+	svc_hdmi_run(EV_DISP_ARMED); /* svc_input_hdmi_path() posts it with this KEEP */
+	EXPECT(svc_hdmi_glitch_is_shown(), "kept after a grace: armed again");
+	look(3u, fill_timing);
+	EXPECT(!posted(EV_IN_GLITCH, mark) && !posted(EV_IN_RESUME, mark) &&
+		       !posted(EV_IN_TIMING, mark),
+	       "kept after a grace: no park, no return, no publish");
+	look(1u, fill_bad);
+	EXPECT(posted(EV_IN_GLITCH, mark), "kept after a grace: a bad pop parks");
+
+	/* the grace ends: the picture parks then */
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	t_path = SVC_PATH_DP;
+	t_park = 0u;
+	mark = fake_calls();
+	look(3u, fill_other);
+	t_park = 1u;
+	look(1u, fill_other);
+	EXPECT(posted(EV_IN_GLITCH, mark) && !svc_hdmi_glitch_is_shown(),
+	       "past the grace: the picture parks");
+	t_path = SVC_PATH_KEEP;
+	look(2u, fill_timing);
+	EXPECT(posted(EV_IN_RESUME, mark), "kept after the park: the picture returns");
+	t_path = SVC_PATH_HDMI;
+}
+#endif
+
+int main(void)
+{
+	set_h_period();
+	test_normal_path();
+	test_dvi();
+	test_dvi_to_hdmi();
+	test_power();
+	test_loss();
+	test_storm();
+	test_glitch();
+	test_range_before_arm();
+	test_dvi_to_hdmi_no_loss();
+	test_avmute_kept();
+	test_escalate();
+	test_no_result();
+	test_jitter();
+	test_unsettled();
+	test_interlace();
+	test_interlace_stray();
+	test_timing_change();
+	test_rate_change();
+	test_rate_change_analog();
+	test_level2();
+	test_cdr_relock();
+	test_cdr_relock_bound();
+	test_oor_rate();
+	test_rx_stale();
+	test_oor_storm();
+	test_lq_hold();
+	test_lq_stuck();
+	test_lq_level1();
+	test_learn_hr2();
+	test_pic_aspect();
+	test_src_polarity();
+	test_range();
+#if SILMA_DP
+	test_path_dp();
+	test_path_grace();
+#endif
+	return expect_summary(SILMA_DP ? "svc_hdmi_dp" : "svc_hdmi");
+}

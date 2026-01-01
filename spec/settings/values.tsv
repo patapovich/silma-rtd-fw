@@ -1,0 +1,24 @@
+# Saved settings (spec/settings/README.md): one row per value, index = byte of the record payload (0-23, never reused:
+# a retired value keeps its index as 'reserved'). min / max / default in the value's own unit; save = yes: a change from
+# the OSD / keys is saved (SL.SOURCE), no: live only. ddc = the MCCS VCP code that reads / sets the same value (spec/ddcci/vcp.tsv), - = none.
+# tools/gen_settings.py makes lib/settings_values.h (index, range and default tables); a duplicate index or name, a
+# default outside min..max or an index above 23 is a build error.
+index	name	min	max	default	save	ddc	unit	source
+0	brightness	0	100	100	yes	0x10	percent of the backlight range (0 = lowest steady duty, not off: BLD.CURVE)	(default 100 = steady on, the duty of every image before M3: spec/backlight.md; no PWM until a user change)
+1	contrast	0	100	50	yes	0x12	percent; 50 = unity gain (no change of the picture)	(the colour pipeline that applies it is BL-118; stored and reported until then)
+2	orientation	0	3	0	yes	-	0, 90, 180, 270 degrees (enum osd_orient)	(Amendment 3 of the OSD handoff: orientation is a setting)
+3	colour	0	3	1	yes	-	preset: 0 Neutral, 1 Warm, 2 Cool, 3 sRGB (spec/osd/menu.tsv order)	(default = the menu example 'Warm'; the pipeline is BL-118)
+4	input	0	0	0	yes	-	input index of the board (pcb800869: 0 = HDMI, the only enabled input)	(one input on this board; Type-C is M4)
+5	power_saving	0	1	1	yes	-	1 = on (panel off without a signal), 0 = off	(as M2 today: on)
+6	osd_position	0	8	5	yes	-	preset 0..8 = top-left, top, top-right, left, centre, right, bottom-left, bottom, bottom-right	(spec/osd/style.tsv osd_position = right)
+7	quick_with_menu	0	1	0	yes	-	1 = the quick card follows osd_position	(spec/osd/style.tsv quick_with_menu)
+8	osd_blend	0	1	1	yes	-	1 = panel colour blended (style.tsv blend_opacity), 0 = opaque	(the DEBUG C5 0D default after boot)
+9	picture_edit	0	1	1	yes	-	1 = compact card while a picture value is edited, 0 = full page	(USER Amendment 15 of the OSD handoff: Compact)
+10	signal_info	0	1	1	yes	-	1 = the signal card after a new lock or mode (spec/osd/menu.tsv "Signal info"), 0 = none	USER Amendment 10 (product default On). The OSD service boots with its per-build value (spec/osd/driver.tsv card_default_release / card_default_debug); the menu takes this value at the load (svc_menu_values()), release builds only once card_default_release is 1 (bench B3.3)
+11	signal_delay	0	1	0	yes	-	1 = the scaler delay row on the signal card ("Signal info: delay"), 0 = no row	(spec/osd/menu.tsv default Off; the OSD service takes it with signal_info)
+12	led_active	0	2	0	yes	-	LED while the picture is on: 0 On, 1 Off, 2 Dim (spec/osd/menu.tsv page led order; svc_led enum led_act)	(LED page, Amendment 10 default On)
+13	led_save	0	2	2	yes	-	LED in power saving (no signal): 0 Off, 1 Breathing, 2 Steady (spec/osd/menu.tsv page led order; svc_led enum led_ps)	(default Steady = the factory firmware; was Breathing by USER Amendment 10)
+14	audio	0	1	1	yes	-	1 = On: the EDID may declare the board's audio output (spec/audio/README.md S6 still decides), 0 = Off: no audio in the EDID; a change re-reads the EDID through HPD	(menu setting Audio On / Off; the audio service applies it, the menu owns the row). Default On: (S6 gives the audio EDID only to a board with an output; Off is the user's opt-out)
+15	vrr	0	1	0	yes	-	1 = On: variable refresh offered to the source over the measured range (BL-127 / BL-128), 0 = Off: fixed refresh	(default Off until the panel limit is measured, BL-154; the VRR work applies it)
+16	freesync	0	1	0	yes	-	1 = On: the FreeSync range offered to the source (the same measured range as vrr), 0 = Off	(default Off until the panel limit is measured, BL-154; the VRR work applies it)
+17	rocker	0	1	0	yes	-	rocker direction: 0 = Normal (the board's own Up / Down sides, board data), 1 = Reversed (the two swapped)	(menu setting Rocker direction; the keys service applies it, the menu owns the row) and 2026-12-17 (the board's direction is the default Normal: no mirror / reversed word for it)

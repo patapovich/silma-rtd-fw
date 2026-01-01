@@ -1,0 +1,144 @@
+# Debug slave command codes (Silma's own protocol): the byte after C5 and the number of bytes after C5 the INT1
+# handler accepts (nargs; the code byte counts). This table is the ONE source: tools/gen_dbg_cmds.py writes the
+# firmware header kernel/dbg_cmd.h and the host module tools/dbg_cmds.py (bench tools import the names from there).
+# kind cmd = a command (DBG_CMD_<name>, DBG_CMD_<name>_NARGS); kind arg = a named argument value or limit
+# (DBG_<name>; nargs '-'). build: the lowest build that serves it (DEBUG, LAB, or DP = the DP receiver variant make DEBUG=1 DP=1).
+# svc: the service INT1 posts the command to (debug = k_dbg_req, panel = k_pnl_req, hdmi = k_lab_req, input = k_in_req;
+# DBG_CMD_TO_<SVC>(c) is generated from it; '-' for arg). The meaning of each command:
+# spec/debug_slave.md command table, spec/edp/debug_panel.md, spec/edp/lab.md, spec/video/lab_write_cdr.tsv.
+name	kind	value	nargs	build	svc	meaning
+HANG	cmd	0x01	1	DEBUG	debug	spin without checking in (INT2 crash path)
+HANG_EA_OFF	cmd	0x02	1	DEBUG	debug	spin with EA = 0 (hardware watchdog)
+RESET	cmd	0x03	1	DEBUG	debug	deliberate reset
+NEXT_SAFE	cmd	0x04	1	DEBUG	debug	next boot in safe mode
+SLAVE_PAUSE	cmd	0x05	2	DEBUG	debug	park the slave for t x 100 ms
+BOOTREC_CLEAR	cmd	0x06	1	DEBUG	debug	clear the boot record
+CRASHREC_CLEAR	cmd	0x07	1	DEBUG	debug	clear the crash record
+WDT_LATCH	cmd	0x08	1	DEBUG	debug	latch the watchdog counters
+OSD	cmd	0x09	2	DEBUG	debug	OSD info page: OSD_OFF hide, OSD_ON show (built on the first show; spec/osd/)
+OSD_ORIENT	cmd	0x0A	2	DEBUG	debug	OSD panel orientation o = 0..3 (0, 90, 180, 270 degrees): the page program of that orientation (90 / 270 = the chip's auto rotation, open fact OF-OSD-ROTATE); a built page is built again
+OSD_PAGE	cmd	0x0B	2	DEBUG	debug	OSD page p: 0 info, 1 picture (demo of the settings page), 2 quick card, 3 details (Info: Signal), 4 signal card, 5 system (Info: Panel & system); a built page is built again
+OSD_VALUE	cmd	0x0C	3	DEBUG	debug	OSD range item value: r = menu row (title 0; Brightness 1, Contrast 2), v = value on its step grid; only the changed map cells are written; errors (E_ORDER before the page is built, E_ARG) stay in the OSD service state
+OSD_BLEND	cmd	0x0D	2	DEBUG	debug	OSD blend of the panel-colour windows (style.tsv blend_opacity; text opaque): OSD_OFF opaque, OSD_ON blended (the default); a built page switches at once (registers only)
+OSD_EDIT	cmd	0x0E	3	DEBUG	debug	OSD value-edit state: r = menu row of a range item (picture page: Brightness 1), e = OSD_OFF the list page, OSD_ON value-edit state (label colours, pill, the edit hint line), OSD_COMPACT the compact card of a picture item (Brightness 1, Contrast 2, Colour 4); played in bounded steps while shown; errors (E_ORDER before the page is built or during a change, E_ARG) stay in the OSD service state
+PNL_BG	cmd	0x10	4	DEBUG	panel	background colour r g b
+PNL_HOLD	cmd	0x11	2	DEBUG	panel	00 hold the panel off, 01 release
+PNL_RETRAIN	cmd	0x12	1	DEBUG	panel	retrain now
+PNL_BL_DUTY	cmd	0x13	2	DEBUG	panel	backlight duty in per cent (DEBUG images without LAB; the others refuse it)
+PNL_BL_FREQ	cmd	0x14	3	DEBUG	panel	backlight PWM frequency hi lo in Hz (same images as PNL_BL_DUTY)
+PNL_BL_PULSE	cmd	0x15	3	DEBUG	panel	shortest backlight ON and OFF time on off in us (same images as PNL_BL_DUTY)
+LAB_PARK	cmd	0x20	2	LAB	panel	LAB park / leave / go on
+LAB_AUX	cmd	0x21	2	LAB	panel	LAB AUX probe k
+LAB_CMU	cmd	0x22	2	LAB	panel	LAB CMU restart v
+LAB_WRITE	cmd	0x23	4	LAB	panel	LAB deferred transmitter write lo hi v
+LAB_RX_RESET	cmd	0x30	1	LAB	hdmi	receiver re-search: disarm a sweep, write back the restore bytes, full PHY set
+LAB_SWEEP_ARM	cmd	0x33	2	LAB	hdmi	arm the CDR sweep for s seconds (s 0 = disarm = re-search); a new C5 33 renews
+LAB_SWEEP_RETRIG	cmd	0x34	2	LAB	hdmi	re-trigger the CDR with the written knobs; k = DBG_RETRIG_* bits; only while armed
+LAB_SWEEP_WRITE	cmd	0x35	3	LAB	hdmi	write page-1D register lo = v under its sweep-table row; only while armed
+LAB_SWEEP_WRITE_MAC	cmd	0x36	3	LAB	hdmi	write page-02 (receiver MAC) register lo = v under its sweep-table row; only while armed
+LAB_LEARN	cmd	0x38	2	LAB	hdmi	learning n = 0 off and its cache emptied until the next boot, n = 1 back on
+LAB_L1_FORCE	cmd	0x39	2	LAB	hdmi	force the level-1 re-adaptation every L1_FORCE_PERIOD_S seconds for s seconds; s 0 = stop
+LAB_L15	cmd	0x3A	2	LAB	hdmi	ride-through option v: L15_RIDE = the on-line arm value without the VS over-range watchdog enable and the VS over-range flag out of the glitch trigger (d) and the scaler faults, applied at once while the watch is armed and by every later arm block; L15_DEFAULT = 0x07 and every flag back (until the next boot)
+LAB_LQ_HOST	cmd	0x3C	2	LAB	hdmi	LQ-host n: LQ_HOST_ON = the link-quality monitor stops reading the PHY / MAC error counts, LQ_HOST_OFF = it reads again, LQ_HOST_READ2 = two reads back to back now into HR EC-F3 (only while on and locked)
+LAB_TMDS_CRC	cmd	0x3D	2	LAB	hdmi	TMDS CRC-48 of the receiver MAC with crcts t (0 to TCRC_T_MAX), only while locked; the result goes into the export block DB40-DB4F (spec/video/lab_tcrc.tsv); a second one while one runs is refused in main
+PNL_HOLD_OFF	arg	0x00	-	DEBUG	-	PNL_HOLD argument: hold the panel off
+PNL_HOLD_RELEASE	arg	0x01	-	DEBUG	-	PNL_HOLD argument: release the hold (a normal bring-up)
+OSD_PLACE	cmd	0x0F	2	DEBUG	debug	OSD position preset s = 0..8 (top-left, top, top-right, left, centre, right, bottom-left, bottom, bottom-right; viewer frame, spec/osd/STYLE.md Position): a built page moves at once (position registers only), else the next build uses it
+OSD_QUICK	cmd	0x16	2	DEBUG	debug	OSD quick card brightness step d = OSD_QUICK_DOWN / OSD_QUICK_UP while the menu is closed (stands in for the rocker): shows the quick card, steps its value, hides it after spec/keys/timing.tsv quick_hide; E_ORDER while a menu page is shown
+OSD_SRAM_RD	cmd	0x17	3	DEBUG	debug	OSD SRAM read-back h l: reads 4 words from SRAM word h << 8 | l into osd_sram_rd (12 bytes + a sequence byte, read by a burst) with the read-back select on (OF-OSD-READBACK); DEBUG only, bench task OSD write-path check 2026-12-14
+OSD_WPTR	cmd	0x18	3	DEBUG	debug	OSD poke pointer h l: the SRAM word (h bit 7 = 0) or window-control word (h bit 7 = 1, address h bits 6:0 : l) the next OSD_WPUT writes; DEBUG only, bench OSD format tests T0-T5 2026-12-14 (osd-review2)
+OSD_WSTAGE	cmd	0x19	3	DEBUG	debug	OSD poke staged bytes a b: bytes 0 and 1 of the word OSD_WPUT writes; DEBUG only
+OSD_WPUT	cmd	0x1A	3	DEBUG	debug	OSD poke c n: writes the word (a b c) n times (n 1-255) from the pointer, the pointer moves on by n; a built page only; DEBUG only
+OSD_WREG	cmd	0x1B	3	DEBUG	debug	OSD register poke r v: writes v to register 0x3A00 + r, only the rotation remap row totals and rotation control 0x3A3E-0x3A41, the map rotation 0x3A0B, the blend select / one-colour / transparency type 0x3A08-0x3A0A, the window offset 0x3A32 and the corner profiles 0x3A60-0x3A8B; a built page only; DEBUG only, bench OSD tests T3 / T4 2026-12-14 (osd-review2)
+OSD_WLUT	cmd	0x1C	3	DEBUG	debug	OSD colour poke k c: colour table entry k (0-63) = the staged bytes a b (OSD_WSTAGE) and c, written as the page program writes the table; a built page only; DEBUG only, bench palette test 2026-12-14
+OSD_WLEVEL	cmd	0x1D	3	DEBUG	debug	OSD blend poke l w: osd_blend() at level l (the video's weight in 256ths, 0 = opaque, blend off), w = 0 the blend-bit windows, 1 the whole OSD (fade); a built page only; DEBUG only, bench level sweep OF-OSD-ALPHA 2026-12-15
+OSD_FADE_MS	cmd	0x1E	3	DEBUG	debug	OSD fade step time p 00: the next page fades step every p ms (0 = style.tsv fade_step_ms); any phase; DEBUG only, bench check of the fade levels and their latch (USER Amendment 17, 2026-12-15)
+MENU_KEY	cmd	0x1F	2	DEBUG	debug	firmware menu key event e = a logical event of lib/key_event.h (KEV_MENU 1 .. KEV_BACK 7, MENU_KEY_MAX) handed to the menu as the keys service hands a key (svc/svc_menu.c svc_menu_key; stands in for the board keys on the bench); DEBUG only, not in safe mode
+OSD_OFF	arg	0x00	-	DEBUG	-	OSD argument: hide the page
+OSD_ON	arg	0x01	-	DEBUG	-	OSD argument: show the page
+OSD_COMPACT	arg	0x02	-	DEBUG	-	OSD_EDIT argument: the compact card of a picture item (USER Amendment 15; window and map writes, the quick-card preset); OSD_OFF brings the full page back on the same row
+OSD_EDIT_MAX	arg	0x02	-	DEBUG	-	OSD_EDIT argument: highest mode code (OSD_COMPACT); the INT1 handler refuses a higher one (svc_dbg asserts it is the last svc_osd_edit() mode)
+OSD_PAGE_MAX	arg	0x05	-	DEBUG	-	OSD_PAGE argument: highest page code (Panel & system page)
+OSD_PLACE_MAX	arg	0x08	-	DEBUG	-	OSD_PLACE argument: highest preset code (bottom-right)
+OSD_QUICK_DOWN	arg	0x00	-	DEBUG	-	OSD_QUICK argument: one step down
+OSD_QUICK_UP	arg	0x01	-	DEBUG	-	OSD_QUICK argument: one step up
+OSD_ORIENT_MAX	arg	0x03	-	DEBUG	-	OSD_ORIENT argument: highest orientation code (270 degrees)
+MENU_KEY_MAX	arg	0x07	-	DEBUG	-	MENU_KEY argument: highest event code (KEV_BACK of lib/key_event.h; KEV_POWER is no menu event); 0 (KEV_NONE) is refused too
+BL_DUTY_MIN	arg	1	-	DEBUG	-	PNL_BL_DUTY argument: lowest value taken; the shortest ON time limits the duty above it
+BL_DUTY_FULL	arg	100	-	DEBUG	-	PNL_BL_DUTY argument: steady on, no PWM (the value after every boot)
+BL_FREQ_MIN_HZ	arg	1000	-	DEBUG	-	PNL_BL_FREQ argument: lowest frequency taken
+BL_FREQ_MAX_HZ	arg	2400	-	DEBUG	-	PNL_BL_FREQ argument: highest frequency taken
+BL_PULSE_MIN_US	arg	20	-	DEBUG	-	PNL_BL_PULSE arguments: the floor of both times, never lower
+SWEEP_DISARM	arg	0x00	-	LAB	-	LAB_SWEEP_ARM argument: disarm and re-search
+SWEEP_ARM_MAX_S	arg	120	-	LAB	-	LAB_SWEEP_ARM: longest arm in seconds; the host heartbeat renews it
+RETRIG_KEEP_ADAPT	arg	0x01	-	LAB	-	LAB_SWEEP_RETRIG bit: leave the adaptation on
+RETRIG_SKIP_KOFS	arg	0x02	-	LAB	-	LAB_SWEEP_RETRIG bit: skip the K-offset restart
+LEARN_OFF	arg	0x00	-	LAB	-	LAB_LEARN argument: learning off, cache emptied
+LEARN_ON	arg	0x01	-	LAB	-	LAB_LEARN argument: learning back on
+L1_FORCE_PERIOD_S	arg	2	-	LAB	-	LAB_L1_FORCE: seconds between two forced level-1 re-adaptations
+L15_DEFAULT	arg	0x00	-	LAB	-	LAB_L15 argument: the arm value 0x07 and every range flag a trigger
+L15_RIDE	arg	0x01	-	LAB	-	LAB_L15 argument: ride through a VS over-range
+LQ_HOST_OFF	arg	0x00	-	LAB	-	LAB_LQ_HOST argument: the monitor reads the counts again
+LQ_HOST_ON	arg	0x01	-	LAB	-	LAB_LQ_HOST argument: the monitor stops reading the counts
+LQ_HOST_READ2	arg	0x02	-	LAB	-	LAB_LQ_HOST argument: read the counts twice back to back now (HR EC-F3)
+TCRC_T_MAX	arg	3	-	LAB	-	LAB_TMDS_CRC argument: highest crcts value
+HOLD_RELEASE	arg	0x00	-	DEBUG	-	80 argument: release a hold of the main loop
+HOLD_ON	arg	0x01	-	DEBUG	-	80 argument: hold the main loop at the end of its pass
+LAB_PARK_LEAVE	arg	0x00	-	LAB	-	LAB_PARK argument: leave the park (normal off, HELD_OFF)
+LAB_PARK_ENTER	arg	0x01	-	LAB	-	LAB_PARK argument: power on and park, or stop the bring-up and park
+LAB_PARK_GO_ON	arg	0x02	-	LAB	-	LAB_PARK argument: go on with the link configuration
+LAB_AUX_ZERO_MASK	arg	0x7C	-	LAB	-	LAB_AUX argument bits 6:2 that must be 0
+LAB_CMU_READ	arg	3	-	LAB	-	LAB_CMU argument: read only (no write), allowed with the panel on
+LAB_CMU_MAX	arg	4	-	LAB	-	LAB_CMU argument: highest restart variant
+INPUT_SEL	cmd	0x40	2	DP	input	input select s = INPUT_AUTO, INPUT_HDMI or INPUT_DP (svc/svc_input.c), taken at the next main loop pass; refused while an earlier select has not been taken; DP builds only (make DEBUG=1 DP=1), the other builds refuse it
+INPUT_AUTO	arg	0x00	-	DP	-	INPUT_SEL argument: the input that reached an accepted description last (the default)
+INPUT_HDMI	arg	0x01	-	DP	-	INPUT_SEL argument: the HDMI input only
+INPUT_DP	arg	0x02	-	DP	-	INPUT_SEL argument: the DP input only (highest code; the INT1 handler refuses a higher one)
+DISP_ASPECT	cmd	0x42	2	DEBUG	debug	aspect setting a = DISP_ASPECT_* ids (spec/video/aspect.md: 0 Full, 1 Keep aspect, 2 1:1, 3 Integer, 4 Integer square, 5 Zoom), svc/svc_disp.c svc_disp_aspect_set(): a held picture is planned again without a receiver re-lock; a at or above DISP_ASPECT_COUNT and safe mode: refused
+DISP_ASPECT_COUNT	arg	6	-	DEBUG	-	DISP_ASPECT argument limit: number of aspect settings (the INT1 handler refuses a = DISP_ASPECT_COUNT or more)
+RANGE	cmd	0x4A	2	DEBUG	debug	input RGB range setting m = RANGE_AUTO, RANGE_LIMITED or RANGE_FULL (spec/colour/range.tsv), svc/svc_disp.c svc_disp_range_set(): taken at the next main loop pass, written to the display path at once while the picture shows, else at the next show; m above RANGE_MAX and safe mode: refused
+RANGE_AUTO	arg	0x00	-	DEBUG	-	RANGE argument: limited when the source says so (AVI), else by the video format
+RANGE_LIMITED	arg	0x01	-	DEBUG	-	RANGE argument: always expand 16-235 to 0-255
+RANGE_FULL	arg	0x02	-	DEBUG	-	RANGE argument: never expand
+RANGE_MAX	arg	0x02	-	DEBUG	-	RANGE argument: highest setting code (RANGE_FULL); the INT1 handler refuses a higher one
+DITHER	cmd	0x4B	2	DEBUG	debug	D-dither setting m = DITHER_ON or DITHER_OFF (spec/colour/dither.tsv), svc/svc_disp.c svc_disp_dither_set(): taken at the next main loop pass; off at once in any state (steady display CRC), on at once while the picture shows, else at the next show; m above DITHER_MAX and safe mode: refused
+DITHER_ON	arg	0x00	-	DEBUG	-	DITHER argument: temporal dither on (the default)
+DITHER_OFF	arg	0x01	-	DEBUG	-	DITHER argument: dither off, a steady display CRC
+DITHER_MAX	arg	0x01	-	DEBUG	-	DITHER argument: highest setting code (DITHER_OFF); the INT1 handler refuses a higher one
+COLOUR	cmd	0x49	3	DEBUG	debug	colour stage proof o v: o = COLOUR_OFF every colour stage off (the picture as before), COLOUR_IDENTITY / COLOUR_INVERT the computed gamma table on all channels then the stage on, COLOUR_INVERT_CH the inverting table on channel v (COLOUR_RED, COLOUR_GREEN, COLOUR_BLUE) and the identity on the others, COLOUR_GAIN gain code v x 16 on all channels with the gain stage on, COLOUR_OFFSET offset code v x 4 on all channels with the offset stage on, COLOUR_PROBE a gamma table load form under test (v = the form bits COLOUR_PROBE_ONE_WRITE / COLOUR_PROBE_NO_ADDR and the start node / 16 in COLOUR_PROBE_START_MASK; a non-zero start first loads the inverting table on all channels with the colour_gamma_fill form; then the identity table nodes from the start node, the stage on; both form bits: nothing done), COLOUR_BG v = 1 the display background forced over the shown picture, v = 0 released (kept forced while the AV mute holds it; OF-COLOUR-BGPOS: does the background pass the colour stages; the colour itself is PNL_BG), COLOUR_CURVE the computed tone-map curve v (COLOUR_CURVE_PQ, COLOUR_CURVE_HLG: spec/colour/curves.tsv, design:hdr) on all channels then the stage on (a v above COLOUR_CURVE_HLG: nothing done), COLOUR_IG the input gamma stage of the PCM chain (OF-PCM-IGNODES: v = COLOUR_IG_OFF the stage off, COLOUR_IG_IDENTITY.. COLOUR_IG_FINE2 a computed proof table for all channels then the stage on, v = COLOUR_IG_DIAL or higher the identity with node 1 stored as v (OF-PCM-LATCH: puts the input gamma output of the codes below node 2 on chosen fine values), any other v: nothing done; the first COLOUR_IG saves the control byte it finds for the bench, COLOUR_IG_FOUND then the byte), COLOUR_PCM the PCM part of the output gamma (OF-PCM-MODE / OF-PCM-LATCH: v = COLOUR_PCM_MODE_OFF / COLOUR_PCM_MODE_ON the PCM mode bit clear / set, COLOUR_PCM_LATCH_ZERO / COLOUR_PCM_LATCH_RAMP the computed latch table on all channels with the output gamma stage left on or off as found, a higher v: nothing done) (one stage at a time: COLOUR_GAIN turns the offset stage off and COLOUR_OFFSET the gain stage; the gamma table is left as it is by both); taken at the next main loop pass (ip/colour, svc/svc_colour_dbg.c)
+COLOUR_OFF	arg	0x00	-	DEBUG	-	COLOUR argument: every colour stage off
+COLOUR_IDENTITY	arg	0x01	-	DEBUG	-	COLOUR argument: identity gamma table, stage on
+COLOUR_INVERT	arg	0x02	-	DEBUG	-	COLOUR argument: inverting gamma table on all channels, stage on
+COLOUR_INVERT_CH	arg	0x03	-	DEBUG	-	COLOUR argument: inverting table on channel v only, identity on the others, stage on
+COLOUR_GAIN	arg	0x04	-	DEBUG	-	COLOUR argument: gain code v x 16 (0x80 = unity) on all channels, gain stage on
+COLOUR_OFFSET	arg	0x05	-	DEBUG	-	COLOUR argument: offset code v x 4 (0x80 = no offset) on all channels, offset stage on
+COLOUR_PROBE	arg	0x06	-	DEBUG	-	COLOUR argument: gamma table load form under test v, identity table from start node (v & COLOUR_PROBE_START_MASK) x 16, stage on
+COLOUR_PROBE_ONE_WRITE	arg	0x80	-	DEBUG	-	COLOUR_PROBE form bit: the port opens in address mode in the same control write
+COLOUR_PROBE_NO_ADDR	arg	0x40	-	DEBUG	-	COLOUR_PROBE form bit: no address bytes, the nodes follow the opening write at once
+COLOUR_PROBE_START_MASK	arg	0x3F	-	DEBUG	-	COLOUR_PROBE: the bits of v that hold the start node / 16 (0..1008)
+COLOUR_BG	arg	0x07	-	DEBUG	-	COLOUR argument: v = 1 force the display background over the shown picture, v = 0 release it (OF-COLOUR-BGPOS)
+COLOUR_CURVE	arg	0x08	-	DEBUG	-	COLOUR argument: computed tone-map curve v on all channels, stage on (design:hdr)
+COLOUR_CURVE_PQ	arg	0x00	-	DEBUG	-	COLOUR_CURVE argument: the PQ curve through the tone map (ip/colour/colour_curves.h COLOUR_CURVE_PQ)
+COLOUR_CURVE_HLG	arg	0x01	-	DEBUG	-	COLOUR_CURVE argument: the HLG curve (ip/colour/colour_curves.h COLOUR_CURVE_HLG); the highest curve
+COLOUR_IG	arg	0x09	-	DEBUG	-	COLOUR argument: input gamma proof table v - 1 for all channels then the stage on, v = 0 the stage off (OF-PCM-IGNODES)
+COLOUR_IG_OFF	arg	0x00	-	DEBUG	-	COLOUR_IG argument: the input gamma stage off
+COLOUR_IG_IDENTITY	arg	0x01	-	DEBUG	-	COLOUR_IG argument: the identity table under the bypass thresholds (ip/colour/colour.h COLOUR_IG_IDENTITY + 1)
+COLOUR_IG_RESCALED	arg	0x02	-	DEBUG	-	COLOUR_IG argument: the identity table under other thresholds (COLOUR_IG_RESCALED + 1)
+COLOUR_IG_KINK	arg	0x03	-	DEBUG	-	COLOUR_IG argument: the identity with one raised node in each division (COLOUR_IG_KINK + 1)
+COLOUR_IG_HALF	arg	0x04	-	DEBUG	-	COLOUR_IG argument: the identity with half a code on a fine and a middle node (COLOUR_IG_HALF + 1)
+COLOUR_IG_FRAC	arg	0x05	-	DEBUG	-	COLOUR_IG argument: the identity with i sixteenths of a code on fine node i and a quarter code on one middle node (COLOUR_IG_FRAC + 1; OF-PCM-IGOUT)
+COLOUR_IG_FINE2	arg	0x06	-	DEBUG	-	COLOUR_IG argument: the identity with an eighth of a code on every fine node but node 0 (COLOUR_IG_FINE2 + 1; OF-PCM-LATCH: the input gamma to output gamma hand-over); the highest table
+COLOUR_IG_DIAL	arg	0x10	-	DEBUG	-	COLOUR_IG argument: this value or a higher one is the stored value of node 1 of the identity table (the fine scale: v / 16 of a code at input 32, half of it at input 16; OF-PCM-LATCH)
+COLOUR_IG_FOUND	arg	0xA5	-	DEBUG	-	COLOUR_IG: marker byte of svc/svc_colour_dbg.c colour_ig_found[0] once the control byte the first COLOUR_IG found is in colour_ig_found[1]
+COLOUR_PCM	arg	0x0A	-	DEBUG	-	COLOUR argument: the PCM part of the output gamma: the PCM mode bit or the computed latch table v (OF-PCM-MODE, OF-PCM-LATCH)
+COLOUR_PCM_MODE_OFF	arg	0x00	-	DEBUG	-	COLOUR_PCM argument: the PCM mode bit clear
+COLOUR_PCM_MODE_ON	arg	0x01	-	DEBUG	-	COLOUR_PCM argument: the PCM mode bit set (its reset value)
+COLOUR_PCM_LATCH_ZERO	arg	0x02	-	DEBUG	-	COLOUR_PCM argument: the latch table all 0 on all channels (ip/colour/colour.h COLOUR_LATCH_ZERO + 2)
+COLOUR_PCM_LATCH_RAMP	arg	0x03	-	DEBUG	-	COLOUR_PCM argument: latch word j = (j + 1) x pcm_latch_ramp_step on all channels, so a code read through the latch names its word (COLOUR_LATCH_RAMP + 2); the highest
+COLOUR_MAX	arg	0x0A	-	DEBUG	-	COLOUR argument: highest operation code (COLOUR_PCM); the INT1 handler refuses a higher one
+EFUSE_DUMP	cmd	0x4C	3	DEBUG	efuse	eFuse read-only dump t a: the efuse read of spec/seq/dptx_init.tsv steps 25-32 with address type t and start address a (any value), the 16 data bytes P24_A6..P24_B5 into edptx_efuse_win (16 bytes, a status byte E_OK / AUX_REPLY_TIMEOUT, a sequence byte; two bursts); never the program enable (rule M1A.EFUSE.PROG); DEBUG images only (LAB images refuse it: main area; DP images refuse it: XDATA); safe mode refused
+EFUSE_TYPE0	arg	0x00	-	DEBUG	-	EFUSE_DUMP address type 0
+EFUSE_TYPE1	arg	0x01	-	DEBUG	-	EFUSE_DUMP address type 1 (the boot read's type); the INT1 handler refuses a higher one
+CORE_TEST	cmd	0x41	3	DEBUG	debug	8051 core test t a: test t (1 dump, 2 masks, 4 second data pointer; 3 and 5-8 follow) with argument a runs in the main loop and writes the export block DC00-DC4F (spec/core_test.tsv: sequence, state, detail, header, 64 result bytes); main refuses an a outside the test's range and a test not in this build (state 3, E_ARG); DEBUG images only (LAB images refuse it: main area; DP images refuse it: XDATA); safe mode refused
+CORE_T_MAX	arg	0x08	-	DEBUG	-	CORE_TEST argument: highest test number t (8, idle); the INT1 handler refuses t = 0 and a higher t (t = 9, stop mode, is not in this design)
+CORE_A_MAX	arg	0x0C	-	DEBUG	-	CORE_TEST argument: the largest a of any test (T2 safe list rows 0-12); the INT1 handler refuses a higher a, main checks the test's own range
