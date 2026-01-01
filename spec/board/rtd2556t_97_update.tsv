@@ -1,0 +1,24 @@
+# RTD2556T 9.7 inch board: flash layout for firmware updates (spec/update/layout.md "The RTD2556T board"; columns and readers:
+# spec/board/pcb800869_update.tsv). The loader, the live slot and staging slot B lie where PCB800869 has them. The boot record
+# log does not: 0xBD000 holds this board's settings (spec/board/rtd2556t_97_flash.tsv). There is no key sector and no old key
+# place: the flash holds no key to keep (nokey row of the flash map), so the installer has no key guard.
+# tools/gen_consts.py -> board/rtd2556t_97/upd_layout.h; tests/host/test_update_layout.py checks every row.
+name	value	unit	source	meaning
+sector	0x1000	-	(4 KB erase 20h)	bytes of an erase sector of the part
+page	0x100	-	(page program 02h)	bytes of a program page (one program never crosses it)
+bank	0x10000	-		bytes of a code bank (FFFF maps bank N to flash N * 0x10000)
+loader_start	0x00000	-	(layout.md L1)	bank 0: the loader, written only by the ISP slave (UP.LOADER)
+loader_size	0x10000	-	(layout.md L1)	bytes of the loader area
+board_id	2	-	(package.md)	board id of this board in image headers
+chip_id	2	-	(package.md)	chip id of RL6432 in image headers
+home_bank	1	-	(layout.md L1)	home bank of every image of the live slot
+last_bank	8	-	(layout.md L1b; UP.L.TOPBANK)	last code bank of the live slot
+live_start	0x10000	-	(layout.md L1b)	live slot: banks 1-8 whole (UP.L1B.MAP)
+live_size	0x80000	-	(layout.md L1b; UP.L.TOPBANK)	bytes of the live slot (ends below staging slot B)
+stage_a_start	0xC0000	-	(layout.md L1; UP.L.FREE)	staging slot A (blank on the board as it came)
+stage_a_size	0x3C000	-	(layout.md UP.L.TLOG)	bytes of staging slot A (ends below the boot record log)
+stage_b_start	0x90000	-	(layout.md L1; UP.L.FREE)	staging slot B (below the data of the board's own firmware)
+stage_b_size	0x2B000	-	(layout.md L1; UP.L.TOPBANK)	bytes of staging slot B (the largest package, UP.L.SIZE)
+log_start	0xFC000	-	(layout.md UP.L.TLOG)	boot record log: two sectors, one erased at a time
+log_size	0x2000	-	(layout.md L1)	bytes of the boot record log
+state_at	0xDF00	-	(kernel/upd_state_abs.s)	XDATA address of the state of the image's updater: the linker's window of this board's chip has no room for it

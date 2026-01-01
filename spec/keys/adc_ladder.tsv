@@ -1,0 +1,25 @@
+# AD key ladder of each board (spec/keys/README.md "Key reading facts"): which SAR ADC line carries the keys, the
+# sample value window of each position (inclusive, 8-bit sample), the equal-window samples, timing.tsv debounce_period
+# apart, that the position needs before it counts (column samples), the physical key of keysets.tsv it gives, and
+# where the fact comes from. tools/gen_keys.py makes board/<board>/keys_cfg.[ch] of it (svc/svc_keys.c reads them).
+# Debounce: a side 4 samples, the centre 8 (pressing a side can brush the centre contact); the idle
+# row's samples = the release (any sample outside every window is idle).
+# Side swap: rows side_a / side_b give rocker up / down in the factory orientation (side_a 0x28 = the factory "right",
+# the increase side). Which physical side is up is an open fact (one hands-on check); spec/keys/boards.tsv column
+# mirror = yes swaps the keys of the two side rows at build time, nothing else changes.
+# A board with its keys on two lines (spec/keys/README.md "Keys on two lines"): the first line is that of the idle row, and
+# the idle row's lo is the lowest sample that is idle, on both lines.
+board	line	addr	pin	position	nominal	lo	hi	samples	key
+pcb800869	ADC1	0xFF0A	87	idle	0xF8	-	-	4	-
+pcb800869	ADC1	0xFF0A	87	centre	0x10	0x08	0x1C	8	press
+pcb800869	ADC1	0xFF0A	87	side_a	0x28	0x20	0x30	4	up
+pcb800869	ADC1	0xFF0A	87	side_b	0x40	0x38	0x48	4	down
+pcb800869	ADC0	0xFF09	86	-	-	-	-	-	-
+pcb800869	ADC2	-	-	-	-	-	-	-	-
+pcb800869	ADC3	-	89	-	-	-	-	-	-
+rtd2556t_97	ADC0	0xFF09	P3.4	idle	0xF8	0xE8	0xFF	4	-
+rtd2556t_97	ADC0	0xFF09	P3.4	exit	0x00	0x00	0x08	4	exit
+rtd2556t_97	ADC0	0xFF09	P3.4	menu	0x48	0x40	0x58	4	menu
+rtd2556t_97	ADC0	0xFF09	P3.4	plus	0x88	0x80	0x90	4	up
+rtd2556t_97	ADC0	0xFF09	P3.4	minus	0xD0	0xC8	0xD8	4	down
+rtd2556t_97	ADC1	0xFF0A	P3.5	power	0xD0	0xC8	0xD8	4	power

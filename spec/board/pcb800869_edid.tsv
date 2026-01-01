@@ -1,0 +1,174 @@
+# PCB800869 HDMI EDID description (M0): the values of struct edid_cfg (lib/edid_gen.h), one row per member.
+# tools/gen_edid.py writes board/pcb800869/edid_cfg.c from this file; lib/edid_gen.c makes the 256 bytes, which must
+# equal spec/edid_m0.hex (host test tests/host/test_edid_gen.c). Meaning per byte: spec/edid_m0.md.
+# Columns: path (member path, array index after a dot; a path that is no member = a named constant used by '=name' or
+# a formula), value (integer; str:TEXT = characters; chroma:X = 10-bit code round(X x 1024) through EDID_CHROMA_CODE()
+# of lib/edid_gen.h, X with at most four decimals; =name = another row; expr:E = a formula over rows, macros of
+# lib/edid_gen.h, panel.NAME = a plain number of the panel profile spec/panel/<panel>.tsv and limit.NAME = a row of its
+# mode policy limits spec/panel/<panel>_policy.tsv, <panel> = PANEL of board.mk; no numbers in a formula, source
+# ), source (evidence), meaning. Array rows are
+# named (chroma.red_x) or numbered from 0; file order = array order. Missing array members are zero (std 5..7,
+# vics 12..23). What the panel decides (image size, native timing, range limits) is a formula: a new panel or a moved
+# panel limit moves the EDID (make edid; design:edid-caps).
+# Every VIC, DTD, established and standard timing listed here must be one the image's mode policy shows:
+# tests/host/test_edid_caps.c (design:edid-caps).
+# The range rows stay inside what tier 0 of the panel's limits shows at full height, and every listed timing inside the
+# range rows: tests/host/test_refresh_caps.py (BL-128, OF-HIREFRESH).
+path	value	meaning
+img_h_mm	expr:EDID_UM_TO_MM(panel.active_h_um)	panel image width in mm, rounded
+img_v_mm	expr:EDID_UM_TO_MM(panel.active_v_um)	panel image height in mm, rounded
+refresh_hz	60	frame rate of the 60 Hz detailed timings
+refresh_low_hz	50	frame rate of the 50 Hz detailed timings
+sync_digital_separate	0x18	DTD byte 17 bits 4:3 = 11: digital separate sync
+sync_v_pos	0x04	DTD byte 17 bit 2 (digital separate sync): V sync positive
+sync_h_pos	0x02	DTD byte 17 bit 1 (digital separate sync): H sync positive
+dtd_hp_vn	expr:sync_digital_separate | sync_h_pos	DTD byte 17: digital separate sync, H +, V -
+dtd_hp_vp	expr:sync_digital_separate | sync_h_pos | sync_v_pos	DTD byte 17: digital separate sync, H +, V +
+year	2026	year of manufacture
+base_year	1990	year byte origin: the byte holds the year minus 1990
+mfg	str:SMF	manufacturer letters: placeholder ID, not registered; to be settled before any release (design:edid-caps)
+product	0x2556	product code
+week	0	week of manufacture: not given
+year_since_1990	expr:year - base_year	year of manufacture since 1990
+version	1	EDID version 1.3 (as the board's current EDID)
+revision	3	EDID revision 1.3
+input	0x80	digital input
+h_cm	expr:EDID_MM_TO_CM(img_h_mm)	screen width in cm from the image width, rounded
+v_cm	expr:EDID_MM_TO_CM(img_v_mm)	screen height in cm from the image height, rounded
+gamma_code	0x78	gamma 2.2 (gamma x 100 - 100)
+features	0x0E	no DPMS claims, RGB colour, sRGB default colour space, preferred timing in DTD 1
+chroma.red_x	chroma:0.640	red x
+chroma.red_y	chroma:0.330	red y
+chroma.green_x	chroma:0.300	green x
+chroma.green_y	chroma:0.600	green y
+chroma.blue_x	chroma:0.150	blue x
+chroma.blue_y	chroma:0.060	blue y
+chroma.white_x	chroma:0.3127	D65 white x
+chroma.white_y	chroma:0.3290	D65 white y
+established.0	0x21	established timings byte 0x23: 640x480@60, 800x600@60 (mode evaluation)
+established.1	0x08	established timings byte 0x24: 1024x768@60 (mode evaluation)
+established.2	0x00	established timings byte 0x25: none
+std.0.h_active	expr:panel.h_active	standard timing 1: the panel width, 2048 (the timing itself is DTD 1)
+std.0.aspect	1	standard timing 1: 4:3
+std.0.refresh	60	standard timing 1: 60 Hz
+std.1.h_active	1600	standard timing 2: 1600 wide
+std.1.aspect	1	standard timing 2: 4:3
+std.1.refresh	60	standard timing 2: 60 Hz
+std.2.h_active	1400	standard timing 3: 1400 wide
+std.2.aspect	1	standard timing 3: 4:3
+std.2.refresh	60	standard timing 3: 60 Hz
+std.3.h_active	1280	standard timing 4: 1280 wide
+std.3.aspect	1	standard timing 4: 4:3
+std.3.refresh	60	standard timing 4: 60 Hz
+std.4.h_active	1280	standard timing 5: 1280 wide
+std.4.aspect	2	standard timing 5: 5:4
+std.4.refresh	60	standard timing 5: 60 Hz
+dtd.0.pclk_10khz	expr:EDID_PCLK_10KHZ(dtd.0.h_active + dtd.0.h_blank, dtd.0.v_active + dtd.0.v_blank, refresh_hz)	DTD 1 (preferred): 2048x1536@60.00, pixel clock 197.27 MHz
+dtd.0.h_active	expr:panel.h_active	DTD 1: H active = the panel
+dtd.0.h_blank	80	DTD 1: H blank (H total 2128)
+dtd.0.h_front	16	DTD 1: H front porch
+dtd.0.h_sync	32	DTD 1: H sync
+dtd.0.v_active	expr:panel.v_active	DTD 1: V active = the panel
+dtd.0.v_blank	expr:limit.dv_min_full - panel.v_active	DTD 1: V blank 9: V total 1545 = the shortest display V total at full height, so 1:1 needs no line buffer slack
+dtd.0.v_front	expr:limit.fp_min	DTD 1: V front porch = the shortest display V front porch
+dtd.0.v_sync	5	DTD 1: V sync
+dtd.0.h_mm	=img_h_mm	DTD 1: image width
+dtd.0.v_mm	=img_v_mm	DTD 1: image height
+dtd.0.flags	=dtd_hp_vn	DTD 1: H +, V -
+dtd.1.pclk_10khz	expr:EDID_PCLK_10KHZ(dtd.1.h_active + dtd.1.h_blank, dtd.1.v_active + dtd.1.v_blank, refresh_hz)	DTD 2: 1920x1200@60.00 letterbox, 189.70 MHz (mode evaluation: exact 2048x1280 letterbox)
+dtd.1.h_active	1920	DTD 2: H active
+dtd.1.h_blank	160	DTD 2: H blank (H total 2080)
+dtd.1.h_front	48	DTD 2: H front porch
+dtd.1.h_sync	32	DTD 2: H sync
+dtd.1.v_active	1200	DTD 2: V active
+dtd.1.v_blank	320	DTD 2: V blank (V total 1520, tall blank for the letterbox)
+dtd.1.v_front	3	DTD 2: V front porch
+dtd.1.v_sync	6	DTD 2: V sync
+dtd.1.h_mm	=img_h_mm	DTD 2: image width
+dtd.1.v_mm	=img_v_mm	DTD 2: image height
+dtd.1.flags	=dtd_hp_vn	DTD 2: H +, V -
+range_v_min	expr:EDID_RANGE_V_LO(limit.verified_f_min)	range limits: V 23 Hz, the lowest frame rate of tier 0, rounded down
+range_v_max	expr:EDID_RANGE_V_HI(limit.verified_dclk_max, limit.verified_lr_cap, limit.dh_min, limit.dv_min_full)	range limits: V 65 Hz, the highest frame rate of tier 0 at full panel height (display clock and line rate), rounded down
+range_h_min	15	range limits: H 15 kHz, under the 15.6 kHz of 576i, the slowest video line; above the measure floor of the chip (test_edid_caps)
+range_h_max	expr:EDID_RANGE_H_HI(limit.verified_lr_cap)	range limits: H 102 kHz, the highest panel line rate of tier 0 (a native-size input runs at the panel line rate), rounded up
+range_pclk_10mhz	expr:EDID_RANGE_PCLK(hdmi_max_tmds_5mhz)	range limits: pixel clock up to 230 MHz, the max TMDS of the HDMI block rounded up
+range_timing	0x00	range descriptor byte 10: no secondary timing formula
+name	str:Silma HDMI	monitor name (padded by the generator: 0x0A, then spaces, to 13 characters)
+cta_revision	3	CTA extension revision
+cta_flags	0x00	no underscan, no basic audio, RGB only (the panel has no speakers; YCbCr comes with the setting HDR, design:ycc)
+cta_native_dtds	1	one native DTD
+n_vics_prog	12	progressive VICs in the video data block (vics.0-11): formats the image's mode policy shows
+n_vics_ilace	6	interlaced VICs after them (vics.12-17), listed only with bob (design:edid-caps, design:interlace)
+n_vics	expr: n_vics_prog + n_vics_ilace * EDID_ILACE_ON	number of VICs in the video data block; only formats the image's mode policy shows (design:edid-caps): the six interlaced VICs only in a POLICY_BOB image
+vics.0	16	VIC 16 1080p60 first (consoles take it as the default)
+vics.1	4	VIC 4 720p60
+vics.2	31	VIC 31 1080p50
+vics.3	19	VIC 19 720p50
+vics.4	2	VIC 2 480p
+vics.5	3	VIC 3 480p 16:9
+vics.6	17	VIC 17 576p
+vics.7	18	VIC 18 576p 16:9
+vics.8	1	VIC 1 640x480p
+vics.9	32	VIC 32 1080p24
+vics.10	33	VIC 33 1080p25
+vics.11	34	VIC 34 1080p30
+vics.12	5	VIC 5 1080i60 (bob images only: n_vics)
+vics.13	20	VIC 20 1080i50 (bob images only: n_vics)
+vics.14	6	VIC 6 480i 4:3 (bob images only: n_vics)
+vics.15	7	VIC 7 480i 16:9 (bob images only: n_vics)
+vics.16	21	VIC 21 576i 4:3 (bob images only: n_vics)
+vics.17	22	VIC 22 576i 16:9 (bob images only: n_vics)
+hdmi_phys_a	0x10	physical address A.B = 1.0
+hdmi_phys_b	0x00	physical address C.D = 0.0
+hdmi_max_tmds_5mhz	45	max TMDS 225 MHz (covers every listed timing)
+amd_vrr_min_hz	0	AMD VRR block off: the receiver parks on a per-frame V total today (design:vrr)
+amd_vrr_max_hz	0	AMD VRR block off until the receiver rides VRR; then 55-60 Hz (design:vrr)
+n_cta_dtd	4	number of DTDs in the CTA extension
+cta_dtd.0.pclk_10khz	expr:EDID_PCLK_10KHZ(cta_dtd.0.h_active + cta_dtd.0.h_blank, cta_dtd.0.v_active + cta_dtd.0.v_blank, refresh_hz)	CTA DTD 1: 1920x1080@60.00 letterbox, 198.00 MHz
+cta_dtd.0.h_active	1920	CTA DTD 1: H active
+cta_dtd.0.h_blank	280	CTA DTD 1: H blank (H total 2200)
+cta_dtd.0.h_front	88	CTA DTD 1: H front porch
+cta_dtd.0.h_sync	44	CTA DTD 1: H sync
+cta_dtd.0.v_active	1080	CTA DTD 1: V active
+cta_dtd.0.v_blank	420	CTA DTD 1: V blank (V total 1500)
+cta_dtd.0.v_front	3	CTA DTD 1: V front porch
+cta_dtd.0.v_sync	5	CTA DTD 1: V sync
+cta_dtd.0.h_mm	=img_h_mm	CTA DTD 1: image width
+cta_dtd.0.v_mm	=img_v_mm	CTA DTD 1: image height
+cta_dtd.0.flags	=dtd_hp_vp	CTA DTD 1: H +, V +
+cta_dtd.1.pclk_10khz	expr:EDID_PCLK_10KHZ(cta_dtd.1.h_active + cta_dtd.1.h_blank, cta_dtd.1.v_active + cta_dtd.1.v_blank, refresh_low_hz)	CTA DTD 2: 1920x1080@50.00 letterbox, 165.00 MHz, totals of CTA DTD 1
+cta_dtd.1.h_active	=cta_dtd.0.h_active	CTA DTD 2: H active, as CTA DTD 1
+cta_dtd.1.h_blank	=cta_dtd.0.h_blank	CTA DTD 2: H blank, as CTA DTD 1
+cta_dtd.1.h_front	=cta_dtd.0.h_front	CTA DTD 2: H front porch, as CTA DTD 1
+cta_dtd.1.h_sync	=cta_dtd.0.h_sync	CTA DTD 2: H sync, as CTA DTD 1
+cta_dtd.1.v_active	=cta_dtd.0.v_active	CTA DTD 2: V active, as CTA DTD 1
+cta_dtd.1.v_blank	=cta_dtd.0.v_blank	CTA DTD 2: V blank, as CTA DTD 1
+cta_dtd.1.v_front	=cta_dtd.0.v_front	CTA DTD 2: V front porch, as CTA DTD 1
+cta_dtd.1.v_sync	=cta_dtd.0.v_sync	CTA DTD 2: V sync, as CTA DTD 1
+cta_dtd.1.h_mm	=img_h_mm	CTA DTD 2: image width
+cta_dtd.1.v_mm	=img_v_mm	CTA DTD 2: image height
+cta_dtd.1.flags	=dtd_hp_vp	CTA DTD 2: H +, V +
+cta_dtd.2.pclk_10khz	expr:EDID_PCLK_10KHZ(cta_dtd.2.h_active + cta_dtd.2.h_blank, cta_dtd.2.v_active + cta_dtd.2.v_blank, refresh_hz)	CTA DTD 3: 1680x1050@60.00 letterbox, 146.83 MHz
+cta_dtd.2.h_active	1680	CTA DTD 3: H active
+cta_dtd.2.h_blank	160	CTA DTD 3: H blank (H total 1840)
+cta_dtd.2.h_front	48	CTA DTD 3: H front porch
+cta_dtd.2.h_sync	32	CTA DTD 3: H sync
+cta_dtd.2.v_active	1050	CTA DTD 3: V active
+cta_dtd.2.v_blank	280	CTA DTD 3: V blank (V total 1330)
+cta_dtd.2.v_front	3	CTA DTD 3: V front porch
+cta_dtd.2.v_sync	6	CTA DTD 3: V sync
+cta_dtd.2.h_mm	=img_h_mm	CTA DTD 3: image width
+cta_dtd.2.v_mm	=img_v_mm	CTA DTD 3: image height
+cta_dtd.2.flags	=dtd_hp_vn	CTA DTD 3: H +, V -
+cta_dtd.3.pclk_10khz	expr:EDID_PCLK_10KHZ(cta_dtd.3.h_active + cta_dtd.3.h_blank, cta_dtd.3.v_active + cta_dtd.3.v_blank, refresh_low_hz)	CTA DTD 4: 2048x1536@50.00 (native, 50 Hz), totals of DTD 1
+cta_dtd.3.h_active	=dtd.0.h_active	CTA DTD 4: H active, as DTD 1
+cta_dtd.3.h_blank	=dtd.0.h_blank	CTA DTD 4: H blank, as DTD 1
+cta_dtd.3.h_front	=dtd.0.h_front	CTA DTD 4: H front porch, as DTD 1
+cta_dtd.3.h_sync	=dtd.0.h_sync	CTA DTD 4: H sync, as DTD 1
+cta_dtd.3.v_active	=dtd.0.v_active	CTA DTD 4: V active, as DTD 1
+cta_dtd.3.v_blank	=dtd.0.v_blank	CTA DTD 4: V blank, as DTD 1
+cta_dtd.3.v_front	=dtd.0.v_front	CTA DTD 4: V front porch, as DTD 1
+cta_dtd.3.v_sync	=dtd.0.v_sync	CTA DTD 4: V sync, as DTD 1
+cta_dtd.3.h_mm	=img_h_mm	CTA DTD 4: image width
+cta_dtd.3.v_mm	=img_v_mm	CTA DTD 4: image height
+cta_dtd.3.flags	=dtd_hp_vn	CTA DTD 4: H +, V -

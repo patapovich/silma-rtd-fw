@@ -1,0 +1,8 @@
+# What of a trial image may run on this board (docs/porting-guide.md, "The trial image"). kind stand-in: a file that stands
+# in for one of the board or the chip; free: a sector no trial image fills, so a writer can tell the board by what its own
+# firmware has there. tools/trial_board.py refuses a build with a stand-in that has no row here, so a file borrowed later
+# stops at the packer until somebody has said why it does no harm. There is no stand-in: every file of the image is this
+# board's, this chip's or common. The rows are design choices.
+kind	what	reason
+free	0x2F000	last sector of bank 2
+free	0x5F000	last sector of bank 5

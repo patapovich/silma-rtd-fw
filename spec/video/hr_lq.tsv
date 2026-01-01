@@ -1,0 +1,13 @@
+# HR block link-quality fields (DEBUG builds, XDATA DA00-DAFF, offsets D0-DF; export only, the firmware takes no
+# decision from them). svc/hr_lq.h is generated from it (tools/gen_consts.py); svc_hdmi debug hooks write them.
+name	value	unit	meaning
+phy_err_l0	0xD0	-	16-bit: receiver PHY error count of lane 0 over the last link-quality window (RXPHY_ERRCNT_*); export only, not part of the class
+phy_err_l1	0xD2	-	16-bit: as phy_err_l0, lane 1
+phy_err_l2	0xD4	-	16-bit: as phy_err_l0, lane 2
+phy_err_l3	0xD6	-	16-bit: as phy_err_l0, lane 3
+bed_errors	0xD8	-	8-bit, saturating: MAC bit errors of the last window, the sum of its ten samples of one counting period each (HDMIRX_P_BED_COUNT); 0 on a clean link
+bed_lines	0xD9	-	MAC lines over the disparity limit in the last sampled counting period (HDMIRX_P_BED_LINES); 63, the field maximum, on a clean link too, because the limit is 0
+grade	0xDA	-	link class of the last window (class codes of lib/link_quality)
+readapt_l1	0xDB	-	8-bit: level-1 re-adaptations started since boot (MARGINAL class or LAB C5 39)
+readapt_l2	0xDC	-	8-bit: level-2 re-sets since boot
+readapt_age	0xDD	-	16-bit, saturating: seconds since the last level-2 re-set

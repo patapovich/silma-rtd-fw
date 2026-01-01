@@ -1,0 +1,2 @@
+key	kind	target	values	gate	reason
+PK.P23.IR	allow	P23:0x23A0..0x23B3, P23:0x23BB, P23:0x23D0..0x23DB	-	GA	infrared decoder: setup and flags (spec/ir/README.md); treated as group A because its power group is not known; not the code ports 23B4-23B7 and 23DC-23DF nor the sample port 23C0, a read there may free the store

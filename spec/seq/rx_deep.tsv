@@ -1,0 +1,34 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: deep colour path of the HDMI receiver, 10 and 12 bits per component (design:hdmi-deep); writer ip/hdmi_rx/mac_deep.c	images with HDMIRX_DEEP_IMAGE only; the generator of page B5 is the DP stream's in a DP image (dprx_stream.tsv)	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	verb hdmirx_deep_begin	the steps below up to the next verb note; after the packets of rx_mac_verify steps 33-38 gave a depth code 5 or 6, or a later look at the code did, before hdmirx_mac_video_out	-	-	main	-	-	-
+3	PORT	P02:0x02C9/0x02CA[80]	0x80	0x80	-	const	HDMIRX_P_DEEP_SET0.dpc_en = 1: the deep colour unpacker on	-	-	-	main	P02.CA[80].dpc_en	-	-
+4	RMW	PB5:0xB500	0x04	0x04	-	const	clock generator reset	-	-	-	main	PB5.00.sclkg_reset	-	-
+5	RMW	PB5:0xB500	0x04	0x00	-	const	clock generator run	-	-	-	main	PB5.00.sclkg_reset	-	-
+6	W	PB5:0xB5BD	-	0x80	-	const	PLL down, first output divider off	-	-	-	main	PB5.BD	-	-
+7	RMW	PB5:0xB5A7	0xC0	0x00	-	const	no tracking by M / N or by syncs	the clock is an exact ratio of the TMDS clock	-	-	main	PB5.A7	-	-
+8	W	PB5:0xB5BE	-	0x78	-	const	loop filter 3 / 3, charge pump code 0	the factory writes a code from an assumed VCO gain here and the calibrated one in step 25; Silma only the second (the PLL is down)	-	-	main	PB5.BE	-	-
+9	W	PB5:0xB5BF	-	0x16	-	const	VCO level 2, phase swallow and tuning on	-	-	-	main	PB5.BF	-	-
+10	W	PB5:0xB5A3	-	-	-	derived	second output divider S	the smallest S with pixel clock x 2 x S from 300 MHz up (lib/deep_clk.c)	-	-	main	PB5.A3	-	-
+11	W	PB5:0xB5A6	-	0x00	-	const	clock offset low	-	-	-	main	PB5.A6	-	-
+12	W	PB5:0xB5A5	-	0x00	-	const	clock offset middle	-	-	-	main	PB5.A5	-	-
+13	W	PB5:0xB5A4	-	0x00	-	const	clock offset high	-	-	-	main	PB5.A4	-	-
+14	W	PB5:0xB5B8	-	0x10	-	const	offset on, clock to the capture off	as for a DP stream	-	-	main	PB5.B8	-	-
+15	W	PB5:0xB5A0	-	0x80	-	const	PLL input = the TMDS clock (2; a DP stream has the link clock, 1), M bits 9:8 = 0	M is 80 at most	-	-	main	PB5.A0	-	-
+16	W	PB5:0xB5A1	-	-	-	derived	M - 2	M = 2 x S x N x 8 / bits per component	-	-	main	PB5.A1	-	-
+17	W	PB5:0xB5A2	-	-	-	derived	N - 2	10 bits: N = 5 x floor(TMDS / 35 MHz), 12 bits: 3 x floor(TMDS / 21 MHz), so the reference is 7 MHz or a little more; 10 bits below 35 MHz: N = 4, S = 10, M = 64	-	-	main	PB5.A2	-	-
+18	W	PB5:0xB5A4	-	0x80	-	const	offset load	-	-	-	main	PB5.A4	-	-
+19	W	PB5:0xB5A0	-	0x90	-	const	PLL input = the TMDS clock, load	-	-	-	main	PB5.A0	-	-
+20	RMW	PB5:0xB5C0	0x01	0x00	-	const	VCO reset bit 0	-	-	-	main	PB5.C0.reg_dpll_vcorstb	-	-
+21	W	PB5:0xB5BD	-	0x00	2 ms	const	PLL up	the wait: at least that, one service step	-	-	main	PB5.BD	-	-
+22	NOTE	-	-	-	-	const	verb hdmirx_deep_step	one step a call, 2 ms or more apart	-	-	main	-	-	-
+23	RMW	PB5:0xB5BD	0x04	0x04	2 ms	const	calibration compare on	-	-	-	main	PB5.BD.reg_dpll_cmpen	-	-
+24	RMW	PB5:0xB5BD	0x08	0x08	2 ms	const	calibration latched	-	-	-	main	PB5.BD.reg_dpll_callch	-	-
+25	RMW	PB5:0xB5BD	0x10	0x10	-	const	calibration used	then the calibration code is read, PB5.C0 bits 5:4	-	-	main	PB5.BD.reg_dpll_calsw	-	-
+26	W	PB5:0xB5BE	-	-	-	derived	loop filter 3 / 3, charge pump code	0x78 + the code by M and the calibration code (lib/deep_clk.c deep_clk_pump())	-	-	main	PB5.BE	-	-
+27	PORT	P02:0x02C9/0x02CA[82]	0x18	0x18	2 ms	const	HDMIRX_P_DEEP_FLAGS: phase and FIFO error flags cleared	-	-	-	main	P02.CA[82]	-	-
+28	PORT	P02:0x02C9/0x02CA[82]	0x02	-	-	derived	HDMIRX_P_DEEP_FLAGS.dpc_phase_err_flag read	0 = the clock fits; 1 = step 26 again, after 20 looks the start again from step 4, after 3 starts the depth is refused (the factory goes on without an end). On the board 0 at the first look	-	-	main	P02.CA[82].dpc_phase_err_flag	-	-
+29	NOTE	-	-	-	-	const	verb hdmirx_deep_on	after hdmirx_mac_video_out(true) (rx_mac_verify steps 40-50), before the measure	-	-	main	-	-	-
+30	RMW	P02:0x02B5	0x80	0x80	-	const	HDMIRX_DEEP_CTRL.dpc_bypass_dis = 1: the deep colour path	the factory writes it before the outputs go on; no measure and no picture runs between them	-	-	main	P02.B5.dpc_bypass_dis	-	-
+31	NOTE	-	-	-	-	const	verb hdmirx_deep_off	at a loss, a refused input and an 8-bit input after a deep one	-	-	main	-	-	-
+32	RMW	P02:0x02B5	0x80	0x00	-	const	HDMIRX_DEEP_CTRL.dpc_bypass_dis = 0: the 8-bit path	-	-	-	main	P02.B5.dpc_bypass_dis	-	-
+33	W	PB5:0xB5BD	-	0x80	-	const	PLL down	the factory leaves it running	-	-	main	PB5.BD	-	-

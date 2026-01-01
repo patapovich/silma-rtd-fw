@@ -1,0 +1,115 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Line-buffer mode policy core (design:mode-policy): from the measured input timing and the
+ * requested geometry (the aspect setting, design:aspect) to the display window, the display totals
+ * and clock, the frame-sync distance Dt and the confidence tier, or the reason why the line buffer
+ * cannot show the input. Pure integer math, no register; chip and scaler limits of
+ * spec/video/policy_limits.tsv (lib/policy_limits.h), panel limits of the board's panel description
+ * (spec/panel/<panel>_policy.tsv, chosen at build time: design:panel-limits). The panel geometry
+ * comes from the caller (panel profile), so the core holds no panel number. Host test:
+ * tests/host/test_mode_policy.c against vectors generated from the reference model.
+ */
+#ifndef SILMA_LIB_MODE_POLICY_H
+#define SILMA_LIB_MODE_POLICY_H
+
+#include "port/compiler.h"
+#include "lib/records.h" /* bool, E_* */
+#include "lib/policy_limits.h"
+
+/**
+ * struct policy_in - the measured input as the policy sees it
+ * @pixel_khz: pixel clock, kHz (as transported, with pixel repetition)
+ * @h_total: input H total, pixels
+ * @v_total: input V total, lines (frame; interlaced: the field)
+ * @h_active: active width, pixels (as transported)
+ * @v_active: active height, lines (interlaced: lines per field)
+ * @pixel_rep: pixel repetition factor of the AVI infoframe (1 = none)
+ * @interlaced: the receiver's field check calls the input interlaced: the timing is one field
+ * @bob: the image shows fields by bob (POLICY_BOB); without it an interlaced input is refused
+ *       (POLICY_REASON_INTERLACE), with it each field is planned like a progressive frame but
+ *       never without V scale-up (design:interlace)
+ * @pic_aspect: picture aspect the source sends (POLICY_PIC_*: AVI M1:M0 field; another value =
+ *              none)
+ */
+struct policy_in {
+	uint32_t pixel_khz;
+	uint16_t h_total;
+	uint16_t v_total;
+	uint16_t h_active;
+	uint16_t v_active;
+	uint8_t pixel_rep;
+	bool interlaced;
+	bool bob;
+	uint8_t pic_aspect;
+};
+
+/**
+ * struct policy_panel - panel geometry of the panel profile
+ * @width: active width, pixels
+ * @height: active height, lines
+ * @dv_start: display V start, lines
+ */
+struct policy_panel {
+	uint16_t width;
+	uint16_t height;
+	uint16_t dv_start;
+};
+
+/**
+ * struct mode_decision - the plan the policy chose
+ * @reason: POLICY_REASON_* (POLICY_REASON_NONE = a plan was found)
+ * @path: POLICY_PATH_*
+ * @tier: POLICY_TIER_* of the limits the plan needs
+ * @win_x: window left edge on the panel, pixels
+ * @win_y: window top edge on the panel, lines
+ * @win_w: window width, pixels (even)
+ * @win_h: window height, lines (even)
+ * @cap_x: capture left edge inside the active input, pixels (centre crop)
+ * @cap_y: capture top edge inside the active input, lines
+ * @cap_w: capture width, input pixels (pixel repetition removed)
+ * @cap_h: capture height, input lines
+ * @dh: display H total, pixels
+ * @dv: display V total, lines (input V total x V scale, rounded)
+ * @dclk_khz: display clock, kHz
+ * @lr_hz: display line rate, Hz
+ * @dt_x256: frame-sync distance Dt, 1/POLICY_DT_UNIT input lines
+ * @unit: POLICY_UNIT_* of @meas, @lim_lo and @lim_hi (design:refusal-facts; none with a plan)
+ * @meas: the measured input value the refusal is about, in @unit
+ * @lim_lo: lowest value the image takes, in @unit (0 = no lower limit)
+ * @lim_hi: highest value the image takes, in @unit (0 = no upper limit)
+ */
+struct mode_decision {
+	uint8_t reason;
+	uint8_t path;
+	uint8_t tier;
+	uint16_t win_x;
+	uint16_t win_y;
+	uint16_t win_w;
+	uint16_t win_h;
+	uint16_t cap_x;
+	uint16_t cap_y;
+	uint16_t cap_w;
+	uint16_t cap_h;
+	uint16_t dh;
+	uint16_t dv;
+	uint32_t dclk_khz;
+	uint32_t lr_hz;
+	uint16_t dt_x256;
+	uint8_t unit;
+	uint32_t meas;
+	uint32_t lim_lo;
+	uint32_t lim_hi;
+};
+
+/* mode_policy_step(): the decision needs another step (no E_* code has this value) */
+#define POLICY_MORE 0xFFu
+
+void mode_policy_start(const struct policy_in XDATA *in, uint8_t aspect,
+		       const struct policy_panel XDATA *panel) BANKED;
+uint8_t mode_policy_step(struct mode_decision XDATA *out) BANKED;
+uint8_t mode_policy_decide(const struct policy_in XDATA *in, uint8_t aspect,
+			   const struct policy_panel XDATA *panel,
+			   struct mode_decision XDATA *out) BANKED;
+
+#endif /* SILMA_LIB_MODE_POLICY_H */
