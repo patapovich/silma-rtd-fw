@@ -1,0 +1,17 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: audio side of the receiver MAC (HDMI audio, spec/audio/README.md A4-A8); writer ip/hdmi_rx/mac_audio.c	verbs: hdmirx_audio_detect, hdmirx_audio_read, hdmirx_audio_store; no FIFO, no audio PLL and no output here	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	verb hdmirx_audio_detect: sample rate detector on	the steps below up to the next verb note; after hdmirx_mac_init()	-	-	main	-	-	-
+3	PORT	P02:0x02C9/0x02CA[03]	0x10	0x00	-	const	HDMIRX_P_AUD_FIFO_CTRL.audio_test_enable = 0: internal sine generator off	on at reset; the other bits kept	-	-	main	P02.CA[03].audio_test_enable	-	-
+4	PORT	P02:0x02C9/0x02CA[8B]	0xFF	0x00	-	const	HDMIRX_P_AUD_RATE = 0: every sample rate has its own code	reset 0x40 reports 44.1 kHz as 48 kHz	-	-	main	P02.CA[8B]	-	-
+5	PORT	P02:0x02C9/0x02CA[8C]	0x60	0x20	-	const	HDMIRX_P_AUD_COUNT_H.aud_freq_time = 2 ms counting window	the limits below are for this window	-	-	main	P02.CA[8C].aud_freq_time	-	-
+6	PORT	P02:0x02C9/0x02CA[8E]	0xFF	0xA9	-	const	HDMIRX_P_AUD_XTAL_DIV = 169: time base of the 27 MHz crystal	also the reset value	-	-	main	P02.CA[8E]	-	-
+7	PORT	P02:0x02C9/0x02CA[91]	0xFF	0x28	-	const	count limit between no audio / 32 kHz at 20 kHz	count = rate x 2 ms	-	-	main	P02.CA[91]	-	-
+8	PORT	P02:0x02C9/0x02CA[92]	0xFF	0x4C	-	const	count limit between 32 / 44.1 kHz at 38 kHz	count = rate x 2 ms	-	-	main	P02.CA[92]	-	-
+9	PORT	P02:0x02C9/0x02CA[93]	0xFF	0x5C	-	const	count limit between 44.1 / 48 kHz at 46 kHz	count = rate x 2 ms	-	-	main	P02.CA[93]	-	-
+10	PORT	P02:0x02C9/0x02CA[94]	0xFF	0x70	-	const	count limit between 48 / 64 kHz at 56 kHz	count = rate x 2 ms	-	-	main	P02.CA[94]	-	-
+11	PORT	P02:0x02C9/0x02CA[8A]	0x80	0x80	-	const	HDMIRX_P_AUDIO_DET.audio_freq_detect = 1: detector on	the automatic load of the clock codes (bit 6) stays off until the audio PLL runs; the interrupt enables stay 0	-	-	main	P02.CA[8A].audio_freq_detect	-	-
+12	NOTE	-	-	-	-	const	verb hdmirx_audio_detect: detector off	one step	-	-	main	-	-	-
+13	PORT	P02:0x02C9/0x02CA[8A]	0x80	0x00	-	const	HDMIRX_P_AUDIO_DET.audio_freq_detect = 0: detector off	-	-	-	main	P02.CA[8A].audio_freq_detect	-	-
+14	NOTE	-	-	-	-	const	verb hdmirx_audio_read: one look	the write below, then reads only: HDMIRX_STATUS (P02.CB) and the port registers 8A 8B 8C 8D 52-5B 03 15 30 31	-	-	main	-	-	-
+15	PORT	P02:0x02C9/0x02CA[8C]	0x10	0x10	-	const	HDMIRX_P_AUD_COUNT_H.pop_afreq_meas_result = 1: the count of the last window into the count bits	write-only strobe	-	-	main	P02.CA[8C].pop_afreq_meas_result	-	-
+16	NOTE	-	-	-	-	const	verb hdmirx_audio_store: bytes of the packet store	index P02.CD, data P02.CE, as hdmirx_mac_avi() reads them	-	-	main	P02.CD	-	-

@@ -1,0 +1,8 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: on-line measure watch restart (MEAS_ONLINE_); writer ip/measure/measure.c	verbs: measure_watch_start; one table never crosses a block (L7)	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	verb measure_watch_start	the steps below up to the next verb note	-	-	main	-	-	-
+3	RMW	P16:0x1602	0x21	0x00	-	const	MEAS_ONLINE_CTRL = 0x00 (continuous 0 OFF, start 0 STOP): online measure control 1: one frame finished (7, R), pop-up (6), continuous (5), start (0)	-	-	-	main	P16.02	-	-
+4	W	P16:0x1601	-	-	-	derived	MEAS_ONLINE_CLK: online measure control 0: time clock select (7:6), sync inversions	value: IVF < 26.1 Hz: 0xC0; < 52.2 Hz: 0x80; < 104.3 Hz: 0x40; else 0x00 (bits 7:6 = measure time base by the input V frequency, other bits 0); Silma reads C0 at 24 Hz, 80 at 50 Hz, 40 at 55 and 60 Hz; the branch above 104.3 Hz is not read	-	-	main	P16.01	-	-
+5	W	P16:0x1615	-	0xBD	-	const	MEAS_ONLINE_DELTA = 0xBD (hs_delta 5, vs_delta 3, hs_pulse_delta 5): online measure change tolerances (H delta, V delta, HS pulse delta)	-	-	-	main	P16.15	-	-
+6	WAIT	-	-	-	2 ms	const	wait for the measure reset time	at least 2 ms through the kernel timer, not a busy wait	-	-	main	-	-	-
+7	RMW	P16:0x1602	0x21	0x21	-	const	MEAS_ONLINE_CTRL = 0x21 (continuous 1 ON, start 1 START): online measure control 1: one frame finished (7, R), pop-up (6), continuous (5), start (0)	-	-	-	main	P16.02	-	-

@@ -1,0 +1,16 @@
+# The D-domain dither setting (design:dither): temporal dither on for every shown picture by default, as the factory
+# firmware does (reference build leaves P00.6A = 0x30 under a picture: emu2 run of reference build, rows, and the bench read of
+# 0x006A under reference build). Off keeps the display CRC steady for the proofs (debug command C5 4B). ip/colour/colour_dither.h
+# is generated from it (tools/gen_consts.py); the tables are spec/colour/dither_tables.tsv.
+# An 8-bit picture with no colour stage in use leaves the dither with its eight high bits as they came
+# ; it works on the bits below, which gamma, contrast, HDR and the like make.
+# Parts of the block that nothing here writes (port indexes behind P00.6B), all off after reset:
+#   10..2B  three sample ranges (lowest / highest 14-bit value) that can each have a dither mode of their own
+#   80..AF  corner table: which place of a 2 x 2 cell a table value goes to, 16 entries a channel
+#   B0..B7  the per-frame order of the corner table
+#   C0..CF  LSB table: an index of 2 bits chosen by the low bits of the sample
+name	value	unit	meaning
+on	0	-	setting: dither on at every show (the default: the zero of the cleared memory)
+off	1	-	setting: dither off at once and at every show (steady display CRC)
+setting_max	1	-	highest setting code
+setting_default	0	-	the setting after a reset
