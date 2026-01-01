@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+"""test_keymove.py SDCC_BIN   (make host-test)
+
+The key move tool (spec/update/keys.md), built with `make keymove` into a folder of its own (KM_B) on the target
+compiler, both directions:
+  * the links succeed and tools/ldr_pack.py writes two 64 KB bank 0 files: boot marker 55 AA at 0x7000, the hand-over
+    bytes at 0x0078, the progress sector P (0x0F000) erased (KM.REC: path B writes it erased), the code below the
+    marker sector; the two files differ (one direction each)
+  * the link is the tool alone: its ldr_main, the bank 0 flash primitives, no lib/upd (no installer, no key guard,
+    no upd_fl_key_byte), no banked call, internal RAM data within the loader's small budget
+  * KM.CHIP on the compiler's output: in the byte functions (km_ksv_ones, km_same, km_move1) the byte variable never
+    touches its memory home (SDCC keeps it in a register: no `mov dptr,#_km_<function>_v_...`), every XDATA write
+    goes to a register or to the counters km_i / km_k / km_ones and the function's arguments, and no function call
+    falls between reading a byte from the port and its last use
+"""
+import os, re, shutil, subprocess, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+BANK = 0x10000
+MARKER_AT = 0x7000
+HAND_AT = 0x0078
+HAND = bytes([0xF0] + [0x00] * 7)       # MOVX @DPTR,A + 7 x NOP (UP.B.HAND)
+P = 0xF000                              # keys.md KM.ALLOW: the progress sector, bank 0 offset
+DATA_MAX = 16                           # as test_loader.py: DSEG of a bank 0 link
+BYTE_FNS = ('km_ksv_ones', 'km_same', 'km_move1')
+COUNTERS = ('_km_i', '_km_k', '_km_ones')          # offsets and the public KSV count
+fails = 0
+
+
+def check(cond, msg):
+    global fails
+    print('%s %s' % ('ok  ' if cond else 'FAIL', msg))
+    if not cond:
+        fails += 1
+
+
+def build(sdcc_bin, tmp):
+    env = dict(os.environ)
+    for k in ('MAKEFLAGS', 'MFLAGS', 'MAKELEVEL'):
+        env.pop(k, None)
+    km = os.path.join(tmp, 'km')
+    r = subprocess.run(['make', '-s', '--no-print-directory', '-C', ROOT, 'keymove', 'KM_B=' + km,
+                        'SDCC_BIN=' + sdcc_bin], capture_output=True, text=True, env=env)
+    return r.returncode, km, r.stdout + r.stderr
+
+
+def fn_body(asm, name):
+    """the instruction lines of static function @name in an SDCC .asm listing"""
+    m = re.search(r'^_%s:\n(.*?)(?=^;-+\n;Allocation info|\Z)' % name, asm, re.M | re.S)
+    if not m:
+        return None
+    return [ln for ln in m.group(1).splitlines() if ln.startswith('\t')]
+
+
+def chip_rule(asm, name, d):
+    body = fn_body(asm, name)
+    check(body is not None, '%s: %s in the listing' % (d, name))
+    if body is None:
+        return
+    home = [ln for ln in body if re.search(r'#_%s_v_\d+_\d+' % name, ln)]
+    check(not home, '%s: %s keeps the byte in a register (%d accesses of its memory home)' % (d, name, len(home)))
+    # every XDATA write goes to a register (0xFxxx) or to the counters and the function's own arguments
+    at, bad = None, []
+    for ln in body:
+        m = re.match(r'\tmov\tdptr,#(\S+)$', ln)
+        if m:
+            at = m.group(1)
+        elif ln.startswith('\tmovx\t@dptr,a') and at is not None:
+            ok = re.match(r'0x[fF][0-9a-fA-F]{3}$', at) or at in COUNTERS or \
+                (at.startswith('_%s_' % name) and '_v_' not in at)
+            if not ok:
+                bad.append(at)
+    check(not bad, '%s: %s writes XDATA only to registers, counters, arguments %s' % (d, name, sorted(set(bad))))
+    # every port data read (FF7B) to the last use of the byte: no lcall in between; the byte functions read the port
+    # and either compare, program or count before any call (km_move1 calls the busy wait after the program only)
+    rd = [i for i, ln in enumerate(body) if 'movx\ta,@dptr' in ln]
+    calls = [i for i, ln in enumerate(body) if '\tlcall\t' in ln or '\tacall\t' in ln]
+    if name == 'km_move1':
+        wr = [i for i, ln in enumerate(body) if re.match(r'\tmov\ta,r[0-7]$', ln)]
+        last = max(wr) if wr else len(body)
+        check(all(c > last for c in calls), '%s: km_move1 calls nothing before the byte is programmed' % d)
+    else:
+        check(not calls, '%s: %s calls nothing (%d calls)' % (d, name, len(calls)))
+    check(bool(rd), '%s: %s reads the port' % (d, name))
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    tmp = tempfile.mkdtemp(prefix='test_keymove_')
+    try:
+        rc, km, log = build(sys.argv[1], tmp)
+        check(rc == 0, 'make keymove links (rc %d)%s' % (rc, '' if rc == 0 else ': ' + log[-400:]))
+        if rc != 0:
+            return
+        imgs = {}
+        for d in ('up', 'down'):
+            img = open(os.path.join(km, 'km-%s.bin' % d), 'rb').read()
+            imgs[d] = img
+            check(len(img) == BANK, '%s: one 64 KB bank (%d)' % (d, len(img)))
+            check(img[MARKER_AT:MARKER_AT + 2] == b'\x55\xAA', '%s: boot marker 55 AA at 0x7000' % d)
+            check(img[MARKER_AT + 2:MARKER_AT + 0x1000] == b'\xff' * (0x1000 - 2), '%s: marker sector erased' % d)
+            check(img[P:] == b'\xff' * (BANK - P), '%s: the progress sector 0x0F000 erased' % d)
+            check(img[HAND_AT:HAND_AT + len(HAND)] == HAND, '%s: hand-over bytes at 0x0078' % d)
+            mp = open(os.path.join(km, 'km-%s.map' % d)).read()
+            for sym in ('_ldr_main', '_ldr_fl_erase', '_ldr_fl_ready', '_ldr_fl_close', '_crc32_buf'):
+                check(re.search(r'\b%s\b' % sym, mp) is not None, '%s: link holds %s' % (d, sym))
+            for sym in ('_upd_boot', '_upd_keys_guard', '_upd_fl_key_byte', '_upd_fl_read', '_upd_install'):
+                check(re.search(r'\b%s\b' % sym, mp) is None, '%s: no %s in the tool' % (d, sym))
+            check('__sdcc_banked_call' not in mp, '%s: no banked call' % d)
+            for seg in ('DSEG', 'ISEG', 'BSEG', 'OSEG'):
+                m = re.search(r'^%s\s+\S+\s+([0-9A-F]+)\s*=\s*(\d+)\.\s*bytes' % seg, mp, re.M)
+                n = int(m.group(2)) if m else 0
+                check(n <= DATA_MAX, '%s: %s %d B <= %d' % (d, seg, n, DATA_MAX))
+            asm = open(os.path.join(km, d, 'km_main.asm')).read()
+            for fn in BYTE_FNS:
+                chip_rule(asm, fn, d)
+            code = max(a for a in range(MARKER_AT) if img[a] != 0xFF)
+            print('     %s: code up to 0x%04X' % (d, code))
+        check(imgs['up'] != imgs['down'], 'the two directions are two images')
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == '__main__':
+    main()
+    print('%s: test_keymove (%d failures)' % ('FAIL' if fails else 'PASS', fails))
+    sys.exit(1 if fails else 0)

@@ -1,0 +1,18 @@
+# Knob values of the CDR / EQ learning grid of the chip receiver PHY (design:cdr-learning).
+# These are field values of the chip (P1D.31.cp_current, P1D.56-58.kp, P1D.A2/B2/C2.le_init_laneN), kept in an
+# own table and not as named values on the fields: a named value makes the field enum-like for gen_rxphy, and
+# every band-row value would then need a name (TODO: gen_rxphy takes named values as enum-like; a field mark that
+# keeps a numeric field numeric with named values would let these rows move back onto the fields; found by trial in
+# commits 89b97be / 7c2d362 / e72c0ba). tools/gen_consts.py writes chip/rl6492/chip_learn_grid.h
+# (make consts); ip/hdmi_rx maps a grid cell to the knobs with them. rows until the L16 sweep
+# (sweep/.md) replaces them with rows.
+name	value	unit	meaning
+learn_icp_lo	4	-	charge pump code of the low grid row (P1D.31.cp_current, analog-CDR path)
+learn_icp_mid	6	-	charge pump code of the middle grid row (P1D.31.cp_current, analog-CDR path)
+learn_icp_hi	9	-	charge pump code of the high grid row (P1D.31.cp_current, analog-CDR path)
+learn_kp_lo	0x10	-	proportional gain of the low grid row (P1D.56-58.kp, CMU path)
+learn_kp_mid	0x14	-	proportional gain of the middle grid row (P1D.56-58.kp, CMU path)
+learn_kp_hi	0x20	-	proportional gain of the high grid row (P1D.56-58.kp, CMU path)
+learn_le_lo	6	-	equaliser LE start of the low grid column (P1D.A2/B2/C2.le_init_laneN)
+learn_le_mid	9	-	equaliser LE start of the middle grid column (P1D.A2/B2/C2.le_init_laneN)
+learn_le_hi	12	-	equaliser LE start of the high grid column (P1D.A2/B2/C2.le_init_laneN)

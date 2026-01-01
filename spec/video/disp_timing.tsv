@@ -1,0 +1,4 @@
+name	value	unit	meaning
+bl_boot_hold	3000	ms	boot backlight hold: first backlight-on at EV_DISP_SHOW or this long after video on (design:boot-hold, B1b.0)
+disp_stream	20	ms	limit of the panel's stream answer after svc_disp posts EV_DISP_STREAM
+disp_boot_bg	0	-	boot background colour = black, the same value for R, G and B
