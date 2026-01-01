@@ -1,0 +1,23 @@
+byte	bits	field	meaning	values
+0	7	not_1bit	0 for a 1-bit character (other font types set it; blank cells use their own form)	0
+0	6	glyphs_1bit	1 = 1-bit glyph	1
+0	5	glyph_b8	glyph index bit 8 (glyphs 256-511)	reference build: 0 (map fill), 1 (menu text 0x6C)
+0	4:0	width	cell width in pixels	0x0C = 12
+1	7:0	glyph	glyph index bits 7:0; the glyph is at font_base + 9 x index	-
+2	7:4	fg	foreground palette index (0-15)	reference build text: 1
+2	3:0	bg	background palette index (0-15); index 0 with transparency type WINDOW_CHARBG or ALL lets the video through (open: OF-OSD-TRANSP)	reference build text: 0
+0	7:6	form	cell form by byte 0 bits 7:6: 00 = blank cell, 01 = 1-bit glyph, 10 = 2-bit glyph, 11 = 4-bit glyph	-
+0	1:0	blank_type	blank cell (form 00): blank type (0 = plain blank, 1 = alignment mark)	0
+1	7:0	blank_width	blank cell: width in pixels (1-255); any pixel width, for padding and exact horizontal placement	-
+2	5:0	blank_col	blank cell: colour index 0-63 (needs 0x3A33 bit 5 = 0 for indexes above 15; open OF-OSD-BLANKCOL)	-
+0	5	2bit_hi03	2-bit glyph: adds 8 to colours 0 and 3 (both together)	-
+0	4	2bit_hi12	2-bit glyph: adds 8 to colours 1 and 2 (both together)	-
+0	3:1	2bit_c3	2-bit glyph: colour 3 bits 2:0 (pixel value 3)	-
+0	0	2bit_c0b2	2-bit glyph: colour 0 bit 2 (pixel value 0)	-
+1	7:0	2bit_glyph	2-bit glyph index 0-255; the glyph is at font_base + 18 x (index + offset2), offset2 = 0x3A21 bit 1 : 0x3A22 (9 bits)	reference build writes offset2 = 0x0FF and no 2-bit cells
+2	7:6	2bit_c0lo	2-bit glyph: colour 0 bits 1:0	-
+2	5:3	2bit_c2	2-bit glyph: colour 2 bits 2:0 (pixel value 2)	-
+2	2:0	2bit_c1	2-bit glyph: colour 1 bits 2:0 (pixel value 1)	-
+0	5:0	4bit_bg	4-bit glyph: background colour index 0-63 (used when 0x3A07 bit 2 = 1)	-
+1	7:0	4bit_glyph	4-bit glyph index 0-255; the glyph is at font_base + 36 x (index + offset4), offset4 = 0x3A21 bit 0 : 0x3A23 (9 bits)	reference build: offset4 not written (0)
+2	7:0	4bit_blocks	4-bit glyph: palette block per level quarter; bits 1:0 levels 0-3, 3:2 levels 4-7, 5:4 levels 8-11, 7:6 levels 12-15; pixel level v shows palette entry 16 x block + v	0 = entries 0-15

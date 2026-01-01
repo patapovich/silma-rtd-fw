@@ -1,0 +1,6 @@
+byte	bits	field	meaning	values
+0	7	row_on	1 = a row; 0 in the word after the last row ends the map (end marker)	reference build: 0x80 per row, 0x00 end
+0	6:0	row_opts	other row options (per-row size, blink) not used by reference build	0
+1	7:0	height_m1	row height in lines minus 1 (1-64 lines)	0x11 = 18 lines
+2	7:0	length	characters in the row	0x24 = 36
+0	6	pal16	1 = the 2-bit cells of this row use colours 16-31 (adds 16 to all four colours)	0

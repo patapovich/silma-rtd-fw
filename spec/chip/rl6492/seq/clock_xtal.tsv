@@ -1,0 +1,11 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	W	MCU:0xFFE9	-	0x81	-	const	flash div2 = 1, DDC RAM default places, watchdog enable 3 kept	chip value: the factory firmware trace shows 0x00/0x01 on its zero base	-	-	main	MCU.FFE9	-	-
+2	W	MCU:0xFFED	-	0x84	-	const	crystal, first divider 1, port read-back on	MCU clock goes from crystal/2 (reset divider 2) to crystal/1 = 14.318 MHz	-	-	main	MCU.FFED	-	-
+3	W	MCU:0xFFEE	-	0x44	-	const	MCU divider 1, timers run during flash waits	the factory firmware trace writes 0x04 first and 0x44 10 ms later; one write is enough. Bit 7 (ISP mode) and bit 1 (soft reset) stay 0	-	-	main	MCU.FFEE	-	-
+4	W	MCU:0xFDA1	-	0x01	-	const	cache reset on	-	-	-	main	MCU.FDA1	-	-
+5	W	MCU:0xFDA1	-	0x00	-	const	cache reset off, common page off, full size	-	-	-	main	MCU.FDA1	-	-
+6	W	MCU:0xFDA0	-	0x01	-	const	cache on	-	-	-	main	MCU.FDA0	-	-
+7	W	MCU:0xFF6C	-	0x40	-	const	code fetch: fast read	-	-	-	main	MCU.FF6C	-	-
+8	W	MCU:0xFF6C	-	0x60	-	const	code fetch: fast read, SO latched on the falling edge	needed before the RUN profile (flash clock 43.9 MHz)	-	-	main	MCU.FF6C	-	-
+9	SFR	CKCON (0x8E)	-	0x00	-	const	timers /12, MOVX 2 cycles	-	-	-	main	-	-	-
+10	NOTE	profile XTAL	-	-	-	derived	MCU clock 14.318 MHz, flash clock 14.318 MHz	crystal / FFED[5:2] (1) / FFEE[5:2] (1); flash = crystal / 1 / FFE9[3:0] (1)	-	-	main	-	-	-

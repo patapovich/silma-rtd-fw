@@ -1,0 +1,33 @@
+item	value	unit
+SRAM size	10240	3-byte words
+cell (1-bit font)	12 x 18	pixels
+words per 1-bit 12x18 glyph	9	words (27 bytes)
+glyph index range	0-511	-
+rows per map	1-255 (end marker word after the last)	rows
+columns per row	1-255	characters
+row height	1-64	lines
+windows	10 (main) + 8 + 8 (two extra groups at 0x200 / 0x220)	-
+palette (overlay colour table)	64 entries, R G B one byte each; characters use 0-15	entries
+horizontal position	12 bits	4 or 1 pixel steps
+vertical position	11 bits	lines
+font base	14 bits	words
+map base	12 bits	words
+palette entries used by characters	16	entries (indexes 0-15, the hashed ones)
+double size factor	2	pixel repeat per axis when double width / height is on (0x3A0A bits 1:0)
+glyph formats	1-bit (2 colours), 2-bit (4 colours per cell), 4-bit (16 levels)	-
+cell (24x36 mode)	24 x 36	pixels (0x3A43 bit 6 = 1, whole OSD; open OF-OSD-BIGCELL)
+words per 2-bit 12x18 glyph	18	words
+words per 4-bit 12x18 glyph	36	words
+words per 1-bit 24x36 glyph	36	words
+words per 2-bit 24x36 glyph	72	words
+words per 4-bit 24x36 glyph	144	words
+2-bit / 4-bit glyph index range	0-255 plus a 9-bit offset (0-511) per format	-
+1-bit cell width	1-31 (char byte 0 bits 4:0); proven range 3-12 in 12x18 mode, 24 in 24x36 mode	pixels
+2-bit / 4-bit cell width	12 (24 in 24x36 mode), no width field	pixels
+blank cell width	1-255	pixels
+window coordinates	0-4095	pixels from the OSD origin (12 bits)
+rounded corner sizes	8, 16, 32	pixels; windows 0, 5 and the 16 windows of the 0x200 / 0x220 groups
+blend level	0-255	global (8 bits); 0 = opaque (reference build)
+palette entries reachable	1-bit 0-15; 2-bit 0-31 (16-31 per row); 4-bit 0-63 (16-entry blocks per level quarter); window, blank cell, 4-bit background, blend colour 0-63	entries
+font scale	none (no scale-up on this chip's software; 0x3A43 bits 5:2 unproven)	-
+rotation	90 / 270 by auto rotation (hardware turns the font library; windows placed by software); 180 by software (the hardware 180 path is not used: chip bug); no double size while auto rotation is on	-

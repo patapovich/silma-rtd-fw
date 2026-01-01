@@ -1,0 +1,13 @@
+# PCB800869 SPI flash map in layout L1b (spec/update/layout.md, decision D16): the same board after the key move of
+# spec/update/keys.md, which copies the HDCP key sector from 0x5F000 to 0xBF000 (compare, then erase the old one).
+# Read by tools/board_spec.py flash_map(root, board, 'l1b') for LAYOUT=l1b builds (tools/pack.py, the gates,
+# tools/gen_hdcp_cfg.py); columns and rules as spec/board/pcb800869_flash.tsv. A board whose keys are still at
+# 0x5F000 takes no image of this layout (UP.L1B.ORDER, KM.); the bench records the key place of the board.
+# Never-write of the key sector stays a hard rule; this file names where it is after the move.
+kind	start	size	jedec	reason	writer
+flash	0x00000	0x100000	5E6014	part	-
+protect	0xBB000	0x1000	-	settings	allow
+protect	0xBC000	0x1000	-	settings	allow
+protect	0xBF000	0x1000	-	hdcp_key	refuse
+protect	0xFE000	0x1000	-	calib	allow
+protect	0xFF000	0x1000	-	calib	allow

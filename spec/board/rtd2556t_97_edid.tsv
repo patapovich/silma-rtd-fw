@@ -1,0 +1,9 @@
+# RTD2556T 9.7 inch board, HDMI EDID description: what differs from the description of another board.
+# Columns and value forms: spec/board/pcb800869_edid.tsv. The row same_as names the board whose rows hold for every member that
+# has no row here (tools/edid_values.py; that board's file must be a whole description). Sizes, timings and ranges in it are
+# formulas over the panel's file, so they are those of the panel this board is built with. tools/first_edid.py makes
+# board/rtd2556t_97/edid_bytes.c of it (make edid).
+path	value	meaning
+same_as	str:pcb800869	the board whose description holds where nothing is said here
+product	0x2557	product code: the next one after the first board's 0x2556, so a computer keeps its settings of the two boards apart
+name	str:Silma T 9.7	monitor name

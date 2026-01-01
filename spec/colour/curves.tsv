@@ -1,0 +1,46 @@
+# Computed tone-map curves for the output gamma table (design:hdr, spec/video/hdr.md "Colour stages"). Each curve is
+# code to code on one channel: the stage input code x (12 bits, spec/colour/pipe.tsv) as a signal value E = x /
+# curve_in_full (clamped to 1), the curve's light model, then the panel's SDR encoding, as a 12-bit output code.
+# tools/gen_colour_curves.py computes every node, keeps one knot every curve_knot_step nodes (delta coded, one byte
+# each) and writes ip/colour/colour_curves.[ch] (make curves); colour_gamma_curve() rebuilds the nodes between the
+# knots by linear interpolation. The srgb_* rows are the curves of the colour preset sRGB (design:colour "Colour presets"): the
+# sRGB decoding for the input gamma stage and the panel encoding for the output gamma stage, in ip/colour/colour_srgb.[ch].
+# A value is a number or an expression of numbers (+ - * /, as the standard writes it).
+name	value	unit	meaning
+curve_knot_step	4	nodes	nodes between two knots of a stored curve
+curve_knots	expr:(gamma_nodes - 1) / curve_knot_step + 1	-	knots of one stored curve, the first at node 0, the last at node 1024
+curve_delta_max	255	-	largest knot-to-knot step of a stored curve, 12-bit codes
+curve_in_full	expr:pix8_max * pix8_scale	-	stage input code of signal value 1.0; codes above it are clamped to 1.0
+curve_out_full	expr:pix8_max * pix8_scale	-	12-bit output code of curve output 1.0
+curve_interp_tol	1	-	largest difference between an interpolated node and the exact curve, 12-bit codes
+pq_m1	2610 / 16384	-	PQ exponent m1
+pq_m2	2523 / 4096 * 128	-	PQ exponent m2
+pq_c1	3424 / 4096	-	PQ constant c1
+pq_c2	2413 / 4096 * 32	-	PQ constant c2
+pq_c3	2392 / 4096 * 32	-	PQ constant c3
+pq_peak	10000	cd/m2	luminance of PQ signal value 1.0
+hlg_a	0.17883277	-	HLG constant a
+hlg_b	1 - 4 * 0.17883277	-	HLG constant b
+hlg_c	0.55991073	-	HLG constant c
+hlg_gamma_nominal	1.2	-	HLG system gamma at the nominal peak
+hlg_gamma_slope	0.42	-	HLG system gamma change per decade of display peak
+hlg_gamma_ref	1000	cd/m2	display peak of hlg_gamma_nominal
+tone_src_peak	1000	cd/m2	PQ source peak of the tone map (EETF Lw)
+tone_panel_peak	440	cd/m2	panel peak luminance: the tone map target (EETF peak) and the HLG display peak
+tone_panel_gamma	2.2	-	power law of the panel's SDR encoding: output = (L / tone_panel_peak) ^ (1 / this)
+lin_ig_out_full	4000	-	12-bit input gamma output code of linear light 1.0 (tone_src_peak for PQ, scene 1.0 for HLG), the output gamma input of the panel white
+lin_og_first_node	expr:pcm_latch_end / gamma_node_step	-	first output gamma table node of a linear-light curve; the nodes below it are written 0
+lin_og_split_node	40	-	node where the knot step of a linear-light curve goes from lin_og_knot_step to curve_knot_step
+lin_og_knot_step	2	nodes	nodes between two knots of a linear-light curve below lin_og_split_node
+lin_og_steps_lo	expr:(lin_og_split_node - lin_og_first_node) / lin_og_knot_step	-	knot-to-knot steps of a linear-light curve below lin_og_split_node
+lin_og_steps	expr:lin_og_steps_lo + (gamma_nodes - 1 - lin_og_split_node) / curve_knot_step	-	knot-to-knot steps of a stored linear-light curve; its first knot (at lin_og_first_node) is stored apart, it is over curve_delta_max
+srgb_div	12.92	-	sRGB decoding: below srgb_break light = signal / this
+srgb_break	0.04045	-	sRGB decoding: the signal value where the power law starts
+srgb_ofs	0.055	-	sRGB decoding: light = ((signal + this) / (1 + this)) ^ srgb_power
+srgb_power	2.4	-	sRGB decoding: exponent of the power law
+srgb_og_split1	40	-	node where the knots of the sRGB output curve go from 2 nodes apart to 4
+srgb_og_split2	136	-	node where the knots of the sRGB output curve go from 4 nodes apart to 16; from linear light 1.0 on the curve is flat
+gamma_choice_low	2.0	-	gamma choice 2.0 (design:colour "Gamma"): light = signal ^ this
+gamma_choice_mid	2.2	-	gamma choice 2.2
+gamma_choice_high	2.4	-	gamma choice 2.4
+gamma_part_words	432	words	most words of an output gamma table written in one part

@@ -1,0 +1,214 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+"""values.py: the numbers the firmware takes from a panel file and a board file (hw/README.md).
+
+A person writes `use lane speed = 2.7 Gb/s`; the code wants the link rate code 10. The tables here are the only place
+that turns one into the other: a name, the line of the file it comes from, and the rule. The formulas behind the
+numbers are not here (spec/edp/panel_profile.tsv, tools/gen_panel.py), nor what a value means for the panel or where
+it was found (spec/panel/<panel>.md).
+
+panel(conf), board(conf), limits(conf) -> {name: Number(value, part, line, raw, home)}
+fill(lines, have) puts them into a table of spec/: a row whose value is the word `panel` or `board` gets its number.
+"""
+import collections
+import os
+
+from . import conf as C
+
+# home = the line a table names for the number: another one than its own only for a limit that a file leaves out
+Number = collections.namedtuple('Number', 'value part line raw home', defaults=(None,))
+RATE = 0.27                             # Gb/s per step of the link rate code
+
+
+def ms(key):
+    return ('power', key, lambda raw: C.qty(raw, 'ms'))
+
+
+def number(part, key):
+    return (part, key, int)
+
+
+def summed(part, a, b):
+    return (part, a, int, b)
+
+
+# numbers of a panel file; a line of four adds the value of a second line (a start = sync + back porch)
+PANEL = {
+    't_vcc_settle': ms('supply on to link start'), 't_hpd_timeout': ms('wait for panel ready'),
+    't_lt_after_hpd': ms('panel ready to link training'), 't_bl_after_video': ms('picture to backlight'),
+    't_video_after_bl_off': ms('backlight off to picture off'), 't_vcc_after_idle': ms('picture off to supply off'),
+    't_vcc_off_min': ms('supply off to supply on'),
+    'h_total': number('timing', 'h total'), 'h_sync': number('timing', 'h sync'),
+    'h_start': summed('timing', 'h sync', 'h back porch'),
+    'v_total': number('timing', 'v total'), 'v_sync': number('timing', 'v sync'),
+    'v_start': summed('timing', 'v sync', 'v back porch'),
+    'h_active': ('panel', 'resolution', lambda raw: C.pair(raw)[0]),
+    'v_active': ('panel', 'resolution', lambda raw: C.pair(raw)[1]),
+    'active_h_um': ('panel', 'active area', lambda raw: C.pair(raw, 'mm')[0] * 1000),
+    'active_v_um': ('panel', 'active area', lambda raw: C.pair(raw, 'mm')[1] * 1000),
+    'frame_rate_hz': ('timing', 'refresh', lambda raw: C.qty(raw, 'Hz')),
+    'bpc': ('panel', 'colour depth', lambda raw: C.qty(raw, 'bit')),
+    'link_rate': ('connection', 'use lane speed', lambda raw: C.qty(raw, 'Gb/s') / RATE),
+    'lanes': number('connection', 'lanes'),
+    'msa_timing_par_ignore': ('connection', 'stream timing ignored', lambda raw: int(raw == 'yes')),
+    'ssc': ('connection', 'spread', lambda raw: int(raw == 'on')),
+}
+# numbers of a board file that the panel's profile needs
+BOARD = {
+    'xtal_khz': ('board', 'crystal', lambda raw: C.qty(raw, 'MHz') * 1000),
+    'swing_level': ('panel port', 'drive', lambda raw: C.DRIVES.index(C.qty(raw, 'mV'))),
+    'preemph_level': ('panel port', 'pre-emphasis', lambda raw: C.PREEMPH.index(C.qty(raw, 'dB'))),
+}
+LO, HI = 0, 1
+CLOCK_MAX = (2 ** 32 - 1) // 16000      # kHz: lib/mode_policy.c counts a clock times 16000 in 32 bits
+# what the firmware allows with every panel of the file
+LIMITS = {
+    'dh_min': ('limits', 'h total', '', LO, 1), 'dv_min_full': ('limits', 'v total', '', LO, 1),
+    'dv_min_win': ('limits', 'v total in a window', '', LO, 1), 'fp_min': ('limits', 'v front porch', '', LO, 1),
+}
+# the limits of each confidence tier, and the parts of the file they are taken from: the first one that has the line. A
+# file without the optional parts has one set of limits, [limits], for every tier
+TIER_LINES = {
+    '_dclk_min': ('pixel clock', 'MHz', LO, 1000), '_dclk_max': ('pixel clock', 'MHz', HI, 1000),
+    '_vblank_max': ('vertical blank', 'us', HI, 1), '_f_min': ('refresh', 'Hz', LO, 1000), '_dh_max': ('h total', '', HI, 1),
+}
+FOLLOW = 'variable refresh blank'
+TIERS = {
+    'verified': ('seen working', 'limits preferred', 'limits'),
+    'nominal': ('limits',),
+    'experimental': ('limits experimental', 'limits'),
+}
+
+
+def whole(conf, part, key, x, up=0.0):
+    """x as a whole number: every value of these lines is one in its small unit, so another one is a mistake"""
+    n = round(x)
+    if abs(x - n) > 1e-6 + up:
+        raise C.ConfError(conf.path, conf.line(part, key), '"%s = %s" is finer than the firmware can set' % (
+            key, conf.get(part, key)))
+    return n
+
+
+def take(conf, table):
+    out = {}
+    for name, how in table.items():
+        part, key, rule = how[:3]
+        raw = conf.get(part, key)
+        if raw is None or raw in C.UNKNOWN:
+            raise C.ConfError(conf.path, conf.line(part, key), 'an image needs a value for "%s" in [%s]' % (key, part))
+        x, text = rule(raw), raw
+        if len(how) == 4:
+            more = conf.get(part, how[3])
+            x, key, text = x + rule(more), '%s + %s' % (key, how[3]), '%s + %s' % (raw, more)
+        # a panel names its refresh as 59.934 Hz; the free run is set in whole Hz
+        up = 0.5 if name in ('frame_rate_hz', 'active_h_um', 'active_v_um') else 0.01 if name == 'link_rate' else 0.0
+        out[name] = Number(whole(conf, how[0], how[1], x, up), part, key, text)
+    return out
+
+
+def panel(conf):
+    return take(conf, PANEL)
+
+
+def board(conf):
+    return take(conf, BOARD)
+
+
+def bound(conf, part, key, unit, end, scale):
+    """one end of a range line as a Number; None when the file does not have the line"""
+    raw = conf.get(part, key)
+    if raw is None or raw in C.UNKNOWN:
+        return None
+    x = C.rng(raw, unit)[end]
+    if x is None:
+        raise C.ConfError(conf.path, conf.line(part, key), '"%s" in [%s] needs %s' % (
+            key, part, 'a lowest value: "from A" or "A .. B"' if end == LO else 'a highest value: "up to B" or "A .. B"'))
+    return Number(whole(conf, part, key, x * scale), part, key, raw)
+
+
+def limits(conf):
+    """the limits of the mode policy (spec/video/panel_limits.tsv)"""
+    out = {}
+
+    def need(name, parts, key, unit, end, scale):
+        for part in parts:
+            n = bound(conf, part, key, unit, end, scale)
+            if n is not None:
+                out[name] = n._replace(home='[%s] %s' % (parts[0], key))
+                return
+        raise C.ConfError(conf.path, 0, 'an image needs a value for "%s" in [%s]' % (key, parts[-1]))
+    for name, (part, key, unit, end, scale) in LIMITS.items():
+        need(name, (part,), key, unit, end, scale)
+    for tier, parts in TIERS.items():
+        for name, (key, unit, end, scale) in TIER_LINES.items():
+            need(tier + name, parts, key, unit, end, scale)
+    # the line rate: only a part that was watched or chosen for this has it; else what the clock and the shortest line give
+    home = '[%s] line rate' % TIERS['verified'][0]
+    for part in TIERS['verified'][:-1]:
+        n = bound(conf, part, 'line rate', 'kHz', HI, 1000)
+        if n is not None:
+            out['verified_lr_cap'] = n._replace(home=home)
+            break
+    else:
+        top = out['verified_dclk_max']
+        out['verified_lr_cap'] = Number(top.value * 1000 // out['dh_min'].value, top.part, 'pixel clock / h total',
+                                        '%s / %d' % (top.raw, out['dh_min'].value), home)
+    # one frame of a source with variable refresh: a file without the line has the limit of every other frame
+    n = bound(conf, 'limits', FOLLOW, 'us', HI, 1) or out['nominal_vblank_max']
+    out['follow_vblank_max'] = n._replace(home='[limits] ' + FOLLOW)
+    for tier in TIERS:
+        n = out[tier + '_dclk_max']
+        if n.value > CLOCK_MAX:
+            raise C.ConfError(conf.path, conf.line(n.part, n.line), '"%s = %s" is more than the firmware can count with: at most %d MHz' % (
+                n.line, n.raw, CLOCK_MAX // 1000))
+    raw = conf.get('timing', 'pixel clock')
+    out['dclk_typ'] = Number(whole(conf, 'timing', 'pixel clock', C.qty(raw, 'MHz') * 1000), 'timing', 'pixel clock', raw)
+    lanes = take(conf, {'lanes': PANEL['lanes']})['lanes']
+    out['dh_mult'] = lanes              # the display H total is a multiple of the lane count
+    return out
+
+
+def fill(table, rows, have):
+    """the lines of a spec table (without comments) with the numbers of `have` {word: {name: Number}} in the rows whose value is
+    that word; the source of such a row says HW:[part] line and gets the text of that line. ValueError when the table and the
+    rules here do not fit together"""
+    head = rows[0].split('\t')
+    out, seen = rows[:1], set()
+    for text in rows[1:]:
+        cell = dict(zip(head, text.split('\t')))
+        name, word = cell.get('path') or cell.get('name'), cell['value']
+        if word in have:
+            if name not in have[word]:
+                raise ValueError('%s: %s is no number of a %s file (tools/silmalib/values.py)' % (table, name, word))
+            n = have[word][name]
+            home = 'HW:' + (n.home or '[%s] %s' % (n.part, n.line))
+            if cell.get('source', home) != home:         # the published tables have no column of sources
+                raise ValueError('%s: %s is %s of the %s file, not %s' % (table, name, home, word, cell['source']))
+            seen.add((word, name))
+            cell.update({'value': str(n.value)}, **({'source': 'HW:[%s] %s = %s' % (n.part, n.line, n.raw)} if 'source' in cell else {}))
+        out.append('\t'.join(cell[c] for c in head))
+    return out, seen
+
+
+def lines(conf):
+    """[(part, line)] of a panel file that an image depends on, in the order of the file: each of them needs a word in
+    spec/panel/<panel>.md about where its value comes from (gate hwfiles)"""
+    used = {(h[0], k) for h in PANEL.values() for k in h[1:] if isinstance(k, str)}
+    used |= {('panel', 'size'), ('timing', 'pixel clock')}
+    whole_parts = {p for parts in TIERS.values() for p in parts}
+    return [(part, key) for part, keys in conf.sections.items() for key in keys if part in whole_parts or (part, key) in used]
+
+
+def read(root, kind, name):
+    """the file of a board or panel, without a mistake in it; ConfError otherwise"""
+    rel = 'hw/%ss/%s.conf' % (kind, name)
+    conf = C.read(os.path.join(root, rel), kind, rel)
+    for line, text in C.problems(conf):
+        raise C.ConfError(rel, line, text)
+    return conf
+
+
+def same_size(a, b):
+    """two panels for which one menu and one list of timings do: the resolution and (within 2 %) the diagonal"""
+    da, db = (C.qty(p.get('panel', 'size'), 'in') for p in (a, b))
+    return C.pair(a.get('panel', 'resolution')) == C.pair(b.get('panel', 'resolution')) and abs(da - db) <= 0.02 * db

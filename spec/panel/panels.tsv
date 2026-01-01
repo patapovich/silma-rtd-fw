@@ -1,0 +1,7 @@
+# The panels Silma knows by a number (tools/target.py). panel = the name of its file hw/panels/<panel>.conf; number = what an image
+# header and an update package call it (spec/update/package.md: 0 to 14, never given to another panel later; 15 = a panel file without
+# a row here). An image can be made for a panel file without a row too, of any size. Which panel a board has is not said here:
+# hw/tested.conf, or make PANEL=.
+panel	number	why
+lp097qx1	0	0, so that the images and packages made before the header carried a panel stay right
+097l1jy12a	1	the panel of the RTD2556T board
