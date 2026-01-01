@@ -1,0 +1,57 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	precondition	GA_UP = 1; runs after M0 phase 08, sysclk_txoff and (round 3, R3.ORDER) dptx_init (not with E_CLK). Display free-run at the panel native timing, 60 Hz, output forced to black. Order as the factory firmware trace (620-625 ms; the factory firmware's AUX initial at 605 ms comes before it)	-	-	main	-	-	-
+2	W	P00:0x002F	-	0x00	-	const	display format double buffer off	writes to the display format port apply at once	-	-	main	P00.2F	-	-
+3	W	P00:0x006A	-	0x00	-	const	D-domain dither off	steady D CRC on a constant background; the factory firmware leaves 0x10 (temporal only)	-	-	main	P00.6A	-	-
+4	PORT	P00:0x002A/0x002B[02]	-	0x04	-	profile	H sync end = PANEL.h_sync (4)	-	-	-	main	-	-	-
+5	PORT	P00:0x002A/0x002B[03]	-	0x00	-	profile	H background start high	start = PANEL.h_start = 48	-	-	main	-	-	-
+6	PORT	P00:0x002A/0x002B[04]	-	0x30	-	profile	H background start low	-	-	-	main	-	-	-
+7	PORT	P00:0x002A/0x002B[09]	-	0x08	-	profile	H background end high	end = 48 + 2048 = 2096	-	-	main	-	-	-
+8	PORT	P00:0x002A/0x002B[0A]	-	0x30	-	profile	H background end low	-	-	-	main	-	-	-
+9	PORT	P00:0x002A/0x002B[05]	-	0x00	-	profile	H active start high	-	-	-	main	-	-	-
+10	PORT	P00:0x002A/0x002B[06]	-	0x30	-	profile	H active start low	-	-	-	main	-	-	-
+11	PORT	P00:0x002A/0x002B[07]	-	0x08	-	profile	H active end high	-	-	-	main	-	-	-
+12	PORT	P00:0x002A/0x002B[08]	-	0x30	-	profile	H active end low	-	-	-	main	-	-	-
+13	PORT	P00:0x002A/0x002B[0D]	-	0x02	-	profile	V sync end = PANEL.v_sync (2)	-	-	-	main	-	-	-
+14	PORT	P00:0x002A/0x002B[0E]	-	0x00	-	profile	V background start high	start = PANEL.v_start = 6	-	-	main	-	-	-
+15	PORT	P00:0x002A/0x002B[0F]	-	0x06	-	profile	V background start low	-	-	-	main	-	-	-
+16	PORT	P00:0x002A/0x002B[14]	-	0x06	-	profile	V background end high	end = 6 + 1536 = 1542	-	-	main	-	-	-
+17	PORT	P00:0x002A/0x002B[15]	-	0x06	-	profile	V background end low	-	-	-	main	-	-	-
+18	PORT	P00:0x002A/0x002B[10]	-	0x00	-	profile	V active start high	-	-	-	main	-	-	-
+19	PORT	P00:0x002A/0x002B[11]	-	0x06	-	profile	V active start low	-	-	-	main	-	-	-
+20	PORT	P00:0x002A/0x002B[12]	-	0x06	-	profile	V active end high	-	-	-	main	-	-	-
+21	PORT	P00:0x002A/0x002B[13]	-	0x06	-	profile	V active end low	-	-	-	main	-	-	-
+22	RMW	P00:0x0044	0x80	0x80	-	const	CR44/45 show the DV total	bits 4:0 read only	-	-	main	P00.44.sel	-	-
+23	W	P00:0x0028	-	0xA3	-	const	timing generator forced (free run), output forced to the background, output and timing run	the factory firmware trace shows 0x83 on its zero base; bit 5 resets to 1 and is kept 1 (black background). Frame sync bit 3 = 0	-	-	main	P00.28	-	-
+24	PORT	P00:0x002A/0x002B[25]	-	0x00	-	const	M:N frame rate off	-	-	-	main	-	-	-
+25	PORT	P00:0x002A/0x002B[00]	-	0x08	-	profile	H total high (PANEL.h_total - 4 = 2204)	register = total - 4	-	-	main	-	-	-
+26	PORT	P00:0x002A/0x002B[01]	-	0x9C	-	profile	H total low	-	-	-	main	-	-	-
+27	PORT	P00:0x002A/0x002B[32]	-	0x08	-	profile	fixed last line high (= H total register)	-	-	-	main	-	-	-
+28	PORT	P00:0x002A/0x002B[33]	-	0x9C	-	profile	fixed last line low	-	-	-	main	-	-	-
+29	PORT	P00:0x002A/0x002B[0B]	-	0x06	-	profile	watchdog V total high (PANEL.v_total + 64 = 1614)	1550 + 64	-	-	main	-	-	-
+30	PORT	P00:0x002A/0x002B[0C]	-	0x4E	-	profile	watchdog V total low	-	-	-	main	-	-	-
+31	PORT	P00:0x002A/0x002B[30]	-	0x06	-	profile	free-run V total high (PANEL.v_total + 1 = 1551)	1550 + 1; effective lines open fact OF-DVTOTAL	-	-	main	-	-	-
+32	PORT	P00:0x002A/0x002B[31]	-	0x0F	-	profile	free-run V total low	-	-	-	main	-	-	-
+33	CALL	seq/dptx_cmu.tsv	-	-	-	const	link clock (CMU) before the DPLL	the factory firmware sets the CMU inside its DPLL set-up (621-624 ms); on E_CMU the DPLL steps still run (the display timing does not need the CMU)	-	-	main	-	-	-
+34	RMW	P01:0x01BF	0x82	0x00	-	const	DPLL reference = crystal, fixed /2 kept	reads 0x18 (bits 4:3 not ours)	-	-	main	P01.BF	-	-
+35	RMW	P01:0x01D2	0x04	0x00	-	const	DPLL LDO off	power-off branch of the factory firmware frequency set (the DPLL may run from an earlier boot); the factory firmware trace did this at 605 ms. Before this step the bit DCLK_UP is cleared with INT1 masked (coding rule 6): it gates peeks of page 36 (debug_panel.md); crt0 clears it too	-	-	main	P01.D2.ldo_en	-	-
+36	RMW	P01:0x01D1	0x01	0x01	-	const	DPLL power down	-	-	-	main	P01.D1.pd	-	-
+37	RMW	P01:0x01D0	0x7C	0x18	-	derived	post divider p = 0, pre-divider flag, VCO band 10	bits 6:5 = p from DCLK x 16 = 3285.5 MHz (<= 4800: p = 0); bit 4 = 1 (pre-divider 1); bits 3:2 = 10 (VCO band). Reference build 0x38 at p = 1	-	-	main	P01.D0.div	-	-
+38	W	P01:0x01D3	-	0x7B	-	derived	charge pump code 3 | 0x1B	code from N = 28 with bits 2:0 = 3: ((28 x 1400 x 628 x 20 / 1804 / 1300) + 25) / 50 - 1 = 3. the factory firmware trace 0xFB is the zero-base result	-	-	main	P01.D3	-	-
+39	RMW	P01:0x01D2	0xE3	0x22	-	derived	PI current code 1, bit 1	bits 6:5 = PI current (ipi) code chosen from the VCO frequency (< 320 MHz: 3, < 380: 2, < 525: 1, else 0): VCO 410.688 MHz gives 1. The VCO band is P1_D0 bits 3:2 (step 37). Mask 0xE3 as the factory firmware	-	-	main	P01.D2	-	-
+40	RMW	P01:0x01D1	0x01	0x00	-	const	DPLL power on	-	-	-	main	P01.D1.pd	-	-
+41	RMW	P01:0x01D2	0x04	0x04	-	const	DPLL LDO on	-	-	-	main	P01.D2.ldo_en	-	-
+42	WAIT	-	-	-	>= 150 us	const	DPLL settle before the code	busy wait allowed (< 1 ms); Silma's conservative settle: the DPLL code read back at the four plans with the display ACTIVE	-	-	main	-	-	-
+43	W	P01:0x01C1	-	0xAA	-	derived	N.F: (N - 2)[3:0] << 4 | F[19:16]	DCLK = PANEL.dclk_freerun = 205.344 MHz; VCO = 2 x DCLK = 410.688 MHz; N.F = 410.688 / 14.318 = 28.683336: N = 28, F = 0xAEEF1	-	-	main	P01.C1	-	-
+44	W	P01:0x01C2	-	0xEE	-	derived	N.F: F[15:8]	-	-	-	main	P01.C2	-	-
+45	W	P01:0x01C3	-	0xF1	-	derived	N.F: F[7:0]	-	-	-	main	P01.C3	-	-
+46	RMW	P01:0x01C0	0x8F	0x81	-	derived	apply the N.F code, (N - 2)[7:4] = 1	last write of the code; bit 7 self-clears (the reference build reads 0x61, bits 6:5 = 11 kept). After this step DCLK_UP = 1 (INT1 masked for the write): the D domain runs from the DPLL	-	-	main	P01.C0	-	-
+47	W	P01:0x01CA	-	0x00	-	const	DPLL spread off	-	-	-	main	P01.CA	-	-
+48	RMW	P00:0x006C	0x20	0x00	-	const	background colour port: reset pointer	P0_6C other bits stay 0 (overlay off)	-	-	main	P00.6C.bgacc	-	-
+49	RMW	P00:0x006C	0x20	0x20	-	const	background colour port: access on	-	-	-	main	P00.6C.bgacc	-	-
+50	W	P00:0x006D	-	0x00	-	const	background R[9:2]	black; C5 10 r g b writes other values (DEBUG)	-	-	main	P00.6D	-	-
+51	W	P00:0x006D	-	0x00	-	const	background G[9:2]	-	-	-	main	P00.6D	-	-
+52	W	P00:0x006D	-	0x00	-	const	background B[9:2]	-	-	-	main	P00.6D	-	-
+53	W	P00:0x006D	-	0x00	-	const	background low bits R[1:0] << 6 | G[1:0] << 4 | B[1:0] << 2	-	-	-	main	P00.6D	-	-
+54	RMW	P00:0x006C	0x20	0x00	-	const	background colour port: access off	-	-	-	main	P00.6C.bgacc	-	-
+55	W	P36:0x362C	-	0x00	-	const	D CRC stop	release and DEBUG (bench proof, DESIGN release 0x35 frame CRC)	-	-	main	P36.2C	-	-
+56	W	P36:0x362C	-	0x08	-	const	D CRC start, after the D-dither	the result P36_2D..32 updates at every D V sync while set; status M1a 0x3F bit 3	-	-	main	P36.2C	-	-

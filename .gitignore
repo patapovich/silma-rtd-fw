@@ -1,0 +1,28 @@
+# build outputs
+/build/
+*.ihx
+*.hex
+# spec data files are sources, not build outputs
+!spec/**/*.hex
+!spec/*.hex
+*.bin
+*.rel
+*.rst
+*.lst
+*.sym
+*.map
+*.noi
+*.mem
+*.lk
+*.asm.tmp
+
+# never in this repository: private research, vendor data, keys
+/private/
+*.key
+*hdcp*key*
+
+# Python bytecode
+__pycache__/
+
+# checkpatch's camel-case cache, written into the repository root by the style gate
+/.checkpatch-camelcase.*

@@ -1,0 +1,25 @@
+table	file	steps	note
+dp_aux_setup	dprx_aux_init	2-31	DP receiver AUX block: resets released, AUX digital and analog PHY set-up, reply timers, MAC reference clock divider cleared (step 32 has a funcs rule, never-write M1A.LABOPT, and stays C; 33-34 are too short for a table call; 35 loads the DPCD table through the access port, C)
+dp_aux_on	dprx_aux_init	36-46	DP receiver AUX: hardware replies from the DPCD memory, FIFO control, AUX interrupts off, DPCD write interrupts on, address match 3 on the symbol error counts (dprx_power stays C: every write is to P6F.27, never-write M1A.OTHERGROUPS; dprx_train stays C: lane masks and counts are derived from the source's request)
+dp_lane_init	dprx_lanes	3-49	DP receiver lanes: PHY set-up of every DP Configure (bias, equalizer loop gains, offset calibration timing, lock search out of reset); registers the factory writes twice get their last value once
+dp_lane_cr_on	dprx_lanes	58-60	DP receiver lanes, pattern 1: lane supply regulators on, every receiver off
+dp_lane_cr_hold	dprx_lanes	64-67	DP receiver lanes, pattern 1: lane data held back, common mode and analog option for the calibration
+dp_lane_base	dprx_lanes	68-107	DP receiver lanes, pattern 1 and pattern 2 / 3: signal detectors off, the adaptive equalizers loaded with their start values
+dp_lane_rate_rbr	dprx_lanes	108-140	DP receiver lanes, pattern 1: the values of link rate RBR
+dp_lane_rate_hbr	dprx_lanes	141-173	DP receiver lanes, pattern 1: the values of link rate HBR
+dp_lane_rate_hbr2	dprx_lanes	174-206	DP receiver lanes, pattern 1: the values of link rate HBR2
+dp_lane_offset	dprx_lanes	207-208	DP receiver lanes: receive offset calibration started (four places: before and after each adaptation)
+dp_lane_cr_search	dprx_lanes	210-217	DP receiver lanes, pattern 1: lock search started, equalizer loops of pattern 1 adapt
+dp_lane_adapt_off	dprx_lanes	219-222	DP receiver lanes: the adapted equalizer values held
+dp_lane_close	dprx_lanes	225-227	DP receiver lanes: lock search frozen, charge pumps and automatic mode off
+dp_lane_pump	dprx_lanes	228-233	DP receiver lanes: signal detectors on, loops closed at full pump current
+dp_lane_cr_end_rbr	dprx_lanes	234-237	DP receiver lanes, pattern 1: pump current of link rate RBR, lane data on
+dp_lane_cr_end_hbr	dprx_lanes	238-241	DP receiver lanes, pattern 1: pump current of link rate HBR, lane data on
+dp_lane_cr_end_hbr2	dprx_lanes	242-245	DP receiver lanes, pattern 1: pump current of link rate HBR2, lane data on
+dp_lane_eq_hold	dprx_lanes	259-260	DP receiver lanes, pattern 2 / 3: lane data held back
+dp_lane_eq_search	dprx_lanes	263-272	DP receiver lanes, pattern 2 / 3: lock search started, every equalizer loop adapts (RBR and HBR)
+dp_lane_eq_search_hbr2	dprx_lanes	273-282	DP receiver lanes, pattern 2 / 3: lock search started, every equalizer loop adapts (HBR2)
+dp_lane_eq_end	dprx_lanes	290-298	DP receiver lanes, pattern 2 / 3: loops closed at full pump current, then the working current, lane data on
+typec_setup	typec_setup	2-88,93-95,100,107,114,119-123	USB-C port set-up as a sink: block clocks, BMC timing, comparator trims, VBUS ADC, interrupt enables off, transmit set-up, VBUS thresholds (the flag clears are writes of W1C bits and stay C; the arm of the attach state machine 124-134 stays C: it clears flags between its writes)
+typec_attach	typec_attach	2-12	USB-C port attach as a sink: the connected CC pin (parameter slots cc_sel, cc_on), BMC line, packet kinds and expected header fields, message id counters and PD block out of reset (step 13 clears flags: C; 14-15 are too short for a table call, and step 15 depends on the revision)
+typec_detach	typec_detach	2-10	USB-C port detach: BMC off, PD block reset (its global resets released), message id resets held, both CC pins detected again, AUX pair pin pulls and P / N swap off

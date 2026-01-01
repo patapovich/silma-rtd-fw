@@ -1,0 +1,12 @@
+# The Contrast setting of the picture (design:colour "Contrast", spec/settings/values.tsv contrast). ip/colour/colour_contrast.h is
+# generated from it (tools/gen_consts.py). The gain stage (spec/colour/pipe.tsv gain_*) scales the three channels alike
+# (the colour preset then takes its part off each code: spec/colour/matrices.tsv; the numbers here are those of the preset Native):
+# out = min(4095, (in x code) >> 11) on 12-bit values, code = gain_unity + (setting - unity) x 16, so only the high byte of the code
+# changes with the setting. 0 = 0.61, 100 = 1.39. Above unity the top of the input range clips to white: every 8-bit level
+# from 237 at setting 60, from 207 at 80, from 184 at 100 (the first level whose result is 4080 = 255 x 16 or more).
+# Read on the.
+name	value	unit	meaning
+setting_max	100	-	highest setting
+unity	50	-	setting that adds no gain: with the colour preset Native the gain stage is off, the exact picture
+step_hi	1	-	change of the gain code's high byte (bits 11:4) for one per cent: 16 codes, 1/128 of the unity gain
+seek_passes	50	-	passes that look for the vertical blank before a changed setting is written at once (no frames: nobody sees a torn one)

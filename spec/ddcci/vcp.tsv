@@ -1,0 +1,14 @@
+# MCCS VCP codes Silma answers (spec/ddcci/README.md). setting = the name in spec/settings/values.tsv (value + range
+# from there), or a fixed / computed source. access rw = Get and Set, ro = Get only (a Set is ignored). Any other code:
+# Get VCP reply rc = 01 (unsupported). tools/gen_settings.py makes the code table; the capabilities string lists these.
+# codes: for a list of choices, the MCCS code of each stored value 0 .. max (hex); Get gives the code, Set takes only these codes
+# (another one is ignored), the capabilities string names them. - = the value itself.
+# image: all = every image, audio = only the images with the audio output (lib/audio_image.h SILMA_AUDIO_OUT): another image answers unsupported and does not list the code
+vcp	name	access	setting	max	source	codes	image
+0x10	luminance (brightness)	rw	brightness	100	MCCS 2.2; BLD.DDC	-	all
+0x12	contrast	rw	contrast	100	MCCS 2.2	-	all
+0x14	colour preset	rw	colour	4	MCCS 2.2 (select colour preset: 02 display native, 05 6500 K, 04 5000 K, 08 9300 K, 01 sRGB)	02 05 04 08 01	all
+0x62	audio speaker volume	rw	volume	100	MCCS 2.2; spec/audio/README.md C1, S7; a Set above the maximum is ignored, not clamped (a host that means "mute" or "fixed" by a high code must not get full volume)	-	audio
+0x8D	audio mute	rw	audio_mute	1	MCCS 2.2 (01 mute, 02 unmute); spec/audio/README.md S7	02 01	audio
+0xD6	power mode	ro	(01 picture on, 04 power saving)	5	MCCS 2.2 (DPM states 01-05); (no power key: report only)	-	all
+0xDF	VCP version	ro	(0x0202)	0	MCCS 2.2 (version 2.2)	-	all

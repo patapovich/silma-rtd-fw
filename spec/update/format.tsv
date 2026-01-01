@@ -1,0 +1,81 @@
+# Firmware update formats (spec/update/package.md, boot.md): the image header of the live slot, the update package
+# of a staging slot, the LZSS coding of its records and the boot record log. One source for the loader and updater
+# (tools/gen_consts.py -> lib/upd_fmt.h) and for the packer and host tool (tools/fwpkg.py reads this file). No
+# hardware value: every row is a Silma format choice. Byte order: most significant byte first, as every
+# multi-byte field in Silma (coding rule 3). CRC: CRC-32 of IEEE 802.3 (reflected polynomial 0xEDB88320, init and
+# final XOR 0xFFFFFFFF; lib/crc32.c, zlib.crc32 on the host).
+name	value	unit	source	meaning
+ih_magic0	0x53	-	(package.md)	image header magic byte 0, ASCII S
+ih_magic1	0x4C	-	(package.md)	image header magic byte 1, ASCII L
+ih_magic2	0x4D	-	(package.md)	image header magic byte 2, ASCII M
+ih_magic3	0x49	-	(package.md)	image header magic byte 3, ASCII I
+ih_format	1	-	(package.md)	image header format this loader reads
+ih_off_format	0x04	-	(package.md)	image header offset: format
+ih_off_board	0x05	-	(package.md)	image header offset: board id (the loader refuses another board)
+ih_off_chip	0x06	-	(package.md)	image header offset: chip id
+ih_off_variant	0x07	-	(package.md)	image header offset: variant (VARIANT_* rows)
+ih_off_version	0x08	-	(package.md)	image header offset: version, 4 bytes major minor patch build counter
+ih_off_build	0x0C	-	(package.md)	image header offset: build id, the first 4 bytes of the git commit
+ih_off_home	0x10	-	(package.md)	image header offset: home bank (crt0, vectors, common area start)
+ih_off_nbanks	0x11	-	(package.md)	image header offset: number of bank rows, home bank first
+ih_off_settings	0x12	-	(package.md)	image header offset: settings record layout, 2 bytes
+ih_off_common_crc	0x14	-	(package.md)	image header offset: CRC-32 of the common area, 4 bytes
+ih_off_rows	0x18	-	(package.md)	image header offset: the first bank row
+row_size	8	-	(package.md)	bytes of a bank row
+row_off_bank	0	-	(package.md)	bank row offset: bank number
+row_off_end	1	-	(package.md)	bank row offset: high byte of the last code address (code area 0x8000 to 0xXXFF)
+row_off_crc	4	-	(package.md)	bank row offset: CRC-32 of the code area, 4 bytes
+max_banks	8	-	(layout.md)	most bank rows an image header holds
+crc_size	4	-	(package.md)	bytes of a CRC-32 field (the header CRC follows the rows)
+common_size	0x7000	-	(package.md; image.md BK5)	bytes of the common area 0x0000-0x6FFF every bank of an image repeats
+hdr_at	0x7000	-	(package.md; image.md BK5)	bank address of the image header in the home bank (the bank sector that holds no code)
+code_start	0x8000	-	(package.md; image.md BK5)	first bank address of a code area
+code_top	0xFE00	-	(image.md BK5; the link areas end at 0xFDFF)	first bank address above a full code area (0xFE00-0xFFFF stay erased)
+variant_release	0	-	(package.md)	variant id of a release image (the only one users get)
+variant_debug	1	-	(package.md)	variant id of a DEBUG image
+variant_lab	2	-	(package.md)	variant id of a DEBUG LAB image
+variant_dp	3	-	(package.md)	variant id of a DEBUG DP image
+pk_magic0	0x53	-	(package.md)	package magic byte 0, ASCII S
+pk_magic1	0x4C	-	(package.md)	package magic byte 1, ASCII L
+pk_magic2	0x4D	-	(package.md)	package magic byte 2, ASCII M
+pk_magic3	0x50	-	(package.md)	package magic byte 3, ASCII P
+pk_format	1	-	(package.md)	package format this loader reads
+pk_off_format	0x04	-	(package.md)	package offset: format
+pk_off_flags	0x05	-	(package.md)	package offset: flags (PK_FLAG_*)
+pk_off_loader	0x06	-	(package.md)	package offset: lowest loader version that installs it
+pk_off_nrec	0x07	-	(package.md)	package offset: number of records (the common area, then one per bank row)
+pk_off_len	0x08	-	(package.md)	package offset: total length in bytes with the trailing CRC, 4 bytes
+pk_off_image	0x0C	-	(package.md)	package offset: the image header of the image it installs, whole
+pk_flag_downgrade	0x01	-	(package.md; decision D15)	flag: the host may install it over a newer version
+rec_hdr_size	8	-	(package.md)	bytes of a record header
+rec_off_bank	0	-	(package.md)	record offset: destination bank (the home bank for the common area)
+rec_off_addr	1	-	(package.md)	record offset: destination bank address, 2 bytes
+rec_off_raw	3	-	(package.md)	record offset: bytes the record writes, 2 bytes (the area beyond stays erased)
+rec_off_stored	5	-	(package.md)	record offset: bytes of record data that follow the header, 2 bytes
+rec_off_method	7	-	(package.md)	record offset: coding of the data (METHOD_*)
+method_stored	0	-	(package.md)	record data are the bytes themselves
+method_lzss	1	-	(package.md UP.P.LZSS)	record data are LZSS coded
+lz_window	4096	-	(package.md UP.P.LZSS)	bytes back a match may reach (12-bit distance - 1)
+lz_min	3	-	(package.md UP.P.LZSS)	shortest match (4-bit length field + LZ_MIN)
+lz_max	18	-	(package.md UP.P.LZSS)	longest match
+bl_rec_size	16	-	(boot.md)	bytes of a boot log record (a sector holds 256)
+bl_off_kind	0	-	(boot.md)	boot log offset: kind (BL_KIND_*)
+bl_off_seq	1	-	(boot.md)	boot log offset: sequence number, 2 bytes (serial arithmetic)
+bl_off_slot	3	-	(boot.md)	boot log offset: staging slot (SLOT_A, SLOT_B)
+bl_off_id	4	-	(boot.md)	boot log offset: image id = the image header CRC, 4 bytes
+bl_off_tries	8	-	(boot.md UP.B.TRIES)	boot log offset: tries byte of INSTALLED, outside the check (one bit cleared per boot)
+bl_off_check	11	-	(boot.md)	boot log offset: CRC-32 of bytes 0-7, 4 bytes
+bl_off_commit	15	-	(boot.md)	boot log offset: commit byte, programmed last in its own program
+bl_commit	0x00	-	(boot.md)	commit byte value of a whole record
+bl_checked	8	-	(boot.md)	bytes the check covers (kind, sequence, slot, id)
+bl_kind_staged	1	-	(boot.md)	record: the slot holds a checked package of this image id
+bl_kind_install	2	-	(boot.md)	record: install this slot at the next boot
+bl_kind_installed	3	-	(boot.md)	record: the live slot holds this image, tries byte below
+bl_kind_confirmed	4	-	(boot.md UP.B.CONF)	record: this image came up; its package is the fallback
+bl_kind_bad	5	-	(boot.md UP.B.FALL)	record: never install this image id again (until a newer INSTALL names it)
+slot_a	0	-	(layout.md)	staging slot A
+slot_b	1	-	(layout.md)	staging slot B
+slot_none	0xFF	-	(boot.md)	no slot (CONFIRMED and BAD records)
+tries	3	-	(boot.md UP.B.TRIES; decision D7)	boots of a new image without CONFIRMED before the fallback
+conf_s	10	s	(boot.md UP.B.CONF; decision D7)	main loop time without the crash path before an image confirms
+loader_version	1	-	(boot.md)	version of the loader of this tree (a package names the lowest it needs)
