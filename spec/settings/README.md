@@ -1,0 +1,139 @@
+# Settings log (milestone M3, exit E3.1)
+
+The user's settings live in two 4 KB flash sectors of the board as an append-only, power-cut-safe A/B log. Which
+sectors, and every other flash fact, come from the board description (`spec/board/pcb800869_flash_write.tsv`, checked against the flash map
+`spec/board/pcb800869_flash.tsv`) and the
+flash engine (`spec/flash/README.md`); nothing here names an address. The values and their ranges are
+`values.tsv`. The pure log logic is `lib/settings_log` (host-tested: every byte of every program and erase cut);
+the service that saves is `svc/svc_set`.
+
+## Words
+
+| word | meaning |
+|---|---|
+| sector | one of the two settings sectors (A = first row of the board table, B = second) |
+| slot | 32 bytes at a 32-byte boundary of a sector: 128 slots per sector, slot 0 = the sector header |
+| free | all 32 bytes read 0xFF |
+| record | a slot that holds one complete copy of every setting |
+| committed | a record whose commit byte reads 0x00 and whose CRC matches (rule SL.COMMIT) |
+
+## Layout
+
+| item | fact |
+|---|---|
+| slot size | 32 bytes; a slot never crosses a 256-byte program page (8 slots per page) |
+| header (slot 0) | bytes 0-1 magic 0x53 0x48 ('SH'), byte 2 log format 1, bytes 3-4 erase count (big-endian, +1 per erase of this sector, informational), bytes 5-29 0xFF, bytes 30-31 CRC-16 of bytes 0-29 |
+| record (slots 1-127) | byte 0 kind 0x52 ('R'), byte 1 payload version (1), bytes 2-3 sequence number (big-endian), bytes 4-27 payload (24 value bytes, `values.tsv` column `index`), bytes 28-29 CRC-16 of bytes 0-27, byte 30 0xFF (reserved: programmed as 0xFF with the last data piece, which leaves it erased), byte 31 commit = 0x00 |
+| CRC-16 | CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF, no reflection, no final XOR), stored big-endian |
+
+## Rules
+
+| key | rule | reason |
+|---|---|---|
+| SL.APPEND | A record is written only into the first free slot after the last non-free slot of the active sector; a slot that is not free is never programmed again | NOR programming only clears bits: a second program over a written slot would mix two records |
+| SL.ORDER | A record is programmed in pieces in address order (bytes 0-30), read back and compared; only then is the commit byte (31) programmed in its own piece and read back | a cut before the commit leaves a slot that is not committed: the previous record stays the newest |
+| SL.COMMIT | A record counts only when byte 0 = 0x52, the CRC of bytes 0-27 matches and byte 31 = 0x00 | a torn program leaves a short prefix (CRC fails); a torn erase sets bits (the commit byte is no longer 0x00) |
+| SL.NEWEST | The newest record is the committed record with the highest sequence number, in either sector, compared in serial-number arithmetic (16 bits: a is newer than b when (a - b) mod 65536 is in 1..32767). At most 254 records exist, so two live numbers never differ by 32768 or more | a sector switch or a cut erase must never bring back an older record |
+| SL.HEADER | A sector is writable only with a valid header (magic, format, CRC). The header is programmed right after an erase that was read back all 0xFF | an interrupted erase can leave cells that read 0xFF but are not fully erased; the header marks a completed erase |
+| SL.SWITCH | When the active sector has no free slot, the next record goes to slot 1 of the other sector, which must be header-valid and hold no non-free slot after the header | a switch never needs an erase at that moment |
+| SL.ERASE | Only the sector that does not hold the newest record is ever erased (then its header written). An erase is allowed only in a dark window (rule BLD.FLASH): the backlight is off or steady (no PWM edges), e.g. at boot before the backlight comes on, in power saving | an erase stalls the MCU for up to ~130 ms (`spec/flash/README.md` FL.STALL): the backlight PWM would freeze into a visible blink |
+| SL.SPARE | After a switch the old sector is erased in the next dark window, so the spare sector is ready before the active one fills (127 saves later). If both are full and no dark window came, the save waits (the values stay live; the service counts the wait and tries again 1 s later; the host log model answers E_BUSY) | the dark-window rule wins over saving at once |
+| SL.LOAD | At boot the service reads both sectors (flash port reads only, no write), takes the newest record (SL.NEWEST) and checks each value against `values.tsv`; a value out of range, an unknown payload version or no record at all gives the default of that value (counted in the service state). DEBUG builds load only when the bench arms reading (hook byte DB65, "Power-cut hook" below); until then the store holds the defaults and refuses changes (E_BUSY, as before any load) | defaults are always safe values |
+| SL.FIRST | No header-valid sector (a new board, or the factory's own data in the sectors): defaults; the first dark window erases sector A and writes its header, the next one sector B. The factory data is then gone: a bench board keeps its backup of the sectors before the first Silma image that writes them. DEBUG builds erase and program only after the bench's write arm (hook byte DB66) | the factory format is unknown and never parsed |
+| SL.ARM | DEBUG builds only: at boot nothing new runs on the flash controller or on the IIC slaves (no status read, no load, no erase or program, no DDC/CI window: slave 0 stays at 0x35); the bench arms reading (DB65) and then writing (DB66) one step at a time, after it has seen 0x35 answer. Every boot starts unarmed (EV_START clears both), so a watchdog reset or a power cut returns the board to the safe boot. Release builds have no arms: they load, erase and program at boot as the rules above say (open point for the merge to main, below) | m3-3 2026-12-15: the first M3 debug image erased sector A at its first boot (SL.FIRST over the factory data; the ISP crc-map of sector A changed from 00 to B2, which is neither "erased" nor "erased + header"; sector B unchanged) and the board went silent on 0x35, the ISP's JEDEC command did not finish with the MCU running. The arm order lets the bench prove 0x35 alive before each new step. m3-3c 2026-12-15 (run 20261215T202619-silma_m3_arm-hw): the safe boot holds (0x35 alive, DB63-DB66 00); the READ arm alone (status read, load start and `iic1_on` in one 5 ms tick, no erase) left 0x35 silent within 50 ms of the poke; a plug cut gave the safe boot back. So the m3-3 silence is not the erase: one of the three read-arm steps; the next image takes them one per arm step (m3-3d: five steps, `iic1_on` split into buffer / channel / address, DB65 row) |
+| SL.DEBOUNCE | A save starts 2 s after the last saved-value change (`values.tsv` save = yes) and only when the stored image differs from the live one | spare the flash; save only stable values (BLD.FLASH) |
+| SL.SOURCE | A change from the OSD or the keys changes the live value and the saved image; a change from DDC/CI changes the live value only (rule BLD.DDC) | automated changes never wear the flash |
+| SL.ONLY | Every program and erase of the service goes through the flash engine with the settings sectors as its whole allow list; any other address is refused before a flash command is sent (`spec/flash/README.md` FL.ALLOW) | E3.1: every other sector and the key area stay byte-identical |
+
+## The menu and the store (m3-4b)
+
+One value per setting: the store's live value. The firmware menu (`svc/svc_menu.c`) keeps a copy in its value slots
+for drawing and editing, and the two meet at two points only:
+
+- key change: `values_put()` gives the value to its consumer first, then `svc_set_put(SV_*, v, SV_SRC_KEY)` (saved,
+  SL.SOURCE). A store not read yet (E_BUSY: DEBUG before the read arm) changes nothing for the user: the load
+  brings the saved value afterwards.
+- load or DDC/CI change: the store posts EV_OSD_VALUES; `svc_osd values_take()` takes the card value, position and
+  blend, then `svc_menu_values()` puts every store value into its slot; a changed slot goes to its consumer
+  (orientation, signal card) but never back to the store, so a DDC/CI value is not saved (BLD.DDC); a consumer's
+  refusal (release: Orientation 90 / 270) keeps the menu's value while the store keeps its own, and the next
+  EV_OSD_VALUES tries again; a shown page draws the new values at the next key sample. The menu also
+  takes the store values once at `svc_menu_start()` (keys from RUN on; the store has its defaults or the load by then).
+
+Menu value vs store value: Brightness (per cent), Orientation, LED Active and LED Power save are the same number (the
+choice order of `spec/osd/menu.tsv` = the value order of `values.tsv`); Signal info, Signal info: delay and Picture
+edit are two-state rows the store keeps as 1 = On / Compact, 0 = Off / Full (the menu's choice index differs for Signal
+info: On is choice 0). Release builds keep Signal info at their build value (`spec/osd/driver.tsv`
+card_default_release 0) at the load until bench B3.3; a menu change is saved all the same. Store values without a menu
+row on this board (contrast, colour, input, power_saving, osd_position, quick_with_menu, osd_blend: no consumer or the
+OSD service's own) are not in the menu slots.
+
+## Keys kept for other owners (m3-4c)
+
+Rows 14-17 of `values.tsv` (audio, vrr, freesync, rocker) are stored, loaded, range-checked and saved like every
+other value, but no consumer and no menu row of this branch reads them yet: the audio service takes Audio (an EDID
+change with an HPD re-read), the VRR work takes VRR and FreeSync (both Off until the panel's refresh limit is
+measured), the keys service takes Rocker direction (Normal = the board's own Up / Down sides from the board data,
+Reversed = the two swapped). Each owner adds its row to `spec/osd/menu.tsv` and its consumer the way "The menu and
+the store" above says; the store side needs no change. A record written before these rows (payload version 1, bytes
+14-17 0xFF) loads them as their defaults by SL.LOAD (0xFF is above every maximum), so the payload version stays 1.
+
+## Wear
+
+127 records per sector, two sectors: one erase per 127 saves. With 100 000 erase cycles per sector (typical NOR
+endurance, to be confirmed for this part) that is about 25 million saves; at 100 OSD saves a day, about 700 years.
+
+## State block (all builds)
+
+The settings service state and the DDC/CI service state sit at fixed XDATA D900-D9FF (`X_SET_SVC` D900, `X_DDCCI_SVC`
+D9A0, kernel/kshared.h), not in the linker XRAM E800-FCFF: the DEBUG DP build had filled that window (m3-4b, AUTO: the
+block was the EDID staging buffer until M1b beta-2, unused since then). crt0 does not clear D900-D9FF, so each service
+clears its whole state as the first step of its EV_START, before it reads any member. No debug poke there (row
+PO.NO.M3 of spec/debug_poke_allow.tsv); peeks may read it (the emu2 / bench scripts read the members by offset).
+
+## Power-cut hook (DEBUG builds, bench B3.2)
+
+Fixed XDATA DB60-DB7F (`X_SET_CUT`, kernel/kshared.h; outside the linker window, poke row PO.RAM.FIXED; moved from
+DB40 at the main merge 2026-12-15, AUTO m3-1: DB40-DB4F is the LAB TMDS CRC export block of main):
+
+| byte | meaning |
+|---|---|
+| DB60 | trigger: the bench pokes 1-8; at the next DDC/CI poll tick (5 ms) the store takes the defaults with OSD position = the value, applies them and saves them at once (no debounce); 0 again when taken. Kept (taken later) before the load and while a write or erase runs; above the position maximum cleared and ignored |
+| DB61 | busy: 1 from the start of a record write to its commit (or its failure); the erase and header of a sector roll before it are not flagged and not slowed |
+| DB62 | pause before each piece of a hook save, in 50 ms units (0 = 300 ms); read when the trigger is taken. The bench raises it when its plug latency (busy seen -> power off) is longer than the 1.5 s write |
+| DB63 | flash status SR1 (RDSR 05h) read once when the read arm is taken, before any write window of that boot (`spec/flash/README.md` FL.BP.READ, OF-FL-BP); 00 = not armed yet, FF = the read did not finish. The firmware never reads it back (a poke changes nothing) |
+| DB64 | flash status SR2 (RDSR 35h), the same read |
+| DB65 | read arm (rule SL.ARM) in three steps, one step per DDC/CI poll tick (5 ms), in this order: 1 the status read into DB63 / DB64; 2 the load (SL.LOAD); 3 the address share of slave 0 starts (`spec/ddcci/README.md` "Silma's share rule": the first CI window opens within one probe period). The bench pokes An, n = 1-3, the last step to take (values no cold RAM or stray poke is likely to hold; any other value does nothing); the next ticks take the steps not yet taken up to n. DB65 then reads the count of steps taken, 01-03. A3 alone takes the whole read arm in 15 ms; a later poke with a higher n goes on from there, a lower or equal one does nothing; every boot starts at 0. Before step 1 the poll tick runs (it reads the hook block) but touches no flash register and no slave register; slave 0 stays at 0x35 (DBG) until step 3. Slave 1 is never written (m3-3i 2026-12-16: the old step 4, slave 1 on channel DDC1, silenced 0x35; steps 1-3 of that image, status read, load and slave 1 set-up while parked, were clean) |
+| DB66 | write arm (rule SL.ARM): A5 (the same), taken at the next tick (then 01): from here the store may erase and program (SL.FIRST, the SL.SPARE tidy, saves, the DB60 hook save). Before it a due step waits (the store stays idle and plans again every 1 s, the retry time) and runs once armed; the write arm alone (no read arm) writes nothing, as nothing is loaded |
+| DB68-DB7F | the 24-byte image of the store (the record payload): the loaded one after the read arm, the new one after a set |
+
+A hook save pauses 300 ms (DB62 changes it) before each of its five pieces, so the record write lasts about 1.5 s and a plug
+cut (Zigbee latency 0.3-2 s) lands inside it, before or after the commit. The trigger replaces the whole image, so a pending key change (debounce or retry) is dropped. Expected image for trigger k:
+the defaults of `values.tsv` rows 0-17 with byte 6 = k, then 6 x `FF`: `64 32 00 01 00 01 0k 00 01 01 01 00 00 02
+01 00 00 00` (images before m3-3f: the first 10 bytes and 14 x `FF`; m3-3f to m3-4b: the first 14, led_save 01 before
+the m3-4a merge, then 10 x `FF`). The release build has no hook (no DB60 code, no pause) and no arms.
+
+Bench order for a DEBUG image (SL.ARM): boot, peek 0x35 (alive), poke DB65 = A1, peek DB65 (01), DB63 / DB64
+(FC / 18 after the ISP flash, 00 / 18 after a plug cut: `spec/flash/README.md` FL.BP.READ) and 0x35 again; then A2, A3
+the same way (DB65 = 02, 03, 0x35 watched after each step; after A3 a 0x35 transfer may meet a CI window and is
+retried after errno 5), then DB66 = A5 (a board with the factory data in the sectors erases sector A now: SL.FIRST), peek 0x35
+again, then the hook trigger DB60. 0x35 silent after a step names that step; a power cut gives the safe boot back.
+
+The release image has no arms: it runs SL.FIRST / SL.SPARE at its first boot (the erase of a foreign or blank sector in
+the first dark window). Closed before the merge to main (2026-12-17): the armed DEBUG image passed the erase
+(OF-FL-STALL) and the port program (OF-FL-PORT; OF-FL-PROG answered no) on the bench, and the release build itself
+erased a foreign sector A and wrote its header on the bench board, then showed the picture and woke 10 times (
+m3-4d 2026-12-17, `spec/flash/README.md`). Not seen on hardware: a release first boot on a fully blank bank 11 (both
+sectors erased); the emulator proof E3.1 covers it.
+
+## Proof (E3.1)
+
+- Host (`tests/host/test_settings_log.c`): a flash model with NOR semantics (program clears bits, erase sets all
+  bits) runs the save sequence of `lib/settings_log` (the same plan the service plays) and cuts the power at every
+  byte of every program and at every 32-byte step of every erase (torn erase: a prefix of the sector erased, the
+  rest unchanged; torn program: the bytes before the cut programmed, the cut byte with a random subset of its zero
+  bits). After each cut a new boot must load the newest committed values (the new ones if the commit byte was
+  programmed, else the previous ones) and the next save must succeed. Every address outside the two sectors is
+  never touched by the plan (checked on every operation).
+- emu2: the firmware's own flash engine on the emulated flash controller, cut at every program piece and inside every
+  erase (stall model on); every sector outside the two and the key sector byte-identical (`tests/emu`).

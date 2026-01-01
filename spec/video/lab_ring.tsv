@@ -1,0 +1,58 @@
+# Receiver event ring (LAB builds only, XDATA DE00-DEFF; export only, the firmware takes no decision from it; LAB
+# builds refuse pokes there: spec/edp/debug_poke_allow_lab.tsv PO.NO.RING). BL-157 stage s (silma2 bl-157r: the link
+# is clean inside the N60 quiet-return window, the right timing is published 2-4 times a blank and the glitch class
+# re-measures): one entry per receiver event of the window, so the bench reads the order and the measured values of
+# the whole window ONCE (one 256-byte read at +40 s) instead of sampling it. The receiver service reports each event
+# (svc/svc_hdmi_lab.h, svc/svc_hdmi_ring_lab.c); release and plain DEBUG builds get empty macros. No register access:
+# an entry takes the timing the service already holds and the HR2 copy of the range flags (spec/video/hr2.tsv
+# range_flags, as of the last look). Arming: the ring is armed at boot; the first receiver event that leaves a
+# published timing (glitch, loss, re-measure, any state other than RXS_LOCKED) starts a record: entries cleared, t0 =
+# now; it fills until ENTRIES entries and then counts the rest as dropped. A leave after rearm_ms or more of a
+# published timing without an event starts a new record (a new window); a shorter one belongs to the same window.
+# Times: 16-bit ms from t0, so a record spans 65.5 s (the bench reads it at +40 s).
+# Layout 2 (BL-157 stage u, silma2 bl-157t: the glitch re-measure of a long blank changes its result every 31-49 ms,
+# so 20 entries held only ~1.5 s of a 25 s window, and the display path was not in the record): a run of measure
+# results takes one entry, the rest of the run only count (FOLD, E_FOLD); the display service reports the states it
+# enters (EV_DISP), so the time from a publish to the next glitch reads against the display steps; the entry drops the
+# sync widths and the character-error sum (not refreshed while not locked, 0 in every bl-157t entry) for 24 entries.
+# Offsets from DE00; svc/lab_ring.h is generated (tools/gen_consts.py).
+name	value	unit	meaning
+size	0x100	-	bytes of the block: one burst read of the bench
+tag	0x00	-	2 bytes: the block tag TAG_HI TAG_LO
+tag_hi	0x52	-	first tag byte, ASCII R
+tag_lo	0x47	-	second tag byte, ASCII G
+layout	0x02	-	8-bit: layout version of the block (LAYOUT_VERSION)
+layout_version	2	-	this layout
+run	0x03	-	RUN_* state of the record
+run_armed	0	-	run: no record yet since boot; the next leave of a published timing starts one
+run_filling	1	-	run: a record takes entries
+run_full	2	-	run: ENTRIES entries taken; later events of the window count in DROPPED
+count	0x04	-	8-bit: entries of the record (0 to ENTRIES)
+dropped	0x05	-	8-bit: events of the record after it was full, saturating
+arms	0x06	-	8-bit: records started since boot, saturating
+entry_size_at	0x07	-	8-bit: ENTRY_SIZE, so a reader checks the layout
+entries_at	0x08	-	8-bit: ENTRIES, so a reader checks the layout
+fold	0x09	-	8-bit: EV_MEAS_NEW events folded since the last entry of the record, saturating; the next entry takes the count into E_FOLD and this byte starts again from 0, so a reader sees the tail of a run that no entry followed
+t0	0x0A	-	16-bit big-endian: low 16 bits of the ms tick at the record start
+events	0x0C	-	16-bit big-endian: events the ring took since boot, recorded, folded or not (the skipped state entries not counted), saturating
+entry0	0x10	-	offset of entry 0; entry n at ENTRY0 + n * ENTRY_SIZE
+entry_size	10	-	bytes of one entry
+entries	24	-	entries of a record
+e_dt	0x00	-	16-bit big-endian: ms from t0 (wraps after 65.5 s; the bench reads the record at +40 s)
+e_kind	0x02	-	EV_* kind; below EV_PUBLISH: the receiver state entered (RXS_* of svc/svc_hdmi_hr.h); EV_DISP and up: the display state entered
+e_arg	0x03	-	argument of the kind (see the EV_* rows)
+e_h_total	0x04	-	16-bit big-endian: H total of the timing of the event
+e_v_total	0x06	-	16-bit big-endian: V total of the timing of the event
+e_range	0x08	-	HR2 range_flags at the event (the on-line measure over-range flags of the last look)
+e_fold	0x09	-	EV_MEAS_NEW events folded since the entry before (the header FOLD count at this entry), saturating
+sat8	0xFF	-	saturated 8-bit value
+sat16	0xFFFF	-	saturated 16-bit value (EVENTS)
+ev_publish	0x10	-	kind: a timing published to the display (rx_publish); arg 1 = link-up (EV_IN_TIMING), 0 = the same timing again (EV_IN_SHOW); timing = the published one
+ev_meas_new	0x11	-	kind: a measure result unlike the one before, the equal count starts again; arg = the count it ended; timing = that result. Fold (bl-157u): in a filling record an EV_MEAS_NEW whose event before was an EV_MEAS_NEW (skipped state repeats do not count as events) takes no entry, it counts in FOLD; so a run is its first result plus the E_FOLD count of the next entry
+ev_meas_fail	0x12	-	kind: E_MEAS measure failure; arg = step (RXM_*) * 16 + MEASURE_* result; timing = the newest result
+ev_loss	0x13	-	kind: RXS_LOST entered; arg = the E_* code; timing = the newest result
+ev_glitch	0x14	-	kind: RXS_GLITCH entered; arg = HR2_TRIG_* of the look (0 = none of its own); timing = the watch pop
+ev_disp	0x20	-	kind base: EV_DISP + DS_* = the display state entered (svc/svc_disp.c disp_go(), DS_* of svc/svc_disp_int.h); arg = the E_* code of the display path; timing = the input timing of the plan. Display events take entries of a running record only: they neither start a record nor end a published timing
+arg_step_mul	16	-	EV_MEAS_FAIL arg: the step in the high nibble
+tick_step	256	ms	step of the re-arm clock; a hold is measured to +-1 step
+rearm	10000	ms	a published timing held this long before a leave starts a new record

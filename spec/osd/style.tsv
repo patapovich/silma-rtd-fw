@@ -1,0 +1,48 @@
+# Silma OSD style v2: the numbers of spec/osd/STYLE.md (read there what each one means). Lengths in em = the font size
+# of item text in pixels, which tools/osd_design.py derives per panel from the density rule; nothing here names a
+# panel size. Every em length is rounded half up to pixels (STYLE.md "Rounding"). Chip limits (memory, tile index
+# range) are read from limits.tsv only. Tags: (Silma design decision, reason in the column).
+item	value	unit
+view_base_mm	350	mm; viewing distance = view_base_mm + view_per_diag x panel diagonal
+view_per_diag	0.5	mm per mm of diagonal
+cap_arcmin_target	20	arc minutes of capital letter height at the viewing distance
+cap_arcmin_min	16	arc minutes; never smaller (build error)
+cap_px_min	11	pixels of capital height; floor for anti-aliased 2-bit glyphs
+tile_bits	2	bits per pixel of text tiles
+sram_headroom_words	216	words of OSD memory left free on every page, worst key set x orientation x edit state (build error below)
+line_pitch_em	1.6	em from one item line to the next
+pad_x_em	1.0	em inside the panel, left and right
+pad_y_em	0.8	em inside the panel, top and bottom
+label_value_gap_em	2.0	em, least gap between a label and its value
+card_min_em	14	em, least panel width
+title_gap_em	0.5	em, extra space under the title
+pill_pad_x_em	0.5	em, selection pill beyond the text
+pill_radius_em	0.45	em, wanted pill corner (nearest chip size 8 / 16 / 32 is used)
+card_radius_em	0.75	em, wanted panel corner (nearest chip size)
+slider_track_em	0.22	em, thickness of the slider track (made even: round ends of radius thickness / 2)
+slider_w_em	7	em, least track length when the slider sits in the item row
+slider_gap_em	0.75	em between label, slider and number in one row
+slider_cells_min	5	cells of the track at least (the track length does not follow the value step)
+slider_handle_w_em	0.18	em, width of the bar handle at the fill end in value-edit state (made even)
+slider_handle_h_em	0.67	em, height of that handle (made even, at least the track + 4 lines)
+slider_glide_ms	16	ms per ease step of the fill end on its way to a new value (svc_osd, one frame at 60 Hz)
+slider_glide_div	3	an ease step moves the fill end by 1 / this of the way left, at least one pixel
+hint_gap_em	0.4	em above the hint line
+hint_scale	0.85	hint text size / item text size (never below the minimum)
+margin_em	1.5	em from the panel edge to a floating panel
+margin_share	0.03	share of the shorter viewer side, the larger margin wins
+fade_in_ms	150	time of the page fade-in (the whole OSD, text too, from video to the page; ease-out)
+fade_out_ms	120	time of the page fade-out (ease-out)
+fade_step_ms	16	time between two level steps of a fade (about one 60 Hz frame)
+xfade_out_ms	64	time of the fade-out of a fade-through (a value-edit or compact card state change: out, change with the overlay off, in; the page fade weights, ease-out)
+xfade_in_ms	80	time of the fade-in of a fade-through (ease-out)
+blend_opacity	0.85	opacity of the panel colour (its windows blend; text opaque)
+contrast_text_min	4.5	least contrast ratio of text and value colours on their background (WCAG 2 luminance)
+contrast_ui_min	3.0	least contrast of the accent (pill) and the slider fill against the card
+contrast_fill_min	3.0	least contrast of the slider fill against its track (normal and selected rows)
+contrast_track_pill_min	2.0	least contrast of the selected row's empty slider track against the pill
+contrast_off_min	3.0	least contrast of disabled text on the card
+default_variant	A	style variant the generator builds
+osd_position	right	viewer-relative place of the menu pages, one of the nine presets of STYLE.md "Position" (the setting "OSD position" starts here)
+quick_position	bottom	place of the quick brightness card while the setting "Quick card: with menu" is off
+quick_with_menu	0	1 = the quick card follows the "OSD position" setting, 0 = it keeps quick_position

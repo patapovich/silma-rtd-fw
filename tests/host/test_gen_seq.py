@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+"""Refusals of tools/gen_seq.py: a scratch copy of spec/ gets one sequence file of planted steps and one table per
+step; every planted step must be refused with its rule id and step named, the accepted ones must encode as written."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+HDR = ('step', 'op', 'target', 'mask', 'value', 'wait', 'value_kind', 'name', 'note',
+       'atomic_group', 'max_gap_us', 'ctx', 'key', 'param', 'err')
+
+# step, op, target, mask, value, wait, value_kind, atomic_group, max_gap_us, ctx, key, param, err, expected rule
+CASES = [
+    ('1', 'W', 'MCU:0xFF2E', '-', '0x18', '-', 'const', '-', '-', 'main', 'MCU.FF2E', '-', '-', 'SEQ-NW'),
+    ('2', 'RMW', 'P9D:0x9DA3', '0xE0', '0x20', '-', 'const', '-', '-', 'main', 'P9D.A3', '-', '-', 'SEQ-NW'),
+    ('3', 'W', 'MCU:0xFE21', '-', '0x00', '-', 'const', '-', '-', 'main', 'MCU.FE21', '-', '-', 'SEQ-NW'),
+    ('4', 'W', 'MCU:0xFF65', '-', '0x00', '-', 'const', '-', '-', 'main', 'MCU.FF65', '-', '-', 'SEQ-FLASH'),
+    ('5', 'W', 'MCU:0xFFED', '-', '0x00', '-', 'const', '-', '-', 'main', 'MCU.FFED', '-', '-', 'SEQ-CLK'),
+    ('6', 'SFR', 'SFR (0xA8)', '-', '0x00', '-', 'const', '-', '-', 'main', '-', '-', '-', 'SEQ-CORE'),
+    ('7', 'W', 'P9D:0x9D61', '-', '0xE3', '-', 'const', '-', '-', 'any', 'P9D.61', '-', '-', 'SEQ-CTX'),
+    ('8', 'W', 'P9D:0x9D61', '-', '0xE3', '-', 'const', 'ea0', '-', 'main', 'P9D.61', '-', '-', 'SEQ-TIMING'),
+    ('9', 'W', 'P9D:0x9D61', '-', '0xE3', '-', 'const', '-', '5', 'main', 'P9D.61', '-', '-', 'SEQ-TIMING'),
+    ('10', 'W', 'P9D:0x9D61', '-', '0xE3', '-', 'read-derived', '-', '-', 'main', 'P9D.61', '-', '-', 'SEQ-KIND'),
+    ('11', 'W', 'P9C:0x9CB7', '-', '0x08', '-', 'profile', '-', '-', 'main', 'P9C.B7', '-', '-', 'SEQ-PARAM'),
+    ('12', 'W', 'P9D:0x9D61', '-', '0xE3', '-', 'const', '-', '-', 'main', 'P9D.60', '-', '-', 'SEQ-KEY'),
+    ('13', 'W', 'P9D:0x9D61', '-', '0xE3', '-', 'const', '-', '-', 'main', '-', '-', '-', 'SEQ-KEY'),
+    ('14', 'W', 'P9C:0x9C71', '-', '0xFE', '-', 'const', '-', '-', 'main', 'P9C.71', '-', '-', 'SEQ-ACCESS'),
+    ('15', 'POLL', 'P9C:0x9C70', '0x04', '0x04', '50 ms', 'const', '-', '-', 'main', 'P9C.70', '-', '-', 'SEQ-WAIT'),
+    ('16', 'CALL', 'dptx_init', '-', '-', '-', 'const', '-', '-', 'main', '-', '-', '-', 'SEQ-OP'),
+    ('17', 'W', 'P9D:0x9D61, P9D:0x9D62', '-', '0xE3', '-', 'const', '-', '-', 'main', 'P9D.61', '-', '-',
+     'SEQ-TARGET'),
+    ('18', 'W', 'MCU:0xFFEA', '-', '0x00', '-', 'const', '-', '-', 'main', 'MCU.FFEA', '-', '-', 'SEQ-NW'),
+    ('21', 'W', 'MCU:0xFF26', '-', '0x00', '-', 'const', '-', '-', 'main', 'MCU.FF26', '-', '-', 'SEQ-ISR'),
+    ('19', 'W', 'P9D:0x9D61', '-', '0x1E3', '-', 'const', '-', '-', 'main', 'P9D.61', '-', '-', 'SEQ-VALUE'),
+    ('20', 'WAIT', '-', '-', '-', 'about a while', 'const', '-', '-', 'main', '-', '-', '-', 'SEQ-WAIT'),
+]
+GOOD = [
+    ('30', 'W', 'P9C:0x9CB7', '-', '0x08', '-', 'profile', '-', '-', 'main', 'P9C.B7', 'htotal_hi', '-', 'WP'),
+    ('31', 'POLL', 'P9C:0x9C70', '0x04', '0x04', '50 ms', 'const', '-', '-', 'main', 'P9C.70', '-', '0x21', 'POLL'),
+    ('32', 'WAIT', '-', '-', '-', '>= 10 us', 'const', '-', '-', 'main', '-', '-', '-', 'WAIT_US'),
+    ('33', 'WAIT', '-', '-', '-', '>= 45 ms', 'const', '-', '-', 'main', '-', '-', '-', 'WAIT_MS'),
+    ('34', 'RMW', 'P9D:0x9DA0', '0x01', '0x01', '-', 'const', '-', '-', 'main', 'P9D.A0.en', '-', '-', 'RMW'),
+]
+
+
+def row(c):
+    return '\t'.join(c[:7] + ('t', '-') + c[7:13])
+
+
+def main():
+    tmp = tempfile.mkdtemp(prefix='test_gen_seq_')
+    try:
+        shutil.copytree(os.path.join(ROOT, 'spec'), os.path.join(tmp, 'spec'))
+        for d in ('kernel', os.path.join('chip', 'rl6492')):
+            shutil.copytree(os.path.join(ROOT, d), os.path.join(tmp, d))
+        with open(os.path.join(tmp, 'spec', 'seq', 'zz_test.tsv'), 'w') as f:
+            f.write('\t'.join(HDR) + '\n' + ''.join(row(c) + '\n' for c in CASES + GOOD))
+        with open(os.path.join(tmp, 'spec', 'seq', 'tables.tsv'), 'w') as f:
+            f.write('table\tfile\tsteps\tnote\n')
+            f.write(''.join('t%s\tzz_test\t%s\tcase\n' % (c[0], c[0]) for c in CASES))
+        cmd = [sys.executable, os.path.join(ROOT, 'tools', 'gen_seq.py'), '--spec', os.path.join(tmp, 'spec'),
+               '--out', os.path.join(tmp, 'chip', 'rl6492')]
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        bad = []
+        if p.returncode == 0:
+            bad.append('refusal run passed')
+        for c in CASES:
+            want = 'zz_test.tsv step %s (table t%s): REFUSED %s' % (c[0], c[0], c[-1])
+            got = [ln.strip() for ln in p.stderr.splitlines() if 'step %s (table' % c[0] in ln]
+            if not got or want not in got[0]:
+                bad.append('case %s: want %s, got %s' % (c[0], c[-1], got))
+            else:
+                print('ok refused step %-3s %s' % (c[0], got[0].split('REFUSED ')[1][:70]))
+        with open(os.path.join(tmp, 'spec', 'seq', 'tables.tsv'), 'w') as f:
+            f.write('table\tfile\tsteps\tnote\ngood\tzz_test\t30-34\taccepted steps\n')
+        js = os.path.join(tmp, 'seq_tables.json')
+        p = subprocess.run(cmd + ['--json', js], capture_output=True, text=True)
+        if p.returncode:
+            bad.append('accepted run failed: %s' % p.stderr.strip())
+        else:
+            t = json.load(open(js))['tables'][0]
+            ops = [s['op'] for s in t['steps']]
+            if ops != [c[-1] for c in GOOD] or t['params'] != ['htotal_hi']:
+                bad.append('accepted run: ops %s params %s' % (ops, t['params']))
+            subprocess.run(cmd + ['--check'], check=True, capture_output=True)
+            print('ok accepted steps %s' % ' '.join(ops))
+        if bad:
+            print('FAIL test_gen_seq:\n  ' + '\n  '.join(bad))
+            return 1
+        print('PASS test_gen_seq (%d refusals, %d accepted steps)' % (len(CASES), len(GOOD)))
+        return 0
+    finally:
+        shutil.rmtree(tmp)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

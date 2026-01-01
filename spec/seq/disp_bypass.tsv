@@ -1,0 +1,53 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: scale-down and scale-up bypass, line-buffer window and geometry, FIFO clock (SCALER_SD_, SCALER_SU_, MEM_, CLK_SYS_SEL.fifo); writer ip/scaler/scaler.c	verbs: scaler_scaling (every axis off); one table never crosses a block (L7)	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	verb scaler_scaling (every axis of both passes off)	the steps below up to the next verb note	-	-	main	-	-	-
+3	RMW	P00:0x0023	0x0F	0x00	-	const	SCALER_SD_CTRL = 0x00 (h_nonlinear 0, v_comp 0, h_en 0 OFF, v_en 0 OFF): scale-down control: H/V scale-down enables, window disable, VS compensation	-	-	-	main	P00.23	-	-
+4	PORT	P00:0x0024/0x0025[04]	-	-	-	derived	SCALER_SD_H_INIT: scale-down port entry (initial phase / factor / output size)	value: HSD ? min((F >> 15) - 32, 0x7F) : 0x00; read 00 at N30 1:1, matches 1:1; scaled branch not exercised, stays belief	-	-	main	P00.25[04]	-	-
+5	PORT	P00:0x0024/0x0025[05]	-	-	-	derived	SCALER_SD_H_FACTOR_H: scale-down port entry (initial phase / factor / output size)	H scale-down factor F = 2^20 x in_w / fifo_w, bits 23:16; 1:1 = 0x100000 exactly; rounding of a real scale-down is open (belief until a scaled mode is measured); read 10 at N30 1:1, matches 1:1; scaled branch not exercised, stays belief	-	-	main	P00.25[05]	-	-
+6	PORT	P00:0x0024/0x0025[06]	-	-	-	derived	SCALER_SD_H_FACTOR_M: scale-down port entry (initial phase / factor / output size)	value: F >> 8; read 00 at N30 1:1	-	-	main	P00.25[06]	-	-
+7	PORT	P00:0x0024/0x0025[07]	-	-	-	derived	SCALER_SD_H_FACTOR_L: scale-down port entry (initial phase / factor / output size)	value: F; read 00 at N30 1:1	-	-	main	P00.25[07]	-	-
+8	PORT	P00:0x0024/0x0025[00]	-	-	-	derived	SCALER_SD_V_INIT: scale-down port entry (initial phase / factor / output size)	value: VSD ? min((G >> 15) - 32, 0x7F) : 0x00; read 00 at N30 1:1, matches 1:1; scaled branch not exercised, stays belief	-	-	main	P00.25[00]	-	-
+9	PORT	P00:0x0024/0x0025[01]	-	-	-	derived	SCALER_SD_V_FACTOR_H: scale-down port entry (initial phase / factor / output size)	value: G = 2^20 x in_h / fifo_h, rounding open; [01] = G >> 19 & 0x0F; 1:1 = 0x02; read 02 at N30 1:1, matches 1:1; scaled branch not exercised, stays belief	-	-	main	P00.25[01]	-	-
+10	PORT	P00:0x0024/0x0025[02]	-	-	-	derived	SCALER_SD_V_FACTOR_M: scale-down port entry (initial phase / factor / output size)	value: G >> 11; read 00 at N30 1:1	-	-	main	P00.25[02]	-	-
+11	PORT	P00:0x0024/0x0025[03]	-	-	-	derived	SCALER_SD_V_FACTOR_L: scale-down port entry (initial phase / factor / output size)	value: G >> 3; read 00 at N30 1:1	-	-	main	P00.25[03]	-	-
+12	PORT	P00:0x0024/0x0025[42]	-	-	-	derived	SCALER_SD_V_FACTOR_EXT: scale-down port entry (initial phase / factor / output size)	value: (G & 7) << 5; read 00 at N30 1:1	-	-	main	P00.25[42]	-	-
+13	PORT	P00:0x0024/0x0025[36]	-	-	-	derived	SCALER_SD_OUT_WIDTH_H: scale-down port entry (initial phase / factor / output size)	value: fifo_w >> 8; read 08 at N30 1:1 = fifo_w >> 8 (2048 >> 8); belief stays for the meaning (OF-M1B-SDWIN)	-	-	main	P00.25[36]	-	-
+14	PORT	P00:0x0024/0x0025[37]	-	-	-	derived	SCALER_SD_OUT_WIDTH_L: scale-down port entry (initial phase / factor / output size)	value: fifo_w & 0xFF; read 00 at N30 1:1	-	-	main	P00.25[37]	-	-
+15	PORT	P00:0x0024/0x0025[38]	-	-	-	derived	SCALER_SD_OUT_HEIGHT_H: scale-down port entry (initial phase / factor / output size)	value: fifo_h >> 8; read 06 at N30 1:1	-	-	main	P00.25[38]	-	-
+16	PORT	P00:0x0024/0x0025[39]	-	-	-	derived	SCALER_SD_OUT_HEIGHT_L: scale-down port entry (initial phase / factor / output size)	value: fifo_h & 0xFF; read 00 at N30 1:1	-	-	main	P00.25[39]	-	-
+17	RMW	P00:0x0023	0x0B	-	-	derived	SCALER_SD_CTRL: scale-down control: H/V scale-down enables, window disable, VS compensation	value: HSD << 1 | VSD	-	-	main	P00.23	-	-
+18	RMW	P00:0x0032	0x03	0x00	-	const	SCALER_SU_CTRL = 0x00 (v_en 0 OFF, h_en 0 OFF): scale-up control: main H/V scaling enables (1:0), odd-line controls, display SRAM busy (5)	-	-	-	main	P00.32	-	-
+19	PORT	P00:0x0033/0x0034[03]	-	-	-	derived	SCALER_SU_V_FACTOR_H	value: S_v = round(2^20 x fifo_h / out_h) & 0x0F_FFFF; no V scale-up: 0x0F FF FF; read 0F at N30 1:1, matches 1:1; scaled branch not exercised, stays belief	-	-	main	P00.34[03]	-	-
+20	PORT	P00:0x0033/0x0034[04]	-	-	-	derived	SCALER_SU_V_FACTOR_M	value: S_v >> 8; read FF at N30 1:1	-	-	main	P00.34[04]	-	-
+21	PORT	P00:0x0033/0x0034[05]	-	-	-	derived	SCALER_SU_V_FACTOR_L	value: S_v; read FF at N30 1:1	-	-	main	P00.34[05]	-	-
+22	PORT	P00:0x0033/0x0034[11]	-	-	-	derived	SCALER_SU_V_COEF_INIT	value: VSU ? ((fifo_h + out_h) x 128 / out_h) & 0xFF : 0xFF; read FF at N30 1:1, matches 1:1; scaled branch not exercised, stays belief	-	-	main	P00.34[11]	-	-
+23	PORT	P00:0x0033/0x0034[00]	-	-	-	derived	SCALER_SU_H_FACTOR_H	value: S_h = round(2^20 x fifo_w / out_w); none: 0x0F FF FF; read 0F at N30 1:1, matches 1:1; scaled branch not exercised, stays belief	-	-	main	P00.34[00]	-	-
+24	PORT	P00:0x0033/0x0034[01]	-	-	-	derived	SCALER_SU_H_FACTOR_M	value: S_h >> 8; read FF at N30 1:1	-	-	main	P00.34[01]	-	-
+25	PORT	P00:0x0033/0x0034[02]	-	-	-	derived	SCALER_SU_H_FACTOR_L	value: S_h; read FF at N30 1:1	-	-	main	P00.34[02]	-	-
+26	PORT	P00:0x0033/0x0034[10]	-	-	-	derived	SCALER_SU_H_COEF_INIT	value: HSU ? ((fifo_w + out_w) x 128 / out_w) & 0xFF : 0xFF; read FF at N30 1:1, matches 1:1; scaled branch not exercised, stays belief	-	-	main	P00.34[10]	-	-
+27	RMW	P00:0x0037	0x30	-	-	derived	SCALER_SU_FIXED_COEF: scale-up filter: fixed coefficients per axis	value: (!HSU) << 5 | (!VSU) << 4	-	-	main	P00.37	-	-
+28	RMW	P00:0x0032	0x03	-	-	derived	SCALER_SU_CTRL: scale-up control: main H/V scaling enables (1:0), odd-line controls, display SRAM busy (5)	value: 0x01 | VSU << 1	-	-	main	P00.32	-	-
+29	NOTE	-	-	-	-	const	scale filter coefficient tables: not loaded in beta-1	only needed when scaling; own coefficients come with the scaling milestone; at 1:1 the bypass ignores them	-	-	main	-	-	-
+30	PORT	P00:0x0030/0x0031[00]	-	-	-	derived	MEM_FIFO_WIN_HI	value: ((fifo_w >> 8) & 0xF) << 4 | (fifo_h >> 8) & 0xF	-	-	main	P00.31[00]	-	-
+31	PORT	P00:0x0030/0x0031[01]	-	-	-	derived	MEM_FIFO_READ_WIDTH	value: fifo_w & 0xFF	-	-	main	P00.31[01]	-	-
+32	PORT	P00:0x0030/0x0031[02]	-	-	-	derived	MEM_FIFO_WRITE_LEN	value: fifo_h & 0xFF	-	-	main	P00.31[02]	-	-
+33	PORT	P00:0x0030/0x0031[03]	0x11	-	-	derived	MEM_FIFO_WIN_TOP	value: (fifo_w & 0x1000) >> 8 | (fifo_h & 0x1000) >> 12	-	-	main	P00.31[03]	-	-
+34	W	P05:0x05BC	-	0x00	-	const	MEM_MAIN_READ_VSTART_HI = 0x00 (vstart_hi 0): display-side (MN) pre-read V start bits 10:8	-	-	-	main	P05.BC	-	-
+35	W	P05:0x05BD	-	0x00	-	const	MEM_MAIN_READ_VSTART = 0x00 (vstart 0x0): MN pre-read V start bits 7:0	-	-	-	main	P05.BD	-	-
+36	RMW	P05:0x05BE	0x0F	-	-	derived	MEM_MAIN_PIXELS_HI.pixels_hi	value: fifo_w >> 8	-	-	main	P05.BE.pixels_hi	-	-
+37	W	P05:0x05BF	-	-	-	derived	MEM_MAIN_PIXELS: MN pixel number bits 7:0	value: fifo_w & 0xFF	-	-	main	P05.BF	-	-
+38	RMW	P05:0x05B7	0x0F	-	-	derived	MEM_IN_LINES_HI.lines_hi	value: fifo_h >> 8	-	-	main	P05.B7.lines_hi	-	-
+39	W	P05:0x05B8	-	-	-	derived	MEM_IN_LINES: IN1 line number bits 7:0	value: fifo_h & 0xFF	-	-	main	P05.B8	-	-
+40	RMW	P05:0x05CD	0x0F	-	-	derived	MEM_MAIN_LINES_HI.lines_hi	value: fifo_h >> 8	-	-	main	P05.CD.lines_hi	-	-
+41	W	P05:0x05CE	-	-	-	derived	MEM_MAIN_LINES: MN line number bits 7:0	value: fifo_h & 0xFF	-	-	main	P05.CE	-	-
+42	RMW	P05:0x05CF	0x80	0x00	-	const	MEM_MAIN_CTRL.fmt_24_16 = 0	-	-	-	main	P05.CF.fmt_24_16	-	-
+43	RMW	P05:0x05D0	0x03	0x00	-	const	MEM_MAIN_STATUS = 0x00 (fmt_30 0, fmt_18 0): MN status/commit: write-enable of the double-buffered settings (bit 4), 30/18-bit input formats (1, 0)	-	-	-	main	P05.D0	-	-
+44	RMW	P05:0x05D0	0x10	0x10	-	const	MEM_MAIN_STATUS.dbuf_commit = 1 COMMIT	-	-	-	main	P05.D0.dbuf_commit	-	-
+45	RMW	P05:0x05B7	0x40	0x40	-	const	MEM_IN_LINES_HI.bank_start_sel = 1	frame_mode stays FRAME (reset); the reference start-up value LINE latched a FIFO fault in every return tune	-	-	main	P05.B7	-	-
+46	W	P05:0x05B9	-	0x82	-	const	MEM_IN_CTRL = 0x82 (capture 1 ON, merge 0, dbuf 0, block_free 0, single_buf 0, freeze 0, vs_reset 1, rotate180 0): IN1 capture control: capture enable (7), IVS reset (1)	-	-	-	main	P05.B9	-	-
+47	W	P05:0x05CF	-	0x05	-	const	MEM_MAIN_CTRL = 0x05 (fmt_24_16 0, dbuf 0, merge 0, block_free 0, frc_style 0, source 2, display 1 ON): MN display control: display enable (0), source select (2:1)	-	-	-	main	P05.CF	-	-
+48	W	P05:0x05E4	-	0x00	-	const	MEM_IN_ONE_FRAME = 0x00 (one_frame 0, one_frame_mode 0, dhf_len 0x0): IN1 one-frame / DHF control	-	-	-	main	P05.E4	-	-
+49	RMW	P05:0x05D0	0x10	0x10	-	const	MEM_MAIN_STATUS.dbuf_commit = 1 COMMIT	-	-	-	main	P05.D0.dbuf_commit	-	-
+50	W	P05:0x05F2	-	0x00	-	const	MEM_IN_TEST = 0x00 (bist_reset 0, bist_clk 0, rotate_dbuf 0, bus_debug 0): IN1 test register	-	-	-	main	P05.F2	-	-
+51	PORT	P00:0x002A/0x002B[25]	0x80	0x00	-	const	DTG_FRAME_RATE_CTRL.rate_sync = 0	-	-	-	main	P00.2B[25].rate_sync	-	-
+52	RMW	P00:0x0022	0x03	0x03	-	const	CLK_SYS_SEL.fifo = 3: FIFO clock select of the memory path (11 = M2PLL)	-	-	-	main	P00.22.fifo	-	-

@@ -1,0 +1,15 @@
+name	value	unit	meaning
+grid_side	3	-	cells per side of the learning grid (two knobs, three values each)
+cell_mid	expr:grid_side * grid_side / 2	-	middle grid cell: the band-row default, the tie rule of learn_pick()
+settle	50	ms	wait after the re-trigger of a grid point before its score window
+window	200	ms	score window of one grid point
+search_bound	3000	ms	longest search before the input counts as lost
+w_bed	10	-	score weight of one MAC bit error per second
+w_proxy	100	-	score weight of the proxy fraction (all polls set = this many points)
+w_anom	1000	-	score of one lock anomaly (PLL state not locked, VCO band moving by more than 1, adaptation failed)
+good_factor	2	-	a point is good when its score is at most this many times the best score
+floor	1	-	scores up to this value are always good
+ms_per_s	expr:1000	-	milliseconds per second
+cache_entries	8	-	learned entries kept in RAM
+drop_retunes	2	-	level-2 re-tunes that drop a cached entry
+drop_span	600	s	time span of the drop rule

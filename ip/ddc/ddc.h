@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Copyright (C) 2026 The Silma authors */
+#ifndef SILMA_IP_DDC_H
+#define SILMA_IP_DDC_H
+
+#include "port/compiler.h"
+
+/**
+ * ddc_isp_edid_init() - set up the ISP slave and the DDC channels, serve the EDID (phase 04)
+ *
+ * The EDID is generated into DDC RAM 1, checked and served on the HDMI DDC.
+ *
+ * Source: spec/seq/ddc_isp_edid.tsv.
+ * Context: boot, main context.
+ */
+void ddc_isp_edid_init(void);
+
+#endif /* SILMA_IP_DDC_H */
