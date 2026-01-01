@@ -1,0 +1,35 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: the chip's own trims of the USB-C port from its efuse (CC comparator references, CC terminations, BMC receiver thresholds, BMC swing, VBUS ADC reference, VBUS comparator, AUX pull resistors); writer typec_trim() of ip/typec/typec_trim.c (DP build, make DP=1), right after the step table typec_setup and before the attach state machine is armed, C (the efuse registers have never-write rules); read only: nothing is programmed	the factory firmware and the reference build both do this at every port set-up; the emulator's efuse answers "no trims" there, so the traces show only the fixed values of typec_setup steps 31-50	-	-	main	-	-	-
+2	RMW	P24:0x24A3	0x01	0x00	-	const	efuse clock on	-	-	-	main	P24.A3.ctl.clkoff	-	-
+3	RMW	P24:0x24A2	0x80	0x80	-	const	efuse address type 1	-	-	-	main	P24.A2.type	-	-
+4	W	P24:0x24A1	-	0x00	-	const	efuse start address 0xA6 - 0xA6: the CC trims, efuse 0xA6-0xB5	the factory firmware reads item by item from each item's first byte; Silma reads the same bytes in two 16-byte windows	-	-	main	P24.A1	-	-
+5	RMW	P24:0x24A3	0xE0	0x40	-	const	efuse read	bits 7:5 = 010 as dptx_init step 28: bit 7 is never written 1 (rule M1A.EFUSE.PROG)	-	-	main	P24.A3	-	-
+6	POLL	P24:0x24A3	0x40	0x00	>= 10 us, then up to 1 ms	const	efuse read done (read enable cleared by the hardware)	as dptx_init step 29. Timeout: on with step 33, the fixed values of typec_setup stay	-	-	main	P24.A3.ctl.rd	-	-
+7	CHECK	P24:0x24A9	0xE0	not 0	-	calibrated	the chip carries trims: efuse 0xA9 bits 7:5	0: no trims, on with step 33 (the fixed values of typec_setup are the factory firmware's own values for such a chip). The bench board's chip carries them	-	-	main	P24.A6.data	-	-
+8	W	P66:0x661A	-	efuse 0xA6 bits 4:0	-	calibrated	CC1 termination trim, pull-up 12 kOhm	-	-	-	main	P66.1A	-	-
+9	W	P66:0x661E	-	efuse 0xA7 bits 4:0	-	calibrated	CC2 termination trim, pull-up 12 kOhm	-	-	-	main	P66.1E	-	-
+10	W	P66:0x661B	-	efuse 0xA8 bits 4:0	-	calibrated	CC1 termination trim, pull-up 36 kOhm	-	-	-	main	P66.1B	-	-
+11	W	P66:0x661F	-	efuse 0xA9 bits 4:0	-	calibrated	CC2 termination trim, pull-up 36 kOhm	-	-	-	main	P66.1F	-	-
+12	W	P66:0x6619	-	efuse 0xAA bits 4:0	-	calibrated	CC1 termination trim, pull-up 4.7 kOhm	-	-	-	main	P66.19	-	-
+13	W	P66:0x661D	-	efuse 0xAB bits 4:0	-	calibrated	CC2 termination trim, pull-up 4.7 kOhm	-	-	-	main	P66.1D	-	-
+14	W	P66:0x6618	-	efuse 0xAC bits 4:0	-	calibrated	CC1 termination trim, pull-down Rd	-	-	-	main	P66.18	-	-
+15	W	P66:0x661C	-	efuse 0xAD bits 4:0	-	calibrated	CC2 termination trim, pull-down Rd	-	-	-	main	P66.1C	-	-
+16	W	P66:0x6610	-	efuse 0xAE	-	calibrated	CC1 comparator reference trims, pair 0	-	-	-	main	P66.10	-	-
+17	W	P66:0x6611	-	efuse 0xAF	-	calibrated	CC1 comparator reference trims, pair 1	-	-	-	main	P66.11	-	-
+18	W	P66:0x6612	-	efuse 0xB0	-	calibrated	CC1 comparator reference trims, pair 2	-	-	-	main	P66.12	-	-
+19	W	P66:0x6613	-	efuse 0xB1	-	calibrated	CC1 comparator reference trims, pair 3	-	-	-	main	P66.13	-	-
+20	W	P66:0x6614	-	efuse 0xB2	-	calibrated	CC2 comparator reference trims, pair 0	-	-	-	main	P66.14	-	-
+21	W	P66:0x6615	-	efuse 0xB3	-	calibrated	CC2 comparator reference trims, pair 1	-	-	-	main	P66.15	-	-
+22	W	P66:0x6616	-	efuse 0xB4	-	calibrated	CC2 comparator reference trims, pair 2	-	-	-	main	P66.16	-	-
+23	W	P66:0x6617	-	efuse 0xB5	-	calibrated	CC2 comparator reference trims, pair 3	-	-	-	main	P66.17	-	-
+24	RMW	P7F:0x7F55	0x0E	efuse 0xA8 bits 7:5	-	calibrated	VBUS ADC reference trim	efuse bits 7:5 go to register bits 3:1	-	-	main	P7F.55.reg_vref_adc_ldo	-	-
+25	W	P24:0x24A1	-	0x10	-	const	efuse start address 0xB6 - 0xA6: the BMC and ADC trims, efuse 0xB6-0xC5	-	-	-	main	P24.A1	-	-
+26	RMW	P24:0x24A3	0xE0	0x40	-	const	efuse read	as step 5	-	-	main	P24.A3	-	-
+27	POLL	P24:0x24A3	0x40	0x00	>= 10 us, then up to 1 ms	const	efuse read done	as step 6. Timeout: on with step 33, the fixed BMC and comparator values of typec_setup stay	-	-	main	P24.A3.ctl.rd	-	-
+28	W	P66:0x6620	-	efuse 0xB6	-	calibrated	BMC receiver thresholds as a sink	-	-	-	main	P66.20	-	-
+29	W	P66:0x6621	-	efuse 0xB7	-	calibrated	BMC receiver thresholds as a source	-	-	-	main	P66.21	-	-
+30	RMW	P66:0x6622	0x07	efuse 0xB9 bits 2:0	-	calibrated	BMC transmitter swing	the termination bits 7:4 keep 8, the reset value	-	-	main	P66.22.vswing	-	-
+31	RMW	P7F:0x7F56	0x3F	efuse 0xBD bits 5:0	-	calibrated	VBUS comparator trim	the factory firmware; the reference build writes the same when the chip carries trims	-	-	main	P7F.56	-	-
+32	W	P10:0x1046	-	efuse 0xBF	-	calibrated	trim of the 1 MOhm pull resistors of the USB-C AUX pair	the factory firmware loads it at every boot (trace write 218, 11 ms, with the emulator's empty efuse); here with the other trims of the second window, before the port is armed. Not reached (no trims, no read done): the register keeps its reset value	-	-	main	P10.46	-	-
+33	RMW	P24:0x24A2	0x80	0x00	-	const	efuse address type back to 0	-	-	-	main	P24.A2.type	-	-
+34	RMW	P24:0x24A3	0x01	0x01	-	const	efuse clock off	the efuse also holds the slope and offset of the VBUS ADC (0xBA-0xBC), which the factory firmware uses to convert its thresholds; Silma keeps the fixed threshold 161 (3.8 V has a margin of 1.2 V to VBUS; OF-M4-A0)	-	-	main	P24.A3.ctl.clkoff	-	-

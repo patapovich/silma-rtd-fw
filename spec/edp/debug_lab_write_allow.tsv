@@ -1,0 +1,29 @@
+key	target	mask	mode	gate	reason
+LW.9D.61	P9D:0x9D61	0x0F	rmw	TX	receive P-side 50 Ohm trim (bits 3:0); the swing bits 7:4 are not writable
+LW.9D.62	P9D:0x9D62	0x3B	rmw	TX	single-ended enable (5), receive threshold (4:3), power-saving mode (1), P-side large termination (0)
+LW.9D.63	P9D:0x9D63	0x80	rmw	TX	power-saving-mode bias from POR (bit 7)
+LW.9D.64	P9D:0x9D64	0xC3	rmw	TX	common-mode buffer bias current (7:6), single-ended bias switch (1), DDA select (0)
+LW.9D.65	P9D:0x9D65	0xE0	rmw	TX	AUX reset control (7: 0 = in reset), normal and power-saving current /2 (6, 5)
+LW.9D.66	P9D:0x9D66	0x1F	rmw	TX	N-side large termination (4), N-side 50 Ohm trim (3:0)
+LW.9D.67	P9D:0x9D67	0xFF	rmw	TX	transmit P/N 50 Ohm trims
+LW.9D.A0	P9D:0x9DA0	0x01	rmw	TX	AUX enable (off/on = the abort of aux.md step 8)
+LW.9D.A1	P9D:0x9DA1	0xFF	rmw	TX	reply timeout enable and count
+LW.9D.AF	P9D:0x9DAF	0x0F	rmw	TX	hardware retry limit (bits 3:0; bits 5:4 read only)
+LW.9D.F0	P9D:0x9DF0	0xFD	rmw	TX	average start position (7:3), AUX clock 50 % duty (2), P/N swap (0)
+LW.9D.F1	P9D:0x9DF1	0x80	rmw	TX	AUX clock select from the receive counter (bit 7)
+LW.9D.F4	P9D:0x9DF4	0xFF	rmw	TX	AUX transmit clock counter (B-AUX-2 step 3: 0x0E with the crystal GDI clock)
+LW.9D.F5	P9D:0x9DF5	0x40	w1c	TX	clear the AUX PHY toggle flag (bit 6); the interrupt enable bit 7 is not writable
+LW.9D.F6	P9D:0x9DF6	0x3F	rmw	TX	receive error handling options (5:0)
+LW.9D.F7	P9D:0x9DF7	0x0F	w1c	TX	clear the AUX PHY receive error flags (3:0); single-ended mode bit 7 not writable
+LW.9C.70	P9C:0x9C70	0xF8	rmw	TX	HPD detection enable (7), HPD clock divider (6:5), debounce (4:3)
+LW.9C.71	P9C:0x9C71	0xFE	w1c	TX	clear HPD event flags
+LW.9C.73	P9C:0x9C73	0xFF	rmw	TX	HPD timer high nibbles
+LW.9C.74	P9C:0x9C74	0xFF	rmw	TX	HPD 0.5 ms timer low byte
+LW.9C.75	P9C:0x9C75	0xFF	rmw	TX	HPD 1 ms timer low byte
+LW.9C.76	P9C:0x9C76	0xFF	rmw	TX	HPD 2 ms timer
+LW.9C.77	P9C:0x9C77	0xFF	rmw	TX	HPD 2 ms timer
+LW.9C.78	P9C:0x9C78	0xFF	rmw	TX	HPD 10 ms timer high byte
+LW.9C.79	P9C:0x9C79	0xFF	rmw	TX	HPD 10 ms timer low byte
+LW.38.D4	P38:0x38D4	0x7F	rmw	GA	CMU watchdog timing (6:0), used by the next watchdog run (C5 22 or dptx_cmu); the ready bit 7 is read only; the watchdog enable P38_D5 bit 7 only through C5 22
+LW.55.00	P55:0x5500	0x80	rmw	GA	PHY bias generator (bit 7) only; the CMU power (bit 3) only through C5 22, the pad power bits 6:5 never
+LW.55.73	P55:0x5573	0x40	rmw	GA	transmitter LDO (bit 6) only; the CMU mode and reference bits never

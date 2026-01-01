@@ -1,0 +1,11 @@
+# What the core image (spec/first.md "The core image") writes besides the rows of writes.tsv, in the same form.
+chip	target	values	reason
+-	PTR:loader_first_core:_fc_wr	-	one byte of each page F4 to FC, complemented and put back at once with the interrupts off: the end of the XRAM
+-	PTR:loader_first_core:_fc_keep	-	one record to the log, bounded by its size
+-	PTR:loader_first_core:_fc_xram	-	the result bytes of the pages, one each
+-	PTR:loader_first_core:_fc_refs	-	the page sums of bank 0, one word a page
+-	MCU:0xFF6C	40 60	fast read of the code fetch, as in every full image
+-	P01:0x01E0	2F	M2PLL: M = 49
+-	P01:0x01E1	00	M2PLL: N = 2, output divider 1
+-	P01:0x01E4	73	M2PLL: loop filter, charge pump
+-	P01:0x01E5	-	M2PLL: power, VCO reset, watchdog set (single bits, the rest as read)

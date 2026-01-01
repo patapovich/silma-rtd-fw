@@ -1,0 +1,12 @@
+# Compile-only audio description (make AUDIO=linein, design:audio): the first board with a line-in beside its video
+# inputs. No such board exists: every value is a choice for the compile check, no image of it goes to a board.
+item	value	unit	meaning
+inputs	hdmi0,linein	-	audio follows the selected video input; the line-in on pins 69 / 70 (left, right)
+outputs	dac_speaker,dac_headphone	-	as the first board
+speaker_amp	sp_out_2x2w	-	as the first board
+amp_release	forbidden	-	as the first board
+dac_charge_ms	100	ms	as the first board
+dac_depop_ms	500	ms	as the first board
+dac_normal_ms	100	ms	as the first board
+mute_ramp_max_ms	400	ms	as the first board
+edid_audio	lpcm_2ch_32_44_48_16_20_24	-	as the first board

@@ -1,0 +1,46 @@
+# HR block display fields (DEBUG builds, XDATA DA00-DAFF, debug port): offset of each field. The
+# debug-port host tools read this table; svc/hr_disp.h is generated from it (tools/gen_consts.py).
+name	value	unit	meaning
+state	0x04	-	DS_*
+error	0x06	-	last E_* of the display path
+losses	0x60	-	8-bit: losses that ended a picture or its set-up; one that comes in the hold (after a failed return) is not counted
+returns	0x61	-	8-bit: returns of the same plan (fast path)
+trips	0x62	-	8-bit: display watchdog trips seen by the monitor
+tunes	0x63	-	8-bit: clean-frame waits of the handovers
+updates	0x64	-	8-bit: stream updates (plan changes on a new measured timing, link kept)
+plan_dh	0x65	-	16-bit: plan display H total
+plan_dv	0x67	-	16-bit: plan display V total
+plan_ck	0x69	-	16-bit: plan display clock, units of 10 kHz
+cap_h	0x6C	-	16-bit: capture H start
+cap_v	0x6E	-	16-bit: capture V start after the sync-delay split
+dpll_hi	0x70	-	16-bit: DPLL N.F code, high half
+dpll_lo	0x72	-	16-bit: DPLL N.F code, low half
+stream_fails	0x74	-	8-bit: stream checks after an update that found the link not trained or its error counts moving
+plan_path	0x75	-	display path of the plan (lib/mode_policy path code)
+plan_tier	0x76	-	confidence tier of the plan (POLICY_TIER_*)
+plan_reason	0x77	-	policy reason POLICY_REASON_* of lib/mode_policy (0 = in range); the E_* code (E_POLICY) is in error 0x06
+scale_h	0x78	-	3 bytes 78-7A: H scale factor written to the scaler, high byte first
+scale_v	0x7B	-	3 bytes 7B-7D: V scale factor written to the scaler, high byte first
+plan_unit	0x7E	-	unit POLICY_UNIT_* of the refusal facts plan_meas / plan_lim_lo / plan_lim_hi (0 = none, also with a plan)
+faults	0x82	-	SCALER_FAULT_* of the newest monitor pass
+sticky	0x83	-	SCALER_FAULT_* ORed since boot
+fine_steps	0x84	-	16-bit 84-85, two's complement, high byte first: N.F code steps the newest display clock fine tune wrote (0 = none)
+fine_res	0x86	-	result of the newest display clock fine tune: fine_none, fine_trim, fine_read or fine_math
+fine_none	0	-	fine_res: no fine tune ran since boot
+fine_trim	1	-	fine_res: the trim was written (fine_steps)
+fine_read	2	-	fine_res: the region counts were refused (an overflow flag; the timeout flag does not refuse): the planned code stays
+fine_math	3	-	fine_res: the tune math refused the counts or the correction (lib/disp_tune): the planned code stays
+fine_runs	0x87	-	8-bit: display clock fine tunes run (one per new DPLL code of a plan)
+crc_seq	0x88	-	CRC copy sequence: odd while the copy is written, even when whole
+crc_i	0x89	-	6 bytes 89-8E: input CRC (right after the capture), high byte first
+crc_m	0x8F	-	6 bytes 8F-94: memory CRC, high byte first
+t_show	0xB0	-	32-bit times B0-BB: first picture
+t_loss	0xB4	-	newest loss that losses counted: with losses unchanged it is an older one, no start for a black time
+t_back	0xB8	-	newest return
+win_x	0xBC	-	16-bit: picture window H start on the panel
+win_y	0xBE	-	16-bit: picture window V start on the panel
+win_w	0xC0	-	16-bit: picture window width
+win_h	0xC2	-	16-bit: picture window height
+plan_meas	0xC4	-	32-bit C4-C7, high byte first: measured input value of a refusal, in plan_unit
+plan_lim_lo	0xC8	-	32-bit C8-CB, high byte first: lowest value the image takes, in plan_unit (0 = no lower limit)
+plan_lim_hi	0xCC	-	32-bit CC-CF, high byte first: highest value the image takes, in plan_unit (0 = no upper limit)

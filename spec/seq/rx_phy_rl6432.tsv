@@ -1,0 +1,163 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: receiver PHY of the RL6432 (RXPHY_ / HDMIRX_PHY_*), page 7A; writer ip/hdmi_rx/phy_rl6432.c	the order of rx_phy_init and rx_phy_lock for this chip; its rows are written with the keys of spec/chip/rl6432/regs.tsv	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	verb hdmirx_phy_init	power group, power save bit and clocks: chip_pwr_up_step()	-	-	main	-	-	-
+3	RMW	P7A:0x7A17	0x01	0x00	-	const	port in HDMI mode	-	-	-	main	P7A.17.dp_mode	-	-
+4	RMW	P7B:0x7B30	0x08	0x08	-	const	HDMI mode of the clock recovery	no clock comes through without it	-	-	main	P7B.30.hdmi	-	-
+5	RMW	P7A:0x7A17	0x30	0x10	-	const	common mode voltage of HDMI	-	-	-	main	P7A.17.vcom	-	-
+6	RMW	P7A:0x7A19	0x08	0x08	-	const	termination level by hand	-	-	-	main	P7A.19.level_manual	-	-
+7	RMW	P7A:0x7A18	0x0F	0x08	-	const	termination level	the terminations stay off until hdmirx_phy_term()	-	-	main	P7A.18.level	-	-
+8	RMW	P7A:0x7A19	0x07	0x06	-	const	common mode level of the terminations	-	-	-	main	P7A.19.cm_level	-	-
+9	RMW	P7A:0x7A17	0xC2	0xC0	-	const	P and N pairs on, no MHL	-	-	-	main	P7A.17	-	-
+10	RMW	P7A:0x7A1B	0x10	0x00	-	const	MHL amplifier off	-	-	-	main	P7A.1B.mhl_amp_en	-	-
+11	W	P7A:0x7A1A	-	0x80	-	const	receiver of the clock lane alone, no clock recovery	-	-	-	main	P7A.1A	-	-
+12	NOTE	-	-	-	-	const	verb hdmirx_phy_lock_begin	spec/first.md "The PHY lock": steps a to d of its table	-	-	main	-	-	-
+13	RMW	P7A:0x7A1C	0x10	0x00	-	const	test output driven	-	-	-	main	P7A.1C.test_hiz	-	-
+14	RMW	P7A:0x7A26	0xC0	0xC0	-	const	range of the offset calibration	-	-	-	main	P7A.26.range	-	-
+15	RMW	P7A:0x7A0F	0x01	0x00	-	const	CMU watchdog off	-	-	-	main	P7A.0F.en	-	-
+16	RMW	P7A:0x7A2D	0xE0	0x40	-	const	adaptation time of the frequency lock detector	-	-	-	main	P7A.2D.adapt_time	-	-
+17	RMW	P7A:0x7A27	0x20	0x00	-	const	no hybrid	-	-	-	main	P7A.27.hybrid	-	-
+18	RMW	P7A:0x7A1B	0x04	0x00	-	const	clock buffer without hysteresis	-	-	-	main	P7A.1B.ck_buf_sel	-	-
+19	RMW	P7A:0x7A24	0xE0	0x80	-	const	offset calibration idle	-	-	-	main	P7A.24	-	-
+20	RMW	P7B:0x7B00	0x07	0x07	-	const	digital part out of reset	-	-	-	main	P7B.00.rst_n	-	-
+21	RMW	P7A:0x7A0E	0x02	0x02	-	const	clock ready by hand	-	-	-	main	P7A.0E.clk_ready_manual	-	-
+22	RMW	P7A:0x7A10	0x02	0x02	-	const	equaliser ready by hand	-	-	-	main	P7A.10.manual	-	-
+23	RMW	P7A:0x7A11	0x02	0x02	-	const	data ready by hand	-	-	-	main	P7A.11.manual	-	-
+24	RMW	P7A:0x7A2A	0xC0	0x00	-	const	no analog clock recovery, lanes 3 and 2	-	-	-	main	P7A.2A.analog_cdr_l32	-	-
+25	RMW	P7A:0x7A2B	0xC0	0x00	-	const	no analog clock recovery, lanes 1 and 0	-	-	-	main	P7A.2B.analog_cdr_l10	-	-
+26	RMW	P7A:0x7A1B	0x01	0x01	-	const	lane 2 as reference path	-	-	-	main	P7A.1B.lane2_ref	-	-
+27	RMW	P7A:0x7A1B	0x60	0x00	-	const	reference from the clock lane	-	-	-	main	P7A.1B	-	-
+28	RMW	P7A:0x7A1B	0x80	0x00	-	const	CMU off	-	-	-	main	P7A.1B.on	-	-
+29	RMW	P7A:0x7A2A	0xC0	0x40	-	const	analog clock recovery of lane 2, not of the clock lane	-	-	-	main	P7A.2A.analog_cdr_l32	-	-
+30	RMW	P7A:0x7A2B	0xC0	0xC0	-	const	analog clock recovery of the lanes 1 and 0	-	-	-	main	P7A.2B.analog_cdr_l10	-	-
+31	RMW	P7A:0x7A1B	0xE1	0x20	-	const	CMU off, lane 2 not the reference path	-	-	-	main	P7A.1B	-	-
+32	W	P7A:0x7A1A	-	0xF0	-	const	lanes: receivers on	-	-	-	main	P7A.1A	-	-
+33	W	P7A:0x7A1A	-	0xF1	-	const	lanes: clock recovery of lane 0 on	-	-	-	main	P7A.1A	-	-
+34	W	P7A:0x7A1A	-	0xF3	-	const	lanes: of lane 1	-	-	-	main	P7A.1A	-	-
+35	W	P7A:0x7A1A	-	0xF7	-	const	lanes: of lane 2	-	-	-	main	P7A.1A	-	-
+36	RMW	P7A:0x7A30	0x0C	0x04	-	const	VCO gain	-	-	-	main	P7A.30.kvco	-	-
+37	RMW	P7A:0x7A2D	0x10	0x10	-	const	pulse divided by 3	-	-	-	main	P7A.2D.pulse_div3	-	-
+38	RMW	P7A:0x7A13	0x20	0x00	-	const	usual reference of the frequency lock detector	-	-	-	main	P7A.13.fld_ref_alt	-	-
+39	RMW	P7A:0x7A1E	0x3F	0x2E	-	const	charge pump and resistor of the CMU	-	-	-	main	P7A.1E	-	-
+40	W	P7A:0x7A31	-	0x4C	-	const	loop of the clock recovery	-	-	-	main	P7A.31	-	-
+41	RMW	P7A:0x7A1E	0x3F	0x03	-	const	charge pump and resistor of the CMU	-	-	-	main	P7A.1E	-	-
+42	W	P7A:0x7A31	-	0x55	-	const	loop of the clock recovery	-	-	-	main	P7A.31	-	-
+43	RMW	P7A:0x7A59	0xF0	0x00	-	const	no differential gain	-	-	-	main	P7A.59	-	-
+44	RMW	P7A:0x7A56	0x07	0x00	-	const	no integral gain, lane 0	-	-	-	main	P7A.56.ki	-	-
+45	RMW	P7A:0x7A57	0x07	0x00	-	const	no integral gain, lane 1	-	-	-	main	P7A.57.ki	-	-
+46	RMW	P7A:0x7A58	0x07	0x00	-	const	no integral gain, lane 2	-	-	-	main	P7A.58.ki	-	-
+47	W	P7A:0x7A5A	-	-	-	derived	proportional gain, lane 0	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.5A	kp	-
+48	W	P7A:0x7A5B	-	-	-	derived	proportional gain, lane 1	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.5B	kp	-
+49	W	P7A:0x7A5C	-	-	-	derived	proportional gain, lane 2	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.5C	kp	-
+50	RMW	P7A:0x7A2D	0x03	0x01	-	const	high bits of the two dividers	-	-	-	main	P7A.2D	-	-
+51	W	P7A:0x7A2E	-	-	-	derived	reference divider of the frequency lock detector	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.2E	ref_div	-
+52	W	P7A:0x7A2F	-	-	-	derived	its divider of the recovered clock	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.2F	cdr_div	-
+53	RMW	P7A:0x7A1F	0x30	-	-	derived	predivider of the CMU	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.1F.prediv_sel	prediv	-
+54	W	P7A:0x7A20	-	-	-	derived	divider N of the CMU	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.20	divn	-
+55	RMW	P7A:0x7A21	0x07	-	-	derived	output divider	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.21.rate_div	rate_div	-
+56	RMW	P7A:0x7A44	0xE0	-	-	derived	rate of the digital clock recovery	row of the clock (spec/chip/rl6432/rxphy_rows.tsv); the same number as rate_div	-	-	main	P7A.44.rate	rate_sel	-
+57	RMW	P7A:0x7A0E	0x01	0x00	-	const	clock out low	-	-	-	main	P7A.0E.clk_out_manual	-	-
+58	RMW	P7A:0x7A10	0x01	0x00	-	const	equaliser ready low	-	-	-	main	P7A.10.manual_en	-	-
+59	RMW	P7A:0x7A11	0x01	0x00	-	const	data ready low	-	-	-	main	P7A.11.manual_en	-	-
+60	W	P7A:0x7A12	-	0x05	-	const	lane 0 by hand, equaliser and data off, no lane watchdog	-	-	-	main	P7A.12	-	-
+61	W	P7A:0x7A3A	-	0x00	-	const	all lanes in reset	-	-	-	main	P7A.3A	-	-
+62	W	P7A:0x7A3A	-	0xF0	-	const	lanes out of reset, their clock recovery not yet	-	-	-	main	P7A.3A	-	-
+63	RMW	P7A:0x7AA0	0x7C	0x60	-	const	timer and gain step on, run length check off, lane 0	clk_inv and run_limit stay as found	-	-	main	P7A.A0	-	-
+64	RMW	P7A:0x7AB0	0x7C	0x60	-	const	timer and gain step on, run length check off, lane 1	clk_inv and run_limit stay as found	-	-	main	P7A.B0	-	-
+65	RMW	P7A:0x7AC0	0x7C	0x60	-	const	timer and gain step on, run length check off, lane 2	clk_inv and run_limit stay as found	-	-	main	P7A.C0	-	-
+66	W	P7A:0x7AE0	-	-	-	derived	mode of the adaptation	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.E0	mode	-
+67	W	P7A:0x7AE1	-	0x01	-	const	delays	-	-	-	main	P7A.E1	-	-
+68	W	P7A:0x7AE2	-	0x44	-	const	gains of the taps 0 and 1	-	-	-	main	P7A.E2	-	-
+69	W	P7A:0x7AE3	-	0x26	-	const	gains of the taps 2 and 3	-	-	-	main	P7A.E3	-	-
+70	W	P7A:0x7AE4	-	0x28	-	const	gains of tap 4 and the servo	-	-	-	main	P7A.E4	-	-
+71	W	P7A:0x7AE5	-	0x58	-	const	gains of the linear equaliser	-	-	-	main	P7A.E5	-	-
+72	W	P7A:0x7AFA	-	0x06	-	const	gain of the linear equaliser before the taps	-	-	-	main	P7A.FA	-	-
+73	W	P7A:0x7AE6	-	0x35	-	const	limits: threshold, tap 0	-	-	-	main	P7A.E6	-	-
+74	W	P7A:0x7AE7	-	-	-	derived	limit: tap 1	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.E7	tap1_limit	-
+75	W	P7A:0x7AE8	-	0x51	-	const	limits: tap 2	-	-	-	main	P7A.E8	-	-
+76	W	P7A:0x7AE9	-	0x80	-	const	limits: tap 2, tap 3	-	-	-	main	P7A.E9	-	-
+77	W	P7A:0x7AEA	-	0x18	-	const	limits: tap 3, tap 4	-	-	-	main	P7A.EA	-	-
+78	W	P7A:0x7AEB	-	0x03	-	const	limits: tap 4	-	-	-	main	P7A.EB	-	-
+79	RMW	P7A:0x7AEF	0xF0	0xA0	-	const	low threshold of tap 0	-	-	-	main	P7A.EF.tap0_low	-	-
+80	W	P7A:0x7AF9	-	0x60	-	const	limits of the threshold	-	-	-	main	P7A.F9	-	-
+81	W	P7A:0x7AEC	-	0xA3	-	const	dividers of the servo and the threshold	-	-	-	main	P7A.EC	-	-
+82	W	P7A:0x7AED	-	0xCA	-	const	dividers of the threshold and the taps	-	-	-	main	P7A.ED	-	-
+83	W	P7A:0x7AF8	-	0x30	-	const	servo and tap 0 also without a transition	-	-	-	main	P7A.F8	-	-
+84	W	P7A:0x7AAF	-	0x00	-	const	no blanking, lane 0	-	-	-	main	P7A.AF	-	-
+85	W	P7A:0x7ABF	-	0x00	-	const	no blanking, lane 1	-	-	-	main	P7A.BF	-	-
+86	W	P7A:0x7ACF	-	0x00	-	const	no blanking, lane 2	-	-	-	main	P7A.CF	-	-
+87	W	P7A:0x7AA2	-	-	-	derived	start value of the linear equaliser, lane 0	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.A2	le_init	-
+88	W	P7A:0x7AB2	-	-	-	derived	start value of the linear equaliser, lane 1	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.B2	le_init	-
+89	W	P7A:0x7AC2	-	-	-	derived	start value of the linear equaliser, lane 2	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.C2	le_init	-
+90	W	P7A:0x7AA5	-	-	-	derived	start value of tap 1, lane 0	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.A5	tap1_init	-
+91	W	P7A:0x7AB5	-	-	-	derived	start value of tap 1, lane 1	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.B5	tap1_init	-
+92	W	P7A:0x7AC5	-	-	-	derived	start value of tap 1, lane 2	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.C5	tap1_init	-
+93	W	P7A:0x7AA3	-	0x90	-	const	start value of the servo, lane 0	-	-	-	main	P7A.A3	-	-
+94	W	P7A:0x7AB3	-	0x90	-	const	start value of the servo, lane 1	-	-	-	main	P7A.B3	-	-
+95	W	P7A:0x7AC3	-	0x90	-	const	start value of the servo, lane 2	-	-	-	main	P7A.C3	-	-
+96	W	P7A:0x7AA4	-	0x0F	-	const	start value of tap 0, lane 0	-	-	-	main	P7A.A4	-	-
+97	W	P7A:0x7AB4	-	0x0F	-	const	start value of tap 0, lane 1	-	-	-	main	P7A.B4	-	-
+98	W	P7A:0x7AC4	-	0x0F	-	const	start value of tap 0, lane 2	-	-	-	main	P7A.C4	-	-
+99	W	P7A:0x7AA6	-	0x00	-	const	start value of tap 2, lane 0	-	-	-	main	P7A.A6	-	-
+100	W	P7A:0x7AB6	-	0x00	-	const	start value of tap 2, lane 1	-	-	-	main	P7A.B6	-	-
+101	W	P7A:0x7AC6	-	0x00	-	const	start value of tap 2, lane 2	-	-	-	main	P7A.C6	-	-
+102	W	P7A:0x7AA7	-	0x00	-	const	start value of tap 3, lane 0	-	-	-	main	P7A.A7	-	-
+103	W	P7A:0x7AB7	-	0x00	-	const	start value of tap 3, lane 1	-	-	-	main	P7A.B7	-	-
+104	W	P7A:0x7AC7	-	0x00	-	const	start value of tap 3, lane 2	-	-	-	main	P7A.C7	-	-
+105	W	P7A:0x7AA8	-	0x00	-	const	start value of tap 4, lane 0	-	-	-	main	P7A.A8	-	-
+106	W	P7A:0x7AB8	-	0x00	-	const	start value of tap 4, lane 1	-	-	-	main	P7A.B8	-	-
+107	W	P7A:0x7AC8	-	0x00	-	const	start value of tap 4, lane 2	-	-	-	main	P7A.C8	-	-
+108	W	P7A:0x7AA9	-	0x04	-	const	start value of the threshold, lane 0	-	-	-	main	P7A.A9	-	-
+109	W	P7A:0x7AB9	-	0x04	-	const	start value of the threshold, lane 1	-	-	-	main	P7A.B9	-	-
+110	W	P7A:0x7AC9	-	0x04	-	const	start value of the threshold, lane 2	-	-	-	main	P7A.C9	-	-
+111	W	P7A:0x7AAA	-	0xFF	-	const	start values loaded, lane 0	-	-	-	main	P7A.AA	-	-
+112	W	P7A:0x7ABA	-	0xFF	-	const	start values loaded, lane 1	-	-	-	main	P7A.BA	-	-
+113	W	P7A:0x7ACA	-	0xFF	-	const	start values loaded, lane 2	-	-	-	main	P7A.CA	-	-
+114	W	P7A:0x7AAA	-	0x00	-	const	load off, lane 0	-	-	-	main	P7A.AA	-	-
+115	W	P7A:0x7ABA	-	0x00	-	const	load off, lane 1	-	-	-	main	P7A.BA	-	-
+116	W	P7A:0x7ACA	-	0x00	-	const	load off, lane 2	-	-	-	main	P7A.CA	-	-
+117	RMW	P7A:0x7AEF	0x0F	0x00	-	const	adaptation in reset	-	-	-	main	P7A.EF	-	-
+118	RMW	P7A:0x7AEF	0x0F	0x0F	-	const	adaptation out of reset	-	-	-	main	P7A.EF	-	-
+119	W	P7A:0x7AA1	-	0x00	-	const	all loops off, lane 0	-	-	-	main	P7A.A1	-	-
+120	W	P7A:0x7AB1	-	0x00	-	const	all loops off, lane 1	-	-	-	main	P7A.B1	-	-
+121	W	P7A:0x7AC1	-	0x00	-	const	all loops off, lane 2	-	-	-	main	P7A.C1	-	-
+122	RMW	P7A:0x7A21	0xF8	0xF8	-	const	taps on	-	-	-	main	P7A.21.tap_en	-	-
+123	W	P7A:0x7A22	-	-	-	derived	delay and boost of the linear equaliser	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.22	delay	-
+124	W	P7A:0x7A23	-	-	-	derived	its load and current	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.23	load	-
+125	RMW	P7A:0x7A1D	0x10	0x00	-	const	usual gain of the summing stage	-	-	-	main	P7A.1D.sum_high_gain	-	-
+126	RMW	P7A:0x7A24	0x20	0x20	-	const	offset calibration automatic	-	-	-	main	P7A.24.auto	-	-
+127	RMW	P7A:0x7A24	0x40	0x40	-	const	offset calibration on	-	-	-	main	P7A.24.en	-	-
+128	RMW	P7A:0x7A24	0x40	0x00	-	const	off	-	-	-	main	P7A.24.en	-	-
+129	RMW	P7A:0x7A24	0x40	0x40	-	const	on again: it runs once	-	-	-	main	P7A.24.en	-	-
+130	NOTE	-	-	-	-	const	verb hdmirx_phy_lock_step	2 ms after the calibration; the waits between the tables are those of ip/hdmi_rx/phy_rl6432.c	-	-	main	-	-	-
+131	RMW	P7A:0x7A2C	0xF9	0x81	-	const	frequency lock detector automatic, charge pump step on	-	-	-	main	P7A.2C	-	-
+132	RMW	P7A:0x7A35	0x80	0x80	-	const	wide temperature range	-	-	-	main	P7A.35.wide_temp	-	-
+133	RMW	P7A:0x7A30	0x03	0x03	-	const	common mode of the VCO	-	-	-	main	P7A.30.vcm	-	-
+134	RMW	P7A:0x7A1B	0x80	0x80	-	const	CMU on	the analog way: before the reset of the detector	-	-	main	P7A.1B.on	-	-
+135	RMW	P7A:0x7A12	0x12	0x12	-	const	lane 0: watchdog and equaliser on	-	-	-	main	P7A.12	-	-
+136	RMW	P7A:0x7A2D	0x04	0x00	-	const	frequency lock detector in reset	-	-	-	main	P7A.2D.rst_n	-	-
+137	RMW	P7A:0x7A2D	0x04	0x04	-	const	and out of it: it finds the band of the VCO	-	-	-	main	P7A.2D.rst_n	-	-
+138	RMW	P7A:0x7A1B	0x80	0x80	-	const	CMU on	3 ms after the reset of the detector	-	-	main	P7A.1B.on	-	-
+139	W	P7A:0x7A3A	-	0xFF	-	const	clock recovery of the lanes out of reset	-	-	-	main	P7A.3A	-	-
+140	RMW	P7A:0x7A0E	0x01	0x01	-	const	clock out	2 ms after the CMU	-	-	main	P7A.0E.clk_out_manual	-	-
+141	RMW	P7A:0x7A10	0x01	0x01	-	const	equaliser ready	-	-	-	main	P7A.10.manual_en	-	-
+142	W	P7A:0x7AA1	-	-	-	derived	loops of the adaptation, lane 0	slot of the caller: the loops of the row, then without bit 6; 0 on the analog way	-	-	main	P7A.A1	adapt	-
+143	W	P7A:0x7AB1	-	-	-	derived	loops of the adaptation, lane 1	slot of the caller: the loops of the row, then without bit 6; 0 on the analog way	-	-	main	P7A.B1	adapt	-
+144	W	P7A:0x7AC1	-	-	-	derived	loops of the adaptation, lane 2	slot of the caller: the loops of the row, then without bit 6; 0 on the analog way	-	-	main	P7A.C1	adapt	-
+145	RMW	P7A:0x7A2C	0x10	0x10	-	const	the detector leaves the equaliser alone	3 ms after its reset	-	-	main	P7A.2C.adapt_eq_off	-	-
+146	RMW	P7A:0x7A12	0x02	0x00	-	const	lane 0: equaliser off	-	-	-	main	P7A.12.eq_out_l0	-	-
+147	RMW	P7A:0x7A1D	0x10	0x10	-	const	high gain of the summing stage	-	-	-	main	P7A.1D.sum_high_gain	-	-
+148	W	P7A:0x7AA3	-	-	-	derived	start value of the servo, lane 0	by the offset the lane was calibrated to: 88 below 08, 98 above 18, else 90	-	-	main	P7A.A3	servo_l0	-
+149	W	P7A:0x7AB3	-	-	-	derived	start value of the servo, lane 1	by the offset the lane was calibrated to: 88 below 08, 98 above 18, else 90	-	-	main	P7A.B3	servo_l1	-
+150	W	P7A:0x7AC3	-	-	-	derived	start value of the servo, lane 2	by the offset the lane was calibrated to: 88 below 08, 98 above 18, else 90	-	-	main	P7A.C3	servo_l2	-
+151	W	P7A:0x7AAA	-	0x20	-	const	start value of the servo loaded, lane 0	-	-	-	main	P7A.AA	-	-
+152	W	P7A:0x7ABA	-	0x20	-	const	start value of the servo loaded, lane 1	-	-	-	main	P7A.BA	-	-
+153	W	P7A:0x7ACA	-	0x20	-	const	start value of the servo loaded, lane 2	-	-	-	main	P7A.CA	-	-
+154	W	P7A:0x7AAA	-	0x00	-	const	load off, lane 0	-	-	-	main	P7A.AA	-	-
+155	W	P7A:0x7ABA	-	0x00	-	const	load off, lane 1	-	-	-	main	P7A.BA	-	-
+156	W	P7A:0x7ACA	-	0x00	-	const	load off, lane 2	-	-	-	main	P7A.CA	-	-
+157	RMW	P7A:0x7A2C	0x80	0x00	-	const	frequency lock detector by hand	2 ms after the second calibration; the bands it found stand in P7A.32-34 then	-	-	main	P7A.2C.auto	-	-
+158	W	P7A:0x7A31	-	0x5A	-	const	twice the charge pump current	-	-	-	main	P7A.31	-	-
+159	RMW	P7A:0x7A2C	0x60	0x60	-	const	loops closed by hand	-	-	-	main	P7A.2C	-	-
+160	W	P7A:0x7A31	-	0x55	-	const	the usual current again	-	-	-	main	P7A.31	-	-
+161	RMW	P7A:0x7A12	0x08	0x08	-	const	data out	-	-	-	main	P7A.12.data_out_l0	-	-
+162	RMW	P7A:0x7A11	0x01	0x01	-	const	data ready	-	-	-	main	P7A.11.manual_en	-	-

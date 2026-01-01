@@ -1,0 +1,121 @@
+# DDC/CI and MCCS on the HDMI DDC (milestone M3, exit E3.3)
+
+The monitor answers the host's DDC/CI requests at 7-bit address 0x37 (VESA DDC/CI 1.1) with the MCCS 2.2 commands of
+`vcp.tsv`. Pure message logic: `lib/mccs` (host-tested with ddcutil-style transcripts); the slave block: slave 0, the
+debug slave's block, shared by address (`ip/dbgslave`, "Which slave" below); the service: `svc/svc_ddcci` (main
+context).
+
+## Which slave (choice (a); replaces the AUTO decision 2026-12-14 "DDC/CI on slave 1")
+
+| item | fact / choice |
+|---|---|
+| two slaves | the MCU has two IIC slave blocks with the same register layout: slave 0 FF22-FF2B (+ FF35) and slave 1 FE86-FE93; each has its own channel select, 7-bit address, sub-address latch, data buffer, status and interrupt enables |
+| slave 1 stays off | slave 1 on channel DDC1 (FE86 = 2), still at its park address, silences 0x35 at once (the poke's own read-back fails, 0x35 silent 7 s later; EDID 0x50 and ISP 0x4A keep answering); with slave 1 parked 0x35 answers. So slave 1 stays as phase 05 parks it (FE87 = 0x3D, FE86 = 7, FE8C = 0) and no firmware path writes it again |
+| choice | one block, two addresses, one at a time: slave 0 serves the debug protocol at 0x35 (FF23 = 0x6A, mode DBG: INT1, `spec/debug_slave.md`) or DDC/CI at 0x37 (FF23 = 0x6E, mode CI: polled from main); the address not in force gets no acknowledge |
+| factory rule | the factory firmware starts at 0x6A and sets FF23 from its stored OSD "DDC/CI" setting only: on = 0x6E, off = 0x6A, at main-loop start after the settings load, at each entry into the display-active step and from the OSD item (0x6E at 224 ms, kept for the rest of the 12 s trace); no run-time switch, no traffic or timer rule, no check for a transfer in progress; its INT1 picks the DDC/CI or the debug handler by that setting. Its switch order: slave interrupts off (FF28), FF23, flags and buffer cleared, interrupts on, the channel (FF22) last |
+| Silma's share rule | the factory has no rule that keeps both addresses alive, so Silma takes the rule the USER proposed for that case, for the time a 0x35 host is in sight (the next row has the rest): **DBG is the default**; every `DDCCI_PROBE_MS` = 200 ms the service opens a CI window of `DDCCI_WINDOW_MS` = 50 ms (DBG 150 ms, then the window, while no host talks at 0x37; a window waits while 0x35 is busy, below; the DBG time counts from the last 0x35 transfer, so a 0x35 host that talks at least every 150 ms keeps the slave, as a DDC/CI host keeps CI, and only its first try can meet a window: m3-red 2026-12-17, the rest image's E0.2 read commands 21 ms apart met a window after the second one); a host write or read seen in CI keeps CI, and CI ends (back to DBG) `DDCCI_QUIET_MS` = 500 ms after the last host write or read seen at 0x37 (a write whose STOP never comes does not move that time: such a host cannot keep 0x35 silent; a write still open at the quiet time gets `DDCCI_GRACE_MS` = 20 ms more for its STOP). A DDC/CI host whose write meets a NACK and retries over more than one probe period meets a window; its read follows within the quiet time (DDC/CI 1.1: 40 ms after the request) |
+| No 0x35 host | the share rule above needs a host that tries again over more than one period, or reads the EDID first; desktop hosts do neither (table "Desktop hosts"). So its times hold only while a 0x35 host is in sight: from a 0x35 transfer on, for `DDCCI_BENCH_TURNS` = 50 windows (about 10 s). Without one 0x37 has the slave, with no gap, until a 0x35 host **knocks**: its tries get no acknowledge, but they move SCL, and the chip sets FFE5 bit 2 for any clock on DDC1, whatever the address. The service polls that flag every 5 ms tick and clears it by writing 1 (no interrupt; not while the EDID is NACKed, as in the row "EDID read"). SCL that moved over `DDCCI_KNOCK_TICKS` = 8 ticks, never still for more than `DDCCI_KNOCK_GAP` = 4 of them, with no transfer at 0x37 and no EDID read, is a knock: 0x35 gets a look of `DDCCI_LOOK_MS` = 30 ms, not inside the quiet time of a DDC/CI host. A transfer to another address on these wires (HDCP, SCDC) is over after one or two ticks and is no knock. A look that no 0x35 host used is followed by at least `DDCCI_ALONE_MS` = 800 ms at 0x37, so traffic that looks like a knock costs a DDC/CI host at most the 30 ms in 830 it cost before this rule. A 0x35 transfer in the look keeps DBG and brings the share rule back. INT1 traffic in the first two ticks of a look keeps DBG but does not count as a 0x35 host: it can be the end of a DDC/CI write that the switch cut. The first traffic of a CI turn starts its quiet time, also late in the turn (bl-358 2026-12-24: without that a request past 500 ms of the turn was cut). A release image starts in this state, 30 ms after the first tick; a DEBUG image starts the share with the read arm, a 0x35 transfer. A 0x35 client must try a NACKed transfer again for 1 s in steps of 10 ms or less (the bench client does): one that tries less often than every 20 ms is not heard. After silence it waits about 50 ms, right after a DDC/CI request the quiet time, at most 0.85 s beside other traffic that never stops |
+| EDID read | a host that reads the EDID gets CI at the next 5 ms tick with no 0x35 traffic, and for the quiet time (500 ms), as after a DDC/CI transfer; in CI an EDID read restarts the quiet time. The chip sets FFE5 bit 0 when a host reads 0x50 on DDC1; the service polls it and clears it by writing 1 (no interrupt). While the EDID is NACKed (its copy failed twice, phase 04) the flag is left alone, so that the clearing write does not end the NACK. A host that reads the EDID more often than every 500 ms keeps CI, as a host that polls 0x37 does; 0x35 then waits until it stops. Why: the probe window alone meets a host that retries over more than one period, and ddcutil does not: after a NACK it makes all its tries (a one-byte probe, then 10 requests) within 3-5 ms with no wait between them, 14 ms or more after it read the EDID. In DEBUG builds before the read arm the flag is not looked at, so the first tick after the arm can open one CI turn for an older read |
+| between transfers | a switch runs in main context only and never inside a transfer: DBG -> CI only when the 0x35 handler has no command open (its command byte taken, the STOP not yet: the handler's own flag) and its entry count did not change over the last 5 ms tick and no debug command it queued for main waits (DEBUG `C5`: k_dbg_req), checked again with the slave interrupts off together with a command byte or STOP flag that came after them (its entry then runs when they are back); a 0x35 reply read that is on the bus at the switch is not seen (no flag before its STOP): it loses its STOP flag or meets a NACK, and the bench retries it; CI -> DBG only at the quiet time (no STOP of a host write or read for 500 ms, so the stale-STOP rule below has nothing open). A host that still meets the wrong address gets a NACK (errno 5 on the bench Pi) and retries: the bench client retries a 0x35 transfer after errno 5 for longer than one window; the bench learns that an image shares the slave from the image's own symbols (the CI switch verb linked), not from an older image it copies its other facts from. A client with 2 tries 10 ms apart is not enough: d800-eio 2026-12-18, release images registered without the share fact met a window on a burst read (D800+12 NACKed twice, errno 5) in every rest image run; with the retry every read passed (m3-4d 2026-12-17: 5-6 NACKed tries before a read) |
+| switch writes | to CI (only while FF23 holds 0x6A: a C5 05 pause parks it): FF28 = 0 (no INT1 entry for the slave from here), the handler's open-command check (open: FF28 back to STOP_I + SUB_I, DBG stays, try at the next tick), flags cleared (FF27 w0c, FF29), FF23 = 0x6E last; the buffer is not reset (a 0x35 reply the host has not read yet survives a window with no DDC/CI traffic; the auto reset that phase 05 sets in FF2A empties it at the first DDC/CI host write). To DBG: flags cleared, the buffer reset only when a DDC/CI host wrote or read in this CI turn, FF28 = STOP_I + SUB_I, FF23 = 0x6A last. A 0x35 read that meets the window gets a NACK; the bench client retries the read, and the whole command when the read was NACKed after a DDC/CI turn with traffic (its reply is gone then) (rule R4 of `spec/debug_slave_park.md`: the address after its server is live). FF22 stays DDC1 in both modes (the factory rewrites it; Silma never changes the channel, so no write is needed) |
+| service context | CI is polled from main (svc_ddcci, every 5 ms; code bank 6 with all of M3) with the bench-proven buffer protocol of the debug slave; FF28 = 0 in CI, so INT1 never enters for a DDC/CI byte and the 0x35 handler is unchanged. The DDC/CI host waits at least 40 ms before it reads a reply (DDC/CI 1.1), so a 5 ms poll answers in time with margin. A main loop stuck in CI leaves 0x37 unserved and 0x35 silent until the watchdog reset; every boot starts in DBG |
+| when on | release: the share rule runs from the first 5 ms tick after boot. DEBUG builds: DBG only until the bench takes the read arm (hook byte DB65, rule SL.ARM of `spec/settings/README.md`); its last step starts the share rule, so a bench run proves 0x35 alive first and then the switch |
+| C5 05 pause | while a DEBUG `C5 05` slave pause runs (`spec/debug_slave_park.md`) the share does not switch; the pause ends in DBG (its connect writes 0x6A) |
+| SCL | Silma never holds SCL for DDC/CI: the hold of the 0x35 handler (FF2E) belongs to DBG only, and in CI no firmware path sets it. The reply of a dropped request is the null message 6E 80 BE loaded by the service (the factory's software null message); the hardware null message (FF2B) stays off |
+| never-write | R1.IIC.ADDR (FF23) gains 0x6E in the CI switch verb only (never 0x94 or 0xA0); R1.IIC1.* go back to the park values only (FE86 = 7, FE87 = 0x3D, FE8C = 0, written by phase 05 only; FE88-FE93 never), in `never_write.tsv` and `tools/gen_never_write.py` |
+
+## Messages (public standard, DDC/CI 1.1 / MCCS 2.2)
+
+| item | fact |
+|---|---|
+| host write | address byte 0x6E, then source 0x51, length 0x80 \| n, n payload bytes, checksum = XOR of 0x6E, 0x51, the length byte and the payload. The slave latches 0x51 as the sub-address; the rest comes through the data buffer |
+| reply | the host reads at 0x6F: 0x6E, 0x80 \| n, n payload bytes, checksum = XOR of 0x50, 0x6E, the length byte and the payload |
+| null message | 6E 80 BE: no data / not ready |
+| Get VCP (01 vc) | reply 02 rc vc tp mh ml ch cl: rc 00 = no error, 01 = unsupported VCP code; tp 00 = set parameter, 01 = momentary; max and current value big-endian |
+| Set VCP (03 vc vh vl) | no reply; a value above the maximum is clamped to it (MCCS: the display limits), but a volume (62) above it is ignored |
+| Save Current Settings (0C) | accepted, no flash write (rule BLD.DDC: automated changes never wear the flash; the OSD saves) |
+| Capabilities (F3 oh ol) | reply E3 oh ol + up to 32 bytes of the capabilities string from offset (oh ol); a reply with no string bytes ends the string; no NUL byte is sent (DDC/CI marks the end by the empty fragment) |
+| Timing report (07) | reply without the source/length convention of the others: 6E 06 4E ss hh hl vh vl cs, ss = status (bit 7 sync out of range, bit 6 unstable count, bits 1:0 polarities), H frequency in 10 Hz units, V frequency in 0.01 Hz units; cs = XOR of 0x50 and the bytes before it |
+| bad checksum / length | the request is dropped (no reply; the host's read sees the null message) |
+| unknown opcode | a well-formed request with another opcode is dropped the same way (`mccs_parse` returns E_OPCODE, the service counts it with the other drops) |
+| deadline | the reply is loaded within 50 ms of the request's STOP (E3.3); the poll period makes it at most 5 ms plus one main-loop pass (7 ms after a deferred poll, next row) |
+| stale STOP | the slave has one STOP flag for reads and writes. A transfer that ends just before the host writes a request (the read of a reply, or the one-byte probe write ddcutil sends 1.1 ms before its first request) leaves its STOP set when no poll came between; a poll that lands inside the request then sees the request's sub-address and that STOP together and would take a part of it. So when a poll sees the sub-address and STOP together, it clears both and polls again after 2 ms (`DBGSLAVE_CI_AGAIN`); that poll takes the write (a new STOP, or none: the cleared one was the write's own), unless a new sub-address came without a STOP: then a further write began and its own STOP ends it. 2 ms is longer than the longest write that fits the buffer (18 bytes with the address, 162 clocks) at 81 kHz or more (E3.3 run of 2026-12-15, the capabilities request at offset 91 was lost after a 16-byte read of the 7-byte reply at offset 90; run of 2026-12-20, 2 of 20 first requests after a probe were lost while only a read's STOP was looked for) |
+
+## Values (one store, BLD.DDC)
+
+VCP 10 (brightness) and 12 (contrast) read and set the same values as the OSD (`spec/settings/values.tsv` column
+`ddc`); a set from DDC/CI changes the live value only, never the saved image (SL.SOURCE). VCP D6 (power mode) reports
+01 (on) while the MCU answers; a set is ignored (report only, no power key, the power state follows
+the signal). 04 (off) is for power saving, which the firmware does not have yet (`spec/power`, M2 power saving): the
+service reports 01 until power saving exists and keeps the slave answering in it. VCP DF reports MCCS version 2.2 (0x0202).
+
+VCP 14 (select colour preset) is a list: the MCCS codes of the `vcp.tsv` column `codes` stand for the stored values, a
+Set of another code is ignored; 0B = the user colours below, live only. A DEBUG image before the read arm answers the default (05) while the picture is still
+Native: the store has handed nothing over yet.
+
+### User colours
+
+`svc/svc_vcp.c`, in every image but DEBUG DP (`vcp.tsv` image = colour, `lib/colour_image.h`: no room there). Live only: no code
+here is saved, a boot starts with the stored preset and cleared user colours.
+
+| code | what it does |
+|---|---|
+| 16, 18, 1A | video gain R, G, B, 0.. 255: the channel keeps (v + 1) / 256 of its gain code after the Contrast, so 255 = the panel as it is; no gain above 1 |
+| 6C, 6E, 70 | video black level R, G, B, 0 .. 255, 128 = none (`spec/colour/contrast.tsv` black_zero): added behind the gain, a quarter of an 8-bit level a value |
+| 0C | colour temperature request, 3000 K + v x 100 K (0B, read-only, gives the 100), up to 70 = 10000 K: sets the three gains to the point of the daylight locus, computed from the typical panel (`spec/colour/matrices.tsv` mtx_temp_*, no meter reading). 0 .. 9 count as 10 = 4000 K, where the locus starts; the black levels stay |
+| 08 | any value but 0: colour preset back to Neutral, user colours cleared. Contrast, Brightness and Sharpness stay. Write-only: Get answers unsupported |
+| 14 = 0B | user 1: the user colours as they were left (at first the panel as it is) |
+
+- A Set of a gain, a black level or the temperature selects the user colours (14 reads 0B). Under another preset the
+  user colours first take that preset's gains, no black level and its temperature, so only the value set moves; a Get under a
+  preset answers these same values. The preset sRGB has its white in a matrix: the user colours start from it with all gains 255.
+- The menu shows them as `User` in its Colour row (`spec/osd/menu.tsv`, a name in brackets: shown, never chosen). A key on that
+  row goes to the presets; the chosen one leaves the user colours (and is saved as always).
+- 0B is no stored value: the store takes it from DDC/CI only and never writes it into a record (SL.SOURCE).
+
+### Gamma
+
+VCP 72, in the images with the user colours, live only (`svc/svc_vcp.c`, design:colour "Gamma"). MCCS 2.2 puts the kind of the value in
+the low byte. Silma takes these values and ignores any other:
+
+| value | gamma |
+|---|---|
+| 6400, 7800, 8C00 | absolute (low byte 00), high byte = gamma x 100 - 100: 2.0, 2.2, 2.4 (`spec/colour/curves.tsv` gamma_choice_*) |
+| xx05 | no gamma correction: Native, the panel as it is; Get answers 0005 |
+| 0004 | relative to the display's own gamma, no change: Native |
+
+MCCS has no value for the sRGB law: Get answers 7800 while it is in use, and DDC/CI cannot set it (a menu row later; DEBUG images: C5 49 1A 04). The
+gamma goes with every colour preset and keeps it; VCP 08 sets it back to Native. The maximum in the reply is 0.
+
+### Saturation and hue
+
+VCP 8A (colour saturation) and 90 (hue), 0 .. 100, 50 = the picture unchanged, in the images with the user colours, live only
+(`svc/svc_vcp.c`, design:colour "Saturation and hue"). They go with every colour preset and keep it; a value above 100 is taken as 100; VCP 08
+sets both back to 50. Saturation 0 is a grey picture, 100 is 1.5 times the chroma; hue 0 and 100 are a turn of 30 degrees each way.
+
+VCP 62 (audio speaker volume) and 8D (audio mute, 01 mute, 02 unmute) set Volume and Audio mute of the store in the
+images with the audio output (`vcp.tsv` column image, `lib/audio_image.h`); they are heard only while the setting Audio
+is On (`spec/audio/README.md` S10), and Audio itself has no code. Other images answer unsupported and do not list them.
+
+## Desktop hosts
+
+How the brightness controls of desktop systems reach 0x37, read from their published sources on 2026-12-24, and how often they get through in
+the shares without and with the rule "No 0x35 host". (The last column is from its first form, with a fixed look of 30 ms every 0.83 s; with the knock no use failed in bl-416 2026-12-24, release and DEBUG image: 156 of 156 of these patterns on amdgpu / i915, 28 of 28 single Gets beside a host at another address every 100 ms, 8 of 8 after a scan of the whole bus; beside a host every 5 ms that never stops 58 of 60.) Tick model of the share, 4000 uses each at random phases (belief; bl-358
+2026-12-24 on the DEBUG image without the rule: 8 of 30 single Sets).
+
+| host | what it does on the bus | share rule alone | with "No 0x35 host" |
+|---|---|---|---|
+| ddcutil 1.4.1 | reads the EDID on the bus, then all its tries within 3-5 ms | 100 % (rule "EDID read") | 100 % |
+| ddcutil and its library from 2.2.0 on, finding the display | the EDID comes from the operating system (drivers i915, xe, amdgpu, radeon, nouveau), not from the bus; a one-byte write to 0x37, 3 tries 400 ms apart: two periods of the share, so all three meet the same phase | 37 % | 100 % |
+| KDE, one brightness change (that library) | Get and Set of VCP 10; tried again after 1, 2 and 3 s, then the control is taken away. A NACK with errno 5 or 6 (amdgpu, i915) ends the Get at once | 28 % (other drivers 79 %) | 100 % |
+| GNOME extension that runs ddcutil 2.2 | finds the display each time, then a Set | 39 % | 100 % |
+| MonitorControl on macOS | Apple silicon: 5 rounds of two writes, about 40 ms a round; Intel: two writes 10 ms apart | 100 %; 30 % | 100 %; 98 % |
+| one Set or Get with no second try | the worst case for Windows, whose own retries are not published | 25 % | 97 % |
+
+## Open facts
+
+| key | question | test |
+|---|---|---|
+| OF-DDCCI-SHARE | Do common DDC/CI hosts (ddcutil defaults, a desktop OS's monitor control) meet a 50 ms window every 200 ms within their retries, and does a bench 0x35 client with a retry over one window lose no command? ANSWERED YES for the bench clients, m3-3p 2026-12-16 (DEBUG build F73AD3E4, share on): B3.4 run 20261216T114625-silma_m3_b34_coexist-hw, 20 rounds of getvcp + 0x35 read back to back, all 40 answered (12-14 tries per getvcp, about 130 ms; 47-48 NACKed 0x35 tries after each DDC/CI turn, the 500 ms quiet time; no bad reply), and a 10 s poll at 100 ms, 65 requests answered at about 150 ms each (the share cycle sets the pace); B3.1 run 20261216T120550-silma_m3_b31_ddcci-hw getvcp / setvcp / timing all answered. ANSWERED for ddcutil 1.4.1 with its default retries, m3-close 2026-12-20: NO by the window alone (8 of 30 runs), YES with the rule "EDID read" above (all 42 read runs), because it reads the EDID before every request. For desktop systems NO by the rules above, from their sources: a host that does not read the EDID shortly before its request has only the 50 ms window every 200 ms (table "Desktop hosts"); hence the rule "No 0x35 host": one Get with no second try is answered 37 of 40 times instead of 9 of 40, and a 0x35 client that was silent for 12 s gets its answer after at most 63 tries, about 0.7 s. The three misses met the fixed look that rule had then (1339, 1364 and 1367 ms after the Get before, the look at 1330-1384 ms by the rule's times); without it, with the knock: 330 of 330. Still open: a run with a real desktop system, Windows above all | bench B3.1 (ddcutil-style requests over the window rule, count NACKed tries) and B3.4 (0x35 peeks interleaved with DDC/CI requests: every peek answered after its retries, every DDC/CI request answered) |
+| OF-DDCCI-BUF | Depth of the data buffer in CI (slave 0: 16 bytes, OF-IICBUF, measured for the debug protocol) | bench: a capabilities reply of 38 bytes (6E 80\| 35 E3 oh ol + 32 + cs) needs more than 16; until measured a fragment carries at most `MCCS_CAPS_CHUNK_FOR(16)` = 10 string bytes (16 - 6). MEASURED for the reply direction, bl-188 2026-12-23 (run 20261223T215418-silma_bl188_flash-hw): the MCU writes 32 bytes before FF29 bit 2 (full) comes; a 33rd write is lost and raises bit 5 (overflow), a read of the empty buffer raises bit 4 (underflow), as the register book has them. The host-write direction is not measured, so `DBGSLAVE_CI_DEPTH` stays 16. A longer fragment is not needed for the string: ddcutil reads the whole capabilities string from the board in fragments of 10 bytes (6 of 6 runs, run 20261220T095045-silma_m3_e33_dbg-hw), as emu2 does (11 fragments, share_run) |
+| (closed) OF-DDCCI-IRQ, OF-DDCCI-NULL | slave 1's interrupt routing and hardware null message: not used, slave 1 stays off (m3-3i 2026-12-16) | - |

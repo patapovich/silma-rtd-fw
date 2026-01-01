@@ -1,0 +1,3 @@
+# The remote of each board with an infrared input (spec/ir/README.md).
+board	remote	source
+pcb800869	kit17	(sold with the common 38 kHz receiver modules; the board has no receiver yet)

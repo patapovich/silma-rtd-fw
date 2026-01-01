@@ -1,0 +1,55 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: receiver MAC (HDMIRX_*); writer ip/hdmi_rx/mac.c	verbs: hdmirx_mac_init, hdmirx_mac_irq_ack; one table never crosses a block (L7)	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	verb hdmirx_mac_init	the steps below up to the next verb note	-	-	main	-	-	-
+3	RMW	P02:0x02A6	0xF8	0x00	-	const	HDMIRX_OUT_EN = 0x00 (aoe 0, r_out 0, g_out 0, b_out 0, clk_out 0): TMDS receiver output enables towards the capture: R/G/B data and output clock	-	-	-	main	P02.A6	-	-
+4	RMW	P02:0x02AB	0xC0	0x00	-	const	HDMIRX_AUDIO_SYNC_SEL = 0x00 (hs_width_sel 0, hdcp_vs_sel 0): audio/HDCP sync selections of the HDMI audio path	-	-	-	main	P02.AB	-	-
+5	RMW	P02:0x02C8	0x01	0x00	-	const	HDMIRX_PORT_AUTOINC.aaif = 0	-	-	-	main	P02.C8.aaif	-	-
+6	PORT	P02:0x02C9/0x02CA[41]	0x01	0x00	-	const	HDMIRX_P_PKT_WDG = 0x00: video watchdog on packet variation (bit 0 = AVI change)	-	-	-	main	P02.CA[41]	-	-
+7	PORT	P02:0x02C9/0x02CA[45]	-	0x00	-	const	HDMIRX_P_PKT_VAR0 = 0x00 (pvsef7 0, pvsef6 0, pvsef5 0, pvsef4 0, pvsef3 0, pvsef2 0, pvsef1 0, pvsef0 0): packet variation status enables, byte 0	-	-	-	main	P02.CA[45]	-	-
+8	PORT	P02:0x02C9/0x02CA[46]	0x01	0x00	-	const	HDMIRX_P_PKT_VAR1.pvsef8 = 0	-	-	-	main	P02.CA[46].pvsef8	-	-
+9	PORT	P02:0x02C9/0x02CA[31]	0x80	0x00	-	const	HDMIRX_P_WDG0.asmfe = 0	-	-	-	main	P02.CA[31].asmfe	-	-
+10	RMW	P02:0x02B8	0x0C	0x04	-	const	HDMIRX_DEEP_PHASE = 0x04 (dpc_clk_source 0, dpc_auto 1): deep colour phase control (auto)	-	-	-	main	P02.B8	-	-
+11	PORT	P02:0x02C9/0x02CA[02]	0x4E	0x4E	-	const	HDMIRX_P_BCH = 0x4E (bch_flag_clr_dvi 1, bche 1, bches 1, bches2 1): BCH error handling of data islands	-	-	-	main	P02.CA[02]	-	-
+12	PORT	P02:0x02C9/0x02CA[00]	0xE0	0x20	-	const	HDMIRX_P_DETECT = 0x20 (pis2 0, pis3 0, dvi_aclk_mode 1): HDMI/DVI mode detection: packet-input flags (W1C), DVI audio clock mode, detection method, manual mode	-	-	-	main	P02.CA[00]	-	-
+13	PORT	P02:0x02C9/0x02CA[32]	0x20	0x20	-	const	HDMIRX_P_WDG1.vwdmod = 1	-	-	-	main	P02.CA[32].vwdmod	-	-
+14	PORT	P02:0x02C9/0x02CA[43]	-	0x82	-	const	HDMIRX_P_SLOT0_TYPE = 0x82 (pt0 0x82): packet type captured in reserved packet slot 0	-	-	-	main	P02.CA[43]	-	-
+15	PORT	P02:0x02C9/0x02CA[44]	-	0x03	-	const	HDMIRX_P_SLOT1_TYPE = 0x03 (pt1 0x3): packet type captured in reserved packet slot 1	-	-	-	main	P02.CA[44]	-	-
+16	PORT	P02:0x02C9/0x02CA[45]	-	0x00	-	const	HDMIRX_P_PKT_VAR0 = 0x00 (pvsef7 0, pvsef6 0, pvsef5 0, pvsef4 0, pvsef3 0, pvsef2 0, pvsef1 0, pvsef0 0): packet variation status enables, byte 0	-	-	-	main	P02.CA[45]	-	-
+17	PORT	P02:0x02C9/0x02CA[46]	-	0x00	-	const	HDMIRX_P_PKT_VAR1 = 0x00 (pvsef18 0, pvsef17 0, pvsef16 0, pvsef15 0, pvsef14 0, pvsef13 0, pvsef12 0, pvsef8 0): packet variation status enables, byte 1	-	-	-	main	P02.CA[46]	-	-
+18	PORT	P02:0x02C9/0x02CA[47]	0x0F	0x00	-	const	HDMIRX_P_PKT_VAR2 = 0x00 (pvsef22 0, pvsef21 0, pvsef20 0, pvsef19 0): packet variation status enables, byte 2 (bits 3:0)	-	-	-	main	P02.CA[47]	-	-
+19	PORT	P02:0x02C9/0x02CA[A9]	0xE0	0x00	-	const	HDMIRX_P_PKT_VAR_FLAGS = 0x00 (chg_gmt_cgsn 0, chg_gmt_psc 0, chg_gmt_nocmt 0): packet variation status / enables of gamut-metadata and AVI sub-fields	-	-	-	main	P02.CA[A9]	-	-
+20	PORT	P02:0x02C9/0x02CA[AA]	-	0x00	-	const	HDMIRX_P_PKT_VAR3 = 0x00 (chg_avi_enc_en 0, chg_avi_itc_en 0, chg_avi_q_en 0, chg_vsc_video_en 0, chg_vsc_vic_en 0, chg_gmt_gmt_en 0, chg_gmt_gbd_en 0, chg_gmt_nexf_en 0): packet variation status / enables of gamut-metadata and AVI sub-fields	-	-	-	main	P02.CA[AA]	-	-
+21	PORT	P02:0x02C9/0x02CA[AB]	0xE0	0x00	-	const	HDMIRX_P_PKT_VAR4 = 0x00 (chg_gmt_cgsn_en 0, chg_gmt_psc_en 0, chg_gmt_nocmt_en 0): packet variation status / enables of gamut-metadata and AVI sub-fields	-	-	-	main	P02.CA[AB]	-	-
+22	RMW	P02:0x0219	0x80	0x00	-	const	HDMIRX_SCDC_SLAVE.en = 0: SCDC slave on the HDMI DDC	-	-	-	main	P02.19.en	-	-
+23	RMW	P02:0x0201	0xB0	0x00	-	const	HDMIRX_SCRAMBLE_DET = 0x00 (hdmi_fmt_rst 0, scram_autodet_en 0, scram_det_ie 0): HDMI 2.0 scrambling auto detect and format-flag reset	-	-	-	main	P02.01	-	-
+24	W	P02:0x0238	-	0x00	-	const	HDMIRX_SCDC_AUTO = 0x00 (Dummy 0, auto_set_scram_st 0, auto_set_lock 0, scdc_ronly_rst 0, scdc_rw_rst 0, scdc_auto_inc 0): SCDC register-file auto controls: auto scrambling status, auto lock flags, reset strobes, port auto increment	-	-	-	main	P02.38	-	-
+25	W	P02:0x0200	-	0x00	-	const	HDMIRX_H20_CTRL = 0x00 (scram_scdc_en 0, scram_en 0, sscp_det 0, sscp_det_ie 0, sscp_err 0, sscp_err_ie 0, sscp_nalign 0, h20_en 0): HDMI 2.0 receive control: scrambling, unscrambled-control-period checks and the switch for the 2.0 feature set	-	-	-	main	P02.00	-	-
+26	RMW	P10:0x1045	0x01	0x00	-	const	SYS_PIN_HDMI_HPD_SENSE = 0x00: HDMI HPD-sense interrupt pin select: bit 0 = 0 pin 20 (D1), 1 pin 82 (D2)	-	-	-	main	P10.45	-	-
+27	RMW	P02:0x02AC	0xE0	0xE0	-	const	HDMIRX_DDC_FILTER = 0xE0 (ddcdbnc 1, hde 1, dbnc_level 1): HDCP DDC debounce, HDMI/DVI function enable, debounce level	-	-	-	main	P02.AC	-	-
+28	RMW	P0B:0x0B00	0x01	0x01	-	const	SYS_RXPATH_SEL.hdmi = 1: receive path: 0 = DP, 1 = HDMI	-	-	-	main	P0B.00.hdmi	-	-
+29	RMW	P02:0x02AD	0x02	0x00	-	const	HDMIRX_CLKMEAS_CTRL.power_down = 0: HDMI MAC global power-down	-	-	-	main	P02.AD.power_down	-	-
+30	RMW	P02:0x02A7	0x1F	0x0F	-	const	HDMIRX_INPUT_CTRL = 0x0F (iccaf 0, ecc 1, erip 1, egip 1, ebip 1): TMDS front-end control: DE-only sync generation, B/R and P/N swaps, lane enables	-	-	-	main	P02.A7	-	-
+31	RMW	P02:0x02A7	0x60	-	-	derived	HDMIRX lane swap bits from the board data (PCB800869: no swap, 0)	board value	-	-	main	P02.A7	board	-
+32	RMW	P02:0x02AD	0x04	0x04	-	const	HDMIRX_CLKMEAS_CTRL.auto_mode = 1: fall back to DVI when no HDMI packets come in auto mode	the MAC set-up does not write the two sync invert bits of P02:0x02AF (spec/seq/rx_measure.tsv step 4): they act on the sync towards the capture, and hdmirx_mac_sync_invert writes them before every measure_start, as reference build first writes the register at its measure start	-	-	main	P02.AD.auto_mode	-	-
+33	PORT	P02:0x02C9/0x02CA[00]	0xD2	0x02	-	const	HDMIRX_P_DETECT = 0x02 (pis2 0, pis3 0, packet_ignore 0, cabs 1): HDMI/DVI mode detection: packet-input flags (W1C), DVI audio clock mode, detection method, manual mode	-	-	-	main	P02.CA[00]	-	-
+34	RMW	P02:0x02B7	0xE0	0x60	-	const	HDMIRX_ERR_CORR.nl = 3	-	-	-	main	P02.B7.nl	-	-
+35	PORT	P02:0x02C9/0x02CA[00]	0xC8	0x00	-	const	HDMIRX_P_DETECT = 0x00 (pis2 0, pis3 0, mode 0): HDMI/DVI mode detection: packet-input flags (W1C), DVI audio clock mode, detection method, manual mode	-	-	-	main	P02.CA[00]	-	-
+36	RMW	P02:0x0214	0x20	0x00	-	const	HDMIRX_CED_CH2.ced_update_ie_ch2 = 0	-	-	-	main	P02.14.ced_update_ie_ch2	-	-
+37	RMW	P02:0x0216	0x80	0x00	-	const	HDMIRX_CED_CH1.ced_update_ie_ch1 = 0	-	-	-	main	P02.16.ced_update_ie_ch1	-	-
+38	RMW	P02:0x0217	0x80	0x00	-	const	HDMIRX_CED_CH0.ced_update_ie_ch0 = 0: IRQ enable: CED update channel 0	-	-	-	main	P02.17.ced_update_ie_ch0	-	-
+39	RMW	P02:0x0218	0x07	0x00	-	const	HDMIRX_CED_CTRL = 0x00 (lock_ie_ch2 0, lock_ie_ch1 0, lock_ie_ch0 0): CED update threshold and lock-transition IRQ enables	-	-	-	main	P02.18	-	-
+40	W	P02:0x021F	-	0x00	-	const	HDMIRX_SCDC_IRQ_EN0 = 0x00 (ctrl_cmderr_ie 0, ctrl_busy_ie 0, ctrl_timeout_ie 0, ctrl_rwcmdfsh_ie 0, rr_req_done_ie 0, ctrl_timeout_en 0, Dummy 0): SCDC I2C status IRQ enables, read-request-done IRQ enable, I2C timeout enable	-	-	-	main	P02.1F	-	-
+41	RMW	P02:0x0223	0x40	0x00	-	const	HDMIRX_HPD_IRQ.hpd_int_en = 0: IRQ enable: HPD sense change	-	-	-	main	P02.23.hpd_int_en	-	-
+42	W	P02:0x0226	-	0x00	-	const	HDMIRX_SCDC_IRQ_EN1 = 0x00 (scdc_slv_hit_ie 0, src_ver_wr_ie 0, update_rd_ie 0, tmds_config_ie 0, rr_en_wr_ie 0, err_cnt_rd_ie 0, test_rr_wr_ie 0, Dummy 0): IRQ enables of the SCDC access flags	-	-	-	main	P02.26	-	-
+43	RMW	P02:0x02C0	0x01	0x00	-	const	HDCP_RX_CTRL.enable = 0: HDCP 1.x decryption enable	-	-	-	main	P02.C0.enable	-	-
+44	W	P02:0x02A9	-	0xE4	-	const	HDCP_RX_FLAGS = 0xE4 (wr_aksv_flag 1, rd_ri_flag 1, rd_bksv_flag 1, hdcp_key_access_mode 0, hdcp_key_access_right 0, hit_i2c_slave_flag 1, hit_i2c_slave 0, tmds_wd 0): HDCP 1.x DDC event flags (W1C), key SRAM access mode, slave-hit IRQ enable, TMDS watchdog	-	-	-	main	P02.A9	-	-
+45	W	P02:0x02AA	-	0x02	-	const	HDCP_RX_IRQ_EN = 0x02 (hdcp_key_bist_clk_en 0, hdcp_csb_en 0, hdcp_enc_en 0, irq_aksv_en 0, irq_ri_en 0, irq_bksv_en 0, hdcp_cbus_feedback_en 1, hdcp_key_bist_rst_n 0): HDCP IRQ enables (AKSV, Ri, BKSV) and HDCP key BIST	-	-	-	main	P02.AA	-	-
+46	PORT	P02:0x02C9/0x02CA[02]	0x80	0x00	-	const	HDMIRX_P_BCH.bch_irq = 0: IRQ enable: 2-bit BCH error	-	-	-	main	P02.CA[02].bch_irq	-	-
+47	PORT	P02:0x02C9/0x02CA[51]	0x80	0x00	-	const	HDMIRX_P_CSC_AUTO.hdirq = 0: IRQ enable: HDMI/DVI change	-	-	-	main	P02.CA[51].hdirq	-	-
+48	PORT	P02:0x02C9/0x02CA[60]	-	0x80	-	const	HDMIRX_P_IRQ_CTRL = 0x80 (pending 1, avmute 0, fifod 0, act 0, afifoo 0, afifou 0, vc 0): HDMI MAC interrupt control: pending flag (W1C) and audio/AV-mute/video-clock IRQ sources	-	-	-	main	P02.CA[60]	-	-
+49	PORT	P02:0x02C9/0x02CA[8A]	0x0C	0x00	-	const	HDMIRX_P_AUDIO_DET = 0x00 (irq_by_freqchange 0, irq_by_noaudio 0): HDMI audio path (audio PLL, sample clock tracking, FIFO, outputs)	-	-	-	main	P02.CA[8A]	-	-
+50	PORT	P02:0x02C9/0x02CA[B5]	0x0F	0x00	-	const	HDMIRX_P_BED_CTRL.hmdi_rsvirq_en = 0x0	-	-	-	main	P02.CA[B5].hmdi_rsvirq_en	-	-
+51	PORT	P02:0x02C9/0x02CA[B8]	0x33	0x00	-	const	HDMIRX_P_BED_IRQ = 0x00 (data_err_irq_en 0, acc_err_irq_en 0, data_err_wd_en 0, acc_err_wd_en 0): bit-error-detect flags (W1C 7:6), IRQ enables (5:4), watchdog enables (1:0)	-	-	-	main	P02.CA[B8]	-	-
+52	NOTE	-	-	-	-	const	verb hdmirx_mac_irq_ack	the steps below up to the next verb note	-	-	main	-	-	-
+53	PORT	P02:0x02C9/0x02CA[60]	0x80	0x80	-	const	HDMIRX_P_IRQ_CTRL.pending = 1	-	-	-	main	P02.CA[60].pending	-	-
+54	PORT	P02:0x02C9/0x02CA[60]	0x80	0x80	-	const	HDMIRX_P_IRQ_CTRL.pending = 1	-	-	-	main	P02.CA[60].pending	-	-

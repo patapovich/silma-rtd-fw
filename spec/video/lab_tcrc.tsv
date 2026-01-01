@@ -1,0 +1,27 @@
+# TMDS CRC-48 export block (LAB builds only, XDATA DB40-DB4F; export only, the firmware takes no decision from it;
+# LAB builds refuse pokes there: spec/edp/debug_poke_allow_lab.tsv PO.NO.TCRC). The receiver service's LAB command
+# C5 3D t writes it (spec/video/lab_tmds_crc.md, svc/svc_hdmi_tcrc_lab.c). Offsets from DB40, the state codes and the
+# timing choices. svc/lab_tcrc.h is generated (tools/gen_consts.py).
+name	value	unit	meaning
+size	0x10	-	bytes of the block
+tag	0x00	-	2 bytes: the block tag TAG_HI TAG_LO
+tag_hi	0x54	-	first tag byte, ASCII T
+tag_lo	0x43	-	second tag byte, ASCII C
+seq	0x02	-	8-bit: + 1 for every C5 3D the receiver service took (also the ones it refused)
+state	0x03	-	ST_* code of the last command
+t	0x04	-	crcts of the last command taken
+wait	0x05	-	ms from the start to the done flag, saturating at WAIT_NONE; WAIT_NONE also when no done flag came; 0 before the first command (state ST_IDLE)
+a2	0x06	-	P02_A2 read after the result (bit 1 crc_nonstable: the result before differed from the one before that)
+a4	0x07	-	P02_A4 read after the stop (bits 2:0 = crcts, crcc 0)
+crc	0x08	-	CRC_LEN bytes: the CRC-48, MSB first (the six port reads in order); 00 when the state is not ST_DONE
+crc_len	6	-	bytes of the CRC field
+done	0x0E	-	16-bit big-endian: results since boot (wraps)
+st_idle	0	-	state: no command since boot
+st_run	2	-	state: the calculation runs
+st_done	3	-	state: result in CRC
+st_timeout	4	-	state: no done flag within WAIT_MAX ms
+st_unavail	5	-	state: not available, the receiver is not locked
+st_dropped	6	-	state: dropped by a receiver loss or an out-of-range input
+st_refused	7	-	state: refused in main, one already runs (it goes on and writes its own state at its end)
+wait_max	150	-	ms the done flag may take
+wait_none	0xFF	-	WAIT value: saturated, or no done flag
