@@ -1,0 +1,23 @@
+# RGB quantization range of the input and its expansion in the display path (design:range). ip/colour/colour_range.h
+# is generated from it (tools/gen_consts.py). The expansion runs in the YCbCr-to-RGB block of the display domain
+# (spec/chip/rl6492/regs.tsv CSC_*) with the identity matrix: X = Round(gain x ((in12 x 16 + offset) / 4), 12) per
+# channel, 12-bit in and out (a sibling register text). The values below are computed, not taken from another firmware:
+# (`table 0xF06E 1192` lists all 256 levels).
+name	value	unit	meaning
+auto	0	-	setting: limited when the source says so (AVI Q1:Q0), else by the video format (CTA-861 VIC: VIC 0 and 1 full, every other VIC limited); DVI and DP inputs full
+limited	1	-	setting: always expand 16-235 to 0-255
+full	2	-	setting: never expand
+setting_max	2	-	highest setting code
+setting_default	0	-	setting after boot: auto
+black8	16	-	black level of a limited-range 8-bit component
+white8	235	-	white level of a limited-range 8-bit component
+top8	255	-	white level of a full-range 8-bit component
+gain_one	1024	-	gain code of 1.0
+sub_steps	16	-	offset units per 12-bit step
+pix_scale	16	-	12-bit steps per 8-bit step
+half_step	8	-	bias added before the gain
+gain	expr:(top8 * gain_one * 2 + (white8 - black8)) / ((white8 - black8) * 2)	-	expansion gain code of each channel (1192 = 1.1641)
+offset_mag	expr:black8 * pix_scale * sub_steps - (half_step * sub_steps * gain_one * 2 + gain) / (gain * 2)	-	size of the negative expansion offset (3986)
+offset	expr:65536 - offset_mag	-	expansion offset code of each channel (0xF06E)
+gain_lo_shift	1	-	right shift of the gain code for its low byte
+gain_hi_shift	9	-	right shift of the gain code for bits 1:0 of its high byte

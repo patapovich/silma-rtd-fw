@@ -1,0 +1,360 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Host test of the DP build's DP receiver service (svc/svc_dp.c, compiled in with SILMA_DP) with
+ * stubs for the input verbs, the USB-C port, the PD sink and the input service: the run-mode rule
+ * and the power-up failure, the replies only after the HDMI receiver's init (HPD high then, no
+ * training pulse for a path decision before it), the USB-C plug edge (only after a detach), the
+ * HPD pulse of a new training (low DP_HPD_LOW_MS, the high only once the low has reached the
+ * source while DP Alt Mode is configured; a request while one runs or with a link up makes no
+ * second pulse), the receive path given back when the source leaves, and the verdict of a new
+ * description to the input service (accepted -> EV_IN_TIMING, refused -> EV_IN_LOST, a stream
+ * without a description -> nothing).
+ */
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include "port/compiler.h"
+#include "lib/records.h"
+#include "tests/host/expect.h"
+
+/* kernel/kshared.h declares SDCC bit variables the host compiler has no type for (unused here) */
+#define SILMA_KERNEL_KSHARED_H
+/* the DP build's declarations of svc/svc.h (also for the style gate's cppcheck, which has no -D) */
+#define SILMA_DP 1
+
+#include "svc/svc_dp.c"
+
+/* the DP receiver's published timing (svc/svc_input.c in the image) and the image's panel */
+struct svc_in_timing XDATA svc_in_dp;
+const struct panel_profile CODE panel;
+
+/* ---- stub state */
+static uint16_t now = 1000u;
+static uint8_t mode = MODE_BOOT;
+static uint8_t power_err = E_OK;
+static bool rx_ready = true;
+static uint8_t tc_st = TYPEC_DETACHED;
+static uint8_t lock_st = IN_ST_NONE;
+static uint8_t gen;
+static uint8_t policy_verdict = E_OK;
+static uint8_t retrain; /* svc_input_dp_retrain() answers 1 once */
+static uint8_t hpd;     /* the level of the last pd_sink_hpd() */
+static uint8_t hpd_told;
+static uint8_t pd_dp = PD_DP_CONFIGURED;
+static unsigned int n_power, n_setup, n_answer, n_hpd, n_plug, n_release, n_timing, n_lost;
+
+uint16_t k_now16(void)
+{
+	return now;
+}
+
+uint8_t k_get_mode(void)
+{
+	return mode;
+}
+
+uint8_t in_dp_power_up(void)
+{
+	n_power++;
+	return power_err;
+}
+
+bool chip_dp_rx_ready(void)
+{
+	return rx_ready;
+}
+
+void in_dp_answer(void)
+{
+	n_answer++;
+}
+
+uint8_t in_dp_lock_step(void)
+{
+	return lock_st;
+}
+
+void in_dp_path_release(void)
+{
+	n_release++;
+}
+
+uint8_t in_dp_gen(void)
+{
+	return gen;
+}
+
+bool in_dp_info(struct in_info XDATA *i)
+{
+	memset(i, 0, sizeof(*i));
+	return true;
+}
+
+uint8_t in_dp_policy_in(struct policy_in XDATA *p, struct mode_decision XDATA *d)
+{
+	memset(p, 0, sizeof(*p));
+	memset(d, 0, sizeof(*d));
+	return policy_verdict;
+}
+
+bool in_dp_timing(struct video_timing XDATA *t, struct video_window XDATA *w)
+{
+	memset(t, 0, sizeof(*t));
+	memset(w, 0, sizeof(*w));
+	return true;
+}
+
+uint8_t mode_policy_decide(const struct policy_in XDATA *in, uint8_t aspect,
+			   const struct policy_panel XDATA *pan, struct mode_decision XDATA *out)
+{
+	(void)in;
+	(void)aspect;
+	(void)pan;
+	memset(out, 0, sizeof(*out));
+	return E_OK;
+}
+
+void typec_setup(void)
+{
+	n_setup++;
+}
+
+void typec_pass(uint16_t t)
+{
+	(void)t;
+}
+
+uint8_t typec_state(void)
+{
+	return tc_st;
+}
+
+void pd_sink_hpd(bool high, bool irq)
+{
+	(void)irq;
+	hpd = high ? 1u : 0u;
+	n_hpd++;
+}
+
+uint8_t pd_sink_hpd_told(void)
+{
+	return hpd_told;
+}
+
+uint8_t pd_sink_dp(uint8_t XDATA *pin)
+{
+	(void)pin;
+	return pd_dp;
+}
+
+void svc_input_pass(void)
+{
+}
+
+void svc_input_dp(uint8_t ev)
+{
+	if (ev == EV_IN_TIMING)
+		n_timing++;
+	else if (ev == EV_IN_LOST)
+		n_lost++;
+}
+
+void svc_input_dp_plug(void)
+{
+	n_plug++;
+}
+
+uint8_t svc_input_dp_retrain(void)
+{
+	uint8_t r = retrain;
+
+	retrain = 0u;
+	return r;
+}
+
+static void reset(void)
+{
+	memset(&svc_dp, 0, sizeof(svc_dp));
+	now = 1000u;
+	mode = MODE_BOOT;
+	power_err = E_OK;
+	rx_ready = true;
+	tc_st = TYPEC_DETACHED;
+	lock_st = IN_ST_NONE;
+	gen = 0u;
+	policy_verdict = E_OK;
+	retrain = 0u;
+	hpd = 0u;
+	hpd_told = 0u;
+	pd_dp = PD_DP_CONFIGURED;
+	n_power = 0u;
+	n_setup = 0u;
+	n_answer = 0u;
+	n_hpd = 0u;
+	n_plug = 0u;
+	n_release = 0u;
+	n_timing = 0u;
+	n_lost = 0u;
+}
+
+/* boot to DP_RUN: port set up, HDMI receiver init done, replies on, HPD high told */
+static void to_run(void)
+{
+	svc_dp_pass();
+	svc_dp_rx_up();
+	svc_dp_pass();
+	hpd_told = 1u;
+	n_hpd = 0u;
+}
+
+static void test_start(void)
+{
+	reset();
+	mode = MODE_SAFE;
+	svc_dp_pass();
+	EXPECT(n_power == 0u && svc_dp.phase == DP_WAIT_RUN, "%s", "safe mode: nothing touched");
+	mode = MODE_BOOT;
+	svc_dp_pass();
+	EXPECT(n_power == 1u && n_setup == 1u && svc_dp.phase == DP_WAIT_RX, "%s",
+	       "boot mode: USB-C group, AUX and the port set up");
+	retrain = 1u; /* a path decision before the replies */
+	svc_dp_pass();
+	EXPECT(n_answer == 0u && n_hpd == 0u, "%s", "no replies before the HDMI receiver's init");
+	svc_dp_rx_up();
+	rx_ready = false;
+	svc_dp_pass();
+	EXPECT(n_answer == 0u, "%s", "no replies before the PHY group is ready");
+	rx_ready = true;
+	svc_dp_pass();
+	EXPECT(n_answer == 1u && n_hpd == 1u && hpd == 1u && svc_dp.phase == DP_RUN &&
+		       retrain == 0u,
+	       "%s", "replies on, HPD high, the earlier path decision asks no training");
+	now += 500u;
+	svc_dp_pass();
+	EXPECT(n_hpd == 1u && svc_dp.hpd_low == 0u, "%s",
+	       "no pulse for a decision before the replies");
+
+	reset();
+	power_err = E_PWR_FLAG;
+	svc_dp_pass();
+	svc_dp_rx_up();
+	svc_dp_pass();
+	EXPECT(svc_dp.phase == DP_FAIL && n_setup == 0u && n_answer == 0u, "%s",
+	       "USB-C group failed: the input stays off");
+}
+
+static void test_plug(void)
+{
+	reset();
+	tc_st = TYPEC_ATTACHED; /* a partner from the boot on: no bar to end */
+	to_run();
+	svc_dp_pass();
+	EXPECT(n_plug == 0u, "%s", "attached from the boot: no plug edge");
+	tc_st = TYPEC_DETACHED;
+	svc_dp_pass();
+	tc_st = TYPEC_ATTACHED;
+	svc_dp_pass();
+	svc_dp_pass();
+	EXPECT(n_plug == 1u, "%s", "detach then attach: one plug edge");
+	tc_st = TYPEC_DETACHED;
+	svc_dp_pass();
+	tc_st = TYPEC_ATTACHED;
+	svc_dp_pass();
+	EXPECT(n_plug == 2u, "%s", "a second plug-in: a second edge");
+}
+
+static void test_pulse(void)
+{
+	reset();
+	tc_st = TYPEC_ATTACHED;
+	to_run();
+	lock_st = IN_ST_CLOCK;
+	retrain = 1u;
+	svc_dp_pass();
+	EXPECT(n_hpd == 1u && hpd == 0u && svc_dp.hpd_low == 1u, "%s",
+	       "path given without a link: HPD low");
+	now += DP_HPD_LOW_MS - 1u;
+	retrain = 1u; /* a request while the pulse runs */
+	svc_dp_pass();
+	EXPECT(n_hpd == 1u && hpd == 0u && retrain == 0u, "%s",
+	       "still low before DP_HPD_LOW_MS; the request is covered by this pulse");
+	now += 1u;
+	svc_dp_pass();
+	EXPECT(n_hpd == 1u && hpd == 0u, "%s", "the low not told yet: the high waits");
+	now += 300u;
+	svc_dp_pass();
+	EXPECT(n_hpd == 1u && hpd == 0u, "%s", "still not told: still low");
+	hpd_told = 0u; /* the Attention with the low went out */
+	svc_dp_pass();
+	EXPECT(n_hpd == 2u && hpd == 1u && svc_dp.hpd_low == 0u, "%s", "low told: HPD high");
+	now += 1000u;
+	svc_dp_pass();
+	EXPECT(n_hpd == 2u, "%s", "no second pulse for the covered request");
+
+	/* DP Alt Mode not configured: nothing to tell, the high after DP_HPD_LOW_MS */
+	reset();
+	tc_st = TYPEC_ATTACHED;
+	to_run();
+	pd_dp = 0u;
+	lock_st = IN_ST_NONE;
+	retrain = 1u;
+	svc_dp_pass();
+	now += DP_HPD_LOW_MS;
+	svc_dp_pass();
+	EXPECT(n_hpd == 2u && hpd == 1u, "%s", "no DP Alt Mode: high after DP_HPD_LOW_MS");
+
+	/* a link up: no pulse, the request is used up */
+	reset();
+	tc_st = TYPEC_ATTACHED;
+	to_run();
+	lock_st = IN_ST_LOCKED;
+	retrain = 1u;
+	svc_dp_pass();
+	lock_st = IN_ST_CLOCK;
+	svc_dp_pass();
+	EXPECT(n_hpd == 0u && svc_dp.hpd_low == 0u, "%s", "a trained link: no pulse");
+}
+
+static void test_path_and_verdict(void)
+{
+	reset();
+	to_run();
+	lock_st = IN_ST_CLOCK;
+	svc_dp_pass();
+	lock_st = IN_ST_NONE;
+	svc_dp_pass();
+	svc_dp_pass();
+	EXPECT(n_release == 1u, "%s", "the source left: the path back to HDMI once");
+
+	lock_st = IN_ST_VIDEO;
+	gen++;
+	svc_dp_pass();
+	EXPECT(n_timing == 1u && n_lost == 0u && svc_dp.fed == 1u, "%s",
+	       "accepted description: EV_IN_TIMING");
+	svc_dp_pass();
+	EXPECT(n_timing == 1u, "%s", "same description: nothing new");
+	policy_verdict = E_VIDEO;
+	gen++;
+	svc_dp_pass();
+	EXPECT(n_lost == 1u && svc_dp.fed == 0u, "%s", "the fed stream gone: EV_IN_LOST");
+	policy_verdict = E_POLICY;
+	gen++;
+	svc_dp_pass();
+	EXPECT(n_lost == 2u && svc_dp.fed == 0u, "%s", "refused description: EV_IN_LOST");
+	policy_verdict = E_VIDEO;
+	gen++;
+	svc_dp_pass();
+	EXPECT(n_lost == 2u && n_timing == 1u, "%s",
+	       "no stream after a refusal, nothing fed: nothing posted");
+}
+
+int main(void)
+{
+	test_start();
+	test_plug();
+	test_pulse();
+	test_path_and_verdict();
+	return expect_summary("test_svc_dp");
+}

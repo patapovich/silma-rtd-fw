@@ -1,0 +1,19 @@
+# Flash layout and part facts of PCB800869 (spec/flash/README.md, spec/settings/README.md). tools/gen_settings.py makes
+# board/pcb800869/flash_layout.h from this file and checks its settings and never (HDCP key) regions against the
+# board's flash map pcb800869_flash.tsv (the packer's and the B10 gate's file); no C file names a flash address. kind region: start / size in bytes
+# (hex), write = settings (the flash engine's allow list, FL.ALLOW, in table order: first = sector A), image (only the
+# external writer, BM5 / BK6), never (no writer at all); kind param: one number of the part or of the write window.
+kind	name	start	size	write	value
+region	image_banks	0x00000	0x50000	image	-
+region	image_bank6	0x60000	0x10000	image	-
+region	hdcp_keys	0x5F000	0x1000	never	-
+region	settings_a	0xBB000	0x1000	settings	-
+region	settings_b	0xBC000	0x1000	settings	-
+param	sector_bytes	-	-	-	0x1000
+param	page_bytes	-	-	-	0x100
+param	piece_bytes	-	-	-	8
+param	unlock_sr1	-	-	-	0x00
+param	unlock_sr2	-	-	-	0x18
+param	lock_sr1	-	-	-	0xFC
+param	lock_sr2	-	-	-	0x18
+param	erase_max_ms	-	-	-	300
