@@ -1,0 +1,22 @@
+name	value	unit	meaning
+gamma_nodes	1025	-	nodes of one channel of the output gamma table
+gamma_node_bytes	2	-	bytes of one node in the data stream
+gamma_pad_bytes	2	-	bytes after the last node of a channel
+gamma_slots	1026	-	word slots of the table port of one channel
+gamma_addr_node_scale	2	-	node of an address word, per address unit (address-mode loads: not used by Silma)
+gamma_pad_value	0	-	value of each pad byte after the last node
+gamma_node_max	0x3FFF	-	largest node value
+gamma_in_bits	12	-	bits of the gamma stage input
+gamma_node_step	4	-	input codes between two nodes
+gamma_out_bits	14	-	bits of the gamma stage output
+gamma_identity_step	expr:gamma_node_step * 4	-	node value step of the identity table (node k = k times this)
+gain_unity	0x800	-	gain code that leaves a channel unchanged
+gain_max	0xFFF	-	largest gain code (about 2)
+gain_hi_shift	4	-	shift of the gain code to its high byte
+ofs_zero	0x200	-	offset code that leaves a channel unchanged
+ofs_max	0x3FF	-	largest offset code
+ofs_hi_shift	2	-	shift of the offset code to its high byte
+pix8_max	255	-	largest 8-bit component value
+pix8_scale	16	-	factor from an 8-bit component to the 12-bit stage code
+gamma_invert_top	expr:pix8_max * pix8_scale / gamma_node_step	-	node of the inverting proof table that maps to 0; node k gives (top - k) x identity step, 0 above top
+gamma_probe_start_step	16	-	nodes per step of the probe start argument

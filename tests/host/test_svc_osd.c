@@ -1,0 +1,970 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * svc_osd against the fake OSD verbs (tests/host/fake_ip/): the quick card (value index clamp at
+ * both ends, refusal with a menu shown, auto-hide at READY, end on a menu show or hide) and the
+ * position request (argument check, move at once only once the page is placed), the signal card's
+ * height (the delay row's edit record, then the move to its place). Built three times (Makefile):
+ * host, DEBUG, and the DP build's form (SILMA_DP, the DP stream's header first) whose input rows
+ * test_inputs checks (spec/osd/README.md "Input rows in DP builds").
+ */
+#include <stdio.h>
+#include <string.h>
+#include "ip/osd/osd_tables.h"
+#include "ip/osd/osd_tiles.h"
+#include "lib/info_calc.h"
+#include "lib/key_timing.h"
+#include "lib/records.h"
+#include "svc/svc.h"
+#include "svc/svc_osd_live.h"
+#include "tests/host/expect.h"
+#include "tests/host/fake_ip/fake_ip.h"
+
+#define EXPECT_EQ(a, b) EXPECT((a) == (b), "%s == %s", #a, #b)
+
+#ifndef SILMA_DP
+#define SILMA_DP 0 /* the Makefile builds this test with and without the DP build's part */
+#endif
+
+#if SILMA_DP
+/* the DP build's input service as the OSD sees it: the shown input is the scripted t_named */
+static uint8_t t_named = SVC_NAMED_HDMI;
+
+uint8_t svc_input_named(void)
+{
+	return t_named;
+}
+
+#define named_set(v)  (t_named = (v))
+#define T_INPUT_HDMI  OSD_PG_INPUT_HDMI
+#define T_INPUT_USB_C OSD_PG_INPUT_USB_C
+#else
+#define named_set(v)  ((void)(v)) /* one input: svc_input_named() is the constant HDMI */
+/* a one-input stream has no input names (its input row checks are constant-false branches) */
+#define T_INPUT_HDMI  SVC_NAMED_HDMI
+#define T_INPUT_USB_C SVC_NAMED_DP
+#endif
+
+static const uint16_t one[] = { 1u };
+
+/* index of the last call of @verb in the kept log, -1 without one */
+static int last(const char *verb)
+{
+	int i;
+
+	for (i = (int)fake_calls() - 1; i >= 0; i--)
+		if (strcmp(fake_call_at((uint16_t)i)->verb, verb) == 0)
+			return i;
+	return -1;
+}
+
+/* the value of last_arg() and timer_ms() when the log holds no such call */
+#define NO_CALL 0xFFFFu
+
+/* argument @n of the last call of @verb (NO_CALL without one) */
+static uint16_t last_arg(const char *verb, uint8_t n)
+{
+	int i = last(verb);
+
+	return i < 0 ? NO_CALL : fake_call_at((uint16_t)i)->arg[n];
+}
+
+/* the time of the last start of timer @t (NO_CALL without one) */
+static uint16_t timer_ms(uint16_t t)
+{
+	int i;
+
+	for (i = (int)fake_calls() - 1; i >= 0; i--) {
+		const struct fake_call *c = fake_call_at((uint16_t)i);
+
+		if (strcmp(c->verb, "k_timer_start") == 0 && c->arg[0] == t)
+			return c->arg[1];
+	}
+	return NO_CALL;
+}
+
+/* the quick card's value of index @i in the unit osd_page_value() takes */
+static uint16_t quick_val(uint8_t i)
+{
+	return (uint16_t)(OSD_PG_QUICK_FIRST + i * OSD_PG_QUICK_STEP);
+}
+
+/* a fresh service; every page program ends in its first step */
+static void start(void)
+{
+	fake_reset();
+	fake_script("osd_page_step", one, 1u);
+	svc_osd_run(EV_START);
+}
+
+/*
+ * @n passes of the fade timer (TMR_OSD_FADE): the time moves by its last start (1 ms when the
+ * log holds none), then EV_OSD_FADE. The fake display enable stop comes at every poll and
+ * FAKE_DEN_WAIT_MS into every wait unless scripted.
+ */
+static void fade_steps(uint8_t n)
+{
+	uint8_t i;
+	uint16_t ms;
+
+	for (i = 0u; i < n; i++) {
+		ms = timer_ms(TMR_OSD_FADE);
+		fake_now = (uint16_t)(fake_now + (ms == NO_CALL ? 1u : ms));
+		svc_osd_run(EV_OSD_FADE);
+	}
+}
+
+/*
+ * a fade to its end: the edge search, one frame per step and the end frame (passes after the end
+ * do nothing)
+ */
+#define FADE_PASSES_MAX 40u
+static void fade_all(void)
+{
+	fade_steps(FADE_PASSES_MAX);
+}
+
+/* a fade-out to its end: the overlay goes off */
+static void faded(void)
+{
+	fade_all();
+}
+
+/* the build's upload step and engine wait: phase READY, the fade-in done */
+static void settle(void)
+{
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	fade_all();
+}
+
+static void test_quick(void)
+{
+	uint8_t i;
+
+	start();
+	/* down: the start value is the top of the range (Brightness 100, spec/backlight.md) */
+	EXPECT_EQ(svc_osd_quick(false), E_OK);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_QUICK);
+	settle();
+	/* the build's engine wait ended: the card shows one step below the menu value */
+	EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_QUICK_ROW);
+	EXPECT_EQ(last_arg("osd_page_value", 1), quick_val(OSD_PG_QUICK_MENU - 1u));
+	EXPECT_EQ(last_arg("osd_page_move", 0), OSD_PG_PLACE_QUICK);
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	EXPECT_EQ(timer_ms(TMR_OSD), KEY_QUICK_HIDE_MS);
+
+	/* clamp at the last and the first value; each key restarts the hide time */
+	for (i = 0u; i < OSD_PG_QUICK_COUNT + 2u; i++)
+		EXPECT_EQ(svc_osd_quick(true), E_OK);
+	EXPECT_EQ(last_arg("osd_page_value", 1), quick_val(OSD_PG_QUICK_COUNT - 1u));
+	for (i = 0u; i < OSD_PG_QUICK_COUNT + 2u; i++)
+		EXPECT_EQ(svc_osd_quick(false), E_OK);
+	EXPECT_EQ(last_arg("osd_page_value", 1), quick_val(0u));
+	fake_forget();
+	EXPECT_EQ(svc_osd_quick(true), E_OK);
+	EXPECT_EQ(last_arg("osd_page_value", 1), quick_val(1u));
+	EXPECT_EQ(last_arg("k_timer_start", 0), TMR_OSD);
+	EXPECT_EQ(last_arg("k_timer_start", 1), KEY_QUICK_HIDE_MS);
+	EXPECT(last("osd_page_open") < 0, "%s", "a shown card takes the value without a build");
+
+	/* the hide time runs out: hidden, the SRAM stays; the next key shows it at once */
+	fake_forget();
+	svc_osd_run(EV_TIMER);
+	faded();
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	EXPECT_EQ(svc_osd_quick(false), E_OK);
+	EXPECT_EQ(last_arg("osd_page_value", 1), quick_val(0u));
+	fade_all();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	EXPECT(last("osd_page_open") < 0, "%s", "no rebuild for a hidden card");
+
+	/* a menu hide while the card is up: its hide timer stops, the card goes */
+	fake_forget();
+	svc_osd_run(EV_OSD_HIDE);
+	EXPECT_EQ(last_arg("k_timer_stop", 0), TMR_OSD);
+	faded();
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+}
+
+static void test_quick_menu(void)
+{
+	start();
+	EXPECT_EQ(svc_osd_quick(true), E_OK);
+	settle();
+	/* a menu show while the card is up: the card's hide timer stops, no later hide */
+	fake_forget();
+	svc_osd_run(EV_OSD_SHOW);
+	EXPECT(last("k_timer_stop") >= 0 && last_arg("k_timer_stop", 0) == TMR_OSD, "%s",
+	       "quick_end stops the hide timer");
+	svc_osd_run(EV_TIMER);
+	EXPECT(last("osd_visible") < 0, "%s",
+	       "the menu stays shown at EV_TIMER (overlay already on)");
+	/* a shown menu takes the keys itself */
+	fake_forget();
+	EXPECT_EQ(svc_osd_quick(true), E_ORDER);
+	EXPECT_EQ(svc_osd_quick(false), E_ORDER);
+	EXPECT(last("osd_page_value") < 0 && last("osd_page_open") < 0, "%s",
+	       "a refused quick key writes nothing");
+}
+
+static void test_place(void)
+{
+	start();
+	EXPECT_EQ(svc_osd_place(OSD_PG_PLACES), E_ARG);
+	/* not built: the next build places it */
+	EXPECT_EQ(svc_osd_place(1u), E_OK);
+	EXPECT(last("osd_page_move") < 0, "%s", "no move before the page is placed");
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	EXPECT_EQ(last_arg("osd_page_move", 0), 1u);
+	/* a placed page moves at once; the player's error comes back */
+	EXPECT_EQ(svc_osd_place(OSD_PG_PLACES - 1u), E_OK);
+	EXPECT_EQ(last_arg("osd_page_move", 0), OSD_PG_PLACES - 1u);
+	fake_script("osd_page_move", (const uint16_t[]){ E_ARG }, 1u);
+	EXPECT_EQ(svc_osd_place(0u), E_ARG);
+	fake_script("osd_page_move", (const uint16_t[]){ E_OK }, 1u);
+	EXPECT_EQ(svc_osd_place(OSD_PG_PLACES), E_ARG);
+	/* the quick card keeps its own preset (style.tsv quick_with_menu 0) */
+	svc_osd_run(EV_OSD_HIDE);
+	EXPECT_EQ(svc_osd_quick(true), E_OK);
+	settle();
+	EXPECT_EQ(svc_osd_place(2u), E_OK);
+	EXPECT_EQ(last_arg("osd_page_move", 0),
+		  OSD_PG_QUICK_WITH_MENU == 0u ? OSD_PG_PLACE_QUICK : 2u);
+}
+
+/* 90 / 270 are refused outside DEBUG builds (OF-OSD-ROTATE open); 180 and 0 work in both */
+static void test_orient(void)
+{
+	start();
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_COUNT), E_ARG);
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_180), E_OK);
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_0), E_OK);
+#if SILMA_DEBUG
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_90), E_OK);
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_270), E_OK);
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_0), E_OK);
+#else
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_90), E_ARG);
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_270), E_ARG);
+#endif
+}
+
+#if SILMA_DEBUG
+/*
+ * 90: after the engine wait the font library turn starts, the overlay stays off while the turn bit
+ * reads 1, the page shows when it reads 0; at the poll limit the page stays hidden
+ */
+static void test_turn(void)
+{
+	static const uint16_t busy2[] = { 1u, 1u, 0u };
+	uint8_t k;
+
+	start();
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_90), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	fake_script("osd_font_turn_busy", busy2, 3u);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	EXPECT(fake_count("osd_font_turn") == 1u, "%s", "one library turn after the upload");
+	EXPECT(fake_count("osd_visible") == 0u, "%s", "no overlay during the turn");
+	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_TIMER);
+	EXPECT(fake_count("osd_visible") == 0u, "%s", "no overlay while the bit reads 1");
+	svc_osd_run(EV_TIMER);
+	fade_all(); /* the fade-in from the next frame edge */
+	EXPECT(last_arg("osd_visible", 0) == 1u, "%s", "shown when the bit reads 0");
+	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_ARG);
+
+	start();
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_270), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	fake_script("osd_font_turn_busy", one, 1u);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	for (k = 0u; k < OSD_FONT_TURN_POLLS + 2u; k++) {
+		fake_script("osd_font_turn_busy", one, 1u);
+		svc_osd_run(EV_TIMER);
+	}
+	EXPECT(fake_count("osd_visible") == 0u, "%s", "a turn that never ends: hidden");
+	/* the next show builds the page again */
+	fake_forget();
+	svc_osd_run(EV_OSD_HIDE);
+	svc_osd_run(EV_OSD_SHOW);
+	EXPECT(fake_count("osd_page_open") == 1u, "%s", "a show after the limit builds again");
+
+	/* a rebuild during the turn waits for its end: no upload while the library turns */
+	start();
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_90), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	fake_script("osd_font_turn_busy", busy2, 3u);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	fake_forget();
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_270), E_OK);
+	EXPECT(fake_count("osd_page_open") == 0u, "%s", "no build while the turn runs");
+	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_TIMER);
+	EXPECT(fake_count("osd_page_open") == 0u, "%s", "no build while the bit reads 1");
+	svc_osd_run(EV_TIMER);
+	EXPECT(fake_count("osd_page_open") == 1u, "%s", "the rebuild runs when the turn is over");
+	EXPECT(fake_count("osd_visible") == 0u, "%s", "the old page is never shown");
+}
+#endif
+
+static void test_card_dly(void)
+{
+	uint8_t i;
+	int edit;
+
+	start();
+	/* a new lock: the signal card is built, placed and shown; its live pass begins */
+	svc_osd_run(EV_OSD_SIGNAL);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_SIGNAL);
+	settle();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	fake_forget();
+	/* the pass parts until the delay row's choice; the setting is Off (menu default) */
+	for (i = 0u; i < 32u && last("osd_page_edit") < 0; i++)
+		svc_osd_run(EV_OSD_STEP);
+	edit = last("osd_page_edit");
+	EXPECT(edit >= 0, "%s", "the delay row's choice plays its edit record");
+	EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_SIGNAL_SCALER_DELAY);
+	EXPECT_EQ(last_arg("osd_page_value", 1), OSD_PG_ROW_OFF);
+	EXPECT_EQ(last_arg("osd_page_edit", 0), OSD_PG_ROW_SIGNAL_SCALER_DELAY);
+	EXPECT_EQ(last_arg("osd_page_edit", 1), 1u);
+	EXPECT(last("osd_page_move") < edit, "%s", "no move before the edit list played");
+	/* the edit list plays in one step (scripted): the card moves to its place of that height */
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT(last("osd_page_move") > edit, "%s", "the card moves once its edit list played");
+	EXPECT_EQ(last_arg("osd_page_move", 0),
+		  OSD_PG_QUICK_WITH_MENU == 0u ? OSD_PG_PLACE_QUICK : OSD_PG_PLACE_DEFAULT);
+	/* the pass goes on to its end with no second edit */
+	for (i = 0u; i < 32u; i++)
+		svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(last("osd_page_edit"), edit);
+}
+
+/*
+ * one edit of @row in @mode, its list played in one step (scripted): the record row and the place
+ * it moved to
+ */
+static void edit_played(uint8_t row, uint8_t mode, uint16_t want_row, uint16_t want_place)
+{
+	fake_forget();
+	EXPECT_EQ(svc_osd_edit(row, mode), E_OK);
+	EXPECT_EQ(last_arg("osd_page_edit", 0), want_row);
+	EXPECT_EQ(last_arg("osd_page_edit", 1), mode != SVC_OSD_EDIT_OFF ? 1u : 0u);
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(last_arg("osd_page_move", 0), want_place);
+}
+
+/*
+ * compact edit of the picture items (USER Amendment 15): the compact record (row |
+ * OSD_PG_ROW_COMPACT) plays at the quick-card preset, the way back plays the same record off at the
+ * menu's preset; an in-place edit and a refused compact record keep the plain row
+ */
+static void test_compact(void)
+{
+	static const uint8_t rows[] = { 1u, 2u, OSD_PG_ROW_PICTURE_COLOUR };
+	uint8_t quick = OSD_PG_QUICK_WITH_MENU == 0u ? OSD_PG_PLACE_QUICK : 2u;
+	uint8_t i;
+
+	start();
+	EXPECT_EQ(svc_osd_place(2u), E_OK);
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	for (i = 0u; i < sizeof(rows); i++) {
+		edit_played(rows[i], SVC_OSD_EDIT_COMPACT, rows[i] | OSD_PG_ROW_COMPACT, quick);
+		edit_played(rows[i], SVC_OSD_EDIT_OFF, rows[i] | OSD_PG_ROW_COMPACT, 2u);
+		edit_played(rows[i], SVC_OSD_EDIT_ON, rows[i], 2u);
+		edit_played(rows[i], SVC_OSD_EDIT_OFF, rows[i], 2u);
+	}
+	/*
+	 * the OFF of another row while a compact card is up: refused, nothing played; the card's
+	 * own OFF still plays the compact record back
+	 */
+	edit_played(1u, SVC_OSD_EDIT_COMPACT, 1u | OSD_PG_ROW_COMPACT, quick);
+	fake_forget();
+	EXPECT_EQ(svc_osd_edit(2u, SVC_OSD_EDIT_OFF), E_ORDER);
+	EXPECT(last("osd_page_edit") < 0, "%s", "a refused OFF plays no record");
+	edit_played(1u, SVC_OSD_EDIT_OFF, 1u | OSD_PG_ROW_COMPACT, 2u);
+	/* the compact bit from the caller (a debug argument) is refused in every mode */
+	for (i = 0u; i < 3u; i++) {
+		static const uint8_t modes[] = { SVC_OSD_EDIT_OFF, SVC_OSD_EDIT_ON,
+						 SVC_OSD_EDIT_COMPACT };
+
+		fake_forget();
+		EXPECT_EQ(svc_osd_edit(1u | OSD_PG_ROW_COMPACT, modes[i]), E_ARG);
+		EXPECT(last("osd_page_edit") < 0, "%s", "a refused row plays no record");
+	}
+	/* a row without a compact record: refused, the next way back is the plain row's */
+	fake_script("osd_page_edit", (const uint16_t[]){ E_ARG }, 1u);
+	EXPECT_EQ(svc_osd_edit(3u, SVC_OSD_EDIT_COMPACT), E_ARG);
+	fake_script("osd_page_edit", (const uint16_t[]){ E_OK }, 1u);
+	edit_played(3u, SVC_OSD_EDIT_OFF, 3u, 2u);
+	/* a new page opens in its list state (the same page stays as it is) */
+	edit_played(1u, SVC_OSD_EDIT_COMPACT, 1u | OSD_PG_ROW_COMPACT, quick);
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE - 1u), E_OK);
+	settle();
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	settle();
+	edit_played(1u, SVC_OSD_EDIT_OFF, 1u, 2u);
+}
+
+/* a release build (driver.tsv card_default_release 0): a new lock shows nothing */
+static void test_card_release(void)
+{
+	start();
+	svc_osd_run(EV_OSD_SIGNAL);
+	EXPECT(last("osd_page_open") < 0, "%s", "release: no signal card build");
+	EXPECT(last("osd_visible") < 0, "%s", "release: the OSD stays off");
+}
+
+/* the signal card hides itself after OSD_CARD_HIDE_MS; the page stays in SRAM */
+static void test_card_hide(void)
+{
+	start();
+	svc_osd_run(EV_OSD_SIGNAL);
+	settle();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	EXPECT_EQ(timer_ms(TMR_OSD), 3000u); /* OSD_CARD_HIDE_MS */
+	fake_forget();
+	svc_osd_run(EV_TIMER);
+	faded();
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	EXPECT(last("osd_page_open") < 0, "%s", "hidden, no build");
+}
+
+/*
+ * a new lock while a menu page is shown is ignored; while it is hidden the card takes the page,
+ * and the next EV_OSD_SHOW builds the menu page again
+ */
+static void test_card_menu(void)
+{
+	start();
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	fake_forget();
+	svc_osd_run(EV_OSD_SIGNAL);
+	EXPECT(last("osd_page_open") < 0, "%s", "a shown menu keeps its page");
+	EXPECT(last("osd_visible") < 0, "%s", "a shown menu stays as it is");
+	svc_osd_run(EV_OSD_HIDE);
+	faded();
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	svc_osd_run(EV_OSD_SIGNAL);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_SIGNAL);
+	settle();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	fake_forget();
+	svc_osd_run(EV_OSD_SHOW); /* the menu opens over the card: its own page again */
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_PICTURE);
+}
+
+/* the details page: its refresh timer runs a new pass; EV_OSD_HIDE stops the timer and the pass */
+static void test_details_hide(void)
+{
+	uint8_t i;
+
+	start();
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_DETAILS), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	EXPECT_EQ(timer_ms(TMR_OSD), 500u); /* OSD_INFO_REFRESH_MS */
+	for (i = 0u; i < 32u; i++)
+		svc_osd_run(EV_OSD_STEP);
+	fake_forget();
+	svc_osd_run(EV_TIMER); /* refresh: a new pass and the timer again */
+	EXPECT_EQ(last_arg("k_timer_start", 1), 500u);
+	svc_osd_run(EV_OSD_STEP);
+	fake_forget();
+	svc_osd_run(EV_OSD_HIDE);
+	EXPECT(last("k_timer_stop") >= 0, "%s", "the refresh timer stops");
+	faded();
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	fake_forget();
+	for (i = 0u; i < 8u; i++)
+		svc_osd_run(EV_OSD_STEP);
+	EXPECT(fake_calls() == 0u, "%s", "the pass ended with the page hidden");
+}
+
+/*
+ * the composed digit rows of one live pass, by menu row; its choice row (value in codes[0]); in a
+ * DP build the input row after it (details page, signal card), choice 0 when the pass has none
+ */
+static struct osd_live_row got[OSD_PG_DIGIT_CODES];
+static uint8_t got_seen[OSD_PG_DIGIT_CODES];
+static struct osd_live_row got_choice;
+static struct osd_live_row got_input;
+
+static void live_pass(uint8_t page, uint8_t card_dly, uint16_t bright)
+{
+	const struct osd_live_row XDATA *r;
+	uint8_t n = 0u;
+
+	memset(got_seen, 0, sizeof(got_seen));
+	memset(&got_choice, 0, sizeof(got_choice));
+	memset(&got_input, 0, sizeof(got_input));
+	svc_osd_live_begin(page, card_dly, bright);
+	svc_osd_live_part(OSD_LV_VALUES);
+	svc_osd_live_part(OSD_LV_RATES);
+	svc_osd_live_part(OSD_LV_DELAY);
+	while ((r = svc_osd_live_row()) != NULL && n++ < OSD_PG_DIGIT_CODES) {
+		if (r->choice && got_choice.choice) {
+			EXPECT(!got_input.choice && (OSD_ROW_HAS(OSD_PG_ROW_DETAILS_INPUT) ||
+						     OSD_ROW_HAS(OSD_PG_ROW_SIGNAL_INPUT)),
+			       "%s", "a second choice row only in a DP build, once");
+			got_input = *r;
+			continue;
+		}
+		if (r->choice) {
+			EXPECT(!got_choice.choice, "%s", "one choice row, after the digit rows");
+			got_choice = *r;
+			continue;
+		}
+		EXPECT(!got_choice.choice, "%s", "the choice row comes last");
+		EXPECT(r->row < OSD_PG_DIGIT_CODES && !got_seen[r->row], "row %u once", r->row);
+		if (r->row >= OSD_PG_DIGIT_CODES)
+			continue;
+		got[r->row] = *r;
+		got_seen[r->row] = 1u;
+	}
+	EXPECT(!r, "%s", "the pass ends");
+}
+
+/* row @row of the pass is @n cells @c right-aligned in @span cells (blanks on the left) */
+static void want_row(uint8_t row, uint8_t span, const uint8_t *c, uint8_t n)
+{
+	const struct osd_live_row *r = &got[row];
+	uint8_t k;
+
+	EXPECT(got_seen[row] && r->n == span, "row %u: %u cells", row, span);
+	for (k = 0u; k < span && got_seen[row]; k++)
+		EXPECT(r->codes[k] == (k < span - n ? INFO_DIGIT_BLANK : c[k - (span - n)]),
+		       "row %u cell %u", row, k);
+}
+
+static void set_timing(uint16_t ha, uint16_t va, uint16_t ht, uint16_t vt, uint32_t khz,
+		       uint8_t pol)
+{
+	memset(&svc_in, 0, sizeof(svc_in));
+	svc_in.t.h_active = ha;
+	svc_in.t.v_active = va;
+	svc_in.t.h_total = ht;
+	svc_in.t.v_total = vt;
+	svc_in.t.pixel_khz = khz;
+	/* the row shows the source's signs, never the measured ones (DE-made, both positive) */
+	svc_in.t.polarity = VIDEO_HSYNC_POSITIVE | VIDEO_VSYNC_POSITIVE;
+	svc_in.src_polarity = pol;
+	svc_in.known = true;
+}
+
+/*
+ * live-row composition (svc/svc_osd_live.c): runs right-aligned as a whole in the row's span,
+ * OSD_SRC_DOT on the last digit of the whole part, OSD_SRC_PAD keeps the fraction's zeros, strips
+ * after their run, dashes without a measured timing, the card's delay row blank while its setting
+ * is Off, the choice row after the digit rows, unchanged rows come back with no codes
+ */
+static void test_live(void)
+{
+	const uint8_t s_res = OSD_PG_STRIP_DETAILS_RESOLUTION_0;
+	const uint8_t s_hz = OSD_PG_STRIP_DETAILS_REFRESH_1;
+	const uint8_t s_tot = OSD_PG_STRIP_DETAILS_H_V_TOTAL_0;
+	const uint8_t s_bl = OSD_PG_STRIP_SYSTEM_BACKLIGHT_0;
+	const uint8_t res[] = { 1, 9, 2, 0, s_res, s_res + 1u, 1, 0, 8, 0 };
+	const uint8_t widest[] = { 9, 9, 9, 9, s_res, s_res + 1u, 9, 9, 9, 9 };
+	/* the unit strip's cell count is the stream's (the DP stream's "Hz" strip has 3) */
+	const uint8_t hz[] = { 6, 0 + OSD_PG_DIGIT_DOT, 0, 3, s_hz, s_hz + 1u, s_hz + 2u };
+	const uint8_t n_hz = (uint8_t)(4u + OSD_PG_NSTRIP_DETAILS_REFRESH_1);
+	const uint8_t tot[] = { 2, 0, 0, 0, s_tot, 1, 0, 0, 0 };
+	const uint8_t tot5[] = { INFO_DIGIT_DASH, s_tot, 1, 0, 0, 0 };
+	const uint8_t res_dash[] = { INFO_DIGIT_DASH, s_res, s_res + 1u, INFO_DIGIT_DASH };
+	const uint8_t bl[] = { 7, 5, s_bl, s_bl + 1u };
+	uint8_t r;
+	uint8_t k;
+
+	/* 60.03 Hz exactly: 120060 kHz / (2000 x 1000), H+ V- */
+	svc_osd_live_reset();
+	set_timing(1920u, 1080u, 2000u, 1000u, 120060uL, VIDEO_HSYNC_POSITIVE);
+	live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
+	want_row(OSD_PG_ROW_DETAILS_RESOLUTION, OSD_PG_SPAN_DETAILS_RESOLUTION, res, sizeof(res));
+	EXPECT(n_hz <= sizeof(hz), "%s", "the Hz strip fits the expected row");
+	want_row(OSD_PG_ROW_DETAILS_REFRESH, OSD_PG_SPAN_DETAILS_REFRESH, hz, n_hz);
+	want_row(OSD_PG_ROW_DETAILS_H_V_TOTAL, OSD_PG_SPAN_DETAILS_H_V_TOTAL, tot, sizeof(tot));
+	EXPECT(got_choice.row == OSD_PG_ROW_DETAILS_POLARITY &&
+		       got_choice.codes[0] == OSD_PG_POL_V_NEG,
+	       "%s", "polarity H+ V-");
+	for (r = 0u; r < OSD_PG_DIGIT_CODES; r++)
+		for (k = 0u; got_seen[r] && k < got[r].n; k++)
+			EXPECT(got[r].codes[k] < OSD_PG_DIGIT_CODES, "row %u cell %u: a code", r,
+			       k);
+	/* the same values again: every digit row unchanged, no codes */
+	live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
+	for (r = 0u; r < OSD_PG_DIGIT_CODES; r++)
+		EXPECT(!got_seen[r] || got[r].n == 0u, "row %u: no codes", r);
+	/* the widest values of the resolution row fill its span; a 5-digit total shows a dash */
+	set_timing(9999u, 9999u, 10000u, 1000u, 120060uL, 0u);
+	live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
+	want_row(OSD_PG_ROW_DETAILS_RESOLUTION, OSD_PG_SPAN_DETAILS_RESOLUTION, widest,
+		 sizeof(widest));
+	want_row(OSD_PG_ROW_DETAILS_H_V_TOTAL, OSD_PG_SPAN_DETAILS_H_V_TOTAL, tot5, sizeof(tot5));
+	/* no measured timing: dashes, polarity dash */
+	set_timing(0u, 0u, 0u, 0u, 0uL, 0u);
+	live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
+	want_row(OSD_PG_ROW_DETAILS_RESOLUTION, OSD_PG_SPAN_DETAILS_RESOLUTION, res_dash,
+		 sizeof(res_dash));
+	EXPECT(got_choice.row == OSD_PG_ROW_DETAILS_POLARITY &&
+		       got_choice.codes[0] == OSD_PG_POL_DASH,
+	       "%s", "polarity dash");
+	/*
+	 * a timing that is gone (svc_in.known false after EV_IN_LOST, the fields kept): dashes, not
+	 * the last digits (m4-22e)
+	 */
+	set_timing(1920u, 1080u, 2000u, 1000u, 120060uL, VIDEO_HSYNC_POSITIVE);
+	live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
+	svc_in.known = false;
+	live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
+	want_row(OSD_PG_ROW_DETAILS_RESOLUTION, OSD_PG_SPAN_DETAILS_RESOLUTION, res_dash,
+		 sizeof(res_dash));
+	EXPECT(got_choice.row == OSD_PG_ROW_DETAILS_POLARITY &&
+		       got_choice.codes[0] == OSD_PG_POL_DASH,
+	       "%s", "timing gone: polarity dash");
+	/* the card's delay row: all blank and the Off choice while the setting is Off */
+	svc_osd_live_reset();
+	set_timing(1920u, 1080u, 2000u, 1000u, 120060uL, 0u);
+	live_pass(OSD_PG_PAGE_SIGNAL, 0u, 0u);
+	want_row(OSD_PG_ROW_SIGNAL_SCALER_DELAY, OSD_PG_SPAN_SIGNAL_SCALER_DELAY, NULL, 0u);
+	EXPECT(got_seen[OSD_PG_ROW_SIGNAL_HDMI] &&
+		       got[OSD_PG_ROW_SIGNAL_HDMI].n == OSD_PG_SPAN_SIGNAL_HDMI,
+	       "%s", "the HDMI row composed");
+	EXPECT(got_choice.row == OSD_PG_ROW_SIGNAL_SCALER_DELAY &&
+		       got_choice.codes[0] == OSD_PG_ROW_OFF,
+	       "%s", "delay setting Off: the Off choice last");
+	live_pass(OSD_PG_PAGE_SIGNAL, 1u, 0u);
+	EXPECT(got_seen[OSD_PG_ROW_SIGNAL_SCALER_DELAY] &&
+		       got[OSD_PG_ROW_SIGNAL_SCALER_DELAY].n == OSD_PG_SPAN_SIGNAL_SCALER_DELAY &&
+		       got[OSD_PG_ROW_SIGNAL_SCALER_DELAY].codes[OSD_PG_SPAN_SIGNAL_SCALER_DELAY -
+								 1u] != INFO_DIGIT_BLANK &&
+		       got_choice.codes[0] == OSD_PG_ROW_ON,
+	       "%s", "delay setting On: the On choice last");
+	/* "Panel & system": the Backlight value; panel id choice */
+	svc_osd_live_reset();
+	live_pass(OSD_PG_PAGE_SYSTEM, 0u, 75u);
+	want_row(OSD_PG_ROW_SYSTEM_BACKLIGHT, OSD_PG_SPAN_SYSTEM_BACKLIGHT, bl, sizeof(bl));
+	EXPECT(got_choice.choice && got_choice.row == OSD_PG_ROW_SYSTEM_PANEL_ID, "%s",
+	       "panel id choice row");
+}
+
+/*
+ * the input rows of a DP build (spec/osd/README.md "Input rows in DP builds"): the details page and
+ * the signal card name the shown input in a choice row after their own one (the card: its label),
+ * also with no measured timing (never a dash); the info page writes its input row at the show and
+ * again at each refresh. A one-input build has none of them: no second choice row, no info page
+ * timer, no value write of an absent row.
+ */
+static void test_inputs(void)
+{
+	uint16_t i; /* also the call log index (up to 512 calls) */
+
+	if (OSD_ROW_HAS(OSD_PG_ROW_DETAILS_INPUT)) {
+		/* the choice indexes of the input names are the input service's answers */
+		EXPECT_EQ(SVC_NAMED_HDMI, T_INPUT_HDMI);
+		EXPECT_EQ(SVC_NAMED_DP, T_INPUT_USB_C);
+	}
+	svc_osd_live_reset();
+	set_timing(1920u, 1080u, 2200u, 1125u, 148500uL, VIDEO_HSYNC_POSITIVE);
+	named_set(SVC_NAMED_DP);
+	live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
+	EXPECT_EQ(got_choice.row, OSD_PG_ROW_DETAILS_POLARITY);
+	if (OSD_ROW_HAS(OSD_PG_ROW_DETAILS_INPUT))
+		EXPECT(got_input.choice && got_input.row == OSD_PG_ROW_DETAILS_INPUT &&
+			       got_input.codes[0] == T_INPUT_USB_C,
+		       "%s", "details: Input USB-C after the polarity row");
+	else
+		EXPECT(!got_input.choice, "%s", "one input: no details input row");
+	named_set(SVC_NAMED_HDMI);
+	live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
+	if (OSD_ROW_HAS(OSD_PG_ROW_DETAILS_INPUT))
+		EXPECT(got_input.codes[0] == T_INPUT_HDMI, "%s", "details: Input HDMI");
+	/* no measured timing: the polarity a dash, the input row still names the input */
+	named_set(SVC_NAMED_DP);
+	svc_in.known = false;
+	live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
+	EXPECT_EQ(got_choice.codes[0], OSD_PG_POL_DASH);
+	if (OSD_ROW_HAS(OSD_PG_ROW_DETAILS_INPUT))
+		EXPECT(got_input.row == OSD_PG_ROW_DETAILS_INPUT &&
+			       got_input.codes[0] == T_INPUT_USB_C,
+		       "%s", "no timing: Input USB-C, not a dash");
+
+	/* the signal card: its delay row, then its label */
+	svc_osd_live_reset();
+	set_timing(1920u, 1080u, 2200u, 1125u, 148500uL, 0u);
+	live_pass(OSD_PG_PAGE_SIGNAL, 1u, 0u);
+	EXPECT_EQ(got_choice.row, OSD_PG_ROW_SIGNAL_SCALER_DELAY);
+	if (OSD_ROW_HAS(OSD_PG_ROW_SIGNAL_INPUT))
+		EXPECT(got_input.choice && got_input.row == OSD_PG_ROW_SIGNAL_INPUT &&
+			       got_input.codes[0] == T_INPUT_USB_C,
+		       "%s", "card label USB-C after the delay row");
+	else
+		EXPECT(!got_input.choice, "%s", "one input: the card has no label row");
+	named_set(SVC_NAMED_HDMI);
+	live_pass(OSD_PG_PAGE_SIGNAL, 0u, 0u);
+	if (OSD_ROW_HAS(OSD_PG_ROW_SIGNAL_INPUT))
+		EXPECT(got_input.row == OSD_PG_ROW_SIGNAL_INPUT &&
+			       got_input.codes[0] == T_INPUT_HDMI,
+		       "%s", "card label HDMI");
+	/* "Panel & system" has no input row in any build */
+	live_pass(OSD_PG_PAGE_SYSTEM, 0u, 75u);
+	EXPECT(!got_input.choice, "%s", "system page: no input row");
+
+	/* the info page: the input row at the show, again at each refresh */
+	named_set(SVC_NAMED_DP);
+	start();
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_INFO), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	for (i = 0u; i < 8u; i++)
+		svc_osd_run(EV_OSD_STEP);
+	if (OSD_ROW_HAS(OSD_PG_ROW_INFO_INPUT)) {
+		EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_INFO_INPUT);
+		EXPECT_EQ(last_arg("osd_page_value", 1), T_INPUT_USB_C);
+		EXPECT_EQ(timer_ms(TMR_OSD), 500u); /* OSD_INFO_REFRESH_MS */
+		named_set(SVC_NAMED_HDMI);
+		fake_forget();
+		svc_osd_run(EV_TIMER);
+		EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_INFO_INPUT);
+		EXPECT_EQ(last_arg("osd_page_value", 1), T_INPUT_HDMI);
+		EXPECT_EQ(last_arg("k_timer_start", 1), 500u);
+	} else {
+		/* the page's own timer starts (the build's engine wait) are before the forget */
+		for (i = 0u; i < fake_calls(); i++)
+			EXPECT(strcmp(fake_call_at(i)->verb, "osd_page_value") != 0 ||
+				       fake_call_at(i)->arg[0] != OSD_PG_ROW_ABSENT,
+			       "%s", "one input: no value write of an absent row");
+		fake_forget();
+		svc_osd_run(EV_TIMER);
+		EXPECT(last("osd_page_value") < 0, "%s", "one input: nothing to refresh");
+		EXPECT_EQ(timer_ms(TMR_OSD), NO_CALL);
+	}
+	named_set(SVC_NAMED_HDMI);
+}
+
+/*
+ * the blend of the panel-colour windows (svc_osd_blend):
+ * the style's level with type WINDOW (text opaque) or level 0; no register write before the page
+ * is built, the build takes the setting
+ */
+static void test_blend(void)
+{
+	start();
+	fake_forget();
+	svc_osd_blend(false);
+	EXPECT(last("osd_blend") < 0, "%s", "no write before a build");
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	EXPECT_EQ(last_arg("osd_blend", 0), 0u); /* the build took the setting: opaque */
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
+	fake_forget();
+	svc_osd_blend(true);
+	EXPECT_EQ(fake_count("osd_blend"), 1u);
+	EXPECT_EQ(last_arg("osd_blend", 0), OSD_BLEND_LEVEL);
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
+	fake_forget();
+	svc_osd_blend(false);
+	EXPECT_EQ(last_arg("osd_blend", 0), 0u);
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
+	svc_osd_blend(true);
+}
+
+static const uint16_t zero[] = { 0u };
+static const uint16_t miss_once[] = { 1u, 0u };
+
+/*
+ * the whole-OSD levels of the kept log: @in = falling (fade-in) or rising (fade-out), and every
+ * level and overlay write of a fade pass right after a wait that saw the frame edge (no other
+ * write, poll or timer start between); *@last = the last level. Return: their number.
+ */
+static uint16_t fade_writes(uint16_t *last_level, bool in)
+{
+	uint16_t prev = in ? 0x100u : 0u;
+	uint16_t n = 0u;
+	bool edge = false;
+	int i;
+
+	for (i = 0; i < (int)fake_calls(); i++) {
+		const struct fake_call *c = fake_call_at((uint16_t)i);
+
+		if (strcmp(c->verb, "scaler_den_stop_wait") == 0) {
+			edge = true;
+			continue;
+		}
+		if (strcmp(c->verb, "k_timer_start") == 0 || strcmp(c->verb, "k_timer_stop") == 0) {
+			edge = false;
+			continue;
+		}
+		if (strcmp(c->verb, "osd_blend") != 0 || c->arg[1] != OSD_BLEND_WHOLE)
+			continue;
+		EXPECT(edge, "level %u written right after a frame edge", c->arg[0]);
+		EXPECT(in ? c->arg[0] < prev : c->arg[0] > prev, "level %u in order", c->arg[0]);
+		prev = c->arg[0];
+		n++;
+	}
+	*last_level = prev;
+	return n;
+}
+
+/*
+ * the page fades (USER Amendment 17): the whole OSD from about video to the page's level, then
+ * the card blend; every write at a frame edge (the display enable stop); 30 Hz shows every other
+ * step; a missed edge holds the level; no frames end the fade; a key press ends a fade at once; a
+ * hide fades out, then the overlay goes off
+ */
+static void test_fade(void)
+{
+	uint16_t prev = 0u;
+	uint16_t n = 0u;
+	uint16_t t0;
+
+	start();
+	memset(&svc_in, 0, sizeof(svc_in)); /* no input: the free-run frame period */
+	svc_osd_run(EV_OSD_SHOW);
+	fake_forget();
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER); /* engine wait over: the fade-in waits for a frame edge first */
+	EXPECT(last("osd_visible") < 0, "%s", "the overlay waits for a frame edge");
+	EXPECT(last("scaler_den_stop_wait") < 0, "%s", "no busy wait in the show's own pass");
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	fade_steps(1u); /* the wait sees the edge: the first level, then the overlay */
+	EXPECT_EQ(last_arg("scaler_den_stop_wait", 0), OSD_FADE_EDGE_WAIT_MS);
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_WHOLE);
+	EXPECT(last_arg("osd_blend", 0) > OSD_BLEND_LEVEL, "%s", "the fade starts near the video");
+	EXPECT(last("osd_blend") < last("osd_visible"), "%s",
+	       "the level is set before the overlay");
+	fade_all();
+	n = fade_writes(&prev, true);
+	EXPECT_EQ(n, OSD_FADE_IN_STEPS);                      /* 60 Hz: every step shows */
+	EXPECT_EQ(last_arg("osd_blend", 0), OSD_BLEND_LEVEL); /* the card blend at the end */
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
+
+	/* the fade-out: from the page's level up, then the overlay off and the card blend set */
+	fake_forget();
+	svc_osd_run(EV_OSD_HIDE);
+	EXPECT(last("osd_blend") < 0, "%s", "the fade-out waits for a frame edge too");
+	fade_steps(1u);
+	EXPECT_EQ(last_arg("osd_blend", 0), OSD_BLEND_LEVEL);
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_WHOLE);
+	EXPECT(last("osd_visible") < 0, "%s", "the overlay stays on during the fade-out");
+	fade_steps(OSD_FADE_OUT_STEPS - 1u);
+	EXPECT(last_arg("osd_blend", 0) > OSD_BLEND_LEVEL, "%s", "the fade-out level rises");
+	EXPECT(last("osd_visible") < 0, "%s", "still on before the last step");
+	fade_steps(1u);
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
+	n = fade_writes(&prev, false);
+	EXPECT_EQ(n, OSD_FADE_OUT_STEPS);
+	fake_forget();
+	fade_steps(1u); /* a step after the end does nothing */
+	EXPECT_EQ(fake_calls(), 0u);
+
+	/* 30 Hz input (N30): a frame per two steps, every other level shows, the same length */
+	set_timing(2048u, 1536u, 2128u, 1545u, 98633u, 0u);
+	fake_forget();
+	svc_osd_run(EV_OSD_SHOW);
+	fade_all();
+	n = fade_writes(&prev, true);
+	EXPECT_EQ(n, (OSD_FADE_IN_STEPS + 1u) / 2u);
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
+	fake_forget();
+	svc_osd_run(EV_OSD_HIDE);
+	fade_all();
+	memset(&svc_in, 0, sizeof(svc_in));
+
+	/* a missed edge (the wait ran out): no write in that pass, the edge search again */
+	fake_forget();
+	svc_osd_run(EV_OSD_SHOW);
+	fade_steps(3u); /* the first levels */
+	fake_script("scaler_den_stop_wait", miss_once, 2u);
+	fake_forget();
+	fade_steps(1u);
+	EXPECT(last("osd_blend") < 0, "%s", "no level without the edge");
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u); /* the search: a window in the next pass */
+	fade_steps(1u);
+	EXPECT(timer_ms(TMR_OSD_FADE) > 1u, "%s", "the found edge gives the phase again");
+	fade_all();
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
+	EXPECT(fade_writes(&prev, true) > 0u, "%s", "the fade goes on after the miss");
+	fake_forget();
+	svc_osd_run(EV_OSD_HIDE);
+	fade_all();
+
+	/* no display frames (no edge ever): the fade ends at once after the search time */
+	fake_script("scaler_den_stop_wait", one, 1u);
+	fake_forget();
+	svc_osd_run(EV_OSD_SHOW);
+	t0 = fake_now;
+	for (n = 0u; n < FADE_PASSES_MAX && last("osd_visible") < 0; n++)
+		fade_steps(1u);
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
+	EXPECT(last("osd_blend") > last("scaler_den_stop_wait"), "%s", "after the last window");
+	EXPECT((uint16_t)(fake_now - t0) >= OSD_FADE_SEEK_MAX_MS, "%s",
+	       "not before the search time");
+	EXPECT((uint16_t)(fake_now - t0) <= OSD_FADE_SEEK_MAX_MS + OSD_FADE_EDGE_WAIT_MS + 1u, "%s",
+	       "within a window and a pass after it");
+	fake_script("scaler_den_stop_wait", zero, 1u);
+
+	/* a key press during a fade-in: its end state at once, the fade timer stops */
+	svc_osd_run(EV_OSD_HIDE);
+	fade_all();
+	svc_osd_run(EV_OSD_SHOW);
+	fade_steps(4u);
+	fake_forget();
+	EXPECT_EQ(svc_osd_place(OSD_PG_PLACE_DEFAULT), E_OK);
+	EXPECT_EQ(last_arg("k_timer_stop", 0), TMR_OSD_FADE); /* the fade ends */
+	EXPECT(fake_call_at((uint16_t)last("osd_blend"))->arg[1] == OSD_BLEND_CARD, "%s",
+	       "the card blend after the key");
+	fake_forget();
+	fade_steps(1u); /* the step the timer would have posted: ignored */
+	EXPECT(last("osd_blend") < 0, "%s", "no level after the end");
+
+	/* a show during a fade-out: hidden first, then a new fade-in */
+	svc_osd_run(EV_OSD_HIDE);
+	fade_steps(4u);
+	fake_forget();
+	svc_osd_run(EV_OSD_SHOW);
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	fade_steps(2u);
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_WHOLE);
+}
+
+int main(void)
+{
+	test_quick();
+	test_quick_menu();
+	test_place();
+	test_orient();
+#if SILMA_DEBUG
+	test_turn();
+#endif
+	test_details_hide();
+	if (OSD_CARD_DEFAULT) {
+		test_card_dly();
+		test_card_hide();
+		test_card_menu();
+	} else {
+		test_card_release();
+	}
+	test_compact();
+	test_live();
+	test_inputs();
+	test_fade();
+	test_blend();
+	return expect_summary(SILMA_DP         ? "test_svc_osd (DEBUG DP)" :
+			      OSD_CARD_DEFAULT ? "test_svc_osd (DEBUG)" :
+						 "test_svc_osd");
+}

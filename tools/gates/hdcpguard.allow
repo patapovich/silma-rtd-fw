@@ -1,0 +1,2 @@
+# Readers of the flash read port data register 0xFF7B besides the HDCP key loader (gate_hdcpguard K5).
+# object name (the .asm name without .asm)<TAB>reason; such a reader must refuse the board's hdcp_key range itself.

@@ -1,0 +1,141 @@
+path	area	variants	why
+kernel/init.c	main	all	kernel: common area
+kernel/sched.c	main	all	kernel: common area
+kernel/bootrec.c	main	all	kernel: common area
+kernel/wdt.c	main	all	kernel: common area
+kernel/xram_abs.c	main	all	kernel: common area
+kernel/isr_timer2.c	main	all	kernel: common area
+kernel/isr_exint0.c	main	all	kernel: common area
+kernel/isr_exint1.c	main	all	kernel: common area
+kernel/isr_int2_wdt.c	main	all	kernel: common area
+hal/reg.c	main	all	hardware access layer: common area
+hal/gpio.c	main	all	hardware access layer: common area
+hal/clk.c	main	all	hardware access layer: common area
+hal/delay.c	main	all	hardware access layer: common area
+hal/clk_pll.c	main	!xtal	the RUN clock (SILMA_CLK_RUN=1); xtal images run on the crystal
+hal/bl_pwm.c	main	blpwm	backlight PWM (spec/backlight.md "Release slice"): release and DEBUG images without LAB, RUN clock
+kernel/bl_pwm_run.c	main	blpwm	backlight PWM run part (spec/backlight.md), as hal/bl_pwm.c
+svc/svc_dbg.c	hicode | dp: main	debug	DEBUG only: debug slave commands and checks; main context only, called by the scheduler and init in the common area, reaches the banks through BANKED entries only: HICODE (code and constants) in DEBUG and LAB images (LAB: silma-colour2, LAB main area; DEBUG: main area relief, buildinfra4); DEBUG DP keeps it in the main area (DP HICODE ~0.8 KB free)
+svc/svc_panel_dbg.c	hicode | dp: main	debug	DEBUG only: the panel commands of the debug port (pnl_dbg_cmd, pnl_bl_pwm_cmd), called only by svc/svc_panel.c cmd_run (main context, common area): HICODE (main area relief, buildinfra4); DEBUG DP keeps it in the main area (DP HICODE ~0.8 KB free)
+ip/dbgslave/dbgslave_dbg.c	main	debug	DEBUG only: debug slave commands and checks
+kernel/wdt_dbg.c	main	debug	DEBUG only: debug slave commands and checks
+lib/rate_window.c	hicode | dp: main	debug	DEBUG: the HR2 glitch-rate window, called only by svc/svc_hdmi_hr.c (HICODE, main context): HICODE with its caller (main area relief, buildinfra4); DEBUG DP keeps it in the main area (DP HICODE ~0.8 KB free)
+svc/svc_colour_dbg.c	bank4	debug !lab !dp	colour stage proof command (design:colour): one BANKED entry called by svc_dbg, main context only, calls only the common area: bank 4. Not in LAB images (silma-colour2: LAB main area 31 B over) nor DP images (silma-colour: 1301 B, the DP OSD pool tail leaves bank 4 about 600 B); the colour proofs run on DEBUG images
+ip/colour/colour.c	bank4	debug !lab !dp	colour stage verbs called by svc/svc_colour_dbg.c in the same bank (design:colour), as svc/svc_colour_dbg.c; other builds compile it unlinked (UNLINKED_SRCS) until a user setting calls it
+ip/ddc/ddc.c	main	all	common area (M0 / M1a block, called from bank 0 or a handler)
+ip/dbgslave/dbgslave.c	main	all	common area (M0 / M1a block, called from bank 0 or a handler)
+ip/pwr/pwr_group.c	main	all	common area (M0 / M1a block, called from bank 0 or a handler)
+ip/osd/osd.c	bank1	all	the OSD verbs, bank 1, only caller svc/svc_osd.c
+variant/dp/ip/osd/osd_tiles.c	bank2	dp	generated OSD tiles of the DP page stream (make osd): bank 2
+ip/osd/osd_tiles.c	bank2	!dp	generated packed OSD tiles (make osd): the OSD data bank 2 (docs/banking.md "Bank 2"); not DP builds
+ip/osd/osd_tile_read.c	bank2	all	the one reader of the bank 2 tiles, BANKED
+variant/dp/ip/osd/osd_pool.c	bank3	dp	generated OSD tile pool of the DP page stream: bank 3
+ip/osd/osd_pool.c	bank3	!dp	generated OSD tile pool (make osd): bank 3 (docs/banking.md "Bank 3"); not DP builds
+ip/osd/osd_pool_read.c	bank3	all	the one reader of the bank 3 pool, BANKED
+variant/dp/ip/osd/osd_pool4.c	bank4	dp	generated OSD tile pool part past bank 3, DP page stream: bank 4
+ip/osd/osd_pool4.c	bank4	!dp	generated OSD tile pool part past bank 3 (tools/osd_design.py POOL_BANKS): bank 4; not DP builds
+ip/osd/osd_pool4_read.c	bank4	all	the one reader of the bank 4 pool, BANKED
+variant/dp/ip/osd/osd_pool5.c	bank5	dp	DP builds: the bank 5 part of the DP page stream's tile pool (spec/osd/README.md)
+ip/osd/osd_pool5_read.c	bank5	dp	DP builds: the one reader of the bank 5 pool, BANKED
+svc/svc_osd.c	bank1	all	the OSD service, bank 1
+svc/svc_osd_live.c	bank2	all	live values of the OSD info pages, BANKED: bank 2 (keeps bank 1 >= 1.5 KB free)
+ip/sar_adc/sar_adc.c	bank1	all	keys service, bank 1, called only from svc_keys in the same bank
+lib/key_scan.c	bank1	all	keys service, bank 1, called only from svc_keys in the same bank
+lib/key_event.c	bank1	all	keys service, bank 1, called only from svc_keys in the same bank
+board/{BOARD}/keys_cfg.c	bank1	all	generated key table (make keys), bank 1 with the keys service
+svc/svc_keys.c	bank1	all	the keys service (M3 2026-12-15): bank 1, entry svc_keys_run BANKED from the scheduler
+svc/svc_menu.c	bank1	all	the firmware menu, bank 1, called by svc_keys; calls the OSD service (bank 1) and the common area
+lib/osd_menu.c	bank1	all	the firmware menu, bank 1
+variant/dp/board/{BOARD}/menu_cfg.c	bank1	dp	generated DP menu page table (make keys; spec/osd/README.md "Input rows in DP builds"), bank 1
+board/{BOARD}/menu_cfg.c	bank1	!dp	generated menu page table (make keys), constants read only by bank 1 code; not DP builds (variant/dp/)
+svc/svc_bl.c	bank5	all	brightness boundary (spec/backlight.md "Release slice"): one BANKED entry called by svc_menu in bank 1, calls only the common area: bank 5
+ip/edp/edp_clk.c	main	all	common area (M0 / M1a block, called from bank 0 or a handler)
+ip/edp/edp_phy.c	main	all	common area (M0 / M1a block, called from bank 0 or a handler)
+ip/edp/edp_lt.c	main	all	common area (M0 / M1a block, called from bank 0 or a handler)
+ip/edp/edp_video.c	main	all	common area (M0 / M1a block, called from bank 0 or a handler)
+ip/edp/aux.c	main	all	common area (M0 / M1a block, called from bank 0 or a handler)
+lib/bootrec_calc.c	main	all	library: common area
+lib/dp_link.c	main	all	library: common area
+lib/xcopy.c	main	all	common area: lib/disp_plan.c in bank 1 calls it
+svc/svc_boot.c	main	all	service of M0 / M1a: common area
+svc/svc_led.c	main	all	service of M0 / M1a: common area
+svc/svc_clk.c	main	all	service of M0 / M1a: common area
+svc/svc_status.c	main	all	service of M0 / M1a: common area
+svc/svc_panel.c	main	all	service of M0 / M1a: common area
+svc/svc_panel_lt.c	main	all	service of M0 / M1a: common area
+svc/svc_panel_power.c	main	all	service of M0 / M1a: common area
+svc/svc_panel_jobs.c	main	all	service of M0 / M1a: common area
+svc/svc_panel_psave.c	bank1	all	M2 power-saving entry and wake, main context only, calls only the common area: bank 1
+board/{BOARD}/edid_bytes.c	main	all	board: the generated EDID bytes (make edid; was board.mk BOARD_CSRCS)
+panel/{PANEL}.c	main	all	board: the generated panel table (make panel; was board.mk BOARD_CSRCS)
+lib/seq.c	hicode-code	all	the sequencer: code in HICODE, every variant (M1b step 0, decision 2026-12-08: the main area keeps room for the kernel and the interrupt paths)
+chip/{CHIP}/seq_tables.c	hiconst	all	the generated step tables (make seq): constants in HICODE (--constseg HICODE), every variant (decision 2026-12-08)
+lib/tmds_rate.c	hicode | !debug: bank1 | dp: bank5	all	TMDS rate and band math, pure, BANKED: bank 1 in release; DEBUG images take it out of bank 1 (HICODE; DP builds bank 5: the DEBUG DP common area ended past 0xFDFF), bl-157f / m4-20
+lib/disp_tune.c	bank4	all	display clock fine tune math, pure, BANKED: bank 4 (with the mode policy)
+lib/video_timing.c	bank5	all	timing compare / vote math, BANKED: bank 5 (bank 0 slimming 2026-12-15; from bank 4 with the Integer aspect settings)
+lib/link_quality.c	bank5	all	link-quality class, pure, BANKED: bank 5 (2026-12-16, bank 4 stays inside its code reserve)
+chip/{CHIP}/chip.c	hicode	all	M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)
+ip/hdmi_rx/clkdet.c	bank1	all	TMDS clock detector verbs, every verb BANKED: bank 1 (2026-12-13 band5, frees LAB HICODE); the INT0 handler uses only clkdet_irq.h macros
+ip/hdmi_rx/phy_{CHIP}.c	hicode	all	M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)
+ip/hdmi_rx/mac.c	hicode	all	M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)
+ip/hdcp/hdcp_rx.c	hicode | !debug: bank1 | dp: bank5	all	HDCP receiver, BANKED, reads keys through the flash read port: bank 1 in release; DEBUG images HICODE, DP builds bank 5 (as lib/tmds_rate.c)
+ip/measure/measure.c	hicode	all	M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)
+chip/{CHIP}/rxphy_bands.c	hicode	all	M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)
+chip/{CHIP}/scaler_coef.c	main | lab: hicode | dp: hicode	all	scaler coefficient table (128 B): common area where the scaler is banked (bank code cannot read HICODE constants; chip modules stay resident, gate_xbank X6); HICODE in LAB and DP
+svc/svc_hdmi.c	hicode	all	M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)
+svc/svc_hdmi_glitch.c	hicode	all	M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)
+svc/svc_hdmi_lq.c	hicode	all	M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)
+svc/svc_hdmi_learn.c	bank5	all	CDR / EQ learning search (design:cdr-learning), under EV_IN_QUIET: bank 5 (DEBUG bank 1 overflowed with the menu and HDCP merges)
+lib/cdr_learn.c	bank5	all	CDR / EQ learning math: bank 5 with svc/svc_hdmi_learn.c
+svc/svc_disp.c	bank1	all	display path service, main context only: bank 1 (bank 0 slimming 2026-12-15, docs/banking.md "Display path in bank 1")
+svc/svc_disp_boot.c	hicode	all	panel boot part of the display path: HICODE (its forwarders would end BANKED functions with a BANKED call)
+lib/disp_plan.c	bank1	all	mode-change math, main context only, calls only the common area: bank 1
+lib/info_calc.c	bank2	all	OSD info values, 32-bit math, BANKED: bank 2 (bank 1 was 1.1 KB over with the info page refresh)
+lib/panel_facts.c	bank2	all	panel facts of the "Panel & system" info page, BANKED: bank 2
+svc/svc_panel_facts.c	bank4	all	one BANKED entry, calls the BANKED panel_facts verbs: bank 4
+lib/mode_policy.c	bank4	all	line-buffer mode policy, one BANKED entry: bank 4 (budget.toml bank4_code_reserve_bytes)
+ip/edp/edp_stream.c	hicode	all	M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)
+svc/svc_panel_stream.c	hicode	all	M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)
+ip/scaler/scaler.c	bank5 | lab: hicode | dp: hicode	all	scaler verbs, every entry BANKED, main context only (gate_xbank X5): bank 5 in release and DEBUG (m3-3o / m3-3u, frees release bank 0 for the backlight PWM); LAB and DP keep it in HICODE (DP bank 5 full, m3-3z)
+ip/colour/csc.c	bank5	all	range expansion verb (design:range), one BANKED entry called by svc_disp: bank 5 (bank 1 full in DEBUG builds)
+ip/colour/dither.c	bank5	all	D-dither verb (design:dither): one BANKED entry called by svc/svc_disp.c (main context only): bank 5
+ip/colour/dither_tables.c	bank5	all	generated D-dither tables (make dither, spec/colour/dither_tables.tsv): const data of the dither verb's bank (bank 5)
+ip/dpll/dpll_nf.c	bank1	all	DPLL N.F verbs: bank 1 next to svc_disp (bank 0 slimming 2026-12-15)
+ip/dpll/dpll_fit.c	bank1	all	DPLL charge pump / PI fit, pure 32-bit math: bank 1 (2026-12-11, frees LAB HICODE)
+panel/panel.c	hicode	all	panel verbs: HICODE (as svc/svc_disp_boot.c)
+svc/svc_hdmi_hr.c	hicode	debug	DEBUG: M1b module, HICODE
+svc/svc_disp_dbg.c	hicode	debug	DEBUG: M1b module, HICODE
+kernel/now_ms_dbg.c	hicode	debug	DEBUG: M1b module, HICODE
+board/{BOARD}/hdmi.c	hicode	all	board hook of the HDMI receiver, HICODE with the M1b modules (was board.mk BOARD_M1B_SRCS)
+chip/{CHIP}/seq_tables_dp.c	hicode	dp	DP builds (spec/dp/README.md): HICODE
+board/{BOARD}/dpcd_caps.c	hicode	dp	DP builds (spec/dp/README.md): HICODE
+chip/{CHIP}/chip_dp.c	hicode	dp	DP builds (spec/dp/README.md): HICODE
+ip/dp_rx/dp_rx.c	hicode	dp	DP builds (spec/dp/README.md): HICODE
+ip/dp_rx/in_dp.c	bank5	dp	DP builds (spec/dp/README.md): bank 5 (DEBUG DP common area full), BANKED, main context only
+lib/dp_sink.c	bank5	dp	DP builds: pure, BANKED: bank 5 (m4-17: no room in the DEBUG DP common area)
+lib/dp_msa.c	bank5	dp	DP builds (spec/dp/README.md): bank 5 (DEBUG DP common area full), BANKED, main context only
+svc/svc_dp.c	bank5	dp	DP builds (spec/dp/README.md): bank 5 (DEBUG DP common area full), BANKED, main context only
+svc/svc_input.c	bank5	dp	DP builds (spec/dp/README.md): bank 5 (DEBUG DP common area full), BANKED, main context only
+lib/pd.c	bank5	dp	DP builds (spec/dp/README.md): bank 5 (DEBUG DP common area full), BANKED, main context only
+board/{BOARD}/pd_cfg.c	bank5	dp	DP builds (spec/dp/README.md): bank 5 (DEBUG DP common area full), BANKED, main context only
+ip/typec/typec_pd.c	bank5	dp	DP builds (spec/dp/README.md): bank 5 (DEBUG DP common area full), BANKED, main context only
+ip/typec/typec.c	bank5	dp	DP builds (spec/dp/README.md): bank 5 (DEBUG DP common area full), BANKED, main context only
+svc/svc_lab.c	main	lab	LAB only (spec/edp/lab.md): main area of LAB images (docs/proofs/beta2-space.md)
+svc/svc_panel_lab.c	bank5	lab	LAB only (spec/edp/lab.md): bank 5 (silma-menu: LAB bank 1 was 4.2 KB over), BANKED entries, main context only
+ip/lab/lab_hw.c	bank5	lab	LAB only (spec/edp/lab.md): bank 5 (silma-menu: LAB bank 1 was 4.2 KB over), BANKED entries, main context only
+ip/edp/edp_lab.c	bank5	lab	LAB only (spec/edp/lab.md): bank 5 (silma-menu: LAB bank 1 was 4.2 KB over), BANKED entries, main context only
+ip/edp/aux_lab.c	bank5	lab	LAB only (spec/edp/lab.md): bank 5 (silma-menu: LAB bank 1 was 4.2 KB over), BANKED entries, main context only
+ip/hdmi_rx/phy_rl6492_lab.c	bank5	lab	LAB only (spec/edp/lab.md): bank 5 (silma-menu: LAB bank 1 was 4.2 KB over), BANKED entries, main context only
+svc/svc_hdmi_lab.c	bank5	lab	LAB only (spec/edp/lab.md): bank 5 (silma-menu: LAB bank 1 was 4.2 KB over), BANKED entries, main context only
+ip/hdmi_rx/tmds_crc_lab.c	bank5	lab	LAB only (spec/edp/lab.md): bank 5 (silma-menu: LAB bank 1 was 4.2 KB over), BANKED entries, main context only
+svc/svc_hdmi_tcrc_lab.c	hicode	lab	LAB: the TMDS CRC-48 command C5 3D (spec/video/lab_tmds_crc.md), main context, called by svc/svc_hdmi.c (HICODE) and svc/svc_lab.c: HICODE (main area relief, buildinfra4); its verbs ip/hdmi_rx/tmds_crc_lab.c are in bank 5
+svc/svc_hdmi_ring_lab.c	bank5	lab	LAB only (spec/edp/lab.md): bank 5 (silma-menu: LAB bank 1 was 4.2 KB over), BANKED entries, main context only
+kernel/vectors.s	main	all	reset and interrupt vectors: first in the link
+kernel/vec_timer1_off.s	main	!blpwm	Timer1 vector without the backlight PWM
+kernel/vec_timer1.s	main	blpwm	Timer1 vector of the backlight PWM (spec/backlight.md)
+kernel/isr_timer1.s	main	blpwm	Timer1 handler of the backlight PWM (spec/backlight.md)
+kernel/crt0.s	main	all	start-up code at 0x0080
+hal/spin.s	main	all	kernel assembler, main area
+kernel/tick.s	main	all	kernel assembler, main area
+kernel/bootmark.s	main	all	kernel assembler, main area
+kernel/bankcall.s	main	all	kernel assembler, main area

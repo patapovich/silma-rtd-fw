@@ -1,0 +1,20 @@
+key	kind	target	values	reason
+PK.P01	allow	P01:0x0100..0x01FF	-	scaler page 01 (M2PLL, the MCU clock of the RUN profile; regs/scaler.tsv): M0 writes and polls it at boot, so its power domain is live whenever the MCU runs (OF-M2PLL reads P1_E0-P1_E5)
+PK.P06	allow	P06:0x0600..0x06FF	-	scaler page 06 (internal oscillator trim; regs/scaler.tsv): M0 runs the trim at boot (Q9 reads 06A0)
+PK.P10	allow	P10:0x1000..0x10FF	-	scaler page 10 (pin functions; regs/scaler.tsv): M0 writes it in phase 02
+PK.RAM.FIXED	allow	XDATA:0xD700..0xDFFF	-	no-init records, status block, EDID staging buffer: plain RAM, a read changes nothing
+PK.RAM.LINK	allow	XDATA:0xE800..0xFCFF	-	SDCC linker XRAM (firmware variables): plain RAM, a read changes nothing
+PK.XFR	allow	MCU:0xFD00..0xFFFF	-	MCU registers: the MCU's own block, live while the MCU runs; the reads with side effects below are carved out
+PK.NO.CACHEDATA	refuse	MCU:0xFDC9	-	cache content data port
+PK.NO.DDC2RAM	refuse	MCU:0xFE68	-	DDC RAM access port of DDC2 (index auto-increment)
+PK.NO.IICPORTS	refuse	MCU:0xFF24..0xFF26	-	the debug slave's own command, receive and reply ports: a read takes a byte out of the buffer
+PK.NO.DDCRAM.VGA	refuse	MCU:0xFF30	-	DDC RAM access port (index auto-increment)
+PK.NO.DDCRAM.DDC0	refuse	MCU:0xFF32	-	DDC RAM access port (index auto-increment)
+PK.NO.DDCRAM.DDC1	refuse	MCU:0xFF34	-	DDC RAM access port (index auto-increment)
+PK.NO.FLASHRD	refuse	MCU:0xFF67..0xFF69	-	flash read ports
+PK.NO.FLASHDATA	refuse	MCU:0xFF70	-	flash data port
+PK.NO.FLASHPORT	refuse	MCU:0xFF7B	-	flash port data: a read starts a flash access
+PK.NO.ISPCMD	refuse	MCU:0xFF81..0xFF82	-	ISP command insert configuration: plain read/write bits, but no M0 use; refused (QUESTIONS Q23 closed)
+PK.NO.SCADATA	refuse	MCU:0xFFF5	-	scaler indirect data port: a read starts a scaler access through FFF4
+PK.NO.SCAIF	refuse	MCU:0xFFF6..0xFFFB	-	MCU-to-scaler burst-write setup (start address, count, interval): plain read/write registers, but no M0 use; refused (QUESTIONS Q23 closed)
+PK.NO.DDCRAM	refuse	XDATA:0xE000..0xE7FF	-	DDC RAM window (not in any allow row; listed for the reason): shared with the EDID slaves; whether an MCU read while a host reads the EDID can stall either side is not known (QUESTIONS Q24). The EDID is checked at 0x50 instead (E0.4, B0.2)

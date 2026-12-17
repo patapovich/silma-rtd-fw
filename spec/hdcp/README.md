@@ -1,0 +1,41 @@
+# HDCP 1.4 receiver (M5a): facts
+
+The HDMI receiver of RL6492 holds a complete HDCP 1.4 receiver: the key memory, the DDC slave at 0x74, the
+Km / Ks / R0 / Ri computations and the decryption all run in hardware. The firmware only loads the board's
+key block once, names the receiver's capabilities (Bcaps), turns the block on and answers one interrupt per
+authentication. Design: `design:hdcp` (docs/design_notes.md). Key handling: the board's key data is read at
+run time from the board's own flash area; its place is a board fact (`spec/board/pcb800869_hdcp.tsv`), never a
+value of it is stored, logged, peeked, packed into an image or written to any file.
+
+The public HDCP specification, revision 1.4 (Digital Content Protection LLC, 2009) is the reference for the
+protocol facts.
+
+## The receiver block
+
+| key | fact |
+|---|---|
+| H1 | The HDCP port (index P02.C3, data P02.C4) holds the receiver side of the HDCP DDC register map at the offsets of the standard: Bksv 0x00-0x04, Ri' 0x08-0x09, Pj 0x0A, Aksv 0x10-0x14, Ainfo 0x15, An 0x18-0x1F, Bcaps 0x40, Bstatus 0x41-0x42, KSV FIFO 0x43; plus chip ports 0xC0 (frame counter, bits 6:0), 0xC1 (authentication status), 0xC2 (slave address, reset 0x3A = 8-bit 0x74) |
+| H2 | The source writes Aksv / Ainfo / An over the DDC (read-only for the MCU); the MCU writes Bksv and Bcaps. Bcaps resets to 0xD1 (REPEATER = 1, 400 kHz bit set): a receiver must write it before it offers HDCP |
+| H3 | Bcaps of a plain HDMI receiver: 0x81 = HDMI_RESERVED (bit 7) + FAST_REAUTHENTICATION (bit 0); REPEATER (bit 6), READY (bit 5) and the 400 kHz bit (bit 4) = 0. 0x83 adds the 1.1 features (bit 1); the reference build writes 0x81 |
+| H4 | Port 0xC1 status bits: 7 = Bksv accepted by the source (authentication started), 6 = Km and R0 computed, 5 = the source admitted Ri (authentication done), 4 = re-authentication request (RW), 2 = encryption enable error, 1 = no CTL3 signalling |
+| H5 | Encryption runs when the frame counter of port 0xC0 advances: the reference build reads it twice, two frames apart, and calls HDCP active when the two differ |
+| H6 | The key memory is filled through the device-key download port P02.C1: 320 bytes, written one by one to the same address (no auto increment), with P02.C0 dkapde = 1. Its format is the vendor key tool's and is not known; the firmware copies the bytes unchanged from flash to the port |
+| H7 | Key load order of the reference build: P02.C4[40] bit 6 (REPEATER) = 0; P02.AE bits 1:0 = 01 (key ready 0, authentication mode 1); P02.A9 bit 4 = 0 (manual key memory access); P0B.00 bit 0 = 1 (HDMI path); P02.C0 bits 7, 1, 0 = 1 (advanced cipher, download port, enable); P02.C2 bits 7, 6 = 1 (key memory and HDCP clock gating select); P02.AC bit 4 = 0 (Km clock = MCU clock); 320 bytes to P02.C1; Bksv bytes 0-4 to ports 0x00-0x04; P02.C0 bit 1 = 0 then bit 7 = 1; P02.A9 bit 4 = 1 (automatic key memory access); P02.A9 = Aksv flag cleared (bit 7 written 1, the other flags 0); P02.AA bit 4 = 1 (Aksv interrupt); EX0 = 1 |
+| H8 | The Aksv interrupt: P02.A9 bit 7 (W1C) is set when the source writes Aksv; with P02.AA bit 4 = 1 it raises INT0. The reference handler clears the flag (bit 7 written 1, bits 6, 5, 2 written 0) and sets P02.AE bit 1 (key ready); the hardware then computes Km, Ks, M0 and R0 |
+| H9 | Key ready P02.AE bit 1 is cleared again when the input is lost or the port changes, so the next Aksv starts a fresh computation |
+| H10 | The MCU computes nothing of the protocol: Km (sum of the device keys picked by the source's KSV), Ks / M0 / R0 (hdcpBlockCipher over Km and REPEATER, An), Ri (every frame, read by the source every 128 frames) and the pixel decryption are hardware |
+| H11 | The HDCP slave answers on the DDC channel chosen by P02.C2 ddcsel: 00 = DDC1, the HDMI connector's DDC on PCB800869 (reset value, never written) |
+| H12 | A valid KSV has exactly 20 ones and 20 zeros in its 40 bits; a source refuses any other Bksv |
+| H13 | The flash read port reads any flash byte without banking: FF78-FF7A = 24-bit address (high, middle, low), FF7B = data (each read returns the next byte with FF7C bit 1 = 1), FF7C bit 0 = port enable. The reference build's flash-located key path reads the key block this way (port on with bits 1, 0 = 1, address, n data reads, bit 0 = 0) |
+| H14 | The key block is 325 bytes: Bksv (5 bytes, byte 0 = KSV bits 7:0, the order the source reads them) then the 320 bytes of the download port |
+| H15 | The reference build reads its key block from code space (a constant table of bank 5): Bksv at flash 0x5FBD8, the 320 port bytes at 0x5FBDD, inside the board's protected sector 0x5F000. An earlier reference build (b12) placed the same table at 0x5FBEA: the place is a property of the build that wrote the sector, not of the chip |
+
+## What Silma does (M5a)
+
+| key | rule |
+|---|---|
+| S1 | The key block's flash address and lengths come from the board (`spec/board/pcb800869_hdcp.tsv` -> `board/pcb800869/hdcp_cfg.h`); the generator refuses a block outside the board's `hdcp_key` protected range |
+| S2 | The Bksv is checked first (20 ones, H12) by counting bits while the bytes stream past; no byte is kept. A KSV that fails leaves HDCP off ("not available") and the receiver unchanged |
+| S3 | The 320 port bytes and the 5 Bksv bytes go straight from the flash port to the receiver ports, one register read and one register write per byte; no buffer, no XDATA variable, no log, no debug reply ever holds one |
+| S4 | Silma reports only: available / not available, the port 0xC1 status bits, whether the frame counter advances, and counts (Aksv interrupts, loads). Never Bksv, Aksv, An, Ri or key bytes |
+| S5 | The flash port is only read (address and enable writes, data reads); no flash command register is written, the key sector is never erased or programmed (never-write R1.FLASH; pack.py and the sector list refuse the `hdcp_key` range; gate_hdcpguard K1) |

@@ -1,0 +1,991 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * OSD block verbs (ip/osd/osd.h). Writer of the OSD_* registers and of COLOR_OVERLAY_CTRL.osd_en.
+ * Facts: spec/osd/README.md (ports, formats), write_sets.md (order), sram_map.tsv; generated data
+ * and sizes: ip/osd/osd_tables.h (tools/gen_osd.py) and the page programs of ip/osd/osd_tiles.h
+ * (tools/gen_osd_page.py). Main context only.
+ */
+#include "ip/osd/osd.h"
+#include "ip/osd/osd_tables.h"
+#include "ip/osd/osd_tiles.h"
+#include "hal/reg.h"
+#include "chip_fields.h"
+
+/*
+ * Values cut over several fields (REG_VFROM): the bit of the value where each upper field starts =
+ * the widths of the fields below it. Font base 14 bits = top : mid : lo, map base 12 bits = hi : lo
+ * [spec/osd/sram_map.tsv]; position H 12 bits = top : mid : lo, V 11
+ * bits = hi : lo [spec/osd/write_sets.md "Minimal show", position].
+ */
+#define FONT_BASE_MID_AT OSD_BASES_FONT_BASE_LO_WIDTH
+#define FONT_BASE_TOP_AT (OSD_BASES_FONT_BASE_LO_WIDTH + OSD_FONT_BASE_FONT_BASE_MID_WIDTH)
+#define MAP_BASE_HI_AT   OSD_MAP_BASE_LO_MAP_BASE_LO_WIDTH
+#define HPOS_MID_AT      OSD_POS_EN_HPOS_LO_WIDTH
+#define HPOS_TOP_AT      (OSD_POS_EN_HPOS_LO_WIDTH + OSD_POS_H_HPOS_MID_WIDTH)
+#define VPOS_HI_AT       OSD_POS_EN_VPOS_LO_WIDTH
+
+/*
+ * Byte offsets of the directory's section entries and of the value records, the bank 2 read size
+ * and the register sink window come from tools/gen_osd_page.py (ip/osd/osd_tiles.h OSD_PG_SEC_AT_*,
+ * OSD_PG_VAL_AT_*, OSD_PG_READ_BYTES, OSD_PG_REGS_*), the writer of the stream.
+ */
+/*
+ * colour table bytes from entry 0: every entry the index field names, R, G, B each [
+ * three data writes per entry]
+ */
+#define OSD_LUT_RGB_BYTES 3u
+#define LUT_BYTES         ((uint16_t)(REG_FMAX(OSD_LUT_ADDR_INDEX) + 1u) * OSD_LUT_RGB_BYTES)
+/*
+ * the tile buffer holds the old cells, the new cells and the words of one value change, in this
+ * order [OSD_PG_VALUE_CELLS cells each; 2 = old and new blocks before the words]
+ */
+#define VAL_OLD_AT   0u
+#define VAL_NEW_AT   (OSD_PG_VALUE_CELLS * OSD_WORD_BYTES)
+#define VAL_WORDS_AT (2u * OSD_PG_VALUE_CELLS * OSD_WORD_BYTES)
+/* sink of a section the player refuses: its bytes are read and dropped [no sink code] */
+#define SINK_NONE 0xFFu
+#define EDIT_NONE 0xFFu /* no range item in value-edit state */
+/*
+ * a state change could not read its section list: no edit until osd_page_open [a byte
+ * no menu row number reaches, beside EDIT_NONE: rows stay under 64 and a compact record row is
+ * row | OSD_PG_ROW_COMPACT, also under this byte (tools/gen_osd_page.py card_compact refuses
+ * rows from 0x40)]
+ */
+#define EDIT_BROKEN 0xFEu
+
+STATIC_ASSERT(OSD_ORIENT_COUNT == OSD_PG_ORIENTS, "the stream holds one program per orientation");
+STATIC_ASSERT(VAL_WORDS_AT + OSD_PG_VALUE_CELLS * OSD_PG_VAL_WORD_BYTES <= OSD_TILE_BYTES,
+	      "one value change fits the tile buffer");
+STATIC_ASSERT(OSD_PG_VALUE_REC <= OSD_PG_READ_BYTES, "a value record fits the stream buffer");
+STATIC_ASSERT(OSD_PG_DIR_HEAD + OSD_PG_SEC_MAX * OSD_PG_SEC_BYTES <= OSD_PG_DIR_BYTES,
+	      "the most sections of a program fit its directory");
+STATIC_ASSERT(OSD_PG_VALUE_CELLS < OSD_PG_VAL_MENU, "a value index never equals the menu marker");
+
+/* L12: the one state of the block: the page program in progress */
+static struct {
+	uint8_t dir[OSD_PG_DIR_BYTES];  /* directory of the opened page program */
+	uint8_t buf[OSD_PG_READ_BYTES]; /* packed bytes from code bank 2 */
+	uint8_t bi;                     /* next byte of buf */
+	uint8_t bn;                     /* bytes in buf */
+	uint8_t orient;                 /* orientation of the opened program */
+	uint8_t rot;                    /* the OSD_ROT_CTRL value of osd_orientation() */
+	uint8_t sec;                    /* section being played */
+	uint8_t sink;                   /* its sink, OSD_PG_SINK_* */
+	uint8_t bank;                   /* code bank of its bytes, OSD_TILE_*_BANK */
+	uint8_t lit;                    /* literal bytes left of the current run */
+	uint16_t at;                    /* stream offset of the next packed byte */
+	uint16_t end;                   /* stream end of the section */
+	uint16_t reg;                   /* next register / colour table byte of a counted sink */
+	uint16_t lim;                 /* end of that sink's window (register sink, colour table) */
+	uint8_t ti;                   /* bytes in tile (sink SRAM_TURN) */
+	uint8_t tile[OSD_TILE_BYTES]; /* one tile to turn by 180 degrees before it is written */
+	uint8_t vcur[OSD_PG_VALUE_ROWS]; /* value index shown per range item, OSD_PG_VAL_MENU */
+	uint8_t vrec[OSD_PG_VALUE_REC];  /* the value record in use (value_rec) */
+	uint8_t edit;                    /* menu row in value-edit state, EDIT_NONE, EDIT_BROKEN */
+	uint8_t swap; /* row whose edit cells go in once the `on` list played, EDIT_NONE */
+	uint8_t err;  /* E_OK, E_ARG: the program played had a section the player refused */
+	uint8_t place[OSD_PG_PLACE_REC]; /* place record of the opened program (osd_page_move) */
+	uint8_t pick;                    /* map byte of one preset: h index << 4 | v index */
+} XDATA osd_st;
+
+/*
+ * Data port at SRAM / window-control word addr with the bytes of wopt selected: an address write
+ * restarts the byte walk, data writes fill the selected bytes in order 0, 1, 2, then the word
+ * address steps [spec/osd/README.md "Ports"]. wopt is built from
+ * the named field values of OSD_PORT_WOPT (no reserved bits), so the whole byte is written.
+ */
+static void port_at(uint8_t wopt, uint16_t addr)
+{
+	reg_wr(OSD_PORT_WOPT_REG, (uint8_t)(wopt | OSD_PORT_WOPT_FIXED));
+	reg_fwr_rt(OSD_PORT_ADDR_HI_ADDR_HI, HI8(addr));
+	reg_fwr_rt(OSD_PORT_ADDR_LO_ADDR_LO, LO8(addr));
+}
+
+/* data port parked: window-control target, no byte selected [spec/osd/write_sets.md "Off"] */
+static void port_park(void)
+{
+	reg_wr_byte(OSD_PORT_WOPT, OSD_PORT_WOPT_TARGET_WINCTRL);
+}
+
+void osd_setup(void)
+{
+	/*
+	 * Write set "Off" of spec/osd/write_sets.md: hide first, park the port, then the engine
+	 * off, in the reference order. Before the first page (release too)
+	 * these are reset values except OSD_PORT_MISC.dbuf, which the reference build also clears
+	 * at boot (spec/osd/driver.tsv boot_nonreset_writes). The overlay bit
+	 * is a read-modify-write (reg_fwr_name keeps COLOR_OVERLAY_CTRL.bgacc of ip/scaler; owner
+	 * split in spec/video/owners.tsv).
+	 */
+	reg_fwr_name(COLOR_OVERLAY_CTRL_OSD_EN, COLOR_OVERLAY_CTRL_OSD_EN_OFF);
+	port_park();
+	reg_fwr_name(OSD_POS_EN_RUN, OSD_POS_EN_RUN_OFF);
+	/*
+	 * plain font path: decoder and raw pass-through off [spec/osd/README.md "Formats";
+	 *]
+	 */
+	reg_fwr_name(OSD_FONT_LOAD_DECOMP, OSD_FONT_LOAD_DECOMP_OFF);
+	reg_fwr_name(OSD_FONT_LOAD_RAW_DECODE, OSD_FONT_LOAD_RAW_DECODE_OFF);
+	reg_fwr_name(OSD_PORT_MISC_DBUF, OSD_PORT_MISC_DBUF_OFF);
+}
+
+/*
+ * SRAM bases, in the order of the bases write of spec/osd/write_sets.md "Minimal show": font base
+ * 14 bits over three fields, map base 12 bits, one-map mode with the second map base = the map
+ *. Two-map mode stays at its reset value (off).
+ */
+static void bases(uint16_t map_base, uint16_t glyph_base)
+{
+	reg_fwr_rt(OSD_FONT_LOAD_FONT_BASE_TOP, REG_VFROM(glyph_base, FONT_BASE_TOP_AT));
+	reg_fwr_rt(OSD_FONT_BASE_FONT_BASE_MID, REG_VFROM(glyph_base, FONT_BASE_MID_AT));
+	reg_fwr_rt(OSD_BASES_MAP_BASE_HI, REG_VFROM(map_base, MAP_BASE_HI_AT));
+	reg_fwr_rt(OSD_BASES_FONT_BASE_LO, LO8(glyph_base));
+	reg_fwr_rt(OSD_MAP_BASE_LO_MAP_BASE_LO, LO8(map_base));
+	reg_fwr(OSD_ROW_BASE_ROW_BASE, OSD_ROWCMD_BASE);
+	reg_fwr_rt(OSD_MAP2_BASE_HI_MAPA_BASE_HI, REG_VFROM(map_base, MAP_BASE_HI_AT));
+	reg_fwr_rt(OSD_MAP2_BASE_LO_MAPA_BASE_LO, LO8(map_base));
+}
+
+void osd_origin(uint16_t h, uint16_t v)
+{
+	/*
+	 * Fixed controls the reference build writes before its first show, copied as hardware facts
+	 * (open fact OF-OSD-OFFSETS; spec/osd/driver.tsv); vertical start on
+	 * the display vertical sync. Rotation stays at its reset value (off): no verb until
+	 * OF-OSD-ROTATE closes.
+	 */
+	reg_fwr(OSD_GLOBAL_VOFF_VOFF, OSD_FIX_GLOBAL_VOFF);
+	reg_fwr(OSD_GLOBAL_HOFF_HOFF, OSD_FIX_GLOBAL_HOFF);
+	/* window offset H 11 at 90 / 270, 10 at 0 / 180 [spec/osd/driver.tsv win_hoff_rot]
+	 */
+	if (osd_st.orient == OSD_ORIENT_90 || osd_st.orient == OSD_ORIENT_270)
+		reg_wr_byte(OSD_WIN_OFFSET,
+			    reg_fval(OSD_WIN_OFFSET_WIN_VOFF, OSD_FIX_WIN_VOFF) |
+				    reg_fval(OSD_WIN_OFFSET_WIN_HOFF, OSD_FIX_WIN_HOFF_ROT));
+	else
+		reg_wr_byte(OSD_WIN_OFFSET,
+			    reg_fval(OSD_WIN_OFFSET_WIN_VOFF, OSD_FIX_WIN_VOFF) |
+				    reg_fval(OSD_WIN_OFFSET_WIN_HOFF, OSD_FIX_WIN_HOFF));
+	reg_fwr_name(OSD_FONT_MODE_VWIN_ALIGN, OSD_FONT_MODE_VWIN_ALIGN_ON);
+	reg_fwr_name(OSD_VSTART_VSTART_SEL, OSD_VSTART_VSTART_SEL_DVS);
+	/*
+	 * position: H 12 bits in 4-pixel steps over three fields, V 11 bits in lines over two
+	 * [spec/osd/write_sets.md "Minimal show", position]
+	 */
+	reg_fwr_name(OSD_POS_STEP_STEP, OSD_POS_STEP_STEP_PX4);
+	reg_fwr_rt(OSD_POS_STEP_HPOS_TOP, REG_VFROM(h, HPOS_TOP_AT));
+	reg_fwr_rt(OSD_POS_H_HPOS_MID, REG_VFROM(h, HPOS_MID_AT));
+	reg_fwr_rt(OSD_POS_V_VPOS_HI, REG_VFROM(v, VPOS_HI_AT));
+	reg_fwr_rt(OSD_POS_EN_HPOS_LO, LO8(h));
+	reg_fwr_rt(OSD_POS_EN_VPOS_LO, LO8(v));
+}
+
+void osd_double(bool on)
+{
+	/*
+	 * both axes (spec/osd/write_sets.md "Double size"). The transparency type
+	 * in the same register belongs to osd_blend(): a blend set before the page stays.
+	 */
+	if (on) {
+		reg_fwr_name(OSD_SIZE_BLEND_DBL_W, OSD_SIZE_BLEND_DBL_W_ON);
+		reg_fwr_name(OSD_SIZE_BLEND_DBL_H, OSD_SIZE_BLEND_DBL_H_ON);
+	} else {
+		reg_fwr_name(OSD_SIZE_BLEND_DBL_W, OSD_SIZE_BLEND_DBL_W_OFF);
+		reg_fwr_name(OSD_SIZE_BLEND_DBL_H, OSD_SIZE_BLEND_DBL_H_OFF);
+	}
+}
+
+void osd_blend(uint8_t level, uint8_t what)
+{
+	/*
+	 * The global level L (8 bits, osd_level_hi : level_lo) is the
+	 * video's weight in 256ths: out = osd + floor((video - osd) x L / 256), L = 0 opaque
+	 * [whole-plane window over Pi white at L 38 / 128 / 255, D
+	 * CRC equal to the window painted in the computed colour]. What mixes is set by the
+	 * transparency type: WINDOW mixes only the windows whose record blend
+	 * bit is 1 (the generator sets it on the panel-colour windows) and leaves characters opaque
+	 * under every level; ALL mixes the whole OSD, characters too (the see-through text the USER
+	 * reported on 2026-12-15 came from ALL); WINDOW_CHARBG drew the same as WINDOW there.
+	 * reference build runs type WINDOW with blending windows. One-colour blending
+	 * (OSD_VSTART.onecol_on) is not used: a blend-bit window mixed the same with it on or off,
+	 * reference build keeps it off, so it stays off.
+	 */
+	reg_fwr_rt(COLOR_OVERLAY_CTRL_OSD_LEVEL_HI, REG_VFROM(level, OSD_LEVEL_LO_LEVEL_LO_WIDTH));
+	reg_fwr_rt(OSD_LEVEL_LO_LEVEL_LO, level);
+	reg_fwr_name(OSD_VSTART_ONECOL_ON, OSD_VSTART_ONECOL_ON_OFF);
+	if (level == 0u)
+		reg_fwr_name(OSD_SIZE_BLEND_TRANS_TYPE, OSD_SIZE_BLEND_TRANS_TYPE_NONE);
+	else if (what == OSD_BLEND_WHOLE)
+		reg_fwr_name(OSD_SIZE_BLEND_TRANS_TYPE, OSD_SIZE_BLEND_TRANS_TYPE_ALL);
+	else /* OSD_BLEND_CARD (any other value too) */
+		reg_fwr_name(OSD_SIZE_BLEND_TRANS_TYPE, OSD_SIZE_BLEND_TRANS_TYPE_WINDOW);
+}
+
+void osd_engine(bool on)
+{
+	/*
+	 * engine run bit; the port is parked before the engine goes off (spec/osd/write_sets.md
+	 * engine on and "Off")
+	 */
+	if (on) {
+		reg_fwr_name(OSD_POS_EN_RUN, OSD_POS_EN_RUN_ON);
+	} else {
+		port_park();
+		reg_fwr_name(OSD_POS_EN_RUN, OSD_POS_EN_RUN_OFF);
+	}
+}
+
+void osd_visible(bool on)
+{
+	/*
+	 * overlay mix of the OSD plane [on, off]: a
+	 * read-modify-write of osd_en only, COLOR_OVERLAY_CTRL.bgacc (ip/scaler) is kept
+	 * (COLOR_OVERLAY_CTRL_OSD_EN_KEEP; spec/video/owners.tsv)
+	 */
+	if (on)
+		reg_fwr_name(COLOR_OVERLAY_CTRL_OSD_EN, COLOR_OVERLAY_CTRL_OSD_EN_ON);
+	else
+		reg_fwr_name(COLOR_OVERLAY_CTRL_OSD_EN, COLOR_OVERLAY_CTRL_OSD_EN_OFF);
+}
+
+/*
+ * Bytes of the section being played from the code bank its entry names: the bank 2 part of the
+ * page stream (osd_tile_read), the tile pool part of bank 3 (osd_pool_read) or of bank 4
+ * (osd_pool4_read) or, in the DP input variant only, of bank 5 (osd_pool5_read); off counts inside
+ * that bank's part, so the pool may grow past the 16-bit offsets [docs/banking.md "Bank 4"].
+ * A stream without a bank 5 part has OSD_TILE_POOL5_BANK 0: that test is constant false and its
+ * reader is not linked. A bank the stream does not use reads nothing (the section ends). Every
+ * other read of the player is a bank 2 read (osd_tile_read).
+ */
+static uint8_t sec_read(uint16_t off, uint8_t XDATA *dst, uint8_t n)
+{
+	if (OSD_TILE_POOL5_BANK && osd_st.bank == OSD_TILE_POOL5_BANK)
+		return osd_pool5_read(off, dst, n);
+	if (osd_st.bank == OSD_TILE_POOL4_BANK)
+		return osd_pool4_read(off, dst, n);
+	if (osd_st.bank == OSD_TILE_POOL_BANK)
+		return osd_pool_read(off, dst, n);
+	if (osd_st.bank == OSD_TILE_STREAM_BANK)
+		return osd_tile_read(off, dst, n);
+	return 0u;
+}
+
+static uint16_t dir16(uint8_t at)
+{
+	return U16(osd_st.dir[at], osd_st.dir[at + 1u]);
+}
+
+/* the target of section osd_st.sec: port address, colour table entry or first register */
+static void sec_begin(void)
+{
+	uint8_t e = (uint8_t)(OSD_PG_DIR_HEAD + osd_st.sec * OSD_PG_SEC_BYTES);
+	uint16_t addr = dir16((uint8_t)(e + OSD_PG_SEC_AT_ADDR));
+
+	osd_st.sink = osd_st.dir[e + OSD_PG_SEC_AT_SINK];
+	osd_st.bank = osd_st.dir[e + OSD_PG_SEC_AT_BANK];
+	osd_st.at = dir16((uint8_t)(e + OSD_PG_SEC_AT_OFF));
+	osd_st.end = osd_st.at + dir16((uint8_t)(e + OSD_PG_SEC_AT_LEN));
+	osd_st.lit = 0u;
+	osd_st.bi = 0u;
+	osd_st.bn = 0u;
+	osd_st.ti = 0u;
+	if (osd_st.sink == OSD_PG_SINK_SRAM || osd_st.sink == OSD_PG_SINK_SRAM_TURN) {
+		port_at(OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_SRAM, addr);
+	} else if (osd_st.sink == OSD_PG_SINK_WINCTRL) {
+		port_at(OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_WINCTRL, addr);
+	} else if (osd_st.sink == OSD_PG_SINK_WINCTRL_B0) {
+		/* rounded-corner byte: byte 0 only [spec/osd/window_fields.tsv round_word]
+		 */
+		port_at(OSD_PORT_WOPT_BYTESEL_B0 | OSD_PORT_WOPT_TARGET_WINCTRL, addr);
+	} else if (osd_st.sink == OSD_PG_SINK_LUT && addr <= REG_FMAX(OSD_LUT_ADDR_INDEX)) {
+		/*
+		 * colour table opened once: entries follow each other, R, G, B each, up to the
+		 * last entry the index field names
+		 */
+		reg_wr(OSD_LUT_ADDR_REG,
+		       (uint8_t)(OSD_LUT_ADDR_ACC_ON | reg_fval_rt(OSD_LUT_ADDR_INDEX, LO8(addr))));
+		osd_st.reg = addr * OSD_LUT_RGB_BYTES;
+		osd_st.lim = LUT_BYTES;
+	} else if (osd_st.sink == OSD_PG_SINK_REGS && addr >= OSD_PG_REGS_FIRST &&
+		   addr < OSD_PG_REGS_FIRST + OSD_PG_REGS_BYTES) {
+		/* only the generated register window (corner profiles), checked per byte too */
+		osd_st.reg = addr;
+		osd_st.lim = OSD_PG_REGS_FIRST + OSD_PG_REGS_BYTES;
+	} else if (osd_st.sink != OSD_PG_SINK_SRAM_TURN && osd_st.sink != OSD_PG_SINK_SRAM) {
+		/*
+		 * unknown sink, colour table start past the last entry or register target
+		 * outside the window: a corrupt stream writes nothing, osd_page_err() tells
+		 */
+		osd_st.sink = SINK_NONE;
+		osd_st.err = E_ARG;
+	}
+}
+
+static void sec_close(void)
+{
+	if (osd_st.sink == OSD_PG_SINK_LUT)
+		reg_wr_byte(OSD_LUT_ADDR, OSD_LUT_ADDR_ACC_OFF);
+}
+
+static void sink_put(uint8_t b)
+{
+	uint8_t k;
+
+	if (osd_st.sink == OSD_PG_SINK_SRAM_TURN) {
+		/*
+		 * the 180 page plays the upright tiles: each whole tile is turned in bank 2, then
+		 * written (no stored turned tile set; AUTO osd flash 2026-12-14)
+		 */
+		osd_st.tile[osd_st.ti] = b;
+		osd_st.ti++;
+		if (osd_st.ti == OSD_TILE_BYTES) {
+			osd_tile_turn(osd_st.tile);
+			for (k = 0u; k < OSD_TILE_BYTES; k++)
+				reg_fwr_rt(OSD_PORT_DATA_DATA, osd_st.tile[k]);
+			osd_st.ti = 0u;
+		}
+	} else if (osd_st.sink == OSD_PG_SINK_LUT || osd_st.sink == OSD_PG_SINK_REGS) {
+		if (osd_st.reg >= osd_st.lim)
+			return;
+		if (osd_st.sink == OSD_PG_SINK_LUT)
+			reg_fwr_rt(OSD_LUT_DATA_DATA, b);
+		else
+			/*
+			 * corner profiles, one register per byte, inside OSD_PG_REGS_FIRST ..
+			 * + OSD_PG_REGS_BYTES only [spec/osd/README.md "Window corners and
+			 * blending"]; live, power-on values = these bytes
+			 */
+			reg_wr(osd_st.reg, b);
+		osd_st.reg++;
+	} else if (osd_st.sink != SINK_NONE) {
+		reg_fwr_rt(OSD_PORT_DATA_DATA, b);
+	}
+}
+
+/* true when osd_st.buf holds a byte of the section; reads code bank 2 when empty */
+static bool fill(void)
+{
+	uint16_t n;
+
+	if (osd_st.bi != osd_st.bn)
+		return true;
+	if (osd_st.at >= osd_st.end)
+		return false;
+	n = osd_st.end - osd_st.at;
+	if (n > OSD_PG_READ_BYTES)
+		n = OSD_PG_READ_BYTES;
+	osd_st.bn = sec_read(osd_st.at, osd_st.buf, (uint8_t)n);
+	osd_st.at += osd_st.bn;
+	osd_st.bi = 0u;
+	return osd_st.bn != 0u;
+}
+
+uint8_t osd_page_open(uint8_t page, uint8_t orient)
+{
+	uint16_t at = (uint16_t)((uint16_t)page * OSD_PG_ORIENTS + orient) * OSD_PG_DIR_BYTES;
+	uint8_t i;
+
+	if (page >= OSD_PG_PAGES || orient >= OSD_ORIENT_COUNT ||
+	    osd_tile_read(at, osd_st.dir, OSD_PG_DIR_BYTES) != OSD_PG_DIR_BYTES ||
+	    osd_st.dir[OSD_PG_AT_NSEC] > OSD_PG_SEC_MAX) {
+		osd_st.dir[OSD_PG_AT_NSEC] = 0u;
+		return E_ARG;
+	}
+	osd_st.orient = orient;
+	osd_st.sec = 0u;
+	osd_st.edit = EDIT_NONE;
+	osd_st.swap = EDIT_NONE;
+	osd_st.err = E_OK;
+	for (i = 0u; i < OSD_PG_VALUE_ROWS; i++)
+		osd_st.vcur[i] = OSD_PG_VAL_MENU;
+	if (osd_st.dir[OSD_PG_AT_NSEC] != 0u)
+		sec_begin();
+	return E_OK;
+}
+
+static void value_swap(uint8_t row, bool to_edit);
+static void values_back(void);
+
+bool osd_page_step(void)
+{
+	uint16_t out = 0u;
+	uint8_t c;
+
+	/*
+	 * zero-run stream: c < OSD_TILE_ZR_RUN = c + 1 literals follow, else c - 0x7F zeros. The
+	 * output count is checked at the loop top, so a step ends at most one zero run (128 B)
+	 * past OSD_PG_STEP_BYTES; spec/osd/driver.tsv page_step_bytes counts that run.
+	 */
+	while (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC]) {
+		if (out >= OSD_PG_STEP_BYTES)
+			return false;
+		if (!fill()) {
+			sec_close();
+			osd_st.sec++;
+			if (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC])
+				sec_begin();
+			continue;
+		}
+		c = osd_st.buf[osd_st.bi];
+		osd_st.bi++;
+		if (osd_st.lit != 0u) {
+			sink_put(c);
+			osd_st.lit--;
+			out++;
+		} else if (c >= OSD_TILE_ZR_RUN) {
+			c = (uint8_t)(c - OSD_TILE_ZR_RUN);
+			do {
+				sink_put(0u);
+				out++;
+			} while (c-- != 0u);
+		} else {
+			osd_st.lit = (uint8_t)(c + 1u);
+		}
+	}
+	if (osd_st.swap != EDIT_NONE) {
+		/*
+		 * the `on` list played: thumb tiles loaded, the row takes its edit cells; this step
+		 * stays under 2.4 ms with the swap and the move (L6) [spec/osd/driver.tsv
+		 * edit_step_us]. A compact card's `off` list (the whole list page) played: the
+		 * range items take their shown values again [gen_osd_page.py card_compact]
+		 */
+		if (osd_st.edit == EDIT_NONE)
+			values_back();
+		else
+			value_swap(osd_st.swap, true);
+		osd_st.swap = EDIT_NONE;
+	}
+	return true;
+}
+
+void osd_page_place(void)
+{
+	bases(dir16(OSD_PG_AT_MAP_BASE), dir16(OSD_PG_AT_FONT_BASE));
+	osd_cell_mode((osd_st.dir[OSD_PG_AT_FLAGS] & OSD_PG_FLAG_BIG) != 0u);
+	osd_orientation(osd_st.orient);
+	osd_origin(dir16(OSD_PG_AT_POS_H), dir16(OSD_PG_AT_POS_V));
+	osd_double((osd_st.dir[OSD_PG_AT_FLAGS] & OSD_PG_FLAG_DOUBLE) != 0u);
+}
+
+uint8_t osd_page_move(uint8_t preset)
+{
+	uint8_t hi;
+	uint8_t vi;
+
+	/*
+	 * spec/osd/STYLE.md "Position": the windows, row commands and map cells are all relative to
+	 * the OSD origin (spec/osd/window_fields.tsv, page_hash.md), so a preset change writes only
+	 * the position registers of osd_origin - no tile, map or window write. Its cost
+	 * is two reads from code bank 2 (the place record, one map byte) and the register writes of
+	 * osd_origin(): under 300 us with the code-line rule, measured in emu2, so it runs inside
+	 * one event (L6) [spec/osd/driver.tsv move_us]. Whether a write in the middle of a
+	 * frame shows the card torn for that one frame (position double buffer, OSD_PORT_MISC) is
+	 * open (spec/osd/README.md "Position").
+	 */
+	if (preset >= OSD_PG_PLACES || osd_st.dir[OSD_PG_AT_NSEC] == 0u ||
+	    osd_tile_read(dir16(OSD_PG_AT_PLACES), osd_st.place, OSD_PG_PLACE_REC) !=
+		    OSD_PG_PLACE_REC ||
+	    osd_tile_read((uint16_t)(U16(osd_st.place[OSD_PG_PLACE_AT_MAP],
+					 osd_st.place[OSD_PG_PLACE_AT_MAP + 1u]) +
+				     preset),
+			  &osd_st.pick, 1u) != 1u)
+		return E_ARG;
+	hi = (uint8_t)(osd_st.pick >> OSD_PG_PLACE_H_SHIFT);
+	vi = (uint8_t)(osd_st.pick & OSD_PG_PLACE_V_MASK);
+	if (hi >= OSD_PG_PLACE_VALS || vi >= OSD_PG_PLACE_VALS)
+		return E_ARG;
+	hi = (uint8_t)(OSD_PG_PLACE_AT_H + hi * OSD_PG_PLACE_VAL_BYTES);
+	vi = (uint8_t)(OSD_PG_PLACE_AT_V + vi * OSD_PG_PLACE_VAL_BYTES);
+	osd_origin(U16(osd_st.place[hi], osd_st.place[hi + 1u]),
+		   U16(osd_st.place[vi], osd_st.place[vi + 1u]));
+	return E_OK;
+}
+
+void osd_cell_mode(bool big)
+{
+	/* 24 x 36 cells for the whole OSD [spec/osd/limits.tsv; open OF-OSD-BIGCELL] */
+	if (big)
+		reg_fwr_name(OSD_CELL_MODE_BIG_CELL, OSD_CELL_MODE_BIG_CELL_ON);
+	else
+		reg_fwr_name(OSD_CELL_MODE_BIG_CELL, OSD_CELL_MODE_BIG_CELL_OFF);
+}
+
+void osd_orientation(uint8_t orient)
+{
+	uint8_t v = OSD_ROT_CTRL_MAPA_REMAP_ON;
+	/* the row commands fill SRAM words 0 .. map base - 2, the end word is map base - 1 */
+	uint8_t rows = (uint8_t)(dir16(OSD_PG_AT_MAP_BASE) - 1u);
+
+	/*
+	 * spec/osd/README.md "Rotation": at 90 / 270 the map remap
+	 * walks the map as a grid (the generator writes one: every row the same count of one-cell
+	 * words), map row r becomes a panel column as wide as its row height, word c a band as high
+	 * as the cell width. The walk covers the row total of 0x3A3E (0 = nothing drawn; read live
+	 * every frame). Direction CW puts row 0 at the panel right, CCW at the left: Silma's 90
+	 * turns the viewer top to the panel left (gen_osd_page.py turn_window), so 90 = CCW and
+	 * 270 = CW (the reference names CW "90"). One map: map B remap and its total stay 0.
+	 * 0 / 180 keep the map remap of the reference build with the totals
+	 * at their reset value 0, the state of every 0-degree bench proof. The glyphs turn later,
+	 * after their upload: osd_font_turn().
+	 */
+	if (orient == OSD_ORIENT_90 || orient == OSD_ORIENT_270) {
+		v |= OSD_ROT_CTRL_AUTO_ROT_ON;
+		v |= orient == OSD_ORIENT_270 ? OSD_ROT_CTRL_ROT_DIR_CW : OSD_ROT_CTRL_ROT_DIR_CCW;
+		reg_fwr_name(OSD_ROTATE_MAP_ROT, OSD_ROTATE_MAP_ROT_ON);
+	} else {
+		rows = 0u;
+		reg_fwr_name(OSD_ROTATE_MAP_ROT, OSD_ROTATE_MAP_ROT_OFF);
+	}
+	reg_wr(OSD_REMAP_ROWS_REG, rows);
+	reg_wr(OSD_REMAP_MAPA_REG, rows);
+	reg_fwr_name(OSD_REMAP_MAPB_MAPB_ROWS, OSD_REMAP_MAPB_MAPB_ROWS_NONE);
+	reg_wr(OSD_ROT_CTRL_REG, v);
+	osd_st.rot = v;
+}
+
+void osd_font_turn(void)
+{
+	/*
+	 * the whole font library turns in SRAM by the direction of osd_orientation(): a 24 x 36
+	 * glyph becomes its 36 x 24 turn, the turn the map remap expects. Upright tiles under the
+	 * remap without it draw scrambled. It runs only while the
+	 * engine runs, and the hardware clears the bit when done.
+	 * Every build uploads its tiles upright again, so no turn back is needed.
+	 */
+	reg_wr(OSD_ROT_CTRL_REG, (uint8_t)(osd_st.rot | OSD_ROT_CTRL_FONT_BACK_ON));
+}
+
+uint8_t osd_font_turn_busy(void)
+{
+	/* a uint8_t, not a bool: no bit variable (the LAB image's internal RAM is full) */
+	return reg_frd(OSD_ROT_CTRL_FONT_BACK);
+}
+
+#if SILMA_DEBUG /* the DEBUG commands C5 17-1B (svc/svc_dbg.c) only */
+uint8_t XDATA osd_sram_rd[OSD_SRAM_RD_SEQ + 1u];
+
+void osd_sram_read(uint16_t word)
+{
+	uint8_t i;
+	uint8_t mode = (uint8_t)(HI8(word) >> OSD_SRAM_RD_MODE_SHIFT);
+	uint8_t tgt = OSD_PORT_WOPT_TARGET_WINCTRL;
+
+	/*
+	 * DEBUG read-back probe (OF-OSD-READBACK): read select on, the address in the space of the
+	 * mode, 12 data port reads. The window-control space reads its records back (mode 3); the
+	 * glyph / map SRAM reads zeros in every mode. Modes: 0
+	 * target 1, 1 target 3, 2 target 2 with the engine stopped for the reads, 3 window control
+	 */
+	word &= OSD_SRAM_RD_WORD_MASK;
+	if (mode == OSD_SRAM_RD_MODE_T1)
+		tgt = OSD_PORT_WOPT_TARGET_T1;
+	else if (mode == OSD_SRAM_RD_MODE_T3)
+		tgt = OSD_PORT_WOPT_TARGET_T3;
+	else if (mode == OSD_SRAM_RD_MODE_STOPPED)
+		tgt = OSD_PORT_WOPT_TARGET_SRAM;
+	if (mode == OSD_SRAM_RD_MODE_STOPPED)
+		reg_fwr_name(OSD_POS_EN_RUN, OSD_POS_EN_RUN_OFF);
+	reg_fwr_name(OSD_PORT_MISC_RD_SEL, OSD_PORT_MISC_RD_SEL_ON);
+	port_at(OSD_PORT_WOPT_BYTESEL_ALL | tgt, word);
+	for (i = 0u; i < OSD_SRAM_RD_SEQ; i++)
+		osd_sram_rd[i] = reg_frd(OSD_PORT_DATA_DATA);
+	reg_fwr_name(OSD_PORT_MISC_RD_SEL, OSD_PORT_MISC_RD_SEL_OFF);
+	port_park();
+	if (mode == OSD_SRAM_RD_MODE_STOPPED)
+		reg_fwr_name(OSD_POS_EN_RUN, OSD_POS_EN_RUN_ON);
+	osd_sram_rd[OSD_SRAM_RD_SEQ]++;
+}
+
+static uint16_t XDATA dbg_wp;
+static uint8_t XDATA dbg_b0;
+static uint8_t XDATA dbg_b1;
+
+void osd_dbg_poke(uint8_t op, uint8_t a, uint8_t b)
+{
+	/*
+	 * DEBUG word writes for the bench format tests (D CRC against blank-cell pictures,
+	 *): op PTR sets the word pointer (bit 15 = window control), op STAGE
+	 * holds bytes 0 and 1, any other op writes the word (staged bytes, byte 2 = @a) @b times
+	 */
+	if (op == OSD_DBG_POKE_PTR) {
+		dbg_wp = U16(a, b);
+	} else if (op == OSD_DBG_POKE_STAGE) {
+		dbg_b0 = a;
+		dbg_b1 = b;
+	} else if (op == OSD_DBG_POKE_REG) {
+		/*
+		 * the rotation remap row totals and rotation control, the map rotation and window
+		 * offset, the corner profiles: the registers of the bench tests T3 / T4
+		 * (osd-review2); the blend select, one-colour and transparency type registers of
+		 * the OF-OSD-ALPHA / OF-OSD-TRANSP tests; nothing else
+		 */
+		if ((a >= LO8(OSD_REMAP_ROWS_REG) && a <= LO8(OSD_ROT_CTRL_REG)) ||
+		    (a >= LO8(OSD_BLEND_SEL_REG) && a <= LO8(OSD_SIZE_BLEND_REG)) ||
+		    a == LO8(OSD_ROTATE_REG) || a == LO8(OSD_WIN_OFFSET_REG) ||
+		    (a >= LO8(OSD_PG_REGS_FIRST) &&
+		     a < (uint8_t)(LO8(OSD_PG_REGS_FIRST) + OSD_PG_REGS_BYTES)))
+			reg_wr(U16(HI8(OSD_ROT_CTRL_REG), a), b);
+	} else if (op == OSD_DBG_POKE_LUT) {
+		/* one colour table entry, the page program's write order (R, G, B data writes) */
+		if (a <= REG_FMAX(OSD_LUT_ADDR_INDEX)) {
+			reg_wr(OSD_LUT_ADDR_REG,
+			       (uint8_t)(OSD_LUT_ADDR_ACC_ON | reg_fval_rt(OSD_LUT_ADDR_INDEX, a)));
+			reg_fwr_rt(OSD_LUT_DATA_DATA, dbg_b0);
+			reg_fwr_rt(OSD_LUT_DATA_DATA, dbg_b1);
+			reg_fwr_rt(OSD_LUT_DATA_DATA, b);
+			reg_wr_byte(OSD_LUT_ADDR, OSD_LUT_ADDR_ACC_OFF);
+		}
+	} else if (op == OSD_DBG_POKE_LEVEL) {
+		/* blend level sweep: level @a, @b = 0 the blend-bit windows, 1 the whole OSD */
+		if (b <= OSD_BLEND_WHOLE)
+			osd_blend(a, b);
+	} else {
+		port_at(OSD_PORT_WOPT_BYTESEL_ALL |
+				((dbg_wp & OSD_WPTR_WINCTRL) != 0u ? OSD_PORT_WOPT_TARGET_WINCTRL :
+								     OSD_PORT_WOPT_TARGET_SRAM),
+			(uint16_t)(dbg_wp & OSD_SRAM_RD_WORD_MASK));
+		dbg_wp = (uint16_t)(dbg_wp + b);
+		while (b != 0u) {
+			reg_fwr_rt(OSD_PORT_DATA_DATA, dbg_b0);
+			reg_fwr_rt(OSD_PORT_DATA_DATA, dbg_b1);
+			reg_fwr_rt(OSD_PORT_DATA_DATA, a);
+			b--;
+		}
+		port_park();
+	}
+	osd_sram_rd[OSD_SRAM_RD_SEQ]++;
+}
+#endif
+
+void osd_cells_write(uint16_t map_word, const uint8_t XDATA *cells, uint8_t n)
+{
+	uint16_t k = (uint16_t)n * OSD_WORD_BYTES;
+
+	/* map cells are plain SRAM words [spec/osd/char_cmd.tsv; spec/osd/driver.tsv
+	 * page_value_us]
+	 */
+	port_at(OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_SRAM, map_word);
+	while (k != 0u) {
+		reg_fwr_rt(OSD_PORT_DATA_DATA, *cells);
+		cells++;
+		k--;
+	}
+}
+
+/*
+ * the value record of menu row @row of the opened program into osd_st.vrec; returns its index, or
+ * OSD_PG_VALUE_ROWS when the program has none for that row
+ */
+static uint8_t value_rec(uint8_t row)
+{
+	uint16_t at = dir16(OSD_PG_AT_VALUES);
+	uint8_t i;
+	uint8_t n;
+
+	if (at == 0u || osd_tile_read(at, osd_st.buf, 1u) != 1u)
+		return OSD_PG_VALUE_ROWS;
+	n = osd_st.buf[0];
+	for (i = 0u; i < n && i < OSD_PG_VALUE_ROWS; i++) {
+		if (osd_tile_read(at + 1u + (uint16_t)i * OSD_PG_VALUE_REC, osd_st.vrec,
+				  OSD_PG_VALUE_REC) != OSD_PG_VALUE_REC)
+			break;
+		if (osd_st.vrec[OSD_PG_VAL_AT_ROW] == row)
+			return i;
+	}
+	return OSD_PG_VALUE_ROWS;
+}
+
+/*
+ * Write the cells of the value record in osd_st.vrec whose words differ between value index @fi
+ * (value-edit thumb table @fthumb, 0 = none) and value index @ti (@tthumb): these are the cells
+ * osd_design.value_change() lists (USER Amendment 5: map writes, no tile upload; host test
+ * test_value_table of tests/host/test_gen_osd_page.py). The cells of a value come from
+ * osd_value_cells() in code bank 2, beside the stream it reads.
+ */
+static void cells_put(uint16_t fthumb, uint8_t fi, uint16_t tthumb, uint8_t ti)
+{
+	uint8_t XDATA *old = &osd_st.tile[VAL_OLD_AT];
+	uint8_t XDATA *nw = &osd_st.tile[VAL_NEW_AT];
+	uint8_t XDATA *wd = &osd_st.tile[VAL_WORDS_AT];
+	uint8_t n = osd_st.vrec[OSD_PG_VAL_AT_CELLS];
+	uint8_t k;
+	uint8_t b;
+
+	(void)osd_tile_read(U16(osd_st.vrec[OSD_PG_VAL_AT_WORDS],
+				osd_st.vrec[OSD_PG_VAL_AT_WORDS + 1u]),
+			    wd, (uint8_t)(n * OSD_PG_VAL_WORD_BYTES));
+	osd_value_cells(old, osd_st.vrec, fthumb, fi);
+	osd_value_cells(nw, osd_st.vrec, tthumb, ti);
+	for (k = 0u; k < n; k++) {
+		for (b = 0u; b < OSD_WORD_BYTES; b++) {
+			if (old[k * OSD_WORD_BYTES + b] != nw[k * OSD_WORD_BYTES + b])
+				break;
+		}
+		if (b != OSD_WORD_BYTES)
+			osd_cells_write(U16(wd[k * OSD_PG_VAL_WORD_BYTES],
+					    wd[k * OSD_PG_VAL_WORD_BYTES + 1u]),
+					&nw[k * OSD_WORD_BYTES], 1u);
+	}
+}
+
+/* stream offset of the value-edit cells of menu row @row (edit record data), 0 = none */
+static uint16_t edit_cells(uint8_t row);
+
+/* a value record the player can show: cells within its buffers, track cells within the cells */
+static bool vrec_ok(void)
+{
+	if (osd_st.vrec[OSD_PG_VAL_AT_CELLS] > OSD_PG_VALUE_CELLS ||
+	    osd_st.vrec[OSD_PG_VAL_AT_TRACK] > osd_st.vrec[OSD_PG_VAL_AT_CELLS])
+		return false;
+	if (osd_st.vrec[OSD_PG_VAL_AT_TRACK] != 0u && osd_st.vrec[OSD_PG_VAL_AT_SPAN] == 0u)
+		return false;
+	return true;
+}
+
+uint8_t osd_page_value(uint8_t row, uint8_t value)
+{
+	uint8_t i;
+	uint8_t k;
+	uint8_t cur;
+	uint8_t idx;
+	uint16_t thumb = 0u;
+
+	/* the value path shares buf and tile with the upload: not while a program plays */
+	if (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC])
+		return E_ORDER;
+	i = value_rec(row);
+	if (i >= OSD_PG_VALUE_ROWS || value < osd_st.vrec[OSD_PG_VAL_AT_FIRST] ||
+	    osd_st.vrec[OSD_PG_VAL_AT_STEP] == 0u || !vrec_ok())
+		return E_ARG;
+	k = (uint8_t)(value - osd_st.vrec[OSD_PG_VAL_AT_FIRST]);
+	idx = (uint8_t)(k / osd_st.vrec[OSD_PG_VAL_AT_STEP]);
+	if (k % osd_st.vrec[OSD_PG_VAL_AT_STEP] != 0u || idx >= osd_st.vrec[OSD_PG_VAL_AT_COUNT])
+		return E_ARG;
+	cur = osd_st.vcur[i] == OSD_PG_VAL_MENU ? osd_st.vrec[OSD_PG_VAL_AT_MENU] : osd_st.vcur[i];
+	osd_st.vcur[i] = idx;
+	if (cur == idx)
+		return E_OK;
+	/* the edited row shows its value-edit cells (thumb, USER Amendment 7) */
+	if (osd_st.edit == row)
+		thumb = edit_cells(row);
+	cells_put(thumb, cur, thumb, idx);
+	return E_OK;
+}
+
+/* digit path buffers in osd_st.tile: the cells' SRAM words, then the cell word of every code */
+#define DIG_WORDS_AT 0u
+#define DIG_CODES_AT (OSD_PG_DIGIT_CELLS * OSD_PG_VAL_WORD_BYTES)
+STATIC_ASSERT(DIG_CODES_AT + OSD_PG_DIGIT_CODES * OSD_WORD_BYTES <= OSD_TILE_BYTES,
+	      "the digit words and codes fit the tile buffer");
+
+/* the digit record of live row @row of the opened program into osd_st.buf; false when none */
+static bool digit_rec(uint8_t row)
+{
+	uint16_t at = dir16(OSD_PG_AT_DIGITS);
+	uint8_t i;
+	uint8_t n;
+
+	if (at == 0u || osd_tile_read(at, osd_st.buf, 1u) != 1u)
+		return false;
+	n = osd_st.buf[0];
+	for (i = 0u; i < n; i++) {
+		if (osd_tile_read(at + 1u + (uint16_t)i * OSD_PG_DIGIT_REC, osd_st.buf,
+				  OSD_PG_DIGIT_REC) != OSD_PG_DIGIT_REC)
+			return false;
+		if (osd_st.buf[OSD_PG_DIG_AT_ROW] == row)
+			return true;
+	}
+	return false;
+}
+
+uint8_t osd_page_digits(uint8_t row, const uint8_t XDATA *codes)
+{
+	uint8_t XDATA *wd = &osd_st.tile[DIG_WORDS_AT];
+	uint8_t XDATA *cw = &osd_st.tile[DIG_CODES_AT];
+	uint8_t n;
+	uint8_t k;
+	uint8_t c;
+	uint8_t nw;
+	uint8_t nc;
+
+	/* shares buf and tile with the upload, like osd_page_value */
+	if (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC])
+		return E_ORDER;
+	if (!digit_rec(row))
+		return E_ARG;
+	n = osd_st.buf[OSD_PG_DIG_AT_CELLS];
+	if (n > OSD_PG_DIGIT_CELLS)
+		return E_ARG;
+	nc = osd_st.buf[OSD_PG_DIG_AT_NCODES];
+	if (nc > OSD_PG_DIGIT_CODES)
+		return E_ARG;
+	nw = (uint8_t)(n * OSD_PG_VAL_WORD_BYTES);
+	nc = (uint8_t)(nc * OSD_WORD_BYTES);
+	if (osd_tile_read(U16(osd_st.buf[OSD_PG_DIG_AT_WORDS],
+			      osd_st.buf[OSD_PG_DIG_AT_WORDS + 1u]),
+			  wd, nw) != nw ||
+	    osd_tile_read(U16(osd_st.buf[OSD_PG_DIG_AT_CODES],
+			      osd_st.buf[OSD_PG_DIG_AT_CODES + 1u]),
+			  cw, nc) != nc)
+		return E_ARG;
+	for (k = 0u; k < n; k++) {
+		c = codes[k];
+		if (c >= osd_st.buf[OSD_PG_DIG_AT_NCODES])
+			return E_ARG;
+		osd_cells_write(U16(wd[k * OSD_PG_VAL_WORD_BYTES],
+				    wd[k * OSD_PG_VAL_WORD_BYTES + 1u]),
+				&cw[c * OSD_WORD_BYTES], 1u);
+	}
+	return E_OK;
+}
+
+/*
+ * the edit record of menu row @row of the opened program into osd_st.buf; false when the program
+ * has none for that row
+ */
+static bool edit_rec(uint8_t row)
+{
+	uint16_t at = dir16(OSD_PG_AT_EDITS);
+	uint8_t i;
+	uint8_t n;
+
+	if (at == 0u || osd_tile_read(at, osd_st.buf, 1u) != 1u)
+		return false;
+	n = osd_st.buf[0];
+	for (i = 0u; i < n; i++) {
+		if (osd_tile_read(at + 1u + (uint16_t)i * OSD_PG_EDIT_REC, osd_st.buf,
+				  OSD_PG_EDIT_REC) != OSD_PG_EDIT_REC)
+			return false;
+		if (osd_st.buf[OSD_PG_EDIT_AT_ROW] == row)
+			return true;
+	}
+	return false;
+}
+
+static uint16_t edit_cells(uint8_t row)
+{
+	return edit_rec(row) ?
+		       U16(osd_st.buf[OSD_PG_EDIT_AT_DATA], osd_st.buf[OSD_PG_EDIT_AT_DATA + 1u]) :
+		       0u;
+}
+
+/*
+ * Swap the cells of range row @row between its list cells and its value-edit cells (@to_edit) at
+ * the value it shows: only the cells that differ are written (the thumb cells). The edit cells
+ * use the glyph slots the `on` list loads, so this runs after that list played and before the
+ * `off` list plays (tools/gen_osd_page.py edit_rows).
+ */
+static void value_swap(uint8_t row, bool to_edit)
+{
+	uint16_t ecells = edit_cells(row);
+	uint8_t i;
+	uint8_t cur;
+
+	i = value_rec(row);
+	if (ecells == 0u || i >= OSD_PG_VALUE_ROWS || !vrec_ok())
+		return;
+	cur = osd_st.vcur[i] == OSD_PG_VAL_MENU ? osd_st.vrec[OSD_PG_VAL_AT_MENU] : osd_st.vcur[i];
+	if (to_edit)
+		cells_put(0u, cur, ecells, cur);
+	else
+		cells_put(ecells, cur, 0u, cur);
+}
+
+/*
+ * after a list that wrote the list page's map at the menu values: every range item that shows
+ * another value takes its cells of that value again (cells that differ only). The value records
+ * of hidden rows (OSD_PG_ROW_OFF / OSD_PG_ROW_ON) take the same loop.
+ */
+static void values_back(void)
+{
+	uint16_t at = dir16(OSD_PG_AT_VALUES);
+	uint8_t i;
+
+	if (at == 0u)
+		return;
+	for (i = 0u; i < OSD_PG_VALUE_ROWS; i++) {
+		if (osd_st.vcur[i] == OSD_PG_VAL_MENU ||
+		    osd_tile_read(at + 1u + (uint16_t)i * OSD_PG_VALUE_REC, osd_st.vrec,
+				  OSD_PG_VALUE_REC) != OSD_PG_VALUE_REC ||
+		    !vrec_ok())
+			continue;
+		cells_put(0u, osd_st.vrec[OSD_PG_VAL_AT_MENU], 0u, osd_st.vcur[i]);
+	}
+}
+
+uint8_t osd_page_edit(uint8_t row, bool on)
+{
+	uint8_t at = on ? OSD_PG_EDIT_AT_ON : OSD_PG_EDIT_AT_OFF;
+	uint8_t pat = on ? OSD_PG_EDIT_AT_PON : OSD_PG_EDIT_AT_POFF;
+	uint16_t list;
+	uint16_t place;
+	uint8_t n;
+	bool whole = false;
+
+	/* the edit path shares buf and the directory with the upload: not while a program plays */
+	if (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC] || osd_st.edit == EDIT_BROKEN)
+		return E_ORDER;
+	if (!edit_rec(row))
+		return E_ARG;
+	if (on ? osd_st.edit == row : osd_st.edit != row)
+		return E_OK;
+	if (on && osd_st.edit != EDIT_NONE)
+		return E_ORDER;
+	if (!on) {
+		/* the thumb cells go back while their glyph slots still hold the thumb tiles */
+		value_swap(row, false);
+		(void)edit_rec(row);
+	}
+	/*
+	 * The section list of the state change replaces the opened program's sections; the
+	 * directory head (bases, origin, value table) stays, so osd_page_value() keeps working.
+	 * The generator keeps every tile in the list page's glyph slots and every map cell at its
+	 * word (tools/gen_osd_page.py edit_rows): the OSD memory never holds more than the list
+	 * page (spec/osd/style.tsv sram_headroom_words).
+	 */
+	list = U16(osd_st.buf[at], osd_st.buf[at + 1u]);
+	place = U16(osd_st.buf[pat], osd_st.buf[pat + 1u]);
+	n = 0u;
+	if (osd_tile_read(list, osd_st.buf, 1u) == 1u && osd_st.buf[0] <= OSD_PG_SEC_MAX) {
+		n = osd_st.buf[0];
+		whole = osd_tile_read(list + 1u, &osd_st.dir[OSD_PG_DIR_HEAD],
+				      (uint8_t)(n * OSD_PG_SEC_BYTES)) ==
+			(uint8_t)(n * OSD_PG_SEC_BYTES);
+	}
+	if (!whole) {
+		/*
+		 * a list that does not read whole: the section entries of the opened program may
+		 * be overwritten, nothing was played, so the page shows the state before; refuse
+		 * every state change until the page is opened again
+		 */
+		osd_st.dir[OSD_PG_AT_NSEC] = 0u;
+		osd_st.edit = EDIT_BROKEN;
+		return E_ARG;
+	}
+	/*
+	 * a card of two heights (the hidden row's record): the place record of the state entered
+	 * replaces the program's, so osd_page_move() puts the card by its own height
+	 * [gen_osd_page.py card_short]
+	 */
+	if (place != 0u) {
+		osd_st.dir[OSD_PG_AT_PLACES] = (uint8_t)(place >> 8);
+		osd_st.dir[OSD_PG_AT_PLACES + 1u] = (uint8_t)place;
+	}
+	osd_st.dir[OSD_PG_AT_NSEC] = n;
+	osd_st.sec = 0u;
+	osd_st.lit = 0u;
+	osd_st.err = E_OK;
+	osd_st.edit = on ? row : EDIT_NONE;
+	osd_st.swap = (on || (row & OSD_PG_ROW_COMPACT) != 0u) ? row : EDIT_NONE;
+	if (n != 0u)
+		sec_begin();
+	else
+		(void)osd_page_step();
+	return E_OK;
+}
+
+uint8_t osd_page_err(void)
+{
+	return osd_st.err;
+}

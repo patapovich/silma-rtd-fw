@@ -1,0 +1,2139 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+"""gen_osd_page.py - wire data of the style v2 OSD pages (spec/osd/STYLE.md), for tools/gen_osd.py.
+
+Geometry, tiles, palette and windows come from tools/osd_design.py (layout_pages of the board's panel profile and
+orientation); nothing here re-derives them. This module only turns that scene into the chip's wire formats, each
+packed in ONE function named after the format (spec/osd/char_cmd.tsv, row_cmd.tsv, window_fields.tsv):
+  - pack_tile_2bit: a 2-bit tile into SRAM words (open fact OF-OSD-MBITPACK, see there);
+  - pack_cell_2bit: a 2-bit character with its four palette entries (the shared bit 3 rule of README "Multi-bit
+    glyphs"), pack_cell_blank: a blank cell (width + colour), the row command of tools/gen_osd.py with the row height;
+  - pack_round_word + corner_profile: rounded windows 0 / 5 and the shared corner profile of each size;
+  - zr_pack / zr_unpack: the zero-run packing of the tile bytes in flash (the firmware unpacks in the upload step).
+--budget prints the flash and SRAM budget of every panel profile x orientation (info page, info + picture).
+"""
+import argparse
+import copy
+import functools
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import gen_osd as G  # noqa: E402
+import osd_design as D  # noqa: E402
+from style import cfmt  # noqa: E402
+
+WORD_BYTES = G.WORD_BYTES
+TILE_FILE = os.path.join(ROOT, 'spec', 'osd', 'tiles_%s_%s.txt')
+# generated files of an input variant (osd_design.INPUTS), one tree per variant: VARIANT_DIR/<name>/ip/osd/ keeps the
+# include paths of ip/osd/, so the Makefile of that variant's builds puts -I VARIANT_DIR/<name> before -I . and names
+# the variant's .c files (spec/osd/README.md "Input rows in DP builds")
+VARIANT_DIR = os.path.join(ROOT, 'variant')
+ROUND_SIZES = (8, 16, 32)          # limits.tsv rounded corner sizes; round_size field = index
+ROUND_WINDOWS = (0, 5)             # README "Window corners and blending": windows 0 and 5 of the main set
+# zero-run packing (host model + firmware unpacker): a control byte c; c < ZR_RUN: c + 1 literal bytes follow;
+# c >= ZR_RUN: (c - ZR_RUN) + 1 zero bytes. Runs and literals 1..ZR_RUN bytes.
+ZR_RUN = 0x80
+BLANK_MAX = 255                    # char_cmd.tsv blank_width: 8 bits
+GLYPH_MAX = 256                    # 2bit_glyph: 8 bits
+BIG_CELL = (24, 36)                # limits.tsv cell (24x36 mode)
+CYCLES_PER_US = 21.925             # driver.tsv header: MCU clock 87.70 MHz / 4 clocks per machine cycle
+LINE_US = 3                        # driver.tsv header: each 16 B code line touched, no code cache
+
+
+class PageError(ValueError):
+    """a scene the wire formats cannot hold (colour sharing rule, sizes)"""
+
+
+# ---------------------------------------------------------------- formats
+@functools.lru_cache(maxsize=None)
+def form_code(what):
+    """the cell form code of char_cmd.tsv row `form` (its meaning lists 'bits = what'), e.g. '2-bit glyph' -> 2.
+    Kept per name: every cell packer asks (700 000 times per stream, each a read of the table: 89 % of a stream
+    build before 2026-12-17); the table is a fact of the run, as gen_osd.CHAR read at import is."""
+    for r in G.L.read_table(G.CHAR_TSV):
+        if r['field'] == 'form':
+            m = re.search(r'([01]+) = %s' % re.escape(what), r['meaning'])
+            if m:
+                return int(m.group(1), 2)
+    raise PageError('char_cmd.tsv: no form %r' % what)
+
+
+def pack_tile_2bit(pix, tile_w, cell_h):
+    """SRAM bytes of one 2-bit tile (levels 0-3, rows of tile_w). (D CRC against blank-cell
+    pictures; closes OF-OSD-MBITPACK for 24 x 36): a 24 x 36 glyph is
+    four 12 x 18 sub-glyphs (top-left, top-right, bottom-left, bottom-right; 18 words each); a sub-glyph is the bit
+    plane of level bit 0 (9 words) then of level bit 1 (9 words); plane word k holds sub-glyph rows 2k and 2k + 1 as
+    the 24-bit value V = row 2k << 12 | row 2k + 1 (leftmost pixel = most significant bit), stored byte 0 = V bits 7:0,
+    byte 1 = bits 15:8, byte 2 = bits 23:16 (README hypothesis H1R). A 12 x 18 tile is one sub-glyph."""
+    if len(pix) != cell_h or any(len(r) != tile_w for r in pix):
+        raise PageError('tile is not %d x %d' % (tile_w, cell_h))
+    qn = tile_w // SUB_W
+    if tile_w % SUB_W or cell_h != qn * SUB_H or qn not in (1, 2):
+        raise PageError('tile %d x %d is not made of %d x %d sub-glyphs' % (tile_w, cell_h, SUB_W, SUB_H))
+    out = []
+    for qy in range(qn):
+        for qx in range(qn):
+            for k in range(2):
+                for r in range(0, SUB_H, 2):
+                    v = 0
+                    for row in (pix[qy * SUB_H + r], pix[qy * SUB_H + r + 1]):
+                        for lev in row[qx * SUB_W:(qx + 1) * SUB_W]:
+                            v = v << 1 | (lev >> k) & 1
+                    out += [v & 0xFF, v >> 8 & 0xFF, v >> 16]
+    return out
+
+
+SUB_W, SUB_H = 12, 18  # the 2-bit sub-glyph (the 12 x 18 cell)
+TURN_CHUNKS = 8         # 4 sub-glyphs x 2 planes of a 24 x 36 tile
+TURN_XOR = 6            # chunk q * 2 + k turns into (3 - q) * 2 + k = chunk ^ 6
+
+
+def pack_cell_2bit(glyph, cols):
+    """char_cmd.tsv 2-bit character: form 10, glyph index, four palette entries (pixel levels 0-3). Entries 0 and 3
+    share bit 3 (2bit_hi03), 1 and 2 share bit 3 (2bit_hi12)."""
+    c0, c1, c2, c3 = cols
+    if (c0 >> 3) != (c3 >> 3) or (c1 >> 3) != (c2 >> 3) or max(cols) > 15:
+        raise PageError('2-bit colours %s break the shared bit 3 rule' % (cols,))
+    return G.pack_fields(G.CHAR, WORD_BYTES, [
+        ('form', form_code('2-bit glyph')), ('2bit_hi03', c0 >> 3), ('2bit_hi12', c1 >> 3),
+        ('2bit_c3', c3 & 7), ('2bit_c0b2', c0 >> 2 & 1), ('2bit_glyph', glyph), ('2bit_c0lo', c0 & 3),
+        ('2bit_c2', c2 & 7), ('2bit_c1', c1 & 7)])
+
+
+def pack_cell_blank(width, colour):
+    """char_cmd.tsv blank cell: form 00, blank type 0 (plain), width 1-255 pixels, colour 0-63"""
+    return G.pack_fields(G.CHAR, WORD_BYTES, [('form', form_code('blank cell')), ('blank_type', 0), ('blank_width', width),
+                                              ('blank_col', colour)])
+
+
+def corner_profile(size):
+    """the shared corner profile of one size: pixels cut on corner line i (page_hash.md v2, OF-OSD-ROUND)"""
+    return [D.corner_cut(size, i) for i in range(size)]
+
+
+def pack_profiles():
+    """corner profile register bytes: size 8 = 3-bit values two per byte, 16 = 4-bit two per byte (low nibble first),
+    32 = 5-bit one per byte (README "Window corners and blending")"""
+    out = []
+    for size in ROUND_SIZES:
+        # register value = size - 1 - cut (the kept pixels of the corner square - 1)
+        # [membership probes, sizes 8 / 16 / 32] (OF-OSD-ROUND)
+        v = [size - 1 - c for c in corner_profile(size)]
+        if size == 32:
+            out += v
+        else:
+            out += [v[i] | v[i + 1] << 4 for i in range(0, size, 2)]
+    return out
+
+
+def pack_round_word(win):
+    """window_fields.tsv ext round_*: the rounded-corner control byte of window 0 or 5"""
+    if not win['radius']:
+        return 0
+    if win['n'] not in ROUND_WINDOWS or win['radius'] not in ROUND_SIZES:
+        raise PageError('window %d: rounded corners only on windows %s, sizes %s' % (win['n'], ROUND_WINDOWS,
+                                                                                    ROUND_SIZES))
+    if win['x1'] - win['x0'] + 1 < 2 * win['radius'] or win['y1'] - win['y0'] + 1 < 2 * win['radius']:
+        # a size-32 window under 64 lines cuts lines below its corner too
+        # (OF-OSD-ROUND); the width rule is the same (not tested)
+        raise PageError('window %d: rounded window %d x %d under 2 x size %d' % (
+            win['n'], win['x1'] - win['x0'] + 1, win['y1'] - win['y0'] + 1, win['radius']))
+    c = win['corners'].split()
+    b = 1 | ('tl' in c) << 6 | ('bl' in c) << 5 | ('tr' in c) << 4 | ('br' in c) << 3
+    return b | ROUND_SIZES.index(win['radius']) << 1
+
+
+# ---------------------------------------------------------------- zero-run packing
+def zr_pack(data):
+    out, i, n = [], 0, len(data)
+    while i < n:
+        j = i
+        if data[i] == 0:
+            while j < n and data[j] == 0 and j - i < ZR_RUN:
+                j += 1
+            out.append(ZR_RUN + j - i - 1)
+        else:
+            while j < n and j - i < ZR_RUN and not (data[j] == 0 and j + 1 < n and data[j + 1] == 0):
+                j += 1
+            out.append(j - i - 1)
+            out += data[i:j]
+        i = j
+    return out
+
+
+def zr_unpack(packed):
+    """host model of the firmware unpacker (the upload step)"""
+    out, i = [], 0
+    while i < len(packed):
+        c = packed[i]
+        i += 1
+        if c >= ZR_RUN:
+            out += [0] * (c - ZR_RUN + 1)
+        else:
+            out += packed[i:i + c + 1]
+            i += c + 1
+    return out
+
+
+# ---------------------------------------------------------------- page
+def build_page(data, panel, orient, page, tiles, variant=None):
+    """wire data of one page: tiles (index order), cells, row commands, windows, budget"""
+    variant = variant or data['style']['default_variant']
+    lay = D.layout_pages(data, panel, orient, variant, pages=(page,))
+    sc = lay['scenes'][page]
+    cw, ch, scale = lay['mode']
+    keys = sorted(sc.keys, key=D.key_text)
+    index = {k: i for i, k in enumerate(keys)}
+    glyphs = [pack_tile_2bit(tiles[k], cw, ch) for k in keys]
+    rowcmd, cells = [], []
+    for r in sc.rows:
+        rowcmd += G.pack_row_cmd(r['h'], len(r['cells']))
+        for c in r['cells']:
+            cells += pack_cell_blank(c[1], c[2]) if c[0] == 'b' else pack_cell_2bit(index[c[1]], c[2])
+    wins = [(w['n'], G.pack_window_box(w), pack_round_word(w))
+            for w in sc.windows]
+    raw = sum(len(g) for g in glyphs)
+    packed = sum(len(zr_pack(g)) for g in glyphs)
+    map_words = len(sc.rows) + 1 + len(cells) // WORD_BYTES
+    return dict(page=page, mode=lay['mode'], em=lay['em'], pos=lay['pos'][page], glyphs=glyphs, rowcmd=rowcmd,
+                cells=cells, windows=wins, rows=len(sc.rows), ncells=len(cells) // WORD_BYTES, map_words=map_words,
+                sram_words=map_words + raw // WORD_BYTES, flash_raw=raw, flash_zr=packed, scene=sc,
+                palette=[e[0:3] for e in data['palette']])
+
+
+def map_write_us(ncells):
+    """L6 time of one osd_page_digits of @ncells map cells rewritten at run time (slider + number, USER
+    Amendment 5): the call, each cell's code path (lookup + port bytes) and the code lines, driver.tsv digit_row_us"""
+    drv = G.driver_items()
+    return ((drv['digit_call_cycles'] + ncells * drv['digit_cell_cycles']) / CYCLES_PER_US +
+            drv['meas_digits_lines'] * LINE_US)
+
+
+def budget(data, tiles_for):
+    """rows: profile, orientation, page set, mode, em, tiles, SRAM words, flash raw / zero-run bytes"""
+    rows = []
+    for p in data['panels']:
+        for o in D.ORIENTS:
+            for pages in (('info',), ('info', 'picture')):
+                lay = D.layout_pages(data, p, o, data['style']['default_variant'], pages=pages)
+                t = tiles_for(p)
+                zr = sum(len(zr_pack(pack_tile_2bit(t[k], *lay['mode'][:2]))) for k in lay['keys']) if t else -1
+                rows.append((p['name'], o, '+'.join(pages), '%dx%d x%d' % lay['mode'], lay['em'],
+                             len(lay['keys']), lay['sram']['total'], lay['sram']['flash_bytes'], zr))
+    return rows
+
+
+# ---------------------------------------------------------------- code bank 2: the page programs
+PAGES = D.PAGES + D.LIVE_PAGES     # pages of the stream, directory index = page x 4 + orientation / 90
+# sinks of a program section (the firmware player in ip/osd/osd.c takes the same codes); sram_turn = SRAM,
+# each tile turned by 180 degrees while it is written (turn_packed: the 180 page needs no stored turned tile set)
+SINKS = ('sram', 'winctrl', 'winctrl_b0', 'lut', 'regs', 'sram_turn')
+DIR_HEAD = 18                      # map base, font base, origin h, origin v (16 bits each), flags, sections,
+#                                    value table offset, edit table offset (16 bits each, 0 = none), place table
+#                                    record offset (16 bits, place_record: STYLE.md "Position"; a preset change
+#                                    writes only the position registers), digit table offset (16 bits, 0 = none)
+PLACE_VALS = 3                     # origin values per axis of a place record: the nine presets use 3 h x 3 v
+# the tile pool lives in the code banks data['pool_banks'] (D.POOL_BANKS; the DP input variant adds bank 5,
+# osd_design.INPUTS) (AUTO osd bank 3 / bank 4 2026-12-14, docs/banking.md "Bank 3",
+# "Bank 4"): stream offsets from POOL_AT up are pool offsets + POOL_AT, the pool filled bank after bank with whole
+# tiles; bank 2 (directories, programs, tables) stays below POOL_AT. Every section entry names its code bank
+# (STREAM_BANK or a pool bank) and its offset inside that bank's part, so only the bank 2 part and each bank's part
+# are bound to the player's 16-bit offsets, not the stream as a whole (docs/banking.md "Bank 4").
+POOL_AT = D.POOL_AT
+STREAM_BANK = 2                    # code bank of the stream part below POOL_AT (osd_tile_read)
+PART_END = 1 << 16                 # the player's offsets inside one bank part are 16 bits
+
+
+class Stream(list):
+    """the page stream as one offset space: bank 2 bytes, filler up to POOL_AT, the tile pool; low = bytes of bank 2,
+    pool = pool bytes, parts = (bank, stream offset, bytes) of each pool bank in data['pool_banks'] order"""
+    low = 0
+    pool = 0
+    parts = ()
+
+
+def pool_parts(sizes, rooms, pool_banks=D.POOL_BANKS):
+    """place the packed tiles (sizes = bytes of each) bank after bank in pool_banks order (D.POOL_BANKS or the
+    input variant's, data['pool_banks']), a tile never split over two banks (rooms = bytes each bank holds):
+    (parts, bank of each tile); parts = (bank, stream offset, bytes), a bank left empty still gets its part (0
+    bytes, offset = stream end) so the player's tests stay fixed"""
+    parts, banks, at, b = [], [], POOL_AT, 0
+    used = [0] * len(rooms)
+    for n in sizes:
+        while b < len(rooms) and used[b] + n > min(rooms[b], PART_END):
+            b += 1
+        if b == len(rooms):
+            raise PageError('tile pool: %d bytes do not fit the pool banks %s (budget.toml bankN_*, docs/banking.md)'
+                            % (sum(sizes) - sum(used), '/'.join(map(str, pool_banks))))
+        used[b] += n
+        banks.append(pool_banks[b])
+    for bank, n in zip(pool_banks, used):
+        parts.append((bank, at, n))
+        at += n
+    return parts, banks
+
+
+def stream_at(stream, bank, off):
+    """stream offset of a section entry's (bank, offset inside that bank's part)"""
+    return off if bank == STREAM_BANK else {b: at for b, at, _ in stream.parts}[bank] + off
+
+
+def split_pool_secs(secs, banks, wpt):
+    """a pool section whose tiles lie in two banks becomes one section per bank (the next starts wpt SRAM words per
+    tile further on)"""
+    out = []
+    for sink, addr, raw in secs:
+        while isinstance(raw, tuple) and banks[raw[1]] != banks[raw[2] - 1]:
+            k = next(i for i in range(raw[1], raw[2]) if banks[i] != banks[raw[1]])
+            out.append((sink, addr, (raw[0], raw[1], k)))
+            sink, addr, raw = sink, addr + (k - raw[1]) * wpt, (raw[0], k, raw[2])
+        out.append((sink, addr, raw))
+    return out
+
+
+def place_record(places, put):
+    """the place record of one program (osd_page_move): 16-bit offset of a 9-byte preset map (byte =
+    h index << 4 | v index; equal maps stored once), then PLACE_VALS origin h and PLACE_VALS origin v values (16 bits)"""
+    hs, vs = sorted({h for h, _ in places}), sorted({v for _, v in places})
+    if len(hs) > PLACE_VALS or len(vs) > PLACE_VALS:
+        raise PageError('place table: more than %d origin values on one axis' % PLACE_VALS)
+    hs += [hs[-1]] * (PLACE_VALS - len(hs))
+    vs += [vs[-1]] * (PLACE_VALS - len(vs))
+    m = put([hs.index(h) << 4 | vs.index(v) for h, v in places])[0]
+    return put([m >> 8, m & 0xFF] + [b for x in hs + vs for b in (x >> 8, x & 0xFF)])[0]
+# value table (osd_page_value of ip/osd/osd.c): a count byte, then one record per range item: menu row number
+# (title = 0, spec/osd/menu.tsv order), first value, step, value count, cell count, index of the menu value, stream
+# offset of the cells' SRAM words (16 bits each) and of the cells of every value (count x cells x one SRAM word)
+# record fields (name, bytes; 16-bit values high byte first): the offsets are emitted as OSD_PG_VAL_AT_* for the player
+# A number item's record is DRAWN (track > 0, silma-osdnum 2026-12-16: 101 values of a 1 % item do not fit the
+# stream): words = its track cells, then its digit cells (one SRAM word each, logical order); data = its glyph words
+# (GLYPH_DIGITS digit codes, then the slider cell word of every position x filled sub-steps, SLIDER_POS order), and
+# the player composes the cells of a value from them (compose_cells, the model of ip/osd osd_value_cells). span =
+# max - min (the fill position). An index record (track 0: enum rows, hidden rows) keeps a cells block per value.
+VALUE_FIELDS = (('row', 1), ('first', 1), ('step', 1), ('count', 1), ('cells', 1), ('menu', 1), ('words', 2),
+                ('data', 2), ('track', 1), ('span', 1))
+GLYPH_DIGITS = 11                  # digit codes 0..9, then GLYPH_BLANK (a clear blank of one cell)
+GLYPH_BLANK = 10
+SLIDER_POS = 'LMRS'                # slider tile positions (osd_design.slider_tile): left end, middle, right end, single
+# value-edit cells of a drawn record (edit record data): THUMB_HEAD bytes (thumb cells T, fill steps per cell G), then
+# per fill position 0..track x G: the first track cell the thumb covers and the T cell words from there
+THUMB_HEAD = 2
+VALUE_MENU = 0xFF                  # player marker (OSD_PG_VAL_MENU): the shown value is the menu value; > any index
+VALUE_WORD_BYTES = 2               # an SRAM word address in the words block, high byte first
+# section entry: sink, code bank of its bytes (STREAM_BANK or a pool bank), target address, offset inside that bank's
+# part, length (16 bits high byte first): OSD_PG_SEC_AT_*
+SEC_FIELDS = (('sink', 1), ('bank', 1), ('addr', 2), ('off', 2), ('len', 2))
+# edit table (osd_page_edit of ip/osd/osd.c): a count byte, then one record per range item that the page can
+# put into value-edit state: menu row number, stream offset of the section list that enters the state and of the one
+# that leaves it. A section list = a count byte + that many section entries (SEC_FIELDS), played like a program.
+# data: stream offset of the row's cells of every value in value-edit state (the round thumb, USER Amendment 7), the
+# same words and value order as its value record; 0 = the row has none (an enum row). The player writes the cells that
+# differ from the list state's cells after the `on` list played and before the `off` list plays.
+# pon / poff: stream offset of the place record the program uses once the `on` / `off` list played, 0 = the one it
+# has (the short card of a hidden row moves by its own height, card_short; osd_page_move reads it)
+EDIT_FIELDS = (('row', 1), ('on', 2), ('off', 2), ('data', 2), ('pon', 2), ('poff', 2))
+# digit table (live refresh of svc_osd, STYLE.md "Info values"): a count byte, then one record per live row:
+# menu row number, cell count (the row's digit runs back to back, menu.tsv digits column order), stream offset of
+# the cells' SRAM words (16 bits each, run order; reversed in the map at 180 but listed per cell, so the player
+# needs no turn), of the cell word of each digit code and the code count (osd_design span_codes: lib/info_calc 0-9,
+# blank, dash, the same with a dot from DIGIT_DOT, the row's text strip cells from DIGIT_STRIP)
+DIGIT_FIELDS = (('row', 1), ('cells', 1), ('words', 2), ('codes', 2), ('ncodes', 1))
+DIGIT_CODES = 12                   # info_digits codes 0..9, INFO_DIGIT_BLANK 10, INFO_DIGIT_DASH 11
+READ_BYTES = 32                    # packed bytes the player reads from bank 2 per call (its XDATA buffer)
+
+
+def field_at(fields):
+    """{name: byte offset} of a record layout"""
+    at, out = 0, {}
+    for name, n in fields:
+        out[name] = at
+        at += n
+    return out
+
+
+def put_fields(fields, **v):
+    """the bytes of one record, every field given, 16-bit fields high byte first"""
+    out = []
+    for name, n in fields:
+        x = v[name]
+        if not 0 <= x < 1 << 8 * n:
+            raise PageError('field %s = %d does not fit %d bytes' % (name, x, n))
+        out += [x >> 8, x & 0xFF] if n == 2 else [x]
+    return out
+
+
+SEC_BYTES = sum(n for _, n in SEC_FIELDS)
+VALUE_REC = sum(n for _, n in VALUE_FIELDS)
+DIGIT_REC = sum(n for _, n in DIGIT_FIELDS)
+EDIT_REC = sum(n for _, n in EDIT_FIELDS)
+FLAG_BIG, FLAG_DOUBLE = 0x01, 0x02
+
+
+def board_profile(data):
+    """panel profile row of the board's panel: the profile named like the panel TSV of gen_osd (spec/panel/NAME.tsv)"""
+    name = os.path.splitext(os.path.basename(G.PANEL))[0]
+    for p in data['panels']:
+        if p['name'] == name:
+            return p
+    G.die('panel_profiles.tsv has no profile %s (the board panel %s)' % (name, G.PANEL))
+
+
+def spec_number(path, key, col=1):
+    """the value column of a key row of a spec TSV (first column = key)"""
+    for line in open(path):
+        f = line.rstrip('\n').split('\t')
+        if f[0] == key:
+            return int(f[col], 0)
+    G.die('%s: no row %s' % (path, key))
+
+
+def reg_addr(name):
+    """address of a register by its Silma name (spec/chip/rl6492/regs.tsv column name)"""
+    for line in open(os.path.join(ROOT, 'spec', 'chip', 'rl6492', 'regs.tsv')):
+        f = line.split('\t')
+        if len(f) > 4 and f[4] == name:
+            return int(f[2], 16)
+    G.die('regs.tsv: no register %s' % name)
+
+
+def round_word_addr(n):
+    """window_fields.tsv round_word: the window-control word of window n's rounded-corner byte"""
+    for r in G.L.read_table(os.path.join(ROOT, 'spec', 'osd', 'window_fields.tsv')):
+        if r['field'] == 'round_word':
+            m = re.search(r'window %d = (0x[0-9A-Fa-f]+)' % n, r['meaning'])
+            if m:
+                return int(m.group(1), 16)
+    raise PageError('window_fields.tsv: no round word of window %d' % n)
+
+
+REGS_FIRST = 'OSD_ROUND_PROF8'   # first register of the register sink window (OSD_PG_REGS_FIRST)
+
+
+def regs_window():
+    """(first register, bytes) of the register sink: the corner profiles OSD_ROUND_PROF8 .. PROF32 back to back; the
+    player refuses any other register (OSD_PG_REGS_FIRST / OSD_PG_REGS_BYTES)"""
+    first, n = reg_addr(REGS_FIRST), len(pack_profiles())
+    last = reg_addr('OSD_ROUND_PROF32') + ROUND_SIZES[-1] - 1   # size 32: one byte per corner line
+    if first + n - 1 != last or reg_addr('OSD_ROUND_PROF16') != first + ROUND_SIZES[0] // 2:
+        raise PageError('corner profiles are not one register run 0x%04X..0x%04X' % (first, last))
+    return first, n
+
+
+def turn_180(levels):
+    return [row[::-1] for row in levels[::-1]]
+
+
+def bit_rev_table():
+    """256 bytes: entry b = b with its bit order reversed (the firmware's table, code bank 2)"""
+    return [int('{:08b}'.format(b)[::-1], 2) for b in range(256)]
+
+
+def turn_packed(tile, table=None):
+    """host model of the firmware's 180 turn of one packed tile (osd_tile_turn): in the pack_tile_2bit order a 180
+    turn moves the plane chunk (sub-glyph q, plane k) to (3 - q, k) with its bytes in reverse order, each byte
+    bit-reversed (the chunk's bit string reversed). Chunk c pairs with c ^ TURN_XOR. Equals
+    pack_tile_2bit(turn_180(levels)) for a 24 x 36 tile."""
+    table = table or bit_rev_table()
+    cb = len(tile) // TURN_CHUNKS
+    out = list(tile)
+    for c in range(TURN_CHUNKS):
+        d = c ^ TURN_XOR
+        out[d * cb:(d + 1) * cb] = [table[b] for b in reversed(tile[c * cb:(c + 1) * cb])]
+    return out
+
+
+def sram_rows(scene, orient, cell_h, row_max):
+    """rows of the SRAM page (height, cells) for one orientation (page_hash.md v2 'Generator rules'):
+    0: the scene rows, a row taller than the cell split into a cell-high row + a row of its blanks below (a cell
+    in a taller row draws a gap at mid height). 90 / 270 the same rows, and the chip's map remap
+    walks the map as a GRID: every row holds the same count of one-cell words, word c
+    of each row is the panel band c, a row is a panel column as wide as its height. So each row becomes
+    ceil(card width / tile width) words: a tile in the column its left edge is nearest to (snapped to the tile
+    lattice of the card's left edge, at most half a tile off), every other column a blank of one tile width in the
+    colour under the column's middle (a full-cell clear blank draws nothing, a coloured one paints its band,
+ R4); clear spacer rows of that width pad the card's bottom. 180 (software turn): rows and cells reversed, tiles turned, a clear blank in front so each row
+    ends at the card's left edge, a row taller than the cell split into a clear row above + a cell-high row, the
+    bottom card padding as spacer rows on top."""
+    W, H = scene.w, scene.h
+    tw = scene.ctx['tile_w']
+
+    def blanks(width, col=0):
+        return D.gap_blanks(width, col)
+
+    def spacer(h):
+        out = []
+        while h > 0:
+            out.append((min(h, row_max), blanks(W)))
+            h -= row_max
+        return out
+
+    def width(cells):
+        return sum(c[1] if c[0] == 'b' else tw for c in cells)
+
+    rows = []
+    for r in scene.rows:
+        cells = list(r['cells'])
+        if orient == 180:
+            cells = [c if c[0] == 'b' else ('t', ('turned', c[1]), c[2]) for c in cells[::-1]]
+            cells = blanks(W - width(cells)) + cells
+            if r['h'] > cell_h and (r.get('tiles') or any(c[0] == 't' for c in cells)):
+                top = [c if c[0] == 'b' else ('b', tw, 0) for c in cells]
+                rows.append([(r['h'] - cell_h, top), (cell_h, cells)])
+            else:
+                rows.append([(r['h'], cells)])
+        else:
+            if r['h'] < cell_h and any(c[0] == 't' for c in cells):
+                raise PageError('row of %d lines holds a tile of %d' % (r['h'], cell_h))
+            if r['h'] > cell_h and (r.get('tiles') or any(c[0] == 't' for c in cells)):
+                # a 24 x 36 cell in a taller row draws its bottom sub-glyphs from line h / 2, the lines between
+                # in the level-0 colour: the cells get a cell-high row, the rest
+                # of the scene row is a row below: one clear blank when the row's blanks are all clear (a clear blank
+                # draws nothing), else its blanks with the tiles as clear blanks
+                low = [c if c[0] == 'b' else ('b', tw, 0) for c in cells]
+                if all(c[2] == 0 for c in low):
+                    low = [('b', D.BLANK_MIN, 0)]
+                rows.append([(cell_h, cells), (r['h'] - cell_h, low)])
+            else:
+                rows.append([(r['h'], cells)])
+    if orient == 180:
+        return spacer(H - scene.y) + [x for part in rows[::-1] for x in part]
+    flat = [x for part in rows for x in part]
+    if orient in (90, 270):
+        flat += spacer(H - scene.y)
+        if len(flat) > REMAP_ROWS_MAX:
+            raise PageError('%d map rows: the remap row total (0x3A3E, 8 bits) holds %d' % (len(flat), REMAP_ROWS_MAX))
+        return [(h, grid_cells(cells, W, tw)) for h, cells in flat]
+    return flat
+
+
+# the row total of the 90 / 270 remap is one 8-bit register (spec/chip/rl6492/regs.tsv P3A.3E.remap_rows)
+REMAP_ROWS_MAX = 0xFF
+
+
+def grid_cells(cells, W, tw):
+    """one map row of the 90 / 270 grid (sram_rows): ceil(W / tw) one-cell words; a tile goes to the column its left
+    edge is nearest to (and after the previous tile's), a column without a tile is a blank of width tw in the colour
+    of the scene blank under its middle (clear when none). No all-zero word: under the remap a zero word, in any row,
+    moves or drops the words around it [R7, R8, R10]"""
+    ncol = -(-W // tw)
+    out, spans, x, last = [None] * ncol, [], 0, -1
+    for c in cells:
+        if c[0] == 'b':
+            spans.append((x, x + c[1], c[2]))
+            x += c[1]
+            continue
+        col = max((x + tw // 2) // tw, last + 1)
+        if col >= ncol:
+            raise PageError('90 / 270 grid: a tile at x %d falls outside the %d columns' % (x, ncol))
+        out[col], last = c, col
+        x += tw
+    for k in range(ncol):
+        if out[k] is None:
+            mid = k * tw + tw // 2
+            out[k] = ('b', tw, next((col for a, b, col in spans if a <= mid < b), 0))
+    return out
+
+
+def turn_window(win, orient, W, H, tw=None):
+    """viewer box -> panel box of the chip (windows are not turned by the auto rotation, page_hash.md v2). tw (the
+    tile width): at 90 the remap's CCW bands stack from the panel top over ceil(W / tw) tile widths, so the viewer
+    width is that lattice width there [R5]"""
+    if tw and orient == 90:
+        W = -(-W // tw) * tw
+    x0, y0, x1, y1 = win['x0'], win['y0'], win['x1'], win['y1']
+    corners = win['corners'].split()
+    move = {90: dict(tl='bl', tr='tl', br='tr', bl='br'), 270: dict(tl='tr', tr='br', br='bl', bl='tl'),
+            180: dict(tl='br', tr='bl', br='tl', bl='tr')}.get(orient)
+    if orient == 90:
+        x0, y0, x1, y1 = y0, W - 1 - x1, y1, W - 1 - x0
+    elif orient == 270:
+        x0, y0, x1, y1 = H - 1 - y1, x0, H - 1 - y0, x1
+    elif orient == 180:
+        x0, y0, x1, y1 = W - 1 - x1, H - 1 - y1, W - 1 - x0, H - 1 - y0
+    if move:
+        corners = [move[c] for c in corners]
+    return dict(win, x0=x0, y0=y0, x1=x1, y1=y1, corners=' '.join(corners))
+
+
+def page_layout(data, panel, orient, page, pages=None, edit=False):
+    """one page of its page set laid out together (one cell mode and text size for every page of the set, as
+    tools/osd_design.py lays out the set and pins its hashes; osd_design.page_set); edit: the selected row in
+    value-edit state"""
+    lay = D.layout_pages(data, panel, orient, data['style']['default_variant'], pages=pages or D.page_set(page),
+                         edit=edit)
+    return lay, lay['scenes'][page]
+
+
+def page_program(data, panel, orient, page, font):
+    """one orientation of one page: SRAM image (rows | end word | map), font runs of the tile pool (turned at 180 by
+    the player), window records, rounded-corner bytes, corner profiles, palette; bases, origin, flags.
+    font = (glyph index of each key, [(first glyph, pool first, pool end)]) of the page's set (program_stream)."""
+    lay, sc = page_layout(data, panel, orient, page)
+    cw, ch, scale = lay['mode']
+    rows = sram_rows(sc, orient, ch, data['limits']['max_row_height'])
+    turned = orient == 180
+    gidx, runs, pidx = font
+    index = {(('turned', k) if turned else k): i for k, i in gidx.items()}
+    nglyphs = max(gidx.values()) + 1
+    if nglyphs > GLYPH_MAX:
+        raise PageError('%d tiles: more than one glyph bank' % nglyphs)
+    image, map_base = sram_image(rows, index)
+    vals = value_rows(data, page, sc, orient, ch, index, image)
+    digs = digit_rows(data, page, sc, orient, ch, index, image)
+    hides = hide_rows(data, page, sc, orient, ch, index, image)
+    enums = enum_rows(data, page, sc, orient, ch, index, image) + label_records(data, page, sc, orient, ch, index,
+                                                                                image)
+    glyph_base = len(image) // WORD_BYTES
+    wpt = len(pack_tile_2bit([[0] * cw] * ch, cw, ch)) // WORD_BYTES
+    edits = edit_rows(data, panel, page, lay, sc, orient, font, image, vals, glyph_base, wpt)
+    places = [lay['places'][page][p] for p in D.PLACES]
+    cards = card_edit(data, page, lay, sc, orient, places)
+    if {e['row'] for e in edits} & {e['row'] for e in cards}:
+        raise PageError('%s: a hidden row with a value-edit state' % page)
+    edits += cards
+    edits += card_compact(data, page, lay, sc, orient, image, index, places, vals + enums)
+    if orient in (90, 270):
+        # svc_osd refuses the value-edit state and the compact cards at 90 / 270 (their tiles would go up upright
+        # into the font library the build turned once, ip/osd osd_font_turn); only the signal card's two heights
+        # (card_edit, played by svc_osd itself) stay [open spec/osd/README.md "Rotation"]
+        edits = list(cards)
+    if glyph_base + nglyphs * wpt > G.SRAM_WORDS:
+        raise PageError('page does not fit the OSD SRAM')
+    pal = []
+    for e in data['palette'][:16]:
+        pal += list(e[:3])
+    secs = [('lut', 0, pal), ('regs', regs_window()[0], pack_profiles()), ('sram', 0, image),
+            ] + [('sram_turn' if turned else 'sram', glyph_base + g0 * wpt, ('pool', i0, i1)) for g0, i0, i1 in runs]
+    # every window record 0-9 in one section, the page's windows packed and the others zero (enable 0): a page shown
+    # after another one must not keep that page's extra windows (silma_osd_pswitch: info after the
+    # picture page, window 5 left, differed from a fresh info show); the zero runs pack to a byte or two
+    block = [0] * (G.WINDOWS * G.WINDOW_WORDS * WORD_BYTES)
+    rounds = []
+    for w in sc.windows:
+        if not 0 <= w['n'] < G.WINDOWS:
+            raise PageError('window %d outside the %d window records' % (w['n'], G.WINDOWS))
+        tw = turn_window(w, orient, sc.w, sc.h, sc.ctx['tile_w'])
+        at = w['n'] * G.WINDOW_WORDS * WORD_BYTES
+        block[at:at + G.WINDOW_WORDS * WORD_BYTES] = G.pack_window_box(tw)
+        if w['radius']:
+            rounds.append(('winctrl_b0', round_word_addr(w['n']), [pack_round_word(tw)]))
+    secs += [('winctrl', G.WINDOW_BASE, block)] + rounds
+    hx, vy = lay['origin'][page]  # osd_design.place_origin: h in position steps, v in lines, panel frame
+    flags = (FLAG_BIG if (cw, ch) == BIG_CELL else 0) | (FLAG_DOUBLE if scale == 2 else 0)
+    return dict(map_base=map_base, glyph_base=glyph_base, pos_h=hx, pos_v=vy, places=places, flags=flags, secs=secs,
+                nglyphs=nglyphs, mode=lay['mode'], scene=sc, image=image, index=index, values=vals, hides=hides,
+                enums=enums, edits=edits, page=page, digits=digs)
+
+
+def sram_image(rows, index):
+    """SRAM words 0.. of a page: row commands, the end word, then the map (cells); returns (bytes, map base)"""
+    for h, cells in rows:
+        if h < D.ROW_MIN_H or any(c[0] == 'b' and c[1] < D.BLANK_MIN for c in cells):
+            raise PageError('row of %d lines with blanks %s: below ROW_MIN_H / BLANK_MIN'
+                            % (h, [c[1] for c in cells if c[0] == 'b']))
+    image, cells = [], []
+    for h, rc in rows:
+        image += G.pack_row_cmd(h, len(rc))
+        for c in rc:
+            cells += pack_cell_blank(c[1], c[2]) if c[0] == 'b' else pack_cell_2bit(index[c[1]], c[2])
+    image += [G.row_end()] + [0] * (WORD_BYTES - 1)
+    return image + cells, len(rows) + 1
+
+
+def cell_word(sc, orient, cell_h, row_max, index, image, ri, ci):
+    """the SRAM word of cell (ri, ci) of the scene: found by writing a marker tile of the same width into that one
+    cell and comparing the SRAM image (a blank would change the 180 split row's top cells)"""
+    em, sub = sc.ctx['em'], int(sc.ctx['style']['slider_sub'])
+    rows = [dict(x, cells=list(x['cells'])) for x in sc.rows]
+    c = rows[ri]['cells'][ci]
+    if c[0] == 't' and c[1][0] == 'k':
+        other = ('k', c[1][1], (c[1][2] + 1) % (sub + 1), em)
+    else:
+        other = ('d', '1' if c[0] == 't' and c[1][1] == '0' else '0', em)
+    rows[ri]['cells'][ci] = ('t', other, c[2] if c[0] == 't' else sc.ctx['ramps']['value'])
+    mark = copy.copy(sc)
+    mark.rows = rows
+    im = sram_image(sram_rows(mark, orient, cell_h, row_max), index)[0]
+    diff = [w for w in range(len(image) // WORD_BYTES)
+            if im[w * WORD_BYTES:(w + 1) * WORD_BYTES] != image[w * WORD_BYTES:(w + 1) * WORD_BYTES]]
+    if len(im) != len(image) or len(diff) != 1:
+        raise PageError('cell %d of row %d is not one SRAM word' % (ci, ri))
+    return diff[0]
+
+
+def glyph_count(data):
+    """glyph words of a drawn record: the digit codes, then (slider_sub + 1) per SLIDER_POS position"""
+    return GLYPH_DIGITS + len(SLIDER_POS) * (int(data['style']['slider_sub']) + 1)
+
+
+def glyph_words(sc, label, index, turned):
+    """the glyph words of drawn record `label` (VALUE_FIELDS): digit codes 0-9 and blank in the digit colours, then
+    the slider cell of every SLIDER_POS position x filled sub-steps in the track colours (a blank where the track
+    has no such position)"""
+    meta, ctx = sc.live[label]['meta'], sc.ctx
+    em, tw, sub = ctx['em'], ctx['tile_w'], int(ctx['style']['slider_sub'])
+    key = (lambda k: ('turned', k)) if turned else (lambda k: k)
+    out = [pack_cell_2bit(index[key(('d', d, em))], meta['digit_ramp']) for d in D.DIGITS]
+    out.append(pack_cell_blank(tw, 0))
+    for p in SLIDER_POS:
+        for a in range(sub + 1):
+            k = key(('k', p, a, em))
+            out.append(pack_cell_2bit(index[k], meta['slider_ramp']) if k in index else pack_cell_blank(tw, 0))
+    return out
+
+
+def compose_cells(rec, glyphs, idx, sub, thumb=None, grid=None):
+    """the cell words of value index idx of drawn record rec (VALUE_FIELDS names), the player's rule (ip/osd
+    osd_value_cells): track cell i shows position L / M / R (S for one cell) at clamp(q - sub i, 0, sub) filled
+    sub-steps, q = the fill position of the value on a grid of `grid` steps per cell (default sub); the digits are
+    right-aligned with leading blanks; thumb (the edit record's thumb table, bytes): fill and thumb on its grid, its
+    T cell words from its first cell"""
+    k = idx * rec['step']
+    n, nd = rec['track'], rec['cells'] - rec['track']
+    g = thumb[1] if thumb else (grid or sub)
+    qe = D.fill_pos(k, n * g, rec['span'])
+    q = qe * (sub // g)
+    out = []
+    for i in range(n):
+        p = 3 if n == 1 else (0 if i == 0 else (2 if i == n - 1 else 1))
+        a = max(0, min(sub, q - sub * i))
+        out.append(glyphs[GLYPH_DIGITS + p * (sub + 1) + a])
+    v, digs = rec['first'] + k, []
+    for j in range(nd):
+        digs.insert(0, glyphs[v % 10] if j == 0 or v else glyphs[GLYPH_BLANK])
+        v //= 10
+    out += digs
+    if thumb:
+        t = thumb[0]
+        at = THUMB_HEAD + qe * (1 + t * WORD_BYTES)
+        first = thumb[at]
+        for j in range(t):
+            out[first + j] = list(thumb[at + 1 + j * WORD_BYTES:at + 1 + (j + 1) * WORD_BYTES])
+    return out
+
+
+def value_rows(data, page, sc, orient, cell_h, index, image):
+    """range items of the page (USER Amendment 5, sliders): DRAWN records (VALUE_FIELDS): per item the SRAM word of
+    each track and digit cell (cell_word) and its glyph words; the player composes a value's cells (compose_cells).
+    Proven here for every value: the composed cells written into the menu page's image give the image of the scene
+    at that value (osd_design.value_change() cells written in), so the player writes a cell only where the old and
+    the new value differ, which are exactly the cells value_change() lists (host test test_value_table)."""
+    out = []
+    row_max = data['limits']['max_row_height']
+    sub = int(sc.ctx['style']['slider_sub'])
+    for num, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)):
+        label = r['label']
+        if label not in sc.live or (page, label) not in data['values']:
+            continue
+        lo, hi, step = data['values'][(page, label)]
+        values = list(range(lo, hi + 1, step))
+        live = sc.live[label]
+        cells = live['slider'] + live['digits']
+        words = [cell_word(sc, orient, cell_h, row_max, index, image, ri, ci) for ri, ci in cells]
+        glyphs = glyph_words(sc, label, index, orient == 180)
+        default = values.index(int(r['value']))
+        rec = dict(first=lo, step=step, cells=len(words), track=len(live['slider']), span=hi - lo)
+        for x in (num, lo, hi, step, len(values), max(words) >> 8, len(words), hi - lo):
+            if not 0 <= x <= 255:
+                raise PageError('value table of %r: %d does not fit a byte' % (label, x))
+        if rec['track'] * sub > 255 or 2 * (hi - lo) * rec['track'] * sub + (hi - lo) > 0xFFFF:
+            raise PageError('%r: a track of %d cells over %d: the player fill position is 8 / 16 bits' %
+                            (label, rec['track'], hi - lo))
+        if len(values) >= VALUE_MENU or not rec['track'] or len(set(words)) != len(words):
+            raise PageError('%r: %d values (the player marks the menu value with %d), %d track cells' %
+                            (label, len(values), VALUE_MENU, rec['track']))
+        nw = len(image) // WORD_BYTES
+        if value_scene(sc, label, values[default]).rows != sc.rows:
+            raise PageError('the menu value of %r does not give the page' % label)  # the player starts there
+        for i, v in enumerate(values):
+            im = sram_image(sram_rows(value_scene(sc, label, v), orient, cell_h, row_max), index)[0]
+            got = list(image)
+            for w, c in zip(words, compose_cells(rec, glyphs, i, sub)):
+                got[w * WORD_BYTES:(w + 1) * WORD_BYTES] = c
+            if len(im) != len(image) or got != im:
+                bad = [w for w in range(nw) if got[w * WORD_BYTES:(w + 1) * WORD_BYTES] !=
+                       im[w * WORD_BYTES:(w + 1) * WORD_BYTES]] if len(im) == len(image) else 'size'
+                raise PageError('%r = %d: the drawn cells differ from the page at words %s' % (label, v, bad))
+        out.append(dict(row=num, label=label, lo=lo, step=step, values=values, default=default, words=words,
+                        glyphs=glyphs, rec=rec))
+    return out
+
+
+def digit_rows(data, page, sc, orient, cell_h, index, image):
+    """live rows of the page (STYLE.md "Info values"): per row the SRAM word of each span cell (found by writing a
+    marker tile into that one cell and comparing the SRAM image), the cell word of every code (osd_design span_codes;
+    blank = clear blank of one cell width), the span size and each run's strip codes (first, count). The refresh
+    rewrites only these words (map writes, no tile upload)."""
+    out = []
+    if page not in D.LIVE_PAGES:  # the menu set's pages keep their program (no dash tile, no refresh)
+        return out
+    row_max = data['limits']['max_row_height']
+    tw, em = sc.ctx['tile_w'], sc.ctx['em']
+    turned = orient == 180
+    for num, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)):
+        cells = sc.live.get(r['label'], {}).get('digits', [])
+        if r['vkind'] != 'live' or not cells:
+            continue
+        try:
+            words = [cell_word(sc, orient, cell_h, row_max, index, image, ri, ci) for ri, ci in cells]
+        except PageError:
+            raise PageError('%r: a digit cell is not one SRAM word' % r['label'])
+        ramp = sc.rows[cells[0][0]]['cells'][cells[0][1]][2] if sc.rows[cells[0][0]]['cells'][cells[0][1]][0] == 't' \
+            else next(sc.rows[a]['cells'][b][2] for a, b in cells if sc.rows[a]['cells'][b][0] == 't')
+        codes = [pack_cell_blank(tw, 0) if k is None else pack_cell_2bit(index[('turned', k) if turned else k], ramp)
+                 for k in D.span_codes(sc.ctx, r, em)]
+        if len(words) != D.span_size(sc.ctx, r, em) or len(codes) > 255 or num > 255 or len(words) > 255:
+            raise PageError('digit table of %r does not fit its record' % r['label'])
+        strips, at = [], D.DIGIT_STRIP
+        runs = D.live_runs(r)
+        for i in range(len(runs)):
+            strips.append((at, D.strip_form(sc.ctx, runs, i, em)[1]))
+            at += strips[-1][1]
+        out.append(dict(row=num, label=r['label'], words=words, codes=codes, strips=strips))
+    return out
+
+
+# live rows a setting hides: every cell of the row becomes a clear blank by one value record (index OSD_PG_ROW_OFF /
+# OSD_PG_ROW_ON), the span cells (digits and text strips) by the digit path, so the ON record never writes the example
+# value over a composed span; the card then shrinks to the rows left by window and place writes (card_short)
+# [map and window writes, the row stays in the program; AUTO osd delay row blank 2026-12-14; USER
+# Amendment 13 two card heights]
+HIDE_ROWS = (('signal', 'Scaler delay'),)
+
+
+def hide_scene(sc, label, digits_blank=False):
+    """the scene with the live row @label hidden (rows copied, rest shared): its text and blank cells become clear
+    blanks of their width (colour 0: the short card's window ends above the row, card_short, so no cell of it may
+    paint the card colour); digits_blank also blanks its digit cells (clear blanks, as the digit path writes them
+    while the row is off) - the page a viewer sees, for mockups and the emulator check"""
+    tw = sc.ctx['tile_w']
+    digits = set(sc.live.get(label, {}).get('digits', []))
+    if not digits:
+        raise PageError('%r: a hidden row without digit cells' % label)
+    cur = copy.copy(sc)
+    cur.rows = [dict(x, cells=list(x['cells'])) for x in sc.rows]
+    for ri in sorted({a for a, _ in digits}):
+        cells = cur.rows[ri]['cells']
+        for ci, c in enumerate(cells):
+            if (ri, ci) not in digits:
+                cells[ci] = ('b', tw if c[0] == 't' else c[1], 0)
+            elif digits_blank:
+                cells[ci] = ('b', tw, 0, ('digits', label))
+    return cur
+
+
+def card_short(data, lay, page, orient):
+    """the card of @page without its rows of HIDE_ROWS (USER Amendment 13: one card height per shown row count,
+    picked by the setting), None for a page without one. The hidden rows must be the card's last rows, so every row
+    above keeps its offset from the origin; the windows end the hidden rows' height higher (the bottom padding
+    stays) and the short card is placed by its own height at the same presets (STYLE.md "Position", Amendment 12
+    centring). Returns dict: scene = the short card alone (rows above the hidden ones, its height and windows: the
+    page a viewer sees, mockups), wins = its windows over the full map (viewer frame), places = [(h, v)] of the
+    origin of the full map per preset (D.PLACES order), pos = viewer corner of the short card at the page's preset.
+    [window and position writes, no tile or map upload]"""
+    sc = lay['scenes'][page]
+    labels = [lb for pg, lb in HIDE_ROWS if pg == page]
+    if not labels:
+        return None
+    hid = sorted({ri for lb in labels for ri, _ in sc.live[lb]['digits']})
+    if hid != list(range(hid[0], len(sc.rows))):
+        raise PageError('%s: the hidden rows are not the last rows of the card' % page)
+    top = sum(r['h'] for r in sc.rows[:hid[0]])
+    cut = sum(r['h'] for r in sc.rows[hid[0]:])
+    wins = []
+    for w in sc.windows:
+        if w['y0'] >= top:
+            raise PageError('%s: window %d lies inside the hidden rows' % (page, w['n']))
+        wins.append(dict(w, y1=w['y1'] - cut) if w['y1'] >= top else w)
+    if any(w['y1'] - w['y0'] + 1 < 2 * w['radius'] for w in wins):
+        raise PageError('%s: the short card is lower than its rounded corners' % page)
+    short = copy.copy(sc)
+    short.rows, short.h, short.windows = sc.rows[:hid[0]], sc.h - cut, wins
+    places, pos = box_places(data, lay, sc, orient, 0, short.h, lay['place'][page])
+    return dict(scene=short, wins=wins, places=places, pos=pos)
+
+
+def box_places(data, lay, sc, orient, top, height, place):
+    """origins of the full map of scene @sc that put its box of rows @top .. @top + @height - 1 (the whole width) at
+    every preset (D.PLACES order, card_short and card_compact): (places [(h, v)], viewer corner of the box at
+    preset @place)"""
+    scale, (vw, vh), step = lay['mode'][2], lay['viewer'], data['position_step']
+    # where the short card's box lies inside the turned full map: the origin is that much before the short place
+    box = turn_window(dict(x0=0, y0=top, x1=sc.w - 1, y1=top + height - 1, corners=''), orient, sc.w, sc.h,
+                      sc.ctx['tile_w'])
+    dx, dy = box['x0'] * scale, box['y0'] * scale
+    w, h = sc.w * scale, height * scale
+    places, at = [], {}
+    for p in D.PLACES:
+        _hx, py = D.place_origin(p, orient, w, h, vw, vh, lay['margin'], step)  # LayoutError: the card does not fit
+        # the full map's h origin in steps: rounded down like place_origin, up when the short card would eat the
+        # left margin (at 90 / 270 the hidden rows are not a whole step: the card sits up to a step off centre)
+        px = D.view_to_panel(orient, *D.place_view(p, w, h, vw, vh, lay['margin']), w, h, vw, vh)[0]
+        hx = (px - dx) // step
+        if hx * step + dx < lay['margin'] <= px:
+            hx += 1
+        # at 180 / 270 the hidden rows lie before the short card: at a preset on that edge the full map would start
+        # before the panel; the origin stops at 0 and the card sits that much more than the margin from the edge
+        # [origin registers hold no negative value]
+        hx, v = max(hx, 0), max(py - dy, 0)
+        places.append((hx, v))
+        at[p] = (hx * step + dx, v + dy)
+    pw, ph = (h, w) if orient in (90, 270) else (w, h)
+    x, y = at[place]
+    return places, D.panel_to_view(orient, x, y, pw, ph, vw, vh)
+
+
+def card_edit(data, page, lay, sc, orient, places):
+    """the edit record of the page's hidden row (card_short): `on` = the short card's windows and place, `off` =
+    the full card's (the program as built); played by osd_page_edit, the row's cells by its value record"""
+    short = card_short(data, lay, page, orient)
+    if not short:
+        return []
+    menu = D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)
+    row = min(n for n, r in enumerate(menu) if (page, r['label']) in HIDE_ROWS)
+    lists = {}
+    for key, ws, other in (('on', short['wins'], sc.windows), ('off', sc.windows, short['wins'])):
+        lists[key] = []
+        for w, o in zip(ws, other):
+            if w == o:
+                continue
+            tw = turn_window(w, orient, sc.w, sc.h, sc.ctx['tile_w'])
+            lists[key].append(('winctrl', G.WINDOW_BASE + G.WINDOW_WORDS * w['n'],
+                               G.pack_window_box(tw)))
+            if w['radius']:
+                lists[key].append(('winctrl_b0', round_word_addr(w['n']), [pack_round_word(tw)]))
+    if row > 255 or not lists['on']:
+        raise PageError('%s: no card height record' % page)
+    return [dict(row=row, on=lists['on'], off=lists['off'], words=[], cells=[], tiles=0, scene=short['scene'],
+                 places_on=short['places'], places_off=places)]
+
+
+PILL_WINDOW = 5                    # osd_design layout: the window of the selected row's pill
+COMPACT_ROW = 0x80                 # OSD_PG_ROW_COMPACT: edit record row = menu row | this = the row's compact card
+
+
+def is_spacer(row):
+    """a spacer row of osd_design PageScene.spacer (one clear blank cell)"""
+    return row['cells'] == [('b', D.BLANK_MIN, 0)]
+
+
+def compact_scene(sc, label):
+    """the compact card of picture item @label (USER Amendment 15): the scene with every row but the item's own
+    rows clear blanks (map writes, no tile upload), the windows cut to the item's rows + the card padding split
+    evenly above and below (Amendment 12: one row, no title ink to balance), the selected row's pill on the item's
+    value-edit pill box (STYLE.md "Edit cue": the value part, for a slider its track) and every other window off.
+    Returns (scene, top, height): scene = the full map with the card's windows (the page a viewer sees), top /
+    height = the card's box in viewer rows. [window and map writes only]"""
+    item = sc.items[label]
+    r0, r1 = item['rows']
+    lead = 0
+    while is_spacer(sc.rows[lead]):
+        lead += 1
+    trail = len(sc.rows)
+    while is_spacer(sc.rows[trail - 1]):
+        trail -= 1
+    pad = sum(r['h'] for r in sc.rows[:lead]) + sum(r['h'] for r in sc.rows[trail:])
+    rtop = sum(r['h'] for r in sc.rows[:r0])
+    rh = sum(r['h'] for r in sc.rows[r0:r1])
+    # Amendment 12 / STYLE.md "Vertical metrics": the card is centred on the optical line of the item (the cap
+    # middle of its first row; of a stacked slider item, half a row lower), not on the row cells
+    # STYLE.md "Quick card" (USER U9): as high as the quick card, so both cards have one box at the quick place
+    height = max(rh + pad, sc.ctx.get('quick_h', 0))
+    top = rtop + sc.ctx['mid'] + (rh - sc.rows[r0]['h']) // 2 - height // 2
+    if top < 0 or top + height > sc.h:
+        raise PageError('%r: the compact card does not lie inside the card' % label)
+    tw = sc.ctx['tile_w']
+    cur = copy.copy(sc)
+    # a blanked row keeps the SRAM shape of its tile row (sram_rows splits it at 180 like the list page)
+    cur.rows = [x if r0 <= ri < r1 else dict(x, cells=[('b', tw if c[0] == 't' else c[1], 0) for c in x['cells']],
+                                             tiles=any(c[0] == 't' for c in x['cells']))
+                for ri, x in enumerate(sc.rows)]
+    wins = []
+    for w in sc.windows:
+        if w['n'] == PILL_WINDOW:
+            x0, y0, x1, y1 = item['cue']
+            wins.append(dict(w, x0=x0, y0=y0, x1=x1, y1=y1, radius=item['radius']))
+        elif w['y0'] <= rtop and w['y1'] >= rtop + rh - 1:
+            # a window of the whole card keeps its distance to the card edges
+            wins.append(dict(w, y0=w['y0'] + top, y1=w['y1'] - (sc.h - top - height)))
+        else:
+            wins.append(dict(w, off=True))
+    if any(not w.get('off') and w['y1'] - w['y0'] + 1 < 2 * w['radius'] for w in wins):
+        raise PageError('%r: the compact card is lower than its rounded corners' % label)
+    cur.windows = wins
+    return cur, top, height
+
+
+def card_compact(data, page, lay, sc, orient, image, index, places, vals):
+    """compact records of the page's picture items (menu.tsv picture = yes, USER Amendment 15): edit record row =
+    menu row | COMPACT_ROW, `on` = the other rows' SRAM words as clear blanks + the windows of compact_scene, `off`
+    = the list page's words and windows; pon = the origins of the card's box per preset (box_places; the service
+    picks the quick-card preset), poff = the program's. No cells (data 0): the row keeps its list cells, so the
+    value records go on working; the other rows' value cells come back at their shown value after `off`
+    (ip/osd osd_page_step, values_back)."""
+    out = []
+    row_max = data['limits']['max_row_height']
+    cell_h = lay['mode'][1]
+    own = {}
+    for v in vals:
+        own[v['row']] = set(v['words'])
+    for num, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)):
+        if r.get('picture') != 'yes' or r['label'] not in sc.items:
+            continue
+        if num >= COMPACT_ROW // 2:
+            raise PageError('%r: menu row %d does not fit a compact record' % (r['label'], num))
+        cur, top, height = compact_scene(sc, r['label'])
+        im = sram_image(sram_rows(cur, orient, cell_h, row_max), index)[0]
+        if len(im) != len(image):
+            raise PageError('the compact card of %r changes the SRAM page size' % r['label'])
+        words = [w for w in range(len(image) // WORD_BYTES)
+                 if im[w * WORD_BYTES:(w + 1) * WORD_BYTES] != image[w * WORD_BYTES:(w + 1) * WORD_BYTES]]
+        if set(words) & own.get(num, set()):
+            raise PageError('the compact card of %r rewrites its own value cells' % r['label'])
+        runs, i = [], 0
+        while i < len(words):
+            e = i
+            while e + 1 < len(words) and words[e + 1] == words[e] + 1:
+                e += 1
+            runs.append((words[i], words[e] + 1))
+            i = e + 1
+        # `off` = the whole list page image: the same bytes as the program's own section, stored once (the bank 2
+        # stream room); the range items' shown values go back after it (ip/osd values_back)
+        lists = {'on': [('sram', a, im[a * WORD_BYTES:b * WORD_BYTES]) for a, b in runs], 'off': [('sram', 0, image)]}
+        for w, o in zip(cur.windows, sc.windows):
+            if w == o:
+                continue
+            for key, x in (('on', w), ('off', o)):
+                tw = turn_window(x, orient, sc.w, sc.h, sc.ctx['tile_w'])
+                rec = G.pack_window_box(tw)
+                lists[key].append(('winctrl', G.WINDOW_BASE + G.WINDOW_WORDS * x['n'],
+                                   [0] * len(rec) if x.get('off') else rec))
+                if x['radius'] and not x.get('off'):
+                    lists[key].append(('winctrl_b0', round_word_addr(x['n']), [pack_round_word(tw)]))
+        pon, pos = box_places(data, lay, sc, orient, top, height, data['style']['quick_position'])
+        out.append(dict(row=num | COMPACT_ROW, label=r['label'], on=lists['on'], off=lists['off'], words=words,
+                        cells=[], tiles=0, scene=cur, box=(top, height), pos=pos, places_on=pon,
+                        places_off=places))
+    return out
+
+
+def hide_rows(data, page, sc, orient, cell_h, index, image):
+    """value records of the rows of HIDE_ROWS on the page: value 0 = every text cell of the row a blank of its width
+    in the row's blank colour, value 1 = the page as built (the menu value). Built by diff like value_rows()."""
+    out = []
+    row_max = data['limits']['max_row_height']
+    for num, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)):
+        if (page, r['label']) not in HIDE_ROWS:
+            continue
+        cur = hide_scene(sc, r['label'])
+        im = sram_image(sram_rows(cur, orient, cell_h, row_max), index)[0]
+        if len(im) != len(image):
+            raise PageError('hiding %r changes the SRAM page size' % r['label'])
+        words = [w for w in range(len(image) // WORD_BYTES)
+                 if im[w * WORD_BYTES:(w + 1) * WORD_BYTES] != image[w * WORD_BYTES:(w + 1) * WORD_BYTES]]
+        if orient == 180:
+            words.reverse()  # like value_rows: the turned page holds the cells in reverse order
+        if not words or num > 255 or max(words) >> 8 > 255:
+            raise PageError('hide record of %r does not fit' % r['label'])
+        cells = [[b for w in words for b in x[w * WORD_BYTES:(w + 1) * WORD_BYTES]] for x in (im, image)]
+        out.append(dict(row=num, label=r['label'], lo=0, step=1, values=[0, 1], default=1, words=words, cells=cells))
+    return out
+
+
+# enum rows a live page shows from the published input (spec/osd/info_fields.tsv polarity): one value record per row,
+# value i = choice i of the menu.tsv choices column (every choice's tiles stay loaded, osd_design.place_value), the
+# value after the last choice = a dash at the right end (no measured timing, like the digit runs). A choice narrower
+# than the built one leaves blanks of the tile width at its left [map writes, no tile upload]
+ENUM_ROWS = (('details', 'Polarity'), ('system', 'Panel ID'), ('picture', 'Colour'))
+# setting rows among them (a value the menu changes, never unknown): no dash value
+ENUM_SETTINGS = (('picture', 'Colour'),)
+# rows an input variant (osd_design.INPUTS) adds to both: the DP build's info / details Input name the shown input,
+# never a dash, and its picture / Input is the input select (Auto | HDMI | USB-C, a setting the menu changes; spec/osd/
+# README.md "Input rows in DP builds")
+INPUT_ENUM_ROWS = {'dp': (('info', 'Input'), ('picture', 'Input'), ('details', 'Input'))}
+
+
+def enum_rows_of(data):
+    """ENUM_ROWS of the data's input variant"""
+    return ENUM_ROWS + INPUT_ENUM_ROWS.get(data.get('inputs'), ())
+
+
+def enum_settings_of(data):
+    """ENUM_SETTINGS of the data's input variant"""
+    return ENUM_SETTINGS + INPUT_ENUM_ROWS.get(data.get('inputs'), ())
+
+
+# rows whose label is a choice (osd_design.label_choices: a live line's choices column), per input variant, with the C
+# name part of the row's value record: the DP signal card's label names the shown input, HDMI | USB-C in the order of
+# OSD_PG_INPUT_* (spec/osd/README.md "Input rows in DP builds"); the one-input header names it OSD_PG_ROW_ABSENT
+INPUT_LABEL_ROWS = {'dp': {('signal', 'HDMI'): 'SIGNAL_INPUT'}}
+
+
+def label_rows_of(data, page):
+    """[(row number, row, C name part)] of the label choice rows of @page; the spec and INPUT_LABEL_ROWS must agree"""
+    mine = INPUT_LABEL_ROWS.get(data.get('inputs'), {})
+    out = []
+    for num, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)):
+        if not D.label_choices(r):
+            continue
+        if (page, r['label']) not in mine:
+            raise PageError('%s / %r: label choices without an INPUT_LABEL_ROWS name' % (page, r['label']))
+        if D.label_choices(r) != ['HDMI', 'USB-C']:
+            raise PageError('%s / %r label choices %r: the input names need HDMI|USB-C' % (page, r['label'],
+                                                                                         D.label_choices(r)))
+        out.append((num, r, mine[(page, r['label'])]))
+    return out
+
+
+def label_scene(sc, label, choice):
+    """the scene with the label @label showing the form @choice (rows copied, rest shared): the built label's tiles
+    and the clear blanks after them (osd_design.place_label) become the form's tiles from the label's left edge, the
+    cells left over clear blanks of the tile width"""
+    tw, em = sc.ctx['tile_w'], sc.ctx['em']
+    cur = copy.copy(sc)
+    cur.rows = [dict(x, cells=list(x['cells'])) for x in sc.rows]
+    seen = 0
+    for x in cur.rows:
+        cells = x['cells']
+        at = [ci for ci, c in enumerate(cells) if c[0] == 't' and c[1][0] == 's' and c[1][1] == label and
+              c[1][2] == em and c[1][3] == 'left']
+        if not at:
+            continue
+        while at[-1] + 1 < len(cells) and cells[at[-1] + 1] == ('b', tw, 0):
+            at.append(at[-1] + 1)  # the clear blanks after the label up to the widest form (place_label)
+        seen += 1
+        ramp = cells[at[0]][2]
+        new = [('t', k, ramp) for k in sorted((k for k in sc.keys if k[0] == 's' and k[1] == choice and k[2] == em and
+                                               k[3] == 'left'), key=lambda k: k[4])]
+        if len(new) > len(at) or not new:
+            raise PageError('label %r: form %r needs %d cells, the built label has %d' % (label, choice, len(new),
+                                                                                      len(at)))
+        new += [('b', tw, 0)] * (len(at) - len(new))
+        for ci, c in zip(at, new):
+            cells[ci] = c
+    if seen != 1:
+        raise PageError('the label %r is on the page %d times, not once' % (label, seen))
+    return cur
+
+
+def label_records(data, page, sc, orient, cell_h, index, image):
+    """value records of the label choice rows of the page (value i = form i, label_rows_of); built by diff like
+    enum_rows()"""
+    out = []
+    row_max = data['limits']['max_row_height']
+    for num, r, _name in label_rows_of(data, page):
+        forms = D.label_choices(r)
+        imgs = []
+        for f in forms:
+            im = sram_image(sram_rows(label_scene(sc, r['label'], f), orient, cell_h, row_max), index)[0]
+            if len(im) != len(image):
+                raise PageError('a label form of %r changes the SRAM page size' % r['label'])
+            imgs.append(im)
+        words = [w for w in range(len(image) // WORD_BYTES) if any(im[w * WORD_BYTES:(w + 1) * WORD_BYTES] !=
+                                                                    image[w * WORD_BYTES:(w + 1) * WORD_BYTES]
+                                                                    for im in imgs)]
+        if orient == 180:
+            words.reverse()  # like value_rows: the turned page holds the cells in reverse order
+        default = forms.index(r['label'])
+        if imgs[default] != image or not words or num > 255 or max(words) >> 8 > 255:
+            raise PageError('label record of %r does not fit' % r['label'])
+        cells = [[b for w in words for b in im[w * WORD_BYTES:(w + 1) * WORD_BYTES]] for im in imgs]
+        out.append(dict(row=num, label=r['label'], lo=0, step=1, values=list(range(len(forms))), default=default,
+                        words=words, cells=cells, choices=forms, label_form=True))
+    return out
+
+
+def enum_scene(sc, label, value, choice):
+    """the scene with enum row @label showing @choice (None = the dash) in place of the built @value (rows copied,
+    rest shared): the built value's tiles become the choice's tiles right-aligned, the cells left over blanks of the
+    tile width in the row's blank colour"""
+    tw, em = sc.ctx['tile_w'], sc.ctx['em']
+    cur = copy.copy(sc)
+    cur.rows = [dict(x, cells=list(x['cells'])) for x in sc.rows]
+    seen = 0
+    for x in cur.rows:
+        cells = x['cells']
+        at = [ci for ci, c in enumerate(cells) if c[0] == 't' and c[1][0] == 's' and
+              c[1][1] in D.choice_parts(sc.ctx, label, value, em) and c[1][2] == em]
+        if not at:
+            continue
+        while at[0] > 0 and cells[at[0] - 1] == ('b', tw, 0):
+            at.insert(0, at[0] - 1)  # the clear blanks before the value (osd_design.place_value pads to the widest)
+        seen += 1
+        ramp = next(cells[ci][2] for ci in at if cells[ci][0] == 't')
+        colour = next(c[2] for c in cells if c[0] == 'b')
+        if choice is None:
+            new = [('t', ('d', D.DIGIT_DASH, em), ramp)]
+        else:
+            new = [('t', k, ramp) for t in D.choice_parts(sc.ctx, label, choice, em)
+                   for k in sorted((k for k in sc.keys if k[0] == 's' and k[1] == t and k[2] == em and k[3] == 'right'),
+                                   key=lambda k: k[4])]
+        if len(new) > len(at) or not new:
+            raise PageError('%r: choice %r needs %d cells, the built value has %d' % (label, choice, len(new), len(at)))
+        new = [('b', tw, colour)] * (len(at) - len(new)) + new
+        for ci, c in zip(at, new):
+            cells[ci] = c
+    if not seen:
+        raise PageError('%r: the built value %r is not on the page' % (label, value))
+    return cur
+
+
+def enum_rows(data, page, sc, orient, cell_h, index, image):
+    """value records of the rows of ENUM_ROWS on the page (value i = choice i, the last = the dash); built by diff
+    like value_rows()"""
+    out = []
+    row_max = data['limits']['max_row_height']
+    for num, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)):
+        if (page, r['label']) not in enum_rows_of(data):
+            continue
+        choices = [c for c in r['choices'].split('|') if c] + ([] if (page, r['label']) in enum_settings_of(data)
+                                                               else [None])
+        imgs = []
+        for c in choices:
+            im = sram_image(sram_rows(enum_scene(sc, r['label'], r['value'], c), orient, cell_h, row_max), index)[0]
+            if len(im) != len(image):
+                raise PageError('a choice of %r changes the SRAM page size' % r['label'])
+            imgs.append(im)
+        nw = len(image) // WORD_BYTES
+        words = [w for w in range(nw) if any(im[w * WORD_BYTES:(w + 1) * WORD_BYTES] !=
+                                             image[w * WORD_BYTES:(w + 1) * WORD_BYTES] for im in imgs)]
+        if orient == 180:
+            words.reverse()  # like value_rows: the turned page holds the cells in reverse order
+        default = choices.index(r['value'])
+        if imgs[default] != image or not words or num > 255 or max(words) >> 8 > 255:
+            raise PageError('enum record of %r does not fit' % r['label'])
+        cells = [[b for w in words for b in im[w * WORD_BYTES:(w + 1) * WORD_BYTES]] for im in imgs]
+        out.append(dict(row=num, label=r['label'], lo=0, step=1, values=list(range(len(choices))), default=default,
+                        words=words, cells=cells, choices=choices))
+    return out
+
+
+def compact_default(data):
+    """1 when the OSD page's "Picture edit" setting is Compact by default (menu.tsv, tools/gen_keys.py COMPACT_ITEM)"""
+    row = [r for r in D.load_menu(data['menu_path'], 'osd', D.RELEASE_VERSION) if r['label'] == 'Picture edit']
+    if len(row) != 1 or row[0]['value'] not in ('Compact', 'Full'):
+        raise PageError('menu.tsv: no osd row "Picture edit" with the value Compact or Full')
+    return int(row[0]['value'] == 'Compact')
+
+
+def enum_row_name(page, label):
+    """C name part <PAGE>_<LABEL> of an enum row"""
+    return '%s_%s' % (page.upper(), re.sub(r'[^A-Z0-9]+', '_', label.upper()).strip('_'))
+
+
+def input_name_defs(data):
+    """the input rows of the other input variants as OSD_PG_ROW_ABSENT (code tests them as constants: svc/
+    svc_osd_live.c, svc/svc_osd.c), and in a variant with the info / details Input rows the choice index of each
+    input name (both rows have the same choices HDMI | USB-C; svc/svc_input.c checks them against SVC_INPUT_*)"""
+    mine = enum_rows_of(data)
+    out = ['#define %-33s 0xFFu /* a row of another input variant only */' % 'OSD_PG_ROW_ABSENT']
+    seen = []
+    for rows in INPUT_ENUM_ROWS.values():
+        for page, label in rows:
+            name = enum_row_name(page, label)
+            if (page, label) not in mine and name not in seen:
+                seen.append(name)
+                out.append('#define OSD_PG_ROW_%-22s OSD_PG_ROW_ABSENT' % name)
+    mine_labels = INPUT_LABEL_ROWS.get(data.get('inputs'), {})
+    for rows in INPUT_LABEL_ROWS.values():
+        for (page, label), name in rows.items():
+            if name in seen:
+                continue
+            seen.append(name)
+            if (page, label) in mine_labels:
+                num = [n for n, r, _ in label_rows_of(data, page) if r['label'] == label]
+                if len(num) != 1:
+                    raise PageError('%s / %r: no label choice row in the menu' % (page, label))
+                out.append('#define OSD_PG_ROW_%-22s %du' % (name, num[0]))
+            else:
+                out.append('#define OSD_PG_ROW_%-22s OSD_PG_ROW_ABSENT' % name)
+    names = [(p, lb) for p, lb in mine if lb == 'Input' and p in ('info', 'details')]
+    if names:
+        sets = set()
+        for page, label in names:
+            r = [x for x in D.load_menu(data['menu_path'], page, D.RELEASE_VERSION) if x['label'] == label]
+            sets.add(tuple(c for c in r[0]['choices'].split('|') if c))
+        if sets != {('HDMI', 'USB-C')}:
+            raise PageError('info / details Input choices %r: the input names need HDMI|USB-C' % sorted(sets))
+        out += ['#define %-33s %du' % (n, v) for n, v in (('OSD_PG_INPUT_HDMI', 0), ('OSD_PG_INPUT_USB_C', 1))]
+    return out
+
+
+def enum_names(data):
+    """C names of the ENUM_ROWS rows: OSD_PG_ROW_<PAGE>_<LABEL> and, for the polarity row, the value of each sign
+    bit and of the dash (menu.tsv choice order H+ V+ | H+ V- | H- V+ | H- V-); input_name_defs after them"""
+    out = []
+    for page, label in enum_rows_of(data):
+        for num, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)):
+            if r['label'] != label:
+                continue
+            out.append('#define OSD_PG_ROW_%-22s %du' % (enum_row_name(page, label), num))
+            choices = [c for c in r['choices'].split('|') if c]
+            if label == 'Polarity':
+                if choices != ['H+ V+', 'H+ V-', 'H- V+', 'H- V-']:
+                    raise PageError('Polarity choices %r: the sign bits need H+ V+|H+ V-|H- V+|H- V-' % choices)
+                out += ['#define %-33s %du' % (n, v) for n, v in (('OSD_PG_POL_H_NEG', 2), ('OSD_PG_POL_V_NEG', 1),
+                                                                   ('OSD_PG_POL_DASH', len(choices)))]
+    return '\n'.join(out + input_name_defs(data))
+
+
+def live_fit(name, span, runs):
+    """the widest composed live row fits its span: every run at its full digit cells plus its strip cells
+    (svc/svc_osd_live.c row_align has no cut; a row that does not fit fails the build here)"""
+    need = sum(n + ns for n, ns in runs)
+    if need > span:
+        raise PageError('live row %s: %d digit and strip cells need more than its span of %d' % (name, need, span))
+
+
+def live_names(data, progs):
+    """C names of the live rows (menu row number, span cells) and of each digit run (cell count, first strip code,
+    strip cells), per live page: OSD_PG_ROW_<PAGE>_<LABEL>, OSD_PG_SPAN_<PAGE>_<LABEL>, OSD_PG_SLOTS_/STRIP_/NSTRIP_
+    <PAGE>_<LABEL>_<run> (spec/osd/menu.tsv label + digits column; strips of the board's tiles, the same in every
+    orientation or the build fails)"""
+    out = []
+    for page in D.LIVE_PAGES:
+        span = {}
+        for p in progs:
+            for g in p['digits'] if p['page'] == page else ():
+                got = (len(g['words']), g['strips'])
+                if span.setdefault(g['label'], got) != got:
+                    raise PageError('%s %r: span differs between orientations' % (page, g['label']))
+        for num, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)):
+            if r['vkind'] != 'live':
+                continue
+            name = '%s_%s' % (page.upper(), re.sub(r'[^A-Z0-9]+', '_', r['label'].upper()).strip('_'))
+            out.append('#define OSD_PG_ROW_%-22s %du' % (name, num))
+            out.append('#define OSD_PG_SPAN_%-21s %du' % (name, span[r['label']][0]))
+            live_fit(name, span[r['label']][0], [(int(n), span[r['label']][1][i][1])
+                                                 for i, n in enumerate(r['digits'].split('|'))])
+            for i, n in enumerate(r['digits'].split('|')):
+                run = '%s_%d' % (name, i)
+                out.append('#define OSD_PG_SLOTS_%-20s %du' % (run, int(n)))
+                out.append('#define OSD_PG_STRIP_%-20s %du' % (run, span[r['label']][1][i][0]))
+                out.append('#define OSD_PG_NSTRIP_%-19s %du' % (run, span[r['label']][1][i][1]))
+    return '\n'.join(out)
+
+
+def digit_table(digs, put):
+    """the digit table of one program (DIGIT_REC records); put() places a block in the stream"""
+    t = [len(digs)]
+    for g in digs:
+        wo = put([b for w in g['words'] for b in (w >> 8, w & 0xFF)])[0]
+        co = put([b for c in g['codes'] for b in c])[0]
+        t += put_fields(DIGIT_FIELDS, row=g['row'], cells=len(g['words']), words=wo, codes=co, ncodes=len(g['codes']))
+    return put(t)[0]
+
+
+def value_table(vals, put):
+    """the value table of one program (VALUE_REC records); put() places a block in the stream, returns its offset"""
+    t = [len(vals)]
+    for v in vals:
+        wo = put([b for w in v['words'] for b in (w >> 8, w & 0xFF)])[0]
+        drawn = v.get('rec')
+        co = put([b for c in (v['glyphs'] if drawn else v['cells']) for b in c])[0]
+        t += put_fields(VALUE_FIELDS, row=v['row'], first=v['lo'], step=v['step'], count=len(v['values']),
+                        cells=len(v['words']), menu=v['default'], words=wo, data=co,
+                        track=drawn['track'] if drawn else 0, span=drawn['span'] if drawn else 0)
+    return put(t)[0]
+
+
+def value_scene(sc, label, v):
+    """the scene with the cells of osd_design.value_change(sc, label, v) written in (rows copied, rest shared)"""
+    cur = copy.copy(sc)
+    cur.rows = [dict(r, cells=list(r['cells'])) for r in sc.rows]
+    for ri, ci, cell in D.value_change(sc, label, v):
+        cur.rows[ri]['cells'][ci] = cell
+    return cur
+
+
+def sec_max(progs):
+    """most sections of one program or one edit section list (the directory holds that many entries)"""
+    lists = [p['secs'] for p in progs] + [e[k] for p in progs for e in p['edits'] for k in ('on', 'off')]
+    return max(len(x) for x in lists)
+
+
+def pad_rows(rows, like, tw):
+    """rows of the value-edit page with the cell count of every row of the list page `like`: a shorter row gets its
+    blanks, widest first, split into BLANK_MIN-pixel blanks of the same colour (the same pixels, spec/osd/page_hash.md
+    v2; BLANK_MIN = the narrowest blank drawn as its width), the rest as clear blanks after its
+    end (tw = tile width), so
+    every map cell keeps its SRAM word in both states and the value tables of value_rows() serve both"""
+    if [h for h, _ in rows] != [h for h, _ in like]:
+        raise PageError('the value-edit page has other map rows than the list page')
+
+    def row_w(cells):
+        return sum(c[1] if c[0] == 'b' else tw for c in cells)
+
+    wmax = max(row_w(cs) for _h, cs in like)
+    out = []
+    for (h, cells), (_, ref) in zip(rows, like):
+        cells = list(cells)
+        need = len(ref) - len(cells)
+        if need < 0:
+            raise PageError('a value-edit row has %d cells more than the list row' % -need)
+        plan = {}
+        for k in sorted((i for i, c in enumerate(cells) if c[0] == 'b'), key=lambda i: -cells[i][1]):
+            plan[k] = min(need, cells[k][1] // D.BLANK_MIN - 1) if need > 0 else 0
+            need -= max(plan[k], 0)
+        for k in sorted((k for k in plan if plan[k] > 0), reverse=True):
+            b, n = cells[k], plan[k]
+            cells[k:k + 1] = [('b', b[1] - n * D.BLANK_MIN, b[2])] + [('b', D.BLANK_MIN, b[2])] * n
+        # the rest: clear blanks after the row end, inside the widest row (a clear blank there draws nothing,
+        # 6 / 12 px of colour 0 after the row = no cell)
+        if need and row_w(cells) + need * D.BLANK_MIN > wmax:
+            raise PageError('a value-edit row of %d cells has no room for %d more blanks' % (len(cells), need))
+        cells += [('b', D.BLANK_MIN, 0)] * need
+        out.append((h, cells))
+    return out
+
+
+def tile_secs(slots, pidx, keys, glyph_base, wpt, sink):
+    """sections that write the tiles of `keys` into their glyph slots: one section per run of slots whose pool tiles
+    follow each other in the pool"""
+    order = sorted(keys, key=lambda k: slots[k])
+    secs, i = [], 0
+    while i < len(order):
+        e = i
+        while e + 1 < len(order) and slots[order[e + 1]] == slots[order[e]] + 1 and \
+                pidx[order[e + 1]] == pidx[order[e]] + 1:
+            e += 1
+        secs.append((sink, glyph_base + slots[order[i]] * wpt, ('pool', pidx[order[i]], pidx[order[e]] + 1)))
+        i = e + 1
+    return secs
+
+
+def edit_slots(gidx, pidx, list_keys, edit_keys, cap=None):
+    """glyph slots of the value-edit state (edit_rows): (slots, new, replaced). slots = glyph slot of every key (list
+    keys keep theirs, an edit-only key gets the slot of its tile), new = one edit-only key per tile the `on` list
+    uploads, replaced = one list key per slot `on` overwrote, which the `off` list uploads back. Edit-only tiles beyond
+    the list slots the edit page frees (the thumb tiles) take slots after the list page's last glyph, at most cap
+    slots in all (the OSD memory headroom, osd_design.page_tiles). Checked both ways: after `on` every edit key finds
+    its own tile in its slot, after `off` every list key finds its own again."""
+    # equal tiles share one glyph (tile_pool): a slot is free only when no key the edit page keeps uses it, and a
+    # new key whose tile is already loaded uses that glyph
+    kept = {pidx[k]: gidx[k] for k in edit_keys & list_keys}
+    free = sorted({gidx[k] for k in list_keys - edit_keys} - set(kept.values()))
+    need = sorted({pidx[k] for k in edit_keys - list_keys} - set(kept))  # pool order: neighbours share a section
+    top = max(gidx.values()) + 1
+    free += list(range(top, top + max(0, len(need) - len(free))))
+    if cap is not None and free and free[-1] >= cap:
+        raise PageError('value-edit page: %d new tiles need glyph slot %d, the OSD memory holds %d' %
+                        (len(need), free[-1], cap))
+    at = dict(kept)
+    at.update(zip(need, free))
+    slots = dict(gidx)
+    for k in edit_keys - list_keys:
+        slots[k] = at[pidx[k]]
+    new = sorted({k for k in edit_keys - list_keys if pidx[k] in need}, key=lambda k: pidx[k])
+    new = [k for i, k in enumerate(new) if i == 0 or pidx[k] != pidx[new[i - 1]]]  # one key per new tile
+    back = {g: p for p, g in ((pidx[k], gidx[k]) for k in list_keys)}
+    # `on` overwrites only the first len(need) free slots (the zip above); a free slot past them keeps its list
+    # tile through the edit state, so `off` uploads only the overwritten ones back (fewer steps, same picture)
+    used = set(free[:len(need)])
+    replaced = [k for k in sorted(list_keys - edit_keys, key=lambda k: gidx[k])
+                if gidx[k] in used and back[gidx[k]] == pidx[k]]
+    replaced = [k for i, k in enumerate(replaced) if i == 0 or gidx[k] != gidx[replaced[i - 1]]]
+    shown = dict(back)  # glyph slot -> pool tile after the state change: every edit key must find its own tile
+    shown.update((slots[k], pidx[k]) for k in new)
+    if any(shown.get(slots[k]) != pidx[k] for k in edit_keys):
+        raise PageError('value-edit page: a glyph slot holds another tile than the key that uses it')
+    shown.update((gidx[k], pidx[k]) for k in replaced)  # after `off`: the list page's tiles again
+    if any(shown.get(gidx[k]) != pidx[k] for k in list_keys):
+        raise PageError('value-edit page: after leaving it a list key finds another tile in its glyph slot')
+    return slots, new, replaced
+
+
+def thumb_table(sce, mine, img, own, orient, ch, row_max, sc, cw, index):
+    """the value-edit cells of drawn record `mine` (THUMB_HEAD): per fill position of the thumb grid (style.tsv
+    slider_thumb_sub) the first track cell of the T cells that differ from the composed cells, and their words; T =
+    the most such cells of one position. Proven for every value: the composed cells with the table give the edit
+    page at that value (the same image check as value_rows), and nothing outside the record's cells changes."""
+    rec, label = mine['rec'], mine['label']
+    sub, g = int(sce.ctx['style']['slider_sub']), int(sce.ctx['style']['slider_thumb_sub'])
+    n, nw = rec['track'], len(img) // WORD_BYTES
+    wants, track, spans = [], {}, {}
+    for i, v in enumerate(mine['values']):
+        im = sram_image(pad_rows(sram_rows(value_scene(sce, label, v), orient, ch, row_max),
+                                 sram_rows(sc, orient, ch, row_max), cw), index)[0]
+        if any(im[w * WORD_BYTES:(w + 1) * WORD_BYTES] != img[w * WORD_BYTES:(w + 1) * WORD_BYTES]
+               for w in range(nw) if w not in own):
+            raise PageError('a value of %r in value-edit state changes cells outside its value cells' % label)
+        want = [im[w * WORD_BYTES:(w + 1) * WORD_BYTES] for w in mine['words']]
+        base = compose_cells(rec, mine['glyphs'], i, sub, grid=g)
+        diff = [k for k in range(len(want)) if want[k] != base[k]]
+        if any(k >= n for k in diff):
+            raise PageError('%r: value-edit state changes a digit cell (only the track may differ)' % label)
+        qe = D.fill_pos(i * rec['step'], n * g, rec['span'])
+        if track.setdefault(qe, want[:n]) != want[:n]:
+            raise PageError('%r: two values of one fill position show other track cells' % label)
+        if diff:
+            spans[qe] = (min(diff), max(diff))
+        wants.append(want)
+    t = max([b - a + 1 for a, b in spans.values()] + [1])
+    table = [t, g]
+    for qe in range(n * g + 1):
+        # a position no value reaches (a coarse value step) is never read by the player: track cells 0..t-1 of the
+        # empty track stand there
+        first = min(spans[qe][0], n - t) if qe in spans else 0
+        cells = track[qe][first:first + t] if qe in track else [pack_cell_blank(sce.ctx['tile_w'], 0)] * t
+        table += [first] + [b for c in cells for b in c]
+    for i, v in enumerate(mine['values']):
+        if compose_cells(rec, mine['glyphs'], i, sub, table) != wants[i]:
+            raise PageError('%r = %d: the composed value-edit cells differ from the edit page' % (label, v))
+    return table
+
+
+def edit_rows(data, panel, page, lay, sc, orient, font, image, vals, glyph_base, wpt):
+    """value-edit state of the page's selected range item (tools/osd_design.py layout_pages(edit=True)): two section
+    lists, `on` enters the state, `off` returns to the list page. Built by diff like value_rows: the edit layout's
+    tiles that the list page does not load (the other hint line, scene.alt_keys) go into glyph slots of list tiles
+    the edit page does not use (the list hint line); edit-only tiles beyond those (the thumb) take slots after the list
+    page's glyphs within style.tsv sram_headroom_words (osd_design.page_tiles counts both states alike); then the SRAM words that differ (label cells
+    of the row, hint row), then the windows that differ (the pill). The edit map is padded to the list map's cell
+    count (pad_rows), the changed words may not touch a value table's words: a value shown stays shown."""
+    lay_e, sce = page_layout(data, panel, orient, page, edit=True)
+    if not sce.ctx['edit']:
+        return []  # the board's key set never enters value-edit state (spec/keys/hints.tsv '-')
+    if lay_e['mode'] != lay['mode'] or lay_e['pos'][page] != lay['pos'][page] or (sce.w, sce.h) != (sc.w, sc.h):
+        raise PageError('the value-edit page has another cell mode, origin or card size than the list page')
+    menu = D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)
+    sel = [n for n, r in enumerate(menu) if r['state'] == 'selected' and r['label'] in sc.live]
+    if not sel:
+        return []
+    gidx, _runs, pidx = font
+    words_max = int(data['style']['sram_words']) - int(data['style']['sram_headroom_words'])
+    slots, new, replaced = edit_slots(gidx, pidx, sc.keys, sce.keys, (words_max - glyph_base) // wpt)
+    turned = orient == 180
+    index = {(('turned', k) if turned else k): g for k, g in slots.items() if k in sce.keys}
+    cw, ch, _scale = lay['mode']
+    row_max = data['limits']['max_row_height']
+    rows = pad_rows(sram_rows(sce, orient, ch, row_max), sram_rows(sc, orient, ch, row_max), cw)
+    img = sram_image(rows, index)[0]
+    if len(img) != len(image):
+        raise PageError('the value-edit page has another SRAM size than the list page')
+    nw = len(image) // WORD_BYTES
+    words = [w for w in range(nw) if img[w * WORD_BYTES:(w + 1) * WORD_BYTES] !=
+             image[w * WORD_BYTES:(w + 1) * WORD_BYTES]]
+    # the edited row's own value cells (thumb tiles) are written by the player from the edit cells of the value it
+    # shows (EDIT_FIELDS data), never by the section lists: the lists hold one value, the page may show another
+    mine = next((v for v in vals if v['row'] == sel[0]), None)
+    own = set(mine['words']) if mine else set()
+    words = [w for w in words if w not in own]
+    if set(words) & {w for v in vals for w in v['words']}:
+        raise PageError('the value-edit page rewrites the cells of a range value')
+    cells = thumb_table(sce, mine, img, own, orient, ch, row_max, sc, cw, index) if mine else []
+    runs, i = [], 0
+    while i < len(words):
+        e = i
+        while e + 1 < len(words) and words[e + 1] == words[e] + 1:
+            e += 1
+        runs.append((words[i], words[e] + 1))
+        i = e + 1
+    sink = 'sram_turn' if turned else 'sram'
+    out = dict(on=tile_secs(slots, pidx, new, glyph_base, wpt, sink), off=tile_secs(gidx, pidx, replaced, glyph_base,
+                                                                                        wpt, sink))
+    for key, im in (('on', img), ('off', image)):
+        out[key] += [('sram', a, im[a * WORD_BYTES:b * WORD_BYTES]) for a, b in runs]
+    wl = {w['n']: turn_window(w, orient, sc.w, sc.h, sc.ctx['tile_w']) for w in sc.windows}
+    we = {w['n']: turn_window(w, orient, sce.w, sce.h, sce.ctx['tile_w']) for w in sce.windows}
+    if set(wl) != set(we):
+        raise PageError('the value-edit page has other windows than the list page')
+    for n in sorted(wl):
+        for key, w in (('on', we[n]), ('off', wl[n])):
+            if we[n] != wl[n]:
+                out[key].append(('winctrl', G.WINDOW_BASE + G.WINDOW_WORDS * n,
+                                 G.pack_window_box(w)))
+            if w['radius'] and pack_round_word(we[n]) != pack_round_word(wl[n]):
+                out[key].append(('winctrl_b0', round_word_addr(n), [pack_round_word(w)]))
+    if sel[0] > 255:
+        raise PageError('edit table: row %d does not fit a byte' % sel[0])
+    return [dict(row=sel[0], on=out['on'], off=out['off'], words=words, image=img, index=index, scene=sce,
+                 tiles=len(new), cells=cells)]
+
+
+def gray_rank(mask):
+    """position of mask in the reflected Gray code order (neighbours differ in one set: fewer font runs)"""
+    n, r = mask, 0
+    while n:
+        r ^= n
+        n >>= 1
+    return r
+
+
+def nruns(idx):
+    """runs of consecutive numbers in the sorted list idx"""
+    return sum(1 for i, v in enumerate(idx) if i == 0 or v != idx[i - 1] + 1)
+
+
+def tile_pool(data, panel, tiles, pages):
+    """the tiles of every page set, each distinct tile once (no stored 180 sets, landscape and
+    portrait sets share their equal tiles). Sets = (page, orientation 0 / 90 / 270); 180 plays the 0 set turned.
+    The other hint line's tiles of a set (scene.alt_keys, value-edit state) are in the pool too, outside the set's
+    runs. Returns pool (packed tiles), {(page, orient): (glyph index of each key, runs, pool index of each key and
+    alt key)}."""
+    sets, alts, packed = [], [], {}
+    for page in pages:
+        for o in (0, 90, 270):
+            lay, sc = page_layout(data, panel, o, page)
+            cw, ch = lay['mode'][:2]
+            ks = sorted(sc.keys, key=D.key_text)
+            for k in ks + sorted(sc.alt_keys, key=D.key_text):
+                packed[(page, o, k)] = tuple(pack_tile_2bit(tiles[k], cw, ch))
+            sets.append(((page, o), ks))
+            alts.append(((page, o), sorted(sc.alt_keys, key=D.key_text)))
+    member = {}
+    for si, ((page, o), ks) in enumerate(sets):
+        for k in ks:
+            member.setdefault(packed[(page, o, k)], 0)
+            member[packed[(page, o, k)]] |= 1 << si
+    for (page, o), ks in alts:  # the other hint line's tiles: in flash only, uploaded on a state change (edit_rows)
+        for k in ks:
+            member.setdefault(packed[(page, o, k)], 0)
+    order = sorted(member, key=lambda t: (gray_rank(member[t]), t))
+    # the other hint line's tiles have no set (mask 0, gray rank 0): they sort before every set tile, so they never
+    # split a set's run; checked: each set has the runs it has in the order without them
+    plain = [t for t in order if member[t]]
+    for si in range(len(sets)):
+        if nruns([i for i, t in enumerate(order) if member[t] >> si & 1]) != \
+                nruns([i for i, t in enumerate(plain) if member[t] >> si & 1]):
+            raise PageError('the value-edit tiles split the font runs of set %r' % (sets[si][0],))
+    pool = [list(t) for t in order]
+    font = {}
+    for si, ((page, o), ks) in enumerate(sets):
+        mine = [i for i, t in enumerate(order) if member[t] >> si & 1]
+        glyph = {order[i]: g for g, i in enumerate(mine)}
+        runs, g = [], 0
+        while g < len(mine):
+            e = g
+            while e + 1 < len(mine) and mine[e + 1] == mine[e] + 1:
+                e += 1
+            runs.append((g, mine[g], mine[e] + 1))
+            g = e + 1
+        pos = {t: i for i, t in enumerate(order)}
+        allk = ks + dict(alts)[(page, o)]
+        font[(page, o)] = ({k: glyph[packed[(page, o, k)]] for k in ks}, runs,
+                           {k: pos[packed[(page, o, k)]] for k in allk})
+    l0 = page_layout(data, panel, 0, pages[0])[1].keys
+    l180 = page_layout(data, panel, 180, pages[0])[1].keys
+    if set(l0) != set(l180):
+        raise PageError('the 180 page loads other tiles than the 0 page: the run-time turn needs the same set')
+    for page in pages:
+        font[(page, 180)] = font[(page, 0)]
+    return pool, font
+
+
+def program_stream(data, pages=PAGES):
+    """the page stream (Stream): in bank 2 one directory per page x orientation (index = page x 4 + orientation / 90),
+    then the other zero-run sections and tables (equal blocks stored once); from POOL_AT the bank 3 tile pool (each
+    distinct tile once, packed tile by tile so a run of tiles is a valid zero-run stream)"""
+    panel = board_profile(data)
+    f = TILE_FILE % (panel['name'], data['style']['default_variant'])
+    if not os.path.exists(f):
+        G.die('no tile file %s for the board panel (make the tiles with tools/osd_design.py)' % f)
+    tiles = D.read_tile_file(f)
+    pool, font = tile_pool(data, panel, tiles, pages)
+    progs = [page_program(data, panel, o, page, font[(page, o)]) for page in pages for o in D.ORIENTS]
+    packed = [zr_pack(t) for t in pool]
+    parts, banks = pool_parts([len(t) for t in packed], D.pool_rooms(banks=data['pool_banks']), data['pool_banks'])
+    part_at = {bank: at for bank, at, _ in parts}
+    wpt = len(pool[0]) // WORD_BYTES if pool else 1
+    for p in progs:
+        p['secs'] = split_pool_secs(p['secs'], banks, wpt)
+        for e in p['edits']:
+            e['on'], e['off'] = split_pool_secs(e['on'], banks, wpt), split_pool_secs(e['off'], banks, wpt)
+    nsec = sec_max(progs)
+    dir_bytes = DIR_HEAD + SEC_BYTES * nsec
+    off0 = dir_bytes * len(progs)
+    body, pooled, pool_at = [], [], [POOL_AT]
+    for t in packed:
+        pooled += t
+        pool_at.append(POOL_AT + len(pooled))
+    where, dirs = {}, []
+
+    def put(raw):
+        """bytes into the body, each equal block once; (offset, length)"""
+        key = tuple(raw)
+        if key not in where:
+            where[key] = (off0 + len(body), len(raw))
+            body.extend(raw)
+        return where[key]
+
+    for p in progs:
+        d = []
+        for v in (p['map_base'], p['glyph_base'], p['pos_h'], p['pos_v']):
+            d += [v >> 8, v & 0xFF]
+        d += [p['flags'], len(p['secs'])]
+        vt = value_table(p['values'] + p['hides'] + p['enums'], put) if p['values'] + p['hides'] + p['enums'] else 0
+        d += [vt >> 8, vt & 0xFF]
+
+        def entries(secs):
+            out = []
+            for sink, addr, raw in secs:
+                if isinstance(raw, tuple):
+                    bank = banks[raw[1]]
+                    off, n = pool_at[raw[1]] - part_at[bank], pool_at[raw[2]] - pool_at[raw[1]]
+                else:
+                    bank, (off, n) = STREAM_BANK, put(zr_pack(raw))
+                out += put_fields(SEC_FIELDS, sink=SINKS.index(sink), bank=bank, addr=addr, off=off, len=n)
+            return out
+
+        et = 0
+        if p['edits']:
+            t = [len(p['edits'])]
+            for e in p['edits']:
+                on = put([len(e['on'])] + entries(e['on']))[0]
+                off = put([len(e['off'])] + entries(e['off']))[0]
+                data_at = put(list(e['cells']))[0] if e['cells'] else 0
+                pon, poff = (place_record(e[k], put) if e.get(k) else 0 for k in ('places_on', 'places_off'))
+                t += put_fields(EDIT_FIELDS, row=e['row'], on=on, off=off, data=data_at, pon=pon, poff=poff)
+            et = put(t)[0]
+        pt = place_record(p['places'], put)
+        dt = digit_table(p['digits'], put) if p['digits'] else 0
+        d += [et >> 8, et & 0xFF, pt >> 8, pt & 0xFF, dt >> 8, dt & 0xFF] + entries(p['secs'])
+        dirs += d + [0] * (dir_bytes - len(d))
+    if len(dirs) + len(body) > POOL_AT:
+        raise PageError('bank 2 part of the stream: %d bytes above POOL_AT' % (len(dirs) + len(body) - POOL_AT))
+    st = Stream(dirs + body + [0xFF] * (POOL_AT - len(dirs) - len(body)) + pooled)
+    st.low, st.pool = len(dirs) + len(body), len(pooled)
+    st.parts = parts
+    return st, progs, dir_bytes, len(pool)
+
+
+def gen_tile_files(data, orient):
+    stream, progs, dir_bytes, npool = program_stream(data)
+    cw, ch, scale = progs[0]['mode']
+    qp = [p for p in progs if p['page'] == 'quick'] if 'quick' in PAGES else []
+    if not qp or len(qp[0]['values']) != 1:
+        raise PageError('the quick page must hold exactly one range item')
+    qv = qp[0]['values'][0]
+    tile_bytes = len(pack_tile_2bit([[0] * cw] * ch, cw, ch))
+    step_out = G.driver_items()['page_step_bytes']   # driver.tsv: L6 step time measured in emu2 + flash fetches
+    nsec = sec_max(progs)
+    if DIR_HEAD + SEC_BYTES * nsec > dir_bytes or max(VALUE_REC, EDIT_REC, DIGIT_REC) > READ_BYTES:
+        raise PageError('directory or value record larger than the player reads')
+    first, nregs = regs_window()
+    # unpacked bytes of the smallest program: a pool run is whole tiles, every other section its own bytes
+    least = min(sum((raw[2] - raw[1]) * tile_bytes if isinstance(raw, tuple) else len(raw) for _s, _a, raw in p['secs'])
+                for p in progs)
+    if tile_bytes > 255:
+        raise PageError('tile of %d bytes: the turn buffer counter of ip/osd/osd.c is 8 bits' % tile_bytes)
+    vcells = max([len(v['words']) for p in progs for v in p['values'] + p['hides'] + p['enums']] + [0])
+    vrows = max(len(p['values'] + p['hides'] + p['enums']) for p in progs)
+    if vcells * (2 * WORD_BYTES + VALUE_WORD_BYTES) + glyph_count(data) * WORD_BYTES > tile_bytes:
+        raise PageError('a value change of %d cells and the glyph words: more than the tile buffer of the player '
+                        'holds' % vcells)
+    tcells = max([e['cells'][0] for p in progs for e in p['edits'] if e['cells']] + [1])
+    if THUMB_HEAD + 1 + tcells * WORD_BYTES > READ_BYTES:
+        raise PageError('a thumb position of %d cells: more than the player reads at once' % tcells)
+    h = """/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Generated by tools/gen_osd_page.py --tiles from spec/osd/ (style.tsv, tiles_%(pn)s_%(var)s.txt) for the board
+ * panel profile %(pn)s, pages %(page)s, orientations 0 / 90 / 180 / 270; do not edit (make osd).
+ * Code bank 2 = the OSD data bank (docs/banking.md "Bank 2"): read only through osd_tile_read; the tile
+ * pool is in code bank 3 (ip/osd/osd_pool.c, docs/banking.md "Bank 3"), read only through osd_pool_read.
+ *
+ * The stream holds one page program per page and orientation (index = page x OSD_PG_ORIENTS +
+ * orientation / 90): a directory of
+ * OSD_PG_DIR_BYTES at index x OSD_PG_DIR_BYTES (map base, font base, origin h in position steps,
+ * origin v in lines: 16 bits each, high byte first; flags; section count), then the sections
+ * (sink, code bank, target address, offset in that bank's part, length; OSD_PG_SEC_BYTES each). A section is a
+ * zero-run stream that the player of ip/osd/osd.c unpacks into its sink. 90 / 270 use the chip's
+ * auto rotation of the map plane (map padded to the card box), 180 is laid out by this generator
+ * (spec/osd/page_hash.md v2 generator rules) and plays the tiles of the 0 page through the sink
+ * SRAM_TURN, which turns each tile while it is written (osd_tile_turn). The tile pool holds each
+ * distinct tile of all pages and orientations once.
+ */
+#ifndef SILMA_IP_OSD_OSD_TILES_H
+#define SILMA_IP_OSD_OSD_TILES_H
+
+#include "port/compiler.h"
+
+/* page programs in the stream: pages x orientations */
+#define OSD_PG_PAGES         %(np)du
+#define OSD_PG_ORIENTS       4u
+%(pnames)s
+#define OSD_PG_DIR_BYTES     %(db)du
+#define OSD_PG_DIR_HEAD      %(dh)du
+#define OSD_PG_SEC_BYTES     %(sb)du
+#define OSD_PG_SEC_MAX       %(smax)du /* most sections of one program */
+/* section entry byte offsets [gen_osd_page.py SEC_FIELDS] */
+%(secat)s
+/* packed bytes read from code bank 2 per call: the player's buffer [READ_BYTES] */
+#define OSD_PG_READ_BYTES    %(rb)du
+/*
+ * the only registers the register sink writes: corner profiles OSD_ROUND_PROF8 .. PROF32 of
+ * spec/chip/rl6492/regs.tsv, back to back [regs_window]. The power-on values
+ * equal the generator bytes and a first byte poked to 0 changes the D CRC
+ */
+#define OSD_PG_REGS_FIRST    %(rfn)s_REG /* chip_fields.h */
+#define OSD_PG_REGS_BYTES    %(rn)du
+/* directory byte offsets [gen_osd_page.py program_stream] */
+#define OSD_PG_AT_MAP_BASE   0u
+#define OSD_PG_AT_FONT_BASE  2u
+#define OSD_PG_AT_POS_H      4u
+#define OSD_PG_AT_POS_V      6u
+#define OSD_PG_AT_FLAGS      8u
+#define OSD_PG_AT_NSEC       9u
+#define OSD_PG_AT_VALUES     10u
+#define OSD_PG_AT_EDITS      12u
+#define OSD_PG_AT_PLACES     14u
+#define OSD_PG_AT_DIGITS     16u
+/*
+ * place record at OSD_PG_AT_PLACES (OSD_PG_PLACE_REC bytes): stream offset of a map of OSD_PG_PLACES
+ * bytes (one per preset of spec/osd/STYLE.md "Position": h index << 4 | v index), then OSD_PG_PLACE_VALS
+ * origin h values (position steps) and OSD_PG_PLACE_VALS origin v values (lines), 16 bits each, in the
+ * panel frame of the program's orientation [gen_osd_page.py place_record, osd_design.py
+ * place_origin; open OF-OSD-ROTATE at 90 / 270]
+ */
+#define OSD_PG_PLACES        %(npl)du
+#define OSD_PG_PLACE_VALS    %(pv)du
+#define OSD_PG_PLACE_REC     %(prec)du
+#define OSD_PG_PLACE_AT_MAP  0u
+#define OSD_PG_PLACE_AT_H    2u
+#define OSD_PG_PLACE_AT_V    %(pav)du
+#define OSD_PG_PLACE_VAL_BYTES 2u    /* one origin value, high byte first */
+#define OSD_PG_PLACE_H_SHIFT 4u      /* map byte: h index in the high half */
+#define OSD_PG_PLACE_V_MASK  0x0Fu   /* map byte: v index in the low half */
+#define OSD_PG_PLACE_DEFAULT %(pdef)du /* style.tsv osd_position */
+#define OSD_PG_PLACE_QUICK   %(pquick)du /* style.tsv quick_position */
+#define OSD_PG_QUICK_WITH_MENU %(qwm)du /* style.tsv quick_with_menu */
+/*
+ * compact card of a picture item (menu.tsv picture = yes, USER Amendment 15): its edit record has
+ * the row number | OSD_PG_ROW_COMPACT; the setting "Picture edit" default, 1 = Compact, 0 = Full
+ * [gen_osd_page.py card_compact]
+ */
+#define OSD_PG_ROW_COMPACT   0x%(crow)02Xu
+#define OSD_PG_COMPACT_DEFAULT %(cdef)du
+/*
+ * quick card item: menu row, value count, menu value index, first value and step (value of index
+ * i = FIRST + i x STEP, the unit osd_page_value takes) [values.tsv]
+ */
+#define OSD_PG_QUICK_ROW     %(qrow)du
+#define OSD_PG_QUICK_COUNT   %(qcnt)du
+#define OSD_PG_QUICK_MENU    %(qmenu)du
+#define OSD_PG_QUICK_FIRST   %(qfirst)du
+#define OSD_PG_QUICK_STEP    %(qstep)du
+/*
+ * value table at OSD_PG_AT_VALUES (0 = none): a count byte, then OSD_PG_VALUE_REC bytes per range
+ * item (menu row number, first value, step, value count, cell count, index of the menu value,
+ * offset of the cells' SRAM words, data offset, track cells, max - min). Track cells 0: an index
+ * record, data = the cells of every value. Else a drawn record (a number item): its words are the
+ * track cells, then the digit cells; data = its glyph words: OSD_PG_GLYPH_DIGITS digit codes
+ * (0-9, OSD_PG_GLYPH_BLANK), then the track cell of each position (OSD_PG_SLIDER_L .. _S) at
+ * 0..OSD_PG_SLIDER_SUB filled sub-steps; the player composes a value's cells
+ * [value_table, compose_cells]
+ */
+#define OSD_PG_VALUE_REC     %(vr)du
+/* value record byte offsets [gen_osd_page.py VALUE_FIELDS] */
+%(valat)s
+#define OSD_PG_VAL_WORD_BYTES %(vwb)du /* an SRAM word address of the words block, high byte first */
+#define OSD_PG_VAL_MENU      0x%(vm)02Xu /* shown value = the menu value; above every value index */
+#define OSD_PG_VALUE_ROWS    %(vn)du /* most range items (+ hidden rows) of one page */
+/* value index of a hidden row's record (gen_osd_page.py HIDE_ROWS) [hide_rows] */
+#define OSD_PG_ROW_OFF       0u /* every cell of the row a clear blank (short card) */
+#define OSD_PG_ROW_ON        1u /* the row as built */
+#define OSD_PG_VALUE_CELLS   %(vc)du /* most cells of one value change */
+#define OSD_PG_GLYPH_DIGITS  %(gd)du
+#define OSD_PG_GLYPH_WORDS   %(gw)du /* glyph words of a drawn record */
+#define OSD_PG_GLYPH_BLANK   %(gb)du
+#define OSD_PG_SLIDER_SUB %(ssub)du /* fill sub-steps per track cell [spec/osd/style.tsv] */
+%(spos)s
+/*
+ * value-edit cells of a drawn record (edit record cells): OSD_PG_THUMB_HEAD bytes (thumb cells T,
+ * fill steps per track cell G), then per fill position 0..track x G the first track cell of the T
+ * cells and their T cell words [thumb_table]
+ */
+#define OSD_PG_THUMB_HEAD    %(th)du
+#define OSD_PG_THUMB_AT_T    0u
+#define OSD_PG_THUMB_AT_G    1u
+#define OSD_PG_THUMB_CELLS   %(tc)du /* most thumb cells of one position */
+/*
+ * edit table at OSD_PG_AT_EDITS (0 = none): a count byte, then OSD_PG_EDIT_REC bytes per range item
+ * that can enter value-edit state or hidden row of a two-height card (menu row number, offset of
+ * the section list that enters the state, offset of the one that leaves it, cells, place record
+ * after `on` and after `off`, 0 = unchanged); a section list = a count byte (at most
+ * OSD_PG_SEC_MAX) + that many section entries [edit_rows, card_short]
+ */
+#define OSD_PG_EDIT_REC      %(er)du
+/* edit record byte offsets [gen_osd_page.py EDIT_FIELDS] */
+%(edat)s
+/*
+ * digit table at OSD_PG_AT_DIGITS (0 = none): a count byte, then OSD_PG_DIGIT_REC bytes per live row
+ * (menu row number, span cell count, offset of the cells' SRAM words, offset of the cell words of
+ * the row's codes, code count: info_digits codes 0-9, blank, dash, the same with a dot from
+ * OSD_PG_DIGIT_DOT, the row's text strip cells from OSD_PG_DIGIT_STRIP); the live refresh writes
+ * map words only [digit_rows]
+ */
+#define OSD_PG_DIGIT_REC     %(dr)du
+#define OSD_PG_DIGIT_CODES   %(dc)du /* most codes of one live row */
+#define OSD_PG_DIGIT_DOT     %(ddot)du
+#define OSD_PG_DIGIT_STRIP   %(dstrip)du
+#define OSD_PG_DIGIT_ROWS    %(dn)du /* most live rows of one page */
+#define OSD_PG_DIGIT_CELLS   %(dcm)du /* most digit cells of one live row */
+/* digit record byte offsets [gen_osd_page.py DIGIT_FIELDS] */
+%(dgat)s
+/* live rows: menu row number and the cell count of each digit run [spec/osd/menu.tsv] */
+%(lnames)s
+/* the board panel's active size, info page Panel row */
+#define OSD_PG_PANEL_W %(panw)du /* [spec/osd/panel_profiles.tsv] */
+#define OSD_PG_PANEL_H %(panh)du /* [spec/osd/panel_profiles.tsv] */
+#define OSD_PG_FLAG_BIG 0x%(fb)02Xu /* 24 x 36 cells [open OF-OSD-BIGCELL] */
+#define OSD_PG_FLAG_DOUBLE   0x%(fd)02Xu
+/* section sinks */
+%(sinks)s
+/* distinct tiles of all pages, 2 bits per pixel, %(cw)d x %(ch)d [OF-OSD-MBITPACK OF-OSD-BIGCELL] */
+#define OSD_TILE_COUNT       %(n)du
+/* packed tile bytes, plane chunks (4 sub-glyphs x 2), turn pairing [pack_tile_2bit] */
+#define OSD_TILE_BYTES       %(tb)du
+#define OSD_TILE_CHUNKS      %(tch)du
+#define OSD_TILE_CHUNK_BYTES %(tcb)du
+#define OSD_TILE_TURN_XOR    %(txor)du
+/* unpacked bytes per upload step [spec/osd/driver.tsv page_step_bytes] */
+#define OSD_PG_STEP_BYTES    %(so)du
+/* unpacked bytes of the smallest page program [sum of its section lengths] */
+#define OSD_PG_LEAST_BYTES   %(least)du
+/* bytes of the stream in code bank 2 [directories + zero-run sections] */
+#define OSD_TILE_PACKED_BYTES %(zb)du
+/*
+ * the tile pool, whole tiles filled bank after bank: code bank OSD_TILE_POOL_BANK (osd_tile_pool,
+ * OSD_TILE_POOL_BYTES bytes), then code bank OSD_TILE_POOLN_BANK (osd_tile_poolN). Each section
+ * entry names its code bank (OSD_PG_SEC_AT_BANK: OSD_TILE_STREAM_BANK or a pool bank) and its offset
+ * inside that bank's part; the player picks the reader by the bank
+ * [docs/banking.md "Bank 3", "Bank 4"]
+ */
+#define OSD_TILE_STREAM_BANK %(stb)du
+%(pooldefs)s
+/* zero-run control byte: c >= this = c - 0x7F zeros, else c + 1 literals [zr_pack] */
+#define OSD_TILE_ZR_RUN      0x%(zr)02Xu
+
+/*
+ * the page program stream; bank 2 constant, named only by bank 2 code (gate_xbank X3)
+ */
+extern const uint8_t CODE osd_tile_stream[OSD_TILE_PACKED_BYTES];
+/* bit-reverse table of osd_tile_turn; bank 2 constant like the stream */
+extern const uint8_t CODE osd_bit_rev[256];
+
+/**
+ * osd_tile_read() - copy a run of the page program stream into XDATA
+ * @off: offset in the stream
+ * @dst: XDATA buffer of at least @n bytes
+ * @n: bytes wanted
+ *
+ * Copies up to @n bytes from @off; returns the count copied (0 past the end). ip/osd/osd_tile_read.c, code
+ * bank 2: callers reach it through the bank trampoline, which maps bank 2 for the call (docs/banking.md "Bank 2").
+ * Context: main context only.
+ */
+uint8_t osd_tile_read(uint16_t off, uint8_t XDATA *dst, uint8_t n) BANKED;
+
+%(pooldecls)s
+/**
+ * osd_tile_turn() - turn one packed tile by 180 degrees in place
+ * @tile: OSD_TILE_BYTES bytes in XDATA (pack_tile_2bit order: 4 sub-glyphs x 2 bit planes)
+ *
+ * Each plane's bit string reversed = its bytes in reverse order, each byte bit-reversed by the
+ * generated table (tools/gen_osd_page.py turn_packed is the host model). Code bank 2, like
+ * osd_tile_read. Context: main context only.
+ */
+void osd_tile_turn(uint8_t XDATA *tile) BANKED;
+
+/**
+ * osd_value_cells() - the cells of one value of a range item, as the page shows them
+ * @dst: XDATA buffer of the record's cell count x OSD_WORD_BYTES bytes
+ * @rec: the value record (OSD_PG_VALUE_REC bytes, a copy in XDATA)
+ * @thumb: stream offset of the item's value-edit thumb table (edit record cells), 0 = list state
+ * @idx: value index (value = first + idx x step), below the record's count
+ *
+ * An index record (track cells 0) copies the cells of that value from its cells block. A drawn
+ * record (a number item) composes them from its glyph words: track cell i at clamp(q - SUB x i,
+ * 0, SUB) filled sub-steps of its position (left end, middle, right end, single), q = the fill
+ * position k x steps / span rounded half up; the digits right-aligned with leading blanks; with
+ * @thumb fill and thumb on the table's grid and its cells over the track from its first cell.
+ * tools/gen_osd_page.py compose_cells is the model the generator proves on every value
+ * (value_rows, thumb_table). Code bank 2, beside the stream it reads. Context: main context only.
+ */
+void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint16_t thumb,
+		     uint8_t idx) BANKED;
+
+#endif
+""" % dict(pn=board_profile(data)['name'], var=data['style']['default_variant'], page=' / '.join(PAGES),
+           db=dir_bytes, dh=DIR_HEAD, sb=SEC_BYTES, fb=FLAG_BIG, fd=FLAG_DOUBLE, cw=cw, ch=ch, np=len(PAGES),
+           npl=len(D.PLACES), pv=PLACE_VALS, prec=2 + 4 * PLACE_VALS, pav=2 + 2 * PLACE_VALS, pdef=D.PLACES.index(data['style']['osd_position']),
+           pquick=D.PLACES.index(data['style']['quick_position']), qwm=int(data['style']['quick_with_menu']),
+           crow=COMPACT_ROW, cdef=compact_default(data),
+           qrow=qv['row'], qcnt=len(qv['values']), qmenu=qv['default'],
+           qfirst=qv['values'][0], qstep=qv['values'][1] - qv['values'][0],
+           pnames='\n'.join('#define OSD_PG_PAGE_%-12s %du' % (p.upper(), i) for i, p in enumerate(PAGES)),
+           tb=tile_bytes, tch=TURN_CHUNKS, tcb=tile_bytes // TURN_CHUNKS, txor=TURN_XOR,
+           sinks='\n'.join('#define OSD_PG_SINK_%-10s %du' % (s.upper(), i) for i, s in enumerate(SINKS)),
+           vr=VALUE_REC, vn=max(vrows, 1), vc=vcells, gd=GLYPH_DIGITS, gb=GLYPH_BLANK, gw=glyph_count(data),
+           ssub=int(data['style']['slider_sub']), th=THUMB_HEAD, tc=tcells,
+           spos='\n'.join('#define OSD_PG_SLIDER_%-6s %du' % (c, i) for i, c in enumerate(SLIDER_POS)), n=npool, so=step_out, smax=nsec,
+           secat='\n'.join('#define OSD_PG_SEC_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(SEC_FIELDS).items()),
+           valat='\n'.join('#define OSD_PG_VAL_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(VALUE_FIELDS).items()),
+           er=EDIT_REC, lnames=live_names(data, progs) + '\n' + enum_names(data), panw=board_profile(data)['w'],
+           panh=board_profile(data)['h'], dr=DIGIT_REC, dc=max([len(g['codes']) for p in progs for g in p['digits']] + [DIGIT_CODES]),
+           ddot=D.DIGIT_DOT, dstrip=D.DIGIT_STRIP, dn=max([len(p['digits']) for p in progs] + [1]),
+           dcm=max([len(g['words']) for p in progs for g in p['digits']] + [1]),
+           dgat='\n'.join('#define OSD_PG_DIG_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(DIGIT_FIELDS).items()),
+           edat='\n'.join('#define OSD_PG_EDIT_AT_%-7s %du' % (k.upper(), v) for k, v in field_at(EDIT_FIELDS).items()),
+           rb=READ_BYTES, rf=first, rfn=REGS_FIRST, rn=nregs, least=least, vwb=VALUE_WORD_BYTES, vm=VALUE_MENU, zb=stream.low, zr=ZR_RUN,
+           stb=STREAM_BANK, pooldefs=pool_defs(stream.parts), pooldecls=pool_decls(stream.parts))
+    def c_rows(b):
+        return '\n'.join('\t' + ' '.join('0x%02X,' % v for v in b[k:k + 16]) for k in range(0, len(b), 16))
+    rows = [c_rows(stream[:stream.low])]
+    c = """// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Generated by tools/gen_osd_page.py --tiles; do not edit (make osd). Code bank 2 (Makefile BANK2_SRCS).
+ */
+
+#include "ip/osd/osd_tiles.h"
+
+const uint8_t CODE osd_tile_stream[OSD_TILE_PACKED_BYTES] = {
+%s
+};
+
+/* entry b = b with its bit order reversed, for osd_tile_turn [bit_rev_table] */
+const uint8_t CODE osd_bit_rev[256] = {
+%s
+};
+""" % ('\n'.join(rows), '\n'.join('\t' + ' '.join('0x%02X,' % v for v in bit_rev_table()[k:k + 16])
+                                     for k in range(0, 256, 16)))
+    out = {'osd_tiles.h': h, 'osd_tiles.c': c}
+    for bank, at, n in stream.parts:
+        sx = pool_sfx(bank)
+        out['osd_pool%s.c' % sx] = """// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Generated by tools/gen_osd_page.py --tiles; do not edit (make osd). Code bank %d (Makefile BANK%d_SRCS):
+ * the tile pool from stream offset 0x%04X, Derived Font Software of Inter (third_party/inter, OFL-1.1)
+ * like bank 2.
+ */
+
+#include "ip/osd/osd_tiles.h"
+
+const uint8_t CODE osd_tile_pool%s[OSD_TILE_POOL%s_SIZE] = {
+%s
+};
+""" % (bank, bank, at, sx, sx, c_rows(stream[at:at + n] or [0xFF]))
+    if data.get('inputs'):  # an input variant (osd_design.INPUTS): its files name the option that wrote them
+        out = {k: t.replace('gen_osd_page.py --tiles', 'gen_osd_page.py --tiles --inputs %s' % data['inputs'], 1)
+               for k, t in out.items()}
+    return out, stream.low + stream.pool
+
+
+def pool_sfx(bank):
+    """name suffix of a pool bank: '' for the first (osd_tile_pool, osd_pool_read), else the bank number"""
+    return '' if bank == D.POOL_BANKS[0] else str(bank)
+
+
+def absent_banks(parts):
+    """the pool banks of another input variant (D.INPUTS) that this stream has no part in"""
+    have = {bank for bank, _, _ in parts}
+    return sorted({b for _, banks in D.INPUTS.values() for b in banks} - have)
+
+
+def pool_defs(parts):
+    """the bank / size defines of each pool bank; _SIZE = array size (1 for an empty bank: a C array is never
+    empty), _BYTES = pool bytes the bank holds. A pool bank of another input variant only (absent_banks) gets
+    _BANK 0 and _BYTES 0: the player's test of that bank is a constant-false condition, so one player source
+    serves every variant and its reader is never called nor linked"""
+    out = []
+    for bank, at, n in parts:
+        sx = pool_sfx(bank)
+        out += ['#define OSD_TILE_POOL%s_BANK  %du' % (sx, bank),
+                '#define OSD_TILE_POOL%s_BYTES %du' % (sx, n),
+                '#define OSD_TILE_POOL%s_SIZE  %du' % (sx, max(n, 1))]
+    for bank in absent_banks(parts):
+        sx = pool_sfx(bank)
+        out += ['/* no pool part in code bank %d in this stream (osd_design.INPUTS): bank 0 = none */' % bank,
+                '#define OSD_TILE_POOL%s_BANK  0u' % sx, '#define OSD_TILE_POOL%s_BYTES 0u' % sx]
+    return '\n'.join(out)
+
+
+def pool_decls(parts):
+    """the array and the reader of each pool bank"""
+    out = []
+    for bank, _, _ in parts:
+        sx = pool_sfx(bank)
+        out.append("""/*
+ * the tile pool part of code bank %(b)d; bank %(b)d constant, named only by bank %(b)d code (gate_xbank X3)
+ */
+extern const uint8_t CODE osd_tile_pool%(sx)s[OSD_TILE_POOL%(sx)s_SIZE];
+
+/**
+ * osd_pool%(sx)s_read() - copy a run of the bank %(b)d part of the tile pool into XDATA
+ * @off: offset in that part (stream offset - OSD_TILE_POOL%(sx)s_AT)
+ * @dst: XDATA buffer of at least @n bytes
+ * @n: bytes wanted
+ *
+ * Like osd_tile_read for the bank %(b)d part of the stream; ip/osd/osd_pool%(sx)s_read.c, code bank %(b)d
+ * (docs/banking.md). Context: main context only.
+ */
+uint8_t osd_pool%(sx)s_read(uint16_t off, uint8_t XDATA *dst, uint8_t n) BANKED;
+""" % dict(b=bank, sx=sx))
+    for bank in absent_banks(parts):
+        sx = pool_sfx(bank)
+        out.append("""/**
+ * osd_pool%(sx)s_read() - the bank %(b)d pool reader of another input variant
+ * @off: offset in that part
+ * @dst: XDATA buffer of at least @n bytes
+ * @n: bytes wanted
+ *
+ * Declared for the player's constant-false test (OSD_TILE_POOL%(sx)s_BANK 0): this stream has no bank %(b)d
+ * part, the call is never made and ip/osd/osd_pool%(sx)s_read.c is not linked. Context: main context only.
+ */
+uint8_t osd_pool%(sx)s_read(uint16_t off, uint8_t XDATA *dst, uint8_t n) BANKED;
+""" % dict(b=bank, sx=sx))
+    return '\n'.join(out)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--budget', action='store_true', help='flash / SRAM budget of every profile x orientation')
+    ap.add_argument('--tiles', action='store_true', help='write ip/osd/osd_tiles.[ch] (code bank 2) and osd_pool*.c (pool banks) for the board')
+    ap.add_argument('--check', action='store_true', help='with --tiles: fail if the committed files are stale')
+    ap.add_argument('--inputs', choices=[k for k in D.INPUTS if k],
+                    help='with --tiles: the input variant (osd_design.INPUTS), written to VARIANT_DIR/<name>/ip/osd')
+    ap.add_argument('--out', help="with --tiles: output directory (default ip/osd, or the input variant's)")
+    a = ap.parse_args()
+    data = D.load_all(inputs=a.inputs)
+    if a.out is None:
+        a.out = (os.path.join(ROOT, 'ip', 'osd') if a.inputs is None
+                 else os.path.join(VARIANT_DIR, a.inputs, 'ip', 'osd'))
+    if a.inputs and not a.tiles:
+        G.die('--inputs takes --tiles')
+    if a.tiles:
+        files, nb = gen_tile_files(data, G.board_orient(G.BOARD_MK))
+        files = cfmt.format_generated(files, 'gen_osd_page')
+        if a.check:
+            bad = [k for k, t in files.items() if not os.path.exists(os.path.join(a.out, k)) or
+                   G.squash(open(os.path.join(a.out, k)).read()) != G.squash(t)]
+            if bad:
+                G.die('stale: %s (run: make osd)' % ', '.join(bad))
+            print('gen_osd_page: %d tile stream bytes: fresh' % nb)
+            return
+        os.makedirs(a.out, exist_ok=True)
+        for k, t in files.items():
+            with open(os.path.join(a.out, k), 'w') as f:
+                f.write(t)
+        print('gen_osd_page: wrote %s (%d tile stream bytes)' % (', '.join(files), nb))
+        return
+
+    def tiles_for(p):
+        f = TILE_FILE % (p['name'], data['style']['default_variant'])
+        return D.read_tile_file(f) if os.path.exists(f) else None
+
+    if a.budget:
+        print('profile\torient\tpages\tmode\tem\ttiles\tsram_words\tflash_raw\tflash_zr')
+        for r in budget(data, tiles_for):
+            print('\t'.join(str(x) for x in r))
+
+
+if __name__ == '__main__':
+    main()

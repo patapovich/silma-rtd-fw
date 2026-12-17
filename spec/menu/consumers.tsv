@@ -1,0 +1,17 @@
+# The consumer of each value item of spec/osd/menu.tsv in the firmware (svc/svc_menu.c, spec/keys/README.md "Menu in
+# the firmware"). consumer: the code that takes the value (C name MENU_USE_<CONSUMER> of svc/svc_menu.h); `-` = no
+# consumer yet: the firmware menu shows the row but never selects or changes it (disabled in the firmware table,
+# a value that changes nothing would mislead). Every item of a menu page (not the card pages quick / signal)
+# needs a row here (tools/gen_keys.py stops otherwise). Values live in RAM until the settings store keeps them.
+page	label	consumer	note
+picture	Brightness	brightness	quick card value; the backlight takes it through svc_bl_brightness() (spec/backlight.md "Release slice")
+picture	Contrast	-	no contrast stage yet
+picture	Input	input_sel	DP builds (menu_dp.tsv: enabled): svc_input_select() with the choice index, the C5 40 request (spec/osd/README.md "Input rows in DP builds"); one-input builds: disabled in menu.tsv, so the consumer is absent there (tools/gen_keys.py MENU_USE_ABSENT)
+picture	Colour	-	no colour stage yet
+picture	Orientation	orientation	svc_osd_orient(): only the OSD turns (Amendment 3); 90 / 270 DEBUG builds only (OF-OSD-ROTATE)
+picture	Power saving	-	no setter of the power-save service yet
+led	Active	led_active	svc_led_values()
+led	Power save	led_save	svc_led_values()
+osd	Signal info	signal_info	svc_osd_card()
+osd	Signal info: delay	signal_delay	svc_osd_card()
+osd	Picture edit	picture_edit	lib/osd_menu itself (osd_menu_set_compact())

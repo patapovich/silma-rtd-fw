@@ -1,0 +1,72 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Hooks of the INT1 handler (kernel/isr_exint1.c, its only includer, after its command codes):
+ * DEBUG builds serve poke, hold and the C5 tests in kernel/int1_dbg.h, LAB builds check C5 20-23
+ * in kernel/int1_lab.h; the other builds get constant-false stubs, so the handler has no #if in
+ * its body and the release image is unchanged (gate ifbody, tools/rules_check.md).
+ */
+#ifndef SILMA_KERNEL_INT1_H
+#define SILMA_KERNEL_INT1_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#if SILMA_LAB
+#include "kernel/int1_lab.h"
+#define INT1_LAB_IMAGE 1 /* a LAB image: C5 49 (colour stage proof) is not in it */
+#else
+#define INT1_LAB_IMAGE         0
+#define int1_lab_test(b, n, g) ((void)(b), (void)(n), (void)(g), false)
+#define int1_lab_post(b)       ((void)(b), false)
+#define int1_lab_armed()       false
+#endif
+
+#if SILMA_DP
+#include "kernel/int1_dp.h"
+#else
+#define int1_dp_test(b) ((void)(b), false)
+#define int1_dp_post(b) ((void)(b), false)
+#endif
+
+/* C5 49 (colour stage proof): DEBUG images but LAB and DP (their main area / bank 4 has no room) */
+#define INT1_COLOUR_IMAGE (!INT1_LAB_IMAGE && !SILMA_DP)
+
+#if SILMA_BL_PWM
+#include "kernel/dbg_cmd.h"
+
+/**
+ * int1_bl_pwm_test() - check a backlight PWM command against its ranges (spec/edp/debug_panel.md)
+ * @b: the command code
+ *
+ * C5 13 d, C5 14 hi lo, C5 15 on off; uses the arguments the handler collected (d_n, d_arg).
+ * Whether frequency and pulse limits fit together is the panel service's check.
+ * Context: INT1 handler only; plain C99 inline as int1_dbg_cmd().
+ * Return: true when the command can be posted.
+ */
+inline bool int1_bl_pwm_test(uint8_t b)
+{
+	uint16_t hz;
+
+	if (b == DBG_CMD_PNL_BL_DUTY)
+		return d_n == DBG_CMD_PNL_BL_DUTY_NARGS && d_arg[1] >= DBG_BL_DUTY_MIN &&
+		       d_arg[1] <= DBG_BL_DUTY_FULL;
+	if (b == DBG_CMD_PNL_BL_FREQ) {
+		hz = U16(d_arg[1], d_arg[2]);
+		return d_n == DBG_CMD_PNL_BL_FREQ_NARGS && hz >= DBG_BL_FREQ_MIN_HZ &&
+		       hz <= DBG_BL_FREQ_MAX_HZ;
+	}
+	return b == DBG_CMD_PNL_BL_PULSE && d_n == DBG_CMD_PNL_BL_PULSE_NARGS &&
+	       d_arg[1] >= DBG_BL_PULSE_MIN_US && d_arg[2] >= DBG_BL_PULSE_MIN_US;
+}
+#else
+#define int1_bl_pwm_test(b) ((void)(b), false)
+#endif
+
+#if SILMA_DEBUG
+#include "kernel/int1_dbg.h"
+#else
+#define int1_dbg_cmd(g) ((void)(g), false)
+#endif
+
+#endif /* SILMA_KERNEL_INT1_H */

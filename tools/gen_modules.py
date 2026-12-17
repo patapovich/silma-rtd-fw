@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+"""gen_modules.py [--check] [--spec spec/build/modules.tsv] [--out mk/modules.mk] [--print KEY]
+
+The module table (spec/build/modules.tsv, docs/banking.md "Module table") -> mk/modules.mk, which the Makefile
+includes: per build configuration the ordered C and assembler source lists (CSRCS, ASRCS: link order = row order)
+and the area lists (HICODE_SRCS, HICONST_SRCS, BANK1_SRCS ... BANK5_SRCS). One row per source file, so two branches
+that add modules add different rows.
+
+Columns of the table:
+  path      source file; {CHIP}, {BOARD}, {PANEL} stand for the board's chip, board and panel (board/<board>/board.mk)
+  area      where its code and constants go: main, hicode (code and constants in HICODE), hicode-code (code in
+            HICODE, constants in the main area), hiconst (code in the main area, constants in HICODE), bank1 ... bank5
+            (code and constants in that code bank; docs/banking.md). A different area in some builds:
+            'DEFAULT | COND: AREA | COND: AREA', the last matching COND wins
+  variants  the builds that compile it: 'all' or COND
+  why       the reason or key (spec, decision, the old Makefile list), free text
+COND is a conjunction of space-separated literals, each optionally negated with '!': debug (DEBUG=1: debug, LAB and
+DP images), lab (LAB=1), dp (DP=1), xtal (SILMA_CLK_RUN=0), blpwm (the backlight PWM, spec/backlight.md: no LAB,
+RUN clock; mk/modules.mk stops the build if the Makefile's SILMA_BL_PWM says otherwise).
+
+The build configurations (KEY): release, xtal, debug, debug-xtal, lab, lab-xtal, dp, dp-xtal; mk/modules.mk selects
+its block by MODULES_KEY, which it derives from DEBUG, SILMA_LAB, SILMA_DP and SILMA_CLK_RUN. --check: the committed
+mk/modules.mk equals a fresh generation (exit 1 otherwise). --print KEY: the lists of one configuration.
+"""
+import argparse, os, re, sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))   # the tree: tools/..
+KEYS = {   # key -> flags
+    'release': dict(debug=0, lab=0, dp=0, xtal=0), 'xtal': dict(debug=0, lab=0, dp=0, xtal=1),
+    'debug': dict(debug=1, lab=0, dp=0, xtal=0), 'debug-xtal': dict(debug=1, lab=0, dp=0, xtal=1),
+    'lab': dict(debug=1, lab=1, dp=0, xtal=0), 'lab-xtal': dict(debug=1, lab=1, dp=0, xtal=1),
+    'dp': dict(debug=1, lab=0, dp=1, xtal=0), 'dp-xtal': dict(debug=1, lab=0, dp=1, xtal=1)}
+for _f in KEYS.values():
+    _f['blpwm'] = int(_f['lab'] == 0 and _f['xtal'] == 0)   # = the Makefile's SILMA_BL_PWM, checked by mk/modules.mk
+LITERALS = ('debug', 'lab', 'dp', 'xtal', 'blpwm')
+AREAS = ('main', 'hicode', 'hicode-code', 'hiconst', 'bank1', 'bank2', 'bank3', 'bank4', 'bank5')
+COLUMNS = ['path', 'area', 'variants', 'why']
+AREA_VARS = ('HICODE_SRCS', 'HICONST_SRCS', 'BANK1_SRCS', 'BANK2_SRCS', 'BANK3_SRCS', 'BANK4_SRCS', 'BANK5_SRCS')
+
+
+class TableError(Exception):
+    pass
+
+
+def cond_parse(text, where):
+    lits = []
+    for w in text.split():
+        neg = w.startswith('!')
+        name = w[1:] if neg else w
+        if name not in LITERALS:
+            raise TableError('%s: unknown condition %r (known: %s)' % (where, w, ', '.join(LITERALS)))
+        lits.append((name, neg))
+    if not lits:
+        raise TableError('%s: empty condition' % where)
+    return lits
+
+
+def cond_true(lits, flags):
+    return all(bool(flags[n]) != neg for n, neg in lits)
+
+
+def area_parse(text, where):
+    parts = [p.strip() for p in text.split('|')]
+    if parts[0] not in AREAS:
+        raise TableError('%s: unknown area %r (known: %s)' % (where, parts[0], ', '.join(AREAS)))
+    over = []
+    for p in parts[1:]:
+        if ':' not in p:
+            raise TableError('%s: area override %r is not COND: AREA' % (where, p))
+        c, a = (x.strip() for x in p.split(':', 1))
+        if a not in AREAS:
+            raise TableError('%s: unknown area %r' % (where, a))
+        over.append((cond_parse(c, where), a))
+    return parts[0], over
+
+
+def read_table(path):
+    rows = []
+    lines = open(path).read().split('\n')
+    if lines[0].split('\t') != COLUMNS:
+        raise TableError('%s: header must be %s' % (path, '\\t'.join(COLUMNS)))
+    seen = set()
+    for n, ln in enumerate(lines[1:], 2):
+        if not ln.strip():
+            continue
+        f = ln.split('\t')
+        where = '%s:%d' % (os.path.relpath(path, ROOT), n)
+        if len(f) != len(COLUMNS):
+            raise TableError('%s: %d columns, not %d' % (where, len(f), len(COLUMNS)))
+        p, area, var, why = f
+        if p in seen:
+            raise TableError('%s: %s has a second row (one row per source file)' % (where, p))
+        seen.add(p)
+        if not re.match(r'^[A-Za-z0-9_./{}-]+\.(c|s)$', p):
+            raise TableError('%s: path %r is not a .c or .s file' % (where, p))
+        if not why.strip():
+            raise TableError('%s: %s has no why' % (where, p))
+        default, over = area_parse(area, where)
+        if p.endswith('.s') and (default != 'main' or over):
+            raise TableError('%s: an assembler file links in the main area only' % where)
+        rows.append({'path': p, 'default': default, 'over': over,
+                     'cond': None if var.strip() == 'all' else cond_parse(var, where), 'why': why})
+    return rows
+
+
+def lists(rows, key):
+    """KEY -> {var: [paths]} (CSRCS / ASRCS in row order, the area lists)"""
+    fl = KEYS[key]
+    out = {v: [] for v in ('CSRCS', 'ASRCS') + AREA_VARS}
+    for r in rows:
+        if r['cond'] is not None and not cond_true(r['cond'], fl):
+            continue
+        p = r['path']
+        if p.endswith('.s'):
+            out['ASRCS'].append(p)
+            continue
+        out['CSRCS'].append(p)
+        a = r['default']
+        for c, oa in r['over']:
+            if cond_true(c, fl):
+                a = oa
+        if a in ('hicode', 'hicode-code'):
+            out['HICODE_SRCS'].append(p)
+        if a in ('hicode', 'hiconst'):
+            out['HICONST_SRCS'].append(p)
+        if a.startswith('bank'):
+            out['BANK%s_SRCS' % a[4:]].append(p)
+    return out
+
+
+def mkpath(p):
+    return p.replace('{CHIP}', '$(CHIP)').replace('{BOARD}', '$(BOARD)').replace('{PANEL}', '$(PANEL)')
+
+
+def render(rows, spec_rel):
+    o = ['# SPDX-License-Identifier: GPL-2.0-or-later', '# Copyright (C) 2026 The Silma authors', '#',
+         '# Generated by tools/gen_modules.py from %s: do not edit (make modules).' % spec_rel,
+         '# The source lists of each build configuration (docs/banking.md "Module table"): CSRCS and ASRCS in link',
+         '# order, the area lists HICODE_SRCS (code in HICODE), HICONST_SRCS (constants in HICODE), BANK1_SRCS ...',
+         '# BANK5_SRCS (code and constants in that code bank).', '',
+         'MODULES_KEY := $(if $(filter 1,$(DEBUG)),$(if $(filter 1,$(SILMA_LAB)),lab,$(if $(filter 1,$(SILMA_DP)),dp,'
+         'debug)),release)',
+         'MODULES_KEY := $(if $(filter 0,$(SILMA_CLK_RUN)),$(if $(filter release,$(MODULES_KEY)),xtal,'
+         '$(MODULES_KEY)-xtal),$(MODULES_KEY))']
+    for key in KEYS:
+        ls = lists(rows, key)
+        o += ['', 'ifeq ($(MODULES_KEY),%s)' % key]
+        for v in ('CSRCS', 'ASRCS') + AREA_VARS:
+            items = [mkpath(p) for p in ls[v]]
+            if not items:
+                o.append('%s :=' % v)
+                continue
+            o.append('%s := \\' % v)
+            o += ['\t%s%s' % (p, ' \\' if i + 1 < len(items) else '') for i, p in enumerate(items)]
+        o.append('MODULES_BL_PWM := %d' % KEYS[key]['blpwm'])
+        o.append('endif')
+    o += ['', 'ifeq ($(filter $(MODULES_KEY),%s),)' % ' '.join(KEYS),
+          '$(error mk/modules.mk: no module lists for the build configuration $(MODULES_KEY))', 'endif',
+          'ifneq ($(SILMA_BL_PWM),$(MODULES_BL_PWM))',
+          '$(error mk/modules.mk: SILMA_BL_PWM=$(SILMA_BL_PWM) but the module table\'s blpwm is $(MODULES_BL_PWM) in '
+          '$(MODULES_KEY): change tools/gen_modules.py KEYS with the Makefile rule)', 'endif', '']
+    return '\n'.join(o)
+
+
+def main():
+    ap = argparse.ArgumentParser(prog='gen_modules.py', usage=__doc__.split('\n')[0])
+    ap.add_argument('--spec', default=os.path.join(ROOT, 'spec', 'build', 'modules.tsv'))
+    ap.add_argument('--out', default=os.path.join(ROOT, 'mk', 'modules.mk'))
+    ap.add_argument('--check', action='store_true')
+    ap.add_argument('--print', metavar='KEY', choices=list(KEYS))
+    a = ap.parse_args()
+    try:
+        rows = read_table(a.spec)
+    except TableError as e:
+        sys.exit('gen_modules: %s' % e)
+    if a.print:
+        for v, items in lists(rows, a.print).items():
+            print('%s=%s' % (v, ' '.join(items)))
+        return 0
+    spec_rel = os.path.relpath(a.spec, ROOT)
+    text = render(rows, spec_rel)
+    if a.check:
+        old = open(a.out).read() if os.path.exists(a.out) else ''
+        if old != text:
+            print('gen_modules: %s is stale against %s: run make modules' % (os.path.relpath(a.out, ROOT), spec_rel))
+            return 1
+        print('gen_modules: %s up to date (%d rows)' % (os.path.relpath(a.out, ROOT), len(rows)))
+        return 0
+    os.makedirs(os.path.dirname(a.out), exist_ok=True)
+    tmp = a.out + '.tmp'
+    open(tmp, 'w').write(text)
+    os.replace(tmp, a.out)
+    print('gen_modules: wrote %s (%d rows)' % (os.path.relpath(a.out, ROOT), len(rows)))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

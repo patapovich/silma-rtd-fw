@@ -1,0 +1,56 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Compiler portability: SDCC (mcs51) for the target, any C99 compiler for the host tests of lib/.
+ *
+ * Every pointer in Silma names its memory space, so SDCC never needs generic pointers (and never
+ * links its generic-pointer helpers). On the host the space qualifiers expand to nothing.
+ * BANKED marks a function linked in code bank 1 (Makefile BANK1_SRCS) that other code calls through
+ * the bank trampoline kernel/bankcall.s (docs/banking.md); on the host it expands to nothing too.
+ */
+#ifndef SILMA_PORT_COMPILER_H
+#define SILMA_PORT_COMPILER_H
+
+#include <stdint.h>
+
+#ifdef __SDCC
+#define XDATA        __xdata
+#define CODE         __code
+#define DATA         __data
+#define IDATA        __idata
+#define BANKED       __banked
+#define SILMA_TARGET 1
+#else
+#define XDATA
+#define CODE
+#define DATA
+#define IDATA
+#define BANKED
+#define SILMA_TARGET 0
+#endif
+
+/* Booleans are uint8_t, tested with '!' and compared with 0 only (coding rule 2). */
+typedef uint8_t bool8_t;
+
+/*
+ * Byte helpers: take the byte from the 16-bit source value, never from a narrowed composite (rule
+ * 4).
+ */
+#define HI8(x) ((uint8_t)((uint16_t)(x) >> 8))
+#define LO8(x) ((uint8_t)((uint16_t)(x) & 0xFFu))
+
+/* Compose a 16-bit value from bytes, most significant byte first (rule 3). */
+#define U16(hi, lo) ((uint16_t)(((uint16_t)(uint8_t)(hi) << 8) | (uint8_t)(lo)))
+
+/* The largest uint8_t, every bit set: saturation limit and complement base (C limit). */
+#define U8_MAX 0xFFu
+
+/* The largest uint16_t: saturation limit of 16-bit sums (C limit). */
+#define U16_MAX 0xFFFFu
+
+#define ARRAY_LEN(a) (sizeof(a) / sizeof((a)[0]))
+
+/* Compile-time assertion (C11 _Static_assert is available in both compilers). */
+#define STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
+
+#endif /* SILMA_PORT_COMPILER_H */
