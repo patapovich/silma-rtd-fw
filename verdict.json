@@ -1,0 +1,106 @@
+{
+ "commit": "994029b476710292dad064d06a273bd926238ac1",
+ "host": {
+  "fail_lines": [],
+  "ok": true,
+  "rc": 0,
+  "secs": 97,
+  "tail": [
+   "ok   whole-byte field: one write 0x2F, no read",
+   "ok   field with kept bits: one read, one write",
+   "ok   reg_clear: the RW and unspecified bits kept (AND 0xBF), the W1C bit 6 written 1",
+   "ok   reg_ack_rb: one read, one write",
+   "ok   byte composer: one write 0x7F, no read",
+   "ok   reg_frd: one read",
+   "ok   run-time value: the variable read, one write, no register read",
+   "ok   does not compile: RO field written (/tmp/tmp2a_7qrog/bad0.c:4: error 20: Undefined identifier 'P9D_A2_FSM_WR_OK')",
+   "ok   does not compile: W1C field through reg_fwr (/tmp/tmp2a_7qrog/bad1.c:4: error 20: Undefined identifier 'P9D_B1_DONE_WR_OK')",
+   "ok   does not compile: reg_clear of an RW field (/tmp/tmp2a_7qrog/bad2.c:4: error 20: Undefined identifier 'P01_E0_M_W1C_OK')",
+   "ok   does not compile: constant outside its field (/tmp/tmp2a_7qrog/bad3.c:4: error 176: sizeof applied to an incomplete type)",
+   "ok   does not compile: RO bit in the byte composer (/tmp/tmp2a_7qrog/bad4.c:4: error 176: sizeof applied to an incomplete type)",
+   "ok   does not compile: run-time value through the constant form (/tmp/tmp2a_7qrog/bad5.c:4: error 2: Initializer element is not a constant expression)",
+   "ok   does not compile: index-port field through the direct write (/tmp/tmp2a_7qrog/bad6.c:4: error 20: Undefined identifier 'P00_25_I00_VSD_INIT_MASK')",
+   "PASS: test_regmodel (0 failures)"
+  ]
+ },
+ "parts": {
+  "build-release": "ok",
+  "host": "ok"
+ },
+ "req": "eb2fd8953e7982b7",
+ "run": {
+  "attempt": "1",
+  "id": "50230390408",
+  "jobs": null,
+  "runner": "GitHub Actions 1000001715",
+  "url": "https://github.com/patapovich/silma-rtd-fw/actions/runs/50230390408"
+ },
+ "schema": "silma ci result v1",
+ "secs": 229,
+ "session": "quick",
+ "toolchain_ok": true,
+ "variants": [
+  {
+   "build_id": "0x7942A1DEu",
+   "dir": "pcb800869",
+   "gate_files_omitted": {
+    "macros.txt": "d8d7e1fb6415662585bf9a0b0bf085d624fdc62fa1cd66026badf71fae6f2766"
+   },
+   "gates": {
+    "access": "PASS",
+    "bitnot": "PASS",
+    "bootmark": "PASS",
+    "chipcompile": "PASS",
+    "cleanroom": "PASS",
+    "codebank": "PASS",
+    "dbgallow": "PASS",
+    "gen": "PASS",
+    "hdcpguard": "PASS",
+    "ifbody": "PASS",
+    "image": "PASS",
+    "imgcheck": "PASS",
+    "isrshared": "PASS",
+    "kdoc": "PASS",
+    "layer": "PASS",
+    "maskwin": "PASS",
+    "memory": "PASS",
+    "narrow": "PASS",
+    "neverwrite": "PASS",
+    "pollloops": "INFO",
+    "ppwidth": "PASS",
+    "proto": "PASS",
+    "rawreg": "PASS",
+    "rdorder": "PASS",
+    "seqlint": "PASS",
+    "signedchar": "PASS",
+    "sp_gate": "PASS",
+    "speccov": "PASS",
+    "stepref": "PASS",
+    "style": "PASS",
+    "threads": "PASS",
+    "xbank": "PASS"
+   },
+   "gates_all_passed": true,
+   "gates_failed": [],
+   "images": {
+    "silma-pcb800869-1mb.bin": "bf04d402f51b453aca23b71feb867647feffbe4973fdb66b7d62d8a00d8cc724",
+    "silma-pcb800869-bank0-unmarked.bin": "9b0d69480b26cc8e59cecde1a3fcdacf7ae0838dd951db9033c7621aa777d8ff",
+    "silma-pcb800869-bank0.bin": "82cce2ebb797f5ee94cf2c73528b307786dabaa7ef7b548a2ddcb992ac0ca196",
+    "silma-pcb800869-bank1.bin": "4ddd346408766c02961b50d2a4a915e14c6c004ed777302e2ce0d58f4bb0c197",
+    "silma-pcb800869-bank2.bin": "de98e6ec00cca1414ce90db0a91f3f369edfc3e2939d4287f0d4051f92b3272c",
+    "silma-pcb800869-bank3.bin": "e56bcac70c001b0624fac6edf30bc1d4cbccd96663cbedb9fa9b05d87de23dfe",
+    "silma-pcb800869-bank4.bin": "5b3c3e0740c0a1db5423b52b6dda30e7cf00b6afe45f75c5dbfd1b3127189729",
+    "silma-pcb800869-bank5.bin": "30a6f55620e0e98777fa1ce2a4a352690383803f7fc58ed4505d83b199c62e82",
+    "silma-pcb800869-bank6.bin": "83e83bade90ea104efd31368b2eba7cfbd84c086c2d420cb7b48bcb7d8810c5f"
+   },
+   "make_args": "",
+   "memory": "gate_memory: 0 over, 1 below margin; free B: IRAM 26 IDATA 24 main 6028 HICODE 14076 B1 505w B2 4013 B3 146 B4 1842 B5 11991 B6 21533 XDAT",
+   "ok": true,
+   "rc": 0,
+   "secs": 229,
+   "variant": "release"
+  }
+ ],
+ "verdict": "PASS",
+ "workflow": 2
+}

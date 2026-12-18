@@ -1,0 +1,634 @@
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_fake_ip tests/host/test_fake_ip.c tests/host/fake_ip/fake_ip.c \
+	lib/audio.c lib/bootrec_calc.c lib/cdr_learn.c lib/crc32.c lib/disp_plan.c lib/disp_tune.c lib/dp_link.c lib/dp_msa.c lib/dp_sink.c lib/edid_gen.c lib/info_calc.c lib/key_event.c lib/key_scan.c lib/link_quality.c lib/mccs.c lib/mode_policy.c lib/osd_menu.c lib/panel_facts.c lib/pd.c lib/rate_window.c lib/settings_log.c lib/settings_values.c lib/tmds_rate.c lib/video_timing.c lib/work_arena.c lib/xcopy.c svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_disp.c svc/svc_osd.c svc/svc_osd_live.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_hdmi tests/host/test_svc_hdmi.c tests/host/fake_ip/fake_ip.c \
+	lib/audio.c lib/bootrec_calc.c lib/cdr_learn.c lib/crc32.c lib/disp_plan.c lib/disp_tune.c lib/dp_link.c lib/dp_msa.c lib/dp_sink.c lib/edid_gen.c lib/info_calc.c lib/key_event.c lib/key_scan.c lib/link_quality.c lib/mccs.c lib/mode_policy.c lib/osd_menu.c lib/panel_facts.c lib/pd.c lib/rate_window.c lib/settings_log.c lib/settings_values.c lib/tmds_rate.c lib/video_timing.c lib/work_arena.c lib/xcopy.c svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_disp.c svc/svc_osd.c svc/svc_osd_live.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -Wmissing-prototypes -c -o build/host/svc_hdmi_dp.o svc/svc_hdmi.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/arena/test_mode_policy tests/host/test_mode_policy.c lib/mode_policy.c lib/xcopy.c lib/work_arena.c \
+	tests/host/work_arena_poison.c tests/host/work_arena_wrap_mp.c -Wl,--wrap=mode_policy_decide
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -Wmissing-prototypes -c -o build/host/svc_hdmi_glitch_dp.o \
+	svc/svc_hdmi_glitch.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -Wmissing-prototypes -c -o build/host/test_svc_hdmi_dp.o \
+	tests/host/test_svc_hdmi.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_hdmi_dp build/host/test_svc_hdmi_dp.o build/host/svc_hdmi_dp.o \
+	build/host/svc_hdmi_glitch_dp.o tests/host/fake_ip/fake_ip.c \
+	lib/audio.c lib/bootrec_calc.c lib/cdr_learn.c lib/crc32.c lib/disp_plan.c lib/disp_tune.c lib/dp_link.c lib/dp_msa.c lib/dp_sink.c lib/edid_gen.c lib/info_calc.c lib/key_event.c lib/key_scan.c lib/link_quality.c lib/mccs.c lib/mode_policy.c lib/osd_menu.c lib/panel_facts.c lib/pd.c lib/rate_window.c lib/settings_log.c lib/settings_values.c lib/tmds_rate.c lib/video_timing.c lib/work_arena.c lib/xcopy.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_disp.c svc/svc_osd.c svc/svc_osd_live.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/arena/test_edid_caps tests/host/test_edid_caps.c lib/edid_gen.c board/pcb800869/edid_cfg.c \
+	lib/mode_policy.c lib/xcopy.c lib/work_arena.c panel/lp097qx1.c -lm tests/host/work_arena_poison.c tests/host/work_arena_wrap_mp.c -Wl,--wrap=mode_policy_decide
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/arena/test_disp_plan tests/host/test_disp_plan.c lib/disp_plan.c lib/xcopy.c lib/work_arena.c ip/dpll/dpll_fit.c \
+	lib/mode_policy.c tests/host/work_arena_poison.c tests/host/work_arena_wrap_mp.c -Wl,--wrap=mode_policy_decide tests/host/work_arena_wrap_dp.c -Wl,--wrap=disp_dpll_nf -Wl,--wrap=disp_plan_1to1 -Wl,--wrap=disp_plan_scaled -Wl,--wrap=disp_sync_bob -Wl,--wrap=disp_scale_bob -Wl,--wrap=disp_scale_plan -Wl,--wrap=disp_fsync_ok -Wl,--wrap=disp_sync_delay -Wl,--wrap=disp_stream
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_disp tests/host/test_svc_disp.c tests/host/fake_ip/fake_ip.c \
+	lib/audio.c lib/bootrec_calc.c lib/cdr_learn.c lib/crc32.c lib/disp_plan.c lib/disp_tune.c lib/dp_link.c lib/dp_msa.c lib/dp_sink.c lib/edid_gen.c lib/info_calc.c lib/key_event.c lib/key_scan.c lib/link_quality.c lib/mccs.c lib/mode_policy.c lib/osd_menu.c lib/panel_facts.c lib/pd.c lib/rate_window.c lib/settings_log.c lib/settings_values.c lib/tmds_rate.c lib/video_timing.c lib/work_arena.c lib/xcopy.c svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_disp.c svc/svc_osd.c svc/svc_osd_live.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_osd tests/host/test_svc_osd.c tests/host/fake_ip/fake_ip.c \
+	lib/audio.c lib/bootrec_calc.c lib/cdr_learn.c lib/crc32.c lib/disp_plan.c lib/disp_tune.c lib/dp_link.c lib/dp_msa.c lib/dp_sink.c lib/edid_gen.c lib/info_calc.c lib/key_event.c lib/key_scan.c lib/link_quality.c lib/mccs.c lib/mode_policy.c lib/osd_menu.c lib/panel_facts.c lib/pd.c lib/rate_window.c lib/settings_log.c lib/settings_values.c lib/tmds_rate.c lib/video_timing.c lib/work_arena.c lib/xcopy.c svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_disp.c svc/svc_osd.c svc/svc_osd_live.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -Wmissing-prototypes -c -o build/host/svc_osd_dbg.o svc/svc_osd.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/arena/test_dpll_nf tests/host/test_dpll_nf.c lib/disp_plan.c lib/mode_policy.c lib/xcopy.c lib/work_arena.c \
+	ip/dpll/dpll_fit.c panel/lp097qx1.c -lm tests/host/work_arena_poison.c tests/host/work_arena_wrap_mp.c -Wl,--wrap=mode_policy_decide tests/host/work_arena_wrap_dp.c -Wl,--wrap=disp_dpll_nf -Wl,--wrap=disp_plan_1to1 -Wl,--wrap=disp_plan_scaled -Wl,--wrap=disp_sync_bob -Wl,--wrap=disp_scale_bob -Wl,--wrap=disp_scale_plan -Wl,--wrap=disp_fsync_ok -Wl,--wrap=disp_sync_delay -Wl,--wrap=disp_stream
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -Wmissing-prototypes -c -o build/host/test_svc_osd_dbg.o \
+	tests/host/test_svc_osd.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_osd_dbg build/host/test_svc_osd_dbg.o build/host/svc_osd_dbg.o \
+	tests/host/fake_ip/fake_ip.c lib/audio.c lib/bootrec_calc.c lib/cdr_learn.c lib/crc32.c lib/disp_plan.c lib/disp_tune.c lib/dp_link.c lib/dp_msa.c lib/dp_sink.c lib/edid_gen.c lib/info_calc.c lib/key_event.c lib/key_scan.c lib/link_quality.c lib/mccs.c lib/mode_policy.c lib/osd_menu.c lib/panel_facts.c lib/pd.c lib/rate_window.c lib/settings_log.c lib/settings_values.c lib/tmds_rate.c lib/video_timing.c lib/work_arena.c lib/xcopy.c svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_disp.c svc/svc_osd_live.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/arena/test_disp_plan_ref tests/host/test_disp_plan_ref.c tests/host/ref/disp_plan_ref.c lib/disp_plan.c \
+	lib/xcopy.c lib/work_arena.c ip/dpll/dpll_fit.c tests/host/work_arena_poison.c tests/host/work_arena_wrap_dp.c -Wl,--wrap=disp_dpll_nf -Wl,--wrap=disp_plan_1to1 -Wl,--wrap=disp_plan_scaled -Wl,--wrap=disp_sync_bob -Wl,--wrap=disp_scale_bob -Wl,--wrap=disp_scale_plan -Wl,--wrap=disp_fsync_ok -Wl,--wrap=disp_sync_delay -Wl,--wrap=disp_stream
+PASS: host-test-arena (5 tests x poison 00 A5 FF)
+gcc -Ivariant/dp/board/pcb800869 -Ivariant/dp -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_DP=1 -Wmissing-prototypes -c -o build/host/svc_osd_dp.o svc/svc_osd.c
+gcc -Ivariant/dp/board/pcb800869 -Ivariant/dp -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_DP=1 -Wmissing-prototypes -c -o build/host/svc_osd_live_dp.o svc/svc_osd_live.c
+gcc -Ivariant/dp/board/pcb800869 -Ivariant/dp -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_DP=1 -Wmissing-prototypes -c -o build/host/test_svc_osd_dp.o tests/host/test_svc_osd.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_osd_dp build/host/test_svc_osd_dp.o build/host/svc_osd_dp.o \
+	build/host/svc_osd_live_dp.o tests/host/fake_ip/fake_ip.c \
+	lib/audio.c lib/bootrec_calc.c lib/cdr_learn.c lib/crc32.c lib/disp_plan.c lib/disp_tune.c lib/dp_link.c lib/dp_msa.c lib/dp_sink.c lib/edid_gen.c lib/info_calc.c lib/key_event.c lib/key_scan.c lib/link_quality.c lib/mccs.c lib/mode_policy.c lib/osd_menu.c lib/panel_facts.c lib/pd.c lib/rate_window.c lib/settings_log.c lib/settings_values.c lib/tmds_rate.c lib/video_timing.c lib/work_arena.c lib/xcopy.c svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_disp.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_int1_dbg tests/host/test_int1_dbg.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -DSILMA_DP=1 -o build/host/test_int1_dbg_dp tests/host/test_int1_dbg.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_int1_peek tests/host/test_int1_peek.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_dp_link tests/host/test_dp_link.c tests/host/ref/dp_link_ref.c lib/dp_link.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_dp_sink tests/host/test_dp_sink.c lib/dp_sink.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_dp_msa tests/host/test_dp_msa.c lib/dp_msa.c lib/xcopy.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_pd tests/host/test_pd.c lib/pd.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_typec_pd tests/host/test_typec_pd.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -o build/host/test_typec tests/host/test_typec.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_tmds_rate tests/host/test_tmds_rate.c lib/tmds_rate.c lib/video_timing.c lib/xcopy.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_link_quality tests/host/test_link_quality.c lib/link_quality.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_rate_window tests/host/test_rate_window.c lib/rate_window.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_disp_plan tests/host/test_disp_plan.c lib/disp_plan.c lib/xcopy.c lib/work_arena.c ip/dpll/dpll_fit.c \
+	lib/mode_policy.c   
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_disp_plan_ref tests/host/test_disp_plan_ref.c tests/host/ref/disp_plan_ref.c lib/disp_plan.c \
+	lib/xcopy.c lib/work_arena.c ip/dpll/dpll_fit.c  
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_disp_tune tests/host/test_disp_tune.c lib/disp_tune.c -lm
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_measure_region tests/host/test_measure_region.c lib/video_timing.c lib/tmds_rate.c lib/xcopy.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_csc tests/host/test_csc.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_dpll_nf tests/host/test_dpll_nf.c lib/disp_plan.c lib/mode_policy.c lib/xcopy.c lib/work_arena.c \
+	ip/dpll/dpll_fit.c panel/lp097qx1.c -lm   
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_tmds_crc tests/host/test_tmds_crc.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_lab_ring tests/host/test_lab_ring.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_edid_gen tests/host/test_edid_gen.c lib/edid_gen.c board/pcb800869/edid_cfg.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_edid_caps tests/host/test_edid_caps.c lib/edid_gen.c board/pcb800869/edid_cfg.c \
+	lib/mode_policy.c lib/xcopy.c lib/work_arena.c panel/lp097qx1.c -lm  
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_bootrec tests/host/test_bootrec.c lib/bootrec_calc.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_panel_profile tests/host/test_panel_profile.c panel/lp097qx1.c -lm
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_seq tests/host/test_seq.c chip/rl6492/seq_tables.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_mode_policy tests/host/test_mode_policy.c lib/mode_policy.c lib/xcopy.c lib/work_arena.c \
+	 
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_cdr_learn tests/host/test_cdr_learn.c lib/cdr_learn.c lib/xcopy.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_reg_split tests/host/test_reg_split.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_key_event tests/host/test_key_event.c lib/key_event.c board/pcb800869/keys_cfg.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_key_scan tests/host/test_key_scan.c lib/key_scan.c lib/key_event.c board/pcb800869/keys_cfg.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_osd_menu tests/host/test_osd_menu.c lib/osd_menu.c lib/key_event.c
+python3 tests/host/gen_osd_player_expect.py build/host/osd_player_expect.h
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_info_calc tests/host/test_info_calc.c lib/info_calc.c -lm
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_panel_facts tests/host/test_panel_facts.c lib/panel_facts.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_led tests/host/test_svc_led.c
+gcc -Ivariant/dp/board/pcb800869 -Ivariant/dp -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -o build/host/test_svc_input tests/host/test_svc_input.c \
+	lib/xcopy.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -o build/host/test_svc_dp tests/host/test_svc_dp.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_audio tests/host/test_audio.c lib/audio.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_svc_audio tests/host/test_svc_audio.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DBOARD_AUDIO_AMP_RELEASE=1 -o build/host/test_svc_audio_amp tests/host/test_svc_audio.c
+build/host/test_fake_ip
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_hdcp_rx tests/host/test_hdcp_rx.c
+PASS: fake_ip (0 failures)
+build/host/test_svc_hdmi
+PASS: svc_hdmi (0 failures)
+build/host/test_svc_hdmi_dp
+PASS: svc_hdmi_dp (0 failures)
+build/host/test_svc_disp
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_menu tests/host/test_svc_menu.c lib/osd_menu.c \
+	board/pcb800869/menu_cfg.c
+PASS: svc_disp (0 failures)
+build/host/test_svc_osd
+PASS: test_svc_osd (0 failures)
+build/host/test_svc_osd_dbg
+PASS: test_svc_osd (DEBUG) (0 failures)
+build/host/test_svc_osd_dp
+PASS: test_svc_osd (DEBUG DP) (0 failures)
+build/host/test_int1_dbg
+PASS: test_int1_dbg (0 failures)
+build/host/test_int1_dbg_dp
+PASS: test_int1_dbg_dp (0 failures)
+build/host/test_int1_peek
+gcc -Ivariant/dp -Ivariant/dp/board/pcb800869 -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -Wmissing-prototypes -o build/host/test_svc_menu_dp \
+	tests/host/test_svc_menu.c lib/osd_menu.c variant/dp/board/pcb800869/menu_cfg.c
+boundaries: 518400 cases
+PASS: int1_peek (0 failures)
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_dither tests/host/test_dither.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_colour tests/host/test_colour.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_BL_PWM=1 -o build/host/test_svc_bl tests/host/test_svc_bl.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_settings_log tests/host/test_settings_log.c lib/settings_log.c lib/settings_values.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_mccs tests/host/test_mccs.c lib/mccs.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_set tests/host/test_svc_set.c lib/settings_log.c lib/settings_values.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -Wmissing-prototypes -o build/host/test_svc_set_dbg tests/host/test_svc_set.c lib/settings_log.c lib/settings_values.c
+python3 tests/host/gen_upd_vectors.py build/host/upd
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -I. -Ichip/rl6492 -Iboard/pcb800869 -fPIC -shared -o build/host/libupd_sim.so \
+	tests/host/upd_sim.c lib/upd_flash.c lib/upd_pkg.c lib/upd_log.c lib/upd_boot.c lib/crc32.c lib/xcopy.c lib/upd_ci.c lib/mccs.c
+gen_upd_vectors: build/host/upd: board2 26339 B, corrupt 26339 B, loader2 26339 B, new 26339 B, old 16245 B, stored 68132 B
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_upd tests/host/test_upd.c lib/upd_flash.c lib/upd_pkg.c lib/upd_log.c lib/upd_boot.c lib/crc32.c lib/xcopy.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Ibuild/host -o build/host/test_osd_player tests/host/test_osd_player.c
+build/host/test_dp_link
+PASS: test_dp_link (0 failures)
+build/host/test_dp_sink
+PASS: dp_sink (0 failures)
+build/host/test_dp_msa
+PASS: dp_msa (0 failures)
+build/host/test_pd
+PASS: pd (0 failures)
+build/host/test_typec_pd
+PASS: test_typec_pd (0 failures)
+build/host/test_typec
+PASS: test_typec (0 failures)
+build/host/test_tmds_rate
+PASS: test_tmds_rate (0 failures)
+build/host/test_link_quality
+PASS: test_link_quality (0 failures)
+build/host/test_rate_window
+PASS: test_rate_window (0 failures)
+build/host/test_disp_plan
+PASS: test_disp_plan (0 failures)
+build/host/test_disp_plan_ref
+PASS: test_disp_plan_ref (0 failures)
+build/host/test_disp_tune
+PASS: test_disp_tune (0 failures)
+build/host/test_measure_region
+PASS: test_measure_region (0 failures)
+build/host/test_csc
+PASS: test_csc (0 failures)
+build/host/test_dither
+PASS: test_dither (0 failures)
+build/host/test_colour
+PASS: test_colour (0 failures)
+build/host/test_dpll_nf
+PASS: test_dpll_nf (0 failures)
+build/host/test_tmds_crc
+PASS: test_tmds_crc (0 failures)
+build/host/test_lab_ring
+PASS: test_lab_ring (0 failures)
+build/host/test_edid_gen spec/edid_m0.hex build/host/edid_generated.bin
+PASS: test_edid_gen (0 failures)
+build/host/test_edid_caps
+  DTD at 0x36            2048x1536 197270 kHz: path 0 tier 0 window 2048x1536
+  DTD at 0x48            1920x1200 189700 kHz: path 2 tier 0 window 2048x1280
+  VIC 16                 1920x1080 148500 kHz: path 2 tier 0 window 2048x1536
+  VIC 16 x1000/1001      1920x1080 148352 kHz: path 2 tier 0 window 2048x1536
+  VIC 4                  1280x720 74250 kHz: path 2 tier 0 window 2048x1536
+  VIC 4 x1000/1001       1280x720 74176 kHz: path 2 tier 0 window 2048x1536
+  VIC 31                 1920x1080 148500 kHz: path 2 tier 0 window 2048x1536
+  VIC 19                 1280x720 74250 kHz: path 2 tier 0 window 2048x1536
+  VIC 2                  720x480 27027 kHz: path 2 tier 0 window 2048x1536
+  VIC 2 x1000/1001       720x480 27000 kHz: path 2 tier 0 window 2048x1536
+  VIC 3                  720x480 27027 kHz: path 2 tier 0 window 2048x1536
+  VIC 3 x1000/1001       720x480 27000 kHz: path 2 tier 0 window 2048x1536
+  VIC 17                 720x576 27000 kHz: path 2 tier 0 window 2048x1536
+  VIC 18                 720x576 27000 kHz: path 2 tier 0 window 2048x1536
+  VIC 1                  640x480 25200 kHz: path 2 tier 0 window 2048x1536
+  VIC 1 x1000/1001       640x480 25175 kHz: path 2 tier 0 window 2048x1536
+  VIC 32                 1920x1080 74250 kHz: path 2 tier 0 window 2048x1536
+  VIC 32 x1000/1001      1920x1080 74176 kHz: path 2 tier 0 window 2048x1536
+  VIC 33                 1920x1080 74250 kHz: path 2 tier 0 window 2048x1536
+  VIC 34                 1920x1080 74250 kHz: path 2 tier 0 window 2048x1536
+  VIC 34 x1000/1001      1920x1080 74176 kHz: path 2 tier 0 window 2048x1536
+  CTA DTD at 0x99        1920x1080 198000 kHz: path 2 tier 0 window 2048x1152
+  CTA DTD at 0xAB        1920x1080 165000 kHz: path 2 tier 0 window 2048x1152
+  CTA DTD at 0xBD        1680x1050 146830 kHz: path 2 tier 0 window 2048x1280
+  CTA DTD at 0xCF        2048x1536 164390 kHz: path 0 tier 0 window 2048x1536
+  AMD VRR range 55-60 Hz
+  AMD VRR end 55 Hz: V total 1686, tier 0
+  AMD VRR end 60 Hz: V total 1546, tier 0
+test_edid_caps: 18 listed timings checked (12 VICs)
+PASS: test_edid_caps (0 failures)
+build/host/test_bootrec
+PASS: test_bootrec (0 failures)
+build/host/test_upd build/host/upd
+test_upd: install: 9536 operations, 159 cut points x torn/done
+test_upd: fallback: 4982 operations, 120 cut points x torn/done
+test_upd: upload: 1651 operations, 64 cut points x torn/done
+test_upd: upload resume: 1651 operations, 64 cut points x torn/done
+test_upd: log switch install: 9536 operations, 159 cut points x torn/done
+test_upd: log switch upload: 1651 operations, 64 cut points x torn/done
+test_upd: log switch resume: 1651 operations, 64 cut points x torn/done
+test_upd: 1388 cut runs
+PASS: test_upd (0 failures)
+build/host/test_panel_profile
+PASS: test_panel_profile (0 failures)
+build/host/test_seq
+PASS: seq (0 failures)
+build/host/test_mode_policy
+test_mode_policy: 420 vectors, 0 failed
+build/host/test_cdr_learn
+PASS: cdr_learn (0 failures)
+build/host/test_reg_split
+PASS: test_reg_split (0 failures)
+build/host/test_key_event
+PASS: test_key_event (0 failures)
+build/host/test_key_scan
+PASS: test_key_scan (0 failures)
+build/host/test_osd_menu
+test_osd_menu: rocker5   task list in 96 presses
+test_osd_menu: rocker3   task list in 216 presses
+test_osd_menu: buttons3  task list in 216 presses
+test_osd_menu: buttons5  task list in 216 presses
+test_osd_menu: buttons6  task list in 96 presses
+PASS: test_osd_menu (0 failures)
+build/host/test_osd_player
+program 0 (page 0, orient 0): 70 steps, most 137 data writes per step
+program 1 (page 0, orient 1): 76 steps, most 137 data writes per step
+program 2 (page 0, orient 2): 72 steps, most 336 data writes per step
+program 3 (page 0, orient 3): 76 steps, most 137 data writes per step
+edit row 1 of program 4: 326 steps on + off
+program 4 (page 1, orient 0): 418 steps, most 105 data writes per step
+program 5 (page 1, orient 1): 437 steps, most 129 data writes per step
+edit row 1 of program 6: 326 steps on + off
+program 6 (page 1, orient 2): 424 steps, most 227 data writes per step
+program 7 (page 1, orient 3): 437 steps, most 129 data writes per step
+program 8 (page 2, orient 0): 109 steps, most 120 data writes per step
+program 9 (page 2, orient 1): 114 steps, most 120 data writes per step
+program 10 (page 2, orient 2): 111 steps, most 216 data writes per step
+program 11 (page 2, orient 3): 114 steps, most 120 data writes per step
+program 12 (page 3, orient 0): 335 steps, most 188 data writes per step
+program 13 (page 3, orient 1): 354 steps, most 188 data writes per step
+program 14 (page 3, orient 2): 343 steps, most 216 data writes per step
+program 15 (page 3, orient 3): 354 steps, most 188 data writes per step
+program 16 (page 4, orient 0): 154 steps, most 168 data writes per step
+program 17 (page 4, orient 1): 161 steps, most 168 data writes per step
+program 18 (page 4, orient 2): 157 steps, most 216 data writes per step
+program 19 (page 4, orient 3): 161 steps, most 168 data writes per step
+program 20 (page 5, orient 0): 348 steps, most 168 data writes per step
+program 21 (page 5, orient 1): 364 steps, most 168 data writes per step
+program 22 (page 5, orient 2): 355 steps, most 336 data writes per step
+program 23 (page 5, orient 3): 364 steps, most 168 data writes per step
+cursor moves: lists read up to 113 of 116 B (OSD_PG_SELECT_CAP)
+PASS: test_osd_player (0 failures)
+build/host/test_info_calc
+PASS: test_info_calc (0 failures)
+build/host/test_panel_facts
+PASS: test_panel_facts (0 failures)
+build/host/test_settings_log
+fuzz: 10240 units (512 erase steps), 20992 cut checks
+PASS: settings_log (0 failures)
+build/host/test_mccs
+PASS: test_mccs (0 failures)
+build/host/test_svc_led
+PASS: test_svc_led (0 failures)
+build/host/test_audio
+PASS: test_audio (0 failures)
+build/host/test_svc_audio
+PASS: test_svc_audio (board default: amp muted) (0 failures)
+build/host/test_svc_audio_amp
+PASS: test_svc_audio (amp release allowed) (0 failures)
+build/host/test_svc_menu
+PASS: test_svc_menu (0 failures)
+build/host/test_svc_menu_dp
+PASS: test_svc_menu (0 failures)
+build/host/test_svc_bl
+PASS: test_svc_bl (0 failures)
+build/host/test_svc_input
+PASS: test_svc_input (0 failures)
+build/host/test_svc_dp
+PASS: test_svc_dp (0 failures)
+build/host/test_hdcp_rx
+PASS: hdcp_rx (0 failures)
+python3 tests/host/test_gate_hdcpguard.py
+PASS: test_gate_hdcpguard (0 failures)
+build/host/test_svc_set
+PASS: test_svc_set (0 failures)
+build/host/test_svc_set_dbg
+PASS: test_svc_set (DEBUG) (0 failures)
+python3 tests/host/test_gen_never_write.py
+PASS: test_gen_never_write (0 failures)
+python3 tests/host/test_gen_debug_tables.py
+PASS: test_gen_debug_tables (0 failures)
+python3 tests/host/test_pack_bootmark.py
+PASS: test_pack_bootmark (0 failures)
+python3 tests/host/test_pack_l1b.py
+PASS: test_pack_l1b (0 failures)
+python3 tests/host/test_loader.py /opt/sdcc/snap17339/sdcc/bin
+ok   make loader links (rc 0)
+ok   loader.bin is one 64 KB bank (65536)
+ok   boot marker 55 AA at 0x7000
+ok   rest of the marker sector erased
+ok   0xFE00-0xFFFF erased
+ok   hand-over bytes at 0x0078 (UP.B.HAND)
+ok   link holds _upd_fl_key_byte
+ok   link holds _upd_keys_guard
+ok   link holds _upd_fl_read
+ok   link holds _upd_fl_erase
+ok   link holds _upd_fl_prog
+ok   link holds _upd_boot
+ok   link holds _ldr_main
+ok   no banked call in the loader
+ok   internal RAM data (DSEG) 11 B <= 16
+ok   ISEG 0 B <= 16
+ok   BSEG 0 B <= 16
+ok   OSEG 2 B <= 16
+     loader code up to 0x3888 (14199 B below the marker sector free)
+ok   ldr_pack: a plain link packs (mp/test_loader_by4dt8m6/t.bin: 74 bytes linked, highest 0x00CE, marker at 0x7000)
+ok   ldr_pack refuses a byte in the marker sector (rc 1, out False)
+ok   ldr_pack refuses a byte at 0xFE00+ (rc 1, out False)
+ok   ldr_pack refuses other hand-over bytes (rc 1, out False)
+ok   ldr_pack refuses no hand-over routine (rc 1, out False)
+ok   ldr_pack refuses a banked link (record type 4) (rc 1, out False)
+ok   ldr_pack refuses a bad checksum (rc 1, out False)
+PASS: test_loader (0 failures)
+python3 tests/host/test_keymove.py /opt/sdcc/snap17339/sdcc/bin
+ok   make keymove links (rc 0)
+ok   up: one 64 KB bank (65536)
+ok   up: boot marker 55 AA at 0x7000
+ok   up: marker sector erased
+ok   up: the progress sector 0x0F000 erased
+ok   up: hand-over bytes at 0x0078
+ok   up: link holds _ldr_main
+ok   up: link holds _ldr_fl_erase
+ok   up: link holds _ldr_fl_ready
+ok   up: link holds _ldr_fl_close
+ok   up: link holds _crc32_buf
+ok   up: no _upd_boot in the tool
+ok   up: no _upd_keys_guard in the tool
+ok   up: no _upd_fl_key_byte in the tool
+ok   up: no _upd_fl_read in the tool
+ok   up: no _upd_install in the tool
+ok   up: no banked call
+ok   up: DSEG 10 B <= 16
+ok   up: ISEG 0 B <= 16
+ok   up: BSEG 0 B <= 16
+ok   up: OSEG 0 B <= 16
+ok   up: km_ksv_ones in the listing
+ok   up: km_ksv_ones keeps the byte in a register (0 accesses of its memory home)
+ok   up: km_ksv_ones writes XDATA only to registers, counters, arguments []
+ok   up: km_ksv_ones calls nothing (0 calls)
+ok   up: km_ksv_ones reads the port
+ok   up: km_same in the listing
+ok   up: km_same keeps the byte in a register (0 accesses of its memory home)
+ok   up: km_same writes XDATA only to registers, counters, arguments []
+ok   up: km_same calls nothing (0 calls)
+ok   up: km_same reads the port
+ok   up: km_move1 in the listing
+ok   up: km_move1 keeps the byte in a register (0 accesses of its memory home)
+ok   up: km_move1 writes XDATA only to registers, counters, arguments []
+ok   up: km_move1 calls nothing before the byte is programmed
+ok   up: km_move1 reads the port
+     up: code up to 0x122A
+ok   down: one 64 KB bank (65536)
+ok   down: boot marker 55 AA at 0x7000
+ok   down: marker sector erased
+ok   down: the progress sector 0x0F000 erased
+ok   down: hand-over bytes at 0x0078
+ok   down: link holds _ldr_main
+ok   down: link holds _ldr_fl_erase
+ok   down: link holds _ldr_fl_ready
+ok   down: link holds _ldr_fl_close
+ok   down: link holds _crc32_buf
+ok   down: no _upd_boot in the tool
+ok   down: no _upd_keys_guard in the tool
+ok   down: no _upd_fl_key_byte in the tool
+ok   down: no _upd_fl_read in the tool
+ok   down: no _upd_install in the tool
+ok   down: no banked call
+ok   down: DSEG 10 B <= 16
+ok   down: ISEG 0 B <= 16
+ok   down: BSEG 0 B <= 16
+ok   down: OSEG 0 B <= 16
+ok   down: km_ksv_ones in the listing
+ok   down: km_ksv_ones keeps the byte in a register (0 accesses of its memory home)
+ok   down: km_ksv_ones writes XDATA only to registers, counters, arguments []
+ok   down: km_ksv_ones calls nothing (0 calls)
+ok   down: km_ksv_ones reads the port
+ok   down: km_same in the listing
+ok   down: km_same keeps the byte in a register (0 accesses of its memory home)
+ok   down: km_same writes XDATA only to registers, counters, arguments []
+ok   down: km_same calls nothing (0 calls)
+ok   down: km_same reads the port
+ok   down: km_move1 in the listing
+ok   down: km_move1 keeps the byte in a register (0 accesses of its memory home)
+ok   down: km_move1 writes XDATA only to registers, counters, arguments []
+ok   down: km_move1 calls nothing before the byte is programmed
+ok   down: km_move1 reads the port
+     down: code up to 0x1219
+ok   the two directions are two images
+PASS: test_keymove (0 failures)
+python3 tests/host/test_flash_map.py
+PASS: test_flash_map (0 failures)
+python3 tests/host/test_fwpkg.py
+PASS: test_fwpkg (0 failures)
+python3 tests/host/test_update_layout.py
+PASS: test_update_layout (0 failures)
+make -s build/host/libupd_sim.so build/host/upd/new.slmp && python3 tests/host/test_silma_update.py build/host/libupd_sim.so build/host/upd
+test_silma_update [python]: clean first update: 5371 messages
+test_silma_update [python]: bad bus: 5362 messages, 273 retried
+test_silma_update [python]: scenarios PASS
+test_silma_update [C]: clean first update: 5371 messages
+test_silma_update [C]: bad bus: 5362 messages, 273 retried
+test_silma_update [C]: scenarios PASS
+test_silma_update: differential C / python: 8 seeds, 206247 messages (6141 replies, 1468 commits, 27 uploads committed, 15 boots after an install): same replies and flash
+test_silma_update: differential PASS
+PASS: test_silma_update (0 failures)
+python3 tests/host/test_gen_regs.py
+PASS: test_gen_regs (0 failures)
+python3 tests/host/test_gen_seq.py
+ok refused step 1   SEQ-NW     0xFF2E has never-write rule R1.ISP.DDC1 (one_of)
+ok refused step 2   SEQ-NW     0x9DA3 has never-write rule M1A.AUXCTL (funcs)
+ok refused step 3   SEQ-NW     0xFE21 has never-write rule PANEL (one_of)
+ok refused step 4   SEQ-FLASH  0xFF65 (flash controller)
+ok refused step 5   SEQ-CLK    0xFFED (MCU clock / flash read mode)
+ok refused step 6   SEQ-CORE   op SFR stays C
+ok refused step 7   SEQ-CTX    ctx any (tables run in the main context only)
+ok refused step 8   SEQ-TIMING atomic_group ea0 / max_gap_us -
+ok refused step 9   SEQ-TIMING atomic_group - / max_gap_us 5
+ok refused step 10  SEQ-KIND   value_kind read-derived
+ok refused step 11  SEQ-PARAM  profile value without a param slot
+ok refused step 12  SEQ-KEY    key P9D.60 is at 0x9D60, target is 0x9D61
+ok refused step 13  SEQ-KEY    key '-' is not in spec/chip/rl6492/regs.tsv
+ok refused step 14  SEQ-ACCESS P9C.71.irq is W1C
+ok refused step 15  SEQ-WAIT   poll without an error code (column err)
+ok refused step 16  SEQ-OP     op CALL has no table form
+ok refused step 17  SEQ-TARGET target 'P9D:0x9D61, P9D:0x9D62' is not one register
+ok refused step 18  SEQ-NW     0xFFEA has never-write rule WDT.CTRL (one_of)
+ok refused step 21  SEQ-ISR    0xFF26 is also written by kernel/isr_exint1.c
+ok refused step 19  SEQ-VALUE  value '0x1E3' is not one byte (0xNN)
+ok refused step 20  SEQ-WAIT   wait 'about a while' is not a number of us or ms
+ok accepted steps WP POLL WAIT_US WAIT_MS RMW
+PASS test_gen_seq (21 refusals, 5 accepted steps)
+python3 tests/host/test_gen_dpcd.py
+test_gen_dpcd: PASS (49 DPCD bytes, 7 runs)
+python3 tests/host/test_gen_pd_cfg.py
+test_gen_pd_cfg: PASS (5 fields, pins 0x14)
+python3 tests/host/test_osd_font_src.py
+gen_osd_font_src: /tmp/tmphc_zxjq5/absent.psf.gz absent, checked the pinned hash of spec/osd/font_12x18.txt
+gen_osd_font_src: /tmp/tmphc_zxjq5/absent.psf.gz absent, checked the pinned hash of spec/osd/font_12x18.txt
+gen_osd_font_src: spec/osd/font_12x18.txt glyph hash b861f412bb9be571012492755d020abc3ae73d204f49f7ac95ee1a6a65202661, pinned c18236983f584e3eb79bccf2c06a9885f52020ad860ca528d30f2d26a9eede84
+c18236983f584e3eb79bccf2c06a9885f52020ad860ca528d30f2d26a9eede84
+test_osd_font_src: ok
+python3 tests/host/test_osd_preview.py
+test_osd_preview: ok
+python3 tests/host/test_osd_font_aa.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.078s
+
+OK
+python3 tests/host/test_gen_osd.py
+test_gen_osd: ok
+python3 tests/host/test_osd_design.py
+osd style A, key set rocker3: profile orientation cell x scale em cap_px(min) arcmin tiles words(limit) flash_raw_worst_key_set; worst = largest page of every key set x orientation x edit state, free >= 216
+  lp097qx1          0  24x36 x1 em 33 cap 24.0 (22.9) 16.8 arcmin tiles 136 words  9943 (10240) flash 37584
+  lp097qx1         90  24x36 x1 em 33 cap 24.0 (22.9) 16.8 arcmin tiles 136 words  9943 (10240) flash 37584
+  lp097qx1        180  24x36 x1 em 33 cap 24.0 (22.9) 16.8 arcmin tiles 136 words  9943 (10240) flash 37584
+  lp097qx1        270  24x36 x1 em 33 cap 24.0 (22.9) 16.8 arcmin tiles 136 words  9943 (10240) flash 37584
+  lp097qx1        worst 10015 words, 225 free (key set rocker5, orientation 0, edit False)
+  p7_800x480        0  12x18 x1 em 17 cap 12.4 (11.0) 18.5 arcmin tiles 139 words  2651 (10240) flash 9720
+  p7_800x480       90  12x18 x1 em 17 cap 12.4 (11.0) 18.5 arcmin tiles 139 words  2651 (10240) flash 9720
+  p7_800x480      180  12x18 x1 em 17 cap 12.4 (11.0) 18.5 arcmin tiles 139 words  2651 (10240) flash 9720
+  p7_800x480      270  12x18 x1 em 17 cap 12.4 (11.0) 18.5 arcmin tiles 139 words  2651 (10240) flash 9720
+  p7_800x480      worst  2768 words, 7472 free (key set buttons6, orientation 0, edit False)
+  p101_1280x800     0  24x36 x1 em 23 cap 16.7 (13.1) 20.4 arcmin tiles 108 words  7893 (10240) flash 29376
+  p101_1280x800    90  24x36 x1 em 23 cap 16.7 (13.1) 20.4 arcmin tiles 108 words  7893 (10240) flash 29376
+  p101_1280x800   180  24x36 x1 em 23 cap 16.7 (13.1) 20.4 arcmin tiles 108 words  7893 (10240) flash 29376
+  p101_1280x800   270  24x36 x1 em 23 cap 16.7 (13.1) 20.4 arcmin tiles 108 words  7893 (10240) flash 29376
+  p101_1280x800   worst  8042 words, 2198 free (key set buttons6, orientation 0, edit False)
+  p133_1920x1080    0  24x36 x1 em 27 cap 19.6 (15.7) 20.0 arcmin tiles 115 words  8407 (10240) flash 31536
+  p133_1920x1080   90  24x36 x1 em 27 cap 19.6 (15.7) 20.0 arcmin tiles 115 words  8407 (10240) flash 31536
+  p133_1920x1080  180  24x36 x1 em 27 cap 19.6 (15.7) 20.0 arcmin tiles 115 words  8407 (10240) flash 31536
+  p133_1920x1080  270  24x36 x1 em 27 cap 19.6 (15.7) 20.0 arcmin tiles 115 words  8407 (10240) flash 31536
+  p133_1920x1080  worst  8700 words, 1540 free (key set buttons6, orientation 0, edit False)
+  p27_2560x1440     0  24x36 x1 em 24 cap 17.5 (13.8) 20.2 arcmin tiles 111 words  8111 (10240) flash 30024
+  p27_2560x1440    90  24x36 x1 em 24 cap 17.5 (13.8) 20.2 arcmin tiles 111 words  8111 (10240) flash 30024
+  p27_2560x1440   180  24x36 x1 em 24 cap 17.5 (13.8) 20.2 arcmin tiles 111 words  8111 (10240) flash 30024
+  p27_2560x1440   270  24x36 x1 em 24 cap 17.5 (13.8) 20.2 arcmin tiles 111 words  8111 (10240) flash 30024
+  p27_2560x1440   worst  8261 words, 1979 free (key set buttons6, orientation 0, edit False)
+  p101_1200x1920    0  24x36 x1 em 34 cap 24.7 (19.6) 20.1 arcmin tiles 136 words  9942 (10240) flash 37584
+  p101_1200x1920   90  24x36 x1 em 34 cap 24.7 (19.6) 20.1 arcmin tiles 136 words  9942 (10240) flash 37584
+  p101_1200x1920  180  24x36 x1 em 34 cap 24.7 (19.6) 20.1 arcmin tiles 136 words  9942 (10240) flash 37584
+  p101_1200x1920  270  24x36 x1 em 34 cap 24.7 (19.6) 20.1 arcmin tiles 136 words  9942 (10240) flash 37584
+  p101_1200x1920  worst 10017 words, 223 free (key set buttons6, orientation 0, edit False)
+  p315_3840x2160    0  24x36 x1 em 33 cap 24.0 (19.2) 20.0 arcmin tiles 132 words  9651 (10240) flash 36288
+  p315_3840x2160   90  24x36 x1 em 33 cap 24.0 (19.2) 20.0 arcmin tiles 132 words  9651 (10240) flash 36288
+  p315_3840x2160  180  24x36 x1 em 33 cap 24.0 (19.2) 20.0 arcmin tiles 132 words  9651 (10240) flash 36288
+  p315_3840x2160  270  24x36 x1 em 33 cap 24.0 (19.2) 20.0 arcmin tiles 132 words  9651 (10240) flash 36288
+  p315_3840x2160  worst  9943 words, 297 free (key set buttons6, orientation 0, edit False)
+  flash lp097qx1: zero-run 21387 bytes (worst key set buttons3, 174 tiles; raw 37584), OSD data bank 43520, left 22133
+places: 756 preset x profile x orientation x page origins fit
+test_osd_design: PASS
+python3 tests/host/test_gen_osd_page.py
+bench info   0: 22 tiles, map 33 words, SRAM 1617 words, flash 4752 B raw / 3025 B zero-run
+bench info  90: 22 tiles, map 33 words, SRAM 1617 words, flash 4752 B raw / 3025 B zero-run
+bench info 180: 22 tiles, map 33 words, SRAM 1617 words, flash 4752 B raw / 3025 B zero-run
+bench info 270: 22 tiles, map 33 words, SRAM 1617 words, flash 4752 B raw / 3025 B zero-run
+map rewrite of 16 cells (slider + number): 892 us
+compact cards: {0: 3, 180: 3}
+card heights: 4 programs
+compact_mockups: no freetype-py here, not run (tools/osd-fontenv runs it)
+dp variant: pool 3:31843/4:11494/5:3103, 359 tiles
+edit slots: 12 edit records
+90 / 270 grid edges: ok
+90 / 270 grids: ok
+input name defs: one-input 5 lines, dp 4 lines
+osd_live: 26 runs as generated
+select tables: 60 moves and values checked
+stream 68335 B, 329 distinct tiles
+value tables: 2460 changes checked
+window records 0-9 in every program: ok
+test_gen_osd_page: ok
+python3 tests/host/test_gen_keys.py
+test_gen_keys: ok
+python3 tests/host/test_linkcheck.py
+PASS: test_linkcheck (0 failures)
+python3 tests/host/test_gate_xbank.py
+test_gate_xbank: PASS
+python3 tests/host/test_gate_image.py
+test_gate_image: PASS
+python3 tests/host/test_gate_memory.py
+PASS  room
+PASS  room: all areas OK or none
+PASS  iram-warn
+PASS  iram-over
+PASS  idata-room
+PASS  idata-empty
+PASS  idata-warn
+PASS  idata-moved
+PASS  main-over
+PASS  main-warn
+PASS  hicode-over
+PASS  bank5-over
+PASS  bank6-room
+PASS  bank6-over
+PASS  xdata-over
+PASS  bank2-zero-margin
+PASS  summary: exit 1 on the LAB main area past its limit
+PASS  summary: link map before out map
+PASS  summary: no map = nomap
+PASS  summary: VARIANT=DIR
+PASS  summary: table line
+PASS  summary: nomap alone fails nothing
+PASS  summary: two directories of one variant refused
+PASS  summary: release DP and DEBUG DP are two variants
+PASS  iram table: rows, sizes, kinds, refs, threads (banked = main)
+PASS  iram table: summary line
+PASS  summary: IRAM table carried
+PASS  margin table without an xdata row refused
+test_gate_memory: PASS
+python3 tests/host/test_check_cache.py
+test_check_cache: ok
+python3 tests/host/test_gate_cache.py
+test_gate_cache: ok
+python3 tests/host/test_gen_modules.py
+PASS  committed mk/modules.mk is fresh
+PASS  release lists (blpwm: release has the backlight PWM)
+PASS  xtal: no blpwm
+PASS  debug: override, blpwm, debug !lab
+PASS  lab: no blpwm, no debug !lab row
+PASS  dp: the last matching override wins
+PASS  dp-xtal: no blpwm
+PASS  release-dp: dp rows, no debug rows, blpwm
+PASS  coretest: debug and debug-xtal only, !coretest every other build
+PASS  render: placeholders and one block per configuration
+PASS  second row refused
+PASS  unknown area refused
+PASS  unknown condition refused
+PASS  override without COND: AREA refused
+PASS  assembler outside main refused
+PASS  missing why refused
+PASS  wrong header refused
+PASS  --check finds a stale mk file
+PASS  real table, release: vectors first, one area per file
+PASS  real table, xtal: vectors first, one area per file
+PASS  real table, debug: vectors first, one area per file
+PASS  real table, debug-xtal: vectors first, one area per file
+PASS  real table, lab: vectors first, one area per file
+PASS  real table, lab-xtal: vectors first, one area per file
+PASS  real table, dp: vectors first, one area per file
+PASS  real table, dp-xtal: vectors first, one area per file
+PASS  real table, release-dp: vectors first, one area per file
+PASS  real table, release-dp-xtal: vectors first, one area per file
+test_gen_modules: PASS
+python3 tests/host/test_state_docs.py
+PASS: panel_states (docs/panel_states.md matches the code)
+PASS: test_state_docs (3 machines, 0 failures)
+python3 tests/host/test_refresh_caps.py
+     link ceiling 360.0 MHz display clock = 107.87 Hz at full height
+     tier verified     dclk_max  218.7 MHz -> top 65.50 Hz at full height
+     tier nominal      dclk_max  220.0 MHz -> top 65.92 Hz at full height
+     tier experimental dclk_max  220.0 MHz -> top 65.92 Hz at full height
+ok   refresh ceiling chain of the real spec: link, tiers, EDID range and listed timings agree
+ok   tier 0 top at full height under 66 Hz (OF-HIREFRESH open: the bench edge is 65.5 Hz)
+ok   eDP link ceiling 4 x 2.7 Gb/s at 24 bit = 360 MHz (link_training.md, BL-128)
+ok   mutation fails with R2 only: EDID range 66 Hz above the tier 0 top
+ok   mutation fails with R1 only: experimental cap above the link
+ok   mutation fails with R1 only: link at the advertised 1.62 Gb/s under the tier caps
+ok   mutation fails with R3 only: DTD 1 at 235 MHz above the range
+ok   mutation fails with R3+R4 only: max TMDS 195 MHz under the 197.27 MHz DTD 1
+ok   mutation fails with R4 only: range pixel clock two steps over the TMDS
+ok   mutation fails with R3 only: standard timing 75 Hz above the range
+ok   mutation passes: a CTA DTD left out is still consistent (control)
+PASS: test_refresh_caps (0 failures)
+python3 tests/regmodel/test_regmodel.py /opt/sdcc/snap17339/sdcc/bin
+ok   allowed forms compile
+ok   whole-byte field: one write 0x2F, no read
+ok   field with kept bits: one read, one write
+ok   reg_clear: the RW and unspecified bits kept (AND 0xBF), the W1C bit 6 written 1
+ok   reg_ack_rb: one read, one write
+ok   byte composer: one write 0x7F, no read
+ok   reg_frd: one read
+ok   run-time value: the variable read, one write, no register read
+ok   does not compile: RO field written (/tmp/tmp2a_7qrog/bad0.c:4: error 20: Undefined identifier 'P9D_A2_FSM_WR_OK')
+ok   does not compile: W1C field through reg_fwr (/tmp/tmp2a_7qrog/bad1.c:4: error 20: Undefined identifier 'P9D_B1_DONE_WR_OK')
+ok   does not compile: reg_clear of an RW field (/tmp/tmp2a_7qrog/bad2.c:4: error 20: Undefined identifier 'P01_E0_M_W1C_OK')
+ok   does not compile: constant outside its field (/tmp/tmp2a_7qrog/bad3.c:4: error 176: sizeof applied to an incomplete type)
+ok   does not compile: RO bit in the byte composer (/tmp/tmp2a_7qrog/bad4.c:4: error 176: sizeof applied to an incomplete type)
+ok   does not compile: run-time value through the constant form (/tmp/tmp2a_7qrog/bad5.c:4: error 2: Initializer element is not a constant expression)
+ok   does not compile: index-port field through the direct write (/tmp/tmp2a_7qrog/bad6.c:4: error 20: Undefined identifier 'P00_25_I00_VSD_INIT_MASK')
+PASS: test_regmodel (0 failures)
