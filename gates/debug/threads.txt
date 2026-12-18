@@ -1,0 +1,1 @@
+# threads: main reaches 413 routines (+5 runtime); handlers _isr_exint0(0) 1, _isr_exint1(2) 1, _isr_timer1(3) 12, _isr_timer2(5) 1, _isr_int2_wdt(8) 3; 0 violations

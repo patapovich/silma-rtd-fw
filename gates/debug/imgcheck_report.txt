@@ -1,0 +1,13 @@
+vector 0 @0x03 -> _isr_exint0 0x0D76
+vector 2 @0x13 -> _isr_exint1 0x0E4D
+vector 3 @0x1B -> _isr_timer1 0x01A4
+vector 5 @0x2B -> _isr_timer2 0x0CB2
+vector 8 @0x43 -> _isr_int2_wdt 0x1AB7
+crt0 at 0x0080 begins with c2 b7 90 ff ff e4 f0
+stack: starts 0x80 (128 B room); main 48 B, handlers isr_timer1 22, isr_exint1 15, isr_exint0 10, isr_timer2 9, isr_int2_wdt 4; worst case per interrupt priorities m0 high=[5, 8]; blpwm high=[3, 8] = 85 B (mode blpwm: main 48 + low 15 + high 22); all-pairs bound 85 B -> margin 43 B
+G1: 0 violations
+G2: 0 violations
+G3: 0 violations
+G4: 0 violations
+G5: 0 violations
+G6: 0 violations
