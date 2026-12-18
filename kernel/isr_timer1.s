@@ -227,23 +227,28 @@ _bl_edge_now:
 	movx	@dptr,a
 	ljmp	_bl_edge_at
 
-; void bl_pulse_short(void): a whole pulse, k_bl_part + k_bl_rest counts long, each at most 200. The
-; level of its start in k_bl_to_off, which is the level of its end afterwards. The low byte of
-; k_bl_t.edge is the time its end was due
+; void bl_pulse_short(void): a whole pulse, k_bl_part[0] + [1] + k_bl_rest counts long, each at most
+; 200. The level of its start in k_bl_to_off, which is the level of its end afterwards. The low byte
+; of k_bl_t.edge is the time its end was due
 _bl_pulse_short:
 	lcall	_bl_edge_now		; A = low byte of the real start
 	mov	b,a
 	mov	dptr,#_k_bl_part
 	movx	a,@dptr
 	jz	00032$
+	mov	r6,#0x02
+00030$:
+	movx	a,@dptr
+	inc	dptr
 	add	a,b
 	mov	b,a
 00031$:
-	mov	a,0x8A			; TL0: wait for the first part
+	mov	a,0x8A			; TL0: wait for the end of this part
 	clr	c
 	subb	a,b
 	add	a,#200
 	jc	00031$
+	djnz	r6,00030$
 00032$:
 	mov	dptr,#_k_bl_rest
 	movx	a,@dptr

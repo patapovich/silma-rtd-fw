@@ -212,7 +212,8 @@ ORDER = [{'key': 'M1A.BL.FIRST', 'reg': 0xFE21, 'value': 0x00, 'after_reg': 0xFE
 # FE23 = 0x01 (FE21 never: M1A.RST.VCC) and the two FE23 values of the backlight PWM (BLD.PIN; the INT1 poke of P36_2C goes through the generated poke table: gate dbgallow)
 ISR = {'key': 'M1A.ISR', 'funcs': ['_isr_exint0', '_isr_exint1', '_isr_timer2', '_isr_timer1',
                                     '_bl_pwm_run', '_bl_edge_at', '_bl_edge_now', '_bl_pulse_short',
-                                    '_bl_wake_set', '_steady', '_pulse_start', '_pulse_short', '_pulse_count', '_duty_take',
+                                    '_bl_wake_set', '_steady', '_pulse_start', '_pulse_end', '_pulse_short',
+                                    '_pulse_count', '_duty_take',
                                     '_isr_int2_wdt',
                                     '_int2_crash', '_isr_ct_timer0', '_isr_ct_int3'],
        'ranges': [[0xFE21, 0xFE21], [0xFE23, 0xFE23], [0x0000, 0x01FF], [0x2400, 0x24FF], [0x3600, 0x36FF],

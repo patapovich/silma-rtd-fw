@@ -31,8 +31,20 @@
 #define BL_PWM_LEAD 170u
 /* a pulse up to this many counts (50 us) is made in one handler run; limit 400 */
 #define BL_PWM_ONE_RUN 366u
-/* bl_pulse_short waits for a longer one in two parts, the second of this length */
+/*
+ * a pulse up to this many counts (110 us) that starts on the long way of the
+ * handler ends in the same run: up to 75 us of code from the flash, the lead and 11 us of room
+ */
+#define BL_PWM_LONG_RUN 800u
+/* bl_pulse_short waits for a longer one in parts, the last of this length */
 #define BL_PWM_PART 180u
+/* limit of bl_pulse_short() for the parts before the last one */
+#define BL_PWM_PART_MAX 200u
+/*
+ * on the long way bl_pulse_short makes every pulse up to this many counts
+ * (76 us): what comes after its start is in the pin loop, nothing that may miss in the code cache
+ */
+#define BL_PWM_SHORT_MAX 560u
 
 /* a pulse can be this much shorter than set: added to both limits */
 #define BL_PWM_MARGIN 2u

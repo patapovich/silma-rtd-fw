@@ -102,7 +102,8 @@ only while the PWM runs:
 - Timer2 low: a tick waits for the end of a running INT0 or INT1 handler. TF2 keeps one tick, so ticks are lost only
   behind a handler longer than 1 ms. The INT1 burst reply masked Timer2 already.
 - The watchdog path is unchanged: INT2 stays high. It can wait for one run of the PWM
-  handler (60 us, up to 80 us for a pulse made in one run).
+  handler (60 us, up to 80 us for a pulse made in one run; once at a new duty up to about 250 us, two pulses of at
+  most 110 us made in one run).
 - Code that clears EA (critical sections) can still hold an edge back. The lead covers windows up to about 10 us; the
   longer ones are listed at OF-BL-JITTER.
 
@@ -118,6 +119,7 @@ only while the PWM runs:
 | time base | Timer0, 16-bit, free-running while the PWM runs |
 | lead of the interrupt | 170 counts (23 us) before the end of a pulse |
 | pulse made in one handler run | up to 366 counts (50 us) |
+| the same for a pulse that starts on the long way of the handler (a new duty) | up to 800 counts (110 us) |
 | margin on both pulse limits | 2 counts |
 
 - Frequency and pulse limits are debug values to compare by eye in one session. They live in RAM; the values after a
@@ -132,7 +134,10 @@ only while the PWM runs:
   start. The starts follow the period whatever their delays, so the frequency stays.
 - The interrupt for the end comes 23 us early. The loop that waits for the count writes the pin in every pass, with the
   old level until the time is there: the pass that makes the edge runs from the code cache like the ones before it.
-- A pulse of up to 50 us is made in one handler run, start and end.
+- A pulse of up to 50 us is made in one handler run, start and end. A new duty takes the long way through the handler,
+  whose code comes from the flash: a pulse of up to 110 us that starts there ends in the same run too, or the interrupt
+  for its end would come late. With ON limits set below the default the first light pulse after a
+  dark one can still end late once.
 - Every period starts with its rising edge: a light pulse (ON, below 50 %) is the start of its period, a dark pulse
   (OFF, above 50 %) its end. A new duty is a double buffer: main writes the next lengths and sets the pending flag last;
   the handler takes them only at a period start (the start of a light pulse, the end of a dark one), so the running
@@ -200,6 +205,7 @@ shortest ON 75.3 us, shortest OFF 41.8 us. With limits of 20 us the pulse is 20.
 What the PWM holds back at 1815 Hz: INT0, INT1 and the tick by at most one run of the handler, 46 us,
 80 us for a pulse made in one run. The longest INT1 handler grows from 0.40 to 0.42 ms (0.45 ms with a pulse made in
 one run), well below the 1 ms of a tick: no tick was lost in 10 s. On the board a run takes longer by its fetch time.
+A new duty can hold them back once by up to about 250 us (two pulses of at most 110 us in one run), still below a tick.
 
 Code that still masks interrupts longer than the lead covers: bootrec_stable(), once per boot, about 140 us, and the debug
 commands that clear the boot or crash record or set the next-safe flag. A pulse that ends in such a window is longer once.

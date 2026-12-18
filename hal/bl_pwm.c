@@ -25,7 +25,7 @@ volatile __bit k_bl_dark;
 volatile __bit k_bl_full;
 volatile struct bl_times XDATA k_bl_t;
 volatile uint8_t XDATA k_bl_made;
-volatile uint8_t XDATA k_bl_part;
+volatile uint8_t XDATA k_bl_part[2];
 volatile uint8_t XDATA k_bl_rest;
 volatile __bit k_bl_to_off;
 volatile __bit k_bl_in_pulse;

@@ -132,8 +132,11 @@ struct bl_times {
 extern volatile struct bl_times XDATA k_bl_t;
 /* low byte of the time the newest edge was made (kernel/isr_timer1.s) */
 extern volatile uint8_t XDATA k_bl_made;
-/* the length of a pulse that bl_pulse_short() makes, in two parts of at most 200 counts */
-extern volatile uint8_t XDATA k_bl_part;
+/*
+ * the length of a pulse that bl_pulse_short() makes: two parts and the rest, each at most 200
+ * counts. A first part of 0: the rest only
+ */
+extern volatile uint8_t XDATA k_bl_part[2];
 extern volatile uint8_t XDATA k_bl_rest;
 /* level of the edge made next: 1 = off */
 extern volatile __bit k_bl_to_off;
@@ -292,7 +295,7 @@ void bl_edge_at(void);
 void bl_edge_now(void);
 
 /**
- * bl_pulse_short() - make a whole pulse of k_bl_part + k_bl_rest counts, from 4 us from now
+ * bl_pulse_short() - make a whole pulse of both k_bl_part + k_bl_rest counts, from 4 us from now
  *
  * k_bl_to_off is the level of its start, and after the return the level of its end. Leaves the low
  * byte of the time its end was due in k_bl_t.edge, of the time it was made in k_bl_made.

@@ -19,6 +19,7 @@ STATIC_ASSERT(BL_PWM_LEAD == 170u, "kernel/isr_timer1.s takes the same lead");
 STATIC_ASSERT(ST_BL_LATE_MAX == 0x3Au && ST_BL_PERIODS == 0x3Cu, "and the same status bytes");
 STATIC_ASSERT(LATE_COUNTS == 15u, "and sends every end later than this to bl_pwm_run()");
 STATIC_ASSERT(BL_PWM_US(4u) == 30u, "and starts a pulse 4 us ahead");
+STATIC_ASSERT(BL_PWM_PART + 2u * BL_PWM_PART_MAX > BL_PWM_SHORT_MAX, "two parts and the rest");
 
 /* a start later than this (35 us) moves the pulses after it as well */
 #define START_LATE_MAX 256u
@@ -74,15 +75,33 @@ static void pulse_start(void)
 	k_bl_in_pulse = 1;
 }
 
+/* how late the end of the pulse was made, at most 255 counts, into over */
+#define END_OVER() (over = (uint8_t)(k_bl_made - LO8(k_bl_t.edge)))
+
+/* wait here for the end of the running pulse at k_bl_t.edge, as its interrupt would, and make it */
+static void pulse_end(void)
+{
+	RUN_AT(k_bl_t.edge, BL_PWM_LEAD);
+	while (!TF1)
+		;
+	bl_edge_at();
+}
+
 /* make the whole pulse now */
 static void pulse_short(void)
 {
 	k_bl_to_off = k_bl_dark;
+	k_bl_part[1] = 0u;
 	if (k_bl_t.pulse > BL_PWM_PART) {
-		k_bl_part = LO8((uint16_t)(k_bl_t.pulse - BL_PWM_PART));
+		over = (uint16_t)(k_bl_t.pulse - BL_PWM_PART);
+		if (over > BL_PWM_PART_MAX) {
+			k_bl_part[1] = LO8((uint16_t)(over - BL_PWM_PART_MAX));
+			over = BL_PWM_PART_MAX;
+		}
+		k_bl_part[0] = LO8(over);
 		k_bl_rest = BL_PWM_PART;
 	} else {
-		k_bl_part = 0u;
+		k_bl_part[0] = 0u;
 		k_bl_rest = LO8(k_bl_t.pulse);
 	}
 	bl_pulse_short();
@@ -93,11 +112,10 @@ static void pulse_short(void)
 	}
 }
 
-/* the pulse has ended: how late that was (at most 255 counts), one more period */
+/* the pulse has ended, over counts late: one more period */
 static void pulse_count(void)
 {
 	k_bl_in_pulse = 0;
-	over = (uint8_t)(k_bl_made - LO8(k_bl_t.edge));
 	if (over > LATE_COUNTS) {
 		if (++st_blk[ST_BL_LATE + 1u] == 0u)
 			++st_blk[ST_BL_LATE];
@@ -110,7 +128,7 @@ static void pulse_count(void)
 		++st_blk[ST_BL_PERIODS];
 }
 
-/* the next duty into force, the counters from 0 */
+/* the next duty into force */
 static void duty_take(void)
 {
 	k_bl_new = 0;
@@ -118,10 +136,6 @@ static void duty_take(void)
 	k_bl_t.period = k_bl_next_period;
 	k_bl_dark = k_bl_next_dark;
 	k_bl_full = k_bl_next_full;
-	st_blk[ST_BL_LATE] = 0u;
-	st_blk[ST_BL_LATE + 1u] = 0u;
-	st_blk[ST_BL_LATE_MAX] = 0u;
-	st_blk[ST_BL_LATE_MAX + 1u] = 0u;
 }
 
 /**
@@ -140,7 +154,9 @@ static void duty_take(void)
  * the end of the dark one.
  *
  * This is the long way, for everything that is not the same in every period (k_bl_slow) and for a
- * late end of a pulse. The other periods stay in kernel/isr_timer1.s.
+ * late end of a pulse. The other periods stay in kernel/isr_timer1.s. Its code comes from the flash
+ * and may take longer than a short pulse leaves before the interrupt for its end, so a pulse of at
+ * most BL_PWM_LONG_RUN counts that starts here also ends here.
  *
  * Context: interrupt (Timer1, high priority); called by isr_timer1() only (kernel/isr_timer1.s).
  */
@@ -171,13 +187,37 @@ void bl_pwm_run(void)
 		over = (uint16_t)(now - k_bl_t.start);
 		if (over < 0x8000u && over > START_LATE_MAX)
 			k_bl_t.start = now;
-		if (k_bl_t.pulse > BL_PWM_ONE_RUN) {
+		if (k_bl_t.pulse > BL_PWM_SHORT_MAX) {
 			pulse_start();
+			if (k_bl_t.pulse > BL_PWM_LONG_RUN) {
+				RUN_AT(k_bl_t.edge, BL_PWM_LEAD);
+				return;
+			}
+			pulse_end();
+		} else {
+			pulse_short();
+		}
+	} /* else isr_timer1() has just made the end of the pulse */
+	END_OVER();
+	if (k_bl_dark && k_bl_new && !k_bl_next_dark && !k_bl_next_full) {
+		/* the light pulse of the next duty runs already, from the end of the dark one as
+		 * made (due + over): its end first, then the books of the dark one
+		 */
+		k_bl_t.edge += (uint16_t)(over + k_bl_next_pulse);
+		k_bl_to_off = 1;
+		if (k_bl_next_pulse <= BL_PWM_LONG_RUN)
+			pulse_end();
+		pulse_count();
+		k_bl_t.start += k_bl_t.pulse;
+		duty_take();
+		if (k_bl_t.pulse > BL_PWM_LONG_RUN) {
+			k_bl_in_pulse = 1;
+			k_bl_slow = 0;
 			RUN_AT(k_bl_t.edge, BL_PWM_LEAD);
 			return;
 		}
-		pulse_short();
-	} /* else isr_timer1() has just made the end of the pulse */
+		END_OVER();
+	}
 	pulse_count();
 	if (!k_bl_dark) {
 		/* a light pulse has ended: off for the rest of its period */
@@ -186,20 +226,9 @@ void bl_pwm_run(void)
 		/* a dark pulse has ended: the pin is on, a period starts */
 		k_bl_t.start += k_bl_t.pulse;
 		if (k_bl_new) {
-			if (k_bl_next_full) {
-				duty_take();
-				steady();
-				return;
-			}
 			duty_take();
-			if (!k_bl_dark) {
-				/* a light pulse from the end of the dark one as made (due + over)
-				 */
-				k_bl_to_off = 1;
-				k_bl_in_pulse = 1;
-				k_bl_t.edge += (uint16_t)(over + k_bl_t.pulse);
-				k_bl_slow = k_bl_t.pulse <= BL_PWM_ONE_RUN;
-				RUN_AT(k_bl_t.edge, BL_PWM_LEAD);
+			if (k_bl_full) {
+				steady();
 				return;
 			}
 		}

@@ -177,8 +177,8 @@ All multi-byte fields are big-endian (most significant byte at the lowest addres
 | 0x33 | 1 | backlight duty asked for, per cent |
 | 0x34 | 2 | PWM frequency set, Hz (nominal) |
 | 0x36 | 2 | ON time in force after the limits, Timer0 counts (12 MCU clocks, 0.1368 us) |
-| 0x38 | 2 | pulses whose end was more than 2 us late since the duty in force was taken |
-| 0x3A | 2 | largest delay of the end of a pulse since the duty in force was taken, Timer0 counts from its time to the pin write (low byte of it: a delay over 35 us shows less) |
+| 0x38 | 2 | pulses whose end was more than 2 us late since the PWM started (a new duty does not clear it) |
+| 0x3A | 2 | largest delay of the end of a pulse since the PWM started, Timer0 counts from its time to the pin write (low byte of it: a delay over 35 us shows less) |
 | 0x3C | 2 | PWM periods since boot (wraps; two reads give the real frequency) |
 | 0x3E | 1 | shortest ON time set, us |
 | 0x3F | 1 | shortest OFF time set, us |
