@@ -1,0 +1,24 @@
+class,module,function,site,regs,calibrated_delay,counter
+pollloop,ip_colour_dither,dither_load,ip/colour/dither.c:22,0069,False,True
+pollloop,ip_dbgslave_dbgslave_ci,dbgslave_ci_poll,ip/dbgslave/dbgslave_ci.c:152,FF25,False,True
+pollloop,ip_dbgslave_dbgslave_ci,dbgslave_ci_reply,ip/dbgslave/dbgslave_ci.c:169,FF26,False,True
+pollloop,ip_edp_aux,aux_issue,ip/edp/aux.c:178,9DA8,False,True
+pollloop,ip_edp_aux,aux_reply,ip/edp/aux.c:230,9DAA,False,True
+pollloop,ip_edp_aux_lab,probe_end,ip/edp/aux_lab.c:86,9DAA,False,True
+pollloop,ip_flash_flash,flash_read,ip/flash/flash.c:69,FF7B,False,True
+pollloop,ip_flash_flash,flash_program,ip/flash/flash.c:163,FF7B,False,True
+pollloop,ip_hdcp_hdcp_rx,hdcp_stream_block,ip/hdcp/hdcp_rx.c:111,FF7B 02C1,False,True
+pollloop,ip_hdcp_hdcp_rx,hdcp_stream_block,ip/hdcp/hdcp_rx.c:115,FF7B 02C3 02C4,False,True
+pollloop,ip_hdmi_rx_mac,hdmirx_mac_avi,ip/hdmi_rx/mac.c:432,02CD 02CE,False,True
+pollloop,ip_hdmi_rx_tmds_crc_lab,hdmirx_tcrc_read,ip/hdmi_rx/tmds_crc_lab.c:63,02A5,False,True
+pollloop,ip_osd_osd,sink_put,ip/osd/osd.c:444,0092,False,True
+pollloop,ip_osd_osd,osd_sram_read,ip/osd/osd.c:750,0092,False,True
+pollloop,ip_osd_osd,osd_dbg_poke,ip/osd/osd.c:808,0092,False,True
+pollloop,ip_osd_osd,osd_cells_write,ip/osd/osd.c:828,0092,False,True
+pollloop,ip_osd_osd,osd_page_select_put,ip/osd/osd.c:1317,0092,False,True
+pollloop,ip_scaler_scaler,dport,ip/scaler/scaler.c:89,002A 002B,False,True
+pollloop,ip_scaler_scaler,coef_copy,ip/scaler/scaler.c:434,0036,False,True
+pollloop,kernel_isr_exint1,int1_args_read,kernel/isr_exint1.c:156,FF25,False,True
+pollloop,kernel_isr_exint1,int1_peek_reply,kernel/isr_exint1.c:229,FF26 FF29,False,True
+pollloop,kernel_isr_exint1,isr_exint1,kernel/isr_exint1.c:156,FF25,False,True
+pollloop,kernel_isr_exint1,isr_exint1,kernel/isr_exint1.c:229,FF26 FF29,False,True

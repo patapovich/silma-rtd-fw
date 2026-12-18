@@ -1,0 +1,20 @@
+dither_load                                   regs 0069                           counter=True @ ip/colour/dither.c:22
+dbgslave_ci_poll                              regs FF25                           counter=True @ ip/dbgslave/dbgslave_ci.c:152
+dbgslave_ci_reply                             regs FF26                           counter=True @ ip/dbgslave/dbgslave_ci.c:169
+aux_issue                                     regs 9DA8                           counter=True @ ip/edp/aux.c:178
+aux_reply                                     regs 9DAA                           counter=True @ ip/edp/aux.c:230
+flash_read                                    regs FF7B                           counter=True @ ip/flash/flash.c:69
+flash_program                                 regs FF7B                           counter=True @ ip/flash/flash.c:163
+hdcp_stream_block                             regs FF7B 02C1                      counter=True @ ip/hdcp/hdcp_rx.c:111
+hdcp_stream_block                             regs FF7B 02C3 02C4                 counter=True @ ip/hdcp/hdcp_rx.c:115
+hdmirx_mac_avi                                regs 02CD 02CE                      counter=True @ ip/hdmi_rx/mac.c:432
+sink_put                                      regs 0092                           counter=True @ ip/osd/osd.c:444
+osd_cells_write                               regs 0092                           counter=True @ ip/osd/osd.c:828
+osd_page_select_put                           regs 0092                           counter=True @ ip/osd/osd.c:1317
+dport                                         regs 002A 002B                      counter=True @ ip/scaler/scaler.c:89
+coef_copy                                     regs 0036                           counter=True @ ip/scaler/scaler.c:434
+int1_args_read                                regs FF25                           counter=True @ kernel/isr_exint1.c:156
+int1_peek_reply                               regs FF26 FF29                      counter=True @ kernel/isr_exint1.c:229
+isr_exint1                                    regs FF25                           counter=True @ kernel/isr_exint1.c:156
+isr_exint1                                    regs FF26 FF29                      counter=True @ kernel/isr_exint1.c:229
+# scan_pollloops: 19 call-free polling loops, 0 with a calibrated DELAY, 19 without

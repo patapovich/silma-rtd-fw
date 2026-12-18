@@ -1,0 +1,2175 @@
+{
+ "areas": {
+  "bank1": {
+   "free": 819,
+   "last": "0x1FACC",
+   "limit": "0x1FDFF",
+   "margin": 512,
+   "status": "OK"
+  },
+  "bank2": {
+   "free": 3316,
+   "last": "0x2F10B",
+   "limit": "0x2FDFF",
+   "margin": 0,
+   "status": "OK"
+  },
+  "bank3": {
+   "free": 268,
+   "last": "0x3FCF3",
+   "limit": "0x3FDFF",
+   "margin": 0,
+   "status": "OK"
+  },
+  "bank4": {
+   "free": 607,
+   "last": "0x4FBA0",
+   "limit": "0x4FDFF",
+   "margin": 512,
+   "status": "OK"
+  },
+  "bank5": {
+   "free": 6132,
+   "last": "0x5D80B",
+   "limit": "0x5EFFF",
+   "margin": 512,
+   "status": "OK"
+  },
+  "bank6": {
+   "free": 9073,
+   "last": "0x6DA8E",
+   "limit": "0x6FDFF",
+   "margin": 512,
+   "status": "OK"
+  },
+  "hicode": {
+   "free": 5426,
+   "last": "0xE8CD",
+   "limit": "0xFDFF",
+   "margin": 512,
+   "status": "OK"
+  },
+  "idata": {
+   "free": 24,
+   "last": null,
+   "limit": "0xFF",
+   "margin": 4,
+   "status": "OK"
+  },
+  "iram": {
+   "free": 20,
+   "last": "0x6B",
+   "limit": "0x7F",
+   "margin": 16,
+   "status": "OK"
+  },
+  "main": {
+   "free": 2487,
+   "last": "0x6648",
+   "limit": "0x6FFF",
+   "margin": 512,
+   "status": "OK"
+  },
+  "xdata": {
+   "free": 338,
+   "last": "0xFBAD",
+   "limit": "0xFCFF",
+   "margin": 64,
+   "status": "OK"
+  }
+ },
+ "iram": {
+  "rows": [
+   {
+    "area": "DSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 30,
+    "size": 4,
+    "symbol": "_k_tick",
+    "threads": [
+     "isr_int2_wdt",
+     "isr_timer2",
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "hal_delay",
+    "refs": 8,
+    "size": 2,
+    "symbol": "_hal_loops5",
+    "threads": [
+     "isr_int2_wdt",
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 16,
+    "size": 2,
+    "symbol": "_k_age",
+    "threads": [
+     "isr_int2_wdt",
+     "isr_timer2"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_isr_int2_wdt",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_int2_ie",
+    "threads": [
+     "isr_int2_wdt"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_isr_int2_wdt",
+    "refs": 2,
+    "size": 1,
+    "symbol": "_int2_psw",
+    "threads": [
+     "isr_int2_wdt"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_isr_int2_wdt",
+    "refs": 5,
+    "size": 1,
+    "symbol": "_int2_sp",
+    "threads": [
+     "isr_int2_wdt"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_k_cur_ev",
+    "threads": [
+     "isr_int2_wdt",
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 4,
+    "size": 1,
+    "symbol": "_k_cur_svc",
+    "threads": [
+     "isr_int2_wdt",
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 2,
+    "size": 1,
+    "symbol": "_k_dbg_arg",
+    "threads": [
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 5,
+    "size": 1,
+    "symbol": "_k_dbg_req",
+    "threads": [
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 2,
+    "size": 1,
+    "symbol": "_k_pnl_arg1",
+    "threads": [
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 2,
+    "size": 1,
+    "symbol": "_k_pnl_arg2",
+    "threads": [
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 2,
+    "size": 1,
+    "symbol": "_k_pnl_arg3",
+    "threads": [
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 4,
+    "size": 1,
+    "symbol": "_k_pnl_req",
+    "threads": [
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_k_pnl_state",
+    "threads": [
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 6,
+    "size": 1,
+    "symbol": "_k_raw",
+    "threads": [
+     "isr_exint0",
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_mode_policy",
+    "refs": 7,
+    "size": 4,
+    "symbol": "_band_estimate_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_mccs",
+    "refs": 56,
+    "size": 4,
+    "symbol": "_mccs_vfreq_sloc1_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_measure_measure",
+    "refs": 7,
+    "size": 4,
+    "symbol": "_measure_read_sloc5_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_rate_window",
+    "refs": 16,
+    "size": 4,
+    "symbol": "_rate_window_tick_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_hdmi",
+    "refs": 7,
+    "size": 4,
+    "symbol": "_rx_frame_wait_ms_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_video_timing",
+    "refs": 9,
+    "size": 4,
+    "symbol": "_video_timing_counting_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_video_timing",
+    "refs": 12,
+    "size": 4,
+    "symbol": "_video_timing_counting_sloc1_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_disp_plan",
+    "refs": 4,
+    "size": 2,
+    "symbol": "_disp_scale_plan_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_disp_plan",
+    "refs": 4,
+    "size": 2,
+    "symbol": "_disp_scale_plan_sloc1_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": true,
+    "kind": "temp",
+    "module": "kernel_isr_exint1",
+    "refs": 6,
+    "size": 2,
+    "symbol": "_isr_exint1_sloc0_1_0",
+    "threads": [
+     "isr_exint1"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_mccs",
+    "refs": 10,
+    "size": 2,
+    "symbol": "_mccs_vfreq_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_mccs",
+    "refs": 20,
+    "size": 2,
+    "symbol": "_mccs_vfreq_sloc2_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_measure_measure",
+    "refs": 4,
+    "size": 2,
+    "symbol": "_measure_read_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_measure_measure",
+    "refs": 4,
+    "size": 2,
+    "symbol": "_measure_read_sloc1_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_measure_measure",
+    "refs": 6,
+    "size": 2,
+    "symbol": "_measure_read_sloc2_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_measure_measure",
+    "refs": 8,
+    "size": 2,
+    "symbol": "_measure_read_sloc3_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_measure_measure",
+    "refs": 6,
+    "size": 2,
+    "symbol": "_measure_read_sloc4_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_osd_osd_tile_read",
+    "refs": 4,
+    "size": 2,
+    "symbol": "_osd_value_cells_sloc2_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_osd_osd",
+    "refs": 3,
+    "size": 2,
+    "symbol": "_put_row_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_disp_plan",
+    "refs": 4,
+    "size": 2,
+    "symbol": "_scale_up_axis_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_osd",
+    "refs": 2,
+    "size": 1,
+    "symbol": "_edit_set_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_hdmi_rx_clkdet",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_hdmirx_clkdet_init_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_measure_measure",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_meas_online_time_clk_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_osd_osd",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_osd_page_edit_ask_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_osd_osd",
+    "refs": 7,
+    "size": 1,
+    "symbol": "_osd_page_edit_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_osd_osd_tile_read",
+    "refs": 4,
+    "size": 1,
+    "symbol": "_osd_value_cells_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_osd_osd_tile_read",
+    "refs": 4,
+    "size": 1,
+    "symbol": "_osd_value_cells_sloc1_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "DSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_hdmi",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_rx_st_phy_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "OSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "panel_panel",
+    "refs": 8,
+    "size": 4,
+    "symbol": "_panel_dclk_khz_sloc0_1_0",
+    "threads": [
+     "?"
+    ]
+   },
+   {
+    "area": "OSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_panel_facts",
+    "refs": 3,
+    "size": 2,
+    "symbol": "_edid_dtd_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "OSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_panel_facts",
+    "refs": 13,
+    "size": 2,
+    "symbol": "_edid_maker_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "OSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_flash_flash",
+    "refs": 4,
+    "size": 2,
+    "symbol": "_flash_allowed_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "OSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_cdr_learn",
+    "refs": 6,
+    "size": 2,
+    "symbol": "_learn_good_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "OSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_osd_osd_pool4_read",
+    "refs": 4,
+    "size": 2,
+    "symbol": "_osd_pool4_read_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "OSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_osd_osd_pool5_read",
+    "refs": 4,
+    "size": 2,
+    "symbol": "_osd_pool5_read_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "OSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_osd_osd_pool_read",
+    "refs": 4,
+    "size": 2,
+    "symbol": "_osd_pool_read_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "OSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_osd_osd_tile_read",
+    "refs": 4,
+    "size": 2,
+    "symbol": "_osd_tile_read_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "OSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_scaler_scaler",
+    "refs": 6,
+    "size": 2,
+    "symbol": "_scaler_capture_window_sloc1_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "OSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_measure_measure",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_meas_vsync_seen_sloc1_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "OSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_scaler_scaler",
+    "refs": 2,
+    "size": 1,
+    "symbol": "_scaler_capture_window_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "OSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_settings_log",
+    "refs": 8,
+    "size": 1,
+    "symbol": "_slog_scan_begin_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_isr_exint1",
+    "refs": 2,
+    "size": 1,
+    "symbol": "_isr_exint1_et2_100000_206",
+    "threads": [
+     "isr_exint1"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "hal_bl_pwm",
+    "refs": 9,
+    "size": 1,
+    "symbol": "_k_bl_dark",
+    "threads": [
+     "isr_timer1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "hal_bl_pwm",
+    "refs": 5,
+    "size": 1,
+    "symbol": "_k_bl_flip",
+    "threads": [
+     "isr_timer1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "hal_bl_pwm",
+    "refs": 7,
+    "size": 1,
+    "symbol": "_k_bl_full",
+    "threads": [
+     "isr_timer1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "hal_bl_pwm",
+    "refs": 8,
+    "size": 1,
+    "symbol": "_k_bl_in_pulse",
+    "threads": [
+     "isr_timer1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "hal_bl_pwm",
+    "refs": 8,
+    "size": 1,
+    "symbol": "_k_bl_new",
+    "threads": [
+     "isr_timer1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "hal_bl_pwm",
+    "refs": 7,
+    "size": 1,
+    "symbol": "_k_bl_next_dark",
+    "threads": [
+     "isr_timer1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "hal_bl_pwm",
+    "refs": 6,
+    "size": 1,
+    "symbol": "_k_bl_next_full",
+    "threads": [
+     "isr_timer1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "hal_bl_pwm",
+    "refs": 5,
+    "size": 1,
+    "symbol": "_k_bl_run",
+    "threads": [
+     "?",
+     "isr_timer1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "hal_bl_pwm",
+    "refs": 4,
+    "size": 1,
+    "symbol": "_k_bl_slow",
+    "threads": [
+     "isr_timer1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "hal_bl_pwm",
+    "refs": 9,
+    "size": 1,
+    "symbol": "_k_bl_to_off",
+    "threads": [
+     "isr_timer1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_k_checkin",
+    "threads": [
+     "isr_timer2",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 5,
+    "size": 1,
+    "symbol": "_k_dbg_hold",
+    "threads": [
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_isr_exint1",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_k_dbg_open",
+    "threads": [
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 8,
+    "size": 1,
+    "symbol": "_k_dclk_up",
+    "threads": [
+     "?",
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 5,
+    "size": 1,
+    "symbol": "_k_ga_up",
+    "threads": [
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 2,
+    "size": 1,
+    "symbol": "_k_pnl_aux_ok",
+    "threads": [
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_k_pnl_eclk",
+    "threads": [
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 2,
+    "size": 1,
+    "symbol": "_k_pnl_stale",
+    "threads": [
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 20,
+    "size": 1,
+    "symbol": "_k_safe",
+    "threads": [
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 7,
+    "size": 1,
+    "symbol": "_k_tx_up",
+    "threads": [
+     "isr_exint1",
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": true,
+    "isr": true,
+    "kind": "var",
+    "module": "kernel_xram_abs",
+    "refs": 2,
+    "size": 1,
+    "symbol": "_k_wdt_stop",
+    "threads": [
+     "isr_int2_wdt",
+     "isr_timer2"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_dp_rx_dp_rx",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_answer_sloc0_1_0",
+    "threads": [
+     "?"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_mode_policy",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_band_find_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_mode_policy",
+    "refs": 6,
+    "size": 1,
+    "symbol": "_band_has_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": true,
+    "kind": "temp",
+    "module": "kernel_bl_pwm_run",
+    "refs": 6,
+    "size": 1,
+    "symbol": "_bl_pwm_run_sloc0_1_0",
+    "threads": [
+     "isr_timer1"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_mode_policy",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_blank_too_long_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "kernel_bootrec",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_bootrec_clear_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "kernel_bootrec",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_bootrec_set_next_safe_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "kernel_bootrec",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_bootrec_stable_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "kernel_bootrec",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_bootrec_uptime_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_mode_policy",
+    "refs": 5,
+    "size": 1,
+    "symbol": "_cand_better_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_osd_osd",
+    "refs": 4,
+    "size": 1,
+    "symbol": "_cells_put_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_osd",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_change_step_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "hal_clk",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_clk_iosc_trim_done_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_dp_link",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_clock_ok_sloc0_1_0",
+    "threads": [
+     "?"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_panel",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_cmd_run_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "kernel_bootrec",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_crashrec_clear_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_disp_plan",
+    "refs": 2,
+    "size": 1,
+    "symbol": "_disp_fsync_ok_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_disp",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_disp_range_write_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_disp_plan",
+    "refs": 4,
+    "size": 1,
+    "symbol": "_disp_scale_plan_sloc2_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_disp",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_disp_show_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "chip_rl6492_chip_dp",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_dp_flag_wait_sloc0_1_0",
+    "threads": [
+     "?"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_dp_link",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_dp_link_status_ok_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_dp_sink",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_dp_sink_pattern_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_dp_sink",
+    "refs": 2,
+    "size": 1,
+    "symbol": "_dp_sink_update_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_dp_sink",
+    "refs": 6,
+    "size": 1,
+    "symbol": "_dp_sink_update_sloc1_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_dpll_dpll_nf",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_dpll_is_on_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_mode_policy",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_dt_room_short_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_osd",
+    "refs": 2,
+    "size": 1,
+    "symbol": "_edit_set_sloc1_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_osd",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_edit_taken_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_osd_osd",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_fill_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_pwr_pwr_group",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_flag_wait_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_mode_policy",
+    "refs": 4,
+    "size": 1,
+    "symbol": "_grade_aspect_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "chip_rl6492_chip",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_group_flag_wait_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "hal_delay",
+    "refs": 6,
+    "size": 1,
+    "symbol": "_hal_delay_cal_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_hdmi_rx_mac",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_hdmirx_mac_clock_present_sloc0_1_0",
+    "threads": [
+     "?"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_hdmi_rx_mac",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_hdmirx_mac_hdmi_flag_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": true,
+    "kind": "temp",
+    "module": "kernel_isr_exint1",
+    "refs": 10,
+    "size": 1,
+    "symbol": "_isr_exint1_sloc1_1_0",
+    "threads": [
+     "isr_exint1"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "kernel_sched",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_k_tmds_take_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_dp_sink",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_lanes_ok_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_mode_policy",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_lb_violates_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_hdmi_lq",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_lq_readapt_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_measure_measure",
+    "refs": 2,
+    "size": 1,
+    "symbol": "_meas_vsync_seen_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_osd",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_move_due_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_video_timing",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_near_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_osd_osd",
+    "refs": 4,
+    "size": 1,
+    "symbol": "_osd_page_edit_ask_sloc1_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_osd_osd",
+    "refs": 4,
+    "size": 1,
+    "symbol": "_osd_page_edit_sloc1_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_osd_osd",
+    "refs": 2,
+    "size": 1,
+    "symbol": "_osd_page_place_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_disp_plan",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_plan_scaled_ok_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_panel_lt",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_pnl_link_train_setup_step_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_panel",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_pnl_video_running_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_dp_sink",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_rate_ok_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "kernel_sched",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_raw_events_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_dp_rx_in_dp",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_rec_interlaced_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_dp_rx_in_dp",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_rec_video_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "chip_rl6492_chip",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_rx_groups_up_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_hdmi",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_rx_limited_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_hdmi",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_rx_on_event_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_hdmi",
+    "refs": 4,
+    "size": 1,
+    "symbol": "_rx_publish_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_hdmi",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_rx_st_verify_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_hdmi_rx_phy_rl6492",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_rxphy_on_analog_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_hdmi_rx_phy_rl6492",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_rxphy_reads_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_hdmi_rx_phy_rl6492",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_rxphy_row_ok_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_video_timing",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_same_shape_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_scaler_scaler",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_scaler_dvs_seen_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_scaler_scaler",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_scaler_running_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "ip_scaler_scaler",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_scaler_watchdog_tripped_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_mode_policy",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_sd_format_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_dbg",
+    "refs": 9,
+    "size": 1,
+    "symbol": "_svc_dbg_run_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_disp",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_svc_disp_dither_set_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_disp_boot",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_svc_disp_running_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_hdmi_glitch",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_svc_hdmi_glitch_faults_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "svc_svc_hdmi_glitch",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_svc_hdmi_glitch_watch_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_tmds_rate",
+    "refs": 1,
+    "size": 1,
+    "symbol": "_tmds_lane_ok_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_video_timing",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_video_timing_counting_sloc2_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_video_timing",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_video_timing_near_rate_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_video_timing",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_video_timing_same_rate_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_video_timing",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_video_timing_same_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   },
+   {
+    "area": "BSEG",
+    "global": false,
+    "isr": false,
+    "kind": "temp",
+    "module": "lib_video_timing",
+    "refs": 3,
+    "size": 1,
+    "symbol": "_video_window_fits_sloc0_1_0",
+    "threads": [
+     "main"
+    ]
+   }
+  ],
+  "totals": {
+   "BSEG_temp": 78,
+   "BSEG_var": 22,
+   "DSEG_temp": 62,
+   "DSEG_var": 21,
+   "OSEG_temp": 25,
+   "isr_bytes": 23
+  }
+ },
+ "schema": 1,
+ "status": "OK",
+ "variant": "pcb800869-debug-dp"
+}

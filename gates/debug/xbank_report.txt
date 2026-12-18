@@ -1,0 +1,3 @@
+gate_xbank: PASS
+INFO banked functions: 171 (_colour_csc_expand, _colour_dither, _core_test_idle_pass, _core_test_run, _dbgslave_ci_poll, _dbgslave_ci_reply, _dbgslave_to_ci, _dbgslave_to_dbg, _disp_boot_clock, _disp_dpll_nf, _disp_fsync_ok, _disp_hr_black)
+INFO bank 1 / 2 / 3 / 4 / 5 / 6 functions: 298 / 34 / 2 / 74 / 177 / 84; reached from banked code: 732; reached from 7 handlers: 19, all checked
