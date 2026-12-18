@@ -126,7 +126,7 @@
 #define OSD_PG_VAL_AT_ALT     12u
 #define OSD_PG_VAL_WORD_BYTES 2u    /* an SRAM word address of the words block, high byte first */
 #define OSD_PG_VAL_MENU       0xFFu /* shown value = the menu value; above every value index */
-#define OSD_PG_VALUE_ROWS     4u    /* most range items (+ hidden rows) of one page */
+#define OSD_PG_VALUE_ROWS     5u    /* most range items (+ hidden rows) of one page */
 /* value index of a hidden row's record (gen_osd_page.py HIDE_ROWS) [hide_rows] */
 #define OSD_PG_ROW_OFF      0u  /* every cell of the row a clear blank (short card) */
 #define OSD_PG_ROW_ON       1u  /* the row as built */
@@ -182,7 +182,7 @@
  * section's data (write option, word address, byte count): the player reads them before the move
  * and writes them after a display enable stop [select_cap, osd3 p4b]
  */
-#define OSD_PG_SELECT_CAP      113u
+#define OSD_PG_SELECT_CAP      107u
 #define OSD_PG_SELECT_CAP_HEAD 4u
 /* select record byte offsets [gen_osd_page.py SELECT_FIELDS] */
 #define OSD_PG_SEL_AT_ROW 0u
@@ -314,6 +314,7 @@
 #define OSD_PG_POL_DASH                      4u
 #define OSD_PG_ROW_SYSTEM_PANEL_ID           2u
 #define OSD_PG_ROW_PICTURE_COLOUR            4u
+#define OSD_PG_ROW_PICTURE_ORIENTATION       5u
 #define OSD_PG_ROW_INFO_INPUT                2u
 #define OSD_PG_ROW_PICTURE_INPUT             3u
 #define OSD_PG_ROW_DETAILS_INPUT             1u
@@ -345,7 +346,7 @@
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 6165u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
-#define OSD_TILE_PACKED_BYTES 23159u
+#define OSD_TILE_PACKED_BYTES 24883u
 /*
  * the tile pool, whole tiles filled bank after bank: code bank OSD_TILE_POOL_BANK (osd_tile_pool,
  * OSD_TILE_POOL_BYTES bytes), then code bank OSD_TILE_POOLN_BANK (osd_tile_poolN). Each section

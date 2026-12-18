@@ -47,6 +47,13 @@
 #define COLOUR_OFS_MAX 0x3FFu
 /* shift of the offset code to its high byte (spec/colour/pipe.tsv ofs_hi_shift) */
 #define COLOUR_OFS_HI_SHIFT 2u
+/*
+ * fraction bits below the 12-bit code in the gain stage result (spec/colour/pipe.tsv
+ * gain_frac_bits)
+ */
+#define COLOUR_GAIN_FRAC_BITS 0u
+/* largest gain or offset stage result (12-bit code) (spec/colour/pipe.tsv cb_out_max) */
+#define COLOUR_CB_OUT_MAX 0xFFFu
 /* largest 8-bit component value (spec/colour/pipe.tsv pix8_max) */
 #define COLOUR_PIX8_MAX 255u
 /* factor from an 8-bit component to the 12-bit stage code (spec/colour/pipe.tsv pix8_scale) */
@@ -263,5 +270,67 @@
  * (spec/colour/pipe.tsv pcm_latch_seg3_step)
  */
 #define COLOUR_PCM_LATCH_SEG3_STEP 64u
+/* coefficients of one matrix load (spec/colour/pipe.tsv matrix_coefs) */
+#define COLOUR_MATRIX_COEFS 9u
+/* offsets of one matrix load (spec/colour/pipe.tsv matrix_offsets) */
+#define COLOUR_MATRIX_OFFSETS 3u
+/* sign bit of a coefficient code (spec/colour/pipe.tsv matrix_coef_sign) */
+#define COLOUR_MATRIX_COEF_SIGN 0x800u
+/* shift of a coefficient code to its low byte (spec/colour/pipe.tsv matrix_coef_lo_shift) */
+#define COLOUR_MATRIX_COEF_LO_SHIFT 3u
+/*
+ * coefficient bits that go to the high byte bits 7:5 (spec/colour/pipe.tsv
+ * matrix_coef_hi_mask)
+ */
+#define COLOUR_MATRIX_COEF_HI_MASK 7u
+/*
+ * position of coefficient bits 2:0 in the high byte (spec/colour/pipe.tsv
+ * matrix_coef_hi_pos)
+ */
+#define COLOUR_MATRIX_COEF_HI_POS 5u
+/*
+ * 1: the matrix sum is rounded half up (the gain stage truncates: gain_frac_bits)
+ * (spec/colour/pipe.tsv matrix_round_half_up)
+ */
+#define COLOUR_MATRIX_ROUND_HALF_UP 1u
+/*
+ * fraction bits below the 12-bit code in the matrix stage result (spec/colour/pipe.tsv
+ * matrix_frac_bits)
+ */
+#define COLOUR_MATRIX_FRAC_BITS 0u
+/* largest matrix stage result (12-bit code) (spec/colour/pipe.tsv matrix_out_max) */
+#define COLOUR_MATRIX_OUT_MAX 0xFFFu
+/* bits of an offset word that hold the offset (spec/colour/pipe.tsv matrix_ofs_mask) */
+#define COLOUR_MATRIX_OFS_MASK 0x1FFFu
+/* port reset reads of one matrix load (spec/colour/pipe.tsv matrix_reset_reads) */
+#define COLOUR_MATRIX_RESET_READS 250u
+/*
+ * coefficient code of 1.0 at the scale S1_10 (swap proof table: R and B exchanged)
+ * (spec/colour/pipe.tsv matrix_one_shift2)
+ */
+#define COLOUR_MATRIX_ONE_SHIFT2 1024u
+/*
+ * coefficient code of the half and green-plus-red proof tables (spec/colour/pipe.tsv
+ * matrix_proof_half)
+ */
+#define COLOUR_MATRIX_PROOF_HALF 1024u
+/* coefficient code of the one-code proof tables (spec/colour/pipe.tsv matrix_proof_lsb) */
+#define COLOUR_MATRIX_PROOF_LSB 1u
+/* magnitude of the green-minus-red coefficient (spec/colour/pipe.tsv matrix_proof_min) */
+#define COLOUR_MATRIX_PROOF_MIN 0x800u
+/* coefficient code of the double proof table (spec/colour/pipe.tsv matrix_proof_double) */
+#define COLOUR_MATRIX_PROOF_DOUBLE 512u
+/* coefficient code of the reset-scale proof table (spec/colour/pipe.tsv matrix_proof_shift0) */
+#define COLOUR_MATRIX_PROOF_SHIFT0 1024u
+/*
+ * offset of the red offset proof table (12-bit codes) (spec/colour/pipe.tsv
+ * matrix_proof_ofs)
+ */
+#define COLOUR_MATRIX_PROOF_OFS 256u
+/*
+ * magnitude of the negative green offset proof table (12-bit codes) (spec/colour/pipe.tsv
+ * matrix_proof_ofs_neg)
+ */
+#define COLOUR_MATRIX_PROOF_OFS_NEG 3840u
 
 #endif

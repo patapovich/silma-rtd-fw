@@ -530,9 +530,8 @@ static void test_compact_back(void)
 	unsigned int seen = 0u;
 
 	for (i = 0u; i < N_PROG; i++) {
-		/* 90 / 270 programs hold no compact card (gen_osd_page.py page_program) */
-		if (exp_prog[i].page != OSD_PG_PAGE_PICTURE ||
-		    exp_prog[i].orient == OSD_ORIENT_90 || exp_prog[i].orient == OSD_ORIENT_270)
+		/* every orientation holds the compact cards (gen_osd_page.py page_program) */
+		if (exp_prog[i].page != OSD_PG_PAGE_PICTURE)
 			continue;
 		a = NULL;
 		b = NULL;
@@ -575,7 +574,7 @@ static void test_compact_back(void)
 		       "values_back: the list windows, focus row kept");
 		seen++;
 	}
-	EXPECT(seen == 2u, "%s", "the picture page at 0 and 180");
+	EXPECT(seen == OSD_PG_ORIENTS, "%s", "the picture page at every orientation");
 }
 
 /*
@@ -589,7 +588,7 @@ static void test_compact_look(void)
 	unsigned long most;
 	const struct exp_comp *x;
 
-	EXPECT(N_COMP == 6u, "%s", "three picture items at 0 and 180");
+	EXPECT(N_COMP == 3u * OSD_PG_ORIENTS, "%s", "three picture items at every orientation");
 	for (i = 0u; i < N_COMP; i++) {
 		x = &exp_comp[i];
 		reset_model();

@@ -28,6 +28,8 @@ uint32_t fake_region_count[2];
 void (*fake_avi_fill)(uint8_t XDATA *pb5);
 uint16_t (*fake_lane_count_fill)(uint8_t lane);
 uint16_t fake_now;
+uint32_t fake_den_per_us;
+uint32_t fake_den_t0_us;
 uint8_t fake_st[ST_SIZE];
 
 /**
@@ -59,6 +61,8 @@ void fake_reset(void)
 	fake_lane_count_fill = NULL;
 	memset(&fake_panel_facts, 0, sizeof(fake_panel_facts));
 	fake_now = 0;
+	fake_den_per_us = 0u;
+	fake_den_t0_us = 0u;
 	memset(fake_st, 0, sizeof(fake_st));
 }
 
@@ -513,14 +517,19 @@ void osd_visible(bool on)
 	rec(__func__, on, 0);
 }
 
-void osd_font_turn(void)
+void osd_font_turn(uint8_t back)
 {
-	rec(__func__, 0, 0);
+	rec(back ? "osd_font_back" : __func__, back, 0);
 }
 
 uint8_t osd_font_turn_busy(void)
 {
 	return (uint8_t)rec(__func__, 0, 0);
+}
+
+void osd_orientation(uint8_t orient)
+{
+	rec(__func__, orient, 0);
 }
 
 uint8_t osd_page_open(uint8_t page, uint8_t orient)
@@ -793,6 +802,20 @@ bool scaler_dvs_seen(void)
  */
 bool scaler_den_stop_wait(uint8_t ms)
 {
+	uint32_t now = (uint32_t)fake_now * 1000u;
+	uint32_t e = fake_den_t0_us;
+
+	if (fake_den_per_us != 0u) {
+		(void)rec(__func__, ms, 0);
+		if (now > e)
+			e += (now - e + fake_den_per_us - 1u) / fake_den_per_us * fake_den_per_us;
+		if (e > now + (uint32_t)ms * 1000u) {
+			fake_now = (uint16_t)(fake_now + ms);
+			return false;
+		}
+		fake_now = (uint16_t)(e / 1000u);
+		return true;
+	}
 	if (rec(__func__, ms, 0) != 0) {
 		fake_now = (uint16_t)(fake_now + ms);
 		return false;

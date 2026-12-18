@@ -204,8 +204,8 @@ static uint8_t values_put(uint8_t s)
  * choice_put() - the key change of row @d to its consumer, a refused choice skipped
  *
  * The menu never offers a choice that does nothing (spec/osd/STYLE.md "No silent choice"): when
- * the consumer refuses the new choice of an enum row (Orientation 90 / 270 outside DEBUG builds,
- * svc_osd_orient()), the same key event steps the row on from it (lib/osd_menu: same direction,
+ * the consumer refuses the new choice of an enum row (a choice its build does not take), the
+ * same key event steps the row on from it (lib/osd_menu: same direction,
  * wrapping) to the next choice the consumer takes. A number row, or an enum row none of whose
  * other choices is taken, keeps its old value (the caller).
  *

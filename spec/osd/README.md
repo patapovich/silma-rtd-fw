@@ -230,8 +230,11 @@ A generator must count map + all glyphs + label strips and fail the build when t
   the other services of the pass), and a phase that late put the predicted window after the edge
   [with 1 ms polls 8 of 30 fades found no usable edge in fade_seek_max_ms and jumped to their end state; about one step in five waited a frame longer]. A fade that finds no edge (no
   display frames) ends at once after fade_seek_max_ms (a display under 20 Hz, two frames over 100 ms, may
-  show the end state without a fade). The period from the input rate is rounded down (60 Hz: 16666 us), the
-  free-run value up (16667 us); 1 us a frame is far inside the guard. The step written at an edge is the one
+  show the end state without a fade). The period is kept in 1/32 ms, rounded (60 Hz: 533 = 16656 us, 30 Hz:
+  1067 = 33344 us); the error, under 16 us a frame, stays inside the guard over the 60 frames of the longest sum
+  below. A fade that begins less than fade_predict_ms after the last edge a fade saw (the display frames run on
+  meanwhile) predicts its first edge from that one as it does its later edges, and searches only when that wait
+  misses or the edge is older. The step written at an edge is the one
   the time since the first write has reached (style.tsv
   fade_step_ms), so at 30 Hz every other step shows and a fade keeps its length. A key press during a fade writes
   the end state at once, outside this timing (USER Amendment 17: no queued animations).
@@ -265,16 +268,30 @@ the OSD turns. Three hardware mechanisms and one software way exist.
     Silma's 90 = CCW and 270 = CW (the reference's names are the other way round). `osd_orientation()` writes
     0x3A0B = 0x01, the totals (rows, rows, 0) and 0x3A41 = remap A + auto rotation + direction; the build turns the
     library after the upload (`osd_font_turn()`, svc_osd phase TURN) and shows the page when bit 3 reads 0. Every
-    build uploads upright tiles again, so no turn back is needed; 0 / 180 write the totals 0 and 0x3A41 = remap A.
+    build uploads upright tiles again; 0 / 180 write the totals 0 and 0x3A41 = remap A.
+  - Turn back: 0x3A0B = 0 (map turn off), then 0x3A41 = the SAME direction bits + bit 3, auto rotation and remap off,
+    gives every turned glyph back exactly; the other direction gives other glyphs, and a second forward turn turns
+    the turned glyphs again (no idempotence). One turn ends within 20 ms (bit 3 read 0 at the first poll).
+  - State lists at 90 / 270: the value-edit state and the compact cards upload tiles, which would land upright in
+    the turned library, and loading both states' tiles with the page does not fit the SRAM (picture page: 136 + 25
+    tiles, room for 7). So svc_osd plays such a list in a turn cycle with the overlay off (the fade-through, or a
+    hidden page): turn back (`osd_font_back()`, polled like the build's turn), the list with upright tiles, then
+    `osd_orientation()` + `osd_font_turn()` (polled), then the fade-in. About two turns (< 40 ms) more overlay-off
+    time. The generator keeps the lists at 90 / 270 and checks that no list rewrites the row commands (the remap
+    walks the row total `osd_orientation()` writes from the program's map base). The signal card's two heights
+    are window writes only and play without the cycle.
   - The generator writes the 90 / 270 map as the grid (gen_osd_page.py `sram_rows` / `grid_cells`): a tile snaps to
     the nearest column of the tile lattice of the card's left edge (at most half a tile off), other columns are
     one-cell blanks in the colour under their middle.
   - Page proof (info page at 90 and 270, the generator's cells against the bench by 12 x 12 window probes with the
     colour table poked to one value): every probe as predicted, glyph pixels included; a tile pixel whose palette
     entry is 0 draws nothing. The CCW glyph turn is so checked at probe resolution only. [page proof]
-  - Open: the CCW glyph turn pixel by pixel (only CW is measured that way); the value-edit state and the compact cards upload
-    tiles, which would land upright in the turned library: svc_osd refuses them at 90 / 270 and the generator leaves
-    their records out; position origin.
+  - Turn cycle proof: picture page at 0 / 90 / 270 through value-edit state, list, compact card, list, value-edit
+    state, list: every D CRC read static, every list state the built page's CRC exactly (the `off` lists upload the
+    list hint tiles again inside the cycle), the value-edit state repeatable.
+    Release builds take 90 / 270 since.
+  - Open: the CCW glyph turn pixel by pixel (only CW is measured that way; the page proof checks it at probe
+    resolution); position origin.
   - Windows are NOT turned by the hardware and are not clipped to the turned map plane [R2]:
     software moves each window box (`turn_window`). Window offset (0x3A32) = 11 at 90 / 270, 10 at 0 / 180 (reference build's
     0x0A is the 0-degree value).
@@ -418,6 +435,10 @@ file (test_svc_osd, test_svc_osd_dbg) that none of them exists. The DP stream's 
   shorter step times OSD_XFADE_IN_STEP_MS / OSD_XFADE_OUT_STEP_MS = xfade_*_ms / the steps, rounded
   (tools/gen_osd.py style_xfade). No SRAM, window or place write of the change happens while the overlay is on.
   [AUTO osd3 p4 2026-12-18]
+- The fade-in's first edge comes from the fade-out's frames (Fade timing: fade_predict_ms): the state change between
+  plays with the overlay off and the display frames go on unchanged. The search alone can miss the first edge of
+  such a fade-in for fade_seek_max_ms when the passes are busy after a menu page build: the page then came at once,
+  without its fade-in [N30: 1 of 84 fade-throughs; the service state after it: no step written, the page 100 ms after the fade-in's start]. [AUTO osd3 p5c 2026-12-18]
 - A hidden page (overlay off, no fade) plays the change at once as before. A change asked during a running fade
   (a redraw, which never ends a fade) gets E_ORDER and is drawn again later (svc_menu draw bits). A key press during
   the fade-out ends it (overlay off at once) and the list plays from the next step; during the fade-in it shows the

@@ -595,3 +595,158 @@ bool8_t colour_latch_fill(uint8_t table)
 			COLOR_GAMMA_CTRL_GAMMA_SRAM_LATCH_SEL_SRAM);
 	return 1u;
 }
+
+/**
+ * colour_matrix_off() - colour matrix stage off (the stage passes its input unchanged)
+ *
+ * Context: main.
+ */
+void colour_matrix_off(void)
+{
+	reg_upd(COLOR_PROC_CTRL_REG, COLOR_PROC_CTRL_SRGB_ENABLE_MASK,
+		COLOR_PROC_CTRL_SRGB_ENABLE_OFF);
+}
+
+/**
+ * colour_matrix_coef() - one coefficient of a computed matrix proof table
+ * @table: enum colour_matrix
+ * @row: output channel (COLOUR_RED, COLOUR_GREEN, COLOUR_BLUE)
+ * @col: input channel
+ *
+ * The coefficient is the change from the identity: the diagonal term is 1.0 plus it.
+ *
+ * Context: any.
+ * Return: the coefficient code as a 16-bit two's complement value (12 bits used,
+ * COLOUR_MATRIX_COEF_SIGN), 0 for a table or position the table leaves at the identity.
+ */
+uint16_t colour_matrix_coef(uint8_t table, uint8_t row, uint8_t col)
+{
+	if (row == col) {
+		if (table == COLOUR_MATRIX_SWAP_RB && row != COLOUR_GREEN)
+			return (uint16_t)(0u - COLOUR_MATRIX_ONE_SHIFT2);
+		if (table == COLOUR_MATRIX_HALF)
+			return (uint16_t)(0u - COLOUR_MATRIX_PROOF_HALF);
+		if (table == COLOUR_MATRIX_MINUS1)
+			return (uint16_t)(0u - COLOUR_MATRIX_PROOF_LSB);
+		if (table == COLOUR_MATRIX_PLUS1 || table == COLOUR_MATRIX_PAIR)
+			return COLOUR_MATRIX_PROOF_LSB;
+		if (table == COLOUR_MATRIX_DOUBLE)
+			return COLOUR_MATRIX_PROOF_DOUBLE;
+		if (table == COLOUR_MATRIX_SHIFT0)
+			return COLOUR_MATRIX_PROOF_SHIFT0;
+		return 0u;
+	}
+	if (table == COLOUR_MATRIX_SWAP_RB && row != COLOUR_GREEN && col != COLOUR_GREEN)
+		return COLOUR_MATRIX_ONE_SHIFT2;
+	/* the next channel of the row: red takes green, green blue, blue red */
+	if (table == COLOUR_MATRIX_PAIR &&
+	    (col == row + 1u || (row == COLOUR_BLUE && col == COLOUR_RED)))
+		return COLOUR_MATRIX_PROOF_LSB;
+	if (row == COLOUR_GREEN && col == COLOUR_RED) {
+		if (table == COLOUR_MATRIX_G_HALF_R)
+			return COLOUR_MATRIX_PROOF_HALF;
+		if (table == COLOUR_MATRIX_G_MINUS_R)
+			return (uint16_t)(0u - COLOUR_MATRIX_PROOF_MIN);
+	}
+	return 0u;
+}
+
+/**
+ * colour_matrix_ofs() - one offset of a computed matrix proof table, as the port takes it
+ * @table: enum colour_matrix
+ * @ch: COLOUR_RED, COLOUR_GREEN or COLOUR_BLUE
+ *
+ * The offset word: a 13-bit two's complement offset in whole 12-bit codes in bits 12:0, added to
+ * the matrix result before the clamp (spec/colour/pipe.tsv
+ * matrix_ofs_mask).
+ *
+ * Context: any.
+ * Return: the 16-bit offset word, 0 for no offset.
+ */
+uint16_t colour_matrix_ofs(uint8_t table, uint8_t ch)
+{
+	if (table == COLOUR_MATRIX_OFS_R && ch == COLOUR_RED)
+		return COLOUR_MATRIX_PROOF_OFS & COLOUR_MATRIX_OFS_MASK;
+	if (table == COLOUR_MATRIX_OFS_G_NEG && ch == COLOUR_GREEN)
+		return (uint16_t)(0u - COLOUR_MATRIX_PROOF_OFS_NEG) & COLOUR_MATRIX_OFS_MASK;
+	return 0u;
+}
+
+/**
+ * colour_matrix_scale() - the coefficient scale of a computed matrix proof table
+ * @table: enum colour_matrix
+ *
+ * Context: any.
+ * Return: the srgb_preci field value (P00_68_SRGB_PRECI_*), s0.11 for the tables without a
+ * scale of their own.
+ */
+uint8_t colour_matrix_scale(uint8_t table)
+{
+	if (table == COLOUR_MATRIX_SWAP_RB)
+		return P00_68_SRGB_PRECI_S1_10;
+	if (table == COLOUR_MATRIX_DOUBLE)
+		return P00_68_SRGB_PRECI_S2_9;
+	if (table == COLOUR_MATRIX_SHIFT0)
+		return P00_68_SRGB_PRECI_S0_011;
+	return P00_68_SRGB_PRECI_S0_11;
+}
+
+/**
+ * colour_matrix_fill() - load a computed matrix proof table and turn the stage on
+ * @table: enum colour_matrix
+ *
+ * The load apply flag cleared, the port pointer reset (a self-clearing bit, read
+ * back up to COLOUR_MATRIX_RESET_READS times), auto increment, the nine coefficients (sign bit
+ * in bit 0 of the high byte with bits 2:0 in its bits 7:5, bits 10:3 in the low byte) and the
+ * three offset words, high byte first; then the scale and the apply flag (taken at the next frame
+ * start), the stage clock and the stage on. The stage then gives R' = R + the sum of the three
+ * products rounded half up to the 12-bit code + the offset, clamped to 0 .. 4095
+ *.
+ *
+ * Context: main.
+ * Return: false for an unknown table or a port reset that does not clear (nothing written to
+ * the port), true when loaded.
+ */
+bool8_t colour_matrix_fill(uint8_t table)
+{
+	uint8_t row, col, n, hi;
+	uint16_t c;
+
+	if (table >= COLOUR_MATRIXES)
+		return 0u;
+	reg_upd(COLOR_PROC_CTRL_REG, COLOR_PROC_CTRL_SRGB_WR_READY_MASK,
+		COLOR_PROC_CTRL_SRGB_WR_READY_IDLE);
+	reg_upd(COLOR_PROC_CTRL_REG, COLOR_PROC_CTRL_SRGB_PORT_RESET_MASK,
+		COLOR_PROC_CTRL_SRGB_PORT_RESET_MASK);
+	for (n = 0u; n < COLOUR_MATRIX_RESET_READS; n++) {
+		if (reg_ftest(COLOR_PROC_CTRL_SRGB_PORT_RESET) == 0u)
+			break;
+	}
+	if (n == COLOUR_MATRIX_RESET_READS)
+		return 0u;
+	reg_upd(COLOR_PROC_CTRL_REG, COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_MASK,
+		COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_AUTO);
+	for (row = 0u; row < COLOUR_ALL; row++) {
+		for (col = 0u; col < COLOUR_ALL; col++) {
+			c = colour_matrix_coef(table, row, col);
+			hi = (uint8_t)((c & COLOUR_MATRIX_COEF_HI_MASK)
+				       << COLOUR_MATRIX_COEF_HI_POS);
+			if (c & COLOUR_MATRIX_COEF_SIGN)
+				hi |= 1u; /* the sign in bit 0 */
+			reg_wr(COLOR_MATRIX_DATA_REG, hi);
+			reg_wr(COLOR_MATRIX_DATA_REG, (uint8_t)(c >> COLOUR_MATRIX_COEF_LO_SHIFT));
+		}
+	}
+	for (row = 0u; row < COLOUR_ALL; row++) {
+		c = colour_matrix_ofs(table, row);
+		reg_wr(COLOR_MATRIX_DATA_REG, HI8(c));
+		reg_wr(COLOR_MATRIX_DATA_REG, LO8(c));
+	}
+	reg_upd(P00_68_SRGB_PRECI_REG, P00_68_SRGB_PRECI_MASK, colour_matrix_scale(table));
+	reg_upd(COLOR_PROC_CTRL_REG, COLOR_PROC_CTRL_SRGB_WR_READY_MASK,
+		COLOR_PROC_CTRL_SRGB_WR_READY_APPLY);
+	reg_upd(P01_C7_SRGB_CLKEN_REG, P01_C7_SRGB_CLKEN_MASK, P01_C7_SRGB_CLKEN_MASK);
+	reg_upd(COLOR_PROC_CTRL_REG, COLOR_PROC_CTRL_SRGB_ENABLE_MASK,
+		COLOR_PROC_CTRL_SRGB_ENABLE_ON);
+	return 1u;
+}

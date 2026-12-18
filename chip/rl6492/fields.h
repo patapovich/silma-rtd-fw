@@ -5286,7 +5286,10 @@
 #define COLOR_PROC_CTRL_NOWR_MASK   0x00u
 #define COLOR_PROC_CTRL_W1C_MASK    0x00u
 #define COLOR_PROC_CTRL_FIXED       0x00u
-/* P00.62.srgb_wr_ready (RW4 bits 7:7): srgb_wr_ready */
+/*
+ * P00.62.srgb_wr_ready (RW4 bits 7:7): colour matrix apply flag: 1 takes the values written to
+ * P00.63 at the next frame start (at once while the input gamma is on); reads 0 once taken (belief)
+ */
 #define P00_62_SRGB_WR_READY_REG            P00_62_REG
 #define P00_62_SRGB_WR_READY_MASK           0x80u
 #define P00_62_SRGB_WR_READY_SHIFT          7
@@ -5294,6 +5297,8 @@
 #define P00_62_SRGB_WR_READY_WR_OK          1
 #define P00_62_SRGB_WR_READY_KEEP           0x7Fu
 #define P00_62_SRGB_WR_READY_FIXED          0x00u
+#define P00_62_SRGB_WR_READY_IDLE           0x00u
+#define P00_62_SRGB_WR_READY_APPLY          0x80u
 #define COLOR_PROC_CTRL_SRGB_WR_READY_REG   P00_62_REG
 #define COLOR_PROC_CTRL_SRGB_WR_READY_MASK  0x80u
 #define COLOR_PROC_CTRL_SRGB_WR_READY_SHIFT 7
@@ -5301,7 +5306,12 @@
 #define COLOR_PROC_CTRL_SRGB_WR_READY_WR_OK 1
 #define COLOR_PROC_CTRL_SRGB_WR_READY_KEEP  0x7Fu
 #define COLOR_PROC_CTRL_SRGB_WR_READY_FIXED 0x00u
-/* P00.62.srgb_port_reset (RW bits 6:6): srgb_port_reset */
+#define COLOR_PROC_CTRL_SRGB_WR_READY_IDLE  0x00u
+#define COLOR_PROC_CTRL_SRGB_WR_READY_APPLY 0x80u
+/*
+ * P00.62.srgb_port_reset (RW bits 6:6): 1 puts the P00.63 port pointer on the first byte; clears
+ * itself
+ */
 #define P00_62_SRGB_PORT_RESET_REG            P00_62_REG
 #define P00_62_SRGB_PORT_RESET_MASK           0x40u
 #define P00_62_SRGB_PORT_RESET_SHIFT          6
@@ -5316,22 +5326,39 @@
 #define COLOR_PROC_CTRL_SRGB_PORT_RESET_WR_OK 1
 #define COLOR_PROC_CTRL_SRGB_PORT_RESET_KEEP  0xBFu
 #define COLOR_PROC_CTRL_SRGB_PORT_RESET_FIXED 0x00u
-/* P00.62.srgb_coef_wr_enable (RW bits 5:3): srgb_coef_wr_enable */
-#define P00_62_SRGB_COEF_WR_ENABLE_REG            P00_62_REG
-#define P00_62_SRGB_COEF_WR_ENABLE_MASK           0x38u
-#define P00_62_SRGB_COEF_WR_ENABLE_SHIFT          3
-#define P00_62_SRGB_COEF_WR_ENABLE_WIDTH          3
-#define P00_62_SRGB_COEF_WR_ENABLE_WR_OK          1
-#define P00_62_SRGB_COEF_WR_ENABLE_KEEP           0xC7u
-#define P00_62_SRGB_COEF_WR_ENABLE_FIXED          0x00u
-#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_REG   P00_62_REG
-#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_MASK  0x38u
-#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_SHIFT 3
-#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_WIDTH 3
-#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_WR_OK 1
-#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_KEEP  0xC7u
-#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_FIXED 0x00u
-/* P00.62.srgb_enable (RW bits 2:2): srgb_enable */
+/*
+ * P00.62.srgb_coef_wr_enable (RW bits 5:3): colour matrix port write mode: AUTO one stream through
+ * the 9 coefficients and 3 offsets, the others one row or one offset
+ */
+#define P00_62_SRGB_COEF_WR_ENABLE_REG             P00_62_REG
+#define P00_62_SRGB_COEF_WR_ENABLE_MASK            0x38u
+#define P00_62_SRGB_COEF_WR_ENABLE_SHIFT           3
+#define P00_62_SRGB_COEF_WR_ENABLE_WIDTH           3
+#define P00_62_SRGB_COEF_WR_ENABLE_WR_OK           1
+#define P00_62_SRGB_COEF_WR_ENABLE_KEEP            0xC7u
+#define P00_62_SRGB_COEF_WR_ENABLE_FIXED           0x00u
+#define P00_62_SRGB_COEF_WR_ENABLE_AUTO            0x00u
+#define P00_62_SRGB_COEF_WR_ENABLE_R_COEF          0x08u
+#define P00_62_SRGB_COEF_WR_ENABLE_G_COEF          0x10u
+#define P00_62_SRGB_COEF_WR_ENABLE_B_COEF          0x18u
+#define P00_62_SRGB_COEF_WR_ENABLE_R_OFS           0x20u
+#define P00_62_SRGB_COEF_WR_ENABLE_G_OFS           0x28u
+#define P00_62_SRGB_COEF_WR_ENABLE_B_OFS           0x30u
+#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_REG    P00_62_REG
+#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_MASK   0x38u
+#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_SHIFT  3
+#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_WIDTH  3
+#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_WR_OK  1
+#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_KEEP   0xC7u
+#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_FIXED  0x00u
+#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_AUTO   0x00u
+#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_R_COEF 0x08u
+#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_G_COEF 0x10u
+#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_B_COEF 0x18u
+#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_R_OFS  0x20u
+#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_G_OFS  0x28u
+#define COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_B_OFS  0x30u
+/* P00.62.srgb_enable (RW bits 2:2): colour matrix stage on (needs P01.C7 srgb_clken) */
 #define P00_62_SRGB_ENABLE_REG            P00_62_REG
 #define P00_62_SRGB_ENABLE_MASK           0x04u
 #define P00_62_SRGB_ENABLE_SHIFT          2
@@ -5394,6 +5421,33 @@
 #define COLOR_PROC_CTRL_BRI_ENABLE_FIXED 0x00u
 #define COLOR_PROC_CTRL_BRI_ENABLE_OFF   0x00u
 #define COLOR_PROC_CTRL_BRI_ENABLE_ON    0x01u
+
+/* ---- P00_63 (P00.63) COLOR_MATRIX_DATA: page 00 0x0063 */
+#define P00_63_REG                    0x0063u
+#define P00_63_NOKEEP_MASK            0xFFu
+#define P00_63_NOWR_MASK              0x00u
+#define P00_63_W1C_MASK               0x00u
+#define P00_63_FIXED                  0x00u
+#define COLOR_MATRIX_DATA_REG         0x0063u
+#define COLOR_MATRIX_DATA_NOKEEP_MASK 0xFFu
+#define COLOR_MATRIX_DATA_NOWR_MASK   0x00u
+#define COLOR_MATRIX_DATA_W1C_MASK    0x00u
+#define COLOR_MATRIX_DATA_FIXED       0x00u
+/* P00.63.data (WO bits 7:0): next matrix byte (24 per load, spec/colour/pipe.tsv matrix_*) */
+#define P00_63_DATA_REG              P00_63_REG
+#define P00_63_DATA_MASK             0xFFu
+#define P00_63_DATA_SHIFT            0
+#define P00_63_DATA_WIDTH            8
+#define P00_63_DATA_WR_OK            1
+#define P00_63_DATA_KEEP             0x00u
+#define P00_63_DATA_FIXED            0x00u
+#define COLOR_MATRIX_DATA_DATA_REG   P00_63_REG
+#define COLOR_MATRIX_DATA_DATA_MASK  0xFFu
+#define COLOR_MATRIX_DATA_DATA_SHIFT 0
+#define COLOR_MATRIX_DATA_DATA_WIDTH 8
+#define COLOR_MATRIX_DATA_DATA_WR_OK 1
+#define COLOR_MATRIX_DATA_DATA_KEEP  0x00u
+#define COLOR_MATRIX_DATA_DATA_FIXED 0x00u
 
 /* ---- P00_64 (P00.64) COLOR_CB_IDX: page 00 0x0064 */
 #define P00_64_REG               0x0064u
@@ -5980,14 +6034,21 @@
 #define P00_68_RSV7_7_MASK  0x80u
 #define P00_68_RSV7_7_SHIFT 7
 #define P00_68_RSV7_7_WIDTH 1
-/* P00.68.srgb_preci (RW bits 6:5): srgb_preci */
-#define P00_68_SRGB_PRECI_REG   P00_68_REG
-#define P00_68_SRGB_PRECI_MASK  0x60u
-#define P00_68_SRGB_PRECI_SHIFT 5
-#define P00_68_SRGB_PRECI_WIDTH 2
-#define P00_68_SRGB_PRECI_WR_OK 1
-#define P00_68_SRGB_PRECI_KEEP  0x07u
-#define P00_68_SRGB_PRECI_FIXED 0x00u
+/*
+ * P00.68.srgb_preci (RW bits 6:5): colour matrix coefficient scale: the 12-bit code shifted left by
+ * 1, 2, 3 or 0 bits (register text: s0.11, s1.10, s2.9, s0.011)
+ */
+#define P00_68_SRGB_PRECI_REG    P00_68_REG
+#define P00_68_SRGB_PRECI_MASK   0x60u
+#define P00_68_SRGB_PRECI_SHIFT  5
+#define P00_68_SRGB_PRECI_WIDTH  2
+#define P00_68_SRGB_PRECI_WR_OK  1
+#define P00_68_SRGB_PRECI_KEEP   0x07u
+#define P00_68_SRGB_PRECI_FIXED  0x00u
+#define P00_68_SRGB_PRECI_S0_11  0x00u
+#define P00_68_SRGB_PRECI_S1_10  0x20u
+#define P00_68_SRGB_PRECI_S2_9   0x40u
+#define P00_68_SRGB_PRECI_S0_011 0x60u
 /* P00.68.rsv4_3 (RSV bits 4:3): Reserved */
 #define P00_68_RSV4_3_REG   P00_68_REG
 #define P00_68_RSV4_3_MASK  0x18u

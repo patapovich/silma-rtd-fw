@@ -40,6 +40,15 @@ extern volatile __bit k_checkin; /* main loop alive; the Timer2 handler consumes
 extern volatile __bit k_wdt_stop; /* no more kicks */
 /* ---- Timer2 handler only (INT2 reads it after the crash) */
 extern volatile uint16_t DATA k_age; /* ms since the last check-in */
+/*
+ * ---- main -> Timer2 handler: the green LED's software PWM (spec/led.md "Green LED",
+ * design:led-soft-pwm). Written only by the LED driver hal/led_soft.c with Timer2 masked; the
+ * handler counts k_led_s. Defined in the images of hal/led_soft.h LED_SOFT_IMAGE only, which every
+ * user tests as a constant
+ */
+extern volatile uint8_t XDATA k_led_p; /* period in slots (ticks), 0 = no software PWM */
+extern volatile uint8_t XDATA k_led_n; /* lit slots: the pin is lit at slot 0, dark at slot n */
+extern volatile uint8_t XDATA k_led_s; /* the slot of the next tick, 0 .. p - 1 */
 
 /* ---- raw events: handlers set bits (ORL direct, atomic), the kernel takes them with EA masked */
 extern volatile uint8_t DATA k_raw;

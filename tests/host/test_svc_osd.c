@@ -245,24 +245,18 @@ static void test_place(void)
 		  OSD_PG_QUICK_WITH_MENU == 0u ? OSD_PG_PLACE_QUICK : 2u);
 }
 
-/* 90 / 270 are refused outside DEBUG builds (OF-OSD-ROTATE open); 180 and 0 work in both */
+/* every orientation in release and DEBUG builds alike (spec/osd/README.md "Rotation") */
 static void test_orient(void)
 {
 	start();
 	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_COUNT), E_ARG);
 	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_180), E_OK);
 	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_0), E_OK);
-#if SILMA_DEBUG
 	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_90), E_OK);
 	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_270), E_OK);
 	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_0), E_OK);
-#else
-	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_90), E_ARG);
-	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_270), E_ARG);
-#endif
 }
 
-#if SILMA_DEBUG
 /*
  * 90: after the engine wait the font library turn starts, the overlay stays off while the turn bit
  * reads 1, the page shows when it reads 0; at the poll limit the page stays hidden
@@ -286,7 +280,6 @@ static void test_turn(void)
 	svc_osd_run(EV_TIMER);
 	fade_all(); /* the fade-in from the next frame edge */
 	EXPECT(last_arg("osd_visible", 0) == 1u, "%s", "shown when the bit reads 0");
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_ARG);
 
 	start();
 	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_270), E_OK);
@@ -322,7 +315,144 @@ static void test_turn(void)
 	EXPECT(fake_count("osd_page_open") == 1u, "%s", "the rebuild runs when the turn is over");
 	EXPECT(fake_count("osd_visible") == 0u, "%s", "the old page is never shown");
 }
-#endif
+
+/* index of the first call of @verb in the log, -1 without one */
+static int first(const char *verb)
+{
+	return fake_find(verb, 0u);
+}
+
+/* the build of the picture page at the orientation, shown */
+static void turned_page(uint8_t o)
+{
+	start();
+	EXPECT_EQ(svc_osd_orient(o), E_OK);
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER); /* the engine wait: the library turn */
+	svc_osd_run(EV_TIMER); /* the turn bit reads 0: the fade-in */
+	fade_all();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+}
+
+/*
+ * 90 / 270 (spec/osd/README.md "Rotation"): a value-edit or compact list plays with the font
+ * library turned back upright and the page turns again after it, all with the overlay off: the
+ * fade-out, the turn back (polled), the list, the orientation and the turn again (polled), the
+ * fade-in. Hidden: the same cycle, no fade; a show meanwhile fades in at its end; a rebuild during
+ * the turn back runs at its end and drops the state change
+ */
+static void test_turn_edit(void)
+{
+	static const uint16_t busy1[] = { 1u, 0u };
+	uint16_t n;
+	int back;
+	int edit;
+	int ori;
+	int turn;
+
+	turned_page(OSD_ORIENT_90);
+	fake_forget();
+	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	EXPECT(last("osd_page_edit_ask") >= 0 && last("osd_page_edit") < 0, "%s",
+	       "shown: asked, played after the fade-out");
+	fade_all();
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT(fake_count("osd_font_back") == 1u && last("osd_page_edit") < 0, "%s",
+	       "the turn back before the list");
+	fake_script("osd_font_turn_busy", busy1, 2u);
+	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_OSD_STEP); /* a step while the turn runs: nothing */
+	EXPECT(last("osd_page_edit") < 0, "%s", "no list while the bit reads 1");
+	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(last_arg("osd_page_edit", 0), 1u);
+	EXPECT(fake_count("osd_font_turn") == 0u, "%s", "no turn while the list plays");
+	svc_osd_run(EV_OSD_STEP); /* the list's last step */
+	EXPECT_EQ(last_arg("osd_orientation", 0), OSD_ORIENT_90);
+	EXPECT(fake_count("osd_font_turn") == 1u, "%s", "the turn again after the list");
+	n = fake_count("osd_visible") + fake_count("osd_blend");
+	fade_all();
+	EXPECT(fake_count("osd_visible") + fake_count("osd_blend") == n, "%s",
+	       "no fade-in during the turn");
+	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_OSD_STEP);
+	fade_all();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	back = first("osd_font_back");
+	edit = first("osd_page_edit");
+	ori = first("osd_orientation");
+	turn = first("osd_font_turn");
+	EXPECT(back < edit && edit < ori && ori < turn && turn < last("osd_visible"),
+	       "order back %d < list %d < orientation %d < turn %d < shown", back, edit, ori, turn);
+	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK); /* READY again */
+
+	/* hidden at 270: the same cycle, no fade */
+	turned_page(OSD_ORIENT_270);
+	svc_osd_run(EV_OSD_HIDE);
+	fade_all();
+	fake_forget();
+	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_COMPACT), E_OK);
+	EXPECT(last("osd_page_edit") < 0, "%s", "hidden at 270: the list waits for the turn back");
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT(fake_count("osd_font_back") == 1u, "%s", "hidden: the turn back");
+	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(last_arg("osd_page_edit", 0), 1u | OSD_PG_ROW_COMPACT);
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(last_arg("osd_orientation", 0), OSD_ORIENT_270);
+	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_OSD_STEP);
+	fade_all();
+	EXPECT(last("osd_visible") < 0, "%s", "hidden: no fade-in");
+
+	/* a show during the hidden cycle: the fade-in at its end, never over the upright library */
+	fake_forget();
+	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_OSD_SHOW);
+	fade_all();
+	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_OSD_SHOW);
+	svc_osd_run(EV_OSD_STEP);
+	fade_all();
+	EXPECT(last("osd_visible") < 0, "%s", "no overlay while the list plays upright");
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_OSD_STEP);
+	fade_all();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+
+	/* a rebuild during the turn back: built again at its end, the state change dropped */
+	turned_page(OSD_ORIENT_90);
+	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	fade_all();
+	svc_osd_run(EV_OSD_STEP);
+	fake_forget();
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_270), E_OK);
+	EXPECT(fake_count("osd_page_open") == 0u, "%s", "no build during the turn back");
+	svc_osd_run(EV_TIMER);
+	EXPECT(fake_count("osd_page_open") == 1u, "%s", "built again after the turn back");
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_TIMER);
+	fade_all();
+	EXPECT(last("osd_page_edit") < 0, "%s", "the state change dropped");
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+
+	/* 0 and 180: no turn cycle, the list plays at once while hidden */
+	turned_page(OSD_ORIENT_180);
+	svc_osd_run(EV_OSD_HIDE);
+	fade_all();
+	fake_forget();
+	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	EXPECT_EQ(last_arg("osd_page_edit", 0), 1u);
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT(fake_count("osd_font_back") == 0u && fake_count("osd_font_turn") == 0u, "%s",
+	       "180: no turn");
+}
 
 static void test_card_dly(void)
 {
@@ -1581,15 +1711,170 @@ static void test_fade(void)
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_WHOLE);
 }
 
+/* N30 display frames (2048x1536 at 30 Hz, set_timing below) for the fake frame model, in us */
+#define N30_FRAME_US 33333u
+#define N30_PHASE_US 7100u /* (test): the first fake edge, any phase */
+#define XF_PLAY_MS   563u  /* (test): a state change as long as the bench's (osd3 p5b) */
+#define XF_EDGE_MS   20u   /* (test): the next edge this long after the change's end */
+
+/*
+ * fake_now moves at least @after ms on, to @before ms ahead of a fake frame edge: the search of a
+ * fade beginning now would miss it in its first windows
+ */
+static void before_edge(uint16_t after, uint16_t before)
+{
+	uint32_t at = ((uint32_t)fake_now + after) * 1000u;
+	uint32_t e = fake_den_t0_us;
+
+	if (at > e)
+		e += (at - e + fake_den_per_us - 1u) / fake_den_per_us * fake_den_per_us;
+	fake_now = (uint16_t)(e / 1000u - before);
+}
+
+/* fake_now is at a fake frame edge (within its ms) */
+static bool at_edge(void)
+{
+	return ((uint32_t)fake_now * 1000u + 1000u - fake_den_t0_us) % fake_den_per_us < 1000u;
+}
+
+/*
+ * a fade-out to the overlay off, and no pass after it (fade_all() would move the time on by
+ * the last timer start for every pass left)
+ */
+static void out_now(void)
+{
+	uint8_t i;
+
+	fake_forget();
+	for (i = 0u; i < FADE_PASSES_MAX && last("osd_visible") < 0; i++)
+		fade_steps(1u);
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+}
+
+/* the first pass of a fade-in that began with the log forgotten: one wait, at the edge, shown */
+static void edge_found(void)
+{
+	uint16_t prev;
+
+	fade_steps(1u);
+	EXPECT_EQ(fake_count("scaler_den_stop_wait"), 1u);
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	EXPECT(at_edge(), "first level at %u ms: at a frame edge", fake_now);
+	fade_all();
+	EXPECT(fade_writes(&prev, true) > 1u, "%s", "the fade-in's levels");
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
+}
+
+/*
+ * a fade-through's fade-in finds its first frame edge where the frames of its fade-out predict it
+ * (osd3 p5c; osd3 p5b F1: the search alone missed the edges of a menu page's fade-in at
+ * N30 for fade_seek_max_ms, and the page came without a fade-in): the timer fires
+ * OSD_FADE_EDGE_GUARD_MS before the predicted edge, one wait sees it, the first level follows
+ * (value edit and page change). The frames moved meanwhile: the prediction misses, the search
+ * finds the edge. A plain fade-in soon after a fade-out predicts too; a fade whose last seen
+ * edge is OSD_FADE_PREDICT_MS old or older searches from the next pass.
+ */
+static void test_xfade_edge(void)
+{
+	uint16_t t;
+
+	start();
+	set_timing(2048u, 1536u, 2128u, 1545u, 98633u, 0u);
+	fake_den_per_us = N30_FRAME_US;
+	fake_den_t0_us = N30_PHASE_US;
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
+
+	/* value edit on: fade-out, the list, its end XF_PLAY_MS later starts the fade-in */
+	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	out_now();
+	svc_osd_run(EV_OSD_STEP);
+	before_edge(XF_PLAY_MS, XF_EDGE_MS);
+	fake_forget();
+	svc_osd_run(EV_OSD_STEP);
+	t = timer_ms(TMR_OSD_FADE);
+	EXPECT(t + 1u >= XF_EDGE_MS - OSD_FADE_EDGE_GUARD_MS &&
+		       t <= XF_EDGE_MS - OSD_FADE_EDGE_GUARD_MS + 1u,
+	       "first wait in %u ms: guard before the predicted edge", t);
+	edge_found();
+
+	/* value edit off, the frames half a frame later after the fade-out: missed, searched */
+	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
+	out_now();
+	svc_osd_run(EV_OSD_STEP);
+	fake_den_t0_us += N30_FRAME_US / 2u;
+	before_edge(XF_PLAY_MS, XF_EDGE_MS);
+	fake_forget();
+	svc_osd_run(EV_OSD_STEP);
+	fade_steps(1u);
+	EXPECT(last("osd_visible") < 0, "%s", "the predicted wait sees no edge");
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	fade_all();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
+
+	/* a state change of OSD_FADE_PREDICT_MS: the last edge seen is too old, the search */
+	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	out_now();
+	svc_osd_run(EV_OSD_STEP);
+	fake_now = (uint16_t)(fake_now + OSD_FADE_PREDICT_MS);
+	fake_forget();
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	fade_all();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+
+	/* the next edge too near for a wait from the guard before it: the one a frame later */
+	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
+	out_now();
+	svc_osd_run(EV_OSD_STEP);
+	before_edge(XF_PLAY_MS, OSD_FADE_EDGE_GUARD_MS);
+	fake_forget();
+	svc_osd_run(EV_OSD_STEP);
+	t = timer_ms(TMR_OSD_FADE);
+	EXPECT(t + 1u >= N30_FRAME_US / 1000u && t <= N30_FRAME_US / 1000u + 1u,
+	       "edge in %u ms: the next frame's, first wait in %u ms", OSD_FADE_EDGE_GUARD_MS, t);
+	edge_found();
+
+	/* a page change: the new page's build ends XF_PLAY_MS after the fade-out, predicted */
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_INFO), E_OK);
+	out_now();
+	svc_osd_run(EV_OSD_STEP); /* the build starts */
+	svc_osd_run(EV_OSD_STEP); /* its upload step: the engine wait */
+	before_edge(XF_PLAY_MS, XF_EDGE_MS);
+	fake_forget();
+	svc_osd_run(EV_TIMER); /* the engine wait's end: the fade-in */
+	t = timer_ms(TMR_OSD_FADE);
+	EXPECT(t + 1u >= XF_EDGE_MS - OSD_FADE_EDGE_GUARD_MS &&
+		       t <= XF_EDGE_MS - OSD_FADE_EDGE_GUARD_MS + 1u,
+	       "page change: first wait in %u ms", t);
+	edge_found();
+
+	/* a plain fade-in soon after a fade-out (hidden, then shown): predicted the same way */
+	svc_osd_run(EV_OSD_HIDE);
+	out_now();
+	before_edge(XF_PLAY_MS, XF_EDGE_MS);
+	fake_forget();
+	svc_osd_run(EV_OSD_SHOW);
+	t = timer_ms(TMR_OSD_FADE);
+	EXPECT(t + 1u >= XF_EDGE_MS - OSD_FADE_EDGE_GUARD_MS &&
+		       t <= XF_EDGE_MS - OSD_FADE_EDGE_GUARD_MS + 1u,
+	       "show: first wait in %u ms", t);
+	edge_found();
+	fake_den_per_us = 0u;
+	memset(&svc_in, 0, sizeof(svc_in));
+}
+
 int main(void)
 {
 	test_quick();
 	test_quick_menu();
 	test_place();
 	test_orient();
-#if SILMA_DEBUG
 	test_turn();
-#endif
+	test_turn_edit();
 	test_details_hide();
 	if (OSD_CARD_DEFAULT) {
 		test_card_dly();
@@ -1605,6 +1890,7 @@ int main(void)
 	test_inputs();
 	test_fade();
 	test_xfade();
+	test_xfade_edge();
 	test_pagefade();
 	test_blend();
 	return expect_summary(SILMA_DP         ? "test_svc_osd (DEBUG DP)" :

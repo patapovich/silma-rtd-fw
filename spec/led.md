@@ -3,7 +3,8 @@
 Requirements and register recipe for dimmed status LEDs (BL-155): what the chip and the board
 allow, the PWM0 recipe for the red LED and the proof plan. Part 1 code: the driver `hal/led_pwm.c` (led_pwm_on,
 led_pwm_off), linked in the core test images, whose test 10 (`core_test.md`) is its bench proof. The LED menu choice
-Dim still equals On (`svc/svc_led.c`) until the LED menu (part 3); the green LED's software PWM is part 2.
+Dim still equals On (`svc/svc_led.c`) until the LED menu (part 3, design in `led_menu.md`); the green LED's software
+PWM is part 2.
 
 ## What the board allows (PCB800869)
 
@@ -107,3 +108,136 @@ and after):
 | OF-LED-PWMCLK | Which clock does source 0 of FF3A bit 0 select (crystal 14.318 MHz or the trimmed internal oscillator), and does the M2PLL source stop in power saving | source 0 answered: the crystal, 1151-1164 Hz measured for 1165 Hz; open: whether the M2PLL source stops in power saving (Silma does not use it) | the period measured by pin sampling against the tick with source 0 and with source 1 (M2PLL, 350.8 MHz: N = 27 gives 3059 Hz) |
 | OF-LED-PINREAD | Does FE0E return the pin 45 level while the pin function is PWM0 | answered yes: the lit time fractions follow the duty within 0.001 | the bench sampling above at duty 0 %, 50 % and 100 % of the PWM (not the GPIO ends) |
 | OF-LED-DIV1 | Is the first divider a power of two (1, 2, 4, 8) | yes | one period read with M = 1 against M = 0 |
+
+## Green LED: software PWM on the kernel tick (part 2)
+
+LED2 (green, pin 46, port register FE0F, lit by a low pin) has no PWM pin function (table "What the board allows"),
+so it is dimmed by the firmware: the kernel tick switches the pin (`design:led-soft-pwm`).
+
+### Why the tick and not a timer of its own
+
+| source | free for the LED? | reason |
+|---|---|---|
+| Timer2 | it is the 1 ms tick | runs in every image and every power state, also while the core idles (`design:kernel`) |
+| Timer1 | no, in release and DEBUG images | the backlight's software PWM edges (`backlight.md`, `hal/bl_pwm.h`, every image without LAB with the RUN clock) |
+| Timer0 | no, in the same images | the free-running time base of the backlight PWM; its counts must stay continuous, so no reload; its overflow alone comes every 65536 counts (8.97 ms at the RUN clock, 112 Hz) |
+| serial port 0 in mode 0 / 2 | no | its fixed bit rates interrupt every few microseconds; modes 1 / 3 take their rate from Timer1 |
+| TCON2 (pin 46 function) | no | one rectangle per frame, stops with the display timing |
+| the backlight PWM handler | no | it stops at 100 % and with the backlight off, and its timing (BLD.ISR) leaves no room |
+
+A faster tick only while the green LED dims (4 slots a millisecond) would give 5 % steps and the 10 % level, but it
+changes the Timer2 reload that the delay calibration (`hal/delay.c`), the core tests 5 and 8 and the millisecond
+count read; that is left as a later option.
+
+### Slots, levels and frequency
+
+One slot is one tick: 7309 counts = 1.00012 ms at the RUN clock, 1193 counts = 0.99986 ms at the crystal
+(t2_reload). A level lights the LED for n slots of a period of p slots: on-fraction n / p, frequency
+1 / (p x slot). The frequency floor of 200 Hz allows p <= 5 (199.98 Hz at the RUN clock: the floor holds within the
+tick's 0.012 %).
+
+| level | n / p | frequency | pin writes per period |
+|---|---|---|---|
+| 100 % (steady on) | - | - | none: the pin is a steady output, no slot work |
+| 50 % | 1 / 2 | 500 Hz | 2 |
+| 25 % | 1 / 4 | 250 Hz | 2 |
+| 20 % | 1 / 5 | 200 Hz | 2 |
+| Off | - | - | none |
+
+The USER's example level 10 % needs a 0.5 ms on-time at 200 Hz, shorter than a slot: the green LED's lowest level is
+20 %. The red LED's PWM0 makes 20 % exactly as duty 819 (819 / 4096 = 19.995 %); the LED menu (part 3) uses
+the same levels 50 / 25 / 20 % for both LEDs, so a Both colour mixes evenly. Other slot levels at >= 200 Hz
+(33, 40, 60, 67, 75, 80 %) are left for the part 3 Breathing style, which on the green LED can only step through
+them.
+
+### What the firmware does
+
+- The tick handler keeps three XDATA bytes (volatile, written by the main context only with the tick masked): the
+  period p (0 = no software PWM), the lit slots n and the slot counter. Per tick with p != 0: count the slot
+  (0 .. p - 1); slot 0 writes the lit level to FE0F, slot n the dark level; no other write, no call. With p = 0 the
+  handler only tests the byte.
+- Only one driver in the main context starts, changes and stops it (`hal/led_soft.c`): it masks Timer2 (ET2), writes
+  the three bytes and the pin level of slot 0, and unmasks. A steady level (Off, 100 %) sets p = 0 first and then
+  writes the pin. While p != 0, nothing else writes FE0F: the LED service's two-pin write leaves LED2 to this driver
+  (the rule of `design:interrupts` for a register written by a handler and by the main context).
+- The pin is written by its register address of the chip fields (`SYS_PIN_LED2_REG`), the levels come from the board's
+  LED data (lit = 0 on PCB800869); a board without a second LED links no software PWM.
+- An erase stalls the core 45-300 ms (`flash/README.md` FL.STALL) with the pin at its last level: a lit pin would flash
+  bright for that time. Every erase from the running MCU (settings store, update service) first drives LED2 dark
+  with the tick masked and unmasks after the stall; every level is at most 50 %, so dark is nearer than lit. A port
+  program byte stalls about 30 us: no change.
+- Edge timing: while the backlight PWM does not run, Timer2 is a high-priority interrupt and each edge follows the
+  overflow by the handler's fixed first part. While the backlight PWM runs, Timer2 is low (`backlight.md`
+  priorities): an edge can wait for one Timer1 run (60 us, up to 80 us) or a running INT0 / INT1 handler. The slot
+  boundaries come from the auto-reload, so a late edge does not move the next ones; at 20 % an 80 us delay is 8 %
+  of one on-time and averages out (OF-LED-SLOTJIT).
+- Power saving and idle: the tick runs on, so the dimmed green LED works in every LED state.
+
+### Code (part 2)
+
+- `hal/led_soft.c` / `.h`: `led_soft_set(n, p)` (refuses a period of 1 or above LED_SOFT_P_MAX = 5 and an n outside
+  the period: E_ARG, nothing changed), `led_soft_erase_begin()` / `led_soft_erase_end()` around the erase command
+  of the settings service and of the update service; the three bytes `k_led_p` / `k_led_n` / `k_led_s`
+  (`kernel/kshared.h`). The slot work is the macro LED_SOFT_SLOT() in the Timer2 handler (`kernel/isr_timer2.c`),
+  the same text the host test runs.
+- Linked where the core test is (DEBUG without LAB and DP, LED_SOFT_IMAGE = CORE_TEST_IMAGE): the handler, the pin
+  writer `gpio_leds()` and the erase callers test LED_SOFT_IMAGE as a constant, so the other images carry no slot
+  code and no bytes. The LED menu (part 3) widens LED_SOFT_IMAGE to every image of a board with a second LED.
+- The levels of the core test: 50 / 25 / 20 % = periods 2 / 4 / 5 with one lit slot (LED_SOFT_P50 / P25 / P20).
+
+### Proof plan (code stage)
+
+1. Host test `tests/host/test_led_soft.c`: the slot handler body for every level over 100 periods (lit slots,
+   period, two pin writes per period, none at p = 0), the driver's order (ET2 off, bytes, pin, ET2 back), a steady
+   level stops the slots before its pin write, the erase hook drives the pin dark.
+2. DEBUG core test 11 (`core_test.md`, as test 10 for pin 46 through FE0F): a = 0 off, 1 / 2 / 3 = 50 / 25 / 20 %,
+   4 on, 5 = 10 % refused (E_ARG, the floor); results: reads, lit reads, dark to lit changes, milliseconds; expected
+   the lit time fraction = n / p within one slot per run and changes / milliseconds = 1 / p. Test 11 needs
+   interrupts on (the tick makes the edges).
+3. Emulator: test 11 on the DEBUG image; with the backlight PWM running at mid duty as well. The emulator needs the
+   pin 46 level on FE0F reads in its LED model (board result below): its generic answer to a tight poll of one
+   address would flip the samples.
+4. Bench (DEBUG image, bench gate): test 11 for every level, the 0x35 slave, the picture CRC and the lock unchanged
+   while the LED dims. No photo, no eyes.
+
+### Board result (part 2)
+
+Test 11 on the DEBUG image of main a90bbf79 (emulator leg first, then the board, LIT before
+and after every test), once with the backlight steady on (100 %, no backlight PWM) and once with the backlight PWM
+at 50 % (DEBUG backlight duty command), 49152 reads of pin 46 through FE0F per level:
+
+| level | backlight | lit reads | lit time fraction | dark to lit changes / ms | frequency |
+|---|---|---|---|---|---|
+| steady on (a = 4) | 100 % | 49152 | 1 | 0 / 141 | - |
+| steady off (a = 0) | 100 % | 0 | 0 | 0 / 82 | - |
+| 50 % (P 2) | 100 % | 18234 | 0.5035 (0.5) | 52 / 104 | 500 Hz |
+| 25 % (P 4) | 100 % | 7870 | 0.2469 (0.25) | 22 / 91 | 242 Hz |
+| 20 % (P 5) | 100 % | 6255 | 0.2005 (0.2) | 18 / 90 | 200 Hz |
+| steady on (a = 4) | 50 % | 49152 | 1 | 0 / 156 | - |
+| steady off (a = 0) | 50 % | 0 | 0 | 0 / 91 | - |
+| 50 % (P 2) | 50 % | 18120 | 0.5002 (0.5) | 57 / 114 | 500 Hz |
+| 25 % (P 4) | 50 % | 7950 | 0.2486 (0.25) | 25 / 101 | 248 Hz |
+| 20 % (P 5) | 50 % | 6108 | 0.1957 (0.2) | 19 / 99 | 192 Hz |
+
+- The driver took P / N as designed (2 / 4 / 5 with one lit slot, 0 / 0 off, 0 / 1 on), P10.1F reads 01 (push-pull
+  output) at every level, FE0F read once before the samples 00 (lit) / 01 (dark) as the level. a = 5 (10 %, 10 slots)
+  ended refused with E_ARG and nothing sampled; a = 6 (outside the test's range) refused in main with E_ARG.
+- The frequency column is changes over the sampling milliseconds (the tick count is +- 1 ms and the window starts
+  anywhere in a period, so 22 changes in 91 ms stands for the 250 Hz of a 4-slot period); the changes match
+  ms / (P x 1.00012 ms) within 2 at every level.
+- Read times: a lit read of the loop takes 2.87 us and a dark read 1.67 us with the backlight steady (the same as
+  test 10 on pin 45 and as the emulator), 3.17 / 1.85 us with the backlight PWM at 50 % (its Timer1 handler takes
+  about 10 % of the time); the lit time fractions are weighted by the times of the same run.
+- The emulator gives the same answer (largest deviation from the level 0.006 without, 0.004 with the backlight PWM)
+  once its LED model answers FE0F reads with the pin 46 level: without it, the emulator's generic answer to a tight
+  poll of one address flipped one sample in ten (the first emulator leg failed the steady ends, a board-independent
+  fault of the emulator, not of the firmware).
+- Not measured in this run: the picture CRC while the LED dims (the lock was LIT after every test); the LED menu
+  stage (part 3) adds the check with the picture on.
+
+### Open facts (part 2)
+
+| id | question | belief now | test |
+|---|---|---|---|
+| OF-LED-SLOTJIT | How far does the green LED's on-fraction spread while the backlight PWM runs and the debug slave is polled | answered: at most 0.0043 from the level with the backlight PWM at 50 % and 0.0035 without, over windows of 90-114 ms while the bench polled the debug slave for the result | core test 11 with the backlight PWM at mid duty, on the emulator and the board |
+| OF-LED-PIN46READ | Does FE0F read the pin 46 level (not only the latch) as FE0E does for pin 45 | answered yes: every read lit at steady on, none at steady off, the dimmed levels at their fractions | core test 11 on the board: lit reads at a = 4, none at a = 0 |

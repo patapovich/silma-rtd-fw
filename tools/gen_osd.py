@@ -331,6 +331,7 @@ def gen_h(orient):
 #define OSD_FADE_EDGE_WAIT_MS  %(ewait)du /* fade_edge_wait_ms */
 #define OSD_FADE_SEEK_MAX_MS   %(eseek)du /* fade_seek_max_ms */
 #define OSD_FADE_FREERUN_US    %(efree)du /* fade_freerun_us */
+#define OSD_FADE_PREDICT_MS   %(xpred)du /* fade_predict_ms */
 
 #endif /* SILMA_IP_OSD_OSD_TABLES_H */
 ''' % dict(wb=WORD_BYTES, voff=drv['global_voff'], hoff=drv['global_hoff'], wvoff=drv['win_voff'],
@@ -339,6 +340,7 @@ def gen_h(orient):
            lmax=BLEND_LEVEL_MAX, fstep=fade[0], fin_n=len(fade[1]), fout_n=len(fade[2]), fin=', '.join('%du' % v for v in fade[1]),
            fout=', '.join('%du' % v for v in fade[2]), xin=xfade[0], xout=xfade[1], eguard=drv['fade_edge_guard_ms'],
            ewait=drv['fade_edge_wait_ms'], eseek=drv['fade_seek_max_ms'], efree=drv['fade_freerun_us'],
+           xpred=drv['fade_predict_ms'],
            card_rel=card_rel, card_dbg=card_dbg)
 
 

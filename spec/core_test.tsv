@@ -32,7 +32,8 @@ t_timers	5	-	(spec/core_test.md)	test 5: timer rates of Timer0 / Timer1 per mode
 t_stretch	6	-	(spec/core_test.md)	test 6: MOVX stretch per CKCON.MD
 t_prio	7	-	(spec/core_test.md)	test 7: interrupt priorities (software-set TF0 and EXIF.5 into the counting handlers)
 t_idle	8	-	(spec/core_test.md)	test 8: idle mode (t = 9 stop mode is not in this design: main refuses it)
-t_led	10	-	(spec/core_test.md, spec/led.md)	test 10: the red LED through PWM0 (the highest t; INT1 refuses a higher one)
+t_led	10	-	(spec/core_test.md, spec/led.md)	test 10: the red LED through PWM0
+t_soft	11	-	(spec/core_test.md, spec/led.md)	test 11: the green LED by the software PWM of the kernel tick (the highest t; INT1 refuses a higher one)
 dump_a_max	1	-	(spec/core_test.md)	test 1: a = 0 dumps 0x80-0xBF, a = 1 dumps 0xC0-0xFF
 dump_sp	0x08	-	(spec/core_test.md)	test 1 header: SP read by the caller right before the dump call (the routine runs at SP + 2)
 dump_psw	0x09	-	(spec/core_test.md)	test 1 header: PSW read by the caller right before the dump call
@@ -186,3 +187,19 @@ led_edges	0x0C	-	(spec/core_test.md)	test 10 result offset: 2 bytes, low first: 
 led_ms	0x0E	-	(spec/core_test.md)	test 10 result offset: 2 bytes, low first: milliseconds of the reads by the kernel tick (+- 1)
 led_len	0x10	-	(spec/core_test.md)	test 10: result bytes
 led_n	0xC000	-	(spec/core_test.md)	test 10: pin reads (49152: tens of milliseconds, many PWM periods, below the 16-bit counters' end)
+soft_off	0	-	(spec/core_test.md, spec/led.md)	test 11 a: steady off (no slots, pin 46 high)
+soft_dim50	1	-	(spec/core_test.md, spec/led.md)	test 11 a: the 50 % level (1 lit slot of 2)
+soft_dim25	2	-	(spec/core_test.md, spec/led.md)	test 11 a: the 25 % level (1 lit slot of 4)
+soft_dim20	3	-	(spec/core_test.md, spec/led.md)	test 11 a: the 20 % level (1 lit slot of 5)
+soft_on	4	-	(spec/core_test.md, spec/led.md)	test 11 a: steady on (no slots, pin 46 low)
+soft_dim10	5	-	(spec/core_test.md, spec/led.md)	test 11 a: the 10 % level (1 slot of 10, below the 200 Hz floor): the driver refuses it, state refused, detail E_ARG, the LED unchanged
+soft_a_max	5	-	(spec/core_test.md)	test 11: the highest a
+soft_p	0x00	-	(spec/core_test.md)	test 11 result offset: the period in slots the driver took (0 = steady)
+soft_n	0x01	-	(spec/core_test.md)	test 11 result offset: the lit slots the driver took (steady: 0 dark, 1 lit)
+soft_pinfn	0x02	-	(spec/core_test.md)	test 11 result offset: P10.1F read back (pin 46 function)
+soft_level	0x03	-	(spec/core_test.md)	test 11 result offset: FE0F read once before the samples (bit 0 = pin 46 level)
+soft_samples	0x04	-	(spec/core_test.md)	test 11 result offset: 2 bytes, low first: pin reads made (LED_N)
+soft_lit	0x06	-	(spec/core_test.md)	test 11 result offset: 2 bytes, low first: reads that saw the pin low (LED lit)
+soft_edges	0x08	-	(spec/core_test.md)	test 11 result offset: 2 bytes, low first: dark to lit changes between two reads (one per period)
+soft_ms	0x0A	-	(spec/core_test.md)	test 11 result offset: 2 bytes, low first: milliseconds of the reads by the kernel tick (+- 1)
+soft_len	0x0C	-	(spec/core_test.md)	test 11: result bytes

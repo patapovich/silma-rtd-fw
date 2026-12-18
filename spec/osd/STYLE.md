@@ -244,10 +244,14 @@ row and value (proved by tests/host/test_osd_menu.c).
 No silent choice (osd3 track: the Orientation row did nothing on the release image): a press on an
 enabled row always does something the user sees; the menu never offers a choice that is then refused. A value row
 opens its edit state; an enum row takes its next choice (rule 7), and a choice its consumer refuses in this build
-(Orientation 90 / 270 outside DEBUG builds until OF-OSD-ROTATE closes) is skipped in the direction of the press, so
+(Orientation 90 / 270 did so in release builds until 2026-12-18) is skipped in the direction of the press, so
 the cycle holds only the choices taken; when no other choice is taken the row keeps its value. [USER;
 svc/svc_menu.c choice_put; proof tests/host/test_svc_menu.c test_every_row: a press on every enabled row with 90 /
 270 refused]
+The row's text follows the choice taken: every enum row the firmware menu enables has a value record in its page
+program at every orientation (tools/gen_osd_page.py ENUM_SETTINGS), so the row never keeps its built text while the
+setting has moved on (Orientation said 0° at 90 / 180 / 270 until 2026-12-18). [USER; proof tests/host/
+test_gen_osd_page.py test_fw_enum_rows_have_records, test_svc_menu.c test_every_row]
 
 Hint line: generated from `../keys/hints.tsv` for the board's key set and the menu state (list / edit), never fixed
 text (`menu.tsv` hint row `{keys}`). Arrows are glyph names there (`{up}` ...), drawn as the font's arrows. The short
@@ -316,8 +320,10 @@ own), a clear blank in front of each row so it ends at the card edge, a row tall
 row above + a cell-high row, windows mirrored with their corner bits swapped. The host test checks that this page
 renders exactly the turned picture. 90 / 270 use the chip's auto rotation (no double size). Build default: the board
 description (`OSD_ORIENT` in board.mk); the "Orientation" item of the picture page changes it at once. Both page sets
-must fit, otherwise the build fails. Until the glyph turn under 90 / 270 is proven (OF-OSD-ROTATE), builds other than
-DEBUG refuse 90 / 270 and the item cycles 0 / 180 only ("No silent choice" above).
+must fit, otherwise the build fails. Every build takes all four (release since 2026-12-18: the value-edit state and the
+compact cards play in a font library turn cycle at 90 / 270, README.md "Rotation"), so the item cycles 0 / 90 / 180 /
+270, and its text shows the orientation taken (an enum value record, map words only: the four choices' tiles stay
+loaded at every orientation).
 
 ## Position (a setting; default chosen by the main session)
 

@@ -613,10 +613,16 @@ def page_program(data, panel, orient, page, font):
     edits += cards
     edits += card_compact(data, panel, page, lay, sc, orient, image, index, places, vals + enums)
     if orient in (90, 270):
-        # svc_osd refuses the value-edit state and the compact cards at 90 / 270 (their tiles would go up upright
-        # into the font library the build turned once, ip/osd osd_font_turn); only the signal card's two heights
-        # (card_edit, played by svc_osd itself) stay [open spec/osd/README.md "Rotation"]
-        edits = list(cards)
+        # the value-edit lists and the compact cards play with the font library turned back upright (svc_osd: turn
+        # back, the list, the turn again; spec/osd/README.md "Rotation"); the remap walks the row total that
+        # osd_orientation writes from the program's map base, so no list may change the row commands
+        for e in edits:
+            for key in ('on', 'off'):
+                for sec in e[key]:
+                    if sec[0] == 'sram' and sec[1] < map_base and not isinstance(sec[2], tuple) and \
+                            sec[2][:(map_base - sec[1]) * WORD_BYTES] != \
+                            image[sec[1] * WORD_BYTES:map_base * WORD_BYTES][:len(sec[2])]:
+                        raise PageError('%s at %d: a state list rewrites the row commands' % (page, orient))
     if glyph_base + nglyphs * wpt > G.SRAM_WORDS:
         raise PageError('page does not fit the OSD SRAM')
     pal = []
@@ -1078,9 +1084,9 @@ def hide_rows(data, page, sc, orient, cell_h, index, image):
 # value i = choice i of the menu.tsv choices column (every choice's tiles stay loaded, osd_design.place_value), the
 # value after the last choice = a dash at the right end (no measured timing, like the digit runs). A choice narrower
 # than the built one leaves blanks of the tile width at its left [map writes, no tile upload]
-ENUM_ROWS = (('details', 'Polarity'), ('system', 'Panel ID'), ('picture', 'Colour'))
+ENUM_ROWS = (('details', 'Polarity'), ('system', 'Panel ID'), ('picture', 'Colour'), ('picture', 'Orientation'))
 # setting rows among them (a value the menu changes, never unknown): no dash value
-ENUM_SETTINGS = (('picture', 'Colour'),)
+ENUM_SETTINGS = (('picture', 'Colour'), ('picture', 'Orientation'))
 # rows an input variant (osd_design.INPUTS) adds to both: the DP build's info / details Input name the shown input,
 # never a dash, and its picture / Input is the input select (Auto | HDMI | USB-C, a setting the menu changes; spec/osd/
 # README.md "Input rows in DP builds")

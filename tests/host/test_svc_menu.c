@@ -684,6 +684,11 @@ static void test_every_row(void)
 				idle(3u * KEY_DEBOUNCE_PERIOD_MS);
 				EXPECT(osd_menu_value(d->slot) != v || d->max == 0u,
 				       "row %u: OK %u changes the choice (stays %u)", r, i, v);
+				/* the page's row shows the choice taken (STYLE.md No silent choice)
+				 */
+				EXPECT(osd_val[osd_row(r)] == osd_menu_value(d->slot),
+				       "row %u: OSD row %u shows choice %u, not %u", r, osd_row(r),
+				       osd_val[osd_row(r)], osd_menu_value(d->slot));
 				if (board_menu_use[d->slot] == MENU_USE_ORIENTATION)
 					EXPECT(!((orient_refuse >> osd_menu_value(d->slot)) & 1u) &&
 						       orient_asked == osd_menu_value(d->slot),
@@ -697,6 +702,13 @@ static void test_every_row(void)
 				       k == MENU_VAL_ORIENTATION_0 || k == MENU_VAL_ORIENTATION_180,
 			       "row %u: orientation %u", r, k);
 			if (board_menu_use[d->slot] == MENU_USE_ORIENTATION) {
+				/*
+				 * the value record of the page program is on this row: without
+				 * it the row keeps its built 0° (osd3 orient-label F3)
+				 */
+				EXPECT(osd_row(r) == OSD_PG_ROW_PICTURE_ORIENTATION,
+				       "row %u: OSD row %u, the record's %u", r, osd_row(r),
+				       OSD_PG_ROW_PICTURE_ORIENTATION);
 				/* LEFT from 0 steps down: 270 refused, so 180 */
 				(void)osd_menu_set_value(d->slot, MENU_VAL_ORIENTATION_0);
 				sample(KEV_LEFT);

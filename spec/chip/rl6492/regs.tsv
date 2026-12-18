@@ -1021,12 +1021,14 @@ P00.46	00	0x0046				7:0	-	0x01					last line measured, bit 12			m1b	R	block FRAM
 P00.46.Dummy	00	0x0046			Dummy	7:1	RW	0x00								m1b	keep (reserved/dummy)	block FRAME-SYNC, prio M1b
 P00.46.sel_meas_value	00	0x0046			sel_meas_value	0:0	RO	x								m1b		block FRAME-SYNC, prio M1b
 P00.62	00	0x0062		COLOR_PROC_CTRL		7:0	-	0x00					sRGB / brightness / contrast control			m1b	verify the bypass value at M1b start (R); write only if it differs from bypass | value: bypass: 0x00 (all off)	block COLOR-BYPASS, prio M1b-safe; DESIGN M1b: colour pipeline bypassed (gamma, ICM, DCC, dither, OD); the exact bypass value per register must be read cold (reset) and in reference build ACTIVE before deciding
-P00.62.srgb_wr_ready	00	0x0062		COLOR_PROC_CTRL	srgb_wr_ready	7:7	RW4	0x00			unknown					m1b		block COLOR-BYPASS, prio M1b-safe
-P00.62.srgb_port_reset	00	0x0062		COLOR_PROC_CTRL	srgb_port_reset	6:6	RW	0x00								m1b		block COLOR-BYPASS, prio M1b-safe
-P00.62.srgb_coef_wr_enable	00	0x0062		COLOR_PROC_CTRL	srgb_coef_wr_enable	5:3	RW	0x00								m1b		block COLOR-BYPASS, prio M1b-safe
-P00.62.srgb_enable	00	0x0062		COLOR_PROC_CTRL	srgb_enable	2:2	RW	0x00	OFF=0;ON=1							m1b		block COLOR-BYPASS, prio M1b-safe
+P00.62.srgb_wr_ready	00	0x0062		COLOR_PROC_CTRL	srgb_wr_ready	7:7	RW4	0x00	IDLE=0;APPLY=1		unknown		colour matrix apply flag: 1 takes the values written to P00.63 at the next frame start (at once while the input gamma is on); reads 0 once taken (belief)			m1b		block COLOR-BYPASS, prio M1b-safe
+P00.62.srgb_port_reset	00	0x0062		COLOR_PROC_CTRL	srgb_port_reset	6:6	RW	0x00					1 puts the P00.63 port pointer on the first byte; clears itself			m1b		block COLOR-BYPASS, prio M1b-safe
+P00.62.srgb_coef_wr_enable	00	0x0062		COLOR_PROC_CTRL	srgb_coef_wr_enable	5:3	RW	0x00	AUTO=0;R_COEF=1;G_COEF=2;B_COEF=3;R_OFS=4;G_OFS=5;B_OFS=6				colour matrix port write mode: AUTO one stream through the 9 coefficients and 3 offsets, the others one row or one offset			m1b		block COLOR-BYPASS, prio M1b-safe
+P00.62.srgb_enable	00	0x0062		COLOR_PROC_CTRL	srgb_enable	2:2	RW	0x00	OFF=0;ON=1				colour matrix stage on (needs P01.C7 srgb_clken)			m1b		block COLOR-BYPASS, prio M1b-safe
 P00.62.cts_enable	00	0x0062		COLOR_PROC_CTRL	cts_enable	1:1	RW	0x00	OFF=0;ON=1				contrast (gain) stage on: each channel times its 12-bit gain code (0x800 = unity)			m1b		block COLOR-BYPASS, prio M1b-safe
 P00.62.bri_enable	00	0x0062		COLOR_PROC_CTRL	bri_enable	0:0	RW	0x00	OFF=0;ON=1				brightness (offset) stage on: each channel plus its 10-bit offset code (0x200 = no offset)			m1b		block COLOR-BYPASS, prio M1b-safe
+P00.63	00	0x0063		COLOR_MATRIX_DATA		7:0	-	0x00				fifo	colour matrix data port: 9 coefficients (RR RG RB, GR GG GB, BR BG BB), then the R, G, B offsets, 2 bytes each, high byte first; P00.62 srgb_port_reset puts it on the first byte			m3		block COLOR
+P00.63.data	00	0x0063		COLOR_MATRIX_DATA	data	7:0	WO	0x00				fifo	next matrix byte (24 per load, spec/colour/pipe.tsv matrix_*)			m3		block COLOR
 P00.64	00	0x0064		COLOR_CB_IDX		7:0	-	0x00					contrast / brightness coefficient port index; it steps up by one after each data access			m3		block COLOR
 P00.64.index	00	0x0064		COLOR_CB_IDX	index	7:0	RW	0x00					index of the next coefficient byte of P00.65			m3		block COLOR
 P00.65	00	0x0065		COLOR_CB_DATA		7:0	-	0x00				indexed-data	contrast / brightness coefficient data port (index in P00.64)			m3		block COLOR
@@ -1065,7 +1067,7 @@ P00.66	00	0x0066		COLOR_GAMMA_DATA		7:0	-	0x00				fifo	output gamma table data p
 P00.66.data	00	0x0066		COLOR_GAMMA_DATA	data	7:0	WO	0x00				fifo	next table byte: per channel 1025 nodes, 2 bytes each, high byte first, then 2 pad bytes			m3		block COLOR
 P00.68	00	0x0068				7:0	-	0x60					gamma BIST / D-dither control			m1b	verify the bypass value at M1b start (R); write only if it differs from bypass | value: bypass: reset (reference build 0x40)	block COLOR-BYPASS, prio M1b-safe; DESIGN M1b: colour pipeline bypassed (gamma, ICM, DCC, dither, OD); the exact bypass value per register must be read cold (reset) and in reference build ACTIVE before deciding
 P00.68.rsv7_7	00	0x0068			Reserved	7:7	RSV	0x00								m1b	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
-P00.68.srgb_preci	00	0x0068			srgb_preci	6:5	RW	0x03								m1b		block COLOR-BYPASS, prio M1b-safe
+P00.68.srgb_preci	00	0x0068			srgb_preci	6:5	RW	0x03	S0_11=0;S1_10=1;S2_9=2;S0_011=3				colour matrix coefficient scale: the 12-bit code shifted left by 1, 2, 3 or 0 bits (register text: s0.11, s1.10, s2.9, s0.011)			m1b		block COLOR-BYPASS, prio M1b-safe
 P00.68.rsv4_3	00	0x0068			Reserved	4:3	RSV	0x00								m1b	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
 P00.68.Dummy	00	0x0068			Dummy	2:0	RW	0x00								m1b	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
 P00.70	00	0x0070		MEAS_AUTO_HWIN_H		7:0	-	0x00					boundary search H window high bits (start/end)			m1b	W 0x0F (search the whole line) | value: 0x0F	block AUTO-BOUND, prio M1b-gen; layout vs RTD2525AR: agree

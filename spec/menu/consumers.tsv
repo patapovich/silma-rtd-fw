@@ -8,7 +8,7 @@ picture	Brightness	brightness	quick card value; the backlight takes it through s
 picture	Contrast	-	no contrast stage yet
 picture	Input	input_sel	DP builds (menu_dp.tsv: enabled): svc_input_select() with the choice index, the C5 40 request (spec/osd/README.md "Input rows in DP builds"); one-input builds: disabled in menu.tsv, so the consumer is absent there (tools/gen_keys.py MENU_USE_ABSENT)
 picture	Colour	-	no colour stage yet
-picture	Orientation	orientation	svc_osd_orient(): only the OSD turns (Amendment 3); 90 / 270 DEBUG builds only (OF-OSD-ROTATE)
+picture	Orientation	orientation	svc_osd_orient(): only the OSD turns (Amendment 3); all four in every build (spec/osd/README.md "Rotation")
 picture	Power saving	-	no setter of the power-save service yet
 led	Active	led_active	svc_led_values()
 led	Power save	led_save	svc_led_values()

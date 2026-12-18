@@ -9,6 +9,7 @@
 #include "chip_sfr.h"
 #include "chip_fields.h"
 #include "hal/reg.h"
+#include "hal/led_soft.h"
 #include "kernel/kshared.h"
 #include "kernel/wdt.h"
 
@@ -40,5 +41,11 @@ void isr_timer2(void) __interrupt(VEC_TIMER2)
 	st_blk[ST_TICK + 3u] = k_tick[3];
 	st_blk[ST_AGE] = HI8(k_age);
 	st_blk[ST_AGE + 1u] = LO8(k_age);
+	/*
+	 * the green LED's software PWM (spec/led.md "Green LED"): lit at slot 0, dark at slot n,
+	 * nothing in the other slots; one byte test while it is off
+	 */
+	if (LED_SOFT_IMAGE && k_led_p != 0u)
+		LED_SOFT_SLOT();
 	reg_wr(MCU_SCA_IND_ADDR_REG, fff4);
 }

@@ -7,16 +7,18 @@
  * addresses 0x80-0xFF), T2 (write masks of the safe list), T3 (the page of MOVX @R0), T4 (the
  * second data pointer), T5 (timer rates), T6 (MOVX stretch), T7 (interrupt priorities, with
  * the counting handlers of kernel/isr_core_test_dbg.c) and T8 (idle: single entries, or a soak
- * with one idle entry per main loop pass through the svc/svc.h hook svc_core_pass()). T10 is no
- * core test: the bench proof of the red LED's PWM0 driver (hal/led_pwm.c, spec/led.md). Every SFR a
+ * with one idle entry per main loop pass through the svc/svc.h hook svc_core_pass()). T10 and T11
+ * are no core tests: the bench proofs of the red LED's PWM0 driver (hal/led_pwm.c) and of the green
+ * LED's software PWM (hal/led_soft.c, spec/led.md). Every SFR a
  * test changes is put back before it returns, with interrupts off while it is changed. DEBUG builds
  * link it in code bank 5 (spec/build/modules.tsv); release, LAB and DP builds do not. Main context
- * only; calls its own static routines and, from T10, the LED driver and k_now16() (common area).
+ * only; calls its own static routines and, from T10, the LED drivers and k_now16() (common area).
  */
 #include "ip/core/core_test.h"
 #include "ip/core/core_test_blk.h"
 #include "hal/reg.h" /* REG_VTEST, REG_VPUT */
 #include "hal/led_pwm.h"
+#include "hal/led_soft.h"
 #include "kernel/dbg_cmd.h"
 #include "kernel/k.h" /* k_now16 */
 #include "kernel/kshared.h"
@@ -26,7 +28,8 @@ STATIC_ASSERT(CORE_TEST_RES + CORE_TEST_RES_LEN == CORE_TEST_SIZE,
 	      "the result field ends the block");
 STATIC_ASSERT(CORE_TEST_HDR + CORE_TEST_HEAD_BYTES == CORE_TEST_RES,
 	      "the header lies before the results");
-STATIC_ASSERT(CORE_TEST_T_LED == DBG_CORE_T_MAX, "INT1 takes the test numbers up to the last test");
+STATIC_ASSERT(CORE_TEST_T_SOFT == DBG_CORE_T_MAX,
+	      "INT1 takes the test numbers up to the last test");
 STATIC_ASSERT(CORE_TEST_LED_A_MAX <= DBG_CORE_A_MAX, "INT1 takes a up to the last LED level");
 STATIC_ASSERT(CORE_TEST_LED_MS + sizeof(uint16_t) == CORE_TEST_LED_LEN &&
 		      CORE_TEST_LED_FF49 < CORE_TEST_RES,
@@ -708,6 +711,70 @@ static uint8_t test_led(uint8_t a)
 	return CORE_TEST_LED_LEN;
 }
 
+/* T11: the period of level @a (spec/core_test.tsv soft_*): 0 for the steady ends */
+static uint8_t soft_period(uint8_t a)
+{
+	if (a == CORE_TEST_SOFT_DIM50)
+		return LED_SOFT_P50;
+	if (a == CORE_TEST_SOFT_DIM25)
+		return LED_SOFT_P25;
+	if (a == CORE_TEST_SOFT_DIM20)
+		return LED_SOFT_P20;
+	if (a == CORE_TEST_SOFT_DIM10)
+		return LED_SOFT_P10;
+	return 0u;
+}
+
+/*
+ * T11 a = level (spec/core_test.md test 11): the software PWM driver sets the green LED (a = 5,
+ * the 10 % level, is refused by it: state refused, E_ARG, nothing changed), then LED_N reads of
+ * the pin 46 level (FE0F) count lit reads (pin low) and dark to lit changes, timed by the kernel
+ * tick, as test 10. EA as it is: the tick makes the edges. The watchdog check-in every 256 reads.
+ */
+static uint8_t test_soft(uint8_t a)
+{
+	uint16_t n;
+	uint8_t was;
+	uint8_t now;
+	uint8_t p = soft_period(a);
+	uint8_t lit = LED_SOFT_N1;
+
+	if (p == 0u && a == CORE_TEST_SOFT_OFF)
+		lit = 0u;
+	ct_detail = led_soft_set(lit, p);
+	if (ct_detail != E_OK) {
+		ct_state = CORE_TEST_ST_REFUSED;
+		return 0u;
+	}
+	ct_res[CORE_TEST_SOFT_P] = p;
+	ct_res[CORE_TEST_SOFT_N] = lit;
+	ct_res[CORE_TEST_SOFT_PINFN] = reg_rd(SYS_PINFN_LED2_REG);
+	ct_res[CORE_TEST_SOFT_LEVEL] = reg_rd(SYS_PIN_LED2_REG);
+	led_lit = 0u;
+	led_edges = 0u;
+	was = reg_ftest(SYS_PIN_LED2_PORT57_PIN_REG);
+	k_checkin = 1;
+	led_ms = k_now16();
+	for (n = 0u; n < CORE_TEST_LED_N; n++) {
+		now = reg_ftest(SYS_PIN_LED2_PORT57_PIN_REG);
+		if (now == 0u) { /* lit */
+			led_lit++;
+			if (was != 0u)
+				led_edges++;
+		}
+		was = now;
+		if (LO8(n) == 0u)
+			k_checkin = 1;
+	}
+	led_ms = (uint16_t)(k_now16() - led_ms);
+	k_checkin = 1;
+	ct_put16(CORE_TEST_SOFT_SAMPLES, CORE_TEST_LED_N);
+	ct_put16(CORE_TEST_SOFT_LIT, led_lit);
+	ct_put16(CORE_TEST_SOFT_EDGES, led_edges);
+	ct_put16(CORE_TEST_SOFT_MS, led_ms);
+	return CORE_TEST_SOFT_LEN;
+}
+
 /*
  * a command while a T8 soak runs (spec/core_test.md "a new C5 41"): a = END ends it (state done,
  * the counters stay in the result field); any other is refused with state ST_BUSY and the soak
@@ -768,6 +835,8 @@ void core_test_run(uint8_t t, uint8_t a) BANKED
 		n = test_idle(a);
 	} else if (t == CORE_TEST_T_LED && a <= CORE_TEST_LED_A_MAX) {
 		n = test_led(a);
+	} else if (t == CORE_TEST_T_SOFT && a <= CORE_TEST_SOFT_A_MAX) {
+		n = test_soft(a);
 	} else { /* outside the test's range (T8 a = END with no soak), t = 9, or not in this build
 		  */
 		ct_state = CORE_TEST_ST_REFUSED;

@@ -19,6 +19,7 @@
 #include "ip/dbgslave/dbgslave_ci.h"
 #include "ip/flash/flash.h"
 #include "hal/bl_pwm.h"
+#include "hal/led_soft.h"
 #include "kernel/k.h"
 #include "kernel/kshared.h"
 #include "kernel/bootrec.h"
@@ -152,7 +153,10 @@ uint8_t upd_fl_erase(uint32_t a)
 	if (upd_win_open() != E_OK)
 		return E_FLASH;
 	k_checkin = 1; /* FL.DOG: the erase starts with a fresh check-in */
+	/* a dimmed green LED dark over the erase stall (spec/led.md "Green LED") */
+	led_soft_erase_begin();
 	su.e = flash_erase(su.a);
+	led_soft_erase_end();
 	if (su.e == E_OK)
 		su.e = upd_idle_wait();
 	upd_win_close();

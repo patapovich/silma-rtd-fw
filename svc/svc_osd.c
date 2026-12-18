@@ -34,7 +34,7 @@ enum osd_phase {
 	OSD_PH_COLD,  /* SRAM not written yet */
 	OSD_PH_FONT,  /* page written, font upload in steps */
 	OSD_PH_WAIT,  /* engine on, waiting OSD_ENGINE_WAIT_MS */
-	OSD_PH_TURN,  /* 90 / 270: the font library turn runs, read every OSD_FONT_TURN_POLL_MS */
+	OSD_PH_TURN,  /* 90 / 270: a font library turn runs, read every OSD_FONT_TURN_POLL_MS */
 	OSD_PH_READY, /* built: shown or hidden by the overlay mix only */
 	OSD_PH_EDIT,  /* built, a value-edit state change plays in steps */
 };
@@ -78,6 +78,7 @@ static struct {
 	uint8_t sel;   /* menu row the menu selects (svc_osd_select), OSD_PG_SELECT_NONE = built */
 	uint8_t polls; /* reads of the font library turn bit in OSD_PH_TURN */
 	uint8_t again; /* a rebuild came in OSD_PH_TURN: it runs when the turn is over */
+	uint8_t tb;    /* enum osd_tb: the turn cycle of a state list at 90 / 270 */
 	bool vis;      /* the overlay is on (also during a fade-out) */
 	uint8_t fade;  /* enum osd_fade: the running page fade */
 	uint8_t fstep; /* its shown step, 0 .. steps - 1; OSD_FADE_STEP_NONE before the first */
@@ -85,7 +86,7 @@ static struct {
 	uint16_t fbeg; /* k_now16() at the fade's start */
 	uint16_t ft0;  /* k_now16() at its first write: step s is due at ft0 + s x step time */
 	uint16_t fte;  /* k_now16() at the last display enable stop it saw */
-	uint16_t fper; /* display frame period in us, from frame_us() at the start */
+	uint16_t fper; /* display frame period in 1/32 ms, from frame_t() at the start */
 	/*
 	 * fade-through (spec/osd/README.md "Fade-through"): the overlay fades out, the state change
 	 * of svc_osd_edit() plays with the overlay off, the overlay fades in
@@ -119,7 +120,26 @@ enum osd_move {
 	OSD_MV_EDGE,  /* all read: written after the next display enable stop (EV_OSD_FADE) */
 };
 
+/*
+ * a state change list at 90 / 270 (value-edit state, compact card; spec/osd/README.md "Rotation"):
+ * its tiles go up upright, so it plays with the font library turned back and the page turns again
+ * after it, all with the overlay off (a fade-through, or a hidden page)
+ */
+enum osd_tb {
+	OSD_TB_NONE, /* no turn cycle: 0 / 180, or the library turned as built */
+	OSD_TB_BACK, /* the turn back runs (phase TURN): its end starts the list */
+	OSD_TB_LIST, /* the library is upright: the list plays (phase EDIT) */
+	OSD_TB_FWD,  /* the turn again runs (phase TURN): its end ends the state change */
+};
+
 #define XF_NONE UINT8_MAX /* osd_svc.xon with no state change waiting */
+
+/* 90 / 270: the page set turns the font library */
+#define TURNED() (osd_svc.orient & OSD_ORIENT_QUARTER)
+STATIC_ASSERT((OSD_ORIENT_90 & OSD_ORIENT_QUARTER) && (OSD_ORIENT_270 & OSD_ORIENT_QUARTER) &&
+		      !(OSD_ORIENT_0 & OSD_ORIENT_QUARTER) &&
+		      !(OSD_ORIENT_180 & OSD_ORIENT_QUARTER),
+	      "the quarter bit marks 90 and 270 only");
 
 #define OSD_FADE_STEP_NONE UINT8_MAX /* osd_svc.fstep before the first write */
 #define OSD_US_PER_MS      1000u     /* (unit conversion): microseconds in one millisecond */
@@ -129,15 +149,6 @@ enum osd_move {
 #define OSD_HANDLER_MAX_MS 5u
 STATIC_ASSERT(OSD_FADE_EDGE_WAIT_MS < OSD_HANDLER_MAX_MS, "the edge wait fits one handler call");
 /*
- * the unit of the next-edge sum of fade_frame: 10 us, a rounding of at most 10 us a
- * frame against the fade_edge_guard_ms; a step time (at most UINT8_MAX ms) plus a frame period
- * (at most UINT16_MAX us) fits 16 bits in it
- */
-#define OSD_FADE_SUM_US     10u
-#define OSD_FADE_SUM_PER_MS (OSD_US_PER_MS / OSD_FADE_SUM_US)
-STATIC_ASSERT(UINT16_MAX - UINT16_MAX / OSD_FADE_SUM_US >= UINT8_MAX * OSD_FADE_SUM_PER_MS,
-	      "the next-edge sum fits 16 bits");
-/*
  * the longest busy wait of a cursor move for the display enable stop, two ms under the
  * fades' (fade_edge_wait_ms): the write of the move follows in the same handler call, so the
  * wait plus select_put_us stays under page_step_us (spec/osd/driver.tsv select_edge_us); not seen
@@ -145,8 +156,28 @@ STATIC_ASSERT(UINT16_MAX - UINT16_MAX / OSD_FADE_SUM_US >= UINT8_MAX * OSD_FADE_
  */
 #define OSD_MOVE_EDGE_WAIT_MS (OSD_FADE_EDGE_WAIT_MS - 2u)
 STATIC_ASSERT(OSD_MOVE_EDGE_WAIT_MS != 0u, "a cursor move waits for its edge");
-/* the lowest rate whose period in us fits 16 bits (15.26 Hz) */
+/*
+ * the unit of the frame period osd_svc.fper and of the next-edge sum of edge_timer:
+ * 1/32 ms (ms convert by shifts); the period rounded to it, at most 16 us a frame off (0.8 ms
+ * over 50 frames, inside fade_edge_guard_ms and the wait after it)
+ */
+#define OSD_FADE_T_SHIFT  5u
+#define OSD_FADE_T_PER_MS (1u << OSD_FADE_T_SHIFT)
+/* (unit conversion): one second in that unit, times INFO_X100 (rates in 1/100 Hz) */
+#define OSD_T_X100_PER_S ((uint32_t)OSD_FADE_T_PER_MS * OSD_US_PER_MS * INFO_X100)
+/* the lowest rate taken, a period in us that fits 16 bits (15.26 Hz); lower = free run */
 #define OSD_FADE_HZ_X100_MIN ((uint16_t)(OSD_US_X100_PER_S / UINT16_MAX + 1u))
+/* (rounding): a divisor's half is added before the division, to round to nearest */
+#define OSD_ROUND_HALF 2u
+/* the free-run period fade_freerun_us in that unit, rounded */
+#define OSD_FADE_FREERUN_T                                               \
+	((uint16_t)(((uint32_t)OSD_FADE_FREERUN_US * OSD_FADE_T_PER_MS + \
+		     OSD_US_PER_MS / OSD_ROUND_HALF) /                   \
+		    OSD_US_PER_MS))
+STATIC_ASSERT(((uint32_t)(OSD_FADE_PREDICT_MS + OSD_FADE_EDGE_GUARD_MS + 1u) << OSD_FADE_T_SHIFT) +
+			      OSD_T_X100_PER_S / OSD_FADE_HZ_X100_MIN <
+		      UINT16_MAX,
+	      "the next-edge sum fits 16 bits");
 
 /* page fades (USER Amendment 17): the whole OSD, text too, mixes with the video at a ramped level
  */
@@ -247,15 +278,18 @@ static void fade_finish(void)
  * keeps its length.
  */
 
-/* the display frame period in us: the input's (frame sync), else the free-run assumption */
-static uint16_t frame_us(void)
+/*
+ * the display frame period in 1/32 ms (OSD_FADE_T_SHIFT): the input's (frame sync), else the
+ * free-run assumption
+ */
+static uint16_t frame_t(void)
 {
 	uint16_t r = info_refresh_x100(svc_in.t.pixel_khz, svc_in.t.h_total, svc_in.t.v_total);
 
-	/* period = 1 s / rate; a rate under OSD_FADE_HZ_X100_MIN would not fit 16 bits */
+	/* period = 1 s / rate, rounded */
 	if (r < OSD_FADE_HZ_X100_MIN)
-		return OSD_FADE_FREERUN_US;
-	return (uint16_t)(OSD_US_X100_PER_S / r);
+		return OSD_FADE_FREERUN_T;
+	return (uint16_t)((OSD_T_X100_PER_S + r / OSD_ROUND_HALF) / r);
 }
 
 /* look for the next display enable stop: one bounded wait in each of the next passes */
@@ -277,6 +311,25 @@ static void fade_level(uint8_t s)
 }
 
 /*
+ * TMR_OSD_FADE for the first display enable stop at least @need ms after the one at osd_svc.fte,
+ * OSD_FADE_EDGE_GUARD_MS before it (at least 1 ms from now): whole frames summed in the unit of
+ * osd_svc.fper, a 16-bit sum (SDCC keeps the temporaries of 32-bit arithmetic in IRAM, which is
+ * full); that edge is after now (@need at least the ms since osd_svc.fte)
+ */
+static void edge_timer(uint16_t need)
+{
+	uint16_t at = 0u; /* the frames summed */
+	uint16_t ms;      /* that sum in whole ms, then the ms from now to its edge */
+
+	do {
+		at += osd_svc.fper;
+		ms = at >> OSD_FADE_T_SHIFT;
+	} while (ms < need);
+	ms = (uint16_t)(osd_svc.fte + ms - k_now16());
+	k_timer_start(TMR_OSD_FADE, ms > OSD_FADE_EDGE_GUARD_MS ? ms - OSD_FADE_EDGE_GUARD_MS : 1u);
+}
+
+/*
  * At a display enable stop (now, osd_svc.fte): the step the fade has reached, or its end state;
  * then the timer for the edge of the next step, OSD_FADE_EDGE_GUARD_MS before it.
  */
@@ -285,9 +338,6 @@ static void fade_frame(void)
 	uint8_t step = fade_step_ms();
 	uint8_t s = 0u;
 	uint16_t el = 0u;
-	uint16_t need; /* from this edge to the next step's time, in OSD_FADE_SUM_US */
-	uint16_t per;  /* the frame period in OSD_FADE_SUM_US */
-	uint16_t at;   /* the frames counted so far, in OSD_FADE_SUM_US, then in ms */
 
 	if (osd_svc.fstep == OSD_FADE_STEP_NONE)
 		osd_svc.ft0 = osd_svc.fte; /* the first write: the fade's time starts here */
@@ -305,31 +355,31 @@ static void fade_frame(void)
 			osd_visible(true);
 		osd_svc.fstep = s;
 	}
-	/*
-	 * the first edge at or after the next step's time, in whole frames: a 16-bit sum in
-	 * OSD_FADE_SUM_US, not a 32-bit one in us (SDCC keeps the temporaries of a 32-bit compare
-	 * in IRAM, which is full)
-	 */
-	need = (uint16_t)((uint16_t)(s + 1u) * step - el);
-	need = (uint16_t)(need * OSD_FADE_SUM_PER_MS);
-	per = osd_svc.fper / OSD_FADE_SUM_US;
-	at = per;
-	while (at < need)
-		at += per;
-	at /= OSD_FADE_SUM_PER_MS;
-	if (at > OSD_FADE_EDGE_GUARD_MS)
-		k_timer_start(TMR_OSD_FADE, (uint16_t)(at - OSD_FADE_EDGE_GUARD_MS));
-	else
-		k_timer_start(TMR_OSD_FADE, 1u);
+	/* the first edge at or after the next step's time */
+	edge_timer((uint16_t)((uint16_t)(s + 1u) * step - el));
 }
 
-/* start a fade (osd_svc.fade set): its first write waits for a display enable stop */
+/*
+ * start a fade (osd_svc.fade set): its first write waits for a display enable stop. When the last
+ * one a fade saw is less than OSD_FADE_PREDICT_MS old (a fade-through's fade-out before its
+ * fade-in: the same display frames, the state change between plays with the overlay off), the
+ * fade predicts its first edge from it and waits from OSD_FADE_EDGE_GUARD_MS before it, as for
+ * its later steps; a missed edge, or an older one, searches. The search alone missed the edges of a
+ * menu page's fade-in for fade_seek_max_ms, which then showed the page without a fade-in
+ * [N30: 1 of 84 fade-throughs].
+ */
 static void fade_begin(void)
 {
+	uint16_t since; /* ms since the last edge seen */
+
 	osd_svc.fstep = OSD_FADE_STEP_NONE;
-	osd_svc.fper = frame_us();
+	osd_svc.fper = frame_t();
 	osd_svc.fbeg = k_now16();
-	fade_seek();
+	since = (uint16_t)(osd_svc.fbeg - osd_svc.fte);
+	if (since < OSD_FADE_PREDICT_MS)
+		edge_timer((uint16_t)(since + OSD_FADE_EDGE_GUARD_MS + 1u));
+	else
+		fade_seek();
 }
 
 /* the overlay on by a fade-in (it is off) */
@@ -658,11 +708,26 @@ static void move_step(void)
 	live_step();
 }
 
+/*
+ * a font library turn, engine on and overlay off: back upright (@tb OSD_TB_BACK) or to the
+ * orientation's direction; the TURN timer reads its end
+ */
+static void turn_start(uint8_t tb)
+{
+	osd_font_turn(tb == OSD_TB_BACK ? 1u : 0u);
+	osd_svc.tb = tb;
+	osd_svc.polls = 0u;
+	osd_svc.again = 0u;
+	osd_svc.phase = OSD_PH_TURN;
+	k_timer_start(TMR_OSD, OSD_FONT_TURN_POLL_MS);
+}
+
 /* the page program of the orientation; its upload runs in steps (EV_OSD_STEP) */
 static void build(void)
 {
 	osd_svc.compact = false;  /* a new page opens in its list state */
 	osd_svc.mv = OSD_MV_NONE; /* osd_page_open() drops a cursor move made ready */
+	osd_svc.tb = OSD_TB_NONE; /* a turn cycle cut short by a failed turn ends here */
 	svc_osd_live_reset();
 	osd_svc.lp = OSD_LP_IDLE;
 	osd_setup();
@@ -724,6 +789,10 @@ static void change_step(void)
 	if (osd_svc.xon != XF_NONE) {
 		if (osd_svc.fade != OSD_FADE_NONE)
 			return; /* the fade-out runs: its end posts the step */
+		if (TURNED() && osd_svc.tb == OSD_TB_NONE) {
+			turn_start(OSD_TB_BACK);
+			return;
+		}
 		osd_svc.err = osd_page_edit(osd_svc.xrow, osd_svc.xon != SVC_OSD_EDIT_OFF);
 		if (osd_svc.err == E_OK) {
 			edit_taken();
@@ -739,9 +808,15 @@ static void change_step(void)
 		k_post(SVC_OSD, EV_OSD_STEP);
 		return;
 	}
-	osd_svc.phase = OSD_PH_READY;
 	if (osd_page_err() != E_OK)
 		osd_svc.err = osd_page_err();
+	/* the list played upright: the page turns again; its end comes back here (no more step) */
+	if (osd_svc.tb == OSD_TB_LIST) {
+		osd_orientation(osd_svc.orient);
+		turn_start(OSD_TB_FWD);
+		return;
+	}
+	osd_svc.phase = OSD_PH_READY;
 	/* the card of two heights moves by its own height; the same place otherwise */
 	if (osd_page_move(page_place()) != E_OK)
 		osd_svc.err = E_ARG;
@@ -872,34 +947,43 @@ void svc_osd_run(uint8_t ev) BANKED
 		 * write during it) and no overlay before it ends
 		 */
 		k_timer_start(TMR_OSD, 1u);
-	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_WAIT &&
-		   (osd_svc.orient == OSD_ORIENT_90 || osd_svc.orient == OSD_ORIENT_270)) {
+	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_WAIT && TURNED()) {
 		/*
 		 * the tiles went up upright: the font library turn needs the engine, which has run
 		 * for OSD_ENGINE_WAIT_MS now; the overlay stays off until it is done
 		 * (spec/osd/README.md "Rotation")
 		 */
-		osd_font_turn();
-		osd_svc.polls = 0u;
-		osd_svc.again = 0u;
-		osd_svc.phase = OSD_PH_TURN;
-		k_timer_start(TMR_OSD, OSD_FONT_TURN_POLL_MS);
+		turn_start(OSD_TB_NONE);
 	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_TURN && osd_font_turn_busy()) {
 		/* up to OSD_FONT_TURN_POLLS frames; then the page stays hidden */
 		if (++osd_svc.polls < OSD_FONT_TURN_POLLS) {
 			k_timer_start(TMR_OSD, OSD_FONT_TURN_POLL_MS);
 		} else {
-			/* the library is in an unknown state: the next show builds it again */
+			/*
+			 * the library is in an unknown state: the next show builds it again; a
+			 * fade-through waiting for the turn ends (its fade-in would never come)
+			 */
 			osd_svc.err = E_RETRY_LIMIT;
 			osd_svc.again = 0u;
+			osd_svc.xf = false;
+			osd_svc.xon = XF_NONE;
 			osd_svc.phase = OSD_PH_COLD;
 		}
 	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_TURN && osd_svc.again) {
-		/* a rebuild came during the turn: it runs now that the library is free */
-		osd_svc.again = 0u;
-		osd_svc.phase = OSD_PH_COLD;
-		if (osd_svc.want)
-			build();
+		/*
+		 * a rebuild came during the turn: it runs now that the library is free (and ends a
+		 * state change waiting for the turn)
+		 */
+		osd_svc.phase = OSD_PH_READY;
+		rebuild();
+	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_TURN && osd_svc.tb != OSD_TB_NONE) {
+		/*
+		 * a state list's turn cycle: after the turn back the list plays upright, after the
+		 * turn again the state change ends (change_step)
+		 */
+		osd_svc.tb = osd_svc.tb == OSD_TB_BACK ? OSD_TB_LIST : OSD_TB_NONE;
+		osd_svc.phase = OSD_PH_EDIT;
+		k_post(SVC_OSD, EV_OSD_STEP);
 	} else if (ev == EV_TIMER &&
 		   (osd_svc.phase == OSD_PH_WAIT || osd_svc.phase == OSD_PH_TURN)) {
 		osd_svc.phase = OSD_PH_READY;
@@ -1092,14 +1176,8 @@ static uint8_t edit_set(uint8_t row, uint8_t on)
 	 * value-edit state of a range item: tile uploads into the hint slots + map words + the
 	 * pill window, played in bounded steps (EV_OSD_STEP) while the page stays shown
 	 */
-	/*
-	 * the compact bit is the service's choice, never the caller's (a debug argument). At 90 /
-	 * 270 the edit state's tile uploads would land upright in the turned font library
-	 * (spec/osd/README.md "Rotation"; open), so no edit
-	 * state there.
-	 */
-	if ((row & OSD_PG_ROW_COMPACT) || osd_svc.orient == OSD_ORIENT_90 ||
-	    osd_svc.orient == OSD_ORIENT_270) {
+	/* the compact bit is the service's choice, never the caller's (a debug argument) */
+	if (row & OSD_PG_ROW_COMPACT) {
 		osd_svc.err = E_ARG;
 		return E_ARG;
 	}
@@ -1130,7 +1208,11 @@ static uint8_t edit_set(uint8_t row, uint8_t on)
 		osd_svc.err = E_ORDER;
 		return E_ORDER;
 	}
-	if (osd_svc.vis)
+	/*
+	 * 90 / 270, also hidden: the list waits for the turn back (change_step), and a show
+	 * meanwhile fades in at its end (xf), never over the upright library
+	 */
+	if (osd_svc.vis || TURNED())
 		osd_svc.err = osd_page_edit_ask(row, on != SVC_OSD_EDIT_OFF);
 	else
 		osd_svc.err = osd_page_edit(row, on != SVC_OSD_EDIT_OFF);
@@ -1138,9 +1220,12 @@ static uint8_t edit_set(uint8_t row, uint8_t on)
 		osd_svc.phase = OSD_PH_EDIT;
 		osd_svc.xrow = row;
 		osd_svc.xon = on;
-		if (osd_svc.vis) {
+		if (osd_svc.vis || TURNED()) {
 			osd_svc.xf = true;
-			vanish(false);
+			if (osd_svc.vis)
+				vanish(false); /* the fade-out's end posts the step */
+			else
+				k_post(SVC_OSD, EV_OSD_STEP);
 		} else {
 			edit_taken(); /* the list started: steps follow */
 		}
@@ -1174,8 +1259,9 @@ uint8_t svc_osd_orient(uint8_t o) BANKED
 {
 	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
 	/*
-	 * The orientation of the page set: 0..3 = 0, 90, 180, 270. 90 / 270 use the chip's map
-	 * remap with the font library turn (spec/osd/README.md "Rotation" [
+	 * The orientation of the page set: 0..3 = 0, 90, 180, 270, in every build. 90 / 270 use the
+	 * chip's map remap with the font library turn, the state lists in a turn cycle
+	 * (spec/osd/README.md "Rotation" [
 	 *]); 180 is the generator's turned page
 	 * (spec/osd/page_hash.md v2).
 	 */
@@ -1183,16 +1269,6 @@ uint8_t svc_osd_orient(uint8_t o) BANKED
 		osd_svc.err = E_ARG;
 		return E_ARG;
 	}
-#if !SILMA_DEBUG
-	/*
-	 * 90 / 270 are refused outside DEBUG builds: the turn of the cell grid is bench-proven, the
-	 * glyphs under it are not (OF-OSD-ROTATE)
-	 */
-	if (o == OSD_ORIENT_90 || o == OSD_ORIENT_270) {
-		osd_svc.err = E_ARG;
-		return E_ARG;
-	}
-#endif
 	if (o != osd_svc.orient) {
 		osd_svc.orient = o;
 		rebuild();

@@ -18,6 +18,7 @@ fade_edge_guard_ms	2	ms the fade's level write starts waiting before the predict
 fade_edge_wait_ms	4	ms, longest busy wait of one fade step for the display enable stop; not seen = the step waits for the next frame (a held frame, never a torn one)
 fade_freerun_us	16667	us, display frame period a fade assumes when no input timing is known (the display runs free)
 fade_seek_max_ms	100	ms past its own length a fade still runs at most: then it ends at once (no display enable stop came, so no display frames to tear, or the frame period is not the assumed one)
+fade_predict_ms	1000	ms after the last display enable stop a fade saw, the next fade still predicts its first edge from that one in whole frame periods (a fade-through's fade-in after its fade-out, a show soon after a hide); older = the edge search (README "Fade timing")
 card_default_release	0	boot value of the setting "Signal info" in a release build (0 = Off: no signal card)
 card_default_debug	1	boot value of the setting "Signal info" in a DEBUG build (1 = On: the card after a new lock or mode change)
 page_step_bytes	64	unpacked bytes per page program step (EV_OSD_STEP handler); a step emits at most 64 - 1 + 128 B (one zero run past the count) and completes at most one 180 tile

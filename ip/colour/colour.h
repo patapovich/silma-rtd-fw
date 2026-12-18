@@ -5,10 +5,11 @@
  * design:colour): per-channel gain and offset of the whole frame, the output gamma table
  * (computed proof tables, the tone-map curves of design:hdr), its latch and the PCM mode bit
  * (computed proof tables, OF-PCM-MODE / OF-PCM-LATCH) and the input gamma table of the PCM
- * chain (computed proof tables, OF-PCM-IGNODES). The other stages of the chain
- * (matrix, dither, conversions) stay at their reset or boot values. The verbs write registers
- * only; which stage is on and with what values is the caller's choice. Owner: none in the image
- * yet (host tests and the DEBUG proof command; the colour service comes later).
+ * chain (computed proof tables, OF-PCM-IGNODES), and the 3x3 colour matrix (computed proof
+ * tables). The other stages of the chain (dither, conversions) stay at their
+ * reset or boot values. The verbs write registers only; which stage is on and with what values is
+ * the caller's choice. Owner: none in the image yet (host tests and the DEBUG proof command; the
+ * colour service comes later).
  */
 #ifndef SILMA_IP_COLOUR_COLOUR_H
 #define SILMA_IP_COLOUR_COLOUR_H
@@ -66,6 +67,26 @@ enum colour_latch {
 	COLOUR_LATCHES,
 };
 
+/*
+ * the computed colour matrix proof tables of colour_matrix_fill() (pipe.tsv matrix_*,
+ *): each with its scale and an effect on every pixel the D CRC model computes
+ */
+enum colour_matrix {
+	COLOUR_MATRIX_ZERO,     /* every coefficient and offset 0: the picture unchanged */
+	COLOUR_MATRIX_SWAP_RB,  /* red and blue exchanged (1.0 terms at the scale s1.10) */
+	COLOUR_MATRIX_HALF,     /* each channel times 1/2 */
+	COLOUR_MATRIX_MINUS1,   /* the diagonal one code below 1.0: sign form, negative rounding */
+	COLOUR_MATRIX_PLUS1,    /* the diagonal one code above 1.0: positive rounding */
+	COLOUR_MATRIX_PAIR,     /* one code on the diagonal and on the next channel: sum rounding */
+	COLOUR_MATRIX_G_HALF_R, /* green plus red / 2: an off-diagonal term, the clamp at the top */
+	COLOUR_MATRIX_G_MINUS_R, /* green minus red: the most negative code, the clamp at 0 */
+	COLOUR_MATRIX_DOUBLE,    /* each channel times 2 at the scale s2.9 */
+	COLOUR_MATRIX_SHIFT0,    /* each channel times 5/4 at the reset scale s0.011 */
+	COLOUR_MATRIX_OFS_R,     /* red + 256 codes */
+	COLOUR_MATRIX_OFS_G_NEG, /* green - 3840 codes */
+	COLOUR_MATRIXES,
+};
+
 void colour_gamma_off(void);
 void colour_gamma_on(void);
 bool8_t colour_gamma_is_on(void);
@@ -90,5 +111,10 @@ void colour_ig_fill_dial(uint8_t node1);
 void colour_pcm_mode(bool8_t on);
 uint16_t colour_latch_node(uint8_t table, uint8_t j);
 bool8_t colour_latch_fill(uint8_t table);
+void colour_matrix_off(void);
+uint16_t colour_matrix_coef(uint8_t table, uint8_t row, uint8_t col);
+uint16_t colour_matrix_ofs(uint8_t table, uint8_t ch);
+uint8_t colour_matrix_scale(uint8_t table);
+bool8_t colour_matrix_fill(uint8_t table);
 
 #endif /* SILMA_IP_COLOUR_COLOUR_H */

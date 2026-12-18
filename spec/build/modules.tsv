@@ -14,6 +14,7 @@ hal/clk.c	main	all	hardware access layer: common area
 hal/delay.c	main	all	hardware access layer: common area
 hal/clk_pll.c	main	!xtal	the RUN clock (SILMA_CLK_RUN=1); xtal images run on the crystal
 hal/led_pwm.c	main	coretest	red LED hardware PWM0 (spec/led.md, BL-155 part 1): only the core test images, whose test 10 is its bench proof (spec/core_test.md); the LED menu (BL-155 part 3) links it in every image. Hardware access layer: common area (the bank-5 core test calls it)
+hal/led_soft.c	main	coretest	green LED software PWM on the kernel tick (spec/led.md "Green LED", BL-155 part 2): only the core test images, whose test 11 is its bench proof (spec/core_test.md); the LED menu (BL-155 part 3) links it in every image with a second LED. Hardware access layer: common area (the bank-5 core test and the erase callers call it)
 hal/bl_pwm.c	main	blpwm	backlight PWM (spec/backlight.md "Release slice"): release and DEBUG images without LAB, RUN clock
 kernel/bl_pwm_run.c	main	blpwm	backlight PWM run part (spec/backlight.md), as hal/bl_pwm.c
 svc/svc_dbg.c	hicode | dp: main	debug	DEBUG only: debug slave commands and checks; main context only, called by the scheduler and init in the common area, reaches the banks through BANKED entries only: HICODE (code and constants) in DEBUG and LAB images (LAB: silma-colour2, LAB main area; DEBUG: main area relief, buildinfra4); DEBUG DP keeps it in the main area (DP HICODE ~0.8 KB free)
@@ -74,7 +75,7 @@ board/{BOARD}/edid_bytes.c	main	all	board: the generated EDID bytes (make edid; 
 panel/{PANEL}.c	main	all	board: the generated panel table (make panel; was board.mk BOARD_CSRCS)
 lib/seq.c	hicode-code	all	the sequencer: code in HICODE, every variant (M1b step 0, decision 2026-12-08: the main area keeps room for the kernel and the interrupt paths)
 chip/{CHIP}/seq_tables.c	hiconst	all	the generated step tables (make seq): constants in HICODE (--constseg HICODE), every variant (decision 2026-12-08)
-lib/tmds_rate.c	hicode | !debug: bank1 | debug dp: bank5	all	TMDS rate and band math, pure, BANKED: bank 1 in release and release DP (m4-29); DEBUG images take it out of bank 1 (HICODE; DEBUG DP builds bank 5: the DEBUG DP common area ended past 0xFDFF), bl-157f / m4-20
+lib/tmds_rate.c	hicode | !debug: bank1 | dp: bank5	all	TMDS rate and band math, pure, BANKED: bank 1 in release (m4-29); DP builds bank 5 (DEBUG DP: the DEBUG DP common area ended past 0xFDFF, m4-20; release DP: room in bank 1 for the OSD fade edge prediction, osd3 p5c); DEBUG images take it out of bank 1 (HICODE), bl-157f
 lib/disp_tune.c	bank4	all	display clock fine tune math, pure, BANKED: bank 4 (with the mode policy)
 lib/video_timing.c	bank5	all	timing compare / vote math, BANKED: bank 5 (bank 0 slimming 2026-12-15; from bank 4 with the Integer aspect settings)
 lib/link_quality.c	bank5	all	link-quality class, pure, BANKED: bank 5 (2026-12-16, bank 4 stays inside its code reserve)

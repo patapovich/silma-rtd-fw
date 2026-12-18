@@ -92,11 +92,13 @@
  * (spec/core_test.tsv t_idle)
  */
 #define CORE_TEST_T_IDLE 8u
-/*
- * test 10: the red LED through PWM0 (the highest t; INT1 refuses a higher one)
- * (spec/core_test.tsv t_led)
- */
+/* test 10: the red LED through PWM0 (spec/core_test.tsv t_led) */
 #define CORE_TEST_T_LED 10u
+/*
+ * test 11: the green LED by the software PWM of the kernel tick (the highest t; INT1 refuses
+ * a higher one) (spec/core_test.tsv t_soft)
+ */
+#define CORE_TEST_T_SOFT 11u
 /* test 1: a = 0 dumps 0x80-0xBF, a = 1 dumps 0xC0-0xFF (spec/core_test.tsv dump_a_max) */
 #define CORE_TEST_DUMP_A_MAX 1u
 /*
@@ -628,5 +630,61 @@
  * counters' end) (spec/core_test.tsv led_n)
  */
 #define CORE_TEST_LED_N 0xC000u
+/* test 11 a: steady off (no slots, pin 46 high) (spec/core_test.tsv soft_off) */
+#define CORE_TEST_SOFT_OFF 0u
+/* test 11 a: the 50 % level (1 lit slot of 2) (spec/core_test.tsv soft_dim50) */
+#define CORE_TEST_SOFT_DIM50 1u
+/* test 11 a: the 25 % level (1 lit slot of 4) (spec/core_test.tsv soft_dim25) */
+#define CORE_TEST_SOFT_DIM25 2u
+/* test 11 a: the 20 % level (1 lit slot of 5) (spec/core_test.tsv soft_dim20) */
+#define CORE_TEST_SOFT_DIM20 3u
+/* test 11 a: steady on (no slots, pin 46 low) (spec/core_test.tsv soft_on) */
+#define CORE_TEST_SOFT_ON 4u
+/*
+ * test 11 a: the 10 % level (1 slot of 10, below the 200 Hz floor): the driver refuses it,
+ * state refused, detail E_ARG, the LED unchanged (spec/core_test.tsv soft_dim10)
+ */
+#define CORE_TEST_SOFT_DIM10 5u
+/* test 11: the highest a (spec/core_test.tsv soft_a_max) */
+#define CORE_TEST_SOFT_A_MAX 5u
+/*
+ * test 11 result offset: the period in slots the driver took (0 = steady)
+ * (spec/core_test.tsv soft_p)
+ */
+#define CORE_TEST_SOFT_P 0x00u
+/*
+ * test 11 result offset: the lit slots the driver took (steady: 0 dark, 1 lit)
+ * (spec/core_test.tsv soft_n)
+ */
+#define CORE_TEST_SOFT_N 0x01u
+/* test 11 result offset: P10.1F read back (pin 46 function) (spec/core_test.tsv soft_pinfn) */
+#define CORE_TEST_SOFT_PINFN 0x02u
+/*
+ * test 11 result offset: FE0F read once before the samples (bit 0 = pin 46 level)
+ * (spec/core_test.tsv soft_level)
+ */
+#define CORE_TEST_SOFT_LEVEL 0x03u
+/*
+ * test 11 result offset: 2 bytes, low first: pin reads made (LED_N) (spec/core_test.tsv
+ * soft_samples)
+ */
+#define CORE_TEST_SOFT_SAMPLES 0x04u
+/*
+ * test 11 result offset: 2 bytes, low first: reads that saw the pin low (LED lit)
+ * (spec/core_test.tsv soft_lit)
+ */
+#define CORE_TEST_SOFT_LIT 0x06u
+/*
+ * test 11 result offset: 2 bytes, low first: dark to lit changes between two reads (one per
+ * period) (spec/core_test.tsv soft_edges)
+ */
+#define CORE_TEST_SOFT_EDGES 0x08u
+/*
+ * test 11 result offset: 2 bytes, low first: milliseconds of the reads by the kernel tick
+ * (+- 1) (spec/core_test.tsv soft_ms)
+ */
+#define CORE_TEST_SOFT_MS 0x0Au
+/* test 11: result bytes (spec/core_test.tsv soft_len) */
+#define CORE_TEST_SOFT_LEN 0x0Cu
 
 #endif

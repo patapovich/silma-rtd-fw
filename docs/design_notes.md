@@ -709,6 +709,10 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   8-bit level of each channel in one frame.
 - **Dither**: off for every proof (a temporal dither changes the CRC frame by frame); on for the
   picture once its arithmetic is modelled.
+- **Gain and offset arithmetic**: the gain result is the input times the code over 2048, truncated
+  to the 12-bit code, and both stages clamp to 0.. 4095 (OF-COLOUR-ROUND
+  closed). No fraction reaches the output gamma, so a colour preset below unity gain loses up to
+  one code per channel; a finer white point comes from the output gamma table, not the gain.
 - **Input gamma (PCM chain)**: the linearising table before the matrix (P09.A0, 130 packed 12-bit
   nodes, two thresholds that pick the output scale x16 / x4 / x1 per node range: OF-PCM-IGNODES).
   It is proven alone like the other stages, with computed tables whose expected D CRCs differ for
@@ -726,6 +730,16 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   output gamma still maps the plain input from its table SRAM, so a plain
   output gamma table needs no latch write even with an input gamma table loaded. C5 49 0A loads
   computed latch tables. The tables are computed in code, not stored.
+- **Colour matrix**: the 3x3 stage after the offset (P00.63: nine coefficients as changes from the
+  identity, then three offsets; P00.68 the coefficient scale) serves the calibrated preset's gamut
+  matrix, an sRGB or BT.2020 mode and hue / saturation. Its arithmetic is proven:
+  R' = R + the sum of the three products rounded half up to the 12-bit
+  code + the offset, clamped to 0 .. 4095; coefficients are 12-bit two's complement, srgb_preci
+  0 / 1 / 2 / 3 scales them by 2 / 4 / 8 / 1 over 4096, an offset is a 13-bit two's complement
+  count of whole codes. Unlike the gain stage, the matrix rounds, so a preset matrix carries no
+  systematic darkening. C5 49 0B loads computed proof tables (the tables are computed in code); a
+  preset matrix is computed from primaries the same way, at the finest scale that holds its
+  largest term.
 - **Patches for a meter**: the display background colour (10 bits per channel, forced over the whole
   panel, C5 10 + C5 49 07 on DEBUG images) needs no source picture; it bypasses the output gamma
   table and the gain / offset stage, so it gives the native panel response:
@@ -857,3 +871,29 @@ Seventeen rules every receiver or display change keeps. Comments cite one as `de
   gate with the amp still muted, measured at the jack with the line-in card; the DP extractor with M4.
 - Size: about 5 KB of code in total; it goes to a code bank of its own or the M4 bank, never bank 0 (audio
   needs no interrupt: the stream flags are levels, polled by the service).
+
+## led-soft-pwm: dimming an LED without a PWM pin on the kernel tick
+
+- An LED whose pin has no PWM function (LED2, the green LED of PCB800869) is dimmed by the 1 ms tick:
+  the tick handler counts slots of a short period and writes the pin at two slots of it, lit at the
+  first, dark after n slots. No new timer: Timer1 and Timer0 belong to the backlight's software PWM in
+  release and DEBUG images, and the tick runs in every image and power state.
+- The 200 Hz floor allows periods of at most 5 slots: levels 50 / 25 / 20 %. Finer steps would need a
+  faster tick, which every Timer2 reader would have to follow; not now.
+- The handler does no call and touches three XDATA bytes and the pin; one main-context driver owns the
+  bytes and the pin and writes them with the tick masked (`design:interrupts`). Flash erases drive the
+  pin dark first, so the stall of an erase never shows as a bright flash.
+- Values, levels and the proof: `spec/led.md` "Green LED".
+
+## led-menu: LED colour, style and level per state
+
+- Three user states (picture, searching, no signal) each take a colour (green, red, both, off), a
+  style (steady, breathing, blink) and a level (100 / 50 / 25 / 20 %); boot, hold-off and safe mode
+  keep fixed looks because they report a phase or a fault.
+- The service works in colours; a board table turns a colour into a pin and its dimming method, so
+  "swap colours" is one exchange in that table and every choice works on either pin.
+- One byte per state holds its three choices in a dense code (every value of the range is valid), so
+  the store's range check stays the whole check; the old two rows migrate once at the load.
+- The preset row is derived from the state values, never stored: a state change shows Custom at once.
+- Two OSD pages, not one: every choice of a row is loaded with its page, and one page with all rows
+  does not fit the OSD memory. Values and the measurement: `spec/led_menu.md`.

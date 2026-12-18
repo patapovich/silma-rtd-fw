@@ -13,6 +13,7 @@
 #include "lib/settings_values.h"
 #include "ip/flash/flash.h"
 #include "hal/bl_pwm.h"
+#include "hal/led_soft.h"
 #include "flash_layout.h"
 #include "kernel/k.h"
 #include "kernel/kshared.h"
@@ -342,8 +343,12 @@ static void plan_next(void)
 		if (cut_hold())
 			break;
 		e = flash_open();
-		if (e == E_OK)
+		if (e == E_OK) {
+			/* a dimmed green LED dark over the erase stall (spec/led.md "Green LED") */
+			led_soft_erase_begin();
 			e = flash_erase(sector_base(set_svc.plan.sector));
+			led_soft_erase_end();
+		}
 		if (e != E_OK) {
 			fail(e);
 			break;

@@ -13,7 +13,10 @@
 #include "kernel/dbg_cmd.h"
 #include "svc/svc.h"
 
-STATIC_ASSERT(DBG_COLOUR_MAX == DBG_COLOUR_PCM, "COLOUR_MAX is the last operation");
+STATIC_ASSERT(DBG_COLOUR_MAX == DBG_COLOUR_MATRIX, "COLOUR_MAX is the last operation");
+/* the C5 49 0B argument: 0 the matrix off, then the proof table number + 1 */
+STATIC_ASSERT(DBG_COLOUR_MATRIX_OFF == 0u && COLOUR_MATRIX_ZERO == 0u,
+	      "C5 49 0B argument: 0 off, the proof table + 1");
 STATIC_ASSERT(DBG_COLOUR_IG_IDENTITY - COLOUR_IG_IDENTITY - 1u == 0u &&
 		      DBG_COLOUR_IG_FINE2 - COLOUR_IG_FINE2 - 1u == 0u &&
 		      DBG_COLOUR_IG_LATCH_END - COLOUR_IG_LATCH_END - 1u == 0u &&
@@ -44,6 +47,13 @@ STATIC_ASSERT(DBG_COLOUR_CURVE_PQ == COLOUR_CURVE_PQ && DBG_COLOUR_CURVE_HLG == 
  * by RAM peek; page 09 is not in spec/debug_peek_allow.tsv).
  */
 uint8_t colour_ig_found[2];
+
+/*
+ * The result of the last C5 49 COLOUR_MATRIX table load for the bench (RAM peek):
+ * DBG_COLOUR_MATRIX_LOADED, or DBG_COLOUR_MATRIX_REFUSED when nothing was written (a stage that
+ * reads as not applied is then the port, not the stage)
+ */
+uint8_t colour_matrix_res;
 
 /* the gamma table: the computed table on every channel, then the stage on */
 static void table_on(uint8_t table)
@@ -136,6 +146,7 @@ void svc_colour_dbg(uint8_t op, uint8_t v) BANKED
 	if (op == DBG_COLOUR_OFF) {
 		colour_gamma_off();
 		colour_stages(0u, 0u);
+		colour_matrix_off();
 	} else if (op == DBG_COLOUR_IDENTITY) {
 		table_on(COLOUR_TABLE_IDENTITY);
 	} else if (op == DBG_COLOUR_INVERT) {
@@ -167,5 +178,13 @@ void svc_colour_dbg(uint8_t op, uint8_t v) BANKED
 		input_gamma(v);
 	} else if (op == DBG_COLOUR_PCM) {
 		pcm(v);
+	} else if (op == DBG_COLOUR_MATRIX) {
+		/* 0 off, else proof table v - 1 (the fill refuses a higher v) */
+		if (v == DBG_COLOUR_MATRIX_OFF)
+			colour_matrix_off();
+		else if (colour_matrix_fill((uint8_t)(v - 1u)))
+			colour_matrix_res = DBG_COLOUR_MATRIX_LOADED;
+		else
+			colour_matrix_res = DBG_COLOUR_MATRIX_REFUSED;
 	}
 }

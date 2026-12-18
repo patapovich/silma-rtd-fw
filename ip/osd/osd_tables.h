@@ -63,5 +63,6 @@
 #define OSD_FADE_EDGE_WAIT_MS  4u     /* fade_edge_wait_ms */
 #define OSD_FADE_SEEK_MAX_MS   100u   /* fade_seek_max_ms */
 #define OSD_FADE_FREERUN_US    16667u /* fade_freerun_us */
+#define OSD_FADE_PREDICT_MS    1000u  /* fade_predict_ms */
 
 #endif /* SILMA_IP_OSD_OSD_TABLES_H */

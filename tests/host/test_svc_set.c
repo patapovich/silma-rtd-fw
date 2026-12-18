@@ -144,11 +144,35 @@ uint8_t flash_program(uint32_t addr, const uint8_t XDATA *src, uint8_t n)
 	return E_OK;
 }
 
+#if LED_SOFT_IMAGE
+/* the green LED's erase hook (hal/led_soft.h): every erase command runs inside it, none other */
+static bool led_held;
+
+void led_soft_erase_begin(void)
+{
+	if (led_held)
+		fl_bad++;
+	led_held = true;
+}
+
+void led_soft_erase_end(void)
+{
+	if (!led_held)
+		fl_bad++;
+	led_held = false;
+}
+
+#define LED_HELD() led_held
+#else
+#define LED_HELD() true
+#endif
+
 uint8_t flash_erase(uint32_t addr)
 {
 	uint8_t *p = fl_at(addr, SLOG_SECTOR_BYTES);
 
-	if (!fl_open || fl_busy != 0u || !p || p != fl[addr == FLASH_SETTINGS_B_START])
+	if (!fl_open || fl_busy != 0u || !p || p != fl[addr == FLASH_SETTINGS_B_START] ||
+	    !LED_HELD())
 		fl_bad++;
 	if (fl_erases < ARRAY_LEN(fl_erased))
 		fl_erased[fl_erases] = addr == FLASH_SETTINGS_B_START ? 1u : 0u;

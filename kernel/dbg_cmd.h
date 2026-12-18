@@ -363,30 +363,33 @@
  */
 #define DBG_DITHER_MAX 0x01u
 /*
- * DEBUG: colour stage proof o v: o = COLOUR_OFF every colour stage off (the picture as before),
- * COLOUR_IDENTITY / COLOUR_INVERT the computed gamma table on all channels then the stage on,
- * COLOUR_INVERT_CH the inverting table on channel v (COLOUR_RED, COLOUR_GREEN, COLOUR_BLUE) and the
- * identity on the others, COLOUR_GAIN gain code v x 16 on all channels with the gain stage on,
- * COLOUR_OFFSET offset code v x 4 on all channels with the offset stage on, COLOUR_PROBE a gamma
- * table load form under test (v = the form bits COLOUR_PROBE_ONE_WRITE / COLOUR_PROBE_NO_ADDR and
- * the start node / 16 in COLOUR_PROBE_START_MASK; a non-zero start first loads the inverting table
- * on all channels with the colour_gamma_fill form; then the identity table nodes from the start
- * node, the stage on; both form bits: nothing done), COLOUR_BG v = 1 the display background forced
- * over the shown picture, v = 0 released (kept forced while the AV mute holds it; OF-COLOUR-BGPOS:
- * does the background pass the colour stages; the colour itself is PNL_BG), COLOUR_CURVE the
- * computed tone-map curve v (COLOUR_CURVE_PQ, COLOUR_CURVE_HLG: spec/colour/curves.tsv, design:hdr)
- * on all channels then the stage on (a v above COLOUR_CURVE_HLG: nothing done), COLOUR_IG the input
- * gamma stage of the PCM chain (OF-PCM-IGNODES: v = COLOUR_IG_OFF the stage off,
- * COLOUR_IG_IDENTITY.. COLOUR_IG_LATCH_ENDH a computed proof table for all channels then the stage
- * on, v = COLOUR_IG_DIAL or higher the identity with node 1 stored as v (OF-PCM-LATCH: puts the
- * input gamma output of the codes below node 2 on chosen fine values), any other v: nothing done;
- * the first COLOUR_IG saves the control byte it finds for the bench, COLOUR_IG_FOUND then the
- * byte), COLOUR_PCM the PCM part of the output gamma (OF-PCM-MODE / OF-PCM-LATCH: v =
- * COLOUR_PCM_MODE_OFF / COLOUR_PCM_MODE_ON the PCM mode bit clear / set, COLOUR_PCM_LATCH_ZERO /
- * COLOUR_PCM_LATCH_RAMP the computed latch table on all channels with the output gamma stage left
- * on or off as found, a higher v: nothing done) (one stage at a time: COLOUR_GAIN turns the offset
- * stage off and COLOUR_OFFSET the gain stage; the gamma table is left as it is by both); taken at
- * the next main loop pass (ip/colour, svc/svc_colour_dbg.c)
+ * DEBUG: colour stage proof o v: o = COLOUR_OFF every colour stage off, the matrix too (the picture
+ * as before), COLOUR_IDENTITY / COLOUR_INVERT the computed gamma table on all channels then the
+ * stage on, COLOUR_INVERT_CH the inverting table on channel v (COLOUR_RED, COLOUR_GREEN,
+ * COLOUR_BLUE) and the identity on the others, COLOUR_GAIN gain code v x 16 on all channels with
+ * the gain stage on, COLOUR_OFFSET offset code v x 4 on all channels with the offset stage on,
+ * COLOUR_PROBE a gamma table load form under test (v = the form bits COLOUR_PROBE_ONE_WRITE /
+ * COLOUR_PROBE_NO_ADDR and the start node / 16 in COLOUR_PROBE_START_MASK; a non-zero start first
+ * loads the inverting table on all channels with the colour_gamma_fill form; then the identity
+ * table nodes from the start node, the stage on; both form bits: nothing done), COLOUR_BG v = 1 the
+ * display background forced over the shown picture, v = 0 released (kept forced while the AV mute
+ * holds it; OF-COLOUR-BGPOS: does the background pass the colour stages; the colour itself is
+ * PNL_BG), COLOUR_CURVE the computed tone-map curve v (COLOUR_CURVE_PQ, COLOUR_CURVE_HLG:
+ * spec/colour/curves.tsv, design:hdr) on all channels then the stage on (a v above
+ * COLOUR_CURVE_HLG: nothing done), COLOUR_IG the input gamma stage of the PCM chain (OF-PCM-
+ * IGNODES: v = COLOUR_IG_OFF the stage off, COLOUR_IG_IDENTITY.. COLOUR_IG_LATCH_ENDH a computed
+ * proof table for all channels then the stage on, v = COLOUR_IG_DIAL or higher the identity with
+ * node 1 stored as v (OF-PCM-LATCH: puts the input gamma output of the codes below node 2 on chosen
+ * fine values), any other v: nothing done; the first COLOUR_IG saves the control byte it finds for
+ * the bench, COLOUR_IG_FOUND then the byte), COLOUR_PCM the PCM part of the output gamma (OF-PCM-
+ * MODE / OF-PCM-LATCH: v = COLOUR_PCM_MODE_OFF / COLOUR_PCM_MODE_ON the PCM mode bit clear / set,
+ * COLOUR_PCM_LATCH_ZERO / COLOUR_PCM_LATCH_RAMP the computed latch table on all channels with the
+ * output gamma stage left on or off as found, a higher v: nothing done), COLOUR_MATRIX the 3x3
+ * colour matrix (OF-COLOUR-MATRIX: v = COLOUR_MATRIX_OFF the stage off, v = 1.. 12 the computed
+ * proof table v - 1 with its scale, then the stage on; a higher v: nothing done; colour_matrix_res
+ * then COLOUR_MATRIX_LOADED or COLOUR_MATRIX_REFUSED) (one stage at a time: COLOUR_GAIN turns the
+ * offset stage off and COLOUR_OFFSET the gain stage; the gamma table is left as it is by both);
+ * taken at the next main loop pass (ip/colour, svc/svc_colour_dbg.c)
  */
 #define DBG_CMD_COLOUR       0x49u
 #define DBG_CMD_COLOUR_NARGS 3u
@@ -506,10 +509,28 @@
  */
 #define DBG_COLOUR_PCM_LATCH_RAMP 0x03u
 /*
- * DEBUG: COLOUR argument: highest operation code (COLOUR_PCM); the INT1 handler refuses a higher
+ * DEBUG: COLOUR argument: colour matrix proof table v - 1 (ip/colour/colour.h COLOUR_MATRIX_ZERO ..
+ * COLOUR_MATRIX_OFS_G_NEG) loaded then the stage on, v = 0 the stage off, a higher v nothing done
+ * (OF-COLOUR-MATRIX)
+ */
+#define DBG_COLOUR_MATRIX 0x0Bu
+/* DEBUG: COLOUR_MATRIX argument: the colour matrix stage off */
+#define DBG_COLOUR_MATRIX_OFF 0x00u
+/*
+ * DEBUG: COLOUR_MATRIX: svc/svc_colour_dbg.c colour_matrix_res after a table load (the port reset
+ * cleared, the stage on)
+ */
+#define DBG_COLOUR_MATRIX_LOADED 0xA5u
+/*
+ * DEBUG: COLOUR_MATRIX: colour_matrix_res after a load that wrote nothing (an unknown table or a
+ * port reset that did not clear)
+ */
+#define DBG_COLOUR_MATRIX_REFUSED 0x5Au
+/*
+ * DEBUG: COLOUR argument: highest operation code (COLOUR_MATRIX); the INT1 handler refuses a higher
  * one
  */
-#define DBG_COLOUR_MAX 0x0Au
+#define DBG_COLOUR_MAX 0x0Bu
 /*
  * DEBUG: eFuse read-only dump t a: the efuse read of spec/seq/dptx_init.tsv steps 25-32 with
  * address type t and start address a (any value), the 16 data bytes P24_A6..P24_B5 into
@@ -525,19 +546,19 @@
 #define DBG_EFUSE_TYPE1 0x01u
 /*
  * DEBUG: 8051 core test t a: test t (1 dump, 2 masks, 3 MOVX @Ri page, 4 second data pointer, 5
- * timer rates, 6 MOVX stretch, 7 priorities, 8 idle, 10 red LED PWM0) with argument a runs in the
- * main loop and writes the export block DC00-DC4F (spec/core_test.tsv: sequence, state, detail,
- * header, 64 result bytes); main refuses an a outside the test's range and a test not in this build
- * (state 3, E_ARG); DEBUG images only (LAB images refuse it: main area; DP images refuse it:
- * XDATA); safe mode refused
+ * timer rates, 6 MOVX stretch, 7 priorities, 8 idle, 10 red LED PWM0, 11 green LED software PWM)
+ * with argument a runs in the main loop and writes the export block DC00-DC4F (spec/core_test.tsv:
+ * sequence, state, detail, header, 64 result bytes); main refuses an a outside the test's range and
+ * a test not in this build (state 3, E_ARG); DEBUG images only (LAB images refuse it: main area; DP
+ * images refuse it: XDATA); safe mode refused
  */
 #define DBG_CMD_CORE_TEST       0x41u
 #define DBG_CMD_CORE_TEST_NARGS 3u
 /*
- * DEBUG: CORE_TEST argument: highest test number t (10, the red LED PWM0); the INT1 handler refuses
- * t = 0 and a higher t; t = 9 (stop mode, not in this design) is refused in main
+ * DEBUG: CORE_TEST argument: highest test number t (11, the green LED software PWM); the INT1
+ * handler refuses t = 0 and a higher t; t = 9 (stop mode, not in this design) is refused in main
  */
-#define DBG_CORE_T_MAX 0x0Au
+#define DBG_CORE_T_MAX 0x0Bu
 /*
  * DEBUG: CORE_TEST argument: the largest a of any test (T2 safe list rows 0-12); the INT1 handler
  * refuses a higher a, main checks the test's own range

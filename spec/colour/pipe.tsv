@@ -16,6 +16,8 @@ gain_hi_shift	4	-	shift of the gain code to its high byte
 ofs_zero	0x200	-	offset code that leaves a channel unchanged
 ofs_max	0x3FF	-	largest offset code
 ofs_hi_shift	2	-	shift of the offset code to its high byte
+gain_frac_bits	0	-	fraction bits below the 12-bit code in the gain stage result
+cb_out_max	0xFFF	-	largest gain or offset stage result (12-bit code)
 pix8_max	255	-	largest 8-bit component value
 pix8_scale	16	-	factor from an 8-bit component to the 12-bit stage code
 gamma_invert_top	expr:pix8_max * pix8_scale / gamma_node_step	-	node of the inverting proof table that maps to 0; node k gives (top - k) x identity step, 0 above top
@@ -70,3 +72,22 @@ pcm_latch_seg2_start	64	-	position of latch word 22, where the step pcm_latch_se
 pcm_latch_seg2_step	16	-	position step of latch words 22 .. 49 (1/4 code)
 pcm_latch_seg3_start	512	-	position of latch word 50, where the step pcm_latch_seg3_step starts
 pcm_latch_seg3_step	64	-	position step of latch words 50 .. 73 (1 code); the words are interpolated linearly
+matrix_coefs	9	-	coefficients of one matrix load
+matrix_offsets	3	-	offsets of one matrix load
+matrix_coef_sign	0x800	-	sign bit of a coefficient code
+matrix_coef_lo_shift	3	-	shift of a coefficient code to its low byte
+matrix_coef_hi_mask	7	-	coefficient bits that go to the high byte bits 7:5
+matrix_coef_hi_pos	5	-	position of coefficient bits 2:0 in the high byte
+matrix_round_half_up	1	-	1: the matrix sum is rounded half up (the gain stage truncates: gain_frac_bits)
+matrix_frac_bits	0	-	fraction bits below the 12-bit code in the matrix stage result
+matrix_out_max	0xFFF	-	largest matrix stage result (12-bit code)
+matrix_ofs_mask	0x1FFF	-	bits of an offset word that hold the offset
+matrix_reset_reads	250	-	port reset reads of one matrix load
+matrix_one_shift2	1024	-	coefficient code of 1.0 at the scale S1_10 (swap proof table: R and B exchanged)
+matrix_proof_half	1024	-	coefficient code of the half and green-plus-red proof tables
+matrix_proof_lsb	1	-	coefficient code of the one-code proof tables
+matrix_proof_min	0x800	-	magnitude of the green-minus-red coefficient
+matrix_proof_double	512	-	coefficient code of the double proof table
+matrix_proof_shift0	1024	-	coefficient code of the reset-scale proof table
+matrix_proof_ofs	256	-	offset of the red offset proof table (12-bit codes)
+matrix_proof_ofs_neg	3840	-	magnitude of the negative green offset proof table (12-bit codes)

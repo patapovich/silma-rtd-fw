@@ -54,7 +54,7 @@ def edit_crcs(data, p, e, o, base, win, pool, pidx):
         for x in scene.windows:
             if x.get('off'):
                 continue
-            t = P.turn_window(x, o, scene.w, scene.h)
+            t = P.turn_window(x, o, scene.w, scene.h, scene.ctx['tile_w'])
             a = P.G.WINDOW_BASE + P.G.WINDOW_WORDS * x['n']
             r = P.G.pack_window_box(t)
             w[a * W:a * W + len(r)] = bytes(r)
@@ -88,7 +88,7 @@ def compact_crcs(data, p, e, o, base, win):
         if x.get('off'):  # box zero, round byte as it was
             w[a * W:(a + P.G.WINDOW_WORDS) * W] = bytes(P.G.WINDOW_WORDS * W)
             continue
-        t = P.turn_window(x, o, sc.w, sc.h)
+        t = P.turn_window(x, o, sc.w, sc.h, sc.ctx['tile_w'])
         r = P.G.pack_window_box(t)
         w[a * W:a * W + len(r)] = bytes(r)
         if x['radius']:

@@ -21,7 +21,10 @@
  * no pad word); the PCM mode bit (OF-PCM-MODE); the input gamma to output gamma hand-over of the
  * spec rows separates its two readings with the fine2 table; the latch layout of the
  * spec rows gives every readout of the ramp latch under the bypass, fine2 and dial
- * tables.
+ * tables. The colour matrix port: the port reset puts the pointer on the
+ * first byte; the streams and scales of the twelve matrix proof tables must equal the bytes of the
+ * independent desk model, written before the apply flag, the stage clock before the stage on;
+ * under the bench reading of the stage each table has the effect it is named for.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -82,6 +85,21 @@ static bool thr_dirty;
 static uint16_t latch[CHANNELS][LATCH_SLOTS];
 static unsigned int latch_ptr; /* the latch word of the next word */
 
+/* the colour matrix port: the stream since the last port reset */
+#define MX_BYTES ((COLOUR_MATRIX_COEFS + COLOUR_MATRIX_OFFSETS) * 2u)
+static uint8_t mx_mem[MX_BYTES + 8u];
+static unsigned int mx_ptr;
+static unsigned int mx_resets;
+static unsigned int mx_outside; /* bytes before any port reset, with the apply flag set or past */
+static uint8_t mx_byte;
+static bool mx_dirty;
+static bool mx_stuck;         /* the port reset bit never clears */
+static unsigned int mx_reads; /* reads of the matrix control register with the reset bit set */
+static uint8_t mx_ctrl_last;
+static int mx_apply_ptr; /* the stream length when the apply flag was set, -1 before */
+static uint8_t mx_apply_prec;
+static uint8_t mx_clk_at_on;
+
 static void model_reset(void)
 {
 	uint8_t c;
@@ -119,6 +137,17 @@ static void model_reset(void)
 	reg_mem[COLOR_IG_CTRL_REG] = COLOR_IG_CTRL_PCM_MODE_MASK;
 	ig_ctrl_last = reg_mem[COLOR_IG_CTRL_REG];
 	reg_mem[P01_C7_REG] = 0u;
+	memset(mx_mem, 0xA5, sizeof(mx_mem));
+	mx_ptr = 0u;
+	mx_resets = 0u;
+	mx_outside = 0u;
+	mx_dirty = false;
+	mx_stuck = false;
+	mx_reads = 0u;
+	mx_ctrl_last = 0u;
+	mx_apply_ptr = -1;
+	mx_apply_prec = 0xFFu;
+	mx_clk_at_on = 0u;
 }
 
 static void store(uint8_t ch, uint16_t k, uint16_t w)
@@ -240,8 +269,45 @@ static void ig_access(void)
 	ig_ctrl_last = c;
 }
 
+/* the matrix port: the byte written at the last access, the self-clearing port reset, the flags */
+static void mx_access(void)
+{
+	uint8_t c = reg_mem[COLOR_PROC_CTRL_REG];
+
+	if (mx_dirty) {
+		mx_dirty = false;
+		if ((c & COLOR_PROC_CTRL_SRGB_WR_READY_MASK) || mx_resets == 0u ||
+		    mx_ptr >= sizeof(mx_mem))
+			mx_outside++;
+		else
+			mx_mem[mx_ptr++] = mx_byte;
+	}
+	if ((c & COLOR_PROC_CTRL_SRGB_PORT_RESET_MASK) && mx_stuck)
+		mx_reads++;
+	if ((c & COLOR_PROC_CTRL_SRGB_PORT_RESET_MASK) && !mx_stuck) {
+		c = (uint8_t)(c & ~COLOR_PROC_CTRL_SRGB_PORT_RESET_MASK);
+		reg_mem[COLOR_PROC_CTRL_REG] = c;
+		mx_ptr = 0u;
+		mx_resets++;
+	}
+	if ((c & COLOR_PROC_CTRL_SRGB_WR_READY_MASK) &&
+	    !(mx_ctrl_last & COLOR_PROC_CTRL_SRGB_WR_READY_MASK)) {
+		mx_apply_ptr = (int)mx_ptr;
+		mx_apply_prec = REG_VGET(P00_68_SRGB_PRECI, reg_mem[P00_68_REG]);
+	}
+	if ((c & COLOR_PROC_CTRL_SRGB_ENABLE_MASK) &&
+	    !(mx_ctrl_last & COLOR_PROC_CTRL_SRGB_ENABLE_MASK))
+		mx_clk_at_on = reg_mem[P01_C7_REG];
+	mx_ctrl_last = c;
+}
+
 volatile uint8_t *host_reg8(uint16_t a)
 {
+	mx_access();
+	if (a == COLOR_MATRIX_DATA_REG) {
+		mx_dirty = true;
+		return &mx_byte;
+	}
 	if (data_dirty) {
 		data_dirty = false;
 		data_taken();
@@ -381,6 +447,47 @@ static void test_gain_offset(void)
 	      cb[COLOR_OFS_B_INDEX] == 0x00u);
 	CHECK(cb[COLOR_OFS_LO_INDEX] == 0x34u); /* R 00, G 11, B 01 at 7:6, 5:4, 3:2 */
 	CHECK(cb[COLOR_GAIN_R_INDEX] == 0xA5u); /* gains untouched */
+}
+
+/*
+ * OF-COLOUR-ROUND: the gain result is (x * code) >> 11 truncated to the
+ * 12-bit code (COLOUR_GAIN_FRAC_BITS 0), gain and offset results clamp to 0 .. COLOUR_CB_OUT_MAX
+ */
+static uint16_t gain_out(uint16_t x, uint16_t code)
+{
+	uint32_t p = ((uint32_t)x * code) << COLOUR_GAIN_FRAC_BITS;
+	uint32_t o = p / COLOUR_GAIN_UNITY;
+
+	return (uint16_t)(o > COLOUR_CB_OUT_MAX ? COLOUR_CB_OUT_MAX : o);
+}
+
+static uint16_t ofs_out(uint16_t x, uint16_t code)
+{
+	int32_t step = (int32_t)code - (int32_t)COLOUR_OFS_ZERO;
+	int32_t o = (int32_t)x + step * (1 << COLOUR_OFS_HI_SHIFT);
+
+	if (o < 0)
+		return 0u;
+	if (o > (int32_t)COLOUR_CB_OUT_MAX)
+		return COLOUR_CB_OUT_MAX;
+	return (uint16_t)o;
+}
+
+static void test_gain_round(void)
+{
+	uint16_t v = COLOUR_PIX8_MAX;
+
+	/* byte c of C5 49 04: v c / 8 codes, eighths of a code */
+	/* 4048.125, then 64.5 (not rounded up), then 0.875 */
+	CHECK(gain_out(v * 16u, 0x7Fu << COLOUR_GAIN_HI_SHIFT) == 4048u);
+	CHECK(gain_out(4u * 16u, 0x81u << COLOUR_GAIN_HI_SHIFT) == 64u);
+	CHECK(gain_out(7u * 16u, 0x01u << COLOUR_GAIN_HI_SHIFT) == 0u);
+	CHECK(gain_out(v * 16u, 0xFFu << COLOUR_GAIN_HI_SHIFT) == COLOUR_CB_OUT_MAX);
+	CHECK(gain_out(v * 16u, COLOUR_GAIN_UNITY) == v * 16u);
+	/* C5 49 05 00 / FF: offsets of -2048 and +2032 codes clamp, no wrap */
+	CHECK(ofs_out(100u * 16u, 0u) == 0u);
+	CHECK(ofs_out(v * 16u, 0xFFu << COLOUR_OFS_HI_SHIFT) == COLOUR_CB_OUT_MAX);
+	CHECK(ofs_out(16u, COLOUR_OFS_ZERO) == 16u);
 }
 
 static void test_stages(void)
@@ -960,6 +1067,173 @@ static void test_latch_end(void)
 		       COLOUR_LATCH_RAMP) == Q8(2u));
 }
 
+/*
+ * the port streams of the twelve matrix proof tables and their scales must equal
+ * the bytes of the independent desk model (the private bench tree colour matrix_design.py --bytes;
+ * the bench reading: 12-bit two's complement, sign in bit 0 of the high byte, bits 2:0 in its bits
+ * 7:5, bits 10:3 in the low byte; offsets 13-bit two's complement whole codes)
+ */
+static const struct {
+	uint8_t prec; /* srgb_preci field: 0 s0.11, 1 s1.10, 2 s2.9, 3 s0.011 */
+	uint8_t b[24];
+} mx_vec[] = {
+	/* test vector, one table per entry: srgb_preci field, then the 24 port bytes */
+	/* clang-format off */
+	/* zero */
+	{0, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}},
+	/* swap_rb */
+	{1, {0x01, 0x80, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	    0x00, 0x80, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}},
+	/* half */
+	{0, {0x01, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00,
+	    0x00, 0x00, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}},
+	/* minus1 */
+	{0, {0xE1, 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xE1, 0xFF, 0x00, 0x00,
+	    0x00, 0x00, 0x00, 0x00, 0xE1, 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}},
+	/* plus1 */
+	{0, {0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00,
+	    0x00, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}},
+	/* pair */
+	{0, {0x20, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x00, 0x20, 0x00,
+	    0x20, 0x00, 0x00, 0x00, 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}},
+	/* g_half_r */
+	{0, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00,
+	    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}},
+	/* g_minus_r */
+	{0, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00,
+	    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}},
+	/* double */
+	{2, {0x00, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x00, 0x00,
+	    0x00, 0x00, 0x00, 0x00, 0x00, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}},
+	/* prec0 */
+	{3, {0x00, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00,
+	    0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}},
+	/* ofs_r */
+	{0, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00}},
+	/* ofs_g_neg */
+	{0, {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x00, 0x00, 0x00}},
+	/* clang-format on */
+};
+
+/*
+ * the bench reading of the stage (spec/colour/pipe.tsv matrix_*): one
+ * channel row of the 12-bit inputs x through the loaded stream: x + the sum c x 2^s / 4096
+ * rounded half up + the offset (13-bit two's complement whole codes), clamped to 0 .. 4095
+ */
+static long mx_out(const uint8_t *b, uint8_t prec, uint8_t row, const long *x)
+{
+	static const uint8_t shift[4] = { 1u, 2u, 3u, 0u };
+	long sum = 0, y, d;
+	uint16_t raw, w;
+	uint8_t j, k;
+
+	for (j = 0u; j < CHANNELS; j++) {
+		k = (uint8_t)(2u * (3u * row + j));
+		raw = (uint16_t)(((b[k] & 1u) << 11) | (b[k + 1u] << 3) | (b[k] >> 5));
+		sum += (long)((raw & 0x800u) ? (int)raw - 4096 : (int)raw) * x[j];
+	}
+	sum = sum * (1L << shift[prec]) + 2048;
+	d = sum >= 0 ? sum / 4096 : -((-sum + 4095) / 4096); /* floor */
+	w = (uint16_t)(((b[18u + 2u * row] << 8) | b[19u + 2u * row]) & 0x1FFFu);
+	y = x[row] + d + ((w & 0x1000u) ? (long)w - 0x2000 : (long)w);
+	return y < 0 ? 0 : (y > 4095 ? 4095 : y);
+}
+
+static void test_matrix(void)
+{
+	static const uint8_t lv[] = { 0u, 1u, 63u, 64u, 127u, 128u, 191u, 200u, 255u };
+	uint8_t t, i, r, g, b;
+	long x[3], o[3];
+
+	CHECK(ARRAY_SIZE(mx_vec) == COLOUR_MATRIXES);
+	CHECK(sizeof(mx_vec[0].b) == MX_BYTES);
+	for (t = 0u; t < COLOUR_MATRIXES; t++) {
+		model_reset();
+		/* the gain and offset stage bits are kept */
+		reg_mem[COLOR_PROC_CTRL_REG] = COLOR_PROC_CTRL_CTS_ENABLE_ON |
+					       COLOR_PROC_CTRL_BRI_ENABLE_ON;
+		reg_mem[P00_68_REG] = P00_68_SRGB_PRECI_S0_011 | REG_VPUT(P00_68_DUMMY, 5u);
+		CHECK(colour_matrix_fill(t) == 1u);
+		settle();
+		EXPECT(mx_resets == 1u && mx_outside == 0u,
+		       "matrix table %u: one reset, no stray byte", t);
+		EXPECT(mx_apply_ptr == (int)MX_BYTES,
+		       "matrix table %u: %d bytes before the apply flag", t, mx_apply_ptr);
+		EXPECT(memcmp(mx_mem, mx_vec[t].b, MX_BYTES) == 0, "matrix table %u: stream", t);
+		EXPECT(mx_apply_prec == mx_vec[t].prec,
+		       "matrix table %u: scale %u at the apply flag", t, mx_apply_prec);
+		CHECK(REG_VGET(P00_68_DUMMY, reg_mem[P00_68_REG]) == 5u); /* kept */
+		CHECK(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_SRGB_ENABLE_MASK);
+		CHECK((reg_mem[COLOR_PROC_CTRL_REG] &
+		       (COLOR_PROC_CTRL_CTS_ENABLE_MASK | COLOR_PROC_CTRL_BRI_ENABLE_MASK)) ==
+		      (COLOR_PROC_CTRL_CTS_ENABLE_ON | COLOR_PROC_CTRL_BRI_ENABLE_ON));
+		CHECK(!(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_MASK));
+		CHECK(REG_VGET(P01_C7_SRGB_CLKEN, mx_clk_at_on) == 1u); /* the clock first */
+		colour_matrix_off();
+		CHECK(!(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_SRGB_ENABLE_MASK));
+		CHECK(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_CTS_ENABLE_MASK);
+	}
+	/* refusals: an unknown table, a port reset that never clears: nothing in the port */
+	model_reset();
+	CHECK(colour_matrix_fill(COLOUR_MATRIXES) == 0u);
+	settle();
+	CHECK(mx_ptr == 0u && mx_outside == 0u && mx_resets == 0u);
+	CHECK(!(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_SRGB_ENABLE_MASK));
+	model_reset();
+	mx_stuck = true;
+	CHECK(colour_matrix_fill(COLOUR_MATRIX_HALF) == 0u);
+	settle();
+	CHECK(mx_ptr == 0u && mx_outside == 0u);
+	CHECK(!(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_SRGB_ENABLE_MASK));
+	CHECK(mx_apply_ptr < 0);
+	/* the poll reads the reset bit exactly COLOUR_MATRIX_RESET_READS times (+1: settle()) */
+	EXPECT(mx_reads == COLOUR_MATRIX_RESET_READS + 1u, "matrix port reset reads %u", mx_reads);
+
+	/* the effect each table is named for, bench reading, on 8-bit levels (x = 16 v) */
+	for (i = 0u; i < ARRAY_SIZE(lv) * ARRAY_SIZE(lv); i++) {
+		r = lv[i % ARRAY_SIZE(lv)];
+		g = lv[i / ARRAY_SIZE(lv)];
+		b = lv[(i * 7u) % ARRAY_SIZE(lv)];
+		x[0] = 16L * r;
+		x[1] = 16L * g;
+		x[2] = 16L * b;
+#define OUT(T)                                                            \
+	do {                                                              \
+		for (t = 0u; t < CHANNELS; t++)                           \
+			o[t] = mx_out(mx_vec[T].b, mx_vec[T].prec, t, x); \
+	} while (0)
+		OUT(COLOUR_MATRIX_ZERO);
+		CHECK(o[0] == x[0] && o[1] == x[1] && o[2] == x[2]);
+		OUT(COLOUR_MATRIX_SWAP_RB);
+		CHECK(o[0] == x[2] && o[1] == x[1] && o[2] == x[0]);
+		OUT(COLOUR_MATRIX_HALF);
+		CHECK(o[0] == x[0] / 2 && o[1] == x[1] / 2 && o[2] == x[2] / 2);
+		OUT(COLOUR_MATRIX_MINUS1);
+		/* -v / 128 rounded half up */
+		CHECK(o[0] == x[0] - (r + 63) / 128 && o[2] == x[2] - (b + 63) / 128);
+		OUT(COLOUR_MATRIX_PLUS1);
+		CHECK(o[0] == x[0] + (r + 64) / 128 && o[1] == x[1] + (g + 64) / 128);
+		OUT(COLOUR_MATRIX_PAIR);
+		CHECK(o[0] == x[0] + (r + g + 64) / 128 && o[2] == x[2] + (b + r + 64) / 128);
+		OUT(COLOUR_MATRIX_G_HALF_R);
+		CHECK(o[0] == x[0] && o[1] == (x[1] + x[0] / 2 > 4095 ? 4095 : x[1] + x[0] / 2));
+		OUT(COLOUR_MATRIX_G_MINUS_R);
+		CHECK(o[1] == (x[1] > x[0] ? x[1] - x[0] : 0) && o[2] == x[2]);
+		OUT(COLOUR_MATRIX_DOUBLE);
+		CHECK(o[0] == (2 * x[0] > 4095 ? 4095 : 2 * x[0]));
+		OUT(COLOUR_MATRIX_SHIFT0);
+		CHECK(o[1] == (x[1] + x[1] / 4 > 4095 ? 4095 : x[1] + x[1] / 4));
+		OUT(COLOUR_MATRIX_OFS_R);
+		CHECK(o[0] == (x[0] + 256 > 4095 ? 4095 : x[0] + 256) && o[1] == x[1]);
+		OUT(COLOUR_MATRIX_OFS_G_NEG);
+		CHECK(o[1] == (x[1] < 3840 ? 0 : x[1] - 3840) && o[0] == x[0]);
+#undef OUT
+	}
+}
+
 int main(void)
 {
 	test_fill_all_identity();
@@ -967,6 +1241,7 @@ int main(void)
 	test_refusals();
 	test_tables_exact_on_8bit();
 	test_gain_offset();
+	test_gain_round();
 	test_stages();
 	test_probe_forms();
 	test_curves();
@@ -975,5 +1250,6 @@ int main(void)
 	test_pcm();
 	test_latch_layout();
 	test_latch_end();
+	test_matrix();
 	return expect_summary("test_colour");
 }

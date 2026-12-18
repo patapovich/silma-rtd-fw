@@ -702,15 +702,24 @@ void osd_orientation(uint8_t orient)
 	osd_st.rot = v;
 }
 
-void osd_font_turn(void)
+void osd_font_turn(uint8_t back)
 {
 	/*
 	 * the whole font library turns in SRAM by the direction of osd_orientation(): a 24 x 36
 	 * glyph becomes its 36 x 24 turn, the turn the map remap expects. Upright tiles under the
 	 * remap without it draw scrambled. It runs only while the
 	 * engine runs, and the hardware clears the bit when done.
-	 * Every build uploads its tiles upright again, so no turn back is needed.
+	 * Every build uploads its tiles upright again; a state list with tile uploads runs between
+	 * a turn back and the next turn (svc_osd). Back: the exact inverse is map turn off, then
+	 * the turn bit with the SAME direction bits and auto rotation and remap off; the other
+	 * direction gives other glyphs.
 	 */
+	if (back) {
+		reg_fwr_name(OSD_ROTATE_MAP_ROT, OSD_ROTATE_MAP_ROT_OFF);
+		reg_wr(OSD_ROT_CTRL_REG, (uint8_t)((osd_st.rot & OSD_ROT_CTRL_ROT_DIR_MASK) |
+						   OSD_ROT_CTRL_FONT_BACK_ON));
+		return;
+	}
 	reg_wr(OSD_ROT_CTRL_REG, (uint8_t)(osd_st.rot | OSD_ROT_CTRL_FONT_BACK_ON));
 }
 

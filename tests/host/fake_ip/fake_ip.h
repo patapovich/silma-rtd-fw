@@ -83,6 +83,15 @@ void fake_osd_shows(uint8_t row);
 /* ms a seen scaler_den_stop_wait() moves fake_now: the edge comes this long into the wait */
 #define FAKE_DEN_WAIT_MS 2u
 
+/*
+ * display frames for scaler_den_stop_wait(): with fake_den_per_us != 0 a display enable stop
+ * comes at fake_den_t0_us + k x fake_den_per_us (us on the fake_now clock x 1000); a wait sees it
+ * only when one falls inside the wait, and fake_now moves to it (its ms, as k_now16), else by
+ * the whole wait; the script is not read then (the call is still logged). fake_reset() clears it.
+ */
+extern uint32_t fake_den_per_us;
+extern uint32_t fake_den_t0_us;
+
 /* the status block of st_put8() (release state trail, ST_* of lib/records.h), not in the log */
 extern uint8_t fake_st[ST_SIZE];
 

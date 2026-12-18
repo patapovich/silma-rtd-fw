@@ -20,6 +20,8 @@ void gpio_safe_init(void);
  * @led2: 0 = on
  * @led1: 0 = on
  *
+ * While the green LED's software PWM runs (hal/led_soft.h, k_led_p != 0) LED2 is left to its
+ * driver and only LED1 is written.
  * Context: main context.
  */
 void gpio_leds(uint8_t led2, uint8_t led1);

@@ -454,6 +454,7 @@ CSRCS := \
 	hal/delay.c \
 	hal/clk_pll.c \
 	hal/led_pwm.c \
+	hal/led_soft.c \
 	hal/bl_pwm.c \
 	kernel/bl_pwm_run.c \
 	svc/svc_dbg.c \
@@ -703,6 +704,7 @@ CSRCS := \
 	hal/clk.c \
 	hal/delay.c \
 	hal/led_pwm.c \
+	hal/led_soft.c \
 	svc/svc_dbg.c \
 	svc/svc_panel_dbg.c \
 	ip/dbgslave/dbgslave_dbg.c \
@@ -2071,7 +2073,6 @@ BANK1_SRCS := \
 	lib/osd_menu.c \
 	variant/dp/board/$(BOARD)/menu_cfg.c \
 	svc/svc_panel_psave.c \
-	lib/tmds_rate.c \
 	ip/hdmi_rx/clkdet.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
@@ -2097,6 +2098,7 @@ BANK5_SRCS := \
 	ip/osd/osd_pool5_read.c \
 	svc/svc_bl.c \
 	svc/svc_panel_lt.c \
+	lib/tmds_rate.c \
 	lib/video_timing.c \
 	lib/link_quality.c \
 	svc/svc_hdmi_learn.c \
@@ -2299,7 +2301,6 @@ BANK1_SRCS := \
 	lib/osd_menu.c \
 	variant/dp/board/$(BOARD)/menu_cfg.c \
 	svc/svc_panel_psave.c \
-	lib/tmds_rate.c \
 	ip/hdmi_rx/clkdet.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
@@ -2325,6 +2326,7 @@ BANK5_SRCS := \
 	ip/osd/osd_pool5_read.c \
 	svc/svc_bl.c \
 	svc/svc_panel_lt.c \
+	lib/tmds_rate.c \
 	lib/video_timing.c \
 	lib/link_quality.c \
 	svc/svc_hdmi_learn.c \

@@ -71,6 +71,9 @@ enum osd_orient {
 	OSD_ORIENT_COUNT,
 };
 
+/* the bit of enum osd_orient set at 90 / 270 (the quarter turns of the font library) */
+#define OSD_ORIENT_QUARTER 0x01u
+
 /**
  * osd_page_open() - start the generated page program of a page and orientation (code bank 2)
  * @page: OSD_PG_PAGE_* of ip/osd/osd_tiles.h
@@ -123,14 +126,16 @@ void osd_cell_mode(bool big);
 void osd_orientation(uint8_t orient);
 
 /**
- * osd_font_turn() - start the turn of the whole font library to the orientation's direction
+ * osd_font_turn() - start the turn of the whole font library
+ * @back: 0 = to the orientation's direction: after the tile upload of the page (once per upload),
+ *        or after a list with tile uploads following a turn back; nonzero = back upright: after
+ *        such a turn ended, map turn and remap off (a list with tile uploads may follow)
  *
  * Only at 90 / 270 (the caller's check; at 0 / 180 it would turn the library too, and only the
- * next upload brings it back upright), after the tile upload of the page, with the engine on;
- * once per upload.
+ * next upload brings it back upright), with the engine on and the overlay off.
  * Poll osd_font_turn_busy() once per frame until 0.
  */
-void osd_font_turn(void);
+void osd_font_turn(uint8_t back);
 
 /**
  * osd_font_turn_busy() - the font library turn of osd_font_turn() still runs

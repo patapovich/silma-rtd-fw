@@ -601,14 +601,15 @@ def test_card_compact():
                 assert all(P.SINKS[lst[1 + k * P.SEC_BYTES]] in ('sram', 'winctrl', 'winctrl_b0')
                            for k in range(lst[0])), (pi, key)
             seen[o] = seen.get(o, 0) + 1
-    # 90 / 270 programs hold no compact card: svc_osd refuses the edit states there (page_program)
-    assert sorted(seen) == [0, 180] and set(seen.values()) == {len(picture)}, seen
+    # every orientation: at 90 / 270 svc_osd plays the lists with the font library turned back (page_program)
+    assert sorted(seen) == [0, 90, 180, 270] and set(seen.values()) == {len(picture)}, seen
     print('compact cards: %s' % seen)
 
 
 def test_grid_rotated():
     """90 / 270 maps are grids for the chip's remap: every row the same word count, each word
-    one tile or a blank of tile width, no all-zero word; no tile-writing edit record"""
+    one tile or a blank of tile width, no all-zero word; the value-edit and compact records are there (svc_osd plays
+    them with the font library turned back) and no list rewrites the row commands, whose count the remap walks"""
     data = D.load_all()
     panel = P.board_profile(data)
     tiles = D.read_tile_file(P.TILE_FILE % (panel['name'], data['style']['default_variant']))
@@ -626,7 +627,16 @@ def test_grid_rotated():
                 assert 'zw' not in kinds, (page, o, kinds)
             assert all(c[0] != 'z' for c in rows[0][1]), (page, o, 'row 0 sets the band heights: no zero word')
             assert prog['map_base'] == len(rows) + 1, (page, o)
-            assert all(not (e['row'] & P.COMPACT_ROW) for e in prog['edits']), (page, o)
+            for e in prog['edits']:
+                for key in ('on', 'off'):
+                    for sec in e[key]:
+                        if sec[0] == 'sram' and not isinstance(sec[2], tuple) and sec[1] < prog['map_base']:
+                            n = min(len(sec[2]), (prog['map_base'] - sec[1]) * P.WORD_BYTES)
+                            at = sec[1] * P.WORD_BYTES
+                            assert list(sec[2][:n]) == list(prog['image'][at:at + n]), (page, o, e['row'], key)
+            if page == 'picture':
+                kinds = {bool(e['row'] & P.COMPACT_ROW) for e in prog['edits']}
+                assert kinds == {False, True}, (page, o, 'value-edit and compact records')
     print('90 / 270 grids: ok')
 
 
@@ -725,6 +735,32 @@ def test_enum_table():
     check_enum_table(data, stream, progs, db)
 
 
+def test_fw_enum_rows_have_records():
+    # osd3 orient-label (F3): every enum row the firmware menu lets the user change (tools/gen_keys.py fw_pages:
+    # enabled, with a consumer) has a value record in every program of its page, at every orientation, in both input
+    # variants; without one svc_osd_redraw_value() gets E_ARG and the row shows its built text whatever the choice
+    # (spec/osd/STYLE.md "No silent choice"; before: picture / Orientation said 0° at 90 / 180 / 270)
+    import gen_keys as K
+    keep = K.MENU_INPUTS
+    try:
+        for inputs in (None, 'dp'):
+            K.MENU_INPUTS = inputs
+            fw, _info = K.fw_pages(K.menu_pages(), K.consumers(), K.stream_pages())
+            want = {(n, d['label']) for n, _t, r in fw for d in r
+                    if d['kind'] == 'ENUM' and not d['disabled'] and not d.get('fw_off')}
+            assert ('picture', 'Orientation') in want, (inputs, want)
+            data, (_stream, progs, _db, _npool) = stream_of(inputs)
+            assert want <= set(P.enum_settings_of(data)), (inputs, want - set(P.enum_settings_of(data)))
+            for page, label in want:
+                mine = [p for p in progs if p['page'] == page]
+                assert len({D.ORIENTS[progs.index(p) % len(D.ORIENTS)] for p in mine}) == len(D.ORIENTS), page
+                for p in mine:
+                    assert [e for e in p['enums'] if e['label'] == label], (inputs, page, label, progs.index(p))
+    finally:
+        K.MENU_INPUTS = keep
+    print('fw enum rows with records: ok')
+
+
 def check_enum_table(data, stream, progs, db):
     """test_enum_table on the program stream of @data (one input variant)"""
     W = P.WORD_BYTES
@@ -744,12 +780,13 @@ def check_enum_table(data, stream, progs, db):
             # m4-23: a label choice record (gen_osd_page label_records: the label's forms, no dash, label_scene)
             lab = en.get('label_form', False)
             dash = not lab and (prog['page'], en['label']) not in P.enum_settings_of(data)
-            assert en['choices'][f['menu']] in ('H+ V+', 'not read yet', 'Warm', 'HDMI', 'Auto'), pi
+            assert en['choices'][f['menu']] in ('H+ V+', 'not read yet', 'Warm', 'HDMI', 'Auto', '0°'), pi
             assert (en['choices'][-1] is None) == dash, pi
             if lab:
                 assert en['choices'] == ['HDMI', 'USB-C'], (pi, en['choices'])
             elif not dash:
-                assert n == {'Colour': 4, 'Input': 3 if prog['page'] == 'picture' else 2}[en['label']] and \
+                assert n == {'Colour': 4, 'Orientation': 4,
+                             'Input': 3 if prog['page'] == 'picture' else 2}[en['label']] and \
                     None not in en['choices'], (pi, en['choices'])
             words = [stream[f['words'] + 2 * k] << 8 | stream[f['words'] + 2 * k + 1] for k in range(f['cells'])]
             built = [x for x in D.load_menu(data['menu_path'], prog['page'], D.RELEASE_VERSION)
