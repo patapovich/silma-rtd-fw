@@ -4,6 +4,8 @@
  * Copy between XDATA objects without the compiler's memcpy. SDCC turns a struct assignment or
  * memcpy() into a call of its __memcpy with 3-byte generic pointers; gate_image (SYMBOLS) refuses
  * that library symbol in the image, so every XDATA struct copy goes through xdata_copy().
+ * The image links kernel/xcopy.s (both data pointers, design:xcopy); the host tests and the loader
+ * link the C loop of lib/xcopy.c.
  */
 #ifndef SILMA_LIB_XCOPY_H
 #define SILMA_LIB_XCOPY_H
@@ -16,7 +18,9 @@
  * @src: first byte of the source
  * @len: number of bytes, at most 255
  *
- * Context: any; no wait.
+ * Context: main code, never an interrupt handler (static parameters; the image's copy uses the
+ * second data pointer, which handlers do not save); no wait. Masks interrupts for at most 16
+ * bytes at a time and restores EA after each such window.
  */
 void xdata_copy(uint8_t XDATA *dst, const uint8_t XDATA *src, uint8_t len);
 

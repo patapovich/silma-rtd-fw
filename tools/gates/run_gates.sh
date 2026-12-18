@@ -103,17 +103,23 @@ run maskwin     $PY "$G/gate_maskwin.py" "$OBJ" "$OUT/threads.json" "$LNK/$NAME.
 run codebank    $PY "$G/gate_codebank.py" "$AST" "$LNK/$NAME.noi" --idir "$AST" --bankarea 0x10000 --csv "$OUT/codebank.csv"
 run ppwidth     $PY "$G/gate_ppwidth.py" "$ROOT" "$AST" "$OUT/macros.txt" --csv "$OUT/ppwidth.csv"
 run pollloops   $PY "$G/scan_pollloops.py" "$AST" --csv "$OUT/pollloops.csv"      # report only (INFO)
-# 4. linked image: stack layout, vectors, crt0, stack bound, memory windows, budget
+# 4. linked image: stack layout, vectors, crt0, stack bound, memory windows, budget. Stack bound (imgcheck G6): the
+# worst case fits [stack] limit_bytes below the IDATA area, and stack + IDATA leave 16 B of upper IRAM free
 run sp_gate     $PY "$G/sp_gate.py" --link "$LNK" --name $NAME --startup crt0 --allow "$G/sp_gate.allow" \
                     --out "$OUT/sp_gate_report.txt"
 STACK_LIMIT=$($PY -c "import tomllib; print(tomllib.load(open('$ROOT/budget.toml','rb'))['stack']['limit_bytes'])")
+# crt0's first bytes: clr P3.7, then the code bank register FFFF = the home bank (spec/update/layout.md UP.R.CRT0:
+# 0 in layout l0, 1 in l1b, where the link gates read the build on its L0 addresses, tools/gates/layout_view.py)
+STARTUP=c2b790ffffe4f0
+if [ "${LAYOUT:-l0}" = l1b ]; then STARTUP=c2b790ffff7401f0; fi
 run imgcheck    $PY "$G/imgcheck.py" --noi "$LNK/$NAME.noi" --ihx "$LNK/$NAME.ihx" --rst "$OBJ" --cinfo "$OUT/cinfo" \
-                    --xram 0xE800:0xFCFF --reset-label __crt0 --startup-prefix "c2b790ffffe4f0" --boot-chain silma_main \
+                    --xram 0xE800:0xFCFF --reset-label __crt0 --startup-prefix "$STARTUP" --boot-chain silma_main \
                     --stack-start 0x80 --prio "m0:5,8;blpwm:3,8" --stack-margin $((128 - STACK_LIMIT)) \
+                    --idata-margin 16 \
                     --stack-report "$OUT/stack.txt" --out "$OUT/imgcheck_report.txt"
 # code bank 1 (docs/banking.md): banked entry only through the trampoline, no bank 1 label in bank 0 code, no
 # HICODE label reached from bank 1 code, handlers only in the common area (main area, up to MAIN_END)
-run xbank       $PY "$G/gate_xbank.py" --rst "$OBJ" --cinfo "$OUT/cinfo" --common-end "${MAIN_END:?}" \
+run xbank       $PY "$G/gate_xbank.py" --rst "$OBJ" --cinfo "$OUT/cinfo" --common-end "${MAIN_END:?}" --layout "${LAYOUT:-l0}" \
                     --report "$OUT/xbank_report.txt"
 # build flags of this variant (DEBUG, LAB) as the compiler saw them
 DBG=0; case " $CFLAGS " in *" -DSILMA_DEBUG=1 "*) DBG=1;; esac
@@ -122,16 +128,17 @@ LAB=0; case " $CFLAGS " in *" -DSILMA_LAB=1 "*) LAB=1;; esac
 # the write-order stage are checked after the pack (gate_bootmark.py). LAB: a LAB image only as a DEBUG image under its
 # own name, no LAB code in any other image (spec/edp/lab.md, build rules)
 run image       $PY "$G/gate_image.py" "$LNK" $NAME "$ROOT/budget.toml" --marker "${BOOT_MARKER:?}" \
-                    --debug $DBG --lab $LAB --variant "${VARIANT:-unknown}" --report "$OUT/image_report.txt"
+                    --debug $DBG --lab $LAB --variant "${VARIANT:-unknown}" --layout "${LAYOUT:-l0}" --report "$OUT/image_report.txt"
 # memory budget per area (spec/build/memory_margin.tsv): free bytes of IRAM, the main area, HICODE, banks 1-5 and the
-# linker XRAM; WARN below the area's margin, FAIL only past the limit (where the link itself fails)
+# linker XRAM; WARN below the area's margin, FAIL only past the limit (where the link itself fails); the IRAM table
+# (every IRAM symbol with size, kind, references, threads) into memory_report.txt / memory.json
 run memory      $PY "$G/gate_memory.py" "$LNK/$NAME.map" --budget "$ROOT/budget.toml" \
-                    --margins "$ROOT/spec/build/memory_margin.tsv" --variant "${VARIANT:-unknown}" \
-                    --json "$OUT/memory.json" --report "$OUT/memory_report.txt"
+                    --margins "$ROOT/spec/build/memory_margin.tsv" --variant "${VARIANT:-unknown}" --layout "${LAYOUT:-l0}" \
+                    --json "$OUT/memory.json" --report "$OUT/memory_report.txt" --obj "$OBJ" --threads "$OUT/threads.json"
 # no HDCP key material (design:hdcp): nothing linked in the board's key range, no facsimile value in the image or the
 # repository, tagged HDCP test data, key bytes only streamed from the flash read port into the HDCP ports
 run hdcpguard   $PY "$G/gate_hdcpguard.py" "$ROOT" --board "${BOARD:?}" --ihx "$LNK/$NAME.ihx" --obj "$OBJ" \
-                    --report "$OUT/hdcpguard_report.txt"
+                    --layout "${LAYOUT:-l0}" --report "$OUT/hdcpguard_report.txt"
 # 5. recovery invariant R1, VBUS, MOVX @Ri, handler template; registers only from the spec
 run neverwrite  $PY "$G/gate_neverwrite.py" "$OBJ" "$GEN/nw_rules.json" "$LNK/$NAME.noi" --report "$OUT/writes.txt" \
                     --allow "$G/neverwrite.allow" --seq "$GEN/seq_tables.json" --ast "$AST" --root "$ROOT"

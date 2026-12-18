@@ -221,6 +221,7 @@ uint8_t osd_page_digits(uint8_t row, const uint8_t XDATA *codes);
  * The hidden row of a two-height card has a record too: @on = the short card (its windows; its
  * place record, so call osd_page_move() after the list played), false = the card as built.
  * A request for the state shown does nothing, also off for a row that is not in value-edit state.
+ * @on of a row that is not compact needs the row selected as built (osd_page_select), else E_ORDER.
  * osd_page_value() works in both states once the state change has played (E_ORDER while it
  * plays). A section list that does not read whole leaves the page as it was and refuses every
  * later state change (E_ORDER) until osd_page_open().
@@ -228,6 +229,78 @@ uint8_t osd_page_digits(uint8_t row, const uint8_t XDATA *codes);
  * after a broken list, E_ARG for a row without an edit record or a list that does not read whole.
  */
 uint8_t osd_page_edit(uint8_t row, bool on);
+
+/**
+ * osd_page_edit_ask() - would osd_page_edit() take this request now
+ * @row: as osd_page_edit()
+ * @on: as osd_page_edit()
+ *
+ * The checks of osd_page_edit() without its writes: the owner asks first and plays the state
+ * change later, at a time of its choosing (svc_osd's fade-through: the list plays while the
+ * overlay is off). Reads the row's edit record (the shared buffer), writes no OSD memory.
+ * Return: E_OK when osd_page_edit() would take it (a state change, or the state shown, which
+ * plays nothing), else the E_ORDER / E_ARG it would return before its list read.
+ */
+uint8_t osd_page_edit_ask(uint8_t row, bool on);
+
+/**
+ * osd_page_select() - show another menu row of the opened page selected (the menu cursor)
+ * @row: menu row number of the item (as osd_page_value)
+ *
+ * Plays the select table's `off` list of the row shown selected and the `on` list of @row (SRAM
+ * words outside the value records and the pill window, no tiles) to their end in this call, then
+ * draws the value records of both rows in their new look (spec/osd/README.md "Select records").
+ * The page opens with the row its program builds selected; a value-edit or compact list shows the
+ * built selection again (the owner selects again once it played). Only in the list state, after
+ * osd_page_place(); a list that does not read whole: as osd_page_edit().
+ * Return: E_OK (also for the row shown), E_ORDER while a page program plays or an edit state is
+ * up, E_ARG for a row or page without a select record or a list that does not read whole.
+ */
+uint8_t osd_page_select(uint8_t row);
+
+/**
+ * osd_page_select_prep() - make a cursor move ready, first part: nothing written to the OSD
+ * @row: menu row number of the item (as osd_page_select)
+ *
+ * osd_page_select() in three calls, so the owner can write the move in one go after a display
+ * enable stop (spec/osd/README.md "Cursor move"): this one finds both select records and makes
+ * the value cells of the old and the new row in their look after the move, in the tile buffer;
+ * osd_page_select_lists() reads the two section lists behind them; osd_page_select_put() writes
+ * it all. From this call to the put, the page counts the new row as selected and every other verb
+ * that uses the tile buffer (osd_page_value, osd_page_digits, osd_page_edit, osd_page_edit_ask,
+ * osd_page_select, osd_page_select_prep) answers E_ORDER; osd_page_open() drops the move.
+ * Return: E_OK with a move made ready, or E_OK with none for the row shown
+ * (osd_page_selected() == @row); E_ORDER and E_ARG as osd_page_select(), E_ORDER also while a
+ * move is made ready.
+ */
+uint8_t osd_page_select_prep(uint8_t row);
+
+/**
+ * osd_page_select_lists() - make a cursor move ready, second part: its lists read, not written
+ *
+ * Reads the old row's `off` list and the new row's `on` list into the tile buffer behind the
+ * rows of osd_page_select_prep() (at most OSD_PG_SELECT_CAP bytes). A list that does not read
+ * whole or holds a section other than map words or windows: nothing is kept, no move, and every
+ * later state change is refused until osd_page_open() (as a broken edit list).
+ * Return: E_OK; E_ORDER without osd_page_select_prep() before; E_ARG for such a list.
+ */
+uint8_t osd_page_select_lists(void);
+
+/**
+ * osd_page_select_put() - write the cursor move made ready: the two lists, then both rows' cells
+ *
+ * Port writes only from the tile buffer and one stream read of each row's word addresses, so it
+ * takes a small part of a frame (spec/osd/driver.tsv select_put_us). Nothing without a move whose
+ * lists were read.
+ */
+void osd_page_select_put(void);
+
+/**
+ * osd_page_selected() - the menu row the page counts as selected (a move made ready included)
+ *
+ * Return: the row, OSD_PG_SELECT_NONE for a page without a select table.
+ */
+uint8_t osd_page_selected(void);
 
 /**
  * osd_page_err() - did the program played last (osd_page_open or osd_page_edit) write all of it

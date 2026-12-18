@@ -784,7 +784,9 @@ def item_roles(state, edit):
     if state == 'disabled':
         return 'off', 'off', 'slider_off'
     if state == 'selected':
-        return ('label', 'sel', 'slider_sel') if edit else ('sel', 'sel', 'slider_sel')
+        # STYLE.md "Highlight only in the menu": the edited row has no pill, its value and slider
+        # keep their normal look (the thumb is its marker), the label stays text while the other labels dim
+        return ('label', 'value', 'slider') if edit else ('sel', 'sel', 'slider_sel')
     # the other rows dim while a value is edited: the label takes the value colour (map words only, no tile)
     return ('value' if edit else 'label'), 'value', 'slider'
 
@@ -884,7 +886,7 @@ def list_scene(ctx, lines, variant, short):
                    y_pill + pitch - 1)
         sc.items[r['label']] = {'rows': (first, len(sc.rows)), 'cue': cue,
                                 'radius': corner_radius(st['pill_radius_em'] * em, cue[3] - cue[1] + 1)}
-        if r['state'] == 'selected':
+        if r['state'] == 'selected' and not ctx['edit']:  # the pill marks the menu cursor only, never an edit
             sc.window(5, box[0], box[1], box[2], box[3], 'accent',
                       corner_radius(st['pill_radius_em'] * em, box[3] - box[1] + 1), 'tl tr bl br')
     if hint:
@@ -1028,14 +1030,28 @@ def build_mode(data, menus, variant, mode, em, em_min, vw, vh, pages, keyset, ed
 _MENU_EM = {}  # layout_pages: (mode, em) of the menu set per panel, orientation, variant, version, key set
 
 
+def select_menu(lines, label):
+    """the rows of one page with the selection moved (the OSD's select records, tools/gen_osd_page.py select_rows):
+    the `selected` row of menu.tsv turns `normal` and item @label `selected`; @label None = no row selected. A disabled
+    row cannot be selected."""
+    out = [dict(r, state='normal') if r['state'] == 'selected' else dict(r) for r in lines]
+    if label is not None:
+        at = [i for i, r in enumerate(out) if r['kind'] == 'item' and r['label'] == label]
+        if len(at) != 1 or out[at[0]]['state'] != 'normal':
+            raise LayoutError('select: %r is not one selectable item of the page' % label)
+        out[at[0]]['state'] = 'selected'
+    return out
+
+
 def layout_pages(data, panel, orient, variant, pages=PAGES, version=RELEASE_VERSION, keyset=None, edit=False,
-                 placement=None):
+                 placement=None, select=None):
     """All pages of one panel orientation in the first cell mode that is large enough and fits; LayoutError lists
     why every mode failed. keyset: key set of spec/keys (default: the board's, data['keyset']); edit: the selected
     row is in value-edit state (a key set that never enters it, has_state, shows the list state). Text shrinks towards
     the minimum before a page uses its short forms for memory (STYLE.md "Memory"). Returns dict: mode, em, cap, density,
     scenes {page: scene}, keys, sram {...}, margin, places / place / origin / pos (page_places;
-    placement: a preset name for every page or {page: name})."""
+    placement: a preset name for every page or {page: name}). select: {page: item label or None}, the selection of
+    those pages moved (select_menu)."""
     if variant not in VARIANTS:
         raise LayoutError('style variant %r: only %s are built (STYLE.md "Variants")' % (variant, '/'.join(VARIANTS)))
     st, lim, m = data['style'], data['limits'], data['metrics']
@@ -1046,6 +1062,8 @@ def layout_pages(data, panel, orient, variant, pages=PAGES, version=RELEASE_VERS
     dens = text_density(panel, orient, st)
     vw, vh = viewer_size(panel, orient)
     menus = {p: load_menu(data['menu_path'], p, version, panel) for p in pages}
+    for p, label in (select or {}).items():
+        menus[p] = select_menu(menus[p], label)
     # the live set (info pages, signal card) never draws larger text than the menu set of the same panel and
     # orientation: one text size from the menu into the info pages, and the two sets share their tiles in the pool
     em_cap = None
@@ -1256,6 +1274,8 @@ def render_scene(scene, tiles):
     w, h = scene.w, scene.h
     plane = [[TRANSPARENT] * w for _ in range(h)]
     for win in sorted(scene.windows, key=lambda v: v['n']):
+        if win.get('off'):  # a window a state turns off (gen_osd_page.py compact_scene)
+            continue
         r = win['radius']
         for y in range(max(0, win['y0']), min(h, win['y1'] + 1)):
             lo, hi = win['x0'], win['x1']

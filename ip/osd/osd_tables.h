@@ -54,6 +54,9 @@
 #define OSD_FADE_OUT_STEPS 8u
 #define OSD_FADE_IN_W      { 255u, 201u, 154u, 113u, 79u, 50u, 28u, 13u, 3u }
 #define OSD_FADE_OUT_W     { 255u, 195u, 143u, 100u, 64u, 36u, 16u, 4u }
+/* fade-through (svc_osd): the same weights, style.tsv xfade_in_ms / xfade_out_ms per step count */
+#define OSD_XFADE_IN_STEP_MS  9u
+#define OSD_XFADE_OUT_STEP_MS 8u
 
 /* fade level writes at the display enable stop (spec/osd/README.md "Fade timing") */
 #define OSD_FADE_EDGE_GUARD_MS 2u     /* fade_edge_guard_ms */

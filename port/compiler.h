@@ -38,6 +38,8 @@ typedef uint8_t bool8_t;
  */
 #define HI8(x) ((uint8_t)((uint16_t)(x) >> 8))
 #define LO8(x) ((uint8_t)((uint16_t)(x) & 0xFFu))
+/* bits 23:16 of a 32-bit value (a 24-bit flash address: its high byte) */
+#define HI8_24(x) ((uint8_t)((uint32_t)(x) >> 16))
 
 /* Compose a 16-bit value from bytes, most significant byte first (rule 3). */
 #define U16(hi, lo) ((uint16_t)(((uint16_t)(uint8_t)(hi) << 8) | (uint8_t)(lo)))

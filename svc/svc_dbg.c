@@ -12,6 +12,8 @@
  * buffer here. DEBUG builds only: the release build does not link this file (svc/svc.h hook).
  */
 #include "ip/dbgslave/dbgslave.h"
+#include "ip/edp/edp.h"            /* edptx_efuse_dump(): the svc_dbg_efuse() hook */
+#include "ip/core/core_test_blk.h" /* CORE_TEST_T_INIT: the svc_dbg_core_init() hook */
 #include "kernel/k.h"
 #include "kernel/kshared.h"
 #include "kernel/bootrec.h"
@@ -45,13 +47,15 @@ STATIC_ASSERT(DBG_MENU_KEY_MAX == KEV_BACK && KEV_MENU == 1u && KEV_POWER > KEV_
  * svc_dbg_boot_holdoff() - set the boot holdoff of the clock service (recovery rule R5)
  *
  * DEBUG builds wait 2 s after a cold boot before the clock work, so a debug host can stop a
- * bad image before the clock change.
+ * bad image before the clock change. Also sets up the core test export block (C5 41,
+ * spec/core_test.md) in the builds that link the core test.
  *
  * Context: main, once at boot before SVC_CLK gets EV_START.
  */
 void svc_dbg_boot_holdoff(void)
 {
 	svc_clk_set_holdoff((bootrec_cause() == CAUSE_COLD) ? 1u : 0u);
+	svc_dbg_core_init(); /* the core test export block DC00-DC4F: cleared, tagged */
 }
 
 /**
@@ -157,7 +161,10 @@ void svc_dbg_run(uint8_t ev)
 			(void)svc_osd_value(arg, arg2); /* the result stays in the OSD service state
 							 */
 			break;
-		default:
+		default: /* C5 4C / C5 41 t a: eFuse dump, core test of DEBUG builds (svc.h hooks)
+			  */
+			svc_dbg_efuse(req, arg, arg2);
+			svc_dbg_core(req, arg, arg2);
 			break;
 		}
 	} else if (ev == EV_TIMER) { /* end of the pause: connect, the address last (rule R4) */

@@ -373,9 +373,20 @@
  * on all channels with the colour_gamma_fill form; then the identity table nodes from the start
  * node, the stage on; both form bits: nothing done), COLOUR_BG v = 1 the display background forced
  * over the shown picture, v = 0 released (kept forced while the AV mute holds it; OF-COLOUR-BGPOS:
- * does the background pass the colour stages; the colour itself is PNL_BG) (one stage at a time:
- * COLOUR_GAIN turns the offset stage off and COLOUR_OFFSET the gain stage; the gamma table is left
- * as it is by both); taken at the next main loop pass (ip/colour, svc/svc_colour_dbg.c)
+ * does the background pass the colour stages; the colour itself is PNL_BG), COLOUR_CURVE the
+ * computed tone-map curve v (COLOUR_CURVE_PQ, COLOUR_CURVE_HLG: spec/colour/curves.tsv, design:hdr)
+ * on all channels then the stage on (a v above COLOUR_CURVE_HLG: nothing done), COLOUR_IG the input
+ * gamma stage of the PCM chain (OF-PCM-IGNODES: v = COLOUR_IG_OFF the stage off,
+ * COLOUR_IG_IDENTITY.. COLOUR_IG_LATCH_ENDH a computed proof table for all channels then the stage
+ * on, v = COLOUR_IG_DIAL or higher the identity with node 1 stored as v (OF-PCM-LATCH: puts the
+ * input gamma output of the codes below node 2 on chosen fine values), any other v: nothing done;
+ * the first COLOUR_IG saves the control byte it finds for the bench, COLOUR_IG_FOUND then the
+ * byte), COLOUR_PCM the PCM part of the output gamma (OF-PCM-MODE / OF-PCM-LATCH: v =
+ * COLOUR_PCM_MODE_OFF / COLOUR_PCM_MODE_ON the PCM mode bit clear / set, COLOUR_PCM_LATCH_ZERO /
+ * COLOUR_PCM_LATCH_RAMP the computed latch table on all channels with the output gamma stage left
+ * on or off as found, a higher v: nothing done) (one stage at a time: COLOUR_GAIN turns the offset
+ * stage off and COLOUR_OFFSET the gain stage; the gamma table is left as it is by both); taken at
+ * the next main loop pass (ip/colour, svc/svc_colour_dbg.c)
  */
 #define DBG_CMD_COLOUR       0x49u
 #define DBG_CMD_COLOUR_NARGS 3u
@@ -407,10 +418,131 @@
  * it (OF-COLOUR-BGPOS)
  */
 #define DBG_COLOUR_BG 0x07u
+/* DEBUG: COLOUR argument: computed tone-map curve v on all channels, stage on (design:hdr) */
+#define DBG_COLOUR_CURVE 0x08u
 /*
- * DEBUG: COLOUR argument: highest operation code (COLOUR_BG); the INT1 handler refuses a higher one
+ * DEBUG: COLOUR_CURVE argument: the PQ curve through the tone map (ip/colour/colour_curves.h
+ * COLOUR_CURVE_PQ)
  */
-#define DBG_COLOUR_MAX 0x07u
+#define DBG_COLOUR_CURVE_PQ 0x00u
+/*
+ * DEBUG: COLOUR_CURVE argument: the HLG curve (ip/colour/colour_curves.h COLOUR_CURVE_HLG); the
+ * highest curve
+ */
+#define DBG_COLOUR_CURVE_HLG 0x01u
+/*
+ * DEBUG: COLOUR argument: input gamma proof table v - 1 for all channels then the stage on, v = 0
+ * the stage off (OF-PCM-IGNODES)
+ */
+#define DBG_COLOUR_IG 0x09u
+/* DEBUG: COLOUR_IG argument: the input gamma stage off */
+#define DBG_COLOUR_IG_OFF 0x00u
+/*
+ * DEBUG: COLOUR_IG argument: the identity table under the bypass thresholds (ip/colour/colour.h
+ * COLOUR_IG_IDENTITY + 1)
+ */
+#define DBG_COLOUR_IG_IDENTITY 0x01u
+/* DEBUG: COLOUR_IG argument: the identity table under other thresholds (COLOUR_IG_RESCALED + 1) */
+#define DBG_COLOUR_IG_RESCALED 0x02u
+/*
+ * DEBUG: COLOUR_IG argument: the identity with one raised node in each division (COLOUR_IG_KINK +
+ * 1)
+ */
+#define DBG_COLOUR_IG_KINK 0x03u
+/*
+ * DEBUG: COLOUR_IG argument: the identity with half a code on a fine and a middle node
+ * (COLOUR_IG_HALF + 1)
+ */
+#define DBG_COLOUR_IG_HALF 0x04u
+/*
+ * DEBUG: COLOUR_IG argument: the identity with i sixteenths of a code on fine node i and a quarter
+ * code on one middle node (COLOUR_IG_FRAC + 1; OF-PCM-IGOUT)
+ */
+#define DBG_COLOUR_IG_FRAC 0x05u
+/*
+ * DEBUG: COLOUR_IG argument: the identity with an eighth of a code on every fine node but node 0
+ * (COLOUR_IG_FINE2 + 1; OF-PCM-LATCH: the input gamma to output gamma hand-over)
+ */
+#define DBG_COLOUR_IG_FINE2 0x06u
+/*
+ * DEBUG: COLOUR_IG argument: codes 0 .. 15 of an 8-bit source on latch words 58 .. 73, one word a
+ * code (COLOUR_IG_LATCH_END + 1; OF-PCM-LATCH)
+ */
+#define DBG_COLOUR_IG_LATCH_END 0x07u
+/*
+ * DEBUG: COLOUR_IG argument: the latch end table with half a code more, codes 0 .. 15 between the
+ * latch words and code 15 between word 73 and the table SRAM (COLOUR_IG_LATCH_ENDH + 1; OF-PCM-
+ * LATCH); the highest table
+ */
+#define DBG_COLOUR_IG_LATCH_ENDH 0x08u
+/*
+ * DEBUG: COLOUR_IG argument: this value or a higher one is the stored value of node 1 of the
+ * identity table (the fine scale: v / 16 of a code at input 32, half of it at input 16; OF-PCM-
+ * LATCH)
+ */
+#define DBG_COLOUR_IG_DIAL 0x10u
+/*
+ * DEBUG: COLOUR_IG: marker byte of svc/svc_colour_dbg.c colour_ig_found[0] once the control byte
+ * the first COLOUR_IG found is in colour_ig_found[1]
+ */
+#define DBG_COLOUR_IG_FOUND 0xA5u
+/*
+ * DEBUG: COLOUR argument: the PCM part of the output gamma: the PCM mode bit or the computed latch
+ * table v (OF-PCM-MODE, OF-PCM-LATCH)
+ */
+#define DBG_COLOUR_PCM 0x0Au
+/* DEBUG: COLOUR_PCM argument: the PCM mode bit clear */
+#define DBG_COLOUR_PCM_MODE_OFF 0x00u
+/* DEBUG: COLOUR_PCM argument: the PCM mode bit set (its reset value) */
+#define DBG_COLOUR_PCM_MODE_ON 0x01u
+/*
+ * DEBUG: COLOUR_PCM argument: the latch table all 0 on all channels (ip/colour/colour.h
+ * COLOUR_LATCH_ZERO + 2)
+ */
+#define DBG_COLOUR_PCM_LATCH_ZERO 0x02u
+/*
+ * DEBUG: COLOUR_PCM argument: latch word j = (j + 1) x pcm_latch_ramp_step on all channels, so a
+ * code read through the latch names its word (COLOUR_LATCH_RAMP + 2); the highest
+ */
+#define DBG_COLOUR_PCM_LATCH_RAMP 0x03u
+/*
+ * DEBUG: COLOUR argument: highest operation code (COLOUR_PCM); the INT1 handler refuses a higher
+ * one
+ */
+#define DBG_COLOUR_MAX 0x0Au
+/*
+ * DEBUG: eFuse read-only dump t a: the efuse read of spec/seq/dptx_init.tsv steps 25-32 with
+ * address type t and start address a (any value), the 16 data bytes P24_A6..P24_B5 into
+ * edptx_efuse_win (16 bytes, a status byte E_OK / AUX_REPLY_TIMEOUT, a sequence byte; two bursts);
+ * never the program enable (rule M1A.EFUSE.PROG); DEBUG images only (LAB images refuse it: main
+ * area; DP images refuse it: XDATA); safe mode refused
+ */
+#define DBG_CMD_EFUSE_DUMP       0x4Cu
+#define DBG_CMD_EFUSE_DUMP_NARGS 3u
+/* DEBUG: EFUSE_DUMP address type 0 */
+#define DBG_EFUSE_TYPE0 0x00u
+/* DEBUG: EFUSE_DUMP address type 1 (the boot read's type); the INT1 handler refuses a higher one */
+#define DBG_EFUSE_TYPE1 0x01u
+/*
+ * DEBUG: 8051 core test t a: test t (1 dump, 2 masks, 3 MOVX @Ri page, 4 second data pointer, 5
+ * timer rates, 6 MOVX stretch, 7 priorities, 8 idle, 10 red LED PWM0) with argument a runs in the
+ * main loop and writes the export block DC00-DC4F (spec/core_test.tsv: sequence, state, detail,
+ * header, 64 result bytes); main refuses an a outside the test's range and a test not in this build
+ * (state 3, E_ARG); DEBUG images only (LAB images refuse it: main area; DP images refuse it:
+ * XDATA); safe mode refused
+ */
+#define DBG_CMD_CORE_TEST       0x41u
+#define DBG_CMD_CORE_TEST_NARGS 3u
+/*
+ * DEBUG: CORE_TEST argument: highest test number t (10, the red LED PWM0); the INT1 handler refuses
+ * t = 0 and a higher t; t = 9 (stop mode, not in this design) is refused in main
+ */
+#define DBG_CORE_T_MAX 0x0Au
+/*
+ * DEBUG: CORE_TEST argument: the largest a of any test (T2 safe list rows 0-12); the INT1 handler
+ * refuses a higher a, main checks the test's own range
+ */
+#define DBG_CORE_A_MAX 0x0Cu
 
 /* c is a command the INT1 handler posts to the debug service (column svc) */
 #define DBG_CMD_TO_DEBUG(c)                                                                        \
@@ -422,8 +554,8 @@
 	 (c) == DBG_CMD_OSD_QUICK || (c) == DBG_CMD_OSD_SRAM_RD || (c) == DBG_CMD_OSD_WPTR ||      \
 	 (c) == DBG_CMD_OSD_WSTAGE || (c) == DBG_CMD_OSD_WPUT || (c) == DBG_CMD_OSD_WREG ||        \
 	 (c) == DBG_CMD_OSD_WLUT || (c) == DBG_CMD_OSD_WLEVEL || (c) == DBG_CMD_OSD_FADE_MS ||     \
-	 (c) == DBG_CMD_MENU_KEY || (c) == DBG_CMD_DISP_ASPECT || (c) == DBG_CMD_COLOUR ||         \
-	 (c) == DBG_CMD_RANGE || (c) == DBG_CMD_DITHER)
+	 (c) == DBG_CMD_MENU_KEY || (c) == DBG_CMD_CORE_TEST || (c) == DBG_CMD_DISP_ASPECT ||      \
+	 (c) == DBG_CMD_COLOUR || (c) == DBG_CMD_RANGE || (c) == DBG_CMD_DITHER)
 
 /* c is a command the INT1 handler posts to the panel service (column svc) */
 #define DBG_CMD_TO_PANEL(c)                                                                  \
@@ -442,5 +574,8 @@
 
 /* c is a command the INT1 handler posts to the input service (column svc) */
 #define DBG_CMD_TO_INPUT(c) ((c) >= DBG_CMD_INPUT_SEL && (c) <= DBG_CMD_INPUT_SEL)
+
+/* c is a command the INT1 handler posts to the efuse service (column svc) */
+#define DBG_CMD_TO_EFUSE(c) ((c) >= DBG_CMD_EFUSE_DUMP && (c) <= DBG_CMD_EFUSE_DUMP)
 
 #endif /* SILMA_KERNEL_DBG_CMD_H */

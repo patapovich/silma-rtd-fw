@@ -45,6 +45,9 @@ s = s.replace(anchor, anchor + '\n' + ins if mode == 'insert' else ins, 1)
 open(p, 'w').write(s)
 PY
 }
+regen_modules() {   # after an edit of the module table (spec/build/modules.tsv) or its generator: mk/modules.mk anew
+  (cd "$C/t" && python3 tools/gen_modules.py > "$C/gen_modules.txt" 2>&1) || echo "  (gen_modules failed in $C)"
+}
 # the checks, registered in the case order and evaluated (printed) in that order once their case has finished
 expect_gate() {   # name gate want(FAIL|PASS) envs
   launch env ${4:-} make gates
@@ -149,6 +152,11 @@ finish_case "$U"
 case_ "ISP enable cleared"      neverwrite kernel/wdt.c "${T}reg_wr_byte(MCU_IRQ_ROUTE, MCU_IRQ_ROUTE_WDT_IRQ_PRI_INT2 | MCU_IRQ_ROUTE_DDC_IRQ_PRI_INT1);" "${T}reg_wr(0xFF2Eu, 0x10u);"
 case_ "VBUS switched on"        neverwrite hal/gpio.c "${T}P3_7 = 0;" "${T}P3_7 = 1;"
 case_ "SPC_FNC written (CORE.WRS)" neverwrite hal/gpio.c "${T}P3_7 = 0;" "${T}SPC_FNC = 0x00u;"
+case_ "DPS stepped outside crt0 (inc / dec)" neverwrite hal/gpio.c "${T}P3_7 = 0;" "${T}DPS++;"
+caser "XDATA copy: DPS written after its EA window (NW-DPSWIN)" neverwrite kernel/xcopy.s "${T}mov${T}_EA,c${T}${T}${T}; end of the window: EA as before" "${T}mov${T}_EA,c${T}${T}${T}; end of the window: EA as before
+${T}inc${T}_DPS
+${T}dec${T}_DPS"
+case_ "MOVX @R0 outside the core test page routine (RI)" neverwrite hal/gpio.c "${T}P3_7 = 0;" "${T}*(volatile __pdata uint8_t *)0x80u = 0u;"
 case_ "flash engine written"    neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_H, WDT_THR_H_THR_H_MAX | WDT_THR_H_MASK_H_NONE);" "${T}reg_wr(0xFF6Fu, 0x80u);"
 case_ "soft reset outside reset paths" neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_wr(0xFFEEu, 0x46u);"
 case_ "register not in the spec" speccov kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_wr(0xFF5Au, 0x01u);"
@@ -397,7 +405,10 @@ caser "image table without the gate bytes" dbgallow tools/gen_debug_tables.py \
                 f >> 8, f & 0xFF, l >> 8, l & 0xFF, 0, f, l, gname(g)))"
 # the boot marker (spec/image.md BM1-BM3): the reserve not linked, code or data linked over 0x7000, the packer
 # leaving the bytes 0xFF
-caser "boot marker reserve not linked" image Makefile "hal/spin.s kernel/tick.s kernel/bootmark.s" "hal/spin.s kernel/tick.s"
+# (the module lists live in the module table: its row out, mk/modules.mk generated again)
+copy_tree; edit spec/build/modules.tsv replace "kernel/bootmark.s${T}main${T}all${T}kernel assembler, main area
+" ""
+regen_modules; expect_gate "boot marker reserve not linked" image FAIL
 case_ "constant linked over the boot marker" image kernel/sched.c "static uint8_t XDATA mode;" "const uint8_t CODE __at(0x7000) silma_selftest_over[2] = { 0x12u, 0x34u };"
 # B1: the marker sector holds only the marker: a constant placed at 0x7100 (an absolute area the linker accepts)
 # fails the image gate; a main area grown past 0x6FFF is a link error
@@ -450,7 +461,10 @@ expect_lines "  the handler rule and the pin rule named" "build/pcb800869-debug/
 case_ "backlight PWM handler writes panel VCC" neverwrite kernel/bl_pwm_run.c "${T}k_bl_in_pulse = 0;" "${T}reg_wr(0xFE21u, 0x00u);" DEBUG=1
 expect_lines "  the handler rule named for Timer1" "build/pcb800869-debug/gates/neverwrite.txt" "NW-ISR .*_pulse_count.*0xFE21"
 # (a LAB image with the PWM does not link at all: IRAM overlay space, so the crystal-clock image carries the case)
-caser "backlight PWM linked into a crystal-clock image" image Makefile "SILMA_BL_PWM := \$(if \$(filter 0-1,\$(SILMA_LAB)-\$(SILMA_CLK_RUN)),1,0)" "SILMA_BL_PWM := 1" "DEBUG=1 SILMA_CLK_RUN=0"
+# (the Makefile rule and the module table's blpwm flag together: mk/modules.mk stops a build where the two differ)
+copy_tree; edit Makefile replace "SILMA_BL_PWM := \$(if \$(filter 0-1,\$(SILMA_LAB)-\$(SILMA_CLK_RUN)),1,0)" "SILMA_BL_PWM := 1"
+edit tools/gen_modules.py replace "_f['blpwm'] = int(_f['lab'] == 0 and _f['xtal'] == 0)" "_f['blpwm'] = 1"
+regen_modules; expect_gate "backlight PWM linked into a crystal-clock image" image FAIL "DEBUG=1 SILMA_CLK_RUN=0"
 expect_lines "  the image rule named" "build/pcb800869-debug-xtal/gates/image.txt" "BLPWM .*LAB or crystal-clock"
 # OF-VCCGLITCH (hardware review 2026-12-06): the reset paths never write panel VCC (M1A.RST.VCC); crt0 writes the panel
 # pins right after its snapshot, backlight first (M1A.CRT0.PINS, M1A.BL.FIRST)
@@ -482,6 +496,11 @@ caser "efuse read with the program enable" neverwrite ip/edp/edp_phy.c "SYS_EFUS
 expect_lines "  the value proof named" "build/pcb800869/gates/neverwrite.txt" "NW-RMW .*_edptx_efuse_read.*0x24A3.*M1A.EFUSE.PROG"
 case_ "efuse control written outside the read" neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_upd(0x24A3u, 0x01u, 0x00u);"
 case_ "efuse address other than the drive byte" neverwrite ip/edp/edp_phy.c "${T}reg_wr(SYS_EFUSE_ADDR_REG, SYS_EFUSE_ADDR_ADDR_DRIVE_BYTE);" "${T}reg_wr(SYS_EFUSE_ADDR_REG, 0x00u);"
+# BL-159b: the DEBUG eFuse dump (C5 4C) runs the same read: its program enable is proven 0 by value as well, and the
+# efuse lock code stays refused in it
+caser "efuse dump with the program enable" neverwrite ip/edp/edp_efuse_dbg.c "SYS_EFUSE_CTRL_PGM_OFF | SYS_EFUSE_CTRL_RD_START" "SYS_EFUSE_CTRL_PGM_MASK | SYS_EFUSE_CTRL_RD_START" DEBUG=1
+expect_lines "  the dump's value proof named" "build/pcb800869-debug/gates/neverwrite.txt" "NW-RMW .*_edptx_efuse_dump.*0x24A3.*M1A.EFUSE.PROG"
+case_ "efuse dump writes the unlock code" neverwrite ip/edp/edp_efuse_dbg.c "${T}reg_wr(SYS_EFUSE_ADDR_REG, addr);" "${T}reg_wr(0x24A0u, 0x06u);" DEBUG=1
 case_ "internal clock select outside the clock set-up" neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_upd(0x0022u, 0x04u, 0x00u);"
 caser "eDP lane pin with another function" neverwrite ip/edp/edp_clk.c "${T}reg_wr(SYS_PIN67_FN_REG, SYS_PIN67_FN_FN_EDP_LANE);" "${T}reg_wr(0x1029u, 0x01u);"
 case_ "VBUS from a computed bit" neverwrite hal/gpio.c "${T}P3_7 = 0;" "${T}P3_7 = (reg_rd(0xFE05u) & 0x01u) != 0u;"

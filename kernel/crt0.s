@@ -5,8 +5,8 @@
 ; the stack for the calls of phase 01 and of the clear routine (two bytes at 0x80).
 ; Silma has no initialised RAM data (gate_image.py: XINIT and GSINIT are empty), so crt0 only
 ; clears, and only what is used: IRAM, the status blocks D800-D8BF and the linker XRAM (s_XSEG,
-; l_XSEG from the linker). The EDID staging buffer D900-D9FF is written whole by the generator;
-; D8C0-D8FF and DA00-DFFF hold nothing.
+; l_XSEG from the linker). The M3 state block D900-D9FF is cleared by its services at EV_START
+; (spec/settings/README.md "State block"); D8C0-D8FF and DA00-DFFF hold nothing.
 ;
 ; XDATA map: D700-D7FF no-init records (never cleared; D760-D76C = this snapshot, D750-D752 the
 ; group-A breadcrumb), D800-D83F status block, D840-D89F M1a status block, D8A0-D8BF A0 request
@@ -18,6 +18,13 @@
 	.globl	_clk_xtal_init
 	.globl	s_XSEG
 	.globl	l_XSEG
+	.globl	s_ISEG
+	; HOME_BANK: the image's home bank, 0 or 1 in layout L1b (build/<variant>/gen/layout.inc,
+	; made by the Makefile from LAYOUT; spec/update/layout.md)
+	.include	"layout.inc"
+	.if	HOME_BANK
+	.globl	_k_pbank
+	.endif
 
 	.area	HOME	(CODE)
 __crt0:
@@ -25,9 +32,15 @@ __crt0:
 	; restart keeps pin 23 an output (0x100F = 01) while the core reset sets P3 = 0xFF
 	; (BL-087)
 	clr	0xB7
-	; code bank 0, the first XDATA write after reset
+	; code bank 0, the first XDATA write after reset; in layout L1b the home bank, which the
+	; loader's hand-over has mapped already (spec/update/boot.md UP.B.HAND): bank 0 is the
+	; loader there
 	mov	dptr,#0xFFFF
+	.if	HOME_BANK
+	mov	a,#HOME_BANK
+	.else
 	clr	a
+	.endif
 	movx	@dptr,a
 	; bank control: scaler pages in XDATA, global XFR/XRAM, bank by FFFF, banking on;
 	; XDATA bank 0
@@ -153,18 +166,24 @@ __crt0:
 	mov	0xE8,#0x00		; EIE
 	mov	0xD0,#0x00		; PSW: register bank 0
 	mov	0x86,#0x00		; DPS: data pointer 0
-	mov	0x81,#0x7F		; SP: stack 0x80-0xFF
+	mov	0x81,#0x7F		; SP: stack 0x80 up to the IDATA area (s_ISEG, 0xE8)
 	; phase 01 (crystal clock, cache, fast read) before the clears: they run at crystal / 1 with
 	; the cache on instead of crystal / 2 from flash (spec/seq/boot_order.md, 0x35 sooner after
 	; a reset)
 	lcall	_clk_xtal_init
-	; stack canary 0x80-0xFF = 0xA5
+	; stack canary 0x80 .. s_ISEG - 1 = 0xA5, then the IDATA area s_ISEG .. 0xFF = 0 (the
+	; linker places ISEG at the Makefile's IDATA_LOC, budget.toml [idata] start)
 	mov	r0,#0x80
 	mov	a,#0xA5
 00001$:
 	mov	@r0,a
 	inc	r0
-	cjne	r0,#0x00,00001$
+	cjne	r0,#s_ISEG,00001$
+	clr	a
+00003$:
+	mov	@r0,a
+	inc	r0
+	cjne	r0,#0x00,00003$
 	; IRAM 0x7F..0x01 = 0, then R0 (address 0) ends at 0
 	mov	r0,#0x7F
 	clr	a
@@ -178,11 +197,19 @@ __crt0:
 	mov	r7,#0x00
 	lcall	crt0_zero
 	; linker XRAM s_XSEG .. s_XSEG + l_XSEG - 1 = 0; this also sets the bank shadow _k_pbank
-	; (kernel/bankcall.s) = 0 = the bank of the reset entry (BK7; no banked call before here)
+	; (kernel/bankcall.s) = 0 = the bank of the reset entry (BK7; no banked call before
+	; here); in layout L1b it is set to the home bank right after
 	mov	dptr,#s_XSEG
 	mov	r6,#l_XSEG
 	mov	r7,#(l_XSEG >> 8)
 	lcall	crt0_zero
+	.if	HOME_BANK
+	; layout L1b: the bank shadow = the home bank, so a banked call made from home code
+	; returns into the home bank (kernel/bankcall.s), never into the loader's bank 0
+	mov	dptr,#_k_pbank
+	mov	a,#HOME_BANK
+	movx	@dptr,a
+	.endif
 	; the init phases: C (kernel/init.c), never returns
 	ljmp	_silma_main
 

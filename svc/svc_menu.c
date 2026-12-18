@@ -5,8 +5,9 @@
  * the board's menu table (board/<board>/menu_cfg.c, generated from spec/osd/menu.tsv,
  * spec/menu/values.tsv and spec/menu/consumers.tsv). The keys service hands it every logical
  * event and its sample time; the change record of each step goes to the OSD service (page, value,
- * edit state, quick card) and each changed value to its consumer. The values live in RAM (the
- * settings store takes them over later: values_put() is its one hook). Drawing that the OSD
+ * edit state, quick card) and each changed value to its consumer and to the settings store
+ * (svc/svc_set.c, spec/settings/README.md SL.SOURCE: values_put() is its one hook; the store's
+ * load and DDC/CI changes come back through svc_menu_values()). Drawing that the OSD
  * refuses while a page builds or a state change plays (E_ORDER) waits in draw and is tried again
  * at the next key sample. Code bank 1 (BANK1_SRCS) with its caller and the OSD service.
  */
@@ -17,6 +18,7 @@
 #include "lib/key_event.h"
 #include "lib/osd_menu.h"
 #include "lib/records.h"
+#include "lib/settings_values.h"
 #include "svc/svc.h"
 
 STATIC_ASSERT(BOARD_MENU_SLOTS <= MENU_SLOTS, "the board's value slots fit lib/osd_menu");
@@ -27,6 +29,11 @@ STATIC_ASSERT(BOARD_MENU_PAGES <= MENU_PAGES_MAX, "the board's pages fit lib/osd
 #define MENU_DRAW_VALUES                                                         \
 	(1u << 1u) /* every value row of the shown page (svc_osd_redraw_value()) \
 		    */
+
+/* the store value of a two-state row (spec/settings/values.tsv: 1 = on / compact, 0 = off / full)
+ */
+#define STORE_OFF 0u
+#define STORE_ON  1u
 
 /*
  * a consumer with a row in this board's menu (a constant: tools/gen_keys.py names a consumer
@@ -42,6 +49,8 @@ static struct {
 	uint8_t omode; /* enum svc_osd_edit_mode the OSD shows for erow */
 	uint8_t erow;  /* menu row of that edit state */
 	uint8_t steps; /* events that changed the menu (wraps): the bench's key proof */
+	uint8_t up;    /* svc_menu_start() ran: the store's values may come in */
+	uint8_t ev;    /* the key event of the last step (choice_put() steps it again) */
 	struct menu_change ch;
 } XDATA menu_svc;
 
@@ -72,12 +81,63 @@ static uint8_t value_of(uint8_t use, uint8_t dflt)
 }
 
 /*
- * values_put() - a changed value to its consumer (the hook of the settings store)
+ * the store row (spec/settings/values.tsv) of consumer @use; SV_NONE for a value the store does not
+ * keep (MENU_USE_NONE, and the DP builds' input select: a request, not the store's input index)
+ */
+static uint8_t store_row(uint8_t use)
+{
+	if (use == MENU_USE_BRIGHTNESS)
+		return SV_BRIGHTNESS;
+	if (use == MENU_USE_ORIENTATION)
+		return SV_ORIENTATION;
+	if (use == MENU_USE_LED_ACTIVE)
+		return SV_LED_ACTIVE;
+	if (use == MENU_USE_LED_SAVE)
+		return SV_LED_SAVE;
+	if (use == MENU_USE_SIGNAL_INFO)
+		return SV_SIGNAL_INFO;
+	if (use == MENU_USE_SIGNAL_DELAY)
+		return SV_SIGNAL_DELAY;
+	if (use == MENU_USE_PICTURE_EDIT)
+		return SV_PICTURE_EDIT;
+	return SV_NONE;
+}
+
+/*
+ * menu value @v of consumer @use as the store keeps it: the two-state rows keep 1 = on / compact
+ * (spec/settings/values.tsv); Brightness (per cent), Orientation and the LED rows (the same choice
+ * order in spec/osd/menu.tsv and spec/settings/values.tsv) keep the menu value itself
+ */
+static uint8_t to_store(uint8_t use, uint8_t v)
+{
+	if (use == MENU_USE_SIGNAL_INFO)
+		return v == MENU_VAL_SIGNAL_INFO_ON ? STORE_ON : STORE_OFF;
+	if (use == MENU_USE_SIGNAL_DELAY)
+		return v == MENU_VAL_SIGNAL_DELAY_ON ? STORE_ON : STORE_OFF;
+	if (use == MENU_USE_PICTURE_EDIT)
+		return v == MENU_VAL_PICTURE_EDIT_COMPACT ? STORE_ON : STORE_OFF;
+	return v;
+}
+
+/* store value @x of consumer @use as the menu shows it (the reverse of to_store()) */
+static uint8_t from_store(uint8_t use, uint8_t x)
+{
+	if (use == MENU_USE_SIGNAL_INFO)
+		return x == STORE_ON ? MENU_VAL_SIGNAL_INFO_ON : MENU_VAL_SIGNAL_INFO_OFF;
+	if (use == MENU_USE_SIGNAL_DELAY)
+		return x == STORE_ON ? MENU_VAL_SIGNAL_DELAY_ON : MENU_VAL_SIGNAL_DELAY_OFF;
+	if (use == MENU_USE_PICTURE_EDIT)
+		return x == STORE_ON ? MENU_VAL_PICTURE_EDIT_COMPACT : MENU_VAL_PICTURE_EDIT_FULL;
+	return x;
+}
+
+/*
+ * values_apply() - a changed value to its consumer
  * @s: value slot
  *
  * Return: E_OK, or the consumer's refusal (the caller puts the old value back).
  */
-static uint8_t values_put(uint8_t s)
+static uint8_t values_apply(uint8_t s)
 {
 	uint8_t use = board_menu_use[s];
 	uint8_t v = osd_menu_value(s);
@@ -117,6 +177,53 @@ static uint8_t values_put(uint8_t s)
 	}
 	/* MENU_USE_PICTURE_EDIT: lib/osd_menu reads its slot itself; MENU_USE_NONE: disabled row */
 	return E_OK;
+}
+
+/*
+ * values_put() - a key change to its consumer and to the settings store (the store's one hook)
+ * @s: value slot
+ *
+ * The consumer takes the value first, so a store that is not read yet (E_BUSY: DEBUG before the
+ * read arm, SL.ARM) changes nothing for the user; the load then brings the saved value. The
+ * store calls svc_bl_brightness() / svc_led_values() again with the same value: no change.
+ *
+ * Return: E_OK, or the consumer's refusal (the caller puts the old value back).
+ */
+static uint8_t values_put(uint8_t s)
+{
+	uint8_t use = board_menu_use[s];
+	uint8_t row = store_row(use);
+	uint8_t err = values_apply(s);
+
+	if (err == E_OK && row != SV_NONE)
+		(void)svc_set_put(row, to_store(use, osd_menu_value(s)), SV_SRC_KEY);
+	return err;
+}
+
+/*
+ * choice_put() - the key change of row @d to its consumer, a refused choice skipped
+ *
+ * The menu never offers a choice that does nothing (spec/osd/STYLE.md "No silent choice"): when
+ * the consumer refuses the new choice of an enum row (Orientation 90 / 270 outside DEBUG builds,
+ * svc_osd_orient()), the same key event steps the row on from it (lib/osd_menu: same direction,
+ * wrapping) to the next choice the consumer takes. A number row, or an enum row none of whose
+ * other choices is taken, keeps its old value (the caller).
+ *
+ * Return: E_OK when a choice was taken, else the consumer's refusal.
+ */
+static uint8_t choice_put(const struct menu_row CODE *d)
+{
+	uint8_t n = d->max; /* tries: the other choices, so it ends at any old value */
+	uint8_t err = values_put(d->slot);
+
+	while (err != E_OK && d->kind == MENU_ROW_ENUM && n != 0u) {
+		n--;
+		(void)osd_menu_step(menu_svc.ev);
+		if (osd_menu_value(d->slot) == menu_svc.ch.old_val)
+			break;
+		err = values_put(d->slot);
+	}
+	return err;
 }
 
 /* the result of an OSD verb: E_ORDER keeps the draw bit @bit, anything else clears it */
@@ -212,6 +319,16 @@ static void page_show(void)
 	menu_svc.draw |= MENU_DRAW_VALUES | MENU_DRAW_EDIT;
 }
 
+/*
+ * the menu cursor to the OSD: the selected row's look (select records of the page program); the
+ * OSD keeps it over a build and an edit state change (svc_osd_select)
+ */
+static void select_show(void)
+{
+	if (osd_menu_state() != MENU_ST_CLOSED && osd_menu_state() != MENU_ST_QUICK)
+		drawn(svc_osd_select(osd_row(osd_menu_row())), 0u);
+}
+
 /* one change record of lib/osd_menu to the consumers and the OSD */
 static void react(void)
 {
@@ -241,7 +358,7 @@ static void react(void)
 		}
 	}
 	if (c->bits & MENU_CH_VALUE) {
-		if (values_put(d->slot) != E_OK) {
+		if (choice_put(d) != E_OK) {
 			(void)osd_menu_set_value(d->slot, c->old_val);
 		} else if (osd_menu_state() != MENU_ST_QUICK) {
 			/* E_ORDER: a state change plays, every row follows later */
@@ -257,13 +374,14 @@ static void react(void)
 	}
 	if (c->bits & (MENU_CH_OPEN | MENU_CH_PAGE)) {
 		page_show();
+		select_show();
 	} else if (c->bits & MENU_CH_CLOSE) {
 		/* the OSD leaves an edit state first, so the next open builds no stale state */
 		menu_svc.draw = MENU_DRAW_EDIT;
 		k_post(SVC_OSD, EV_OSD_HIDE);
 	} else if (c->bits & (MENU_CH_EDIT | MENU_CH_COMPACT | MENU_CH_ROW)) {
-		/* a row move needs the select records of the OSD stream (only the built row shows)
-		 */
+		if (c->bits & MENU_CH_ROW)
+			select_show();
 		menu_svc.draw |= MENU_DRAW_EDIT;
 	}
 	draw_flush();
@@ -299,6 +417,48 @@ void svc_menu_start(void) BANKED
 	menu_svc.err = osd_menu_set_quick(q);
 	if (menu_svc.err == E_OK)
 		menu_svc.err = osd_menu_set_compact(BOARD_MENU_COMPACT_SLOT);
+	menu_svc.up = true;
+	/*
+	 * a store loaded before RUN; else its defaults, which equal the values above (no consumer
+	 * call: test_svc_menu test_start)
+	 */
+	svc_menu_values();
+}
+
+void svc_menu_values(void)
+{
+	uint8_t s;
+	uint8_t use;
+	uint8_t row;
+	uint8_t old;
+
+	if (!menu_svc.up || menu_svc.err != E_OK)
+		return; /* svc_menu_start() takes the values itself */
+	for (s = 0u; s < BOARD_MENU_SLOTS; s++) {
+		use = board_menu_use[s];
+		row = store_row(use);
+		if (row == SV_NONE)
+			continue;
+		/*
+		 * release bring-up: no signal card by itself until bench B3.3 proves the OSD
+		 * registers (spec/osd/driver.tsv card_default_release 0); a menu change is still
+		 * saved and taken once card_default_release is 1
+		 */
+		if (use == MENU_USE_SIGNAL_INFO && OSD_CARD_DEFAULT == 0u)
+			continue;
+		old = osd_menu_value(s);
+		(void)osd_menu_set_value(s, from_store(use, svc_set_get(row)));
+		if (osd_menu_value(s) == old)
+			continue;
+		/*
+		 * never values_put(): a DDC/CI value is not saved (BLD.DDC). A refusal keeps the
+		 * menu's value while the store keeps its own; the next EV_OSD_VALUES tries again
+		 */
+		if (values_apply(s) != E_OK)
+			(void)osd_menu_set_value(s, old);
+		else
+			menu_svc.draw |= MENU_DRAW_VALUES; /* drawn at the next key sample */
+	}
 }
 
 void svc_menu_key(uint8_t ev) BANKED
@@ -306,6 +466,7 @@ void svc_menu_key(uint8_t ev) BANKED
 	if (menu_svc.err != E_OK)
 		return;
 	svc_osd_key(); /* a key press ends a running fade; the redraws below leave fades alone */
+	menu_svc.ev = ev;
 	if (osd_menu_step(ev) != 0u)
 		react();
 }

@@ -7,7 +7,7 @@
  *
  * Only what the OSD page stream can draw (spec/keys/README.md "Menu in the firmware"): no page
  * program for the list of pages: the menu is the page picture alone, rows the OSD cannot show
- * selected are disabled.
+ * selected (no select record) are disabled.
  */
 #ifndef SILMA_DP_BOARD_PCB800869_MENU_CFG_H
 #define SILMA_DP_BOARD_PCB800869_MENU_CFG_H

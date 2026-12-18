@@ -52,6 +52,7 @@ indirect port FFF4/FFF5. Which addresses it reads and writes is set by two allow
 | Aspect setting | `C5 42 a` | a = 0 Full, 1 Keep aspect, 2 1:1, 3 Integer, 4 Integer square (`DBG_DISP_ASPECT_COUNT` = 5); higher values and safe mode: refused | DEBUG | svc/svc_disp.c `svc_disp_aspect_set()`: a new value plans a held picture again without a receiver re-lock (design:aspect, spec/video/aspect.md) |
 | Input range setting | `C5 4A m` | m = 0 Auto, 1 Limited, 2 Full (`DBG_RANGE_MAX` = 02); higher values and safe mode: refused | DEBUG | svc/svc_disp.c `svc_disp_range_set()`: Limited (or Auto with a limited source) expands 16-235 to 0-255 in the display path, Full turns the expansion off; written at once while the picture shows, else at the next show (design:range, spec/colour/range.tsv) |
 | D-dither setting | `C5 4B m` | m = 0 on (default), 1 off (`DBG_DITHER_MAX` = 01); higher values and safe mode: refused | DEBUG | svc/svc_disp.c `svc_disp_dither_set()`: off at once in any state (a steady display CRC for the proofs), on at once while the picture shows, else at the next show (design:dither, spec/colour/dither.tsv) |
+| eFuse dump | `C5 4C t a` | t = address type 0 / 1 (`DBG_EFUSE_TYPE1` = 01), a = start address (any); higher t and safe mode: refused; LAB and DP images refuse it | DEBUG (not LAB, not DP) | ip/edp/edp_efuse_dbg.c `edptx_efuse_dump()`: the efuse read of spec/seq/dptx_init.tsv steps 25-32 with t and a, 16 data bytes + status + sequence into `edptx_efuse_win`; never the program enable (spec/edp/efuse_dump.md, BL-159) |
 | OSD range value | `C5 0C r v` | r = menu row (title 0; picture page: Brightness 1, Contrast 2), v = value on its step grid (spec/menu/values.tsv); safe mode: refused | DEBUG | svc/svc_osd.c `svc_osd_value()` -> ip/osd `osd_page_value()`: writes only the map cells whose words differ between the shown and the new value (the cells of tools/osd_design.py value_change(), host test test_value_table); no tile upload. `err` = E_ORDER (0x22) before the page is built, E_ARG (0x1F) for a row without a value table or a value off the grid |
 | OSD value edit | `C5 0E r e` | r = menu row of a range item (picture page: Brightness 1), e = 00 list page (from either state), 01 value-edit state, 02 compact card of a picture item (USER Amendment 15: one-row card at the quick-card preset; 00 brings the full page back on the same row), higher refused by the INT1 handler (tests/host/test_int1_dbg.c); safe mode: refused | DEBUG | svc/svc_osd.c `svc_osd_edit()` -> ip/osd `osd_page_edit()`: plays the generated section list of the state change (tools/gen_osd_page.py edit_rows: the edit hint line's tiles into glyph slots of the list hint line, the changed map words, the changed windows) in bounded steps while shown; value changes work in both states. Page = tools/osd_design.py layout_pages(edit=True) of the board's key set. `err` = E_ORDER (0x22) before the page is built, during a change or with another row in edit, E_ARG (0x1F) for a row without an edit record |
 | OSD position preset | `C5 0F s` | s = 0..8 = top-left, top, top-right, left, centre, right, bottom-left, bottom, bottom-right (viewer frame; `DBG_OSD_PLACE_MAX` = 08); higher values and safe mode: refused | DEBUG | svc/svc_osd.c `svc_osd_place()` -> ip/osd `osd_page_move()`: a placed page moves at once, only the position registers are written (the place record of the page's directory, spec/osd/STYLE.md "Position"); otherwise the next build uses it. The quick card keeps its own preset (style.tsv quick_position) unless quick_with_menu. Byte 7 of `osd_svc` = preset. No flash write |
@@ -64,7 +65,7 @@ indirect port FFF4/FFF5. Which addresses it reads and writes is set by two allow
 | backlight duty | `C5 13 d` | none | DEBUG, not LAB | backlight duty d = 1-100 per cent (`backlight.md`); 100 = steady on, the value after every boot; taken in every panel state, in force while LIT |
 | backlight PWM frequency | `C5 14 hi lo` | none | DEBUG, not LAB | 1000-2400 Hz in steps of 1 Hz (`backlight.md`); 1815 after every boot |
 | backlight pulse limits | `C5 15 on off` | none | DEBUG, not LAB | shortest ON and OFF time in us, each 20-255 (`backlight.md`); 75 and 41 after every boot |
-| colour stage proof | `C5 49 o v` | none | DEBUG (not LAB, not DP) | design:colour "Proofs": o = 00 every colour stage off, 01 identity gamma table, 02 inverting table (all channels), 03 inverting table on the one channel v (R = 0, G = 1, B = 2), the others identity, 04 gain code v x 16 on all channels, 05 offset code v x 4 on all channels, 06 a gamma table load form under test, 07 the display background forced over the shown picture (v = 1) or released (v = 0, OF-COLOUR-BGPOS; colour by `C5 10`); higher o refused by the INT1 handler; safe mode: refused. svc/svc_colour_dbg.c -> ip/colour; the bench reads the D CRC (expected values: computed from the picture with the stage applied) |
+| colour stage proof | `C5 49 o v` | none | DEBUG (not LAB, not DP) | design:colour "Proofs": o = 00 every colour stage off, 01 identity gamma table, 02 inverting table (all channels), 03 inverting table on the one channel v (R = 0, G = 1, B = 2), the others identity, 04 gain code v x 16 on all channels, 05 offset code v x 4 on all channels, 06 a gamma table load form under test, 07 the display background forced over the shown picture (v = 1) or released (v = 0, OF-COLOUR-BGPOS; colour by `C5 10`), 08 the computed tone-map curve v on all channels (0 PQ, 1 HLG: spec/colour/curves.tsv, design:hdr), 09 the input gamma stage of the PCM chain (OF-PCM-IGNODES): v = 0 off, 1 identity, 2 identity under other thresholds, 3 kink, 4 half-code table, 5 sixteenths table (OF-PCM-IGOUT), 6 eighth-code table, 7 latch end table, 8 half latch end table (OF-PCM-LATCH), 10 and higher the identity with node 1 stored as v (spec/colour/pipe.tsv ig_*), one table for all channels, then the stage on; the first 09 saves the control byte it finds in `colour_ig_found` (RAM peek: A5 then the byte); 0A the PCM part of the output gamma (OF-PCM-MODE, OF-PCM-LATCH): v = 0 / 1 the PCM mode bit clear / set, 2 / 3 the zero / ramp latch on all channels (the output gamma left on or off as found); higher o refused by the INT1 handler; safe mode: refused. svc/svc_colour_dbg.c -> ip/colour; the bench reads the D CRC (expected values: computed from the picture with the stage applied) |
 | LAB park | `C5 20 p` | none | LAB | M1a round 3, LAB builds only (`edp/lab.md`): p = 01 park the panel powered (LAB_PARK), 00 leave it (normal off, HELD_OFF), 02 go on with link configuration |
 | LAB AUX probe | `C5 21 k` | none | LAB | one native AUX transaction from a fixed menu of four, raw evidence in the LAB block D8C0-D8FF; only in LAB_PARK |
 | LAB CMU restart | `C5 22 v` | none | LAB | restart the CMU lock poll in one of five variants (v 3 reads only); v 0-2 and 4 only with panel VCC off (HELD_OFF or FAULT, with GA_UP = 1); the watchdog ends off and the next bring-up reprograms the CMU |
@@ -114,7 +115,7 @@ the linker XRAM window, specified scaler pages) and that the tables in the image
 | range | what |
 |---|---|
 | P01, P06, P10 (XDATA 0100-01FF, 0600-06FF, 1000-10FF) | the scaler pages M0 itself uses (M2PLL, oscillator trim, pin functions) |
-| D700-DFFF | no-init records, status block, EDID staging buffer |
+| D700-DFFF | no-init records, status block, M3 state block D900-D9FF |
 | E800-FCFF | SDCC linker XRAM |
 | FD00-FFFF | MCU registers, minus the reads with side effects (data and buffer ports, flash and scaler access ports, and FF81-FF82 / FFF6-FFFB until their read effect is known) |
 
@@ -150,13 +151,13 @@ All multi-byte fields are big-endian (most significant byte at the lowest addres
 | 0x0C | 4 | build id (same value as in the boot record) |
 | 0x10 | 1 | build flags: bit 0 DEBUG, bit 1 RUN clock enabled at build time, bit 2 LAB (`SILMA_LAB=1`, M1a round 3; never set in a release image) |
 | 0x11 | 1 | clock profile now: 0 XTAL, 1 RUN |
-| 0x12 | 1 | errors: bit 0 EDID read-back mismatch, bit 1 IOSC trim timeout, bit 2 M2PLL abnormal, bit 3 stack canary reached |
+| 0x12 | 1 | errors: bit 0 EDID read-back mismatch, bit 1 IOSC trim timeout, bit 2 M2PLL abnormal, bit 3 stack canary reached (the top 8 bytes 0xE0-0xE7 of the stack area) |
 | 0x13 | 1 | boot_count (copy of the boot record) |
 | 0x14 | 1 | reset cause (copy) |
 | 0x15 | 1 | LED state: 0 BOOT, 1 HOLD-OFF, 2 RUN, 3 SAFE |
 | 0x16 | 2 | longest handler run, ms |
 | 0x18 | 2 | longest main loop pass, ms |
-| 0x1A | 1 | stack high-water: highest IRAM address that no longer holds 0xA5 |
+| 0x1A | 1 | stack high-water: highest address of the stack area 0x80-0xE7 that no longer holds 0xA5 (0x7F: unused) |
 | 0x1B | 1 | reserved, 0 |
 | 0x1C | 2 | age of the main-loop check-in at the last tick, ms |
 | 0x1E | 2 | ticks with the kick withheld |
@@ -188,8 +189,8 @@ The Timer1 handler writes 0x38-0x3D and interrupts a burst read: read such a fie
 
 ## M1a blocks (XDATA D840-D8BF, cleared at boot)
 
-M1a status block D840-D89F and AUX request block D8A0-D8BF: layout in `edp/debug_panel.md`. RAM scratch for poke tests: D8C0-D8FF and DA00-DFFF (D900-D9FF is the EDID
-staging buffer). LAB builds use D8C0-D8FF for the LAB block (`edp/lab.md`) and refuse pokes there (row PO.NO.LABBLK, `edp/debug_poke_allow_lab.tsv`);
+M1a status block D840-D89F and AUX request block D8A0-D8BF: layout in `edp/debug_panel.md`. RAM scratch for poke tests: D8C0-D8FF and DA00-DFFF (D900-D9FF is the M3 state
+block, no poke: row PO.NO.M3, `settings/README.md` "State block"). LAB builds use D8C0-D8FF for the LAB block (`edp/lab.md`) and refuse pokes there (row PO.NO.LABBLK, `edp/debug_poke_allow_lab.tsv`);
 their scratch is DA00-DFFF only.
 
 ## Records in the no-init area (XDATA D700-D7FF, never cleared by crt0)

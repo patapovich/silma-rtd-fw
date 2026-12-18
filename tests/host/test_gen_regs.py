@@ -68,12 +68,26 @@ OLD = {('sfr', 'SP', 0x81), ('sfr', 'DPL', 0x82), ('sfr', 'DPH', 0x83), ('sfr', 
        # never written (spec/never_write.tsv CORE.WRS): declared so that the gate sees a write by its name (BL-145)
        ('sfr', 'SPC_FNC', 0x8F)}
 import re
-got = set()
+got, core, dump, in_core = set(), set(), [], False
 for ln in open(os.path.join(ROOT, 'chip', 'rl6492', 'sfr.h')):
+    if ln.startswith('#ifdef SILMA_SFR_CORE_TEST'):
+        in_core = True
+    elif ln.startswith('#endif /* SILMA_SFR_CORE_TEST */'):
+        in_core = False
     m = re.match(r'^__(sfr|sbit) __at\((0x[0-9A-F]+)\) (\w+);', ln)
     if m:
-        got.add((m.group(1), m.group(3), int(m.group(2), 16)))
+        if not m.group(3).startswith('CT_SFR_'):
+            (core if in_core else got).add((m.group(1), m.group(3), int(m.group(2), 16)))
+    d = re.match(r'^\tSFR_DUMP_DST\[0x[0-9A-F]{2}\] = CT_SFR_([0-9A-F]{2});', ln)
+    if d and in_core:
+        dump.append(int(d.group(1), 16))
 check(got == OLD, 'sfr.h declarations = the hand-written ones (missing %s, extra %s)' % (OLD - got, got - OLD))
+# 2b. the DEBUG core test part (spec/core_test.md): the SFR rows without a decl, and one read per direct address
+CORE = {('sfr', n, a) for n, a in (('DPL1', 0x84), ('DPH1', 0x85), ('P1', 0x90), ('MPAGE', 0x92), ('SCON0', 0x98),
+                                   ('SBUF0', 0x99), ('P2', 0xA0), ('SCON1', 0xC0), ('SBUF1', 0xC1), ('TA', 0xC7),
+                                   ('EICON', 0xD8))}
+check(core == CORE, 'sfr.h core test declarations (missing %s, extra %s)' % (CORE - core, core - CORE))
+check(dump == list(range(0x80, 0x100)), 'sfr.h core test dump reads 0x80-0xFF once each, in order')
 
 # 3. a made-up table
 with tempfile.TemporaryDirectory() as d:

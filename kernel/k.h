@@ -20,12 +20,14 @@
 #define SVC_CLK    2u
 #define SVC_DBG    3u
 #define SVC_STATUS 4u
-#define SVC_PANEL  5u /* M1a: display group A, eDP panel (svc/svc_panel.c) */
-#define SVC_HDMI   6u /* M1b: HDMI receiver (svc/svc_hdmi.c) */
-#define SVC_DISP   7u /* M1b: display path (svc/svc_disp.c) */
-#define SVC_OSD    8u /* M3: on-screen display (svc/svc_osd.c) */
-#define SVC_KEYS   9u /* M3: key reading (svc/svc_keys.c) */
-#define SVC_COUNT  10u
+#define SVC_PANEL  5u  /* M1a: display group A, eDP panel (svc/svc_panel.c) */
+#define SVC_HDMI   6u  /* M1b: HDMI receiver (svc/svc_hdmi.c) */
+#define SVC_DISP   7u  /* M1b: display path (svc/svc_disp.c) */
+#define SVC_OSD    8u  /* M3: on-screen display (svc/svc_osd.c) */
+#define SVC_KEYS   9u  /* M3: key reading (svc/svc_keys.c) */
+#define SVC_SET    10u /* M3: settings store and log (svc/svc_set.c) */
+#define SVC_DDCCI  11u /* M3: DDC/CI by turns with 0x35 on slave 0 (svc/svc_ddcci.c) */
+#define SVC_COUNT  12u
 #define SVC_KERNEL 0xFFu /* k_cur_svc while no service runs */
 
 /* ---- events: bit numbers 0..7 per service */
@@ -106,11 +108,13 @@
 #define EV_OSD_STEP 4u /* the next font upload step in the next pass */
 /* posted by SVC_DISP when a planned picture goes on (new lock or mode): the signal-info card */
 #define EV_OSD_SIGNAL 5u
-/*
- * TMR_OSD_FADE: the next level step of a page fade (USER Amendment 17); 7, not 6: 6 stays free
- * for the settings store's EV_OSD_VALUES (M3)
- */
+/* posted by SVC_SET: a value of the store changed from another side or was loaded (OSD shows it) */
+#define EV_OSD_VALUES 6u
+/* TMR_OSD_FADE: the next level step of a page fade (USER Amendment 17) */
 #define EV_OSD_FADE 7u
+/* SVC_SET: the next step of a load, save or tidy in the next pass */
+#define EV_SET_STEP 2u
+/* SVC_DDCCI: EV_TIMER = the share tick and the CI poll (spec/ddcci/README.md) */
 /* 16 event bits per service (M1b: the panel service needs more than 8; sched.c) */
 #define EV_BITS 16u
 STATIC_ASSERT(EV_DISP_SHOW < EV_BITS, "an event bit number is above the pending mask width");
@@ -139,11 +143,13 @@ STATIC_ASSERT(EV_PNL_WAKE < EV_BITS, "an event bit number is above the pending m
 #define TMR_OSD         11u /* SVC_OSD: the engine start wait; in READY the quick card auto-hide */
 #define TMR_KEYS        12u /* SVC_KEYS: the key sample period (KEY_DEBOUNCE_PERIOD_MS) */
 #define TMR_OSD_FADE    13u /* SVC_OSD (event EV_OSD_FADE): the level steps of a page fade */
+#define TMR_SET         14u /* SVC_SET: save debounce (SL.DEBOUNCE), retries of a save */
+#define TMR_DDCCI       15u /* SVC_DDCCI: the slave poll period */
 #if defined(SILMA_LAB) && SILMA_LAB
-#define TMR_PNL_LAB 14u /* SVC_PANEL (event EV_CMD): the running LAB command (spec/edp/lab.md) */
-#define TMR_COUNT   15u
+#define TMR_PNL_LAB 16u /* SVC_PANEL (event EV_CMD): the running LAB command (spec/edp/lab.md) */
+#define TMR_COUNT   17u
 #else
-#define TMR_COUNT 14u
+#define TMR_COUNT 16u
 #endif
 
 /**

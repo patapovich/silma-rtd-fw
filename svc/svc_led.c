@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
-/* LED service: M0 and M2 LED states (spec/board/pcb800869.md, "M0 states", "M2 states"). */
+/*
+ * LED service: M0 and M2 LED states (spec/board/pcb800869.md, "M0 states", "M2 states"), M3: the
+ * LED settings of the settings store (spec/settings/values.tsv led_active / led_save).
+ */
 #include "hal/gpio.h"
 #include "kernel/k.h"
 #include "kernel/kshared.h"
@@ -9,7 +12,9 @@
 
 /*
  * the LED settings in the order of the choices of spec/osd/menu.tsv page "led" (the firmware menu's
- * MENU_VAL_LED_*); EV_START sets the build default (ON, STEADY), svc_led_values() a menu change
+ * MENU_VAL_LED_*) = the values of spec/settings/values.tsv led_active / led_save
+ * (tests/host/test_svc_led.c checks the ranges and defaults); EV_START sets the build default
+ * (ON, STEADY), svc_led_values() a menu change or the store's load
  */
 enum led_act {
 	LED_ACT_ON,
@@ -32,8 +37,8 @@ enum led_ps {
 static struct {
 	uint8_t state; /* LED_ST_* shown */
 	uint8_t blink; /* SAFE / breathing: LED1 phase */
-	uint8_t act;   /* setting "Active" (enum led_act, menu default On; RAM only) */
-	uint8_t ps;    /* setting "Power save" (enum led_ps, menu default Steady) */
+	uint8_t act;   /* setting "Active" (enum led_act; store value led_active) */
+	uint8_t ps;    /* setting "Power save" (enum led_ps; store value led_save) */
 } XDATA led_svc;
 
 static void led_show(uint8_t s)
@@ -85,8 +90,10 @@ void svc_led_run(uint8_t ev)
 	case EV_START:
 		/*
 		 * power save shows LED1 steady as the factory firmware does
-		 * (reference read: steady red from 0.35 s, no blink); Breathing
-		 * stays a menu choice until the settings log keeps the user value
+		 * (reference read: steady red from 0.35 s, no blink). The
+		 * store's EV_START (posted after this one) hands over the saved values with
+		 * svc_led_values() before any EV_LED_SAVE / EV_LED_ACTIVE (those wait for a
+		 * signal result); safe mode starts no store and keeps these
 		 */
 		led_svc.act = LED_ACT_ON;
 		led_svc.ps = LED_PS_STEADY;

@@ -4,7 +4,7 @@
  * LAB build only (design:lab-sweep, design:cdr-learning): the receiver-service side of the CDR / EQ
  * sweep commands C5 30 / 33 / 34 / 35 / 38 / 39 / 3A / 3C and the TMDS CRC-48 command C5 3D that
  * the INT1 handler checked and posted (EV_LAB, k_lab_req). LAB builds link svc/svc_hdmi_lab.c (code
- * bank 1) and svc/svc_hdmi_tcrc_lab.c (main area), and the receiver event ring of
+ * bank 1) and svc/svc_hdmi_tcrc_lab.c (HICODE), and the receiver event ring of
  * svc/svc_hdmi_ring_lab.c (bank 5, spec/video/lab_ring.tsv); the other builds get the
  * constant stubs below, so the receiver service has no #if in its function bodies.
  */
@@ -37,7 +37,7 @@ bool svc_hdmi_lab_l1_due(void) BANKED;
 extern uint8_t XDATA rx_lab_lq_host;
 #define SVC_HDMI_LAB_LQ_HOST    (rx_lab_lq_host != 0u)
 #define SVC_HDMI_LAB_RANGE_DROP lab_hw_range_drop
-/* C5 3D, the TMDS CRC-48 (svc/svc_hdmi_tcrc_lab.c, main area: no bank call) */
+/* C5 3D, the TMDS CRC-48 (svc/svc_hdmi_tcrc_lab.c, HICODE: no bank call, no bank caller) */
 void svc_hdmi_tcrc_init(void);
 void svc_hdmi_tcrc_cmd(bool locked);
 void svc_hdmi_tcrc_tick(void);

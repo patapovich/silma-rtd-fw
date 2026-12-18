@@ -31,6 +31,19 @@
 
 /* C5 49 (colour stage proof): DEBUG images but LAB and DP (their main area / bank 4 has no room) */
 #define INT1_COLOUR_IMAGE (!INT1_LAB_IMAGE && !SILMA_DP)
+/* C5 41 (8051 core test, spec/core_test.md): DEBUG images but LAB (main area) and DP (XDATA) */
+#define INT1_CORE_IMAGE (!INT1_LAB_IMAGE && !SILMA_DP)
+
+/*
+ * the eFuse dump C5 4C (BL-159): DEBUG builds; LAB builds not (their main area is full), DP builds
+ * not (their XDATA is full: the 18-byte result window does not fit)
+ */
+#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+#include "kernel/int1_efuse.h"
+#else
+#define int1_efuse_test(b) ((void)(b), false)
+#define int1_efuse_post(b) ((void)(b), false)
+#endif
 
 #if SILMA_BL_PWM
 #include "kernel/dbg_cmd.h"

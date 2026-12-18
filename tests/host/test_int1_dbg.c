@@ -275,6 +275,63 @@ static void test_input_sel(void)
 #endif
 }
 
+/*
+ * C5 4C t a (eFuse dump, BL-159): both address types with any start address pass and reach the
+ * debug service; a higher type, a short command, safe mode and a waiting command are refused; a
+ * DP image has no eFuse dump (no XDATA room): every form refused
+ */
+static void test_efuse_dump(void)
+{
+	EXPECT(c5(DBG_CMD_EFUSE_DUMP, DBG_EFUSE_TYPE1, 0x1Au, DBG_CMD_EFUSE_DUMP_NARGS) ==
+		       !SILMA_DP,
+	       "%s", "C5 4C 01 1A accepted (refused in DP images)");
+	EXPECT(c5(DBG_CMD_EFUSE_DUMP, DBG_EFUSE_TYPE0, 0xF0u, DBG_CMD_EFUSE_DUMP_NARGS) ==
+		       !SILMA_DP,
+	       "%s", "C5 4C 00 F0 accepted (refused in DP images)");
+	EXPECT(!c5(DBG_CMD_EFUSE_DUMP, DBG_EFUSE_TYPE1 + 1u, 0u, DBG_CMD_EFUSE_DUMP_NARGS), "%s",
+	       "C5 4C 02 refused");
+	EXPECT(!c5(DBG_CMD_EFUSE_DUMP, DBG_EFUSE_TYPE1, 0u, 2u), "%s",
+	       "C5 4C without the address refused");
+	EXPECT(!c5(DBG_CMD_EFUSE_DUMP, DBG_EFUSE_TYPE1, 0u, 1u), "%s",
+	       "C5 4C without arguments refused");
+	k_safe = true;
+	EXPECT(!c5(DBG_CMD_EFUSE_DUMP, DBG_EFUSE_TYPE1, 0u, DBG_CMD_EFUSE_DUMP_NARGS), "%s",
+	       "C5 4C in safe mode refused");
+	k_safe = false;
+	k_dbg_hold = true;
+	EXPECT(!c5(DBG_CMD_EFUSE_DUMP, DBG_EFUSE_TYPE1, 0u, DBG_CMD_EFUSE_DUMP_NARGS) &&
+		       k_pnl_req == 0u,
+	       "%s", "C5 4C under 80 01 refused");
+	k_dbg_hold = false;
+}
+
+/*
+ * C5 41 t a (8051 core test, BL-145): every t from 1 to CORE_T_MAX with any a up to CORE_A_MAX
+ * reaches the debug service (main checks the test's own range); t = 0, t = 9 (stop mode), a
+ * higher a, the one-byte and two-byte forms and safe mode are refused; a DP image has no core
+ * test (no XDATA room): every form refused
+ */
+static void test_core_test(void)
+{
+	uint8_t t;
+
+	for (t = 1u; t <= DBG_CORE_T_MAX; t++)
+		EXPECT(c5(DBG_CMD_CORE_TEST, t, DBG_CORE_A_MAX, DBG_CMD_CORE_TEST_NARGS) ==
+			       !SILMA_DP,
+		       "C5 41 %02X 0C accepted (refused in DP images)", t);
+	EXPECT(!c5(DBG_CMD_CORE_TEST, 0u, 0u, DBG_CMD_CORE_TEST_NARGS), "%s", "C5 41 00 refused");
+	EXPECT(!c5(DBG_CMD_CORE_TEST, DBG_CORE_T_MAX + 1u, 0u, DBG_CMD_CORE_TEST_NARGS), "%s",
+	       "C5 41 09 (stop mode) refused");
+	EXPECT(!c5(DBG_CMD_CORE_TEST, 1u, DBG_CORE_A_MAX + 1u, DBG_CMD_CORE_TEST_NARGS), "%s",
+	       "C5 41 01 0D refused");
+	EXPECT(!c5(DBG_CMD_CORE_TEST, 1u, 0u, 2u), "%s", "C5 41 without a refused");
+	EXPECT(!c5(DBG_CMD_CORE_TEST, 0u, 0u, 1u), "%s", "C5 41 without arguments refused");
+	k_safe = true;
+	EXPECT(!c5(DBG_CMD_CORE_TEST, 1u, 0u, DBG_CMD_CORE_TEST_NARGS), "%s",
+	       "C5 41 in safe mode refused");
+	k_safe = false;
+}
+
 int main(void)
 {
 	test_menu_key();
@@ -283,5 +340,7 @@ int main(void)
 	test_osd_pokes();
 	test_input_sel();
 	test_colour();
+	test_efuse_dump();
+	test_core_test();
 	return expect_summary(SILMA_DP ? "test_int1_dbg_dp" : "test_int1_dbg");
 }

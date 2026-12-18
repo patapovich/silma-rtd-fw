@@ -67,7 +67,7 @@ the brightness belongs in the bench rest image (silma_home, a release build).
   below 100 %.
 - Map (until the perceptual curve of BLD.CURVE, BL-109): duty = brightness, 0 % gives the lowest duty (1 %, then the
   ON limit: 13.6 % at 1815 Hz), not off. Values below 13.6 % and from 92.5 to 99 % give the same light at the default
-  limits; the band map of the curve stage removes those dead steps (m3fin-2026-12-15/NOTE-brightness-map.md).
+  limits; the band map of the curve stage removes those dead steps.
 - DDC/CI VCP 0x10 and the settings store (M3, BLD.DDC) end at the same svc_bl_brightness().
 
 What the timers and priorities did before it:
@@ -179,11 +179,11 @@ The final handler on the board, HDMI 2048x1536 at 30 Hz shown, 7 s per row:
 - The start of a pulse is not exact: it moves by the delay of the interrupt, about 3 to 25 us. The length of the pulse and
   the frequency do not change by it.
 
-Emulator ((emu2):BLPWM), same picture, the debug slave read without a pause: pulses 0.2 us shorter to 1.1 us longer
+Emulator, same picture, the debug slave read without a pause: pulses 0.2 us shorter to 1.1 us longer
 than set at 1200, 1800, 1815 and 2400 Hz and six duties, also with random extra delays of 0 to 12 us at every interrupt;
 shortest ON 75.3 us, shortest OFF 41.8 us. With limits of 20 us the pulse is 20.4 to 20.5 us.
 
-What the PWM holds back at 1815 Hz ((emu2):BLPWM): INT0, INT1 and the tick by at most one run of the handler, 46 us,
+What the PWM holds back at 1815 Hz: INT0, INT1 and the tick by at most one run of the handler, 46 us,
 80 us for a pulse made in one run. The longest INT1 handler grows from 0.40 to 0.42 ms (0.45 ms with a pulse made in
 one run), well below the 1 ms of a tick: no tick was lost in 10 s. On the board a run takes longer by its fetch time.
 

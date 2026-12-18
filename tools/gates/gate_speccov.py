@@ -5,7 +5,8 @@
 
 Clean-room rule: code is written from spec/ only. Every register the firmware names or touches must be a row of
 the spec's register table (spec/chip/rl6492/regs.tsv, every row whatever its use column says):
-  SFR    every '__sfr __at(0xNN)' / '__sbit __at(0xNN)' of the SFR header is a page SFR row (the 8051 core
+  SFR    every '__sfr __at(0xNN)' / '__sbit __at(0xNN)' of the SFR header but the core test dump names
+         CT_SFR_<NN> is a page SFR row (the 8051 core
          registers ACC and B need no row)
   ASM    every constant-address MOVX in register space (scaler pages 0x0000-0xD6FF, MCU registers
          0xFD00-0xFFFF) of the generated code is a spec address
@@ -18,6 +19,7 @@ import asmscan
 import seqsites
 
 CORE_SFR = {0xE0, 0xF0, 0x82, 0x83}     # ACC, B, DPL, DPH
+CORE_DUMP_PREFIX = 'CT_SFR_'            # sfr.h names of the core test dump (tools/gen_regs.py)
 
 
 def spec_addrs(spec, chip='rl6492'):
@@ -46,7 +48,9 @@ def main():
             n_sfr += 1
             v = int(m.group(2), 16)
             byte = v if m.group(1) == 'sfr' else (v & 0xF8)
-            if byte not in sfr and byte not in CORE_SFR:
+            # CT_SFR_<NN>: the DEBUG core test dump reads every direct address once (spec/core_test.md test 1,
+            # generated, read only): those names need no row
+            if byte not in sfr and byte not in CORE_SFR and not m.group(3).startswith(CORE_DUMP_PREFIX):
                 errs.append('SFR   %s:%d %s 0x%02X is not an SFR row of spec/chip/rl6492/regs.tsv' % (sfrh, no, m.group(3), byte))
     syms = asmscan.load_noi(noi)
     rst = asmscan.load_rst_syms(asm_dir)

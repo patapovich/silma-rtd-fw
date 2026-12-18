@@ -5,8 +5,9 @@
  * TMDS CRC-48 command C5 3D t. INT1 has checked t and that no LAB request is pending
  * (kernel/int1_lab.h); here the main loop starts the receiver MAC's CRC while the receiver is
  * locked, polls its done flag once per pass of the locked look, copies the result into the export
- * block DB40-DB4F and stops the CRC. The firmware takes no decision from the block. Main area
- * (not banked): LAB bank 1 is full (Makefile), and every bank calls the main area.
+ * block DB40-DB4F and stops the CRC. The firmware takes no decision from the block. HICODE (not
+ * banked; Makefile LAB_HICODE_SRCS, moved out of the main area 2026-12-17): its callers are the
+ * receiver service (HICODE) and svc_lab (main area); no bank code may call it.
  */
 #include "ip/hdmi_rx/tmds_crc.h"
 #include "kernel/dbg_cmd.h"

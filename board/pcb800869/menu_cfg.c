@@ -7,7 +7,7 @@
  *
  * Only what the OSD page stream can draw (spec/keys/README.md "Menu in the firmware"): no page
  * program for the list of pages: the menu is the page picture alone, rows the OSD cannot show
- * selected are disabled.
+ * selected (no select record) are disabled.
  */
 #include "board/pcb800869/menu_cfg.h"
 #include "ip/osd/osd_tiles.h"
@@ -41,7 +41,7 @@ static const struct menu_row CODE mr_picture[] = {
 	  .disabled = true,
 	  .pic_item = true },
 	/* Orientation */
-	{ .kind = MENU_ROW_ENUM, .slot = 4u, .max = 3u, .step = 1u, .disabled = true },
+	{ .kind = MENU_ROW_ENUM, .slot = 4u, .max = 3u, .step = 1u, .disabled = false },
 	/* Power saving */
 	{ .kind = MENU_ROW_ENUM, .slot = 5u, .max = 1u, .step = 1u, .disabled = true },
 };

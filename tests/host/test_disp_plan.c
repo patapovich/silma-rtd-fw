@@ -120,6 +120,8 @@ static void test_plan(void)
 	       "N30 reference plan");
 	EXPECT_EQ(plan.dclk_hz, 102341007UL);
 	EXPECT_EQ(plan.dv_total, 1545u);
+	/* no V shift before disp_sync_delay(): the arena keeps nothing */
+	EXPECT_EQ(plan.dv_shift, 0u);
 	EXPECT_EQ(plan.fr_dv_setup, 1546u);
 	EXPECT_EQ(plan.wd_dv_total, 1610u);
 	EXPECT_EQ(plan.fr_dv_active, 1611u);
@@ -310,6 +312,7 @@ static void test_plan_scaled(void)
 	EXPECT(disp_plan_scaled(&t, &w, &panel_geom, &dec, &plan) == E_OK, "720p plan");
 	EXPECT_EQ(plan.width, dec.cap_w);
 	EXPECT_EQ(plan.height, dec.cap_h);
+	EXPECT_EQ(plan.dv_shift, 0u);
 	EXPECT_EQ(plan.win_w, dec.win_w);
 	EXPECT_EQ(plan.win_h, dec.win_h);
 	EXPECT_EQ(plan.disp_h_start, panel_geom.h_start + dec.win_x);

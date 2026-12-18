@@ -8,9 +8,20 @@
  * address word a is stored at slot 2a and the pointer goes on from 2a + 1; the pointer wraps after
  * the last slot; a word is stored when the next word completes, so the last word before the port
  * closes is lost. The gain / offset coefficient port: the index steps up by one per data byte.
- * Checks the nodes each verb leaves in the table, the control bits, the refusals, and that the two
+ * Checks the nodes each verb leaves in the table, the control bits, the refusals, that the two
  * computed proof tables are exact in the eight high bits of an 8-bit component (design:colour
- * "Proofs").
+ * "Proofs"), and that the tone-map curves (design:hdr) are loaded with the node values the
+ * generator computes (tests/host/colour_curve_vectors.h: spot nodes and a hash of all nodes).
+ * The input gamma port (OF-PCM-IGNODES): opening the port puts its pointer on the first byte; the
+ * streams of the four input gamma proof tables and their thresholds must equal the bytes of the
+ * independent desk model (tests/host/colour_ig_vectors.h), and the identity tables must give
+ * output = input for every 8-bit code under the desk reading of the node layout; the dial load
+ * changes node 1 only. The latch of the PCM form (OF-PCM-LATCH): words of two bytes, high byte
+ * first, to the latch while the control byte selects it, stored as they come (the vendor load has
+ * no pad word); the PCM mode bit (OF-PCM-MODE); the input gamma to output gamma hand-over of the
+ * spec rows separates its two readings with the fine2 table; the latch layout of the
+ * spec rows gives every readout of the ramp latch under the bypass, fine2 and dial
+ * tables.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -21,9 +32,13 @@ volatile uint8_t *host_reg8(uint16_t a);
 #define REG8(a) (*host_reg8((uint16_t)(a)))
 
 #include "ip/colour/colour.c"
+#include "ip/colour/colour_curves.c"
+#include "tests/host/colour_curve_vectors.h"
+#include "tests/host/colour_ig_vectors.h"
 #include "tests/host/expect.h"
 
-#define CHECK(c) EXPECT(c, "%s", #c)
+#define CHECK(c)      EXPECT(c, "%s", #c)
+#define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
 
 #define CHANNELS    3u
 #define TABLE_BYTES (COLOUR_GAMMA_NODES * COLOUR_GAMMA_NODE_BYTES + COLOUR_GAMMA_PAD_BYTES)
@@ -53,6 +68,19 @@ static uint8_t hi_byte;
 static bool pend; /* a complete word not stored yet */
 static uint16_t pend_slot, pend_word;
 static uint8_t pend_ch;
+#define IG_STREAM 256u
+static uint8_t ig_mem[IG_STREAM]; /* the input gamma stream since the port opened */
+static unsigned int ig_ptr;
+static unsigned int ig_opens;
+static unsigned int ig_outside; /* input gamma data or threshold writes with the port closed */
+static uint8_t ig_byte;
+static bool ig_dirty;
+static uint8_t ig_ctrl_last;
+static uint8_t ig_gate_at_on; /* the clock gate register when the stage turned on last */
+static bool thr_dirty;
+#define LATCH_SLOTS 96u
+static uint16_t latch[CHANNELS][LATCH_SLOTS];
+static unsigned int latch_ptr; /* the latch word of the next word */
 
 static void model_reset(void)
 {
@@ -76,6 +104,21 @@ static void model_reset(void)
 	ptr = 0u;
 	hi_seen = false;
 	pend = false;
+	memset(ig_mem, 0xA5, sizeof(ig_mem));
+	ig_ptr = 0u;
+	ig_opens = 0u;
+	ig_outside = 0u;
+	ig_dirty = false;
+	thr_dirty = false;
+	ig_gate_at_on = 0u;
+	for (c = 0u; c < CHANNELS; c++)
+		for (k = 0u; k < LATCH_SLOTS; k++)
+			latch[c][k] = UNWRITTEN;
+	latch_ptr = 0u;
+	/* the reset value 0x20 */
+	reg_mem[COLOR_IG_CTRL_REG] = COLOR_IG_CTRL_PCM_MODE_MASK;
+	ig_ctrl_last = reg_mem[COLOR_IG_CTRL_REG];
+	reg_mem[P01_C7_REG] = 0u;
 }
 
 static void store(uint8_t ch, uint16_t k, uint16_t w)
@@ -110,6 +153,7 @@ static void ctrl_changed(uint8_t c)
 	if ((is_open && !was_open) || (is_open && other)) {
 		open_ctrl = c;
 		addr_bytes = 0u;
+		latch_ptr = 0u;
 	}
 	if ((is_open && !was_open) || !is_open || other) {
 		pend = false; /* the last word before a close is lost */
@@ -117,6 +161,23 @@ static void ctrl_changed(uint8_t c)
 		ptr = 0u;
 	}
 	ctrl_last = c;
+}
+
+/* a data byte while the latch is selected: a word is stored once its low byte is in */
+static void latch_taken(uint8_t ch)
+{
+	uint8_t c;
+
+	if (!hi_seen) {
+		hi_seen = true;
+		hi_byte = data_byte;
+		return;
+	}
+	hi_seen = false;
+	for (c = 0u; c < CHANNELS; c++)
+		if ((ch == COLOUR_ALL || ch == c) && latch_ptr < LATCH_SLOTS)
+			latch[c][latch_ptr] = (uint16_t)((hi_byte << BYTE_BITS) | data_byte);
+	latch_ptr++;
 }
 
 /* the byte written to the data port at the last access */
@@ -129,6 +190,10 @@ static void data_taken(void)
 	if (!(c & COLOR_GAMMA_CTRL_GAMMA_ACCESS_PORT_MASK) ||
 	    (c & COLOR_GAMMA_CTRL_GAMMA_ENABLE_MASK)) {
 		outside++;
+		return;
+	}
+	if (c & COLOR_GAMMA_CTRL_GAMMA_SRAM_LATCH_SEL_MASK) {
+		latch_taken(ch);
 		return;
 	}
 	if (!(c & COLOR_GAMMA_CTRL_GAMMA_PORT_ADD_ENABLE_MASK))
@@ -147,12 +212,47 @@ static void data_taken(void)
 	word(ch, w);
 }
 
+/* the input gamma port: the byte written at the last access, the threshold ports, the opening */
+static void ig_access(void)
+{
+	uint8_t c = reg_mem[COLOR_IG_CTRL_REG];
+	bool open = (c & COLOR_IG_CTRL_IG_ACCESS_PORT_MASK) && !(c & COLOR_IG_CTRL_IG_ENABLE_MASK);
+
+	if (ig_dirty) {
+		ig_dirty = false;
+		if (open && ig_ptr < IG_STREAM)
+			ig_mem[ig_ptr++] = ig_byte;
+		else
+			ig_outside++;
+	}
+	if (thr_dirty) {
+		thr_dirty = false;
+		if (!open)
+			ig_outside++;
+	}
+	if ((c & COLOR_IG_CTRL_IG_ENABLE_MASK) && !(ig_ctrl_last & COLOR_IG_CTRL_IG_ENABLE_MASK))
+		ig_gate_at_on = reg_mem[P01_C7_REG];
+	if ((c & COLOR_IG_CTRL_IG_ACCESS_PORT_MASK) &&
+	    !(ig_ctrl_last & COLOR_IG_CTRL_IG_ACCESS_PORT_MASK)) {
+		ig_ptr = 0u;
+		ig_opens++;
+	}
+	ig_ctrl_last = c;
+}
+
 volatile uint8_t *host_reg8(uint16_t a)
 {
 	if (data_dirty) {
 		data_dirty = false;
 		data_taken();
 	}
+	ig_access();
+	if (a == COLOR_IG_DATA_REG) {
+		ig_dirty = true;
+		return &ig_byte;
+	}
+	if (a == COLOR_IG_LO_R_REG || a == COLOR_IG_HI_R_REG)
+		thr_dirty = true;
 	if (reg_mem[COLOR_GAMMA_CTRL_REG] != ctrl_last)
 		ctrl_changed(reg_mem[COLOR_GAMMA_CTRL_REG]);
 	if (a == COLOR_GAMMA_DATA_REG) {
@@ -351,6 +451,515 @@ static void test_probe_forms(void)
 			    REG_VPUT(COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL, COLOUR_ALL)));
 }
 
+/* FNV-1a 32 over the nodes of one channel, two bytes each, low byte first (as the generator) */
+static uint32_t nodes_fnv(uint8_t ch)
+{
+	uint32_t h = 0x811C9DC5u;
+	uint16_t k;
+
+	for (k = 0u; k < COLOUR_GAMMA_NODES; k++) {
+		h = (h ^ (node_at(ch, k) & 0xFFu)) * 0x01000193u;
+		h = (h ^ (uint32_t)(node_at(ch, k) >> BYTE_BITS)) * 0x01000193u;
+	}
+	return h;
+}
+
+static void test_curves(void)
+{
+	uint8_t c, ch;
+	uint16_t i, k;
+
+	CHECK(COLOUR_CURVE_KNOTS == 257u);
+	for (c = 0u; c < COLOUR_CURVES; c++) {
+		model_reset();
+		reg_mem[COLOR_GAMMA_CTRL_REG] = COLOR_GAMMA_CTRL_GAMMA_ENABLE_ON;
+		CHECK(colour_gamma_curve(COLOUR_ALL, c) == 1u);
+		settle();
+		CHECK(outside == 0u && addr_bytes == 0u && gamma_bytes == TABLE_BYTES);
+		CHECK(!(reg_mem[COLOR_GAMMA_CTRL_REG] & COLOR_GAMMA_CTRL_GAMMA_ENABLE_MASK));
+		CHECK(!(reg_mem[COLOR_GAMMA_CTRL_REG] & COLOR_GAMMA_CTRL_GAMMA_ACCESS_PORT_MASK));
+		for (ch = 0u; ch < CHANNELS; ch++) {
+			for (i = 0u; i < CURVE_VEC_SPOTS; i++)
+				EXPECT(node_at(ch, curve_vec_k[i]) == curve_vec_node[c][i],
+				       "curve %u ch %u node %u: %u, generator %u", c, ch,
+				       curve_vec_k[i], node_at(ch, curve_vec_k[i]),
+				       curve_vec_node[c][i]);
+			EXPECT(nodes_fnv(ch) == curve_vec_fnv[c],
+			       "curve %u ch %u hash %08X, generator %08X", c, ch, nodes_fnv(ch),
+			       curve_vec_fnv[c]);
+			CHECK(slot[ch][COLOUR_GAMMA_NODES] == UNWRITTEN);
+		}
+		/* every node a 12-bit code times 4, rising, white at the identity's white */
+		for (k = 0u; k < COLOUR_GAMMA_NODES; k++) {
+			CHECK((node_at(COLOUR_RED, k) &
+			       ((1u << (COLOUR_GAMMA_OUT_BITS - COLOUR_GAMMA_IN_BITS)) - 1u)) ==
+			      0u);
+			CHECK(k == 0u || node_at(COLOUR_RED, k) >= node_at(COLOUR_RED, k - 1u));
+		}
+		CHECK(node_at(COLOUR_RED, 0u) == 0u);
+		CHECK(node_at(COLOUR_RED, COLOUR_GAMMA_INVERT_TOP) ==
+		      stored(COLOUR_TABLE_IDENTITY, COLOUR_GAMMA_INVERT_TOP));
+	}
+	/* one channel only; refusals */
+	model_reset();
+	CHECK(colour_gamma_curve(COLOUR_BLUE, COLOUR_CURVE_HLG) == 1u);
+	settle();
+	CHECK(nodes_fnv(COLOUR_BLUE) == curve_vec_fnv[COLOUR_CURVE_HLG]);
+	CHECK(slot[COLOUR_RED][0] == UNWRITTEN && slot[COLOUR_GREEN][0] == UNWRITTEN);
+	model_reset();
+	CHECK(colour_gamma_curve(COLOUR_ALL + 1u, COLOUR_CURVE_PQ) == 0u);
+	CHECK(colour_gamma_curve(COLOUR_RED, COLOUR_CURVES) == 0u);
+	settle();
+	CHECK(gamma_bytes == 0u && addr_bytes == 0u && outside == 0u);
+}
+
+/* a stored node value as the stage uses it (fine nodes lose 2 low bits) */
+static unsigned int ig_used(uint8_t t, unsigned int i, unsigned int *scale)
+{
+	unsigned int v = colour_ig_node(t, (uint8_t)i);
+
+	if (i <= colour_ig_lo(t)) {
+		*scale = COLOUR_IG_SCALE_FINE;
+		return v >> COLOUR_IG_FINE_UNUSED_BITS << COLOUR_IG_FINE_UNUSED_BITS;
+	}
+	*scale = (i <= colour_ig_hi(t)) ? COLOUR_IG_SCALE_MID : 1u;
+	return v;
+}
+
+/*
+ * the output of the stage for a 12-bit input x in 1 / 2^COLOUR_IG_OUT_FRAC_BITS codes as the bench
+ * reads it (interpolation on the common linear scale, rounded
+ * half up to the output's fraction bits; the end node at input COLOUR_IG_END_INPUT with its value
+ * as stored)
+ */
+static unsigned int ig_outq(uint8_t t, unsigned int x)
+{
+	unsigned int i = x / COLOUR_IG_GRID_STEP;
+	unsigned int f = x % COLOUR_IG_GRID_STEP;
+	unsigned int q = COLOUR_IG_GRID_STEP * COLOUR_IG_SCALE_FINE;
+	unsigned int a16, b16, s0, s1, n;
+
+	a16 = ig_used(t, i, &s0);
+	b16 = ig_used(t, i + 1u, &s1);
+	a16 = a16 * COLOUR_IG_SCALE_FINE / s0;
+	b16 = b16 * COLOUR_IG_SCALE_FINE / s1;
+	n = a16 * COLOUR_IG_GRID_STEP + (b16 - a16) * f;
+	return ((n << COLOUR_IG_OUT_FRAC_BITS) + q / 2u) / q;
+}
+
+/* the 12-bit output code of the stage for a 12-bit input x */
+static unsigned int ig_out(uint8_t t, unsigned int x)
+{
+	return ig_outq(t, x) >> COLOUR_IG_OUT_FRAC_BITS;
+}
+
+/* an 8-bit code's 12-bit input in output units (quarter codes) */
+#define Q8(v) ((v) * COLOUR_PIX8_SCALE << COLOUR_IG_OUT_FRAC_BITS)
+
+static void test_input_gamma(void)
+{
+	uint8_t t;
+	unsigned int i, v;
+	unsigned int table_bytes = (COLOUR_IG_NODES + COLOUR_IG_PAD_NODES) / COLOUR_IG_PACK_NODES *
+				   COLOUR_IG_PACK_BYTES;
+
+	CHECK(table_bytes == 195u && IG_VEC_BYTES == table_bytes + 2u);
+	for (t = 0u; t < COLOUR_IG_TABLES; t++) {
+		model_reset();
+		/* every bit the load must change set the other way first */
+		reg_mem[COLOR_IG_CTRL_REG] |= COLOR_IG_CTRL_IG_ENABLE_ON |
+					      COLOR_IG_CTRL_IG_CHANNEL_CTRL_BLUE |
+					      COLOR_IG_CTRL_IG_MODE_SEL_THREE;
+		ig_ctrl_last = reg_mem[COLOR_IG_CTRL_REG];
+		CHECK(colour_ig_fill(t) == 1u);
+		settle();
+		EXPECT(ig_ptr == table_bytes && ig_opens == 1u && ig_outside == 0u,
+		       "table %u: %u bytes, %u opens, %u outside", t, ig_ptr, ig_opens, ig_outside);
+		for (i = 0u; i < table_bytes; i++)
+			EXPECT(ig_mem[i] == ig_vec[t][i], "table %u byte %u: %02X, model %02X", t,
+			       i, ig_mem[i], ig_vec[t][i]);
+		CHECK(reg_mem[COLOR_IG_LO_R_REG] == ig_vec[t][table_bytes]);
+		CHECK(reg_mem[COLOR_IG_HI_R_REG] == ig_vec[t][table_bytes + 1u]);
+		/* the port closed, the stage still off, one-table mode, PCM mode bit as found */
+		CHECK(reg_mem[COLOR_IG_CTRL_REG] == COLOR_IG_CTRL_PCM_MODE_MASK);
+		colour_ig_on();
+		CHECK(reg_mem[COLOR_IG_CTRL_REG] ==
+		      (COLOR_IG_CTRL_PCM_MODE_MASK | COLOR_IG_CTRL_IG_ENABLE_ON));
+		CHECK(reg_mem[P01_C7_REG] == P01_C7_IGMA_CLKEN_MASK);
+		settle();
+		/* the clock gate was open when the stage turned on */
+		CHECK(ig_gate_at_on == P01_C7_IGMA_CLKEN_MASK);
+		colour_ig_off();
+		CHECK(reg_mem[COLOR_IG_CTRL_REG] == COLOR_IG_CTRL_PCM_MODE_MASK);
+	}
+	/*
+	 * the identity tables: output = input for every 8-bit code (v enters as 16 v) but white,
+	 * which sits in the last segment, half-way to the end node: (4064 + 0xFFC) / 2 = 4078
+	 */
+	CHECK(COLOUR_IG_END_INPUT == (COLOUR_IG_NODES - 1u) * COLOUR_IG_GRID_STEP);
+	for (v = 0u; v < COLOUR_PIX8_MAX; v++) {
+		CHECK(ig_out(COLOUR_IG_IDENTITY, v * COLOUR_PIX8_SCALE) == v * COLOUR_PIX8_SCALE);
+		CHECK(ig_out(COLOUR_IG_RESCALED, v * COLOUR_PIX8_SCALE) == v * COLOUR_PIX8_SCALE);
+	}
+	CHECK(ig_out(COLOUR_IG_IDENTITY, COLOUR_PIX8_MAX * COLOUR_PIX8_SCALE) == 4078u);
+	CHECK(ig_out(COLOUR_IG_RESCALED, COLOUR_PIX8_MAX * COLOUR_PIX8_SCALE) == 4078u);
+	/* the kink moves codes 7..9, 39..41, 159..161 only (8 -> 12, 7 -> 9, 160 -> 164) */
+	CHECK(ig_out(COLOUR_IG_KINK, 8u * COLOUR_PIX8_SCALE) == 12u * COLOUR_PIX8_SCALE);
+	CHECK(ig_out(COLOUR_IG_KINK, 7u * COLOUR_PIX8_SCALE) == 9u * COLOUR_PIX8_SCALE);
+	CHECK(ig_out(COLOUR_IG_KINK, 160u * COLOUR_PIX8_SCALE) == 164u * COLOUR_PIX8_SCALE);
+	CHECK(ig_out(COLOUR_IG_KINK, 6u * COLOUR_PIX8_SCALE) == 6u * COLOUR_PIX8_SCALE);
+	/*
+	 * the frac table: the 12-bit code of every 8-bit input but white as
+	 * the identity's; fine nodes 1..3 add less than a quarter code (unused bits): codes 2..6
+	 * exact, nodes 4..7 a quarter (codes 8..14), the odd codes 7 and 15 an eighth rounded up to
+	 * a quarter; code 18 on the middle node a quarter, its odd neighbours 17 and 19 likewise
+	 */
+	for (v = 0u; v < COLOUR_PIX8_MAX; v++)
+		CHECK(ig_out(COLOUR_IG_FRAC, v * COLOUR_PIX8_SCALE) == v * COLOUR_PIX8_SCALE);
+	for (v = 1u; v <= 6u; v++)
+		EXPECT(ig_outq(COLOUR_IG_FRAC, v * COLOUR_PIX8_SCALE) == Q8(v), "frac code %u: %u",
+		       v, ig_outq(COLOUR_IG_FRAC, v * COLOUR_PIX8_SCALE));
+	for (v = 7u; v <= 19u; v++)
+		EXPECT(ig_outq(COLOUR_IG_FRAC, v * COLOUR_PIX8_SCALE) == Q8(v) + (v != 16u),
+		       "frac code %u: %u", v, ig_outq(COLOUR_IG_FRAC, v * COLOUR_PIX8_SCALE));
+	CHECK(ig_outq(COLOUR_IG_FRAC, 20u * COLOUR_PIX8_SCALE) == Q8(20u));
+	/* the half table: half a code on nodes 3 and 12 (codes 6, 24), a quarter between */
+	CHECK(ig_outq(COLOUR_IG_HALF, 6u * COLOUR_PIX8_SCALE) == Q8(6u) + 2u);
+	CHECK(ig_outq(COLOUR_IG_HALF, 5u * COLOUR_PIX8_SCALE) == Q8(5u) + 1u);
+	CHECK(ig_outq(COLOUR_IG_HALF, 24u * COLOUR_PIX8_SCALE) == Q8(24u) + 2u);
+	/*
+	 * the fine2 table: an eighth of a code on fine nodes 1..7 is below the 14-bit output of the
+	 * stage alone (unused bits): every code as the identity's
+	 */
+	for (v = 0u; v < COLOUR_PIX8_MAX; v++)
+		CHECK(ig_outq(COLOUR_IG_FINE2, v * COLOUR_PIX8_SCALE) == Q8(v));
+	CHECK(colour_ig_node(COLOUR_IG_FINE2, 0u) == 0u);
+	CHECK(colour_ig_node(COLOUR_IG_FINE2, 7u) ==
+	      7u * COLOUR_IG_GRID_STEP * COLOUR_IG_SCALE_FINE + COLOUR_IG_FINE2_ADD);
+	CHECK(colour_ig_node(COLOUR_IG_FINE2, 8u) ==
+	      8u * COLOUR_IG_GRID_STEP * COLOUR_IG_SCALE_MID);
+	/* every node fits 12 bits */
+	for (t = 0u; t < COLOUR_IG_TABLES; t++)
+		for (i = 0u; i <= COLOUR_IG_NODES; i++)
+			CHECK(colour_ig_node(t, (uint8_t)i) <= COLOUR_IG_NODE_MAX);
+	/* refusal */
+	model_reset();
+	CHECK(colour_ig_fill(COLOUR_IG_TABLES) == 0u);
+	settle();
+	CHECK(ig_ptr == 0u && ig_opens == 0u && ig_outside == 0u);
+}
+
+/*
+ * the dial load (OF-PCM-LATCH): the identity's stream with node 1 (the second node of the first
+ * packed group) stored as the argument; 0 keeps the identity
+ */
+static void test_ig_dial(void)
+{
+	unsigned int i;
+	unsigned int table_bytes = IG_VEC_BYTES - 2u;
+	static const uint8_t dials[] = { 0u, 0x10u, 0x5Au, 0xFFu };
+	uint8_t d, n;
+
+	for (d = 0u; d < sizeof(dials); d++) {
+		n = dials[d];
+		model_reset();
+		reg_mem[COLOR_IG_CTRL_REG] |= COLOR_IG_CTRL_IG_ENABLE_ON;
+		ig_ctrl_last = reg_mem[COLOR_IG_CTRL_REG];
+		colour_ig_fill_dial(n);
+		settle();
+		CHECK(ig_ptr == table_bytes && ig_opens == 1u && ig_outside == 0u);
+		for (i = 0u; i < table_bytes; i++) {
+			uint8_t want = ig_vec[COLOUR_IG_IDENTITY][i];
+
+			if (n != 0u && i == 1u)
+				want = (uint8_t)(want & 0xF0u); /* node 1 bits 11:8 = 0 */
+			else if (n != 0u && i == 2u)
+				want = n;
+			EXPECT(ig_mem[i] == want, "dial %02X byte %u: %02X, want %02X", n, i,
+			       ig_mem[i], want);
+		}
+		CHECK(reg_mem[COLOR_IG_LO_R_REG] == COLOUR_IG_BYPASS_LO);
+		CHECK(reg_mem[COLOR_IG_HI_R_REG] == COLOUR_IG_BYPASS_HI);
+		/* the stage left off, PCM mode bit as found */
+		CHECK(reg_mem[COLOR_IG_CTRL_REG] == COLOR_IG_CTRL_PCM_MODE_MASK);
+	}
+}
+
+#define LATCH_SEGS    4u
+#define LATCH_POS_END (COLOUR_PCM_LATCH_END << COLOUR_PCM_LATCH_POS_FRAC_BITS)
+/* the latch layout of the spec rows (pcm_latch_seg*), 1/64 codes */
+static const unsigned int seg_start[LATCH_SEGS + 1u] = { 0u, COLOUR_PCM_LATCH_SEG1_START,
+							 COLOUR_PCM_LATCH_SEG2_START,
+							 COLOUR_PCM_LATCH_SEG3_START,
+							 LATCH_POS_END };
+static const unsigned int seg_step[LATCH_SEGS] = { COLOUR_PCM_LATCH_SEG0_STEP,
+						   COLOUR_PCM_LATCH_SEG1_STEP,
+						   COLOUR_PCM_LATCH_SEG2_STEP,
+						   COLOUR_PCM_LATCH_SEG3_STEP };
+
+/* the identity output gamma: node k at input 4k holds 16k (quarter codes) */
+static unsigned int og_identity_q(unsigned int y, unsigned int frac)
+{
+	return ((y << COLOUR_IG_OUT_FRAC_BITS) + (COLOUR_GAMMA_ROUND_HALF_UP << frac >> 1)) >> frac;
+}
+
+/*
+ * the output in quarter codes of output gamma input y (1 / 2^frac codes, below
+ * COLOUR_PCM_LATCH_END) through latch table lt as the spec rows read it: the words are nodes on
+ * the pcm_latch_seg* positions, interpolated linearly and rounded half up; after the last word
+ * the curve runs to the identity SRAM node at COLOUR_PCM_LATCH_END
+ */
+static unsigned int latch_q(uint8_t lt, unsigned int y, unsigned int frac)
+{
+	unsigned int p = y << (COLOUR_PCM_LATCH_POS_FRAC_BITS - frac);
+	unsigned int k = 0u, j = 0u, r, d;
+	long w0, w1;
+
+	while (p >= seg_start[k + 1u]) {
+		j += (seg_start[k + 1u] - seg_start[k]) / seg_step[k];
+		k++;
+	}
+	d = seg_step[k];
+	j += (p - seg_start[k]) / d;
+	r = (p - seg_start[k]) % d;
+	w0 = (long)colour_latch_node(lt, (uint8_t)j);
+	w1 = (j + 1u < COLOUR_PCM_LATCH_NODES) ? (long)colour_latch_node(lt, (uint8_t)(j + 1u)) :
+						 (long)og_identity_q(COLOUR_PCM_LATCH_END, 0u);
+	return (unsigned int)((w0 * (long)d + (w1 - w0) * (long)r + (long)(d / 2u)) / (long)d);
+}
+
+/*
+ * the output gamma output in quarter codes for 8-bit code v through input gamma table t (node 1
+ * stored as dial when dial is not 0) and the identity output gamma as the spec rows read the chain
+ *: the input gamma output with frac fraction bits (drop low
+ * bits of each fine node unused, rounded half up), inputs below COLOUR_PCM_LATCH_END read latch
+ * table lt, the identity output gamma interpolated with the whole input and rounded half up to a
+ * quarter code
+ */
+static unsigned int chain_qx(uint8_t t, uint8_t dial, unsigned int v, unsigned int frac,
+			     unsigned int drop, uint8_t lt)
+{
+	unsigned int x = v * COLOUR_PIX8_SCALE;
+	unsigned int i = x / COLOUR_IG_GRID_STEP;
+	unsigned int f = x % COLOUR_IG_GRID_STEP;
+	unsigned int q = COLOUR_IG_GRID_STEP * COLOUR_IG_SCALE_FINE;
+	unsigned int a, b, s0, s1, y, n;
+
+	a = (dial != 0u && i == 1u) ? dial : colour_ig_node(t, (uint8_t)i);
+	b = (dial != 0u && i == 0u) ? dial : colour_ig_node(t, (uint8_t)(i + 1u));
+	s0 = (i <= colour_ig_lo(t)) ? COLOUR_IG_SCALE_FINE :
+	     (i <= colour_ig_hi(t)) ? COLOUR_IG_SCALE_MID :
+				      1u;
+	s1 = (i + 1u <= colour_ig_lo(t)) ? COLOUR_IG_SCALE_FINE :
+	     (i + 1u <= colour_ig_hi(t)) ? COLOUR_IG_SCALE_MID :
+					   1u;
+	if (s0 == COLOUR_IG_SCALE_FINE)
+		a = a >> drop << drop;
+	if (s1 == COLOUR_IG_SCALE_FINE)
+		b = b >> drop << drop;
+	a = a * COLOUR_IG_SCALE_FINE / s0;
+	b = b * COLOUR_IG_SCALE_FINE / s1;
+	n = a * COLOUR_IG_GRID_STEP + (b - a) * f;
+	y = ((n << frac) + q / 2u) / q; /* 1 / 2^frac codes */
+	if (y < (COLOUR_PCM_LATCH_END << frac))
+		return latch_q(lt, y, frac);
+	return og_identity_q(y, frac);
+}
+
+/* chain_qx with no dial and the latch as never written (the zero latch) */
+static unsigned int chain_q(uint8_t t, unsigned int v, unsigned int frac, unsigned int drop)
+{
+	return chain_qx(t, 0u, v, frac, drop, COLOUR_LATCH_ZERO);
+}
+
+/*
+ * the latch layout of the spec rows against the IG-2b readouts: the
+ * segments hold COLOUR_PCM_LATCH_NODES words up to COLOUR_PCM_LATCH_END; under the ramp latch
+ * code 0 reads word 0, hramp_rgb code 1 with the bypass table word 58, with the fine2 table a
+ * sixteenth of the way on to word 59 (the hand-over with 4 fraction bits; 3 bits with the lowest
+ * fine bit dropped would read 3784), and the dial codes 1 and 2 the values decoded from the 13 dial
+ * D CRCs
+ */
+static void test_latch_layout(void)
+{
+	static const struct {
+		uint8_t dial;
+		uint16_t code1, code2;
+	} rd[] = {
+		{ 0x10u, 960u, 1472u },  { 0x18u, 1216u, 1600u }, { 0x20u, 1472u, 1728u },
+		{ 0x28u, 1536u, 1856u }, { 0x30u, 1600u, 1984u }, { 0x40u, 1728u, 2240u },
+		{ 0x50u, 1856u, 2496u }, { 0x60u, 1984u, 2752u }, { 0x80u, 2240u, 3264u },
+		{ 0xA0u, 2496u, 3392u }, { 0xC0u, 2752u, 3520u }, { 0xE0u, 3008u, 3648u },
+		{ 0xFFu, 3264u, 3772u },
+	};
+	unsigned int k, words = 0u;
+	uint8_t d;
+
+	for (k = 0u; k < LATCH_SEGS; k++) {
+		CHECK(seg_start[k + 1u] > seg_start[k]);
+		CHECK((seg_start[k + 1u] - seg_start[k]) % seg_step[k] == 0u);
+		words += (seg_start[k + 1u] - seg_start[k]) / seg_step[k];
+	}
+	EXPECT(words == COLOUR_PCM_LATCH_NODES, "latch words of the layout %u", words);
+	/* the finest step is one position unit; the input gamma hands on 1/16 codes */
+	CHECK(COLOUR_PCM_LATCH_SEG0_STEP == 1u);
+	CHECK(COLOUR_IG_CHAIN_FRAC_BITS <= COLOUR_PCM_LATCH_POS_FRAC_BITS);
+	CHECK(chain_qx(COLOUR_IG_IDENTITY, 0u, 0u, COLOUR_IG_CHAIN_FRAC_BITS, 0u,
+		       COLOUR_LATCH_RAMP) == colour_latch_node(COLOUR_LATCH_RAMP, 0u));
+	CHECK(chain_qx(COLOUR_IG_IDENTITY, 0u, 1u, COLOUR_IG_CHAIN_FRAC_BITS, 0u,
+		       COLOUR_LATCH_RAMP) == 3776u);
+	CHECK(colour_latch_node(COLOUR_LATCH_RAMP, 58u) == 3776u);
+	CHECK(chain_qx(COLOUR_IG_FINE2, 0u, 1u, COLOUR_IG_CHAIN_FRAC_BITS, 0u, COLOUR_LATCH_RAMP) ==
+	      3780u);
+	CHECK(chain_qx(COLOUR_IG_FINE2, 0u, 1u, COLOUR_IG_CHAIN_FRAC_BITS - 1u, 1u,
+		       COLOUR_LATCH_RAMP) == 3784u);
+	for (d = 0u; d < ARRAY_SIZE(rd); d++) {
+		unsigned int c1 = chain_qx(COLOUR_IG_IDENTITY, rd[d].dial, 1u,
+					   COLOUR_IG_CHAIN_FRAC_BITS, 0u, COLOUR_LATCH_RAMP);
+		unsigned int c2 = chain_qx(COLOUR_IG_IDENTITY, rd[d].dial, 2u,
+					   COLOUR_IG_CHAIN_FRAC_BITS, 0u, COLOUR_LATCH_RAMP);
+
+		EXPECT(c1 == rd[d].code1 && c2 == rd[d].code2, "dial %02X: %u %u, read %u %u",
+		       rd[d].dial, c1, c2, rd[d].code1, rd[d].code2);
+	}
+	/* from code 4 (node 2) on the dial changes nothing: the SRAM serves the identity */
+	for (d = 4u; d < COLOUR_PIX8_MAX; d++)
+		CHECK(chain_qx(COLOUR_IG_IDENTITY, 0x10u, d, COLOUR_IG_CHAIN_FRAC_BITS, 0u,
+			       COLOUR_LATCH_RAMP) == Q8(d));
+}
+
+static void test_pcm(void)
+{
+	uint8_t ch, t;
+	unsigned int j, v;
+
+	/* the latch ramp over an identity table that is on: the SRAM nodes stay, the stage off */
+	model_reset();
+	CHECK(colour_gamma_fill(COLOUR_ALL, COLOUR_TABLE_IDENTITY) == 1u);
+	colour_gamma_on();
+	CHECK(colour_gamma_is_on());
+	settle();
+	CHECK(colour_latch_fill(COLOUR_LATCH_RAMP) == 1u);
+	settle();
+	CHECK(outside == 0u && gamma_bytes == TABLE_BYTES && addr_bytes == 0u);
+	EXPECT(latch_ptr == COLOUR_PCM_LATCH_NODES, "latch words %u", latch_ptr);
+	CHECK(open_ctrl ==
+	      (COLOR_GAMMA_CTRL_GAMMA_ACCESS_PORT_ON | COLOR_GAMMA_CTRL_GAMMA_SRAM_LATCH_SEL_LATCH |
+	       COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL_ALL));
+	for (ch = 0u; ch < CHANNELS; ch++) {
+		for (j = 0u; j < COLOUR_PCM_LATCH_NODES; j++)
+			EXPECT(latch[ch][j] == (j + 1u) * COLOUR_PCM_LATCH_RAMP_STEP,
+			       "ch %u latch %u: %04X", ch, j, latch[ch][j]);
+		CHECK(latch[ch][COLOUR_PCM_LATCH_NODES] == UNWRITTEN);
+		for (j = 0u; j < COLOUR_GAMMA_NODES; j++)
+			CHECK(node_at(ch, (uint16_t)j) ==
+			      stored(COLOUR_TABLE_IDENTITY, (uint16_t)j));
+	}
+	CHECK(colour_latch_node(COLOUR_LATCH_RAMP, COLOUR_PCM_LATCH_NODES - 1u) <=
+	      COLOUR_GAMMA_NODE_MAX);
+	/* the port closed, the SRAM selected again, the stage off (the caller turns it on) */
+	CHECK(reg_mem[COLOR_GAMMA_CTRL_REG] == COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL_ALL);
+	CHECK(!colour_gamma_is_on());
+	/* the zero latch over the ramp */
+	CHECK(colour_latch_fill(COLOUR_LATCH_ZERO) == 1u);
+	settle();
+	for (ch = 0u; ch < CHANNELS; ch++)
+		for (j = 0u; j < COLOUR_PCM_LATCH_NODES; j++)
+			CHECK(latch[ch][j] == 0u);
+	/* refusal: nothing written, the stage left on */
+	model_reset();
+	colour_gamma_on();
+	settle();
+	CHECK(colour_latch_fill(COLOUR_LATCHES) == 0u);
+	settle();
+	CHECK(latch_ptr == 0u && latch[0][0] == UNWRITTEN && colour_gamma_is_on());
+	/* the PCM mode bit: cleared and set, every other bit kept */
+	model_reset();
+	reg_mem[COLOR_IG_CTRL_REG] |= COLOR_IG_CTRL_IG_ENABLE_ON;
+	colour_pcm_mode(0u);
+	CHECK(reg_mem[COLOR_IG_CTRL_REG] == COLOR_IG_CTRL_IG_ENABLE_ON);
+	colour_pcm_mode(1u);
+	CHECK(reg_mem[COLOR_IG_CTRL_REG] ==
+	      (COLOR_IG_CTRL_IG_ENABLE_ON | COLOR_IG_CTRL_PCM_MODE_ON));
+	/*
+	 * the chain of the spec rows reproduces the IG-2a readings it rests on: code 1 reads the
+	 * zero latch, code 2 (input 32 on node 1) the SRAM; the identity tables come out exact
+	 */
+	for (t = 0u; t < COLOUR_IG_TABLES; t++)
+		CHECK(chain_q(t, 1u, COLOUR_IG_CHAIN_FRAC_BITS, 0u) == 0u);
+	for (v = 2u; v < COLOUR_PIX8_MAX; v++)
+		CHECK(chain_q(COLOUR_IG_IDENTITY, v, COLOUR_IG_CHAIN_FRAC_BITS, 0u) == Q8(v));
+	/*
+	 * the fine2 table separates the two readings at code 15 only (node 7 + an
+	 * eighth, half-way to node 8): 4 fraction bits with every fine bit 960, 3 with the lowest
+	 * fine bit dropped 961 quarter codes
+	 */
+	CHECK(chain_q(COLOUR_IG_FINE2, 15u, COLOUR_IG_CHAIN_FRAC_BITS, 0u) == 960u);
+	CHECK(chain_q(COLOUR_IG_FINE2, 15u, COLOUR_IG_CHAIN_FRAC_BITS - 1u, 1u) == 961u);
+	for (v = 2u; v < COLOUR_PIX8_MAX; v++)
+		EXPECT((v == 15u) ==
+			       (chain_q(COLOUR_IG_FINE2, v, COLOUR_IG_CHAIN_FRAC_BITS, 0u) !=
+				chain_q(COLOUR_IG_FINE2, v, COLOUR_IG_CHAIN_FRAC_BITS - 1u, 1u)),
+		       "fine2 code %u", v);
+}
+
+/*
+ * the latch end tables (OF-PCM-LATCH, bench step IG-2d): under the ramp latch codes 0 .. 15 meet
+ * latch words 58 .. 73 exactly (the latch end table) or half-way to the next word (the half
+ * table); code 15 of the half table sits half-way from word 73 to the first input the table SRAM
+ * serves (the curve runs on to the identity SRAM node there, through the
+ * ramp latch and the zero latch alike); code 16 reads the SRAM
+ */
+static void test_latch_end(void)
+{
+	uint8_t v;
+	unsigned int w, wn;
+
+	CHECK(colour_ig_node(COLOUR_IG_LATCH_END, 0u) == COLOUR_IG_LATCH_END_FINE0);
+	CHECK(colour_ig_node(COLOUR_IG_LATCH_END, COLOUR_IG_BYPASS_LO) ==
+	      COLOUR_IG_LATCH_END_FINE0 + COLOUR_IG_BYPASS_LO * COLOUR_IG_LATCH_END_STEP);
+	CHECK(colour_ig_node(COLOUR_IG_LATCH_END, COLOUR_IG_BYPASS_LO + 1u) ==
+	      COLOUR_IG_LATCH_END_MID);
+	CHECK(colour_ig_node(COLOUR_IG_LATCH_ENDH, 0u) ==
+	      COLOUR_IG_LATCH_END_FINE0 + COLOUR_IG_LATCH_ENDH_ADD);
+	CHECK(colour_ig_node(COLOUR_IG_LATCH_ENDH, COLOUR_IG_BYPASS_LO + 1u) ==
+	      COLOUR_IG_LATCH_END_MID + COLOUR_IG_LATCH_ENDH_MID_ADD);
+	for (v = COLOUR_IG_BYPASS_LO + 2u; v <= COLOUR_IG_NODES; v++)
+		CHECK(colour_ig_node(COLOUR_IG_LATCH_END, v) ==
+			      colour_ig_node(COLOUR_IG_IDENTITY, v) &&
+		      colour_ig_node(COLOUR_IG_LATCH_ENDH, v) ==
+			      colour_ig_node(COLOUR_IG_IDENTITY, v));
+	/* the stage does not use the 2 low bits of a fine node: none set */
+	for (v = 0u; v <= COLOUR_IG_BYPASS_LO; v++)
+		CHECK(((colour_ig_node(COLOUR_IG_LATCH_END, v) |
+			colour_ig_node(COLOUR_IG_LATCH_ENDH, v)) &
+		       ((1u << COLOUR_IG_FINE_UNUSED_BITS) - 1u)) == 0u);
+	for (v = 0u; v < 16u; v++) {
+		w = colour_latch_node(COLOUR_LATCH_RAMP, (uint8_t)(58u + v));
+		wn = (v < 15u) ? colour_latch_node(COLOUR_LATCH_RAMP, (uint8_t)(59u + v)) :
+				 og_identity_q(COLOUR_PCM_LATCH_END, 0u);
+		EXPECT(chain_qx(COLOUR_IG_LATCH_END, 0u, v, COLOUR_IG_CHAIN_FRAC_BITS, 0u,
+				COLOUR_LATCH_RAMP) == w,
+		       "latch end code %u: %u, word %u", v,
+		       chain_qx(COLOUR_IG_LATCH_END, 0u, v, COLOUR_IG_CHAIN_FRAC_BITS, 0u,
+				COLOUR_LATCH_RAMP),
+		       58u + v);
+		EXPECT(chain_qx(COLOUR_IG_LATCH_ENDH, 0u, v, COLOUR_IG_CHAIN_FRAC_BITS, 0u,
+				COLOUR_LATCH_RAMP) == (w + wn + 1u) / 2u,
+		       "half latch end code %u: %u", v,
+		       chain_qx(COLOUR_IG_LATCH_ENDH, 0u, v, COLOUR_IG_CHAIN_FRAC_BITS, 0u,
+				COLOUR_LATCH_RAMP));
+	}
+	CHECK(chain_qx(COLOUR_IG_LATCH_ENDH, 0u, 15u, COLOUR_IG_CHAIN_FRAC_BITS, 0u,
+		       COLOUR_LATCH_RAMP) == 2432u);
+	CHECK(chain_qx(COLOUR_IG_LATCH_ENDH, 0u, 15u, COLOUR_IG_CHAIN_FRAC_BITS, 0u,
+		       COLOUR_LATCH_ZERO) == 64u);
+	CHECK(chain_qx(COLOUR_IG_LATCH_ENDH, 0u, 14u, COLOUR_IG_CHAIN_FRAC_BITS, 0u,
+		       COLOUR_LATCH_ZERO) == 0u);
+	CHECK(chain_qx(COLOUR_IG_LATCH_END, 0u, 16u, COLOUR_IG_CHAIN_FRAC_BITS, 0u,
+		       COLOUR_LATCH_RAMP) == Q8(2u));
+}
+
 int main(void)
 {
 	test_fill_all_identity();
@@ -360,5 +969,11 @@ int main(void)
 	test_gain_offset();
 	test_stages();
 	test_probe_forms();
+	test_curves();
+	test_input_gamma();
+	test_ig_dial();
+	test_pcm();
+	test_latch_layout();
+	test_latch_end();
 	return expect_summary("test_colour");
 }

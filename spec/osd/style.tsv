@@ -33,6 +33,8 @@ margin_share	0.03	share of the shorter viewer side, the larger margin wins
 fade_in_ms	150	time of the page fade-in (the whole OSD, text too, from video to the page; ease-out)
 fade_out_ms	120	time of the page fade-out (ease-out)
 fade_step_ms	16	time between two level steps of a fade (about one 60 Hz frame)
+xfade_out_ms	64	time of the fade-out of a fade-through (a value-edit or compact card state change: out, change with the overlay off, in; the page fade weights, ease-out)
+xfade_in_ms	80	time of the fade-in of a fade-through (ease-out)
 blend_opacity	0.85	opacity of the panel colour (its windows blend; text opaque)
 contrast_text_min	4.5	least contrast ratio of text and value colours on their background (WCAG 2 luminance)
 contrast_ui_min	3.0	least contrast of the accent (pill) and the slider fill against the card

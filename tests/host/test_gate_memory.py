@@ -3,11 +3,14 @@
 # Copyright (C) 2026 The Silma authors
 """Host test of tools/gates/gate_memory.py (gate `memory`, spec/build/memory_margin.tsv) on made-up linker maps and
 the real budget.toml and margin table: areas inside their limits with room pass; free bytes below an area's margin
-are a WARN that passes; an area past its limit fails with the bytes over (the main area 23 B past 0x6FFF, HICODE
+are a WARN that passes; the IDATA area (ISEG from budget.toml [idata] start to 0xFF) has its own row and fails
+when linked elsewhere; an area past its limit fails with the bytes over (the main area 23 B past 0x6FFF, HICODE
 ending at 0x10046, IRAM past 0x7F, XDATA past 0xFCFF); a bank the build does not have is `none`; --summary reads
 link/silma.map before out/silma.map, lists a build without a map as `nomap` without failing, names variants from
 the directory or from VARIANT=DIR, refuses two directories of one variant, and writes the table line and the JSON;
-a margin table without a row for an area is refused."""
+a margin table without a row for an area is refused; the IRAM table (--obj, --threads) lists every IRAM symbol of
+the modules' assembler files (statics and compiler temporaries too) with size, kind, references and threads (banked
+code = main), and --summary carries it from BUILD_DIR/gates/memory.json."""
 import json, os, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -65,11 +68,21 @@ with tempfile.TemporaryDirectory() as d:
     check('room: all areas OK or none', all(v['status'] in ('OK', 'none') for v in st.values()), json.dumps(st))
     one(d, 'iram-warn', {'DSEG': (0x00, 0x76, 'REL,CON')}, 0, [('iram', 'free', 10), ('iram', 'status', 'WARN')])
     one(d, 'iram-over', {'DSEG': (0x00, 0x82, 'REL,CON')}, 1, [('iram', 'free', -2), ('iram', 'status', 'FAIL')])
+    one(d, 'idata-room', {'ISEG': (0xE8, 0x05, 'REL,CON')}, 0,
+        [('idata', 'free', 0xFF - 0xEC), ('idata', 'status', 'OK'), ('iram', 'free', 0x7F - 0x5F)])
+    one(d, 'idata-empty', {}, 0, [('idata', 'free', 0x100 - 0xE8), ('idata', 'last', None)])
+    one(d, 'idata-warn', {'ISEG': (0xE8, 0x15, 'REL,CON')}, 0, [('idata', 'free', 3), ('idata', 'status', 'WARN')])
+    one(d, 'idata-moved', {'ISEG': (0x80, 0x02, 'REL,CON')}, 1,
+        [('idata', 'status', 'FAIL'), ('idata', 'start', '0x80'), ('idata', 'want_start', '0xE8')])
     one(d, 'main-over', {'CONST': (0x515E, 0x1EB9, 'REL,CON,CODE')}, 1, [('main', 'free', -23)])
     one(d, 'main-warn', {'CONST': (0x515E, 0x1D00, 'REL,CON,CODE')}, 0, [('main', 'status', 'WARN')])
     one(d, 'hicode-over', {'HICODE': (0x8000, 0x8047, 'REL,CON,CODE')}, 1,
         [('hicode', 'last', '0x10046'), ('hicode', 'free', 0xFDFF - 0x10046), ('hicode', 'status', 'FAIL')])
     one(d, 'bank5-over', {'BANK5': (0x58000, 0x7001, 'REL,CON,CODE')}, 1, [('bank5', 'free', -1)])
+    # bank 6 (the M3 bank) is measured like the others (it was missing from the summary until 2026-12-18)
+    one(d, 'bank6-room', {'BANK6': (0x68000, 0x2C00, 'REL,CON,CODE')}, 0,
+        [('bank6', 'status', 'OK'), ('bank6', 'free', 0x6FDFF - 0x6ABFF)])
+    one(d, 'bank6-over', {'BANK6': (0x68000, 0x7E01, 'REL,CON,CODE')}, 1, [('bank6', 'free', -1)])
     one(d, 'xdata-over', {'XSEG': (0xE800, 0x1501, 'REL,CON,XDATA')}, 1, [('xdata', 'status', 'FAIL')])
     one(d, 'bank2-zero-margin', {'BANK2': (0x28000, 0x7E00, 'REL,CON,CODE')}, 0,
         [('bank2', 'status', 'OK'), ('bank2', 'free', 0x2FDFF - 0x2FDFF)])
@@ -102,6 +115,44 @@ with tempfile.TemporaryDirectory() as d:
     check('summary: nomap alone fails nothing', rc == 0, out)
     rc, out = gate('--summary', os.path.join(b, 'pcb800869'), 'release=' + os.path.join(d, 'img'))
     check('summary: two directories of one variant refused', rc != 0 and 'two build directories' in out, out)
+    mapfile(os.path.join(b, 'pcb800869-dp', 'link', 'silma.map'), good)          # release DP (m4-29)
+    mapfile(os.path.join(b, 'pcb800869-debug-dp', 'link', 'silma.map'), good)    # DEBUG DP
+    js = os.path.join(d, 'sum_dp.json')
+    rc, out = gate('--summary', os.path.join(b, 'pcb800869-debug-dp'), os.path.join(b, 'pcb800869-dp'), '--json', js)
+    v = json.load(open(js)).get('variants', {}) if os.path.exists(js) else {}
+    check('summary: release DP and DEBUG DP are two variants', rc == 0 and sorted(v) == ['dp', 'release-dp']
+          and out.startswith('memory free B [dp/release-dp]: '), out)
+
+    # the IRAM table: two made-up modules, a thread map with an ISR
+    obj = os.path.join(d, 'obj')
+    os.makedirs(obj)
+    open(os.path.join(obj, 'kernel_x.asm'), 'w').write(
+        '\t.area DSEG    (DATA)\n_k_hot::\n\t.ds 2\n_k_req::\n\t.ds 1\n_x_stat:\n\t.ds 1\n'
+        '\t.area BSEG    (BIT)\n_k_flag::\n\t.ds 1\n'
+        '\t.area CSEG    (CODE)\n_isr_x:\n\tmov\ta,_k_hot\n\tmov\t_k_req,a\n'
+        '_main_part:\n\tmov\ta,_k_req ; _k_hot only in this comment\n\tsetb\t_k_flag\n\tmov\t_x_stat,a\n')
+    open(os.path.join(obj, 'lib_y.asm'), 'w').write(
+        '\t.area DSEG    (DATA)\n_calc_sloc0_1_0:\n\t.ds 4\n\t.area ISEG    (DATA)\n_cold:\n\t.ds 3\n'
+        '\t.area BANK5   (CODE)\n_calc:\n\tmov\t_calc_sloc0_1_0,r7\n\tmov\tr0,#_cold\n\tmov\t_k_req,a\n')
+    thr = os.path.join(d, 'threads.json')
+    json.dump({'threads_of': {'kernel_x:isr_x': ['isr_x'], 'kernel_x:main_part': ['main']}}, open(thr, 'w'))
+    js = os.path.join(d, 'iram.json')
+    rc, out = gate(os.path.join(b, 'pcb800869', 'out', 'silma.map'), '--obj', obj, '--threads', thr, '--json', js,
+                   '--report', os.path.join(d, 'iram.txt'))
+    rows = {r['symbol']: r for r in json.load(open(js)).get('iram', {}).get('rows', [])} if os.path.exists(js) else {}
+    want = {'_k_hot': ('DSEG', 2, 'var', 1, ['isr_x'], True), '_k_req': ('DSEG', 1, 'var', 3, ['isr_x', 'main'], True),
+            '_x_stat': ('DSEG', 1, 'var', 1, ['main'], False), '_k_flag': ('BSEG', 1, 'var', 1, ['main'], False),
+            '_calc_sloc0_1_0': ('DSEG', 4, 'temp', 1, ['main'], False), '_cold': ('ISEG', 3, 'var', 1, ['main'], False)}
+    got = {k: (r['area'], r['size'], r['kind'], r['refs'], r['threads'], r['isr']) for k, r in rows.items()}
+    check('iram table: rows, sizes, kinds, refs, threads (banked = main)', got == want, json.dumps(got))
+    check('iram table: summary line', '# IRAM symbols: DSEG 8 B (4 named, 4 compiler temporaries), OSEG 0 B before '
+          'overlay, 1 bits, ISEG 3 B; 3 B named by interrupt handlers' in out, out)
+    os.makedirs(os.path.join(b, 'pcb800869', 'gates'), exist_ok=True)
+    os.replace(js, os.path.join(b, 'pcb800869', 'gates', 'memory.json'))
+    js = os.path.join(d, 'sum2.json')
+    gate('--summary', os.path.join(b, 'pcb800869'), '--json', js)
+    check('summary: IRAM table carried', len(json.load(open(js))['variants']['release'].get('iram', {}).get('rows', []))
+          == 6, open(js).read()[:300])
 
     # a margin table that lacks an area
     bad = os.path.join(d, 'bad.tsv')

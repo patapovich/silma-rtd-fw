@@ -126,5 +126,5 @@ fields are listed (a failure from refactor step S3 on, when the code uses the fi
 
 Generated with the headers (gate `gen` checks it): one line per register and per field row with its address key
 (`P38.D5`), XDATA address, port, mask, access, address C name and functional name (`EDPTX_CMU_CTRL.SSC_EN`). It is the
-one name table of benchauto, emu2 and the trace decoders: `tools/regnames.py` reads it (`describe(0x38D5, v)` ->
+one name table of the bench harness, emu2 and the trace decoders: `tools/regnames.py` reads it (`describe(0x38D5, v)` ->
 `P38.D5 EDPTX_CMU_CTRL.SSC_EN=0`), `tools/regname` looks names up both ways. Logs keep printing the address first.

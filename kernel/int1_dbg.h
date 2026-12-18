@@ -69,7 +69,8 @@ inline bool int1_dbg_cmd(uint8_t g)
 		    b != DBG_CMD_OSD_WPTR && b != DBG_CMD_OSD_WSTAGE && b != DBG_CMD_OSD_WPUT &&
 		    b != DBG_CMD_OSD_WREG && b != DBG_CMD_OSD_WLUT && b != DBG_CMD_OSD_WLEVEL &&
 		    b != DBG_CMD_OSD_FADE_MS && b != DBG_CMD_MENU_KEY && b != DBG_CMD_DISP_ASPECT &&
-		    b != DBG_CMD_RANGE && b != DBG_CMD_DITHER && b != DBG_CMD_COLOUR) {
+		    b != DBG_CMD_RANGE && b != DBG_CMD_DITHER && b != DBG_CMD_COLOUR &&
+		    b != DBG_CMD_CORE_TEST) {
 			ok = 1u;
 		} else if (d_n == DBG_CMD_OSD_NARGS && b == DBG_CMD_OSD && d_arg[1] <= DBG_OSD_ON &&
 			   !k_safe) {
@@ -138,6 +139,14 @@ inline bool int1_dbg_cmd(uint8_t g)
 			   b == DBG_CMD_COLOUR && d_arg[1] <= DBG_COLOUR_MAX && !k_safe) {
 			/* C5 49 o v: colour proof, not in LAB / DP (svc_colour_dbg checks v) */
 			ok = 1u;
+		} else if (INT1_CORE_IMAGE && d_n == DBG_CMD_CORE_TEST_NARGS &&
+			   b == DBG_CMD_CORE_TEST && d_arg[1] != 0u && d_arg[1] <= DBG_CORE_T_MAX &&
+			   d_arg[2] <= DBG_CORE_A_MAX && !k_safe) {
+			/*
+			 * C5 41 t a: 8051 core test, not in LAB / DP (spec/core_test.md); the
+			 * test's own range of a is checked in main (ip/core/core_test_dbg.c)
+			 */
+			ok = 1u;
 		} else if (d_n == DBG_CMD_SLAVE_PAUSE_NARGS && b == DBG_CMD_SLAVE_PAUSE &&
 			   d_arg[1] != 0u) {
 			ok = 1u;
@@ -166,6 +175,9 @@ inline bool int1_dbg_cmd(uint8_t g)
 		} else if (int1_dp_test(b)) {
 			/* C5 40 s: input select (DP builds, kernel/int1_dp.h) */
 			ok = 1u;
+		} else if (int1_efuse_test(b)) {
+			/* C5 4C t a: eFuse dump (DEBUG builds, kernel/int1_efuse.h) */
+			ok = 1u;
 		}
 		/* safe mode: only reset (03) and the record clears (06, 07) */
 		if (k_safe && b != DBG_CMD_RESET && b != DBG_CMD_BOOTREC_CLEAR &&
@@ -190,7 +202,7 @@ inline bool int1_dbg_cmd(uint8_t g)
 			ga_bc[1] = 0x00u;
 			ga_bc[2] = (uint8_t)(GA_BC_KEY ^ GA_BC_MAGIC);
 		}
-		if (ok && !int1_lab_post(b) && !int1_dp_post(b)) {
+		if (ok && !int1_lab_post(b) && !int1_dp_post(b) && !int1_efuse_post(b)) {
 			if (!DBG_CMD_TO_DEBUG(b)) {
 				k_pnl_arg1 = d_arg[1];
 				k_pnl_arg2 = d_arg[2];

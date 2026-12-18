@@ -127,7 +127,8 @@ board's profile and fails when it is missing. The tile file header records the F
   of the last row (hint or item) to the card bottom. The card keeps its height (2 x 0.8 em around the rows); only the
   split between top and bottom moves. Rounding leaves at most one line of difference (bottom side).
 - Compact edit card (USER Amendment 15): the item's row alone, centred on the item's optical line (the cap middle
-  of its first row; a stacked slider item half a row lower) with the card padding of the page split around it.
+  of its first row; a stacked slider item half a row lower) with the card padding of the page split around it; the
+  row in the normal state, no pill ("Highlight only in the menu").
 - Numbers per profile at 0 degrees (lines; generated from style.tsv + Inter metrics, quick card of the bench key set):
 
 | profile | cell | em | cap | baseline | cap middle (track, pill) | track lines | pitch | quick pad top / bottom | optical gap top / bottom |
@@ -187,15 +188,43 @@ there are no dim / off mixes over the accent in the palette, so a ramp of that p
 |---|---|---|---|---|
 | normal | text | dim | track, fill-tint fill | - |
 | selected | text on accent | text on accent | card-colour track, text-colour fill | accent pill (window 5) behind the whole row |
-| editing a value | text | text on accent | card-colour track, text-colour fill, round text-colour thumb at the fill end | accent pill behind the value part only (slider + number, or the enum value); the OTHER rows' labels take the dim colour (map words only); no blinking |
+| editing a value | text | dim | track, fill-tint fill, round text-colour thumb at the fill end | NO pill (rule below); the round thumb; the OTHER rows' labels take the dim colour (map words only); no blinking |
 | disabled | off | off | track, off fill | - |
+
+Highlight only in the menu (21:43, osd3 track: "en halua korostusta ollenkaan muualle
+kuin menun puolelle"): the accent pill marks ONLY the cursor row of a menu list (state selected). A value being
+adjusted (the editing state of the full page, the compact card, the quick card) has NO pill and no accent
+colours (no text on accent; the slider fill keeps its normal tint), whether it was opened by a centre press from the
+menu or by a side press with the menu closed. On the full page the round thumb at the fill end is its only marker;
+the compact and quick cards show the adjusted row alone and draw no thumb (a thumb there needs thumb tiles in the
+card: open, osd3 p3). The "editing a value" row of the table above follows it: the edited row
+keeps the value and slider colours of the normal state, its label stays text while the other labels dim. The compact
+card shows its row in the normal state with the pill off, so the quick card (state normal) and the compact card of
+Brightness are one picture in one box (BL-185 item 4). [USER; osd3 p3: tools/osd_design.py item_roles / list_scene,
+tools/gen_osd_page.py edit_rows / compact_scene, ip/osd vrec_look (no row counts as selected while a value-edit
+state or a compact card is up: the value records draw the not-selected look, VALUE_FIELDS alt); proofs
+tests/host/test_osd_design.py PINNED_EDIT*, test_gen_osd_page.py test_card_compact, test_osd_player.c
+test_edit / test_compact_look]
+
+Cursor moves (BL-185 item 3): the cursor reaches every item the firmware menu can select, not only the menu.tsv
+`selected` row. A move rewrites only the two rows' map words and the pill window, no tile upload (README.md
+"Select records").
 
 Page fades (USER Amendment 17, 2026-12-15): a page fades in over fade_in_ms and out over fade_out_ms (style.tsv),
 the whole OSD, text too, at one ramped level with an ease-out curve (fast first), in steps of fade_step_ms; then
 the card blend again. Each level goes in during the vertical blank, so every frame shows one level, never a frame
 mixed from two (README "Fade timing"); at 30 Hz a frame shows every other step, so a fade keeps its length. A key
-press during a fade ends it at once (no queued animations). Everything else has no
-animation: a value, a page switch inside a shown menu and the quick card's value change at once.
+press during a fade ends it at once (no queued animations).
+
+Fade-throughs (BL-185 item 5, osd3 track): the change between the menu list and the value-edit state or the compact
+card (both ways), and a page change while the OSD shows (a menu page over the quick card or the signal card,
+another page of a shown menu), is a fade-through: the OSD fades out over xfade_out_ms, the change is written while
+the overlay is off, and the new state fades in over xfade_in_ms (style.tsv; the page fade curve, faster). Such a
+change rewrites whole rows, windows and the card's place, far more than one vertical blank holds, so a change
+written on a shown page tears; under the fade nothing half-written is ever seen. A key press during a fade-through
+ends the running fade at once, and the change itself still plays. A page change builds the new page under the fade
+("Memory" above: one page's tiles fit), so its overlay stays off for the build too. Everything else has no
+animation: a value, a cursor move and the quick card's value change at once.
 
 ## Navigation and keys
 
@@ -211,6 +240,14 @@ fallback rules for the smallest key sets are in `../keys/README.md` ("Fallback r
 RIGHT, OK starts editing a value and UP / DOWN change it, OK or BACK leaves; without a BACK key, a long press of OK is
 BACK; with three buttons, + is UP, - is DOWN and the menu key is OK (held: BACK). Every key set reaches every page,
 row and value (proved by tests/host/test_osd_menu.c).
+
+No silent choice (osd3 track: the Orientation row did nothing on the release image): a press on an
+enabled row always does something the user sees; the menu never offers a choice that is then refused. A value row
+opens its edit state; an enum row takes its next choice (rule 7), and a choice its consumer refuses in this build
+(Orientation 90 / 270 outside DEBUG builds until OF-OSD-ROTATE closes) is skipped in the direction of the press, so
+the cycle holds only the choices taken; when no other choice is taken the row keeps its value. [USER;
+svc/svc_menu.c choice_put; proof tests/host/test_svc_menu.c test_every_row: a press on every enabled row with 90 /
+270 refused]
 
 Hint line: generated from `../keys/hints.tsv` for the board's key set and the menu state (list / edit), never fixed
 text (`menu.tsv` hint row `{keys}`). Arrows are glyph names there (`{up}` ...), drawn as the font's arrows. The short
@@ -255,8 +292,9 @@ items (Colour, Input, Orientation, Power saving) keep text values.
 - Layout: label left, slider in the middle, number right, in one row when the card can be that wide on the viewer
   (label + 0.75 em + track + 0.75 em + number); else the slider takes its own row under the label, as wide as the
   card text area. `osd_design.list_scene` decides per page from the available width (viewer minus margins).
-- Selected / editing row: the slider's track takes the card colour and the fill the text colour on the accent pill
-  (text on accent 4.8:1, card on accent 3.5:1).
+- Selected row: the slider's track takes the card colour and the fill the text colour on the accent pill (text on
+  accent 4.8:1, card on accent 3.5:1). An edited row has no pill: track and fill as in the normal state, the thumb in
+  the text colour ("Highlight only in the menu").
 - Value change: rewrites only the slider cells and the digit cells of that row that change (map words, no tile
   upload; 50 -> 51 is one or two cells); `osd_design.value_change(scene, label, value)` lists them (row, cell index,
   new cell) for the driver generator, and the host test proves that writing them gives the page of a fresh layout at
@@ -278,7 +316,8 @@ own), a clear blank in front of each row so it ends at the card edge, a row tall
 row above + a cell-high row, windows mirrored with their corner bits swapped. The host test checks that this page
 renders exactly the turned picture. 90 / 270 use the chip's auto rotation (no double size). Build default: the board
 description (`OSD_ORIENT` in board.mk); the "Orientation" item of the picture page changes it at once. Both page sets
-must fit, otherwise the build fails.
+must fit, otherwise the build fails. Until the glyph turn under 90 / 270 is proven (OF-OSD-ROTATE), builds other than
+DEBUG refuse 90 / 270 and the item cycles 0 / 180 only ("No silent choice" above).
 
 ## Position (a setting; default chosen by the main session)
 

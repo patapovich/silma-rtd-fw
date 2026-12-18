@@ -23,15 +23,15 @@ volatile uint8_t *host_reg8(uint16_t a);
 #include "ip/osd/osd_pool4_read.c"
 
 /*
- * the player's bank 2 reads, armed to come back one byte short for a read longer than an edit
- * record (a section list): the edit path's list that does not read whole
+ * the player's bank 2 reads, armed to come back one byte short for a read of one section entry
+ * (list_load reads the list's last entry): the edit path's list that does not read whole
  */
 static bool cut_armed;
 static uint8_t tile_read_cut(uint16_t off, uint8_t XDATA *dst, uint8_t n)
 {
 	uint8_t got = osd_tile_read(off, dst, n);
 
-	return (cut_armed && n > OSD_PG_EDIT_REC && got != 0u) ? (uint8_t)(got - 1u) : got;
+	return (cut_armed && n == OSD_PG_SEC_BYTES && got != 0u) ? (uint8_t)(got - 1u) : got;
 }
 
 #define osd_tile_read tile_read_cut
@@ -47,11 +47,15 @@ static uint8_t tile_read_cut(uint16_t off, uint8_t XDATA *dst, uint8_t n)
 #define N_VAL  (sizeof(exp_val) / sizeof(*exp_val))
 #define N_EDIT (sizeof(exp_edit) / sizeof(*exp_edit))
 #define N_WALK (sizeof(exp_walk) / sizeof(*exp_walk))
+#define N_SEL  (sizeof(exp_sel) / sizeof(*exp_sel))
+#define N_COMP (sizeof(exp_comp) / sizeof(*exp_comp))
 /* the most value indices of one walk: up, down, four jumps (gen_osd_player_expect.py walk) */
 #define WALK_MAX (2u * 255u + 4u)
 
 STATIC_ASSERT(EXP_LUT_BYTES == LUT_BYTES,
 	      "the expectation and the player agree on the colour table");
+STATIC_ASSERT(OSD_PG_EDIT_REC - OSD_PG_SEC_BYTES != 0u,
+	      "tile_read_cut tells an edit record read from a section entry read");
 
 static uint8_t reg_mem[0x10000];
 static uint8_t sram[EXP_SRAM_BYTES];
@@ -173,6 +177,14 @@ static void test_edit(const struct exp_edit *x, unsigned long *most)
 	uint32_t list_sram = crc32(sram, sizeof(sram));
 	uint32_t list_win = crc32(win, sizeof(win));
 
+	/* the fade-through's question (svc_osd): the answers of osd_page_edit, no write */
+	before = data_wr;
+	EXPECT(osd_page_edit_ask((uint8_t)(x->row + 1u), true) == E_ARG &&
+		       osd_page_edit_ask(x->row, true) == E_OK &&
+		       osd_page_edit_ask(x->row, false) == E_OK && data_wr == before &&
+		       crc32(sram, sizeof(sram)) == list_sram &&
+		       crc32(win, sizeof(win)) == list_win,
+	       "%s", "ask: E_ARG / E_OK / E_OK, nothing written");
 	EXPECT(osd_page_edit((uint8_t)(x->row + 1u), true) == E_ARG, "%s",
 	       "osd_page_edit((uint8_t)(x->row + 1u), true) == E_ARG");
 	/* off for a row that never entered value-edit state: E_OK, nothing played */
@@ -450,6 +462,7 @@ static void test_edit_broken(void)
 	       "osd_page_edit(x->row, true) == E_ORDER");
 	EXPECT(osd_page_edit(x->row, false) == E_ORDER, "%s",
 	       "osd_page_edit(x->row, false) == E_ORDER");
+	EXPECT(osd_page_edit_ask(x->row, true) == E_ORDER, "%s", "ask after a broken list");
 	EXPECT(osd_page_open(page, orient) == E_OK, "%s", "osd_page_open(page, orient) == E_OK");
 	(void)play(&most);
 	EXPECT(osd_page_edit(x->row, true) == E_OK, "%s", "osd_page_edit(x->row, true) == E_OK");
@@ -565,6 +578,177 @@ static void test_compact_back(void)
 	EXPECT(seen == 2u, "%s", "the picture page at 0 and 180");
 }
 
+/*
+ * every compact card on, from the opened page at its menu values: SRAM and windows equal the
+ * generator's compact scene: the item's row in its not-selected look, no pill (spec/osd/STYLE.md
+ * "Highlight only in the menu"; the row's value cells drawn by the player, vrec_look)
+ */
+static void test_compact_look(void)
+{
+	unsigned int i;
+	unsigned long most;
+	const struct exp_comp *x;
+
+	EXPECT(N_COMP == 6u, "%s", "three picture items at 0 and 180");
+	for (i = 0u; i < N_COMP; i++) {
+		x = &exp_comp[i];
+		reset_model();
+		EXPECT(osd_page_open(exp_prog[x->prog].page, exp_prog[x->prog].orient) == E_OK,
+		       "%s", "open");
+		(void)play(&most);
+		EXPECT(osd_page_edit((uint8_t)(x->row | OSD_PG_ROW_COMPACT), true) == E_OK, "%s",
+		       "compact card on");
+		(void)play(&most);
+		EXPECT(osd_page_err() == E_OK && outside == 0u, "%s", "played inside the page");
+		EXPECT(crc32(sram, sizeof(sram)) == x->sram, "%s", "compact: SRAM of its scene");
+		EXPECT(crc32(win, sizeof(win)) == x->win, "%s", "compact: windows, the pill off");
+	}
+}
+
+/*
+ * osd_page_select() (BL-185 item 3): every select record but the built row's, from the built page:
+ * SRAM and windows equal a fresh layout with that row selected, back to the built row = the built
+ * program again, and a range item's last value in its selected look = that layout at that value.
+ * Guards: E_ORDER while a program plays, in value-edit state and for value-edit `on` with another
+ * row selected; E_ARG for a row without a record; a compact card's lists leave the built selection
+ */
+static void test_select(void)
+{
+	unsigned int i;
+	unsigned long most;
+	const struct exp_sel *x;
+	const struct exp_prog *pr;
+	uint8_t page;
+	uint8_t orient;
+	unsigned int edits = 0u;
+
+	EXPECT(N_SEL != 0u, "%s", "select records in the stream");
+	for (i = 0u; i < N_SEL; i++) {
+		x = &exp_sel[i];
+		pr = &exp_prog[x->prog];
+		page = pr->page;
+		orient = pr->orient;
+		reset_model();
+		EXPECT(osd_page_open(page, orient) == E_OK, "%s", "open");
+		EXPECT(osd_page_select(x->row) == E_ORDER, "%s", "select while the program plays");
+		(void)play(&most);
+		EXPECT(osd_st.sel == x->built && osd_st.built == x->built, "%s", "opens built");
+		EXPECT(osd_page_select(0u) == E_ARG, "%s", "the title row has no select record");
+		EXPECT(osd_page_select(x->built) == E_OK, "%s", "the row shown: nothing to do");
+		EXPECT(osd_page_select(x->row) == E_OK && osd_st.sel == x->row, "%s", "select");
+		EXPECT(outside == 0u, "%s", "select writes inside the memories");
+		EXPECT(crc32(sram, sizeof(sram)) == x->sram,
+		       "prog %u row %u: SRAM of the fresh layout", x->prog, x->row);
+		EXPECT(crc32(win, sizeof(win)) == x->win,
+		       "prog %u row %u: windows of the fresh layout", x->prog, x->row);
+		if (orient != OSD_ORIENT_90 && orient != OSD_ORIENT_270 && edit_rec(x->built) &&
+		    (osd_st.buf[OSD_PG_EDIT_AT_DATA] | osd_st.buf[OSD_PG_EDIT_AT_DATA + 1u]) !=
+			    0u) {
+			EXPECT(osd_page_edit(x->built, true) == E_ORDER, "%s",
+			       "value-edit on with another row selected");
+			edits++;
+		}
+		EXPECT(osd_page_select(x->built) == E_OK, "%s", "back to the built row");
+		EXPECT(crc32(sram, sizeof(sram)) == pr->sram && crc32(win, sizeof(win)) == pr->win,
+		       "prog %u row %u: back = the built page", x->prog, x->row);
+		EXPECT(osd_page_select(x->row) == E_OK, "%s", "select again");
+		if (x->value != 0xFFu) {
+			EXPECT(osd_page_value(x->row, x->value) == E_OK, "%s",
+			       "value in the new look");
+			EXPECT(crc32(sram, sizeof(sram)) == x->sram_val,
+			       "prog %u row %u: the value drawn in the selected look", x->prog,
+			       x->row);
+		}
+	}
+	EXPECT(edits != 0u, "%s", "value-edit refused while another row is selected");
+
+	/* value-edit state up: no select; a compact card's lists show the built selection */
+	x = &exp_sel[0];
+	pr = &exp_prog[x->prog];
+	reset_model();
+	EXPECT(osd_page_open(pr->page, pr->orient) == E_OK, "%s", "open");
+	(void)play(&most);
+	EXPECT(osd_page_edit(x->built, true) == E_OK, "%s", "edit on");
+	(void)play(&most);
+	EXPECT(osd_page_select(x->row) == E_ORDER, "%s", "no select in value-edit state");
+	EXPECT(osd_page_edit(x->built, false) == E_OK, "%s", "edit off");
+	(void)play(&most);
+	EXPECT(osd_page_select(x->row) == E_OK, "%s", "select after the edit state");
+	EXPECT(osd_page_edit((uint8_t)(x->row | OSD_PG_ROW_COMPACT), true) == E_OK, "%s",
+	       "compact card of the selected row");
+	EXPECT(osd_st.sel == x->built, "%s", "the card's lists draw the built selection");
+	(void)play(&most);
+	EXPECT(osd_page_edit((uint8_t)(x->row | OSD_PG_ROW_COMPACT), false) == E_OK, "%s",
+	       "compact card off");
+	(void)play(&most);
+	EXPECT(osd_st.sel == x->built && crc32(win, sizeof(win)) == pr->win, "%s",
+	       "after the card: the built page's windows");
+	EXPECT(osd_page_select(x->row) == E_OK && crc32(sram, sizeof(sram)) == x->sram, "%s",
+	       "the owner selects again: the fresh layout");
+}
+
+/*
+ * the cursor move in three calls (osd3 p4b): osd_page_select_prep / _lists write nothing (no port
+ * data), the lists read fit OSD_PG_SELECT_CAP, the put gives the fresh layout of osd_page_select()
+ * (there and back for every record); while a move is made ready the verbs that share the tile
+ * buffer answer E_ORDER; out-of-order calls and osd_page_open() drop nothing they should not
+ */
+static void test_select_split(void)
+{
+	unsigned int i;
+	unsigned long most;
+	unsigned long wr;
+	unsigned int cap = 0u;
+	const struct exp_sel *x;
+	const struct exp_prog *pr;
+
+	for (i = 0u; i < N_SEL; i++) {
+		x = &exp_sel[i];
+		pr = &exp_prog[x->prog];
+		reset_model();
+		EXPECT(osd_page_open(pr->page, pr->orient) == E_OK, "%s", "open");
+		(void)play(&most);
+		EXPECT(osd_page_select_lists() == E_ORDER, "%s", "lists without the rows");
+		wr = data_wr;
+		osd_page_select_put(); /* nothing made ready: nothing written */
+		EXPECT(osd_page_select_prep(x->built) == E_OK && osd_st.mv == MV_NONE, "%s",
+		       "the row shown: no move");
+		EXPECT(osd_page_select_prep(x->row) == E_OK && osd_page_selected() == x->row, "%s",
+		       "rows made ready");
+		EXPECT(osd_page_value(x->row, 0u) == E_ORDER &&
+			       osd_page_select(x->row) == E_ORDER &&
+			       osd_page_select_prep(x->built) == E_ORDER &&
+			       osd_page_edit_ask(x->built, true) == E_ORDER,
+		       "%s", "a move made ready: the tile buffer is taken");
+		osd_page_select_put(); /* lists not read yet: nothing written */
+		EXPECT(osd_page_select_lists() == E_OK, "%s", "lists read");
+		EXPECT(data_wr == wr, "prog %u row %u: nothing written before the put", x->prog,
+		       x->row);
+		EXPECT(osd_st.mn <= OSD_PG_SELECT_CAP, "lists %u B within OSD_PG_SELECT_CAP",
+		       osd_st.mn);
+		cap = osd_st.mn > cap ? osd_st.mn : cap;
+		EXPECT(osd_page_select_lists() == E_ORDER, "%s", "lists read once");
+		osd_page_select_put();
+		EXPECT(data_wr > wr && outside == 0u, "%s", "the put writes inside the memories");
+		EXPECT(crc32(sram, sizeof(sram)) == x->sram && crc32(win, sizeof(win)) == x->win,
+		       "prog %u row %u: the put = the fresh layout", x->prog, x->row);
+		wr = data_wr;
+		osd_page_select_put();
+		EXPECT(data_wr == wr, "%s", "written once");
+		EXPECT(osd_page_select_prep(x->built) == E_OK && osd_page_select_lists() == E_OK,
+		       "%s", "the move back made ready");
+		osd_page_select_put();
+		EXPECT(crc32(sram, sizeof(sram)) == pr->sram && crc32(win, sizeof(win)) == pr->win,
+		       "prog %u row %u: back = the built page", x->prog, x->row);
+		/* osd_page_open() drops a move made ready */
+		EXPECT(osd_page_select_prep(x->row) == E_OK, "%s", "rows again");
+		EXPECT(osd_page_open(pr->page, pr->orient) == E_OK && osd_st.mv == MV_NONE, "%s",
+		       "open drops the move");
+	}
+	printf("cursor moves: lists read up to %u of %u B (OSD_PG_SELECT_CAP)\n", cap,
+	       (unsigned int)OSD_PG_SELECT_CAP);
+}
+
 /* one SRAM word of the model equals @w (OSD_WORD_BYTES bytes) */
 static bool sram_word_is(uint16_t addr, const uint8_t *w)
 {
@@ -659,6 +843,9 @@ int main(void)
 	test_edit_broken();
 	test_fill_pos();
 	test_compact_back();
+	test_compact_look();
+	test_select();
+	test_select_split();
 	test_digits();
 	test_banks();
 	return expect_summary("test_osd_player");

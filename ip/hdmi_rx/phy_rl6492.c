@@ -11,9 +11,9 @@
  * belief: read them at 209.32 MHz with lane-0 errors, until L16 / L2c). On that
  * path the lock runs procedure F of spec/seq/rx_phy_lock.tsv (VCO band fine tune, doubled charge
  * pump, loop close): without it the VCO stayed on the CMU-path band 0x40 and 209.25 MHz never
- * locked (band5-2026-12-13: E_CDR, data lanes 118-121 vs clock 133). Band rows are whole
- * bytes: the first write of every band-row register in one lock writes the full byte (recovery rule
- * design:rx-rules whole band rows, spec/seq/rx_phy_lock.tsv).
+ * locked (E_CDR, data lanes 118-121 vs clock 133).
+ * Band rows are whole bytes: the first write of every band-row register in one lock writes the
+ * full byte (recovery rule design:rx-rules whole band rows, spec/seq/rx_phy_lock.tsv).
  */
 #include "chip/chip.h"
 #include "chip_fields.h"
@@ -266,8 +266,8 @@ static uint8_t rxphy_cmu_mask(const struct rxphy_check CODE *c)
 	}
 	/*
 	 * the VCO band is procedure F's result on this path (band_rows.tsv analog "code"), checked
-	 * against rxphy.vco_band in rxphy_row_ok; band5-2026-12-13: the CMU value 0x40 in
-	 * the check gave E_PHY_ROW at 209.25 MHz
+	 * against rxphy.vco_band in rxphy_row_ok(); the CMU value 0x40 in the check gave
+	 * E_PHY_ROW at 209.25 MHz
 	 */
 	if (c->reg == (uint8_t)RXPHY_VCO_BAND_REG)
 		mask &= (uint8_t)~RXPHY_VCO_BAND_BAND_MASK;

@@ -2,10 +2,11 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Fixed XDATA objects (design memory map). D700-D7FF is never cleared by crt0 (no-init records); of
- * D800-DFFF crt0 clears the status blocks and the A0 request block D800-D8BF only (the EDID staging
- * buffer is written whole by the generator; LAB builds clear their LAB block D8C0-D8FF in
- * kernel/init.c). Nothing else in Silma may place an object below E800 (gate_image.py checks the
- * map).
+ * D800-DFFF crt0 clears the status blocks and the A0 request block D800-D8BF only (LAB builds clear
+ * their LAB block D8C0-D8FF in kernel/init.c, the M3 services their state block D900-D9FF). Nothing
+ * else in Silma may place an object below E800 (gate_image.py checks the map), but the static M3
+ * service states: svc/svc_set.c (X_SET_SVC, X_SET_CUT) and svc/svc_ddcci.c (X_DDCCI_SVC), whose
+ * types are private to those files; they clear their blocks at EV_START.
  */
 #include "kernel/kshared.h"
 

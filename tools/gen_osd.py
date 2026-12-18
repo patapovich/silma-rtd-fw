@@ -230,6 +230,19 @@ def style_fade():
     return step, out[0], out[1]
 
 
+def style_xfade(fade):
+    """(in_step_ms, out_step_ms) of a fade-through (svc_osd, spec/osd/README.md "Fade-through"): the page fades' weight
+    tables played faster, step = round(style.tsv xfade_in_ms / xfade_out_ms / the steps of that table); at least 1 ms"""
+    rows = {r['item']: r['value'] for r in L.read_table(os.path.join(OSD, 'style.tsv'))}
+    out = []
+    for key, n in (('xfade_in_ms', len(fade[1])), ('xfade_out_ms', len(fade[2]))):
+        ms = int(rows[key])
+        if ms < n:
+            die('style.tsv %s %d is shorter than its %d steps of 1 ms' % (key, ms, n))
+        out.append(int(ms / n + 0.5))
+    return out[0], out[1]
+
+
 def menu_card_default():
     """1 when spec/osd/menu.tsv's "Signal info" item is On by default (the product default, USER Amendment 10)"""
     for r in L.read_table(os.path.join(OSD, 'menu.tsv')):
@@ -253,6 +266,7 @@ def gen_h(orient):
     card_rel, card_dbg = card_defaults(drv)
     level, entry = style_blend()
     fade = style_fade()
+    xfade = style_xfade(fade)
     return '''/* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
@@ -308,6 +322,9 @@ def gen_h(orient):
 #define OSD_FADE_OUT_STEPS %(fout_n)du
 #define OSD_FADE_IN_W  { %(fin)s }
 #define OSD_FADE_OUT_W { %(fout)s }
+/* fade-through (svc_osd): the same weights, style.tsv xfade_in_ms / xfade_out_ms per step count */
+#define OSD_XFADE_IN_STEP_MS  %(xin)du
+#define OSD_XFADE_OUT_STEP_MS %(xout)du
 
 /* fade level writes at the display enable stop (spec/osd/README.md "Fade timing") */
 #define OSD_FADE_EDGE_GUARD_MS %(eguard)du /* fade_edge_guard_ms */
@@ -320,7 +337,7 @@ def gen_h(orient):
            whoff=drv['win_hoff'], wait=drv['engine_wait_ms'], whoff_rot=drv['win_hoff_rot'],
            turn_ms=drv['font_turn_poll_ms'], turns=drv['font_turn_polls'], orient=orient, level=level, entry=entry,
            lmax=BLEND_LEVEL_MAX, fstep=fade[0], fin_n=len(fade[1]), fout_n=len(fade[2]), fin=', '.join('%du' % v for v in fade[1]),
-           fout=', '.join('%du' % v for v in fade[2]), eguard=drv['fade_edge_guard_ms'],
+           fout=', '.join('%du' % v for v in fade[2]), xin=xfade[0], xout=xfade[1], eguard=drv['fade_edge_guard_ms'],
            ewait=drv['fade_edge_wait_ms'], eseek=drv['fade_seek_max_ms'], efree=drv['fade_freerun_us'],
            card_rel=card_rel, card_dbg=card_dbg)
 

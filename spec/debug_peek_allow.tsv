@@ -2,7 +2,7 @@ key	kind	target	values	reason
 PK.P01	allow	P01:0x0100..0x01FF	-	scaler page 01 (M2PLL, the MCU clock of the RUN profile; regs/scaler.tsv): M0 writes and polls it at boot, so its power domain is live whenever the MCU runs (OF-M2PLL reads P1_E0-P1_E5)
 PK.P06	allow	P06:0x0600..0x06FF	-	scaler page 06 (internal oscillator trim; regs/scaler.tsv): M0 runs the trim at boot (Q9 reads 06A0)
 PK.P10	allow	P10:0x1000..0x10FF	-	scaler page 10 (pin functions; regs/scaler.tsv): M0 writes it in phase 02
-PK.RAM.FIXED	allow	XDATA:0xD700..0xDFFF	-	no-init records, status block, EDID staging buffer: plain RAM, a read changes nothing
+PK.RAM.FIXED	allow	XDATA:0xD700..0xDFFF	-	no-init records, status block, M3 state block D900-D9FF: plain RAM, a read changes nothing
 PK.RAM.LINK	allow	XDATA:0xE800..0xFCFF	-	SDCC linker XRAM (firmware variables): plain RAM, a read changes nothing
 PK.XFR	allow	MCU:0xFD00..0xFFFF	-	MCU registers: the MCU's own block, live while the MCU runs; the reads with side effects below are carved out
 PK.NO.CACHEDATA	refuse	MCU:0xFDC9	-	cache content data port

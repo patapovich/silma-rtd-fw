@@ -5,7 +5,8 @@ The panel is SDR (8 bits per component, an SDR peak luminance and a gamut near s
 the setting **HDR = On** it accepts an HDR signal (PQ or HLG transfer, BT.2020 colorimetry) and maps it into the
 panel's SDR range in the display colour stages (design:colour). With **HDR = Off** (the default, USER
 2026-12-17) nothing changes from today: the EDID advertises no HDR, a source sends SDR, and the colour stages stay as
-the colour service sets them. Status: spec only; no code, no emulator model, no bench reading yet.
+the colour service sets them. Status: the tone-map curves are computed and load bit-exactly (DEBUG proof command
+`C5 49 08`); the setting, the receiver part and the EDID blocks are spec only.
 
 ## The setting
 
@@ -46,11 +47,24 @@ BT.2020 -> panel; any other colorimetry keeps the SDR matrix. Rows go to avi_fie
 ## Receiver capture (open: OF-HDR-SLOT)
 
 The HDMI receiver keeps the AVI InfoFrame in its packet memory (read through P02.CD / P02.CE). For other packet types
-it has two reserved packet slots whose type is programmable (P02.CA port 0x43 slot 0 type, 0x44 slot 1 type; the
-reference build writes 0x82 = AVI and 0x03 = the General Control Packet) and their interrupt enables
-(port 0xB5 bits 3:0). Where a slot's packet lands in the packet memory, how many bytes it keeps (the DRM InfoFrame
-needs 3 header bytes, the checksum and 26 data bytes) and whether a slot can be given type 0x87 while AVI stays read
-are open (OF-HDR-SLOT). The deep colour code of the General Control Packet is P02.B4.
+it has four reserved packet slots whose type is programmable: P02.CA port 0x43 (slot 0), 0x44 (slot 1), 0xA4
+(slot 2) and 0xA5 (slot 3). The reference build writes slot 0 = 0x82 (AVI) and slot 1 = 0x03 (the
+General Control Packet) and never writes slots 2 and 3. Slot 3 takes the DRM InfoFrame, type 0x87.
+The interrupt enables are port 0xB5 bits 3:0; Silma polls instead.
+
+Packet memory (belief until the bench reads a known DRM InfoFrame, OF-HDR-SLOT):
+
+| area | addresses | content |
+|---|---|---|
+| AVI InfoFrame | 0x00-0x10 | status byte, version, length, checksum, data bytes 1-13 (Silma reads data bytes 1-5 at 0x04-0x08) |
+| slot 0 / 1 / 2 | 0x4E-0x6C / 0x6D-0x8B / 0x8C-0xAA | 31 bytes each, as slot 3 |
+| slot 3 | 0xAB-0xC9 | 0xAB status, 0xAC version, 0xAD length, 0xAE checksum, 0xAF-0xC9 data bytes 1-27 (DRM InfoFrame: 0xAF EOTF, 0xB0 metadata descriptor id, 0xB1-0xC8 primaries, white point, mastering luminance, MaxCLL, MaxFALL) |
+
+The status byte holds the error flags of the packet (bits 4:0 a two-bit BCH error in the header or in one of the four
+blocks, bit 5 a checksum error); the type byte is not stored (packet memory map). Port 0x00
+bit 6 (pis3) is set when a slot 3 packet arrives and is cleared by writing 1: the reader
+clears it, waits three frames and then reads the slot, so a source that stopped sending is seen as stopped; a
+source that ends HDR sends EOTF 0. The deep colour code of the General Control Packet is P02.B4.
 
 ## Bit depth (OF-HDR-DEPTH)
 
@@ -75,14 +89,38 @@ Two extended-tag data blocks in the CTA extension (the padding of spec/edid_m0.m
 First stage (recommendation taken): the tone map is a code-to-code table in the output gamma
 table (1025 nodes x 14 bits per channel, the load): PQ or HLG code -> linear light -> tone
 curve with its knee below the panel peak -> the panel's SDR encoding; the 3x3 colour matrix converts BT.2020
-primaries to the panel primaries on the encoded values (an approximation; exact only in linear light). Every table is
+primaries to the panel primaries on the encoded values (an approximation; exact only in linear light). The matrix
+stage sits before the output gamma table, so it multiplies PQ or HLG codes. Computed for test colours of the BT.709
+gamut at 100 and 203 cd/m2 (the linear-light BT.2020 -> panel matrix, white kept at the panel's own white,
+compared with the same matrix applied to the codes, both through the same tone curve, CIELAB difference against the
+panel white): the full matrix on PQ codes misses by a mean of 10.6 and up to 33, no matrix at all by 10.5 and up to
+28, half of the matrix (identity + 0.5 x (matrix - identity)) by 7.3 and up to 17 (HLG: 7.9 / 7.6 / 4.7). So the first
+stage uses at most half of the matrix (open choice), and the right gamut conversion needs the linear-light chain
+below. Every table is
 computed (host code, a generator), so the D CRC model predicts all 48 bits through it on the bench patterns without
 an HDR source. A linear-light chain (an input gamma table before the matrix) is a later option; its table format is
 not in this spec.
 
+The curves (`spec/colour/curves.tsv`, tools/gen_colour_curves.py, `ip/colour/colour_curves.c`):
+
+- Input: node k is the stage code x = 4k; the signal value E = x / 4080 (an 8-bit 255 = 1.0, clamped above).
+- **PQ**: the BT.2390 EETF in the PQ domain from the source peak (1000 cd/m2 while the InfoFrame's
+  luminance is not used) to the panel peak (440 cd/m2, the datasheet's typical value until a meter reading), black 0;
+  then the PQ EOTF. Signal above the source peak clips at the panel peak.
+- **HLG**: the inverse HLG OETF per channel and the system gamma of a display of the panel's peak
+  (1.2 + 0.42 log10(440 / 1000), about 1.05), applied per channel (no luminance weighting: the first stage).
+- Output: the panel's SDR encoding, a 2.2 power law of L / panel peak, as a 12-bit code with 1.0 = 4080 (the
+  identity table's white); the node value is the code times 4 (14 bits).
+- Storage: one knot every 4 nodes (one per 8-bit input level, so an 8-bit source meets the exact knots), as one-byte
+  steps from the knot before; the nodes between are the linear interpolation rounded to the nearest code; the
+  generator refuses a curve whose interpolation misses the exact curve by more than one code. Two curves, 514 bytes.
+- Proof command: `C5 49 08 v` (DEBUG images) loads curve v (0 PQ, 1 HLG) on all channels and turns the stage on;
+  the D CRC of the bench patterns follows from the generator's node values (`--nodes`).
+
 ## Proofs
 
 - Tone map table: C5 49-style DEBUG load on the Pi patterns, D CRC = model (no HDR source needed).
-- Receiver: the bench Pi sends the DRM InfoFrame (the KMS connector metadata property) with a known EOTF and
-  luminance; a read-only peek of the slot memory equals it (closes OF-HDR-SLOT).
+- Receiver: a source sends the DRM InfoFrame with a known EOTF and luminance; a DEBUG copy of the slot memory equals
+  it (closes OF-HDR-SLOT). The bench Pi cannot be that source: its HDMI output (Pi 3 A+, vc4 KMS) has no HDR
+  metadata, colorimetry or bit depth property; a Pi 4 / Pi 5, a MiSTer or a PC can.
 - EDID: host test of the generated EDID with On / Off; the bench reads the EDID back.

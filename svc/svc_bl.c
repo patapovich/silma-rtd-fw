@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * The brightness boundary of the backlight (spec/backlight.md BLD.DDC, BLD.CURVE, "Release slice"):
- * every side that sets a brightness (the firmware menu, later the settings store and DDC/CI) ends
+ * every side that sets a brightness (the firmware menu, the settings store and so DDC/CI) ends
  * here. Slice 2 (BL-109, the perceptual curve) replaces the body only. code bank 5.
  */
 #include "port/compiler.h"

@@ -10,6 +10,9 @@
 	.globl	_isr_exint1
 	.globl	_isr_timer2
 	.globl	_isr_int2_wdt
+	; HOME_BANK: the image's home bank (build/<variant>/gen/layout.inc;
+	; spec/update/layout.md)
+	.include	"layout.inc"
 
 	; code area order of the whole image (this module is linked first): crt0 in HOME at the code
 	; start, then the compiled code and the constant tables. GSINIT/GSFINAL/XINIT stay empty (no
@@ -27,8 +30,7 @@
 	ljmp	__crt0			; reset
 	.org	0x0003
 	ljmp	_isr_exint0		; INT0: scaler class (M1b: TMDS clock detector)
-	.org	0x000B
-	reti				; Timer0
+	; 0x000B (Timer0): kernel/vec_core_test.s or kernel/vec_core_off.s
 	.org	0x0013
 	ljmp	_isr_exint1		; INT1: debug slave 0x35
 	; 0x001B (Timer1): kernel/vec_timer1.s or kernel/vec_timer1_off.s
@@ -42,11 +44,25 @@
 	reti				; serial 1
 	.org	0x0043
 	ljmp	_isr_int2_wdt		; INT2: watchdog threshold (crash record)
-	.org	0x004B
-	reti				; INT3
+	; 0x004B (INT3): kernel/vec_core_test.s or kernel/vec_core_off.s
 	.org	0x0053
 	reti				; INT4
 	.org	0x005B
 	reti				; INT5
 	.org	0x0063
 	reti				; core watchdog (not used on RL6492)
+	.if	HOME_BANK
+	; layout L1b: the hand-over from the loader (spec/update/boot.md UP.B.HAND). The loader
+	; holds the same eight bytes here and enters them with A = the home bank and DPTR =
+	; FFFF; once the switch maps this bank, the NOPs run here and crt0 follows at 0x0080.
+	; tools/pack.py checks the bytes against the loader's.
+	.org	0x0078
+	movx	@dptr,a
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	.endif

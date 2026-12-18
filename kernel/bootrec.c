@@ -71,7 +71,7 @@ void bootrec_uptime(void)
 	k_now32(t);
 	/*
 	 * once a second, so the masked window is kept to the five bytes that change: the whole copy
-	 * held interrupts off for about 130 us ((emu2):BLPWM, spec/backlight.md). Between the
+	 * held interrupts off for about 130 us (spec/backlight.md). Between the
 	 * copy and the store nothing else changes the record: its other writers run in main, or in
 	 * the INT2 crash path, which never returns
 	 */

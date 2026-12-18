@@ -74,6 +74,12 @@ extern struct panel_facts XDATA fake_panel_facts;
  * fake_now, which the test advances (not recorded: services read it often)
  */
 extern uint16_t fake_now;
+/*
+ * the row the fake OSD player shows selected (osd_page_selected): a page program or a state change
+ * list of the real player draws the built row; osd_page_select / _prep set it when taken
+ */
+void fake_osd_shows(uint8_t row);
+
 /* ms a seen scaler_den_stop_wait() moves fake_now: the edge comes this long into the wait */
 #define FAKE_DEN_WAIT_MS 2u
 

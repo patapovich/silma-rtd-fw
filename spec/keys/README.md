@@ -139,7 +139,9 @@ and the same scripted task list with every set).
    one more state).
 
 7. **Enum rows** (every set with OK): OK steps an enum to its next choice and wraps; the
-   choices are few (2-4), so a cycle is quicker than edit + UP / DOWN + OK and needs no choice list.
+   choices are few (2-4), so a cycle is quicker than edit + UP / DOWN + OK and needs no choice list. A choice the
+   row's consumer refuses is skipped, so every press shows a new choice (`../osd/STYLE.md` "No silent
+   choice").
 
 `tools/gen_keys.py` checks only that each set has some event of each kind (up, down, open, enter, leave); the host test
 is the real proof that a set can reach everything.
@@ -183,9 +185,10 @@ another card is up (the signal card, or a hide still queued) change nothing: the
 back and the menu stays closed (as before the menu: a value changes only with its card). Each changed value goes to its consumer (`../menu/consumers.tsv`):
 Brightness -> the quick card / info page value (`svc_osd_bright`; the backlight follows with `svc_bl`, M3),
 Orientation -> `svc_osd_orient`, LED Active / Power save -> `svc_led_values`, Signal info / delay -> `svc_osd_card`,
-Picture edit -> `lib/osd_menu` itself; a refusal (E_ARG) puts the old value back. Values live in RAM (start values =
-`menu.tsv`, but Signal info, Orientation and Picture edit start at the OSD service's build defaults); the settings
-store takes them over later through `values_put()`, the one hook.
+Picture edit -> `lib/osd_menu` itself; a refusal (E_ARG) puts the old value back. Start values = `menu.tsv`, but
+Signal info, Orientation and Picture edit start at the OSD service's build defaults; then the settings store's values
+come in (`../settings/README.md` "The menu and the store"): a key change goes to the store through `values_put()`, the
+one hook, and the store's load or a DDC/CI change comes back through `svc_menu_values()`.
 
 **Only what the OSD can draw**: the OSD page stream holds pre-built page programs (info,
 picture, quick card, details, signal card, system); each page shows its selection pill on its `selected` row of

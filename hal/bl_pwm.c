@@ -185,3 +185,20 @@ void bl_pwm_stop(void)
 	k_bl_new = 0;
 	st_put8(ST_BL_STATE, BL_STATE_OFF);
 }
+
+uint16_t bl_pwm_quiet(void)
+{
+	uint8_t hi;
+	uint8_t lo;
+
+	if (!k_bl_run)
+		return BL_PWM_QUIET_ALL;
+	/* Timer1 counts up to its overflow (bl_wake_set()); a carry between the reads: again */
+	hi = TH1;
+	lo = TL1;
+	if (hi != TH1) {
+		hi = TH1;
+		lo = TL1;
+	}
+	return (uint16_t)(0u - U16(hi, lo));
+}

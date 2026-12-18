@@ -32,10 +32,11 @@
 #define OSD_PG_PAGE_DETAILS 3u
 #define OSD_PG_PAGE_SIGNAL  4u
 #define OSD_PG_PAGE_SYSTEM  5u
-#define OSD_PG_DIR_BYTES    186u
-#define OSD_PG_DIR_HEAD     18u
+#define OSD_PG_DIR_BYTES    84u
+#define OSD_PG_DIR_HEAD     20u
 #define OSD_PG_SEC_BYTES    8u
-#define OSD_PG_SEC_MAX      21u /* most sections of one program */
+#define OSD_PG_SEC_MAX      8u  /* most sections of one program */
+#define OSD_PG_LIST_MAX     23u /* most sections of one section list */
 /* section entry byte offsets [gen_osd_page.py SEC_FIELDS] */
 #define OSD_PG_SEC_AT_SINK 0u
 #define OSD_PG_SEC_AT_BANK 1u
@@ -62,6 +63,7 @@
 #define OSD_PG_AT_EDITS     12u
 #define OSD_PG_AT_PLACES    14u
 #define OSD_PG_AT_DIGITS    16u
+#define OSD_PG_AT_SELECT    18u
 /*
  * place record at OSD_PG_AT_PLACES (OSD_PG_PLACE_REC bytes): stream offset of a map of
  * OSD_PG_PLACES bytes (one per preset of spec/osd/STYLE.md "Position": h index << 4 | v index),
@@ -100,14 +102,16 @@
 /*
  * value table at OSD_PG_AT_VALUES (0 = none): a count byte, then OSD_PG_VALUE_REC bytes per range
  * item (menu row number, first value, step, value count, cell count, index of the menu value,
- * offset of the cells' SRAM words, data offset, track cells, max - min). Track cells 0: an index
+ * offset of the cells' SRAM words, data offset, track cells, max - min, data offset of the row's
+ * other look: 0 = none; the player draws with it while the select table shows the row's
+ * selection other than built). Track cells 0: an index
  * record, data = the cells of every value. Else a drawn record (a number item): its words are the
  * track cells, then the digit cells; data = its glyph words: OSD_PG_GLYPH_DIGITS digit codes
  * (0-9, OSD_PG_GLYPH_BLANK), then the track cell of each position (OSD_PG_SLIDER_L .. _S) at
  * 0..OSD_PG_SLIDER_SUB filled sub-steps; the player composes a value's cells
  * [value_table, compose_cells]
  */
-#define OSD_PG_VALUE_REC 12u
+#define OSD_PG_VALUE_REC 14u
 /* value record byte offsets [gen_osd_page.py VALUE_FIELDS] */
 #define OSD_PG_VAL_AT_ROW     0u
 #define OSD_PG_VAL_AT_FIRST   1u
@@ -119,6 +123,7 @@
 #define OSD_PG_VAL_AT_DATA    8u
 #define OSD_PG_VAL_AT_TRACK   10u
 #define OSD_PG_VAL_AT_SPAN    11u
+#define OSD_PG_VAL_AT_ALT     12u
 #define OSD_PG_VAL_WORD_BYTES 2u    /* an SRAM word address of the words block, high byte first */
 #define OSD_PG_VAL_MENU       0xFFu /* shown value = the menu value; above every value index */
 #define OSD_PG_VALUE_ROWS     4u    /* most range items (+ hidden rows) of one page */
@@ -148,7 +153,7 @@
  * that can enter value-edit state or hidden row of a two-height card (menu row number, offset of
  * the section list that enters the state, offset of the one that leaves it, cells, place record
  * after `on` and after `off`, 0 = unchanged); a section list = a count byte (at most
- * OSD_PG_SEC_MAX) + that many section entries [edit_rows, card_short]
+ * OSD_PG_LIST_MAX) + that many section entries [edit_rows, card_short]
  */
 #define OSD_PG_EDIT_REC 11u
 /* edit record byte offsets [gen_osd_page.py EDIT_FIELDS] */
@@ -158,6 +163,31 @@
 #define OSD_PG_EDIT_AT_DATA 5u
 #define OSD_PG_EDIT_AT_PON  7u
 #define OSD_PG_EDIT_AT_POFF 9u
+/*
+ * select table at OSD_PG_AT_SELECT (0 = none): OSD_PG_SELECT_HEAD bytes (the menu row the program
+ * builds selected, OSD_PG_SELECT_NONE = none; record count), then OSD_PG_SELECT_REC bytes per item
+ * the menu can select (menu row number, offset of the section list that shows the row selected and
+ * of the one that shows it not selected: SRAM words and the pill window, no tiles). A cursor move =
+ * `off` of the old row, `on` of the new one, then the value records of both rows drawn in their
+ * look (OSD_PG_VAL_AT_ALT) [select_rows, BL-185 item 3]
+ */
+#define OSD_PG_SELECT_HEAD     2u
+#define OSD_PG_SELECT_AT_BUILT 0u
+#define OSD_PG_SELECT_AT_COUNT 1u
+#define OSD_PG_SELECT_NONE     0xFFu
+#define OSD_PG_SELECT_REC      5u
+#define OSD_PG_SELECT_ROWS     6u /* most select records of one page */
+/*
+ * most bytes of a cursor move's two lists unpacked, OSD_PG_SELECT_CAP_HEAD bytes before each
+ * section's data (write option, word address, byte count): the player reads them before the move
+ * and writes them after a display enable stop [select_cap, osd3 p4b]
+ */
+#define OSD_PG_SELECT_CAP      113u
+#define OSD_PG_SELECT_CAP_HEAD 4u
+/* select record byte offsets [gen_osd_page.py SELECT_FIELDS] */
+#define OSD_PG_SEL_AT_ROW 0u
+#define OSD_PG_SEL_AT_ON  1u
+#define OSD_PG_SEL_AT_OFF 3u
 /*
  * digit table at OSD_PG_AT_DIGITS (0 = none): a count byte, then OSD_PG_DIGIT_REC bytes per live
  * row (menu row number, span cell count, offset of the cells' SRAM words, offset of the cell words
@@ -315,7 +345,7 @@
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 6165u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
-#define OSD_TILE_PACKED_BYTES 23766u
+#define OSD_TILE_PACKED_BYTES 23159u
 /*
  * the tile pool, whole tiles filled bank after bank: code bank OSD_TILE_POOL_BANK (osd_tile_pool,
  * OSD_TILE_POOL_BYTES bytes), then code bank OSD_TILE_POOLN_BANK (osd_tile_poolN). Each section

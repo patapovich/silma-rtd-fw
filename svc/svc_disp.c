@@ -26,6 +26,7 @@
 #include "lib/disp_tune.h"
 #include "lib/records.h"
 #include "lib/video_timing.h"
+#include "lib/xcopy.h" /* XDATA_COPY: design:xcopy */
 #include "panel/panel.h"
 #include "svc/svc.h"
 #include "lib/mode_policy.h" /* mode_policy_decide, POLICY_* */
@@ -98,15 +99,6 @@ static void disp_go(uint8_t state, uint8_t err)
 	svc_hdmi_ring_ev((uint8_t)(LAB_RING_EV_DISP + state), err, &disp.in.t);
 }
 
-/* byte copy between XDATA structs (no generic pointer, no runtime helper) */
-static void disp_copy(uint8_t XDATA *dst, const uint8_t XDATA *src, uint8_t len)
-{
-	uint8_t i;
-
-	for (i = 0u; i < len; i++)
-		dst[i] = src[i];
-}
-
 /* free run + background in one write, then watchdog off (design:rx-rules watchdog order) */
 static void disp_hold_black(void)
 {
@@ -175,8 +167,7 @@ static bool disp_plan_in(void)
 {
 	uint8_t err;
 
-	disp_copy((uint8_t XDATA *)&disp.in, (const uint8_t XDATA *)&svc_in,
-		  (uint8_t)sizeof(svc_in));
+	XDATA_COPY(disp.in, svc_in);
 	disp.planned = false;
 	disp.aspect_due = false; /* this plan takes the setting in use */
 	disp_go(DS_PLAN, E_OK);
@@ -602,7 +593,7 @@ static void disp_on_video(void)
  * E_STREAM) that says the panel took the stream sets the plan up again like EV_PNL_VIDEO, so
  * the hold always ends when the panel can take a stream (a refusal ends at the next PS_VIDEO
  * entry, a late acceptance here). See spec/seq/disp_stream_update.tsv step 16;
- *(emu2):ES10 (see k_timer_start: a wait that expired before the panel answered left DS_HOLD
+ * (see k_timer_start: a wait that expired before the panel answered left DS_HOLD
  * E_STREAM with the panel in PS_VIDEO)
  */
 static void disp_on_stream_ok(void)
@@ -735,7 +726,7 @@ uint8_t svc_disp_aspect_set(uint8_t id) BANKED
 
 /*
  * No EV_START reaches the display service at boot (kernel/init.c), so the zero of the cleared
- * memory stands for the default:(emu2) 2026-12-16 aspect_emu.py k1080c planned Full while
+ * memory stands for the default: aspect_emu.py k1080c planned Full while
  * the setting was kept in a byte that only EV_START set
  */
 uint8_t svc_disp_aspect(void) BANKED

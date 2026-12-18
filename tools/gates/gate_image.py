@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""gate_image.py LINK_DIR NAME BUDGET_TOML [--marker ADDR=HEX] [--debug 0|1] [--lab 0|1] [--variant NAME] [--report OUT]
+"""gate_image.py LINK_DIR NAME BUDGET_TOML [--marker ADDR=HEX] [--debug 0|1] [--lab 0|1] [--variant NAME] [--layout l0|l1b] [--report OUT]
 
 Linked-image gates of design:memory-map, design:build-gates on the linker outputs (NAME.map, NAME.noi, NAME.ihx):
   DATA      direct IRAM (register bank 0, DATA, bits, overlays) ends at or below budget [data] limit_end
-            (0x80): IRAM 0x80-0xFF is the stack; no IDATA variables (ISEG empty)
+            (0x80); IDATA variables (ISEG) lie in budget [idata] start..0xFF, above the stack (0x80 up to there)
   XRAM      the linker XRAM (XSEG) starts at 0xE800 and fits budget [xram]; no paged XDATA (PSEG)
   XABS      absolute XDATA objects lie in D700-DFFF and are all defined in xram_abs; nothing is linked in
             the DDC RAM window E000-E7FF or anywhere else below 0xE800
@@ -40,6 +40,8 @@ Linked-image gates of design:memory-map, design:build-gates on the linker output
 Exit 1 on any failure.
 """
 import datetime, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import layout_view  # noqa: E402
 
 try:
     import tomllib
@@ -166,22 +168,30 @@ def main():
         sys.exit('gate_image: Python 3.11+ (tomllib) needed')
     budget = tomllib.load(open(budget_p, 'rb'))
     mapf = os.path.join(link, name + '.map')
-    ar = areas(mapf)
-    syms = map_symbols(mapf)
+    layout = layout_view.layout_arg(argv)      # an l1b link on its L0 addresses (layout_view.py)
+    ar = {k: (layout_view.logical(v[0], layout) if 'CODE' in v[2].split(',') else v[0], v[1], v[2])
+          for k, v in areas(mapf).items()}
+    syms = {k: (v[0], layout_view.logical(v[1], layout) if v[0] in ar and 'CODE' in ar[v[0]][2].split(',') else v[1], v[2])
+            for k, v in map_symbols(mapf).items()}
     errs, warns, info = [], [], []
 
     # DATA
     end = 0
-    for nm in ('REG_BANK_0', 'REG_BANK_1', 'REG_BANK_2', 'REG_BANK_3', 'DSEG', 'OSEG', 'BSEG_BYTES', 'BIT_BANK', 'ISEG',
+    for nm in ('REG_BANK_0', 'REG_BANK_1', 'REG_BANK_2', 'REG_BANK_3', 'DSEG', 'OSEG', 'BSEG_BYTES', 'BIT_BANK',
                'IABS', 'DABS'):
         if nm in ar and ar[nm][1]:
             end = max(end, ar[nm][0] + ar[nm][1])
     lim = int(str(budget['data']['limit_end']), 0) if isinstance(budget['data']['limit_end'], str) else budget['data']['limit_end']
     if end > lim:
         errs.append('DATA     direct IRAM ends at 0x%02X, limit 0x%02X' % (end, lim))
-    if ar.get('ISEG', (0, 0, ''))[1]:
-        errs.append('DATA     ISEG holds %d bytes: IDATA variables would sit in the stack' % ar['ISEG'][1])
-    info.append('DATA     IRAM used up to 0x%02X (limit 0x%02X)' % (end, lim))
+    ia, isz = ar.get('ISEG', (0, 0, ''))[:2]
+    istart = budget.get('idata', {}).get('start')
+    istart = int(str(istart), 0) if istart is not None else None
+    if isz and (istart is None or ia < istart or ia + isz > 0x100):
+        errs.append('DATA     ISEG 0x%02X-0x%02X (%d bytes) is not inside budget [idata] start..0xFF (%s): IDATA '
+                    'variables would sit in the stack' % (ia, ia + isz - 1, isz,
+                                                          'none' if istart is None else '0x%02X' % istart))
+    info.append('DATA     IRAM used up to 0x%02X (limit 0x%02X); IDATA %d bytes' % (end, lim, isz))
 
     # XRAM
     xa, xs = ar.get('XSEG', (0xE800, 0, ''))[:2]
@@ -245,7 +255,7 @@ def main():
         info.append('LAB      no LAB symbol in this image')
 
     # BOOTMARK
-    mem = ihx_mem(os.path.join(link, name + '.ihx'))
+    mem = {layout_view.logical(x, layout): v for x, v in ihx_mem(os.path.join(link, name + '.ihx')).items()}
     mk = set()
     if marker:
         maddr, mb = int(marker.split('=')[0], 0), bytes.fromhex(marker.split('=')[1])
@@ -286,8 +296,9 @@ def main():
     # docs/banking.md, 23:59) against its own budget and its area [bank1_start, bank1_end]
     # bank 2 = the OSD data bank (flash 0x20000 up, docs/banking.md "Bank 2") the same way with its own budget,
     # bank 3 (the second OSD data bank, flash 0x30000 up, "Bank 3") and bank 4 (the third, 0x40000 up, "Bank 4") too
-    # bank 5 ("Bank 5") the same; its area ends at bank5_end = 0x5EFFF, below the board's HDCP key sector 0x5F000
-    for n in (1, 2, 3, 4, 5):
+    # bank 5 ("Bank 5") the same; its area ends at bank5_end = 0x5EFFF, below the board's HDCP key sector 0x5F000;
+    # bank 6 (M3, flash 0x60000 up, "Bank 6") too
+    for n in (1, 2, 3, 4, 5, 6):
         bn = sorted(x for x in mem if n * 0x10000 <= x < (n + 1) * 0x10000)
         tag = 'BANK%d   ' % n
         if not bn:
@@ -304,9 +315,9 @@ def main():
             warns.append('%s %d bytes is above 85 %% of the bank %d budget %d' % (tag, len(bn), n, blim))
         info.append('%s 0x%05X-0x%05X, %d bytes (%.1f %% of the bank %d budget %d, %s)' % (
             tag, bn[0], bn[-1], len(bn), 100.0 * len(bn) / blim, n, blim, budget['code'].get('bank%d_source' % n, '')))
-    past = [x for x in mem if x >= 0x60000]
+    past = [x for x in mem if x >= 0x70000]
     if past:
-        errs.append('BANKS    %d byte(s) above code bank 5 (first at 0x%05X)' % (len(past), min(past)))
+        errs.append('BANKS    %d byte(s) above code bank 6 (first at 0x%05X)' % (len(past), min(past)))
     code = [x for x in mem if x not in mk and x < 0x10000]
     top = max(code) if code else -1
     size = len(code)                # bytes held (code areas may sit apart: HICODE above the marker sector)

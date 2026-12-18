@@ -9,7 +9,15 @@
 #include "chip_fields.h"
 #include "hal/reg.h"
 #include "ip/colour/colour.h"
+#include "ip/colour/colour_curves.h"
 #include "ip/colour/colour_pipe.h"
+
+/* colour.curve: a 12-bit curve output code as a node value (14 bits): times 4 */
+#define CURVE_OUT_SHIFT (COLOUR_GAMMA_OUT_BITS - COLOUR_GAMMA_IN_BITS)
+
+/* colour.ig: the first node's low bits in the middle byte of a packed group (ig_split_bits)
+ */
+#define IG_A_LO_MASK ((1u << COLOUR_IG_SPLIT_BITS) - 1u)
 
 /* the index-port register R is one of the CB port (data at COLOR_CB_DATA): a build error else */
 #define CB_PORT_CHECK(R) REG_CONST_CHECK(R##_PORT_ADDR != COLOR_CB_DATA_REG)
@@ -37,6 +45,20 @@ void colour_gamma_on(void)
 {
 	reg_upd(COLOR_GAMMA_CTRL_REG, COLOR_GAMMA_CTRL_GAMMA_ENABLE_MASK,
 		COLOR_GAMMA_CTRL_GAMMA_ENABLE_ON);
+}
+
+/**
+ * colour_gamma_is_on() - is the output gamma stage on
+ *
+ * Context: main.
+ * Return: true while the stage maps the picture.
+ */
+bool8_t colour_gamma_is_on(void)
+{
+	/* constant returns: a returned compare takes an internal RAM temporary */
+	if (reg_rd(COLOR_GAMMA_CTRL_REG) & COLOR_GAMMA_CTRL_GAMMA_ENABLE_MASK)
+		return 1u;
+	return 0u;
 }
 
 /**
@@ -181,6 +203,47 @@ bool8_t colour_gamma_fill(uint8_t channel, uint8_t table)
 }
 
 /**
+ * colour_gamma_curve() - write a computed tone-map curve to one channel or all three
+ * @channel: COLOUR_RED, COLOUR_GREEN, COLOUR_BLUE or COLOUR_ALL
+ * @curve: COLOUR_CURVE_PQ or COLOUR_CURVE_HLG (ip/colour/colour_curves.h, spec/colour/curves.tsv)
+ *
+ * The stored curve keeps one knot every COLOUR_CURVE_KNOT_STEP nodes as its step from the knot
+ * before; the nodes between two knots are the linear interpolation, rounded to the nearest code
+ * (as tools/gen_colour_curves.py computes them). Each node is the 12-bit output code times 4.
+ * Turns the stage off first and leaves it off.
+ *
+ * Context: main (COLOUR_GAMMA_NODES node writes: a few ms).
+ * Return: true when written; false for an unknown @channel or @curve (nothing written).
+ */
+bool8_t colour_gamma_curve(uint8_t channel, uint8_t curve)
+{
+	const uint8_t CODE *step;
+	uint16_t knot;
+	uint16_t j;
+	uint8_t f;
+	uint8_t d;
+
+	if (channel > COLOUR_ALL || curve >= COLOUR_CURVES)
+		return 0u;
+	step = colour_curve_steps[curve];
+	knot = step[0];
+	colour_gamma_off();
+	colour_gamma_open(channel);
+	for (j = 1u; j < COLOUR_CURVE_KNOTS; j++) {
+		d = step[j];
+		for (f = 0u; f < COLOUR_CURVE_KNOT_STEP; f++)
+			colour_gamma_node((uint16_t)((knot + ((uint16_t)d * f +
+							      (COLOUR_CURVE_KNOT_STEP >> 1)) /
+								     COLOUR_CURVE_KNOT_STEP)
+						     << CURVE_OUT_SHIFT));
+		knot += d;
+	}
+	colour_gamma_node((uint16_t)(knot << CURVE_OUT_SHIFT));
+	colour_gamma_close();
+	return 1u;
+}
+
+/**
  * colour_set_gain() - whole-frame gain codes of the three channels
  * @r: red gain code, 0..COLOUR_GAIN_MAX (COLOUR_GAIN_UNITY = unchanged); larger values clamp
  * @g: green gain code
@@ -257,4 +320,278 @@ void colour_stages(bool8_t gain, bool8_t offset)
 		COLOR_PROC_CTRL_CTS_ENABLE_MASK | COLOR_PROC_CTRL_BRI_ENABLE_MASK,
 		(gain ? COLOR_PROC_CTRL_CTS_ENABLE_ON : COLOR_PROC_CTRL_CTS_ENABLE_OFF) |
 			(offset ? COLOR_PROC_CTRL_BRI_ENABLE_ON : COLOR_PROC_CTRL_BRI_ENABLE_OFF));
+}
+
+/**
+ * colour_ig_ctrl() - the input gamma control byte as it is (OF-PCM-MODE: the PCM mode bit)
+ *
+ * Context: main.
+ * Return: the byte of COLOR_IG_CTRL.
+ */
+uint8_t colour_ig_ctrl(void)
+{
+	return reg_rd(COLOR_IG_CTRL_REG);
+}
+
+/**
+ * colour_ig_off() - input gamma stage off (the stage passes its input unchanged)
+ *
+ * Context: main.
+ */
+void colour_ig_off(void)
+{
+	reg_upd(COLOR_IG_CTRL_REG, COLOR_IG_CTRL_IG_ENABLE_MASK, COLOR_IG_CTRL_IG_ENABLE_OFF);
+}
+
+/**
+ * colour_ig_on() - input gamma stage on with the table written last
+ *
+ * The stage's clock gate opens first, then the stage turns on.
+ *
+ * Context: main, after colour_ig_fill().
+ */
+void colour_ig_on(void)
+{
+	reg_upd(P01_C7_IGMA_CLKEN_REG, P01_C7_IGMA_CLKEN_MASK, P01_C7_IGMA_CLKEN_MASK);
+	reg_upd(COLOR_IG_CTRL_REG, COLOR_IG_CTRL_IG_ENABLE_MASK, COLOR_IG_CTRL_IG_ENABLE_ON);
+}
+
+/**
+ * colour_ig_lo() - low threshold of an input gamma proof table
+ * @table: COLOUR_IG_IDENTITY .. COLOUR_IG_LATCH_ENDH
+ *
+ * Context: any (pure).
+ * Return: the last node index that holds the output times COLOUR_IG_SCALE_FINE.
+ */
+uint8_t colour_ig_lo(uint8_t table)
+{
+	return (table == COLOUR_IG_RESCALED) ? COLOUR_IG_RESCALED_LO : COLOUR_IG_BYPASS_LO;
+}
+
+/**
+ * colour_ig_hi() - high threshold of an input gamma proof table
+ * @table: COLOUR_IG_IDENTITY .. COLOUR_IG_LATCH_ENDH
+ *
+ * Context: any (pure).
+ * Return: the last node index that holds the output times COLOUR_IG_SCALE_MID.
+ */
+uint8_t colour_ig_hi(uint8_t table)
+{
+	return (table == COLOUR_IG_RESCALED) ? COLOUR_IG_RESCALED_HI : COLOUR_IG_BYPASS_HI;
+}
+
+/*
+ * node i (up to the first middle node) of the latch end table or of the half latch end table; both
+ * use the bypass thresholds (colour_ig_lo())
+ */
+static uint16_t latch_end_node(uint8_t table, uint8_t i)
+{
+	uint16_t v = COLOUR_IG_LATCH_END_MID;
+	uint16_t add = COLOUR_IG_LATCH_ENDH_MID_ADD;
+
+	if (i <= COLOUR_IG_BYPASS_LO) {
+		v = i;
+		v *= COLOUR_IG_LATCH_END_STEP;
+		v += COLOUR_IG_LATCH_END_FINE0;
+		add = COLOUR_IG_LATCH_ENDH_ADD;
+	}
+	if (table == COLOUR_IG_LATCH_ENDH)
+		v += add;
+	return v;
+}
+
+/**
+ * colour_ig_node() - stored value of node i of an input gamma proof table
+ * @table: COLOUR_IG_IDENTITY .. COLOUR_IG_LATCH_ENDH
+ * @i: node 0..COLOUR_IG_NODES (the last one is the pad node)
+ *
+ * The identity (spec/colour/pipe.tsv ig_*): node i sits at the input
+ * i x COLOUR_IG_GRID_STEP and stores that input times COLOUR_IG_SCALE_FINE up to the low
+ * threshold, times COLOUR_IG_SCALE_MID up to the high threshold and as it is after; the end node
+ * stores COLOUR_IG_END_VALUE at the input COLOUR_IG_END_INPUT (white, input 4080, comes out
+ * 4078) and the pad node 0. The kink and half tables add their values to the identity's nodes;
+ * the frac table (OF-PCM-IGOUT) adds i x COLOUR_IG_FRAC_FINE_ADD to fine node i and a quarter
+ * code to one middle node; the fine2 table (OF-PCM-LATCH) adds COLOUR_IG_FINE2_ADD to the fine
+ * nodes but node 0 (each fits 12 bits). The latch end table (OF-PCM-LATCH, the latch words the
+ * identity and the dial cannot reach) stores COLOUR_IG_LATCH_END_FINE0 plus k steps of
+ * COLOUR_IG_LATCH_END_STEP on fine node k and COLOUR_IG_LATCH_END_MID on the first middle node,
+ * the identity after it; the half latch end table adds half a code to those nodes.
+ *
+ * Context: any (pure).
+ * Return: the 12-bit stored node value.
+ */
+uint16_t colour_ig_node(uint8_t table, uint8_t i)
+{
+	uint16_t v;
+
+	if (i >= COLOUR_IG_NODES)
+		return 0u;
+	if (i == COLOUR_IG_NODES - 1u)
+		return COLOUR_IG_END_VALUE;
+	if (table >= COLOUR_IG_LATCH_END && i <= COLOUR_IG_BYPASS_LO + 1u)
+		return latch_end_node(table, i);
+	v = (uint16_t)((uint16_t)i * COLOUR_IG_GRID_STEP);
+	if (i <= colour_ig_lo(table))
+		v *= COLOUR_IG_SCALE_FINE;
+	else if (i <= colour_ig_hi(table))
+		v *= COLOUR_IG_SCALE_MID;
+	if (table == COLOUR_IG_KINK) {
+		if (i == COLOUR_IG_KINK_FINE_NODE)
+			v += COLOUR_IG_KINK_FINE_ADD;
+		else if (i == COLOUR_IG_KINK_MID_NODE)
+			v += COLOUR_IG_KINK_MID_ADD;
+		else if (i == COLOUR_IG_KINK_COARSE_NODE)
+			v += COLOUR_IG_KINK_COARSE_ADD;
+	} else if (table == COLOUR_IG_HALF) {
+		if (i == COLOUR_IG_HALF_FINE_NODE)
+			v += COLOUR_IG_HALF_FINE_ADD;
+		else if (i == COLOUR_IG_HALF_MID_NODE)
+			v += COLOUR_IG_HALF_MID_ADD;
+	} else if (table == COLOUR_IG_FRAC) {
+		if (i <= colour_ig_lo(table))
+			v += (uint16_t)((uint16_t)i * COLOUR_IG_FRAC_FINE_ADD);
+		else if (i == COLOUR_IG_FRAC_MID_NODE)
+			v += COLOUR_IG_FRAC_MID_ADD;
+	} else if (table == COLOUR_IG_FINE2) {
+		if (i != 0u && i <= colour_ig_lo(table))
+			v += COLOUR_IG_FINE2_ADD;
+	}
+	return v;
+}
+
+/*
+ * the input gamma load of colour_ig_fill: the stage off, the port opened in the
+ * one-table mode (the red channel and threshold ports, PCM mode bit kept), the nodes of @table
+ * packed two to three bytes (node 1 stored as @node1 unless it is 0), the two thresholds to their
+ * own ports, the port closed
+ */
+static void ig_load(uint8_t table, uint8_t node1)
+{
+	uint16_t a;
+	uint16_t b;
+	uint8_t i;
+
+	colour_ig_off();
+	reg_upd(COLOR_IG_CTRL_REG,
+		COLOR_IG_CTRL_IG_ACCESS_PORT_MASK | COLOR_IG_CTRL_IG_CHANNEL_CTRL_MASK |
+			COLOR_IG_CTRL_IG_MODE_SEL_MASK,
+		COLOR_IG_CTRL_IG_ACCESS_PORT_ON | COLOR_IG_CTRL_IG_CHANNEL_CTRL_RED |
+			COLOR_IG_CTRL_IG_MODE_SEL_ONE);
+	for (i = 0u; i < COLOUR_IG_NODES + COLOUR_IG_PAD_NODES; i += COLOUR_IG_PACK_NODES) {
+		a = colour_ig_node(table, i);
+		b = colour_ig_node(table, (uint8_t)(i + 1u));
+		if (i == 0u && node1 != 0u)
+			b = node1;
+		reg_wr(COLOR_IG_DATA_REG, (uint8_t)(a >> COLOUR_IG_SPLIT_BITS));
+		reg_wr(COLOR_IG_DATA_REG,
+		       (uint8_t)(((uint8_t)(a & IG_A_LO_MASK) << COLOUR_IG_SPLIT_BITS) | HI8(b)));
+		reg_wr(COLOR_IG_DATA_REG, LO8(b));
+	}
+	reg_wr(COLOR_IG_LO_R_REG, colour_ig_lo(table));
+	reg_wr(COLOR_IG_HI_R_REG, colour_ig_hi(table));
+	reg_upd(COLOR_IG_CTRL_REG, COLOR_IG_CTRL_IG_ACCESS_PORT_MASK,
+		COLOR_IG_CTRL_IG_ACCESS_PORT_OFF);
+}
+
+/**
+ * colour_ig_fill() - write an input gamma proof table, one table for all three channels
+ * @table: COLOUR_IG_IDENTITY .. COLOUR_IG_LATCH_ENDH
+ *
+ * Turns the stage off first and leaves it off. The load the port opens in the
+ * one-table mode (the red channel and threshold ports, PCM mode bit kept), the nodes go to the
+ * data port packed two to three bytes, then the two thresholds to their own ports, then the port
+ * closes.
+ *
+ * Context: main (COLOUR_IG_NODES + 1 nodes: well under a ms).
+ * Return: true when written; false for an unknown @table (nothing written).
+ */
+bool8_t colour_ig_fill(uint8_t table)
+{
+	if (table >= COLOUR_IG_TABLES)
+		return 0u;
+	ig_load(table, 0u);
+	return 1u;
+}
+
+/**
+ * colour_ig_fill_dial() - write the identity input gamma table with node 1 stored as @node1
+ * @node1: the stored value of node 1 (the fine scale: @node1 / 16 of a 12-bit code at input 32,
+ *         half of it at input 16); 0 keeps the identity's own value
+ *
+ * OF-PCM-LATCH: puts the input gamma output of the inputs below node 2 on chosen fine values, so
+ * the bench reads which latch word each one meets. Turns the stage off first and leaves it off,
+ * as colour_ig_fill().
+ *
+ * Context: main.
+ */
+void colour_ig_fill_dial(uint8_t node1)
+{
+	ig_load(COLOUR_IG_IDENTITY, node1);
+}
+
+/**
+ * colour_pcm_mode() - the PCM mode bit of the input gamma control (OF-PCM-MODE)
+ * @on: true = set (its reset value), false = clear
+ *
+ * Set, an input gamma that is on and the latch of the PCM form are in the path; clear, both are
+ * out and the output gamma maps the plain input from its table SRAM. With
+ * the input gamma off the bit changes nothing.
+ *
+ * Context: main.
+ */
+void colour_pcm_mode(bool8_t on)
+{
+	reg_upd(COLOR_IG_CTRL_REG, COLOR_IG_CTRL_PCM_MODE_MASK,
+		on ? COLOR_IG_CTRL_PCM_MODE_ON : COLOR_IG_CTRL_PCM_MODE_OFF);
+}
+
+/**
+ * colour_latch_node() - word j of a computed latch table
+ * @table: COLOUR_LATCH_ZERO or COLOUR_LATCH_RAMP
+ * @j: word 0..COLOUR_PCM_LATCH_NODES - 1
+ *
+ * Context: any (pure).
+ * Return: the 14-bit word (0 for the zero table, (j + 1) x COLOUR_PCM_LATCH_RAMP_STEP for the
+ * ramp).
+ */
+uint16_t colour_latch_node(uint8_t table, uint8_t j)
+{
+	if (table != COLOUR_LATCH_RAMP)
+		return 0u;
+	return (uint16_t)(((uint16_t)j + 1u) * COLOUR_PCM_LATCH_RAMP_STEP);
+}
+
+/**
+ * colour_latch_fill() - write a computed latch table to all three channels
+ * @table: COLOUR_LATCH_ZERO or COLOUR_LATCH_RAMP
+ *
+ * The latch of the PCM form of the output gamma (it serves the output gamma
+ * inputs below COLOUR_PCM_LATCH_END while the input gamma is on). The vendor form: the
+ * port opened with the latch selected, COLOUR_PCM_LATCH_NODES words of two bytes, high byte
+ * first; no address bytes and no pad word (the vendor load has none; whether the last word lands
+ * is part of OF-PCM-LATCH). The port closes with the table SRAM selected again (its reset value).
+ * Turns the stage off first and leaves it off (the latch shares the table port, which is written
+ * only while the stage is off).
+ *
+ * Context: main.
+ * Return: true when written; false for an unknown @table (nothing written).
+ */
+bool8_t colour_latch_fill(uint8_t table)
+{
+	uint8_t j;
+
+	if (table >= COLOUR_LATCHES)
+		return 0u;
+	colour_gamma_off();
+	reg_wr(COLOR_GAMMA_CTRL_REG,
+	       COLOR_GAMMA_CTRL_GAMMA_ACCESS_PORT_ON | COLOR_GAMMA_CTRL_GAMMA_SRAM_LATCH_SEL_LATCH |
+		       REG_VPUT(COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL, COLOUR_ALL));
+	for (j = 0u; j < COLOUR_PCM_LATCH_NODES; j++)
+		colour_gamma_node(colour_latch_node(table, j));
+	reg_upd(COLOR_GAMMA_CTRL_REG,
+		COLOR_GAMMA_CTRL_GAMMA_ACCESS_PORT_MASK |
+			COLOR_GAMMA_CTRL_GAMMA_SRAM_LATCH_SEL_MASK,
+		COLOR_GAMMA_CTRL_GAMMA_ACCESS_PORT_OFF |
+			COLOR_GAMMA_CTRL_GAMMA_SRAM_LATCH_SEL_SRAM);
+	return 1u;
 }

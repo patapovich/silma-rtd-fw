@@ -44,7 +44,19 @@ void edptx_cmu_off(void);     /* P55_00 bit 3 = 0 */
 void edptx_aux_hpd_init(void);  /* AUX, HPD detection, small FIFO, arbiter */
 uint8_t edptx_efuse_read(void); /* E_OK, AUX_REPLY_TIMEOUT (status 3: no done in 1 ms) */
 uint8_t edptx_efuse_byte(void); /* the byte read (0 when the read did not finish) */
-void edptx_aux_opts(void);      /* AUX FIFO options, AUX interrupt enables off */
+/*
+ * DEBUG eFuse dump (C5 4C, spec/edp/efuse_dump.md, BL-159): DEBUG builds link
+ * ip/edp/edp_efuse_dbg.c (code bank 5); release, LAB and DP builds do not. edptx_efuse_win holds
+ * the 16 data bytes P24_A6..P24_B5 (spec/seq/dptx_init.tsv step 28), then the
+ * status (E_OK or AUX_REPLY_TIMEOUT), then a sequence byte the dump steps after each run.
+ */
+#define EDPTX_EFUSE_DATA_LEN 16u                  /* belief: the data window P24_A6..P24_B5 */
+#define EDPTX_EFUSE_WIN_ST   EDPTX_EFUSE_DATA_LEN /* the status after the data */
+#define EDPTX_EFUSE_WIN_SEQ  (EDPTX_EFUSE_DATA_LEN + 1u) /* the sequence byte last */
+#define EDPTX_EFUSE_WIN_LEN  (EDPTX_EFUSE_DATA_LEN + 2u) /* data, status, sequence */
+extern uint8_t XDATA edptx_efuse_win[EDPTX_EFUSE_WIN_LEN];
+void edptx_efuse_dump(uint8_t type1, uint8_t addr) BANKED; /* main only, DEBUG / DP */
+void edptx_aux_opts(void); /* AUX FIFO options, AUX interrupt enables off */
 /* ---- PHY on: spec/seq/panel_on.tsv */
 void edptx_phy_on(void);       /* PHY power, lanes and termination on */
 uint8_t edptx_phy_check(void); /* mask of the bytes that differ (0 = all as written) */
@@ -58,7 +70,7 @@ uint8_t edptx_cmu_status(void); /* P38_D4 (bit 7 ready) */
 /* ---- link training, transmitter side: spec/seq/link_training.tsv */
 void edptx_set_link(bool enhanced_framing);           /* framing, lane routing */
 void edptx_set_drive(uint8_t drive, uint8_t preemph); /* fixed level, every lane */
-void edptx_training_begin(void);                      /* BIST pattern mode, 4 lanes */
+void edptx_training_begin(void) BANKED;               /* BIST pattern mode, 4 lanes */
 void edptx_send_tps1(void);                           /* training pattern 1 */
 void edptx_send_tps2(void);                           /* training pattern 2 */
 void edptx_scrambler_on(bool assr);                   /* after a passed training */

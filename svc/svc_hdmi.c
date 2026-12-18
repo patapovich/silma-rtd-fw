@@ -72,11 +72,12 @@
 #define RX_COUNT_WAIT_MS 20u
 #define RX_SETTLE_MS     2u /* after the PHY lock, before the lane check (design) */
 /*
- * analog-CDR path, data lanes off the clock lane (band5-2026-12-13: 9 of 20 relocks
- * at 209.25 MHz failed the first lane check with the VCO beside the clock, a new lock of the same
- * row mostly passed): re-check RX_CDR_RECHECKS times RX_CDR_RECHECK_MS apart (late pull-in), then
- * lock the row again RX_CDR_RELOCKS times (procedure F again, as the reference repeats its PHY set)
- * before the loss of design:cdr-learning
+ * analog-CDR path, data lanes off the clock lane
+ * (9 of 20 relocks at 209.25 MHz failed
+ * the first lane check with the VCO beside the clock, a new lock of the same row mostly passed):
+ * re-check RX_CDR_RECHECKS times RX_CDR_RECHECK_MS apart (late pull-in), then lock the row again
+ * RX_CDR_RELOCKS times (procedure F again, as the reference repeats its PHY set) before the loss
+ * of design:cdr-learning
  */
 #define RX_CDR_RECHECKS   2u
 #define RX_CDR_RECHECK_MS 10u

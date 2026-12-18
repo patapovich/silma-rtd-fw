@@ -54,13 +54,26 @@ edit_step_us	2400	us, upper bound of one osd_page_step of a value-edit state cha
 quick_show_us	1400	us, upper bound of the quick card show (svc_osd_quick in READY or the EV_TIMER of the engine wait: osd_page_value of the card row, overlay on, hide timer); page_value_us plus the overlay and the timer
 meas_move_cyc	2140	cycles, emu2: svc_osd_place with osd_page_move inside, interrupts not counted (debug image of 760fa80)
 meas_move_lines	63	16 B code lines, emu2: that call
-meas_edit_step_cyc	34751	cycles, emu2: the worst osd_page_step of the edit cases (upload and edit on / off steps, the swap step among them), interrupts not counted (debug image of 760fa80)
-meas_edit_step_lines	266	16 B code lines, emu2: that step
+meas_edit_step_cyc	30667	cycles, emu2: the worst osd_page_step of the edit cases (upload and edit on / off steps, the swap step among them), interrupts not counted
+meas_edit_step_lines	121	16 B code lines, emu2: that step
 meas_quick_cyc	16669	cycles, emu2: the svc_osd EV_TIMER handler call that shows the quick card (osd_page_value inside, 9 port bytes), interrupts not counted (debug image of 760fa80)
 meas_quick_lines	196	16 B code lines, emu2: that handler call
-meas_compact_step_cyc	27409	cycles, emu2: the worst svc_osd_run step of the collapse to the compact card (C5 0E row 02, 0 / 90 / 180 / 270 and value + compact; debug image of 3a0a267), interrupts not counted
-meas_compact_step_lines	156	16 B code lines, emu2: that call
-compact_step_us	1800	us, upper bound of one osd_page_step of the collapse to the compact card (the card is the full map with the other rows blanked: window and map change, no tile reload)
-meas_restore_step_cyc	52415	cycles, emu2: the worst step of the restore C5 0E row 00 from the compact card, values_back included (Brightness 40 and Contrast 30 changed: every number row of the picture page shows another value), interrupts not counted
-meas_restore_step_lines	231	16 B code lines, emu2: that call
-compact_restore_us	3100	us, upper bound of one osd_page_step of the restore from the compact card to the full menu (same row focus)
+meas_compact_step_cyc	35246	cycles, emu2: the worst svc_osd_run step of the collapse to the compact card (C5 0E row 02, 0 / 90 / 180 / 270 and value + compact; debug image of 3a0a267), interrupts not counted
+meas_compact_step_lines	261	16 B code lines, emu2: that call
+compact_step_us	2400	us, upper bound of one osd_page_step of the collapse to the compact card (the card is the full map with the other rows blanked: window and map change, no tile reload)
+meas_restore_step_cyc	39643	cycles, emu2: the worst step of the restore C5 0E row 00 from the compact card, values_back included (Brightness 40 and Contrast 30 changed: every number row of the picture page shows another value), interrupts not counted
+meas_restore_step_lines	246	16 B code lines, emu2: that call
+compact_restore_us	3200	us, upper bound of one osd_page_step of the restore from the compact card to the full menu (same row focus)
+meas_select_cyc	58571	cycles, emu2: the slowest one-call cursor move of osd3 p4 (svc_osd_select in READY with osd_page_select inside; since osd3 p4b the firmware moves in parts, select_prep_us .. select_edge_us: the old row's `off` and the new row's `on` list played to the end, then both rows' value records redrawn in their looks), interrupts not counted
+meas_select_lines	239	16 B code lines, emu2: that call
+select_us	3200	us, upper bound of one handler call of a menu cursor move (osd3 p4b: the key call, the lists step, the put call with its edge wait; the largest of select_prep_us, select_lists_us, select_edge_us); at most page_step_us
+meas_select_prep_cyc	16417	cycles, emu2: the slowest key call of a cursor move (svc_osd_select in READY: osd_page_select_prep, both select records found, both rows' value cells made in the tile buffer, no port write), interrupt cycles included
+meas_select_prep_lines	168	16 B code lines, emu2: that call
+select_prep_us	1300	us, upper bound of the key call of a cursor move
+meas_select_lists_cyc	41784	cycles, emu2: the slowest lists step of a cursor move (EV_OSD_STEP: osd_page_select_lists, the old row's off and the new row's on list unpacked into the tile buffer, no port write), interrupt cycles included
+meas_select_lists_lines	142	16 B code lines, emu2: that call
+select_lists_us	2400	us, upper bound of the lists step of a cursor move; the p4b target
+meas_select_put_cyc	16761	cycles, emu2: the slowest put call of a cursor move outside its edge wait (EV_OSD_FADE: the wait that saw the edge at once, osd_page_select_put: 121 port bytes of lists and value cells from the tile buffer), no interrupt
+meas_select_put_lines	84	16 B code lines, emu2: that call
+select_put_us	1200	us, upper bound of the put call of a cursor move without its edge wait
+select_edge_us	3200	us, upper bound of the put call with its edge wait (svc_osd OSD_MOVE_EDGE_WAIT_MS = fade_edge_wait_ms - 2 = 2 ms); under page_step_us

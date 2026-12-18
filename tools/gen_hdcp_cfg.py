@@ -10,6 +10,9 @@ Checks: the three rows and nothing else, ksv_len = 5 (a KSV is 40 bits), keys_le
 multiple of 8 and at most 320, and the whole block lies inside the board's hdcp_key protected range
 (spec/board/pcb800869_flash.tsv, tools/board_spec.py): the loader may never read a byte outside the board's key
 sector, and a block outside it would mean the board spec is wrong. No key value is read or written by this tool.
+Layout L1b (spec/update/layout.md, SILMA_LAYOUT_L1B): the key move (spec/update/keys.md) copies the whole key sector,
+so the block keeps its offset in the sector of the L1b map (spec/board/pcb800869_flash_l1b.tsv); the header holds both
+places and the build's layout picks one.
 The output goes through the pinned formatter (tools/style/cfmt.py); --check compares the committed file with a
 fresh generation, whitespace ignored.
 """
@@ -49,14 +52,25 @@ def load(root):
         raise SystemExit('gen_hdcp_cfg: ksv_len must be %d (a KSV is 40 bits)' % KSV_LEN)
     if rows['keys_len'] % 8 or not 0 < rows['keys_len'] <= KEYS_MAX:
         raise SystemExit('gen_hdcp_cfg: keys_len must be a multiple of 8 in 8..%d' % KEYS_MAX)
-    fmap = board_spec.flash_map(root, BOARD)
     start, n = rows['block_start'], rows['ksv_len'] + rows['keys_len']
+    key0 = key_range(board_spec.flash_map(root, BOARD), start, n, 'l0')
+    keys = [h for h in board_spec.flash_map(root, BOARD, 'l1b')['protect'] if h[2] == 'hdcp_key']
+    if len(keys) != 1 or keys[0][1] != key0[1]:
+        raise SystemExit('gen_hdcp_cfg: the l1b map of %s needs one hdcp_key range of the size of the l0 one (the key '
+                         'move copies the whole sector)' % BOARD)
+    rows['block_start_l1b'] = keys[0][0] + start - key0[0]
+    key_range(board_spec.flash_map(root, BOARD, 'l1b'), rows['block_start_l1b'], n, 'l1b')
+    return rows
+
+
+def key_range(fmap, start, n, layout):
+    """the one hdcp_key protected range that holds the block [start, start + n) whole"""
     hits = board_spec.protected_hits(fmap, start, n)
     inside = [h for h in hits if h[2] == 'hdcp_key' and h[0] <= start and start + n <= h[0] + h[1]]
     if len(hits) != 1 or not inside:
-        raise SystemExit('gen_hdcp_cfg: block 0x%05X + %d is not inside one hdcp_key protected range of %s'
-                         % (start, n, BOARD))
-    return rows
+        raise SystemExit('gen_hdcp_cfg: block 0x%05X + %d is not inside one hdcp_key protected range of %s (%s)'
+                         % (start, n, BOARD, layout))
+    return inside[0]
 
 
 def render(rows):
@@ -70,8 +84,15 @@ def render(rows):
            '#ifndef BOARD_HDCP_CFG_H',
            '#define BOARD_HDCP_CFG_H',
            '',
-           '/* flash address of the block (KSV first; belief until OF-HDCP-LOC) */',
+           '/*',
+           ' * flash address of the block (KSV first; belief until OF-HDCP-LOC). Layout L1b: the same',
+           ' * offset in the key sector after the key move (spec/update/keys.md, UP.L1B.KEYS)',
+           ' */',
+           '#ifdef SILMA_LAYOUT_L1B',
+           '#define HDCP_KEY_BLOCK_START 0x%05Xul' % rows['block_start_l1b'],
+           '#else',
            '#define HDCP_KEY_BLOCK_START 0x%05Xul' % rows['block_start'],
+           '#endif',
            '/* KSV bytes; download-port bytes after it */',
            '#define HDCP_KSV_LEN %du' % rows['ksv_len'],
            '#define HDCP_KEYS_LEN %du' % rows['keys_len'],

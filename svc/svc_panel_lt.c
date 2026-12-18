@@ -72,7 +72,7 @@ static void attempt_failed(uint8_t err)
  *
  * Context: main loop, step machine (main_step()); runs the current state once.
  */
-void pnl_link_config_d0_step(void)
+void pnl_link_config_d0_step(void) BANKED
 {
 	switch (pnl.step) {
 	case S_LC:
@@ -123,7 +123,7 @@ void pnl_link_config_d0_step(void)
  *
  * Context: main loop, step machine (main_step()); runs the current state once.
  */
-void pnl_link_caps_step(void)
+void pnl_link_caps_step(void) BANKED
 {
 	uint8_t idx;
 
@@ -189,7 +189,7 @@ void pnl_link_caps_step(void)
  *
  * Context: main loop, step machine (pnl_main_step()); runs the current state once.
  */
-void pnl_link_train_setup_step(void)
+void pnl_link_train_setup_step(void) BANKED
 {
 	uint8_t val;
 
@@ -250,7 +250,7 @@ void pnl_link_train_setup_step(void)
  *
  * Context: main loop, step machine (pnl_main_step()); runs the current state once.
  */
-void pnl_link_train_cr_step(void)
+void pnl_link_train_cr_step(void) BANKED
 {
 	uint8_t next;
 
@@ -293,7 +293,7 @@ void pnl_link_train_cr_step(void)
  *
  * Context: main loop, step machine (main_step()); runs the current state once.
  */
-void pnl_link_train_eq_step(void)
+void pnl_link_train_eq_step(void) BANKED
 {
 	uint8_t next;
 
@@ -335,7 +335,7 @@ void pnl_link_train_eq_step(void)
  *
  * Context: main loop, step machine (main_step()); runs the current state once.
  */
-void pnl_link_train_end_step(void)
+void pnl_link_train_end_step(void) BANKED
 {
 	switch (pnl.step) {
 	case S_LT_PASS:

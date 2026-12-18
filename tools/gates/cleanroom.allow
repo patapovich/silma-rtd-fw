@@ -53,3 +53,4 @@ NGRAM6 kernel/isr_timer1.s             # as above
 # Its one hit in the private stage ext index (tools/gates/cleanroom_tok.py 6-grams, 2026-12-14) is the licence
 # disclaimer wording "software is provided as is without", common to many licences; path-scoped, no other file
 NGRAM6 third_party/inter/OFL.txt
+IDENT mccs_ver          # MCCS 2.2 capabilities string keyword (the version tag of the public standard)

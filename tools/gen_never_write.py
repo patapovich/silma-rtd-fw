@@ -37,6 +37,7 @@ F_HDCP_FLASH = ['_hdcp_flash_at', '_hdcp_flash_end']   # M5a: the HDCP key loade
 F_GA = ['_pwr_group_up', '_pwr_group_release']      # P0_09 read-modify-writes without bit 3 (M1A.XTALSEL, M1A.GAOFF)
 F_M2PLL = ['_clk_pll_on', '_clk_pll_wd_pulse', '_clk_pll_run']  # M0 phase 08, hal/clk_pll.c (M1a never writes P01_E0..E5)
 F_EFUSE = ['_edptx_efuse_read']
+F_EFUSE_DUMP = ['_edptx_efuse_dump']        # DEBUG builds only (ip/edp/edp_efuse_dbg.c, C5 4C, BL-159b)
 F_AUXCTL = ['_aux_issue', '_edptx_aux_hpd_init']
 F_CHIP_PWR = ['_rx_switches_on', '_rx_release', '_chip_pwr_down']   # M1b receiver power groups (chip/rl6492/chip.c)
 F_RX_MAC = ['_hdmirx_mac_init']           # M1b receiver MAC init (ip/hdmi_rx/mac.c)
@@ -50,31 +51,38 @@ F_LABOPT = ['_lab_hw_clk_restore', '_lab_hw_auxps_iosc', '_lab_hw_sbu_input']
 # the functions that park the debug slave by its address (spec/debug_slave_park.md): phase 05 before its connect,
 # the deliberate reset, the crash path, C5 05
 PARK_FUNCS = ['_dbgslave_init', '_k_reset_deliberate', '_int2_crash', '_dbgslave_park']
+# M3 (spec/flash/README.md): the flash engine
+F_FLASH = ['_flash_cmd', '_flash_addr_set', '_flash_wrsr', '_flash_port_at', '_flash_port_end', '_flash_program']
+# the share of slave 0 (spec/ddcci/README.md "Which slave"): FF23 = 0x6E (0x37) only in the switch to CI; slave 1 is
+# never written after phase 05's park (m3-3i 2026-12-16)
+F_CI = ['_dbgslave_to_ci']
+# BL-155 (spec/led.md): the red LED's PWM0 duty, written only by the start of the LED PWM (hal/led_pwm.c)
+F_LED_PWM = ['_led_pwm_on']
 RULES = {
     'R1.ISP.DDC1':       (0xFF2E, 0xFF2E, 'one_of', [0x18], {0x19: ['_isr_exint1']}),
     'R1.ISP.VGA':        (0xFF1D, 0xFF1D, 'one_of', [0x18], {}),
     'R1.ISP.DDC0':       (0xFF20, 0xFF20, 'one_of', [0x18], {}),
     'R1.ISP.DDC2':       (0xFE66, 0xFE66, 'one_of', [0x18], {}),
     'R1.ISP.ADDR':       (0xFFEC, 0xFFEC, 'one_of', [0x94], {}),
-    'R1.PIN.DDC1_SCL':    (0x1040, 0x1040, 'refuse', [], {}),
-    'R1.PIN.DDC1_SDA':    (0x1041, 0x1041, 'refuse', [], {}),
+    'R1.PIN.DDC1_SCL':   (0x1040, 0x1040, 'refuse', [], {}),
+    'R1.PIN.DDC1_SDA':   (0x1041, 0x1041, 'refuse', [], {}),
     'R1.DDC1.CTRL1':     (0xFF2D, 0xFF2D, 'one_of', [0x74], {}),
     'R1.DDC1.EN':        (0xFF2C, 0xFF2C, 'one_of', [0x02, 0x03], {}),
     'R1.DDCRAM':         (0xFFE9, 0xFFE9, 'one_of', [0x81, 0x82], {}),
-    'R1.IIC.ADDR':       (0xFF23, 0xFF23, 'one_of', [0x6A], {0xFE: PARK_FUNCS}),   # 0xFE: park address (OF-PARK)
+    'R1.IIC.ADDR':       (0xFF23, 0xFF23, 'one_of', [0x6A], {0xFE: PARK_FUNCS, 0x6E: F_CI}),   # 0xFE: park address (OF-PARK)
     'R1.IIC1.CH':        (0xFE86, 0xFE86, 'one_of', [0x07], {}),
     'R1.IIC1.ADDR':      (0xFE87, 0xFE87, 'one_of', [0x3D], {}),
-    'R1.IIC1':           (0xFE88, 0xFE93, 'refuse', [], {}),            # FE8C: own rule below
+    'R1.IIC1':           (0xFE88, 0xFE93, 'refuse', [], {}),   # FE8C: own rule below
     'R1.IIC1.IRQ':       (0xFE8C, 0xFE8C, 'one_of', [0x00], {}),
     'R1.RESET':          (0xFFEE, 0xFFEE, 'one_of', [0x44], {0x46: ['_int2_crash', '_k_reset_deliberate']}),
-    'R1.ISPMODE':        (0xFF6F, 0xFF6F, 'refuse', [], {}),
-    'R1.FLASH':          [(0xFF60, 0xFF77, 'refuse', [], {}),           # FF6C, FF6F: own rules
-                          (0xFF78, 0xFF7A, 'funcs', [], {'*': F_HDCP_FLASH}),  # M5a: read port address (design:hdcp)
-                          (0xFF7B, 0xFF7B, 'refuse', [], {}),           # read port data: read only
-                          (0xFF7C, 0xFF7C, 'funcs', [], {'*': F_HDCP_FLASH}),  # M5a: read port enable
-                          (0xFF7D, 0xFF82, 'refuse', [], {})],
+    'R1.ISPMODE':        (0xFF6F, 0xFF6F, 'rmw', [], {'_flash_program': [(0x30, 0x20)]}),   # bit 5 set, bit 4 RO
+    'R1.FLASH':          [(0xFF60, 0xFF77, 'funcs', [], {'*': F_FLASH}),   # FF6C, FF6F: own rules
+                          (0xFF78, 0xFF7A, 'funcs', [], {'*': F_FLASH + F_HDCP_FLASH}),  # M5a: read port address
+                          (0xFF7B, 0xFF7B, 'funcs', [], {'*': F_FLASH}),   # port data: M3 program only
+                          (0xFF7C, 0xFF7C, 'funcs', [], {'*': F_FLASH + F_HDCP_FLASH}),  # M5a: read port enable
+                          (0xFF7D, 0xFF82, 'funcs', [], {'*': F_FLASH})],
     'R1.FLASH.READMODE': (0xFF6C, 0xFF6C, 'one_of', [0x40, 0x60], {}),
-    'R1.WP':             (0xFE02, 0xFE02, 'one_of', [0x00], {}),
+    'R1.WP':             (0xFE02, 0xFE02, 'one_of', [0x00], {0x01: ['_flash_open']}),
     'R1.WP.PIN':         (0x1012, 0x1012, 'one_of', [0x01], {}),
     'R1.XTAL.GATE':      (0x0001, 0x0001, 'refuse', [], {}),
     'R1.XTAL.EN':        (0x800E, 0x800E, 'refuse', [], {}),
@@ -89,7 +97,8 @@ RULES = {
     'BL':                (0xFE23, 0xFE23, 'one_of', [0x01], {0x00: F_BL_ON + F_BL_PWM}),   # M1A.BL.ON, BLD.PIN
     'BL.PIN':            (0x1033, 0x1033, 'one_of', [0x02], {}),        # pin 79 only open drain (OF-BLEN)
     'R1.SCAIF':          (0xFFF3, 0xFFFB, 'refuse', [], {}),            # FFF4: own rule below
-    'R1.SCAIF.ADDR':     (0xFFF4, 0xFFF4, 'one_of', [], {'*': ['_isr_exint0', '_isr_exint1', '_isr_timer1', '_isr_timer2']}),
+    'R1.SCAIF.ADDR':     (0xFFF4, 0xFFF4, 'one_of', [], {'*': ['_isr_exint0', '_isr_exint1', '_isr_timer1', '_isr_timer2',
+                                                                       '_isr_ct_timer0', '_isr_ct_int3']}),
     'R1.MCUCLK.EXT':     (0xFFEF, 0xFFEF, 'refuse', [], {}),
     'R1.DDCRAMCTL':      (0xFFD0, 0xFFD4, 'refuse', [], {}),
     'R1.ISP.CHSEL':      (0xFFE0, 0xFFE0, 'refuse', [], {}),
@@ -122,13 +131,31 @@ RULES = {
     'M1A.M2PLL':         (0x01E0, 0x01E5, 'funcs', [], {'*': F_M2PLL}),
     'M1A.EFUSE.LOCK':    (0x24A0, 0x24A0, 'refuse', [], {}),
     # BL-159: proven by value, not only by the function: clock on, read (bits 7:5 = 010, program enable 0), clock off
-    'M1A.EFUSE.PROG':    (0x24A3, 0x24A3, 'rmw', [], {F_EFUSE[0]: [(0x01, 0x00), (0xE0, 0x40), (0x01, 0x01)]}),
-    'M1A.EFUSE.ADDR':    [(0x24A1, 0x24A1, 'one_of', [], {0x1A: F_EFUSE}),
-                          (0x24A2, 0x24A2, 'rmw', [], {F_EFUSE[0]: [(0x80, 0x80), (0x80, 0x00)]}),  # bit 7 only
+    # BL-159b: the DEBUG eFuse dump (C5 4C, DEBUG builds) runs the same read with the same pairs; only its start
+    # address is any value
+    'M1A.EFUSE.PROG':    (0x24A3, 0x24A3, 'rmw', [], {f: [(0x01, 0x00), (0xE0, 0x40), (0x01, 0x01)]
+                                                      for f in F_EFUSE + F_EFUSE_DUMP}),
+    'M1A.EFUSE.ADDR':    [(0x24A1, 0x24A1, 'one_of', [], {0x1A: F_EFUSE, '*': F_EFUSE_DUMP}),
+                          (0x24A2, 0x24A2, 'rmw', [], {f: [(0x80, 0x80), (0x80, 0x00)]
+                                                      for f in F_EFUSE + F_EFUSE_DUMP}),  # bit 7 only
                           (0x24A4, 0x24B5, 'refuse', [], {})],
     'M1A.AUXCTL':        (0x9DA3, 0x9DA3, 'funcs', [], {'*': F_AUXCTL}),
     'M1A.DPCDW':         ('emulator', None),
-    'M1A.PWM':           (0xFF3A, 0xFF53, 'refuse', [], {}),
+    # BL-155: the red LED's PWM0 (spec/led.md, hal/led_pwm.c); every other PWM register and pin 80's function never
+    'M1A.PWM':           [(0xFF3A, 0xFF3C, 'refuse', [], {}),
+                          (0xFF3D, 0xFF3D, 'rmw', [], {'_led_pwm_on': [(0x0F, 0x00)]}),   # divider bits 11:8
+                          (0xFF3E, 0xFF3E, 'one_of', [], {0x02: ['_led_pwm_on']}),        # divider bits 7:0
+                          (0xFF3F, 0xFF45, 'refuse', [], {}),
+                          (0xFF46, 0xFF46, 'rmw', [], {'_led_pwm_on': [(0x01, 0x01)]}),   # level LOW
+                          (0xFF47, 0xFF47, 'refuse', [], {}),
+                          (0xFF48, 0xFF48, 'rmw', [], {'_led_pwm_on': [(0x01, 0x01)],     # enable
+                                                       '_led_pwm_off': [(0x01, 0x00)]}),
+                          (0xFF49, 0xFF49, 'rmw', [], {'_led_pwm_on': [(0x01, 0x01)]}),   # both dividers
+                          (0xFF4A, 0xFF4A, 'funcs', [], {'*': F_LED_PWM}),               # duty bits 11:4
+                          (0xFF4B, 0xFF4B, 'refuse', [], {}),
+                          (0xFF4C, 0xFF4C, 'funcs', [], {'*': F_LED_PWM}),               # duty bits 3:0 (rmw)
+                          (0xFF4D, 0xFF53, 'refuse', [], {}),
+                          (0x1032, 0x1032, 'refuse', [], {})],                             # pin 80 function
     'M1A.ISR':           ('isr', None),
     # the backlight PWM of DEBUG images (spec/backlight.md)
     'BLD.PIN':           ('see', 'BL'),
@@ -187,7 +214,7 @@ ISR = {'key': 'M1A.ISR', 'funcs': ['_isr_exint0', '_isr_exint1', '_isr_timer2', 
                                     '_bl_pwm_run', '_bl_edge_at', '_bl_edge_now', '_bl_pulse_short',
                                     '_bl_wake_set', '_steady', '_pulse_start', '_pulse_short', '_pulse_count', '_duty_take',
                                     '_isr_int2_wdt',
-                                    '_int2_crash'],
+                                    '_int2_crash', '_isr_ct_timer0', '_isr_ct_int3'],
        'ranges': [[0xFE21, 0xFE21], [0xFE23, 0xFE23], [0x0000, 0x01FF], [0x2400, 0x24FF], [0x3600, 0x36FF],
                   [0x3800, 0x39FF], [0x5500, 0x55FF], [0x9C00, 0x9DFF], [0x1020, 0x1038]],
        'except': [['_int2_crash', 0xFE23, 0x01], ['_bl_edge_at', 0xFE23, 0x00], ['_bl_edge_at', 0xFE23, 0x01],

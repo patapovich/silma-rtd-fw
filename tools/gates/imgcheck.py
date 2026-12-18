@@ -24,7 +24,10 @@
      and jumps lies in common and no stub is called (the handlers never switch banks)
   G6 internal stack: longest path of pushes and return addresses per thread (2 B per call, 4 B through
      an inter-bank stub, 2 B for the interrupt; indirect calls = the deepest address-taken function);
-     main + the two deepest handlers (two priority levels) must fit from the stack start to 0xFF
+     main + the two deepest handlers (two priority levels) must fit from the stack start to 0xFF, below the
+     IDATA area (ISEG, s_ISEG .. s_ISEG + l_ISEG - 1, when it holds bytes), with --stack-margin bytes free; with
+     --idata-margin N, the worst case + the IDATA bytes must leave N bytes of the upper IRAM (stack start to 0xFF)
+     free (margin rule of budget.toml [stack])
 Exit 1 on any failure.
 """
 import argparse, collections, glob, json, os, re, sys
@@ -133,6 +136,8 @@ def main():
     ap.add_argument('--prio', default='', help='interrupt priority modes "NAME:v,v;NAME:v": vectors that are high priority '
                     'in each IP setting the firmware uses (G6 then uses main + deepest low + deepest high per mode)')
     ap.add_argument('--stack-margin', type=int, default=0, help='G6: bytes that must stay free above the worst case')
+    ap.add_argument('--idata-margin', type=int, default=None,
+                    help='G6: bytes of the upper IRAM that must stay free beside the worst-case stack and the IDATA bytes')
     ap.add_argument('--stack-report', help='write the deepest stack path of main and of every handler')
     a = ap.parse_args()
     errs = collections.defaultdict(list)
@@ -492,10 +497,20 @@ def main():
         errs['G6'].append('stack start (__start__stack) not found')
     else:
         room = 0x100 - sseg
+        i_s, i_l = gaddr.get('s_ISEG', 0), gaddr.get('l_ISEG', 0)
         info.append('stack: starts 0x%02X (%d B room); main %d B, handlers %s; %s -> margin %d B' % (
             sseg, room, st_main, ', '.join('%s %d' % (f, x) for x, f in st_isr), wtxt, room - worst))
         if worst + a.stack_margin > room:
             errs['G6'].append('worst-case stack %d B + required margin %d B exceeds the %d B above 0x%02X' % (worst, a.stack_margin, room, sseg))
+        if i_l:
+            info.append('IDATA: 0x%02X-0x%02X (%d B); upper IRAM free beside the worst-case stack: %d B' % (
+                i_s, i_s + i_l - 1, i_l, room - worst - i_l))
+            if i_s < sseg or sseg + worst > i_s:
+                errs['G6'].append('worst-case stack 0x%02X-0x%02X runs into the IDATA area at 0x%02X' % (
+                    sseg, sseg + worst - 1, i_s))
+        if a.idata_margin is not None and worst + i_l + a.idata_margin > room:
+            errs['G6'].append('worst-case stack %d B + IDATA %d B leave %d B of the %d B upper IRAM free, below the '
+                              'margin %d B' % (worst, i_l, room - worst - i_l, room, a.idata_margin))
 
     with open(a.out, 'w') as o:
         for l in info:

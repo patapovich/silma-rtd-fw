@@ -5,8 +5,9 @@
 #define SILMA_SVC_H
 
 #include "port/compiler.h"
-#include "lib/video_timing.h" /* struct svc_in_timing */
-#include "lib/disp_plan.h"    /* struct svc_disp_stream */
+#include "ip/core/core_test.h" /* CORE_TEST_IMAGE, core_test_run(): the svc_dbg_core() hooks */
+#include "lib/video_timing.h"  /* struct svc_in_timing */
+#include "lib/disp_plan.h"     /* struct svc_disp_stream */
 
 /**
  * svc_boot_run() - boot service: uptime into the boot record, stable-run count clear
@@ -25,12 +26,13 @@ void svc_boot_run(uint8_t ev);
 void svc_led_run(uint8_t ev);
 
 /**
- * svc_led_values() - the LED settings (spec/osd/menu.tsv page "led", choice indexes)
- * @act: Active: 0 On, 1 Off, 2 Dim (LED while the picture is on)
- * @ps: Power save: 0 Off, 1 Breathing, 2 Steady (LED in power saving)
+ * svc_led_values() - the LED settings (spec/osd/menu.tsv page "led", spec/settings/values.tsv)
+ * @act: led_active: 0 On, 1 Off, 2 Dim (LED while the picture is on)
+ * @ps: led_save: 0 Off, 1 Breathing, 2 Steady (LED in power saving)
  *
  * The shown state follows at once. Called by the firmware menu (svc/svc_menu.c) at every change
- * (the settings store later at its load too). Context: main context (bank 0: safe mode).
+ * and by the settings store (svc_set, code bank 6) at its load and every change.
+ * Context: main context (bank 0: safe mode).
  */
 void svc_led_values(uint8_t act, uint8_t ps);
 
@@ -38,9 +40,10 @@ void svc_led_values(uint8_t act, uint8_t ps);
  * svc_bl_brightness() - the one boundary from a brightness in per cent to the backlight
  * @pct: 0-100 (BLD.CURVE: 0 = the lowest steady duty, not off)
  *
- * Called by the firmware menu (svc/svc_menu.c) at every Brightness change; its start value 100 is
- * the PWM's own value after a boot, so no call is needed at start. Backlight slice 2 (BL-109, the
- * perceptual curve) replaces only the body. Images without the backlight PWM keep the value only.
+ * Called by the firmware menu (svc/svc_menu.c) and the settings store (svc_set) at every
+ * Brightness change; its start value 100 is the PWM's own value after a boot. Backlight slice 2
+ * (BL-109, the perceptual curve) replaces only the body. Images without the backlight PWM keep
+ * the value only.
  * Context: main context; BANKED: code bank 5.
  */
 void svc_bl_brightness(uint8_t pct) BANKED;
@@ -65,6 +68,57 @@ void svc_clk_run(uint8_t ev);
  */
 #if SILMA_DEBUG
 void svc_dbg_run(uint8_t ev);
+#endif
+/*
+ * the 8051 core test C5 41 t a (BL-145, spec/core_test.md) inside svc_dbg_run() and its block setup
+ * at boot: the builds of ip/core/core_test.h CORE_TEST_IMAGE link ip/core/core_test_dbg.c; the
+ * others get empty hooks, as INT1 refuses C5 41 there (kernel/int1.h INT1_CORE_IMAGE)
+ */
+#if CORE_TEST_IMAGE
+#define svc_dbg_core(req, t, a)                  \
+	do {                                     \
+		if ((req) == DBG_CMD_CORE_TEST)  \
+			core_test_run((t), (a)); \
+	} while (0)
+#define svc_dbg_core_init() core_test_run(CORE_TEST_T_INIT, 0u)
+/* end of a main loop pass: one idle entry while a T8 soak runs (C5 41 8 2 until C5 41 8 0) */
+#define svc_core_pass()                        \
+	do {                                   \
+		if (core_test_soak != 0u)      \
+			core_test_idle_pass(); \
+	} while (0)
+#else
+#define svc_core_pass() \
+	do {            \
+	} while (0)
+#define svc_dbg_core(req, t, a) \
+	do {                    \
+		(void)(req);    \
+		(void)(t);      \
+		(void)(a);      \
+	} while (0)
+#define svc_dbg_core_init() \
+	do {                \
+	} while (0)
+#endif
+/*
+ * the eFuse dump C5 4C t a (BL-159, spec/edp/efuse_dump.md) inside svc_dbg_run(): DEBUG builds
+ * link ip/edp/edp_efuse_dbg.c; LAB builds (main area) and DP builds (XDATA) have no room, do not
+ * link it and get an empty hook, as INT1 refuses C5 4C there (kernel/int1.h)
+ */
+#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+#define svc_dbg_efuse(req, t, a)                    \
+	do {                                        \
+		if ((req) == DBG_CMD_EFUSE_DUMP)    \
+			edptx_efuse_dump((t), (a)); \
+	} while (0)
+#else
+#define svc_dbg_efuse(req, t, a) \
+	do {                     \
+		(void)(req);     \
+		(void)(t);       \
+		(void)(a);       \
+	} while (0)
 #endif
 /**
  * svc_status_run() - status service: stack high-water mark and the status block
@@ -270,8 +324,10 @@ uint8_t svc_osd_orient(uint8_t o) BANKED;
  * svc_osd_page() - choose the page of the OSD (info, or the picture page as a demo)
  * @p: OSD_PG_PAGE_* of ip/osd/osd_tiles.h
  *
- * A built page set is built again (now if shown). A page the stream does not hold keeps the page
- * and leaves E_ARG in the service state (err).
+ * A built page set is built again: hidden at the next show; shown as a fade-through (the old page
+ * fades out with its id kept, the new page builds with the overlay off and fades in;
+ * spec/osd/README.md "Fade-through"). A page the stream does not hold keeps the page and leaves
+ * E_ARG in the service state (err).
  * Return: E_OK or E_ARG. Context: main context; BANKED: code bank 1.
  */
 uint8_t svc_osd_page(uint8_t p) BANKED;
@@ -330,6 +386,24 @@ uint8_t svc_osd_redraw_value(uint8_t row, uint8_t value);
  * Context: main context; code bank 1, called from bank 1 only (svc/svc_menu.c): not BANKED.
  */
 uint8_t svc_osd_redraw_edit(uint8_t row, uint8_t on);
+
+/**
+ * svc_osd_select() - the menu cursor: show menu row @row of the built page selected
+ * @row: menu row number of the item (title 0; spec/osd/menu.tsv order)
+ *
+ * The row is kept: a build of the page (an orientation change) selects it during the engine wait,
+ * before the page appears, and the end of a value-edit or compact list (which draw the built
+ * selection) selects it again before a fade-through fades in; a new page (svc_osd_page) opens with
+ * its built row. On a built page a cursor move: the rows made ready in this call, the lists in the
+ * next step, map words and the pill window written in one go after a display enable stop (hidden:
+ * in the next step); a row asked during a move follows when it ends (spec/osd/README.md "Cursor
+ * move").
+ * Return: E_OK (also when kept for the end of a build, state change or move), E_ARG for a row
+ * without a select record of the page (spec/osd/README.md "Select records"); the row is then
+ * forgotten.
+ * Context: main context; code bank 1, called from bank 1 only (svc/svc_menu.c): not BANKED.
+ */
+uint8_t svc_osd_select(uint8_t row);
 
 /**
  * svc_osd_key() - a key press reached the menu: a running page fade goes to its end state
@@ -461,6 +535,20 @@ void svc_menu_key(uint8_t ev) BANKED;
 void svc_menu_tick(uint16_t now_ms) BANKED;
 
 /**
+ * svc_menu_values() - the menu takes the settings store's values (svc_set_get())
+ *
+ * At the store's load and at a DDC/CI change (EV_OSD_VALUES, svc_osd values_take()), and once at
+ * svc_menu_start(): every value slot with a store row takes the store value; a changed one goes to
+ * its consumer (never back to the store: a DDC/CI value is not saved, BLD.DDC) and the shown page
+ * draws it at the next key sample (svc_menu_tick()). A consumer's refusal keeps the old menu value
+ * (the store keeps its own; the next call tries again). Release builds keep Signal info at its
+ * build value until bench B3.3 (spec/osd/driver.tsv card_default_release).
+ *
+ * Context: main context; code bank 1, called from bank 1 only (svc/svc_osd.c): not BANKED.
+ */
+void svc_menu_values(void);
+
+/**
  * svc_disp_dvs_clear() - clear the display V sync start event (spec/seq/link_monitor.tsv step 9)
  *
  * Context: main context.
@@ -518,11 +606,12 @@ void svc_clk_set_holdoff(uint8_t on);
 void svc_dbg_boot_holdoff(void);
 /**
  * svc_colour_dbg() - debug: colour stage proof operation @op with @v (C5 49, design:colour)
- * @op: COLOUR_OFF .. COLOUR_BG of spec/debug_cmds.tsv (DBG_COLOUR_*)
+ * @op: COLOUR_OFF .. COLOUR_IG of spec/debug_cmds.tsv (DBG_COLOUR_*)
  * @v: channel (COLOUR_INVERT_CH), the code byte (COLOUR_GAIN, COLOUR_OFFSET), the form
- * (COLOUR_PROBE) or background forced 1 / released 0 (COLOUR_BG)
+ * (COLOUR_PROBE), background forced 1 / released 0 (COLOUR_BG), the curve (COLOUR_CURVE) or the
+ * input gamma table + 1, 0 = off (COLOUR_IG)
  *
- * DEBUG builds only. Context: main context; BANKED: code bank 4.
+ * DEBUG builds only. Context: main context; BANKED: code bank 5.
  */
 void svc_colour_dbg(uint8_t op, uint8_t v) BANKED;
 #else
@@ -680,5 +769,76 @@ inline void svc_dp_rx_up(void)
 {
 }
 #endif
+
+/* ---- M3 settings store, settings log and DDC/CI (spec/settings/README.md, spec/ddcci/README.md)
+ */
+
+/* the side a value change comes from (SL.SOURCE, BLD.DDC) */
+#define SV_SRC_KEY 0u /* a key or OSD change: saved to flash after SL.DEBOUNCE */
+#define SV_SRC_DDC 1u /* a DDC/CI Set VCP: live only, never saved */
+
+/**
+ * svc_set_run() - settings service: load at boot, debounced saves, tidy steps of the settings log
+ * @ev: the kernel event (EV_START, EV_TIMER, EV_SET_STEP)
+ *
+ * Context: main context, kernel event loop; BANKED: code bank 6.
+ */
+void svc_set_run(uint8_t ev) BANKED;
+
+/**
+ * svc_set_get() - the live value of a setting
+ * @id: SV_* of lib/settings_values.h
+ *
+ * Return: the value (the default before the load ends), 0 for an unknown id.
+ * Context: main context; BANKED: code bank 6.
+ */
+uint8_t svc_set_get(uint8_t id) BANKED;
+
+/**
+ * svc_set_put() - change a setting from one side; the other sides follow
+ * @id: SV_* of lib/settings_values.h
+ * @v: the new value, inside its range of spec/settings/values.tsv
+ * @src: SV_SRC_KEY or SV_SRC_DDC
+ *
+ * The value takes effect at once (brightness: svc_bl_brightness(), LED settings:
+ * svc_led_values()). A DDC/CI change tells the OSD
+ * (EV_OSD_VALUES); a key change of a saved value starts the save debounce.
+ * Return: E_OK, E_ARG for an unknown id, a value out of range or an unknown source, E_BUSY before
+ * the load at boot ends (the log's values would replace this one).
+ * Context: main context; BANKED: code bank 6.
+ */
+uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src) BANKED;
+/*
+ * Read-arm steps of the DEBUG hook (spec/settings/README.md DB65, rule SL.ARM; numbering):
+ * 1 flash status read, 2 load, 3 the DDC/CI share of slave 0 starts (spec/ddcci/README.md "when
+ * on"; slave 1 is never written: m3-3i 2026-12-16)
+ */
+#define SET_ARM_STATUS 1u
+#define SET_ARM_LOAD   2u
+#define SET_ARM_STEPS  3u /* the last step: the share starts */
+#if SILMA_DEBUG
+/**
+ * svc_set_cut_poll() - the DEBUG power-cut hook of bench B3.2 (spec/settings/README.md "Power-cut
+ * hook"): the arm bytes (rule SL.ARM: the read arm starts the flash status read and the load, the
+ * write arm lets the log erase and program) and a trigger byte poked at X_SET_CUT that starts a
+ * slow save of a known image
+ *
+ * Return: the read-arm steps taken so far, 0-SET_ARM_STEPS (at most one more per call); the
+ * caller starts the DDC/CI share when SET_ARM_STEPS is reached.
+ * Context: main context (the DDC/CI poll tick); BANKED: code bank 6.
+ */
+uint8_t svc_set_cut_poll(void) BANKED;
+#else
+#define svc_set_cut_poll() SET_ARM_STEPS
+#endif
+
+/**
+ * svc_ddcci_run() - DDC/CI service: shares slave 0 between 0x35 and 0x37 by turns, polls it in
+ * the DDC/CI turn and answers MCCS requests
+ * @ev: the kernel event (EV_START, EV_TIMER)
+ *
+ * Context: main context, kernel event loop; BANKED: code bank 6.
+ */
+void svc_ddcci_run(uint8_t ev) BANKED;
 
 #endif /* SILMA_SVC_H */

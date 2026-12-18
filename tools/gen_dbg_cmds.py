@@ -23,8 +23,8 @@ HDR = 'kernel/dbg_cmd.h'
 PY = 'tools/dbg_cmds.py'
 COLS = ['name', 'kind', 'value', 'nargs', 'build', 'svc', 'meaning']
 BUILDS = ('DEBUG', 'LAB', 'DP')
-SVCS = ('debug', 'panel', 'hdmi', 'input')   # the service INT1 posts a command to (k_dbg_req, k_pnl_req, k_lab_req,
-#                                               k_in_req)
+SVCS = ('debug', 'panel', 'hdmi', 'input', 'efuse')   # the service INT1 posts a command to (k_dbg_req, k_pnl_req,
+#   k_lab_req, k_in_req; efuse = k_dbg_req through kernel/int1_efuse.h, DEBUG builds, not LAB / DP: BL-159)
 BYTE_MAX = 0xFF               # every code and argument byte on the slave
 PAIR_MAX = 0xFFFF             # an argument sent as two bytes, high byte first (decimal values only)
 NAME = re.compile(r'^[A-Z][A-Z0-9_]*$')

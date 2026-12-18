@@ -253,6 +253,110 @@ def test_cppcheck_closure():
         assert s.cc(o, CPP)[3] == 'run'
 
 
+def test_cppcheck_build_dir():
+    # a miss in mode on gets a build directory per check name and option words; force, SILMA_CPPCHECK_BD=0 and a
+    # build directory held by another run mean a plain run
+    import fcntl
+    with tempfile.TemporaryDirectory() as b:
+        s = Scratch(b)
+        c_tree(s)
+        o = ['--cppcheck', '--name', 'c']
+        rc, out, _, w = s.cc(o, CPP)
+        assert (rc, w) == (0, 'run') and '--cppcheck-build-dir=' + os.path.join(s.store, 'checks', 'cppcheck-bd',
+                                                                               'c-') in out, out
+        bd = out.split('--cppcheck-build-dir=')[1].split()[0]
+        assert os.path.isdir(bd)
+        write(os.path.join(s.tree, 'lib', 'a.c'), '#include "a.h"\nint a2;\n')
+        rc, out2, _, w = s.cc(o, CPP)
+        assert w == 'run' and '--cppcheck-build-dir=' + bd + ' ' in out2, out2   # the same family, the same dir
+        rc, out, _, w = s.cc(o, CPP[:1] + ['-DV2=1'] + CPP[1:])
+        assert w == 'run' and bd not in out and '--cppcheck-build-dir=' in out, out  # another -D set, another dir
+        rc, out, _, w = s.cc(o, CPP, mode='force')
+        assert w == 'run' and '--cppcheck-build-dir' not in out, out              # force: plain
+        os.environ['SILMA_CPPCHECK_BD'] = '0'
+        try:
+            write(os.path.join(s.tree, 'lib', 'a.c'), '#include "a.h"\nint a3;\n')
+            rc, out, _, w = s.cc(o, CPP)
+            assert w == 'run' and '--cppcheck-build-dir' not in out, out
+        finally:
+            del os.environ['SILMA_CPPCHECK_BD']
+        with open(bd + '.lock', 'a') as fh:                                        # another run holds it: plain
+            fcntl.flock(fh, fcntl.LOCK_EX)
+            write(os.path.join(s.tree, 'lib', 'a.c'), '#include "a.h"\nint a4;\n')
+            rc, out, _, w = s.cc(o, CPP)
+            assert (rc, w) == (0, 'run') and '--cppcheck-build-dir' not in out, out
+
+
+CTU_A = """#include "a.h"
+void put_one(int *p)
+{
+	*p = 1;
+}
+"""
+CTU_B = """#include <stddef.h>
+#include "a.h"
+int use_b(void)
+{
+	int v = 0;
+	put_one(NULL);
+	return v;
+}
+"""
+
+
+def test_cppcheck_build_dir_ctu():
+    # the real cppcheck on a seeded whole-program case (a NULL argument in b.c dereferenced in a.c, ctunullpointer):
+    # through the cache with its build directory, every edit of caller, callee, header or file list gives the plain
+    # run's output, byte for byte
+    exe = shutil.which('cppcheck')
+    ver = subprocess.run([exe, '--version'], capture_output=True, text=True).stdout if exe else ''
+    if 'Cppcheck 2.17.1' not in ver:
+        print('test_check_cache: SKIP test_cppcheck_build_dir_ctu (no cppcheck 2.17.1: %s)' % (ver.strip() or exe))
+        return
+    with tempfile.TemporaryDirectory() as b:
+        s = Scratch(b)
+        os.symlink(exe, os.path.join(s.bin, 'cppcheck'))
+        write(os.path.join(s.tree, 'lib', 'a.h'), 'void put_one(int *p);\n')
+        write(os.path.join(s.tree, 'lib', 'a.c'), CTU_A)
+        write(os.path.join(s.tree, 'lib', 'b.c'), CTU_B)
+        opts = ['--std=c11', '--enable=warning,style,portability', '--check-level=exhaustive', '--inline-suppr',
+                '--quiet', '--template={file}:{line}: {severity}:{id}: {message}', '-Ilib']
+        o = ['--cppcheck', '--name', 'ctu']
+
+        step = [0]
+
+        def same(files, what, ctu):
+            # lib/n.c changes every step: each step is a cache miss, a run with the build directory
+            step[0] += 1
+            write(os.path.join(s.tree, 'lib', 'n.c'), 'int n%d;\n' % step[0])
+            cmd = ['cppcheck'] + opts + files + ['lib/n.c']
+            plain = subprocess.run(cmd, cwd=s.tree, capture_output=True, text=True)
+            rc, out, err, w = s.cc(o, cmd)
+            assert w == 'run' and (out, err) == (plain.stdout, plain.stderr), (what, w, out, err, plain)
+            assert ('ctunullpointer' in out + err) == ctu, (what, out, err)
+
+        same(['lib/a.c', 'lib/b.c'], 'cold', True)
+        bd = os.path.join(s.store, 'checks', 'cppcheck-bd')
+        [d] = [os.path.join(bd, n) for n in os.listdir(bd) if not n.endswith('.lock')]
+        assert sorted(n for n in os.listdir(d) if n.endswith('.a1')) == ['a.a1', 'b.a1', 'n.a1'], os.listdir(d)
+        write(os.path.join(s.tree, 'lib', 'b.c'), CTU_B.replace('put_one(NULL)', 'put_one(&v)'))
+        same(['lib/a.c', 'lib/b.c'], 'caller fixed', False)
+        write(os.path.join(s.tree, 'lib', 'b.c'), CTU_B)
+        same(['lib/a.c', 'lib/b.c'], 'caller back', True)
+        write(os.path.join(s.tree, 'lib', 'a.c'), CTU_A.replace('\t*p = 1;', '\tif (p)\n\t\t*p = 1;'))
+        same(['lib/a.c', 'lib/b.c'], 'callee guarded', False)
+        write(os.path.join(s.tree, 'lib', 'a.c'), CTU_A.replace('void put_one', 'void (put_one)'))
+        write(os.path.join(s.tree, 'lib', 'a.h'), 'void put_one(int *p);\n#define put_one(p) ((void)(p))\n')
+        same(['lib/a.c', 'lib/b.c'], 'header macro', False)
+        write(os.path.join(s.tree, 'lib', 'a.c'), CTU_A)
+        write(os.path.join(s.tree, 'lib', 'a.h'), 'void put_one(int *p);\n')
+        same(['lib/a.c', 'lib/b.c'], 'header back', True)
+        same(['lib/a.c'], 'caller left out', False)
+        write(os.path.join(s.tree, 'lib', 'c.c'), CTU_B.replace('use_b', 'use_c'))
+        same(['lib/a.c', 'lib/c.c'], 'another caller', True)
+        same(['lib/a.c', 'lib/b.c'], 'first set again', True)
+
+
 def main():
     for name, fn in sorted(globals().items()):
         if name.startswith('test_') and callable(fn):

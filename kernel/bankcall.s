@@ -27,6 +27,8 @@
 	.globl	sdcc_banked_call
 	.globl	sdcc_banked_ret
 	.globl	_k_pbank
+	; HOME_BANK: the image's home bank, 0 or 1 in layout L1b (build/<variant>/gen/layout.inc)
+	.include	"layout.inc"
 
 ; MCU.FFFF.PBANK_SWITCH (spec/chip/rl6492/regs.tsv): code bank of the program space
 	PBANK_SWITCH	= 0xFFFF
@@ -48,6 +50,15 @@ sdcc_banked_call:
 	mov	r3,dpl
 	mov	r4,dph
 	mov	r5,a			; the caller's A
+	.if	HOME_BANK
+	; layout L1b (spec/update/layout.md UP.R.CALL0): a __banked function of the main area (a
+	; module of the common area, or a pointer to one) links below 0x10000, so its call carries
+	; bank 0, which is the loader's in L1b; the main area is in the home bank: map that
+	mov	a,r2
+	jnz	1$
+	mov	r2,#HOME_BANK
+1$:
+	.endif
 	mov	dptr,#_k_pbank
 	movx	a,@dptr
 	push	acc			; the mapped bank (shadow), restored by sdcc_banked_ret

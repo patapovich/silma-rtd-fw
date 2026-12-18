@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.join(HERE, 'style'))
 import cfmt  # noqa: E402
 
 ROOT = cfmt.ROOT
-DIRS = ['board', 'chip', 'hal', 'ip', 'kernel', 'lib', 'panel', 'port', 'svc', 'tests/host', 'variant']
+DIRS = ['board', 'chip', 'hal', 'ip', 'kernel', 'lib', 'loader', 'panel', 'port', 'svc', 'tests/host', 'variant']
 
 
 def git(*a):

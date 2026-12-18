@@ -33,6 +33,7 @@ from these files only.
 | `dp/` | the USB-C DisplayPort input (milestone M4, draft): register blocks, DPCD capability table, link-training matrix; `dp/README.md` first |
 | `osd/` | the OSD block (milestone M3): ports, SRAM map, row / character / window formats, global controls, write sets, page hash, the 12 x 18 font source; `osd/README.md` first |
 | `backlight.md` | backlight dimming: board limits, requirements (BLD.*), open facts |
+| `update/` | firmware update from a PC: loader, flash layout, package, boot record log, protocol (`format.tsv`, `protocol.tsv`); `update/README.md` first |
 | `panel/` | one profile per panel model |
 
 ## Conventions

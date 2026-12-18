@@ -3,12 +3,14 @@
 """board_spec.py: board and chip facts the host tools read from spec/ instead of typing them.
 
 flash(root, board)      -> (size in bytes, JEDEC id as upper-case hex) of the board's flash part
-flash_map(root, board)  -> dict: size, jedec, protect = [(start, size, reason, writer)] (spec/board/<board>_flash.tsv)
+flash_map(root, board, layout='l0') -> dict: size, jedec, protect = [(start, size, reason, writer)]
+                        (spec/board/<board>_flash.tsv; layout l1b: <board>_flash_l1b.tsv, the map after the key move of
+                        spec/update/keys.md)
 boot(root, chip)        -> dict: the rows of spec/chip/<chip>/boot.tsv (numbers as int, marker_bytes as bytes)
 image_boards(root)      -> boards named on the 'Boards of this layout:' line of spec/image.md
 protected_hits(fmap, start, size) -> the protect rows the range [start, start + size) touches
 
-CLI: board_spec.py marker CHIP | code-limit CHIP | protect BOARD [--root DIR]
+CLI: board_spec.py marker CHIP | code-limit CHIP | protect BOARD [--layout l0|l1b] [--root DIR]
 The flash map is a board fact (where this board keeps its HDCP key and its settings), the boot layout a chip fact
 (design:memory-map, spec/image.md). Both tables are checked here, so every reader gets the same refusals.
 """
@@ -55,8 +57,13 @@ def _md_flash(root, board):
     raise SystemExit('board_spec: %s has no "SPI flash" row with "N MB" and "JEDEC ID xx xx xx"' % p)
 
 
-def flash_map(root, board):
-    p = os.path.join(root, 'spec', 'board', board + '_flash.tsv')
+LAYOUTS = {'l0': '_flash.tsv', 'l1b': '_flash_l1b.tsv'}    # spec/update/layout.md: the key place differs
+
+
+def flash_map(root, board, layout='l0'):
+    if layout not in LAYOUTS:
+        raise SystemExit('board_spec: layout %r: one of %s (spec/update/layout.md)' % (layout, ', '.join(LAYOUTS)))
+    p = os.path.join(root, 'spec', 'board', board + LAYOUTS[layout])
     if not os.path.exists(p):
         raise SystemExit('board_spec: board %r has no flash map %s: protected ranges (HDCP key, settings) are board '
                          'facts; write the map before packing an image for it' % (board, p))
@@ -159,6 +166,7 @@ def cli():
     parser.add_argument('what', choices=('marker', 'code-limit', 'protect'))
     parser.add_argument('name', help='chip (marker, code-limit) or board (protect)')
     parser.add_argument('--root', default=REPO)
+    parser.add_argument('--layout', default='l0', choices=sorted(LAYOUTS))
     a = parser.parse_args()
     if a.what == 'marker':
         b = boot(a.root, a.name)
@@ -166,7 +174,7 @@ def cli():
     elif a.what == 'code-limit':
         print('0x%04X' % boot(a.root, a.name)['code_limit'])
     else:
-        for s, n, reason, writer in flash_map(a.root, a.name)['protect']:
+        for s, n, reason, writer in flash_map(a.root, a.name, a.layout)['protect']:
             print('0x%05X\t0x%X\t%s\t%s' % (s, n, reason, writer))
 
 

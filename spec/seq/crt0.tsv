@@ -20,11 +20,12 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 13	SFR	EIE (0xE8)	-	0x00	-	const	extended interrupts off	explicit init (recovery rule R6)	-	-	main	-	-	-
 14	SFR	PSW (0xD0)	-	0x00	-	const	register bank 0	-	-	-	main	-	-	-
 15	SFR	DPS (0x86)	-	0x00	-	const	data pointer 0	second data pointer never used	-	-	main	-	-	-
-16	SFR	SP (0x81)	-	0x7F	-	const	stack base	stack 0x80-0xFF (design memory map)	-	-	main	-	-	-
+16	SFR	SP (0x81)	-	0x7F	-	const	stack base	stack 0x80-0xE7, IDATA 0xE8-0xFF (design memory map, budget.toml [idata])	-	-	main	-	-	-
 17	CALL	phase 01	-	-	-	const	crystal clock, cache, fast read (clock_xtal.tsv)	before the clears: they then run at crystal / 1 from the cache instead of crystal / 2 from flash, so the debug slave answers sooner after any reset (bench B0.4); phase 01 uses no RAM	-	-	main	-	-	-
-18	FILL	IRAM 0x80..0xFF	-	0xA5	-	const	stack canary	the lowest address still 0xA5 gives the stack high-water mark (status block)	-	-	main	-	-	-
+18	FILL	IRAM 0x80..0xE7 (s_ISEG - 1)	-	0xA5	-	const	stack canary	the lowest address still 0xA5 gives the stack high-water mark (status block); stops below the IDATA area	-	-	main	-	-	-
+18a	FILL	IRAM 0xE8..0xFF (s_ISEG)	-	0x00	-	const	IDATA area clear	cold variables in indirect IRAM (budget.toml [idata]); no initialised data (gate)	-	-	main	-	-	-
 19	FILL	IRAM 0x00..0x7F	-	0x00	-	const	DATA/bit area clear	no initialised data (gate)	-	-	main	-	-	-
-20	FILL	XDATA 0xD800..0xD8BF	-	0x00	-	const	status block, M1a status block and A0 request block clear	only what is used: D800-D83F status block, D840-D89F M1a status block, D8A0-D8BF A0 request block (spec/edp/debug_panel.md); the rest of D800-DFFF is poke scratch (D8C0-D8FF, DA00-DFFF) and the EDID staging buffer D900-D9FF, which the generator writes whole. The M1a gate bits GA_UP, TX_UP, DCLK_UP, PS_A0 are cleared by step 19 (bit area)	-	-	main	-	-	-
+20	FILL	XDATA 0xD800..0xD8BF	-	0x00	-	const	status block, M1a status block and A0 request block clear	only what is used: D800-D83F status block, D840-D89F M1a status block, D8A0-D8BF A0 request block (spec/edp/debug_panel.md); the rest of D800-DFFF is poke scratch (D8C0-D8FF, DA00-DFFF) and the M3 state block D900-D9FF, which the settings and DDC/CI services clear at their EV_START (spec/settings/README.md "State block"). The M1a gate bits GA_UP, TX_UP, DCLK_UP, PS_A0 are cleared by step 19 (bit area)	-	-	main	-	-	-
 21	FILL	XDATA linker XRAM (s_XSEG, l_XSEG)	-	0x00	-	const	linker XRAM clear, used part only	the linker gives start and length; at most E800-FCFF	-	-	main	-	-	-
 22	NOTE	XDATA 0xD700..0xD7FF	-	-	-	const	noinit: boot record, crash record, breadcrumbs, crt0 snapshot	never cleared by crt0; layout in debug_slave.md	-	-	main	-	-	-
 23	NOTE	XDATA 0xE000..0xE7FF	-	-	-	const	DDC RAM window	never cleared; only the EDID loader writes E180-E27F	-	-	main	-	-	-

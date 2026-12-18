@@ -1658,7 +1658,7 @@ static void test_lq_hold(void)
 }
 
 /*
- * the stuck CH0 flag (reference build link-quality step, open fact P-B13-6): a re-arm that
+ * the stuck CH0 flag (reference build link-quality step, open fact P-REF-6): a re-arm that
  * clears the flag restarts the count, LQ_PROXY_REARM_MAX re-arms in a row with the flag still set
  * turn the proxy off for the span (no more re-arms, no level 2), the next monitor start turns it
  * on again. The DEBUG writer of HR2 clear_trial is not host-linked: emu2 lqcheck judges the byte.

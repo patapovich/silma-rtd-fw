@@ -388,16 +388,18 @@ def menu_card_rows():
 
 def fw_pages(pages, cons, on_osd):
     """the firmware menu: the pages of menu_pages() that the OSD page stream draws (spec/keys/README.md "Menu in the
-    firmware"). A row is selectable only where the OSD shows it selected: the page's `selected` row of menu.tsv (the
-    pill of the page program; no select records in the stream yet). Without a page program for the list of pages
-    (page 0) the menu is the first drawable page with a selectable row alone. Returns (pages, info)."""
+    firmware"). A row is selectable only where the OSD can show it selected: a page with a `selected` row in
+    menu.tsv has a select record for every item that is not disabled (tools/gen_osd_page.py select_rows, the same
+    rule; BL-185 item 3), another page none. Without a page program for the list of pages (page 0) the menu is the
+    first drawable page with a selectable row alone. Returns (pages, info)."""
     out = []
     for pi, (name, t, prow) in enumerate(pages):
         rows_ = []
+        sel = name in on_osd and any(d.get('state') == 'selected' for d in prow)
         for d in prow:
             d = dict(d)
-            if pi and d['kind'] != 'LINE' and (name not in on_osd or d['state'] != 'selected'):
-                d['fw_off'] = True  # the OSD cannot show it selected
+            if pi and d['kind'] != 'LINE' and (not sel or d.get('state') == 'disabled'):
+                d['fw_off'] = True  # the OSD cannot show it selected (no select record)
             if 'slot' in d and cons.get((name, d['label'])) == '-':
                 d['fw_off'] = True
             rows_.append(d)
@@ -412,7 +414,7 @@ def fw_pages(pages, cons, on_osd):
         die('%s: no page the OSD draws has a selectable row' % MENU)
     info['flat'] = True
     info['note'] = ('no page program for the list of pages: the menu is the page %s alone, rows the OSD cannot show '
-                    'selected are disabled.' % live[0][0])
+                    'selected (no select record) are disabled.' % live[0][0])
     return [live[0]], info
 
 

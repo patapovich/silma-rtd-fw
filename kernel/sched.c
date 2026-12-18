@@ -16,7 +16,7 @@
 /* clang-format off */
 static const uint8_t CODE tmr_owner[TMR_COUNT] = {
 	SVC_BOOT, SVC_BOOT, SVC_LED, SVC_CLK, SVC_DBG, SVC_STATUS, SVC_PANEL, SVC_PANEL, SVC_PANEL,
-	SVC_HDMI, SVC_DISP, SVC_OSD, SVC_KEYS, SVC_OSD
+	SVC_HDMI, SVC_DISP, SVC_OSD, SVC_KEYS, SVC_OSD, SVC_SET, SVC_DDCCI
 #if SILMA_LAB
 	, SVC_PANEL
 #endif
@@ -24,7 +24,7 @@ static const uint8_t CODE tmr_owner[TMR_COUNT] = {
 
 static const uint8_t CODE tmr_event[TMR_COUNT] = {
 	EV_TIMER, EV_STABLE, EV_TIMER, EV_TIMER, EV_TIMER, EV_TIMER, EV_TIMER, EV_JOB, EV_MON,
-	EV_TIMER, EV_TIMER, EV_TIMER, EV_TIMER, EV_OSD_FADE
+	EV_TIMER, EV_TIMER, EV_TIMER, EV_TIMER, EV_OSD_FADE, EV_TIMER, EV_TIMER
 #if SILMA_LAB
 	, EV_CMD
 #endif
@@ -121,12 +121,12 @@ void k_timer_start(uint8_t id, uint16_t ms)
 	/*
 	 * The time runs from this call, not from the pass start (last_tick): the next
 	 * timers_update() subtracts everything since last_tick, so the time the pass has already
-	 * used is added.(emu2):ES10 (m1b/gamma 68c705c DEBUG cold boot, trace
-	 * m2-power-2026-12-11/emu1/trace_gamma_68c705c.log): the EV_IN_TIMING handler (plan,
-	 * set-up, DPLL) ran ~65 ms and started the DISP_STREAM_MS (20 ms) answer wait at its end;
-	 * the wait expired in the next pass before the panel had seen EV_DISP_STREAM, and the
-	 * display held with E_STREAM for good although the panel was in PS_VIDEO
-	 * (spec/seq/disp_stream_update.tsv step 16: the answer within DISP_STREAM_MS;
+	 * used is added. (m1b/gamma 68c705c DEBUG cold boot,
+	 * emu1 trace): the
+	 * EV_IN_TIMING handler (plan, set-up, DPLL) ran ~65 ms and started the DISP_STREAM_MS
+	 * (20 ms) answer wait at its end; the wait expired in the next pass before the panel had
+	 * seen EV_DISP_STREAM, and the display held with E_STREAM for good although the panel was
+	 * in PS_VIDEO (spec/seq/disp_stream_update.tsv step 16: the answer within DISP_STREAM_MS;
 	 * contract of k_timer_start: at least @ms).
 	 * +1: the first tick after the start may come at once.
 	 */
@@ -255,6 +255,12 @@ static void dispatch(uint8_t svc, uint8_t ev)
 	case SVC_KEYS:
 		svc_keys_run(ev);
 		break;
+	case SVC_SET:
+		svc_set_run(ev);
+		break;
+	case SVC_DDCCI:
+		svc_ddcci_run(ev);
+		break;
 	default:
 		break;
 	}
@@ -335,5 +341,6 @@ void k_run(void)
 			max_pass = dt;
 			st_put16(ST_MAX_PASS, dt);
 		}
+		svc_core_pass(); /* T8 idle soak of the core test images (svc/svc.h) */
 	}
 }

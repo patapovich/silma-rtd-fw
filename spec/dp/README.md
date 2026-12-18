@@ -4,8 +4,18 @@ Status: **draft**, code started. The register rows the sequences name are in `sp
 moved sequence uses carry `m4` in their `use` column, the others an empty one (notes "prio M4 draft"). The
 sequences of the firmware stage live in `spec/seq/` (`dprx_power`, `dprx_aux_init`, `dprx_train`, `dprx_mac_msa`).
 Step tables of the DP receiver are listed in `spec/seq/tables_dp.tsv` and generated into
-`chip/rl6492/seq_tables_dp.c` / `.h`, which only the DP build links: `make DEBUG=1 DP=1` (variant
-`pcb800869-debug-dp`, `SILMA_DP=1`; refused without DEBUG or with LAB). Every other image stays as it was.
+`chip/rl6492/seq_tables_dp.c` / `.h`, which only the DP builds link: `make DP=1` (release DP, variant
+`pcb800869-dp`) and `make DEBUG=1 DP=1` (variant `pcb800869-debug-dp`), `SILMA_DP=1`; refused with LAB. Every
+other image stays as it was.
+
+Builds (user decision 2026-12-17, `docs/DECISIONS.md`): the release DP image may be the rest image of the board
+before the exit tests of M4 have run on hardware. It is a release image in every other respect: the same gates,
+the release state trail as the only debug slave service (no poke, no C5 commands, so no C5 40 select: the input is
+chosen in the menu, picture / Input), the same release pre-check. On HDMI it behaves as the release image: the
+select is `auto` at boot, so with nothing on the USB-C port (or a partner that does not train a DP link) the HDMI
+input is shown as before, and only a DP source that reaches an accepted description takes the screen (section
+"Input select"). Its HDMI parity proof is the release suite of the bench on the release DP image (m4-29); the DP
+part itself is proven in the emulator only until the cable batch.
 
 ## Board (spec/board/pcb800869.md, section "USB-C DP input")
 

@@ -400,7 +400,7 @@ static void test_stream_refused_video(void)
 }
 
 /*
- * the stream wait ran out before the panel answered ((emu2):ES10): a late EV_PNL_STREAM_OK
+ * the stream wait ran out before the panel answered: a late EV_PNL_STREAM_OK
  * that took the stream sets the plan up again; a late refusal does not
  */
 static void test_stream_late_ok(void)

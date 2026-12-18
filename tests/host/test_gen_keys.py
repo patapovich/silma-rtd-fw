@@ -101,14 +101,16 @@ def enabled(pages):
 
 def test_fw_pages():
     pages, cons = K.menu_pages(), K.consumers()
-    # the stream of today: no list page -> the picture page alone, only its built selected row (Brightness)
+    # the stream of today: no list page -> the picture page alone; every item with a select record (BL-185 item 3:
+    # a page with a `selected` row, items not disabled) and a consumer: Brightness and Orientation
     fw, info = K.fw_pages(pages, cons, K.stream_pages())
     assert info['flat'] and names(fw) == ['picture'], names(fw)
-    assert enabled(fw) == {('picture', 'Brightness')}, enabled(fw)
-    # a stream with every page: the full tree; still only the rows the OSD shows selected, never one without consumer
+    assert enabled(fw) == {('picture', 'Brightness'), ('picture', 'Orientation')}, enabled(fw)
+    # a stream with every page: the full tree; only the rows of pages with select records, never one without consumer
     full, info = K.fw_pages(pages, cons, names(pages))
     assert not info['flat'] and names(full) == names(pages)
-    sel = {(n, d['label']) for n, _t, r in pages for d in r if d.get('state') == 'selected'}
+    sel = {(n, d['label']) for n, _t, r in pages if any(d.get('state') == 'selected' for d in r) for d in r
+           if d['kind'] != 'LINE' and d.get('state') != 'disabled'}
     assert enabled(full) - {('menu', d['label']) for d in pages[0][2]} == {k for k in sel if cons.get(k) != '-'}
     # the generated files keep every value slot of every page (start value and consumer), also of left-out pages
     board = K.menu_board()

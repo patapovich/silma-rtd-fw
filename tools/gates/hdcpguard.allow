@@ -1,2 +1,3 @@
 # Readers of the flash read port data register 0xFF7B besides the HDCP key loader (gate_hdcpguard K5).
 # object name (the .asm name without .asm)<TAB>reason; such a reader must refuse the board's hdcp_key range itself.
+ip_flash_flash	M3 flash engine (spec/flash/README.md FL.ALLOW, FL.UPD): flash_read / flash_verify refuse every range outside the board's settings sectors (in layout L1b builds, while the updater sets it, outside the staging slots, the boot record log and the live header sector), so the hdcp_key range

@@ -97,6 +97,14 @@ with tempfile.TemporaryDirectory() as d:
     check((0x5F000, 0x1000, 'hdcp_key', 'refuse') in m['protect'], 'HDCP key sector 0x5F000 refuse: %r' % m['protect'])
     check([x[0] for x in m['protect'] if x[2] == 'settings'] == [0xBB000, 0xBC000], 'settings sectors')
     check(board_spec.flash(ROOT, 'pcb800869') == (0x100000, '5E6014'), 'flash() = the map')
+    # layout L1b (spec/update/layout.md, D16): the map after the key move; the same part, the keys at 0xBF000 only
+    m1 = board_spec.flash_map(ROOT, 'pcb800869', 'l1b')
+    check((m1['size'], m1['jedec']) == (m['size'], m['jedec'])
+          and [x for x in m1['protect'] if x[2] == 'hdcp_key'] == [(0xBF000, 0x1000, 'hdcp_key', 'refuse')]
+          and [x for x in m1['protect'] if x[2] != 'hdcp_key'] == [x for x in m['protect'] if x[2] != 'hdcp_key'],
+          'l1b map: keys at 0xBF000, the rest as l0: %r' % m1['protect'])
+    check(board_spec.bank_len(m1, 5, 0x10000) == 0x10000, 'l1b map: bank 5 whole')
+    check(refused(None, lambda x: board_spec.flash_map(ROOT, 'pcb800869', 'l2')), 'unknown layout refused')
     b = board_spec.boot(ROOT, 'rl6492')
     check((b['marker_addr'], b['marker_bytes'], b['code_limit']) == (0x7000, b'\x55\xaa', 0xFE00), 'boot.tsv %r' % b)
     check(board_spec.protected_hits(m, 0x5E000, 0x2000) == [(0x5F000, 0x1000, 'hdcp_key', 'refuse')]

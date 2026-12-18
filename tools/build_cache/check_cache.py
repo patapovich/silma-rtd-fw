@@ -35,6 +35,11 @@ Modes (SILMA_CACHE_MODE, store SILMA_CACHE_DIR: the switches of the object cache
   force  (make FORCE_FULL=1) runs every time; a pass whose output differs from the entry of its key prints
          CHECK-CACHE and exits 1 (the entry is replaced)
   off    (or no store) plain run of COMMAND; nothing traced, read or written
+A --cppcheck miss in mode on runs cppcheck with --cppcheck-build-dir: a directory per check name and option words
+(the -D set of a variant, the cppcheck executable), checks/cppcheck-bd/NAME-HASH, so only the translation units
+whose preprocessed text changed are analysed again; the whole-program (CTU) checks still see every file, and the
+output is the plain run's (seeded cases in tests/host/test_check_cache.py). A build directory in use by another run
+(flock) or SILMA_CPPCHECK_BD=0 means a plain run; force mode always runs plain (the proof against the entry).
 Store: SILMA_CACHE_DIR/checks/KK/KEY.json (output and key description) and checks/modules-*.json (the module list
 of each --python script); 'make cache-clean' empties it.
 """
@@ -55,6 +60,7 @@ INCLUDE_RE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*(?:(["<])([^">\n]+)[">]|([A
 SKIP_DIRS = ('__pycache__', '.git')
 TRACE_ENV = 'SILMA_CHECK_TRACE'
 CWD_MARK = '\0CWD\0'
+BD_ENV = 'SILMA_CPPCHECK_BD'
 
 
 class CacheError(Exception):
@@ -377,6 +383,21 @@ class Check:
         fcntl.flock(fh, fcntl.LOCK_EX)
         return fh
 
+    def build_dir(self):
+        """(argument, held lock) of this cppcheck check's build directory; (None, None) when another run holds it"""
+        fam = [self.o['name'], [c.replace(self.cwd, '.') for c in self.cmd[1:] if c.startswith('-')],
+               self.tools['cppcheck']]
+        h = hashlib.sha256(json.dumps(fam, separators=(',', ':')).encode()).hexdigest()[:16]
+        d = os.path.join(self.store, 'checks', 'cppcheck-bd', '%s-%s' % (re.sub(r'[^\w.-]', '_', self.o['name']), h))
+        os.makedirs(d, exist_ok=True)
+        fh = open(d + '.lock', 'a')
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            fh.close()
+            return None, None
+        return '--cppcheck-build-dir=' + d, fh
+
     def run_traced(self):
         """(exit status, stdout, stderr, problems, modules) of a traced run of the Python script"""
         fd, tf = tempfile.mkstemp(prefix='silma-trace-')
@@ -450,6 +471,9 @@ def main(argv):
     problems, mods = [], None
     if o['python']:
         rc, out, err, problems, mods = chk.run_traced()
+    elif o['cppcheck'] and mode == 'on' and os.environ.get(BD_ENV, '1') != '0':
+        bd, held_bd = chk.build_dir()  # noqa: F841 (kept open while cppcheck runs)
+        rc, out, err = run(o['cmd'][:1] + [bd] + o['cmd'][1:] if bd else o['cmd'])
     else:
         rc, out, err = run(o['cmd'])
     sys.stdout.write(out)

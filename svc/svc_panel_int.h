@@ -406,45 +406,51 @@ void pnl_fault_off(uint8_t err);
  * pnl_link_config_d0_step() - link configuration: the sink to D0
  * (spec/seq/link_training.tsv steps 2-3, R3.AUXWIN)  Context: main loop, step machine
  * (pnl_main_step()); runs the current state once.
+ * BANKED: code bank 5, called through the bank trampoline.
  */
-void pnl_link_config_d0_step(void);
+void pnl_link_config_d0_step(void) BANKED;
 
 /**
  * pnl_link_caps_step() - link configuration: D0 check, receiver
  * capabilities, T3 (spec/seq/link_training.tsv steps 4-6)  Context: main loop, step
  * machine (pnl_main_step()); runs the current state once.
+ * BANKED: code bank 5, called through the bank trampoline.
  */
-void pnl_link_caps_step(void);
+void pnl_link_caps_step(void) BANKED;
 
 /**
  * pnl_link_train_setup_step() - training set-up: rate, lanes, framing, spread
  * (spec/seq/link_training.tsv steps 7-29)
  *
  * Context: main loop, step machine (pnl_main_step()); runs the current state once.
+ * BANKED: code bank 5, called through the bank trampoline.
  */
-void pnl_link_train_setup_step(void);
+void pnl_link_train_setup_step(void) BANKED;
 
 /**
  * pnl_link_train_cr_step() - training clock recovery: TPS1, status, drive adjust
  * (spec/seq/link_training.tsv steps 30-35)
  *
  * Context: main loop, step machine (pnl_main_step()); runs the current state once.
+ * BANKED: code bank 5, called through the bank trampoline.
  */
-void pnl_link_train_cr_step(void);
+void pnl_link_train_cr_step(void) BANKED;
 
 /**
  * pnl_link_train_eq_step() - link training channel equalisation
  * (spec/seq/link_training.tsv steps 36-41)  Context: main loop, step machine
  * (pnl_main_step()); runs the current state once.
+ * BANKED: code bank 5, called through the bank trampoline.
  */
-void pnl_link_train_eq_step(void);
+void pnl_link_train_eq_step(void) BANKED;
 
 /**
  * pnl_link_train_end_step() - link training end: pass, ASSR, fail,
  * next attempt (spec/seq/link_training.tsv steps 42-49)  Context: main loop, step machine
  * (pnl_main_step()); runs the current state once.
+ * BANKED: code bank 5, called through the bank trampoline.
  */
-void pnl_link_train_end_step(void);
+void pnl_link_train_end_step(void) BANKED;
 /**
  * pnl_st_hpd() - record the HPD level in the status block
  * @h: HPD level, 0 or 1

@@ -70,7 +70,8 @@
 static uint8_t XDATA d_cmd;
 static uint8_t XDATA d_n;
 static uint8_t XDATA d_arg[IIC_BUF_DEPTH];
-static __bit d_have;
+/* a command byte came, its STOP not yet: read by main (kernel/kshared.h, the DDC/CI share) */
+volatile __bit k_dbg_open;
 
 /* INT1 is the only writer of these status-block counters */
 #define ST_INC16(off) ((++st_blk[(uint8_t)((off) + 1u)] == 0u) ? (void)(++st_blk[(off)]) : (void)0)
@@ -317,7 +318,7 @@ void isr_exint1(void) __interrupt(VEC_INT1)
 	if ((s_st & DDC_DBG_STATUS_SUB_I_MASK) != 0u) {
 		d_cmd = reg_rd(DDC_DBG_SUB_IN_REG);
 		d_n = 0u;
-		d_have = 1;
+		k_dbg_open = 1;
 		/* w0c clear of SUB_I */
 		IIC_STATUS_W0C(DDC_DBG_STATUS_SUB_I_MASK);
 		reg_clr(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_DATA_BUF_WEN_MCU);
@@ -325,8 +326,8 @@ void isr_exint1(void) __interrupt(VEC_INT1)
 	if ((s_st & DDC_DBG_STATUS_STOP_I_MASK) != 0u) {
 		/* w0c clear of STOP_I */
 		IIC_STATUS_W0C(DDC_DBG_STATUS_STOP_I_MASK);
-		if (d_have) {
-			d_have = 0;
+		if (k_dbg_open) {
+			k_dbg_open = 0;
 			int1_args_read();
 			s_ok = 0u;
 			st_blk[ST_LAST_CMD] = d_cmd;

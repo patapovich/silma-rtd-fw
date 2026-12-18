@@ -354,7 +354,7 @@ def track2(f, syms):
                 continue
             cur = get(d)
             if not put(d, _map(cur, lambda x: x + k)):
-                pass            # memory operand: not tracked
+                yield ('sfr', i, d, op)     # memory operand: not tracked; a direct SFR is written
             continue
         if op == 'djnz' and args:
             d = args[0]

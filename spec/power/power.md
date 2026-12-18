@@ -46,8 +46,8 @@ the DP loss), and a select that shows the held HDMI timing again wakes it.
 
 ## Bench (B2.2)
 
-Pi source off / on (benchauto pi.display_power, which keeps the clock: PWR.CLK), per cycle: POWERING_OFF (the backlight
-off of NOSIGNAL) <= 2.5 s after the off command (host clock, m1a.wait timeline), then HELD_OFF; HR power state SAVING
-and flag NOSIGNAL; FE21 = 0, FE23 = 1, FE0F/FE0E = 01/00; after the source is back: panel LIT within 3.5 s of the on
-command (host bound incl. the Pi's own on latency), then rx LOCKED, display ACTIVE, LED active. 20 cycles, 0 stuck.
+Pi source off / on (the bench harness's pi.display_power, which keeps the clock: PWR.CLK), per cycle: POWERING_OFF (the
+backlight off of NOSIGNAL) <= 2.5 s after the off command (host clock, m1a.wait timeline), then HELD_OFF; HR power state
+SAVING and flag NOSIGNAL; FE21 = 0, FE23 = 1, FE0F/FE0E = 01/00; after the source is back: panel LIT within 3.5 s of the
+on command (host bound incl. the Pi's own on latency), then rx LOCKED, display ACTIVE, LED active. 20 cycles, 0 stuck.
 Emulator: both source kinds (clock gone, clock kept).

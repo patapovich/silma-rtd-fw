@@ -99,6 +99,9 @@ void silma_main(void)
 		/* waits in RX_OFF until the board runs with group A up */
 		k_post(SVC_HDMI, EV_START);
 		k_post(SVC_OSD, EV_START); /* the OSD block to its off state; nothing shows it */
+		/* the keys service starts at RUN (svc_clk) */
+		k_post(SVC_SET, EV_START); /* the settings from the log (spec/settings/README.md) */
+		k_post(SVC_DDCCI, EV_START); /* DDC/CI 0x37 by turns with 0x35 on slave 0 */
 	}
 	k_run();
 }

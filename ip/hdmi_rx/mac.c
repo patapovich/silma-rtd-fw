@@ -514,7 +514,7 @@ static void ced_on(void)
  * See spec/seq/rx_mac_lq.tsv (bench order of the reference build link-quality steps): flags
  * cleared, bound high, bound low = TMDS MHz, counting on, update count. The CH0 clear is an
  * acknowledge read-back: it writes 1 exactly to the flags that read 1, the lock-transition W1C bits
- * and the RO-listed CED-update flag (write-1 trial of P02.17 bit 6, open fact P-B13-6).
+ * and the RO-listed CED-update flag (write-1 trial of P02.17 bit 6, open fact P-REF-6).
  *
  * Context: main, at RX_ACTIVE entry.
  */
@@ -564,7 +564,7 @@ void hdmirx_mac_ced_stop(void)
  *
  * See spec/seq/rx_mac_lq.tsv. CH0 is the link-quality proxy sample (0 of
  * 1920 samples set on a clean link); CH1 and CH2 are logged only (sticky or not: open fact
- * P-B13-6).
+ * P-REF-6).
  *
  * Context: main, once per LQ_POLL_MS.
  * Return: HDMIRX_CED_FLAG_CH0 / _CH1 / _CH2 bits.

@@ -82,10 +82,23 @@ JOBS = [
      'TMDS CRC-48 export block offsets, state codes and wait choices (debug-port contract, LAB builds).'),
     ('spec/video/lab_ring.tsv', r'\w+', 'svc/lab_ring.h', 'LAB_RING_', {}, 'SVC_LAB_RING_H', False,
      'Receiver event ring offsets, kinds and arming choices (debug-port contract, LAB builds).'),
+    ('spec/core_test.tsv', r'\w+', 'ip/core/core_test_blk.h', 'CORE_TEST_', {}, 'IP_CORE_CORE_TEST_BLK_H', False,
+     '8051 core test export block offsets, state codes, test numbers and the T2 safe list (debug-port contract,\n'
+     ' * DEBUG builds, spec/core_test.md).'),
     ('spec/power/pwr_timing.tsv', r'\w+', 'svc/pwr_timing.h', 'PWR_', {}, 'SVC_PWR_TIMING_H', False,
      'Timing choices of the M2 power policy (svc_hdmi: no signal -> power saving, spec/power/power.md).'),
     ('spec/power/hr_pwr.tsv', r'\w+', 'svc/hr_pwr.h', 'HR_PWR_', {}, 'SVC_HR_PWR_H', False,
      'HR block offsets of the power-saving fields (debug-port contract; svc_hdmi writes them, spec/power/power.md).'),
+    ('spec/update/format.tsv', r'\w+', 'lib/upd_fmt.h', 'UPD_', {}, 'LIB_UPD_FMT_H', False,
+     'Firmware update formats: image header, package, LZSS records, boot record log (spec/update/package.md,\n'
+     ' * spec/update/boot.md).'),
+    ('spec/update/protocol.tsv', r'\w+', 'lib/upd_proto.h', 'UPP_', {}, 'LIB_UPD_PROTO_H', False,
+     'Firmware update protocol on DDC/CI: framing, VCP codes, commands, status offsets, states, errors\n'
+     ' * (spec/update/protocol.md).'),
+    ('spec/board/pcb800869_update.tsv', r'\w+', 'board/pcb800869/upd_layout.h', 'UPDL_', {},
+     'BOARD_PCB800869_UPD_LAYOUT_H', True,
+     'Flash layout of the firmware update on PCB800869: loader, live slot, staging slots, boot record log\n'
+     ' * (spec/update/layout.md); the allow lists of the loader and the updater.'),
 ]
 
 

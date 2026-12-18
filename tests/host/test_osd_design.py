@@ -46,17 +46,19 @@ PINNED = {
     (180, 'quick'): '8596df702179ae1d78f45e16338b6a79816b0452dab2b13cbc2013f971dfbe4c',
     (270, 'quick'): '9d75cc231239a121893846908609ff1027339f610af141fd4c59fcc00f7e4e8f',
 }
-PINNED_EDIT = '21a839ea4e0790ff40c6a2ecb54e88db918a4f63ba326172b91d7ca65b6319b3'  # picture page, orientation 0, key set rocker5, Brightness in value-edit state
+PINNED_EDIT = 'cfc6d2d815c97937446e45642f49f549db3939f816ede3e3350081efc92639d1'  # picture page, orientation 0, key set rocker5, Brightness in value-edit state
 # the bench board's own key set (spec/keys/boards.tsv: rocker3), Brightness in value-edit state,
 # orientation 0 and 180; re-pinned on purpose for the rocker3 hint lines (the buttons5 pins were E3.2 v2 equal at
 # 13e9807); the emu2 OSD model must give the same hashes from the DEBUG image's SRAM (E3.2 v2 rerun). Re-pinned on
 # purpose for the edit cue (USER Amendment 7, AUTO osd edit cue): round thumb at the fill end, other labels dim; the
-# list pages (PINNED) did not change
+# list pages (PINNED) did not change. Re-pinned on purpose (PINNED_EDIT + PINNED_EDIT_BOARD, osd3 p3) for "Highlight
+# only in the menu" (spec/osd/STYLE.md): no pill in value-edit state, the edited row's value and
+# slider in their normal look + thumb; the list pages (PINNED) did not change
 PINNED_EDIT_BOARD = {
-    0: 'c4769283965f38c4c81ee3722c0d738580250e408fdc2bbe3afc9c9ad53f72b0',
-    90: '359665f8c5982a6765ced1f4874b65fbe6204915b43ef58f9a0f99ca99168003',
-    180: 'e966ab6ae4154963972abe6f70444889e18e887f61d72afbc340848994fcdc59',
-    270: 'a75cce7d87bd220a6e75b78ae3edebc07b0e1b755841e297d3c5ee97f44073f0',
+    0: '86b17ca5586c06f820c4fe8253358fe3b26880f4e195fc2fcb1db7468d6b3b55',
+    90: '3029337d8064aba9036513cb2f8e68af61fd4df99d1f02f15ba44bb64e644318',
+    180: '5edba70787f094ae23d62e139289f5cda88c5ae39729cecf60b05408ce443e45',
+    270: '1b5ff43ccaad46ad61d65b109b0288a525ad8a7fece2c5c81f7e5e44d51a2674',
 }
 
 
@@ -212,9 +214,11 @@ def test_contrast_floors():
     # the floors are for the card / pill colours: dim and off never sit on the accent (no such mixes, no such roles)
     for fg in ('dim', 'off'):
         expect_error(lambda: D.ramp(pal, fg, 'accent'), 'unknown palette name')
-    for edit in (False, True):
-        lab, val, _ = D.item_roles('selected', edit)
-        assert ramps[lab][3] == ramps[val][3] == D.entry(pal, 'text')
+    lab, val, _ = D.item_roles('selected', False)
+    assert ramps[lab][3] == ramps[val][3] == D.entry(pal, 'text')
+    # STYLE.md "Highlight only in the menu": the edited row has no pill, so its label stays text on
+    # the card and its value / slider keep the not-selected look (never text on accent)
+    assert D.item_roles('selected', True) == ('label',) + D.item_roles('normal', False)[1:]
     # USER Amendment 7 (AUTO osd edit cue): the selected row's empty track stands apart from the pill (2:1) while the
     # fill keeps 3:1 on it; the thumb (level 3) is the text colour on the pill
     _, track, fill, thumb = ramps['slider_sel']
@@ -340,11 +344,8 @@ def test_value_change_and_layouts():
             assert len(live['slider']) == live['meta']['n'] and len(live['digits']) == 3
             rows = {r for r, _ in live['slider']}
             assert len(rows) == 1 and (rows == {r for r, _ in live['digits']}) == inline
-            pill = next(w for w in sc.windows if w['n'] == 5)
-            if edit and inline:  # the pill covers the value part only: slider + number
-                assert pill['x0'] > D.rnd(d['style']['pad_x_em'] * lay['em'])
-            if edit and not inline:  # the slider row under the label
-                assert pill['y0'] > sc.rows[live['digits'][0][0]]['y']
+            # STYLE.md "Highlight only in the menu": the pill marks the list cursor, never an edit
+            assert [w['n'] for w in sc.windows].count(5) == (0 if edit else 1)
             fresh_equals_patched(d, lay, sc, inline)
             img = D.render_scene(sc, tiles())
             assert D.render_scene(D.scene_180(sc), D.TurnedTiles(tiles())) == D.turn(img, 180)

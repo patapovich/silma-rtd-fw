@@ -158,11 +158,11 @@ uint8_t tmds_vco_next(uint8_t band, uint16_t vco_count, uint16_t tmds_count,
  * @tmds_count: detector count of the TMDS clock
  *
  * See spec/seq/rx_phy_lock.tsv step 108h (band5 follow-up 2026-12-14: the reference only
- * steps one band up when the VCO is below; band5-2026-12-13 at 209.25 MHz, failed locks: the
- * data lanes about 6 % slow on band 0x32 and 7 % fast on 0x33, so the step is not always the closer
- * band). Without a count of @band, or of @next above @band, the reference step holds (one band
- * up); a missing count of @next below @band never moves the band. Equal distance takes the
- * reference direction (up), else stays.
+ * steps one band up when the VCO is below; at 209.25 MHz,
+ * failed locks: the data lanes about 6 % slow on band 0x32 and 7 % fast on 0x33, so the step is not
+ * always the closer band). Without a count of @band, or of @next above @band, the reference step
+ * holds (one band up); a missing count of @next below @band never moves the band. Equal distance
+ * takes the reference direction (up), else stays.
  * Context: main (pure; code bank 1, DEBUG bank 5).
  *
  * Return: @band or @next.

@@ -83,9 +83,10 @@ void edptx_set_drive(uint8_t drive, uint8_t preemph)
  * BIST mode for patterns, scrambling and enhancement off, MAC and digital PHY 4 lanes, small
  * FIFO reset pulse (sequence seq_lt_bist).
  *
- * Context: main.
+ * Context: main. BANKED: common area, entered through the bank trampoline, because the link
+ * training steps in code bank 5 call it and it reaches the HICODE sequencer (docs/banking.md).
  */
-void edptx_training_begin(void)
+void edptx_training_begin(void) BANKED
 {
 	(void)seq_play(seq_lt_bist, &edptx_seq_ctx);
 }

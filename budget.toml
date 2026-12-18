@@ -61,6 +61,11 @@ bank4_code_reserve_bytes = 20480
 # 0x58000-0x5EFFF (0x50000-0x56FFF holds the common-area copy); it ends below the board's HDCP key sector 0x5F000,
 # which no image writes (spec/board/pcb800869_flash.tsv), so the bank holds 28 KB of code, not 31.5 KB
 bank5_limit_bytes = 28672
+# Code bank 6 = the M3 bank (docs/banking.md "Bank 6"):
+# the settings store and log, DDC/CI, the backlight service and the flash engine, area BANK6 0x68000-0x6FDFF
+# (0x60000-0x66FFF holds the common-area copy)
+bank6_limit_bytes = 32768
+
 # bank 5 is the third pool bank of the DP build's page stream only (tools/osd_design.py INPUTS 'dp', spec/osd/README.md
 # "Input rows in DP builds"): the pool generator keeps these bytes of bank 5 for code [m4-22: the DEBUG DP image's
 # bank 5 code is 21396 B (m4-21), 3180 B of growth room; the pool part then holds up to 3840 B, the DP rows need ~2.3 KB]
@@ -93,15 +98,26 @@ bank4_end = 0x4FDFF
 # sector 0x5F000 (HDCP key data) is never part of an image
 bank5_start = 0x58000
 bank5_end = 0x5EFFF
+# code bank 6 area (the M3 bank, docs/banking.md "Bank 6"): BANK6_SRCS, linked at 0x68000 (bank 6, 0x8000)
+bank6_start = 0x68000
+bank6_end = 0x6FDFF
 
 [xram]
 # SDCC linker XRAM E800-FCFF
 limit_bytes = 5376
 
 [data]
-# direct IRAM 0x00-0x7F incl. register bank 0 and the bit area (stack 0x80-0xFF)
+# direct IRAM 0x00-0x7F incl. register bank 0 and the bit area (upper IRAM 0x80-0xFF: the stack, then [idata])
 limit_end = 0x80
 
+[idata]
+# indirect IRAM for cold variables (IDATA, the area ISEG; design:memory-map): linked from start up to
+# 0xFF (Makefile IDATA_LOC, the same value), above the stack 0x80..start-1. crt0 clears it; the stack canary
+# fills 0x80..start-1 only (spec/seq/crt0.tsv steps 18, 18a)
+start = 0xE8
+
 [stack]
-# worst case main + one low-priority + one high-priority handler (design:memory-map)
+# worst case main + one low-priority + one high-priority handler (design:memory-map); 0x80 + limit_bytes =
+# [idata] start: the stack area 0x80-0xE7. Gate imgcheck G6 also fails when the worst case + the IDATA bytes
+# leave less than 16 B of upper IRAM free (margin rule, AUTO buildinfra IRAM 2026-12-17)
 limit_bytes = 104

@@ -35,9 +35,18 @@ uint8_t fake_st[ST_SIZE];
  */
 unsigned int fake_hdcp_loads, fake_hdcp_lost, fake_hdcp_polls;
 
+/*
+ * the row the fake player shows selected: osd_page_select / _prep taken (E_OK) set it;
+ * FAKE_SEL_NONE = OSD_PG_SELECT_NONE of the stream headers (not included here: one fake for the
+ * one-input and the DP streams)
+ */
+#define FAKE_SEL_NONE 0xFFu
+static uint8_t fake_osd_sel;
+
 void fake_reset(void)
 {
 	memset(&fake, 0, sizeof(fake));
+	fake_osd_sel = FAKE_SEL_NONE;
 	fake_measure_read_fill = NULL;
 	fake_measure_active_fill = NULL;
 	fake_measure_watch_fill = NULL;
@@ -549,9 +558,71 @@ uint8_t osd_page_edit(uint8_t row, bool on)
 	return (uint8_t)rec(__func__, row, on);
 }
 
+uint8_t osd_page_edit_ask(uint8_t row, bool on)
+{
+	return (uint8_t)rec(__func__, row, on);
+}
+
+uint8_t osd_page_select(uint8_t row)
+{
+	uint8_t err = (uint8_t)rec(__func__, row, 0);
+
+	if (err == E_OK)
+		fake_osd_sel = row;
+	return err;
+}
+
+uint8_t osd_page_select_prep(uint8_t row)
+{
+	uint8_t err = (uint8_t)rec(__func__, row, 0);
+
+	if (err == E_OK)
+		fake_osd_sel = row;
+	return err;
+}
+
+uint8_t osd_page_select_lists(void)
+{
+	return (uint8_t)rec(__func__, 0, 0);
+}
+
+void osd_page_select_put(void)
+{
+	(void)rec(__func__, 0, 0);
+}
+
+void fake_osd_shows(uint8_t row)
+{
+	fake_osd_sel = row;
+}
+
+/* the row of the last osd_page_select / _prep taken; FAKE_SEL_NONE after fake_reset() */
+uint8_t osd_page_selected(void)
+{
+	(void)rec(__func__, 0, 0);
+	return fake_osd_sel;
+}
+
 uint8_t osd_page_err(void)
 {
 	return (uint8_t)rec(__func__, 0, 0);
+}
+
+/* fake settings store (svc/svc_set.c): the OSD hands its key changes to it, reads it back */
+uint8_t svc_set_get(uint8_t id) BANKED
+{
+	return (uint8_t)rec(__func__, id, 0);
+}
+
+uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src) BANKED
+{
+	(void)src;
+	return (uint8_t)rec(__func__, id, v);
+}
+
+void svc_menu_values(void)
+{
+	(void)rec(__func__, 0, 0);
 }
 
 void measure_region_start(void)

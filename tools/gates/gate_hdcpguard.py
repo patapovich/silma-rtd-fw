@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""gate_hdcpguard.py ROOT --board BOARD [--ihx FILE] [--obj DIR] [--out DIR] [--report FILE]
+"""gate_hdcpguard.py ROOT --board BOARD [--layout l0|l1b] [--ihx FILE] [--obj DIR] [--out DIR] [--report FILE]
 
 No HDCP key material in the repository, the images or the build outputs (design:hdcp, spec/hdcp/README.md S3-S5).
 The gate knows no device key and never reads one: it checks places and shapes, and the public facsimile values of
 the HDCP 1.4 specification (Appendix A, Table A-1).
   K1 SECTOR    the linked image (--ihx) holds no byte in a hdcp_key range of the board's flash map
                (spec/board/BOARD_flash.tsv); every packed .bin of --out holds only 0xFF there (pack.py blanks the
-               range of a base image)
+               range of a base image); --layout l1b reads the board's map after the key move
+               (spec/board/BOARD_flash_l1b.tsv, spec/update/layout.md)
   K2 FACSIMILE no public facsimile KSV or key row (either byte order) in the linked image or a packed .bin, and no
                repository text file (git's list, or a walk outside git) names one, except this gate and its host test: Silma's own tests use synthetic
                blocks, the facsimile vectors live in the emulator's test data (emu2, tagged PUBLIC FACSIMILE)
@@ -65,8 +66,8 @@ def patterns():
     return out
 
 
-def key_ranges(root, board):
-    return [(s, n) for s, n, reason, _w in board_spec.flash_map(root, board)['protect'] if reason == 'hdcp_key']
+def key_ranges(root, board, layout='l0'):
+    return [(s, n) for s, n, reason, _w in board_spec.flash_map(root, board, layout)['protect'] if reason == 'hdcp_key']
 
 
 def k1_k2_images(errs, ranges, ihx, out):
@@ -288,9 +289,12 @@ def main():
     cli.add_argument('--obj')
     cli.add_argument('--out')
     cli.add_argument('--report')
+    cli.add_argument('--layout', default='l0', choices=('l0', 'l1b'),
+                     help='flash layout of the build (spec/update/layout.md): l1b reads the key range of '
+                          'spec/board/BOARD_flash_l1b.tsv')
     a = cli.parse_args()
     errs = []
-    ranges = key_ranges(a.root, a.board)
+    ranges = key_ranges(a.root, a.board, a.layout)
     if not ranges:
         errs.append('K1 SECTOR    spec/board/%s_flash.tsv names no hdcp_key range' % a.board)
     k1_k2_images(errs, ranges, a.ihx, a.out)

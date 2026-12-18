@@ -1,28 +1,35 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""gen_modules.py [--check] [--spec spec/build/modules.tsv] [--out mk/modules.mk] [--print KEY]
+"""gen_modules.py [--check] [--spec spec/build/modules.tsv] [--out mk/modules.mk] [--print KEY [--layout l1b]]
 
 The module table (spec/build/modules.tsv, docs/banking.md "Module table") -> mk/modules.mk, which the Makefile
 includes: per build configuration the ordered C and assembler source lists (CSRCS, ASRCS: link order = row order)
-and the area lists (HICODE_SRCS, HICONST_SRCS, BANK1_SRCS ... BANK5_SRCS). One row per source file, so two branches
+and the area lists (HICODE_SRCS, HICONST_SRCS, BANK1_SRCS ... BANK6_SRCS). One row per source file, so two branches
 that add modules add different rows.
 
 Columns of the table:
   path      source file; {CHIP}, {BOARD}, {PANEL} stand for the board's chip, board and panel (board/<board>/board.mk)
   area      where its code and constants go: main, hicode (code and constants in HICODE), hicode-code (code in
-            HICODE, constants in the main area), hiconst (code in the main area, constants in HICODE), bank1 ... bank5
+            HICODE, constants in the main area), hiconst (code in the main area, constants in HICODE), bank1 ... bank6
             (code and constants in that code bank; docs/banking.md). A different area in some builds:
             'DEFAULT | COND: AREA | COND: AREA', the last matching COND wins
   variants  the builds that compile it: 'all' or COND
   why       the reason or key (spec, decision, the old Makefile list), free text
 COND is a conjunction of space-separated literals, each optionally negated with '!': debug (DEBUG=1: debug, LAB and
-DP images), lab (LAB=1), dp (DP=1), xtal (SILMA_CLK_RUN=0), blpwm (the backlight PWM, spec/backlight.md: no LAB,
-RUN clock; mk/modules.mk stops the build if the Makefile's SILMA_BL_PWM says otherwise).
+DEBUG DP images), lab (LAB=1), dp (DP=1: DEBUG DP and release DP images), xtal (SILMA_CLK_RUN=0), blpwm (the backlight PWM, spec/backlight.md: no LAB,
+RUN clock; mk/modules.mk stops the build if the Makefile's SILMA_BL_PWM says otherwise), coretest (the 8051 core test,
+spec/core_test.md: debug without LAB and DP, = ip/core/core_test.h CORE_TEST_IMAGE; '!coretest' names the other
+builds, which a conjunction of the other literals cannot), l1b (LAYOUT=l1b, the flash layout with the update loader
+in bank 0, spec/update/layout.md). l1b is not part of the KEY: a row that needs it is added to its configuration's
+lists under 'ifeq ($(LAYOUT),l1b)' (+=, after the layout l0 lists), so l1b may only appear as a plain literal of the
+variants column (no !l1b, no l1b in an area override): a layout adds modules and never moves or removes one.
 
-The build configurations (KEY): release, xtal, debug, debug-xtal, lab, lab-xtal, dp, dp-xtal; mk/modules.mk selects
+The build configurations (KEY): release, xtal, debug, debug-xtal, lab, lab-xtal, dp (DEBUG DP), dp-xtal,
+release-dp (DP=1 without DEBUG, spec/dp/README.md "Builds"), release-dp-xtal; mk/modules.mk selects
 its block by MODULES_KEY, which it derives from DEBUG, SILMA_LAB, SILMA_DP and SILMA_CLK_RUN. --check: the committed
-mk/modules.mk equals a fresh generation (exit 1 otherwise). --print KEY: the lists of one configuration.
+mk/modules.mk equals a fresh generation (exit 1 otherwise). --print KEY: the lists of one configuration (--layout l1b:
+with the l1b rows).
 """
 import argparse, os, re, sys
 
@@ -31,13 +38,17 @@ KEYS = {   # key -> flags
     'release': dict(debug=0, lab=0, dp=0, xtal=0), 'xtal': dict(debug=0, lab=0, dp=0, xtal=1),
     'debug': dict(debug=1, lab=0, dp=0, xtal=0), 'debug-xtal': dict(debug=1, lab=0, dp=0, xtal=1),
     'lab': dict(debug=1, lab=1, dp=0, xtal=0), 'lab-xtal': dict(debug=1, lab=1, dp=0, xtal=1),
-    'dp': dict(debug=1, lab=0, dp=1, xtal=0), 'dp-xtal': dict(debug=1, lab=0, dp=1, xtal=1)}
+    'dp': dict(debug=1, lab=0, dp=1, xtal=0), 'dp-xtal': dict(debug=1, lab=0, dp=1, xtal=1),
+    'release-dp': dict(debug=0, lab=0, dp=1, xtal=0), 'release-dp-xtal': dict(debug=0, lab=0, dp=1, xtal=1)}
 for _f in KEYS.values():
     _f['blpwm'] = int(_f['lab'] == 0 and _f['xtal'] == 0)   # = the Makefile's SILMA_BL_PWM, checked by mk/modules.mk
-LITERALS = ('debug', 'lab', 'dp', 'xtal', 'blpwm')
-AREAS = ('main', 'hicode', 'hicode-code', 'hiconst', 'bank1', 'bank2', 'bank3', 'bank4', 'bank5')
+    _f['coretest'] = int(_f['debug'] == 1 and _f['lab'] == 0 and _f['dp'] == 0)   # = CORE_TEST_IMAGE
+LITERALS = ('debug', 'lab', 'dp', 'xtal', 'blpwm', 'coretest', 'l1b')
+LAYOUT_LITERAL = 'l1b'   # not a KEY flag: lists() takes it as an argument
+CODE_BANKS = range(1, 7)   # code banks 1 ... 6 (docs/banking.md; bank 6 = the M3 bank)
+AREAS = ('main', 'hicode', 'hicode-code', 'hiconst') + tuple('bank%d' % n for n in CODE_BANKS)
 COLUMNS = ['path', 'area', 'variants', 'why']
-AREA_VARS = ('HICODE_SRCS', 'HICONST_SRCS', 'BANK1_SRCS', 'BANK2_SRCS', 'BANK3_SRCS', 'BANK4_SRCS', 'BANK5_SRCS')
+AREA_VARS = ('HICODE_SRCS', 'HICONST_SRCS') + tuple('BANK%d_SRCS' % n for n in CODE_BANKS)
 
 
 class TableError(Exception):
@@ -72,7 +83,10 @@ def area_parse(text, where):
         c, a = (x.strip() for x in p.split(':', 1))
         if a not in AREAS:
             raise TableError('%s: unknown area %r' % (where, a))
-        over.append((cond_parse(c, where), a))
+        lits = cond_parse(c, where)
+        if any(n == LAYOUT_LITERAL for n, _ in lits):
+            raise TableError('%s: %s in an area override (a layout adds modules, it moves none)' % (where, LAYOUT_LITERAL))
+        over.append((lits, a))
     return parts[0], over
 
 
@@ -100,14 +114,16 @@ def read_table(path):
         default, over = area_parse(area, where)
         if p.endswith('.s') and (default != 'main' or over):
             raise TableError('%s: an assembler file links in the main area only' % where)
-        rows.append({'path': p, 'default': default, 'over': over,
-                     'cond': None if var.strip() == 'all' else cond_parse(var, where), 'why': why})
+        cond = None if var.strip() == 'all' else cond_parse(var, where)
+        if cond and (LAYOUT_LITERAL, True) in cond:
+            raise TableError('%s: !%s (a layout adds modules, it removes none)' % (where, LAYOUT_LITERAL))
+        rows.append({'path': p, 'default': default, 'over': over, 'cond': cond, 'why': why})
     return rows
 
 
-def lists(rows, key):
-    """KEY -> {var: [paths]} (CSRCS / ASRCS in row order, the area lists)"""
-    fl = KEYS[key]
+def lists(rows, key, l1b=False):
+    """KEY -> {var: [paths]} (CSRCS / ASRCS in row order, the area lists); @l1b: with the rows of layout l1b"""
+    fl = dict(KEYS[key], **{LAYOUT_LITERAL: int(bool(l1b))})
     out = {v: [] for v in ('CSRCS', 'ASRCS') + AREA_VARS}
     for r in rows:
         if r['cond'] is not None and not cond_true(r['cond'], fl):
@@ -130,6 +146,12 @@ def lists(rows, key):
     return out
 
 
+def layout_adds(rows, key):
+    """{var: [paths]} the l1b rows add to KEY's lists (empty lists when none)"""
+    base, lay = lists(rows, key), lists(rows, key, True)
+    return {v: [p for p in lay[v] if p not in base[v]] for v in base}
+
+
 def mkpath(p):
     return p.replace('{CHIP}', '$(CHIP)').replace('{BOARD}', '$(BOARD)').replace('{PANEL}', '$(PANEL)')
 
@@ -139,9 +161,9 @@ def render(rows, spec_rel):
          '# Generated by tools/gen_modules.py from %s: do not edit (make modules).' % spec_rel,
          '# The source lists of each build configuration (docs/banking.md "Module table"): CSRCS and ASRCS in link',
          '# order, the area lists HICODE_SRCS (code in HICODE), HICONST_SRCS (constants in HICODE), BANK1_SRCS ...',
-         '# BANK5_SRCS (code and constants in that code bank).', '',
+         '# BANK6_SRCS (code and constants in that code bank).', '',
          'MODULES_KEY := $(if $(filter 1,$(DEBUG)),$(if $(filter 1,$(SILMA_LAB)),lab,$(if $(filter 1,$(SILMA_DP)),dp,'
-         'debug)),release)',
+         'debug)),$(if $(filter 1,$(SILMA_DP)),release-dp,release))',
          'MODULES_KEY := $(if $(filter 0,$(SILMA_CLK_RUN)),$(if $(filter release,$(MODULES_KEY)),xtal,'
          '$(MODULES_KEY)-xtal),$(MODULES_KEY))']
     for key in KEYS:
@@ -154,6 +176,15 @@ def render(rows, spec_rel):
                 continue
             o.append('%s := \\' % v)
             o += ['\t%s%s' % (p, ' \\' if i + 1 < len(items) else '') for i, p in enumerate(items)]
+        add = layout_adds(rows, key)
+        if any(add.values()):
+            o.append('ifeq ($(LAYOUT),%s)' % LAYOUT_LITERAL)
+            for v in ('CSRCS', 'ASRCS') + AREA_VARS:
+                items = [mkpath(p) for p in add[v]]
+                if items:
+                    o.append('%s += \\' % v)
+                    o += ['\t%s%s' % (p, ' \\' if i + 1 < len(items) else '') for i, p in enumerate(items)]
+            o.append('endif')
         o.append('MODULES_BL_PWM := %d' % KEYS[key]['blpwm'])
         o.append('endif')
     o += ['', 'ifeq ($(filter $(MODULES_KEY),%s),)' % ' '.join(KEYS),
@@ -170,13 +201,14 @@ def main():
     ap.add_argument('--out', default=os.path.join(ROOT, 'mk', 'modules.mk'))
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--print', metavar='KEY', choices=list(KEYS))
+    ap.add_argument('--layout', choices=('l0', 'l1b'), default='l0')
     a = ap.parse_args()
     try:
         rows = read_table(a.spec)
     except TableError as e:
         sys.exit('gen_modules: %s' % e)
     if a.print:
-        for v, items in lists(rows, a.print).items():
+        for v, items in lists(rows, a.print, a.layout == 'l1b').items():
             print('%s=%s' % (v, ' '.join(items)))
         return 0
     spec_rel = os.path.relpath(a.spec, ROOT)

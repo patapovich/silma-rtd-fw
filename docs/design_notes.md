@@ -41,7 +41,8 @@ later as a re-link step (see `design:banking`), not as a change of this shape.
 - A register written by both an interrupt handler and main code is written in main only with that
   interrupt masked (a gate compares the two sets).
 - Handlers save and restore the scaler address register, never touch the second data pointer, and
-  reach only common code with no runtime helper calls.
+  reach only common code with no runtime helper calls. They assume DPS = 0: main code selects the
+  second pointer only with EA = 0 (`design:xcopy`).
 - The debug slave answers inside the INT1 handler from allowlists and refuses side-effect reads.
   Work that needs main context is posted and answered on a later read with a busy/done byte.
 
@@ -72,8 +73,18 @@ RTOS, and no work moves into a handler. The plan, the budgets and the stages are
 
 ## memory-map: IRAM, XDATA and code areas
 
-- IRAM: registers, DATA up to 0x7F, a bit area for event and status bits, and a 128-byte stack at
-  80-FF. The stack is filled with a pattern at boot so its high-water mark can be read.
+- IRAM: registers, DATA up to 0x7F, a bit area for event and status bits, a 104-byte stack at
+  80-E7 and the IDATA area E8-FF for cold variables (`__idata`, reached through R0/R1; budget.toml
+  [idata]). The stack is filled with a pattern at boot so its high-water mark can be read; crt0
+  clears the IDATA area. Gate imgcheck G6: the worst-case stack stays below the IDATA area, and
+  stack + IDATA leave 16 bytes of the upper IRAM free.
+- Most of DATA is not named variables but the compiler's spill temporaries (`<function>_slocN`):
+  one set per function, never shared, for a value that outlives a call or a register shortage.
+  They need direct addressing, so they cannot move to IDATA; per-module compiler options in the
+  Makefile (IRAM relief) keep their number down. The gate memory report lists every IRAM symbol
+  (named or temporary) with its size, references and the threads that touch it.
+- A variable an interrupt handler writes with an atomic direct instruction (ORL direct, SETB)
+  stays in DATA or the bit area; moving a handler's variable to IDATA costs code in the main area.
 - XDATA: scaler pages below D700 (8-bit access only); D700-D7FF is a no-init area that crt0 never
   clears (boot record, crash record, next-boot-safe flag, breadcrumbs); D800-DFFF holds fixed
   buffers placed in one file; E000-E7FF is the DDC RAM window, which only the EDID code writes;
@@ -106,6 +117,23 @@ into each bank. The early size estimates are out of date: the current budgets ar
 - Exception: inside a PHY step whose window length is the parameter, a calibrated busy wait below
   1 ms is allowed. Such waits are listed in the spec.
 - The compiler version and flags are pinned in `toolchain.lock`.
+
+## xcopy: XDATA copies on the second data pointer
+
+- `xdata_copy()` (`lib/xcopy.h`, every XDATA struct copy) runs in the image on both data pointers
+  of the core (`kernel/xcopy.s`): the source in the first, the target in the second (DPL1 / DPH1,
+  loaded by direct writes while DPS = 0), DPS.SEL 0 -> 1 -> 0 around each target write. The host
+  tests and the loader (no interrupts, a link of its own) keep the C loop of `lib/xcopy.c`.
+- Gain, emulator (DW8051 cycles, MOVX at 2 cycles as `hal/clk.c` sets it): 18.5 instead of 32
+  cycles per byte, 1.64x at 16 bytes and 1.73x at 255 bytes (255 bytes: 376 -> 218 us at the PLL
+  clock). The second pointer works on the board (core test T4).
+- Interrupts: every handler uses the first pointer and assumes DPS = 0, and the second pointer is
+  not saved by any handler. So DPS = 1 only inside a window with EA = 0 of at most 16 bytes (about
+  320 cycles, 15 us at the PLL clock); after each window EA goes back to its value at the start of
+  the window, so a caller that runs masked stays masked. Between windows a handler may run: it
+  saves the first pointer, and the second is not its own. Not for handlers (static parameters).
+- Gate neverwrite: DPS is written only by crt0, the DEBUG core test and this copy (NW-SFR); the
+  copy's DPS writes lie inside its EA = 0 window, with no call or return in it (NW-DPSWIN).
 
 ## recovery: the ISP slave must always work
 
@@ -419,7 +447,7 @@ See `docs/disp_states.md`.
   offset and one gain per channel (`ip/colour/csc.c`): out = (in - 16 + bias) x 255 / 219 in 12-bit steps, clamped.
   The bias (half an 8-bit step before the gain) makes the eight high bits the panel takes round to nearest: all 256
   levels equal round((v - 16) x 255 / 219) except six exact half-way ties (computed; `OF-RANGE-OUTBITS`).
-- Bench proof (benchauto run 20261216T161639-silma_range_proof-hw, `C5 4A 01` on the Pi's grey50, hramp_rgb with
+- Bench proof (bench harness run 20261216T161639-silma_range_proof-hw, `C5 4A 01` on the Pi's grey50, hramp_rgb with
   all 256 levels, and fbpatA): the D CRC matches the computed 12-bit results in all 48 bits. The high half is the CRC
   of the eight high bits of each 12-bit result, the low half the same CRC of the four low bits (in the high nibble of
   each component byte). This proves the 8-bit input entering as v x 16, the offset and gain layout, and the rounding.
@@ -445,7 +473,7 @@ See `docs/disp_states.md`.
 - With the dither on, the display CRC (taken after the dither) changes from frame to frame. Every proof that judges
   the display CRC turns it off first: the debug command `C5 4B 01` turns it off at once in any state (and keeps it off
   at the next shows), `C5 4B 00` turns it on again. A release image has no such command: a release proof of the
-  display CRC needs the dither-aware check or an image without the dither (benchauto caps `ddither`).
+  display CRC needs the dither-aware check or an image without the dither (the bench harness caps `ddither`).
 
 ## refusal-facts: what a refused input was and the range the image takes
 
@@ -681,6 +709,23 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   8-bit level of each channel in one frame.
 - **Dither**: off for every proof (a temporal dither changes the CRC frame by frame); on for the
   picture once its arithmetic is modelled.
+- **Input gamma (PCM chain)**: the linearising table before the matrix (P09.A0, 130 packed 12-bit
+  nodes, two thresholds that pick the output scale x16 / x4 / x1 per node range: OF-PCM-IGNODES).
+  It is proven alone like the other stages, with computed tables whose expected D CRCs differ for
+  every reading of the layout (identity, identity under other thresholds, one kink per range, half
+  a code per range; the layout holds, the end node stands at input 4096 as
+  stored; the stage alone puts out 14 bits, rounded to a quarter code, and
+  drops a fine node step finer than that). With the input gamma and the output gamma on together
+ the output gamma takes the input gamma output with 4
+  fraction bits and every fine-node bit, so a calibration table keeps its fine nodes there; the
+  output gamma inputs below 32 codes come from the latch of the PCM form, not the table SRAM. The
+  latch holds 74 nodes from 1/64 code apart at black to 1 code apart below 32 codes (spec/colour/
+  pipe.tsv pcm_latch_seg*), interpolated like the SRAM nodes: a PCM chain writes the dark end of
+  its output curve there (unwritten it reads 0 and everything below 32 codes turns black), or keeps
+  the input gamma off; PCM mode 0 takes the input gamma and the latch out of the path while the
+  output gamma still maps the plain input from its table SRAM, so a plain
+  output gamma table needs no latch write even with an input gamma table loaded. C5 49 0A loads
+  computed latch tables. The tables are computed in code, not stored.
 - **Patches for a meter**: the display background colour (10 bits per channel, forced over the whole
   panel, C5 10 + C5 49 07 on DEBUG images) needs no source picture; it bypasses the output gamma
   table and the gain / offset stage, so it gives the native panel response:
@@ -702,6 +747,10 @@ points (OF-HDR-SLOT, OF-HDR-DEPTH).
 - **8 bits first**: HDR On works first at 8 bits per component; 10-bit deep colour is a receiver item.
 - **Proof without an HDR source**: the tables are computed, so the D CRC model predicts them on the bench patterns;
   the receiver part needs a source that sends the DRM InfoFrame (the bench Pi).
+- **Curves as stored knots**: the PQ (BT.2390 tone map to the panel peak) and HLG curves are computed by a generator
+  from `spec/colour/curves.tsv` and stored as one-byte knot steps, one knot per 8-bit level; the loader interpolates
+  the nodes between. The panel peak and gamma are datasheet beliefs until the meter measures them; a new value is
+  one row and `make curves`.
 
 ## boot-fast-path: boot coordination and the same-plan fast path
 

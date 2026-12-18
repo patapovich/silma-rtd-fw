@@ -191,8 +191,8 @@ with tempfile.TemporaryDirectory() as d:
     g = subprocess.run([sys.executable, GATE, ob, 'b2only', '--marker', MARK, '--board', 'pcb800869', '--chip', 'rl6492', '--common-end',
                         '0x6FFF'], capture_output=True, text=True)
     check(g.returncode == 0, 'gate passes bank 2 only: ' + g.stdout + g.stderr)
-    r, o = pack(d, 'bank6', {0x0000: code, 0x68000: b'\x33'}, extra=['--common-end', '0x6FFF'])
-    check(r.returncode != 0, 'bytes above bank 5 refused (bank 5 is a code bank, case 4f)')
+    r, o = pack(d, 'bank7', {0x0000: code, 0x78000: b'\x33'}, extra=['--common-end', '0x6FFF'])
+    check(r.returncode != 0, 'bytes above bank 6 refused (banks 5 and 6 are code banks, cases 4f / bank 6)')
     # 4d. bank 3 (the second OSD data bank) with banks 1 and 2: same layout rules, 64 sectors, OFL licence listed
     r, ob = pack(d, 'banked3', {0x0000: code, 0x18000: b'\x11' * 0x40, 0x28000: b'\x22' * 0x80, 0x38000: b'\x33' * 0x90},
                  extra=['--common-end', '0x6FFF'])
@@ -255,6 +255,18 @@ with tempfile.TemporaryDirectory() as d:
           mb['sectors']['count'] == 32, 'manifest names bank 4 only')
     rows = [l.split('\t')[0] for l in open(os.path.join(ob, 'b4only-sectors.tsv')) if not l.startswith('#')]
     check(rows[15] == '0x0F000' and rows[16] == '0x40000', 'sector list: banks 0 and 4, no bank 1 to 3 sector')
+    # bank 6 (the M3 bank, docs/banking.md "Bank 6"): sectors 0x60000-0x6F000, never a bank 5 sector
+    r, ob = pack(d, 'b6only', {0x0000: code, 0x68000: b'\x66' * 0x80}, extra=['--common-end', '0x6FFF'])
+    check(r.returncode == 0, 'pack of an image with bank 6 only: ' + r.stderr)
+    mb = json.load(open(os.path.join(ob, 'manifest.json')))
+    check(mb['bank4'] is None and mb['bank6'] and mb['sectors']['banks'] == [0, 6] and mb['sectors']['count'] == 32,
+          'manifest names bank 6 only')
+    rows = [l.split('\t')[0] for l in open(os.path.join(ob, 'b6only-sectors.tsv')) if not l.startswith('#')]
+    check(rows[16] == '0x60000' and rows[-1] == '0x6F000' and not any(x.startswith('0x5') for x in rows),
+          'sector list: banks 0 and 6, no bank 5 sector (0x5F000 never)')
+    g = subprocess.run([sys.executable, GATE, ob, 'b6only', '--marker', MARK, '--board', 'pcb800869', '--chip', 'rl6492',
+                        '--common-end', '0x6FFF'], capture_output=True, text=True)
+    check(g.returncode == 0, 'gate passes a bank 6 image: ' + g.stdout + g.stderr)
 
     # 4f. bank 5 (docs/banking.md "Bank 5"): only 0x50000-0x5EFFF; the board's HDCP key sector 0x5F000 is never in the
     # bank file, the sector list or (over a base image) the 1 MB image
@@ -294,8 +306,8 @@ with tempfile.TemporaryDirectory() as d:
           'pack refuses bank 5 bytes at 0x5F000, nothing written')
     r, ob = pack(d, 'b5top', {0x0000: code, 0x5EFF0: b'\x5e' * 0x20}, extra=['--common-end', '0x6FFF'])
     check(r.returncode != 0 and 'protected range follows' in r.stderr, 'pack refuses bank 5 bytes that run into 0x5F000')
-    r, ob = pack(d, 'b6', {0x0000: code, 0x68000: b'\x66' * 0x10}, extra=['--common-end', '0x6FFF'])
-    check(r.returncode != 0 and 'above the last code bank 5' in r.stderr, 'pack refuses bytes above bank 5')
+    r, ob = pack(d, 'b7', {0x0000: code, 0x78000: b'\x77' * 0x10}, extra=['--common-end', '0x6FFF'])
+    check(r.returncode != 0 and 'above the last code bank 6' in r.stderr, 'pack refuses bytes above bank 6')
 
     # 5. the three write sets from a readback of a board that holds another image with the marker
     old = bytearray((i * 13 + 1) & 0xFF for i in range(BANK))

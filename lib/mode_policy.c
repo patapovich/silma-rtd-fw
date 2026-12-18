@@ -27,6 +27,7 @@
  * edge (host test).
  */
 #include "lib/mode_policy.h"
+#include "lib/work_arena.h"
 #include "lib/xcopy.h"
 /*
  * the panel side of the limits (PANEL_POLICY_*: tiers, display totals, typical clock): the board's
@@ -124,7 +125,8 @@ struct policy_cand {
 	uint32_t gerr;
 };
 
-static struct {
+/* policy working values of one mode_policy_decide() call: in the work arena (struct mp_work) */
+struct mp_pol {
 	uint16_t pw; /* panel */
 	uint16_t ph;
 	uint16_t pvs;
@@ -168,7 +170,7 @@ static struct {
 	struct policy_cand best;
 	bool have_best;
 	struct mode_decision dec;
-} XDATA pol;
+};
 
 /*
  * Arithmetic scratch (main context only, never an interrupt). File scope on purpose: SDCC keeps a
@@ -178,7 +180,7 @@ static struct {
  * internal RAM for area DSEG", 2026-12-11; the same recipe as lib/disp_plan.c). So a statement
  * here makes at most one call and keeps what it needs later in a member. One meaning per member.
  */
-static struct {
+struct mp_calc {
 	uint32_t md_num;     /* muldiv() / fx_div(): dividend, then the remainder term */
 	uint32_t md_den;     /* their divisor */
 	uint32_t md_mul;     /* muldiv(): multiplier */
@@ -237,7 +239,21 @@ static struct {
 	uint32_t re_d;          /* round_even(): 2 x the divisor */
 	uint32_t f_top;         /* no_plan_reason(): highest frame rate of the tier, mHz */
 	uint32_t dv_lines;      /* finish(): input total lines x window height + half a crop line */
-} XDATA calc;
+};
+
+/*
+ * Both live in the shared work arena (lib/work_arena.h): within one mode_policy_decide() call every
+ * member is written before it is read, and nothing is kept from one call to the next (host proof:
+ * make host-test-arena, the host tests with the arena poisoned before every call).
+ */
+struct mp_work {
+	struct mp_pol p;
+	struct mp_calc c;
+};
+
+WORK_ARENA_FITS(struct mp_work);
+#define pol  (WORK_ARENA(struct mp_work)->p)
+#define calc (WORK_ARENA(struct mp_work)->c)
 
 /* x <= pm per mille, x in 1/GERR_ONE (the same split as muldiv(), folded at build time) */
 #define FX_PM(pm) ((pm) / PER_MILLE * GERR_ONE + (pm) % PER_MILLE * GERR_ONE / PER_MILLE)

@@ -43,7 +43,7 @@ svc/svc_hdmi_tcrc_lab.c (main area) and ip/hdmi_rx/tmds_crc_lab.c (HICODE), both
 | 0x08 | 6 | CRC-48, MSB first (the six port reads in order); 00 when state is not 3 |
 | 0x0E | 2 | done count: results since boot, 16-bit big-endian (wraps) |
 
-## Bench use (benchauto, LAB image, after the code stage)
+## Bench use (bench harness, LAB image, after the code stage)
 
 1. N30 (the Pi's own boot mode), fbpat A: `C5 3D 00`, burst DB40 until state is 3-7; three commands in a row.
    Expect state 3 every time, the same CRC three times and crc_nonstable 0 (a still picture). Three different values
@@ -54,7 +54,7 @@ svc/svc_hdmi_tcrc_lab.c (main area) and ip/hdmi_rx/tmds_crc_lab.c (HICODE), both
 4. With the source unplugged (no TMDS clock): `C5 3D 00` -> state 5.
 No reference build reading exists (arming is a write, never through reference build's slave).
 
-## Bench result (bl-136c, benchauto suite silma_lab_tcrc, op m1a.lab_tcrc)
+## Bench result (bl-136c, bench harness suite silma_lab_tcrc, op m1a.lab_tcrc)
 
 At N30 all four steps passed. At t = 0 the value is ABSOLUTE: the first three port bytes equal the page-36 I / M CRC
 of the same frame (fbpatA c013d7000000, fbpatB 6b0a2f000000, the reference build reference run values), the last three read 00; so

@@ -12,7 +12,10 @@ checks what the firmware writes and how far it gets, never timing:
   * the boot record is valid (magic, version, check byte) with boot_count 0 and cause 0 on this first boot
   * the safe pin values (VBUS P3.7 = 0, panel VCC off, BL_EN released, amplifier muted, /WP low, HPD low)
   * the EDID in DDC RAM 1 equals spec/edid_m0.hex and is served (FF2C = 0x03, FFE5 = 0x00)
-  * the ISP and debug slave set-up values (FFEC, FF1D/FF20/FF2E/FE66 = 0x18, FF23 = 0x6A, FF22 = 0x02, FF28 = 0x12)
+  * the ISP and debug slave set-up values (FFEC, FF1D/FF20/FF2E/FE66 = 0x18, FF23 = 0x6A, FF22 = 0x02, FF28 = 0x12),
+    or, while the DDC/CI share holds a CI window (svc_ddcci mode CI at X_DDCCI_SVC, spec/ddcci/README.md "Silma's
+    share rule"), the same slave at 0x37 polled (FF23 = 0x6E, FF22 = 0x02, FF28 = 0): the slave state must match
+    the share's mode byte
   * the order of phase 05 (write breakpoints on FF22 and FF23): the park order of every path, FF28 = 0, FF23 =
     0xFE, then FF22 = 0; 0x35 last (FF23 = 0x6A once FF28 = 0x12, IE = 0xA4 and FF22 = 0x02 are set: rule R4,
     OF-PARK)
@@ -86,6 +89,19 @@ import os, re, sys
 import ucsim_bank
 
 fails = 0
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def kshared_addr(name):
+    """a fixed XDATA address of kernel/kshared.h (#define NAME 0x....u)"""
+    with open(os.path.join(HERE, '..', '..', 'kernel', 'kshared.h')) as f:
+        m = re.search(r'#define\s+%s\s+0x([0-9A-Fa-f]+)u' % name, f.read())
+    if not m:
+        sys.exit('ucsim_smoke: %s not in kernel/kshared.h' % name)
+    return int(m.group(1), 16)
+
+
+X_DDCCI_SVC = kshared_addr('X_DDCCI_SVC')   # svc_ddcci state, byte 0 = mode (SHARE_DBG 0, SHARE_CI 1)
 
 
 def check(c, msg):
@@ -604,6 +620,7 @@ def main():
     noi = sys.argv[sys.argv.index('--noi') + 1] if '--noi' in sys.argv else None
     k_age = noi_addr(noi, '_k_age')
     xinit = noi_addr(noi, '_clk_xtal_init')
+    pbank = noi_addr(noi, '_k_pbank')
     debug = '--debug' in sys.argv
     lab = '--lab' in sys.argv
     xtal = '--xtal' in sys.argv
@@ -620,7 +637,8 @@ def main():
             'dump xram 0xd840 0xd8bf 16\n' + 'dump xram 0xd750 0xd752\n' + 'dump xram 0x3900 0x3900\n' +
             'dump xram 0xe180 0xe27f 16\n' + 'dump xram 0xfe00 0xfe2f 16\n' + 'dump xram 0xff10 0xff2f 16\n' +
             'dump xram 0xfe60 0xfe6f 16\n' + 'dump xram 0xffe0 0xffff 16\n' + 'dump iram 0x80 0xff 16\n' +
-            'dump sfr 0xb0 0xb0\n' +
+            'dump sfr 0xb0 0xb0\n' + 'dump xram 0x%04x 0x%04x\n' % (X_DDCCI_SVC, X_DDCCI_SVC) +
+            ('dump xram 0x%04x 0x%04x\n' % (pbank, pbank) if pbank is not None else '') +
             # phase 1: INT2 while a reply holds SCL, kicks still flowing (check-in age small)
             mark(1) + 'set memory xram 0xff2e 0x19\nset memory xram 0xfe21 0x01\nset memory xram 0xfe23 0x00\n' +
             crash(0x24) + 'dump xram 0xd700 0xd73f 16\n' + 'dump xram 0xff20 0xff2f 16\n' +
@@ -690,14 +708,26 @@ def main():
     check(ffe[0x0C] == 0x94, 'ISP slave address FFEC = 0x94')
     check(ff[0x1D - 0x10] == 0x18 and ff[0x20 - 0x10] == 0x18 and ff[0x2E - 0x10] == 0x18 and fe6[0x06] == 0x18,
           'ISP enabled on every DDC channel (FF1D FF20 FF2E FE66 = 0x18)')
-    check(ff[0x23 - 0x10] == 0x6A and ff[0x22 - 0x10] == 0x02 and ff[0x28 - 0x10] == 0x12,
-          'debug slave 0x35 on DDC1 with STOP/SUB interrupts (FF28 = 0x12)')
+    share = dump(out, X_DDCCI_SVC, X_DDCCI_SVC)[0]
+    if share == 1:
+        check(ff[0x23 - 0x10] == 0x6E and ff[0x22 - 0x10] == 0x02 and ff[0x28 - 0x10] == 0x00,
+              'slave 0 in a DDC/CI share window: 0x37 on DDC1, polled (FF23 0x6E, FF28 0x00: FF23 %02X FF28 %02X)' % (
+                  ff[0x23 - 0x10], ff[0x28 - 0x10]))
+    else:
+        check(share == 0 and ff[0x23 - 0x10] == 0x6A and ff[0x22 - 0x10] == 0x02 and ff[0x28 - 0x10] == 0x12,
+              'debug slave 0x35 on DDC1 with STOP/SUB interrupts (FF28 = 0x12; share mode %s)' % share)
     check(p3 is not None and (p3 & 0x80) == 0, 'P3.7 (VBUS source switch) = 0')
     check(fe[0x21] == 0x00 and fe[0x23] == 0x01 and fe[0x24] == 0x01, 'panel VCC off, BL_EN released, amplifier muted')
     check(fe[0x02] == 0x00 and fe[0x04] == 0x01, 'flash /WP low, HPD deasserted')
-    check(ffe[0x1F] == 0x00, 'code bank FFFF = 0')
+    # the bank register at the snapshot: the snapshot may stop inside banked code (any build change moves it), so
+    # FFFF must equal the bank trampoline's shadow k_pbank (kernel/bankcall.s), not 0
+    kp = dump(out, pbank, pbank)[0] if pbank is not None else 0x00
+    check(kp is not None and ffe[0x1F] == kp,
+          'code bank FFFF = 0x%02X = the trampoline shadow k_pbank (0x%s)' % (ffe[0x1F], '%02X' % kp if kp is not None else '?'))
+    # the stack area 0x80 .. s_ISEG - 1 (the IDATA area above it, budget.toml [idata], is not stack)
+    iseg = noi_addr(noi, 's_ISEG') or 0xE8
     hw = 0x7F
-    for k in range(0x7F, -1, -1):
+    for k in range(iseg - 0x81, -1, -1):
         if iram[k] != 0xA5:
             hw = 0x80 + k
             break

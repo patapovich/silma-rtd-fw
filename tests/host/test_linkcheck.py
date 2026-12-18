@@ -22,7 +22,7 @@ def run(d, areas):
     open(p, 'w').write(''.join(area(*x) for x in areas))
     return subprocess.run([sys.executable, LC, p, '--main-end', '0x6FFF', '--hicode', '0x8000:0xFDFF',
                            '--bank1', '0x18000:0x1FDFF', '--bank2', '0x28000:0x2FDFF', '--bank3', '0x38000:0x3FDFF',
-                           '--bank4', '0x48000:0x4FDFF', '--bank5', '0x58000:0x5EFFF'],
+                           '--bank4', '0x48000:0x4FDFF', '--bank5', '0x58000:0x5EFFF', '--bank6', '0x68000:0x6FDFF'],
                           capture_output=True, text=True)
 
 
@@ -50,6 +50,9 @@ CASES = [
     ('BANK5 in bank 5', 0, [('BANK5', 0x58000, 0x7000, 'REL,CON,CODE')]),
     ('BANK5 in bank 4', 1, [('BANK5', 0x48000, 0x10, 'REL,CON,CODE')]),
     ('BANK5 into the HDCP sector 0x5F000', 1, [('BANK5', 0x58000, 0x7001, 'REL,CON,CODE')]),
+    ('BANK6 in bank 6', 0, [('BANK6', 0x68000, 0x7E00, 'REL,CON,CODE')]),
+    ('BANK6 in bank 5', 1, [('BANK6', 0x58000, 0x10, 'REL,CON,CODE')]),
+    ('BANK6 past 0x6FDFF', 1, [('BANK6', 0x6FD00, 0x101, 'REL,CON,CODE')]),
 ]
 with tempfile.TemporaryDirectory() as d:
     for what, want, areas in CASES:

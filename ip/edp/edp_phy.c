@@ -17,17 +17,6 @@
 #include "ip/edp/edp_int.h"
 #include "kernel/k.h"
 #include "panel/panel.h"
-
-/*
- * Efuse read done (spec/seq/dptx_init.tsv step 29, spec/edp/edp_phy.md): wait >= 10 us
- * after the read start (of that row), then poll the done bit up to 1 ms: one kernel tick,
- * the busy wait
- * stays inside one tick (first-tick). A timeout is status 3 of that row, the AUX status
- * code.
- */
-#define EFUSE_WAIT_US 10u
-#define EFUSE_POLL_US K_TICK_US
-#define EFUSE_POLLS   (EFUSE_POLL_US / HAL_DELAY_STEP_US) /* poll-count */
 /* the pad power bits the PHY power-on turns on (bias, port A, port B, CMU) */
 #define PAD_PWR_A04_MASK                                             \
 	(EDPTX_PAD_PWR_BIAS_EN_MASK | EDPTX_PAD_PWR_PORTA_PWR_MASK | \

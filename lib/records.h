@@ -309,6 +309,22 @@
 #define E_FMT_DEPTH 0x28u /* general control packet colour depth is not 8 bits per colour */
 #define E_INTERLACE 0x29u /* the capture reports alternating fields (interlaced input) */
 
+/* M3 settings and flash engine (spec/settings/README.md, spec/flash/README.md) */
+#define E_FLASH 0x2Au /* a program or erase read back different (FL.VERIFY) */
+/*
+ * E_BUSY: a value set before the settings load ended, the flash stayed busy past its longest erase
+ * (svc_set), or a save waits for a dark window (SL.SPARE: the host log model's answer; svc_set
+ * counts that wait and tries again)
+ */
+#define E_BUSY   0x2Bu
+#define E_OPCODE 0x2Cu /* a DDC/CI request with an opcode Silma does not serve (lib/mccs) */
+
+/* firmware update (lib/upd.h, spec/update/); 0x2D-0x2F stay free for the settings store */
+#define E_UPD_PKG   0x30u /* package or image header broken: magic, format, length, CRC, records */
+#define E_UPD_ID    0x31u /* board, chip, home bank, bank rows or loader version do not fit */
+#define E_UPD_ALLOW 0x32u /* a write outside the writer's allow list (refused, nothing written) */
+#define E_UPD_KEYS  0x33u /* the key guard: keys not at the layout L1b place (UP.L1B.GUARD) */
+
 /*
  * Return values of a step function (INTERFACES L6): STEP_DONE = finished; 1..STEP_WAIT_MAX = not
  * done, call again after that many ms (1 = next tick); STEP_FAIL = failed, the reason is the E_*

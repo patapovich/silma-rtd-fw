@@ -20,6 +20,7 @@
 #include "chip/chip.h"
 #include "lib/dpcd.h"
 #include "lib/mode_policy.h" /* struct mode_decision, POLICY_DT_UNIT */
+#include "lib/work_arena.h"
 #include "lib/xcopy.h"
 
 /* the crystal in Hz, the divisor of the N.F code (VCO / crystal) */
@@ -134,7 +135,7 @@ STATIC_ASSERT(PI_BASE + sizeof(struct plan_in) - 1u <= UINT8_MAX, "PI() fits one
  * 32-bit library call; a static is reloaded after every call, so each step works on these
  * members and costs no spill byte (link map of the build, "OSEG 12 bytes", 2026-12-09).
  */
-static struct {
+struct dp_work {
 	uint32_t val[PV_COUNT];   /* value slots, enum plan_val */
 	uint32_t div;             /* divisor of the running division */
 	uint8_t factor;           /* plan_scale(): operand index of the factor */
@@ -145,7 +146,14 @@ static struct {
 	struct scale_pass down;   /* disp_scale_plan(): the scale-down pass */
 	struct scale_pass up;     /* disp_scale_plan(): the scale-up pass */
 	struct mode_decision dec; /* disp_plan_scaled(): copy of the decision */
-} XDATA dm;
+};
+
+/*
+ * In the shared work arena (lib/work_arena.h): each public verb writes the members it reads before
+ * it reads them and keeps nothing for a later call (host proof: make host-test-arena).
+ */
+WORK_ARENA_FITS(struct dp_work);
+#define dm (*WORK_ARENA(struct dp_work))
 
 /* plan_operand() - the value of operand @idx: a PV_* slot, a PK_* constant or a PI() field */
 static uint32_t plan_operand(uint8_t idx)
@@ -288,7 +296,7 @@ uint8_t disp_dpll_nf(uint32_t dclk_hz, uint8_t XDATA *post, uint32_t XDATA *code
 
 /*
  * plan_frame() - DV totals of the plan from the frame-sync DV total @dv (free run and watchdog,
- * spec/seq/disp_bypass.tsv)
+ * spec/seq/disp_bypass.tsv), display V shift 0
  */
 static void plan_frame(uint16_t dv)
 {
@@ -296,6 +304,8 @@ static void plan_frame(uint16_t dv)
 	dm.in.plan.fr_dv_setup = dv + CHIP_DISP_FR_DV_SETUP_LINES;
 	dm.in.plan.wd_dv_total = dm.in.plan.fr_dv_setup + CHIP_DISP_WDOG_DV_MARGIN;
 	dm.in.plan.fr_dv_active = dm.in.plan.wd_dv_total + CHIP_DISP_FR_DV_ACTIVE_LINES;
+	/* no V shift before disp_sync_delay(): the arena keeps nothing */
+	dm.in.plan.dv_shift = 0u;
 }
 
 /*

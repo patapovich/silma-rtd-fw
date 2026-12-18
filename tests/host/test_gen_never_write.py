@@ -48,25 +48,36 @@ def rule_at(addr):
 
 # the review 2026-12-06: the second IIC slave, the flash port, the MCU-to-scaler interface, the external MCU clock,
 # DDC RAM control, ISP channel select, the cache
+# M3 (spec/flash/README.md, spec/ddcci/README.md): the flash engine owns its port; slave 1 stays as phase 05 parks it
+# (m3-3i 2026-12-16: slave 1 on DDC1 silenced 0x35), DDC/CI shares slave 0 by its address
 r = rule_at(0xFE86)
-check(r and r['key'] == 'R1.IIC1.CH' and r['values'] == [0x07], 'FE86 only 0x07')
+check(r and r['key'] == 'R1.IIC1.CH' and r['values'] == [0x07] and r['only_in'] == {},
+      'FE86 only 0x07 (no channel), never 0x02 (DDC1)')
 r = rule_at(0xFE87)
-check(r and r['key'] == 'R1.IIC1.ADDR' and r['values'] == [0x3D] and 0x94 not in r['values'] and 0xA0 not in r['values'],
-      'FE87 only 0x3D (never 0x94 or 0xA0)')
+check(r and r['key'] == 'R1.IIC1.ADDR' and r['values'] == [0x3D] and r['only_in'] == {},
+      'FE87 only 0x3D (parked)')
 r = rule_at(0xFE8C)
 check(r and r['key'] == 'R1.IIC1.IRQ' and r['values'] == [0x00], 'FE8C only 0x00')
 for a in (0xFE88, 0xFE8B, 0xFE8D, 0xFE93):
     r = rule_at(a)
     check(r and r['key'] == 'R1.IIC1' and r['kind'] == 'refuse', '0x%04X never written (second IIC slave)' % a)
+F_FLASH_FUNCS = ['_flash_cmd', '_flash_addr_set', '_flash_wrsr', '_flash_port_at', '_flash_port_end', '_flash_program']
 for a in (0xFF60, 0xFF75, 0xFF76, 0xFF7B, 0xFF81, 0xFF82):
     r = rule_at(a)
-    check(r and r['key'] == 'R1.FLASH' and r['kind'] == 'refuse', '0x%04X never written (flash engine and port)' % a)
-# M5a (design:hdcp): the read port's address and enable only in the HDCP key loader; its data port stays refused
+    check(r and r['key'] == 'R1.FLASH' and r['kind'] == 'funcs' and
+          sorted(r['only_in'].get('*', [])) == sorted(F_FLASH_FUNCS),
+          '0x%04X written only by the flash engine' % a)
+# M5a (design:hdcp): the read port's address and enable also in the HDCP key loader
 for a in (0xFF78, 0xFF79, 0xFF7A, 0xFF7C):
     r = rule_at(a)
     check(r and r['key'] == 'R1.FLASH' and r['kind'] == 'funcs' and
-          sorted(r['only_in'].get('*', [])) == ['_hdcp_flash_at', '_hdcp_flash_end'],
-          '0x%04X written only by the HDCP key loader' % a)
+          sorted(r['only_in'].get('*', [])) == sorted(F_FLASH_FUNCS + ['_hdcp_flash_at', '_hdcp_flash_end']),
+          '0x%04X written only by the flash engine and the HDCP key loader' % a)
+r = rule_at(0xFF6F)
+check(r and r['kind'] == 'rmw' and r['only_in'] == {'_flash_program': [[0x30, 0x20]]},
+      'FF6F only bit 5 set by read-modify-write in flash_program (bit 7 never)')
+r = rule_at(0xFE02)
+check(r and r['values'] == [0x00] and r['only_in'] == {'0x01': ['_flash_open']}, 'FE02 /WP 1 only in flash_open')
 r = rule_at(0x02C1)
 check(r and r['key'] == 'M1B.HDCP.KEY' and r['kind'] == 'funcs' and r['only_in'].get('*') == ['_hdcp_stream_block'],
       'download port written only by the key stream')
@@ -76,8 +87,9 @@ for a in (0xFFF3, 0xFFF5, 0xFFF8, 0xFFFB):
     check(r and r['key'] == 'R1.SCAIF' and r['kind'] == 'refuse', '0x%04X never written (MCU-to-scaler interface)' % a)
 r = rule_at(0xFFF4)
 check(r and r['key'] == 'R1.SCAIF.ADDR' and r['values'] == [] and
-      set(r['only_in'].get('*', [])) == {'_isr_exint0', '_isr_exint1', '_isr_timer1', '_isr_timer2'},
-      'FFF4 only the handlers\' save and restore (INT0 = M1b receiver clock detector)')
+      set(r['only_in'].get('*', [])) == {'_isr_exint0', '_isr_exint1', '_isr_timer1', '_isr_timer2',
+                                         '_isr_ct_timer0', '_isr_ct_int3'},
+      'FFF4 only the handlers\' save and restore (INT0 = M1b receiver clock detector; Timer0 / INT3 = core test 7)')
 for a, k in ((0xFFEF, 'R1.MCUCLK.EXT'), (0xFFD0, 'R1.DDCRAMCTL'), (0xFFD4, 'R1.DDCRAMCTL'), (0xFFE0, 'R1.ISP.CHSEL'),
              (0xFDA2, 'R1.CACHE'), (0xFDCC, 'R1.CACHE')):
     r = rule_at(a)
@@ -94,7 +106,9 @@ check(rules['BL']['values'] == [0x01] and rule_at(0x1033)['key'] == 'BL.PIN' and
 r = rules['R1.IIC.ADDR']
 check(r['values'] == [0x6A] and set(r['only_in'].get('0xFE', [])) ==
       {'_dbgslave_init', '_k_reset_deliberate', '_int2_crash', '_dbgslave_park'} and
-      not any(k in r['only_in'] for k in ('0x94', '0xA0')), 'FF23: 0x6A, 0xFE only in the park paths, never 0x94/0xA0')
+      r['only_in'].get('0x6E') == ['_dbgslave_to_ci'] and set(r['only_in']) == {'0xFE', '0x6E'} and
+      not any(k in r['only_in'] for k in ('0x94', '0xA0')),
+      'FF23: 0x6A, 0xFE only in the park paths, 0x6E only in the switch to CI, never 0x94/0xA0')
 check(rules_hold.get('park') == [[0xFF28, 0x00], [0xFF23, 0xFE], [0xFF22, 0x00]],
       'the park the SCL-hold rules order after the release: FF28 = 0, FF23 = 0xFE, FF22 = 0')
 # hold path rules for the never-write gate
@@ -126,11 +140,16 @@ for a, k in ((0x24A0, 'M1A.EFUSE.LOCK'), (0x24A4, 'M1A.EFUSE.ADDR'), (0x24B5, 'M
              (0xFF53, 'M1A.PWM')):
     r = rule_at(a)
     check(r and r['key'] == k and r['kind'] == 'refuse', '0x%04X never written (%s)' % (a, k))
+EFUSE_FUNCS = ('_edptx_efuse_read', '_edptx_efuse_dump')   # the boot read and the DEBUG dump C5 4C (BL-159b)
 check(rule_at(0x24A3)['kind'] == 'rmw' and
-      rule_at(0x24A3)['only_in'] == {'_edptx_efuse_read': [[0x01, 0x00], [0xE0, 0x40], [0x01, 0x01]]},
-      'P24_A3 only in the efuse read, program enable never 1 (BL-159)')
-check(rule_at(0x24A2)['kind'] == 'rmw' and rule_at(0x24A2)['only_in'] == {'_edptx_efuse_read': [[0x80, 0x80], [0x80, 0x00]]},
-      'P24_A2 bit 7 only, in the efuse read (BL-159)')
+      rule_at(0x24A3)['only_in'] == {f: [[0x01, 0x00], [0xE0, 0x40], [0x01, 0x01]] for f in EFUSE_FUNCS},
+      'P24_A3 only in the efuse read and dump, program enable never 1 (BL-159)')
+check(rule_at(0x24A2)['kind'] == 'rmw' and
+      rule_at(0x24A2)['only_in'] == {f: [[0x80, 0x80], [0x80, 0x00]] for f in EFUSE_FUNCS},
+      'P24_A2 bit 7 only, in the efuse read and dump (BL-159)')
+check(rule_at(0x24A1)['kind'] == 'one_of' and rule_at(0x24A1)['values'] == [] and
+      rule_at(0x24A1)['only_in'] == {'0x1A': ['_edptx_efuse_read'], '*': ['_edptx_efuse_dump']},
+      'P24_A1: 0x1A only in the boot read, any address only in the DEBUG dump (BL-159b)')
 check(set(rule_at(0x0022)['only_in']['*']) == {'_edp_sysclk_select', '_scaler_scaling'},
       'M1A.SYSCLK: P0_22 only in sysclk_txoff and the scaler fifo clock field write (1:1 and scaled)')
 check(set(rule_at(0x0009)['only_in']['*']) == {'_pwr_group_up', '_pwr_group_release'}, 'P0_09 only in the group-A power-up')

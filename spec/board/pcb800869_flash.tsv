@@ -5,7 +5,7 @@
 # spec/board/pcb800869.md must name the same size and JEDEC ID (board_spec checks both).
 # kind: flash = the part (start 0, size, jedec); protect = a range no Silma image ever writes.
 # reason: hdcp_key | settings | factory_other. writer: refuse = the ISP writer refuses the range without an explicit
-# flag (the HDCP sector guard of the benchauto ISP writer); allow = a restore may write it, a Silma image never does.
+# flag (the HDCP sector guard of the bench ISP writer); allow = a restore may write it, a Silma image never does.
 # An hdcp_key row is always refuse; protect rows never overlap (board_spec refuses both).
 # Never-write 0x5F000 stays a hard rule (a project hard rule); this file names where it is, it does not relax it.
 kind	start	size	jedec	reason	writer

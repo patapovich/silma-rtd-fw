@@ -15,7 +15,7 @@
 #define SILMA_LAB 0 /* LAB build (spec/edp/lab.md): DEBUG only, set by the Makefile */
 #endif
 #ifndef SILMA_DP
-#define SILMA_DP 0 /* DP receiver build (spec/dp/README.md): DEBUG only, set by the Makefile */
+#define SILMA_DP 0 /* DP build, release or DEBUG (spec/dp/README.md): set by the Makefile */
 #endif
 #ifndef SILMA_BL_PWM
 #define SILMA_BL_PWM \
@@ -56,6 +56,12 @@ extern volatile uint8_t DATA k_dbg_req; /* C5 sub-command, 0 = none */
 extern volatile uint8_t DATA k_dbg_arg;
 extern volatile uint8_t XDATA k_dbg_arg2; /* second argument byte (C5 0C r v: v) */
 extern volatile __bit k_dbg_hold;         /* 80 01 / 80 00 */
+/*
+ * a 0x35 command byte came and its STOP has not: the DDC/CI share does not switch the slave's
+ * address then (spec/ddcci/README.md "between transfers"); main reads it with the slave
+ * interrupts off
+ */
+extern volatile __bit k_dbg_open;
 /*
  * ---- INT1 handler -> main: panel commands (C5 10/11/12, DEBUG); refused while one is pending
  * (Q26)
@@ -146,13 +152,29 @@ extern volatile uint8_t DATA k_cur_ev;
 #define X_STATUS           0xD800u
 #define X_STATUS_M1A       0xD840u /* M1a status block D840-D89F (spec/edp/debug_panel.md) */
 #define X_AUX_REQ          0xD8A0u /* A0 request block D8A0-D8BF */
-/* D900-D9FF reserved, unused since beta-2 (EDID staging; ip/ddc copies the code table) */
-#define X_EDID_STAGE 0xD900u
-#define X_HDMI_HR    0xDA00u /* DEBUG builds: receiver block DA00-DAFF (svc/svc_hdmi_hr.h) */
+/*
+ * M3 state block D900-D9FF (spec/settings/README.md "State block"): the settings service state at
+ * X_SET_SVC, the DDC/CI service state at X_DDCCI_SVC. Outside the linker XRAM (the DEBUG DP build
+ * filled it); not cleared by crt0: each service clears its part at EV_START. No poke (PO.NO.M3)
+ */
+#define X_SET_SVC   0xD900u
+#define X_DDCCI_SVC 0xD9A0u
+#define X_HDMI_HR   0xDA00u /* DEBUG builds: receiver block DA00-DAFF (svc/svc_hdmi_hr.h) */
 /* DEBUG builds: HR2 glitch and link-quality block DB00-DB3F (svc/hr2.h, spec/video/hr2.tsv) */
 #define X_HDMI_HR2 0xDB00u
 /* LAB builds: TMDS CRC-48 export block DB40-DB4F (svc/lab_tcrc.h, spec/video/lab_tcrc.tsv) */
 #define X_LAB_TCRC 0xDB40u
+/*
+ * DEBUG builds: the settings power-cut hook DB60-DB7F of bench B3.2 with the arm bytes DB65 / DB66
+ * (spec/settings/README.md SL.ARM); DB50-DB5F stay free so the LAB export block above can grow
+ */
+#define X_SET_CUT 0xDB60u
+/*
+ * DEBUG builds (not LAB, not DP): 8051 core test export block DC00-DC4F of C5 41
+ * (spec/core_test.md, ip/core/core_test_blk.h); cleared and tagged at boot, no poke (PO.NO.CORE)
+ */
+#define X_CORE_TEST 0xDC00u
+
 /* LAB builds: receiver event ring DE00-DEFF (svc/lab_ring.h, spec/video/lab_ring.tsv) */
 #define X_LAB_RING 0xDE00u
 /* LAB builds: options record D753-D755 (no-init; spec/edp/lab.md) */
@@ -201,11 +223,31 @@ extern volatile uint8_t XDATA k_in_req;
 
 /* Interrupt vectors (spec/irq.tsv) */
 #define VEC_INT0   0 /* 0x03 */
+#define VEC_TIMER0 1 /* 0x0B */
 #define VEC_INT1   2 /* 0x13 */
 #define VEC_TIMER2 5 /* 0x2B */
 #define VEC_INT2   8 /* 0x43 */
+#define VEC_INT3   9 /* 0x4B */
 
 void isr_exint0(void) __interrupt(VEC_INT0);
+
+/*
+ * the core test images (ip/core/core_test.h CORE_TEST_IMAGE) link the Timer0 and INT3 handlers of
+ * test 7 (kernel/isr_core_test_dbg.c, spec/core_test.md); the others link RETI vectors
+ */
+/**
+ * isr_ct_timer0() - Timer0 handler of the core test images: test 7 entry log, clears TF0
+ *
+ * Context: interrupt (Timer0), enabled only inside a test 7 window.
+ */
+void isr_ct_timer0(void) __interrupt(VEC_TIMER0);
+
+/**
+ * isr_ct_int3() - INT3 handler of the core test images: test 7 entry log, EXIF.5 clear, guard
+ *
+ * Context: interrupt (INT3), enabled only inside a test 7 window.
+ */
+void isr_ct_int3(void) __interrupt(VEC_INT3);
 
 /**
  * isr_exint1() - INT1 handler: the debug slave protocol (spec/debug_slave.md)

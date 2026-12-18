@@ -21,7 +21,10 @@ Recovery rule R1 and the M0 safe state on the generated code (coding rules 7, 11
                the hold set; a park of the debug slave or a soft reset that a path reaches before FF2E is
                released; in the crash path, a write before the release
   NW-SFR       P3.7 (Type-C VBUS source switch) set or moved from a carry that is not known to be 0, or P3
-               written as a byte; DPS written outside crt0; SPC_FNC written at all (CORE.WRS)
+               written as a byte (also inc / dec); DPS written outside crt0, the DEBUG core test's
+               second-pointer routine and the XDATA copy (DPS_OWNERS); SPC_FNC written at all (CORE.WRS)
+  NW-DPSWIN    a DPS write of an owner that masks interrupts itself (DPS_SELF_MASK: kernel/xcopy.s) outside its
+               EA = 0 window, or a call / jump out / return inside the window (text order; design:xcopy)
   NW-FUNCS     a write to a register that only named functions may write (rules of kind 'funcs': the M1a
                read-modify-writes, e.g. P0_09 only in the group-A power-up, P9D_A3 only in the AUX start; and of
                kind 'rmw' outside their functions)
@@ -42,7 +45,8 @@ Recovery rule R1 and the M0 safe state on the generated code (coding rules 7, 11
                off, a write before the reset makes VCC go off, on and off again (OF-VCCGLITCH)
   NW-CRT0      crt0 rule ('crt0', M1A.CRT0.PINS): crt0 writes the listed (register, value) pairs in this order,
                after its last snapshot read and before its first call
-  RI           MOVX through @R0/@R1 (the page comes from MPAGE on this core, coding rule 7)
+  RI           MOVX through @R0/@R1 (the page comes from MPAGE on this core, coding rule 7) outside the DEBUG
+               core test's page routine (RI_OWNERS)
   ISR-FFF4     an interrupt handler that returns (RETI) does not save and restore FFF4
 DPTR arithmetic is followed (asmscan.track2): 'inc/dec dpl', 'inc dptr', register copies and the index
 pattern 'add a,#lo(sym) / addc a,#hi(sym)' give the exact address or a set of possible addresses.
@@ -56,6 +60,19 @@ import seqsites
 P3_NAMES = ('_P3', '0xb0', '0xB0', 'p3', 'P3')
 P37_NAMES = ('_P3_7', '0xb7', '0xB7')
 DPS_NAMES = ('_DPS', '0x86')
+# the functions besides crt0 that may write DPS: test 4 of the DEBUG core test (spec/core_test.md) steps it
+# 0 -> 1 -> 0 with interrupts off (its caller masks them); the image's XDATA copy (kernel/xcopy.s, design:xcopy)
+# steps it per byte inside its own EA = 0 windows; (module, function)
+DPS_OWNERS = (('ip_core_core_test_dbg', '_dptr1_run'), ('kernel_xcopy', '_xdata_copy'))
+# DPS owners that mask interrupts themselves: in the text order of the function every DPS write lies after a
+# 'clr EA' and before the next EA write, with no call, jump out or return in between (NW-DPSWIN); handlers assume
+# DPS = 0 (design:interrupts)
+DPS_SELF_MASK = (('kernel_xcopy', '_xdata_copy'),)
+EA_NAMES = ('_EA', 'ea', 'EA', '0xaf', '0xAF')
+WIN_EXITS = ('lcall', 'acall', 'ljmp', 'ajmp', 'jmp', 'ret', 'reti')
+# the one function that may use MOVX @R0 / @R1: test 3 of the DEBUG core test (spec/core_test.md) reads which page
+# the core takes (MPAGE or P2) with interrupts off and writes only into the page it proved; (module, function)
+RI_OWNERS = (('ip_core_core_test_dbg', '_test_page'),)
 # SPC_FNC (rule CORE.WRS): its name, or its direct address in a byte write; 0x8F as a bit address is TCON.TF1
 SPC_FNC_NAMES = ('_SPC_FNC', '0x8f', '0x8F')
 BIT_OPS = ('setb', 'clr', 'cpl', 'c0', 'c?')
@@ -190,6 +207,32 @@ def solve_fn(f, entry, join, transfer):
                 before[t] = new
                 work.append(t)
     return before
+
+
+def dps_window_check(funcs, errs):
+    """NW-DPSWIN: DPS_SELF_MASK owners write DPS only inside their own EA = 0 window (text order); each owner must
+    be in the build when its module is"""
+    mods = {f.module for f in funcs}
+    for mod, name in DPS_SELF_MASK:
+        fs = [f for f in funcs if f.module == mod and f.name == name]
+        if mod in mods and not fs:
+            errs.append('NW-DPSWIN   %s:%s: owner named by DPS_SELF_MASK not found' % (mod, name))
+        for f in fs:
+            masked, dps = False, 0
+            for i in f.ins:
+                a0 = i.args[0] if i.args else ''
+                loc = '%s:%s (%s.asm:%d)' % (f.module, f.name, f.module, i.line)
+                if a0 in EA_NAMES and i.op in ('clr', 'setb', 'mov', 'cpl'):
+                    masked = i.op == 'clr'
+                elif a0 in DPS_NAMES and i.op in ('inc', 'dec', 'mov', 'orl', 'anl', 'xrl'):
+                    dps += 1
+                    if not masked:
+                        errs.append('NW-DPSWIN   %s: %s outside the EA = 0 window' % (loc, i.text))
+                elif masked and i.op in WIN_EXITS:
+                    errs.append('NW-DPSWIN   %s: %s inside the EA = 0 window' % (loc, i.text))
+            if not dps:
+                errs.append('NW-DPSWIN   %s:%s: no DPS write found (gate out of step with the code)' % (f.module,
+                                                                                                    f.name))
 
 
 def order_check(f, oev, rule, errs, where):
@@ -386,6 +429,8 @@ def main():
         for ev, i, t, v in asmscan.track2(f, dict(syms, **rst.get(f.module, {}))):
             loc = '%s (%s.asm:%d%s)' % (where, f.module, i.line, ' ' + i.src if i.src else '')
             if ev == 'ri':
+                if (f.module, f.name) in RI_OWNERS:
+                    continue
                 errs.append('RI          %s: %s' % (loc, i.text))
                 continue
             if ev == 'sfr':
@@ -394,7 +439,7 @@ def main():
                     errs.append('NW-SFR      %s: %s (P3.7 = VBUS source switch must stay 0)' % (loc, i.text))
                 elif t in P3_NAMES:
                     errs.append('NW-SFR      %s: %s (P3 written as a byte)' % (loc, i.text))
-                elif t in DPS_NAMES and not f.module.endswith('crt0'):
+                elif t in DPS_NAMES and not f.module.endswith('crt0') and (f.module, f.name) not in DPS_OWNERS:
                     errs.append('NW-SFR      %s: %s (DPS is written by crt0 only)' % (loc, i.text))
                 elif t in SPC_FNC_NAMES and (t == '_SPC_FNC' or v not in BIT_OPS):
                     errs.append('NW-SFR      %s: %s (SPC_FNC is never written, rule CORE.WRS)' % (loc, i.text))
@@ -555,6 +600,7 @@ def main():
             if fn not in names:
                 errs.append('NW-HOLD     %s: crash-path function named by the hold rules is not in the build' % fn)
 
+    dps_window_check(funcs, errs)
     errs += seq_errs
     lines = errs[:]
     lines.append('# step tables: %s, %d rows' % ('checked' if seq_on else 'NOT checked (no --seq)', len(rows)))

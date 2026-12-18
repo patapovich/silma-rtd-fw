@@ -34,7 +34,7 @@
 /* bl_pulse_short waits for a longer one in two parts, the second of this length */
 #define BL_PWM_PART 180u
 
-/* (emu2):BLPWM: a pulse can be this much shorter than set: added to both limits */
+/* a pulse can be this much shorter than set: added to both limits */
 #define BL_PWM_MARGIN 2u
 
 /* Timer0 and Timer1 count machine cycles of the RUN clock, as Timer2 does (t2_reload) */
@@ -82,5 +82,23 @@ void bl_pwm_start(void);
  * Context: main context, before every backlight-off write (rule BLD.ORDER).
  */
 void bl_pwm_stop(void);
+
+/* bl_pwm_quiet() without a running PWM: no edge to keep away from */
+#define BL_PWM_QUIET_ALL 0xFFFFu
+
+#if SILMA_BL_PWM
+/**
+ * bl_pwm_quiet() - counts until the next Timer1 interrupt of the PWM (an edge, or the lead before
+ * one)
+ *
+ * A flash program piece that stalls the MCU (spec/flash/README.md FL.STALL) starts only when its
+ * stall ends before this (BLD.FLASH): the remaining Timer1 counts, read without masking.
+ * Context: main context.
+ * Return: the counts (BL_PWM_US() units), BL_PWM_QUIET_ALL while the PWM does not run.
+ */
+uint16_t bl_pwm_quiet(void);
+#else
+#define bl_pwm_quiet() BL_PWM_QUIET_ALL
+#endif
 
 #endif /* SILMA_HAL_BL_PWM_H */

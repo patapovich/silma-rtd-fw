@@ -9,10 +9,12 @@
 #include "svc/svc.h"
 
 #define STATUS_PERIOD_MS 100u
-#define STACK_FILL       0xA5u /* crt0 fills IRAM 0x80-0xFF with this */
-#define STACK_LOW        0x80u /* stack area IRAM 0x80-0xFF (crt0) */
-#define STACK_TOP        0xFFu /* the last IRAM byte of the stack area */
-#define STACK_CANARY     0xF8u /* the top 8 bytes: reaching them sets error bit 3 */
+#define STACK_FILL       0xA5u /* crt0 fills the stack area with this */
+#define STACK_LOW        0x80u /* stack area IRAM 0x80 up to the IDATA area (crt0) */
+/* the last byte of the stack area, below the IDATA area (Makefile IDATA_LOC, budget [idata]) */
+#define STACK_TOP ((uint8_t)(SILMA_IDATA_LOC - 1u))
+/* the top 8 bytes of the stack area: reaching them sets error bit 3 */
+#define STACK_CANARY ((uint8_t)(SILMA_IDATA_LOC - 8u))
 
 #define IRAM(a) (*(volatile uint8_t IDATA *)(uint8_t)(a))
 

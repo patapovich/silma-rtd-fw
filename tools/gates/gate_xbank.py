@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""gate_xbank.py --rst DIR --cinfo DIR --common-end ADDR [--report OUT]
+"""gate_xbank.py --rst DIR --cinfo DIR --common-end ADDR [--layout l0|l1b] [--report OUT]
 
 Code bank 1 rules (docs/banking.md, design:banking phase 2). The chip maps the whole 64 KB code space to one flash
 bank (spec/image.md BK1-BK4): the common area 0x0000..ADDR is present in both banks, HICODE (bank 0 from 0x8000)
@@ -28,10 +28,15 @@ listings of the image:
                sdcc_banked_call saves on the stack and sdcc_banked_ret restores (both routines must name it), so banked calls
                from bank 1 code (nested) are correct. 'movx a,@r0/@r1' is not followed (P2 unknown); Silma
                reads XFRs with MOVX @DPTR only
+  X8 CALL0     layout l1b (spec/update/layout.md UP.R.CALL0): a banked function linked below 0x10000 (the main area:
+               HICODE and the code banks lie at 0x18000 and up in l1b) is called with bank byte 0, which is the
+               loader's bank in L1b; sdcc_banked_call must then map the home bank (layout_view.L1B_HOME_BANK) with
+               'mov a,r2' / 'jnz' over the next 2 bytes / 'mov r2,#HOME_BANK' before its first MOVX write
 Exit 1 on any failure."""
 import argparse, glob, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from imgcheck import load_listings, CALLS, OPSYM, BANKED_CALL, BANKED_LOAD
+import layout_view  # noqa: E402
 
 BANKED_RET = 'sdcc_banked_ret'
 BANKED_CALL_SYM = 'sdcc_banked_call'
@@ -82,6 +87,8 @@ def jump_table(body, i):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--rst', required=True)
+    ap.add_argument('--layout', default='l0', choices=layout_view.LAYOUTS,
+                    help='flash layout of the link (spec/update/layout.md; tools/gates/layout_view.py)')
     ap.add_argument('--cinfo', required=True)
     ap.add_argument('--common-end', required=True, type=lambda x: int(x, 0))
     ap.add_argument('--report')
@@ -96,7 +103,8 @@ def main():
 
     def where(k):
         ad = labels[k][0]
-        # 'bank1' (cold code) / 'bank2' (the OSD data bank and its reader, docs/banking.md "Bank 2") / 'bank3' (the tile pool bank, "Bank 3") / 'bank4' (its tail, "Bank 4") / 'bank5' ("Bank 5"): bank = ad >> 16
+        # 'bank1' (cold code) / 'bank2' (the OSD data bank and its reader, docs/banking.md "Bank 2") / 'bank3' (the tile pool bank, "Bank 3") / 'bank4' (its tail, "Bank 4") / 'bank5' ("Bank 5") / 'bank6' (M3, "Bank 6"): bank = ad >> 16
+        ad = layout_view.logical(ad, a.layout)  # an l1b link on its L0 addresses (layout_view.py)
         return 'bank%d' % (ad >> 16) if ad >= BANK else ('common' if ad <= a.common_end else 'hicode')
 
     def is_code(k):
@@ -175,6 +183,23 @@ def main():
             elif op == 'movx' and o == 'a,@dptr' and dptr == PBANK_SWITCH:
                 errs.append('X7 BANKRD    %s:%s at 0x%05X reads the bank register 0x%04X (reads 0 under bank 1, BK7); '
                             'use the shadow _k_pbank' % (k[0], k[1], ad, PBANK_SWITCH))
+    if a.layout == 'l1b':
+        low = sorted(k[1] for k in banked if labels[k][0] < BANK)
+        body = funcs.get((glob_mod.get(BANKED_CALL_SYM), BANKED_CALL_SYM), [])
+        seq = [list(b) for _, b, _, _, _ in body]
+        want = [[0xEA], [0x70, 0x02], [0x7A, layout_view.L1B_HOME_BANK]]
+        first_w = next((i for i, (_, _, op, opr, _) in enumerate(body)
+                        if op == 'movx' and opr.replace(' ', '').lower().startswith('@dptr')), len(body))
+        home = any(seq[i:i + 3] == want for i in range(min(first_w, len(seq))))
+        if low and not body:
+            errs.append('X8 CALL0     %d banked functions of the main area (%s) and no %s in the listings' % (
+                len(low), ', '.join(low[:6]), BANKED_CALL_SYM))
+        elif low and not home:
+            errs.append('X8 CALL0     %d banked functions of the main area (%s) are called with bank 0 (the loader in '
+                        'l1b) and %s does not map the home bank %d for it before its first MOVX write' % (
+                            len(low), ', '.join(low[:6]), BANKED_CALL_SYM, layout_view.L1B_HOME_BANK))
+        info.append('banked functions of the main area (called with bank byte 0; UP.R.CALL0): %d (%s)'
+                    % (len(low), ', '.join(low[:12])))
     for name in (BANKED_CALL_SYM, BANKED_RET):
         k = (glob_mod.get(name), name)
         if k in funcs and not any(re.search(r'\b%s\b' % BANK_SHADOW, opr) for _, _, op, opr, _ in funcs[k]):
@@ -196,10 +221,11 @@ def main():
     for k in b1:
         if RESIDENT_MODULES.match(k[0]) or k in roots:
             errs.append('X6 PLACE     %s:%s is linked in a code bank (kernel, HAL and handlers stay resident)' % k)
-    info.append('bank 1 / 2 / 3 / 4 / 5 functions: %d / %d / %d / %d / %d; reached from banked code: %d; reached from %d handlers: %d, all checked' % (
+    info.append('bank 1 / 2 / 3 / 4 / 5 / 6 functions: %d / %d / %d / %d / %d / %d; reached from banked code: %d; reached from %d handlers: %d, all checked' % (
         sum(where(k) == 'bank1' for k in b1), sum(where(k) == 'bank2' for k in b1),
         sum(where(k) == 'bank3' for k in b1),
-        sum(where(k) == 'bank4' for k in b1), sum(where(k) == 'bank5' for k in b1), len(closure(b1)), len(roots),
+        sum(where(k) == 'bank4' for k in b1), sum(where(k) == 'bank5' for k in b1),
+        sum(where(k) == 'bank6' for k in b1), len(closure(b1)), len(roots),
         len(reach)))
     text = '\n'.join(['gate_xbank: %s' % ('FAIL' if errs else 'PASS')] + ['FAIL ' + e for e in errs] +
                      ['INFO ' + i for i in info]) + '\n'

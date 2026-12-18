@@ -4,7 +4,7 @@
  * Host test of the range expansion verb (ip/colour/csc.c, design:range) on a register array: the
  * bytes it leaves in the offset, gain and control registers and the write order (codes before
  * the control byte). The expected bytes are the ones the desk model and the emu2 model use
- * (range_model.py: offset F0 6E, gain 02 54, control 11), so a
+ * (offset F0 6E, gain 02 54, control 11), so a
  * change of spec/colour/range.tsv shows here first.
  */
 #include <stdbool.h>

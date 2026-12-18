@@ -23,7 +23,7 @@ if [ "${SILMA_STYLE_GATE:-1}" = 0 ]; then
   exit 0
 fi
 cd "$ROOT" || exit 2
-DIRS="board chip hal ip kernel lib panel port svc tests/host"
+DIRS="board chip hal ip kernel lib loader panel port svc tests/host"
 if [ -e "$ROOT/.git" ]; then
   LIST=$(git ls-files -co --exclude-standard -- $DIRS)
 else

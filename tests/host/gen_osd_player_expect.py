@@ -8,7 +8,9 @@ turn_packed at 180), the SRAM after value changes made from the scene (value_sce
 value-edit record the SRAM and window words after entering the state, after a value change in it and after leaving it,
 made from the edit layout (edit_rows: its glyph slots and padded map), not from its sections, and for every program
 the origin (h, v) of each of the nine presets (osd_design page_places, STYLE.md "Position") that osd_page_move must
-write, and for every range item a walk over every value (list page and value-edit state, chained SRAM CRC-32s).
+write, for every range item a walk over every value (list page and value-edit state, chained SRAM CRC-32s), and for
+every select record of a program but the built row's the SRAM and window words of a fresh layout with that row selected
+(osd_design.select_menu via page_layout select=) and, for a range item, the SRAM after its last value in that look.
 usage: gen_osd_player_expect.py OUT.h"""
 import os
 import sys
@@ -42,7 +44,16 @@ def edit_crcs(data, p, e, o, base, win, pool, pidx):
 
     def windows(scene):
         w = bytearray(win)
+        # a window the state turns off (the pill in value-edit state, STYLE.md "Highlight only in the menu"): its
+        # box zero, its round byte as it was
+        have = {x['n'] for x in scene.windows if not x.get('off')}
+        for x in p['scene'].windows:
+            if x['n'] not in have:
+                a = P.G.WINDOW_BASE + P.G.WINDOW_WORDS * x['n']
+                w[a * W:(a + P.G.WINDOW_WORDS) * W] = bytes(P.G.WINDOW_WORDS * W)
         for x in scene.windows:
+            if x.get('off'):
+                continue
             t = P.turn_window(x, o, scene.w, scene.h)
             a = P.G.WINDOW_BASE + P.G.WINDOW_WORDS * x['n']
             r = P.G.pack_window_box(t)
@@ -62,6 +73,27 @@ def edit_crcs(data, p, e, o, base, win, pool, pidx):
     img = image(P.value_scene(p['scene'], v['label'], v['values'][-1]), p['index'])
     off[:len(img)] = bytes(img)
     return out + [zlib.crc32(off), zlib.crc32(windows(p['scene']))]
+
+
+def compact_crcs(data, p, e, o, base, win):
+    """CRC-32 of SRAM / window words with compact card @e on (menu values): its scene (gen_osd_page.py compact_scene:
+    the item's row in the not-selected look, the pill off, STYLE.md "Highlight only in the menu")"""
+    sram = bytearray(base)
+    img = P.sram_image(P.sram_rows(e['scene'], o, p['mode'][1], data['limits']['max_row_height']), p['index'])[0]
+    sram[:len(img)] = bytes(img)
+    w = bytearray(win)
+    sc = e['scene']
+    for x in sc.windows:
+        a = P.G.WINDOW_BASE + P.G.WINDOW_WORDS * x['n']
+        if x.get('off'):  # box zero, round byte as it was
+            w[a * W:(a + P.G.WINDOW_WORDS) * W] = bytes(P.G.WINDOW_WORDS * W)
+            continue
+        t = P.turn_window(x, o, sc.w, sc.h)
+        r = P.G.pack_window_box(t)
+        w[a * W:a * W + len(r)] = bytes(r)
+        if x['radius']:
+            w[P.round_word_addr(x['n']) * W] = P.pack_round_word(t)
+    return zlib.crc32(sram), zlib.crc32(w)
 
 
 def walk(n, default):
@@ -105,6 +137,31 @@ def walk_crcs(data, p, o, base, pool, pidx, v, e):
     return lst, chain(out)
 
 
+def select_crcs(data, panel, p, o, page, base, win, e):
+    """CRC-32 of SRAM / window words of the page laid out with row e selected (the built row unselected), then the
+    SRAM with the row's range item (if any) at its last value; value 0xFF = no range item"""
+    ch, rmax = p['mode'][1], data['limits']['max_row_height']
+    _lay, sx = P.page_layout(data, panel, o, page, select={page: e['label']})
+    sram = bytearray(base)
+    img = P.sram_image(P.sram_rows(sx, o, ch, rmax), p['index'])[0]
+    sram[:len(img)] = bytes(img)
+    w = bytearray(win)
+    for x in sx.windows:
+        t = P.turn_window(x, o, sx.w, sx.h, sx.ctx['tile_w'])
+        a = P.G.WINDOW_BASE + P.G.WINDOW_WORDS * x['n']
+        r = P.G.pack_window_box(t)
+        w[a * W:a * W + len(r)] = bytes(r)
+        if x['radius']:
+            w[P.round_word_addr(x['n']) * W] = P.pack_round_word(t)
+    out = [zlib.crc32(sram), zlib.crc32(w)]
+    v = next((v for v in p['values'] if v['row'] == e['row']), None)
+    if v is None:
+        return 0xFF, out + [0]
+    img = P.sram_image(P.sram_rows(P.value_scene(sx, v['label'], v['values'][-1]), o, ch, rmax), p['index'])[0]
+    sram[:len(img)] = bytes(img)
+    return v['values'][-1], out + [zlib.crc32(sram)]
+
+
 def main():
     data = D.load_all()
     stream, progs, db, npool = P.program_stream(data)
@@ -113,7 +170,7 @@ def main():
     pool, font = P.tile_pool(data, panel, tiles, P.PAGES)
     first, nregs = P.regs_window()
     win_words = max(a + (len(r) + W - 1) // W for p in progs for s, a, r in p['secs'] if s.startswith('winctrl'))
-    rows, vals, edits, places, walks = [], [], [], [], []
+    rows, vals, edits, places, walks, sels, comps = [], [], [], [], [], [], []
     for pi, p in enumerate(progs):
         page, o = pi // len(D.ORIENTS), D.ORIENTS[pi % len(D.ORIENTS)]
         sram, win, lut, regs = bytearray(P.G.SRAM_WORDS * W), bytearray(win_words * W), bytearray(LUT_BYTES), \
@@ -136,6 +193,12 @@ def main():
             page, pi % len(D.ORIENTS), zlib.crc32(sram), zlib.crc32(win), zlib.crc32(lut), zlib.crc32(regs)))
         places.append('\t{%s},' % ', '.join('{%du, %du}' % hv for hv in p['places']))
         base = bytearray(sram)
+        for e in p['selects']:
+            if e['row'] == p['sel_built']:
+                continue
+            val, crcs = select_crcs(data, panel, p, o, P.PAGES[page], base, win, e)
+            sels.append('\t{%du, %du, %du, %du, 0x%08Xu, 0x%08Xu, 0x%08Xu},' % (
+                pi, e['row'], p['sel_built'], val, crcs[0], crcs[1], crcs[2]))
         scene = p['scene']
         for v in p['values']:
             for x in (v['values'][-1], v['values'][0], v['values'][v['default']]):
@@ -150,6 +213,9 @@ def main():
             walks.append('\t{%du, %du, %du, %du, %du, %du, 0x%08Xu, 0x%08Xu},' % (
                 pi, v['row'], v['lo'], v['step'], len(v['values']), v['default'], crcs[0], crcs[1]))
         for e in p['edits']:
+            if e['row'] & P.COMPACT_ROW:
+                comps.append('\t{%du, %du, 0x%08Xu, 0x%08Xu},' % ((pi, e['row'] & ~P.COMPACT_ROW) +
+                                                                  compact_crcs(data, p, e, o, base, win)))
             if e.get('places_on'):
                 continue  # a two-height card's record (card_short): window lists, test_gen_osd_page test_card_short
             edits.append('\t{%du, %du, %du, %s},' % (pi, e['row'], p['values'][0]['values'][-1], ', '.join(
@@ -164,7 +230,10 @@ def main():
     out += edits + ['};', 'static const uint16_t exp_place[][%d][2] = {' % len(D.PLACES)]
     out += places + ['};', 'static const struct exp_walk { uint8_t prog, row, first, step, count, menu; uint32_t list, '
                      'edit; } exp_walk[] = {']
-    out += walks + ['};', '']
+    out += walks + ['};', 'static const struct exp_sel { uint8_t prog, row, built, value; uint32_t sram, win, sram_val; '
+                     '} exp_sel[] = {']
+    out += sels + ['};', 'static const struct exp_comp { uint8_t prog, row; uint32_t sram, win; } exp_comp[] = {']
+    out += comps + ['};', '']
     with open(sys.argv[1], 'w') as f:
         f.write('\n'.join(out))
 

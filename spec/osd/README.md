@@ -99,7 +99,7 @@ Font source (12 x 18 ASCII): `font_12x18.txt`. Register rows: `../chip/rl6492/re
   Address: 2-bit glyph g at font_base + 18 x (g + offset2), 4-bit glyph g at font_base + 36 x (g + offset4).
   offset2 = 0x3A21 bit 1 : 0x3A22, offset4 = 0x3A21 bit 0 : 0x3A23 (9 bits each, in units of the glyph size). The
   index in byte 1 has 8 bits, so each multi-bit form reaches 256 glyphs from its offset. [12 x 18 x 2 / 24 = 18, 12 x 18 x 4 / 24 = 36] reference build sets offset2 = 0x0FF and writes no 2-bit or 4-bit
-  cells (all map words it writes are 1-bit cells or row commands). [scan of the map bursts, run directory osd-2026-12-14]
+  cells (all map words it writes are 1-bit cells or row commands). [scan of the map bursts]
 - Pixel packing of 2-bit glyphs (24 x 36 cells): four 12 x 18 sub-glyphs of 18 words, top-left, top-right,
   bottom-left, bottom-right; in each the bit plane of level bit 0 (9 words), then of level bit 1 (9 words); plane
   word k = sub-glyph rows 2k and 2k + 1, V = byte 2 << 16 | byte 1 << 8 | byte 0, row 2k = V bits 23:12, leftmost
@@ -361,7 +361,7 @@ MENU_USE_ABSENT: svc/svc_menu.c's input_sel branch (svc_input_select() with the 
 by a STATIC_ASSERT in svc/svc_input.c) is constant false there and the release / DEBUG / LAB images do not change.
 The firmware menu still cannot reach the row by keys: tools/gen_keys.py fw_pages makes a row selectable only where
 the OSD can show it selected, and the page program has only the page's `selected` row (Brightness) as its pill; the
-other rows need select records in the stream (an OSD player item for every menu row, not M4 only).
+other rows need select records in the stream (an OSD player item for every menu row, not M4 only): "Select records" below.
 
 Live Input lines (m4-22d): svc_input_named() (svc/svc_input.c) gives the input the lines name: the shown one; with
 nothing shown the select taken (HDMI / DP), in auto the input shown last (HDMI before any); it returns the
@@ -402,6 +402,156 @@ test_inputs checks the details page's and the signal card's input row after thei
 measured timing), the info page's input row at the show and at each refresh, and in the one-input builds of the same
 file (test_svc_osd, test_svc_osd_dbg) that none of them exists. The DP stream's own widths (spans, the refresh row's
 3-cell Hz strip) come from its header, so the shared expectations use the OSD_PG_* names, not counts.
+
+## Fade-through (BL-185 item 5, osd3 p4)
+
+- A value-edit or compact card state change (svc_osd_edit, the `on` / `off` lists of an edit record) writes whole
+  rows, the pill and other windows and, for the compact card, the place: compact_step_us steps of up to 2.4 ms,
+  several of them (driver.tsv). The vertical blank is about 190 us at N30 (Fade timing), so on a shown page these
+  writes land in scanned frames: partial states, rows changing one by one, the window before the map (the tearing
+  of BL-185 item 5).
+- So on a shown page svc_osd plays such a change as a fade-through: it asks the player first
+  (osd_page_edit_ask: the answers of osd_page_edit without a write, so the menu gets E_ARG / E_ORDER at once), fades
+  the overlay out on the frame-timed levels above (style.tsv xfade_out_ms), starts the list once the overlay is off
+  (osd_page_edit in the next step, then osd_page_step steps), moves the page to its place, selects the menu row
+  again, and fades in (xfade_in_ms). The fades use the page fade weights (OSD_FADE_IN_W / OSD_FADE_OUT_W) at the
+  shorter step times OSD_XFADE_IN_STEP_MS / OSD_XFADE_OUT_STEP_MS = xfade_*_ms / the steps, rounded
+  (tools/gen_osd.py style_xfade). No SRAM, window or place write of the change happens while the overlay is on.
+  [AUTO osd3 p4 2026-12-18]
+- A hidden page (overlay off, no fade) plays the change at once as before. A change asked during a running fade
+  (a redraw, which never ends a fade) gets E_ORDER and is drawn again later (svc_menu draw bits). A key press during
+  the fade-out ends it (overlay off at once) and the list plays from the next step; during the fade-in it shows the
+  new state at once (USER Amendment 17). A hide during a fade-through: the list still plays, hidden, and no fade-in
+  follows; a show during the fade-out: the fade-in waits for the list's end. A rebuild drops the fade-through. A
+  request for the state shown (osd_page_edit_ask E_OK, osd_page_edit plays nothing) still fades out and in: the
+  firmware menu never asks one (svc_menu keeps the mode the OSD shows); the compact card's row and mode are taken
+  only when osd_page_edit took the list (a list refused after the fade-out leaves them).
+- The signal card's height change (card_height, window writes of its delay row's record) is not a fade-through:
+  it plays in place as before. A cursor move is not one either: it is written in one go after a display enable
+  stop ("Cursor move" below).
+- A page change on a shown page (svc_osd_page: the menu opening over the quick card or the signal card, another page
+  of a shown menu; EV_OSD_SHOW of a menu page over the signal card) is a fade-through too (osd3 p4c): the old page
+  fades out at the xfade_out_ms steps and keeps its page id meanwhile (the live pass and the player still work on
+  its program); the step after the fade-out builds the new page with the overlay off (upload, engine wait, the
+  menu's row as a cursor move during the wait), and the new page fades in at the xfade_in_ms steps. Before that step
+  the old page takes nothing of the new one: value and edit answer E_ORDER (the menu draws them on the built page),
+  a select is kept for the build, a show does not end the fade-out (appear() waits for the new page). A key press
+  during the fade-out ends it and the build starts in the next step; a hide during it: the new page is built at the
+  next show, with the page fade; a hide during the build: the next show fades in at the page fade times; a change
+  back to the old page during the fade-out fades the old page in again (no build; the menu's row kept meanwhile
+  moves first with the overlay off, then the fade-in). A build refused at its start leaves the page fade times.
+  Hidden, the change is built at once as before (the next show fades the new page in at the page fade times). The
+  quick card's and the signal card's own page changes (closed-state cards, never over a shown menu) stay as they
+  were. [AUTO osd3 p4c 2026-12-18]
+- Proof: tests/host/test_svc_osd.c test_xfade and edit_played (no osd_page_edit before the fade-out ends, list and
+  move with the overlay off, fade-in after; shorter fades than the page fades; hide / show / key during it),
+  test_osd_player test_edit (osd_page_edit_ask answers, nothing written). emu2 (DEBUG image, picture page, edit at
+  0 / 180, compact at 0, value + compact of Contrast at 180): every osd_page_edit / osd_page_step entry after the C5 0E
+  command saw the overlay off (6-84 list calls per change), the end hashes are the pinned edit / list / compact ones;
+  the key call svc_osd_edit is now 105-196 us (it only asks), the list start step (osd_page_edit with the `off`
+  value_swap) 1569 us, under edit_step_us. Bench D CRC proof (method:
+  every CRC read a fade level, the page or the video) on compact collapse / restore at N30 and N60: open (osd3 p5).
+  Page change: tests/host/test_svc_osd.c test_pagefade (no osd_page_open before the fade-out ends, value / edit
+  E_ORDER and no move on the old page, the build in the step after, the row's move during the engine wait, shorter
+  fades than the page fades, key / hide / show / change back (with and without a row) during it, hide during the
+  build, a refused build), test_card_menu (the menu over the signal card, also during the card's fade-in).
+  emu2 (DEBUG image and DEBUG DP, firmware menu C5 1F 01 over the shown info page): the info page fades out in 4
+  levels, the overlay is off 86 ms after the key, the picture page builds after it (osd_page_open and all 419 / 383
+  build calls with the overlay off; the call that starts it 487 us), the picture page fades in in 6 levels over 86
+  ms (the page fade: 10 levels over 156 ms), page hashes = host layouts; the same check on the image before osd3 p4c
+  FAILs (overlay off 11 ms after the key, no fade level).
+
+## Cursor move (BL-185 item 5, osd3 p4b)
+
+- A cursor move (select records below) writes the old row's `off` list, the new row's `on` list and every cell of
+  both rows' value records: 121 port bytes on the picture page. Played from the stream in one handler call it took
+  3.37 ms (driver.tsv meas_select_cyc of osd3 p4), most of it reading and unpacking, so on a shown page its writes
+  ran through scanned frames: rows half in the old look, the pill before the value cells.
+- So the player makes a move ready first and writes it later, at a time the owner picks (ip/osd
+  osd_page_select_prep, osd_page_select_lists, osd_page_select_put; osd_page_select() is the three in one call).
+  prep finds both select records and makes both rows' value cells in their look after the move in the tile
+  buffer; lists unpacks the two lists into the tile buffer behind them (sec_begin / sink_put take the read-ahead
+  sink: no port write); put writes the lists, then the cells (one stream read of each row's word addresses), port
+  writes only. From prep to put the verbs that share the tile buffer answer E_ORDER (value, digits, edit, select);
+  the menu draws them again later (svc_menu draw bits). The generator sizes the read-ahead: OSD_PG_SELECT_CAP =
+  the most bytes of one move's two lists with a 4-byte head per section (116 one-input, 113 DP); the player's
+  static check keeps it behind the two row blocks inside the tile buffer [osd3 p4b].
+- svc_osd (svc_osd_select in READY): the key call makes the rows, the next EV_OSD_STEP reads the lists, then the
+  fade timer looks for a display enable stop with one bounded wait per pass (OSD_MOVE_EDGE_WAIT_MS = fade_edge_wait_ms
+  - 2 = 2 ms: the put follows in the same call, wait + put within select_edge_us) and the put runs right after the
+  edge it saw. One move at a time: a row
+  selected meanwhile follows when the move ends; a running fade has the timer and its end starts the search; a show
+  (EV_OSD_SHOW) of a hidden page writes a move not written yet before its fade-in; hidden,
+  or no edge for fade_seek_max_ms (no display frames): written at once (hidden: in the step after the lists). A
+  rebuild drops the move. The live pass waits for the move's end. The menu's row after a build and after a
+  value-edit or compact list (both draw the built selection) is the same move with the overlay off: a build makes it
+  during the engine wait (engine_wait_ms; the wait's end waits for a move not written yet, so no font turn and no
+  overlay before it), a fade-through fades in only after it (a compact card shows the built row: the player answers
+  E_ORDER and the card fades in at once). osd_page_select() (the three parts in one call) stays for tests and tools;
+  the firmware no longer calls it.
+- Tear-free by time: the put ends within select_put_us after the edge. The blank is about 190 us at N30
+  (Fade timing) and the lines above the OSD box add to it: the card's top is at least the style margin from the panel
+  edge (style.tsv margin_share: 46 of 1536 lines) and the first row a cursor reaches lies below the title row, so a
+  move's first written word is more than 100 lines (1.1 ms at N60, 2.1 ms at N30) after the end of the active
+  region. Bench D CRC proof (one frame old look, the next new, none between): open (osd3 p5).
+- Proof: tests/host/test_osd_player.c test_select_split (every select record there and back: prep and lists write no
+  port data, the read-ahead within OSD_PG_SELECT_CAP, put = the fresh layout of osd_page_select, the E_ORDER guards,
+  osd_page_open drops a move), test_svc_osd test_select / test_move (the parts per call, the put after a seen edge,
+  no edge, a row during a move, fade-out / fade-in during it, hidden, the seek limit, refused lists, rebuild);
+  tests/host/test_gen_osd_page.py test_select_cap. emu2 (DEBUG image, firmware menu C5 1F 03 / 02 at 0 and 180;
+  DEBUG DP at 0): prep in the key call, lists in a step, one put with all 121 port bytes (124 DP), its handler call
+  holds the seen edge wait; page hashes = the host layouts; the edit fade-through unchanged. Times: driver.tsv
+  select_prep_us 1300, select_lists_us 2400, select_put_us 1200, select_edge_us 3200 (one call before: 3366 us).
+
+## Select records (BL-185 item 3, osd3 p2)
+
+The firmware menu selects a row only where the OSD can show it selected. Every page program with a menu.tsv
+`selected` row (the picture page) carries a select table (directory OSD_PG_AT_SELECT, tools/gen_osd_page.py
+select_rows): the row the program builds selected, then per item the menu can select (kind item, not disabled, on the
+page) two section lists: `on` = the row's SRAM words outside the value records in the selected look plus the pill
+window 5 at the row, `off` = the same words in the normal look plus the pill window off. A cursor move plays `off` of
+the old row and `on` of the new one, then draws the value records of both rows at their shown value in their new
+look: a value record's `alt` block (VALUE_FIELDS) holds the glyph words (drawn record) or cells (enum record) of the
+row's other look, used while the row's selection differs from the built one, and for the built row while a value-edit
+state or a compact card is up (no row counts as selected then: STYLE.md "Highlight only in the menu", osd3 p3; ip/osd
+vrec_look). No tile is uploaded: the colours of a
+2-bit cell are in its map word (char_cmd.tsv), so both looks use the same glyphs. The generator lays the page out
+once with no row selected and once per row selected (tools/osd_design.py select_menu) and refuses a selection that
+changes the cell mode, origin, card size, map rows, tiles or any window but the pill.
+Proof: tests/host/test_gen_osd_page.py test_select_table plays every move as the player would, against the fresh
+layout. Size (osd3 p2): bank 2 part 24899 of 26112 bytes, DP stream 25726. A move written in one go after a
+display enable stop: "Cursor move" above (osd3 p4b).
+
+Firmware (osd3 p2b): ip/osd osd_page_select(row) plays both lists to their end in one call (no tiles, so no steps)
+and redraws every cell of both rows' value records in the shown look (no diff: the look changes the colours of every
+cell). The player keeps the built row and the shown row; a page opens with the built row, and the value-edit and
+compact lists (made from the built page) show the built selection again, so value-edit `on` of a row that is not
+compact is refused (E_ORDER) while another row is selected. svc/svc_osd.c svc_osd_select keeps the menu's row: the
+build plays it after the program, before the engine starts (no visible move), the end of an edit list plays it
+again, a new page opens with its built row. svc/svc_menu.c selects at the open, a page change and every row move.
+tools/gen_keys.py fw_pages makes every item with a select record selectable (same rule as select_rows, and a consumer
+on main): one-input menu Brightness + Orientation, DP + Input. Proof: tests/host/test_osd_player.c test_select (every
+record at 0 / 90 / 180 / 270 against a fresh layout with that row selected, from tests/host/gen_osd_player_expect.py;
+back = the built page; a value in the selected look; the guards), test_svc_osd test_select, test_svc_menu
+test_cursor; emu2: C5 1F 03 / 02 in the firmware menu at 0 and 180 move the cursor
+Brightness -> Orientation -> Brightness, page hash = the host layout with that row selected, back = the page at the
+open. Since osd3 p4b a move in READY is made ready and written in parts ("Cursor move"); measured then, reading and
+unpacking the two lists takes most of its time, not the redraw of the value records (the p2d guess).
+
+Section lists stay in the stream (osd3 p3b): an edit, compact or select list (a count byte + section entries) is not
+copied into the player's directory. list_load (ip/osd/osd.c) reads the count and the list's LAST entry (when that
+reads, the whole list lies in the stream), sec_begin reads the entry of each section when it starts into the
+directory's first entry. So OSD_PG_DIR_BYTES (XDATA directory and the stride of every program directory in bank 2)
+holds the most sections of one program (OSD_PG_SEC_MAX 9, DP 8), and a list may be longer (OSD_PG_LIST_MAX 23: the
+value-edit `on` list of Brightness: 14 tile runs, 8 row-word runs, the pill window off). Before this the directory
+was sized by the longest list (204 bytes): DEBUG DP XDATA went 12 bytes over its limit with the no-pill edit lists of
+osd3 p3. Size (osd3 p3b): directory 204 -> 92 bytes (DP 84), bank 2 stream part 25212 -> 22524 bytes (DP
+26039 -> 23159). Proof: tests/host/test_osd_player.c (the edit, compact and select lists of up to 23 sections against
+a 9-entry directory; test_edit_broken cuts the read of the last entry). emu2 (debug
+and DEBUG DP images of 2b62e15b): value-edit state of Brightness at 0 and 180 = the host layout = test_osd_design
+PINNED_EDIT_BOARD (no pill, thumb), back = the list page; compact card at 0 / 180 (with and without changed values) =
+the host compact scene (the row in its look with no row selected, gen_osd_page card_compact); quick card at 0 = host;
+menu cursor moves at 0 / 180 and DEBUG DP at 0 = host. Times: driver.tsv edit_step / compact_step / restore rows.
 
 ## What reference build does
 

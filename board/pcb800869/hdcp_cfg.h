@@ -8,8 +8,15 @@
 #ifndef BOARD_HDCP_CFG_H
 #define BOARD_HDCP_CFG_H
 
-/* flash address of the block (KSV first; belief until OF-HDCP-LOC) */
+/*
+ * flash address of the block (KSV first; belief until OF-HDCP-LOC). Layout L1b: the same
+ * offset in the key sector after the key move (spec/update/keys.md, UP.L1B.KEYS)
+ */
+#ifdef SILMA_LAYOUT_L1B
+#define HDCP_KEY_BLOCK_START 0xBFBD8ul
+#else
 #define HDCP_KEY_BLOCK_START 0x5FBD8ul
+#endif
 /* KSV bytes; download-port bytes after it */
 #define HDCP_KSV_LEN  5u
 #define HDCP_KEYS_LEN 320u
