@@ -1,0 +1,11 @@
+bin/sdcc: OK
+bin/sdas8051: OK
+bin/sdld: OK
+bin/sdcpp: OK
+share/sdcc/lib/mcs51-large/libsdcc.lib: OK
+SDCC : mcs51/z80/z180/r2k/r2ka/r3ka/r4k/r5k/r6k/sm83/tlcs90/ez80/z80n/r800/ds390/pic16/pic14/TININative/ds400/hc08/s08/stm8/pdk13/pdk14/pdk15/mos6502/mos65c02/huc6280/f8/f8l TD- 4.6.5 #17339 (Linux)
+tools/third_party/checkpatch/checkpatch.pl: OK
+tools/third_party/checkpatch/spelling.txt: OK
+tools/third_party/checkpatch/const_structs.checkpatch: OK
+Debian clang-format version 19.1.7 (3+b1)
+Cppcheck 2.17.1
