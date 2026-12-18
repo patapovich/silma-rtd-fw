@@ -223,7 +223,7 @@ ISR = {'key': 'M1A.ISR', 'funcs': ['_isr_exint0', '_isr_exint1', '_isr_timer2', 
 # BLD.ORDER: in an image that holds the handler, a function that writes the backlight off has called the stop on every
 # path before it. Exempt: no interrupt runs yet (crt0, the safe pin set-up) or any more (crash path, deliberate reset)
 BLPWM = {'key': 'BLD.ORDER', 'handler': '_isr_timer1', 'reg': 0xFE23, 'value': 0x01, 'stop': '_bl_pwm_stop',
-         'starts': ['_bl_pwm_start', '_bl_pwm_set', '_bl_pwm_tune'],
+         'starts': ['_bl_pwm_start', '_bl_pwm_set', '_bl_pwm_level', '_bl_pwm_tune'],
          'exempt': ['__crt0', '_gpio_safe_init', '_int2_crash', '_k_reset_deliberate', '_bl_edge_at', '_bl_edge_now'],
          'source': 'spec/edp/never_write_panel.tsv BLD.ORDER; spec/seq/bl_pwm.tsv'}
 # M1A.RST.VCC (OF-VCCGLITCH, hardware review 2026-12-06): a function that writes the soft reset (FFEE with bit 1) writes

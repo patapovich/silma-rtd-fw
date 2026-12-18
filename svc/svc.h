@@ -38,12 +38,13 @@ void svc_led_values(uint8_t act, uint8_t ps);
 
 /**
  * svc_bl_brightness() - the one boundary from a brightness in per cent to the backlight
- * @pct: 0-100 (BLD.CURVE: 0 = the lowest steady duty, not off)
+ * @pct: 0-100, the lightness L* (BLD.CURVE: 0 = the lowest steady light, not off; 100 = steady on)
  *
  * Called by the firmware menu (svc/svc_menu.c) and the settings store (svc_set) at every
- * Brightness change; its start value 100 is the PWM's own value after a boot. Backlight slice 2
- * (BL-109, the perceptual curve) replaces only the body. Images without the backlight PWM keep
- * the value only.
+ * Brightness change; its start value 100 is the PWM's own value after a boot. The light is the
+ * CIE luminance of the lightness, as a level of the usable band (bl_pwm_level()): finer steps at
+ * the dark end, no dead steps under the ON limit or over the OFF limit. Images without the
+ * backlight PWM keep the value only.
  * Context: main context; BANKED: code bank 5.
  */
 void svc_bl_brightness(uint8_t pct) BANKED;

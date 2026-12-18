@@ -86,6 +86,11 @@ static void pulse_short(void)
 		k_bl_rest = LO8(k_bl_t.pulse);
 	}
 	bl_pulse_short();
+	if (k_bl_dark && k_bl_new) {
+		/* its end may start a light pulse (bl_pwm_run()): the whole due time */
+		T0_READ();
+		k_bl_t.edge = (uint16_t)(now - (uint8_t)(LO8(now) - LO8(k_bl_t.edge)));
+	}
 }
 
 /* the pulse has ended: how late that was (at most 255 counts), one more period */
@@ -109,8 +114,6 @@ static void pulse_count(void)
 static void duty_take(void)
 {
 	k_bl_new = 0;
-	if (k_bl_dark != k_bl_next_dark)
-		k_bl_flip = 1;
 	k_bl_t.pulse = k_bl_next_pulse;
 	k_bl_t.period = k_bl_next_period;
 	k_bl_dark = k_bl_next_dark;
@@ -127,8 +130,14 @@ static void duty_take(void)
  * The shorter phase of a period is the pulse. Its start is made when the interrupt comes, its end
  * at an exact Timer0 count after the real start: the length of the pulse does not depend on the
  * code cache, only its place does. The starts follow the period, whatever their delays. A pulse of
- * at most BL_PWM_ONE_RUN counts ends in the same run. A new duty is taken after a pulse and starts
- * with the next one (BLD.EDGE).
+ * at most BL_PWM_ONE_RUN counts ends in the same run.
+ *
+ * Every period starts with its rising edge (BLD.EDGE): a light pulse (ON, duty below 50 %) is the
+ * start of its period, a dark pulse (OFF) its end, so the end of a dark pulse is the next period
+ * start. A new duty is taken only at a period start and the period before it ends on its own
+ * values, also when the duty crosses 50 %: from light to dark the period start is a bare rising
+ * edge with the dark pulse at its end; from dark to light the light pulse starts with
+ * the end of the dark one.
  *
  * This is the long way, for everything that is not the same in every period (k_bl_slow) and for a
  * late end of a pulse. The other periods stay in kernel/isr_timer1.s.
@@ -138,20 +147,25 @@ static void duty_take(void)
 void bl_pwm_run(void)
 {
 	if (!k_bl_in_pulse) {
-		if (k_bl_full && k_bl_new)
-			duty_take(); /* a newer duty: not steady after all */
-		if (k_bl_full || k_bl_flip) {
-			/* on for good, or one period at the level between the new pulses */
-			k_bl_to_off = !k_bl_full && !k_bl_dark;
-			bl_edge_now();
-			k_bl_flip = 0;
-			if (k_bl_full) {
-				steady();
+		if (k_bl_full || !k_bl_dark) {
+			/* a period start, after the OFF phase of a light pulse: the pin is off */
+			if (k_bl_new)
+				duty_take();
+			if (k_bl_full || k_bl_dark) {
+				/* the rising edge: on for good, or the ON phase before a dark pulse
+				 * (a late run shortens this ON phase once; the dark pulse keeps its
+				 * planned start)
+				 */
+				k_bl_to_off = 0;
+				bl_edge_now();
+				if (k_bl_full) {
+					steady();
+					return;
+				}
+				k_bl_t.start += (uint16_t)(k_bl_t.period - k_bl_t.pulse);
+				RUN_AT(k_bl_t.start, 0u);
 				return;
 			}
-			k_bl_t.start += k_bl_t.period;
-			RUN_AT(k_bl_t.start, 0u);
-			return;
 		}
 		T0_READ();
 		over = (uint16_t)(now - k_bl_t.start);
@@ -165,15 +179,32 @@ void bl_pwm_run(void)
 		pulse_short();
 	} /* else isr_timer1() has just made the end of the pulse */
 	pulse_count();
-	/* a dark pulse has ended: the pin is on */
-	if (k_bl_dark && k_bl_new && k_bl_next_full) {
-		duty_take();
-		steady();
-		return;
+	if (!k_bl_dark) {
+		/* a light pulse has ended: off for the rest of its period */
+		k_bl_t.start += k_bl_t.period;
+	} else {
+		/* a dark pulse has ended: the pin is on, a period starts */
+		k_bl_t.start += k_bl_t.pulse;
+		if (k_bl_new) {
+			if (k_bl_next_full) {
+				duty_take();
+				steady();
+				return;
+			}
+			duty_take();
+			if (!k_bl_dark) {
+				/* a light pulse from the end of the dark one as made (due + over)
+				 */
+				k_bl_to_off = 1;
+				k_bl_in_pulse = 1;
+				k_bl_t.edge += (uint16_t)(over + k_bl_t.pulse);
+				k_bl_slow = k_bl_t.pulse <= BL_PWM_ONE_RUN;
+				RUN_AT(k_bl_t.edge, BL_PWM_LEAD);
+				return;
+			}
+		}
+		k_bl_t.start += (uint16_t)(k_bl_t.period - k_bl_t.pulse);
 	}
-	k_bl_t.start += k_bl_t.period;
-	if (k_bl_new)
-		duty_take();
-	k_bl_slow = k_bl_full || k_bl_flip || k_bl_t.pulse <= BL_PWM_ONE_RUN;
+	k_bl_slow = k_bl_full || k_bl_new || k_bl_t.pulse <= BL_PWM_ONE_RUN;
 	RUN_AT(k_bl_t.start, 0u);
 }

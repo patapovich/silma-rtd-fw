@@ -137,12 +137,10 @@ extern volatile uint8_t XDATA k_bl_part;
 extern volatile uint8_t XDATA k_bl_rest;
 /* level of the edge made next: 1 = off */
 extern volatile __bit k_bl_to_off;
-/* the new duty has its pulses at the other level: the pin changes over before the first one */
-extern volatile __bit k_bl_flip;
 extern volatile __bit k_bl_in_pulse;
-/* the next run is one for bl_pwm_run(): a new duty, a short pulse, a change of level, 100 % */
+/* the next run is one for bl_pwm_run(): a new duty, a short pulse, 100 % */
 extern volatile __bit k_bl_slow;
-extern volatile __bit k_bl_new; /* main sets it, the handler takes it after a pulse */
+extern volatile __bit k_bl_new; /* main sets it last, the handler takes it at a period start */
 extern volatile __bit k_bl_run; /* the PWM runs; the handler clears it when it ends at 100 % */
 #endif
 

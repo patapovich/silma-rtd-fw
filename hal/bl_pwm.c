@@ -3,8 +3,9 @@
 /*
  * Software PWM on the backlight enable pin, the main-context half (spec/backlight.md,
  * spec/seq/bl_pwm.tsv). The handler is kernel/bl_pwm_run.c. Hand-over without masking interrupts: a
- * masked window would delay an edge. Main clears k_bl_new, writes the next duty, sets k_bl_new;
- * the handler reads the next duty only while k_bl_new is set.
+ * masked window would delay an edge. A double buffer: main clears k_bl_new, writes the next duty
+ * (the k_bl_next_ shadows), sets k_bl_new last; the handler reads the next duty only while k_bl_new
+ * is set, and only at a period start (BLD.EDGE, kernel/bl_pwm_run.c).
  */
 #include "chip_sfr.h"
 #include "chip_fields.h"
@@ -13,6 +14,8 @@
 #include "kernel/kshared.h"
 
 #define PERCENT 100u
+/* duty: the value is the level of bl_pwm_level, not a per cent (no per cent is 255) */
+#define BY_LEVEL 0xFFu
 
 volatile uint16_t XDATA k_bl_next_pulse;
 volatile uint16_t XDATA k_bl_next_period;
@@ -25,13 +28,13 @@ volatile uint8_t XDATA k_bl_made;
 volatile uint8_t XDATA k_bl_part;
 volatile uint8_t XDATA k_bl_rest;
 volatile __bit k_bl_to_off;
-volatile __bit k_bl_flip;
 volatile __bit k_bl_in_pulse;
 volatile __bit k_bl_slow;
 volatile __bit k_bl_new;
 volatile __bit k_bl_run;
 
-static uint8_t XDATA duty; /* per cent; 0 = no default loaded yet in this boot */
+static uint8_t XDATA duty;   /* per cent, or BY_LEVEL; 0 = no default loaded yet in this boot */
+static uint16_t XDATA level; /* bl_pwm_level() while duty is BY_LEVEL */
 static uint16_t XDATA freq;
 static uint8_t XDATA on_min;
 static uint8_t XDATA off_min;
@@ -63,20 +66,31 @@ static uint16_t limit_counts(uint8_t us)
 static void phases_set(void)
 {
 	uint16_t period = period_counts(freq);
-	uint16_t on = (uint16_t)(((uint32_t)period * duty + PERCENT / 2u) / PERCENT);
-	uint16_t limit = limit_counts(on_min);
-
 	/* hard limits until OF-BL-MINPULSE is measured (spec/backlight.md) */
-	if (on < limit)
-		on = limit;
-	limit = (uint16_t)(period - limit_counts(off_min));
-	if (on > limit)
-		on = limit;
+	uint16_t low = limit_counts(on_min);
+	uint16_t high = (uint16_t)(period - limit_counts(off_min));
+	uint16_t on;
+
+	if (duty == BY_LEVEL) {
+		on = (uint16_t)(low + ((uint32_t)(high - low) * level + BL_PWM_LEVEL_FULL / 2u) /
+					      BL_PWM_LEVEL_FULL);
+		k_bl_next_full = (level >= BL_PWM_LEVEL_FULL);
+	} else {
+		on = (uint16_t)(((uint32_t)period * duty + PERCENT / 2u) / PERCENT);
+		k_bl_next_full = (duty == PERCENT);
+	}
+	if (on < low)
+		on = low;
+	if (on > high)
+		on = high;
 	k_bl_next_period = period;
 	k_bl_next_dark = (on > (uint16_t)(period - on));
 	k_bl_next_pulse = k_bl_next_dark ? (uint16_t)(period - on) : on;
-	k_bl_next_full = (duty == PERCENT);
-	st_put8(ST_BL_DUTY, duty);
+	/* the per cent set, or the one of a level, rounded */
+	st_put8(ST_BL_DUTY,
+		duty != BY_LEVEL ? duty :
+		k_bl_next_full   ? (uint8_t)PERCENT :
+				   (uint8_t)(((uint32_t)on * PERCENT + period / 2u) / period));
 	st_put16(ST_BL_FREQ, freq);
 	st_put16(ST_BL_ON, k_bl_next_full ? period : on);
 	st_put8(ST_BL_ON_MIN, on_min);
@@ -103,6 +117,14 @@ void bl_pwm_set(uint8_t percent, bool lit)
 {
 	defaults();
 	duty = percent;
+	apply(lit);
+}
+
+void bl_pwm_level(uint16_t value, bool lit)
+{
+	defaults();
+	duty = BY_LEVEL;
+	level = value;
 	apply(lit);
 }
 
@@ -143,7 +165,6 @@ void bl_pwm_start(void)
 	k_bl_t.period = k_bl_next_period;
 	k_bl_dark = k_bl_next_dark;
 	k_bl_full = 0;
-	k_bl_flip = 0;
 	st_put16(ST_BL_LATE, 0u);
 	st_put16(ST_BL_LATE_MAX, 0u);
 	/* the pin is driven on: a whole ON phase first, as the pulse or before a dark one */

@@ -65,9 +65,17 @@ the brightness belongs in the bench rest image (silma_home, a release build).
 - Start value 100 % (spec/osd/menu.tsv): steady on, the light of an image without the PWM. It equals
   the PWM's own value after a boot, so the menu start makes no call; the first PWM edge comes with the first change
   below 100 %.
-- Map (until the perceptual curve of BLD.CURVE, BL-109): duty = brightness, 0 % gives the lowest duty (1 %, then the
-  ON limit: 13.6 % at 1815 Hz), not off. Values below 13.6 % and from 92.5 to 99 % give the same light at the default
-  limits; the band map of the curve stage removes those dead steps.
+- Map (BLD.CURVE, BL-187 part 1, 2026-12-18): the brightness is the CIE lightness L* and the light its
+  luminance Y = ((L* + 16) / 116)^3 (the straight part L* x 27 / 24389 below L* = 8), an effective gamma of about
+  2.4 at mid range (the perceptual curve "gamma ~2.2" of BL-187, as the standard lightness). Y is a level of the usable band (`bl_pwm_level()`, 1/32768 steps): ON time = shortest ON +
+  Y x (period - shortest OFF - shortest ON); 100 % = steady on. 0 % gives the shortest ON time (13.6 % at 1815 Hz), not
+  off. So no step falls into the dead bands under the ON limit or over the OFF limit (before: duty = brightness, values
+  below 13.6 % and from 92.5 to 99 % gave the same light, (private log,
+  NOTE-brightness-map.md)), and the dark end has the finest steps: at the defaults one step of 1 % is 3-5 counts (about
+  0.5 us) up to 11 %, 27 counts at 50 %, 68 counts at 90 %, 81 counts at 99 % (linear before: 40 counts every step,
+  none under 13.6 %); 50 % gives ON 1135 counts. From 99 to 100 % the light jumps by the OFF limit (92.5 % -> 100 %
+  duty at 1815 Hz) until OF-BL-MINPULSE lowers it. The debug command `C5 13` still sets a
+  raw duty in per cent.
 - DDC/CI VCP 0x10 and the settings store (M3, BLD.DDC) end at the same svc_bl_brightness().
 
 What the timers and priorities did before it:
@@ -125,7 +133,13 @@ only while the PWM runs:
 - The interrupt for the end comes 23 us early. The loop that waits for the count writes the pin in every pass, with the
   old level until the time is there: the pass that makes the edge runs from the code cache like the ones before it.
 - A pulse of up to 50 us is made in one handler run, start and end.
-- When the duty crosses 50 %, the pin stays one period at its new long level before the first new pulse.
+- Every period starts with its rising edge: a light pulse (ON, below 50 %) is the start of its period, a dark pulse
+  (OFF, above 50 %) its end. A new duty is a double buffer: main writes the next lengths and sets the pending flag last;
+  the handler takes them only at a period start (the start of a light pulse, the end of a dark one), so the running
+  period always ends on its old values. Crossing 50 % no phase is longer than a period: light to dark, the period
+  start is a bare rising edge and the dark pulse comes at its end; dark to light, the light pulse starts with the end
+  of the dark one and its end is counted from that exact time (BL-187 part 1, 2026-12-18; before: the pin stayed one
+  whole period at the new long level, a light or dark flash at every crossing).
 - The kernel writes the uptime into the boot record once a second. It masked interrupts for the whole copy, about 130 us,
   which would lengthen one pulse per second: a visible tick at a low duty. Now only the store of the uptime and the check
   byte is masked (`debug_slave.md`, boot record), in every image.

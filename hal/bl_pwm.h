@@ -48,11 +48,28 @@
  * times limit the values between.
  * @lit: the backlight is on now
  *
- * A running PWM takes the new duty at the start of its next period. With the backlight off the
- * value waits for bl_pwm_start().
+ * A running PWM takes the new duty at the start of its next period: the running one ends on its old
+ * values (BLD.EDGE). With the backlight off the value waits for bl_pwm_start().
  * Context: main context.
  */
 void bl_pwm_set(uint8_t percent, bool lit);
+
+/* bl_pwm_level(): steady on; every lower level is a point of the band below */
+/* 1/32768 steps: a band of up to 7308 counts (1000 Hz) times a level fits 32 bits */
+#define BL_PWM_LEVEL_FULL 0x8000u
+
+/**
+ * bl_pwm_level() - set the backlight as a level of the usable band (spec/backlight.md BLD.CURVE)
+ * @level: 0 = the shortest ON time, BL_PWM_LEVEL_FULL = steady on; the ON time is linear in the
+ * level between the shortest ON time and the period less the shortest OFF time, at the limits in
+ * force
+ * @lit: the backlight is on now
+ *
+ * The light is about linear in the ON time, so a level is a share of the light the PWM can make,
+ * and no step of the level falls into the dead bands under the ON limit or over the OFF limit.
+ * Takes effect as bl_pwm_set(). Context: main context.
+ */
+void bl_pwm_level(uint16_t level, bool lit);
 
 /**
  * bl_pwm_tune() - set the PWM frequency or the shortest ON and OFF times
