@@ -1,0 +1,6 @@
+main 48 B: _silma_main[+0 ljmp] > _k_run[+0 lcall] > _run_services[+3 lcall] > _dispatch[+0 banked] > _svc_keys_run[+0 lcall] > _tick[+0 lcall] > _act[+0 banked] > _svc_menu_key[+0 lcall] > _react[+2 lcall] > _values_put[+3 lcall] > _values_apply[+1 banked] > _svc_osd_bright[+0 lcall] > _osd_page_value[+2 lcall] > _edit_cells[+0 lcall] > _edit_rec[+5 banked] > _osd_tile_read[+1 pushes]
+isr_timer1 (vector 3) 22 B: _isr_timer1[+14 lcall] > _bl_pwm_run[+0 lcall] > _pulse_start[+0 lcall] > _bl_edge_now[+0 pushes]
+isr_exint1 (vector 2) 15 B: _isr_exint1[+13 pushes]
+isr_exint0 (vector 0) 10 B: _isr_exint0[+8 pushes]
+isr_timer2 (vector 5) 9 B: _isr_timer2[+7 pushes]
+isr_int2_wdt (vector 8) 4 B: _isr_int2_wdt[+0 ljmp] > _int2_crash[+0 lcall] > _hal_spin[+0 pushes]

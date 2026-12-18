@@ -1,0 +1,1 @@
+# gate_neverwrite: 1175 functions, 7911 register write sites, 57 indexed, 751 unresolved (none beside a never-write register), 14 hold-checked functions, 0 violations
