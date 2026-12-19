@@ -1,0 +1,2 @@
+# IRAM symbols: DSEG 88 B (21 named, 67 compiler temporaries), OSEG 23 B before overlay, 89 bits, ISEG 0 B; 14 B named by interrupt handlers
+# gate_memory: 0 over, 0 below margin; free B: IRAM 16 IDATA 24 main 5244 HICODE 14076 B1 1034 B2 2137 B3 135 B4 2593 B5 10274 B6 18209 XDATA 1238

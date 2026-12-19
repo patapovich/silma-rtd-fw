@@ -1,0 +1,18 @@
+WARN BANK1    31654 bytes is above 85 % of the bank 1 budget 32768
+WARN BANK2    30119 bytes is above 85 % of the bank 2 budget 32768
+WARN BANK3    32121 bytes is above 85 % of the bank 3 budget 32768
+WARN BANK4    29630 bytes is above 85 % of the bank 4 budget 32768
+INFO DATA     IRAM used up to 0x71 (limit 0x80); IDATA 0 bytes
+INFO XRAM     XSEG 0xE800 + 4491 bytes (limit 5376)
+INFO XABS     12 absolute XDATA objects, all in D700-DFFF
+INFO BLPWM    no backlight PWM in this image
+INFO LAB      LAB image pcb800869-debug-lab: 28 LAB symbols
+INFO BOOTMARK 0x7000-0x7001 reserved for 55 AA (written by the packer); relocatable code below it ends at 0x62E0
+INFO BANK1    0x18000-0x1FBA5, 31654 bytes (96.6 % of the bank 1 budget 32768, )
+INFO BANK2    0x28000-0x2F5A6, 30119 bytes (91.9 % of the bank 2 budget 32768, AUTO osd tile data bank 2026-12-14)
+INFO BANK3    0x38000-0x3FD78, 32121 bytes (98.0 % of the bank 3 budget 32768, auto-decisions.log 2026-12-14 08:57:36 AUTO osd bank 3)
+INFO BANK4    0x48000-0x4F3BD, 29630 bytes (90.4 % of the bank 4 budget 32768, AUTO osd bank 4 2026-12-14)
+INFO BANK5    0x58000-0x5D756, 22359 bytes (78.0 % of the bank 5 budget 28672, )
+INFO BANK6    0x68000-0x6B98F, 14736 bytes (45.0 % of the bank 6 budget 32768, )
+INFO CODE     area HICODE 0x8000-0xE796 (26519 bytes, above the marker sector)
+INFO CODE     image 0x0000-0xE796, 51727 bytes (84.9 % of M1 DEBUG budget 60928, 79.6 % of bank 0 limit 65024)
