@@ -94,6 +94,11 @@ board's profile and fails when it is missing. The tile file header records the F
   (rocker5: pool banks, buttons3: bank 2, buttons5: value-edit slots; rocker3 and buttons6 build). Until the
   layout uses the stream's own checks, a change that grows the text or the records is proven by a stream build
   (`tools/gen_osd_page.py --tiles`; to try another key set, set it in spec/keys/boards.tsv in a scratch copy).
+- The bench page since the Aspect row (osd3 m3-rows 2026-12-19): the long forms need 144 tiles (DP 153), the page holds 136,
+  so it uses its short forms: `Power`, and the hint "{up}{down} move press set hold back" [words kept]. A row
+  without a consumer (Colour, Power saving) loads the tiles of its shown choice only. Left over the headroom:
+  one-input 729 words (10 tiles), DP 80 (1 tile): the consumer of Colour (3 more choices, 12 tiles) needs
+  room first, e.g. choices loaded when they are shown.
 - Flash: every tile set the build ships (`osd_design.flash_sets`): the landscape set (0, and the chip-rotated 90 / 270
   when the portrait tiles are equal) and the portrait tiles not in it, each tile once (no turned set: the 180 page
   turns the upright tiles at upload), for every key set (a build ships the board's one; the worst counts). Raw `tiles x 72 x 3` bytes each in 24 x 36
@@ -232,7 +237,8 @@ The bench board PCB800869 has key set **rocker3** (a 2-way rocker with a centre 
 is the build's source, and `tools/osd_design.py` takes the default key set of a board from it): UP / DOWN move, the
 press opens a page or edits a number, cycles an enum (rule 7), held = back one page / close; an idle menu closes after
 `idle_close` (`../keys/timing.tsv`). Its hint lines: "{up}{down} choose   press select   hold press back" (list),
-"{up}{down} change   press done" (edit). The bench pins and mockups use rocker3.
+"{up}{down} change   press done" (edit); the bench page shows the
+short forms ("Memory" above). The bench pins and mockups use rocker3.
 
 The menu sees only logical events (MENU, UP, DOWN, LEFT, RIGHT, OK, BACK, POWER); each board names its key set in
 `../keys/boards.tsv` (`../keys/keysets.tsv`: rocker5, rocker3, buttons3, buttons5, buttons6). The menu states and the
@@ -260,7 +266,7 @@ form is used when the long one does not fit the card or the memory.
 ## Sliders
 
 Every number item (Brightness, Contrast, later volume, sharpness ...) shows a horizontal slider WITH its number; enum
-items (Colour, Input, Orientation, Power saving) keep text values.
+items (Colour, Input, Aspect, Orientation, Power saving) keep text values.
 
 - Track: dim (`track`), thickness 0.22 em made even, centred on the middle of the capital letters of the row. Fill:
   `fill` (the accent's lighter tint, 3:1 on the track) from the left end up to the value. No handle in the list

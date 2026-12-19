@@ -26,6 +26,7 @@ PNL_HOLD	cmd	0x11	2	DEBUG	panel	00 hold the panel off, 01 release
 PNL_RETRAIN	cmd	0x12	1	DEBUG	panel	retrain now
 PNL_BL_DUTY	cmd	0x13	2	DEBUG	panel	backlight duty in per cent (DEBUG images without LAB; the others refuse it)
 PNL_BL_FREQ	cmd	0x14	3	DEBUG	panel	backlight PWM frequency hi lo in Hz (same images as PNL_BL_DUTY)
+PNL_BL_SYNC	cmd	0x4D	2	DEBUG	panel	backlight PWM against the display frames m = BL_SYNC_OFF / BL_SYNC_MEASURE (the free-running PWM, its phase logged) / BL_SYNC_LOCK (a whole number of periods a frame, the phase held, logged); DEBUG images without LAB and DP, the others refuse it (spec/backlight.md BLD.SYNC)
 PNL_BL_PULSE	cmd	0x15	3	DEBUG	panel	shortest backlight ON and OFF time on off in us (same images as PNL_BL_DUTY)
 LAB_PARK	cmd	0x20	2	LAB	panel	LAB park / leave / go on
 LAB_AUX	cmd	0x21	2	LAB	panel	LAB AUX probe k
@@ -68,6 +69,9 @@ BL_DUTY_MIN	arg	1	-	DEBUG	-	PNL_BL_DUTY argument: lowest value taken; the shorte
 BL_DUTY_FULL	arg	100	-	DEBUG	-	PNL_BL_DUTY argument: steady on, no PWM (the value after every boot)
 BL_FREQ_MIN_HZ	arg	1000	-	DEBUG	-	PNL_BL_FREQ argument: lowest frequency taken
 BL_FREQ_MAX_HZ	arg	2400	-	DEBUG	-	PNL_BL_FREQ argument: highest frequency taken
+BL_SYNC_OFF	arg	0x00	-	DEBUG	-	PNL_BL_SYNC argument: free-running, no log (the state after every boot)
+BL_SYNC_MEASURE	arg	0x01	-	DEBUG	-	PNL_BL_SYNC argument: free-running, the phase logged
+BL_SYNC_LOCK	arg	0x02	-	DEBUG	-	PNL_BL_SYNC argument: locked to the display frames, the phase logged
 BL_PULSE_MIN_US	arg	20	-	DEBUG	-	PNL_BL_PULSE arguments: the floor of both times, never lower
 SWEEP_DISARM	arg	0x00	-	LAB	-	LAB_SWEEP_ARM argument: disarm and re-search
 SWEEP_ARM_MAX_S	arg	120	-	LAB	-	LAB_SWEEP_ARM: longest arm in seconds; the host heartbeat renews it

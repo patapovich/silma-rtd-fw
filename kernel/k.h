@@ -11,6 +11,17 @@
 #include "port/compiler.h"
 #include "lib/records.h" /* bool */
 
+/*
+ * the DEBUG lock of the backlight PWM to the display frames (C5 4D, spec/backlight.md "Frame lock")
+ * is in this image: needs the PWM; DP images have no XDATA for its log
+ */
+#if defined(SILMA_DEBUG) && SILMA_DEBUG && defined(SILMA_BL_PWM) && SILMA_BL_PWM && \
+	!(defined(SILMA_DP) && SILMA_DP)
+#define SILMA_BL_SYNC 1
+#else
+#define SILMA_BL_SYNC 0
+#endif
+
 /* kernel tick period (design:kernel: 1 ms tick; Timer2 reload of kernel/isr_timer2.c) */
 #define K_TICK_US 1000u
 
@@ -36,6 +47,7 @@
 #define EV_RUN     2u /* SVC_BOOT, SVC_LED: the board reached RUN */
 #define EV_DBG_CMD 2u /* SVC_DBG: a debug command from INT1 */
 #define EV_SAFE    3u /* SVC_LED: safe mode */
+#define EV_BL_SYNC 3u /* SVC_DBG: TMR_BL_SYNC, the next phase sample of the backlight PWM */
 #define EV_HOLDOFF 4u /* SVC_LED: DEBUG cold-boot hold-off */
 #define EV_STABLE  3u /* SVC_BOOT: 30 s in RUN */
 #define EV_PERIOD  2u /* SVC_STATUS: periodic work */
@@ -152,6 +164,9 @@ STATIC_ASSERT(EV_PNL_WAKE < EV_BITS, "an event bit number is above the pending m
 #define TMR_DDCCI       15u /* SVC_DDCCI: the slave poll period */
 #if defined(SILMA_LAB) && SILMA_LAB
 #define TMR_PNL_LAB 16u /* SVC_PANEL (event EV_CMD): the running LAB command (spec/edp/lab.md) */
+#define TMR_COUNT   17u
+#elif SILMA_BL_SYNC
+#define TMR_BL_SYNC 16u /* SVC_DBG (event EV_BL_SYNC): the display edge of a phase sample */
 #define TMR_COUNT   17u
 #else
 #define TMR_COUNT 16u

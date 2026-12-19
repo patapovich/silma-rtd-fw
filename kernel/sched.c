@@ -19,6 +19,8 @@ static const uint8_t CODE tmr_owner[TMR_COUNT] = {
 	SVC_HDMI, SVC_DISP, SVC_OSD, SVC_KEYS, SVC_OSD, SVC_SET, SVC_DDCCI
 #if SILMA_LAB
 	, SVC_PANEL
+#elif SILMA_BL_SYNC
+	, SVC_DBG
 #endif
 };
 
@@ -27,6 +29,8 @@ static const uint8_t CODE tmr_event[TMR_COUNT] = {
 	EV_TIMER, EV_TIMER, EV_TIMER, EV_TIMER, EV_OSD_FADE, EV_TIMER, EV_TIMER
 #if SILMA_LAB
 	, EV_CMD
+#elif SILMA_BL_SYNC
+	, EV_BL_SYNC
 #endif
 };
 

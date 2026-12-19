@@ -130,6 +130,22 @@ int main(void)
 		EXPECT(memcmp(r, full, sizeof(full)) == 0, "update %d: equal to the full seal", i);
 		EXPECT(rec_check(r) == r[BR_CHECK], "update %d: check byte", i);
 	}
+
+	/* the store of the count and the flags: three bytes, equal to the full copy */
+	for (i = 0; i < 256; i++) {
+		uint8_t work[REC_SIZE];
+
+		memcpy(work, r, sizeof(work));
+		work[BR_COUNT] = (uint8_t)(i * 7);
+		work[BR_FLAGS] = (uint8_t)i;
+		rec_seal(work);
+		REC_HEAD_STORE(r, work);
+		EXPECT(memcmp(r, work, sizeof(work)) == 0 && rec_check(r) == r[BR_CHECK],
+		       "head store %d", i);
+	}
+	r[BR_COUNT] = 0;
+	r[BR_FLAGS] = 0;
+	rec_seal(r);
 	EXPECT(boot(r, 0, id_b) == 0 && r[BR_CAUSE] == CAUSE_WARM, "accepted by the next boot");
 
 	return expect_summary("test_bootrec");

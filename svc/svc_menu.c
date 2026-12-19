@@ -17,6 +17,7 @@
 #include "kernel/k.h"
 #include "lib/key_event.h"
 #include "lib/osd_menu.h"
+#include "lib/policy_limits.h"
 #include "lib/records.h"
 #include "lib/settings_values.h"
 #include "svc/svc.h"
@@ -34,6 +35,21 @@ STATIC_ASSERT(BOARD_MENU_PAGES <= MENU_PAGES_MAX, "the board's pages fit lib/osd
  */
 #define STORE_OFF 0u
 #define STORE_ON  1u
+
+/*
+ * the aspect setting id (design:aspect; the store keeps the id) of each choice of the Aspect row,
+ * in the menu's choice order (spec/osd/menu.tsv)
+ */
+static const uint8_t CODE aspect_id[] = {
+	[MENU_VAL_ASPECT_FULL] = POLICY_ASPECT_FULL,
+	[MENU_VAL_ASPECT_KEEP] = POLICY_ASPECT_AUTO,
+	[MENU_VAL_ASPECT_ZOOM] = POLICY_ASPECT_ZOOM,
+	[MENU_VAL_ASPECT_1_1] = POLICY_ASPECT_NATIVE,
+	[MENU_VAL_ASPECT_INTEGER] = POLICY_ASPECT_INT,
+	[MENU_VAL_ASPECT_SQUARE] = POLICY_ASPECT_INT_SQUARE,
+};
+
+STATIC_ASSERT(sizeof(aspect_id) == POLICY_ASPECT_COUNT, "the menu offers every aspect setting");
 
 /*
  * a consumer with a row in this board's menu (a constant: tools/gen_keys.py names a consumer
@@ -100,13 +116,16 @@ static uint8_t store_row(uint8_t use)
 		return SV_SIGNAL_DELAY;
 	if (use == MENU_USE_PICTURE_EDIT)
 		return SV_PICTURE_EDIT;
+	if (use == MENU_USE_ASPECT)
+		return SV_ASPECT;
 	return SV_NONE;
 }
 
 /*
  * menu value @v of consumer @use as the store keeps it: the two-state rows keep 1 = on / compact
- * (spec/settings/values.tsv); Brightness (per cent), Orientation and the LED rows (the same choice
- * order in spec/osd/menu.tsv and spec/settings/values.tsv) keep the menu value itself
+ * (spec/settings/values.tsv), Aspect the setting id; Brightness (per cent), Orientation and the
+ * LED rows (the same choice order in spec/osd/menu.tsv and spec/settings/values.tsv) keep the menu
+ * value itself
  */
 static uint8_t to_store(uint8_t use, uint8_t v)
 {
@@ -116,18 +135,29 @@ static uint8_t to_store(uint8_t use, uint8_t v)
 		return v == MENU_VAL_SIGNAL_DELAY_ON ? STORE_ON : STORE_OFF;
 	if (use == MENU_USE_PICTURE_EDIT)
 		return v == MENU_VAL_PICTURE_EDIT_COMPACT ? STORE_ON : STORE_OFF;
+	if (use == MENU_USE_ASPECT)
+		return aspect_id[v]; /* v: a choice of the row (lib/osd_menu keeps it in range) */
 	return v;
 }
 
 /* store value @x of consumer @use as the menu shows it (the reverse of to_store()) */
 static uint8_t from_store(uint8_t use, uint8_t x)
 {
+	uint8_t v;
+
 	if (use == MENU_USE_SIGNAL_INFO)
 		return x == STORE_ON ? MENU_VAL_SIGNAL_INFO_ON : MENU_VAL_SIGNAL_INFO_OFF;
 	if (use == MENU_USE_SIGNAL_DELAY)
 		return x == STORE_ON ? MENU_VAL_SIGNAL_DELAY_ON : MENU_VAL_SIGNAL_DELAY_OFF;
 	if (use == MENU_USE_PICTURE_EDIT)
 		return x == STORE_ON ? MENU_VAL_PICTURE_EDIT_COMPACT : MENU_VAL_PICTURE_EDIT_FULL;
+	if (use == MENU_USE_ASPECT) {
+		/* the store range-checks the id, so one choice has it */
+		for (v = MENU_VAL_ASPECT_FULL; v < MENU_VAL_ASPECT_SQUARE; v++)
+			if (aspect_id[v] == x)
+				break;
+		return v;
+	}
 	return x;
 }
 
@@ -166,6 +196,9 @@ static uint8_t values_apply(uint8_t s)
 		} else {
 			svc_osd_card(false, false);
 		}
+	} else if (use == MENU_USE_ASPECT) {
+		/* a shown picture is planned again (black for the set-up), the menu stays up */
+		return svc_disp_aspect_set(aspect_id[v]);
 	} else if (MENU_HAS(MENU_USE_INPUT_SEL) && use == MENU_USE_INPUT_SEL) {
 		/*
 		 * DP builds: the choice index is the select code (svc/svc_input.c checks it), the

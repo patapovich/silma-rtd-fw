@@ -55,6 +55,21 @@ void rec_set_uptime(uint8_t XDATA *r, const uint8_t XDATA *t);
 	} while (0)
 
 /**
+ * REC_HEAD_STORE() - store the count, the flags and the check byte of a changed and sealed copy
+ * @dst: the record; expanded three times, an array or pointer without side effects
+ * @src: the sealed copy; as @dst
+ *
+ * A macro as REC_UPTIME_STORE(), for the same short window.
+ * Context: any; the kernel masks interrupts around it.
+ */
+#define REC_HEAD_STORE(dst, src)                   \
+	do {                                       \
+		(dst)[BR_COUNT] = (src)[BR_COUNT]; \
+		(dst)[BR_FLAGS] = (src)[BR_FLAGS]; \
+		(dst)[BR_CHECK] = (src)[BR_CHECK]; \
+	} while (0)
+
+/**
  * bootrec_decide() - boot decision on a copy of the boot record
  * @r: the 32-byte record copy (count, cause, flags, snapshot, uptimes, check byte updated)
  * @build_id: the 4 build-id bytes of this image

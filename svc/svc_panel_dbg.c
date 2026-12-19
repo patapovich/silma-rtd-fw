@@ -39,6 +39,9 @@ bool pnl_bl_pwm_cmd(uint8_t code)
 	case DBG_CMD_PNL_BL_PULSE:
 		bl_pwm_tune(0u, pnl.cmd_arg0, pnl.cmd_arg1, pnl.bl_lit);
 		return true;
+	case DBG_CMD_PNL_BL_SYNC:
+		svc_bl_sync(pnl.cmd_arg0);
+		return true;
 	default:
 		return false;
 	}

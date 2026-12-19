@@ -5,6 +5,7 @@
 #define SILMA_SVC_H
 
 #include "port/compiler.h"
+#include "kernel/k.h"          /* SILMA_BL_SYNC */
 #include "ip/core/core_test.h" /* CORE_TEST_IMAGE, core_test_run(): the svc_dbg_core() hooks */
 #include "lib/video_timing.h"  /* struct svc_in_timing */
 #include "lib/disp_plan.h"     /* struct svc_disp_stream */
@@ -64,8 +65,8 @@ void svc_bl_now(uint8_t pct) BANKED;
 /**
  * svc_bl_frame() - one step of the brightness ramp (BLD.RAMP)
  *
- * Called by svc_osd (EV_OSD_RAMP) in the pass after a display enable stop, or later when no frame
- * comes: the step follows the time since the last one.
+ * Called by svc_osd (EV_OSD_RAMP) in the pass after a display enable stop, or every 75 ms when no
+ * frame comes: the step follows the time since the last one.
  * Context: main context; BANKED: code bank 5.
  * Return: nonzero while more steps follow.
  */
@@ -74,6 +75,30 @@ uint8_t svc_bl_frame(void) BANKED;
 /* no PWM in the image: the value is kept, nothing ramps */
 #define svc_bl_now(pct) svc_bl_brightness(pct)
 #define svc_bl_frame()  0u
+#endif
+
+#if SILMA_BL_SYNC
+/**
+ * svc_bl_sync() - debug: the backlight PWM against the display frames (C5 4D, spec/backlight.md
+ * "Frame lock")
+ * @mode: DBG_BL_SYNC_OFF, _MEASURE (free-running, its phase logged) or _LOCK
+ *
+ * The log is svc_bl_sync_log (svc/svc_bl_sync_dbg.c), read by a RAM peek.
+ * Context: main context; BANKED: code bank 6.
+ */
+void svc_bl_sync(uint8_t mode) BANKED;
+
+/**
+ * svc_bl_sync_tick() - debug: the next phase sample, and the next period while locked
+ *
+ * EV_BL_SYNC of the debug service. Context: main context; BANKED: code bank 6.
+ */
+void svc_bl_sync_tick(void) BANKED;
+#else
+#define svc_bl_sync(mode) ((void)(mode))
+#define svc_bl_sync_tick() \
+	do {               \
+	} while (0)
 #endif
 
 /**
@@ -246,11 +271,11 @@ void svc_disp_run(uint8_t ev) BANKED;
 
 /**
  * svc_disp_aspect_set() - choose the aspect setting (design:aspect, spec/video/aspect.md)
- * @id: POLICY_ASPECT_* of lib/policy_limits.h (Full, Keep aspect, 1:1, Integer, Integer square)
+ * @id: POLICY_ASPECT_* of lib/policy_limits.h
  *
  * Stores the setting; a new value posts EV_DISP_ASPECT to the display service, which plans a held
- * picture again without a receiver re-lock. Called by the debug command C5 42 now, by the menu
- * and the settings store later. Context: main only.
+ * picture again without a receiver re-lock. Called by the menu, by the settings store at its load
+ * and by the debug command C5 42. Context: main only.
  *
  * Return: E_OK; E_ARG when @id is not a setting (the setting is unchanged).
  */

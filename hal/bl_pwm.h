@@ -12,6 +12,7 @@
 #include "port/compiler.h"
 #include "chip/chip.h"
 #include "hal/clk.h"
+#include "kernel/k.h" /* SILMA_BL_SYNC */
 
 /* the values after every boot */
 /* spec/backlight.md: free-running, so away from every multiple of the frame rates */
@@ -111,6 +112,48 @@ void bl_pwm_start(void);
  * Context: main context, before every backlight-off write (rule BLD.ORDER).
  */
 void bl_pwm_stop(void);
+
+#if SILMA_BL_SYNC
+/**
+ * bl_pwm_period() - debug: a period in counts in place of the frequency (C5 4D)
+ * @counts: period in BL_PWM_US() units, near the one of BL_PWM_FREQ_HZ (the caller's check);
+ * 0 = the frequency again
+ * @lit: the backlight is on now
+ *
+ * Takes effect as bl_pwm_set(), at the next period start. Context: main context.
+ */
+void bl_pwm_period(uint16_t counts, bool lit);
+
+/**
+ * bl_pwm_now() - debug: the time base of the PWM (Timer0)
+ *
+ * Context: main context. Return: the count; it stands while the PWM does not run.
+ */
+uint16_t bl_pwm_now(void);
+
+/**
+ * bl_pwm_starts_clear() - debug: clear the record of late pulse starts (kernel/kshared.h)
+ *
+ * Context: main context.
+ */
+void bl_pwm_starts_clear(void);
+
+/**
+ * bl_pwm_count() - debug: the periods of the PWM since the boot, wraps (status byte 0x3C)
+ *
+ * Context: main context. Return: the count.
+ */
+uint16_t bl_pwm_count(void);
+
+/**
+ * bl_pwm_phase() - debug: where in its period the PWM was
+ * @at: a time of bl_pwm_now(), at most a few periods old
+ *
+ * Context: main context. Return: counts from a rising edge of the light to @at, below the period;
+ * BL_PWM_QUIET_ALL while the PWM does not run.
+ */
+uint16_t bl_pwm_phase(uint16_t at);
+#endif
 
 /* bl_pwm_quiet() without a running PWM: no edge to keep away from */
 #define BL_PWM_QUIET_ALL 0xFFFFu

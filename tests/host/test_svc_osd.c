@@ -591,7 +591,7 @@ static void edit_played(uint8_t row, uint8_t mode, uint16_t want_row, uint16_t w
  */
 static void test_compact(void)
 {
-	static const uint8_t rows[] = { 1u, 2u, OSD_PG_ROW_PICTURE_COLOUR };
+	static const uint8_t rows[] = { 1u, 2u, OSD_PG_ROW_PICTURE_ASPECT };
 	uint8_t quick = OSD_PG_QUICK_WITH_MENU == 0u ? OSD_PG_PLACE_QUICK : 2u;
 	uint8_t i;
 
@@ -2071,6 +2071,9 @@ static void test_park(void)
 	fade_all();
 }
 
+/* a ramp without display frames: the ms from step to step (OSD_RAMP_HOLD_MS of svc_osd.c) */
+#define RAMP_HOLD_MS 75u
+
 /*
  * a brightness ramp (spec/backlight.md BLD.RAMP) takes one step per display frame, after its edge:
  * alone (no OSD), during a fade, over a key that ends the fade, over a cursor move, without
@@ -2081,6 +2084,7 @@ static void test_ramp(void)
 {
 	static const uint16_t no_edge[] = { 1u };
 	static const uint16_t edge[] = { 0u };
+	uint16_t t;
 	uint8_t i;
 
 	/* no page built: the search, then a step at each frame edge */
@@ -2175,15 +2179,49 @@ static void test_ramp(void)
 	EXPECT_EQ(ramp_steps, 1u);
 	bl_lit = true;
 
-	/* no display frames: a step after every wait, the ramp ends by its time */
+	/* a wait that ends before the edge: no step, the next window has the edge and the step */
 	start();
+	ramp_post(4u);
+	fade_steps(1u);
+	EXPECT_EQ(ramp_steps, 1u);
 	fake_script("scaler_den_stop_wait", no_edge, 1u);
-	ramp_post(3u);
 	fade_steps(1u);
 	EXPECT_EQ(ramp_steps, 1u);
 	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u);
-	fade_steps(5u);
-	EXPECT_EQ(ramp_steps, 3u);
+	fake_script("scaler_den_stop_wait", edge, 1u);
+	fade_steps(1u);
+	EXPECT_EQ(ramp_steps, 2u);
+
+	/* 30 Hz, the first edge missed whole: no step before the second one, 60 ms after the start
+	 */
+	start();
+	fake_script("scaler_den_stop_wait", no_edge, 1u);
+	t = fake_now;
+	ramp_post(3u);
+	while ((uint16_t)(fake_now - t) < 60u)
+		fade_steps(1u);
+	EXPECT_EQ(ramp_steps, 0u);
+	fake_script("scaler_den_stop_wait", edge, 1u);
+	fade_steps(1u);
+	EXPECT_EQ(ramp_steps, 1u);
+
+	/* no display frames: a step every RAMP_HOLD_MS, the ramp ends by its time */
+	start();
+	fake_script("scaler_den_stop_wait", no_edge, 1u);
+	t = fake_now;
+	ramp_post(3u);
+	for (i = 1u; i <= 3u; i++) {
+		while (ramp_steps < i && (uint16_t)(fake_now - t) < 2u * RAMP_HOLD_MS) {
+			EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u);
+			fade_steps(1u);
+		}
+		EXPECT_EQ(ramp_steps, i);
+		EXPECT((uint16_t)(fake_now - t) >= RAMP_HOLD_MS &&
+			       (uint16_t)(fake_now - t) < RAMP_HOLD_MS + 2u * OSD_FADE_EDGE_WAIT_MS,
+		       "step %u after %u ms", i, (uint16_t)(fake_now - t));
+		t = fake_now;
+	}
+	EXPECT_EQ(ramp_left, 0u);
 	fake_script("scaler_den_stop_wait", edge, 1u);
 	memset(&svc_in, 0, sizeof(svc_in));
 }

@@ -17,9 +17,9 @@
 #define BOARD_MENU_PAGE_PICTURE 0u
 #define BOARD_MENU_PAGES        1u
 /* value slots of the number and enum rows */
-#define BOARD_MENU_SLOTS 11u
+#define BOARD_MENU_SLOTS 12u
 /* value slot of the setting "Picture edit" (choice 0 = Compact; osd_menu_set_compact()) */
-#define BOARD_MENU_COMPACT_SLOT 10u
+#define BOARD_MENU_COMPACT_SLOT 11u
 /* the menu row the quick card shows (spec/keys/README.md "Quick adjust") */
 #define BOARD_MENU_QUICK_PAGE 0u
 #define BOARD_MENU_QUICK_ROW  0u
@@ -27,21 +27,28 @@
 #define BOARD_MENU_NO_OSD 0xFFu
 /* consumers of spec/menu/consumers.tsv (board_menu_use) */
 #define MENU_USE_NONE         0u
-#define MENU_USE_BRIGHTNESS   1u
-#define MENU_USE_INPUT_SEL    2u
-#define MENU_USE_LED_ACTIVE   3u
-#define MENU_USE_LED_SAVE     4u
-#define MENU_USE_ORIENTATION  5u
-#define MENU_USE_PICTURE_EDIT 6u
-#define MENU_USE_SIGNAL_DELAY 7u
-#define MENU_USE_SIGNAL_INFO  8u
-#define MENU_USES             9u
+#define MENU_USE_ASPECT       1u
+#define MENU_USE_BRIGHTNESS   2u
+#define MENU_USE_INPUT_SEL    3u
+#define MENU_USE_LED_ACTIVE   4u
+#define MENU_USE_LED_SAVE     5u
+#define MENU_USE_ORIENTATION  6u
+#define MENU_USE_PICTURE_EDIT 7u
+#define MENU_USE_SIGNAL_DELAY 8u
+#define MENU_USE_SIGNAL_INFO  9u
+#define MENU_USES             10u
 /* a consumer with no enabled row in this menu: never in board_menu_use */
 #define MENU_USE_ABSENT 0xFFu
 /* the choice indexes of the enum rows with a consumer (menu.tsv order) */
 #define MENU_VAL_INPUT_SEL_AUTO       0u
 #define MENU_VAL_INPUT_SEL_HDMI       1u
 #define MENU_VAL_INPUT_SEL_USB_C      2u
+#define MENU_VAL_ASPECT_FULL          0u
+#define MENU_VAL_ASPECT_KEEP          1u
+#define MENU_VAL_ASPECT_ZOOM          2u
+#define MENU_VAL_ASPECT_1_1           3u
+#define MENU_VAL_ASPECT_INTEGER       4u
+#define MENU_VAL_ASPECT_SQUARE        5u
 #define MENU_VAL_ORIENTATION_0        0u
 #define MENU_VAL_ORIENTATION_90       1u
 #define MENU_VAL_ORIENTATION_180      2u

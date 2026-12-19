@@ -85,6 +85,13 @@
 /* DEBUG: backlight PWM frequency hi lo in Hz (same images as PNL_BL_DUTY) */
 #define DBG_CMD_PNL_BL_FREQ       0x14u
 #define DBG_CMD_PNL_BL_FREQ_NARGS 3u
+/*
+ * DEBUG: backlight PWM against the display frames m = BL_SYNC_OFF / BL_SYNC_MEASURE (the free-
+ * running PWM, its phase logged) / BL_SYNC_LOCK (a whole number of periods a frame, the phase held,
+ * logged); DEBUG images without LAB and DP, the others refuse it (spec/backlight.md BLD.SYNC)
+ */
+#define DBG_CMD_PNL_BL_SYNC       0x4Du
+#define DBG_CMD_PNL_BL_SYNC_NARGS 2u
 /* DEBUG: shortest backlight ON and OFF time on off in us (same images as PNL_BL_DUTY) */
 #define DBG_CMD_PNL_BL_PULSE       0x15u
 #define DBG_CMD_PNL_BL_PULSE_NARGS 3u
@@ -257,6 +264,12 @@
 #define DBG_BL_FREQ_MIN_HZ 1000u
 /* DEBUG: PNL_BL_FREQ argument: highest frequency taken */
 #define DBG_BL_FREQ_MAX_HZ 2400u
+/* DEBUG: PNL_BL_SYNC argument: free-running, no log (the state after every boot) */
+#define DBG_BL_SYNC_OFF 0x00u
+/* DEBUG: PNL_BL_SYNC argument: free-running, the phase logged */
+#define DBG_BL_SYNC_MEASURE 0x01u
+/* DEBUG: PNL_BL_SYNC argument: locked to the display frames, the phase logged */
+#define DBG_BL_SYNC_LOCK 0x02u
 /* DEBUG: PNL_BL_PULSE arguments: the floor of both times, never lower */
 #define DBG_BL_PULSE_MIN_US 20u
 /* LAB: LAB_SWEEP_ARM argument: disarm and re-search */
@@ -583,7 +596,7 @@
 	((c) == DBG_CMD_PNL_BG || (c) == DBG_CMD_PNL_HOLD || (c) == DBG_CMD_PNL_RETRAIN ||   \
 	 (c) == DBG_CMD_PNL_BL_DUTY || (c) == DBG_CMD_PNL_BL_FREQ ||                         \
 	 (c) == DBG_CMD_PNL_BL_PULSE || (c) == DBG_CMD_LAB_PARK || (c) == DBG_CMD_LAB_AUX || \
-	 (c) == DBG_CMD_LAB_CMU || (c) == DBG_CMD_LAB_WRITE)
+	 (c) == DBG_CMD_LAB_CMU || (c) == DBG_CMD_LAB_WRITE || (c) == DBG_CMD_PNL_BL_SYNC)
 
 /* c is a command the INT1 handler posts to the hdmi service (column svc) */
 #define DBG_CMD_TO_HDMI(c)                                                                      \

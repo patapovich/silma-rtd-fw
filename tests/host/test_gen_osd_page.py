@@ -310,14 +310,17 @@ def play_list(stream, at, image, wins):
 
 def test_select_table():
     # BL-185 item 3: the select table of every program read as the player reads it. Every item the menu can select
-    # has a record; a cursor move from the built row B to row R (B.off, R.on, then the value records of both rows
-    # redrawn at their menu value in their look: alt while the row's selection differs from the built one) gives the
+    # (not disabled, with a consumer: tools/gen_keys.py fw_pages) has a record and no other row has one; a cursor
+    # move from the built row B to row R (B.off, R.on, then the value records of both rows redrawn at their menu value in their look: alt while the row's selection differs from the built one) gives the
     # SRAM image and the pill window of a fresh layout with R selected, every value of R's records drawn in that
     # look gives the fresh image at that value, and the move back to B gives the built page again
     data, (stream, progs, db, npool) = stream_of()
     W = P.WORD_BYTES
     menu = D.load_menu(data['menu_path'], 'picture', D.RELEASE_VERSION)
-    want_rows = [n for n, r in enumerate(menu) if r['kind'] == 'item' and r['state'] != 'disabled']
+    rows = D.read_table(os.path.join(ROOT, 'spec', 'menu', 'consumers.tsv'))
+    none = {r['label'] for r in rows if r['page'] == 'picture' and r['consumer'] == '-'}
+    assert {'Colour', 'Power saving'} <= none and 'Aspect' not in none, none
+    want_rows = [n for n, r in enumerate(menu) if r['kind'] == 'item' and r['state'] != 'disabled' and r['label'] not in none]
     panel = P.board_profile(data)
     nglyph = P.GLYPH_COUNT
     seen = 0
@@ -560,7 +563,8 @@ def test_card_compact():
     W = P.WORD_BYTES
     picture = [n for n, r in enumerate(D.load_menu(data['menu_path'], 'picture', D.RELEASE_VERSION))
                if r.get('picture') == 'yes']
-    assert picture == [1, 2, 4], picture
+    picture.remove(4)  # Colour: one choice, no value record, so no card
+    assert picture == [1, 2, 5], picture
     seen = {}
     for pi, prog in enumerate(progs):
         comp = [e for e in prog['edits'] if e['row'] & P.COMPACT_ROW]
@@ -788,12 +792,12 @@ def check_enum_table(data, stream, progs, db):
             # m4-23: a label choice record (gen_osd_page label_records: the label's forms, no dash, label_scene)
             lab = en.get('label_form', False)
             dash = not lab and (prog['page'], en['label']) not in P.enum_settings_of(data)
-            assert en['choices'][f['menu']] in ('H+ V+', 'not read yet', 'Warm', 'HDMI', 'Auto', '0°'), pi
+            assert en['choices'][f['menu']] in ('H+ V+', 'not read yet', 'Keep', 'HDMI', 'Auto', '0°'), pi
             assert (en['choices'][-1] is None) == dash, pi
             if lab:
                 assert en['choices'] == ['HDMI', 'USB-C'], (pi, en['choices'])
             elif not dash:
-                assert n == {'Colour': 4, 'Orientation': 4,
+                assert n == {'Aspect': 6, 'Orientation': 4,
                              'Input': 3 if prog['page'] == 'picture' else 2}[en['label']] and \
                     None not in en['choices'], (pi, en['choices'])
             words = [stream[f['words'] + 2 * k] << 8 | stream[f['words'] + 2 * k + 1] for k in range(f['cells'])]

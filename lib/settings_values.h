@@ -60,9 +60,14 @@
  * 2026-12-17 (the board's direction is the default Normal: no mirror / reversed word for it)
  */
 #define SV_ROCKER 17u
+/*
+ * (default = aspect_default: Keep aspect, the picture of every image before the row); (the
+ * modes themselves, spec/video/aspect.md)
+ */
+#define SV_ASPECT 18u
 
 /* values in the store and the record (index 0 .. SV_COUNT - 1) */
-#define SV_COUNT 18u
+#define SV_COUNT 19u
 
 extern const uint8_t CODE sv_min[SV_COUNT];
 extern const uint8_t CODE sv_max[SV_COUNT];

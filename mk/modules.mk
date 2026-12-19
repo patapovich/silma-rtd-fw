@@ -466,6 +466,8 @@ CSRCS := \
 	ip/dbgslave/dbgslave_dbg.c \
 	kernel/wdt_dbg.c \
 	lib/rate_window.c \
+	svc/svc_bl_sync_dbg.c \
+	ip/scaler/scaler_edge_dbg.c \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
@@ -663,6 +665,8 @@ BANK5_SRCS := \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c
 BANK6_SRCS := \
+	svc/svc_bl_sync_dbg.c \
+	ip/scaler/scaler_edge_dbg.c \
 	svc/svc_osd_live.c \
 	ip/hdmi_rx/clkdet.c \
 	ip/dpll/dpll_fit.c \
@@ -716,6 +720,8 @@ CSRCS := \
 	ip/dbgslave/dbgslave_dbg.c \
 	kernel/wdt_dbg.c \
 	lib/rate_window.c \
+	svc/svc_bl_sync_dbg.c \
+	ip/scaler/scaler_edge_dbg.c \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
@@ -912,6 +918,8 @@ BANK5_SRCS := \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c
 BANK6_SRCS := \
+	svc/svc_bl_sync_dbg.c \
+	ip/scaler/scaler_edge_dbg.c \
 	svc/svc_osd_live.c \
 	ip/hdmi_rx/clkdet.c \
 	ip/dpll/dpll_fit.c \

@@ -60,7 +60,8 @@ void svc_dbg_boot_holdoff(void)
 
 /**
  * svc_dbg_run() - run a debug command the INT1 handler queued, or end a slave pause
- * @ev: EV_DBG_CMD (a command in k_dbg_req / k_dbg_arg) or EV_TIMER (end of the C5 05 pause)
+ * @ev: EV_DBG_CMD (a command in k_dbg_req / k_dbg_arg), EV_TIMER (end of the C5 05 pause) or
+ * EV_BL_SYNC (a phase sample of the backlight PWM)
  *
  * Context: main context (kernel/sched.c), DEBUG builds.
  */
@@ -169,5 +170,7 @@ void svc_dbg_run(uint8_t ev)
 		}
 	} else if (ev == EV_TIMER) { /* end of the pause: connect, the address last (rule R4) */
 		dbgslave_connect();  /* connect 1-5 */
+	} else if (ev == EV_BL_SYNC) {
+		svc_bl_sync_tick();
 	}
 }

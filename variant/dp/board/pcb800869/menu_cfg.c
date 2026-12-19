@@ -36,14 +36,21 @@ static const struct menu_row CODE mr_picture[] = {
 	/* Colour */
 	{ .kind = MENU_ROW_ENUM,
 	  .slot = 3u,
-	  .max = 3u,
+	  .max = 0u,
 	  .step = 1u,
 	  .disabled = true,
 	  .pic_item = true },
+	/* Aspect */
+	{ .kind = MENU_ROW_ENUM,
+	  .slot = 4u,
+	  .max = 5u,
+	  .step = 1u,
+	  .disabled = false,
+	  .pic_item = true },
 	/* Orientation */
-	{ .kind = MENU_ROW_ENUM, .slot = 4u, .max = 3u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 5u, .max = 3u, .step = 1u, .disabled = false },
 	/* Power saving */
-	{ .kind = MENU_ROW_ENUM, .slot = 5u, .max = 1u, .step = 1u, .disabled = true },
+	{ .kind = MENU_ROW_ENUM, .slot = 6u, .max = 0u, .step = 1u, .disabled = true },
 };
 
 const struct menu_page CODE board_menu_pages[] = {
@@ -62,7 +69,8 @@ const uint8_t CODE board_menu_init[] = {
 	100u, /* picture/Brightness */
 	50u,  /* picture/Contrast */
 	0u,   /* picture/Input */
-	1u,   /* picture/Colour */
+	0u,   /* picture/Colour */
+	1u,   /* picture/Aspect */
 	0u,   /* picture/Orientation */
 	0u,   /* picture/Power saving */
 	0u,   /* led/Active */
@@ -77,6 +85,7 @@ const uint8_t CODE board_menu_use[] = {
 	MENU_USE_NONE,         /* picture/Contrast */
 	MENU_USE_INPUT_SEL,    /* picture/Input */
 	MENU_USE_NONE,         /* picture/Colour */
+	MENU_USE_ASPECT,       /* picture/Aspect */
 	MENU_USE_ORIENTATION,  /* picture/Orientation */
 	MENU_USE_NONE,         /* picture/Power saving */
 	MENU_USE_LED_ACTIVE,   /* led/Active */

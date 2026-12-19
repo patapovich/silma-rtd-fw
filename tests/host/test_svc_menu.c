@@ -43,8 +43,9 @@ static uint8_t orient_ret = E_OK;
 static uint8_t orient_refuse; /* bit o: svc_osd_orient(o) refuses (a release build: 90 / 270) */
 static int card_on = -1, card_dly = -1;
 static uint8_t led_act = 0xFFu, led_ps = 0xFFu;
-static unsigned int keys_seen; /* svc_osd_key() calls */
-static bool quick_refuse;      /* svc_osd_quick_show() refuses (the signal card is up) */
+static uint8_t aspect_set = 0xFFu; /* last svc_disp_aspect_set() id; 0xFF = never called */
+static unsigned int keys_seen;     /* svc_osd_key() calls */
+static bool quick_refuse;          /* svc_osd_quick_show() refuses (the signal card is up) */
 
 void k_post(uint8_t svc, uint8_t ev)
 {
@@ -144,6 +145,15 @@ void svc_led_values(uint8_t act, uint8_t ps)
 {
 	led_act = act;
 	led_ps = ps;
+}
+
+/* stub display service (svc/svc_disp.c): the last aspect setting id */
+uint8_t svc_disp_aspect_set(uint8_t id)
+{
+	if (id >= POLICY_ASPECT_COUNT)
+		return E_ARG;
+	aspect_set = id;
+	return E_OK;
 }
 
 /* stub settings store (svc/svc_set.c): live values, the last put */
@@ -419,6 +429,10 @@ static void test_consumers(void)
 			break;
 		case MENU_USE_SIGNAL_DELAY:
 			break; /* with Signal info Off the delay is off as well (checked below) */
+		case MENU_USE_ASPECT:
+			/* choice 1 = Keep */
+			EXPECT(aspect_set == POLICY_ASPECT_AUTO, "aspect %u", aspect_set);
+			break;
 		case MENU_USE_INPUT_SEL:
 			/* choice 1 = HDMI: the select code itself */
 			EXPECT(input_asked == 1u, "%s", "input select");
@@ -490,6 +504,41 @@ static void key_put(uint8_t s, uint8_t v)
 	put_id = 0xFFu;
 	(void)osd_menu_set_value(s, v);
 	(void)values_put(s);
+}
+
+static void test_aspect(void)
+{
+	/* the menu's order Full | Keep | Zoom | 1:1 | Integer | Square -> spec/video/aspect.md ids
+	 */
+	static const uint8_t want[] = { 0u, 1u, 5u, 2u, 3u, 4u };
+	uint8_t s = slot_of(MENU_USE_ASPECT);
+	uint8_t v;
+
+	EXPECT(s < BOARD_MENU_SLOTS, "%s", "every menu has the Aspect row");
+	EXPECT(sv_max[SV_ASPECT] == POLICY_ASPECT_COUNT - 1u, "the store takes every id: %u",
+	       sv_max[SV_ASPECT]);
+	EXPECT(sv_default[SV_ASPECT] == POLICY_ASPECT_DEFAULT, "store default %u",
+	       sv_default[SV_ASPECT]);
+	EXPECT(aspect_id[board_menu_init[s]] == POLICY_ASPECT_DEFAULT, "menu start %u",
+	       board_menu_init[s]);
+	for (v = 0u; v < ARRAY_LEN(want); v++) {
+		aspect_set = 0xFFu;
+		key_put(s, v);
+		EXPECT(aspect_set == want[v], "choice %u to the display: %u", v, aspect_set);
+		EXPECT(put_id == SV_ASPECT && put_v == want[v], "choice %u to the store: %u", v,
+		       put_v);
+	}
+	/* from the store: the choice that shows the id, the display told, nothing put back */
+	store_puts = 0u;
+	for (v = 0u; v < ARRAY_LEN(want); v++) {
+		aspect_set = 0xFFu;
+		store[SV_ASPECT] = want[v];
+		svc_menu_values();
+		EXPECT(osd_menu_value(s) == v && aspect_set == want[v], "id %u: choice %u, set %u",
+		       want[v], osd_menu_value(s), aspect_set);
+	}
+	EXPECT(store_puts == 0u, "%s", "a loaded aspect never goes back to the store");
+	key_put(s, MENU_VAL_ASPECT_KEEP);
 }
 
 static void test_store_keys(void)
@@ -646,9 +695,10 @@ static void test_store_before_start(void)
 
 /*
  * (Orientation did nothing on the release image): OK on EVERY enabled row of the
- * firmware menu does something the user sees: a value row enters its edit state in the OSD, an
- * enum row takes its next choice, and every press of a full cycle changes the value; a choice its
- * consumer refuses is skipped (a release build: Orientation 90 / 270), never a silent press
+ * firmware menu does something the user sees: a value row and a picture enum enter their edit state
+ * in the OSD (spec/keys/README.md "Compact edit"), another enum row takes its next choice, and
+ * every press of a full cycle changes the value; a choice its consumer refuses is skipped (a
+ * release build: Orientation 90 / 270), never a silent press
  */
 #define TEST_ROWS 32u /* rows of one page this test keeps track of */
 
@@ -677,7 +727,7 @@ static void test_every_row(void)
 		rows++;
 		d = &board_menu_pages[osd_menu_page()].rows[r];
 		EXPECT(!d->disabled, "row %u: the cursor stops on enabled rows only", r);
-		if (d->kind == MENU_ROW_ENUM) {
+		if (d->kind == MENU_ROW_ENUM && !d->pic_item) {
 			for (i = 0u; i <= d->max; i++) {
 				v = osd_menu_value(d->slot);
 				sample(KEV_OK);
@@ -740,6 +790,24 @@ static void test_every_row(void)
 				       edit_mode_osd != SVC_OSD_EDIT_OFF,
 			       "row %u: OK opens the edit state in the OSD (state %u, mode %u)", r,
 			       osd_menu_state(), edit_mode_osd);
+			/*
+			 * a picture enum (Aspect) on its compact card: UP steps through every
+			 * choice, each one at the display and on the card's row
+			 */
+			for (i = 0u; d->kind == MENU_ROW_ENUM && i <= d->max; i++) {
+				v = osd_menu_value(d->slot);
+				aspect_set = 0xFFu;
+				sample(KEV_UP);
+				idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+				EXPECT(osd_menu_value(d->slot) != v &&
+					       osd_val[osd_row(r)] == osd_menu_value(d->slot),
+				       "row %u: UP %u changes the choice shown (%u)", r, i,
+				       osd_menu_value(d->slot));
+				EXPECT(edit_mode_osd == SVC_OSD_EDIT_COMPACT &&
+					       board_menu_use[d->slot] == MENU_USE_ASPECT &&
+					       aspect_set == aspect_id[osd_menu_value(d->slot)],
+				       "row %u: aspect %u on the compact card", r, aspect_set);
+			}
 			sample(KEV_BACK);
 			idle(3u * KEY_DEBOUNCE_PERIOD_MS);
 			EXPECT(osd_menu_state() == MENU_ST_LIST &&
@@ -776,6 +844,7 @@ int main(void)
 	test_consumers();
 	test_input_sync();
 	test_store_keys();
+	test_aspect();
 	test_store_values();
 	test_store_before_start();
 	return expect_summary("test_svc_menu");

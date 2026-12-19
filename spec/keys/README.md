@@ -99,7 +99,7 @@ keys are the same on every board, and LEFT / RIGHT stay free). The quick row is 
 
 ## Compact edit (USER Amendment 15, lib/osd_menu `MENU_CH_COMPACT`)
 
-An item that changes the picture (`picture` = yes in `../osd/menu.tsv`: Brightness, Contrast, Colour; later sharpness,
+An item that changes the picture (`picture` = yes in `../osd/menu.tsv`: Brightness, Contrast, Colour, Aspect; later sharpness,
 gamma ...) is edited on the compact card while the setting "Picture edit" (OSD page, `Compact` | `Full`, default
 Compact; `osd_menu_set_compact()` names its value slot) is Compact: the edit state starts as above and the change
 record carries `MENU_CH_COMPACT` with `osd_menu_compact()` true; the caller shows the selected row alone (label + slider +
@@ -165,7 +165,8 @@ The bench board has a 2-way rocker with a centre press (USER, hand-held board): 
 | any open state, no key for `idle_close` | | | the menu closes |
 
 Hint lines (`hints.tsv`): list "{up}{down} choose   press select   hold press back", edit "{up}{down} change   press
-done".
+done"; the bench page shows the short forms "{up}{down} move  press set  hold back" and "{up}{down} change  press done"
+(../osd/STYLE.md "Memory").
 
 ## Menu in the firmware (svc/svc_menu.c)
 
@@ -191,13 +192,14 @@ come in (`../settings/README.md` "The menu and the store"): a key change goes to
 one hook, and the store's load or a DDC/CI change comes back through `svc_menu_values()`.
 
 **Only what the OSD can draw**: the OSD page stream holds pre-built page programs (info,
-picture, quick card, details, signal card, system); each page shows its selection pill on its `selected` row of
-`menu.tsv` only (no select records yet), and edit records exist for that row only. `tools/gen_keys.py fw_pages` keeps
+picture, quick card, details, signal card, system); the picture page has select records (../osd/README.md "Select
+records") for every row with a consumer and compact records for its picture values. `tools/gen_keys.py fw_pages` keeps
 in the firmware table only the pages that have a page program and, on them, only the rows the OSD can show selected
 (and that have a consumer); without a page program for the list of pages (page 0) the firmware menu is the first
-drawable page with a selectable row alone. Today that is the picture page with Brightness: PRESS opens it, PRESS edits
-Brightness on the compact card, UP / DOWN change it, PRESS or a held PRESS leave the edit, a held PRESS closes, 15 s
-idle closes. Every other value has its consumer wired and host-tested, and becomes reachable by data alone once the
+drawable page with a selectable row alone. Today (osd3 m3-rows) that is the picture page with Brightness, Aspect and
+Orientation (DP builds: Input too): PRESS opens it, PRESS edits Brightness and Aspect on the compact card, UP / DOWN
+change them, PRESS or a held PRESS leave the edit, PRESS on Orientation takes the next choice, a held PRESS closes,
+15 s idle closes. Every other value has its consumer wired and host-tested, and becomes reachable by data alone once the
 stream has a page program for the list of pages, the LED and OSD pages and select records (the pill and the value
 cells in the selected look per row; open item OSD-MENU-DRAW).
 

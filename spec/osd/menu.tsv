@@ -12,9 +12,10 @@ picture	title	Picture									settings page
 picture	item	Brightness		100	number	3	%		selected	yes	backlight PWM; start 100 = steady on, the light of an image without the PWM (spec/backlight.md "Release slice")
 picture	item	Contrast		50	number	3	%		normal	yes
 picture	item	Input		HDMI	enum			HDMI	disabled		one input on this board; DP builds: Auto|HDMI|USB-C, start Auto, normal, consumer input_sel (README.md "Input rows in DP builds")
-picture	item	Colour		Warm	enum			Neutral|Warm|Cool|sRGB	normal	yes
+picture	item	Colour		Warm	enum			Warm	normal	yes	only the shown choice until the row has a consumer (spec/menu/consumers.tsv `-`: no key changes it, and the tiles of the other three would take OSD memory the Aspect row needs); then Neutral|Warm|Cool|sRGB, the order of spec/settings/values.tsv colour
+picture	item	Aspect		Keep	enum			Full|Keep|Zoom|1:1|Integer|Square	normal	yes	picture size (design:aspect, spec/video/aspect.md); the choice order is the menu's, svc/svc_menu.c maps it to the ids of policy_limits.tsv aspect_*; default Keep = aspect_default; Square = Integer square
 picture	item	Orientation		0°	enum			0°|90°|180°|270°	normal		panel orientation; landscape, portrait left, landscape flipped, portrait right
-picture	item	Power saving	Power	On	enum			On|Off	normal
+picture	item	Power saving	Power	On	enum			On	normal		only the shown choice until the row has a consumer, as Colour; then On|Off
 picture	hint	{keys}									key help
 quick	item	Brightness		100	number	3	%		normal		quick brightness card (closed menu, rocker); label + slider + number, no title, no hint
 details	title	Signal									info page one of two (split for OSD memory, 12:13): input timing rows of spec/osd/info_fields.tsv, read-only, live ~2 Hz; example values = the bench mode N30 of the host tests

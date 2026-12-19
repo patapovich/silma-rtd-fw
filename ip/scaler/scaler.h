@@ -12,6 +12,7 @@
 #define SILMA_IP_SCALER_H
 
 #include "port/compiler.h"
+#include "kernel/k.h"    /* SILMA_BL_SYNC */
 #include "lib/records.h" /* bool */
 #include "lib/scale.h"
 
@@ -188,6 +189,20 @@ bool scaler_dvs_seen(void) BANKED;
  * Return: true when a new display enable stop came, false when none came in @ms.
  */
 bool scaler_den_stop_wait(uint8_t ms) BANKED;
+
+#if SILMA_BL_SYNC
+#define SCALER_EDGE_NONE 0xFFFFu      /* no edge; a gap between two polls is never as long */
+extern uint16_t XDATA scaler_edge_at; /* bl_pwm_now() at the edge, the middle of its gap */
+/**
+ * scaler_den_stop_time() - debug: scaler_den_stop_wait() with the time of the edge
+ * @ms: as scaler_den_stop_wait()
+ *
+ * The time goes to scaler_edge_at. Context: main context, with the backlight PWM running.
+ * Return: counts between the two polls around the edge (the time is known to half of it),
+ * SCALER_EDGE_NONE when no edge came in @ms.
+ */
+uint16_t scaler_den_stop_time(uint8_t ms) BANKED;
+#endif
 
 /**
  * scaler_sync_delay() - set the input V sync to display V sync delay

@@ -17,7 +17,7 @@ font_sha256 line of spec/osd/font_inter_metrics.tsv (third_party/inter/README.md
                                   picture page at the default and one other preset, the quick card at its own
                                   default (STYLE.md "Position", "Quick card") + sheet_A_places.png
   compact_mockups OUTDIR           A_compact_<profile>[_portrait]_<item>.png: the compact edit card of Brightness and
-                                  Colour at the quick card preset + sheet_A_compact.png
+                                  Aspect at the quick card preset + sheet_A_compact.png
   live_mockups OUTDIR              A_live_<profile>[_portrait]_<page>[_delay_on|_off].png on the bench profile: the
                                   Info page (details) at the menu position, the signal card at the quick card
                                   position with its delay row On and Off (STYLE.md "Info values") +
@@ -468,7 +468,7 @@ def selected_menu(data, page, label):
 
 
 def compact_mockups(outdir):
-    """Bench profile, landscape and portrait: the compact edit card of Brightness and Colour (USER Amendment 15,
+    """Bench profile, landscape and portrait: the compact edit card of Brightness and Aspect (USER Amendment 15,
     gen_osd_page.py compact_scene) as the firmware shows it: the item selected, its value in the edit state, every
     other row blanked, the box of the item's row cut out and placed at the quick card preset like the live card
     (box_places)."""
@@ -479,7 +479,7 @@ def compact_mockups(outdir):
     prof = next(p for p in data['panels'] if p['name'] == PLACE_PROFILE)
     for orient in (0, 90):
         line = []
-        for label in ('Brightness', 'Colour'):
+        for label in ('Brightness', 'Aspect'):
             sel = selected_menu(data, 'picture', label)
             try:
                 lay = D.layout_pages(sel, prof, orient, 'A', edit=True)

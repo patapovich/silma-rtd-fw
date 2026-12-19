@@ -10,6 +10,7 @@
 #include "hal/reg.h"
 #include "hal/gpio.h"
 #include "hal/bl_pwm.h"
+#include "kernel/dbg_cmd.h"
 #include "kernel/kshared.h"
 
 /* counts after its time from which the end of a pulse is late */
@@ -21,8 +22,14 @@ STATIC_ASSERT(LATE_COUNTS == 15u, "and sends every end later than this to bl_pwm
 STATIC_ASSERT(BL_PWM_US(4u) == 30u, "and starts a pulse 4 us ahead");
 STATIC_ASSERT(BL_PWM_PART + 2u * BL_PWM_PART_MAX > BL_PWM_SHORT_MAX, "two parts and the rest");
 
-/* a start later than this (35 us) moves the pulses after it as well */
-#define START_LATE_MAX 256u
+/*
+ * a start later than this (96 us) moves the pulses after it as well. The first
+ * run with a new duty comes from the flash and is often more than 35 us late (42 us seen); that
+ * must not move the PWM against its frequency. At most a quarter of a period at the highest
+ * frequency: the longer phase, at least half of a period, gives way
+ */
+#define START_LATE_MAX 700u
+STATIC_ASSERT(BL_PWM_CYCLE_HZ / DBG_BL_FREQ_MAX_HZ / 4u >= START_LATE_MAX, "a quarter of a period");
 
 /* scratch of the handler: XDATA statics, as in kernel/isr_exint1.c */
 static uint8_t XDATA hi;
@@ -185,8 +192,13 @@ void bl_pwm_run(void)
 		}
 		T0_READ();
 		over = (uint16_t)(now - k_bl_t.start);
-		if (over < 0x8000u && over > START_LATE_MAX)
-			k_bl_t.start = now;
+		if (over < 0x8000u) {
+			BL_START_NOTE(over);
+			if (over > START_LATE_MAX) {
+				BL_START_MOVED();
+				k_bl_t.start = now;
+			}
+		}
 		if (k_bl_t.pulse > BL_PWM_SHORT_MAX) {
 			pulse_start();
 			if (k_bl_t.pulse > BL_PWM_LONG_RUN) {

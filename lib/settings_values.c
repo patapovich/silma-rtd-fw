@@ -6,13 +6,13 @@
  */
 #include "lib/settings_values.h"
 
-const uint8_t CODE sv_min[SV_COUNT] = { 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
+const uint8_t CODE sv_min[SV_COUNT] = { 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
 					0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u };
-const uint8_t CODE sv_max[SV_COUNT] = { 100u, 100u, 3u, 3u, 0u, 1u, 8u, 1u, 1u,
-					1u,   1u,   1u, 2u, 2u, 1u, 1u, 1u, 1u };
-const uint8_t CODE sv_default[SV_COUNT] = { 100u, 50u, 0u, 1u, 0u, 1u, 5u, 0u, 1u,
-					    1u,   1u,  0u, 0u, 2u, 1u, 0u, 0u, 0u };
-const uint8_t CODE sv_saved[SV_COUNT] = { 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u,
+const uint8_t CODE sv_max[SV_COUNT] = { 100u, 100u, 3u, 3u, 0u, 1u, 8u, 1u, 1u, 1u,
+					1u,   1u,   2u, 2u, 1u, 1u, 1u, 1u, 5u };
+const uint8_t CODE sv_default[SV_COUNT] = { 100u, 50u, 0u, 1u, 0u, 1u, 5u, 0u, 1u, 1u,
+					    1u,   0u,  0u, 2u, 1u, 0u, 0u, 0u, 1u };
+const uint8_t CODE sv_saved[SV_COUNT] = { 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u,
 					  1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u };
 
 const struct sv_vcp CODE sv_vcp[VCP_COUNT] = {

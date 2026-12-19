@@ -24,7 +24,7 @@ struct menu_row_info {
 #define MENU_PAGE_LED     5u
 #define MENU_PAGE_OSD     6u
 /* value slot of the setting "Picture edit" (choice 0 = Compact; osd_menu_set_compact()) */
-#define MENU_COMPACT_SLOT 10u
+#define MENU_COMPACT_SLOT 11u
 
 static const struct menu_row mp_menu[] = {
 	/* Silma */
@@ -78,19 +78,26 @@ static const struct menu_row mp_picture[] = {
 	/* Colour */
 	{ .kind = MENU_ROW_ENUM,
 	  .slot = 3u,
-	  .max = 3u,
+	  .max = 0u,
+	  .step = 1u,
+	  .disabled = false,
+	  .pic_item = true },
+	/* Aspect */
+	{ .kind = MENU_ROW_ENUM,
+	  .slot = 4u,
+	  .max = 5u,
 	  .step = 1u,
 	  .disabled = false,
 	  .pic_item = true },
 	/* Orientation */
-	{ .kind = MENU_ROW_ENUM, .slot = 4u, .max = 3u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 5u, .max = 3u, .step = 1u, .disabled = false },
 	/* Power saving */
-	{ .kind = MENU_ROW_ENUM, .slot = 5u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 6u, .max = 0u, .step = 1u, .disabled = false },
 };
 
 static const struct menu_row_info mp_picture_info[] = {
-	{ "Brightness", 100u }, { "Contrast", 50u },   { "Input", 0u },
-	{ "Colour", 1u },       { "Orientation", 0u }, { "Power saving", 0u }
+	{ "Brightness", 100u }, { "Contrast", 50u },   { "Input", 0u },       { "Colour", 0u },
+	{ "Aspect", 1u },       { "Orientation", 0u }, { "Power saving", 0u }
 };
 
 static const struct menu_row mp_details[] = {
@@ -141,20 +148,20 @@ static const struct menu_row_info mp_system_info[] = { { "Panel", 0u },   { "Pan
 
 static const struct menu_row mp_led[] = {
 	/* Active */
-	{ .kind = MENU_ROW_ENUM, .slot = 6u, .max = 2u, .step = 1u, .disabled = false },
-	/* Power save */
 	{ .kind = MENU_ROW_ENUM, .slot = 7u, .max = 2u, .step = 1u, .disabled = false },
+	/* Power save */
+	{ .kind = MENU_ROW_ENUM, .slot = 8u, .max = 2u, .step = 1u, .disabled = false },
 };
 
 static const struct menu_row_info mp_led_info[] = { { "Active", 0u }, { "Power save", 2u } };
 
 static const struct menu_row mp_osd[] = {
 	/* Signal info */
-	{ .kind = MENU_ROW_ENUM, .slot = 8u, .max = 1u, .step = 1u, .disabled = false },
-	/* Signal info: delay */
 	{ .kind = MENU_ROW_ENUM, .slot = 9u, .max = 1u, .step = 1u, .disabled = false },
-	/* Picture edit */
+	/* Signal info: delay */
 	{ .kind = MENU_ROW_ENUM, .slot = 10u, .max = 1u, .step = 1u, .disabled = false },
+	/* Picture edit */
+	{ .kind = MENU_ROW_ENUM, .slot = 11u, .max = 1u, .step = 1u, .disabled = false },
 };
 
 static const struct menu_row_info mp_osd_info[] = { { "Signal info", 0u },

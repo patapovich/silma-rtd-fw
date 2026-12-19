@@ -1046,8 +1046,8 @@ def compact_scene(sc, label, plain=None):
 
 
 def card_compact(data, panel, page, lay, sc, orient, image, index, places, vals):
-    """compact records of the page's picture items (menu.tsv picture = yes, USER Amendment 15): edit record row =
-    menu row | COMPACT_ROW, `on` = the other rows' SRAM words as clear blanks + the windows of compact_scene, `off`
+    """compact records of the page's picture items (menu.tsv picture = yes, with a value record; USER Amendment 15): edit record
+    row = menu row | COMPACT_ROW, `on` = the other rows' SRAM words as clear blanks + the windows of compact_scene, `off`
     = the list page's words and windows; pon = the origins of the card's box per preset (box_places; the service
     picks the quick-card preset), poff = the program's. No cells (data 0): the row keeps its list cells, so the
     value records go on working; the other rows' value cells and bars come back at their shown value after `off`
@@ -1060,8 +1060,8 @@ def card_compact(data, panel, page, lay, sc, orient, image, index, places, vals)
         own[v['row']] = set(v['words'])
     plain = None
     for num, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)):
-        if r.get('picture') != 'yes' or r['label'] not in sc.items:
-            continue
+        if r.get('picture') != 'yes' or r['label'] not in sc.items or num not in own:
+            continue  # a row without a value record shows its built value only: nothing to edit on a card
         if num >= COMPACT_ROW // 2:
             raise PageError('%r: menu row %d does not fit a compact record' % (r['label'], num))
         if plain is None:
@@ -1137,9 +1137,9 @@ def hide_rows(data, page, sc, orient, cell_h, index, image):
 # value i = choice i of the menu.tsv choices column (every choice's tiles stay loaded, osd_design.place_value), the
 # value after the last choice = a dash at the right end (no measured timing, like the digit runs). A choice narrower
 # than the built one leaves blanks of the tile width at its left [map writes, no tile upload]
-ENUM_ROWS = (('details', 'Polarity'), ('system', 'Panel ID'), ('picture', 'Colour'), ('picture', 'Orientation'))
+ENUM_ROWS = (('details', 'Polarity'), ('system', 'Panel ID'), ('picture', 'Aspect'), ('picture', 'Orientation'))
 # setting rows among them (a value the menu changes, never unknown): no dash value
-ENUM_SETTINGS = (('picture', 'Colour'), ('picture', 'Orientation'))
+ENUM_SETTINGS = (('picture', 'Aspect'), ('picture', 'Orientation'))
 # rows an input variant (osd_design.INPUTS) adds to both: the DP build's info / details Input name the shown input,
 # never a dash, and its picture / Input is the input select (Auto | HDMI | USB-C, a setting the menu changes; spec/osd/
 # README.md "Input rows in DP builds")
@@ -1674,12 +1674,19 @@ def word_runs(words):
     return runs
 
 
+def no_consumer():
+    """(page, label) of the items no code takes a value from (spec/menu/consumers.tsv `-`): the firmware menu never
+    selects them (tools/gen_keys.py fw_pages), so the stream holds no select record for them"""
+    rows = D.read_table(os.path.join(ROOT, 'spec', 'menu', 'consumers.tsv'))
+    return {(r['page'], r['label']) for r in rows if r['consumer'] == '-'}
+
+
 def select_rows(data, panel, page, lay, sc, orient, image, index, recs):
     """select records of the page (SELECT_FIELDS; BL-185 item 3: the cursor reaches every item, not only the
-    menu.tsv `selected` one): per item the menu can select (kind item, not disabled, on the page), the SRAM words of
-    its cells outside the value records in the selected look (`on`) and the not-selected look (`off`), plus the pill
-    window. Built by diff against two layouts of the same page set (osd_design.select_menu): no row selected (N) and
-    that row selected (S). Proven: N and every S have the program's cell mode, origin, card size, map rows and tiles,
+    menu.tsv `selected` one): per item the menu can select (kind item, not disabled, with a consumer (no_consumer),
+    on the page), the SRAM words of its cells outside the value records in the selected look (`on`) and the
+    not-selected look (`off`), plus the pill window. Built by diff against two layouts of the same page set
+    (osd_design.select_menu): no row selected (N) and that row selected (S). Proven: N and every S have the program's cell mode, origin, card size, map rows and tiles,
     only the pill window differs; the built page = S of the menu.tsv row. The value records of @recs get the data
     block of their row's other look (alt): proven like value_rows / enum_rows for every value in that look.
     Returns (built row or SELECT_NONE, records)."""
@@ -1687,8 +1694,9 @@ def select_rows(data, panel, page, lay, sc, orient, image, index, recs):
     built = [n for n, r in enumerate(menu) if r['state'] == 'selected']
     if not built:
         return SELECT_NONE, []
-    cand = [(n, r['label']) for n, r in enumerate(menu)
-            if r['kind'] == 'item' and r['state'] != 'disabled' and r['label'] in sc.items]
+    dead = no_consumer()
+    cand = [(n, r['label']) for n, r in enumerate(menu) if r['kind'] == 'item' and r['state'] != 'disabled' and
+            (page, r['label']) not in dead and r['label'] in sc.items]
     cw, ch, _scale = lay['mode']
     row_max = data['limits']['max_row_height']
     turned = orient == 180

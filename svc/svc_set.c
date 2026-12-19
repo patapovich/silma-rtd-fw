@@ -267,11 +267,16 @@ static void fail(uint8_t e)
 	k_timer_start(TMR_SET, SET_RETRY_MS);
 }
 
-/* every live value to the sides that apply it: backlight, LEDs, OSD (a load or a new image) */
+/*
+ * every live value to the sides that apply it: backlight, LEDs, display, OSD (a load or a new
+ * image). The aspect setting goes to the display here, not only through the menu (EV_OSD_VALUES):
+ * the keys start later, and the first picture would be planned twice
+ */
 static void values_out(void)
 {
 	svc_bl_brightness(set_svc.live[SV_BRIGHTNESS]);
 	svc_led_values(set_svc.live[SV_LED_ACTIVE], set_svc.live[SV_LED_SAVE]);
+	(void)svc_disp_aspect_set(set_svc.live[SV_ASPECT]); /* E_ARG: never, sv_max = the last id */
 	k_post(SVC_OSD, EV_OSD_VALUES);
 }
 

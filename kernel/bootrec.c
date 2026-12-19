@@ -41,6 +41,20 @@ static void boot_store(void)
 		rec_boot[i] = work[i];
 }
 
+/*
+ * store the count, the flags and the check byte of a changed copy. Interrupts are masked for these
+ * three bytes only: the whole copy took about 140 us, and a pulse of the backlight PWM that ended
+ * in it was longer. As bootrec_uptime: nothing else changes the record between
+ * the copy and the store, and the INT2 crash path, which does, never returns
+ */
+static void boot_head_store(void)
+{
+	rec_seal(work);
+	__critical {
+		REC_HEAD_STORE(rec_boot, work);
+	}
+}
+
 uint8_t bootrec_boot(void)
 {
 	uint8_t i;
@@ -84,32 +98,26 @@ void bootrec_uptime(void)
 
 void bootrec_stable(void)
 {
-	__critical {
-		boot_load();
-		if ((work[BR_FLAGS] & BRF_SAFE_NOW) == 0u)
-			work[BR_COUNT] = 0u;
-		boot_store();
-	}
+	boot_load();
+	if ((work[BR_FLAGS] & BRF_SAFE_NOW) == 0u)
+		work[BR_COUNT] = 0u;
+	boot_head_store();
 	st_blk[ST_BOOT_COUNT] = rec_boot[BR_COUNT];
 }
 
 void bootrec_set_next_safe(void)
 {
-	__critical {
-		boot_load();
-		work[BR_FLAGS] |= BRF_NEXT_SAFE;
-		boot_store();
-	}
+	boot_load();
+	work[BR_FLAGS] |= BRF_NEXT_SAFE;
+	boot_head_store();
 }
 
 void bootrec_clear(void)
 {
-	__critical {
-		boot_load();
-		work[BR_COUNT] = 0u;
-		work[BR_FLAGS] = 0u;
-		boot_store();
-	}
+	boot_load();
+	work[BR_COUNT] = 0u;
+	work[BR_FLAGS] = 0u;
+	boot_head_store();
 	st_blk[ST_BOOT_COUNT] = 0u;
 }
 

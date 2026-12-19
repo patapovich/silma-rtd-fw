@@ -86,6 +86,7 @@ static struct {
 	uint16_t fbeg; /* k_now16() at the fade's start */
 	uint16_t ft0;  /* k_now16() at its first write: step s is due at ft0 + s x step time */
 	uint16_t fte;  /* k_now16() at the last display enable stop it saw */
+	uint16_t rst;  /* k_now16() at the brightness ramp's start or its last step */
 	uint16_t fper; /* display frame period in 1/32 ms, from frame_t() at the start */
 	/*
 	 * fade-through (spec/osd/README.md "Fade-through"): the overlay fades out, the state change
@@ -178,6 +179,13 @@ STATIC_ASSERT(OSD_MOVE_EDGE_WAIT_MS - (OSD_FADE_EDGE_GUARD_MS - 1u) >= OSD_EDGE_
  * in the middle of a frame]
  */
 #define OSD_MOVE_SEEK_MAX_MS (2u * OSD_FADE_SEEK_MAX_MS)
+/*
+ * a brightness ramp that saw no edge for this long steps without one (no display frames).
+ * The most time one step counts (BL_STEP_MS_MAX of svc_bl.c), and more than two frames at 30 Hz
+ * (67 ms): one missed edge is no reason [with 50 ms one step of 114
+ * came 6 ms before the next edge]
+ */
+#define OSD_RAMP_HOLD_MS 75u
 /*
  * the unit of the frame period osd_svc.fper and of the next-edge sum of edge_timer:
  * 1/32 ms (ms convert by shifts); the period rounded to it, at most 16 us a frame off (0.8 ms
@@ -537,8 +545,9 @@ static void glide_frame(uint8_t edge)
 /*
  * EV_OSD_FADE with no fade and no cursor move, a brightness ramp or a slider glide running: one
  * bounded wait for the display enable stop, then the glide's step now and the ramp's in the next
- * pass. Their steps follow the time, not the frame count, so a ramp step without an edge (no
- * display frames, a missed edge) is right too and both keep their length.
+ * pass. Their steps follow the time, not the frame count, so both keep their length over a missed
+ * edge. A wait that ends before the edge gives no ramp step: the next window has it. Only after
+ * OSD_RAMP_HOLD_MS without a step (no display frames) the ramp steps without an edge.
  * The backlight off: no wait (the display side may be powered down), svc_bl_frame() ends the ramp.
  * The timer runs on; after the last step its event finds nothing to do.
  */
@@ -557,7 +566,9 @@ static void ramp_tick(void)
 		edge_timer(1u); /* the next frame's edge */
 	else
 		fade_seek();
-	ramp_frame();
+	if (edge != 0u || !svc_panel_bl_lit() ||
+	    (uint16_t)(k_now16() - osd_svc.rst) >= OSD_RAMP_HOLD_MS)
+		ramp_frame();
 }
 
 /*
@@ -567,6 +578,7 @@ static void ramp_tick(void)
  */
 static void ramp_run(void)
 {
+	osd_svc.rst = k_now16();
 	if (osd_svc.ramp != 0u) {
 		osd_svc.ramp = svc_bl_frame();
 		return;

@@ -32,11 +32,11 @@
 #define OSD_PG_PAGE_DETAILS 3u
 #define OSD_PG_PAGE_SIGNAL  4u
 #define OSD_PG_PAGE_SYSTEM  5u
-#define OSD_PG_DIR_BYTES    92u
+#define OSD_PG_DIR_BYTES    84u
 #define OSD_PG_DIR_HEAD     20u
 #define OSD_PG_SEC_BYTES    8u
-#define OSD_PG_SEC_MAX      9u  /* most sections of one program */
-#define OSD_PG_LIST_MAX     18u /* most sections of one section list */
+#define OSD_PG_SEC_MAX      8u  /* most sections of one program */
+#define OSD_PG_LIST_MAX     20u /* most sections of one section list */
 /* section entry byte offsets [gen_osd_page.py SEC_FIELDS] */
 #define OSD_PG_SEC_AT_SINK 0u
 #define OSD_PG_SEC_AT_BANK 1u
@@ -207,13 +207,13 @@
 #define OSD_PG_SELECT_AT_COUNT 1u
 #define OSD_PG_SELECT_NONE     0xFFu
 #define OSD_PG_SELECT_REC      5u
-#define OSD_PG_SELECT_ROWS     5u /* most select records of one page */
+#define OSD_PG_SELECT_ROWS     3u /* most select records of one page */
 /*
  * most bytes of a cursor move's two lists unpacked, OSD_PG_SELECT_CAP_HEAD bytes before each
  * section's data (write option, word address, byte count): the player reads them before the move
  * and writes them after a display enable stop [select_cap, osd3 p4b]
  */
-#define OSD_PG_SELECT_CAP      113u
+#define OSD_PG_SELECT_CAP      100u
 #define OSD_PG_SELECT_CAP_HEAD 4u
 /* select record byte offsets [gen_osd_page.py SELECT_FIELDS] */
 #define OSD_PG_SEL_AT_ROW 0u
@@ -344,8 +344,8 @@
 #define OSD_PG_POL_V_NEG                     1u
 #define OSD_PG_POL_DASH                      4u
 #define OSD_PG_ROW_SYSTEM_PANEL_ID           2u
-#define OSD_PG_ROW_PICTURE_COLOUR            4u
-#define OSD_PG_ROW_PICTURE_ORIENTATION       5u
+#define OSD_PG_ROW_PICTURE_ASPECT            5u
+#define OSD_PG_ROW_PICTURE_ORIENTATION       6u
 #define OSD_PG_ROW_ABSENT                    0xFFu /* a row of another input variant only */
 #define OSD_PG_ROW_INFO_INPUT                OSD_PG_ROW_ABSENT
 #define OSD_PG_ROW_PICTURE_INPUT             OSD_PG_ROW_ABSENT
@@ -364,7 +364,7 @@
 #define OSD_PG_SINK_REGS       4u
 #define OSD_PG_SINK_SRAM_TURN  5u
 /* distinct tiles of all pages, 2 bits per pixel, 24 x 36 [OF-OSD-MBITPACK OF-OSD-BIGCELL] */
-#define OSD_TILE_COUNT 310u
+#define OSD_TILE_COUNT 325u
 /* packed tile bytes, plane chunks (4 sub-glyphs x 2), turn pairing [pack_tile_2bit] */
 #define OSD_TILE_BYTES       216u
 #define OSD_TILE_CHUNKS      8u
@@ -375,7 +375,7 @@
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 4863u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
-#define OSD_TILE_PACKED_BYTES 24234u
+#define OSD_TILE_PACKED_BYTES 23640u
 /*
  * the tile pool, whole tiles filled bank after bank: code bank OSD_TILE_POOL_BANK (osd_tile_pool,
  * OSD_TILE_POOL_BYTES bytes), then code bank OSD_TILE_POOLN_BANK (osd_tile_poolN). Each section
@@ -385,11 +385,11 @@
  */
 #define OSD_TILE_STREAM_BANK 2u
 #define OSD_TILE_POOL_BANK   3u
-#define OSD_TILE_POOL_BYTES  31986u
-#define OSD_TILE_POOL_SIZE   31986u
+#define OSD_TILE_POOL_BYTES  31976u
+#define OSD_TILE_POOL_SIZE   31976u
 #define OSD_TILE_POOL4_BANK  4u
-#define OSD_TILE_POOL4_BYTES 8908u
-#define OSD_TILE_POOL4_SIZE  8908u
+#define OSD_TILE_POOL4_BYTES 9507u
+#define OSD_TILE_POOL4_SIZE  9507u
 /* no pool part in code bank 5 in this stream (osd_design.INPUTS): bank 0 = none */
 #define OSD_TILE_POOL5_BANK  0u
 #define OSD_TILE_POOL5_BYTES 0u

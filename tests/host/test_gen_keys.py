@@ -102,10 +102,10 @@ def enabled(pages):
 def test_fw_pages():
     pages, cons = K.menu_pages(), K.consumers()
     # the stream of today: no list page -> the picture page alone; every item with a select record (BL-185 item 3:
-    # a page with a `selected` row, items not disabled) and a consumer: Brightness and Orientation
+    # a page with a `selected` row, items not disabled) and a consumer: Brightness, Aspect and Orientation
     fw, info = K.fw_pages(pages, cons, K.stream_pages())
     assert info['flat'] and names(fw) == ['picture'], names(fw)
-    assert enabled(fw) == {('picture', 'Brightness'), ('picture', 'Orientation')}, enabled(fw)
+    assert enabled(fw) == {('picture', 'Brightness'), ('picture', 'Aspect'), ('picture', 'Orientation')}, enabled(fw)
     # a stream with every page: the full tree; only the rows of pages with select records, never one without consumer
     full, info = K.fw_pages(pages, cons, names(pages))
     assert not info['flat'] and names(full) == names(pages)

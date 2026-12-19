@@ -45,6 +45,7 @@ Bench use (B1a.1): `A0 00 02 00 08 0A`, wait >= 5 ms, read the block until state
 | `C5 12` | retrain now (as a link loss: backlight off, idle, training, video, backlight after 200 ms and the checks); counts toward the retrain limit | state not LIT or VIDEO, safe mode |
 | `C5 13 d` | backlight duty d per cent (`../backlight.md`); 100 = steady on; kept over panel off and on, 100 after a boot | d = 0 or above 100, safe mode, LAB and crystal-clock images |
 | `C5 14 hi lo` | backlight PWM frequency in Hz, 1000-2400; kept as the duty | out of range, safe mode, LAB and crystal-clock images. ON + OFF limit longer than the new period: taken by the handler, then ignored by the panel service (status unchanged) |
+| `C5 4D m` | backlight PWM against the display frames: 0 free, 1 free and logged, 2 locked and logged (`../backlight.md` "Frame lock") | m above 2, safe mode, LAB, DP and crystal-clock images |
 | `C5 15 on off` | shortest backlight ON and OFF time in us, each at least 20; kept as the duty | a time below 20, safe mode, LAB and crystal-clock images. Both together longer than the period: as `C5 14` |
 
 `C5 11` by panel state (refused = refused counter + 1, nothing changes; ignored = nothing changes, not counted):

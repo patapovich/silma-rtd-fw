@@ -145,6 +145,23 @@ extern volatile __bit k_bl_in_pulse;
 extern volatile __bit k_bl_slow;
 extern volatile __bit k_bl_new; /* main sets it last, the handler takes it at a period start */
 extern volatile __bit k_bl_run; /* the PWM runs; the handler clears it when it ends at 100 % */
+#if SILMA_BL_SYNC
+/* the handler's, main clears them (svc_bl_sync()): the latest start of a pulse on the long way in
+ * counts, and the starts so late that the pulses after them moved as well (wraps).
+ * Read by the bench over the debug slave
+ */
+extern volatile uint16_t XDATA k_bl_start_max;
+extern volatile uint8_t XDATA k_bl_moved;
+#define BL_START_NOTE(over)                    \
+	do {                                   \
+		if ((over) > k_bl_start_max)   \
+			k_bl_start_max = over; \
+	} while (0)
+#define BL_START_MOVED() (k_bl_moved++)
+#else
+#define BL_START_NOTE(over) ((void)(over))
+#define BL_START_MOVED()    ((void)0)
+#endif
 #endif
 
 /* ---- main -> INT2 handler (what the main loop is running) */

@@ -236,6 +236,7 @@ static unsigned int bl_calls;
 static uint8_t led_act = 0xFFu;
 static uint8_t led_ps = 0xFFu;
 static unsigned int led_calls;
+static uint8_t aspect_set = 0xFFu; /* last svc_disp_aspect_set() id; 0xFF = never called */
 
 uint16_t bl_pwm_quiet(void)
 {
@@ -285,6 +286,12 @@ void svc_led_values(uint8_t act, uint8_t ps)
 	led_act = act;
 	led_ps = ps;
 	led_calls++;
+}
+
+uint8_t svc_disp_aspect_set(uint8_t id)
+{
+	aspect_set = id;
+	return E_OK;
 }
 
 /* ---- drive */
@@ -493,7 +500,7 @@ static void test_first(void)
 		timers();
 #endif
 		EXPECT(set_svc.loaded && live_defaults() && bl_pct == sv_default[SV_BRIGHTNESS] &&
-			       osd_posts == 1u,
+			       aspect_set == sv_default[SV_ASPECT] && osd_posts == 1u,
 		       "pass %u: %s", pass, "load: defaults, backlight and OSD told");
 		EXPECT(fl_erases == 2u && fl_erased[0] == 0u && fl_erased[1] == 1u, "pass %u: %s",
 		       pass, "SL.FIRST: A erased first, then B");
@@ -523,7 +530,8 @@ static void test_key_save(void)
 	       "SL.DEBOUNCE: the timer runs, nothing written yet");
 	(void)svc_set_put(SV_BRIGHTNESS, 41u, SV_SRC_KEY);
 	(void)svc_set_put(SV_OSD_POSITION, 3u, SV_SRC_KEY);
-	EXPECT(tmr_starts == 3u && fl_progs == 0u, "%s", "every change starts the debounce again");
+	(void)svc_set_put(SV_ASPECT, 5u, SV_SRC_KEY);
+	EXPECT(tmr_starts == 4u && fl_progs == 0u, "%s", "every change starts the debounce again");
 	(void)timer();
 	EXPECT(fl_progs == SLOG_PIECES && kind(0u, 1u) == SLOG_SLOT_RECORD && set_svc.saves == 1u &&
 		       set_svc.err == E_OK && !set_svc.want,
@@ -539,7 +547,10 @@ static void test_key_save(void)
 		       fl_log_n[SLOG_PIECES - 1u] == 1u,
 	       "%s", "SL.ORDER: the commit byte last, alone");
 	EXPECT(fl_bad == 0u && fl_erases == 0u && !fl_open, "%s", "no erase, window closed");
+	aspect_set = 0xFFu;
 	boot_armed();
+	EXPECT(svc_set_get(SV_ASPECT) == 5u && aspect_set == 5u, "aspect at the next boot: %u",
+	       aspect_set);
 	EXPECT(svc_set_get(SV_BRIGHTNESS) == 41u && svc_set_get(SV_OSD_POSITION) == 3u &&
 		       bl_pct == 41u && svc_set_get(SV_CONTRAST) == sv_default[SV_CONTRAST],
 	       "%s", "next boot loads the saved values");
@@ -608,6 +619,7 @@ static void test_old_record(void)
 	p[SV_QUICK_WITH_MENU] = 1u;
 	p[SV_OSD_BLEND] = 0u;
 	p[SV_PICTURE_EDIT] = 0u;
+	aspect_set = SLOG_ERASED; /* never called */
 	put_record(0u, 1u, 5u, p);
 	boot_armed();
 	EXPECT(svc_set_get(SV_BRIGHTNESS) == 33u && svc_set_get(SV_CONTRAST) == 44u &&
@@ -622,6 +634,9 @@ static void test_old_record(void)
 		       svc_set_get(SV_LED_SAVE) == sv_default[SV_LED_SAVE] &&
 		       led_act == sv_default[SV_LED_ACTIVE] && led_ps == sv_default[SV_LED_SAVE],
 	       "%s", "rows 10-13 (0xFF > max): defaults, LED values handed over");
+	EXPECT(svc_set_get(SV_ASPECT) == sv_default[SV_ASPECT] &&
+		       aspect_set == sv_default[SV_ASPECT],
+	       "%s", "a record older than the aspect row: the default, handed over");
 	EXPECT(fl_progs == 0u && fl_erases == 0u && fl_bad == 0u, "%s",
 	       "a load writes nothing (header-valid sectors)");
 }

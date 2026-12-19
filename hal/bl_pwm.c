@@ -62,10 +62,20 @@ static uint16_t limit_counts(uint8_t us)
 	return (uint16_t)(BL_PWM_US(us) + BL_PWM_MARGIN);
 }
 
+#if SILMA_BL_SYNC
+volatile uint16_t XDATA k_bl_start_max;
+volatile uint8_t XDATA k_bl_moved;
+
+static uint16_t XDATA locked; /* bl_pwm_period(); 0 = the period of freq */
+#define PERIOD_NOW() (locked != 0u ? locked : period_counts(freq))
+#else
+#define PERIOD_NOW() period_counts(freq)
+#endif
+
 /* the settings as the next duty; k_bl_new must be 0 */
 static void phases_set(void)
 {
-	uint16_t period = period_counts(freq);
+	uint16_t period = PERIOD_NOW();
 	/* hard limits until OF-BL-MINPULSE is measured (spec/backlight.md) */
 	uint16_t low = limit_counts(on_min);
 	uint16_t high = (uint16_t)(period - limit_counts(off_min));
@@ -223,3 +233,68 @@ uint16_t bl_pwm_quiet(void)
 	}
 	return (uint16_t)(0u - U16(hi, lo));
 }
+
+#if SILMA_BL_SYNC
+void bl_pwm_period(uint16_t counts, bool lit)
+{
+	defaults();
+	locked = counts;
+	apply(lit);
+}
+
+uint16_t bl_pwm_now(void)
+{
+	uint8_t hi;
+	uint8_t lo;
+
+	/* a carry between the reads, also one in an interrupt: again */
+	do {
+		hi = TH0;
+		lo = TL0;
+	} while (hi != TH0);
+	return U16(hi, lo);
+}
+
+void bl_pwm_starts_clear(void)
+{
+	/* three stores, well under the lead of a pulse end */
+	__critical {
+		k_bl_start_max = 0u;
+		k_bl_moved = 0u;
+	}
+}
+
+uint16_t bl_pwm_count(void)
+{
+	uint8_t hi;
+	uint8_t lo;
+
+	/* a carry between the reads: again */
+	do {
+		hi = st_blk[ST_BL_PERIODS];
+		lo = st_blk[ST_BL_PERIODS + 1u];
+	} while (hi != st_blk[ST_BL_PERIODS]);
+	return U16(hi, lo);
+}
+
+uint16_t bl_pwm_phase(uint16_t at)
+{
+	uint16_t t;
+
+	if (!k_bl_run)
+		return BL_PWM_QUIET_ALL;
+	/* the handler moves the start on: two equal reads are one value */
+	do {
+		t = k_bl_t.start;
+	} while (t != k_bl_t.start);
+	/* a dark pulse starts after the light: the rising edge is its end */
+	if (k_bl_dark)
+		t += k_bl_t.pulse;
+	t = (uint16_t)(at - t);
+	while (t >= 0x8000u)
+		t += k_bl_t.period;
+	while (t >= k_bl_t.period)
+		t -= k_bl_t.period;
+	return t;
+}
+#endif

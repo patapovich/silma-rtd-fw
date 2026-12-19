@@ -52,10 +52,10 @@
  * int1_bl_pwm_test() - check a backlight PWM command against its ranges (spec/edp/debug_panel.md)
  * @b: the command code
  *
- * C5 13 d, C5 14 hi lo, C5 15 on off; uses the arguments the handler collected (d_n, d_arg).
- * Whether frequency and pulse limits fit together is the panel service's check.
- * Context: INT1 handler only; plain C99 inline as int1_dbg_cmd().
- * Return: true when the command can be posted.
+ * C5 13 d, C5 14 hi lo, C5 15 on off, C5 4D m; uses the arguments the handler collected (d_n,
+ * d_arg). Whether frequency and pulse limits fit together is the panel service's check. Context:
+ * INT1 handler only; plain C99 inline as int1_dbg_cmd(). Return: true when the command can be
+ * posted.
  */
 inline bool int1_bl_pwm_test(uint8_t b)
 {
@@ -69,6 +69,9 @@ inline bool int1_bl_pwm_test(uint8_t b)
 		return d_n == DBG_CMD_PNL_BL_FREQ_NARGS && hz >= DBG_BL_FREQ_MIN_HZ &&
 		       hz <= DBG_BL_FREQ_MAX_HZ;
 	}
+	if (b == DBG_CMD_PNL_BL_SYNC)
+		return !SILMA_DP && d_n == DBG_CMD_PNL_BL_SYNC_NARGS &&
+		       d_arg[1] <= DBG_BL_SYNC_LOCK;
 	return b == DBG_CMD_PNL_BL_PULSE && d_n == DBG_CMD_PNL_BL_PULSE_NARGS &&
 	       d_arg[1] >= DBG_BL_PULSE_MIN_US && d_arg[2] >= DBG_BL_PULSE_MIN_US;
 }

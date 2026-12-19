@@ -632,7 +632,8 @@ compact is refused (E_ORDER) while another row is selected. svc/svc_osd.c svc_os
 build plays it after the program, before the engine starts (no visible move), the end of an edit list plays it
 again, a new page opens with its built row. svc/svc_menu.c selects at the open, a page change and every row move.
 tools/gen_keys.py fw_pages makes every item with a select record selectable (same rule as select_rows, and a consumer
-on main): one-input menu Brightness + Orientation, DP + Input. Proof: tests/host/test_osd_player.c test_select (every
+on main; since osd3 m3-rows the stream holds no select record for a row without a consumer):
+one-input menu Brightness + Aspect + Orientation, DP + Input. Proof: tests/host/test_osd_player.c test_select (every
 record at 0 / 90 / 180 / 270 against a fresh layout with that row selected, from tests/host/gen_osd_player_expect.py;
 back = the built page; a value in the selected look; the guards), test_svc_osd test_select, test_svc_menu
 test_cursor; emu2: C5 1F 03 / 02 in the firmware menu at 0 and 180 move the cursor

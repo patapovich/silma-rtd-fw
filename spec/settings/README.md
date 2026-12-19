@@ -53,6 +53,8 @@ for drawing and editing, and the two meet at two points only:
 - key change: `values_put()` gives the value to its consumer first, then `svc_set_put(SV_*, v, SV_SRC_KEY)` (saved,
   SL.SOURCE). A store not read yet (E_BUSY: DEBUG before the read arm) changes nothing for the user: the load
   brings the saved value afterwards.
+- load (and the DEBUG hook save): the store gives Brightness, the LED values and the aspect setting to their consumers itself
+  (`values_out()`), since the keys and the menu start later.
 - load or DDC/CI change: the store posts EV_OSD_VALUES; `svc_osd values_take()` takes the card value, position and
   blend, then `svc_menu_values()` puts every store value into its slot; a changed slot goes to its consumer
   (orientation, signal card) but never back to the store, so a DDC/CI value is not saved (BLD.DDC); a consumer's
@@ -63,7 +65,8 @@ for drawing and editing, and the two meet at two points only:
 Menu value vs store value: Brightness (per cent), Orientation, LED Active and LED Power save are the same number (the
 choice order of `spec/osd/menu.tsv` = the value order of `values.tsv`); Signal info, Signal info: delay and Picture
 edit are two-state rows the store keeps as 1 = On / Compact, 0 = Off / Full (the menu's choice index differs for Signal
-info: On is choice 0). Release builds keep Signal info at their build value (`spec/osd/driver.tsv`
+info: On is choice 0). Aspect: the store keeps the setting id of `spec/video/aspect.md`, the menu shows another order
+(`aspect_id` of `svc/svc_menu.c`). Release builds keep Signal info at their build value (`spec/osd/driver.tsv`
 card_default_release 0) at the load until bench B3.3; a menu change is saved all the same. Store values without a menu
 row on this board (contrast, colour, input, power_saving, osd_position, quick_with_menu, osd_blend: no consumer or the
 OSD service's own) are not in the menu slots.
@@ -74,8 +77,9 @@ Rows 14-17 of `values.tsv` (audio, vrr, freesync, rocker) are stored, loaded, ra
 other value, but no consumer and no menu row of this branch reads them yet: the audio service takes Audio (an EDID
 change with an HPD re-read), the VRR work takes VRR and FreeSync (both Off until the panel's refresh limit is
 measured), the keys service takes Rocker direction (Normal = the board's own Up / Down sides from the board data,
-Reversed = the two swapped). Each owner adds its row to `spec/osd/menu.tsv` and its consumer the way "The menu and
-the store" above says; the store side needs no change. A record written before these rows (payload version 1, bytes
+Reversed = the two swapped). On main 2026-12-19 none of the four has a consumer
+(`svc/svc_audio.c` is in no image), so none has a menu row. Each owner adds its row to `spec/osd/menu.tsv` and its
+consumer the way "The menu and the store" above says; the store side needs no change. A record written before these rows (payload version 1, bytes
 14-17 0xFF) loads them as their defaults by SL.LOAD (0xFF is above every maximum), so the payload version stays 1.
 
 ## Wear
@@ -109,8 +113,9 @@ DB40 at the main merge 2026-12-15, AUTO m3-1: DB40-DB4F is the LAB TMDS CRC expo
 
 A hook save pauses 300 ms (DB62 changes it) before each of its five pieces, so the record write lasts about 1.5 s and a plug
 cut (Zigbee latency 0.3-2 s) lands inside it, before or after the commit. The trigger replaces the whole image, so a pending key change (debounce or retry) is dropped. Expected image for trigger k:
-the defaults of `values.tsv` rows 0-17 with byte 6 = k, then 6 x `FF`: `64 32 00 01 00 01 0k 00 01 01 01 00 00 02
-01 00 00 00` (images before m3-3f: the first 10 bytes and 14 x `FF`; m3-3f to m3-4b: the first 14, led_save 01 before
+the defaults of `values.tsv` rows 0-18 with byte 6 = k, then 5 x `FF`: `64 32 00 01 00 01 0k 00 01 01 01 00 00 02
+01 00 00 00 01` (images before the aspect row: the first 18, then 6 x
+`FF`; before m3-3f: the first 10 bytes and 14 x `FF`; m3-3f to m3-4b: the first 14, led_save 01 before
 the m3-4a merge, then 10 x `FF`). The release build has no hook (no DB60 code, no pause) and no arms.
 
 Bench order for a DEBUG image (SL.ARM): boot, peek 0x35 (alive), poke DB65 = A1, peek DB65 (01), DB63 / DB64

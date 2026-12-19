@@ -269,6 +269,12 @@ static void check_values(uint8_t p)
 			continue;
 		select_row(r);
 		v = osd_menu_value(d->slot);
+		if (d->kind == MENU_ROW_ENUM && d->max == 0u) {
+			/* one choice (a row without a consumer yet): a step changes nothing */
+			(void)step_value(d, true);
+			EXPECT_EQ(osd_menu_value(d->slot), v);
+			continue;
+		}
 		if (d->kind == MENU_ROW_NUMBER && v == d->max)
 			v = (uint8_t)(osd_menu_set_value(d->slot, d->min) + d->min);
 		EXPECT_EQ(step_value(d, true) & (MENU_CH_VALUE | MENU_CH_PAGE | MENU_CH_ROW),
@@ -357,9 +363,8 @@ static void check_tasks(const struct key_set *set, uint8_t *out)
 	start(set);
 	presses = 0u;
 	task_set("Brightness", 40u);
-	task_set("Colour", 2u);      /* Cool */
+	task_set("Aspect", 2u);      /* Zoom */
 	task_set("Orientation", 1u); /* 90 degrees */
-	task_set("Power saving", 1u);
 	goto_page(MENU_PAGE_INFO);
 	back_out();
 	for (s = 0u; s < MENU_SLOTS; s++)
@@ -436,7 +441,7 @@ static void check_repeat(const struct key_set *set)
 	 * (no repeat, its long press is BACK): one press wraps last -> 0
 	 */
 	start(set);
-	r = picture_row("Colour");
+	r = picture_row("Aspect");
 	slot = row_def(MENU_PAGE_PICTURE, r)->slot;
 	osd_menu_set_value(slot, row_def(MENU_PAGE_PICTURE, r)->max);
 	if (has(KEV_RIGHT)) {
@@ -847,7 +852,7 @@ static void check_quick(const struct key_set *set)
 	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
 	EXPECT_EQ(osd_menu_step(KEV_BACK), 0u); /* closed: nothing */
 	/* no quick row: the closed UP / DOWN do nothing; only a number row can be the quick row */
-	d = row_def(MENU_PAGE_PICTURE, row_named(MENU_PAGE_PICTURE, "Colour"));
+	d = row_def(MENU_PAGE_PICTURE, row_named(MENU_PAGE_PICTURE, "Aspect"));
 	EXPECT_EQ(osd_menu_set_quick(d), E_ARG);
 	EXPECT_EQ(press(KEV_UP), 0u);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
@@ -878,14 +883,14 @@ static void check_rocker3(void)
 	EXPECT_EQ(osd_menu_tick(now), 0u);
 	EXPECT_EQ(osd_menu_tick((uint16_t)(now + KEY_QUICK_HIDE_MS)), MENU_CH_QUICK);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
-	r = row_named(MENU_PAGE_PICTURE, "Colour");
+	r = row_named(MENU_PAGE_PICTURE, "Aspect");
 	slot = row_def(MENU_PAGE_PICTURE, r)->slot;
 	goto_page(MENU_PAGE_PICTURE);
 	select_row(r);
 	v = osd_menu_value(slot);
 	EXPECT_EQ(press(KEV_OK), MENU_CH_VALUE);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
-	EXPECT(osd_menu_value(slot) != v, "rocker3: OK did not cycle Colour");
+	EXPECT(osd_menu_value(slot) != v, "rocker3: OK did not cycle Aspect");
 	EXPECT(back_out() <= MENU_DEPTH_MAX, "rocker3: hold press does not back out");
 	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
 }
@@ -1002,7 +1007,7 @@ static void check_compact(const struct key_set *set)
 			}
 		}
 	}
-	EXPECT(n >= 3u, "[%s] %u picture rows (Brightness, Contrast, Colour)", ks->name, n);
+	EXPECT(n >= 3u, "[%s] %u picture rows (Brightness, Contrast, Aspect)", ks->name, n);
 	/* the setting by keys: Full (choice 1) puts every picture edit in place */
 	back_out();
 	goto_page(MENU_PAGE_OSD);
