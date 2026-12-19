@@ -47,6 +47,34 @@ uint8_t svc_input_named(void)
 
 static const uint16_t one[] = { 1u };
 
+/* the ramp of svc_bl as the OSD sees it: steps taken, and the steps that still follow */
+static unsigned int ramp_steps;
+static unsigned int ramp_left;
+#if SILMA_BL_PWM /* else macros of svc.h */
+static bool bl_lit = true;
+
+bool svc_panel_bl_lit(void)
+{
+	return bl_lit;
+}
+
+uint8_t svc_bl_frame(void)
+{
+	ramp_steps++;
+	if (ramp_left != 0u)
+		ramp_left--;
+	return ramp_left != 0u ? 1u : 0u;
+}
+#endif
+
+/* svc_bl_brightness() begins a ramp of @n steps */
+static void ramp_post(unsigned int n)
+{
+	ramp_steps = 0u;
+	ramp_left = n;
+	svc_osd_run(EV_OSD_RAMP);
+}
+
 /* index of the last call of @verb in the kept log, -1 without one */
 static int last(const char *verb)
 {
@@ -98,6 +126,24 @@ static void start(void)
 }
 
 /*
+ * the pass after the one that logged its calls from @from on: the ramp's step, when posted
+ */
+static void ramp_deliver(uint16_t from)
+{
+	uint16_t i, n = fake_calls();
+
+	for (i = from; i < n; i++) {
+		const struct fake_call *c = fake_call_at(i);
+
+		if (strcmp(c->verb, "k_post") == 0 && c->arg[0] == SVC_OSD &&
+		    c->arg[1] == EV_OSD_RAMP) {
+			svc_osd_run(EV_OSD_RAMP);
+			return;
+		}
+	}
+}
+
+/*
  * @n passes of the fade timer (TMR_OSD_FADE): the time moves by its last start (1 ms when the
  * log holds none), then EV_OSD_FADE. The fake display enable stop comes at every poll and
  * FAKE_DEN_WAIT_MS into every wait unless scripted.
@@ -105,12 +151,19 @@ static void start(void)
 static void fade_steps(uint8_t n)
 {
 	uint8_t i;
+	uint16_t from;
 	uint16_t ms;
+	unsigned int was;
 
 	for (i = 0u; i < n; i++) {
 		ms = timer_ms(TMR_OSD_FADE);
 		fake_now = (uint16_t)(fake_now + (ms == NO_CALL ? 1u : ms));
+		from = fake_calls();
+		was = ramp_steps;
 		svc_osd_run(EV_OSD_FADE);
+		/* never in the handler with the edge wait (handler limit, kernel/k.h) */
+		EXPECT_EQ(ramp_steps, was);
+		ramp_deliver(from);
 	}
 }
 
@@ -1867,6 +1920,122 @@ static void test_xfade_edge(void)
 	memset(&svc_in, 0, sizeof(svc_in));
 }
 
+/*
+ * a brightness ramp (spec/backlight.md BLD.RAMP) takes one step per display frame, after its edge:
+ * alone (no OSD), during a fade, over a key that ends the fade, over a cursor move, without
+ * display frames; a new goal during a ramp starts nothing again, and after the last step the
+ * timer is not started again
+ */
+static void test_ramp(void)
+{
+	static const uint16_t no_edge[] = { 1u };
+	static const uint16_t edge[] = { 0u };
+	uint8_t i;
+
+	/* no page built: the search, then a step at each frame edge */
+	start();
+	set_timing(2048u, 1536u, 2128u, 1545u, 98633u, 0u);
+	fake_den_per_us = N30_FRAME_US;
+	fake_den_t0_us = N30_PHASE_US;
+	fake_forget();
+	ramp_post(5u);
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	EXPECT_EQ(ramp_steps, 0u);
+	for (i = 0u; i < FADE_PASSES_MAX && !at_edge(); i++)
+		fade_steps(1u);
+	for (i = ramp_left; i != 0u; i--) {
+		unsigned int was = ramp_steps;
+
+		fade_steps(1u);
+		EXPECT_EQ(ramp_steps, was + 1u);
+		EXPECT(at_edge(), "step %u at %u ms: at a frame edge", was, fake_now);
+	}
+	EXPECT_EQ(ramp_left, 0u);
+	i = (uint8_t)ramp_steps;
+	fake_forget();
+	fade_steps(2u);
+	EXPECT_EQ(ramp_steps, i);
+	EXPECT_EQ(fake_calls(), 0u);
+
+	/* soon after: predicted; a second goal leaves the running timer alone */
+	fake_forget();
+	ramp_post(4u);
+	EXPECT(timer_ms(TMR_OSD_FADE) > 1u, "%s", "the first edge is predicted");
+	fade_steps(1u);
+	EXPECT(at_edge() && ramp_steps == 1u, "%s", "the first step at an edge");
+	fake_forget();
+	svc_osd_run(EV_OSD_RAMP);
+	EXPECT_EQ(fake_calls(), 0u);
+	EXPECT_EQ(ramp_steps, 2u);
+	fade_all();
+	EXPECT_EQ(ramp_left, 0u);
+
+	/* a fade-in has the timer: a step per fade edge, the ramp goes on after the fade */
+	svc_osd_run(EV_OSD_SHOW);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	fake_forget();
+	ramp_post(12u);
+	EXPECT_EQ(fake_calls(), 0u);
+	for (i = 0u; i < FADE_PASSES_MAX && last_arg("osd_blend", 1) != OSD_BLEND_CARD; i++)
+		fade_steps(1u);
+	EXPECT(ramp_steps > 1u && ramp_left > 1u, "%u steps during the fade", ramp_steps);
+	fade_all();
+	EXPECT_EQ(ramp_left, 0u);
+
+	/* a key press ends a fade and stops its timer: the ramp starts it again */
+	svc_osd_run(EV_OSD_HIDE);
+	ramp_post(8u);
+	fade_steps(2u);
+	fake_forget();
+	svc_osd_key();
+	EXPECT(last("k_timer_start") > last("k_timer_stop"), "%s", "the timer runs on");
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	fade_all();
+	EXPECT_EQ(ramp_left, 0u);
+	fake_den_per_us = 0u;
+
+	/* a cursor move has the timer until its write; the ramp goes on after it */
+	start();
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	fake_osd_shows(1u);
+	EXPECT_EQ(svc_osd_select(2u), E_OK);
+	svc_osd_run(EV_OSD_STEP);
+	fake_forget();
+	ramp_post(4u);
+	EXPECT_EQ(fake_calls(), 0u);
+	fade_steps(1u);
+	EXPECT_EQ(fake_count("osd_page_select_put"), 1u);
+	EXPECT_EQ(ramp_steps, 0u);
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	fade_all();
+	EXPECT_EQ(ramp_left, 0u);
+
+	/* the backlight off: no wait on the display side, the ramp's last step at once */
+	start();
+	ramp_post(1u);
+	bl_lit = false;
+	fake_forget();
+	fade_steps(1u);
+	EXPECT(last("scaler_den_stop_wait") < 0, "%s", "no edge wait");
+	EXPECT_EQ(ramp_steps, 1u);
+	bl_lit = true;
+
+	/* no display frames: a step after every wait, the ramp ends by its time */
+	start();
+	fake_script("scaler_den_stop_wait", no_edge, 1u);
+	ramp_post(3u);
+	fade_steps(1u);
+	EXPECT_EQ(ramp_steps, 1u);
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	fade_steps(5u);
+	EXPECT_EQ(ramp_steps, 3u);
+	fake_script("scaler_den_stop_wait", edge, 1u);
+	memset(&svc_in, 0, sizeof(svc_in));
+}
+
 int main(void)
 {
 	test_quick();
@@ -1892,6 +2061,7 @@ int main(void)
 	test_xfade();
 	test_xfade_edge();
 	test_pagefade();
+	test_ramp();
 	test_blend();
 	return expect_summary(SILMA_DP         ? "test_svc_osd (DEBUG DP)" :
 			      OSD_CARD_DEFAULT ? "test_svc_osd (DEBUG)" :

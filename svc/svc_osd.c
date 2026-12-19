@@ -98,6 +98,11 @@ static struct {
 		     */
 	uint16_t mt0; /* k_now16() when it began to wait for a display enable stop */
 	uint8_t pgx;  /* enum osd_pgx: a page change as a fade-through (svc_osd_page) */
+	/*
+	 * nonzero: a brightness ramp runs (svc_bl, spec/backlight.md BLD.RAMP) and takes a step at
+	 * every display frame edge this service sees; TMR_OSD_FADE runs all that time
+	 */
+	uint8_t ramp;
 } XDATA osd_svc;
 
 /*
@@ -256,11 +261,12 @@ static void fade_finish(void)
 	 */
 	if (osd_svc.xon != XF_NONE || osd_svc.pgx == OSD_PGX_OUT)
 		k_post(SVC_OSD, EV_OSD_STEP);
-	/* a cursor move looks for its edge from now (the fade had the timer) */
-	if (osd_svc.mv == OSD_MV_EDGE) {
+	/* a cursor move or a brightness ramp looks for its edge from now (the fade had the timer)
+	 */
+	if (osd_svc.mv == OSD_MV_EDGE)
 		osd_svc.mt0 = k_now16();
+	if (osd_svc.mv == OSD_MV_EDGE || osd_svc.ramp != 0u)
 		fade_seek();
-	}
 }
 
 /*
@@ -360,8 +366,23 @@ static void fade_frame(void)
 }
 
 /*
+ * the timer for the first frame edge of a fade or a brightness ramp that begins now: predicted from
+ * the last edge seen when that is less than OSD_FADE_PREDICT_MS old, else the search; osd_svc.fper
+ * is set
+ */
+static void edge_first(void)
+{
+	uint16_t since = (uint16_t)(k_now16() - osd_svc.fte); /* ms since the last edge seen */
+
+	if (since < OSD_FADE_PREDICT_MS)
+		edge_timer((uint16_t)(since + OSD_FADE_EDGE_GUARD_MS + 1u));
+	else
+		fade_seek();
+}
+
+/*
  * start a fade (osd_svc.fade set): its first write waits for a display enable stop. When the last
- * one a fade saw is less than OSD_FADE_PREDICT_MS old (a fade-through's fade-out before its
+ * one seen is less than OSD_FADE_PREDICT_MS old (a fade-through's fade-out before its
  * fade-in: the same display frames, the state change between plays with the overlay off), the
  * fade predicts its first edge from it and waits from OSD_FADE_EDGE_GUARD_MS before it, as for
  * its later steps; a missed edge, or an older one, searches. The search alone missed the edges of a
@@ -370,16 +391,10 @@ static void fade_frame(void)
  */
 static void fade_begin(void)
 {
-	uint16_t since; /* ms since the last edge seen */
-
 	osd_svc.fstep = OSD_FADE_STEP_NONE;
-	osd_svc.fper = frame_t();
 	osd_svc.fbeg = k_now16();
-	since = (uint16_t)(osd_svc.fbeg - osd_svc.fte);
-	if (since < OSD_FADE_PREDICT_MS)
-		edge_timer((uint16_t)(since + OSD_FADE_EDGE_GUARD_MS + 1u));
-	else
-		fade_seek();
+	osd_svc.fper = frame_t();
+	edge_first();
 }
 
 /* the overlay on by a fade-in (it is off) */
@@ -429,6 +444,8 @@ static void move_put(void)
 	osd_page_select_put();
 	osd_svc.mv = OSD_MV_NONE;
 	k_post(SVC_OSD, EV_OSD_STEP);
+	if (osd_svc.ramp != 0u && osd_svc.fade == OSD_FADE_NONE)
+		fade_seek(); /* the ramp goes on: the move had the timer */
 }
 
 /*
@@ -446,6 +463,54 @@ static void move_tick(void)
 		fade_seek(); /* no edge in this window: the next window */
 }
 
+/*
+ * a frame edge: the running brightness ramp takes its step in the next pass, not in this handler.
+ * Measured in emu2 (osd3 p6b): the edge wait takes 3.9 ms, the new light 2 ms, 5.9 ms together
+ * (handler limit 5 ms, kernel/k.h).
+ */
+static void ramp_frame(void)
+{
+	if (osd_svc.ramp != 0u)
+		k_post(SVC_OSD, EV_OSD_RAMP);
+}
+
+/*
+ * EV_OSD_FADE with no fade and no cursor move, a brightness ramp running: one bounded wait for the
+ * display enable stop, then the ramp's step. Its steps follow the time, not the frame count, so one
+ * without an edge (no display frames, a missed edge) is right too and the ramp keeps its length.
+ * The backlight off: no wait (the display side may be powered down), svc_bl_frame() ends the ramp.
+ * The timer runs on; after the last step its event finds no ramp.
+ */
+static void ramp_tick(void)
+{
+	if (osd_svc.ramp == 0u)
+		return;
+	if (svc_panel_bl_lit() && scaler_den_stop_wait(OSD_FADE_EDGE_WAIT_MS)) {
+		osd_svc.fte = k_now16();
+		edge_timer(1u); /* the next frame's edge */
+	} else {
+		fade_seek();
+	}
+	ramp_frame();
+}
+
+/*
+ * EV_OSD_RAMP: a step of the running brightness ramp (after a frame edge, or at a new goal: its
+ * steps follow the time, one more is right), or a ramp began. A running fade or cursor move has the
+ * timer already (its end starts it for the ramp).
+ */
+static void ramp_run(void)
+{
+	if (osd_svc.ramp != 0u) {
+		osd_svc.ramp = svc_bl_frame();
+		return;
+	}
+	osd_svc.ramp = 1u;
+	osd_svc.fper = frame_t(); /* also when a cursor move has the timer: ramp_tick() needs it */
+	if (osd_svc.fade == OSD_FADE_NONE && osd_svc.mv != OSD_MV_EDGE)
+		edge_first();
+}
+
 /* EV_OSD_FADE: a bounded busy wait for a frame edge, searched for or predicted */
 static void fade_tick(void)
 {
@@ -456,6 +521,8 @@ static void fade_tick(void)
 		/* a step posted before fade_finish() stopped the timer, or a cursor move's edge */
 		if (osd_svc.mv == OSD_MV_EDGE)
 			move_tick();
+		else
+			ramp_tick();
 		return;
 	}
 	/*
@@ -479,6 +546,7 @@ static void fade_tick(void)
 	}
 	osd_svc.fte = k_now16();
 	fade_frame();
+	ramp_frame();
 }
 
 /*
@@ -875,8 +943,11 @@ void svc_osd_run(uint8_t ev) BANKED
 		osd_svc.xon = XF_NONE;
 		osd_svc.mv = OSD_MV_NONE;
 		osd_svc.pgx = OSD_PGX_NONE;
+		osd_svc.ramp = 0u;
 	} else if (ev == EV_OSD_FADE) {
 		fade_tick();
+	} else if (ev == EV_OSD_RAMP) {
+		ramp_run();
 	} else if (ev == EV_OSD_SHOW) {
 		quick_end();
 		osd_svc.card = false;

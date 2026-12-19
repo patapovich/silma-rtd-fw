@@ -1209,17 +1209,23 @@ $(HT)/test_svc_disp: tests/host/test_svc_disp.c $(FAKE_IP) $(HOST_CORE_SRCS) $(H
 	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -o $@ tests/host/test_svc_disp.c tests/host/fake_ip/fake_ip.c \
 		$(HOST_CORE_SRCS)
 
+# the OSD service with the backlight PWM (SILMA_BL_PWM=1, every image but LAB): the steps of a brightness ramp at its
+# frame edges (spec/backlight.md BLD.RAMP); only svc_osd.c and the test see it, svc_bl_frame() is a stub in the test
 $(HT)/test_svc_osd: tests/host/test_svc_osd.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -o $@ tests/host/test_svc_osd.c tests/host/fake_ip/fake_ip.c \
-		$(HOST_CORE_SRCS)
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_BL_PWM=1 -Wmissing-prototypes -c -o $(HT)/svc_osd_rel.o svc/svc_osd.c
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_BL_PWM=1 -Wmissing-prototypes -c -o $(HT)/test_svc_osd_rel.o \
+		tests/host/test_svc_osd.c
+	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -o $@ $(HT)/test_svc_osd_rel.o $(HT)/svc_osd_rel.o \
+		tests/host/fake_ip/fake_ip.c $(filter-out svc/svc_osd.c,$(HOST_CORE_SRCS))
 
 # the OSD service as a DEBUG build has it (OSD_CARD_DEFAULT = spec/osd/driver.tsv card_default_debug); only svc_osd.c
 # and the test see SILMA_DEBUG=1, the other services keep their host (release) form
 $(HT)/test_svc_osd_dbg: tests/host/test_svc_osd.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -Wmissing-prototypes -c -o $(HT)/svc_osd_dbg.o svc/svc_osd.c
-	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -Wmissing-prototypes -c -o $(HT)/test_svc_osd_dbg.o \
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_BL_PWM=1 -Wmissing-prototypes -c -o $(HT)/svc_osd_dbg.o \
+		svc/svc_osd.c
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_BL_PWM=1 -Wmissing-prototypes -c -o $(HT)/test_svc_osd_dbg.o \
 		tests/host/test_svc_osd.c
 	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -o $@ $(HT)/test_svc_osd_dbg.o $(HT)/svc_osd_dbg.o \
 		tests/host/fake_ip/fake_ip.c $(filter-out svc/svc_osd.c,$(HOST_CORE_SRCS))
@@ -1229,7 +1235,7 @@ $(HT)/test_svc_osd_dbg: tests/host/test_svc_osd.c $(FAKE_IP) $(HOST_CORE_SRCS) $
 # README.md "Input rows in DP builds"); only svc_osd.c, svc_osd_live.c and the test see the variant (no other host-core
 # module includes an OSD header), svc_input_named() is a stub in the test
 OSD_DP_HOSTFLAGS := -Ivariant/dp/board/$(BOARD) -Ivariant/dp $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_DP=1 \
-	-Wmissing-prototypes
+	-DSILMA_BL_PWM=1 -Wmissing-prototypes
 $(HT)/test_svc_osd_dp: tests/host/test_svc_osd.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS) \
 		variant/dp/ip/osd/osd_tiles.h variant/dp/board/$(BOARD)/menu_cfg.h
 	@mkdir -p $(HT)

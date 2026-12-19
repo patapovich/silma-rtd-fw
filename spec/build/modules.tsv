@@ -75,7 +75,7 @@ board/{BOARD}/edid_bytes.c	main	all	board: the generated EDID bytes (make edid; 
 panel/{PANEL}.c	main	all	board: the generated panel table (make panel; was board.mk BOARD_CSRCS)
 lib/seq.c	hicode-code	all	the sequencer: code in HICODE, every variant (M1b step 0, decision 2026-12-08: the main area keeps room for the kernel and the interrupt paths)
 chip/{CHIP}/seq_tables.c	hiconst	all	the generated step tables (make seq): constants in HICODE (--constseg HICODE), every variant (decision 2026-12-08)
-lib/tmds_rate.c	hicode | !debug: bank1 | dp: bank5	all	TMDS rate and band math, pure, BANKED: bank 1 in release (m4-29); DP builds bank 5 (DEBUG DP: the DEBUG DP common area ended past 0xFDFF, m4-20; release DP: room in bank 1 for the OSD fade edge prediction, osd3 p5c); DEBUG images take it out of bank 1 (HICODE), bl-157f
+lib/tmds_rate.c	hicode | !debug: bank5 | dp: bank5	all	TMDS rate and band math, pure, BANKED: bank 5 in release and DP builds (DEBUG DP: the DEBUG DP common area ended past 0xFDFF, m4-20; release DP, then release: room in bank 1 for the OSD fade edge prediction and the frame tick of the brightness ramp, osd3 p5c, 2026-12-19 osd3 p6b); other DEBUG images HICODE (bl-157f)
 lib/disp_tune.c	bank4	all	display clock fine tune math, pure, BANKED: bank 4 (with the mode policy)
 lib/video_timing.c	bank5	all	timing compare / vote math, BANKED: bank 5 (bank 0 slimming 2026-12-15; from bank 4 with the Integer aspect settings)
 lib/link_quality.c	bank5	all	link-quality class, pure, BANKED: bank 5 (2026-12-16, bank 4 stays inside its code reserve)

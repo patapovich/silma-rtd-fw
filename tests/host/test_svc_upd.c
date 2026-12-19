@@ -203,6 +203,12 @@ void svc_bl_brightness(uint8_t pct)
 	bl_sets++;
 }
 
+/* the session's steady light: at once, no ramp */
+void svc_bl_now(uint8_t pct)
+{
+	svc_bl_brightness(pct);
+}
+
 uint8_t svc_set_get(uint8_t id)
 {
 	return id == SV_BRIGHTNESS ? PCT_USER : 0u;

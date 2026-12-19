@@ -216,7 +216,7 @@ static void upd_session_look(void)
 		return;
 	su.open = upd_ci_open();
 	if (su.open)
-		svc_bl_brightness(UPD_STEADY_PCT);
+		svc_bl_now(UPD_STEADY_PCT); /* no ramp: the flash work may come next */
 	else
 		svc_bl_brightness(svc_set_get(SV_BRIGHTNESS));
 }

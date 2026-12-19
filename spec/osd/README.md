@@ -238,6 +238,9 @@ A generator must count map + all glyphs + label strips and fail the build when t
   the time since the first write has reached (style.tsv
   fade_step_ms), so at 30 Hz every other step shows and a fade keeps its length. A key press during a fade writes
   the end state at once, outside this timing (USER Amendment 17: no queued animations).
+- The brightness ramp of the backlight (../backlight.md "Brightness ramp") takes its steps from the same edges and
+  the same timer: at the edges of a fade, else with edge waits of its own (predicted from the last edge seen, or
+  searched). The step (2 ms) runs in the main loop pass after the edge, so the edge's handler stays under 5 ms. Its steps follow the time, so one after a wait without an edge is right too.
 - Proof at N30 and N60 (2048x1536 at 30 and 60 Hz), 30 fades in each mode (fade-in and fade-out at the style's
   step, at 40 ms steps and at slow steps, each five times): every D CRC read is the CRC of a fade level, of the
   page or of the video, the levels come in order and every fade ends at the static page or video CRC; no frame

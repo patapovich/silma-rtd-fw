@@ -112,6 +112,9 @@
 #define EV_OSD_VALUES 6u
 /* TMR_OSD_FADE: the next level step of a page fade (USER Amendment 17) */
 #define EV_OSD_FADE 7u
+/* posted by svc_bl_brightness(), a brightness ramp began, and by SVC_OSD at a frame edge: its step
+ */
+#define EV_OSD_RAMP 8u
 /* SVC_SET: the next step of a load, save or tidy in the next pass */
 #define EV_SET_STEP 2u
 /* SVC_DDCCI: EV_TIMER = the share tick and the CI poll (spec/ddcci/README.md) */

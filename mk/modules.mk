@@ -163,7 +163,6 @@ BANK1_SRCS := \
 	lib/osd_menu.c \
 	board/$(BOARD)/menu_cfg.c \
 	svc/svc_panel_psave.c \
-	lib/tmds_rate.c \
 	ip/hdmi_rx/clkdet.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
@@ -187,6 +186,7 @@ BANK4_SRCS := \
 BANK5_SRCS := \
 	svc/svc_bl.c \
 	svc/svc_panel_lt.c \
+	lib/tmds_rate.c \
 	lib/video_timing.c \
 	lib/link_quality.c \
 	svc/svc_hdmi_learn.c \
@@ -375,7 +375,6 @@ BANK1_SRCS := \
 	lib/osd_menu.c \
 	board/$(BOARD)/menu_cfg.c \
 	svc/svc_panel_psave.c \
-	lib/tmds_rate.c \
 	ip/hdmi_rx/clkdet.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
@@ -399,6 +398,7 @@ BANK4_SRCS := \
 BANK5_SRCS := \
 	svc/svc_bl.c \
 	svc/svc_panel_lt.c \
+	lib/tmds_rate.c \
 	lib/video_timing.c \
 	lib/link_quality.c \
 	svc/svc_hdmi_learn.c \

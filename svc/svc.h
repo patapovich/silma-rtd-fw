@@ -43,19 +43,45 @@ void svc_led_values(uint8_t act, uint8_t ps);
  * Called by the firmware menu (svc/svc_menu.c) and the settings store (svc_set) at every
  * Brightness change; its start value 100 is the PWM's own value after a boot. The light is the
  * CIE luminance of the lightness, as a level of the usable band (bl_pwm_level()): finer steps at
- * the dark end, no dead steps under the ON limit or over the OFF limit. Images without the
- * backlight PWM keep the value only.
+ * the dark end, no dead steps under the ON limit or over the OFF limit. With the backlight on the
+ * light gets there in a ramp of BL_RAMP_MS (BLD.RAMP), from where it is when a ramp runs; with it
+ * off the value is taken at once. Images without the backlight PWM keep the value only.
  * Context: main context; BANKED: code bank 5.
  */
 void svc_bl_brightness(uint8_t pct) BANKED;
 
 #if SILMA_BL_PWM
 /**
+ * svc_bl_now() - as svc_bl_brightness(), the light at once, a running ramp ends
+ * @pct: 0-100
+ *
+ * For a caller that needs the PWM's state right after the call (svc/svc_upd.c: steady on before
+ * the flash stalls the MCU).
+ * Context: main context; BANKED: code bank 5.
+ */
+void svc_bl_now(uint8_t pct) BANKED;
+
+/**
+ * svc_bl_frame() - one step of the brightness ramp (BLD.RAMP)
+ *
+ * Called by svc_osd (EV_OSD_RAMP) in the pass after a display enable stop, or later when no frame
+ * comes: the step follows the time since the last one.
+ * Context: main context; BANKED: code bank 5.
+ * Return: nonzero while more steps follow.
+ */
+uint8_t svc_bl_frame(void) BANKED;
+
+/**
  * svc_panel_bl_lit() - the backlight is on now (pnl_bl_on() .. pnl_bl_off())
  *
  * Return: true while lit. Context: main context.
  */
 bool svc_panel_bl_lit(void);
+#else
+/* no PWM in the image: the value is kept, nothing ramps */
+#define svc_bl_now(pct)    svc_bl_brightness(pct)
+#define svc_bl_frame()     0u
+#define svc_panel_bl_lit() false
 #endif
 
 /**
@@ -292,7 +318,8 @@ const struct panel_facts XDATA *svc_panel_facts(void) BANKED;
 
 /**
  * svc_osd_run() - the OSD service (svc/svc_osd.c, spec/osd/): owner of ip/osd
- * @ev: EV_START (block off), EV_OSD_SHOW, EV_OSD_HIDE, EV_OSD_STEP, EV_OSD_SIGNAL, EV_TIMER
+ * @ev: EV_START (block off), EV_OSD_SHOW, EV_OSD_HIDE, EV_OSD_STEP, EV_OSD_SIGNAL, EV_TIMER,
+ *      EV_OSD_FADE (a frame edge is due), EV_OSD_RAMP (a brightness ramp: its start or a step)
  *
  * Builds the info page on the first show and keeps it in SRAM. Only the DEBUG command posts
  * EV_OSD_SHOW; EV_OSD_SIGNAL (svc_disp, a new lock or mode change) shows the signal card when the

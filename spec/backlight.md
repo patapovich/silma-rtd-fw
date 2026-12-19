@@ -32,7 +32,8 @@ not have; Silma does not copy them.
 | BLD.SYNC | Only if the free-running PWM shows a beat or bands on the panel at 1815 Hz (OF-BL-BEAT): then the frequency becomes an integer multiple of the D-domain frame rate (e.g. 60 Hz x 30 = 1800 Hz) and its phase is re-aligned once per frame from the D V sync; free-run without a picture | no beat or rolling band against the panel refresh; a multiple of the frame rate helps only when the PWM is locked to it |
 | BLD.ISR | While the PWM runs, its timer interrupt is the only high-priority interrupt that returns (the watchdog's INT2 stays high: it runs once, into the reset); no other code writes its priority bit. The length of a pulse does not depend on when the interrupt comes nor on the code cache: its end is written at an exact timer count after its real start. Ordinary periods run in a short handler that touches no banked code or data | edge jitter far below the minimum pulse; code from the flash takes about 3 us per line |
 | BLD.RES | Duty resolution at least 10 bits effective, by spreading the fraction over successive periods (sigma-delta); every single period still meets the minimum ON/OFF pulse | smooth dark end; 8 bits gave a coarse bottom step |
-| BLD.EDGE | A new duty takes effect only at a period boundary. On, off and brightness changes ramp (length a in M3, about 100-300 ms) | no glitch, no visible step |
+| BLD.EDGE | A new duty takes effect only at a period boundary. On, off and brightness changes ramp (length a in M3, about 100-300 ms); brightness changes: BLD.RAMP | no glitch, no visible step |
+| BLD.RAMP | With the backlight on, a new brightness is reached in 150 ms (`BL_RAMP_MS`), the lightness L* moving evenly with the time; one step per display frame, after the display enable stop that the OSD fades use too ("Brightness ramp" below) | a key step of the Brightness is a move, not a jump; the slider fill can move on the same frames |
 | BLD.CURVE | Brightness 0-100 % maps to duty on a perceptual curve (CIE L*); 0 % is the lowest steady duty, not off; 100 % is steady on (no PWM) | even steps; the patch's curve 13/255 at 0 % is the starting point |
 | BLD.FLASH | Settings saves are designed around the PWM: no non-volatile status-register write on a normal save, programming split into pieces that fit inside the longer PWM phase (or the PWM held in its longer phase for one piece), save deferred until the value is stable | no blink by design, not by later patch |
 | BLD.ORDER | Panel power order stays as M1a: the backlight service starts the PWM only in the panel's LIT state and stops it (pin released) before any panel-off step; T14/T15 (PWM vs LED_EN) do not apply because EN is the PWM | `edp/panel_power.md` |
@@ -77,6 +78,26 @@ the brightness belongs in the bench rest image (silma_home, a release build).
   duty at 1815 Hz) until OF-BL-MINPULSE lowers it. The debug command `C5 13` still sets a
   raw duty in per cent.
 - DDC/CI VCP 0x10 and the settings store (M3, BLD.DDC) end at the same svc_bl_brightness().
+
+### Brightness ramp (BLD.RAMP, BL-187, 2026-12-19)
+
+- Length 150 ms [BL-187 asks 100-200 ms; longer than the key repeat of 125 ms (keys/timing.tsv), so a held key moves the light on without a stop between two repeats]. Straight in L*, so every part of the way looks alike; kept
+  in 1/8 %, where the level is the exact cube x^3 / 24389 with x = 8 L* + 128 (straight part below L* = 8: x 110592 /
+  24389). A 1 % step takes 8 such steps, a 5 % step 40.
+- A step follows the time since the last one: at every frame rate, and with a missed or no display frame, the ramp keeps
+  its length. One step counts at most 75 ms (a longer stall of the main loop stretches the ramp, no jump).
+- A new value during a ramp: on from the light of now, 150 ms to the new goal. The same value again (the store hands a
+  menu change on) leaves the ramp alone.
+- At once, without a ramp: the backlight is off (the value waits for bl_pwm_start()), it goes off during a ramp, and
+  svc_bl_now() (the updater's steady light before the flash stalls the MCU, update/protocol.md).
+- Frame tick: svc_bl_brightness() posts EV_OSD_RAMP; svc_osd, the owner of the frame edges (osd/README.md "Fade
+  timing"), calls svc_bl_frame() in the pass after each display enable stop it sees, also while no OSD shows. A page fade or a
+  cursor move keeps the timer; the ramp steps at the fade's edges and goes on after the move.
+- The frame edge is for the OSD's moves on the same tick; the light itself needs none: the PWM takes every new duty at its
+  own period start (BLD.EDGE), about 0.55 ms after the step at most.
+- The debug command `C5 13` (raw duty) does not ramp.
+- On the board (30 Hz): steps 33 ms apart on the even way, no step back with keys one after the
+  other over the whole range, 0 late ends of pulses.
 
 What the timers and priorities did before it:
 
