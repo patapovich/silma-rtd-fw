@@ -7,7 +7,7 @@
  * off, the same path as the debug hold C5 11 00 (FE23 = 1 first, FE21 = 0 last, rule M1A.BL.FIRST);
  * the wake releases only this hold, through OFF_WAIT, so the VCC off minimum T6 and every
  * M1A.VCC.ON condition stay with the off state's own checks (spec/edp/safety.md). No register is
- * written here. Code bank 1 (docs/banking.md): main context, called once per entry and wake, only
+ * written here. Code bank 6 (docs/banking.md): main context, called once per entry and wake, only
  * common code below.
  */
 #include "kernel/k.h"

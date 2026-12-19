@@ -48,7 +48,7 @@ OUT_SETS = 'tests/host/key_sets.h'
 OUT_PAGES = 'tests/host/menu_pages.h'
 # the setting "Picture edit" (USER Amendment 15): its value slot is MENU_COMPACT_SLOT, choice 0 = Compact
 COMPACT_ITEM = ('osd', 'Picture edit')
-CARD_PAGES = ('quick', 'signal')  # menu.tsv pages shown as a card, not in the menu (spec/osd/STYLE.md "Quick card")
+CARD_PAGES = ('quick', 'signal', 'nosig')  # menu.tsv pages shown as a card, not in the menu (spec/osd/STYLE.md "Quick card")
 STATES = ('list', 'edit')
 # a page shown only when the board data define of board.h is not 0 (spec/board/<board>.md; the LED page on a board
 # without LEDs: USER Amendment 10)
@@ -353,6 +353,8 @@ def menu_pages(data=None):
                     die('%s: %s/%s: value not among the choices' % (MENU, n, r['label']))
                 d.update(kind='ENUM', max=len(ch) - 1, init=ch.index(r['value']), slot=slot, choices=ch)
                 slot += 1
+            elif r['label'] == 'Exit' and r['vkind'] == 'none' and not r['value'] and not r['choices']:
+                d['kind'] = 'EXIT'  # an item without a value: closes the menu (spec/keys/README.md "Exit row")
             else:
                 die('%s: %s/%s: item kind %s' % (MENU, n, r['label'], r['vkind']))
             prow.append(d)

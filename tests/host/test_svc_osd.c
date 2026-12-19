@@ -1306,6 +1306,145 @@ static void test_card_menu(void)
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
 }
 
+/*
+ * the no signal card (EV_OSD_NOSIG): the signal card's setting, place, hide time and manners, no
+ * live pass; each card takes the other's place
+ */
+#define LIVE_STEPS 40u /* (test): more steps than any live pass takes */
+
+static void test_nosig(void)
+{
+	uint8_t i;
+
+	start();
+	svc_osd_card(false, false);
+	svc_osd_run(EV_OSD_NOSIG);
+	EXPECT(last("osd_page_open") < 0, "%s", "Signal info Off: no card");
+	svc_osd_card(true, false);
+#if SILMA_BL_PWM
+	bl_lit = false;
+	svc_osd_run(EV_OSD_NOSIG);
+	EXPECT(last("osd_page_open") < 0, "%s", "backlight off: no card");
+	bl_lit = true;
+#endif
+	svc_osd_run(EV_OSD_NOSIG);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_NOSIG);
+	fake_forget();
+	settle();
+	EXPECT_EQ(last_arg("osd_page_move", 0), OSD_PG_PLACE_QUICK);
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	EXPECT_EQ(timer_ms(TMR_OSD), 3000u); /* OSD_CARD_HIDE_MS */
+	for (i = 0u; i < LIVE_STEPS; i++)
+		svc_osd_run(EV_OSD_STEP);
+	EXPECT(last("osd_page_value") < 0 && last("osd_page_digits") < 0, "%s", "fixed texts");
+	/* a picture: its signal card instead */
+	svc_osd_run(EV_OSD_SIGNAL);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_SIGNAL);
+	settle();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	svc_osd_run(EV_OSD_NOSIG);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_NOSIG);
+	settle();
+	fake_forget();
+	svc_osd_run(EV_TIMER);
+	faded();
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	/* never over a shown menu page */
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	fake_forget();
+	svc_osd_run(EV_OSD_NOSIG);
+	EXPECT(last("osd_page_open") < 0, "%s", "a shown menu keeps its page");
+}
+
+/*
+ * svc_osd_prebuild(): the menu page is built hidden from a cold start and after a card, once; then
+ * the menu shows with no build. Not while anything shows, with the backlight off, nor over a page
+ * the caller chose.
+ */
+static void test_prebuild(void)
+{
+	start();
+#if SILMA_BL_PWM
+	bl_lit = false;
+	svc_osd_prebuild(OSD_PG_PAGE_PICTURE);
+	EXPECT(last("osd_page_open") < 0, "%s", "backlight off: not yet");
+	bl_lit = true;
+#endif
+	svc_osd_prebuild(OSD_PG_PAGE_PICTURE);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_PICTURE);
+	fake_forget();
+	svc_osd_prebuild(OSD_PG_PAGE_PICTURE);
+	settle();
+	svc_osd_prebuild(OSD_PG_PAGE_PICTURE);
+	EXPECT(last("osd_page_open") < 0, "%s", "built once");
+	EXPECT(last("osd_visible") < 0, "%s", "and the overlay is not touched");
+	/* the menu opens: no build */
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	fade_all();
+	EXPECT(last("osd_page_open") < 0, "%s", "shown without a build");
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	svc_osd_run(EV_OSD_HIDE);
+	faded();
+	svc_osd_prebuild(OSD_PG_PAGE_PICTURE);
+	EXPECT(last("osd_page_open") < 0, "%s", "still built after a close");
+	/* a card takes the page: not while it shows or fades out, then once */
+	svc_osd_run(EV_OSD_SIGNAL);
+	svc_osd_prebuild(OSD_PG_PAGE_PICTURE);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_SIGNAL);
+	settle();
+	svc_osd_prebuild(OSD_PG_PAGE_PICTURE);
+	svc_osd_run(EV_TIMER);
+	fade_steps(2u);
+	svc_osd_prebuild(OSD_PG_PAGE_PICTURE);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_SIGNAL);
+	faded();
+	svc_osd_prebuild(OSD_PG_PAGE_PICTURE);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_PICTURE);
+	settle();
+
+	/* a page chosen before: the prebuilt one gives way to it at the show */
+	start();
+	svc_osd_prebuild(OSD_PG_PAGE_PICTURE);
+	settle();
+	svc_osd_run(EV_OSD_SHOW);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_INFO);
+	settle();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	svc_osd_run(EV_OSD_HIDE);
+	faded();
+	fake_forget();
+	svc_osd_prebuild(OSD_PG_PAGE_PICTURE);
+	EXPECT(last("osd_page_open") < 0, "%s", "a chosen page stays built");
+
+	/* a build the player refuses is not tried at every sample */
+	start();
+	{
+		static const uint16_t bad[] = { E_ARG };
+
+		fake_script("osd_page_open", bad, 1u);
+		svc_osd_prebuild(OSD_PG_PAGE_PICTURE);
+		fake_forget();
+		svc_osd_prebuild(OSD_PG_PAGE_PICTURE);
+		EXPECT(last("osd_page_open") < 0, "%s", "one try");
+
+		/* the same after a card: the menu builds its page, never shows the card's */
+		start();
+		svc_osd_run(EV_OSD_SIGNAL);
+		settle();
+		svc_osd_run(EV_TIMER);
+		faded();
+		fake_script("osd_page_open", bad, 1u);
+		svc_osd_prebuild(OSD_PG_PAGE_PICTURE);
+		fake_forget();
+		EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+		svc_osd_run(EV_OSD_SHOW);
+		EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_PICTURE);
+	}
+}
+
 /* the details page: its refresh timer runs a new pass; EV_OSD_HIDE stops the timer and the pass */
 static void test_details_hide(void)
 {
@@ -1677,11 +1816,16 @@ static uint16_t fade_writes(uint16_t *last_level, bool in)
 	return n;
 }
 
+#define N30_FRAME_US 33333u
+
+/* the frames of @us a fade of @steps steps shows a level in (the last frame ends it) */
+#define FADE_FRAMES(steps, us) (((steps) * OSD_FADE_STEP_MS * 1000u + (us) - 1u) / (us))
+
 /*
  * the page fades (USER Amendment 17): the whole OSD from about video to the page's level, then
- * the card blend; every write at a frame edge (the display enable stop); 30 Hz shows every other
- * step; a missed edge holds the level; no frames end the fade; a key press ends a fade at once; a
- * hide fades out, then the overlay goes off
+ * the card blend; every write at a frame edge (the display enable stop); a level per frame, the
+ * one its time has reached; a missed edge holds the level; no frames end the fade; a key press ends
+ * a fade at once; a hide fades out, then the overlay goes off
  */
 static void test_fade(void)
 {
@@ -1707,7 +1851,7 @@ static void test_fade(void)
 	       "the level is set before the overlay");
 	fade_all();
 	n = fade_writes(&prev, true);
-	EXPECT_EQ(n, OSD_FADE_IN_STEPS);                      /* 60 Hz: every step shows */
+	EXPECT_EQ(n, FADE_FRAMES(OSD_FADE_IN_STEPS, OSD_FADE_FREERUN_US)); /* a level per frame */
 	EXPECT_EQ(last_arg("osd_blend", 0), OSD_BLEND_LEVEL); /* the card blend at the end */
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
 
@@ -1716,28 +1860,29 @@ static void test_fade(void)
 	svc_osd_run(EV_OSD_HIDE);
 	EXPECT(last("osd_blend") < 0, "%s", "the fade-out waits for a frame edge too");
 	fade_steps(1u);
-	EXPECT_EQ(last_arg("osd_blend", 0), OSD_BLEND_LEVEL);
+	prev = last_arg("osd_blend", 0);
+	EXPECT(prev > OSD_BLEND_LEVEL, "%s", "the first frame already shows a change");
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_WHOLE);
 	EXPECT(last("osd_visible") < 0, "%s", "the overlay stays on during the fade-out");
-	fade_steps(OSD_FADE_OUT_STEPS - 1u);
-	EXPECT(last_arg("osd_blend", 0) > OSD_BLEND_LEVEL, "%s", "the fade-out level rises");
+	fade_steps((uint8_t)(FADE_FRAMES(OSD_FADE_OUT_STEPS, OSD_FADE_FREERUN_US) - 1u));
+	EXPECT(last_arg("osd_blend", 0) > prev, "%s", "the fade-out level rises");
 	EXPECT(last("osd_visible") < 0, "%s", "still on before the last step");
 	fade_steps(1u);
 	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
 	n = fade_writes(&prev, false);
-	EXPECT_EQ(n, OSD_FADE_OUT_STEPS);
+	EXPECT_EQ(n, FADE_FRAMES(OSD_FADE_OUT_STEPS, OSD_FADE_FREERUN_US));
 	fake_forget();
 	fade_steps(1u); /* a step after the end does nothing */
 	EXPECT_EQ(fake_calls(), 0u);
 
-	/* 30 Hz input (N30): a frame per two steps, every other level shows, the same length */
+	/* 30 Hz input (N30): half as many levels, the same length */
 	set_timing(2048u, 1536u, 2128u, 1545u, 98633u, 0u);
 	fake_forget();
 	svc_osd_run(EV_OSD_SHOW);
 	fade_all();
 	n = fade_writes(&prev, true);
-	EXPECT_EQ(n, (OSD_FADE_IN_STEPS + 1u) / 2u);
+	EXPECT_EQ(n, FADE_FRAMES(OSD_FADE_IN_STEPS, N30_FRAME_US));
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
 	fake_forget();
 	svc_osd_run(EV_OSD_HIDE);
@@ -1804,7 +1949,6 @@ static void test_fade(void)
 }
 
 /* N30 display frames (2048x1536 at 30 Hz, set_timing below) for the fake frame model, in us */
-#define N30_FRAME_US 33333u
 #define N30_PHASE_US 7100u /* (test): the first fake edge, any phase */
 #define XF_PLAY_MS   563u  /* (test): a state change as long as the bench's (osd3 p5b) */
 #define XF_EDGE_MS   20u   /* (test): the next edge this long after the change's end */
@@ -2149,7 +2293,7 @@ static void test_ramp(void)
 	fake_forget();
 	svc_osd_key();
 	EXPECT(last("k_timer_start") > last("k_timer_stop"), "%s", "the timer runs on");
-	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u);
+	EXPECT(timer_ms(TMR_OSD_FADE) != NO_CALL, "%s", "the fade timer, for the ramp");
 	fade_all();
 	EXPECT_EQ(ramp_left, 0u);
 	fake_den_per_us = 0u;
@@ -2434,6 +2578,8 @@ int main(void)
 	test_card_dly();
 	test_card_hide();
 	test_card_menu();
+	test_nosig();
+	test_prebuild();
 	test_card_off();
 	test_compact();
 	test_select();

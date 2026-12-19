@@ -6,7 +6,7 @@
 keyset	state	text	text_short
 rocker5	list	{up}{down} choose   {left}{right} change   hold OK back	{up}{down}  {left}{right}  hold OK
 rocker5	edit	{up}{down} change   OK done	{up}{down}  OK
-rocker3	list	{up}{down} choose   press select   hold press back	{up}{down} move  press set  hold back
+rocker3	list	{up}{down} choose   press select   hold press back	{up}{down} choose  press select
 rocker3	edit	{up}{down} change   press done	{up}{down} change  press done
 buttons3	list	+ - choose   MENU open   hold MENU back	+ -  MENU  hold
 buttons3	edit	+ - change   MENU done	+ -  MENU

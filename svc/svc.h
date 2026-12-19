@@ -342,13 +342,14 @@ const struct panel_facts XDATA *svc_panel_facts(void) BANKED;
 
 /**
  * svc_osd_run() - the OSD service (svc/svc_osd.c, spec/osd/): owner of ip/osd
- * @ev: EV_START (block off), EV_OSD_SHOW, EV_OSD_HIDE, EV_OSD_STEP, EV_OSD_SIGNAL, EV_TIMER,
- *      EV_OSD_FADE (a frame edge is due), EV_OSD_RAMP (a brightness ramp: its start or a step),
- *      EV_OSD_PARK (svc_disp parked the picture black: an input gap, a new plan)
+ * @ev: EV_START (block off), EV_OSD_SHOW, EV_OSD_HIDE, EV_OSD_STEP, EV_OSD_SIGNAL, EV_OSD_NOSIG,
+ * EV_TIMER, EV_OSD_FADE (a frame edge is due), EV_OSD_RAMP (a brightness ramp: its start or a
+ * step), EV_OSD_PARK (svc_disp parked the picture black: an input gap, a new plan)
  *
  * Builds the info page on the first show and keeps it in SRAM. Only the DEBUG command posts
  * EV_OSD_SHOW; EV_OSD_SIGNAL (svc_disp, a new lock or mode change) shows the signal card when the
- * setting "Signal info" is On (at boot OSD_CARD_DEFAULT, spec/osd/driver.tsv card_default_*).
+ * setting "Signal info" is On (at boot OSD_CARD_DEFAULT, spec/osd/driver.tsv card_default_*);
+ * EV_OSD_NOSIG (svc_hdmi, spec/power/power.md P2a) the no signal card, with the same setting.
  * Context: main context; BANKED: code bank 1.
  */
 void svc_osd_run(uint8_t ev) BANKED;
@@ -383,6 +384,18 @@ uint8_t svc_osd_orient(uint8_t o) BANKED;
  * Return: E_OK or E_ARG. Context: main context; BANKED: code bank 1.
  */
 uint8_t svc_osd_page(uint8_t p) BANKED;
+
+/**
+ * svc_osd_prebuild() - have a menu page ready before it is asked for
+ * @p: OSD_PG_PAGE_* the menu opens with
+ *
+ * Builds @p hidden when the OSD shows nothing and the last built page was a card's (or none was
+ * built yet), so the menu appears at the key press, not a tile upload later (spec/osd/README.md
+ * "Menu page ready"). Called at every key sample with the menu closed; one try per page set that
+ * was thrown away.
+ * Context: main context; code bank 1, called from bank 1 only (svc/svc_menu.c): not BANKED.
+ */
+void svc_osd_prebuild(uint8_t p);
 
 /**
  * svc_osd_value() - show another value of a range item of the built page (slider + number)

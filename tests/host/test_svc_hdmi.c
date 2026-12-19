@@ -144,6 +144,8 @@ static int pending_ms(void)
 #define T_STORM_POLL_MS 2
 /* PWR_NOSIGNAL_MS (spec/power/pwr_timing.tsv nosignal): no signal this long -> power saving */
 #define T_NOSIG_MS 2300
+/* PWR_NOSIGNAL_CARD_MS (nosignal_card): no signal this long -> the OSD's no signal card */
+#define T_CARD_MS 1000
 
 /*
  * deliver one event, then fire the timer as long as the service keeps one running and is not
@@ -156,7 +158,7 @@ static unsigned int pump(uint8_t ev)
 
 	watched = false;
 	svc_hdmi_run(ev);
-	while ((ms = pending_ms()) >= 0 && ms < T_NOSIG_MS && events < T_MAX_EVENTS && !watched) {
+	while ((ms = pending_ms()) >= 0 && ms < T_CARD_MS && events < T_MAX_EVENTS && !watched) {
 		fake_now = (uint16_t)(fake_now + ms);
 		svc_hdmi_run(EV_TIMER);
 		events++;
@@ -680,15 +682,24 @@ static void test_power(void)
 	pump(EV_IRQ);
 	t_loss = fake_now;
 	EXPECT(posted_to(SVC_LED, EV_RUN, mark), "loss: LED searching");
-	EXPECT(timer_ms_since(mark) == T_NOSIG_MS,
-	       "loss: the first clock wait ends at the no-signal time");
-	EXPECT(!posted_to(SVC_PANEL, EV_PNL_SAVE, mark), "no power saving at the loss");
+	EXPECT(timer_ms_since(mark) == T_CARD_MS,
+	       "loss: the first clock wait ends at the no signal card's time");
+	EXPECT(!posted_to(SVC_OSD, EV_OSD_NOSIG, mark), "no card at the loss");
+
+	mark = fake_calls();
+	fake_now = (uint16_t)(t_loss + T_CARD_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(posted_to(SVC_OSD, EV_OSD_NOSIG, mark), "no signal %u ms: the card", T_CARD_MS);
+	EXPECT(timer_ms_since(mark) == T_NOSIG_MS - T_CARD_MS,
+	       "the next wait ends at the power saving time");
+	EXPECT(!posted_to(SVC_PANEL, EV_PNL_SAVE, mark), "no power saving at the card");
 
 	mark = fake_calls();
 	fake_now = (uint16_t)(t_loss + T_NOSIG_MS);
 	svc_hdmi_run(EV_TIMER);
 	EXPECT(posted_to(SVC_PANEL, EV_PNL_SAVE, mark), "no signal %u ms: power saving",
 	       T_NOSIG_MS);
+	EXPECT(!posted_to(SVC_OSD, EV_OSD_NOSIG, mark), "one card per loss");
 	EXPECT(posted_to(SVC_LED, EV_LED_SAVE, mark), "power saving: red LED");
 	EXPECT(fake_find("hdmirx_clkdet_init", mark) == -1,
 	       "the detector restart keeps its own period");
@@ -715,6 +726,19 @@ static void test_power(void)
 	mark = fake_calls();
 	svc_hdmi_run(EV_DISP_ARMED);
 	EXPECT(posted_to(SVC_LED, EV_LED_ACTIVE, mark), "picture on: LED active");
+
+	/* a second loss has its own card */
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	mark = fake_calls();
+	fake_now = (uint16_t)(fake_now + T_CARD_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(posted_to(SVC_OSD, EV_OSD_NOSIG, mark), "the next loss: a card again");
+	fake_script("hdmirx_clkdet_count", back, 1u);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	svc_hdmi_run(EV_DISP_ARMED);
 }
 
 /* SVC_DISP got this event after the mark */
@@ -1005,11 +1029,13 @@ static void test_no_result(void)
 	fake_now = (uint16_t)(fake_now + T_ESCALATE_MS);
 	svc_hdmi_run(EV_TIMER);
 	EXPECT(posted(EV_IN_LOST, 0u), "still no pop: the input is lost");
+	EXPECT(!posted_to(SVC_OSD, EV_OSD_NOSIG, 0u), "no card before its time");
 	left = (uint16_t)(start + T_NOSIG_MS - fake_now);
 	EXPECT(left < T_NOSIG_MS, "test times: the no-signal time is not over yet");
 	fake_now = (uint16_t)(fake_now + left - 1u);
 	svc_hdmi_run(EV_TIMER);
 	EXPECT(!posted_to(SVC_PANEL, EV_PNL_SAVE, 0u), "no power saving before the time");
+	EXPECT(posted_to(SVC_OSD, EV_OSD_NOSIG, 0u), "the clock kept: the card comes too");
 	fake_now = (uint16_t)(fake_now + 1u);
 	svc_hdmi_run(EV_TIMER);
 	EXPECT(posted_to(SVC_PANEL, EV_PNL_SAVE, 0u), "power saving counts from the first glitch");

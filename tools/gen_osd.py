@@ -216,15 +216,16 @@ def style_blend():
 
 def style_fade():
     """(step_ms, in_weights, out_weights) of the page fades: style.tsv fade_in_ms / fade_out_ms / fade_step_ms. A fade
-    of n = round(ms / step) steps uses the ease-out video weight w(i) = (1 - i / n)^2 in 255ths, i = 0 .. n - 1: the
-    fade-in level is end + (255 - end) x w / 256, the fade-out level end + (255 - end) x (255 - w) / 256 (svc_osd),
+    of round(ms / step) = n - 1 steps uses the ease-out video weight w(i) = (1 - i / n)^2 in 255ths, i = 1 .. n - 1 (the
+    first frame of a fade already shows a change: i = 0 would be a frame that looks like no fade yet): the fade-in
+    level is end + (255 - end) x w / 256, the fade-out level end + (255 - end) x (255 - w) / 256 (svc_osd),
     end = the page's own blend level [curve]"""
     rows = {r['item']: r['value'] for r in L.read_table(os.path.join(OSD, 'style.tsv'))}
     step = int(rows['fade_step_ms'])
     out = []
     for key in ('fade_in_ms', 'fade_out_ms'):
-        n = max(1, int(int(rows[key]) / step + 0.5))
-        out.append([int(BLEND_LEVEL_MAX * (1.0 - i / n) ** 2 + 0.5) for i in range(n)])
+        n = max(1, int(int(rows[key]) / step + 0.5)) + 1
+        out.append([int(BLEND_LEVEL_MAX * (1.0 - i / n) ** 2 + 0.5) for i in range(1, n)])
     if step < 1:
         die('style.tsv fade_step_ms %d below 1' % step)
     return step, out[0], out[1]

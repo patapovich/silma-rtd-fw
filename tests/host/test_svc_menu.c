@@ -30,6 +30,8 @@
 #include "svc/svc_menu.c"
 #include "lib/settings_values.c"
 
+#define EXPECT_EQ(a, b) EXPECT((a) == (b), "%s == %s", #a, #b)
+
 /* ---- stub OSD service: records the calls, refuses with E_ORDER while "building" */
 static unsigned int order_left; /* calls of value / edit still refused with E_ORDER */
 static uint8_t page_asked = 0xFFu;
@@ -85,6 +87,15 @@ uint8_t svc_osd_redraw_edit(uint8_t row, uint8_t on)
 	edit_row = row;
 	edit_mode_osd = on;
 	return E_OK;
+}
+
+static uint8_t prebuilt = 0xFFu; /* last svc_osd_prebuild() page */
+static unsigned int prebuilds;
+
+void svc_osd_prebuild(uint8_t p)
+{
+	prebuilt = p;
+	prebuilds++;
 }
 
 static unsigned int selects; /* svc_osd_select() calls */
@@ -384,6 +395,33 @@ static void test_open_edit_close(void)
  * BL-185 item 3: the cursor moves over every row the OSD has a select record for (tools/gen_keys.py
  * fw_pages), and the OSD selects the menu's row at the open and at every move
  */
+/*
+ * the Exit row: the last row of the first page, one UP from the first; OK there
+ * closes the menu. The page of the next open is asked for while closed only.
+ */
+static void test_exit(void)
+{
+	unsigned int h;
+	unsigned int b;
+
+	svc_menu_start();
+	b = prebuilds;
+	sample(KEV_NONE);
+	EXPECT(prebuilds == b + 1u, "closed: the menu page is made ready");
+	EXPECT_EQ(prebuilt, OSD_PG_PAGE_PICTURE);
+	sample(KEV_OK);
+	EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
+	b = prebuilds;
+	sample(KEV_UP);
+	EXPECT(prebuilds == b, "an open menu asks for no page");
+	EXPECT_EQ(osd_menu_row(), (uint8_t)(board_menu_pages[0].count - 1u));
+	EXPECT_EQ(board_menu_pages[0].rows[osd_menu_row()].kind, MENU_ROW_EXIT);
+	h = hides;
+	sample(KEV_OK);
+	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
+	EXPECT(hides == h + 1u, "Exit hides the OSD");
+}
+
 static void test_cursor(void)
 {
 	unsigned int n;
@@ -785,6 +823,14 @@ static void test_every_row(void)
 				orient_refuse = (uint8_t)((1u << MENU_VAL_ORIENTATION_90) |
 							  (1u << MENU_VAL_ORIENTATION_270));
 			}
+		} else if (d->kind == MENU_ROW_EXIT) {
+			e = hides;
+			sample(KEV_OK);
+			EXPECT(osd_menu_state() == MENU_ST_CLOSED && hides == e + 1u,
+			       "row %u: OK closes the menu", r);
+			sample(KEV_OK); /* open again: on the first row, so UP is this one */
+			sample(KEV_UP);
+			EXPECT(osd_menu_row() == r, "row %u: back on it (%u)", r, osd_menu_row());
 		} else {
 			e = edits;
 			sample(KEV_OK);
@@ -842,6 +888,7 @@ int main(void)
 	test_quick();
 	test_fade_keys();
 	test_open_edit_close();
+	test_exit();
 	test_cursor();
 	test_every_row();
 	test_consumers();

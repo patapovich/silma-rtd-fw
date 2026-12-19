@@ -33,23 +33,24 @@ PANEL = 'lp097qx1'
 # start value 75 -> 100 (the backlight starts steady on, spec/backlight.md "Release slice", m3-3u).
 # Re-pinned on purpose (picture + quick of PINNED, PINNED_EDIT, PINNED_EDIT_BOARD; info unchanged) for the Aspect row
 # (spec/osd/menu.tsv): one row more, the page in its short forms (STYLE.md "Memory"), so a narrower card, which the
-# quick card follows
+# quick card follows. Re-pinned on purpose (picture of PINNED, PINNED_EDIT, PINNED_EDIT_BOARD) for the Exit row and its
+# hint words
 PINNED = {
     (0, 'info'): '6fec0af6a36e36b383d8e18c44f602215adb19344265b823d6cf15b49068936a',
     (180, 'info'): '671b207d71316581c0c1f3be6f67b17c4978957eb8a1ee2b0a293d3d1dfa0811',
-    (0, 'picture'): '6dd6aa90217cdce7ac9c3196ce25ff8a6e5f62e9b5094088788750e321226c25',
-    (180, 'picture'): 'a544eaa9ff8d56e29b03e3ee8532ab2402e823f2d0db85387bbac29352984b6c',
+    (0, 'picture'): '9e7f6e214ff2c1b8f335c5fbcaccc98f1b45e9ff5694135f8cfa1b2f90758223',
+    (180, 'picture'): 'b8305e4cb499d283c0563e7fb30412218bc991df4aa2e0990ebe2c31e122dbdf',
     (90, 'info'): 'e7552749ca7dd4604575cbdd6957e198f3713c79ab808ebf6e5ee396b4be0ad5',
     (270, 'info'): '0d74ad2b3bfb1504479f68f1a6508b4ce55c0e1bd7e017e49c2a5738e2d0228a',
-    (90, 'picture'): 'f4fc44f0fbedc0faacea7a563bb615d9a13f71dc8c628b96341e2b5432bedfd5',
-    (270, 'picture'): '4dbda4d770b392fdbfa2f10fb3237c7cf08cf8cf952e96c6e2f561469c529371',
+    (90, 'picture'): 'f7160eb6e7d522854129dd184b8edb7d0ceeb08ed4623ef6b870c2a045e1bef3',
+    (270, 'picture'): 'd3b4b726585c65aac36d31e9d41be328f0e2c118d02ab20014f6b412faf023b7',
     # the quick card (USER Amendment 8 / 9): pinned at its first generation; the emu2 OSD model must give the same
     (0, 'quick'): '463ed0a8e50120d776990448e2f6885dff8bc090c165cb250ca25b2b2eb71adb',
     (90, 'quick'): '946092c2f5e09ec46fe393be72106341de201adc713cbd82845e6213ac23af60',
     (180, 'quick'): 'd924daf5839318420760b49f0a75711eef2fc394ee504fc4a3eeaead4717d001',
     (270, 'quick'): '43c139aca29d124949397dcde851895de606435de6dabf7ee6120d2b776f25cc',
 }
-PINNED_EDIT = 'b02f9f8d71ac0125e2c9099bc515fca49994e1d0c1976da7c929c3a15d1d2635'  # picture page, orientation 0, key set rocker5, Brightness in value-edit state
+PINNED_EDIT = 'd9e06576107679b6e80b7e16fbf86b97e66d36cde903c530c036c48c9e40b99b'  # picture page, orientation 0, key set rocker5, Brightness in value-edit state
 # the bench board's own key set (spec/keys/boards.tsv: rocker3), Brightness in value-edit state,
 # orientation 0 and 180; re-pinned on purpose for the rocker3 hint lines (the buttons5 pins were E3.2 v2 equal at
 # 13e9807); the emu2 OSD model must give the same hashes from the DEBUG image's SRAM (E3.2 v2 rerun). Re-pinned on
@@ -60,10 +61,10 @@ PINNED_EDIT = 'b02f9f8d71ac0125e2c9099bc515fca49994e1d0c1976da7c929c3a15d1d2635'
 # PINNED_EDIT_BOARD) for the slider as a window (spec/osd/STYLE.md "Sliders"): the round thumb is a handle bar at the
 # exact fill end; the list pages (PINNED) did not change
 PINNED_EDIT_BOARD = {
-    0: 'b269242d9a54880923c844177ae1b5fc6ab4a552b797375abcaa94f1626846ff',
-    90: 'b014b957907d57bef28f92a2131aa94a31215de1677221914e5b378813208bec',
-    180: '360a1db79916d66abefcf1931fc1807fc752bbb96223caef33fa9a68061c12d4',
-    270: '235cafb30a4437ea6d046655ff56cf6a8ca3dc3de6a8dd8ec5cd56181f0d115a',
+    0: '4fb37e6eaef2e1332576965b3dbdd91b316d609ee1babd8079b50a92ba6acb4f',
+    90: '7f9d1fd20dc983f9bef1196c7410bc9b112f35f33133d01d77942a40349b8072',
+    180: '0da8a8923634268a0b9fa41240f934f54e323d3b4c7916388f5c032150d1afc9',
+    270: 'e151ca58a55b1ea8729c69331f98e60a42796eea319bdbf59cb3f11fac9d98cc',
 }
 
 

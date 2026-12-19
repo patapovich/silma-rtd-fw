@@ -73,7 +73,7 @@ svc/svc_panel.c	main	all	panel service step machine and the helpers every panel 
 svc/svc_panel_lt.c	bank5	all	eDP link training steps (spec/seq/link_training.tsv), called only by the step machine of svc/svc_panel.c, main context only, calls the common area (edptx_training_begin BANKED: it reaches the HICODE sequencer): bank 5, every step BANKED (main area relief, buildinfra6). Its waits and AUX transfers run in the common area, so a step's timing does not depend on the bank call
 svc/svc_panel_power.c	main	all	panel power on / off steps: they call HICODE (svc_disp_error, not BANKED) and the LAB bank 5 option verbs; bank code cannot call plain HICODE functions (docs/banking.md), so the common area until those calls get BANKED entries. Not reached from any handler
 svc/svc_panel_jobs.c	main	all	panel jobs (link monitor, retrain, AUX requests): call the HICODE display helpers svc_disp_running / _dvs_clear / _dvs_seen / _crc_read (not BANKED); bank code cannot call plain HICODE functions (docs/banking.md): common area. Not reached from any handler
-svc/svc_panel_psave.c	bank1	all	M2 power-saving entry and wake, main context only, calls only the common area: bank 1
+svc/svc_panel_psave.c	bank6	all	M2 power-saving entry and wake, one BANKED entry, main context only, calls only the common area: bank 6 (from bank 1 2026-12-19, room for the menu page made ready and the no signal card)
 board/{BOARD}/edid_bytes.c	main	all	board: the generated EDID bytes (make edid; was board.mk BOARD_CSRCS)
 panel/{PANEL}.c	main	all	board: the generated panel table (make panel; was board.mk BOARD_CSRCS)
 lib/seq.c	hicode-code	all	the sequencer: code in HICODE, every variant (M1b step 0, decision 2026-12-08: the main area keeps room for the kernel and the interrupt paths)
@@ -99,7 +99,7 @@ svc/svc_disp.c	bank1	all	display path service, main context only: bank 1 (bank 0
 svc/svc_disp_boot.c	hicode	all	panel boot part of the display path: HICODE (its forwarders would end BANKED functions with a BANKED call)
 lib/disp_plan.c	bank1	all	mode-change math, main context only, calls only the common area: bank 1
 lib/info_calc.c	bank5	all	OSD info values, 32-bit math, BANKED, calls only the common area: bank 5 (bank 1 was 1.1 KB over with the info page refresh; bank 2 from then until the OSD select records filled it, osd3 p2c); DEBUG DP had it in bank 1 for a while (its bank 5 was 930 B over after main's common-area relief moved code there, osd3 p3) until the DP space relief moved the DP input cluster to bank 6 (buildinfra: DEBUG DP bank 1 was 969 B, bank 5 8144 B free)
-lib/panel_facts.c	bank2	all	panel facts of the "Panel & system" info page, BANKED: bank 2
+lib/panel_facts.c	bank6	all	panel facts of the "Panel & system" info page, BANKED: bank 6 (from bank 2 2026-12-19, room for the Exit row and the no signal card in the OSD page stream)
 svc/svc_panel_facts.c	bank4	all	one BANKED entry, calls the BANKED panel_facts verbs: bank 4
 lib/mode_policy.c	bank4	all	line-buffer mode policy, one BANKED entry: bank 4 (budget.toml bank4_code_reserve_bytes)
 ip/edp/edp_stream.c	hicode	all	M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)

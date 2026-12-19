@@ -93,11 +93,13 @@ static const struct menu_row mp_picture[] = {
 	{ .kind = MENU_ROW_ENUM, .slot = 5u, .max = 3u, .step = 1u, .disabled = false },
 	/* Power saving */
 	{ .kind = MENU_ROW_ENUM, .slot = 6u, .max = 0u, .step = 1u, .disabled = false },
+	/* Exit */
+	{ .kind = MENU_ROW_EXIT, .disabled = false },
 };
 
 static const struct menu_row_info mp_picture_info[] = {
-	{ "Brightness", 100u }, { "Contrast", 50u },   { "Input", 0u },       { "Colour", 0u },
-	{ "Aspect", 1u },       { "Orientation", 0u }, { "Power saving", 0u }
+	{ "Brightness", 100u }, { "Contrast", 50u },   { "Input", 0u },        { "Colour", 0u },
+	{ "Aspect", 1u },       { "Orientation", 0u }, { "Power saving", 0u }, { "Exit", 0u }
 };
 
 static const struct menu_row mp_details[] = {

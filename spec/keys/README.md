@@ -47,6 +47,10 @@ Safe mode reads no keys.
   held. A repeat key has no long event (the generator refuses both).
 - A key with a **long** event gives its short event at the release when it was held less than `long`, else its long
   event once when the hold reaches `long` (at once, not at the release); the release then gives nothing.
+- While the menu is closed such a key gives its short event at the press (`key_event_early`, the menu
+  came too late): the closed menu has no use for a held press, and waiting for the release cost the whole press. That
+  press then gives nothing more, so holding it does not leave the menu it opened. The quick card keeps the release (a
+  held PRESS hides it).
 - A key with neither gives its short event at the press.
 - A release seen in the same sample as the long time is a short press (the release is checked first).
 - One key at a time (no chords): a second key pressed while one is held is ignored until all keys are up.
@@ -112,6 +116,13 @@ edit the same way, and the menu closes after a further idle time. MENU closes th
 MENU_CH_COMPACT`). Every other value row (Orientation, OSD position, LED, the settings of the OSD page) edits in place,
 and with "Picture edit" Full every row does. `tests/host/test_osd_menu.c` `check_compact()` proves it for every key set.
 
+## Exit row
+
+The last row of the first page the menu opens is `Exit`: an `item` of `../osd/menu.tsv` without a value (vkind `none`),
+row kind `MENU_ROW_EXIT`. OK or RIGHT on it closes the whole menu, as MENU does; UP / DOWN pass it as any row. It is one
+UP from the first row (the selection wraps). BACK (the held press of the rockers) and the idle time still close the
+menu. It needs no consumer and has no edit state.
+
 ## Fallback rules: navigation with the smallest key sets
 
 These rules make every key set complete; `tests/host/test_osd_menu.c` proves it per set of `keysets.tsv` (every page,
@@ -160,12 +171,12 @@ The bench board has a 2-way rocker with a centre press (USER, hand-held board): 
 | situation | UP / DOWN | PRESS | PRESS held (`long`) |
 |---|---|---|---|
 | closed | quick brightness at once, repeats while held; the quick card hides after `quick_hide` | open the menu (first page; the quick card goes) | hide the quick card |
-| list | previous / next row | page row: open; number row: edit; enum row: next choice | back one page; first page: close |
+| list | previous / next row | page row: open; number row: edit; enum row: next choice; Exit: close | back one page; first page: close |
 | edit (number) | value up / down (held: repeats) | done (keeps the value) | done |
 | any open state, no key for `idle_close` | | | the menu closes |
 
 Hint lines (`hints.tsv`): list "{up}{down} choose   press select   hold press back", edit "{up}{down} change   press
-done"; the bench page shows the short forms "{up}{down} move  press set  hold back" and "{up}{down} change  press done"
+done"; the bench page shows the short forms "{up}{down} choose  press select" and "{up}{down} change  press done"
 (../osd/STYLE.md "Memory").
 
 ## Menu in the firmware (svc/svc_menu.c)
@@ -192,12 +203,12 @@ come in (`../settings/README.md` "The menu and the store"): a key change goes to
 one hook, and the store's load or a DDC/CI change comes back through `svc_menu_values()`.
 
 **Only what the OSD can draw**: the OSD page stream holds pre-built page programs (info,
-picture, quick card, details, signal card, system); the picture page has select records (../osd/README.md "Select
+picture, quick card, details, signal card, system, no signal card); the picture page has select records (../osd/README.md "Select
 records") for every row with a consumer and compact records for its picture values. `tools/gen_keys.py fw_pages` keeps
 in the firmware table only the pages that have a page program and, on them, only the rows the OSD can show selected
-(and that have a consumer); without a page program for the list of pages (page 0) the firmware menu is the first
+(and that have a consumer, or are the Exit row); without a page program for the list of pages (page 0) the firmware menu is the first
 drawable page with a selectable row alone. Today (osd3 m3-rows) that is the picture page with Brightness, Aspect and
-Orientation (DP builds: Input too): PRESS opens it, PRESS edits Brightness and Aspect on the compact card, UP / DOWN
+Orientation (DP builds: Input too) and Exit: PRESS opens it, PRESS edits Brightness and Aspect on the compact card, UP / DOWN
 change them, PRESS or a held PRESS leave the edit, PRESS on Orientation takes the next choice, a held PRESS closes,
 15 s idle closes. Every other value has its consumer wired and host-tested, and becomes reachable by data alone once the
 stream has a page program for the list of pages, the LED and OSD pages and select records (the pill and the value

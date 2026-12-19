@@ -470,7 +470,7 @@ def test_digit_table():
     for pi, prog in enumerate(progs):
         d = stream[pi * db:(pi + 1) * db]
         at = d[16] << 8 | d[17]
-        if prog['page'] not in D.LIVE_PAGES:
+        if prog['page'] not in D.LIVE_PAGES or prog['page'] == 'nosig':  # the no signal card: fixed texts
             assert at == 0, pi
             continue
         o = D.ORIENTS[pi % len(D.ORIENTS)]

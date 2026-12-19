@@ -39,7 +39,7 @@ MENU_PAGES = ('info', 'picture', 'details', 'system')  # pages placed by the "OS
 # pages with live digit runs refreshed while shown (STYLE.md "Info values"): laid out as their own set, so the set
 # above (its cell mode, text size and pinned hashes) stays as it is; signal = the card of EV_OSD_SIGNAL at the quick
 # card place
-LIVE_PAGES = ('details', 'signal', 'system')  # page ids in this order after PAGES (svc_osd: live = id >= details)
+LIVE_PAGES = ('details', 'signal', 'system', 'nosig')  # page ids in this order after PAGES (svc_osd: live = id >= details)
 # STYLE.md "Position": the nine viewer-relative presets, index = setting value (row by row, top-left first)
 PLACES = ('top_left', 'top', 'top_right', 'left', 'centre', 'right', 'bottom_left', 'bottom', 'bottom_right')
 GLYPH_NAMES = {'up': '\u2191', 'down': '\u2193', 'left': '\u2190', 'right': '\u2192'}  # spec/keys/hints.tsv names
@@ -1238,13 +1238,13 @@ def flash_sets(data, panel, variant, keysets=None, size=None):
 
 
 # the code banks of the OSD tile pool, filled in this order (AUTO osd bank 3 / bank 4 2026-12-14, docs/banking.md
-# "Bank 3", "Bank 4"); the stream offsets from POOL_AT up are pool offsets [bank 2 keeps 25.5 KB for the
+# "Bank 3", "Bank 4"); the stream offsets from POOL_AT up are pool offsets [bank 2 keeps 26.25 KB for the
 # directories, programs and tables (16.6 KB at the bank 4 split, 18.4 KB with the second info page, 22.3 KB with the
 # compact cards of USER Amendment 15, 25.3 KB with the 90 / 270 grid maps of 2026-12-15 (no zero words there,
-# ); bank 2 code 5.6 KB leaves 0.5 KB), each section entry names its code bank, so the
+# ), 25.9 KB of the DP stream with the Exit row and the no signal card), each section entry names its code bank, so the
 # pool grows by one more bank here (docs/banking.md "Bank 4")]
 POOL_BANKS = INPUTS[None][1]
-POOL_AT = 0x6600
+POOL_AT = 0x6900
 POOL_READER_BYTES = 256  # bytes of each pool bank kept for its reader function [the reader links to 145 B]
 
 

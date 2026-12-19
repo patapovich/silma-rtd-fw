@@ -18,6 +18,7 @@
 #define MENU_ROW_NUMBER 1u /* number from min to max, changed by its step; stops at the ends */
 #define MENU_ROW_ENUM   2u /* choice index 0 .. max (min 0, one choice per event); wraps */
 #define MENU_ROW_PAGE   3u /* opens the page of member page */
+#define MENU_ROW_EXIT   4u /* no value: OK or RIGHT closes the menu */
 
 /*
  * limits of the state. Value slots: one byte each; 16 = the 6 value rows of the picture

@@ -522,4 +522,6 @@ void svc_menu_tick(uint16_t now_ms) BANKED
 		react();
 	else if (menu_svc.draw != 0u)
 		draw_flush();
+	if (osd_menu_state() == MENU_ST_CLOSED)
+		svc_osd_prebuild(board_menu_osd_page[0]); /* the page OK opens */
 }

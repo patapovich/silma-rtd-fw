@@ -1,2 +1,3 @@
 name	value	unit	meaning
 nosignal	2300	ms	no published timing this long after HPD on or after the picture went away: HR flag NOSIGNAL, the panel goes to power saving
+nosignal_card	1000	ms	no published timing this long after HPD on or after the picture went away: the OSD's no signal card (EV_OSD_NOSIG, spec/osd/STYLE.md "Info values")

@@ -163,7 +163,6 @@ BANK1_SRCS := \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
 	board/$(BOARD)/menu_cfg.c \
-	svc/svc_panel_psave.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c \
@@ -171,8 +170,7 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
-	ip/osd/osd_bar.c \
-	lib/panel_facts.c
+	ip/osd/osd_bar.c
 BANK3_SRCS := \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
@@ -197,7 +195,9 @@ BANK5_SRCS := \
 	ip/colour/dither_tables.c
 BANK6_SRCS := \
 	svc/svc_osd_live.c \
+	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
+	lib/panel_facts.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -377,7 +377,6 @@ BANK1_SRCS := \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
 	board/$(BOARD)/menu_cfg.c \
-	svc/svc_panel_psave.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c \
@@ -385,8 +384,7 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
-	ip/osd/osd_bar.c \
-	lib/panel_facts.c
+	ip/osd/osd_bar.c
 BANK3_SRCS := \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
@@ -411,7 +409,9 @@ BANK5_SRCS := \
 	ip/colour/dither_tables.c
 BANK6_SRCS := \
 	svc/svc_osd_live.c \
+	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
+	lib/panel_facts.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -629,15 +629,13 @@ BANK1_SRCS := \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
 	board/$(BOARD)/menu_cfg.c \
-	svc/svc_panel_psave.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c \
 	ip/dpll/dpll_nf.c
 BANK2_SRCS := \
 	ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
-	ip/osd/osd_bar.c \
-	lib/panel_facts.c
+	ip/osd/osd_bar.c
 BANK3_SRCS := \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
@@ -668,7 +666,9 @@ BANK6_SRCS := \
 	svc/svc_bl_sync_dbg.c \
 	ip/scaler/scaler_edge_dbg.c \
 	svc/svc_osd_live.c \
+	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
+	lib/panel_facts.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -882,15 +882,13 @@ BANK1_SRCS := \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
 	board/$(BOARD)/menu_cfg.c \
-	svc/svc_panel_psave.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c \
 	ip/dpll/dpll_nf.c
 BANK2_SRCS := \
 	ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
-	ip/osd/osd_bar.c \
-	lib/panel_facts.c
+	ip/osd/osd_bar.c
 BANK3_SRCS := \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
@@ -921,7 +919,9 @@ BANK6_SRCS := \
 	svc/svc_bl_sync_dbg.c \
 	ip/scaler/scaler_edge_dbg.c \
 	svc/svc_osd_live.c \
+	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
+	lib/panel_facts.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -1138,15 +1138,13 @@ BANK1_SRCS := \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
 	board/$(BOARD)/menu_cfg.c \
-	svc/svc_panel_psave.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c \
 	ip/dpll/dpll_nf.c
 BANK2_SRCS := \
 	ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
-	ip/osd/osd_bar.c \
-	lib/panel_facts.c
+	ip/osd/osd_bar.c
 BANK3_SRCS := \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
@@ -1178,7 +1176,9 @@ BANK5_SRCS := \
 	svc/svc_hdmi_ring_lab.c
 BANK6_SRCS := \
 	svc/svc_osd_live.c \
+	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
+	lib/panel_facts.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -1376,15 +1376,13 @@ BANK1_SRCS := \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
 	board/$(BOARD)/menu_cfg.c \
-	svc/svc_panel_psave.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c \
 	ip/dpll/dpll_nf.c
 BANK2_SRCS := \
 	ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
-	ip/osd/osd_bar.c \
-	lib/panel_facts.c
+	ip/osd/osd_bar.c
 BANK3_SRCS := \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
@@ -1416,7 +1414,9 @@ BANK5_SRCS := \
 	svc/svc_hdmi_ring_lab.c
 BANK6_SRCS := \
 	svc/svc_osd_live.c \
+	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
+	lib/panel_facts.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -1619,15 +1619,13 @@ BANK1_SRCS := \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
 	variant/dp/board/$(BOARD)/menu_cfg.c \
-	svc/svc_panel_psave.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c \
 	ip/dpll/dpll_nf.c
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
-	ip/osd/osd_bar.c \
-	lib/panel_facts.c
+	ip/osd/osd_bar.c
 BANK3_SRCS := \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
@@ -1656,7 +1654,9 @@ BANK5_SRCS := \
 	lib/dp_sink.c
 BANK6_SRCS := \
 	svc/svc_osd_live.c \
+	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
+	lib/panel_facts.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -1863,15 +1863,13 @@ BANK1_SRCS := \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
 	variant/dp/board/$(BOARD)/menu_cfg.c \
-	svc/svc_panel_psave.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c \
 	ip/dpll/dpll_nf.c
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
-	ip/osd/osd_bar.c \
-	lib/panel_facts.c
+	ip/osd/osd_bar.c
 BANK3_SRCS := \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
@@ -1900,7 +1898,9 @@ BANK5_SRCS := \
 	lib/dp_sink.c
 BANK6_SRCS := \
 	svc/svc_osd_live.c \
+	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
+	lib/panel_facts.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -2097,7 +2097,6 @@ BANK1_SRCS := \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
 	variant/dp/board/$(BOARD)/menu_cfg.c \
-	svc/svc_panel_psave.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c \
@@ -2105,8 +2104,7 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
-	ip/osd/osd_bar.c \
-	lib/panel_facts.c
+	ip/osd/osd_bar.c
 BANK3_SRCS := \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
@@ -2134,7 +2132,9 @@ BANK5_SRCS := \
 	lib/dp_sink.c
 BANK6_SRCS := \
 	svc/svc_osd_live.c \
+	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
+	lib/panel_facts.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -2327,7 +2327,6 @@ BANK1_SRCS := \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
 	variant/dp/board/$(BOARD)/menu_cfg.c \
-	svc/svc_panel_psave.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c \
@@ -2335,8 +2334,7 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
-	ip/osd/osd_bar.c \
-	lib/panel_facts.c
+	ip/osd/osd_bar.c
 BANK3_SRCS := \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
@@ -2364,7 +2362,9 @@ BANK5_SRCS := \
 	lib/dp_sink.c
 BANK6_SRCS := \
 	svc/svc_osd_live.c \
+	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
+	lib/panel_facts.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \

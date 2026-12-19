@@ -110,6 +110,11 @@ static struct {
 	 */
 	uint8_t glide;
 	uint16_t glt; /* k_now16() at its last step, or at its start */
+	/*
+	 * 1 = the page set was thrown away since the last svc_osd_prebuild(): one try per
+	 * throw-away, so a build that fails is not tried at every tick
+	 */
+	uint8_t stale;
 } XDATA osd_svc;
 
 /*
@@ -224,6 +229,7 @@ static const uint8_t CODE fade_out_w[OSD_FADE_OUT_STEPS] = OSD_FADE_OUT_W;
 STATIC_ASSERT(OSD_PG_PAGE_DETAILS > OSD_PG_PAGE_QUICK, "the live pages are the last pages");
 STATIC_ASSERT(OSD_PG_PAGE_SIGNAL > OSD_PG_PAGE_DETAILS, "the live pages are the last pages");
 STATIC_ASSERT(OSD_PG_PAGE_SYSTEM > OSD_PG_PAGE_SIGNAL, "the live pages are the last pages");
+STATIC_ASSERT(OSD_PG_PAGE_NOSIG > OSD_PG_PAGE_SYSTEM, "the live pages are the last pages");
 STATIC_ASSERT(OSD_LP_DELAY - OSD_LP_VALUES == OSD_LV_DELAY, "the value parts in pass order");
 
 /* the panel colour's blend: the style's level or opaque (spec/osd/style.tsv blend_opacity) */
@@ -661,7 +667,8 @@ static void fade_tick(void)
 static uint8_t page_place(void)
 {
 	if (osd_svc.compact ||
-	    ((osd_svc.page == OSD_PG_PAGE_QUICK || osd_svc.page == OSD_PG_PAGE_SIGNAL) &&
+	    ((osd_svc.page == OSD_PG_PAGE_QUICK || osd_svc.page == OSD_PG_PAGE_SIGNAL ||
+	      osd_svc.page == OSD_PG_PAGE_NOSIG) &&
 	     OSD_PG_QUICK_WITH_MENU == 0u))
 		return OSD_PG_PLACE_QUICK;
 	return osd_svc.place;
@@ -714,6 +721,8 @@ static void live_show(void)
 		return;
 	}
 	k_timer_start(TMR_OSD, osd_svc.card ? OSD_CARD_HIDE_MS : OSD_INFO_REFRESH_MS);
+	if (osd_svc.page == OSD_PG_PAGE_NOSIG)
+		return; /* fixed texts: only the card's hide time */
 	svc_osd_live_begin(osd_svc.page, osd_svc.card_dly,
 			   (uint16_t)(OSD_PG_QUICK_FIRST + osd_svc.qv * OSD_PG_QUICK_STEP));
 	osd_svc.lp = OSD_LP_VALUES;
@@ -1067,6 +1076,7 @@ void svc_osd_run(uint8_t ev) BANKED
 		osd_svc.pgx = OSD_PGX_NONE;
 		osd_svc.ramp = 0u;
 		osd_svc.glide = GLIDE_NONE;
+		osd_svc.stale = 1u;
 	} else if (ev == EV_OSD_FADE) {
 		fade_tick();
 	} else if (ev == EV_OSD_RAMP) {
@@ -1075,9 +1085,8 @@ void svc_osd_run(uint8_t ev) BANKED
 		quick_end();
 		osd_svc.card = false;
 		osd_svc.want = true;
-		/* a signal card left its page built: the menu page again */
-		if (osd_svc.page == OSD_PG_PAGE_SIGNAL && osd_svc.menu_page != OSD_PG_PAGE_SIGNAL &&
-		    osd_svc.pgx != OSD_PGX_OUT)
+		/* a card or svc_osd_prebuild() left its page built: the menu page again */
+		if (osd_svc.page != osd_svc.menu_page && osd_svc.pgx != OSD_PGX_OUT)
 			page_change();
 		if (osd_svc.phase == OSD_PH_COLD) {
 			build();
@@ -1087,20 +1096,25 @@ void svc_osd_run(uint8_t ev) BANKED
 			if (osd_svc.phase == OSD_PH_READY)
 				live_show();
 		}
-	} else if (ev == EV_OSD_SIGNAL) {
+	} else if (ev == EV_OSD_SIGNAL || ev == EV_OSD_NOSIG) {
 		/*
 		 * a new lock / mode change (svc_disp, not its glitch or tune re-shows): the signal
 		 * card at the quick card place for OSD_CARD_HIDE_MS, never over a shown menu page,
-		 * only with the setting On; menu_page stays for the next EV_OSD_SHOW
+		 * only with the setting On; menu_page stays for the next EV_OSD_SHOW. The no signal
+		 * card (svc_hdmi, spec/power/power.md P2a) the same way, each in place of the
+		 * other; not with the backlight off (nobody sees it: no source at boot)
 		 */
-		if (osd_svc.card_on && (!osd_svc.want || osd_svc.card || osd_svc.quick)) {
+		uint8_t p = ev == EV_OSD_SIGNAL ? OSD_PG_PAGE_SIGNAL : OSD_PG_PAGE_NOSIG;
+
+		if (osd_svc.card_on && (!osd_svc.want || osd_svc.card || osd_svc.quick) &&
+		    (ev == EV_OSD_SIGNAL || svc_panel_bl_lit())) {
 			quick_end();
 			osd_svc.card = true;
 			osd_svc.want = true;
 			/* a page change ended by a hide: the card's page */
 			osd_svc.pgx = OSD_PGX_NONE;
-			if (osd_svc.page != OSD_PG_PAGE_SIGNAL)
-				page_set(OSD_PG_PAGE_SIGNAL);
+			if (osd_svc.page != p)
+				page_set(p);
 			if (osd_svc.phase == OSD_PH_COLD) {
 				build();
 			} else if (osd_svc.phase == OSD_PH_READY) {
@@ -1219,6 +1233,7 @@ STATIC_ASSERT(OSD_PG_STEP_BYTES + OSD_TILE_ZR_RUN <= OSD_PG_LEAST_BYTES,
 /* a built page set no longer matches: build it again, now if shown, else at the next show */
 static void rebuild(void)
 {
+	osd_svc.stale = 1u;
 	if (osd_svc.phase == OSD_PH_COLD)
 		return;
 	/*
@@ -1300,6 +1315,25 @@ static void page_due(void)
 	}
 	if (osd_svc.want && osd_svc.phase != OSD_PH_COLD)
 		osd_svc.pgx = OSD_PGX_IN;
+}
+
+void svc_osd_prebuild(uint8_t p)
+{
+	/*
+	 * spec/osd/README.md "Menu page ready": nothing shown, wanted or fading, no build or turn
+	 * running, and display frames on a lit panel
+	 */
+	if (osd_svc.stale == 0u || osd_svc.want || osd_svc.vis ||
+	    (osd_svc.phase != OSD_PH_COLD && osd_svc.phase != OSD_PH_READY) || !svc_panel_bl_lit())
+		return;
+	/* a page the caller chose stays built: it opens as fast (the DEBUG commands' pages) */
+	if (osd_svc.phase == OSD_PH_COLD || osd_svc.page != osd_svc.menu_page) {
+		osd_svc.page = p;
+		osd_svc.sel = OSD_PG_SELECT_NONE; /* opens with its built row */
+		osd_svc.phase = OSD_PH_COLD;      /* a refused build leaves no page to show */
+		build();
+	}
+	osd_svc.stale = 0u;
 }
 
 uint8_t svc_osd_page(uint8_t p) BANKED

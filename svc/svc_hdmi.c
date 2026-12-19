@@ -145,6 +145,7 @@ static struct {
 	uint16_t t_park;  /* RXS_GLITCH entry: the picture went black there (rx_glitch()) */
 	uint8_t cdr_row;  /* row of the newest analog-path lane-check loss, TMDS_BAND_NONE = none */
 	uint8_t cdr_tries; /* analog-path lane re-checks and relocks (RX_CDR_*) */
+	uint8_t carded;    /* 1 = the no signal card was asked for this loss (power.md P2a) */
 } XDATA rx;
 
 /*
@@ -225,19 +226,23 @@ static void rx_watch_off(void)
 	(void)k_tmds_take();
 }
 
-/* ms until the no-signal time is over (at least one tick); RX_NOSIGNAL_MS once saving */
+/*
+ * ms until the next no-signal step, the card and then the power saving (at least one tick);
+ * RX_NOSIGNAL_MS once saving
+ */
 static uint16_t rx_nosig_left(void)
 {
 	uint16_t since = rx_since(rx.t_nosig);
+	uint16_t due = rx.carded ? PWR_NOSIGNAL_MS : PWR_NOSIGNAL_CARD_MS;
 
 	if (rx.saving || rx.have_input)
 		return RX_NOSIGNAL_MS;
-	if (since >= PWR_NOSIGNAL_MS)
+	if (since >= due)
 		return RX_NEXT_TICK_MS;
-	return (uint16_t)(PWR_NOSIGNAL_MS - since);
+	return (uint16_t)(due - since);
 }
 
-/* detector armed for "count stable"; power saving after PWR_NOSIGNAL_MS without a signal */
+/* detector armed for "count stable"; the wait ends at the next no-signal step (rx_power_save) */
 static void rx_wait_clock(void)
 {
 	uint16_t ms = rx_nosig_left();
@@ -252,11 +257,14 @@ static void rx_wait_clock(void)
 static void rx_power_wake(void);
 
 /*
- * spec/power/power.md P2: no published timing PWR_NOSIGNAL_MS after HPD on or a loss, in any state
- * that is still looking for one (an input outside the mode list, RXS_OOR, keeps the panel on)
+ * spec/power/power.md P2a, P2: no published timing PWR_NOSIGNAL_CARD_MS after HPD on or a loss: the
+ * OSD's no signal card, once; PWR_NOSIGNAL_MS after it: power saving. In any state that is still
+ * looking for one (an input outside the mode list, RXS_OOR, keeps the panel on and shows no card)
  */
 static void rx_power_save(void)
 {
+	uint16_t since;
+
 	/*
 	 * DP build (power.md "Two inputs"): a shown input is a published timing (no saving; a
 	 * saving panel wakes at the input service's EV_IN_PWR), the no-signal time counts from the
@@ -265,13 +273,20 @@ static void rx_power_save(void)
 	 * 1, these tests compile to nothing.
 	 */
 	if (svc_input_nosig(&rx.t_nosig) != 0u) {
+		rx.carded = 0u; /* a later loss shows its own card */
 		if (rx.saving)
 			rx_power_wake();
 		return;
 	}
 	if (rx.saving || ((rx.have_input || rx.state == RXS_OOR) && svc_input_hdmi_counts()) ||
-	    (rx.state < RXS_WAIT_CLK && rx.tries < RX_TRIES) ||
-	    rx_since(rx.t_nosig) < PWR_NOSIGNAL_MS)
+	    (rx.state < RXS_WAIT_CLK && rx.tries < RX_TRIES))
+		return;
+	since = rx_since(rx.t_nosig);
+	if (rx.carded == 0u && since >= PWR_NOSIGNAL_CARD_MS) {
+		rx.carded = 1u;
+		k_post(SVC_OSD, EV_OSD_NOSIG);
+	}
+	if (since < PWR_NOSIGNAL_MS)
 		return;
 	rx.saving = true;
 	hr_flags(HRF_NOSIGNAL, 0u);
@@ -309,6 +324,7 @@ static void rx_input_gone(void)
 	if (!svc_input_hdmi_counts())
 		return; /* DP build: not shown, so no picture went (power.md D3) */
 	rx.t_nosig = (rx.state == RXS_GLITCH) ? rx.t_park : k_now16();
+	rx.carded = 0u;
 	k_post(SVC_LED, EV_RUN);
 }
 
@@ -426,6 +442,7 @@ static void rx_clock_stable(void)
 static void rx_st_wait_clk(void)
 {
 	uint16_t count;
+	uint16_t ms;
 
 	if (rx.poll && hdmirx_clkdet_count() != 0u) {
 		rx_clock_stable();
@@ -437,8 +454,11 @@ static void rx_st_wait_clk(void)
 		rx_wait(RX_POLL_MS);
 		return;
 	}
-	if (rx_since(rx.t_step) < RX_NOSIGNAL_MS) { /* the no-signal time ended first */
-		rx_wait((uint16_t)(RX_NOSIGNAL_MS - rx_since(rx.t_step)));
+	if (rx_since(rx.t_step) < RX_NOSIGNAL_MS) { /* a no-signal step came first */
+		ms = (uint16_t)(RX_NOSIGNAL_MS - rx_since(rx.t_step));
+		if (rx_nosig_left() < ms)
+			ms = rx_nosig_left();
+		rx_wait(ms);
 		return;
 	}
 	/*
@@ -1170,6 +1190,7 @@ static void rx_start(void)
 	rx.same_count = 0u;
 	rx.tries = 0u;
 	rx.saving = false;
+	rx.carded = 0u;
 	rx.have_input = false;
 	rx.cdr_row = TMDS_BAND_NONE;
 	rx.cdr_tries = 0u;

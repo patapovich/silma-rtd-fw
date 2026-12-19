@@ -23,6 +23,6 @@ const struct key_win CODE board_key_wins[] = {
 const uint8_t CODE board_key_win_count = ARRAY_LEN(board_key_wins);
 
 const char CODE board_key_hint_list[] = "{up}{down} choose   press select   hold press back";
-const char CODE board_key_hint_list_short[] = "{up}{down} move  press set  hold back";
+const char CODE board_key_hint_list_short[] = "{up}{down} choose  press select";
 const char CODE board_key_hint_edit[] = "{up}{down} change   press done";
 const char CODE board_key_hint_edit_short[] = "{up}{down} change  press done";

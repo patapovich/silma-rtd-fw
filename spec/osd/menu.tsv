@@ -16,6 +16,7 @@ picture	item	Colour		Warm	enum			Warm	normal	yes	only the shown choice until the
 picture	item	Aspect		Keep	enum			Full|Keep|Zoom|1:1|Integer|Square	normal	yes	picture size (design:aspect, spec/video/aspect.md); the choice order is the menu's, svc/svc_menu.c maps it to the ids of policy_limits.tsv aspect_*; default Keep = aspect_default; Square = Integer square
 picture	item	Orientation		0°	enum			0°|90°|180°|270°	normal		panel orientation; landscape, portrait left, landscape flipped, portrait right
 picture	item	Power saving	Power	On	enum			On	normal		only the shown choice until the row has a consumer, as Colour; then On|Off
+picture	item	Exit			none				normal		closes the menu (no way out but a held press or the idle time); no value, no consumer row: lib/osd_menu MENU_ROW_EXIT
 picture	hint	{keys}									key help
 quick	item	Brightness		100	number	3	%		normal		quick brightness card (closed menu, rocker); label + slider + number, no title, no hint
 details	title	Signal									info page one of two (split for OSD memory, 12:13): input timing rows of spec/osd/info_fields.tsv, read-only, live ~2 Hz; example values = the bench mode N30 of the host tests
@@ -37,6 +38,7 @@ system	line	Backlight		100 %	live	3			normal		info_fields backlight: Brightness 
 system	line	Firmware		{version}	text				normal		info_fields firmware
 signal	line	HDMI		2048 × 1536 @ 30.00 Hz	live	4|4|3|2			normal		signal card (STYLE.md "Info values"): label = the input (DP builds: HDMI|USB-C, menu_dp.tsv); ~3 s after EV_OSD_SIGNAL at the quick card place; no title, no hint
 signal	line	Scaler delay	Delay	0.05 ms (2 lines)	live	1|2|4			normal		only when "Signal info: delay" is On
+nosig	line	Input		No signal	text				normal		no signal card (STYLE.md "Info values"): at the quick card place, pwr_timing.tsv nosignal_card after the picture went, until a picture or the hide time of the signal card (the panel goes off in power saving before); no title, no hint
 led	title	LED									LED behaviour; hidden on a board without LEDs (board data BOARD_LEDS)
 led	item	Active		On	enum			On|Off|Dim	normal		picture on: LED2; Dim = On until Timer1 is shared (svc_led)
 led	item	Power save	Save	Steady	enum			Off|Breathing|Steady	normal		no signal: LED1; Breathing = slow (svc_led); default Steady = the factory firmware (reference read; was Breathing by USER Amendment 10)

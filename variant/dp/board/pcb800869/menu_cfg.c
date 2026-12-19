@@ -51,6 +51,8 @@ static const struct menu_row CODE mr_picture[] = {
 	{ .kind = MENU_ROW_ENUM, .slot = 5u, .max = 3u, .step = 1u, .disabled = false },
 	/* Power saving */
 	{ .kind = MENU_ROW_ENUM, .slot = 6u, .max = 0u, .step = 1u, .disabled = true },
+	/* Exit */
+	{ .kind = MENU_ROW_EXIT, .disabled = false },
 };
 
 const struct menu_page CODE board_menu_pages[] = {

@@ -95,9 +95,9 @@ board's profile and fails when it is missing. The tile file header records the F
   layout uses the stream's own checks, a change that grows the text or the records is proven by a stream build
   (`tools/gen_osd_page.py --tiles`; to try another key set, set it in spec/keys/boards.tsv in a scratch copy).
 - The bench page since the Aspect row (osd3 m3-rows 2026-12-19): the long forms need 144 tiles (DP 153), the page holds 136,
-  so it uses its short forms: `Power`, and the hint "{up}{down} move press set hold back" [words kept]. A row
-  without a consumer (Colour, Power saving) loads the tiles of its shown choice only. Left over the headroom:
-  one-input 729 words (10 tiles), DP 80 (1 tile): the consumer of Colour (3 more choices, 12 tiles) needs
+  so it uses its short forms: `Power`, and the hint "{up}{down} choose press select" [the Exit row took the tiles of "hold back" and says the way out itself]. A row
+  without a consumer (Colour, Power saving) loads the tiles of its shown choice only. Left over the headroom
+  (with the Exit row): one-input 696 words (9 tiles), DP 47 (none): the consumer of Colour (3 more choices, 12 tiles) needs
   room first, e.g. choices loaded when they are shown.
 - Flash: every tile set the build ships (`osd_design.flash_sets`): the landscape set (0, and the chip-rotated 90 / 270
   when the portrait tiles are equal) and the portrait tiles not in it, each tile once (no turned set: the 180 page
@@ -218,7 +218,9 @@ Cursor moves (BL-185 item 3): the cursor reaches every item the firmware menu ca
 Page fades (USER Amendment 17, 2026-12-15): a page fades in over fade_in_ms and out over fade_out_ms (style.tsv),
 the whole OSD, text too, at one ramped level with an ease-out curve (fast first), in steps of fade_step_ms; then
 the card blend again. Each level goes in during the vertical blank, so every frame shows one level, never a frame
-mixed from two (README "Fade timing"); at 30 Hz a frame shows every other step, so a fade keeps its length. A key
+mixed from two (README "Fade timing"); a frame shows the step the time has reached, so a fade keeps its length at
+any rate. The times are short (the menu came and changed too slowly): at 30 Hz a page fade is three
+levels, a fade-through two each way. A key
 press during a fade ends it at once (no queued animations).
 
 Fade-throughs (BL-185 item 5, osd3 track): the change between the menu list and the value-edit state or the compact
@@ -415,6 +417,12 @@ USER Amendment 10; release builds booted it Off until 2026-12-19; spec/osd/drive
 card_default_debug), at the quick card's place. Vertical placement (USER
 2026-12-14): equal padding above and below; the text row is centred on the card by its optical centre (the middle of
 the cap height of the text, not of the cell), any slider track on the same line.
+
+No signal card: `Input` and `No signal`, at the same place and with the same setting as the signal
+card, `nosignal_card` (spec/power/pwr_timing.tsv, 1 s) after the picture went, until a picture (its signal card takes
+the place) or the signal card's hide time; power saving turns the panel off before that. Not over a shown menu, and not with the backlight off (a start
+without a source). The wording names no reason: a pulled cable and a source that sends nothing look the same to the
+firmware (spec/power/power.md PWR.5V, PWR.CLK). An input outside the mode list is a signal, so it shows no such card.
 
 ## Portrait and small panels
 

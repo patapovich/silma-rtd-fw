@@ -261,7 +261,7 @@ A generator must count map + all glyphs + label strips and fail the build when t
   meanwhile) predicts its first edge from that one as it does its later edges, and searches only when that wait
   misses or the edge is older. The step written at an edge is the one
   the time since the first write has reached (style.tsv
-  fade_step_ms), so at 30 Hz every other step shows and a fade keeps its length. A key press during a fade writes
+  fade_step_ms), so a frame longer than a step skips steps and a fade keeps its length. A key press during a fade writes
   the end state at once, outside this timing (USER Amendment 17: no queued animations).
 - The brightness ramp of the backlight (../backlight.md "Brightness ramp") takes its steps from the same edges and
   the same timer: at the edges of a fade, else with edge waits of its own (predicted from the last edge seen, or
@@ -564,6 +564,20 @@ file (test_svc_osd, test_svc_osd_dbg) that none of them exists. The DP stream's 
   build calls with the overlay off; the call that starts it 487 us), the picture page fades in in 6 levels over 86
   ms (the page fade: 10 levels over 156 ms), page hashes = host layouts; the same check on the image before osd3 p4c
   FAILs (overlay off 11 ms after the key, no fade level).
+
+## Menu page ready (the menu came too late)
+
+- The page set in the OSD SRAM is one page. A page not built yet needs its tiles uploaded (the picture page about
+  0.3-0.4 s), and after a start, a signal card or the quick card that time passed after the key press.
+- So while the menu is closed and nothing shows, svc_osd_prebuild() builds the page the menu opens with, hidden
+  (overlay off), in the same bounded steps: asked by svc_menu at every key sample, done once per page set that was thrown
+  away, not while a card shows or fades, and only with the backlight lit (display frames run). A key press during
+  that build shows the page when it ends.
+- A page the caller chose (svc_osd_page) stays built when it is hidden. EV_OSD_SHOW shows the chosen page also when
+  another one was made ready.
+- The cost: the quick card and the signal card build their own page each time they come (about 0.1 s, as after any
+  menu page before). [AUTO osd3 menu1 2026-12-19]
+- Proof: tests/host/test_svc_osd.c test_prebuild, test_svc_menu.c test_exit; emu2 and bench times in the run log.
 
 ## Cursor move (BL-185 item 5, osd3 p4b)
 

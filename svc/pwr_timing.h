@@ -11,5 +11,11 @@
  * NOSIGNAL, the panel goes to power saving (spec/power/pwr_timing.tsv nosignal)
  */
 #define PWR_NOSIGNAL_MS 2300u
+/*
+ * no published timing this long after HPD on or after the picture went away: the OSD's no
+ * signal card (EV_OSD_NOSIG, spec/osd/STYLE.md "Info values") (spec/power/pwr_timing.tsv
+ * nosignal_card)
+ */
+#define PWR_NOSIGNAL_CARD_MS 1000u
 
 #endif

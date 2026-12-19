@@ -448,7 +448,9 @@ static void menu_list_event(uint8_t ev)
 
 	if (mn.row != MENU_NO_ROW)
 		d = menu_row_at(mn.row);
-	if (ev == KEV_MENU) {
+	if (ev == KEV_MENU ||
+	    (d && d->kind == MENU_ROW_EXIT && (ev == KEV_OK || ev == KEV_RIGHT))) {
+		/* the Exit row: from any page (spec/keys/README.md "Exit row") */
 		menu_close_all();
 	} else if (ev == KEV_BACK) {
 		menu_back();

@@ -161,9 +161,38 @@ static void test_board_table(void)
 	EXPECT(!strcmp(board_key_hint_list, ks->hint_list), "board hint differs");
 }
 
+/* key_event_early(): the short event at the press, then nothing for that press */
+static void test_early(void)
+{
+	begin("rocker3");
+	key_event_early(1u);
+	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 1000u), KEV_OK);
+	/* the menu is open now: the press that opened it gives neither its long event nor a second
+	 */
+	key_event_early(0u);
+	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 1000u + KEY_LONG_MS), KEV_NONE);
+	EXPECT_EQ(key_event_step(0u, 1000u + 2u * KEY_LONG_MS), KEV_NONE);
+	/* the next press: short at the release, long at its time, as ever */
+	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 9000u), KEV_NONE);
+	EXPECT_EQ(key_event_step(0u, 9100u), KEV_OK);
+	/* set during a press: that press goes on as it began */
+	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 10000u), KEV_NONE);
+	key_event_early(1u);
+	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 10000u + KEY_LONG_MS), KEV_BACK);
+	EXPECT_EQ(key_event_step(0u, 12000u), KEV_NONE);
+	/* a key without a long event repeats as before */
+	EXPECT_EQ(key_event_step(ROCKER3_UP, 13000u), KEV_UP);
+	EXPECT_EQ(key_event_step(ROCKER3_UP, 13000u + KEY_REPEAT_DELAY_MS), KEV_UP | KEV_REPEAT);
+	EXPECT_EQ(key_event_step(0u, 15000u), KEV_NONE);
+	/* a new set starts without it */
+	begin("rocker3");
+	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 1000u), KEV_NONE);
+}
+
 int main(void)
 {
 	test_short_long();
+	test_early();
 	test_repeat(1000u);
 	/* the clock wraps inside the hold */
 	test_repeat((uint16_t)(U16_MAX - KEY_REPEAT_DELAY_MS / 2u));

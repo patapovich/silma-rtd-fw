@@ -640,6 +640,38 @@ static const struct menu_row syn0[] = {
 	{ .kind = MENU_ROW_NUMBER, .slot = 1u, .min = 10u, .max = 100u, .step = 5u },
 };
 
+/* 0 = a page row, 1 = a number and the Exit row: one level down */
+static const struct menu_row exit0[] = { { .kind = MENU_ROW_PAGE, .page = 1u } };
+static const struct menu_row exit1[] = {
+	{ .kind = MENU_ROW_NUMBER, .slot = 0u, .min = 0u, .max = 9u, .step = 1u },
+	{ .kind = MENU_ROW_EXIT },
+};
+
+static const struct menu_page exit_pages[] = { { exit0, 1u }, { exit1, 2u } };
+
+/* the Exit row: OK and RIGHT close the menu from any level, nothing else does (no value, no edit)
+ */
+static void check_exit(void)
+{
+	static const uint8_t by[] = { KEV_OK, KEV_RIGHT };
+	uint8_t i;
+
+	EXPECT_EQ(osd_menu_begin(exit_pages, 2u), E_OK);
+	for (i = 0u; i < ARRAY_LEN(by); i++) {
+		EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_OPEN | MENU_CH_PAGE);
+		EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_PAGE);
+		EXPECT_EQ(osd_menu_step(KEV_UP), MENU_CH_ROW); /* one step up from the first row */
+		EXPECT_EQ(osd_menu_row(), 1u);
+		EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
+		EXPECT_EQ(osd_menu_step(by[i]), MENU_CH_CLOSE);
+		EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
+		EXPECT_EQ(osd_menu_step(by[i] | KEV_REPEAT), 0u); /* the held key opens nothing */
+	}
+	/* opens on the first page again */
+	EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_OPEN | MENU_CH_PAGE);
+	EXPECT_EQ(osd_menu_page(), 0u);
+}
+
 static const struct menu_row syn1[] = { { .kind = MENU_ROW_LINE } };
 static const struct menu_page syn[] = { { syn0, 3u }, { syn1, 1u } };
 
@@ -1070,6 +1102,7 @@ int main(void)
 	}
 	check_rocker3();
 	check_synthetic();
+	check_exit();
 	check_bad_pages();
 	check_deepest();
 	return expect_summary("test_osd_menu");

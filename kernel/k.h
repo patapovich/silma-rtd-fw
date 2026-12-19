@@ -129,6 +129,8 @@
 #define EV_OSD_RAMP 8u
 /* posted by SVC_DISP when it parks the picture black: the overlay of a shown page on again */
 #define EV_OSD_PARK 9u
+/* posted by SVC_HDMI: no picture for PWR_NOSIGNAL_CARD_MS, the no signal card */
+#define EV_OSD_NOSIG 10u
 /* SVC_SET: the next step of a load, save or tidy in the next pass */
 #define EV_SET_STEP 2u
 /* SVC_DDCCI: EV_TIMER = the share tick and the CI poll (spec/ddcci/README.md) */

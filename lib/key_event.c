@@ -14,6 +14,7 @@ static struct {
 	/* bytes, not bools: a bool here costs the LAB image IRAM bits it does not have (OSEG) */
 	uint8_t held;      /* a key is tracked (pressed, and the press not finished) */
 	uint8_t done;      /* its press gave all it gives (long sent); wait for all keys up */
+	uint8_t early;     /* a key with a long event gives its short event at the press */
 	uint8_t wait_up;   /* ignore keys until the mask is 0 (second key, or after begin) */
 	uint16_t press_ms; /* time of the press */
 	uint16_t next_ms;  /* repeat key: time of the next repeat */
@@ -38,6 +39,7 @@ uint8_t key_event_begin(const struct key_def CODE *set, uint8_t count)
 	ke.count = 0u;
 	ke.held = 0u;
 	ke.done = 0u;
+	ke.early = 0u;
 	ke.wait_up = 1u;
 	if (!set || !count || count > KEY_SET_MAX)
 		return E_ARG;
@@ -80,7 +82,7 @@ static uint8_t key_press(uint8_t k, uint16_t now_ms)
 	ke.done = 0u;
 	ke.press_ms = now_ms;
 	ke.next_ms = now_ms + KEY_REPEAT_DELAY_MS;
-	if (d->long_ev != KEV_NONE)
+	if (d->long_ev != KEV_NONE && ke.early == 0u)
 		return KEV_NONE; /* short or long: known at the release or at the long time */
 	if (!d->repeat)
 		ke.done = 1u;
@@ -151,4 +153,18 @@ uint8_t key_event_step(uint8_t pressed, uint16_t now_ms)
 	if (k >= ke.count)
 		return KEV_NONE;
 	return key_press(k, now_ms);
+}
+
+/**
+ * key_event_early() - the short event of a key with a long event at the press, not at the release
+ * @on: 1 while the caller has no use for the long event (the closed menu), else 0
+ *
+ * A press taken that way has given all it gives: its hold and its release give nothing. It holds
+ * for presses from now on; a press already tracked goes on as it began.
+ *
+ * Context: main.
+ */
+void key_event_early(uint8_t on)
+{
+	ke.early = on;
 }
