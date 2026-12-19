@@ -7,9 +7,9 @@
  * each), places it, sets the blend of the panel-colour windows, starts the engine and shows the
  * page after OSD_ENGINE_WAIT_MS; later shows and hides only switch the overlay mix. Only the DEBUG
  * command C5 09 posts EV_OSD_SHOW; svc_disp posts EV_OSD_SIGNAL on a new lock or mode change, and
- * the signal card shows when the setting "Signal info" is On: OSD_CARD_DEFAULT, Off in a release
- * build and On in a DEBUG build (spec/osd/driver.tsv card_default_release / card_default_debug), so
- * a release build shows no OSD by itself. Code bank 1 (BANK1_SRCS), main context.
+ * the signal card shows when the setting "Signal info" is On (OSD_CARD_DEFAULT at boot,
+ * spec/osd/driver.tsv card_default_release / card_default_debug). Code bank 1 (BANK1_SRCS), main
+ * context.
  */
 #include <stddef.h> /* NULL */
 

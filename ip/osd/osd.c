@@ -127,6 +127,7 @@ static struct {
 	uint8_t tile[OSD_TILE_BYTES]; /* one tile to turn by 180 degrees before it is written */
 	uint8_t vcur[OSD_PG_VALUE_ROWS]; /* value index shown per range item, OSD_PG_VAL_MENU */
 	uint8_t edit;                    /* menu row in value-edit state, EDIT_NONE, EDIT_BROKEN */
+	uint8_t walk; /* map rows the 90 / 270 remap walks in that state, 0 = every row */
 	uint8_t swap; /* row whose edit cells go in once the `on` list played, EDIT_NONE */
 	uint8_t back; /* next value row of values_back() */
 	uint8_t bars; /* 1 = the bars are drawn in the next step, the last one of a list */
@@ -529,6 +530,7 @@ uint8_t osd_page_open(uint8_t page, uint8_t orient)
 	osd_st.sec = 0u;
 	osd_st.list = 0u;
 	osd_st.edit = EDIT_NONE;
+	osd_st.walk = 0u;
 	osd_st.swap = EDIT_NONE;
 	osd_st.back = 0u;
 	osd_st.bars = 0u;
@@ -728,6 +730,9 @@ void osd_orientation(uint8_t orient)
 	 * after their upload: osd_font_turn().
 	 */
 	if (orient == OSD_ORIENT_90 || orient == OSD_ORIENT_270) {
+		/* a compact card at 270 ends the walk below its row */
+		if (osd_st.walk != 0u)
+			rows = osd_st.walk;
 		v |= OSD_ROT_CTRL_AUTO_ROT_ON;
 		v |= orient == OSD_ORIENT_270 ? OSD_ROT_CTRL_ROT_DIR_CW : OSD_ROT_CTRL_ROT_DIR_CCW;
 		reg_fwr_name(OSD_ROTATE_MAP_ROT, OSD_ROTATE_MAP_ROT_ON);
@@ -1201,6 +1206,7 @@ uint8_t osd_page_edit(uint8_t row, bool on)
 	uint8_t pat = on ? OSD_PG_EDIT_AT_PON : OSD_PG_EDIT_AT_POFF;
 	uint16_t list;
 	uint16_t place;
+	uint8_t walk;
 	uint8_t err = osd_page_edit_ask(row, on);
 
 	/* the record stays in buf (edit_rec) when the request is taken */
@@ -1221,8 +1227,10 @@ uint8_t osd_page_edit(uint8_t row, bool on)
 	/* the section list of the state change replaces the program's sections (list_load) */
 	list = U16(osd_st.buf[at], osd_st.buf[at + 1u]);
 	place = U16(osd_st.buf[pat], osd_st.buf[pat + 1u]);
+	walk = on ? osd_st.buf[OSD_PG_EDIT_AT_WALK] : 0u;
 	if (!list_load(list))
 		return E_ARG;
+	osd_st.walk = walk; /* in force with the next osd_orientation(), after the list */
 	/*
 	 * a card of two heights (the hidden row's record): the place record of the state entered
 	 * replaces the program's, so osd_page_move() puts the card by its own height

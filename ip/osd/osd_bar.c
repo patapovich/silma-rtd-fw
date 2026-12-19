@@ -17,6 +17,7 @@
 #define SHOW_OFF    0u
 #define SHOW_FILL   1u
 #define SHOW_HANDLE 2u
+#define SHOW_CARD   3u /* SHOW_FILL at the box of the row's compact card (OSD_PG_BAR_AT_K0) */
 
 /* rounding of fill_px: the half of the divisor 2 x span is span */
 #define PX_TWICE 2u /* (rounding): numerator and divisor doubled, to round half up */
@@ -261,8 +262,14 @@ static void bar_put(uint8_t show)
 	bw.win = br[OSD_PG_BAR_AT_WIN];
 	bw.col = ink();
 	bw.on = win_on;
-	bw.c0 = BR16(OSD_PG_BAR_AT_C0);
-	bw.c1 = BR16(OSD_PG_BAR_AT_C1);
+	if (show == SHOW_CARD) {
+		/* the card's hidden rows are folded at 180 / 270 (gen_osd_page.py compact_fold) */
+		bw.c0 = BR16(OSD_PG_BAR_AT_K0);
+		bw.c1 = BR16(OSD_PG_BAR_AT_K1);
+	} else {
+		bw.c0 = BR16(OSD_PG_BAR_AT_C0);
+		bw.c1 = BR16(OSD_PG_BAR_AT_C1);
+	}
 	bw.a = br[OSD_PG_BAR_AT_CAP];
 	bw.b = bw.width - bw.a;
 	if (bw.px < bw.b)
@@ -422,7 +429,9 @@ void osd_bars_draw(uint8_t sel, uint8_t built, uint8_t edit) BANKED
 		bar_show[i] = SHOW_FILL;
 		if (edit == row)
 			bar_show[i] = SHOW_HANDLE;
-		else if ((edit & OSD_PG_ROW_COMPACT) != 0u && edit != (row | OSD_PG_ROW_COMPACT))
+		else if (edit == (row | OSD_PG_ROW_COMPACT))
+			bar_show[i] = SHOW_CARD;
+		else if ((edit & OSD_PG_ROW_COMPACT) != 0u)
 			bar_show[i] = SHOW_OFF; /* a compact card shows its own row only */
 		bar_put(bar_show[i]);
 		if (bar_show[i] != SHOW_OFF)

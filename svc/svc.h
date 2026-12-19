@@ -348,9 +348,8 @@ const struct panel_facts XDATA *svc_panel_facts(void) BANKED;
  *
  * Builds the info page on the first show and keeps it in SRAM. Only the DEBUG command posts
  * EV_OSD_SHOW; EV_OSD_SIGNAL (svc_disp, a new lock or mode change) shows the signal card when the
- * setting "Signal info" is On: Off at boot of a release build, On of a DEBUG build
- * (OSD_CARD_DEFAULT, spec/osd/driver.tsv card_default_*), so a release build shows no OSD by
- * itself. Context: main context; BANKED: code bank 1.
+ * setting "Signal info" is On (at boot OSD_CARD_DEFAULT, spec/osd/driver.tsv card_default_*).
+ * Context: main context; BANKED: code bank 1.
  */
 void svc_osd_run(uint8_t ev) BANKED;
 
@@ -594,8 +593,7 @@ void svc_menu_tick(uint16_t now_ms) BANKED;
  * svc_menu_start(): every value slot with a store row takes the store value; a changed one goes to
  * its consumer (never back to the store: a DDC/CI value is not saved, BLD.DDC) and the shown page
  * draws it at the next key sample (svc_menu_tick()). A consumer's refusal keeps the old menu value
- * (the store keeps its own; the next call tries again). Release builds keep Signal info at its
- * build value until bench B3.3 (spec/osd/driver.tsv card_default_release).
+ * (the store keeps its own; the next call tries again).
  *
  * Context: main context; code bank 1, called from bank 1 only (svc/svc_osd.c): not BANKED.
  */

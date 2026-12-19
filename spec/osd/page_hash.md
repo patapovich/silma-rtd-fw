@@ -133,14 +133,16 @@ open fact that would define it is named.
      orientation of the page set, 0 or 180: the generator records it with every page set it writes (page set
      metadata), because no register holds it; the model takes it from its caller. Any other value: refused. A
      software orientation together with auto rotation: refused.
-   - Auto rotation is on only when ALL hold: 0x3A41 bit 0 = 1; direction 0x3A41 bits 5:4 = 1 (90) or 0 (270); map A
+   - Auto rotation is on only when ALL hold: 0x3A41 bit 0 = 1; direction 0x3A41 bits 5:4 = 0 (90) or 1 (270); map A
      remap 0x3A41 bit 2 = 1; map rotation 0x3A0B bit 0 = 1; the font library turned to the same direction (a 0x3A41
      write with bit 3 = 1 and that direction; the hardware clears bit 3 when done). A generator writes, for 90:
-     0x3A0B = 0x01, 0x3A41 = 0x1F (bits 4, 3, 2, 1, 0) and waits until bit 3 reads 0; for 270: 0x3A0B = 0x01,
-     0x3A41 = 0x0F. [the direction codes are part of OF-OSD-ROTATE] Refused: 0x3A41 bit 0 with any of
+     0x3A0B = 0x01, 0x3A41 = 0x0D (bits 3, 2, 0) and waits until bit 3 reads 0; for 270: 0x3A0B = 0x01,
+     0x3A41 = 0x1D. [direction codes, README "Rotation"] Refused: 0x3A41 bit 0 with any of
      the other conditions missing, direction 2 (hardware 180, not used, README "Rotation") or 3 (no meaning), and
      0x3A0B bit 0 without 0x3A41 bit 0.
-   - Auto rotation turns the map plane (map plane = sum of row heights x widest row), not the window box; windows
+   - Auto rotation walks the map rows 0 .. 0x3A3E - 1 only; the rows behind them draw nothing. Refused: a total above
+     the row count, and in 24 x 36 cells a walked row below 10 lines.
+   - Auto rotation turns the map plane (map plane = sum of the walked row heights x widest row), not the window box; windows
      are written in the panel frame by software. So the generator pads the map to the card box (a clear blank to
      full width in one row, clear spacer rows below) or the cells land shifted (the model shows it: unpadded maps
      give other hashes).

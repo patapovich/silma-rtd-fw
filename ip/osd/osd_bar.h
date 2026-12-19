@@ -59,7 +59,7 @@ uint8_t osd_bars_step(uint8_t n) BANKED;
  * @sel: menu row shown selected
  * @built: menu row the program builds selected
  * @edit: row in value-edit state (its bar has the handle), row | OSD_PG_ROW_COMPACT (only that
- *        row's bar shows), or OSD_BARS_LIST: the list state
+ *        row's bar shows, in the card's own box K0 / K1), or OSD_BARS_LIST: the list state
  */
 void osd_bars_draw(uint8_t sel, uint8_t built, uint8_t edit) BANKED;
 

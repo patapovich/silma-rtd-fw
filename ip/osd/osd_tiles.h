@@ -152,7 +152,7 @@
  */
 #define OSD_PG_BARS         2u /* most drawn records of one page */
 #define OSD_PG_BAR_HANDLE   9u
-#define OSD_PG_BAR_REC      19u
+#define OSD_PG_BAR_REC      23u
 #define OSD_PG_BAR_VERTICAL 1u
 #define OSD_PG_BAR_DOWN     2u
 /* bar record byte offsets [gen_osd_page.py BAR_FIELDS] */
@@ -166,9 +166,11 @@
 #define OSD_PG_BAR_AT_C1     10u
 #define OSD_PG_BAR_AT_H0     12u
 #define OSD_PG_BAR_AT_H1     14u
-#define OSD_PG_BAR_AT_COL    16u
-#define OSD_PG_BAR_AT_ALTCOL 17u
-#define OSD_PG_BAR_AT_HCOL   18u
+#define OSD_PG_BAR_AT_K0     16u
+#define OSD_PG_BAR_AT_K1     18u
+#define OSD_PG_BAR_AT_COL    20u
+#define OSD_PG_BAR_AT_ALTCOL 21u
+#define OSD_PG_BAR_AT_HCOL   22u
 /* an ease step of a moving fill end: 1 / this of the way left [spec/osd/style.tsv] */
 #define OSD_PG_GLIDE_DIV 3u
 #define OSD_PG_GLIDE_MS  16u /* ms per ease step [spec/osd/style.tsv] */
@@ -184,16 +186,18 @@
  * edit table at OSD_PG_AT_EDITS (0 = none): a count byte, then OSD_PG_EDIT_REC bytes per range item
  * that can enter value-edit state or hidden row of a two-height card (menu row number, offset of
  * the section list that enters the state, offset of the one that leaves it, place record
- * after `on` and after `off`, 0 = unchanged); a section list = a count byte (at most
+ * after `on` and after `off`, 0 = unchanged, map rows the 90 / 270 remap walks while the state is
+ * on, 0 = every row); a section list = a count byte (at most
  * OSD_PG_LIST_MAX) + that many section entries [edit_rows, card_short]
  */
-#define OSD_PG_EDIT_REC 9u
+#define OSD_PG_EDIT_REC 10u
 /* edit record byte offsets [gen_osd_page.py EDIT_FIELDS] */
 #define OSD_PG_EDIT_AT_ROW  0u
 #define OSD_PG_EDIT_AT_ON   1u
 #define OSD_PG_EDIT_AT_OFF  3u
 #define OSD_PG_EDIT_AT_PON  5u
 #define OSD_PG_EDIT_AT_POFF 7u
+#define OSD_PG_EDIT_AT_WALK 9u
 /*
  * select table at OSD_PG_AT_SELECT (0 = none): OSD_PG_SELECT_HEAD bytes (the menu row the program
  * builds selected, OSD_PG_SELECT_NONE = none; record count), then OSD_PG_SELECT_REC bytes per item
@@ -375,7 +379,7 @@
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 4863u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
-#define OSD_TILE_PACKED_BYTES 23640u
+#define OSD_TILE_PACKED_BYTES 23789u
 /*
  * the tile pool, whole tiles filled bank after bank: code bank OSD_TILE_POOL_BANK (osd_tile_pool,
  * OSD_TILE_POOL_BYTES bytes), then code bank OSD_TILE_POOLN_BANK (osd_tile_poolN). Each section

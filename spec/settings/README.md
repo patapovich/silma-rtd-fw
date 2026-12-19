@@ -66,9 +66,7 @@ Menu value vs store value: Brightness (per cent), Orientation, LED Active and LE
 choice order of `spec/osd/menu.tsv` = the value order of `values.tsv`); Signal info, Signal info: delay and Picture
 edit are two-state rows the store keeps as 1 = On / Compact, 0 = Off / Full (the menu's choice index differs for Signal
 info: On is choice 0). Aspect: the store keeps the setting id of `spec/video/aspect.md`, the menu shows another order
-(`aspect_id` of `svc/svc_menu.c`). Release builds keep Signal info at their build value (`spec/osd/driver.tsv`
-card_default_release 0) at the load until bench B3.3; a menu change is saved all the same. Store values without a menu
-row on this board (contrast, colour, input, power_saving, osd_position, quick_with_menu, osd_blend: no consumer or the
+(`aspect_id` of `svc/svc_menu.c`). Store values without a menu row on this board (contrast, colour, input, power_saving, osd_position, quick_with_menu, osd_blend: no consumer or the
 OSD service's own) are not in the menu slots.
 
 ## Keys kept for other owners (m3-4c)

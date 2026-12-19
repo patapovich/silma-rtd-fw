@@ -37,7 +37,7 @@
 /*
  * USER Amendment 10 (product default On). The OSD service boots with its per-build value
  * (spec/osd/driver.tsv card_default_release / card_default_debug); the menu takes this value at
- * the load (svc_menu_values()), release builds only once card_default_release is 1 (bench B3.3)
+ * the load (svc_menu_values())
  */
 #define SV_SIGNAL_INFO 10u
 /* (spec/osd/menu.tsv default Off; the OSD service takes it with signal_info) */

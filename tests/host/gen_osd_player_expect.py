@@ -203,8 +203,11 @@ def main():
                 pi, v['row'], v['lo'], v['step'], len(v['values']), v['default'], crcs[0], crcs[1]))
         for e in p['edits']:
             if e['row'] & P.COMPACT_ROW:
-                comps.append('\t{%du, %du, 0x%08Xu, 0x%08Xu},' % ((pi, e['row'] & ~P.COMPACT_ROW) +
-                                                                  compact_crcs(data, p, e, o, base, win)))
+                # the row total of the 90 / 270 remap (0x3A3E): the rows of the walk, else every row of the map
+                total = (e['walk'] or p['map_base'] - 1) if o in (90, 270) else 0
+                comps.append('\t{%du, %du, %du, %du, 0x%08Xu, 0x%08Xu},' % (
+                    (pi, e['row'] & ~P.COMPACT_ROW, total, p['map_base'] - 1 if total else 0) +
+                    compact_crcs(data, p, e, o, base, win)))
             if e.get('places_on'):
                 continue  # a two-height card's record (card_short): window lists, test_gen_osd_page test_card_short
             edits.append('\t{%du, %du, %du, %s},' % (pi, e['row'], p['values'][0]['values'][-1], ', '.join(
@@ -221,7 +224,7 @@ def main():
                      'edit; } exp_walk[] = {']
     out += walks + ['};', 'static const struct exp_sel { uint8_t prog, row, built, value; uint32_t sram, win, sram_val, win_val; '
                      '} exp_sel[] = {']
-    out += sels + ['};', 'static const struct exp_comp { uint8_t prog, row; uint32_t sram, win; } exp_comp[] = {']
+    out += sels + ['};', 'static const struct exp_comp { uint8_t prog, row, total, all; uint32_t sram, win; } exp_comp[] = {']
     out += comps + ['};', '']
     with open(sys.argv[1], 'w') as f:
         f.write('\n'.join(out))

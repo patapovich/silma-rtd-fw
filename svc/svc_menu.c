@@ -309,6 +309,7 @@ static void draw_flush(void)
 	const struct menu_page CODE *pg;
 	const struct menu_row CODE *d;
 	uint8_t want = edit_mode();
+	uint8_t left = 0u;
 	uint8_t k;
 	uint8_t r;
 
@@ -330,11 +331,16 @@ static void draw_flush(void)
 		k = d->kind;
 		if (k != MENU_ROW_NUMBER && k != MENU_ROW_ENUM)
 			continue;
+		/* the compact card hides the other rows' cells: their values wait for its end */
+		if (menu_svc.omode == SVC_OSD_EDIT_COMPACT && r != menu_svc.erow) {
+			left = MENU_DRAW_VALUES;
+			continue;
+		}
 		/* E_ARG: a row with no value record in the page program shows its built value */
 		if (svc_osd_redraw_value(osd_row(r), osd_menu_value(d->slot)) == E_ORDER)
 			return;
 	}
-	menu_svc.draw &= (uint8_t)~MENU_DRAW_VALUES;
+	menu_svc.draw = (uint8_t)(menu_svc.draw & (uint8_t)~MENU_DRAW_VALUES) | left;
 }
 
 /* the shown page of the open menu to the OSD; its values and edit state follow once it is built */
@@ -471,13 +477,6 @@ void svc_menu_values(void)
 		use = board_menu_use[s];
 		row = store_row(use);
 		if (row == SV_NONE)
-			continue;
-		/*
-		 * release bring-up: no signal card by itself until bench B3.3 proves the OSD
-		 * registers (spec/osd/driver.tsv card_default_release 0); a menu change is still
-		 * saved and taken once card_default_release is 1
-		 */
-		if (use == MENU_USE_SIGNAL_INFO && OSD_CARD_DEFAULT == 0u)
 			continue;
 		old = osd_menu_value(s);
 		(void)osd_menu_set_value(s, from_store(use, svc_set_get(row)));

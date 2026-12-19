@@ -309,6 +309,14 @@ the OSD turns. Three hardware mechanisms and one software way exist.
     every row is drawn in band k, so the band heights look taken from row 0; an all-zero map word, in any row, moves
     or drops the words around it (at CCW it is a band of about 60 px on top). So: every word one cell wide, no zero
     words. [R7-R10]
+  - Every walked map row must be at least 10 lines high: with a single walked row of 2 lines, or with the rows
+    below the item at 2, 3, 4, 6, 8 or 9 lines, the characters of the page do not draw right (at 2, 4 and 8 lines none
+    draws; windows do draw); 10 to 14, 16, 17 and 20 lines draw right. The walk ends at the row total: with
+    0x3A3E = n only map rows 0 .. n - 1 draw and the rows behind them, of any height, change nothing. At CW the last
+    walked row starts at the plane's left edge, so a smaller total moves the page there. Measured at 270; 90 is
+    assumed the same.
+  - Place at 90 / 270: cells and windows sit one panel pixel further right than the position registers say at 0 / 180
+    (window offset 0x3A32 = 11 against 10).
   - Glyphs are uploaded upright and turned once by bit 3 after the upload, engine on: a 24 x 36 glyph pixel (gx, gy)
     then shows at (35 - gy, gx) of its 36 x 24 cell at CW. Upright glyphs under the remap without the turn draw
     scrambled.
@@ -325,9 +333,9 @@ the OSD turns. Three hardware mechanisms and one software way exist.
     tiles, room for 7). So svc_osd plays such a list in a turn cycle with the overlay off (the fade-through, or a
     hidden page): turn back (`osd_font_back()`, polled like the build's turn), the list with upright tiles, then
     `osd_orientation()` + `osd_font_turn()` (polled), then the fade-in. About two turns (< 40 ms) more overlay-off
-    time. The generator keeps the lists at 90 / 270 and checks that no list rewrites the row commands (the remap
-    walks the row total `osd_orientation()` writes from the program's map base). The signal card's two heights
-    are window writes only and play without the cycle.
+    time. The generator keeps the lists at 90 / 270 and checks that a list changes row heights only, never the
+    rows or their word counts. The remap walks the row total `osd_orientation()` writes: every row of the program, or
+    the rows of a compact card at 270 (edit record `walk`). The signal card's two heights are window writes only and play without the cycle.
   - The generator writes the 90 / 270 map as the grid (gen_osd_page.py `sram_rows` / `grid_cells`): a tile snaps to
     the nearest column of the tile lattice of the card's left edge (at most half a tile off), other columns are
     one-cell blanks in the colour under their middle.

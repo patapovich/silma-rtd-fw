@@ -25,6 +25,9 @@
 #ifndef SILMA_DP
 #define SILMA_DP 0 /* the Makefile builds this test with and without the DP build's part */
 #endif
+#ifndef SILMA_DEBUG
+#define SILMA_DEBUG 0 /* the release form */
+#endif
 
 #if SILMA_DP
 /* the DP build's input service as the OSD sees it: the shown input is the scripted t_named */
@@ -1229,13 +1232,14 @@ static void test_move(void)
 	EXPECT(last("osd_visible") > last("osd_page_select_put"), "%s", "shown after the move");
 }
 
-/* a release build (driver.tsv card_default_release 0): a new lock shows nothing */
-static void test_card_release(void)
+/* the setting "Signal info" Off: a new lock shows nothing */
+static void test_card_off(void)
 {
 	start();
+	svc_osd_card(false, false);
 	svc_osd_run(EV_OSD_SIGNAL);
-	EXPECT(last("osd_page_open") < 0, "%s", "release: no signal card build");
-	EXPECT(last("osd_visible") < 0, "%s", "release: the OSD stays off");
+	EXPECT(last("osd_page_open") < 0, "%s", "Signal info Off: no signal card build");
+	EXPECT(last("osd_visible") < 0, "%s", "Signal info Off: the OSD stays off");
 }
 
 /* the signal card hides itself after OSD_CARD_HIDE_MS; the page stays in SRAM */
@@ -2426,13 +2430,11 @@ int main(void)
 	test_turn();
 	test_turn_edit();
 	test_details_hide();
-	if (OSD_CARD_DEFAULT) {
-		test_card_dly();
-		test_card_hide();
-		test_card_menu();
-	} else {
-		test_card_release();
-	}
+	EXPECT(OSD_CARD_DEFAULT, "%s", "the signal card is on at boot in every build");
+	test_card_dly();
+	test_card_hide();
+	test_card_menu();
+	test_card_off();
 	test_compact();
 	test_select();
 	test_move();
@@ -2447,7 +2449,7 @@ int main(void)
 	test_ramp();
 	test_glide();
 	test_blend();
-	return expect_summary(SILMA_DP         ? "test_svc_osd (DEBUG DP)" :
-			      OSD_CARD_DEFAULT ? "test_svc_osd (DEBUG)" :
-						 "test_svc_osd");
+	return expect_summary(SILMA_DP    ? "test_svc_osd (DEBUG DP)" :
+			      SILMA_DEBUG ? "test_svc_osd (DEBUG)" :
+					    "test_svc_osd");
 }

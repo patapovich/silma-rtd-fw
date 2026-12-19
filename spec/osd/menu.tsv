@@ -41,6 +41,6 @@ led	title	LED									LED behaviour; hidden on a board without LEDs (board data 
 led	item	Active		On	enum			On|Off|Dim	normal		picture on: LED2; Dim = On until Timer1 is shared (svc_led)
 led	item	Power save	Save	Steady	enum			Off|Breathing|Steady	normal		no signal: LED1; Breathing = slow (svc_led); default Steady = the factory firmware (reference read; was Breathing by USER Amendment 10)
 osd	title	OSD									OSD settings
-osd	item	Signal info		On	enum			On|Off	normal		signal card after a new lock / mode; product default On, boot value per build in spec/osd/driver.tsv card_default_release (0 until bench B3.3) / card_default_debug
+osd	item	Signal info		On	enum			On|Off	normal		signal card after a new lock / mode; product default On, boot value per build in spec/osd/driver.tsv card_default_release / card_default_debug
 osd	item	Signal info: delay	Card delay	Off	enum			Off|On	normal		scaler delay row on the signal card
 osd	item	Picture edit	Pic. edit	Compact	enum			Compact|Full	normal		value edit of a picture item: Compact = the one-row card at the quick card place (USER Amendment 15), Full = in place in the menu; build default, stored with the settings later

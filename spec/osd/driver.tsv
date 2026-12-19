@@ -19,7 +19,7 @@ fade_edge_wait_ms	4	ms, longest busy wait of one fade step for the display enabl
 fade_freerun_us	16667	us, display frame period a fade assumes when no input timing is known (the display runs free)
 fade_seek_max_ms	100	ms past its own length a fade still runs at most: then it ends at once (no display enable stop came, so no display frames to tear, or the frame period is not the assumed one); a cursor move searches for twice this time (svc_osd OSD_MOVE_SEEK_MAX_MS)
 fade_predict_ms	1000	ms after the last display enable stop a fade saw, the next fade still predicts its first edge from that one in whole frame periods (a fade-through's fade-in after its fade-out, a show soon after a hide); older = the edge search (README "Fade timing")
-card_default_release	0	boot value of the setting "Signal info" in a release build (0 = Off: no signal card)
+card_default_release	1	boot value of the setting "Signal info" in a release build (1 = On: the card after a new lock or mode change)
 card_default_debug	1	boot value of the setting "Signal info" in a DEBUG build (1 = On: the card after a new lock or mode change)
 page_step_bytes	64	unpacked bytes per page program step (EV_OSD_STEP handler); a step emits at most 64 - 1 + 128 B (one zero run past the count) and completes at most one 180 tile
 page_step_us	3400	us, upper bound of the last EV_OSD_STEP handler (osd_page_place, blend and engine on included); the other steps stay under the 3058 us of page_step_bytes

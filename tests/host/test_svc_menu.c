@@ -346,8 +346,17 @@ static void test_open_edit_close(void)
 	EXPECT(bright == v + OSD_PG_QUICK_STEP, "%s", "the value reaches its consumer");
 	EXPECT(osd_val[edit_row] == v + OSD_PG_QUICK_STEP, "OSD value %u of row %u",
 	       osd_val[edit_row], edit_row);
+	/* values from outside (DDC/CI) on the card: its own row draws, the other rows wait */
+	memset(osd_val, 0xEE, sizeof(osd_val));
+	menu_svc.draw |= MENU_DRAW_VALUES;
+	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
+	for (v = 0u; v < sizeof(osd_val); v++)
+		EXPECT((osd_val[v] != 0xEEu) == (v == edit_row), "card: OSD row %u got %u", v,
+		       osd_val[v]);
 	sample(KEV_BACK); /* the long press of OK on rocker3 */
 	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(menu_svc.draw == 0u && osd_val[edit_row + 1u] != 0xEEu, "%s",
+	       "the other rows' values follow after the card");
 	EXPECT(osd_menu_state() == MENU_ST_LIST, "%s", "BACK leaves the edit");
 	EXPECT(edit_mode_osd == SVC_OSD_EDIT_OFF, "%s", "the OSD leaves the compact card");
 	sample(KEV_BACK);
@@ -655,14 +664,8 @@ static void test_store_values(void)
 		EXPECT(osd_menu_value(s) == MENU_VAL_PICTURE_EDIT_COMPACT, "%s",
 		       "picture edit Compact");
 	EXPECT(store_puts == 0u, "%s", "still nothing back to the store");
-	if (si < BOARD_MENU_SLOTS) {
-		/* release keeps its build value until B3.3; DEBUG takes the store's */
-		if (OSD_CARD_DEFAULT == 0u)
-			EXPECT(osd_menu_value(si) == si_old, "%s", "release: signal info stays");
-		else
-			EXPECT(osd_menu_value(si) != si_old, "%s",
-			       "DEBUG: signal info from the store");
-	}
+	if (si < BOARD_MENU_SLOTS)
+		EXPECT(osd_menu_value(si) != si_old, "%s", "signal info from the store");
 	/* nothing changed: no consumer call */
 	bl_pct = 0xFFu;
 	orient_asked = 0xFFu;

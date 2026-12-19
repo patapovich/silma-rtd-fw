@@ -326,10 +326,11 @@ GLYPH_BLANK = 10
 # bar record of a drawn record (osd_design.slider_windows; ip/osd/osd_bar.c): window number; axis (BAR_VERTICAL: the
 # fill end moves along y, BAR_DOWN: towards smaller coordinates, the turned pages); cap = pixels of a round end, half =
 # half the handle's width; base = the window coordinate of the track's pixel 0, width = its pixels, c0 / c1 and h0 / h1
-# = first and end coordinate of the bar and of the handle across the track; colours of the bar in the two looks of
-# the row (data, alt) and of the handle
+# = first and end coordinate of the bar and of the handle across the track; k0 / k1 = c0 / c1 on the row's compact card
+# (compact_fold moves it in the plane; c0 / c1 again without a card); colours of the bar in the two looks of the row
+# (data, alt) and of the handle
 BAR_FIELDS = (('win', 1), ('axis', 1), ('cap', 1), ('half', 1), ('base', 2), ('width', 2), ('c0', 2), ('c1', 2),
-              ('h0', 2), ('h1', 2), ('col', 1), ('altcol', 1), ('hcol', 1))
+              ('h0', 2), ('h1', 2), ('k0', 2), ('k1', 2), ('col', 1), ('altcol', 1), ('hcol', 1))
 BAR_VERTICAL, BAR_DOWN = 1, 2
 BAR_MAX = len(D.BAR_WINDOWS)
 VALUE_MENU = 0xFF                  # player marker (OSD_PG_VAL_MENU): the shown value is the menu value; > any index
@@ -342,8 +343,9 @@ SEC_FIELDS = (('sink', 1), ('bank', 1), ('addr', 2), ('off', 2), ('len', 2))
 # that leaves it. A section list = a count byte + that many section entries (SEC_FIELDS), played like a program.
 # The player owns the value cells, the bars and the handle (ip/osd/osd.c value_swap, bars_draw): no list writes them.
 # pon / poff: stream offset of the place record the program uses once the `on` / `off` list played, 0 = the one it
-# has (the short card of a hidden row moves by its own height, card_short; osd_page_move reads it)
-EDIT_FIELDS = (('row', 1), ('on', 2), ('off', 2), ('pon', 2), ('poff', 2))
+# has (the short card of a hidden row moves by its own height, card_short; osd_page_move reads it). walk: the map rows
+# the 90 / 270 remap walks while the state is on (0x3A3E, osd_orientation), 0 = every row (compact_cut)
+EDIT_FIELDS = (('row', 1), ('on', 2), ('off', 2), ('pon', 2), ('poff', 2), ('walk', 1))
 # select table (BL-185 item 3: the menu cursor on every row): SELECT_HEAD bytes (the menu row the program
 # builds selected, SELECT_NONE = none; record count), then one record per item the menu can select: menu row, stream
 # offset of the section list that shows the row selected (`on`) and of the one that shows it not selected (`off`).
@@ -464,6 +466,12 @@ def turn_packed(tile, table=None):
     return out
 
 
+def row_split(r, cell_h):
+    """scene row @r takes two map rows (sram_rows): it holds tiles, or held them before a
+    blanking, and is taller than one"""
+    return bool(r.get('fold') or (r['h'] > cell_h and (r.get('tiles') or any(c[0] == 't' for c in r['cells']))))
+
+
 def sram_rows(scene, orient, cell_h, row_max):
     """rows of the SRAM page (height, cells) for one orientation (page_hash.md v2 'Generator rules'):
     0: the scene rows, a row taller than the cell split into a cell-high row + a row of its blanks below (a cell
@@ -492,21 +500,25 @@ def sram_rows(scene, orient, cell_h, row_max):
     def width(cells):
         return sum(c[1] if c[0] == 'b' else tw for c in cells)
 
+    def split(r):
+        # heights of the cell-high row and the row below it: compact_fold gives its own
+        return r.get('fold') or (cell_h, r['h'] - cell_h)
+
     rows = []
     for r in scene.rows:
         cells = list(r['cells'])
         if orient == 180:
             cells = [c if c[0] == 'b' else ('t', ('turned', c[1]), c[2]) for c in cells[::-1]]
             cells = blanks(W - width(cells)) + cells
-            if r['h'] > cell_h and (r.get('tiles') or any(c[0] == 't' for c in cells)):
+            if row_split(r, cell_h):
                 top = [c if c[0] == 'b' else ('b', tw, 0) for c in cells]
-                rows.append([(r['h'] - cell_h, top), (cell_h, cells)])
+                rows.append([(split(r)[1], top), (split(r)[0], cells)])
             else:
                 rows.append([(r['h'], cells)])
         else:
             if r['h'] < cell_h and any(c[0] == 't' for c in cells):
                 raise PageError('row of %d lines holds a tile of %d' % (r['h'], cell_h))
-            if r['h'] > cell_h and (r.get('tiles') or any(c[0] == 't' for c in cells)):
+            if row_split(r, cell_h):
                 # a 24 x 36 cell in a taller row draws its bottom sub-glyphs from line h / 2, the lines between
                 # in the level-0 colour: the cells get a cell-high row, the rest
                 # of the scene row is a row below: one clear blank when the row's blanks are all clear (a clear blank
@@ -514,7 +526,7 @@ def sram_rows(scene, orient, cell_h, row_max):
                 low = [c if c[0] == 'b' else ('b', tw, 0) for c in cells]
                 if all(c[2] == 0 for c in low):
                     low = [('b', D.BLANK_MIN, 0)]
-                rows.append([(cell_h, cells), (r['h'] - cell_h, low)])
+                rows.append([(split(r)[0], cells), (split(r)[1], low)])
             else:
                 rows.append([(r['h'], cells)])
     if orient == 180:
@@ -524,12 +536,17 @@ def sram_rows(scene, orient, cell_h, row_max):
         flat += spacer(H - scene.y)
         if len(flat) > REMAP_ROWS_MAX:
             raise PageError('%d map rows: the remap row total (0x3A3E, 8 bits) holds %d' % (len(flat), REMAP_ROWS_MAX))
+        if min(h for h, _cells in flat[:getattr(scene, 'walk', 0) or len(flat)]) < REMAP_ROW_MIN:
+            raise PageError('a map row below %d lines under the 90 / 270 remap: no character draws' % REMAP_ROW_MIN)
         return [(h, grid_cells(cells, W, tw)) for h, cells in flat]
     return flat
 
 
 # the row total of the 90 / 270 remap is one 8-bit register (spec/chip/rl6492/regs.tsv P3A.3E.remap_rows)
 REMAP_ROWS_MAX = 0xFF
+# one walked map row below this height takes every character of the page away, 10 and more draw right
+# [2, 3, 4, 6, 8, 9 against 10-14, 16, 17, 20 at 270]
+REMAP_ROW_MIN = 10
 
 
 def grid_cells(cells, W, tw):
@@ -613,7 +630,7 @@ def bar_record(sc, label, orient):
     assert width > 2 * (t // 2), 'bar %s: no track between its round ends (osd_bar.c fill_on)' % label
     return dict(win=meta['win'], axis=(BAR_VERTICAL if vert else 0) | (BAR_DOWN if down else 0), cap=t // 2,
                 half=hw // 2, base=whole[hi] + 1 if down else whole[lo], width=width, c0=whole[c0], c1=whole[c1] + 1,
-                h0=hand[c0], h1=hand[c1] + 1, col=meta['slider_ramp'][2], altcol=meta['slider_ramp'][2],
+                h0=hand[c0], h1=hand[c1] + 1, k0=whole[c0], k1=whole[c1] + 1, col=meta['slider_ramp'][2], altcol=meta['slider_ramp'][2],
                 hcol=meta['slider_ramp'][3])
 
 
@@ -674,14 +691,14 @@ def page_program(data, panel, orient, page, font):
     if orient in (90, 270):
         # the value-edit lists and the compact cards play with the font library turned back upright (svc_osd: turn
         # back, the list, the turn again; spec/osd/README.md "Rotation"); the remap walks the row total that
-        # osd_orientation writes from the program's map base, so no list may change the row commands
+        # osd_orientation writes from the program's map base, so a list may change a row command's height only
         for e in edits:
             for key in ('on', 'off'):
                 for sec in e[key]:
                     if sec[0] == 'sram' and sec[1] < map_base and not isinstance(sec[2], tuple) and \
-                            sec[2][:(map_base - sec[1]) * WORD_BYTES] != \
-                            image[sec[1] * WORD_BYTES:map_base * WORD_BYTES][:len(sec[2])]:
-                        raise PageError('%s at %d: a state list rewrites the row commands' % (page, orient))
+                            row_counts(sec[2][:(map_base - sec[1]) * WORD_BYTES]) != \
+                            row_counts(image[sec[1] * WORD_BYTES:map_base * WORD_BYTES][:len(sec[2])]):
+                        raise PageError('%s at %d: a state list changes more than row heights' % (page, orient))
     if glyph_base + nglyphs * wpt > G.SRAM_WORDS:
         raise PageError('page does not fit the OSD SRAM')
     pal = []
@@ -708,6 +725,11 @@ def page_program(data, panel, orient, page, font):
     return dict(map_base=map_base, glyph_base=glyph_base, pos_h=hx, pos_v=vy, places=places, flags=flags, secs=secs,
                 nglyphs=nglyphs, mode=lay['mode'], scene=sc, image=image, index=index, values=vals, hides=hides,
                 enums=enums, edits=edits, page=page, digits=digs, sel_built=sel_built, selects=sels)
+
+
+def row_counts(words):
+    """row command bytes without the heights (spec/osd/row_cmd.tsv byte 1): what makes a row and how long it is"""
+    return [b for i, b in enumerate(words) if i % WORD_BYTES != 1]
 
 
 def sram_image(rows, index):
@@ -950,7 +972,10 @@ def box_places(data, lay, sc, orient, top, height, place):
             hx += 1
         # at 180 / 270 the hidden rows lie before the short card: at a preset on that edge the full map would start
         # before the panel; the origin stops at 0 and the card sits that much more than the margin from the edge
-        # [origin registers hold no negative value]
+        # [origin registers hold no negative value]. A compact card folds or cuts them (compact_fold, compact_cut); at its
+        # own preset no card may sit more than a position step off (376 px with the rows unfolded)
+        if p == place and max(-hx * step, dy - py) > step:
+            raise PageError('card at %d, %s: the origin would be %d, %d' % (orient, p, hx * step, py - dy))
         hx, v = max(hx, 0), max(py - dy, 0)
         places.append((hx, v))
         at[p] = (hx * step + dx, v + dy)
@@ -1045,6 +1070,50 @@ def compact_scene(sc, label, plain=None):
     return cur, top, height
 
 
+def compact_fold(cur, label, top, height, cell_h):
+    """the compact scene @cur of item @label with the hidden rows below the item folded to ROW_MIN_H lines each, for
+    180: there the rows below the item come first in the plane, the origin holds no negative value, and the card would
+    sit as far from the viewer's bottom edge as they are high. Every map row stays (the same SRAM
+    words, only the heights in the row commands change); in viewer coordinates nothing above the fold moves, the scene
+    gets lower and turn_window() puts the windows by its new height. 270: compact_cut."""
+    r1 = cur.items[label]['rows'][1]
+    out = copy.copy(cur)
+    out.rows = [dict(r) for r in cur.rows]
+    for r in out.rows[r1:]:
+        if row_split(r, cell_h):
+            r.update(h=2 * D.ROW_MIN_H, fold=(D.ROW_MIN_H, D.ROW_MIN_H))
+        else:
+            r['h'] = min(r['h'], D.ROW_MIN_H)
+    out.y = sum(r['h'] for r in out.rows)
+    out.h = out.y + cur.h - cur.y        # the spacer rows of sram_rows below the last row stay
+    if out.h < top + height or out.h > cur.h:
+        raise PageError('%r: the folded rows end at %d inside the card, which ends at %d' % (label, out.h, top + height))
+    return out
+
+
+def compact_cut(cur, label, top, height, cell_h):
+    """the compact scene @cur of item @label for 270, where the rows below the item come first in the plane as at 180
+    (compact_fold) but the remap draws no row as low as a folded one (REMAP_ROW_MIN): the remap walks the rows down to
+    the item and one more, that one as high as the card's padding below the item, so the plane starts at the card's
+    edge. The map rows behind it stay as they are, not walked. scene.walk = the row
+    total (EDIT_FIELDS walk); the scene ends with the card, turn_window() puts the windows by that height."""
+    r1 = cur.items[label]['rows'][1]
+    pad = top + height - sum(r['h'] for r in cur.rows[:r1])
+    if r1 >= len(cur.rows) or not REMAP_ROW_MIN <= pad <= cell_h:
+        raise PageError('%r: no row of %d lines below the item for the card padding at 270' % (label, pad))
+    out = copy.copy(cur)
+    out.rows = [dict(r) for r in cur.rows]
+    r = out.rows[r1]
+    if row_split(r, cell_h):
+        r.update(h=pad + r['h'] - cell_h, fold=(pad, r['h'] - cell_h))
+    else:
+        r['h'] = pad
+    out.walk = sum(2 if row_split(x, cell_h) else 1 for x in cur.rows[:r1]) + 1
+    out.h = top + height
+    out.y = out.h - (cur.h - cur.y)      # sram_rows: the same spacer rows behind the last row
+    return out
+
+
 def card_compact(data, panel, page, lay, sc, orient, image, index, places, vals):
     """compact records of the page's picture items (menu.tsv picture = yes, with a value record; USER Amendment 15): edit record
     row = menu row | COMPACT_ROW, `on` = the other rows' SRAM words as clear blanks + the windows of compact_scene, `off`
@@ -1070,14 +1139,21 @@ def card_compact(data, panel, page, lay, sc, orient, image, index, places, vals)
                     [x['h'] for x in plain.rows] != [x['h'] for x in sc.rows]:
                 raise PageError('%s: the page with no row selected has another cell mode, size or rows' % page)
         cur, top, height = compact_scene(sc, r['label'], plain)
+        if orient == 180:
+            cur = compact_fold(cur, r['label'], top, height, cell_h)
+        elif orient == 270:
+            cur = compact_cut(cur, r['label'], top, height, cell_h)
         im = sram_image(sram_rows(cur, orient, cell_h, row_max), index)[0]
         if len(im) != len(image):
             raise PageError('the compact card of %r changes the SRAM page size' % r['label'])
         # the row's own value cells change their look too (plain): the player redraws them from the value record's
-        # other look (ip/osd vrec_look, VALUE_FIELDS alt), the lists never write them: the card may show any value
+        # other look (ip/osd vrec_look, VALUE_FIELDS alt), the lists never write them: the card may show any value.
+        # The other rows' value cells are blanked whether the built value fills them or not: a longer value than the
+        # built one (Orientation 180° over the built 0°) kept its first letters beside the card
+        others = set().union(*(ws for n, ws in own.items() if n != num))
         words = [w for w in range(len(image) // WORD_BYTES)
-                 if im[w * WORD_BYTES:(w + 1) * WORD_BYTES] != image[w * WORD_BYTES:(w + 1) * WORD_BYTES] and
-                 w not in own.get(num, set())]
+                 if (im[w * WORD_BYTES:(w + 1) * WORD_BYTES] != image[w * WORD_BYTES:(w + 1) * WORD_BYTES] or
+                     w in others) and w not in own.get(num, set())]
         runs, i = [], 0
         while i < len(words):
             e = i
@@ -1089,11 +1165,11 @@ def card_compact(data, panel, page, lay, sc, orient, image, index, places, vals)
         # stream room); the range items' shown values go back after it (ip/osd values_back)
         lists = {'on': [('sram', a, im[a * WORD_BYTES:b * WORD_BYTES]) for a, b in runs], 'off': [('sram', 0, image)]}
         for w, o in zip(fixed_windows(cur), fixed_windows(sc)):
-            if w == o:
+            if w == o and cur.h == sc.h:
                 continue
             rw = {}
-            for key, x in (('on', w), ('off', o)):
-                tw = turn_window(x, orient, sc.w, sc.h, sc.ctx['tile_w'])
+            for key, x, s in (('on', w, cur), ('off', o, sc)):
+                tw = turn_window(x, orient, s.w, s.h, s.ctx['tile_w'])
                 rec = G.pack_window_box(tw)
                 lists[key].append(('winctrl', G.WINDOW_BASE + G.WINDOW_WORDS * x['n'],
                                    [0] * len(rec) if x.get('off') else rec))
@@ -1103,9 +1179,13 @@ def card_compact(data, panel, page, lay, sc, orient, image, index, places, vals)
             if 'on' in rw and rw['on'] != rw.get('off'):
                 for key in rw:
                     lists[key].append(('winctrl_b0', round_word_addr(w['n']), [rw[key]]))
-        pon, pos = box_places(data, lay, sc, orient, top, height, data['style']['quick_position'])
+        pon, pos = box_places(data, lay, cur, orient, top, height, data['style']['quick_position'])
+        bar = next(v for v in vals if v['row'] == num).get('rec')
+        if bar:  # the player draws the bar: its box across the track on the card
+            rec = bar_record(cur, r['label'], orient)
+            bar['bar'].update(k0=rec['c0'], k1=rec['c1'])
         out.append(dict(row=num | COMPACT_ROW, label=r['label'], on=lists['on'], off=lists['off'], words=words,
-                        tiles=0, scene=cur, box=(top, height), pos=pos, places_on=pon,
+                        tiles=0, scene=cur, box=(top, height), pos=pos, places_on=pon, walk=getattr(cur, 'walk', 0),
                         places_off=places))
     return out
 
@@ -1902,7 +1982,7 @@ def program_stream(data, pages=PAGES):
                 on = put([len(e['on'])] + entries(e['on']))[0]
                 off = put([len(e['off'])] + entries(e['off']))[0]
                 pon, poff = (place_record(e[k], put) if e.get(k) else 0 for k in ('places_on', 'places_off'))
-                t += put_fields(EDIT_FIELDS, row=e['row'], on=on, off=off, pon=pon, poff=poff)
+                t += put_fields(EDIT_FIELDS, row=e['row'], on=on, off=off, pon=pon, poff=poff, walk=e.get('walk', 0))
             et = put(t)[0]
         pt = place_record(p['places'], put)
         dt = digit_table(p['digits'], put) if p['digits'] else 0
@@ -2098,7 +2178,8 @@ def gen_tile_files(data, orient):
  * edit table at OSD_PG_AT_EDITS (0 = none): a count byte, then OSD_PG_EDIT_REC bytes per range item
  * that can enter value-edit state or hidden row of a two-height card (menu row number, offset of
  * the section list that enters the state, offset of the one that leaves it, place record
- * after `on` and after `off`, 0 = unchanged); a section list = a count byte (at most
+ * after `on` and after `off`, 0 = unchanged, map rows the 90 / 270 remap walks while the state is
+ * on, 0 = every row); a section list = a count byte (at most
  * OSD_PG_LIST_MAX) + that many section entries [edit_rows, card_short]
  */
 #define OSD_PG_EDIT_REC      %(er)du

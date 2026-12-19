@@ -554,6 +554,55 @@ def test_hide_table():
 
 
 
+def test_compact_fold():
+    # the fold for 180 on every item, also those without a card now: the map keeps its rows (the same cells per
+    # row), only the rows below the item change, and the plane still covers the card
+    data = D.load_all()
+    rmax = data['limits']['max_row_height']
+    for o in (180,):
+        lay, sc = P.page_layout(data, P.board_profile(data), o, 'picture')
+        plain = P.page_layout(data, P.board_profile(data), o, 'picture', select={'picture': None})[1]
+        ch = lay['mode'][1]
+        for label in sc.items:
+            cur, top, height = P.compact_scene(sc, label, plain)
+            out = P.compact_fold(cur, label, top, height, ch)
+            a, b = P.sram_rows(cur, o, ch, rmax), P.sram_rows(out, o, ch, rmax)
+            assert [c for _, c in a] == [c for _, c in b], (o, label)
+            assert min(h for h, _ in b) >= D.ROW_MIN_H and sum(h for h, _ in b) == out.h, (o, label)
+            assert top + height <= out.h <= sc.h, (o, label, out.h, top + height)
+            r1 = sc.items[label]['rows'][1]
+            assert out.rows[:r1] == cur.rows[:r1], (o, label)
+    print('compact fold: ok')
+
+
+def test_compact_cut():
+    # 270: the remap walks the item's rows and one padding row (0x3A3E), and no walked row is as low as a folded one
+    # (below 10 lines no character draws)
+    data = D.load_all()
+    rmax = data['limits']['max_row_height']
+    lay, sc = P.page_layout(data, P.board_profile(data), 270, 'picture')
+    plain = P.page_layout(data, P.board_profile(data), 270, 'picture', select={'picture': None})[1]
+    ch = lay['mode'][1]
+    for label in ('Brightness', 'Contrast', 'Aspect'):
+        cur, top, height = P.compact_scene(sc, label, plain)
+        out = P.compact_cut(cur, label, top, height, ch)
+        a, b = P.sram_rows(cur, 270, ch, rmax), P.sram_rows(out, 270, ch, rmax)
+        assert [c for _, c in a] == [c for _, c in b], label
+        assert [k for k in range(len(a)) if a[k][0] != b[k][0]] == [out.walk - 1], label
+        walked = [h for h, _ in b[:out.walk]]
+        assert sum(walked) == top + height == out.h and min(walked) >= P.REMAP_ROW_MIN == 10, (label, walked)
+        # the last tile row of the item lies inside the walk, right above the padding row
+        assert any(c[0] == 't' for c in b[out.walk - 3][1]), label
+        assert all(c == ('b', sc.ctx['tile_w'], 0) for c in b[out.walk - 1][1]), label
+    low = P.compact_scene(sc, 'Brightness', plain)
+    try:
+        P.sram_rows(P.compact_fold(low[0], 'Brightness', low[1], low[2], ch), 270, ch, rmax)
+        assert False, 'folded rows under the remap are not refused'
+    except P.PageError:
+        pass
+    print('compact cut: ok')
+
+
 def test_card_compact():
     # the compact card of every picture item (menu.tsv picture = yes, USER Amendment 15), read as the player reads
     # it: edit record row = menu row | COMPACT_ROW, `on` = SRAM words that blank the other rows + the card's windows,
@@ -579,6 +628,8 @@ def test_card_compact():
         for e in comp:
             f = next(r for r in recs if r['row'] == e['row'])
             assert f['pon'] and f['poff'], (pi, f)
+            # only 270 ends the remap's walk at the card; the player writes 0x3A3E from it (osd_orientation)
+            assert f['walk'] == e['walk'] and (f['walk'] != 0) == (o == 270), (pi, f)
             assert e['places_on'] != e['places_off'], (pi, e['label'])
             # `on` applied to the list image = the compact scene's image; its words never touch the item's own row
             image = list(prog['image'])
@@ -601,6 +652,35 @@ def test_card_compact():
             for w, c in zip(v['words'], cells):
                 image[w * W:(w + 1) * W] = list(c)
             assert image == list(want), (pi, e['label'])
+            # whatever values the other rows show, `on` leaves nothing of them ("18" of the
+            # Orientation row's 180° stood beside the card, the built value is 0°)
+            full = list(prog['image'])
+            for x in prog['values'] + prog['enums']:
+                if x['row'] != v['row']:
+                    for w in x['words']:
+                        full[w * W:(w + 1) * W] = [0xEE] * W
+            for sink, a, b in e['on']:
+                if sink == 'sram':
+                    full[a * W:a * W + len(b)] = b
+            for w, c in zip(v['words'], cells):
+                full[w * W:(w + 1) * W] = list(c)
+            assert full == list(want), (pi, e['label'], 'a value of another row stays')
+            # the card keeps the margin of the quick card's preset at every orientation, at most a step off (USER
+            # 2026-12-19: 376 px off at 180 / 270); in the panel frame, from the origin and window 0
+            lay = P.page_layout(data, P.board_profile(data), o, 'picture')[0]
+            (vw, vh), step = lay['viewer'], data['position_step']
+            assert data['style']['quick_position'] == 'bottom'
+            h, vv = e['places_on'][D.PLACES.index('bottom')]
+            box = P.turn_window(next(x for x in e['scene'].windows if x['n'] == 0), o, e['scene'].w, e['scene'].h,
+                                e['scene'].ctx['tile_w'])
+            gap = {0: vh - 1 - vv - box['y1'], 180: vv + box['y0'], 270: h * step + box['x0'],
+                   90: vh - 1 - h * step - box['x1']}[o]
+            assert 0 <= gap - lay['margin'] < step, (pi, e['label'], o, gap, lay['margin'])
+            # the player draws the item's bar at the box the card's scene has
+            if v.get('rec'):
+                b = v['rec']['bar']
+                P.bar_check(e['scene'], e['label'], o, dict(v['rec'], bar=dict(b, c0=b['k0'], c1=b['k1'])), v['default'])
+                assert (b['k0'] != b['c0']) == (o in (180, 270)), (pi, e['label'], o)
             assert not any(e['scene'].windows[k].get('off') is not True
                            for k, x in enumerate(e['scene'].windows) if x['n'] == P.PILL_WINDOW), (pi, e['label'])
             assert e['off'][0] == ('sram', 0, prog['image']), (pi, e['label'])
@@ -621,7 +701,7 @@ def test_card_compact():
 def test_grid_rotated():
     """90 / 270 maps are grids for the chip's remap: every row the same word count, each word
     one tile or a blank of tile width, no all-zero word; the value-edit and compact records are there (svc_osd plays
-    them with the font library turned back) and no list rewrites the row commands, whose count the remap walks"""
+    them with the font library turned back) and a list changes row heights only, for the remap walks the rows"""
     data = D.load_all()
     panel = P.board_profile(data)
     tiles = D.read_tile_file(P.TILE_FILE % (panel['name'], data['style']['default_variant']))
@@ -645,7 +725,9 @@ def test_grid_rotated():
                         if sec[0] == 'sram' and not isinstance(sec[2], tuple) and sec[1] < prog['map_base']:
                             n = min(len(sec[2]), (prog['map_base'] - sec[1]) * P.WORD_BYTES)
                             at = sec[1] * P.WORD_BYTES
-                            assert list(sec[2][:n]) == list(prog['image'][at:at + n]), (page, o, e['row'], key)
+                            # row heights only (compact_fold): the remap walks the row total of the program
+                            assert P.row_counts(sec[2][:n]) == P.row_counts(prog['image'][at:at + n]), \
+                                (page, o, e['row'], key)
             if page == 'picture':
                 kinds = {bool(e['row'] & P.COMPACT_ROW) for e in prog['edits']}
                 assert kinds == {False, True}, (page, o, 'value-edit and compact records')

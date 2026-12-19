@@ -800,6 +800,28 @@ static void test_compact_look(void)
 		EXPECT(osd_page_err() == E_OK && outside == 0u, "%s", "played inside the page");
 		EXPECT(crc32(sram, sizeof(sram)) == x->sram, "%s", "compact: SRAM of its scene");
 		EXPECT(crc32(win, sizeof(win)) == x->win, "%s", "compact: windows, the pill off");
+		/*
+		 * the service turns the page again after the list: at 270 the remap walks the map
+		 * down to the card's end, after `off` and on a page opened anew every row
+		 * (0x3A3E; a wrong total draws nothing or another place)
+		 */
+		osd_orientation(exp_prog[x->prog].orient);
+		EXPECT(reg_mem[OSD_REMAP_ROWS_REG] == x->total, "card: row total %u of %u",
+		       reg_mem[OSD_REMAP_ROWS_REG], x->total);
+		EXPECT(osd_page_edit((uint8_t)(x->row | OSD_PG_ROW_COMPACT), false) == E_OK, "%s",
+		       "compact card off");
+		(void)play(&most);
+		osd_orientation(exp_prog[x->prog].orient);
+		EXPECT(reg_mem[OSD_REMAP_ROWS_REG] == x->all, "list: row total %u of %u",
+		       reg_mem[OSD_REMAP_ROWS_REG], x->all);
+		EXPECT(osd_page_edit((uint8_t)(x->row | OSD_PG_ROW_COMPACT), true) == E_OK, "%s",
+		       "compact card on again");
+		(void)play(&most);
+		EXPECT(osd_page_open(exp_prog[x->prog].page, exp_prog[x->prog].orient) == E_OK,
+		       "%s", "open over a card");
+		osd_orientation(exp_prog[x->prog].orient);
+		EXPECT(reg_mem[OSD_REMAP_ROWS_REG] == x->all, "opened page: row total %u of %u",
+		       reg_mem[OSD_REMAP_ROWS_REG], x->all);
 	}
 }
 

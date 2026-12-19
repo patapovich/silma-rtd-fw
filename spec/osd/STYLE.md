@@ -344,6 +344,13 @@ margin, so a card edge can be up to 3 px further in than the margin. Every prese
 must fit (build error otherwise; the host test loops all). A change while the menu is open moves the card at once:
 position registers only (ip/osd `osd_page_move`), the same tiles, map and windows.
 
+A compact card is a part of the picture page's plane. At 180 / 270 the rows below its item come first in that plane,
+and the origin registers hold no negative value. So at 180 those hidden rows are folded to 2 lines per map row
+(tools/gen_osd_page.py `compact_fold`: row heights only), and at 270, where the remap draws no such low row, the remap
+walks only the rows down to the item and one row of the card's padding (`compact_cut`, spec/osd/README.md "Rotation").
+The card keeps the margin of its preset like the quick card (it sat up to 376 px too high). A hidden row draws nothing, whatever value it shows: every value cell
+of the other rows is blanked, also the cells only a longer value than the built one fills.
+
 Default `style.tsv osd_position` = right, vertically centred (reasons): top-left / top-right cover OS
 menus, window controls and title bars (menu bars, window close buttons); bottom-left / bottom-right cover the start
 button and the taskbar clock; the centre covers the subject of the picture. Right-centre covers the least-used part
@@ -404,8 +411,8 @@ is longer than this value. On the signal card the delay is a setting ("Signal in
 
 Signal card: resolution @ refresh and the input (`2048 × 1536 @ 59.94 Hz · HDMI`) for about 3 s after every new lock
 or mode change (not on a glitch or tune return of the same picture), setting "Signal info" On / Off (default On,
-USER Amendment 10; until bench B3.3 proves the OSD registers: a release build boots it Off, a DEBUG build On,
-spec/osd/driver.tsv card_default_release / card_default_debug), at the quick card's place. Vertical placement (USER
+USER Amendment 10; release builds booted it Off until 2026-12-19; spec/osd/driver.tsv card_default_release /
+card_default_debug), at the quick card's place. Vertical placement (USER
 2026-12-14): equal padding above and below; the text row is centred on the card by its optical centre (the middle of
 the cap height of the text, not of the cell), any slider track on the same line.
 
