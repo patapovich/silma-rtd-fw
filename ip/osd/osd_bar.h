@@ -81,9 +81,10 @@ void osd_bars_select_put(void) BANKED;
 /**
  * osd_windows_blend() - the record blend bit of the pill, bar and handle windows
  * @on: nonzero while the whole OSD fades: a window without the bit stays opaque under every level
- *
- *. A window that is off has a zero box and draws nothing.
+ * @pill: nonzero when the page state shows the pill; else its window is left as the page program or
+ *        the state list wrote it, off: the byte holds the enable bit too (spec/osd/README.md
+ *        "Window corners and blending")
  */
-void osd_windows_blend(uint8_t on) BANKED;
+void osd_windows_blend(uint8_t on, uint8_t pill) BANKED;
 
 #endif /* SILMA_IP_OSD_OSD_BAR_H */

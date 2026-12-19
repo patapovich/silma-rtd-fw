@@ -34,6 +34,7 @@ static uint8_t XDATA bar_show[OSD_PG_BARS]; /* SHOW_* */
 static uint8_t XDATA bar_new[OSD_PG_BARS];
 static uint8_t XDATA bar_win[OSD_PG_BARS];
 static uint8_t XDATA bar_ink[OSD_PG_BARS];
+static uint8_t XDATA bar_on[OSD_PG_BARS]; /* nonzero: its fill window is on */
 
 /* last byte of a drawn window record now: with the blend bit while the whole OSD fades */
 static uint8_t XDATA win_on;
@@ -55,8 +56,7 @@ static struct {
 	uint8_t alt;
 	uint8_t win;
 	uint8_t col;
-	uint8_t on;   /* the last byte of a whole record */
-	uint8_t full; /* the whole record, not only its box */
+	uint8_t on; /* the last byte of the record */
 } XDATA bw;
 
 #define VR16(at) U16(vr[at], vr[(at) + 1u])
@@ -192,21 +192,19 @@ static void corner(uint16_t x, uint16_t y)
 }
 
 /*
- * the window of bw: its box (words 1 and 2 of the record), or the whole record. An empty box is all
- * zero and draws nothing. The box alone leaves the last word and its blend bit
- * (osd_windows_blend) as they are.
+ * the record of the window of bw but its word 0 (shadow, border, gradient), which the page program
+ * wrote as zero. A window without a box is off, all zero: with its enable bit on the chip draws an
+ * empty box too
  */
 static void win_put(void)
 {
-	bw.at = OSD_PG_WIN_BASE + (uint8_t)(bw.win * OSD_PG_WIN_WORDS);
-	if (bw.full == 0u)
-		bw.at++;
+	bw.at = OSD_PG_WIN_BASE + 1u + (uint8_t)(bw.win * OSD_PG_WIN_WORDS);
 	bar_port(OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_WINCTRL);
-	if (bw.full != 0u)
-		corner(0u, 0u); /* word 0: no shadow, border or gradient */
 	if (bw.a == bw.b) {
 		corner(0u, 0u);
 		corner(0u, 0u);
+		bw.col = 0u;
+		bw.on = 0u;
 	} else {
 		bw.lo = BR16(OSD_PG_BAR_AT_BASE);
 		bw.hi = bw.lo;
@@ -225,22 +223,25 @@ static void win_put(void)
 			corner(bw.hi, bw.c1);
 		}
 	}
-	if (bw.full != 0u) {
-		reg_fwr_rt(OSD_PORT_DATA_DATA, WIN_COLOUR_HI);
-		reg_fwr_rt(OSD_PORT_DATA_DATA, bw.col);
-		reg_fwr_rt(OSD_PORT_DATA_DATA, bw.on);
-	}
+	reg_fwr_rt(OSD_PORT_DATA_DATA, WIN_COLOUR_HI);
+	reg_fwr_rt(OSD_PORT_DATA_DATA, bw.col);
+	reg_fwr_rt(OSD_PORT_DATA_DATA, bw.on);
 }
 
-/* window @win with an all-zero record: off */
+/* window @win off */
 static void win_off(uint8_t win)
 {
 	bw.win = win;
 	bw.a = 0u;
 	bw.b = 0u;
-	bw.col = 0u;
-	bw.on = 0u;
 	win_put();
+}
+
+/* the last byte of the record of the picked bar's fill: off while no more than its round end fills
+ */
+static uint8_t fill_on(void)
+{
+	return bw.px > br[OSD_PG_BAR_AT_CAP] ? win_on : 0u;
 }
 
 /* the fill colour of the picked bar in its look */
@@ -249,7 +250,7 @@ static uint8_t ink(void)
 	return br[bw.alt != 0u ? OSD_PG_BAR_AT_ALTCOL : OSD_PG_BAR_AT_COL];
 }
 
-/* the windows of the picked bar at the pixels it shows; bw.full set by the caller */
+/* the windows of the picked bar at the pixels it shows */
 static void bar_put(uint8_t show)
 {
 	if (show == SHOW_OFF) {
@@ -274,6 +275,7 @@ static void bar_put(uint8_t show)
 	/* centred on the fill end, kept inside the track */
 	bw.win = OSD_PG_BAR_HANDLE;
 	bw.col = br[OSD_PG_BAR_AT_HCOL];
+	bw.on = win_on; /* a fill without a box was put as off */
 	bw.c0 = BR16(OSD_PG_BAR_AT_H0);
 	bw.c1 = BR16(OSD_PG_BAR_AT_H1);
 	bw.b = bw.px + br[OSD_PG_BAR_AT_HALF];
@@ -349,7 +351,6 @@ uint8_t osd_bars_step(uint8_t n) BANKED
 		bar_px[i] = bw.px;
 		if (bar_show[i] == SHOW_OFF)
 			continue;
-		bw.full = 0u;
 		bar_put(bar_show[i]);
 		if (caps() != old)
 			ends_put();
@@ -382,6 +383,7 @@ void osd_bars_select_prep(uint8_t sel, uint8_t built) BANKED
 		bar_new[i] = bw.alt;
 		bar_win[i] = br[OSD_PG_BAR_AT_WIN];
 		bar_ink[i] = ink();
+		bar_on[i] = fill_on();
 	}
 }
 
@@ -398,7 +400,9 @@ void osd_bars_select_put(void) BANKED
 		bar_port(OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_WINCTRL);
 		reg_fwr_rt(OSD_PORT_DATA_DATA, WIN_COLOUR_HI);
 		reg_fwr_rt(OSD_PORT_DATA_DATA, bar_ink[i]);
-		reg_fwr_rt(OSD_PORT_DATA_DATA, win_on);
+		/* a fade that began or ended since: the blend bit of now */
+		bw.on = bar_on[i] != 0u ? win_on : 0u;
+		reg_fwr_rt(OSD_PORT_DATA_DATA, bw.on);
 	}
 }
 
@@ -407,7 +411,6 @@ void osd_bars_draw(uint8_t sel, uint8_t built, uint8_t edit) BANKED
 	uint8_t i;
 	uint8_t row;
 
-	bw.full = 1u;
 	if (bar_val[0] != 0u)
 		win_off(OSD_PG_BAR_HANDLE);
 	for (i = 0u; i < OSD_PG_BARS; i++) {
@@ -435,16 +438,18 @@ static void blend_put(uint8_t win)
 	reg_fwr_rt(OSD_PORT_DATA_DATA, win_on);
 }
 
-void osd_windows_blend(uint8_t on) BANKED
+void osd_windows_blend(uint8_t on, uint8_t pill) BANKED
 {
 	uint8_t i;
 
 	win_on = on != 0u ? OSD_PG_WIN_ON_BLEND : OSD_PG_WIN_ON;
-	blend_put(OSD_PG_WIN_PILL); /* a page without one: a zero box, which draws nothing */
+	if (pill != 0u)
+		blend_put(OSD_PG_WIN_PILL);
 	for (i = 0u; i < OSD_PG_BARS; i++) {
 		if (pick(i) == 0u || bar_show[i] == SHOW_OFF)
 			continue;
-		blend_put(br[OSD_PG_BAR_AT_WIN]);
+		if (fill_on() != 0u)
+			blend_put(br[OSD_PG_BAR_AT_WIN]);
 		if (bar_show[i] == SHOW_HANDLE)
 			blend_put(OSD_PG_BAR_HANDLE);
 	}

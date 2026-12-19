@@ -462,7 +462,7 @@ def slider_cells(ctx, n, value, lo, hi, ramp, label):
 def slider_windows(ctx, meta, value, label):
     """The windows of one slider at @value (viewer frame, over the characters): its fill bar in steps of one pixel,
     and in value-edit state its handle. meta = live[label]['meta'] (x, y = the track's corner). A bar without a box
-    (value at the least or only the round end filled) stays in the list as `empty`: the window is on, nothing drawn."""
+    (value at the least or only the round end filled) stays in the list as `empty`: the window is off."""
     w, (y, t) = meta['n'] * ctx['tile_w'], (meta['y'], ctx['track'][1])
     px = slider_px(ctx, meta['n'], value, meta['lo'], meta['hi'], label)
     a, b = bar_box(px, w, t // 2)

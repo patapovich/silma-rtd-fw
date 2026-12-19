@@ -347,6 +347,24 @@ static void test_fill_px(void)
 	EXPECT(bad == 0u, "fill_px: %u wrong positions", bad);
 }
 
+/* windows with the enable bit and an empty box: the chip draws them */
+static unsigned int empty_on(void)
+{
+	const uint8_t *r = &win[OSD_PG_WIN_BASE * OSD_WORD_BYTES];
+	unsigned int bad = 0u;
+	unsigned int n;
+
+	for (n = 0u; n < 10u; n++, r += OSD_PG_WIN_WORDS * OSD_WORD_BYTES) {
+		unsigned int x0 = (unsigned int)(r[3] >> 4) << 8 | r[4];
+		unsigned int y0 = (unsigned int)(r[3] & 0xFu) << 8 | r[5];
+		unsigned int x1 = (unsigned int)(r[6] >> 4) << 8 | r[7];
+		unsigned int y1 = (unsigned int)(r[6] & 0xFu) << 8 | r[8];
+
+		bad += (r[11] & 1u) != 0u && (x1 <= x0 || y1 <= y0);
+	}
+	return bad;
+}
+
 /* the fill end a whole bar window record shows along the track, 0 = an empty box */
 static unsigned int box_px(uint8_t n)
 {
@@ -360,8 +378,8 @@ static unsigned int box_px(uint8_t n)
 /*
  * the glide (spec/osd/STYLE.md "Sliders"): from the least value to the greatest and back, one ease
  * step at a time: every step moves the fill end by a third of the way left, rounded up, writes one
- * box (and the two end cells only when a round end fills or empties), keeps the last byte of the
- * record with its blend bit, and ends at the state of the jump; a new value on the way turns it;
+ * record (and the two end cells only when a round end fills or empties), off without a box, else
+ * with its blend bit, and ends at the state of the jump; a new value on the way turns it;
  * n steps in one call are n calls; a question moves nothing
  */
 static void test_glide(void)
@@ -413,8 +431,9 @@ static void test_glide(void)
 					     px > full - cap ? full - cap :
 							       px),
 			       "step %u: the box ends at %u px", steps, px);
-			EXPECT(data_wr - wr == 6u || data_wr - wr == 6u + 2u * OSD_WORD_BYTES,
+			EXPECT(data_wr - wr == 9u || data_wr - wr == 9u + 2u * OSD_WORD_BYTES,
 			       "step %u: %lu bytes", steps, data_wr - wr);
+			EXPECT(empty_on() == 0u, "step %u: an empty window is on", steps);
 		}
 		EXPECT(steps >= 8u && steps <= 16u, "%u steps over the whole track", steps);
 		EXPECT(crc32(sram, sizeof(sram)) == s1[1u - dir] &&
@@ -452,9 +471,11 @@ static void test_glide(void)
 		static const uint8_t wn[3] = { OSD_PG_WIN_PILL, OSD_PG_BAR_HANDLE, 0u };
 		uint8_t k = dir == 2u ? n : wn[dir];
 
+		/* the value-edit state has no pill, the least value no fill: their windows are off
+		 */
 		EXPECT(win[(OSD_PG_WIN_BASE + (k + 1u) * OSD_PG_WIN_WORDS) * OSD_WORD_BYTES - 1u] ==
-			       OSD_PG_WIN_ON,
-		       "window %u opaque at rest after a fade that ended while the list played", k);
+			       (k == OSD_PG_BAR_HANDLE ? OSD_PG_WIN_ON : 0u),
+		       "window %u at rest after a fade that ended while the list played", k);
 	}
 	EXPECT(osd_page_bars(0u) == 0u, "%s", "a state change ends the glide");
 	EXPECT(outside == 0u, "%s", "outside == 0u");
@@ -1008,8 +1029,74 @@ static void test_banks(void)
 	before = data_wr;
 	(void)play(&most);
 	/* the sections end unread: no write, and the player reports no error (open item) */
-	EXPECT(outside == 0u && data_wr == before + 1u, "%s",
-	       "a bad bank byte writes nothing but the pill's blend byte at the end");
+	EXPECT(outside == 0u && data_wr == before, "%s", "a bad bank byte writes nothing");
+}
+
+/*
+ * osd3 p5g: no window without a box is on, with every range item at its least value too, through a
+ * fade and a cursor move
+ */
+static void test_empty_off(void)
+{
+	unsigned long most = 0u;
+	unsigned int i;
+	uint8_t row;
+	uint8_t k;
+
+	for (i = 0u; i < ARRAY_LEN(exp_walk); i++) {
+		const struct exp_walk *x = &exp_walk[i];
+
+		reset_model();
+		EXPECT(osd_page_open(exp_prog[x->prog].page, exp_prog[x->prog].orient) == E_OK,
+		       "%s", "open");
+		(void)play(&most);
+		EXPECT(empty_on() == 0u, "walk %u: built", i);
+		EXPECT(osd_page_value(x->row, x->first) == E_OK, "%s", "least value");
+		(void)osd_page_bars(OSD_PAGE_BARS_JUMP);
+		EXPECT(empty_on() == 0u, "walk %u: least value", i);
+		for (k = 0u; k < 2u; k++) {
+			osd_blend(0x40u, k == 0u ? OSD_BLEND_WHOLE : OSD_BLEND_CARD);
+			EXPECT(empty_on() == 0u, "walk %u: blend %u", i, k);
+			for (row = 0u; row < 16u; row++) {
+				if (osd_page_select(row) == E_OK)
+					EXPECT(empty_on() == 0u, "walk %u: row %u", i, row);
+			}
+		}
+	}
+	EXPECT(i > 0u, "%s", "range items");
+}
+
+/*
+ * osd3 p5g: the pill window is on only where the page shows a pill: on a page built without one it
+ * stays off at rest and in a fade, also after a page whose pill left its corner bits on
+ */
+static void test_pill_off(void)
+{
+	static const uint8_t what[2] = { OSD_BLEND_CARD, OSD_BLEND_WHOLE };
+	unsigned long most = 0u;
+	unsigned int none = 0u;
+	unsigned int i;
+	uint8_t k;
+
+	for (i = 0u; i < ARRAY_LEN(exp_prog); i++) {
+		reset_model();
+		EXPECT(osd_page_open(OSD_PG_PAGE_PICTURE, exp_prog[i].orient) == E_OK, "%s",
+		       "open picture");
+		(void)play(&most);
+		EXPECT(osd_page_open(exp_prog[i].page, exp_prog[i].orient) == E_OK, "%s", "open");
+		(void)play(&most);
+		none += osd_page_selected() == OSD_PG_SELECT_NONE;
+		for (k = 0u; k < 2u; k++) {
+			osd_blend(0x40u, what[k]);
+			EXPECT(win[(OSD_PG_WIN_BASE + (OSD_PG_WIN_PILL + 1u) * OSD_PG_WIN_WORDS) *
+					   OSD_WORD_BYTES -
+				   1u] == (osd_page_selected() == OSD_PG_SELECT_NONE ? 0u :
+					   k == 0u ? OSD_PG_WIN_ON :
+						     OSD_PG_WIN_ON_BLEND),
+			       "program %u, blend %u: the pill window", i, k);
+		}
+	}
+	EXPECT(none > 0u && none < i, "%s", "pages with and without a pill");
 }
 
 int main(void)
@@ -1025,5 +1112,7 @@ int main(void)
 	test_select_split();
 	test_digits();
 	test_banks();
+	test_pill_off();
+	test_empty_off();
 	return expect_summary("test_osd_player");
 }

@@ -157,7 +157,8 @@ static void fade_steps(uint8_t n)
 
 	for (i = 0u; i < n; i++) {
 		ms = timer_ms(TMR_OSD_FADE);
-		fake_now = (uint16_t)(fake_now + (ms == NO_CALL ? 1u : ms));
+		/* k_timer_start() fires one tick after its ms (kernel/sched.c: at least @ms) */
+		fake_now = (uint16_t)(fake_now + (ms == NO_CALL ? 0u : ms) + 1u);
 		from = fake_calls();
 		was = ramp_steps;
 		svc_osd_run(EV_OSD_FADE);
@@ -172,6 +173,8 @@ static void fade_steps(uint8_t n)
  * do nothing)
  */
 #define FADE_PASSES_MAX 40u
+/* a display frame with no input, in ms */
+#define FREERUN_MS (OSD_FADE_FREERUN_US / 1000u + 1u)
 static void fade_all(void)
 {
 	fade_steps(FADE_PASSES_MAX);
@@ -1023,14 +1026,15 @@ static void test_select(void)
 	svc_osd_run(EV_OSD_STEP);
 	EXPECT(last("osd_page_select_lists") >= 0 && last("osd_page_select_put") < 0, "%s",
 	       "the lists in the next step, not written");
-	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	EXPECT(timer_ms(TMR_OSD_FADE) <= FREERUN_MS, "%s",
+	       "the wait for an edge in a frame at most");
 	svc_osd_run(EV_OSD_STEP); /* shown: a step does not write */
 	EXPECT(last("osd_page_select_put") < 0, "%s", "shown: only after an edge");
 	fade_steps(1u);
 	wait = last("scaler_den_stop_wait");
 	EXPECT(wait >= 0 && last("osd_page_select_put") > wait, "%s",
 	       "written right after a display enable stop");
-	EXPECT_EQ(last_arg("scaler_den_stop_wait", 0), OSD_FADE_EDGE_WAIT_MS - 2u);
+	EXPECT_EQ(last_arg("scaler_den_stop_wait", 0), OSD_FADE_EDGE_WAIT_MS - 1u);
 	svc_osd_run(EV_OSD_STEP); /* the move's end: nothing more to select */
 	EXPECT_EQ(fake_count("osd_page_select_prep"), 1u);
 	EXPECT_EQ(fake_count("osd_page_select_put"), 1u);
@@ -1091,13 +1095,14 @@ static void test_select(void)
 /*
  * the cursor move's edge and its neighbours (osd3 p4b): no edge in a wait = the next pass waits
  * again; a row selected during a move follows when it ends; a fade has the timer and its end
- * seeks the edge; hidden = written in the next step; no edge for OSD_FADE_SEEK_MAX_MS = written
- * at once; lists refused = no write; a rebuild drops the move; the engine wait's end waits for a
- * move not written yet
+ * seeks the edge; hidden = written in the next step; no edge for 2 x OSD_FADE_SEEK_MAX_MS =
+ * written at once; lists refused = no write; a rebuild drops the move; the engine wait's end waits
+ * for a move not written yet
  */
 static void test_move(void)
 {
 	uint8_t i;
+	uint16_t t0;
 
 	start();
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
@@ -1111,7 +1116,7 @@ static void test_move(void)
 	svc_osd_run(EV_OSD_STEP);
 	fade_steps(1u);
 	EXPECT(last("osd_page_select_put") < 0, "%s", "no edge seen: not written");
-	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u);
 	/* a row selected meanwhile: kept, no second move now */
 	EXPECT_EQ(svc_osd_select(4u), E_OK);
 	EXPECT_EQ(fake_count("osd_page_select_prep"), 1u);
@@ -1173,19 +1178,20 @@ static void test_move(void)
 	fade_all();
 	EXPECT_EQ(fake_count("osd_page_select_put"), 1u);
 	EXPECT(last("osd_page_select_put") > last("scaler_den_stop_wait") &&
-		       last_arg("scaler_den_stop_wait", 0) == OSD_FADE_EDGE_WAIT_MS - 2u,
+		       last_arg("scaler_den_stop_wait", 0) == OSD_FADE_EDGE_WAIT_MS - 1u,
 	       "%s", "after the fade-in: written after an edge");
 	svc_osd_run(EV_OSD_STEP);
 
-	/* no edge at all: written at once after OSD_FADE_SEEK_MAX_MS */
+	/* no edge at all: written at once after 2 x OSD_FADE_SEEK_MAX_MS */
 	fake_script("scaler_den_stop_wait", one, 1u);
 	fake_forget();
 	EXPECT_EQ(svc_osd_select(4u), E_OK);
 	svc_osd_run(EV_OSD_STEP);
-	for (i = 0u; i < 60u && last("osd_page_select_put") < 0; i++)
+	t0 = fake_now;
+	for (i = 0u; i < 2u * OSD_FADE_SEEK_MAX_MS && last("osd_page_select_put") < 0; i++)
 		fade_steps(1u);
 	EXPECT_EQ(fake_count("osd_page_select_put"), 1u);
-	EXPECT(i * (OSD_FADE_EDGE_WAIT_MS - 2u + 1u) >= OSD_FADE_SEEK_MAX_MS, "%s",
+	EXPECT((uint16_t)(fake_now - t0) >= 2u * OSD_FADE_SEEK_MAX_MS, "%s",
 	       "the seek limit, not before");
 	fake_script("scaler_den_stop_wait", (const uint16_t[]){ 0u }, 1u);
 	svc_osd_run(EV_OSD_STEP);
@@ -1687,7 +1693,7 @@ static void test_fade(void)
 	svc_osd_run(EV_TIMER); /* engine wait over: the fade-in waits for a frame edge first */
 	EXPECT(last("osd_visible") < 0, "%s", "the overlay waits for a frame edge");
 	EXPECT(last("scaler_den_stop_wait") < 0, "%s", "no busy wait in the show's own pass");
-	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u);
 	fade_steps(1u); /* the wait sees the edge: the first level, then the overlay */
 	EXPECT_EQ(last_arg("scaler_den_stop_wait", 0), OSD_FADE_EDGE_WAIT_MS);
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
@@ -1742,7 +1748,7 @@ static void test_fade(void)
 	fake_forget();
 	fade_steps(1u);
 	EXPECT(last("osd_blend") < 0, "%s", "no level without the edge");
-	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u); /* the search: a window in the next pass */
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u); /* the search: a window in the next pass */
 	fade_steps(1u);
 	EXPECT(timer_ms(TMR_OSD_FADE) > 1u, "%s", "the found edge gives the phase again");
 	fade_all();
@@ -1892,7 +1898,7 @@ static void test_xfade_edge(void)
 	svc_osd_run(EV_OSD_STEP);
 	fade_steps(1u);
 	EXPECT(last("osd_visible") < 0, "%s", "the predicted wait sees no edge");
-	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u);
 	fade_all();
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
@@ -1904,7 +1910,7 @@ static void test_xfade_edge(void)
 	fake_now = (uint16_t)(fake_now + OSD_FADE_PREDICT_MS);
 	fake_forget();
 	svc_osd_run(EV_OSD_STEP);
-	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u);
 	fade_all();
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
 
@@ -1950,6 +1956,122 @@ static void test_xfade_edge(void)
 }
 
 /*
+ * a cursor move to @row up to its put: its passes; the put must come at a fake frame edge.
+ * Return: the time its first wait is set to (TMR_OSD_FADE)
+ */
+static uint16_t move_at_edge(uint8_t row, uint8_t passes)
+{
+	uint16_t wait;
+	uint8_t i;
+
+	fake_forget();
+	EXPECT_EQ(svc_osd_select(row), E_OK);
+	svc_osd_run(EV_OSD_STEP); /* the lists, then the timer */
+	wait = timer_ms(TMR_OSD_FADE);
+	for (i = 0u; i < FADE_PASSES_MAX && last("osd_page_select_put") < 0; i++)
+		fade_steps(1u);
+	EXPECT_EQ(fake_count("osd_page_select_put"), 1u);
+	EXPECT(i <= passes, "%u passes", i);
+	EXPECT(at_edge(), "written at %u ms: at a frame edge", fake_now);
+	fake_osd_shows(row);
+	svc_osd_run(EV_OSD_STEP); /* posted by the put */
+	return wait;
+}
+
+/*
+ * a cursor move finds its frame edge where the last edge seen predicts it (osd3 p5e; osd3
+ * p5d F5: the search alone missed every edge of OSD_FADE_SEEK_MAX_MS at N30 and the move was
+ * written in the middle of a frame): soon after a fade and after another move one wait is
+ * enough, at every phase of the key. The frames moved, or the last edge too old: the search
+ * finds the edge, still no write between two edges.
+ */
+static void test_move_edge(void)
+{
+	uint8_t i;
+	uint16_t t;
+	uint16_t at;
+
+	start();
+	set_timing(2048u, 1536u, 2128u, 1545u, 98633u, 0u);
+	fake_den_per_us = N30_FRAME_US;
+	fake_den_t0_us = N30_PHASE_US;
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	fake_osd_shows(1u);
+	(void)move_at_edge(4u, FADE_PASSES_MAX); /* searched: the last fade is long over */
+	for (i = 0u; i < N30_FRAME_US / 1000u; i++) {
+		before_edge(OSD_FADE_PREDICT_MS / 2u, i);
+		t = move_at_edge((i & 1u) != 0u ? 4u : 5u, 1u);
+		/* the guard before that edge, or before the next one when it is too near (1 ms) */
+		at = i > OSD_FADE_EDGE_GUARD_MS ? i : (uint16_t)(i + N30_FRAME_US / 1000u);
+		if (i != OSD_FADE_EDGE_GUARD_MS && i != OSD_FADE_EDGE_GUARD_MS + 1u)
+			EXPECT(t + OSD_FADE_EDGE_GUARD_MS + 1u >= at &&
+				       t + OSD_FADE_EDGE_GUARD_MS <= at + 1u,
+			       "edge in %u ms: first wait set to %u ms", i, t);
+	}
+	/* half a frame later: the predicted wait misses, the search goes on */
+	fake_den_t0_us += N30_FRAME_US / 2u;
+	before_edge(OSD_FADE_PREDICT_MS / 2u, XF_EDGE_MS);
+	(void)move_at_edge(4u, FADE_PASSES_MAX);
+	/* the last edge too old: the search from the next pass, at every phase */
+	for (i = 0u; i < N30_FRAME_US / 1000u; i++) {
+		before_edge(2u * OSD_FADE_PREDICT_MS, i);
+		EXPECT_EQ(move_at_edge((i & 1u) != 0u ? 4u : 5u, FADE_PASSES_MAX), 0u);
+	}
+	fake_den_per_us = 0u;
+	memset(&svc_in, 0, sizeof(svc_in));
+}
+
+/*
+ * EV_OSD_PARK (svc_disp parked the picture): an input gap turned the overlay enable off in the
+ * chip, a shown page gets it back, once and at the level it has; a hidden page, one not built
+ * yet and a fade-in before its first step do not
+ */
+static void test_park(void)
+{
+	start();
+	svc_osd_run(EV_OSD_PARK);
+	EXPECT(last("osd_visible") < 0, "%s", "nothing built: no overlay write");
+
+	svc_osd_run(EV_OSD_SHOW);
+	fake_forget();
+	svc_osd_run(EV_OSD_PARK);
+	EXPECT(last("osd_visible") < 0, "%s", "the build runs: no overlay write");
+	settle();
+	fake_forget();
+	svc_osd_run(EV_OSD_PARK);
+	EXPECT_EQ(fake_count("osd_visible"), 1u);
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	EXPECT(last("osd_blend") < 0 && last("k_timer_start") < 0, "%s", "no fade, no level");
+
+	/* during a fade-out: on again at its level, the fade still ends hidden */
+	svc_osd_run(EV_OSD_HIDE);
+	fade_steps(2u);
+	fake_forget();
+	svc_osd_run(EV_OSD_PARK);
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	fade_all();
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+
+	/* hidden: stays hidden */
+	fake_forget();
+	svc_osd_run(EV_OSD_PARK);
+	EXPECT(last("osd_visible") < 0, "%s", "hidden: no overlay write");
+
+	/* a fade-in: its own first step turns the overlay on, after that the event does */
+	svc_osd_run(EV_OSD_SHOW);
+	fake_forget();
+	svc_osd_run(EV_OSD_PARK);
+	EXPECT(last("osd_visible") < 0, "%s", "before the first step: not at the old level");
+	fade_steps(1u);
+	fake_forget();
+	svc_osd_run(EV_OSD_PARK);
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	fade_all();
+}
+
+/*
  * a brightness ramp (spec/backlight.md BLD.RAMP) takes one step per display frame, after its edge:
  * alone (no OSD), during a fade, over a key that ends the fade, over a cursor move, without
  * display frames; a new goal during a ramp starts nothing again, and after the last step the
@@ -1968,7 +2090,7 @@ static void test_ramp(void)
 	fake_den_t0_us = N30_PHASE_US;
 	fake_forget();
 	ramp_post(5u);
-	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u);
 	EXPECT_EQ(ramp_steps, 0u);
 	for (i = 0u; i < FADE_PASSES_MAX && !at_edge(); i++)
 		fade_steps(1u);
@@ -2019,7 +2141,7 @@ static void test_ramp(void)
 	fake_forget();
 	svc_osd_key();
 	EXPECT(last("k_timer_start") > last("k_timer_stop"), "%s", "the timer runs on");
-	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u);
 	fade_all();
 	EXPECT_EQ(ramp_left, 0u);
 	fake_den_per_us = 0u;
@@ -2038,7 +2160,8 @@ static void test_ramp(void)
 	fade_steps(1u);
 	EXPECT_EQ(fake_count("osd_page_select_put"), 1u);
 	EXPECT_EQ(ramp_steps, 0u);
-	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	EXPECT(timer_ms(TMR_OSD_FADE) <= N30_FRAME_US / 1000u + 1u, "%s",
+	       "the ramp's next edge in a frame at most");
 	fade_all();
 	EXPECT_EQ(ramp_left, 0u);
 
@@ -2058,7 +2181,7 @@ static void test_ramp(void)
 	ramp_post(3u);
 	fade_steps(1u);
 	EXPECT_EQ(ramp_steps, 1u);
-	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u);
 	fade_steps(5u);
 	EXPECT_EQ(ramp_steps, 3u);
 	fake_script("scaler_den_stop_wait", edge, 1u);
@@ -2280,6 +2403,8 @@ int main(void)
 	test_fade();
 	test_xfade();
 	test_xfade_edge();
+	test_move_edge();
+	test_park();
 	test_pagefade();
 	test_ramp();
 	test_glide();

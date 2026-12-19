@@ -99,13 +99,17 @@ static void disp_go(uint8_t state, uint8_t err)
 	svc_hdmi_ring_ev((uint8_t)(LAB_RING_EV_DISP + state), err, &disp.in.t);
 }
 
-/* free run + background in one write, then watchdog off (design:rx-rules watchdog order) */
+/*
+ * free run + background in one write, then watchdog off (design:rx-rules watchdog order); a trip
+ * before that turned the OSD overlay off: svc_osd turns it on again for a shown page
+ */
 static void disp_hold_black(void)
 {
 	scaler_frame_sync(false);
 	scaler_watchdog_disarm();
 	scaler_double_buffer(false);
 	k_timer_stop(TMR_DISP);
+	k_post(SVC_OSD, EV_OSD_PARK);
 }
 
 /* one input frame in ms, rounded up; DISP_FRAME_MAX_MS while the clock is unknown */

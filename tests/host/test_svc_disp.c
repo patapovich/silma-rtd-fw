@@ -286,6 +286,7 @@ static void test_trip(void)
 	svc_disp_run(EV_TIMER); /* clean frames over: the picture again */
 	EXPECT_EQ(last("scaler_background", mark)->arg[0], 0u);
 	EXPECT(!posted(SVC_OSD, EV_OSD_SIGNAL, mark), "a tune re-show shows no signal card");
+	EXPECT(posted(SVC_OSD, EV_OSD_PARK, mark), "a trip: the OSD overlay on again");
 }
 
 /* F2: a failed tune after a trip is tried again on the timer; a real loss stops the retries */
@@ -449,6 +450,7 @@ static void test_glitch(void)
 	EXPECT(fake_find("hdmirx_phy_lock_begin", mark) < 0, "glitch: no PHY write");
 	EXPECT(fake_find("scaler_display_timing", mark) < 0, "glitch: no totals write");
 	EXPECT(!posted(SVC_OSD, EV_OSD_SIGNAL, mark), "a glitch return shows no signal card");
+	EXPECT(posted(SVC_OSD, EV_OSD_PARK, mark), "a glitch: the OSD overlay on again");
 }
 
 /* one EV_IN_AVMUTE of svc_hdmi: the source AV mute is now @on */

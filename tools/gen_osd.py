@@ -173,8 +173,8 @@ def pack_window_record(xs, ys, xe, ye, colour, blend=0):
 
 def pack_window_box(w):
     """window record of a design window {x0, y0, x1, y1, colour}: the design's x1 / y1 are the last pixel and line
-    (inclusive), the hardware x_end / y_end are exclusive (windows (x0, x) and (x, x1) tile a box exactly; a window
-    with y_end = y_start draws nothing) (OF-OSD-WINEND). A window in the panel colour
+    (inclusive), the hardware x_end / y_end are exclusive (windows (x0, x) and (x, x1) tile a box exactly)
+ (OF-OSD-WINEND). A window in the panel colour
     (style_palette.tsv 'card') gets the blend bit: only those windows mix with the video, text and the other windows
     stay opaque (text opaque, only the card colour blends)"""
     blend = 1 if w['colour'] == style_blend()[1] else 0

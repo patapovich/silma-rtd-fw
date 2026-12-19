@@ -115,6 +115,8 @@
 /* posted by svc_bl_brightness(), a brightness ramp began, and by SVC_OSD at a frame edge: its step
  */
 #define EV_OSD_RAMP 8u
+/* posted by SVC_DISP when it parks the picture black: the overlay of a shown page on again */
+#define EV_OSD_PARK 9u
 /* SVC_SET: the next step of a load, save or tidy in the next pass */
 #define EV_SET_STEP 2u
 /* SVC_DDCCI: EV_TIMER = the share tick and the CI poll (spec/ddcci/README.md) */
@@ -164,7 +166,7 @@ void k_init(void);
 /**
  * k_timer_start() - start (or restart) a soft timer
  * @id: TMR_*; owner and event fixed in kernel/sched.c
- * @ms: at least this many ms until the event (>= 1)
+ * @ms: at least this many ms until the event: it comes at tick @ms + 1 from now (0 = the next tick)
  *
  * Context: main.
  */

@@ -160,13 +160,24 @@ STATIC_ASSERT((OSD_ORIENT_90 & OSD_ORIENT_QUARTER) && (OSD_ORIENT_270 & OSD_ORIE
 #define OSD_HANDLER_MAX_MS 5u
 STATIC_ASSERT(OSD_FADE_EDGE_WAIT_MS < OSD_HANDLER_MAX_MS, "the edge wait fits one handler call");
 /*
- * the longest busy wait of a cursor move for the display enable stop, two ms under the
+ * the longest busy wait of a cursor move for the display enable stop, one ms under the
  * fades' (fade_edge_wait_ms): the write of the move follows in the same handler call, so the
- * wait plus select_put_us stays under page_step_us (spec/osd/driver.tsv select_edge_us); not seen
- * = the next pass (1 ms later) waits again, so two of every three ms are covered
+ * wait plus select_put_us stays under the handler limit (spec/osd/driver.tsv select_edge_us). It
+ * begins as a fade's, OSD_FADE_EDGE_GUARD_MS less the tick k_timer_start() adds before the
+ * predicted ms, and the edge comes less than OSD_EDGE_LATE_MS after that ms
  */
-#define OSD_MOVE_EDGE_WAIT_MS (OSD_FADE_EDGE_WAIT_MS - 2u)
-STATIC_ASSERT(OSD_MOVE_EDGE_WAIT_MS != 0u, "a cursor move waits for its edge");
+#define OSD_MOVE_EDGE_WAIT_MS (OSD_FADE_EDGE_WAIT_MS - 1u)
+/* (rounding): the last edge's time and the sum of the frames, each rounded down to a ms */
+#define OSD_EDGE_LATE_MS 2u
+STATIC_ASSERT(OSD_MOVE_EDGE_WAIT_MS - (OSD_FADE_EDGE_GUARD_MS - 1u) >= OSD_EDGE_LATE_MS,
+	      "a cursor move's wait covers both roundings of its predicted edge");
+/*
+ * a cursor move that saw no edge for this long is written at once (no display frames, so
+ * nobody sees it): six frames at 30 Hz. In fade_seek_max_ms, three of them, the gaps between
+ * the waits can hide every edge [N30: 1 of 16 moves was written
+ * in the middle of a frame]
+ */
+#define OSD_MOVE_SEEK_MAX_MS (2u * OSD_FADE_SEEK_MAX_MS)
 /*
  * the unit of the frame period osd_svc.fper and of the next-edge sum of edge_timer:
  * 1/32 ms (ms convert by shifts); the period rounded to it, at most 16 us a frame off (0.8 ms
@@ -238,7 +249,7 @@ static uint8_t fade_steps(void)
 	return osd_svc.fade == OSD_FADE_IN ? OSD_FADE_IN_STEPS : OSD_FADE_OUT_STEPS;
 }
 
-static void fade_seek(void);
+static void edge_first(void);
 
 /*
  * a running fade goes to its end state at once: at the last step's frame edge, and on a key
@@ -274,7 +285,7 @@ static void fade_finish(void)
 	if (osd_svc.mv == OSD_MV_EDGE)
 		osd_svc.mt0 = k_now16();
 	if (osd_svc.mv == OSD_MV_EDGE || (osd_svc.ramp | osd_svc.glide) != 0u)
-		fade_seek();
+		edge_first();
 }
 
 /*
@@ -306,10 +317,14 @@ static uint16_t frame_t(void)
 	return (uint16_t)((OSD_T_X100_PER_S + r / OSD_ROUND_HALF) / r);
 }
 
-/* look for the next display enable stop: one bounded wait in each of the next passes */
+/*
+ * look for the next display enable stop: one bounded wait after another, from the next tick on
+ * (k_timer_start() adds a tick to its ms: 1 left 2 ms between two waits), so that less than 2 ms
+ * between them are not watched and the other services and events still get their passes
+ */
 static void fade_seek(void)
 {
-	k_timer_start(TMR_OSD_FADE, 1u);
+	k_timer_start(TMR_OSD_FADE, 0u);
 }
 
 /* the level of step s of the running fade, whole OSD, written now */
@@ -326,7 +341,8 @@ static void fade_level(uint8_t s)
 
 /*
  * TMR_OSD_FADE for the first display enable stop at least @need ms after the one at osd_svc.fte,
- * OSD_FADE_EDGE_GUARD_MS before it (at least 1 ms from now): whole frames summed in the unit of
+ * set OSD_FADE_EDGE_GUARD_MS before it (at least 1 ms from now; a soft timer fires one tick after
+ * its ms, kernel/k.h, so the wait begins a tick later): whole frames summed in the unit of
  * osd_svc.fper, a 16-bit sum (SDCC keeps the temporaries of 32-bit arithmetic in IRAM, which is
  * full); that edge is after now (@need at least the ms since osd_svc.fte)
  */
@@ -374,9 +390,9 @@ static void fade_frame(void)
 }
 
 /*
- * the timer for the first frame edge of a fade or a brightness ramp that begins now: predicted from
- * the last edge seen when that is less than OSD_FADE_PREDICT_MS old, else the search; osd_svc.fper
- * is set
+ * the timer for the first frame edge of a fade, a cursor move, a brightness ramp or a glide that
+ * begins now: predicted from the last edge seen when that is less than OSD_FADE_PREDICT_MS old,
+ * else the search; osd_svc.fper is set
  */
 static void edge_first(void)
 {
@@ -453,22 +469,25 @@ static void move_put(void)
 	osd_svc.mv = OSD_MV_NONE;
 	k_post(SVC_OSD, EV_OSD_STEP);
 	if ((osd_svc.ramp | osd_svc.glide) != 0u && osd_svc.fade == OSD_FADE_NONE)
-		fade_seek(); /* the ramp or the glide goes on: the move had the timer */
+		edge_first(); /* the ramp or the glide goes on: the move had the timer */
 }
 
 /*
  * EV_OSD_FADE with no fade running, a cursor move ready (OSD_MV_EDGE): one bounded wait for the
  * display enable stop, then the write in the blank and the lines above the OSD box (spec/osd/
- * README.md "Cursor move"). Hidden: at once; no edge in OSD_FADE_SEEK_MAX_MS (no display frames):
+ * README.md "Cursor move"). Hidden: at once; no edge in OSD_MOVE_SEEK_MAX_MS (no display frames):
  * at once.
  */
 static void move_tick(void)
 {
-	if (!osd_svc.vis || (uint16_t)(k_now16() - osd_svc.mt0) >= OSD_FADE_SEEK_MAX_MS ||
-	    scaler_den_stop_wait(OSD_MOVE_EDGE_WAIT_MS))
-		move_put();
-	else
-		fade_seek(); /* no edge in this window: the next window */
+	if (osd_svc.vis && (uint16_t)(k_now16() - osd_svc.mt0) < OSD_MOVE_SEEK_MAX_MS) {
+		if (!scaler_den_stop_wait(OSD_MOVE_EDGE_WAIT_MS)) {
+			fade_seek(); /* no edge in this window: the next window */
+			return;
+		}
+		osd_svc.fte = k_now16();
+	}
+	move_put();
 }
 
 /*
@@ -801,10 +820,13 @@ static void move_lists(void)
 	}
 	osd_svc.mv = OSD_MV_EDGE;
 	osd_svc.mt0 = k_now16();
-	if (!osd_svc.vis)
+	if (!osd_svc.vis) {
 		k_post(SVC_OSD, EV_OSD_STEP);
-	else if (osd_svc.fade == OSD_FADE_NONE)
-		fade_seek(); /* a running fade has the timer: its end seeks (fade_finish) */
+	} else if (osd_svc.fade == OSD_FADE_NONE) {
+		/* a running fade has the timer: its end looks for the edge (fade_finish) */
+		osd_svc.fper = frame_t();
+		edge_first();
+	}
 }
 
 /*
@@ -903,6 +925,18 @@ static void font_step(void)
 	/* the menu's row: a cursor move during the engine wait, the overlay still off */
 	if (move_due())
 		k_post(SVC_OSD, EV_OSD_STEP);
+}
+
+/*
+ * EV_OSD_PARK: the picture is parked black. At an input gap the armed display watchdog turns the
+ * overlay enable off in the chip, without a write of this service (spec/osd/README.md "Input
+ * gap"): a page that counts as shown gets it back, over the black and the returned picture. Not
+ * before the first step of a fade-in: that step turns it on at its level.
+ */
+static void overlay_again(void)
+{
+	if (osd_svc.vis && (osd_svc.fade != OSD_FADE_IN || osd_svc.fstep != OSD_FADE_STEP_NONE))
+		osd_visible(true);
 }
 
 /*
@@ -1062,6 +1096,8 @@ void svc_osd_run(uint8_t ev) BANKED
 				live_show();
 			}
 		}
+	} else if (ev == EV_OSD_PARK) {
+		overlay_again();
 	} else if (ev == EV_OSD_VALUES) {
 		values_take();
 	} else if (ev == EV_OSD_HIDE) {

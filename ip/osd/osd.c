@@ -254,6 +254,17 @@ void osd_double(bool on)
 	}
 }
 
+/*
+ * the blend bit of the windows beside the card, for what osd_blend() mixes. The pill shows on a
+ * page built with a selected row, in its list state only [spec/osd/STYLE.md "Highlight only in the
+ * menu"]
+ */
+static void windows_blend(void)
+{
+	osd_windows_blend(osd_st.whole,
+			  osd_st.built != OSD_PG_SELECT_NONE && osd_st.edit == EDIT_NONE ? 1u : 0u);
+}
+
 void osd_blend(uint8_t level, uint8_t what)
 {
 	/*
@@ -286,7 +297,7 @@ void osd_blend(uint8_t level, uint8_t what)
 	 */
 	osd_st.whole = what;
 	if (osd_st.sec >= osd_st.dir[OSD_PG_AT_NSEC])
-		osd_windows_blend(what);
+		windows_blend();
 }
 
 void osd_engine(bool on)
@@ -603,7 +614,7 @@ bool osd_page_step(void)
 			if (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC])
 				sec_begin();
 			else if (osd_st.mv == MV_NONE) /* the lists write the pill as at rest */
-				osd_windows_blend(osd_st.whole);
+				windows_blend();
 			continue;
 		}
 		c = osd_st.buf[osd_st.bi];
@@ -1373,7 +1384,7 @@ void osd_page_select_put(void)
 	put_row(MV_ROW_BYTES);
 	osd_bars_select_put();
 	if (osd_st.whole != OSD_BLEND_CARD)
-		osd_windows_blend(osd_st.whole); /* the lists write the pill as at rest */
+		windows_blend(); /* the lists write the pill as at rest */
 	osd_st.mv = MV_NONE;
 }
 

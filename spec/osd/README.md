@@ -219,8 +219,15 @@ A generator must count map + all glyphs + label strips and fail the build when t
   rest, where they are opaque on the see-through card. Before this the pill stood opaque in every fade. While a page
   program or a state list plays, the port is the player's: its last step writes the bits.
 - Use: the fill of a slider and the value-edit handle (STYLE.md "Sliders"). `ip/osd/osd_bar.c` (code bank 2, beside
-  the stream) draws them from the bar records of the page stream; no section list holds a bar or the handle. A whole
-  record is written when a page state changes, a step of the glide writes only the box (words 1 and 2).
+  the stream) draws them from the bar records of the page stream; no section list holds a bar or the handle. A step
+  writes the record but its word 0 (shadow, border, gradient), which the page program wrote as zero.
+- A window without a box must be OFF (record byte 11 = 0). With its enable bit on the chip draws an empty box too: one
+  that is all zero, and at another place one with the end equal to the start in x, in y or in both, for windows 5 and 8,
+  at 0 / 90 / 270. At 90 / 270 the all-zero box of window 5 without corner bits gives
+  the same D CRC as the box from (0, 0) to (4095, 4095): everything below and right of the card's corner.
+  So `osd_windows_blend()` writes the pill's byte only while the page shows a pill, and a fill of no more than its
+  round end switches its window off. Before this the signal card and the quick card stood on a stretched background, and
+  a slider at its least value drew one. Host tests: test_osd_player.c test_pill_off, test_empty_off.
 
 ## Fade timing
 
@@ -241,7 +248,8 @@ A generator must count map + all glyphs + label strips and fail the build when t
   then polls it for at most fade_edge_wait_ms, so an edge it sees is at most a poll old. A fade starts with
   such a wait in each pass until one sees an edge (the search; most of the time is waited, so the first edge
   comes in one or two frames); that edge takes the first level at once and gives the phase. From
-  then on the timer fires fade_edge_guard_ms before the next predicted edge for the next wait. A wait that sees
+  then on the timer is set fade_edge_guard_ms before the next predicted edge for the next wait; it fires one tick after
+  its ms (kernel/k.h), so the wait begins fade_edge_guard_ms - 1 ms before that edge. A wait that sees
   no edge leaves the level as it is (a held frame, never a torn one) and the search starts again. A polled
   flag alone does not give the phase: it is up to a pass old (the timer of a 1 ms poll fires 1-2 ms late, plus
   the other services of the pass), and a phase that late put the predicted window after the edge
@@ -264,6 +272,25 @@ A generator must count map + all glyphs + label strips and fail the build when t
   page or of the video, the levels come in order and every fade ends at the static page or video CRC; no frame
   mixed from two levels and no fade without levels. A read that takes the first bytes of one level and the rest
   of the next is one CRC read across the CRC register update, not a frame (it never repeats).
+
+## Input gap (osd3 p5f)
+
+- An input that goes away while a page is shown turns the overlay enable (0x006C bit 0) off: the chip does it, with the
+  trip of the armed display watchdog (0x000C = 0xAE, `../seq/disp_fsync.tsv` step 31). No write of Silma does: the
+  engine, the SRAM, the bases and the blend keep their values, and without the repair below the picture came back
+  without the menu while svc_osd counted it as shown.
+- Not the cause: the forced background alone (0x0028 bit 5), and the free run with the
+  background forced that svc_disp writes at every park: with the watchdog byte left 0 the bit stays on over 3 of 3
+  gaps of 0.5 s, with 0xAE it is off in the first read after the source goes. An overlay turned on during the gap
+  stays on, over the black and the returned picture.
+- svc_disp therefore posts EV_OSD_PARK with every park (after the watchdog is off, so no trip follows before the next
+  show), and svc_osd writes the enable again a few passes later when a page is shown. The menu stays up over the black
+  and over the picture that returns. A hidden page stays hidden, and a fade-in before its first step turns the
+  overlay on itself, at its own level.
+- Proof: tests/host/test_svc_osd.c test_park, test_svc_disp.c test_trip / test_glitch. Board at N30 with the menu open:
+  after gaps of 0.2 / 0.5 / 1 / 5 s the D CRC is the menu's again, 4 of 4 (before: 0 of 4), and the enable reads on
+  all through three gaps of 0.5 s. At N60, where the receiver has short gaps of its own, 44 of 44 cursor moves and 32
+  of 32 slider glides without a gap during them show the menu, no mixed frame.
 
 ## Rotation
 
@@ -444,8 +471,8 @@ file (test_svc_osd, test_svc_osd_dbg) that none of them exists. The DP stream's 
 ## Slider glide
 
 - `osd_page_value()` writes the number's cells at once and only notes the new fill end; `osd_page_bars(n)` moves every
-  fill end n ease steps (STYLE.md "Sliders") and writes it: the two words of the bar window (and of the handle) and, when
-  a round end fills or empties, its two map cells.
+  fill end n ease steps (STYLE.md "Sliders") and writes it: words 1-3 of the record of the bar window (and of the
+  handle) and, when a round end fills or empties, its two map cells.
 - svc_osd (`glide_go`, `glide_frame`) calls it right after a display enable stop on the timer of the fades and of the
   brightness ramp: one step at the first edge, then as many as the time since the last edge asks for. An edge wait
   that times out waits for the next one; without any edge for fade_seek_max_ms, with the backlight or the overlay
@@ -546,12 +573,18 @@ file (test_svc_osd, test_svc_osd_dbg) that none of them exists. The DP stream's 
   the most bytes of one move's two lists with a 4-byte head per section (116 one-input, 113 DP); the player's
   static check keeps it behind the two row blocks inside the tile buffer [osd3 p4b].
 - svc_osd (svc_osd_select in READY): the key call makes the rows, the next EV_OSD_STEP reads the lists, then the
-  fade timer looks for a display enable stop with one bounded wait per pass (OSD_MOVE_EDGE_WAIT_MS = fade_edge_wait_ms
-  - 2 = 2 ms: the put follows in the same call, wait + put within select_edge_us) and the put runs right after the
-  edge it saw. One move at a time: a row
-  selected meanwhile follows when the move ends; a running fade has the timer and its end starts the search; a show
+  fade timer waits for a display enable stop: predicted from the last edge seen when that is less than
+  fade_predict_ms old, as a fade's first edge (Fade timing), else searched with one bounded wait per pass
+  (OSD_MOVE_EDGE_WAIT_MS = fade_edge_wait_ms - 1 = 3 ms: the put follows in the same call, wait + put within
+  select_edge_us). The put runs right after the edge it saw, and that edge predicts the next one. The search alone,
+  with waits of 3 ms and 2 ms between them, missed three edges in a row at N30 and the move was written in the middle of a frame
+  [1 of 16 moves, one mixed frame]; now the next wait begins one tick after the last
+  one ended (a soft timer fires one tick after its ms, kernel/k.h). Bench at N30, 80 moves each, half of them
+  1.3 s or more after the move before: 4 mixed frames with the search alone, none now; a predicted move shows within
+  86 ms of its command (164 ms before), a searched one within 152 ms.
+  One move at a time: a row selected meanwhile follows when the move ends; a running fade has the timer and its end predicts the move's edge; a show
   (EV_OSD_SHOW) of a hidden page writes a move not written yet before its fade-in; hidden,
-  or no edge for fade_seek_max_ms (no display frames): written at once (hidden: in the step after the lists). A
+  or no edge for 2 x fade_seek_max_ms (no display frames): written at once (hidden: in the step after the lists). A
   rebuild drops the move. The live pass waits for the move's end. The menu's row after a build and after a
   value-edit or compact list (both draw the built selection) is the same move with the overlay off: a build makes it
   during the engine wait (engine_wait_ms; the wait's end waits for a move not written yet, so no font turn and no
@@ -570,7 +603,7 @@ file (test_svc_osd, test_svc_osd_dbg) that none of them exists. The DP stream's 
   tests/host/test_gen_osd_page.py test_select_cap. emu2 (DEBUG image, firmware menu C5 1F 03 / 02 at 0 and 180;
   DEBUG DP at 0): prep in the key call, lists in a step, one put with all 121 port bytes (124 DP), its handler call
   holds the seen edge wait; page hashes = the host layouts; the edit fade-through unchanged. Times: driver.tsv
-  select_prep_us 1300, select_lists_us 2400, select_put_us 1200, select_edge_us 3200 (one call before: 3366 us).
+  select_prep_us 2200, select_lists_us 2400, select_put_us 1200, select_edge_us 4200 (one call before: 3366 us).
 
 ## Select records (BL-185 item 3, osd3 p2)
 

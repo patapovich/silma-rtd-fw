@@ -582,12 +582,10 @@ def turn_window(win, orient, W, H, tw=None):
 
 
 def window_words(win, orient, sc):
-    """the 12 bytes of window record @win of scene @sc on the panel. A window that is off: all zero; a bar without a
-    box (osd_design.slider_windows `empty`): on, its box zero, which draws nothing"""
-    if win.get('off'):
+    """the 12 bytes of window record @win of scene @sc on the panel. A window that is off and a bar without a box
+    (osd_design.slider_windows `empty`): all zero, for the chip draws an empty box that is on"""
+    if win.get('off') or win.get('empty'):
         return [0] * (G.WINDOW_WORDS * WORD_BYTES)
-    if win.get('empty'):
-        return G.pack_window_record(0, 0, 0, 0, win['colour'])
     return G.pack_window_box(turn_window(win, orient, sc.w, sc.h, sc.ctx['tile_w']))
 
 
@@ -612,6 +610,7 @@ def bar_record(sc, label, orient):
     vert = orient in (90, 270)
     lo, hi, c0, c1 = ('y0', 'y1', 'x0', 'x1') if vert else ('x0', 'x1', 'y0', 'y1')
     down = first[lo] != whole[lo]
+    assert width > 2 * (t // 2), 'bar %s: no track between its round ends (osd_bar.c fill_on)' % label
     return dict(win=meta['win'], axis=(BAR_VERTICAL if vert else 0) | (BAR_DOWN if down else 0), cap=t // 2,
                 half=hw // 2, base=whole[hi] + 1 if down else whole[lo], width=width, c0=whole[c0], c1=whole[c1] + 1,
                 h0=hand[c0], h1=hand[c1] + 1, col=meta['slider_ramp'][2], altcol=meta['slider_ramp'][2],
@@ -627,7 +626,7 @@ def bar_words(bar, px, colour, handle=False):
         a, b = D.bar_box(px, bar['width'], bar['cap'])
         c0, c1 = bar['c0'], bar['c1']
     if a == b:
-        return G.pack_window_record(0, 0, 0, 0, colour)
+        return [0] * (G.WINDOW_WORDS * WORD_BYTES)
     lo, hi = (bar['base'] - b, bar['base'] - a) if bar['axis'] & BAR_DOWN else (bar['base'] + a, bar['base'] + b)
     return G.pack_window_record(*((c0, lo, c1, hi) if bar['axis'] & BAR_VERTICAL else (lo, c0, hi, c1)), colour)
 

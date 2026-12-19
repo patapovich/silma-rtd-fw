@@ -28,8 +28,7 @@ LUT_BYTES = 64 * 3  # OSD_LUT_ADDR_INDEX 6 bits, R, G, B (the player's LUT_BYTES
 def windows_of(win, scene, o, like):
     """the window-control words once the player shows @scene (a state of page scene @like, whose program left @win):
     every window its record, its round byte when it is shown; a window of @like the state does not have is off (its
-    record zero, its round byte as it was). The pill record's last byte is set on every page (osd_windows_blend): with
-    a zero box it draws nothing"""
+    record zero, its enable bit too, its round byte as it was)"""
     w = bytearray(win)
     size = P.G.WINDOW_WORDS * W
     rec = {x['n']: [0] * size for x in like.windows}
@@ -41,7 +40,6 @@ def windows_of(win, scene, o, like):
     for n, r in rec.items():
         assert len(r) == size, n
         w[(P.G.WINDOW_BASE + P.G.WINDOW_WORDS * n) * W:(P.G.WINDOW_BASE + P.G.WINDOW_WORDS * (n + 1)) * W] = bytes(r)
-    w[(P.G.WINDOW_BASE + P.G.WINDOW_WORDS * (P.PILL_WINDOW + 1)) * W - 1] = P.G.pack_window_record(0, 0, 0, 0, 0)[-1]
     return w
 
 
@@ -177,8 +175,7 @@ def main():
             else:
                 regs[addr - first:addr - first + len(raw)] = bytes(raw)
         # the program's own sections hold every window of the scene
-        assert all(a == b or k == (P.G.WINDOW_BASE + P.G.WINDOW_WORDS * (P.PILL_WINDOW + 1)) * W - 1
-                for k, (a, b) in enumerate(zip(win, windows_of(win, p['scene'], o, p['scene'])))), (page, o)
+        assert win == windows_of(win, p['scene'], o, p['scene']), (page, o)
         win = windows_of(win, p['scene'], o, p['scene'])
         rows.append('\t{%du, %du, 0x%08Xu, 0x%08Xu, 0x%08Xu, 0x%08Xu},' % (
             page, pi % len(D.ORIENTS), zlib.crc32(sram), zlib.crc32(win), zlib.crc32(lut), zlib.crc32(regs)))
