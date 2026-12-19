@@ -1,11 +1,12 @@
 # Panel profiles for the OSD style tests and mockups (tools/osd_design.py, tests/host/test_osd_design.py). Real boards
 # take their panel from their own profile; these rows cover the sizes Silma boards drive. orientation = build default
 # of the panel orientation setting (0 / 90 / 180 / 270); every profile is also checked turned (90).
-name	h_active	v_active	diagonal_in	orientation	note
-lp097qx1	2048	1536	9.7	0	bench panel (spec/panel/lp097qx1.tsv); the bench board is mounted portrait (USER photo IMG_7809, 2026-12-14): its setting is 90 or 270, which one is open
-p7_800x480	800	480	7.0	0	small HDMI display
-p101_1280x800	1280	800	10.1	0	tablet-class panel
-p133_1920x1080	1920	1080	13.3	0	laptop-class panel
-p27_2560x1440	2560	1440	27.0	0	desktop monitor
-p101_1200x1920	1200	1920	10.1	0	native portrait panel
-p315_3840x2160	3840	2160	31.5	0	upper bound: OSD window coordinates are 12 bits (limits.tsv); chip display limit open
+# em_max = the largest text size in pixels this panel takes (0 = the cell and the memory set it, STYLE.md "Text size").
+name	h_active	v_active	diagonal_in	orientation	em_max	note
+lp097qx1	2048	1536	9.7	0	33	bench panel (spec/panel/lp097qx1.tsv); the bench board is mounted portrait (USER photo IMG_7809, 2026-12-14): its setting is 90 or 270, which one is open; em_max 33: the menu pages could take em 35 since the slider needs few tiles, but the live pages take em 34 at most and the two sets then share no text tile: 3.1 KB more than the tile pool banks hold (osd3 p6c)
+p7_800x480	800	480	7.0	0	0	small HDMI display
+p101_1280x800	1280	800	10.1	0	0	tablet-class panel
+p133_1920x1080	1920	1080	13.3	0	0	laptop-class panel
+p27_2560x1440	2560	1440	27.0	0	0	desktop monitor
+p101_1200x1920	1200	1920	10.1	0	0	native portrait panel
+p315_3840x2160	3840	2160	31.5	0	0	upper bound: OSD window coordinates are 12 bits (limits.tsv); chip display limit open

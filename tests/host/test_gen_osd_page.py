@@ -119,7 +119,7 @@ def test_bench_info_page():
     panel = next(p for p in data['panels'] if p['name'] == PANEL)
     for o in D.ORIENTS:
         d = P.build_page(data, panel, o, 'info', tiles)
-        assert d['mode'] == (24, 36, 1) and len(d['glyphs']) == 22 and d['rows'] == 4 and d['ncells'] == 28
+        assert d['mode'] == (24, 36, 1) and len(d['glyphs']) == 21 and d['rows'] == 4 and d['ncells'] == 27
         assert d['sram_words'] <= int(data['style']['sram_words'])
         assert all(P.zr_unpack(P.zr_pack(g)) == g for g in d['glyphs'])
         print('bench info %3d: %d tiles, map %d words, SRAM %d words, flash %d B raw / %d B zero-run' %
@@ -249,22 +249,31 @@ def test_value_table():
             recs.append(dict(row=f['row'], lo=f['first'], step=f['step'], n=f['count'], nc=f['cells'], cur=f['menu'],
                              wo=f['words'], co=f['data'], f=f))
         assert [r['row'] for r in recs] == [v['row'] for v in prog['values'] + prog['hides'] + prog['enums']]
-        sub = int(data['style']['slider_sub'])
-        nglyph = P.GLYPH_DIGITS + len(P.SLIDER_POS) * (sub + 1)
+        nglyph = P.GLYPH_DIGITS + len(D.SLIDER_TILES)
+        assert nglyph == P.GLYPH_COUNT
         for rec, val in zip(recs, prog['values']):
             words = [stream[rec['wo'] + 2 * k] << 8 | stream[rec['wo'] + 2 * k + 1] for k in range(rec['nc'])]
-            assert rec['nc'] * (2 * W + P.VALUE_WORD_BYTES) + P.glyph_count(data) * W <= 216  # the tile buffer
+            assert rec['nc'] * (2 * W + P.VALUE_WORD_BYTES) + P.GLYPH_COUNT * W <= 216  # the tile buffer
             # a number item is a drawn record: its cells come from its glyph words (the player's compose rule)
             assert 0 < rec['f']['track'] < rec['nc'] and rec['f']['span'] == val['values'][-1] - rec['lo'], rec['f']
             glyphs = [list(stream[rec['co'] + g * W:rec['co'] + (g + 1) * W]) for g in range(nglyph)]
+            # its bar record in the stream: the window of every value (bar_words, the rule of ip/osd/osd_bar.c) is the
+            # window of a fresh layout at that value, turned to the panel
+            rec['f']['bar'] = fields(P.BAR_FIELDS, stream[rec['f']['bar']:][:P.BAR_REC])
+            assert rec['f']['bar'] == val['rec']['bar'], (pi, rec['f']['bar'])
             walk = list(range(rec['n'])) + list(range(rec['n'] - 1, -1, -1)) + [0, rec['n'] - 1, rec['cur']]
             for idx in walk:
                 v = rec['lo'] + idx * rec['step']
                 want = D.value_change(scene, val['label'], v)
                 for ri, ci, cell in want:
                     scene.rows[ri]['cells'][ci] = cell
-                old = [b for c in P.compose_cells(rec['f'], glyphs, rec['cur'], sub) for b in c]
-                new = [b for c in P.compose_cells(rec['f'], glyphs, idx, sub) for b in c]
+                px = D.bar_px(idx * rec['step'], rec['f']['bar']['width'], rec['f']['span'], rec['f']['bar']['cap'])
+                box = [w for w in D.value_windows(scene, val['label'], v) if w.get('label') == val['label']]
+                assert [w['n'] for w in box] == [rec['f']['bar']['win']], (pi, box)
+                assert P.bar_words(rec['f']['bar'], px, rec['f']['bar']['col']) == P.window_words(box[0], o, scene), \
+                    (o, val['label'], v)
+                old = [b for c in P.compose_cells(rec['f'], glyphs, rec['cur']) for b in c]
+                new = [b for c in P.compose_cells(rec['f'], glyphs, idx) for b in c]
                 wrote = 0
                 for k in range(rec['nc']):
                     if old[k * W:(k + 1) * W] != new[k * W:(k + 1) * W]:
@@ -310,8 +319,7 @@ def test_select_table():
     menu = D.load_menu(data['menu_path'], 'picture', D.RELEASE_VERSION)
     want_rows = [n for n, r in enumerate(menu) if r['kind'] == 'item' and r['state'] != 'disabled']
     panel = P.board_profile(data)
-    sub = int(data['style']['slider_sub'])
-    nglyph = P.glyph_count(data)
+    nglyph = P.GLYPH_COUNT
     seen = 0
     for pi, prog in enumerate(progs):
         d = stream[pi * db:(pi + 1) * db]
@@ -335,7 +343,7 @@ def test_select_table():
             assert blk, v
             if v['track']:
                 glyphs = [list(stream[blk + g * W:blk + (g + 1) * W]) for g in range(nglyph)]
-                cells = P.compose_cells(v, glyphs, idx, sub)
+                cells = P.compose_cells(dict(v, bar=fields(P.BAR_FIELDS, stream[v['bar']:][:P.BAR_REC])), glyphs, idx)
             else:
                 cells = [list(stream[blk + (idx * v['cells'] + k) * W:][:W]) for k in range(v['cells'])]
             for w, c in zip(words, cells):
@@ -434,7 +442,7 @@ def test_edit_slots():
     sram.update((gidx[k], pidx[k]) for k in replaced)      # off
     assert all(sram[gidx[k]] == pidx[k] for k in gidx)
     # two new tiles, two free slots: both overwritten and both restored; three new tiles: the third takes the slot
-    # after the list page's glyphs (the thumb tiles, USER Amendment 7), nothing to restore there; refused past the cap
+    # after the list page's glyphs, nothing to restore there; refused past the cap
     slots, new, replaced = P.edit_slots(gidx, pidx, set(gidx), {'a', 'b', 'e1', 'e2'})
     assert sorted(slots[k] for k in new) == [2, 3] and sorted(gidx[k] for k in replaced) == [2, 3]
     more = dict(pidx, e3=16)
@@ -566,7 +574,7 @@ def test_card_compact():
         recs = [fields(P.EDIT_FIELDS, stream[at + 1 + k * P.EDIT_REC:][:P.EDIT_REC]) for k in range(stream[at])]
         for e in comp:
             f = next(r for r in recs if r['row'] == e['row'])
-            assert f['data'] == 0 and f['pon'] and f['poff'], (pi, f)
+            assert f['pon'] and f['poff'], (pi, f)
             assert e['places_on'] != e['places_off'], (pi, e['label'])
             # `on` applied to the list image = the compact scene's image; its words never touch the item's own row
             image = list(prog['image'])
@@ -581,7 +589,7 @@ def test_card_compact():
             v = next(x for x in prog['values'] + prog['enums'] if x['row'] == e['row'] & ~P.COMPACT_ROW)
             look = v['alt'] if v['row'] == prog['sel_built'] else v['glyphs' if v.get('rec') else 'cells']
             if v.get('rec'):
-                cells = P.compose_cells(v['rec'], look, v['default'], int(data['style']['slider_sub']))
+                cells = P.compose_cells(v['rec'], look, v['default'])
             else:
                 flat = look[v['default']]  # an enum record: per choice the bytes of all its words
                 cells = [flat[k * W:(k + 1) * W] for k in range(len(v['words']))]
@@ -711,7 +719,7 @@ def test_card_short():
         n = stream[at]
         recs = [fields(P.EDIT_FIELDS, stream[at + 1 + k * P.EDIT_REC:][:P.EDIT_REC]) for k in range(n)]
         f = next(r for r in recs if r['row'] == cards[0]['row'])
-        assert f['pon'] and f['poff'] and f['data'] == 0, (pi, f)
+        assert f['pon'] and f['poff'], (pi, f)
         for key, want in (('pon', short['places']), ('poff', [lay['places'][prog['page']][p] for p in D.PLACES])):
             rec = stream[f[key]:f[key] + 2 + 4 * P.PLACE_VALS]
             m = rec[0] << 8 | rec[1]
@@ -824,7 +832,9 @@ def test_dp_variant():
     data, (stream, progs, db, npool) = stream_of('dp')
     rooms = D.pool_rooms(banks=data['pool_banks'])
     assert [b for b, _, _ in stream.parts] == [3, 4, 5]
-    assert all(0 < n <= room for (_, _, n), room in zip(stream.parts, rooms)), (stream.parts, rooms)
+    # the last bank may be empty (its array then holds one 0xFF byte no section names)
+    assert all(0 <= n <= room for (_, _, n), room in zip(stream.parts, rooms)), (stream.parts, rooms)
+    assert all(n for _, _, n in stream.parts[:-1]), stream.parts
     parts = {bank: n for bank, _, n in stream.parts}
     fa = P.field_at(P.SEC_FIELDS)
     for i in range(len(progs)):

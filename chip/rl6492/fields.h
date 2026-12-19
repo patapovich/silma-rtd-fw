@@ -31612,6 +31612,72 @@
 #define OSD_BLEND_SEL_W1C_MASK    0x00u
 #define OSD_BLEND_SEL_FIXED       0x00u
 /*
+ * P3A.08.win2_over (RW bit 7): window 2 is drawn over the characters (1) or under them (0); among
+ * the windows over the characters the higher number is on top (9 over 8 and 9 over 2 measured)
+ */
+#define P3A_08_WIN2_OVER_REG          P3A_08_REG
+#define P3A_08_WIN2_OVER_MASK         0x80u
+#define P3A_08_WIN2_OVER_SHIFT        7
+#define P3A_08_WIN2_OVER_WIDTH        1
+#define P3A_08_WIN2_OVER_WR_OK        1
+#define P3A_08_WIN2_OVER_KEEP         0x7Fu
+#define P3A_08_WIN2_OVER_FIXED        0x00u
+#define P3A_08_WIN2_OVER_OFF          0x00u
+#define P3A_08_WIN2_OVER_ON           0x80u
+#define OSD_BLEND_SEL_WIN2_OVER_REG   P3A_08_REG
+#define OSD_BLEND_SEL_WIN2_OVER_MASK  0x80u
+#define OSD_BLEND_SEL_WIN2_OVER_SHIFT 7
+#define OSD_BLEND_SEL_WIN2_OVER_WIDTH 1
+#define OSD_BLEND_SEL_WIN2_OVER_WR_OK 1
+#define OSD_BLEND_SEL_WIN2_OVER_KEEP  0x7Fu
+#define OSD_BLEND_SEL_WIN2_OVER_FIXED 0x00u
+#define OSD_BLEND_SEL_WIN2_OVER_OFF   0x00u
+#define OSD_BLEND_SEL_WIN2_OVER_ON    0x80u
+/*
+ * P3A.08.win9_over (RW bit 6): window 9 is drawn over the characters (1) or under them (0); among
+ * the windows over the characters the higher number is on top (9 over 8 and 9 over 2 measured)
+ */
+#define P3A_08_WIN9_OVER_REG          P3A_08_REG
+#define P3A_08_WIN9_OVER_MASK         0x40u
+#define P3A_08_WIN9_OVER_SHIFT        6
+#define P3A_08_WIN9_OVER_WIDTH        1
+#define P3A_08_WIN9_OVER_WR_OK        1
+#define P3A_08_WIN9_OVER_KEEP         0xBFu
+#define P3A_08_WIN9_OVER_FIXED        0x00u
+#define P3A_08_WIN9_OVER_OFF          0x00u
+#define P3A_08_WIN9_OVER_ON           0x40u
+#define OSD_BLEND_SEL_WIN9_OVER_REG   P3A_08_REG
+#define OSD_BLEND_SEL_WIN9_OVER_MASK  0x40u
+#define OSD_BLEND_SEL_WIN9_OVER_SHIFT 6
+#define OSD_BLEND_SEL_WIN9_OVER_WIDTH 1
+#define OSD_BLEND_SEL_WIN9_OVER_WR_OK 1
+#define OSD_BLEND_SEL_WIN9_OVER_KEEP  0xBFu
+#define OSD_BLEND_SEL_WIN9_OVER_FIXED 0x00u
+#define OSD_BLEND_SEL_WIN9_OVER_OFF   0x00u
+#define OSD_BLEND_SEL_WIN9_OVER_ON    0x40u
+/*
+ * P3A.08.win8_over (RW bit 5): window 8 is drawn over the characters (1) or under them (0); among
+ * the windows over the characters the higher number is on top (9 over 8 and 9 over 2 measured)
+ */
+#define P3A_08_WIN8_OVER_REG          P3A_08_REG
+#define P3A_08_WIN8_OVER_MASK         0x20u
+#define P3A_08_WIN8_OVER_SHIFT        5
+#define P3A_08_WIN8_OVER_WIDTH        1
+#define P3A_08_WIN8_OVER_WR_OK        1
+#define P3A_08_WIN8_OVER_KEEP         0xDFu
+#define P3A_08_WIN8_OVER_FIXED        0x00u
+#define P3A_08_WIN8_OVER_OFF          0x00u
+#define P3A_08_WIN8_OVER_ON           0x20u
+#define OSD_BLEND_SEL_WIN8_OVER_REG   P3A_08_REG
+#define OSD_BLEND_SEL_WIN8_OVER_MASK  0x20u
+#define OSD_BLEND_SEL_WIN8_OVER_SHIFT 5
+#define OSD_BLEND_SEL_WIN8_OVER_WIDTH 1
+#define OSD_BLEND_SEL_WIN8_OVER_WR_OK 1
+#define OSD_BLEND_SEL_WIN8_OVER_KEEP  0xDFu
+#define OSD_BLEND_SEL_WIN8_OVER_FIXED 0x00u
+#define OSD_BLEND_SEL_WIN8_OVER_OFF   0x00u
+#define OSD_BLEND_SEL_WIN8_OVER_ON    0x20u
+/*
  * P3A.08.onecol_wide (RW bit 4): colour match width of the one-colour blend (OSD_VSTART.onecol_on):
  * 0 = a cell colour matches on bits 3:0 (onecol_lo) only, 1 = on bits 5:4 (onecol_hi) too; not an
  * enable (at palette entries 0-15 it changes nothing)

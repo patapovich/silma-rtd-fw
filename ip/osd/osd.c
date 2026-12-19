@@ -7,6 +7,8 @@
  * (tools/gen_osd_page.py). Main context only.
  */
 #include "ip/osd/osd.h"
+#include "ip/osd/osd_bar.h"
+#include "ip/osd/osd_port.h"
 #include "ip/osd/osd_tables.h"
 #include "ip/osd/osd_tiles.h"
 #include "hal/reg.h"
@@ -126,11 +128,14 @@ static struct {
 	uint8_t vcur[OSD_PG_VALUE_ROWS]; /* value index shown per range item, OSD_PG_VAL_MENU */
 	uint8_t edit;                    /* menu row in value-edit state, EDIT_NONE, EDIT_BROKEN */
 	uint8_t swap; /* row whose edit cells go in once the `on` list played, EDIT_NONE */
+	uint8_t back; /* next value row of values_back() */
+	uint8_t bars; /* 1 = the bars are drawn in the next step, the last one of a list */
 	uint8_t err;  /* E_OK, E_ARG: the program played had a section the player refused */
 	uint8_t place[OSD_PG_PLACE_REC]; /* place record of the opened program (osd_page_move) */
 	uint8_t pick;                    /* map byte of one preset: h index << 4 | v index */
 	uint8_t built; /* menu row the program builds selected, OSD_PG_SELECT_NONE */
 	uint8_t sel;   /* menu row the page shows selected (osd_page_select), OSD_PG_SELECT_NONE */
+	uint8_t whole; /* what the last osd_blend() mixed, OSD_BLEND_* */
 	uint8_t mv;    /* MV_*: the cursor move made ready in the tile buffer */
 	uint8_t mn;    /* bytes of its lists read so far */
 	uint8_t mh; /* tile buffer offset (from MV_CAP_AT) of the head of the section being read */
@@ -141,17 +146,10 @@ static struct {
 /* the value record in use (value_rec), in the tile buffer (VAL_REC_AT) */
 #define VREC (&osd_st.tile[VAL_REC_AT])
 
-/*
- * Data port at SRAM / window-control word addr with the bytes of wopt selected: an address write
- * restarts the byte walk, data writes fill the selected bytes in order 0, 1, 2, then the word
- * address steps [spec/osd/README.md "Ports"]. wopt is built from
- * the named field values of OSD_PORT_WOPT (no reserved bits), so the whole byte is written.
- */
+/* the data port at a word (ip/osd/osd_port.h), one copy of the code */
 static void port_at(uint8_t wopt, uint16_t addr)
 {
-	reg_wr(OSD_PORT_WOPT_REG, (uint8_t)(wopt | OSD_PORT_WOPT_FIXED));
-	reg_fwr_rt(OSD_PORT_ADDR_HI_ADDR_HI, HI8(addr));
-	reg_fwr_rt(OSD_PORT_ADDR_LO_ADDR_LO, LO8(addr));
+	OSD_PORT_AT(wopt, addr);
 }
 
 /* data port parked: window-control target, no byte selected [spec/osd/write_sets.md "Off"] */
@@ -180,6 +178,14 @@ void osd_setup(void)
 	reg_fwr_name(OSD_FONT_LOAD_DECOMP, OSD_FONT_LOAD_DECOMP_OFF);
 	reg_fwr_name(OSD_FONT_LOAD_RAW_DECODE, OSD_FONT_LOAD_RAW_DECODE_OFF);
 	reg_fwr_name(OSD_PORT_MISC_DBUF, OSD_PORT_MISC_DBUF_OFF);
+	/*
+	 * the slider bar windows and the handle are drawn over the characters; the one-colour
+	 * fields of this register stay at their reset value 0, one-colour blending is not used
+	 * (osd_blend) [spec/osd/README.md "Windows over the characters";
+	 *]
+	 */
+	reg_wr_byte(OSD_BLEND_SEL, OSD_BLEND_SEL_WIN2_OVER_ON | OSD_BLEND_SEL_WIN8_OVER_ON |
+					   OSD_BLEND_SEL_WIN9_OVER_ON);
 }
 
 /*
@@ -272,6 +278,15 @@ void osd_blend(uint8_t level, uint8_t what)
 		reg_fwr_name(OSD_SIZE_BLEND_TRANS_TYPE, OSD_SIZE_BLEND_TRANS_TYPE_ALL);
 	else /* OSD_BLEND_CARD (any other value too) */
 		reg_fwr_name(OSD_SIZE_BLEND_TRANS_TYPE, OSD_SIZE_BLEND_TRANS_TYPE_WINDOW);
+	/*
+	 * a window without the record blend bit stays opaque under type ALL too, so the pill, the
+	 * slider bars and the handle have it while the whole OSD fades, and not at rest, where they
+	 * are opaque on the see-through card. The port is the player's while
+	 * a page program or a state change list plays: its last step sets them (osd_page_step)
+	 */
+	osd_st.whole = what;
+	if (osd_st.sec >= osd_st.dir[OSD_PG_AT_NSEC])
+		osd_windows_blend(what);
 }
 
 void osd_engine(bool on)
@@ -504,6 +519,8 @@ uint8_t osd_page_open(uint8_t page, uint8_t orient)
 	osd_st.list = 0u;
 	osd_st.edit = EDIT_NONE;
 	osd_st.swap = EDIT_NONE;
+	osd_st.back = 0u;
+	osd_st.bars = 0u;
 	osd_st.err = E_OK;
 	osd_st.mv = MV_NONE;
 	for (i = 0u; i < OSD_PG_VALUE_ROWS; i++)
@@ -514,13 +531,15 @@ uint8_t osd_page_open(uint8_t page, uint8_t orient)
 	if (at != 0u && osd_tile_read(at, osd_st.buf, OSD_PG_SELECT_HEAD) == OSD_PG_SELECT_HEAD)
 		osd_st.built = osd_st.buf[OSD_PG_SELECT_AT_BUILT];
 	osd_st.sel = osd_st.built;
+	osd_bars_open(dir16(OSD_PG_AT_VALUES));
 	if (osd_st.dir[OSD_PG_AT_NSEC] != 0u)
 		sec_begin();
 	return E_OK;
 }
 
-static void value_swap(uint8_t row, bool to_edit);
-static void values_back(void);
+static void value_swap(uint8_t row);
+static bool values_back(void);
+static void bars_draw(void);
 
 /*
  * The section list at stream offset @list (a count byte, at most OSD_PG_LIST_MAX, then the section
@@ -583,6 +602,8 @@ bool osd_page_step(void)
 			osd_st.sec++;
 			if (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC])
 				sec_begin();
+			else if (osd_st.mv == MV_NONE) /* the lists write the pill as at rest */
+				osd_windows_blend(osd_st.whole);
 			continue;
 		}
 		c = osd_st.buf[osd_st.bi];
@@ -602,17 +623,25 @@ bool osd_page_step(void)
 		}
 	}
 	if (osd_st.swap != EDIT_NONE) {
+		if (out != 0u)
+			return false; /* in a step of its own */
 		/*
-		 * the `on` list played: thumb tiles loaded, the row takes its edit cells; this step
-		 * stays under 2.4 ms with the swap and the move (L6) [spec/osd/driver.tsv
+		 * the `on` list played: the row takes its not-selected look; this step
+		 * stays under 2.4 ms (L6) [spec/osd/driver.tsv
 		 * edit_step_us]. A compact card's `off` list (the whole list page) played: the
 		 * range items take their shown values again [gen_osd_page.py card_compact]
 		 */
-		if (osd_st.edit == EDIT_NONE)
-			values_back();
-		else
-			value_swap(osd_st.swap, true);
+		if (osd_st.edit != EDIT_NONE)
+			value_swap(osd_st.swap);
+		else if (values_back())
+			return false; /* the next row in the next step */
 		osd_st.swap = EDIT_NONE;
+		osd_st.bars = 1u; /* no list holds a bar or the handle */
+		return false;
+	}
+	if (osd_st.bars != 0u) {
+		osd_st.bars = 0u;
+		bars_draw();
 	}
 	return true;
 }
@@ -900,25 +929,27 @@ static uint8_t value_rec(uint8_t row)
 
 /*
  * Write the cells of the value record in VREC whose words differ between value index @fi
- * (value-edit thumb table @fthumb, 0 = none; OSD_PG_VAL_MENU = every cell, a look change) and
- * value index @ti (@tthumb): these are the cells osd_design.value_change() lists (USER Amendment 5:
- * map writes, no tile upload; host test test_value_table of tests/host/test_gen_osd_page.py). The
- * cells of a value come from osd_value_cells() in code bank 2, beside the stream it reads.
+ * (OSD_PG_VAL_MENU = every cell, a look change) and value index @ti: these are the cells
+ * osd_design.value_change() lists (USER Amendment 5: map writes, no tile upload; host test
+ * test_value_table of tests/host/test_gen_osd_page.py). The cells of a value come from
+ * osd_value_cells() in code bank 2, beside the stream it reads. The round ends of a track are drawn
+ * as its bar shows them now, so a value change writes digits only: the bar moves from frame to
+ * frame (osd_page_bars).
  */
-static void cells_put(uint16_t fthumb, uint8_t fi, uint16_t tthumb, uint8_t ti)
+static void cells_put(uint8_t fi, uint8_t ti)
 {
 	uint8_t XDATA *old = &osd_st.tile[VAL_OLD_AT];
 	uint8_t XDATA *nw = &osd_st.tile[VAL_NEW_AT];
 	uint8_t XDATA *wd = &osd_st.tile[VAL_WORDS_AT];
 	uint8_t n = VREC[OSD_PG_VAL_AT_CELLS];
-	uint8_t k;
+	uint8_t k = osd_bar_caps(VREC[OSD_PG_VAL_AT_ROW]);
 	uint8_t b;
 
 	(void)osd_tile_read(U16(VREC[OSD_PG_VAL_AT_WORDS], VREC[OSD_PG_VAL_AT_WORDS + 1u]), wd,
 			    (uint8_t)(n * OSD_PG_VAL_WORD_BYTES));
 	if (fi != OSD_PG_VAL_MENU)
-		osd_value_cells(old, VREC, fthumb, fi);
-	osd_value_cells(nw, VREC, tthumb, ti);
+		osd_value_cells(old, VREC, k, fi);
+	osd_value_cells(nw, VREC, k, ti);
 	for (k = 0u; k < n; k++) {
 		for (b = 0u; b < OSD_WORD_BYTES && fi != OSD_PG_VAL_MENU; b++) {
 			if (old[k * OSD_WORD_BYTES + b] != nw[k * OSD_WORD_BYTES + b])
@@ -930,9 +961,6 @@ static void cells_put(uint16_t fthumb, uint8_t fi, uint16_t tthumb, uint8_t ti)
 					&nw[k * OSD_WORD_BYTES], 1u);
 	}
 }
-
-/* stream offset of the value-edit cells of menu row @row (edit record data), 0 = none */
-static uint16_t edit_cells(uint8_t row);
 
 /* a value record the player can show: cells within its buffers, track cells within the cells */
 static bool vrec_ok(void)
@@ -951,7 +979,6 @@ uint8_t osd_page_value(uint8_t row, uint8_t value)
 	uint8_t k;
 	uint8_t cur;
 	uint8_t idx;
-	uint16_t thumb = 0u;
 
 	/*
 	 * the value path shares buf and tile with the upload: not while a program plays, nor while
@@ -971,11 +998,32 @@ uint8_t osd_page_value(uint8_t row, uint8_t value)
 	osd_st.vcur[i] = idx;
 	if (cur == idx)
 		return E_OK;
-	/* the edited row shows its value-edit cells (thumb, USER Amendment 7) */
-	if (osd_st.edit == row)
-		thumb = edit_cells(row);
-	cells_put(thumb, cur, thumb, idx);
+	osd_bar_to(row, idx); /* a number item: its fill end goes there, osd_page_bars() */
+	cells_put(cur, idx);
 	return E_OK;
+}
+
+STATIC_ASSERT(OSD_PAGE_BARS_JUMP == OSD_BARS_JUMP, "osd.h and osd_bar.h agree on the jump");
+
+uint8_t osd_page_bars(uint8_t n)
+{
+	/* the port is the player's while a program or a state change list plays */
+	if (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC])
+		return 0u;
+	/* a cursor move holds both rows' cells, round ends too: the bars go on after it */
+	if (osd_st.mv != MV_NONE)
+		return 1u;
+	return osd_bars_step(n);
+}
+
+/* every bar (and the handle) whole, as the page state shows it, its fill end at its value */
+static void bars_draw(void)
+{
+	(void)osd_bars_step(OSD_BARS_JUMP);
+	if (osd_st.edit < EDIT_BROKEN)
+		osd_bars_draw(EDIT_NONE, osd_st.built, osd_st.edit);
+	else
+		osd_bars_draw(osd_st.sel, osd_st.built, OSD_BARS_LIST);
 }
 
 /* digit path buffers in osd_st.tile: the cells' SRAM words, then the cell word of every code */
@@ -1068,57 +1116,48 @@ static bool edit_rec(uint8_t row)
 	return false;
 }
 
-static uint16_t edit_cells(uint8_t row)
-{
-	return edit_rec(row) ?
-		       U16(osd_st.buf[OSD_PG_EDIT_AT_DATA], osd_st.buf[OSD_PG_EDIT_AT_DATA + 1u]) :
-		       0u;
-}
-
 /*
- * Swap the cells of range row @row between its list cells and its value-edit cells (@to_edit) at
- * the value it shows: only the cells that differ are written (the thumb cells). The edit cells
- * use the glyph slots the `on` list loads, so this runs after that list played and before the
- * `off` list plays (tools/gen_osd_page.py edit_rows).
+ * The cells of range or choice row @row at the value it shows, every one: the row changes its look
+ * with the value-edit state or its compact card (vrec_look reads osd_st.edit). Its bar and handle
+ * follow in bars_draw().
  */
-static void value_swap(uint8_t row, bool to_edit)
+static void value_swap(uint8_t row)
 {
-	uint16_t ecells = edit_cells(row);
-	uint8_t i;
-	uint8_t cur;
+	uint8_t i = value_rec((uint8_t)(row & (uint8_t)~OSD_PG_ROW_COMPACT));
 
-	i = value_rec((uint8_t)(row & (uint8_t)~OSD_PG_ROW_COMPACT));
-	if (i >= OSD_PG_VALUE_ROWS || !vrec_ok())
+	/* no record, or no other look (the signal card's hidden row) */
+	if (i >= OSD_PG_VALUE_ROWS || !vrec_ok() ||
+	    (VREC[OSD_PG_VAL_AT_ALT] | VREC[OSD_PG_VAL_AT_ALT + 1u]) == 0u)
 		return;
-	/* neither thumb cells nor another look (a compact card's record, the signal card) */
-	if (ecells == 0u && (VREC[OSD_PG_VAL_AT_ALT] | VREC[OSD_PG_VAL_AT_ALT + 1u]) == 0u)
-		return;
-	cur = osd_st.vcur[i] == OSD_PG_VAL_MENU ? VREC[OSD_PG_VAL_AT_MENU] : osd_st.vcur[i];
-	/* every cell: the row changes its look with the state (vrec_look), not only the thumb */
-	cells_put(0u, OSD_PG_VAL_MENU, to_edit ? ecells : 0u, cur);
+	cells_put(OSD_PG_VAL_MENU,
+		  osd_st.vcur[i] == OSD_PG_VAL_MENU ? VREC[OSD_PG_VAL_AT_MENU] : osd_st.vcur[i]);
 }
 
 /*
  * after a list that wrote the list page's map at the menu values: every range item that shows
- * another value takes its cells of that value again (cells that differ only). The value records
- * of hidden rows (OSD_PG_ROW_OFF / OSD_PG_ROW_ON) take the same loop.
+ * another value takes its cells of that value again, one row per call (L6) from row osd_st.back on.
+ * Returns false after the last one. The value records of hidden rows (OSD_PG_ROW_OFF /
+ * OSD_PG_ROW_ON) take the same loop.
  */
-static void values_back(void)
+static bool values_back(void)
 {
 	uint16_t at = dir16(OSD_PG_AT_VALUES);
 	uint8_t i;
 
-	if (at == 0u)
-		return;
-	for (i = 0u; i < OSD_PG_VALUE_ROWS; i++) {
+	while (at != 0u && osd_st.back < OSD_PG_VALUE_ROWS) {
+		i = osd_st.back;
+		osd_st.back++;
 		if (osd_st.vcur[i] == OSD_PG_VAL_MENU ||
 		    osd_tile_read(at + 1u + (uint16_t)i * OSD_PG_VALUE_REC, VREC,
 				  OSD_PG_VALUE_REC) != OSD_PG_VALUE_REC ||
 		    !vrec_ok())
 			continue;
 		vrec_look();
-		cells_put(0u, VREC[OSD_PG_VAL_AT_MENU], 0u, osd_st.vcur[i]);
+		cells_put(OSD_PG_VAL_MENU, osd_st.vcur[i]);
+		return true;
 	}
+	osd_st.back = 0u;
+	return false;
 }
 
 uint8_t osd_page_edit_ask(uint8_t row, bool on)
@@ -1158,12 +1197,13 @@ uint8_t osd_page_edit(uint8_t row, bool on)
 		return err;
 	if (!on && (row & OSD_PG_ROW_COMPACT) == 0u) {
 		/*
-		 * the thumb cells go back while their glyph slots still hold the thumb tiles, in
-		 * the look the row shows after the state (vrec_look reads edit). A compact card's
-		 * `off` list writes the whole list page; values_back() follows it.
+		 * the row's cells, its bar and the handle go back in the look the row shows after
+		 * the state (vrec_look and bars_draw read edit). A compact card's `off` list writes
+		 * the whole list page; values_back() and bars_draw() follow it.
 		 */
 		osd_st.edit = EDIT_NONE;
-		value_swap(row, false);
+		value_swap(row);
+		bars_draw();
 		osd_st.edit = row;
 		(void)edit_rec(row);
 	}
@@ -1236,7 +1276,7 @@ static void move_row(uint8_t at, uint8_t row)
 	r[MV_ROW_AT_N] = VREC[OSD_PG_VAL_AT_CELLS];
 	r[MV_ROW_AT_WORDS] = VREC[OSD_PG_VAL_AT_WORDS];
 	r[MV_ROW_AT_WORDS + 1u] = VREC[OSD_PG_VAL_AT_WORDS + 1u];
-	osd_value_cells(&r[MV_ROW_AT_CELLS], VREC, 0u,
+	osd_value_cells(&r[MV_ROW_AT_CELLS], VREC, osd_bar_caps(row),
 			osd_st.vcur[i] == OSD_PG_VAL_MENU ? VREC[OSD_PG_VAL_AT_MENU] :
 							    osd_st.vcur[i]);
 }
@@ -1260,6 +1300,7 @@ uint8_t osd_page_select_prep(uint8_t row)
 	osd_st.sel = row;
 	move_row(0u, old);
 	move_row(MV_ROW_BYTES, row);
+	osd_bars_select_prep(row, osd_st.built);
 	osd_st.mv = MV_ROWS;
 	return E_OK;
 }
@@ -1330,6 +1371,9 @@ void osd_page_select_put(void)
 	}
 	put_row(0u);
 	put_row(MV_ROW_BYTES);
+	osd_bars_select_put();
+	if (osd_st.whole != OSD_BLEND_CARD)
+		osd_windows_blend(osd_st.whole); /* the lists write the pill as at rest */
 	osd_st.mv = MV_NONE;
 }
 

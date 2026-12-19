@@ -34,6 +34,7 @@ ip/osd/osd.c	bank1	all	the OSD verbs, bank 1, only caller svc/svc_osd.c
 variant/dp/ip/osd/osd_tiles.c	bank2	dp	generated OSD tiles of the DP page stream (make osd): bank 2
 ip/osd/osd_tiles.c	bank2	!dp	generated packed OSD tiles (make osd): the OSD data bank 2 (docs/banking.md "Bank 2"); not DP builds
 ip/osd/osd_tile_read.c	bank2	all	the one reader of the bank 2 tiles, BANKED
+ip/osd/osd_bar.c	bank2	all	the slider bar and handle windows, BANKED: beside the bar records of the stream it reads (bank 1 is nearly full)
 variant/dp/ip/osd/osd_pool.c	bank3	dp	generated OSD tile pool of the DP page stream: bank 3
 ip/osd/osd_pool.c	bank3	!dp	generated OSD tile pool (make osd): bank 3 (docs/banking.md "Bank 3"); not DP builds
 ip/osd/osd_pool_read.c	bank3	all	the one reader of the bank 3 pool, BANKED
@@ -43,7 +44,7 @@ ip/osd/osd_pool4_read.c	bank4	all	the one reader of the bank 4 pool, BANKED
 variant/dp/ip/osd/osd_pool5.c	bank5	dp	DP builds: the bank 5 part of the DP page stream's tile pool (spec/osd/README.md)
 ip/osd/osd_pool5_read.c	bank5	dp	DP builds: the one reader of the bank 5 pool, BANKED
 svc/svc_osd.c	bank1	all	the OSD service, bank 1
-svc/svc_osd_live.c	bank2	all	live values of the OSD info pages, BANKED: bank 2 (keeps bank 1 >= 1.5 KB free)
+svc/svc_osd_live.c	bank6	all	live values of the OSD info pages, BANKED: bank 6 (from bank 2 with the slider bar windows 2026-12-19; it reads no stream bytes itself)
 ip/sar_adc/sar_adc.c	bank1	all	keys service, bank 1, called only from svc_keys in the same bank
 lib/key_scan.c	bank1	all	keys service, bank 1, called only from svc_keys in the same bank
 lib/key_event.c	bank1	all	keys service, bank 1, called only from svc_keys in the same bank
@@ -80,7 +81,7 @@ lib/disp_tune.c	bank4	all	display clock fine tune math, pure, BANKED: bank 4 (wi
 lib/video_timing.c	bank5	all	timing compare / vote math, BANKED: bank 5 (bank 0 slimming 2026-12-15; from bank 4 with the Integer aspect settings)
 lib/link_quality.c	bank5	all	link-quality class, pure, BANKED: bank 5 (2026-12-16, bank 4 stays inside its code reserve)
 chip/{CHIP}/chip.c	hicode	all	M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)
-ip/hdmi_rx/clkdet.c	bank1	all	TMDS clock detector verbs, every verb BANKED: bank 1 (2026-12-13 band5, frees LAB HICODE); the INT0 handler uses only clkdet_irq.h macros
+ip/hdmi_rx/clkdet.c	bank6	all	TMDS clock detector verbs, every verb BANKED: bank 6 (from bank 1 2026-12-19, frees it for the slider glide); the INT0 handler uses only clkdet_irq.h macros
 ip/hdmi_rx/phy_{CHIP}.c	hicode	all	M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)
 ip/hdmi_rx/mac.c	hicode	all	M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)
 ip/hdcp/hdcp_rx.c	hicode | !debug: bank1 | debug dp: bank5	all	HDCP receiver, BANKED, reads keys through the flash read port: bank 1 in release and release DP; DEBUG images HICODE, DEBUG DP builds bank 5 (as lib/tmds_rate.c)
@@ -106,7 +107,7 @@ ip/colour/csc.c	bank5	all	range expansion verb (design:range), one BANKED entry 
 ip/colour/dither.c	bank5	all	D-dither verb (design:dither): one BANKED entry called by svc/svc_disp.c (main context only): bank 5
 ip/colour/dither_tables.c	bank5	all	generated D-dither tables (make dither, spec/colour/dither_tables.tsv): const data of the dither verb's bank (bank 5)
 ip/dpll/dpll_nf.c	bank1	all	DPLL N.F verbs: bank 1 next to svc_disp (bank 0 slimming 2026-12-15)
-ip/dpll/dpll_fit.c	bank1	all	DPLL charge pump / PI fit, pure 32-bit math: bank 1 (2026-12-11, frees LAB HICODE)
+ip/dpll/dpll_fit.c	bank6	all	DPLL charge pump / PI fit, pure 32-bit math, BANKED: bank 6 (2026-12-19, frees bank 1 for the slider glide)
 panel/panel.c	hicode	all	panel verbs: HICODE (as svc/svc_disp_boot.c)
 svc/svc_hdmi_hr.c	hicode	debug	DEBUG: M1b module, HICODE
 svc/svc_disp_dbg.c	hicode	debug	DEBUG: M1b module, HICODE

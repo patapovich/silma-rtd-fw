@@ -10,6 +10,7 @@
  * runs into the OSD SRAM port.
  */
 
+#include "ip/osd/osd_bar.h"
 #include "ip/osd/osd_tables.h"
 #include "ip/osd/osd_tiles.h"
 
@@ -57,24 +58,6 @@ void osd_tile_turn(uint8_t XDATA *tile) BANKED
 }
 
 /*
- * the fill position of value first + @k on a track of @steps fill steps: k x steps / span rounded
- * half up, (2 k steps + span) / (2 span) by subtraction (no library division)
- * [osd_design.py fill_pos; gen_osd_page.py value_rows keeps 2 span steps + span in 16 bits]
- */
-static uint8_t fill_pos(uint8_t k, uint8_t steps, uint8_t span)
-{
-	uint16_t d = (uint16_t)span << 1;
-	uint16_t x = (uint16_t)(((uint16_t)k * steps << 1) + span);
-	uint8_t q = 0u;
-
-	while (x >= d) {
-		x -= d;
-		q++;
-	}
-	return q;
-}
-
-/*
  * The leaf helpers below call nothing, so SDCC overlays their spill temporaries (OSEG) instead of
  * keeping them in internal RAM for good (the debug image has a few bytes of it left).
  */
@@ -96,34 +79,23 @@ static void stream_copy(uint8_t XDATA *dst, uint16_t at, uint8_t n)
 }
 
 /*
- * @track cells of a track filled @q sub-steps, from the glyph words at @at: the left end, middles,
- * the right end (one cell: single), each with the fill left for it, at most SUB (= clamp(q - SUB
- * x i, 0, SUB))
+ * @track cells of a track (two at least), from the glyph words at @at: the round ends filled by
+ * @caps, the middles empty (the bar window covers them: ip/osd/osd_bar.c)
  */
-static void track_cells(uint8_t XDATA *w, uint16_t at, uint8_t track, uint8_t q)
+static void track_cells(uint8_t XDATA *w, uint16_t at, uint8_t track, uint8_t caps)
 {
 	const uint8_t CODE *src;
-	uint8_t p = OSD_PG_GLYPH_DIGITS + OSD_PG_SLIDER_L * (OSD_PG_SLIDER_SUB + 1u);
-	uint8_t last = OSD_PG_GLYPH_DIGITS + OSD_PG_SLIDER_R * (OSD_PG_SLIDER_SUB + 1u);
-	uint8_t v;
+	uint8_t g = (caps & OSD_BAR_CAP_L) != 0u ? OSD_PG_GLYPH_L1 : OSD_PG_GLYPH_L0;
 
-	if (track == 1u) {
-		p = OSD_PG_GLYPH_DIGITS + OSD_PG_SLIDER_S * (OSD_PG_SLIDER_SUB + 1u);
-		last = p;
-	}
 	while (track != 0u) {
 		if (track == 1u)
-			p = last;
-		v = q;
-		if (v > OSD_PG_SLIDER_SUB)
-			v = OSD_PG_SLIDER_SUB;
-		q -= v;
-		src = &osd_tile_stream[at + (uint8_t)((uint8_t)(p + v) * OSD_WORD_BYTES)];
+			g = (caps & OSD_BAR_CAP_R) != 0u ? OSD_PG_GLYPH_R1 : OSD_PG_GLYPH_R0;
+		src = &osd_tile_stream[at + (uint8_t)(g * OSD_WORD_BYTES)];
 		w[0] = src[0];
 		w[1] = src[1];
 		w[2] = src[2];
 		w += OSD_WORD_BYTES;
-		p = OSD_PG_GLYPH_DIGITS + OSD_PG_SLIDER_M * (OSD_PG_SLIDER_SUB + 1u);
+		g = OSD_PG_GLYPH_M0;
 		track--;
 	}
 }
@@ -156,26 +128,18 @@ static void digit_cells(uint8_t XDATA *w, uint16_t at, uint8_t nd, uint8_t v)
  * spilled them into internal RAM for good (sdcc-iram rule of the debug image)
  */
 static struct {
-	uint16_t at;    /* stream offset of the record's data (glyph words / cells block) */
-	uint16_t thumb; /* stream offset of the thumb table, then of the thumb position */
-	uint8_t n;      /* cells of the record */
-	uint8_t track;  /* track cells, 0 = an index record */
-	uint8_t t;      /* thumb cells, 0 = list state */
-	uint8_t g;      /* fill steps per track cell */
-	uint8_t q;      /* fill position on that grid */
+	uint16_t at;   /* stream offset of the record's data (glyph words / cells block) */
+	uint8_t n;     /* cells of the record */
+	uint8_t track; /* track cells, 0 = an index record */
 } XDATA vc;
 
-void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint16_t thumb,
-		     uint8_t idx) BANKED
+void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint8_t caps, uint8_t idx) BANKED
 {
 	uint8_t k = (uint8_t)(idx * rec[OSD_PG_VAL_AT_STEP]);
 
 	vc.at = U16(rec[OSD_PG_VAL_AT_DATA], rec[OSD_PG_VAL_AT_DATA + 1u]);
 	vc.n = rec[OSD_PG_VAL_AT_CELLS];
 	vc.track = rec[OSD_PG_VAL_AT_TRACK];
-	vc.thumb = thumb;
-	vc.g = OSD_PG_SLIDER_SUB;
-	vc.t = 0u;
 	if (vc.track == 0u) {
 		/* an index record: the cells of the value from its cells block */
 		vc.n = (uint8_t)(vc.n * OSD_WORD_BYTES);
@@ -186,26 +150,7 @@ void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint16_t thum
 	}
 	if (vc.at > OSD_TILE_PACKED_BYTES - OSD_PG_GLYPH_WORDS * OSD_WORD_BYTES || vc.n <= vc.track)
 		return;
-	if (vc.thumb != 0u && vc.thumb <= OSD_TILE_PACKED_BYTES - OSD_PG_THUMB_HEAD) {
-		vc.t = osd_tile_stream[vc.thumb + OSD_PG_THUMB_AT_T];
-		vc.g = osd_tile_stream[vc.thumb + OSD_PG_THUMB_AT_G];
-		if (vc.g == 0u || vc.t > vc.track) {
-			vc.t = 0u;
-			vc.g = OSD_PG_SLIDER_SUB;
-		}
-	}
-	vc.q = fill_pos(k, (uint8_t)(vc.track * vc.g), rec[OSD_PG_VAL_AT_SPAN]);
-	if (vc.t != 0u)
-		vc.thumb +=
-			OSD_PG_THUMB_HEAD + (uint16_t)vc.q * (uint8_t)(1u + vc.t * OSD_WORD_BYTES);
-	track_cells(dst, vc.at, vc.track, (uint8_t)(vc.q * (uint8_t)(OSD_PG_SLIDER_SUB / vc.g)));
+	track_cells(dst, vc.at, vc.track, caps);
 	digit_cells(&dst[vc.n * OSD_WORD_BYTES], vc.at, (uint8_t)(vc.n - vc.track),
 		    (uint8_t)(rec[OSD_PG_VAL_AT_FIRST] + k));
-	/* value-edit state: the thumb position's cells over the track from its first cell */
-	if (vc.t == 0u || vc.thumb > OSD_TILE_PACKED_BYTES - (uint8_t)(1u + vc.t * OSD_WORD_BYTES))
-		return;
-	vc.q = osd_tile_stream[vc.thumb];
-	if (vc.q > (uint8_t)(vc.track - vc.t))
-		return;
-	stream_copy(&dst[vc.q * OSD_WORD_BYTES], vc.thumb + 1u, (uint8_t)(vc.t * OSD_WORD_BYTES));
 }

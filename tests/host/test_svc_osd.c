@@ -219,9 +219,11 @@ static void test_quick(void)
 	EXPECT_EQ(timer_ms(TMR_OSD), KEY_QUICK_HIDE_MS);
 
 	/* clamp at the last and the first value; each key restarts the hide time */
+	fake_forget(); /* the kept log holds FAKE_LOG_MAX calls */
 	for (i = 0u; i < OSD_PG_QUICK_COUNT + 2u; i++)
 		EXPECT_EQ(svc_osd_quick(true), E_OK);
 	EXPECT_EQ(last_arg("osd_page_value", 1), quick_val(OSD_PG_QUICK_COUNT - 1u));
+	fake_forget();
 	for (i = 0u; i < OSD_PG_QUICK_COUNT + 2u; i++)
 		EXPECT_EQ(svc_osd_quick(false), E_OK);
 	EXPECT_EQ(last_arg("osd_page_value", 1), quick_val(0u));
@@ -231,6 +233,14 @@ static void test_quick(void)
 	EXPECT_EQ(last_arg("k_timer_start", 0), TMR_OSD);
 	EXPECT_EQ(last_arg("k_timer_start", 1), KEY_QUICK_HIDE_MS);
 	EXPECT(last("osd_page_open") < 0, "%s", "a shown card takes the value without a build");
+
+	/* the menu hands the shown card its value (svc_osd_bright): the fill end goes there too */
+	fake_forget();
+	svc_osd_bright(quick_val(3u));
+	EXPECT_EQ(last_arg("osd_page_value", 1), quick_val(3u));
+	EXPECT(last("osd_page_bars") > last("osd_page_value"), "%s", "the bar follows the number");
+	svc_osd_bright(quick_val(1u));
+	fake_forget();
 
 	/* the hide time runs out: hidden, the SRAM stays; the next key shows it at once */
 	fake_forget();
@@ -1581,6 +1591,8 @@ static void test_inputs(void)
  */
 static void test_blend(void)
 {
+	static const uint16_t turned[] = { 0u };
+
 	start();
 	fake_forget();
 	svc_osd_blend(false);
@@ -1596,6 +1608,23 @@ static void test_blend(void)
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
 	fake_forget();
 	svc_osd_blend(false);
+	EXPECT_EQ(last_arg("osd_blend", 0), 0u);
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
+	svc_osd_blend(true);
+
+	/* a font library turn runs: no port write, the page's fade-in ends with the new blend */
+	start();
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_90), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	EXPECT(last("osd_font_turn") >= 0, "%s", "the turn runs");
+	fake_forget();
+	svc_osd_blend(false);
+	EXPECT(last("osd_blend") < 0, "%s", "no window words during the turn");
+	fake_script("osd_font_turn_busy", turned, 1u);
+	svc_osd_run(EV_TIMER);
+	fade_all();
 	EXPECT_EQ(last_arg("osd_blend", 0), 0u);
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
 	svc_osd_blend(true);
@@ -2036,6 +2065,197 @@ static void test_ramp(void)
 	memset(&svc_in, 0, sizeof(svc_in));
 }
 
+/* forget the log but the last start of the fade timer, which fade_steps() reads */
+static void forget_calls(void)
+{
+	uint16_t ms = timer_ms(TMR_OSD_FADE);
+
+	fake_forget();
+	if (ms != NO_CALL)
+		k_timer_start(TMR_OSD_FADE, ms);
+}
+
+static void glide_shown(void)
+{
+	start();
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	fake_forget();
+}
+
+/*
+ * the slider glide (spec/osd/README.md "Slider glide"): a new value's fill end takes its steps
+ * right after display enable stops, as many as the time since the last ones asks for, so its
+ * length is the same at 60 and 30 Hz; nothing to move starts no timer; an overlay or a backlight
+ * that is off and missing display frames end it at once; a fade, a cursor move and a brightness
+ * ramp share the timer with it
+ */
+static void test_glide(void)
+{
+	static const uint16_t moving[] = { 1u };
+	static const uint16_t still[] = { 0u };
+	static const uint16_t no_edge[] = { 1u };
+	static const uint16_t edge[] = { 0u };
+	static const uint16_t per_us[] = { N30_FRAME_US / 2u, N30_FRAME_US };
+	uint16_t sum;
+	uint16_t t0;
+	uint8_t hz;
+	uint8_t i;
+
+	/* a value that moves no fill end (or the same value): asked, no timer */
+	glide_shown();
+	fake_script("osd_page_bars", still, 1u);
+	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+	EXPECT_EQ(last_arg("osd_page_bars", 0), 0u);
+	EXPECT(last("k_timer_start") < 0, "%s", "nothing to move: no timer");
+
+	/* one frame after the other: a step (16 ms) per frame at 60 Hz, two at 30 Hz */
+	for (hz = 0u; hz < 2u; hz++) {
+		glide_shown();
+		set_timing(2048u, 1536u, 2128u, 1545u, hz == 0u ? 197266u : 98633u, 0u);
+		fake_den_per_us = per_us[hz];
+		fake_den_t0_us = N30_PHASE_US;
+		fake_script("osd_page_bars", moving, 1u);
+		EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+		sum = 0u;
+		t0 = fake_now;
+		for (i = 0u; i < 2u * FADE_PASSES_MAX && sum < 12u; i++) {
+			forget_calls();
+			fade_steps(1u);
+			if (last("osd_page_bars") < 0)
+				continue;
+			EXPECT(at_edge(), "glide step at %u ms: at a frame edge", fake_now);
+			/* the first frame one step, then the steps of one frame's time */
+			EXPECT(last_arg("osd_page_bars", 0) == (sum == 0u ? 1u : 1u + hz),
+			       "%u steps in one frame", last_arg("osd_page_bars", 0));
+			if (sum == 0u)
+				t0 = fake_now;
+			sum = (uint16_t)(sum + last_arg("osd_page_bars", 0));
+		}
+		t0 = (uint16_t)(fake_now - t0);
+		EXPECT(sum >= 12u && t0 + 2u * OSD_PG_GLIDE_MS >= sum * OSD_PG_GLIDE_MS &&
+			       t0 <= (sum + 3u) * OSD_PG_GLIDE_MS,
+		       "%u steps in %u ms", sum, t0);
+		/* another value on the way: the timer that runs is left alone */
+		fake_forget();
+		EXPECT_EQ(svc_osd_value(1u, 60u), E_OK);
+		EXPECT(last("k_timer_start") < 0, "%s", "a glide that runs goes on");
+		/* the last step: the next event finds nothing to do */
+		fake_script("osd_page_bars", still, 1u);
+		fade_all();
+		fake_forget();
+		fade_steps(2u);
+		EXPECT_EQ(fake_calls(), 0u);
+	}
+	fake_den_per_us = 0u;
+
+	/* a brightness ramp at the same time: both take their steps at every edge */
+	glide_shown();
+	fake_script("osd_page_bars", moving, 1u);
+	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+	ramp_post(6u);
+	forget_calls();
+	fade_steps(4u);
+	EXPECT(ramp_steps >= 3u && fake_count("osd_page_bars") >= 3u, "%u ramp, %u glide steps",
+	       ramp_steps, fake_count("osd_page_bars"));
+	fade_all();
+	fake_script("osd_page_bars", still, 1u);
+	fade_all();
+	EXPECT_EQ(ramp_left, 0u);
+
+	/* a glide began, then the page fades out: no step shares a fade's edge, it ends hidden */
+	glide_shown();
+	fake_script("osd_page_bars", moving, 1u);
+	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+	fade_steps(2u);
+	svc_osd_run(EV_OSD_HIDE);
+	forget_calls();
+	for (i = 0u; i < FADE_PASSES_MAX && last_arg("osd_visible", 0) != 0u; i++) {
+		EXPECT(last("osd_page_bars") < 0, "%s", "the fade-out has the edges");
+		fade_steps(1u);
+	}
+	fake_script("osd_page_bars", still, 1u);
+	fade_all();
+	EXPECT_EQ(last_arg("osd_page_bars", 0), OSD_PAGE_BARS_JUMP);
+
+	/* a key value during a fade-in ends the fade: the glide runs from there */
+	start();
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	fade_steps(2u);
+	fake_script("osd_page_bars", moving, 1u);
+	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+	forget_calls();
+	for (i = 0u; i < FADE_PASSES_MAX && last_arg("osd_blend", 1) != OSD_BLEND_CARD; i++)
+		fade_steps(1u);
+	EXPECT(fake_count("osd_page_bars") > 1u, "%s", "steps during the fade");
+	fade_steps(2u);
+	forget_calls();
+	fade_steps(4u);
+	EXPECT(last("osd_blend") < 0 && fake_count("osd_page_bars") >= 3u, "%s",
+	       "the glide goes on after the fade");
+	fake_script("osd_page_bars", still, 1u);
+	fade_all();
+
+	/* the menu's values for a page that fades in: the bars open in place, the fade goes on */
+	start();
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	fade_steps(2u);
+	fake_script("osd_page_bars", still, 1u);
+	forget_calls();
+	EXPECT_EQ(svc_osd_redraw_value(1u, 40u), E_OK);
+	EXPECT_EQ(last_arg("osd_page_bars", 0), OSD_PAGE_BARS_JUMP);
+	EXPECT(last("k_timer_stop") < 0, "%s", "a redraw leaves the fade running");
+	fade_all();
+
+	/* the overlay off: no glide, the fill end jumps */
+	glide_shown();
+	svc_osd_run(EV_OSD_HIDE);
+	faded();
+	fake_forget();
+	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+	EXPECT_EQ(last_arg("osd_page_bars", 0), OSD_PAGE_BARS_JUMP);
+	EXPECT(last("k_timer_start") < 0, "%s", "hidden: no timer");
+
+#if SILMA_BL_PWM
+	/* the backlight goes off on the way: all the way at once, no wait on the display side */
+	glide_shown();
+	fake_script("osd_page_bars", moving, 1u);
+	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+	fake_script("osd_page_bars", still, 1u);
+	bl_lit = false;
+	forget_calls();
+	fade_steps(1u);
+	EXPECT(last("scaler_den_stop_wait") < 0, "%s", "no edge wait");
+	EXPECT_EQ(last_arg("osd_page_bars", 0), OSD_PAGE_BARS_JUMP);
+	bl_lit = true;
+#endif
+
+	/* no display frames: the search runs to its limit, then the fill end jumps */
+	glide_shown();
+	fake_script("osd_page_bars", moving, 1u);
+	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+	fake_script("osd_page_bars", still, 1u);
+	fake_script("scaler_den_stop_wait", no_edge, 1u);
+	fake_forget();
+	t0 = fake_now;
+	for (i = 0u; i < 4u * FADE_PASSES_MAX && last("osd_page_bars") < 0; i++) {
+		forget_calls();
+		fade_steps(1u);
+	}
+	EXPECT_EQ(last_arg("osd_page_bars", 0), OSD_PAGE_BARS_JUMP);
+	EXPECT((uint16_t)(fake_now - t0) <= OSD_FADE_SEEK_MAX_MS + 10u, "after %u ms",
+	       (uint16_t)(fake_now - t0));
+	fake_script("scaler_den_stop_wait", edge, 1u);
+	memset(&svc_in, 0, sizeof(svc_in));
+}
+
 int main(void)
 {
 	test_quick();
@@ -2062,6 +2282,7 @@ int main(void)
 	test_xfade_edge();
 	test_pagefade();
 	test_ramp();
+	test_glide();
 	test_blend();
 	return expect_summary(SILMA_DP         ? "test_svc_osd (DEBUG DP)" :
 			      OSD_CARD_DEFAULT ? "test_svc_osd (DEBUG)" :

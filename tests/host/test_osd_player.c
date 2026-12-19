@@ -19,6 +19,7 @@ volatile uint8_t *host_reg8(uint16_t a);
 #define REG8(a) (*host_reg8((uint16_t)(a)))
 
 #include "ip/osd/osd_tile_read.c"
+#include "ip/osd/osd_bar.c"
 #include "ip/osd/osd_pool_read.c"
 #include "ip/osd/osd_pool4_read.c"
 
@@ -102,13 +103,15 @@ volatile uint8_t *host_reg8(uint16_t a)
 				port_mem = win;
 				port_size = sizeof(win);
 			}
-			port_inc = (w & OSD_PORT_WOPT_BYTESEL_MASK) == OSD_PORT_WOPT_BYTESEL_B0 ?
-					   OSD_WORD_BYTES :
-					   1u;
+			port_inc = (w & OSD_PORT_WOPT_BYTESEL_MASK) == OSD_PORT_WOPT_BYTESEL_ALL ?
+					   1u :
+					   OSD_WORD_BYTES;
 			pt_at = (uint32_t)U16(REG_VGET(OSD_PORT_ADDR_HI_ADDR_HI,
 						       reg_mem[OSD_PORT_ADDR_HI_ADDR_HI_REG]),
 					      reg_mem[OSD_PORT_ADDR_LO_ADDR_LO_REG]) *
 				OSD_WORD_BYTES;
+			if ((w & OSD_PORT_WOPT_BYTESEL_MASK) == OSD_PORT_WOPT_BYTESEL_B2)
+				pt_at += 2u; /* byte 2 of each word */
 			port_new = 0;
 		}
 		p = slot(port_mem, pt_at, port_size);
@@ -137,6 +140,20 @@ static uint32_t crc32(const uint8_t *p, size_t n)
 			c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
 	}
 	return ~c;
+}
+
+/*
+ * a new value with its fill end at it: osd_page_value() itself writes no window word, the steps of
+ * osd_page_bars() do
+ */
+static uint8_t value_jump(uint8_t row, uint8_t value)
+{
+	uint32_t w0 = crc32(win, sizeof(win));
+	uint8_t err = osd_page_value(row, value);
+
+	EXPECT(crc32(win, sizeof(win)) == w0, "row %u: the value writes cells only", row);
+	EXPECT(osd_page_bars(OSD_PAGE_BARS_JUMP) == 0u, "row %u: the jump ends the glide", row);
+	return err;
 }
 
 static void reset_model(void)
@@ -194,9 +211,9 @@ static void test_edit(const struct exp_edit *x, unsigned long *most)
 	EXPECT(data_wr == before && crc32(sram, sizeof(sram)) == list_sram, "%s",
 	       "data_wr == before && crc32(sram, sizeof(sram)) == list_sram");
 	/*
-	 * thumb swap and restore without a value change: the swap waits for the `on` list
-	 * (osd_st.swap), then the SRAM and window words are the generator's edit layout (its
-	 * value_change of the edit cells); edit off gives back the list words exactly
+	 * handle on and off without a value change: the row's other look waits for the `on` list
+	 * (osd_st.swap), then the SRAM and window words are the generator's edit layout (the handle
+	 * at the fill end); edit off gives back the list words exactly
 	 */
 	EXPECT(osd_page_edit(x->row, true) == E_OK && osd_st.swap == x->row, "%s",
 	       "osd_page_edit(x->row, true) == E_OK && osd_st.swap == x->row");
@@ -218,10 +235,10 @@ static void test_edit(const struct exp_edit *x, unsigned long *most)
 	EXPECT(crc32(win, sizeof(win)) == x->win_on, "%s", "crc32(win, sizeof(win)) == x->win_on");
 	EXPECT(osd_page_edit(x->row, true) == E_OK && osd_page_step(), "%s",
 	       "osd_page_edit(x->row, true) == E_OK && osd_page_step()");
-	EXPECT(osd_page_value(x->row, x->value) == E_OK, "%s",
-	       "osd_page_value(x->row, x->value) == E_OK");
+	EXPECT(value_jump(x->row, x->value) == E_OK, "%s", "a value in value-edit state");
 	EXPECT(crc32(sram, sizeof(sram)) == x->sram_val, "%s",
 	       "crc32(sram, sizeof(sram)) == x->sram_val");
+	EXPECT(crc32(win, sizeof(win)) == x->win_val, "%s", "the bar and the handle at the value");
 	EXPECT(osd_page_edit(x->row, false) == E_OK, "%s", "osd_page_edit(x->row, false) == E_OK");
 	steps += play(most);
 	EXPECT(osd_page_err() == E_OK, "%s", "osd_page_err() == E_OK");
@@ -256,7 +273,8 @@ static uint8_t walk_idx(unsigned int k, uint8_t n, uint8_t menu)
  */
 static void test_walk(const struct exp_walk *x, bool edit, uint32_t want)
 {
-	static uint8_t crcs[4u * WALK_MAX];
+	static uint8_t crcs[8u * WALK_MAX];
+	uint8_t b;
 	unsigned long most;
 	unsigned int k;
 	unsigned int n = 2u * x->count + 4u;
@@ -267,16 +285,17 @@ static void test_walk(const struct exp_walk *x, bool edit, uint32_t want)
 		(void)play(&most);
 	}
 	for (k = 0u; k < n && k < WALK_MAX; k++) {
-		EXPECT(osd_page_value(x->row, (uint8_t)(x->first + walk_idx(k, x->count, x->menu) *
-									   x->step)) == E_OK,
+		EXPECT(value_jump(x->row, (uint8_t)(x->first + walk_idx(k, x->count, x->menu) *
+								       x->step)) == E_OK,
 		       "%s", "walk: osd_page_value");
 		c = crc32(sram, sizeof(sram));
-		crcs[4u * k] = (uint8_t)c;
-		crcs[4u * k + 1u] = (uint8_t)(c >> 8);
-		crcs[4u * k + 2u] = (uint8_t)(c >> 16);
-		crcs[4u * k + 3u] = (uint8_t)(c >> 24);
+		for (b = 0u; b < 4u; b++)
+			crcs[8u * k + b] = (uint8_t)(c >> (8u * b));
+		c = crc32(win, sizeof(win));
+		for (b = 0u; b < 4u; b++)
+			crcs[8u * k + 4u + b] = (uint8_t)(c >> (8u * b));
 	}
-	EXPECT(crc32(crcs, 4u * k) == want, "walk of row %u in program %u (%s): %u values", x->row,
+	EXPECT(crc32(crcs, 8u * k) == want, "walk of row %u in program %u (%s): %u values", x->row,
 	       x->prog, edit ? "value-edit" : "list", x->count);
 	/* past the last value, and between two values of a coarser grid: refused */
 	EXPECT(osd_page_value(x->row, (uint8_t)(x->first + x->count * x->step)) == E_ARG, "%s",
@@ -291,27 +310,182 @@ static void test_walk(const struct exp_walk *x, bool edit, uint32_t want)
 }
 
 /*
- * fill_pos() (the drawn track's fill end) against the rule of osd_design.py fill_pos, k x steps /
- * span rounded half up = (2 k steps + span) / (2 span), for every k of every span and step count
- * the generator lets through (2 span steps + span in 16 bits)
+ * fill_px() (the pixel the fill ends at) against the rule of osd_design.py bar_px, k x width / span
+ * rounded half up on the straight part between the round ends, 0 and the whole width at the ends,
+ * for every k of every span and track width the generator lets through (2 span width + span in 16
+ * bits)
  */
-static void test_fill_pos(void)
+static void test_fill_px(void)
 {
 	unsigned int span;
-	unsigned int steps;
+	unsigned int width;
+	unsigned int cap;
 	unsigned int k;
+	unsigned int want;
 	unsigned int bad = 0u;
 
+	vr[OSD_PG_VAL_AT_STEP] = 1u;
 	for (span = 1u; span <= 255u; span++) {
-		for (steps = 1u; steps <= 255u && 2u * span * steps + span <= 0xFFFFu; steps++) {
+		for (width = 36u; width <= 480u && 2u * span * width + span <= 0xFFFFu;
+		     width += 12u) {
+			cap = width / 12u % 5u + 2u;
+			vr[OSD_PG_VAL_AT_SPAN] = (uint8_t)span;
+			br[OSD_PG_BAR_AT_CAP] = (uint8_t)cap;
+			bw.width = (uint16_t)width;
 			for (k = 0u; k <= span; k++) {
-				if (fill_pos((uint8_t)k, (uint8_t)steps, (uint8_t)span) !=
-				    (2u * k * steps + span) / (2u * span))
+				want = cap + (2u * k * (width - 2u * cap) + span) / (2u * span);
+				if (k == 0u)
+					want = 0u;
+				if (k == span)
+					want = width;
+				fill_px((uint8_t)k);
+				if (bw.to != want)
 					bad++;
 			}
 		}
 	}
-	EXPECT(bad == 0u, "fill_pos: %u wrong positions", bad);
+	EXPECT(bad == 0u, "fill_px: %u wrong positions", bad);
+}
+
+/* the fill end a whole bar window record shows along the track, 0 = an empty box */
+static unsigned int box_px(uint8_t n)
+{
+	const uint8_t *r = &win[(OSD_PG_WIN_BASE + n * OSD_PG_WIN_WORDS) * OSD_WORD_BYTES];
+	unsigned int x0 = (unsigned int)(r[3] >> 4) << 8 | r[4];
+	unsigned int x1 = (unsigned int)(r[6] >> 4) << 8 | r[7];
+
+	return x1 > x0 ? x1 - x0 + br[OSD_PG_BAR_AT_CAP] : 0u;
+}
+
+/*
+ * the glide (spec/osd/STYLE.md "Sliders"): from the least value to the greatest and back, one ease
+ * step at a time: every step moves the fill end by a third of the way left, rounded up, writes one
+ * box (and the two end cells only when a round end fills or empties), keeps the last byte of the
+ * record with its blend bit, and ends at the state of the jump; a new value on the way turns it;
+ * n steps in one call are n calls; a question moves nothing
+ */
+static void test_glide(void)
+{
+	const struct exp_walk *x = &exp_walk[0];
+	uint8_t last = (uint8_t)(x->first + (x->count - 1u) * x->step);
+	unsigned long most;
+	unsigned long wr;
+	unsigned int steps;
+	unsigned int px;
+	unsigned int to;
+	unsigned int dir;
+	unsigned int cap;
+	unsigned int full;
+	uint8_t due;
+	uint8_t n;
+	uint8_t i;
+	uint32_t s1[2];
+	uint32_t w1[2];
+
+	EXPECT(exp_prog[x->prog].orient == OSD_ORIENT_0, "%s", "the first walk is at 0");
+	reset_model();
+	EXPECT(osd_page_open(exp_prog[x->prog].page, OSD_ORIENT_0) == E_OK, "%s", "open");
+	EXPECT(osd_page_bars(1u) == 0u, "%s", "no step while the program plays");
+	(void)play(&most);
+	for (dir = 0u; dir < 2u; dir++) { /* the states the jumps show: least, greatest */
+		EXPECT(value_jump(x->row, dir != 0u ? last : x->first) == E_OK, "%s", "jump");
+		s1[dir] = crc32(sram, sizeof(sram));
+		w1[dir] = crc32(win, sizeof(win));
+	}
+	(void)value_jump(x->row, x->first);
+	i = pick_row(x->row);
+	n = br[OSD_PG_BAR_AT_WIN];
+	cap = br[OSD_PG_BAR_AT_CAP];
+	full = bw.width;
+	for (dir = 0u; dir < 2u; dir++) {
+		px = dir == 0u ? 0u : full;
+		to = dir == 0u ? full : 0u;
+		EXPECT(osd_page_value(x->row, dir == 0u ? last : x->first) == E_OK, "%s", "value");
+		wr = data_wr;
+		EXPECT(osd_page_bars(0u) != 0u && data_wr == wr, "%s", "asked: under way");
+		for (steps = 0u, due = 1u; due != 0u && steps < 100u; steps++) {
+			wr = data_wr;
+			due = osd_page_bars(1u);
+			px = to > px ? px + (to - px + 2u) / 3u : px - (px - to + 2u) / 3u;
+			EXPECT(bar_px[i] == px && (due != 0u) == (px != to), "step %u: %u px",
+			       steps, px);
+			EXPECT(box_px(n) == (px <= cap       ? 0u :
+					     px > full - cap ? full - cap :
+							       px),
+			       "step %u: the box ends at %u px", steps, px);
+			EXPECT(data_wr - wr == 6u || data_wr - wr == 6u + 2u * OSD_WORD_BYTES,
+			       "step %u: %lu bytes", steps, data_wr - wr);
+		}
+		EXPECT(steps >= 8u && steps <= 16u, "%u steps over the whole track", steps);
+		EXPECT(crc32(sram, sizeof(sram)) == s1[1u - dir] &&
+			       crc32(win, sizeof(win)) == w1[1u - dir],
+		       "%s", "the glide ends at the state of the jump");
+		printf("glide: %u steps over %u px\n", steps, full);
+	}
+	/* turned on the way, several steps in one call */
+	(void)osd_page_value(x->row, last);
+	(void)osd_page_bars(2u);
+	px = bar_px[i];
+	to = (full + 2u) / 3u;
+	EXPECT(px == to + (full - to + 2u) / 3u, "%s", "two steps in one call");
+	EXPECT(osd_page_value(x->row, x->first) == E_OK && osd_page_bars(1u) != 0u &&
+		       bar_px[i] < px,
+	       "%s", "a new value on the way turns the glide");
+	/* whole-OSD fade on the way: the blend bit of pill, bar and handle follows, boxes stay */
+	osd_blend(0x40u, OSD_BLEND_WHOLE);
+	EXPECT(win[(OSD_PG_WIN_BASE + (n + 1u) * OSD_PG_WIN_WORDS) * OSD_WORD_BYTES - 1u] ==
+			       OSD_PG_WIN_ON_BLEND &&
+		       win[(OSD_PG_WIN_BASE + (OSD_PG_WIN_PILL + 1u) * OSD_PG_WIN_WORDS) *
+				   OSD_WORD_BYTES -
+			   1u] == OSD_PG_WIN_ON_BLEND,
+	       "%s", "a fade mixes the bar and the pill");
+	(void)osd_page_bars(1u);
+	EXPECT(win[(OSD_PG_WIN_BASE + (n + 1u) * OSD_PG_WIN_WORDS) * OSD_WORD_BYTES - 1u] ==
+		       OSD_PG_WIN_ON_BLEND,
+	       "%s", "a glide step keeps the blend bit");
+	/* value-edit state entered in the fade: the handle has the bit too; the fade ends meanwhile
+	 */
+	EXPECT(osd_page_edit(x->row, true) == E_OK, "%s", "edit on");
+	osd_blend(0x26u, OSD_BLEND_CARD);
+	(void)play(&most);
+	for (dir = 0u; dir < 3u; dir++) {
+		static const uint8_t wn[3] = { OSD_PG_WIN_PILL, OSD_PG_BAR_HANDLE, 0u };
+		uint8_t k = dir == 2u ? n : wn[dir];
+
+		EXPECT(win[(OSD_PG_WIN_BASE + (k + 1u) * OSD_PG_WIN_WORDS) * OSD_WORD_BYTES - 1u] ==
+			       OSD_PG_WIN_ON,
+		       "window %u opaque at rest after a fade that ended while the list played", k);
+	}
+	EXPECT(osd_page_bars(0u) == 0u, "%s", "a state change ends the glide");
+	EXPECT(outside == 0u, "%s", "outside == 0u");
+
+	/*
+	 * a cursor move made ready holds the round ends as they are: the bars wait for it, and the
+	 * page ends as with the value first and the move after it
+	 */
+	for (dir = 0u; dir < 2u; dir++) {
+		reset_model();
+		EXPECT(osd_page_open(exp_prog[x->prog].page, OSD_ORIENT_0) == E_OK, "%s", "open");
+		(void)play(&most);
+		(void)value_jump(x->row, x->first);
+		px = osd_page_selected() == x->row ? x->row + 1u : x->row;
+		if (dir == 0u) {
+			(void)value_jump(x->row, last);
+			EXPECT(osd_page_select((uint8_t)px) == E_OK, "%s", "move");
+		} else {
+			EXPECT(osd_page_value(x->row, last) == E_OK, "%s", "value");
+			EXPECT(osd_page_select_prep((uint8_t)px) == E_OK, "%s", "prep");
+			wr = data_wr;
+			EXPECT(osd_page_bars(1u) != 0u && data_wr == wr, "%s",
+			       "no bar moves before the move is written");
+			EXPECT(osd_page_select_lists() == E_OK, "%s", "lists");
+			osd_page_select_put();
+			EXPECT(osd_page_bars(OSD_PAGE_BARS_JUMP) == 0u, "%s", "the bars go on");
+		}
+		s1[dir] = crc32(sram, sizeof(sram));
+		w1[dir] = crc32(win, sizeof(win));
+	}
+	EXPECT(s1[0] == s1[1] && w1[0] == w1[1], "%s", "the same page either way");
 }
 
 /* the origin (h in position steps, v in lines) the position registers hold now */
@@ -385,10 +559,13 @@ static void test_programs(void)
 		for (j = 0u; j < N_VAL; j++) {
 			if (exp_val[j].prog != i)
 				continue;
-			EXPECT(osd_page_value(exp_val[j].row, exp_val[j].value) == E_OK, "%s",
+			EXPECT(value_jump(exp_val[j].row, exp_val[j].value) == E_OK, "%s",
 			       "osd_page_value(exp_val[j].row, exp_val[j].value) == E_OK");
 			EXPECT(crc32(sram, sizeof(sram)) == exp_val[j].sram, "%s",
 			       "crc32(sram, sizeof(sram)) == exp_val[j].sram");
+			EXPECT(crc32(win, sizeof(win)) == exp_val[j].win,
+			       "program %u row %u value %u: the bar window", i, exp_val[j].row,
+			       exp_val[j].value);
 		}
 		for (j = 0u; j < N_WALK; j++) {
 			if (exp_walk[j].prog == i)
@@ -549,20 +726,20 @@ static void test_compact_back(void)
 		reset_model();
 		EXPECT(osd_page_open(exp_prog[i].page, exp_prog[i].orient) == E_OK, "%s", "open");
 		(void)play(&most);
-		EXPECT(osd_page_value(a->row, a->value) == E_OK, "%s", "value a in place");
-		EXPECT(osd_page_value(b->row, b->value) == E_OK, "%s", "value b in place");
+		EXPECT(value_jump(a->row, a->value) == E_OK, "%s", "value a in place");
+		EXPECT(value_jump(b->row, b->value) == E_OK, "%s", "value b in place");
 		want_sram = crc32(sram, sizeof(sram));
 		want_win = crc32(win, sizeof(win));
 
 		reset_model();
 		EXPECT(osd_page_open(exp_prog[i].page, exp_prog[i].orient) == E_OK, "%s", "open");
 		(void)play(&most);
-		EXPECT(osd_page_value(a->row, a->value) == E_OK, "%s", "value a before the card");
+		EXPECT(value_jump(a->row, a->value) == E_OK, "%s", "value a before the card");
 		EXPECT(osd_page_edit((uint8_t)(b->row | OSD_PG_ROW_COMPACT), true) == E_OK, "%s",
 		       "compact card of row b on");
 		(void)play(&most);
 		EXPECT(osd_page_err() == E_OK, "%s", "osd_page_err() == E_OK");
-		EXPECT(osd_page_value(b->row, b->value) == E_OK, "%s", "value b inside the card");
+		EXPECT(value_jump(b->row, b->value) == E_OK, "%s", "value b inside the card");
 		EXPECT(osd_page_edit((uint8_t)(b->row | OSD_PG_ROW_COMPACT), false) == E_OK, "%s",
 		       "compact card of row b off");
 		(void)play(&most);
@@ -640,9 +817,7 @@ static void test_select(void)
 		       "prog %u row %u: SRAM of the fresh layout", x->prog, x->row);
 		EXPECT(crc32(win, sizeof(win)) == x->win,
 		       "prog %u row %u: windows of the fresh layout", x->prog, x->row);
-		if (orient != OSD_ORIENT_90 && orient != OSD_ORIENT_270 && edit_rec(x->built) &&
-		    (osd_st.buf[OSD_PG_EDIT_AT_DATA] | osd_st.buf[OSD_PG_EDIT_AT_DATA + 1u]) !=
-			    0u) {
+		if (orient != OSD_ORIENT_90 && orient != OSD_ORIENT_270 && edit_rec(x->built)) {
 			EXPECT(osd_page_edit(x->built, true) == E_ORDER, "%s",
 			       "value-edit on with another row selected");
 			edits++;
@@ -652,8 +827,9 @@ static void test_select(void)
 		       "prog %u row %u: back = the built page", x->prog, x->row);
 		EXPECT(osd_page_select(x->row) == E_OK, "%s", "select again");
 		if (x->value != 0xFFu) {
-			EXPECT(osd_page_value(x->row, x->value) == E_OK, "%s",
-			       "value in the new look");
+			EXPECT(value_jump(x->row, x->value) == E_OK, "%s", "value in the new look");
+			EXPECT(crc32(win, sizeof(win)) == x->win_val,
+			       "prog %u row %u: the bar in the selected look", x->prog, x->row);
 			EXPECT(crc32(sram, sizeof(sram)) == x->sram_val,
 			       "prog %u row %u: the value drawn in the selected look", x->prog,
 			       x->row);
@@ -832,7 +1008,8 @@ static void test_banks(void)
 	before = data_wr;
 	(void)play(&most);
 	/* the sections end unread: no write, and the player reports no error (open item) */
-	EXPECT(outside == 0u && data_wr == before, "%s", "a bad bank byte writes nothing");
+	EXPECT(outside == 0u && data_wr == before + 1u, "%s",
+	       "a bad bank byte writes nothing but the pill's blend byte at the end");
 }
 
 int main(void)
@@ -840,7 +1017,8 @@ int main(void)
 	test_programs();
 	test_guards();
 	test_edit_broken();
-	test_fill_pos();
+	test_fill_px();
+	test_glide();
 	test_compact_back();
 	test_compact_look();
 	test_select();

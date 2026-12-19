@@ -25,6 +25,26 @@ W = P.WORD_BYTES
 LUT_BYTES = 64 * 3  # OSD_LUT_ADDR_INDEX 6 bits, R, G, B (the player's LUT_BYTES)
 
 
+def windows_of(win, scene, o, like):
+    """the window-control words once the player shows @scene (a state of page scene @like, whose program left @win):
+    every window its record, its round byte when it is shown; a window of @like the state does not have is off (its
+    record zero, its round byte as it was). The pill record's last byte is set on every page (osd_windows_blend): with
+    a zero box it draws nothing"""
+    w = bytearray(win)
+    size = P.G.WINDOW_WORDS * W
+    rec = {x['n']: [0] * size for x in like.windows}
+    for x in scene.windows:
+        rec[x['n']] = P.window_words(x, o, scene)
+        if x['radius'] and not x.get('off'):
+            w[P.round_word_addr(x['n']) * W] = P.pack_round_word(P.turn_window(x, o, scene.w, scene.h,
+                                                                              scene.ctx['tile_w']))
+    for n, r in rec.items():
+        assert len(r) == size, n
+        w[(P.G.WINDOW_BASE + P.G.WINDOW_WORDS * n) * W:(P.G.WINDOW_BASE + P.G.WINDOW_WORDS * (n + 1)) * W] = bytes(r)
+    w[(P.G.WINDOW_BASE + P.G.WINDOW_WORDS * (P.PILL_WINDOW + 1)) * W - 1] = P.G.pack_window_record(0, 0, 0, 0, 0)[-1]
+    return w
+
+
 def edit_crcs(data, p, e, o, base, win, pool, pidx):
     """CRC-32 of SRAM / window words: value-edit on (menu values), then the first range item at its last value,
     then back to the list page (that value kept)"""
@@ -43,36 +63,21 @@ def edit_crcs(data, p, e, o, base, win, pool, pidx):
         return P.sram_image(rows, index)[0]
 
     def windows(scene):
-        w = bytearray(win)
-        # a window the state turns off (the pill in value-edit state, STYLE.md "Highlight only in the menu"): its
-        # box zero, its round byte as it was
-        have = {x['n'] for x in scene.windows if not x.get('off')}
-        for x in p['scene'].windows:
-            if x['n'] not in have:
-                a = P.G.WINDOW_BASE + P.G.WINDOW_WORDS * x['n']
-                w[a * W:(a + P.G.WINDOW_WORDS) * W] = bytes(P.G.WINDOW_WORDS * W)
-        for x in scene.windows:
-            if x.get('off'):
-                continue
-            t = P.turn_window(x, o, scene.w, scene.h, scene.ctx['tile_w'])
-            a = P.G.WINDOW_BASE + P.G.WINDOW_WORDS * x['n']
-            r = P.G.pack_window_box(t)
-            w[a * W:a * W + len(r)] = bytes(r)
-            if x['radius']:
-                w[P.round_word_addr(x['n']) * W] = P.pack_round_word(t)
-        return w
+        return windows_of(win, scene, o, p['scene'])
 
     img = image(e['scene'], e['index'], p['scene'])
     sram[:len(img)] = bytes(img)
     out = [zlib.crc32(sram), zlib.crc32(windows(e['scene']))]
     v = p['values'][0]
-    img = image(P.value_scene(e['scene'], v['label'], v['values'][-1]), e['index'], p['scene'])
+    last = P.value_scene(e['scene'], v['label'], v['values'][-1])
+    img = image(last, e['index'], p['scene'])
     sram[:len(img)] = bytes(img)
-    out.append(zlib.crc32(sram))
+    out += [zlib.crc32(sram), zlib.crc32(windows(last))]
     off = bytearray(base)
-    img = image(P.value_scene(p['scene'], v['label'], v['values'][-1]), p['index'])
+    last = P.value_scene(p['scene'], v['label'], v['values'][-1])
+    img = image(last, p['index'])
     off[:len(img)] = bytes(img)
-    return out + [zlib.crc32(off), zlib.crc32(windows(p['scene']))]
+    return out + [zlib.crc32(off), zlib.crc32(windows(last))]
 
 
 def compact_crcs(data, p, e, o, base, win):
@@ -81,19 +86,7 @@ def compact_crcs(data, p, e, o, base, win):
     sram = bytearray(base)
     img = P.sram_image(P.sram_rows(e['scene'], o, p['mode'][1], data['limits']['max_row_height']), p['index'])[0]
     sram[:len(img)] = bytes(img)
-    w = bytearray(win)
-    sc = e['scene']
-    for x in sc.windows:
-        a = P.G.WINDOW_BASE + P.G.WINDOW_WORDS * x['n']
-        if x.get('off'):  # box zero, round byte as it was
-            w[a * W:(a + P.G.WINDOW_WORDS) * W] = bytes(P.G.WINDOW_WORDS * W)
-            continue
-        t = P.turn_window(x, o, sc.w, sc.h, sc.ctx['tile_w'])
-        r = P.G.pack_window_box(t)
-        w[a * W:a * W + len(r)] = bytes(r)
-        if x['radius']:
-            w[P.round_word_addr(x['n']) * W] = P.pack_round_word(t)
-    return zlib.crc32(sram), zlib.crc32(w)
+    return zlib.crc32(sram), zlib.crc32(windows_of(win, e['scene'], o, p['scene']))
 
 
 def walk(n, default):
@@ -106,18 +99,18 @@ def chain(crcs):
     return zlib.crc32(b''.join(c.to_bytes(4, 'little') for c in crcs))
 
 
-def walk_crcs(data, p, o, base, pool, pidx, v, e):
-    """chained SRAM CRC-32s of a walk over every value of range item v (drawn record): in the list page (the other
+def walk_crcs(data, p, o, base, win, pool, pidx, v, e):
+    """chained SRAM and window CRC-32s of a walk over every value of range item v (drawn record): in the list page (the other
     items at their menu values), and with edit record e in value-edit state (0 when the item has none), the walk
     starting at the item's last value (test_edit leaves it there)"""
     ch, rmax, gb = p['mode'][1], data['limits']['max_row_height'], p['glyph_base']
     sram = bytearray(base)
     out = []
     for i in walk(len(v['values']), v['default']):
-        img = P.sram_image(P.sram_rows(P.value_scene(p['scene'], v['label'], v['values'][i]), o, ch, rmax),
-                           p['index'])[0]
+        cur = P.value_scene(p['scene'], v['label'], v['values'][i])
+        img = P.sram_image(P.sram_rows(cur, o, ch, rmax), p['index'])[0]
         sram[:len(img)] = bytes(img)
-        out.append(zlib.crc32(sram))
+        out += [zlib.crc32(sram), zlib.crc32(windows_of(win, cur, o, p['scene']))]
     lst = chain(out)
     if e is None:
         return lst, 0
@@ -129,11 +122,12 @@ def walk_crcs(data, p, o, base, pool, pidx, v, e):
         sram[(gb + g * wpt) * W:(gb + g * wpt) * W + len(t)] = bytes(t)
     out = []
     for i in walk(len(v['values']), v['default']):
-        rows = P.pad_rows(P.sram_rows(P.value_scene(e['scene'], v['label'], v['values'][i]), o, ch, rmax),
+        cur = P.value_scene(e['scene'], v['label'], v['values'][i])
+        rows = P.pad_rows(P.sram_rows(cur, o, ch, rmax),
                           P.sram_rows(p['scene'], o, ch, rmax), p['mode'][0])
         img = P.sram_image(rows, e['index'])[0]
         sram[:len(img)] = bytes(img)
-        out.append(zlib.crc32(sram))
+        out += [zlib.crc32(sram), zlib.crc32(windows_of(win, cur, o, p['scene']))]
     return lst, chain(out)
 
 
@@ -145,21 +139,14 @@ def select_crcs(data, panel, p, o, page, base, win, e):
     sram = bytearray(base)
     img = P.sram_image(P.sram_rows(sx, o, ch, rmax), p['index'])[0]
     sram[:len(img)] = bytes(img)
-    w = bytearray(win)
-    for x in sx.windows:
-        t = P.turn_window(x, o, sx.w, sx.h, sx.ctx['tile_w'])
-        a = P.G.WINDOW_BASE + P.G.WINDOW_WORDS * x['n']
-        r = P.G.pack_window_box(t)
-        w[a * W:a * W + len(r)] = bytes(r)
-        if x['radius']:
-            w[P.round_word_addr(x['n']) * W] = P.pack_round_word(t)
-    out = [zlib.crc32(sram), zlib.crc32(w)]
+    out = [zlib.crc32(sram), zlib.crc32(windows_of(win, sx, o, p['scene']))]
     v = next((v for v in p['values'] if v['row'] == e['row']), None)
     if v is None:
-        return 0xFF, out + [0]
-    img = P.sram_image(P.sram_rows(P.value_scene(sx, v['label'], v['values'][-1]), o, ch, rmax), p['index'])[0]
+        return 0xFF, out + [0, 0]
+    last = P.value_scene(sx, v['label'], v['values'][-1])
+    img = P.sram_image(P.sram_rows(last, o, ch, rmax), p['index'])[0]
     sram[:len(img)] = bytes(img)
-    return v['values'][-1], out + [zlib.crc32(sram)]
+    return v['values'][-1], out + [zlib.crc32(sram), zlib.crc32(windows_of(win, last, o, p['scene']))]
 
 
 def main():
@@ -169,7 +156,7 @@ def main():
     tiles = D.read_tile_file(P.TILE_FILE % (panel['name'], data['style']['default_variant']))
     pool, font = P.tile_pool(data, panel, tiles, P.PAGES)
     first, nregs = P.regs_window()
-    win_words = max(a + (len(r) + W - 1) // W for p in progs for s, a, r in p['secs'] if s.startswith('winctrl'))
+    win_words = max(P.G.WINDOW_BASE + P.G.WINDOW_WORDS * (D.HANDLE_WINDOW + 1), max(a + (len(r) + W - 1) // W for p in progs for s, a, r in p['secs'] if s.startswith('winctrl')))
     rows, vals, edits, places, walks, sels, comps = [], [], [], [], [], [], []
     for pi, p in enumerate(progs):
         page, o = pi // len(D.ORIENTS), D.ORIENTS[pi % len(D.ORIENTS)]
@@ -189,6 +176,10 @@ def main():
                 lut[addr * 3:addr * 3 + len(raw)] = bytes(raw)
             else:
                 regs[addr - first:addr - first + len(raw)] = bytes(raw)
+        # the program's own sections hold every window of the scene
+        assert all(a == b or k == (P.G.WINDOW_BASE + P.G.WINDOW_WORDS * (P.PILL_WINDOW + 1)) * W - 1
+                for k, (a, b) in enumerate(zip(win, windows_of(win, p['scene'], o, p['scene'])))), (page, o)
+        win = windows_of(win, p['scene'], o, p['scene'])
         rows.append('\t{%du, %du, 0x%08Xu, 0x%08Xu, 0x%08Xu, 0x%08Xu},' % (
             page, pi % len(D.ORIENTS), zlib.crc32(sram), zlib.crc32(win), zlib.crc32(lut), zlib.crc32(regs)))
         places.append('\t{%s},' % ', '.join('{%du, %du}' % hv for hv in p['places']))
@@ -197,8 +188,8 @@ def main():
             if e['row'] == p['sel_built']:
                 continue
             val, crcs = select_crcs(data, panel, p, o, P.PAGES[page], base, win, e)
-            sels.append('\t{%du, %du, %du, %du, 0x%08Xu, 0x%08Xu, 0x%08Xu},' % (
-                pi, e['row'], p['sel_built'], val, crcs[0], crcs[1], crcs[2]))
+            sels.append('\t{%du, %du, %du, %du, 0x%08Xu, 0x%08Xu, 0x%08Xu, 0x%08Xu},' % (
+                (pi, e['row'], p['sel_built'], val) + tuple(crcs)))
         scene = p['scene']
         for v in p['values']:
             for x in (v['values'][-1], v['values'][0], v['values'][v['default']]):
@@ -206,10 +197,11 @@ def main():
                 img = P.sram_image(P.sram_rows(scene, o, p['mode'][1], data['limits']['max_row_height']),
                                    p['index'])[0]
                 sram[:len(img)] = bytes(img)
-                vals.append('\t{%du, %du, %du, 0x%08Xu},' % (pi, v['row'], x, zlib.crc32(sram)))
+                vals.append('\t{%du, %du, %du, 0x%08Xu, 0x%08Xu},' % (
+                    pi, v['row'], x, zlib.crc32(sram), zlib.crc32(windows_of(win, scene, o, p['scene']))))
         for v in p['values']:
-            e = next((x for x in p['edits'] if x['row'] == v['row'] and x['cells']), None)
-            crcs = walk_crcs(data, p, o, base, pool, font[(P.PAGES[page], o % 180)][2], v, e)
+            e = next((x for x in p['edits'] if x['row'] == v['row']), None)
+            crcs = walk_crcs(data, p, o, base, win, pool, font[(P.PAGES[page], o % 180)][2], v, e)
             walks.append('\t{%du, %du, %du, %du, %du, %du, 0x%08Xu, 0x%08Xu},' % (
                 pi, v['row'], v['lo'], v['step'], len(v['values']), v['default'], crcs[0], crcs[1]))
         for e in p['edits']:
@@ -224,13 +216,13 @@ def main():
            '#define EXP_SRAM_BYTES %du' % (P.G.SRAM_WORDS * W), '#define EXP_WIN_BYTES %du' % (win_words * W),
            '#define EXP_LUT_BYTES %du' % LUT_BYTES,
            'static const struct exp_prog { uint8_t page, orient; uint32_t sram, win, lut, regs; } exp_prog[] = {']
-    out += rows + ['};', 'static const struct exp_val { uint8_t prog, row, value; uint32_t sram; } exp_val[] = {']
+    out += rows + ['};', 'static const struct exp_val { uint8_t prog, row, value; uint32_t sram, win; } exp_val[] = {']
     out += vals + ['};', 'static const struct exp_edit { uint8_t prog, row, value; uint32_t sram_on, win_on, sram_val, '
-                       'sram_off, win_off; } exp_edit[] = {']
+                       'win_val, sram_off, win_off; } exp_edit[] = {']
     out += edits + ['};', 'static const uint16_t exp_place[][%d][2] = {' % len(D.PLACES)]
     out += places + ['};', 'static const struct exp_walk { uint8_t prog, row, first, step, count, menu; uint32_t list, '
                      'edit; } exp_walk[] = {']
-    out += walks + ['};', 'static const struct exp_sel { uint8_t prog, row, built, value; uint32_t sram, win, sram_val; '
+    out += walks + ['};', 'static const struct exp_sel { uint8_t prog, row, built, value; uint32_t sram, win, sram_val, win_val; '
                      '} exp_sel[] = {']
     out += sels + ['};', 'static const struct exp_comp { uint8_t prog, row; uint32_t sram, win; } exp_comp[] = {']
     out += comps + ['};', '']

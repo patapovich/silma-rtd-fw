@@ -193,12 +193,28 @@ void osd_cells_write(uint16_t map_word, const uint8_t XDATA *cells, uint8_t n);
  * @value: the value in the item's unit, on its step grid (spec/menu/values.tsv)
  *
  * Writes through osd_cells_write() only the map cells whose words differ between the value shown
- * and @value (the cells of tools/osd_design.py value_change()); no tile upload. Uses the upload
+ * and @value (the digit cells of tools/osd_design.py value_change()); no tile upload. The slider's
+ * fill end moves there in the next osd_page_bars() calls. Uses the upload
  * buffers: call it only after osd_page_place(), never during the upload steps.
  * Return: E_OK, E_ORDER while a page program still plays, or E_ARG for a row without a value table
  * entry or a value off the grid.
  */
 uint8_t osd_page_value(uint8_t row, uint8_t value);
+
+/**
+ * osd_page_bars() - move the slider fill ends of the opened page towards their values
+ * @n: ease steps (the owner: one per OSD_PG_GLIDE_MS since the last call), OSD_PAGE_BARS_JUMP =
+ *     all the way, 0 = only ask
+ *
+ * osd_page_value() shows the number at once and leaves the fill end (and the value-edit handle)
+ * where it is; the owner calls this after each display enable stop while the page is shown, and
+ * with OSD_PAGE_BARS_JUMP while it is hidden. Window words and at most two map cells per bar, so
+ * the frame after the write shows one whole step. Nothing while a page program plays (its end
+ * draws the bars at their values).
+ * Return: nonzero while a fill end is not at its value.
+ */
+uint8_t osd_page_bars(uint8_t n);
+#define OSD_PAGE_BARS_JUMP 0xFFu /* = OSD_BARS_JUMP of ip/osd/osd_bar.h */
 
 /**
  * osd_page_digits() - show the digit codes of a live row of the opened page (info refresh)
@@ -218,8 +234,8 @@ uint8_t osd_page_digits(uint8_t row, const uint8_t XDATA *codes);
 /**
  * osd_page_edit() - put a range item of the opened page into value-edit state or back
  * @row: menu row number of the item (as osd_page_value)
- * @on: true = value-edit state (label colours, pill, the edit hint line of the key set, the round
- *      thumb of the row's slider, written once the state change has played), false =
+ * @on: true = value-edit state (label colours, pill, the edit hint line of the key set, the
+ *      handle of the row's slider, written once the state change has played), false =
  *      the list page again
  * Starts the generated section list of the state change (tile uploads into the hint glyph slots,
  * map words, windows); then call osd_page_step() until it returns true, no osd_page_place().

@@ -197,12 +197,10 @@ void pnl_bl_off(void)
 	pnl.bl_lit = false;
 }
 
-#if SILMA_BL_PWM
 bool svc_panel_bl_lit(void)
 {
 	return pnl.bl_lit;
 }
-#endif
 
 /* ================================================================ step machine helpers */
 

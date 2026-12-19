@@ -522,6 +522,12 @@ void osd_font_turn(uint8_t back)
 	rec(back ? "osd_font_back" : __func__, back, 0);
 }
 
+/* svc_panel.c is not in these tests: lit, unless a test has its own (test_svc_osd.c) */
+__attribute__((weak)) bool svc_panel_bl_lit(void)
+{
+	return true;
+}
+
 uint8_t osd_font_turn_busy(void)
 {
 	return (uint8_t)rec(__func__, 0, 0);
@@ -555,6 +561,11 @@ uint8_t osd_page_move(uint8_t preset)
 uint8_t osd_page_value(uint8_t row, uint8_t value)
 {
 	return (uint8_t)rec(__func__, row, value);
+}
+
+uint8_t osd_page_bars(uint8_t n)
+{
+	return (uint8_t)rec(__func__, n, 0);
 }
 
 uint8_t osd_page_digits(uint8_t row, const uint8_t XDATA *codes)

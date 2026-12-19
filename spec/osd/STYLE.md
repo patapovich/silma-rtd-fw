@@ -25,18 +25,20 @@ Text size is an angle at the eye, not a pixel count (INTERFACES.md L13).
 - Text em (font pixel size) = cap / 0.7275 (Inter: cap 1490 of 2048 units, `font_inter_metrics.tsv`).
 - The cell height caps the text: the first cell mode that reaches the minimum wins, so a panel can stay below the
   target. Achieved capital height (board key set, `mockups/budget.tsv`): bench 9.7" 2048 x 1536 16.8 arc minutes
-  (em 33; the cell 24 x 36 allows em 35 = 17.8, the OSD memory takes it back, see below; target 20), 7" 800 x 480
+  (em 33; the cell 24 x 36 allows em 35 = 17.8, the panel's `em_max` holds it at 33, see below; target 20), 7" 800 x 480
   18.5, 10.1" 1280 x 800 20.4, 13.3" 1920 x 1080 20.0, 27" 2560 x 1440 20.2, 10.1" 1200 x 1920 20.1, 31.5" 3840 x
   2160 20.0. The host test prints this per profile and orientation.
 - On a dense panel the memory sets the text size, not the density: the text shrinks one em step while the largest
   page (with its hint line) does not fit (section "Memory"), so the size depends on the key set's hint line and on
-  the rows of the largest page. Bench 2048 x 1536 (menu UX review 2026-12-16, H4):
-  rocker3 / buttons3 em 33, rocker5 / buttons5 em 34, buttons6 em 35 (with its short hint). A row added to the
-  picture page costs the bench text size before it costs the build.
+  the rows of the largest page.
+- `panel_profiles.tsv em_max` holds a panel's text at a size of its own (0 = none). Bench 2048 x 1536: 33 with every
+  key set (osd3 p6c 2026-12-19). The slider as a window frees enough OSD memory for em 35 in the menu pages,
+  but the live pages reach em 34 at most: the two sets would share no text tile and need 3.1 KB more than the tile
+  pool banks hold. A larger size for every page is a decision of its own (flash room first).
 
 ## Rounding
 
-Every length derived from em (padding, gaps, pitch, pill, margin, track thickness, slider fill steps) is rounded
+Every length derived from em (padding, gaps, pitch, pill, margin, track thickness, slider handle) is rounded
 half up to whole pixels: `floor(x + 0.5)` (`osd_design.rnd`). One rule everywhere; the generator and any second
 implementation give the same layout.
 
@@ -77,7 +79,7 @@ board's profile and fails when it is missing. The tile file header records the F
 - only the SHOWN page's tiles are loaded. A page change (and an orientation change) turns the OSD off, loads
   the next page's map and tiles, and turns it on again: no tearing, no double buffer (the bench page uses about 10000
   of 10240 words; two pages do not fit). The largest page bounds the memory.
-- A page holds the tiles of every value its items can show (enum choices, digits, all slider tiles) and tile slots
+- A page holds the tiles of every value its items can show (enum choices, digits, the five slider tiles) and tile slots
   for the longer of its two hint lines (list / edit); the shown hint's tiles are loaded, the other hint is loaded
   into the same slots when the menu state changes (the hint row shows clear blanks while its tiles load).
 - Headroom (`style.tsv sram_headroom_words` 216 = 3 tiles of 24 x 36, 2.1 %): every page of the worst key
@@ -85,9 +87,7 @@ board's profile and fails when it is missing. The tile file header records the F
   build error while there is still a margin, not at the last word. Build error when the largest page's tiles + map
   exceed 10240 - 216 words or 256 tiles (2-bit index range). Over the memory, the text first shrinks one pixel at a
   time towards the readable minimum, then the page tries its short forms (`menu.tsv label_short`, short hint); over
-  the viewer, the short forms come first. Tight case: the bench with key set rocker5 (longest hint line), at em 34
-  (one pixel under the density target) about 10011 words, 229 free; the host test prints the worst case of every
-  profile.
+  the viewer, the short forms come first. The host test prints the worst case of every profile.
 - Open (menu UX review 2026-12-16, H6): this check counts glyph slots and map words only. The stream generator
   (tools/gen_osd_page.py) also needs the value-edit glyph slots of its edit records, room in the bank 2 part of
   the stream and room in the tile pool banks, and refuses on the bench profile three key sets this check accepts
@@ -172,7 +172,7 @@ there are no dim / off mixes over the accent in the palette, so a ramp of that p
   (L1 + 0.05) / (L2 + 0.05)): pill = accent, L 0.153; fill = text, L 0.913. A track LIGHTER than the pill (the
   "translucent white" idea) needs L >= 2 x (0.153 + 0.05) - 0.05 = 0.356 for 2:1 and L <= (0.913 + 0.05) / 3 - 0.05 =
   0.273 for 3:1: both cannot hold. A DARK track holds both: the card colour gives track / pill 3.48:1 and fill /
-  track 16.6:1. So the 16 hashed palette entries suffice (no palette extension, page hash stays v2). The thumb
+  track 16.6:1. So the 16 hashed palette entries suffice (no palette extension, page hash stays v2). The handle
   (text colour) on the pill: 4.77:1. Host test `test_contrast_floors` checks all three and the impossibility.
 
 ### Fallbacks if the bench says no
@@ -188,16 +188,16 @@ there are no dim / off mixes over the accent in the palette, so a ramp of that p
 |---|---|---|---|---|
 | normal | text | dim | track, fill-tint fill | - |
 | selected | text on accent | text on accent | card-colour track, text-colour fill | accent pill (window 5) behind the whole row |
-| editing a value | text | dim | track, fill-tint fill, round text-colour thumb at the fill end | NO pill (rule below); the round thumb; the OTHER rows' labels take the dim colour (map words only); no blinking |
+| editing a value | text | dim | track, fill-tint fill, text-colour handle at the fill end | NO pill (rule below); the handle; the OTHER rows' labels take the dim colour (map words only); no blinking |
 | disabled | off | off | track, off fill | - |
 
 Highlight only in the menu (21:43, osd3 track: "en halua korostusta ollenkaan muualle
 kuin menun puolelle"): the accent pill marks ONLY the cursor row of a menu list (state selected). A value being
 adjusted (the editing state of the full page, the compact card, the quick card) has NO pill and no accent
 colours (no text on accent; the slider fill keeps its normal tint), whether it was opened by a centre press from the
-menu or by a side press with the menu closed. On the full page the round thumb at the fill end is its only marker;
-the compact and quick cards show the adjusted row alone and draw no thumb (a thumb there needs thumb tiles in the
-card: open, osd3 p3). The "editing a value" row of the table above follows it: the edited row
+menu or by a side press with the menu closed. On the full page the handle at the fill end is its only marker;
+the compact and quick cards show the adjusted row alone and draw no handle (osd3 p3). The "editing a value" row
+of the table above follows it: the edited row
 keeps the value and slider colours of the normal state, its label stays text while the other labels dim. The compact
 card shows its row in the normal state with the pill off, so the quick card (state normal) and the compact card of
 Brightness are one picture in one box (BL-185 item 4). [USER; osd3 p3: tools/osd_design.py item_roles / list_scene,
@@ -263,44 +263,44 @@ Every number item (Brightness, Contrast, later volume, sharpness ...) shows a ho
 items (Colour, Input, Orientation, Power saving) keep text values.
 
 - Track: dim (`track`), thickness 0.22 em made even, centred on the middle of the capital letters of the row. Fill:
-  `fill` (the accent's lighter tint, 3:1 on the track) from the left end up to the value. No thumb in the list
+  `fill` (the accent's lighter tint, 3:1 on the track) from the left end up to the value. No handle in the list
   state (the fill end and the number show the value).
-- Edit cue (USER Amendment 7, AUTO osd edit cue 2026-12-14): in value-edit state the edited slider shows a
-  round thumb centred on the fill end (kept inside the track ends), diameter `slider_thumb_em` 0.5 em made even and at
-  least the track + 4 lines (16 px at em 33 on the bench panel), level 3 of the slider ramp = text colour; the other
-  rows' labels dim (text -> dim, 16.6:1 -> 7.5:1 on the card). Thumb tiles: every tile the thumb covers over the
-  values of the row (`osd_design.thumb_keys`, a cell at a cell edge splits the thumb into two tiles): 9 on the bench
-  panel (Brightness 20 steps on 10 cells), 13-15 on the 7-8 cell tracks. They are in flash (list scene `alt_keys`),
-  uploaded on entering the state into the glyph slots the list hint line frees, then into slots after the list page's
-  glyphs within the memory headroom (`page_tiles` counts both states alike; headroom holds on every profile x key
-  set). In value-edit state fill and thumb move in 1/2-cell steps (`slider_thumb_sub` 2, silma-osdnum
-  2026-12-16): every thumb position has its own tiles, and the 1/4-cell grid of a 1 % item needs 19 tiles more than
-  the pool banks hold; the number beside it shows every value. The edited row's value cells come from the edit
-  record's thumb table (stream EDIT_FIELDS `data`: per thumb position the cells the thumb covers): the player writes
-  the cells that differ after the `on` list played and before the `off` list plays, and a value change in the state
-  writes only the changed cells of those (the thumb moves = map words, no tile upload).
+- The fill is a WINDOW over the characters (README.md "Windows over the characters"; osd3 p6c 2026-12-19), so it ends
+  at any pixel: windows 2 and 8 for the number items of a page in menu order (two at most, build error), between the
+  two round ends of the track, which are tiles. Tiles of a track: left end and right end, each empty or in the fill
+  colour, and an empty middle = 5 per page, whatever the value step.
+- Fill end (`osd_design.bar_px`, the player's rule, integers): nothing at the least value, the whole track at the
+  greatest, every value between them on the straight part: round end + round half up of (value - min) / (max - min) x
+  (track - 2 round ends). So each 1 % step moves it, also next to an end (2-3 px on the bench panel's 240 px track).
+- Edit cue (USER Amendment 7, AUTO osd edit cue 2026-12-14): in value-edit state the edited slider has a
+  handle centred on the fill end (kept inside the track ends): an upright bar, window 9, above the fill
+  (`slider_handle_w_em` 0.18 x `slider_handle_h_em` 0.67 em made even, at least the track + 4 lines high; 6 x 22 px at
+  em 33), level 3 of the slider ramp = text colour; the other rows' labels dim (text -> dim, 16.6:1 -> 7.5:1 on the
+  card). It moves with the fill, pixel by pixel. Before p6c it was a round thumb of tiles in half-cell steps; a
+  window other than 0 and 5 has no rounded corners, so a round one cannot move by single pixels. [osd3 p6c]
+- Glide: a new value shows its number at once; the fill end (and the handle) goes there in short eased steps, one at
+  every display frame edge: each step a third of the way left, at least a pixel (`slider_glide_div` 3), as many steps
+  as 16 ms parts of the time passed (`slider_glide_ms`), so it takes the same time at 30 and 60 Hz: 80 % of the way in
+  about 60 ms, a 1 % step in two or three frames, the whole track settled in about 200 ms. A new value on the way
+  turns the glide. Steps fall on the frames of the brightness ramp, so bar and backlight move together. Hidden, in a
+  page that fades in, or with the backlight off, the fill end is at its value at once. [osd3 p6c; README.md "Slider glide"]
 - Round ends: radius = thickness / 2 with the corner rule of the windows (`corner_cut`), so the track ends look like
   small copies of the card corners.
-- Fill steps: 1/4 cell (`slider_sub` 4): 3 px in 12 x 18 cells, 6 px in 24 x 36. Tiles: left end, middle and
-  right end, each with 0-4 filled quarters = 15 tiles per page, loaded with the page. Finer steps cost 3 tiles per
-  step. The track has at least `slider_fill_min` 20 fill steps (silma-osdnum 2026-12-16), whatever the value
-  step: a 1 % item (Brightness, 100 steps) shares a fill step among neighbouring values and its number shows the
-  value (a track of a fill step per value step was 25 cells, wider than the card; the in-row track is at least
-  7 em). Fill position = round half up of (value - min) / (max - min) x cells x 4, in integers
-  (`osd_design.fill_pos`, the player's rule).
+- The in-row track is at least `slider_cells_min` 5 cells and 7 em long; its length does not depend on the value step.
 - Number: right-aligned at the card's right text edge, in its fixed digit cells + unit, as exact value.
 - Drawn at run time (silma-osdnum 2026-12-16): the stream holds no cells per value. A number item's record holds the
-  SRAM word of each track and digit cell and its glyph words (digit 0-9, blank, the slider tile of each position x
-  fill); the player composes a value's cells from them (ip/osd osd_value_cells; the generator proves the rule on every
-  value of every orientation against the page image, `gen_osd_page.compose_cells`).
+  SRAM word of each track and digit cell, its glyph words (digit 0-9, blank, the five slider tiles) and its bar
+  record (window, axis, track box, colours); the player composes a value's cells (ip/osd osd_value_cells) and its
+  windows (ip/osd/osd_bar.c) from them. The generator proves both rules on every value of every orientation against
+  the page image and the scene's windows (`gen_osd_page.compose_cells`, `bar_words`).
 - Layout: label left, slider in the middle, number right, in one row when the card can be that wide on the viewer
   (label + 0.75 em + track + 0.75 em + number); else the slider takes its own row under the label, as wide as the
   card text area. `osd_design.list_scene` decides per page from the available width (viewer minus margins).
 - Selected row: the slider's track takes the card colour and the fill the text colour on the accent pill (text on
-  accent 4.8:1, card on accent 3.5:1). An edited row has no pill: track and fill as in the normal state, the thumb in
+  accent 4.8:1, card on accent 3.5:1). An edited row has no pill: track and fill as in the normal state, the handle in
   the text colour ("Highlight only in the menu").
-- Value change: rewrites only the slider cells and the digit cells of that row that change (map words, no tile
-  upload; 50 -> 51 is one or two cells); `osd_design.value_change(scene, label, value)` lists them (row, cell index,
+- Value change: rewrites only the digit cells of that row that change, the bar window, and a round end when it fills
+  or empties (no tile upload); `osd_design.value_change(scene, label, value)` lists them (row, cell index,
   new cell) for the driver generator, and the host test proves that writing them gives the page of a fresh layout at
   the new value (every value, up and down). A value outside min..max is a build error (the menu clamps first; an
   empty range min == max too). A key repeat (125 ms, `../keys/timing.tsv`) rewrites at most cells + digits words.

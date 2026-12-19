@@ -103,6 +103,12 @@ static struct {
 	 * every display frame edge this service sees; TMR_OSD_FADE runs all that time
 	 */
 	uint8_t ramp;
+	/*
+	 * GLIDE_*: a slider's fill end moves to a new value (spec/osd/README.md "Slider glide"), at
+	 * every display frame edge this service sees, like the ramp
+	 */
+	uint8_t glide;
+	uint16_t glt; /* k_now16() at its last step, or at its start */
 } XDATA osd_svc;
 
 /*
@@ -261,11 +267,13 @@ static void fade_finish(void)
 	 */
 	if (osd_svc.xon != XF_NONE || osd_svc.pgx == OSD_PGX_OUT)
 		k_post(SVC_OSD, EV_OSD_STEP);
-	/* a cursor move or a brightness ramp looks for its edge from now (the fade had the timer)
+	/*
+	 * a cursor move, a brightness ramp or a slider glide looks for its edge from now (the fade
+	 * had the timer)
 	 */
 	if (osd_svc.mv == OSD_MV_EDGE)
 		osd_svc.mt0 = k_now16();
-	if (osd_svc.mv == OSD_MV_EDGE || osd_svc.ramp != 0u)
+	if (osd_svc.mv == OSD_MV_EDGE || (osd_svc.ramp | osd_svc.glide) != 0u)
 		fade_seek();
 }
 
@@ -444,8 +452,8 @@ static void move_put(void)
 	osd_page_select_put();
 	osd_svc.mv = OSD_MV_NONE;
 	k_post(SVC_OSD, EV_OSD_STEP);
-	if (osd_svc.ramp != 0u && osd_svc.fade == OSD_FADE_NONE)
-		fade_seek(); /* the ramp goes on: the move had the timer */
+	if ((osd_svc.ramp | osd_svc.glide) != 0u && osd_svc.fade == OSD_FADE_NONE)
+		fade_seek(); /* the ramp or the glide goes on: the move had the timer */
 }
 
 /*
@@ -474,23 +482,62 @@ static void ramp_frame(void)
 		k_post(SVC_OSD, EV_OSD_RAMP);
 }
 
+/* osd_svc.glide */
+#define GLIDE_NONE  0u
+#define GLIDE_FIRST 1u /* looks for its first edge: one step there, the time counts from it */
+#define GLIDE_RUN   2u
+
+/* the ease steps of @ms, rounded: the glide keeps its length at every frame rate */
+#define OSD_GLIDE_STEPS(ms) ((uint8_t)(((ms) + OSD_PG_GLIDE_MS / OSD_ROUND_HALF) / OSD_PG_GLIDE_MS))
+
 /*
- * EV_OSD_FADE with no fade and no cursor move, a brightness ramp running: one bounded wait for the
- * display enable stop, then the ramp's step. Its steps follow the time, not the frame count, so one
- * without an edge (no display frames, a missed edge) is right too and the ramp keeps its length.
+ * the slider glide (spec/osd/README.md "Slider glide") right after a display enable stop (@edge),
+ * or in a window without one: the fill ends take one step at the first edge, then the steps of the
+ * time since the last edge, one at least, all in the vertical blank. Nobody sees a glide while the
+ * overlay or the backlight is off, and without display frames it would not move: all the way at
+ * once.
+ */
+static void glide_frame(uint8_t edge)
+{
+	uint16_t ms = (uint16_t)(k_now16() - osd_svc.glt);
+	uint8_t n = OSD_PAGE_BARS_JUMP;
+
+	if (osd_svc.glide == GLIDE_NONE)
+		return;
+	if (osd_svc.vis && ms < OSD_FADE_SEEK_MAX_MS && svc_panel_bl_lit()) {
+		if (edge == 0u)
+			return; /* the next window */
+		n = OSD_GLIDE_STEPS(ms);
+		if (n == 0u || osd_svc.glide == GLIDE_FIRST)
+			n = 1u;
+	}
+	osd_svc.glt += ms;
+	osd_svc.glide = osd_page_bars(n) != 0u ? GLIDE_RUN : GLIDE_NONE;
+}
+
+/*
+ * EV_OSD_FADE with no fade and no cursor move, a brightness ramp or a slider glide running: one
+ * bounded wait for the display enable stop, then the glide's step now and the ramp's in the next
+ * pass. Their steps follow the time, not the frame count, so a ramp step without an edge (no
+ * display frames, a missed edge) is right too and both keep their length.
  * The backlight off: no wait (the display side may be powered down), svc_bl_frame() ends the ramp.
- * The timer runs on; after the last step its event finds no ramp.
+ * The timer runs on; after the last step its event finds nothing to do.
  */
 static void ramp_tick(void)
 {
-	if (osd_svc.ramp == 0u)
+	uint8_t edge = 0u;
+
+	if ((osd_svc.ramp | osd_svc.glide) == 0u)
 		return;
 	if (svc_panel_bl_lit() && scaler_den_stop_wait(OSD_FADE_EDGE_WAIT_MS)) {
 		osd_svc.fte = k_now16();
-		edge_timer(1u); /* the next frame's edge */
-	} else {
-		fade_seek();
+		edge = 1u;
 	}
+	glide_frame(edge);
+	if (edge != 0u)
+		edge_timer(1u); /* the next frame's edge */
+	else
+		fade_seek();
 	ramp_frame();
 }
 
@@ -509,6 +556,29 @@ static void ramp_run(void)
 	osd_svc.fper = frame_t(); /* also when a cursor move has the timer: ramp_tick() needs it */
 	if (osd_svc.fade == OSD_FADE_NONE && osd_svc.mv != OSD_MV_EDGE)
 		edge_first();
+}
+
+/*
+ * a range item took a new value (its number shows it): its fill end glides there from the next
+ * frame edge on, or stands there at once while the overlay is off and while it fades in (no key
+ * did that: a key press ends a fade; the menu draws the values of a page it just opened). A glide
+ * that runs goes on to the new value; a fade, a cursor move or a ramp has the timer already.
+ */
+static void glide_go(void)
+{
+	if (!osd_svc.vis || osd_svc.fade == OSD_FADE_IN) {
+		(void)osd_page_bars(OSD_PAGE_BARS_JUMP);
+		osd_svc.glide = GLIDE_NONE;
+		return;
+	}
+	if (osd_svc.glide != GLIDE_NONE || osd_page_bars(0u) == 0u)
+		return;
+	osd_svc.glide = GLIDE_FIRST;
+	osd_svc.glt = k_now16();
+	if (osd_svc.ramp != 0u || osd_svc.fade != OSD_FADE_NONE || osd_svc.mv == OSD_MV_EDGE)
+		return;
+	osd_svc.fper = frame_t();
+	edge_first();
 }
 
 /* EV_OSD_FADE: a bounded busy wait for a frame edge, searched for or predicted */
@@ -545,6 +615,10 @@ static void fade_tick(void)
 		return;
 	}
 	osd_svc.fte = k_now16();
+	/*
+	 * no glide step here: the wait, the level and the bars do not fit one handler call. A
+	 * fade-in has none (glide_go), under a fade-out it stands still and ends once hidden
+	 */
 	fade_frame();
 	ramp_frame();
 }
@@ -573,6 +647,7 @@ static void quick_show(void)
 	uint8_t v = (uint8_t)(OSD_PG_QUICK_FIRST + osd_svc.qv * OSD_PG_QUICK_STEP);
 
 	osd_svc.err = osd_page_value(OSD_PG_QUICK_ROW, v);
+	glide_go();
 	appear();
 	k_timer_start(TMR_OSD, KEY_QUICK_HIDE_MS);
 }
@@ -793,9 +868,10 @@ static void turn_start(uint8_t tb)
 /* the page program of the orientation; its upload runs in steps (EV_OSD_STEP) */
 static void build(void)
 {
-	osd_svc.compact = false;  /* a new page opens in its list state */
-	osd_svc.mv = OSD_MV_NONE; /* osd_page_open() drops a cursor move made ready */
-	osd_svc.tb = OSD_TB_NONE; /* a turn cycle cut short by a failed turn ends here */
+	osd_svc.compact = false;    /* a new page opens in its list state */
+	osd_svc.mv = OSD_MV_NONE;   /* osd_page_open() drops a cursor move made ready */
+	osd_svc.tb = OSD_TB_NONE;   /* a turn cycle cut short by a failed turn ends here */
+	osd_svc.glide = GLIDE_NONE; /* the new page opens with its fill ends at their values */
 	svc_osd_live_reset();
 	osd_svc.lp = OSD_LP_IDLE;
 	osd_setup();
@@ -944,6 +1020,7 @@ void svc_osd_run(uint8_t ev) BANKED
 		osd_svc.mv = OSD_MV_NONE;
 		osd_svc.pgx = OSD_PGX_NONE;
 		osd_svc.ramp = 0u;
+		osd_svc.glide = GLIDE_NONE;
 	} else if (ev == EV_OSD_FADE) {
 		fade_tick();
 	} else if (ev == EV_OSD_RAMP) {
@@ -1209,6 +1286,8 @@ static uint8_t value_set(uint8_t row, uint8_t value)
 		osd_svc.err = E_ORDER;
 	else
 		osd_svc.err = osd_page_value(row, value);
+	if (osd_svc.err == E_OK)
+		glide_go();
 	return osd_svc.err;
 }
 
@@ -1353,7 +1432,12 @@ void svc_osd_blend(bool on) BANKED
 	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
 	osd_svc.blend = on;
 	(void)svc_set_put(SV_OSD_BLEND, on ? 1u : 0u, SV_SRC_KEY);
-	if (osd_svc.phase != OSD_PH_COLD && osd_svc.phase != OSD_PH_FONT)
+	/*
+	 * not while the hardware turns the font library: osd_blend() writes window words through
+	 * the data port; the page's fade-in ends with the new blend
+	 */
+	if (osd_svc.phase != OSD_PH_COLD && osd_svc.phase != OSD_PH_FONT &&
+	    osd_svc.phase != OSD_PH_TURN)
 		blend();
 }
 
@@ -1428,10 +1512,12 @@ void svc_osd_bright(uint8_t v) BANKED
 	uint8_t i = (uint8_t)((uint8_t)(k + (OSD_PG_QUICK_STEP >> 1u)) / OSD_PG_QUICK_STEP);
 
 	osd_svc.qv = i < OSD_PG_QUICK_COUNT ? i : (uint8_t)(OSD_PG_QUICK_COUNT - 1u);
-	if (osd_svc.quick && osd_svc.phase == OSD_PH_READY)
+	if (osd_svc.quick && osd_svc.phase == OSD_PH_READY) {
 		osd_svc.err =
 			osd_page_value(OSD_PG_QUICK_ROW, (uint8_t)(OSD_PG_QUICK_FIRST +
 								   osd_svc.qv * OSD_PG_QUICK_STEP));
+		glide_go(); /* the number shows the new value: the fill end goes there too */
+	}
 }
 
 void svc_osd_card(bool on, bool dly) BANKED

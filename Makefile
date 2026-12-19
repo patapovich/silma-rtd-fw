@@ -965,7 +965,7 @@ $(HT)/osd_player_expect.h: tests/host/gen_osd_player_expect.py tools/gen_osd_pag
 	@mkdir -p $(HT)
 	$(PYTHON) tests/host/gen_osd_player_expect.py $@
 $(HT)/test_osd_player: tests/host/test_osd_player.c $(HT)/osd_player_expect.h ip/osd/osd.c ip/osd/osd.h \
-		ip/osd/osd_tiles.c ip/osd/osd_tiles.h ip/osd/osd_tile_read.c ip/osd/osd_pool.c ip/osd/osd_pool_read.c ip/osd/osd_pool4.c ip/osd/osd_pool4_read.c ip/osd/osd_tables.h hal/reg.h $(HTHDRS)
+		ip/osd/osd_tiles.c ip/osd/osd_tiles.h ip/osd/osd_tile_read.c ip/osd/osd_bar.c ip/osd/osd_bar.h ip/osd/osd_port.h ip/osd/osd_pool.c ip/osd/osd_pool_read.c ip/osd/osd_pool4.c ip/osd/osd_pool4_read.c ip/osd/osd_tables.h hal/reg.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -I$(HT) -o $@ tests/host/test_osd_player.c
 

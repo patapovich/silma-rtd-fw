@@ -32,11 +32,11 @@
 #define OSD_PG_PAGE_DETAILS 3u
 #define OSD_PG_PAGE_SIGNAL  4u
 #define OSD_PG_PAGE_SYSTEM  5u
-#define OSD_PG_DIR_BYTES    84u
+#define OSD_PG_DIR_BYTES    92u
 #define OSD_PG_DIR_HEAD     20u
 #define OSD_PG_SEC_BYTES    8u
-#define OSD_PG_SEC_MAX      8u  /* most sections of one program */
-#define OSD_PG_LIST_MAX     23u /* most sections of one section list */
+#define OSD_PG_SEC_MAX      9u  /* most sections of one program */
+#define OSD_PG_LIST_MAX     20u /* most sections of one section list */
 /* section entry byte offsets [gen_osd_page.py SEC_FIELDS] */
 #define OSD_PG_SEC_AT_SINK 0u
 #define OSD_PG_SEC_AT_BANK 1u
@@ -104,14 +104,14 @@
  * item (menu row number, first value, step, value count, cell count, index of the menu value,
  * offset of the cells' SRAM words, data offset, track cells, max - min, data offset of the row's
  * other look: 0 = none; the player draws with it while the select table shows the row's
- * selection other than built). Track cells 0: an index
+ * selection other than built; offset of its bar record). Track cells 0: an index
  * record, data = the cells of every value. Else a drawn record (a number item): its words are the
  * track cells, then the digit cells; data = its glyph words: OSD_PG_GLYPH_DIGITS digit codes
- * (0-9, OSD_PG_GLYPH_BLANK), then the track cell of each position (OSD_PG_SLIDER_L .. _S) at
- * 0..OSD_PG_SLIDER_SUB filled sub-steps; the player composes a value's cells
+ * (0-9, OSD_PG_GLYPH_BLANK), then the track cells OSD_PG_GLYPH_*: the left end empty and with its
+ * round end filled, the middle, the right end empty and filled; the player composes a value's cells
  * [value_table, compose_cells]
  */
-#define OSD_PG_VALUE_REC 14u
+#define OSD_PG_VALUE_REC 16u
 /* value record byte offsets [gen_osd_page.py VALUE_FIELDS] */
 #define OSD_PG_VAL_AT_ROW     0u
 #define OSD_PG_VAL_AT_FIRST   1u
@@ -124,45 +124,76 @@
 #define OSD_PG_VAL_AT_TRACK   10u
 #define OSD_PG_VAL_AT_SPAN    11u
 #define OSD_PG_VAL_AT_ALT     12u
+#define OSD_PG_VAL_AT_BAR     14u
 #define OSD_PG_VAL_WORD_BYTES 2u    /* an SRAM word address of the words block, high byte first */
 #define OSD_PG_VAL_MENU       0xFFu /* shown value = the menu value; above every value index */
 #define OSD_PG_VALUE_ROWS     5u    /* most range items (+ hidden rows) of one page */
 /* value index of a hidden row's record (gen_osd_page.py HIDE_ROWS) [hide_rows] */
 #define OSD_PG_ROW_OFF      0u  /* every cell of the row a clear blank (short card) */
 #define OSD_PG_ROW_ON       1u  /* the row as built */
-#define OSD_PG_VALUE_CELLS  14u /* most cells of one value change */
+#define OSD_PG_VALUE_CELLS  13u /* most cells of one value change */
 #define OSD_PG_GLYPH_DIGITS 11u
-#define OSD_PG_GLYPH_WORDS  31u /* glyph words of a drawn record */
+#define OSD_PG_GLYPH_WORDS  16u /* glyph words of a drawn record */
 #define OSD_PG_GLYPH_BLANK  10u
-#define OSD_PG_SLIDER_SUB   4u /* fill sub-steps per track cell [spec/osd/style.tsv] */
-#define OSD_PG_SLIDER_L     0u
-#define OSD_PG_SLIDER_M     1u
-#define OSD_PG_SLIDER_R     2u
-#define OSD_PG_SLIDER_S     3u
+#define OSD_PG_GLYPH_L0     11u
+#define OSD_PG_GLYPH_L1     12u
+#define OSD_PG_GLYPH_M0     13u
+#define OSD_PG_GLYPH_R0     14u
+#define OSD_PG_GLYPH_R1     15u
 /*
- * value-edit cells of a drawn record (edit record cells): OSD_PG_THUMB_HEAD bytes (thumb cells T,
- * fill steps per track cell G), then per fill position 0..track x G the first track cell of the T
- * cells and their T cell words [thumb_table]
+ * bar record of a drawn record: the fill of its track between the round ends is window
+ * OSD_PG_BAR_AT_WIN over the characters, one pixel fine, and the value-edit handle window
+ * OSD_PG_BAR_HANDLE. Axis: the fill end moves along y (OSD_PG_BAR_VERTICAL), towards smaller
+ * coordinates (OSD_PG_BAR_DOWN). cap = pixels of a round end, half = half the handle's width, base
+ * = the window coordinate of track pixel 0, width = the track's pixels, c0 / c1 and h0 / h1 = first
+ * and end coordinate of bar and handle across the track, then the bar's colour in the two looks of
+ * the row (data, alt) and the handle's. The drawn records are the first value records of a page
+ * [bar_record, bar_words]
  */
-#define OSD_PG_THUMB_HEAD  2u
-#define OSD_PG_THUMB_AT_T  0u
-#define OSD_PG_THUMB_AT_G  1u
-#define OSD_PG_THUMB_CELLS 2u /* most thumb cells of one position */
+#define OSD_PG_BARS         2u /* most drawn records of one page */
+#define OSD_PG_BAR_HANDLE   9u
+#define OSD_PG_BAR_REC      19u
+#define OSD_PG_BAR_VERTICAL 1u
+#define OSD_PG_BAR_DOWN     2u
+/* bar record byte offsets [gen_osd_page.py BAR_FIELDS] */
+#define OSD_PG_BAR_AT_WIN    0u
+#define OSD_PG_BAR_AT_AXIS   1u
+#define OSD_PG_BAR_AT_CAP    2u
+#define OSD_PG_BAR_AT_HALF   3u
+#define OSD_PG_BAR_AT_BASE   4u
+#define OSD_PG_BAR_AT_WIDTH  6u
+#define OSD_PG_BAR_AT_C0     8u
+#define OSD_PG_BAR_AT_C1     10u
+#define OSD_PG_BAR_AT_H0     12u
+#define OSD_PG_BAR_AT_H1     14u
+#define OSD_PG_BAR_AT_COL    16u
+#define OSD_PG_BAR_AT_ALTCOL 17u
+#define OSD_PG_BAR_AT_HCOL   18u
+/* an ease step of a moving fill end: 1 / this of the way left [spec/osd/style.tsv] */
+#define OSD_PG_GLIDE_DIV 3u
+#define OSD_PG_GLIDE_MS  16u /* ms per ease step [spec/osd/style.tsv] */
+/* window-control word of window 0, words per window record [spec/osd/window_fields.tsv] */
+#define OSD_PG_WIN_BASE  0x100u
+#define OSD_PG_WIN_WORDS 4u
+#define OSD_PG_WIN_PILL  5u /* the selected row's pill */
+/* window record: a corner's high bits = x high << XHI_SHIFT | y high; ON* = its last byte */
+#define OSD_PG_WIN_XHI_SHIFT 4u
+#define OSD_PG_WIN_ON        0x01u
+#define OSD_PG_WIN_ON_BLEND  0x81u
 /*
  * edit table at OSD_PG_AT_EDITS (0 = none): a count byte, then OSD_PG_EDIT_REC bytes per range item
  * that can enter value-edit state or hidden row of a two-height card (menu row number, offset of
- * the section list that enters the state, offset of the one that leaves it, cells, place record
+ * the section list that enters the state, offset of the one that leaves it, place record
  * after `on` and after `off`, 0 = unchanged); a section list = a count byte (at most
  * OSD_PG_LIST_MAX) + that many section entries [edit_rows, card_short]
  */
-#define OSD_PG_EDIT_REC 11u
+#define OSD_PG_EDIT_REC 9u
 /* edit record byte offsets [gen_osd_page.py EDIT_FIELDS] */
 #define OSD_PG_EDIT_AT_ROW  0u
 #define OSD_PG_EDIT_AT_ON   1u
 #define OSD_PG_EDIT_AT_OFF  3u
-#define OSD_PG_EDIT_AT_DATA 5u
-#define OSD_PG_EDIT_AT_PON  7u
-#define OSD_PG_EDIT_AT_POFF 9u
+#define OSD_PG_EDIT_AT_PON  5u
+#define OSD_PG_EDIT_AT_POFF 7u
 /*
  * select table at OSD_PG_AT_SELECT (0 = none): OSD_PG_SELECT_HEAD bytes (the menu row the program
  * builds selected, OSD_PG_SELECT_NONE = none; record count), then OSD_PG_SELECT_REC bytes per item
@@ -182,7 +213,7 @@
  * section's data (write option, word address, byte count): the player reads them before the move
  * and writes them after a display enable stop [select_cap, osd3 p4b]
  */
-#define OSD_PG_SELECT_CAP      107u
+#define OSD_PG_SELECT_CAP      113u
 #define OSD_PG_SELECT_CAP_HEAD 4u
 /* select record byte offsets [gen_osd_page.py SELECT_FIELDS] */
 #define OSD_PG_SEL_AT_ROW 0u
@@ -196,11 +227,11 @@
  * map words only [digit_rows]
  */
 #define OSD_PG_DIGIT_REC   7u
-#define OSD_PG_DIGIT_CODES 32u /* most codes of one live row */
+#define OSD_PG_DIGIT_CODES 31u /* most codes of one live row */
 #define OSD_PG_DIGIT_DOT   12u
 #define OSD_PG_DIGIT_STRIP 24u
 #define OSD_PG_DIGIT_ROWS  6u  /* most live rows of one page */
-#define OSD_PG_DIGIT_CELLS 20u /* most digit cells of one live row */
+#define OSD_PG_DIGIT_CELLS 19u /* most digit cells of one live row */
 /* digit record byte offsets [gen_osd_page.py DIGIT_FIELDS] */
 #define OSD_PG_DIG_AT_ROW    0u
 #define OSD_PG_DIG_AT_CELLS  1u
@@ -217,13 +248,13 @@
 #define OSD_PG_STRIP_DETAILS_RESOLUTION_1    26u
 #define OSD_PG_NSTRIP_DETAILS_RESOLUTION_1   0u
 #define OSD_PG_ROW_DETAILS_REFRESH           3u
-#define OSD_PG_SPAN_DETAILS_REFRESH          8u
+#define OSD_PG_SPAN_DETAILS_REFRESH          7u
 #define OSD_PG_SLOTS_DETAILS_REFRESH_0       3u
 #define OSD_PG_STRIP_DETAILS_REFRESH_0       24u
 #define OSD_PG_NSTRIP_DETAILS_REFRESH_0      0u
 #define OSD_PG_SLOTS_DETAILS_REFRESH_1       2u
 #define OSD_PG_STRIP_DETAILS_REFRESH_1       24u
-#define OSD_PG_NSTRIP_DETAILS_REFRESH_1      3u
+#define OSD_PG_NSTRIP_DETAILS_REFRESH_1      2u
 #define OSD_PG_ROW_DETAILS_PIXEL_CLOCK       4u
 #define OSD_PG_SPAN_DETAILS_PIXEL_CLOCK      8u
 #define OSD_PG_SLOTS_DETAILS_PIXEL_CLOCK_0   3u
@@ -249,18 +280,18 @@
 #define OSD_PG_STRIP_DETAILS_H_V_TOTAL_1     25u
 #define OSD_PG_NSTRIP_DETAILS_H_V_TOTAL_1    0u
 #define OSD_PG_ROW_DETAILS_SCALER_DELAY      8u
-#define OSD_PG_SPAN_DETAILS_SCALER_DELAY     15u
+#define OSD_PG_SPAN_DETAILS_SCALER_DELAY     14u
 #define OSD_PG_SLOTS_DETAILS_SCALER_DELAY_0  1u
 #define OSD_PG_STRIP_DETAILS_SCALER_DELAY_0  24u
 #define OSD_PG_NSTRIP_DETAILS_SCALER_DELAY_0 0u
 #define OSD_PG_SLOTS_DETAILS_SCALER_DELAY_1  2u
 #define OSD_PG_STRIP_DETAILS_SCALER_DELAY_1  24u
-#define OSD_PG_NSTRIP_DETAILS_SCALER_DELAY_1 4u
+#define OSD_PG_NSTRIP_DETAILS_SCALER_DELAY_1 3u
 #define OSD_PG_SLOTS_DETAILS_SCALER_DELAY_2  4u
-#define OSD_PG_STRIP_DETAILS_SCALER_DELAY_2  28u
+#define OSD_PG_STRIP_DETAILS_SCALER_DELAY_2  27u
 #define OSD_PG_NSTRIP_DETAILS_SCALER_DELAY_2 4u
 #define OSD_PG_ROW_SIGNAL_HDMI               0u
-#define OSD_PG_SPAN_SIGNAL_HDMI              20u
+#define OSD_PG_SPAN_SIGNAL_HDMI              19u
 #define OSD_PG_SLOTS_SIGNAL_HDMI_0           4u
 #define OSD_PG_STRIP_SIGNAL_HDMI_0           24u
 #define OSD_PG_NSTRIP_SIGNAL_HDMI_0          2u
@@ -272,17 +303,17 @@
 #define OSD_PG_NSTRIP_SIGNAL_HDMI_2          0u
 #define OSD_PG_SLOTS_SIGNAL_HDMI_3           2u
 #define OSD_PG_STRIP_SIGNAL_HDMI_3           28u
-#define OSD_PG_NSTRIP_SIGNAL_HDMI_3          3u
+#define OSD_PG_NSTRIP_SIGNAL_HDMI_3          2u
 #define OSD_PG_ROW_SIGNAL_SCALER_DELAY       1u
-#define OSD_PG_SPAN_SIGNAL_SCALER_DELAY      15u
+#define OSD_PG_SPAN_SIGNAL_SCALER_DELAY      14u
 #define OSD_PG_SLOTS_SIGNAL_SCALER_DELAY_0   1u
 #define OSD_PG_STRIP_SIGNAL_SCALER_DELAY_0   24u
 #define OSD_PG_NSTRIP_SIGNAL_SCALER_DELAY_0  0u
 #define OSD_PG_SLOTS_SIGNAL_SCALER_DELAY_1   2u
 #define OSD_PG_STRIP_SIGNAL_SCALER_DELAY_1   24u
-#define OSD_PG_NSTRIP_SIGNAL_SCALER_DELAY_1  4u
+#define OSD_PG_NSTRIP_SIGNAL_SCALER_DELAY_1  3u
 #define OSD_PG_SLOTS_SIGNAL_SCALER_DELAY_2   4u
-#define OSD_PG_STRIP_SIGNAL_SCALER_DELAY_2   28u
+#define OSD_PG_STRIP_SIGNAL_SCALER_DELAY_2   27u
 #define OSD_PG_NSTRIP_SIGNAL_SCALER_DELAY_2  4u
 #define OSD_PG_ROW_SYSTEM_LINK               4u
 #define OSD_PG_SPAN_SYSTEM_LINK              9u
@@ -335,7 +366,7 @@
 #define OSD_PG_SINK_REGS       4u
 #define OSD_PG_SINK_SRAM_TURN  5u
 /* distinct tiles of all pages, 2 bits per pixel, 24 x 36 [OF-OSD-MBITPACK OF-OSD-BIGCELL] */
-#define OSD_TILE_COUNT 359u
+#define OSD_TILE_COUNT 322u
 /* packed tile bytes, plane chunks (4 sub-glyphs x 2), turn pairing [pack_tile_2bit] */
 #define OSD_TILE_BYTES       216u
 #define OSD_TILE_CHUNKS      8u
@@ -344,9 +375,9 @@
 /* unpacked bytes per upload step [spec/osd/driver.tsv page_step_bytes] */
 #define OSD_PG_STEP_BYTES 64u
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
-#define OSD_PG_LEAST_BYTES 6165u
+#define OSD_PG_LEAST_BYTES 5490u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
-#define OSD_TILE_PACKED_BYTES 24883u
+#define OSD_TILE_PACKED_BYTES 25182u
 /*
  * the tile pool, whole tiles filled bank after bank: code bank OSD_TILE_POOL_BANK (osd_tile_pool,
  * OSD_TILE_POOL_BYTES bytes), then code bank OSD_TILE_POOLN_BANK (osd_tile_poolN). Each section
@@ -356,14 +387,14 @@
  */
 #define OSD_TILE_STREAM_BANK 2u
 #define OSD_TILE_POOL_BANK   3u
-#define OSD_TILE_POOL_BYTES  31843u
-#define OSD_TILE_POOL_SIZE   31843u
+#define OSD_TILE_POOL_BYTES  31960u
+#define OSD_TILE_POOL_SIZE   31960u
 #define OSD_TILE_POOL4_BANK  4u
-#define OSD_TILE_POOL4_BYTES 11494u
-#define OSD_TILE_POOL4_SIZE  11494u
+#define OSD_TILE_POOL4_BYTES 10526u
+#define OSD_TILE_POOL4_SIZE  10526u
 #define OSD_TILE_POOL5_BANK  5u
-#define OSD_TILE_POOL5_BYTES 3103u
-#define OSD_TILE_POOL5_SIZE  3103u
+#define OSD_TILE_POOL5_BYTES 0u
+#define OSD_TILE_POOL5_SIZE  1u
 /* zero-run control byte: c >= this = c - 0x7F zeros, else c + 1 literals [zr_pack] */
 #define OSD_TILE_ZR_RUN 0x80u
 
@@ -448,18 +479,17 @@ void osd_tile_turn(uint8_t XDATA *tile) BANKED;
  * osd_value_cells() - the cells of one value of a range item, as the page shows them
  * @dst: XDATA buffer of the record's cell count x OSD_WORD_BYTES bytes
  * @rec: the value record (OSD_PG_VALUE_REC bytes, a copy in XDATA)
- * @thumb: stream offset of the item's value-edit thumb table (edit record cells), 0 = list state
+ * @caps: OSD_BAR_CAP_* of the track's round ends (osd_bar_caps)
  * @idx: value index (value = first + idx x step), below the record's count
  *
  * An index record (track cells 0) copies the cells of that value from its cells block. A drawn
- * record (a number item) composes them from its glyph words: track cell i at clamp(q - SUB x i,
- * 0, SUB) filled sub-steps of its position (left end, middle, right end, single), q = the fill
- * position k x steps / span rounded half up; the digits right-aligned with leading blanks; with
- * @thumb fill and thumb on the table's grid and its cells over the track from its first cell.
- * tools/gen_osd_page.py compose_cells is the model the generator proves on every value
- * (value_rows, thumb_table). Code bank 2, beside the stream it reads. Context: main context only.
+ * record (a number item) composes them from its glyph words: the track's ends by @caps and its
+ * empty middles (the fill is the record's bar window, ip/osd/osd_bar.h), the digits right-aligned
+ * with leading blanks. tools/gen_osd_page.py compose_cells is the model the generator proves on
+ * every value (value_rows, edit_proof). Code bank 2, beside the stream it reads. Context: main
+ * context only.
  */
-void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint16_t thumb,
+void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint8_t caps,
 		     uint8_t idx) BANKED;
 
 #endif

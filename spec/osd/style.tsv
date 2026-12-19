@@ -22,10 +22,11 @@ card_radius_em	0.75	em, wanted panel corner (nearest chip size)
 slider_track_em	0.22	em, thickness of the slider track (made even: round ends of radius thickness / 2)
 slider_w_em	7	em, least track length when the slider sits in the item row
 slider_gap_em	0.75	em between label, slider and number in one row
-slider_sub	4	fill steps per cell of the track
-slider_fill_min	20	fill steps over the whole track at least (the track length does not follow the value step)
-slider_thumb_sub	2	fill and thumb steps per cell of the track in value-edit state (divides slider_sub)
-slider_thumb_em	0.5	em, diameter of the round thumb at the fill end in value-edit state (made even, at least the track + 4 lines)
+slider_cells_min	5	cells of the track at least (the track length does not follow the value step)
+slider_handle_w_em	0.18	em, width of the bar handle at the fill end in value-edit state (made even)
+slider_handle_h_em	0.67	em, height of that handle (made even, at least the track + 4 lines)
+slider_glide_ms	16	ms per ease step of the fill end on its way to a new value (svc_osd, one frame at 60 Hz)
+slider_glide_div	3	an ease step moves the fill end by 1 / this of the way left, at least one pixel
 hint_gap_em	0.4	em above the hint line
 hint_scale	0.85	hint text size / item text size (never below the minimum)
 margin_em	1.5	em from the panel edge to a floating panel

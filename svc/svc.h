@@ -70,6 +70,11 @@ void svc_bl_now(uint8_t pct) BANKED;
  * Return: nonzero while more steps follow.
  */
 uint8_t svc_bl_frame(void) BANKED;
+#else
+/* no PWM in the image: the value is kept, nothing ramps */
+#define svc_bl_now(pct) svc_bl_brightness(pct)
+#define svc_bl_frame()  0u
+#endif
 
 /**
  * svc_panel_bl_lit() - the backlight is on now (pnl_bl_on() .. pnl_bl_off())
@@ -77,12 +82,6 @@ uint8_t svc_bl_frame(void) BANKED;
  * Return: true while lit. Context: main context.
  */
 bool svc_panel_bl_lit(void);
-#else
-/* no PWM in the image: the value is kept, nothing ramps */
-#define svc_bl_now(pct)    svc_bl_brightness(pct)
-#define svc_bl_frame()     0u
-#define svc_panel_bl_lit() false
-#endif
 
 /**
  * svc_clk_run() - clock service: the internal oscillator check and the MCU clock profile

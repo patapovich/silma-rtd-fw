@@ -68,9 +68,9 @@ compact_restore_us	3200	us, upper bound of one osd_page_step of the restore from
 meas_select_cyc	58571	cycles, emu2: the slowest one-call cursor move of osd3 p4 (svc_osd_select in READY with osd_page_select inside; since osd3 p4b the firmware moves in parts, select_prep_us .. select_edge_us: the old row's `off` and the new row's `on` list played to the end, then both rows' value records redrawn in their looks), interrupts not counted
 meas_select_lines	239	16 B code lines, emu2: that call
 select_us	3200	us, upper bound of one handler call of a menu cursor move (osd3 p4b: the key call, the lists step, the put call with its edge wait; the largest of select_prep_us, select_lists_us, select_edge_us); at most page_step_us
-meas_select_prep_cyc	16417	cycles, emu2: the slowest key call of a cursor move (svc_osd_select in READY: osd_page_select_prep, both select records found, both rows' value cells made in the tile buffer, no port write), interrupt cycles included
-meas_select_prep_lines	168	16 B code lines, emu2: that call
-select_prep_us	1300	us, upper bound of the key call of a cursor move
+meas_select_prep_cyc	34416	cycles, emu2: the slowest key call of a cursor move (svc_osd_select in READY: osd_page_select_prep, both select records found, both rows' value cells and the colours of their bar windows made ready, no port write), interrupt cycles included
+meas_select_prep_lines	197	16 B code lines, emu2: that call
+select_prep_us	2200	us, upper bound of the key call of a cursor move
 meas_select_lists_cyc	41784	cycles, emu2: the slowest lists step of a cursor move (EV_OSD_STEP: osd_page_select_lists, the old row's off and the new row's on list unpacked into the tile buffer, no port write), interrupt cycles included
 meas_select_lists_lines	142	16 B code lines, emu2: that call
 select_lists_us	2400	us, upper bound of the lists step of a cursor move; the p4b target
@@ -78,3 +78,7 @@ meas_select_put_cyc	16761	cycles, emu2: the slowest put call of a cursor move ou
 meas_select_put_lines	84	16 B code lines, emu2: that call
 select_put_us	1200	us, upper bound of the put call of a cursor move without its edge wait
 select_edge_us	3200	us, upper bound of the put call with its edge wait (svc_osd OSD_MOVE_EDGE_WAIT_MS = fade_edge_wait_ms - 2 = 2 ms); under page_step_us
+meas_bars_cyc	9816	cycles, emu2: the slowest osd_bars_step of a slider glide (the bar and the handle of the value-edit state, or a round end that fills or empties), interrupt cycles included
+meas_bars_lines	128	16 B code lines, emu2: that call
+bars_step_us	800	us, upper bound of one glide step of the slider bars (osd_bars_step, the writes end this long after the display enable stop at most)
+glide_edge_us	5000	us, upper bound of the handler call of a glide step with its edge wait (svc_osd ramp_tick); at most the 5 ms handler limit

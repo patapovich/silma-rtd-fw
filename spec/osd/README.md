@@ -184,13 +184,14 @@ A generator must count map + all glyphs + label strips and fail the build when t
 - Shadow / border / 3D button / gradient: fields in the window record (`window_fields.tsv`).
 - Window colour: 6-bit index (0-63).
 - Priority: characters draw over windows; windows 2, 3, 4, 8, 9 can each be put over the characters (0x3A08 bit 7,
-  0x3A07 bit 0, 0x3A07 bit 1, 0x3A08 bit 5, 0x3A08 bit 6). Order between overlapping windows: OF-OSD-WINPRIO.
+  0x3A07 bit 0, 0x3A07 bit 1, 0x3A08 bit 5, 0x3A08 bit 6). See "Windows over the characters".
 - Blending (mix of OSD and video): one global level of 8 bits (0x006C bits 4:2 = level bits 7:5, 0x008F bits 7:3 =
   bits 4:0), so 256 steps; reference build runs with level 0 and its windows visible, so level 0 = opaque OSD. What blends: 0x3A0A bits 3:2 (0 nothing, 1 windows with record byte 11
   bit 7, 2 everything, 3 windows and character backgrounds). Bench (2026-12-15): the level L
   is the video's weight in 256ths, out = osd + floor((video - osd) x L / 256); type 1 and 3 leave characters opaque
   at any level and mix only blend-bit windows; type 2 mixes characters too; a window without the blend bit never
-  mixes. Silma: type 1, blend bit on the panel-colour windows. (OF-OSD-ALPHA)
+  mixes. Silma: type 1, blend bit on the panel-colour windows; while the whole OSD fades (type 2) the pill, bar and
+  handle windows have it too. (OF-OSD-ALPHA)
 - One-colour blending: 0x3A09 bit 7 = 1 blends only the palette entry 0x3A08 bits 3:2 : 0x3A09 bits 3:0 (6 bits).
   That gives a dark semi-transparent panel (its colour) with fully opaque text and accents in other entries.
  0x3A08 bit 4 is not an enable but the colour match width: 0 = a cell colour matches on bits 3:0
@@ -204,6 +205,22 @@ A generator must count map + all glyphs + label strips and fail the build when t
 - So a modern "dark glass" panel is possible: one rounded window in a 6-bit colour, blended either as a
   window (type 1) or as the single blended palette entry, at the global level; text levels stay opaque. A single blend level serves every part of the
   OSD (alpha is never per window). Level 255 = almost only video (1/256 of the OSD stays); opaque is level 0.
+
+## Windows over the characters
+
+- Windows 2, 8 and 9 with their priority bit set (regs.tsv `win2_over`, `win8_over`, `win9_over`) are drawn over the
+  characters, at 0, 90, 180 and 270 (windows are placed by software at every orientation); without it under them.
+  Over each other the higher number is on top (9 over 8, 9 over 2). A box is exact to the pixel, one column too: a
+  fill drawn by a window gives the same D CRC as the same fill drawn by characters.
+  (closes OF-OSD-WINPRIO for these windows; 3 and 4, 0x3A07, not measured)
+- Whole-OSD fades (type 2): a window without the record blend bit stays opaque at every level, with it it fades like a
+  character: the bar window at level 128 = the character fill at level 128. So `osd_blend`
+  sets the bit (record byte 11) of the pill, the shown bars and the handle while the whole OSD fades and clears it at
+  rest, where they are opaque on the see-through card. Before this the pill stood opaque in every fade. While a page
+  program or a state list plays, the port is the player's: its last step writes the bits.
+- Use: the fill of a slider and the value-edit handle (STYLE.md "Sliders"). `ip/osd/osd_bar.c` (code bank 2, beside
+  the stream) draws them from the bar records of the page stream; no section list holds a bar or the handle. A whole
+  record is written when a page state changes, a step of the glide writes only the box (words 1 and 2).
 
 ## Fade timing
 
@@ -241,6 +258,7 @@ A generator must count map + all glyphs + label strips and fail the build when t
 - The brightness ramp of the backlight (../backlight.md "Brightness ramp") takes its steps from the same edges and
   the same timer: at the edges of a fade, else with edge waits of its own (predicted from the last edge seen, or
   searched). The step (2 ms) runs in the main loop pass after the edge, so the edge's handler stays under 5 ms. Its steps follow the time, so one after a wait without an edge is right too.
+- The slider glide (next section) takes its steps from the same edges, before the ramp's, but not during a fade.
 - Proof at N30 and N60 (2048x1536 at 30 and 60 Hz), 30 fades in each mode (fade-in and fade-out at the style's
   step, at 40 ms steps and at slow steps, each five times): every D CRC read is the CRC of a fade level, of the
   page or of the video, the levels come in order and every fade ends at the static page or video CRC; no frame
@@ -423,6 +441,33 @@ measured timing), the info page's input row at the show and at each refresh, and
 file (test_svc_osd, test_svc_osd_dbg) that none of them exists. The DP stream's own widths (spans, the refresh row's
 3-cell Hz strip) come from its header, so the shared expectations use the OSD_PG_* names, not counts.
 
+## Slider glide
+
+- `osd_page_value()` writes the number's cells at once and only notes the new fill end; `osd_page_bars(n)` moves every
+  fill end n ease steps (STYLE.md "Sliders") and writes it: the two words of the bar window (and of the handle) and, when
+  a round end fills or empties, its two map cells.
+- svc_osd (`glide_go`, `glide_frame`) calls it right after a display enable stop on the timer of the fades and of the
+  brightness ramp: one step at the first edge, then as many as the time since the last edge asks for. An edge wait
+  that times out waits for the next one; without any edge for fade_seek_max_ms, with the backlight or the overlay
+  off, and for the values the menu draws into a page that fades in, the fill end goes to its value at once
+  (OSD_PAGE_BARS_JUMP): a page opens with its bars in place.
+- A fade or a cursor move that has the timer keeps it: the glide stands still and goes on (after a fade-out: ends
+  hidden) when the timer is free. The wait for the edge, the fade level and the bars together do not fit the 5 ms of
+  one handler call. A state change list or a page program ends a glide: its last step draws the bars at their values.
+- The end of a state list is split (driver.tsv compact_restore_us): the shown values go back one row per step, then the
+  bars in a step of their own. A cursor move makes the bar colours ready in the key call and writes one word per bar
+  whose row look changes, with the cells of the move.
+- Cost: driver.tsv bars_step_us after the edge, glide_edge_us with the wait.
+- Proof at N30 (2048x1536 at 30 Hz): 80 glides at 0 / 90 / 180 / 270 (60 % of the range and one 1 % step, both ways; at
+  0 and 90 also in value-edit state with the handle), D CRC read every 6 ms: every read is a still picture of one
+  position of the ease series, in order, one position at the first edge, then two a frame, the last equal to the page
+  built at the value; no frame between two positions. The first step comes 50-140 ms after the command (edge search),
+  138 px then take 200 ms. In 2 of the 80 one frame shows the number half written: its cells go in with the key, not
+  at an edge (as before).
+- At 60 Hz (N60) 8 glides in value-edit state at 0 were seen, all in order: one position a frame, 138 px in about
+  180 ms. The rest of that run says nothing about the glide: the overlay was not in the D CRC, or the link was down, as
+  with the image before the glide.
+
 ## Fade-through (BL-185 item 5, osd3 p4)
 
 - A value-edit or compact card state change (svc_osd_edit, the `on` / `off` lists of an edit record) writes whole
@@ -573,7 +618,8 @@ osd3 p3. Size (osd3 p3b): directory 204 -> 92 bytes (DP 84), bank 2 stream part 
 26039 -> 23159). Proof: tests/host/test_osd_player.c (the edit, compact and select lists of up to 23 sections against
 a 9-entry directory; test_edit_broken cuts the read of the last entry). emu2 (debug
 and DEBUG DP images of 2b62e15b): value-edit state of Brightness at 0 and 180 = the host layout = test_osd_design
-PINNED_EDIT_BOARD (no pill, thumb), back = the list page; compact card at 0 / 180 (with and without changed values) =
+PINNED_EDIT_BOARD of that stage (no pill, thumb), back = the list page; compact card at 0 / 180 (with and without
+changed values) =
 the host compact scene (the row in its look with no row selected, gen_osd_page card_compact); quick card at 0 = host;
 menu cursor moves at 0 / 180 and DEBUG DP at 0 = host. Times: driver.tsv edit_step / compact_step / restore rows.
 

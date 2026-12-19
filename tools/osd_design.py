@@ -87,7 +87,7 @@ def load_numbers(path):
 
 def load_panels(path):
     return [{'name': r['name'], 'w': int(r['h_active']), 'h': int(r['v_active']), 'diag_in': float(r['diagonal_in']),
-             'orient': int(r['orientation']), 'note': r['note']} for r in read_table(path)]
+             'orient': int(r['orientation']), 'em_max': int(r['em_max']), 'note': r['note']} for r in read_table(path)]
 
 
 def load_font_metrics(path):
@@ -363,53 +363,53 @@ def track_geometry(ctx, chars):
     return y0, t
 
 
-def thumb_geometry(ctx):
-    """Diameter of the round thumb of the value-edit state (STYLE.md "Sliders"): slider_thumb_em made even, at least
-    the track thickness + 4 lines (it must stand out of the track), centred on the track; it must fit the cell."""
-    t = ctx['track'][1]
-    d = max(t + 4, 2 * rnd(ctx['style']['slider_thumb_em'] * ctx['em'] / 2))
-    cy2 = 2 * ctx['track'][0] + t  # twice the track centre line (t is even: a line boundary)
-    if cy2 - d < 0 or cy2 + d > 2 * ctx['cell_h']:
-        raise LayoutError('slider thumb of %d lines does not fit the %d-line cell' % (d, ctx['cell_h']))
-    return d
+def handle_geometry(ctx):
+    """(width, height) of the bar handle of the value-edit state (STYLE.md "Sliders"): slider_handle_w_em and
+    slider_handle_h_em made even, at least as wide as half the track and 4 lines higher than it (it must stand out of
+    the track), centred on the track; it must fit the cell."""
+    st, em = ctx['style'], ctx['em']
+    y0, t = ctx['track']
+    w = max(2 * max(1, t // 4), 2 * rnd(st['slider_handle_w_em'] * em / 2))
+    h = max(t + 4, 2 * rnd(st['slider_handle_h_em'] * em / 2))
+    cy2 = 2 * y0 + t  # twice the track centre line (t is even: a line boundary)
+    if cy2 - h < 0 or cy2 + h > 2 * ctx['cell_h']:
+        raise LayoutError('slider handle of %d lines does not fit the %d-line cell' % (h, ctx['cell_h']))
+    return w, h
+
+
+# the tiles of a track: position (left end, middle, right end) x its round end empty (0) or in the fill colour (1)
+SLIDER_TILES = (('L', 0), ('L', 1), ('M', 0), ('R', 0), ('R', 1))
+# the windows drawn OVER the characters (README "Windows over the characters"): the fill bar of
+# each range item of a page in menu order, and the handle of the value-edit state above both
+BAR_WINDOWS = (2, 8)
+HANDLE_WINDOW = 9
 
 
 def slider_tile(ctx, key):
-    """Pixels (levels 0-3) of slider tile ('k', pos, a, em[, off]): pos L / M / R / S (left end, middle, right end,
-    single cell), a = filled sub-steps of this cell (0 .. slider_sub), off = centre of the value-edit thumb from the
-    cell's left edge in pixels (it may lie outside the cell: a thumb spans two cells at a cell edge). Level 1 = track,
-    2 = fill, 3 = thumb (text colour of the slider ramp), 0 = clear. The round ends use the corner rule of the windows
-    (corner_cut), so the track ends match the card corners."""
-    pos, a, em = key[1:4]
+    """Pixels (levels 0-3) of slider tile ('k', pos, a, em): pos L / M / R (left end, middle, right end), a = 1: the
+    round end (half the track thickness long) in the fill colour. Level 1 = track, 2 = fill, 0 = clear. The round ends
+    use the corner rule of the windows (corner_cut), so the track ends match the card corners. The fill between the
+    ends is a window over the characters (slider_windows), not a tile."""
+    pos, a, em = key[1:]
     if em != ctx['em']:
         raise LayoutError('slider tile %r built at em %d' % (key, ctx['em']))
+    if (pos, a) not in SLIDER_TILES:
+        raise LayoutError('no slider tile %r' % (key,))
     tw, ch = ctx['tile_w'], ctx['cell_h']
     y0, t = ctx['track']
-    sub = int(ctx['style']['slider_sub'])
-    fill = a * tw // sub
+    cap = t // 2
     pix = [[0] * tw for _ in range(ch)]
     for i in range(t):
-        cut = corner_cut(t // 2, min(i, t - 1 - i))
-        lo = cut if pos in 'LS' else 0
-        hi = tw - 1 - cut if pos in 'RS' else tw - 1
-        for x in range(lo, hi + 1):
-            pix[y0 + i][x] = 2 if x < fill else 1
-    if len(key) > 4:
-        d = ctx['thumb']
-        cy2 = 2 * y0 + t
-        for y in range(ch):
-            for x in range(tw):
-                if (2 * x + 1 - 2 * key[4]) ** 2 + (2 * y + 1 - cy2) ** 2 <= d * d:
-                    pix[y][x] = 3
+        cut = corner_cut(cap, min(i, t - 1 - i))
+        for x in range(cut if pos == 'L' else 0, tw - cut if pos == 'R' else tw):
+            end = x < cap if pos == 'L' else x >= tw - cap
+            pix[y0 + i][x] = 2 if a and end else 1
     return pix
 
 
-def slider_keys(ctx, n):
-    """Every tile a track of n cells can show: all fill steps of its end and middle cells (loaded with the page, so
-    a value change rewrites map cells only)."""
-    sub = int(ctx['style']['slider_sub'])
-    pos = 'S' if n == 1 else ('LR' if n == 2 else 'LMR')
-    return {('k', p, a, ctx['em']) for p in pos for a in range(sub + 1)}
+def slider_keys(ctx):
+    """Every tile of a track (loaded with the page: a value change rewrites map cells and windows only)."""
+    return {('k', p, a, ctx['em']) for p, a in SLIDER_TILES}
 
 
 def fill_pos(k, steps, span):
@@ -418,39 +418,63 @@ def fill_pos(k, steps, span):
     return (2 * k * steps + span) // (2 * span)
 
 
-def slider_cells(ctx, n, value, lo, hi, ramp, label, thumb=False):
-    """n cells of a track showing value in lo..hi; the fill end moves in steps of 1 / slider_sub cell. thumb: the
-    value-edit state draws a round thumb centred on the fill end (kept inside the track ends); the cells it covers
-    take thumb tiles (key with the thumb centre), so a value change still rewrites map cells only. The value-edit
-    state moves fill and thumb in steps of 1 / slider_thumb_sub cell (each thumb position costs its own tiles)."""
-    sub = int(ctx['style']['slider_sub'])
-    grid = int(ctx['style']['slider_thumb_sub']) if thumb else sub
+def bar_px(k, width, span, cap):
+    """Filled pixels of a track of @width pixels at value lo + k of lo .. lo + span: none at the least value, the whole
+    width at the greatest, and every value between them on the straight part between the two round ends (cap pixels
+    each), so a step near an end moves the fill end like any other; the rule of the player (ip/osd/osd_bar.c fill_px)"""
+    if k == span:
+        return width
+    return cap + fill_pos(k, width - 2 * cap, span) if k else 0
+
+
+def bar_box(px, width, cap):
+    """(first, end) pixel of the fill window of a bar with @px filled pixels: between the round ends, which are tiles;
+    (0, 0) = no window (only the left end is filled)"""
+    end = min(px, width - cap)
+    return (cap, end) if end > cap else (0, 0)
+
+
+def handle_box(px, width, hw):
+    """(first, end) pixel of the handle window: centred on the fill end, kept inside the track"""
+    c = max(hw // 2, min(width - hw // 2, px))
+    return c - hw // 2, c + hw // 2
+
+
+def slider_px(ctx, n, value, lo, hi, label):
+    """bar_px of @value on a track of n cells, checked"""
     if hi <= lo:
         raise LayoutError('slider %r: empty range %d..%d' % (label, lo, hi))
     if not lo <= value <= hi:
         raise LayoutError('slider %r: value %s outside %d..%d (the menu clamps before)' % (label, value, lo, hi))
-    if grid < 1 or sub % grid:
-        raise LayoutError('slider_thumb_sub %d does not divide slider_sub %d' % (grid, sub))
-    q = fill_pos(value - lo, n * grid, hi - lo) * (sub // grid)
-    tw, out = ctx['tile_w'], []
-    if thumb:
-        r = ctx['thumb'] // 2
-        cx = max(r, min(n * tw - r, q * tw // sub))
-    for i in range(n):
-        p = 'S' if n == 1 else ('L' if i == 0 else ('R' if i == n - 1 else 'M'))
-        key = ('k', p, max(0, min(sub, q - sub * i)), ctx['em'])
-        if thumb and cx - r < (i + 1) * tw and cx + r > i * tw:
-            key += (cx - i * tw,)
-        out.append(('t', key, ramp, ('slider', label)))
+    if n < 3:
+        raise LayoutError('slider %r: a track of %d cells (two ends and a middle at least)' % (label, n))
+    return bar_px(value - lo, n * ctx['tile_w'], hi - lo, ctx['track'][1] // 2)
+
+
+def slider_cells(ctx, n, value, lo, hi, ramp, label):
+    """n cells of a track showing value in lo..hi: the empty track, its left end filled above the least value, its
+    right end at the greatest; the fill between them is slider_windows()."""
+    px = slider_px(ctx, n, value, lo, hi, label)
+    ends = {0: ('L', int(px > 0)), n - 1: ('R', int(px == n * ctx['tile_w']))}
+    return [('t', ('k',) + ends.get(i, ('M', 0)) + (ctx['em'],), ramp, ('slider', label)) for i in range(n)]
+
+
+def slider_windows(ctx, meta, value, label):
+    """The windows of one slider at @value (viewer frame, over the characters): its fill bar in steps of one pixel,
+    and in value-edit state its handle. meta = live[label]['meta'] (x, y = the track's corner). A bar without a box
+    (value at the least or only the round end filled) stays in the list as `empty`: the window is on, nothing drawn."""
+    w, (y, t) = meta['n'] * ctx['tile_w'], (meta['y'], ctx['track'][1])
+    px = slider_px(ctx, meta['n'], value, meta['lo'], meta['hi'], label)
+    a, b = bar_box(px, w, t // 2)
+    one = dict(radius=0, corners='', over=True, bar=meta['x'], label=label)
+    out = [dict(one, n=meta['win'], x0=meta['x'] + a, x1=meta['x'] + b - 1, y0=y, y1=y + t - 1,
+                colour=meta['slider_ramp'][2], empty=a == b)]
+    if meta['edit']:
+        hw, hh = ctx['handle']
+        a, b = handle_box(px, w, hw)
+        out.append(dict(one, n=HANDLE_WINDOW, x0=meta['x'] + a, x1=meta['x'] + b - 1, y0=y + t // 2 - hh // 2,
+                        y1=y + t // 2 + hh // 2 - 1, colour=meta['slider_ramp'][3], empty=False))
     return out
-
-
-def thumb_keys(ctx, n, lo, hi, step):
-    """Every thumb tile a track of n cells shows over the values lo..hi (value-edit state: loaded on entering it)."""
-    keys = set()
-    for v in range(lo, hi + 1, step):
-        keys.update(c[1] for c in slider_cells(ctx, n, v, lo, hi, None, None, True) if len(c[1]) > 4)
-    return keys
 
 
 def digit_cells(ctx, value, slots, ramp, label):
@@ -493,7 +517,7 @@ class PageScene:
     def __init__(self, ctx):
         self.ctx = ctx
         self.rows = []      # dicts: h, y, cells
-        self.windows = []   # dicts: n, x0, y0, x1, y1, colour, radius, corners
+        self.windows = []   # dicts: n, x0, y0, x1, y1, colour, radius, corners (+ slider_windows: over, empty, bar)
         self.keys = set()
         self.live = {}
         self.y = 0
@@ -785,7 +809,7 @@ def item_roles(state, edit):
         return 'off', 'off', 'slider_off'
     if state == 'selected':
         # STYLE.md "Highlight only in the menu": the edited row has no pill, its value and slider
-        # keep their normal look (the thumb is its marker), the label stays text while the other labels dim
+        # keep their normal look (the handle is its marker), the label stays text while the other labels dim
         return ('label', 'value', 'slider') if edit else ('sel', 'sel', 'slider_sel')
     # the other rows dim while a value is edited: the label takes the value colour (map words only, no tile)
     return ('value' if edit else 'label'), 'value', 'slider'
@@ -806,9 +830,8 @@ def list_scene(ctx, lines, variant, short):
     hints = {s: hint_text(ctx, s, short) for s in ('list', 'edit')} if hint else {}
     hints = {s: t for s, t in hints.items() if t is not None}
     nums = [r for r in items if r['vkind'] == 'number']
-    # the track holds slider_fill_min fill steps at least, whatever the value step: a 1 % item shares a fill step
-    # among its neighbours (the number beside it shows the value) [style.tsv slider_fill_min]
-    n_min = -(-int(st['slider_fill_min']) // int(st['slider_sub'])) if nums else 0
+    # the track length does not follow the value step: the fill moves by pixels [style.tsv slider_cells_min]
+    n_min = int(st['slider_cells_min']) if nums else 0
     n_row = max(n_min, -(-rnd(st['slider_w_em'] * em) // tw))
     lw = max([text_width(m, t, em) for r in items for t in (label_choices(r) or [lab(r)])] + [0])
     vw = max([value_width(ctx, r, em) for r in items] + [0])
@@ -842,7 +865,6 @@ def list_scene(ctx, lines, variant, short):
     sc.spacer(pad_top)
     if title:
         sc.row(ch + rnd(st['title_gap_em'] * em), [sc.text(pad_x, title['label'], 'title', em)])
-    thumbs = set()  # thumb tiles of the selected range item: shown in value-edit state, in flash for the list
     for r in items:
         edit = ctx['edit'] and r['state'] == 'selected'
         lr, vr, sr = item_roles(r['state'], ctx['edit'])
@@ -855,15 +877,19 @@ def list_scene(ctx, lines, variant, short):
         if r['vkind'] == 'number':
             lo, hi, _ = ctx['values'][(r['page'], r['label'])]
             n = n_row if sc.inline else n_stack
-            sc.keys |= slider_keys(ctx, n)
-            if r['state'] == 'selected' and 'edit' in hints:
-                thumbs = thumb_keys(ctx, n, lo, hi, ctx['values'][(r['page'], r['label'])][2])
-            cells = slider_cells(ctx, n, int(r['value']), lo, hi, ctx['ramps'][sr], r['label'], edit)
-            sc.live.setdefault(r['label'], {})['meta'] = {'n': n, 'lo': lo, 'hi': hi, 'slots': int(r['digits']),
-                                                          'slider_ramp': ctx['ramps'][sr], 'digit_ramp': ctx['ramps'][vr],
-                                                          'thumb': edit}
+            sc.keys |= slider_keys(ctx)
+            bars = sum('slider' in v['meta'] for v in sc.live.values() if 'meta' in v)
+            if bars >= len(BAR_WINDOWS):
+                raise LayoutError('page with more than %d sliders: no bar window left' % len(BAR_WINDOWS))
+            cells = slider_cells(ctx, n, int(r['value']), lo, hi, ctx['ramps'][sr], r['label'])
+            meta = {'n': n, 'lo': lo, 'hi': hi, 'slots': int(r['digits']), 'slider_ramp': ctx['ramps'][sr],
+                    'digit_ramp': ctx['ramps'][vr], 'edit': edit, 'slider': bars, 'win': BAR_WINDOWS[bars],
+                    'x': pad_x + inner - vwn - gap_s - n * tw if sc.inline else pad_x,
+                    'y': ty + (0 if sc.inline else pitch) + ctx['track'][0]}
+            sc.live.setdefault(r['label'], {})['meta'] = meta
+            sc.windows += slider_windows(ctx, meta, int(r['value']), r['label'])
             if sc.inline:
-                sx = pad_x + inner - vwn - gap_s - n * tw
+                sx = meta['x']
                 segs.append((sx, n * tw, cells))
                 sc.row(pitch, segs)
                 box = (sx - pill, y_pill, pad_x + inner + pill - 1, y_pill + pitch - 1)
@@ -903,11 +929,6 @@ def list_scene(ctx, lines, variant, short):
         sc.row(ch, [seg])
         # tiles only this state shows (own) and only the other state shows (alt): page_tiles counts the larger
         sc.own_keys = set(sc.hint_keys)
-        if ctx['edit']:
-            sc.keys |= thumbs
-            sc.own_keys |= thumbs
-        else:
-            sc.alt_keys |= thumbs
     card_h = sc.y + pad_bot
     sc.window(0, 0, 0, card_w - 1, card_h - 1, 'card', corner_radius(st['card_radius_em'] * em, card_h),
               'tl tr bl br')
@@ -922,7 +943,7 @@ def value_change(scene, label, value):
     turns them into map word writes. A value outside lo..hi is a LayoutError: the menu clamps before."""
     live = scene.live[label]
     meta, ctx = live['meta'], scene.ctx
-    new = slider_cells(ctx, meta['n'], value, meta['lo'], meta['hi'], meta['slider_ramp'], label, meta['thumb'])
+    new = slider_cells(ctx, meta['n'], value, meta['lo'], meta['hi'], meta['slider_ramp'], label)
     new += digit_cells(ctx, value, meta['slots'], meta['digit_ramp'], label)
     where = live['slider'] + live['digits']
     if len(new) != len(where):
@@ -933,12 +954,18 @@ def value_change(scene, label, value):
     return [(ri, ci, c) for (ri, ci), c in zip(where, new) if scene.rows[ri]['cells'][ci] != c]
 
 
+def value_windows(scene, label, value):
+    """the windows of the page when row `label` shows @value: its bar (and handle) moved, every other as it is"""
+    mine = {w['n']: w for w in slider_windows(scene.ctx, scene.live[label]['meta'], value, label)}
+    return [mine.get(w['n'], w) if w.get('label') == label and not w.get('off') else w for w in scene.windows]
+
+
 def words_per_tile(tile_w, cell_h, bits):
     return tile_w * cell_h * bits // 24  # limits.tsv words per 2-bit glyph: 18 (12x18), 72 (24x36)
 
 
 def page_tiles(scene):
-    """Tile slots of a page: its tiles + the room the other state (hint line, value-edit thumbs) needs beyond the tiles
+    """Tile slots of a page: its tiles + the room the other state (hint line) needs beyond the tiles
     only this state shows; equal for the list and the value-edit scene of a page."""
     return len(scene.keys) + max(0, len(scene.alt_keys) - len(scene.own_keys))
 
@@ -955,8 +982,6 @@ def build_mode(data, menus, variant, mode, em, em_min, vw, vh, pages, keyset, ed
     st, lim, m, pal = data['style'], data['limits'], data['metrics'], data['palette']
     words_max = int(st['sram_words']) - int(st['sram_headroom_words'])  # STYLE.md "Memory": headroom
     cw, ch, scale = mode
-    if cw % int(st['slider_sub']):
-        raise LayoutError('cell width %d is not a multiple of the slider steps %d' % (cw, int(st['slider_sub'])))
     em_hint = max(em_min, rnd(st['hint_scale'] * em))
     margin = max(rnd(st['margin_em'] * em * scale), rnd(st['margin_share'] * min(vw, vh)))
     ctx = {'style': st, 'metrics': m, 'palette': pal, 'tile_w': cw, 'cell_h': ch, 'scale': scale, 'em': em,
@@ -971,7 +996,7 @@ def build_mode(data, menus, variant, mode, em, em_min, vw, vh, pages, keyset, ed
     ctx['chars'] = chars
     ctx['mid'] = baseline_row(ch, em, m, chars) - rnd(cap_px(m, em) / 2)  # STYLE.md "Vertical metrics"
     ctx['track'] = track_geometry(ctx, chars)
-    ctx['thumb'] = thumb_geometry(ctx)
+    ctx['handle'] = handle_geometry(ctx)
     wpt = words_per_tile(cw, ch, int(st['tile_bits']))
     scenes = {}
     for p in pages:
@@ -1087,6 +1112,8 @@ def layout_pages(data, panel, orient, variant, pages=PAGES, version=RELEASE_VERS
         em_pick = max(em_min, min(em_hi, rnd(dens['cap_target'] / scale / (m['cap'] / m['upm']))))
         if em_cap and (cw, ch, scale) == em_cap[0]:
             em_pick = max(em_min, min(em_pick, em_cap[1]))
+        if panel.get('em_max'):  # the panel's own limit (panel_profiles.tsv): the tile pool holds one text size
+            em_pick = max(em_min, min(em_pick, panel['em_max']))
         got = None
         for mem_short in (False, True):  # memory: smaller text first, short forms after (STYLE.md "Memory")
             for em in range(em_pick, em_min - 1, -1):  # text shrinks towards the minimum before the mode changes
@@ -1273,9 +1300,8 @@ def render_scene(scene, tiles):
     c = scene.ctx
     w, h = scene.w, scene.h
     plane = [[TRANSPARENT] * w for _ in range(h)]
-    for win in sorted(scene.windows, key=lambda v: v['n']):
-        if win.get('off'):  # a window a state turns off (gen_osd_page.py compact_scene)
-            continue
+
+    def draw(win):
         r = win['radius']
         for y in range(max(0, win['y0']), min(h, win['y1'] + 1)):
             lo, hi = win['x0'], win['x1']
@@ -1290,6 +1316,12 @@ def render_scene(scene, tiles):
             row = plane[y]
             for x in range(max(0, lo), min(w, hi + 1)):
                 row[x] = win['colour']
+
+    # a window a state turns off (gen_osd_page.py compact_scene) and a bar without a box draw nothing
+    wins = sorted((v for v in scene.windows if not v.get('off') and not v.get('empty')), key=lambda v: v['n'])
+    for win in wins:
+        if not win.get('over'):
+            draw(win)
     for r in scene.rows:
         x = 0
         for cell in r['cells']:
@@ -1310,6 +1342,9 @@ def render_scene(scene, tiles):
                     if lv and x + tx < w:
                         row[x + tx] = lv
             x += c['tile_w']
+    for win in wins:  # the slider bars and the handle: over the characters
+        if win.get('over'):
+            draw(win)
     return plane
 
 

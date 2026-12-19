@@ -312,20 +312,26 @@ def place_record(places, put):
 # record fields (name, bytes; 16-bit values high byte first): the offsets are emitted as OSD_PG_VAL_AT_* for the player
 # A number item's record is DRAWN (track > 0, silma-osdnum 2026-12-16: 101 values of a 1 % item do not fit the
 # stream): words = its track cells, then its digit cells (one SRAM word each, logical order); data = its glyph words
-# (GLYPH_DIGITS digit codes, then the slider cell word of every position x filled sub-steps, SLIDER_POS order), and
-# the player composes the cells of a value from them (compose_cells, the model of ip/osd osd_value_cells). span =
-# max - min (the fill position). An index record (track 0: enum rows, hidden rows) keeps a cells block per value.
+# (GLYPH_DIGITS digit codes, then the cell word of every osd_design.SLIDER_TILES tile), and the player composes the
+# cells of a value from them (compose_cells, the model of ip/osd osd_value_cells); bar = its bar record (BAR_FIELDS):
+# the fill between the track's ends is a window over the characters. span = max - min (the fill position). An index
+# record (track 0: enum rows, hidden rows) keeps a cells block per value and has no bar (0).
 # alt: stream offset of the data block (glyph words / cells of every value) in the row's other look, 0 = none: the
 # data block draws the row as the program builds it (selected or not), alt the look a select record gives it
 # (select_rows; the player draws with alt while the row's selection differs from the built one)
 VALUE_FIELDS = (('row', 1), ('first', 1), ('step', 1), ('count', 1), ('cells', 1), ('menu', 1), ('words', 2),
-                ('data', 2), ('track', 1), ('span', 1), ('alt', 2))
+                ('data', 2), ('track', 1), ('span', 1), ('alt', 2), ('bar', 2))
 GLYPH_DIGITS = 11                  # digit codes 0..9, then GLYPH_BLANK (a clear blank of one cell)
 GLYPH_BLANK = 10
-SLIDER_POS = 'LMRS'                # slider tile positions (osd_design.slider_tile): left end, middle, right end, single
-# value-edit cells of a drawn record (edit record data): THUMB_HEAD bytes (thumb cells T, fill steps per cell G), then
-# per fill position 0..track x G: the first track cell the thumb covers and the T cell words from there
-THUMB_HEAD = 2
+# bar record of a drawn record (osd_design.slider_windows; ip/osd/osd_bar.c): window number; axis (BAR_VERTICAL: the
+# fill end moves along y, BAR_DOWN: towards smaller coordinates, the turned pages); cap = pixels of a round end, half =
+# half the handle's width; base = the window coordinate of the track's pixel 0, width = its pixels, c0 / c1 and h0 / h1
+# = first and end coordinate of the bar and of the handle across the track; colours of the bar in the two looks of
+# the row (data, alt) and of the handle
+BAR_FIELDS = (('win', 1), ('axis', 1), ('cap', 1), ('half', 1), ('base', 2), ('width', 2), ('c0', 2), ('c1', 2),
+              ('h0', 2), ('h1', 2), ('col', 1), ('altcol', 1), ('hcol', 1))
+BAR_VERTICAL, BAR_DOWN = 1, 2
+BAR_MAX = len(D.BAR_WINDOWS)
 VALUE_MENU = 0xFF                  # player marker (OSD_PG_VAL_MENU): the shown value is the menu value; > any index
 VALUE_WORD_BYTES = 2               # an SRAM word address in the words block, high byte first
 # section entry: sink, code bank of its bytes (STREAM_BANK or a pool bank), target address, offset inside that bank's
@@ -334,12 +340,10 @@ SEC_FIELDS = (('sink', 1), ('bank', 1), ('addr', 2), ('off', 2), ('len', 2))
 # edit table (osd_page_edit of ip/osd/osd.c): a count byte, then one record per range item that the page can
 # put into value-edit state: menu row number, stream offset of the section list that enters the state and of the one
 # that leaves it. A section list = a count byte + that many section entries (SEC_FIELDS), played like a program.
-# data: stream offset of the row's cells of every value in value-edit state (the round thumb, USER Amendment 7), the
-# same words and value order as its value record; 0 = the row has none (an enum row). The player writes the cells that
-# differ from the list state's cells after the `on` list played and before the `off` list plays.
+# The player owns the value cells, the bars and the handle (ip/osd/osd.c value_swap, bars_draw): no list writes them.
 # pon / poff: stream offset of the place record the program uses once the `on` / `off` list played, 0 = the one it
 # has (the short card of a hidden row moves by its own height, card_short; osd_page_move reads it)
-EDIT_FIELDS = (('row', 1), ('on', 2), ('off', 2), ('data', 2), ('pon', 2), ('poff', 2))
+EDIT_FIELDS = (('row', 1), ('on', 2), ('off', 2), ('pon', 2), ('poff', 2))
 # select table (BL-185 item 3: the menu cursor on every row): SELECT_HEAD bytes (the menu row the program
 # builds selected, SELECT_NONE = none; record count), then one record per item the menu can select: menu row, stream
 # offset of the section list that shows the row selected (`on`) and of the one that shows it not selected (`off`).
@@ -383,6 +387,7 @@ VALUE_REC = sum(n for _, n in VALUE_FIELDS)
 DIGIT_REC = sum(n for _, n in DIGIT_FIELDS)
 EDIT_REC = sum(n for _, n in EDIT_FIELDS)
 SELECT_REC = sum(n for _, n in SELECT_FIELDS)
+BAR_REC = sum(n for _, n in BAR_FIELDS)
 FLAG_BIG, FLAG_DOUBLE = 0x01, 0x02
 
 
@@ -558,6 +563,10 @@ def turn_window(win, orient, W, H, tw=None):
     if tw and orient == 90:
         W = -(-W // tw) * tw
     x0, y0, x1, y1 = win['x0'], win['y0'], win['x1'], win['y1']
+    if tw and 'bar' in win and orient in (90, 270):
+        # a slider bar goes with its track cells, which snap to the tile lattice there (grid_cells)
+        dx = (win['bar'] + tw // 2) // tw * tw - win['bar']
+        x0, x1 = x0 + dx, x1 + dx
     corners = win['corners'].split()
     move = {90: dict(tl='bl', tr='tl', br='tr', bl='br'), 270: dict(tl='tr', tr='br', br='bl', bl='tl'),
             180: dict(tl='br', tr='bl', br='tl', bl='tr')}.get(orient)
@@ -570,6 +579,57 @@ def turn_window(win, orient, W, H, tw=None):
     if move:
         corners = [move[c] for c in corners]
     return dict(win, x0=x0, y0=y0, x1=x1, y1=y1, corners=' '.join(corners))
+
+
+def window_words(win, orient, sc):
+    """the 12 bytes of window record @win of scene @sc on the panel. A window that is off: all zero; a bar without a
+    box (osd_design.slider_windows `empty`): on, its box zero, which draws nothing"""
+    if win.get('off'):
+        return [0] * (G.WINDOW_WORDS * WORD_BYTES)
+    if win.get('empty'):
+        return G.pack_window_record(0, 0, 0, 0, win['colour'])
+    return G.pack_window_box(turn_window(win, orient, sc.w, sc.h, sc.ctx['tile_w']))
+
+
+def fixed_windows(sc):
+    """the windows the section lists may change: all but the bars and the handle, which the player draws"""
+    return [w for w in sc.windows if not w.get('over')]
+
+
+def bar_record(sc, label, orient):
+    """BAR_FIELDS values of the slider of row @label: the linear map of a track pixel to its window coordinate, taken
+    from the turned box of the first and the last pixel; proven for every value by value_rows() (bar_words)"""
+    meta, ctx = sc.live[label]['meta'], sc.ctx
+    width, t, (hw, hh) = meta['n'] * ctx['tile_w'], ctx['track'][1], ctx['handle']
+
+    def box(a, b, y0, y1):
+        return turn_window(dict(x0=meta['x'] + a, x1=meta['x'] + b - 1, y0=y0, y1=y1 - 1, corners='', bar=meta['x']),
+                           orient, sc.w, sc.h, ctx['tile_w'])
+
+    whole, first = box(0, width, meta['y'], meta['y'] + t), box(0, 1, meta['y'], meta['y'] + t)
+    mid = meta['y'] + t // 2
+    hand = box(0, width, mid - hh // 2, mid + hh // 2)
+    vert = orient in (90, 270)
+    lo, hi, c0, c1 = ('y0', 'y1', 'x0', 'x1') if vert else ('x0', 'x1', 'y0', 'y1')
+    down = first[lo] != whole[lo]
+    return dict(win=meta['win'], axis=(BAR_VERTICAL if vert else 0) | (BAR_DOWN if down else 0), cap=t // 2,
+                half=hw // 2, base=whole[hi] + 1 if down else whole[lo], width=width, c0=whole[c0], c1=whole[c1] + 1,
+                h0=hand[c0], h1=hand[c1] + 1, col=meta['slider_ramp'][2], altcol=meta['slider_ramp'][2],
+                hcol=meta['slider_ramp'][3])
+
+
+def bar_words(bar, px, colour, handle=False):
+    """window record of the bar (or its handle) at @px filled pixels, the player's rule (ip/osd/osd_bar.c)"""
+    if handle:
+        a, b = D.handle_box(px, bar['width'], 2 * bar['half'])
+        c0, c1 = bar['h0'], bar['h1']
+    else:
+        a, b = D.bar_box(px, bar['width'], bar['cap'])
+        c0, c1 = bar['c0'], bar['c1']
+    if a == b:
+        return G.pack_window_record(0, 0, 0, 0, colour)
+    lo, hi = (bar['base'] - b, bar['base'] - a) if bar['axis'] & BAR_DOWN else (bar['base'] + a, bar['base'] + b)
+    return G.pack_window_record(*((c0, lo, c1, hi) if bar['axis'] & BAR_VERTICAL else (lo, c0, hi, c1)), colour)
 
 
 def page_layout(data, panel, orient, page, pages=None, edit=False, select=None):
@@ -640,7 +700,7 @@ def page_program(data, panel, orient, page, font):
             raise PageError('window %d outside the %d window records' % (w['n'], G.WINDOWS))
         tw = turn_window(w, orient, sc.w, sc.h, sc.ctx['tile_w'])
         at = w['n'] * G.WINDOW_WORDS * WORD_BYTES
-        block[at:at + G.WINDOW_WORDS * WORD_BYTES] = G.pack_window_box(tw)
+        block[at:at + G.WINDOW_WORDS * WORD_BYTES] = window_words(w, orient, sc)
         if w['radius']:
             rounds.append(('winctrl_b0', round_word_addr(w['n']), [pack_round_word(tw)]))
     secs += [('winctrl', G.WINDOW_BASE, block)] + rounds
@@ -669,11 +729,11 @@ def sram_image(rows, index):
 def cell_word(sc, orient, cell_h, row_max, index, image, ri, ci):
     """the SRAM word of cell (ri, ci) of the scene: found by writing a marker tile of the same width into that one
     cell and comparing the SRAM image (a blank would change the 180 split row's top cells)"""
-    em, sub = sc.ctx['em'], int(sc.ctx['style']['slider_sub'])
+    em = sc.ctx['em']
     rows = [dict(x, cells=list(x['cells'])) for x in sc.rows]
     c = rows[ri]['cells'][ci]
     if c[0] == 't' and c[1][0] == 'k':
-        other = ('k', c[1][1], (c[1][2] + 1) % (sub + 1), em)
+        other = ('k',) + next(x for x in D.SLIDER_TILES if x != c[1][1:3]) + (em,)
     else:
         other = ('d', '1' if c[0] == 't' and c[1][1] == '0' else '0', em)
     rows[ri]['cells'][ci] = ('t', other, c[2] if c[0] == 't' else sc.ctx['ramps']['value'])
@@ -687,55 +747,44 @@ def cell_word(sc, orient, cell_h, row_max, index, image, ri, ci):
     return diff[0]
 
 
-def glyph_count(data):
-    """glyph words of a drawn record: the digit codes, then (slider_sub + 1) per SLIDER_POS position"""
-    return GLYPH_DIGITS + len(SLIDER_POS) * (int(data['style']['slider_sub']) + 1)
+GLYPH_COUNT = GLYPH_DIGITS + len(D.SLIDER_TILES)  # glyph words of a drawn record: digit codes, then the track tiles
 
 
 def glyph_words(sc, label, index, turned):
     """the glyph words of drawn record `label` (VALUE_FIELDS): digit codes 0-9 and blank in the digit colours, then
-    the slider cell of every SLIDER_POS position x filled sub-steps in the track colours (a blank where the track
-    has no such position)"""
+    the cell of every osd_design.SLIDER_TILES tile in the track colours"""
     meta, ctx = sc.live[label]['meta'], sc.ctx
-    em, tw, sub = ctx['em'], ctx['tile_w'], int(ctx['style']['slider_sub'])
+    em, tw = ctx['em'], ctx['tile_w']
     key = (lambda k: ('turned', k)) if turned else (lambda k: k)
     out = [pack_cell_2bit(index[key(('d', d, em))], meta['digit_ramp']) for d in D.DIGITS]
     out.append(pack_cell_blank(tw, 0))
-    for p in SLIDER_POS:
-        for a in range(sub + 1):
-            k = key(('k', p, a, em))
-            out.append(pack_cell_2bit(index[k], meta['slider_ramp']) if k in index else pack_cell_blank(tw, 0))
-    return out
+    return out + [pack_cell_2bit(index[key(('k', p, a, em))], meta['slider_ramp']) for p, a in D.SLIDER_TILES]
 
 
-def compose_cells(rec, glyphs, idx, sub, thumb=None, grid=None):
-    """the cell words of value index idx of drawn record rec (VALUE_FIELDS names), the player's rule (ip/osd
-    osd_value_cells): track cell i shows position L / M / R (S for one cell) at clamp(q - sub i, 0, sub) filled
-    sub-steps, q = the fill position of the value on a grid of `grid` steps per cell (default sub); the digits are
-    right-aligned with leading blanks; thumb (the edit record's thumb table, bytes): fill and thumb on its grid, its
-    T cell words from its first cell"""
+def compose_cells(rec, glyphs, idx):
+    """the cell words of value index idx of drawn record rec (VALUE_FIELDS names + its bar record), the player's rule
+    (ip/osd osd_value_cells): the left end filled from the first fill pixel on, the right end at the full width, the
+    middles empty (the bar window covers them); the digits are right-aligned with leading blanks"""
     k = idx * rec['step']
     n, nd = rec['track'], rec['cells'] - rec['track']
-    g = thumb[1] if thumb else (grid or sub)
-    qe = D.fill_pos(k, n * g, rec['span'])
-    q = qe * (sub // g)
-    out = []
-    for i in range(n):
-        p = 3 if n == 1 else (0 if i == 0 else (2 if i == n - 1 else 1))
-        a = max(0, min(sub, q - sub * i))
-        out.append(glyphs[GLYPH_DIGITS + p * (sub + 1) + a])
+    px = D.bar_px(k, rec['bar']['width'], rec['span'], rec['bar']['cap'])
+    tile = lambda p, a: glyphs[GLYPH_DIGITS + D.SLIDER_TILES.index((p, int(a)))]  # noqa: E731
+    out = [tile('L', px > 0)] + [tile('M', 0)] * (n - 2) + [tile('R', px == rec['bar']['width'])]
     v, digs = rec['first'] + k, []
     for j in range(nd):
         digs.insert(0, glyphs[v % 10] if j == 0 or v else glyphs[GLYPH_BLANK])
         v //= 10
-    out += digs
-    if thumb:
-        t = thumb[0]
-        at = THUMB_HEAD + qe * (1 + t * WORD_BYTES)
-        first = thumb[at]
-        for j in range(t):
-            out[first + j] = list(thumb[at + 1 + j * WORD_BYTES:at + 1 + (j + 1) * WORD_BYTES])
-    return out
+    return out + digs
+
+
+def bar_check(sc, label, orient, rec, idx):
+    """the windows of slider @label in scene @sc (value index @idx) = the player's rule (bar_words)"""
+    px = D.bar_px(idx * rec['step'], rec['bar']['width'], rec['span'], rec['bar']['cap'])
+    for w in sc.windows:
+        if w.get('label') != label or w.get('off'):
+            continue
+        if bar_words(rec['bar'], px, w['colour'], w['n'] == D.HANDLE_WINDOW) != window_words(w, orient, sc):
+            raise PageError('%r at index %d: window %d differs from its bar record' % (label, idx, w['n']))
 
 
 def value_rows(data, page, sc, orient, cell_h, index, image, labels=None):
@@ -746,7 +795,6 @@ def value_rows(data, page, sc, orient, cell_h, index, image, labels=None):
     the new value differ, which are exactly the cells value_change() lists (host test test_value_table)."""
     out = []
     row_max = data['limits']['max_row_height']
-    sub = int(sc.ctx['style']['slider_sub'])
     for num, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)):
         label = r['label']
         if label not in sc.live or (page, label) not in data['values'] or (labels is not None and label not in labels):
@@ -758,13 +806,14 @@ def value_rows(data, page, sc, orient, cell_h, index, image, labels=None):
         words = [cell_word(sc, orient, cell_h, row_max, index, image, ri, ci) for ri, ci in cells]
         glyphs = glyph_words(sc, label, index, orient == 180)
         default = values.index(int(r['value']))
-        rec = dict(first=lo, step=step, cells=len(words), track=len(live['slider']), span=hi - lo)
+        rec = dict(first=lo, step=step, cells=len(words), track=len(live['slider']), span=hi - lo,
+                   bar=bar_record(sc, label, orient))
         for x in (num, lo, hi, step, len(values), max(words) >> 8, len(words), hi - lo):
             if not 0 <= x <= 255:
                 raise PageError('value table of %r: %d does not fit a byte' % (label, x))
-        if rec['track'] * sub > 255 or 2 * (hi - lo) * rec['track'] * sub + (hi - lo) > 0xFFFF:
-            raise PageError('%r: a track of %d cells over %d: the player fill position is 8 / 16 bits' %
-                            (label, rec['track'], hi - lo))
+        if 2 * (hi - lo) * rec['bar']['width'] + (hi - lo) > 0xFFFF:
+            raise PageError('%r: a track of %d pixels over %d: the player fill position is 16 bits' %
+                            (label, rec['bar']['width'], hi - lo))
         if len(values) >= VALUE_MENU or not rec['track'] or len(set(words)) != len(words):
             raise PageError('%r: %d values (the player marks the menu value with %d), %d track cells' %
                             (label, len(values), VALUE_MENU, rec['track']))
@@ -772,9 +821,11 @@ def value_rows(data, page, sc, orient, cell_h, index, image, labels=None):
         if value_scene(sc, label, values[default]).rows != sc.rows:
             raise PageError('the menu value of %r does not give the page' % label)  # the player starts there
         for i, v in enumerate(values):
-            im = sram_image(sram_rows(value_scene(sc, label, v), orient, cell_h, row_max), index)[0]
+            cur = value_scene(sc, label, v)
+            im = sram_image(sram_rows(cur, orient, cell_h, row_max), index)[0]
+            bar_check(cur, label, orient, rec, i)
             got = list(image)
-            for w, c in zip(words, compose_cells(rec, glyphs, i, sub)):
+            for w, c in zip(words, compose_cells(rec, glyphs, i)):
                 got[w * WORD_BYTES:(w + 1) * WORD_BYTES] = c
             if len(im) != len(image) or got != im:
                 bad = [w for w in range(nw) if got[w * WORD_BYTES:(w + 1) * WORD_BYTES] !=
@@ -930,7 +981,7 @@ def card_edit(data, page, lay, sc, orient, places):
                 lists[key].append(('winctrl_b0', round_word_addr(w['n']), [pack_round_word(tw)]))
     if row > 255 or not lists['on']:
         raise PageError('%s: no card height record' % page)
-    return [dict(row=row, on=lists['on'], off=lists['off'], words=[], cells=[], tiles=0, scene=short['scene'],
+    return [dict(row=row, on=lists['on'], off=lists['off'], words=[], tiles=0, scene=short['scene'],
                  places_on=short['places'], places_off=places)]
 
 
@@ -978,8 +1029,11 @@ def compact_scene(sc, label, plain=None):
                                              tiles=any(c[0] == 't' for c in x['cells']))
                 for ri, x in enumerate(sc.rows)]
     wins = []
+    bars = {w['n']: w for w in (plain or sc).windows}
     for w in sc.windows:
-        if w['n'] == PILL_WINDOW:
+        if w.get('over'):  # the item's own bar stays (the look of @plain), every other bar is off
+            wins.append(bars[w['n']] if w['label'] == label else dict(w, off=True))
+        elif w['n'] == PILL_WINDOW:
             wins.append(dict(w, off=True))
         elif w['y0'] <= rtop and w['y1'] >= rtop + rh - 1:
             # a window of the whole card keeps its distance to the card edges
@@ -997,7 +1051,7 @@ def card_compact(data, panel, page, lay, sc, orient, image, index, places, vals)
     menu row | COMPACT_ROW, `on` = the other rows' SRAM words as clear blanks + the windows of compact_scene, `off`
     = the list page's words and windows; pon = the origins of the card's box per preset (box_places; the service
     picks the quick-card preset), poff = the program's. No cells (data 0): the row keeps its list cells, so the
-    value records go on working; the other rows' value cells come back at their shown value after `off`
+    value records go on working; the other rows' value cells and bars come back at their shown value after `off`
     (ip/osd osd_page_step, values_back)."""
     out = []
     row_max = data['limits']['max_row_height']
@@ -1035,7 +1089,7 @@ def card_compact(data, panel, page, lay, sc, orient, image, index, places, vals)
         # `off` = the whole list page image: the same bytes as the program's own section, stored once (the bank 2
         # stream room); the range items' shown values go back after it (ip/osd values_back)
         lists = {'on': [('sram', a, im[a * WORD_BYTES:b * WORD_BYTES]) for a, b in runs], 'off': [('sram', 0, image)]}
-        for w, o in zip(cur.windows, sc.windows):
+        for w, o in zip(fixed_windows(cur), fixed_windows(sc)):
             if w == o:
                 continue
             rw = {}
@@ -1052,7 +1106,7 @@ def card_compact(data, panel, page, lay, sc, orient, image, index, places, vals)
                     lists[key].append(('winctrl_b0', round_word_addr(w['n']), [rw[key]]))
         pon, pos = box_places(data, lay, sc, orient, top, height, data['style']['quick_position'])
         out.append(dict(row=num | COMPACT_ROW, label=r['label'], on=lists['on'], off=lists['off'], words=words,
-                        cells=[], tiles=0, scene=cur, box=(top, height), pos=pos, places_on=pon,
+                        tiles=0, scene=cur, box=(top, height), pos=pos, places_on=pon,
                         places_off=places))
     return out
 
@@ -1375,7 +1429,8 @@ def value_table(vals, put):
         ao = put([b for c in alt for b in c])[0] if alt else 0
         t += put_fields(VALUE_FIELDS, row=v['row'], first=v['lo'], step=v['step'], count=len(v['values']),
                         cells=len(v['words']), menu=v['default'], words=wo, data=co,
-                        track=drawn['track'] if drawn else 0, span=drawn['span'] if drawn else 0, alt=ao)
+                        track=drawn['track'] if drawn else 0, span=drawn['span'] if drawn else 0, alt=ao,
+                        bar=put(put_fields(BAR_FIELDS, **drawn['bar']))[0] if drawn else 0)
     return put(t)[0]
 
 
@@ -1385,6 +1440,7 @@ def value_scene(sc, label, v):
     cur.rows = [dict(r, cells=list(r['cells'])) for r in sc.rows]
     for ri, ci, cell in D.value_change(sc, label, v):
         cur.rows[ri]['cells'][ci] = cell
+    cur.windows = D.value_windows(sc, label, v)
     return cur
 
 
@@ -1478,7 +1534,7 @@ def edit_slots(gidx, pidx, list_keys, edit_keys, cap=None):
     """glyph slots of the value-edit state (edit_rows): (slots, new, replaced). slots = glyph slot of every key (list
     keys keep theirs, an edit-only key gets the slot of its tile), new = one edit-only key per tile the `on` list
     uploads, replaced = one list key per slot `on` overwrote, which the `off` list uploads back. Edit-only tiles beyond
-    the list slots the edit page frees (the thumb tiles) take slots after the list page's last glyph, at most cap
+    the list slots the edit page frees take slots after the list page's last glyph, at most cap
     slots in all (the OSD memory headroom, osd_design.page_tiles). Checked both ways: after `on` every edit key finds
     its own tile in its slot, after `off` every list key finds its own again."""
     # equal tiles share one glyph (tile_pool): a slot is free only when no key the edit page keeps uses it, and a
@@ -1515,52 +1571,31 @@ def edit_slots(gidx, pidx, list_keys, edit_keys, cap=None):
     return slots, new, replaced
 
 
-def thumb_table(sce, mine, img, own, orient, ch, row_max, sc, cw, index):
-    """the value-edit cells of drawn record `mine` (THUMB_HEAD): per fill position of the thumb grid (style.tsv
-    slider_thumb_sub) the first track cell of the T cells that differ from the composed cells, and their words; T =
-    the most such cells of one position. Proven for every value: the composed cells with the table give the edit
-    page at that value (the same image check as value_rows), and nothing outside the record's cells changes."""
-    rec, label = mine['rec'], mine['label']
-    sub, g = int(sce.ctx['style']['slider_sub']), int(sce.ctx['style']['slider_thumb_sub'])
-    n, nw = rec['track'], len(img) // WORD_BYTES
-    wants, track, spans = [], {}, {}
+def edit_proof(sce, mine, img, own, orient, ch, row_max, sc, cw, index):
+    """the cells and windows of drawn record `mine` in value-edit state are the player's rules for every value: the
+    composed cells in the not-selected look (no pill: VALUE_FIELDS alt) give the edit page at that value, its bar and
+    handle are bar_words(), and nothing outside the record's cells changes"""
+    nw = len(img) // WORD_BYTES
     for i, v in enumerate(mine['values']):
-        im = sram_image(pad_rows(sram_rows(value_scene(sce, label, v), orient, ch, row_max),
-                                 sram_rows(sc, orient, ch, row_max), cw), index)[0]
+        cur = value_scene(sce, mine['label'], v)
+        im = sram_image(pad_rows(sram_rows(cur, orient, ch, row_max), sram_rows(sc, orient, ch, row_max), cw), index)[0]
         if any(im[w * WORD_BYTES:(w + 1) * WORD_BYTES] != img[w * WORD_BYTES:(w + 1) * WORD_BYTES]
                for w in range(nw) if w not in own):
-            raise PageError('a value of %r in value-edit state changes cells outside its value cells' % label)
-        want = [im[w * WORD_BYTES:(w + 1) * WORD_BYTES] for w in mine['words']]
-        # the edited row draws its value in the other look (no pill: the not-selected look, VALUE_FIELDS alt)
-        base = compose_cells(rec, mine.get('alt') or mine['glyphs'], i, sub, grid=g)
-        diff = [k for k in range(len(want)) if want[k] != base[k]]
-        if any(k >= n for k in diff):
-            raise PageError('%r: value-edit state changes a digit cell (only the track may differ)' % label)
-        qe = D.fill_pos(i * rec['step'], n * g, rec['span'])
-        if track.setdefault(qe, want[:n]) != want[:n]:
-            raise PageError('%r: two values of one fill position show other track cells' % label)
-        if diff:
-            spans[qe] = (min(diff), max(diff))
-        wants.append(want)
-    t = max([b - a + 1 for a, b in spans.values()] + [1])
-    table = [t, g]
-    for qe in range(n * g + 1):
-        # a position no value reaches (a coarse value step) is never read by the player: track cells 0..t-1 of the
-        # empty track stand there
-        first = min(spans[qe][0], n - t) if qe in spans else 0
-        cells = track[qe][first:first + t] if qe in track else [pack_cell_blank(sce.ctx['tile_w'], 0)] * t
-        table += [first] + [b for c in cells for b in c]
-    for i, v in enumerate(mine['values']):
-        if compose_cells(rec, mine.get('alt') or mine['glyphs'], i, sub, table) != wants[i]:
-            raise PageError('%r = %d: the composed value-edit cells differ from the edit page' % (label, v))
-    return table
+            raise PageError('a value of %r in value-edit state changes cells outside its value cells' % mine['label'])
+        if [im[w * WORD_BYTES:(w + 1) * WORD_BYTES] for w in mine['words']] != \
+                [list(c) for c in compose_cells(mine['rec'], mine.get('alt') or mine['glyphs'], i)]:
+            raise PageError('%r = %d: the composed value-edit cells differ from the edit page' % (mine['label'], v))
+        bar_check(cur, mine['label'], orient, mine['rec'], i)
+        cols = {w['n']: w['colour'] for w in cur.windows if w.get('label') == mine['label']}
+        if cols != {mine['rec']['bar']['win']: mine['rec']['bar']['altcol'], D.HANDLE_WINDOW: mine['rec']['bar']['hcol']}:
+            raise PageError('%r: value-edit state draws windows in the colours %s' % (mine['label'], cols))
 
 
 def edit_rows(data, panel, page, lay, sc, orient, font, image, vals, glyph_base, wpt):
     """value-edit state of the page's selected range item (tools/osd_design.py layout_pages(edit=True)): two section
     lists, `on` enters the state, `off` returns to the list page. Built by diff like value_rows: the edit layout's
     tiles that the list page does not load (the other hint line, scene.alt_keys) go into glyph slots of list tiles
-    the edit page does not use (the list hint line); edit-only tiles beyond those (the thumb) take slots after the list
+    the edit page does not use (the list hint line); edit-only tiles beyond those take slots after the list
     page's glyphs within style.tsv sram_headroom_words (osd_design.page_tiles counts both states alike); then the SRAM words that differ (label cells
     of the row, hint row), then the windows that differ (the pill). The edit map is padded to the list map's cell
     count (pad_rows), the changed words may not touch a value table's words: a value shown stays shown."""
@@ -1587,14 +1622,15 @@ def edit_rows(data, panel, page, lay, sc, orient, font, image, vals, glyph_base,
     nw = len(image) // WORD_BYTES
     words = [w for w in range(nw) if img[w * WORD_BYTES:(w + 1) * WORD_BYTES] !=
              image[w * WORD_BYTES:(w + 1) * WORD_BYTES]]
-    # the edited row's own value cells (thumb tiles) are written by the player from the edit cells of the value it
-    # shows (EDIT_FIELDS data), never by the section lists: the lists hold one value, the page may show another
+    # the edited row's own value cells are written by the player from its value record (the look without a pill), never
+    # by the section lists: the lists hold one value, the page may show another
     mine = next((v for v in vals if v['row'] == sel[0]), None)
     own = set(mine['words']) if mine else set()
     words = [w for w in words if w not in own]
     if set(words) & {w for v in vals for w in v['words']}:
         raise PageError('the value-edit page rewrites the cells of a range value')
-    cells = thumb_table(sce, mine, img, own, orient, ch, row_max, sc, cw, index) if mine else []
+    if mine:
+        edit_proof(sce, mine, img, own, orient, ch, row_max, sc, cw, index)
     runs, i = [], 0
     while i < len(words):
         e = i
@@ -1607,8 +1643,8 @@ def edit_rows(data, panel, page, lay, sc, orient, font, image, vals, glyph_base,
                                                                                         wpt, sink))
     for key, im in (('on', img), ('off', image)):
         out[key] += [('sram', a, im[a * WORD_BYTES:b * WORD_BYTES]) for a, b in runs]
-    wl = {w['n']: turn_window(w, orient, sc.w, sc.h, sc.ctx['tile_w']) for w in sc.windows}
-    we = {w['n']: turn_window(w, orient, sce.w, sce.h, sce.ctx['tile_w']) for w in sce.windows}
+    wl = {w['n']: turn_window(w, orient, sc.w, sc.h, sc.ctx['tile_w']) for w in fixed_windows(sc)}
+    we = {w['n']: turn_window(w, orient, sce.w, sce.h, sce.ctx['tile_w']) for w in fixed_windows(sce)}
     # STYLE.md "Highlight only in the menu": the edit state has no pill, so `on` turns the pill window off (a zero
     # box) and `off` puts it back; every other window stays
     if set(wl) - set(we) - {PILL_WINDOW} or set(we) - set(wl):
@@ -1624,7 +1660,7 @@ def edit_rows(data, panel, page, lay, sc, orient, font, image, vals, glyph_base,
     if sel[0] > 255:
         raise PageError('edit table: row %d does not fit a byte' % sel[0])
     return [dict(row=sel[0], on=out['on'], off=out['off'], words=words, image=img, index=index, scene=sce,
-                 tiles=len(new), cells=cells)]
+                 tiles=len(new))]
 
 
 def word_runs(words):
@@ -1670,14 +1706,14 @@ def select_rows(data, panel, page, lay, sc, orient, image, index, recs):
         im = sram_image(rows, index)[0]
         if len(im) != len(image):
             raise PageError('%s: selecting %r changes the SRAM page size' % (page, label))
-        wins = {w['n']: turn_window(w, orient, sx.w, sx.h, sx.ctx['tile_w']) for w in sx.windows}
+        wins = {w['n']: turn_window(w, orient, sx.w, sx.h, sx.ctx['tile_w']) for w in fixed_windows(sx)}
         return sx, im, wins
 
     none_sc, none_im, none_w = look(None)
     W = WORD_BYTES
     nw = len(image) // W
     vwords = {w for v in recs for w in v['words']}
-    base_w = {w['n']: turn_window(w, orient, sc.w, sc.h, sc.ctx['tile_w']) for w in sc.windows}
+    base_w = {w['n']: turn_window(w, orient, sc.w, sc.h, sc.ctx['tile_w']) for w in fixed_windows(sc)}
     out = []
     for num, label in cand:
         sx, im, wins = (sc, image, base_w) if num == built[0] else look(label)
@@ -1709,6 +1745,10 @@ def select_rows(data, panel, page, lay, sc, orient, image, index, recs):
                 if len(o) != 1 or o[0]['words'] != v['words'] or o[0]['default'] != v['default']:
                     raise PageError('%s: the value record of %r has other cells in its other look' % (page, label))
                 v['alt'] = o[0]['glyphs']
+                other = dict(o[0]['rec']['bar'], altcol=0, col=0)
+                if other != dict(v['rec']['bar'], altcol=0, col=0):
+                    raise PageError('%s: the bar of %r has another box in its other look' % (page, label))
+                v['rec']['bar']['altcol'] = o[0]['rec']['bar']['col']
             elif v.get('choices'):
                 o = enum_rows(data, page, osc, orient, ch, index, oim, labels={label})
                 if len(o) != 1 or o[0]['words'] != v['words'] or o[0]['default'] != v['default']:
@@ -1854,9 +1894,8 @@ def program_stream(data, pages=PAGES):
             for e in p['edits']:
                 on = put([len(e['on'])] + entries(e['on']))[0]
                 off = put([len(e['off'])] + entries(e['off']))[0]
-                data_at = put(list(e['cells']))[0] if e['cells'] else 0
                 pon, poff = (place_record(e[k], put) if e.get(k) else 0 for k in ('places_on', 'places_off'))
-                t += put_fields(EDIT_FIELDS, row=e['row'], on=on, off=off, data=data_at, pon=pon, poff=poff)
+                t += put_fields(EDIT_FIELDS, row=e['row'], on=on, off=off, pon=pon, poff=poff)
             et = put(t)[0]
         pt = place_record(p['places'], put)
         dt = digit_table(p['digits'], put) if p['digits'] else 0
@@ -1898,12 +1937,12 @@ def gen_tile_files(data, orient):
         raise PageError('tile of %d bytes: the turn buffer counter of ip/osd/osd.c is 8 bits' % tile_bytes)
     vcells = max([len(v['words']) for p in progs for v in p['values'] + p['hides'] + p['enums']] + [0])
     vrows = max(len(p['values'] + p['hides'] + p['enums']) for p in progs)
-    if vcells * (2 * WORD_BYTES + VALUE_WORD_BYTES) + glyph_count(data) * WORD_BYTES > tile_bytes:
+    if vcells * (2 * WORD_BYTES + VALUE_WORD_BYTES) + GLYPH_COUNT * WORD_BYTES > tile_bytes:
         raise PageError('a value change of %d cells and the glyph words: more than the tile buffer of the player '
                         'holds' % vcells)
-    tcells = max([e['cells'][0] for p in progs for e in p['edits'] if e['cells']] + [1])
-    if THUMB_HEAD + 1 + tcells * WORD_BYTES > READ_BYTES:
-        raise PageError('a thumb position of %d cells: more than the player reads at once' % tcells)
+    if any(len(p['values']) > BAR_MAX or [v['rec']['bar']['win'] for v in p['values']] !=
+           list(D.BAR_WINDOWS[:len(p['values'])]) for p in progs):
+        raise PageError('the range items of a page are not its first value records with the bar windows in order')
     h = """/* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
@@ -2000,11 +2039,11 @@ def gen_tile_files(data, orient):
  * item (menu row number, first value, step, value count, cell count, index of the menu value,
  * offset of the cells' SRAM words, data offset, track cells, max - min, data offset of the row's
  * other look: 0 = none; the player draws with it while the select table shows the row's
- * selection other than built). Track cells 0: an index
+ * selection other than built; offset of its bar record). Track cells 0: an index
  * record, data = the cells of every value. Else a drawn record (a number item): its words are the
  * track cells, then the digit cells; data = its glyph words: OSD_PG_GLYPH_DIGITS digit codes
- * (0-9, OSD_PG_GLYPH_BLANK), then the track cell of each position (OSD_PG_SLIDER_L .. _S) at
- * 0..OSD_PG_SLIDER_SUB filled sub-steps; the player composes a value's cells
+ * (0-9, OSD_PG_GLYPH_BLANK), then the track cells OSD_PG_GLYPH_*: the left end empty and with its
+ * round end filled, the middle, the right end empty and filled; the player composes a value's cells
  * [value_table, compose_cells]
  */
 #define OSD_PG_VALUE_REC     %(vr)du
@@ -2020,21 +2059,38 @@ def gen_tile_files(data, orient):
 #define OSD_PG_GLYPH_DIGITS  %(gd)du
 #define OSD_PG_GLYPH_WORDS   %(gw)du /* glyph words of a drawn record */
 #define OSD_PG_GLYPH_BLANK   %(gb)du
-#define OSD_PG_SLIDER_SUB %(ssub)du /* fill sub-steps per track cell [spec/osd/style.tsv] */
 %(spos)s
 /*
- * value-edit cells of a drawn record (edit record cells): OSD_PG_THUMB_HEAD bytes (thumb cells T,
- * fill steps per track cell G), then per fill position 0..track x G the first track cell of the T
- * cells and their T cell words [thumb_table]
+ * bar record of a drawn record: the fill of its track between the round ends is window OSD_PG_BAR_AT_WIN
+ * over the characters, one pixel fine, and the value-edit handle window OSD_PG_BAR_HANDLE. Axis: the fill
+ * end moves along y (OSD_PG_BAR_VERTICAL), towards smaller coordinates (OSD_PG_BAR_DOWN). cap = pixels of a
+ * round end, half = half the handle's width, base = the window coordinate of track pixel 0, width = the
+ * track's pixels, c0 / c1 and h0 / h1 = first and end coordinate of bar and handle across the track, then
+ * the bar's colour in the two looks of the row (data, alt) and the handle's. The drawn records are the
+ * first value records of a page [bar_record, bar_words]
  */
-#define OSD_PG_THUMB_HEAD    %(th)du
-#define OSD_PG_THUMB_AT_T    0u
-#define OSD_PG_THUMB_AT_G    1u
-#define OSD_PG_THUMB_CELLS   %(tc)du /* most thumb cells of one position */
+#define OSD_PG_BARS          %(bars)du /* most drawn records of one page */
+#define OSD_PG_BAR_HANDLE    %(hwin)du
+#define OSD_PG_BAR_REC       %(barrec)du
+#define OSD_PG_BAR_VERTICAL  %(bvert)du
+#define OSD_PG_BAR_DOWN      %(bdown)du
+/* bar record byte offsets [gen_osd_page.py BAR_FIELDS] */
+%(barat)s
+/* an ease step of a moving fill end: 1 / this of the way left [spec/osd/style.tsv] */
+#define OSD_PG_GLIDE_DIV     %(gdiv)du
+#define OSD_PG_GLIDE_MS %(gms)du /* ms per ease step [spec/osd/style.tsv] */
+/* window-control word of window 0, words per window record [spec/osd/window_fields.tsv] */
+#define OSD_PG_WIN_BASE      0x%(wbase)03Xu
+#define OSD_PG_WIN_WORDS     %(wwords)du
+#define OSD_PG_WIN_PILL      %(wpill)du /* the selected row's pill */
+/* window record: a corner's high bits = x high << XHI_SHIFT | y high; ON* = its last byte */
+#define OSD_PG_WIN_XHI_SHIFT %(wxhi)du
+#define OSD_PG_WIN_ON        0x%(won)02Xu
+#define OSD_PG_WIN_ON_BLEND  0x%(wonb)02Xu
 /*
  * edit table at OSD_PG_AT_EDITS (0 = none): a count byte, then OSD_PG_EDIT_REC bytes per range item
  * that can enter value-edit state or hidden row of a two-height card (menu row number, offset of
- * the section list that enters the state, offset of the one that leaves it, cells, place record
+ * the section list that enters the state, offset of the one that leaves it, place record
  * after `on` and after `off`, 0 = unchanged); a section list = a count byte (at most
  * OSD_PG_LIST_MAX) + that many section entries [edit_rows, card_short]
  */
@@ -2147,18 +2203,16 @@ void osd_tile_turn(uint8_t XDATA *tile) BANKED;
  * osd_value_cells() - the cells of one value of a range item, as the page shows them
  * @dst: XDATA buffer of the record's cell count x OSD_WORD_BYTES bytes
  * @rec: the value record (OSD_PG_VALUE_REC bytes, a copy in XDATA)
- * @thumb: stream offset of the item's value-edit thumb table (edit record cells), 0 = list state
+ * @caps: OSD_BAR_CAP_* of the track's round ends (osd_bar_caps)
  * @idx: value index (value = first + idx x step), below the record's count
  *
  * An index record (track cells 0) copies the cells of that value from its cells block. A drawn
- * record (a number item) composes them from its glyph words: track cell i at clamp(q - SUB x i,
- * 0, SUB) filled sub-steps of its position (left end, middle, right end, single), q = the fill
- * position k x steps / span rounded half up; the digits right-aligned with leading blanks; with
- * @thumb fill and thumb on the table's grid and its cells over the track from its first cell.
- * tools/gen_osd_page.py compose_cells is the model the generator proves on every value
- * (value_rows, thumb_table). Code bank 2, beside the stream it reads. Context: main context only.
+ * record (a number item) composes them from its glyph words: the track's ends by @caps and its empty
+ * middles (the fill is the record's bar window, ip/osd/osd_bar.h), the digits right-aligned with leading
+ * blanks. tools/gen_osd_page.py compose_cells is the model the generator proves on every value
+ * (value_rows, edit_proof). Code bank 2, beside the stream it reads. Context: main context only.
  */
-void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint16_t thumb,
+void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint8_t caps,
 		     uint8_t idx) BANKED;
 
 #endif
@@ -2172,9 +2226,14 @@ void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint16_t thum
            pnames='\n'.join('#define OSD_PG_PAGE_%-12s %du' % (p.upper(), i) for i, p in enumerate(PAGES)),
            tb=tile_bytes, tch=TURN_CHUNKS, tcb=tile_bytes // TURN_CHUNKS, txor=TURN_XOR,
            sinks='\n'.join('#define OSD_PG_SINK_%-10s %du' % (s.upper(), i) for i, s in enumerate(SINKS)),
-           vr=VALUE_REC, vn=max(vrows, 1), vc=vcells, gd=GLYPH_DIGITS, gb=GLYPH_BLANK, gw=glyph_count(data),
-           ssub=int(data['style']['slider_sub']), th=THUMB_HEAD, tc=tcells,
-           spos='\n'.join('#define OSD_PG_SLIDER_%-6s %du' % (c, i) for i, c in enumerate(SLIDER_POS)), n=npool, so=step_out, smax=nsec, lmax=list_max(progs),
+           vr=VALUE_REC, vn=max(vrows, 1), vc=vcells, gd=GLYPH_DIGITS, gb=GLYPH_BLANK, gw=GLYPH_COUNT, bars=BAR_MAX,
+           hwin=D.HANDLE_WINDOW, barrec=BAR_REC, bvert=BAR_VERTICAL, bdown=BAR_DOWN, wbase=G.WINDOW_BASE,
+           wwords=G.WINDOW_WORDS, wpill=PILL_WINDOW, wxhi=G.WIN['x_start_hi'][2],
+           won=G.pack_window_record(0, 0, 0, 0, 0)[-1], wonb=G.pack_window_record(0, 0, 0, 0, 0, 1)[-1], gdiv=int(data['style']['slider_glide_div']),
+           gms=int(data['style']['slider_glide_ms']),
+           barat='\n'.join('#define OSD_PG_BAR_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(BAR_FIELDS).items()),
+           spos='\n'.join('#define OSD_PG_GLYPH_%-6s %du' % (p + '01'[a], GLYPH_DIGITS + i)
+                          for i, (p, a) in enumerate(D.SLIDER_TILES)), n=npool, so=step_out, smax=nsec, lmax=list_max(progs),
            secat='\n'.join('#define OSD_PG_SEC_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(SEC_FIELDS).items()),
            valat='\n'.join('#define OSD_PG_VAL_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(VALUE_FIELDS).items()),
            er=EDIT_REC, lnames=live_names(data, progs) + '\n' + enum_names(data), panw=board_profile(data)['w'],

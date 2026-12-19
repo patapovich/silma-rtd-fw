@@ -21,8 +21,8 @@ the page, not its content); the model reports them beside the hash.
    Cells wider than 12 pixels: extra columns are background (open: OF-OSD-ROWLEN). Rows taller than 18: extra lines
    are background.
 4. Windows: every enabled record (byte 11 bit 0) of windows 0-9 fills [x_start, x_end] x [y_start, y_end]
-   (inclusive) with its colour index under the characters; a higher window number paints over a lower one
-   (until OF-OSD-WINPRIO is closed). Shadow, border, gradient: not drawn in v1 (the model reports a
+   (inclusive) with its colour index under the characters; a higher window number paints over a lower one.
+   Shadow, border, gradient: not drawn in v1 (the model reports a
    warning if they are set).
 5. Transparent pixels: no window and no cell covers them -> 0xFF. Background index 0 is a normal colour in v1
    (OF-OSD-TRANSP).
@@ -98,8 +98,8 @@ open fact that would define it is named.
      must agree.
 4. Windows 0-9: a record is drawn when byte 11 bit 0 = 1 and x_end >= x_start and y_end >= y_start (else it draws
    nothing and does not grow the plane); box [x_start, x_end] x [y_start, y_end] inclusive (OF-OSD-WINEND), colour
-   = 6-bit index; a higher window number paints over a lower one (until OF-OSD-WINPRIO); all windows lie
-   under the cells. Windows are not clipped: the plane grows to hold every drawn box (rule 7); the panel size is no
+   = 6-bit index; a higher window number paints over a lower one; windows 2, 8 and 9 lie over the cells when
+   their bit of 0x3A08 (7, 5, 6) is set, every other window under them. Windows are not clipped: the plane grows to hold every drawn box (rule 7); the panel size is no
    input, so a box beyond the panel still counts. A plane wider or higher than 2048: refused (model cap).
    Shadow, border, gradient: not drawn (the model reports a warning).
 5. Rounded corners: only windows 0 and 5 have a round word (window-control word 0x178 / 0x19B byte 0,
@@ -163,9 +163,9 @@ c / 255 <= 0.04045, else ((c / 255 + 0.055) / 1.055)^2.4; v = (k / 3) lin(fg) + 
 94 (pinned in tests/host/test_osd_design.py; entries 10 / 11 with the accent 37 99 235 since the contrast floor of
 STYLE.md).
 
-Sliders (STYLE.md "Sliders") need nothing new here: slider tiles are ordinary 2-bit glyphs (levels 0 clear, 1
-track, 2 fill) in ordinary 2-bit cells with their own four palette entries per cell, and the value-edit state only
-moves window 5.
+Sliders (STYLE.md "Sliders"): slider tiles are ordinary 2-bit glyphs (levels 0 clear, 1 track, 2 fill) in ordinary
+2-bit cells with their own four palette entries per cell; the fill between the round ends and the value-edit handle
+are windows over the cells (rule 4).
 
 ## Hash v2
 

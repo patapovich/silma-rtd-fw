@@ -46,19 +46,21 @@ PINNED = {
     (180, 'quick'): '8596df702179ae1d78f45e16338b6a79816b0452dab2b13cbc2013f971dfbe4c',
     (270, 'quick'): '9d75cc231239a121893846908609ff1027339f610af141fd4c59fcc00f7e4e8f',
 }
-PINNED_EDIT = 'cfc6d2d815c97937446e45642f49f549db3939f816ede3e3350081efc92639d1'  # picture page, orientation 0, key set rocker5, Brightness in value-edit state
+PINNED_EDIT = '926c690e3519dae87758df4e0aa05cc1fc952c3c9b3bd6a1a0725911e77ca8c3'  # picture page, orientation 0, key set rocker5, Brightness in value-edit state
 # the bench board's own key set (spec/keys/boards.tsv: rocker3), Brightness in value-edit state,
 # orientation 0 and 180; re-pinned on purpose for the rocker3 hint lines (the buttons5 pins were E3.2 v2 equal at
 # 13e9807); the emu2 OSD model must give the same hashes from the DEBUG image's SRAM (E3.2 v2 rerun). Re-pinned on
 # purpose for the edit cue (USER Amendment 7, AUTO osd edit cue): round thumb at the fill end, other labels dim; the
 # list pages (PINNED) did not change. Re-pinned on purpose (PINNED_EDIT + PINNED_EDIT_BOARD, osd3 p3) for "Highlight
 # only in the menu" (spec/osd/STYLE.md): no pill in value-edit state, the edited row's value and
-# slider in their normal look + thumb; the list pages (PINNED) did not change
+# slider in their normal look + thumb; the list pages (PINNED) did not change. Re-pinned on purpose (PINNED_EDIT +
+# PINNED_EDIT_BOARD) for the slider as a window (spec/osd/STYLE.md "Sliders"): the round thumb is a handle bar at the
+# exact fill end; the list pages (PINNED) did not change
 PINNED_EDIT_BOARD = {
-    0: '86b17ca5586c06f820c4fe8253358fe3b26880f4e195fc2fcb1db7468d6b3b55',
-    90: '3029337d8064aba9036513cb2f8e68af61fd4df99d1f02f15ba44bb64e644318',
-    180: '5edba70787f094ae23d62e139289f5cda88c5ae39729cecf60b05408ce443e45',
-    270: '1b5ff43ccaad46ad61d65b109b0288a525ad8a7fece2c5c81f7e5e44d51a2674',
+    0: '4faeafe0316fc39f60b27ea35c6d21d1bc554817b03f7890f7977ae28a0574e0',
+    90: 'f3bd88645daa1179fbee1dd14ae64a02f2b3f337a269a871c6994f3b27408770',
+    180: 'f1cac389b87c37aa026ab746889d1234aa16643d1ac927ada08530ec8f411e95',
+    270: '871ae25a1a566a98a3dd963331631a2b70eac5934ea85f66afc67d21e9f145e8',
 }
 
 
@@ -157,8 +159,8 @@ def test_layout_error_paths():
     finally:
         os.unlink(f.name)
     d = copy.deepcopy(data)
-    d['style']['slider_sub'] = 5
-    expect_error(lambda: D.layout_pages(d, prof, 0, 'A'), 'not a multiple')
+    d['style']['slider_handle_h_em'] = 2
+    expect_error(lambda: D.handle_geometry(dict(lay['ctx'], style=d['style'])), 'slider handle of')
     d = copy.deepcopy(data)
     d['style']['sram_headroom_words'] = 9000
     expect_error(lambda: D.layout_pages(d, prof, 0, 'A'), 'headroom 9000')
@@ -220,10 +222,10 @@ def test_contrast_floors():
     # the card and its value / slider keep the not-selected look (never text on accent)
     assert D.item_roles('selected', True) == ('label',) + D.item_roles('normal', False)[1:]
     # USER Amendment 7 (AUTO osd edit cue): the selected row's empty track stands apart from the pill (2:1) while the
-    # fill keeps 3:1 on it; the thumb (level 3) is the text colour on the pill
-    _, track, fill, thumb = ramps['slider_sel']
+    # fill keeps 3:1 on it; the handle (level 3) is the text colour, 3:1 on the pill too
+    _, track, fill, handle = ramps['slider_sel']
     assert D.contrast_ratio(pal[track][:3], pal[D.entry(pal, 'accent')][:3]) >= st['contrast_track_pill_min']
-    assert D.contrast_ratio(pal[thumb][:3], pal[D.entry(pal, 'accent')][:3]) >= st['contrast_ui_min']
+    assert D.contrast_ratio(pal[handle][:3], pal[D.entry(pal, 'accent')][:3]) >= st['contrast_ui_min']
     # why the track is dark: a track lighter than the pill needs luminance >= 2 x (L_pill + 0.05) - 0.05 for 2:1 and
     # <= (L_fill + 0.05) / 3 - 0.05 for 3:1 under the text fill; the first is above the second
     lp, lf = D.rel_luma(pal[D.entry(pal, 'accent')][:3]), D.rel_luma(pal[fill][:3])
@@ -264,63 +266,56 @@ def test_small_helpers():
 
 
 def test_slider_tiles():
+    """a track is five tiles (two ends empty / filled, one empty middle); the fill between the ends is a window"""
     data, prof = bench()
     lay = D.layout_pages(data, prof, 0, 'A')
     ctx = lay['ctx']
-    tw, sub = ctx['tile_w'], int(data['style']['slider_sub'])
-    y0, t = ctx['track']
-    assert t % 2 == 0 and t >= 4
-    assert len(D.slider_keys(ctx, 8)) == 3 * (sub + 1) and len(D.slider_keys(ctx, 1)) == sub + 1
-    for a in range(sub + 1):
-        mid = D.slider_tile(ctx, ('k', 'M', a, ctx['em']))
-        assert all(v == 0 for y, row in enumerate(mid) if not y0 <= y < y0 + t for v in row)
-        for row in mid[y0:y0 + t]:
-            assert row == [2] * (a * tw // sub) + [1] * (tw - a * tw // sub)
-    left = D.slider_tile(ctx, ('k', 'L', 0, ctx['em']))
-    right = D.slider_tile(ctx, ('k', 'R', 0, ctx['em']))
-    cut = D.corner_cut(t // 2, 0)
-    assert left[y0][:cut] == [0] * cut and left[y0][cut] == 1 and right[y0][tw - cut:] == [0] * cut
-    assert left[y0 + t // 2][0] == 1  # the round end reaches the cell edge in the middle line
-    cells = D.slider_cells(ctx, 8, 100, 0, 100, (0, 6, 2, 3), 'x')
-    assert [c[1][2] for c in cells] == [sub] * 8
-    cells = D.slider_cells(ctx, 8, 0, 0, 100, (0, 6, 2, 3), 'x')
-    assert [c[1][2] for c in cells] == [0] * 8
-    cells = D.slider_cells(ctx, 8, 50, 0, 100, (0, 6, 2, 3), 'x')
-    assert [c[1][2] for c in cells] == [4, 4, 4, 4, 0, 0, 0, 0]
-    expect_error(lambda: D.slider_tile(ctx, ('k', 'M', 0, ctx['em'] + 1)), 'built at em')
-    # one-cell track: both round ends in one tile; two cells: only the end tiles
-    assert [c[1][1] for c in D.slider_cells(ctx, 1, 50, 0, 100, (0, 6, 7, 3), 'x')] == ['S']
-    single = D.slider_tile(ctx, ('k', 'S', sub, ctx['em']))
-    assert single[y0][:cut] == [0] * cut and single[y0][tw - cut:] == [0] * cut and single[y0][cut] == 2
-    assert {k[1] for k in D.slider_keys(ctx, 2)} == {'L', 'R'}
-    assert [c[1][1:3] for c in D.slider_cells(ctx, 2, 50, 0, 100, (0, 6, 7, 3), 'x')] == [('L', sub), ('R', 0)]
+    tw, (y0, t), em = ctx['tile_w'], ctx['track'], ctx['em']
+    cap = t // 2
+    assert t % 2 == 0 and t >= 4 and D.slider_keys(ctx) == {('k', p, a, em) for p, a in D.SLIDER_TILES}
+    assert len(D.slider_keys(ctx)) == 5
+    tile = {k[1:3]: D.slider_tile(ctx, k) for k in D.slider_keys(ctx)}
+    for pix in tile.values():
+        assert all(v == 0 for y, row in enumerate(pix) if not y0 <= y < y0 + t for v in row)
+    assert all(row == [1] * tw for row in tile['M', 0][y0:y0 + t])
+    cut = D.corner_cut(cap, 0)
+    for a in (0, 1):
+        left, right = tile['L', a], tile['R', a]
+        assert left[y0][:cut] == [0] * cut and left[y0][cut] == 1 + a and right[y0][tw - cut:] == [0] * cut
+        assert left[y0 + cap][0] == 1 + a  # the round end reaches the cell edge in the middle line
+        # only the round end takes the fill colour: the window draws from its last pixel on
+        assert all(row[cap:] == [1] * (tw - cap) for row in left[y0:y0 + t])
+        assert all(row[:tw - cap] == [1] * (tw - cap) for row in right[y0:y0 + t])
+        assert [row[::-1] for row in left] == right
+    ramp = (0, 6, 2, 3)
+    for v, ends in ((0, (0, 0)), (1, (1, 0)), (50, (1, 0)), (99, (1, 0)), (100, (1, 1))):
+        cells = [c[1][1:3] for c in D.slider_cells(ctx, 8, v, 0, 100, ramp, 'x')]
+        assert cells == [('L', ends[0])] + [('M', 0)] * 6 + [('R', ends[1])], (v, cells)
+    expect_error(lambda: D.slider_tile(ctx, ('k', 'M', 0, em + 1)), 'built at em')
+    expect_error(lambda: D.slider_tile(ctx, ('k', 'M', 1, em)), 'no slider tile')
+    expect_error(lambda: D.slider_cells(ctx, 2, 50, 0, 100, ramp, 'x'), 'two ends and a middle')
 
 
 def test_fill_grid():
-    """fill_pos = rnd(k / span x steps) in integers (the player's rule); the value-edit state moves fill and thumb on
-    the slider_thumb_sub grid; the track length does not follow the value step (style.tsv slider_fill_min)"""
+    """fill_pos = rnd(k / span x steps) in integers (the player's rule) and the fill end in pixels (bar_px): none at
+    the least value, the whole track at the greatest, between them on the straight part: every step of a 1 % item on
+    a track of 110 pixels or more moves it; the track length does not follow the value step"""
     for span in (1, 7, 100, 255):
         for steps in (1, 20, 40, 100):
             for k in range(span + 1):
                 assert D.fill_pos(k, steps, span) == D.rnd(k * steps / span) or (2 * k * steps) % (2 * span) == span
                 assert D.fill_pos(k, steps, span) == (2 * k * steps + span) // (2 * span)
     assert D.fill_pos(5, 2, 4) == 3 and D.fill_pos(1, 40, 100) == 0 and D.fill_pos(2, 40, 100) == 1  # half up
+    for width, cap in ((110, 4), (240, 5), (264, 5)):
+        px = [D.bar_px(k, width, 100, cap) for k in range(101)]
+        assert px[0] == 0 and px[1] > cap and px[100] == width and px[99] < width - cap and px[50] == width // 2
+        assert all(b > a for a, b in zip(px, px[1:])), (width, px)
+        for q in px:
+            a, b = D.bar_box(q, width, cap)
+            assert (a, b) == (0, 0) if q <= cap else (a == cap and b == min(q, width - cap)), (q, a, b)
+            x0, x1 = D.handle_box(q, width, 6)
+            assert x1 - x0 == 6 and 0 <= x0 and x1 <= width and (abs(x0 + 3 - q) == 0 or q < 3 or q > width - 3)
     data, prof = bench()
-    ctx = D.layout_pages(data, prof, 0, 'A')['ctx']
-    sub, g = int(data['style']['slider_sub']), int(data['style']['slider_thumb_sub'])
-    assert sub % g == 0 and g < sub
-    for v in range(101):
-        fills = [c[1][2] for c in D.slider_cells(ctx, 10, v, 0, 100, (0, 6, 2, 3), 'x')]
-        q = D.fill_pos(v, 10 * sub, 100)
-        assert fills == [max(0, min(sub, q - sub * i)) for i in range(10)], v
-        thumb = D.slider_cells(ctx, 10, v, 0, 100, (0, 6, 2, 3), 'x', True)
-        qe = D.fill_pos(v, 10 * g, 100) * (sub // g)
-        assert [c[1][2] for c in thumb] == [max(0, min(sub, qe - sub * i)) for i in range(10)], v
-        assert any(len(c[1]) > 4 for c in thumb), v
-    d = copy.deepcopy(data)
-    d['style']['slider_thumb_sub'] = 3
-    expect_error(lambda: D.slider_cells(dict(ctx, style=d['style']), 10, 5, 0, 100, (0, 6, 2, 3), 'x', True),
-                 'does not divide')
     tracks = []
     for step in (1, 5):
         d = copy.deepcopy(data)
@@ -328,6 +323,26 @@ def test_fill_grid():
         lay = D.layout_pages(d, prof, 0, 'A')
         tracks.append(len(lay['scenes']['picture'].live['Brightness']['slider']))
     assert tracks[0] == tracks[1], tracks
+
+
+def test_bar_pixels():
+    """the drawn slider at every value, read back from the rendered page: on the track's middle line exactly bar_px
+    pixels have the fill colour and the rest the track colour (tiles and window meet without a gap)"""
+    data, prof = bench()
+    lay = D.layout_pages(data, prof, 0, 'A')
+    sc, t = lay['scenes']['picture'], tiles()
+    meta = sc.live['Contrast']['meta']  # a row that is not selected: no handle, no pill
+    width, mid = meta['n'] * lay['ctx']['tile_w'], meta['y'] + lay['ctx']['track'][1] // 2
+    _, track, fill, _ = meta['slider_ramp']
+    lo, hi, step = data['values'][('picture', 'Contrast')]
+    for v in list(range(lo, lo + 12, step)) + [(lo + hi) // 2] + list(range(hi - 12, hi + 1, step)):
+        cur = copy.deepcopy(sc)
+        for ri, ci, cell in D.value_change(sc, 'Contrast', v):
+            cur.rows[ri]['cells'][ci] = cell
+        cur.windows = D.value_windows(sc, 'Contrast', v)
+        line = D.render_scene(cur, t)[mid][meta['x']:meta['x'] + width]
+        px = D.bar_px(v - lo, width, hi - lo, lay['ctx']['track'][1] // 2)
+        assert line == [fill] * px + [track] * (width - px), (v, px)
 
 
 def test_value_change_and_layouts():
@@ -352,26 +367,26 @@ def test_value_change_and_layouts():
 
 
 def test_edit_cue():
-    """USER Amendment 7: in value-edit state the edited slider shows one round thumb at its fill end (one or two thumb
-    cells), the other rows' labels take the value colour; the list page has no thumb; the thumb tiles are in flash
-    (alt_keys) and fit the slots the edit page frees or the headroom (page_tiles equal in both states)"""
+    """USER Amendment 7: in value-edit state the edited slider has a handle at its fill end (a window over the
+    characters, higher than the track, above its bar), the other rows' labels take the value colour; the list page has
+    no handle, and the state needs no slider tile of its own (page_tiles equal in both states)"""
     data, prof = bench()
     lay = D.layout_pages(data, prof, 0, 'A')
     lay_e = D.layout_pages(data, prof, 0, 'A', edit=True)
     sc, se = lay['scenes']['picture'], lay_e['scenes']['picture']
-    thumb = {k for k in se.keys if k[0] == 'k' and len(k) > 4}
-    assert thumb and thumb <= sc.alt_keys and not any(k[0] == 'k' and len(k) > 4 for k in sc.keys)
+    assert {k for k in se.keys if k[0] == 'k'} == {k for k in sc.keys if k[0] == 'k'} == D.slider_keys(lay['ctx'])
     assert D.page_tiles(sc) == D.page_tiles(se)
+    assert not any(w['n'] == D.HANDLE_WINDOW for w in sc.windows)
+    hand = [w for w in se.windows if w['n'] == D.HANDLE_WINDOW]
+    bar = next(w for w in se.windows if w.get('label') == 'Brightness' and w['n'] in D.BAR_WINDOWS)
+    assert len(hand) == 1 and hand[0]['label'] == 'Brightness' and D.HANDLE_WINDOW > max(D.BAR_WINDOWS)
+    (hw, hh), (_, t) = lay_e['ctx']['handle'], lay_e['ctx']['track']
+    assert (hand[0]['x1'] - hand[0]['x0'] + 1, hand[0]['y1'] - hand[0]['y0'] + 1) == (hw, hh)
+    assert hh >= t + 4 and hw % 2 == 0 and hh % 2 == 0
+    assert hand[0]['y0'] + hand[0]['y1'] == bar['y0'] + bar['y1']  # on the track's centre line
     ramps = lay_e['ctx']['ramps']
-    for label, live in se.live.items():
-        cells = [se.rows[r]['cells'][c] for r, c in live.get('slider', [])]
-        n = [i for i, c in enumerate(cells) if len(c[1]) > 4]
-        assert (label == 'Brightness') == bool(n) and n == list(range(n[0], n[0] + len(n))) if n else True
-        assert len(n) <= 2
     first = [r for r in se.rows if any(len(c) > 3 and c[3] == ('digits', 'Contrast') for c in r['cells'])][0]
     assert ('t' == first['cells'][1][0]) and first['cells'][1][2] == ramps['value']  # Contrast label, dimmed
-    d = lay_e['ctx']['thumb']
-    assert d > lay_e['ctx']['track'][1] + 3 and d % 2 == 0
 
 
 def fresh_equals_patched(data, lay, sc, check_render):
@@ -391,11 +406,13 @@ def fresh_equals_patched(data, lay, sc, check_render):
             for ri, ci, cell in ch:
                 assert cur.rows[ri]['cells'][ci] != cell
                 cur.rows[ri]['cells'][ci] = cell
+            cur.windows = D.value_windows(cur, label, v)
             lines = copy.deepcopy(base)
             for r in lines:
                 r['value'] = str(v) if r['label'] == label else r['value']
             fresh = D.list_scene(ctx, lines, 'A', sc.short)
             assert [r['cells'] for r in cur.rows] == [r['cells'] for r in fresh.rows], (label, v)
+            assert cur.windows == fresh.windows or sc.ctx['edit'], (label, v)
             if check_render and v in (0, 5, 75, 100):
                 assert D.render_scene(cur, t) == D.render_scene(fresh, t), (label, v)
             start = v
