@@ -29,10 +29,12 @@
  * (no training, no link) the path goes back to the HDMI receiver (in_dp_path_release()), so a new
  * HDMI source can be measured; so it does when a source that took the path writes nothing of a
  * training for DP_PATH_MS (a link setting alone, or a source gone in the middle of a training:
- * neither changes the input's status). When the input service gives the path to the DP input while
- * its link is not up (a select, the HDMI input lost), the source is told HPD low for DP_HPD_LOW_MS
- * and high again, so it trains again (a low longer than 2 ms is an unplug); a new USB-C
- * partner ends the input service's bar on the DP input (svc_input_dp_plug()).
+ * neither changes the input's status). A trained link that brings no stream for DP_STREAM_MS is
+ * told to the input service as a lost input: in auto an HDMI source then takes the path, without
+ * one the link stays. When the input service gives the path to the DP input while its link is not
+ * up (a select, the HDMI input lost), the source is told HPD low for DP_HPD_LOW_MS and high again,
+ * so it trains again (a low longer than 2 ms is an unplug); a new USB-C partner ends the
+ * input service's bar on the DP input (svc_input_dp_plug()).
  *
  * Receiver order (M4 beta-1 plan): the HDMI receiver owns the receive PHY group. Run mode
  * begins only after the display group A and the switch to the run clock (svc/svc_clk.c), and the
@@ -72,6 +74,14 @@
  */
 #define DP_PATH_MS 500u
 
+/*
+ * time a trained link has to bring a stream before the input service hears it as lost. A
+ * source starts its stream right after its training (belief: no source measured). Too short is
+ * the worse side: with an HDMI source present a slow source then loses the path and does not come
+ * back by itself, while a long time only keeps that HDMI source waiting once.
+ */
+#define DP_STREAM_MS 5000u
+
 /**
  * struct svc_dp_state - the DP receiver service
  * @phase: DP_*
@@ -90,6 +100,9 @@
  * @hpd_low: the source is told HPD low for a new training since @t_low
  * @t_low: tick of that HPD low
  * @t_path: tick of the last pass that did not see the receive path held by a silent source
+ * @idle: the link is trained and has brought no stream for DP_STREAM_MS (svc_dp_idle())
+ * @t_stream: tick of the last pass without a trained link or with a stream on it, or of the last
+ *            time the input service was told of a link without one
  */
 static struct svc_dp_state {
 	uint8_t phase;
@@ -107,6 +120,8 @@ static struct svc_dp_state {
 	uint8_t hpd_low;
 	uint16_t t_low;
 	uint16_t t_path;
+	uint8_t idle;
+	uint16_t t_stream;
 } XDATA svc_dp;
 
 static void dp_unfeed(void);
@@ -183,6 +198,23 @@ static void dp_path(void)
 		in_dp_path_release();
 }
 
+/*
+ * A trained link without a stream for DP_STREAM_MS: the input service hears a lost input, again
+ * every DP_STREAM_MS of the same link (a select may have ended its bar since)
+ */
+static void dp_stream(uint8_t st)
+{
+	if (st != IN_ST_LOCKED) {
+		svc_dp.idle = 0u;
+	} else {
+		if ((uint16_t)(k_now16() - svc_dp.t_stream) < DP_STREAM_MS)
+			return;
+		svc_dp.idle = 1u;
+		svc_input_dp(EV_IN_LOST);
+	}
+	svc_dp.t_stream = k_now16();
+}
+
 /* the verdict of a new video description (main context, once per change) */
 static void dp_verdict(void)
 {
@@ -210,6 +242,18 @@ static void dp_verdict(void)
 void svc_dp_rx_up(void) BANKED
 {
 	svc_dp.rx_up = 1u;
+}
+
+/**
+ * svc_dp_idle() - the DP link is trained and has brought no stream for DP_STREAM_MS
+ *
+ * Context: main (the input service).
+ *
+ * Return: 1 until that link ends or brings a stream, else 0.
+ */
+uint8_t svc_dp_idle(void) BANKED
+{
+	return svc_dp.idle;
 }
 
 /**
@@ -272,6 +316,7 @@ void svc_dp_pass(void) BANKED
 		dp_path();
 		if (in_dp_gen() != svc_dp.gen)
 			dp_verdict();
+		dp_stream(st);
 		dp_port(st);
 		break;
 	default:

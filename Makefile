@@ -837,7 +837,7 @@ host-test-arena:
 			{ echo "host-test-arena: $$t FAIL with poison $$p ($(HT)/arena/$$t-$$p.log)"; exit 1; }; \
 	done; done; echo "PASS: host-test-arena ($(words $(ARENA_TESTS)) tests x poison 00 A5 FF)"
 
-host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_led_pwm $(HT)/test_led_soft $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_dp_path $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_dither $(HT)/test_colour $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/libupd_sim.so $(HT)/test_svc_upd
+host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_led_pwm $(HT)/test_led_soft $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_dp_path $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_dither $(HT)/test_colour $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/libupd_sim.so $(HT)/test_svc_upd
 	$(HT)/test_dp_link
 	$(HT)/test_dp_sink
 	$(HT)/test_dp_msa
@@ -885,6 +885,7 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(HT)/test_svc_keys
 	$(HT)/test_svc_menu
 	$(HT)/test_svc_menu_dp
+	$(HT)/test_bl_pwm
 	$(HT)/test_svc_bl
 	$(HT)/test_svc_bl_sync
 	$(HT)/test_svc_input
@@ -1311,13 +1312,19 @@ $(HT)/test_svc_set_dbg: $(SVC_SET_DEPS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -Wmissing-prototypes -o $@ $(SVC_SET_SRCS)
 
+# the duty arithmetic of the backlight PWM: limits, light and frequency of every level
+$(HT)/test_bl_pwm: tests/host/test_bl_pwm.c hal/bl_pwm.c hal/bl_pwm.h lib/bl_duty.c lib/bl_duty.h kernel/k.h kernel/kshared.h \
+		$(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_BL_PWM=1 -DSILMA_DEBUG=1 -o $@ tests/host/test_bl_pwm.c -lm
+
 # the firmware menu over the board's menu table with stub OSD and LED verbs (key paths, drawing, consumers)
-$(HT)/test_svc_bl: tests/host/test_svc_bl.c svc/svc_bl.c hal/bl_pwm.h svc/svc.h $(HTHDRS)
+$(HT)/test_svc_bl: tests/host/test_svc_bl.c svc/svc_bl.c hal/bl_pwm.h lib/bl_duty.h svc/svc.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_BL_PWM=1 -o $@ tests/host/test_svc_bl.c
 
 # the DEBUG lock of the backlight PWM to the display frames against a simulated PWM and display
-$(HT)/test_svc_bl_sync: tests/host/test_svc_bl_sync.c svc/svc_bl_sync_dbg.c hal/bl_pwm.h ip/scaler/scaler.h kernel/k.h svc/svc.h $(HTHDRS)
+$(HT)/test_svc_bl_sync: tests/host/test_svc_bl_sync.c svc/svc_bl_sync_dbg.c hal/bl_pwm.h lib/bl_duty.h ip/scaler/scaler.h kernel/k.h svc/svc.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_BL_PWM=1 -o $@ tests/host/test_svc_bl_sync.c -lm
 

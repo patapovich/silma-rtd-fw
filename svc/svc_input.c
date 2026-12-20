@@ -19,7 +19,8 @@
  * of the DP build through k_in_req) is taken at the next pass.
  *
  * Receive path owner (ip/dp_rx link_take()): the DP input may take the path when it is selected,
- * or in auto unless the DP input was lost or refused since its last accepted description and the
+ * or in auto unless the DP input was lost, refused or without a stream on its trained link
+ * (svc/svc_dp.c DP_STREAM_MS) since its last accepted description and the
  * HDMI input is shown or its receiver works on a source (clock stable, EV_IN_STABLE, until its
  * loss restart or an input outside the mode list, svc_input_hdmi_idle()): such a DP source would
  * train again at once and take the path back from the HDMI picture (the ping-pong of the m4-9c
@@ -312,7 +313,7 @@ void svc_input_hdmi_idle(void) BANKED
 /**
  * svc_input_dp() - an event of the DP receiver for the display path
  * @ev: EV_IN_TIMING (svc_in_dp holds an accepted description) or EV_IN_LOST (the published
- *      description is gone, or the input refused a description)
+ *      description is gone, the input refused one, or its trained link brings no stream)
  *
  * The DP input's timing is shown at once when it may be (it holds the receive path), else held;
  * the loss of a shown DP input shows the held HDMI timing or posts EV_IN_LOST; in auto a loss or
@@ -527,6 +528,15 @@ uint8_t svc_input_nosig(uint16_t XDATA *t_nosig) BANKED
 	return 0u;
 }
 
+/*
+ * a selected DP input whose trained link brings no stream keeps the receive path, so an HDMI source
+ * the receiver works on cannot be measured: it may hold a picture, and only auto lets it look
+ */
+static uint8_t hdmi_waits(void)
+{
+	return (inp.sel == SVC_INPUT_DP && inp.hdmi_src != 0u && svc_dp_idle() != 0u) ? 1u : 0u;
+}
+
 /**
  * svc_input_nopic() - the no-signal time is over with nothing shown
  *
@@ -534,9 +544,11 @@ uint8_t svc_input_nosig(uint16_t XDATA *t_nosig) BANKED
  * select", select DP by the menu, the HDMI source came on and the panel stayed in
  * power saving, where no menu can be seen to change the select back): when the input that the
  * select does not allow holds a timing, auto is asked for (svc_input_pass() takes it and shows that
- * timing; the menu's value follows). No timing held: the select stays, and the next call looks
- * again. A selected DP input with a partner attached keeps its select for DP_WAIT_MS from the
- * select or its loss: giving the receive path back sooner would cut its training off.
+ * timing; the menu's value follows). The same for an HDMI source that cannot be measured because
+ * the selected DP input holds the path with a link without a stream (hdmi_waits()). No timing held
+ * and none waiting: the select stays, and the next call looks again. A selected DP input with a
+ * partner attached keeps its select for DP_WAIT_MS from the select or its loss: giving the receive
+ * path back sooner would cut its training off.
  *
  * Context: main (the HDMI receiver service, at the power saving time and while saving).
  *
@@ -553,7 +565,7 @@ uint8_t svc_input_nopic(void) BANKED
 			return 0u;
 		inp.dp_wait = 0u;
 	}
-	if (inp.hdmi_has == 0u && inp.dp_has == 0u)
+	if (inp.hdmi_has == 0u && inp.dp_has == 0u && hdmi_waits() == 0u)
 		return 0u;
 	svc_input_select(SVC_INPUT_AUTO);
 	return 1u;

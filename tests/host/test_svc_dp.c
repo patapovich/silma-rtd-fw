@@ -7,7 +7,8 @@
  * training pulse for a path decision before it), the USB-C plug edge (only after a detach), the
  * HPD pulse of a new training (low DP_HPD_LOW_MS, the high only once the low has reached the
  * source while DP Alt Mode is configured; a request while one runs or with a link up makes no
- * second pulse), the receive path given back when the source leaves or goes silent, and the verdict
+ * second pulse), the receive path given back when the source leaves or goes silent, a trained link
+ * without a stream told as lost every DP_STREAM_MS, and the verdict
  * of a new description to the input service (accepted -> EV_IN_TIMING, refused -> EV_IN_LOST, a
  * stream without a description -> nothing).
  */
@@ -372,11 +373,71 @@ static void test_path_and_verdict(void)
 	       "no stream after a refusal, nothing fed: nothing posted");
 }
 
+/* passes of 1 ms */
+static void pass_ms(unsigned int ms)
+{
+	while (ms-- != 0u) {
+		now++;
+		svc_dp_pass();
+	}
+}
+
+static void test_no_stream(void)
+{
+	reset();
+	policy_verdict = E_VIDEO;
+	to_run();
+	lock_st = IN_ST_CLOCK;
+	pass_ms(DP_STREAM_MS * 2u);
+	EXPECT(n_lost == 0u, "%s", "a training under way: nothing told");
+	now = (uint16_t)(0xFFFFu - 1000u); /* the link's time runs over the tick's wrap */
+	pass_ms(1u);
+	lock_st = IN_ST_LOCKED;
+	pass_ms(DP_STREAM_MS - 1u);
+	EXPECT(n_lost == 0u && svc_dp_idle() == 0u, "%s",
+	       "a link without a stream: nothing told before DP_STREAM_MS");
+	pass_ms(1u);
+	EXPECT(n_lost == 1u && n_release == 0u && svc_dp_idle() == 1u, "%s",
+	       "told as lost after DP_STREAM_MS; the path is the input service's decision");
+	pass_ms(DP_STREAM_MS - 1u);
+	EXPECT(n_lost == 1u && svc_dp_idle() == 1u, "%s", "told once in DP_STREAM_MS");
+	pass_ms(1u);
+	EXPECT(n_lost == 2u, "%s", "told again: a select may have ended the bar");
+
+	pass_ms(DP_STREAM_MS - 1u);
+	lock_st = IN_ST_VIDEO;
+	policy_verdict = E_OK;
+	gen++;
+	pass_ms(DP_STREAM_MS * 2u);
+	EXPECT(n_lost == 2u && n_timing == 1u && svc_dp_idle() == 0u, "%s",
+	       "a stream: shown, nothing told");
+	lock_st = IN_ST_LOCKED;
+	policy_verdict = E_VIDEO;
+	gen++;
+	pass_ms(1u);
+	EXPECT(n_lost == 3u, "%s", "the stream gone: told at once");
+	pass_ms(DP_STREAM_MS - 2u);
+	EXPECT(n_lost == 3u, "%s", "the time counts from the stream's last pass");
+	lock_st = IN_ST_NONE;
+	pass_ms(1u);
+	lock_st = IN_ST_LOCKED;
+	pass_ms(DP_STREAM_MS - 1u);
+	EXPECT(n_lost == 3u, "%s", "a new link: the time starts again");
+	pass_ms(1u);
+	EXPECT(n_lost == 4u && svc_dp_idle() == 1u, "%s", "the new link is idle too");
+	lock_st = IN_ST_CLOCK;
+	pass_ms(1u);
+	lock_st = IN_ST_LOCKED;
+	pass_ms(1u);
+	EXPECT(svc_dp_idle() == 0u, "%s", "its next training: not idle any more");
+}
+
 int main(void)
 {
 	test_start();
 	test_plug();
 	test_pulse();
 	test_path_and_verdict();
+	test_no_stream();
 	return expect_summary("test_svc_dp");
 }

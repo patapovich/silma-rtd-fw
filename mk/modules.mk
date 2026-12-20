@@ -105,6 +105,7 @@ CSRCS := \
 	panel/panel.c \
 	board/$(BOARD)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
+	lib/bl_duty.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
 	lib/mccs.c \
@@ -200,6 +201,7 @@ BANK6_SRCS := \
 	lib/panel_facts.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
+	lib/bl_duty.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
 	lib/mccs.c \
@@ -554,6 +556,7 @@ CSRCS := \
 	kernel/now_ms_dbg.c \
 	board/$(BOARD)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
+	lib/bl_duty.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
 	lib/mccs.c \
@@ -671,6 +674,7 @@ BANK6_SRCS := \
 	lib/panel_facts.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
+	lib/bl_duty.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
 	lib/mccs.c \
@@ -1534,6 +1538,7 @@ CSRCS := \
 	kernel/now_ms_dbg.c \
 	board/$(BOARD)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
+	lib/bl_duty.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
 	lib/mccs.c \
@@ -1659,6 +1664,7 @@ BANK6_SRCS := \
 	lib/panel_facts.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
+	lib/bl_duty.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
 	lib/mccs.c \
@@ -2018,6 +2024,7 @@ CSRCS := \
 	panel/panel.c \
 	board/$(BOARD)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
+	lib/bl_duty.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
 	lib/mccs.c \
@@ -2137,6 +2144,7 @@ BANK6_SRCS := \
 	lib/panel_facts.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
+	lib/bl_duty.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
 	lib/mccs.c \

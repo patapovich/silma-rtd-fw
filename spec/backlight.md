@@ -28,13 +28,14 @@ not have; Silma does not copy them.
 |---|---|---|
 | BLD.METHOD | The board spec names the dimming method: `soft-pwm` on an enable pin (this board), `hw-pwm` channel + pin, or `dpcd` (eDP panel backlight registers). One backlight service serves all three; this board uses `soft-pwm` on pin 79 | other boards route a scaler PWM (e.g. adapters with a PWM input); broad support |
 | BLD.PIN | `soft-pwm` keeps pin 79 at function 0x02 (open drain) and writes only FE23; the phase lives in RAM, never read back from FE23 (a released pin reads 0) | rule BL.PIN |
-| BLD.FREQ | One fixed frequency over the whole range (no per-duty frequency table). Target 1-2 kHz; the value is set from OF-BL-JITTER and OF-BL-MINPULSE | constant flicker spectrum; the table was a jitter workaround |
+| BLD.FREQ | One fixed frequency wherever it can make the light (no per-duty frequency table). Target 1-2 kHz; the value is set from OF-BL-JITTER and OF-BL-MINPULSE. Only the dark end goes below it: BLD.DARK | constant flicker spectrum; the table was a jitter workaround |
+| BLD.DARK | Light below the shortest ON pulse at the set frequency is made with that ON pulse and a longer period, down to 318 Hz at 0 % ("Dark end" below). Never a shorter ON pulse, never a dimmed picture. No frequency of the dark end within 3.5 Hz of a multiple of 24, 25 or 30 Hz | 75 us ON is the limit, and 13.6 % light is too much for a dark room; a slow beat against the frames shows as a moving band |
 | BLD.SYNC | Only if the free-running PWM shows a beat or bands on the panel at 1815 Hz (OF-BL-BEAT): then the frequency becomes an integer multiple of the D-domain frame rate (e.g. 60 Hz x 30 = 1800 Hz) and its phase is re-aligned once per frame from the D V sync; free-run without a picture | no beat or rolling band against the panel refresh; a multiple of the frame rate helps only when the PWM is locked to it |
 | BLD.ISR | While the PWM runs, its timer interrupt is the only high-priority interrupt that returns (the watchdog's INT2 stays high: it runs once, into the reset); no other code writes its priority bit. The length of a pulse does not depend on when the interrupt comes nor on the code cache: its end is written at an exact timer count after its real start. Ordinary periods run in a short handler that touches no banked code or data | edge jitter far below the minimum pulse; code from the flash takes about 3 us per line |
-| BLD.RES | Duty resolution at least 10 bits effective, by spreading the fraction over successive periods (sigma-delta); every single period still meets the minimum ON/OFF pulse | smooth dark end; 8 bits gave a coarse bottom step |
+| BLD.RES | Duty resolution at least 10 bits effective; every single period meets the minimum ON/OFF pulse. Met without spreading a fraction over periods (sigma-delta): one Timer0 count is 1/4026 of a period (12 bits), and at the dark end the period moves in counts too ("Dark end" below) | smooth dark end; 8 bits gave a coarse bottom step |
 | BLD.EDGE | A new duty takes effect only at a period boundary. On, off and brightness changes ramp (length a in M3, about 100-300 ms); brightness changes: BLD.RAMP | no glitch, no visible step |
 | BLD.RAMP | With the backlight on, a new brightness is reached in 150 ms (`BL_RAMP_MS`), the lightness L* moving evenly with the time; one step per display frame, after the display enable stop that the OSD fades use too ("Brightness ramp" below) | a key step of the Brightness is a move, not a jump; the slider fill can move on the same frames |
-| BLD.CURVE | Brightness 0-100 % maps to duty on a perceptual curve (CIE L*); 0 % is the lowest steady duty, not off; 100 % is steady on (no PWM) | even steps; the patch's curve 13/255 at 0 % is the starting point |
+| BLD.CURVE | Brightness 0-100 % maps to the light on a perceptual curve (CIE L*); 0 % is the lowest steady light (BLD.DARK), not off; 100 % is steady on (no PWM) | even steps; the patch's curve 13/255 at 0 % is the starting point |
 | BLD.FLASH | Settings saves are designed around the PWM: no non-volatile status-register write on a normal save, programming split into pieces that fit inside the longer PWM phase (or the PWM held in its longer phase for one piece), save deferred until the value is stable | no blink by design, not by later patch |
 | BLD.ORDER | Panel power order stays as M1a: the backlight service starts the PWM only in the panel's LIT state and stops it (pin released) before any panel-off step; T14/T15 (PWM vs LED_EN) do not apply because EN is the PWM | `edp/panel_power.md` |
 | BLD.SAFE | Every crash, watchdog and ISP-halt path leaves pin 79 released (backlight off), as in M1a | rule M1A.BL.FIRST |
@@ -68,16 +69,50 @@ the brightness belongs in the bench rest image (silma_home, a release build).
   below 100 %.
 - Map (BLD.CURVE, BL-187 part 1, 2026-12-18): the brightness is the CIE lightness L* and the light its
   luminance Y = ((L* + 16) / 116)^3 (the straight part L* x 27 / 24389 below L* = 8), an effective gamma of about
-  2.4 at mid range (the perceptual curve "gamma ~2.2" of BL-187, as the standard lightness). Y is a level of the usable band (`bl_pwm_level()`, 1/32768 steps): ON time = shortest ON +
-  Y x (period - shortest OFF - shortest ON); 100 % = steady on. 0 % gives the shortest ON time (13.6 % at 1815 Hz), not
-  off. So no step falls into the dead bands under the ON limit or over the OFF limit (before: duty = brightness, values
-  below 13.6 % and from 92.5 to 99 % gave the same light, (private log,
-  NOTE-brightness-map.md)), and the dark end has the finest steps: at the defaults one step of 1 % is 3-5 counts (about
-  0.5 us) up to 11 %, 27 counts at 50 %, 68 counts at 90 %, 81 counts at 99 % (linear before: 40 counts every step,
-  none under 13.6 %); 50 % gives ON 1135 counts. From 99 to 100 % the light jumps by the OFF limit (92.5 % -> 100 %
-  duty at 1815 Hz) until OF-BL-MINPULSE lowers it. The debug command `C5 13` still sets a
-  raw duty in per cent.
+  2.4 at mid range (the perceptual curve "gamma ~2.2" of BL-187, as the standard lightness). Y is a level of the usable band
+  (`bl_pwm_level()`, 1/32768 steps): the share of the ON time in the period = darkest share + Y x (largest share - darkest
+  share), the largest the period less the shortest OFF time at 1815 Hz (92.5 %), the darkest the shortest ON time at 318 Hz
+  (2.4 %, "Dark end"); 100 % = steady on. So no step falls into the dead bands under the ON limit or over the OFF
+  limit (before BL-187: duty = brightness, values below 13.6 % and from 92.5 to 99 % gave the same light, bench run
+  m3fin-2026-12-15 (private log, NOTE-brightness-map.md)). From 99 to 100 % the light jumps by the OFF limit until
+  OF-BL-MINPULSE lowers it. The debug command `C5 13` still sets a raw duty in per cent, at the set frequency.
 - DDC/CI VCP 0x10 and the settings store (M3, BLD.DDC) end at the same svc_bl_brightness().
+
+### Dark end (BLD.DARK, BL-109, 2026-12-20)
+
+With one frequency the darkest light is the shortest ON pulse in one period: 13.6 % at 1815 Hz, at 0 % brightness. A shorter
+pulse is not steady, so the dark end lowers the frequency: the same pulse, a longer OFF time. The
+arithmetic is in lib/bl_duty.c.
+
+- The level gives a share of the ON time. Where it asks for less than the shortest ON time at 1815 Hz (brightness 0 to
+  42 %), the ON time stays at that limit and the period is ON time / share. The two parts meet at the limit: no step.
+- 0 % is 318 Hz: 300 Hz was steady and dark enough to a person, but it is 5 x 60 Hz; 318 Hz
+  is 18 Hz from it, 12 Hz from 330 Hz, 7 Hz from 325 Hz and 6 Hz from 312 Hz.
+- Frame rates: a frequency that, rounded to 1 Hz, lies less than 4 Hz from a multiple of 24, 25 or 30 Hz (with them
+  48, 50 and 60 Hz) goes down to the next one that does not, by at most 19 Hz, and the ON time grows by the same part, so the light stays: at
+  most 6 % (80 us). The real rates lie up to 0.1 % under the nominal ones (59.94 Hz): up to 1.8 Hz at the top of the dark
+  end, so with the rounding the beat there is 1.7 Hz or faster.
+- During a ramp the frequency glides with the light, a new one at each step (BLD.RAMP); a period always ends whole (BLD.EDGE).
+
+| brightness | ON, counts (us) | frequency | light (share of the ON time) | before |
+|---|---|---|---|---|
+| 0 % | 551 (75.4) | 318 Hz | 2.40 % | 13.7 % |
+| 1 % | 568 (77.7) | 321 Hz | 2.49 % | 13.8 % |
+| 5 % | 557 (76.2) | 380 Hz | 2.90 % | 14.1 % |
+| 10 % | 559 (76.5) | 446 Hz | 3.41 % | 14.6 % |
+| 20 % | 557 (76.2) | 668 Hz | 5.09 % | 16.1 % |
+| 30 % | 551 (75.4) | 1063 Hz | 8.01 % | 18.6 % |
+| 40 % | 551 (75.4) | 1662 Hz | 12.5 % | 22.6 % |
+| 43 % | 574 (78.5) | 1815 Hz | 14.3 % | 24.1 % |
+| 50 % | 765 (104.7) | 1815 Hz | 19.0 % | 28.2 % |
+| 80 % | 2153 (294.6) | 1815 Hz | 53.5 % | 58.4 % |
+
+- Resolution (BLD.RES): one count of the ON time is 0.025 % of the light of 100 %; at the dark end one count of the period is
+  0.004 to 0.025 % of the light it has. The arithmetic itself keeps 1/8 count, at most 0.13 % of the light at 0 %.
+- The frequency lock of `C5 4D` (DEBUG) keeps one period, so while it is on the dark end stops at 13.6 % light as before.
+- On the board: every brightness from 45 to 0 % at its frequency, 0 late ends of pulses with held keys
+  through the dark end both ways.
+- Not looked at by a person yet: the glide, and the dark end for longer than 20 s or with a moving picture (OF-BL-BEAT).
 
 ### Brightness ramp (BLD.RAMP, BL-187, 2026-12-19)
 
@@ -160,6 +195,7 @@ only while the PWM runs:
 
 | quantity | value |
 |---|---|
+| lowest frequency (0 % brightness) | 318 Hz, 22981 counts |
 | frequency after a boot | 1815 Hz |
 | period | 4026 Timer0 counts at 1815 Hz |
 | shortest ON after a boot | 75 us = 549 counts (13.6 % at 1815 Hz) |
@@ -222,8 +258,8 @@ covers it when someone does the mod. Not measured: the PWM0 pin path on pin 80 a
 | id | question | belief now | test |
 |---|---|---|---|
 | OF-BL-JITTER | Edge jitter of the PWM interrupt under load (HDMI picture, debug slave, timers) | answered with the firmware's own counters, see below: none of about 110 000 pulses ended more than 1.0 us late on the board | a probe on net A for the edges themselves; the counters read Timer0 in the same pass of the loop that writes the pin |
-| OF-BL-MINPULSE | Shortest EN pulse the boost IC turns into steady light | below 55 us if jitter was the cause | sweep ON time at a fixed frequency once OF-BL-JITTER is known; light sensor or the user's eye once |
-| OF-BL-BEAT | Does the free-running PWM beat visibly against the refresh | not at 1815 Hz (9 Hz or more from every usual multiple); at 1800 Hz possibly | a person compares 1800 and 1815 Hz at 30 and 60 Hz, flat grey and a dark picture, duty 50 % and the lowest; on a DEBUG image also `C5 4D 01` (free) against `C5 4D 02` (locked) |
+| OF-BL-MINPULSE | Shortest EN pulse the boost IC turns into steady light | ON: between 50 and 75 us (75 us stays). OFF: below 41 us | sweep ON time at a fixed frequency once OF-BL-JITTER is known; light sensor or the user's eye once |
+| OF-BL-BEAT | Does the free-running PWM beat visibly against the refresh | not at 1815 Hz (9 Hz or more from every usual multiple) nor at the dark end (3.5 Hz or more, BLD.DARK); at 1800 Hz possibly | a person compares 1800 and 1815 Hz at 30 and 60 Hz, flat grey and a dark picture, duty 50 % and the lowest, and brightness 0, 10, 20 and 30 % for a minute each; on a DEBUG image also `C5 4D 01` (free) against `C5 4D 02` (locked) |
 | OF-BL-USB | Why the factory-style dimming flickers on USB power (fine on 12 V): VBUS sag from the boost inrush at each EN-on? | inrush per period; a fixed, frame-locked frequency may or may not help | VBUS ripple at the board input with PWM at 50 %, USB vs 12 V |
 | OF-BL-TCON1 | Can TCON1 on pin 79 make a usable PWM | no, by desk check: a TCON output is one rectangle per frame, set by its first and last line and its first and last pixel in the D domain (public register reference of a sister scaler, RTD2668), so it pulses once per frame (60 Hz: visible flicker) or once per line inside the V window (about 1545 x 60 = 92.7 kHz: far beyond what the boost EN follows). The base resistor of pin 79 matters only for this path and is not measured. Closed unless a TCON mode with a kHz-range repeat is found | none planned |
 | OF-BL-PIN80 | Does PWM0 reach pin 80 with a pin-function write, and in which drive mode | believed yes (factory pin-share options) | with the hw-pwm mod only |

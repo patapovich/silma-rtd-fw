@@ -744,6 +744,7 @@ inline void svc_lab_blk_init(void)
 #if SILMA_DP
 void svc_dp_pass(void) BANKED;
 void svc_dp_rx_up(void) BANKED;
+uint8_t svc_dp_idle(void) BANKED;
 void svc_input_hdmi(uint8_t ev) BANKED;
 void svc_input_hdmi_idle(void) BANKED;
 void svc_input_dp(uint8_t ev) BANKED;

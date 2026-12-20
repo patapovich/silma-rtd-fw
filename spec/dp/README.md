@@ -163,9 +163,16 @@ One input is shown at a time; the other one's events are held and its last accep
   HDMI when the source ends its training or 500 ms after its last training write (link setting, pattern, drive level;
  `DP_PATH_MS`): a source that writes the setting alone, or goes away in the middle of a training, changes no
   status that would end it, and the HDMI measure would wait for good. A training source writes every few ms (0x00E =
-  0: it reads the status 100 / 400 us after a write), and a later write of the same training takes the path again. A
-  trained link without a stream keeps the path (host test `tests/host/test_dp_path.c`; found by reading, not seen on
-  the board).
+  0: it reads the status 100 / 400 us after a write), and a later write of the same training takes the path again
+  (host test `tests/host/test_dp_path.c`; found by reading, not seen on the board).
+- A trained link without a stream for 5 s (`DP_STREAM_MS`) counts as a lost DP input: in `auto` it is barred as
+  above. While an HDMI input is shown, or as soon as the HDMI receiver works on a source, the path goes to HDMI and
+  the link drops; without an HDMI source the link and the path stay, so a source that starts its stream later is
+  shown without a new training. Before, such a link kept the path and an HDMI source was never measured. A source
+  barred by it comes back with select `DP`, a new plug-in or the end of the HDMI input (it is told to train again when
+  the path is given back), so one that needs longer than the 5 s loses its picture to a present HDMI source. With
+  select `DP` such a link keeps the path; when an HDMI source waits for it, the select goes back to `auto` as below
+  (D4), though that source has no accepted timing yet. Emulator and host tests only: the bench has no USB-C source.
 - `HDMI`: the receive path stays HDMI (`in_dp_path_hold(1)`); a DP link setting is answered without the path
   (OF-DP-12). `DP`: HDMI events are held, a DP loss shows nothing (LOST, searching LED).
 - Power saving follows the shown input (`spec/power/power.md` "Two inputs" D1-D4): an HDMI input that may not be

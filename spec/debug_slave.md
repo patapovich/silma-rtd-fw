@@ -176,7 +176,7 @@ All multi-byte fields are big-endian (most significant byte at the lowest addres
 | 0x31 | 1 | release state trail: last E_* of the display service at its last state change (as 0x30; DEBUG HR display error) |
 | 0x32 | 1 | backlight PWM: 0 no PWM in this image or no backlight yet, 1 steady on, 2 PWM running, 3 backlight off |
 | 0x33 | 1 | backlight duty asked for, per cent |
-| 0x34 | 2 | PWM frequency set, Hz (nominal) |
+| 0x34 | 2 | PWM frequency, Hz (nominal): the one set, or the lower one of a brightness at the dark end (`backlight.md` BLD.DARK) |
 | 0x36 | 2 | ON time in force after the limits, Timer0 counts (12 MCU clocks, 0.1368 us) |
 | 0x38 | 2 | pulses whose end was more than 2 us late since the PWM started (a new duty does not clear it) |
 | 0x3A | 2 | largest delay of the end of a pulse since the PWM started, Timer0 counts from its time to the pin write (low byte of it: a delay over 35 us shows less) |

@@ -37,8 +37,8 @@
  * plus margin; the MCU stands still while it erases, FL.STALL, so the poll only checks)
  */
 #define UPD_BUSY_MS (FLASH_ERASE_MAX_MS + 50u)
-/* the PWM stops at the end of its period after the 100 % set (period 551 us at 1815 Hz) */
-#define UPD_STEADY_MS 3u
+/* the PWM stops at the end of its period after the 100 % set: 3.2 ms at the dark end */
+#define UPD_STEADY_MS 4u
 #define UPD_MS_PER_S  1000u
 /* the backlight duty of a session: 100 % = steady on (hal/bl_pwm.h bl_pwm_set), no PWM
  * edge for a stall to delay (BLD.FLASH)

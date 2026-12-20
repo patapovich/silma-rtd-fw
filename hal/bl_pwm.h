@@ -2,9 +2,9 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Software PWM on the backlight enable pin (spec/backlight.md, spec/seq/bl_pwm.tsv): Timer1 and its
- * handler kernel/bl_pwm_run.c toggle BL_EN at one free-running frequency; Timer0 is the time base.
- * Release and DEBUG images without LAB and with the RUN clock (SILMA_BL_PWM=1, set by the
- * Makefile).
+ * handler kernel/bl_pwm_run.c toggle BL_EN at one free-running frequency, a lower one at the dark
+ * end of the brightness (BLD.DARK, lib/bl_duty.h); Timer0 is the time base. Release and DEBUG
+ * images without LAB and with the RUN clock (SILMA_BL_PWM=1, set by the Makefile).
  */
 #ifndef SILMA_HAL_BL_PWM_H
 #define SILMA_HAL_BL_PWM_H
@@ -13,6 +13,7 @@
 #include "chip/chip.h"
 #include "hal/clk.h"
 #include "kernel/k.h" /* SILMA_BL_SYNC */
+#include "lib/bl_duty.h"
 
 /* the values after every boot */
 /* spec/backlight.md: free-running, so away from every multiple of the frame rates */
@@ -68,18 +69,18 @@
 void bl_pwm_set(uint8_t percent, bool lit);
 
 /* bl_pwm_level(): steady on; every lower level is a point of the band below */
-/* 1/32768 steps: a band of up to 7308 counts (1000 Hz) times a level fits 32 bits */
-#define BL_PWM_LEVEL_FULL 0x8000u
+#define BL_PWM_LEVEL_FULL BL_LEVEL_FULL
 
 /**
  * bl_pwm_level() - set the backlight as a level of the usable band (spec/backlight.md BLD.CURVE)
- * @level: 0 = the shortest ON time, BL_PWM_LEVEL_FULL = steady on; the ON time is linear in the
- * level between the shortest ON time and the period less the shortest OFF time, at the limits in
- * force
+ * @level: 0 = the shortest ON time at BL_FLOOR_HZ, BL_PWM_LEVEL_FULL = steady on; between them the
+ * share of the ON time in the period is linear in the level, up to the period less the shortest OFF
+ * time, at the limits in force
  * @lit: the backlight is on now
  *
- * The light is about linear in the ON time, so a level is a share of the light the PWM can make,
- * and no step of the level falls into the dead bands under the ON limit or over the OFF limit.
+ * Where the share asks for less than the shortest ON time at the set frequency, the ON time stays
+ * at its limit and the period grows (BLD.DARK). The light is about linear in the share, so a level
+ * is a share of the light the PWM can make, and no step of the level falls into a dead band.
  * Takes effect as bl_pwm_set(). Context: main context.
  */
 void bl_pwm_level(uint16_t level, bool lit);

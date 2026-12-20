@@ -80,6 +80,13 @@ uint8_t in_dp_status(void)
 	return dp_status;
 }
 
+static uint8_t dp_idle; /* svc_dp_idle() answer */
+
+uint8_t svc_dp_idle(void)
+{
+	return dp_idle;
+}
+
 static void clear(void)
 {
 	posts = 0u;
@@ -384,6 +391,18 @@ static void test_auto_bar(void)
 	clear();
 	svc_input_hdmi(EV_IN_STABLE);
 	EXPECT(holds == 0u, "%s", "a new DP plug (no bar): an HDMI clock does not take the path");
+	/* its link trained without a stream (svc/svc_dp.c DP_STREAM_MS) while HDMI waits to measure
+	 */
+	svc_input_dp(EV_IN_LOST);
+	EXPECT(holds == 1u && hold_arg == 1u && posts == 1u, "%s",
+	       "no stream on its link: the waiting HDMI source gets the path, nothing posted");
+	/* the same without an HDMI source: the path and the link stay, a late stream is shown */
+	reset();
+	svc_input_dp(EV_IN_LOST);
+	dp_timing(1280u);
+	EXPECT(holds == 0u && inp.shown == SHOWN_DP && inp.dp_bar == 0u &&
+		       svc_input_dp_retrain() == 0u,
+	       "%s", "a late stream, no HDMI source: shown, no path change, no training");
 	/* HDMI selected and still measuring, a DP description held, then auto: HDMI keeps the path
 	 */
 	reset();
@@ -507,6 +526,47 @@ static void test_nopic(void)
 	       "a shown input keeps its select");
 	reset();
 	EXPECT(svc_input_nopic() == 0u && k_in_req == 0u, "%s", "auto: nothing to ask for");
+}
+
+/* power.md D4: select DP, a trained link without a stream keeps an HDMI source unmeasured */
+static void test_nopic_dp_idle(void)
+{
+	reset();
+	select_in(SVC_INPUT_DP);
+	svc_input_hdmi(EV_IN_STABLE);
+	EXPECT(svc_input_nopic() == 0u, "%s", "an HDMI source waits, the link has its time");
+	dp_idle = 1u;
+	EXPECT(inp.dp_held == 0u && svc_input_nopic() == 1u, "%s",
+	       "no stream on the link: auto is asked for");
+	svc_input_pass();
+	EXPECT(inp.sel == SVC_INPUT_AUTO && hold_arg == 1u, "%s", "auto: the path to HDMI");
+	hdmi_timing(1920u);
+	EXPECT(inp.shown == SHOWN_HDMI, "%s", "measured and shown");
+
+	reset();
+	dp_idle = 1u;
+	select_in(SVC_INPUT_DP);
+	EXPECT(svc_input_nopic() == 0u, "%s", "no HDMI source: the select stays");
+	svc_input_hdmi(EV_IN_STABLE);
+	svc_input_hdmi_idle();
+	EXPECT(svc_input_nopic() == 0u, "%s", "the HDMI source gone: the select stays");
+	svc_input_hdmi(EV_IN_STABLE);
+	select_in(SVC_INPUT_HDMI);
+	EXPECT(svc_input_nopic() == 0u, "%s", "select HDMI: it measures, the select stays");
+
+	/* the partner's 10 s count here too */
+	reset();
+	dp_idle = 1u;
+	pd_dp = PD_DP_CONFIGURED;
+	hdmi_timing(1920u);
+	select_in(SVC_INPUT_DP);
+	svc_input_hdmi(EV_IN_LOST); /* measures again: a source, no timing */
+	now = (uint16_t)(now + DP_WAIT_MS - 1u);
+	EXPECT(svc_input_nopic() == 0u, "%s", "the attached partner keeps its 10 s");
+	now++;
+	EXPECT(svc_input_nopic() == 1u, "%s", "its time is over: auto is asked for");
+	pd_dp = 0u;
+	dp_idle = 0u;
 }
 
 /*
@@ -815,6 +875,7 @@ int main(void)
 	test_power_held();
 	test_nopic();
 	test_nopic_dp_wait();
+	test_nopic_dp_idle();
 	test_hdmi_path();
 	test_hdmi_path_grace();
 	test_named();

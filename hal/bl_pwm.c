@@ -12,6 +12,7 @@
 #include "hal/bl_pwm.h"
 #include "kernel/k.h"
 #include "kernel/kshared.h"
+#include "lib/bl_duty.h"
 
 #define PERCENT 100u
 /* duty: the value is the level of bl_pwm_level, not a per cent (no per cent is 255) */
@@ -68,8 +69,11 @@ volatile uint8_t XDATA k_bl_moved;
 
 static uint16_t XDATA locked; /* bl_pwm_period(); 0 = the period of freq */
 #define PERIOD_NOW() (locked != 0u ? locked : period_counts(freq))
+/* a locked PWM keeps its period: no light below the shortest ON time at it */
+#define DARK_HZ() (locked != 0u ? freq : BL_FLOOR_HZ)
 #else
 #define PERIOD_NOW() period_counts(freq)
+#define DARK_HZ()    BL_FLOOR_HZ
 #endif
 
 /* the settings as the next duty; k_bl_new must be 0 */
@@ -81,18 +85,28 @@ static void phases_set(void)
 	uint16_t high = (uint16_t)(period - limit_counts(off_min));
 	uint16_t on;
 
+	st_put16(ST_BL_FREQ, freq);
 	if (duty == BY_LEVEL) {
-		on = (uint16_t)(low + ((uint32_t)(high - low) * level + BL_PWM_LEVEL_FULL / 2u) /
-					      BL_PWM_LEVEL_FULL);
 		k_bl_next_full = (level >= BL_PWM_LEVEL_FULL);
+		bl_duty.clk = BL_PWM_CYCLE_HZ;
+		bl_duty.level = level;
+		bl_duty.low = low;
+		bl_duty.high = high;
+		bl_duty.floor_hz = DARK_HZ();
+		bl_duty.hz = freq;
+		bl_duty.period = period;
+		bl_duty_level();
+		period = bl_duty.period;
+		on = bl_duty.on;
+		st_put16(ST_BL_FREQ, bl_duty.hz);
 	} else {
 		on = (uint16_t)(((uint32_t)period * duty + PERCENT / 2u) / PERCENT);
 		k_bl_next_full = (duty == PERCENT);
+		if (on < low)
+			on = low;
+		if (on > high)
+			on = high;
 	}
-	if (on < low)
-		on = low;
-	if (on > high)
-		on = high;
 	k_bl_next_period = period;
 	k_bl_next_dark = (on > (uint16_t)(period - on));
 	k_bl_next_pulse = k_bl_next_dark ? (uint16_t)(period - on) : on;
@@ -101,7 +115,6 @@ static void phases_set(void)
 		duty != BY_LEVEL ? duty :
 		k_bl_next_full   ? (uint8_t)PERCENT :
 				   (uint8_t)(((uint32_t)on * PERCENT + period / 2u) / period));
-	st_put16(ST_BL_FREQ, freq);
 	st_put16(ST_BL_ON, k_bl_next_full ? period : on);
 	st_put8(ST_BL_ON_MIN, on_min);
 	st_put8(ST_BL_OFF_MIN, off_min);
