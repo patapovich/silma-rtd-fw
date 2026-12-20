@@ -1,0 +1,107 @@
+{
+ "commit": "6ef0c7159662377fa1564588ffb08322bac236ab",
+ "host": {
+  "fail_lines": [],
+  "ok": true,
+  "rc": 0,
+  "secs": 100,
+  "tail": [
+   "ok   whole-byte field: one write 0x2F, no read",
+   "ok   field with kept bits: one read, one write",
+   "ok   reg_clear: the RW and unspecified bits kept (AND 0xBF), the W1C bit 6 written 1",
+   "ok   reg_ack_rb: one read, one write",
+   "ok   byte composer: one write 0x7F, no read",
+   "ok   reg_frd: one read",
+   "ok   run-time value: the variable read, one write, no register read",
+   "ok   does not compile: RO field written (/tmp/tmppvb7jbd6/bad0.c:4: error 20: Undefined identifier 'P9D_A2_FSM_WR_OK')",
+   "ok   does not compile: W1C field through reg_fwr (/tmp/tmppvb7jbd6/bad1.c:4: error 20: Undefined identifier 'P9D_B1_DONE_WR_OK')",
+   "ok   does not compile: reg_clear of an RW field (/tmp/tmppvb7jbd6/bad2.c:4: error 20: Undefined identifier 'P01_E0_M_W1C_OK')",
+   "ok   does not compile: constant outside its field (/tmp/tmppvb7jbd6/bad3.c:4: error 176: sizeof applied to an incomplete type)",
+   "ok   does not compile: RO bit in the byte composer (/tmp/tmppvb7jbd6/bad4.c:4: error 176: sizeof applied to an incomplete type)",
+   "ok   does not compile: run-time value through the constant form (/tmp/tmppvb7jbd6/bad5.c:4: error 2: Initializer element is not a constant expression)",
+   "ok   does not compile: index-port field through the direct write (/tmp/tmppvb7jbd6/bad6.c:4: error 20: Undefined identifier 'P00_25_I00_VSD_INIT_MASK')",
+   "PASS: test_regmodel (0 failures)"
+  ]
+ },
+ "parts": {
+  "build-release": "ok",
+  "host": "ok"
+ },
+ "req": "aac271820c232ea4",
+ "run": {
+  "attempt": "1",
+  "id": "50681375619",
+  "jobs": null,
+  "runner": "GitHub Actions 1000002497",
+  "url": "https://github.com/patapovich/silma-rtd-fw/actions/runs/50681375619"
+ },
+ "schema": "silma ci result v1",
+ "secs": 167,
+ "session": "quick",
+ "toolchain_ok": true,
+ "variants": [
+  {
+   "build_id": "0xC5EBD7F8u",
+   "dir": "pcb800869",
+   "gate_files_omitted": {
+    "macros.txt": "cdfbfa8ace1ab173f684722170e1fbc2e3c57e901dc49f1f7c492af0dfbc9fe4"
+   },
+   "gates": {
+    "access": "PASS",
+    "bitnot": "PASS",
+    "bootmark": "PASS",
+    "chipcompile": "PASS",
+    "cleanroom": "PASS",
+    "codebank": "PASS",
+    "dbgallow": "PASS",
+    "gen": "PASS",
+    "hdcpguard": "PASS",
+    "ifbody": "PASS",
+    "image": "PASS",
+    "imgcheck": "PASS",
+    "isrshared": "PASS",
+    "kdoc": "PASS",
+    "layer": "PASS",
+    "maskwin": "PASS",
+    "memory": "PASS",
+    "narrow": "PASS",
+    "neverwrite": "PASS",
+    "pollloops": "INFO",
+    "ppwidth": "PASS",
+    "proto": "PASS",
+    "rawreg": "PASS",
+    "rdorder": "PASS",
+    "seqlint": "PASS",
+    "signedchar": "PASS",
+    "sp_gate": "PASS",
+    "speccov": "PASS",
+    "stepref": "PASS",
+    "style": "PASS",
+    "threads": "PASS",
+    "xbank": "PASS"
+   },
+   "gates_all_passed": true,
+   "gates_failed": [],
+   "images": {
+    "silma-pcb800869-1mb.bin": "a11d41801c99dca2d7f0a78bd78c2c655da6b5372096bb3d302a9c73d70e5764",
+    "silma-pcb800869-bank0-unmarked.bin": "390639d1169e3400fc97fc324bd12d5d70b6e8eca00d1cb34326784178f91d42",
+    "silma-pcb800869-bank0.bin": "b3c895890d000317845bbc2a84211ff025b084666ca951e5c8b9460474c495d3",
+    "silma-pcb800869-bank1.bin": "3efa4c6a82f91031e7d5a694994d5b3bf952014884ab9743f7c575940dd0129f",
+    "silma-pcb800869-bank2.bin": "f57885cd28ea15e3529ef9e3978128aa3f4cc8253ea90882524ec21bb6a5ee34",
+    "silma-pcb800869-bank3.bin": "6c56114aa67c1570b384983d73c8dfc305dfbf6e02aaf1a83d201dcd51584ff1",
+    "silma-pcb800869-bank4.bin": "5d994b13fb9f3b615d872b3b0471f793e196c8d32db1491ceaa086022b7ec1c7",
+    "silma-pcb800869-bank5.bin": "bae0fecf2710cd7f14632cec53cf615bd84876c0763ad52bd9a16db81807ca88",
+    "silma-pcb800869-bank6.bin": "0625158d9ced3c84fd994457edaf75cae8eeb7add00fea2ad7014a510b5ddece"
+   },
+   "make_args": "",
+   "memory": "gate_memory: 0 over, 0 below margin; free B: IRAM 19 IDATA 24 main 3931 HICODE 13938 B1 773 B2 1658 B3 119 B4 2319 B5 10274 B6 14436 XDATA",
+   "ok": true,
+   "rc": 0,
+   "secs": 167,
+   "t_start": 1797801631,
+   "variant": "release"
+  }
+ ],
+ "verdict": "PASS",
+ "workflow": 2
+}
