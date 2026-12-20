@@ -67,7 +67,8 @@ extern uint8_t XDATA dbgslave_ci_buf[DBGSLAVE_CI_DEPTH];
  * The chip's EDID read flag (FFE5 bit 0), cleared here when it is set; no interrupt is used. A
  * DDC/CI host reads the EDID just before its first request (spec/ddcci/README.md "EDID read").
  * Return: true once per EDID read (or more reads between two calls); never true for a flag that
- * does not clear, so it cannot hold the slave at 0x37.
+ * does not clear, so it cannot hold the slave at 0x37, and never while the EDID is NACKed (a failed
+ * copy, phase 04), whose NACK it leaves on.
  * Context: main context; BANKED: code bank 6.
  */
 bool dbgslave_edid_read(void) BANKED;

@@ -27,9 +27,11 @@
  * EV_IN_LOST, as the HDMI receiver's out-of-range and loss do. The input service decides whether a
  * training takes the receive path (in_dp_path_hold(), its input select); when the source leaves
  * (no training, no link) the path goes back to the HDMI receiver (in_dp_path_release()), so a new
- * HDMI source can be measured. When the input service gives the path to the DP input while its
- * link is not up (a select, the HDMI input lost), the source is told HPD low for DP_HPD_LOW_MS and
- * high again, so it trains again (a low longer than 2 ms is an unplug); a new USB-C
+ * HDMI source can be measured; so it does when a source that took the path writes nothing of a
+ * training for DP_PATH_MS (a link setting alone, or a source gone in the middle of a training:
+ * neither changes the input's status). When the input service gives the path to the DP input while
+ * its link is not up (a select, the HDMI input lost), the source is told HPD low for DP_HPD_LOW_MS
+ * and high again, so it trains again (a low longer than 2 ms is an unplug); a new USB-C
  * partner ends the input service's bar on the DP input (svc_input_dp_plug()).
  *
  * Receiver order (M4 beta-1 plan): the HDMI receiver owns the receive PHY group. Run mode
@@ -61,6 +63,15 @@
  */
 #define DP_HPD_LOW_MS 100u
 
+/*
+ * time the receive path stays with a DP source that has no link and writes nothing of a
+ * training. A training source writes every few ms (the status is read 100 / 400 us after a write,
+ * DPCD 0x00E = 0), so this is far above its gaps, and with the HDMI receiver's measure
+ * after it still below the time of the "No signal" card (spec/power/power.md). Too short a time
+ * costs little: the source's next training write takes the path again.
+ */
+#define DP_PATH_MS 500u
+
 /**
  * struct svc_dp_state - the DP receiver service
  * @phase: DP_*
@@ -78,6 +89,7 @@
  * @away: the USB-C port was seen detached (the next attach is a new partner)
  * @hpd_low: the source is told HPD low for a new training since @t_low
  * @t_low: tick of that HPD low
+ * @t_path: tick of the last pass that did not see the receive path held by a silent source
  */
 static struct svc_dp_state {
 	uint8_t phase;
@@ -94,6 +106,7 @@ static struct svc_dp_state {
 	uint8_t away;
 	uint8_t hpd_low;
 	uint16_t t_low;
+	uint16_t t_path;
 } XDATA svc_dp;
 
 static void dp_unfeed(void);
@@ -159,6 +172,15 @@ static void dp_port(uint8_t st)
 		return;
 	svc_dp.hpd_low = 0u;
 	pd_sink_hpd(true, false);
+}
+
+/* the receive path back to the HDMI receiver from a source without a link that went silent */
+static void dp_path(void)
+{
+	if (in_dp_path_idle() == 0u)
+		svc_dp.t_path = k_now16();
+	else if ((uint16_t)(k_now16() - svc_dp.t_path) >= DP_PATH_MS)
+		in_dp_path_release();
 }
 
 /* the verdict of a new video description (main context, once per change) */
@@ -247,6 +269,7 @@ void svc_dp_pass(void) BANKED
 		if (st == IN_ST_NONE && svc_dp.status != IN_ST_NONE)
 			in_dp_path_release();
 		svc_dp.status = st;
+		dp_path();
 		if (in_dp_gen() != svc_dp.gen)
 			dp_verdict();
 		dp_port(st);

@@ -159,6 +159,13 @@ One input is shown at a time; the other one's events are held and its last accep
   comes, so the HDMI lock and measure run on the HDMI path (also while a shown HDMI input measures again after a
   timing change). With no HDMI source the barred DP input may take the path (and is told to train again). This
   rests on the belief that the HDMI clock detector sees its port's clock while the path is DP (OF-DP-12).
+- An accepted link setting (DPCD 0x100 / 0x101) takes the receive path. Without a trained link the path goes back to
+  HDMI when the source ends its training or 500 ms after its last training write (link setting, pattern, drive level;
+ `DP_PATH_MS`): a source that writes the setting alone, or goes away in the middle of a training, changes no
+  status that would end it, and the HDMI measure would wait for good. A training source writes every few ms (0x00E =
+  0: it reads the status 100 / 400 us after a write), and a later write of the same training takes the path again. A
+  trained link without a stream keeps the path (host test `tests/host/test_dp_path.c`; found by reading, not seen on
+  the board).
 - `HDMI`: the receive path stays HDMI (`in_dp_path_hold(1)`); a DP link setting is answered without the path
   (OF-DP-12). `DP`: HDMI events are held, a DP loss shows nothing (LOST, searching LED).
 - Power saving follows the shown input (`spec/power/power.md` "Two inputs" D1-D4): an HDMI input that may not be

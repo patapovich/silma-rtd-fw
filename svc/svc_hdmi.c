@@ -311,12 +311,6 @@ static void rx_power_wake(void)
 	k_post(SVC_PANEL, EV_PNL_WAKE);
 }
 
-/* BANKED: the menu calls it from bank 1 */
-bool svc_hdmi_saving(void) BANKED
-{
-	return rx.saving;
-}
-
 /*
  * The published timing is gone (every EV_IN_LOST path): searching LED, the no-signal time starts
  * (spec/power/power.md P1). From RXS_GLITCH it counts from the glitch entry: the picture is black

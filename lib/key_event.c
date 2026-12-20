@@ -168,3 +168,17 @@ void key_event_early(uint8_t on)
 {
 	ke.early = on;
 }
+
+/**
+ * key_event_drop() - forget the tracked press; no key gives an event until all keys are up once
+ *
+ * For a time in which no key may act: called before every key_event_step() of that time, it makes
+ * a key held over the end of it need a release and a new press.
+ *
+ * Context: main.
+ */
+void key_event_drop(void)
+{
+	ke.held = 0u;
+	ke.wait_up = 1u;
+}

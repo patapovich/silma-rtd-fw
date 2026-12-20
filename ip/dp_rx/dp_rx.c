@@ -61,8 +61,9 @@ static struct {
 	uint8_t status[DPCD_LT_STATUS_LEN];     /* DPCD 0x202-0x207 as last written */
 	uint8_t caps[DPCD_MAX_LANE_COUNT + 1u]; /* DPCD 0x000-0x002 as loaded */
 	uint8_t held;                           /* the path stays HDMI (dprx_path_hold()) */
-	uint8_t taken;                          /* a link setting accepted since the last release */
+	uint8_t taken;  /* a setting took the path (or would, held) since the last release */
 	uint8_t was_dp; /* the path was DP since the last dprx_path_look() */
+	uint8_t wrote;  /* a training write since the last dprx_path_idle() */
 } XDATA dprx;
 
 /* step player context of the AUX tables */
@@ -182,7 +183,8 @@ static uint8_t lanes_of(uint8_t v, uint8_t m0, uint8_t m1, uint8_t m2, uint8_t m
 }
 
 /*
- * A link setting the answer accepted: the lane count of the digital PHY, and the shared receive
+ * A link setting the answer accepted, or a later write of its training after the path was given
+ * back: the lane count of the digital PHY, and the shared receive
  * path to DP unless the input service holds it for HDMI (dprx_path_hold(); then the setting is
  * answered without the path: whether the lanes lock without it is open, OF-DP-12)
  */
@@ -220,6 +222,14 @@ static void take_writes(uint8_t flags)
 	}
 	if ((flags & DPRX_DPCD_WR_FLAG_WR103_108_INT_MASK) != 0u)
 		dp_sink_drive(&dprx.set[SET_DRIVE]);
+	/*
+	 * a source that goes on training with an accepted setting whose path was given back
+	 * (dprx_path_hdmi() after a silent time) takes it again: its lanes lock only on it
+	 * (OF-DP-12)
+	 */
+	phase = dp_sink_phase();
+	if (dprx.taken == 0u && (phase == DP_SINK_CR || phase == DP_SINK_EQ))
+		link_take(dp_sink_lanes());
 }
 
 /* the lane logic now: status bytes of lib/dp_sink, written when they change */
@@ -432,8 +442,10 @@ void dprx_poll(void) BANKED
 		 * block's interrupt; write 1 clears (the clear method is open, OF-DP-3)
 		 */
 		reg_wr(DPRX_DPCD_WR_FLAG_REG, flags);
-		if ((flags & WR_TRAIN) != 0u)
+		if ((flags & WR_TRAIN) != 0u) {
+			dprx.wrote = 1u;
 			take_writes((uint8_t)(flags & WR_TRAIN));
+		}
 	}
 	/*
 	 * after a taken write too: a new link setting or a refused one clears the answer, and the
@@ -471,6 +483,16 @@ uint8_t dprx_path_look(void) BANKED
 		return DPRX_PATH_HDMI;
 	dprx.was_dp = 0u;
 	return DPRX_PATH_BACK;
+}
+
+uint8_t dprx_path_idle(void) BANKED
+{
+	uint8_t wrote = dprx.wrote;
+
+	dprx.wrote = 0u;
+	if (wrote != 0u || dprx.taken == 0u || dprx.held != 0u)
+		return 0u;
+	return dp_sink_trained() ? 0u : 1u;
 }
 
 bool dprx_trained(void) BANKED

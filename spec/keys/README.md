@@ -54,6 +54,8 @@ Safe mode reads no keys.
 - A key with neither gives its short event at the press.
 - A release seen in the same sample as the long time is a short press (the release is checked first).
 - One key at a time (no chords): a second key pressed while one is held is ignored until all keys are up.
+- While the backlight is off no key gives an event, and a press that began then gives none later either
+  (`key_event_drop()`; `../power/power.md` "Keys on a dark display").
 - Repeats carry a repeat flag (`KEV_REPEAT`); the menu uses a repeat only when the press of the held key moved the
   row or stepped a value, so a held key opens, enters, goes back or closes once (a held RIGHT on a page row
   opens that page once, it does not then change the first value there; a held LEFT goes back one page, not out to

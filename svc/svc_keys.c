@@ -6,7 +6,8 @@
  * turns the stable mask into logical events (lib/key_event), counts them and hands them to the
  * firmware menu (svc/svc_menu.c: menu pages, quick brightness card), with the sample time at every
  * sample (idle close, card hide). POWER is counted only (no power key consumer yet). The counters
- * are the bench's idle proof (no phantom keys).
+ * are the bench's idle proof (no phantom keys). While the backlight is off no press becomes an
+ * event (spec/power/power.md "Keys on a dark display").
  */
 #include "kernel/k.h"
 #include "ip/sar_adc/sar_adc.h"
@@ -25,6 +26,7 @@ static struct {
 	uint8_t sample;              /* last ADC sample of the key line */
 	uint8_t stable;              /* debounced pressed mask */
 	uint8_t last_ev;             /* last KEV_* given, with KEV_REPEAT */
+	uint8_t dark;                /* keys are dropped for this many lit idle samples more */
 	uint16_t ticks;              /* samples taken (wraps): the period runs */
 	uint16_t in_window;          /* samples inside a key window, debounced or not (wraps) */
 	uint8_t ev_count[KEV_COUNT]; /* events per KEV_* code, saturating */
@@ -48,6 +50,25 @@ static void act(uint8_t ev)
 }
 
 /**
+ * dark_step() - drop the keys of a dark display
+ *
+ * The dark time ends once the lit display has seen the key line idle for a whole release debounce:
+ * a press that began in the dark gives nothing, also one not yet debounced or bouncing when the
+ * light came.
+ *
+ * Context: main, after key_scan_step().
+ */
+static void dark_step(void)
+{
+	if (!svc_panel_bl_lit() || (keys_svc.dark != 0u && key_scan_in_window()))
+		keys_svc.dark = BOARD_KEY_IDLE_SAMPLES;
+	else if (keys_svc.dark != 0u)
+		keys_svc.dark--;
+	if (keys_svc.dark != 0u)
+		key_event_drop();
+}
+
+/**
  * tick() - one key sample: re-arm the period, read, debounce, give the event
  *
  * Context: main (EV_TIMER of TMR_KEYS).
@@ -62,6 +83,7 @@ static void tick(void)
 	keys_svc.stable = key_scan_step(keys_svc.sample);
 	if (key_scan_in_window())
 		keys_svc.in_window++;
+	dark_step();
 	/*
 	 * the closed menu has no use for a held press, so the press itself opens it, not the
 	 * release (spec/keys/README.md "Press kinds")

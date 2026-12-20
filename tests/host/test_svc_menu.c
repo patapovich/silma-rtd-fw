@@ -35,7 +35,7 @@
 /* ---- stub OSD service: records the calls, refuses with E_ORDER while "building" */
 static unsigned int order_left; /* calls of value / edit still refused with E_ORDER */
 static uint8_t page_asked = 0xFFu;
-static bool saving; /* svc_hdmi_saving(): the panel is dark */
+static bool dark; /* the backlight is off: svc_panel_bl_lit() gives the opposite */
 static unsigned int shows, hides, quick_shows, quick_ends, edits, values;
 static uint8_t edit_row, edit_mode_osd;
 static uint8_t osd_val[32]; /* last value per OSD row */
@@ -50,9 +50,9 @@ static uint8_t aspect_set = 0xFFu; /* last svc_disp_aspect_set() id; 0xFF = neve
 static unsigned int keys_seen;     /* svc_osd_key() calls */
 static bool quick_refuse;          /* svc_osd_quick_show() refuses (the signal card is up) */
 
-bool svc_hdmi_saving(void) BANKED
+bool svc_panel_bl_lit(void)
 {
-	return saving;
+	return !dark;
 }
 
 void k_post(uint8_t svc, uint8_t ev)
@@ -885,10 +885,10 @@ static void test_every_row(void)
 }
 
 /*
- * power saving (spec/power/power.md "Keys in power saving"): the panel is dark, so
- * no key opens the menu, changes a value or asks for the quick card; awake again the keys work
+ * a dark display (spec/power/power.md "Keys on a dark display"): no key opens the
+ * menu, changes a value or asks for the quick card; lit again the keys work
  */
-static void test_saving(void)
+static void test_dark(void)
 {
 	static const uint8_t evs[] = { KEV_OK,   KEV_DOWN, KEV_OK,   KEV_OK,   KEV_UP,
 				       KEV_LEFT, KEV_MENU, KEV_DOWN, KEV_RIGHT };
@@ -902,28 +902,28 @@ static void test_saving(void)
 	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "closed at the start");
 	for (i = 0u; i < BOARD_MENU_SLOTS; i++)
 		was[i] = osd_menu_value(i);
-	saving = true;
+	dark = true;
 	for (i = 0u; i < sizeof(evs); i++)
 		sample(evs[i]);
 	for (i = 0u; i < BOARD_MENU_SLOTS; i++)
 		diff += osd_menu_value(i) != was[i] ? 1u : 0u;
 	EXPECT(osd_menu_state() == MENU_ST_CLOSED && shows == n_shows && quick_shows == n_quick,
-	       "%s", "saving: a key opens nothing");
-	EXPECT(diff == 0u, "saving: %u values changed by keys", diff);
-	saving = false;
+	       "%s", "dark: a key opens nothing");
+	EXPECT(diff == 0u, "dark: %u values changed by keys", diff);
+	dark = false;
 	sample(KEV_OK);
 	EXPECT(osd_menu_state() == MENU_ST_LIST && shows == n_shows + 1u, "%s",
-	       "awake: OK opens the menu");
+	       "lit: OK opens the menu");
 	/* the panel goes dark under the open menu: keys stop, the idle time closes it */
-	saving = true;
+	dark = true;
 	sample(KEV_DOWN);
 	sample(KEV_OK);
 	for (i = 0u; i < BOARD_MENU_SLOTS; i++)
 		diff += osd_menu_value(i) != was[i] ? 1u : 0u;
-	EXPECT(diff == 0u, "saving, menu open: %u values changed by keys", diff);
+	EXPECT(diff == 0u, "dark, menu open: %u values changed by keys", diff);
 	idle(KEY_IDLE_CLOSE_MS);
-	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "saving: the idle time closes the menu");
-	saving = false;
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "dark: the idle time closes the menu");
+	dark = false;
 }
 
 int main(void)
@@ -939,7 +939,7 @@ int main(void)
 	test_exit();
 	test_cursor();
 	test_every_row();
-	test_saving();
+	test_dark();
 	test_consumers();
 	test_input_sync();
 	test_store_keys();

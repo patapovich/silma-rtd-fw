@@ -84,6 +84,11 @@ uint8_t in_dp_path_look(void)
 	return dprx_path_look();
 }
 
+uint8_t in_dp_path_idle(void)
+{
+	return dprx_path_idle();
+}
+
 uint8_t in_dp_lock_step(void)
 {
 	dprx_poll();

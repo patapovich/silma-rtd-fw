@@ -2017,28 +2017,32 @@ static void test_power_barred(void)
 	uint16_t mark;
 
 	bring_up();
-	EXPECT(!svc_hdmi_saving(), "a picture: not saving");
+	mark = fake_calls();
 	t_gone = true; /* the select took the shown HDMI input away now */
 	t_gone_at = fake_now;
 	t_counts = 0u;
 	t_nopics = 0u;
 	fake_now = (uint16_t)(fake_now + T_NOSIG_MS - 1u);
 	svc_hdmi_run(EV_TIMER);
-	EXPECT(t_nopics == 0u && !svc_hdmi_saving(), "before the time: nothing asked");
+	EXPECT(t_nopics == 0u && !posted_to(SVC_PANEL, EV_PNL_SAVE, mark), "%s",
+	       "before the time: nothing asked");
 	fake_now++;
 	t_other = 1u;
 	svc_hdmi_run(EV_TIMER);
-	EXPECT(t_nopics == 1u && !svc_hdmi_saving(), "the other input has a picture: no saving");
+	EXPECT(t_nopics == 1u && !posted_to(SVC_PANEL, EV_PNL_SAVE, mark), "%s",
+	       "the other input has a picture: no saving");
 	t_other = 0u;
 	svc_hdmi_run(EV_TIMER);
-	EXPECT(t_nopics == 2u && svc_hdmi_saving(), "no picture anywhere: asked, then saving");
+	EXPECT(t_nopics == 2u && posted_to(SVC_PANEL, EV_PNL_SAVE, mark), "%s",
+	       "no picture anywhere: asked, then saving");
 	svc_hdmi_run(EV_TIMER);
-	EXPECT(t_nopics == 3u && svc_hdmi_saving(), "saving: asked at every look");
+	EXPECT(t_nopics == 3u && !posted_to(SVC_PANEL, EV_PNL_WAKE, mark), "%s",
+	       "saving: asked at every look");
 	t_counts = 1u; /* auto again: the input is shown, the next look wakes the panel */
 	t_shown = 1u;
 	mark = fake_calls();
 	svc_hdmi_run(EV_IN_PWR);
-	EXPECT(!svc_hdmi_saving() && posted_to(SVC_PANEL, EV_PNL_WAKE, mark), "shown: awake");
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_WAKE, mark), "shown: awake");
 	t_shown = 0u;
 }
 #endif

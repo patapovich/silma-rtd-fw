@@ -837,7 +837,7 @@ host-test-arena:
 			{ echo "host-test-arena: $$t FAIL with poison $$p ($(HT)/arena/$$t-$$p.log)"; exit 1; }; \
 	done; done; echo "PASS: host-test-arena ($(words $(ARENA_TESTS)) tests x poison 00 A5 FF)"
 
-host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_led_pwm $(HT)/test_led_soft $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp host-core $(HT)/test_hdcp_rx $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_dither $(HT)/test_colour $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/libupd_sim.so $(HT)/test_svc_upd
+host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_led_pwm $(HT)/test_led_soft $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_dp_path $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_dither $(HT)/test_colour $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/libupd_sim.so $(HT)/test_svc_upd
 	$(HT)/test_dp_link
 	$(HT)/test_dp_sink
 	$(HT)/test_dp_msa
@@ -882,12 +882,14 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(HT)/test_audio
 	$(HT)/test_svc_audio
 	$(HT)/test_svc_audio_amp
+	$(HT)/test_svc_keys
 	$(HT)/test_svc_menu
 	$(HT)/test_svc_menu_dp
 	$(HT)/test_svc_bl
 	$(HT)/test_svc_bl_sync
 	$(HT)/test_svc_input
 	$(HT)/test_svc_dp
+	$(HT)/test_dp_path
 	$(HT)/test_hdcp_rx
 	$(PYTHON) tests/host/test_gate_hdcpguard.py
 	$(HT)/test_svc_set
@@ -1319,6 +1321,14 @@ $(HT)/test_svc_bl_sync: tests/host/test_svc_bl_sync.c svc/svc_bl_sync_dbg.c hal/
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_BL_PWM=1 -o $@ tests/host/test_svc_bl_sync.c -lm
 
+# the keys service with the real debounce and press kinds: no event from a dark display (spec/power/power.md)
+$(HT)/test_svc_keys: tests/host/test_svc_keys.c svc/svc_keys.c lib/key_scan.c lib/key_scan.h lib/key_event.c lib/key_event.h \
+		lib/key_timing.h lib/osd_menu.h ip/sar_adc/sar_adc.h board/$(BOARD)/keys_cfg.c board/$(BOARD)/keys_cfg.h \
+		svc/svc.h kernel/k.h lib/records.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -o $@ tests/host/test_svc_keys.c lib/key_scan.c lib/key_event.c \
+		board/$(BOARD)/keys_cfg.c
+
 $(HT)/test_svc_menu: tests/host/test_svc_menu.c svc/svc_menu.c lib/osd_menu.c lib/osd_menu.h lib/key_event.h \
 		lib/settings_values.c lib/settings_values.h \
 		lib/key_timing.h board/$(BOARD)/menu_cfg.c board/$(BOARD)/menu_cfg.h ip/osd/osd_tiles.h ip/osd/osd_tables.h \
@@ -1356,6 +1366,14 @@ $(HT)/test_int1_peek: tests/host/test_int1_peek.c tests/host/int1_peek_host.h ke
 $(HT)/test_svc_dp: tests/host/test_svc_dp.c svc/svc_dp.c svc/svc.h kernel/k.h ip/in/in.h ip/typec/typec.h lib/pd.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -o $@ tests/host/test_svc_dp.c
+
+# the shared receive path under a silent DP source: the DP receiver service, its verbs, the receiver driver and the
+# training answer on a register model; a link setting alone or a source gone in a training gives the path back
+$(HT)/test_dp_path: tests/host/test_dp_path.c svc/svc_dp.c ip/dp_rx/in_dp.c ip/dp_rx/dp_rx.c ip/dp_rx/dp_rx.h lib/dp_sink.c \
+		lib/dp_sink.h lib/dp_msa.c lib/dp_msa.h lib/dpcd.h lib/xcopy.c svc/svc.h kernel/k.h ip/in/in.h ip/typec/typec.h lib/pd.h \
+		lib/seq.h hal/reg.h chip/$(CHIP)/fields.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -o $@ tests/host/test_dp_path.c lib/dp_sink.c lib/dp_msa.c lib/xcopy.c
 
 # the HDCP 1.4 key loader on a register model with a synthetic block (no device key, no facsimile key): KSV rule,
 # reference order, 320 bytes in flash order, reads only inside the block, Aksv acknowledge, loss, status poll

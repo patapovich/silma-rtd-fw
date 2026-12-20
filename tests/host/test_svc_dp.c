@@ -7,9 +7,9 @@
  * training pulse for a path decision before it), the USB-C plug edge (only after a detach), the
  * HPD pulse of a new training (low DP_HPD_LOW_MS, the high only once the low has reached the
  * source while DP Alt Mode is configured; a request while one runs or with a link up makes no
- * second pulse), the receive path given back when the source leaves, and the verdict of a new
- * description to the input service (accepted -> EV_IN_TIMING, refused -> EV_IN_LOST, a stream
- * without a description -> nothing).
+ * second pulse), the receive path given back when the source leaves or goes silent, and the verdict
+ * of a new description to the input service (accepted -> EV_IN_TIMING, refused -> EV_IN_LOST, a
+ * stream without a description -> nothing).
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -43,6 +43,7 @@ static uint8_t retrain; /* svc_input_dp_retrain() answers 1 once */
 static uint8_t hpd;     /* the level of the last pd_sink_hpd() */
 static uint8_t hpd_told;
 static uint8_t pd_dp = PD_DP_CONFIGURED;
+static uint8_t path_idle; /* in_dp_path_idle(): the path held by a silent source */
 static unsigned int n_power, n_setup, n_answer, n_hpd, n_plug, n_release, n_timing, n_lost;
 
 uint16_t k_now16(void)
@@ -79,6 +80,11 @@ uint8_t in_dp_lock_step(void)
 void in_dp_path_release(void)
 {
 	n_release++;
+}
+
+uint8_t in_dp_path_idle(void)
+{
+	return path_idle;
 }
 
 uint8_t in_dp_gen(void)
@@ -184,6 +190,7 @@ static void reset(void)
 	tc_st = TYPEC_DETACHED;
 	lock_st = IN_ST_NONE;
 	gen = 0u;
+	path_idle = 0u;
 	policy_verdict = E_OK;
 	retrain = 0u;
 	hpd = 0u;
@@ -327,6 +334,21 @@ static void test_path_and_verdict(void)
 	svc_dp_pass();
 	svc_dp_pass();
 	EXPECT(n_release == 1u, "%s", "the source left: the path back to HDMI once");
+
+	path_idle = 1u; /* a silent source holds the path; the status does not change */
+	now += DP_PATH_MS - 1u;
+	svc_dp_pass();
+	EXPECT(n_release == 1u, "%s", "silent source: the path stays before DP_PATH_MS");
+	now += 1u;
+	svc_dp_pass();
+	EXPECT(n_release == 2u, "%s", "silent source: the path back to HDMI after DP_PATH_MS");
+	path_idle = 0u;
+	svc_dp_pass();
+	path_idle = 1u;
+	now += DP_PATH_MS - 1u;
+	svc_dp_pass();
+	EXPECT(n_release == 2u, "%s", "a write between: the time starts again");
+	path_idle = 0u;
 
 	lock_st = IN_ST_VIDEO;
 	gen++;

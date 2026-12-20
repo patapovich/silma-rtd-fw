@@ -84,7 +84,8 @@ void dprx_poll(void) BANKED;
  * dprx_path_hdmi() - the shared receive path select back to HDMI
  *
  * A link setting the answer accepts takes the path to DP; this writes it back to HDMI, the value
- * of the HDMI receiver's MAC set-up (spec/seq/rx_mac_init.tsv step 28). Context: main.
+ * of the HDMI receiver's MAC set-up (spec/seq/rx_mac_init.tsv step 28). The next accepted setting
+ * takes it again, and so does the next write of a training that goes on. Context: main.
  */
 void dprx_path_hdmi(void) BANKED;
 
@@ -110,6 +111,16 @@ void dprx_path_hold(uint8_t held) BANKED;
  * Return: DPRX_PATH_HDMI, DPRX_PATH_DP or DPRX_PATH_BACK.
  */
 uint8_t dprx_path_look(void) BANKED;
+
+/**
+ * dprx_path_idle() - the path is the DP input's, but nothing trains on it
+ *
+ * Context: main, after each dprx_poll().
+ *
+ * Return: 1 when the path is DP without a trained link and the source wrote no link setting,
+ *         pattern or drive level since the last call, else 0.
+ */
+uint8_t dprx_path_idle(void) BANKED;
 
 /**
  * dprx_trained() - the source finished a training and every lane is still locked

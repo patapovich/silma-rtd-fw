@@ -498,10 +498,12 @@ void svc_menu_key(uint8_t ev) BANKED
 	if (menu_svc.err != E_OK)
 		return;
 	/*
-	 * the panel is dark: a key would change settings unseen (spec/power/power.md "Keys in power
-	 * saving"). An open menu closes by its idle time.
+	 * the backlight is off, whatever the reason: a key would change settings unseen
+	 * (spec/power/power.md "Keys on a dark display"). The keys service gives
+	 * no event then; this stops the bench's key command too. An open menu closes by its idle
+	 * time.
 	 */
-	if (svc_hdmi_saving())
+	if (!svc_panel_bl_lit())
 		return;
 	svc_osd_key(); /* a key press ends a running fade; the redraws below leave fades alone */
 	menu_svc.ev = ev;

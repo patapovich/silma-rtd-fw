@@ -98,7 +98,11 @@ void dbgslave_to_dbg(void) BANKED
 
 bool dbgslave_edid_read(void) BANKED
 {
-	if ((reg_rd(DDC_CH1_EDID_IRQ_REG) & DDC_CH1_EDID_IRQ_RD_ST_MASK) == 0u)
+	uint8_t st = reg_rd(DDC_CH1_EDID_IRQ_REG);
+
+	/* a NACK that phase 04 left on (a bad EDID copy) stays: the write below would end it */
+	if ((st & DDC_CH1_EDID_IRQ_RD_ST_MASK) == 0u ||
+	    (st & DDC_CH1_EDID_IRQ_FORCE_NACK_MASK) != 0u)
 		return false;
 	/* write 1 to clear; every other bit 0 as phase 04 leaves it: served, no interrupt */
 	reg_wr_byte(DDC_CH1_EDID_IRQ, DDC_CH1_EDID_IRQ_RD_ST_MASK);
@@ -126,7 +130,7 @@ uint8_t dbgslave_ci_poll(void) BANKED
 		STATUS_W0C(DDC_DBG_STATUS_SUB_I_MASK);
 		reg_clr(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_DATA_BUF_WEN_MASK);
 		if (late) {
-			/* a new write after the cleared STOP: the next STOP is its own */
+			/* a new write after the cleared STOP: a STOP set from now on is its own */
 			late = false;
 		} else if ((st & DDC_DBG_STATUS_STOP_I_MASK) != 0u) {
 			/*

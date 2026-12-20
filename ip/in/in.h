@@ -70,7 +70,8 @@ void in_dp_answer(void);
  * in_dp_path_release() - the shared receive path back to the HDMI receiver
  *
  * The DP input takes the path when a link setting is accepted; this gives it back (the source
- * left, or the input service shows the HDMI input). A source that trains again takes it again.
+ * left or went silent, or the input service shows the HDMI input). A source that trains again, or
+ * goes on with its training, takes it again.
  *
  * Context: main, after in_dp_power_up().
  */
@@ -99,6 +100,16 @@ void in_dp_path_hold(uint8_t held);
  * Return: IN_PATH_HDMI, IN_PATH_DP or IN_PATH_BACK.
  */
 uint8_t in_dp_path_look(void);
+
+/**
+ * in_dp_path_idle() - the DP input holds the shared receive path, but nothing trains on it
+ *
+ * Context: main, once after each in_dp_lock_step().
+ *
+ * Return: 1 when the path is the DP input's without a trained link and its source wrote nothing of
+ *         a training since the last call, else 0.
+ */
+uint8_t in_dp_path_idle(void);
 
 /**
  * in_dp_lock_step() - one pass of the input: the source's link training and its stream

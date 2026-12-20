@@ -49,11 +49,30 @@ D4 replaces the earlier (the panel saved until another select): the select can o
 dark panel does not show, so the display looked dead with its source on until a power cut (USER
 2026-12-20).
 
-## Keys in power saving
+## Keys on a dark display
 
-While the panel saves (P2 to P4) a key changes nothing: the menu and the quick card take no key event, for nobody could
-see what it does (the second row of the menu is the input select). An open menu closes by its idle
-time. Key wake (BL-164) is the planned step after this.
+While the backlight is off a key changes nothing, whatever made the display dark (DEC-064; before it
+only power saving counted): nobody could see what the key does (the second row of the menu is the
+input select). The question is asked of the panel service (`svc_panel_bl_lit()`: true from the backlight on to the
+backlight off), not of the power state, so it holds in every state but LIT:
+
+| dark time | panel state |
+|---|---|
+| start-up, from RUN to the first lit picture | GA_DOWN .. VIDEO |
+| power saving, and the panel off before it | POWERING_OFF, HELD_OFF |
+| wake: the saving is over, the panel powers up, trains and waits for the picture | OFF_WAIT .. VIDEO |
+| link retrain | RETRAIN |
+| panel fault and its back-off | FAULT, OFF_WAIT |
+
+| key | rule |
+|---|---|
+| pressed in the dark | no event, also no repeat, long press or release event later |
+| pressed in the dark and held until the display is lit (debounced or not at that moment) | no event: it acts after a release and a new press. The release counts when the lit display has seen the key line idle for the release debounce (`adc_ladder.tsv`), so a bounce at that moment is none |
+| held when the display goes dark | its press ends there: no more repeats, no long press, nothing at the release |
+
+A black picture with the backlight on (a mode change, the "No signal" card) is not dark: the OSD can be seen. So
+keys also act while power saving is asked but the panel is still lit (P3 not taken yet, or refused). An open menu
+closes by its idle time, dark or not. Key wake (BL-164) is the planned step after this: its press only wakes.
 
 ## Bench (B2.2)
 
