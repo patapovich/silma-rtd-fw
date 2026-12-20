@@ -1,0 +1,6 @@
+UNRESOLVED dither_dither[bC] -> dither_load[bNone] arg 1 from colour_dither[bC] deref=True @ ip/colour/dither.c:37
+UNRESOLVED dither_seq[bC] -> dither_load[bNone] arg 1 from colour_dither[bC] deref=True @ ip/colour/dither.c:38
+UNRESOLVED dither_temporal[bC] -> dither_load[bNone] arg 1 from colour_dither[bC] deref=True @ ip/colour/dither.c:39
+UNRESOLVED rxphy_bands[bC] -> rxphy_le_start[bNone] arg 0 from hdmirx_phy_readapt_step[bC] deref=True @ ip/hdmi_rx/phy_rl6492.c:531
+UNRESOLVED caps[bNone] -> mccs_reply_caps[bC] arg 2 from serve[bNone] deref=False @ svc/svc_ddcci.c:220
+# gate_codebank: 57 code-table arguments, 52 OK, 0 CHECK, 5 UNRESOLVED
