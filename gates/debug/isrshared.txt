@@ -1,0 +1,2 @@
+# shared non-volatile globals: 0: 
+# gate_isrshared: 0 LOOP-NOCALL main reads of ISR-written non-volatile globals
