@@ -14,6 +14,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import gen_osd_page as P  # noqa: E402
 import osd_design as D  # noqa: E402
 
 PANEL = 'lp097qx1'
@@ -34,21 +35,23 @@ PANEL = 'lp097qx1'
 # Re-pinned on purpose (picture + quick of PINNED, PINNED_EDIT, PINNED_EDIT_BOARD; info unchanged) for the Aspect row
 # (spec/osd/menu.tsv): one row more, the page in its short forms (STYLE.md "Memory"), so a narrower card, which the
 # quick card follows. Re-pinned on purpose (picture of PINNED, PINNED_EDIT, PINNED_EDIT_BOARD) for the Exit row and its
-# hint words
+# hint words. Re-pinned on purpose (the 90 / 270 pins of PINNED and PINNED_EDIT_BOARD) for the tile
+# grid of the 90 / 270 remap in the host preview (gen_osd_page.placed_scene): the pages did not change, the preview
+# did not draw what the chip draws (the emu2 model gives these hashes from the firmware's SRAM)
 PINNED = {
     (0, 'info'): '6fec0af6a36e36b383d8e18c44f602215adb19344265b823d6cf15b49068936a',
     (180, 'info'): '671b207d71316581c0c1f3be6f67b17c4978957eb8a1ee2b0a293d3d1dfa0811',
     (0, 'picture'): '9e7f6e214ff2c1b8f335c5fbcaccc98f1b45e9ff5694135f8cfa1b2f90758223',
     (180, 'picture'): 'b8305e4cb499d283c0563e7fb30412218bc991df4aa2e0990ebe2c31e122dbdf',
-    (90, 'info'): 'e7552749ca7dd4604575cbdd6957e198f3713c79ab808ebf6e5ee396b4be0ad5',
-    (270, 'info'): '0d74ad2b3bfb1504479f68f1a6508b4ce55c0e1bd7e017e49c2a5738e2d0228a',
-    (90, 'picture'): 'f7160eb6e7d522854129dd184b8edb7d0ceeb08ed4623ef6b870c2a045e1bef3',
-    (270, 'picture'): 'd3b4b726585c65aac36d31e9d41be328f0e2c118d02ab20014f6b412faf023b7',
+    (90, 'info'): '8ae58b4025821bc203d9106c05646370adf38bec7baf8ea4b4c5e9cee6ea2ece',
+    (270, 'info'): '6ae15ccdaa5679a0bffcbb53428a908a1d8c8eac42106cf3123db4fc5e829a85',
+    (90, 'picture'): '45d80de4e8c44a3ce72aa7208d6c4cf41a11339b9325056de20574fdd2126457',
+    (270, 'picture'): 'f251153279d2d7d7b749b6ba935e27cc5f2318657e22fe4d9ebad409ee0bab80',
     # the quick card (USER Amendment 8 / 9): pinned at its first generation; the emu2 OSD model must give the same
     (0, 'quick'): '463ed0a8e50120d776990448e2f6885dff8bc090c165cb250ca25b2b2eb71adb',
-    (90, 'quick'): '946092c2f5e09ec46fe393be72106341de201adc713cbd82845e6213ac23af60',
+    (90, 'quick'): 'c1f94f207c90605d222cae741400860a47392b0b25a28addded426f8eb667fb1',
     (180, 'quick'): 'd924daf5839318420760b49f0a75711eef2fc394ee504fc4a3eeaead4717d001',
-    (270, 'quick'): '43c139aca29d124949397dcde851895de606435de6dabf7ee6120d2b776f25cc',
+    (270, 'quick'): '40d245ff39eb9cc8709bc64ee3d3ef4e14234fb818cefcc1beec48decbabf011',
 }
 PINNED_EDIT = 'd9e06576107679b6e80b7e16fbf86b97e66d36cde903c530c036c48c9e40b99b'  # picture page, orientation 0, key set rocker5, Brightness in value-edit state
 # the bench board's own key set (spec/keys/boards.tsv: rocker3), Brightness in value-edit state,
@@ -62,9 +65,9 @@ PINNED_EDIT = 'd9e06576107679b6e80b7e16fbf86b97e66d36cde903c530c036c48c9e40b99b'
 # exact fill end; the list pages (PINNED) did not change
 PINNED_EDIT_BOARD = {
     0: '4fb37e6eaef2e1332576965b3dbdd91b316d609ee1babd8079b50a92ba6acb4f',
-    90: '7f9d1fd20dc983f9bef1196c7410bc9b112f35f33133d01d77942a40349b8072',
+    90: '3e1d8354e91fb8265427194c277ac1781094351310f1cc5ff4fcdf7708dd5b73',
     180: '0da8a8923634268a0b9fa41240f934f54e323d3b4c7916388f5c032150d1afc9',
-    270: 'e151ca58a55b1ea8729c69331f98e60a42796eea319bdbf59cb3f11fac9d98cc',
+    270: '09661788b7ba58dfed131fac82ea69c23d19e7a82388754bbfbfa36cc4a16708',
 }
 
 
@@ -479,7 +482,7 @@ def test_bench_hashes():
     for orient in D.ORIENTS:
         lay = D.layout_pages(data, prof, orient, 'A')
         for page, scene in lay['scenes'].items():
-            got_all[(orient, page)] = D.page_hash_v2(data['palette'], orient, D.panel_image(scene, t, orient))
+            got_all[(orient, page)] = D.page_hash_v2(data['palette'], orient, P.panel_image(data, scene, t, orient))
             # the software 180 page as the chip draws it gives the same hash
             if orient == 180:
                 s180 = D.scale_plane(D.render_scene(D.scene_180(scene), D.TurnedTiles(t)), lay['mode'][2])
@@ -489,7 +492,7 @@ def test_bench_hashes():
     assert got_all == PINNED and edit == PINNED_EDIT, (got_all, edit)
     for orient, want in PINNED_EDIT_BOARD.items():
         sc = D.layout_pages(data, prof, orient, 'A', edit=True)['scenes']['picture']  # board key set
-        got = D.page_hash_v2(data['palette'], orient, D.panel_image(sc, t, orient))
+        got = D.page_hash_v2(data['palette'], orient, P.panel_image(data, sc, t, orient))
         assert got == want, (orient, got)
 
 

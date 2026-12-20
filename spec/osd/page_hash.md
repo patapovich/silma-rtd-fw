@@ -140,6 +140,11 @@ open fact that would define it is named.
      0x3A41 = 0x1D. [direction codes, README "Rotation"] Refused: 0x3A41 bit 0 with any of
      the other conditions missing, direction 2 (hardware 180, not used, README "Rotation") or 3 (no meaning), and
      0x3A0B bit 0 without 0x3A41 bit 0.
+   - The turned picture is the chip's, not the design's to the pixel: the remap draws a grid of one-cell words
+     (README "Rotation"), so at 90 / 270 each tile stands in the grid column its left edge is nearest to, at most
+     half a tile from the design's place, a slider bar moves with its track, and the plane is as wide as the grid
+     (ceil(card width / tile width) tiles). The host side draws the same picture (`tools/gen_osd_page.py`
+     `placed_scene`), so the preview is what the panel shows.
    - Auto rotation walks the map rows 0 .. 0x3A3E - 1 only; the rows behind them draw nothing. Refused: a total above
      the row count, and in 24 x 36 cells a walked row below 10 lines.
    - Auto rotation turns the map plane (map plane = sum of the walked row heights x widest row), not the window box; windows

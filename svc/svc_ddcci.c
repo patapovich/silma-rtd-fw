@@ -58,11 +58,14 @@ STATIC_ASSERT(MCCS_REPLY_MAX >= MCCS_NULL_REPLY_SIZE, "the reply buffer takes th
 /**
  * struct ddcci_svc - DDC/CI service state
  * @mode: SHARE_DBG or SHARE_CI
- * @held: CI: a host write or read came in this turn (CI ends at the quiet time, not the window)
+ * @held: CI: a host write or read came in this turn, or an EDID read before it (CI ends at the
+ *        quiet time, not the window)
  * @t0: k_now16() at the start of this mode (CI with @held: at the last host write or read)
  * @ms: ms since @t0 at this tick, at most DDCCI_MS_CAP (@t0 trails the tick there: no wrap). The
  *      kernel tick, not a count of polls: a soft timer runs at least its time, so 5 ms polls come
  * every 5-6 ms (m3-3k share_run: 60 ms windows from a poll count)
+ * @edid: DBG: a host read the EDID, its DDC/CI request is likely next (CI opens at the next tick
+ *        with no 0x35 traffic)
  * @int1: the low byte of the INT1 entry count (status block ST_INT1) at the last tick
  * @i1: scratch: that byte now
  * @windows: CI turns opened since boot
@@ -85,6 +88,7 @@ struct ddcci_svc {
 	uint8_t held;
 	uint16_t t0;
 	uint16_t ms;
+	uint8_t edid;
 	uint8_t int1;
 	uint8_t i1;
 	uint16_t windows;
@@ -229,7 +233,10 @@ static void serve(void)
  * refuses while a command is open or queued for main, a command byte or STOP waits, or a C5 05
  * pause parks the slave). The DBG time counts from the last 0x35 transfer: a 0x35 host that
  * talks keeps the slave, as a DDC/CI host keeps CI (rule "DBG time from the last 0x35 transfer";
- * m3-red: E0.2 read commands 21 ms apart met a window after the second one)
+ * m3-red: E0.2 read commands 21 ms apart met a window after the second one).
+ * A host that read the EDID gets CI at once and for the quiet time: ddcutil makes all its tries
+ * within 3 ms, 14 ms or more after its EDID read, and so met a window in 8 of 30 runs only
+ * (rule "EDID read")
  */
 static void dbg_turn(void)
 {
@@ -239,7 +246,7 @@ static void dbg_turn(void)
 		clock_zero();
 		return;
 	}
-	if (ddcci.ms < DDCCI_DBG_MS)
+	if (ddcci.ms < DDCCI_DBG_MS && ddcci.edid == 0u)
 		return;
 	if (dbgslave_to_ci() != E_OK) {
 		/* a command open or queued, a pause: the next tick tries again */
@@ -248,7 +255,8 @@ static void dbg_turn(void)
 		return;
 	}
 	ddcci.mode = SHARE_CI;
-	ddcci.held = 0u;
+	ddcci.held = ddcci.edid;
+	ddcci.edid = 0u;
 	clock_zero();
 	if (ddcci.windows != UINT16_MAX)
 		ddcci.windows++;
@@ -270,6 +278,12 @@ static void ci_turn(void)
 		clock_zero();
 		if (ddcci.n != DBGSLAVE_CI_READ)
 			serve();
+	}
+	if (ddcci.edid != 0u) {
+		ddcci.edid = 0u;
+		ddcci.held = 1u;
+		clock_zero();
+		return;
 	}
 	if (ddcci.held != 0u) {
 		if (ddcci.ms < DDCCI_QUIET_MS)
@@ -312,10 +326,12 @@ void svc_ddcci_run(uint8_t ev) BANKED
 	 * DEBUG: the arms and the B3.2 hook ride on this tick; the share starts with the read arm's
 	 * last step (rule SL.ARM, spec/ddcci/README.md "when on"). Release: from the first tick.
 	 */
-	/* cppcheck-suppress knownConditionTrueFalse ; constant SET_ARM_STEPS without SILMA_DEBUG */
+	/* cppcheck-suppress [knownConditionTrueFalse,duplicateExpression] ; a constant */
 	if (svc_set_cut_poll() < SET_ARM_STEPS)
 		return;
 	svc_upd_tick();
+	if (dbgslave_edid_read())
+		ddcci.edid = 1u;
 	if (ddcci.mode == SHARE_CI)
 		ci_turn();
 	else

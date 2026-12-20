@@ -89,7 +89,7 @@ RULES = {
     'R1.CLKSTOP':        (0xFFF2, 0xFFF2, 'refuse', [], {}),
     'R1.T2STOP':         (0xFFF0, 0xFFF0, 'refuse', [], {}),
     'BANK':              (0xFFFF, 0xFFFF, 'one_of', [0x00], {}),
-    'EDID.NACK':         (0xFFE5, 0xFFE5, 'one_of', [0x20, 0x00], {}),
+    'EDID.NACK':         (0xFFE5, 0xFFE5, 'one_of', [0x20, 0x00], {0x01: ['_dbgslave_edid_read']}),
     'EDID.RAM':          (0xE000, 0xE7FF, 'xram_window', [], {'*': ['_edid_copy_and_check']}),
     'VBUS':              (0xB7, 0xB7, 'sfrbit', [0], {}),
     'CORE.WRS':          (0x8F, 0x8F, 'sfrbit', [], {}),    # SPC_FNC: no value allowed (gate NW-SFR)

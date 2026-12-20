@@ -11,6 +11,7 @@
  * buffer protocol is the bench-proven one of the debug slave (kernel/isr_exint1.c). code bank 6.
  */
 
+#include <stdbool.h>
 #include <stdint.h>
 #include "port/compiler.h"
 
@@ -59,6 +60,17 @@ void dbgslave_to_dbg(void) BANKED;
  */
 extern uint8_t XDATA dbgslave_ci_sub;
 extern uint8_t XDATA dbgslave_ci_buf[DBGSLAVE_CI_DEPTH];
+
+/**
+ * dbgslave_edid_read() - has a host read the EDID on DDC1 since the last call?
+ *
+ * The chip's EDID read flag (FFE5 bit 0), cleared here when it is set; no interrupt is used. A
+ * DDC/CI host reads the EDID just before its first request (spec/ddcci/README.md "EDID read").
+ * Return: true once per EDID read (or more reads between two calls); never true for a flag that
+ * does not clear, so it cannot hold the slave at 0x37.
+ * Context: main context; BANKED: code bank 6.
+ */
+bool dbgslave_edid_read(void) BANKED;
 
 /**
  * dbgslave_ci_poll() - take a finished host write into dbgslave_ci_sub and dbgslave_ci_buf

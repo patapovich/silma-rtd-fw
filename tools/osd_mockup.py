@@ -244,14 +244,17 @@ def shrink(rows, w, h, f):
     return ow, oh, out
 
 
-def page_png(lay, page, src, data, bgs):
+def page_png(lay, page, src, data, bgs, orient=0):
     """Composite of one page over the background at the panel's viewer resolution: (w, h, rows)."""
     pal = data['palette']
     vw, vh = lay['viewer']
     if (vw, vh) not in bgs:
         bgs[(vw, vh)] = background(vw, vh)
-    img = D.scale_plane(D.render_scene(lay['scenes'][page], src), lay['mode'][2])
+    sc = P.placed_scene(data, lay['scenes'][page], orient)
+    img = D.scale_plane(D.render_scene(sc, src), lay['mode'][2])
     px, py = lay['pos'][page]
+    if orient == 90:  # the panel corner stays: the grid's extra width goes to the viewer's left
+        px -= (sc.w - lay['scenes'][page].w) * lay['mode'][2]
     return vw, vh, composite(bgs[(vw, vh)], img, px, py, pal, D.entry(pal, 'card'), data['style']['blend_opacity'])
 
 
@@ -298,8 +301,8 @@ def mockups(outdir):
                 for o in ((orient, orient + 180) if prof['name'] == 'lp097qx1' else (orient,)):
                     hashes.append('A\t%s\t%s\t%d\t%s\t%s' % (lay['keyset'], prof['name'], o, page,
                                                              D.page_hash_v2(data['palette'], o,
-                                                                            D.panel_image(scene, src, o))))
-                vw, vh, rows = page_png(lay, page, src, data, bgs)
+                                                                            P.panel_image(data, scene, src, o))))
+                vw, vh, rows = page_png(lay, page, src, data, bgs, orient)
                 name = 'A_%s%s_%s.png' % (prof['name'], '_portrait' if orient else '', page)
                 open(os.path.join(outdir, name), 'wb').write(png(vw, vh, rows))
                 if page == 'picture':

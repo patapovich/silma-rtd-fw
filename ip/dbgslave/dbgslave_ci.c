@@ -96,6 +96,16 @@ void dbgslave_to_dbg(void) BANKED
 	reg_wr(DDC_DBG_ADDR_REG, DDC_DBG_ADDR_IIC_ADDR_DEBUG);
 }
 
+bool dbgslave_edid_read(void) BANKED
+{
+	if ((reg_rd(DDC_CH1_EDID_IRQ_REG) & DDC_CH1_EDID_IRQ_RD_ST_MASK) == 0u)
+		return false;
+	/* write 1 to clear; every other bit 0 as phase 04 leaves it: served, no interrupt */
+	reg_wr_byte(DDC_CH1_EDID_IRQ, DDC_CH1_EDID_IRQ_RD_ST_MASK);
+	/* still set (a new read, or a flag that does not clear): no news until it clears once */
+	return (reg_rd(DDC_CH1_EDID_IRQ_REG) & DDC_CH1_EDID_IRQ_RD_ST_MASK) == 0u;
+}
+
 uint8_t dbgslave_ci_poll(void) BANKED
 {
 	uint8_t st;
@@ -115,11 +125,15 @@ uint8_t dbgslave_ci_poll(void) BANKED
 		used = true;
 		STATUS_W0C(DDC_DBG_STATUS_SUB_I_MASK);
 		reg_clr(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_DATA_BUF_WEN_MASK);
-		if (rd && (st & DDC_DBG_STATUS_STOP_I_MASK) != 0u) {
+		if (late) {
+			/* a new write after the cleared STOP: the next STOP is its own */
+			late = false;
+		} else if ((st & DDC_DBG_STATUS_STOP_I_MASK) != 0u) {
 			/*
-			 * one STOP flag for reads and writes: this STOP may be the host read's,
-			 * with the write still coming (spec/ddcci/README.md "stale STOP";
-			 * E3.3 2026-12-15); the next poll takes the write
+			 * one STOP flag for every transfer: this STOP may be that of a read or a
+			 * write before this one, with the write still coming (spec/ddcci/README.md
+			 * "stale STOP"; E3.3 2026-12-15 and 2026-12-20); the next poll
+			 * takes the write
 			 */
 			STATUS_W0C(DDC_DBG_STATUS_STOP_I_MASK);
 			rd = false;

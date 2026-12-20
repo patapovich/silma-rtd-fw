@@ -573,6 +573,34 @@ def grid_cells(cells, W, tw):
     return out
 
 
+def placed_scene(data, sc, orient):
+    """scene @sc as the chip draws it at @orient (viewer frame). 0 / 180: the scene itself. 90 / 270: the remap draws a
+    grid (sram_rows), so each tile stands in its grid column, up to half a tile from the design's x, a slider bar goes
+    with its track (turn_window), and the plane is as wide as the grid. The host preview and the page hash show this
+    picture (spec/osd/page_hash.md v2 "Orientation")"""
+    if orient not in (90, 270):
+        return sc
+    tw, y, out = sc.ctx['tile_w'], 0, copy.copy(sc)
+    out.w, out.rows, out.windows = -(-sc.w // tw) * tw, [], []
+    for h, cells in sram_rows(sc, orient, sc.ctx['cell_h'], data['limits']['max_row_height']):
+        out.rows.append(dict(y=y, h=h, cells=cells))
+        y += h
+    for w in sc.windows:
+        dx = bar_shift(w, tw)
+        out.windows.append(dict(w, x0=w['x0'] + dx, x1=w['x1'] + dx))
+    return out
+
+
+def panel_image(data, sc, tiles, orient):
+    """page picture in the panel frame as the chip draws it (placed_scene)"""
+    return D.panel_image(placed_scene(data, sc, orient), tiles, orient)
+
+
+def bar_shift(win, tw):
+    """pixels a slider bar moves at 90 / 270 with its track cells, which snap to the tile lattice (grid_cells)"""
+    return (win['bar'] + tw // 2) // tw * tw - win['bar'] if 'bar' in win else 0
+
+
 def turn_window(win, orient, W, H, tw=None):
     """viewer box -> panel box of the chip (windows are not turned by the auto rotation, page_hash.md v2). tw (the
     tile width): at 90 the remap's CCW bands stack from the panel top over ceil(W / tw) tile widths, so the viewer
@@ -580,10 +608,8 @@ def turn_window(win, orient, W, H, tw=None):
     if tw and orient == 90:
         W = -(-W // tw) * tw
     x0, y0, x1, y1 = win['x0'], win['y0'], win['x1'], win['y1']
-    if tw and 'bar' in win and orient in (90, 270):
-        # a slider bar goes with its track cells, which snap to the tile lattice there (grid_cells)
-        dx = (win['bar'] + tw // 2) // tw * tw - win['bar']
-        x0, x1 = x0 + dx, x1 + dx
+    if tw and orient in (90, 270):
+        x0, x1 = x0 + bar_shift(win, tw), x1 + bar_shift(win, tw)
     corners = win['corners'].split()
     move = {90: dict(tl='bl', tr='tl', br='tr', bl='br'), 270: dict(tl='tr', tr='br', br='bl', bl='tl'),
             180: dict(tl='br', tr='bl', br='tl', bl='tr')}.get(orient)
