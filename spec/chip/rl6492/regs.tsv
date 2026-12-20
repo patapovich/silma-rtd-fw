@@ -3701,13 +3701,13 @@ P7F.00.rsv4_0	7F	0x7F00		TYPEC_ADC_CTRL	Reserved	4:0	RSV	0x00								m4		block T
 P7F.01	7F	0x7F01		TYPEC_ADC_CHANNELS		7:0	-	0xE0					USB-C 10-bit ADC: channel enables, bit 3 + n = channel n			m4		block TYPEC-ADC, prio M4 draft (m4-8d)
 P7F.01.adc_en_ch_sel	7F	0x7F01		TYPEC_ADC_CHANNELS	adc_en_ch_sel	7:3	RW	0x1C								m4		block TYPEC-ADC, prio M4 draft (m4-8d)
 P7F.01.rsv2_0	7F	0x7F01		TYPEC_ADC_CHANNELS	Reserved	2:0	RSV	0x00								m4		block TYPEC-ADC, prio M4 draft (m4-8d)
-P7F.02	7F	0x7F02		TYPEC_ADC_VALID		7:0	-	0x00					USB-C 10-bit ADC: result-valid flag of each channel					block TYPEC-ADC, prio M4 draft (spec/dp/README.md); field layout of RTD2172, agreement 1/1
-P7F.02.rsv7_5	7F	0x7F02		TYPEC_ADC_VALID	Reserved	7:5	RSV	0x00										block TYPEC-ADC, prio M4 draft
-P7F.02.adc_output_valid_4	7F	0x7F02		TYPEC_ADC_VALID	adc_output_valid_4	4:4	RO	0x00										block TYPEC-ADC, prio M4 draft
-P7F.02.adc_output_valid_3	7F	0x7F02		TYPEC_ADC_VALID	adc_output_valid_3	3:3	RO	0x00										block TYPEC-ADC, prio M4 draft
-P7F.02.adc_output_valid_2	7F	0x7F02		TYPEC_ADC_VALID	adc_output_valid_2	2:2	RO	0x00										block TYPEC-ADC, prio M4 draft
-P7F.02.adc_output_valid_1	7F	0x7F02		TYPEC_ADC_VALID	adc_output_valid_1	1:1	RO	0x00										block TYPEC-ADC, prio M4 draft
-P7F.02.adc_output_valid_0	7F	0x7F02		TYPEC_ADC_VALID	adc_output_valid_0	0:0	RO	0x00										block TYPEC-ADC, prio M4 draft
+P7F.02	7F	0x7F02		TYPEC_ADC_VALID		7:0	-	0x00					USB-C 10-bit ADC: result-valid flag of each channel, write 1 to clear; a channel keeps its result until its flag is cleared			m4		block TYPEC-ADC, prio M4 draft (spec/dp/README.md); field layout of RTD2172, agreement 1/1
+P7F.02.rsv7_5	7F	0x7F02		TYPEC_ADC_VALID	Reserved	7:5	RSV	0x00								m4		block TYPEC-ADC, prio M4 draft
+P7F.02.adc_output_valid_4	7F	0x7F02		TYPEC_ADC_VALID	adc_output_valid_4	4:4	W1C	0x00								m4		block TYPEC-ADC, prio M4 draft; W1C by the layout of channels 0 and 2
+P7F.02.adc_output_valid_3	7F	0x7F02		TYPEC_ADC_VALID	adc_output_valid_3	3:3	W1C	0x00								m4		block TYPEC-ADC, prio M4 draft; W1C by the layout of channels 0 and 2
+P7F.02.adc_output_valid_2	7F	0x7F02		TYPEC_ADC_VALID	adc_output_valid_2	2:2	W1C	0x00								m4		block TYPEC-ADC, prio M4 draft
+P7F.02.adc_output_valid_1	7F	0x7F02		TYPEC_ADC_VALID	adc_output_valid_1	1:1	W1C	0x00								m4		block TYPEC-ADC, prio M4 draft; W1C by the layout of channels 0 and 2
+P7F.02.adc_output_valid_0	7F	0x7F02		TYPEC_ADC_VALID	adc_output_valid_0	0:0	W1C	0x00								m4		block TYPEC-ADC, prio M4 draft
 P7F.03	7F	0x7F03		TYPEC_ADC_CLK		7:0	-	0x03					USB-C 10-bit ADC: clock source and divider			m4		block TYPEC-ADC, prio M4 draft (m4-8d)
 P7F.03.adc_clk_sel	7F	0x7F03		TYPEC_ADC_CLK	adc_clk_sel	7:6	RW	0x00								m4		block TYPEC-ADC, prio M4 draft (m4-8d)
 P7F.03.adc_clk_div	7F	0x7F03		TYPEC_ADC_CLK	adc_clk_div	5:0	RW	0x03								m4		block TYPEC-ADC, prio M4 draft (m4-8d)

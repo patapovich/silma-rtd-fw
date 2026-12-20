@@ -72,7 +72,10 @@ and the VBUS thresholds go before the flag clears (the factory interleaves them)
 | `typec_detach.tsv` | VBUS gone or state machine left the attached state: BMC off, PD block in reset, both CC pins detected again |
 
 The driver reads the state machine (TYPEC_CC_FSM_STATE: state 3 = attached sink, bit 7 = CC1, DIS of the reference
-build, OF-M4-03), VBUS as channel 0 (TYPEC_ADC_CH0_HI / _LO, the safe 5 V window 187-243 in the scale of OF-M4-A0) and
+build, OF-M4-03), VBUS as channel 0 (TYPEC_ADC_CH0_HI / _LO, the safe 5 V window 187-243 in the scale of OF-M4-A0; the
+converter keeps a result until its flag in TYPEC_ADC_VALID is written 1, a pass takes the result only
+when the flag is set and then clears it; a result takes about 60 us, so the VBUS of a pass is normally the one of just
+after the pass before; without a new result the last one stays) and
 the source's Rp level (TYPEC_CC_LEVEL: 3 A advertised = the sink may start a message, the collision avoidance of
 3.0, OF-TC-2). Named values in `regs.tsv` (belief until the cable batch): state ATTACHED_SNK = 3, pin
 CC_PIN1 = 1, Rp RP_DEFAULT / RP_MEDIUM / RP_HIGH = 1 / 3 / 7, role SINK = 2, retries TWO / THREE.
@@ -105,10 +108,14 @@ placed one address later. Differences and why:
   mandatory for an HBR2 receiver. The factory firmware drops to 2 lanes (0x82) at 647 ms of its boot
   (belief). Fallback 0x84 if the bench check fails (OF-DP-8).
 - 0x003 = 0x01 as both (belief: the factory 0x82 read before OF-DP-15 was the 0x002 write above).
-- 0x007 = 0x00: no OUI support claimed. Both others set bit 7 with the chip maker's OUI at 0x400-0x402; DP 1.2
-  makes OUI support mandatory for a 1.2 receiver, so this is a known deviation (decision open, OF-DP-15).
+- 0x007 = 0x80 as both: OUI and device identification, which DP 1.2 makes mandatory for a sink (user decision
+  2026-12-17).
 - 0x200 = 0x01: no content protection claimed before M5.
-- 0x400-0x40B = 0: no OUI, device id or revision of another company.
+- 0x400-0x40B: the sink OUI is the chip maker's public 00-E0-4C, as both others have it (Silma has none of its own);
+  the rest is Silma's: device id `SILMA` and a 0x00 byte (user decision 2026-12-20), hardware revision 1.0, firmware
+  revision = major and minor number of the release version (`RELEASE_VERSION` in `tools/osd_design.py`; the host test
+  compares them, so a new version also changes these two rows). The source's own OUI area 0x300-0x30B has no row: the
+  source writes it.
 - 0x00E bit 7 = 0 (no extended capability field); 0x2200-0x220F are a plain copy of 0x000-0x00F (both others claim
   revision 1.4 at 0x2200 without the field bit, so a source does not read it).
 - The reference build offers 1.2 / HBR2 from a built-in value: the stored setting that picks the factory pair

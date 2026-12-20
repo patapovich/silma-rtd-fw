@@ -109,9 +109,11 @@ run sp_gate     $PY "$G/sp_gate.py" --link "$LNK" --name $NAME --startup crt0 --
                     --out "$OUT/sp_gate_report.txt"
 STACK_LIMIT=$($PY -c "import tomllib; print(tomllib.load(open('$ROOT/budget.toml','rb'))['stack']['limit_bytes'])")
 # crt0's first bytes: clr P3.7, then the code bank register FFFF = the home bank (spec/update/layout.md UP.R.CRT0:
-# 0 in layout l0, 1 in l1b, where the link gates read the build on its L0 addresses, tools/gates/layout_view.py)
+# 0 in layout l0, 1 in l1b, where the link gates read the build on its L0 addresses, tools/gates/layout_view.py),
+# FFFC-FFFE = 1F 00 00, then pin 23 push-pull (100F = 01): the VBUS switch is driven off (seq crt0 steps 0-4a)
 STARTUP=c2b790ffffe4f0
 if [ "${LAYOUT:-l0}" = l1b ]; then STARTUP=c2b790ffff7401f0; fi
+STARTUP=${STARTUP}90fffc741ff0a3e4f0a3f090100f7401f0
 run imgcheck    $PY "$G/imgcheck.py" --noi "$LNK/$NAME.noi" --ihx "$LNK/$NAME.ihx" --rst "$OBJ" --cinfo "$OUT/cinfo" \
                     --xram 0xE800:0xFCFF --reset-label __crt0 --startup-prefix "$STARTUP" --boot-chain silma_main \
                     --stack-start 0x80 --prio "m0:5,8;blpwm:3,8" --stack-margin $((128 - STACK_LIMIT)) \

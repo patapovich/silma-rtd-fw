@@ -17,7 +17,7 @@ const uint8_t CODE board_dpcd_caps[] = {
 	0x01,                   /* DPCD 0x00004 */
 	0x00,                   /* DPCD 0x00005 */
 	0x01,                   /* DPCD 0x00006 */
-	0x00,                   /* DPCD 0x00007 */
+	0x80,                   /* DPCD 0x00007 */
 	0x02,                   /* DPCD 0x00008 */
 	0x00,                   /* DPCD 0x00009 */
 	0x06,                   /* DPCD 0x0000A */
@@ -35,17 +35,17 @@ const uint8_t CODE board_dpcd_caps[] = {
 	0x00,                   /* DPCD 0x00201 */
 	12u,  0x00, 0x04, 0x00, /* run of 12 bytes from DPCD 0x00400 */
 	0x00,                   /* DPCD 0x00400 */
-	0x00,                   /* DPCD 0x00401 */
-	0x00,                   /* DPCD 0x00402 */
-	0x00,                   /* DPCD 0x00403 */
-	0x00,                   /* DPCD 0x00404 */
-	0x00,                   /* DPCD 0x00405 */
-	0x00,                   /* DPCD 0x00406 */
-	0x00,                   /* DPCD 0x00407 */
+	0xE0,                   /* DPCD 0x00401 */
+	0x4C,                   /* DPCD 0x00402 */
+	0x53,                   /* DPCD 0x00403 */
+	0x49,                   /* DPCD 0x00404 */
+	0x4C,                   /* DPCD 0x00405 */
+	0x4D,                   /* DPCD 0x00406 */
+	0x41,                   /* DPCD 0x00407 */
 	0x00,                   /* DPCD 0x00408 */
-	0x00,                   /* DPCD 0x00409 */
+	0x10,                   /* DPCD 0x00409 */
 	0x00,                   /* DPCD 0x0040A */
-	0x00,                   /* DPCD 0x0040B */
+	0x03,                   /* DPCD 0x0040B */
 	1u,   0x00, 0x06, 0x00, /* run of 1 byte from DPCD 0x00600 */
 	0x01,                   /* DPCD 0x00600 */
 	16u,  0x00, 0x22, 0x00, /* run of 16 bytes from DPCD 0x02200 */
@@ -56,7 +56,7 @@ const uint8_t CODE board_dpcd_caps[] = {
 	0x01,                   /* DPCD 0x02204 */
 	0x00,                   /* DPCD 0x02205 */
 	0x01,                   /* DPCD 0x02206 */
-	0x00,                   /* DPCD 0x02207 */
+	0x80,                   /* DPCD 0x02207 */
 	0x02,                   /* DPCD 0x02208 */
 	0x00,                   /* DPCD 0x02209 */
 	0x06,                   /* DPCD 0x0220A */

@@ -29,6 +29,9 @@ __ldr_crt0:
 	movx	@dptr,a
 	inc	dptr			; FFFE
 	movx	@dptr,a
+	mov	dptr,#0x100F		; pin 23 push-pull, driven 0
+	mov	a,#0x01
+	movx	@dptr,a
 	mov	dptr,#0xFE23		; backlight enable released (off), rule M1A.BL.FIRST
 	mov	a,#0x01
 	movx	@dptr,a

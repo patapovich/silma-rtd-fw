@@ -8,7 +8,7 @@
      tools/gates/threads.py from the vector table source);
      unused entries below the highest vector = reti; handlers linked in common
   G2 crt0: with --startup-prefix HEX the startup code must begin with exactly these bytes (Silma: clr P3.7 (VBUS switch off, BL-087), then the code
-     bank register written 0 first); otherwise __sdcc_gsinit_startup starts (with --pbank XFR: after
+     bank register written 0 first, the bank control and pin 23 = the VBUS switch driven off); otherwise __sdcc_gsinit_startup starts (with --pbank XFR: after
      'mov dptr,#XFR / clr a / movx @dptr,a',
      bank 0 selected first) with the IDATA clear and the clear of the configured XRAM window (exact bytes),
      and lies in common; with --pbank the DATA bank shadow (--bank-shadow, _B_CUR) must lie in the cleared

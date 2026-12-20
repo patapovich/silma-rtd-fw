@@ -28,9 +28,9 @@
 
 	.area	HOME	(CODE)
 __crt0:
-	; VBUS source switch off (SFR.P3.7, pin 23) before anything else: an ISP-halt
-	; restart keeps pin 23 an output (0x100F = 01) while the core reset sets P3 = 0xFF
-	; (BL-087)
+	; VBUS source switch off (SFR.P3.7, pin 23) before anything else: the latch only. After a
+	; chip reset or a power-on it is 1 and the pin an input that reads high; an ISP-halt
+	; restart keeps the pin an output and its latch 0 (BL-087)
 	clr	0xB7
 	; code bank 0, the first XDATA write after reset; in layout L1b the home bank, which the
 	; loader's hand-over has mapped already (spec/update/boot.md UP.B.HAND): bank 0 is the
@@ -51,6 +51,12 @@ __crt0:
 	clr	a
 	movx	@dptr,a
 	inc	dptr			; FFFE
+	movx	@dptr,a
+	; pin 23 push-pull, driven 0 by the latch above: the VBUS switch is held off from here on
+	; instead of following the high input level until phase 02. As soon
+	; as the bank control above maps the scaler pages
+	mov	dptr,#0x100F
+	mov	a,#0x01
 	movx	@dptr,a
 	; DDC1 control 2 as found (into the snapshot, R1), then released to 0x18: a warm
 	; reset may keep the SCL hold (bit 0) of a debug-slave reply that never ended (open fact

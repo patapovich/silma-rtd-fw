@@ -1,9 +1,10 @@
 step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
-0	SFRBIT	P3.7 (0xB7)	-	0	-	const	VBUS source switch off, first instruction	an ISP-halt restart keeps pinshare 0x100F = 01 (pin 23 an output) while the core reset sets P3 = 0xFF: without this the VBUS switch is on until gpio_safe_init (about 4 ms); BL-087, m4-prep finding 4	-	-	main	-	-	-
+0	SFRBIT	P3.7 (0xB7)	-	0	-	const	VBUS source switch off, first instruction	the port latch only: after a chip reset or a power-on the latch is 1 and pin 23 an input (0x100F = 00) that reads high, so this write alone does not move the pin; step 4a drives it. After an ISP-halt restart the pin is still an output and the latch still 0 (no window; the older belief that the core reset sets P3 = 0xFF there is refuted). Latch before function, as for every output; BL-087	-	-	main	-	-	-
 1	W	MCU:0xFFFF	-	0x00	-	const	code bank 0	first write after reset; reset value is already 0x00	-	-	main	MCU.FFFF	-	-
 2	W	MCU:0xFFFC	-	0x1F	-	const	bank switch control: scaler pages in XDATA, global XFR/XRAM, bank from FFFF, banking on	after FFFF (code banking on with bank 0 selected); before any XDATA record access	-	-	main	MCU.FFFC	-	-
 3	W	MCU:0xFFFD	-	0x00	-	const	XDATA bank start	-	-	-	main	MCU.FFFD	-	-
 4	W	MCU:0xFFFE	-	0x00	-	const	XDATA bank select 0	-	-	-	main	MCU.FFFE	-	-
+4a	W	P10:0x100F	-	0x01	-	const	pin 23 output push-pull (VBUS source switch driven off)	latch (step 0) before function; the first write after the bank control maps the scaler pages (step 2). After a chip reset or a power-on pin 23 reads high as an input: without this step the switch input stays at that level until phase 02 (spec/seq/gpio_safe.tsv step 12 writes it again). Gate imgcheck G2 pins the bytes of steps 0-4a	-	-	main	P10.0F	-	-
 5	R	MCU:0xFF2E	-	-	-	const	snap.ff2e: DDC1 control 2 as found	tells whether a warm reset keeps the SCL hold (bit 0) of an interrupted debug-slave reply (open fact OF-SOFRST); boot record 0x1B	-	-	main	MCU.FF2E	-	-
 6	W	MCU:0xFF2E	-	0x18	-	const	release SCL of the HDMI DDC	the chip value (never_write.tsv R1.ISP.DDC1); a hold left over a warm reset would block the ISP slave 0x4A until phase 04	-	-	main	MCU.FF2E	-	-
 7	R	MCU:0xFFEA	-	-	-	const	snap.ffea	reset-cause candidates read before any watchdog write; kept in the boot record (open fact OF-RESETCAUSE)	-	-	main	MCU.FFEA	-	-

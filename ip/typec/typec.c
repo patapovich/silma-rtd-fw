@@ -56,8 +56,8 @@
  * @fsm_left: in TYPEC_HARD_RESET: the state machine left the attached state
  * @rev: the revision the retry count was set for (PD_REV_*)
  * @fsm: the state machine register of this pass
- * @vbus_hi: the VBUS result of this pass, bits 9:2
- * @vbus_lo: the VBUS result of this pass, bits 1:0
+ * @vbus_hi: the last VBUS result, bits 9:2
+ * @vbus_lo: the last VBUS result, bits 1:0
  * @lvl: the CC level register of this pass (the source's Rp)
  * @now: the millisecond clock of this pass
  * @t0: start of the running transmit (TX_MSG) or of the hard reset wait
@@ -440,15 +440,27 @@ static void lanes_pass(void)
 	tc.lanes = 1u;
 }
 
+/*
+ * VBUS of this pass. The converter keeps a channel's result until its valid flag is written 1
+ * (P7F.02): the pair is read while the flag holds it still, then the flag is
+ * cleared for the next conversion. Without a new result the last one stays.
+ */
+static void vbus_read(void)
+{
+	if (reg_ftest(TYPEC_ADC_VALID_ADC_OUTPUT_VALID_0) == 0u)
+		return;
+	tc.vbus_hi = reg_frd(TYPEC_ADC_CH0_HI_ADC_A0_DATA);
+	tc.vbus_lo = reg_frd(TYPEC_ADC_CH0_LO_ADC_A0_DATA);
+	reg_clear(TYPEC_ADC_VALID_ADC_OUTPUT_VALID_0);
+}
+
 void typec_pass(uint16_t now)
 {
 	if (tc.st == TYPEC_OFF)
 		return;
 	tc.now = now;
 	tc.fsm = reg_rd(TYPEC_CC_FSM_STATE_REG);
-	/* two reads: a conversion between them moves the pair by one count at most */
-	tc.vbus_hi = reg_frd(TYPEC_ADC_CH0_HI_ADC_A0_DATA);
-	tc.vbus_lo = reg_frd(TYPEC_ADC_CH0_LO_ADC_A0_DATA);
+	vbus_read();
 	if (tc.st == TYPEC_DETACHED) {
 		if (fsm_attached() && vbus_present())
 			attach();

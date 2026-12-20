@@ -16,7 +16,9 @@
  * again when the state machine left the attached state; no VBUS within the wait: detached, VBUS
  * that never went counts as back; messages left in the FIFOs are dropped; a hard reset the policy
  * asks for after a failed transmit ends in the same wait, also when its result never shows; detach
- * when the state machine leaves the attached state.
+ * when the state machine leaves the attached state. The fake converter keeps its result until the
+ * valid flag is written 1, as the chip does: a cable plugged in or pulled
+ * out after the first result is seen, no result is taken without its flag.
  *
  * The driver is included here with the register accesses redirected: reads go to fake_rd(),
  * every write to fake_wr() (REG8() is an rvalue here, so a write the redirection missed does not
@@ -35,6 +37,12 @@ static void fake_wr(uint16_t a, uint8_t v);
 #define REG8(a) fake_rd((uint16_t)(a))
 #undef reg_wr
 #define reg_wr(a, v) fake_wr((uint16_t)(a), (uint8_t)(v))
+#undef reg_clear
+#define reg_clear(F)                                                                           \
+	((void)F##_W1C_OK,                                                                     \
+	 fake_wr(F##_REG,                                                                      \
+		 (uint8_t)((F##_KEEP ? (uint8_t)(fake_rd(F##_REG) & F##_KEEP) : (uint8_t)0u) | \
+			   F##_FIXED | F##_CLEAR)))
 
 #include "ip/typec/typec.c"
 
@@ -47,6 +55,27 @@ static uint16_t log_a[LOG_MAX];
 static uint8_t log_v[LOG_MAX];
 static int log_n;
 
+/* the VBUS converter: the voltage of now as a code, held results, flag clears by the driver */
+#define A_ADC_VALID TYPEC_ADC_VALID_REG
+#define A_VBUS_HI   TYPEC_ADC_CH0_HI_REG
+#define A_VBUS_LO   TYPEC_ADC_CH0_LO_REG
+#define CH0_VALID   0x01u
+static struct {
+	unsigned int live;
+	int clears;
+	bool stopped; /* no new conversion */
+} adc;
+
+/* a conversion ends: its result is taken only when the channel's flag is clear */
+static void adc_convert(void)
+{
+	if (adc.stopped || (mem[A_ADC_VALID] & CH0_VALID) != 0u)
+		return;
+	mem[A_VBUS_HI] = (uint8_t)(adc.live >> 2);
+	mem[A_VBUS_LO] = (uint8_t)(adc.live & 3u);
+	mem[A_ADC_VALID] |= CH0_VALID;
+}
+
 static uint8_t fake_rd(uint16_t a)
 {
 	return mem[a];
@@ -54,6 +83,12 @@ static uint8_t fake_rd(uint16_t a)
 
 static void fake_wr(uint16_t a, uint8_t v)
 {
+	if (a == A_ADC_VALID) { /* write 1 to clear; not in the write log */
+		EXPECT(v == CH0_VALID, "ADC flags: channel 0's alone is cleared (%02X)", v);
+		mem[a] &= (uint8_t)~v;
+		adc.clears++;
+		return;
+	}
 	mem[a] = v;
 	if (log_n < LOG_MAX) {
 		log_a[log_n] = a;
@@ -216,24 +251,23 @@ void chip_dp_lanes(uint8_t cc1) BANKED
 }
 
 /* register addresses of the port (the P66 / P7F rows of the spec) */
-#define A_FSM     TYPEC_CC_FSM_STATE_REG
-#define A_LEVEL   TYPEC_CC_LEVEL_REG
-#define A_VBUS_HI TYPEC_ADC_CH0_HI_REG
-#define A_VBUS_LO TYPEC_ADC_CH0_LO_REG
-#define ST_SNK    0x03u /* attached sink, CC2 */
-#define ST_NONE   0x01u /* unattached */
-#define CC1_BIT   0x80u
+#define A_FSM   TYPEC_CC_FSM_STATE_REG
+#define A_LEVEL TYPEC_CC_LEVEL_REG
+#define ST_SNK  0x03u /* attached sink, CC2 */
+#define ST_NONE 0x01u /* unattached */
+#define CC1_BIT 0x80u
 
 static uint16_t now;
 
 static void vbus(unsigned int code)
 {
-	mem[A_VBUS_HI] = (uint8_t)(code >> 2);
-	mem[A_VBUS_LO] = (uint8_t)(code & 3u);
+	adc.live = code;
 }
 
+/* a pass of the main loop, milliseconds after the one before: a conversion fits in between */
 static void pass(void)
 {
+	adc_convert();
 	typec_pass(now);
 }
 
@@ -609,6 +643,44 @@ static void test_lanes(void)
 	f.dp = PD_DP_OFF;
 }
 
+/* the converter's held results */
+static void test_adc_hold(void)
+{
+	int a = f.attach;
+	int d;
+	int n;
+
+	mem[A_FSM] = ST_NONE;
+	vbus(0u);
+	pass();
+	pass();
+	EXPECT(typec_state() == TYPEC_DETACHED, "held result: starts detached, port empty");
+	/* plugged in right after a conversion: one pass sees the old result, the next the new */
+	adc_convert();
+	mem[A_FSM] = ST_SNK;
+	vbus(213u);
+	pass();
+	EXPECT(f.attach == a, "held result: the pass after the plug still sees 0 V");
+	pass();
+	EXPECT(f.attach == a + 1 && typec_state() == TYPEC_ATTACHED,
+	       "held result: a late plug attaches one pass later");
+	/* no new result: the last one stays, its flag is not cleared again */
+	adc.stopped = true;
+	n = adc.clears;
+	d = f.detach;
+	mem[A_VBUS_HI] = 0u;
+	mem[A_VBUS_LO] = 0u;
+	pass();
+	pass();
+	EXPECT(adc.clears == n && f.detach == d && typec_state() == TYPEC_ATTACHED,
+	       "flag not set: result registers not taken, no clear");
+	adc.stopped = false;
+	vbus(0u);
+	pass();
+	EXPECT(adc.clears == n + 1 && f.detach == d + 1 && typec_state() == TYPEC_DETACHED,
+	       "VBUS gone with the state machine still attached: detached");
+}
+
 int main(void)
 {
 	now = 1000u;
@@ -618,5 +690,6 @@ int main(void)
 	test_may_start();
 	test_hard_reset();
 	test_lanes();
+	test_adc_hold();
 	return expect_summary("test_typec");
 }

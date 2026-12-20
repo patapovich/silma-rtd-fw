@@ -657,9 +657,10 @@ def main():
     if k_age is not None and xinit is not None:
         # phase 6: crt0 after a reset with the pins as a chip reset leaves them (not counted: no crash flag)
         cmds += (mark(6) + 'set memory xram 0xfe21 0x01\nset memory xram 0xfe23 0x01\n'
-                 'set memory xram 0x1031 0x00\nset memory xram 0x1033 0x00\n' +
+                 'set memory xram 0x1031 0x00\nset memory xram 0x1033 0x00\nset memory xram 0x100f 0x00\n' +
                  'reset\nbreak 0x%04x\nrun\ndelete\n' % xinit + mark(7) +
                  'dump xram 0xfe20 0xfe23\ndump xram 0x1030 0x1033\ndump xram 0xd760 0xd76f 16\n' +
+                 'dump xram 0x1000 0x100f 16\ndump sfr 0xb0 0xb0\n' +
                  'step %d ms\n' % ms)
         # phases 8-9: two more counted crashes; the boot after the second is safe mode (boot_count 4), with group A
         # present and the transmitter as a running link would leave it
@@ -791,6 +792,11 @@ def main():
         check(fe7[3] == 0x01 and fe7[1] == 0x00 and p10[3] == 0x02 and p10[1] == 0x01,
               'crt0 before phase 01: FE23 0x%s, FE21 0x%s, P10_33 0x%s, P10_31 0x%s (01 00 02 01: steps 10b-10e)' %
               tuple('%02X' % x if x is not None else '??' for x in (fe7[3], fe7[1], p10[3], p10[1])))
+        fn23 = dump(p7, 0x1000, 0x100F)[0x0F]
+        m = re.search(r'0xb0 P3:\s+0b[01]{8} 0x([0-9a-f]{2})', p7)
+        check(fn23 == 0x01 and m is not None and (int(m.group(1), 16) & 0x80) == 0,
+              'crt0 before phase 01: pin 23 (VBUS source switch) driven 0: P10_0F 0x%s, P3 0x%s (steps 0, 4a)' % (
+                  '%02X' % fn23 if fn23 is not None else '??', m.group(1) if m else '??'))
         safe_checks(ph.get(9, ''))
     else:
         check(False, 'no --noi: the crt0 and safe-mode cases need k_age and clk_xtal_init')

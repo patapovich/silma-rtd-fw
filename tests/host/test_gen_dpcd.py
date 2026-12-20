@@ -3,7 +3,8 @@
 # Copyright (C) 2026 The Silma authors
 """tools/gen_dpcd.py: the committed board/pcb800869/dpcd_caps.c, read back as the loader reads the stream (count,
 address bits 19:16, 15:8, 7:0, bytes; count 0 ends it), gives exactly the address / value pairs of
-spec/dp/dpcd_caps.tsv; the run splitter starts a new run at a gap and after 255 bytes; bad rows are refused."""
+spec/dp/dpcd_caps.tsv; the identity bytes 0x400-0x40B are declared and Silma's, with the firmware revision of the
+release version; the run splitter starts a new run at a gap and after 255 bytes; bad rows are refused."""
 import csv
 import os
 import re
@@ -12,6 +13,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import gen_dpcd  # noqa: E402
+from osd_design import RELEASE_VERSION  # noqa: E402
 
 fails = []
 
@@ -44,6 +46,14 @@ got = decode(stream_of(open(os.path.join(ROOT, gen_dpcd.OUT_C)).read()))
 check(got == spec, 'committed stream = spec rows (%d vs %d bytes, differ at %s)'
       % (len(got), len(spec), sorted(set(got.items()) ^ set(spec.items()))[:4]))
 check(spec.get(0x00001) == 0x14 and spec.get(0x00002, 0) & 0x1F == 4, 'HBR2 x4 declared (board limit)')
+# DP 1.2: a sink declares OUI support (0x007 bit 7) and has its OUI, a device id of six ASCII characters (the rest
+# 0x00), the hardware revision and the firmware revision at 0x400-0x40B
+check(spec.get(0x00007, 0) & 0x80, 'OUI support declared')
+check(bytes(spec.get(a, 0xFF) for a in range(0x400, 0x403)) == b'\x00\xE0\x4C', 'the sink OUI 00-E0-4C')
+check(bytes(spec.get(a, 0xFF) for a in range(0x403, 0x409)) == b'SILMA\0', 'device id SILMA')
+check([spec.get(0x40A), spec.get(0x40B)] == [int(n) for n in RELEASE_VERSION.split('.')[:2]],
+      'firmware revision = release version %s' % RELEASE_VERSION)
+check(all(spec.get(0x2200 + a) == spec.get(a) for a in range(0x10)), '0x2200-0x220F = copy of 0x000-0x00F')
 
 
 def row(a):
