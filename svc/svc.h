@@ -187,6 +187,16 @@ void svc_panel_run(uint8_t ev);
 void svc_hdmi_run(uint8_t ev);
 
 /**
+ * svc_hdmi_saving() - power saving is asked of the panel (spec/power/power.md P2 to P4)
+ *
+ * The panel is dark for want of a picture, so nothing the OSD draws can be seen.
+ *
+ * Context: main (the firmware menu).
+ * Return: true from the power saving request to the wake.
+ */
+bool svc_hdmi_saving(void) BANKED;
+
+/**
  * struct svc_in_timing - input timing svc_hdmi publishes (INTERFACES L3: data, not a call)
  * @t: totals, starts, polarities and pixel clock, measured stable; on HDMI the polarities are
  * those of the syncs the MAC makes from DE (both positive), not the source's
@@ -749,6 +759,7 @@ void svc_input_hdmi_idle(void) BANKED;
 void svc_input_dp(uint8_t ev) BANKED;
 void svc_input_armed(void) BANKED;
 uint8_t svc_input_nosig(uint16_t XDATA *t_nosig) BANKED;
+uint8_t svc_input_nopic(void) BANKED;
 uint8_t svc_input_hdmi_counts(void) BANKED;
 uint8_t svc_input_hdmi_path(void) BANKED;
 uint8_t svc_input_hdmi_park(void) BANKED;
@@ -778,6 +789,9 @@ uint8_t svc_input_dp_retrain(void) BANKED;
  * untouched (a constant, so the HDMI receiver's test of it compiles to nothing)
  */
 #define svc_input_nosig(t_nosig) ((void)(t_nosig), 0u)
+
+/* svc_input_nopic() - build without the DP receiver: no select to leave (compiles to nothing) */
+#define svc_input_nopic()        0u
 
 /*
  * svc_input_hdmi_counts() - build without the DP receiver: the HDMI input is the only one, always

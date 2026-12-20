@@ -31,7 +31,7 @@
  * the DP input's while its link is not up, svc_input_dp_retrain() tells the DP receiver to make its
  * source train again (a link that failed without the path does not come back by itself).
  *
- * Power and LED (spec/power/power.md "Two inputs" D1-D3): the HDMI receiver keeps the power
+ * Power and LED (spec/power/power.md "Two inputs" D1-D4): the HDMI receiver keeps the power
  * saving decision (its no-signal time); svc_input_nosig() tells it that an input is shown (no
  * saving, a saving panel wakes) and when the shown input went (the no-signal time counts from
  * then), svc_input_hdmi_counts() whether its own input may be shown at all (with select DP a
@@ -47,6 +47,7 @@
 #include "kernel/dbg_cmd.h"   /* DBG_INPUT_*: the C5 40 argument codes */
 #include "kernel/k.h"         /* k_post(), k_now16() */
 #include "kernel/kshared.h"   /* k_in_req: the select asked by C5 40 or svc_input_select() */
+#include "lib/pd.h"           /* pd_sink_dp(): a DP partner is attached */
 #include "lib/xcopy.h"        /* XDATA_COPY */
 #include "menu_cfg.h"         /* MENU_VAL_INPUT_SEL_*: the DP menu's picture / Input choices */
 
@@ -81,6 +82,13 @@ STATIC_ASSERT(IN_PATH_HDMI == SVC_PATH_HDMI && IN_PATH_DP == SVC_PATH_DP &&
  */
 #define GRACE_MS 42u
 
+/*
+ * time a selected DP input with a partner attached has to bring a picture before its select
+ * gives way to a held HDMI one (svc_input_nopic()): a source that wakes, trains again or changes
+ * its mode takes longer than the no-signal time
+ */
+#define DP_WAIT_MS 10000u
+
 /* struct svc_input_state.grace */
 #define GRACE_NONE   0u /* the HDMI receiver's last path look saw the path HDMI */
 #define GRACE_RUN    1u /* the path is DP, no park asked yet */
@@ -109,6 +117,7 @@ struct svc_in_timing XDATA svc_in_dp;
  * @lost_due: the shown input went without another one to show (a DP loss, or a select that took
  *            the shown HDMI input away) and the HDMI receiver has not taken its tick yet
  * @t_lost: tick of that loss
+ * @dp_wait: a selected DP input has DP_WAIT_MS from @t_lost (svc_input_nopic())
  * @sel: SVC_INPUT_* in force (a request waits in k_in_req until svc_input_pass() takes it)
  * @dp_has: the DP receiver has a published timing (shown or held)
  * @dp_bar: auto only: the DP input was lost or refused since its last accepted description
@@ -127,6 +136,7 @@ static struct svc_input_state {
 	uint8_t hdmi_src;
 	uint8_t lost_due;
 	uint16_t t_lost;
+	uint8_t dp_wait;
 	uint8_t sel;
 	uint8_t dp_has;
 	uint8_t dp_bar;
@@ -221,6 +231,7 @@ static void dp_gone(void)
 		return;
 	}
 	inp.lost_due = 1u;
+	inp.dp_wait = 1u;
 	inp.t_lost = k_now16();
 	k_post(SVC_LED, EV_RUN); /* searching, as the HDMI receiver's loss (power.md P1) */
 	show_none();
@@ -405,6 +416,7 @@ void svc_input_pass(void) BANKED
 		} else {
 			inp.retrain = 1u;  /* a DP link that failed earlier trains again */
 			inp.lost_due = 1u; /* the no-signal time counts from the select (D2) */
+			inp.dp_wait = 1u;
 			inp.t_lost = k_now16();
 			k_post(SVC_LED, EV_RUN); /* searching for the selected input */
 			show_none();
@@ -513,6 +525,38 @@ uint8_t svc_input_nosig(uint16_t XDATA *t_nosig) BANKED
 		*t_nosig = inp.t_lost;
 	}
 	return 0u;
+}
+
+/**
+ * svc_input_nopic() - the no-signal time is over with nothing shown
+ *
+ * A select never keeps the panel dark while the other input has a picture (spec/dp/README.md "Input
+ * select", select DP by the menu, the HDMI source came on and the panel stayed in
+ * power saving, where no menu can be seen to change the select back): when the input that the
+ * select does not allow holds a timing, auto is asked for (svc_input_pass() takes it and shows that
+ * timing; the menu's value follows). No timing held: the select stays, and the next call looks
+ * again. A selected DP input with a partner attached keeps its select for DP_WAIT_MS from the
+ * select or its loss: giving the receive path back sooner would cut its training off.
+ *
+ * Context: main (the HDMI receiver service, at the power saving time and while saving).
+ *
+ * Return: 1 when auto was asked for (a picture comes: no power saving now), else 0.
+ */
+uint8_t svc_input_nopic(void) BANKED
+{
+	if (inp.sel == SVC_INPUT_AUTO || inp.shown != SHOWN_NONE)
+		return 0u;
+	/* an attached DP source gets its time once; the latch ends it before the tick wraps */
+	if (inp.sel == SVC_INPUT_DP && inp.dp_wait != 0u) {
+		if (pd_sink_dp(0) == PD_DP_CONFIGURED &&
+		    (uint16_t)(k_now16() - inp.t_lost) < DP_WAIT_MS)
+			return 0u;
+		inp.dp_wait = 0u;
+	}
+	if (inp.hdmi_has == 0u && inp.dp_has == 0u)
+		return 0u;
+	svc_input_select(SVC_INPUT_AUTO);
+	return 1u;
 }
 
 /**

@@ -497,6 +497,12 @@ void svc_menu_key(uint8_t ev) BANKED
 {
 	if (menu_svc.err != E_OK)
 		return;
+	/*
+	 * the panel is dark: a key would change settings unseen (spec/power/power.md "Keys in power
+	 * saving"). An open menu closes by its idle time.
+	 */
+	if (svc_hdmi_saving())
+		return;
 	svc_osd_key(); /* a key press ends a running fade; the redraws below leave fades alone */
 	menu_svc.ev = ev;
 	if (osd_menu_step(ev) != 0u)

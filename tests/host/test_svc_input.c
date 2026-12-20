@@ -58,6 +58,14 @@ void in_dp_path_hold(uint8_t h)
 	hold_arg = h;
 }
 
+static uint8_t pd_dp; /* pd_sink_dp() answer: 0 = no DP partner over USB-C */
+
+uint8_t pd_sink_dp(uint8_t XDATA *pin)
+{
+	(void)pin;
+	return pd_dp;
+}
+
 static uint8_t path_look = IN_PATH_HDMI; /* in_dp_path_look() answer */
 
 uint8_t in_dp_path_look(void)
@@ -462,6 +470,86 @@ static void test_power_held(void)
 	       "HDMI loss after a toggle: origin kept");
 }
 
+/*
+ * power.md D4: the no-signal time is over with nothing shown: a select gives way
+ * to auto when the input it bars holds a timing, and only then
+ */
+static void test_nopic(void)
+{
+	/* select DP, the HDMI source comes on later (the panel saves): shown again by auto */
+	reset();
+	select_in(SVC_INPUT_DP);
+	EXPECT(svc_input_nopic() == 0u && k_in_req == 0u, "%s",
+	       "select DP, no picture anywhere: the select stays");
+	hdmi_timing(1920u);
+	EXPECT(inp.shown == SHOWN_NONE, "%s", "the HDMI timing is held");
+	clear();
+	EXPECT(svc_input_nopic() == 1u && svc_input_asked() == SVC_INPUT_AUTO && k_in_req != 0u,
+	       "%s", "auto is asked for");
+	svc_input_pass();
+	EXPECT(inp.sel == SVC_INPUT_AUTO && inp.shown == SHOWN_HDMI &&
+		       posted(SVC_DISP, EV_IN_TIMING) && posted(SVC_HDMI, EV_IN_PWR),
+	       "%s", "the held HDMI picture is shown, the panel wakes");
+	/* select HDMI without an HDMI source, a DP picture held: the same */
+	reset();
+	select_in(SVC_INPUT_HDMI);
+	dp_timing(1280u);
+	EXPECT(inp.shown == SHOWN_NONE, "%s", "the DP timing is held");
+	EXPECT(svc_input_nopic() == 1u, "%s", "auto is asked for");
+	svc_input_pass();
+	EXPECT(inp.sel == SVC_INPUT_AUTO && inp.shown == SHOWN_DP, "%s", "the DP picture is shown");
+	/* a shown picture keeps its select; auto asks for nothing */
+	reset();
+	hdmi_timing(1920u);
+	dp_timing(1280u);
+	select_in(SVC_INPUT_HDMI);
+	EXPECT(svc_input_nopic() == 0u && k_in_req == 0u && inp.sel == SVC_INPUT_HDMI, "%s",
+	       "a shown input keeps its select");
+	reset();
+	EXPECT(svc_input_nopic() == 0u && k_in_req == 0u, "%s", "auto: nothing to ask for");
+}
+
+/*
+ * power.md D4: a selected DP input with its partner attached has DP_WAIT_MS from the select or its
+ * loss (its training would lose the receive path), once and not again when the tick wraps
+ */
+static void test_nopic_dp_wait(void)
+{
+	/* select DP over the shown HDMI picture, the partner trains slowly */
+	reset();
+	pd_dp = PD_DP_CONFIGURED;
+	now = 60000u;
+	hdmi_timing(1920u);
+	select_in(SVC_INPUT_DP);
+	EXPECT(inp.shown == SHOWN_NONE && inp.hdmi_has != 0u, "%s", "the HDMI picture is held");
+	now = (uint16_t)(now + DP_WAIT_MS - 1u);
+	EXPECT(svc_input_nopic() == 0u && k_in_req == 0u && inp.dp_held == 0u, "%s",
+	       "the partner keeps the path while it trains");
+	now++;
+	EXPECT(svc_input_nopic() == 1u, "%s", "its time is over: auto is asked for");
+	/* no HDMI picture at the end of the time: the wait does not come back by the tick wrap */
+	reset();
+	hdmi_timing(1920u);
+	select_in(SVC_INPUT_DP);
+	now = (uint16_t)(now + DP_WAIT_MS);
+	hdmi_gone();
+	EXPECT(svc_input_nopic() == 0u, "%s", "no picture anywhere: nothing to ask for");
+	now = inp.t_lost;
+	hdmi_timing(1920u);
+	EXPECT(svc_input_nopic() == 1u, "%s", "a wrapped tick starts no second wait");
+	/* the DP picture is lost under select DP (a mode change of the source): the same time */
+	reset();
+	dp_timing(1280u);
+	select_in(SVC_INPUT_DP);
+	hdmi_timing(1920u);
+	svc_input_dp(EV_IN_LOST);
+	now = (uint16_t)(now + DP_WAIT_MS - 1u);
+	EXPECT(svc_input_nopic() == 0u, "%s", "DP loss: the source may train again");
+	/* the partner leaves: no wait */
+	pd_dp = 0u;
+	EXPECT(svc_input_nopic() == 1u, "%s", "no partner: auto is asked for");
+}
+
 /* the input select: HDMI / DP only, back to auto, a bad value refused */
 static void test_select(void)
 {
@@ -725,6 +813,8 @@ int main(void)
 	test_auto_bar();
 	test_select();
 	test_power_held();
+	test_nopic();
+	test_nopic_dp_wait();
 	test_hdmi_path();
 	test_hdmi_path_grace();
 	test_named();

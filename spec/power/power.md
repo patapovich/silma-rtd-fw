@@ -41,9 +41,19 @@ The no-signal time counts for the shown input, and only the selected input may b
 | D1 | an input is shown (DP, or HDMI shown again by the input service) | no saving; a saving panel wakes at once (EV_IN_PWR to SVC_HDMI asks for the look, P4) |
 | D2 | the shown input goes without another one to show (a DP loss, or a select that takes the shown HDMI input away) | t_nosig = the tick it went; LED searching (P1) |
 | D3 | the HDMI input may not be shown (select `DP`, or the DP input shown) | its published timing and RXS_OOR do not keep the panel on (P2 runs whatever the HDMI receiver locked), its timing wakes nothing (P4), its loss neither moves t_nosig nor sets the LED (P1) |
+| D4 | nothing is shown, the select is not auto, `nosignal` is over or the panel saves, and the input the select bars holds a published timing | the select goes back to auto (asked as C5 40 00), so that input is shown and the panel stays on or wakes (D1). With select `DP` and a DP partner attached over USB-C this waits 10 s from the select or the DP loss |
 
-So with select `DP` and a locked HDMI source but no DP picture the panel saves `nosignal` after the select (or after
-the DP loss), and a select that shows the held HDMI timing again wakes it.
+So with select `DP` and a locked HDMI source but no DP picture the HDMI picture comes back `nosignal` after the select
+(or after the DP loss); with no picture on either input the panel saves, and the first input that gets one wakes it.
+D4 replaces the earlier (the panel saved until another select): the select can only be changed in a menu that a
+dark panel does not show, so the display looked dead with its source on until a power cut (USER
+2026-12-20).
+
+## Keys in power saving
+
+While the panel saves (P2 to P4) a key changes nothing: the menu and the quick card take no key event, for nobody could
+see what it does (the second row of the menu is the input select). An open menu closes by its idle
+time. Key wake (BL-164) is the planned step after this.
 
 ## Bench (B2.2)
 

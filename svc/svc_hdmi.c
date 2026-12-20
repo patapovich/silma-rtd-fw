@@ -278,6 +278,9 @@ static void rx_power_save(void)
 			rx_power_wake();
 		return;
 	}
+	/* a select without a picture ends when the other input holds one (power.md D4) */
+	if ((rx.saving || rx_since(rx.t_nosig) >= PWR_NOSIGNAL_MS) && svc_input_nopic() != 0u)
+		return;
 	if (rx.saving || ((rx.have_input || rx.state == RXS_OOR) && svc_input_hdmi_counts()) ||
 	    (rx.state < RXS_WAIT_CLK && rx.tries < RX_TRIES))
 		return;
@@ -306,6 +309,12 @@ static void rx_power_wake(void)
 	hr_inc8(HR_PWR_WAKES);
 	hr_time(HR_PWR_T_WAKE);
 	k_post(SVC_PANEL, EV_PNL_WAKE);
+}
+
+/* BANKED: the menu calls it from bank 1 */
+bool svc_hdmi_saving(void) BANKED
+{
+	return rx.saving;
 }
 
 /*

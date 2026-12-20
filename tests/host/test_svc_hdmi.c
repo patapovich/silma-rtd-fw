@@ -77,15 +77,32 @@ void svc_input_hdmi_idle(void)
 {
 }
 
+static uint8_t t_shown; /* svc_input_nosig() answer: 1 = an input is shown */
+static bool t_gone;     /* the next call hands the tick t_gone_at over, as after a select */
+static uint16_t t_gone_at;
+
 uint8_t svc_input_nosig(uint16_t XDATA *t_nosig)
 {
-	(void)t_nosig;
-	return 0u;
+	if (t_gone) {
+		t_gone = false;
+		*t_nosig = t_gone_at;
+	}
+	return t_shown;
+}
+
+static uint8_t t_counts = 1u; /* svc_input_hdmi_counts() answer: 0 = select DP */
+static unsigned int t_nopics; /* svc_input_nopic() calls */
+static uint8_t t_other;       /* its answer: 1 = the other input holds a picture */
+
+uint8_t svc_input_nopic(void)
+{
+	t_nopics++;
+	return t_other;
 }
 
 uint8_t svc_input_hdmi_counts(void)
 {
-	return 1u;
+	return t_counts;
 }
 
 uint8_t svc_input_hdmi_path(void)
@@ -1989,6 +2006,43 @@ static void test_path_grace(void)
 }
 #endif
 
+#if SILMA_DP
+/*
+ * power.md D3, D4: the select bars the HDMI input: its locked timing keeps no
+ * panel on, and the input service is asked for another input at the power saving time and at
+ * every look while saving
+ */
+static void test_power_barred(void)
+{
+	uint16_t mark;
+
+	bring_up();
+	EXPECT(!svc_hdmi_saving(), "a picture: not saving");
+	t_gone = true; /* the select took the shown HDMI input away now */
+	t_gone_at = fake_now;
+	t_counts = 0u;
+	t_nopics = 0u;
+	fake_now = (uint16_t)(fake_now + T_NOSIG_MS - 1u);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(t_nopics == 0u && !svc_hdmi_saving(), "before the time: nothing asked");
+	fake_now++;
+	t_other = 1u;
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(t_nopics == 1u && !svc_hdmi_saving(), "the other input has a picture: no saving");
+	t_other = 0u;
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(t_nopics == 2u && svc_hdmi_saving(), "no picture anywhere: asked, then saving");
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(t_nopics == 3u && svc_hdmi_saving(), "saving: asked at every look");
+	t_counts = 1u; /* auto again: the input is shown, the next look wakes the panel */
+	t_shown = 1u;
+	mark = fake_calls();
+	svc_hdmi_run(EV_IN_PWR);
+	EXPECT(!svc_hdmi_saving() && posted_to(SVC_PANEL, EV_PNL_WAKE, mark), "shown: awake");
+	t_shown = 0u;
+}
+#endif
+
 int main(void)
 {
 	set_h_period();
@@ -2027,6 +2081,7 @@ int main(void)
 #if SILMA_DP
 	test_path_dp();
 	test_path_grace();
+	test_power_barred();
 #endif
 	return expect_summary(SILMA_DP ? "svc_hdmi_dp" : "svc_hdmi");
 }

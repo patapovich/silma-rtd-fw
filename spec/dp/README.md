@@ -161,9 +161,15 @@ One input is shown at a time; the other one's events are held and its last accep
   rests on the belief that the HDMI clock detector sees its port's clock while the path is DP (OF-DP-12).
 - `HDMI`: the receive path stays HDMI (`in_dp_path_hold(1)`); a DP link setting is answered without the path
   (OF-DP-12). `DP`: HDMI events are held, a DP loss shows nothing (LOST, searching LED).
-- Power saving follows the shown input (`spec/power/power.md` "Two inputs" D1-D3): an HDMI input that may not be
+- Power saving follows the shown input (`spec/power/power.md` "Two inputs" D1-D4): an HDMI input that may not be
   shown is no signal, so `DP` with a locked HDMI source and no DP picture saves the panel the no-signal time
   after the select or the DP loss; a select that shows the held HDMI timing wakes it.
+- A select never keeps the panel dark while the other input has a picture (D4, `svc_input_nopic`,
+  ): when the no-signal time is over with nothing shown and the barred input holds an accepted
+  timing, the select goes back to `auto` as if C5 40 00 had asked for it, also later while the panel saves. The
+  menu's Input row follows. A selected DP input with a configured USB-C partner has 10 s from the select or its
+  loss (`DP_WAIT_MS`): a source that wakes or changes its mode trains longer than the no-signal time, and
+  `auto` with an HDMI picture would take the receive path from it.
 - The HDMI receiver's measure and glitch look read the receive path, so while the path is DP they would see the DP
   stream (the emulator models it so since m4-12; belief, OF-DP-12): an HDMI input held under a shown DP input
   published a mixed timing (the DP stream's active size with the HDMI clock), shown and planned at the next
