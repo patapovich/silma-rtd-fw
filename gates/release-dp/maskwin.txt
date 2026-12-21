@@ -1,0 +1,3 @@
+reread kernel_tick:_k_now16 DATA 0x0008-0x000B
+reread kernel_tick:_k_now32 DATA 0x0008-0x000B
+# maskwin: 17 multi-byte fields written by returning handlers (isr_exint0 0, isr_exint1 7, isr_timer1 6, isr_timer2 4); 3 multi-byte reads by interruptible code checked (2 by the re-read rule); ET2 by main never cleared; 211 accesses not followed; 669 table rows; 0 violations

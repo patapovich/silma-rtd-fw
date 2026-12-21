@@ -1,0 +1,2 @@
+INFO  allowlist entry not used in this build: _isr_exint1 "XBYTE(a) = b;"
+# gate_neverwrite: 1258 functions, 7368 register write sites, 40 indexed, 642 unresolved (none beside a never-write register), 16 hold-checked functions, 0 violations
