@@ -1,0 +1,6 @@
+main 58 B: _silma_main[+0 ljmp] > _k_run[+0 lcall] > _run_services[+3 lcall] > _dispatch[+0 banked] > _svc_keys_run[+0 lcall] > _tick[+0 lcall] > _act[+0 banked] > _svc_menu_key[+0 lcall] > _react[+0 lcall] > _choice_put[+1 lcall] > _values_put[+1 banked] > _svc_set_put[+0 lcall] > _set_led_put[+0 ljmp] > _led_preset_put[+3 lcall] > _set_put_value[+2 banked] > _svc_bl_brightness[+0 lcall] > _jump[+0 ljmp] > _light[+0 ljmp] > _bl_pwm_level[+0 ljmp] > _apply[+0 lcall] > _phases_set[+0 banked] > _bl_duty_level[+0 lcall] > _glide[+0 lcall] > _clear_of_all[+2 lcall] > _clear_of[+3 lcall]
+isr_timer1 (vector 3) 24 B: _isr_timer1[+14 lcall] > _bl_pwm_run[+0 lcall] > _pulse_short[+0 lcall] > _bl_pulse_short[+0 lcall] > _bl_edge_now[+0 pushes]
+isr_exint1 (vector 2) 13 B: _isr_exint1[+11 pushes]
+isr_exint0 (vector 0) 10 B: _isr_exint0[+8 pushes]
+isr_timer2 (vector 5) 9 B: _isr_timer2[+7 pushes]
+isr_int2_wdt (vector 8) 4 B: _isr_int2_wdt[+0 ljmp] > _int2_crash[+0 lcall] > _hal_spin[+0 pushes]
