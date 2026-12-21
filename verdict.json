@@ -1,0 +1,108 @@
+{
+ "commit": "8a28de67df6e7cc8ac0b2be3df6c0c38eb5765ed",
+ "host": {
+  "fail_lines": [],
+  "ok": true,
+  "rc": 0,
+  "secs": 74,
+  "t_start": 1797863164,
+  "tail": [
+   "ok   whole-byte field: one write 0x2F, no read",
+   "ok   field with kept bits: one read, one write",
+   "ok   reg_clear: the RW and unspecified bits kept (AND 0xBF), the W1C bit 6 written 1",
+   "ok   reg_ack_rb: one read, one write",
+   "ok   byte composer: one write 0x7F, no read",
+   "ok   reg_frd: one read",
+   "ok   run-time value: the variable read, one write, no register read",
+   "ok   does not compile: RO field written (/tmp/tmpq4zkyz49/bad0.c:4: error 20: Undefined identifier 'P9D_A2_FSM_WR_OK')",
+   "ok   does not compile: W1C field through reg_fwr (/tmp/tmpq4zkyz49/bad1.c:4: error 20: Undefined identifier 'P9D_B1_DONE_WR_OK')",
+   "ok   does not compile: reg_clear of an RW field (/tmp/tmpq4zkyz49/bad2.c:4: error 20: Undefined identifier 'P01_E0_M_W1C_OK')",
+   "ok   does not compile: constant outside its field (/tmp/tmpq4zkyz49/bad3.c:4: error 176: sizeof applied to an incomplete type)",
+   "ok   does not compile: RO bit in the byte composer (/tmp/tmpq4zkyz49/bad4.c:4: error 176: sizeof applied to an incomplete type)",
+   "ok   does not compile: run-time value through the constant form (/tmp/tmpq4zkyz49/bad5.c:4: error 2: Initializer element is not a constant expression)",
+   "ok   does not compile: index-port field through the direct write (/tmp/tmpq4zkyz49/bad6.c:4: error 20: Undefined identifier 'P00_25_I00_VSD_INIT_MASK')",
+   "PASS: test_regmodel (0 failures)"
+  ]
+ },
+ "parts": {
+  "build-release": "ok",
+  "host": "ok"
+ },
+ "req": "1c0752d4d89ca62d",
+ "run": {
+  "attempt": "1",
+  "id": "50821824179",
+  "jobs": null,
+  "runner": "GitHub Actions 1000002930",
+  "url": "https://github.com/patapovich/silma-rtd-fw/actions/runs/50821824179"
+ },
+ "schema": "silma ci result v1",
+ "secs": 143,
+ "session": "quick",
+ "toolchain_ok": true,
+ "variants": [
+  {
+   "build_id": "0xE0EE557Cu",
+   "dir": "pcb800869",
+   "gate_files_omitted": {
+    "macros.txt": "dcaa5d7a14bce7253128bf0b702b7bc2bfae6ab89e79f36a968e7578c3e47260"
+   },
+   "gates": {
+    "access": "PASS",
+    "bitnot": "PASS",
+    "bootmark": "PASS",
+    "chipcompile": "PASS",
+    "cleanroom": "PASS",
+    "codebank": "PASS",
+    "dbgallow": "PASS",
+    "gen": "PASS",
+    "hdcpguard": "PASS",
+    "ifbody": "PASS",
+    "image": "PASS",
+    "imgcheck": "PASS",
+    "isrshared": "PASS",
+    "kdoc": "PASS",
+    "layer": "PASS",
+    "maskwin": "PASS",
+    "memory": "PASS",
+    "narrow": "PASS",
+    "neverwrite": "PASS",
+    "pollloops": "INFO",
+    "ppwidth": "PASS",
+    "proto": "PASS",
+    "rawreg": "PASS",
+    "rdorder": "PASS",
+    "seqlint": "PASS",
+    "signedchar": "PASS",
+    "sp_gate": "PASS",
+    "speccov": "PASS",
+    "stepref": "PASS",
+    "style": "PASS",
+    "threads": "PASS",
+    "xbank": "PASS"
+   },
+   "gates_all_passed": true,
+   "gates_failed": [],
+   "images": {
+    "silma-pcb800869-1mb.bin": "c2ad01463cbab677092c25c5dddb553b74ecaf9c71ad7e656d1c810cab3e2755",
+    "silma-pcb800869-bank0-unmarked.bin": "8f7c1f7517adcb2f5f491434fd61b2a92788b3128870140f061c4a1439e6d4fd",
+    "silma-pcb800869-bank0.bin": "3f66a3454a4cb3e7d8505c64082d02f572a07205c8b1194a68a7913e51cad0cc",
+    "silma-pcb800869-bank1.bin": "327482cd59952d9e2068900f3b1fed7c40c061939cd38a1fd9926ff1035af6e7",
+    "silma-pcb800869-bank2.bin": "82273f4aecde9890a57d7fed7b16607725ab1a4445fed15eef27f7aa6e391edb",
+    "silma-pcb800869-bank3.bin": "06db033aca325af4c11e74afcb423ee350e87a14a844491c64e4b4d485470fb3",
+    "silma-pcb800869-bank4.bin": "43428330767bebf06b8e6cdbb31aede2c0560402f30fe4d8653312517cde9379",
+    "silma-pcb800869-bank5.bin": "215ff6f72da1dc284e7b0516804906851ec5017b8f568d7c6ff85a226a1e4c29",
+    "silma-pcb800869-bank6.bin": "d0a02f65fd70ab2cd0772baeef9fadf4c5be8d9ffaf08f47a3778c105bd2c6f3"
+   },
+   "make_args": "",
+   "memory": "gate_memory: 0 over, 0 below margin; free B: IRAM 22 IDATA 24 main 4321 HICODE 13734 B1 685 B2 1433 B3 275 B4 712 B5 9825 B6 14201 XDATA 1",
+   "ok": true,
+   "rc": 0,
+   "secs": 143,
+   "t_start": 1797863177,
+   "variant": "release"
+  }
+ ],
+ "verdict": "PASS",
+ "workflow": 2
+}
