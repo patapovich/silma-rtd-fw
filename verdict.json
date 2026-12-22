@@ -1,0 +1,45 @@
+{
+ "commit": "abc0b573a26ea5fd3d5fbd7ccbe531f6bb7350d0",
+ "host": {
+  "fail_lines": [],
+  "ok": true,
+  "rc": 0,
+  "secs": 82,
+  "t_start": 1797924332,
+  "tail": [
+   "ok   whole-byte field: one write 0x2F, no read",
+   "ok   field with kept bits: one read, one write",
+   "ok   reg_clear: the RW and unspecified bits kept (AND 0xBF), the W1C bit 6 written 1",
+   "ok   reg_ack_rb: one read, one write",
+   "ok   byte composer: one write 0x7F, no read",
+   "ok   reg_frd: one read",
+   "ok   run-time value: the variable read, one write, no register read",
+   "ok   does not compile: RO field written (/tmp/tmpnii59lit/bad0.c:4: error 20: Undefined identifier 'P9D_A2_FSM_WR_OK')",
+   "ok   does not compile: W1C field through reg_fwr (/tmp/tmpnii59lit/bad1.c:4: error 20: Undefined identifier 'P9D_B1_DONE_WR_OK')",
+   "ok   does not compile: reg_clear of an RW field (/tmp/tmpnii59lit/bad2.c:4: error 20: Undefined identifier 'P01_E0_M_W1C_OK')",
+   "ok   does not compile: constant outside its field (/tmp/tmpnii59lit/bad3.c:4: error 176: sizeof applied to an incomplete type)",
+   "ok   does not compile: RO bit in the byte composer (/tmp/tmpnii59lit/bad4.c:4: error 176: sizeof applied to an incomplete type)",
+   "ok   does not compile: run-time value through the constant form (/tmp/tmpnii59lit/bad5.c:4: error 2: Initializer element is not a constant expression)",
+   "ok   does not compile: index-port field through the direct write (/tmp/tmpnii59lit/bad6.c:4: error 20: Undefined identifier 'P00_25_I00_VSD_INIT_MASK')",
+   "PASS: test_regmodel (0 failures)"
+  ]
+ },
+ "parts": {
+  "host": "ok"
+ },
+ "req": "d533dac3b656631d",
+ "run": {
+  "attempt": "1",
+  "id": "50999890111",
+  "jobs": null,
+  "runner": "GitHub Actions 1000003296",
+  "url": "https://github.com/patapovich/silma-rtd-fw/actions/runs/50999890111"
+ },
+ "schema": "silma ci result v1",
+ "secs": 82,
+ "session": "quick",
+ "toolchain_ok": true,
+ "variants": [],
+ "verdict": "PASS",
+ "workflow": 2
+}
