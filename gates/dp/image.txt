@@ -1,0 +1,23 @@
+WARN XRAM     PSEG + XSEG 5320 bytes is above 85 % of 5376
+WARN BANK1    32118 bytes is above 85 % of the bank 1 budget 32768
+WARN BANK2    32211 bytes is above 85 % of the bank 2 budget 32768
+WARN BANK3    32088 bytes is above 85 % of the bank 3 budget 32768
+WARN BANK4    32000 bytes is above 85 % of the bank 4 budget 32768
+WARN BANK5    28383 bytes is above 85 % of the bank 5 budget 28672
+WARN BANK6    31996 bytes is above 85 % of the bank 6 budget 32768
+WARN CODE     60272 bytes is above 85 % of the M1 DEBUG budget 60928
+INFO DATA     IRAM used up to 0x73 (limit 0x80); IDATA 6 bytes
+INFO XRAM     PSEG 0xE800 + 220 bytes, XSEG 0xE8DC + 5100 bytes (limit 5376)
+INFO XABS     10 absolute XDATA objects, all in D700-DFFF
+INFO BLPWM    backlight PWM linked
+INFO LAB      no LAB symbol in this image
+INFO BOOTMARK 0x7000-0x7001 reserved for 55 AA (written by the packer); relocatable code below it ends at 0x6FD2
+INFO BANK1    0x18000-0x1FD75, 32118 bytes (98.0 % of the bank 1 budget 32768, )
+INFO BANK2    0x28000-0x2FDD2, 32211 bytes (98.3 % of the bank 2 budget 32768, AUTO osd tile data bank 2026-12-14)
+INFO BANK3    0x38000-0x3FD57, 32088 bytes (97.9 % of the bank 3 budget 32768, auto-decisions.log 2026-12-14 08:57:36 AUTO osd bank 3)
+INFO BANK4    0x48000-0x4FCFF, 32000 bytes (97.7 % of the bank 4 budget 32768, AUTO osd bank 4 2026-12-14)
+INFO BANK5    0x58000-0x5EEDE, 28383 bytes (99.0 % of the bank 5 budget 28672, )
+INFO BANK6    0x68000-0x6FCFB, 31996 bytes (97.6 % of the bank 6 budget 32768, )
+INFO CODE     area HICODE 0x8000-0xFC03 (31748 bytes, above the marker sector)
+INFO CODE     image 0x0000-0xFC03, 60272 bytes (98.9 % of M1 DEBUG budget 60928, 92.7 % of bank 0 limit 65024)
+# gate_image: 0 failures, 8 warnings

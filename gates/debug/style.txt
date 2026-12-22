@@ -1,0 +1,2 @@
+CHECKPATCH   ip/dbgslave/dbgslave_state.c:4: WARNING:BLOCK_COMMENT_STYLE: Block comments use a trailing */ on a separate line
+# gate_style: 447 C files + 1 generated, 14 asm files: clang-format 0, asmfmt 0, checkpatch 1 (448 files, 1 findings, 964 dropped (inline assembler, tools/style/checkpatch.filter)), cppcheck 0 (0 of 2 runs from the cache)
