@@ -1,0 +1,1 @@
+# gate_access: 1648 register writes, 0 failures, 132 W1C writes and 143 RW4 writes listed (INFO)

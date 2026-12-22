@@ -1,0 +1,1 @@
+# gate_narrow: 0 site(s) in 110 module(s)

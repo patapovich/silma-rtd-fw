@@ -1,0 +1,1 @@
+# gate_kdoc: 908 declared functions, 0 findings
