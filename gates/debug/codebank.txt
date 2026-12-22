@@ -1,0 +1,5 @@
+UNRESOLVED step[bNone] -> curve_nodes[bNone] arg 0 from colour_gamma_curve[bC] deref=False @ ip/colour/colour.c:253
+UNRESOLVED step[bNone] -> curve_nodes[bNone] arg 0 from colour_gamma_lin[bC] deref=False @ ip/colour/colour.c:306
+UNRESOLVED rxphy_bands[bC] -> rxphy_le_start[bNone] arg 0 from hdmirx_phy_readapt_step[bC] deref=True @ ip/hdmi_rx/phy_rl6492.c:531
+UNRESOLVED caps[bNone] -> mccs_reply_caps[bC] arg 2 from serve[bNone] deref=False @ svc/svc_ddcci.c:220
+# gate_codebank: 50 code-table arguments, 46 OK, 0 CHECK, 4 UNRESOLVED
