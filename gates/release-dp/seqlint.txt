@@ -1,0 +1,2 @@
+WAIVED SEQ-ACCESS dptx_cmu.tsv#1: register access in the note text ('RMW P55:0x5500'): make it a step
+seqlint: 63 tables, 0 findings, 1 waived
