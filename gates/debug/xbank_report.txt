@@ -1,0 +1,3 @@
+gate_xbank: PASS
+INFO banked functions: 249 (_bl_duty_level, _colour_contrast, _colour_contrast_prepare, _colour_csc_first, _colour_csc_prepare, _colour_csc_set, _colour_dither, _colour_sharp, _colour_shp_gain, _colour_shp_set, _colour_srgb_load, _colour_srgb_matrix)
+INFO bank 1 / 2 / 3 / 4 / 5 / 6 functions: 291 / 8 / 17 / 85 / 218 / 275; reached from banked code: 1095; reached from 7 handlers: 20, all checked
