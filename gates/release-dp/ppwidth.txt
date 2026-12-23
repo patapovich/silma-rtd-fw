@@ -1,0 +1,1 @@
+# gate_ppwidth: 306 files, 130 conditions evaluated, 0 unresolved (function-like / local macros), 0 DIFF, 0 WIDE
