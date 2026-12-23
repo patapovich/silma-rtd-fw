@@ -1,0 +1,1 @@
+# gate_signedchar: 0 plain-char declarations, 0 signedness-sensitive uses
