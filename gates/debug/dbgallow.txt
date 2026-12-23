@@ -1,0 +1,12 @@
+INFO state trail RT.BOOT 0xD700-0xD71F readable
+INFO state trail RT.CRASH 0xD720-0xD73F readable
+INFO state trail RT.BC.IDX 0xD740 readable
+INFO state trail RT.GA.BC 0xD750-0xD752 readable
+INFO state trail RT.BC 0xD780-0xD7FF readable
+INFO state trail RT.STATUS 0xD800-0xD83F readable
+INFO state trail RT.SVC.ERR 0xD830-0xD831 readable
+INFO state trail RT.PANEL 0xD840-0xD89F readable
+INFO _peek_tab at 0x6BD2, 315 bytes, equal to the generated table
+INFO _poke_tab at 0x6D0D, 156 bytes, equal to the generated table
+INFO peek: 63 ranges, 11177 addresses; poke: 26 ranges, 1706 addresses (DEBUG build)
+# gate_dbgallow: 63 peek ranges, 26 poke ranges, 0 failures
