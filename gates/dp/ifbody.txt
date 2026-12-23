@@ -1,0 +1,2 @@
+hal/clk.c RATCHET-GROW ifbody 1, recorded 0
+# ifbody: 1 findings, total ifbody 1 over 380 files
