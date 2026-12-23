@@ -1,0 +1,2093 @@
+ASxxxx Linker V05.50.4-SDLD                                                         Page 1
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+CABS                                00000000    00000000 =           0. bytes (ABS,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   00000000  l_BIT_BANK                      
+C:   00000000  l_BOOTMARK                      
+C:   00000000  l_CABS                          
+C:   00000000  l_GSFINAL                       
+C:   00000000  l_GSINIT                        
+C:   00000000  l_GSINIT0                       
+C:   00000000  l_GSINIT1                       
+C:   00000000  l_GSINIT2                       
+C:   00000000  l_GSINIT3                       
+C:   00000000  l_GSINIT4                       
+C:   00000000  l_GSINIT5                       
+C:   00000000  l_IABS                          
+C:   00000000  l_REG_BANK_1                    
+C:   00000000  l_REG_BANK_2                    
+C:   00000000  l_REG_BANK_3                    
+C:   00000000  l_RSEG                          
+C:   00000000  l_RSEG0                         
+C:   00000000  l_RSEG1                         
+C:   00000000  l_SSEG                          
+C:   00000000  l_VECTOR                        
+C:   00000000  l_XABS                          
+C:   00000000  l_XINIT                         
+C:   00000000  l_XISEG                         
+C:   00000000  l__CODE                         
+C:   00000000  s_BOOTMARK                      
+C:   00000000  s_BOOTMARK0                     
+C:   00000000  s_BSEG                          
+C:   00000000  s_CABS                          
+C:   00000000  s_DSEG                          
+C:   00000000  s_IABS                          
+C:   00000000  s_REG_BANK_0                    
+C:   00000000  s_RSEG                          
+C:   00000000  s_RSEG0                         
+C:   00000000  s_RSEG1                         
+C:   00000000  s_VECTOR                        
+C:   00000000  s_VECTOR0                       
+C:   00000000  s_VECTOR1                       
+C:   00000000  s_VECTOR2                       
+C:   00000000  s_VECTOR3                       
+C:   00000000  s_VECTOR4                       
+C:   00000000  s_VECTOR5                       
+C:   00000000  s_VECTOR6                       
+C:   00000000  s_VECTOR7                       
+C:   00000000  s_VECTOR8                       
+C:   00000000  s_VECTOR9                       
+C:   00000000  s_VECTORa                       
+C:   00000000  s_XABS                          
+C:   00000001  l_VECTOR3                       
+ASxxxx Linker V05.50.4-SDLD                                                         Page 2
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+CABS                                00000000    00000000 =           0. bytes (ABS,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   00000001  l_VECTOR5                       
+C:   00000001  l_VECTOR6                       
+C:   00000001  l_VECTOR8                       
+C:   00000001  l_VECTOR9                       
+C:   00000001  l_VECTORa                       
+C:   00000002  l_BOOTMARK0                     
+C:   00000003  l_VECTOR2                       
+C:   00000003  l_VECTOR4                       
+C:   00000003  l_VECTOR7                       
+C:   00000004  l_OSEG                          
+C:   00000004  l_VECTOR1                       
+C:   00000007  l_VECTOR0                       
+C:   00000008  l_REG_BANK_0                    
+C:   00000008  s_REG_BANK_1                    
+C:   0000000B  l_ISEG                          
+C:   0000000E  l_BSEG_BYTES                    
+C:   00000010  s_REG_BANK_2                    
+C:   00000018  s_REG_BANK_3                    
+C:   00000020  s_BSEG_BYTES                    
+C:   00000020  s__CODE                         
+C:   00000070  l_BSEG                          
+C:   00000070  s_BIT_BANK                      
+C:   00000072  s_OSEG                          
+C:   00000076  l_DSEG                          
+C:   00000080  s_HOME                          
+C:   000000DC  l_PSEG                          
+C:   000000E8  s_ISEG                          
+C:   000000E8  s_SSEG                          
+C:   000000F7  l_HOME                          
+C:   00000100  l_IRAM                          
+C:   00000177  s_CSEG                          
+C:   00000177  s_GSFINAL                       
+C:   00000177  s_GSINIT                        
+C:   00000177  s_GSINIT0                       
+C:   000004E7  l_CONST                         
+C:   0000141C  l_XSEG                          
+C:   000038D4  l_BANK7                         
+C:   00006417  l_BANK2                         
+C:   000067DB  l_BANK5                         
+C:   00006988  l_CSEG                          
+C:   00006AFF  s_CONST                         
+C:   00006FE6  s_GSINIT1                       
+C:   00006FE6  s_GSINIT2                       
+C:   00006FE6  s_GSINIT3                       
+C:   00006FE6  s_GSINIT4                       
+C:   00006FE6  s_GSINIT5                       
+C:   00006FE6  s_XINIT                         
+C:   00007C71  l_BANK1                         
+C:   00007D83  l_BANK4                         
+ASxxxx Linker V05.50.4-SDLD                                                         Page 3
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+CABS                                00000000    00000000 =           0. bytes (ABS,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   00007D89  l_HICODE                        
+C:   00007DD6  l_BANK6                         
+C:   00007DEE  l_BANK3                         
+C:   00008000  s_HICODE                        
+C:   0000E800  s_PSEG                          
+C:   0000E8DC  s_XSEG                          
+C:   0000FCF8  s_XISEG                         
+C:   00018000  s_BANK1                         
+C:   00028000  s_BANK2                         
+C:   00038000  s_BANK3                         
+C:   00048000  s_BANK4                         
+C:   00058000  s_BANK5                         
+C:   00068000  s_BANK6                         
+C:   00078000  s_BANK7                         
+ASxxxx Linker V05.50.4-SDLD                                                         Page 4
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+BOOTMARK0                           00000000    00000002 =           2. bytes (ABS,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   00007000  _silma_boot_marker                 bootmark
+
+ASxxxx Linker V05.50.4-SDLD                                                         Page 5
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+VECTORa                             00000000    00000001 =           1. bytes (ABS,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD                                                         Page 6
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+VECTOR9                             00000000    00000001 =           1. bytes (ABS,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD                                                         Page 7
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+VECTOR8                             00000000    00000001 =           1. bytes (ABS,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD                                                         Page 8
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+VECTOR7                             00000000    00000003 =           3. bytes (ABS,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD                                                         Page 9
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+VECTOR6                             00000000    00000001 =           1. bytes (ABS,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD                                                          Page 10
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+VECTOR5                             00000000    00000001 =           1. bytes (ABS,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD                                                          Page 11
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+VECTOR4                             00000000    00000003 =           3. bytes (ABS,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD                                                          Page 12
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+VECTOR3                             00000000    00000001 =           1. bytes (ABS,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD                                                          Page 13
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+VECTOR2                             00000000    00000003 =           3. bytes (ABS,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD                                                          Page 14
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+VECTOR1                             00000000    00000004 =           4. bytes (ABS,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD                                                          Page 15
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+VECTOR0                             00000000    00000007 =           7. bytes (ABS,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD                                                          Page 16
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+.  .ABS.                            00000000    00000000 =           0. bytes (ABS,OVR)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+     00000000  .__.ABS.                           _moduint
+     00000081  _SP                                svc_dp
+     00000082  _DPL                               svc_dp
+     00000083  _DPH                               svc_dp
+     00000086  _DPS                               svc_dp
+     00000087  _PCON                              svc_dp
+     00000088  _TCON                              svc_dp
+     00000089  _TMOD                              svc_dp
+     0000008A  _TL0                               svc_dp
+     0000008B  _TL1                               svc_dp
+     0000008C  _TH0                               svc_dp
+     0000008C  _TR0                               svc_dp
+     0000008D  _TH1                               svc_dp
+     0000008E  _CKCON                             svc_dp
+     0000008E  _TR1                               svc_dp
+     0000008F  _SPC_FNC                           svc_dp
+     0000008F  _TF1                               svc_dp
+     00000091  _EXIF                              svc_dp
+     000000A8  _EX0                               svc_dp
+     000000A8  _IE                                svc_dp
+     000000AA  _EX1                               svc_dp
+     000000AB  _ET1                               svc_dp
+     000000AD  _ET2                               svc_dp
+     000000AF  _EA                                svc_dp
+     000000B0  _P3                                svc_dp
+     000000B7  _P3_7                              svc_dp
+     000000B8  _IP                                svc_dp
+     000000C8  _T2CON                             svc_dp
+     000000CA  _RCAP2L                            svc_dp
+     000000CA  _TR2                               svc_dp
+     000000CB  _RCAP2H                            svc_dp
+     000000CC  _TL2                               svc_dp
+     000000CD  _TH2                               svc_dp
+     000000CE  _EXF2                              svc_dp
+     000000CF  _TF2                               svc_dp
+     000000D0  _PSW                               svc_dp
+     000000E8  _EIE                               svc_dp
+     000000E8  _EX2                               svc_dp
+     000000F8  _EIP                               svc_dp
+     0000D700  _rec_boot                          xram_abs
+     0000D720  _rec_crash                         xram_abs
+     0000D740  _rec_bc_idx                        xram_abs
+     0000D750  _ga_bc                             xram_abs
+     0000D760  _rec_snap                          xram_abs
+     0000D76A  _rec_psnap                         xram_abs
+     0000D780  _rec_bc                            xram_abs
+     0000D800  _st_blk                            xram_abs
+     0000D840  _st_m1a                            xram_abs
+ASxxxx Linker V05.50.4-SDLD                                                          Page 17
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+.  .ABS.                            00000000    00000000 =           0. bytes (ABS,OVR)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+     0000D8A0  _aux_req                           xram_abs
+
+ASxxxx Linker V05.50.4-SDLD                                                          Page 18
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+BSEG_BYTES                          00000020    0000000E =          14. bytes (REL,CON)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD                                                          Page 19
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+REG_BANK_0                          00000000    00000008 =           8. bytes (REL,OVR)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD                                                          Page 20
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+DSEG                                00000000    00000076 =         118. bytes (REL,CON)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+     00000008  _k_tick                            xram_abs
+     0000000C  _k_age                             xram_abs
+     0000000E  _k_raw                             xram_abs
+     0000000F  _k_dbg_req                         xram_abs
+     00000010  _k_dbg_arg                         xram_abs
+     00000011  _k_pnl_req                         xram_abs
+     00000012  _k_pnl_arg1                        xram_abs
+     00000013  _k_pnl_arg2                        xram_abs
+     00000014  _k_pnl_arg3                        xram_abs
+     00000015  _k_pnl_state                       xram_abs
+     00000016  _k_cur_svc                         xram_abs
+     00000017  _k_cur_ev                          xram_abs
+     0000001A  _int2_sp                           isr_int2_wdt
+     0000001B  _int2_psw                          isr_int2_wdt
+     0000001C  _int2_ie                           isr_int2_wdt
+     0000001D  _hal_loops5                        delay
+
+ASxxxx Linker V05.50.4-SDLD                                                          Page 21
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+OSEG                                00000072    00000004 =           4. bytes (REL,OVR)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD                                                          Page 22
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+ISEG                                000000E8    0000000B =          11. bytes (REL,CON)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+ASxxxx Linker V05.50.4-SDLD                                                          Page 23
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+HOME                                00000080    000000F7 =         247. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   00000080  __crt0                             crt0
+
+ASxxxx Linker V05.50.4-SDLD                                                          Page 24
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+CSEG                                00000177    00006988 =       27016. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   00000177  _bl_edge_at                        isr_timer1
+C:   000001B7  _isr_timer1                        isr_timer1
+C:   0000027F  _bl_edge_now                       isr_timer1
+C:   0000028F  _bl_pulse_short                    isr_timer1
+C:   000002BC  _bl_wake_set                       isr_timer1
+C:   000002E9  _hal_spin                          spin
+C:   000002FC  _k_now16                           tick
+C:   0000030C  _k_now32                           tick
+C:   0000032C  _xdata_copy                        xcopy
+C:   00000368  sdcc_banked_call                   bankcall
+C:   00000383  sdcc_banked_ret                    bankcall
+C:   00000429  _silma_main                        init
+C:   000004DD  _st_put8                           sched
+C:   000004F1  _st_put16                          sched
+C:   00000516  _st_set_error                      sched
+C:   0000052D  _k_set_mode                        sched
+C:   0000053E  _k_get_mode                        sched
+C:   00000544  _k_set_clock                       sched
+C:   00000556  _k_get_clock                       sched
+C:   0000055D  _k_init                            sched
+C:   000005D2  _k_timer_start                     sched
+C:   00000640  _k_timer_stop                      sched
+C:   0000065A  _k_post                            sched
+C:   000007B4  _k_tmds_take                       sched
+C:   000007C9  _k_int0_arm                        sched
+C:   000007CC  _k_display_up                      sched
+C:   00000A69  _k_run                             sched
+C:   00000B71  _bootrec_boot                      bootrec
+C:   00000BBA  _bootrec_count                     bootrec
+C:   00000BC1  _bootrec_cause                     bootrec
+C:   00000BC8  _bootrec_uptime                    bootrec
+C:   00000C15  _bootrec_stable                    bootrec
+C:   00000C30  _bootrec_set_next_safe             bootrec
+C:   00000C3D  _bootrec_clear                     bootrec
+C:   00000C52  _crashrec_clear                    bootrec
+C:   00000C8B  _k_reset_deliberate                bootrec
+C:   00000CE7  _wdt_init                          wdt
+C:   00000D18  _isr_timer2                        isr_timer2
+C:   00000E19  _isr_exint0                        isr_exint0
+C:   00000F47  _isr_exint1                        isr_exint1
+C:   00001B98  _isr_int2_wdt                      isr_int2_wdt
+C:   00001BA9  _int2_crash                        isr_int2_wdt
+C:   00001D68  _reg_wr16be                        reg
+C:   00001D95  _reg_rd16be                        reg
+C:   00001DC9  _gpio_safe_init                    gpio
+C:   00001E22  _gpio_leds                         gpio
+C:   00001E43  _gpio_pin_levels                   gpio
+C:   00001EB6  _clk_xtal_init                     clk
+ASxxxx Linker V05.50.4-SDLD                                                          Page 25
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+CSEG                                00000177    00006988 =       27016. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   00001EDF  _timer2_start                      clk
+C:   00001F4B  _clk_iosc_on                       clk
+C:   00001F69  _clk_iosc_auto_start               clk
+C:   00001F9C  _clk_iosc_trim_done                clk
+C:   00001FAB  _clk_iosc_refine_begin             clk
+C:   00002011  _clk_iosc_refine_next              clk
+C:   0000209B  _clk_iosc_finish                   clk
+C:   000020F3  _hal_delay_cal                     delay
+C:   0000224A  _hal_delay_5us                     delay
+C:   00002270  _clk_pll_on                        clk_pll
+C:   000022A0  _clk_pll_wd_pulse                  clk_pll
+C:   000022B9  _clk_pll_run                       clk_pll
+C:   000022FA  _led_pwm_on                        led_pwm
+C:   00002366  _led_pwm_off                       led_pwm
+C:   0000238A  _led_soft_set                      led_soft
+C:   000023F3  _led_soft_erase_begin              led_soft
+C:   0000241E  _led_soft_erase_end                led_soft
+C:   000027E1  _bl_pwm_set                        bl_pwm
+C:   000027FB  _bl_pwm_level                      bl_pwm
+C:   00002828  _bl_pwm_tune                       bl_pwm
+C:   0000290A  _bl_pwm_start                      bl_pwm
+C:   00002A12  _bl_pwm_stop                       bl_pwm
+C:   00002A2D  _bl_pwm_quiet                      bl_pwm
+C:   00002C7B  _bl_pwm_run                        bl_pwm_run
+C:   00002EEB  _svc_dbg_boot_holdoff              svc_dbg
+C:   00002EFD  _svc_dbg_run                       svc_dbg
+C:   0000316D  _pnl_bl_pwm_cmd                    svc_panel_dbg
+C:   000031F1  _pnl_dbg_cmd                       svc_panel_dbg
+C:   000032D8  _dbgslave_park                     dbgslave_dbg
+C:   000032E8  _dbgslave_connect                  dbgslave_dbg
+C:   00003304  _wdt_test_hang                     wdt_dbg
+C:   00003311  _rate_window_begin                 rate_window
+C:   000033CB  _rate_window_tick                  rate_window
+C:   000034FD  _rate_window_add                   rate_window
+C:   000035B7  _ddc_isp_edid_init                 ddc
+C:   00003629  _dbgslave_init                     dbgslave
+C:   000036BF  _pwr_group_up                      pwr_group
+C:   00003715  _pwr_group_ready_probe             pwr_group
+C:   00003729  _pwr_group_release                 pwr_group
+C:   0000374A  _edptx_clk_on                      edp_clk
+C:   00003756  _edptx_send_idle                   edp_clk
+C:   00003762  _edptx_safe_off                    edp_clk
+C:   00003782  _edp_sysclk_select                 edp_clk
+C:   00003796  _edp_gdiclk_select                 edp_clk
+C:   000037A2  _edp_gdiclk_xtal                   edp_clk
+C:   000037B4  _edp_adc_bandgap                   edp_clk
+C:   000037CB  _edptx_pins_init                   edp_clk
+C:   000037ED  _edptx_cmu_off                     edp_clk
+C:   000037F5  _edptx_cmu_start                   edp_clk
+ASxxxx Linker V05.50.4-SDLD                                                          Page 26
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+CSEG                                00000177    00006988 =       27016. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   00003843  _edp_cmu_wdt                       edp_clk
+C:   00003865  _edptx_aux_hpd_init                edp_phy
+C:   000038CD  _edptx_efuse_byte                  edp_phy
+C:   000038D4  _edptx_efuse_read                  edp_phy
+C:   0000394A  _edptx_aux_opts                    edp_phy
+C:   00003967  _edptx_phy_on                      edp_phy
+C:   0000398F  _edptx_phy_check                   edp_phy
+C:   00003A37  _edptx_hpd                         edp_phy
+C:   00003A47  _edptx_hpd_ctrl                    edp_phy
+C:   00003A4E  _edptx_hpd_record_read             edp_phy
+C:   00003A9B  _edptx_hpd_record_clear            edp_phy
+C:   00003AAD  _edptx_cmu_status                  edp_phy
+C:   00003AB4  _edptx_set_link                    edp_lt
+C:   00003AF8  _edptx_set_drive                   edp_lt
+C:   00003B50  _edptx_training_begin              edp_lt
+C:   00003B70  _edptx_send_tps1                   edp_lt
+C:   00003BCF  _edptx_send_tps2                   edp_lt
+C:   00003BF2  _edptx_scrambler_on                edp_lt
+C:   00003C2D  _edptx_training_off                edp_lt
+C:   00003C3F  _edptx_video_setup                 edp_video
+C:   00003DA6  _edptx_send_video                  edp_video
+C:   00003DC9  _edptx_pattern                     edp_video
+C:   00003DD0  _edptx_fifo_flags                  edp_video
+C:   00003DD7  _edptx_fifo_clear                  edp_video
+C:   00003DDE  _edptx_port_off                    edp_video
+C:   00003DFB  _edptx_clk_off                     edp_video
+C:   00003E03  _edptx_lanes_off                   edp_video
+C:   00003E10  _dp_aux_busy                       aux
+C:   00003E17  _dp_aux_start                      aux
+C:   00003E6D  _aux_engine_abort                  aux
+C:   00003EC9  _aux_issue                         aux
+C:   000040C5  _dp_aux_cancel                     aux
+C:   000040EB  _dp_aux_poll                       aux
+C:   000041E2  _rec_check                         bootrec_calc
+C:   0000421A  _rec_seal                          bootrec_calc
+C:   0000424C  _rec_set_uptime                    bootrec_calc
+C:   00004326  _bootrec_decide                    bootrec_calc
+C:   000046CA  _dp_lt_begin                       dp_link
+C:   000046F4  _dp_lt_next                        dp_link
+C:   00004793  _dp_lt_lane_set                    dp_link
+C:   00004797  _dp_link_status_ok                 dp_link
+C:   000047D4  _svc_boot_run                      svc_boot
+C:   00004C63  _svc_led_run                       svc_led
+C:   00004D67  _svc_led_values                    svc_led
+C:   00004DA5  _svc_clk_set_holdoff               svc_clk
+C:   00004EF3  _svc_clk_run                       svc_clk
+C:   00004FE0  _svc_status_run                    svc_status
+C:   00005021  _pnl_st_flags                      svc_panel
+C:   000050C4  _pnl_set_state                     svc_panel
+ASxxxx Linker V05.50.4-SDLD                                                          Page 27
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+CSEG                                00000177    00006988 =       27016. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   000050DA  _pnl_error                         svc_panel
+C:   00005114  _pnl_st_hpd                        svc_panel
+C:   0000512D  _pnl_gate_ga                       svc_panel
+C:   00005140  _pnl_gate_tx                       svc_panel
+C:   00005153  _pnl_gate_ps                       svc_panel
+C:   00005166  _pnl_vcc_on                        svc_panel
+C:   00005183  _pnl_vcc_off                       svc_panel
+C:   000051A8  _pnl_video_running                 svc_panel
+C:   000051D6  _pnl_bl_off                        svc_panel
+C:   000051E4  _svc_panel_bl_lit                  svc_panel
+C:   000051EA  _pnl_wait_ms                       svc_panel
+C:   00005210  _pnl_go                            svc_panel
+C:   00005232  _pnl_wait_idle                     svc_panel
+C:   00005257  _pnl_rest                          svc_panel
+C:   0000526E  _pnl_aux_go                        svc_panel
+C:   000052AF  _pnl_aux_w1                        svc_panel
+C:   000052F7  _pnl_aux_note                      svc_panel
+C:   00005328  _pnl_since                         svc_panel
+C:   0000537B  _pnl_off_end                       svc_panel
+C:   000053E2  _pnl_fault_off                     svc_panel
+C:   00005483  _pnl_retrain                       svc_panel
+C:   00005560  _pnl_divert                        svc_panel
+C:   000058F8  _pnl_main_step                     svc_panel
+C:   00005A08  _svc_panel_run                     svc_panel
+C:   00005D80  _pnl_tx_power_up                   svc_panel_power
+C:   00006099  _pnl_ga_up_step                    svc_panel_power
+C:   000060EF  _pnl_off_state_step                svc_panel_power
+C:   0000610B  _pnl_power_on_step                 svc_panel_power
+C:   00006249  _pnl_power_off_step                svc_panel_power
+C:   000065B5  _pnl_job_run                       svc_panel_jobs
+C:   000066A0  _pnl_jobs_kick                     svc_panel_jobs
+C:   00006709  ___divuint                         _divuint
+C:   00006796  ___modulong                        _modulong
+C:   000068D5  ___divulong                        _divulong
+C:   000069C9  ___mulint                          __mulint
+C:   000069E8  ___mullong                         __mullong
+C:   00006A54  ___moduint                         _moduint
+ASxxxx Linker V05.50.4-SDLD                                                          Page 28
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+CONST                               00006AFF    000004E7 =        1255. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   00006B3F  _silma_build_id                    bootrec
+C:   00006DD3  _board_edid                        edid_bytes
+C:   00006ED3  _panel                             lp097qx1
+C:   00006F66  _scaler_coef_table                 scaler_coef
+
+ASxxxx Linker V05.50.4-SDLD                                                          Page 29
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+PSEG                                0000E800    000000DC =         220. bytes (REL,CON,PAG,XDATA)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+D:   0000E801  _k_bl_t                            bl_pwm
+D:   0000E87F  _aux_rq                            aux
+D:   0000E884  _pnl                               svc_panel
+ASxxxx Linker V05.50.4-SDLD                                                          Page 30
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+XSEG                                0000E8DC    0000141C =        5148. bytes (REL,CON,XDATA)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+D:   0000E8DC  _xdata_copy_PARM_2                 xcopy
+D:   0000E8DE  _xdata_copy_PARM_3                 xcopy
+D:   0000E8DF  _k_pbank                           bankcall
+D:   0000E900  _k_pending                         sched
+D:   0000E918  _k_pass_tick                       sched
+D:   0000E923  _st_put8_PARM_2                    sched
+D:   0000E925  _st_put16_PARM_2                   sched
+D:   0000E92B  _k_timer_start_PARM_2              sched
+D:   0000E92F  _k_post_PARM_2                     sched
+D:   0000E970  _k_in_req                          xram_abs
+D:   0000E971  _k_tmds_irq                        xram_abs
+D:   0000E972  _k_int0_other                      xram_abs
+D:   0000E973  _k_hdcp_aksv                       xram_abs
+D:   0000E974  _k_dbg_arg2                        xram_abs
+D:   0000E9A0  _reg_wr16be_PARM_2                 reg
+D:   0000E9A6  _gpio_leds_PARM_2                  gpio
+D:   0000E9A9  _clk_iosc_count                    clk
+D:   0000E9C0  _k_led_p                           led_soft
+D:   0000E9C1  _k_led_n                           led_soft
+D:   0000E9C2  _k_led_s                           led_soft
+D:   0000E9C5  _led_soft_set_PARM_2               led_soft
+D:   0000E9C7  _k_bl_next_pulse                   bl_pwm
+D:   0000E9C9  _k_bl_next_period                  bl_pwm
+D:   0000E9CB  _k_bl_made                         bl_pwm
+D:   0000E9CC  _k_bl_part                         bl_pwm
+D:   0000E9CE  _k_bl_rest                         bl_pwm
+D:   0000E9DE  _bl_pwm_set_PARM_2                 bl_pwm
+D:   0000E9E0  _bl_pwm_level_PARM_2               bl_pwm
+D:   0000E9E3  _bl_pwm_tune_PARM_2                bl_pwm
+D:   0000E9E4  _bl_pwm_tune_PARM_3                bl_pwm
+D:   0000E9E5  _bl_pwm_tune_PARM_4                bl_pwm
+D:   0000E9F8  _rate_window_begin_PARM_2          rate_window
+D:   0000EA02  _rate_window_tick_PARM_2           rate_window
+D:   0000EA08  _rate_window_add_PARM_2            rate_window
+D:   0000EB99  _osd_origin_PARM_2                 osd
+D:   0000EB9E  _osd_blend_PARM_2                  osd
+D:   0000EBAF  _osd_page_open_PARM_2              osd
+D:   0000EBBB  _osd_sram_rd                       osd
+D:   0000EBD0  _osd_dbg_poke_PARM_2               osd
+D:   0000EBD1  _osd_dbg_poke_PARM_3               osd
+D:   0000EBD3  _osd_cells_write_PARM_2            osd
+D:   0000EBD5  _osd_cells_write_PARM_3            osd
+D:   0000EBDD  _osd_page_value_PARM_2             osd
+D:   0000EBE1  _osd_page_digits_PARM_2            osd
+D:   0000EBE7  _osd_page_edit_ask_PARM_2          osd
+D:   0000EBE9  _osd_page_edit_PARM_2              osd
+D:   0000EBF3  _osd_tile_read_PARM_2              osd_tile_read
+D:   0000EBF5  _osd_tile_read_PARM_3              osd_tile_read
+ASxxxx Linker V05.50.4-SDLD                                                          Page 31
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+XSEG                                0000E8DC    0000141C =        5148. bytes (REL,CON,XDATA)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+D:   0000EC11  _osd_value_cells_PARM_2            osd_tile_read
+D:   0000EC13  _osd_value_cells_PARM_3            osd_tile_read
+D:   0000EC14  _osd_value_cells_PARM_4            osd_tile_read
+D:   0000EC78  _osd_bar_to_PARM_2                 osd_bar
+D:   0000EC89  _osd_bars_select_prep_PARM_2       osd_bar
+D:   0000EC8B  _osd_bars_draw_PARM_2              osd_bar
+D:   0000EC8C  _osd_bars_draw_PARM_3              osd_bar
+D:   0000EC8F  _osd_windows_blend_PARM_2          osd_bar
+D:   0000EC91  _osd_pool_read_PARM_2              osd_pool_read
+D:   0000EC93  _osd_pool_read_PARM_3              osd_pool_read
+D:   0000EC96  _osd_pool4_read_PARM_2             osd_pool4_read
+D:   0000EC98  _osd_pool4_read_PARM_3             osd_pool4_read
+D:   0000EC9B  _osd_pool7_read_PARM_2             osd_pool7_read
+D:   0000EC9D  _osd_pool7_read_PARM_3             osd_pool7_read
+D:   0000ECB8  _svc_osd_value_PARM_2              svc_osd
+D:   0000ECBA  _svc_osd_redraw_value_PARM_2       svc_osd
+D:   0000ECBE  _svc_osd_edit_PARM_2               svc_osd
+D:   0000ECC0  _svc_osd_redraw_edit_PARM_2        svc_osd
+D:   0000ECC8  _svc_osd_dbg_poke_PARM_2           svc_osd
+D:   0000ECC9  _svc_osd_dbg_poke_PARM_3           svc_osd
+D:   0000ECCE  _svc_osd_card_PARM_2               svc_osd
+D:   0000ED82  _svc_osd_live_begin_PARM_2         svc_osd_live
+D:   0000ED83  _svc_osd_live_begin_PARM_3         svc_osd_live
+D:   0000ED8F  _key_scan_begin_PARM_2             key_scan
+D:   0000ED90  _key_scan_begin_PARM_3             key_scan
+D:   0000ED95  _key_event_begin_PARM_2            key_event
+D:   0000ED9F  _key_event_step_PARM_2             key_event
+D:   0000EE03  _osd_menu_begin_PARM_2             osd_menu
+D:   0000EE09  _osd_menu_set_value_PARM_2         osd_menu
+D:   0000EE3E  _edptx_seq_ctx                     edp_clk
+D:   0000EE4A  _edptx_set_drive_PARM_2            edp_lt
+D:   0000EE4E  _aux_wbuf                          aux
+D:   0000EE5E  _aux_rbuf                          aux
+D:   0000EE6E  _aux_attempts                      aux
+D:   0000EE6F  _aux_last_event                    aux
+D:   0000EE70  _aux_last_reply                    aux
+D:   0000EE71  _aux_time                          aux
+D:   0000EE72  _aux_replied                       aux
+D:   0000EE73  _aux_active                        aux
+D:   0000EE74  _aux_got                           aux
+D:   0000EE75  _aux_issue_due                     aux
+D:   0000EE76  _aux_attempt_t0                    aux
+D:   0000EE8A  _rec_set_uptime_PARM_2             bootrec_calc
+D:   0000EE92  _bootrec_decide_PARM_2             bootrec_calc
+D:   0000EE94  _bootrec_decide_PARM_3             bootrec_calc
+D:   0000EEB5  _work_arena                        work_arena
+D:   0000F099  _svc_led_values_PARM_2             svc_led
+D:   0000F09A  _svc_led_values_PARM_3             svc_led
+D:   0000F09B  _svc_led_values_PARM_4             svc_led
+ASxxxx Linker V05.50.4-SDLD                                                          Page 32
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+XSEG                                0000E8DC    0000141C =        5148. bytes (REL,CON,XDATA)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+D:   0000F0AA  _pnl_crc                           svc_panel
+D:   0000F0B8  _pnl_wait_ms_PARM_2                svc_panel
+D:   0000F0BC  _pnl_wait_idle_PARM_2              svc_panel
+D:   0000F0BF  _pnl_aux_go_PARM_2                 svc_panel
+D:   0000F0C1  _pnl_aux_go_PARM_3                 svc_panel
+D:   0000F0C2  _pnl_aux_go_PARM_4                 svc_panel
+D:   0000F0C3  _pnl_aux_go_PARM_5                 svc_panel
+D:   0000F0C4  _pnl_aux_go_PARM_6                 svc_panel
+D:   0000F0C6  _pnl_aux_w1_PARM_2                 svc_panel
+D:   0000F0C7  _pnl_aux_w1_PARM_3                 svc_panel
+D:   0000F0C8  _pnl_aux_w1_PARM_4                 svc_panel
+D:   0000F0F7  _seq_run_PARM_2                    seq
+D:   0000F0F9  _seq_run_PARM_3                    seq
+D:   0000F118  _tmds_lane_ok_PARM_2               tmds_rate
+D:   0000F120  _tmds_vco_next_PARM_2              tmds_rate
+D:   0000F122  _tmds_vco_next_PARM_3              tmds_rate
+D:   0000F124  _tmds_vco_next_PARM_4              tmds_rate
+D:   0000F126  _tmds_vco_pick_PARM_2              tmds_rate
+D:   0000F128  _tmds_vco_pick_PARM_3              tmds_rate
+D:   0000F129  _tmds_vco_pick_PARM_4              tmds_rate
+D:   0000F12B  _tmds_vco_pick_PARM_5              tmds_rate
+D:   0000F175  _disp_tune_steps_PARM_2            disp_tune
+D:   0000F181  _video_timing_same_PARM_2          video_timing
+D:   0000F185  _video_timing_same_field_PARM_2    video_timing
+D:   0000F189  _video_timing_same_rate_PARM_2     video_timing
+D:   0000F18D  _video_timing_near_rate_PARM_2     video_timing
+D:   0000F191  _video_sync_pulse_PARM_2           video_timing
+D:   0000F19B  _video_window_fits_PARM_2          video_timing
+D:   0000F19F  _video_timing_counting_PARM_2      video_timing
+D:   0000F1A1  _video_timing_counting_PARM_3      video_timing
+D:   0000F1B6  _video_pop_vote_PARM_2             video_timing
+D:   0000F1B8  _video_pop_vote_PARM_3             video_timing
+D:   0000F1BA  _video_pop_vote_PARM_4             video_timing
+D:   0000F1BB  _video_pop_vote_PARM_5             video_timing
+D:   0000F1C0  _lq_window_PARM_2                  link_quality
+D:   0000F1C8  _lq_action_PARM_2                  link_quality
+D:   0000F1C9  _lq_action_PARM_3                  link_quality
+D:   0000F1DA  _hdmirx_clkdet_window_PARM_2       clkdet
+D:   0000F1FB  _hdmirx_phy_lock_begin_PARM_2      phy_rl6492
+D:   0000F212  _hdmirx_phy_retrig_begin_PARM_2    phy_rl6492
+D:   0000F215  _hdmirx_phy_retrig_cell_PARM_2     phy_rl6492
+D:   0000F221  _hdmirx_port_wr_PARM_2             mac
+D:   0000F223  _hdmirx_port_upd_PARM_2            mac
+D:   0000F224  _hdmirx_port_upd_PARM_3            mac
+D:   0000F226  _hdmirx_mac_lane_count_PARM_2      mac
+D:   0000F232  _hdmirx_mac_sync_invert_PARM_2     mac
+D:   0000F236  _hdcp_st                           hdcp_rx
+D:   0000F260  _measure_region_read_PARM_2        measure
+D:   0000F2C3  _svc_in_hdmi                       svc_hdmi
+ASxxxx Linker V05.50.4-SDLD                                                          Page 33
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+XSEG                                0000E8DC    0000141C =        5148. bytes (REL,CON,XDATA)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+D:   0000F32C  _svc_hdmi_glitch_watch_PARM_2      svc_hdmi_glitch
+D:   0000F332  _svc_hdmi_glitch_look_PARM_2       svc_hdmi_glitch
+D:   0000F334  _svc_hdmi_glitch_look_PARM_3       svc_hdmi_glitch
+D:   0000F340  _svc_hdmi_glitch_step_PARM_2       svc_hdmi_glitch
+D:   0000F342  _svc_hdmi_glitch_step_PARM_3       svc_hdmi_glitch
+D:   0000F370  _svc_hdmi_lq_start_PARM_2          svc_hdmi_lq
+D:   0000F3F6  _svc_hdmi_learn_begin_PARM_2       svc_hdmi_learn
+D:   0000F3F7  _svc_hdmi_learn_begin_PARM_3       svc_hdmi_learn
+D:   0000F43C  _learn_pick_PARM_2                 cdr_learn
+D:   0000F45F  _learn_cache_find_PARM_2           cdr_learn
+D:   0000F461  _learn_cache_find_PARM_3           cdr_learn
+D:   0000F467  _learn_cache_put_PARM_2            cdr_learn
+D:   0000F469  _learn_cache_put_PARM_3            cdr_learn
+D:   0000F46A  _learn_cache_put_PARM_4            cdr_learn
+D:   0000F46E  _learn_cache_retune_PARM_2         cdr_learn
+D:   0000F46F  _learn_cache_retune_PARM_3         cdr_learn
+D:   0000F477  _rxp                               svc_hdmi_pwr
+D:   0000F595  _svc_stream                        svc_disp
+D:   0000F5B2  _svc_disp_background_PARM_2        svc_disp_boot
+D:   0000F5B3  _svc_disp_background_PARM_3        svc_disp_boot
+D:   0000F5C9  _disp_dpll_nf_PARM_2               disp_plan
+D:   0000F5CB  _disp_dpll_nf_PARM_3               disp_plan
+D:   0000F5D7  _disp_plan_1to1_PARM_2             disp_plan
+D:   0000F5D9  _disp_plan_1to1_PARM_3             disp_plan
+D:   0000F5DB  _disp_plan_1to1_PARM_4             disp_plan
+D:   0000F5DD  _disp_plan_1to1_PARM_5             disp_plan
+D:   0000F5E2  _disp_plan_scaled_PARM_2           disp_plan
+D:   0000F5E4  _disp_plan_scaled_PARM_3           disp_plan
+D:   0000F5E6  _disp_plan_scaled_PARM_4           disp_plan
+D:   0000F5E8  _disp_plan_scaled_PARM_5           disp_plan
+D:   0000F5EE  _disp_sync_bob_PARM_2              disp_plan
+D:   0000F5F0  _disp_sync_bob_PARM_3              disp_plan
+D:   0000F5F2  _disp_sync_bob_PARM_4              disp_plan
+D:   0000F5FC  _disp_scale_plan_PARM_2            disp_plan
+D:   0000F5FE  _disp_scale_plan_PARM_3            disp_plan
+D:   0000F602  _disp_fsync_ok_PARM_2              disp_plan
+D:   0000F606  _disp_sync_delay_PARM_2            disp_plan
+D:   0000F608  _disp_sync_delay_PARM_3            disp_plan
+D:   0000F60C  _disp_stream_PARM_2                disp_plan
+D:   0000F60E  _disp_stream_PARM_3                disp_plan
+D:   0000F62D  _info_refresh_x100_PARM_2          info_calc
+D:   0000F62F  _info_refresh_x100_PARM_3          info_calc
+D:   0000F635  _info_line_khz_x10_PARM_2          info_calc
+D:   0000F641  _info_dash_PARM_2                  info_calc
+D:   0000F644  _info_digits_PARM_2                info_calc
+D:   0000F645  _info_digits_PARM_3                info_calc
+D:   0000F646  _info_digits_PARM_4                info_calc
+D:   0000F65A  _panel_facts_edid_PARM_2           panel_facts
+D:   0000F65F  _panel_facts_dpcd_PARM_2           panel_facts
+ASxxxx Linker V05.50.4-SDLD                                                          Page 34
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+XSEG                                0000E8DC    0000141C =        5148. bytes (REL,CON,XDATA)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+D:   0000F660  _panel_facts_dpcd_PARM_3           panel_facts
+D:   0000F661  _panel_facts_dpcd_PARM_4           panel_facts
+D:   0000F665  _panel_facts_link_PARM_2           panel_facts
+D:   0000F666  _panel_facts_link_PARM_3           panel_facts
+D:   0000F66D  _panel_facts_check_PARM_2          panel_facts
+D:   0000F66F  _panel_facts_check_PARM_3          panel_facts
+D:   0000F70A  _mode_policy_start_PARM_2          mode_policy
+D:   0000F70B  _mode_policy_start_PARM_3          mode_policy
+D:   0000F711  _mode_policy_decide_PARM_2         mode_policy
+D:   0000F712  _mode_policy_decide_PARM_3         mode_policy
+D:   0000F714  _mode_policy_decide_PARM_4         mode_policy
+D:   0000F72C  _scaler_background_colour_PARM_2   scaler
+D:   0000F72D  _scaler_background_colour_PARM_3   scaler
+D:   0000F730  _scaler_crc_read_PARM_2            scaler
+D:   0000F75B  _scaler_scaling_PARM_2             scaler
+D:   0000F78D  _colour_contrast_PARM_2            contrast
+D:   0000F7B2  _dpll_fit_codes_PARM_2             dpll_fit
+D:   0000F7B3  _dpll_fit_codes_PARM_3             dpll_fit
+D:   0000F7B5  _dpll_fit_codes_PARM_4             dpll_fit
+D:   0000F7D2  _hr2_put8_PARM_2                   svc_hdmi_hr
+D:   0000F7D9  _hr2_flags_PARM_2                  svc_hdmi_hr
+D:   0000F7DC  _hr2_bad_PARM_2                    svc_hdmi_hr
+D:   0000F7E0  _hr_state_PARM_2                   svc_hdmi_hr
+D:   0000F7E2  _hr_flags_PARM_2                   svc_hdmi_hr
+D:   0000F7E4  _hr_put8_PARM_2                    svc_hdmi_hr
+D:   0000F7E6  _hr_put16_PARM_2                   svc_hdmi_hr
+D:   0000F7F1  _hr_count_PARM_2                   svc_hdmi_hr
+D:   0000F7F3  _hr_count_PARM_3                   svc_hdmi_hr
+D:   0000F7F8  _hr_timing_PARM_2                  svc_hdmi_hr
+D:   0000F805  _disp_hr_state_PARM_2              svc_disp_dbg
+D:   0000F818  _disp_hr_scale_PARM_2              svc_disp_dbg
+D:   0000F822  _disp_hr_fine_PARM_2               svc_disp_dbg
+D:   0000F834  _dbgslave_ci_sub                   dbgslave_ci
+D:   0000F835  _dbgslave_ci_buf                   dbgslave_ci
+D:   0000F846  _dbgslave_ci_reply_PARM_2          dbgslave_ci
+D:   0000F849  _bl_duty                           bl_duty
+D:   0000F869  _slog_crc16_PARM_2                 settings_log
+D:   0000F86E  _slog_newer_PARM_2                 settings_log
+D:   0000F882  _slog_slot_kind_PARM_2             settings_log
+D:   0000F887  _slog_scan_slot_PARM_2             settings_log
+D:   0000F888  _slog_scan_slot_PARM_3             settings_log
+D:   0000F889  _slog_scan_slot_PARM_4             settings_log
+D:   0000F88D  _slog_plan_PARM_2                  settings_log
+D:   0000F88E  _slog_plan_PARM_3                  settings_log
+D:   0000F896  _slog_record_PARM_2                settings_log
+D:   0000F898  _slog_record_PARM_3                settings_log
+D:   0000F89C  _slog_header_PARM_2                settings_log
+D:   0000F8A0  _slog_piece_PARM_2                 settings_log
+D:   0000F8A2  _slog_piece_PARM_3                 settings_log
+ASxxxx Linker V05.50.4-SDLD                                                          Page 35
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+XSEG                                0000E8DC    0000141C =        5148. bytes (REL,CON,XDATA)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+D:   0000F8B0  _mccs_parse_PARM_2                 mccs
+D:   0000F8B2  _mccs_parse_PARM_3                 mccs
+D:   0000F8B3  _mccs_parse_PARM_4                 mccs
+D:   0000F8B7  _mccs_clamp_PARM_2                 mccs
+D:   0000F8BF  _mccs_reply_vcp_PARM_2             mccs
+D:   0000F8C0  _mccs_reply_vcp_PARM_3             mccs
+D:   0000F8C1  _mccs_reply_vcp_PARM_4             mccs
+D:   0000F8C2  _mccs_reply_vcp_PARM_5             mccs
+D:   0000F8C4  _mccs_reply_vcp_PARM_6             mccs
+D:   0000F8C8  _mccs_reply_caps_PARM_2            mccs
+D:   0000F8CA  _mccs_reply_caps_PARM_3            mccs
+D:   0000F8CC  _mccs_reply_caps_PARM_4            mccs
+D:   0000F8CE  _mccs_reply_caps_PARM_5            mccs
+D:   0000F8D2  _mccs_reply_timing_PARM_2          mccs
+D:   0000F8D3  _mccs_reply_timing_PARM_3          mccs
+D:   0000F8D5  _mccs_reply_timing_PARM_4          mccs
+D:   0000F8FC  _svc_set_put_PARM_2                svc_set
+D:   0000F8FD  _svc_set_put_PARM_3                svc_set
+D:   0000F912  _flash_read_PARM_2                 flash
+D:   0000F914  _flash_read_PARM_3                 flash
+D:   0000F919  _flash_verify_PARM_2               flash
+D:   0000F91B  _flash_verify_PARM_3               flash
+D:   0000F923  _flash_program_PARM_2              flash
+D:   0000F925  _flash_program_PARM_3              flash
+D:   0000F94B  _chip_dp_lanes_PARM_2              chip_dp
+D:   0000FA34  _dp_lane_cr_PARM_2                 dp_lane
+D:   0000FA36  _dp_lane_eq_PARM_2                 dp_lane
+D:   0000FA37  _dp_lane_eq_PARM_3                 dp_lane
+D:   0000FA38  _dp_lane_eq_PARM_4                 dp_lane
+D:   0000FA7A  _in_dp_policy_in_PARM_2            in_dp
+D:   0000FA7E  _in_dp_timing_PARM_2               in_dp
+D:   0000FA94  _dp_sink_begin_PARM_2              dp_sink
+D:   0000FA98  _dp_sink_link_PARM_2               dp_sink
+D:   0000FAA5  _dp_sink_cr_PARM_2                 dp_sink
+D:   0000FAA9  _dp_sink_update_PARM_2             dp_sink
+D:   0000FAAA  _dp_sink_update_PARM_3             dp_sink
+D:   0000FAAB  _dp_sink_update_PARM_4             dp_sink
+D:   0000FB10  _dp_msa_pixel_khz_PARM_2           dp_msa
+D:   0000FB14  _dp_msa_pixel_khz_PARM_3           dp_msa
+D:   0000FB1A  _dp_msa_comp_PARM_2                dp_msa
+D:   0000FB1C  _dp_msa_bpp_PARM_2                 dp_msa
+D:   0000FB27  _dp_msa_check_PARM_2               dp_msa
+D:   0000FB28  _dp_msa_check_PARM_3               dp_msa
+D:   0000FB29  _dp_msa_check_PARM_4               dp_msa
+D:   0000FB2F  _dp_msa_refusal_PARM_2             dp_msa
+D:   0000FB31  _dp_msa_refusal_PARM_3             dp_msa
+D:   0000FB32  _dp_msa_refusal_PARM_4             dp_msa
+D:   0000FB33  _dp_msa_refusal_PARM_5             dp_msa
+D:   0000FB90  _svc_dp_away                       svc_dp
+ASxxxx Linker V05.50.4-SDLD                                                          Page 36
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+XSEG                                0000E8DC    0000141C =        5148. bytes (REL,CON,XDATA)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+D:   0000FB93  _svc_in                            svc_input
+D:   0000FBB7  _svc_in_dp                         svc_input
+D:   0000FC77  _pd_sink_rx_PARM_2                 pd
+D:   0000FC7B  _pd_sink_tx_done_PARM_2            pd
+D:   0000FC7E  _pd_sink_hpd_PARM_2                pd
+D:   0000FC80  _pd_sink_poll_PARM_2               pd
+D:   0000FCD0  ___divuint_PARM_2                  _divuint
+D:   0000FCD7  ___modulong_PARM_2                 _modulong
+D:   0000FCE0  ___divulong_PARM_2                 _divulong
+D:   0000FCED  ___mulint_PARM_2                   __mulint
+D:   0000FCEF  ___mullong_PARM_2                  __mullong
+D:   0000FCF3  ___moduint_PARM_2                  _moduint
+
+ASxxxx Linker V05.50.4-SDLD                                                          Page 37
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+BANK1                               00018000    00007C71 =       31857. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   0001802F  _osd_setup                         osd
+C:   000180E3  _osd_origin                        osd
+C:   000181A9  _osd_double                        osd
+C:   00018205  _osd_blend                         osd
+C:   0001829C  _osd_engine                        osd
+C:   000182BC  _osd_visible                       osd
+C:   000187F1  _osd_page_open                     osd
+C:   000189F4  _osd_page_step                     osd
+C:   00018B5F  _osd_page_place                    osd
+C:   00018BE2  _osd_page_move                     osd
+C:   00018CE5  _osd_cell_mode                     osd
+C:   00018D02  _osd_orientation                   osd
+C:   00018D80  _osd_font_turn                     osd
+C:   00018DAD  _osd_font_turn_busy                osd
+C:   00018DBA  _osd_sram_read                     osd
+C:   00018E80  _osd_dbg_poke                      osd
+C:   00018FCA  _osd_cells_write                   osd
+C:   000193AC  _osd_page_choice                   osd
+C:   000193EA  _osd_page_value                    osd
+C:   000194F6  _osd_page_bars                     osd
+C:   00019634  _osd_page_digits                   osd
+C:   000199BA  _osd_page_edit_ask                 osd
+C:   00019A5E  _osd_page_edit                     osd
+C:   00019D57  _osd_page_select_prep              osd
+C:   00019E2D  _osd_page_select_lists             osd
+C:   00019F6F  _osd_page_select_put               osd
+C:   0001A04B  _osd_page_select                   osd
+C:   0001A074  _osd_page_selected                 osd
+C:   0001A07B  _osd_page_err                      osd
+C:   0001ACC2  _svc_osd_run                       svc_osd
+C:   0001B156  _svc_osd_at_rest                   svc_osd
+C:   0001B185  _svc_osd_prebuild                  svc_osd
+C:   0001B1D6  _svc_osd_page                      svc_osd
+C:   0001B27D  _svc_osd_value                     svc_osd
+C:   0001B29D  _svc_osd_redraw_value              svc_osd
+C:   0001B2B2  _svc_osd_key                       svc_osd
+C:   0001B3E7  _svc_osd_edit                      svc_osd
+C:   0001B407  _svc_osd_redraw_edit               svc_osd
+C:   0001B41C  _svc_osd_select                    svc_osd
+C:   0001B440  _svc_osd_orient                    svc_osd
+C:   0001B479  _svc_osd_choice                    svc_osd
+C:   0001B4A0  _svc_osd_blend                     svc_osd
+C:   0001B4E3  _svc_osd_sram_read                 svc_osd
+C:   0001B507  _svc_osd_dbg_poke                  svc_osd
+C:   0001B540  _svc_osd_place                     svc_osd
+C:   0001B5D1  _svc_osd_quick                     svc_osd
+C:   0001B62A  _svc_osd_bright                    svc_osd
+C:   0001B666  _svc_osd_card                      svc_osd
+ASxxxx Linker V05.50.4-SDLD                                                          Page 38
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+BANK1                               00018000    00007C71 =       31857. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   0001B67E  _svc_osd_quick_end                 svc_osd
+C:   0001B6A0  _svc_osd_quick_show                svc_osd
+C:   0001B6D4  _sar_adc_start                     sar_adc
+C:   0001B6E0  _sar_adc_read                      sar_adc
+C:   0001B713  _key_scan_begin                    key_scan
+C:   0001B804  _key_scan_step                     key_scan
+C:   0001B8B3  _key_scan_in_window                key_scan
+C:   0001B8D3  _key_event_begin                   key_event
+C:   0001BAF2  _key_event_step                    key_event
+C:   0001BBBD  _key_event_early                   key_event
+C:   0001BBCA  _key_event_drop                    key_event
+C:   0001BBD3  _board_keys                        keys_cfg
+C:   0001BBDC  _board_key_count                   keys_cfg
+C:   0001BBDD  _board_key_wins                    keys_cfg
+C:   0001BBE9  _board_key_win_count               keys_cfg
+C:   0001BBEA  _board_key_hint_list               keys_cfg
+C:   0001BC1D  _board_key_hint_list_short         keys_cfg
+C:   0001BC3D  _board_key_hint_edit               keys_cfg
+C:   0001BC5C  _board_key_hint_edit_short         keys_cfg
+C:   0001BE94  _svc_keys_run                      svc_keys
+C:   0001C68A  _svc_menu_start                    svc_menu
+C:   0001C742  _svc_menu_values                   svc_menu
+C:   0001C7F7  _svc_menu_key                      svc_menu
+C:   0001C82B  _svc_menu_tick                     svc_menu
+C:   0001CC34  _osd_menu_begin                    osd_menu
+C:   0001CD47  _osd_menu_set_quick                osd_menu
+C:   0001CDB1  _osd_menu_set_compact              osd_menu
+C:   0001CDD2  _osd_menu_set_value                osd_menu
+C:   0001CDF0  _osd_menu_value                    osd_menu
+C:   0001CE09  _osd_menu_state                    osd_menu
+C:   0001CE0F  _osd_menu_compact                  osd_menu
+C:   0001CE15  _osd_menu_page                     osd_menu
+C:   0001CE1B  _osd_menu_row                      osd_menu
+C:   0001CE21  _osd_menu_depth                    osd_menu
+C:   0001D506  _osd_menu_step                     osd_menu
+C:   0001D5A9  _osd_menu_change                   osd_menu
+C:   0001D641  _osd_menu_tick                     osd_menu
+C:   0001D772  _board_menu_pages                  menu_cfg
+C:   0001D775  _board_menu_osd_page               menu_cfg
+C:   0001D776  _board_menu_osd_row0               menu_cfg
+C:   0001D777  _board_menu_init                   menu_cfg
+C:   0001D78E  _board_menu_use                    menu_cfg
+C:   0001E5C7  _svc_disp_aspect_set               svc_disp
+C:   0001E607  _svc_disp_aspect                   svc_disp
+C:   0001E61A  _svc_disp_shown                    svc_disp
+C:   0001E62F  _svc_disp_sync_clocks              svc_disp
+C:   0001E646  _svc_disp_refusal                  svc_disp
+C:   0001E64C  _svc_disp_run                      svc_disp
+C:   0001EB2A  _disp_dpll_nf                      disp_plan
+ASxxxx Linker V05.50.4-SDLD                                                          Page 39
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+BANK1                               00018000    00007C71 =       31857. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   0001ED4C  _disp_plan_1to1                    disp_plan
+C:   0001EF43  _disp_plan_scaled                  disp_plan
+C:   0001F2E4  _disp_sync_bob                     disp_plan
+C:   0001F3AD  _disp_scale_bob                    disp_plan
+C:   0001F417  _disp_scale_plan                   disp_plan
+C:   0001F623  _disp_fsync_ok                     disp_plan
+C:   0001F776  _disp_sync_delay                   disp_plan
+C:   0001FA75  _disp_stream                       disp_plan
+ASxxxx Linker V05.50.4-SDLD                                                          Page 40
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+BANK2                               00028000    00006417 =       25623. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   00028000  _osd_tile_stream                   osd_tiles
+C:   0002DD31  _osd_bit_rev                       osd_tiles
+C:   0002DE31  _osd_tile_read                     osd_tile_read
+C:   0002DEC2  _osd_tile_turn                     osd_tile_read
+C:   0002E113  _osd_value_cells                   osd_tile_read
+C:   0002E28A  _dpll_fit_codes                    dpll_fit
+ASxxxx Linker V05.50.4-SDLD                                                          Page 41
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+BANK5                               00058000    000067DB =       26587. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   00058243  _osd_bars_open                     osd_bar
+C:   000583A4  _osd_bar_to                        osd_bar
+C:   0005840B  _osd_bar_caps                      osd_bar
+C:   00058A50  _osd_bars_step                     osd_bar
+C:   00058BA5  _osd_bars_select_prep              osd_bar
+C:   00058C4B  _osd_bars_select_put               osd_bar
+C:   00058CFB  _osd_bars_draw                     osd_bar
+C:   00058E59  _osd_windows_blend                 osd_bar
+C:   00059034  _svc_bl_now                        svc_bl
+C:   00059046  _svc_bl_brightness                 svc_bl
+C:   000591F7  _svc_bl_frame                      svc_bl
+C:   0005931D  _pnl_link_config_d0_step           svc_panel_lt
+C:   0005940A  _pnl_link_caps_step                svc_panel_lt
+C:   000595A5  _pnl_link_train_setup_step         svc_panel_lt
+C:   00059758  _pnl_link_train_cr_step            svc_panel_lt
+C:   00059807  _pnl_link_train_eq_step            svc_panel_lt
+C:   000598AD  _pnl_link_train_end_step           svc_panel_lt
+C:   00059A44  _tmds_rate_100khz                  tmds_rate
+C:   00059ACF  _tmds_rate_khz                     tmds_rate
+C:   00059B5F  _tmds_band                         tmds_rate
+C:   00059BB7  _tmds_window_lo                    tmds_rate
+C:   00059BEA  _tmds_window_hi                    tmds_rate
+C:   00059C0B  _tmds_lane_ok                      tmds_rate
+C:   00059C94  _tmds_vco_next                     tmds_rate
+C:   00059CEE  _tmds_vco_pick                     tmds_rate
+C:   00059EF0  _video_timing_same                 video_timing
+C:   00059F5D  _video_timing_same_field           video_timing
+C:   00059FD8  _video_timing_same_rate            video_timing
+C:   0005A08A  _video_timing_near_rate            video_timing
+C:   0005A150  _video_sync_pulse                  video_timing
+C:   0005A1FA  _video_window_fits                 video_timing
+C:   0005A370  _video_timing_counting             video_timing
+C:   0005A5BA  _video_pop_vote                    video_timing
+C:   0005A6DC  _lq_begin                          link_quality
+C:   0005A70D  _lq_window                         link_quality
+C:   0005A8D0  _lq_action                         link_quality
+C:   0005AA43  _hdmirx_clkdet_window              clkdet
+C:   0005AA77  _hdmirx_clkdet_init                clkdet
+C:   0005AAF7  _hdmirx_clkdet_watch               clkdet
+C:   0005AB5F  _hdmirx_clkdet_count               clkdet
+C:   0005AB87  _hdmirx_clkdet_vco_begin           clkdet
+C:   0005ABB9  _hdmirx_clkdet_vco_count           clkdet
+C:   0005ABDC  _hdmirx_clkdet_vco_end             clkdet
+C:   0005AC0A  _hdmirx_clkdet_vco_restore         clkdet
+C:   0005AD29  _hdcp_rx_load                      hdcp_rx
+C:   0005AD9E  _hdcp_rx_lost                      hdcp_rx
+C:   0005ADE6  _hdcp_rx_aksv                      hdcp_rx
+C:   0005ADF4  _hdcp_rx_poll                      hdcp_rx
+ASxxxx Linker V05.50.4-SDLD                                                          Page 42
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+BANK5                               00058000    000067DB =       26587. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   0005AE60  _svc_hdmi_learn_init               svc_hdmi_learn
+C:   0005AF16  _svc_hdmi_learn_begin              svc_hdmi_learn
+C:   0005B11B  _svc_hdmi_learn_step               svc_hdmi_learn
+C:   0005B1C6  _svc_hdmi_learn_hr2                svc_hdmi_learn
+C:   0005B2D1  _learn_score                       cdr_learn
+C:   0005B8E8  _learn_pick                        cdr_learn
+C:   0005BA79  _learn_cache_clear                 cdr_learn
+C:   0005BB9C  _learn_cache_find                  cdr_learn
+C:   0005BC5C  _learn_cache_put                   cdr_learn
+C:   0005BD3B  _learn_cache_retune                cdr_learn
+C:   0005BDED  _learn_score_bits                  cdr_learn
+C:   0005BE23  _learn_cache_count                 cdr_learn
+C:   0005BF5B  _info_refresh_x100                 info_calc
+C:   0005C154  _info_line_khz_x10                 info_calc
+C:   0005C266  _info_clock_mhz_x10                info_calc
+C:   0005C458  _info_scaler_delay                 info_calc
+C:   0005C501  _info_dash                         info_calc
+C:   0005C54F  _info_digits                       info_calc
+C:   0005C67B  _scaler_display_init               scaler
+C:   0005C6B0  _scaler_background_colour          scaler
+C:   0005C6EE  _scaler_crc_start                  scaler
+C:   0005C734  _scaler_crc_read                   scaler
+C:   0005C7B0  _scaler_running                    scaler
+C:   0005C7C4  _scaler_dvs_clear                  scaler
+C:   0005C7CD  _scaler_dvs_seen                   scaler
+C:   0005C7F1  _scaler_den_stop_wait              scaler
+C:   0005C847  _scaler_blank_enter                scaler
+C:   0005C8B4  _scaler_blank_show                 scaler
+C:   0005C8D1  _scaler_blank_leave                scaler
+C:   0005C8D6  _scaler_capture_window             scaler
+C:   0005D071  _scaler_scaling                    scaler
+C:   0005D283  _scaler_sync_delay                 scaler
+C:   0005D3D2  _scaler_field                      scaler
+C:   0005D4D1  _scaler_display_timing             scaler
+C:   0005D79E  _scaler_free_run_total             scaler
+C:   0005D7BB  _scaler_frame_sync                 scaler
+C:   0005D7E2  _scaler_background                 scaler
+C:   0005D805  _scaler_double_buffer              scaler
+C:   0005D821  _scaler_faults_clear               scaler
+C:   0005D87B  _scaler_faults                     scaler
+C:   0005D88F  _scaler_watchdog_disarm            scaler
+C:   0005D89F  _scaler_watchdog_arm               scaler
+C:   0005D8D8  _scaler_watchdog_tripped           scaler
+C:   0005D963  _svc_disp_range_set                svc_disp_pic
+C:   0005D98C  _svc_disp_values                   svc_disp_pic
+C:   0005DAE0  _svc_disp_pic_show                 svc_disp_pic
+C:   0005DB03  _svc_disp_pic_sync                 svc_disp_pic
+C:   0005DB1B  _svc_disp_dither_set               svc_disp_pic
+C:   0005DBB4  _colour_csc_prepare                csc
+ASxxxx Linker V05.50.4-SDLD                                                          Page 43
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+BANK5                               00058000    000067DB =       26587. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   0005DC02  _colour_csc_first                  csc
+C:   0005DC26  _colour_csc_set                    csc
+C:   0005DCAF  _colour_sharp                      sharp
+C:   0005DCF3  _colour_contrast                   contrast
+C:   0005DDC7  _colour_dither                     dither
+C:   0005DE60  _dither_dither                     dither_tables
+C:   0005DEF0  _dither_seq                        dither_tables
+C:   0005DF20  _dither_temporal                   dither_tables
+C:   0005DF8E  _dpll_power                        dpll_nf
+C:   0005E0E6  _dpll_set_khz_step                 dpll_nf
+C:   0005E22C  _dpll_trim                         dpll_nf
+C:   0005E291  _dpll_sleep                        dpll_nf
+C:   0005E2A6  _dpll_wake                         dpll_nf
+C:   0005E2D0  _dpll_code                         dpll_nf
+C:   0005E2E7  _dpll_is_on                        dpll_nf
+C:   0005E2FA  _svc_disp_sleep                    svc_disp_sleep
+C:   0005E338  _svc_disp_wake                     svc_disp_sleep
+C:   0005E369  _dp_sink_begin                     dp_sink
+C:   0005E409  _dp_sink_link                      dp_sink
+C:   0005E468  _dp_sink_lanes                     dp_sink
+C:   0005E472  _dp_sink_rate                      dp_sink
+C:   0005E47C  _dp_sink_pattern                   dp_sink
+C:   0005E4EC  _dp_sink_drive                     dp_sink
+C:   0005E5D9  _dp_sink_cr                        dp_sink
+C:   0005E650  _dp_sink_update                    dp_sink
+C:   0005E7C7  _dp_sink_phase                     dp_sink
+C:   0005E7D1  _dp_sink_trained                   dp_sink
+
+ASxxxx Linker V05.50.4-SDLD                                                          Page 44
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+BANK3                               00038000    00007DEE =       32238. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   00038000  _osd_tile_pool                     osd_pool
+C:   0003FD5D  _osd_pool_read                     osd_pool_read
+
+ASxxxx Linker V05.50.4-SDLD                                                          Page 45
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+BANK4                               00048000    00007D83 =       32131. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   00048000  _osd_tile_pool4                    osd_pool4
+C:   0004AD23  _osd_pool4_read                    osd_pool4_read
+C:   0004B247  _disp_tune_steps                   disp_tune
+C:   0004B840  _svc_panel_facts                   svc_panel_facts
+C:   0004B879  _long_div                          long_div
+C:   0004BA4B  _long_div_far                      long_div
+C:   0004FB2E  _mode_policy_start                 mode_policy
+C:   0004FC6A  _mode_policy_step                  mode_policy
+C:   0004FCC1  _mode_policy_decide                mode_policy
+C:   0004FD42  _dp_lane_errors                    dp_lane_dbg
+
+ASxxxx Linker V05.50.4-SDLD                                                          Page 46
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+BANK7                               00078000    000038D4 =       14548. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   00078000  _osd_tile_pool7                    osd_pool7
+C:   0007B843  _osd_pool7_read                    osd_pool7_read
+
+ASxxxx Linker V05.50.4-SDLD                                                          Page 47
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+BANK6                               00068000    00007DD6 =       32214. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   000689C3  _svc_osd_live_row                  svc_osd_live
+C:   00068B1F  _svc_osd_live_reset                svc_osd_live
+C:   00068B37  _svc_osd_live_begin                svc_osd_live
+C:   00068B66  _svc_osd_live_part                 svc_osd_live
+C:   00068D12  _pnl_psave_run                     svc_panel_psave
+C:   00068D39  _pnl_psave_held                    svc_panel_psave
+C:   00068D57  _panel_facts_clear                 panel_facts
+C:   00068F8D  _panel_facts_edid                  panel_facts
+C:   000690DE  _panel_facts_dpcd                  panel_facts
+C:   00069163  _panel_facts_link                  panel_facts
+C:   000691CA  _panel_facts_rate_x100             panel_facts
+C:   00069204  _panel_facts_edp_x10               panel_facts
+C:   00069242  _panel_facts_check                 panel_facts
+C:   000692C3  _dbgslave_to_ci                    dbgslave_ci
+C:   00069308  _dbgslave_to_dbg                   dbgslave_ci
+C:   00069326  _dbgslave_edid_read                dbgslave_ci
+C:   0006934E  _dbgslave_ci_poll                  dbgslave_ci
+C:   00069445  _dbgslave_ci_reply                 dbgslave_ci
+C:   00069792  _bl_duty_level                     bl_duty
+C:   000698D7  _slog_crc16                        settings_log
+C:   0006995C  _slog_newer                        settings_log
+C:   00069A3A  _slog_slot_kind                    settings_log
+C:   00069B2B  _slog_scan_begin                   settings_log
+C:   00069BC1  _slog_scan_slot                    settings_log
+C:   00069DB8  _slog_plan                         settings_log
+C:   0006A001  _slog_record                       settings_log
+C:   0006A0BE  _slog_header                       settings_log
+C:   0006A14F  _slog_piece                        settings_log
+C:   0006A1C9  _sv_min                            settings_values
+C:   0006A1E1  _sv_max                            settings_values
+C:   0006A1F9  _sv_default                        settings_values
+C:   0006A211  _sv_saved                          settings_values
+C:   0006A229  _sv_colour_preset_code             settings_values
+C:   0006A22E  _sv_vcp                            settings_values
+C:   0006A27B  _mccs_parse                        mccs
+C:   0006A4AC  _mccs_clamp                        mccs
+C:   0006A52A  _mccs_reply_vcp                    mccs
+C:   0006A5F5  _mccs_reply_caps                   mccs
+C:   0006A742  _mccs_reply_timing                 mccs
+C:   0006A7C7  _mccs_reply_null                   mccs
+C:   0006A7F6  _mccs_vfreq                        mccs
+C:   0006B5C3  _svc_set_run                       svc_set
+C:   0006B66F  _svc_set_reset                     svc_set
+C:   0006B717  _svc_set_get                       svc_set
+C:   0006B93D  _svc_set_put                       svc_set
+C:   0006BB78  _svc_set_cut_poll                  svc_set
+C:   0006C238  _svc_ddcci_run                     svc_ddcci
+C:   0006C378  _flash_read                        flash
+ASxxxx Linker V05.50.4-SDLD                                                          Page 48
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+BANK6                               00068000    00007DD6 =       32214. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   0006C41F  _flash_verify                      flash
+C:   0006C4D5  _flash_open                        flash
+C:   0006C52A  _flash_close                       flash
+C:   0006C55A  _flash_busy                        flash
+C:   0006C57F  _flash_status                      flash
+C:   0006C598  _flash_program                     flash
+C:   0006C6BC  _flash_erase                       flash
+C:   0006C9A3  _in_dp_power_up                    in_dp
+C:   0006C9C1  _in_dp_answer                      in_dp
+C:   0006C9CA  _in_dp_path_release                in_dp
+C:   0006C9D3  _in_dp_path_hold                   in_dp
+C:   0006C9E5  _in_dp_path_look                   in_dp
+C:   0006C9EE  _in_dp_path_idle                   in_dp
+C:   0006C9F7  _in_dp_awake                       in_dp
+C:   0006CA17  _in_dp_lock_step                   in_dp
+C:   0006CA23  _in_dp_status                      in_dp
+C:   0006CA5D  _in_dp_info                        in_dp
+C:   0006CB0F  _in_dp_error                       in_dp
+C:   0006CB2A  _in_dp_meas_src                    in_dp
+C:   0006CB2E  _in_dp_gen                         in_dp
+C:   0006CB7B  _in_dp_policy_in                   in_dp
+C:   0006CC98  _in_dp_timing                      in_dp
+C:   0006D0CC  _dp_msa_pixel_khz                  dp_msa
+C:   0006D127  _dp_msa_depth                      dp_msa
+C:   0006D149  _dp_msa_comp                       dp_msa
+C:   0006D16B  _dp_msa_bpp                        dp_msa
+C:   0006D3D4  _dp_msa_check                      dp_msa
+C:   0006D6A4  _dp_msa_refusal                    dp_msa
+C:   0006DA78  _svc_dp_rx_up                      svc_dp
+C:   0006DA81  _svc_dp_idle                       svc_dp
+C:   0006DA8B  _svc_dp_pass                       svc_dp
+C:   0006DD14  _svc_input_hdmi                    svc_input
+C:   0006DDF9  _svc_input_hdmi_idle               svc_input
+C:   0006DE25  _svc_input_dp                      svc_input
+C:   0006DE8D  _svc_input_glitch_old              svc_input
+C:   0006DEB5  _svc_input_select                  svc_input
+C:   0006DECD  _svc_input_asked                   svc_input
+C:   0006DEE9  _svc_input_pass                    svc_input
+C:   0006DFD2  _svc_input_dp_plug                 svc_input
+C:   0006DFE2  _svc_input_dp_retrain              svc_input
+C:   0006DFF1  _svc_input_named                   svc_input
+C:   0006E029  _svc_input_armed                   svc_input
+C:   0006E04F  _svc_input_nosig                   svc_input
+C:   0006E0DF  _svc_input_nopic                   svc_input
+C:   0006E15A  _svc_input_hdmi_counts             svc_input
+C:   0006E162  _svc_input_hdmi_path               svc_input
+C:   0006E1CB  _svc_input_hdmi_park               svc_input
+C:   0006E2C0  _pd_sink_init                      pd
+C:   0006E381  _pd_sink_attach                    pd
+ASxxxx Linker V05.50.4-SDLD                                                          Page 49
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+BANK6                               00068000    00007DD6 =       32214. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   0006E3B3  _pd_sink_detach                    pd
+C:   0006E3C1  _pd_sink_hard_reset_rx             pd
+C:   0006E3CB  _pd_sink_vbus_back                 pd
+C:   0006EC10  _pd_sink_rx                        pd
+C:   0006EE12  _pd_sink_tx_done                   pd
+C:   0006EEC0  _pd_sink_hpd                       pd
+C:   0006EEE7  _pd_sink_poll                      pd
+C:   0006F09B  _pd_sink_out                       pd
+C:   0006F09F  _pd_sink_state                     pd
+C:   0006F0A6  _pd_sink_dp                        pd
+C:   0006F0E3  _pd_sink_rev                       pd
+C:   0006F0EA  _pd_sink_hpd_told                  pd
+C:   0006F112  _board_pd_cfg                      pd_cfg
+C:   0006F2C9  _typec_trim                        typec_trim
+C:   0006F543  _typec_pd_rx                       typec_pd
+C:   0006F5A0  _typec_pd_rx_hard_reset            typec_pd
+C:   0006F5CA  _typec_pd_ids_reset                typec_pd
+C:   0006F6AA  _typec_pd_tx                       typec_pd
+C:   0006F74B  _typec_pd_tx_hard_reset            typec_pd
+C:   0006F754  _typec_pd_tx_result                typec_pd
+C:   0006F83F  _typec_setup                       typec
+C:   0006F867  _typec_state                       typec
+C:   0006FD61  _typec_pass                        typec
+ASxxxx Linker V05.50.4-SDLD                                                          Page 50
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+HICODE                              00008000    00007D89 =       32137. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   0000806D  _seq_run                           seq
+C:   00008381  _seq_aux_phy                       seq_tables
+C:   000083AC  _seq_aux_hpd                       seq_tables
+C:   000083D0  _seq_hpd_on                        seq_tables
+C:   000083DF  _seq_aux_end                       seq_tables
+C:   000083E9  _seq_video_msa                     seq_tables
+C:   00008402  _seq_video_pixgen                  seq_tables
+C:   0000841B  _seq_tx_off                        seq_tables
+C:   00008435  _seq_tx_safe_off                   seq_tables
+C:   0000844E  _seq_tx_cmu_cfg                    seq_tables
+C:   0000848B  _seq_tx_phy_on                     seq_tables
+C:   000084DB  _seq_lt_bist                       seq_tables
+C:   000084FA  _seq_rx_phy_init                   seq_tables
+C:   00008581  _seq_rx_lock_begin                 seq_tables
+C:   000085AD  _seq_rx_cmu                        seq_tables
+C:   000085D2  _seq_rx_cdr                        seq_tables
+C:   00008603  _seq_rx_eq                         seq_tables
+C:   00008664  _seq_rx_fld                        seq_tables
+C:   00008695  _seq_rx_cmu_on                     seq_tables
+C:   0000869A  _seq_rx_adapt                      seq_tables
+C:   000086A3  _seq_rx_lock_end                   seq_tables
+C:   000086C0  _seq_rx_eq_reload                  seq_tables
+C:   000086FD  _seq_rx_adapt_window               seq_tables
+C:   00008702  _seq_rx_eq_frozen                  seq_tables
+C:   00008707  _seq_rx_cdr_rst                    seq_tables
+C:   0000870C  _seq_rx_kofs                       seq_tables
+C:   00008715  _seq_rx_dfe_load                   seq_tables
+C:   0000872E  _seq_rx_cdr_rel                    seq_tables
+C:   00008733  _seq_rx_hdmi14                     seq_tables
+C:   0000875A  _seq_rx_irq_off                    seq_tables
+C:   00008781  _seq_rx_porch                      seq_tables
+C:   0000879E  _seq_meas_front                    seq_tables
+C:   000087C3  _seq_meas_stop                     seq_tables
+C:   000087CE  _seq_meas_go                       seq_tables
+C:   000087D4  _seq_meas_win_h                    seq_tables
+C:   000087E9  _seq_meas_win_v                    seq_tables
+C:   000087FB  _seq_rx_irq_route                  seq_tables
+C:   00008806  _seq_meas_irq                      seq_tables
+C:   00008810  _seq_meas_watch_off                seq_tables
+C:   00008816  _seq_meas_watch_delta              seq_tables
+C:   0000881B  _seq_meas_watch_go                 seq_tables
+C:   000089C2  _chip_pwr_up_step                  chip
+C:   00008A19  _chip_pwr_error                    chip
+C:   00008A20  _chip_pwr_is_up                    chip
+C:   00008A35  _chip_hdmi_irq_route               chip
+C:   00008ABD  _chip_hdmi_irq_watch               chip
+C:   00008B5A  _hdmirx_phy_init                   phy_rl6492
+C:   00008B77  _hdmirx_phy_term                   phy_rl6492
+ASxxxx Linker V05.50.4-SDLD                                                          Page 51
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+HICODE                              00008000    00007D89 =       32137. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   00008B99  _hdmirx_phy_lock_begin             phy_rl6492
+C:   00008D3D  _hdmirx_phy_on_analog              phy_rl6492
+C:   00008D40  _hdmirx_phy_cdr_path               phy_rl6492
+C:   000092FA  _hdmirx_phy_lock_step              phy_rl6492
+C:   000093F6  _hdmirx_phy_readapt_step           phy_rl6492
+C:   0000951E  _hdmirx_phy_retrig_begin           phy_rl6492
+C:   0000957D  _hdmirx_phy_retrig_cell            phy_rl6492
+C:   0000968A  _hdmirx_phy_retrig_step            phy_rl6492
+C:   00009714  _hdmirx_phy_error                  phy_rl6492
+C:   0000971B  _hdmirx_phy_errors_on              phy_rl6492
+C:   0000973D  _hdmirx_phy_errors                 phy_rl6492
+C:   000097E7  _hdmirx_port_rd                    mac
+C:   000097F7  _hdmirx_port_wr                    mac
+C:   0000980B  _hdmirx_port_upd                   mac
+C:   0000996E  _hdmirx_mac_init                   mac
+C:   00009A0E  _hdmirx_mac_input_restart          mac
+C:   00009A3C  _hdmirx_mac_lane_count             mac
+C:   00009AF3  _hdmirx_mac_detect_restart         mac
+C:   00009B3F  _hdmirx_mac_irq_ack                mac
+C:   00009B51  _hdmirx_mac_signal                 mac
+C:   00009B82  _hdmirx_mac_hdmi_flag              mac
+C:   00009B91  _hdmirx_mac_sync_seen              mac
+C:   00009B9C  _hdmirx_mac_field_clear            mac
+C:   00009BAD  _hdmirx_mac_field_toggled          mac
+C:   00009BC5  _hdmirx_mac_avi                    mac
+C:   00009C15  _hdmirx_mac_colour_depth           mac
+C:   00009C45  _hdmirx_mac_video_out              mac
+C:   00009CA8  _hdmirx_mac_de_only                mac
+C:   00009CBB  _hdmirx_mac_ced_start              mac
+C:   00009CE9  _hdmirx_mac_ced_rearm              mac
+C:   00009CEF  _hdmirx_mac_ced_stop               mac
+C:   00009CF5  _hdmirx_mac_ced_flags              mac
+C:   00009D2C  _hdmirx_mac_bed_start              mac
+C:   00009D3D  _hdmirx_mac_bed_errors             mac
+C:   00009D76  _hdmirx_mac_clock_present          mac
+C:   00009D86  _hdmirx_mac_sync_invert            mac
+C:   00009DC2  _hdmirx_mac_sync_signs             mac
+C:   00009DF4  _hdmirx_mac_packet_watch           mac
+C:   00009ED4  _measure_start                     measure
+C:   00009F4B  _measure_poll                      measure
+C:   00009FCF  _measure_read                      measure
+C:   0000A2DE  _measure_active_start              measure
+C:   0000A330  _measure_active_read               measure
+C:   0000A549  _measure_watch_start               measure
+C:   0000A5AB  _measure_watch_poll                measure
+C:   0000A617  _measure_range_flags               measure
+C:   0000A65C  _measure_field_clear               measure
+C:   0000A663  _measure_field_toggled             measure
+C:   0000A6C0  _measure_region_start              measure
+ASxxxx Linker V05.50.4-SDLD                                                          Page 52
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+HICODE                              00008000    00007D89 =       32137. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   0000A6D1  _measure_region_read               measure
+C:   0000A790  _rxphy_bands                       rxphy_bands
+C:   0000A7C8  _rxphy_row_check                   rxphy_bands
+C:   0000A822  _rxphy_analog                      rxphy_bands
+C:   0000BF42  _svc_hdmi_run                      svc_hdmi
+C:   0000BFAF  _svc_hdmi_glitch_watch             svc_hdmi_glitch
+C:   0000C00F  _svc_hdmi_glitch_shown             svc_hdmi_glitch
+C:   0000C02F  _svc_hdmi_glitch_unmute            svc_hdmi_glitch
+C:   0000C199  _svc_hdmi_glitch_packets           svc_hdmi_glitch
+C:   0000C1B6  _svc_hdmi_glitch_is_shown          svc_hdmi_glitch
+C:   0000C1BD  _svc_hdmi_glitch_look              svc_hdmi_glitch
+C:   0000C315  _svc_hdmi_glitch_faults            svc_hdmi_glitch
+C:   0000C38A  _svc_hdmi_glitch_enter             svc_hdmi_glitch
+C:   0000C4BF  _svc_hdmi_glitch_step              svc_hdmi_glitch
+C:   0000C56D  _svc_hdmi_lq_start                 svc_hdmi_lq
+C:   0000C5F1  _svc_hdmi_lq_level1_end            svc_hdmi_lq
+C:   0000C600  _svc_hdmi_lq_stop                  svc_hdmi_lq
+C:   0000C61C  _svc_hdmi_lq_hold                  svc_hdmi_lq
+C:   0000C712  _svc_hdmi_lq_learn_poll            svc_hdmi_lq
+C:   0000C76D  _svc_hdmi_lq_learn_drop            svc_hdmi_lq
+C:   0000C776  _svc_hdmi_lq_learn_counts          svc_hdmi_lq
+C:   0000C7D0  _svc_hdmi_lq_retune                svc_hdmi_lq
+C:   0000C982  _svc_hdmi_lq_level1                svc_hdmi_lq
+C:   0000C991  _svc_hdmi_lq_feed                  svc_hdmi_lq
+C:   0000CA86  _svc_hdmi_pwr_left                 svc_hdmi_pwr
+C:   0000CB14  _svc_hdmi_pwr_look                 svc_hdmi_pwr
+C:   0000CB86  _svc_hdmi_pwr_step                 svc_hdmi_pwr
+C:   0000CC42  _svc_hdmi_pwr_wake                 svc_hdmi_pwr
+C:   0000CC4D  _svc_hdmi_pwr_key                  svc_hdmi_pwr
+C:   0000CCA4  _disp_boot_clock                   svc_disp_boot
+C:   0000CCE9  _svc_disp_running                  svc_disp_boot
+C:   0000CD15  _svc_disp_dvs_clear                svc_disp_boot
+C:   0000CD1E  _svc_disp_dvs_seen                 svc_disp_boot
+C:   0000CD27  _svc_disp_crc_read                 svc_disp_boot
+C:   0000CD4E  _svc_disp_background               svc_disp_boot
+C:   0000CD75  _svc_disp_error                    svc_disp_boot
+C:   0000CD7C  _edptx_set_stream                  edp_stream
+C:   0000CE68  _pnl_disp_stream                   svc_panel_stream
+C:   0000CE92  _pnl_bl_hold                       svc_panel_stream
+C:   0000CEE8  _pnl_stream_replay                 svc_panel_stream
+C:   0000CEF4  _pnl_disp_show                     svc_panel_stream
+C:   0000CF10  _panel_dclk_khz                    panel
+C:   0000CFDE  _hr_init                           svc_hdmi_hr
+C:   0000D058  _hr2_put8                          svc_hdmi_hr
+C:   0000D06C  _hr2_inc16                         svc_hdmi_hr
+C:   0000D0CB  _hr2_flags                         svc_hdmi_hr
+C:   0000D0E9  _hr2_clear_trial                   svc_hdmi_hr
+C:   0000D100  _hr2_bad                           svc_hdmi_hr
+C:   0000D1D0  _hr2_glitch                        svc_hdmi_hr
+ASxxxx Linker V05.50.4-SDLD                                                          Page 53
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+HICODE                              00008000    00007D89 =       32137. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   0000D1FC  _hr2_glitch_tick                   svc_hdmi_hr
+C:   0000D222  _hr2_black                         svc_hdmi_hr
+C:   0000D2CE  _hr_state                          svc_hdmi_hr
+C:   0000D2E2  _hr_flags                          svc_hdmi_hr
+C:   0000D300  _hr_put8                           svc_hdmi_hr
+C:   0000D314  _hr_put16                          svc_hdmi_hr
+C:   0000D339  _hr_det_state                      svc_hdmi_hr
+C:   0000D3B7  _hr_inc8                           svc_hdmi_hr
+C:   0000D3DA  _hr_inc16                          svc_hdmi_hr
+C:   0000D3EB  _hr_time                           svc_hdmi_hr
+C:   0000D41E  _hr_count                          svc_hdmi_hr
+C:   0000D4B0  _hr_avi                            svc_hdmi_hr
+C:   0000D50E  _hr_timing                         svc_hdmi_hr
+C:   0000D74D  _hr2_learn                         svc_hdmi_hr
+C:   0000D7AA  _disp_hr_state                     svc_disp_dbg
+C:   0000D7CC  _disp_hr_plan                      svc_disp_dbg
+C:   0000DA03  _disp_hr_scale                     svc_disp_dbg
+C:   0000DA90  _disp_hr_policy                    svc_disp_dbg
+C:   0000DBD8  _disp_hr_dpll                      svc_disp_dbg
+C:   0000DC2E  _disp_hr_fine                      svc_disp_dbg
+C:   0000DC5E  _disp_hr_faults                    svc_disp_dbg
+C:   0000DC91  _disp_hr_inc                       svc_disp_dbg
+C:   0000DCA0  _disp_hr_time                      svc_disp_dbg
+C:   0000DCC6  _disp_hr_black                     svc_disp_dbg
+C:   0000DD27  _disp_hr_crc_copy                  svc_disp_dbg
+C:   0000DD6E  _k_now_ms                          now_ms_dbg
+C:   0000DDBA  _board_hdmi_hpd                    hdmi
+C:   0000DDD0  _seq_dp_aux_setup                  seq_tables_dp
+C:   0000DE49  _seq_dp_aux_on                     seq_tables_dp
+C:   0000DE76  _seq_dp_lane_init                  seq_tables_dp
+C:   0000DF33  _seq_dp_lane_cr_on                 seq_tables_dp
+C:   0000DF40  _seq_dp_lane_cr_hold               seq_tables_dp
+C:   0000DF51  _seq_dp_lane_base                  seq_tables_dp
+C:   0000DFF2  _seq_dp_lane_rate_rbr              seq_tables_dp
+C:   0000E073  _seq_dp_lane_rate_hbr              seq_tables_dp
+C:   0000E0F4  _seq_dp_lane_rate_hbr2             seq_tables_dp
+C:   0000E175  _seq_dp_lane_offset                seq_tables_dp
+C:   0000E17E  _seq_dp_lane_cr_search             seq_tables_dp
+C:   0000E19F  _seq_dp_lane_adapt_off             seq_tables_dp
+C:   0000E1B0  _seq_dp_lane_close                 seq_tables_dp
+C:   0000E1BD  _seq_dp_lane_pump                  seq_tables_dp
+C:   0000E1D2  _seq_dp_lane_cr_end_rbr            seq_tables_dp
+C:   0000E1E1  _seq_dp_lane_cr_end_hbr            seq_tables_dp
+C:   0000E1F0  _seq_dp_lane_cr_end_hbr2           seq_tables_dp
+C:   0000E1FF  _seq_dp_lane_eq_hold               seq_tables_dp
+C:   0000E208  _seq_dp_lane_eq_search             seq_tables_dp
+C:   0000E22D  _seq_dp_lane_eq_search_hbr2        seq_tables_dp
+C:   0000E252  _seq_dp_lane_eq_end                seq_tables_dp
+C:   0000E271  _seq_typec_setup                   seq_tables_dp
+ASxxxx Linker V05.50.4-SDLD                                                          Page 54
+Hexadecimal [32-Bits]                                                         
+
+Area                                    Addr        Size        Decimal Bytes (Attributes)
+--------------------------------        ----        ----        ------- ----- ------------
+HICODE                              00008000    00007D89 =       32137. bytes (REL,CON,CODE)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+C:   0000E40E  _seq_typec_attach                  seq_tables_dp
+C:   0000E43D  _seq_typec_detach                  seq_tables_dp
+C:   0000E463  _board_dpcd_caps                   dpcd_caps
+C:   0000E52B  _chip_dp_pwr_up                    chip_dp
+C:   0000E572  _chip_dp_rx_ready                  chip_dp
+C:   0000E57D  _chip_typec_setup                  chip_dp
+C:   0000E59D  _chip_typec_attach                 chip_dp
+C:   0000E5F3  _chip_dp_lanes                     chip_dp
+C:   0000E6CF  _chip_typec_detach                 chip_dp
+C:   0000E9A7  _dprx_aux_init                     dp_rx
+C:   0000E9F2  _dprx_aux_on                       dp_rx
+C:   0000F2A9  _dprx_mode                         dp_rx
+C:   0000F30C  _dprx_poll                         dp_rx
+C:   0000F37F  _dprx_path_hdmi                    dp_rx
+C:   0000F397  _dprx_path_hold                    dp_rx
+C:   0000F3CC  _dprx_path_look                    dp_rx
+C:   0000F3FA  _dprx_path_idle                    dp_rx
+C:   0000F431  _dprx_trained                      dp_rx
+C:   0000F873  _dp_lane_cr                        dp_lane
+C:   0000FAB2  _dp_lane_eq                        dp_lane
+C:   0000FC28  _dp_lane_end                       dp_lane
+C:   0000FC49  _dp_lane_cr_ok                     dp_lane
+C:   0000FCC2  _dp_lane_eq_ok                     dp_lane
+C:   0000FCC8  _dp_lane_swap_try                  dp_lane
+C:   0000FD3A  _dp_lane_aligned                   dp_lane
+
+ASxxxx Linker V05.50.4-SDLD                                                          Page 55
+Hexadecimal [32-Bits]                                                         
+
+Files Linked                              [ module(s) ]
+
+build/pcb800869-debug-dp/obj/kernel_vectors.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_vec_timer1.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_isr_timer1.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_vec_core_off.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_crt0.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/hal_spin.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_tick.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_xcopy.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_bootmark.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_bankcall.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_init.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_sched.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_bootrec.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_wdt.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_xram_abs.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_isr_timer2.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_isr_exint0.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_isr_exint1.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_isr_int2_wdt.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/hal_reg.rel  [  ]
+build/pcb800869-debug-dp/obj/board_pcb800869_gpio.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/hal_clk.rel  [  ]
+build/pcb800869-debug-dp/obj/hal_delay.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/hal_clk_pll.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/hal_led_pwm.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/hal_led_soft.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/hal_bl_pwm.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_bl_pwm_run.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_dbg.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_panel_dbg.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_dbgslave_dbgslave_dbg.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_wdt_dbg.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_rate_window.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_ddc_ddc.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_dbgslave_dbgslave.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_pwr_pwr_group.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_osd_osd.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/variant_dp_ip_osd_osd_tiles.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_osd_osd_tile_read.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_osd_osd_bar.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/variant_dp_ip_osd_osd_pool.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_osd_osd_pool_read.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/variant_dp_ip_osd_osd_pool4.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_osd_osd_pool4_read.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/variant_dp_ip_osd_osd_pool7.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_osd_osd_pool7_read.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_osd.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_osd_live.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_sar_adc_sar_adc.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_key_scan.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_key_event.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/board_pcb800869_keys_cfg.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_keys.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_menu.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_osd_menu.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/variant_dp_board_pcb800869_menu_cfg.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_bl.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_edp_edp_clk.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_edp_edp_phy.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_edp_edp_lt.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_edp_edp_video.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_edp_aux.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_bootrec_calc.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_dp_link.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_work_arena.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_boot.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_led.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_clk.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_status.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_panel.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_panel_lt.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_panel_power.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_panel_jobs.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_panel_psave.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/board_pcb800869_edid_bytes.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/panel_lp097qx1.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_seq.rel  [  ]
+build/pcb800869-debug-dp/obj/chip_rl6492_seq_tables.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_tmds_rate.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_disp_tune.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_video_timing.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_link_quality.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/chip_rl6492_chip.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_hdmi_rx_clkdet.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_hdmi_rx_phy_rl6492.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_hdmi_rx_mac.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_hdcp_hdcp_rx.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_measure_measure.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/chip_rl6492_rxphy_bands.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/chip_rl6492_scaler_coef.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_hdmi.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_hdmi_glitch.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_hdmi_lq.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_hdmi_learn.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_cdr_learn.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_hdmi_pwr.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_disp.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_disp_boot.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_disp_plan.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_info_calc.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_panel_facts.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_panel_facts.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_long_div.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_mode_policy.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_edp_edp_stream.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_panel_stream.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_scaler_scaler.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_disp_pic.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_colour_csc.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_colour_sharp.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_colour_contrast.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_colour_srgb.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_colour_srgb_matrix.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_colour_colour_srgb.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_colour_dither.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_colour_dither_tables.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_dpll_dpll_nf.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_dpll_dpll_fit.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/panel_panel.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_hdmi_hr.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_disp_sleep.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_disp_dbg.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/kernel_now_ms_dbg.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/board_pcb800869_hdmi.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_dbgslave_dbgslave_ci.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_bl_duty.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_settings_log.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_settings_values.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_mccs.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_set.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_ddcci.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_flash_flash.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/chip_rl6492_seq_tables_dp.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/board_pcb800869_dpcd_caps.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/chip_rl6492_chip_dp.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_dp_rx_dp_rx.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_dp_rx_dp_lane.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_dp_rx_dp_lane_dbg.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_dp_rx_in_dp.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_dp_sink.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_dp_msa.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_dp.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/svc_svc_input.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/lib_pd.rel   [  ]
+build/pcb800869-debug-dp/obj/board_pcb800869_pd_cfg.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_typec_typec_trim.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_typec_typec_pd.rel
+                                          [  ]
+build/pcb800869-debug-dp/obj/ip_typec_typec.rel
+                                          [  ]
+
+
+Libraries Linked                          [ object file ]
+
+/opt/sdcc/snap17339/sdcc/bin/../share/sdcc/lib/mcs51-large/libsdcc.lib
+                                          [ _divuint.rel ]
+/opt/sdcc/snap17339/sdcc/bin/../share/sdcc/lib/mcs51-large/libsdcc.lib
+                                          [ _modulong.rel ]
+/opt/sdcc/snap17339/sdcc/bin/../share/sdcc/lib/mcs51-large/libsdcc.lib
+                                          [ _divulong.rel ]
+/opt/sdcc/snap17339/sdcc/bin/../share/sdcc/lib/mcs51-large/libsdcc.lib
+                                          [ _mulint.rel ]
+/opt/sdcc/snap17339/sdcc/bin/../share/sdcc/lib/mcs51-large/libsdcc.lib
+                                          [ _mullong.rel ]
+/opt/sdcc/snap17339/sdcc/bin/../share/sdcc/lib/mcs51-large/libsdcc.lib
+                                          [ _moduint.rel ]
+
+ASxxxx Linker V05.50.4-SDLD                                                          Page 56
+Hexadecimal [32-Bits]                                                         
+
+User Area Base Address Definitions
+
+HOME = 0x0080
+XSEG = 0xe800
+PSEG = 0xe800
+ISEG = 0x00e8
+BSEG = 0x0000
+HICODE=0x8000
+BANK1=0x18000
+BANK2=0x28000
+BANK3=0x38000
+BANK4=0x48000
+BANK5=0x58000
+BANK6=0x68000
+BANK7=0x78000
+
+

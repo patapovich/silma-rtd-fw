@@ -1,0 +1,17 @@
+INFO B1 MARKER    bank 0 0x7000 = 55 AA
+INFO B2 UNMARKED  stage image = bank 0 with FF FF at 0x7000
+INFO B3 1MB       1 MB image starts with bank 0 (marker 0x7000 = 55 AA)
+INFO B9 BANK1    common 0x0000-0x6FFF equal to bank 0, sha256 e223d7898bacd92aedf2790d8413669949dbb30a55034f0ae358585212ac7ff8
+INFO B9 BANK2    common 0x0000-0x6FFF equal to bank 0, sha256 05caea145270875bcf9ad28e8ce9b041cbf81edf1e1bc3e796e873755aa9002f
+INFO B9 BANK3    common 0x0000-0x6FFF equal to bank 0, sha256 08ab01eff0d7a7245982cf736949d2011de69f8a2f54b8f44b07e6d5e60e0818
+INFO B9 BANK4    common 0x0000-0x6FFF equal to bank 0, sha256 3848657c6ea7a6c3772a51272055afc86e01479fc0f9ebd2a6270e59f9ca2e7a
+INFO B9 BANK5    common 0x0000-0x6FFF equal to bank 0, sha256 a70c255fa30e26c9d56dca3616e2312b316d126ae96ee07dcae17e082f032c8a
+INFO B9 BANK6    common 0x0000-0x6FFF equal to bank 0, sha256 3ed8f23c161538a4b0234728b485cc220eeb1d7a849ce40be0769725b33adf11
+INFO B9 BANK7    common 0x0000-0x6FFF equal to bank 0, sha256 391eb3c14c1c1ea58daee27e65f93c20e642b9227d62fc170c6eb1c2de6182f0
+INFO B4 SECTORS   127 sectors (16 bank-0), marker sector 0x07000 sha256 b3af8cbcf7f28f800d7569b1ccefd4de6cb3bb275bfc0dc554d4e8dd5c0e0b80
+INFO B5 MANIFEST  marker 55AA at 0x7000 written by the packer
+INFO B6 PLAN      three stages, the marker sector last
+INFO B7 RESERVE   _silma_boot_marker at 0x7000
+INFO B10 PROTECT  127 sectors off 0x5F000 hdcp_key, 0xBB000 settings, 0xBC000 settings
+INFO B8 SECTOR    sector 0x07000 holds only the marker (0xFF elsewhere)
+# gate_bootmark: silma-pcb800869-debug-dp, marker 55 AA at 0x7000, 0 failures
