@@ -1,0 +1,1 @@
+# gate_docs: docs/architecture.md is not in this tree: nothing to check
