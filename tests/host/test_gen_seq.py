@@ -35,6 +35,11 @@ CASES = [
     ('17', 'W', 'P9D:0x9D61, P9D:0x9D62', '-', '0xE3', '-', 'const', '-', '-', 'main', 'P9D.61', '-', '-',
      'SEQ-TARGET'),
     ('18', 'W', 'MCU:0xFFEA', '-', '0x00', '-', 'const', '-', '-', 'main', 'MCU.FFEA', '-', '-', 'SEQ-NW'),
+    # an rmw rule: a whole-byte write, a wider mask and another value stay refused; a register of the range alone too
+    ('22', 'W', 'P10:0x1045', '-', '0x00', '-', 'const', '-', '-', 'main', 'P10.45', '-', '-', 'SEQ-NW'),
+    ('23', 'RMW', 'P10:0x1045', '0x07', '0x00', '-', 'const', '-', '-', 'main', 'P10.45', '-', '-', 'SEQ-NW'),
+    ('24', 'RMW', 'P10:0x1045', '0x01', '0x01', '-', 'const', '-', '-', 'main', 'P10.45', '-', '-', 'SEQ-NW'),
+    ('25', 'RMW', 'P10:0x100C', '0x01', '0x00', '-', 'const', '-', '-', 'main', 'P10.0C', '-', '-', 'SEQ-NW'),
     ('21', 'W', 'MCU:0xFF26', '-', '0x00', '-', 'const', '-', '-', 'main', 'MCU.FF26', '-', '-', 'SEQ-ISR'),
     ('19', 'W', 'P9D:0x9D61', '-', '0x1E3', '-', 'const', '-', '-', 'main', 'P9D.61', '-', '-', 'SEQ-VALUE'),
     ('20', 'WAIT', '-', '-', '-', 'about a while', 'const', '-', '-', 'main', '-', '-', '-', 'SEQ-WAIT'),
@@ -45,6 +50,7 @@ GOOD = [
     ('32', 'WAIT', '-', '-', '-', '>= 10 us', 'const', '-', '-', 'main', '-', '-', '-', 'WAIT_US'),
     ('33', 'WAIT', '-', '-', '-', '>= 45 ms', 'const', '-', '-', 'main', '-', '-', '-', 'WAIT_MS'),
     ('34', 'RMW', 'P9D:0x9DA0', '0x01', '0x01', '-', 'const', '-', '-', 'main', 'P9D.A0.en', '-', '-', 'RMW'),
+    ('35', 'RMW', 'P10:0x1045', '0x01', '0x00', '-', 'const', '-', '-', 'main', 'P10.45', '-', '-', 'RMW'),
 ]
 
 
@@ -77,7 +83,7 @@ def main():
             else:
                 print('ok refused step %-3s %s' % (c[0], got[0].split('REFUSED ')[1][:70]))
         with open(os.path.join(tmp, 'spec', 'seq', 'tables.tsv'), 'w') as f:
-            f.write('table\tfile\tsteps\tnote\ngood\tzz_test\t30-34\taccepted steps\n')
+            f.write('table\tfile\tsteps\tnote\ngood\tzz_test\t30-35\taccepted steps\n')
         js = os.path.join(tmp, 'seq_tables.json')
         p = subprocess.run(cmd + ['--json', js], capture_output=True, text=True)
         if p.returncode:

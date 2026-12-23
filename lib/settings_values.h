@@ -10,17 +10,25 @@
 
 #include <stdint.h>
 #include "port/compiler.h"
+#include "lib/audio_image.h"
 
 /*
  * (default 100 = steady on, the duty of every image before M3: spec/backlight.md; no PWM until
  * a user change)
  */
 #define SV_BRIGHTNESS 0u
-/* (the colour pipeline that applies it is BL-118; stored and reported until then) */
+/*
+ * (applied by the display service in the gain stage, spec/colour/contrast.tsv, design:colour
+ * "Contrast")
+ */
 #define SV_CONTRAST 1u
 /* (Amendment 3 of the OSD handoff: orientation is a setting) */
 #define SV_ORIENTATION 2u
-/* (default = the menu example 'Warm'; the pipeline is BL-118) */
+/*
+ * (default Neutral 6500 K); applied by the display service in the gain stage, design:colour
+ * "Colour presets". Before 2026-12-22 the value 1 was called Warm, but no picture followed it
+ * and nothing could change it: a record written then reads as Neutral
+ */
 #define SV_COLOUR 3u
 /* (one input on this board; Type-C is M4) */
 #define SV_INPUT 4u
@@ -42,13 +50,25 @@
 #define SV_SIGNAL_INFO 10u
 /* (spec/osd/menu.tsv default Off; the OSD service takes it with signal_info) */
 #define SV_SIGNAL_DELAY 11u
-/* (LED page, Amendment 10 default On) */
-#define SV_LED_ACTIVE 12u
-/* (default Steady = the factory firmware; was Breathing by USER Amendment 10) */
-#define SV_LED_SAVE 13u
+/* (LED page, Amendment 10 default On); retired (LED menu: every choice per state) */
+#define SV_RETIRED_LED_ACTIVE     12u
+#define SV_RETIRED_LED_ACTIVE_MAX 2u
 /*
- * (menu setting Audio On / Off; the audio service applies it, the menu owns the row). Default
- * On: (S6 gives the audio EDID only to a board with an output; Off is the user's opt-out)
+ * (default: spec/board/pcb800869_audio.tsv vol_default); applied by the audio output while
+ * audio is On
+ */
+#define SV_VOLUME 12u
+/*
+ * (default Steady = the factory firmware; was Breathing by USER Amendment 10); retired (LED
+ * menu: every choice per state)
+ */
+#define SV_RETIRED_LED_SAVE     13u
+#define SV_RETIRED_LED_SAVE_MAX 2u
+/* (default 0); applied by the audio output while audio is On */
+#define SV_AUDIO_MUTE 13u
+/*
+ * (menu setting Audio On / Off, default Off on this board; Off = no audio in the EDID); the
+ * codes
  */
 #define SV_AUDIO 14u
 /* (default Off until the panel limit is measured, BL-154; the VRR work applies it) */
@@ -65,9 +85,31 @@
  * modes themselves, spec/video/aspect.md)
  */
 #define SV_ASPECT 18u
+/*
+ * (LED menu: every choice per state); default Green, Steady, 100 % = the factory look
+ * (spec/led_menu.md "States the user sets")
+ */
+#define SV_LED_PICTURE 19u
+/*
+ * (LED menu: every choice per state); default Red, Steady, 100 % = the factory look
+ * (spec/led_menu.md "States the user sets")
+ */
+#define SV_LED_SEARCH 20u
+/*
+ * (LED menu: every choice per state); default Red, Steady, 100 % = the factory look
+ * (spec/led_menu.md "States the user sets")
+ */
+#define SV_LED_NOSIGNAL 21u
+/* (swap red and green); default Off: (spec/led_menu.md "Swap and the pins") */
+#define SV_LED_SWAP 22u
+/*
+ * (left the choice to us: Off by default, choices 1.. 4); applied by the display service,
+ * spec/colour/sharp.tsv, design:colour "Sharpness"
+ */
+#define SV_SHARPNESS 23u
 
 /* values in the store and the record (index 0 .. SV_COUNT - 1) */
-#define SV_COUNT 19u
+#define SV_COUNT 24u
 
 extern const uint8_t CODE sv_min[SV_COUNT];
 extern const uint8_t CODE sv_max[SV_COUNT];
@@ -76,15 +118,32 @@ extern const uint8_t CODE sv_default[SV_COUNT];
 extern const uint8_t CODE sv_saved[SV_COUNT];
 
 /* MCCS VCP codes (spec/ddcci/vcp.tsv) */
-#define VCP_LUMINANCE   0x10u /* luminance (brightness) */
-#define VCP_CONTRAST    0x12u /* contrast */
-#define VCP_POWER_MODE  0xD6u /* power mode */
-#define VCP_VCP_VERSION 0xDFu /* VCP version */
-#define VCP_COUNT       4u
+#define VCP_LUMINANCE            0x10u /* luminance (brightness) */
+#define VCP_CONTRAST             0x12u /* contrast */
+#define VCP_COLOUR_PRESET        0x14u /* colour preset */
+#define VCP_AUDIO_SPEAKER_VOLUME 0x62u /* audio speaker volume */
+#define VCP_AUDIO_MUTE           0x8Du /* audio mute */
+#define VCP_POWER_MODE           0xD6u /* power mode */
+#define VCP_VCP_VERSION          0xDFu /* VCP version */
 
-/* MCCS 2.2 capabilities string: the opcodes of lib/mccs, the codes above */
+/*
+ * the codes this image answers, and its MCCS 2.2 capabilities string: the opcodes of lib/mccs,
+ * those codes
+ */
+#if SILMA_AUDIO_OUT
+#define VCP_COUNT 7u
 #define SV_CAPS \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(10 12 D6 DF)mccs_ver(2.2))"
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(10 12 14(02 05 04 08 01) 62 8D(02 01) D6 DF)mccs_ver(2.2))"
+#define SV_VCP_LISTED(code) ((code) == VCP_COLOUR_PRESET || (code) == VCP_AUDIO_MUTE)
+#define SV_VCP_CODE(code, v) \
+	((code) == VCP_COLOUR_PRESET ? sv_colour_preset_code[v] : sv_audio_mute_code[v])
+#else
+#define VCP_COUNT 5u
+#define SV_CAPS \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(10 12 14(02 05 04 08 01) D6 DF)mccs_ver(2.2))"
+#define SV_VCP_LISTED(code)  ((code) == VCP_COLOUR_PRESET)
+#define SV_VCP_CODE(code, v) ((void)(code), sv_colour_preset_code[v])
+#endif
 
 /**
  * struct sv_vcp - one VCP code
@@ -102,5 +161,11 @@ struct sv_vcp {
 };
 
 extern const struct sv_vcp CODE sv_vcp[VCP_COUNT];
+
+/* the MCCS code of each stored value 0 .. max of the codes with a list */
+extern const uint8_t CODE sv_colour_preset_code[5u];
+#if SILMA_AUDIO_OUT
+extern const uint8_t CODE sv_audio_mute_code[2u];
+#endif
 
 #endif /* SILMA_LIB_SETTINGS_VALUES_H */

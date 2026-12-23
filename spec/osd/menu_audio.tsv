@@ -1,0 +1,13 @@
+# Silma OSD pages of the images with the audio output (lib/audio_image.h: DEBUG without LAB and DP): the rows they add
+# to menu.tsv (README.md "Audio page"). before: the row of the same page a new row goes before; the rows of a page
+# that menu.tsv does not have stand in file order. The other columns are menu.tsv's; vkind page = the row opens the page
+# of its label (lower case). Read by tools/osd_design.py load_all(inputs='audio') for the audio variant of the generated
+# page stream (tools/gen_osd_page.py --tiles --inputs audio) and by tools/gen_keys.py for its firmware menu.
+page	kind	label	label_short	value	vkind	digits	unit	choices	state	picture	before	note
+picture	item	Audio		→	page				normal		Exit	opens the page audio (spec/keys/README.md "Page row"); its place on the Picture page until the list of pages is drawn (BL-218)
+audio	title	Audio										audio output of the board (spec/audio/README.md S10); its page is not on the Picture page, which has no room for three rows more
+audio	item	Audio		Off	enum			Off|On	normal			store audio (Off = 0, On = 2): On declares the output in the EDID and starts it, Off takes both away; the source reads the EDID again after a hot-plug pulse, so the picture goes for a moment
+audio	item	Volume		50	number	3	%		selected			store volume, VCP 62: per cent of the full digital level
+audio	item	Mute		Off	enum			Off|On	normal			store audio_mute, VCP 8D
+audio	item	Back			none				normal			one page back, as a held press (spec/keys/README.md "Back row"); no value, no consumer row: lib/osd_menu MENU_ROW_BACK
+audio	hint	{keys}			short							key help

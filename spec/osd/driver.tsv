@@ -15,7 +15,7 @@ win_hoff_rot	0xB	OSD_WIN_OFFSET.win_hoff at 90 / 270
 font_turn_poll_ms	20	ms between two reads of the font library turn bit (0x3A41 bit 3)
 font_turn_polls	100	reads of the font library turn bit before the build gives up (E_RETRY_LIMIT, the next show builds again)
 fade_edge_guard_ms	2	ms before the predicted end of the display active region (display enable stop) the timer of the fade's level write is set to; it fires one tick later, so the wait starts 1 ms less before that edge
-fade_edge_wait_ms	4	ms, longest busy wait of one fade step for the display enable stop; not seen = the step waits for the next frame (a held frame, never a torn one)
+fade_edge_wait_ms	4	ms, end of the busy wait of one fade step for the display enable stop, counted from the start of the main-loop pass; not seen = the step waits for the next frame (a held frame, never a torn one)
 fade_freerun_us	16667	us, display frame period a fade assumes when no input timing is known (the display runs free)
 fade_seek_max_ms	100	ms past its own length a fade still runs at most: then it ends at once (no display enable stop came, so no display frames to tear, or the frame period is not the assumed one); a cursor move searches for twice this time (svc_osd OSD_MOVE_SEEK_MAX_MS)
 fade_predict_ms	1000	ms after the last display enable stop a fade saw, the next fade still predicts its first edge from that one in whole frame periods (a fade-through's fade-in after its fade-out, a show soon after a hide); older = the edge search (README "Fade timing")
@@ -78,7 +78,7 @@ meas_select_put_cyc	16761	cycles, emu2: the slowest put call of a cursor move ou
 meas_select_put_lines	84	16 B code lines, emu2: that call
 select_put_us	1200	us, upper bound of the put call of a cursor move without its edge wait
 select_edge_us	4200	us, upper bound of the put call with its edge wait (svc_osd OSD_MOVE_EDGE_WAIT_MS = fade_edge_wait_ms - 1 = 3 ms); under the 5 ms handler limit of kernel/k.h
-meas_bars_cyc	9816	cycles, emu2: the slowest osd_bars_step of a slider glide (the bar and the handle of the value-edit state, or a round end that fills or empties), interrupt cycles included
-meas_bars_lines	128	16 B code lines, emu2: that call
-bars_step_us	800	us, upper bound of one glide step of the slider bars (osd_bars_step, the writes end this long after the display enable stop at most)
+meas_bars_cyc	9197	cycles, emu2: the slowest osd_bars_step of a slider glide (the bar and the handle of the value-edit state, or a round end that fills or empties), interrupt cycles included
+meas_bars_lines	139	16 B code lines, emu2: that call
+bars_step_us	900	us, upper bound of one glide step of the slider bars (osd_bars_step, the writes end this long after the display enable stop at most)
 glide_edge_us	5000	us, upper bound of the handler call of a glide step with its edge wait (svc_osd ramp_tick); at most the 5 ms handler limit

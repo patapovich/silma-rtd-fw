@@ -95,10 +95,12 @@ board's profile and fails when it is missing. The tile file header records the F
   layout uses the stream's own checks, a change that grows the text or the records is proven by a stream build
   (`tools/gen_osd_page.py --tiles`; to try another key set, set it in spec/keys/boards.tsv in a scratch copy).
 - The bench page since the Aspect row (osd3 m3-rows 2026-12-19): the long forms need 144 tiles (DP 153), the page holds 136,
-  so it uses its short forms: `Power`, and the hint "{up}{down} choose press select" [the Exit row took the tiles of "hold back" and says the way out itself]. A row
-  without a consumer (Colour, Power saving) loads the tiles of its shown choice only. Left over the headroom
-  (with the Exit row): one-input 696 words (9 tiles), DP 47 (none): the consumer of Colour (3 more choices, 12 tiles) needs
-  room first, e.g. choices loaded when they are shown.
+  so it uses its short forms: `Sharp`, and the hint "{up}{down} choose press select" [the Exit row took the tiles of "hold back" and says the way out itself]. The row
+  Colour holds the tiles of its shown name only, the others load when they are wanted (README.md "Loaded names"). The Sharpness row (Off | 1 .. 4,
+  2026-12-22) took the place of Power saving, which has no consumer and waits on the OSD page [one row more does not fit]. Left over the headroom: one-input 800 words (11 tiles), DP 151 (2 tiles); the large map
+  images left the bank 2 part of the stream for bank 7 on 2026-12-23 (docs/banking.md "Bank 7"). A choice of one digit
+  (Sharpness 1 .. 4) is drawn with the digit cell of the number rows, centred in its cell, so it needs no tile of its
+  own.
 - Flash: every tile set the build ships (`osd_design.flash_sets`): the landscape set (0, and the chip-rotated 90 / 270
   when the portrait tiles are equal) and the portrait tiles not in it, each tile once (no turned set: the 180 page
   turns the upright tiles at upload), for every key set (a build ships the board's one; the worst counts). Raw `tiles x 72 x 3` bytes each in 24 x 36
@@ -267,8 +269,8 @@ form is used when the long one does not fit the card or the memory.
 
 ## Sliders
 
-Every number item (Brightness, Contrast, later volume, sharpness ...) shows a horizontal slider WITH its number; enum
-items (Colour, Input, Aspect, Orientation, Power saving) keep text values.
+Every number item (Brightness, Contrast, later volume ...) shows a horizontal slider WITH its number; enum
+items (Colour, Input, Aspect, Orientation, Sharpness, Power saving) keep text values.
 
 - Track: dim (`track`), thickness 0.22 em made even, centred on the middle of the capital letters of the row. Fill:
   `fill` (the accent's lighter tint, 3:1 on the track) from the left end up to the value. No handle in the list
@@ -422,7 +424,15 @@ No signal card: `Input` and `No signal`, at the same place and with the same set
 card, `nosignal_card` (spec/power/pwr_timing.tsv, 1 s) after the picture went, until a picture (its signal card takes
 the place) or the signal card's hide time; power saving turns the panel off before that. Not over a shown menu, and not with the backlight off (a start
 without a source). The wording names no reason: a pulled cable and a source that sends nothing look the same to the
-firmware (spec/power/power.md PWR.5V, PWR.CLK). An input outside the mode list is a signal, so it shows no such card.
+firmware (spec/power/power.md PWR.5V, PWR.CLK). An input outside the mode list is a signal, so it never shows the No signal
+form. The same card's second form, `Settings` and `Reset`, answers a settings reset (spec/keys/README.md
+"Settings reset at power-on").
+
+Refused card (design:refusal-card): three rows, `Input` / `Unsupported`, `Resolution` / `2048 × 1536 @ 100.00 Hz` (as
+measured) and the range the image takes, `Refresh` / `23.00 - 75.00 OK`, after a new lock or mode the mode policy
+refused; in the signal card's place and with its setting, not with the backlight off. The range row's label names what
+was refused: `Refresh` in Hz, `H frequency` in kHz, `Resolution` or `H / V total` in whole pixels and lines, or `Timing`
+with a dash when no range explains it. The range is written with `-`: the font has no en dash tile.
 
 ## Portrait and small panels
 

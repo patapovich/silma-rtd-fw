@@ -95,11 +95,12 @@ gamut at 100 and 203 cd/m2 (the linear-light BT.2020 -> panel matrix, white kept
 compared with the same matrix applied to the codes, both through the same tone curve, CIELAB difference against the
 panel white): the full matrix on PQ codes misses by a mean of 10.6 and up to 33, no matrix at all by 10.5 and up to
 28, half of the matrix (identity + 0.5 x (matrix - identity)) by 7.3 and up to 17 (HLG: 7.9 / 7.6 / 4.7). So the first
-stage uses at most half of the matrix (open choice), and the right gamut conversion needs the linear-light chain
+stage uses half of the matrix (plan a: the half matrix first, then the linear-light chain):
+the preset UHD_HALF of `spec/colour/matrices.tsv` before the curve, the input gamma stage off (the matrix then keeps
+the whole-code rule). The right gamut conversion needs the linear-light chain
 below. Every table is
 computed (host code, a generator), so the D CRC model predicts all 48 bits through it on the bench patterns without
-an HDR source. A linear-light chain (an input gamma table before the matrix) is a later option; its table format is
-not in this spec.
+an HDR source.
 
 The curves (`spec/colour/curves.tsv`, tools/gen_colour_curves.py, `ip/colour/colour_curves.c`):
 
@@ -116,10 +117,37 @@ The curves (`spec/colour/curves.tsv`, tools/gen_colour_curves.py, `ip/colour/col
   generator refuses a curve whose interpolation misses the exact curve by more than one code. Two curves, 514 bytes.
 - Proof command: `C5 49 08 v` (DEBUG images) loads curve v (0 PQ, 1 HLG) on all channels and turns the stage on;
   the D CRC of the bench patterns follows from the generator's node values (`--nodes`).
+- First stage together: `C5 49 13 v` (COLOUR_HDR, DEBUG images) loads curve v with the output gamma stage left off,
+  then the half matrix, and writes both stage enables in one vertical blank (no frame with one stage only); the D CRC
+  follows from the matrix's whole-code result through the curve's nodes (the order matrix -> output gamma:
+  ). Both chains and both forms of the command give the computed values on the bench patterns.
+
+The linear-light chain (the second stage of plan a), all three tables of the PCM form (`spec/colour/pipe.tsv` ig_*,
+matrix_*, pcm_latch_*; `spec/colour/curves.tsv` lin_*):
+
+- **Input gamma**: signal code to linear light, 1.0 = 4000 on the 12-bit scale (the end node lies past the 8-bit
+  white and must fit 12 bits, or HLG white would come out low). PQ: the PQ EOTF over the source peak
+  (1000 cd/m2, clipped above); HLG: the inverse OETF (scene light). 129 nodes on the uniform 32-code grid, stored with
+  4, 2 or 0 extra fraction bits by two thresholds, each the last node that fits its scale.
+- **Matrix**: the full preset UHD in linear light; with the input gamma in the path its result keeps fractions of a code
+  near black, each product cut to 1/512 code before the sum.
+- **Output gamma**: PQ: the same BT.2390 tone map, from linear light, then the 2.2 panel encoding; HLG: the system gamma
+  per channel and the panel encoding. The 74 latch words serve the inputs below 32 codes (the positions of
+  ), the table nodes the rest.
+- Storage: the input gamma as its 195 stream bytes and two thresholds, the latch words as they are, the table as knots
+  every 2 nodes up to node 40 and every 4 after it; the generator keeps the one-code limit above. 1218 bytes for the
+  two curves.
+- Computed error against the right conversion (the same test colours and measure as above, an 8-bit source,
+  every table and rounding step modelled): PQ mean 0.6, up to 1.2, HLG mean 0.2, up to 0.5; the first stage in the
+  same model 7.7 / 30 and 4.5 / 14.
+- Proof command: `C5 49 14 v` (COLOUR_HDR_LIN, DEBUG images): the three tables loaded, the three enables in one
+  vertical blank; an input gamma that is on goes off a blank earlier, because its table has no second buffer.
+  `C5 49 09 00` ends it with `C5 49 00`. The chain gives the computed D CRC.
 
 ## Proofs
 
-- Tone map table: C5 49-style DEBUG load on the Pi patterns, D CRC = model (no HDR source needed).
+- Tone map table: C5 49-style DEBUG load on the Pi patterns, D CRC = model (no HDR source needed); the linear-light
+  chain the same way, against the values without the matrix and of the first stage.
 - Receiver: a source sends the DRM InfoFrame with a known EOTF and luminance; a DEBUG copy of the slot memory equals
   it (closes OF-HDR-SLOT). The bench Pi cannot be that source: its HDMI output (Pi 3 A+, vc4 KMS) has no HDR
   metadata, colorimetry or bit depth property; a Pi 4 / Pi 5, a MiSTer or a PC can.

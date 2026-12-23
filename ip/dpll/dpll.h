@@ -44,7 +44,25 @@ uint8_t dpll_set_khz_step(uint32_t khz) BANKED;
  * moved code would leave the register range (below 0 or above the top field).
  * Context: main context, after dpll_set_khz_step() returned STEP_DONE.
  */
-void dpll_trim(int16_t steps);
+void dpll_trim(int16_t steps) BANKED;
+
+/**
+ * dpll_sleep() - stop the display clock, keep its setting (spec/seq/dpll_plan.tsv steps 20-22)
+ *
+ * dpll_is_on() is false until dpll_wake(); dpll_code() keeps the code.
+ * Context: main context, after dpll_set_khz_step() returned STEP_DONE; the caller holds the
+ * display clock gate (k_dclk_up = 0).
+ */
+void dpll_sleep(void) BANKED;
+
+/**
+ * dpll_wake() - the display clock of before dpll_sleep() again (spec/seq/dpll_plan.tsv steps
+ *               23-27): power on, settle, the same N.F code applied
+ *
+ * Context: main context; the caller holds the display clock gate.
+ * Return: true = the clock runs; false = no clock was set since the power-on, nothing written.
+ */
+bool dpll_wake(void) BANKED;
 
 /**
  * dpll_code() - N.F register code written last (the tune math, HR bytes)
@@ -53,7 +71,7 @@ void dpll_trim(int16_t steps);
  * Return: the code (N.F - CHIP_DPLL_NF_BASE); 0 before a dpll_set_khz_step() STEP_DONE and after
  * dpll_power(false).
  */
-uint32_t dpll_code(void);
+uint32_t dpll_code(void) BANKED;
 
 /**
  * dpll_is_on() - tell whether the DPLL is powered (the check of

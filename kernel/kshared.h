@@ -57,7 +57,9 @@ extern volatile uint8_t DATA k_raw;
 #define K_RAW_A0   0x04u /* INT1 posted a deferred AUX read (A0) */
 #define K_RAW_TMDS 0x08u /* INT0 acknowledged a TMDS clock detector interrupt (k_tmds_irq) */
 /* the next free raw bit; INT1 posted a LAB sweep command (k_lab_req, LAB builds) */
-#define K_RAW_LAB1D   0x10u
+#define K_RAW_LAB1D 0x10u
+/* the next free raw bit; INT0 masked an on-line timing watch source (design:events E1) */
+#define K_RAW_MEAS    0x20u
 #define K_RAW_POST(m) ((void)(k_raw |= (uint8_t)(m)))
 
 /* ---- INT1 handler -> main */
@@ -101,6 +103,14 @@ extern volatile __bit k_ga_up;
 extern volatile __bit k_tx_up; /* TX: eDP transmitter clock on (P01_C8 bit 1) as last written */
 /* DCLK: the DPLL runs (from its start in the display free-run sequence until a DPLL power-down) */
 extern volatile __bit k_dclk_up;
+#if SILMA_DP && SILMA_DEBUG
+/*
+ * TC (DEBUG DP builds, spec/dp/README.md "Debug peek"): the USB-C group and the receive PHY group
+ * are up and the receiver answers (svc_dp enters its run phase); written once by svc_dp, never
+ * cleared (no Silma path powers either group down); gates the peek rows of the pages 66, 7F, B7, 1C
+ */
+extern volatile __bit k_tc_up;
+#endif
 extern volatile __bit k_pnl_aux_ok; /* the panel service runs and takes AUX reads (command A0) */
 extern volatile __bit k_pnl_eclk;   /* FAULT with E_CLK: C5 11 refused */
 extern volatile __bit k_pnl_stale;  /* GA_DOWN with E_GA_STALE: C5 11 01 closes the breadcrumb */
@@ -129,7 +139,7 @@ struct bl_times {
 	uint16_t wake;   /* time of the next interrupt (bl_wake_set()) */
 };
 
-extern volatile struct bl_times XDATA k_bl_t;
+extern volatile struct bl_times PDATA k_bl_t;
 /* low byte of the time the newest edge was made (kernel/isr_timer1.s) */
 extern volatile uint8_t XDATA k_bl_made;
 /*
@@ -185,7 +195,7 @@ extern volatile uint8_t DATA k_cur_ev;
  * filled it); not cleared by crt0: each service clears its part at EV_START. No poke (PO.NO.M3)
  */
 #define X_SET_SVC   0xD900u
-#define X_DDCCI_SVC 0xD9A0u
+#define X_DDCCI_SVC 0xD9A8u
 #define X_HDMI_HR   0xDA00u /* DEBUG builds: receiver block DA00-DAFF (svc/svc_hdmi_hr.h) */
 /* DEBUG builds: HR2 glitch and link-quality block DB00-DB3F (svc/hr2.h, spec/video/hr2.tsv) */
 #define X_HDMI_HR2 0xDB00u
@@ -197,10 +207,36 @@ extern volatile uint8_t DATA k_cur_ev;
  */
 #define X_SET_CUT 0xDB60u
 /*
+ * DEBUG builds (not LAB, not DP): the result window DB80-DBA5 of the audio command C5 48
+ * (spec/audio/README.md "Debug window", svc/svc_audio_dbg.c); not cleared at boot
+ */
+#define X_AUDIO_DBG   0xDB80u
+#define AUDIO_DBG_LEN 38u /* 3 + a look + the packet store bytes (svc/svc_audio_dbg.c) */
+/*
+ * the audio output of the same builds, DBA6-DBFF, behind the window (the linker area of a DEBUG L1b
+ * image has no room): the last poll of the receiver (ip/hdmi_rx/mac_audio.h), what the service sees
+ * and its state (svc/svc_audio.h), the run state with its log (svc/svc_audio_run.c). Not cleared at
+ * boot: C5 48 04 01 sets it up, nothing reads it before
+ */
+#define X_AUDIO_RX     0xDBA6u
+#define AUDIO_RX_LEN   4u /* bytes of struct rxaud_state */
+#define X_AUDIO_VIEW   0xDBAAu
+#define AUDIO_VIEW_LEN 7u /* bytes of struct audio_view */
+#define X_AUDIO_SVC    0xDBB1u
+#define AUDIO_SVC_LEN  7u /* bytes of the service state */
+#define X_AUDIO_RUN    0xDBB8u
+#define AUDIO_RUN_LEN  72u /* the rest up to the core test block at DC00 */
+/*
  * DEBUG builds (not LAB, not DP): 8051 core test export block DC00-DC4F of C5 41
  * (spec/core_test.md, ip/core/core_test_blk.h); cleared and tagged at boot, no poke (PO.NO.CORE)
  */
 #define X_CORE_TEST 0xDC00u
+/*
+ * DEBUG builds with the backlight PWM: its frame lock log DC90-DD24 (svc/svc_bl_sync.h,
+ * spec/backlight.md), between the marker bytes DC80 and DD80 of core test 3; not cleared at boot
+ */
+#define X_BL_SYNC   0xDC90u
+#define BL_SYNC_LEN 149u /* bytes of struct bl_sync_log */
 
 /* LAB builds: receiver event ring DE00-DEFF (svc/lab_ring.h, spec/video/lab_ring.tsv) */
 #define X_LAB_RING 0xDE00u
@@ -218,6 +254,9 @@ extern volatile uint8_t XDATA __at(X_STATUS_M1A) st_m1a[PL_SIZE];
 extern volatile uint8_t XDATA __at(X_AUX_REQ) aux_req[AR_SIZE];
 extern volatile uint8_t XDATA __at(X_GA_BC) ga_bc[3];
 extern volatile uint8_t XDATA __at(X_PANEL_SNAP) rec_psnap[CRT0_PANEL_SNAP_LEN];
+#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+extern uint8_t XDATA __at(X_AUDIO_DBG) svc_audio_win[AUDIO_DBG_LEN];
+#endif
 #if SILMA_LAB
 extern volatile uint8_t XDATA __at(X_LAB_REC) lab_rec[3];
 extern volatile uint8_t XDATA __at(X_LAB_BLK) lab_blk[LAB_SIZE];

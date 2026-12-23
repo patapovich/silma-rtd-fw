@@ -9,7 +9,9 @@
  * released only on a board that allows it (BOARD_AUDIO_AMP_RELEASE); every other path leaves it
  * muted.
  */
-#include "lib/audio.h"
+#include "ip/audio/audio.h"
+#include "kernel/kshared.h"
+#include "lib/audio_play.h"
 #include "svc/svc_audio.h"
 
 /* saturating counter top */
@@ -22,18 +24,20 @@ static struct {
 	uint8_t vol;         /* volume the DVC target was last set for */
 	uint16_t target;     /* DVC target set last */
 	uint8_t ramp_faults; /* ramps up that timed out */
-} XDATA aud_svc;
+} XDATA __at(X_AUDIO_SVC) aud_svc;
+STATIC_ASSERT(SILMA_TARGET == 0 || sizeof(aud_svc) == AUDIO_SVC_LEN,
+	      "kernel/kshared.h keeps the room of the state");
 
-static void aud_enter(uint8_t s, uint16_t now_ms)
+static void aud_enter(uint8_t s)
 {
 	aud_svc.state = s;
-	aud_svc.t0_ms = now_ms;
+	aud_svc.t0_ms = aud_view.now_ms;
 }
 
 /* the unsigned 16-bit difference keeps the timers right across the wrap of now_ms */
-static bool aud_after(uint16_t now_ms, uint16_t ms)
+static bool aud_after(uint16_t ms)
 {
-	return (uint16_t)(now_ms - aud_svc.t0_ms) >= ms;
+	return (uint16_t)(aud_view.now_ms - aud_svc.t0_ms) >= ms;
 }
 
 static void aud_target(uint16_t t)
@@ -43,26 +47,26 @@ static void aud_target(uint16_t t)
 }
 
 /* gate of O2: user mute off, samples arriving, picture active (DAC ready = the state itself) */
-static bool aud_gate(const struct audio_view *v)
+static bool aud_gate(void)
 {
-	return !v->user_mute && v->stream_ok && v->picture;
+	return !aud_view.user_mute && aud_view.stream_ok && aud_view.picture;
 }
 
 /* mute (O4): the amp first, then the volume target 0; the ramp down ends in RAMP_DOWN */
-static void aud_mute(uint16_t now_ms)
+static void aud_mute(void)
 {
 	board_amp_mute(true);
 	aud_target(0u);
-	aud_enter(AUD_ST_RAMP_DOWN, now_ms);
+	aud_enter(AUD_ST_RAMP_DOWN);
 }
 
 /* the DAC down through depop (O5); the amp is muted and the volume is 0 already */
-static void aud_dac_off(uint16_t now_ms)
+static void aud_dac_off(void)
 {
 	board_amp_mute(true);
-	audio_fifo_watch(false);
+	audio_fifo_watch(0u);
 	audio_dac_stage(AUD_DAC_OFF);
-	aud_enter(AUD_ST_OFF, now_ms);
+	aud_enter(AUD_ST_OFF);
 }
 
 /**
@@ -79,102 +83,99 @@ void svc_audio_init(void)
 }
 
 /* DAC start stages (A16): each stage after its time; power gone: straight down (volume is 0) */
-static void aud_step_dac(const struct audio_view *v, uint16_t now_ms)
+static void aud_step_dac(void)
 {
-	if (!v->power) {
+	if (!aud_view.power) {
 		if (aud_svc.state != AUD_ST_OFF)
-			aud_dac_off(now_ms);
+			aud_dac_off();
 		return;
 	}
-	switch (aud_svc.state) {
-	case AUD_ST_OFF:
+	/* no switch: SDCC makes a jump table of it that gate_xbank cannot prove in a code bank */
+	if (aud_svc.state == AUD_ST_OFF) {
 		audio_dac_stage(AUD_DAC_INIT);
-		aud_enter(AUD_ST_DAC_INIT, now_ms);
-		break;
-	case AUD_ST_DAC_INIT:
-		if (aud_after(now_ms, AUD_DAC_CHARGE_MS)) {
+		aud_enter(AUD_ST_DAC_INIT);
+	} else if (aud_svc.state == AUD_ST_DAC_INIT) {
+		if (aud_after(AUD_DAC_CHARGE_MS)) {
 			audio_dac_stage(AUD_DAC_CHARGE);
-			aud_enter(AUD_ST_DAC_CHG, now_ms);
+			aud_enter(AUD_ST_DAC_CHG);
 		}
-		break;
-	case AUD_ST_DAC_CHG:
-		if (aud_after(now_ms, AUD_DAC_DEPOP_MS)) {
+	} else if (aud_svc.state == AUD_ST_DAC_CHG) {
+		if (aud_after(AUD_DAC_DEPOP_MS)) {
 			audio_dac_stage(AUD_DAC_DEPOP);
-			aud_enter(AUD_ST_DAC_DEPOP, now_ms);
+			aud_enter(AUD_ST_DAC_DEPOP);
 		}
-		break;
-	case AUD_ST_DAC_DEPOP:
-		if (aud_after(now_ms, AUD_DAC_NORMAL_MS)) {
+	} else if (aud_svc.state == AUD_ST_DAC_DEPOP) {
+		if (aud_after(AUD_DAC_NORMAL_MS)) {
 			audio_dac_stage(AUD_DAC_NORMAL);
-			aud_enter(AUD_ST_WAIT, now_ms);
+			aud_enter(AUD_ST_WAIT);
 		}
-		break;
-	default: /* not a state: back to the safe state */
+	} else { /* not a state: back to the safe state */
 		aud_target(0u);
-		aud_dac_off(now_ms);
-		break;
+		aud_dac_off();
 	}
 }
 
 /**
- * svc_audio_step() - one step of the service
- * @v: what the service sees now
- * @now_ms: time in ms (wraps; every timed state is far below 65 s)
+ * svc_audio_step() - one step of the service on what aud_view says now
  */
-void svc_audio_step(const struct audio_view *v, uint16_t now_ms)
+void svc_audio_step(void)
 {
 	switch (aud_svc.state) {
 	case AUD_ST_WAIT:
-		if (!v->power) {
-			aud_dac_off(now_ms);
-		} else if (aud_gate(v)) {
-			/* unmute (O3): watchdog on, volume ramp up; the amp waits for the ramp */
-			audio_fifo_watch(true);
-			aud_svc.vol = v->vol;
-			aud_target(audio_vol_target(v->vol));
-			aud_enter(AUD_ST_RAMP_UP, now_ms);
+		if (!aud_view.power) {
+			aud_dac_off();
+		} else if (aud_gate() && audio_dvc_done(0u)) {
+			/*
+			 * unmute (O3): watchdog on, volume ramp up; the amp waits for the ramp. Up
+			 * from a gain of 0 only: no ramp runs without samples, and an old gain
+			 * would start loud
+			 */
+			audio_fifo_watch(1u);
+			aud_svc.vol = aud_view.vol;
+			aud_target(audio_vol_target(aud_view.vol));
+			aud_enter(AUD_ST_RAMP_UP);
 		}
 		break;
 	case AUD_ST_RAMP_UP:
-		if (!v->power || !aud_gate(v)) {
-			aud_mute(now_ms);
-		} else if (v->vol != aud_svc.vol) {
+		if (!aud_view.power || !aud_gate()) {
+			aud_mute();
+		} else if (aud_view.vol != aud_svc.vol) {
 			/* a new volume during the ramp: a new target, the ramp time starts again */
-			aud_svc.vol = v->vol;
-			aud_target(audio_vol_target(v->vol));
-			aud_svc.t0_ms = now_ms;
+			aud_svc.vol = aud_view.vol;
+			aud_target(audio_vol_target(aud_view.vol));
+			aud_svc.t0_ms = aud_view.now_ms;
 		} else if (audio_dvc_done(aud_svc.target)) {
 			/* the amp last, and only where the board allows it (S2) */
 			if (BOARD_AUDIO_AMP_RELEASE)
 				board_amp_mute(false);
-			aud_enter(AUD_ST_PLAY, now_ms);
-		} else if (aud_after(now_ms, AUD_RAMP_UP_MAX_MS)) {
+			aud_enter(AUD_ST_PLAY);
+		} else if (aud_after(AUD_RAMP_UP_MAX_MS)) {
 			if (aud_svc.ramp_faults < AUD_COUNT_MAX)
 				aud_svc.ramp_faults++;
-			aud_mute(now_ms);
+			aud_mute();
 		}
 		break;
 	case AUD_ST_PLAY:
-		if (!v->power || !aud_gate(v)) {
-			aud_mute(now_ms);
-		} else if (v->vol != aud_svc.vol) {
-			aud_svc.vol = v->vol;
-			aud_target(audio_vol_target(v->vol));
+		if (!aud_view.power || !aud_gate()) {
+			aud_mute();
+		} else if (aud_view.vol != aud_svc.vol) {
+			aud_svc.vol = aud_view.vol;
+			aud_target(audio_vol_target(aud_view.vol));
 		}
 		break;
 	case AUD_ST_RAMP_DOWN:
 		/* the ramp runs to its end even when the gate opens again (O4) */
-		if (audio_dvc_done(aud_svc.target) || aud_after(now_ms, AUD_RAMP_DOWN_MAX_MS)) {
-			if (!v->power) {
-				aud_dac_off(now_ms);
+		if (audio_dvc_done(aud_svc.target) || aud_after(AUD_RAMP_DOWN_MAX_MS)) {
+			if (!aud_view.power) {
+				aud_dac_off();
 			} else {
-				audio_fifo_watch(false);
-				aud_enter(AUD_ST_WAIT, now_ms);
+				audio_fifo_watch(0u);
+				aud_enter(AUD_ST_WAIT);
 			}
 		}
 		break;
 	default:
-		aud_step_dac(v, now_ms);
+		aud_step_dac();
 		break;
 	}
 }

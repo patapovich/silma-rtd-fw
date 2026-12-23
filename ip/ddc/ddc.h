@@ -15,4 +15,15 @@
  */
 void ddc_isp_edid_init(void);
 
+/* DEBUG images without LAB and DP (ip/ddc/ddc_feat.c, code bank 5) */
+uint8_t ddc_edid_features(uint8_t feat) BANKED;
+
+/**
+ * ddc_dp_edid() - serve the EDID of the USB-C input over the DP receiver's AUX channel
+ *
+ * DP images (ip/ddc/ddc_dp.c, code bank 7). After ddc_isp_edid_init(), before the AUX replies.
+ * Context: main.
+ */
+void ddc_dp_edid(void) BANKED;
+
 #endif /* SILMA_IP_DDC_H */

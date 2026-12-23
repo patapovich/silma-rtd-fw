@@ -70,7 +70,7 @@ inline bool int1_dbg_cmd(uint8_t g)
 		    b != DBG_CMD_OSD_WREG && b != DBG_CMD_OSD_WLUT && b != DBG_CMD_OSD_WLEVEL &&
 		    b != DBG_CMD_OSD_FADE_MS && b != DBG_CMD_MENU_KEY && b != DBG_CMD_DISP_ASPECT &&
 		    b != DBG_CMD_RANGE && b != DBG_CMD_DITHER && b != DBG_CMD_COLOUR &&
-		    b != DBG_CMD_CORE_TEST) {
+		    b != DBG_CMD_CORE_TEST && b != DBG_CMD_AUDIO && b != DBG_CMD_LED_SET) {
 			ok = 1u;
 		} else if (d_n == DBG_CMD_OSD_NARGS && b == DBG_CMD_OSD && d_arg[1] <= DBG_OSD_ON &&
 			   !k_safe) {
@@ -138,6 +138,17 @@ inline bool int1_dbg_cmd(uint8_t g)
 		} else if (INT1_COLOUR_IMAGE && d_n == DBG_CMD_COLOUR_NARGS &&
 			   b == DBG_CMD_COLOUR && d_arg[1] <= DBG_COLOUR_MAX && !k_safe) {
 			/* C5 49 o v: colour proof, not in LAB / DP (svc_colour_dbg checks v) */
+			ok = 1u;
+		} else if (INT1_AUDIO_IMAGE && d_n == DBG_CMD_AUDIO_NARGS && b == DBG_CMD_AUDIO &&
+			   d_arg[1] <= DBG_AUDIO_MAX &&
+			   (d_arg[1] == DBG_AUDIO_STORE || d_arg[1] >= DBG_AUDIO_VOL ||
+			    d_arg[2] <= DBG_AUDIO_ON) &&
+			   !k_safe) {
+			/* C5 48 o v: audio registers, EDID, output (svc/svc_audio_dbg.c) */
+			ok = 1u;
+		} else if (INT1_LED_IMAGE && d_n == DBG_CMD_LED_SET_NARGS && b == DBG_CMD_LED_SET &&
+			   d_arg[1] <= DBG_LED_SET_MAX && !k_safe) {
+			/* C5 45 o v: an LED menu row (svc/svc_set.c checks v) */
 			ok = 1u;
 		} else if (INT1_CORE_IMAGE && d_n == DBG_CMD_CORE_TEST_NARGS &&
 			   b == DBG_CMD_CORE_TEST && d_arg[1] != 0u && d_arg[1] <= DBG_CORE_T_MAX &&

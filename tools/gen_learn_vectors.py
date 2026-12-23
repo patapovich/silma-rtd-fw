@@ -5,7 +5,7 @@
 
 The reference is the sweep scoring of the bench tool (float score per second, pick = centre of the
 largest 4-connected good region, ties nearest the default) in integer form: every per-second term
-is floored on its own (the float sum differs by less than 3, checked here), and every tie ends at
+is floored on its own (the float sum differs by less than 2, checked here), and every tie ends at
 the lower cell index. Writes tests/host/learn_vectors.h; --check compares with the file.
 """
 import argparse
@@ -13,22 +13,26 @@ import pathlib
 import random
 import sys
 
+import gen_consts
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SPEC = ROOT / 'spec/video/learn_limits.tsv'
+SPEC = 'spec/video/learn_limits.tsv'
 OUT = ROOT / 'tests/host/learn_vectors.h'
 SEED = 4602          # fixed seed, the vectors are reproducible
 N_SCORE = 160        # score vectors
 N_PICK = 400         # pick vectors
+SCORE_MAX = 0xFFFF   # LEARN_SCORE_MAX of lib/cdr_learn.h (type maximum of the 16-bit score)
 
 
 def limits(path=SPEC):
-    """name -> integer value of spec/video/learn_limits.tsv"""
-    out = {}
-    with open(path) as f:
-        next(f)
-        for line in f:
-            p = line.rstrip('\n').split('\t')
-            out[p[0]] = int(p[1], 0)
+    """name -> integer value of spec/video/learn_limits.tsv (expr: rows as gen_consts reads them)"""
+    out = {'score_max': SCORE_MAX}
+    for key, value, *_ in gen_consts.rows_of(path):
+        if value.startswith(gen_consts.EXPR):
+            names = {k: (k, v) for k, v in out.items()}
+            out[key] = gen_consts.formula(path, key, value[len(gen_consts.EXPR):].strip(), names, '')[1]
+        else:
+            out[key] = int(value, 0)
     return out
 
 
@@ -37,15 +41,16 @@ def score(L, w):
     ms, phy, bed, proxy, polls, anom = w
     if ms == 0:
         return L['score_max']
-    s = phy * L['ms_per_s'] // ms + bed * L['w_bed'] * L['ms_per_s'] // ms
+    del phy          # not scored: the vectors carry random counts to prove it
+    s = bed * L['w_bed'] * L['ms_per_s'] // ms
     if polls:
         s += proxy * L['w_proxy'] // polls
-        f = phy * 1000.0 / ms + L['w_bed'] * bed * 1000.0 / ms + L['w_proxy'] * proxy / polls
+        f = L['w_bed'] * bed * 1000.0 / ms + L['w_proxy'] * proxy / polls
     else:
-        f = phy * 1000.0 / ms + L['w_bed'] * bed * 1000.0 / ms
+        f = L['w_bed'] * bed * 1000.0 / ms
     s += anom * L['w_anom']
     f += anom * L['w_anom']
-    assert 0 <= f - s < 3, (w, s, f)
+    assert 0 <= f - s < 2, (w, s, f)
     return min(s, L['score_max'])
 
 

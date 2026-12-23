@@ -7,5 +7,5 @@ try_gap	10	s	at most one level-2 re-adaptation per this many seconds
 try_per_min	6	-	at most this many level-2 re-adaptations per minute
 rate_window	60	s	length of the sliding glitch-rate window of HR2 glitches_60s (lib/rate_window)
 rate_buckets	6	-	buckets of the glitch-rate window (lib/rate_window)
-level1_enable	0	-	1 = the MARGINAL class runs a level-1 re-adaptation (DFE / LE load, no lane reset) before level 2
+level1_enable	1	-	1 = the MARGINAL class runs a level-1 re-adaptation (DFE / LE load, no lane reset) before level 2
 level1_lab_period	2	s	period of the forced level-1 re-adaptation of the LAB L2b run

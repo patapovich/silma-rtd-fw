@@ -22,7 +22,7 @@ Clean-room and publication lint of every file of the repository (except .git and
     NGRAM6         six consecutive tokens equal a sequence of the protected sources (spec/ included)
   Without the index the private checks are skipped with a warning (the public CI has no index).
 --allow FILE: 'IDENT name' or 'NGRAM6 path' lines for audited exceptions (reason after '#').
-Exit 1 on any finding.
+Exit 1 on any finding, and when no file was read (NOFILES).
 """
 import hashlib, os, re, subprocess, sys
 
@@ -44,7 +44,11 @@ TEXT_EXT = SRC_EXT + ('.md', '.tsv', '.toml', '.lock', '.txt', '.json', '.hex', 
 
 
 def files(root):
+    """git's tracked and untracked-not-ignored files, or a walk where the tree has no .git of its own: a tree inside
+    another repository would get that repository's list, empty when it ignores the folder"""
     try:
+        if not os.path.exists(os.path.join(root, '.git')):
+            raise OSError('no work tree')
         out = subprocess.run(['git', '-C', root, 'ls-files', '-co', '--exclude-standard'], capture_output=True, text=True,
                              check=True).stdout.split('\n')
         return sorted(f for f in out if f and not f.startswith('build/'))
@@ -164,6 +168,8 @@ def main():
             hit = T.ngrams(text) & grams
             if hit:
                 errs.append('NGRAM6       %s: %d six-token sequences of the protected sources' % (rel, len(hit)))
+    if n == 0:
+        errs.append('NOFILES      %s: no file read' % root)
     for e in errs:
         print(e)
     print('# gate_cleanroom: %d files, index %s, %d findings%s' % (

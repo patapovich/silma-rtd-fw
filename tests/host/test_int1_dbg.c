@@ -332,6 +332,57 @@ static void test_core_test(void)
 	k_safe = false;
 }
 
+/*
+ * C5 48 o v (audio registers, EDID with audio, output, setting): the packet store takes any
+ * address, volume, peak detector and setting any value, the other operations 0 or 1; an operation
+ * above AUDIO_MAX, a wrong count and safe mode are refused; a DP image refuses every form
+ */
+static void test_audio_cmd(void)
+{
+	uint8_t o;
+
+	for (o = 0u; o <= DBG_AUDIO_MAX; o++) {
+		EXPECT(c5(DBG_CMD_AUDIO, o, 0u, DBG_CMD_AUDIO_NARGS) == !SILMA_DP,
+		       "C5 48 %02X 00 accepted (refused in DP images)", o);
+		EXPECT(c5(DBG_CMD_AUDIO, o, DBG_AUDIO_ON, DBG_CMD_AUDIO_NARGS) == !SILMA_DP,
+		       "C5 48 %02X 01 accepted (refused in DP images)", o);
+		EXPECT(c5(DBG_CMD_AUDIO, o, 0xF0u, DBG_CMD_AUDIO_NARGS) ==
+			       (!SILMA_DP && (o == DBG_AUDIO_STORE || o == DBG_AUDIO_VOL ||
+					      o == DBG_AUDIO_PEAK || o == DBG_AUDIO_SET)),
+		       "C5 48 %02X F0: only packet store, volume, peak and setting take it", o);
+		EXPECT(!c5(DBG_CMD_AUDIO, o, 0u, 2u), "C5 48 %02X without v refused", o);
+	}
+	EXPECT(!c5(DBG_CMD_AUDIO, DBG_AUDIO_MAX + 1u, 0u, DBG_CMD_AUDIO_NARGS), "%s",
+	       "C5 48 09 refused");
+	EXPECT(!c5(DBG_CMD_AUDIO, 0u, 0u, 1u), "%s", "C5 48 without arguments refused");
+	k_safe = true;
+	EXPECT(!c5(DBG_CMD_AUDIO, DBG_AUDIO_LOOK, 0u, DBG_CMD_AUDIO_NARGS), "%s",
+	       "C5 48 in safe mode refused");
+	k_safe = false;
+}
+
+/*
+ * C5 45 o v (LED menu rows): every row with any choice (the store checks it); a row above
+ * LED_SET_MAX, a wrong count and safe mode are refused; a DP image refuses every form
+ */
+static void test_led_set(void)
+{
+	uint8_t o;
+
+	for (o = 0u; o <= DBG_LED_SET_MAX; o++) {
+		EXPECT(c5(DBG_CMD_LED_SET, o, 0u, DBG_CMD_LED_SET_NARGS) == !SILMA_DP,
+		       "C5 45 %02X 00 accepted (refused in DP images)", o);
+		EXPECT(!c5(DBG_CMD_LED_SET, o, 0u, 2u), "C5 45 %02X without v refused", o);
+	}
+	EXPECT(!c5(DBG_CMD_LED_SET, DBG_LED_SET_MAX + 1u, 0u, DBG_CMD_LED_SET_NARGS), "%s",
+	       "C5 45 0B refused");
+	EXPECT(!c5(DBG_CMD_LED_SET, 0u, 0u, 1u), "%s", "C5 45 without arguments refused");
+	k_safe = true;
+	EXPECT(!c5(DBG_CMD_LED_SET, 0u, 0u, DBG_CMD_LED_SET_NARGS), "%s",
+	       "C5 45 in safe mode refused");
+	k_safe = false;
+}
+
 int main(void)
 {
 	test_menu_key();
@@ -342,5 +393,7 @@ int main(void)
 	test_colour();
 	test_efuse_dump();
 	test_core_test();
+	test_audio_cmd();
+	test_led_set();
 	return expect_summary(SILMA_DP ? "test_int1_dbg_dp" : "test_int1_dbg");
 }

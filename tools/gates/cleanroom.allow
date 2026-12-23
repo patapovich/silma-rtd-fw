@@ -8,6 +8,7 @@ IDENT RTD2525AR       # as above
 IDENT RTD2537T        # as above
 IDENT RTD2775TM       # as above
 IDENT RTD2785TM       # as above
+IDENT RTD2796         # as above
 IDENT RTD2797UPM      # as above
 IDENT InfoFrame       # HDMI/CTA-861 term
 IDENT VCCK_OFF        # board net name (spec/board/pcb800869.md)

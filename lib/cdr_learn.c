@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * CDR / EQ learning math (design:cdr-learning): score of a grid point and the pick. Score = PHY
- * errors per second over the data lanes + LEARN_W_BED x MAC bit errors per second
- * + LEARN_W_PROXY x proxy fraction + LEARN_W_ANOM per lock anomaly (the sweep-plan scoring plus the
- * MAC term). Pick = good points (score <= max(LEARN_GOOD_FACTOR x best, LEARN_FLOOR)), their
- * 4-connected regions, the largest region's point nearest its centre: a point inside the good
- * area, not the single best one at its edge. Ties go to the point nearest the default (the band
- * row value), then to the lower index, so the reference model gives the same answer.
+ * CDR / EQ learning math (design:cdr-learning): score of a grid point and the pick. Score =
+ * LEARN_W_BED x MAC bit errors per second + LEARN_W_PROXY x proxy fraction + LEARN_W_ANOM per lock
+ * anomaly. The PHY lane counts are no part of it: they read a steady nonzero rate on a clean
+ * picture that does not follow the knobs. Pick = good points (score <=
+ * max(LEARN_GOOD_FACTOR x best, LEARN_FLOOR)), their 4-connected regions, the largest region's
+ * point nearest its centre: a point inside the good area, not the single best one at its edge. Ties
+ * go to the point nearest the default (the band row value), then to the lower index, so the
+ * reference model gives the same answer.
  */
 #include "lib/cdr_learn.h"
 #include "lib/xcopy.h"
@@ -58,8 +59,8 @@ static uint8_t learn_dist(uint8_t a, uint8_t b)
  * learn_score() - score of one grid point from the counts of its window
  * @w: the counts and the window length
  *
- * Lower is better; 0 = no error of any kind. A window of 0 ms scores LEARN_SCORE_MAX (not
- * measured). The sum saturates at LEARN_SCORE_MAX.
+ * Lower is better; 0 = no error of any scored kind (w->phy_errors is not scored). A window of 0 ms
+ * scores LEARN_SCORE_MAX (not measured). The sum saturates at LEARN_SCORE_MAX.
  *
  * Context: main only; not reentrant (the scratch lm and the 8051 locals are static).
  * Return: the score.
@@ -69,13 +70,9 @@ uint16_t learn_score(const struct learn_window XDATA *w)
 	if (w->window_ms == 0u)
 		return LEARN_SCORE_MAX;
 	XDATA_COPY(lm.w, *w);
-	lm.sum = lm.w.phy_errors;
-	lm.sum *= LEARN_MS_PER_S;
+	lm.sum = lm.w.bed_errors;
+	lm.sum *= LEARN_W_BED * LEARN_MS_PER_S;
 	lm.sum /= lm.w.window_ms;
-	lm.term = lm.w.bed_errors;
-	lm.term *= LEARN_W_BED * LEARN_MS_PER_S;
-	lm.term /= lm.w.window_ms;
-	lm.sum += lm.term;
 	if (lm.w.polls != 0u) {
 		lm.term = lm.w.proxy;
 		lm.term *= LEARN_W_PROXY;

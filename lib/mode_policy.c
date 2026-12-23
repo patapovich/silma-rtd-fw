@@ -27,6 +27,7 @@
  * edge (host test).
  */
 #include "lib/mode_policy.h"
+#include "lib/long_div.h"
 #include "lib/work_arena.h"
 #include "lib/xcopy.h"
 /*
@@ -48,6 +49,7 @@
 #define PER_MILLE  1000UL    /* (unit conversion): the spec grade thresholds are per mille */
 #define US_PER_S   1000000UL /* (unit conversion): microseconds in one second */
 #define U32_BITS   32u       /* (C type): bits of the uint32_t fixed-point words */
+#define BYTE_BITS  8u        /* (C type): bits of a byte (a shift made with moves) */
 #define GERR_BITS                                                               \
 	16u /* (design:mode-policy fixed point): fraction bits of a grade error \
 	     */
@@ -74,6 +76,25 @@ STATIC_ASSERT((FX_DEN_MAX - 1UL) * GERR_ONE <= UINT32_MAX / 2UL,
 /* (unit conversion): centring puts half of the room on each side; rounding adds half */
 #define HALVES       2u
 #define LR_KHZ_SCALE (HZ_PER_KHZ * LR_SCALE)
+
+/*
+ * Steps of one decision (design:mode-policy cost): a step does at most one unit of the search
+ * (the input gate and request, one band estimate, one line-buffer check of a band edge, the
+ * candidates of one height, the plan), so one main-loop pass stays inside the kernel budget
+ */
+#define MP_ST_GATE  0u /* input gate, requested geometry, the Dt crop */
+#define MP_ST_CROP  1u /* the next crop (or tier): its band estimate */
+#define MP_ST_LO_UP 2u /* band edge walks, one line-buffer check per step (band_step()) */
+#define MP_ST_LO_DN 3u
+#define MP_ST_HI_DN 4u
+#define MP_ST_HI_UP 5u
+#define MP_ST_FULL  6u /* the panel height, then the candidate heights of the band */
+#define MP_ST_CAND  7u /* the candidates of one height */
+#define MP_ST_END   8u /* the best candidate into the plan, or the refusal */
+#define MP_ST_DONE  9u /* the decision ended */
+/* crops of one tier: the request, its DV-floor crop, its integer crop, then those of the Dt crop */
+#define MP_CROPS_REQ 3u
+#define MP_CROPS     (MP_CROPS_REQ + MP_CROPS_REQ)
 
 /* candidate heights of one band: requested, two neighbours, band top, the integer factors */
 #define HS_REQUESTED  1u /* the requested height */
@@ -125,7 +146,7 @@ struct policy_cand {
 	uint32_t gerr;
 };
 
-/* policy working values of one mode_policy_decide() call: in the work arena (struct mp_work) */
+/* policy working values of one decision (start to its last step), in the arena (struct mp_work) */
 struct mp_pol {
 	uint16_t pw; /* panel */
 	uint16_t ph;
@@ -170,6 +191,12 @@ struct mp_pol {
 	struct policy_cand best;
 	bool have_best;
 	struct mode_decision dec;
+	uint8_t st;       /* MP_ST_* of the next step */
+	uint8_t asked;    /* aspect setting given to mode_policy_start() */
+	uint8_t crop;     /* next crop of the tier in hand, 0 .. MP_CROPS */
+	uint8_t hs_i;     /* next candidate height of the band */
+	uint16_t crop_dt; /* rule E line crop, 0 = none */
+	uint16_t crop_c2; /* DV-floor crop of the request in hand, 0 = none */
 };
 
 /*
@@ -181,8 +208,6 @@ struct mp_pol {
  * here makes at most one call and keeps what it needs later in a member. One meaning per member.
  */
 struct mp_calc {
-	uint32_t md_num;     /* muldiv() / fx_div(): dividend, then the remainder term */
-	uint32_t md_den;     /* their divisor */
 	uint32_t md_mul;     /* muldiv(): multiplier */
 	uint32_t md_quo;     /* their quotient term */
 	bool md_cut;         /* a muldiv() since it was cleared dropped a remainder */
@@ -191,7 +216,6 @@ struct mp_calc {
 	uint32_t dh_hi;      /* highest DH of the clock window (then capped at the nominal top) */
 	uint32_t dh_tgt;     /* DH of the typical display clock */
 	uint32_t lr16;       /* display line rate of the window in hand, 1/LR_SCALE Hz */
-	uint32_t used;       /* blank_too_long(): panel lines x input lines */
 	uint32_t used_milli; /* input lines the window uses, milli-lines */
 	uint32_t blank_milli; /* input V blank left over, milli-lines */
 	uint32_t allow_milli; /* V blank the tier allows, milli-lines */
@@ -209,15 +233,13 @@ struct mp_calc {
 	uint32_t g_crop;     /* lost capture area (1/GERR_ONE) */
 	uint32_t g_vcrop;    /* lost capture lines (1/GERR_ONE) */
 	uint32_t g_serr;     /* size error (1/GERR_ONE) */
-	uint32_t g_werr;     /* Full: width error (1/GERR_ONE) */
+	uint32_t g_werr;     /* Full: width error, then width + size error (1/GERR_ONE) */
 	uint32_t g_aerr;     /* Auto: aspect error (1/GERR_ONE) */
-	uint32_t g_w16;      /* Auto: candidate width, 1/LR_SCALE px */
 	uint32_t g_wdiff;    /* Auto: |width - aspect-kept width|, 1/LR_SCALE px */
 	uint32_t g_shown;    /* Auto: window area */
 	uint32_t g_panel;    /* Auto: panel area */
 	uint32_t g_fill;     /* Auto: unfilled panel (1/GERR_ONE) */
 	uint32_t keep_w16;   /* cand_widths(): aspect-kept width cut to the panel, 1/LR_SCALE px */
-	uint32_t zoom_cw;    /* capture width a zoomed window shows */
 	uint32_t cw16;     /* capture width of the candidate in 1/LR_SCALE px (a zoom one is cut) */
 	uint16_t dvc_ch;   /* crop_dv(): input lines of the request */
 	uint32_t dvc_full; /* panel height x input total lines */
@@ -234,58 +256,59 @@ struct mp_calc {
 	uint32_t dar_h;         /* display aspect height */
 	uint32_t dar_w_ph;      /* aspect width x panel height */
 	uint32_t dar_h_pw;      /* aspect height x panel width */
-	uint32_t re_q;          /* round_even(): pairs, rounded half up */
-	uint32_t re_n;          /* round_even(): dividend + divisor, then its remainder */
-	uint32_t re_d;          /* round_even(): 2 x the divisor */
 	uint32_t f_top;         /* no_plan_reason(): highest frame rate of the tier, mHz */
+	uint8_t ps_a;           /* pol_sum(): byte sum (a local would take XDATA of its own) */
+	uint8_t ps_b;           /* its sum of the byte sums */
 	uint32_t dv_lines;      /* finish(): input total lines x window height + half a crop line */
 };
 
 /*
- * Both live in the shared work arena (lib/work_arena.h): within one mode_policy_decide() call every
- * member is written before it is read, and nothing is kept from one call to the next (host proof:
- * make host-test-arena, the host tests with the arena poisoned before every call).
+ * Both live in the shared work arena (lib/work_arena.h): within one decision (mode_policy_start()
+ * to the step that ends it) every member is written before it is read, and nothing is kept from
+ * one decision to the next (host proof: make host-test-arena, the host tests with the arena
+ * poisoned before every call of mode_policy_decide() and of mode_policy_start()).
  */
 struct mp_work {
+	struct long_div dv;
 	struct mp_pol p;
 	struct mp_calc c;
 };
 
 WORK_ARENA_FITS(struct mp_work);
+LONG_DIV_FIRST(struct mp_work, dv);
 #define pol  (WORK_ARENA(struct mp_work)->p)
 #define calc (WORK_ARENA(struct mp_work)->c)
 
 /* x <= pm per mille, x in 1/GERR_ONE (the same split as muldiv(), folded at build time) */
 #define FX_PM(pm) ((pm) / PER_MILLE * GERR_ONE + (pm) % PER_MILLE * GERR_ONE / PER_MILLE)
 
-/* md_num x md_mul / md_den without overflow while md_den x md_mul and the result fit 32 bits */
+/* LDIV.n x md_mul / LDIV.d without overflow while LDIV.d x md_mul and the result fit 32 bits */
 static uint32_t md_run(void)
 {
-	calc.md_quo = calc.md_num / calc.md_den;
-	calc.md_quo *= calc.md_mul;
-	calc.md_num %= calc.md_den;
-	calc.md_num *= calc.md_mul;
-	if (calc.md_num % calc.md_den)
+	long_div();
+	calc.md_quo = LDIV.q * calc.md_mul;
+	LDIV.n *= calc.md_mul;
+	long_div();
+	if (LDIV.n)
 		calc.md_cut = true;
-	calc.md_num /= calc.md_den;
-	return calc.md_quo + calc.md_num;
+	return calc.md_quo + LDIV.q;
 }
 
 /* a x b / c without overflow while c x b and the result fit 32 bits */
 static uint32_t muldiv(uint32_t a, uint32_t b, uint32_t c)
 {
-	calc.md_num = a;
+	LDIV.n = a;
 	calc.md_mul = b;
-	calc.md_den = c;
+	LDIV.d = c;
 	return md_run();
 }
 
 /* muldiv() of a rate and two line counts: 16-bit operands need no widened copy at the call */
 static uint32_t muldiv_lines(uint32_t a, uint16_t b, uint16_t c)
 {
-	calc.md_num = a;
+	LDIV.n = a;
 	calc.md_mul = b;
-	calc.md_den = c;
+	LDIV.d = c;
 	return md_run();
 }
 
@@ -298,16 +321,19 @@ static uint32_t mul32(uint32_t a, uint32_t b)
 	return a * b;
 }
 
-/* a / b as a real call (see mul32) */
+/* a / b (b > 0) */
 static uint32_t div32(uint32_t a, uint32_t b)
 {
-	return a / b;
+	LDIV.n = a;
+	LDIV.d = b;
+	long_div();
+	return LDIV.q;
 }
 
 /* a / b rounded up (b > 0) */
 static uint32_t ceil_div(uint32_t a, uint32_t b)
 {
-	return (a + b - 1u) / b;
+	return div32(a + b - 1u, b);
 }
 
 /* x rounded down to an even size (rule G) */
@@ -329,13 +355,12 @@ static uint16_t ceil_even(uint32_t x)
  */
 static uint16_t round_even(uint32_t a, uint32_t b)
 {
-	calc.re_n = a + b;
-	calc.re_d = b + b;
-	calc.re_q = div32(calc.re_n, calc.re_d);
-	calc.re_n %= calc.re_d;
-	if ((calc.re_q & 1u) && !calc.re_n)
-		calc.re_q--;
-	return (uint16_t)(calc.re_q * STEP_EVEN);
+	LDIV.n = a + b;
+	LDIV.d = b + b;
+	long_div();
+	if ((LDIV.q & 1u) && !LDIV.n)
+		LDIV.q--;
+	return (uint16_t)(LDIV.q * STEP_EVEN);
 }
 
 /*
@@ -357,20 +382,19 @@ static uint16_t absdiff(uint16_t a, uint16_t b)
 /* num / den in 1/GERR_ONE (den > 0); the divisor is cut to FX_DEN_MAX first (relative 2^-14) */
 static uint32_t fx_div(uint32_t num, uint32_t den)
 {
-	calc.md_num = num;
-	calc.md_den = den;
-	while (calc.md_den >= FX_DEN_MAX) {
-		calc.md_num >>= 1;
-		calc.md_den >>= 1;
+	LDIV.n = num;
+	LDIV.d = den;
+	while (LDIV.d >= FX_DEN_MAX) {
+		LDIV.n >>= 1;
+		LDIV.d >>= 1;
 	}
-	calc.md_quo = calc.md_num / calc.md_den;
-	if (calc.md_quo >= GERR_CLAMP)
+	long_div();
+	if (LDIV.q >= GERR_CLAMP)
 		return GERR_CLAMP * GERR_ONE;
-	calc.md_quo *= GERR_ONE;
-	calc.md_num %= calc.md_den;
-	calc.md_num *= GERR_ONE;
-	calc.md_num /= calc.md_den;
-	return calc.md_quo + calc.md_num;
+	calc.md_quo = LDIV.q * GERR_ONE;
+	LDIV.n *= GERR_ONE;
+	long_div();
+	return calc.md_quo + LDIV.q;
 }
 
 /* limits of one tier into pol: profile row and its line-rate window in 1/LR_SCALE Hz */
@@ -380,7 +404,7 @@ static void prof_load(uint8_t tier)
 
 	pol.tier = tier;
 	pol.p = &prof_tab[tier];
-	pol.lr_max16 = pol.p->dclk_max_khz * LR_KHZ_SCALE / PANEL_POLICY_DH_MIN;
+	pol.lr_max16 = div32(pol.p->dclk_max_khz * LR_KHZ_SCALE, PANEL_POLICY_DH_MIN);
 	cap16 = pol.p->lr_cap_hz * LR_SCALE;
 	if (cap16 && cap16 < pol.lr_max16)
 		pol.lr_max16 = cap16;
@@ -396,13 +420,13 @@ static uint16_t pick_dh(uint32_t lr16)
 		ceil_div(pol.p->dclk_min_khz * LR_KHZ_SCALE, calc.dh_step) * PANEL_POLICY_DH_MULT;
 	if (calc.dh_lo < PANEL_POLICY_DH_MIN)
 		calc.dh_lo = PANEL_POLICY_DH_MIN;
-	calc.dh_hi = pol.p->dclk_max_khz * LR_KHZ_SCALE / calc.dh_step * PANEL_POLICY_DH_MULT;
+	calc.dh_hi = div32(pol.p->dclk_max_khz * LR_KHZ_SCALE, calc.dh_step) * PANEL_POLICY_DH_MULT;
 	if (calc.dh_hi > pol.p->dh_max)
 		calc.dh_hi = pol.p->dh_max;
 	if (calc.dh_lo > calc.dh_hi)
 		return 0u;
-	calc.dh_tgt =
-		(PANEL_POLICY_DCLK_TYP_KHZ * LR_KHZ_SCALE + calc.dh_step / HALVES) / calc.dh_step;
+	calc.dh_tgt = div32(PANEL_POLICY_DCLK_TYP_KHZ * LR_KHZ_SCALE + calc.dh_step / HALVES,
+			    calc.dh_step);
 	calc.dh_tgt *= PANEL_POLICY_DH_MULT;
 	if (calc.dh_hi > PANEL_POLICY_NOMINAL_DH_MAX)
 		calc.dh_hi = PANEL_POLICY_NOMINAL_DH_MAX;
@@ -414,8 +438,7 @@ static uint16_t pick_dh(uint32_t lr16)
 /* input V blank (in time) longer than the tier allows at window height lb_h of band_ch lines */
 static bool blank_too_long(void)
 {
-	calc.used = (uint32_t)pol.ph * pol.band_ch;
-	calc.used_milli = muldiv(calc.used, MILLI, pol.lb_h);
+	calc.used_milli = muldiv((uint32_t)pol.ph * pol.band_ch, MILLI, pol.lb_h);
 	calc.blank_milli = mul32(pol.ivt, MILLI);
 	if (calc.used_milli >= calc.blank_milli)
 		return false;
@@ -476,9 +499,9 @@ static void band_estimate(void)
 		calc.band_lo = calc.band_x;
 	calc.band_hi = pol.ph - STEP_EVEN;
 	/* muldiv() through its members: three widened arguments would spill */
-	calc.md_num = pol.lr_max16 / LR_SCALE;
+	LDIV.n = pol.lr_max16 / LR_SCALE;
 	calc.md_mul = pol.band_ch;
-	calc.md_den = calc.band_ihf;
+	LDIV.d = calc.band_ihf;
 	calc.band_x = md_run();
 	if (calc.band_x < calc.band_hi)
 		calc.band_hi = calc.band_x;
@@ -496,23 +519,64 @@ static void band_estimate(void)
 	pol.win_hi = floor_even(calc.band_hi);
 }
 
-/* band of ch input lines: estimate, then the exact check moves both edges onto the limits */
-static void band_find(uint16_t ch)
+/*
+ * band of pol.band_ch input lines: the estimate here, then the steps MP_ST_LO_UP .. MP_ST_FULL move
+ * both edges onto the limits with the exact check (band_step())
+ */
+static void band_begin(void)
 {
-	pol.band_ch = ch;
-	pol.band_dt_lines = (uint32_t)ch + POLICY_DT_MIN + POLICY_DT_BLANK_MARGIN;
+	pol.band_dt_lines = (uint32_t)pol.band_ch + POLICY_DT_MIN + POLICY_DT_BLANK_MARGIN;
 	band_estimate();
-	while (pol.win_lo <= pol.win_hi && lb_violates(pol.win_lo))
-		pol.win_lo += STEP_EVEN;
-	while (pol.win_lo <= pol.win_hi && pol.win_lo > STEP_EVEN &&
-	       !lb_violates(pol.win_lo - STEP_EVEN))
-		pol.win_lo -= STEP_EVEN;
-	while (pol.win_hi >= pol.win_lo && lb_violates(pol.win_hi))
-		pol.win_hi -= STEP_EVEN;
-	while (pol.win_lo <= pol.win_hi && pol.win_hi + STEP_EVEN < pol.ph &&
-	       !lb_violates(pol.win_hi + STEP_EVEN))
-		pol.win_hi += STEP_EVEN;
-	pol.band_full = !lb_violates(pol.ph);
+	pol.st = MP_ST_LO_UP;
+}
+
+/*
+ * one edge-walk step of the band: true after one line-buffer check, false when the state moved on
+ * without one. In order: the low edge up past the heights that break a limit, down while the
+ * height below keeps them; the high edge down, then up; then the panel height.
+ */
+static bool band_step(void)
+{
+	switch (pol.st) {
+	case MP_ST_LO_UP:
+		if (pol.win_lo > pol.win_hi)
+			break;
+		if (lb_violates(pol.win_lo))
+			pol.win_lo += STEP_EVEN;
+		else
+			pol.st = MP_ST_LO_DN;
+		return true;
+	case MP_ST_LO_DN:
+		if (pol.win_lo > pol.win_hi || pol.win_lo <= STEP_EVEN)
+			break;
+		if (!lb_violates(pol.win_lo - STEP_EVEN))
+			pol.win_lo -= STEP_EVEN;
+		else
+			pol.st = MP_ST_HI_DN;
+		return true;
+	case MP_ST_HI_DN:
+		if (pol.win_hi < pol.win_lo)
+			break;
+		if (lb_violates(pol.win_hi))
+			pol.win_hi -= STEP_EVEN;
+		else
+			pol.st = MP_ST_HI_UP;
+		return true;
+	case MP_ST_HI_UP:
+		if (pol.win_lo > pol.win_hi || pol.win_hi + STEP_EVEN >= pol.ph)
+			break;
+		if (!lb_violates(pol.win_hi + STEP_EVEN))
+			pol.win_hi += STEP_EVEN;
+		else
+			pol.st = MP_ST_FULL;
+		return true;
+	default: /* MP_ST_FULL */
+		pol.band_full = !lb_violates(pol.ph);
+		pol.st = MP_ST_CAND;
+		return true;
+	}
+	pol.st++;
+	return false;
 }
 
 /* is window height h inside the band of the current tier and crop (the panel height only if whole)
@@ -567,15 +631,23 @@ static void hs_add(uint16_t h)
 	pol.hs_n++;
 }
 
-/* the error terms both grades share: lost capture area, lost capture lines, height error */
+/*
+ * the error terms of one height that every width of it shares: lost capture lines, height error
+ * (once per height, not per width: design:mode-policy cost)
+ */
+static void grade_height(void)
+{
+	calc.g_vcrop = fx_div(pol.req_ch - pol.cur.ch, pol.req_ch);
+	calc.g_serr = fx_div(absdiff(pol.cur.h, pol.req_h), pol.req_h);
+}
+
+/* the error term both grades take per width: lost capture area */
 static void grade_common(void)
 {
 	/* in 1/LR_SCALE px: a zoom width graded whole would lose up to a pixel column of crop */
 	calc.g_area = mul32(mul32(pol.req_cw, pol.req_ch), LR_SCALE);
 	calc.g_kept = mul32(calc.cw16, pol.cur.ch);
 	calc.g_crop = fx_div(calc.g_area - calc.g_kept, calc.g_area);
-	calc.g_vcrop = fx_div(pol.req_ch - pol.cur.ch, pol.req_ch);
-	calc.g_serr = fx_div(absdiff(pol.cur.h, pol.req_h), pol.req_h);
 }
 
 /* Full request: grade and errors of the candidate against the whole panel */
@@ -583,13 +655,13 @@ static void grade_full(void)
 {
 	grade_common();
 	calc.g_werr = fx_div(absdiff(pol.cur.w, pol.req_w), pol.req_w);
-	calc.g_serr += calc.g_werr;
-	pol.cur.gerr = calc.g_serr + calc.g_crop;
+	calc.g_werr += calc.g_serr;
+	pol.cur.gerr = calc.g_werr + calc.g_crop;
 	if (absdiff(pol.cur.h, pol.req_h) <= POLICY_EXACT_H_TOL &&
 	    absdiff(pol.cur.w, pol.req_w) <= POLICY_EXACT_W_TOL && !calc.g_crop) {
 		pol.cur.grade = GRADE_EXACT;
 		pol.cur.gerr = 0u;
-	} else if (calc.g_serr <= FX_PM(POLICY_GRADE_NEAR_SCALE_PM) &&
+	} else if (calc.g_werr <= FX_PM(POLICY_GRADE_NEAR_SCALE_PM) &&
 		   calc.g_vcrop <= FX_PM(POLICY_GRADE_NEAR_CROP_PM)) {
 		pol.cur.grade = GRADE_NEAR;
 	} else if (calc.g_vcrop <= FX_PM(POLICY_GRADE_AUTO_CROP_PM)) {
@@ -614,11 +686,11 @@ static void grade_aspect(void)
 	calc.g_fill = GERR_ONE - fx_div(calc.g_shown, calc.g_panel);
 	calc.g_aerr = 0u;
 	if (pol.cur.style != STYLE_ZOOM) {
-		calc.g_w16 = mul32(pol.cur.w, LR_SCALE);
-		if (calc.g_w16 > pol.wk16)
-			calc.g_wdiff = calc.g_w16 - pol.wk16;
+		calc.g_wdiff = mul32(pol.cur.w, LR_SCALE); /* the width, then its difference */
+		if (calc.g_wdiff > pol.wk16)
+			calc.g_wdiff -= pol.wk16;
 		else
-			calc.g_wdiff = pol.wk16 - calc.g_w16;
+			calc.g_wdiff = pol.wk16 - calc.g_wdiff;
 		calc.g_aerr = fx_div(calc.g_wdiff, pol.wk16);
 	}
 	at_size = absdiff(pol.cur.h, pol.req_h) <= POLICY_EXACT_H_TOL;
@@ -715,6 +787,7 @@ static void cand_widths(uint16_t h, uint16_t ch)
 {
 	pol.cur.h = h;
 	pol.cur.ch = ch;
+	grade_height();
 	if (pol.full) {
 		cand_offer(pol.pw, pol.req_cw, STYLE_FILL);
 		return;
@@ -741,19 +814,18 @@ static void cand_widths(uint16_t h, uint16_t ch)
 	}
 	cand_offer(pol.pw, pol.req_cw, STYLE_SQUEEZE);
 	calc.cw16 = muldiv(mul32(pol.req_cw, pol.pw), LR_SCALE * LR_SCALE, pol.wk16);
-	calc.zoom_cw = div32(calc.cw16, LR_SCALE);
-	cand_offer(pol.pw, (uint16_t)calc.zoom_cw, STYLE_ZOOM);
+	cand_offer(pol.pw, (uint16_t)div32(calc.cw16, LR_SCALE), STYLE_ZOOM);
 }
 
-/* all candidates of ch input lines in the tier in hand */
-static void cand_crop(uint16_t ch)
+/* the candidate heights of the band in hand (none without a band) */
+static void cand_heights(void)
 {
-	uint8_t i, k;
+	uint8_t k;
 
-	band_find(ch);
+	pol.hs_n = 0u;
+	pol.hs_i = 0u;
 	if (pol.win_lo > pol.win_hi && !pol.band_full)
 		return;
-	pol.hs_n = 0u;
 	if (band_has(pol.req_h))
 		hs_add(pol.req_h);
 	hs_add(band_below_req());
@@ -762,9 +834,18 @@ static void cand_crop(uint16_t ch)
 	for (k = 1u; k <= POLICY_INT_FACTOR_MAX; k++)
 		if (band_has((uint16_t)(k * pol.band_ch)))
 			hs_add((uint16_t)(k * pol.band_ch));
-	for (i = 0u; i < pol.hs_n; i++)
-		if (!(pol.hs[i] % STEP_EVEN))
-			cand_widths(pol.hs[i], pol.band_ch);
+}
+
+/* the candidates of the next even candidate height; false = no height left */
+static bool cand_next(void)
+{
+	while (pol.hs_i < pol.hs_n && (pol.hs[pol.hs_i] % STEP_EVEN))
+		pol.hs_i++;
+	if (pol.hs_i >= pol.hs_n)
+		return false;
+	cand_widths(pol.hs[pol.hs_i], pol.band_ch);
+	pol.hs_i++;
+	return true;
 }
 
 /* crop that brings a source with (almost) no V blank inside the DV floor, 0 = none needed */
@@ -786,19 +867,35 @@ static uint16_t crop_dv(uint16_t ch)
 }
 
 /*
- * one request line count: the count itself, then its DV-floor crop, then (integer) the line crop
- * of the next V factor when it keeps at least POLICY_INT_CROP_MIN_PM of the lines
+ * input lines of crop pol.crop of the tier in hand into pol.band_ch, 0 = none. Per request line
+ * count (the requested one, then the Dt crop): the count itself, then its DV-floor crop, then
+ * (integer) the line crop of the next V factor when it keeps at least POLICY_INT_CROP_MIN_PM of the
+ * lines
  */
-static void cand_request(uint16_t ch)
+static void crop_lines(void)
 {
-	uint16_t c2 = crop_dv(ch);
+	uint8_t k = pol.crop;
 
-	cand_crop(ch);
-	if (c2)
-		cand_crop(c2);
+	pol.band_ch = pol.req_ch;
+	if (k >= MP_CROPS_REQ) {
+		pol.band_ch = pol.crop_dt;
+		k -= MP_CROPS_REQ;
+		if (!pol.band_ch)
+			return;
+	}
+	if (!k) {
+		pol.crop_c2 = crop_dv(pol.band_ch);
+		return;
+	}
+	if (k == 1u) {
+		pol.band_ch = pol.crop_c2;
+		return;
+	}
 	if (POLICY_ASPECT_INTEGER && pol.int_ch &&
-	    mul32(pol.int_ch, PER_MILLE) >= mul32(ch, POLICY_INT_CROP_MIN_PM))
-		cand_crop(pol.int_ch);
+	    mul32(pol.int_ch, PER_MILLE) >= mul32(pol.band_ch, POLICY_INT_CROP_MIN_PM))
+		pol.band_ch = pol.int_ch;
+	else
+		pol.band_ch = 0u;
 }
 
 /* rule E: line crop that leaves room for Dt, 0 = none tried */
@@ -820,18 +917,27 @@ static uint16_t crop_dt(void)
 	return 0u;
 }
 
-/* every tier up to the nominal one, the requested capture and the Dt crop: best candidate in pol */
-static void search(void)
+/*
+ * MP_ST_CROP: every tier up to the nominal one, in each the crops of crop_lines(): the band
+ * estimate of the next crop that has lines, or MP_ST_END after the last one
+ */
+static void crop_step(void)
 {
-	uint8_t tier;
-	uint16_t cdt = crop_dt();
-
-	pol.have_best = false;
-	for (tier = POLICY_TIER_VERIFIED; tier <= POLICY_TIER_NOMINAL; tier++) {
-		prof_load(tier);
-		cand_request(pol.req_ch);
-		if (cdt)
-			cand_request(cdt);
+	for (;;) {
+		if (pol.crop >= MP_CROPS) {
+			if (pol.tier >= POLICY_TIER_NOMINAL) {
+				pol.st = MP_ST_END;
+				return;
+			}
+			prof_load(pol.tier + 1u);
+			pol.crop = 0u;
+		}
+		crop_lines();
+		pol.crop++;
+		if (pol.band_ch) {
+			band_begin();
+			return;
+		}
 	}
 }
 
@@ -951,9 +1057,9 @@ static void request_native(void)
 	pol.req_w = round_even(pol.req_cw, 1u);
 	pol.req_h = round_even(pol.req_ch, 1u);
 	calc.md_cut = false; /* every step of ref_w16 counts, the crop to the panel too */
-	calc.md_num = muldiv_lines(mul32(calc.dar_w, LR_SCALE), pol.req_cw, pol.hc);
+	LDIV.n = muldiv_lines(mul32(calc.dar_w, LR_SCALE), pol.req_cw, pol.hc);
 	calc.md_mul = pol.vc;
-	calc.md_den = calc.dar_h;
+	LDIV.d = calc.dar_h;
 	pol.ref_w16 = muldiv_lines(md_run(), pol.req_h, pol.req_ch);
 	pol.ref_cut = calc.md_cut;
 }
@@ -1169,34 +1275,27 @@ static uint8_t refuse(struct mode_decision XDATA *out)
 	return E_POLICY;
 }
 
-/**
- * mode_policy_decide() - choose the line-buffer plan of a measured input
- * @in: measured input timing
- * @aspect: POLICY_ASPECT_* (design:aspect); an unknown id is planned as Full
- * @panel: panel geometry of the panel profile
- * @out: the decision; on a refusal only @out->reason and the refusal facts (@out->unit, meas,
- *       lim_lo, lim_hi: design:refusal-facts) are written
- *
- * Context: main, once per new input timing (bounded loops, no wait).
- * Return: E_OK with the plan in @out, or E_POLICY with @out->reason = POLICY_REASON_*.
+/*
+ * MP_ST_GATE: the input gate (a refusal ends the decision), the requested geometry, the Dt crop
+ * and the first tier; false = refused (the facts in pol.dec)
  */
-uint8_t mode_policy_decide(const struct policy_in XDATA *in, uint8_t aspect,
-			   const struct policy_panel XDATA *panel,
-			   struct mode_decision XDATA *out) BANKED
+static bool gate_step(void)
 {
-	xdata_copy((uint8_t XDATA *)&pol.in, (const uint8_t XDATA *)in, sizeof(pol.in));
-	pol.pw = panel->width;
-	pol.ph = panel->height;
-	pol.pvs = panel->dv_start;
-	pol.pw16 = (uint32_t)pol.pw * LR_SCALE;
-	pol.keep_max16 = pol.pw16 + POLICY_KEEP_W_SLACK * LR_SCALE;
-	pol.squeeze_max16 = pol.pw16 - POLICY_SQUEEZE_GAP * LR_SCALE;
-	pol.dt_disp_lines = (uint32_t)pol.ph + pol.pvs + PANEL_POLICY_FP_MIN - POLICY_DT_DV_SLACK;
 	refusal_facts(gate());
 	if (pol.dec.reason != POLICY_REASON_NONE)
-		return refuse(out);
-	request(aspect);
-	search();
+		return false;
+	request(pol.asked);
+	pol.crop_dt = crop_dt();
+	pol.have_best = false;
+	prof_load(POLICY_TIER_VERIFIED);
+	pol.crop = 0u;
+	pol.st = MP_ST_CROP;
+	return true;
+}
+
+/* MP_ST_END: the plan of the best candidate into @out, or the refusal */
+static uint8_t end_step(struct mode_decision XDATA *out)
+{
 	if (!pol.have_best) {
 		refusal_facts(no_plan_reason());
 		return refuse(out);
@@ -1213,4 +1312,139 @@ uint8_t mode_policy_decide(const struct policy_in XDATA *in, uint8_t aspect,
 	finish();
 	xdata_copy((uint8_t XDATA *)out, (const uint8_t XDATA *)&pol.dec, sizeof(pol.dec));
 	return E_OK;
+}
+
+/* one step of the decision in the arena: POLICY_MORE, or its end (E_OK, E_POLICY) */
+static uint8_t mp_step(struct mode_decision XDATA *out)
+{
+	for (;;) {
+		switch (pol.st) {
+		case MP_ST_DONE:
+			return E_ORDER;
+		case MP_ST_GATE:
+			if (gate_step())
+				return POLICY_MORE;
+			pol.st = MP_ST_DONE;
+			return refuse(out);
+		case MP_ST_CROP:
+			crop_step();
+			if (pol.st != MP_ST_END)
+				return POLICY_MORE;
+			break;
+		case MP_ST_CAND:
+			if (cand_next())
+				return POLICY_MORE;
+			pol.st = MP_ST_CROP;
+			break;
+		case MP_ST_END:
+			pol.st = MP_ST_DONE;
+			return end_step(out);
+		default: /* the band edges, then its candidate heights */
+			if (!band_step())
+				break;
+			if (pol.st == MP_ST_CAND)
+				cand_heights();
+			return POLICY_MORE;
+		}
+	}
+}
+
+/*
+ * sum of the decision's values (pol) after its last step: another arena user, or another decision,
+ * changes them between two steps (lib/work_arena.h)
+ */
+static uint16_t XDATA mp_sum;
+
+/* byte sum and sum of byte sums of pol (any one changed byte changes it) */
+static uint16_t pol_sum(void)
+{
+	const uint8_t XDATA *p = (const uint8_t XDATA *)&pol;
+	uint16_t n = sizeof(pol);
+
+	calc.ps_a = 0u;
+	calc.ps_b = 0u;
+	do {
+		calc.ps_a += *p++;
+		calc.ps_b += calc.ps_a;
+	} while (--n);
+	return (uint16_t)((uint16_t)calc.ps_a << BYTE_BITS | calc.ps_b);
+}
+
+/**
+ * mode_policy_start() - begin the line-buffer plan of a measured input, decided in steps
+ * @in: measured input timing (copied)
+ * @aspect: POLICY_ASPECT_* (design:aspect); an unknown id is planned as Full
+ * @panel: panel geometry of the panel profile (copied)
+ *
+ * The decision lives in the work arena from here to the mode_policy_step() that ends it
+ * (lib/work_arena.h); a later start, mode_policy_decide() or another arena user in between makes
+ * the next step refuse (E_ORDER).
+ *
+ * Context: main.
+ */
+void mode_policy_start(const struct policy_in XDATA *in, uint8_t aspect,
+		       const struct policy_panel XDATA *panel) BANKED
+{
+	xdata_copy((uint8_t XDATA *)&pol.in, (const uint8_t XDATA *)in, sizeof(pol.in));
+	pol.pw = panel->width;
+	pol.ph = panel->height;
+	pol.pvs = panel->dv_start;
+	pol.pw16 = (uint32_t)pol.pw * LR_SCALE;
+	pol.keep_max16 = pol.pw16 + POLICY_KEEP_W_SLACK * LR_SCALE;
+	pol.squeeze_max16 = pol.pw16 - POLICY_SQUEEZE_GAP * LR_SCALE;
+	pol.dt_disp_lines = (uint32_t)pol.ph + pol.pvs + PANEL_POLICY_FP_MIN - POLICY_DT_DV_SLACK;
+	pol.asked = aspect;
+	pol.st = MP_ST_GATE;
+	mp_sum = pol_sum();
+}
+
+/**
+ * mode_policy_step() - the next step of the decision of mode_policy_start()
+ * @out: the decision at its end; on a refusal only @out->reason and the refusal facts
+ *       (@out->unit, meas, lim_lo, lim_hi: design:refusal-facts) are written
+ *
+ * One step is at most one unit of the search (design:mode-policy cost): call it once per pass
+ * until it ends.
+ *
+ * Context: main.
+ * Return: POLICY_MORE (call again), E_OK with the plan in @out, E_POLICY with @out->reason =
+ * POLICY_REASON_*, or E_ORDER when the decision ended or its values changed since the last step
+ * (start again).
+ */
+uint8_t mode_policy_step(struct mode_decision XDATA *out) BANKED
+{
+	uint8_t err;
+
+	if (pol_sum() != mp_sum)
+		return E_ORDER;
+	err = mp_step(out);
+	if (err == POLICY_MORE)
+		mp_sum = pol_sum();
+	return err;
+}
+
+/**
+ * mode_policy_decide() - choose the line-buffer plan of a measured input in one call
+ * @in: measured input timing
+ * @aspect: POLICY_ASPECT_* (design:aspect); an unknown id is planned as Full
+ * @panel: panel geometry of the panel profile
+ * @out: the decision; on a refusal only @out->reason and the refusal facts (@out->unit, meas,
+ *       lim_lo, lim_hi: design:refusal-facts) are written
+ *
+ * Every step of mode_policy_start() / mode_policy_step() in one call (the same decision).
+ *
+ * Context: main, once per new input timing (bounded loops, no wait).
+ * Return: E_OK with the plan in @out, or E_POLICY with @out->reason = POLICY_REASON_*.
+ */
+uint8_t mode_policy_decide(const struct policy_in XDATA *in, uint8_t aspect,
+			   const struct policy_panel XDATA *panel,
+			   struct mode_decision XDATA *out) BANKED
+{
+	uint8_t err;
+
+	mode_policy_start(in, aspect, panel);
+	do
+		err = mp_step(out);
+	while (err == POLICY_MORE);
+	return err;
 }

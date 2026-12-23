@@ -31,8 +31,8 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 26	RMW	P9C:0x9C10	0x80	0x80	-	const	small FIFO run	-	-	-	main	P9C.10.run	-	-
 27	AUXR	DPCD 0x00007	-	expect C0	-	const	MSA timing ignore support (bit 6)	AUX failure: E_AUX_LT, step 47	-	-	main	-	-	-
 28	AUXR	DPCD 0x00107	-	value d	-	const	downspread control	AUX failure: E_AUX_LT, step 47	-	-	main	-	-	-
-29	AUXW	DPCD 0x00107	-	(d & ~0x10) | 0x80 = 80	-	profile	no downspread (PANEL.ssc off), MSA timing ignore on (PANEL.msa_timing_par_ignore)	bit 7 only when 0x007 bit 6 = 1. AUX failure: E_AUX_LT, step 47	-	-	main	-	-	-
-30	RMW	P38:0x38D5	0x20	0x00	-	const	transmitter SSC off	-	-	-	main	P38.D5	-	-
+29	AUXW	DPCD 0x00107	-	(d & ~0x10) | 0x80 = 80	-	profile	no downspread (PANEL.ssc off), MSA timing ignore on (PANEL.msa_timing_par_ignore)	bit 7 only when 0x007 bit 6 = 1; bit 4 only when PANEL.ssc and the sink caps 0x003 bit 0 = 1 (row 30 then turns the transmitter SSC on). AUX failure: E_AUX_LT, step 47	-	-	main	-	-	-
+30	RMW	P38:0x38D5	0x20	0x00	-	const	transmitter SSC off	the value when 0x107 bit 4 is 0 (LP097QX1). With PANEL.ssc and sink 0x003 bit 0 (row 29 sets bit 4) instead: P38_E1-E4 = PANEL.ssc_set while SSC is off, then P38_D5 bits 6:5 = 01 (down-spread, on; bits 4:3 keep the reset 0 = first order, triangle; edp_phy.md "Spread spectrum"); a retraining with SSC on keeps it	-	-	main	P38.D5	-	-
 31	RMW	P38:0x3885	0xC0	0xC0	-	const	repeat BIST pattern, training pattern selected	TPS1 start	-	-	main	P38.85	-	-
 32	RMW	P38:0x3888	0x20	0x20	-	const	TP1	-	-	-	main	P38.88	-	-
 33	AUXW	DPCD 0x00102 (5)	-	21 L0 L1 L2 L3 (first: 21 00 00 00 00)	-	const	TPS1, scrambling disabled, lane set bytes	L0-L3 = 00 at the start of every attempt; adjust loop: 0x103-0x106 = L0..L3 only (link_training.md). AUX failure (also of an adjust write): E_AUX_LT, step 47	-	-	main	-	-	-

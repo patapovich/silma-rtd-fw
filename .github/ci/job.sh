@@ -19,7 +19,8 @@
 #   job.sh warm V           a plain build of variant V (warm.yml: fills the object cache on the default branch)
 #   job.sh assemble         fetches every part of this commit, joins them into RES with the verdict (as `run` writes
 #                           it, plus host and parts), deletes the part branches; then `publish` and `verdict` as v1
-# Request field "host": true asks for the host tests (v1 requests without it: variants only).
+# Request field "host": true asks for the host tests (v1 requests without it: variants only); "variants": [] with
+# "host": true = the host tests only (no build job runs; the join job still assembles the verdict).
 #
 # RES = $CI_RES (default $RUNNER_TEMP/ci-result or /tmp/ci-result). Nothing here fails on a build
 # failure: the verdict holds it, and the workflow fails the job after the result is published.
@@ -101,16 +102,17 @@ build() {   # build VARIANT BUILD_ID: make + gates, logs and reports into RES; p
     # shellcheck disable=SC2086
     make -j"$JOBS" SILMA_JOBS="$JOBS" $a ${bid:+BUILD_ID=$bid} > "$RES/logs/build-$v.log" 2>&1
     rc=$?
-    python3 - "$v" "$d" "$a" "$bid" "$rc" "$(($(date +%s) - t0))" "$RES" "$IMAGES" <<'EOF'
+    python3 - "$v" "$d" "$a" "$bid" "$rc" "$(($(date +%s) - t0))" "$RES" "$IMAGES" "$t0" <<'EOF'
 import hashlib, json, os, re, shutil, sys
-v, d, a, bid, rc, secs, res, images = sys.argv[1:]
+v, d, a, bid, rc, secs, res, images, t0 = sys.argv[1:]
+t0 = int(t0)        # epoch when make started on the runner: the box reads the start delay of the hosted run from it
 log = open(os.path.join(res, 'logs', 'build-%s.log' % v), errors='replace').read()
 gates = {}
 for ln in log.splitlines():
     m = re.match(r'^  ([a-z_]+)\s+(PASS|FAIL|INFO)\s*(.*)$', ln)
     if m:
         gates[m.group(1)] = m.group(2)
-r = {'variant': v, 'dir': d, 'make_args': a, 'build_id': bid or None, 'rc': int(rc), 'secs': int(secs),
+r = {'variant': v, 'dir': d, 'make_args': a, 'build_id': bid or None, 'rc': int(rc), 'secs': int(secs), 't_start': t0,
      'gates': gates, 'gates_failed': sorted(g for g, s in gates.items() if s == 'FAIL'),
      'gates_all_passed': 'gates: all passed' in log, 'images': {}, 'gate_files_omitted': {}}
 m = re.search(r'^  memory\s+\S+\s+(.*)$', log, re.M)
@@ -231,13 +233,13 @@ print(next((x.get("build_id") or "" for x in json.load(sys.stdin).get("variants"
         t0=$(date +%s)
         make -j"$JOBS" SILMA_JOBS="$JOBS" host-test > "$RES/logs/host.log" 2>&1
         rc=$?
-        python3 - "$rc" "$(($(date +%s) - t0))" "$RES" <<'EOF'
+        python3 - "$rc" "$(($(date +%s) - t0))" "$RES" "$t0" <<'EOF'
 import json, os, re, sys
 arg = sys.argv[1:]
-rc, secs, res = int(arg[0]), int(arg[1]), arg[2]
+rc, secs, res, t0 = int(arg[0]), int(arg[1]), arg[2], int(arg[3])
 log = open(os.path.join(res, 'logs', 'host.log'), errors='replace').read().splitlines()
 fails = [ln for ln in log if re.search(r'\bFAIL\b', ln)][:40]
-json.dump({'ok': rc == 0, 'rc': rc, 'secs': secs, 'fail_lines': fails, 'tail': log[-15:]},
+json.dump({'ok': rc == 0, 'rc': rc, 'secs': secs, 't_start': t0, 'fail_lines': fails, 'tail': log[-15:]},
           open(os.path.join(res, 'host.json'), 'w'), indent=1, sort_keys=True)
 print('host-test rc %d (%d s)' % (rc, secs))
 EOF
@@ -314,7 +316,8 @@ for name in want:
         host = json.load(open(os.path.join(pd, 'host.json'))) if os.path.isfile(os.path.join(pd, 'host.json')) \
             else {'ok': False, 'error': pi.get('error') or 'no host.json'}
 tc = bool(tcs) and all(tcs)
-ok = tc and bool(vs) and len(vs) == len(req.get('variants', [])) and all(v.get('ok') for v in vs) and \
+# a request with no variant asks for the host tests only (hybrid quick of one variant): then the host part decides
+ok = tc and bool(vs or host) and len(vs) == len(req.get('variants', [])) and all(v.get('ok') for v in vs) and \
     (host is None or bool(host.get('ok')))
 out = {'schema': 'silma ci result v1', 'commit': sha, 'req': req.get('req'), 'session': req.get('session'),
        'verdict': 'PASS' if ok else 'FAIL', 'toolchain_ok': tc, 'secs': max([v.get('secs', 0) for v in vs] +

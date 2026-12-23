@@ -4,7 +4,8 @@
  * Host test of the DP build's DP receiver service (svc/svc_dp.c, compiled in with SILMA_DP) with
  * stubs for the input verbs, the USB-C port, the PD sink and the input service: the run-mode rule
  * and the power-up failure, the replies only after the HDMI receiver's init (HPD high then, no
- * training pulse for a path decision before it), the USB-C plug edge (only after a detach), the
+ * training pulse for a path decision before it), the USB-C plug edge (only after a detach) and the
+ * link ended by a detach, the
  * HPD pulse of a new training (low DP_HPD_LOW_MS, the high only once the low has reached the
  * source while DP Alt Mode is configured; a request while one runs or with a link up makes no
  * second pulse), the receive path given back when the source leaves or goes silent, a trained link
@@ -24,6 +25,26 @@
 #define SILMA_KERNEL_KSHARED_H
 /* the DP build's declarations of svc/svc.h (also for the style gate's cppcheck, which has no -D) */
 #define SILMA_DP 1
+#if SILMA_DEBUG
+/*
+ * the debug slave's peek gate TC (kernel/kshared.h; test_svc_dp_dbg, the DEBUG DP build) and the
+ * INT1 mask of kernel/kirq.h: the bit is written only while INT1 is masked
+ */
+#define SILMA_KERNEL_KIRQ_H
+static bool k_tc_up;
+static bool int1_masked;
+static unsigned int n_int1_off;
+static void k_int1_off(void)
+{
+	int1_masked = true;
+	n_int1_off++;
+}
+
+static void k_int1_on(void)
+{
+	int1_masked = false;
+}
+#endif
 
 #include "svc/svc_dp.c"
 
@@ -41,7 +62,9 @@ static uint8_t lock_st = IN_ST_NONE;
 static uint8_t gen;
 static uint8_t policy_verdict = E_OK;
 static uint8_t retrain; /* svc_input_dp_retrain() answers 1 once */
-static uint8_t hpd;     /* the level of the last pd_sink_hpd() */
+static bool awake = true;
+static unsigned int n_irq, n_glitch;
+static uint8_t hpd; /* the level of the last pd_sink_hpd() */
 static uint8_t hpd_told;
 static uint8_t pd_dp = PD_DP_CONFIGURED;
 static uint8_t path_idle; /* in_dp_path_idle(): the path held by a silent source */
@@ -86,6 +109,11 @@ void in_dp_path_release(void)
 uint8_t in_dp_path_idle(void)
 {
 	return path_idle;
+}
+
+bool in_dp_awake(void)
+{
+	return awake;
 }
 
 uint8_t in_dp_gen(void)
@@ -140,7 +168,8 @@ uint8_t typec_state(void)
 
 void pd_sink_hpd(bool high, bool irq)
 {
-	(void)irq;
+	if (irq)
+		n_irq++;
 	hpd = high ? 1u : 0u;
 	n_hpd++;
 }
@@ -166,6 +195,8 @@ void svc_input_dp(uint8_t ev)
 		n_timing++;
 	else if (ev == EV_IN_LOST)
 		n_lost++;
+	else if (ev == EV_IN_GLITCH)
+		n_glitch++;
 }
 
 void svc_input_dp_plug(void)
@@ -184,6 +215,7 @@ uint8_t svc_input_dp_retrain(void)
 static void reset(void)
 {
 	memset(&svc_dp, 0, sizeof(svc_dp));
+	svc_dp_away = 0u;
 	now = 1000u;
 	mode = MODE_BOOT;
 	power_err = E_OK;
@@ -205,6 +237,9 @@ static void reset(void)
 	n_release = 0u;
 	n_timing = 0u;
 	n_lost = 0u;
+	n_irq = 0u;
+	n_glitch = 0u;
+	awake = true;
 }
 
 /* boot to DP_RUN: port set up, HDMI receiver init done, replies on, HPD high told */
@@ -234,11 +269,19 @@ static void test_start(void)
 	rx_ready = false;
 	svc_dp_pass();
 	EXPECT(n_answer == 0u, "%s", "no replies before the PHY group is ready");
+#if SILMA_DEBUG
+	EXPECT(!k_tc_up, "%s", "gate TC closed while the PHY group is not ready");
+#endif
 	rx_ready = true;
 	svc_dp_pass();
 	EXPECT(n_answer == 1u && n_hpd == 1u && hpd == 1u && svc_dp.phase == DP_RUN &&
 		       retrain == 0u,
 	       "%s", "replies on, HPD high, the earlier path decision asks no training");
+#if SILMA_DEBUG
+	EXPECT(k_tc_up && n_int1_off == 1u && !int1_masked, "%s",
+	       "gate TC open from the run phase on, written in one INT1-masked section");
+	k_tc_up = false;
+#endif
 	now += 500u;
 	svc_dp_pass();
 	EXPECT(n_hpd == 1u && svc_dp.hpd_low == 0u, "%s",
@@ -249,8 +292,12 @@ static void test_start(void)
 	svc_dp_pass();
 	svc_dp_rx_up();
 	svc_dp_pass();
+	EXPECT(svc_dp_away == 1u, "%s", "input off: the core may idle");
 	EXPECT(svc_dp.phase == DP_FAIL && n_setup == 0u && n_answer == 0u, "%s",
 	       "USB-C group failed: the input stays off");
+#if SILMA_DEBUG
+	EXPECT(!k_tc_up, "%s", "USB-C group failed: gate TC stays closed");
+#endif
 }
 
 static void test_plug(void)
@@ -260,12 +307,16 @@ static void test_plug(void)
 	to_run();
 	svc_dp_pass();
 	EXPECT(n_plug == 0u, "%s", "attached from the boot: no plug edge");
+	EXPECT(svc_dp_away == 0u, "%s", "a source attached: no idle");
+	n_release = 0u;
 	tc_st = TYPEC_DETACHED;
 	svc_dp_pass();
+	svc_dp_pass();
+	EXPECT(n_release == 1u, "a detach gives the path back, once (%u)", n_release);
 	tc_st = TYPEC_ATTACHED;
 	svc_dp_pass();
 	svc_dp_pass();
-	EXPECT(n_plug == 1u, "%s", "detach then attach: one plug edge");
+	EXPECT(n_plug == 1u && n_release == 1u, "%s", "detach then attach: one plug edge");
 	tc_st = TYPEC_DETACHED;
 	svc_dp_pass();
 	tc_st = TYPEC_ATTACHED;
@@ -329,6 +380,8 @@ static void test_path_and_verdict(void)
 {
 	reset();
 	to_run();
+	svc_dp_pass(); /* the port is seen empty: the path given back once */
+	n_release = 0u;
 	lock_st = IN_ST_CLOCK;
 	svc_dp_pass();
 	lock_st = IN_ST_NONE;
@@ -387,6 +440,8 @@ static void test_no_stream(void)
 	reset();
 	policy_verdict = E_VIDEO;
 	to_run();
+	svc_dp_pass(); /* the port is seen empty: the path given back once */
+	n_release = 0u;
 	lock_st = IN_ST_CLOCK;
 	pass_ms(DP_STREAM_MS * 2u);
 	EXPECT(n_lost == 0u, "%s", "a training under way: nothing told");
@@ -432,6 +487,91 @@ static void test_no_stream(void)
 	EXPECT(svc_dp_idle() == 0u, "%s", "its next training: not idle any more");
 }
 
+/* a refusal or a loss with the cable in is told after DP_HOLD_MS, not when a description follows */
+static void test_hold(void)
+{
+	reset();
+	tc_st = TYPEC_ATTACHED;
+	policy_verdict = E_VIDEO;
+	to_run();
+	lock_st = IN_ST_VIDEO;
+	policy_verdict = E_POLICY;
+	gen++;
+	pass_ms(DP_HOLD_MS - 1u);
+	EXPECT(n_lost == 0u && n_glitch == 0u, "%s", "first refusal: not told before DP_HOLD_MS");
+	policy_verdict = E_OK;
+	gen++;
+	pass_ms(DP_HOLD_MS * 2u);
+	EXPECT(n_timing == 1u && n_lost == 0u, "%s", "accepted in time: the refusal is forgotten");
+
+	lock_st = IN_ST_NONE;
+	policy_verdict = E_VIDEO;
+	gen++;
+	pass_ms(DP_HOLD_MS / 2u);
+	EXPECT(n_glitch == 1u && n_lost == 0u, "%s", "loss of a shown stream: parked, not lost");
+	lock_st = IN_ST_VIDEO;
+	policy_verdict = E_OK;
+	gen++;
+	pass_ms(DP_HOLD_MS * 2u);
+	EXPECT(n_timing == 2u && n_lost == 0u, "%s", "back in time: planned again");
+
+	policy_verdict = E_POLICY;
+	gen++;
+	pass_ms(DP_HOLD_MS / 2u);
+	gen++; /* another refused one: the time goes on */
+	pass_ms(DP_HOLD_MS / 2u);
+	EXPECT(n_lost == 0u, "%s", "standing for just under DP_HOLD_MS");
+	pass_ms(1u);
+	EXPECT(n_lost == 1u && svc_dp.fed == 0u, "%s", "told once it has stood for DP_HOLD_MS");
+	pass_ms(DP_HOLD_MS * 2u);
+	EXPECT(n_lost == 1u, "%s", "told once");
+
+	policy_verdict = E_OK;
+	gen++;
+	pass_ms(1u);
+	policy_verdict = E_VIDEO;
+	lock_st = IN_ST_NONE;
+	gen++;
+	pass_ms(2u);
+	EXPECT(n_lost == 1u, "%s", "a loss with the cable in waits");
+	tc_st = TYPEC_DETACHED;
+	pass_ms(1u);
+	EXPECT(n_lost == 2u, "%s", "the cable out ends the wait at once");
+}
+
+/* a lost link keeps the path for DP_PATH_MS and its source gets one HPD interrupt */
+static void test_link_lost(void)
+{
+	reset();
+	tc_st = TYPEC_ATTACHED;
+	to_run();
+	lock_st = IN_ST_LOCKED;
+	pass_ms(2u);
+	lock_st = IN_ST_NONE;
+	path_idle = 1u;
+	pass_ms(DP_PATH_MS - 1u);
+	EXPECT(n_irq == 1u && hpd == 1u && n_release == 0u, "%s",
+	       "link lost: one HPD interrupt, the path stays");
+	pass_ms(1u);
+	EXPECT(n_irq == 1u && n_release == 1u, "%s", "still silent: the path back to HDMI");
+
+	path_idle = 0u;
+	lock_st = IN_ST_LOCKED;
+	pass_ms(1u);
+	lock_st = IN_ST_NONE; /* the source itself starts a new training */
+	pass_ms(1u);
+	lock_st = IN_ST_LOCKED;
+	pass_ms(1u);
+	EXPECT(n_irq == 1u, "%s", "a new training of the source: no interrupt");
+
+	awake = false;
+	lock_st = IN_ST_NONE;
+	path_idle = 1u;
+	pass_ms(DP_PATH_MS);
+	EXPECT(n_irq == 1u && n_release == 2u, "%s",
+	       "a source that sleeps its display: none either");
+}
+
 int main(void)
 {
 	test_start();
@@ -439,5 +579,7 @@ int main(void)
 	test_pulse();
 	test_path_and_verdict();
 	test_no_stream();
+	test_hold();
+	test_link_lost();
 	return expect_summary("test_svc_dp");
 }

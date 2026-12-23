@@ -147,3 +147,60 @@ Then sysclk_txoff writes the eDP pin functions: P10_20..P10_29 = 0x04 (pins 58-6
 written again after every group-A power-up by the factory firmware and the factory firmware) and P10_36..P10_38 = 0x03 (pins 83-85, AUX P,
 AUX N, HPD).
 Their reset values are open fact OF-EDPPINS; the M0 image never writes them.
+
+## Spread spectrum (EMI option, off)
+
+Spread spectrum clocking (SSC) moves a clock down and back in a slow triangle so that its emission spreads over a band
+instead of one line. Neither reference uses it: the factory firmware keeps P38_D5 bit 5 = 0 (
+) and writes DPCD 0x107 = 0x80 (bit 4 = 0); reference build reads P01_CA = 00 and 0x107 = 0x80.
+Silma does the same today: the transmitter SSC is off in every path above, the
+display PLL spread byte is written 00 (`seq/dpll_plan.tsv`), and the panel option `ssc` is 0 on LP097QX1. The panel
+accepts 0.5 % down-spread (0x003 = 0x41, bit 0). Turning SSC on is a DEBUG test target first
+(poke rows PO.P38.SSC, PO.P38.SSCCTL, PO.P01.SSC); a release option comes only after the bench proof below.
+
+The transmitter SSC code is in place behind the panel option: with `ssc` = 1 and a sink that sets 0x003 bit 0, link
+training writes 0x107 bit 4 = 1 and then, right before pattern 1 (`seq/link_training.tsv` rows 29-30; the CMU is
+locked, the sink has not started its clock recovery), P38_E1-E4 = the profile bytes `ssc_set` while SSC is off, then
+P38_D5 bit 6 = 0 (down-spread) and bit 5 = 1 (bits 4:3 keep their reset 0: first order, triangle, as measured
+below). A retraining keeps a running spread; every power-down path turns it off. The profile derives
+`ssc_set` from the link clock N.F (`spec/panel/lp097qx1.tsv` rows ssc_*): tbase = crystal / 32 kHz rounded to a
+multiple of 4 = 448, step = N.F x 16 x 0.5 % / tbase rounded = 69 at HBR (the measured unit below), bytes 01 C0 00 45
+(host test test_panel_profile). The display PLL spread has no code (OF-EDP-DPLLSSC first).
+
+Transmitter (link clock CMU, page 38):
+
+| fact |
+|---|
+| P38_D5 bits 5:3 = 100: SSC on, 1st-order modulator, triangle; bit 6 = 0 down-spread. SSC off = bit 5 cleared, then 2 ms before the next CMU change |
+| P38_E1 bits 3:0 / P38_E2 = tbase (12 bits, a multiple of 4): modulation frequency = SSC timer clock / tbase. Reset 0x384 = 900 |
+| P38_E3 / P38_E4 = step (16 bits): N.F step of the triangle; with tbase it sets the depth. Reset 0x0012 |
+| P38_D8 bits 3:0 / P38_D9 = F, P38_DA bits 4:0 / P38_DB bits 7:4 = N: the N.F the CMU runs NOW (read only). With SSC off they equal P38_DD-DF (N.F = 90 / 0x497); with SSC on their minimum and maximum over many reads are the absolute check of the depth |
+| tbase = (f_xtal / 32 kHz + 2) rounded down to a multiple of 4 = 448 (0x1C0: E1 01, E2 C0). The SSC timer clock is open fact OF-EDP-SSCFREQ: on the crystal 448 gives 31.96 kHz (inside the 30-33 kHz DP range), on the 2 x crystal CMU reference 63.9 kHz (outside; tbase 896 = 0x380 then gives 31.96 kHz). The reset 900 gives 31.8 kHz only on a 2 x crystal clock: a hint, not a proof |
+| 0.5 % down-spread at HBR: divider 94.2869 (N + 4 + F / 4096) x 0.995 = 93.8154 -> lowest N.F = 89 / 0xD0C; highest = 90 / 0x497 |
+| step: the vendor formula truncates in integer steps and gives 20 (0x0014) for HBR at tbase 448; the same formula without the truncation gives 23 (0x0017). Its unit cannot be derived, so the step is set from the formula and the depth MEASURED at P38_D8-DB |
+| MEASURED step unit: peak-to-peak spread = step x tbase / 16 F codes (F / 4096 of the divider). Step 23 at tbase 448 gave 627 +- 62 codes = 0.16 % (predicted 644), step 69 (0x0045) gave 1986 +- 130 codes = 0.51 % +- 0.03 (predicted 1932); with step 69 the spread runs from 90 / 0x497 down to 89 / 0xD04 (+- 0x20). So the 0.5 % step at HBR is 69, not the vendor formula's 20 / 23 |
+| The live N.F bytes P38_D8-DB are not latched: at a ~32 kHz modulation one 4-byte DEBUG read is torn (the low F byte and N do not belong to the F digit read first). Only the most significant changing digit of each read is a clean sample; the depth comes from the share of reads per digit (uniform phase), not from min / max |
+| With SSC on (step 23 and 69, 60 s each): link status DPCD 0x202-0x205 stays 77 77 01 01, the symbol error counts 0x210-0x217 read 0 on all four lanes (valid bit set; they clear on read, the first read before the test holds the counts since link training), LIT; SSC off gives back the set N.F at once |
+| The firmware path with `ssc` = 1 (a DEBUG build with only that profile change): after boot DPCD 0x107 = 0x90 (bit 4 down-spread + bit 7 MSA ignore), P38_D5 = 0x20, P38_E1-E4 = 01 C0 00 45, link status 77 77 01 01, LIT; the same after 5 panel cycles (each a fresh training while SSC runs); 60 s LIT after a fresh training: no retraining, symbol error counts 0 on all four lanes. Depth from 300 live N.F reads 0.48 % +- 0.03 |
+
+Display PLL (page 01; the D domain and the stream clock, not the link symbols):
+
+| fact |
+|---|
+| P01_CA bit 7 = spread on, bit 3 = down-spread mode, bit 2 = automatic tbase, bit 1 = modulation rate select, bit 0 = automatic tbase done (read only) |
+| P01_CB = step (unit 2^8, scaled by the weight); P01_CC bits 7:5 = weight (000 = step / 8, each code doubles), bits 3:0 = tbase bits 11:8; P01_CD = tbase bits 7:0; P01_CE-CF = automatic tbase (read only); P01_DB-DE = the N.F the DPLL runs NOW, spread included (read only) |
+| f_ref = crystal if P01_D0 bit 4 = 1, else crystal / (P01_C9 + 2) = 7159 kHz (Silma leaves P01_C9 = 00); tbase = f_ref / 33 kHz rounded to a multiple of 4 = 216 (0x0D8, 33.1 kHz), manual (bit 2 = 0) |
+| step = ((NF28 >> 5) x 5 x range x 2 / 1000 + tbase / 2) / tbase, NF28 = P01_C0-C3 & 0x0FFFFFFF, range in 0.5 % units; weight = the smallest w with (step >> 8) < 2^w; P01_CB = step >> w, P01_CC = w << 5 \|  |
+| MEASURED (bench source mode, P01_C0-C3 = 61 C6 6C 84 / 85, N.F 28.4015): weight 0, tbase 216, step 32 gave 0.42 % +- 0.04 peak-to-peak, step 43 (the formula's value for 0.5 %) gave 0.50 % +- 0.05; the formula holds. Live N.F P01_DB-DE reads are torn like the transmitter's (depth from the digit shares) |
+| D CRC with the display PLL spread at step 43: the high half of the D CRC (bits 47:24) reads 00 00 00 in every read while the spread is on, the low half keeps its two dither values in most reads (11-13 other values in 200 reads); after off the exact values before come back. At step 32 (under a C5 10 background, where only the high half is non-zero) the D CRC stayed the same. Open fact OF-EDP-DPLLSSC: the display PLL spread is not a release candidate before it is explained |
+| A display PLL spread moves the stream clock while Mvid stays fixed (`display_timing.md`): the transmitter's stream FIFO must absorb it. Down-spread only lowers the clock, so the panel line-rate limit stays on the safe side |
+
+Proof before any release option (bench, DEBUG image, transmitter first, display PLL second): with SSC on, the live N.F
+minimum / maximum give 0.5 % +- 10 %; the modulation frequency 30-33 kHz (OF-EDP-SSCFREQ); DPCD 0x202-0x205 and the
+symbol error counts 0x210-0x217 unchanged, LIT kept over 60 s; for the display PLL also the D CRC unchanged; then
+the off path. The D CRC is taken before the transmitter, so it cannot see a transmitter-side fault.
+Done by poke: transmitter depth 0.51 % at step 69 and the link items pass; the modulation
+frequency is still open (OF-EDP-SSCFREQ: firmware sampler or a spectrum). The firmware path (`ssc` = 1) passes the
+same link items after boot, after retrainings and over 60 s; the release default stays 0 until
+the frequency is known. The display PLL depth matches its formula,
+but its D CRC item fails (OF-EDP-DPLLSSC).

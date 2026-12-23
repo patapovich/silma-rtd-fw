@@ -46,7 +46,8 @@ static void fake_wr(uint16_t a, uint8_t v);
 
 #include "ip/typec/typec.c"
 
-const struct pd_cfg CODE board_pd_cfg = { 500u, 0u, 0u, 0u, PD_PIN_C | PD_PIN_E };
+const struct pd_cfg
+	CODE board_pd_cfg = { 500u, 0u, 0u, 0u, 135u, 0x09u, PD_REV_20, PD_PIN_C | PD_PIN_E };
 
 /* the fake register space and its write log */
 #define LOG_MAX 256
@@ -99,7 +100,7 @@ static void fake_wr(uint16_t a, uint8_t v)
 
 /* the recorders */
 static struct {
-	int setup, attach, detach, attach_cc1;
+	int setup, trim, attach, detach, attach_cc1;
 	int ids_reset, tx, tx_hard, init, p_attach, p_detach, p_rx, p_hr_rx, p_vbus_back, p_poll;
 	int p_tx_done, p_tx_ok;
 	int ids_before_rx; /* the id reset count when the last message was handed in */
@@ -113,12 +114,22 @@ static struct {
 	struct pd_msg out;
 	uint8_t dp;    /* pd_sink_dp() */
 	int lanes;     /* chip_dp_lanes() calls */
-	int lanes_cc1; /* its pin argument */
+	int lanes_cc1; /* its orientation argument */
+	int lanes_e;   /* its pin assignment argument */
+	uint8_t pin;   /* the configured pin assignment */
+	bool rx_wait;  /* the receive PHY's power group is not up yet */
 } f;
 
 void chip_typec_setup(void) BANKED
 {
 	f.setup++;
+}
+
+void typec_trim(void)
+{
+	EXPECT(f.setup == f.trim + 1 && log_n == 0,
+	       "trims: after the step table, before the flag clears and the arm");
+	f.trim++;
 }
 
 void chip_typec_attach(uint8_t cc1) BANKED
@@ -240,14 +251,20 @@ uint8_t pd_sink_rev(void)
 uint8_t pd_sink_dp(uint8_t XDATA *pin)
 {
 	if (pin)
-		*pin = 0u;
+		*pin = f.pin;
 	return f.dp;
 }
 
-void chip_dp_lanes(uint8_t cc1) BANKED
+bool chip_dp_rx_ready(void)
+{
+	return !f.rx_wait;
+}
+
+void chip_dp_lanes(uint8_t cc1, uint8_t pin_e) BANKED
 {
 	f.lanes++;
 	f.lanes_cc1 = cc1;
+	f.lanes_e = pin_e;
 }
 
 /* register addresses of the port (the P66 / P7F rows of the spec) */
@@ -255,6 +272,12 @@ void chip_dp_lanes(uint8_t cc1) BANKED
 #define A_LEVEL TYPEC_CC_LEVEL_REG
 #define ST_SNK  0x03u /* attached sink, CC2 */
 #define ST_NONE 0x01u /* unattached */
+#define ST_SRC  0x06u /* attached source (the dual role with try-sink against a partner's Rd) */
+
+/* the arm of the attach state machine, as the set-up wrote it (spec steps 124-134) */
+#define ARM_N 11
+static uint16_t arm_a[ARM_N];
+static uint8_t arm_v[ARM_N];
 #define CC1_BIT 0x80u
 
 static uint16_t now;
@@ -319,7 +342,8 @@ static void test_setup(void)
 	memset(mem, 0, sizeof(mem));
 	log_n = 0;
 	typec_setup();
-	EXPECT(f.setup == 1 && f.init == 1, "set-up: the table and the policy's set-up once");
+	EXPECT(f.setup == 1 && f.trim == 1 && f.init == 1,
+	       "set-up: the table, the trims and the policy's set-up once");
 	EXPECT(typec_state() == TYPEC_DETACHED, "set-up: detached");
 	table_steps("typec_setup", steps, sizeof(steps));
 	EXPECT(steps[0] != '\0', "set-up: table typec_setup in spec/seq/tables_dp.tsv");
@@ -359,6 +383,159 @@ static void test_setup(void)
 	EXPECT(rows > 30 && bad == 0 && k == log_n,
 	       "set-up: the driver's writes are the spec's C rows in order (%d rows, %d writes)",
 	       rows, log_n);
+	/* the arm: the last writes of the set-up (spec steps 124-134) */
+	if (log_n >= ARM_N && log_n <= LOG_MAX) {
+		memcpy(arm_a, &log_a[log_n - ARM_N], sizeof(arm_a));
+		memcpy(arm_v, &log_v[log_n - ARM_N], sizeof(arm_v));
+	}
+	EXPECT(arm_a[0] == 0x6630u && arm_v[0] == 0x00u && arm_a[ARM_N - 1] == 0x6630u &&
+		       arm_v[ARM_N - 1] == 0xEAu,
+	       "set-up: the arm stops the state machine first and connects it last");
+}
+
+/* the state machine attached as the source: armed again after 90 ms, nothing else */
+static void test_source_rearm(void)
+{
+	int a = f.attach;
+	int bad = 0;
+	int k;
+
+	mem[A_FSM] = ST_NONE;
+	vbus(0u);
+	pass();
+	log_n = 0;
+	mem[A_FSM] = ST_SRC;
+	pass();
+	now = (uint16_t)(now + 89u);
+	pass();
+	EXPECT(log_n == 0 && typec_state() == TYPEC_DETACHED,
+	       "source: no write for 89 ms (%d writes)", log_n);
+	now = (uint16_t)(now + 1u);
+	pass();
+	for (k = 0; k < ARM_N; k++)
+		if (k >= log_n || log_a[k] != arm_a[k] || log_v[k] != arm_v[k])
+			bad++;
+	EXPECT(log_n == ARM_N && bad == 0 && f.attach == a && typec_state() == TYPEC_DETACHED,
+	       "source for 90 ms: armed again as at the set-up (%d writes, %d differ)", log_n, bad);
+	/* the register still reads the source state (a fake): the next pass starts a new wait */
+	log_n = 0;
+	now = (uint16_t)(now + 1u);
+	pass();
+	now = (uint16_t)(now + 89u);
+	pass();
+	EXPECT(log_n == 0, "source again: the next arm waits its own 90 ms");
+	now = (uint16_t)(now + 1u);
+	pass();
+	EXPECT(log_n == ARM_N, "source again: armed again");
+	/* left the source state before the time: no arm */
+	log_n = 0;
+	pass();
+	mem[A_FSM] = ST_NONE;
+	now = (uint16_t)(now + 50u);
+	pass();
+	mem[A_FSM] = ST_SRC;
+	now = (uint16_t)(now + 50u);
+	pass();
+	EXPECT(log_n == 0, "source, left, source again within 90 ms: no arm");
+	/* across the millisecond clock's wrap */
+	now = 65500u;
+	mem[A_FSM] = ST_NONE;
+	pass();
+	mem[A_FSM] = ST_SRC;
+	pass();
+	log_n = 0;
+	now = (uint16_t)(now + 90u);
+	pass();
+	EXPECT(log_n == ARM_N, "source across the clock wrap: armed after 90 ms");
+	mem[A_FSM] = ST_NONE;
+	pass();
+	now = 1000u;
+}
+
+/* the arm in the log's first writes; role: the role byte it must have */
+static bool armed(uint8_t role)
+{
+	int k;
+
+	if (log_n != ARM_N)
+		return false;
+	for (k = 0; k < ARM_N; k++)
+		if (log_a[k] != arm_a[k] ||
+		    log_v[k] != (arm_a[k] == TYPEC_CC_FSM_CFG_REG ? role : arm_v[k]))
+			return false;
+	return true;
+}
+
+#define ROLE_DUAL 0xE8u
+#define ROLE_SINK 0xA0u
+
+/* VBUS up with no attach: sink only after 500 ms, dual role again when VBUS goes */
+static void test_vbus_sink(void)
+{
+	mem[A_FSM] = ST_NONE;
+	vbus(0u);
+	pass();
+	log_n = 0;
+	vbus(214u);
+	pass();
+	now = (uint16_t)(now + 499u);
+	mem[A_FSM] = 0x04u; /* the toggle goes on */
+	pass();
+	EXPECT(log_n == 0, "VBUS without an attach: no write for 499 ms (%d writes)", log_n);
+	now = (uint16_t)(now + 1u);
+	pass();
+	EXPECT(armed(ROLE_SINK), "VBUS without an attach for 500 ms: armed as a sink only");
+	log_n = 0;
+	now = (uint16_t)(now + 5000u);
+	pass();
+	EXPECT(log_n == 0 && typec_state() == TYPEC_DETACHED, "sink only: stays while VBUS is up");
+	vbus(0u);
+	pass();
+	EXPECT(armed(ROLE_DUAL), "sink only, VBUS gone: dual role again");
+	log_n = 0;
+	pass();
+	EXPECT(log_n == 0, "VBUS gone: armed once");
+	/* VBUS that goes before the time */
+	vbus(214u);
+	pass();
+	now = (uint16_t)(now + 400u);
+	pass();
+	vbus(0u);
+	pass();
+	vbus(214u);
+	now = (uint16_t)(now + 200u);
+	pass();
+	EXPECT(log_n == 0, "VBUS up twice, each under 500 ms: no arm");
+	/* the source state in between restarts the wait */
+	now = (uint16_t)(now + 400u);
+	mem[A_FSM] = ST_SRC;
+	pass();
+	mem[A_FSM] = ST_NONE;
+	pass();
+	now = (uint16_t)(now + 400u);
+	pass();
+	EXPECT(log_n == 0, "the source state restarts the wait for VBUS");
+	/* attached from the sink arm, then detached: the arm of the set-up */
+	now = (uint16_t)(now + 100u);
+	pass();
+	EXPECT(armed(ROLE_SINK), "armed as a sink only again");
+	mem[A_FSM] = ST_SNK;
+	pass();
+	EXPECT(typec_state() == TYPEC_ATTACHED, "attached from the sink only arm");
+	log_n = 0;
+	mem[A_FSM] = ST_NONE;
+	vbus(0u);
+	pass();
+	EXPECT(typec_state() == TYPEC_DETACHED && armed(ROLE_DUAL),
+	       "detached: armed again as at the set-up (%d writes)", log_n);
+	log_n = 0;
+	pass();
+	EXPECT(log_n == 0, "detached: armed once");
+	f.attach = 0;
+	f.detach = 0;
+	f.p_attach = 0;
+	f.p_detach = 0;
+	f.ids_reset = 0;
 }
 
 static void attach_cc2(void)
@@ -463,15 +640,18 @@ static void test_transmit(void)
 static void test_may_start(void)
 {
 	attach_cc2();
-	mem[A_LEVEL] = 0x07u; /* CC2 at the 3 A code */
+	mem[A_LEVEL] = 0x0Fu; /* CC2 at the 3 A code */
 	pass();
 	EXPECT(f.may, "revision 3.0, CC2 at the 3 A level: may start");
-	mem[A_LEVEL] = 0x73u; /* only CC1 at 3 A */
+	mem[A_LEVEL] = 0xF7u; /* only CC1 at 3 A */
 	pass();
 	EXPECT(!f.may, "revision 3.0, CC2 at 1.5 A: may not start");
-	mem[A_LEVEL] = 0x31u; /* CC2 at the default level, CC1 at 1.5 A */
+	mem[A_LEVEL] = 0x71u; /* CC2 at the default level, CC1 at 1.5 A */
 	pass();
 	EXPECT(f.may, "revision 3.0, CC2 at the default level: may start");
+	mem[A_LEVEL] = 0x03u; /* the default level over the second comparator */
+	pass();
+	EXPECT(f.may, "revision 3.0, CC2 at the default level, code 3: may start");
 	log_n = 0;
 	f.rev = PD_REV_20;
 	pass();
@@ -486,11 +666,11 @@ static void test_may_start(void)
 	mem[A_FSM] = ST_SNK | CC1_BIT;
 	vbus(213u);
 	f.rev = PD_REV_30;
-	mem[A_LEVEL] = 0x30u; /* CC1 at 1.5 A */
+	mem[A_LEVEL] = 0x70u; /* CC1 at 1.5 A */
 	pass();
 	pass();
 	EXPECT(!f.may, "revision 3.0, CC1 at 1.5 A: may not start");
-	mem[A_LEVEL] = 0x07u; /* CC1 open (code 0), CC2 at 3 A */
+	mem[A_LEVEL] = 0x07u; /* CC1 open (code 0), CC2 at 1.5 A */
 	pass();
 	EXPECT(f.may, "revision 3.0, CC1 at code 0: may start");
 	mem[A_FSM] = ST_NONE; /* back to the state the next test starts from: CC2, revision 2.0 */
@@ -603,16 +783,30 @@ static void test_lanes(void)
 	pass();
 	EXPECT(f.lanes == 0, "lanes: mode entered but not configured, nothing written");
 	f.dp = PD_DP_CONFIGURED;
+	f.pin = PD_PIN_C;
+	f.rx_wait = true;
 	pass();
-	EXPECT(f.lanes == 1 && f.lanes_cc1 == 0, "lanes: configured on CC2, the flipped setting");
+	EXPECT(f.lanes == 0, "lanes: the receive PHY is not powered yet, nothing written");
+	f.rx_wait = false;
+	pass();
+	EXPECT(f.lanes == 1 && f.lanes_cc1 == 0 && f.lanes_e == 0,
+	       "lanes: configured on CC2, the flipped setting, pin assignment C");
 	pass();
 	pass();
 	EXPECT(f.lanes == 1, "lanes: written once per configuration");
 	f.dp = PD_DP_OFF;
 	pass();
 	f.dp = PD_DP_CONFIGURED;
+	f.pin = PD_PIN_E;
 	pass();
-	EXPECT(f.lanes == 2, "lanes: a new configuration writes them again");
+	EXPECT(f.lanes == 2 && f.lanes_e == 1,
+	       "lanes: a new configuration writes them again, pin assignment E");
+	/* a second DP Configure with another assignment, the mode configured all the time */
+	f.pin = PD_PIN_C;
+	pass();
+	pass();
+	EXPECT(f.lanes == 3 && f.lanes_e == 0,
+	       "lanes: another pin assignment while configured writes them once more");
 	/* the source's hard reset while configured: the mode ends, VBUS goes and comes back */
 	f.hr_rx = true;
 	f.dp = PD_DP_OFF;
@@ -626,7 +820,7 @@ static void test_lanes(void)
 	pass();
 	f.dp = PD_DP_CONFIGURED;
 	pass();
-	EXPECT(f.lanes == 3 && f.lanes_cc1 == 0,
+	EXPECT(f.lanes == 4 && f.lanes_cc1 == 0,
 	       "lanes: configured again after the hard reset, written again");
 	f.dp = PD_DP_OFF;
 	mem[A_FSM] = ST_NONE;
@@ -635,11 +829,11 @@ static void test_lanes(void)
 	pass();
 	f.dp = PD_DP_CONFIGURED;
 	pass();
-	EXPECT(f.lanes == 4 && f.lanes_cc1 == 1, "lanes: replugged on CC1, the normal setting");
+	EXPECT(f.lanes == 5 && f.lanes_cc1 == 1, "lanes: replugged on CC1, the normal setting");
 	mem[A_FSM] = ST_NONE;
 	pass();
 	pass();
-	EXPECT(f.lanes == 4, "lanes: detached, nothing written");
+	EXPECT(f.lanes == 5, "lanes: detached, nothing written");
 	f.dp = PD_DP_OFF;
 }
 
@@ -685,6 +879,8 @@ int main(void)
 {
 	now = 1000u;
 	test_setup();
+	test_source_rearm();
+	test_vbus_sink();
 	test_attach();
 	test_transmit();
 	test_may_start();

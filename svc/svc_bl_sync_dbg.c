@@ -6,7 +6,7 @@
  * and its place in the PWM period, the phase, is logged: BL_SYNC_MEASURE leaves the PWM free,
  * BL_SYNC_LOCK sets the period so that a whole number of periods fits one frame and the phase
  * stays at SYNC_TARGET. The bench compares the two logs. DEBUG images with the PWM, not DP.
- * Code bank 6.
+ * HICODE.
  */
 #include "hal/bl_pwm.h"
 #include "ip/scaler/scaler.h"
@@ -14,6 +14,7 @@
 #include "kernel/k.h"
 #include "lib/info_calc.h"
 #include "svc/svc.h"
+#include "svc/svc_bl_sync.h"
 
 #if SILMA_BL_SYNC
 
@@ -51,30 +52,7 @@
 #define FRAC_SHR 4u
 STATIC_ASSERT(FRAC_MUL * (1 << FRAC_SHR) == 1 << FRAC, "the two parts make 1/256 counts");
 
-#define LOG_SIZE 64u /* 64 samples, 6.4 s; a power of two */
-
-/* the log for the bench (RAM peek): not static, so the link map has its address */
-struct bl_sync_log {
-	uint8_t mode;          /* DBG_BL_SYNC_* */
-	uint8_t frames;        /* frames from one sample to the next */
-	uint8_t per;           /* PWM periods in a frame while locked */
-	uint8_t n;             /* samples taken, wraps: the next one goes to ph[n & 63] */
-	uint8_t missed;        /* waits without an edge */
-	uint8_t coarse;        /* edges known worse than GAP_MAX */
-	uint8_t gap;           /* newest sample: the two polls around the edge, counts */
-	uint16_t rate;         /* refresh rate of the input in 1/100 Hz, 0 = no picture */
-	uint16_t fper;         /* display frame in 1/32 ms */
-	uint16_t base;         /* whole counts of the locked period at the nominal rate */
-	uint16_t period;       /* counts of the period set, 0 = free-running */
-	int16_t est;           /* the period that fits the frames, less base, 1/256 counts */
-	uint16_t ms;           /* k_now16() at the end of the newest wait */
-	uint16_t count;        /* periods of the PWM then: the mean frequency from two reads */
-	uint16_t ph[LOG_SIZE]; /* phases: counts from the rising edge of the light to the frame edge
-				*/
-};
-
-struct bl_sync_log XDATA svc_bl_sync_log;
-
+/* not cleared at boot: svc_bl_sync() sets it up before anything reads it */
 #define L svc_bl_sync_log
 
 /* module scratch: the compiler would keep it in IRAM, which is full */
@@ -188,7 +166,7 @@ static void sample(uint16_t gap)
 		return;
 	if (L.mode == DBG_BL_SYNC_LOCK)
 		lock();
-	L.ph[L.n & (LOG_SIZE - 1u)] = ph_new;
+	L.ph[L.n & (BL_SYNC_LOG_SIZE - 1u)] = ph_new;
 	L.n++;
 }
 

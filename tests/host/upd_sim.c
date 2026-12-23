@@ -149,8 +149,9 @@ void sim_scan(uint32_t *out)
 {
 	sim_who = UPD_W_UPDATER;
 	upd_log_scan();
-	out[0] = sim_lg.rec[UPD_SLOT_A].kind ? sim_lg.rec[UPD_SLOT_A].id : 0;
-	out[1] = sim_lg.rec[UPD_SLOT_B].kind ? sim_lg.rec[UPD_SLOT_B].id : 0;
+	/* what status 0x0004 reports: the id a slot's record names, when the slot holds it */
+	out[0] = upd_slot_holds(UPD_SLOT_A) ? sim_lg.rec[UPD_SLOT_A].id : 0;
+	out[1] = upd_slot_holds(UPD_SLOT_B) ? sim_lg.rec[UPD_SLOT_B].id : 0;
 	out[2] = sim_lg.rec[UPD_LG_CONFIRMED].kind ? sim_lg.rec[UPD_LG_CONFIRMED].id : 0;
 	out[3] = sim_lg.rec[UPD_LG_INSTALLED].kind ? sim_lg.rec[UPD_LG_INSTALLED].id : 0;
 	out[4] = upd_free_slot();

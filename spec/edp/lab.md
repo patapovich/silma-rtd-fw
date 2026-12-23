@@ -2,8 +2,8 @@
 
 The LAB build lets the bench try the ranked hypotheses of `aux_cmu_findings.md` on a running board without a new
 image per try: skip or add single factory steps at boot, keep the panel powered with the PHY up, send one AUX request
-on command, restart the CMU lock poll on command, and write a short list of eDP transmitter registers. Everything here
-is unless a row names another source.
+on command, restart the CMU lock poll on command, write a short list of eDP transmitter registers, and run the meter of the
+instruction cache. Everything here is unless a row names another source.
 
 ## Build rules
 
@@ -253,10 +253,63 @@ any option in effect, every written `C5 23` row and every `C5 22` with v 0-2 or 
 
 ## Poke range in LAB builds
 
-D8C0-D8FF holds the LAB block, so LAB builds refuse `3B` pokes there (row PO.NO.LABBLK of
-`debug_poke_allow_lab.tsv`, a file the table generator reads only for LAB builds and merges with the M0 and M1a poke
-rows); their poke scratch is DA00-DFFF. Other builds keep D8C0-D8FF as poke scratch. The firmware takes no decision
-from the LAB block either way.
+D8C0-D8FF holds the LAB block, so LAB builds refuse `3B` pokes there (row PO.NO.LABBLK of `debug_poke_allow_lab.tsv`,
+a file the table generator reads only for LAB builds and merges with the M0 and M1a poke rows); their poke scratch is
+DB50-DDFF and DF00-DFFF. Other builds keep D8C0-D8FF as poke scratch. The firmware takes no decision from the LAB
+block either way.
+
+## Cache meter
+
+The instruction cache counts its own work (regs.tsv MCU.FDB3 - MCU.FDC4): program fetches,
+fetches that missed the cache and restarts of the flash read, 32 bits each. A LAB build lets the bench run it with
+`3B` pokes of FDB3 (row PO.CACHEMETER) and the normal peek (row PK.XFR). No firmware code takes part, and no other
+build has the poke.
+
+1. Poke FDB3 = 02, then 00: all counters 0.
+2. Poke FDB3 = 01: the counters run. Wait for the window (a fixed time, or an action such as a menu redraw).
+3. Poke FDB3 = 00: the counters stand still. Peek FDB9-FDC4 (12 bytes, high byte first). A read while they run
+   can mix two counts.
+
+The window includes the debug slave's own handler at both ends. The overflow interrupts (FDB4) and the address
+range and content registers of the cache stay never-write (rule R1.CACHE).
+
+Board result (LAB image 0x90DB7F43, MCU clock 87.70 MHz = 21.9 M machine cycles per second).
+All meter bytes read 00 after the boot, a stopped meter stands still, and the D CRC of the picture is the same with
+the meter running.
+
+| window | fetches per second | misses | flash restarts per miss |
+|---|---|---|---|
+| picture shown, no input: 3 x 2 s, 1 x 5 s | 17.8-17.9 M | 3.27-3.29 % | 0.07 |
+| OSD page shown, 2 s, twice | 18.1-18.3 M | 3.36-3.57 % | 0.07 |
+| OSD page hidden, 2 s, twice | 18.3 M | 3.36 % | 0.07 |
+| power saving, 2 s | 20.0 M | 0.62 % | 0.08 |
+| wake to the picture and 2 s of it (4.2 s) | 17.3 M | 4.03 % | 0.07 |
+
+With the picture shown the core fetches in 82 % of the machine cycles. If every other cycle were a wait for the flash,
+a miss would cost 6.8 machine cycles; the true cost is lower, since some instructions have cycles without a fetch.
+So the cache misses take at most 18 % of the main loop's time there. The emulator has no cache model: its
+times are lower bounds by up to that share.
+
+## Last display line
+
+In frame sync the last display line takes the rest of the input frame. The fine tune aims it at the display H total
+less 150 clocks (design:display-path). The scaler measures it, but the firmware keeps the measure select on the
+display V total, so no HR field shows the last line. A LAB build lets the bench read it (row PO.LASTLINE):
+
+1. Poke P00_44 = 00, wait a few frames.
+2. Peek P00_44-P00_46 several times: length = P00_44 bits 4:0, then P00_45 (display clocks). Take the majority: the
+   three bytes are read one by one.
+3. Poke P00_44 = 80: the bytes show the display V total again.
+
+A length that moves with the time is the drift between the source clock and the display clock: 1 ppm is
+(display H total x display V total) / 1000000 clocks per frame, 3.6 clocks at N30.
+
+Result at N30: 2195 to 2199 clocks in every read, 2197 in most, against the target of
+2198 (2348 - 150). Over 15 min it does not drift (within 2 clocks, 0.6 ppm), and it is 2197 again after a source off /
+on without a new tune. The last line is 151 clocks short of a whole line, so the two clocks may move 41 ppm apart
+before it reaches one. The D CRC is the same with either select. So the HR block needs no last-line
+field: the tune result (fine_*) and the N.F code say the same, and this read is there for a doubtful mode. Not read
+at N60.
 
 ## Safety summary
 
@@ -267,6 +320,8 @@ from the LAB block either way.
 | CMU restart | v 0-2 and 4 only with panel VCC off (HELD_OFF or FAULT, with GA_UP = 1); the watchdog is always switched off at the end of every variant; the CMU stays on, as in the release path, but the flag CMU programmed stays 0, so the next bring-up reprograms the CMU from off with the release dptx_cmu |
 | LAB writes | the generated table only, with masks; only in LAB_PARK and HELD_OFF, with the row's gate bit, checked again by the panel service on its own copy of the arguments; made by the panel service, not by an interrupt handler; never a never-write target, never a clock select, divider or PLL power or enable (the CMU power and watchdog enable only through `C5 22`), never a DDC, ISP, flash or MCU register; each write sets LAB-dirty |
 | options | each bit skips a round-3 step or adds a factory step with the factory firmware's value; none touches a never-write register; the added clock selects (bits 2, 3) are not system, MCU, DDC, ISP or flash clocks and run only with the RUN clock; a record takes effect only at a `C5 03` boot and is invalidated at any other restart, so a bad option cannot loop (crash, watchdog reset or safe mode) |
+| cache meter | FDB3 only, values 00-03: it gates and clears counters, no cache setting changes; the trigger, CRC and interrupt bits stay 0 |
+| last-line select | P00_44 only, values 00 and 80: it selects what three read-back bytes show; no timing, clock or output bit |
 | recovery | R1 unchanged: the LAB build writes nothing that the ISP slave 0x4A depends on; crash path, deliberate reset, safe mode and ISP halts behave as in the DEBUG build |
 
 ## Bench findings (2026-12-07)

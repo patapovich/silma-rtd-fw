@@ -222,8 +222,10 @@
 #define DBG_CMD_OSD_FADE_MS_NARGS 3u
 /*
  * DEBUG: firmware menu key event e = a logical event of lib/key_event.h (KEV_MENU 1 .. KEV_BACK 7,
- * MENU_KEY_MAX) handed to the menu as the keys service hands a key (svc/svc_menu.c svc_menu_key;
- * stands in for the board keys on the bench); DEBUG only, not in safe mode
+ * MENU_KEY_MAX) handed on as the keys service hands a key (stands in for the board keys on the
+ * bench): every press tells the receiver service (EV_KEY, spec/power/power.md KW1: a press in power
+ * saving wakes the panel); only with the backlight on does the menu get the event (svc/svc_menu.c
+ * svc_menu_key), a dark press gives no event like the board keys; DEBUG only, not in safe mode
  */
 #define DBG_CMD_MENU_KEY       0x1Fu
 #define DBG_CMD_MENU_KEY_NARGS 2u
@@ -343,9 +345,9 @@
 #define DBG_DISP_ASPECT_COUNT 6u
 /*
  * DEBUG: input RGB range setting m = RANGE_AUTO, RANGE_LIMITED or RANGE_FULL
- * (spec/colour/range.tsv), svc/svc_disp.c svc_disp_range_set(): taken at the next main loop pass,
- * written to the display path at once while the picture shows, else at the next show; m above
- * RANGE_MAX and safe mode: refused
+ * (spec/colour/range.tsv), svc/svc_disp_pic.c svc_disp_range_set(): taken at the next main loop
+ * pass, written to the display path in the next vertical blank while the picture shows, else at the
+ * next show; m above RANGE_MAX and safe mode: refused
  */
 #define DBG_CMD_RANGE       0x4Au
 #define DBG_CMD_RANGE_NARGS 2u
@@ -360,7 +362,7 @@
  */
 #define DBG_RANGE_MAX 0x02u
 /*
- * DEBUG: D-dither setting m = DITHER_ON or DITHER_OFF (spec/colour/dither.tsv), svc/svc_disp.c
+ * DEBUG: D-dither setting m = DITHER_ON or DITHER_OFF (spec/colour/dither.tsv), svc/svc_disp_pic.c
  * svc_disp_dither_set(): taken at the next main loop pass; off at once in any state (steady display
  * CRC), on at once while the picture shows, else at the next show; m above DITHER_MAX and safe
  * mode: refused
@@ -399,10 +401,51 @@
  * COLOUR_PCM_LATCH_ZERO / COLOUR_PCM_LATCH_RAMP the computed latch table on all channels with the
  * output gamma stage left on or off as found, a higher v: nothing done), COLOUR_MATRIX the 3x3
  * colour matrix (OF-COLOUR-MATRIX: v = COLOUR_MATRIX_OFF the stage off, v = 1.. 12 the computed
- * proof table v - 1 with its scale, then the stage on; a higher v: nothing done; colour_matrix_res
- * then COLOUR_MATRIX_LOADED or COLOUR_MATRIX_REFUSED) (one stage at a time: COLOUR_GAIN turns the
- * offset stage off and COLOUR_OFFSET the gain stage; the gamma table is left as it is by both);
- * taken at the next main loop pass (ip/colour, svc/svc_colour_dbg.c)
+ * proof table v - 1 with its scale, v = COLOUR_MATRIX_PRESET.. 15 the computed preset matrix v -
+ * COLOUR_MATRIX_PRESET with its scale (sRGB, BT.2020, half BT.2020: spec/colour/matrices.tsv,
+ * design:colour "Preset matrices"), then the stage on; a higher v: nothing done; colour_matrix_res
+ * then COLOUR_MATRIX_LOADED or COLOUR_MATRIX_REFUSED), COLOUR_BOTH offset code v x 4 on all
+ * channels with the gain and the offset stage on, the gain codes as the last COLOUR_GAIN left them
+ * (OF-COLOUR-GAINOFS), COLOUR_PG the display pattern generator at the head of the display path (OF-
+ * COLOUR-DPG: v = COLOUR_PG_OFF the generator off, v = 1.. 10 the computed pattern v - 1
+ * (ip/colour/colour.h enum colour_pg + 1: white, grey, red, green, blue, horizontal ramp, vertical
+ * ramp, mix, fine ramp, fine ramp in the 10-bit form) loaded, then the generator on; a higher v:
+ * nothing done), COLOUR_PG_LEVEL_R / COLOUR_PG_LEVEL_G / COLOUR_PG_LEVEL_B a solid patch level v
+ * (start value v x 16) on that one channel, the generator on, the other channels kept (a patch =
+ * three commands), COLOUR_SHP the display sharpness block (OF-COLOUR-SHP: v = COLOUR_SHP_RESET..
+ * COLOUR_SHP_EMF one of the six enable settings of ip/colour/shp.h enum colour_shp: its two control
+ * bytes written, the block enable last; COLOUR_SHP_CLK_ON / COLOUR_SHP_CLK_OFF the block's clock
+ * gate opened / closed; COLOUR_SHP_DBG_EDGE.. COLOUR_SHP_DBG_OFF one of the block's debug views
+ * (OF-COLOUR-SHP-PEAK: horizontal edge detection, texture detection, peaking output, the detail
+ * level, none) in its debug byte, the rest kept; COLOUR_SHP_YCC_IN.. COLOUR_SHP_VSU_OFF the paths
+ * in which the block may take part: the RGB to YCbCr conversion with its identity table alone, the
+ * round trip with the YCbCr to RGB block in its identity form, both off, the vertical scale-up on /
+ * off at 1:1, the round trip with the diagonal table (a channel rotation when it runs);
+ * COLOUR_SHP_DBUF_OFF.. COLOUR_SHP_DBUF_APPLY the display double buffer; COLOUR_SHP_LUMA_IN..
+ * COLOUR_SHP_LUMA_RANGE the luma form (OF-COLOUR-SHP-LUMA); a higher v: nothing done),
+ * COLOUR_SHP_GAIN the peaking gain v (64ths: 0 adds nothing) on the positive and the negative side
+ * of the edge, texture and vertical peaking (the enables are COLOUR_SHP's), COLOUR_HDR the HDR
+ * first stage of design:hdr: the tone-map curve v as COLOUR_CURVE but with the output gamma stage
+ * left off, then the half BT.2020 preset matrix as COLOUR_MATRIX, and the output gamma enable
+ * written with the matrix enable in the vertical blank (a v above COLOUR_CURVE_HLG: nothing done,
+ * the stages as they were), COLOUR_HDR_LIN the linear-light chain of design:hdr: the input gamma
+ * table of curve v (signal code to linear light), the full BT.2020 preset matrix and the output
+ * gamma of curve v (tone map and panel encoding from linear light, latch words included), PCM mode
+ * on, all three enables in one vertical blank (a v above COLOUR_CURVE_HLG: nothing done; COLOUR_IG
+ * with COLOUR_IG_OFF ends it, COLOUR_OFF leaves the input gamma), COLOUR_SHARP the Sharpness
+ * setting v (spec/colour/sharp.tsv), COLOUR_CB_IDX / COLOUR_CB_BYTE the index and one byte v of the
+ * gain / offset port, at once (OF-COLOUR-CB-ORDER), COLOUR_CONTRAST the Contrast setting v
+ * (spec/colour/contrast.tsv), COLOUR_PRESET the colour preset v (spec/colour/matrices.tsv)
+ * (otherwise one stage at a time: COLOUR_GAIN turns the offset stage off and COLOUR_OFFSET the gain
+ * stage; the gamma table and the matrix are left as they are by all three); taken at the next main
+ * loop pass (ip/colour, svc/svc_colour_dbg.c); COLOUR_MATRIX, COLOUR_HDR, COLOUR_HDR_LIN and
+ * COLOUR_IG load their tables at once and write the stage enable in the vertical blank after the
+ * next display enable stop (BL-255, an enable written in the frame tears it; an input gamma that is
+ * on is turned off and loaded in one blank and turned on in the next; no stop for 200 ms: at once),
+ * COLOUR_GAIN, COLOUR_OFFSET and COLOUR_BOTH write their codes and enables there, COLOUR_OFF its
+ * enables, COLOUR_IDENTITY, COLOUR_INVERT, COLOUR_INVERT_CH and COLOUR_CURVE the output gamma
+ * enable (its table loads at once, the stage off), and any other operation first writes what they
+ * left
  */
 #define DBG_CMD_COLOUR       0x49u
 #define DBG_CMD_COLOUR_NARGS 3u
@@ -522,13 +565,19 @@
  */
 #define DBG_COLOUR_PCM_LATCH_RAMP 0x03u
 /*
- * DEBUG: COLOUR argument: colour matrix proof table v - 1 (ip/colour/colour.h COLOUR_MATRIX_ZERO ..
- * COLOUR_MATRIX_OFS_G_NEG) loaded then the stage on, v = 0 the stage off, a higher v nothing done
- * (OF-COLOUR-MATRIX)
+ * DEBUG: COLOUR argument: colour matrix table v - 1 (ip/colour/colour.h COLOUR_MATRIX_ZERO ..
+ * COLOUR_MATRIX_OFS_G_NEG, then the preset matrices from COLOUR_MATRIX_PRESET) loaded then the
+ * stage on, v = 0 the stage off, a higher v nothing done (OF-COLOUR-MATRIX)
  */
 #define DBG_COLOUR_MATRIX 0x0Bu
 /* DEBUG: COLOUR_MATRIX argument: the colour matrix stage off */
 #define DBG_COLOUR_MATRIX_OFF 0x00u
+/*
+ * DEBUG: COLOUR_MATRIX argument: the first preset matrix, the sRGB / BT.709 one (ip/colour/colour.h
+ * COLOUR_MATRIX_PRESET + 1); 0x0E BT.2020, 0x0F half BT.2020 (ip/colour/colour_matrices.h enum
+ * colour_matrix_preset)
+ */
+#define DBG_COLOUR_MATRIX_PRESET 0x0Du
 /*
  * DEBUG: COLOUR_MATRIX: svc/svc_colour_dbg.c colour_matrix_res after a table load (the port reset
  * cleared, the stage on)
@@ -540,10 +589,99 @@
  */
 #define DBG_COLOUR_MATRIX_REFUSED 0x5Au
 /*
- * DEBUG: COLOUR argument: highest operation code (COLOUR_MATRIX); the INT1 handler refuses a higher
+ * DEBUG: COLOUR argument: offset code v x 4 (0x80 = no offset) on all channels, the gain and the
+ * offset stage both on with the gain codes the last COLOUR_GAIN wrote (OF-COLOUR-GAINOFS)
+ */
+#define DBG_COLOUR_BOTH 0x0Cu
+/*
+ * DEBUG: COLOUR argument: the display pattern generator: v = COLOUR_PG_OFF off, v = 1 .. 10 the
+ * computed pattern v - 1 (ip/colour/colour.h enum colour_pg) loaded then the generator on, a higher
+ * v nothing done
+ */
+#define DBG_COLOUR_PG 0x0Du
+/* DEBUG: COLOUR_PG argument: the display pattern generator off */
+#define DBG_COLOUR_PG_OFF 0x00u
+/*
+ * DEBUG: COLOUR argument: red patch level v (start value v x 16, no step) of the display pattern
+ * generator, the generator on, green and blue kept
+ */
+#define DBG_COLOUR_PG_LEVEL_R 0x0Eu
+/* DEBUG: COLOUR argument: green patch level v, as COLOUR_PG_LEVEL_R */
+#define DBG_COLOUR_PG_LEVEL_G 0x0Fu
+/* DEBUG: COLOUR argument: blue patch level v, as COLOUR_PG_LEVEL_R */
+#define DBG_COLOUR_PG_LEVEL_B 0x10u
+/*
+ * DEBUG: COLOUR argument: the display sharpness block: v = COLOUR_SHP_RESET .. COLOUR_SHP_EMF one
+ * of the enable settings of ip/colour/shp.h enum colour_shp written (the block enable last),
+ * COLOUR_SHP_CLK_ON / COLOUR_SHP_CLK_OFF its clock gate, COLOUR_SHP_DBG_EDGE .. COLOUR_SHP_DBG_OFF
+ * one of its debug views (OF-COLOUR-SHP-PEAK), COLOUR_SHP_YCC_IN / COLOUR_SHP_YCC_ID /
+ * COLOUR_SHP_YCC_OFF the RGB to YCbCr conversion on with its identity table alone / with the YCbCr
+ * to RGB block in its identity form (a round trip that passes every channel unchanged) / both off,
+ * COLOUR_SHP_VSU_ON / COLOUR_SHP_VSU_OFF the vertical scale-up enable at the 1:1 factor (the paths
+ * in which the block may take part), COLOUR_SHP_YCC_ROT the round trip with the diagonal table (R,
+ * G, B come out as B, R, G when it runs), COLOUR_SHP_DBUF_OFF / COLOUR_SHP_DBUF_ON /
+ * COLOUR_SHP_DBUF_APPLY the display double buffer off / on / on with its ready bit set (OF-RANGE-
+ * DBUF: while it is on the enables of the block and of the RGB to YCbCr conversion wait until the
+ * ready bit), COLOUR_SHP_LUMA_IN / COLOUR_SHP_LUMA_OUT / COLOUR_SHP_LUMA the full-range BT.709
+ * matrix pair that puts luma on the lane the block peaks (OF-COLOUR-SHP-LUMA,
+ * spec/colour/luma.tsv): the first conversion alone / the inverse alone / both,
+ * COLOUR_SHP_LUMA_RANGE both with the limited to full expansion in the second block, a higher v
+ * nothing done
+ */
+#define DBG_COLOUR_SHP 0x11u
+/*
+ * DEBUG: COLOUR argument: the sharpness peaking gain v in 64ths (0 adds nothing) on both sides of
+ * the edge, texture and vertical peaking; the enables are left as COLOUR_SHP set them
+ */
+#define DBG_COLOUR_SHP_GAIN 0x12u
+/*
+ * DEBUG: COLOUR argument: the HDR first stage: tone-map curve v (COLOUR_CURVE_PQ, COLOUR_CURVE_HLG)
+ * on all channels with the output gamma stage left off, the half BT.2020 preset matrix loaded, then
+ * both stage enables in the vertical blank (a v above COLOUR_CURVE_HLG: nothing done)
+ */
+#define DBG_COLOUR_HDR 0x13u
+/*
+ * DEBUG: COLOUR argument: the linear-light HDR chain of curve v (COLOUR_CURVE_PQ,
+ * COLOUR_CURVE_HLG): input gamma to linear light, the full BT.2020 preset matrix, the output gamma
+ * from linear light with its latch, then the three stage enables in one vertical blank (a v above
+ * COLOUR_CURVE_HLG: nothing done)
+ */
+#define DBG_COLOUR_HDR_LIN 0x14u
+/*
+ * DEBUG: COLOUR argument: the Sharpness setting v (spec/colour/sharp.tsv: 0 off, 1 .. 4 the steps),
+ * svc/svc_disp_pic.c svc_disp_sharp_set(): written in the next vertical blank while the picture
+ * shows and again at every show, not stored in the settings (a change of the stored Contrast or
+ * Sharpness ends it); a higher v: nothing done
+ */
+#define DBG_COLOUR_SHARP 0x15u
+/*
+ * DEBUG: COLOUR argument: index v of the gain / offset byte port written, no other write (the codes
+ * byte by byte: COLOUR_CB_BYTE)
+ */
+#define DBG_COLOUR_CB_IDX 0x16u
+/*
+ * DEBUG: COLOUR argument: byte v written to the gain / offset port at its index at once, in the
+ * frame; the index then steps up; the stage enables as they are
+ */
+#define DBG_COLOUR_CB_BYTE 0x17u
+/*
+ * DEBUG: COLOUR argument: the Contrast setting v (spec/colour/contrast.tsv: 0 .. 100, 50 the exact
+ * picture with the colour preset native), svc/svc_disp_pic.c svc_disp_contrast_set(): written in
+ * the next vertical blank while the picture shows and again at every show, not stored in the
+ * settings; a higher v: nothing done
+ */
+#define DBG_COLOUR_CONTRAST 0x18u
+/*
+ * DEBUG: COLOUR argument: the colour preset v (ip/colour/colour_presets.h: 0 native, 1 neutral, 2
+ * warm, 3 cool, 4 sRGB), svc/svc_disp_pic.c svc_disp_colour_set(): as COLOUR_CONTRAST, in the same
+ * gain stage, 4 in the linear-light chain (ip/colour/srgb.h); a higher v: nothing done
+ */
+#define DBG_COLOUR_PRESET 0x19u
+/*
+ * DEBUG: COLOUR argument: highest operation code (COLOUR_PRESET); the INT1 handler refuses a higher
  * one
  */
-#define DBG_COLOUR_MAX 0x0Bu
+#define DBG_COLOUR_MAX 0x19u
 /*
  * DEBUG: eFuse read-only dump t a: the efuse read of spec/seq/dptx_init.tsv steps 25-32 with
  * address type t and start address a (any value), the 16 data bytes P24_A6..P24_B5 into
@@ -557,6 +695,62 @@
 #define DBG_EFUSE_TYPE0 0x00u
 /* DEBUG: EFUSE_DUMP address type 1 (the boot read's type); the INT1 handler refuses a higher one */
 #define DBG_EFUSE_TYPE1 0x01u
+/*
+ * DEBUG: audio registers of the HDMI receiver and the EDID with audio o v: AUDIO_DET the sample
+ * rate detector off / on (v = 0 / 1), AUDIO_LOOK one look at the detector, N / CTS, channel status
+ * and stream flags (v = 0 or 1, not used), AUDIO_STORE 16 bytes of the packet store from address v,
+ * AUDIO_EDID the served EDID without / with the audio blocks (v = 0 / 1) and a hot-plug low pulse
+ * of 200 ms, until the setting Audio changes or the next restart, AUDIO_OUT the audio output down /
+ * up (v = 0 / 1; up = volume 0), AUDIO_GEN the stream / the internal sine generator (v = 0 / 1),
+ * AUDIO_VOL volume v = 0-100, bit 7 = mute, AUDIO_PEAK peak detector threshold v (0 = off),
+ * AUDIO_SET the setting Audio v (spec/settings/values.tsv audio: 0 Off, 2 On) as a key change;
+ * results in svc_audio_win (svc/svc_audio_dbg.c); the speaker amplifier stays muted; DEBUG images
+ * only (LAB and DP images refuse it: no room); safe mode refused
+ */
+#define DBG_CMD_AUDIO       0x48u
+#define DBG_CMD_AUDIO_NARGS 3u
+/* DEBUG: AUDIO operation: sample rate detector off / on */
+#define DBG_AUDIO_DET 0x00u
+/* DEBUG: AUDIO operation: one look at the audio registers */
+#define DBG_AUDIO_LOOK 0x01u
+/* DEBUG: AUDIO operation: 16 bytes of the packet store */
+#define DBG_AUDIO_STORE 0x02u
+/* DEBUG: AUDIO operation: EDID without / with the audio blocks */
+#define DBG_AUDIO_EDID 0x03u
+/* DEBUG: AUDIO operation: audio output down / up */
+#define DBG_AUDIO_OUT 0x04u
+/* DEBUG: AUDIO operation: the stream / the internal sine generator */
+#define DBG_AUDIO_GEN 0x05u
+/*
+ * DEBUG: AUDIO operation: volume 0-100, bit 7 = mute; the INT1 handler takes every argument from
+ * here on
+ */
+#define DBG_AUDIO_VOL 0x06u
+/* DEBUG: AUDIO operation: peak detector threshold bits 23:16, 0 = off */
+#define DBG_AUDIO_PEAK 0x07u
+/*
+ * DEBUG: AUDIO operation: the stored setting Audio, a key change (refused before the read arm, rule
+ * SL.ARM)
+ */
+#define DBG_AUDIO_SET 0x08u
+/* DEBUG: AUDIO: the highest operation */
+#define DBG_AUDIO_MAX 0x08u
+/* DEBUG: AUDIO argument: on (the EDID feature bit EDID_FEAT_AUDIO) */
+#define DBG_AUDIO_ON 0x01u
+/*
+ * DEBUG: LED menu row o takes choice v: o = enum led_menu_field of svc/svc.h (the rows of the two
+ * LED pages in name order), v = the row's choice index; main calls svc_set_put() as a key change,
+ * so the store, the Preset row and the LED service work as from the menu, and the store refuses a v
+ * out of range, Custom without a custom set and any change before the read arm (rule SL.ARM);
+ * without the write arm nothing is written to the flash; DEBUG images only (LAB and DP images
+ * refuse it: no room); safe mode refused
+ */
+#define DBG_CMD_LED_SET       0x45u
+#define DBG_CMD_LED_SET_NARGS 3u
+/*
+ * DEBUG: LED_SET argument: the highest row o (Swap colours); the INT1 handler refuses a higher one
+ */
+#define DBG_LED_SET_MAX 0x0Au
 /*
  * DEBUG: 8051 core test t a: test t (1 dump, 2 masks, 3 MOVX @Ri page, 4 second data pointer, 5
  * timer rates, 6 MOVX stretch, 7 priorities, 8 idle, 10 red LED PWM0, 11 green LED software PWM)
@@ -589,7 +783,8 @@
 	 (c) == DBG_CMD_OSD_WSTAGE || (c) == DBG_CMD_OSD_WPUT || (c) == DBG_CMD_OSD_WREG ||        \
 	 (c) == DBG_CMD_OSD_WLUT || (c) == DBG_CMD_OSD_WLEVEL || (c) == DBG_CMD_OSD_FADE_MS ||     \
 	 (c) == DBG_CMD_MENU_KEY || (c) == DBG_CMD_CORE_TEST || (c) == DBG_CMD_DISP_ASPECT ||      \
-	 (c) == DBG_CMD_COLOUR || (c) == DBG_CMD_RANGE || (c) == DBG_CMD_DITHER)
+	 (c) == DBG_CMD_LED_SET || (c) == DBG_CMD_AUDIO || (c) == DBG_CMD_COLOUR ||                \
+	 (c) == DBG_CMD_RANGE || (c) == DBG_CMD_DITHER)
 
 /* c is a command the INT1 handler posts to the panel service (column svc) */
 #define DBG_CMD_TO_PANEL(c)                                                                  \

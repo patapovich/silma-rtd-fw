@@ -7,11 +7,24 @@
  * test tests/host/test_edid_gen.c).
  */
 #include "board/pcb800869/board.h"
+#include "board/pcb800869/board_panel.h"
 
-/* panel image width in mm (active area 196.6 mm, rounded) */
-#define EDID_IMG_H_MM 197u
-/* panel image height in mm (active area 147.5 mm, rounded) */
-#define EDID_IMG_V_MM 147u
+/* spec/panel/lp097qx1.tsv: active_h_um of the panel */
+#define EDID_PANEL_ACTIVE_H_UM 196608u
+/* spec/panel/lp097qx1.tsv: active_v_um of the panel */
+#define EDID_PANEL_ACTIVE_V_UM 147456u
+/* spec/panel/lp097qx1.tsv: h_active of the panel */
+#define EDID_PANEL_H_ACTIVE 2048u
+/* spec/panel/lp097qx1.tsv: v_active of the panel */
+#define EDID_PANEL_V_ACTIVE 1536u
+/* panel image width in mm, rounded */
+#define EDID_IMG_H_MM (EDID_UM_TO_MM(EDID_PANEL_ACTIVE_H_UM))
+/* panel image height in mm, rounded */
+#define EDID_IMG_V_MM (EDID_UM_TO_MM(EDID_PANEL_ACTIVE_V_UM))
+/* frame rate of the 60 Hz detailed timings */
+#define EDID_REFRESH_HZ 60u
+/* frame rate of the 50 Hz detailed timings */
+#define EDID_REFRESH_LOW_HZ 50u
 /* DTD byte 17 bits 4:3 = 11: digital separate sync */
 #define EDID_SYNC_DIGITAL_SEPARATE 0x18u
 /* DTD byte 17 bit 2 (digital separate sync): V sync positive */
@@ -78,8 +91,8 @@
 #define EDID_ESTABLISHED_1 0x08u
 /* established timings byte 0x25: none */
 #define EDID_ESTABLISHED_2 0x00u
-/* standard timing 1: 2048 wide (mode evaluation) */
-#define EDID_STD_0_H_ACTIVE 2048u
+/* standard timing 1: the panel width, 2048 (the timing itself is DTD 1) */
+#define EDID_STD_0_H_ACTIVE (EDID_PANEL_H_ACTIVE)
 /* standard timing 1: 4:3 */
 #define EDID_STD_0_ASPECT 1u
 /* standard timing 1: 60 Hz */
@@ -109,25 +122,32 @@
 /* standard timing 5: 60 Hz */
 #define EDID_STD_4_REFRESH 60u
 /* DTD 1 (preferred): 2048x1536@60.00, pixel clock 197.27 MHz */
-#define EDID_DTD_0_PCLK_10KHZ 19727u
-/* DTD 1: H active */
-#define EDID_DTD_0_H_ACTIVE 2048u
+#define EDID_DTD_0_PCLK_10KHZ                                      \
+	(EDID_PCLK_10KHZ(EDID_DTD_0_H_ACTIVE + EDID_DTD_0_H_BLANK, \
+			 EDID_DTD_0_V_ACTIVE + EDID_DTD_0_V_BLANK, EDID_REFRESH_HZ))
+/* DTD 1: H active = the panel */
+#define EDID_DTD_0_H_ACTIVE (EDID_PANEL_H_ACTIVE)
 /* DTD 1: H blank (H total 2128) */
 #define EDID_DTD_0_H_BLANK 80u
 /* DTD 1: H front porch */
 #define EDID_DTD_0_H_FRONT 16u
 /* DTD 1: H sync */
 #define EDID_DTD_0_H_SYNC 32u
-/* DTD 1: V active */
-#define EDID_DTD_0_V_ACTIVE 1536u
-/* DTD 1: V blank (V total 1545) */
-#define EDID_DTD_0_V_BLANK 9u
-/* DTD 1: V front porch */
-#define EDID_DTD_0_V_FRONT 3u
+/* DTD 1: V active = the panel */
+#define EDID_DTD_0_V_ACTIVE (EDID_PANEL_V_ACTIVE)
+/*
+ * DTD 1: V blank 9: V total 1545 = the shortest display V total at full height, so 1:1 needs
+ * no line buffer slack
+ */
+#define EDID_DTD_0_V_BLANK (PANEL_POLICY_DV_MIN_FULL - EDID_PANEL_V_ACTIVE)
+/* DTD 1: V front porch = the shortest display V front porch */
+#define EDID_DTD_0_V_FRONT (PANEL_POLICY_FP_MIN)
 /* DTD 1: V sync */
 #define EDID_DTD_0_V_SYNC 5u
 /* DTD 2: 1920x1200@60.00 letterbox, 189.70 MHz (mode evaluation: exact 2048x1280 letterbox) */
-#define EDID_DTD_1_PCLK_10KHZ 18970u
+#define EDID_DTD_1_PCLK_10KHZ                                      \
+	(EDID_PCLK_10KHZ(EDID_DTD_1_H_ACTIVE + EDID_DTD_1_H_BLANK, \
+			 EDID_DTD_1_V_ACTIVE + EDID_DTD_1_V_BLANK, EDID_REFRESH_HZ))
 /* DTD 2: H active */
 #define EDID_DTD_1_H_ACTIVE 1920u
 /* DTD 2: H blank (H total 2080) */
@@ -144,16 +164,27 @@
 #define EDID_DTD_1_V_FRONT 3u
 /* DTD 2: V sync */
 #define EDID_DTD_1_V_SYNC 6u
-/* range limits: V 23 Hz (frame-locked envelope of the line buffer) */
-#define EDID_RANGE_V_MIN 23u
-/* range limits: V 65 Hz */
-#define EDID_RANGE_V_MAX 65u
-/* range limits: H 15 kHz */
+/* range limits: V 23 Hz, the lowest frame rate of tier 0, rounded down */
+#define EDID_RANGE_V_MIN (EDID_RANGE_V_LO(PANEL_POLICY_VERIFIED_F_MIN_MHZ))
+/*
+ * range limits: V 65 Hz, the highest frame rate of tier 0 at full panel height (display
+ * clock and line rate), rounded down
+ */
+#define EDID_RANGE_V_MAX                                                                      \
+	(EDID_RANGE_V_HI(PANEL_POLICY_VERIFIED_DCLK_MAX_KHZ, PANEL_POLICY_VERIFIED_LR_CAP_HZ, \
+			 PANEL_POLICY_DH_MIN, PANEL_POLICY_DV_MIN_FULL))
+/*
+ * range limits: H 15 kHz, under the 15.6 kHz of 576i, the slowest video line; above the
+ * measure floor of the chip (test_edid_caps)
+ */
 #define EDID_RANGE_H_MIN 15u
-/* range limits: H 102 kHz */
-#define EDID_RANGE_H_MAX 102u
-/* range limits: pixel clock up to 230 MHz */
-#define EDID_RANGE_PCLK_10MHZ 23u
+/*
+ * range limits: H 102 kHz, the highest panel line rate of tier 0 (a native-size input runs
+ * at the panel line rate), rounded up
+ */
+#define EDID_RANGE_H_MAX (EDID_RANGE_H_HI(PANEL_POLICY_VERIFIED_LR_CAP_HZ))
+/* range limits: pixel clock up to 230 MHz, the max TMDS of the HDMI block rounded up */
+#define EDID_RANGE_PCLK_10MHZ (EDID_RANGE_PCLK(EDID_HDMI_MAX_TMDS_5MHZ))
 /* range descriptor byte 10: no secondary timing formula */
 #define EDID_RANGE_TIMING 0x00u
 /* CTA extension revision */
@@ -219,7 +250,9 @@
 /* number of DTDs in the CTA extension */
 #define EDID_N_CTA_DTD 4u
 /* CTA DTD 1: 1920x1080@60.00 letterbox, 198.00 MHz */
-#define EDID_CTA_DTD_0_PCLK_10KHZ 19800u
+#define EDID_CTA_DTD_0_PCLK_10KHZ                                          \
+	(EDID_PCLK_10KHZ(EDID_CTA_DTD_0_H_ACTIVE + EDID_CTA_DTD_0_H_BLANK, \
+			 EDID_CTA_DTD_0_V_ACTIVE + EDID_CTA_DTD_0_V_BLANK, EDID_REFRESH_HZ))
 /* CTA DTD 1: H active */
 #define EDID_CTA_DTD_0_H_ACTIVE 1920u
 /* CTA DTD 1: H blank (H total 2200) */
@@ -237,25 +270,13 @@
 /* CTA DTD 1: V sync */
 #define EDID_CTA_DTD_0_V_SYNC 5u
 /* CTA DTD 2: 1920x1080@50.00 letterbox, 165.00 MHz, totals of CTA DTD 1 */
-#define EDID_CTA_DTD_1_PCLK_10KHZ 16500u
-/* CTA DTD 2: H active */
-#define EDID_CTA_DTD_1_H_ACTIVE 1920u
-/* CTA DTD 2: H blank */
-#define EDID_CTA_DTD_1_H_BLANK 280u
-/* CTA DTD 2: H front porch */
-#define EDID_CTA_DTD_1_H_FRONT 88u
-/* CTA DTD 2: H sync */
-#define EDID_CTA_DTD_1_H_SYNC 44u
-/* CTA DTD 2: V active */
-#define EDID_CTA_DTD_1_V_ACTIVE 1080u
-/* CTA DTD 2: V blank */
-#define EDID_CTA_DTD_1_V_BLANK 420u
-/* CTA DTD 2: V front porch */
-#define EDID_CTA_DTD_1_V_FRONT 3u
-/* CTA DTD 2: V sync */
-#define EDID_CTA_DTD_1_V_SYNC 5u
+#define EDID_CTA_DTD_1_PCLK_10KHZ                                          \
+	(EDID_PCLK_10KHZ(EDID_CTA_DTD_0_H_ACTIVE + EDID_CTA_DTD_0_H_BLANK, \
+			 EDID_CTA_DTD_0_V_ACTIVE + EDID_CTA_DTD_0_V_BLANK, EDID_REFRESH_LOW_HZ))
 /* CTA DTD 3: 1680x1050@60.00 letterbox, 146.83 MHz */
-#define EDID_CTA_DTD_2_PCLK_10KHZ 14683u
+#define EDID_CTA_DTD_2_PCLK_10KHZ                                          \
+	(EDID_PCLK_10KHZ(EDID_CTA_DTD_2_H_ACTIVE + EDID_CTA_DTD_2_H_BLANK, \
+			 EDID_CTA_DTD_2_V_ACTIVE + EDID_CTA_DTD_2_V_BLANK, EDID_REFRESH_HZ))
 /* CTA DTD 3: H active */
 #define EDID_CTA_DTD_2_H_ACTIVE 1680u
 /* CTA DTD 3: H blank (H total 1840) */
@@ -273,23 +294,9 @@
 /* CTA DTD 3: V sync */
 #define EDID_CTA_DTD_2_V_SYNC 6u
 /* CTA DTD 4: 2048x1536@50.00 (native, 50 Hz), totals of DTD 1 */
-#define EDID_CTA_DTD_3_PCLK_10KHZ 16439u
-/* CTA DTD 4: H active */
-#define EDID_CTA_DTD_3_H_ACTIVE 2048u
-/* CTA DTD 4: H blank */
-#define EDID_CTA_DTD_3_H_BLANK 80u
-/* CTA DTD 4: H front porch */
-#define EDID_CTA_DTD_3_H_FRONT 16u
-/* CTA DTD 4: H sync */
-#define EDID_CTA_DTD_3_H_SYNC 32u
-/* CTA DTD 4: V active */
-#define EDID_CTA_DTD_3_V_ACTIVE 1536u
-/* CTA DTD 4: V blank */
-#define EDID_CTA_DTD_3_V_BLANK 9u
-/* CTA DTD 4: V front porch */
-#define EDID_CTA_DTD_3_V_FRONT 3u
-/* CTA DTD 4: V sync */
-#define EDID_CTA_DTD_3_V_SYNC 5u
+#define EDID_CTA_DTD_3_PCLK_10KHZ                                  \
+	(EDID_PCLK_10KHZ(EDID_DTD_0_H_ACTIVE + EDID_DTD_0_H_BLANK, \
+			 EDID_DTD_0_V_ACTIVE + EDID_DTD_0_V_BLANK, EDID_REFRESH_LOW_HZ))
 
 const struct edid_cfg CODE board_edid_cfg = {
 	.mfg = { 'S', 'M', 'F' },
@@ -345,16 +352,16 @@ const struct edid_cfg CODE board_edid_cfg = {
 		       EDID_CTA_DTD_0_H_FRONT, EDID_CTA_DTD_0_H_SYNC, EDID_CTA_DTD_0_V_ACTIVE,
 		       EDID_CTA_DTD_0_V_BLANK, EDID_CTA_DTD_0_V_FRONT, EDID_CTA_DTD_0_V_SYNC,
 		       EDID_IMG_H_MM, EDID_IMG_V_MM, EDID_DTD_HP_VP },
-		     { EDID_CTA_DTD_1_PCLK_10KHZ, EDID_CTA_DTD_1_H_ACTIVE, EDID_CTA_DTD_1_H_BLANK,
-		       EDID_CTA_DTD_1_H_FRONT, EDID_CTA_DTD_1_H_SYNC, EDID_CTA_DTD_1_V_ACTIVE,
-		       EDID_CTA_DTD_1_V_BLANK, EDID_CTA_DTD_1_V_FRONT, EDID_CTA_DTD_1_V_SYNC,
+		     { EDID_CTA_DTD_1_PCLK_10KHZ, EDID_CTA_DTD_0_H_ACTIVE, EDID_CTA_DTD_0_H_BLANK,
+		       EDID_CTA_DTD_0_H_FRONT, EDID_CTA_DTD_0_H_SYNC, EDID_CTA_DTD_0_V_ACTIVE,
+		       EDID_CTA_DTD_0_V_BLANK, EDID_CTA_DTD_0_V_FRONT, EDID_CTA_DTD_0_V_SYNC,
 		       EDID_IMG_H_MM, EDID_IMG_V_MM, EDID_DTD_HP_VP },
 		     { EDID_CTA_DTD_2_PCLK_10KHZ, EDID_CTA_DTD_2_H_ACTIVE, EDID_CTA_DTD_2_H_BLANK,
 		       EDID_CTA_DTD_2_H_FRONT, EDID_CTA_DTD_2_H_SYNC, EDID_CTA_DTD_2_V_ACTIVE,
 		       EDID_CTA_DTD_2_V_BLANK, EDID_CTA_DTD_2_V_FRONT, EDID_CTA_DTD_2_V_SYNC,
 		       EDID_IMG_H_MM, EDID_IMG_V_MM, EDID_DTD_HP_VN },
-		     { EDID_CTA_DTD_3_PCLK_10KHZ, EDID_CTA_DTD_3_H_ACTIVE, EDID_CTA_DTD_3_H_BLANK,
-		       EDID_CTA_DTD_3_H_FRONT, EDID_CTA_DTD_3_H_SYNC, EDID_CTA_DTD_3_V_ACTIVE,
-		       EDID_CTA_DTD_3_V_BLANK, EDID_CTA_DTD_3_V_FRONT, EDID_CTA_DTD_3_V_SYNC,
-		       EDID_IMG_H_MM, EDID_IMG_V_MM, EDID_DTD_HP_VN } },
+		     { EDID_CTA_DTD_3_PCLK_10KHZ, EDID_DTD_0_H_ACTIVE, EDID_DTD_0_H_BLANK,
+		       EDID_DTD_0_H_FRONT, EDID_DTD_0_H_SYNC, EDID_DTD_0_V_ACTIVE,
+		       EDID_DTD_0_V_BLANK, EDID_DTD_0_V_FRONT, EDID_DTD_0_V_SYNC, EDID_IMG_H_MM,
+		       EDID_IMG_V_MM, EDID_DTD_HP_VN } },
 };

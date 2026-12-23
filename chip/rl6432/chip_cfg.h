@@ -1,18 +1,38 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * RL6432, compile check only (spec/chip/README.md, "Second chip"): no constant of this die is known
- * to Silma yet, so the chip-neutral code is compiled with the RL6492 numbers, which say nothing
- * about the RL6432. An image must never be built with them: the check below stops every other
- * build.
+ * RL6432 constants that pure library code needs (no register, no address). Desk facts: none was
+ * measured on this die (spec/chip/README.md, "Second chip"). Only what a source gives stands here.
+ * The compile check borrows the rest from the RL6492; every other build stops at the name it
+ * misses.
  */
 #ifndef SILMA_CHIP_RL6432_CHIP_CFG_H
 #define SILMA_CHIP_RL6432_CHIP_CFG_H
 
-#ifndef SILMA_COMPILE_CHECK
-#error "chip/rl6432 is a compile check (make compile-rl6432), not a supported chip"
-#endif
+/*
+ * Clock inputs, all belief until a board of this die is measured: crystal 14318 kHz (the
+ * board decides), M2PLL = crystal x 49 / 2 = 350791 kHz (
+ *@f578296), reference of the sync processor, the
+ * TMDS detector and the AUX channel = M2PLL / 13 (the same two sources).
+ */
+#define CHIP_XTAL_KHZ     14318UL
+#define CHIP_M2PLL_MUL    49UL
+#define CHIP_M2PLL_PREDIV 2UL
+#define CHIP_TMDS_REF_DIV 13UL
 
+/* expressions of the inputs above (formula keys in the comments) */
+#define CHIP_M2PLL_KHZ (CHIP_XTAL_KHZ * CHIP_M2PLL_MUL / CHIP_M2PLL_PREDIV)
+
+#ifdef SILMA_COMPILE_CHECK
+/*
+ * Numbers of the RL6492 that say nothing about this die: MCU RUN clock, receiver bands, display PLL
+ * (another divider form here), capture and scaler offsets. The names above are in both files with
+ * the same text, so the compiler reports a difference.
+ */
 #include "chip/rl6492/chip_cfg.h"
+#else
+/* off-line measure clock = M2PLL / 4 (belief: the two sources above) */
+#define CHIP_MEAS_CLK_KHZ (CHIP_M2PLL_KHZ / 4UL)
+#endif
 
 #endif /* SILMA_CHIP_RL6432_CHIP_CFG_H */

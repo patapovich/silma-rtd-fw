@@ -162,7 +162,8 @@ the same, m = 0 ends both (the state after every boot).
 - The log is `svc_bl_sync_log` (svc/svc_bl_sync_dbg.c): the last 64 phases, the numbers of the lock, missed and coarse edges, and
   the period count with the ms of the newest wait (the mean frequency from two reads). Beside it the handler keeps
   `k_bl_start_max` and `k_bl_moved` (the latest start on the long way, the starts that moved the PWM; `C5 4D` clears them).
-  The bench reads all three over 0x35 at their addresses in the link map.
+  The bench reads all three over 0x35 at their addresses in the link map; the log lies at the fixed XDATA DC90-DD24 and has no
+  defined content before the first `C5 4D`.
 
 What the timers and priorities did before it:
 
@@ -262,7 +263,7 @@ covers it when someone does the mod. Not measured: the PWM0 pin path on pin 80 a
 | OF-BL-BEAT | Does the free-running PWM beat visibly against the refresh | not at 1815 Hz (9 Hz or more from every usual multiple) nor at the dark end (3.5 Hz or more, BLD.DARK); at 1800 Hz possibly | a person compares 1800 and 1815 Hz at 30 and 60 Hz, flat grey and a dark picture, duty 50 % and the lowest, and brightness 0, 10, 20 and 30 % for a minute each; on a DEBUG image also `C5 4D 01` (free) against `C5 4D 02` (locked) |
 | OF-BL-USB | Why the factory-style dimming flickers on USB power (fine on 12 V): VBUS sag from the boost inrush at each EN-on? | inrush per period; a fixed, frame-locked frequency may or may not help | VBUS ripple at the board input with PWM at 50 %, USB vs 12 V |
 | OF-BL-TCON1 | Can TCON1 on pin 79 make a usable PWM | no, by desk check: a TCON output is one rectangle per frame, set by its first and last line and its first and last pixel in the D domain (public register reference of a sister scaler, RTD2668), so it pulses once per frame (60 Hz: visible flicker) or once per line inside the V window (about 1545 x 60 = 92.7 kHz: far beyond what the boost EN follows). The base resistor of pin 79 matters only for this path and is not measured. Closed unless a TCON mode with a kHz-range repeat is found | none planned |
-| OF-BL-PIN80 | Does PWM0 reach pin 80 with a pin-function write, and in which drive mode | believed yes (factory pin-share options) | with the hw-pwm mod only |
+| OF-BL-PIN80 | Does PWM0 reach pin 80 with a pin-function write, and in which drive mode | believed yes (factory pin-share options). Read so far: pin 80 is 1 as an input under Silma, panel on and off, so nothing on the board pulls it low; a wire to the adapter would see a weak 1 until the firmware drives the pin | with the hw-pwm mod only |
 
 ### OF-BL-JITTER (2026-12-12)
 

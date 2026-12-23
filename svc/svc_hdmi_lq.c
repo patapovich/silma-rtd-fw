@@ -4,11 +4,12 @@
  * Link-quality monitor of the HDMI input (design:link-watch, reference build link-quality steps):
  * one proxy sample every LQ_POLL_MS (the CH0 character-error update flag), one window every
  * LQ_WINDOW_MS (PHY lane error counts for the export only, MAC bit errors), the class and the
- * level-2 limiter of lib/link_quality. Level 1 is off until LAB L2b (gamma); level 2 starts on the
- * proxy criterion only. The receiver service feeds it from its RXS_LOCKED look, so it never runs
- * while the picture is parked, except the LAB sweep park: counts only (svc_hdmi_lq_hold()). DEBUG:
- * HR D0-DD (svc/hr_lq.h) and HR2 12-13, 17-18, 1B (svc/hr2.h) through the HR hooks; release writes
- * nothing of it. HR2 CED bytes and suspension counts follow in gamma.
+ * level-2 limiter of lib/link_quality. Level 1 runs here on a MARGINAL class
+ * (design:readapt-timing); level 2 starts on the proxy criterion only. The receiver service feeds
+ * it from its RXS_LOCKED look, so it never runs while the picture is parked, except the LAB sweep
+ * park: counts only (svc_hdmi_lq_hold()). DEBUG: HR D0-DD (svc/hr_lq.h) and HR2 12-13, 17-18, 1B
+ * (svc/hr2.h) through the HR hooks; release writes nothing of it. HR2 CED bytes and suspension
+ * counts follow in gamma.
  */
 #include "ip/hdmi_rx/mac.h"
 #include "ip/hdmi_rx/phy.h"
@@ -81,6 +82,21 @@ void svc_hdmi_lq_start(uint16_t rate_100khz, bool link_up)
 }
 
 /**
+ * svc_hdmi_lq_level1_end() - close an open level-1 adaptation window now
+ *
+ * A glitch stops the looks that would close it: the equaliser must not go on adapting on a
+ * disturbed signal (design:readapt-timing). The step after an open window is STEP_DONE.
+ *
+ * Context: main (svc_hdmi, glitch entry; svc_hdmi_lq_stop()).
+ */
+void svc_hdmi_lq_level1_end(void)
+{
+	if (lq.readapt)
+		(void)hdmirx_phy_readapt_step();
+	lq.readapt = false;
+}
+
+/**
  * svc_hdmi_lq_stop() - counting off (reference build input loss step); the limiter state is kept
  *
  * Context: main (svc_hdmi, input loss or a new measure).
@@ -91,9 +107,7 @@ void svc_hdmi_lq_stop(void)
 		return;
 	lq.on = false;
 	lq.hold = false;
-	if (lq.readapt) /* close an open level-1 window (the step after it is STEP_DONE) */
-		(void)hdmirx_phy_readapt_step();
-	lq.readapt = false;
+	svc_hdmi_lq_level1_end();
 	hdmirx_mac_ced_stop();
 	hdmirx_phy_errors_on(false);
 }
@@ -141,6 +155,8 @@ static void lq_proxy_sample(void)
  */
 static void lq_readapt(uint16_t now)
 {
+	if (!lq.readapt) /* a new level 1, asked by the class or by LAB C5 39 */
+		hr_inc8(HR_LQ_READAPT_L1);
 	lq.ra_wait = hdmirx_phy_readapt_step();
 	lq.t_ra = now;
 	lq.readapt = lq.ra_wait != STEP_DONE;
@@ -180,16 +196,15 @@ void svc_hdmi_lq_learn_poll(struct learn_window XDATA *w) BANKED
 }
 
 /**
- * svc_hdmi_lq_learn_drop() - read and drop the PHY and MAC error counts (score window start)
+ * svc_hdmi_lq_learn_drop() - read and drop the MAC error count (score window start)
  *
- * The counters hold the last counting period (belief, spec P1D error counts / P02.CA): this read
+ * The counter holds the last counting period (belief, spec P02.CA): this read
  * drops what the settle time counted. Context: main.
  */
 void svc_hdmi_lq_learn_drop(void) BANKED
 {
 	uint8_t lines; /* bit-error line count of the MAC read: not part of a score */
 
-	(void)lq_lane_sum();
 	(void)hdmirx_mac_bed_errors(&lines);
 }
 
@@ -197,7 +212,8 @@ void svc_hdmi_lq_learn_drop(void) BANKED
  * svc_hdmi_lq_learn_counts() - PHY error sum and MAC bit errors of a learning score window
  * @w: window out (phy_errors, bed_errors)
  *
- * The counts since svc_hdmi_lq_learn_drop() (the last counting period). Context: main.
+ * The counts of the last counting period; the PHY sum is for the LAB C5 3C export only, the score
+ * leaves it out. Context: main.
  */
 void svc_hdmi_lq_learn_counts(struct learn_window XDATA *w) BANKED
 {
@@ -272,8 +288,7 @@ static uint8_t lq_window_end(void)
 		lq.last_try_s = lq.secs;
 		lq.retune = true;
 	} else if (act == LQ_ACT_LEVEL1) {
-		hr_inc8(HR_LQ_READAPT_L1);
-		lq_readapt(k_now16());
+		svc_hdmi_lq_level1();
 	}
 	hr_put16(HR_LQ_READAPT_AGE, lq.secs - lq.last_try_s);
 	/*
@@ -291,10 +306,11 @@ static uint8_t lq_window_end(void)
 /**
  * svc_hdmi_lq_level1() - start a level-1 re-adaptation now unless one runs
  *
- * The receiver service asks for it when its LAB C5 39 force is due (test L2b); a request that
- * meets a running level 1 is dropped (the tries are 2 s apart, a level 1 lasts milliseconds).
+ * Asked by the MARGINAL class (lq_window_end()) and by the receiver service when its LAB C5 39
+ * force is due (test L2b); a request that meets a running level 1 is dropped (the tries are
+ * seconds apart, a level 1 lasts milliseconds).
  *
- * Context: main (svc_hdmi), before svc_hdmi_lq_feed() of the same look.
+ * Context: main (svc_hdmi; the LAB force before svc_hdmi_lq_feed() of the same look).
  */
 void svc_hdmi_lq_level1(void)
 {

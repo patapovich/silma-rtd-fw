@@ -219,7 +219,8 @@ class _State:
 
 def track2(f, syms):
     """Walk the instructions of one function in order with value sets for A, C, R0-R7, DPL and DPH.
-    Yields ('wr', ins, Target, a_set), ('rd', ins, Target, None), ('ri', ins, None, None) and
+    Yields ('wr', ins, Target, a_set), ('rd', ins, Target, None), ('ri', ins, r_set, None) (r_set: the value set of
+    the R0 / R1 that gives the address, None = not known) and
     ('sfr', ins, dest, value) where value is a byte (int), 'setb'/'clr'/'cpl'/'orl'/'anl'/'xrl', 'c0' / 'c?'
     (a bit moved from the carry: known 0 / not known) or None.
     Knowledge is dropped at every label (a branch may arrive there), after every call and after every
@@ -286,7 +287,8 @@ def track2(f, syms):
                 yield ('rd', i, Target(st.dph, st.dpl), None)
                 st.a = None
             else:
-                yield ('ri', i, None, None)
+                ri = [x for x in args if x in ('@r0', '@r1')]
+                yield ('ri', i, st.r[int(ri[0][-1])] if ri else None, None)
                 if args and args[0] in A_NAMES:
                     st.a = None
             continue

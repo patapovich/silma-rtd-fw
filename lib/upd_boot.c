@@ -26,13 +26,15 @@ static bool8_t upd_bad_after(uint8_t k)
 	return 1;
 }
 
-/* an INSTALL newer than the last INSTALLED and not marked BAD since */
+/*
+ * an INSTALL newer than the last INSTALLED and than the last BAD of any image (UP.B.ONEBAD: the
+ * log keeps one BAD entry, so a BAD of another image must not bring a failed INSTALL back)
+ */
 static bool8_t upd_pending(void)
 {
 	if (!LG_INSTALL.kind)
 		return 0;
-	upd_id = LG_INSTALL.id;
-	if (upd_bad_after(UPD_LG_INSTALL))
+	if (LG_BAD.kind && upd_newer(LG_BAD.seq, LG_INSTALL.seq))
 		return 0;
 	if (!LG_INSTALLED.kind || upd_newer(LG_INSTALL.seq, LG_INSTALLED.seq))
 		return 1;

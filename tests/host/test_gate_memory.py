@@ -83,6 +83,11 @@ with tempfile.TemporaryDirectory() as d:
     one(d, 'bank6-room', {'BANK6': (0x68000, 0x2C00, 'REL,CON,CODE')}, 0,
         [('bank6', 'status', 'OK'), ('bank6', 'free', 0x6FDFF - 0x6ABFF)])
     one(d, 'bank6-over', {'BANK6': (0x68000, 0x7E01, 'REL,CON,CODE')}, 1, [('bank6', 'free', -1)])
+    # bank 7 (layout L1b only, flash bank 8): measured on its layout L0 address like every l1b area; none in L0 links
+    one(d, 'bank7-none', {}, 0, [('bank7', 'status', 'none')])
+    one(d, 'bank7-room', {'BANK7': (0x78000, 0x2C00, 'REL,CON,CODE')}, 0,
+        [('bank7', 'status', 'OK'), ('bank7', 'free', 0x7FDFF - 0x7ABFF)])
+    one(d, 'bank7-over', {'BANK7': (0x78000, 0x7E01, 'REL,CON,CODE')}, 1, [('bank7', 'free', -1)])
     one(d, 'xdata-over', {'XSEG': (0xE800, 0x1501, 'REL,CON,XDATA')}, 1, [('xdata', 'status', 'FAIL')])
     one(d, 'bank2-zero-margin', {'BANK2': (0x28000, 0x7E00, 'REL,CON,CODE')}, 0,
         [('bank2', 'status', 'OK'), ('bank2', 'free', 0x2FDFF - 0x2FDFF)])

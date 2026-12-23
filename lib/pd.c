@@ -9,8 +9,9 @@
  * - The sink asks for the first source object (safe 5 V, always a fixed 5 V supply) with the
  *   board's current; capability mismatch when the source offers less. The monitor has its own
  *   supply: "no USB suspend" and "unconstrained power" are set, USB communication is not.
- * - Own revision 3.0, lowered to the source's (the revision of its Source_Capabilities). A
- *   message the sink does not take: Not Supported in 3.0, Reject in 2.0. Role swaps: Reject.
+ * - Own revision: the board description's (3.0 or 2.0), lowered to the source's (the revision of
+ * its Source_Capabilities); the structured VDM version goes with it (2.0 / 1.0). A message the sink
+ *   does not take: Not Supported in 3.0, Reject in 2.0. Role swaps: Reject.
  * - Timers in the middle of the standard's ranges: wait for capabilities 465 ms (310-620),
  *   sender response 27 ms (24-30), power supply transition 500 ms (450-550), request again after
  *   Wait 100 ms. Without capabilities: a hard reset, two more (nHardResetCount), then the port
@@ -21,6 +22,9 @@
  * - Identity: product type Alternate Mode Adapter with modal operation, no USB device; one
  *   standard id (DisplayPort) with one mode: UFP_D on a receptacle, DP signalling, the board's pin
  *   assignments. A Soft_Reset keeps the entered mode; a hard reset and a detach leave it.
+ * - HPD counts as low until DP Configure plus the board's hold time, also in a DP Status answer: no
+ *   lane carries DP before, and the source gets time to switch its side. Leaving the configuration
+ *   (back to USB, Exit Mode) is low again.
  * - Attention goes out when the configured mode's HPD level differs from the level the source was
  *   last told (in a DP Status answer or an Attention), or for an HPD interrupt.
  */
@@ -53,7 +57,6 @@
 #define IDH_TYPE_SH  27u
 #define IDH_TYPE_AMA 5u
 #define PROD_PID_SH  16u
-#define AMA_USB2     0u /* AMA VDO bits 2:0: USB 2.0 only (no VCONN, no VBUS needed) */
 
 /* DP mode (capabilities) VDO */
 #define DPM_UFP_D      0x01u /* bits 1:0 port capability */
@@ -66,6 +69,11 @@
 #define MODE_EXIT_ALL  7u
 #define VDM_VER_20     1u       /* structured VDM version 2.0 (with revision 3.0) */
 #define VDM_VER_ALL_M  0x7800ul /* bits 14:11: major and minor version */
+
+/* the hold of the HPD level after DP Configure (this module's codes) */
+#define HOLD_OFF 0u /* not configured, or over */
+#define HOLD_NEW 1u /* configured, its time starts with the next poll (the answer is out then) */
+#define HOLD_RUN 2u /* running since pd.t_hold */
 
 static struct {
 	struct pd_cfg cfg;
@@ -91,6 +99,8 @@ static struct {
 	bool hpd;      /* the level the DP input reports */
 	bool hpd_told; /* the level the source was last told */
 	bool irq;      /* an HPD interrupt not told yet */
+	uint8_t hold;  /* HOLD_* */
+	uint16_t t_hold;
 	struct pd_msg out;
 } pd;
 
@@ -112,7 +122,7 @@ static uint8_t timer_due(uint16_t now)
 /* everything a hard reset or a detach clears; the hard reset count stays */
 static void protocol_reset(void)
 {
-	pd.rev = PD_REV_30;
+	pd.rev = pd.cfg.rev;
 	pd.tx_id = 0u;
 	pd.rx_id = ID_NONE;
 	pd.contract = false;
@@ -125,6 +135,7 @@ static void protocol_reset(void)
 	pd.pin = 0u;
 	pd.hpd_told = false;
 	pd.irq = false;
+	pd.hold = HOLD_OFF;
 }
 
 void pd_sink_init(const struct pd_cfg CODE *cfg)
@@ -134,6 +145,9 @@ void pd_sink_init(const struct pd_cfg CODE *cfg)
 	pd.cfg.vid = cfg->vid;
 	pd.cfg.pid = cfg->pid;
 	pd.cfg.bcd = cfg->bcd;
+	pd.cfg.hpd_ms = cfg->hpd_ms;
+	pd.cfg.ama = cfg->ama;
+	pd.cfg.rev = cfg->rev;
 	pd.cfg.pins = cfg->pins;
 	pd.hpd = false;
 	pd.hard_resets = 0u;
@@ -242,7 +256,10 @@ static uint8_t on_source_caps(const struct pd_msg XDATA *m)
 
 	if (msg_nobj(m->hdr) == 0u || (uint8_t)(src0 >> PDO_TYPE_SH) != PDO_TYPE_FIXED)
 		return PD_ACT_NONE;
-	pd.rev = rev >= PD_REV_30 ? PD_REV_30 : PD_REV_20;
+	/* the lower of the two ends; a revision 1.0 source is answered in 2.0 */
+	if (rev < PD_REV_20)
+		rev = PD_REV_20;
+	pd.rev = rev < pd.cfg.rev ? rev : pd.cfg.rev;
 	pd.src0 = src0;
 	return send_request(src0);
 }
@@ -253,20 +270,34 @@ static uint32_t sink_pdo(void)
 	       (uint32_t)(pd.cfg.snk_ma / PDO_MA_STEP);
 }
 
-/* the DP status the source reads: UFP_D connected, enabled once entered, HPD, HPD interrupt */
+/*
+ * the DP status the source reads: UFP_D connected, enabled once entered, HPD and HPD interrupt
+ * once configured and past the hold time (an interrupt of before waits for its Attention)
+ */
 static uint32_t dp_status(void)
 {
 	uint32_t st = PD_DPS_UFP_D;
 
+	pd.hpd_told = false;
 	if (pd.dp != PD_DP_OFF)
 		st |= PD_DPS_ENABLED;
-	if (pd.hpd)
+	if (pd.dp == PD_DP_CONFIGURED && pd.hold == HOLD_OFF && pd.hpd) {
 		st |= PD_DPS_HPD;
-	if (pd.hpd && pd.irq)
-		st |= PD_DPS_IRQ;
-	pd.hpd_told = pd.hpd;
-	pd.irq = false;
+		if (pd.irq)
+			st |= PD_DPS_IRQ;
+		pd.irq = false;
+		pd.hpd_told = true;
+	}
 	return st;
+}
+
+/* the DP configuration ends (Exit Mode, back to USB): HPD is low for the source from here */
+static void dp_leave(uint8_t dp)
+{
+	pd.dp = dp;
+	pd.pin = 0u;
+	pd.hold = HOLD_OFF;
+	pd.hpd_told = false;
 }
 
 /* one bit of the board's pins */
@@ -305,7 +336,7 @@ static uint8_t on_vdm_std(uint8_t cmd)
 		pd.out.obj[1] = IDH_MODAL | ((uint32_t)IDH_TYPE_AMA << IDH_TYPE_SH) | pd.cfg.vid;
 		pd.out.obj[2] = 0u; /* no USB-IF test id */
 		pd.out.obj[3] = halves(pd.cfg.pid, pd.cfg.bcd);
-		pd.out.obj[4] = AMA_USB2;
+		pd.out.obj[4] = pd.cfg.ama;
 		return vdm_answer(PD_VDM_CT_ACK, 5u);
 	}
 	if (cmd == PD_VDM_DISC_SVIDS) {
@@ -330,8 +361,7 @@ static uint8_t on_vdm_dp(uint8_t cmd, uint8_t pos, uint32_t vdo)
 	}
 	if (cmd == PD_VDM_EXIT && (pos == MODE_FIRST || pos == MODE_EXIT_ALL) &&
 	    pd.dp != PD_DP_OFF) {
-		pd.dp = PD_DP_OFF;
-		pd.pin = 0u;
+		dp_leave(PD_DP_OFF);
 		return vdm_answer(PD_VDM_CT_ACK, 1u);
 	}
 	if (cmd == PD_VDM_DP_STATUS && pd.dp != PD_DP_OFF) {
@@ -343,12 +373,13 @@ static uint8_t on_vdm_dp(uint8_t cmd, uint8_t pos, uint32_t vdo)
 		uint8_t pin = (uint8_t)(vdo >> PD_DPC_PIN_SH);
 
 		if (sel == PD_DPC_SEL_USB) {
-			pd.dp = PD_DP_ENTERED;
-			pd.pin = 0u;
+			dp_leave(PD_DP_ENTERED);
 			return vdm_answer(PD_VDM_CT_ACK, 1u);
 		}
 		if (sel == PD_DPC_SEL_UFP_D && (vdo & DPC_SIG_M) == DPM_SIG_DP &&
 		    pin_ok(pin) != 0u) {
+			if (pd.dp != PD_DP_CONFIGURED)
+				pd.hold = HOLD_NEW;
 			pd.dp = PD_DP_CONFIGURED;
 			pd.pin = pin;
 			return vdm_answer(PD_VDM_CT_ACK, 1u);
@@ -543,13 +574,21 @@ uint8_t pd_sink_poll(uint16_t now, bool may_start)
 			break;
 		}
 	}
-	if (pd.st != PD_ST_READY || pd.tx_wait || !may_start)
+	if (pd.st != PD_ST_READY || pd.tx_wait)
+		return PD_ACT_NONE;
+	if (pd.hold == HOLD_NEW) {
+		pd.hold = HOLD_RUN;
+		pd.t_hold = now;
+	}
+	if (pd.hold == HOLD_RUN && (uint16_t)(now - pd.t_hold) >= pd.cfg.hpd_ms)
+		pd.hold = HOLD_OFF;
+	if (!may_start)
 		return PD_ACT_NONE;
 	if (pd.request_again && !pd.timer_on) {
 		pd.request_again = false;
 		return send_request(pd.src0);
 	}
-	if (pd.dp == PD_DP_CONFIGURED && (pd.hpd != pd.hpd_told || pd.irq)) {
+	if (pd.dp == PD_DP_CONFIGURED && pd.hold == HOLD_OFF && (pd.hpd != pd.hpd_told || pd.irq)) {
 		uint8_t told = pd.hpd_told;
 
 		pd.att_irq = pd.hpd ? pd.irq : false;

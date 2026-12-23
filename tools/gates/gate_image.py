@@ -6,7 +6,8 @@
 Linked-image gates of design:memory-map, design:build-gates on the linker outputs (NAME.map, NAME.noi, NAME.ihx):
   DATA      direct IRAM (register bank 0, DATA, bits, overlays) ends at or below budget [data] limit_end
             (0x80); IDATA variables (ISEG) lie in budget [idata] start..0xFF, above the stack (0x80 up to there)
-  XRAM      the linker XRAM (XSEG) starts at 0xE800 and fits budget [xram]; no paged XDATA (PSEG)
+  XRAM      the linker XRAM starts at 0xE800 with the paged XDATA page (PSEG, the PDATA objects: at most 256 bytes
+            at 0xE800, inside page 0xE8, which crt0 gives MPAGE), XSEG right after it; PSEG + XSEG fit budget [xram]
   XABS      absolute XDATA objects lie in D700-DFFF and are all defined in xram_abs; nothing is linked in
             the DDC RAM window E000-E7FF or anywhere else below 0xE800
   NOINIT    no initialised RAM data: GSINIT*, GSFINAL, XINIT and XISEG are empty (crt0 runs no initialisers)
@@ -16,7 +17,8 @@ Linked-image gates of design:memory-map, design:build-gates on the linker output
             bank2_start..bank2_end, bank2_limit_bytes); BANK3 the same for bytes at 0x30000 and up (the
             second OSD data bank, bank3_start..bank3_end, bank3_limit_bytes); BANK4 the same for bytes at 0x40000 and up
             (the third OSD data bank, bank4_start..bank4_end, bank4_limit_bytes); BANK5 for bytes at 0x50000 and up
-            (bank5_start..bank5_end = 0x58000-0x5EFFF, below the HDCP key sector; bytes at 0x60000 and up fail BANKS); the CODE rules below count bank 0 only (the resident image)
+            (bank5_start..bank5_end = 0x58000-0x5EFFF, below the HDCP key sector); BANK6 at 0x60000 and up; BANK7 at
+            0x70000 and up (flash bank 8 in layout l1b); bytes above the last code bank fail BANKS; the CODE rules below count bank 0 only (the resident image)
   CODE      the image ends below budget [code] limit_bytes; the image size is at most its milestone budget
             (--debug 1: milestone_debug_bytes, else milestone_bytes; a [[waiver]] row naming the --variant lets it pass
             up to the row's cap as a WARN); warning at 85 % of the budget (the boot marker bytes, if the linker
@@ -193,24 +195,30 @@ def main():
                                                           'none' if istart is None else '0x%02X' % istart))
     info.append('DATA     IRAM used up to 0x%02X (limit 0x%02X); IDATA %d bytes' % (end, lim, isz))
 
-    # XRAM
-    xa, xs = ar.get('XSEG', (0xE800, 0, ''))[:2]
-    if xs and xa != 0xE800:
-        errs.append('XRAM     XSEG at 0x%04X, expected 0xE800' % xa)
-    if xs > budget['xram']['limit_bytes']:
-        errs.append('XRAM     XSEG %d bytes, limit %d' % (xs, budget['xram']['limit_bytes']))
-    if xs > 0.85 * budget['xram']['limit_bytes']:
-        warns.append('XRAM     XSEG %d bytes is above 85 %% of %d' % (xs, budget['xram']['limit_bytes']))
-    if ar.get('PSEG', (0, 0, ''))[1]:
-        errs.append('XRAM     PSEG (paged XDATA) holds %d bytes' % ar['PSEG'][1])
-    info.append('XRAM     XSEG 0x%04X + %d bytes (limit %d)' % (xa, xs, budget['xram']['limit_bytes']))
+    # XRAM: the paged XDATA page (PSEG) first, at 0xE800 inside one page (crt0 sets MPAGE = 0xE8), XSEG after it
+    pa, ps = ar.get('PSEG', (0xE800, 0, ''))[:2]
+    if ps and pa != 0xE800:
+        errs.append('XRAM     PSEG (paged XDATA) at 0x%04X, expected 0xE800' % pa)
+    if ps > 0x100:
+        errs.append('XRAM     PSEG (paged XDATA) %d bytes, more than one 256-byte page' % ps)
+    xa, xs = ar.get('XSEG', (0xE800 + ps, 0, ''))[:2]
+    if xs and xa != 0xE800 + ps:
+        errs.append('XRAM     XSEG at 0x%04X, expected 0x%04X (0xE800 + PSEG %d bytes)' % (xa, 0xE800 + ps, ps))
+    xt = ps + xs
+    if xt > budget['xram']['limit_bytes']:
+        errs.append('XRAM     PSEG + XSEG %d bytes, limit %d' % (xt, budget['xram']['limit_bytes']))
+    if xt > 0.85 * budget['xram']['limit_bytes']:
+        warns.append('XRAM     PSEG + XSEG %d bytes is above 85 %% of %d' % (xt, budget['xram']['limit_bytes']))
+    info.append('XRAM     PSEG 0x%04X + %d bytes, XSEG 0x%04X + %d bytes (limit %d)' % (
+        pa, ps, xa, xs, budget['xram']['limit_bytes']))
 
     # XABS: absolute XDATA symbols (Silma uses __at only for SFRs and XDATA objects)
     n_abs = 0
     for s_, (ar_, addr, mod) in sorted(syms.items(), key=lambda x: x[1][1]):
-        if ar_ == 'XSEG':
-            if not (xa <= addr < xa + max(xs, 1)):
-                errs.append('XRAM     %s at 0x%04X lies outside XSEG' % (s_, addr))
+        if ar_ in ('XSEG', 'PSEG'):
+            a0, n0 = (xa, xs) if ar_ == 'XSEG' else (pa, ps)
+            if not (a0 <= addr < a0 + max(n0, 1)):
+                errs.append('XRAM     %s at 0x%04X lies outside %s' % (s_, addr, ar_))
             continue
         if ar_ != '.ABS.' or addr < 0x100:
             continue
@@ -297,8 +305,10 @@ def main():
     # bank 2 = the OSD data bank (flash 0x20000 up, docs/banking.md "Bank 2") the same way with its own budget,
     # bank 3 (the second OSD data bank, flash 0x30000 up, "Bank 3") and bank 4 (the third, 0x40000 up, "Bank 4") too
     # bank 5 ("Bank 5") the same; its area ends at bank5_end = 0x5EFFF, below the board's HDCP key sector 0x5F000;
-    # bank 6 (M3, flash 0x60000 up, "Bank 6") too
-    for n in (1, 2, 3, 4, 5, 6):
+    # bank 6 (M3, flash 0x60000 up, "Bank 6") too; bank 7 (growth, flash 0x70000 up, "Bank 7"; an l1b link's
+    # flash bank 8, here on its L0 address) too
+    top_bank = 7
+    for n in range(1, top_bank + 1):
         bn = sorted(x for x in mem if n * 0x10000 <= x < (n + 1) * 0x10000)
         tag = 'BANK%d   ' % n
         if not bn:
@@ -315,9 +325,9 @@ def main():
             warns.append('%s %d bytes is above 85 %% of the bank %d budget %d' % (tag, len(bn), n, blim))
         info.append('%s 0x%05X-0x%05X, %d bytes (%.1f %% of the bank %d budget %d, %s)' % (
             tag, bn[0], bn[-1], len(bn), 100.0 * len(bn) / blim, n, blim, budget['code'].get('bank%d_source' % n, '')))
-    past = [x for x in mem if x >= 0x70000]
+    past = [x for x in mem if x >= (top_bank + 1) * 0x10000]
     if past:
-        errs.append('BANKS    %d byte(s) above code bank 6 (first at 0x%05X)' % (len(past), min(past)))
+        errs.append('BANKS    %d byte(s) above code bank %d (first at 0x%05X)' % (len(past), top_bank, min(past)))
     code = [x for x in mem if x not in mk and x < 0x10000]
     top = max(code) if code else -1
     size = len(code)                # bytes held (code areas may sit apart: HICODE above the marker sector)

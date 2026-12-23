@@ -15,7 +15,7 @@
 /* the value parts of a live pass, in pass order (svc_osd_live_part) */
 enum osd_live_value_part {
 	OSD_LV_VALUES, /* the refresh */
-	OSD_LV_RATES,  /* line frequency and pixel clock */
+	OSD_LV_RATES,  /* line frequency and pixel clock; refused card: the range the image takes */
 	OSD_LV_DELAY,  /* the scaler delay of the written frame-sync delay */
 };
 
@@ -30,7 +30,8 @@ enum osd_live_value_part {
  * struct osd_live_row - one composed live row
  * @row: OSD_PG_ROW_* of the row
  * @blk: the row's block of last-written codes in the OSD service (one per live row of a page)
- * @choice: non-zero: a choice row (polarity, panel id, card delay, input), its value in @codes[0]
+ * @choice: non-zero: a choice row (polarity, panel id, card delay, input, the refused card's
+ *          range label), its value in @codes[0]
  * @n: digit codes in @codes; 0 when none differs from the codes last written (nothing to write)
  * @codes: the row's codes, one per span cell (osd_page_digits): the runs composed right-aligned
  */
@@ -64,7 +65,7 @@ void svc_osd_live_begin(uint8_t page, uint8_t card_dly, uint16_t bright) BANKED;
 void svc_osd_live_part(uint8_t part) BANKED;
 
 /**
- * svc_osd_live_row() - the next live row of the page: its digit rows, then its one choice row
+ * svc_osd_live_row() - the next live row of the page: its digit rows, then its choice row(s)
  *
  * Return: the composed row, valid until the next call; NULL when the page has no further live row.
  */

@@ -37,23 +37,25 @@ PANEL = 'lp097qx1'
 # quick card follows. Re-pinned on purpose (picture of PINNED, PINNED_EDIT, PINNED_EDIT_BOARD) for the Exit row and its
 # hint words. Re-pinned on purpose (the 90 / 270 pins of PINNED and PINNED_EDIT_BOARD) for the tile
 # grid of the 90 / 270 remap in the host preview (gen_osd_page.placed_scene): the pages did not change, the preview
-# did not draw what the chip draws (the emu2 model gives these hashes from the firmware's SRAM)
+# did not draw what the chip draws (the emu2 model gives these hashes from the firmware's SRAM). Re-pinned on purpose
+# (picture of PINNED, PINNED_EDIT, PINNED_EDIT_BOARD) for the Sharpness row in the place of Power saving (2026-12-22),
+# again for the Colour row's shown default Neutral (was Warm)
 PINNED = {
     (0, 'info'): '6fec0af6a36e36b383d8e18c44f602215adb19344265b823d6cf15b49068936a',
     (180, 'info'): '671b207d71316581c0c1f3be6f67b17c4978957eb8a1ee2b0a293d3d1dfa0811',
-    (0, 'picture'): '9e7f6e214ff2c1b8f335c5fbcaccc98f1b45e9ff5694135f8cfa1b2f90758223',
-    (180, 'picture'): 'b8305e4cb499d283c0563e7fb30412218bc991df4aa2e0990ebe2c31e122dbdf',
+    (0, 'picture'): 'a3d185d7cb8e5331b67b98db483faf14db93514ab164bf66bd221c22c79172a7',
+    (180, 'picture'): 'f1710020ddd69d125f95cb4fc753f274c90e2ba8935947d4bf8d92a8794affd9',
     (90, 'info'): '8ae58b4025821bc203d9106c05646370adf38bec7baf8ea4b4c5e9cee6ea2ece',
     (270, 'info'): '6ae15ccdaa5679a0bffcbb53428a908a1d8c8eac42106cf3123db4fc5e829a85',
-    (90, 'picture'): '45d80de4e8c44a3ce72aa7208d6c4cf41a11339b9325056de20574fdd2126457',
-    (270, 'picture'): 'f251153279d2d7d7b749b6ba935e27cc5f2318657e22fe4d9ebad409ee0bab80',
+    (90, 'picture'): 'd614fd2e9830aac6dbf7379afa6231404090c3fc5c86ae094974ccae97422f08',
+    (270, 'picture'): 'ca092d9002efbd8d419ff11e0b4d8644f86ec8fad454b4fbca684756c69a3b5e',
     # the quick card (USER Amendment 8 / 9): pinned at its first generation; the emu2 OSD model must give the same
     (0, 'quick'): '463ed0a8e50120d776990448e2f6885dff8bc090c165cb250ca25b2b2eb71adb',
     (90, 'quick'): 'c1f94f207c90605d222cae741400860a47392b0b25a28addded426f8eb667fb1',
     (180, 'quick'): 'd924daf5839318420760b49f0a75711eef2fc394ee504fc4a3eeaead4717d001',
     (270, 'quick'): '40d245ff39eb9cc8709bc64ee3d3ef4e14234fb818cefcc1beec48decbabf011',
 }
-PINNED_EDIT = 'd9e06576107679b6e80b7e16fbf86b97e66d36cde903c530c036c48c9e40b99b'  # picture page, orientation 0, key set rocker5, Brightness in value-edit state
+PINNED_EDIT = '4f64954c0192338cd3eef1d86ca14d3de0ac32eb39913913a93f48bf49e0aed3'  # picture page, orientation 0, key set rocker5, Brightness in value-edit state
 # the bench board's own key set (spec/keys/boards.tsv: rocker3), Brightness in value-edit state,
 # orientation 0 and 180; re-pinned on purpose for the rocker3 hint lines (the buttons5 pins were E3.2 v2 equal at
 # 13e9807); the emu2 OSD model must give the same hashes from the DEBUG image's SRAM (E3.2 v2 rerun). Re-pinned on
@@ -64,10 +66,10 @@ PINNED_EDIT = 'd9e06576107679b6e80b7e16fbf86b97e66d36cde903c530c036c48c9e40b99b'
 # PINNED_EDIT_BOARD) for the slider as a window (spec/osd/STYLE.md "Sliders"): the round thumb is a handle bar at the
 # exact fill end; the list pages (PINNED) did not change
 PINNED_EDIT_BOARD = {
-    0: '4fb37e6eaef2e1332576965b3dbdd91b316d609ee1babd8079b50a92ba6acb4f',
-    90: '3e1d8354e91fb8265427194c277ac1781094351310f1cc5ff4fcdf7708dd5b73',
-    180: '0da8a8923634268a0b9fa41240f934f54e323d3b4c7916388f5c032150d1afc9',
-    270: '09661788b7ba58dfed131fac82ea69c23d19e7a82388754bbfbfa36cc4a16708',
+    0: 'b247d9ca4d66249fe1d54253b905d741dcf363e4bbdcc0d08ef31f1ba54cca9b',
+    90: '221b5b61def1b526e0ef15e0ddb0f55556934e5ce8fe64a57b86c832e2820572',
+    180: '777c8dd5def894f4a74d7a60e3dfcf33158ccc5973f17dd7faf493afd30f4c86',
+    270: '0311389e84aa728547d1e26971f13471338ed15dd3bb95b17a06f3c44b952e26',
 }
 
 
@@ -119,10 +121,11 @@ def test_every_profile_fits():
                         assert 0 <= x and x + scene.w * sc <= vw and 0 <= y and y + scene.h * sc <= vh
                         assert len(scene.rows) <= data['limits']['max_rows']
                         assert all(r['h'] <= data['limits']['max_row_height'] for r in scene.rows)
-                    pic = lay['scenes']['picture']
                     for (page, label), (lo, hi, step) in data['values'].items():
+                        if page not in lay['scenes']:  # a page of an input variant (test_audio_page)
+                            continue
                         for v in range(lo, hi + 1, step):
-                            D.value_change(pic, label, v)  # every value has its tiles loaded
+                            D.value_change(lay['scenes'][page], label, v)  # every value has its tiles loaded
                     if ks == data['keyset'] and not edit:
                         print('  %-15s %3d  %dx%d x%d em %2d cap %4.1f (%4.1f) %4.1f arcmin tiles %3d words %5d (%d)'
                               ' flash %d' % (prof['name'], orient, cw, ch, sc, lay['em'], lay['cap'],
@@ -180,6 +183,32 @@ def test_layout_error_paths():
         expect_error(lambda: D.value_change(lay['scenes']['picture'], 'Brightness', v), 'outside')
     small = dict(ctx, cell_h=4)
     expect_error(lambda: D.track_geometry(small, lay['chars']), 'does not fit')
+    check_label_forms()
+
+
+def check_label_forms():
+    """label forms of an enum line (spec/keys/README.md "Settings reset at power-on"): the no
+    signal line's two labels as the spec names them, and the errors of a wrong label column or an overlay row that drops them"""
+    nosig = [r for r in D.read_menu(os.path.join(D.OSD, 'menu.tsv')) if r['page'] == 'nosig' and r['kind'] == 'line']
+    assert [r.get('label_forms') for r in nosig] == [['Input', 'Settings']], nosig
+    head = 'page\tkind\tlabel\tlabel_short\tvalue\tvkind\tdigits\tunit\tchoices\tstate\tpicture\tnote\n'
+    line = 'nosig\tline\t%s\t\tA\tenum\t\t\t%s\tnormal\t\tx\n'
+    for label, choices, text in (('In|', 'A|B', 'two labels or more'), ('In|Set', 'A|B|C', 'one per choice')):
+        expect_error(lambda: D.label_forms([dict(zip(head.split('\t'), (line % (label, choices)).split('\t')))]),
+                     text)
+    tmp = tempfile.mkdtemp()
+    try:
+        base, over = os.path.join(tmp, 'menu.tsv'), os.path.join(tmp, 'over.tsv')
+        with open(base, 'w') as f:
+            f.write(head + line % ('In|Set', 'A|B'))
+        with open(over, 'w') as f:
+            f.write(head + line % ('In', 'A|B'))
+        expect_error(lambda: D.read_menu((base, over)), 'drops the label forms')
+    finally:
+        for p in (os.path.join(tmp, 'menu.tsv'), os.path.join(tmp, 'over.tsv')):
+            if os.path.exists(p):
+                os.unlink(p)
+        os.rmdir(tmp)
 
 
 def test_palette_pairs_and_mixes():
@@ -494,6 +523,30 @@ def test_bench_hashes():
         sc = D.layout_pages(data, prof, orient, 'A', edit=True)['scenes']['picture']  # board key set
         got = D.page_hash_v2(data['palette'], orient, P.panel_image(data, sc, t, orient))
         assert got == want, (orient, got)
+
+
+def test_audio_page():
+    """the page Audio of the input variant 'audio' (spec/osd/menu_audio.tsv): fits the bench panel at every orientation
+    and edit state with the headroom, every volume has its tiles loaded, a change writes map cells only; the hint kind
+    `short` keeps the short line; no other variant has the page"""
+    data, prof = D.load_all(inputs='audio'), bench()[1]
+    assert 'audio' in data['pages'] and 'audio' not in D.load_all()['pages'] + D.load_all(inputs='dp')['pages']
+    variant, head = data['style']['default_variant'], data['style']['sram_headroom_words']
+    base = D.load_menu(data['menu_path'], 'audio', D.RELEASE_VERSION)
+    lo, hi, step = data['values'][('audio', 'Volume')]
+    assert (lo, hi) == (0, 100)
+    for orient in D.ORIENTS:
+        for edit in (False, True):
+            lay = D.layout_pages(data, prof, orient, variant, edit=edit)
+            assert lay['sram']['free'] >= head, (orient, edit, lay['sram'])
+            sc = lay['scenes']['audio']
+            assert sc.w * lay['mode'][2] <= lay['viewer'][0] and sc.h * lay['mode'][2] <= lay['viewer'][1]
+            for v in range(lo, hi + 1, step):
+                D.value_change(sc, 'Volume', v)
+    ctx = lay['ctx']
+    hint = next(r for r in base if r['kind'] == 'hint')
+    assert hint['vkind'] == 'short' and D.hint_text(ctx, 'list', True) != D.hint_text(ctx, 'list', False)
+    print('audio page: fits, %d words free at the least headroom %d' % (lay['sram']['free'], head))
 
 
 def test_places():

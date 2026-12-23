@@ -27,7 +27,7 @@ static struct {
 	uint8_t reps;         /* repeats used since that press (stops at MENU_ACCEL_REPS) */
 	bool ev_seen;         /* an event came since the last osd_menu_tick() */
 	uint16_t last_ms;     /* caller time of the last event seen by osd_menu_tick() */
-} mn;
+} PDATA mn;
 
 /*
  * the repeat of a held key that reaches KEY_ACCEL_AFTER_MS since its press: repeats come at
@@ -66,6 +66,8 @@ static bool menu_selectable(const struct menu_row CODE *d)
 static bool menu_row_ok(const struct menu_row CODE *d, uint8_t count)
 {
 	if (menu_has_value(d) && d->slot >= MENU_SLOTS)
+		return false;
+	if (d->kind == MENU_ROW_CONFIRM && (d->slot >= MENU_SLOTS || d->max != 1u))
 		return false;
 	if (d->kind == MENU_ROW_NUMBER && (d->step == 0u || d->min > d->max))
 		return false;
@@ -445,14 +447,19 @@ static void menu_change_value(const struct menu_row CODE *d, bool up)
 static void menu_list_event(uint8_t ev)
 {
 	const struct menu_row CODE *d = 0;
+	uint8_t kind = MENU_ROW_LINE; /* no row selected: no row's action */
 
-	if (mn.row != MENU_NO_ROW)
+	if (mn.row != MENU_NO_ROW) {
 		d = menu_row_at(mn.row);
-	if (ev == KEV_MENU ||
-	    (d && d->kind == MENU_ROW_EXIT && (ev == KEV_OK || ev == KEV_RIGHT))) {
+		kind = d->kind;
+	}
+	/* a confirm row asked once and left (any key but OK / RIGHT): idle, no change record */
+	if (kind == MENU_ROW_CONFIRM && ev != KEV_OK && ev != KEV_RIGHT)
+		mn.val[d->slot] = 0u;
+	if (ev == KEV_MENU || (kind == MENU_ROW_EXIT && (ev == KEV_OK || ev == KEV_RIGHT))) {
 		/* the Exit row: from any page (spec/keys/README.md "Exit row") */
 		menu_close_all();
-	} else if (ev == KEV_BACK) {
+	} else if (ev == KEV_BACK || (kind == MENU_ROW_BACK && (ev == KEV_OK || ev == KEV_RIGHT))) {
 		menu_back();
 	} else if (ev == KEV_UP || ev == KEV_DOWN) {
 		mn.held_steps = true;
@@ -462,14 +469,22 @@ static void menu_list_event(uint8_t ev)
 			mn.row = menu_next_row(false);
 		if (mn.row != mn.ch.old_row)
 			mn.ch.bits |= MENU_CH_ROW;
-	} else if (d && d->kind == MENU_ROW_PAGE && (ev == KEV_OK || ev == KEV_RIGHT)) {
+	} else if (kind == MENU_ROW_PAGE && (ev == KEV_OK || ev == KEV_RIGHT)) {
 		menu_open_page(d->page);
-	} else if (d && d->kind == MENU_ROW_ENUM && ev == KEV_OK && !menu_compact_row(d)) {
+	} else if (kind == MENU_ROW_CONFIRM && (ev == KEV_OK || ev == KEV_RIGHT)) {
+		/*
+		 * asked -> idle is the action (max 1: the enum step wraps); two presses, never the
+		 * repeat of one held key
+		 */
+		menu_change_value(d, true);
+		mn.held_steps = false;
+	} else if (kind == MENU_ROW_ENUM && ev == KEV_OK && !menu_compact_row(d)) {
 		/* OK cycles an enum (spec/keys/README.md rule 7) */
 		menu_change_value(d, true);
-	} else if (d && menu_has_value(d) && ev == KEV_OK) {
+	} else if ((kind == MENU_ROW_NUMBER || kind == MENU_ROW_ENUM) && ev == KEV_OK) {
 		menu_edit_begin(d);
-	} else if (d && menu_has_value(d) && (ev == KEV_LEFT || ev == KEV_RIGHT)) {
+	} else if ((kind == MENU_ROW_NUMBER || kind == MENU_ROW_ENUM) &&
+		   (ev == KEV_LEFT || ev == KEV_RIGHT)) {
 		/* a picture value stepped from the list edits on the compact card too */
 		if (menu_compact_row(d))
 			menu_edit_begin(d);
@@ -641,7 +656,7 @@ uint8_t osd_menu_tick(uint16_t now_ms)
 		mn.ch.bits |= MENU_CH_EDIT;
 		menu_compact_end();
 	} else {
-		menu_close_all();
+		menu_list_event(KEV_MENU); /* closes as MENU does: an asked confirm row too */
 	}
 	mn.ch.page = mn.page;
 	mn.ch.row = mn.row;

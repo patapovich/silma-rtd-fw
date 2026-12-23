@@ -119,6 +119,47 @@ STATIC_ASSERT(PANEL_CMU_1 == 164ull, "PANEL_CMU_1: value of gen_panel");
 /* cmu_dd_fixed | cmu_n >> nib_bits: EDPTX_CMU_N = fixed bit 7 | N[8:4] */
 #define PANEL_CMU_2 (PANEL_CMU_DD_FIXED | (PANEL_CMU_N >> PANEL_NIB_BITS))
 STATIC_ASSERT(PANEL_CMU_2 == 133ull, "PANEL_CMU_2: value of gen_panel");
+/* transmitter SSC modulation frequency, kHz */
+#define PANEL_SSC_KHZ 32ull
+/* transmitter SSC period unit */
+#define PANEL_SSC_TBASE_UNIT 4ull
+/*
+ * rdiv(xtal_khz, ssc_khz * ssc_tbase_unit) * ssc_tbase_unit: transmitter SSC period tbase on
+ * a crystal timer clock (448; OF-EDP-SSCFREQ open: a 2 x crystal timer clock halves the
+ * period)
+ */
+#define PANEL_SSC_TBASE \
+	(PANEL_RDIV(PANEL_XTAL_KHZ, (PANEL_SSC_KHZ * PANEL_SSC_TBASE_UNIT)) * PANEL_SSC_TBASE_UNIT)
+STATIC_ASSERT(PANEL_SSC_TBASE == 448ull, "PANEL_SSC_TBASE: value of gen_panel");
+/* b1(ssc_tbase): P38_E1 = tbase[11:8] */
+#define PANEL_SSC_SET_0 PANEL_B1(PANEL_SSC_TBASE)
+STATIC_ASSERT(PANEL_SSC_SET_0 == 1ull, "PANEL_SSC_SET_0: value of gen_panel");
+/* b0(ssc_tbase): P38_E2 = tbase[7:0] */
+#define PANEL_SSC_SET_1 PANEL_B0(PANEL_SSC_TBASE)
+STATIC_ASSERT(PANEL_SSC_SET_1 == 192ull, "PANEL_SSC_SET_1: value of gen_panel");
+/* (cmu_n + cmu_n_offset) * cmu_f_scale + cmu_f: link clock N.F in F codes (386199) */
+#define PANEL_SSC_NF (((PANEL_CMU_N + PANEL_CMU_N_OFFSET) * PANEL_CMU_F_SCALE) + PANEL_CMU_F)
+STATIC_ASSERT(PANEL_SSC_NF == 386199ull, "PANEL_SSC_NF: value of gen_panel");
+/* transmitter SSC step unit */
+#define PANEL_SSC_STEP_DIV 16ull
+/* transmitter SSC depth, per mille of the link clock (down-spread) */
+#define PANEL_SSC_PERMILLE 5ull
+/* per mille in a whole */
+#define PANEL_PER_MILLE 1000ull
+/*
+ * rdiv(ssc_nf * ssc_step_div * ssc_permille, per_mille * ssc_tbase): transmitter SSC step
+ * per tbase tick (69)
+ */
+#define PANEL_SSC_STEP                                                         \
+	PANEL_RDIV(((PANEL_SSC_NF * PANEL_SSC_STEP_DIV) * PANEL_SSC_PERMILLE), \
+		   (PANEL_PER_MILLE * PANEL_SSC_TBASE))
+STATIC_ASSERT(PANEL_SSC_STEP == 69ull, "PANEL_SSC_STEP: value of gen_panel");
+/* b1(ssc_step): P38_E3 = step[15:8] */
+#define PANEL_SSC_SET_2 PANEL_B1(PANEL_SSC_STEP)
+STATIC_ASSERT(PANEL_SSC_SET_2 == 0ull, "PANEL_SSC_SET_2: value of gen_panel");
+/* b0(ssc_step): P38_E4 = step[7:0] */
+#define PANEL_SSC_SET_3 PANEL_B0(PANEL_SSC_STEP)
+STATIC_ASSERT(PANEL_SSC_SET_3 == 69ull, "PANEL_SSC_SET_3: value of gen_panel");
 /* b1(h_start): H background start high */
 #define PANEL_DPORT_A_3 PANEL_B1(PANEL_H_START)
 STATIC_ASSERT(PANEL_DPORT_A_3 == 0ull, "PANEL_DPORT_A_3: value of gen_panel");
@@ -477,6 +518,7 @@ const struct panel_profile CODE panel = {
 	.drive = PANEL_DRIVE,
 	.preemph = PANEL_PREEMPH,
 	.cmu = { PANEL_CMU_0, PANEL_CMU_1, PANEL_CMU_2 },
+	.ssc_set = { PANEL_SSC_SET_0, PANEL_SSC_SET_1, PANEL_SSC_SET_2, PANEL_SSC_SET_3 },
 	.dport_a = { P00_2B_I02_INDEX, PANEL_H_SYNC,     P00_2B_I03_INDEX, PANEL_DPORT_A_3,
 		     P00_2B_I04_INDEX, PANEL_DPORT_A_5,  P00_2B_I09_INDEX, PANEL_DPORT_A_7,
 		     P00_2B_I0A_INDEX, PANEL_DPORT_A_9,  P00_2B_I05_INDEX, PANEL_DPORT_A_11,

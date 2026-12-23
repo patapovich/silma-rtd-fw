@@ -59,7 +59,10 @@ RTOS, and no work moves into a handler. The plan, the budgets and the stages are
   queue exists only for diagnostics, in XDATA (as the LAB event ring).
 - Level-triggered sources: the handler writes the source's enable 0, then its W1C flag, latches
   and posts; the owning service clears and re-arms after it handled the event. The storm guard of
-  design:rx-rules covers every new source.
+  design:rx-rules covers every new source. A source whose flag the service already reads as its
+  state (the on-line timing watch of step E1: the over-range flags and the input sync errors of
+  design:glitch) keeps its flag: the enable 0 alone drops the level, the flag is the latch, and
+  the service arms only a source whose flag is clear, so it comes at most once per clear.
 - Bound on one main-loop pass (the most important rule): every service event has a time budget
   (2 ms target, 5 ms hard, as the kernel's handler budget); long jobs are step machines that post
   their next step. Measured by the kernel's handler and pass maxima, in emu2 runs and in the LAB
@@ -67,9 +70,28 @@ RTOS, and no work moves into a handler. The plan, the budgets and the stages are
 - Priorities: signal or lock loss first, then the frame tick, then the user interface. The order
   comes from the service table order and the bit numbers (kernel note above), not from a second
   scheduler.
-- Idle without a tick in power saving: the 1 ms tick slowed or stopped and the core in PCON IDLE;
+- Idle between the passes with the 1 ms tick running: design:idle.
+- Idle without a tick in power saving (planned): the 1 ms tick slowed or stopped and the core in PCON IDLE;
   the wake comes from the key ADC threshold, the TMDS clock detector or a DDC / EDID interrupt
   (BL-163, BL-164). PCON STOP is never used (it ends only by reset).
+
+## idle: the core sleeps between main loop passes
+
+- A main loop pass that leaves nothing to do ends in PCON.IDL (kernel/idle.s): the core clock stops
+  until the next interrupt. Nothing to do means no pending event, no raw bit and no tick since the
+  start of the pass. The 1 ms tick is always on, so a wait is never longer than one tick, and a timer
+  or a poll that is due comes no later than before.
+- The last look and the write of PCON.IDL are one section: interrupts off, look, interrupts on, and
+  the core takes no interrupt before the instruction after that write has run. So an interrupt either
+  comes before the look and is seen, or it ends the idle. If it were ever missed, the cost is one tick.
+- Not in safe mode, in the debug hold-off or before run mode: a board that has trouble runs the plain
+  loop.
+- Not while something is attached to the USB-C port (DP builds): the DP link training is answered by
+  the pass, and a source reads its answer about 100 us after its write.
+- PCON.STOP is never used. DEBUG DP images have no room and keep the busy loop.
+- Evidence before the switch: 600 s of one idle entry per pass on the board with the picture shown
+  (spec/core_test.md test 8). With the switch: 10 min and the wakes from power saving on the board.
+  What it saves in power is not measured.
 
 ## memory-map: IRAM, XDATA and code areas
 
@@ -183,7 +205,8 @@ OSD and the second input port come later. Reason: what the EDID offers and the b
 ## measure: input timing measure and the timing-change check
 
 - The off-line measure block counts H total, V total per field, sync periods, widths and
-  polarities against a fixed measure clock; its error flags reject a result.
+  polarities against a fixed measure clock; its timeout and overflow flags reject a result. The
+  half timeout flag does not: a frame over about 47.8 ms (below 20.9 Hz) sets it on valid counts.
 - The auto-function block gives the active window from DE after two frames.
 - Stable means identical H and V totals on three consecutive measures with the clock detector
   count still in its window. V total min and max are kept for the VRR range.
@@ -217,8 +240,8 @@ OSD and the second input port come later. Reason: what the EDID offers and the b
   suspension; else MARGINAL. Windows are suspended during glitches, learning and parks.
 - Level 1: reload the equaliser and DFE and run one adaptation window, no lane reset, picture
   shown. Level 2: park the picture, do a full PHY set (and the learning search), then show again;
-  never a loss. BAD runs level 1 when enabled, level 2 after two failed tries or when level 1 is
-  off. A rate limiter bounds level-2 tries per 10 s and per minute and re-arms after 5 s CLEAN.
+  never a loss. MARGINAL runs level 1, at most once per 10 s; BAD runs level 2. A rate limiter
+  bounds level-2 tries per 10 s and per minute; both limits re-arm after 5 s CLEAN.
 - The bit-error limit is a placeholder until a bench sweep sets it; the proxy threshold rests on
   bench samples. Values: `spec/video/lq_limits.tsv` and `spec/video/rx_timing.tsv`.
 - The PHY lane error counters are exported but take no part in the class: on a clean picture they
@@ -258,7 +281,9 @@ Silma treats them as their own class: ride through, backlight on, about 0.1 s bl
   CMU path: proportional gain x equaliser start. Values: `spec/chip/rl6492/learn_grid.tsv`.
 - Each point is applied by one re-trigger routine (the same one level 2 and the LAB sweep use),
   then a settle time and a score window of 200 ms. The search has a time bound, then loss.
-- Score: PHY errors per second plus weighted bit errors, proxy fraction and lock anomalies. The
+- Score: weighted bit errors per second, proxy fraction and lock anomalies. The PHY lane counts
+  are not scored: they read a steady rate on a clean picture whatever the knobs are,
+  which made every point look alike or worse. The
   pick is the centre of the largest connected region of good points, not the single best point.
 - Cache: key = source id (hash of infoframe bytes and timing) + band row + CDR path; 8 RAM entries,
   least recently used out. A cached entry is tried first and kept only if its first window passes.
@@ -267,10 +292,11 @@ Silma treats them as their own class: ride through, backlight on, about 0.1 s bl
 ## readapt-timing: when re-adaptation may run
 
 The design asks for re-adaptation before the picture breaks, with three limits. The K-offset re-run
-happens only in level 2, because it needs lane resets and blacks the picture. Level 2 ships first;
-level 1 (equaliser and DFE only, picture shown) is enabled only after a bench run shows it causes no
-glitch. Nothing starts while the class is MARGINAL. Level 1 on MARGINAL may follow if that bench run
-is clean. The switch is `level1_enable` in `spec/video/lq_limits.tsv`.
+happens only in level 2, because it needs lane resets and blacks the picture. Level 1 (equaliser and
+DFE only, picture shown) runs on a MARGINAL class, because a forced run on the bench left the
+picture and the link untouched. A clean link never reaches MARGINAL, so
+nothing is re-adapted there. A glitch closes an open adaptation window at once. Whether level 1 repairs a weak link is not measured: no bench source is
+weak enough. The switch is `level1_enable` in `spec/video/lq_limits.tsv`.
 
 ## lab-sweep: debug-slave commands for the CDR sweep
 
@@ -388,6 +414,24 @@ See `docs/disp_states.md`.
   limits from `spec/video/policy_limits.tsv`; no constant in the policy code.
 - Integer math only: line rate in Hz (32 bit), frame rate in mHz, display clock in kHz, ratios as
   16.16 fixed point. Host tests compare it with a reference model.
+- Cost: the policy divides in its own shift-and-subtract step (quotient and remainder in one pass,
+  only as many steps as the quotient has bits), not with the compiler's 32-bit divide (always 32
+  steps, the remainder a second call). Measured in the emulator at the first lock of a 2048 x 1536
+  at 30 Hz source (Keep aspect, 174 divisions): one decision 68 ms with the library routines (83 %
+  of it in them), 26 ms with its own step. The results are the same (host vectors). The step is
+  lib/long_div.h, shared with the display plan and the display fine tune (their quotients have
+  few bits: the fine tune's ratio digits 4 bits each); its operands are the first bytes of the work
+  arena.
+- Steps: the host vectors need up to about 500 divisions for one decision, so the search runs in
+  steps, one per main-loop pass (`mode_policy_start()`, then `mode_policy_step()` until it ends; the
+  display service posts itself EV_DISP_PLAN): a step is the gate and request, one band estimate,
+  one line-buffer check of a band edge, the candidates of one height (their height errors once per
+  height), or the plan. The steps give the decision of one call (host test). The values stay in the
+  work arena from the start to the last step; a sum of them taken after each step finds another
+  arena user or decision in between (the step refuses, the caller starts again). N30 first lock:
+  14 steps of at most 3.3 ms (docs/event_path.md section 8). After the decision's end the display
+  service makes the plan in a pass of its own and the set-up in the next one (each a long event
+  alone); the plan is kept in the service (disp.plan), outside the arena.
 
 ## aspect: picture size setting (Full, Keep aspect, 1:1, Integer, Zoom)
 
@@ -452,9 +496,10 @@ See `docs/disp_states.md`.
   of the eight high bits of each 12-bit result, the low half the same CRC of the four low bits (in the high nibble of
   each component byte). This proves the 8-bit input entering as v x 16, the offset and gain layout, and the rounding.
   It does not prove how the eDP output takes the 12 bits (`OF-RANGE-OUTBITS`).
-- svc_disp writes it at every show (`disp_show`) and at once when the setting changes while the picture shows, each
-  time with the display double buffer off (the control byte is double-buffered). The block stays off (reset state)
-  for a full-range input, so a full-range picture is bit-identical to before.
+- svc_disp writes it at every show (`disp_show` -> `svc/svc_disp_pic.c`) and in the next vertical blank when the setting
+  changes while the picture shows, each time with the display double buffer off (the control byte is double-buffered). The block
+  stays off (reset state) for a full-range input without a Sharpness step, so a full-range picture is bit-identical
+  to before. A Sharpness step uses the same block for its inverse matrix; `colour_csc_set()` writes both jobs.
 - YCbCr input stays out of range for now (`design:hdmi14-receiver`); the same block with a real matrix is its later
   path. The user row of the menu and the stored key come with the settings store (the debug command `C5 4A` sets it
   now).
@@ -467,8 +512,8 @@ See `docs/disp_states.md`.
   Silma does too by default: the setting (`spec/colour/dither.tsv`) is On (default) or Off.
 - At every show svc_disp loads the dither, sequence and temporal tables and the port registers
   (`spec/colour/dither_tables.tsv`, generated into `ip/colour/dither_tables.c` by `tools/gen_dither.py`: the values
-  and the order reference build uses; their meaning is open, `OF-DDITHER-ALG`) and turns the dither on. Loading at every show
-  costs 242 register writes and needs no fact about what keeps the tables. The display free run (boot) keeps it off,
+  and the order reference build uses; how the block reads them: `spec/colour/dither.tsv`) and turns the dither on. Loading at
+  every show costs 242 register writes and needs no fact about what keeps the tables. The display free run (boot) keeps it off,
   so the background before the first picture is not dithered.
 - With the dither on, the display CRC (taken after the dither) changes from frame to frame. Every proof that judges
   the display CRC turns it off first: the debug command `C5 4B 01` turns it off at once in any state (and keeps it off
@@ -505,6 +550,29 @@ See `docs/disp_states.md`.
   value; when M / N gives no clock at all, unit none and both 0). An accepted description goes
   through `mode_policy_decide()` like an HDMI input's measure, with its own refusal facts.
 
+## refusal-card: the card a refused input shows
+
+- A new lock or mode change that the mode policy refuses shows the refused card: `Input` and
+  `Unsupported`, the measured size and refresh, and the range the image takes. It takes the signal
+  card's place: the display service posts it where a shown picture would post the signal card, once
+  per new timing, never for a re-decision of the same timing. Same rules as the signal card: setting
+  "Signal info" On, at the quick card place for the card time, never over a shown menu page; and,
+  as the no signal card, not with the backlight off (nobody would see it).
+- The range row reads `Refresh  23.00 - 75.00 OK`: its label names what was refused, its value is
+  the lowest and the highest value the image takes (`design:refusal-facts`). The label follows the
+  unit of the facts: `Refresh` (Hz), `H frequency` (kHz), `Resolution` (pixels or lines), and
+  `H / V total` for the two counter limits, whose values are totals and not the size above. The
+  measured value of a counter or line-rate refusal is not on the card; the HR block has it.
+- The band reason, an interlaced input and any refusal without a unit show `Timing` and a dash: the
+  measured value can lie inside the range, so a range would read as a contradiction.
+- A rate is rounded half up to two decimals like the measured refresh, so an input at a limit and
+  the limit show the same digits. No upper limit leaves nothing after the `-`; no lower limit is 0.
+- the card is a page of its own, not more forms of the no signal line, which would need
+  rows that hide. Its labels are words the info pages have already, so the only new tiles are
+  `Timing`, `-` and `OK`. The word is "Unsupported", not "Not supported", for the tile pool too.
+- Open: a refused input at boot keeps the backlight held until the boot hold ends
+  (`design:boot-hold`), after the card time; the card then is not seen.
+
 ## input-verbs: one verb set for every input kind
 
 - BOARD_SPEC section 11 (design repository): one set of input verbs and codes (`ip/in/in.h`), so
@@ -534,12 +602,22 @@ See `docs/disp_states.md`.
   capabilities after the contract, gets a Reject from a source-only laptop and restarts with a soft
   reset (emulator run with a scripted laptop): about 110 ms more before HPD.
 - HPD to the laptop is the DP input's word (`svc_dp` reports the level it wants the source to
-  see); the module tells it in the DP Status answer and with Attention when it changes after DP
-  Configure, never before the mode is configured.
+  see). The module tells it with Attention, the board's hold time (135 ms) after DP Configure at the
+  earliest; until then every DP Status answer says low, also when the receiver is ready. The factory
+  firmware does the same, and no lane carries DP before DP Configure. Going back to USB or leaving
+  the mode counts as low, so a new DP Configure brings a new Attention.
+- Revision: the board description names the highest one (2.0, as both reference firmwares answer a
+  3.0 laptop); the module speaks 3.0 when the row says so. At 2.0 the structured VDM version is 1.0
+  and what the sink does not take gets Reject. A 3.0 source has to lower itself.
 - The protocol module is pure (messages as numbers, the caller's millisecond clock); the USB-C
   driver owns the wire byte order, the PHY FIFOs, CRC acknowledgment and the hard reset signalling.
 - Identity: product type Alternate Mode Adapter with modal operation, no USB device, the vendor id
-  of the board description (0 = none assigned). Whether laptops take that is open (OF-PD-1).
+  of the board description (0 = none assigned) and its adapter object (0x09 as both reference
+  firmwares: the first try with a laptop changes as little as it can against the answer that is
+  known to work; its USB 3 speed is not true for this board). Differences that stay, each because
+  the standard or the board asks for it: no chip maker's vendor id (it is assigned to somebody
+  else), no "USB device" and "USB communication" (no USB behind the port), no pin assignment D and
+  no preference for it (no USB 3 path), 500 mA. Whether laptops take that is open (OF-PD-1).
 
 ## panel-limits: the panel's limits are the panel's description
 
@@ -572,11 +650,26 @@ See `docs/disp_states.md`.
   the generated EDID through the policy with the panel profile's geometry, for each aspect setting
   and for the 1000/1001 rate of the CTA 59.94 Hz families. A VIC needs a row in
   `spec/video/cta_vics.tsv` (CTA-861 timings as seen on the wire).
+- The established and standard timings name VESA DMT timings, so each needs its row in
+  `spec/video/dmt_timings.tsv` and a plan inside the range limits. A standard timing whose size and
+  rate a detailed timing gives is that timing: DMT has no 2048x1536, and a formula timing of that size
+  (CVT: about 267 MHz) is over the EDID's own clock limits, so a source has only the detailed one.
+- What the panel decides is derived, not typed: the image size, the native detailed timings, the range
+  limits (tier 0 of the panel's limits) and every detailed timing's pixel clock are formulas of the
+  board's EDID table (`spec/board/pcb800869_edid.tsv`) over the panel's profile and limits
+  (`design:panel-limits`). `make edid` works them out, writes the byte images and the table the image
+  serves; the C generator (`lib/edid_gen.c`) makes the same bytes on the host as a second opinion. A
+  moved panel limit changes the bytes, so `spec/edid_m0.md` (it states their SHA-256) is reviewed with
+  it, and a listed format the new limits refuse fails the gate. Which formats are listed, their order
+  and their blanks stay a choice of the board's table.
 - Interlaced formats are refused by the policy unless the image is built with bob deinterlace
   (`design:interlace`, flag `bob` of `spec/video/policy_limits.tsv`); their VICs are listed only in such an image.
-- Open (later): the EDID content derived from the panel and chip limits at build time, the
-  established and standard timings in the same gate (needs a DMT timing table), a registered
-  manufacturer id.
+- The 225 MHz TMDS limit is a choice (it covers every listed timing), not a measured receiver edge.
+- Open (before a release): the manufacturer id. New three-letter PNP ids are no longer issued (since
+  the end of 2024, VESA FAQ); a maker without one uses the reserved id "CID" together with an IEEE CID
+  or OUI in a product information data block of the CTA extension. `SMF` is a placeholder until then.
+- Open (later): the DP input has no EDID of its own yet; its
+  description takes the same formulas with DP blocks in the place of the HDMI ones.
 
 ## interlace: bob deinterlace on the line buffer
 
@@ -700,6 +793,34 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   mode is not used: it stores the address word a itself at node 2a and goes on from 2a + 1,
   so a part load would always overwrite one node with its own address;
   every change reloads the whole channel.
+- **Frame-synced writes (BL-255)**: the matrix enable takes effect at once, so a write in the middle
+  of a frame shows one torn frame, a horizontal stripe at a varying line; the
+  pattern generator level is taken at a frame start. A stage change therefore loads its table at once
+  (the matrix port holds it behind the apply flag, taken at the next frame start) and writes the
+  enable in the vertical blank right after a display enable stop,
+  sought with bounded waits (`scaler_blank_enter()`, 4 ms, a pass at a time, as the OSD fades), at
+  once when no fresh stop comes for 200 ms (no frames, nobody sees it; or every stop came late, which can tear). The apply flag set in that blank is
+  taken a frame later than the enable, so with the stage off the scale and the
+  flag are written with the load and only the enable waits; with it on all three wait (one clean
+  frame of the old table, then the new). Tables without a second buffer
+  (input gamma, output gamma) are turned off in one blank, loaded, and turned on in the next: one
+  whole frame without the stage, none torn. The gain / offset port has no second buffer either:
+  every byte acts at the next pixel (OF-COLOUR-CB-ORDER), so the codes of
+  all channels and the stage enables go together in the blank, and the output gamma enable as well.
+  **Two blanks**: the capture side runs the line buffer ahead of the display (2.5 lines at
+  N30), so its blank opens and ends that much earlier, and a stage there (the first conversion, P00.9C) written in the
+  display blank left the first pixels of the new frame in the old form. A picture change therefore waits for the input
+  enable stop (`scaler_blank_enter()`), writes the capture side, waits for the display enable stop
+  (`scaler_blank_show()`) and writes the rest. What the picture does not show yet (tables, codes of a stage that is
+  off) goes in before.
+  **The stop must be fresh**: the search polls a flag with interrupts on, and a handler that runs over the stop shows
+  it late. The debug slave's handler takes up to 0.5 ms for one command (emulator), the blank is 0.19 ms at N30, so a
+  bench that reads all the time now and then pushed the last write into the picture. Only a stop at most 48 us old
+  counts, by the timer of the tick, a later one is left for the next frame; INT1 stays masked until
+  `scaler_blank_leave()`. The edges of the backlight PWM are never masked: they cost the writes at most one run of its
+  handler each (33 us in the emulator). A DEBUG image counts what the searches met (`scaler_blank_seen`).
+  Today this is the C5 49 path (svc/svc_colour_dbg.c, where a table load still turns an output gamma
+  that is on off at once); the later colour service takes the same order for presets.
 - **Proofs**: no CRC point sits between the stages, so each stage is proven alone (the others off) by
   the D CRC: the expected value is the 24-bit CRC of the source picture with the stage applied to
   every pixel. The computed proof tables (identity, inverting) give outputs that are exact in the
@@ -713,17 +834,19 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   to the 12-bit code, and both stages clamp to 0.. 4095 (OF-COLOUR-ROUND
   closed). No fraction reaches the output gamma, so a colour preset below unity gain loses up to
   one code per channel; a finer white point comes from the output gamma table, not the gain.
+  With both on, the offset follows the gain with one clamp after the pair (
+  OF-COLOUR-GAINOFS closed): a gain above unity keeps its highlights through a negative offset.
 - **Input gamma (PCM chain)**: the linearising table before the matrix (P09.A0, 130 packed 12-bit
   nodes, two thresholds that pick the output scale x16 / x4 / x1 per node range: OF-PCM-IGNODES).
   It is proven alone like the other stages, with computed tables whose expected D CRCs differ for
   every reading of the layout (identity, identity under other thresholds, one kink per range, half
   a code per range; the layout holds, the end node stands at input 4096 as
-  stored; the stage alone puts out 14 bits, rounded to a quarter code, and
-  drops a fine node step finer than that). With the input gamma and the output gamma on together
+  stored; the stage rounds half up in the unit of the left node of an
+  interval, 1/16 / 1/4 / 1 code, and the D CRC shows that value floored to a quarter code). With the input gamma and the output gamma on together
  the output gamma takes the input gamma output with 4
   fraction bits and every fine-node bit, so a calibration table keeps its fine nodes there; the
   output gamma inputs below 32 codes come from the latch of the PCM form, not the table SRAM. The
-  latch holds 74 nodes from 1/64 code apart at black to 1 code apart below 32 codes (spec/colour/
+  latch holds 74 nodes from 1/256 code apart at black to 1 code apart below 32 codes (spec/colour/
   pipe.tsv pcm_latch_seg*), interpolated like the SRAM nodes: a PCM chain writes the dark end of
   its output curve there (unwritten it reads 0 and everything below 32 codes turns black), or keeps
   the input gamma off; PCM mode 0 takes the input gamma and the latch out of the path while the
@@ -739,12 +862,131 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   count of whole codes. Unlike the gain stage, the matrix rounds, so a preset matrix carries no
   systematic darkening. C5 49 0B loads computed proof tables (the tables are computed in code); a
   preset matrix is computed from primaries the same way, at the finest scale that holds its
-  largest term.
+  largest term. The matrix sits after the gain, the offset and the input gamma and before the
+  output gamma, whatever order the registers are written in, so the
+  calibrated chain is input gamma (linearise) -> gamut matrix -> output gamma (encode), and a
+  colour preset's gain acts before the gamut matrix. With all three on, the output gamma input of
+  the matrix result selects the latch of the PCM form. With the input gamma
+  in the path the matrix is finer (OF-COLOUR-IGFRAC closed): it multiplies the
+  input gamma value as it is, cuts each product to 1/512 code and rounds the sum half up to a 12-bit count of a power-of-four
+  step, never finer than 1/256 code (1 code from 1024, 1/4 from 256, 1/16 from 64, 1/64 from 16),
+  so dark codes keep sub-code detail; the D CRC shows a quarter code of it. The output gamma takes
+  that result as it is (matrix_og_in_step): the latch at 1/256 code, the SRAM
+  nodes unchanged, so the calibrated chain loses no matrix detail before the output curve. Read flat: a solid patch of the display
+  pattern generator inverts from one D CRC read to its three values (the CRC is linear over
+  GF(2)), so a rule is read value by value, not only matched. A calibration table needs no
+  whole-code outputs then; what the output gamma takes of a result finer than a code is read next
+  (the small-coefficient reads).
+- **Preset matrices**: `spec/colour/matrices.tsv` holds the source primaries (sRGB / BT.709, BT.2020, D65) and
+  the panel's typical primaries and native white from its datasheet; tools/gen_colour_matrices.py (make matrices)
+  computes each preset as the linear-light matrix source RGB -> XYZ -> Bradford adaptation of D65 to the panel
+  white -> panel RGB, so every row sums to 1: a grey passes unchanged and the white point stays the colour preset
+  gain's job. The stored codes are the matrix minus the identity at the finest scale they fit (sRGB at s0.011,
+  BT.2020 at s0.11; the half BT.2020 preset I + 0.5 (M - I) has the same codes at s0.011), each rounded to the
+  nearest code with a row's rounding error moved to its diagonal, so the codes of a row sum to 0 and a grey stays
+  exact in the stage arithmetic (with the input gamma on up to 3/512 code low before the rounding). `colour_matrix_fill(COLOUR_MATRIX_PRESET + p)` loads preset p like a proof
+  table (C5 49 0B 13 .. 15 on DEBUG images). The presets assume linear light at the stage input: on signal codes
+  (input gamma off) the sRGB preset only partly corrects the panel's gamut (desk, panel typical primaries, gamma
+  2.2 source and panel, CIEDE2000 over primaries / secondaries at four levels and ten natural colours: mean 1.86
+  without the matrix, 1.50 with it on codes, 0.65 in the linear chain input gamma -> matrix -> output gamma; the
+  rest in the linear chain is the panel gamut edge near cyan). So the sRGB mode and the Calibrated preset use the
+  linear chain (its matrix hand-over read, OF-COLOUR-IGFRAC); a meter reading replaces the
+  datasheet primaries. The three generated presets give the D CRC computed from their codes on the bench.
 - **Patches for a meter**: the display background colour (10 bits per channel, forced over the whole
   panel, C5 10 + C5 49 07 on DEBUG images) needs no source picture; it bypasses the output gamma
   table and the gain / offset stage, so it gives the native panel response:
   the patches a calibration measures first. The corrected path (verification after the table and
   gains are loaded) is measured with a source picture or the D-domain pattern generator (BL-168).
+- **Pattern generator**: the display pattern generator (P07.F0-FF, `colour_pg_*()`) makes the picture at the
+  head of the display path, before the colour stages (its picture passes the gain stage and
+  the forced background covers it; the vendor self-test drives the sharpness, conversion, DCC, ICM, contrast,
+  sRGB, gamma and dither checks from it), in place of the input picture and without a source. Each channel has a 12-bit start value and grows by a shared pixel delta
+  every pixel step and a shared line delta every line step (steps in eighths), clamped at 0xFFF; the 10-bit form
+  keeps two fraction bits. The proof patterns (C5 49 0D v on DEBUG images) are solid colours, ramps of one 8-bit
+  level a step (every value a multiple of 16, so the 10- and 12-bit forms agree and the D CRC model of an 8-bit
+  picture applies) and a fine ramp of one 12-bit code a pixel in both forms (the D CRC low half reads the four
+  low bits); C5 49 0E / 0F / 10 v set a solid patch level per channel, the meter patches of the corrected path.
+  The generator writes the registers with itself off and sets the enable bit last; a level change
+  leaves it on, so patches change without a frame of the source picture.
+- **Sharpness**: the display sharpness block (P12.A0-E7, `COLOR_SHP_*` rows) sits after the scale-up and peaks
+  edges and texture (horizontal and vertical high-pass filters, a gain per side, coring below a low level,
+  edge clamps that hold an overshoot near the local extremes). It resets with its enable off and its peaking parts
+  on; the factory firmware turns the enable on with every part off, and its vendor library turns the peaking off
+  again after each picture-quality table on this chip. Silma keeps the reset values with the setting at Off. The factory menu's Sharpness
+  (0..4) picks scale-up filter tables instead, which act only when the source is scaled (scaler path, not the
+  colour chain); at 1:1 the panel's native picture has no scale-up. The reset pair, the factory pair and every
+  setting with the peaking gains 0 are pass-throughs on the D CRC path, mid-level edges included
+  (C5 49 11 / 12 on DEBUG images: `colour_shp_set`, `colour_shp_gain`, code bank 6).
+  The block enable is double-buffered: a shown picture keeps the display double buffer on (P31.C0), so the enable
+  waits there until the ready bit is written or the double buffer is off (`C5 49 11` 19 .. 21 on DEBUG images,
+  so does the enable of the RGB to YCbCr conversion). Once taken, the factory pair and the
+  peaking pair with gains 0 still pass the picture through (the edge clamp pair was not read again).
+  The edge peaking changes one lane only, which on the RGB path is green (red and blue pass,
+  ), so a peaked grey edge should get coloured fringes. The luma form puts luma on that lane:
+  the RGB to YCbCr conversion of the capture side with a full-range BT.709 table before the block, the inverse
+  matrix in the YCbCr to RGB block after it (`spec/colour/luma.tsv`, `C5 49 11` 22 .. 25 on DEBUG images); the
+  limited to full expansion goes into the offsets and gains of that second block. The lanes between them carry 8
+  bits, the rest cut off: greys keep their value, colours move by up to 2.8 codes (computed), so the pair belongs
+  to a step above Off only.
+  The edge peaking alone (0xC0 / 0x00) is computed exactly, on grey and coloured edges, on
+  10-bit values with the reset shape registers: an 11-tap symmetric high-pass filter along the row, a coring of 40
+  (twice the coring level register) taken off the magnitude, the gain in 64ths, a bound of 450 for a positive and
+  600 for a negative result, the sum bounded to the 10-bit range, then blended with the source value by a weight
+  of 0 to 16 from a 3-line Sobel detector. Beside a straight vertical edge
+  only two pixels on each side change; a horizontal edge is not sharpened. A one-code ramp passes.
+  The Sharpness setting (`spec/colour/sharp.tsv`, stored setting `sharpness`, menu row Sharpness): Off (default) = no conversion for a
+  full-range source and the sharpness block a pass-through, an exact picture: its reset pair until a step has been
+  used, after that the factory pair, because clearing the block enable under a picture froze the green lane at one
+  level in 7 of 10 changes on the bench (OF-COLOUR-SHP-FREEZE); steps 1 .. 4 = the luma form plus the edge peaking at
+  gain 4, 8, 16, 32. `svc/svc_disp_pic.c` writes it at every show and, while the picture shows, in the vertical blank with
+  the way of the Contrast: the tables of the luma form go in before the blank, where the first conversion is off and the
+  second ignores its matrix (`colour_csc_prepare()`); the first conversion follows in the input blank, the second and the block in the display blank ("Frame-synced writes"), so
+  a change shows no mixed frame as a rule: 1 of 64 traced changes did, the first one after the start, cause
+  open (not seen on a panel). The settings store hands the value
+  over (`svc_disp_values()`) at its load, at a menu change and at a reset. The strength of the steps is a choice from the
+  computed overshoot: nobody has looked at them (OF-COLOUR-SHP-STEPS). On the bench the edge peaking has no effect
+  any more once the display pattern generator has been on, until the image restarts (OF-COLOUR-SHP-DPG). The generator
+  feeds the path behind the first conversion, so its patches are RGB in front of the inverse matrix: pattern proofs
+  need the setting at Off.
+- **Contrast** (`spec/colour/contrast.tsv`, `svc_disp_values()`): the stored setting `contrast` (0 .. 100, VCP
+  0x12) in the gain stage, the same code on the three channels so greys stay grey (then the colour preset, below). 50 = with the
+  preset Native the stage off, an exact picture; one per cent = 16 codes, 1/128 of unity, so 0 = 0.61 and 100 = 1.39, the law of the factory menu.
+  Above 50 the gain clips: input levels from 237 (setting 60), 207 (80) or 184 (100) up all become white. That
+  is what the setting asks for, no soft knee: a table would cost the output gamma stage the presets need. Below 50 white gets
+  darker and the backlight stays as it is. `svc/svc_disp_pic.c` writes the setting at every show and, while the picture shows, in
+  the vertical blank after the next display enable stop (every byte of the port acts at the next pixel,
+  ); the seek runs in passes of the settings service, before the steps of a running save. On the
+  bench every setting read gave the computed picture and no change showed a mixed frame; the limited to full expansion
+  comes before the gain and the OSD after it, so the menu keeps its colours. The settings store
+  hands the value over at its load, at a change from the OSD or DDC/CI and at a reset. The menu row is still disabled: a DP build has no room for its records
+  (spec/menu/consumers.tsv). The colour preset takes its part off the same codes.
+- **Colour presets** (`spec/colour/matrices.tsv`, `svc_disp_values()`): the stored setting `colour` (VCP 0x14) in the
+  same gain stage: Native = the panel as it is, Neutral 6500 K (the default), Warm 5000 K, Cool 9300 K. Each is three
+  gains on signal codes, at most 1, computed from the panel's typical primaries and white and its typical gamma
+  2.2 (tools/gen_colour_matrices.py): on a power-law panel a gain on codes is the same gain in light at every level, so all greys
+  get the white of the preset. A preset keeps `code x cut / 256` off the gain code of a channel, after the Contrast. Neutral = 1,
+  0.988, 0.953 (R, G, B), 2.5 % less light at white; Warm and Cool 19 % less. No reading of a panel stands behind these
+  numbers: a meter replaces them (Calibrated). The board gives the computed codes for every preset, by command and by DDC/CI;
+  of 160 traced changes none showed a mixed frame.
+  Computed for sRGB content on the typical panel (CIEDE2000 mean over the colours
+  above, white = D65): 2.31 native, 1.69 Neutral, 1.47 with the sRGB matrix on codes added, 0.59 in the linear-light
+  chain, which is the preset sRGB below. Limits: only Native at Contrast 50 passes the picture
+  exactly, the others round in the gain stage (the D-dither covers the step to 8 bits); above Contrast 50 the uncut
+  channel clips first, so near white the colour drifts to the native white. Until the store hands its values over (a DEBUG
+  image before the read arm) the preset is Native, so a bench picture stays exact. The menu row shows only the
+  default's name and cannot be changed yet (no OSD memory for the other names, spec/menu/consumers.tsv): DDC/CI is the way to another preset, not saved.
+- **Colour preset sRGB** (value 4 of `colour`, VCP 0x14 code 01; `ip/colour/srgb.c`): sRGB content in linear light. The input
+  gamma decodes sRGB, the 3x3 matrix takes sRGB / D65 to the panel, the output gamma is the panel encoding 1 / 2.2; the gain
+  stage before them keeps the Contrast alone. The matrix has no Bradford adaptation: its rows sum to the panel light of D65
+  (1, 0.976, 0.901), so the white is right at every grey, where gains on signal codes are only right on a power-law curve.
+  Computed with the stage arithmetic for the typical panel (CIEDE2000, white D65, 512 colours / 255 greys): mean 0.42 / 0.01,
+  Neutral 1.96 / 0.56, native 2.62 / 2.92; the largest error (2.7) is the panel's gamut edge near cyan. No meter reading stands
+  behind it. The tables (`ip/colour/colour_srgb.c`, 399 B) go in while the stages are off, in parts of about 2 ms at most, a handler pass each; the
+  three enables follow in the next display blank with the gain codes. The clean-frame wait before every show loads them again. Images: all but
+  DEBUG DP, which has no room and shows Neutral. A linear-light chain keeps fewer steps near black than codes do; the
+  latch of the output gamma (1/256 code) carries them. The board gives the computed values by command and by DDC/CI, after a
+  source loss too, and none of 192 traced changes showed a mixed frame; near full scale the last bits
+  differ (OF-COLOUR-IG-TOP).
 - **Calibration**: a host tool measures and computes; the values reach the board over DDC/CI as MCCS
   gains, black levels, preset and the table features (LUT size, block LUT), stored in the settings log.
 
@@ -829,7 +1071,9 @@ Seventeen rules every receiver or display change keeps. Comments cite one as `de
 - **debug hold-off**: receiver init starts only after the 2 s hold-off of a debug build.
 - **state never-write**: the stream update writes only the stream registers; the eDP PHY rows stay
   as the panel bring-up left them; the DPLL power is never cycled while the stream runs.
-- **power groups first**: no access to the receiver pages before the receiver power groups are up;
+- **power groups first**: no access to the receiver pages before the receiver power groups are up,
+  nor while they are off in power saving. DEBUG builds alone read the clock detector there, for
+  the record: its count cannot be trusted then;
   the debug peek refuses them until then; a missing power flag stops only the receiver bring-up.
 - **glitch ride-through**: a timing glitch with a stable clock changes nothing in the PHY, HPD, DPLL,
   scaler, totals or eDP stream, keeps the backlight on, and never starts a re-adaptation
@@ -868,7 +1112,23 @@ Seventeen rules every receiver or display change keeps. Comments cite one as `de
 - Order of the work: spec and the source model in the emulator; the service and `lib/audio` as host-only
   modules; then the receiver verbs with a DEBUG port read (C5 48) and an EDID with audio in a DEBUG image
   (rate code, count, N / CTS against the derived values, FIFO flags quiet); then the DAC start and the play
-  gate with the amp still muted, measured at the jack with the line-in card; the DP extractor with M4.
+  gate with the amp still muted (DEBUG images, C5 48 04 01), measured at the jack with the line-in card; the DP
+  extractor with M4.
+- The output runs in code bank 7 with its state in fixed XDATA behind the debug window: the linker XDATA of a
+  DEBUG L1b image has a few bytes left, and the large model never shares parameters or locals. So the service reads
+  one view object instead of taking parameters.
+- The EDID with audio is not a second 256-byte table: the board gives the blocks to insert and the place
+  (`lib/edid_feat.h`), and the loader builds each byte from the table of the image and these blocks. One table
+  stays the source of the picture timings, and the 256 bytes of a copy are saved.
+- The feature blocks go in after the video data block, so the HDMI vendor block and everything behind it moves
+  up; a source finds blocks by their tags, not by their place.
+- The settings are values of the store; one small module (`svc/svc_audio_set.c`) turns them into the two things a user
+  can see: what the EDID offers and what the output does. The EDID is loaded once at boot and the receiver raises its
+  hot-plug line once, so a later change needs no hook in the receiver service: new bytes, a hot-plug pulse, and the
+  receiver sees the source leave and come back like any other source loss. The pulse waits for the settings store
+  because the change that asked for it is often saved at once, and the two need not meet.
+- Off is stored as 0 and On as 2. The 1 in between is what every record held before the setting did anything (its
+  default was On then); reading it as On would start audio on boards whose user never asked for it.
 - Size: about 5 KB of code in total; it goes to a code bank of its own or the M4 bank, never bank 0 (audio
   needs no interrupt: the stream flags are levels, polled by the service).
 
@@ -881,8 +1141,10 @@ Seventeen rules every receiver or display change keeps. Comments cite one as `de
 - The 200 Hz floor allows periods of at most 5 slots: levels 50 / 25 / 20 %. Finer steps would need a
   faster tick, which every Timer2 reader would have to follow; not now.
 - The handler does no call and touches three XDATA bytes and the pin; one main-context driver owns the
-  bytes and the pin and writes them with the tick masked (`design:interrupts`). Flash erases drive the
-  pin dark first, so the stall of an erase never shows as a bright flash.
+  bytes and the pin and writes them with all interrupts masked for a few instructions
+  (`design:interrupts`), never Timer2 alone (the watchdog's halt evidence needs a main loop that
+  never clears ET2). Flash erases hold the slots and drive the pin dark first, so the stall of an
+  erase never shows as a bright flash.
 - Values, levels and the proof: `spec/led.md` "Green LED".
 
 ## led-menu: LED colour, style and level per state
@@ -897,3 +1159,44 @@ Seventeen rules every receiver or display change keeps. Comments cite one as `de
 - The preset row is derived from the state values, never stored: a state change shows Custom at once.
 - Two OSD pages, not one: every choice of a row is loaded with its page, and one page with all rows
   does not fit the OSD memory. Values and the measurement: `spec/led_menu.md`.
+
+## pin-park: pins the firmware does not use
+
+- A pin without a proven role on the board keeps its reset function (an input) and is never written. A
+  released open-drain output, the factory form of most unused pins, is high impedance like the input, so
+  the two park the same way; a written park state would only add writes that a wrong pin number turns into
+  a fault.
+- A pin is driven only when its board net is proven. The factory firmware drives two leads Silma leaves
+  floating (pins 14 and 80): each one waits for its net (a read of the level, or the work that needs it),
+  not for a guess.
+- A pin with a role keeps the one function the factory firmware gives it, as a never-write row of its own;
+  the row PIN.UNUSED refuses a write to every other register of the page, so a new pin needs its row
+  first. The audit of every page-10 pin
+  register: `spec/board/pcb800869_pins.tsv`; summary in `spec/board/pcb800869.md` "Pin audit".
+
+## unused-blocks: power of the blocks the board does not use
+
+- A block nothing on the board uses is switched off at its power group when it has one of its own, not
+  register by register inside the block: the group switch stops the block whatever its registers say.
+  Its two switch flags read 0 once it is off; the firmware does not wait for them. Isolation goes on
+  before the switches go off, so the dead block drives nothing into the running ones.
+- The USB3 retimer has its own group and the chip starts with it on: it goes off once the receiver is up.
+  A DP build leaves it on until the USB-C port is proven without it (the two share the connector).
+- The HDCP 2.2 engine has its own group too, on when nothing writes it: it goes off at the same place. The receiver
+  offers HDCP 1.4 only and the board holds no HDCP 2.2 key; the HDCP 1.4 block is part of the HDMI receiver
+  (page 02). A DP build leaves the group on: the DP receiver's page 0B holds HDCP 2.2 registers next to its
+  own, and no DP picture is proven without the group.
+- The VGA converter, its PLL and the sync processor, the USB billboard PLL and PHY and the analog part of
+  the retimer start switched off: no write. The bandgap of the VGA converter stays on: the AUX channel
+  is believed to need it (rule M1A.ADCBG).
+
+## settings-reset: back to the defaults by a key hold at power-on
+
+- One way to the defaults for every trigger: the settings store writes the defaults as an ordinary
+  record of its log, so a reset is as power-cut safe as any save and touches no other flash.
+- The key hold counts only at power-on: on a running board it would meet the menu's own holds (held
+  back, value acceleration) and a resting thumb could reset it; any other time goes through a menu
+  row with a confirm. While the hold is watched the held keys give no event, so it opens no menu.
+- The keys are board data, like the key set: a board with one key ladder line holds one key, a board
+  with separate buttons may name two. Rules and times: `spec/keys/README.md` "Settings reset at
+  power-on", `spec/settings/README.md` SL.RESET.

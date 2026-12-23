@@ -4,9 +4,9 @@
  * Hardware PWM of the red LED (spec/led.md, BL-155): PWM0 of the chip on package pin 45 (LED1),
  * from the oscillator clock, so it runs in every power state. Only the PWM0 fields of the recipe
  * are written (rule M1A.PWM); the source, the first divider, the frame restart, the duty width and
- * the output clock stay at their reset values, which are the recipe's. Part 1 links it in the
- * images of the core test, whose test 10 is its bench proof (spec/core_test.md); the LED menu
- * (BL-155 part 3) links it everywhere.
+ * the output clock stay at their reset values, which are the recipe's. Core test 10 is its bench
+ * proof (spec/core_test.md); every image links it: the LED service dims the red LED by it
+ * (spec/led_menu.md).
  */
 #ifndef SILMA_HAL_LED_PWM_H
 #define SILMA_HAL_LED_PWM_H

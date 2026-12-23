@@ -179,23 +179,69 @@ bool scaler_dvs_seen(void) BANKED;
 
 /**
  * scaler_den_stop_wait() - busy-wait for the next end of the display active region
- * @ms: longest wait in milliseconds (kernel ticks: the wait ends between @ms - 1 and @ms)
+ * @ms: the wait ends at the latest @ms kernel ticks after the start of the main-loop pass
+ *      (k_pass_tick; between @ms - 1 and @ms real ms). Called later than that, it looks once
  *
  * Clears the display enable stop event (its own flag: the display V sync event of
  * scaler_dvs_clear() stays as it is), then polls it. A true return comes within one poll of
  * the event, at the start of the vertical blank: writes made right after it reach the display
  * before its next active line (spec/osd/README.md "Fade timing"). Context: main context; the
  * caller keeps @ms inside its handler time limit (docs/design_notes.md).
- * Return: true when a new display enable stop came, false when none came in @ms.
+ * Return: true when a new display enable stop came, false when none came in that time.
  */
 bool scaler_den_stop_wait(uint8_t ms) BANKED;
+
+/**
+ * scaler_blank_enter() - the end of the input picture, for a change in the vertical blank
+ * @ms: as scaler_den_stop_wait()
+ *
+ * The capture side runs a few lines before the display side (the line buffer), so its blank opens
+ * and ends that much earlier. A stage of the capture side is written straight after this, the
+ * stages of the display side after scaler_blank_show() (design:colour "Frame-synced writes").
+ *
+ * An interrupt that runs over the stop shows it late: the debug slave's handler can take longer
+ * than the whole blank. So only a stop known to be at most about 50 us old counts; a later one ends
+ * the wait like no stop at all. A true return comes with INT1 (the debug slave) masked: the caller
+ * writes at once, then calls scaler_blank_leave(). The edges of the backlight PWM are not masked.
+ * Context: main context.
+ * Return: true in the blank of the input, false when no fresh stop came in that time (INT1 not
+ * masked).
+ */
+bool scaler_blank_enter(uint8_t ms) BANKED;
+
+/**
+ * scaler_blank_show() - after scaler_blank_enter(): wait until the display shows the last line
+ *
+ * Returns 0.26 ms after the input stop at the latest. Context: main context.
+ */
+void scaler_blank_show(void) BANKED;
+
+/**
+ * scaler_blank_leave() - the writes after scaler_blank_enter() are done: INT1 on again
+ *
+ * Also right after a search that found no stop. Context: main context.
+ */
+void scaler_blank_leave(void) BANKED;
+
+#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+/*
+ * debug: what the searches since the boot met, read over the debug slave. Times in steps of 32
+ * Timer2 counts (4.4 us), counted from before the last look that saw no stop: upper bounds
+ */
+struct scaler_blank_seen {
+	uint8_t late;    /* stops found too late, stays at 255 */
+	uint8_t taken;   /* stops taken, wraps */
+	uint8_t age_max; /* the oldest stop taken */
+	uint8_t end_max; /* the longest time from a stop to scaler_blank_leave() */
+};
+#endif
 
 #if SILMA_BL_SYNC
 #define SCALER_EDGE_NONE 0xFFFFu      /* no edge; a gap between two polls is never as long */
 extern uint16_t XDATA scaler_edge_at; /* bl_pwm_now() at the edge, the middle of its gap */
 /**
  * scaler_den_stop_time() - debug: scaler_den_stop_wait() with the time of the edge
- * @ms: as scaler_den_stop_wait()
+ * @ms: longest wait in milliseconds, from the call
  *
  * The time goes to scaler_edge_at. Context: main context, with the backlight PWM running.
  * Return: counts between the two polls around the edge (the time is known to half of it),
@@ -280,6 +326,8 @@ void scaler_background(bool forced) BANKED;
  * scaler_double_buffer() - let register changes apply at the frame edge
  * @on: true = immediate double buffer on; false = both double-buffer bytes off
  *
+ * On, a write of a double-buffered enable waits for the ready bit, which nothing writes in a
+ * shown picture (OF-RANGE-DBUF): switch it off around such a write.
  * See spec/seq/disp_fsync.tsv steps 8-10.
  * Context: main context.
  */

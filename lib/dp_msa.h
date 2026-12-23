@@ -25,6 +25,10 @@
 #define DP_MSA_LINK 5u /* rate code not one of DisplayPort 1.2, lane count not 1, 2 or 4 */
 #define DP_MSA_BW   6u /* the stream needs more bits than the link carries */
 
+/* MISC0 without its clock bit and the colorimetry bits; its value for RGB, 8 bits a component */
+#define DP_MSA_MISC0_FMT_M 0xE6u /* depth 7:5, component format 2:1 */
+#define DP_MSA_MISC0_RGB8  0x20u /* depth code 1, format 0 */
+
 /*
  * dp_msa_comp results: how the pixels' components are sent (MISC0 bits 2:1, MISC1 bit
  * 7); the first three equal the MISC0 code
@@ -41,7 +45,9 @@
  * @h_start: pixels from the leading edge of the line's sync to the first active pixel
  * @h_active: active pixels per line
  * @h_sync: sync pulse width in pixels, without the polarity bit
- * @v_total: lines per frame
+ * @v_total: lines per frame, of the even field
+ * @v_total_odd: the total of the odd field; changing junk on a progressive stream
+ *, so no check reads it
  * @v_start: lines from the leading edge of the frame's sync to the first active line
  * @v_active: active lines per frame
  * @v_sync: sync pulse width in lines, without the polarity bit
@@ -57,6 +63,7 @@ struct dp_msa {
 	uint16_t h_active;
 	uint16_t h_sync;
 	uint16_t v_total;
+	uint16_t v_total_odd;
 	uint16_t v_start;
 	uint16_t v_active;
 	uint16_t v_sync;

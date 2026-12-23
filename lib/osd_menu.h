@@ -11,7 +11,8 @@
 #define SILMA_LIB_OSD_MENU_H
 
 #include "port/compiler.h"
-#include "lib/records.h" /* bool, E_* */
+#include "lib/audio_image.h" /* SILMA_AUDIO_OUT */
+#include "lib/records.h"     /* bool, E_* */
 
 /* row kinds (interface codes) */
 #define MENU_ROW_LINE   0u /* read-only line, never selected */
@@ -19,14 +20,28 @@
 #define MENU_ROW_ENUM   2u /* choice index 0 .. max (min 0, one choice per event); wraps */
 #define MENU_ROW_PAGE   3u /* opens the page of member page */
 #define MENU_ROW_EXIT   4u /* no value: OK or RIGHT closes the menu */
+/*
+ * an action asked twice (spec/keys/README.md "Confirm row"): value 0 = idle, 1 = asked; OK or
+ * RIGHT steps it 0 -> 1 (asks) and 1 -> 0 (the action: the consumer acts on the change to 0);
+ * any other key on it, leaving it and every close put it back to 0 without a change record
+ */
+#define MENU_ROW_CONFIRM 5u
+/* no value: OK or RIGHT goes one page back, as KEV_BACK (on the first page: closes the menu) */
+#define MENU_ROW_BACK 6u
 
 /*
- * limits of the state. Value slots: one byte each; 16 = the 6 value rows of the picture
- * page with room for the other settings pages. Back stack depth: 4 pages (the list of pages, a
- * page and two levels below it); osd_menu_begin() refuses page links that go deeper. Pages: at
- * most 16 (one bit each in the depth check of osd_menu_begin()).
+ * limits of the state. Value slots: one byte each; 24 = the 23 value rows of the menu
+ * pages (picture 7, the two LED pages 11, OSD 5; spec/led_menu.md) and one more, plus the three of
+ * the page Audio in the images that have it (spec/osd/menu_audio.tsv). Back
+ * stack depth: 4 pages (the list of pages, a page and two levels below it); osd_menu_begin()
+ * refuses page links that go deeper. Pages: at most 16 (one bit each in the depth check of
+ * osd_menu_begin()).
  */
-#define MENU_SLOTS     16u
+#if SILMA_AUDIO_OUT
+#define MENU_SLOTS 27u
+#else
+#define MENU_SLOTS 24u
+#endif
 #define MENU_DEPTH_MAX 4u
 #define MENU_PAGES_MAX 16u
 /* no row selected (a page without selectable rows); a page has fewer rows than this */

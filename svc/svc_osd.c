@@ -29,6 +29,9 @@
 #define OSD_INFO_REFRESH_MS 500u /* ~2 Hz, USER Amendment 10 */
 /* the signal card stays this long after a new lock or mode */
 #define OSD_CARD_HIDE_MS 3000u /* ~3 s, USER Amendment 10 */
+/* forms of the no signal card: the choices of its line in spec/osd/menu.tsv, in that order */
+#define OSD_NOSIG_NONE  0u /* No signal, choice 0 of menu.tsv nosig */
+#define OSD_NOSIG_RESET 1u /* settings reset, choice 1 */
 
 enum osd_phase {
 	OSD_PH_COLD,  /* SRAM not written yet */
@@ -72,6 +75,7 @@ static struct {
 	bool card;     /* the signal card is up; in READY TMR_OSD is its hide time */
 	bool card_on;  /* setting "Signal info": OSD_CARD_DEFAULT per build (settings log later) */
 	bool card_dly; /* setting "Signal info: delay" (menu default Off): the card's delay row */
+	uint8_t form;  /* the no signal card's form: choice of its line, OSD_NOSIG_* */
 	uint8_t lp;    /* enum osd_live_part of the running live pass */
 	bool compact;  /* a picture item's compact card is up (USER Amendment 15) */
 	uint8_t crow;  /* the menu row of that compact card (valid while compact) */
@@ -115,7 +119,7 @@ static struct {
 	 * throw-away, so a build that fails is not tried at every tick
 	 */
 	uint8_t stale;
-} XDATA osd_svc;
+} PDATA osd_svc;
 
 /*
  * a page change on a shown page (spec/osd/README.md "Fade-through"): the old page fades out with
@@ -230,6 +234,9 @@ STATIC_ASSERT(OSD_PG_PAGE_DETAILS > OSD_PG_PAGE_QUICK, "the live pages are the l
 STATIC_ASSERT(OSD_PG_PAGE_SIGNAL > OSD_PG_PAGE_DETAILS, "the live pages are the last pages");
 STATIC_ASSERT(OSD_PG_PAGE_SYSTEM > OSD_PG_PAGE_SIGNAL, "the live pages are the last pages");
 STATIC_ASSERT(OSD_PG_PAGE_NOSIG > OSD_PG_PAGE_SYSTEM, "the live pages are the last pages");
+/* the no signal and refused cards end the page ids: a card = id >= OSD_PG_PAGE_NOSIG (page_place)
+ */
+STATIC_ASSERT(OSD_PG_PAGE_REFUSED > OSD_PG_PAGE_NOSIG, "the refused card is the last page");
 STATIC_ASSERT(OSD_LP_DELAY - OSD_LP_VALUES == OSD_LV_DELAY, "the value parts in pass order");
 
 /* the panel colour's blend: the style's level or opaque (spec/osd/style.tsv blend_opacity) */
@@ -668,7 +675,7 @@ static uint8_t page_place(void)
 {
 	if (osd_svc.compact ||
 	    ((osd_svc.page == OSD_PG_PAGE_QUICK || osd_svc.page == OSD_PG_PAGE_SIGNAL ||
-	      osd_svc.page == OSD_PG_PAGE_NOSIG) &&
+	      osd_svc.page >= OSD_PG_PAGE_NOSIG) &&
 	     OSD_PG_QUICK_WITH_MENU == 0u))
 		return OSD_PG_PLACE_QUICK;
 	return osd_svc.place;
@@ -721,8 +728,12 @@ static void live_show(void)
 		return;
 	}
 	k_timer_start(TMR_OSD, osd_svc.card ? OSD_CARD_HIDE_MS : OSD_INFO_REFRESH_MS);
-	if (osd_svc.page == OSD_PG_PAGE_NOSIG)
-		return; /* fixed texts: only the card's hide time */
+	if (osd_svc.page == OSD_PG_PAGE_NOSIG) {
+		/* fixed texts: the card's form (No signal or reset), its hide time */
+		if (osd_page_value(OSD_PG_ROW_NOSIG_INPUT, osd_svc.form) != E_OK)
+			osd_svc.err = E_ARG;
+		return;
+	}
 	svc_osd_live_begin(osd_svc.page, osd_svc.card_dly,
 			   (uint16_t)(OSD_PG_QUICK_FIRST + osd_svc.qv * OSD_PG_QUICK_STEP));
 	osd_svc.lp = OSD_LP_VALUES;
@@ -1063,6 +1074,7 @@ void svc_osd_run(uint8_t ev) BANKED
 		osd_svc.quick = false;
 		osd_svc.qv = OSD_PG_QUICK_MENU;
 		osd_svc.sel = OSD_PG_SELECT_NONE;
+		(void)osd_page_choice(OSD_PG_LOAD_BUILT); /* the menu names another one */
 		osd_svc.card = false;
 		osd_svc.card_on = OSD_CARD_DEFAULT != 0u;
 		osd_svc.card_dly = false;
@@ -1096,18 +1108,37 @@ void svc_osd_run(uint8_t ev) BANKED
 			if (osd_svc.phase == OSD_PH_READY)
 				live_show();
 		}
-	} else if (ev == EV_OSD_SIGNAL || ev == EV_OSD_NOSIG) {
+	} else if (ev == EV_OSD_SIGNAL || ev == EV_OSD_NOSIG || ev == EV_OSD_RESET ||
+		   ev == EV_OSD_KEYWAKE || ev == EV_OSD_UNSUPP) {
 		/*
-		 * a new lock / mode change (svc_disp, not its glitch or tune re-shows): the signal
-		 * card at the quick card place for OSD_CARD_HIDE_MS, never over a shown menu page,
-		 * only with the setting On; menu_page stays for the next EV_OSD_SHOW. The no signal
-		 * card (svc_hdmi, spec/power/power.md P2a) the same way, each in place of the
-		 * other; not with the backlight off (nobody sees it: no source at boot)
+		 * The cards at the quick card place for OSD_CARD_HIDE_MS, never over a shown
+		 * menu page, each in place of the other; menu_page stays for the next EV_OSD_SHOW.
+		 * EV_OSD_SIGNAL: a new lock / mode change (svc_disp, not its glitch or tune
+		 * re-shows), the signal card, only with the setting On.
+		 * EV_OSD_NOSIG: the no signal card (svc_hdmi, spec/power/power.md P2a), only with
+		 * the setting On and not with the backlight off (nobody sees it: no source at
+		 * boot). EV_OSD_RESET (svc_set_reset()): the no signal card in its settings reset
+		 * form, not with the backlight off, whatever the setting: it answers a key hold or
+		 * the menu row (spec/keys/README.md "Settings reset at power-on"). EV_OSD_KEYWAKE
+		 * (svc_hdmi, spec/power/power.md KW4): the no signal card whatever the setting, it
+		 * answers the press that woke the panel. EV_OSD_UNSUPP (svc_disp, a new lock or
+		 * mode change the mode policy refused): the refused card with the setting On, not
+		 * with the backlight off (design:refusal-card).
 		 */
-		uint8_t p = ev == EV_OSD_SIGNAL ? OSD_PG_PAGE_SIGNAL : OSD_PG_PAGE_NOSIG;
+		uint8_t p = OSD_PG_PAGE_NOSIG;
 
-		if (osd_svc.card_on && (!osd_svc.want || osd_svc.card || osd_svc.quick) &&
+		if (ev == EV_OSD_SIGNAL)
+			p = OSD_PG_PAGE_SIGNAL;
+		else if (ev == EV_OSD_UNSUPP)
+			p = OSD_PG_PAGE_REFUSED;
+
+		if ((osd_svc.card_on || ev == EV_OSD_RESET || ev == EV_OSD_KEYWAKE) &&
+		    (!osd_svc.want || osd_svc.card || osd_svc.quick) &&
 		    (ev == EV_OSD_SIGNAL || svc_panel_bl_lit())) {
+			/* no own function: its parameter would take an XDATA byte */
+			osd_svc.form = OSD_NOSIG_NONE;
+			if (ev == EV_OSD_RESET)
+				osd_svc.form = OSD_NOSIG_RESET;
 			quick_end();
 			osd_svc.card = true;
 			osd_svc.want = true;
@@ -1317,6 +1348,13 @@ static void page_due(void)
 		osd_svc.pgx = OSD_PGX_IN;
 }
 
+bool svc_osd_at_rest(void) BANKED
+{
+	if (osd_svc.want || osd_svc.vis || osd_svc.fade != OSD_FADE_NONE)
+		return false;
+	return osd_svc.phase == OSD_PH_COLD || osd_svc.phase == OSD_PH_READY;
+}
+
 void svc_osd_prebuild(uint8_t p)
 {
 	/*
@@ -1507,6 +1545,18 @@ uint8_t svc_osd_orient(uint8_t o) BANKED
 	}
 	osd_svc.err = E_OK;
 	return E_OK;
+}
+
+uint8_t svc_osd_choice(uint8_t choice)
+{
+	/*
+	 * a state change waiting for its fade-out, or the build it follows, loads the name at its
+	 * end: no build now
+	 */
+	if (osd_page_choice(choice) == 0u || osd_svc.xon != XF_NONE || osd_svc.phase == OSD_PH_COLD)
+		return 0u;
+	rebuild();
+	return 1u;
 }
 
 void svc_osd_blend(bool on) BANKED

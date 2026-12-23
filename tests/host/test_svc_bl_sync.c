@@ -14,7 +14,13 @@
 #include "port/compiler.h"
 #include "tests/host/expect.h"
 
+#define __at(a)         /* placed by the linker on the target */
+#define __bit   uint8_t /* kernel/kshared.h */
+#define __interrupt(n)
+#define __naked
 #include "svc/svc_bl_sync_dbg.c"
+
+struct bl_sync_log svc_bl_sync_log; /* kernel/xram_abs.c */
 
 struct svc_in_timing svc_in;
 uint16_t scaler_edge_at;

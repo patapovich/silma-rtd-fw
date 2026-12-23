@@ -8,7 +8,8 @@ writes board/pcb800869/pd_cfg.c and .h: the constant the USB-C
 driver hands to pd_sink_init(). Only the DP build (make DEBUG=1 DP=1) links it.
 
 Values: snk_ma is decimal mA, a multiple of 10 (the request's 10 mA step), at most 3000 (a USB-C cable without an
-electronic marker); vid, pid and bcd are 16-bit hex (0xNNNN); pins is a list of pin assignment letters out of C, D
+electronic marker); vid, pid and bcd are 16-bit hex (0xNNNN); hpd_ms is decimal ms, at most 1000; ama is 8-bit hex
+(0xNN); rev is 2.0 or 3.0, written as the PD_REV_* name; pins is a list of pin assignment letters out of C, D
 and E (the ones DP Alt Mode 1.0b keeps; A, B and F are deprecated), written as the PD_PIN_* names of lib/pd.h.
 
 Checks: the rows are exactly the fields of struct pd_cfg in its order, values in range.
@@ -30,7 +31,9 @@ SPEC = 'spec/dp/pd_cfg.tsv'
 OUT_C = 'board/%s/pd_cfg.c' % BOARD
 OUT_H = 'board/%s/pd_cfg.h' % BOARD
 COLS = ('field', 'value', 'meaning', 'note')
-FIELDS = ('snk_ma', 'vid', 'pid', 'bcd', 'pins')
+FIELDS = ('snk_ma', 'vid', 'pid', 'bcd', 'hpd_ms', 'ama', 'rev', 'pins')
+REVS = {'2.0': 'PD_REV_20', '3.0': 'PD_REV_30'}
+HPD_MS_MAX = 1000
 PINS = ('C', 'D', 'E')
 MA_STEP = 10
 MA_MAX = 3000
@@ -54,6 +57,18 @@ def value(path, i, r):
         if not re.fullmatch(r'[0-9]+', v) or int(v) % MA_STEP or not 0 < int(v) <= MA_MAX:
             die('%s:%d: snk_ma %r is not a multiple of %d mA in 10-%d' % (path, i, v, MA_STEP, MA_MAX))
         return '%du' % int(v)
+    if f == 'hpd_ms':
+        if not re.fullmatch(r'[0-9]+', v) or int(v) > HPD_MS_MAX:
+            die('%s:%d: hpd_ms %r is not 0-%d ms' % (path, i, v, HPD_MS_MAX))
+        return '%du' % int(v)
+    if f == 'ama':
+        if not re.fullmatch(r'0x[0-9A-F]{2}', v):
+            die('%s:%d: ama %r is not 8-bit upper-case hex (0xNN)' % (path, i, v))
+        return v + 'u'
+    if f == 'rev':
+        if v not in REVS:
+            die('%s:%d: rev %r is not one of %s' % (path, i, v, ' '.join(REVS)))
+        return REVS[v]
     if f == 'pins':
         letters = v.split()
         if not letters or any(p not in PINS for p in letters) or len(set(letters)) != len(letters):
@@ -79,15 +94,16 @@ def read_rows(path):
 
 
 def gen_c(rows):
-    # numbers are names (tools/rules_check.md): each number gets a #define carrying its row's meaning
+    # numbers are names (tools/rules_check.md): each number gets a #define under its row's meaning
     defs, body = [], []
     for r in rows:
-        if r['field'] == 'pins':
+        if r['field'] in ('rev', 'pins'):
             body.append('\t/* %s */' % r['meaning'])
-            body.append('\t.pins = %s,' % r['_c'])
+            body.append('\t.%s = %s,' % (r['field'], r['_c']))
             continue
         name = 'CFG_' + r['field'].upper()
-        defs.append('#define %s %s /* %s */' % (name, r['_c'], r['meaning']))
+        defs.append('/* %s */' % r['meaning'])
+        defs.append('#define %s %s' % (name, r['_c']))
         body.append('\t.%s = %s,' % (r['field'], name))
     return '\n'.join(['// SPDX-License-Identifier: GPL-2.0-or-later'] + HEAD +
                      ['#include "board/%s/pd_cfg.h"' % BOARD, '', '/* the rows of %s */' % SPEC] + defs +

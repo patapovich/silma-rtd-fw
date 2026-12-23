@@ -20,7 +20,11 @@
 #include "lib/records.h"
 #include "tests/host/expect.h"
 
-#include "lib/audio.c"
+#define __at(a)         /* placed by the linker on the target */
+#define __bit   uint8_t /* kernel/kshared.h */
+#define __interrupt(n)
+#define __naked
+#include "lib/audio_play.c"
 #include "svc/svc_audio.c"
 
 /* call log: one letter per verb call, with its argument */
@@ -67,7 +71,7 @@ bool audio_dvc_done(uint16_t target)
 	return dvc_live == target;
 }
 
-void audio_fifo_watch(bool on)
+void audio_fifo_watch(uint8_t on)
 {
 	log_put('W', on);
 }
@@ -103,12 +107,15 @@ static void log_clear(void)
 	EXPECT(svc_audio_state() == (want), "state %u, want %u", svc_audio_state(), \
 	       (unsigned int)(want))
 
-static struct audio_view view;
+struct audio_view aud_view;    /* kernel/xram_abs.c */
+static struct audio_view view; /* the next step's; now_ms is step_at()'s */
 
 static void step_at(uint16_t t)
 {
 	now = t;
-	svc_audio_step(&view, now);
+	aud_view = view;
+	aud_view.now_ms = now;
+	svc_audio_step();
 }
 
 /* power on at t and run the DAC start to the waiting state */
@@ -200,6 +207,14 @@ static void test_gate(void)
 	step_at(2403u);
 	EXPECT_ST(AUD_ST_WAIT);
 	EXPECT_LOG("W0 ");
+	log_clear();
+	/* the gate is open, but the old gain is still in use: up from 0 only */
+	step_at(2413u);
+	EXPECT_ST(AUD_ST_WAIT);
+	EXPECT_LOG("");
+	dvc_live = 0u;
+	step_at(2423u);
+	EXPECT_ST(AUD_ST_RAMP_UP);
 	log_clear();
 }
 

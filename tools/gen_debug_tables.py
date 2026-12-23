@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""gen_debug_tables.py SPEC_DIR OUT_DIR [--lab]
+"""gen_debug_tables.py SPEC_DIR OUT_DIR [--lab] [--dp]
 
 Turns the debug slave's allowlists into the tables of its INT1 handler (kernel/isr_exint1.c):
   spec/debug_peek_allow.tsv + spec/edp/debug_peek_allow_panel.tsv  -> peek_tab: ranges a peek or burst may read
@@ -16,10 +16,14 @@ becomes lab_tab: one entry per row, address (hi, lo), mask, mode (0 rmw, 1 w1c),
 INT1 first check and the panel service's second check of C5 23; spec/video/lab_write_cdr.tsv (design:lab-sweep, design:cdr-learning)
 becomes lab_cdr_tab: one entry per page-1D register, (lo, mask, rule, restore), the C5 35 write table of the CDR
 sweep. Without --lab none of these files is read and the header has no LAB part.
+--dp (DEBUG DP builds only, DEBUG=1 DP=1; spec/dp/README.md "Debug peek"): the peek rows of spec/dp/debug_peek_allow_dp.tsv
+join the peek rows: the USB-C and DP receiver pages 66, 7F, B7, 1C, 0B, B5 behind the gate TC (0x08, in force once the DP
+service has the USB-C group and the receive PHY group up). Without --dp the file is not read and no entry has TC.
 
 A row is 'allow' or 'refuse'; the allowed set is the union of the allow rows minus every refuse row. The M1a files
 add a 'gate' column: '-' (always in force), 'GA', 'TX' or 'DCLK' (in force only while the panel service has that
-bit set: display group A up, eDP transmitter clock on, DPLL running; spec/edp/debug_panel.md). An address allowed by
+bit set: display group A up, eDP transmitter clock on, DPLL running; spec/edp/debug_panel.md); the DP file adds 'TC'
+(--dp). An address allowed by
 several rows takes the least restrictive gate (the AND of their gate bits). Allowed ranges that touch are merged
 when their gate (and, for pokes, their value mask) is the same. The handler accepts a read only if the whole range
 lies inside one peek entry whose gate is in force, and a poke of v to a only if a lies inside such a poke entry and
@@ -32,7 +36,7 @@ import csv, json, os, re, sys
 TARGET = re.compile(r'^(MCU|P[0-9A-F]{2}|XDATA):0x([0-9A-F]{4})(?:\.\.0x([0-9A-F]{4}))?$')
 COLS = ['key', 'kind', 'target', 'values', 'reason']
 COLS_GATE = ['key', 'kind', 'target', 'values', 'gate', 'reason']
-GATES = {'-': 0x00, 'GA': 0x01, 'TX': 0x02, 'DCLK': 0x04}
+GATES = {'-': 0x00, 'GA': 0x01, 'TX': 0x02, 'DCLK': 0x04, 'TC': 0x08}
 
 
 def mask_of(text, errs, key):
@@ -279,9 +283,17 @@ def main():
     args = [x for x in sys.argv[1:] if not x.startswith('--')]
     spec, out = args[0], args[1]
     lab = '--lab' in sys.argv
+    dp = '--dp' in sys.argv
     errs = []
+    if lab and dp:
+        errs.append('--lab with --dp: a DP build is never a LAB build (spec/dp/README.md)')
     peek_rows = read_rows(os.path.join(spec, 'debug_peek_allow.tsv'), False, errs) + \
         read_rows(os.path.join(spec, 'edp', 'debug_peek_allow_panel.tsv'), False, errs, gated=True)
+    if dp:
+        p_dp = os.path.join(spec, 'dp', 'debug_peek_allow_dp.tsv')
+        if not os.path.exists(p_dp):
+            errs.append('--dp: %s is missing' % p_dp)
+        peek_rows += read_rows(p_dp, False, errs, gated=True)
     poke_rows = read_rows(os.path.join(spec, 'debug_poke_allow.tsv'), True, errs) + \
         read_rows(os.path.join(spec, 'edp', 'debug_poke_allow_panel.tsv'), True, errs, gated=True)
     lab_rows, cdr_rows = [], []
@@ -296,6 +308,13 @@ def main():
         cdr_rows = read_lab_cdr(os.path.join(spec, 'video', 'lab_write_cdr.tsv'), errs)
         if len(cdr_rows) > 255:
             errs.append('lab_write_cdr.tsv: more than 255 rows')
+    # TC belongs to the DP peek file alone: no panel or LAB row, no poke row may carry it
+    for rows, nm in ((peek_rows, 'peek'), (poke_rows, 'poke')):
+        for r in rows:
+            if r['gate'] != 0xFF and r['gate'] & GATES['TC'] and (nm == 'poke' or
+                                                                 r['file'] != 'debug_peek_allow_dp.tsv'):
+                errs.append('%s %s: gate TC only on peek rows of spec/dp/debug_peek_allow_dp.tsv' % (
+                    r['file'], r['key']))
     for rows, nm in ((peek_rows, 'peek'), (poke_rows, 'poke')):
         files = {}
         for r in rows:
@@ -316,7 +335,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, 'dbg_tables.json'), 'w') as fh:
         json.dump({'peek': [[f, l, g] for f, l, _, g in pk], 'poke': [[f, l, m, g] for f, l, m, g in po],
-                   'gates': GATES, 'peek_rows': peek_rows, 'poke_rows': poke_rows, 'lab_build': lab,
+                   'gates': GATES, 'peek_rows': peek_rows, 'poke_rows': poke_rows, 'lab_build': lab, 'dp_build': dp,
                    'lab': [[r['addr'], r['mask'], r['mode'], r['gate']] for r in lab_rows], 'lab_rows': lab_rows,
                    'lab_modes': LAB_MODES,
                    'lab_cdr': [[r['addr'], r['mask'], r['rule'], r['restore']] for r in cdr_rows],
@@ -342,14 +361,15 @@ def main():
 
         w('/* SPDX-License-Identifier: GPL-2.0-or-later */\n')
         com('Generated by tools/gen_debug_tables.py from spec/debug_peek_allow.tsv, spec/debug_poke_allow.tsv and '
-            'spec/edp/debug_peek_allow_panel.tsv, spec/edp/debug_poke_allow_panel.tsv.')
+            'spec/edp/debug_peek_allow_panel.tsv, spec/edp/debug_poke_allow_panel.tsv%s.' % (
+                ', spec/dp/debug_peek_allow_dp.tsv' if dp else ''))
         w('#ifndef SILMA_GEN_DBG_TABLES_H\n#define SILMA_GEN_DBG_TABLES_H\n\n')
         com('the peek and poke tables belong to the INT1 handler only (the LAB table modules and the LAB table '
             'readers, SILMA_LAB_TAB_USER, skip them)')
         w('#if !defined(SILMA_LAB_TAB_HERE) && !defined(SILMA_LAB_CDR_TAB_HERE) && !defined(SILMA_LAB_TAB_USER)\n')
         gname = lambda g: '+'.join(n for n, b in sorted(GATES.items(), key=lambda x: x[1]) if b and g & b) or '-'
         com('peek and burst: the whole range a..e must lie inside one entry whose gate bits are all set (GA 0x01, '
-            'TX 0x02, DCLK 0x04); first (hi, lo), last (hi, lo), gate')
+            'TX 0x02, DCLK 0x04%s); first (hi, lo), last (hi, lo), gate' % (', TC 0x08' if dp else ''))
         w('#define PEEK_ENTRY_SIZE 5u\n#define PEEK_ENTRIES    %du\n' % len(pk))
         com('entry byte offsets (the INT1 handler\'s check, kernel/int1_peek.h)')
         w('#define PEEK_FIRST_HI 0u\n#define PEEK_FIRST_LO 1u\n#define PEEK_LAST_HI  2u\n'

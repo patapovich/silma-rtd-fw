@@ -202,6 +202,20 @@ void osd_cells_write(uint16_t map_word, const uint8_t XDATA *cells, uint8_t n);
 uint8_t osd_page_value(uint8_t row, uint8_t value);
 
 /**
+ * osd_page_choice() - the choice of the loaded row the pages show from now on
+ * @choice: index of its name (menu.tsv order), OSD_PG_LOAD_COUNT and up = no change
+ *
+ * The list page has glyph slots for one name of the row OSD_PG_LOAD_ROW (spec/osd/README.md
+ * "Loaded names"): every page program, and the list that ends a value-edit state or a compact card,
+ * loads the name of this choice in its last steps. The choice is kept over osd_page_open(). The
+ * row's compact card has every name: osd_page_value() of the row draws the choice there, and does
+ * nothing on the list page. No OSD write here.
+ * Return: 1 when the opened page shows another name and nothing that plays loads the new one: the
+ * owner builds the page again; else 0.
+ */
+uint8_t osd_page_choice(uint8_t choice);
+
+/**
  * osd_page_bars() - move the slider fill ends of the opened page towards their values
  * @n: ease steps (the owner: one per OSD_PG_GLIDE_MS since the last call), OSD_PAGE_BARS_JUMP =
  *     all the way, 0 = only ask

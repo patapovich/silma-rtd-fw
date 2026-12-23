@@ -22,6 +22,11 @@ bool chip_pwr_is_up(uint8_t group);
 
 /* scaler interrupt routing: only the receiver sources reach INT0 (main, INT0 masked) */
 void chip_hdmi_irq_route(void);
+/*
+ * the on-line timing watch sources of INT0 (design:events E1) armed (on: each source whose flag is
+ * clear) or masked; the handler side is chip_irq.h (main; masks the interrupts itself)
+ */
+void chip_hdmi_irq_watch(bool on);
 
 #if SILMA_DP
 /* the USB-C block's power group of the DP build (chip/<chip>/chip_dp.c) */
@@ -35,8 +40,11 @@ bool chip_dp_rx_ready(void) BANKED;
 void chip_typec_setup(void) BANKED;
 void chip_typec_attach(uint8_t cc1) BANKED;
 void chip_typec_detach(void) BANKED;
-/* the USB-C combo PHY's lanes for four DP lanes, by the plug orientation (cc1 != 0: on CC1) */
-void chip_dp_lanes(uint8_t cc1) BANKED;
+/*
+ * the USB-C combo PHY's lanes for four DP lanes, by the plug orientation (cc1 != 0: on CC1) and the
+ * pin assignment (pin_e != 0: E, else C)
+ */
+void chip_dp_lanes(uint8_t cc1, uint8_t pin_e) BANKED;
 #endif
 
 #endif /* SILMA_CHIP_CHIP_H */

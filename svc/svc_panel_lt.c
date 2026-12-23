@@ -229,7 +229,9 @@ void pnl_link_train_setup_step(void) BANKED
 		break;
 	case S_LT_SPREAD_WR:
 		val = (uint8_t)(aux_rbuf[0] & DPCD_SPREAD_AMP_CLR); /* no downspread */
-		if (panel.ssc != 0u)
+		/* down-spread only on a profile that asks for it and a sink that takes it */
+		if (panel.ssc != 0u && (st_m1a[(uint8_t)(PL_CAPS + DPCD_CAP_SPREAD_IDX)] &
+					DPCD_MAX_DOWNSPREAD_05) != 0u)
 			val |= DPCD_SPREAD_AMP;
 		if (panel.msa_timing_par_ignore != 0u && pnl.msa_ok != 0u)
 			val |= DPCD_MSA_TIMING_PAR_IGNORE_EN;
@@ -256,7 +258,8 @@ void pnl_link_train_cr_step(void) BANKED
 
 	switch (pnl.step) {
 	case S_LT_TPS1:
-		edptx_send_tps1(); /* transmitter SSC off, send pattern 1 */
+		/* transmitter SSC as the 0x107 bit 4 just written (its record copy), pattern 1 */
+		edptx_send_tps1((st_m1a[PL_DOWNSPREAD_SET] & DPCD_SPREAD_AMP) != 0u);
 		dp_lt_begin();
 		lane_write(DPCD_TPS1, S_LT_CRREAD); /* TPS1 and the lane set bytes */
 		break;

@@ -98,11 +98,15 @@ struct upd_log {
 
 /*
  * The state of the log and the package being checked or installed: one copy each, at a fixed XDATA
- * address (the loader and the image each link their own). No function of lib/upd takes a pointer
+ * address (the loader and the image each link their own; the image's package is a view of the work
+ * arena, lib/upd_int.h). No function of lib/upd takes a pointer
  * to them: SDCC keeps a pointer parameter in internal RAM across calls, and the image has none.
  */
 extern struct upd_log XDATA upd_lg;
+#ifndef SILMA_UPD
+/* the image's upd_pk is a view of the work arena (lib/upd_int.h struct upd_work) */
 extern struct upd_pkg XDATA upd_pk;
+#endif
 
 /* ---- platform primitives (the loader's flash driver; tests/host/fake_nor.c on the host) */
 
@@ -283,6 +287,18 @@ uint8_t upd_bit8(uint8_t k);
 uint32_t upd_slot_base(uint8_t slot);
 
 /**
+ * upd_pkg_head() - check the package head and the image header of a staging slot
+ * @slot: UPD_SLOT_A or UPD_SLOT_B
+ *
+ * The first part of upd_pkg_check() without the package CRC and the record walk: magic, format,
+ * length, loader version, image header. A few hundred bytes of reads. On E_OK upd_pk holds the
+ * base, total, flags, header and id the head names; the rest of the package is not read.
+ * Context: loader or updater; reads only.
+ * Return: E_OK, E_UPD_PKG or E_UPD_ID.
+ */
+uint8_t upd_pkg_head(uint8_t slot);
+
+/**
  * upd_pkg_check() - check the package of a staging slot (UP.P.CHECK)
  * @slot: UPD_SLOT_A or UPD_SLOT_B
  *
@@ -379,10 +395,22 @@ uint8_t upd_boot(void);
 uint8_t upd_confirm(uint32_t id);
 
 /**
+ * upd_slot_holds() - does a staging slot hold the package its STAGED record names (UP.T.HOLD)
+ * @slot: UPD_SLOT_A or UPD_SLOT_B
+ *
+ * The record, then upd_pkg_head() of the slot with the record's id: a slot written over since its
+ * record (a restore of the whole flash keeps the log) holds nothing.
+ * Context: image, upd_lg from upd_log_scan(); reads only (upd_pk changes).
+ * Return: nonzero when it holds that package.
+ */
+bool8_t upd_slot_holds(uint8_t slot);
+
+/**
  * upd_free_slot() - the staging slot an update may overwrite (UP.T.ALLOW)
  *
- * Context: image, upd_lg from upd_log_scan().
- * Return: the slot that does not hold the package of the newest CONFIRMED image.
+ * Context: image, upd_lg from upd_log_scan(); reads only (upd_pk changes).
+ * Return: the slot that does not hold the package of the newest CONFIRMED image (UP.T.HOLD); when
+ * both hold it, the one whose STAGED record is older.
  */
 uint8_t upd_free_slot(void);
 

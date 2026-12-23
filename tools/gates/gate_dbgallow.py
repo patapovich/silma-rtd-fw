@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""gate_dbgallow.py GEN_DIR OBJ_DIR LINK_DIR SPEC_DIR [--debug 0|1] [--lab 0|1] [--xram FIRST:LAST] [--report OUT]
+"""gate_dbgallow.py GEN_DIR OBJ_DIR LINK_DIR SPEC_DIR [--debug 0|1] [--lab 0|1] [--dp 0|1] [--xram FIRST:LAST]
+[--report OUT]
 
 The debug slave's allowlists (spec/debug_peek_allow.tsv, spec/debug_poke_allow.tsv, generated into
 GEN_DIR/dbg_tables.json by tools/gen_debug_tables.py) against the recovery rules, on every build. The checks do not
@@ -19,6 +20,10 @@ trust the allowlists' own refuse rows:
             regs.tsv, column use) specifies, without a gate (GA, TX or DCLK: spec/edp/debug_panel.md); the power-group controls P0_09, P0_F0
             and P0_F1 are always on (they switch group A) and need none, and neither do the clock and crystal
             controls P80_06, P80_0E, P80_0F (page 80 lies outside the power groups; row PK.P80.CLK, round 3)
+  PK-TC     the gate TC (0x08, the USB-C / DP receiver block up; spec/dp/README.md "Debug peek"): an entry with TC in a
+            build that is not DEBUG DP (--debug 1 --dp 1), or off the pages 66, 7F, B7, 1C, 0B, B5, or on a poke entry; a
+            peek-allowed address on those pages without TC or not a register row of spec/chip/rl6492/regs.tsv; a
+            DEBUG DP build whose tables were generated without --dp (or the reverse)
   PK-REFUSE a refuse row of the peek allowlist whose addresses are still allowed (generator check)
   PK-TRAIL  a row of spec/release_state_trail.tsv (the read-only state trail of release images, user decision
             2026-12-11) that is not plain RAM (D700-DFFF) or not wholly inside ONE ungated peek table entry: every
@@ -56,6 +61,8 @@ GATE_FREE = (0x0009, 0x00F0, 0x00F1,    # power-group controls: always on (spec/
 LAB_BLOCK = (0xD8C0, 0xD8FF)
 RAM_PEEK = ((0xD700, 0xDFFF), (0xE800, 0xFCFF))
 XFR = (0xFD00, 0xFFFF)
+GATE_TC = 0x08                          # tools/gen_debug_tables.py GATES['TC'], kernel/isr_exint1.c GATE_TC
+TC_PAGES = (0x66, 0x7F, 0xB7, 0x1C, 0x0B, 0xB5)   # USB-C CC, VBUS ADC, DP AUX, D0 PHY digital, DP lane logic, DP stream (spec/dp/debug_peek_allow_dp.tsv)
 
 
 def ihx_bytes(path):
@@ -143,6 +150,7 @@ def main():
     gen, obj, link, spec = pos[:4]
     debug = opt('--debug', '0') == '1'
     lab = opt('--lab', '0') == '1'
+    dp = opt('--dp', '0') == '1'
     xf, xl = (int(x, 0) for x in opt('--xram', '0xE800:0xFCFF').split(':'))
     report = opt('--report')
     tabs = json.load(open(os.path.join(gen, 'dbg_tables.json')))
@@ -196,6 +204,27 @@ def main():
         for lo, hi in spans(bad):
             errs.append('PK-GATE   %s allowed at %s without a gate: a page no M0 register row names (group A)' % (
                 what, fmt(lo, hi)))
+    # PK-TC: the USB-C / DP receiver pages only in DEBUG DP builds, only behind TC, only their register rows
+    tc_build = debug and dp
+    if bool(tabs.get('dp_build')) != tc_build:
+        errs.append('PK-TC     tables generated %s --dp for a %s build' % (
+            'with' if tabs.get('dp_build') else 'without', 'DEBUG DP' if tc_build else 'non-DEBUG-DP'))
+    tc_addr = [a for a, g in peek_gate.items() if g & GATE_TC]
+    if not tc_build:
+        for lo, hi in spans(tc_addr):
+            errs.append('PK-TC     peek at %s behind TC in a build that is not DEBUG DP' % fmt(lo, hi))
+    for lo, hi in spans(a for a in tc_addr if a >= 0xD700 or (a >> 8) not in TC_PAGES):
+        errs.append('PK-TC     peek at %s behind TC: off the pages %s' % (
+            fmt(lo, hi), ', '.join('%02X' % p for p in TC_PAGES)))
+    for lo, hi in spans(a for a, g in poke_gate.items() if g & GATE_TC):
+        errs.append('PK-TC     poke at %s behind TC: TC gates peeks only' % fmt(lo, hi))
+    on_tc = [a for a in peek if a < 0xD700 and (a >> 8) in TC_PAGES]
+    for lo, hi in spans(a for a in on_tc if not peek_gate[a] & GATE_TC):
+        errs.append('PK-TC     peek at %s without the gate TC (USB-C / DP receiver page)' % fmt(lo, hi))
+    for lo, hi in spans(a for a in on_tc if a not in regs):
+        errs.append('PK-TC     peek at %s: not a register row of spec/chip/rl6492/regs.tsv' % fmt(lo, hi))
+    if on_tc:
+        info.append('TC pages: %d addresses in %d spans, all behind TC' % (len(on_tc), len(spans(on_tc))))
     # PK-REFUSE
     for r in tabs['peek_rows']:
         if r['kind'] == 'refuse':

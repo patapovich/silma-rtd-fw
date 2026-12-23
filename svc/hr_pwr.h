@@ -16,10 +16,20 @@
  * (spec/power/hr_pwr.tsv saving)
  */
 #define HR_PWR_SAVING 0x01u
+/*
+ * power state: awake by a key without a signal (spec/power/power.md KW2); saving again
+ * keywake after the newest key event (spec/power/hr_pwr.tsv keywake)
+ */
+#define HR_PWR_KEYWAKE 0x02u
 /* 8-bit, saturating: power-saving entries since boot (spec/power/hr_pwr.tsv saves) */
 #define HR_PWR_SAVES 0xE1u
 /* 8-bit, saturating: wakes by a stable TMDS clock since boot (spec/power/hr_pwr.tsv wakes) */
 #define HR_PWR_WAKES 0xE2u
+/*
+ * 8-bit, saturating: key wakes since boot (also counted in wakes) (spec/power/hr_pwr.tsv
+ * keywakes)
+ */
+#define HR_PWR_KEYWAKES 0xE3u
 /*
  * 32-bit ms tick of the newest power-saving entry (big-endian like the HR times)
  * (spec/power/hr_pwr.tsv t_save)

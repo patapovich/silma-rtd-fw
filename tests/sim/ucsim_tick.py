@@ -128,6 +128,7 @@ def main():
     a = [x for i, x in enumerate(sys.argv[1:]) if not x.startswith('--') and sys.argv[i] != '--noi']
     ucsim, ihx = a[0], a[1]
     noi = sys.argv[sys.argv.index('--noi') + 1]
+    ucsim_bank.use_noi(noi)  # the pdata page through P2 (ucsim_bank)
     tick = noi_addr(noi, '_k_tick')
     funcs = {n: noi_addr(noi, '_' + n) for n in ('k_now16', 'k_now32')}
     if tick is None or None in funcs.values():

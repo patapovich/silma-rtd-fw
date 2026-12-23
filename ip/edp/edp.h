@@ -71,7 +71,7 @@ uint8_t edptx_cmu_status(void); /* P38_D4 (bit 7 ready) */
 void edptx_set_link(bool enhanced_framing);           /* framing, lane routing */
 void edptx_set_drive(uint8_t drive, uint8_t preemph); /* fixed level, every lane */
 void edptx_training_begin(void) BANKED;               /* BIST pattern mode, 4 lanes */
-void edptx_send_tps1(void);                           /* training pattern 1 */
+void edptx_send_tps1(bool ssc);                       /* SSC on / off, training pattern 1 */
 void edptx_send_tps2(void);                           /* training pattern 2 */
 void edptx_scrambler_on(bool assr);                   /* after a passed training */
 void edptx_training_off(void);                        /* idle pattern, BIST off */

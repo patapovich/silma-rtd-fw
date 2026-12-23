@@ -20,6 +20,8 @@ extern const uint8_t CODE board_key_count;
 #define BOARD_KEY_ADC_LINE     1u
 #define BOARD_KEY_IDLE_SAMPLES 4u
 #define BOARD_KEY_MIRROR       1u
+/* the settings reset hold at power-on (spec/keys/boards.tsv column reset: press); 0 = none */
+#define BOARD_KEY_RESET_MASK 0x04u
 /* the value windows: inclusive 8-bit sample range, key bit, equal samples */
 extern const struct key_win CODE board_key_wins[];
 extern const uint8_t CODE board_key_win_count;

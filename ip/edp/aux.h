@@ -43,7 +43,7 @@ struct aux_request {
 	uint8_t n;
 };
 
-extern struct aux_request XDATA aux_rq; /* the request dp_aux_start() issues */
+extern struct aux_request PDATA aux_rq; /* the request dp_aux_start() issues */
 
 /* timed = 1: measure the done time of the first attempt (DEBUG, OF-AUXCLK) */
 void dp_aux_start(uint8_t timed);

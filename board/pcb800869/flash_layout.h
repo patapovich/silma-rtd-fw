@@ -14,6 +14,9 @@
 /* image_bank6; write: image */
 #define FLASH_IMAGE_BANK6_START 0x60000UL
 #define FLASH_IMAGE_BANK6_SIZE  0x10000UL
+/* image_bank7; write: image */
+#define FLASH_IMAGE_BANK7_START 0x70000UL
+#define FLASH_IMAGE_BANK7_SIZE  0x10000UL
 /* hdcp_keys; write: never */
 #define FLASH_HDCP_KEYS_START 0x5F000UL
 #define FLASH_HDCP_KEYS_SIZE  0x01000UL

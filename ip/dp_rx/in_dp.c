@@ -12,8 +12,10 @@
 #include "chip/chip.h"   /* chip_dp_pwr_up() */
 #include "chip_fields.h" /* DPRX_VBID_* */
 #include "hal/reg.h"     /* REG_VTEST */
+#include "lib/dp_clk.h"  /* the made syncs */
 #include "lib/dp_msa.h"
 #include "lib/dp_sink.h" /* dp_sink_phase() */
+#include "lib/dpcd.h"    /* DPCD_SET_POWER */
 #include "lib/xcopy.h"   /* XDATA_COPY */
 
 /* the DP colour codes are the input codes (lib/dp_msa.h DP_MSA_COMP_*) */
@@ -33,26 +35,15 @@
 /* no pixel repetition on DP: the attributes give the transported size */
 #define PIXEL_REP_NONE 1u
 
-/*
- * The record as the verbs read it, copied once per verb: fields at fixed addresses, so SDCC keeps
- * no record pointer in internal RAM across a call (the DP image has none left)
- */
-static struct dprx_mode XDATA rec;
-
-static void rec_take(void)
-{
-	XDATA_COPY(rec, *dprx_mode());
-}
-
 /* the stream carries a description, accepted or refused */
 static bool rec_video(void)
 {
-	return rec.state == DPRX_MODE_OK || rec.state == DPRX_MODE_BAD;
+	return dprx_mode.state == DPRX_MODE_OK || dprx_mode.state == DPRX_MODE_BAD;
 }
 
 static bool rec_interlaced(void)
 {
-	return REG_VTEST(DPRX_VBID_INTERLACE_MD, rec.vbid) != 0u;
+	return REG_VTEST(DPRX_VBID_INTERLACE_MD, dprx_mode.vbid) != 0u;
 }
 
 uint8_t in_dp_power_up(void)
@@ -89,6 +80,18 @@ uint8_t in_dp_path_idle(void)
 	return dprx_path_idle();
 }
 
+/* address bits 19:16 of the first 64 KiB of the DPCD */
+#define DPCD_BITS_19_16 0u
+
+/* the DPCD access port at 0x600: the source's last write, else the start value of dpcd_caps.tsv */
+bool in_dp_awake(void)
+{
+	reg_fwr_rt(DPRX_DPCD_ADDR_HI_ADDR_PORT_H, DPCD_BITS_19_16);
+	reg_wr(DPRX_DPCD_ADDR_MID_REG, HI8(DPCD_SET_POWER));
+	reg_wr(DPRX_DPCD_ADDR_LO_REG, LO8(DPCD_SET_POWER));
+	return (reg_rd(DPRX_DPCD_DATA_REG) & DPCD_POWER_M) == DPCD_POWER_D0;
+}
+
 uint8_t in_dp_lock_step(void)
 {
 	dprx_poll();
@@ -97,7 +100,6 @@ uint8_t in_dp_lock_step(void)
 
 uint8_t in_dp_status(void)
 {
-	rec_take();
 	if (rec_video())
 		return IN_ST_VIDEO;
 	if (dprx_trained())
@@ -114,22 +116,21 @@ uint8_t in_dp_status(void)
 
 bool in_dp_info(struct in_info XDATA *i)
 {
-	rec_take();
 	if (!rec_video()) {
 		i->colour = IN_COLOUR_UNKNOWN;
 		i->depth = 0u;
 		i->interlaced = false;
 		return false;
 	}
-	i->colour = dp_msa_comp(rec.msa.misc0, rec.msa.misc1);
-	i->depth = dp_msa_depth(rec.msa.misc0);
+	i->colour = dp_msa_comp(dprx_mode.msa.misc0, dprx_mode.msa.misc1);
+	i->depth = dp_msa_depth(dprx_mode.msa.misc0);
 	i->interlaced = rec_interlaced();
 	return true;
 }
 
 uint8_t in_dp_error(void)
 {
-	return dprx_mode()->err;
+	return dprx_mode.err;
 }
 
 uint8_t in_dp_meas_src(void)
@@ -139,15 +140,15 @@ uint8_t in_dp_meas_src(void)
 
 uint8_t in_dp_gen(void)
 {
-	return dprx_mode()->gen;
+	return dprx_mode.gen;
 }
 
 /* the receiver's checks of an accepted stream: E_OK, E_FMT_CS or E_FMT_DEPTH */
 static uint8_t rec_format(void)
 {
-	if (dp_msa_comp(rec.msa.misc0, rec.msa.misc1) != DP_MSA_COMP_RGB)
+	if (dp_msa_comp(dprx_mode.msa.misc0, dprx_mode.msa.misc1) != DP_MSA_COMP_RGB)
 		return E_FMT_CS;
-	if (dp_msa_depth(rec.msa.misc0) != DEPTH_CAPTURE)
+	if (dp_msa_depth(dprx_mode.msa.misc0) != DEPTH_CAPTURE)
 		return E_FMT_DEPTH;
 	return E_OK;
 }
@@ -156,48 +157,44 @@ uint8_t in_dp_policy_in(struct policy_in XDATA *p, struct mode_decision XDATA *d
 {
 	uint8_t err;
 
-	rec_take();
-	if (rec.state == DPRX_MODE_BAD)
-		return dp_msa_refusal(rec.why, &rec.msa, rec.link_bw, rec.lanes, d);
-	if (rec.state != DPRX_MODE_OK)
+	if (dprx_mode.state == DPRX_MODE_BAD)
+		return dp_msa_refusal(dprx_mode.why, &dprx_mode.msa, dprx_mode.link_bw,
+				      dprx_mode.lanes, d);
+	if (dprx_mode.state != DPRX_MODE_OK)
 		return E_VIDEO;
 	err = rec_format();
 	if (err != E_OK)
 		return err;
 	p->interlaced = rec_interlaced();
-	p->pixel_khz = rec.t.pixel_khz;
-	p->h_total = rec.t.h_total;
-	p->v_total = rec.t.v_total;
-	p->h_active = rec.t.h_active;
-	p->v_active = rec.t.v_active;
+	p->pixel_khz = dprx_mode.t.pixel_khz;
+	p->h_total = dprx_mode.t.h_total;
+	p->v_total = dprx_mode.t.v_total;
+	p->h_active = dprx_mode.t.h_active;
+	p->v_active = dprx_mode.t.v_active;
 	p->pixel_rep = PIXEL_REP_NONE;
 	return E_OK;
 }
 
 /*
- * The capture window of an accepted stream, from the source's attributes alone (OF-DP-11):
- * the DP receiver is taken to hand the capture path the source's syncs, so the window has the
- * attributes' starts in the coordinates of the window the HDMI receiver's measure gives
- * (measure_active_read()): the H start as pixels from the sync's leading edge, which is already
- * the auto-function result + CHIP_CAP_H_AUTO_OFS there (auto H 70 = H start 71), so H takes no
- * offset here; the V start one line before the first active line (CHIP_CAP_V_AUTO_LEAD,
- * chip/rl6492/chip_cfg.h). The bench read of the auto-function on a DP stream (cable batch)
- * proves or corrects it
+ * The capture window of an accepted stream: the DP receiver makes its own syncs, both positive,
+ * with a fixed place of the active area (lib/dp_clk.h; OF-DP-11), whatever
+ * starts the attributes name. Coordinates as the HDMI receiver's measure gives them
+ * (measure_active_read()): the H start as pixels from the sync's leading edge, the V start one line
+ * before the first active line (CHIP_CAP_V_AUTO_LEAD, chip/rl6492/chip_cfg.h)
  */
 bool in_dp_timing(struct video_timing XDATA *t, struct video_window XDATA *w)
 {
 	uint16_t v;
 
-	rec_take();
-	if (rec.state != DPRX_MODE_OK)
+	if (dprx_mode.state != DPRX_MODE_OK)
 		return false;
-	XDATA_COPY(*t, rec.t);
-	w->h_start = rec.msa.h_start;
-	w->h_end = rec.msa.h_start + rec.msa.h_active - 1u;
-	v = rec.msa.v_start;
-	if (v >= CHIP_CAP_V_AUTO_LEAD)
-		v -= CHIP_CAP_V_AUTO_LEAD;
+	XDATA_COPY(*t, dprx_mode.t);
+	v = t->h_total - t->h_active - DP_CLK_H_START_LESS;
+	w->h_start = v;
+	w->h_end = v + t->h_active - 1u;
+	v = t->v_total - t->v_active;
+	v -= DP_CLK_V_LESS(v) + CHIP_CAP_V_AUTO_LEAD;
 	w->v_start = v;
-	w->v_end = v + rec.msa.v_active - 1u;
+	w->v_end = v + t->v_active - 1u;
 	return true;
 }

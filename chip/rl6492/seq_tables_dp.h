@@ -18,17 +18,93 @@ extern SEQ_CODE const uint8_t seq_dp_aux_setup[];
 #define SEQ_DP_AUX_ON_NPARAMS 0u
 extern SEQ_CODE const uint8_t seq_dp_aux_on[];
 
+/* spec/seq/dprx_lanes.tsv steps 3-49 */
+#define SEQ_DP_LANE_INIT_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_init[];
+
+/* spec/seq/dprx_lanes.tsv steps 58-60 */
+#define SEQ_DP_LANE_CR_ON_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_cr_on[];
+
+/* spec/seq/dprx_lanes.tsv steps 64-67 */
+#define SEQ_DP_LANE_CR_HOLD_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_cr_hold[];
+
+/* spec/seq/dprx_lanes.tsv steps 68-107 */
+#define SEQ_DP_LANE_BASE_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_base[];
+
+/* spec/seq/dprx_lanes.tsv steps 108-140 */
+#define SEQ_DP_LANE_RATE_RBR_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_rate_rbr[];
+
+/* spec/seq/dprx_lanes.tsv steps 141-173 */
+#define SEQ_DP_LANE_RATE_HBR_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_rate_hbr[];
+
+/* spec/seq/dprx_lanes.tsv steps 174-206 */
+#define SEQ_DP_LANE_RATE_HBR2_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_rate_hbr2[];
+
+/* spec/seq/dprx_lanes.tsv steps 207-208 */
+#define SEQ_DP_LANE_OFFSET_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_offset[];
+
+/* spec/seq/dprx_lanes.tsv steps 210-217 */
+#define SEQ_DP_LANE_CR_SEARCH_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_cr_search[];
+
+/* spec/seq/dprx_lanes.tsv steps 219-222 */
+#define SEQ_DP_LANE_ADAPT_OFF_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_adapt_off[];
+
+/* spec/seq/dprx_lanes.tsv steps 225-227 */
+#define SEQ_DP_LANE_CLOSE_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_close[];
+
+/* spec/seq/dprx_lanes.tsv steps 228-233 */
+#define SEQ_DP_LANE_PUMP_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_pump[];
+
+/* spec/seq/dprx_lanes.tsv steps 234-237 */
+#define SEQ_DP_LANE_CR_END_RBR_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_cr_end_rbr[];
+
+/* spec/seq/dprx_lanes.tsv steps 238-241 */
+#define SEQ_DP_LANE_CR_END_HBR_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_cr_end_hbr[];
+
+/* spec/seq/dprx_lanes.tsv steps 242-245 */
+#define SEQ_DP_LANE_CR_END_HBR2_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_cr_end_hbr2[];
+
+/* spec/seq/dprx_lanes.tsv steps 259-260 */
+#define SEQ_DP_LANE_EQ_HOLD_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_eq_hold[];
+
+/* spec/seq/dprx_lanes.tsv steps 263-272 */
+#define SEQ_DP_LANE_EQ_SEARCH_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_eq_search[];
+
+/* spec/seq/dprx_lanes.tsv steps 273-282 */
+#define SEQ_DP_LANE_EQ_SEARCH_HBR2_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_eq_search_hbr2[];
+
+/* spec/seq/dprx_lanes.tsv steps 290-298 */
+#define SEQ_DP_LANE_EQ_END_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_eq_end[];
+
 /* spec/seq/typec_setup.tsv steps 2-88, 93-95, 100, 107, 114, 119-123 */
 #define SEQ_TYPEC_SETUP_NPARAMS 0u
 extern SEQ_CODE const uint8_t seq_typec_setup[];
 
-/* spec/seq/typec_attach.tsv steps 2-8 */
+/* spec/seq/typec_attach.tsv steps 2-12 */
 #define SEQ_TYPEC_ATTACH_P_CC_SEL 0u
 #define SEQ_TYPEC_ATTACH_P_CC_ON  1u
 #define SEQ_TYPEC_ATTACH_NPARAMS  2u
 extern SEQ_CODE const uint8_t seq_typec_attach[];
 
-/* spec/seq/typec_detach.tsv steps 2-7 */
+/* spec/seq/typec_detach.tsv steps 2-10 */
 #define SEQ_TYPEC_DETACH_NPARAMS 0u
 extern SEQ_CODE const uint8_t seq_typec_detach[];
 

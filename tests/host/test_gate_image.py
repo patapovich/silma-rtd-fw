@@ -4,8 +4,8 @@
 """Host test of tools/gates/gate_image.py rules BANK5 and BANKS (docs/banking.md "Bank 5", spec/image.md BK5) on
 made-up linker outputs and the real budget.toml: code bank 5 bytes inside [areas] bank5_start..bank5_end pass;
 a byte in the board's HDCP key sector 0x5F000 (spec/board/pcb800869_flash.tsv, never written), a byte below
-bank5_start, a bank 6 byte outside bank6_start..bank6_end and a byte at 0x70000 and up (above the M3 code bank 6,
-"Bank 6") fail; a bank 5 that holds more bytes than its budget fails; an image
+bank5_start, a bank 6 byte outside bank6_start..bank6_end and a byte at 0x80000 and up (above code bank 7,
+"Bank 7") fail; a bank 5 that holds more bytes than its budget fails; an image
 without bank 5 bytes says so and passes. Rule DATA: IDATA (ISEG) inside budget [idata] start..0xFF passes, ISEG
 in the stack (from 0x80) or past 0xFF fails."""
 import os, subprocess, sys, tempfile
@@ -38,14 +38,15 @@ def area_map(areas):
     return '\n'.join(out)
 
 
-def run(addrs, areas=None):
+def run(addrs, areas=None, layout=None):
     """gate_image over a map of @areas (default empty) and an image that holds a byte at each of @addrs plus a small
     bank 0"""
     with tempfile.TemporaryDirectory() as d:
         open(os.path.join(d, 'img.map'), 'w').write(area_map(areas or {}))
         open(os.path.join(d, 'img.ihx'), 'w').write(ihx(list(range(0x0000, 0x0100)) + list(addrs)))
         p = subprocess.run([sys.executable, GATE, d, 'img', BUDGET, '--debug', '0', '--lab', '0',
-                            '--report', os.path.join(d, 'r.txt')], capture_output=True, text=True)
+                            '--report', os.path.join(d, 'r.txt')] + (['--layout', layout] if layout else []),
+                           capture_output=True, text=True)
         rep = open(os.path.join(d, 'r.txt')).read() if os.path.exists(os.path.join(d, 'r.txt')) else p.stderr
         return p.returncode, rep
 
@@ -80,9 +81,20 @@ check(rc == 1 and fails_of(rep, 'BANK6') and 'outside 0x68000-0x6FDFF (first at 
       and not fails_of(rep, 'BANK5'), 'a byte at 0x60000 (bank 6, below bank6_start) fails BANK6, not BANK5: %r' % rep)
 rc, rep = run([0x58000, 0x68000])
 check(rc == 0 and not fails_of(rep, 'BANK6'), 'bank 5 and bank 6 bytes inside their areas pass: %r' % rep)
+rc, rep = run([0x58000, 0x80000])
+check(rc == 1 and fails_of(rep, 'BANKS') and 'above code bank 7 (first at 0x80000)' in rep
+      and not fails_of(rep, 'BANK5'), 'a byte at 0x80000 fails BANKS, not BANK5: %r' % rep)
+# code bank 7 (docs/banking.md "Bank 7"): flash bank 7 in layout l0, flash bank 8 in l1b (measured on the l0 address)
+rc, rep = run([0x78000, 0x7FDFF])
+check(rc == 0 and 'INFO BANK7    0x78000-0x7FDFF, 2 bytes' in rep, 'l0: code bank 7 bytes in flash bank 7 pass: %r' % rep)
 rc, rep = run([0x58000, 0x70000])
-check(rc == 1 and fails_of(rep, 'BANKS') and 'above code bank 6 (first at 0x70000)' in rep
-      and not fails_of(rep, 'BANK5'), 'a byte at 0x70000 fails BANKS, not BANK5: %r' % rep)
+check(rc == 1 and fails_of(rep, 'BANK7') and 'outside 0x78000-0x7FDFF (first at 0x70000)' in rep,
+      'l0: a byte below bank7_start fails BANK7: %r' % rep)
+rc, rep = run([0x88000, 0x8FDFF], layout='l1b')
+check(rc == 0 and 'INFO BANK7    0x78000-0x7FDFF, 2 bytes' in rep, 'l1b: code bank 7 bytes in flash bank 8 pass: %r' % rep)
+rc, rep = run([0x98000], layout='l1b')
+check(rc == 1 and fails_of(rep, 'BANKS') and 'above code bank 7 (first at 0x88000)' in rep,
+      'l1b: a byte in flash bank 9 fails BANKS: %r' % rep)
 rc, rep = run(range(0x58000, 0x5F000))
 check(rc == 0 and 'WARN BANK5' in rep and 'above 85 % of the bank 5 budget 28672' in rep,
       'a full bank 5 (28672 bytes) passes with the 85 %% warning: %r' % rep)

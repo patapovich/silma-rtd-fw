@@ -281,6 +281,44 @@ static void test_held_hdmi_lost(void)
 	       "SHOW makes HDMI shown");
 }
 
+/* a DP description gone for now: a shown one parks black, path and bar stay, HDMI waits its turn */
+static void test_dp_glitch(void)
+{
+	reset();
+	hdmi_timing(1920u);
+	dp_timing(1280u);
+	clear();
+	svc_input_dp(EV_IN_GLITCH);
+	EXPECT(posts == 1u && posted(SVC_DISP, EV_IN_GLITCH) && holds == 0u && inp.dp_bar == 0u &&
+		       inp.shown == SHOWN_DP,
+	       "%s", "shown DP: parked, still its turn");
+	EXPECT(svc_input_glitch_old() == 0u, "%s", "taken while the description is gone: a park");
+	clear();
+	dp_timing(1280u);
+	EXPECT(posted(SVC_DISP, EV_IN_TIMING) && inp.shown == SHOWN_DP, "%s", "back: a new plan");
+	/* the display takes EV_IN_TIMING first (lower number): the glitch behind it is old */
+	svc_input_dp(EV_IN_GLITCH);
+	dp_timing(1280u);
+	EXPECT(svc_input_glitch_old() == 1u, "%s", "description back before the glitch is taken");
+	EXPECT(svc_input_glitch_old() == 0u, "%s", "the next glitch counts again");
+	svc_input_dp(EV_IN_GLITCH);
+	clear();
+	svc_input_dp(EV_IN_LOST);
+	EXPECT(posted(SVC_DISP, EV_IN_TIMING) && inp.shown == SHOWN_HDMI && inp.dp_bar == 1u, "%s",
+	       "gone for good: the HDMI picture, DP barred");
+	EXPECT(svc_input_glitch_old() == 1u, "%s", "the DP glitch does not park the HDMI picture");
+	svc_input_hdmi(EV_IN_GLITCH);
+	EXPECT(svc_input_glitch_old() == 0u, "%s", "the HDMI receiver's own glitch parks it");
+	/* a DP description held under select HDMI that goes: not shown by a later HDMI loss */
+	reset();
+	select_in(SVC_INPUT_HDMI);
+	hdmi_timing(1920u);
+	dp_timing(1280u);
+	clear();
+	svc_input_dp(EV_IN_GLITCH);
+	EXPECT(posts == 0u && inp.dp_has == 0u, "%s", "held DP: nothing posted, not held any more");
+}
+
 /*
  * auto: a DP input refused or lost is barred from the path while HDMI is shown, until an accepted
  * DP description or a plug; with nothing shown it may take the path
@@ -869,6 +907,7 @@ int main(void)
 	test_hdmi_lost_known();
 	test_dp_over_hdmi();
 	test_dp_alone();
+	test_dp_glitch();
 	test_held_hdmi_lost();
 	test_auto_bar();
 	test_select();

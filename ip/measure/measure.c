@@ -12,6 +12,7 @@
 #include "chip_seq.h"
 #include "hal/reg.h"
 #include "ip/measure/measure.h"
+#include "lib/long_div.h"
 #include "lib/seq.h"
 
 /* one-bit fields; MEAS_NONE = no bit of the byte set */
@@ -26,13 +27,15 @@
 #define MEAS_VSYNCS MEASURE_VSYNC_COUNT
 
 /*
- * The four error flags of the off-line measure (
- * spec/seq/rx_measure.tsv) (V sync timeout, half timeout, analog V / H overflow) must all
- * read 0.
+ * The error flags of the off-line measure (
+ * spec/seq/rx_measure.tsv) (V sync timeout, analog V / H overflow) must all read 0. The half
+ * timeout flag is no error: the frame is longer than half the measure timeout (computed: 47.8 ms,
+ * 20.9 Hz) and the counts are valid. Taken as an error it kept a 20 Hz input
+ * in an endless measure, with no picture and no card.
  */
-#define MEAS_ERRORS                                                                        \
-	(MEAS_OFFLINE_ERRORS_VS_TIME_OUT_MASK | MEAS_OFFLINE_ERRORS_MS_TIMEOUT_HALF_MASK | \
-	 MEAS_OFFLINE_ERRORS_V_OVER_FLOW_A_MASK | MEAS_OFFLINE_ERRORS_H_OVER_FLOW_A_MASK)
+#define MEAS_ERRORS                                                                      \
+	(MEAS_OFFLINE_ERRORS_VS_TIME_OUT_MASK | MEAS_OFFLINE_ERRORS_V_OVER_FLOW_A_MASK | \
+	 MEAS_OFFLINE_ERRORS_H_OVER_FLOW_A_MASK)
 
 /* unit conversion of the measure clock to clocks per 0.1 Hz of V rate */
 #define MEAS_DHZ_PER_KHZ 10000UL /* unit 0.1 Hz, 1 kHz = 10000 of it */
@@ -87,6 +90,20 @@ static uint16_t meas_word(uint8_t hi, uint8_t lo)
 	return (uint16_t)(((uint16_t)hi << 8) | lo);
 }
 
+#if SILMA_DP
+void measure_input(uint8_t input) BANKED
+{
+	/* the codes are the field's values */
+	(void)REG_CONST_CHECK((SCALER_FMTCONV_IN_SEL_PATH0_INPUT_HDMI_D1 >>
+			       SCALER_FMTCONV_IN_SEL_PATH0_INPUT_SHIFT) != MEASURE_INPUT_HDMI);
+	(void)REG_CONST_CHECK((SCALER_FMTCONV_IN_SEL_PATH0_INPUT_DP_D0 >>
+			       SCALER_FMTCONV_IN_SEL_PATH0_INPUT_SHIFT) != MEASURE_INPUT_DP);
+	if (input == MEASURE_INPUT_DP)
+		(void)seq_play(seq_meas_front, &meas.seq);
+	reg_fwr_rt(SCALER_FMTCONV_IN_SEL_PATH0_INPUT, input);
+}
+#endif
+
 /**
  * measure_start() - set up the capture input front and stop the off-line measure
  * @source: MEASURE_SRC_HDMI_D1, or'ed with MEASURE_SRC_FAST above CHIP_MEAS_DIV2_100KHZ
@@ -116,10 +133,9 @@ void measure_start(uint8_t source)
  *
  * See spec/seq/rx_measure.tsv. The first call starts the continuous measure, then two input
  * V syncs are counted, then the result bit is awaited (it reads 0 when the result is ready); any of
- * the four error flags gives MEASURE_ERROR. After MEASURE_DONE the next calls count two new V syncs
- * and give the next result of the running measure. The service gives up after MEASURE_WAIT_MS
- * (E_MEAS).
- * Context: main, MEASURE_RESET_MS or more after measure_start().
+ * the error flags (MEAS_ERRORS) gives MEASURE_ERROR. After MEASURE_DONE the next calls count two
+ * new V syncs and give the next result of the running measure. The service gives up after
+ * MEASURE_WAIT_MS (E_MEAS). Context: main, MEASURE_RESET_MS or more after measure_start().
  *
  * Return: MEASURE_DONE, MEASURE_BUSY (call again) or MEASURE_ERROR.
  */
@@ -212,11 +228,13 @@ void measure_read(struct video_timing XDATA *t)
 	t->pixel_khz = 0u;
 	/*
 	 * a negative sync measures its long phase (keys P30.0A-P30.0D:
-	 * H 1863 of 1892 counts, V 1540 of 1545 lines): keep the pulse, H scaled to pixels
+	 * H 1863 of 1892 counts, V 1540 of 1545 lines): keep the pulse, H scaled to pixels by
+	 * the long division (few quotient bits, lib/long_div.h)
 	 */
-	h_phase =
-		(uint16_t)(((uint32_t)video_sync_pulse(h_phase, h_period) * t->h_total) / h_period);
-	t->h_sync = h_phase;
+	LDIV.n = (uint32_t)video_sync_pulse(h_phase, h_period) * t->h_total;
+	LDIV.d = h_period;
+	long_div_far();
+	t->h_sync = (uint16_t)LDIV.q;
 	t->v_sync = video_sync_pulse(v_phase, t->v_total); /* reporting only: not in the window */
 }
 

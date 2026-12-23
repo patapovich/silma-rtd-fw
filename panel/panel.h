@@ -66,9 +66,10 @@ struct panel_profile {
 	/* fixed transmitter level (informative; drive and preemph are its values) */
 	uint8_t swing_level;
 	uint8_t preemph_level;
-	uint8_t drive;   /* P55_0C table drive of the fixed level (efuse-scaled at run time) */
-	uint8_t preemph; /* P55_50..53 bits 4:0 of the fixed level */
-	uint8_t cmu[3];  /* link clock N.F: P38_DF, P38_DE, P38_DD in write order */
+	uint8_t drive;      /* P55_0C table drive of the fixed level (efuse-scaled at run time) */
+	uint8_t preemph;    /* P55_50..53 bits 4:0 of the fixed level */
+	uint8_t cmu[3];     /* link clock N.F: P38_DF, P38_DE, P38_DD in write order */
+	uint8_t ssc_set[4]; /* transmitter SSC period and step: P38_E1, P38_E2, P38_E3, P38_E4 */
 	/* ---- derived display registers */
 	uint8_t dport_a[PANEL_DPORT_A_LEN * PANEL_DPORT_PAIR_SIZE];
 	uint8_t dport_b[PANEL_DPORT_B_LEN * PANEL_DPORT_PAIR_SIZE];

@@ -70,8 +70,9 @@ void in_dp_answer(void);
  * in_dp_path_release() - the shared receive path back to the HDMI receiver
  *
  * The DP input takes the path when a link setting is accepted; this gives it back (the source
- * left or went silent, or the input service shows the HDMI input). A source that trains again, or
- * goes on with its training, takes it again.
+ * left or went silent, the cable is out, or the input service shows the HDMI input). A trained link
+ * ends with it: the next in_dp_lock_step() answers IN_ST_NONE. A source that trains again, or goes
+ * on with its training, takes it again.
  *
  * Context: main, after in_dp_power_up().
  */
@@ -110,6 +111,16 @@ uint8_t in_dp_path_look(void);
  *         a training since the last call, else 0.
  */
 uint8_t in_dp_path_idle(void);
+
+/**
+ * in_dp_awake() - the source keeps the display in normal power (DPCD 0x600)
+ *
+ * A source that puts its display to sleep stops its lanes too: that link is not a lost one.
+ * Context: main.
+ *
+ * Return: true in normal power, false after the source wrote power down.
+ */
+bool in_dp_awake(void);
 
 /**
  * in_dp_lock_step() - one pass of the input: the source's link training and its stream

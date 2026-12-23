@@ -4,8 +4,10 @@
 ; Reset entry (spec/seq/crt0.tsv). Runs before the C code; uses DPTR, A and R0-R7 only, and
 ; the stack for the calls of phase 01 and of the clear routine (two bytes at 0x80).
 ; Silma has no initialised RAM data (gate_image.py: XINIT and GSINIT are empty), so crt0 only
-; clears, and only what is used: IRAM, the status blocks D800-D8BF and the linker XRAM (s_XSEG,
-; l_XSEG from the linker). The M3 state block D900-D9FF is cleared by its services at EV_START
+; clears, and only what is used: IRAM, the status blocks D800-D8BF and the linker XRAM (the paged
+; XDATA page s_PSEG, l_PSEG and s_XSEG, l_XSEG from the linker). It sets MPAGE, the page of
+; MOVX @R0 / @R1 on this core, to the paged XDATA page once; nothing else changes it (coding
+; rule 7). The M3 state block D900-D9FF is cleared by its services at EV_START
 ; (spec/settings/README.md "State block"); D8C0-D8FF and DA00-DFFF hold nothing.
 ;
 ; XDATA map: D700-D7FF no-init records (never cleared; D760-D76C = this snapshot, D750-D752 the
@@ -18,6 +20,8 @@
 	.globl	_clk_xtal_init
 	.globl	s_XSEG
 	.globl	l_XSEG
+	.globl	s_PSEG
+	.globl	l_PSEG
 	.globl	s_ISEG
 	; HOME_BANK: the image's home bank, 0 or 1 in layout L1b (build/<variant>/gen/layout.inc,
 	; made by the Makefile from LAYOUT; spec/update/layout.md)
@@ -173,6 +177,7 @@ __crt0:
 	mov	0xD0,#0x00		; PSW: register bank 0
 	mov	0x86,#0x00		; DPS: data pointer 0
 	mov	0x81,#0x7F		; SP: stack 0x80 up to the IDATA area (s_ISEG, 0xE8)
+	mov	0x92,#(s_PSEG >> 8)	; MPAGE: the paged XDATA page (PDATA), never changed after
 	; phase 01 (crystal clock, cache, fast read) before the clears: they run at crystal / 1 with
 	; the cache on instead of crystal / 2 from flash (spec/seq/boot_order.md, 0x35 sooner after
 	; a reset)
@@ -201,6 +206,11 @@ __crt0:
 	mov	dptr,#0xD800
 	mov	r6,#0xC0
 	mov	r7,#0x00
+	lcall	crt0_zero
+	; paged XDATA s_PSEG .. s_PSEG + l_PSEG - 1 = 0 (the PDATA objects)
+	mov	dptr,#s_PSEG
+	mov	r6,#l_PSEG
+	mov	r7,#(l_PSEG >> 8)
 	lcall	crt0_zero
 	; linker XRAM s_XSEG .. s_XSEG + l_XSEG - 1 = 0; this also sets the bank shadow _k_pbank
 	; (kernel/bankcall.s) = 0 = the bank of the reset entry (BK7; no banked call before

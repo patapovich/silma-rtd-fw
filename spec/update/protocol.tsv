@@ -32,7 +32,7 @@ st_identity	0x0000	-	(protocol.md)	status offset: protocol, board, chip, variant
 st_image	0x0001	-	(protocol.md)	status offset: running image version (4), build id (4)
 st_ids	0x0002	-	(protocol.md)	status offset: running image id (4), newest CONFIRMED id (4)
 st_session	0x0003	-	(protocol.md)	status offset: state, armed slot, last error, free slot, armed length (3), 0xFF
-st_staged	0x0004	-	(protocol.md)	status offset: STAGED id of slot A (4), of slot B (4)
+st_staged	0x0004	-	(protocol.md)	status offset: id of the package slot A holds (4), of slot B (4) (UP.T.HOLD)
 st_sector	0x0100	-	(protocol.md UP.T.VERIFY)	status offset + n: CRC-32 of sector n of the armed slot (4)
 ss_idle	0	-	(protocol.md)	session state: no session
 ss_armed	1	-	(protocol.md)	session state: armed, data writes taken

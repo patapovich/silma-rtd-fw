@@ -3,29 +3,22 @@
 /*
  * DP receiver of the USB-C video input (DP build only): AUX set-up and DPCD memory
  * (spec/seq/dprx_aux_init.tsv), link training answer (spec/seq/dprx_train.tsv, decisions in
- * lib/dp_sink), the stream's attributes into the mode record (spec/seq/dprx_mac_msa.tsv, check in
- * lib/dp_msa). Field meanings of the AUX block and of the stream attribute registers rest on the
- * register database and on the factory boot order (until a bench read confirms them); the
- * lane logic's bit order is the spec rows'.
+ * lib/dp_sink). The stream of a trained link is ip/dp_rx/dp_stream.c. Field meanings of the AUX
+ * block rest on the register database and on the factory boot order (until a bench read
+ * confirms them); the lane logic's bit order is the spec rows'.
  */
 #include "ip/dp_rx/dp_rx.h"
+#include "ip/dp_rx/dp_lane.h"
+#include "ip/dp_rx/dp_stream.h"
+#include "ip/ddc/ddc.h" /* ddc_dp_edid() */
 #include "chip_fields.h"
 #include "dpcd_caps.h"     /* the board's capability stream */
 #include "seq_tables_dp.h" /* the chip's AUX step tables */
+#include "hal/delay.h"
 #include "hal/reg.h"
-#include "lib/dp_msa.h"
 #include "lib/dp_sink.h"
 #include "lib/dpcd.h"
 #include "lib/seq.h"
-
-/*
- * lane masks of lib/dp_sink.h: bit l = logical lane l (that module's order; the lane
- * logic's own bit per lane comes from its spec row)
- */
-#define LANE0_BIT 0x01u
-#define LANE1_BIT 0x02u
-#define LANE2_BIT 0x04u
-#define LANE3_BIT 0x08u
 
 /* the source's writes this driver answers: link setting, training pattern, drive levels */
 #define WR_TRAIN                                                                   \
@@ -64,7 +57,69 @@ static struct {
 	uint8_t taken;  /* a setting took the path (or would, held) since the last release */
 	uint8_t was_dp; /* the path was DP since the last dprx_path_look() */
 	uint8_t wrote;  /* a training write since the last dprx_path_idle() */
+	uint8_t tuned;  /* the lanes are set up for the running pattern and drive, or trained */
+	uint8_t missed; /* passes in a row that saw a trained link without its lane alignment */
 } XDATA dprx;
+
+#define DBG_CR_ONE   0x10u /* one answer of pattern 1 in the count byte */
+#define DBG_CR_SHIFT 4u    /* the clock's lanes in the lane byte, */
+#define DBG_CR_LANES 0xF0u /* its high nibble */
+#if SILMA_DEBUG
+/*
+ * DEBUG DP builds: what the lanes do, read by the debug slave from RAM (spec/dp/README.md "Lane
+ * errors"). Nothing in the receiver reads it back.
+ */
+#define DBG_TRY   3u /* bytes of an entry */
+#define DBG_TRIES 4u /* link settings kept (a laptop tried 3) */
+static struct {
+	uint8_t at; /* place of the running link setting's entry in @tries */
+	/*
+	 * per link setting: rate code << 3 | lane count; answers of pattern 1 (high nibble) and of
+	 * pattern 2 / 3; good lanes of the last answer of each: clock (high nibble), equalizer
+	 */
+	uint8_t tries[DBG_TRIES * DBG_TRY];
+} XDATA dp_dbg;
+
+/* DPCD 0x68028-0x68029 (HDCP capability and status) as found before the table's load */
+static uint8_t XDATA dp_hdcp[2];
+
+/* the next entry of the training record, for the link setting just written */
+static void dbg_new_try(void)
+{
+	uint8_t XDATA *p;
+
+	dp_dbg.at += DBG_TRY;
+	if (dp_dbg.at >= DBG_TRIES * DBG_TRY)
+		dp_dbg.at = 0u;
+	p = &dp_dbg.tries[dp_dbg.at];
+	*p++ = (uint8_t)((uint8_t)(dprx.set[0] << 3u) |
+			 (uint8_t)(dprx.set[SET_LANES] & DPCD_LANE_COUNT_M));
+	*p++ = 0u;
+	*p = 0u;
+}
+
+/* an answer to a write of a pattern: its count and its good lanes, the @keep lanes stay */
+static void dbg_answer(uint8_t count, uint8_t lanes, uint8_t keep)
+{
+	uint8_t XDATA *p = &dp_dbg.tries[dp_dbg.at];
+
+	p++;
+	*p += count;
+	p++;
+	*p = (uint8_t)((uint8_t)(*p & keep) | lanes);
+}
+
+/* not every used lane is good: good = the lanes that are after the test of the other P / N swap */
+#define dbg_swap(good, used)                         \
+	do {                                         \
+		if ((good) != (used))                \
+			(good) = dp_lane_swap_try(); \
+	} while (0)
+#else
+#define dbg_new_try()                  ((void)0)
+#define dbg_answer(count, lanes, keep) ((void)(count), (void)(lanes), (void)(keep))
+#define dbg_swap(good, used)           ((void)(good), (void)(used))
+#endif
 
 /* step player context of the AUX tables */
 static struct seq_ctx XDATA dprx_seq;
@@ -89,6 +144,20 @@ static void dpcd_read(uint16_t a, uint8_t XDATA *buf, uint8_t n)
 	for (i = 0u; i < n; i++)
 		buf[i] = reg_rd(DPRX_DPCD_DATA_REG);
 }
+
+#if SILMA_DEBUG
+#define HDCP_CAPS_HI 0x06u   /* DP1.2 the HDCP capability cell 0x68028: address bits 19:16 */
+#define HDCP_CAPS_LO 0x8028u /* DP1.2 and bits 15:0; the status cell follows */
+/* what the two HDCP cells hold before the table's load */
+static void dbg_hdcp(void)
+{
+	dpcd_port_at(HDCP_CAPS_HI, HI8(HDCP_CAPS_LO), LO8(HDCP_CAPS_LO));
+	dp_hdcp[0] = reg_rd(DPRX_DPCD_DATA_REG);
+	dp_hdcp[1] = reg_rd(DPRX_DPCD_DATA_REG);
+}
+#else
+#define dbg_hdcp() ((void)0)
+#endif
 
 /* write n DPCD bytes to address a of the first 64 KiB */
 static void dpcd_write(uint16_t a, const uint8_t XDATA *buf, uint8_t n)
@@ -126,6 +195,7 @@ static void dpcd_setup(void)
 {
 	uint8_t i;
 
+	dbg_hdcp();
 	dpcd_load();
 	dpcd_read(DPCD_RX_CAP_BASE, dprx.caps, (uint8_t)sizeof(dprx.caps));
 	dp_sink_begin(dprx.caps[DPCD_MAX_LINK_RATE],
@@ -157,6 +227,8 @@ void dprx_aux_init(void) BANKED
 	 * port at every byte; without this bit the address stays, belief OF-DP-15)
 	 */
 	reg_fwr(DPRX_DPCD_CTRL_DPCD_ACCESS_PORT_AUTO_INC, FIELD_ON);
+	/* the EDID the AUX block serves as the I2C device 0x50 */
+	ddc_dp_edid();
 	dpcd_setup();
 }
 
@@ -164,22 +236,6 @@ void dprx_aux_on(void) BANKED
 {
 	/* replies from the DPCD memory, AUX FIFO, write interrupts, the address match */
 	(void)seq_play(seq_dp_aux_on, &dprx_seq);
-}
-
-/* lane mask (lib/dp_sink.h order) of a lane logic byte v from the bit masks of lanes 0-3 */
-static uint8_t lanes_of(uint8_t v, uint8_t m0, uint8_t m1, uint8_t m2, uint8_t m3)
-{
-	uint8_t out = 0u;
-
-	if ((v & m0) != 0u)
-		out |= LANE0_BIT;
-	if ((v & m1) != 0u)
-		out |= LANE1_BIT;
-	if ((v & m2) != 0u)
-		out |= LANE2_BIT;
-	if ((v & m3) != 0u)
-		out |= LANE3_BIT;
-	return out;
 }
 
 /*
@@ -203,67 +259,162 @@ static void link_take(uint8_t lanes)
 	}
 }
 
+/*
+ * times the lane check is repeated after a set-up before the source gets its answer: the
+ * pattern 1 flags every 5 us for 500 us, the pattern CRC (0.4 ms a time) three times
+ */
+#define CR_TRIES   100u
+#define CR_STEP_US 5u
+#define EQ_TRIES   3u
+
+/*
+ * Pattern 1 or pattern 2 / 3 with the drive the source sends now: the lanes set up for it. In
+ * pattern 1 only from swing level 1 up: at level 0 the factory firmware leaves the lanes alone,
+ * reports no clock and asks for level 2. A path held for HDMI: no set-up, no lane done.
+ */
+static void lanes_tune(uint8_t phase)
+{
+	dprx.tuned = 0u;
+	if (dprx.held != 0u)
+		return;
+	if (phase == DP_SINK_EQ) {
+		dp_lane_eq(dp_sink_rate(), dp_sink_lanes(), dprx.set[SET_LANES],
+			   dprx.set[SET_PATTERN]);
+	} else {
+		if ((dprx.set[SET_DRIVE] & DPCD_SWING_M) == 0u)
+			return;
+		dp_lane_cr(dp_sink_rate(), dp_sink_lanes());
+	}
+	dprx.tuned = 1u;
+}
+
 /* take the source's writes of the link setting, pattern and drive levels */
 static void take_writes(uint8_t flags)
 {
+	uint8_t was;
 	uint8_t phase;
 
 	dpcd_read(DPCD_LINK_BW_SET, dprx.set, SET_LEN);
-	if ((flags & DPRX_DPCD_WR_FLAG_WR100_101_INT_MASK) != 0u &&
-	    dp_sink_link(dprx.set[0], dprx.set[SET_LANES]))
-		link_take(dp_sink_lanes());
-	if ((flags & DPRX_DPCD_WR_FLAG_WR102_INT_MASK) != 0u) {
-		phase = dp_sink_pattern(dprx.set[SET_PATTERN]);
-		/* the pattern CRC check runs in the equalisation phase only */
-		if (phase == DP_SINK_EQ)
-			reg_fwr(DPRX_EQ_CRC_CTRL_EQ_CRC_EN, FIELD_ON);
-		else
-			reg_fwr(DPRX_EQ_CRC_CTRL_EQ_CRC_EN, FIELD_OFF);
+	if ((flags & DPRX_DPCD_WR_FLAG_WR100_101_INT_MASK) != 0u) {
+		dprx.tuned = 0u;
+		/* also when the whole training ends within this pass: a new link, a new stream */
+		dprx_stream_drop();
+		dbg_new_try();
+		if (dp_sink_link(dprx.set[0], dprx.set[SET_LANES]))
+			link_take(dp_sink_lanes());
 	}
+	was = dp_sink_phase();
 	if ((flags & DPRX_DPCD_WR_FLAG_WR103_108_INT_MASK) != 0u)
 		dp_sink_drive(&dprx.set[SET_DRIVE]);
-	/*
-	 * a source that goes on training with an accepted setting whose path was given back
-	 * (dprx_path_hdmi() after a silent time) takes it again: its lanes lock only on it
-	 * (OF-DP-12)
-	 */
+	/* new drive levels restart the answer of their pattern: the lanes are set up again */
+	if ((flags & DPRX_DPCD_WR_FLAG_WR102_INT_MASK) != 0u || was == DP_SINK_CR ||
+	    was == DP_SINK_EQ)
+		(void)dp_sink_pattern(dprx.set[SET_PATTERN]);
 	phase = dp_sink_phase();
-	if (dprx.taken == 0u && (phase == DP_SINK_CR || phase == DP_SINK_EQ))
-		link_take(dp_sink_lanes());
+	if (phase == DP_SINK_CR || phase == DP_SINK_EQ) {
+		/*
+		 * a source that goes on training with an accepted setting whose path was given back
+		 * (dprx_path_hdmi() after a silent time) takes it again: its lanes lock only on it
+		 * (OF-DP-12)
+		 */
+		if (dprx.taken == 0u)
+			link_take(dp_sink_lanes());
+		lanes_tune(phase);
+	} else if (phase == DP_SINK_END && was != DP_SINK_END) {
+		dp_lane_end();
+		/* a training the source gave up leaves no lanes to look at */
+		dprx.tuned = dp_sink_trained() ? 1u : 0u;
+		dprx.missed = 0u;
+	}
 }
 
-/* the lane logic now: status bytes of lib/dp_sink, written when they change */
-static void answer(void)
+/* the lanes that see pattern 1; after a set-up (wait) the lanes get some time for it */
+static uint8_t cr_lanes(uint8_t act, bool wait)
+{
+	uint8_t n = wait ? CR_TRIES : 1u;
+	uint8_t v;
+
+	if (dprx.tuned == 0u)
+		return 0u;
+	for (;;) {
+		v = dp_lane_cr_ok();
+		if (v == act || --n == 0u)
+			return v;
+		hal_delay_us(CR_STEP_US);
+	}
+}
+
+/*
+ * the lanes whose pattern 2 / 3 check passes; DEBUG builds try the bad ones with P and N the other
+ * way round (dp_lane_swap_try())
+ */
+static uint8_t eq_lanes(uint8_t act)
+{
+	uint8_t n = EQ_TRIES;
+	uint8_t v;
+
+	if (dprx.tuned == 0u)
+		return 0u;
+	do {
+		v = dp_lane_eq_ok();
+	} while (v != act && --n != 0u);
+	dbg_swap(v, act);
+	return v;
+}
+
+/*
+ * passes in a row without the lane alignment that end a trained link. One bad read ended a
+ * link whose stream went on (emulator; whether the flag drops so on the board is open, OF-DP-16)
+ */
+#define LOST_PASSES 8u
+
+/* the lanes of a trained link: aligned, or not for fewer than LOST_PASSES passes */
+static bool link_stands(void)
+{
+	if (dprx.tuned == 0u || dprx.held != 0u)
+		return false;
+	if (dp_lane_aligned()) {
+		dprx.missed = 0u;
+		return true;
+	}
+	if (!dp_sink_trained())
+		return false;
+	dprx.missed++;
+	return dprx.missed < LOST_PASSES;
+}
+
+/*
+ * The lanes now: status bytes of lib/dp_sink, written when they change. Pattern 2 / 3 is checked
+ * once per write of the source (wrote), as the factory firmware does: its answer holds until the
+ * next write, also when the source has ended the pattern and that write is not taken yet. After
+ * the training the lane alignment stands for every lane.
+ */
+static void answer(bool wrote)
 {
 	uint8_t act = (uint8_t)((1u << dp_sink_lanes()) - 1u);
-	uint8_t cr;
-	uint8_t eq;
-	uint8_t sym;
+	uint8_t cr = act;
+	uint8_t eq = 0u;
 	const uint8_t XDATA *st;
 	uint8_t i;
 	bool diff = false;
 
-	cr = lanes_of(reg_rd(DPRX_CDR_READY_REG), DPRX_CDR_READY_CDR_RDY_LN0_MASK,
-		      DPRX_CDR_READY_CDR_RDY_LN1_MASK, DPRX_CDR_READY_CDR_RDY_LN2_MASK,
-		      DPRX_CDR_READY_CDR_RDY_LN3_MASK);
-	/* in pattern 1 with the pattern seen as well, until the lane reported its recovery */
-	cr = dp_sink_cr(cr,
-			lanes_of(reg_rd(DPRX_TPS_DETECT_REG), DPRX_TPS_DETECT_TP1_DETECT_LN0_MASK,
-				 DPRX_TPS_DETECT_TP1_DETECT_LN1_MASK,
-				 DPRX_TPS_DETECT_TP1_DETECT_LN2_MASK,
-				 DPRX_TPS_DETECT_TP1_DETECT_LN3_MASK));
-	eq = lanes_of(reg_rd(DPRX_EQ_CRC_CTRL_REG), DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN0_MASK,
-		      DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN1_MASK,
-		      DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN2_MASK,
-		      DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN3_MASK);
-	sym = lanes_of(reg_rd(SYS_RXPATH_SEL_REG), SYS_RXPATH_SEL_LANE_VALID_LN0_MASK,
-		       SYS_RXPATH_SEL_LANE_VALID_LN1_MASK, SYS_RXPATH_SEL_LANE_VALID_LN2_MASK,
-		       SYS_RXPATH_SEL_LANE_VALID_LN3_MASK);
-	/*
-	 * aligned: every active lane has its symbol lock (the deskew state of the lane
-	 * logic has no spec row yet; DP1.2 asks for alignment only with every lane locked)
-	 */
-	st = dp_sink_update(cr, eq, sym, act != 0u && (sym & act) == act);
+	i = dp_sink_phase();
+	if (i == DP_SINK_CR) {
+		/* a lane that reported its clock in this pattern 1 phase keeps it */
+		cr = dp_sink_cr(act, cr_lanes(act, wrote));
+		if (wrote)
+			dbg_answer(DBG_CR_ONE, (uint8_t)(cr << DBG_CR_SHIFT), 0u);
+	} else if (i == DP_SINK_EQ) {
+		if (!wrote)
+			return;
+		eq = eq_lanes(act);
+		dbg_answer(1u, eq, DBG_CR_LANES);
+	} else if (i == DP_SINK_END) {
+		if (link_stands())
+			eq = act;
+		cr = eq;
+	}
+	st = dp_sink_update(cr, eq, eq, act != 0u && eq == act);
 	for (i = 0u; i < DPCD_LT_STATUS_LEN; i++) {
 		if (st[i] != dprx.status[i]) {
 			dprx.status[i] = st[i];
@@ -275,189 +426,82 @@ static void answer(void)
 }
 
 /*
- * The stream attributes as read (spec/seq/dprx_mac_msa.tsv): MISC0 and MISC1, then the block from
- * the horizontal total to N in register order. AT(R) = the place of register R's byte.
+ * The source's next write of a running training: it comes 0.1 to 1 ms after the answer of the last
+ * one, sooner than the next main loop pass may, and its status read follows 100 us later. So the
+ * pass waits for it, 1 ms at a time, for at most as many writes as a training takes that reaches
+ * its lock at the first request (link setting, pattern 1, one drive change, pattern 2): the pass
+ * stays under 30 ms, so that a USB PD message meanwhile still gets its answer in time.
  */
-#define AT_MISC0  0u
-#define AT_MISC1  (DPRX_MSA_MISC1_REG - DPRX_MSA_MISC0_REG)
-#define MISC_LEN  (AT_MISC1 + 1u)
-#define BLOCK_LEN (DPRX_MSA_NVID_LO_REG - DPRX_MSA_HTOTAL_HI_REG + 1u)
-#define RAW_LEN   (MISC_LEN + BLOCK_LEN)
-#define AT(R)     (MISC_LEN + (R##_REG - DPRX_MSA_HTOTAL_HI_REG))
-/* a word of the block: register HI holds bits 15:8, LO bits 7:0 (see msa_decode()) */
-#define WORD(b, HI, LO) U16((b)[AT(HI)], (b)[AT(LO)])
-/* M and N are 24-bit values: the top byte sits above a 16-bit word */
-#define MN_TOP_SHIFT 16u
+#define NEXT_WRITES 4u   /* see above */
+#define NEXT_TRIES  200u /* see above */
+#define NEXT_US     5u   /* see above */
 
-static struct dprx_mode XDATA mode;
-static uint8_t XDATA msa_raw[RAW_LEN];
-static uint8_t XDATA msa_again[RAW_LEN];
-static uint8_t XDATA msa_last[RAW_LEN]; /* the bytes of the last record taken */
-
-/* 1 when msa_raw differs from the last record's bytes (which then become msa_raw), else 0 */
-static uint8_t raw_new(void)
+/* take the raised write flags; returns whether a training write was among them */
+static bool writes_taken(void)
 {
-	uint8_t i;
-	uint8_t diff = 0u;
+	uint8_t flags = reg_rd(DPRX_DPCD_WR_FLAG_REG);
 
-	for (i = 0u; i < RAW_LEN; i++) {
-		if (msa_last[i] != msa_raw[i]) {
-			msa_last[i] = msa_raw[i];
-			diff = 1u;
-		}
+	if (flags == 0u)
+		return false;
+	/*
+	 * every raised flag is cleared, also of the writes nothing answers yet (power state, test
+	 * and sink-specific ranges), so an enabled flag never holds the AUX block's interrupt;
+	 * write 1 clears (the clear method is open, OF-DP-3)
+	 */
+	reg_wr(DPRX_DPCD_WR_FLAG_REG, flags);
+	if ((flags & WR_TRAIN) == 0u)
+		return false;
+	dprx.wrote = 1u;
+	/*
+	 * the replies are off (the source gets DEFER and asks again) until the status bytes of this
+	 * write stand, so it never reads the old ones; also a refused setting clears them
+	 */
+	reg_fwr(DPRX_AUX_MODE_DP_AUX_AUTO_EN, FIELD_OFF);
+	take_writes((uint8_t)(flags & WR_TRAIN));
+	answer(true);
+	reg_fwr(DPRX_AUX_MODE_DP_AUX_AUTO_EN, FIELD_ON);
+	return true;
+}
+
+/* wait for the source's next write; returns whether one came */
+static bool next_write(void)
+{
+	uint8_t n;
+
+	for (n = NEXT_TRIES; n != 0u; n--) {
+		if (reg_rd(DPRX_DPCD_WR_FLAG_REG) != 0u)
+			return true;
+		hal_delay_us(NEXT_US);
 	}
-	return diff;
+	return false;
 }
 
-/* MISC and the attribute block into buf */
-static void msa_read(uint8_t XDATA *buf)
+/* a static helper: a BANKED function must not end with a BANKED call (docs/banking.md) */
+static void stream_pass(void)
 {
-	uint8_t i;
-
-	for (i = 0u; i < MISC_LEN; i++)
-		buf[i] = reg_rd(DPRX_MSA_MISC0_REG + i);
-	for (i = 0u; i < BLOCK_LEN; i++)
-		buf[MISC_LEN + i] = reg_rd(DPRX_MSA_HTOTAL_HI_REG + i);
-}
-
-/* a 24-bit value from its three bytes, top byte first */
-static uint32_t u24(uint8_t top, uint8_t mid, uint8_t low)
-{
-	return ((uint32_t)top << MN_TOP_SHIFT) | U16(mid, low);
-}
-
-/*
- * The read bytes into the record's attributes. Byte order of the words: lower address = high byte
- * (spec rows PB6.08-PB6.1F, OF-DP-9; the emulator's model makes the same assumption, so
- * only a bench read with a DP source proves it)
- */
-static void msa_decode(const uint8_t XDATA *b)
-{
-	struct dp_msa XDATA *m = &mode.msa;
-	uint8_t hs = b[AT(DPRX_MSA_HSYNC_HI)];
-	uint8_t vs = b[AT(DPRX_MSA_VSYNC_HI)];
-
-	m->misc0 = b[AT_MISC0];
-	m->misc1 = b[AT_MISC1];
-	m->h_total = WORD(b, DPRX_MSA_HTOTAL_HI, DPRX_MSA_HTOTAL_LO);
-	m->h_start = WORD(b, DPRX_MSA_HSTART_HI, DPRX_MSA_HSTART_LO);
-	m->h_active = WORD(b, DPRX_MSA_HWIDTH_HI, DPRX_MSA_HWIDTH_LO);
-	m->h_sync = U16(REG_VGET(DPRX_MSA_HSYNC_HI_HSW, hs), b[AT(DPRX_MSA_HSYNC_LO)]);
-	/* the even-field total (the same as the odd one for a progressive stream) */
-	m->v_total = WORD(b, DPRX_MSA_VTOTAL_EVEN_HI, DPRX_MSA_VTOTAL_EVEN_LO);
-	mode.v_total_odd = WORD(b, DPRX_MSA_VTOTAL_ODD_HI, DPRX_MSA_VTOTAL_ODD_LO);
-	m->v_start = WORD(b, DPRX_MSA_VSTART_HI, DPRX_MSA_VSTART_LO);
-	m->v_active = WORD(b, DPRX_MSA_VHEIGHT_HI, DPRX_MSA_VHEIGHT_LO);
-	m->v_sync = U16(REG_VGET(DPRX_MSA_VSYNC_HI_VSW, vs), b[AT(DPRX_MSA_VSYNC_LO)]);
-	m->mvid = u24(b[AT(DPRX_MSA_MVID_HI)], b[AT(DPRX_MSA_MVID_MID)], b[AT(DPRX_MSA_MVID_LO)]);
-	m->nvid = u24(b[AT(DPRX_MSA_NVID_HI)], b[AT(DPRX_MSA_NVID_MID)], b[AT(DPRX_MSA_NVID_LO)]);
-	/* a polarity bit of 1 = the sync pulse is active low */
-	m->polarity = 0u;
-	if (REG_VTEST(DPRX_MSA_HSYNC_HI_HSP, hs) == 0u)
-		m->polarity |= VIDEO_HSYNC_POSITIVE;
-	if (REG_VTEST(DPRX_MSA_VSYNC_HI_VSP, vs) == 0u)
-		m->polarity |= VIDEO_VSYNC_POSITIVE;
-}
-
-/* no trained link (state NONE) or no stream on it (NO_VIDEO): nothing held */
-static void mode_drop(uint8_t state)
-{
-	if (mode.state != state)
-		mode.gen++;
-	mode.state = state;
-	mode.why = DP_MSA_OK;
-	mode.err = E_VIDEO;
-}
-
-/*
- * The stream side, after the training answer of the pass (spec/seq/dprx_mac_msa.tsv): a stream's
- * attributes are taken from two equal reads and checked by lib/dp_msa. An accepted record is held
- * while the link, its rate and lane count and the stream stay; a refused one is read again on
- * every pass (the block may not hold the source's values yet when the stream starts: whether a
- * latch event gates them is open, OF-DP-9). Two reads that differ (the source changed them in
- * between) leave the record without video for this pass.
- */
-static void stream_poll(void)
-{
-	uint8_t vbid;
-	uint8_t why;
-	uint8_t i;
-
-	if (!dp_sink_trained()) {
-		mode_drop(DPRX_MODE_NONE);
-		return;
-	}
-	vbid = reg_rd(DPRX_VBID_REG);
-	if (REG_VTEST(DPRX_VBID_NO_VIDEO, vbid) != 0u) {
-		mode_drop(DPRX_MODE_NO_VIDEO);
-		return;
-	}
-	if (mode.state == DPRX_MODE_OK && mode.link_bw == dp_sink_rate() &&
-	    mode.lanes == dp_sink_lanes())
-		return;
-	msa_read(msa_raw);
-	msa_read(msa_again);
-	for (i = 0u; i < RAW_LEN; i++) {
-		if (msa_raw[i] != msa_again[i]) {
-			mode_drop(DPRX_MODE_NO_VIDEO);
-			return;
-		}
-	}
-	/* a refused record counts as new unless state, reason, link and bytes are all as before */
-	i = raw_new();
-	if (mode.state != DPRX_MODE_BAD || mode.link_bw != dp_sink_rate() ||
-	    mode.lanes != dp_sink_lanes())
-		i = 1u;
-	msa_decode(msa_raw);
-	mode.vbid = vbid;
-	mode.link_bw = dp_sink_rate();
-	mode.lanes = dp_sink_lanes();
-	why = dp_msa_check(&mode.msa, mode.link_bw, mode.lanes, &mode.t);
-	if (why == DP_MSA_OK) {
-		mode.state = DPRX_MODE_OK;
-		mode.err = E_OK;
-		mode.gen++;
-	} else {
-		if (i != 0u || mode.why != why)
-			mode.gen++;
-		mode.state = DPRX_MODE_BAD;
-		mode.err = E_MEAS;
-	}
-	mode.why = why;
-}
-
-const struct dprx_mode XDATA *dprx_mode(void) BANKED
-{
-	return &mode;
+	dprx_stream_poll();
 }
 
 void dprx_poll(void) BANKED
 {
-	uint8_t flags = reg_rd(DPRX_DPCD_WR_FLAG_REG);
+	uint8_t n;
+	bool took = false;
 
-	if (flags != 0u) {
-		/*
-		 * every raised flag is cleared, also of the writes nothing answers yet (power
-		 * state, test and sink-specific ranges), so an enabled flag never holds the AUX
-		 * block's interrupt; write 1 clears (the clear method is open, OF-DP-3)
-		 */
-		reg_wr(DPRX_DPCD_WR_FLAG_REG, flags);
-		if ((flags & WR_TRAIN) != 0u) {
-			dprx.wrote = 1u;
-			take_writes((uint8_t)(flags & WR_TRAIN));
-		}
+	for (n = NEXT_WRITES; n != 0u && writes_taken(); n--) {
+		took = true;
+		if (dp_sink_lanes() == 0u || dp_sink_phase() == DP_SINK_END || dprx.held != 0u ||
+		    !next_write())
+			break;
 	}
-	/*
-	 * after a taken write too: a new link setting or a refused one clears the answer, and the
-	 * cleared status bytes must reach the DPCD memory (the source reads them next)
-	 */
-	if ((flags & WR_TRAIN) != 0u || dp_sink_phase() != DP_SINK_IDLE)
-		answer();
-	stream_poll();
+	if (!took && dp_sink_phase() != DP_SINK_IDLE)
+		answer(false);
+	stream_pass();
 }
 
 void dprx_path_hdmi(void) BANKED
 {
+	/* its lanes count as lost, whatever their sticky alignment flag says */
+	dprx.tuned = 0u;
 	dprx.taken = 0u;
 	reg_fwr(SYS_RXPATH_SEL_HDMI, PATH_HDMI);
 }

@@ -1,6 +1,7 @@
 # Silma EDID for the HDMI input (M0)
 
-The 256 bytes are in `edid_m0.hex`. M0 copies them to DDC RAM 1 (XDATA E180-E27F); the hardware serves them at
+The 256 bytes are in `edid_m0.hex`, made by `make edid` from the board's EDID table and the panel's profile and
+limits (`design:edid-caps`). M0 copies them to DDC RAM 1 (XDATA E180-E27F); the hardware serves them at
 0x50 on the HDMI DDC. Both checksums are valid (base block byte 0x7F = 0x95, extension byte 0xFF = 0xF7;
 SHA-256 of the 256 bytes `18eb82fbfe4fc8e60361f5b06920b70842c1108eca58f14df8b02eacd147d6a4`).
 2026-12-14: the six interlaced VICs (5, 20, 6, 7, 21, 22) left the video data block: the image's mode policy
@@ -19,14 +20,14 @@ EDID.
 | offset | bytes | field | value |
 |---|---|---|---|
 | 00-07 | 00 FF FF FF FF FF FF 00 | header | fixed |
-| 08-09 | 4D A6 | manufacturer | "SMF" (Silma firmware); not in the PNP ID list of 2026-12-05; to be replaced by a registered ID before any release |
+| 08-09 | 4D A6 | manufacturer | "SMF" (Silma firmware); not in the PNP ID list of 2026-12-05; to be settled before any release (`design:edid-caps`) |
 | 0A-0B | 56 25 | product code | 0x2556 |
 | 0C-0F | 00 00 00 00 | serial | none |
 | 10 | 00 | week | not given |
 | 11 | 24 | year | 1990 + 36 = 2026 |
 | 12-13 | 01 03 | EDID version | 1.3 |
 | 14 | 80 | input | digital |
-| 15-16 | 14 0F | screen size | 20 x 15 cm (active area 196.6 x 147.5 mm, rounded) |
+| 15-16 | 14 0F | screen size | 20 x 15 cm (active area 196.608 x 147.456 mm, rounded) |
 | 17 | 78 | gamma | 2.2 |
 | 18 | 0E | features | no DPMS claims; RGB colour; sRGB default colour space; preferred timing in DTD 1; continuous frequency (GTF) bit clear |
 | 19-22 | EE 91 A3 54 4C 99 26 0F 50 54 | chromaticity | sRGB primaries and D65 white (R 0.640/0.330, G 0.300/0.600, B 0.150/0.060, W 0.3127/0.3290) |
@@ -73,4 +74,8 @@ detailed timings pick 1920x1080 or the native timing before 720p. It goes in, in
 - every VIC (a row of `spec/video/cta_vics.tsv`, also at 1000/1001 rate where CTA-861 has it) and every DTD gets a
   plan from the image's mode policy with the panel geometry, for each aspect setting (tests/host/test_edid_caps.c,
   `design:edid-caps`);
+- every established and standard timing has its DMT row (`spec/video/dmt_timings.tsv`) or a detailed timing, a plan
+  from the mode policy, and lies inside the range limits (tests/host/test_edid_caps.c);
+- `edid_m0.hex` equals a fresh derivation from the board and panel tables, and this file states its SHA-256
+  (tools/gen_edid.py --check);
 - the bytes in the image equal `edid_m0.hex` (E0.4 reads them back at 0x50 in the emulator, B0.2 on the bench).

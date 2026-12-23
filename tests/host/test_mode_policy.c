@@ -8,6 +8,8 @@
 #include <stdio.h>
 #include <string.h>
 #include "lib/mode_policy.h"
+#include "lib/long_div.h"
+#include "lib/work_arena.h"
 #include "board_panel.h" /* the panel limits the core was built with (design:panel-limits) */
 #include "tests/host/policy_vector.h"
 
@@ -17,6 +19,8 @@
 #include "tests/host/policy_vectors.h"
 
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
+/* steps of one decision the test allows (the vectors need at most 37, 2026-12-20) */
+#define STEPS_MAX 64u
 
 /* unit of the refusal facts each reason gives (design:refusal-facts); 0xFF = px or lines */
 #define UNIT_AXIS 0xFFu
@@ -421,13 +425,65 @@ static int check_aspect_rules(void)
 	return fails;
 }
 
+/*
+ * the decision in steps (design:mode-policy cost) is the decision of one call, step by step; a
+ * step after its end, after another decision or after a write into its values refuses
+ */
+static int check_steps(const struct policy_vector *v)
+{
+	struct policy_in in;
+	struct policy_panel panel = { PV_PANEL_W, PV_PANEL_H, PV_PANEL_DV_START };
+	struct mode_decision d1, d2;
+	uint8_t r1, r2;
+	unsigned int steps = 0u;
+
+	memset(&in, 0, sizeof(in));
+	memset(&d1, 0, sizeof(d1));
+	memset(&d2, 0, sizeof(d2));
+	in.pixel_khz = v->pixel_khz;
+	in.h_total = v->h_total;
+	in.v_total = v->v_total;
+	in.h_active = v->h_active;
+	in.v_active = v->v_active;
+	in.pixel_rep = v->pixel_rep;
+	in.pic_aspect = v->pic_aspect;
+	r1 = mode_policy_decide(&in, v->aspect, &panel, &d1);
+	mode_policy_start(&in, v->aspect, &panel);
+	do
+		r2 = mode_policy_step(&d2);
+	while (r2 == POLICY_MORE && ++steps < STEPS_MAX);
+	if (r1 != r2 || memcmp(&d1, &d2, sizeof(d1))) {
+		printf("FAIL %s aspect %u: steps give %u, one call %u (or another decision)\n",
+		       v->id, v->aspect, r2, r1);
+		return 1;
+	}
+	if (mode_policy_step(&d2) != E_ORDER) {
+		printf("FAIL %s: a step after the end\n", v->id);
+		return 1;
+	}
+	mode_policy_start(&in, v->aspect, &panel);
+	(void)mode_policy_decide(&in, v->aspect, &panel, &d2);
+	if (mode_policy_step(&d2) != E_ORDER) {
+		printf("FAIL %s: a step after another decision\n", v->id);
+		return 1;
+	}
+	mode_policy_start(&in, v->aspect, &panel);
+	/* a byte of the decision's values (the long division operands before them are scratch) */
+	work_arena.bytes[sizeof(struct long_div) + steps % 64u] ^= 1u;
+	if (mode_policy_step(&d2) != E_ORDER) {
+		printf("FAIL %s: a step after a foreign write\n", v->id);
+		return 1;
+	}
+	return 0;
+}
+
 int main(void)
 {
 	size_t i, n = ARRAY_SIZE(policy_vectors);
 	int fails = check_degenerate() + check_values() + check_bob() + check_aspect_rules();
 
 	for (i = 0; i < n; i++)
-		fails += check_one(&policy_vectors[i]);
+		fails += check_one(&policy_vectors[i]) + check_steps(&policy_vectors[i]);
 	printf("test_mode_policy: %zu vectors, %d failed\n", n, fails);
 	return fails ? 1 : 0;
 }

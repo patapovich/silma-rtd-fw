@@ -35,14 +35,14 @@
  */
 #define HR_LQ_GRADE 0xDAu
 /*
- * 8-bit: level-1 re-adaptations since boot (zero in beta-2: level 1 is gamma)
+ * 8-bit: level-1 re-adaptations started since boot (MARGINAL class or LAB C5 39)
  * (spec/video/hr_lq.tsv readapt_l1)
  */
 #define HR_LQ_READAPT_L1 0xDBu
 /* 8-bit: level-2 re-sets since boot (spec/video/hr_lq.tsv readapt_l2) */
 #define HR_LQ_READAPT_L2 0xDCu
 /*
- * 16-bit, saturating: seconds since the last re-adaptation (spec/video/hr_lq.tsv
+ * 16-bit, saturating: seconds since the last level-2 re-set (spec/video/hr_lq.tsv
  * readapt_age)
  */
 #define HR_LQ_READAPT_AGE 0xDDu

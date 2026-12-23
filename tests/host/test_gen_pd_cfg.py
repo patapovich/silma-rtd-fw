@@ -36,6 +36,9 @@ def fields_of(c_text):
 
 
 bits = pin_bits()
+revs = {'PD_REV_' + m.group(1): int(m.group(2))
+        for m in re.finditer(r'#define PD_REV_(\d+)\s+(\d+)u', open(os.path.join(ROOT, 'lib/pd.h')).read())}
+check(revs == {'PD_REV_20': 1, 'PD_REV_30': 2}, 'the header codes of the revisions: %s' % revs)
 check(set(bits) == set(gen_pd_cfg.PINS), 'lib/pd.h names the pins %s (%s)' % (gen_pd_cfg.PINS, sorted(bits)))
 
 
@@ -43,6 +46,8 @@ def number(expr):
     expr = expr.strip()
     if expr.startswith('PD_PIN_'):
         return sum(bits[p.strip()[len('PD_PIN_'):]] for p in expr.split('|'))
+    if expr in revs:
+        return revs[expr]
     return int(expr.rstrip('u'), 0)
 
 
@@ -54,12 +59,14 @@ struct = re.search(r'struct pd_cfg \{(.*?)\};', h, re.S).group(1)
 check(re.findall(r'\b(\w+);', struct) == list(gen_pd_cfg.FIELDS), 'FIELDS = the members of struct pd_cfg')
 for (f, expr), r in zip(committed, spec_rows):
     v = r['value'].strip()
-    want = sum(bits[p] for p in v.split()) if f == 'pins' else int(v, 0)
+    want = sum(bits[p] for p in v.split()) if f == 'pins' else \
+        revs['PD_REV_' + v.replace('.', '')] if f == 'rev' else int(v, 0)
     check(number(expr) == want, '%s: committed %s = spec %s' % (f, expr, v))
 pins = number(dict(committed)['pins'])
 check(pins & bits['C'] and not pins & bits['D'], 'four lanes offered (C), no USB 3 pin assignment (D): the board')
 
-GOOD = {'snk_ma': '500', 'vid': '0x0000', 'pid': '0x0000', 'bcd': '0x0000', 'pins': 'C E'}
+GOOD = {'snk_ma': '500', 'vid': '0x0000', 'pid': '0x0000', 'bcd': '0x0000', 'hpd_ms': '135', 'ama': '0x09',
+        'rev': '2.0', 'pins': 'C E'}
 # (field, value, what, word of the expected refusal); the first case changes nothing and must be taken
 for field, val, what, word in ((None, None, 'the good rows', None),
                                ('snk_ma', '505', 'a current off the 10 mA step', 'snk_ma'),
@@ -67,6 +74,9 @@ for field, val, what, word in ((None, None, 'the good rows', None),
                                ('pins', 'A C', 'a deprecated pin letter', 'pins'),
                                ('pins', 'C C', 'a repeated pin letter', 'pins'),
                                ('vid', '0x12', 'a short vendor id', 'vid'),
+                               ('hpd_ms', '1001', 'a hold time above a second', 'hpd_ms'),
+                               ('ama', '0x009', 'a long adapter object', 'ama'),
+                               ('rev', '3.1', 'a revision without a code', 'rev'),
                                ('pins', 'MISSING', 'a missing field', 'fields'),
                                ('pid', 'SHORT', 'a short row', 'columns')):
     p = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'test_gen_pd_cfg_%d.tsv' % os.getpid())

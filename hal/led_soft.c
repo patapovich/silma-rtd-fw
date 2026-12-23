@@ -2,8 +2,11 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Software PWM of the green LED (spec/led.md "Green LED", design:led-soft-pwm): the bytes the
- * Timer2 handler counts and the only main context writer of them. Each change runs with Timer2
- * masked (design:interrupts: a register the handler and main both write).
+ * Timer2 handler counts and the only main context writer of them. Each change runs with all
+ * interrupts masked for a few instructions (design:interrupts: a register the handler and main
+ * both write), never with Timer2 alone masked: the main loop never clears ET2 (spec/watchdog.md
+ * "main loop and Timer2", gate maskwin NEVER-CLEAR), so a watchdog INT2 that finds ET2 = 0 stays
+ * the mark of a hang.
  */
 #include "chip_sfr.h"
 #include "chip_fields.h"
@@ -19,19 +22,19 @@ volatile uint8_t XDATA k_led_p;
 volatile uint8_t XDATA k_led_n;
 volatile uint8_t XDATA k_led_s;
 
-/* ET2 before led_soft_erase_begin(), set back by led_soft_erase_end() */
-static uint8_t XDATA led_soft_et2;
+/* the period held by led_soft_erase_begin(), set back by led_soft_erase_end() */
+static uint8_t XDATA led_soft_held;
+/* EA before a masked section (an XDATA byte: a bit local would take the full bit space) */
+static uint8_t XDATA led_soft_ea;
 
 uint8_t led_soft_set(uint8_t n, uint8_t p)
 {
-	uint8_t et2;
-
 	if (p > LED_SOFT_P_MAX)
 		return E_ARG;
 	if (p != 0u && (p < LED_SOFT_P_MIN || n == 0u || n >= p))
 		return E_ARG;
-	et2 = ET2;
-	ET2 = 0;
+	led_soft_ea = EA;
+	EA = 0;
 	/* the slots stop (or start from slot 1: the pin write below is slot 0's) */
 	k_led_p = p;
 	k_led_n = n;
@@ -40,19 +43,26 @@ uint8_t led_soft_set(uint8_t n, uint8_t p)
 		reg_wr(SYS_PIN_LED2_REG, SYS_PIN_LED2_PORT57_PIN_REG_HIGH);
 	else
 		reg_wr(SYS_PIN_LED2_REG, SYS_PIN_LED2_PORT57_PIN_REG_LOW);
-	ET2 = et2;
+	EA = led_soft_ea;
 	return E_OK;
 }
 
 void led_soft_erase_begin(void)
 {
-	led_soft_et2 = ET2;
-	ET2 = 0;
-	if (k_led_p != 0u)
+	led_soft_ea = EA;
+	EA = 0;
+	led_soft_held = k_led_p;
+	if (k_led_p != 0u) {
+		k_led_p = 0u; /* the slots hold: a pin the handler leaves alone */
 		reg_wr(SYS_PIN_LED2_REG, SYS_PIN_LED2_PORT57_PIN_REG_HIGH);
+	}
+	EA = led_soft_ea;
 }
 
 void led_soft_erase_end(void)
 {
-	ET2 = led_soft_et2;
+	led_soft_ea = EA;
+	EA = 0;
+	k_led_p = led_soft_held; /* the slots go on from their count */
+	EA = led_soft_ea;
 }

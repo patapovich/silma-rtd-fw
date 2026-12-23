@@ -35,8 +35,8 @@ launch() {   # cmd...: run in the case's tree in the background, at most JOBS at
   while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; flush; done
   ( cd "$C/t" && "$@" > "$C/out.txt" 2>&1; echo $? > "$C/rc.tmp"; mv "$C/rc.tmp" "$C/rc" ) &
 }
-edit() {    # file mode(insert|replace) anchor text
-  python3 - "$C/t/$1" "$2" "$3" "$4" <<'PY'
+edit() {    # file mode(insert|replace) anchor text; an anchor not in the file fails the case's checks (edit_failed)
+  python3 - "$C/t/$1" "$2" "$3" "$4" <<'PY' || printf '%s: %s\n' "$1" "$3" | head -1 >> "$C/edit_failed"
 import sys
 p, mode, anchor, ins = sys.argv[1:5]
 s = open(p).read()
@@ -122,7 +122,12 @@ flush() {   # print the results of the finished cases, in order; a case's direct
     IFS=$US read -r -a f <<< "${CHECKS[$NEXT]}"
     [ -e "${f[1]}/rc" ] || return 0
     if [ "${f[1]}" != "$LASTC" ]; then [ -z "$LASTC" ] || finish_case "$LASTC"; LASTC=${f[1]}; fi
-    "check_${f[0]}" "${f[@]:1}"
+    if [ -s "${f[1]}/edit_failed" ]; then   # the fault never went in: the case proves nothing (anchor moved)
+      echo "  FAIL  ${f[2]}: the case's edit did not apply, anchor not found in $(head -1 "${f[1]}/edit_failed")"
+      fail=$((fail + 1))
+    else
+      "check_${f[0]}" "${f[@]:1}"
+    fi
     NEXT=$((NEXT + 1))
   done
 }
@@ -157,6 +162,14 @@ caser "XDATA copy: DPS written after its EA window (NW-DPSWIN)" neverwrite kerne
 ${T}inc${T}_DPS
 ${T}dec${T}_DPS"
 case_ "MOVX @R0 outside the core test page routine (RI)" neverwrite hal/gpio.c "${T}P3_7 = 0;" "${T}*(volatile __pdata uint8_t *)0x80u = 0u;"
+expect_lines "  the constant page offset named" "build/pcb800869/gates/neverwrite.txt" "RI .*hal_gpio.*a constant page offset"
+case_ "MOVX @R0 in hand-written assembly (RI)" neverwrite kernel/crt0.s "${T}mov${T}0x92,#(s_PSEG >> 8)${T}; MPAGE: the paged XDATA page (PDATA), never changed after" "${T}movx${T}a,@r0"
+expect_lines "  the hand-written module named" "build/pcb800869/gates/neverwrite.txt" "RI .*kernel_crt0.*hand-written assembly"
+case_ "MPAGE written outside crt0 (NW-MPAGE)" neverwrite hal/gpio.c "${T}P3_7 = 0;" "${T}__asm__(\"mov${T}0x92,#0x00\");"
+expect_lines "  the MPAGE writer named" "build/pcb800869/gates/neverwrite.txt" "NW-MPAGE .*hal_gpio"
+caser "crt0 without the MPAGE set (NW-MPAGE)" neverwrite kernel/crt0.s "${T}mov${T}0x92,#(s_PSEG >> 8)${T}; MPAGE: the paged XDATA page (PDATA), never changed after
+" ""
+expect_lines "  the missing MPAGE set named" "build/pcb800869/gates/neverwrite.txt" "NW-MPAGE .*crt0 must set MPAGE = 0xE8"
 case_ "flash engine written"    neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_H, WDT_THR_H_THR_H_MAX | WDT_THR_H_MASK_H_NONE);" "${T}reg_wr(0xFF6Fu, 0x80u);"
 case_ "soft reset outside reset paths" neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_wr(0xFFEEu, 0x46u);"
 case_ "register not in the spec" speccov kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_wr(0xFF5Au, 0x01u);"
@@ -181,9 +194,11 @@ seqrow() {   # name gate report pattern python-dict-items: one extra row in the 
   expect_lines "  the row named" "build/pcb800869/gates/$3" "$4"
 }
 seqrow "table row: never-write register"   neverwrite neverwrite.txt "NW-REFUSE +table .* 0x1040" "op='W', addr=0x1040, mask=255, value=0"
-seqrow "table row: function-scoped rule"   neverwrite neverwrite.txt "NW-FUNCS +table .* 0xFE24" "op='W', addr=0xFE24, mask=255, value=0"
+seqrow "table row: function-scoped rule"   neverwrite neverwrite.txt "NW-FUNCS +table .* 0x01E0" "op='W', addr=0x01E0, mask=255, value=0"
+seqrow "table row: value rule (amplifier mute)" neverwrite neverwrite.txt "NW-VALUE +table .* 0x00 written to 0xFE24" "op='W', addr=0xFE24, mask=255, value=0"
 seqrow "table row: read-modify-write rule" neverwrite neverwrite.txt "NW-RMW +table .* 0x8006" "op='W', addr=0x8006, mask=255, value=0"
-seqrow "table row: write-order rule"       neverwrite neverwrite.txt "NW-ORDER +table .* 0xFE21" "op='W', addr=0xFE21, mask=255, value=0"
+seqrow "table row: read-modify-write of other bits" neverwrite neverwrite.txt "NW-RMW +table .* 0x1045" "op='RMW', addr=0x1045, mask=7, value=0"
+seqrow "table row: write-order rule"      neverwrite neverwrite.txt "NW-ORDER +table .* 0xFE21" "op='W', addr=0xFE21, mask=255, value=0"
 seqrow "table row: flash controller FF6x"  neverwrite neverwrite.txt "NW-REFUSE +table .* 0xFF6F" "op='W', addr=0xFF6F, mask=255, value=0"
 seqrow "table row: unknown address"        speccov    speccov.txt    "SEQ.*0x6F55"                  "op='W', addr=0x6F55, mask=255, value=0"
 seqrow "table row: RO register"            access     access.txt     "ACC-RO +0x9DA2 .*table"       "op='W', addr=0x9DA2, mask=255, value=0"
@@ -193,17 +208,17 @@ seqrow "table step with max_gap_us"        neverwrite neverwrite.txt "SEQ-TIMING
 caser "seq_tables.json missing" neverwrite Makefile '--check --json $@' '--check --json $@ && rm -f $@'
 expect_lines "  the file named" "build/pcb800869/gates/neverwrite.txt" "SEQ-MISSING"
 FLD="#include \"chip/rl6492/fields.h\""
-copy_tree; edit kernel/sched.c insert "static uint8_t XDATA mode;" "$FLD
+copy_tree; edit kernel/sched.c insert "static uint8_t PDATA mode;" "$FLD
 void silma_selftest_ro(void) { reg_fwr(P9D_A2_FSM, 1u); }"
 expect_stop "RO field written through reg_fwr" "P9D_A2_FSM_WR_OK" gates
-copy_tree; edit kernel/sched.c insert "static uint8_t XDATA mode;" "$FLD
+copy_tree; edit kernel/sched.c insert "static uint8_t PDATA mode;" "$FLD
 void silma_selftest_w1c(void) { reg_fwr(P9D_B1_DONE, 1u); }"
 expect_stop "W1C field through the generic write" "P9D_B1_DONE_WR_OK" gates
-copy_tree; edit kernel/sched.c insert "static uint8_t XDATA mode;" "$FLD
+copy_tree; edit kernel/sched.c insert "static uint8_t PDATA mode;" "$FLD
 void silma_selftest_range(void) { reg_fwr(P9D_F5_INT_EN, 2u); }"
 expect_stop "constant outside its field" "incomplete type" gates
 case_ "main reaches handler code" threads kernel/init.c "${T}k_post(SVC_STATUS, EV_START);" "${T}if (k_cur_ev == 0xEEu) { extern void int2_crash(void); int2_crash(); }"
-case_ "initialised RAM data"    image kernel/sched.c "static uint8_t XDATA mode;" "uint8_t XDATA silma_selftest_init = 5u;"
+case_ "initialised RAM data"    image kernel/sched.c "static uint8_t PDATA mode;" "uint8_t XDATA silma_selftest_init = 5u;"
 # per-variant milestone budget and the TEMPORARY waiver rows of budget.toml: the release image
 # against a lowered release budget fails; a waiver row for it passes under its cap (WARN) and fails above it;
 # the WAIVER checks fail a duplicate row, a missing cap, a cap at the budget and a past expires_on.
@@ -323,7 +338,9 @@ caser "private review id" stepref svc/svc_hdmi_learn.h "(design:cdr-learning," "
 caser "private stage label" stepref svc/svc_hdmi_learn.h "(design:cdr-learning," "(G.""learn,"
 caser "kernel-doc names another parameter" kdoc hal/delay.h " * @period: Timer2 counts" " * @counts: Timer2 counts"
 # an address-named macro reaches a service through a block header without any chip/ include or register call
-case_ "address name in a service" chipcompile svc/svc_led.c '#include "hal/gpio.h"' 'extern uint8_t XDATA silma_selftest[P9C_01_PAT_MASK];'
+# (svc_led.c dropped its hal/gpio.h include in 8a3dea6d: the case brings it back itself)
+case_ "address name in a service" chipcompile svc/svc_led.c '#include "hal/led_soft.h"' '#include "hal/gpio.h"
+extern uint8_t XDATA silma_selftest[P9C_01_PAT_MASK];'
 # never-write gate: DPTR arithmetic (SDCC writes 'dec dpl' for FF2E right after FF2F), unresolved writes beside
 # never-write registers, the SCL-hold path rules, P3.7 from the carry
 case_ "FF2E reached by dec dpl" neverwrite kernel/wdt.c "${T}reg_wr_byte(MCU_IRQ_ROUTE, MCU_IRQ_ROUTE_WDT_IRQ_PRI_INT2 | MCU_IRQ_ROUTE_DDC_IRQ_PRI_INT1);" "${T}reg_wr(0xFF2Fu, 0x00u);
@@ -409,26 +426,39 @@ caser "image table without the gate bytes" dbgallow tools/gen_debug_tables.py \
 copy_tree; edit spec/build/modules.tsv replace "kernel/bootmark.s${T}main${T}all${T}kernel assembler, main area
 " ""
 regen_modules; expect_gate "boot marker reserve not linked" image FAIL
-case_ "constant linked over the boot marker" image kernel/sched.c "static uint8_t XDATA mode;" "const uint8_t CODE __at(0x7000) silma_selftest_over[2] = { 0x12u, 0x34u };"
+case_ "constant linked over the boot marker" image kernel/sched.c "static uint8_t PDATA mode;" "const uint8_t CODE __at(0x7000) silma_selftest_over[2] = { 0x12u, 0x34u };"
 # B1: the marker sector holds only the marker: a constant placed at 0x7100 (an absolute area the linker accepts)
 # fails the image gate; a main area grown past 0x6FFF is a link error
-case_ "constant in the marker sector" image kernel/sched.c "static uint8_t XDATA mode;" "const uint8_t CODE __at(0x7100) silma_selftest_sec[2] = { 0x12u, 0x34u };"
+case_ "constant in the marker sector" image kernel/sched.c "static uint8_t PDATA mode;" "const uint8_t CODE __at(0x7100) silma_selftest_sec[2] = { 0x12u, 0x34u };"
 expect_lines "  the sector byte named" "build/pcb800869/gates/image.txt" "BOOTMARK the linked image holds 2 byte.* in the marker sector"
 # the constant must end past 0x6FFF and should stay below HICODE (0x8000): the release main area ends near 0x5300
 # since beta-2 (silma.map CONST end 0x51E7), where 0x1800 bytes still fitted and a later gate failed instead
 # (nightly 2026-12-11); 0x2800 ends near 0x7B00. Resize when the main area moves by more than about 0x400
-copy_tree; edit kernel/sched.c insert "static uint8_t XDATA mode;" "const uint8_t CODE silma_selftest_big[0x2800] = { 1u };"
+copy_tree; edit kernel/sched.c insert "static uint8_t PDATA mode;" "const uint8_t CODE silma_selftest_big[0x2800] = { 1u };"
 expect_stop "main area past 0x6FFF" "main area limit" gates
 copy_tree; edit tools/pack.py replace "a.code_limit, a.marker = bt['code_limit'], smark" "a.code_limit, a.marker = bt['code_limit'], None"
 expect_build "packer writes no boot marker" bootmark
 # B10: the protected ranges of spec/board/pcb800869_flash.tsv (HDCP key, settings): a packer that leaves the HDCP row
 # out of the manifest, and a packer without its own range check given a map that protects a bank-0 sector
-copy_tree; edit tools/pack.py replace "for s, n, r, w in fmap['protect']]}," "for s, n, r, w in fmap['protect'] if r != 'hdcp_key']},"
+# (the anchors name the layout L0 packer of main(): pack_l1b() above it holds the same lines; since 87ca188b a bare
+# anchor edited the L1b copy only, and both cases tested an unedited L0 packer, nightly 2026-12-19)
+copy_tree; edit tools/pack.py replace "fmap['size'],
+            'protect': [{'start': '0x%05X' % s, 'size': '0x%X' % n, 'reason': r, 'writer': w}
+                        for s, n, r, w in fmap['protect']]}," "fmap['size'],
+            'protect': [{'start': '0x%05X' % s, 'size': '0x%X' % n, 'reason': r, 'writer': w}
+                        for s, n, r, w in fmap['protect'] if r != 'hdcp_key']},"
 expect_build "manifest without the HDCP range" bootmark
-copy_tree; edit tools/pack.py replace "    if hit:" "    if hit and False:"
+copy_tree; edit tools/pack.py replace "    if hit:
+        sys.exit('pack: the sector list would write the protected range(s) %s of board %s (%s);" "    if hit and False:
+        sys.exit('pack: the sector list would write the protected range(s) %s of board %s (%s);"
 edit spec/board/pcb800869_flash.tsv replace "protect${T}0xBC000${T}0x1000" "protect${T}0x03000${T}0x1000"
 expect_build "sector list over a protected range" bootmark
 caser "pin 79 (BL_EN) push-pull" neverwrite hal/gpio.c "${T}reg_wr_byte(SYS_PINFN_BL_EN, SYS_PINFN_BL_EN_FN_OPEN_DRAIN);" "${T}reg_wr(0x1033u, 0x01u);"
+# the pin function page (design:pin-park): a pin without a row of its own, a pin with a role in another form
+case_ "pin without a never-write row written" neverwrite hal/gpio.c "${T}P3_7 = 0;" "${T}reg_wr(0x1006u, 0x01u);"
+expect_lines "  the range rule named" "build/pcb800869/gates/neverwrite.txt" "NW-REFUSE .*0x1006 .*PIN.UNUSED"
+caser "pin 38 push-pull" neverwrite hal/gpio.c "${T}reg_wr_byte(SYS_PINFN_VCCK_OFF, SYS_PINFN_VCCK_OFF_FN_OPEN_DRAIN);" "${T}reg_wr(0x1017u, 0x01u);"
+expect_lines "  the pin's own rule named" "build/pcb800869/gates/neverwrite.txt" "NW-VALUE .*0x1017 .*PIN38"
 # M1a panel rules (spec/edp/never_write_panel.tsv): the backlight or panel VCC switched on outside their one writer,
 # FE21 = 0 without FE23 = 1 before it (an off path and M0 phase 02), a handler writing an eDP register, the efuse lock,
 # the internal clock select outside the clock set-up, the eDP pin functions with another code
@@ -556,7 +586,7 @@ caser "line indented with spaces" style kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L,
 expect_lines "  clang-format named" "$SG" "CLANG-FORMAT .*kernel/wdt.c"
 caser "return value in parentheses" style hal/gpio.c "${T}return v;" "${T}return (v);" "$STY"
 expect_lines "  checkpatch named" "$SG" "CHECKPATCH .*RETURN_PARENTHESES"
-case_ "array written past its end" style kernel/sched.c "static uint8_t XDATA mode;" "static uint8_t XDATA silma_selftest_arr[2];
+case_ "array written past its end" style kernel/sched.c "static uint8_t PDATA mode;" "static uint8_t XDATA silma_selftest_arr[2];
 
 void silma_selftest_oob(void)
 {
@@ -574,8 +604,8 @@ mkdir -p "$WORK/idx" "$WORK/idxw"
 echo "$PROT" > "$WORK/idx/identifiers.txt"
 python3 -c "import sys; sys.path.insert(0, '$ROOT/tools/gates'); import cleanroom_tok as T; print(T.ngram_hash(sys.argv[1].split()))" "$WORDS" > "$WORK/idx/ngrams6.txt"
 copy_tree; expect_gate "made-up index, unchanged tree" cleanroom PASS "SILMA_CLEANROOM_INDEX=$WORK/idx"
-case_ "protected identifier"    cleanroom kernel/sched.c "static uint8_t XDATA mode;" "/* $PROT */" "SILMA_CLEANROOM_INDEX=$WORK/idx"
-case_ "protected 6-gram"        cleanroom kernel/sched.c "static uint8_t XDATA mode;" "/* $WORDS */" "SILMA_CLEANROOM_INDEX=$WORK/idx"
+case_ "protected identifier"    cleanroom kernel/sched.c "static uint8_t PDATA mode;" "/* $PROT */" "SILMA_CLEANROOM_INDEX=$WORK/idx"
+case_ "protected 6-gram"        cleanroom kernel/sched.c "static uint8_t PDATA mode;" "/* $WORDS */" "SILMA_CLEANROOM_INDEX=$WORK/idx"
 # an index full of plain words (as one built from commented sources is) must not fail the unchanged tree
 printf '%s\n' register between address handler interrupt watchdog Timer EDID HDMI Realtek "$PROT" > "$WORK/idxw/identifiers.txt"
 : > "$WORK/idxw/ngrams6.txt"

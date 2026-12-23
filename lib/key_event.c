@@ -18,7 +18,7 @@ static struct {
 	uint8_t wait_up;   /* ignore keys until the mask is 0 (second key, or after begin) */
 	uint16_t press_ms; /* time of the press */
 	uint16_t next_ms;  /* repeat key: time of the next repeat */
-} ke;
+} PDATA ke;
 
 /**
  * key_event_begin() - start with a key set

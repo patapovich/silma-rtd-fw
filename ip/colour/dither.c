@@ -13,30 +13,34 @@
 #include "ip/colour/dither.h"
 #include "ip/colour/dither_tables.h"
 
-/* one table through the data port: select it, its bytes in order, access back to the port */
-static void dither_load(uint8_t sel, const uint8_t CODE *tab, uint8_t n)
-{
-	uint8_t i;
-
-	reg_wr(COLOR_DDITHER_REG, sel);
-	for (i = 0u; i < n; i++)
-		reg_wr(COLOR_DDITHER_DATA_REG, tab[i]);
-	reg_wr_byte(COLOR_DDITHER, COLOR_DDITHER_BYTE_OFF);
-}
-
 /* one port register (access 00): its index, then its value */
 #define DITHER_PORT_WR(R, v) \
 	(reg_wr(COLOR_DDITHER_IDX_REG, R##_INDEX), reg_wr(COLOR_DDITHER_DATA_REG, (v)))
 
+/*
+ * The three tables one after the other in this function, not through a helper: its arguments took
+ * XDATA that DEBUG DP images do not have
+ */
 void colour_dither(bool on) BANKED
 {
+	uint8_t i;
+
 	if (!on) {
 		reg_wr_byte(COLOR_DDITHER, COLOR_DDITHER_BYTE_OFF);
 		return;
 	}
-	dither_load(COLOR_DDITHER_BYTE_TABLE_DITHER, dither_dither, DITHER_DITHER_BYTES);
-	dither_load(COLOR_DDITHER_BYTE_TABLE_SEQ, dither_seq, DITHER_SEQ_BYTES);
-	dither_load(COLOR_DDITHER_BYTE_TABLE_TEMPORAL, dither_temporal, DITHER_TEMPORAL_BYTES);
+	reg_wr_byte(COLOR_DDITHER, COLOR_DDITHER_BYTE_TABLE_DITHER);
+	for (i = 0u; i < DITHER_DITHER_BYTES; i++)
+		reg_wr(COLOR_DDITHER_DATA_REG, dither_dither[i]);
+	reg_wr_byte(COLOR_DDITHER, COLOR_DDITHER_BYTE_OFF);
+	reg_wr_byte(COLOR_DDITHER, COLOR_DDITHER_BYTE_TABLE_SEQ);
+	for (i = 0u; i < DITHER_SEQ_BYTES; i++)
+		reg_wr(COLOR_DDITHER_DATA_REG, dither_seq[i]);
+	reg_wr_byte(COLOR_DDITHER, COLOR_DDITHER_BYTE_OFF);
+	reg_wr_byte(COLOR_DDITHER, COLOR_DDITHER_BYTE_TABLE_TEMPORAL);
+	for (i = 0u; i < DITHER_TEMPORAL_BYTES; i++)
+		reg_wr(COLOR_DDITHER_DATA_REG, dither_temporal[i]);
+	reg_wr_byte(COLOR_DDITHER, COLOR_DDITHER_BYTE_OFF);
 	/* port registers: super pixel 4 x 8, one frame per step, no series / 6-bit / invert */
 	reg_wr_byte(COLOR_DDITHER, COLOR_DDITHER_BYTE_PORT);
 	DITHER_PORT_WR(COLOR_DDITHER_SET0, COLOR_DDITHER_SET0_BYTE_SP4X8);

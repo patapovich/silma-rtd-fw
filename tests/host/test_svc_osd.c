@@ -14,6 +14,7 @@
 #include "ip/osd/osd_tiles.h"
 #include "lib/info_calc.h"
 #include "lib/key_timing.h"
+#include "lib/mode_policy.h"
 #include "lib/records.h"
 #include "svc/svc.h"
 #include "svc/svc_osd_live.h"
@@ -324,6 +325,46 @@ static void test_orient(void)
 	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_90), E_OK);
 	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_270), E_OK);
 	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_0), E_OK);
+}
+
+static void turned_page(uint8_t o);
+
+/*
+ * the preset the picture page names (spec/osd/README.md "Loaded names"): the start hands the player
+ * the built one; a change is a new build only when the player asks for one, never while a state
+ * change waits for its fade-out (the build or list after it loads the name) nor before the first
+ * build
+ */
+static void test_choice(void)
+{
+	start();
+	EXPECT_EQ(last_arg("osd_page_choice", 0), OSD_PG_LOAD_BUILT);
+	fake_script("osd_page_choice", one, 1u);
+	fake_forget();
+	EXPECT_EQ(svc_osd_choice(OSD_PG_LOAD_COUNT - 1u), 0u); /* no page yet */
+	EXPECT_EQ(last_arg("osd_page_choice", 0), OSD_PG_LOAD_COUNT - 1u);
+	EXPECT(fake_count("osd_page_open") == 0u, "%s", "nothing built yet: no build");
+
+	turned_page(OSD_ORIENT_0);
+	fake_script("osd_page_choice", (const uint16_t[]){ 0u, 1u }, 2u);
+	fake_forget();
+	EXPECT_EQ(svc_osd_choice(0u), 0u);
+	EXPECT(fake_count("osd_page_open") == 0u, "%s", "the player loads it or shows it");
+	EXPECT_EQ(svc_osd_choice(0u), 1u);
+	EXPECT(fake_count("osd_page_open") == 1u && last_arg("osd_visible", 0) == 0u, "%s",
+	       "another name on the page: hidden and built again");
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	fade_all();
+	EXPECT(last_arg("osd_visible", 0) == 1u, "%s", "and shown again");
+
+	/* a value-edit state asked for, its fade-out running */
+	turned_page(OSD_ORIENT_90);
+	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	fake_script("osd_page_choice", one, 1u);
+	fake_forget();
+	EXPECT_EQ(svc_osd_choice(0u), 0u);
+	EXPECT(fake_count("osd_page_open") == 0u, "%s", "a state change on its way: no build");
 }
 
 /*
@@ -1336,7 +1377,10 @@ static void test_nosig(void)
 	EXPECT_EQ(timer_ms(TMR_OSD), 3000u); /* OSD_CARD_HIDE_MS */
 	for (i = 0u; i < LIVE_STEPS; i++)
 		svc_osd_run(EV_OSD_STEP);
-	EXPECT(last("osd_page_value") < 0 && last("osd_page_digits") < 0, "%s", "fixed texts");
+	/* fixed texts: only the card's form, No signal (bl-165d) */
+	EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_NOSIG_INPUT);
+	EXPECT_EQ(last_arg("osd_page_value", 1), 0u);
+	EXPECT(last("osd_page_digits") < 0, "%s", "fixed texts");
 	/* a picture: its signal card instead */
 	svc_osd_run(EV_OSD_SIGNAL);
 	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_SIGNAL);
@@ -1355,6 +1399,122 @@ static void test_nosig(void)
 	settle();
 	fake_forget();
 	svc_osd_run(EV_OSD_NOSIG);
+	EXPECT(last("osd_page_open") < 0, "%s", "a shown menu keeps its page");
+}
+
+/*
+ * the settings reset card (EV_OSD_RESET, svc_set_reset()): the no signal card in its reset form
+ * whatever the setting, not with the backlight off nor over a shown menu; a later no signal card
+ * shows its own form again (spec/keys/README.md "Settings reset at power-on")
+ */
+static void test_reset_card(void)
+{
+	start();
+	svc_osd_card(false, false);
+#if SILMA_BL_PWM
+	bl_lit = false;
+	svc_osd_run(EV_OSD_RESET);
+	EXPECT(last("osd_page_open") < 0, "%s", "backlight off: no card");
+	bl_lit = true;
+#endif
+	svc_osd_run(EV_OSD_RESET);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_NOSIG);
+	fake_forget();
+	settle();
+	EXPECT_EQ(last_arg("osd_page_move", 0), OSD_PG_PLACE_QUICK);
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_NOSIG_INPUT);
+	EXPECT_EQ(last_arg("osd_page_value", 1), 1u);
+	EXPECT_EQ(timer_ms(TMR_OSD), 3000u); /* OSD_CARD_HIDE_MS */
+	/* the no signal card on the same built page: its own form, no new build */
+	svc_osd_card(true, false);
+	fake_forget();
+	svc_osd_run(EV_OSD_NOSIG);
+	EXPECT(last("osd_page_open") < 0, "%s", "the page stays");
+	EXPECT_EQ(last_arg("osd_page_value", 1), 0u);
+	svc_osd_run(EV_OSD_RESET);
+	EXPECT_EQ(last_arg("osd_page_value", 1), 1u);
+	svc_osd_run(EV_TIMER);
+	faded();
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	/* never over a shown menu page (the menu row answers with its own value) */
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	fake_forget();
+	svc_osd_run(EV_OSD_RESET);
+	EXPECT(last("osd_page_open") < 0 && last("osd_page_value") < 0, "%s",
+	       "a shown menu keeps its page");
+}
+
+/* the refusal facts of the display service's last decision */
+static void set_refusal(uint8_t reason, uint8_t unit, uint32_t lo, uint32_t hi)
+{
+	struct mode_decision *d = (struct mode_decision *)svc_disp_refusal();
+
+	d->reason = reason;
+	d->unit = unit;
+	d->lim_lo = lo;
+	d->lim_hi = hi;
+}
+
+/*
+ * the refused card (EV_OSD_UNSUPP, svc_disp: a refused new lock or mode): its page with the signal
+ * card's setting, not with the backlight off nor over a shown menu; the no signal card and a
+ * picture's signal card take its place (design:refusal-card)
+ */
+static void test_unsupp_card(void)
+{
+	uint8_t i;
+
+	start();
+	svc_osd_card(false, false);
+	svc_osd_run(EV_OSD_UNSUPP);
+	EXPECT(last("osd_page_open") < 0, "%s", "Signal info Off: no card");
+	svc_osd_card(true, false);
+#if SILMA_BL_PWM
+	bl_lit = false;
+	svc_osd_run(EV_OSD_UNSUPP);
+	EXPECT(last("osd_page_open") < 0, "%s", "backlight off: no card");
+	bl_lit = true;
+#endif
+	svc_osd_run(EV_OSD_UNSUPP);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_REFUSED);
+	fake_forget();
+	settle();
+	EXPECT_EQ(last_arg("osd_page_move", 0), OSD_PG_PLACE_QUICK);
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	EXPECT_EQ(timer_ms(TMR_OSD), 3000u); /* OSD_CARD_HIDE_MS */
+	for (i = 0u; i < LIVE_STEPS; i++)
+		svc_osd_run(EV_OSD_STEP);
+	/* the pass writes the measured row and the range row, then the range row's label */
+	EXPECT_EQ(last_arg("osd_page_digits", 0), OSD_PG_ROW_REFUSED_REFRESH);
+	EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_REFUSED_REFRESH);
+	EXPECT_EQ(last_arg("osd_page_value", 1), OSD_PG_RANGE_REFRESH);
+	/* the input goes: the no signal card instead */
+	fake_forget();
+	svc_osd_run(EV_OSD_NOSIG);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_NOSIG);
+	settle();
+	EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_NOSIG_INPUT);
+	EXPECT_EQ(last_arg("osd_page_value", 1), 0u);
+	svc_osd_run(EV_OSD_UNSUPP);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_REFUSED);
+	settle();
+	/* a picture: its signal card instead */
+	svc_osd_run(EV_OSD_SIGNAL);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_SIGNAL);
+	settle();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	svc_osd_run(EV_TIMER);
+	faded();
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	/* never over a shown menu page */
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	fake_forget();
+	svc_osd_run(EV_OSD_UNSUPP);
 	EXPECT(last("osd_page_open") < 0, "%s", "a shown menu keeps its page");
 }
 
@@ -1637,6 +1797,78 @@ static void test_live(void)
 	want_row(OSD_PG_ROW_SYSTEM_BACKLIGHT, OSD_PG_SPAN_SYSTEM_BACKLIGHT, bl, sizeof(bl));
 	EXPECT(got_choice.choice && got_choice.row == OSD_PG_ROW_SYSTEM_PANEL_ID, "%s",
 	       "panel id choice row");
+}
+
+/*
+ * the refused card's rows (design:refusal-card): the measured size and refresh, the range row's
+ * digits, then its label as the one choice row
+ */
+static void test_refused_rows(void)
+{
+	const uint8_t to = OSD_PG_STRIP_REFUSED_REFRESH_1;
+	const uint8_t ok = OSD_PG_STRIP_REFUSED_REFRESH_3;
+	const uint8_t dot = OSD_PG_DIGIT_DOT;
+	/* 23.976 Hz rounds up, 75.004 Hz down */
+	const uint8_t hz[] = { 2, 3 + dot, 9, 8, to, 7, 5 + dot, 0, 0, ok, ok + 1u, ok + 2u };
+	const uint8_t khz[] = { 1, 5 + dot, 0, 0, to, ok, ok + 1u, ok + 2u };
+	const uint8_t px[] = { 0, to, 4, 0, 9, 5, ok, ok + 1u, ok + 2u };
+	/* the widest range */
+	const uint8_t most[] = { 6, 5, 5, 3, 5, to, 6, 5, 5, 3, 5, ok, ok + 1u, ok + 2u };
+	const uint8_t dash[] = { INFO_DIGIT_DASH };
+	/* 1920 x 1080 @ 100.02 Hz: 200040 kHz / (2000 x 1000) */
+	const uint8_t s_x = OSD_PG_STRIP_REFUSED_RESOLUTION_0;
+	const uint8_t s_at = OSD_PG_STRIP_REFUSED_RESOLUTION_1;
+	const uint8_t s_hz = OSD_PG_STRIP_REFUSED_RESOLUTION_3;
+	const uint8_t size[] = { 1,    9,         2, 0, s_x,     s_x + 1u, 1, 0,    8,        0,
+				 s_at, s_at + 1u, 1, 0, 0 + dot, 0,        2, s_hz, s_hz + 1u };
+
+	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_RESOLUTION_0, 2u);
+	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_RESOLUTION_1, 2u);
+	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_RESOLUTION_3, 2u);
+	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_REFRESH_1, 1u);
+	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_REFRESH_3, 3u);
+	EXPECT(sizeof(most) <= OSD_PG_SPAN_REFUSED_REFRESH, "%s", "the widest range fits");
+	svc_osd_live_reset();
+	set_timing(1920u, 1080u, 2000u, 1000u, 200040uL, 0u);
+	set_refusal(POLICY_REASON_F_MAX, POLICY_UNIT_MHZ, 23976uL, 75004uL);
+	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
+	want_row(OSD_PG_ROW_REFUSED_RESOLUTION, OSD_PG_SPAN_REFUSED_RESOLUTION, size, sizeof(size));
+	want_row(OSD_PG_ROW_REFUSED_REFRESH, OSD_PG_SPAN_REFUSED_REFRESH, hz, sizeof(hz));
+	EXPECT(got_choice.row == OSD_PG_ROW_REFUSED_REFRESH &&
+		       got_choice.codes[0] == OSD_PG_RANGE_REFRESH,
+	       "%s", "label Refresh");
+	/* the same refusal again: no codes */
+	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
+	EXPECT_EQ(got[OSD_PG_ROW_REFUSED_REFRESH].n, 0u);
+	/* a floor alone: nothing after the "-" */
+	set_refusal(POLICY_REASON_HS_COUNTER, POLICY_UNIT_HZ, 15000uL, 0uL);
+	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
+	want_row(OSD_PG_ROW_REFUSED_REFRESH, OSD_PG_SPAN_REFUSED_REFRESH, khz, sizeof(khz));
+	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_LINE);
+	/* pixels and lines: whole numbers, from 0 */
+	set_refusal(POLICY_REASON_HT_COUNTER, POLICY_UNIT_PX, 0uL, 4095uL);
+	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
+	want_row(OSD_PG_ROW_REFUSED_REFRESH, OSD_PG_SPAN_REFUSED_REFRESH, px, sizeof(px));
+	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_TOTAL);
+	set_refusal(POLICY_REASON_VS_COUNTER, POLICY_UNIT_LINES, 0uL, 4095uL);
+	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
+	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_TOTAL);
+	set_refusal(POLICY_REASON_CAPTURE, POLICY_UNIT_PX, 65535uL, 65535uL);
+	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
+	want_row(OSD_PG_ROW_REFUSED_REFRESH, OSD_PG_SPAN_REFUSED_REFRESH, most, sizeof(most));
+	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_SIZE);
+	set_refusal(POLICY_REASON_CAPTURE, POLICY_UNIT_LINES, 0uL, 4095uL);
+	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
+	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_SIZE);
+	/* no range to name: one dash, also for the band reason with its rate range */
+	set_refusal(POLICY_REASON_BAND, POLICY_UNIT_MHZ, 23000uL, 75004uL);
+	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
+	want_row(OSD_PG_ROW_REFUSED_REFRESH, OSD_PG_SPAN_REFUSED_REFRESH, dash, sizeof(dash));
+	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_TIMING);
+	set_refusal(POLICY_REASON_INTERLACE, POLICY_UNIT_NONE, 0uL, 0uL);
+	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
+	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_TIMING);
+	set_refusal(POLICY_REASON_F_MIN, POLICY_UNIT_MHZ, 23000uL, 75000uL);
 }
 
 /*
@@ -2181,12 +2413,16 @@ static void test_park(void)
 	start();
 	svc_osd_run(EV_OSD_PARK);
 	EXPECT(last("osd_visible") < 0, "%s", "nothing built: no overlay write");
+	/* svc_osd_at_rest(): the display clock may stop (spec/power/power.md P7) */
+	EXPECT(svc_osd_at_rest(), "%s", "nothing built: at rest");
 
 	svc_osd_run(EV_OSD_SHOW);
 	fake_forget();
 	svc_osd_run(EV_OSD_PARK);
 	EXPECT(last("osd_visible") < 0, "%s", "the build runs: no overlay write");
+	EXPECT(!svc_osd_at_rest(), "%s", "the build runs: not at rest");
 	settle();
+	EXPECT(!svc_osd_at_rest(), "%s", "a shown page: not at rest");
 	fake_forget();
 	svc_osd_run(EV_OSD_PARK);
 	EXPECT_EQ(fake_count("osd_visible"), 1u);
@@ -2199,8 +2435,10 @@ static void test_park(void)
 	fake_forget();
 	svc_osd_run(EV_OSD_PARK);
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	EXPECT(!svc_osd_at_rest(), "%s", "the fade-out runs: not at rest");
 	fade_all();
 	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	EXPECT(svc_osd_at_rest(), "%s", "hidden: at rest");
 
 	/* hidden: stays hidden */
 	fake_forget();
@@ -2571,6 +2809,7 @@ int main(void)
 	test_quick_menu();
 	test_place();
 	test_orient();
+	test_choice();
 	test_turn();
 	test_turn_edit();
 	test_details_hide();
@@ -2579,6 +2818,10 @@ int main(void)
 	test_card_hide();
 	test_card_menu();
 	test_nosig();
+	test_reset_card();
+	set_refusal(POLICY_REASON_F_MIN, POLICY_UNIT_MHZ, 23000uL, 75000uL);
+	test_unsupp_card();
+	test_refused_rows();
 	test_prebuild();
 	test_card_off();
 	test_compact();

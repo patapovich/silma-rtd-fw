@@ -2,10 +2,12 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * The slider bars and the value-edit handle (ip/osd/osd_bar.h): windows over the characters
- *, drawn from the bar records of the page stream in code bank 2
- * (tools/gen_osd_page.py BAR_FIELDS; bar_words is the model of this file, proven on every value).
- * The map holds an empty track and its round ends; a fill end moves by window words alone, so it
- * needs no tile and works at every orientation.
+ *, drawn from the bar records of the page stream (tools/gen_osd_page.py
+ * BAR_FIELDS; bar_words is the model of this file, proven on every value). The map holds an empty
+ * track and its round ends; a fill end moves by window words alone, so it needs no tile and works
+ * at every orientation. Code bank 5, bank 6 in DEBUG images without DP (spec/build/modules.tsv):
+ * the records are in the bank 2 part of the stream, so every stream byte comes through
+ * osd_tile_read (the bank trampoline) into XDATA.
  */
 
 #include "ip/osd/osd_bar.h"
@@ -50,8 +52,17 @@ static struct {
 	uint16_t at; /* SRAM or window-control word, stream offset */
 	uint16_t a;  /* first and end pixel of the box along the track */
 	uint16_t b;
-	uint16_t lo; /* the same as window coordinates */
-	uint16_t hi;
+	/*
+	 * scratch of one verb (L12: XDATA is full): win_put's box along the track as window
+	 * coordinates, end_put's stream bytes of a round end's cell (word address, then glyph word)
+	 */
+	union {
+		struct {
+			uint16_t lo;
+			uint16_t hi;
+		} w;
+		uint8_t sb[OSD_WORD_BYTES];
+	} u;
 	uint16_t c0; /* the box across the track */
 	uint16_t c1;
 	uint8_t alt;
@@ -60,18 +71,17 @@ static struct {
 	uint8_t on; /* the last byte of the record */
 } XDATA bw;
 
+/* the count byte in front of a value table [tools/gen_osd_page.py value table] */
+#define VALUES_COUNT_BYTES 1u
+
 #define VR16(at) U16(vr[at], vr[(at) + 1u])
 #define BR16(at) U16(br[at], br[(at) + 1u])
 
-/* @n stream bytes from bw.at to @dst, bw.at moves on */
+/* @n stream bytes from bw.at to @dst (bank 2, osd_tile_read), bw.at moves on */
 static void copy(uint8_t XDATA *dst, uint8_t n)
 {
-	while (n != 0u) {
-		*dst = osd_tile_stream[bw.at];
-		dst++;
-		bw.at++;
-		n--;
-	}
+	(void)osd_tile_read(bw.at, dst, n);
+	bw.at += n;
 }
 
 /* bar @i into vr, br and bw; returns 0 when the page has no such bar */
@@ -131,8 +141,10 @@ void osd_bars_open(uint16_t values) BANKED
 	uint8_t i;
 
 	if (values != 0u) {
-		n = osd_tile_stream[values];
-		values++;
+		bw.at = values;
+		copy(vr, VALUES_COUNT_BYTES); /* vr is loaded from the first record next */
+		n = vr[0];
+		values = bw.at;
 	}
 	for (i = 0u; i < OSD_PG_BARS; i++) {
 		bar_val[i] = 0u;
@@ -207,21 +219,21 @@ static void win_put(void)
 		bw.col = 0u;
 		bw.on = 0u;
 	} else {
-		bw.lo = BR16(OSD_PG_BAR_AT_BASE);
-		bw.hi = bw.lo;
+		bw.u.w.lo = BR16(OSD_PG_BAR_AT_BASE);
+		bw.u.w.hi = bw.u.w.lo;
 		if ((br[OSD_PG_BAR_AT_AXIS] & OSD_PG_BAR_DOWN) != 0u) {
-			bw.lo -= bw.b;
-			bw.hi -= bw.a;
+			bw.u.w.lo -= bw.b;
+			bw.u.w.hi -= bw.a;
 		} else {
-			bw.lo += bw.a;
-			bw.hi += bw.b;
+			bw.u.w.lo += bw.a;
+			bw.u.w.hi += bw.b;
 		}
 		if ((br[OSD_PG_BAR_AT_AXIS] & OSD_PG_BAR_VERTICAL) != 0u) {
-			corner(bw.c0, bw.lo);
-			corner(bw.c1, bw.hi);
+			corner(bw.c0, bw.u.w.lo);
+			corner(bw.c1, bw.u.w.hi);
 		} else {
-			corner(bw.lo, bw.c0);
-			corner(bw.hi, bw.c1);
+			corner(bw.u.w.lo, bw.c0);
+			corner(bw.u.w.hi, bw.c1);
 		}
 	}
 	reg_fwr_rt(OSD_PORT_DATA_DATA, WIN_COLOUR_HI);
@@ -301,14 +313,14 @@ static void end_put(uint8_t cell, uint8_t g)
 {
 	bw.at = VR16(OSD_PG_VAL_AT_WORDS);
 	bw.at += (uint8_t)(cell * OSD_PG_VAL_WORD_BYTES);
-	bw.at = U16(osd_tile_stream[bw.at], osd_tile_stream[bw.at + 1u]);
+	copy(bw.u.sb, OSD_PG_VAL_WORD_BYTES);
+	bw.at = U16(bw.u.sb[0], bw.u.sb[1]);
 	bar_port(OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_SRAM);
 	bw.at = bw.alt != 0u ? VR16(OSD_PG_VAL_AT_ALT) : VR16(OSD_PG_VAL_AT_DATA);
 	bw.at += (uint8_t)(g * OSD_WORD_BYTES);
-	for (g = 0u; g < OSD_WORD_BYTES; g++) {
-		reg_fwr_rt(OSD_PORT_DATA_DATA, osd_tile_stream[bw.at]);
-		bw.at++;
-	}
+	copy(bw.u.sb, OSD_WORD_BYTES);
+	for (g = 0u; g < OSD_WORD_BYTES; g++)
+		reg_fwr_rt(OSD_PORT_DATA_DATA, bw.u.sb[g]);
 }
 
 /* the two end cells of the picked bar's track, filled or not */

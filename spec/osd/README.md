@@ -218,8 +218,8 @@ A generator must count map + all glyphs + label strips and fail the build when t
   sets the bit (record byte 11) of the pill, the shown bars and the handle while the whole OSD fades and clears it at
   rest, where they are opaque on the see-through card. Before this the pill stood opaque in every fade. While a page
   program or a state list plays, the port is the player's: its last step writes the bits.
-- Use: the fill of a slider and the value-edit handle (STYLE.md "Sliders"). `ip/osd/osd_bar.c` (code bank 2, beside
-  the stream) draws them from the bar records of the page stream; no section list holds a bar or the handle. A step
+- Use: the fill of a slider and the value-edit handle (STYLE.md "Sliders"). `ip/osd/osd_bar.c` (code bank 5, DEBUG without DP
+  bank 6; it reads the stream through osd_tile_read) draws them from the bar records of the page stream; no section list holds a bar or the handle. A step
   writes the record but its word 0 (shadow, border, gradient), which the page program wrote as zero.
 - A window without a box must be OFF (record byte 11 = 0). With its enable bit on the chip draws an empty box too: one
   that is all zero, and at another place one with the end equal to the start in x, in y or in both, for windows 5 and 8,
@@ -245,7 +245,9 @@ A generator must count map + all glyphs + label strips and fail the build when t
   60 Hz, 33.3 ms at 30 Hz) is far above the 5 ms handler limit. svc_osd therefore predicts the edge: the frame period
   comes from the input timing (frame sync: display frame = input frame), else from the panel's free-run rate
   (driver.tsv fade_freerun_us). Every write follows a busy wait that saw the event: the wait clears the flag,
-  then polls it for at most fade_edge_wait_ms, so an edge it sees is at most a poll old. A fade starts with
+  then polls it until fade_edge_wait_ms after the start of the main-loop pass, so an edge it sees is at most a poll
+  old, and services that ran earlier in the pass shorten the wait, not the pass bound (../../docs/event_path.md
+  section 8). A predicted edge comes less than 3 ms after the start of its pass, so its wait is never cut. A fade starts with
   such a wait in each pass until one sees an edge (the search; most of the time is waited, so the first edge
   comes in one or two frames); that edge takes the first level at once and gives the phase. From
   then on the timer is set fade_edge_guard_ms before the next predicted edge for the next wait; it fires one tick after
@@ -272,6 +274,8 @@ A generator must count map + all glyphs + label strips and fail the build when t
   page or of the video, the levels come in order and every fade ends at the static page or video CRC; no frame
   mixed from two levels and no fade without levels. A read that takes the first bytes of one level and the rest
   of the next is one CRC read across the CRC register update, not a frame (it never repeats).
+- The same proof at N30 with the wait counted from the start of the pass: 84 fade-throughs (value edit, compact card,
+  menu opened over a page) and 96 cursor moves, no mixed frame and no fade without levels. N60 not repeated.
 
 ## Input gap (osd3 p5f)
 
@@ -380,6 +384,30 @@ write can tear a frame mid-scan is OPEN (OF-OSD-DBUF): `OSD_PORT_MISC` bit 7 (do
 has reset value 1; Silma runs with `OSD_PORT_MISC` bit 7 = 0 [until OF-OSD-DBUF closes: a known-good value]. The check is the OF-OSD-DBUF bench task: a move while shown by the DEBUG command `C5 0F`
 (spec/debug_cmds.tsv OSD_PLACE) with the frame CRC watched for one torn frame.
 
+## Loaded names (BL-281)
+
+A page loads the tiles of every choice of an enum row, so that a change is map writes only. The picture page has no OSD
+memory for the five names of the row Colour, so the list page holds glyph slots for one name, and its tiles change with
+the choice (tools/osd_design.py LOAD_CHOICES, tools/gen_osd_page.py load_row).
+
+- Page program: it uploads the name of the built choice (`OSD_PG_LOAD_BUILT`). When the menu wants another one, the last
+  steps of the program play that choice's section list: the name's tiles right-aligned in the row's slots, clear tiles in
+  the slots a shorter name leaves. No map word and no window changes, and no other cell of the page uses the slots (the
+  generator checks both). The widest name is the built one [the generator refuses another].
+- Compact card of the row: only the row shows, so the glyph slots of hidden rows are free there. The `on` list uploads all
+  names into them and every step through the choices is map writes, as with the other rows. The `off` list uploads the
+  page's own tiles again, then the name of the choice now wanted.
+- The value record of the row is an index record: value i = the cells of name i on the card, one more value = the cells of
+  the list page (the menu value). Its `bar` field, 0 in every other index record, is the offset of the load table: per
+  choice the offset of its section list (osd_tiles.h `OSD_PG_LOAD_*`).
+- Player: osd_page_choice() takes the choice wanted and keeps it over pages; ip/osd/osd.c load_start() starts the list at
+  the end of a page program, of a value-edit state and of a card. At 90 / 270 the name loads while the font library is
+  upright, before the turn. The owner may show the page only after the last step, so no wrong name shows.
+  On the bench a name gives the same page by every way in, at all four orientations.
+- A change while the list page stands (DDC/CI, or the setting "Picture edit" at Full): osd_page_choice() asks for a new
+  build and svc_osd_choice hides the page and builds it again, as for a new orientation [a rare way in; a tile upload under a shown page would show half a name].
+- DEBUG DP images have no preset sRGB (ip/colour/srgb.h): svc/svc_menu.c refuses the choice and a key goes on to the next.
+
 ## Input rows in DP builds (M4)
 
 A DP build (`make DEBUG=1 DP=1`) has two inputs (spec/dp/README.md "Input select"); every other build has one, and
@@ -405,24 +433,21 @@ Fit (tools/gen_osd_page.py pool sizes of main 57cd66b with the DP rows put into 
 rendered by tools/osd_mockup.py tiles): the shared stream has 1297 bytes of pool room left (42223 of 43520 bytes in
 pool banks 3 / 4, budget.toml); the DP rows need 45785 bytes (+3562: menu row 2911 of it, `HDMI | USB-C` alone
 2444), 2265 bytes more than banks 3 / 4 hold. The bank 2 part keeps 2562 bytes below POOL_AT. So the DP variant
-does not fit the two pool banks [next M4 stage: the DP variant's pool fills banks 3, 4 and then code bank 5, which keeps 7276 bytes free in the DEBUG DP image (BANK5 21396 of 28672); the player's bank 5 pool reader and its section bank test are linked only when the board's stream names a bank 5 part (a constant C condition, no `#if` in a function body), the DP variant headers win by include order, and the DP variant gets its own page hashes].
+does not fit the two pool banks: the pool goes on in a third one [code bank 5 until 2026-12-23, bank 7 since, for both streams, docs/banking.md "Bank 7"], the DP variant headers win by include order, and the DP variant gets its own
+page hashes.
 
 Generator (m4-22): the DP rows are spec/osd/menu_dp.tsv, an overlay whose rows replace the menu.tsv row of the same
 page, kind and label in place (row numbers stay; tools/osd_design.py read_menu, INPUTS 'dp'); tools/gen_osd_page.py
---tiles --inputs dp writes variant/dp/ip/osd/ (osd_tiles.[ch], osd_pool.c, osd_pool4.c, osd_pool5.c; same file
+--tiles --inputs dp writes variant/dp/ip/osd/ (osd_tiles.[ch], osd_pool.c, osd_pool4.c, osd_pool7.c; same file
 names and include paths as ip/osd/), with info / details Input as enum records without a dash (INPUT_ENUM_ROWS);
 tools/osd_mockup.py tiles writes the tiles of both input sets into the one tile file (the DP-only tiles after the
-others; the one-input stream is unchanged by them). The DP stream (69335 bytes, 354 tiles): pool bank 3
-31983, bank 4 11483, bank 5 2319 bytes (room 3840: budget.toml bank5_code_reserve_bytes 24576 for the DP build's
-bank 5 code); bank 2 part 23550 bytes. The live rows of the DP details / signal pages are one cell wider (the value
+others; the one-input stream does not load them). The live rows of the DP details / signal pages are one cell wider (the value
 column holds USB-C): their OSD_PG_SPAN_* defines differ from the one-input header.
 
 Build (m4-22b): a DP build (`make DEBUG=1 DP=1`) compiles variant/dp/ip/osd/osd_tiles.c, osd_pool.c, osd_pool4.c and
-osd_pool5.c in place of ip/osd/'s and puts -Ivariant/dp first, so every module that includes "ip/osd/osd_tiles.h"
-(player, OSD service, live rows, menu) is sized by the DP header; the player reads the bank 5 part through
-ip/osd/osd_pool5_read.c (code bank 5, docs/banking.md "Bank 5"). A one-input header sets OSD_TILE_POOL5_BANK 0
-(tools/gen_osd_page.py pool_defs: a pool bank of another variant only), so the player's bank 5 test is constant
-false there and release / DEBUG images do not change. tools/gen_keys.py writes the DP firmware menu
+osd_pool7.c in place of ip/osd/'s and puts -Ivariant/dp first, so every module that includes "ip/osd/osd_tiles.h"
+(player, OSD service, live rows, menu) is sized by the DP header; the player reads the bank 7 part through
+ip/osd/osd_pool7_read.c in every build (docs/banking.md "Bank 7"). tools/gen_keys.py writes the DP firmware menu
 variant/dp/board/<board>/menu_cfg.[ch] (menu.tsv + menu_dp.tsv: picture / Input enum Auto|HDMI|USB-C, start Auto);
 -Ivariant/dp/board/<board> makes it the DP build's "menu_cfg.h".
 
@@ -462,8 +487,7 @@ clear blanks of the tile width up to the widest form, and tools/gen_osd_page.py 
 per orientation (value i = form i, no dash, built HDMI; label_scene: the form from the label's left edge, blanks
 after it) named OSD_PG_ROW_SIGNAL_INPUT (INPUT_LABEL_ROWS; OSD_PG_ROW_ABSENT in the one-input header). The live pass
 writes it after the card's delay row (svc/svc_osd_live.c choice_row, value svc_input_named(): the input svc_input
-shows before svc_disp posts EV_OSD_SIGNAL). DP stream (m4-23): 70206 bytes, 359 tiles; pool bank 5 part
-3103 of 3840 bytes, bank 2 part 23766. The firmware menu's picture / Input value follows svc_input_asked() (the
+shows before svc_disp posts EV_OSD_SIGNAL). The firmware menu's picture / Input value follows svc_input_asked() (the
 request waiting in k_in_req, else the select in force) at every key sample (svc/svc_menu.c svc_menu_tick), so a C5 40
 select moves the menu's value and the shown page draws it; a request of the menu itself reads back as the same value.
 Both are constant-false branches in one-input builds (OSD_ROW_HAS(), MENU_HAS()), whose images do not change.
@@ -475,6 +499,37 @@ test_inputs checks the details page's and the signal card's input row after thei
 measured timing), the info page's input row at the show and at each refresh, and in the one-input builds of the same
 file (test_svc_osd, test_svc_osd_dbg) that none of them exists. The DP stream's own widths (spans, the refresh row's
 3-cell Hz strip) come from its header, so the shared expectations use the OSD_PG_* names, not counts.
+
+## Audio page
+
+The images with the audio output (`lib/audio_image.h` SILMA_AUDIO_OUT: DEBUG without LAB and DP) have a page Audio behind
+the row `Audio` of the picture page, above Exit [a page of its own, the picture page has no memory for three more rows]:
+
+| row | values | setting (`../settings/values.tsv`) |
+|---|---|---|
+| Audio | Off, On | audio: Off = 0, On = 2; the value 1 (never chosen) shows Off |
+| Volume | 0 .. 100 %, step 1 | volume (VCP 62) |
+| Mute | Off, On | audio_mute (VCP 8D) |
+| Back | none | one page back (`../keys/README.md` "Page row and Back row") |
+
+The settings store is the rows' only consumer (`svc/svc_audio_set.c`), so the menu, DDC/CI and the debug command show one
+value; a value the store refuses (it has not loaded yet) stays as it was. Audio On or Off gives the source a hot-plug
+pulse of 200 ms (`../audio/README.md` S10), so the picture and the OSD go away and the menu comes back with the picture.
+On the bench each state of the page has its own D CRC and the keys move the EDID, the stored values and the gain in use.
+
+The rows are an overlay like the DP rows: `menu_audio.tsv` over `menu.tsv` (tools/osd_design.py INPUTS 'audio'). A row
+that menu.tsv does not have names in the column `before` the row it goes before; rows of a page that menu.tsv does not
+have make a new page, which the stream puts after the setting pages. The generated files are in variant/audio/ (tiles,
+pool parts, menu table) and spec/build/modules.tsv takes them under the condition `audio`; the release, LAB and DP
+images keep their own streams byte for byte. The page's hint is the short line at every size (vkind `short`): the long
+one took 5 KB of the tile pool. Fit (tools/gen_osd_page.py 2026-12-23): the pages leave 501 words of the
+OSD memory free (headroom 216); stream 87277 bytes, bank 2 part 433 bytes below POOL_AT; bank 7 has a code reserve
+of its own (budget.toml `bank7_code_reserve_audio_bytes`), for the DEBUG image of layout L1b holds the updater and the
+audio code there.
+
+The page program is built with Volume selected, though the menu opens the page on Audio: the value-edit record (no pill,
+the slider handle, the other labels dim, STYLE.md "States") belongs to the row a page is built with, and Volume is the
+one row that has an edit state. The service selects the menu's row before the page shows ("Select records").
 
 ## Slider glide
 
@@ -492,7 +547,9 @@ file (test_svc_osd, test_svc_osd_dbg) that none of them exists. The DP stream's 
 - The end of a state list is split (driver.tsv compact_restore_us): the shown values go back one row per step, then the
   bars in a step of their own. A cursor move makes the bar colours ready in the key call and writes one word per bar
   whose row look changes, with the cells of the move.
-- Cost: driver.tsv bars_step_us after the edge, glide_edge_us with the wait.
+- Cost: driver.tsv bars_step_us after the edge, glide_edge_us with the wait. Since the bars left bank 2 (BL-126 stage
+  4c) each record comes through the bank 2 reader: about 95 us more a step (829 us at most), still well before the
+  scan reaches the first bar row (driver.tsv bars_step_us).
 - Proof at N30 (2048x1536 at 30 Hz): 80 glides at 0 / 90 / 180 / 270 (60 % of the range and one 1 % step, both ways; at
   0 and 90 also in value-edit state with the handle), D CRC read every 6 ms: every read is a still picture of one
   position of the ease series, in order, one position at the first edge, then two a frame, the last equal to the page

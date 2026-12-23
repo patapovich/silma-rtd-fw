@@ -25,7 +25,7 @@
 /* counts of one score window of one grid point */
 struct learn_window {
 	uint16_t window_ms;  /* length of the window */
-	uint16_t phy_errors; /* PHY error count summed over the data lanes (saturated) */
+	uint16_t phy_errors; /* PHY lane count sum (saturated): LAB C5 3C export, not scored */
 	uint8_t bed_errors;  /* MAC bit-error count */
 	uint8_t proxy;       /* proxy samples that read set */
 	uint8_t polls;       /* proxy samples taken */

@@ -41,7 +41,7 @@
  * 1 = the MARGINAL class runs a level-1 re-adaptation (DFE / LE load, no lane reset) before
  * level 2 (spec/video/lq_limits.tsv level1_enable)
  */
-#define LQ_LEVEL1_ENABLE 0u
+#define LQ_LEVEL1_ENABLE 1u
 /*
  * period of the forced level-1 re-adaptation of the LAB L2b run (spec/video/lq_limits.tsv
  * level1_lab_period)

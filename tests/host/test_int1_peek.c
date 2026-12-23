@@ -17,10 +17,10 @@
 #define BURST_E_PARAM   0xE1u /* kernel/isr_exint1.c */
 #define BURST_E_REFUSED 0xE3u
 #define BURST_MAX       13u
-#define GATE_SETS       8u /* GA 0x01, TX 0x02, DCLK 0x04 */
+#define GATE_SETS       16u /* GA 0x01, TX 0x02, DCLK 0x04, TC 0x08 (DEBUG DP) */
 
 #define PEEK_ENTRY_SIZE 5u
-#define PEEK_ENTRIES    9u
+#define PEEK_ENTRIES    10u
 #define PEEK_FIRST_HI   0u /* the entry byte offsets dbg_tables.h gives */
 #define PEEK_FIRST_LO   1u
 #define PEEK_LAST_HI    2u
@@ -38,6 +38,7 @@ const uint8_t peek_tab[PEEK_ENTRIES * PEEK_ENTRY_SIZE] = {
 	0xD7u, 0x00u, 0xDFu, 0xFFu, 0x00u, /* D700-DFFF the status RAM row */
 	0xD8u, 0x00u, 0xD8u, 0x3Fu, 0x04u, /* D800-D83F nested, DCLK */
 	0xFFu, 0xF0u, 0xFFu, 0xFFu, 0x00u, /* FFF0-FFFF at the top end */
+	0x66u, 0x10u, 0x66u, 0x25u, 0x08u, /* 6610-6625 TC (DEBUG DP), after the top end */
 };
 
 /* clang-format on */
@@ -198,7 +199,7 @@ static void test_sequence(void)
 			       (uint16_t)((x >> 16) % 0x120u) - 0x10u);
 		n = (uint8_t)(1u + (x >> 4) % BURST_MAX);
 		inc = (uint8_t)((x >> 28) & 1u);
-		g = (uint8_t)((x >> 29) & 7u);
+		g = (uint8_t)((x >> 24) & 0x0Fu);
 		want = full_scan(a, n, inc, g);
 		s_a = a;
 		s_n = n;

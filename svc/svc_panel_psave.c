@@ -3,12 +3,12 @@
 /*
  * Panel service, M2 power saving (spec/power/power.md): the receiver service asks for it after
  * PWR_NOSIGNAL_MS without a signal (EV_PNL_SAVE) and ends it at the next stable TMDS clock
- * (EV_PNL_WAKE). Saving is the normal panel off (spec/seq/panel_off.tsv) with the panel held
- * off, the same path as the debug hold C5 11 00 (FE23 = 1 first, FE21 = 0 last, rule M1A.BL.FIRST);
- * the wake releases only this hold, through OFF_WAIT, so the VCC off minimum T6 and every
- * M1A.VCC.ON condition stay with the off state's own checks (spec/edp/safety.md). No register is
- * written here. Code bank 6 (docs/banking.md): main context, called once per entry and wake, only
- * common code below.
+ * (EV_PNL_WAKE), or at a key press (EV_PNL_KEYWAKE, BL-164). Saving is the normal panel off
+ * (spec/seq/panel_off.tsv) with the panel held off, the same path as the debug hold C5 11 00 (FE23
+ * = 1 first, FE21 = 0 last, rule M1A.BL.FIRST); the wake releases only this hold, through OFF_WAIT,
+ * so the VCC off minimum T6 and every M1A.VCC.ON condition stay with the off state's own checks
+ * (spec/edp/safety.md). No register is written here. Code bank 6 (docs/banking.md): main context,
+ * called once per entry and wake, only common code below.
  */
 #include "kernel/k.h"
 #include "kernel/kshared.h"
@@ -33,11 +33,11 @@ static void psave_enter(void)
 		(void)pnl_divert(); /* else the next divert point takes it (step end, job end) */
 }
 
-/* spec/power/power.md P5 */
-static void psave_wake(void)
+/* spec/power/power.md P5: false = no power-saving hold to end */
+static bool psave_wake(void)
 {
 	if (!psave_hold)
-		return;
+		return false;
 	psave_hold = false;
 	pnl.bl_free = false; /* the backlight waits for the picture again (design:boot-hold) */
 	if (pnl.state == PS_HELD_OFF) {
@@ -48,7 +48,7 @@ static void psave_wake(void)
 		k_timer_stop(TMR_PNL);
 		pnl_set_state(PS_OFF_WAIT);
 		pnl_go(S_OFFWAIT);
-		return;
+		return true;
 	}
 	/*
 	 * the panel off sequence still running or not yet taken: it ends in OFF_WAIT and the
@@ -56,12 +56,22 @@ static void psave_wake(void)
 	 */
 	pnl.off_req = 0u;
 	pnl.held = 0u;
+	return true;
 }
 
 void pnl_psave_run(uint8_t ev) BANKED
 {
 	if (ev == EV_PNL_SAVE)
 		psave_enter();
-	else
-		psave_wake();
+	else if (psave_wake() && ev == EV_PNL_KEYWAKE)
+		/*
+		 * KW3: no source picture comes, so the backlight does not wait for one (no boot
+		 * hold): it comes on after the free-run picture's backlight check
+		 */
+		pnl.bl_free = true;
+}
+
+bool pnl_psave_held(void) BANKED
+{
+	return psave_hold && pnl.state == PS_HELD_OFF;
 }

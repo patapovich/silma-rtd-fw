@@ -84,7 +84,7 @@ static void test_level1(void)
 	uint16_t t = 0xFFF8u; /* the seconds counter wraps inside the test */
 	unsigned int i;
 
-	/* off (the shipped lq_limits level1_enable = 0): MARGINAL asks for nothing */
+	/* off (lq_limits level1_enable = 0): MARGINAL asks for nothing */
 	memset(&st, 0, sizeof(st));
 	EXPECT_EQ(lq_action(&st, LQ_MARGINAL, t), LQ_ACT_NONE);
 	/* on: MARGINAL asks for level 1, once per LQ_TRY_GAP_S; BAD still asks for level 2 */

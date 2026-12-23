@@ -102,6 +102,12 @@ struct mode_decision {
 	uint32_t lim_hi;
 };
 
+/* mode_policy_step(): the decision needs another step (no E_* code has this value) */
+#define POLICY_MORE 0xFFu
+
+void mode_policy_start(const struct policy_in XDATA *in, uint8_t aspect,
+		       const struct policy_panel XDATA *panel) BANKED;
+uint8_t mode_policy_step(struct mode_decision XDATA *out) BANKED;
 uint8_t mode_policy_decide(const struct policy_in XDATA *in, uint8_t aspect,
 			   const struct policy_panel XDATA *panel,
 			   struct mode_decision XDATA *out) BANKED;

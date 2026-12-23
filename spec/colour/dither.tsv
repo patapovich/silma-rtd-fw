@@ -2,6 +2,31 @@
 # firmware does (reference build leaves P00.6A = 0x30 under a picture: emu2 run of reference build, rows, and the bench read of
 # 0x006A under reference build). Off keeps the display CRC steady for the proofs (debug command C5 4B). ip/colour/colour_dither.h
 # is generated from it (tools/gen_consts.py); the tables are spec/colour/dither_tables.tsv.
+# An 8-bit picture with no colour stage in use leaves the dither with its eight high bits as they came
+# ; it works on the bits below, which gamma, contrast, HDR and the like make.
+# How the block reads its tables. x, y = pixel; w x h = super pixel size (port register 00):
+#   dither table   48 bytes a channel = 16 tables of 3 bytes; a table = the 6-bit values of the 2 x 2 places top left,
+#                  top right, bottom left (low six bits of its bytes), bottom right (the three top bit pairs, first byte
+#                  highest); place = 2 (y mod 2) + (x mod 2)
+#   sequence       16 bytes a channel = 32 table numbers of 4 bits, low half of a byte first; super pixel row
+#                  R = y / h, column C = x / w takes entry (R + (2R + 1) C) mod 32; in the older mode (P00.6A bit 2)
+#                  entry 2 (R mod 2) + (C mod 2), so four entries only
+#   temporal       64 offsets of 4 bits, low half first, added to the table number mod 16: a super pixel has
+#                  n = w h / 4 cells of 2 x 2 pixels, cell c (row by row) of frame f takes offset (n f + c) mod 64
+#   value          added to the 14-bit sample, sum held in 0 .. 16383; signed (P00.6A bit 3) = two's complement with
+#                  the sign in bit 3 or 5; the 6-bit panel function adds four times the value
+#   P00.6A bit 1 / 0   the whole pattern moves up a line / left a pixel at each frame, back after 4 frames
+#   sequence sets  one a step of the kept frames (port register 00 bits 6:4; they hold nothing else back): 0, 1, 2, 3,
+#                  then the inverted ones (entry 31 - i), then the next channel's; in series: one sequence of 128
+#                  entries
+#   80..AF corner table   16 entries a channel, entry = sequence entry number mod 16 (+ the offset of the frame from
+#                  B0..B7, 16 of 4 bits); 2 bits a place: which value of the table that place gets; with zero start the
+#                  frame offset alone is the entry
+#   C0..CF low-bit table   no effect found, group 0 always; 10..2B three sample ranges: not tried
+# Own matrices: 4 x 4 pixels = older mode, super pixel 2 x 2, tables 0..3; 4 x 4 up to 8 x 8 pixels in the newer mode =
+# sequence all 0, super pixel of the matrix size, the temporal table names the table of each cell (4 different frames at
+# 8 x 8, 8 at 4 x 8, 16 at 4 x 4; the rule was read at 4 x 8 and 8 x 8). The sequence of the newer mode alone cannot
+# give an own 4 x 4 matrix: blocks (0, 1) and (1, 0) share an entry. Nothing here says how a pattern looks.
 name	value	unit	meaning
 on	0	-	setting: dither on at every show (the default: the zero of the cleared memory)
 off	1	-	setting: dither off at once and at every show (steady display CRC)

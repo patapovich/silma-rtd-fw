@@ -10,7 +10,8 @@ tools/gates/gate_bootmark.py --layout l1b, tools/gates/gate_hdcpguard.py --layou
     `fwpkg.py pack` of the out/ (with and without the loader bank) carries that header, takes its meta from it and
     refuses an option that differs
   * --loader: bank 0 = the loader with its marker, the hand-over bytes compared (UP.B.HAND), the marker sector last
-  * the packer refuses (nothing written) bytes above the main area in bank 0, in the low half of bank 1, past bank 7,
+  * code bank 7 (flash bank 8, docs/banking.md "Bank 7") packs as the eighth header row (format.tsv max_banks)
+  * the packer refuses (nothing written) bytes above the main area in bank 0, in the low half of bank 1, past bank 8,
     a loader without the marker or with other hand-over bytes, --loader in layout l0
   * --base: both HDCP key places (L0 0x5F000, L1b 0xBF000) are 0xFF in the 1 MB image
   * the post-pack gate passes the outputs and fails each injected fault (header, common copy, stray bank 0, write
@@ -209,7 +210,7 @@ with tempfile.TemporaryDirectory() as d:
               'packer refuses %s: %s' % (tag, r.stderr.strip()[-160:]))
     refused('hicode-at-0x8000', {**LINK, 0x8000: b'\x01'}, want='main area ends')
     refused('bank1-low', {**LINK, 0x17000: b'\x01'}, want='a code area lies')
-    refused('bank8', {**LINK, 0x88000: b'\x01'}, want='no bank of layout L1b')
+    refused('bank9', {**LINK, 0x98000: b'\x01'}, want='no bank of layout L1b')
     bad = bytearray(loader)
     bad[0x7000] = 0xFF
     open(os.path.join(d, 'nomark.bin'), 'wb').write(bad)
@@ -219,6 +220,19 @@ with tempfile.TemporaryDirectory() as d:
     open(os.path.join(d, 'hand.bin'), 'wb').write(bad)
     refused('loader-hand', LINK, ['--loader', os.path.join(d, 'hand.bin')], want='hand-over bytes')
     refused('loader-l0', {0x0000: bytes(main_area)}, ['--loader', lp], want='--loader belongs', layout='l0')
+
+    # 4b. code bank 7 (layout L1b only) in flash bank 8: every bank of the live slot, eight header rows
+    full = {**LINK, **{0x38000 + k * BANK: made_up(20 + k, 0x40) for k in range(4)}}
+    full[0x88000] = made_up(31, 0x120)
+    r, out8 = pack(d, 'b8', full)
+    check(r.returncode == 0, 'l1b pack with code bank 7: ' + r.stderr)
+    b8, h8 = rd(out8, 'b8', 8), fwpkg.parse_header(rd(out8, 'b8', 1), 0x7000)
+    check(b8[0x8000:0x8120] == full[0x88000] and b8[:0x7000] == rd(out8, 'b8', 1)[:0x7000], 'bank 8 file: code + common copy')
+    check([x['bank'] for x in h8['rows']] == [1, 2, 3, 4, 5, 6, 7, 8], 'eight header rows %s' % h8['rows'])
+    m8 = json.load(open(os.path.join(out8, 'manifest.json')))
+    check(m8['bank8']['file'] == 'b8-bank8.bin', 'manifest bank8')
+    g = gate(out8, 'b8')
+    check(g.returncode == 0, 'gate passes the bank 8 outputs: ' + g.stdout)
 
     # 5. a base readback: both key places blank in the 1 MB image
     base = bytearray(made_up(17, 0x100000))

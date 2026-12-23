@@ -11,6 +11,17 @@
 #include "port/compiler.h"
 #include "lib/records.h" /* bool, E_* */
 
+/*
+ * Layout L1b builds (SILMA_UPD) also call mccs_parse() and mccs_reply_null() from the image's
+ * updater in code bank 7 (docs/banking.md "Bank 7"): BANKED there. Every other build keeps them
+ * plain calls inside bank 6 (the same code as without the updater).
+ */
+#ifdef SILMA_UPD
+#define MCCS_ENTRY BANKED
+#else
+#define MCCS_ENTRY
+#endif
+
 /* bus bytes (DDC/CI 1.1) */
 #define MCCS_DISPLAY_ADDR  0x6Eu /* the display's 7-bit address 0x37 with the write bit */
 #define MCCS_HOST_SOURCE   0x51u /* source address byte of a host write */
@@ -87,7 +98,8 @@ struct mccs_vf {
 	uint32_t rem; /* scratch: the remainder */
 };
 
-uint8_t mccs_parse(uint8_t sub, const uint8_t XDATA *buf, uint8_t n, struct mccs_req XDATA *req);
+uint8_t mccs_parse(uint8_t sub, const uint8_t XDATA *buf, uint8_t n,
+		   struct mccs_req XDATA *req) MCCS_ENTRY;
 uint16_t mccs_clamp(uint16_t value, uint16_t max);
 uint8_t mccs_reply_vcp(uint8_t XDATA *out, uint8_t vcp, bool supported, uint8_t type, uint16_t max,
 		       uint16_t cur);
@@ -95,6 +107,6 @@ uint8_t mccs_reply_caps(uint8_t XDATA *out, uint16_t offset, const char CODE *ca
 			uint16_t caps_len, uint8_t chunk_max);
 uint8_t mccs_reply_timing(uint8_t XDATA *out, uint8_t status, uint16_t h_10hz, uint16_t v_centihz);
 uint16_t mccs_vfreq(volatile struct mccs_vf XDATA *w);
-uint8_t mccs_reply_null(uint8_t XDATA *out);
+uint8_t mccs_reply_null(uint8_t XDATA *out) MCCS_ENTRY;
 
 #endif /* SILMA_LIB_MCCS_H */

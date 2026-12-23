@@ -24,12 +24,14 @@
  * (svc/svc_input.c, the one owner of the display feed), which shows it; the display path makes
  * the same policy decision (a refusal there shows like the HDMI input's, design:refusal-facts).
  * A description the input refuses (attributes, pixel format) and the loss of the stream post
- * EV_IN_LOST, as the HDMI receiver's out-of-range and loss do. The input service decides whether a
- * training takes the receive path (in_dp_path_hold(), its input select); when the source leaves
- * (no training, no link) the path goes back to the HDMI receiver (in_dp_path_release()), so a new
+ * EV_IN_LOST, as the HDMI receiver's out-of-range and loss do, once they have stood for DP_HOLD_MS
+ * (a shown picture parks at once, EV_IN_GLITCH). The input service decides whether a
+ * training takes the receive path (in_dp_path_hold(), its input select); when the source ends its
+ * training without a link the path goes back to the HDMI receiver (in_dp_path_release()), so a new
  * HDMI source can be measured; so it does when a source that took the path writes nothing of a
  * training for DP_PATH_MS (a link setting alone, or a source gone in the middle of a training:
- * neither changes the input's status). A trained link that brings no stream for DP_STREAM_MS is
+ * neither changes the input's status; or a trained link that was lost, whose source is asked to
+ * look at its link by an HPD interrupt). A trained link that brings no stream for DP_STREAM_MS is
  * told to the input service as a lost input: in auto an HDMI source then takes the path, without
  * one the link stays. When the input service gives the path to the DP input while its link is not
  * up (a select, the HDMI input lost), the source is told HPD low for DP_HPD_LOW_MS and high again,
@@ -51,6 +53,24 @@
 #include "lib/pd.h"            /* pd_sink_hpd(): the HPD level told to the source */
 #include "lib/records.h"       /* MODE_RUN, E_OK */
 #include "panel/panel.h"       /* panel: the geometry of the policy */
+#if SILMA_DEBUG
+#include "kernel/kirq.h"    /* k_int1_off(): every gate bit write with INT1 masked */
+#include "kernel/kshared.h" /* k_tc_up: the debug slave's peek gate TC */
+/*
+ * DEBUG DP builds: the USB-C group (pages 66, 7F, B7) and the receive PHY group (page 1C) are up
+ * for good once the replies are on, so the debug slave may read their register rows (gate TC,
+ * spec/dp/debug_peek_allow_dp.tsv); written with INT1 masked as every gate bit
+ * (spec/edp/debug_panel.md, "The gates")
+ */
+#define TC_GATE_OPEN()        \
+	do {                  \
+		k_int1_off(); \
+		k_tc_up = 1;  \
+		k_int1_on();  \
+	} while (0)
+#else
+#define TC_GATE_OPEN() ((void)0)
+#endif
 
 /* service phases */
 #define DP_WAIT_RUN 0u /* not in run mode yet (safe mode, debug hold-off): nothing touched */
@@ -82,6 +102,14 @@
  */
 #define DP_STREAM_MS 5000u
 
+/*
+ * time a refused description, or the loss of an accepted one, stands before the input
+ * service hears it: with an HDMI source present it bars the DP input for good, and the first
+ * description of a stream may be wrong. The factory firmware gives a trained
+ * link without a stream the same time
+ */
+#define DP_HOLD_MS 1000u
+
 /**
  * struct svc_dp_state - the DP receiver service
  * @phase: DP_*
@@ -96,7 +124,9 @@
  * @pan: the panel geometry the decision used
  * @dec: the policy's decision (the plan fields only with @verdict E_OK)
  * @fed: the input service has the DP input's timing (svc_in_dp, EV_IN_TIMING, no EV_IN_LOST since)
- * @away: the USB-C port was seen detached (the next attach is a new partner)
+ * @hold: a refused description or the loss of the fed one waits since @t_hold (DP_HOLD_MS)
+ * @t_hold: tick of the first refusal or of the loss
+ * @lost: a trained link was lost, its source not told yet (dp_path())
  * @hpd_low: the source is told HPD low for a new training since @t_low
  * @t_low: tick of that HPD low
  * @t_path: tick of the last pass that did not see the receive path held by a silent source
@@ -116,13 +146,21 @@ static struct svc_dp_state {
 	struct policy_panel pan;
 	struct mode_decision dec;
 	uint8_t fed;
-	uint8_t away;
 	uint8_t hpd_low;
 	uint16_t t_low;
 	uint16_t t_path;
 	uint8_t idle;
 	uint16_t t_stream;
+	uint8_t hold;
+	uint16_t t_hold;
+	uint8_t lost;
 } XDATA svc_dp;
+
+/*
+ * the USB-C port was seen detached, the link ended (the next attach is a new partner), or the
+ * input stays off (DP_FAIL)
+ */
+uint8_t XDATA svc_dp_away;
 
 static void dp_unfeed(void);
 
@@ -139,6 +177,7 @@ static void dp_feed(void)
 	svc_in_dp.src_polarity = svc_in_dp.t.polarity; /* the stream attributes' signs */
 	svc_in_dp.known = true;
 	svc_dp.fed = 1u;
+	svc_dp.hold = 0u;
 	svc_input_dp(EV_IN_TIMING);
 }
 
@@ -155,6 +194,28 @@ static void dp_unfeed(void)
 	svc_input_dp(EV_IN_LOST);
 }
 
+/* a refusal or a loss begins to stand; a shown picture parks black meanwhile */
+static void dp_hold_start(void)
+{
+	if (svc_dp.hold != 0u || (svc_dp.fed == 0u && svc_dp.verdict == E_VIDEO))
+		return;
+	svc_dp.hold = 1u;
+	svc_dp.t_hold = k_now16();
+	if (svc_dp.fed != 0u)
+		svc_input_dp(EV_IN_GLITCH);
+}
+
+/* it has stood for DP_HOLD_MS, or the cable is out: the input service hears it */
+static void dp_hold(void)
+{
+	if (svc_dp.hold == 0u)
+		return;
+	if (svc_dp_away == 0u && (uint16_t)(k_now16() - svc_dp.t_hold) < DP_HOLD_MS)
+		return;
+	svc_dp.hold = 0u;
+	dp_unfeed();
+}
+
 /*
  * the USB-C partner and the source's training: a new partner ends the input service's bar; a
  * receive path given to the DP input without a link up makes the source train again (HPD low,
@@ -166,9 +227,12 @@ static void dp_port(uint8_t st)
 	uint8_t tc = typec_state();
 
 	if (tc == TYPEC_DETACHED) {
-		svc_dp.away = 1u;
-	} else if (tc == TYPEC_ATTACHED && svc_dp.away != 0u) {
-		svc_dp.away = 0u;
+		/* the receiver does not see the cable go: its link ends here */
+		if (svc_dp_away == 0u)
+			in_dp_path_release();
+		svc_dp_away = 1u;
+	} else if (tc == TYPEC_ATTACHED && svc_dp_away != 0u) {
+		svc_dp_away = 0u;
 		svc_input_dp_plug();
 	}
 	if (svc_input_dp_retrain() != 0u && st < IN_ST_LOCKED && svc_dp.hpd_low == 0u) {
@@ -189,12 +253,25 @@ static void dp_port(uint8_t st)
 	pd_sink_hpd(true, false);
 }
 
-/* the receive path back to the HDMI receiver from a source without a link that went silent */
+/*
+ * The receive path back to the HDMI receiver from a source without a link that went silent. When it
+ * had a link, it may still send its stream and not know: an HPD interrupt makes it read its link
+ * status and train again, not while an HPD low is told (that trains it anyway) and not
+ * when it put its display to sleep, which stops the lanes as well. A link that ended by the
+ * source's own new training, or because the path is held for HDMI, is told nothing.
+ */
 static void dp_path(void)
 {
-	if (in_dp_path_idle() == 0u)
+	uint8_t lost = svc_dp.lost;
+
+	svc_dp.lost = 0u;
+	if (in_dp_path_idle() == 0u) {
 		svc_dp.t_path = k_now16();
-	else if ((uint16_t)(k_now16() - svc_dp.t_path) >= DP_PATH_MS)
+		return;
+	}
+	if (lost != 0u && svc_dp.hpd_low == 0u && in_dp_awake())
+		pd_sink_hpd(true, true);
+	if ((uint16_t)(k_now16() - svc_dp.t_path) >= DP_PATH_MS)
 		in_dp_path_release();
 }
 
@@ -222,7 +299,7 @@ static void dp_verdict(void)
 	(void)in_dp_info(&svc_dp.info);
 	svc_dp.verdict = in_dp_policy_in(&svc_dp.in, &svc_dp.dec);
 	if (svc_dp.verdict != E_OK) {
-		dp_unfeed();
+		dp_hold_start();
 		return;
 	}
 	svc_dp.pan.width = panel.h_active;
@@ -282,6 +359,7 @@ void svc_dp_pass(void) BANKED
 		svc_dp.err = in_dp_power_up();
 		if (svc_dp.err != E_OK) {
 			svc_dp.phase = DP_FAIL;
+			svc_dp_away = 1u; /* the input stays off: nobody to answer */
 			break;
 		}
 		svc_dp.verdict = E_VIDEO;
@@ -295,8 +373,8 @@ void svc_dp_pass(void) BANKED
 			in_dp_answer();
 			svc_dp.gen = in_dp_gen();
 			/*
-			 * the receiver replies from now on: the source is told HPD high (in the DP
-			 * Status answer, or by an Attention once DP Alt Mode is configured;
+			 * the receiver replies from now on: the source is told HPD high (by an
+			 * Attention, a hold time after DP Alt Mode is configured: lib/pd.h,
 			 *). It stays high (the receiver never stops replying) but for
 			 * the low pulse of a new training (dp_port()).
 			 */
@@ -304,13 +382,20 @@ void svc_dp_pass(void) BANKED
 			/* a path decision before the replies needs no new training */
 			(void)svc_input_dp_retrain();
 			svc_dp.phase = DP_RUN;
+			/* the debug slave may read the receiver's pages from now on */
+			TC_GATE_OPEN();
 		}
 		break;
 	case DP_RUN:
 		typec_pass(k_now16());
 		st = in_dp_lock_step();
-		/* the source left (no training, no link): the receive path back to HDMI */
-		if (st == IN_ST_NONE && svc_dp.status != IN_ST_NONE)
+		/*
+		 * the source ended its training without a link: the receive path back to HDMI; a
+		 * lost link keeps it for DP_PATH_MS (dp_path())
+		 */
+		if (st < IN_ST_LOCKED && svc_dp.status >= IN_ST_LOCKED)
+			svc_dp.lost = 1u;
+		else if (st == IN_ST_NONE && svc_dp.status != IN_ST_NONE)
 			in_dp_path_release();
 		svc_dp.status = st;
 		dp_path();
@@ -318,6 +403,7 @@ void svc_dp_pass(void) BANKED
 			dp_verdict();
 		dp_stream(st);
 		dp_port(st);
+		dp_hold();
 		break;
 	default:
 		/* DP_FAIL: the input stays off */

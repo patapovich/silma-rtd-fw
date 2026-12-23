@@ -1,7 +1,9 @@
 # PCB800869 audio description (milestone MA, design:audio): which audio modules this board links and the board
-# facts they need. Facts of the chip: spec/audio/README.md. No generator reads this file yet: the board audio
-# generator (design:audio, order of the work) will write the board constants and the amp hook from it; until then lib/audio and
-# svc/svc_audio take the values through their host tests only, and no image links audio code.
+# facts they need. Facts of the chip: spec/audio/README.md. tools/gen_edid.py makes
+# board/pcb800869/edid_feat.c (the audio blocks of the EDID) from the row edid_audio. No generator reads the other rows yet:
+# the board audio generator (design:audio, order of the work) will write the board constants and the amp hook from them; until
+# then svc/svc_audio.h holds the times and board/pcb800869/audio_out.c the pins and the amp hook by hand. DEBUG images (not
+# LAB, not DP) link the output for the command C5 48; it is off until that command or the setting Audio, and the amp stays muted.
 # Columns: item, value, unit, meaning.
 item	value	unit	meaning
 inputs	hdmi0,typec0	-	audio follows the selected video input (the DP input with M4)
@@ -18,6 +20,6 @@ dac_depop_ms	500	ms	DAC start: charge to depop, output drivers on (A16)
 dac_normal_ms	100	ms	DAC start: depop to normal, DAC ready (A16)
 mute_ramp_max_ms	400	ms	longest wait for the DVC ramp down before the mute counts as done (O4)
 vol_max	100	%	cap of the volume (the DVC target at 100 = full scale, C1)
-vol_default	50	%	stock default candidate; read the board's settings bank before it is used (OF-AUD-VOL)
-edid_audio	lpcm_2ch_32_44_48_16_20_24	-	short audio descriptor of the EDID audio block (09 07 07, speaker block 01), only in images whose board links an output
+vol_default	50	%	default of the stock settings table
+edid_audio	lpcm_2ch_32_44_48_16_20_24	-	short audio descriptor of the EDID audio block (09 07 07, speaker block 01), served while the setting Audio is On (spec/audio/README.md S10), or after the DEBUG command C5 48 03 01
 i2s_spdif	none	-	pins 45 / 46 (I2S SD0 / SPDIF0, SD1 / SPDIF1 alternates) drive the LEDs: no digital audio output (A19); not changed

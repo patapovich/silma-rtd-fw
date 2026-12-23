@@ -8,3 +8,4 @@ page	label	min	max	step	accel
 picture	Brightness	0	100	1	5
 picture	Contrast	0	100	1	5
 quick	Brightness	0	100	1	5
+audio	Volume	0	100	1	5

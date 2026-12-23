@@ -7,6 +7,11 @@
  * links its generic-pointer helpers). On the host the space qualifiers expand to nothing.
  * BANKED marks a function linked in code bank 1 (Makefile BANK1_SRCS) that other code calls through
  * the bank trampoline kernel/bankcall.s (docs/banking.md); on the host it expands to nothing too.
+ * PDATA puts a file-scope object into the one paged XDATA page (linker area PSEG at the start of
+ * the linker XRAM), reached by MOVX @R0 / @R1 in one byte less than MOV DPTR + MOVX: crt0 sets
+ * MPAGE to that page before any C and nothing else changes it (coding rule 7, docs/banking.md
+ * "Paged XDATA"). Never on a parameter or a local (SDCC ignores it there) and never on an object
+ * whose address goes to an XDATA pointer (SDCC refuses that).
  */
 #ifndef SILMA_PORT_COMPILER_H
 #define SILMA_PORT_COMPILER_H
@@ -15,6 +20,7 @@
 
 #ifdef __SDCC
 #define XDATA        __xdata
+#define PDATA        __pdata
 #define CODE         __code
 #define DATA         __data
 #define IDATA        __idata
@@ -22,6 +28,7 @@
 #define SILMA_TARGET 1
 #else
 #define XDATA
+#define PDATA
 #define CODE
 #define DATA
 #define IDATA

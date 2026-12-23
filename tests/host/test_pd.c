@@ -7,7 +7,8 @@
  * Enter Mode, DP Status Update, DP Configure for pin assignment C), header and objects as numbers.
  * Cases: the whole contract + mode entry with the exact answers, HPD by Attention, a Soft_Reset
  * from the source, a revision 2.0 source, repeats, refusals, the timers (capabilities, Accept,
- * power ready, Wait), failed transmissions, hard resets, NAKs, Exit Mode and detach.
+ * power ready, Wait), failed transmissions, hard resets, NAKs, Exit Mode and detach; the board's
+ * own description (revision 2.0, HPD a hold time after DP Configure) with the same 3.0 source.
  */
 #include <stdio.h>
 #include <string.h>
@@ -26,6 +27,23 @@ static const struct pd_cfg cfg = {
 	.vid = VID,
 	.pid = PID,
 	.bcd = BCD,
+	.hpd_ms = 0u,
+	.ama = 0u,
+	.rev = PD_REV_30,
+	.pins = PD_PIN_C | PD_PIN_E,
+};
+
+/* as the board's: revision 2.0, the adapter object, the hold time */
+#define HOLD_MS 135u
+#define AMA     0x09u
+static const struct pd_cfg cfg20 = {
+	.snk_ma = SNK_MA,
+	.vid = VID,
+	.pid = PID,
+	.bcd = BCD,
+	.hpd_ms = HOLD_MS,
+	.ama = AMA,
+	.rev = PD_REV_20,
 	.pins = PD_PIN_C | PD_PIN_E,
 };
 
@@ -352,6 +370,90 @@ static void rev20(void)
 	EXPECT(rx(0x1B6Fu, 0x12340000ul, 0u) == PD_ACT_NONE, "unstructured VDM ignored");
 }
 
+/* one Discover / Enter / DP request of a 3.0 source and the sink's answer header and objects */
+static void ask(uint16_t hdr, uint32_t o0, uint32_t o1, uint16_t ahdr, uint32_t a0, uint32_t a1)
+{
+	EXPECT(rx(hdr, o0, o1) == PD_ACT_SEND && out()->hdr == ahdr && out()->obj[0] == a0 &&
+		       (nobj() < 2u || out()->obj[1] == a1),
+	       "answer to %08lX: %04X %08lX %08lX", (unsigned long)o0, out()->hdr,
+	       (unsigned long)out()->obj[0], (unsigned long)out()->obj[1]);
+	sent();
+}
+
+/*
+ * A sink of revision 2.0 with a 3.0 source (its capabilities and structured VDM version 2.0): every
+ * answer is in 2.0 with VDM version 1.0, HPD is low in the DP Status answers although the receiver
+ * is ready, and the hold time after DP Configure the Attention tells high.
+ */
+static void sink20(void)
+{
+	now = 2120u;
+	pd_sink_init(&cfg20);
+	pd_sink_hpd(true, false);
+	pd_sink_attach(now);
+	EXPECT(pd_sink_rev() == PD_REV_20, "own revision 2.0 from the attach on");
+	EXPECT(rx(CAPS_HDR(0u), PDO_5V_3A, 0u) == PD_ACT_SEND && out()->hdr == 0x1042u &&
+		       out()->obj[0] == 0x1100C832ul,
+	       "Request in 2.0 %04X", out()->hdr);
+	sent();
+	EXPECT(rx(0x0363u, 0u, 0u) == PD_ACT_NONE && rx(0x0566u, 0u, 0u) == PD_ACT_NONE &&
+		       pd_sink_state() == PD_ST_READY,
+	       "2.0 contract");
+	EXPECT(rx(0x176Fu, 0xFF00A001ul, 0u) == PD_ACT_SEND && out()->hdr == 0x524Fu &&
+		       out()->obj[0] == 0xFF008041ul && out()->obj[4] == AMA,
+	       "identity in 2.0: VDM version 1.0, the adapter object");
+	sent();
+	ask(0x196Fu, 0xFF00A002ul, 0u, 0x244Fu, 0xFF008042ul, 0xFF010000ul);
+	ask(0x1B6Fu, 0xFF01A003ul, 0u, 0x264Fu, 0xFF018043ul, 0x00140045ul);
+	ask(0x1D6Fu, 0xFF01A104ul, 0u, 0x184Fu, 0xFF018144ul, 0u);
+	ask(0x2F6Fu, 0xFF01A110ul, DFP_D_CONN, 0x2A4Fu, 0xFF018150ul, 0x0000000Aul);
+	EXPECT(pd_sink_hpd_told() == 0u, "HPD low in the DP Status answer");
+	ask(0x216Fu, 0xFF01A111ul, CONFIG_PIN_C, 0x1C4Fu, 0xFF018151ul, 0u);
+
+	/* the hold time: no Attention, a DP Status request still reads low, an interrupt waits */
+	EXPECT(pd_sink_poll(now, false) == PD_ACT_NONE, "the hold time starts");
+	now += HOLD_MS - 1u;
+	EXPECT(pd_sink_poll(now, true) == PD_ACT_NONE, "held");
+	pd_sink_hpd(true, true);
+	ask(0x236Fu, 0xFF01A110ul, DFP_D_CONN, 0x2E4Fu, 0xFF018150ul, 0x0000000Aul);
+	now += 1u;
+	EXPECT(pd_sink_poll(now, true) == PD_ACT_SEND && out()->hdr == 0x204Fu &&
+		       out()->obj[0] == 0xFF018106ul && out()->obj[1] == 0x0000018Aul,
+	       "Attention high %04X %08lX %08lX", out()->hdr, (unsigned long)out()->obj[0],
+	       (unsigned long)out()->obj[1]);
+	sent();
+	EXPECT(pd_sink_hpd_told() == 1u && pd_sink_poll(now, true) == PD_ACT_NONE, "told once");
+	/* DP Status when configured and told: high; a second DP Configure holds nothing */
+	ask(0x256Fu, 0xFF01A110ul, DFP_D_CONN, 0x224Fu, 0xFF018150ul, 0x0000008Aul);
+	ask(0x276Fu, 0xFF01A111ul, CONFIG_PIN_C, 0x144Fu, 0xFF018151ul, 0u);
+	pd_sink_hpd(false, false);
+	EXPECT(pd_sink_poll(now, true) == PD_ACT_SEND && out()->obj[1] == 0x0000000Aul,
+	       "low told at once");
+	sent();
+	pd_sink_hpd(true, false);
+	EXPECT(pd_sink_poll(now, true) == PD_ACT_SEND && out()->obj[1] == 0x0000008Aul,
+	       "high again at once");
+	sent();
+
+	/* back to USB and configured again: low for the source, high again after the hold time */
+	ask(0x296Fu, 0xFF01A111ul, CONFIG_USB, 0x1A4Fu, 0xFF018151ul, 0u);
+	EXPECT(pd_sink_hpd_told() == 0u && pd_sink_poll(now, true) == PD_ACT_NONE, "USB: low");
+	ask(0x2B6Fu, 0xFF01A110ul, DFP_D_CONN, 0x2C4Fu, 0xFF018150ul, 0x0000000Aul);
+	ask(0x2D6Fu, 0xFF01A111ul, CONFIG_PIN_C, 0x1E4Fu, 0xFF018151ul, 0u);
+	EXPECT(pd_sink_poll(now, true) == PD_ACT_NONE, "held again");
+	now += HOLD_MS;
+	EXPECT(pd_sink_poll(now, true) == PD_ACT_SEND && out()->obj[1] == 0x0000008Aul,
+	       "high after the second configuration");
+	sent();
+	/* what the sink does not take: Reject in 2.0 */
+	EXPECT(rx(0x0F67u, 0u, 0u) == PD_ACT_SEND && (out()->hdr & PD_HDR_TYPE_M) == PD_CTRL_REJECT,
+	       "Get_Source_Cap -> Reject");
+	sent();
+	/* a detach during the hold time ends it */
+	pd_sink_detach();
+	EXPECT(pd_sink_hpd_told() == 0u && pd_sink_rev() == PD_REV_20, "detached");
+}
+
 /* refusals in 3.0, repeats, NAKs */
 static void refusals(void)
 {
@@ -574,6 +676,7 @@ int main(void)
 	replay();
 	soft_reset_rx();
 	rev20();
+	sink20();
 	refusals();
 	timers();
 	tx_fail();

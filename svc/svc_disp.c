@@ -14,16 +14,14 @@
  * EV_DISP_STREAM; it answers EV_PNL_STREAM_OK. EV_DISP_SHOW tells it the picture is on. No
  * interrupt part: the display watchdog acts in hardware, the monitor polls it.
  */
-#include "ip/colour/colour_range.h" /* RANGE_* settings, design:range */
-#include "ip/colour/csc.h"
-#include "ip/colour/colour_dither.h" /* DITHER_* settings, design:dither */
-#include "ip/colour/dither.h"
+#include "ip/colour/srgb.h"
 #include "ip/dpll/dpll.h"
 #include "ip/measure/measure.h"
 #include "ip/scaler/scaler.h"
 #include "kernel/k.h"
 #include "lib/disp_plan.h"
 #include "lib/disp_tune.h"
+#include "lib/long_div.h"
 #include "lib/records.h"
 #include "lib/video_timing.h"
 #include "lib/xcopy.h" /* XDATA_COPY: design:xcopy */
@@ -58,19 +56,20 @@
 STATIC_ASSERT(LAB_RING_EV_DISP + DS_QUIET < LAB_RING_SAT8, "every display state is a ring kind");
 
 static struct {
-	uint8_t state;      /* DS_* */
-	uint8_t err;        /* last E_* of the display path */
-	bool planned;       /* plan and held timing belong together */
+	uint8_t state; /* DS_* */
+	uint8_t err;   /* last E_* of the display path */
+	bool planned;  /* plan and held timing belong together */
+	bool plan_due; /* DS_PLAN: the decision ended (E_OK); its plan, then its sync delay are due
+			*/
 	uint8_t aspect_set; /* aspect setting + 1 (design:aspect); 0 = POLICY_ASPECT_DEFAULT */
 	bool aspect_due;    /* the setting changed after the held plan: plan again before a show */
-	uint8_t range_set;  /* input RGB range setting RANGE_* (design:range); 0 = RANGE_AUTO */
-	uint8_t dither_set; /* D-dither setting DITHER_* (design:dither); 0 = DITHER_ON */
 	uint8_t tries;      /* fault clears left of a glitch return (DS_TUNE) */
 	bool setup_stale;   /* EV_IN_LOST or a FIFO hold since the set-up: write it again */
 	bool fine_due;      /* a new DPLL code of the plan waits for its fine tune */
 	int16_t fine_steps; /* N.F code steps of the fine tune */
 	struct disp_tune_in fine; /* counts and geometry of the fine tune */
-	uint32_t sync_clocks;     /* frame-sync delay written, input clocks; 0 = none (info page) */
+	/* frame-sync delay written, input clocks, 0 = none (info page); DS_PLAN: still to write */
+	uint32_t sync_clocks;
 	bool card_due;     /* a new lock or mode (EV_IN_TIMING): the next show posts the card */
 	uint16_t frame_ms; /* one input frame, ms, rounded up */
 	struct svc_in_timing in;       /* timing of the plan */
@@ -160,25 +159,42 @@ static void disp_policy_in(void)
 }
 
 /*
- * DS_PLAN: the policy decision of svc_in, then its plan; false = no plan (the reason in disp.err,
- * a policy refusal is E_POLICY with the policy reason in the HR plan field). The receiver stays
- * ACTIVE either way (class policy-OOR). The 1:1 path gets disp_plan_1to1(), every other path
- * disp_plan_scaled() (window, Dt of the decision). At N30 the decision is 1:1 with DH 2348
- * (verified tier, design:dh-rule: spec/video/disp_plan.tsv dh_policy), the DH the beta-2 B1b.3 CRC
- * was taken with.
+ * DS_PLAN: the policy decision of svc_in starts; it runs in steps, one per pass (EV_DISP_PLAN,
+ * design:mode-policy cost), so the other services run between them
  */
-static bool disp_plan_in(void)
+static void disp_plan_begin(void)
 {
-	uint8_t err;
-
 	XDATA_COPY(disp.in, svc_in);
 	disp.planned = false;
+	disp.plan_due = false;
 	disp.aspect_due = false; /* this plan takes the setting in use */
 	disp_go(DS_PLAN, E_OK);
 	disp_geom();
 	disp_policy_in();
-	err = mode_policy_decide(&disp.pol_in, svc_disp_aspect(), &disp.pol_panel, &disp.dec);
+	mode_policy_start(&disp.pol_in, svc_disp_aspect(), &disp.pol_panel);
+	k_post(SVC_DISP, EV_DISP_PLAN);
+}
+
+/*
+ * the end of the decision (err: E_OK or E_POLICY), then its plan; false = no plan (the reason in
+ * disp.err, a policy refusal is E_POLICY with the policy reason in the HR plan field). The
+ * receiver stays ACTIVE either way (class policy-OOR). The 1:1 path gets disp_plan_1to1(), every
+ * other path disp_plan_scaled() (window, Dt of the decision). At N30 the decision is 1:1 with DH
+ * 2348 (verified tier, design:dh-rule: spec/video/disp_plan.tsv dh_policy), the DH the beta-2
+ * B1b.3 CRC was taken with.
+ */
+static bool disp_plan_in(uint8_t err)
+{
 	disp_hr_policy(&disp.dec);
+	/*
+	 * a new lock or mode the mode policy refused: the card that says so (design:refusal-card);
+	 * a plan the scaled path refuses later (disp_plan_scaled) posts no card
+	 */
+	if (err == E_POLICY) {
+		if (disp.card_due)
+			k_post(SVC_OSD, EV_OSD_UNSUPP);
+		disp.card_due = false;
+	}
 	if (err == E_OK && disp.dec.path == POLICY_PATH_1TO1)
 		err = disp_plan_1to1(&disp.in.t, &disp.in.w, &disp.geom, disp.dec.dh, &disp.plan);
 	else if (err == E_OK)
@@ -265,6 +281,8 @@ static void disp_clean_wait(void)
 		return;
 	}
 	k_timer_start(TMR_DISP, disp.frame_ms * (DISP_CLEAN_FRAMES + DISP_SLACK_FRAMES));
+	if (COLOUR_SRGB_IMAGE)
+		k_post(SVC_SET, EV_SET_PICTURE); /* time for the tables of the preset sRGB */
 }
 
 /*
@@ -335,7 +353,11 @@ static void disp_stream_post(void)
 	k_timer_start(TMR_DISP, DISP_STREAM_MS);
 }
 
-/* EV_PNL_STREAM_OK in DS_STREAM, or its timer: the panel's error code decides */
+/*
+ * EV_PNL_STREAM_OK in DS_STREAM, or its timer: the panel's error code decides. A refusal (DS_HOLD
+ * E_STREAM) keeps the set-up of the plan (scaler, DPLL) for disp_on_video(); planned is false, so
+ * every other event plans again
+ */
 static void disp_stream_end(void)
 {
 	if (svc_stream.err != E_OK) {
@@ -385,17 +407,26 @@ static uint8_t disp_scaling(void)
 	return E_OK;
 }
 
-/* the scaler part of the set-up of the held plan: capture, scaling, sync delay, totals */
+/* the held plan's sync delay into sync_clocks (disp_sync_delay() also moves its capture start) */
+static void disp_sync_calc(void)
+{
+	disp.sync_clocks = disp_sync_delay(&disp.plan, &disp.in.t, &disp.geom);
+}
+
+/*
+ * the scaler part of the set-up of the held plan: capture, scaling, the sync delay of
+ * disp_sync_calc(), totals
+ */
 static uint8_t disp_scaler_setup(void)
 {
-	uint32_t delay = disp_sync_delay(&disp.plan, &disp.in.t, &disp.geom);
 	uint8_t err;
 
 	disp_capture();
 	err = disp_scaling();
 	if (err == E_OK)
-		err = scaler_sync_delay(delay);
-	disp.sync_clocks = err == E_OK ? delay : 0u;
+		err = scaler_sync_delay(disp.sync_clocks);
+	if (err != E_OK)
+		disp.sync_clocks = 0u;
 	disp_timing();
 	disp.setup_stale = false;
 	return err;
@@ -408,9 +439,12 @@ static void disp_setup(void)
 
 	disp_go(DS_SETUP, E_OK);
 	disp_hold_black();
-	err = disp_scaler_setup();
+	err = disp_scaler_setup(); /* sync delay: the pass before (disp_on_plan()) */
 	disp_hr_plan(&disp.plan);
-	if (err == E_OK && dpll_set_khz_step(disp.plan.dclk_hz / HZ_PER_KHZ) != STEP_DONE)
+	LDIV.n = disp.plan.dclk_hz; /* kHz by the long division (lib/long_div.h) */
+	LDIV.d = HZ_PER_KHZ;
+	long_div_far();
+	if (err == E_OK && dpll_set_khz_step(LDIV.q) != STEP_DONE)
 		err = E_PLAN_DPLL;
 	disp_hr_dpll(dpll_code());
 	if (err != E_OK) {
@@ -425,20 +459,6 @@ static void disp_setup(void)
 static void disp_on_timing(void); /* below: a new plan of the held input (aspect setting) */
 
 /*
- * design:range: expand 16-235 to 0-255 when the setting says limited, or auto and the source
- * sends limited range (svc_in.limited). The block's control byte (P14.A1 enable, RW4 in
- * spec/chip/rl6492/regs.tsv) is double-buffered and when such a write applies with the display
- * double buffer on is not known (OF-RANGE-DBUF, belief): written with the double buffer off it
- * takes effect at once (the caller turns it on again)
- */
-static void disp_range_write(void)
-{
-	scaler_double_buffer(false);
-	colour_csc_expand(disp.range_set == RANGE_LIMITED ||
-			  (disp.range_set == RANGE_AUTO && svc_in.limited));
-}
-
-/*
  * DS_ACTIVE entry: free-run total of the picture, watchdog armed, double buffers, background off
  * (kept forced while the source AV mute is on)
  */
@@ -450,8 +470,7 @@ static void disp_show(void)
 		return;
 	}
 	scaler_free_run_total(disp.plan.fr_dv_active);
-	disp_range_write();                          /* before the watchdog is armed */
-	colour_dither(disp.dither_set == DITHER_ON); /* design:dither */
+	svc_disp_pic_show(); /* range, sharpness, contrast, dither: before the watchdog is armed */
 	scaler_watchdog_arm();
 	scaler_double_buffer(true);
 	/* a source still in AV mute stays black after a park or tune (svc_in.avmute) */
@@ -525,8 +544,10 @@ static void disp_retune(void)
 {
 	uint8_t err = E_OK;
 
-	if (disp.setup_stale)
+	if (disp.setup_stale) {
+		disp_sync_calc();
 		err = disp_scaler_setup();
+	}
 	if (err != E_OK) {
 		disp.planned = false;
 		disp_go(DS_HOLD, err);
@@ -562,8 +583,50 @@ static void disp_on_timing(void)
 	}
 	if (disp.planned)
 		disp_hr_inc(HR_DISP_UPDATES);
-	if (disp_plan_in())
+	disp_plan_begin();
+}
+
+/*
+ * EV_DISP_PLAN: the next step of the decision of DS_PLAN; after its end the plan, the sync delay
+ * and the set-up, each in a pass of its own (design:mode-policy cost: one long service event each;
+ * the delay's long divisions took 1.4 of the set-up's 4.6 ms, emu2 release N30). After a loss
+ * (state) nothing; a new timing has started a new decision. E_ORDER (another decision or another
+ * work arena user changed its values: svc_dp in DP builds, the updater) starts it again. A
+ * refusal holds at once.
+ */
+static void disp_on_plan(void)
+{
+	uint8_t err;
+
+	if (disp.state != DS_PLAN)
+		return;
+	if (disp.planned) {
+		if (disp.plan_due) {
+			disp_sync_calc();
+			disp.plan_due = false;
+			k_post(SVC_DISP, EV_DISP_PLAN);
+			return;
+		}
 		disp_setup();
+		return;
+	}
+	if (disp.plan_due) {
+		if (!disp_plan_in(E_OK))
+			return;
+	} else {
+		err = mode_policy_step(&disp.dec);
+		if (err == E_ORDER) {
+			disp_plan_begin();
+			return;
+		}
+		if (err == E_OK) {
+			disp.plan_due = true;
+		} else if (err != POLICY_MORE) {
+			(void)disp_plan_in(err);
+			return;
+		}
+	}
+	k_post(SVC_DISP, EV_DISP_PLAN);
 }
 
 /*
@@ -584,12 +647,23 @@ static void disp_on_new_timing(void)
  * then gets E_STREAM and the display stays black (spec/seq/edptx_stream.tsv step 15: a
  * refused stream gets one recovery, run 20261211T120414 b1b1_active:
  * DS_HOLD 0x23, rx LOCKED E_OK, P0_28 = A3). svc_in still holds the locked timing: EV_IN_LOST
- * clears disp.err to E_OK.
+ * clears disp.err to E_OK, a new decision leaves DS_HOLD. So in DS_HOLD E_STREAM the set-up of
+ * the refused plan is in place and only its stream is due (spec/seq/disp_stream_update.tsv step
+ * 16), unless a panel bring-up wrote its boot timing and clock since (setup_stale: the whole plan
+ * again, as before). A cold boot measures the input before the panel's video (panel VCC at T6;
+ * the boot timing and clock run at ~60 ms), and the whole plan again cost ~45 ms there
+ * (bl-166 N30 release, measure 614 ms, video 743, frame sync 792).
  */
 static void disp_on_video(void)
 {
-	if (disp.state == DS_HOLD && disp.err == E_STREAM)
+	if (disp.state != DS_HOLD || disp.err != E_STREAM)
+		return;
+	if (disp.setup_stale) {
 		disp_on_timing();
+		return;
+	}
+	disp.planned = true;
+	disp_stream_post();
 }
 
 /*
@@ -648,8 +722,11 @@ static void disp_on_lost(void)
 	disp.err = E_OK; /* no tune retry after a real loss: the return is EV_IN_TIMING */
 	disp.setup_stale = true;
 	disp.sync_clocks = 0u; /* the info page shows no delay without a picture */
-	/* the panel's answer to a new stream is not awaited any more: the return plans again */
-	if (disp.state == DS_STREAM)
+	/*
+	 * the panel's answer to a new stream is not awaited any more, or a plan was not set up yet:
+	 * the return plans again
+	 */
+	if (disp.state == DS_STREAM || disp.state == DS_PLAN)
 		disp.planned = false;
 	if (disp.state == DS_FREERUN || disp.state == DS_HOLD)
 		return;
@@ -685,7 +762,7 @@ static void disp_on_input(uint8_t ev)
 		disp_on_new_timing();
 	else if (ev == EV_IN_LOST)
 		disp_on_lost();
-	else if (ev == EV_IN_GLITCH)
+	else if (ev == EV_IN_GLITCH && svc_input_glitch_old() == 0u)
 		disp_on_glitch(DS_GLITCH);
 	else if (ev == EV_IN_QUIET)
 		disp_on_glitch(DS_QUIET);
@@ -703,6 +780,11 @@ static void disp_on_input(uint8_t ev)
  */
 static void disp_on_aspect(void)
 {
+	if (disp.state == DS_PLAN) { /* decision steps or a plan not set up: again, new setting */
+		disp.planned = false;
+		disp_on_timing();
+		return;
+	}
 	/* one read of planned: a second read took an internal RAM temporary (DEBUG LAB link) */
 	if (!disp.planned) {
 		/* a plan the last setting could not make: the locked input sends no new timing */
@@ -740,33 +822,9 @@ uint8_t svc_disp_aspect(void) BANKED
 	return (uint8_t)(disp.aspect_set - 1u);
 }
 
-/* the zero of the cleared memory is the default setting (no EV_START at boot, as above) */
-STATIC_ASSERT(!RANGE_AUTO && !RANGE_SETTING_DEFAULT, "range setting zero = auto");
-
-uint8_t svc_disp_range_set(uint8_t id) BANKED
+bool svc_disp_shown(void) BANKED
 {
-	if (id > RANGE_SETTING_MAX)
-		return E_ARG;
-	disp.range_set = id;
-	if (disp.state == DS_ACTIVE) { /* the picture shows: the expansion follows at once */
-		disp_range_write();
-		scaler_double_buffer(true);
-	}
-	return E_OK;
-}
-
-STATIC_ASSERT(!DITHER_ON && !DITHER_SETTING_DEFAULT, "dither setting zero = on");
-
-uint8_t svc_disp_dither_set(uint8_t id) BANKED
-{
-	if (id > DITHER_SETTING_MAX)
-		return E_ARG;
-	disp.dither_set = id;
-	/* off at once in any state (a steady display CRC from now on); on while the picture shows
-	 */
-	if (id == DITHER_OFF || disp.state == DS_ACTIVE)
-		colour_dither(id == DITHER_ON);
-	return E_OK;
+	return disp.state == DS_ACTIVE;
 }
 
 uint32_t svc_disp_sync_clocks(void) BANKED
@@ -774,12 +832,17 @@ uint32_t svc_disp_sync_clocks(void) BANKED
 	return disp.sync_clocks;
 }
 
+const struct mode_decision XDATA *svc_disp_refusal(void) BANKED
+{
+	return &disp.dec;
+}
+
 /**
  * svc_disp_run() - event entry of the display path service
  * @ev: EV_START, EV_TIMER, EV_DISP_BOOT_TIMING / _CLOCK (panel boot, answered with EV_STEP),
  *      EV_IN_STABLE, EV_IN_TIMING, EV_IN_LOST, EV_IN_GLITCH / _RESUME, EV_IN_QUIET / _SHOW,
  *      EV_IN_AVMUTE (receiver; kernel/k.h), EV_PNL_STREAM_OK, EV_PNL_VIDEO (panel),
- *      EV_DISP_ASPECT (svc_disp_aspect_set())
+ *      EV_DISP_ASPECT (svc_disp_aspect_set()), EV_DISP_PLAN (its own: the next decision step)
  *
  * Context: main (kernel dispatch); no wait, every frame wait is the timer TMR_DISP.
  */
@@ -793,7 +856,8 @@ void svc_disp_run(uint8_t ev) BANKED
 		disp_go(DS_FREERUN, E_OK);
 		break;
 	case EV_DISP_BOOT_TIMING:
-		scaler_display_init(); /* display free run, after the AUX init, before the CMU */
+		scaler_display_init();   /* display free run, after the AUX init, before the CMU */
+		disp.setup_stale = true; /* and the DPLL next: a held plan's set-up is gone */
 		k_post(SVC_PANEL, EV_STEP);
 		break;
 	case EV_DISP_BOOT_CLOCK:
@@ -811,6 +875,9 @@ void svc_disp_run(uint8_t ev) BANKED
 		break;
 	case EV_DISP_ASPECT:
 		disp_on_aspect();
+		break;
+	case EV_DISP_PLAN:
+		disp_on_plan();
 		break;
 	case EV_TIMER:
 		disp_on_timer();

@@ -59,7 +59,7 @@ learn_done	0x03	-	learning state: done, the pick is applied
 learn_refused_arm	0x04	-	learning state: refused, a LAB sweep is armed
 learn_off_option	0x05	-	learning state: off by the options record
 learn_off_lab	0x06	-	learning state: off by the LAB learning switch command
-learn_score	0x27	-	score of the pick, log2 of the error count
+learn_score	0x27	-	score of the pick, log2 of the score (learn_score())
 cache_hits	0x2A	-	8-bit, saturating: learning cache hits since boot
 cache_misses	0x2B	-	8-bit, saturating: learning cache misses since boot
 cache_entries	0x2C	-	valid entries of the learning cache

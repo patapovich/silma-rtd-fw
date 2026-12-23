@@ -256,14 +256,15 @@ struct panel_state {
 	uint8_t lit_sec;
 	uint8_t crc_seq;
 	uint8_t crc_armed; /* the display free run armed the D CRC (P36_2C = 0x08) */
-	uint8_t buf[6];
 	uint8_t job_res;
 	uint8_t req_n; /* bytes of the debug AUX request (debug_panel.md) */
 	uint8_t mon_hpd;
 	uint16_t job_t0;
 };
 
-extern struct panel_state XDATA pnl;
+extern struct panel_state PDATA pnl;
+/* the D CRC bytes of crc_copy(), not in pnl: an XDATA pointer takes their address */
+extern uint8_t XDATA pnl_crc[PL_CRC_LEN];
 
 /**
  * pnl_video_running() - the video stream runs: link trained and video on done (PS_VIDEO or PS_LIT)

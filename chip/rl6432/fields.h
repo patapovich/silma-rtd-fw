@@ -12,93 +12,61 @@
 
 /* ---- P00_09 (P00.09) PWR_GA_CTRL: page 00 0x0009 */
 #define P00_09_REG              0x0009u
-#define P00_09_NOKEEP_MASK      0xC4u
-#define P00_09_NOWR_MASK        0xC4u
+#define P00_09_NOKEEP_MASK      0xF4u
+#define P00_09_NOWR_MASK        0xF4u
 #define P00_09_W1C_MASK         0x00u
 #define P00_09_FIXED            0x00u
 #define PWR_GA_CTRL_REG         0x0009u
-#define PWR_GA_CTRL_NOKEEP_MASK 0xC4u
-#define PWR_GA_CTRL_NOWR_MASK   0xC4u
+#define PWR_GA_CTRL_NOKEEP_MASK 0xF4u
+#define PWR_GA_CTRL_NOWR_MASK   0xF4u
 #define PWR_GA_CTRL_W1C_MASK    0x00u
 #define PWR_GA_CTRL_FIXED       0x00u
-/* P00.09.sflag (RO bit 7): strong power-on flag of group A */
-#define P00_09_SFLAG_REG        P00_09_REG
-#define P00_09_SFLAG_MASK       0x80u
-#define P00_09_SFLAG_SHIFT      7
-#define P00_09_SFLAG_WIDTH      1
-#define PWR_GA_CTRL_SFLAG_REG   P00_09_REG
-#define PWR_GA_CTRL_SFLAG_MASK  0x80u
-#define PWR_GA_CTRL_SFLAG_SHIFT 7
-#define PWR_GA_CTRL_SFLAG_WIDTH 1
-/* P00.09.wflag (RO bit 6): weak power-on flag of group A */
-#define P00_09_WFLAG_REG        P00_09_REG
-#define P00_09_WFLAG_MASK       0x40u
-#define P00_09_WFLAG_SHIFT      6
-#define P00_09_WFLAG_WIDTH      1
-#define PWR_GA_CTRL_WFLAG_REG   P00_09_REG
-#define PWR_GA_CTRL_WFLAG_MASK  0x40u
-#define PWR_GA_CTRL_WFLAG_SHIFT 6
-#define PWR_GA_CTRL_WFLAG_WIDTH 1
-/* P00.09.sen (RW bit 5): strong power switch of group A on */
-#define P00_09_SEN_REG        P00_09_REG
-#define P00_09_SEN_MASK       0x20u
-#define P00_09_SEN_SHIFT      5
-#define P00_09_SEN_WIDTH      1
-#define P00_09_SEN_WR_OK      1
-#define P00_09_SEN_KEEP       0x1Bu
-#define P00_09_SEN_FIXED      0x00u
-#define P00_09_SEN_OFF        0x00u
-#define P00_09_SEN_ON         0x20u
-#define PWR_GA_CTRL_SEN_REG   P00_09_REG
-#define PWR_GA_CTRL_SEN_MASK  0x20u
-#define PWR_GA_CTRL_SEN_SHIFT 5
-#define PWR_GA_CTRL_SEN_WIDTH 1
-#define PWR_GA_CTRL_SEN_WR_OK 1
-#define PWR_GA_CTRL_SEN_KEEP  0x1Bu
-#define PWR_GA_CTRL_SEN_FIXED 0x00u
-#define PWR_GA_CTRL_SEN_OFF   0x00u
-#define PWR_GA_CTRL_SEN_ON    0x20u
-/* P00.09.wen (RW bit 4): weak power switch of group A on */
-#define P00_09_WEN_REG        P00_09_REG
-#define P00_09_WEN_MASK       0x10u
-#define P00_09_WEN_SHIFT      4
-#define P00_09_WEN_WIDTH      1
-#define P00_09_WEN_WR_OK      1
-#define P00_09_WEN_KEEP       0x2Bu
-#define P00_09_WEN_FIXED      0x00u
-#define P00_09_WEN_OFF        0x00u
-#define P00_09_WEN_ON         0x10u
-#define PWR_GA_CTRL_WEN_REG   P00_09_REG
-#define PWR_GA_CTRL_WEN_MASK  0x10u
-#define PWR_GA_CTRL_WEN_SHIFT 4
-#define PWR_GA_CTRL_WEN_WIDTH 1
-#define PWR_GA_CTRL_WEN_WR_OK 1
-#define PWR_GA_CTRL_WEN_KEEP  0x2Bu
-#define PWR_GA_CTRL_WEN_FIXED 0x00u
-#define PWR_GA_CTRL_WEN_OFF   0x00u
-#define PWR_GA_CTRL_WEN_ON    0x10u
+/*
+ * P00.09.rsv7_4 (RSV bits 7:4): reserved on this die (power switches and their flags on the RL6492)
+ */
+#define P00_09_RSV7_4_REG        P00_09_REG
+#define P00_09_RSV7_4_MASK       0xF0u
+#define P00_09_RSV7_4_SHIFT      4
+#define P00_09_RSV7_4_WIDTH      4
+#define PWR_GA_CTRL_RSV7_4_REG   P00_09_REG
+#define PWR_GA_CTRL_RSV7_4_MASK  0xF0u
+#define PWR_GA_CTRL_RSV7_4_SHIFT 4
+#define PWR_GA_CTRL_RSV7_4_WIDTH 4
 /* P00.09.xtalsel (RW bit 3): crystal clock select: 0 external crystal, 1 internal oscillator */
-#define P00_09_XTALSEL_REG        P00_09_REG
-#define P00_09_XTALSEL_MASK       0x08u
-#define P00_09_XTALSEL_SHIFT      3
-#define P00_09_XTALSEL_WIDTH      1
-#define P00_09_XTALSEL_WR_OK      1
-#define P00_09_XTALSEL_KEEP       0x33u
-#define P00_09_XTALSEL_FIXED      0x00u
-#define PWR_GA_CTRL_XTALSEL_REG   P00_09_REG
-#define PWR_GA_CTRL_XTALSEL_MASK  0x08u
-#define PWR_GA_CTRL_XTALSEL_SHIFT 3
-#define PWR_GA_CTRL_XTALSEL_WIDTH 1
-#define PWR_GA_CTRL_XTALSEL_WR_OK 1
-#define PWR_GA_CTRL_XTALSEL_KEEP  0x33u
-#define PWR_GA_CTRL_XTALSEL_FIXED 0x00u
+#define P00_09_XTALSEL_REG             P00_09_REG
+#define P00_09_XTALSEL_MASK            0x08u
+#define P00_09_XTALSEL_SHIFT           3
+#define P00_09_XTALSEL_WIDTH           1
+#define P00_09_XTALSEL_WR_OK           1
+#define P00_09_XTALSEL_KEEP            0x03u
+#define P00_09_XTALSEL_FIXED           0x00u
+#define P00_09_XTALSEL_CRYSTAL         0x00u
+#define P00_09_XTALSEL_OSCILLATOR      0x08u
+#define PWR_GA_CTRL_XTALSEL_REG        P00_09_REG
+#define PWR_GA_CTRL_XTALSEL_MASK       0x08u
+#define PWR_GA_CTRL_XTALSEL_SHIFT      3
+#define PWR_GA_CTRL_XTALSEL_WIDTH      1
+#define PWR_GA_CTRL_XTALSEL_WR_OK      1
+#define PWR_GA_CTRL_XTALSEL_KEEP       0x03u
+#define PWR_GA_CTRL_XTALSEL_FIXED      0x00u
+#define PWR_GA_CTRL_XTALSEL_CRYSTAL    0x00u
+#define PWR_GA_CTRL_XTALSEL_OSCILLATOR 0x08u
+/* P00.09.rsv2 (RSV bit 2): reserved */
+#define P00_09_RSV2_REG        P00_09_REG
+#define P00_09_RSV2_MASK       0x04u
+#define P00_09_RSV2_SHIFT      2
+#define P00_09_RSV2_WIDTH      1
+#define PWR_GA_CTRL_RSV2_REG   P00_09_REG
+#define PWR_GA_CTRL_RSV2_MASK  0x04u
+#define PWR_GA_CTRL_RSV2_SHIFT 2
+#define PWR_GA_CTRL_RSV2_WIDTH 1
 /* P00.09.iso (RW bit 1): group A digital isolation (1 = isolated) */
 #define P00_09_ISO_REG           P00_09_REG
 #define P00_09_ISO_MASK          0x02u
 #define P00_09_ISO_SHIFT         1
 #define P00_09_ISO_WIDTH         1
 #define P00_09_ISO_WR_OK         1
-#define P00_09_ISO_KEEP          0x39u
+#define P00_09_ISO_KEEP          0x09u
 #define P00_09_ISO_FIXED         0x00u
 #define P00_09_ISO_NORMAL        0x00u
 #define P00_09_ISO_ISOLATED      0x02u
@@ -107,7 +75,7 @@
 #define PWR_GA_CTRL_ISO_SHIFT    1
 #define PWR_GA_CTRL_ISO_WIDTH    1
 #define PWR_GA_CTRL_ISO_WR_OK    1
-#define PWR_GA_CTRL_ISO_KEEP     0x39u
+#define PWR_GA_CTRL_ISO_KEEP     0x09u
 #define PWR_GA_CTRL_ISO_FIXED    0x00u
 #define PWR_GA_CTRL_ISO_NORMAL   0x00u
 #define PWR_GA_CTRL_ISO_ISOLATED 0x02u
@@ -117,7 +85,7 @@
 #define P00_09_RST_SHIFT      0
 #define P00_09_RST_WIDTH      1
 #define P00_09_RST_WR_OK      1
-#define P00_09_RST_KEEP       0x3Au
+#define P00_09_RST_KEEP       0x0Au
 #define P00_09_RST_FIXED      0x00u
 #define P00_09_RST_RUN        0x00u
 #define P00_09_RST_RESET      0x01u
@@ -126,19 +94,10 @@
 #define PWR_GA_CTRL_RST_SHIFT 0
 #define PWR_GA_CTRL_RST_WIDTH 1
 #define PWR_GA_CTRL_RST_WR_OK 1
-#define PWR_GA_CTRL_RST_KEEP  0x3Au
+#define PWR_GA_CTRL_RST_KEEP  0x0Au
 #define PWR_GA_CTRL_RST_FIXED 0x00u
 #define PWR_GA_CTRL_RST_RUN   0x00u
 #define PWR_GA_CTRL_RST_RESET 0x01u
-/* P00.09.rsv2_2 (RSV bits 2:2): Reserved */
-#define P00_09_RSV2_2_REG        P00_09_REG
-#define P00_09_RSV2_2_MASK       0x04u
-#define P00_09_RSV2_2_SHIFT      2
-#define P00_09_RSV2_2_WIDTH      1
-#define PWR_GA_CTRL_RSV2_2_REG   P00_09_REG
-#define PWR_GA_CTRL_RSV2_2_MASK  0x04u
-#define PWR_GA_CTRL_RSV2_2_SHIFT 2
-#define PWR_GA_CTRL_RSV2_2_WIDTH 1
 
 /* ---- P00_22 (P00.22) CLK_SYS_SEL: page 00 0x0022 */
 #define P00_22_REG              0x0022u
@@ -212,69 +171,118 @@
 #define CLK_SYS_SEL_TST_BG_SHIFT 7
 #define CLK_SYS_SEL_TST_BG_WIDTH 1
 
+/* ---- P00_C6 (P00.C6) VGA_ADC_POWER: page 00 0x00C6 */
+#define P00_C6_REG                0x00C6u
+#define P00_C6_NOKEEP_MASK        0x00u
+#define P00_C6_NOWR_MASK          0x00u
+#define P00_C6_W1C_MASK           0x00u
+#define P00_C6_FIXED              0x00u
+#define VGA_ADC_POWER_REG         0x00C6u
+#define VGA_ADC_POWER_NOKEEP_MASK 0x00u
+#define VGA_ADC_POWER_NOWR_MASK   0x00u
+#define VGA_ADC_POWER_W1C_MASK    0x00u
+#define VGA_ADC_POWER_FIXED       0x00u
+/* P00.C6.bg (RW bit 3): ADC bandgap/MBIAS power on */
+#define P00_C6_BG_REG          P00_C6_REG
+#define P00_C6_BG_MASK         0x08u
+#define P00_C6_BG_SHIFT        3
+#define P00_C6_BG_WIDTH        1
+#define P00_C6_BG_WR_OK        1
+#define P00_C6_BG_KEEP         0xF7u
+#define P00_C6_BG_FIXED        0x00u
+#define P00_C6_BG_OFF          0x00u
+#define P00_C6_BG_ON           0x08u
+#define VGA_ADC_POWER_BG_REG   P00_C6_REG
+#define VGA_ADC_POWER_BG_MASK  0x08u
+#define VGA_ADC_POWER_BG_SHIFT 3
+#define VGA_ADC_POWER_BG_WIDTH 1
+#define VGA_ADC_POWER_BG_WR_OK 1
+#define VGA_ADC_POWER_BG_KEEP  0xF7u
+#define VGA_ADC_POWER_BG_FIXED 0x00u
+#define VGA_ADC_POWER_BG_OFF   0x00u
+#define VGA_ADC_POWER_BG_ON    0x08u
+/* P00.C6.ldo_pull (RW bit 4): ADC LDO output pull-low (only while the LDO op-amp is off) */
+#define P00_C6_LDO_PULL_REG          P00_C6_REG
+#define P00_C6_LDO_PULL_MASK         0x10u
+#define P00_C6_LDO_PULL_SHIFT        4
+#define P00_C6_LDO_PULL_WIDTH        1
+#define P00_C6_LDO_PULL_WR_OK        1
+#define P00_C6_LDO_PULL_KEEP         0xEFu
+#define P00_C6_LDO_PULL_FIXED        0x00u
+#define P00_C6_LDO_PULL_OFF          0x00u
+#define P00_C6_LDO_PULL_ON           0x10u
+#define VGA_ADC_POWER_LDO_PULL_REG   P00_C6_REG
+#define VGA_ADC_POWER_LDO_PULL_MASK  0x10u
+#define VGA_ADC_POWER_LDO_PULL_SHIFT 4
+#define VGA_ADC_POWER_LDO_PULL_WIDTH 1
+#define VGA_ADC_POWER_LDO_PULL_WR_OK 1
+#define VGA_ADC_POWER_LDO_PULL_KEEP  0xEFu
+#define VGA_ADC_POWER_LDO_PULL_FIXED 0x00u
+#define VGA_ADC_POWER_LDO_PULL_OFF   0x00u
+#define VGA_ADC_POWER_LDO_PULL_ON    0x10u
+
+/* ---- P00_D4 (P00.D4) VGA_SOG_CTRL: page 00 0x00D4 */
+#define P00_D4_REG               0x00D4u
+#define P00_D4_NOKEEP_MASK       0x00u
+#define P00_D4_NOWR_MASK         0x00u
+#define P00_D4_W1C_MASK          0x00u
+#define P00_D4_FIXED             0x00u
+#define VGA_SOG_CTRL_REG         0x00D4u
+#define VGA_SOG_CTRL_NOKEEP_MASK 0x00u
+#define VGA_SOG_CTRL_NOWR_MASK   0x00u
+#define VGA_SOG_CTRL_W1C_MASK    0x00u
+#define VGA_SOG_CTRL_FIXED       0x00u
+/* P00.D4.sog (RW bit 3): SOG bias current source: 1 from the ADC, 0 from POR */
+#define P00_D4_SOG_REG         P00_D4_REG
+#define P00_D4_SOG_MASK        0x08u
+#define P00_D4_SOG_SHIFT       3
+#define P00_D4_SOG_WIDTH       1
+#define P00_D4_SOG_WR_OK       1
+#define P00_D4_SOG_KEEP        0xF7u
+#define P00_D4_SOG_FIXED       0x00u
+#define P00_D4_SOG_POR         0x00u
+#define P00_D4_SOG_ADC         0x08u
+#define VGA_SOG_CTRL_SOG_REG   P00_D4_REG
+#define VGA_SOG_CTRL_SOG_MASK  0x08u
+#define VGA_SOG_CTRL_SOG_SHIFT 3
+#define VGA_SOG_CTRL_SOG_WIDTH 1
+#define VGA_SOG_CTRL_SOG_WR_OK 1
+#define VGA_SOG_CTRL_SOG_KEEP  0xF7u
+#define VGA_SOG_CTRL_SOG_FIXED 0x00u
+#define VGA_SOG_CTRL_SOG_POR   0x00u
+#define VGA_SOG_CTRL_SOG_ADC   0x08u
+/* P00.D4.sog_low (RW bit 1): SOG low standby bias */
+#define P00_D4_SOG_LOW_REG          P00_D4_REG
+#define P00_D4_SOG_LOW_MASK         0x02u
+#define P00_D4_SOG_LOW_SHIFT        1
+#define P00_D4_SOG_LOW_WIDTH        1
+#define P00_D4_SOG_LOW_WR_OK        1
+#define P00_D4_SOG_LOW_KEEP         0xFDu
+#define P00_D4_SOG_LOW_FIXED        0x00u
+#define P00_D4_SOG_LOW_NORMAL       0x00u
+#define P00_D4_SOG_LOW_LOW          0x02u
+#define VGA_SOG_CTRL_SOG_LOW_REG    P00_D4_REG
+#define VGA_SOG_CTRL_SOG_LOW_MASK   0x02u
+#define VGA_SOG_CTRL_SOG_LOW_SHIFT  1
+#define VGA_SOG_CTRL_SOG_LOW_WIDTH  1
+#define VGA_SOG_CTRL_SOG_LOW_WR_OK  1
+#define VGA_SOG_CTRL_SOG_LOW_KEEP   0xFDu
+#define VGA_SOG_CTRL_SOG_LOW_FIXED  0x00u
+#define VGA_SOG_CTRL_SOG_LOW_NORMAL 0x00u
+#define VGA_SOG_CTRL_SOG_LOW_LOW    0x02u
+
 /* ---- P00_F0 (P00.F0) PWR_ISO_CTRL0: page 00 0x00F0 */
 #define P00_F0_REG                0x00F0u
-#define P00_F0_NOKEEP_MASK        0xC0u
-#define P00_F0_NOWR_MASK          0xC0u
+#define P00_F0_NOKEEP_MASK        0xC7u
+#define P00_F0_NOWR_MASK          0xC7u
 #define P00_F0_W1C_MASK           0x00u
 #define P00_F0_FIXED              0x00u
 #define PWR_ISO_CTRL0_REG         0x00F0u
-#define PWR_ISO_CTRL0_NOKEEP_MASK 0xC0u
-#define PWR_ISO_CTRL0_NOWR_MASK   0xC0u
+#define PWR_ISO_CTRL0_NOKEEP_MASK 0xC7u
+#define PWR_ISO_CTRL0_NOWR_MASK   0xC7u
 #define PWR_ISO_CTRL0_W1C_MASK    0x00u
 #define PWR_ISO_CTRL0_FIXED       0x00u
-/*
- * P00.F0.gaiso (RW bits 5:4): group A analog isolation; the polarity on this die is not settled, so
- * no named values
- */
-#define P00_F0_GAISO_REG          P00_F0_REG
-#define P00_F0_GAISO_MASK         0x30u
-#define P00_F0_GAISO_SHIFT        4
-#define P00_F0_GAISO_WIDTH        2
-#define P00_F0_GAISO_WR_OK        1
-#define P00_F0_GAISO_KEEP         0x0Fu
-#define P00_F0_GAISO_FIXED        0x00u
-#define PWR_ISO_CTRL0_GAISO_REG   P00_F0_REG
-#define PWR_ISO_CTRL0_GAISO_MASK  0x30u
-#define PWR_ISO_CTRL0_GAISO_SHIFT 4
-#define PWR_ISO_CTRL0_GAISO_WIDTH 2
-#define PWR_ISO_CTRL0_GAISO_WR_OK 1
-#define PWR_ISO_CTRL0_GAISO_KEEP  0x0Fu
-#define PWR_ISO_CTRL0_GAISO_FIXED 0x00u
-/*
- * P00.F0.others (RW bits 2:1): analog isolation of the Type-C, USB3 retimer and DP PHY groups (1 =
- * normal)
- */
-#define P00_F0_OTHERS_REG          P00_F0_REG
-#define P00_F0_OTHERS_MASK         0x06u
-#define P00_F0_OTHERS_SHIFT        1
-#define P00_F0_OTHERS_WIDTH        2
-#define P00_F0_OTHERS_WR_OK        1
-#define P00_F0_OTHERS_KEEP         0x39u
-#define P00_F0_OTHERS_FIXED        0x00u
-#define PWR_ISO_CTRL0_OTHERS_REG   P00_F0_REG
-#define PWR_ISO_CTRL0_OTHERS_MASK  0x06u
-#define PWR_ISO_CTRL0_OTHERS_SHIFT 1
-#define PWR_ISO_CTRL0_OTHERS_WIDTH 2
-#define PWR_ISO_CTRL0_OTHERS_WR_OK 1
-#define PWR_ISO_CTRL0_OTHERS_KEEP  0x39u
-#define PWR_ISO_CTRL0_OTHERS_FIXED 0x00u
-/* P00.F0.rxphy_iso (RW bits 0:0): DP-PHY power group analog isolation */
-#define P00_F0_RXPHY_ISO_REG          P00_F0_REG
-#define P00_F0_RXPHY_ISO_MASK         0x01u
-#define P00_F0_RXPHY_ISO_SHIFT        0
-#define P00_F0_RXPHY_ISO_WIDTH        1
-#define P00_F0_RXPHY_ISO_WR_OK        1
-#define P00_F0_RXPHY_ISO_KEEP         0x3Eu
-#define P00_F0_RXPHY_ISO_FIXED        0x00u
-#define PWR_ISO_CTRL0_RXPHY_ISO_REG   P00_F0_REG
-#define PWR_ISO_CTRL0_RXPHY_ISO_MASK  0x01u
-#define PWR_ISO_CTRL0_RXPHY_ISO_SHIFT 0
-#define PWR_ISO_CTRL0_RXPHY_ISO_WIDTH 1
-#define PWR_ISO_CTRL0_RXPHY_ISO_WR_OK 1
-#define PWR_ISO_CTRL0_RXPHY_ISO_KEEP  0x3Eu
-#define PWR_ISO_CTRL0_RXPHY_ISO_FIXED 0x00u
-/* P00.F0.rsv7_6 (RSV bits 7:6): Reserved */
+/* P00.F0.rsv7_6 (RSV bits 7:6): reserved */
 #define P00_F0_RSV7_6_REG          P00_F0_REG
 #define P00_F0_RSV7_6_MASK         0xC0u
 #define P00_F0_RSV7_6_SHIFT        6
@@ -283,21 +291,228 @@
 #define PWR_ISO_CTRL0_RSV7_6_MASK  0xC0u
 #define PWR_ISO_CTRL0_RSV7_6_SHIFT 6
 #define PWR_ISO_CTRL0_RSV7_6_WIDTH 2
-/* P00.F0.por_off_b (RW bits 3:3): por_off_b */
-#define P00_F0_POR_OFF_B_REG          P00_F0_REG
-#define P00_F0_POR_OFF_B_MASK         0x08u
-#define P00_F0_POR_OFF_B_SHIFT        3
-#define P00_F0_POR_OFF_B_WIDTH        1
-#define P00_F0_POR_OFF_B_WR_OK        1
-#define P00_F0_POR_OFF_B_KEEP         0x37u
-#define P00_F0_POR_OFF_B_FIXED        0x00u
-#define PWR_ISO_CTRL0_POR_OFF_B_REG   P00_F0_REG
-#define PWR_ISO_CTRL0_POR_OFF_B_MASK  0x08u
-#define PWR_ISO_CTRL0_POR_OFF_B_SHIFT 3
-#define PWR_ISO_CTRL0_POR_OFF_B_WIDTH 1
-#define PWR_ISO_CTRL0_POR_OFF_B_WR_OK 1
-#define PWR_ISO_CTRL0_POR_OFF_B_KEEP  0x37u
-#define PWR_ISO_CTRL0_POR_OFF_B_FIXED 0x00u
+/* P00.F0.spare5 (RW bit 5): no known function; keep 0 */
+#define P00_F0_SPARE5_REG          P00_F0_REG
+#define P00_F0_SPARE5_MASK         0x20u
+#define P00_F0_SPARE5_SHIFT        5
+#define P00_F0_SPARE5_WIDTH        1
+#define P00_F0_SPARE5_WR_OK        1
+#define P00_F0_SPARE5_KEEP         0x18u
+#define P00_F0_SPARE5_FIXED        0x00u
+#define PWR_ISO_CTRL0_SPARE5_REG   P00_F0_REG
+#define PWR_ISO_CTRL0_SPARE5_MASK  0x20u
+#define PWR_ISO_CTRL0_SPARE5_SHIFT 5
+#define PWR_ISO_CTRL0_SPARE5_WIDTH 1
+#define PWR_ISO_CTRL0_SPARE5_WR_OK 1
+#define PWR_ISO_CTRL0_SPARE5_KEEP  0x18u
+#define PWR_ISO_CTRL0_SPARE5_FIXED 0x00u
+/* P00.F0.gaiso (RW bit 4): group A analog isolation (1 = isolated) */
+#define P00_F0_GAISO_REG             P00_F0_REG
+#define P00_F0_GAISO_MASK            0x10u
+#define P00_F0_GAISO_SHIFT           4
+#define P00_F0_GAISO_WIDTH           1
+#define P00_F0_GAISO_WR_OK           1
+#define P00_F0_GAISO_KEEP            0x28u
+#define P00_F0_GAISO_FIXED           0x00u
+#define P00_F0_GAISO_NORMAL          0x00u
+#define P00_F0_GAISO_ISOLATED        0x10u
+#define PWR_ISO_CTRL0_GAISO_REG      P00_F0_REG
+#define PWR_ISO_CTRL0_GAISO_MASK     0x10u
+#define PWR_ISO_CTRL0_GAISO_SHIFT    4
+#define PWR_ISO_CTRL0_GAISO_WIDTH    1
+#define PWR_ISO_CTRL0_GAISO_WR_OK    1
+#define PWR_ISO_CTRL0_GAISO_KEEP     0x28u
+#define PWR_ISO_CTRL0_GAISO_FIXED    0x00u
+#define PWR_ISO_CTRL0_GAISO_NORMAL   0x00u
+#define PWR_ISO_CTRL0_GAISO_ISOLATED 0x10u
+/* P00.F0.gbiso (RW bit 3): group B analog isolation (1 = isolated) */
+#define P00_F0_GBISO_REG             P00_F0_REG
+#define P00_F0_GBISO_MASK            0x08u
+#define P00_F0_GBISO_SHIFT           3
+#define P00_F0_GBISO_WIDTH           1
+#define P00_F0_GBISO_WR_OK           1
+#define P00_F0_GBISO_KEEP            0x30u
+#define P00_F0_GBISO_FIXED           0x00u
+#define P00_F0_GBISO_NORMAL          0x00u
+#define P00_F0_GBISO_ISOLATED        0x08u
+#define PWR_ISO_CTRL0_GBISO_REG      P00_F0_REG
+#define PWR_ISO_CTRL0_GBISO_MASK     0x08u
+#define PWR_ISO_CTRL0_GBISO_SHIFT    3
+#define PWR_ISO_CTRL0_GBISO_WIDTH    1
+#define PWR_ISO_CTRL0_GBISO_WR_OK    1
+#define PWR_ISO_CTRL0_GBISO_KEEP     0x30u
+#define PWR_ISO_CTRL0_GBISO_FIXED    0x00u
+#define PWR_ISO_CTRL0_GBISO_NORMAL   0x00u
+#define PWR_ISO_CTRL0_GBISO_ISOLATED 0x08u
+/* P00.F0.rsv2_0 (RSV bits 2:0): reserved */
+#define P00_F0_RSV2_0_REG          P00_F0_REG
+#define P00_F0_RSV2_0_MASK         0x07u
+#define P00_F0_RSV2_0_SHIFT        0
+#define P00_F0_RSV2_0_WIDTH        3
+#define PWR_ISO_CTRL0_RSV2_0_REG   P00_F0_REG
+#define PWR_ISO_CTRL0_RSV2_0_MASK  0x07u
+#define PWR_ISO_CTRL0_RSV2_0_SHIFT 0
+#define PWR_ISO_CTRL0_RSV2_0_WIDTH 3
+
+/* ---- P00_F1 (P00.F1) PWR_ISO_CTRL1: page 00 0x00F1 */
+#define P00_F1_REG                0x00F1u
+#define P00_F1_NOKEEP_MASK        0x80u
+#define P00_F1_NOWR_MASK          0x80u
+#define P00_F1_W1C_MASK           0x00u
+#define P00_F1_FIXED              0x00u
+#define PWR_ISO_CTRL1_REG         0x00F1u
+#define PWR_ISO_CTRL1_NOKEEP_MASK 0x80u
+#define PWR_ISO_CTRL1_NOWR_MASK   0x80u
+#define PWR_ISO_CTRL1_W1C_MASK    0x00u
+#define PWR_ISO_CTRL1_FIXED       0x00u
+/* P00.F1.rsv7 (RSV bit 7): reserved */
+#define P00_F1_RSV7_REG          P00_F1_REG
+#define P00_F1_RSV7_MASK         0x80u
+#define P00_F1_RSV7_SHIFT        7
+#define P00_F1_RSV7_WIDTH        1
+#define PWR_ISO_CTRL1_RSV7_REG   P00_F1_REG
+#define PWR_ISO_CTRL1_RSV7_MASK  0x80u
+#define PWR_ISO_CTRL1_RSV7_SHIFT 7
+#define PWR_ISO_CTRL1_RSV7_WIDTH 1
+/* P00.F1.hdmirx_iso (RW bit 6): ADI group analog isolation (1 = isolated) */
+#define P00_F1_HDMIRX_ISO_REG             P00_F1_REG
+#define P00_F1_HDMIRX_ISO_MASK            0x40u
+#define P00_F1_HDMIRX_ISO_SHIFT           6
+#define P00_F1_HDMIRX_ISO_WIDTH           1
+#define P00_F1_HDMIRX_ISO_WR_OK           1
+#define P00_F1_HDMIRX_ISO_KEEP            0x3Fu
+#define P00_F1_HDMIRX_ISO_FIXED           0x00u
+#define P00_F1_HDMIRX_ISO_NORMAL          0x00u
+#define P00_F1_HDMIRX_ISO_ISOLATED        0x40u
+#define PWR_ISO_CTRL1_HDMIRX_ISO_REG      P00_F1_REG
+#define PWR_ISO_CTRL1_HDMIRX_ISO_MASK     0x40u
+#define PWR_ISO_CTRL1_HDMIRX_ISO_SHIFT    6
+#define PWR_ISO_CTRL1_HDMIRX_ISO_WIDTH    1
+#define PWR_ISO_CTRL1_HDMIRX_ISO_WR_OK    1
+#define PWR_ISO_CTRL1_HDMIRX_ISO_KEEP     0x3Fu
+#define PWR_ISO_CTRL1_HDMIRX_ISO_FIXED    0x00u
+#define PWR_ISO_CTRL1_HDMIRX_ISO_NORMAL   0x00u
+#define PWR_ISO_CTRL1_HDMIRX_ISO_ISOLATED 0x40u
+/*
+ * P00.F1.port5_iso (RW bit 5): input port D5 analog isolation (1 = isolated); the port has no
+ * switch of its own
+ */
+#define P00_F1_PORT5_ISO_REG             P00_F1_REG
+#define P00_F1_PORT5_ISO_MASK            0x20u
+#define P00_F1_PORT5_ISO_SHIFT           5
+#define P00_F1_PORT5_ISO_WIDTH           1
+#define P00_F1_PORT5_ISO_WR_OK           1
+#define P00_F1_PORT5_ISO_KEEP            0x5Fu
+#define P00_F1_PORT5_ISO_FIXED           0x00u
+#define P00_F1_PORT5_ISO_NORMAL          0x00u
+#define P00_F1_PORT5_ISO_ISOLATED        0x20u
+#define PWR_ISO_CTRL1_PORT5_ISO_REG      P00_F1_REG
+#define PWR_ISO_CTRL1_PORT5_ISO_MASK     0x20u
+#define PWR_ISO_CTRL1_PORT5_ISO_SHIFT    5
+#define PWR_ISO_CTRL1_PORT5_ISO_WIDTH    1
+#define PWR_ISO_CTRL1_PORT5_ISO_WR_OK    1
+#define PWR_ISO_CTRL1_PORT5_ISO_KEEP     0x5Fu
+#define PWR_ISO_CTRL1_PORT5_ISO_FIXED    0x00u
+#define PWR_ISO_CTRL1_PORT5_ISO_NORMAL   0x00u
+#define PWR_ISO_CTRL1_PORT5_ISO_ISOLATED 0x20u
+/*
+ * P00.F1.port4_iso (RW bit 4): input port D4 analog isolation (1 = isolated); the port has no
+ * switch of its own
+ */
+#define P00_F1_PORT4_ISO_REG             P00_F1_REG
+#define P00_F1_PORT4_ISO_MASK            0x10u
+#define P00_F1_PORT4_ISO_SHIFT           4
+#define P00_F1_PORT4_ISO_WIDTH           1
+#define P00_F1_PORT4_ISO_WR_OK           1
+#define P00_F1_PORT4_ISO_KEEP            0x6Fu
+#define P00_F1_PORT4_ISO_FIXED           0x00u
+#define P00_F1_PORT4_ISO_NORMAL          0x00u
+#define P00_F1_PORT4_ISO_ISOLATED        0x10u
+#define PWR_ISO_CTRL1_PORT4_ISO_REG      P00_F1_REG
+#define PWR_ISO_CTRL1_PORT4_ISO_MASK     0x10u
+#define PWR_ISO_CTRL1_PORT4_ISO_SHIFT    4
+#define PWR_ISO_CTRL1_PORT4_ISO_WIDTH    1
+#define PWR_ISO_CTRL1_PORT4_ISO_WR_OK    1
+#define PWR_ISO_CTRL1_PORT4_ISO_KEEP     0x6Fu
+#define PWR_ISO_CTRL1_PORT4_ISO_FIXED    0x00u
+#define PWR_ISO_CTRL1_PORT4_ISO_NORMAL   0x00u
+#define PWR_ISO_CTRL1_PORT4_ISO_ISOLATED 0x10u
+/* P00.F1.port3_iso (RW bit 3): input port D3 analog isolation (1 = isolated) */
+#define P00_F1_PORT3_ISO_REG             P00_F1_REG
+#define P00_F1_PORT3_ISO_MASK            0x08u
+#define P00_F1_PORT3_ISO_SHIFT           3
+#define P00_F1_PORT3_ISO_WIDTH           1
+#define P00_F1_PORT3_ISO_WR_OK           1
+#define P00_F1_PORT3_ISO_KEEP            0x77u
+#define P00_F1_PORT3_ISO_FIXED           0x00u
+#define P00_F1_PORT3_ISO_NORMAL          0x00u
+#define P00_F1_PORT3_ISO_ISOLATED        0x08u
+#define PWR_ISO_CTRL1_PORT3_ISO_REG      P00_F1_REG
+#define PWR_ISO_CTRL1_PORT3_ISO_MASK     0x08u
+#define PWR_ISO_CTRL1_PORT3_ISO_SHIFT    3
+#define PWR_ISO_CTRL1_PORT3_ISO_WIDTH    1
+#define PWR_ISO_CTRL1_PORT3_ISO_WR_OK    1
+#define PWR_ISO_CTRL1_PORT3_ISO_KEEP     0x77u
+#define PWR_ISO_CTRL1_PORT3_ISO_FIXED    0x00u
+#define PWR_ISO_CTRL1_PORT3_ISO_NORMAL   0x00u
+#define PWR_ISO_CTRL1_PORT3_ISO_ISOLATED 0x08u
+/* P00.F1.port2_iso (RW bit 2): input port D2 analog isolation (1 = isolated) */
+#define P00_F1_PORT2_ISO_REG             P00_F1_REG
+#define P00_F1_PORT2_ISO_MASK            0x04u
+#define P00_F1_PORT2_ISO_SHIFT           2
+#define P00_F1_PORT2_ISO_WIDTH           1
+#define P00_F1_PORT2_ISO_WR_OK           1
+#define P00_F1_PORT2_ISO_KEEP            0x7Bu
+#define P00_F1_PORT2_ISO_FIXED           0x00u
+#define P00_F1_PORT2_ISO_NORMAL          0x00u
+#define P00_F1_PORT2_ISO_ISOLATED        0x04u
+#define PWR_ISO_CTRL1_PORT2_ISO_REG      P00_F1_REG
+#define PWR_ISO_CTRL1_PORT2_ISO_MASK     0x04u
+#define PWR_ISO_CTRL1_PORT2_ISO_SHIFT    2
+#define PWR_ISO_CTRL1_PORT2_ISO_WIDTH    1
+#define PWR_ISO_CTRL1_PORT2_ISO_WR_OK    1
+#define PWR_ISO_CTRL1_PORT2_ISO_KEEP     0x7Bu
+#define PWR_ISO_CTRL1_PORT2_ISO_FIXED    0x00u
+#define PWR_ISO_CTRL1_PORT2_ISO_NORMAL   0x00u
+#define PWR_ISO_CTRL1_PORT2_ISO_ISOLATED 0x04u
+/* P00.F1.port1_iso (RW bit 1): input port D1 analog isolation (1 = isolated) */
+#define P00_F1_PORT1_ISO_REG             P00_F1_REG
+#define P00_F1_PORT1_ISO_MASK            0x02u
+#define P00_F1_PORT1_ISO_SHIFT           1
+#define P00_F1_PORT1_ISO_WIDTH           1
+#define P00_F1_PORT1_ISO_WR_OK           1
+#define P00_F1_PORT1_ISO_KEEP            0x7Du
+#define P00_F1_PORT1_ISO_FIXED           0x00u
+#define P00_F1_PORT1_ISO_NORMAL          0x00u
+#define P00_F1_PORT1_ISO_ISOLATED        0x02u
+#define PWR_ISO_CTRL1_PORT1_ISO_REG      P00_F1_REG
+#define PWR_ISO_CTRL1_PORT1_ISO_MASK     0x02u
+#define PWR_ISO_CTRL1_PORT1_ISO_SHIFT    1
+#define PWR_ISO_CTRL1_PORT1_ISO_WIDTH    1
+#define PWR_ISO_CTRL1_PORT1_ISO_WR_OK    1
+#define PWR_ISO_CTRL1_PORT1_ISO_KEEP     0x7Du
+#define PWR_ISO_CTRL1_PORT1_ISO_FIXED    0x00u
+#define PWR_ISO_CTRL1_PORT1_ISO_NORMAL   0x00u
+#define PWR_ISO_CTRL1_PORT1_ISO_ISOLATED 0x02u
+/* P00.F1.port0_iso (RW bit 0): input port D0 analog isolation (1 = isolated) */
+#define P00_F1_PORT0_ISO_REG             P00_F1_REG
+#define P00_F1_PORT0_ISO_MASK            0x01u
+#define P00_F1_PORT0_ISO_SHIFT           0
+#define P00_F1_PORT0_ISO_WIDTH           1
+#define P00_F1_PORT0_ISO_WR_OK           1
+#define P00_F1_PORT0_ISO_KEEP            0x7Eu
+#define P00_F1_PORT0_ISO_FIXED           0x00u
+#define P00_F1_PORT0_ISO_NORMAL          0x00u
+#define P00_F1_PORT0_ISO_ISOLATED        0x01u
+#define PWR_ISO_CTRL1_PORT0_ISO_REG      P00_F1_REG
+#define PWR_ISO_CTRL1_PORT0_ISO_MASK     0x01u
+#define PWR_ISO_CTRL1_PORT0_ISO_SHIFT    0
+#define PWR_ISO_CTRL1_PORT0_ISO_WIDTH    1
+#define PWR_ISO_CTRL1_PORT0_ISO_WR_OK    1
+#define PWR_ISO_CTRL1_PORT0_ISO_KEEP     0x7Eu
+#define PWR_ISO_CTRL1_PORT0_ISO_FIXED    0x00u
+#define PWR_ISO_CTRL1_PORT0_ISO_NORMAL   0x00u
+#define PWR_ISO_CTRL1_PORT0_ISO_ISOLATED 0x01u
 
 /* ---- P01_DC (P01.DC) CLK_DCLK_GATE2: page 01 0x01DC */
 #define P01_DC_REG                 0x01DCu
@@ -330,59 +545,4540 @@
 #define CLK_DCLK_GATE2_EDPCLK_OFF   0x00u
 #define CLK_DCLK_GATE2_EDPCLK_ON    0x02u
 
-/* ---- P10_20 (P10.20) SYS_PIN58_FN: page 10 0x1020 */
-#define P10_20_REG               0x1020u
-#define P10_20_NOKEEP_MASK       0x00u
-#define P10_20_NOWR_MASK         0x00u
-#define P10_20_W1C_MASK          0x00u
-#define P10_20_FIXED             0x00u
-#define SYS_PIN58_FN_REG         0x1020u
-#define SYS_PIN58_FN_NOKEEP_MASK 0x00u
-#define SYS_PIN58_FN_NOWR_MASK   0x00u
-#define SYS_PIN58_FN_W1C_MASK    0x00u
-#define SYS_PIN58_FN_FIXED       0x00u
-/* P10.20.fn (RW bits 7:0): pin function select */
-#define P10_20_FN_REG         P10_20_REG
-#define P10_20_FN_MASK        0xFFu
-#define P10_20_FN_SHIFT       0
-#define P10_20_FN_WIDTH       8
-#define P10_20_FN_WR_OK       1
-#define P10_20_FN_KEEP        0x00u
-#define P10_20_FN_FIXED       0x00u
-#define SYS_PIN58_FN_FN_REG   P10_20_REG
-#define SYS_PIN58_FN_FN_MASK  0xFFu
-#define SYS_PIN58_FN_FN_SHIFT 0
-#define SYS_PIN58_FN_FN_WIDTH 8
-#define SYS_PIN58_FN_FN_WR_OK 1
-#define SYS_PIN58_FN_FN_KEEP  0x00u
-#define SYS_PIN58_FN_FN_FIXED 0x00u
+/* ---- P01_E0 (P01.E0): page 01 0x01E0 */
+#define P01_E0_REG         0x01E0u
+#define P01_E0_NOKEEP_MASK 0x00u
+#define P01_E0_NOWR_MASK   0x00u
+#define P01_E0_W1C_MASK    0x00u
+#define P01_E0_FIXED       0x00u
+/* P01.E0.m (RW bits 7:0): M2PLL feedback divider M - 2 */
+#define P01_E0_M_REG   P01_E0_REG
+#define P01_E0_M_MASK  0xFFu
+#define P01_E0_M_SHIFT 0
+#define P01_E0_M_WIDTH 8
+#define P01_E0_M_WR_OK 1
+#define P01_E0_M_KEEP  0x00u
+#define P01_E0_M_FIXED 0x00u
+#define P01_E0_M_M49   0x2Fu
 
-/* ---- P10_36 (P10.36) SYS_PIN83_FN: page 10 0x1036 */
-#define P10_36_REG               0x1036u
-#define P10_36_NOKEEP_MASK       0x00u
-#define P10_36_NOWR_MASK         0x00u
-#define P10_36_W1C_MASK          0x00u
-#define P10_36_FIXED             0x00u
-#define SYS_PIN83_FN_REG         0x1036u
+/* ---- P01_E1 (P01.E1): page 01 0x01E1 */
+#define P01_E1_REG         0x01E1u
+#define P01_E1_NOKEEP_MASK 0x00u
+#define P01_E1_NOWR_MASK   0x00u
+#define P01_E1_W1C_MASK    0x00u
+#define P01_E1_FIXED       0x00u
+/* P01.E1.o (RW bits 5:4): M2PLL output divider: 00 /1, 01 /2, 10 /4, 11 /8 */
+#define P01_E1_O_REG   P01_E1_REG
+#define P01_E1_O_MASK  0x30u
+#define P01_E1_O_SHIFT 4
+#define P01_E1_O_WIDTH 2
+#define P01_E1_O_WR_OK 1
+#define P01_E1_O_KEEP  0xCFu
+#define P01_E1_O_FIXED 0x00u
+#define P01_E1_O_DIV1  0x00u
+/* P01.E1.n (RW bits 3:0): M2PLL input divider N - 2; writing it applies M and N */
+#define P01_E1_N_REG   P01_E1_REG
+#define P01_E1_N_MASK  0x0Fu
+#define P01_E1_N_SHIFT 0
+#define P01_E1_N_WIDTH 4
+#define P01_E1_N_WR_OK 1
+#define P01_E1_N_KEEP  0xF0u
+#define P01_E1_N_FIXED 0x00u
+#define P01_E1_N_N2    0x00u
+
+/* ---- P01_E4 (P01.E4): page 01 0x01E4 */
+#define P01_E4_REG         0x01E4u
+#define P01_E4_NOKEEP_MASK 0x00u
+#define P01_E4_NOWR_MASK   0x00u
+#define P01_E4_W1C_MASK    0x00u
+#define P01_E4_FIXED       0x00u
+/*
+ * P01.E4.lpf_r (RW bits 7:5): loop filter resistor (split from crnt 7:0: R 7:5, C 4:3, charge pump
+ * 2:0)
+ */
+#define P01_E4_LPF_R_REG   P01_E4_REG
+#define P01_E4_LPF_R_MASK  0xE0u
+#define P01_E4_LPF_R_SHIFT 5
+#define P01_E4_LPF_R_WIDTH 3
+#define P01_E4_LPF_R_WR_OK 1
+#define P01_E4_LPF_R_KEEP  0x1Fu
+#define P01_E4_LPF_R_FIXED 0x00u
+#define P01_E4_LPF_R_RUN   0x60u
+/*
+ * P01.E4.lpf_c (RW bits 4:3): loop filter capacitor (split from crnt 7:0: R 7:5, C 4:3, charge pump
+ * 2:0)
+ */
+#define P01_E4_LPF_C_REG   P01_E4_REG
+#define P01_E4_LPF_C_MASK  0x18u
+#define P01_E4_LPF_C_SHIFT 3
+#define P01_E4_LPF_C_WIDTH 2
+#define P01_E4_LPF_C_WR_OK 1
+#define P01_E4_LPF_C_KEEP  0xE7u
+#define P01_E4_LPF_C_FIXED 0x00u
+#define P01_E4_LPF_C_RUN   0x10u
+/*
+ * P01.E4.cp_i (RW bits 2:0): charge pump current (split from crnt 7:0: R 7:5, C 4:3, charge pump
+ * 2:0)
+ */
+#define P01_E4_CP_I_REG   P01_E4_REG
+#define P01_E4_CP_I_MASK  0x07u
+#define P01_E4_CP_I_SHIFT 0
+#define P01_E4_CP_I_WIDTH 3
+#define P01_E4_CP_I_WR_OK 1
+#define P01_E4_CP_I_KEEP  0xF8u
+#define P01_E4_CP_I_FIXED 0x00u
+#define P01_E4_CP_I_RUN   0x03u
+
+/* ---- P01_E5 (P01.E5): page 01 0x01E5 */
+#define P01_E5_REG         0x01E5u
+#define P01_E5_NOKEEP_MASK 0x80u
+#define P01_E5_NOWR_MASK   0x80u
+#define P01_E5_W1C_MASK    0x00u
+#define P01_E5_FIXED       0x00u
+/* P01.E5.wdo (RO bit 7): M2PLL watchdog: 1 = abnormal */
+#define P01_E5_WDO_REG   P01_E5_REG
+#define P01_E5_WDO_MASK  0x80u
+#define P01_E5_WDO_SHIFT 7
+#define P01_E5_WDO_WIDTH 1
+/* P01.E5.wdset (RW bit 5): M2PLL watchdog set (pulsed 1 then 0 after power-up) */
+#define P01_E5_WDSET_REG   P01_E5_REG
+#define P01_E5_WDSET_MASK  0x20u
+#define P01_E5_WDSET_SHIFT 5
+#define P01_E5_WDSET_WIDTH 1
+#define P01_E5_WDSET_WR_OK 1
+#define P01_E5_WDSET_KEEP  0x5Fu
+#define P01_E5_WDSET_FIXED 0x00u
+#define P01_E5_WDSET_IDLE  0x00u
+#define P01_E5_WDSET_SET   0x20u
+/* P01.E5.vcomd (RW bits 4:3): VCO default mode */
+#define P01_E5_VCOMD_REG   P01_E5_REG
+#define P01_E5_VCOMD_MASK  0x18u
+#define P01_E5_VCOMD_SHIFT 3
+#define P01_E5_VCOMD_WIDTH 2
+#define P01_E5_VCOMD_WR_OK 1
+#define P01_E5_VCOMD_KEEP  0x67u
+#define P01_E5_VCOMD_FIXED 0x00u
+/* P01.E5.vcorstb (RW bit 1): VCO reset */
+#define P01_E5_VCORSTB_REG   P01_E5_REG
+#define P01_E5_VCORSTB_MASK  0x02u
+#define P01_E5_VCORSTB_SHIFT 1
+#define P01_E5_VCORSTB_WIDTH 1
+#define P01_E5_VCORSTB_WR_OK 1
+#define P01_E5_VCORSTB_KEEP  0x7Du
+#define P01_E5_VCORSTB_FIXED 0x00u
+#define P01_E5_VCORSTB_RUN   0x00u
+/* P01.E5.pwdn (RW bit 0): M2PLL power down */
+#define P01_E5_PWDN_REG   P01_E5_REG
+#define P01_E5_PWDN_MASK  0x01u
+#define P01_E5_PWDN_SHIFT 0
+#define P01_E5_PWDN_WIDTH 1
+#define P01_E5_PWDN_WR_OK 1
+#define P01_E5_PWDN_KEEP  0x7Eu
+#define P01_E5_PWDN_FIXED 0x00u
+#define P01_E5_PWDN_UP    0x00u
+#define P01_E5_PWDN_DOWN  0x01u
+/* P01.E5.reg_m2pll_wdrst (RW bits 6:6): reg_m2pll_wdrst */
+#define P01_E5_REG_M2PLL_WDRST_REG   P01_E5_REG
+#define P01_E5_REG_M2PLL_WDRST_MASK  0x40u
+#define P01_E5_REG_M2PLL_WDRST_SHIFT 6
+#define P01_E5_REG_M2PLL_WDRST_WIDTH 1
+#define P01_E5_REG_M2PLL_WDRST_WR_OK 1
+#define P01_E5_REG_M2PLL_WDRST_KEEP  0x3Fu
+#define P01_E5_REG_M2PLL_WDRST_FIXED 0x00u
+/* P01.E5.reg_m2pll_freeze (RW bits 2:2): reg_m2pll_freeze */
+#define P01_E5_REG_M2PLL_FREEZE_REG   P01_E5_REG
+#define P01_E5_REG_M2PLL_FREEZE_MASK  0x04u
+#define P01_E5_REG_M2PLL_FREEZE_SHIFT 2
+#define P01_E5_REG_M2PLL_FREEZE_WIDTH 1
+#define P01_E5_REG_M2PLL_FREEZE_WR_OK 1
+#define P01_E5_REG_M2PLL_FREEZE_KEEP  0x7Bu
+#define P01_E5_REG_M2PLL_FREEZE_FIXED 0x00u
+
+/* ---- P06_A0 (P06.A0) CLK_IOSC_TRIM_CTRL0: page 06 0x06A0 */
+#define P06_A0_REG                      0x06A0u
+#define P06_A0_NOKEEP_MASK              0x43u
+#define P06_A0_NOWR_MASK                0x43u
+#define P06_A0_W1C_MASK                 0x00u
+#define P06_A0_FIXED                    0x00u
+#define CLK_IOSC_TRIM_CTRL0_REG         0x06A0u
+#define CLK_IOSC_TRIM_CTRL0_NOKEEP_MASK 0x43u
+#define CLK_IOSC_TRIM_CTRL0_NOWR_MASK   0x43u
+#define CLK_IOSC_TRIM_CTRL0_W1C_MASK    0x00u
+#define CLK_IOSC_TRIM_CTRL0_FIXED       0x00u
+/* P06.A0.trim_en (RW bit 7): trim enable (start: 0 -> 1) */
+#define P06_A0_TRIM_EN_REG                P06_A0_REG
+#define P06_A0_TRIM_EN_MASK               0x80u
+#define P06_A0_TRIM_EN_SHIFT              7
+#define P06_A0_TRIM_EN_WIDTH              1
+#define P06_A0_TRIM_EN_WR_OK              1
+#define P06_A0_TRIM_EN_KEEP               0x3Cu
+#define P06_A0_TRIM_EN_FIXED              0x00u
+#define P06_A0_TRIM_EN_OFF                0x00u
+#define P06_A0_TRIM_EN_START              0x80u
+#define CLK_IOSC_TRIM_CTRL0_TRIM_EN_REG   P06_A0_REG
+#define CLK_IOSC_TRIM_CTRL0_TRIM_EN_MASK  0x80u
+#define CLK_IOSC_TRIM_CTRL0_TRIM_EN_SHIFT 7
+#define CLK_IOSC_TRIM_CTRL0_TRIM_EN_WIDTH 1
+#define CLK_IOSC_TRIM_CTRL0_TRIM_EN_WR_OK 1
+#define CLK_IOSC_TRIM_CTRL0_TRIM_EN_KEEP  0x3Cu
+#define CLK_IOSC_TRIM_CTRL0_TRIM_EN_FIXED 0x00u
+#define CLK_IOSC_TRIM_CTRL0_TRIM_EN_OFF   0x00u
+#define CLK_IOSC_TRIM_CTRL0_TRIM_EN_START 0x80u
+/* P06.A0.trim_done (RO bit 6): trim done */
+#define P06_A0_TRIM_DONE_REG                P06_A0_REG
+#define P06_A0_TRIM_DONE_MASK               0x40u
+#define P06_A0_TRIM_DONE_SHIFT              6
+#define P06_A0_TRIM_DONE_WIDTH              1
+#define CLK_IOSC_TRIM_CTRL0_TRIM_DONE_REG   P06_A0_REG
+#define CLK_IOSC_TRIM_CTRL0_TRIM_DONE_MASK  0x40u
+#define CLK_IOSC_TRIM_CTRL0_TRIM_DONE_SHIFT 6
+#define CLK_IOSC_TRIM_CTRL0_TRIM_DONE_WIDTH 1
+/* P06.A0.trim_res (RW bit 5): count window: 0 = 1000 reference cycles, 1 = 2000 */
+#define P06_A0_TRIM_RES_REG                   P06_A0_REG
+#define P06_A0_TRIM_RES_MASK                  0x20u
+#define P06_A0_TRIM_RES_SHIFT                 5
+#define P06_A0_TRIM_RES_WIDTH                 1
+#define P06_A0_TRIM_RES_WR_OK                 1
+#define P06_A0_TRIM_RES_KEEP                  0x9Cu
+#define P06_A0_TRIM_RES_FIXED                 0x00u
+#define P06_A0_TRIM_RES_WIN_1000              0x00u
+#define CLK_IOSC_TRIM_CTRL0_TRIM_RES_REG      P06_A0_REG
+#define CLK_IOSC_TRIM_CTRL0_TRIM_RES_MASK     0x20u
+#define CLK_IOSC_TRIM_CTRL0_TRIM_RES_SHIFT    5
+#define CLK_IOSC_TRIM_CTRL0_TRIM_RES_WIDTH    1
+#define CLK_IOSC_TRIM_CTRL0_TRIM_RES_WR_OK    1
+#define CLK_IOSC_TRIM_CTRL0_TRIM_RES_KEEP     0x9Cu
+#define CLK_IOSC_TRIM_CTRL0_TRIM_RES_FIXED    0x00u
+#define CLK_IOSC_TRIM_CTRL0_TRIM_RES_WIN_1000 0x00u
+/* P06.A0.wcnt_1ms (RW bit 4): oscillator settle wait: 0 = 1x1024, 1 = 15x1024 reference cycles */
+#define P06_A0_WCNT_1MS_REG                   P06_A0_REG
+#define P06_A0_WCNT_1MS_MASK                  0x10u
+#define P06_A0_WCNT_1MS_SHIFT                 4
+#define P06_A0_WCNT_1MS_WIDTH                 1
+#define P06_A0_WCNT_1MS_WR_OK                 1
+#define P06_A0_WCNT_1MS_KEEP                  0xACu
+#define P06_A0_WCNT_1MS_FIXED                 0x00u
+#define P06_A0_WCNT_1MS_WAIT_15K              0x10u
+#define CLK_IOSC_TRIM_CTRL0_WCNT_1MS_REG      P06_A0_REG
+#define CLK_IOSC_TRIM_CTRL0_WCNT_1MS_MASK     0x10u
+#define CLK_IOSC_TRIM_CTRL0_WCNT_1MS_SHIFT    4
+#define CLK_IOSC_TRIM_CTRL0_WCNT_1MS_WIDTH    1
+#define CLK_IOSC_TRIM_CTRL0_WCNT_1MS_WR_OK    1
+#define CLK_IOSC_TRIM_CTRL0_WCNT_1MS_KEEP     0xACu
+#define CLK_IOSC_TRIM_CTRL0_WCNT_1MS_FIXED    0x00u
+#define CLK_IOSC_TRIM_CTRL0_WCNT_1MS_WAIT_15K 0x10u
+/* P06.A0.wcnt (RW bits 3:2): trim step wait: (value + 1) x 1024 reference cycles */
+#define P06_A0_WCNT_REG                  P06_A0_REG
+#define P06_A0_WCNT_MASK                 0x0Cu
+#define P06_A0_WCNT_SHIFT                2
+#define P06_A0_WCNT_WIDTH                2
+#define P06_A0_WCNT_WR_OK                1
+#define P06_A0_WCNT_KEEP                 0xB0u
+#define P06_A0_WCNT_FIXED                0x00u
+#define P06_A0_WCNT_WAIT_4K              0x0Cu
+#define CLK_IOSC_TRIM_CTRL0_WCNT_REG     P06_A0_REG
+#define CLK_IOSC_TRIM_CTRL0_WCNT_MASK    0x0Cu
+#define CLK_IOSC_TRIM_CTRL0_WCNT_SHIFT   2
+#define CLK_IOSC_TRIM_CTRL0_WCNT_WIDTH   2
+#define CLK_IOSC_TRIM_CTRL0_WCNT_WR_OK   1
+#define CLK_IOSC_TRIM_CTRL0_WCNT_KEEP    0xB0u
+#define CLK_IOSC_TRIM_CTRL0_WCNT_FIXED   0x00u
+#define CLK_IOSC_TRIM_CTRL0_WCNT_WAIT_4K 0x0Cu
+/* P06.A0.rsv1_0 (RSV bits 1:0): reserved on this die (an oscillator divider on the RL6492) */
+#define P06_A0_RSV1_0_REG                P06_A0_REG
+#define P06_A0_RSV1_0_MASK               0x03u
+#define P06_A0_RSV1_0_SHIFT              0
+#define P06_A0_RSV1_0_WIDTH              2
+#define CLK_IOSC_TRIM_CTRL0_RSV1_0_REG   P06_A0_REG
+#define CLK_IOSC_TRIM_CTRL0_RSV1_0_MASK  0x03u
+#define CLK_IOSC_TRIM_CTRL0_RSV1_0_SHIFT 0
+#define CLK_IOSC_TRIM_CTRL0_RSV1_0_WIDTH 2
+
+/* ---- P06_A1 (P06.A1) CLK_IOSC_TRIM_CTRL1: page 06 0x06A1 */
+#define P06_A1_REG                      0x06A1u
+#define P06_A1_NOKEEP_MASK              0x00u
+#define P06_A1_NOWR_MASK                0x00u
+#define P06_A1_W1C_MASK                 0x00u
+#define P06_A1_FIXED                    0x00u
+#define CLK_IOSC_TRIM_CTRL1_REG         0x06A1u
+#define CLK_IOSC_TRIM_CTRL1_NOKEEP_MASK 0x00u
+#define CLK_IOSC_TRIM_CTRL1_NOWR_MASK   0x00u
+#define CLK_IOSC_TRIM_CTRL1_W1C_MASK    0x00u
+#define CLK_IOSC_TRIM_CTRL1_FIXED       0x00u
+/* P06.A1.target_l (RW bits 7:0): trim target bits 7:0 (count of the oscillator in the window) */
+#define P06_A1_TARGET_L_REG                P06_A1_REG
+#define P06_A1_TARGET_L_MASK               0xFFu
+#define P06_A1_TARGET_L_SHIFT              0
+#define P06_A1_TARGET_L_WIDTH              8
+#define P06_A1_TARGET_L_WR_OK              1
+#define P06_A1_TARGET_L_KEEP               0x00u
+#define P06_A1_TARGET_L_FIXED              0x00u
+#define P06_A1_TARGET_L_T28M               0xA4u
+#define CLK_IOSC_TRIM_CTRL1_TARGET_L_REG   P06_A1_REG
+#define CLK_IOSC_TRIM_CTRL1_TARGET_L_MASK  0xFFu
+#define CLK_IOSC_TRIM_CTRL1_TARGET_L_SHIFT 0
+#define CLK_IOSC_TRIM_CTRL1_TARGET_L_WIDTH 8
+#define CLK_IOSC_TRIM_CTRL1_TARGET_L_WR_OK 1
+#define CLK_IOSC_TRIM_CTRL1_TARGET_L_KEEP  0x00u
+#define CLK_IOSC_TRIM_CTRL1_TARGET_L_FIXED 0x00u
+#define CLK_IOSC_TRIM_CTRL1_TARGET_L_T28M  0xA4u
+
+/* ---- P06_A2 (P06.A2) CLK_IOSC_TRIM_CTRL2: page 06 0x06A2 */
+#define P06_A2_REG                      0x06A2u
+#define P06_A2_NOKEEP_MASK              0x3Fu
+#define P06_A2_NOWR_MASK                0x3Fu
+#define P06_A2_W1C_MASK                 0x00u
+#define P06_A2_FIXED                    0x00u
+#define CLK_IOSC_TRIM_CTRL2_REG         0x06A2u
+#define CLK_IOSC_TRIM_CTRL2_NOKEEP_MASK 0x3Fu
+#define CLK_IOSC_TRIM_CTRL2_NOWR_MASK   0x3Fu
+#define CLK_IOSC_TRIM_CTRL2_W1C_MASK    0x00u
+#define CLK_IOSC_TRIM_CTRL2_FIXED       0x00u
+/* P06.A2.manual (RW bit 7): manual trim mode */
+#define P06_A2_MANUAL_REG                P06_A2_REG
+#define P06_A2_MANUAL_MASK               0x80u
+#define P06_A2_MANUAL_SHIFT              7
+#define P06_A2_MANUAL_WIDTH              1
+#define P06_A2_MANUAL_WR_OK              1
+#define P06_A2_MANUAL_KEEP               0x40u
+#define P06_A2_MANUAL_FIXED              0x00u
+#define P06_A2_MANUAL_AUTO               0x00u
+#define P06_A2_MANUAL_ON                 0x80u
+#define CLK_IOSC_TRIM_CTRL2_MANUAL_REG   P06_A2_REG
+#define CLK_IOSC_TRIM_CTRL2_MANUAL_MASK  0x80u
+#define CLK_IOSC_TRIM_CTRL2_MANUAL_SHIFT 7
+#define CLK_IOSC_TRIM_CTRL2_MANUAL_WIDTH 1
+#define CLK_IOSC_TRIM_CTRL2_MANUAL_WR_OK 1
+#define CLK_IOSC_TRIM_CTRL2_MANUAL_KEEP  0x40u
+#define CLK_IOSC_TRIM_CTRL2_MANUAL_FIXED 0x00u
+#define CLK_IOSC_TRIM_CTRL2_MANUAL_AUTO  0x00u
+#define CLK_IOSC_TRIM_CTRL2_MANUAL_ON    0x80u
+/* P06.A2.vc_result (RO bits 5:3): auto trim result, fine part */
+#define P06_A2_VC_RESULT_REG                P06_A2_REG
+#define P06_A2_VC_RESULT_MASK               0x38u
+#define P06_A2_VC_RESULT_SHIFT              3
+#define P06_A2_VC_RESULT_WIDTH              3
+#define CLK_IOSC_TRIM_CTRL2_VC_RESULT_REG   P06_A2_REG
+#define CLK_IOSC_TRIM_CTRL2_VC_RESULT_MASK  0x38u
+#define CLK_IOSC_TRIM_CTRL2_VC_RESULT_SHIFT 3
+#define CLK_IOSC_TRIM_CTRL2_VC_RESULT_WIDTH 3
+/* P06.A2.mos_result (RO bits 2:0): auto trim result, coarse part */
+#define P06_A2_MOS_RESULT_REG                P06_A2_REG
+#define P06_A2_MOS_RESULT_MASK               0x07u
+#define P06_A2_MOS_RESULT_SHIFT              0
+#define P06_A2_MOS_RESULT_WIDTH              3
+#define CLK_IOSC_TRIM_CTRL2_MOS_RESULT_REG   P06_A2_REG
+#define CLK_IOSC_TRIM_CTRL2_MOS_RESULT_MASK  0x07u
+#define CLK_IOSC_TRIM_CTRL2_MOS_RESULT_SHIFT 0
+#define CLK_IOSC_TRIM_CTRL2_MOS_RESULT_WIDTH 3
+
+/* ---- P06_A3 (P06.A3) CLK_IOSC_EMB_CTRL: page 06 0x06A3 */
+#define P06_A3_REG                    0x06A3u
+#define P06_A3_NOKEEP_MASK            0x00u
+#define P06_A3_NOWR_MASK              0x00u
+#define P06_A3_W1C_MASK               0x00u
+#define P06_A3_FIXED                  0x00u
+#define CLK_IOSC_EMB_CTRL_REG         0x06A3u
+#define CLK_IOSC_EMB_CTRL_NOKEEP_MASK 0x00u
+#define CLK_IOSC_EMB_CTRL_NOWR_MASK   0x00u
+#define CLK_IOSC_EMB_CTRL_W1C_MASK    0x00u
+#define CLK_IOSC_EMB_CTRL_FIXED       0x00u
+/* P06.A3.emb_en (RW bit 7): internal oscillator enable */
+#define P06_A3_EMB_EN_REG              P06_A3_REG
+#define P06_A3_EMB_EN_MASK             0x80u
+#define P06_A3_EMB_EN_SHIFT            7
+#define P06_A3_EMB_EN_WIDTH            1
+#define P06_A3_EMB_EN_WR_OK            1
+#define P06_A3_EMB_EN_KEEP             0x7Fu
+#define P06_A3_EMB_EN_FIXED            0x00u
+#define P06_A3_EMB_EN_ON               0x80u
+#define CLK_IOSC_EMB_CTRL_EMB_EN_REG   P06_A3_REG
+#define CLK_IOSC_EMB_CTRL_EMB_EN_MASK  0x80u
+#define CLK_IOSC_EMB_CTRL_EMB_EN_SHIFT 7
+#define CLK_IOSC_EMB_CTRL_EMB_EN_WIDTH 1
+#define CLK_IOSC_EMB_CTRL_EMB_EN_WR_OK 1
+#define CLK_IOSC_EMB_CTRL_EMB_EN_KEEP  0x7Fu
+#define CLK_IOSC_EMB_CTRL_EMB_EN_FIXED 0x00u
+#define CLK_IOSC_EMB_CTRL_EMB_EN_ON    0x80u
+/* P06.A3.osc_auto (RW bit 6): 1 = take the auto trim result, 0 = manual code in bits 5:0 */
+#define P06_A3_OSC_AUTO_REG               P06_A3_REG
+#define P06_A3_OSC_AUTO_MASK              0x40u
+#define P06_A3_OSC_AUTO_SHIFT             6
+#define P06_A3_OSC_AUTO_WIDTH             1
+#define P06_A3_OSC_AUTO_WR_OK             1
+#define P06_A3_OSC_AUTO_KEEP              0xBFu
+#define P06_A3_OSC_AUTO_FIXED             0x00u
+#define P06_A3_OSC_AUTO_MANUAL            0x00u
+#define CLK_IOSC_EMB_CTRL_OSC_AUTO_REG    P06_A3_REG
+#define CLK_IOSC_EMB_CTRL_OSC_AUTO_MASK   0x40u
+#define CLK_IOSC_EMB_CTRL_OSC_AUTO_SHIFT  6
+#define CLK_IOSC_EMB_CTRL_OSC_AUTO_WIDTH  1
+#define CLK_IOSC_EMB_CTRL_OSC_AUTO_WR_OK  1
+#define CLK_IOSC_EMB_CTRL_OSC_AUTO_KEEP   0xBFu
+#define CLK_IOSC_EMB_CTRL_OSC_AUTO_FIXED  0x00u
+#define CLK_IOSC_EMB_CTRL_OSC_AUTO_MANUAL 0x00u
+/*
+ * P06.A3.code_fine (RW bits 5:3): manual trim code, fine part (same layout as the auto result
+ * P06.A2 vc_result)
+ */
+#define P06_A3_CODE_FINE_REG              P06_A3_REG
+#define P06_A3_CODE_FINE_MASK             0x38u
+#define P06_A3_CODE_FINE_SHIFT            3
+#define P06_A3_CODE_FINE_WIDTH            3
+#define P06_A3_CODE_FINE_WR_OK            1
+#define P06_A3_CODE_FINE_KEEP             0xC7u
+#define P06_A3_CODE_FINE_FIXED            0x00u
+#define CLK_IOSC_EMB_CTRL_CODE_FINE_REG   P06_A3_REG
+#define CLK_IOSC_EMB_CTRL_CODE_FINE_MASK  0x38u
+#define CLK_IOSC_EMB_CTRL_CODE_FINE_SHIFT 3
+#define CLK_IOSC_EMB_CTRL_CODE_FINE_WIDTH 3
+#define CLK_IOSC_EMB_CTRL_CODE_FINE_WR_OK 1
+#define CLK_IOSC_EMB_CTRL_CODE_FINE_KEEP  0xC7u
+#define CLK_IOSC_EMB_CTRL_CODE_FINE_FIXED 0x00u
+/*
+ * P06.A3.code_coarse (RW bits 2:0): manual trim code, coarse part (same layout as the auto result
+ * P06.A2 mos_result)
+ */
+#define P06_A3_CODE_COARSE_REG              P06_A3_REG
+#define P06_A3_CODE_COARSE_MASK             0x07u
+#define P06_A3_CODE_COARSE_SHIFT            0
+#define P06_A3_CODE_COARSE_WIDTH            3
+#define P06_A3_CODE_COARSE_WR_OK            1
+#define P06_A3_CODE_COARSE_KEEP             0xF8u
+#define P06_A3_CODE_COARSE_FIXED            0x00u
+#define CLK_IOSC_EMB_CTRL_CODE_COARSE_REG   P06_A3_REG
+#define CLK_IOSC_EMB_CTRL_CODE_COARSE_MASK  0x07u
+#define CLK_IOSC_EMB_CTRL_CODE_COARSE_SHIFT 0
+#define CLK_IOSC_EMB_CTRL_CODE_COARSE_WIDTH 3
+#define CLK_IOSC_EMB_CTRL_CODE_COARSE_WR_OK 1
+#define CLK_IOSC_EMB_CTRL_CODE_COARSE_KEEP  0xF8u
+#define CLK_IOSC_EMB_CTRL_CODE_COARSE_FIXED 0x00u
+
+/* ---- P06_A4 (P06.A4) CLK_IOSC_CNT_L: page 06 0x06A4 */
+#define P06_A4_REG                 0x06A4u
+#define P06_A4_NOKEEP_MASK         0xFFu
+#define P06_A4_NOWR_MASK           0xFFu
+#define P06_A4_W1C_MASK            0x00u
+#define P06_A4_FIXED               0x00u
+#define CLK_IOSC_CNT_L_REG         0x06A4u
+#define CLK_IOSC_CNT_L_NOKEEP_MASK 0xFFu
+#define CLK_IOSC_CNT_L_NOWR_MASK   0xFFu
+#define CLK_IOSC_CNT_L_W1C_MASK    0x00u
+#define CLK_IOSC_CNT_L_FIXED       0x00u
+/* P06.A4.cnt_l (RO bits 7:0): measured count bits 7:0 */
+#define P06_A4_CNT_L_REG           P06_A4_REG
+#define P06_A4_CNT_L_MASK          0xFFu
+#define P06_A4_CNT_L_SHIFT         0
+#define P06_A4_CNT_L_WIDTH         8
+#define CLK_IOSC_CNT_L_CNT_L_REG   P06_A4_REG
+#define CLK_IOSC_CNT_L_CNT_L_MASK  0xFFu
+#define CLK_IOSC_CNT_L_CNT_L_SHIFT 0
+#define CLK_IOSC_CNT_L_CNT_L_WIDTH 8
+
+/* ---- P06_A5 (P06.A5) CLK_IOSC_CNT_H: page 06 0x06A5 */
+#define P06_A5_REG                 0x06A5u
+#define P06_A5_NOKEEP_MASK         0xF0u
+#define P06_A5_NOWR_MASK           0xF0u
+#define P06_A5_W1C_MASK            0x00u
+#define P06_A5_FIXED               0x00u
+#define CLK_IOSC_CNT_H_REG         0x06A5u
+#define CLK_IOSC_CNT_H_NOKEEP_MASK 0xF0u
+#define CLK_IOSC_CNT_H_NOWR_MASK   0xF0u
+#define CLK_IOSC_CNT_H_W1C_MASK    0x00u
+#define CLK_IOSC_CNT_H_FIXED       0x00u
+/* P06.A5.cnt_h (RO bits 7:4): measured count bits 11:8 */
+#define P06_A5_CNT_H_REG           P06_A5_REG
+#define P06_A5_CNT_H_MASK          0xF0u
+#define P06_A5_CNT_H_SHIFT         4
+#define P06_A5_CNT_H_WIDTH         4
+#define CLK_IOSC_CNT_H_CNT_H_REG   P06_A5_REG
+#define CLK_IOSC_CNT_H_CNT_H_MASK  0xF0u
+#define CLK_IOSC_CNT_H_CNT_H_SHIFT 4
+#define CLK_IOSC_CNT_H_CNT_H_WIDTH 4
+/* P06.A5.target_h (RW bits 3:0): trim target bits 11:8 */
+#define P06_A5_TARGET_H_REG           P06_A5_REG
+#define P06_A5_TARGET_H_MASK          0x0Fu
+#define P06_A5_TARGET_H_SHIFT         0
+#define P06_A5_TARGET_H_WIDTH         4
+#define P06_A5_TARGET_H_WR_OK         1
+#define P06_A5_TARGET_H_KEEP          0x00u
+#define P06_A5_TARGET_H_FIXED         0x00u
+#define P06_A5_TARGET_H_T28M          0x07u
+#define CLK_IOSC_CNT_H_TARGET_H_REG   P06_A5_REG
+#define CLK_IOSC_CNT_H_TARGET_H_MASK  0x0Fu
+#define CLK_IOSC_CNT_H_TARGET_H_SHIFT 0
+#define CLK_IOSC_CNT_H_TARGET_H_WIDTH 4
+#define CLK_IOSC_CNT_H_TARGET_H_WR_OK 1
+#define CLK_IOSC_CNT_H_TARGET_H_KEEP  0x00u
+#define CLK_IOSC_CNT_H_TARGET_H_FIXED 0x00u
+#define CLK_IOSC_CNT_H_TARGET_H_T28M  0x07u
+
+/* ---- P06_A6 (P06.A6) CLK_IOSC_BGRES: page 06 0x06A6 */
+#define P06_A6_REG                 0x06A6u
+#define P06_A6_NOKEEP_MASK         0x00u
+#define P06_A6_NOWR_MASK           0x00u
+#define P06_A6_W1C_MASK            0x00u
+#define P06_A6_FIXED               0x00u
+#define CLK_IOSC_BGRES_REG         0x06A6u
+#define CLK_IOSC_BGRES_NOKEEP_MASK 0x00u
+#define CLK_IOSC_BGRES_NOWR_MASK   0x00u
+#define CLK_IOSC_BGRES_W1C_MASK    0x00u
+#define CLK_IOSC_BGRES_FIXED       0x00u
+/* P06.A6.en_28m (RW bit 7): internal oscillator 28 MHz output (0 = 14.318 MHz) */
+#define P06_A6_EN_28M_REG           P06_A6_REG
+#define P06_A6_EN_28M_MASK          0x80u
+#define P06_A6_EN_28M_SHIFT         7
+#define P06_A6_EN_28M_WIDTH         1
+#define P06_A6_EN_28M_WR_OK         1
+#define P06_A6_EN_28M_KEEP          0x7Fu
+#define P06_A6_EN_28M_FIXED         0x00u
+#define P06_A6_EN_28M_ON            0x80u
+#define CLK_IOSC_BGRES_EN_28M_REG   P06_A6_REG
+#define CLK_IOSC_BGRES_EN_28M_MASK  0x80u
+#define CLK_IOSC_BGRES_EN_28M_SHIFT 7
+#define CLK_IOSC_BGRES_EN_28M_WIDTH 1
+#define CLK_IOSC_BGRES_EN_28M_WR_OK 1
+#define CLK_IOSC_BGRES_EN_28M_KEEP  0x7Fu
+#define CLK_IOSC_BGRES_EN_28M_FIXED 0x00u
+#define CLK_IOSC_BGRES_EN_28M_ON    0x80u
+/* P06.A6.bgres (RW bits 1:0): temperature factor */
+#define P06_A6_BGRES_REG             P06_A6_REG
+#define P06_A6_BGRES_MASK            0x03u
+#define P06_A6_BGRES_SHIFT           0
+#define P06_A6_BGRES_WIDTH           2
+#define P06_A6_BGRES_WR_OK           1
+#define P06_A6_BGRES_KEEP            0xFCu
+#define P06_A6_BGRES_FIXED           0x00u
+#define P06_A6_BGRES_FACTOR3         0x03u
+#define CLK_IOSC_BGRES_BGRES_REG     P06_A6_REG
+#define CLK_IOSC_BGRES_BGRES_MASK    0x03u
+#define CLK_IOSC_BGRES_BGRES_SHIFT   0
+#define CLK_IOSC_BGRES_BGRES_WIDTH   2
+#define CLK_IOSC_BGRES_BGRES_WR_OK   1
+#define CLK_IOSC_BGRES_BGRES_KEEP    0xFCu
+#define CLK_IOSC_BGRES_BGRES_FIXED   0x00u
+#define CLK_IOSC_BGRES_BGRES_FACTOR3 0x03u
+
+/* ---- P10_00 (P10.00): page 10 0x1000 */
+#define P10_00_REG         0x1000u
+#define P10_00_NOKEEP_MASK 0x00u
+#define P10_00_NOWR_MASK   0x00u
+#define P10_00_W1C_MASK    0x00u
+#define P10_00_FIXED       0x00u
+/*
+ * P10.00.fn (RW bits 2:0): function of port pin P1.0; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_00_FN_REG        P10_00_REG
+#define P10_00_FN_MASK       0x07u
+#define P10_00_FN_SHIFT      0
+#define P10_00_FN_WIDTH      3
+#define P10_00_FN_WR_OK      1
+#define P10_00_FN_KEEP       0xF8u
+#define P10_00_FN_FIXED      0x00u
+#define P10_00_FN_INPUT      0x00u
+#define P10_00_FN_PUSH_PULL  0x01u
+#define P10_00_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_01 (P10.01): page 10 0x1001 */
+#define P10_01_REG         0x1001u
+#define P10_01_NOKEEP_MASK 0x00u
+#define P10_01_NOWR_MASK   0x00u
+#define P10_01_W1C_MASK    0x00u
+#define P10_01_FIXED       0x00u
+/*
+ * P10.01.fn (RW bits 2:0): function of port pin P1.1; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_01_FN_REG        P10_01_REG
+#define P10_01_FN_MASK       0x07u
+#define P10_01_FN_SHIFT      0
+#define P10_01_FN_WIDTH      3
+#define P10_01_FN_WR_OK      1
+#define P10_01_FN_KEEP       0xF8u
+#define P10_01_FN_FIXED      0x00u
+#define P10_01_FN_INPUT      0x00u
+#define P10_01_FN_PUSH_PULL  0x01u
+#define P10_01_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_02 (P10.02): page 10 0x1002 */
+#define P10_02_REG         0x1002u
+#define P10_02_NOKEEP_MASK 0x00u
+#define P10_02_NOWR_MASK   0x00u
+#define P10_02_W1C_MASK    0x00u
+#define P10_02_FIXED       0x00u
+/*
+ * P10.02.fn (RW bits 2:0): function of port pin P1.2; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_02_FN_REG        P10_02_REG
+#define P10_02_FN_MASK       0x07u
+#define P10_02_FN_SHIFT      0
+#define P10_02_FN_WIDTH      3
+#define P10_02_FN_WR_OK      1
+#define P10_02_FN_KEEP       0xF8u
+#define P10_02_FN_FIXED      0x00u
+#define P10_02_FN_INPUT      0x00u
+#define P10_02_FN_PUSH_PULL  0x01u
+#define P10_02_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_03 (P10.03): page 10 0x1003 */
+#define P10_03_REG         0x1003u
+#define P10_03_NOKEEP_MASK 0x00u
+#define P10_03_NOWR_MASK   0x00u
+#define P10_03_W1C_MASK    0x00u
+#define P10_03_FIXED       0x00u
+/*
+ * P10.03.fn (RW bits 2:0): function of port pin P1.3; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_03_FN_REG        P10_03_REG
+#define P10_03_FN_MASK       0x07u
+#define P10_03_FN_SHIFT      0
+#define P10_03_FN_WIDTH      3
+#define P10_03_FN_WR_OK      1
+#define P10_03_FN_KEEP       0xF8u
+#define P10_03_FN_FIXED      0x00u
+#define P10_03_FN_INPUT      0x00u
+#define P10_03_FN_PUSH_PULL  0x01u
+#define P10_03_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_04 (P10.04): page 10 0x1004 */
+#define P10_04_REG         0x1004u
+#define P10_04_NOKEEP_MASK 0x00u
+#define P10_04_NOWR_MASK   0x00u
+#define P10_04_W1C_MASK    0x00u
+#define P10_04_FIXED       0x00u
+/*
+ * P10.04.fn (RW bits 2:0): function of port pin P1.4; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_04_FN_REG        P10_04_REG
+#define P10_04_FN_MASK       0x07u
+#define P10_04_FN_SHIFT      0
+#define P10_04_FN_WIDTH      3
+#define P10_04_FN_WR_OK      1
+#define P10_04_FN_KEEP       0xF8u
+#define P10_04_FN_FIXED      0x00u
+#define P10_04_FN_INPUT      0x00u
+#define P10_04_FN_PUSH_PULL  0x01u
+#define P10_04_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_05 (P10.05): page 10 0x1005 */
+#define P10_05_REG         0x1005u
+#define P10_05_NOKEEP_MASK 0x00u
+#define P10_05_NOWR_MASK   0x00u
+#define P10_05_W1C_MASK    0x00u
+#define P10_05_FIXED       0x00u
+/* P10.05.ddc_off (RW bit 7): the VGA DDC pair: 0 = DDC, 1 = the function selects of the two pins */
+#define P10_05_DDC_OFF_REG   P10_05_REG
+#define P10_05_DDC_OFF_MASK  0x80u
+#define P10_05_DDC_OFF_SHIFT 7
+#define P10_05_DDC_OFF_WIDTH 1
+#define P10_05_DDC_OFF_WR_OK 1
+#define P10_05_DDC_OFF_KEEP  0x7Fu
+#define P10_05_DDC_OFF_FIXED 0x00u
+#define P10_05_DDC_OFF_DDC   0x00u
+#define P10_05_DDC_OFF_PORT  0x80u
+/*
+ * P10.05.fn (RW bits 2:0): function of port pin P1.5; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_05_FN_REG        P10_05_REG
+#define P10_05_FN_MASK       0x07u
+#define P10_05_FN_SHIFT      0
+#define P10_05_FN_WIDTH      3
+#define P10_05_FN_WR_OK      1
+#define P10_05_FN_KEEP       0xF8u
+#define P10_05_FN_FIXED      0x00u
+#define P10_05_FN_INPUT      0x00u
+#define P10_05_FN_PUSH_PULL  0x01u
+#define P10_05_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_06 (P10.06): page 10 0x1006 */
+#define P10_06_REG         0x1006u
+#define P10_06_NOKEEP_MASK 0x00u
+#define P10_06_NOWR_MASK   0x00u
+#define P10_06_W1C_MASK    0x00u
+#define P10_06_FIXED       0x00u
+/*
+ * P10.06.fn (RW bits 2:0): function of port pin P1.6; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_06_FN_REG        P10_06_REG
+#define P10_06_FN_MASK       0x07u
+#define P10_06_FN_SHIFT      0
+#define P10_06_FN_WIDTH      3
+#define P10_06_FN_WR_OK      1
+#define P10_06_FN_KEEP       0xF8u
+#define P10_06_FN_FIXED      0x00u
+#define P10_06_FN_INPUT      0x00u
+#define P10_06_FN_PUSH_PULL  0x01u
+#define P10_06_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_07 (P10.07): page 10 0x1007 */
+#define P10_07_REG         0x1007u
+#define P10_07_NOKEEP_MASK 0x00u
+#define P10_07_NOWR_MASK   0x00u
+#define P10_07_W1C_MASK    0x00u
+#define P10_07_FIXED       0x00u
+/*
+ * P10.07.fn (RW bits 2:0): function of port pin P1.7; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_07_FN_REG        P10_07_REG
+#define P10_07_FN_MASK       0x07u
+#define P10_07_FN_SHIFT      0
+#define P10_07_FN_WIDTH      3
+#define P10_07_FN_WR_OK      1
+#define P10_07_FN_KEEP       0xF8u
+#define P10_07_FN_FIXED      0x00u
+#define P10_07_FN_INPUT      0x00u
+#define P10_07_FN_PUSH_PULL  0x01u
+#define P10_07_FN_OPEN_DRAIN 0x02u
+#define P10_07_FN_PWM0       0x03u
+#define P10_07_FN_PWM0_OD    0x04u
+
+/* ---- P10_08 (P10.08): page 10 0x1008 */
+#define P10_08_REG         0x1008u
+#define P10_08_NOKEEP_MASK 0x00u
+#define P10_08_NOWR_MASK   0x00u
+#define P10_08_W1C_MASK    0x00u
+#define P10_08_FIXED       0x00u
+/*
+ * P10.08.fn (RW bits 2:0): function of port pin P3.0; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_08_FN_REG        P10_08_REG
+#define P10_08_FN_MASK       0x07u
+#define P10_08_FN_SHIFT      0
+#define P10_08_FN_WIDTH      3
+#define P10_08_FN_WR_OK      1
+#define P10_08_FN_KEEP       0xF8u
+#define P10_08_FN_FIXED      0x00u
+#define P10_08_FN_INPUT      0x00u
+#define P10_08_FN_OPEN_DRAIN 0x02u
+#define P10_08_FN_DP_AUXP    0x03u
+
+/* ---- P10_09 (P10.09): page 10 0x1009 */
+#define P10_09_REG         0x1009u
+#define P10_09_NOKEEP_MASK 0x00u
+#define P10_09_NOWR_MASK   0x00u
+#define P10_09_W1C_MASK    0x00u
+#define P10_09_FIXED       0x00u
+/*
+ * P10.09.fn (RW bits 2:0): function of port pin P3.1; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_09_FN_REG        P10_09_REG
+#define P10_09_FN_MASK       0x07u
+#define P10_09_FN_SHIFT      0
+#define P10_09_FN_WIDTH      3
+#define P10_09_FN_WR_OK      1
+#define P10_09_FN_KEEP       0xF8u
+#define P10_09_FN_FIXED      0x00u
+#define P10_09_FN_INPUT      0x00u
+#define P10_09_FN_OPEN_DRAIN 0x02u
+#define P10_09_FN_DP_AUXN    0x03u
+
+/* ---- P10_0A (P10.0A): page 10 0x100A */
+#define P10_0A_REG         0x100Au
+#define P10_0A_NOKEEP_MASK 0x00u
+#define P10_0A_NOWR_MASK   0x00u
+#define P10_0A_W1C_MASK    0x00u
+#define P10_0A_FIXED       0x00u
+/* P10.0A.ddc_off (RW bit 7): the DDC1 pair: 0 = DDC, 1 = the function selects of the two pins */
+#define P10_0A_DDC_OFF_REG   P10_0A_REG
+#define P10_0A_DDC_OFF_MASK  0x80u
+#define P10_0A_DDC_OFF_SHIFT 7
+#define P10_0A_DDC_OFF_WIDTH 1
+#define P10_0A_DDC_OFF_WR_OK 1
+#define P10_0A_DDC_OFF_KEEP  0x7Fu
+#define P10_0A_DDC_OFF_FIXED 0x00u
+#define P10_0A_DDC_OFF_DDC   0x00u
+#define P10_0A_DDC_OFF_PORT  0x80u
+/*
+ * P10.0A.fn (RW bits 2:0): function of port pin P3.2; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_0A_FN_REG        P10_0A_REG
+#define P10_0A_FN_MASK       0x07u
+#define P10_0A_FN_SHIFT      0
+#define P10_0A_FN_WIDTH      3
+#define P10_0A_FN_WR_OK      1
+#define P10_0A_FN_KEEP       0xF8u
+#define P10_0A_FN_FIXED      0x00u
+#define P10_0A_FN_INPUT      0x00u
+#define P10_0A_FN_OPEN_DRAIN 0x02u
+#define P10_0A_FN_DP_AUXP    0x03u
+
+/* ---- P10_0B (P10.0B): page 10 0x100B */
+#define P10_0B_REG         0x100Bu
+#define P10_0B_NOKEEP_MASK 0x00u
+#define P10_0B_NOWR_MASK   0x00u
+#define P10_0B_W1C_MASK    0x00u
+#define P10_0B_FIXED       0x00u
+/*
+ * P10.0B.fn (RW bits 2:0): function of port pin P3.3; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_0B_FN_REG        P10_0B_REG
+#define P10_0B_FN_MASK       0x07u
+#define P10_0B_FN_SHIFT      0
+#define P10_0B_FN_WIDTH      3
+#define P10_0B_FN_WR_OK      1
+#define P10_0B_FN_KEEP       0xF8u
+#define P10_0B_FN_FIXED      0x00u
+#define P10_0B_FN_INPUT      0x00u
+#define P10_0B_FN_OPEN_DRAIN 0x02u
+#define P10_0B_FN_DP_AUXN    0x03u
+
+/* ---- P10_0C (P10.0C): page 10 0x100C */
+#define P10_0C_REG         0x100Cu
+#define P10_0C_NOKEEP_MASK 0x00u
+#define P10_0C_NOWR_MASK   0x00u
+#define P10_0C_W1C_MASK    0x00u
+#define P10_0C_FIXED       0x00u
+/*
+ * P10.0C.fn (RW bits 2:0): function of port pin P3.4; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_0C_FN_REG        P10_0C_REG
+#define P10_0C_FN_MASK       0x07u
+#define P10_0C_FN_SHIFT      0
+#define P10_0C_FN_WIDTH      3
+#define P10_0C_FN_WR_OK      1
+#define P10_0C_FN_KEEP       0xF8u
+#define P10_0C_FN_FIXED      0x00u
+#define P10_0C_FN_INPUT      0x00u
+#define P10_0C_FN_PUSH_PULL  0x01u
+#define P10_0C_FN_OPEN_DRAIN 0x02u
+#define P10_0C_FN_KEY_ADC    0x03u
+
+/* ---- P10_0D (P10.0D): page 10 0x100D */
+#define P10_0D_REG         0x100Du
+#define P10_0D_NOKEEP_MASK 0x00u
+#define P10_0D_NOWR_MASK   0x00u
+#define P10_0D_W1C_MASK    0x00u
+#define P10_0D_FIXED       0x00u
+/*
+ * P10.0D.fn (RW bits 2:0): function of port pin P3.5; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_0D_FN_REG        P10_0D_REG
+#define P10_0D_FN_MASK       0x07u
+#define P10_0D_FN_SHIFT      0
+#define P10_0D_FN_WIDTH      3
+#define P10_0D_FN_WR_OK      1
+#define P10_0D_FN_KEEP       0xF8u
+#define P10_0D_FN_FIXED      0x00u
+#define P10_0D_FN_INPUT      0x00u
+#define P10_0D_FN_PUSH_PULL  0x01u
+#define P10_0D_FN_OPEN_DRAIN 0x02u
+#define P10_0D_FN_KEY_ADC    0x03u
+
+/* ---- P10_0E (P10.0E): page 10 0x100E */
+#define P10_0E_REG         0x100Eu
+#define P10_0E_NOKEEP_MASK 0x00u
+#define P10_0E_NOWR_MASK   0x00u
+#define P10_0E_W1C_MASK    0x00u
+#define P10_0E_FIXED       0x00u
+/*
+ * P10.0E.fn (RW bits 2:0): function of port pin P3.6; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_0E_FN_REG        P10_0E_REG
+#define P10_0E_FN_MASK       0x07u
+#define P10_0E_FN_SHIFT      0
+#define P10_0E_FN_WIDTH      3
+#define P10_0E_FN_WR_OK      1
+#define P10_0E_FN_KEEP       0xF8u
+#define P10_0E_FN_FIXED      0x00u
+#define P10_0E_FN_INPUT      0x00u
+#define P10_0E_FN_PUSH_PULL  0x01u
+#define P10_0E_FN_OPEN_DRAIN 0x02u
+#define P10_0E_FN_KEY_ADC    0x03u
+
+/* ---- P10_0F (P10.0F): page 10 0x100F */
+#define P10_0F_REG         0x100Fu
+#define P10_0F_NOKEEP_MASK 0x00u
+#define P10_0F_NOWR_MASK   0x00u
+#define P10_0F_W1C_MASK    0x00u
+#define P10_0F_FIXED       0x00u
+/*
+ * P10.0F.fn (RW bits 2:0): function of port pin P3.7; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_0F_FN_REG        P10_0F_REG
+#define P10_0F_FN_MASK       0x07u
+#define P10_0F_FN_SHIFT      0
+#define P10_0F_FN_WIDTH      3
+#define P10_0F_FN_WR_OK      1
+#define P10_0F_FN_KEEP       0xF8u
+#define P10_0F_FN_FIXED      0x00u
+#define P10_0F_FN_INPUT      0x00u
+#define P10_0F_FN_PUSH_PULL  0x01u
+#define P10_0F_FN_OPEN_DRAIN 0x02u
+#define P10_0F_FN_KEY_ADC    0x03u
+
+/* ---- P10_10 (P10.10): page 10 0x1010 */
+#define P10_10_REG         0x1010u
+#define P10_10_NOKEEP_MASK 0x00u
+#define P10_10_NOWR_MASK   0x00u
+#define P10_10_W1C_MASK    0x00u
+#define P10_10_FIXED       0x00u
+/*
+ * P10.10.fn (RW bits 2:0): function of port pin P4.0; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_10_FN_REG        P10_10_REG
+#define P10_10_FN_MASK       0x07u
+#define P10_10_FN_SHIFT      0
+#define P10_10_FN_WIDTH      3
+#define P10_10_FN_WR_OK      1
+#define P10_10_FN_KEEP       0xF8u
+#define P10_10_FN_FIXED      0x00u
+#define P10_10_FN_INPUT      0x00u
+#define P10_10_FN_PUSH_PULL  0x01u
+#define P10_10_FN_OPEN_DRAIN 0x02u
+#define P10_10_FN_EDP_AUX_P  0x03u
+
+/* ---- P10_11 (P10.11): page 10 0x1011 */
+#define P10_11_REG         0x1011u
+#define P10_11_NOKEEP_MASK 0x00u
+#define P10_11_NOWR_MASK   0x00u
+#define P10_11_W1C_MASK    0x00u
+#define P10_11_FIXED       0x00u
+/*
+ * P10.11.fn (RW bits 2:0): function of port pin P4.1; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_11_FN_REG        P10_11_REG
+#define P10_11_FN_MASK       0x07u
+#define P10_11_FN_SHIFT      0
+#define P10_11_FN_WIDTH      3
+#define P10_11_FN_WR_OK      1
+#define P10_11_FN_KEEP       0xF8u
+#define P10_11_FN_FIXED      0x00u
+#define P10_11_FN_INPUT      0x00u
+#define P10_11_FN_PUSH_PULL  0x01u
+#define P10_11_FN_OPEN_DRAIN 0x02u
+#define P10_11_FN_EDP_AUX_N  0x03u
+
+/* ---- P10_12 (P10.12): page 10 0x1012 */
+#define P10_12_REG         0x1012u
+#define P10_12_NOKEEP_MASK 0x00u
+#define P10_12_NOWR_MASK   0x00u
+#define P10_12_W1C_MASK    0x00u
+#define P10_12_FIXED       0x00u
+/*
+ * P10.12.fn (RW bits 2:0): function of port pin P4.2; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_12_FN_REG        P10_12_REG
+#define P10_12_FN_MASK       0x07u
+#define P10_12_FN_SHIFT      0
+#define P10_12_FN_WIDTH      3
+#define P10_12_FN_WR_OK      1
+#define P10_12_FN_KEEP       0xF8u
+#define P10_12_FN_FIXED      0x00u
+#define P10_12_FN_INPUT      0x00u
+#define P10_12_FN_PUSH_PULL  0x01u
+#define P10_12_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_13 (P10.13): page 10 0x1013 */
+#define P10_13_REG         0x1013u
+#define P10_13_NOKEEP_MASK 0x00u
+#define P10_13_NOWR_MASK   0x00u
+#define P10_13_W1C_MASK    0x00u
+#define P10_13_FIXED       0x00u
+/*
+ * P10.13.fn (RW bits 2:0): function of port pin P4.3; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_13_FN_REG        P10_13_REG
+#define P10_13_FN_MASK       0x07u
+#define P10_13_FN_SHIFT      0
+#define P10_13_FN_WIDTH      3
+#define P10_13_FN_WR_OK      1
+#define P10_13_FN_KEEP       0xF8u
+#define P10_13_FN_FIXED      0x00u
+#define P10_13_FN_INPUT      0x00u
+#define P10_13_FN_PUSH_PULL  0x01u
+#define P10_13_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_14 (P10.14): page 10 0x1014 */
+#define P10_14_REG         0x1014u
+#define P10_14_NOKEEP_MASK 0x00u
+#define P10_14_NOWR_MASK   0x00u
+#define P10_14_W1C_MASK    0x00u
+#define P10_14_FIXED       0x00u
+/*
+ * P10.14.fn (RW bits 2:0): function of port pin P4.4; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_14_FN_REG        P10_14_REG
+#define P10_14_FN_MASK       0x07u
+#define P10_14_FN_SHIFT      0
+#define P10_14_FN_WIDTH      3
+#define P10_14_FN_WR_OK      1
+#define P10_14_FN_KEEP       0xF8u
+#define P10_14_FN_FIXED      0x00u
+#define P10_14_FN_INPUT      0x00u
+#define P10_14_FN_PUSH_PULL  0x01u
+#define P10_14_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_15 (P10.15): page 10 0x1015 */
+#define P10_15_REG         0x1015u
+#define P10_15_NOKEEP_MASK 0x00u
+#define P10_15_NOWR_MASK   0x00u
+#define P10_15_W1C_MASK    0x00u
+#define P10_15_FIXED       0x00u
+/*
+ * P10.15.fn (RW bits 2:0): function of port pin P4.5; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_15_FN_REG        P10_15_REG
+#define P10_15_FN_MASK       0x07u
+#define P10_15_FN_SHIFT      0
+#define P10_15_FN_WIDTH      3
+#define P10_15_FN_WR_OK      1
+#define P10_15_FN_KEEP       0xF8u
+#define P10_15_FN_FIXED      0x00u
+#define P10_15_FN_INPUT      0x00u
+#define P10_15_FN_PUSH_PULL  0x01u
+#define P10_15_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_16 (P10.16): page 10 0x1016 */
+#define P10_16_REG         0x1016u
+#define P10_16_NOKEEP_MASK 0x00u
+#define P10_16_NOWR_MASK   0x00u
+#define P10_16_W1C_MASK    0x00u
+#define P10_16_FIXED       0x00u
+/*
+ * P10.16.fn (RW bits 2:0): function of port pin P4.6; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_16_FN_REG        P10_16_REG
+#define P10_16_FN_MASK       0x07u
+#define P10_16_FN_SHIFT      0
+#define P10_16_FN_WIDTH      3
+#define P10_16_FN_WR_OK      1
+#define P10_16_FN_KEEP       0xF8u
+#define P10_16_FN_FIXED      0x00u
+#define P10_16_FN_INPUT      0x00u
+#define P10_16_FN_PUSH_PULL  0x01u
+#define P10_16_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_17 (P10.17): page 10 0x1017 */
+#define P10_17_REG         0x1017u
+#define P10_17_NOKEEP_MASK 0x00u
+#define P10_17_NOWR_MASK   0x00u
+#define P10_17_W1C_MASK    0x00u
+#define P10_17_FIXED       0x00u
+/*
+ * P10.17.fn (RW bits 2:0): function of port pin P4.7; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_17_FN_REG        P10_17_REG
+#define P10_17_FN_MASK       0x07u
+#define P10_17_FN_SHIFT      0
+#define P10_17_FN_WIDTH      3
+#define P10_17_FN_WR_OK      1
+#define P10_17_FN_KEEP       0xF8u
+#define P10_17_FN_FIXED      0x00u
+#define P10_17_FN_INPUT      0x00u
+#define P10_17_FN_PUSH_PULL  0x01u
+#define P10_17_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_18 (P10.18): page 10 0x1018 */
+#define P10_18_REG         0x1018u
+#define P10_18_NOKEEP_MASK 0x00u
+#define P10_18_NOWR_MASK   0x00u
+#define P10_18_W1C_MASK    0x00u
+#define P10_18_FIXED       0x00u
+/*
+ * P10.18.fn (RW bits 2:0): function of port pin P5.0; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_18_FN_REG        P10_18_REG
+#define P10_18_FN_MASK       0x07u
+#define P10_18_FN_SHIFT      0
+#define P10_18_FN_WIDTH      3
+#define P10_18_FN_WR_OK      1
+#define P10_18_FN_KEEP       0xF8u
+#define P10_18_FN_FIXED      0x00u
+#define P10_18_FN_INPUT      0x00u
+#define P10_18_FN_PUSH_PULL  0x01u
+#define P10_18_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_19 (P10.19) SYS_PIN83_FN: page 10 0x1019 */
+#define P10_19_REG               0x1019u
+#define P10_19_NOKEEP_MASK       0x00u
+#define P10_19_NOWR_MASK         0x00u
+#define P10_19_W1C_MASK          0x00u
+#define P10_19_FIXED             0x00u
+#define SYS_PIN83_FN_REG         0x1019u
 #define SYS_PIN83_FN_NOKEEP_MASK 0x00u
 #define SYS_PIN83_FN_NOWR_MASK   0x00u
 #define SYS_PIN83_FN_W1C_MASK    0x00u
 #define SYS_PIN83_FN_FIXED       0x00u
-/* P10.36.fn (RW bits 7:0): pin function select */
-#define P10_36_FN_REG         P10_36_REG
-#define P10_36_FN_MASK        0xFFu
-#define P10_36_FN_SHIFT       0
-#define P10_36_FN_WIDTH       8
-#define P10_36_FN_WR_OK       1
-#define P10_36_FN_KEEP        0x00u
-#define P10_36_FN_FIXED       0x00u
-#define SYS_PIN83_FN_FN_REG   P10_36_REG
-#define SYS_PIN83_FN_FN_MASK  0xFFu
-#define SYS_PIN83_FN_FN_SHIFT 0
-#define SYS_PIN83_FN_FN_WIDTH 8
-#define SYS_PIN83_FN_FN_WR_OK 1
-#define SYS_PIN83_FN_FN_KEEP  0x00u
-#define SYS_PIN83_FN_FN_FIXED 0x00u
+/*
+ * P10.19.fn (RW bits 2:0): function of port pin P5.1; codes without a value here select other
+ * functions or are reserved; the register name is the one the shared eDP header asks for
+ */
+#define P10_19_FN_REG              P10_19_REG
+#define P10_19_FN_MASK             0x07u
+#define P10_19_FN_SHIFT            0
+#define P10_19_FN_WIDTH            3
+#define P10_19_FN_WR_OK            1
+#define P10_19_FN_KEEP             0xF8u
+#define P10_19_FN_FIXED            0x00u
+#define P10_19_FN_INPUT            0x00u
+#define P10_19_FN_PUSH_PULL        0x01u
+#define P10_19_FN_OPEN_DRAIN       0x02u
+#define P10_19_FN_PWM3             0x03u
+#define P10_19_FN_PWM3_OD          0x04u
+#define P10_19_FN_EDP_AUX_P        0x06u
+#define SYS_PIN83_FN_FN_REG        P10_19_REG
+#define SYS_PIN83_FN_FN_MASK       0x07u
+#define SYS_PIN83_FN_FN_SHIFT      0
+#define SYS_PIN83_FN_FN_WIDTH      3
+#define SYS_PIN83_FN_FN_WR_OK      1
+#define SYS_PIN83_FN_FN_KEEP       0xF8u
+#define SYS_PIN83_FN_FN_FIXED      0x00u
+#define SYS_PIN83_FN_FN_INPUT      0x00u
+#define SYS_PIN83_FN_FN_PUSH_PULL  0x01u
+#define SYS_PIN83_FN_FN_OPEN_DRAIN 0x02u
+#define SYS_PIN83_FN_FN_PWM3       0x03u
+#define SYS_PIN83_FN_FN_PWM3_OD    0x04u
+#define SYS_PIN83_FN_FN_EDP_AUX_P  0x06u
+
+/* ---- P10_1A (P10.1A): page 10 0x101A */
+#define P10_1A_REG         0x101Au
+#define P10_1A_NOKEEP_MASK 0x00u
+#define P10_1A_NOWR_MASK   0x00u
+#define P10_1A_W1C_MASK    0x00u
+#define P10_1A_FIXED       0x00u
+/*
+ * P10.1A.fn (RW bits 2:0): function of port pin P5.2; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_1A_FN_REG        P10_1A_REG
+#define P10_1A_FN_MASK       0x07u
+#define P10_1A_FN_SHIFT      0
+#define P10_1A_FN_WIDTH      3
+#define P10_1A_FN_WR_OK      1
+#define P10_1A_FN_KEEP       0xF8u
+#define P10_1A_FN_FIXED      0x00u
+#define P10_1A_FN_INPUT      0x00u
+#define P10_1A_FN_PUSH_PULL  0x01u
+#define P10_1A_FN_OPEN_DRAIN 0x02u
+#define P10_1A_FN_PWM1       0x03u
+#define P10_1A_FN_PWM1_OD    0x04u
+#define P10_1A_FN_EDP_AUX_N  0x06u
+
+/* ---- P10_1B (P10.1B): page 10 0x101B */
+#define P10_1B_REG         0x101Bu
+#define P10_1B_NOKEEP_MASK 0x00u
+#define P10_1B_NOWR_MASK   0x00u
+#define P10_1B_W1C_MASK    0x00u
+#define P10_1B_FIXED       0x00u
+/*
+ * P10.1B.fn (RW bits 2:0): function of port pin P5.3; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_1B_FN_REG        P10_1B_REG
+#define P10_1B_FN_MASK       0x07u
+#define P10_1B_FN_SHIFT      0
+#define P10_1B_FN_WIDTH      3
+#define P10_1B_FN_WR_OK      1
+#define P10_1B_FN_KEEP       0xF8u
+#define P10_1B_FN_FIXED      0x00u
+#define P10_1B_FN_INPUT      0x00u
+#define P10_1B_FN_PUSH_PULL  0x01u
+#define P10_1B_FN_OPEN_DRAIN 0x02u
+#define P10_1B_FN_EDP_HPD    0x03u
+
+/* ---- P10_1C (P10.1C): page 10 0x101C */
+#define P10_1C_REG         0x101Cu
+#define P10_1C_NOKEEP_MASK 0x00u
+#define P10_1C_NOWR_MASK   0x00u
+#define P10_1C_W1C_MASK    0x00u
+#define P10_1C_FIXED       0x00u
+/*
+ * P10.1C.fn (RW bits 2:0): function of port pin P5.4; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_1C_FN_REG        P10_1C_REG
+#define P10_1C_FN_MASK       0x07u
+#define P10_1C_FN_SHIFT      0
+#define P10_1C_FN_WIDTH      3
+#define P10_1C_FN_WR_OK      1
+#define P10_1C_FN_KEEP       0xF8u
+#define P10_1C_FN_FIXED      0x00u
+#define P10_1C_FN_INPUT      0x00u
+#define P10_1C_FN_PUSH_PULL  0x01u
+#define P10_1C_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_1D (P10.1D): page 10 0x101D */
+#define P10_1D_REG         0x101Du
+#define P10_1D_NOKEEP_MASK 0x00u
+#define P10_1D_NOWR_MASK   0x00u
+#define P10_1D_W1C_MASK    0x00u
+#define P10_1D_FIXED       0x00u
+/*
+ * P10.1D.fn (RW bits 2:0): function of port pin P5.5; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_1D_FN_REG        P10_1D_REG
+#define P10_1D_FN_MASK       0x07u
+#define P10_1D_FN_SHIFT      0
+#define P10_1D_FN_WIDTH      3
+#define P10_1D_FN_WR_OK      1
+#define P10_1D_FN_KEEP       0xF8u
+#define P10_1D_FN_FIXED      0x00u
+#define P10_1D_FN_INPUT      0x00u
+#define P10_1D_FN_PUSH_PULL  0x01u
+#define P10_1D_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_1E (P10.1E): page 10 0x101E */
+#define P10_1E_REG         0x101Eu
+#define P10_1E_NOKEEP_MASK 0x00u
+#define P10_1E_NOWR_MASK   0x00u
+#define P10_1E_W1C_MASK    0x00u
+#define P10_1E_FIXED       0x00u
+/*
+ * P10.1E.fn (RW bits 2:0): function of port pin P5.6; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_1E_FN_REG        P10_1E_REG
+#define P10_1E_FN_MASK       0x07u
+#define P10_1E_FN_SHIFT      0
+#define P10_1E_FN_WIDTH      3
+#define P10_1E_FN_WR_OK      1
+#define P10_1E_FN_KEEP       0xF8u
+#define P10_1E_FN_FIXED      0x00u
+#define P10_1E_FN_INPUT      0x00u
+#define P10_1E_FN_PUSH_PULL  0x01u
+#define P10_1E_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_1F (P10.1F): page 10 0x101F */
+#define P10_1F_REG         0x101Fu
+#define P10_1F_NOKEEP_MASK 0x00u
+#define P10_1F_NOWR_MASK   0x00u
+#define P10_1F_W1C_MASK    0x00u
+#define P10_1F_FIXED       0x00u
+/*
+ * P10.1F.fn (RW bits 2:0): function of port pin P5.7; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_1F_FN_REG        P10_1F_REG
+#define P10_1F_FN_MASK       0x07u
+#define P10_1F_FN_SHIFT      0
+#define P10_1F_FN_WIDTH      3
+#define P10_1F_FN_WR_OK      1
+#define P10_1F_FN_KEEP       0xF8u
+#define P10_1F_FN_FIXED      0x00u
+#define P10_1F_FN_INPUT      0x00u
+#define P10_1F_FN_PUSH_PULL  0x01u
+#define P10_1F_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_20 (P10.20): page 10 0x1020 */
+#define P10_20_REG         0x1020u
+#define P10_20_NOKEEP_MASK 0x00u
+#define P10_20_NOWR_MASK   0x00u
+#define P10_20_W1C_MASK    0x00u
+#define P10_20_FIXED       0x00u
+/* P10.20.spi_on (RW bit 7): second SPI on this pin and the next three */
+#define P10_20_SPI_ON_REG   P10_20_REG
+#define P10_20_SPI_ON_MASK  0x80u
+#define P10_20_SPI_ON_SHIFT 7
+#define P10_20_SPI_ON_WIDTH 1
+#define P10_20_SPI_ON_WR_OK 1
+#define P10_20_SPI_ON_KEEP  0x7Fu
+#define P10_20_SPI_ON_FIXED 0x00u
+#define P10_20_SPI_ON_PORT  0x00u
+#define P10_20_SPI_ON_SPI   0x80u
+/*
+ * P10.20.fn (RW bits 2:0): function of port pin P6.0; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_20_FN_REG        P10_20_REG
+#define P10_20_FN_MASK       0x07u
+#define P10_20_FN_SHIFT      0
+#define P10_20_FN_WIDTH      3
+#define P10_20_FN_WR_OK      1
+#define P10_20_FN_KEEP       0xF8u
+#define P10_20_FN_FIXED      0x00u
+#define P10_20_FN_INPUT      0x00u
+#define P10_20_FN_PUSH_PULL  0x01u
+#define P10_20_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_21 (P10.21): page 10 0x1021 */
+#define P10_21_REG         0x1021u
+#define P10_21_NOKEEP_MASK 0x00u
+#define P10_21_NOWR_MASK   0x00u
+#define P10_21_W1C_MASK    0x00u
+#define P10_21_FIXED       0x00u
+/*
+ * P10.21.fn (RW bits 2:0): function of port pin P6.1; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_21_FN_REG        P10_21_REG
+#define P10_21_FN_MASK       0x07u
+#define P10_21_FN_SHIFT      0
+#define P10_21_FN_WIDTH      3
+#define P10_21_FN_WR_OK      1
+#define P10_21_FN_KEEP       0xF8u
+#define P10_21_FN_FIXED      0x00u
+#define P10_21_FN_INPUT      0x00u
+#define P10_21_FN_PUSH_PULL  0x01u
+#define P10_21_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_22 (P10.22): page 10 0x1022 */
+#define P10_22_REG         0x1022u
+#define P10_22_NOKEEP_MASK 0x00u
+#define P10_22_NOWR_MASK   0x00u
+#define P10_22_W1C_MASK    0x00u
+#define P10_22_FIXED       0x00u
+/*
+ * P10.22.fn (RW bits 2:0): function of port pin P6.2; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_22_FN_REG        P10_22_REG
+#define P10_22_FN_MASK       0x07u
+#define P10_22_FN_SHIFT      0
+#define P10_22_FN_WIDTH      3
+#define P10_22_FN_WR_OK      1
+#define P10_22_FN_KEEP       0xF8u
+#define P10_22_FN_FIXED      0x00u
+#define P10_22_FN_INPUT      0x00u
+#define P10_22_FN_PUSH_PULL  0x01u
+#define P10_22_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_23 (P10.23): page 10 0x1023 */
+#define P10_23_REG         0x1023u
+#define P10_23_NOKEEP_MASK 0x00u
+#define P10_23_NOWR_MASK   0x00u
+#define P10_23_W1C_MASK    0x00u
+#define P10_23_FIXED       0x00u
+/*
+ * P10.23.fn (RW bits 2:0): function of port pin P6.3; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_23_FN_REG        P10_23_REG
+#define P10_23_FN_MASK       0x07u
+#define P10_23_FN_SHIFT      0
+#define P10_23_FN_WIDTH      3
+#define P10_23_FN_WR_OK      1
+#define P10_23_FN_KEEP       0xF8u
+#define P10_23_FN_FIXED      0x00u
+#define P10_23_FN_INPUT      0x00u
+#define P10_23_FN_PUSH_PULL  0x01u
+#define P10_23_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_24 (P10.24): page 10 0x1024 */
+#define P10_24_REG         0x1024u
+#define P10_24_NOKEEP_MASK 0x00u
+#define P10_24_NOWR_MASK   0x00u
+#define P10_24_W1C_MASK    0x00u
+#define P10_24_FIXED       0x00u
+/*
+ * P10.24.fn (RW bits 2:0): function of port pin P6.4; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_24_FN_REG        P10_24_REG
+#define P10_24_FN_MASK       0x07u
+#define P10_24_FN_SHIFT      0
+#define P10_24_FN_WIDTH      3
+#define P10_24_FN_WR_OK      1
+#define P10_24_FN_KEEP       0xF8u
+#define P10_24_FN_FIXED      0x00u
+#define P10_24_FN_INPUT      0x00u
+#define P10_24_FN_PUSH_PULL  0x01u
+#define P10_24_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_25 (P10.25): page 10 0x1025 */
+#define P10_25_REG         0x1025u
+#define P10_25_NOKEEP_MASK 0x00u
+#define P10_25_NOWR_MASK   0x00u
+#define P10_25_W1C_MASK    0x00u
+#define P10_25_FIXED       0x00u
+/*
+ * P10.25.fn (RW bits 2:0): function of port pin P6.5; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_25_FN_REG        P10_25_REG
+#define P10_25_FN_MASK       0x07u
+#define P10_25_FN_SHIFT      0
+#define P10_25_FN_WIDTH      3
+#define P10_25_FN_WR_OK      1
+#define P10_25_FN_KEEP       0xF8u
+#define P10_25_FN_FIXED      0x00u
+#define P10_25_FN_INPUT      0x00u
+#define P10_25_FN_PUSH_PULL  0x01u
+#define P10_25_FN_OPEN_DRAIN 0x02u
+#define P10_25_FN_PWM5       0x03u
+#define P10_25_FN_PWM5_OD    0x04u
+
+/* ---- P10_26 (P10.26): page 10 0x1026 */
+#define P10_26_REG         0x1026u
+#define P10_26_NOKEEP_MASK 0x00u
+#define P10_26_NOWR_MASK   0x00u
+#define P10_26_W1C_MASK    0x00u
+#define P10_26_FIXED       0x00u
+/* P10.26.i2c_on (RW bit 7): I2C master 1 on this pin and the next */
+#define P10_26_I2C_ON_REG   P10_26_REG
+#define P10_26_I2C_ON_MASK  0x80u
+#define P10_26_I2C_ON_SHIFT 7
+#define P10_26_I2C_ON_WIDTH 1
+#define P10_26_I2C_ON_WR_OK 1
+#define P10_26_I2C_ON_KEEP  0x7Fu
+#define P10_26_I2C_ON_FIXED 0x00u
+#define P10_26_I2C_ON_PORT  0x00u
+#define P10_26_I2C_ON_I2C   0x80u
+/*
+ * P10.26.fn (RW bits 2:0): function of port pin P6.6; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_26_FN_REG        P10_26_REG
+#define P10_26_FN_MASK       0x07u
+#define P10_26_FN_SHIFT      0
+#define P10_26_FN_WIDTH      3
+#define P10_26_FN_WR_OK      1
+#define P10_26_FN_KEEP       0xF8u
+#define P10_26_FN_FIXED      0x00u
+#define P10_26_FN_INPUT      0x00u
+#define P10_26_FN_PUSH_PULL  0x01u
+#define P10_26_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_27 (P10.27): page 10 0x1027 */
+#define P10_27_REG         0x1027u
+#define P10_27_NOKEEP_MASK 0x00u
+#define P10_27_NOWR_MASK   0x00u
+#define P10_27_W1C_MASK    0x00u
+#define P10_27_FIXED       0x00u
+/*
+ * P10.27.fn (RW bits 2:0): function of port pin P6.7; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_27_FN_REG        P10_27_REG
+#define P10_27_FN_MASK       0x07u
+#define P10_27_FN_SHIFT      0
+#define P10_27_FN_WIDTH      3
+#define P10_27_FN_WR_OK      1
+#define P10_27_FN_KEEP       0xF8u
+#define P10_27_FN_FIXED      0x00u
+#define P10_27_FN_INPUT      0x00u
+#define P10_27_FN_PUSH_PULL  0x01u
+#define P10_27_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_28 (P10.28): page 10 0x1028 */
+#define P10_28_REG         0x1028u
+#define P10_28_NOKEEP_MASK 0x00u
+#define P10_28_NOWR_MASK   0x00u
+#define P10_28_W1C_MASK    0x00u
+#define P10_28_FIXED       0x00u
+/*
+ * P10.28.fn (RW bits 2:0): function of port pin P7.0; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_28_FN_REG        P10_28_REG
+#define P10_28_FN_MASK       0x07u
+#define P10_28_FN_SHIFT      0
+#define P10_28_FN_WIDTH      3
+#define P10_28_FN_WR_OK      1
+#define P10_28_FN_KEEP       0xF8u
+#define P10_28_FN_FIXED      0x00u
+#define P10_28_FN_INPUT      0x00u
+#define P10_28_FN_PUSH_PULL  0x01u
+#define P10_28_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_29 (P10.29): page 10 0x1029 */
+#define P10_29_REG         0x1029u
+#define P10_29_NOKEEP_MASK 0x00u
+#define P10_29_NOWR_MASK   0x00u
+#define P10_29_W1C_MASK    0x00u
+#define P10_29_FIXED       0x00u
+/*
+ * P10.29.fn (RW bits 2:0): function of port pin P7.1; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_29_FN_REG        P10_29_REG
+#define P10_29_FN_MASK       0x07u
+#define P10_29_FN_SHIFT      0
+#define P10_29_FN_WIDTH      3
+#define P10_29_FN_WR_OK      1
+#define P10_29_FN_KEEP       0xF8u
+#define P10_29_FN_FIXED      0x00u
+#define P10_29_FN_INPUT      0x00u
+#define P10_29_FN_PUSH_PULL  0x01u
+#define P10_29_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_2A (P10.2A): page 10 0x102A */
+#define P10_2A_REG         0x102Au
+#define P10_2A_NOKEEP_MASK 0x00u
+#define P10_2A_NOWR_MASK   0x00u
+#define P10_2A_W1C_MASK    0x00u
+#define P10_2A_FIXED       0x00u
+/*
+ * P10.2A.fn (RW bits 2:0): function of port pin P7.2; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_2A_FN_REG        P10_2A_REG
+#define P10_2A_FN_MASK       0x07u
+#define P10_2A_FN_SHIFT      0
+#define P10_2A_FN_WIDTH      3
+#define P10_2A_FN_WR_OK      1
+#define P10_2A_FN_KEEP       0xF8u
+#define P10_2A_FN_FIXED      0x00u
+#define P10_2A_FN_INPUT      0x00u
+#define P10_2A_FN_PUSH_PULL  0x01u
+#define P10_2A_FN_OPEN_DRAIN 0x02u
+#define P10_2A_FN_PWM2       0x03u
+#define P10_2A_FN_PWM2_OD    0x04u
+
+/* ---- P10_2B (P10.2B): page 10 0x102B */
+#define P10_2B_REG         0x102Bu
+#define P10_2B_NOKEEP_MASK 0x00u
+#define P10_2B_NOWR_MASK   0x00u
+#define P10_2B_W1C_MASK    0x00u
+#define P10_2B_FIXED       0x00u
+/*
+ * P10.2B.fn (RW bits 2:0): function of port pin P7.3; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_2B_FN_REG        P10_2B_REG
+#define P10_2B_FN_MASK       0x07u
+#define P10_2B_FN_SHIFT      0
+#define P10_2B_FN_WIDTH      3
+#define P10_2B_FN_WR_OK      1
+#define P10_2B_FN_KEEP       0xF8u
+#define P10_2B_FN_FIXED      0x00u
+#define P10_2B_FN_INPUT      0x00u
+#define P10_2B_FN_PUSH_PULL  0x01u
+#define P10_2B_FN_OPEN_DRAIN 0x02u
+#define P10_2B_FN_PWM4       0x03u
+#define P10_2B_FN_PWM4_OD    0x04u
+
+/* ---- P10_2C (P10.2C): page 10 0x102C */
+#define P10_2C_REG         0x102Cu
+#define P10_2C_NOKEEP_MASK 0x00u
+#define P10_2C_NOWR_MASK   0x00u
+#define P10_2C_W1C_MASK    0x00u
+#define P10_2C_FIXED       0x00u
+/*
+ * P10.2C.fn (RW bits 2:0): function of port pin P7.4; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_2C_FN_REG        P10_2C_REG
+#define P10_2C_FN_MASK       0x07u
+#define P10_2C_FN_SHIFT      0
+#define P10_2C_FN_WIDTH      3
+#define P10_2C_FN_WR_OK      1
+#define P10_2C_FN_KEEP       0xF8u
+#define P10_2C_FN_FIXED      0x00u
+#define P10_2C_FN_INPUT      0x00u
+#define P10_2C_FN_PUSH_PULL  0x01u
+#define P10_2C_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_2D (P10.2D): page 10 0x102D */
+#define P10_2D_REG         0x102Du
+#define P10_2D_NOKEEP_MASK 0x00u
+#define P10_2D_NOWR_MASK   0x00u
+#define P10_2D_W1C_MASK    0x00u
+#define P10_2D_FIXED       0x00u
+/*
+ * P10.2D.fn (RW bits 2:0): function of port pin P7.5; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_2D_FN_REG        P10_2D_REG
+#define P10_2D_FN_MASK       0x07u
+#define P10_2D_FN_SHIFT      0
+#define P10_2D_FN_WIDTH      3
+#define P10_2D_FN_WR_OK      1
+#define P10_2D_FN_KEEP       0xF8u
+#define P10_2D_FN_FIXED      0x00u
+#define P10_2D_FN_INPUT      0x00u
+#define P10_2D_FN_PUSH_PULL  0x01u
+#define P10_2D_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_2E (P10.2E): page 10 0x102E */
+#define P10_2E_REG         0x102Eu
+#define P10_2E_NOKEEP_MASK 0x00u
+#define P10_2E_NOWR_MASK   0x00u
+#define P10_2E_W1C_MASK    0x00u
+#define P10_2E_FIXED       0x00u
+/*
+ * P10.2E.fn (RW bits 2:0): function of port pin P7.6; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_2E_FN_REG        P10_2E_REG
+#define P10_2E_FN_MASK       0x07u
+#define P10_2E_FN_SHIFT      0
+#define P10_2E_FN_WIDTH      3
+#define P10_2E_FN_WR_OK      1
+#define P10_2E_FN_KEEP       0xF8u
+#define P10_2E_FN_FIXED      0x00u
+#define P10_2E_FN_INPUT      0x00u
+#define P10_2E_FN_PUSH_PULL  0x01u
+#define P10_2E_FN_OPEN_DRAIN 0x02u
+#define P10_2E_FN_EDP_HPD    0x03u
+
+/* ---- P10_2F (P10.2F): page 10 0x102F */
+#define P10_2F_REG         0x102Fu
+#define P10_2F_NOKEEP_MASK 0x00u
+#define P10_2F_NOWR_MASK   0x00u
+#define P10_2F_W1C_MASK    0x00u
+#define P10_2F_FIXED       0x00u
+/*
+ * P10.2F.fn (RW bits 2:0): function of port pin P7.7; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_2F_FN_REG        P10_2F_REG
+#define P10_2F_FN_MASK       0x07u
+#define P10_2F_FN_SHIFT      0
+#define P10_2F_FN_WIDTH      3
+#define P10_2F_FN_WR_OK      1
+#define P10_2F_FN_KEEP       0xF8u
+#define P10_2F_FN_FIXED      0x00u
+#define P10_2F_FN_INPUT      0x00u
+#define P10_2F_FN_PUSH_PULL  0x01u
+#define P10_2F_FN_OPEN_DRAIN 0x02u
+#define P10_2F_FN_PWM5       0x03u
+#define P10_2F_FN_PWM5_OD    0x04u
+
+/* ---- P10_30 (P10.30): page 10 0x1030 */
+#define P10_30_REG         0x1030u
+#define P10_30_NOKEEP_MASK 0x00u
+#define P10_30_NOWR_MASK   0x00u
+#define P10_30_W1C_MASK    0x00u
+#define P10_30_FIXED       0x00u
+/* P10.30.i2c_on (RW bit 7): I2C master 2 on this pin and the next */
+#define P10_30_I2C_ON_REG   P10_30_REG
+#define P10_30_I2C_ON_MASK  0x80u
+#define P10_30_I2C_ON_SHIFT 7
+#define P10_30_I2C_ON_WIDTH 1
+#define P10_30_I2C_ON_WR_OK 1
+#define P10_30_I2C_ON_KEEP  0x7Fu
+#define P10_30_I2C_ON_FIXED 0x00u
+#define P10_30_I2C_ON_PORT  0x00u
+#define P10_30_I2C_ON_I2C   0x80u
+/*
+ * P10.30.fn (RW bits 2:0): function of port pin P8.0; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_30_FN_REG        P10_30_REG
+#define P10_30_FN_MASK       0x07u
+#define P10_30_FN_SHIFT      0
+#define P10_30_FN_WIDTH      3
+#define P10_30_FN_WR_OK      1
+#define P10_30_FN_KEEP       0xF8u
+#define P10_30_FN_FIXED      0x00u
+#define P10_30_FN_INPUT      0x00u
+#define P10_30_FN_PUSH_PULL  0x01u
+#define P10_30_FN_OPEN_DRAIN 0x02u
+#define P10_30_FN_PWM4       0x03u
+#define P10_30_FN_PWM4_OD    0x04u
+
+/* ---- P10_31 (P10.31): page 10 0x1031 */
+#define P10_31_REG         0x1031u
+#define P10_31_NOKEEP_MASK 0x00u
+#define P10_31_NOWR_MASK   0x00u
+#define P10_31_W1C_MASK    0x00u
+#define P10_31_FIXED       0x00u
+/*
+ * P10.31.fn (RW bits 2:0): function of port pin P8.1; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_31_FN_REG        P10_31_REG
+#define P10_31_FN_MASK       0x07u
+#define P10_31_FN_SHIFT      0
+#define P10_31_FN_WIDTH      3
+#define P10_31_FN_WR_OK      1
+#define P10_31_FN_KEEP       0xF8u
+#define P10_31_FN_FIXED      0x00u
+#define P10_31_FN_INPUT      0x00u
+#define P10_31_FN_PUSH_PULL  0x01u
+#define P10_31_FN_OPEN_DRAIN 0x02u
+#define P10_31_FN_PWM3       0x03u
+#define P10_31_FN_PWM3_OD    0x04u
+
+/* ---- P10_32 (P10.32): page 10 0x1032 */
+#define P10_32_REG         0x1032u
+#define P10_32_NOKEEP_MASK 0x00u
+#define P10_32_NOWR_MASK   0x00u
+#define P10_32_W1C_MASK    0x00u
+#define P10_32_FIXED       0x00u
+/* P10.32.uart_on (RW bit 7): serial port on this pin and the next */
+#define P10_32_UART_ON_REG   P10_32_REG
+#define P10_32_UART_ON_MASK  0x80u
+#define P10_32_UART_ON_SHIFT 7
+#define P10_32_UART_ON_WIDTH 1
+#define P10_32_UART_ON_WR_OK 1
+#define P10_32_UART_ON_KEEP  0x7Fu
+#define P10_32_UART_ON_FIXED 0x00u
+#define P10_32_UART_ON_PORT  0x00u
+#define P10_32_UART_ON_UART  0x80u
+/*
+ * P10.32.fn (RW bits 2:0): function of port pin P8.2; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_32_FN_REG        P10_32_REG
+#define P10_32_FN_MASK       0x07u
+#define P10_32_FN_SHIFT      0
+#define P10_32_FN_WIDTH      3
+#define P10_32_FN_WR_OK      1
+#define P10_32_FN_KEEP       0xF8u
+#define P10_32_FN_FIXED      0x00u
+#define P10_32_FN_INPUT      0x00u
+#define P10_32_FN_PUSH_PULL  0x01u
+#define P10_32_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_33 (P10.33): page 10 0x1033 */
+#define P10_33_REG         0x1033u
+#define P10_33_NOKEEP_MASK 0x00u
+#define P10_33_NOWR_MASK   0x00u
+#define P10_33_W1C_MASK    0x00u
+#define P10_33_FIXED       0x00u
+/*
+ * P10.33.fn (RW bits 2:0): function of port pin P8.3; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_33_FN_REG        P10_33_REG
+#define P10_33_FN_MASK       0x07u
+#define P10_33_FN_SHIFT      0
+#define P10_33_FN_WIDTH      3
+#define P10_33_FN_WR_OK      1
+#define P10_33_FN_KEEP       0xF8u
+#define P10_33_FN_FIXED      0x00u
+#define P10_33_FN_INPUT      0x00u
+#define P10_33_FN_PUSH_PULL  0x01u
+#define P10_33_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_34 (P10.34): page 10 0x1034 */
+#define P10_34_REG         0x1034u
+#define P10_34_NOKEEP_MASK 0x00u
+#define P10_34_NOWR_MASK   0x00u
+#define P10_34_W1C_MASK    0x00u
+#define P10_34_FIXED       0x00u
+/*
+ * P10.34.fn (RW bits 2:0): function of port pin P8.4; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_34_FN_REG        P10_34_REG
+#define P10_34_FN_MASK       0x07u
+#define P10_34_FN_SHIFT      0
+#define P10_34_FN_WIDTH      3
+#define P10_34_FN_WR_OK      1
+#define P10_34_FN_KEEP       0xF8u
+#define P10_34_FN_FIXED      0x00u
+#define P10_34_FN_INPUT      0x00u
+#define P10_34_FN_PUSH_PULL  0x01u
+#define P10_34_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_35 (P10.35): page 10 0x1035 */
+#define P10_35_REG         0x1035u
+#define P10_35_NOKEEP_MASK 0x00u
+#define P10_35_NOWR_MASK   0x00u
+#define P10_35_W1C_MASK    0x00u
+#define P10_35_FIXED       0x00u
+/*
+ * P10.35.fn (RW bits 2:0): function of port pin P8.5; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_35_FN_REG        P10_35_REG
+#define P10_35_FN_MASK       0x07u
+#define P10_35_FN_SHIFT      0
+#define P10_35_FN_WIDTH      3
+#define P10_35_FN_WR_OK      1
+#define P10_35_FN_KEEP       0xF8u
+#define P10_35_FN_FIXED      0x00u
+#define P10_35_FN_INPUT      0x00u
+#define P10_35_FN_PUSH_PULL  0x01u
+#define P10_35_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_36 (P10.36): page 10 0x1036 */
+#define P10_36_REG         0x1036u
+#define P10_36_NOKEEP_MASK 0x00u
+#define P10_36_NOWR_MASK   0x00u
+#define P10_36_W1C_MASK    0x00u
+#define P10_36_FIXED       0x00u
+/*
+ * P10.36.fn (RW bits 2:0): function of port pin P8.6; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_36_FN_REG        P10_36_REG
+#define P10_36_FN_MASK       0x07u
+#define P10_36_FN_SHIFT      0
+#define P10_36_FN_WIDTH      3
+#define P10_36_FN_WR_OK      1
+#define P10_36_FN_KEEP       0xF8u
+#define P10_36_FN_FIXED      0x00u
+#define P10_36_FN_INPUT      0x00u
+#define P10_36_FN_PUSH_PULL  0x01u
+#define P10_36_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_37 (P10.37): page 10 0x1037 */
+#define P10_37_REG         0x1037u
+#define P10_37_NOKEEP_MASK 0x00u
+#define P10_37_NOWR_MASK   0x00u
+#define P10_37_W1C_MASK    0x00u
+#define P10_37_FIXED       0x00u
+/*
+ * P10.37.fn (RW bits 2:0): function of port pin P8.7; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_37_FN_REG        P10_37_REG
+#define P10_37_FN_MASK       0x07u
+#define P10_37_FN_SHIFT      0
+#define P10_37_FN_WIDTH      3
+#define P10_37_FN_WR_OK      1
+#define P10_37_FN_KEEP       0xF8u
+#define P10_37_FN_FIXED      0x00u
+#define P10_37_FN_INPUT      0x00u
+#define P10_37_FN_PUSH_PULL  0x01u
+#define P10_37_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_38 (P10.38): page 10 0x1038 */
+#define P10_38_REG         0x1038u
+#define P10_38_NOKEEP_MASK 0x00u
+#define P10_38_NOWR_MASK   0x00u
+#define P10_38_W1C_MASK    0x00u
+#define P10_38_FIXED       0x00u
+/*
+ * P10.38.fn (RW bits 2:0): function of port pin P9.0; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_38_FN_REG   P10_38_REG
+#define P10_38_FN_MASK  0x07u
+#define P10_38_FN_SHIFT 0
+#define P10_38_FN_WIDTH 3
+#define P10_38_FN_WR_OK 1
+#define P10_38_FN_KEEP  0xF8u
+#define P10_38_FN_FIXED 0x00u
+#define P10_38_FN_INPUT 0x00u
+
+/* ---- P10_39 (P10.39): page 10 0x1039 */
+#define P10_39_REG         0x1039u
+#define P10_39_NOKEEP_MASK 0x00u
+#define P10_39_NOWR_MASK   0x00u
+#define P10_39_W1C_MASK    0x00u
+#define P10_39_FIXED       0x00u
+/*
+ * P10.39.fn (RW bits 2:0): function of port pin P9.1; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_39_FN_REG        P10_39_REG
+#define P10_39_FN_MASK       0x07u
+#define P10_39_FN_SHIFT      0
+#define P10_39_FN_WIDTH      3
+#define P10_39_FN_WR_OK      1
+#define P10_39_FN_KEEP       0xF8u
+#define P10_39_FN_FIXED      0x00u
+#define P10_39_FN_INPUT      0x00u
+#define P10_39_FN_PUSH_PULL  0x01u
+#define P10_39_FN_OPEN_DRAIN 0x02u
+#define P10_39_FN_PWM2       0x03u
+#define P10_39_FN_PWM2_OD    0x04u
+
+/* ---- P10_3A (P10.3A): page 10 0x103A */
+#define P10_3A_REG         0x103Au
+#define P10_3A_NOKEEP_MASK 0x00u
+#define P10_3A_NOWR_MASK   0x00u
+#define P10_3A_W1C_MASK    0x00u
+#define P10_3A_FIXED       0x00u
+/* P10.3A.i2c_on (RW bit 7): EEPROM I2C on this pin and the next */
+#define P10_3A_I2C_ON_REG   P10_3A_REG
+#define P10_3A_I2C_ON_MASK  0x80u
+#define P10_3A_I2C_ON_SHIFT 7
+#define P10_3A_I2C_ON_WIDTH 1
+#define P10_3A_I2C_ON_WR_OK 1
+#define P10_3A_I2C_ON_KEEP  0x7Fu
+#define P10_3A_I2C_ON_FIXED 0x00u
+#define P10_3A_I2C_ON_PORT  0x00u
+#define P10_3A_I2C_ON_I2C   0x80u
+/*
+ * P10.3A.fn (RW bits 2:0): function of port pin P9.2; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_3A_FN_REG        P10_3A_REG
+#define P10_3A_FN_MASK       0x07u
+#define P10_3A_FN_SHIFT      0
+#define P10_3A_FN_WIDTH      3
+#define P10_3A_FN_WR_OK      1
+#define P10_3A_FN_KEEP       0xF8u
+#define P10_3A_FN_FIXED      0x00u
+#define P10_3A_FN_INPUT      0x00u
+#define P10_3A_FN_PUSH_PULL  0x01u
+#define P10_3A_FN_OPEN_DRAIN 0x02u
+#define P10_3A_FN_PWM0       0x03u
+#define P10_3A_FN_PWM0_OD    0x04u
+
+/* ---- P10_3B (P10.3B): page 10 0x103B */
+#define P10_3B_REG         0x103Bu
+#define P10_3B_NOKEEP_MASK 0x00u
+#define P10_3B_NOWR_MASK   0x00u
+#define P10_3B_W1C_MASK    0x00u
+#define P10_3B_FIXED       0x00u
+/*
+ * P10.3B.fn (RW bits 2:0): function of port pin P9.3; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_3B_FN_REG        P10_3B_REG
+#define P10_3B_FN_MASK       0x07u
+#define P10_3B_FN_SHIFT      0
+#define P10_3B_FN_WIDTH      3
+#define P10_3B_FN_WR_OK      1
+#define P10_3B_FN_KEEP       0xF8u
+#define P10_3B_FN_FIXED      0x00u
+#define P10_3B_FN_INPUT      0x00u
+#define P10_3B_FN_PUSH_PULL  0x01u
+#define P10_3B_FN_OPEN_DRAIN 0x02u
+#define P10_3B_FN_PWM1       0x03u
+#define P10_3B_FN_PWM1_OD    0x04u
+
+/* ---- P10_3C (P10.3C): page 10 0x103C */
+#define P10_3C_REG         0x103Cu
+#define P10_3C_NOKEEP_MASK 0x00u
+#define P10_3C_NOWR_MASK   0x00u
+#define P10_3C_W1C_MASK    0x00u
+#define P10_3C_FIXED       0x00u
+/* P10.3C.ddc_off (RW bit 7): the DDC2 pair: 0 = DDC, 1 = the function selects of the two pins */
+#define P10_3C_DDC_OFF_REG   P10_3C_REG
+#define P10_3C_DDC_OFF_MASK  0x80u
+#define P10_3C_DDC_OFF_SHIFT 7
+#define P10_3C_DDC_OFF_WIDTH 1
+#define P10_3C_DDC_OFF_WR_OK 1
+#define P10_3C_DDC_OFF_KEEP  0x7Fu
+#define P10_3C_DDC_OFF_FIXED 0x00u
+#define P10_3C_DDC_OFF_DDC   0x00u
+#define P10_3C_DDC_OFF_PORT  0x80u
+/*
+ * P10.3C.fn (RW bits 2:0): function of port pin P9.4; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_3C_FN_REG        P10_3C_REG
+#define P10_3C_FN_MASK       0x07u
+#define P10_3C_FN_SHIFT      0
+#define P10_3C_FN_WIDTH      3
+#define P10_3C_FN_WR_OK      1
+#define P10_3C_FN_KEEP       0xF8u
+#define P10_3C_FN_FIXED      0x00u
+#define P10_3C_FN_INPUT      0x00u
+#define P10_3C_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_3D (P10.3D): page 10 0x103D */
+#define P10_3D_REG         0x103Du
+#define P10_3D_NOKEEP_MASK 0x00u
+#define P10_3D_NOWR_MASK   0x00u
+#define P10_3D_W1C_MASK    0x00u
+#define P10_3D_FIXED       0x00u
+/*
+ * P10.3D.fn (RW bits 2:0): function of port pin P9.5; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_3D_FN_REG        P10_3D_REG
+#define P10_3D_FN_MASK       0x07u
+#define P10_3D_FN_SHIFT      0
+#define P10_3D_FN_WIDTH      3
+#define P10_3D_FN_WR_OK      1
+#define P10_3D_FN_KEEP       0xF8u
+#define P10_3D_FN_FIXED      0x00u
+#define P10_3D_FN_INPUT      0x00u
+#define P10_3D_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_3E (P10.3E): page 10 0x103E */
+#define P10_3E_REG         0x103Eu
+#define P10_3E_NOKEEP_MASK 0x00u
+#define P10_3E_NOWR_MASK   0x00u
+#define P10_3E_W1C_MASK    0x00u
+#define P10_3E_FIXED       0x00u
+/* P10.3E.ddc_off (RW bit 7): the DDC3 pair: 0 = DDC, 1 = the function selects of the two pins */
+#define P10_3E_DDC_OFF_REG   P10_3E_REG
+#define P10_3E_DDC_OFF_MASK  0x80u
+#define P10_3E_DDC_OFF_SHIFT 7
+#define P10_3E_DDC_OFF_WIDTH 1
+#define P10_3E_DDC_OFF_WR_OK 1
+#define P10_3E_DDC_OFF_KEEP  0x7Fu
+#define P10_3E_DDC_OFF_FIXED 0x00u
+#define P10_3E_DDC_OFF_DDC   0x00u
+#define P10_3E_DDC_OFF_PORT  0x80u
+/*
+ * P10.3E.fn (RW bits 2:0): function of port pin P9.6; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_3E_FN_REG        P10_3E_REG
+#define P10_3E_FN_MASK       0x07u
+#define P10_3E_FN_SHIFT      0
+#define P10_3E_FN_WIDTH      3
+#define P10_3E_FN_WR_OK      1
+#define P10_3E_FN_KEEP       0xF8u
+#define P10_3E_FN_FIXED      0x00u
+#define P10_3E_FN_INPUT      0x00u
+#define P10_3E_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_3F (P10.3F): page 10 0x103F */
+#define P10_3F_REG         0x103Fu
+#define P10_3F_NOKEEP_MASK 0x00u
+#define P10_3F_NOWR_MASK   0x00u
+#define P10_3F_W1C_MASK    0x00u
+#define P10_3F_FIXED       0x00u
+/*
+ * P10.3F.fn (RW bits 2:0): function of port pin P9.7; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_3F_FN_REG        P10_3F_REG
+#define P10_3F_FN_MASK       0x07u
+#define P10_3F_FN_SHIFT      0
+#define P10_3F_FN_WIDTH      3
+#define P10_3F_FN_WR_OK      1
+#define P10_3F_FN_KEEP       0xF8u
+#define P10_3F_FN_FIXED      0x00u
+#define P10_3F_FN_INPUT      0x00u
+#define P10_3F_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_40 (P10.40): page 10 0x1040 */
+#define P10_40_REG         0x1040u
+#define P10_40_NOKEEP_MASK 0x00u
+#define P10_40_NOWR_MASK   0x00u
+#define P10_40_W1C_MASK    0x00u
+#define P10_40_FIXED       0x00u
+/*
+ * P10.40.fn (RW bits 2:0): function of port pin PA.0; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_40_FN_REG        P10_40_REG
+#define P10_40_FN_MASK       0x07u
+#define P10_40_FN_SHIFT      0
+#define P10_40_FN_WIDTH      3
+#define P10_40_FN_WR_OK      1
+#define P10_40_FN_KEEP       0xF8u
+#define P10_40_FN_FIXED      0x00u
+#define P10_40_FN_INPUT      0x00u
+#define P10_40_FN_PUSH_PULL  0x01u
+#define P10_40_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_45 (P10.45) SYS_PIN58_FN: page 10 0x1045 */
+#define P10_45_REG               0x1045u
+#define P10_45_NOKEEP_MASK       0x00u
+#define P10_45_NOWR_MASK         0x00u
+#define P10_45_W1C_MASK          0x00u
+#define P10_45_FIXED             0x00u
+#define SYS_PIN58_FN_REG         0x1045u
+#define SYS_PIN58_FN_NOKEEP_MASK 0x00u
+#define SYS_PIN58_FN_NOWR_MASK   0x00u
+#define SYS_PIN58_FN_W1C_MASK    0x00u
+#define SYS_PIN58_FN_FIXED       0x00u
+/*
+ * P10.45.fn (RW bits 2:0): function of port pin PA.1; codes without a value here select other
+ * functions or are reserved; the register name is the one the shared eDP header asks for
+ */
+#define P10_45_FN_REG              P10_45_REG
+#define P10_45_FN_MASK             0x07u
+#define P10_45_FN_SHIFT            0
+#define P10_45_FN_WIDTH            3
+#define P10_45_FN_WR_OK            1
+#define P10_45_FN_KEEP             0xF8u
+#define P10_45_FN_FIXED            0x00u
+#define P10_45_FN_HIZ              0x00u
+#define P10_45_FN_INPUT            0x01u
+#define P10_45_FN_PUSH_PULL        0x02u
+#define P10_45_FN_OPEN_DRAIN       0x03u
+#define P10_45_FN_EDP_LANE         0x04u
+#define SYS_PIN58_FN_FN_REG        P10_45_REG
+#define SYS_PIN58_FN_FN_MASK       0x07u
+#define SYS_PIN58_FN_FN_SHIFT      0
+#define SYS_PIN58_FN_FN_WIDTH      3
+#define SYS_PIN58_FN_FN_WR_OK      1
+#define SYS_PIN58_FN_FN_KEEP       0xF8u
+#define SYS_PIN58_FN_FN_FIXED      0x00u
+#define SYS_PIN58_FN_FN_HIZ        0x00u
+#define SYS_PIN58_FN_FN_INPUT      0x01u
+#define SYS_PIN58_FN_FN_PUSH_PULL  0x02u
+#define SYS_PIN58_FN_FN_OPEN_DRAIN 0x03u
+#define SYS_PIN58_FN_FN_EDP_LANE   0x04u
+
+/* ---- P10_46 (P10.46): page 10 0x1046 */
+#define P10_46_REG         0x1046u
+#define P10_46_NOKEEP_MASK 0x00u
+#define P10_46_NOWR_MASK   0x00u
+#define P10_46_W1C_MASK    0x00u
+#define P10_46_FIXED       0x00u
+/*
+ * P10.46.fn (RW bits 2:0): function of port pin PA.2; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_46_FN_REG        P10_46_REG
+#define P10_46_FN_MASK       0x07u
+#define P10_46_FN_SHIFT      0
+#define P10_46_FN_WIDTH      3
+#define P10_46_FN_WR_OK      1
+#define P10_46_FN_KEEP       0xF8u
+#define P10_46_FN_FIXED      0x00u
+#define P10_46_FN_HIZ        0x00u
+#define P10_46_FN_INPUT      0x01u
+#define P10_46_FN_PUSH_PULL  0x02u
+#define P10_46_FN_OPEN_DRAIN 0x03u
+#define P10_46_FN_EDP_LANE   0x04u
+
+/* ---- P10_47 (P10.47): page 10 0x1047 */
+#define P10_47_REG         0x1047u
+#define P10_47_NOKEEP_MASK 0x00u
+#define P10_47_NOWR_MASK   0x00u
+#define P10_47_W1C_MASK    0x00u
+#define P10_47_FIXED       0x00u
+/*
+ * P10.47.fn (RW bits 2:0): function of port pin PA.3; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_47_FN_REG        P10_47_REG
+#define P10_47_FN_MASK       0x07u
+#define P10_47_FN_SHIFT      0
+#define P10_47_FN_WIDTH      3
+#define P10_47_FN_WR_OK      1
+#define P10_47_FN_KEEP       0xF8u
+#define P10_47_FN_FIXED      0x00u
+#define P10_47_FN_HIZ        0x00u
+#define P10_47_FN_INPUT      0x01u
+#define P10_47_FN_PUSH_PULL  0x02u
+#define P10_47_FN_OPEN_DRAIN 0x03u
+#define P10_47_FN_EDP_LANE   0x04u
+
+/* ---- P10_48 (P10.48): page 10 0x1048 */
+#define P10_48_REG         0x1048u
+#define P10_48_NOKEEP_MASK 0x00u
+#define P10_48_NOWR_MASK   0x00u
+#define P10_48_W1C_MASK    0x00u
+#define P10_48_FIXED       0x00u
+/*
+ * P10.48.fn (RW bits 2:0): function of port pin PA.4; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_48_FN_REG        P10_48_REG
+#define P10_48_FN_MASK       0x07u
+#define P10_48_FN_SHIFT      0
+#define P10_48_FN_WIDTH      3
+#define P10_48_FN_WR_OK      1
+#define P10_48_FN_KEEP       0xF8u
+#define P10_48_FN_FIXED      0x00u
+#define P10_48_FN_HIZ        0x00u
+#define P10_48_FN_INPUT      0x01u
+#define P10_48_FN_PUSH_PULL  0x02u
+#define P10_48_FN_OPEN_DRAIN 0x03u
+#define P10_48_FN_EDP_LANE   0x04u
+
+/* ---- P10_49 (P10.49): page 10 0x1049 */
+#define P10_49_REG         0x1049u
+#define P10_49_NOKEEP_MASK 0x00u
+#define P10_49_NOWR_MASK   0x00u
+#define P10_49_W1C_MASK    0x00u
+#define P10_49_FIXED       0x00u
+/*
+ * P10.49.fn (RW bits 2:0): function of port pin PA.5; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_49_FN_REG        P10_49_REG
+#define P10_49_FN_MASK       0x07u
+#define P10_49_FN_SHIFT      0
+#define P10_49_FN_WIDTH      3
+#define P10_49_FN_WR_OK      1
+#define P10_49_FN_KEEP       0xF8u
+#define P10_49_FN_FIXED      0x00u
+#define P10_49_FN_HIZ        0x00u
+#define P10_49_FN_INPUT      0x01u
+#define P10_49_FN_PUSH_PULL  0x02u
+#define P10_49_FN_OPEN_DRAIN 0x03u
+#define P10_49_FN_EDP_LANE   0x04u
+
+/* ---- P10_4A (P10.4A): page 10 0x104A */
+#define P10_4A_REG         0x104Au
+#define P10_4A_NOKEEP_MASK 0x00u
+#define P10_4A_NOWR_MASK   0x00u
+#define P10_4A_W1C_MASK    0x00u
+#define P10_4A_FIXED       0x00u
+/*
+ * P10.4A.fn (RW bits 2:0): function of port pin PA.6; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_4A_FN_REG        P10_4A_REG
+#define P10_4A_FN_MASK       0x07u
+#define P10_4A_FN_SHIFT      0
+#define P10_4A_FN_WIDTH      3
+#define P10_4A_FN_WR_OK      1
+#define P10_4A_FN_KEEP       0xF8u
+#define P10_4A_FN_FIXED      0x00u
+#define P10_4A_FN_HIZ        0x00u
+#define P10_4A_FN_INPUT      0x01u
+#define P10_4A_FN_PUSH_PULL  0x02u
+#define P10_4A_FN_OPEN_DRAIN 0x03u
+#define P10_4A_FN_EDP_LANE   0x04u
+
+/* ---- P10_4B (P10.4B): page 10 0x104B */
+#define P10_4B_REG         0x104Bu
+#define P10_4B_NOKEEP_MASK 0x00u
+#define P10_4B_NOWR_MASK   0x00u
+#define P10_4B_W1C_MASK    0x00u
+#define P10_4B_FIXED       0x00u
+/*
+ * P10.4B.fn (RW bits 2:0): function of port pin PA.7; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_4B_FN_REG        P10_4B_REG
+#define P10_4B_FN_MASK       0x07u
+#define P10_4B_FN_SHIFT      0
+#define P10_4B_FN_WIDTH      3
+#define P10_4B_FN_WR_OK      1
+#define P10_4B_FN_KEEP       0xF8u
+#define P10_4B_FN_FIXED      0x00u
+#define P10_4B_FN_HIZ        0x00u
+#define P10_4B_FN_INPUT      0x01u
+#define P10_4B_FN_PUSH_PULL  0x02u
+#define P10_4B_FN_OPEN_DRAIN 0x03u
+#define P10_4B_FN_EDP_LANE   0x04u
+
+/* ---- P10_4C (P10.4C): page 10 0x104C */
+#define P10_4C_REG         0x104Cu
+#define P10_4C_NOKEEP_MASK 0x00u
+#define P10_4C_NOWR_MASK   0x00u
+#define P10_4C_W1C_MASK    0x00u
+#define P10_4C_FIXED       0x00u
+/*
+ * P10.4C.fn (RW bits 2:0): function of port pin PB.0; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_4C_FN_REG        P10_4C_REG
+#define P10_4C_FN_MASK       0x07u
+#define P10_4C_FN_SHIFT      0
+#define P10_4C_FN_WIDTH      3
+#define P10_4C_FN_WR_OK      1
+#define P10_4C_FN_KEEP       0xF8u
+#define P10_4C_FN_FIXED      0x00u
+#define P10_4C_FN_HIZ        0x00u
+#define P10_4C_FN_INPUT      0x01u
+#define P10_4C_FN_PUSH_PULL  0x02u
+#define P10_4C_FN_OPEN_DRAIN 0x03u
+#define P10_4C_FN_EDP_LANE   0x04u
+
+/* ---- P10_4D (P10.4D): page 10 0x104D */
+#define P10_4D_REG         0x104Du
+#define P10_4D_NOKEEP_MASK 0x00u
+#define P10_4D_NOWR_MASK   0x00u
+#define P10_4D_W1C_MASK    0x00u
+#define P10_4D_FIXED       0x00u
+/*
+ * P10.4D.fn (RW bits 2:0): function of port pin PB.1; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_4D_FN_REG        P10_4D_REG
+#define P10_4D_FN_MASK       0x07u
+#define P10_4D_FN_SHIFT      0
+#define P10_4D_FN_WIDTH      3
+#define P10_4D_FN_WR_OK      1
+#define P10_4D_FN_KEEP       0xF8u
+#define P10_4D_FN_FIXED      0x00u
+#define P10_4D_FN_HIZ        0x00u
+#define P10_4D_FN_INPUT      0x01u
+#define P10_4D_FN_PUSH_PULL  0x02u
+#define P10_4D_FN_OPEN_DRAIN 0x03u
+#define P10_4D_FN_EDP_LANE   0x04u
+
+/* ---- P10_4E (P10.4E): page 10 0x104E */
+#define P10_4E_REG         0x104Eu
+#define P10_4E_NOKEEP_MASK 0x00u
+#define P10_4E_NOWR_MASK   0x00u
+#define P10_4E_W1C_MASK    0x00u
+#define P10_4E_FIXED       0x00u
+/*
+ * P10.4E.fn (RW bits 2:0): function of port pin PB.2; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_4E_FN_REG        P10_4E_REG
+#define P10_4E_FN_MASK       0x07u
+#define P10_4E_FN_SHIFT      0
+#define P10_4E_FN_WIDTH      3
+#define P10_4E_FN_WR_OK      1
+#define P10_4E_FN_KEEP       0xF8u
+#define P10_4E_FN_FIXED      0x00u
+#define P10_4E_FN_HIZ        0x00u
+#define P10_4E_FN_INPUT      0x01u
+#define P10_4E_FN_PUSH_PULL  0x02u
+#define P10_4E_FN_OPEN_DRAIN 0x03u
+#define P10_4E_FN_EDP_LANE   0x04u
+
+/* ---- P10_4F (P10.4F): page 10 0x104F */
+#define P10_4F_REG         0x104Fu
+#define P10_4F_NOKEEP_MASK 0x00u
+#define P10_4F_NOWR_MASK   0x00u
+#define P10_4F_W1C_MASK    0x00u
+#define P10_4F_FIXED       0x00u
+/*
+ * P10.4F.fn (RW bits 2:0): function of port pin PB.3; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_4F_FN_REG        P10_4F_REG
+#define P10_4F_FN_MASK       0x07u
+#define P10_4F_FN_SHIFT      0
+#define P10_4F_FN_WIDTH      3
+#define P10_4F_FN_WR_OK      1
+#define P10_4F_FN_KEEP       0xF8u
+#define P10_4F_FN_FIXED      0x00u
+#define P10_4F_FN_HIZ        0x00u
+#define P10_4F_FN_INPUT      0x01u
+#define P10_4F_FN_PUSH_PULL  0x02u
+#define P10_4F_FN_OPEN_DRAIN 0x03u
+#define P10_4F_FN_EDP_LANE   0x04u
+
+/* ---- P10_50 (P10.50): page 10 0x1050 */
+#define P10_50_REG         0x1050u
+#define P10_50_NOKEEP_MASK 0x00u
+#define P10_50_NOWR_MASK   0x00u
+#define P10_50_W1C_MASK    0x00u
+#define P10_50_FIXED       0x00u
+/*
+ * P10.50.fn (RW bits 2:0): function of port pin PB.4; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_50_FN_REG        P10_50_REG
+#define P10_50_FN_MASK       0x07u
+#define P10_50_FN_SHIFT      0
+#define P10_50_FN_WIDTH      3
+#define P10_50_FN_WR_OK      1
+#define P10_50_FN_KEEP       0xF8u
+#define P10_50_FN_FIXED      0x00u
+#define P10_50_FN_HIZ        0x00u
+#define P10_50_FN_INPUT      0x01u
+#define P10_50_FN_PUSH_PULL  0x02u
+#define P10_50_FN_OPEN_DRAIN 0x03u
+#define P10_50_FN_EDP_LANE   0x04u
+
+/* ---- P10_51 (P10.51): page 10 0x1051 */
+#define P10_51_REG         0x1051u
+#define P10_51_NOKEEP_MASK 0x00u
+#define P10_51_NOWR_MASK   0x00u
+#define P10_51_W1C_MASK    0x00u
+#define P10_51_FIXED       0x00u
+/*
+ * P10.51.fn (RW bits 2:0): function of port pin PB.5; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_51_FN_REG        P10_51_REG
+#define P10_51_FN_MASK       0x07u
+#define P10_51_FN_SHIFT      0
+#define P10_51_FN_WIDTH      3
+#define P10_51_FN_WR_OK      1
+#define P10_51_FN_KEEP       0xF8u
+#define P10_51_FN_FIXED      0x00u
+#define P10_51_FN_HIZ        0x00u
+#define P10_51_FN_INPUT      0x01u
+#define P10_51_FN_PUSH_PULL  0x02u
+#define P10_51_FN_OPEN_DRAIN 0x03u
+#define P10_51_FN_EDP_LANE   0x04u
+
+/* ---- P10_52 (P10.52): page 10 0x1052 */
+#define P10_52_REG         0x1052u
+#define P10_52_NOKEEP_MASK 0x00u
+#define P10_52_NOWR_MASK   0x00u
+#define P10_52_W1C_MASK    0x00u
+#define P10_52_FIXED       0x00u
+/*
+ * P10.52.fn (RW bits 2:0): function of port pin PB.6; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_52_FN_REG        P10_52_REG
+#define P10_52_FN_MASK       0x07u
+#define P10_52_FN_SHIFT      0
+#define P10_52_FN_WIDTH      3
+#define P10_52_FN_WR_OK      1
+#define P10_52_FN_KEEP       0xF8u
+#define P10_52_FN_FIXED      0x00u
+#define P10_52_FN_HIZ        0x00u
+#define P10_52_FN_INPUT      0x01u
+#define P10_52_FN_PUSH_PULL  0x02u
+#define P10_52_FN_OPEN_DRAIN 0x03u
+#define P10_52_FN_EDP_LANE   0x04u
+
+/* ---- P10_53 (P10.53): page 10 0x1053 */
+#define P10_53_REG         0x1053u
+#define P10_53_NOKEEP_MASK 0x00u
+#define P10_53_NOWR_MASK   0x00u
+#define P10_53_W1C_MASK    0x00u
+#define P10_53_FIXED       0x00u
+/*
+ * P10.53.fn (RW bits 2:0): function of port pin PB.7; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_53_FN_REG        P10_53_REG
+#define P10_53_FN_MASK       0x07u
+#define P10_53_FN_SHIFT      0
+#define P10_53_FN_WIDTH      3
+#define P10_53_FN_WR_OK      1
+#define P10_53_FN_KEEP       0xF8u
+#define P10_53_FN_FIXED      0x00u
+#define P10_53_FN_HIZ        0x00u
+#define P10_53_FN_INPUT      0x01u
+#define P10_53_FN_PUSH_PULL  0x02u
+#define P10_53_FN_OPEN_DRAIN 0x03u
+#define P10_53_FN_EDP_LANE   0x04u
+
+/* ---- P10_54 (P10.54): page 10 0x1054 */
+#define P10_54_REG         0x1054u
+#define P10_54_NOKEEP_MASK 0x00u
+#define P10_54_NOWR_MASK   0x00u
+#define P10_54_W1C_MASK    0x00u
+#define P10_54_FIXED       0x00u
+/*
+ * P10.54.fn (RW bits 2:0): function of port pin PC.0; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_54_FN_REG        P10_54_REG
+#define P10_54_FN_MASK       0x07u
+#define P10_54_FN_SHIFT      0
+#define P10_54_FN_WIDTH      3
+#define P10_54_FN_WR_OK      1
+#define P10_54_FN_KEEP       0xF8u
+#define P10_54_FN_FIXED      0x00u
+#define P10_54_FN_HIZ        0x00u
+#define P10_54_FN_INPUT      0x01u
+#define P10_54_FN_PUSH_PULL  0x02u
+#define P10_54_FN_OPEN_DRAIN 0x03u
+#define P10_54_FN_EDP_LANE   0x04u
+
+/* ---- P10_55 (P10.55): page 10 0x1055 */
+#define P10_55_REG         0x1055u
+#define P10_55_NOKEEP_MASK 0x00u
+#define P10_55_NOWR_MASK   0x00u
+#define P10_55_W1C_MASK    0x00u
+#define P10_55_FIXED       0x00u
+/*
+ * P10.55.fn (RW bits 2:0): function of port pin PC.1; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_55_FN_REG        P10_55_REG
+#define P10_55_FN_MASK       0x07u
+#define P10_55_FN_SHIFT      0
+#define P10_55_FN_WIDTH      3
+#define P10_55_FN_WR_OK      1
+#define P10_55_FN_KEEP       0xF8u
+#define P10_55_FN_FIXED      0x00u
+#define P10_55_FN_HIZ        0x00u
+#define P10_55_FN_INPUT      0x01u
+#define P10_55_FN_PUSH_PULL  0x02u
+#define P10_55_FN_OPEN_DRAIN 0x03u
+#define P10_55_FN_EDP_LANE   0x04u
+
+/* ---- P10_56 (P10.56): page 10 0x1056 */
+#define P10_56_REG         0x1056u
+#define P10_56_NOKEEP_MASK 0x00u
+#define P10_56_NOWR_MASK   0x00u
+#define P10_56_W1C_MASK    0x00u
+#define P10_56_FIXED       0x00u
+/*
+ * P10.56.fn (RW bits 2:0): function of port pin PC.2; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_56_FN_REG        P10_56_REG
+#define P10_56_FN_MASK       0x07u
+#define P10_56_FN_SHIFT      0
+#define P10_56_FN_WIDTH      3
+#define P10_56_FN_WR_OK      1
+#define P10_56_FN_KEEP       0xF8u
+#define P10_56_FN_FIXED      0x00u
+#define P10_56_FN_HIZ        0x00u
+#define P10_56_FN_INPUT      0x01u
+#define P10_56_FN_PUSH_PULL  0x02u
+#define P10_56_FN_OPEN_DRAIN 0x03u
+#define P10_56_FN_EDP_LANE   0x04u
+
+/* ---- P10_57 (P10.57): page 10 0x1057 */
+#define P10_57_REG         0x1057u
+#define P10_57_NOKEEP_MASK 0x00u
+#define P10_57_NOWR_MASK   0x00u
+#define P10_57_W1C_MASK    0x00u
+#define P10_57_FIXED       0x00u
+/*
+ * P10.57.fn (RW bits 2:0): function of port pin PC.3; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_57_FN_REG        P10_57_REG
+#define P10_57_FN_MASK       0x07u
+#define P10_57_FN_SHIFT      0
+#define P10_57_FN_WIDTH      3
+#define P10_57_FN_WR_OK      1
+#define P10_57_FN_KEEP       0xF8u
+#define P10_57_FN_FIXED      0x00u
+#define P10_57_FN_HIZ        0x00u
+#define P10_57_FN_INPUT      0x01u
+#define P10_57_FN_PUSH_PULL  0x02u
+#define P10_57_FN_OPEN_DRAIN 0x03u
+#define P10_57_FN_EDP_LANE   0x04u
+
+/* ---- P10_58 (P10.58): page 10 0x1058 */
+#define P10_58_REG         0x1058u
+#define P10_58_NOKEEP_MASK 0x00u
+#define P10_58_NOWR_MASK   0x00u
+#define P10_58_W1C_MASK    0x00u
+#define P10_58_FIXED       0x00u
+/*
+ * P10.58.fn (RW bits 2:0): function of port pin PC.4; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_58_FN_REG        P10_58_REG
+#define P10_58_FN_MASK       0x07u
+#define P10_58_FN_SHIFT      0
+#define P10_58_FN_WIDTH      3
+#define P10_58_FN_WR_OK      1
+#define P10_58_FN_KEEP       0xF8u
+#define P10_58_FN_FIXED      0x00u
+#define P10_58_FN_HIZ        0x00u
+#define P10_58_FN_INPUT      0x01u
+#define P10_58_FN_PUSH_PULL  0x02u
+#define P10_58_FN_OPEN_DRAIN 0x03u
+#define P10_58_FN_EDP_LANE   0x04u
+
+/* ---- P10_59 (P10.59): page 10 0x1059 */
+#define P10_59_REG         0x1059u
+#define P10_59_NOKEEP_MASK 0x00u
+#define P10_59_NOWR_MASK   0x00u
+#define P10_59_W1C_MASK    0x00u
+#define P10_59_FIXED       0x00u
+/*
+ * P10.59.fn (RW bits 2:0): function of port pin PC.5; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_59_FN_REG        P10_59_REG
+#define P10_59_FN_MASK       0x07u
+#define P10_59_FN_SHIFT      0
+#define P10_59_FN_WIDTH      3
+#define P10_59_FN_WR_OK      1
+#define P10_59_FN_KEEP       0xF8u
+#define P10_59_FN_FIXED      0x00u
+#define P10_59_FN_HIZ        0x00u
+#define P10_59_FN_INPUT      0x01u
+#define P10_59_FN_PUSH_PULL  0x02u
+#define P10_59_FN_OPEN_DRAIN 0x03u
+#define P10_59_FN_EDP_LANE   0x04u
+
+/* ---- P10_5A (P10.5A): page 10 0x105A */
+#define P10_5A_REG         0x105Au
+#define P10_5A_NOKEEP_MASK 0x00u
+#define P10_5A_NOWR_MASK   0x00u
+#define P10_5A_W1C_MASK    0x00u
+#define P10_5A_FIXED       0x00u
+/*
+ * P10.5A.fn (RW bits 2:0): function of port pin PC.6; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_5A_FN_REG        P10_5A_REG
+#define P10_5A_FN_MASK       0x07u
+#define P10_5A_FN_SHIFT      0
+#define P10_5A_FN_WIDTH      3
+#define P10_5A_FN_WR_OK      1
+#define P10_5A_FN_KEEP       0xF8u
+#define P10_5A_FN_FIXED      0x00u
+#define P10_5A_FN_HIZ        0x00u
+#define P10_5A_FN_INPUT      0x01u
+#define P10_5A_FN_PUSH_PULL  0x02u
+#define P10_5A_FN_OPEN_DRAIN 0x03u
+#define P10_5A_FN_EDP_LANE   0x04u
+
+/* ---- P10_5B (P10.5B): page 10 0x105B */
+#define P10_5B_REG         0x105Bu
+#define P10_5B_NOKEEP_MASK 0x00u
+#define P10_5B_NOWR_MASK   0x00u
+#define P10_5B_W1C_MASK    0x00u
+#define P10_5B_FIXED       0x00u
+/*
+ * P10.5B.fn (RW bits 2:0): function of port pin PC.7; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_5B_FN_REG        P10_5B_REG
+#define P10_5B_FN_MASK       0x07u
+#define P10_5B_FN_SHIFT      0
+#define P10_5B_FN_WIDTH      3
+#define P10_5B_FN_WR_OK      1
+#define P10_5B_FN_KEEP       0xF8u
+#define P10_5B_FN_FIXED      0x00u
+#define P10_5B_FN_INPUT      0x00u
+#define P10_5B_FN_PUSH_PULL  0x01u
+#define P10_5B_FN_OPEN_DRAIN 0x02u
+#define P10_5B_FN_PWM1       0x03u
+#define P10_5B_FN_PWM1_OD    0x04u
+
+/* ---- P10_5C (P10.5C): page 10 0x105C */
+#define P10_5C_REG         0x105Cu
+#define P10_5C_NOKEEP_MASK 0x00u
+#define P10_5C_NOWR_MASK   0x00u
+#define P10_5C_W1C_MASK    0x00u
+#define P10_5C_FIXED       0x00u
+/*
+ * P10.5C.fn (RW bits 2:0): function of port pin PD.0; codes without a value here select other
+ * functions or are reserved
+ */
+#define P10_5C_FN_REG        P10_5C_REG
+#define P10_5C_FN_MASK       0x07u
+#define P10_5C_FN_SHIFT      0
+#define P10_5C_FN_WIDTH      3
+#define P10_5C_FN_WR_OK      1
+#define P10_5C_FN_KEEP       0xF8u
+#define P10_5C_FN_FIXED      0x00u
+#define P10_5C_FN_INPUT      0x00u
+#define P10_5C_FN_PUSH_PULL  0x01u
+#define P10_5C_FN_OPEN_DRAIN 0x02u
+
+/* ---- P38_80 (P38.80) EDPTX_PNSWAP: page 38 0x3880 */
+#define P38_80_REG               0x3880u
+#define P38_80_NOKEEP_MASK       0x00u
+#define P38_80_NOWR_MASK         0x00u
+#define P38_80_W1C_MASK          0x00u
+#define P38_80_FIXED             0x00u
+#define EDPTX_PNSWAP_REG         0x3880u
+#define EDPTX_PNSWAP_NOKEEP_MASK 0x00u
+#define EDPTX_PNSWAP_NOWR_MASK   0x00u
+#define EDPTX_PNSWAP_W1C_MASK    0x00u
+#define EDPTX_PNSWAP_FIXED       0x00u
+/* P38.80.swap (RW bits 3:0): P/N swap per lane */
+#define P38_80_SWAP_REG         P38_80_REG
+#define P38_80_SWAP_MASK        0x0Fu
+#define P38_80_SWAP_SHIFT       0
+#define P38_80_SWAP_WIDTH       4
+#define P38_80_SWAP_WR_OK       1
+#define P38_80_SWAP_KEEP        0xF0u
+#define P38_80_SWAP_FIXED       0x00u
+#define P38_80_SWAP_ALL         0x0Fu
+#define EDPTX_PNSWAP_SWAP_REG   P38_80_REG
+#define EDPTX_PNSWAP_SWAP_MASK  0x0Fu
+#define EDPTX_PNSWAP_SWAP_SHIFT 0
+#define EDPTX_PNSWAP_SWAP_WIDTH 4
+#define EDPTX_PNSWAP_SWAP_WR_OK 1
+#define EDPTX_PNSWAP_SWAP_KEEP  0xF0u
+#define EDPTX_PNSWAP_SWAP_FIXED 0x00u
+#define EDPTX_PNSWAP_SWAP_ALL   0x0Fu
+
+/* ---- P38_83 (P38.83) EDPTX_LANESEL32: page 38 0x3883 */
+#define P38_83_REG                  0x3883u
+#define P38_83_NOKEEP_MASK          0x00u
+#define P38_83_NOWR_MASK            0x00u
+#define P38_83_W1C_MASK             0x00u
+#define P38_83_FIXED                0x00u
+#define EDPTX_LANESEL32_REG         0x3883u
+#define EDPTX_LANESEL32_NOKEEP_MASK 0x00u
+#define EDPTX_LANESEL32_NOWR_MASK   0x00u
+#define EDPTX_LANESEL32_W1C_MASK    0x00u
+#define EDPTX_LANESEL32_FIXED       0x00u
+/* P38.83.sel (RW bits 5:4): source lane of lane 3 */
+#define P38_83_SEL_REG            P38_83_REG
+#define P38_83_SEL_MASK           0x30u
+#define P38_83_SEL_SHIFT          4
+#define P38_83_SEL_WIDTH          2
+#define P38_83_SEL_WR_OK          1
+#define P38_83_SEL_KEEP           0xCFu
+#define P38_83_SEL_FIXED          0x00u
+#define P38_83_SEL_LANE3          0x30u
+#define EDPTX_LANESEL32_SEL_REG   P38_83_REG
+#define EDPTX_LANESEL32_SEL_MASK  0x30u
+#define EDPTX_LANESEL32_SEL_SHIFT 4
+#define EDPTX_LANESEL32_SEL_WIDTH 2
+#define EDPTX_LANESEL32_SEL_WR_OK 1
+#define EDPTX_LANESEL32_SEL_KEEP  0xCFu
+#define EDPTX_LANESEL32_SEL_FIXED 0x00u
+#define EDPTX_LANESEL32_SEL_LANE3 0x30u
+/* P38.83.sel_l2 (RW bits 1:0): source lane of lane 2 */
+#define P38_83_SEL_L2_REG            P38_83_REG
+#define P38_83_SEL_L2_MASK           0x03u
+#define P38_83_SEL_L2_SHIFT          0
+#define P38_83_SEL_L2_WIDTH          2
+#define P38_83_SEL_L2_WR_OK          1
+#define P38_83_SEL_L2_KEEP           0xFCu
+#define P38_83_SEL_L2_FIXED          0x00u
+#define P38_83_SEL_L2_LANE2          0x02u
+#define EDPTX_LANESEL32_SEL_L2_REG   P38_83_REG
+#define EDPTX_LANESEL32_SEL_L2_MASK  0x03u
+#define EDPTX_LANESEL32_SEL_L2_SHIFT 0
+#define EDPTX_LANESEL32_SEL_L2_WIDTH 2
+#define EDPTX_LANESEL32_SEL_L2_WR_OK 1
+#define EDPTX_LANESEL32_SEL_L2_KEEP  0xFCu
+#define EDPTX_LANESEL32_SEL_L2_FIXED 0x00u
+#define EDPTX_LANESEL32_SEL_L2_LANE2 0x02u
+
+/* ---- P38_84 (P38.84) EDPTX_LANESEL10: page 38 0x3884 */
+#define P38_84_REG                  0x3884u
+#define P38_84_NOKEEP_MASK          0x00u
+#define P38_84_NOWR_MASK            0x00u
+#define P38_84_W1C_MASK             0x00u
+#define P38_84_FIXED                0x00u
+#define EDPTX_LANESEL10_REG         0x3884u
+#define EDPTX_LANESEL10_NOKEEP_MASK 0x00u
+#define EDPTX_LANESEL10_NOWR_MASK   0x00u
+#define EDPTX_LANESEL10_W1C_MASK    0x00u
+#define EDPTX_LANESEL10_FIXED       0x00u
+/* P38.84.sel (RW bits 5:4): source lane of lane 1 */
+#define P38_84_SEL_REG            P38_84_REG
+#define P38_84_SEL_MASK           0x30u
+#define P38_84_SEL_SHIFT          4
+#define P38_84_SEL_WIDTH          2
+#define P38_84_SEL_WR_OK          1
+#define P38_84_SEL_KEEP           0xCFu
+#define P38_84_SEL_FIXED          0x00u
+#define P38_84_SEL_LANE1          0x10u
+#define EDPTX_LANESEL10_SEL_REG   P38_84_REG
+#define EDPTX_LANESEL10_SEL_MASK  0x30u
+#define EDPTX_LANESEL10_SEL_SHIFT 4
+#define EDPTX_LANESEL10_SEL_WIDTH 2
+#define EDPTX_LANESEL10_SEL_WR_OK 1
+#define EDPTX_LANESEL10_SEL_KEEP  0xCFu
+#define EDPTX_LANESEL10_SEL_FIXED 0x00u
+#define EDPTX_LANESEL10_SEL_LANE1 0x10u
+/* P38.84.sel_l0 (RW bits 1:0): source lane of lane 0 */
+#define P38_84_SEL_L0_REG            P38_84_REG
+#define P38_84_SEL_L0_MASK           0x03u
+#define P38_84_SEL_L0_SHIFT          0
+#define P38_84_SEL_L0_WIDTH          2
+#define P38_84_SEL_L0_WR_OK          1
+#define P38_84_SEL_L0_KEEP           0xFCu
+#define P38_84_SEL_L0_FIXED          0x00u
+#define P38_84_SEL_L0_LANE0          0x00u
+#define EDPTX_LANESEL10_SEL_L0_REG   P38_84_REG
+#define EDPTX_LANESEL10_SEL_L0_MASK  0x03u
+#define EDPTX_LANESEL10_SEL_L0_SHIFT 0
+#define EDPTX_LANESEL10_SEL_L0_WIDTH 2
+#define EDPTX_LANESEL10_SEL_L0_WR_OK 1
+#define EDPTX_LANESEL10_SEL_L0_KEEP  0xFCu
+#define EDPTX_LANESEL10_SEL_L0_FIXED 0x00u
+#define EDPTX_LANESEL10_SEL_L0_LANE0 0x00u
+
+/* ---- P38_85 (P38.85) EDPTX_BIST0: page 38 0x3885 */
+#define P38_85_REG              0x3885u
+#define P38_85_NOKEEP_MASK      0x00u
+#define P38_85_NOWR_MASK        0x00u
+#define P38_85_W1C_MASK         0x00u
+#define P38_85_FIXED            0x00u
+#define EDPTX_BIST0_REG         0x3885u
+#define EDPTX_BIST0_NOKEEP_MASK 0x00u
+#define EDPTX_BIST0_NOWR_MASK   0x00u
+#define EDPTX_BIST0_W1C_MASK    0x00u
+#define EDPTX_BIST0_FIXED       0x00u
+/* P38.85.bist_repeat (RW bit 7): repeat the BIST pattern */
+#define P38_85_BIST_REPEAT_REG        P38_85_REG
+#define P38_85_BIST_REPEAT_MASK       0x80u
+#define P38_85_BIST_REPEAT_SHIFT      7
+#define P38_85_BIST_REPEAT_WIDTH      1
+#define P38_85_BIST_REPEAT_WR_OK      1
+#define P38_85_BIST_REPEAT_KEEP       0x7Fu
+#define P38_85_BIST_REPEAT_FIXED      0x00u
+#define P38_85_BIST_REPEAT_OFF        0x00u
+#define P38_85_BIST_REPEAT_ON         0x80u
+#define EDPTX_BIST0_BIST_REPEAT_REG   P38_85_REG
+#define EDPTX_BIST0_BIST_REPEAT_MASK  0x80u
+#define EDPTX_BIST0_BIST_REPEAT_SHIFT 7
+#define EDPTX_BIST0_BIST_REPEAT_WIDTH 1
+#define EDPTX_BIST0_BIST_REPEAT_WR_OK 1
+#define EDPTX_BIST0_BIST_REPEAT_KEEP  0x7Fu
+#define EDPTX_BIST0_BIST_REPEAT_FIXED 0x00u
+#define EDPTX_BIST0_BIST_REPEAT_OFF   0x00u
+#define EDPTX_BIST0_BIST_REPEAT_ON    0x80u
+/* P38.85.train_pat (RW bit 6): send a training pattern (0: PRBS) */
+#define P38_85_TRAIN_PAT_REG        P38_85_REG
+#define P38_85_TRAIN_PAT_MASK       0x40u
+#define P38_85_TRAIN_PAT_SHIFT      6
+#define P38_85_TRAIN_PAT_WIDTH      1
+#define P38_85_TRAIN_PAT_WR_OK      1
+#define P38_85_TRAIN_PAT_KEEP       0xBFu
+#define P38_85_TRAIN_PAT_FIXED      0x00u
+#define P38_85_TRAIN_PAT_PRBS       0x00u
+#define P38_85_TRAIN_PAT_TRAIN      0x40u
+#define EDPTX_BIST0_TRAIN_PAT_REG   P38_85_REG
+#define EDPTX_BIST0_TRAIN_PAT_MASK  0x40u
+#define EDPTX_BIST0_TRAIN_PAT_SHIFT 6
+#define EDPTX_BIST0_TRAIN_PAT_WIDTH 1
+#define EDPTX_BIST0_TRAIN_PAT_WR_OK 1
+#define EDPTX_BIST0_TRAIN_PAT_KEEP  0xBFu
+#define EDPTX_BIST0_TRAIN_PAT_FIXED 0x00u
+#define EDPTX_BIST0_TRAIN_PAT_PRBS  0x00u
+#define EDPTX_BIST0_TRAIN_PAT_TRAIN 0x40u
+/* P38.85.lane0_skew (RW bits 5:3): lane 0 delay */
+#define P38_85_LANE0_SKEW_REG        P38_85_REG
+#define P38_85_LANE0_SKEW_MASK       0x38u
+#define P38_85_LANE0_SKEW_SHIFT      3
+#define P38_85_LANE0_SKEW_WIDTH      3
+#define P38_85_LANE0_SKEW_WR_OK      1
+#define P38_85_LANE0_SKEW_KEEP       0xC7u
+#define P38_85_LANE0_SKEW_FIXED      0x00u
+#define EDPTX_BIST0_LANE0_SKEW_REG   P38_85_REG
+#define EDPTX_BIST0_LANE0_SKEW_MASK  0x38u
+#define EDPTX_BIST0_LANE0_SKEW_SHIFT 3
+#define EDPTX_BIST0_LANE0_SKEW_WIDTH 3
+#define EDPTX_BIST0_LANE0_SKEW_WR_OK 1
+#define EDPTX_BIST0_LANE0_SKEW_KEEP  0xC7u
+#define EDPTX_BIST0_LANE0_SKEW_FIXED 0x00u
+/* P38.85.lane1_skew (RW bits 2:0): lane 1 delay */
+#define P38_85_LANE1_SKEW_REG        P38_85_REG
+#define P38_85_LANE1_SKEW_MASK       0x07u
+#define P38_85_LANE1_SKEW_SHIFT      0
+#define P38_85_LANE1_SKEW_WIDTH      3
+#define P38_85_LANE1_SKEW_WR_OK      1
+#define P38_85_LANE1_SKEW_KEEP       0xF8u
+#define P38_85_LANE1_SKEW_FIXED      0x00u
+#define EDPTX_BIST0_LANE1_SKEW_REG   P38_85_REG
+#define EDPTX_BIST0_LANE1_SKEW_MASK  0x07u
+#define EDPTX_BIST0_LANE1_SKEW_SHIFT 0
+#define EDPTX_BIST0_LANE1_SKEW_WIDTH 3
+#define EDPTX_BIST0_LANE1_SKEW_WR_OK 1
+#define EDPTX_BIST0_LANE1_SKEW_KEEP  0xF8u
+#define EDPTX_BIST0_LANE1_SKEW_FIXED 0x00u
+
+/* ---- P38_86 (P38.86): page 38 0x3886 */
+#define P38_86_REG         0x3886u
+#define P38_86_NOKEEP_MASK 0x00u
+#define P38_86_NOWR_MASK   0x00u
+#define P38_86_W1C_MASK    0x00u
+#define P38_86_FIXED       0x00u
+/* P38.86.skew (RW bits 7:2): lane 2 and lane 3 delay */
+#define P38_86_SKEW_REG   P38_86_REG
+#define P38_86_SKEW_MASK  0xFCu
+#define P38_86_SKEW_SHIFT 2
+#define P38_86_SKEW_WIDTH 6
+#define P38_86_SKEW_WR_OK 1
+#define P38_86_SKEW_KEEP  0x03u
+#define P38_86_SKEW_FIXED 0x00u
+
+/* ---- P38_88 (P38.88) EDPTX_BIST1: page 38 0x3888 */
+#define P38_88_REG              0x3888u
+#define P38_88_NOKEEP_MASK      0x00u
+#define P38_88_NOWR_MASK        0x00u
+#define P38_88_W1C_MASK         0x00u
+#define P38_88_FIXED            0x00u
+#define EDPTX_BIST1_REG         0x3888u
+#define EDPTX_BIST1_NOKEEP_MASK 0x00u
+#define EDPTX_BIST1_NOWR_MASK   0x00u
+#define EDPTX_BIST1_W1C_MASK    0x00u
+#define EDPTX_BIST1_FIXED       0x00u
+/* P38.88.tp_sel (RW bit 5): training pattern 1 (1) or 2 (0) */
+#define P38_88_TP_SEL_REG        P38_88_REG
+#define P38_88_TP_SEL_MASK       0x20u
+#define P38_88_TP_SEL_SHIFT      5
+#define P38_88_TP_SEL_WIDTH      1
+#define P38_88_TP_SEL_WR_OK      1
+#define P38_88_TP_SEL_KEEP       0xDFu
+#define P38_88_TP_SEL_FIXED      0x00u
+#define P38_88_TP_SEL_TP2        0x00u
+#define P38_88_TP_SEL_TP1        0x20u
+#define EDPTX_BIST1_TP_SEL_REG   P38_88_REG
+#define EDPTX_BIST1_TP_SEL_MASK  0x20u
+#define EDPTX_BIST1_TP_SEL_SHIFT 5
+#define EDPTX_BIST1_TP_SEL_WIDTH 1
+#define EDPTX_BIST1_TP_SEL_WR_OK 1
+#define EDPTX_BIST1_TP_SEL_KEEP  0xDFu
+#define EDPTX_BIST1_TP_SEL_FIXED 0x00u
+#define EDPTX_BIST1_TP_SEL_TP2   0x00u
+#define EDPTX_BIST1_TP_SEL_TP1   0x20u
+/* P38.88.seed (RW bit 4): scrambler seed 0xFFFF (1) or 0xFFFE (0) */
+#define P38_88_SEED_REG            P38_88_REG
+#define P38_88_SEED_MASK           0x10u
+#define P38_88_SEED_SHIFT          4
+#define P38_88_SEED_WIDTH          1
+#define P38_88_SEED_WR_OK          1
+#define P38_88_SEED_KEEP           0xEFu
+#define P38_88_SEED_FIXED          0x00u
+#define P38_88_SEED_SEED_FFFE      0x00u
+#define P38_88_SEED_SEED_FFFF      0x10u
+#define EDPTX_BIST1_SEED_REG       P38_88_REG
+#define EDPTX_BIST1_SEED_MASK      0x10u
+#define EDPTX_BIST1_SEED_SHIFT     4
+#define EDPTX_BIST1_SEED_WIDTH     1
+#define EDPTX_BIST1_SEED_WR_OK     1
+#define EDPTX_BIST1_SEED_KEEP      0xEFu
+#define EDPTX_BIST1_SEED_FIXED     0x00u
+#define EDPTX_BIST1_SEED_SEED_FFFE 0x00u
+#define EDPTX_BIST1_SEED_SEED_FFFF 0x10u
+/* P38.88.bist_mode (RW bits 3:2): BIST mode */
+#define P38_88_BIST_MODE_REG        P38_88_REG
+#define P38_88_BIST_MODE_MASK       0x0Cu
+#define P38_88_BIST_MODE_SHIFT      2
+#define P38_88_BIST_MODE_WIDTH      2
+#define P38_88_BIST_MODE_WR_OK      1
+#define P38_88_BIST_MODE_KEEP       0xF3u
+#define P38_88_BIST_MODE_FIXED      0x00u
+#define P38_88_BIST_MODE_OFF        0x00u
+#define EDPTX_BIST1_BIST_MODE_REG   P38_88_REG
+#define EDPTX_BIST1_BIST_MODE_MASK  0x0Cu
+#define EDPTX_BIST1_BIST_MODE_SHIFT 2
+#define EDPTX_BIST1_BIST_MODE_WIDTH 2
+#define EDPTX_BIST1_BIST_MODE_WR_OK 1
+#define EDPTX_BIST1_BIST_MODE_KEEP  0xF3u
+#define EDPTX_BIST1_BIST_MODE_FIXED 0x00u
+#define EDPTX_BIST1_BIST_MODE_OFF   0x00u
+/* P38.88.prbs_sel (RW bit 1): PRBS select */
+#define P38_88_PRBS_SEL_REG        P38_88_REG
+#define P38_88_PRBS_SEL_MASK       0x02u
+#define P38_88_PRBS_SEL_SHIFT      1
+#define P38_88_PRBS_SEL_WIDTH      1
+#define P38_88_PRBS_SEL_WR_OK      1
+#define P38_88_PRBS_SEL_KEEP       0xFDu
+#define P38_88_PRBS_SEL_FIXED      0x00u
+#define EDPTX_BIST1_PRBS_SEL_REG   P38_88_REG
+#define EDPTX_BIST1_PRBS_SEL_MASK  0x02u
+#define EDPTX_BIST1_PRBS_SEL_SHIFT 1
+#define EDPTX_BIST1_PRBS_SEL_WIDTH 1
+#define EDPTX_BIST1_PRBS_SEL_WR_OK 1
+#define EDPTX_BIST1_PRBS_SEL_KEEP  0xFDu
+#define EDPTX_BIST1_PRBS_SEL_FIXED 0x00u
+/* P38.88.if8 (RW bit 0): 8-bit interface */
+#define P38_88_IF8_REG        P38_88_REG
+#define P38_88_IF8_MASK       0x01u
+#define P38_88_IF8_SHIFT      0
+#define P38_88_IF8_WIDTH      1
+#define P38_88_IF8_WR_OK      1
+#define P38_88_IF8_KEEP       0xFEu
+#define P38_88_IF8_FIXED      0x00u
+#define EDPTX_BIST1_IF8_REG   P38_88_REG
+#define EDPTX_BIST1_IF8_MASK  0x01u
+#define EDPTX_BIST1_IF8_SHIFT 0
+#define EDPTX_BIST1_IF8_WIDTH 1
+#define EDPTX_BIST1_IF8_WR_OK 1
+#define EDPTX_BIST1_IF8_KEEP  0xFEu
+#define EDPTX_BIST1_IF8_FIXED 0x00u
+
+/* ---- P38_89 (P38.89) EDPTX_SCR: page 38 0x3889 */
+#define P38_89_REG            0x3889u
+#define P38_89_NOKEEP_MASK    0x00u
+#define P38_89_NOWR_MASK      0x00u
+#define P38_89_W1C_MASK       0x00u
+#define P38_89_FIXED          0x00u
+#define EDPTX_SCR_REG         0x3889u
+#define EDPTX_SCR_NOKEEP_MASK 0x00u
+#define EDPTX_SCR_NOWR_MASK   0x00u
+#define EDPTX_SCR_W1C_MASK    0x00u
+#define EDPTX_SCR_FIXED       0x00u
+/* P38.89.enh_mode (RW bit 3): enhancement mode */
+#define P38_89_ENH_MODE_REG      P38_89_REG
+#define P38_89_ENH_MODE_MASK     0x08u
+#define P38_89_ENH_MODE_SHIFT    3
+#define P38_89_ENH_MODE_WIDTH    1
+#define P38_89_ENH_MODE_WR_OK    1
+#define P38_89_ENH_MODE_KEEP     0xF7u
+#define P38_89_ENH_MODE_FIXED    0x00u
+#define P38_89_ENH_MODE_OFF      0x00u
+#define P38_89_ENH_MODE_ON       0x08u
+#define EDPTX_SCR_ENH_MODE_REG   P38_89_REG
+#define EDPTX_SCR_ENH_MODE_MASK  0x08u
+#define EDPTX_SCR_ENH_MODE_SHIFT 3
+#define EDPTX_SCR_ENH_MODE_WIDTH 1
+#define EDPTX_SCR_ENH_MODE_WR_OK 1
+#define EDPTX_SCR_ENH_MODE_KEEP  0xF7u
+#define EDPTX_SCR_ENH_MODE_FIXED 0x00u
+#define EDPTX_SCR_ENH_MODE_OFF   0x00u
+#define EDPTX_SCR_ENH_MODE_ON    0x08u
+/* P38.89.scr_dis (RW bit 1): scrambling disable */
+#define P38_89_SCR_DIS_REG      P38_89_REG
+#define P38_89_SCR_DIS_MASK     0x02u
+#define P38_89_SCR_DIS_SHIFT    1
+#define P38_89_SCR_DIS_WIDTH    1
+#define P38_89_SCR_DIS_WR_OK    1
+#define P38_89_SCR_DIS_KEEP     0xFDu
+#define P38_89_SCR_DIS_FIXED    0x00u
+#define P38_89_SCR_DIS_NO       0x00u
+#define P38_89_SCR_DIS_YES      0x02u
+#define EDPTX_SCR_SCR_DIS_REG   P38_89_REG
+#define EDPTX_SCR_SCR_DIS_MASK  0x02u
+#define EDPTX_SCR_SCR_DIS_SHIFT 1
+#define EDPTX_SCR_SCR_DIS_WIDTH 1
+#define EDPTX_SCR_SCR_DIS_WR_OK 1
+#define EDPTX_SCR_SCR_DIS_KEEP  0xFDu
+#define EDPTX_SCR_SCR_DIS_FIXED 0x00u
+#define EDPTX_SCR_SCR_DIS_NO    0x00u
+#define EDPTX_SCR_SCR_DIS_YES   0x02u
+
+/* ---- P38_8E (P38.8E) EDPTX_LANES: page 38 0x388E */
+#define P38_8E_REG              0x388Eu
+#define P38_8E_NOKEEP_MASK      0x00u
+#define P38_8E_NOWR_MASK        0x00u
+#define P38_8E_W1C_MASK         0x00u
+#define P38_8E_FIXED            0x00u
+#define EDPTX_LANES_REG         0x388Eu
+#define EDPTX_LANES_NOKEEP_MASK 0x00u
+#define EDPTX_LANES_NOWR_MASK   0x00u
+#define EDPTX_LANES_W1C_MASK    0x00u
+#define EDPTX_LANES_FIXED       0x00u
+/* P38.8E.lanes (RW bits 3:0): lane enables */
+#define P38_8E_LANES_REG        P38_8E_REG
+#define P38_8E_LANES_MASK       0x0Fu
+#define P38_8E_LANES_SHIFT      0
+#define P38_8E_LANES_WIDTH      4
+#define P38_8E_LANES_WR_OK      1
+#define P38_8E_LANES_KEEP       0xF0u
+#define P38_8E_LANES_FIXED      0x00u
+#define P38_8E_LANES_NONE       0x00u
+#define P38_8E_LANES_ALL        0x0Fu
+#define EDPTX_LANES_LANES_REG   P38_8E_REG
+#define EDPTX_LANES_LANES_MASK  0x0Fu
+#define EDPTX_LANES_LANES_SHIFT 0
+#define EDPTX_LANES_LANES_WIDTH 4
+#define EDPTX_LANES_LANES_WR_OK 1
+#define EDPTX_LANES_LANES_KEEP  0xF0u
+#define EDPTX_LANES_LANES_FIXED 0x00u
+#define EDPTX_LANES_LANES_NONE  0x00u
+#define EDPTX_LANES_LANES_ALL   0x0Fu
+
+/* ---- P38_91 (P38.91) EDPTX_PHYRST: page 38 0x3891 */
+#define P38_91_REG               0x3891u
+#define P38_91_NOKEEP_MASK       0x00u
+#define P38_91_NOWR_MASK         0x00u
+#define P38_91_W1C_MASK          0x00u
+#define P38_91_FIXED             0x00u
+#define EDPTX_PHYRST_REG         0x3891u
+#define EDPTX_PHYRST_NOKEEP_MASK 0x00u
+#define EDPTX_PHYRST_NOWR_MASK   0x00u
+#define EDPTX_PHYRST_W1C_MASK    0x00u
+#define EDPTX_PHYRST_FIXED       0x00u
+/* P38.91.rstn (RW bit 0): digital PHY reset (0 = reset) */
+#define P38_91_RSTN_REG         P38_91_REG
+#define P38_91_RSTN_MASK        0x01u
+#define P38_91_RSTN_SHIFT       0
+#define P38_91_RSTN_WIDTH       1
+#define P38_91_RSTN_WR_OK       1
+#define P38_91_RSTN_KEEP        0xFEu
+#define P38_91_RSTN_FIXED       0x00u
+#define P38_91_RSTN_RESET       0x00u
+#define P38_91_RSTN_RUN         0x01u
+#define EDPTX_PHYRST_RSTN_REG   P38_91_REG
+#define EDPTX_PHYRST_RSTN_MASK  0x01u
+#define EDPTX_PHYRST_RSTN_SHIFT 0
+#define EDPTX_PHYRST_RSTN_WIDTH 1
+#define EDPTX_PHYRST_RSTN_WR_OK 1
+#define EDPTX_PHYRST_RSTN_KEEP  0xFEu
+#define EDPTX_PHYRST_RSTN_FIXED 0x00u
+#define EDPTX_PHYRST_RSTN_RESET 0x00u
+#define EDPTX_PHYRST_RSTN_RUN   0x01u
+
+/* ---- P38_D4 (P38.D4) EDPTX_CMU_WDOG: page 38 0x38D4 */
+#define P38_D4_REG                 0x38D4u
+#define P38_D4_NOKEEP_MASK         0x80u
+#define P38_D4_NOWR_MASK           0x80u
+#define P38_D4_W1C_MASK            0x00u
+#define P38_D4_FIXED               0x00u
+#define EDPTX_CMU_WDOG_REG         0x38D4u
+#define EDPTX_CMU_WDOG_NOKEEP_MASK 0x80u
+#define EDPTX_CMU_WDOG_NOWR_MASK   0x80u
+#define EDPTX_CMU_WDOG_W1C_MASK    0x00u
+#define EDPTX_CMU_WDOG_FIXED       0x00u
+/*
+ * P38.D4.rdy (RO bit 7): CMU clock ready; whether it updates with the CMU watchdog off is not known
+ * on this die
+ */
+#define P38_D4_RDY_REG           P38_D4_REG
+#define P38_D4_RDY_MASK          0x80u
+#define P38_D4_RDY_SHIFT         7
+#define P38_D4_RDY_WIDTH         1
+#define EDPTX_CMU_WDOG_RDY_REG   P38_D4_REG
+#define EDPTX_CMU_WDOG_RDY_MASK  0x80u
+#define EDPTX_CMU_WDOG_RDY_SHIFT 7
+#define EDPTX_CMU_WDOG_RDY_WIDTH 1
+/*
+ * P38.D4.wd (RW bits 6:0): CMU watchdog timing in crystal cycles: bits 6:4 base time (001 = 200),
+ * bits 3:2 ready time (00 = 3), bits 1:0 reset pulse width (01 = 4)
+ */
+#define P38_D4_WD_REG           P38_D4_REG
+#define P38_D4_WD_MASK          0x7Fu
+#define P38_D4_WD_SHIFT         0
+#define P38_D4_WD_WIDTH         7
+#define P38_D4_WD_WR_OK         1
+#define P38_D4_WD_KEEP          0x00u
+#define P38_D4_WD_FIXED         0x00u
+#define EDPTX_CMU_WDOG_WD_REG   P38_D4_REG
+#define EDPTX_CMU_WDOG_WD_MASK  0x7Fu
+#define EDPTX_CMU_WDOG_WD_SHIFT 0
+#define EDPTX_CMU_WDOG_WD_WIDTH 7
+#define EDPTX_CMU_WDOG_WD_WR_OK 1
+#define EDPTX_CMU_WDOG_WD_KEEP  0x00u
+#define EDPTX_CMU_WDOG_WD_FIXED 0x00u
+
+/* ---- P38_D5 (P38.D5) EDPTX_CMU_CTRL: page 38 0x38D5 */
+#define P38_D5_REG                 0x38D5u
+#define P38_D5_NOKEEP_MASK         0x00u
+#define P38_D5_NOWR_MASK           0x00u
+#define P38_D5_W1C_MASK            0x00u
+#define P38_D5_FIXED               0x00u
+#define EDPTX_CMU_CTRL_REG         0x38D5u
+#define EDPTX_CMU_CTRL_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_CTRL_NOWR_MASK   0x00u
+#define EDPTX_CMU_CTRL_W1C_MASK    0x00u
+#define EDPTX_CMU_CTRL_FIXED       0x00u
+/* P38.D5.wdog (RW bit 7): CMU watchdog */
+#define P38_D5_WDOG_REG           P38_D5_REG
+#define P38_D5_WDOG_MASK          0x80u
+#define P38_D5_WDOG_SHIFT         7
+#define P38_D5_WDOG_WIDTH         1
+#define P38_D5_WDOG_WR_OK         1
+#define P38_D5_WDOG_KEEP          0x7Fu
+#define P38_D5_WDOG_FIXED         0x00u
+#define P38_D5_WDOG_OFF           0x00u
+#define P38_D5_WDOG_ON            0x80u
+#define EDPTX_CMU_CTRL_WDOG_REG   P38_D5_REG
+#define EDPTX_CMU_CTRL_WDOG_MASK  0x80u
+#define EDPTX_CMU_CTRL_WDOG_SHIFT 7
+#define EDPTX_CMU_CTRL_WDOG_WIDTH 1
+#define EDPTX_CMU_CTRL_WDOG_WR_OK 1
+#define EDPTX_CMU_CTRL_WDOG_KEEP  0x7Fu
+#define EDPTX_CMU_CTRL_WDOG_FIXED 0x00u
+#define EDPTX_CMU_CTRL_WDOG_OFF   0x00u
+#define EDPTX_CMU_CTRL_WDOG_ON    0x80u
+/* P38.D5.spread (RW bit 6): spread mode: centre (1) or down (0) spread */
+#define P38_D5_SPREAD_REG            P38_D5_REG
+#define P38_D5_SPREAD_MASK           0x40u
+#define P38_D5_SPREAD_SHIFT          6
+#define P38_D5_SPREAD_WIDTH          1
+#define P38_D5_SPREAD_WR_OK          1
+#define P38_D5_SPREAD_KEEP           0xBFu
+#define P38_D5_SPREAD_FIXED          0x00u
+#define P38_D5_SPREAD_DOWN           0x00u
+#define P38_D5_SPREAD_CENTER         0x40u
+#define EDPTX_CMU_CTRL_SPREAD_REG    P38_D5_REG
+#define EDPTX_CMU_CTRL_SPREAD_MASK   0x40u
+#define EDPTX_CMU_CTRL_SPREAD_SHIFT  6
+#define EDPTX_CMU_CTRL_SPREAD_WIDTH  1
+#define EDPTX_CMU_CTRL_SPREAD_WR_OK  1
+#define EDPTX_CMU_CTRL_SPREAD_KEEP   0xBFu
+#define EDPTX_CMU_CTRL_SPREAD_FIXED  0x00u
+#define EDPTX_CMU_CTRL_SPREAD_DOWN   0x00u
+#define EDPTX_CMU_CTRL_SPREAD_CENTER 0x40u
+/* P38.D5.ssc_en (RW bit 5): spread-spectrum clocking on */
+#define P38_D5_SSC_EN_REG           P38_D5_REG
+#define P38_D5_SSC_EN_MASK          0x20u
+#define P38_D5_SSC_EN_SHIFT         5
+#define P38_D5_SSC_EN_WIDTH         1
+#define P38_D5_SSC_EN_WR_OK         1
+#define P38_D5_SSC_EN_KEEP          0xDFu
+#define P38_D5_SSC_EN_FIXED         0x00u
+#define P38_D5_SSC_EN_OFF           0x00u
+#define P38_D5_SSC_EN_ON            0x20u
+#define EDPTX_CMU_CTRL_SSC_EN_REG   P38_D5_REG
+#define EDPTX_CMU_CTRL_SSC_EN_MASK  0x20u
+#define EDPTX_CMU_CTRL_SSC_EN_SHIFT 5
+#define EDPTX_CMU_CTRL_SSC_EN_WIDTH 1
+#define EDPTX_CMU_CTRL_SSC_EN_WR_OK 1
+#define EDPTX_CMU_CTRL_SSC_EN_KEEP  0xDFu
+#define EDPTX_CMU_CTRL_SSC_EN_FIXED 0x00u
+#define EDPTX_CMU_CTRL_SSC_EN_OFF   0x00u
+#define EDPTX_CMU_CTRL_SSC_EN_ON    0x20u
+/* P38.D5.sdm_order (RW bit 4): sigma-delta modulator order */
+#define P38_D5_SDM_ORDER_REG           P38_D5_REG
+#define P38_D5_SDM_ORDER_MASK          0x10u
+#define P38_D5_SDM_ORDER_SHIFT         4
+#define P38_D5_SDM_ORDER_WIDTH         1
+#define P38_D5_SDM_ORDER_WR_OK         1
+#define P38_D5_SDM_ORDER_KEEP          0xEFu
+#define P38_D5_SDM_ORDER_FIXED         0x00u
+#define EDPTX_CMU_CTRL_SDM_ORDER_REG   P38_D5_REG
+#define EDPTX_CMU_CTRL_SDM_ORDER_MASK  0x10u
+#define EDPTX_CMU_CTRL_SDM_ORDER_SHIFT 4
+#define EDPTX_CMU_CTRL_SDM_ORDER_WIDTH 1
+#define EDPTX_CMU_CTRL_SDM_ORDER_WR_OK 1
+#define EDPTX_CMU_CTRL_SDM_ORDER_KEEP  0xEFu
+#define EDPTX_CMU_CTRL_SDM_ORDER_FIXED 0x00u
+/* P38.D5.ssc_wave (RW bit 3): SSC wave form */
+#define P38_D5_SSC_WAVE_REG           P38_D5_REG
+#define P38_D5_SSC_WAVE_MASK          0x08u
+#define P38_D5_SSC_WAVE_SHIFT         3
+#define P38_D5_SSC_WAVE_WIDTH         1
+#define P38_D5_SSC_WAVE_WR_OK         1
+#define P38_D5_SSC_WAVE_KEEP          0xF7u
+#define P38_D5_SSC_WAVE_FIXED         0x00u
+#define EDPTX_CMU_CTRL_SSC_WAVE_REG   P38_D5_REG
+#define EDPTX_CMU_CTRL_SSC_WAVE_MASK  0x08u
+#define EDPTX_CMU_CTRL_SSC_WAVE_SHIFT 3
+#define EDPTX_CMU_CTRL_SSC_WAVE_WIDTH 1
+#define EDPTX_CMU_CTRL_SSC_WAVE_WR_OK 1
+#define EDPTX_CMU_CTRL_SSC_WAVE_KEEP  0xF7u
+#define EDPTX_CMU_CTRL_SSC_WAVE_FIXED 0x00u
+
+/* ---- P38_D6 (P38.D6): page 38 0x38D6 */
+#define P38_D6_REG         0x38D6u
+#define P38_D6_NOKEEP_MASK 0x00u
+#define P38_D6_NOWR_MASK   0x00u
+#define P38_D6_W1C_MASK    0x00u
+#define P38_D6_FIXED       0x00u
+/* P38.D6.man (RW bit 5): N.F set by firmware (debug) */
+#define P38_D6_MAN_REG   P38_D6_REG
+#define P38_D6_MAN_MASK  0x20u
+#define P38_D6_MAN_SHIFT 5
+#define P38_D6_MAN_WIDTH 1
+#define P38_D6_MAN_WR_OK 1
+#define P38_D6_MAN_KEEP  0xDFu
+#define P38_D6_MAN_FIXED 0x00u
+
+/* ---- P38_DD (P38.DD) EDPTX_CMU_N: page 38 0x38DD */
+#define P38_DD_REG              0x38DDu
+#define P38_DD_NOKEEP_MASK      0x00u
+#define P38_DD_NOWR_MASK        0x00u
+#define P38_DD_W1C_MASK         0x00u
+#define P38_DD_FIXED            0x00u
+#define EDPTX_CMU_N_REG         0x38DDu
+#define EDPTX_CMU_N_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_N_NOWR_MASK   0x00u
+#define EDPTX_CMU_N_W1C_MASK    0x00u
+#define EDPTX_CMU_N_FIXED       0x00u
+/* P38.DD.n (RW bits 7:0): 0x80 | N[8:4] (bit 7 reads 0) */
+#define P38_DD_N_REG        P38_DD_REG
+#define P38_DD_N_MASK       0xFFu
+#define P38_DD_N_SHIFT      0
+#define P38_DD_N_WIDTH      8
+#define P38_DD_N_WR_OK      1
+#define P38_DD_N_KEEP       0x00u
+#define P38_DD_N_FIXED      0x00u
+#define EDPTX_CMU_N_N_REG   P38_DD_REG
+#define EDPTX_CMU_N_N_MASK  0xFFu
+#define EDPTX_CMU_N_N_SHIFT 0
+#define EDPTX_CMU_N_N_WIDTH 8
+#define EDPTX_CMU_N_N_WR_OK 1
+#define EDPTX_CMU_N_N_KEEP  0x00u
+#define EDPTX_CMU_N_N_FIXED 0x00u
+
+/* ---- P38_DE (P38.DE) EDPTX_CMU_NF: page 38 0x38DE */
+#define P38_DE_REG               0x38DEu
+#define P38_DE_NOKEEP_MASK       0x00u
+#define P38_DE_NOWR_MASK         0x00u
+#define P38_DE_W1C_MASK          0x00u
+#define P38_DE_FIXED             0x00u
+#define EDPTX_CMU_NF_REG         0x38DEu
+#define EDPTX_CMU_NF_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_NF_NOWR_MASK   0x00u
+#define EDPTX_CMU_NF_W1C_MASK    0x00u
+#define EDPTX_CMU_NF_FIXED       0x00u
+/* P38.DE.nf (RW bits 7:0): N[3:0] << 4 | F[11:8] */
+#define P38_DE_NF_REG         P38_DE_REG
+#define P38_DE_NF_MASK        0xFFu
+#define P38_DE_NF_SHIFT       0
+#define P38_DE_NF_WIDTH       8
+#define P38_DE_NF_WR_OK       1
+#define P38_DE_NF_KEEP        0x00u
+#define P38_DE_NF_FIXED       0x00u
+#define EDPTX_CMU_NF_NF_REG   P38_DE_REG
+#define EDPTX_CMU_NF_NF_MASK  0xFFu
+#define EDPTX_CMU_NF_NF_SHIFT 0
+#define EDPTX_CMU_NF_NF_WIDTH 8
+#define EDPTX_CMU_NF_NF_WR_OK 1
+#define EDPTX_CMU_NF_NF_KEEP  0x00u
+#define EDPTX_CMU_NF_NF_FIXED 0x00u
+
+/* ---- P38_DF (P38.DF) EDPTX_CMU_F: page 38 0x38DF */
+#define P38_DF_REG              0x38DFu
+#define P38_DF_NOKEEP_MASK      0x00u
+#define P38_DF_NOWR_MASK        0x00u
+#define P38_DF_W1C_MASK         0x00u
+#define P38_DF_FIXED            0x00u
+#define EDPTX_CMU_F_REG         0x38DFu
+#define EDPTX_CMU_F_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_F_NOWR_MASK   0x00u
+#define EDPTX_CMU_F_W1C_MASK    0x00u
+#define EDPTX_CMU_F_FIXED       0x00u
+/* P38.DF.f (RW bits 7:0): F[7:0] */
+#define P38_DF_F_REG        P38_DF_REG
+#define P38_DF_F_MASK       0xFFu
+#define P38_DF_F_SHIFT      0
+#define P38_DF_F_WIDTH      8
+#define P38_DF_F_WR_OK      1
+#define P38_DF_F_KEEP       0x00u
+#define P38_DF_F_FIXED      0x00u
+#define EDPTX_CMU_F_F_REG   P38_DF_REG
+#define EDPTX_CMU_F_F_MASK  0xFFu
+#define EDPTX_CMU_F_F_SHIFT 0
+#define EDPTX_CMU_F_F_WIDTH 8
+#define EDPTX_CMU_F_F_WR_OK 1
+#define EDPTX_CMU_F_F_KEEP  0x00u
+#define EDPTX_CMU_F_F_FIXED 0x00u
+
+/* ---- P38_E1 (P38.E1): page 38 0x38E1 */
+#define P38_E1_REG         0x38E1u
+#define P38_E1_NOKEEP_MASK 0xF0u
+#define P38_E1_NOWR_MASK   0xF0u
+#define P38_E1_W1C_MASK    0x00u
+#define P38_E1_FIXED       0x00u
+/* P38.E1.tbase_hi (RW bits 3:0): transmitter SSC period bits 11:8 */
+#define P38_E1_TBASE_HI_REG   P38_E1_REG
+#define P38_E1_TBASE_HI_MASK  0x0Fu
+#define P38_E1_TBASE_HI_SHIFT 0
+#define P38_E1_TBASE_HI_WIDTH 4
+#define P38_E1_TBASE_HI_WR_OK 1
+#define P38_E1_TBASE_HI_KEEP  0x00u
+#define P38_E1_TBASE_HI_FIXED 0x00u
+/* P38.E1.rsv7_4 (RSV bits 7:4): reserved */
+#define P38_E1_RSV7_4_REG   P38_E1_REG
+#define P38_E1_RSV7_4_MASK  0xF0u
+#define P38_E1_RSV7_4_SHIFT 4
+#define P38_E1_RSV7_4_WIDTH 4
+
+/* ---- P38_E2 (P38.E2): page 38 0x38E2 */
+#define P38_E2_REG         0x38E2u
+#define P38_E2_NOKEEP_MASK 0x00u
+#define P38_E2_NOWR_MASK   0x00u
+#define P38_E2_W1C_MASK    0x00u
+#define P38_E2_FIXED       0x00u
+/* P38.E2.tbase_lo (RW bits 7:0): transmitter SSC period bits 7:0 */
+#define P38_E2_TBASE_LO_REG   P38_E2_REG
+#define P38_E2_TBASE_LO_MASK  0xFFu
+#define P38_E2_TBASE_LO_SHIFT 0
+#define P38_E2_TBASE_LO_WIDTH 8
+#define P38_E2_TBASE_LO_WR_OK 1
+#define P38_E2_TBASE_LO_KEEP  0x00u
+#define P38_E2_TBASE_LO_FIXED 0x00u
+
+/* ---- P38_E3 (P38.E3): page 38 0x38E3 */
+#define P38_E3_REG         0x38E3u
+#define P38_E3_NOKEEP_MASK 0x00u
+#define P38_E3_NOWR_MASK   0x00u
+#define P38_E3_W1C_MASK    0x00u
+#define P38_E3_FIXED       0x00u
+/* P38.E3.step_hi (RW bits 7:0): transmitter SSC step per period tick, bits 15:8 */
+#define P38_E3_STEP_HI_REG   P38_E3_REG
+#define P38_E3_STEP_HI_MASK  0xFFu
+#define P38_E3_STEP_HI_SHIFT 0
+#define P38_E3_STEP_HI_WIDTH 8
+#define P38_E3_STEP_HI_WR_OK 1
+#define P38_E3_STEP_HI_KEEP  0x00u
+#define P38_E3_STEP_HI_FIXED 0x00u
+
+/* ---- P38_E4 (P38.E4): page 38 0x38E4 */
+#define P38_E4_REG         0x38E4u
+#define P38_E4_NOKEEP_MASK 0x00u
+#define P38_E4_NOWR_MASK   0x00u
+#define P38_E4_W1C_MASK    0x00u
+#define P38_E4_FIXED       0x00u
+/* P38.E4.step_lo (RW bits 7:0): transmitter SSC step, bits 7:0 */
+#define P38_E4_STEP_LO_REG   P38_E4_REG
+#define P38_E4_STEP_LO_MASK  0xFFu
+#define P38_E4_STEP_LO_SHIFT 0
+#define P38_E4_STEP_LO_WIDTH 8
+#define P38_E4_STEP_LO_WR_OK 1
+#define P38_E4_STEP_LO_KEEP  0x00u
+#define P38_E4_STEP_LO_FIXED 0x00u
+
+/* ---- P39_00 (P39.00) EDPTX_OUT_TYPE: page 39 0x3900 */
+#define P39_00_REG                 0x3900u
+#define P39_00_NOKEEP_MASK         0x00u
+#define P39_00_NOWR_MASK           0x00u
+#define P39_00_W1C_MASK            0x00u
+#define P39_00_FIXED               0x00u
+#define EDPTX_OUT_TYPE_REG         0x3900u
+#define EDPTX_OUT_TYPE_NOKEEP_MASK 0x00u
+#define EDPTX_OUT_TYPE_NOWR_MASK   0x00u
+#define EDPTX_OUT_TYPE_W1C_MASK    0x00u
+#define EDPTX_OUT_TYPE_FIXED       0x00u
+/*
+ * P39.00.type (RW bits 2:0): output type: 001 LVDS, 010 Hi-Z, 100 eDP; also the VCCK_OFF ready
+ * probe
+ */
+#define P39_00_TYPE_REG           P39_00_REG
+#define P39_00_TYPE_MASK          0x07u
+#define P39_00_TYPE_SHIFT         0
+#define P39_00_TYPE_WIDTH         3
+#define P39_00_TYPE_WR_OK         1
+#define P39_00_TYPE_KEEP          0xF8u
+#define P39_00_TYPE_FIXED         0x00u
+#define P39_00_TYPE_LVDS          0x01u
+#define P39_00_TYPE_HIZ           0x02u
+#define P39_00_TYPE_EDP           0x04u
+#define EDPTX_OUT_TYPE_TYPE_REG   P39_00_REG
+#define EDPTX_OUT_TYPE_TYPE_MASK  0x07u
+#define EDPTX_OUT_TYPE_TYPE_SHIFT 0
+#define EDPTX_OUT_TYPE_TYPE_WIDTH 3
+#define EDPTX_OUT_TYPE_TYPE_WR_OK 1
+#define EDPTX_OUT_TYPE_TYPE_KEEP  0xF8u
+#define EDPTX_OUT_TYPE_TYPE_FIXED 0x00u
+#define EDPTX_OUT_TYPE_TYPE_LVDS  0x01u
+#define EDPTX_OUT_TYPE_TYPE_HIZ   0x02u
+#define EDPTX_OUT_TYPE_TYPE_EDP   0x04u
+
+/* ---- P55_00 (P55.00) EDPTX_PAD_PWR: page 55 0x5500 */
+#define P55_00_REG                0x5500u
+#define P55_00_NOKEEP_MASK        0x00u
+#define P55_00_NOWR_MASK          0x00u
+#define P55_00_W1C_MASK           0x00u
+#define P55_00_FIXED              0x00u
+#define EDPTX_PAD_PWR_REG         0x5500u
+#define EDPTX_PAD_PWR_NOKEEP_MASK 0x00u
+#define EDPTX_PAD_PWR_NOWR_MASK   0x00u
+#define EDPTX_PAD_PWR_W1C_MASK    0x00u
+#define EDPTX_PAD_PWR_FIXED       0x00u
+/* P55.00.bias_en (RW bit 7): bias generator on */
+#define P55_00_BIAS_EN_REG          P55_00_REG
+#define P55_00_BIAS_EN_MASK         0x80u
+#define P55_00_BIAS_EN_SHIFT        7
+#define P55_00_BIAS_EN_WIDTH        1
+#define P55_00_BIAS_EN_WR_OK        1
+#define P55_00_BIAS_EN_KEEP         0x7Fu
+#define P55_00_BIAS_EN_FIXED        0x00u
+#define P55_00_BIAS_EN_OFF          0x00u
+#define P55_00_BIAS_EN_ON           0x80u
+#define EDPTX_PAD_PWR_BIAS_EN_REG   P55_00_REG
+#define EDPTX_PAD_PWR_BIAS_EN_MASK  0x80u
+#define EDPTX_PAD_PWR_BIAS_EN_SHIFT 7
+#define EDPTX_PAD_PWR_BIAS_EN_WIDTH 1
+#define EDPTX_PAD_PWR_BIAS_EN_WR_OK 1
+#define EDPTX_PAD_PWR_BIAS_EN_KEEP  0x7Fu
+#define EDPTX_PAD_PWR_BIAS_EN_FIXED 0x00u
+#define EDPTX_PAD_PWR_BIAS_EN_OFF   0x00u
+#define EDPTX_PAD_PWR_BIAS_EN_ON    0x80u
+/* P55.00.porta_pwr (RW bit 6): port A power */
+#define P55_00_PORTA_PWR_REG          P55_00_REG
+#define P55_00_PORTA_PWR_MASK         0x40u
+#define P55_00_PORTA_PWR_SHIFT        6
+#define P55_00_PORTA_PWR_WIDTH        1
+#define P55_00_PORTA_PWR_WR_OK        1
+#define P55_00_PORTA_PWR_KEEP         0xBFu
+#define P55_00_PORTA_PWR_FIXED        0x00u
+#define P55_00_PORTA_PWR_OFF          0x00u
+#define P55_00_PORTA_PWR_ON           0x40u
+#define EDPTX_PAD_PWR_PORTA_PWR_REG   P55_00_REG
+#define EDPTX_PAD_PWR_PORTA_PWR_MASK  0x40u
+#define EDPTX_PAD_PWR_PORTA_PWR_SHIFT 6
+#define EDPTX_PAD_PWR_PORTA_PWR_WIDTH 1
+#define EDPTX_PAD_PWR_PORTA_PWR_WR_OK 1
+#define EDPTX_PAD_PWR_PORTA_PWR_KEEP  0xBFu
+#define EDPTX_PAD_PWR_PORTA_PWR_FIXED 0x00u
+#define EDPTX_PAD_PWR_PORTA_PWR_OFF   0x00u
+#define EDPTX_PAD_PWR_PORTA_PWR_ON    0x40u
+/* P55.00.portb_pwr (RW bit 5): port B power */
+#define P55_00_PORTB_PWR_REG          P55_00_REG
+#define P55_00_PORTB_PWR_MASK         0x20u
+#define P55_00_PORTB_PWR_SHIFT        5
+#define P55_00_PORTB_PWR_WIDTH        1
+#define P55_00_PORTB_PWR_WR_OK        1
+#define P55_00_PORTB_PWR_KEEP         0xDFu
+#define P55_00_PORTB_PWR_FIXED        0x00u
+#define P55_00_PORTB_PWR_OFF          0x00u
+#define P55_00_PORTB_PWR_ON           0x20u
+#define EDPTX_PAD_PWR_PORTB_PWR_REG   P55_00_REG
+#define EDPTX_PAD_PWR_PORTB_PWR_MASK  0x20u
+#define EDPTX_PAD_PWR_PORTB_PWR_SHIFT 5
+#define EDPTX_PAD_PWR_PORTB_PWR_WIDTH 1
+#define EDPTX_PAD_PWR_PORTB_PWR_WR_OK 1
+#define EDPTX_PAD_PWR_PORTB_PWR_KEEP  0xDFu
+#define EDPTX_PAD_PWR_PORTB_PWR_FIXED 0x00u
+#define EDPTX_PAD_PWR_PORTB_PWR_OFF   0x00u
+#define EDPTX_PAD_PWR_PORTB_PWR_ON    0x20u
+/* P55.00.cmu_pwr (RW bit 3): CMU power */
+#define P55_00_CMU_PWR_REG          P55_00_REG
+#define P55_00_CMU_PWR_MASK         0x08u
+#define P55_00_CMU_PWR_SHIFT        3
+#define P55_00_CMU_PWR_WIDTH        1
+#define P55_00_CMU_PWR_WR_OK        1
+#define P55_00_CMU_PWR_KEEP         0xF7u
+#define P55_00_CMU_PWR_FIXED        0x00u
+#define P55_00_CMU_PWR_OFF          0x00u
+#define P55_00_CMU_PWR_ON           0x08u
+#define EDPTX_PAD_PWR_CMU_PWR_REG   P55_00_REG
+#define EDPTX_PAD_PWR_CMU_PWR_MASK  0x08u
+#define EDPTX_PAD_PWR_CMU_PWR_SHIFT 3
+#define EDPTX_PAD_PWR_CMU_PWR_WIDTH 1
+#define EDPTX_PAD_PWR_CMU_PWR_WR_OK 1
+#define EDPTX_PAD_PWR_CMU_PWR_KEEP  0xF7u
+#define EDPTX_PAD_PWR_CMU_PWR_FIXED 0x00u
+#define EDPTX_PAD_PWR_CMU_PWR_OFF   0x00u
+#define EDPTX_PAD_PWR_CMU_PWR_ON    0x08u
+
+/* ---- P55_01 (P55.01): page 55 0x5501 */
+#define P55_01_REG         0x5501u
+#define P55_01_NOKEEP_MASK 0x00u
+#define P55_01_NOWR_MASK   0x00u
+#define P55_01_W1C_MASK    0x00u
+#define P55_01_FIXED       0x00u
+/* P55.01.vcm (RW bits 4:0): transmitter common-mode voltage select */
+#define P55_01_VCM_REG   P55_01_REG
+#define P55_01_VCM_MASK  0x1Fu
+#define P55_01_VCM_SHIFT 0
+#define P55_01_VCM_WIDTH 5
+#define P55_01_VCM_WR_OK 1
+#define P55_01_VCM_KEEP  0xE0u
+#define P55_01_VCM_FIXED 0x00u
+
+/* ---- P55_03 (P55.03): page 55 0x5503 */
+#define P55_03_REG         0x5503u
+#define P55_03_NOKEEP_MASK 0x00u
+#define P55_03_NOWR_MASK   0x00u
+#define P55_03_W1C_MASK    0x00u
+#define P55_03_FIXED       0x00u
+/* P55.03.kvco (RW bits 2:1): bit 2 large Kvco, bit 1 VCO (1) / CCO (0) */
+#define P55_03_KVCO_REG   P55_03_REG
+#define P55_03_KVCO_MASK  0x06u
+#define P55_03_KVCO_SHIFT 1
+#define P55_03_KVCO_WIDTH 2
+#define P55_03_KVCO_WR_OK 1
+#define P55_03_KVCO_KEEP  0xF9u
+#define P55_03_KVCO_FIXED 0x00u
+
+/* ---- P55_0D (P55.0D): page 55 0x550D */
+#define P55_0D_REG         0x550Du
+#define P55_0D_NOKEEP_MASK 0x00u
+#define P55_0D_NOWR_MASK   0x00u
+#define P55_0D_W1C_MASK    0x00u
+#define P55_0D_FIXED       0x00u
+/* P55.0D.lpf_r (RW bits 7:5): loop filter resistor */
+#define P55_0D_LPF_R_REG   P55_0D_REG
+#define P55_0D_LPF_R_MASK  0xE0u
+#define P55_0D_LPF_R_SHIFT 5
+#define P55_0D_LPF_R_WIDTH 3
+#define P55_0D_LPF_R_WR_OK 1
+#define P55_0D_LPF_R_KEEP  0x1Fu
+#define P55_0D_LPF_R_FIXED 0x00u
+/* P55.0D.lpf_c (RW bit 4): loop filter capacitor */
+#define P55_0D_LPF_C_REG   P55_0D_REG
+#define P55_0D_LPF_C_MASK  0x10u
+#define P55_0D_LPF_C_SHIFT 4
+#define P55_0D_LPF_C_WIDTH 1
+#define P55_0D_LPF_C_WR_OK 1
+#define P55_0D_LPF_C_KEEP  0xEFu
+#define P55_0D_LPF_C_FIXED 0x00u
+/* P55.0D.cp (RW bits 3:0): charge pump current */
+#define P55_0D_CP_REG   P55_0D_REG
+#define P55_0D_CP_MASK  0x0Fu
+#define P55_0D_CP_SHIFT 0
+#define P55_0D_CP_WIDTH 4
+#define P55_0D_CP_WR_OK 1
+#define P55_0D_CP_KEEP  0xF0u
+#define P55_0D_CP_FIXED 0x00u
+
+/* ---- P55_0E (P55.0E): page 55 0x550E */
+#define P55_0E_REG         0x550Eu
+#define P55_0E_NOKEEP_MASK 0x00u
+#define P55_0E_NOWR_MASK   0x00u
+#define P55_0E_W1C_MASK    0x00u
+#define P55_0E_FIXED       0x00u
+/* P55.0E.ldo (RW bits 7:2): LDO voltages of charge pump/VCO and PFD */
+#define P55_0E_LDO_REG   P55_0E_REG
+#define P55_0E_LDO_MASK  0xFCu
+#define P55_0E_LDO_SHIFT 2
+#define P55_0E_LDO_WIDTH 6
+#define P55_0E_LDO_WR_OK 1
+#define P55_0E_LDO_KEEP  0x03u
+#define P55_0E_LDO_FIXED 0x00u
+
+/* ---- P55_0F (P55.0F): page 55 0x550F */
+#define P55_0F_REG         0x550Fu
+#define P55_0F_NOKEEP_MASK 0x00u
+#define P55_0F_NOWR_MASK   0x00u
+#define P55_0F_W1C_MASK    0x00u
+#define P55_0F_FIXED       0x00u
+/* P55.0F.r2 (RW bit 0): loop filter R2 bypass (2nd order) */
+#define P55_0F_R2_REG   P55_0F_REG
+#define P55_0F_R2_MASK  0x01u
+#define P55_0F_R2_SHIFT 0
+#define P55_0F_R2_WIDTH 1
+#define P55_0F_R2_WR_OK 1
+#define P55_0F_R2_KEEP  0xFEu
+#define P55_0F_R2_FIXED 0x00u
+
+/* ---- P55_26 (P55.26) EDPTX_PAD_PDA: page 55 0x5526 */
+#define P55_26_REG                0x5526u
+#define P55_26_NOKEEP_MASK        0x00u
+#define P55_26_NOWR_MASK          0x00u
+#define P55_26_W1C_MASK           0x00u
+#define P55_26_FIXED              0x00u
+#define EDPTX_PAD_PDA_REG         0x5526u
+#define EDPTX_PAD_PDA_NOKEEP_MASK 0x00u
+#define EDPTX_PAD_PDA_NOWR_MASK   0x00u
+#define EDPTX_PAD_PDA_W1C_MASK    0x00u
+#define EDPTX_PAD_PDA_FIXED       0x00u
+/* P55.26.pd_weak (RW bit 7): port A weak pull-down */
+#define P55_26_PD_WEAK_REG          P55_26_REG
+#define P55_26_PD_WEAK_MASK         0x80u
+#define P55_26_PD_WEAK_SHIFT        7
+#define P55_26_PD_WEAK_WIDTH        1
+#define P55_26_PD_WEAK_WR_OK        1
+#define P55_26_PD_WEAK_KEEP         0x7Fu
+#define P55_26_PD_WEAK_FIXED        0x00u
+#define P55_26_PD_WEAK_OFF          0x00u
+#define P55_26_PD_WEAK_ON           0x80u
+#define EDPTX_PAD_PDA_PD_WEAK_REG   P55_26_REG
+#define EDPTX_PAD_PDA_PD_WEAK_MASK  0x80u
+#define EDPTX_PAD_PDA_PD_WEAK_SHIFT 7
+#define EDPTX_PAD_PDA_PD_WEAK_WIDTH 1
+#define EDPTX_PAD_PDA_PD_WEAK_WR_OK 1
+#define EDPTX_PAD_PDA_PD_WEAK_KEEP  0x7Fu
+#define EDPTX_PAD_PDA_PD_WEAK_FIXED 0x00u
+#define EDPTX_PAD_PDA_PD_WEAK_OFF   0x00u
+#define EDPTX_PAD_PDA_PD_WEAK_ON    0x80u
+/* P55.26.pd_strong (RW bit 6): port A strong pull-down */
+#define P55_26_PD_STRONG_REG          P55_26_REG
+#define P55_26_PD_STRONG_MASK         0x40u
+#define P55_26_PD_STRONG_SHIFT        6
+#define P55_26_PD_STRONG_WIDTH        1
+#define P55_26_PD_STRONG_WR_OK        1
+#define P55_26_PD_STRONG_KEEP         0xBFu
+#define P55_26_PD_STRONG_FIXED        0x00u
+#define P55_26_PD_STRONG_OFF          0x00u
+#define P55_26_PD_STRONG_ON           0x40u
+#define EDPTX_PAD_PDA_PD_STRONG_REG   P55_26_REG
+#define EDPTX_PAD_PDA_PD_STRONG_MASK  0x40u
+#define EDPTX_PAD_PDA_PD_STRONG_SHIFT 6
+#define EDPTX_PAD_PDA_PD_STRONG_WIDTH 1
+#define EDPTX_PAD_PDA_PD_STRONG_WR_OK 1
+#define EDPTX_PAD_PDA_PD_STRONG_KEEP  0xBFu
+#define EDPTX_PAD_PDA_PD_STRONG_FIXED 0x00u
+#define EDPTX_PAD_PDA_PD_STRONG_OFF   0x00u
+#define EDPTX_PAD_PDA_PD_STRONG_ON    0x40u
+
+/* ---- P55_36 (P55.36) EDPTX_PAD_PDB: page 55 0x5536 */
+#define P55_36_REG                0x5536u
+#define P55_36_NOKEEP_MASK        0x00u
+#define P55_36_NOWR_MASK          0x00u
+#define P55_36_W1C_MASK           0x00u
+#define P55_36_FIXED              0x00u
+#define EDPTX_PAD_PDB_REG         0x5536u
+#define EDPTX_PAD_PDB_NOKEEP_MASK 0x00u
+#define EDPTX_PAD_PDB_NOWR_MASK   0x00u
+#define EDPTX_PAD_PDB_W1C_MASK    0x00u
+#define EDPTX_PAD_PDB_FIXED       0x00u
+/* P55.36.pd (RW bits 7:6): port B weak / strong pull-down */
+#define P55_36_PD_REG          P55_36_REG
+#define P55_36_PD_MASK         0xC0u
+#define P55_36_PD_SHIFT        6
+#define P55_36_PD_WIDTH        2
+#define P55_36_PD_WR_OK        1
+#define P55_36_PD_KEEP         0x3Fu
+#define P55_36_PD_FIXED        0x00u
+#define P55_36_PD_OFF          0x00u
+#define EDPTX_PAD_PDB_PD_REG   P55_36_REG
+#define EDPTX_PAD_PDB_PD_MASK  0xC0u
+#define EDPTX_PAD_PDB_PD_SHIFT 6
+#define EDPTX_PAD_PDB_PD_WIDTH 2
+#define EDPTX_PAD_PDB_PD_WR_OK 1
+#define EDPTX_PAD_PDB_PD_KEEP  0x3Fu
+#define EDPTX_PAD_PDB_PD_FIXED 0x00u
+#define EDPTX_PAD_PDB_PD_OFF   0x00u
+
+/* ---- P55_50 (P55.50) EDPTX_PRE_L2: page 55 0x5550 */
+#define P55_50_REG               0x5550u
+#define P55_50_NOKEEP_MASK       0x00u
+#define P55_50_NOWR_MASK         0x00u
+#define P55_50_W1C_MASK          0x00u
+#define P55_50_FIXED             0x00u
+#define EDPTX_PRE_L2_REG         0x5550u
+#define EDPTX_PRE_L2_NOKEEP_MASK 0x00u
+#define EDPTX_PRE_L2_NOWR_MASK   0x00u
+#define EDPTX_PRE_L2_W1C_MASK    0x00u
+#define EDPTX_PRE_L2_FIXED       0x00u
+/* P55.50.pre (RW bits 4:0): pre-emphasis of logical lane 2 */
+#define P55_50_PRE_REG         P55_50_REG
+#define P55_50_PRE_MASK        0x1Fu
+#define P55_50_PRE_SHIFT       0
+#define P55_50_PRE_WIDTH       5
+#define P55_50_PRE_WR_OK       1
+#define P55_50_PRE_KEEP        0xE0u
+#define P55_50_PRE_FIXED       0x00u
+#define EDPTX_PRE_L2_PRE_REG   P55_50_REG
+#define EDPTX_PRE_L2_PRE_MASK  0x1Fu
+#define EDPTX_PRE_L2_PRE_SHIFT 0
+#define EDPTX_PRE_L2_PRE_WIDTH 5
+#define EDPTX_PRE_L2_PRE_WR_OK 1
+#define EDPTX_PRE_L2_PRE_KEEP  0xE0u
+#define EDPTX_PRE_L2_PRE_FIXED 0x00u
+
+/* ---- P55_51 (P55.51) EDPTX_PRE_L3: page 55 0x5551 */
+#define P55_51_REG               0x5551u
+#define P55_51_NOKEEP_MASK       0x00u
+#define P55_51_NOWR_MASK         0x00u
+#define P55_51_W1C_MASK          0x00u
+#define P55_51_FIXED             0x00u
+#define EDPTX_PRE_L3_REG         0x5551u
+#define EDPTX_PRE_L3_NOKEEP_MASK 0x00u
+#define EDPTX_PRE_L3_NOWR_MASK   0x00u
+#define EDPTX_PRE_L3_W1C_MASK    0x00u
+#define EDPTX_PRE_L3_FIXED       0x00u
+/* P55.51.pre (RW bits 4:0): pre-emphasis of logical lane 3 */
+#define P55_51_PRE_REG         P55_51_REG
+#define P55_51_PRE_MASK        0x1Fu
+#define P55_51_PRE_SHIFT       0
+#define P55_51_PRE_WIDTH       5
+#define P55_51_PRE_WR_OK       1
+#define P55_51_PRE_KEEP        0xE0u
+#define P55_51_PRE_FIXED       0x00u
+#define EDPTX_PRE_L3_PRE_REG   P55_51_REG
+#define EDPTX_PRE_L3_PRE_MASK  0x1Fu
+#define EDPTX_PRE_L3_PRE_SHIFT 0
+#define EDPTX_PRE_L3_PRE_WIDTH 5
+#define EDPTX_PRE_L3_PRE_WR_OK 1
+#define EDPTX_PRE_L3_PRE_KEEP  0xE0u
+#define EDPTX_PRE_L3_PRE_FIXED 0x00u
+
+/* ---- P55_52 (P55.52) EDPTX_PRE_L0: page 55 0x5552 */
+#define P55_52_REG               0x5552u
+#define P55_52_NOKEEP_MASK       0x00u
+#define P55_52_NOWR_MASK         0x00u
+#define P55_52_W1C_MASK          0x00u
+#define P55_52_FIXED             0x00u
+#define EDPTX_PRE_L0_REG         0x5552u
+#define EDPTX_PRE_L0_NOKEEP_MASK 0x00u
+#define EDPTX_PRE_L0_NOWR_MASK   0x00u
+#define EDPTX_PRE_L0_W1C_MASK    0x00u
+#define EDPTX_PRE_L0_FIXED       0x00u
+/* P55.52.pre (RW bits 4:0): pre-emphasis of logical lane 0 */
+#define P55_52_PRE_REG         P55_52_REG
+#define P55_52_PRE_MASK        0x1Fu
+#define P55_52_PRE_SHIFT       0
+#define P55_52_PRE_WIDTH       5
+#define P55_52_PRE_WR_OK       1
+#define P55_52_PRE_KEEP        0xE0u
+#define P55_52_PRE_FIXED       0x00u
+#define EDPTX_PRE_L0_PRE_REG   P55_52_REG
+#define EDPTX_PRE_L0_PRE_MASK  0x1Fu
+#define EDPTX_PRE_L0_PRE_SHIFT 0
+#define EDPTX_PRE_L0_PRE_WIDTH 5
+#define EDPTX_PRE_L0_PRE_WR_OK 1
+#define EDPTX_PRE_L0_PRE_KEEP  0xE0u
+#define EDPTX_PRE_L0_PRE_FIXED 0x00u
+
+/* ---- P55_53 (P55.53) EDPTX_PRE_L1: page 55 0x5553 */
+#define P55_53_REG               0x5553u
+#define P55_53_NOKEEP_MASK       0x00u
+#define P55_53_NOWR_MASK         0x00u
+#define P55_53_W1C_MASK          0x00u
+#define P55_53_FIXED             0x00u
+#define EDPTX_PRE_L1_REG         0x5553u
+#define EDPTX_PRE_L1_NOKEEP_MASK 0x00u
+#define EDPTX_PRE_L1_NOWR_MASK   0x00u
+#define EDPTX_PRE_L1_W1C_MASK    0x00u
+#define EDPTX_PRE_L1_FIXED       0x00u
+/* P55.53.pre (RW bits 4:0): pre-emphasis of logical lane 1 */
+#define P55_53_PRE_REG         P55_53_REG
+#define P55_53_PRE_MASK        0x1Fu
+#define P55_53_PRE_SHIFT       0
+#define P55_53_PRE_WIDTH       5
+#define P55_53_PRE_WR_OK       1
+#define P55_53_PRE_KEEP        0xE0u
+#define P55_53_PRE_FIXED       0x00u
+#define EDPTX_PRE_L1_PRE_REG   P55_53_REG
+#define EDPTX_PRE_L1_PRE_MASK  0x1Fu
+#define EDPTX_PRE_L1_PRE_SHIFT 0
+#define EDPTX_PRE_L1_PRE_WIDTH 5
+#define EDPTX_PRE_L1_PRE_WR_OK 1
+#define EDPTX_PRE_L1_PRE_KEEP  0xE0u
+#define EDPTX_PRE_L1_PRE_FIXED 0x00u
+
+/* ---- P55_56 (P55.56) EDPTX_DBLCUR: page 55 0x5556 */
+#define P55_56_REG               0x5556u
+#define P55_56_NOKEEP_MASK       0x00u
+#define P55_56_NOWR_MASK         0x00u
+#define P55_56_W1C_MASK          0x00u
+#define P55_56_FIXED             0x00u
+#define EDPTX_DBLCUR_REG         0x5556u
+#define EDPTX_DBLCUR_NOKEEP_MASK 0x00u
+#define EDPTX_DBLCUR_NOWR_MASK   0x00u
+#define EDPTX_DBLCUR_W1C_MASK    0x00u
+#define EDPTX_DBLCUR_FIXED       0x00u
+/* P55.56.byte (RW bits 7:0): pre-driver double current, lane current 2x */
+#define P55_56_BYTE_REG          P55_56_REG
+#define P55_56_BYTE_MASK         0xFFu
+#define P55_56_BYTE_SHIFT        0
+#define P55_56_BYTE_WIDTH        8
+#define P55_56_BYTE_WR_OK        1
+#define P55_56_BYTE_KEEP         0x00u
+#define P55_56_BYTE_FIXED        0x00u
+#define P55_56_BYTE_ALL_2X       0xFFu
+#define EDPTX_DBLCUR_BYTE_REG    P55_56_REG
+#define EDPTX_DBLCUR_BYTE_MASK   0xFFu
+#define EDPTX_DBLCUR_BYTE_SHIFT  0
+#define EDPTX_DBLCUR_BYTE_WIDTH  8
+#define EDPTX_DBLCUR_BYTE_WR_OK  1
+#define EDPTX_DBLCUR_BYTE_KEEP   0x00u
+#define EDPTX_DBLCUR_BYTE_FIXED  0x00u
+#define EDPTX_DBLCUR_BYTE_ALL_2X 0xFFu
+
+/* ---- P55_57 (P55.57): page 55 0x5557 */
+#define P55_57_REG         0x5557u
+#define P55_57_NOKEEP_MASK 0x00u
+#define P55_57_NOWR_MASK   0x00u
+#define P55_57_W1C_MASK    0x00u
+#define P55_57_FIXED       0x00u
+/* P55.57.byte (RW bits 7:0): lane current selects A0, A1 */
+#define P55_57_BYTE_REG   P55_57_REG
+#define P55_57_BYTE_MASK  0xFFu
+#define P55_57_BYTE_SHIFT 0
+#define P55_57_BYTE_WIDTH 8
+#define P55_57_BYTE_WR_OK 1
+#define P55_57_BYTE_KEEP  0x00u
+#define P55_57_BYTE_FIXED 0x00u
+
+/* ---- P55_58 (P55.58): page 55 0x5558 */
+#define P55_58_REG         0x5558u
+#define P55_58_NOKEEP_MASK 0x00u
+#define P55_58_NOWR_MASK   0x00u
+#define P55_58_W1C_MASK    0x00u
+#define P55_58_FIXED       0x00u
+/* P55.58.byte (RW bits 7:0): lane current selects B3, B4 */
+#define P55_58_BYTE_REG   P55_58_REG
+#define P55_58_BYTE_MASK  0xFFu
+#define P55_58_BYTE_SHIFT 0
+#define P55_58_BYTE_WIDTH 8
+#define P55_58_BYTE_WR_OK 1
+#define P55_58_BYTE_KEEP  0x00u
+#define P55_58_BYTE_FIXED 0x00u
+
+/* ---- P55_5D (P55.5D): page 55 0x555D */
+#define P55_5D_REG         0x555Du
+#define P55_5D_NOKEEP_MASK 0x00u
+#define P55_5D_NOWR_MASK   0x00u
+#define P55_5D_W1C_MASK    0x00u
+#define P55_5D_FIXED       0x00u
+/* P55.5D.duty (RW bits 7:3): clock duty selects */
+#define P55_5D_DUTY_REG   P55_5D_REG
+#define P55_5D_DUTY_MASK  0xF8u
+#define P55_5D_DUTY_SHIFT 3
+#define P55_5D_DUTY_WIDTH 5
+#define P55_5D_DUTY_WR_OK 1
+#define P55_5D_DUTY_KEEP  0x07u
+#define P55_5D_DUTY_FIXED 0x00u
+/* P55.5D.out_range (RW bits 1:0): output range (0: 1.5-3 GHz) */
+#define P55_5D_OUT_RANGE_REG          P55_5D_REG
+#define P55_5D_OUT_RANGE_MASK         0x03u
+#define P55_5D_OUT_RANGE_SHIFT        0
+#define P55_5D_OUT_RANGE_WIDTH        2
+#define P55_5D_OUT_RANGE_WR_OK        1
+#define P55_5D_OUT_RANGE_KEEP         0xFCu
+#define P55_5D_OUT_RANGE_FIXED        0x00u
+#define P55_5D_OUT_RANGE_RANGE_1G5_3G 0x00u
+
+/* ---- P55_61 (P55.61): page 55 0x5561 */
+#define P55_61_REG         0x5561u
+#define P55_61_NOKEEP_MASK 0x00u
+#define P55_61_NOWR_MASK   0x00u
+#define P55_61_W1C_MASK    0x00u
+#define P55_61_FIXED       0x00u
+/* P55.61.z0 (RW bits 3:0): lane termination select bits */
+#define P55_61_Z0_REG   P55_61_REG
+#define P55_61_Z0_MASK  0x0Fu
+#define P55_61_Z0_SHIFT 0
+#define P55_61_Z0_WIDTH 4
+#define P55_61_Z0_WR_OK 1
+#define P55_61_Z0_KEEP  0xF0u
+#define P55_61_Z0_FIXED 0x00u
+
+/* ---- P55_62 (P55.62) EDPTX_Z0A: page 55 0x5562 */
+#define P55_62_REG            0x5562u
+#define P55_62_NOKEEP_MASK    0x00u
+#define P55_62_NOWR_MASK      0x00u
+#define P55_62_W1C_MASK       0x00u
+#define P55_62_FIXED          0x00u
+#define EDPTX_Z0A_REG         0x5562u
+#define EDPTX_Z0A_NOKEEP_MASK 0x00u
+#define EDPTX_Z0A_NOWR_MASK   0x00u
+#define EDPTX_Z0A_W1C_MASK    0x00u
+#define EDPTX_Z0A_FIXED       0x00u
+/* P55.62.z0 (RW bits 7:0): lane termination A0/A1 */
+#define P55_62_Z0_REG             P55_62_REG
+#define P55_62_Z0_MASK            0xFFu
+#define P55_62_Z0_SHIFT           0
+#define P55_62_Z0_WIDTH           8
+#define P55_62_Z0_WR_OK           1
+#define P55_62_Z0_KEEP            0x00u
+#define P55_62_Z0_FIXED           0x00u
+#define P55_62_Z0_TERM_NOMINAL    0x88u
+#define EDPTX_Z0A_Z0_REG          P55_62_REG
+#define EDPTX_Z0A_Z0_MASK         0xFFu
+#define EDPTX_Z0A_Z0_SHIFT        0
+#define EDPTX_Z0A_Z0_WIDTH        8
+#define EDPTX_Z0A_Z0_WR_OK        1
+#define EDPTX_Z0A_Z0_KEEP         0x00u
+#define EDPTX_Z0A_Z0_FIXED        0x00u
+#define EDPTX_Z0A_Z0_TERM_NOMINAL 0x88u
+
+/* ---- P55_63 (P55.63) EDPTX_Z0B: page 55 0x5563 */
+#define P55_63_REG            0x5563u
+#define P55_63_NOKEEP_MASK    0x00u
+#define P55_63_NOWR_MASK      0x00u
+#define P55_63_W1C_MASK       0x00u
+#define P55_63_FIXED          0x00u
+#define EDPTX_Z0B_REG         0x5563u
+#define EDPTX_Z0B_NOKEEP_MASK 0x00u
+#define EDPTX_Z0B_NOWR_MASK   0x00u
+#define EDPTX_Z0B_W1C_MASK    0x00u
+#define EDPTX_Z0B_FIXED       0x00u
+/* P55.63.z0 (RW bits 7:0): lane termination B3/B4 */
+#define P55_63_Z0_REG             P55_63_REG
+#define P55_63_Z0_MASK            0xFFu
+#define P55_63_Z0_SHIFT           0
+#define P55_63_Z0_WIDTH           8
+#define P55_63_Z0_WR_OK           1
+#define P55_63_Z0_KEEP            0x00u
+#define P55_63_Z0_FIXED           0x00u
+#define P55_63_Z0_TERM_NOMINAL    0x88u
+#define EDPTX_Z0B_Z0_REG          P55_63_REG
+#define EDPTX_Z0B_Z0_MASK         0xFFu
+#define EDPTX_Z0B_Z0_SHIFT        0
+#define EDPTX_Z0B_Z0_WIDTH        8
+#define EDPTX_Z0B_Z0_WR_OK        1
+#define EDPTX_Z0B_Z0_KEEP         0x00u
+#define EDPTX_Z0B_Z0_FIXED        0x00u
+#define EDPTX_Z0B_Z0_TERM_NOMINAL 0x88u
+
+/* ---- P55_70 (P55.70): page 55 0x5570 */
+#define P55_70_REG         0x5570u
+#define P55_70_NOKEEP_MASK 0x00u
+#define P55_70_NOWR_MASK   0x00u
+#define P55_70_W1C_MASK    0x00u
+#define P55_70_FIXED       0x00u
+/* P55.70.pi (RW bits 3:0): bit 3 bypass PI, bits 2:0 PI current */
+#define P55_70_PI_REG   P55_70_REG
+#define P55_70_PI_MASK  0x0Fu
+#define P55_70_PI_SHIFT 0
+#define P55_70_PI_WIDTH 4
+#define P55_70_PI_WR_OK 1
+#define P55_70_PI_KEEP  0xF0u
+#define P55_70_PI_FIXED 0x00u
+
+/* ---- P55_72 (P55.72): page 55 0x5572 */
+#define P55_72_REG         0x5572u
+#define P55_72_NOKEEP_MASK 0x00u
+#define P55_72_NOWR_MASK   0x00u
+#define P55_72_W1C_MASK    0x00u
+#define P55_72_FIXED       0x00u
+/* P55.72.div (RW bits 3:0): CMU feedback and pre-divider */
+#define P55_72_DIV_REG   P55_72_REG
+#define P55_72_DIV_MASK  0x0Fu
+#define P55_72_DIV_SHIFT 0
+#define P55_72_DIV_WIDTH 4
+#define P55_72_DIV_WR_OK 1
+#define P55_72_DIV_KEEP  0xF0u
+#define P55_72_DIV_FIXED 0x00u
+
+/* ---- P55_73 (P55.73) EDPTX_CMU_MODE: page 55 0x5573 */
+#define P55_73_REG                 0x5573u
+#define P55_73_NOKEEP_MASK         0x00u
+#define P55_73_NOWR_MASK           0x00u
+#define P55_73_W1C_MASK            0x00u
+#define P55_73_FIXED               0x00u
+#define EDPTX_CMU_MODE_REG         0x5573u
+#define EDPTX_CMU_MODE_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_MODE_NOWR_MASK   0x00u
+#define EDPTX_CMU_MODE_W1C_MASK    0x00u
+#define EDPTX_CMU_MODE_FIXED       0x00u
+/* P55.73.ref_sel (RW bit 7): CMU reference (0: crystal) */
+#define P55_73_REF_SEL_REG           P55_73_REG
+#define P55_73_REF_SEL_MASK          0x80u
+#define P55_73_REF_SEL_SHIFT         7
+#define P55_73_REF_SEL_WIDTH         1
+#define P55_73_REF_SEL_WR_OK         1
+#define P55_73_REF_SEL_KEEP          0x7Fu
+#define P55_73_REF_SEL_FIXED         0x00u
+#define P55_73_REF_SEL_XTAL          0x00u
+#define EDPTX_CMU_MODE_REF_SEL_REG   P55_73_REG
+#define EDPTX_CMU_MODE_REF_SEL_MASK  0x80u
+#define EDPTX_CMU_MODE_REF_SEL_SHIFT 7
+#define EDPTX_CMU_MODE_REF_SEL_WIDTH 1
+#define EDPTX_CMU_MODE_REF_SEL_WR_OK 1
+#define EDPTX_CMU_MODE_REF_SEL_KEEP  0x7Fu
+#define EDPTX_CMU_MODE_REF_SEL_FIXED 0x00u
+#define EDPTX_CMU_MODE_REF_SEL_XTAL  0x00u
+/* P55.73.ldo_en (RW bit 6): transmitter LDO on */
+#define P55_73_LDO_EN_REG           P55_73_REG
+#define P55_73_LDO_EN_MASK          0x40u
+#define P55_73_LDO_EN_SHIFT         6
+#define P55_73_LDO_EN_WIDTH         1
+#define P55_73_LDO_EN_WR_OK         1
+#define P55_73_LDO_EN_KEEP          0xBFu
+#define P55_73_LDO_EN_FIXED         0x00u
+#define P55_73_LDO_EN_ON            0x40u
+#define EDPTX_CMU_MODE_LDO_EN_REG   P55_73_REG
+#define EDPTX_CMU_MODE_LDO_EN_MASK  0x40u
+#define EDPTX_CMU_MODE_LDO_EN_SHIFT 6
+#define EDPTX_CMU_MODE_LDO_EN_WIDTH 1
+#define EDPTX_CMU_MODE_LDO_EN_WR_OK 1
+#define EDPTX_CMU_MODE_LDO_EN_KEEP  0xBFu
+#define EDPTX_CMU_MODE_LDO_EN_FIXED 0x00u
+#define EDPTX_CMU_MODE_LDO_EN_ON    0x40u
+/* P55.73.dp_mode (RW bit 0): CMU in DP mode */
+#define P55_73_DP_MODE_REG           P55_73_REG
+#define P55_73_DP_MODE_MASK          0x01u
+#define P55_73_DP_MODE_SHIFT         0
+#define P55_73_DP_MODE_WIDTH         1
+#define P55_73_DP_MODE_WR_OK         1
+#define P55_73_DP_MODE_KEEP          0xFEu
+#define P55_73_DP_MODE_FIXED         0x00u
+#define P55_73_DP_MODE_ON            0x01u
+#define EDPTX_CMU_MODE_DP_MODE_REG   P55_73_REG
+#define EDPTX_CMU_MODE_DP_MODE_MASK  0x01u
+#define EDPTX_CMU_MODE_DP_MODE_SHIFT 0
+#define EDPTX_CMU_MODE_DP_MODE_WIDTH 1
+#define EDPTX_CMU_MODE_DP_MODE_WR_OK 1
+#define EDPTX_CMU_MODE_DP_MODE_KEEP  0xFEu
+#define EDPTX_CMU_MODE_DP_MODE_FIXED 0x00u
+#define EDPTX_CMU_MODE_DP_MODE_ON    0x01u
+
+/* ---- P6F_20 (P6F.20) PWR_RXPORT_FIRST_GROUP: page 6F 0x6F20 */
+#define P6F_20_REG                         0x6F20u
+#define P6F_20_NOKEEP_MASK                 0xCCu
+#define P6F_20_NOWR_MASK                   0xCCu
+#define P6F_20_W1C_MASK                    0x00u
+#define P6F_20_FIXED                       0x00u
+#define PWR_RXPORT_FIRST_GROUP_REG         0x6F20u
+#define PWR_RXPORT_FIRST_GROUP_NOKEEP_MASK 0xCCu
+#define PWR_RXPORT_FIRST_GROUP_NOWR_MASK   0xCCu
+#define PWR_RXPORT_FIRST_GROUP_W1C_MASK    0x00u
+#define PWR_RXPORT_FIRST_GROUP_FIXED       0x00u
+/* P6F.20.strong_flag (RO bit 7): strong switch reports on */
+#define P6F_20_STRONG_FLAG_REG                   P6F_20_REG
+#define P6F_20_STRONG_FLAG_MASK                  0x80u
+#define P6F_20_STRONG_FLAG_SHIFT                 7
+#define P6F_20_STRONG_FLAG_WIDTH                 1
+#define PWR_RXPORT_FIRST_GROUP_STRONG_FLAG_REG   P6F_20_REG
+#define PWR_RXPORT_FIRST_GROUP_STRONG_FLAG_MASK  0x80u
+#define PWR_RXPORT_FIRST_GROUP_STRONG_FLAG_SHIFT 7
+#define PWR_RXPORT_FIRST_GROUP_STRONG_FLAG_WIDTH 1
+/* P6F.20.weak_flag (RO bit 6): weak switch reports on */
+#define P6F_20_WEAK_FLAG_REG                   P6F_20_REG
+#define P6F_20_WEAK_FLAG_MASK                  0x40u
+#define P6F_20_WEAK_FLAG_SHIFT                 6
+#define P6F_20_WEAK_FLAG_WIDTH                 1
+#define PWR_RXPORT_FIRST_GROUP_WEAK_FLAG_REG   P6F_20_REG
+#define PWR_RXPORT_FIRST_GROUP_WEAK_FLAG_MASK  0x40u
+#define PWR_RXPORT_FIRST_GROUP_WEAK_FLAG_SHIFT 6
+#define PWR_RXPORT_FIRST_GROUP_WEAK_FLAG_WIDTH 1
+/* P6F.20.strong_en (RW bit 5): strong power switch */
+#define P6F_20_STRONG_EN_REG                   P6F_20_REG
+#define P6F_20_STRONG_EN_MASK                  0x20u
+#define P6F_20_STRONG_EN_SHIFT                 5
+#define P6F_20_STRONG_EN_WIDTH                 1
+#define P6F_20_STRONG_EN_WR_OK                 1
+#define P6F_20_STRONG_EN_KEEP                  0x13u
+#define P6F_20_STRONG_EN_FIXED                 0x00u
+#define P6F_20_STRONG_EN_OFF                   0x00u
+#define P6F_20_STRONG_EN_ON                    0x20u
+#define PWR_RXPORT_FIRST_GROUP_STRONG_EN_REG   P6F_20_REG
+#define PWR_RXPORT_FIRST_GROUP_STRONG_EN_MASK  0x20u
+#define PWR_RXPORT_FIRST_GROUP_STRONG_EN_SHIFT 5
+#define PWR_RXPORT_FIRST_GROUP_STRONG_EN_WIDTH 1
+#define PWR_RXPORT_FIRST_GROUP_STRONG_EN_WR_OK 1
+#define PWR_RXPORT_FIRST_GROUP_STRONG_EN_KEEP  0x13u
+#define PWR_RXPORT_FIRST_GROUP_STRONG_EN_FIXED 0x00u
+#define PWR_RXPORT_FIRST_GROUP_STRONG_EN_OFF   0x00u
+#define PWR_RXPORT_FIRST_GROUP_STRONG_EN_ON    0x20u
+/* P6F.20.weak_en (RW bit 4): weak power switch, on before the strong one */
+#define P6F_20_WEAK_EN_REG                   P6F_20_REG
+#define P6F_20_WEAK_EN_MASK                  0x10u
+#define P6F_20_WEAK_EN_SHIFT                 4
+#define P6F_20_WEAK_EN_WIDTH                 1
+#define P6F_20_WEAK_EN_WR_OK                 1
+#define P6F_20_WEAK_EN_KEEP                  0x23u
+#define P6F_20_WEAK_EN_FIXED                 0x00u
+#define P6F_20_WEAK_EN_OFF                   0x00u
+#define P6F_20_WEAK_EN_ON                    0x10u
+#define PWR_RXPORT_FIRST_GROUP_WEAK_EN_REG   P6F_20_REG
+#define PWR_RXPORT_FIRST_GROUP_WEAK_EN_MASK  0x10u
+#define PWR_RXPORT_FIRST_GROUP_WEAK_EN_SHIFT 4
+#define PWR_RXPORT_FIRST_GROUP_WEAK_EN_WIDTH 1
+#define PWR_RXPORT_FIRST_GROUP_WEAK_EN_WR_OK 1
+#define PWR_RXPORT_FIRST_GROUP_WEAK_EN_KEEP  0x23u
+#define PWR_RXPORT_FIRST_GROUP_WEAK_EN_FIXED 0x00u
+#define PWR_RXPORT_FIRST_GROUP_WEAK_EN_OFF   0x00u
+#define PWR_RXPORT_FIRST_GROUP_WEAK_EN_ON    0x10u
+/* P6F.20.rsv3_2 (RSV bits 3:2): reserved */
+#define P6F_20_RSV3_2_REG                   P6F_20_REG
+#define P6F_20_RSV3_2_MASK                  0x0Cu
+#define P6F_20_RSV3_2_SHIFT                 2
+#define P6F_20_RSV3_2_WIDTH                 2
+#define PWR_RXPORT_FIRST_GROUP_RSV3_2_REG   P6F_20_REG
+#define PWR_RXPORT_FIRST_GROUP_RSV3_2_MASK  0x0Cu
+#define PWR_RXPORT_FIRST_GROUP_RSV3_2_SHIFT 2
+#define PWR_RXPORT_FIRST_GROUP_RSV3_2_WIDTH 2
+/* P6F.20.iso (RW bit 1): digital isolation (1 = isolated) */
+#define P6F_20_ISO_REG                      P6F_20_REG
+#define P6F_20_ISO_MASK                     0x02u
+#define P6F_20_ISO_SHIFT                    1
+#define P6F_20_ISO_WIDTH                    1
+#define P6F_20_ISO_WR_OK                    1
+#define P6F_20_ISO_KEEP                     0x31u
+#define P6F_20_ISO_FIXED                    0x00u
+#define P6F_20_ISO_NORMAL                   0x00u
+#define P6F_20_ISO_ISOLATED                 0x02u
+#define PWR_RXPORT_FIRST_GROUP_ISO_REG      P6F_20_REG
+#define PWR_RXPORT_FIRST_GROUP_ISO_MASK     0x02u
+#define PWR_RXPORT_FIRST_GROUP_ISO_SHIFT    1
+#define PWR_RXPORT_FIRST_GROUP_ISO_WIDTH    1
+#define PWR_RXPORT_FIRST_GROUP_ISO_WR_OK    1
+#define PWR_RXPORT_FIRST_GROUP_ISO_KEEP     0x31u
+#define PWR_RXPORT_FIRST_GROUP_ISO_FIXED    0x00u
+#define PWR_RXPORT_FIRST_GROUP_ISO_NORMAL   0x00u
+#define PWR_RXPORT_FIRST_GROUP_ISO_ISOLATED 0x02u
+/* P6F.20.reset (RW bit 0): group reset (1 = held) */
+#define P6F_20_RESET_REG                   P6F_20_REG
+#define P6F_20_RESET_MASK                  0x01u
+#define P6F_20_RESET_SHIFT                 0
+#define P6F_20_RESET_WIDTH                 1
+#define P6F_20_RESET_WR_OK                 1
+#define P6F_20_RESET_KEEP                  0x32u
+#define P6F_20_RESET_FIXED                 0x00u
+#define P6F_20_RESET_RUN                   0x00u
+#define P6F_20_RESET_RESET                 0x01u
+#define PWR_RXPORT_FIRST_GROUP_RESET_REG   P6F_20_REG
+#define PWR_RXPORT_FIRST_GROUP_RESET_MASK  0x01u
+#define PWR_RXPORT_FIRST_GROUP_RESET_SHIFT 0
+#define PWR_RXPORT_FIRST_GROUP_RESET_WIDTH 1
+#define PWR_RXPORT_FIRST_GROUP_RESET_WR_OK 1
+#define PWR_RXPORT_FIRST_GROUP_RESET_KEEP  0x32u
+#define PWR_RXPORT_FIRST_GROUP_RESET_FIXED 0x00u
+#define PWR_RXPORT_FIRST_GROUP_RESET_RUN   0x00u
+#define PWR_RXPORT_FIRST_GROUP_RESET_RESET 0x01u
+
+/* ---- P6F_21 (P6F.21) PWR_RXPORT_SECOND_GROUP: page 6F 0x6F21 */
+#define P6F_21_REG                          0x6F21u
+#define P6F_21_NOKEEP_MASK                  0xCCu
+#define P6F_21_NOWR_MASK                    0xCCu
+#define P6F_21_W1C_MASK                     0x00u
+#define P6F_21_FIXED                        0x00u
+#define PWR_RXPORT_SECOND_GROUP_REG         0x6F21u
+#define PWR_RXPORT_SECOND_GROUP_NOKEEP_MASK 0xCCu
+#define PWR_RXPORT_SECOND_GROUP_NOWR_MASK   0xCCu
+#define PWR_RXPORT_SECOND_GROUP_W1C_MASK    0x00u
+#define PWR_RXPORT_SECOND_GROUP_FIXED       0x00u
+/* P6F.21.strong_flag (RO bit 7): strong switch reports on */
+#define P6F_21_STRONG_FLAG_REG                    P6F_21_REG
+#define P6F_21_STRONG_FLAG_MASK                   0x80u
+#define P6F_21_STRONG_FLAG_SHIFT                  7
+#define P6F_21_STRONG_FLAG_WIDTH                  1
+#define PWR_RXPORT_SECOND_GROUP_STRONG_FLAG_REG   P6F_21_REG
+#define PWR_RXPORT_SECOND_GROUP_STRONG_FLAG_MASK  0x80u
+#define PWR_RXPORT_SECOND_GROUP_STRONG_FLAG_SHIFT 7
+#define PWR_RXPORT_SECOND_GROUP_STRONG_FLAG_WIDTH 1
+/* P6F.21.weak_flag (RO bit 6): weak switch reports on */
+#define P6F_21_WEAK_FLAG_REG                    P6F_21_REG
+#define P6F_21_WEAK_FLAG_MASK                   0x40u
+#define P6F_21_WEAK_FLAG_SHIFT                  6
+#define P6F_21_WEAK_FLAG_WIDTH                  1
+#define PWR_RXPORT_SECOND_GROUP_WEAK_FLAG_REG   P6F_21_REG
+#define PWR_RXPORT_SECOND_GROUP_WEAK_FLAG_MASK  0x40u
+#define PWR_RXPORT_SECOND_GROUP_WEAK_FLAG_SHIFT 6
+#define PWR_RXPORT_SECOND_GROUP_WEAK_FLAG_WIDTH 1
+/* P6F.21.strong_en (RW bit 5): strong power switch */
+#define P6F_21_STRONG_EN_REG                    P6F_21_REG
+#define P6F_21_STRONG_EN_MASK                   0x20u
+#define P6F_21_STRONG_EN_SHIFT                  5
+#define P6F_21_STRONG_EN_WIDTH                  1
+#define P6F_21_STRONG_EN_WR_OK                  1
+#define P6F_21_STRONG_EN_KEEP                   0x13u
+#define P6F_21_STRONG_EN_FIXED                  0x00u
+#define P6F_21_STRONG_EN_OFF                    0x00u
+#define P6F_21_STRONG_EN_ON                     0x20u
+#define PWR_RXPORT_SECOND_GROUP_STRONG_EN_REG   P6F_21_REG
+#define PWR_RXPORT_SECOND_GROUP_STRONG_EN_MASK  0x20u
+#define PWR_RXPORT_SECOND_GROUP_STRONG_EN_SHIFT 5
+#define PWR_RXPORT_SECOND_GROUP_STRONG_EN_WIDTH 1
+#define PWR_RXPORT_SECOND_GROUP_STRONG_EN_WR_OK 1
+#define PWR_RXPORT_SECOND_GROUP_STRONG_EN_KEEP  0x13u
+#define PWR_RXPORT_SECOND_GROUP_STRONG_EN_FIXED 0x00u
+#define PWR_RXPORT_SECOND_GROUP_STRONG_EN_OFF   0x00u
+#define PWR_RXPORT_SECOND_GROUP_STRONG_EN_ON    0x20u
+/* P6F.21.weak_en (RW bit 4): weak power switch, on before the strong one */
+#define P6F_21_WEAK_EN_REG                    P6F_21_REG
+#define P6F_21_WEAK_EN_MASK                   0x10u
+#define P6F_21_WEAK_EN_SHIFT                  4
+#define P6F_21_WEAK_EN_WIDTH                  1
+#define P6F_21_WEAK_EN_WR_OK                  1
+#define P6F_21_WEAK_EN_KEEP                   0x23u
+#define P6F_21_WEAK_EN_FIXED                  0x00u
+#define P6F_21_WEAK_EN_OFF                    0x00u
+#define P6F_21_WEAK_EN_ON                     0x10u
+#define PWR_RXPORT_SECOND_GROUP_WEAK_EN_REG   P6F_21_REG
+#define PWR_RXPORT_SECOND_GROUP_WEAK_EN_MASK  0x10u
+#define PWR_RXPORT_SECOND_GROUP_WEAK_EN_SHIFT 4
+#define PWR_RXPORT_SECOND_GROUP_WEAK_EN_WIDTH 1
+#define PWR_RXPORT_SECOND_GROUP_WEAK_EN_WR_OK 1
+#define PWR_RXPORT_SECOND_GROUP_WEAK_EN_KEEP  0x23u
+#define PWR_RXPORT_SECOND_GROUP_WEAK_EN_FIXED 0x00u
+#define PWR_RXPORT_SECOND_GROUP_WEAK_EN_OFF   0x00u
+#define PWR_RXPORT_SECOND_GROUP_WEAK_EN_ON    0x10u
+/* P6F.21.rsv3_2 (RSV bits 3:2): reserved */
+#define P6F_21_RSV3_2_REG                    P6F_21_REG
+#define P6F_21_RSV3_2_MASK                   0x0Cu
+#define P6F_21_RSV3_2_SHIFT                  2
+#define P6F_21_RSV3_2_WIDTH                  2
+#define PWR_RXPORT_SECOND_GROUP_RSV3_2_REG   P6F_21_REG
+#define PWR_RXPORT_SECOND_GROUP_RSV3_2_MASK  0x0Cu
+#define PWR_RXPORT_SECOND_GROUP_RSV3_2_SHIFT 2
+#define PWR_RXPORT_SECOND_GROUP_RSV3_2_WIDTH 2
+/* P6F.21.iso (RW bit 1): digital isolation (1 = isolated) */
+#define P6F_21_ISO_REG                       P6F_21_REG
+#define P6F_21_ISO_MASK                      0x02u
+#define P6F_21_ISO_SHIFT                     1
+#define P6F_21_ISO_WIDTH                     1
+#define P6F_21_ISO_WR_OK                     1
+#define P6F_21_ISO_KEEP                      0x31u
+#define P6F_21_ISO_FIXED                     0x00u
+#define P6F_21_ISO_NORMAL                    0x00u
+#define P6F_21_ISO_ISOLATED                  0x02u
+#define PWR_RXPORT_SECOND_GROUP_ISO_REG      P6F_21_REG
+#define PWR_RXPORT_SECOND_GROUP_ISO_MASK     0x02u
+#define PWR_RXPORT_SECOND_GROUP_ISO_SHIFT    1
+#define PWR_RXPORT_SECOND_GROUP_ISO_WIDTH    1
+#define PWR_RXPORT_SECOND_GROUP_ISO_WR_OK    1
+#define PWR_RXPORT_SECOND_GROUP_ISO_KEEP     0x31u
+#define PWR_RXPORT_SECOND_GROUP_ISO_FIXED    0x00u
+#define PWR_RXPORT_SECOND_GROUP_ISO_NORMAL   0x00u
+#define PWR_RXPORT_SECOND_GROUP_ISO_ISOLATED 0x02u
+/* P6F.21.reset (RW bit 0): group reset (1 = held) */
+#define P6F_21_RESET_REG                    P6F_21_REG
+#define P6F_21_RESET_MASK                   0x01u
+#define P6F_21_RESET_SHIFT                  0
+#define P6F_21_RESET_WIDTH                  1
+#define P6F_21_RESET_WR_OK                  1
+#define P6F_21_RESET_KEEP                   0x32u
+#define P6F_21_RESET_FIXED                  0x00u
+#define P6F_21_RESET_RUN                    0x00u
+#define P6F_21_RESET_RESET                  0x01u
+#define PWR_RXPORT_SECOND_GROUP_RESET_REG   P6F_21_REG
+#define PWR_RXPORT_SECOND_GROUP_RESET_MASK  0x01u
+#define PWR_RXPORT_SECOND_GROUP_RESET_SHIFT 0
+#define PWR_RXPORT_SECOND_GROUP_RESET_WIDTH 1
+#define PWR_RXPORT_SECOND_GROUP_RESET_WR_OK 1
+#define PWR_RXPORT_SECOND_GROUP_RESET_KEEP  0x32u
+#define PWR_RXPORT_SECOND_GROUP_RESET_FIXED 0x00u
+#define PWR_RXPORT_SECOND_GROUP_RESET_RUN   0x00u
+#define PWR_RXPORT_SECOND_GROUP_RESET_RESET 0x01u
+
+/* ---- P6F_22 (P6F.22) PWR_RXPORT_THIRD_GROUP: page 6F 0x6F22 */
+#define P6F_22_REG                         0x6F22u
+#define P6F_22_NOKEEP_MASK                 0xCCu
+#define P6F_22_NOWR_MASK                   0xCCu
+#define P6F_22_W1C_MASK                    0x00u
+#define P6F_22_FIXED                       0x00u
+#define PWR_RXPORT_THIRD_GROUP_REG         0x6F22u
+#define PWR_RXPORT_THIRD_GROUP_NOKEEP_MASK 0xCCu
+#define PWR_RXPORT_THIRD_GROUP_NOWR_MASK   0xCCu
+#define PWR_RXPORT_THIRD_GROUP_W1C_MASK    0x00u
+#define PWR_RXPORT_THIRD_GROUP_FIXED       0x00u
+/* P6F.22.strong_flag (RO bit 7): strong switch reports on */
+#define P6F_22_STRONG_FLAG_REG                   P6F_22_REG
+#define P6F_22_STRONG_FLAG_MASK                  0x80u
+#define P6F_22_STRONG_FLAG_SHIFT                 7
+#define P6F_22_STRONG_FLAG_WIDTH                 1
+#define PWR_RXPORT_THIRD_GROUP_STRONG_FLAG_REG   P6F_22_REG
+#define PWR_RXPORT_THIRD_GROUP_STRONG_FLAG_MASK  0x80u
+#define PWR_RXPORT_THIRD_GROUP_STRONG_FLAG_SHIFT 7
+#define PWR_RXPORT_THIRD_GROUP_STRONG_FLAG_WIDTH 1
+/* P6F.22.weak_flag (RO bit 6): weak switch reports on */
+#define P6F_22_WEAK_FLAG_REG                   P6F_22_REG
+#define P6F_22_WEAK_FLAG_MASK                  0x40u
+#define P6F_22_WEAK_FLAG_SHIFT                 6
+#define P6F_22_WEAK_FLAG_WIDTH                 1
+#define PWR_RXPORT_THIRD_GROUP_WEAK_FLAG_REG   P6F_22_REG
+#define PWR_RXPORT_THIRD_GROUP_WEAK_FLAG_MASK  0x40u
+#define PWR_RXPORT_THIRD_GROUP_WEAK_FLAG_SHIFT 6
+#define PWR_RXPORT_THIRD_GROUP_WEAK_FLAG_WIDTH 1
+/* P6F.22.strong_en (RW bit 5): strong power switch */
+#define P6F_22_STRONG_EN_REG                   P6F_22_REG
+#define P6F_22_STRONG_EN_MASK                  0x20u
+#define P6F_22_STRONG_EN_SHIFT                 5
+#define P6F_22_STRONG_EN_WIDTH                 1
+#define P6F_22_STRONG_EN_WR_OK                 1
+#define P6F_22_STRONG_EN_KEEP                  0x13u
+#define P6F_22_STRONG_EN_FIXED                 0x00u
+#define P6F_22_STRONG_EN_OFF                   0x00u
+#define P6F_22_STRONG_EN_ON                    0x20u
+#define PWR_RXPORT_THIRD_GROUP_STRONG_EN_REG   P6F_22_REG
+#define PWR_RXPORT_THIRD_GROUP_STRONG_EN_MASK  0x20u
+#define PWR_RXPORT_THIRD_GROUP_STRONG_EN_SHIFT 5
+#define PWR_RXPORT_THIRD_GROUP_STRONG_EN_WIDTH 1
+#define PWR_RXPORT_THIRD_GROUP_STRONG_EN_WR_OK 1
+#define PWR_RXPORT_THIRD_GROUP_STRONG_EN_KEEP  0x13u
+#define PWR_RXPORT_THIRD_GROUP_STRONG_EN_FIXED 0x00u
+#define PWR_RXPORT_THIRD_GROUP_STRONG_EN_OFF   0x00u
+#define PWR_RXPORT_THIRD_GROUP_STRONG_EN_ON    0x20u
+/* P6F.22.weak_en (RW bit 4): weak power switch, on before the strong one */
+#define P6F_22_WEAK_EN_REG                   P6F_22_REG
+#define P6F_22_WEAK_EN_MASK                  0x10u
+#define P6F_22_WEAK_EN_SHIFT                 4
+#define P6F_22_WEAK_EN_WIDTH                 1
+#define P6F_22_WEAK_EN_WR_OK                 1
+#define P6F_22_WEAK_EN_KEEP                  0x23u
+#define P6F_22_WEAK_EN_FIXED                 0x00u
+#define P6F_22_WEAK_EN_OFF                   0x00u
+#define P6F_22_WEAK_EN_ON                    0x10u
+#define PWR_RXPORT_THIRD_GROUP_WEAK_EN_REG   P6F_22_REG
+#define PWR_RXPORT_THIRD_GROUP_WEAK_EN_MASK  0x10u
+#define PWR_RXPORT_THIRD_GROUP_WEAK_EN_SHIFT 4
+#define PWR_RXPORT_THIRD_GROUP_WEAK_EN_WIDTH 1
+#define PWR_RXPORT_THIRD_GROUP_WEAK_EN_WR_OK 1
+#define PWR_RXPORT_THIRD_GROUP_WEAK_EN_KEEP  0x23u
+#define PWR_RXPORT_THIRD_GROUP_WEAK_EN_FIXED 0x00u
+#define PWR_RXPORT_THIRD_GROUP_WEAK_EN_OFF   0x00u
+#define PWR_RXPORT_THIRD_GROUP_WEAK_EN_ON    0x10u
+/* P6F.22.rsv3_2 (RSV bits 3:2): reserved */
+#define P6F_22_RSV3_2_REG                   P6F_22_REG
+#define P6F_22_RSV3_2_MASK                  0x0Cu
+#define P6F_22_RSV3_2_SHIFT                 2
+#define P6F_22_RSV3_2_WIDTH                 2
+#define PWR_RXPORT_THIRD_GROUP_RSV3_2_REG   P6F_22_REG
+#define PWR_RXPORT_THIRD_GROUP_RSV3_2_MASK  0x0Cu
+#define PWR_RXPORT_THIRD_GROUP_RSV3_2_SHIFT 2
+#define PWR_RXPORT_THIRD_GROUP_RSV3_2_WIDTH 2
+/* P6F.22.iso (RW bit 1): digital isolation (1 = isolated) */
+#define P6F_22_ISO_REG                      P6F_22_REG
+#define P6F_22_ISO_MASK                     0x02u
+#define P6F_22_ISO_SHIFT                    1
+#define P6F_22_ISO_WIDTH                    1
+#define P6F_22_ISO_WR_OK                    1
+#define P6F_22_ISO_KEEP                     0x31u
+#define P6F_22_ISO_FIXED                    0x00u
+#define P6F_22_ISO_NORMAL                   0x00u
+#define P6F_22_ISO_ISOLATED                 0x02u
+#define PWR_RXPORT_THIRD_GROUP_ISO_REG      P6F_22_REG
+#define PWR_RXPORT_THIRD_GROUP_ISO_MASK     0x02u
+#define PWR_RXPORT_THIRD_GROUP_ISO_SHIFT    1
+#define PWR_RXPORT_THIRD_GROUP_ISO_WIDTH    1
+#define PWR_RXPORT_THIRD_GROUP_ISO_WR_OK    1
+#define PWR_RXPORT_THIRD_GROUP_ISO_KEEP     0x31u
+#define PWR_RXPORT_THIRD_GROUP_ISO_FIXED    0x00u
+#define PWR_RXPORT_THIRD_GROUP_ISO_NORMAL   0x00u
+#define PWR_RXPORT_THIRD_GROUP_ISO_ISOLATED 0x02u
+/* P6F.22.reset (RW bit 0): group reset (1 = held) */
+#define P6F_22_RESET_REG                   P6F_22_REG
+#define P6F_22_RESET_MASK                  0x01u
+#define P6F_22_RESET_SHIFT                 0
+#define P6F_22_RESET_WIDTH                 1
+#define P6F_22_RESET_WR_OK                 1
+#define P6F_22_RESET_KEEP                  0x32u
+#define P6F_22_RESET_FIXED                 0x00u
+#define P6F_22_RESET_RUN                   0x00u
+#define P6F_22_RESET_RESET                 0x01u
+#define PWR_RXPORT_THIRD_GROUP_RESET_REG   P6F_22_REG
+#define PWR_RXPORT_THIRD_GROUP_RESET_MASK  0x01u
+#define PWR_RXPORT_THIRD_GROUP_RESET_SHIFT 0
+#define PWR_RXPORT_THIRD_GROUP_RESET_WIDTH 1
+#define PWR_RXPORT_THIRD_GROUP_RESET_WR_OK 1
+#define PWR_RXPORT_THIRD_GROUP_RESET_KEEP  0x32u
+#define PWR_RXPORT_THIRD_GROUP_RESET_FIXED 0x00u
+#define PWR_RXPORT_THIRD_GROUP_RESET_RUN   0x00u
+#define PWR_RXPORT_THIRD_GROUP_RESET_RESET 0x01u
+
+/* ---- P6F_23 (P6F.23) PWR_RXPORT_FOURTH_GROUP: page 6F 0x6F23 */
+#define P6F_23_REG                          0x6F23u
+#define P6F_23_NOKEEP_MASK                  0xCCu
+#define P6F_23_NOWR_MASK                    0xCCu
+#define P6F_23_W1C_MASK                     0x00u
+#define P6F_23_FIXED                        0x00u
+#define PWR_RXPORT_FOURTH_GROUP_REG         0x6F23u
+#define PWR_RXPORT_FOURTH_GROUP_NOKEEP_MASK 0xCCu
+#define PWR_RXPORT_FOURTH_GROUP_NOWR_MASK   0xCCu
+#define PWR_RXPORT_FOURTH_GROUP_W1C_MASK    0x00u
+#define PWR_RXPORT_FOURTH_GROUP_FIXED       0x00u
+/* P6F.23.strong_flag (RO bit 7): strong switch reports on */
+#define P6F_23_STRONG_FLAG_REG                    P6F_23_REG
+#define P6F_23_STRONG_FLAG_MASK                   0x80u
+#define P6F_23_STRONG_FLAG_SHIFT                  7
+#define P6F_23_STRONG_FLAG_WIDTH                  1
+#define PWR_RXPORT_FOURTH_GROUP_STRONG_FLAG_REG   P6F_23_REG
+#define PWR_RXPORT_FOURTH_GROUP_STRONG_FLAG_MASK  0x80u
+#define PWR_RXPORT_FOURTH_GROUP_STRONG_FLAG_SHIFT 7
+#define PWR_RXPORT_FOURTH_GROUP_STRONG_FLAG_WIDTH 1
+/* P6F.23.weak_flag (RO bit 6): weak switch reports on */
+#define P6F_23_WEAK_FLAG_REG                    P6F_23_REG
+#define P6F_23_WEAK_FLAG_MASK                   0x40u
+#define P6F_23_WEAK_FLAG_SHIFT                  6
+#define P6F_23_WEAK_FLAG_WIDTH                  1
+#define PWR_RXPORT_FOURTH_GROUP_WEAK_FLAG_REG   P6F_23_REG
+#define PWR_RXPORT_FOURTH_GROUP_WEAK_FLAG_MASK  0x40u
+#define PWR_RXPORT_FOURTH_GROUP_WEAK_FLAG_SHIFT 6
+#define PWR_RXPORT_FOURTH_GROUP_WEAK_FLAG_WIDTH 1
+/* P6F.23.strong_en (RW bit 5): strong power switch */
+#define P6F_23_STRONG_EN_REG                    P6F_23_REG
+#define P6F_23_STRONG_EN_MASK                   0x20u
+#define P6F_23_STRONG_EN_SHIFT                  5
+#define P6F_23_STRONG_EN_WIDTH                  1
+#define P6F_23_STRONG_EN_WR_OK                  1
+#define P6F_23_STRONG_EN_KEEP                   0x13u
+#define P6F_23_STRONG_EN_FIXED                  0x00u
+#define P6F_23_STRONG_EN_OFF                    0x00u
+#define P6F_23_STRONG_EN_ON                     0x20u
+#define PWR_RXPORT_FOURTH_GROUP_STRONG_EN_REG   P6F_23_REG
+#define PWR_RXPORT_FOURTH_GROUP_STRONG_EN_MASK  0x20u
+#define PWR_RXPORT_FOURTH_GROUP_STRONG_EN_SHIFT 5
+#define PWR_RXPORT_FOURTH_GROUP_STRONG_EN_WIDTH 1
+#define PWR_RXPORT_FOURTH_GROUP_STRONG_EN_WR_OK 1
+#define PWR_RXPORT_FOURTH_GROUP_STRONG_EN_KEEP  0x13u
+#define PWR_RXPORT_FOURTH_GROUP_STRONG_EN_FIXED 0x00u
+#define PWR_RXPORT_FOURTH_GROUP_STRONG_EN_OFF   0x00u
+#define PWR_RXPORT_FOURTH_GROUP_STRONG_EN_ON    0x20u
+/* P6F.23.weak_en (RW bit 4): weak power switch, on before the strong one */
+#define P6F_23_WEAK_EN_REG                    P6F_23_REG
+#define P6F_23_WEAK_EN_MASK                   0x10u
+#define P6F_23_WEAK_EN_SHIFT                  4
+#define P6F_23_WEAK_EN_WIDTH                  1
+#define P6F_23_WEAK_EN_WR_OK                  1
+#define P6F_23_WEAK_EN_KEEP                   0x23u
+#define P6F_23_WEAK_EN_FIXED                  0x00u
+#define P6F_23_WEAK_EN_OFF                    0x00u
+#define P6F_23_WEAK_EN_ON                     0x10u
+#define PWR_RXPORT_FOURTH_GROUP_WEAK_EN_REG   P6F_23_REG
+#define PWR_RXPORT_FOURTH_GROUP_WEAK_EN_MASK  0x10u
+#define PWR_RXPORT_FOURTH_GROUP_WEAK_EN_SHIFT 4
+#define PWR_RXPORT_FOURTH_GROUP_WEAK_EN_WIDTH 1
+#define PWR_RXPORT_FOURTH_GROUP_WEAK_EN_WR_OK 1
+#define PWR_RXPORT_FOURTH_GROUP_WEAK_EN_KEEP  0x23u
+#define PWR_RXPORT_FOURTH_GROUP_WEAK_EN_FIXED 0x00u
+#define PWR_RXPORT_FOURTH_GROUP_WEAK_EN_OFF   0x00u
+#define PWR_RXPORT_FOURTH_GROUP_WEAK_EN_ON    0x10u
+/* P6F.23.rsv3_2 (RSV bits 3:2): reserved */
+#define P6F_23_RSV3_2_REG                    P6F_23_REG
+#define P6F_23_RSV3_2_MASK                   0x0Cu
+#define P6F_23_RSV3_2_SHIFT                  2
+#define P6F_23_RSV3_2_WIDTH                  2
+#define PWR_RXPORT_FOURTH_GROUP_RSV3_2_REG   P6F_23_REG
+#define PWR_RXPORT_FOURTH_GROUP_RSV3_2_MASK  0x0Cu
+#define PWR_RXPORT_FOURTH_GROUP_RSV3_2_SHIFT 2
+#define PWR_RXPORT_FOURTH_GROUP_RSV3_2_WIDTH 2
+/* P6F.23.iso (RW bit 1): digital isolation (1 = isolated) */
+#define P6F_23_ISO_REG                       P6F_23_REG
+#define P6F_23_ISO_MASK                      0x02u
+#define P6F_23_ISO_SHIFT                     1
+#define P6F_23_ISO_WIDTH                     1
+#define P6F_23_ISO_WR_OK                     1
+#define P6F_23_ISO_KEEP                      0x31u
+#define P6F_23_ISO_FIXED                     0x00u
+#define P6F_23_ISO_NORMAL                    0x00u
+#define P6F_23_ISO_ISOLATED                  0x02u
+#define PWR_RXPORT_FOURTH_GROUP_ISO_REG      P6F_23_REG
+#define PWR_RXPORT_FOURTH_GROUP_ISO_MASK     0x02u
+#define PWR_RXPORT_FOURTH_GROUP_ISO_SHIFT    1
+#define PWR_RXPORT_FOURTH_GROUP_ISO_WIDTH    1
+#define PWR_RXPORT_FOURTH_GROUP_ISO_WR_OK    1
+#define PWR_RXPORT_FOURTH_GROUP_ISO_KEEP     0x31u
+#define PWR_RXPORT_FOURTH_GROUP_ISO_FIXED    0x00u
+#define PWR_RXPORT_FOURTH_GROUP_ISO_NORMAL   0x00u
+#define PWR_RXPORT_FOURTH_GROUP_ISO_ISOLATED 0x02u
+/* P6F.23.reset (RW bit 0): group reset (1 = held) */
+#define P6F_23_RESET_REG                    P6F_23_REG
+#define P6F_23_RESET_MASK                   0x01u
+#define P6F_23_RESET_SHIFT                  0
+#define P6F_23_RESET_WIDTH                  1
+#define P6F_23_RESET_WR_OK                  1
+#define P6F_23_RESET_KEEP                   0x32u
+#define P6F_23_RESET_FIXED                  0x00u
+#define P6F_23_RESET_RUN                    0x00u
+#define P6F_23_RESET_RESET                  0x01u
+#define PWR_RXPORT_FOURTH_GROUP_RESET_REG   P6F_23_REG
+#define PWR_RXPORT_FOURTH_GROUP_RESET_MASK  0x01u
+#define PWR_RXPORT_FOURTH_GROUP_RESET_SHIFT 0
+#define PWR_RXPORT_FOURTH_GROUP_RESET_WIDTH 1
+#define PWR_RXPORT_FOURTH_GROUP_RESET_WR_OK 1
+#define PWR_RXPORT_FOURTH_GROUP_RESET_KEEP  0x32u
+#define PWR_RXPORT_FOURTH_GROUP_RESET_FIXED 0x00u
+#define PWR_RXPORT_FOURTH_GROUP_RESET_RUN   0x00u
+#define PWR_RXPORT_FOURTH_GROUP_RESET_RESET 0x01u
+
+/* ---- P6F_26 (P6F.26) PWR_HDMIRX_GROUP: page 6F 0x6F26 */
+#define P6F_26_REG                   0x6F26u
+#define P6F_26_NOKEEP_MASK           0xCCu
+#define P6F_26_NOWR_MASK             0xCCu
+#define P6F_26_W1C_MASK              0x00u
+#define P6F_26_FIXED                 0x00u
+#define PWR_HDMIRX_GROUP_REG         0x6F26u
+#define PWR_HDMIRX_GROUP_NOKEEP_MASK 0xCCu
+#define PWR_HDMIRX_GROUP_NOWR_MASK   0xCCu
+#define PWR_HDMIRX_GROUP_W1C_MASK    0x00u
+#define PWR_HDMIRX_GROUP_FIXED       0x00u
+/* P6F.26.strong_flag (RO bit 7): strong switch reports on */
+#define P6F_26_STRONG_FLAG_REG             P6F_26_REG
+#define P6F_26_STRONG_FLAG_MASK            0x80u
+#define P6F_26_STRONG_FLAG_SHIFT           7
+#define P6F_26_STRONG_FLAG_WIDTH           1
+#define PWR_HDMIRX_GROUP_STRONG_FLAG_REG   P6F_26_REG
+#define PWR_HDMIRX_GROUP_STRONG_FLAG_MASK  0x80u
+#define PWR_HDMIRX_GROUP_STRONG_FLAG_SHIFT 7
+#define PWR_HDMIRX_GROUP_STRONG_FLAG_WIDTH 1
+/* P6F.26.weak_flag (RO bit 6): weak switch reports on */
+#define P6F_26_WEAK_FLAG_REG             P6F_26_REG
+#define P6F_26_WEAK_FLAG_MASK            0x40u
+#define P6F_26_WEAK_FLAG_SHIFT           6
+#define P6F_26_WEAK_FLAG_WIDTH           1
+#define PWR_HDMIRX_GROUP_WEAK_FLAG_REG   P6F_26_REG
+#define PWR_HDMIRX_GROUP_WEAK_FLAG_MASK  0x40u
+#define PWR_HDMIRX_GROUP_WEAK_FLAG_SHIFT 6
+#define PWR_HDMIRX_GROUP_WEAK_FLAG_WIDTH 1
+/* P6F.26.strong_en (RW bit 5): strong power switch */
+#define P6F_26_STRONG_EN_REG             P6F_26_REG
+#define P6F_26_STRONG_EN_MASK            0x20u
+#define P6F_26_STRONG_EN_SHIFT           5
+#define P6F_26_STRONG_EN_WIDTH           1
+#define P6F_26_STRONG_EN_WR_OK           1
+#define P6F_26_STRONG_EN_KEEP            0x13u
+#define P6F_26_STRONG_EN_FIXED           0x00u
+#define P6F_26_STRONG_EN_OFF             0x00u
+#define P6F_26_STRONG_EN_ON              0x20u
+#define PWR_HDMIRX_GROUP_STRONG_EN_REG   P6F_26_REG
+#define PWR_HDMIRX_GROUP_STRONG_EN_MASK  0x20u
+#define PWR_HDMIRX_GROUP_STRONG_EN_SHIFT 5
+#define PWR_HDMIRX_GROUP_STRONG_EN_WIDTH 1
+#define PWR_HDMIRX_GROUP_STRONG_EN_WR_OK 1
+#define PWR_HDMIRX_GROUP_STRONG_EN_KEEP  0x13u
+#define PWR_HDMIRX_GROUP_STRONG_EN_FIXED 0x00u
+#define PWR_HDMIRX_GROUP_STRONG_EN_OFF   0x00u
+#define PWR_HDMIRX_GROUP_STRONG_EN_ON    0x20u
+/* P6F.26.weak_en (RW bit 4): weak power switch, on before the strong one */
+#define P6F_26_WEAK_EN_REG             P6F_26_REG
+#define P6F_26_WEAK_EN_MASK            0x10u
+#define P6F_26_WEAK_EN_SHIFT           4
+#define P6F_26_WEAK_EN_WIDTH           1
+#define P6F_26_WEAK_EN_WR_OK           1
+#define P6F_26_WEAK_EN_KEEP            0x23u
+#define P6F_26_WEAK_EN_FIXED           0x00u
+#define P6F_26_WEAK_EN_OFF             0x00u
+#define P6F_26_WEAK_EN_ON              0x10u
+#define PWR_HDMIRX_GROUP_WEAK_EN_REG   P6F_26_REG
+#define PWR_HDMIRX_GROUP_WEAK_EN_MASK  0x10u
+#define PWR_HDMIRX_GROUP_WEAK_EN_SHIFT 4
+#define PWR_HDMIRX_GROUP_WEAK_EN_WIDTH 1
+#define PWR_HDMIRX_GROUP_WEAK_EN_WR_OK 1
+#define PWR_HDMIRX_GROUP_WEAK_EN_KEEP  0x23u
+#define PWR_HDMIRX_GROUP_WEAK_EN_FIXED 0x00u
+#define PWR_HDMIRX_GROUP_WEAK_EN_OFF   0x00u
+#define PWR_HDMIRX_GROUP_WEAK_EN_ON    0x10u
+/* P6F.26.rsv3_2 (RSV bits 3:2): reserved */
+#define P6F_26_RSV3_2_REG             P6F_26_REG
+#define P6F_26_RSV3_2_MASK            0x0Cu
+#define P6F_26_RSV3_2_SHIFT           2
+#define P6F_26_RSV3_2_WIDTH           2
+#define PWR_HDMIRX_GROUP_RSV3_2_REG   P6F_26_REG
+#define PWR_HDMIRX_GROUP_RSV3_2_MASK  0x0Cu
+#define PWR_HDMIRX_GROUP_RSV3_2_SHIFT 2
+#define PWR_HDMIRX_GROUP_RSV3_2_WIDTH 2
+/* P6F.26.iso (RW bit 1): digital isolation (1 = isolated) */
+#define P6F_26_ISO_REG                P6F_26_REG
+#define P6F_26_ISO_MASK               0x02u
+#define P6F_26_ISO_SHIFT              1
+#define P6F_26_ISO_WIDTH              1
+#define P6F_26_ISO_WR_OK              1
+#define P6F_26_ISO_KEEP               0x31u
+#define P6F_26_ISO_FIXED              0x00u
+#define P6F_26_ISO_NORMAL             0x00u
+#define P6F_26_ISO_ISOLATED           0x02u
+#define PWR_HDMIRX_GROUP_ISO_REG      P6F_26_REG
+#define PWR_HDMIRX_GROUP_ISO_MASK     0x02u
+#define PWR_HDMIRX_GROUP_ISO_SHIFT    1
+#define PWR_HDMIRX_GROUP_ISO_WIDTH    1
+#define PWR_HDMIRX_GROUP_ISO_WR_OK    1
+#define PWR_HDMIRX_GROUP_ISO_KEEP     0x31u
+#define PWR_HDMIRX_GROUP_ISO_FIXED    0x00u
+#define PWR_HDMIRX_GROUP_ISO_NORMAL   0x00u
+#define PWR_HDMIRX_GROUP_ISO_ISOLATED 0x02u
+/* P6F.26.reset (RW bit 0): group reset (1 = held) */
+#define P6F_26_RESET_REG             P6F_26_REG
+#define P6F_26_RESET_MASK            0x01u
+#define P6F_26_RESET_SHIFT           0
+#define P6F_26_RESET_WIDTH           1
+#define P6F_26_RESET_WR_OK           1
+#define P6F_26_RESET_KEEP            0x32u
+#define P6F_26_RESET_FIXED           0x00u
+#define P6F_26_RESET_RUN             0x00u
+#define P6F_26_RESET_RESET           0x01u
+#define PWR_HDMIRX_GROUP_RESET_REG   P6F_26_REG
+#define PWR_HDMIRX_GROUP_RESET_MASK  0x01u
+#define PWR_HDMIRX_GROUP_RESET_SHIFT 0
+#define PWR_HDMIRX_GROUP_RESET_WIDTH 1
+#define PWR_HDMIRX_GROUP_RESET_WR_OK 1
+#define PWR_HDMIRX_GROUP_RESET_KEEP  0x32u
+#define PWR_HDMIRX_GROUP_RESET_FIXED 0x00u
+#define PWR_HDMIRX_GROUP_RESET_RUN   0x00u
+#define PWR_HDMIRX_GROUP_RESET_RESET 0x01u
 
 /* ---- P71_E6 (P71.E6) HDMIRX_DET_CTRL: page 71 0x71E6 */
 #define P71_E6_REG                  0x71E6u
@@ -633,28 +5329,43 @@
 #define CLK_GDI_RSV7_5_SHIFT 5
 #define CLK_GDI_RSV7_5_WIDTH 3
 
-/* ---- PBB_01 (PBB.01) EDPTX_ML_PAT: page BB 0xBB01 */
-#define PBB_01_REG               0xBB01u
-#define PBB_01_NOKEEP_MASK       0x00u
-#define PBB_01_NOWR_MASK         0x00u
-#define PBB_01_W1C_MASK          0x00u
-#define PBB_01_FIXED             0x00u
-#define EDPTX_ML_PAT_REG         0xBB01u
+/* ---- P9C_00 (P9C.00): page 9C 0x9C00 */
+#define P9C_00_REG         0x9C00u
+#define P9C_00_NOKEEP_MASK 0x00u
+#define P9C_00_NOWR_MASK   0x00u
+#define P9C_00_W1C_MASK    0x00u
+#define P9C_00_FIXED       0x00u
+/* P9C.00.lanes (RW bits 7:4): digital PHY lane set (1111 = 4 lanes) */
+#define P9C_00_LANES_REG   P9C_00_REG
+#define P9C_00_LANES_MASK  0xF0u
+#define P9C_00_LANES_SHIFT 4
+#define P9C_00_LANES_WIDTH 4
+#define P9C_00_LANES_WR_OK 1
+#define P9C_00_LANES_KEEP  0x0Fu
+#define P9C_00_LANES_FIXED 0x00u
+
+/* ---- P9C_01 (P9C.01) EDPTX_ML_PAT: page 9C 0x9C01 */
+#define P9C_01_REG               0x9C01u
+#define P9C_01_NOKEEP_MASK       0x00u
+#define P9C_01_NOWR_MASK         0x00u
+#define P9C_01_W1C_MASK          0x00u
+#define P9C_01_FIXED             0x00u
+#define EDPTX_ML_PAT_REG         0x9C01u
 #define EDPTX_ML_PAT_NOKEEP_MASK 0x00u
 #define EDPTX_ML_PAT_NOWR_MASK   0x00u
 #define EDPTX_ML_PAT_W1C_MASK    0x00u
 #define EDPTX_ML_PAT_FIXED       0x00u
-/* PBB.01.pat (RW bits 7:4): main link pattern (0000 idle, 0100 video) */
-#define PBB_01_PAT_REG         PBB_01_REG
-#define PBB_01_PAT_MASK        0xF0u
-#define PBB_01_PAT_SHIFT       4
-#define PBB_01_PAT_WIDTH       4
-#define PBB_01_PAT_WR_OK       1
-#define PBB_01_PAT_KEEP        0x0Fu
-#define PBB_01_PAT_FIXED       0x00u
-#define PBB_01_PAT_IDLE        0x00u
-#define PBB_01_PAT_VIDEO       0x40u
-#define EDPTX_ML_PAT_PAT_REG   PBB_01_REG
+/* P9C.01.pat (RW bits 7:4): main link pattern (0000 idle, 0100 video) */
+#define P9C_01_PAT_REG         P9C_01_REG
+#define P9C_01_PAT_MASK        0xF0u
+#define P9C_01_PAT_SHIFT       4
+#define P9C_01_PAT_WIDTH       4
+#define P9C_01_PAT_WR_OK       1
+#define P9C_01_PAT_KEEP        0x0Fu
+#define P9C_01_PAT_FIXED       0x00u
+#define P9C_01_PAT_IDLE        0x00u
+#define P9C_01_PAT_VIDEO       0x40u
+#define EDPTX_ML_PAT_PAT_REG   P9C_01_REG
 #define EDPTX_ML_PAT_PAT_MASK  0xF0u
 #define EDPTX_ML_PAT_PAT_SHIFT 4
 #define EDPTX_ML_PAT_PAT_WIDTH 4
@@ -663,16 +5374,16 @@
 #define EDPTX_ML_PAT_PAT_FIXED 0x00u
 #define EDPTX_ML_PAT_PAT_IDLE  0x00u
 #define EDPTX_ML_PAT_PAT_VIDEO 0x40u
-/* PBB.01.chg (RW bits 1:0): pattern change point (10: at V sync) */
-#define PBB_01_CHG_REG         PBB_01_REG
-#define PBB_01_CHG_MASK        0x03u
-#define PBB_01_CHG_SHIFT       0
-#define PBB_01_CHG_WIDTH       2
-#define PBB_01_CHG_WR_OK       1
-#define PBB_01_CHG_KEEP        0xFCu
-#define PBB_01_CHG_FIXED       0x00u
-#define PBB_01_CHG_VSYNC       0x02u
-#define EDPTX_ML_PAT_CHG_REG   PBB_01_REG
+/* P9C.01.chg (RW bits 1:0): pattern change point (10: at V sync) */
+#define P9C_01_CHG_REG         P9C_01_REG
+#define P9C_01_CHG_MASK        0x03u
+#define P9C_01_CHG_SHIFT       0
+#define P9C_01_CHG_WIDTH       2
+#define P9C_01_CHG_WR_OK       1
+#define P9C_01_CHG_KEEP        0xFCu
+#define P9C_01_CHG_FIXED       0x00u
+#define P9C_01_CHG_VSYNC       0x02u
+#define EDPTX_ML_PAT_CHG_REG   P9C_01_REG
 #define EDPTX_ML_PAT_CHG_MASK  0x03u
 #define EDPTX_ML_PAT_CHG_SHIFT 0
 #define EDPTX_ML_PAT_CHG_WIDTH 2
@@ -681,34 +5392,415 @@
 #define EDPTX_ML_PAT_CHG_FIXED 0x00u
 #define EDPTX_ML_PAT_CHG_VSYNC 0x02u
 
-/* ---- PBB_A4 (PBB.A4) EDPTX_PG_FIFO: page BB 0xBBA4 */
-#define PBB_A4_REG                0xBBA4u
-#define PBB_A4_NOKEEP_MASK        0xFFu
-#define PBB_A4_NOWR_MASK          0x01u
-#define PBB_A4_W1C_MASK           0xFEu
-#define PBB_A4_FIXED              0x00u
-#define PBB_A4_ACKRB_OK           1
-#define EDPTX_PG_FIFO_REG         0xBBA4u
+/* ---- P9C_0D (P9C.0D) EDPTX_PHYCTL: page 9C 0x9C0D */
+#define P9C_0D_REG               0x9C0Du
+#define P9C_0D_NOKEEP_MASK       0x00u
+#define P9C_0D_NOWR_MASK         0x00u
+#define P9C_0D_W1C_MASK          0x00u
+#define P9C_0D_FIXED             0x00u
+#define EDPTX_PHYCTL_REG         0x9C0Du
+#define EDPTX_PHYCTL_NOKEEP_MASK 0x00u
+#define EDPTX_PHYCTL_NOWR_MASK   0x00u
+#define EDPTX_PHYCTL_W1C_MASK    0x00u
+#define EDPTX_PHYCTL_FIXED       0x00u
+/* P9C.0D.srbs (RW bit 4): blank start replaced by scrambler reset */
+#define P9C_0D_SRBS_REG         P9C_0D_REG
+#define P9C_0D_SRBS_MASK        0x10u
+#define P9C_0D_SRBS_SHIFT       4
+#define P9C_0D_SRBS_WIDTH       1
+#define P9C_0D_SRBS_WR_OK       1
+#define P9C_0D_SRBS_KEEP        0xEFu
+#define P9C_0D_SRBS_FIXED       0x00u
+#define P9C_0D_SRBS_OFF         0x00u
+#define P9C_0D_SRBS_ON          0x10u
+#define EDPTX_PHYCTL_SRBS_REG   P9C_0D_REG
+#define EDPTX_PHYCTL_SRBS_MASK  0x10u
+#define EDPTX_PHYCTL_SRBS_SHIFT 4
+#define EDPTX_PHYCTL_SRBS_WIDTH 1
+#define EDPTX_PHYCTL_SRBS_WR_OK 1
+#define EDPTX_PHYCTL_SRBS_KEEP  0xEFu
+#define EDPTX_PHYCTL_SRBS_FIXED 0x00u
+#define EDPTX_PHYCTL_SRBS_OFF   0x00u
+#define EDPTX_PHYCTL_SRBS_ON    0x10u
+
+/* ---- P9C_10 (P9C.10): page 9C 0x9C10 */
+#define P9C_10_REG         0x9C10u
+#define P9C_10_NOKEEP_MASK 0x00u
+#define P9C_10_NOWR_MASK   0x00u
+#define P9C_10_W1C_MASK    0x00u
+#define P9C_10_FIXED       0x00u
+/* P9C.10.run (RW bit 7): small FIFO run (pulsed 0/1 to reset) */
+#define P9C_10_RUN_REG   P9C_10_REG
+#define P9C_10_RUN_MASK  0x80u
+#define P9C_10_RUN_SHIFT 7
+#define P9C_10_RUN_WIDTH 1
+#define P9C_10_RUN_WR_OK 1
+#define P9C_10_RUN_KEEP  0x7Fu
+#define P9C_10_RUN_FIXED 0x00u
+
+/* ---- P9C_13 (P9C.13) EDPTX_SFIFO_ORDER: page 9C 0x9C13 */
+#define P9C_13_REG                    0x9C13u
+#define P9C_13_NOKEEP_MASK            0x00u
+#define P9C_13_NOWR_MASK              0x00u
+#define P9C_13_W1C_MASK               0x00u
+#define P9C_13_FIXED                  0x00u
+#define EDPTX_SFIFO_ORDER_REG         0x9C13u
+#define EDPTX_SFIFO_ORDER_NOKEEP_MASK 0x00u
+#define EDPTX_SFIFO_ORDER_NOWR_MASK   0x00u
+#define EDPTX_SFIFO_ORDER_W1C_MASK    0x00u
+#define EDPTX_SFIFO_ORDER_FIXED       0x00u
+/* P9C.13.order (RW bits 7:0): MAC lane order */
+#define P9C_13_ORDER_REG              P9C_13_REG
+#define P9C_13_ORDER_MASK             0xFFu
+#define P9C_13_ORDER_SHIFT            0
+#define P9C_13_ORDER_WIDTH            8
+#define P9C_13_ORDER_WR_OK            1
+#define P9C_13_ORDER_KEEP             0x00u
+#define P9C_13_ORDER_FIXED            0x00u
+#define P9C_13_ORDER_BOARD            0x1Bu
+#define EDPTX_SFIFO_ORDER_ORDER_REG   P9C_13_REG
+#define EDPTX_SFIFO_ORDER_ORDER_MASK  0xFFu
+#define EDPTX_SFIFO_ORDER_ORDER_SHIFT 0
+#define EDPTX_SFIFO_ORDER_ORDER_WIDTH 8
+#define EDPTX_SFIFO_ORDER_ORDER_WR_OK 1
+#define EDPTX_SFIFO_ORDER_ORDER_KEEP  0x00u
+#define EDPTX_SFIFO_ORDER_ORDER_FIXED 0x00u
+#define EDPTX_SFIFO_ORDER_ORDER_BOARD 0x1Bu
+
+/* ---- P9C_70 (P9C.70) EDPTX_HPD_CTRL: page 9C 0x9C70 */
+#define P9C_70_REG                 0x9C70u
+#define P9C_70_NOKEEP_MASK         0x04u
+#define P9C_70_NOWR_MASK           0x04u
+#define P9C_70_W1C_MASK            0x00u
+#define P9C_70_FIXED               0x00u
+#define EDPTX_HPD_CTRL_REG         0x9C70u
+#define EDPTX_HPD_CTRL_NOKEEP_MASK 0x04u
+#define EDPTX_HPD_CTRL_NOWR_MASK   0x04u
+#define EDPTX_HPD_CTRL_W1C_MASK    0x00u
+#define EDPTX_HPD_CTRL_FIXED       0x00u
+/* P9C.70.hpd.en (RW bit 7): HPD detection enable */
+#define P9C_70_HPD_EN_REG       P9C_70_REG
+#define P9C_70_HPD_EN_MASK      0x80u
+#define P9C_70_HPD_EN_SHIFT     7
+#define P9C_70_HPD_EN_WIDTH     1
+#define P9C_70_HPD_EN_WR_OK     1
+#define P9C_70_HPD_EN_KEEP      0x7Bu
+#define P9C_70_HPD_EN_FIXED     0x00u
+#define EDPTX_HPD_CTRL_EN_REG   P9C_70_REG
+#define EDPTX_HPD_CTRL_EN_MASK  0x80u
+#define EDPTX_HPD_CTRL_EN_SHIFT 7
+#define EDPTX_HPD_CTRL_EN_WIDTH 1
+#define EDPTX_HPD_CTRL_EN_WR_OK 1
+#define EDPTX_HPD_CTRL_EN_KEEP  0x7Bu
+#define EDPTX_HPD_CTRL_EN_FIXED 0x00u
+/* P9C.70.hpd.level (RO bit 2): debounced HPD level (read only) */
+#define P9C_70_HPD_LEVEL_REG       P9C_70_REG
+#define P9C_70_HPD_LEVEL_MASK      0x04u
+#define P9C_70_HPD_LEVEL_SHIFT     2
+#define P9C_70_HPD_LEVEL_WIDTH     1
+#define EDPTX_HPD_CTRL_LEVEL_REG   P9C_70_REG
+#define EDPTX_HPD_CTRL_LEVEL_MASK  0x04u
+#define EDPTX_HPD_CTRL_LEVEL_SHIFT 2
+#define EDPTX_HPD_CTRL_LEVEL_WIDTH 1
+/*
+ * P9C.70.div (RW bits 6:3): bits 6:5 HPD clock divider of the internal clock (01 = /16), bits 4:3
+ * HPD debounce level
+ */
+#define P9C_70_DIV_REG           P9C_70_REG
+#define P9C_70_DIV_MASK          0x78u
+#define P9C_70_DIV_SHIFT         3
+#define P9C_70_DIV_WIDTH         4
+#define P9C_70_DIV_WR_OK         1
+#define P9C_70_DIV_KEEP          0x83u
+#define P9C_70_DIV_FIXED         0x00u
+#define EDPTX_HPD_CTRL_DIV_REG   P9C_70_REG
+#define EDPTX_HPD_CTRL_DIV_MASK  0x78u
+#define EDPTX_HPD_CTRL_DIV_SHIFT 3
+#define EDPTX_HPD_CTRL_DIV_WIDTH 4
+#define EDPTX_HPD_CTRL_DIV_WR_OK 1
+#define EDPTX_HPD_CTRL_DIV_KEEP  0x83u
+#define EDPTX_HPD_CTRL_DIV_FIXED 0x00u
+
+/* ---- P9C_71 (P9C.71) EDPTX_HPD_EVENT: page 9C 0x9C71 */
+#define P9C_71_REG                  0x9C71u
+#define P9C_71_NOKEEP_MASK          0xFEu
+#define P9C_71_NOWR_MASK            0x00u
+#define P9C_71_W1C_MASK             0xFEu
+#define P9C_71_FIXED                0x00u
+#define P9C_71_ACKRB_OK             1
+#define EDPTX_HPD_EVENT_REG         0x9C71u
+#define EDPTX_HPD_EVENT_NOKEEP_MASK 0xFEu
+#define EDPTX_HPD_EVENT_NOWR_MASK   0x00u
+#define EDPTX_HPD_EVENT_W1C_MASK    0xFEu
+#define EDPTX_HPD_EVENT_FIXED       0x00u
+#define EDPTX_HPD_EVENT_ACKRB_OK    1
+/*
+ * P9C.71.irq (W1C bits 7:1): HPD event flags, write 1 to clear: bit 7 plug seen at once, bit 6
+ * short low pulse (between the 0.5 ms and the 1 ms timer), bit 5 long low pulse (2-10 ms), bit 4
+ * unplug (low > 10 ms), bit 3 low pulse 1-2 ms, bit 2 replug, bit 1 first 0 -> 1 after HPD_EN (also
+ * cleared by HPD_EN = 0)
+ */
+#define P9C_71_IRQ_REG                P9C_71_REG
+#define P9C_71_IRQ_MASK               0xFEu
+#define P9C_71_IRQ_SHIFT              1
+#define P9C_71_IRQ_WIDTH              7
+#define P9C_71_IRQ_W1C_OK             1
+#define P9C_71_IRQ_KEEP               0x01u
+#define P9C_71_IRQ_FIXED              0x00u
+#define P9C_71_IRQ_CLEAR              0xFEu
+#define P9C_71_IRQ_CLEAR_ALL          0xFEu
+#define EDPTX_HPD_EVENT_IRQ_REG       P9C_71_REG
+#define EDPTX_HPD_EVENT_IRQ_MASK      0xFEu
+#define EDPTX_HPD_EVENT_IRQ_SHIFT     1
+#define EDPTX_HPD_EVENT_IRQ_WIDTH     7
+#define EDPTX_HPD_EVENT_IRQ_W1C_OK    1
+#define EDPTX_HPD_EVENT_IRQ_KEEP      0x01u
+#define EDPTX_HPD_EVENT_IRQ_FIXED     0x00u
+#define EDPTX_HPD_EVENT_IRQ_CLEAR     0xFEu
+#define EDPTX_HPD_EVENT_IRQ_CLEAR_ALL 0xFEu
+
+/* ---- P9C_72 (P9C.72): page 9C 0x9C72 */
+#define P9C_72_REG         0x9C72u
+#define P9C_72_NOKEEP_MASK 0x01u
+#define P9C_72_NOWR_MASK   0x01u
+#define P9C_72_W1C_MASK    0x00u
+#define P9C_72_FIXED       0x00u
+/* P9C.72.en (RW bits 7:1): HPD interrupt enables, one per event flag of the byte before */
+#define P9C_72_EN_REG   P9C_72_REG
+#define P9C_72_EN_MASK  0xFEu
+#define P9C_72_EN_SHIFT 1
+#define P9C_72_EN_WIDTH 7
+#define P9C_72_EN_WR_OK 1
+#define P9C_72_EN_KEEP  0x00u
+#define P9C_72_EN_FIXED 0x00u
+/* P9C.72.rsv0 (RSV bit 0): reserved */
+#define P9C_72_RSV0_REG   P9C_72_REG
+#define P9C_72_RSV0_MASK  0x01u
+#define P9C_72_RSV0_SHIFT 0
+#define P9C_72_RSV0_WIDTH 1
+
+/* ---- P9C_73 (P9C.73): page 9C 0x9C73 */
+#define P9C_73_REG         0x9C73u
+#define P9C_73_NOKEEP_MASK 0x00u
+#define P9C_73_NOWR_MASK   0x00u
+#define P9C_73_W1C_MASK    0x00u
+#define P9C_73_FIXED       0x00u
+/*
+ * P9C.73.t1 (RW bits 7:4,3:0): bits 7:4 = 0.5 ms target timer bits 11:8, bits 3:0 = 1 ms target
+ * timer bits 11:8 (counts of the internal clock / 16)
+ */
+#define P9C_73_T1_REG   P9C_73_REG
+#define P9C_73_T1_MASK  0xFFu
+#define P9C_73_T1_SHIFT 0
+#define P9C_73_T1_WIDTH 8
+#define P9C_73_T1_WR_OK 1
+#define P9C_73_T1_KEEP  0x00u
+#define P9C_73_T1_FIXED 0x00u
+
+/* ---- P9C_74 (P9C.74): page 9C 0x9C74 */
+#define P9C_74_REG         0x9C74u
+#define P9C_74_NOKEEP_MASK 0x00u
+#define P9C_74_NOWR_MASK   0x00u
+#define P9C_74_W1C_MASK    0x00u
+#define P9C_74_FIXED       0x00u
+/* P9C.74.byte (RW bits 7:0): 0.5 ms target timer bits 7:0 (counts of the internal clock / 16) */
+#define P9C_74_BYTE_REG   P9C_74_REG
+#define P9C_74_BYTE_MASK  0xFFu
+#define P9C_74_BYTE_SHIFT 0
+#define P9C_74_BYTE_WIDTH 8
+#define P9C_74_BYTE_WR_OK 1
+#define P9C_74_BYTE_KEEP  0x00u
+#define P9C_74_BYTE_FIXED 0x00u
+
+/* ---- P9C_75 (P9C.75): page 9C 0x9C75 */
+#define P9C_75_REG         0x9C75u
+#define P9C_75_NOKEEP_MASK 0x00u
+#define P9C_75_NOWR_MASK   0x00u
+#define P9C_75_W1C_MASK    0x00u
+#define P9C_75_FIXED       0x00u
+/* P9C.75.byte (RW bits 7:0): 1 ms target timer bits 7:0 (counts of the internal clock / 16) */
+#define P9C_75_BYTE_REG   P9C_75_REG
+#define P9C_75_BYTE_MASK  0xFFu
+#define P9C_75_BYTE_SHIFT 0
+#define P9C_75_BYTE_WIDTH 8
+#define P9C_75_BYTE_WR_OK 1
+#define P9C_75_BYTE_KEEP  0x00u
+#define P9C_75_BYTE_FIXED 0x00u
+
+/* ---- P9C_78 (P9C.78): page 9C 0x9C78 */
+#define P9C_78_REG         0x9C78u
+#define P9C_78_NOKEEP_MASK 0x00u
+#define P9C_78_NOWR_MASK   0x00u
+#define P9C_78_W1C_MASK    0x00u
+#define P9C_78_FIXED       0x00u
+/*
+ * P9C.78.byte (RW bits 7:0): 10 ms target timer, high byte (counts of the internal clock / 16;
+ * reset 0x41DC = 10.0 ms at 26.98 MHz / 16)
+ */
+#define P9C_78_BYTE_REG   P9C_78_REG
+#define P9C_78_BYTE_MASK  0xFFu
+#define P9C_78_BYTE_SHIFT 0
+#define P9C_78_BYTE_WIDTH 8
+#define P9C_78_BYTE_WR_OK 1
+#define P9C_78_BYTE_KEEP  0x00u
+#define P9C_78_BYTE_FIXED 0x00u
+
+/* ---- P9C_79 (P9C.79): page 9C 0x9C79 */
+#define P9C_79_REG         0x9C79u
+#define P9C_79_NOKEEP_MASK 0x00u
+#define P9C_79_NOWR_MASK   0x00u
+#define P9C_79_W1C_MASK    0x00u
+#define P9C_79_FIXED       0x00u
+/* P9C.79.byte (RW bits 7:0): 10 ms target timer, low byte */
+#define P9C_79_BYTE_REG   P9C_79_REG
+#define P9C_79_BYTE_MASK  0xFFu
+#define P9C_79_BYTE_SHIFT 0
+#define P9C_79_BYTE_WIDTH 8
+#define P9C_79_BYTE_WR_OK 1
+#define P9C_79_BYTE_KEEP  0x00u
+#define P9C_79_BYTE_FIXED 0x00u
+
+/* ---- P9C_7A (P9C.7A) EDPTX_HPD_LONG_HI: page 9C 0x9C7A */
+#define P9C_7A_REG                    0x9C7Au
+#define P9C_7A_NOKEEP_MASK            0xFFu
+#define P9C_7A_NOWR_MASK              0xFFu
+#define P9C_7A_W1C_MASK               0x00u
+#define P9C_7A_FIXED                  0x00u
+#define EDPTX_HPD_LONG_HI_REG         0x9C7Au
+#define EDPTX_HPD_LONG_HI_NOKEEP_MASK 0xFFu
+#define EDPTX_HPD_LONG_HI_NOWR_MASK   0xFFu
+#define EDPTX_HPD_LONG_HI_W1C_MASK    0x00u
+#define EDPTX_HPD_LONG_HI_FIXED       0x00u
+/* P9C.7A.long (RO bits 7:0): low time of the last HPD pulse, high byte (HPD timer counts) */
+#define P9C_7A_LONG_REG              P9C_7A_REG
+#define P9C_7A_LONG_MASK             0xFFu
+#define P9C_7A_LONG_SHIFT            0
+#define P9C_7A_LONG_WIDTH            8
+#define EDPTX_HPD_LONG_HI_LONG_REG   P9C_7A_REG
+#define EDPTX_HPD_LONG_HI_LONG_MASK  0xFFu
+#define EDPTX_HPD_LONG_HI_LONG_SHIFT 0
+#define EDPTX_HPD_LONG_HI_LONG_WIDTH 8
+
+/* ---- P9C_7B (P9C.7B) EDPTX_HPD_LONG_LO: page 9C 0x9C7B */
+#define P9C_7B_REG                    0x9C7Bu
+#define P9C_7B_NOKEEP_MASK            0xFFu
+#define P9C_7B_NOWR_MASK              0xFFu
+#define P9C_7B_W1C_MASK               0x00u
+#define P9C_7B_FIXED                  0x00u
+#define EDPTX_HPD_LONG_LO_REG         0x9C7Bu
+#define EDPTX_HPD_LONG_LO_NOKEEP_MASK 0xFFu
+#define EDPTX_HPD_LONG_LO_NOWR_MASK   0xFFu
+#define EDPTX_HPD_LONG_LO_W1C_MASK    0x00u
+#define EDPTX_HPD_LONG_LO_FIXED       0x00u
+/* P9C.7B.long (RO bits 7:0): low time of the last HPD pulse, low byte */
+#define P9C_7B_LONG_REG              P9C_7B_REG
+#define P9C_7B_LONG_MASK             0xFFu
+#define P9C_7B_LONG_SHIFT            0
+#define P9C_7B_LONG_WIDTH            8
+#define EDPTX_HPD_LONG_LO_LONG_REG   P9C_7B_REG
+#define EDPTX_HPD_LONG_LO_LONG_MASK  0xFFu
+#define EDPTX_HPD_LONG_LO_LONG_SHIFT 0
+#define EDPTX_HPD_LONG_LO_LONG_WIDTH 8
+
+/* ---- P9C_A0 (P9C.A0) EDPTX_MAC_CTRL: page 9C 0x9CA0 */
+#define P9C_A0_REG                 0x9CA0u
+#define P9C_A0_NOKEEP_MASK         0x00u
+#define P9C_A0_NOWR_MASK           0x00u
+#define P9C_A0_W1C_MASK            0x00u
+#define P9C_A0_FIXED               0x00u
+#define EDPTX_MAC_CTRL_REG         0x9CA0u
+#define EDPTX_MAC_CTRL_NOKEEP_MASK 0x00u
+#define EDPTX_MAC_CTRL_NOWR_MASK   0x00u
+#define EDPTX_MAC_CTRL_W1C_MASK    0x00u
+#define EDPTX_MAC_CTRL_FIXED       0x00u
+/* P9C.A0.enh_frame (RW bit 2): enhanced framing */
+#define P9C_A0_ENH_FRAME_REG           P9C_A0_REG
+#define P9C_A0_ENH_FRAME_MASK          0x04u
+#define P9C_A0_ENH_FRAME_SHIFT         2
+#define P9C_A0_ENH_FRAME_WIDTH         1
+#define P9C_A0_ENH_FRAME_WR_OK         1
+#define P9C_A0_ENH_FRAME_KEEP          0xFBu
+#define P9C_A0_ENH_FRAME_FIXED         0x00u
+#define P9C_A0_ENH_FRAME_OFF           0x00u
+#define P9C_A0_ENH_FRAME_ON            0x04u
+#define EDPTX_MAC_CTRL_ENH_FRAME_REG   P9C_A0_REG
+#define EDPTX_MAC_CTRL_ENH_FRAME_MASK  0x04u
+#define EDPTX_MAC_CTRL_ENH_FRAME_SHIFT 2
+#define EDPTX_MAC_CTRL_ENH_FRAME_WIDTH 1
+#define EDPTX_MAC_CTRL_ENH_FRAME_WR_OK 1
+#define EDPTX_MAC_CTRL_ENH_FRAME_KEEP  0xFBu
+#define EDPTX_MAC_CTRL_ENH_FRAME_FIXED 0x00u
+#define EDPTX_MAC_CTRL_ENH_FRAME_OFF   0x00u
+#define EDPTX_MAC_CTRL_ENH_FRAME_ON    0x04u
+/* P9C.A0.lanes (RW bits 1:0): lane count (3: four lanes) */
+#define P9C_A0_LANES_REG             P9C_A0_REG
+#define P9C_A0_LANES_MASK            0x03u
+#define P9C_A0_LANES_SHIFT           0
+#define P9C_A0_LANES_WIDTH           2
+#define P9C_A0_LANES_WR_OK           1
+#define P9C_A0_LANES_KEEP            0xFCu
+#define P9C_A0_LANES_FIXED           0x00u
+#define P9C_A0_LANES_LANES_4         0x03u
+#define EDPTX_MAC_CTRL_LANES_REG     P9C_A0_REG
+#define EDPTX_MAC_CTRL_LANES_MASK    0x03u
+#define EDPTX_MAC_CTRL_LANES_SHIFT   0
+#define EDPTX_MAC_CTRL_LANES_WIDTH   2
+#define EDPTX_MAC_CTRL_LANES_WR_OK   1
+#define EDPTX_MAC_CTRL_LANES_KEEP    0xFCu
+#define EDPTX_MAC_CTRL_LANES_FIXED   0x00u
+#define EDPTX_MAC_CTRL_LANES_LANES_4 0x03u
+
+/* ---- P9C_A1 (P9C.A1): page 9C 0x9CA1 */
+#define P9C_A1_REG         0x9CA1u
+#define P9C_A1_NOKEEP_MASK 0x00u
+#define P9C_A1_NOWR_MASK   0x00u
+#define P9C_A1_W1C_MASK    0x00u
+#define P9C_A1_FIXED       0x00u
+/* P9C.A1.pixgen_rst (RW bit 7): pixel generator reset */
+#define P9C_A1_PIXGEN_RST_REG   P9C_A1_REG
+#define P9C_A1_PIXGEN_RST_MASK  0x80u
+#define P9C_A1_PIXGEN_RST_SHIFT 7
+#define P9C_A1_PIXGEN_RST_WIDTH 1
+#define P9C_A1_PIXGEN_RST_WR_OK 1
+#define P9C_A1_PIXGEN_RST_KEEP  0x7Fu
+#define P9C_A1_PIXGEN_RST_FIXED 0x00u
+/* P9C.A1.msa_rst (RW bit 6): MSA and secondary block reset */
+#define P9C_A1_MSA_RST_REG   P9C_A1_REG
+#define P9C_A1_MSA_RST_MASK  0x40u
+#define P9C_A1_MSA_RST_SHIFT 6
+#define P9C_A1_MSA_RST_WIDTH 1
+#define P9C_A1_MSA_RST_WR_OK 1
+#define P9C_A1_MSA_RST_KEEP  0xBFu
+#define P9C_A1_MSA_RST_FIXED 0x00u
+
+/* ---- P9C_A4 (P9C.A4) EDPTX_PG_FIFO: page 9C 0x9CA4 */
+#define P9C_A4_REG                0x9CA4u
+#define P9C_A4_NOKEEP_MASK        0xFFu
+#define P9C_A4_NOWR_MASK          0x01u
+#define P9C_A4_W1C_MASK           0xFEu
+#define P9C_A4_FIXED              0x00u
+#define P9C_A4_ACKRB_OK           1
+#define EDPTX_PG_FIFO_REG         0x9CA4u
 #define EDPTX_PG_FIFO_NOKEEP_MASK 0xFFu
 #define EDPTX_PG_FIFO_NOWR_MASK   0x01u
 #define EDPTX_PG_FIFO_W1C_MASK    0xFEu
 #define EDPTX_PG_FIFO_FIXED       0x00u
 #define EDPTX_PG_FIFO_ACKRB_OK    1
 /*
- * PBB.A4.err (W1C bits 7:2): FIFO error flags, write 1 to clear: bit 7 long FIFO full, bit 6 long
+ * P9C.A4.err (W1C bits 7:2): FIFO error flags, write 1 to clear: bit 7 long FIFO full, bit 6 long
  * FIFO underflow, bit 5 underflow before overflow, bit 4 small FIFO full, bit 3 small FIFO
  * overflow, bit 2 overflow before underflow
  */
-#define PBB_A4_ERR_REG              PBB_A4_REG
-#define PBB_A4_ERR_MASK             0xFCu
-#define PBB_A4_ERR_SHIFT            2
-#define PBB_A4_ERR_WIDTH            6
-#define PBB_A4_ERR_W1C_OK           1
-#define PBB_A4_ERR_KEEP             0x00u
-#define PBB_A4_ERR_FIXED            0x00u
-#define PBB_A4_ERR_CLEAR            0xFCu
-#define PBB_A4_ERR_CLEAR_ALL        0xFCu
-#define EDPTX_PG_FIFO_ERR_REG       PBB_A4_REG
+#define P9C_A4_ERR_REG              P9C_A4_REG
+#define P9C_A4_ERR_MASK             0xFCu
+#define P9C_A4_ERR_SHIFT            2
+#define P9C_A4_ERR_WIDTH            6
+#define P9C_A4_ERR_W1C_OK           1
+#define P9C_A4_ERR_KEEP             0x00u
+#define P9C_A4_ERR_FIXED            0x00u
+#define P9C_A4_ERR_CLEAR            0xFCu
+#define P9C_A4_ERR_CLEAR_ALL        0xFCu
+#define EDPTX_PG_FIFO_ERR_REG       P9C_A4_REG
 #define EDPTX_PG_FIFO_ERR_MASK      0xFCu
 #define EDPTX_PG_FIFO_ERR_SHIFT     2
 #define EDPTX_PG_FIFO_ERR_WIDTH     6
@@ -717,16 +5809,16 @@
 #define EDPTX_PG_FIFO_ERR_FIXED     0x00u
 #define EDPTX_PG_FIFO_ERR_CLEAR     0xFCu
 #define EDPTX_PG_FIFO_ERR_CLEAR_ALL 0xFCu
-/* PBB.A4.wl (W1C bit 1): max water level clear (write 1) */
-#define PBB_A4_WL_REG           PBB_A4_REG
-#define PBB_A4_WL_MASK          0x02u
-#define PBB_A4_WL_SHIFT         1
-#define PBB_A4_WL_WIDTH         1
-#define PBB_A4_WL_W1C_OK        1
-#define PBB_A4_WL_KEEP          0x00u
-#define PBB_A4_WL_FIXED         0x00u
-#define PBB_A4_WL_CLEAR         0x02u
-#define EDPTX_PG_FIFO_WL_REG    PBB_A4_REG
+/* P9C.A4.wl (W1C bit 1): max water level clear (write 1) */
+#define P9C_A4_WL_REG           P9C_A4_REG
+#define P9C_A4_WL_MASK          0x02u
+#define P9C_A4_WL_SHIFT         1
+#define P9C_A4_WL_WIDTH         1
+#define P9C_A4_WL_W1C_OK        1
+#define P9C_A4_WL_KEEP          0x00u
+#define P9C_A4_WL_FIXED         0x00u
+#define P9C_A4_WL_CLEAR         0x02u
+#define EDPTX_PG_FIFO_WL_REG    P9C_A4_REG
 #define EDPTX_PG_FIFO_WL_MASK   0x02u
 #define EDPTX_PG_FIFO_WL_SHIFT  1
 #define EDPTX_PG_FIFO_WL_WIDTH  1
@@ -734,54 +5826,3024 @@
 #define EDPTX_PG_FIFO_WL_KEEP   0x00u
 #define EDPTX_PG_FIFO_WL_FIXED  0x00u
 #define EDPTX_PG_FIFO_WL_CLEAR  0x02u
-/* PBB.A4.rsv0 (RSV bit 0): reserved */
-#define PBB_A4_RSV0_REG          PBB_A4_REG
-#define PBB_A4_RSV0_MASK         0x01u
-#define PBB_A4_RSV0_SHIFT        0
-#define PBB_A4_RSV0_WIDTH        1
-#define EDPTX_PG_FIFO_RSV0_REG   PBB_A4_REG
+/* P9C.A4.rsv0 (RSV bit 0): reserved */
+#define P9C_A4_RSV0_REG          P9C_A4_REG
+#define P9C_A4_RSV0_MASK         0x01u
+#define P9C_A4_RSV0_SHIFT        0
+#define P9C_A4_RSV0_WIDTH        1
+#define EDPTX_PG_FIFO_RSV0_REG   P9C_A4_REG
 #define EDPTX_PG_FIFO_RSV0_MASK  0x01u
 #define EDPTX_PG_FIFO_RSV0_SHIFT 0
 #define EDPTX_PG_FIFO_RSV0_WIDTH 1
 
-/* ---- PBC_D4 (PBC.D4) EDPTX_CMU_WDOG: page BC 0xBCD4 */
-#define PBC_D4_REG                 0xBCD4u
-#define PBC_D4_NOKEEP_MASK         0x80u
-#define PBC_D4_NOWR_MASK           0x80u
-#define PBC_D4_W1C_MASK            0x00u
-#define PBC_D4_FIXED               0x00u
-#define EDPTX_CMU_WDOG_REG         0xBCD4u
-#define EDPTX_CMU_WDOG_NOKEEP_MASK 0x80u
-#define EDPTX_CMU_WDOG_NOWR_MASK   0x80u
-#define EDPTX_CMU_WDOG_W1C_MASK    0x00u
-#define EDPTX_CMU_WDOG_FIXED       0x00u
-/* PBC.D4.rdy (RO bit 7): CMU clock ready */
-#define PBC_D4_RDY_REG           PBC_D4_REG
-#define PBC_D4_RDY_MASK          0x80u
-#define PBC_D4_RDY_SHIFT         7
-#define PBC_D4_RDY_WIDTH         1
-#define EDPTX_CMU_WDOG_RDY_REG   PBC_D4_REG
-#define EDPTX_CMU_WDOG_RDY_MASK  0x80u
-#define EDPTX_CMU_WDOG_RDY_SHIFT 7
-#define EDPTX_CMU_WDOG_RDY_WIDTH 1
+/* ---- P9C_A8 (P9C.A8) EDPTX_MN_CTRL: page 9C 0x9CA8 */
+#define P9C_A8_REG                0x9CA8u
+#define P9C_A8_NOKEEP_MASK        0x7Fu
+#define P9C_A8_NOWR_MASK          0x3Fu
+#define P9C_A8_W1C_MASK           0x00u
+#define P9C_A8_FIXED              0x00u
+#define EDPTX_MN_CTRL_REG         0x9CA8u
+#define EDPTX_MN_CTRL_NOKEEP_MASK 0x7Fu
+#define EDPTX_MN_CTRL_NOWR_MASK   0x3Fu
+#define EDPTX_MN_CTRL_W1C_MASK    0x00u
+#define EDPTX_MN_CTRL_FIXED       0x00u
+/* P9C.A8.mode.hwcnt (RW bit 7): M/N code generation: 0 firmware values, 1 hardware count */
+#define P9C_A8_MODE_HWCNT_REG        P9C_A8_REG
+#define P9C_A8_MODE_HWCNT_MASK       0x80u
+#define P9C_A8_MODE_HWCNT_SHIFT      7
+#define P9C_A8_MODE_HWCNT_WIDTH      1
+#define P9C_A8_MODE_HWCNT_WR_OK      1
+#define P9C_A8_MODE_HWCNT_KEEP       0x00u
+#define P9C_A8_MODE_HWCNT_FIXED      0x00u
+#define P9C_A8_MODE_HWCNT_FIRMWARE   0x00u
+#define P9C_A8_MODE_HWCNT_HW_COUNT   0x80u
+#define EDPTX_MN_CTRL_HWCNT_REG      P9C_A8_REG
+#define EDPTX_MN_CTRL_HWCNT_MASK     0x80u
+#define EDPTX_MN_CTRL_HWCNT_SHIFT    7
+#define EDPTX_MN_CTRL_HWCNT_WIDTH    1
+#define EDPTX_MN_CTRL_HWCNT_WR_OK    1
+#define EDPTX_MN_CTRL_HWCNT_KEEP     0x00u
+#define EDPTX_MN_CTRL_HWCNT_FIXED    0x00u
+#define EDPTX_MN_CTRL_HWCNT_FIRMWARE 0x00u
+#define EDPTX_MN_CTRL_HWCNT_HW_COUNT 0x80u
 /*
- * PBC.D4.wd (RW bits 6:0): CMU watchdog timing in crystal cycles: bits 6:4 base time (001 = 200),
- * bits 3:2 ready time (00 = 3), bits 1:0 reset pulse width (01 = 4)
+ * P9C.A8.mode.db (WO bit 6): Mvid/Nvid double-buffer trigger (write 1, cleared by the hardware;
+ * reads 0)
  */
-#define PBC_D4_WD_REG           PBC_D4_REG
-#define PBC_D4_WD_MASK          0x7Fu
-#define PBC_D4_WD_SHIFT         0
-#define PBC_D4_WD_WIDTH         7
-#define PBC_D4_WD_WR_OK         1
-#define PBC_D4_WD_KEEP          0x00u
-#define PBC_D4_WD_FIXED         0x00u
-#define EDPTX_CMU_WDOG_WD_REG   PBC_D4_REG
-#define EDPTX_CMU_WDOG_WD_MASK  0x7Fu
-#define EDPTX_CMU_WDOG_WD_SHIFT 0
-#define EDPTX_CMU_WDOG_WD_WIDTH 7
-#define EDPTX_CMU_WDOG_WD_WR_OK 1
-#define EDPTX_CMU_WDOG_WD_KEEP  0x00u
-#define EDPTX_CMU_WDOG_WD_FIXED 0x00u
+#define P9C_A8_MODE_DB_REG     P9C_A8_REG
+#define P9C_A8_MODE_DB_MASK    0x40u
+#define P9C_A8_MODE_DB_SHIFT   6
+#define P9C_A8_MODE_DB_WIDTH   1
+#define P9C_A8_MODE_DB_WR_OK   1
+#define P9C_A8_MODE_DB_KEEP    0x80u
+#define P9C_A8_MODE_DB_FIXED   0x00u
+#define P9C_A8_MODE_DB_LOAD    0x40u
+#define EDPTX_MN_CTRL_DB_REG   P9C_A8_REG
+#define EDPTX_MN_CTRL_DB_MASK  0x40u
+#define EDPTX_MN_CTRL_DB_SHIFT 6
+#define EDPTX_MN_CTRL_DB_WIDTH 1
+#define EDPTX_MN_CTRL_DB_WR_OK 1
+#define EDPTX_MN_CTRL_DB_KEEP  0x80u
+#define EDPTX_MN_CTRL_DB_FIXED 0x00u
+#define EDPTX_MN_CTRL_DB_LOAD  0x40u
+/* P9C.A8.rsv5_0 (RSV bits 5:0): reserved; write 0 */
+#define P9C_A8_RSV5_0_REG          P9C_A8_REG
+#define P9C_A8_RSV5_0_MASK         0x3Fu
+#define P9C_A8_RSV5_0_SHIFT        0
+#define P9C_A8_RSV5_0_WIDTH        6
+#define EDPTX_MN_CTRL_RSV5_0_REG   P9C_A8_REG
+#define EDPTX_MN_CTRL_RSV5_0_MASK  0x3Fu
+#define EDPTX_MN_CTRL_RSV5_0_SHIFT 0
+#define EDPTX_MN_CTRL_RSV5_0_WIDTH 6
+
+/* ---- P9C_A9 (P9C.A9) EDPTX_MVID_H: page 9C 0x9CA9 */
+#define P9C_A9_REG               0x9CA9u
+#define P9C_A9_NOKEEP_MASK       0x00u
+#define P9C_A9_NOWR_MASK         0x00u
+#define P9C_A9_W1C_MASK          0x00u
+#define P9C_A9_FIXED             0x00u
+#define EDPTX_MVID_H_REG         0x9CA9u
+#define EDPTX_MVID_H_NOKEEP_MASK 0x00u
+#define EDPTX_MVID_H_NOWR_MASK   0x00u
+#define EDPTX_MVID_H_W1C_MASK    0x00u
+#define EDPTX_MVID_H_FIXED       0x00u
+/* P9C.A9.mvid (RW4 bits 7:0): Mvid bits 23:16 (P9C_AA 15:8, P9C_AB 7:0) */
+#define P9C_A9_MVID_REG         P9C_A9_REG
+#define P9C_A9_MVID_MASK        0xFFu
+#define P9C_A9_MVID_SHIFT       0
+#define P9C_A9_MVID_WIDTH       8
+#define P9C_A9_MVID_WR_OK       1
+#define P9C_A9_MVID_KEEP        0x00u
+#define P9C_A9_MVID_FIXED       0x00u
+#define EDPTX_MVID_H_MVID_REG   P9C_A9_REG
+#define EDPTX_MVID_H_MVID_MASK  0xFFu
+#define EDPTX_MVID_H_MVID_SHIFT 0
+#define EDPTX_MVID_H_MVID_WIDTH 8
+#define EDPTX_MVID_H_MVID_WR_OK 1
+#define EDPTX_MVID_H_MVID_KEEP  0x00u
+#define EDPTX_MVID_H_MVID_FIXED 0x00u
+
+/* ---- P9C_AA (P9C.AA) EDPTX_MVID_M: page 9C 0x9CAA */
+#define P9C_AA_REG               0x9CAAu
+#define P9C_AA_NOKEEP_MASK       0x00u
+#define P9C_AA_NOWR_MASK         0x00u
+#define P9C_AA_W1C_MASK          0x00u
+#define P9C_AA_FIXED             0x00u
+#define EDPTX_MVID_M_REG         0x9CAAu
+#define EDPTX_MVID_M_NOKEEP_MASK 0x00u
+#define EDPTX_MVID_M_NOWR_MASK   0x00u
+#define EDPTX_MVID_M_W1C_MASK    0x00u
+#define EDPTX_MVID_M_FIXED       0x00u
+/* P9C.AA.mvid (RW4 bits 7:0): Mvid bits 15:8 (firmware M/N mode) */
+#define P9C_AA_MVID_REG         P9C_AA_REG
+#define P9C_AA_MVID_MASK        0xFFu
+#define P9C_AA_MVID_SHIFT       0
+#define P9C_AA_MVID_WIDTH       8
+#define P9C_AA_MVID_WR_OK       1
+#define P9C_AA_MVID_KEEP        0x00u
+#define P9C_AA_MVID_FIXED       0x00u
+#define EDPTX_MVID_M_MVID_REG   P9C_AA_REG
+#define EDPTX_MVID_M_MVID_MASK  0xFFu
+#define EDPTX_MVID_M_MVID_SHIFT 0
+#define EDPTX_MVID_M_MVID_WIDTH 8
+#define EDPTX_MVID_M_MVID_WR_OK 1
+#define EDPTX_MVID_M_MVID_KEEP  0x00u
+#define EDPTX_MVID_M_MVID_FIXED 0x00u
+
+/* ---- P9C_AB (P9C.AB) EDPTX_MVID_L: page 9C 0x9CAB */
+#define P9C_AB_REG               0x9CABu
+#define P9C_AB_NOKEEP_MASK       0x00u
+#define P9C_AB_NOWR_MASK         0x00u
+#define P9C_AB_W1C_MASK          0x00u
+#define P9C_AB_FIXED             0x00u
+#define EDPTX_MVID_L_REG         0x9CABu
+#define EDPTX_MVID_L_NOKEEP_MASK 0x00u
+#define EDPTX_MVID_L_NOWR_MASK   0x00u
+#define EDPTX_MVID_L_W1C_MASK    0x00u
+#define EDPTX_MVID_L_FIXED       0x00u
+/* P9C.AB.mvid (RW4 bits 7:0): Mvid bits 7:0 */
+#define P9C_AB_MVID_REG         P9C_AB_REG
+#define P9C_AB_MVID_MASK        0xFFu
+#define P9C_AB_MVID_SHIFT       0
+#define P9C_AB_MVID_WIDTH       8
+#define P9C_AB_MVID_WR_OK       1
+#define P9C_AB_MVID_KEEP        0x00u
+#define P9C_AB_MVID_FIXED       0x00u
+#define EDPTX_MVID_L_MVID_REG   P9C_AB_REG
+#define EDPTX_MVID_L_MVID_MASK  0xFFu
+#define EDPTX_MVID_L_MVID_SHIFT 0
+#define EDPTX_MVID_L_MVID_WIDTH 8
+#define EDPTX_MVID_L_MVID_WR_OK 1
+#define EDPTX_MVID_L_MVID_KEEP  0x00u
+#define EDPTX_MVID_L_MVID_FIXED 0x00u
+
+/* ---- P9C_AC (P9C.AC) EDPTX_NVID_H: page 9C 0x9CAC */
+#define P9C_AC_REG               0x9CACu
+#define P9C_AC_NOKEEP_MASK       0x00u
+#define P9C_AC_NOWR_MASK         0x00u
+#define P9C_AC_W1C_MASK          0x00u
+#define P9C_AC_FIXED             0x00u
+#define EDPTX_NVID_H_REG         0x9CACu
+#define EDPTX_NVID_H_NOKEEP_MASK 0x00u
+#define EDPTX_NVID_H_NOWR_MASK   0x00u
+#define EDPTX_NVID_H_W1C_MASK    0x00u
+#define EDPTX_NVID_H_FIXED       0x00u
+/* P9C.AC.nvid (RW bits 7:0): Nvid bits 23:16 (P9C_AD, P9C_AE follow) */
+#define P9C_AC_NVID_REG         P9C_AC_REG
+#define P9C_AC_NVID_MASK        0xFFu
+#define P9C_AC_NVID_SHIFT       0
+#define P9C_AC_NVID_WIDTH       8
+#define P9C_AC_NVID_WR_OK       1
+#define P9C_AC_NVID_KEEP        0x00u
+#define P9C_AC_NVID_FIXED       0x00u
+#define EDPTX_NVID_H_NVID_REG   P9C_AC_REG
+#define EDPTX_NVID_H_NVID_MASK  0xFFu
+#define EDPTX_NVID_H_NVID_SHIFT 0
+#define EDPTX_NVID_H_NVID_WIDTH 8
+#define EDPTX_NVID_H_NVID_WR_OK 1
+#define EDPTX_NVID_H_NVID_KEEP  0x00u
+#define EDPTX_NVID_H_NVID_FIXED 0x00u
+
+/* ---- P9C_AD (P9C.AD) EDPTX_NVID_M: page 9C 0x9CAD */
+#define P9C_AD_REG               0x9CADu
+#define P9C_AD_NOKEEP_MASK       0x00u
+#define P9C_AD_NOWR_MASK         0x00u
+#define P9C_AD_W1C_MASK          0x00u
+#define P9C_AD_FIXED             0x00u
+#define EDPTX_NVID_M_REG         0x9CADu
+#define EDPTX_NVID_M_NOKEEP_MASK 0x00u
+#define EDPTX_NVID_M_NOWR_MASK   0x00u
+#define EDPTX_NVID_M_W1C_MASK    0x00u
+#define EDPTX_NVID_M_FIXED       0x00u
+/* P9C.AD.nvid (RW bits 7:0): Nvid bits 15:8 */
+#define P9C_AD_NVID_REG         P9C_AD_REG
+#define P9C_AD_NVID_MASK        0xFFu
+#define P9C_AD_NVID_SHIFT       0
+#define P9C_AD_NVID_WIDTH       8
+#define P9C_AD_NVID_WR_OK       1
+#define P9C_AD_NVID_KEEP        0x00u
+#define P9C_AD_NVID_FIXED       0x00u
+#define EDPTX_NVID_M_NVID_REG   P9C_AD_REG
+#define EDPTX_NVID_M_NVID_MASK  0xFFu
+#define EDPTX_NVID_M_NVID_SHIFT 0
+#define EDPTX_NVID_M_NVID_WIDTH 8
+#define EDPTX_NVID_M_NVID_WR_OK 1
+#define EDPTX_NVID_M_NVID_KEEP  0x00u
+#define EDPTX_NVID_M_NVID_FIXED 0x00u
+
+/* ---- P9C_AE (P9C.AE) EDPTX_NVID_L: page 9C 0x9CAE */
+#define P9C_AE_REG               0x9CAEu
+#define P9C_AE_NOKEEP_MASK       0x00u
+#define P9C_AE_NOWR_MASK         0x00u
+#define P9C_AE_W1C_MASK          0x00u
+#define P9C_AE_FIXED             0x00u
+#define EDPTX_NVID_L_REG         0x9CAEu
+#define EDPTX_NVID_L_NOKEEP_MASK 0x00u
+#define EDPTX_NVID_L_NOWR_MASK   0x00u
+#define EDPTX_NVID_L_W1C_MASK    0x00u
+#define EDPTX_NVID_L_FIXED       0x00u
+/* P9C.AE.nvid (RW bits 7:0): Nvid bits 7:0 */
+#define P9C_AE_NVID_REG         P9C_AE_REG
+#define P9C_AE_NVID_MASK        0xFFu
+#define P9C_AE_NVID_SHIFT       0
+#define P9C_AE_NVID_WIDTH       8
+#define P9C_AE_NVID_WR_OK       1
+#define P9C_AE_NVID_KEEP        0x00u
+#define P9C_AE_NVID_FIXED       0x00u
+#define EDPTX_NVID_L_NVID_REG   P9C_AE_REG
+#define EDPTX_NVID_L_NVID_MASK  0xFFu
+#define EDPTX_NVID_L_NVID_SHIFT 0
+#define EDPTX_NVID_L_NVID_WIDTH 8
+#define EDPTX_NVID_L_NVID_WR_OK 1
+#define EDPTX_NVID_L_NVID_KEEP  0x00u
+#define EDPTX_NVID_L_NVID_FIXED 0x00u
+
+/* ---- P9C_B4 (P9C.B4) EDPTX_MSA_CTRL: page 9C 0x9CB4 */
+#define P9C_B4_REG                 0x9CB4u
+#define P9C_B4_NOKEEP_MASK         0xBFu
+#define P9C_B4_NOWR_MASK           0x3Fu
+#define P9C_B4_W1C_MASK            0x00u
+#define P9C_B4_FIXED               0x00u
+#define EDPTX_MSA_CTRL_REG         0x9CB4u
+#define EDPTX_MSA_CTRL_NOKEEP_MASK 0xBFu
+#define EDPTX_MSA_CTRL_NOWR_MASK   0x3Fu
+#define EDPTX_MSA_CTRL_W1C_MASK    0x00u
+#define EDPTX_MSA_CTRL_FIXED       0x00u
+/*
+ * P9C.B4.db.msa (WO bit 7): MSA double-buffer trigger (write 1, cleared by the hardware; reads 0)
+ */
+#define P9C_B4_DB_MSA_REG        P9C_B4_REG
+#define P9C_B4_DB_MSA_MASK       0x80u
+#define P9C_B4_DB_MSA_SHIFT      7
+#define P9C_B4_DB_MSA_WIDTH      1
+#define P9C_B4_DB_MSA_WR_OK      1
+#define P9C_B4_DB_MSA_KEEP       0x40u
+#define P9C_B4_DB_MSA_FIXED      0x00u
+#define P9C_B4_DB_MSA_LOAD       0x80u
+#define EDPTX_MSA_CTRL_MSA_REG   P9C_B4_REG
+#define EDPTX_MSA_CTRL_MSA_MASK  0x80u
+#define EDPTX_MSA_CTRL_MSA_SHIFT 7
+#define EDPTX_MSA_CTRL_MSA_WIDTH 1
+#define EDPTX_MSA_CTRL_MSA_WR_OK 1
+#define EDPTX_MSA_CTRL_MSA_KEEP  0x40u
+#define EDPTX_MSA_CTRL_MSA_FIXED 0x00u
+#define EDPTX_MSA_CTRL_MSA_LOAD  0x80u
+/*
+ * P9C.B4.db.when (RW bit 6): when both double buffers (MSA and Mvid/Nvid) apply: 0 at the trigger,
+ * 1 at the trigger and the next V blank
+ */
+#define P9C_B4_DB_WHEN_REG                     P9C_B4_REG
+#define P9C_B4_DB_WHEN_MASK                    0x40u
+#define P9C_B4_DB_WHEN_SHIFT                   6
+#define P9C_B4_DB_WHEN_WIDTH                   1
+#define P9C_B4_DB_WHEN_WR_OK                   1
+#define P9C_B4_DB_WHEN_KEEP                    0x00u
+#define P9C_B4_DB_WHEN_FIXED                   0x00u
+#define P9C_B4_DB_WHEN_AT_TRIGGER              0x00u
+#define P9C_B4_DB_WHEN_TRIGGER_AND_VBLANK      0x40u
+#define EDPTX_MSA_CTRL_WHEN_REG                P9C_B4_REG
+#define EDPTX_MSA_CTRL_WHEN_MASK               0x40u
+#define EDPTX_MSA_CTRL_WHEN_SHIFT              6
+#define EDPTX_MSA_CTRL_WHEN_WIDTH              1
+#define EDPTX_MSA_CTRL_WHEN_WR_OK              1
+#define EDPTX_MSA_CTRL_WHEN_KEEP               0x00u
+#define EDPTX_MSA_CTRL_WHEN_FIXED              0x00u
+#define EDPTX_MSA_CTRL_WHEN_AT_TRIGGER         0x00u
+#define EDPTX_MSA_CTRL_WHEN_TRIGGER_AND_VBLANK 0x40u
+/* P9C.B4.rsv5_0 (RSV bits 5:0): reserved; write 0 */
+#define P9C_B4_RSV5_0_REG           P9C_B4_REG
+#define P9C_B4_RSV5_0_MASK          0x3Fu
+#define P9C_B4_RSV5_0_SHIFT         0
+#define P9C_B4_RSV5_0_WIDTH         6
+#define EDPTX_MSA_CTRL_RSV5_0_REG   P9C_B4_REG
+#define EDPTX_MSA_CTRL_RSV5_0_MASK  0x3Fu
+#define EDPTX_MSA_CTRL_RSV5_0_SHIFT 0
+#define EDPTX_MSA_CTRL_RSV5_0_WIDTH 6
+
+/* ---- P9C_B5 (P9C.B5) EDPTX_MSA_MISC0: page 9C 0x9CB5 */
+#define P9C_B5_REG                  0x9CB5u
+#define P9C_B5_NOKEEP_MASK          0x00u
+#define P9C_B5_NOWR_MASK            0x00u
+#define P9C_B5_W1C_MASK             0x00u
+#define P9C_B5_FIXED                0x00u
+#define EDPTX_MSA_MISC0_REG         0x9CB5u
+#define EDPTX_MSA_MISC0_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_MISC0_NOWR_MASK   0x00u
+#define EDPTX_MSA_MISC0_W1C_MASK    0x00u
+#define EDPTX_MSA_MISC0_FIXED       0x00u
+/* P9C.B5.misc0 (RW bits 7:5,2:1): colour depth, colour space */
+#define P9C_B5_MISC0_REG            P9C_B5_REG
+#define P9C_B5_MISC0_MASK           0xE6u
+#define P9C_B5_MISC0_WR_OK          1
+#define P9C_B5_MISC0_KEEP           0x19u
+#define P9C_B5_MISC0_FIXED          0x00u
+#define EDPTX_MSA_MISC0_MISC0_REG   P9C_B5_REG
+#define EDPTX_MSA_MISC0_MISC0_MASK  0xE6u
+#define EDPTX_MSA_MISC0_MISC0_WR_OK 1
+#define EDPTX_MSA_MISC0_MISC0_KEEP  0x19u
+#define EDPTX_MSA_MISC0_MISC0_FIXED 0x00u
+
+/* ---- P9C_B6 (P9C.B6): page 9C 0x9CB6 */
+#define P9C_B6_REG         0x9CB6u
+#define P9C_B6_NOKEEP_MASK 0x78u
+#define P9C_B6_NOWR_MASK   0x78u
+#define P9C_B6_W1C_MASK    0x00u
+#define P9C_B6_FIXED       0x00u
+/* P9C.B6.y_only (RW bit 7): MSA MISC1: luma only */
+#define P9C_B6_Y_ONLY_REG   P9C_B6_REG
+#define P9C_B6_Y_ONLY_MASK  0x80u
+#define P9C_B6_Y_ONLY_SHIFT 7
+#define P9C_B6_Y_ONLY_WIDTH 1
+#define P9C_B6_Y_ONLY_WR_OK 1
+#define P9C_B6_Y_ONLY_KEEP  0x07u
+#define P9C_B6_Y_ONLY_FIXED 0x00u
+/* P9C.B6.stereo (RW bits 2:1): MSA MISC1: stereo picture attribute */
+#define P9C_B6_STEREO_REG   P9C_B6_REG
+#define P9C_B6_STEREO_MASK  0x06u
+#define P9C_B6_STEREO_SHIFT 1
+#define P9C_B6_STEREO_WIDTH 2
+#define P9C_B6_STEREO_WR_OK 1
+#define P9C_B6_STEREO_KEEP  0x81u
+#define P9C_B6_STEREO_FIXED 0x00u
+/* P9C.B6.vtotal_even (RW bit 0): MSA MISC1: interlaced picture with an even V total */
+#define P9C_B6_VTOTAL_EVEN_REG   P9C_B6_REG
+#define P9C_B6_VTOTAL_EVEN_MASK  0x01u
+#define P9C_B6_VTOTAL_EVEN_SHIFT 0
+#define P9C_B6_VTOTAL_EVEN_WIDTH 1
+#define P9C_B6_VTOTAL_EVEN_WR_OK 1
+#define P9C_B6_VTOTAL_EVEN_KEEP  0x86u
+#define P9C_B6_VTOTAL_EVEN_FIXED 0x00u
+/* P9C.B6.rsv6_3 (RSV bits 6:3): reserved */
+#define P9C_B6_RSV6_3_REG   P9C_B6_REG
+#define P9C_B6_RSV6_3_MASK  0x78u
+#define P9C_B6_RSV6_3_SHIFT 3
+#define P9C_B6_RSV6_3_WIDTH 4
+
+/* ---- P9C_B7 (P9C.B7) EDPTX_MSA_HTOTAL_H: page 9C 0x9CB7 */
+#define P9C_B7_REG                     0x9CB7u
+#define P9C_B7_NOKEEP_MASK             0x00u
+#define P9C_B7_NOWR_MASK               0x00u
+#define P9C_B7_W1C_MASK                0x00u
+#define P9C_B7_FIXED                   0x00u
+#define EDPTX_MSA_HTOTAL_H_REG         0x9CB7u
+#define EDPTX_MSA_HTOTAL_H_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_HTOTAL_H_NOWR_MASK   0x00u
+#define EDPTX_MSA_HTOTAL_H_W1C_MASK    0x00u
+#define EDPTX_MSA_HTOTAL_H_FIXED       0x00u
+/*
+ * P9C.B7.msa (RW4 bits 7:0): MSA: P9C_B7..C6 = H total, H start, H width, H sync, V total, V start,
+ * V height, V sync (high, low)
+ */
+#define P9C_B7_MSA_REG               P9C_B7_REG
+#define P9C_B7_MSA_MASK              0xFFu
+#define P9C_B7_MSA_SHIFT             0
+#define P9C_B7_MSA_WIDTH             8
+#define P9C_B7_MSA_WR_OK             1
+#define P9C_B7_MSA_KEEP              0x00u
+#define P9C_B7_MSA_FIXED             0x00u
+#define EDPTX_MSA_HTOTAL_H_MSA_REG   P9C_B7_REG
+#define EDPTX_MSA_HTOTAL_H_MSA_MASK  0xFFu
+#define EDPTX_MSA_HTOTAL_H_MSA_SHIFT 0
+#define EDPTX_MSA_HTOTAL_H_MSA_WIDTH 8
+#define EDPTX_MSA_HTOTAL_H_MSA_WR_OK 1
+#define EDPTX_MSA_HTOTAL_H_MSA_KEEP  0x00u
+#define EDPTX_MSA_HTOTAL_H_MSA_FIXED 0x00u
+
+/* ---- P9C_B8 (P9C.B8) EDPTX_MSA_HTOTAL_L: page 9C 0x9CB8 */
+#define P9C_B8_REG                     0x9CB8u
+#define P9C_B8_NOKEEP_MASK             0x00u
+#define P9C_B8_NOWR_MASK               0x00u
+#define P9C_B8_W1C_MASK                0x00u
+#define P9C_B8_FIXED                   0x00u
+#define EDPTX_MSA_HTOTAL_L_REG         0x9CB8u
+#define EDPTX_MSA_HTOTAL_L_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_HTOTAL_L_NOWR_MASK   0x00u
+#define EDPTX_MSA_HTOTAL_L_W1C_MASK    0x00u
+#define EDPTX_MSA_HTOTAL_L_FIXED       0x00u
+/* P9C.B8.msa (RW4 bits 7:0): MSA H total low (double-buffered, P9C_B4) */
+#define P9C_B8_MSA_REG               P9C_B8_REG
+#define P9C_B8_MSA_MASK              0xFFu
+#define P9C_B8_MSA_SHIFT             0
+#define P9C_B8_MSA_WIDTH             8
+#define P9C_B8_MSA_WR_OK             1
+#define P9C_B8_MSA_KEEP              0x00u
+#define P9C_B8_MSA_FIXED             0x00u
+#define EDPTX_MSA_HTOTAL_L_MSA_REG   P9C_B8_REG
+#define EDPTX_MSA_HTOTAL_L_MSA_MASK  0xFFu
+#define EDPTX_MSA_HTOTAL_L_MSA_SHIFT 0
+#define EDPTX_MSA_HTOTAL_L_MSA_WIDTH 8
+#define EDPTX_MSA_HTOTAL_L_MSA_WR_OK 1
+#define EDPTX_MSA_HTOTAL_L_MSA_KEEP  0x00u
+#define EDPTX_MSA_HTOTAL_L_MSA_FIXED 0x00u
+
+/* ---- P9C_B9 (P9C.B9) EDPTX_MSA_HSTART_H: page 9C 0x9CB9 */
+#define P9C_B9_REG                     0x9CB9u
+#define P9C_B9_NOKEEP_MASK             0x00u
+#define P9C_B9_NOWR_MASK               0x00u
+#define P9C_B9_W1C_MASK                0x00u
+#define P9C_B9_FIXED                   0x00u
+#define EDPTX_MSA_HSTART_H_REG         0x9CB9u
+#define EDPTX_MSA_HSTART_H_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_HSTART_H_NOWR_MASK   0x00u
+#define EDPTX_MSA_HSTART_H_W1C_MASK    0x00u
+#define EDPTX_MSA_HSTART_H_FIXED       0x00u
+/* P9C.B9.msa (RW bits 7:0): MSA H start high (double-buffered, P9C_B4) */
+#define P9C_B9_MSA_REG               P9C_B9_REG
+#define P9C_B9_MSA_MASK              0xFFu
+#define P9C_B9_MSA_SHIFT             0
+#define P9C_B9_MSA_WIDTH             8
+#define P9C_B9_MSA_WR_OK             1
+#define P9C_B9_MSA_KEEP              0x00u
+#define P9C_B9_MSA_FIXED             0x00u
+#define EDPTX_MSA_HSTART_H_MSA_REG   P9C_B9_REG
+#define EDPTX_MSA_HSTART_H_MSA_MASK  0xFFu
+#define EDPTX_MSA_HSTART_H_MSA_SHIFT 0
+#define EDPTX_MSA_HSTART_H_MSA_WIDTH 8
+#define EDPTX_MSA_HSTART_H_MSA_WR_OK 1
+#define EDPTX_MSA_HSTART_H_MSA_KEEP  0x00u
+#define EDPTX_MSA_HSTART_H_MSA_FIXED 0x00u
+
+/* ---- P9C_BA (P9C.BA) EDPTX_MSA_HSTART_L: page 9C 0x9CBA */
+#define P9C_BA_REG                     0x9CBAu
+#define P9C_BA_NOKEEP_MASK             0x00u
+#define P9C_BA_NOWR_MASK               0x00u
+#define P9C_BA_W1C_MASK                0x00u
+#define P9C_BA_FIXED                   0x00u
+#define EDPTX_MSA_HSTART_L_REG         0x9CBAu
+#define EDPTX_MSA_HSTART_L_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_HSTART_L_NOWR_MASK   0x00u
+#define EDPTX_MSA_HSTART_L_W1C_MASK    0x00u
+#define EDPTX_MSA_HSTART_L_FIXED       0x00u
+/* P9C.BA.msa (RW bits 7:0): MSA H start low (double-buffered, P9C_B4) */
+#define P9C_BA_MSA_REG               P9C_BA_REG
+#define P9C_BA_MSA_MASK              0xFFu
+#define P9C_BA_MSA_SHIFT             0
+#define P9C_BA_MSA_WIDTH             8
+#define P9C_BA_MSA_WR_OK             1
+#define P9C_BA_MSA_KEEP              0x00u
+#define P9C_BA_MSA_FIXED             0x00u
+#define EDPTX_MSA_HSTART_L_MSA_REG   P9C_BA_REG
+#define EDPTX_MSA_HSTART_L_MSA_MASK  0xFFu
+#define EDPTX_MSA_HSTART_L_MSA_SHIFT 0
+#define EDPTX_MSA_HSTART_L_MSA_WIDTH 8
+#define EDPTX_MSA_HSTART_L_MSA_WR_OK 1
+#define EDPTX_MSA_HSTART_L_MSA_KEEP  0x00u
+#define EDPTX_MSA_HSTART_L_MSA_FIXED 0x00u
+
+/* ---- P9C_BB (P9C.BB) EDPTX_MSA_HWIDTH_H: page 9C 0x9CBB */
+#define P9C_BB_REG                     0x9CBBu
+#define P9C_BB_NOKEEP_MASK             0x00u
+#define P9C_BB_NOWR_MASK               0x00u
+#define P9C_BB_W1C_MASK                0x00u
+#define P9C_BB_FIXED                   0x00u
+#define EDPTX_MSA_HWIDTH_H_REG         0x9CBBu
+#define EDPTX_MSA_HWIDTH_H_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_HWIDTH_H_NOWR_MASK   0x00u
+#define EDPTX_MSA_HWIDTH_H_W1C_MASK    0x00u
+#define EDPTX_MSA_HWIDTH_H_FIXED       0x00u
+/* P9C.BB.msa (RW bits 7:0): MSA H width high (double-buffered, P9C_B4) */
+#define P9C_BB_MSA_REG               P9C_BB_REG
+#define P9C_BB_MSA_MASK              0xFFu
+#define P9C_BB_MSA_SHIFT             0
+#define P9C_BB_MSA_WIDTH             8
+#define P9C_BB_MSA_WR_OK             1
+#define P9C_BB_MSA_KEEP              0x00u
+#define P9C_BB_MSA_FIXED             0x00u
+#define EDPTX_MSA_HWIDTH_H_MSA_REG   P9C_BB_REG
+#define EDPTX_MSA_HWIDTH_H_MSA_MASK  0xFFu
+#define EDPTX_MSA_HWIDTH_H_MSA_SHIFT 0
+#define EDPTX_MSA_HWIDTH_H_MSA_WIDTH 8
+#define EDPTX_MSA_HWIDTH_H_MSA_WR_OK 1
+#define EDPTX_MSA_HWIDTH_H_MSA_KEEP  0x00u
+#define EDPTX_MSA_HWIDTH_H_MSA_FIXED 0x00u
+
+/* ---- P9C_BC (P9C.BC) EDPTX_MSA_HWIDTH_L: page 9C 0x9CBC */
+#define P9C_BC_REG                     0x9CBCu
+#define P9C_BC_NOKEEP_MASK             0x00u
+#define P9C_BC_NOWR_MASK               0x00u
+#define P9C_BC_W1C_MASK                0x00u
+#define P9C_BC_FIXED                   0x00u
+#define EDPTX_MSA_HWIDTH_L_REG         0x9CBCu
+#define EDPTX_MSA_HWIDTH_L_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_HWIDTH_L_NOWR_MASK   0x00u
+#define EDPTX_MSA_HWIDTH_L_W1C_MASK    0x00u
+#define EDPTX_MSA_HWIDTH_L_FIXED       0x00u
+/* P9C.BC.msa (RW bits 7:0): MSA H width low (double-buffered, P9C_B4) */
+#define P9C_BC_MSA_REG               P9C_BC_REG
+#define P9C_BC_MSA_MASK              0xFFu
+#define P9C_BC_MSA_SHIFT             0
+#define P9C_BC_MSA_WIDTH             8
+#define P9C_BC_MSA_WR_OK             1
+#define P9C_BC_MSA_KEEP              0x00u
+#define P9C_BC_MSA_FIXED             0x00u
+#define EDPTX_MSA_HWIDTH_L_MSA_REG   P9C_BC_REG
+#define EDPTX_MSA_HWIDTH_L_MSA_MASK  0xFFu
+#define EDPTX_MSA_HWIDTH_L_MSA_SHIFT 0
+#define EDPTX_MSA_HWIDTH_L_MSA_WIDTH 8
+#define EDPTX_MSA_HWIDTH_L_MSA_WR_OK 1
+#define EDPTX_MSA_HWIDTH_L_MSA_KEEP  0x00u
+#define EDPTX_MSA_HWIDTH_L_MSA_FIXED 0x00u
+
+/* ---- P9C_BD (P9C.BD) EDPTX_MSA_HSYNC_H: page 9C 0x9CBD */
+#define P9C_BD_REG                    0x9CBDu
+#define P9C_BD_NOKEEP_MASK            0x00u
+#define P9C_BD_NOWR_MASK              0x00u
+#define P9C_BD_W1C_MASK               0x00u
+#define P9C_BD_FIXED                  0x00u
+#define EDPTX_MSA_HSYNC_H_REG         0x9CBDu
+#define EDPTX_MSA_HSYNC_H_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_HSYNC_H_NOWR_MASK   0x00u
+#define EDPTX_MSA_HSYNC_H_W1C_MASK    0x00u
+#define EDPTX_MSA_HSYNC_H_FIXED       0x00u
+/*
+ * P9C.BD.msa (RW bits 7:0): MSA H sync width high (bit 7 sync polarity in the DP MSA format)
+ * (double-buffered, P9C_B4)
+ */
+#define P9C_BD_MSA_REG              P9C_BD_REG
+#define P9C_BD_MSA_MASK             0xFFu
+#define P9C_BD_MSA_SHIFT            0
+#define P9C_BD_MSA_WIDTH            8
+#define P9C_BD_MSA_WR_OK            1
+#define P9C_BD_MSA_KEEP             0x00u
+#define P9C_BD_MSA_FIXED            0x00u
+#define EDPTX_MSA_HSYNC_H_MSA_REG   P9C_BD_REG
+#define EDPTX_MSA_HSYNC_H_MSA_MASK  0xFFu
+#define EDPTX_MSA_HSYNC_H_MSA_SHIFT 0
+#define EDPTX_MSA_HSYNC_H_MSA_WIDTH 8
+#define EDPTX_MSA_HSYNC_H_MSA_WR_OK 1
+#define EDPTX_MSA_HSYNC_H_MSA_KEEP  0x00u
+#define EDPTX_MSA_HSYNC_H_MSA_FIXED 0x00u
+
+/* ---- P9C_BE (P9C.BE) EDPTX_MSA_HSYNC_L: page 9C 0x9CBE */
+#define P9C_BE_REG                    0x9CBEu
+#define P9C_BE_NOKEEP_MASK            0x00u
+#define P9C_BE_NOWR_MASK              0x00u
+#define P9C_BE_W1C_MASK               0x00u
+#define P9C_BE_FIXED                  0x00u
+#define EDPTX_MSA_HSYNC_L_REG         0x9CBEu
+#define EDPTX_MSA_HSYNC_L_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_HSYNC_L_NOWR_MASK   0x00u
+#define EDPTX_MSA_HSYNC_L_W1C_MASK    0x00u
+#define EDPTX_MSA_HSYNC_L_FIXED       0x00u
+/* P9C.BE.msa (RW bits 7:0): MSA H sync width low (double-buffered, P9C_B4) */
+#define P9C_BE_MSA_REG              P9C_BE_REG
+#define P9C_BE_MSA_MASK             0xFFu
+#define P9C_BE_MSA_SHIFT            0
+#define P9C_BE_MSA_WIDTH            8
+#define P9C_BE_MSA_WR_OK            1
+#define P9C_BE_MSA_KEEP             0x00u
+#define P9C_BE_MSA_FIXED            0x00u
+#define EDPTX_MSA_HSYNC_L_MSA_REG   P9C_BE_REG
+#define EDPTX_MSA_HSYNC_L_MSA_MASK  0xFFu
+#define EDPTX_MSA_HSYNC_L_MSA_SHIFT 0
+#define EDPTX_MSA_HSYNC_L_MSA_WIDTH 8
+#define EDPTX_MSA_HSYNC_L_MSA_WR_OK 1
+#define EDPTX_MSA_HSYNC_L_MSA_KEEP  0x00u
+#define EDPTX_MSA_HSYNC_L_MSA_FIXED 0x00u
+
+/* ---- P9C_BF (P9C.BF) EDPTX_MSA_VTOTAL_H: page 9C 0x9CBF */
+#define P9C_BF_REG                     0x9CBFu
+#define P9C_BF_NOKEEP_MASK             0x00u
+#define P9C_BF_NOWR_MASK               0x00u
+#define P9C_BF_W1C_MASK                0x00u
+#define P9C_BF_FIXED                   0x00u
+#define EDPTX_MSA_VTOTAL_H_REG         0x9CBFu
+#define EDPTX_MSA_VTOTAL_H_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_VTOTAL_H_NOWR_MASK   0x00u
+#define EDPTX_MSA_VTOTAL_H_W1C_MASK    0x00u
+#define EDPTX_MSA_VTOTAL_H_FIXED       0x00u
+/* P9C.BF.msa (RW4 bits 7:0): MSA V total high (double-buffered, P9C_B4) */
+#define P9C_BF_MSA_REG               P9C_BF_REG
+#define P9C_BF_MSA_MASK              0xFFu
+#define P9C_BF_MSA_SHIFT             0
+#define P9C_BF_MSA_WIDTH             8
+#define P9C_BF_MSA_WR_OK             1
+#define P9C_BF_MSA_KEEP              0x00u
+#define P9C_BF_MSA_FIXED             0x00u
+#define EDPTX_MSA_VTOTAL_H_MSA_REG   P9C_BF_REG
+#define EDPTX_MSA_VTOTAL_H_MSA_MASK  0xFFu
+#define EDPTX_MSA_VTOTAL_H_MSA_SHIFT 0
+#define EDPTX_MSA_VTOTAL_H_MSA_WIDTH 8
+#define EDPTX_MSA_VTOTAL_H_MSA_WR_OK 1
+#define EDPTX_MSA_VTOTAL_H_MSA_KEEP  0x00u
+#define EDPTX_MSA_VTOTAL_H_MSA_FIXED 0x00u
+
+/* ---- P9C_C0 (P9C.C0) EDPTX_MSA_VTOTAL_L: page 9C 0x9CC0 */
+#define P9C_C0_REG                     0x9CC0u
+#define P9C_C0_NOKEEP_MASK             0x00u
+#define P9C_C0_NOWR_MASK               0x00u
+#define P9C_C0_W1C_MASK                0x00u
+#define P9C_C0_FIXED                   0x00u
+#define EDPTX_MSA_VTOTAL_L_REG         0x9CC0u
+#define EDPTX_MSA_VTOTAL_L_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_VTOTAL_L_NOWR_MASK   0x00u
+#define EDPTX_MSA_VTOTAL_L_W1C_MASK    0x00u
+#define EDPTX_MSA_VTOTAL_L_FIXED       0x00u
+/* P9C.C0.msa (RW4 bits 7:0): MSA V total low (double-buffered, P9C_B4) */
+#define P9C_C0_MSA_REG               P9C_C0_REG
+#define P9C_C0_MSA_MASK              0xFFu
+#define P9C_C0_MSA_SHIFT             0
+#define P9C_C0_MSA_WIDTH             8
+#define P9C_C0_MSA_WR_OK             1
+#define P9C_C0_MSA_KEEP              0x00u
+#define P9C_C0_MSA_FIXED             0x00u
+#define EDPTX_MSA_VTOTAL_L_MSA_REG   P9C_C0_REG
+#define EDPTX_MSA_VTOTAL_L_MSA_MASK  0xFFu
+#define EDPTX_MSA_VTOTAL_L_MSA_SHIFT 0
+#define EDPTX_MSA_VTOTAL_L_MSA_WIDTH 8
+#define EDPTX_MSA_VTOTAL_L_MSA_WR_OK 1
+#define EDPTX_MSA_VTOTAL_L_MSA_KEEP  0x00u
+#define EDPTX_MSA_VTOTAL_L_MSA_FIXED 0x00u
+
+/* ---- P9C_C1 (P9C.C1) EDPTX_MSA_VSTART_H: page 9C 0x9CC1 */
+#define P9C_C1_REG                     0x9CC1u
+#define P9C_C1_NOKEEP_MASK             0x00u
+#define P9C_C1_NOWR_MASK               0x00u
+#define P9C_C1_W1C_MASK                0x00u
+#define P9C_C1_FIXED                   0x00u
+#define EDPTX_MSA_VSTART_H_REG         0x9CC1u
+#define EDPTX_MSA_VSTART_H_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_VSTART_H_NOWR_MASK   0x00u
+#define EDPTX_MSA_VSTART_H_W1C_MASK    0x00u
+#define EDPTX_MSA_VSTART_H_FIXED       0x00u
+/* P9C.C1.msa (RW4 bits 7:0): MSA V start high (double-buffered, P9C_B4) */
+#define P9C_C1_MSA_REG               P9C_C1_REG
+#define P9C_C1_MSA_MASK              0xFFu
+#define P9C_C1_MSA_SHIFT             0
+#define P9C_C1_MSA_WIDTH             8
+#define P9C_C1_MSA_WR_OK             1
+#define P9C_C1_MSA_KEEP              0x00u
+#define P9C_C1_MSA_FIXED             0x00u
+#define EDPTX_MSA_VSTART_H_MSA_REG   P9C_C1_REG
+#define EDPTX_MSA_VSTART_H_MSA_MASK  0xFFu
+#define EDPTX_MSA_VSTART_H_MSA_SHIFT 0
+#define EDPTX_MSA_VSTART_H_MSA_WIDTH 8
+#define EDPTX_MSA_VSTART_H_MSA_WR_OK 1
+#define EDPTX_MSA_VSTART_H_MSA_KEEP  0x00u
+#define EDPTX_MSA_VSTART_H_MSA_FIXED 0x00u
+
+/* ---- P9C_C2 (P9C.C2) EDPTX_MSA_VSTART_L: page 9C 0x9CC2 */
+#define P9C_C2_REG                     0x9CC2u
+#define P9C_C2_NOKEEP_MASK             0x00u
+#define P9C_C2_NOWR_MASK               0x00u
+#define P9C_C2_W1C_MASK                0x00u
+#define P9C_C2_FIXED                   0x00u
+#define EDPTX_MSA_VSTART_L_REG         0x9CC2u
+#define EDPTX_MSA_VSTART_L_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_VSTART_L_NOWR_MASK   0x00u
+#define EDPTX_MSA_VSTART_L_W1C_MASK    0x00u
+#define EDPTX_MSA_VSTART_L_FIXED       0x00u
+/* P9C.C2.msa (RW bits 7:0): MSA V start low (double-buffered, P9C_B4) */
+#define P9C_C2_MSA_REG               P9C_C2_REG
+#define P9C_C2_MSA_MASK              0xFFu
+#define P9C_C2_MSA_SHIFT             0
+#define P9C_C2_MSA_WIDTH             8
+#define P9C_C2_MSA_WR_OK             1
+#define P9C_C2_MSA_KEEP              0x00u
+#define P9C_C2_MSA_FIXED             0x00u
+#define EDPTX_MSA_VSTART_L_MSA_REG   P9C_C2_REG
+#define EDPTX_MSA_VSTART_L_MSA_MASK  0xFFu
+#define EDPTX_MSA_VSTART_L_MSA_SHIFT 0
+#define EDPTX_MSA_VSTART_L_MSA_WIDTH 8
+#define EDPTX_MSA_VSTART_L_MSA_WR_OK 1
+#define EDPTX_MSA_VSTART_L_MSA_KEEP  0x00u
+#define EDPTX_MSA_VSTART_L_MSA_FIXED 0x00u
+
+/* ---- P9C_C3 (P9C.C3) EDPTX_MSA_VHEIGHT_H: page 9C 0x9CC3 */
+#define P9C_C3_REG                      0x9CC3u
+#define P9C_C3_NOKEEP_MASK              0x00u
+#define P9C_C3_NOWR_MASK                0x00u
+#define P9C_C3_W1C_MASK                 0x00u
+#define P9C_C3_FIXED                    0x00u
+#define EDPTX_MSA_VHEIGHT_H_REG         0x9CC3u
+#define EDPTX_MSA_VHEIGHT_H_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_VHEIGHT_H_NOWR_MASK   0x00u
+#define EDPTX_MSA_VHEIGHT_H_W1C_MASK    0x00u
+#define EDPTX_MSA_VHEIGHT_H_FIXED       0x00u
+/* P9C.C3.msa (RW bits 7:0): MSA V height high (double-buffered, P9C_B4) */
+#define P9C_C3_MSA_REG                P9C_C3_REG
+#define P9C_C3_MSA_MASK               0xFFu
+#define P9C_C3_MSA_SHIFT              0
+#define P9C_C3_MSA_WIDTH              8
+#define P9C_C3_MSA_WR_OK              1
+#define P9C_C3_MSA_KEEP               0x00u
+#define P9C_C3_MSA_FIXED              0x00u
+#define EDPTX_MSA_VHEIGHT_H_MSA_REG   P9C_C3_REG
+#define EDPTX_MSA_VHEIGHT_H_MSA_MASK  0xFFu
+#define EDPTX_MSA_VHEIGHT_H_MSA_SHIFT 0
+#define EDPTX_MSA_VHEIGHT_H_MSA_WIDTH 8
+#define EDPTX_MSA_VHEIGHT_H_MSA_WR_OK 1
+#define EDPTX_MSA_VHEIGHT_H_MSA_KEEP  0x00u
+#define EDPTX_MSA_VHEIGHT_H_MSA_FIXED 0x00u
+
+/* ---- P9C_C4 (P9C.C4) EDPTX_MSA_VHEIGHT_L: page 9C 0x9CC4 */
+#define P9C_C4_REG                      0x9CC4u
+#define P9C_C4_NOKEEP_MASK              0x00u
+#define P9C_C4_NOWR_MASK                0x00u
+#define P9C_C4_W1C_MASK                 0x00u
+#define P9C_C4_FIXED                    0x00u
+#define EDPTX_MSA_VHEIGHT_L_REG         0x9CC4u
+#define EDPTX_MSA_VHEIGHT_L_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_VHEIGHT_L_NOWR_MASK   0x00u
+#define EDPTX_MSA_VHEIGHT_L_W1C_MASK    0x00u
+#define EDPTX_MSA_VHEIGHT_L_FIXED       0x00u
+/* P9C.C4.msa (RW bits 7:0): MSA V height low (double-buffered, P9C_B4) */
+#define P9C_C4_MSA_REG                P9C_C4_REG
+#define P9C_C4_MSA_MASK               0xFFu
+#define P9C_C4_MSA_SHIFT              0
+#define P9C_C4_MSA_WIDTH              8
+#define P9C_C4_MSA_WR_OK              1
+#define P9C_C4_MSA_KEEP               0x00u
+#define P9C_C4_MSA_FIXED              0x00u
+#define EDPTX_MSA_VHEIGHT_L_MSA_REG   P9C_C4_REG
+#define EDPTX_MSA_VHEIGHT_L_MSA_MASK  0xFFu
+#define EDPTX_MSA_VHEIGHT_L_MSA_SHIFT 0
+#define EDPTX_MSA_VHEIGHT_L_MSA_WIDTH 8
+#define EDPTX_MSA_VHEIGHT_L_MSA_WR_OK 1
+#define EDPTX_MSA_VHEIGHT_L_MSA_KEEP  0x00u
+#define EDPTX_MSA_VHEIGHT_L_MSA_FIXED 0x00u
+
+/* ---- P9C_C5 (P9C.C5) EDPTX_MSA_VSYNC_H: page 9C 0x9CC5 */
+#define P9C_C5_REG                    0x9CC5u
+#define P9C_C5_NOKEEP_MASK            0x00u
+#define P9C_C5_NOWR_MASK              0x00u
+#define P9C_C5_W1C_MASK               0x00u
+#define P9C_C5_FIXED                  0x00u
+#define EDPTX_MSA_VSYNC_H_REG         0x9CC5u
+#define EDPTX_MSA_VSYNC_H_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_VSYNC_H_NOWR_MASK   0x00u
+#define EDPTX_MSA_VSYNC_H_W1C_MASK    0x00u
+#define EDPTX_MSA_VSYNC_H_FIXED       0x00u
+/*
+ * P9C.C5.msa (RW bits 7:0): MSA V sync width high (bit 7 sync polarity in the DP MSA format)
+ * (double-buffered, P9C_B4)
+ */
+#define P9C_C5_MSA_REG              P9C_C5_REG
+#define P9C_C5_MSA_MASK             0xFFu
+#define P9C_C5_MSA_SHIFT            0
+#define P9C_C5_MSA_WIDTH            8
+#define P9C_C5_MSA_WR_OK            1
+#define P9C_C5_MSA_KEEP             0x00u
+#define P9C_C5_MSA_FIXED            0x00u
+#define EDPTX_MSA_VSYNC_H_MSA_REG   P9C_C5_REG
+#define EDPTX_MSA_VSYNC_H_MSA_MASK  0xFFu
+#define EDPTX_MSA_VSYNC_H_MSA_SHIFT 0
+#define EDPTX_MSA_VSYNC_H_MSA_WIDTH 8
+#define EDPTX_MSA_VSYNC_H_MSA_WR_OK 1
+#define EDPTX_MSA_VSYNC_H_MSA_KEEP  0x00u
+#define EDPTX_MSA_VSYNC_H_MSA_FIXED 0x00u
+
+/* ---- P9C_C6 (P9C.C6) EDPTX_MSA_VSYNC_L: page 9C 0x9CC6 */
+#define P9C_C6_REG                    0x9CC6u
+#define P9C_C6_NOKEEP_MASK            0x00u
+#define P9C_C6_NOWR_MASK              0x00u
+#define P9C_C6_W1C_MASK               0x00u
+#define P9C_C6_FIXED                  0x00u
+#define EDPTX_MSA_VSYNC_L_REG         0x9CC6u
+#define EDPTX_MSA_VSYNC_L_NOKEEP_MASK 0x00u
+#define EDPTX_MSA_VSYNC_L_NOWR_MASK   0x00u
+#define EDPTX_MSA_VSYNC_L_W1C_MASK    0x00u
+#define EDPTX_MSA_VSYNC_L_FIXED       0x00u
+/* P9C.C6.msa (RW bits 7:0): MSA V sync width low (double-buffered, P9C_B4) */
+#define P9C_C6_MSA_REG              P9C_C6_REG
+#define P9C_C6_MSA_MASK             0xFFu
+#define P9C_C6_MSA_SHIFT            0
+#define P9C_C6_MSA_WIDTH            8
+#define P9C_C6_MSA_WR_OK            1
+#define P9C_C6_MSA_KEEP             0x00u
+#define P9C_C6_MSA_FIXED            0x00u
+#define EDPTX_MSA_VSYNC_L_MSA_REG   P9C_C6_REG
+#define EDPTX_MSA_VSYNC_L_MSA_MASK  0xFFu
+#define EDPTX_MSA_VSYNC_L_MSA_SHIFT 0
+#define EDPTX_MSA_VSYNC_L_MSA_WIDTH 8
+#define EDPTX_MSA_VSYNC_L_MSA_WR_OK 1
+#define EDPTX_MSA_VSYNC_L_MSA_KEEP  0x00u
+#define EDPTX_MSA_VSYNC_L_MSA_FIXED 0x00u
+
+/* ---- P9C_C9 (P9C.C9): page 9C 0x9CC9 */
+#define P9C_C9_REG         0x9CC9u
+#define P9C_C9_NOKEEP_MASK 0x00u
+#define P9C_C9_NOWR_MASK   0x00u
+#define P9C_C9_W1C_MASK    0x00u
+#define P9C_C9_FIXED       0x00u
+/* P9C.C9.arb (RW bit 0): arbiter stuffing and framing */
+#define P9C_C9_ARB_REG   P9C_C9_REG
+#define P9C_C9_ARB_MASK  0x01u
+#define P9C_C9_ARB_SHIFT 0
+#define P9C_C9_ARB_WIDTH 1
+#define P9C_C9_ARB_WR_OK 1
+#define P9C_C9_ARB_KEEP  0xFEu
+#define P9C_C9_ARB_FIXED 0x00u
+
+/* ---- P9C_CA (P9C.CA) EDPTX_VDATA_H: page 9C 0x9CCA */
+#define P9C_CA_REG                0x9CCAu
+#define P9C_CA_NOKEEP_MASK        0x80u
+#define P9C_CA_NOWR_MASK          0x80u
+#define P9C_CA_W1C_MASK           0x00u
+#define P9C_CA_FIXED              0x00u
+#define EDPTX_VDATA_H_REG         0x9CCAu
+#define EDPTX_VDATA_H_NOKEEP_MASK 0x80u
+#define EDPTX_VDATA_H_NOWR_MASK   0x80u
+#define EDPTX_VDATA_H_W1C_MASK    0x00u
+#define EDPTX_VDATA_H_FIXED       0x00u
+/* P9C.CA.vdl (RW bits 6:0): video data per line, high (P9C_CB low) */
+#define P9C_CA_VDL_REG          P9C_CA_REG
+#define P9C_CA_VDL_MASK         0x7Fu
+#define P9C_CA_VDL_SHIFT        0
+#define P9C_CA_VDL_WIDTH        7
+#define P9C_CA_VDL_WR_OK        1
+#define P9C_CA_VDL_KEEP         0x00u
+#define P9C_CA_VDL_FIXED        0x00u
+#define EDPTX_VDATA_H_VDL_REG   P9C_CA_REG
+#define EDPTX_VDATA_H_VDL_MASK  0x7Fu
+#define EDPTX_VDATA_H_VDL_SHIFT 0
+#define EDPTX_VDATA_H_VDL_WIDTH 7
+#define EDPTX_VDATA_H_VDL_WR_OK 1
+#define EDPTX_VDATA_H_VDL_KEEP  0x00u
+#define EDPTX_VDATA_H_VDL_FIXED 0x00u
+/* P9C.CA.rsv7 (RSV bit 7): reserved */
+#define P9C_CA_RSV7_REG          P9C_CA_REG
+#define P9C_CA_RSV7_MASK         0x80u
+#define P9C_CA_RSV7_SHIFT        7
+#define P9C_CA_RSV7_WIDTH        1
+#define EDPTX_VDATA_H_RSV7_REG   P9C_CA_REG
+#define EDPTX_VDATA_H_RSV7_MASK  0x80u
+#define EDPTX_VDATA_H_RSV7_SHIFT 7
+#define EDPTX_VDATA_H_RSV7_WIDTH 1
+
+/* ---- P9C_CB (P9C.CB) EDPTX_VDATA_L: page 9C 0x9CCB */
+#define P9C_CB_REG                0x9CCBu
+#define P9C_CB_NOKEEP_MASK        0x00u
+#define P9C_CB_NOWR_MASK          0x00u
+#define P9C_CB_W1C_MASK           0x00u
+#define P9C_CB_FIXED              0x00u
+#define EDPTX_VDATA_L_REG         0x9CCBu
+#define EDPTX_VDATA_L_NOKEEP_MASK 0x00u
+#define EDPTX_VDATA_L_NOWR_MASK   0x00u
+#define EDPTX_VDATA_L_W1C_MASK    0x00u
+#define EDPTX_VDATA_L_FIXED       0x00u
+/* P9C.CB.vdl (RW bits 7:0): video data symbols per line per lane, bits 7:0 */
+#define P9C_CB_VDL_REG          P9C_CB_REG
+#define P9C_CB_VDL_MASK         0xFFu
+#define P9C_CB_VDL_SHIFT        0
+#define P9C_CB_VDL_WIDTH        8
+#define P9C_CB_VDL_WR_OK        1
+#define P9C_CB_VDL_KEEP         0x00u
+#define P9C_CB_VDL_FIXED        0x00u
+#define EDPTX_VDATA_L_VDL_REG   P9C_CB_REG
+#define EDPTX_VDATA_L_VDL_MASK  0xFFu
+#define EDPTX_VDATA_L_VDL_SHIFT 0
+#define EDPTX_VDATA_L_VDL_WIDTH 8
+#define EDPTX_VDATA_L_VDL_WR_OK 1
+#define EDPTX_VDATA_L_VDL_KEEP  0x00u
+#define EDPTX_VDATA_L_VDL_FIXED 0x00u
+
+/* ---- P9C_CC (P9C.CC) EDPTX_TU_SIZE: page 9C 0x9CCC */
+#define P9C_CC_REG                0x9CCCu
+#define P9C_CC_NOKEEP_MASK        0x80u
+#define P9C_CC_NOWR_MASK          0x80u
+#define P9C_CC_W1C_MASK           0x00u
+#define P9C_CC_FIXED              0x00u
+#define EDPTX_TU_SIZE_REG         0x9CCCu
+#define EDPTX_TU_SIZE_NOKEEP_MASK 0x80u
+#define EDPTX_TU_SIZE_NOWR_MASK   0x80u
+#define EDPTX_TU_SIZE_W1C_MASK    0x00u
+#define EDPTX_TU_SIZE_FIXED       0x00u
+/* P9C.CC.tu (RW bits 6:0): transfer unit size */
+#define P9C_CC_TU_REG          P9C_CC_REG
+#define P9C_CC_TU_MASK         0x7Fu
+#define P9C_CC_TU_SHIFT        0
+#define P9C_CC_TU_WIDTH        7
+#define P9C_CC_TU_WR_OK        1
+#define P9C_CC_TU_KEEP         0x00u
+#define P9C_CC_TU_FIXED        0x00u
+#define EDPTX_TU_SIZE_TU_REG   P9C_CC_REG
+#define EDPTX_TU_SIZE_TU_MASK  0x7Fu
+#define EDPTX_TU_SIZE_TU_SHIFT 0
+#define EDPTX_TU_SIZE_TU_WIDTH 7
+#define EDPTX_TU_SIZE_TU_WR_OK 1
+#define EDPTX_TU_SIZE_TU_KEEP  0x00u
+#define EDPTX_TU_SIZE_TU_FIXED 0x00u
+/* P9C.CC.rsv7 (RSV bit 7): reserved */
+#define P9C_CC_RSV7_REG          P9C_CC_REG
+#define P9C_CC_RSV7_MASK         0x80u
+#define P9C_CC_RSV7_SHIFT        7
+#define P9C_CC_RSV7_WIDTH        1
+#define EDPTX_TU_SIZE_RSV7_REG   P9C_CC_REG
+#define EDPTX_TU_SIZE_RSV7_MASK  0x80u
+#define EDPTX_TU_SIZE_RSV7_SHIFT 7
+#define EDPTX_TU_SIZE_RSV7_WIDTH 1
+
+/* ---- P9C_CD (P9C.CD) EDPTX_TU_INT: page 9C 0x9CCD */
+#define P9C_CD_REG               0x9CCDu
+#define P9C_CD_NOKEEP_MASK       0x80u
+#define P9C_CD_NOWR_MASK         0x80u
+#define P9C_CD_W1C_MASK          0x00u
+#define P9C_CD_FIXED             0x00u
+#define EDPTX_TU_INT_REG         0x9CCDu
+#define EDPTX_TU_INT_NOKEEP_MASK 0x80u
+#define EDPTX_TU_INT_NOWR_MASK   0x80u
+#define EDPTX_TU_INT_W1C_MASK    0x00u
+#define EDPTX_TU_INT_FIXED       0x00u
+/* P9C.CD.tud (RW bits 6:0): valid symbols per TU, integer (P9C_CE: eighths) */
+#define P9C_CD_TUD_REG         P9C_CD_REG
+#define P9C_CD_TUD_MASK        0x7Fu
+#define P9C_CD_TUD_SHIFT       0
+#define P9C_CD_TUD_WIDTH       7
+#define P9C_CD_TUD_WR_OK       1
+#define P9C_CD_TUD_KEEP        0x00u
+#define P9C_CD_TUD_FIXED       0x00u
+#define EDPTX_TU_INT_TUD_REG   P9C_CD_REG
+#define EDPTX_TU_INT_TUD_MASK  0x7Fu
+#define EDPTX_TU_INT_TUD_SHIFT 0
+#define EDPTX_TU_INT_TUD_WIDTH 7
+#define EDPTX_TU_INT_TUD_WR_OK 1
+#define EDPTX_TU_INT_TUD_KEEP  0x00u
+#define EDPTX_TU_INT_TUD_FIXED 0x00u
+/* P9C.CD.rsv7 (RSV bit 7): reserved */
+#define P9C_CD_RSV7_REG         P9C_CD_REG
+#define P9C_CD_RSV7_MASK        0x80u
+#define P9C_CD_RSV7_SHIFT       7
+#define P9C_CD_RSV7_WIDTH       1
+#define EDPTX_TU_INT_RSV7_REG   P9C_CD_REG
+#define EDPTX_TU_INT_RSV7_MASK  0x80u
+#define EDPTX_TU_INT_RSV7_SHIFT 7
+#define EDPTX_TU_INT_RSV7_WIDTH 1
+
+/* ---- P9C_CE (P9C.CE) EDPTX_TU_FRAC: page 9C 0x9CCE */
+#define P9C_CE_REG                0x9CCEu
+#define P9C_CE_NOKEEP_MASK        0xF8u
+#define P9C_CE_NOWR_MASK          0xF8u
+#define P9C_CE_W1C_MASK           0x00u
+#define P9C_CE_FIXED              0x00u
+#define EDPTX_TU_FRAC_REG         0x9CCEu
+#define EDPTX_TU_FRAC_NOKEEP_MASK 0xF8u
+#define EDPTX_TU_FRAC_NOWR_MASK   0xF8u
+#define EDPTX_TU_FRAC_W1C_MASK    0x00u
+#define EDPTX_TU_FRAC_FIXED       0x00u
+/* P9C.CE.tud (RW bits 2:0): valid symbols per TU, eighths (TU data size = P9C_CD.P9C_CE in 1/8) */
+#define P9C_CE_TUD_REG          P9C_CE_REG
+#define P9C_CE_TUD_MASK         0x07u
+#define P9C_CE_TUD_SHIFT        0
+#define P9C_CE_TUD_WIDTH        3
+#define P9C_CE_TUD_WR_OK        1
+#define P9C_CE_TUD_KEEP         0x00u
+#define P9C_CE_TUD_FIXED        0x00u
+#define EDPTX_TU_FRAC_TUD_REG   P9C_CE_REG
+#define EDPTX_TU_FRAC_TUD_MASK  0x07u
+#define EDPTX_TU_FRAC_TUD_SHIFT 0
+#define EDPTX_TU_FRAC_TUD_WIDTH 3
+#define EDPTX_TU_FRAC_TUD_WR_OK 1
+#define EDPTX_TU_FRAC_TUD_KEEP  0x00u
+#define EDPTX_TU_FRAC_TUD_FIXED 0x00u
+/* P9C.CE.rsv7_3 (RSV bits 7:3): reserved; write 0 */
+#define P9C_CE_RSV7_3_REG          P9C_CE_REG
+#define P9C_CE_RSV7_3_MASK         0xF8u
+#define P9C_CE_RSV7_3_SHIFT        3
+#define P9C_CE_RSV7_3_WIDTH        5
+#define EDPTX_TU_FRAC_RSV7_3_REG   P9C_CE_REG
+#define EDPTX_TU_FRAC_RSV7_3_MASK  0xF8u
+#define EDPTX_TU_FRAC_RSV7_3_SHIFT 3
+#define EDPTX_TU_FRAC_RSV7_3_WIDTH 5
+
+/* ---- P9C_D3 (P9C.D3) EDPTX_LFIFO_WL: page 9C 0x9CD3 */
+#define P9C_D3_REG                 0x9CD3u
+#define P9C_D3_NOKEEP_MASK         0x00u
+#define P9C_D3_NOWR_MASK           0x00u
+#define P9C_D3_W1C_MASK            0x00u
+#define P9C_D3_FIXED               0x00u
+#define EDPTX_LFIFO_WL_REG         0x9CD3u
+#define EDPTX_LFIFO_WL_NOKEEP_MASK 0x00u
+#define EDPTX_LFIFO_WL_NOWR_MASK   0x00u
+#define EDPTX_LFIFO_WL_W1C_MASK    0x00u
+#define EDPTX_LFIFO_WL_FIXED       0x00u
+/* P9C.D3.hdly (RW bit 7): hardware H delay */
+#define P9C_D3_HDLY_REG           P9C_D3_REG
+#define P9C_D3_HDLY_MASK          0x80u
+#define P9C_D3_HDLY_SHIFT         7
+#define P9C_D3_HDLY_WIDTH         1
+#define P9C_D3_HDLY_WR_OK         1
+#define P9C_D3_HDLY_KEEP          0x7Fu
+#define P9C_D3_HDLY_FIXED         0x00u
+#define P9C_D3_HDLY_OFF           0x00u
+#define P9C_D3_HDLY_ON            0x80u
+#define EDPTX_LFIFO_WL_HDLY_REG   P9C_D3_REG
+#define EDPTX_LFIFO_WL_HDLY_MASK  0x80u
+#define EDPTX_LFIFO_WL_HDLY_SHIFT 7
+#define EDPTX_LFIFO_WL_HDLY_WIDTH 1
+#define EDPTX_LFIFO_WL_HDLY_WR_OK 1
+#define EDPTX_LFIFO_WL_HDLY_KEEP  0x7Fu
+#define EDPTX_LFIFO_WL_HDLY_FIXED 0x00u
+#define EDPTX_LFIFO_WL_HDLY_OFF   0x00u
+#define EDPTX_LFIFO_WL_HDLY_ON    0x80u
+
+/* ---- P9C_D4 (P9C.D4) EDPTX_ARB_SEC_H: page 9C 0x9CD4 */
+#define P9C_D4_REG                  0x9CD4u
+#define P9C_D4_NOKEEP_MASK          0x00u
+#define P9C_D4_NOWR_MASK            0x00u
+#define P9C_D4_W1C_MASK             0x00u
+#define P9C_D4_FIXED                0x00u
+#define EDPTX_ARB_SEC_H_REG         0x9CD4u
+#define EDPTX_ARB_SEC_H_NOKEEP_MASK 0x00u
+#define EDPTX_ARB_SEC_H_NOWR_MASK   0x00u
+#define EDPTX_ARB_SEC_H_W1C_MASK    0x00u
+#define EDPTX_ARB_SEC_H_FIXED       0x00u
+/*
+ * P9C.D4.sec (RW bits 6:0): arbiter secondary end count, bits 14:8 (secondary packets only below
+ * it; must be smaller than the H blank in link clocks)
+ */
+#define P9C_D4_SEC_REG             P9C_D4_REG
+#define P9C_D4_SEC_MASK            0x7Fu
+#define P9C_D4_SEC_SHIFT           0
+#define P9C_D4_SEC_WIDTH           7
+#define P9C_D4_SEC_WR_OK           1
+#define P9C_D4_SEC_KEEP            0x80u
+#define P9C_D4_SEC_FIXED           0x00u
+#define P9C_D4_SEC_END_16          0x00u
+#define EDPTX_ARB_SEC_H_SEC_REG    P9C_D4_REG
+#define EDPTX_ARB_SEC_H_SEC_MASK   0x7Fu
+#define EDPTX_ARB_SEC_H_SEC_SHIFT  0
+#define EDPTX_ARB_SEC_H_SEC_WIDTH  7
+#define EDPTX_ARB_SEC_H_SEC_WR_OK  1
+#define EDPTX_ARB_SEC_H_SEC_KEEP   0x80u
+#define EDPTX_ARB_SEC_H_SEC_FIXED  0x00u
+#define EDPTX_ARB_SEC_H_SEC_END_16 0x00u
+
+/* ---- P9C_D5 (P9C.D5) EDPTX_ARB_SEC_L: page 9C 0x9CD5 */
+#define P9C_D5_REG                  0x9CD5u
+#define P9C_D5_NOKEEP_MASK          0x00u
+#define P9C_D5_NOWR_MASK            0x00u
+#define P9C_D5_W1C_MASK             0x00u
+#define P9C_D5_FIXED                0x00u
+#define EDPTX_ARB_SEC_L_REG         0x9CD5u
+#define EDPTX_ARB_SEC_L_NOKEEP_MASK 0x00u
+#define EDPTX_ARB_SEC_L_NOWR_MASK   0x00u
+#define EDPTX_ARB_SEC_L_W1C_MASK    0x00u
+#define EDPTX_ARB_SEC_L_FIXED       0x00u
+/* P9C.D5.sec (RW bits 7:0): arbiter secondary end count low (P9C_D4 high) */
+#define P9C_D5_SEC_REG             P9C_D5_REG
+#define P9C_D5_SEC_MASK            0xFFu
+#define P9C_D5_SEC_SHIFT           0
+#define P9C_D5_SEC_WIDTH           8
+#define P9C_D5_SEC_WR_OK           1
+#define P9C_D5_SEC_KEEP            0x00u
+#define P9C_D5_SEC_FIXED           0x00u
+#define P9C_D5_SEC_END_16          0x10u
+#define EDPTX_ARB_SEC_L_SEC_REG    P9C_D5_REG
+#define EDPTX_ARB_SEC_L_SEC_MASK   0xFFu
+#define EDPTX_ARB_SEC_L_SEC_SHIFT  0
+#define EDPTX_ARB_SEC_L_SEC_WIDTH  8
+#define EDPTX_ARB_SEC_L_SEC_WR_OK  1
+#define EDPTX_ARB_SEC_L_SEC_KEEP   0x00u
+#define EDPTX_ARB_SEC_L_SEC_FIXED  0x00u
+#define EDPTX_ARB_SEC_L_SEC_END_16 0x10u
+
+/* ---- P9C_D7 (P9C.D7) EDPTX_CTSFIFO: page 9C 0x9CD7 */
+#define P9C_D7_REG                0x9CD7u
+#define P9C_D7_NOKEEP_MASK        0x00u
+#define P9C_D7_NOWR_MASK          0x00u
+#define P9C_D7_W1C_MASK           0x00u
+#define P9C_D7_FIXED              0x00u
+#define EDPTX_CTSFIFO_REG         0x9CD7u
+#define EDPTX_CTSFIFO_NOKEEP_MASK 0x00u
+#define EDPTX_CTSFIFO_NOWR_MASK   0x00u
+#define EDPTX_CTSFIFO_W1C_MASK    0x00u
+#define EDPTX_CTSFIFO_FIXED       0x00u
+/* P9C.D7.cts (RW bit 2): CTS FIFO run (pulsed to reset) */
+#define P9C_D7_CTS_REG          P9C_D7_REG
+#define P9C_D7_CTS_MASK         0x04u
+#define P9C_D7_CTS_SHIFT        2
+#define P9C_D7_CTS_WIDTH        1
+#define P9C_D7_CTS_WR_OK        1
+#define P9C_D7_CTS_KEEP         0xFBu
+#define P9C_D7_CTS_FIXED        0x00u
+#define P9C_D7_CTS_RESET        0x00u
+#define P9C_D7_CTS_RUN          0x04u
+#define EDPTX_CTSFIFO_CTS_REG   P9C_D7_REG
+#define EDPTX_CTSFIFO_CTS_MASK  0x04u
+#define EDPTX_CTSFIFO_CTS_SHIFT 2
+#define EDPTX_CTSFIFO_CTS_WIDTH 1
+#define EDPTX_CTSFIFO_CTS_WR_OK 1
+#define EDPTX_CTSFIFO_CTS_KEEP  0xFBu
+#define EDPTX_CTSFIFO_CTS_FIXED 0x00u
+#define EDPTX_CTSFIFO_CTS_RESET 0x00u
+#define EDPTX_CTSFIFO_CTS_RUN   0x04u
+
+/* ---- P9C_D9 (P9C.D9) EDPTX_TOP: page 9C 0x9CD9 */
+#define P9C_D9_REG            0x9CD9u
+#define P9C_D9_NOKEEP_MASK    0x00u
+#define P9C_D9_NOWR_MASK      0x00u
+#define P9C_D9_W1C_MASK       0x00u
+#define P9C_D9_FIXED          0x00u
+#define EDPTX_TOP_REG         0x9CD9u
+#define EDPTX_TOP_NOKEEP_MASK 0x00u
+#define EDPTX_TOP_NOWR_MASK   0x00u
+#define EDPTX_TOP_W1C_MASK    0x00u
+#define EDPTX_TOP_FIXED       0x00u
+/* P9C.D9.fb (RW bits 3:2): front-back mode, swap */
+#define P9C_D9_FB_REG       P9C_D9_REG
+#define P9C_D9_FB_MASK      0x0Cu
+#define P9C_D9_FB_SHIFT     2
+#define P9C_D9_FB_WIDTH     2
+#define P9C_D9_FB_WR_OK     1
+#define P9C_D9_FB_KEEP      0xF3u
+#define P9C_D9_FB_FIXED     0x00u
+#define P9C_D9_FB_SINGLE    0x00u
+#define EDPTX_TOP_FB_REG    P9C_D9_REG
+#define EDPTX_TOP_FB_MASK   0x0Cu
+#define EDPTX_TOP_FB_SHIFT  2
+#define EDPTX_TOP_FB_WIDTH  2
+#define EDPTX_TOP_FB_WR_OK  1
+#define EDPTX_TOP_FB_KEEP   0xF3u
+#define EDPTX_TOP_FB_FIXED  0x00u
+#define EDPTX_TOP_FB_SINGLE 0x00u
+
+/* ---- P9C_F3 (P9C.F3): page 9C 0x9CF3 */
+#define P9C_F3_REG         0x9CF3u
+#define P9C_F3_NOKEEP_MASK 0x00u
+#define P9C_F3_NOWR_MASK   0x00u
+#define P9C_F3_W1C_MASK    0x00u
+#define P9C_F3_FIXED       0x00u
+/*
+ * P9C.F3.mnauto (RW bit 0): M/N code generation: 0 firmware value, 1 hardware count (independent of
+ * the MSA path)
+ */
+#define P9C_F3_MNAUTO_REG   P9C_F3_REG
+#define P9C_F3_MNAUTO_MASK  0x01u
+#define P9C_F3_MNAUTO_SHIFT 0
+#define P9C_F3_MNAUTO_WIDTH 1
+#define P9C_F3_MNAUTO_WR_OK 1
+#define P9C_F3_MNAUTO_KEEP  0xFEu
+#define P9C_F3_MNAUTO_FIXED 0x00u
+
+/* ---- P9D_60 (P9D.60): page 9D 0x9D60 */
+#define P9D_60_REG         0x9D60u
+#define P9D_60_NOKEEP_MASK 0xE0u
+#define P9D_60_NOWR_MASK   0xE0u
+#define P9D_60_W1C_MASK    0x00u
+#define P9D_60_FIXED       0x00u
+/* P9D.60.se_r (RW bits 4:2): AUX single-ended resistor select */
+#define P9D_60_SE_R_REG   P9D_60_REG
+#define P9D_60_SE_R_MASK  0x1Cu
+#define P9D_60_SE_R_SHIFT 2
+#define P9D_60_SE_R_WIDTH 3
+#define P9D_60_SE_R_WR_OK 1
+#define P9D_60_SE_R_KEEP  0x03u
+#define P9D_60_SE_R_FIXED 0x00u
+/* P9D.60.cmp_win (RW bits 1:0): AUX comparator window */
+#define P9D_60_CMP_WIN_REG   P9D_60_REG
+#define P9D_60_CMP_WIN_MASK  0x03u
+#define P9D_60_CMP_WIN_SHIFT 0
+#define P9D_60_CMP_WIN_WIDTH 2
+#define P9D_60_CMP_WIN_WR_OK 1
+#define P9D_60_CMP_WIN_KEEP  0x1Cu
+#define P9D_60_CMP_WIN_FIXED 0x00u
+/* P9D.60.rsv7_5 (RSV bits 7:5): reserved */
+#define P9D_60_RSV7_5_REG   P9D_60_REG
+#define P9D_60_RSV7_5_MASK  0xE0u
+#define P9D_60_RSV7_5_SHIFT 5
+#define P9D_60_RSV7_5_WIDTH 3
+
+/* ---- P9D_61 (P9D.61): page 9D 0x9D61 */
+#define P9D_61_REG         0x9D61u
+#define P9D_61_NOKEEP_MASK 0x00u
+#define P9D_61_NOWR_MASK   0x00u
+#define P9D_61_W1C_MASK    0x00u
+#define P9D_61_FIXED       0x00u
+/* P9D.61.byte (RW bits 7:0): bits 7:4 AUX swing (LDO) level, bits 3:0 receive P-side 50 Ohm trim */
+#define P9D_61_BYTE_REG   P9D_61_REG
+#define P9D_61_BYTE_MASK  0xFFu
+#define P9D_61_BYTE_SHIFT 0
+#define P9D_61_BYTE_WIDTH 8
+#define P9D_61_BYTE_WR_OK 1
+#define P9D_61_BYTE_KEEP  0x00u
+#define P9D_61_BYTE_FIXED 0x00u
+
+/* ---- P9D_62 (P9D.62): page 9D 0x9D62 */
+#define P9D_62_REG         0x9D62u
+#define P9D_62_NOKEEP_MASK 0x00u
+#define P9D_62_NOWR_MASK   0x00u
+#define P9D_62_W1C_MASK    0x00u
+#define P9D_62_FIXED       0x00u
+/*
+ * P9D.62.byte (RW bits 7:0): bit 5 single-ended mode, bits 4:3 receive threshold (01 = 50 mV), bit
+ * 1 AUX power saving mode, bit 0 receive P-side large termination
+ */
+#define P9D_62_BYTE_REG   P9D_62_REG
+#define P9D_62_BYTE_MASK  0xFFu
+#define P9D_62_BYTE_SHIFT 0
+#define P9D_62_BYTE_WIDTH 8
+#define P9D_62_BYTE_WR_OK 1
+#define P9D_62_BYTE_KEEP  0x00u
+#define P9D_62_BYTE_FIXED 0x00u
+
+/* ---- P9D_64 (P9D.64): page 9D 0x9D64 */
+#define P9D_64_REG         0x9D64u
+#define P9D_64_NOKEEP_MASK 0x00u
+#define P9D_64_NOWR_MASK   0x00u
+#define P9D_64_W1C_MASK    0x00u
+#define P9D_64_FIXED       0x00u
+/*
+ * P9D.64.byte (RW bits 7:0): bits 7:6 common-mode buffer bias current select; bit 1 single-ended
+ * bias switch; bit 0 DDA select
+ */
+#define P9D_64_BYTE_REG   P9D_64_REG
+#define P9D_64_BYTE_MASK  0xFFu
+#define P9D_64_BYTE_SHIFT 0
+#define P9D_64_BYTE_WIDTH 8
+#define P9D_64_BYTE_WR_OK 1
+#define P9D_64_BYTE_KEEP  0x00u
+#define P9D_64_BYTE_FIXED 0x00u
+
+/* ---- P9D_66 (P9D.66): page 9D 0x9D66 */
+#define P9D_66_REG         0x9D66u
+#define P9D_66_NOKEEP_MASK 0x00u
+#define P9D_66_NOWR_MASK   0x00u
+#define P9D_66_W1C_MASK    0x00u
+#define P9D_66_FIXED       0x00u
+/*
+ * P9D.66.byte (RW bits 4:0): bit 4 receive N-side large termination, bits 3:0 receive N-side 50 Ohm
+ * trim
+ */
+#define P9D_66_BYTE_REG   P9D_66_REG
+#define P9D_66_BYTE_MASK  0x1Fu
+#define P9D_66_BYTE_SHIFT 0
+#define P9D_66_BYTE_WIDTH 5
+#define P9D_66_BYTE_WR_OK 1
+#define P9D_66_BYTE_KEEP  0xE0u
+#define P9D_66_BYTE_FIXED 0x00u
+
+/* ---- P9D_67 (P9D.67): page 9D 0x9D67 */
+#define P9D_67_REG         0x9D67u
+#define P9D_67_NOKEEP_MASK 0x00u
+#define P9D_67_NOWR_MASK   0x00u
+#define P9D_67_W1C_MASK    0x00u
+#define P9D_67_FIXED       0x00u
+/* P9D.67.byte (RW bits 7:0): transmit P-side (7:4) and N-side (3:0) 50 Ohm trim */
+#define P9D_67_BYTE_REG   P9D_67_REG
+#define P9D_67_BYTE_MASK  0xFFu
+#define P9D_67_BYTE_SHIFT 0
+#define P9D_67_BYTE_WIDTH 8
+#define P9D_67_BYTE_WR_OK 1
+#define P9D_67_BYTE_KEEP  0x00u
+#define P9D_67_BYTE_FIXED 0x00u
+
+/* ---- P9D_A0 (P9D.A0) EDPTX_AUX_EN: page 9D 0x9DA0 */
+#define P9D_A0_REG               0x9DA0u
+#define P9D_A0_NOKEEP_MASK       0x00u
+#define P9D_A0_NOWR_MASK         0x00u
+#define P9D_A0_W1C_MASK          0x00u
+#define P9D_A0_FIXED             0x00u
+#define EDPTX_AUX_EN_REG         0x9DA0u
+#define EDPTX_AUX_EN_NOKEEP_MASK 0x00u
+#define EDPTX_AUX_EN_NOWR_MASK   0x00u
+#define EDPTX_AUX_EN_W1C_MASK    0x00u
+#define EDPTX_AUX_EN_FIXED       0x00u
+/* P9D.A0.en (RW bit 0): AUX channel enable */
+#define P9D_A0_EN_REG         P9D_A0_REG
+#define P9D_A0_EN_MASK        0x01u
+#define P9D_A0_EN_SHIFT       0
+#define P9D_A0_EN_WIDTH       1
+#define P9D_A0_EN_WR_OK       1
+#define P9D_A0_EN_KEEP        0xFEu
+#define P9D_A0_EN_FIXED       0x00u
+#define P9D_A0_EN_OFF         0x00u
+#define P9D_A0_EN_ON          0x01u
+#define EDPTX_AUX_EN_EN_REG   P9D_A0_REG
+#define EDPTX_AUX_EN_EN_MASK  0x01u
+#define EDPTX_AUX_EN_EN_SHIFT 0
+#define EDPTX_AUX_EN_EN_WIDTH 1
+#define EDPTX_AUX_EN_EN_WR_OK 1
+#define EDPTX_AUX_EN_EN_KEEP  0xFEu
+#define EDPTX_AUX_EN_EN_FIXED 0x00u
+#define EDPTX_AUX_EN_EN_OFF   0x00u
+#define EDPTX_AUX_EN_EN_ON    0x01u
+
+/* ---- P9D_A1 (P9D.A1): page 9D 0x9DA1 */
+#define P9D_A1_REG         0x9DA1u
+#define P9D_A1_NOKEEP_MASK 0x00u
+#define P9D_A1_NOWR_MASK   0x00u
+#define P9D_A1_W1C_MASK    0x00u
+#define P9D_A1_FIXED       0x00u
+/* P9D.A1.to (RW bits 7:0): bit 7 timeout enable, bits 6:0 timeout count */
+#define P9D_A1_TO_REG   P9D_A1_REG
+#define P9D_A1_TO_MASK  0xFFu
+#define P9D_A1_TO_SHIFT 0
+#define P9D_A1_TO_WIDTH 8
+#define P9D_A1_TO_WR_OK 1
+#define P9D_A1_TO_KEEP  0x00u
+#define P9D_A1_TO_FIXED 0x00u
+
+/* ---- P9D_A2 (P9D.A2) EDPTX_AUX_FSM: page 9D 0x9DA2 */
+#define P9D_A2_REG                0x9DA2u
+#define P9D_A2_NOKEEP_MASK        0x1Fu
+#define P9D_A2_NOWR_MASK          0x1Fu
+#define P9D_A2_W1C_MASK           0x00u
+#define P9D_A2_FIXED              0x00u
+#define EDPTX_AUX_FSM_REG         0x9DA2u
+#define EDPTX_AUX_FSM_NOKEEP_MASK 0x1Fu
+#define EDPTX_AUX_FSM_NOWR_MASK   0x1Fu
+#define EDPTX_AUX_FSM_W1C_MASK    0x00u
+#define EDPTX_AUX_FSM_FIXED       0x00u
+/* P9D.A2.fsm (RO bits 4,3:0): bit 4 AUX state machine busy, bits 3:0 its state */
+#define P9D_A2_FSM_REG          P9D_A2_REG
+#define P9D_A2_FSM_MASK         0x1Fu
+#define P9D_A2_FSM_SHIFT        0
+#define P9D_A2_FSM_WIDTH        5
+#define EDPTX_AUX_FSM_FSM_REG   P9D_A2_REG
+#define EDPTX_AUX_FSM_FSM_MASK  0x1Fu
+#define EDPTX_AUX_FSM_FSM_SHIFT 0
+#define EDPTX_AUX_FSM_FSM_WIDTH 5
+
+/* ---- P9D_A3 (P9D.A3) EDPTX_AUX_TRAN: page 9D 0x9DA3 */
+#define P9D_A3_REG                 0x9DA3u
+#define P9D_A3_NOKEEP_MASK         0x00u
+#define P9D_A3_NOWR_MASK           0x00u
+#define P9D_A3_W1C_MASK            0x00u
+#define P9D_A3_FIXED               0x00u
+#define EDPTX_AUX_TRAN_REG         0x9DA3u
+#define EDPTX_AUX_TRAN_NOKEEP_MASK 0x00u
+#define EDPTX_AUX_TRAN_NOWR_MASK   0x00u
+#define EDPTX_AUX_TRAN_W1C_MASK    0x00u
+#define EDPTX_AUX_TRAN_FIXED       0x00u
+/* P9D.A3.ctl.addronly (RW bit 7): address-only transaction (I2C-over-AUX) */
+#define P9D_A3_CTL_ADDRONLY_REG       P9D_A3_REG
+#define P9D_A3_CTL_ADDRONLY_MASK      0x80u
+#define P9D_A3_CTL_ADDRONLY_SHIFT     7
+#define P9D_A3_CTL_ADDRONLY_WIDTH     1
+#define P9D_A3_CTL_ADDRONLY_WR_OK     1
+#define P9D_A3_CTL_ADDRONLY_KEEP      0x7Fu
+#define P9D_A3_CTL_ADDRONLY_FIXED     0x00u
+#define P9D_A3_CTL_ADDRONLY_OFF       0x00u
+#define EDPTX_AUX_TRAN_ADDRONLY_REG   P9D_A3_REG
+#define EDPTX_AUX_TRAN_ADDRONLY_MASK  0x80u
+#define EDPTX_AUX_TRAN_ADDRONLY_SHIFT 7
+#define EDPTX_AUX_TRAN_ADDRONLY_WIDTH 1
+#define EDPTX_AUX_TRAN_ADDRONLY_WR_OK 1
+#define EDPTX_AUX_TRAN_ADDRONLY_KEEP  0x7Fu
+#define EDPTX_AUX_TRAN_ADDRONLY_FIXED 0x00u
+#define EDPTX_AUX_TRAN_ADDRONLY_OFF   0x00u
+/* P9D.A3.ctl.alpm (RW bit 6): ALPM wake (eDP 1.4) */
+#define P9D_A3_CTL_ALPM_REG       P9D_A3_REG
+#define P9D_A3_CTL_ALPM_MASK      0x40u
+#define P9D_A3_CTL_ALPM_SHIFT     6
+#define P9D_A3_CTL_ALPM_WIDTH     1
+#define P9D_A3_CTL_ALPM_WR_OK     1
+#define P9D_A3_CTL_ALPM_KEEP      0xBFu
+#define P9D_A3_CTL_ALPM_FIXED     0x00u
+#define P9D_A3_CTL_ALPM_OFF       0x00u
+#define EDPTX_AUX_TRAN_ALPM_REG   P9D_A3_REG
+#define EDPTX_AUX_TRAN_ALPM_MASK  0x40u
+#define EDPTX_AUX_TRAN_ALPM_SHIFT 6
+#define EDPTX_AUX_TRAN_ALPM_WIDTH 1
+#define EDPTX_AUX_TRAN_ALPM_WR_OK 1
+#define EDPTX_AUX_TRAN_ALPM_KEEP  0xBFu
+#define EDPTX_AUX_TRAN_ALPM_FIXED 0x00u
+#define EDPTX_AUX_TRAN_ALPM_OFF   0x00u
+/* P9D.A3.ctl.fwmode (RW bit 5): firmware handle mode */
+#define P9D_A3_CTL_FWMODE_REG       P9D_A3_REG
+#define P9D_A3_CTL_FWMODE_MASK      0x20u
+#define P9D_A3_CTL_FWMODE_SHIFT     5
+#define P9D_A3_CTL_FWMODE_WIDTH     1
+#define P9D_A3_CTL_FWMODE_WR_OK     1
+#define P9D_A3_CTL_FWMODE_KEEP      0xDFu
+#define P9D_A3_CTL_FWMODE_FIXED     0x00u
+#define P9D_A3_CTL_FWMODE_ON        0x20u
+#define EDPTX_AUX_TRAN_FWMODE_REG   P9D_A3_REG
+#define EDPTX_AUX_TRAN_FWMODE_MASK  0x20u
+#define EDPTX_AUX_TRAN_FWMODE_SHIFT 5
+#define EDPTX_AUX_TRAN_FWMODE_WIDTH 1
+#define EDPTX_AUX_TRAN_FWMODE_WR_OK 1
+#define EDPTX_AUX_TRAN_FWMODE_KEEP  0xDFu
+#define EDPTX_AUX_TRAN_FWMODE_FIXED 0x00u
+#define EDPTX_AUX_TRAN_FWMODE_ON    0x20u
+/*
+ * P9D.A3.ctl.start (RW bit 0): start: write 0 then 1; the hardware clears it when the transaction
+ * ends
+ */
+#define P9D_A3_CTL_START_REG       P9D_A3_REG
+#define P9D_A3_CTL_START_MASK      0x01u
+#define P9D_A3_CTL_START_SHIFT     0
+#define P9D_A3_CTL_START_WIDTH     1
+#define P9D_A3_CTL_START_WR_OK     1
+#define P9D_A3_CTL_START_KEEP      0xFEu
+#define P9D_A3_CTL_START_FIXED     0x00u
+#define P9D_A3_CTL_START_OFF       0x00u
+#define P9D_A3_CTL_START_ON        0x01u
+#define EDPTX_AUX_TRAN_START_REG   P9D_A3_REG
+#define EDPTX_AUX_TRAN_START_MASK  0x01u
+#define EDPTX_AUX_TRAN_START_SHIFT 0
+#define EDPTX_AUX_TRAN_START_WIDTH 1
+#define EDPTX_AUX_TRAN_START_WR_OK 1
+#define EDPTX_AUX_TRAN_START_KEEP  0xFEu
+#define EDPTX_AUX_TRAN_START_FIXED 0x00u
+#define EDPTX_AUX_TRAN_START_OFF   0x00u
+#define EDPTX_AUX_TRAN_START_ON    0x01u
+
+/* ---- P9D_A4 (P9D.A4) EDPTX_AUX_CMD: page 9D 0x9DA4 */
+#define P9D_A4_REG                0x9DA4u
+#define P9D_A4_NOKEEP_MASK        0x00u
+#define P9D_A4_NOWR_MASK          0x00u
+#define P9D_A4_W1C_MASK           0x00u
+#define P9D_A4_FIXED              0x00u
+#define EDPTX_AUX_CMD_REG         0x9DA4u
+#define EDPTX_AUX_CMD_NOKEEP_MASK 0x00u
+#define EDPTX_AUX_CMD_NOWR_MASK   0x00u
+#define EDPTX_AUX_CMD_W1C_MASK    0x00u
+#define EDPTX_AUX_CMD_FIXED       0x00u
+/*
+ * P9D.A4.cmd (RW bits 7:4): request command (public AUX request codes: 1000 native write, 1001
+ * native read)
+ */
+#define P9D_A4_CMD_REG              P9D_A4_REG
+#define P9D_A4_CMD_MASK             0xF0u
+#define P9D_A4_CMD_SHIFT            4
+#define P9D_A4_CMD_WIDTH            4
+#define P9D_A4_CMD_WR_OK            1
+#define P9D_A4_CMD_KEEP             0x0Fu
+#define P9D_A4_CMD_FIXED            0x00u
+#define P9D_A4_CMD_NATIVE_WR        0x80u
+#define P9D_A4_CMD_NATIVE_RD        0x90u
+#define EDPTX_AUX_CMD_CMD_REG       P9D_A4_REG
+#define EDPTX_AUX_CMD_CMD_MASK      0xF0u
+#define EDPTX_AUX_CMD_CMD_SHIFT     4
+#define EDPTX_AUX_CMD_CMD_WIDTH     4
+#define EDPTX_AUX_CMD_CMD_WR_OK     1
+#define EDPTX_AUX_CMD_CMD_KEEP      0x0Fu
+#define EDPTX_AUX_CMD_CMD_FIXED     0x00u
+#define EDPTX_AUX_CMD_CMD_NATIVE_WR 0x80u
+#define EDPTX_AUX_CMD_CMD_NATIVE_RD 0x90u
+/* P9D.A4.addr_h (RW bits 3:0): request address bits 19:16 */
+#define P9D_A4_ADDR_H_REG          P9D_A4_REG
+#define P9D_A4_ADDR_H_MASK         0x0Fu
+#define P9D_A4_ADDR_H_SHIFT        0
+#define P9D_A4_ADDR_H_WIDTH        4
+#define P9D_A4_ADDR_H_WR_OK        1
+#define P9D_A4_ADDR_H_KEEP         0xF0u
+#define P9D_A4_ADDR_H_FIXED        0x00u
+#define EDPTX_AUX_CMD_ADDR_H_REG   P9D_A4_REG
+#define EDPTX_AUX_CMD_ADDR_H_MASK  0x0Fu
+#define EDPTX_AUX_CMD_ADDR_H_SHIFT 0
+#define EDPTX_AUX_CMD_ADDR_H_WIDTH 4
+#define EDPTX_AUX_CMD_ADDR_H_WR_OK 1
+#define EDPTX_AUX_CMD_ADDR_H_KEEP  0xF0u
+#define EDPTX_AUX_CMD_ADDR_H_FIXED 0x00u
+
+/* ---- P9D_A5 (P9D.A5) EDPTX_AUX_ADDR_M: page 9D 0x9DA5 */
+#define P9D_A5_REG                   0x9DA5u
+#define P9D_A5_NOKEEP_MASK           0x00u
+#define P9D_A5_NOWR_MASK             0x00u
+#define P9D_A5_W1C_MASK              0x00u
+#define P9D_A5_FIXED                 0x00u
+#define EDPTX_AUX_ADDR_M_REG         0x9DA5u
+#define EDPTX_AUX_ADDR_M_NOKEEP_MASK 0x00u
+#define EDPTX_AUX_ADDR_M_NOWR_MASK   0x00u
+#define EDPTX_AUX_ADDR_M_W1C_MASK    0x00u
+#define EDPTX_AUX_ADDR_M_FIXED       0x00u
+/*
+ * P9D.A5.addr (RW bits 7:0): AUX request address bits 15:8 (the database of the sibling die marks
+ * it read only)
+ */
+#define P9D_A5_ADDR_REG             P9D_A5_REG
+#define P9D_A5_ADDR_MASK            0xFFu
+#define P9D_A5_ADDR_SHIFT           0
+#define P9D_A5_ADDR_WIDTH           8
+#define P9D_A5_ADDR_WR_OK           1
+#define P9D_A5_ADDR_KEEP            0x00u
+#define P9D_A5_ADDR_FIXED           0x00u
+#define EDPTX_AUX_ADDR_M_ADDR_REG   P9D_A5_REG
+#define EDPTX_AUX_ADDR_M_ADDR_MASK  0xFFu
+#define EDPTX_AUX_ADDR_M_ADDR_SHIFT 0
+#define EDPTX_AUX_ADDR_M_ADDR_WIDTH 8
+#define EDPTX_AUX_ADDR_M_ADDR_WR_OK 1
+#define EDPTX_AUX_ADDR_M_ADDR_KEEP  0x00u
+#define EDPTX_AUX_ADDR_M_ADDR_FIXED 0x00u
+
+/* ---- P9D_A6 (P9D.A6) EDPTX_AUX_ADDR_L: page 9D 0x9DA6 */
+#define P9D_A6_REG                   0x9DA6u
+#define P9D_A6_NOKEEP_MASK           0x00u
+#define P9D_A6_NOWR_MASK             0x00u
+#define P9D_A6_W1C_MASK              0x00u
+#define P9D_A6_FIXED                 0x00u
+#define EDPTX_AUX_ADDR_L_REG         0x9DA6u
+#define EDPTX_AUX_ADDR_L_NOKEEP_MASK 0x00u
+#define EDPTX_AUX_ADDR_L_NOWR_MASK   0x00u
+#define EDPTX_AUX_ADDR_L_W1C_MASK    0x00u
+#define EDPTX_AUX_ADDR_L_FIXED       0x00u
+/* P9D.A6.addr (RW bits 7:0): AUX request address bits 7:0 (as P9D_A5) */
+#define P9D_A6_ADDR_REG             P9D_A6_REG
+#define P9D_A6_ADDR_MASK            0xFFu
+#define P9D_A6_ADDR_SHIFT           0
+#define P9D_A6_ADDR_WIDTH           8
+#define P9D_A6_ADDR_WR_OK           1
+#define P9D_A6_ADDR_KEEP            0x00u
+#define P9D_A6_ADDR_FIXED           0x00u
+#define EDPTX_AUX_ADDR_L_ADDR_REG   P9D_A6_REG
+#define EDPTX_AUX_ADDR_L_ADDR_MASK  0xFFu
+#define EDPTX_AUX_ADDR_L_ADDR_SHIFT 0
+#define EDPTX_AUX_ADDR_L_ADDR_WIDTH 8
+#define EDPTX_AUX_ADDR_L_ADDR_WR_OK 1
+#define EDPTX_AUX_ADDR_L_ADDR_KEEP  0x00u
+#define EDPTX_AUX_ADDR_L_ADDR_FIXED 0x00u
+
+/* ---- P9D_A7 (P9D.A7) EDPTX_AUX_LEN: page 9D 0x9DA7 */
+#define P9D_A7_REG                0x9DA7u
+#define P9D_A7_NOKEEP_MASK        0x00u
+#define P9D_A7_NOWR_MASK          0x00u
+#define P9D_A7_W1C_MASK           0x00u
+#define P9D_A7_FIXED              0x00u
+#define EDPTX_AUX_LEN_REG         0x9DA7u
+#define EDPTX_AUX_LEN_NOKEEP_MASK 0x00u
+#define EDPTX_AUX_LEN_NOWR_MASK   0x00u
+#define EDPTX_AUX_LEN_W1C_MASK    0x00u
+#define EDPTX_AUX_LEN_FIXED       0x00u
+/* P9D.A7.len (RW bits 3:0): length - 1 */
+#define P9D_A7_LEN_REG          P9D_A7_REG
+#define P9D_A7_LEN_MASK         0x0Fu
+#define P9D_A7_LEN_SHIFT        0
+#define P9D_A7_LEN_WIDTH        4
+#define P9D_A7_LEN_WR_OK        1
+#define P9D_A7_LEN_KEEP         0xF0u
+#define P9D_A7_LEN_FIXED        0x00u
+#define EDPTX_AUX_LEN_LEN_REG   P9D_A7_REG
+#define EDPTX_AUX_LEN_LEN_MASK  0x0Fu
+#define EDPTX_AUX_LEN_LEN_SHIFT 0
+#define EDPTX_AUX_LEN_LEN_WIDTH 4
+#define EDPTX_AUX_LEN_LEN_WR_OK 1
+#define EDPTX_AUX_LEN_LEN_KEEP  0xF0u
+#define EDPTX_AUX_LEN_LEN_FIXED 0x00u
+
+/* ---- P9D_A8 (P9D.A8) EDPTX_AUX_WDATA: page 9D 0x9DA8 */
+#define P9D_A8_REG                  0x9DA8u
+#define P9D_A8_NOKEEP_MASK          0xFFu
+#define P9D_A8_NOWR_MASK            0x00u
+#define P9D_A8_W1C_MASK             0x00u
+#define P9D_A8_FIXED                0x00u
+#define EDPTX_AUX_WDATA_REG         0x9DA8u
+#define EDPTX_AUX_WDATA_NOKEEP_MASK 0xFFu
+#define EDPTX_AUX_WDATA_NOWR_MASK   0x00u
+#define EDPTX_AUX_WDATA_W1C_MASK    0x00u
+#define EDPTX_AUX_WDATA_FIXED       0x00u
+/* P9D.A8.wd (WO bits 7:0): write data FIFO */
+#define P9D_A8_WD_REG            P9D_A8_REG
+#define P9D_A8_WD_MASK           0xFFu
+#define P9D_A8_WD_SHIFT          0
+#define P9D_A8_WD_WIDTH          8
+#define P9D_A8_WD_WR_OK          1
+#define P9D_A8_WD_KEEP           0x00u
+#define P9D_A8_WD_FIXED          0x00u
+#define EDPTX_AUX_WDATA_WD_REG   P9D_A8_REG
+#define EDPTX_AUX_WDATA_WD_MASK  0xFFu
+#define EDPTX_AUX_WDATA_WD_SHIFT 0
+#define EDPTX_AUX_WDATA_WD_WIDTH 8
+#define EDPTX_AUX_WDATA_WD_WR_OK 1
+#define EDPTX_AUX_WDATA_WD_KEEP  0x00u
+#define EDPTX_AUX_WDATA_WD_FIXED 0x00u
+
+/* ---- P9D_A9 (P9D.A9) EDPTX_AUX_REPLY: page 9D 0x9DA9 */
+#define P9D_A9_REG                  0x9DA9u
+#define P9D_A9_NOKEEP_MASK          0xFFu
+#define P9D_A9_NOWR_MASK            0xFFu
+#define P9D_A9_W1C_MASK             0x00u
+#define P9D_A9_FIXED                0x00u
+#define EDPTX_AUX_REPLY_REG         0x9DA9u
+#define EDPTX_AUX_REPLY_NOKEEP_MASK 0xFFu
+#define EDPTX_AUX_REPLY_NOWR_MASK   0xFFu
+#define EDPTX_AUX_REPLY_W1C_MASK    0x00u
+#define EDPTX_AUX_REPLY_FIXED       0x00u
+/*
+ * P9D.A9.rc.native (RO bits 5:4): native reply: 00 ACK, 01 NACK, 10 DEFER (read from the reply
+ * FIFO)
+ */
+#define P9D_A9_RC_NATIVE_REG         P9D_A9_REG
+#define P9D_A9_RC_NATIVE_MASK        0x30u
+#define P9D_A9_RC_NATIVE_SHIFT       4
+#define P9D_A9_RC_NATIVE_WIDTH       2
+#define P9D_A9_RC_NATIVE_ACK         0x00u
+#define P9D_A9_RC_NATIVE_NACK        0x10u
+#define P9D_A9_RC_NATIVE_DEFER       0x20u
+#define EDPTX_AUX_REPLY_NATIVE_REG   P9D_A9_REG
+#define EDPTX_AUX_REPLY_NATIVE_MASK  0x30u
+#define EDPTX_AUX_REPLY_NATIVE_SHIFT 4
+#define EDPTX_AUX_REPLY_NATIVE_WIDTH 2
+#define EDPTX_AUX_REPLY_NATIVE_ACK   0x00u
+#define EDPTX_AUX_REPLY_NATIVE_NACK  0x10u
+#define EDPTX_AUX_REPLY_NATIVE_DEFER 0x20u
+/*
+ * P9D.A9.rc (RO bits 7:6,3:0): rest of the reply command and the reply length (bit positions not
+ * split: unknown)
+ */
+#define P9D_A9_RC_REG           P9D_A9_REG
+#define P9D_A9_RC_MASK          0xCFu
+#define EDPTX_AUX_REPLY_RC_REG  P9D_A9_REG
+#define EDPTX_AUX_REPLY_RC_MASK 0xCFu
+
+/* ---- P9D_AA (P9D.AA) EDPTX_AUX_RDATA: page 9D 0x9DAA */
+#define P9D_AA_REG                  0x9DAAu
+#define P9D_AA_NOKEEP_MASK          0xFFu
+#define P9D_AA_NOWR_MASK            0xFFu
+#define P9D_AA_W1C_MASK             0x00u
+#define P9D_AA_FIXED                0x00u
+#define EDPTX_AUX_RDATA_REG         0x9DAAu
+#define EDPTX_AUX_RDATA_NOKEEP_MASK 0xFFu
+#define EDPTX_AUX_RDATA_NOWR_MASK   0xFFu
+#define EDPTX_AUX_RDATA_W1C_MASK    0x00u
+#define EDPTX_AUX_RDATA_FIXED       0x00u
+/* P9D.AA.rd (RO bits 7:0): reply data FIFO (a read takes a byte) */
+#define P9D_AA_RD_REG            P9D_AA_REG
+#define P9D_AA_RD_MASK           0xFFu
+#define P9D_AA_RD_SHIFT          0
+#define P9D_AA_RD_WIDTH          8
+#define EDPTX_AUX_RDATA_RD_REG   P9D_AA_REG
+#define EDPTX_AUX_RDATA_RD_MASK  0xFFu
+#define EDPTX_AUX_RDATA_RD_SHIFT 0
+#define EDPTX_AUX_RDATA_RD_WIDTH 8
+
+/* ---- P9D_AB (P9D.AB) EDPTX_AUX_FIFO: page 9D 0x9DAB */
+#define P9D_AB_REG                 0x9DABu
+#define P9D_AB_NOKEEP_MASK         0x03u
+#define P9D_AB_NOWR_MASK           0x00u
+#define P9D_AB_W1C_MASK            0x00u
+#define P9D_AB_FIXED               0x00u
+#define EDPTX_AUX_FIFO_REG         0x9DABu
+#define EDPTX_AUX_FIFO_NOKEEP_MASK 0x03u
+#define EDPTX_AUX_FIFO_NOWR_MASK   0x00u
+#define EDPTX_AUX_FIFO_W1C_MASK    0x00u
+#define EDPTX_AUX_FIFO_FIXED       0x00u
+/* P9D.AB.rst (WO bits 1:0): FIFO resets (write 11) */
+#define P9D_AB_RST_REG           P9D_AB_REG
+#define P9D_AB_RST_MASK          0x03u
+#define P9D_AB_RST_SHIFT         0
+#define P9D_AB_RST_WIDTH         2
+#define P9D_AB_RST_WR_OK         1
+#define P9D_AB_RST_KEEP          0xFCu
+#define P9D_AB_RST_FIXED         0x00u
+#define P9D_AB_RST_RESET         0x03u
+#define EDPTX_AUX_FIFO_RST_REG   P9D_AB_REG
+#define EDPTX_AUX_FIFO_RST_MASK  0x03u
+#define EDPTX_AUX_FIFO_RST_SHIFT 0
+#define EDPTX_AUX_FIFO_RST_WIDTH 2
+#define EDPTX_AUX_FIFO_RST_WR_OK 1
+#define EDPTX_AUX_FIFO_RST_KEEP  0xFCu
+#define EDPTX_AUX_FIFO_RST_FIXED 0x00u
+#define EDPTX_AUX_FIFO_RST_RESET 0x03u
+/*
+ * P9D.AB.opt (RW bits 4:2): bit 4 I2C request length after a short read, bit 3 hardware retry of a
+ * short native read, bit 2 wait 400 us before a retry
+ */
+#define P9D_AB_OPT_REG           P9D_AB_REG
+#define P9D_AB_OPT_MASK          0x1Cu
+#define P9D_AB_OPT_SHIFT         2
+#define P9D_AB_OPT_WIDTH         3
+#define P9D_AB_OPT_WR_OK         1
+#define P9D_AB_OPT_KEEP          0xE0u
+#define P9D_AB_OPT_FIXED         0x00u
+#define EDPTX_AUX_FIFO_OPT_REG   P9D_AB_REG
+#define EDPTX_AUX_FIFO_OPT_MASK  0x1Cu
+#define EDPTX_AUX_FIFO_OPT_SHIFT 2
+#define EDPTX_AUX_FIFO_OPT_WIDTH 3
+#define EDPTX_AUX_FIFO_OPT_WR_OK 1
+#define EDPTX_AUX_FIFO_OPT_KEEP  0xE0u
+#define EDPTX_AUX_FIFO_OPT_FIXED 0x00u
+
+/* ---- P9D_AE (P9D.AE) EDPTX_AUX_RX_COUNT: page 9D 0x9DAE */
+#define P9D_AE_REG                     0x9DAEu
+#define P9D_AE_NOKEEP_MASK             0x1Fu
+#define P9D_AE_NOWR_MASK               0x1Fu
+#define P9D_AE_W1C_MASK                0x00u
+#define P9D_AE_FIXED                   0x00u
+#define EDPTX_AUX_RX_COUNT_REG         0x9DAEu
+#define EDPTX_AUX_RX_COUNT_NOKEEP_MASK 0x1Fu
+#define EDPTX_AUX_RX_COUNT_NOWR_MASK   0x1Fu
+#define EDPTX_AUX_RX_COUNT_W1C_MASK    0x00u
+#define EDPTX_AUX_RX_COUNT_FIXED       0x00u
+/* P9D.AE.ptr (RO bits 4:0): reply bytes received */
+#define P9D_AE_PTR_REG               P9D_AE_REG
+#define P9D_AE_PTR_MASK              0x1Fu
+#define P9D_AE_PTR_SHIFT             0
+#define P9D_AE_PTR_WIDTH             5
+#define EDPTX_AUX_RX_COUNT_PTR_REG   P9D_AE_REG
+#define EDPTX_AUX_RX_COUNT_PTR_MASK  0x1Fu
+#define EDPTX_AUX_RX_COUNT_PTR_SHIFT 0
+#define EDPTX_AUX_RX_COUNT_PTR_WIDTH 5
+
+/* ---- P9D_AF (P9D.AF) EDPTX_AUX_RETRY_N: page 9D 0x9DAF */
+#define P9D_AF_REG                    0x9DAFu
+#define P9D_AF_NOKEEP_MASK            0x30u
+#define P9D_AF_NOWR_MASK              0x30u
+#define P9D_AF_W1C_MASK               0x00u
+#define P9D_AF_FIXED                  0x00u
+#define EDPTX_AUX_RETRY_N_REG         0x9DAFu
+#define EDPTX_AUX_RETRY_N_NOKEEP_MASK 0x30u
+#define EDPTX_AUX_RETRY_N_NOWR_MASK   0x30u
+#define EDPTX_AUX_RETRY_N_W1C_MASK    0x00u
+#define EDPTX_AUX_RETRY_N_FIXED       0x00u
+/* P9D.AF.num (RW bits 3:0): hardware retry limit (0 = forever) */
+#define P9D_AF_NUM_REG              P9D_AF_REG
+#define P9D_AF_NUM_MASK             0x0Fu
+#define P9D_AF_NUM_SHIFT            0
+#define P9D_AF_NUM_WIDTH            4
+#define P9D_AF_NUM_WR_OK            1
+#define P9D_AF_NUM_KEEP             0xC0u
+#define P9D_AF_NUM_FIXED            0x00u
+#define EDPTX_AUX_RETRY_N_NUM_REG   P9D_AF_REG
+#define EDPTX_AUX_RETRY_N_NUM_MASK  0x0Fu
+#define EDPTX_AUX_RETRY_N_NUM_SHIFT 0
+#define EDPTX_AUX_RETRY_N_NUM_WIDTH 4
+#define EDPTX_AUX_RETRY_N_NUM_WR_OK 1
+#define EDPTX_AUX_RETRY_N_NUM_KEEP  0xC0u
+#define EDPTX_AUX_RETRY_N_NUM_FIXED 0x00u
+/*
+ * P9D.AF.state (RO bits 5:4): bit 5 retrying, bit 4 retry counter reached the limit (retry locked);
+ * cleared when the transaction ends
+ */
+#define P9D_AF_STATE_REG              P9D_AF_REG
+#define P9D_AF_STATE_MASK             0x30u
+#define P9D_AF_STATE_SHIFT            4
+#define P9D_AF_STATE_WIDTH            2
+#define EDPTX_AUX_RETRY_N_STATE_REG   P9D_AF_REG
+#define EDPTX_AUX_RETRY_N_STATE_MASK  0x30u
+#define EDPTX_AUX_RETRY_N_STATE_SHIFT 4
+#define EDPTX_AUX_RETRY_N_STATE_WIDTH 2
+
+/* ---- P9D_B0 (P9D.B0) EDPTX_AUX_RETRY: page 9D 0x9DB0 */
+#define P9D_B0_REG                  0x9DB0u
+#define P9D_B0_NOKEEP_MASK          0x00u
+#define P9D_B0_NOWR_MASK            0x00u
+#define P9D_B0_W1C_MASK             0x00u
+#define P9D_B0_FIXED                0x00u
+#define EDPTX_AUX_RETRY_REG         0x9DB0u
+#define EDPTX_AUX_RETRY_NOKEEP_MASK 0x00u
+#define EDPTX_AUX_RETRY_NOWR_MASK   0x00u
+#define EDPTX_AUX_RETRY_W1C_MASK    0x00u
+#define EDPTX_AUX_RETRY_FIXED       0x00u
+/* P9D.B0.en (RW bit 7): hardware retry enable */
+#define P9D_B0_EN_REG            P9D_B0_REG
+#define P9D_B0_EN_MASK           0x80u
+#define P9D_B0_EN_SHIFT          7
+#define P9D_B0_EN_WIDTH          1
+#define P9D_B0_EN_WR_OK          1
+#define P9D_B0_EN_KEEP           0x7Fu
+#define P9D_B0_EN_FIXED          0x00u
+#define P9D_B0_EN_OFF            0x00u
+#define P9D_B0_EN_ON             0x80u
+#define EDPTX_AUX_RETRY_EN_REG   P9D_B0_REG
+#define EDPTX_AUX_RETRY_EN_MASK  0x80u
+#define EDPTX_AUX_RETRY_EN_SHIFT 7
+#define EDPTX_AUX_RETRY_EN_WIDTH 1
+#define EDPTX_AUX_RETRY_EN_WR_OK 1
+#define EDPTX_AUX_RETRY_EN_KEEP  0x7Fu
+#define EDPTX_AUX_RETRY_EN_FIXED 0x00u
+#define EDPTX_AUX_RETRY_EN_OFF   0x00u
+#define EDPTX_AUX_RETRY_EN_ON    0x80u
+/* P9D.B0.on_defer (RW bit 6): retry on DEFER */
+#define P9D_B0_ON_DEFER_REG            P9D_B0_REG
+#define P9D_B0_ON_DEFER_MASK           0x40u
+#define P9D_B0_ON_DEFER_SHIFT          6
+#define P9D_B0_ON_DEFER_WIDTH          1
+#define P9D_B0_ON_DEFER_WR_OK          1
+#define P9D_B0_ON_DEFER_KEEP           0xBFu
+#define P9D_B0_ON_DEFER_FIXED          0x00u
+#define P9D_B0_ON_DEFER_OFF            0x00u
+#define P9D_B0_ON_DEFER_ON             0x40u
+#define EDPTX_AUX_RETRY_ON_DEFER_REG   P9D_B0_REG
+#define EDPTX_AUX_RETRY_ON_DEFER_MASK  0x40u
+#define EDPTX_AUX_RETRY_ON_DEFER_SHIFT 6
+#define EDPTX_AUX_RETRY_ON_DEFER_WIDTH 1
+#define EDPTX_AUX_RETRY_ON_DEFER_WR_OK 1
+#define EDPTX_AUX_RETRY_ON_DEFER_KEEP  0xBFu
+#define EDPTX_AUX_RETRY_ON_DEFER_FIXED 0x00u
+#define EDPTX_AUX_RETRY_ON_DEFER_OFF   0x00u
+#define EDPTX_AUX_RETRY_ON_DEFER_ON    0x40u
+/* P9D.B0.on_timeout (RW bit 5): retry on reply timeout */
+#define P9D_B0_ON_TIMEOUT_REG            P9D_B0_REG
+#define P9D_B0_ON_TIMEOUT_MASK           0x20u
+#define P9D_B0_ON_TIMEOUT_SHIFT          5
+#define P9D_B0_ON_TIMEOUT_WIDTH          1
+#define P9D_B0_ON_TIMEOUT_WR_OK          1
+#define P9D_B0_ON_TIMEOUT_KEEP           0xDFu
+#define P9D_B0_ON_TIMEOUT_FIXED          0x00u
+#define P9D_B0_ON_TIMEOUT_OFF            0x00u
+#define P9D_B0_ON_TIMEOUT_ON             0x20u
+#define EDPTX_AUX_RETRY_ON_TIMEOUT_REG   P9D_B0_REG
+#define EDPTX_AUX_RETRY_ON_TIMEOUT_MASK  0x20u
+#define EDPTX_AUX_RETRY_ON_TIMEOUT_SHIFT 5
+#define EDPTX_AUX_RETRY_ON_TIMEOUT_WIDTH 1
+#define EDPTX_AUX_RETRY_ON_TIMEOUT_WR_OK 1
+#define EDPTX_AUX_RETRY_ON_TIMEOUT_KEEP  0xDFu
+#define EDPTX_AUX_RETRY_ON_TIMEOUT_FIXED 0x00u
+#define EDPTX_AUX_RETRY_ON_TIMEOUT_OFF   0x00u
+#define EDPTX_AUX_RETRY_ON_TIMEOUT_ON    0x20u
+/* P9D.B0.on_nack (RW bit 4): retry on NACK */
+#define P9D_B0_ON_NACK_REG            P9D_B0_REG
+#define P9D_B0_ON_NACK_MASK           0x10u
+#define P9D_B0_ON_NACK_SHIFT          4
+#define P9D_B0_ON_NACK_WIDTH          1
+#define P9D_B0_ON_NACK_WR_OK          1
+#define P9D_B0_ON_NACK_KEEP           0xEFu
+#define P9D_B0_ON_NACK_FIXED          0x00u
+#define P9D_B0_ON_NACK_OFF            0x00u
+#define P9D_B0_ON_NACK_ON             0x10u
+#define EDPTX_AUX_RETRY_ON_NACK_REG   P9D_B0_REG
+#define EDPTX_AUX_RETRY_ON_NACK_MASK  0x10u
+#define EDPTX_AUX_RETRY_ON_NACK_SHIFT 4
+#define EDPTX_AUX_RETRY_ON_NACK_WIDTH 1
+#define EDPTX_AUX_RETRY_ON_NACK_WR_OK 1
+#define EDPTX_AUX_RETRY_ON_NACK_KEEP  0xEFu
+#define EDPTX_AUX_RETRY_ON_NACK_FIXED 0x00u
+#define EDPTX_AUX_RETRY_ON_NACK_OFF   0x00u
+#define EDPTX_AUX_RETRY_ON_NACK_ON    0x10u
+/* P9D.B0.on_rxerr (RW bit 3): retry on receive error */
+#define P9D_B0_ON_RXERR_REG            P9D_B0_REG
+#define P9D_B0_ON_RXERR_MASK           0x08u
+#define P9D_B0_ON_RXERR_SHIFT          3
+#define P9D_B0_ON_RXERR_WIDTH          1
+#define P9D_B0_ON_RXERR_WR_OK          1
+#define P9D_B0_ON_RXERR_KEEP           0xF7u
+#define P9D_B0_ON_RXERR_FIXED          0x00u
+#define P9D_B0_ON_RXERR_OFF            0x00u
+#define P9D_B0_ON_RXERR_ON             0x08u
+#define EDPTX_AUX_RETRY_ON_RXERR_REG   P9D_B0_REG
+#define EDPTX_AUX_RETRY_ON_RXERR_MASK  0x08u
+#define EDPTX_AUX_RETRY_ON_RXERR_SHIFT 3
+#define EDPTX_AUX_RETRY_ON_RXERR_WIDTH 1
+#define EDPTX_AUX_RETRY_ON_RXERR_WR_OK 1
+#define EDPTX_AUX_RETRY_ON_RXERR_KEEP  0xF7u
+#define EDPTX_AUX_RETRY_ON_RXERR_FIXED 0x00u
+#define EDPTX_AUX_RETRY_ON_RXERR_OFF   0x00u
+#define EDPTX_AUX_RETRY_ON_RXERR_ON    0x08u
+
+/* ---- P9D_B1 (P9D.B1) EDPTX_AUX_EVENT: page 9D 0x9DB1 */
+#define P9D_B1_REG                  0x9DB1u
+#define P9D_B1_NOKEEP_MASK          0x7Fu
+#define P9D_B1_NOWR_MASK            0x00u
+#define P9D_B1_W1C_MASK             0x7Fu
+#define P9D_B1_FIXED                0x00u
+#define P9D_B1_ACKRB_OK             1
+#define EDPTX_AUX_EVENT_REG         0x9DB1u
+#define EDPTX_AUX_EVENT_NOKEEP_MASK 0x7Fu
+#define EDPTX_AUX_EVENT_NOWR_MASK   0x00u
+#define EDPTX_AUX_EVENT_W1C_MASK    0x7Fu
+#define EDPTX_AUX_EVENT_FIXED       0x00u
+#define EDPTX_AUX_EVENT_ACKRB_OK    1
+/* P9D.B1.alpm_fail (W1C bit 6): ALPM fail (eDP 1.4, not used); W1C */
+#define P9D_B1_ALPM_FAIL_REG             P9D_B1_REG
+#define P9D_B1_ALPM_FAIL_MASK            0x40u
+#define P9D_B1_ALPM_FAIL_SHIFT           6
+#define P9D_B1_ALPM_FAIL_WIDTH           1
+#define P9D_B1_ALPM_FAIL_W1C_OK          1
+#define P9D_B1_ALPM_FAIL_KEEP            0x80u
+#define P9D_B1_ALPM_FAIL_FIXED           0x00u
+#define P9D_B1_ALPM_FAIL_CLEAR           0x40u
+#define EDPTX_AUX_EVENT_ALPM_FAIL_REG    P9D_B1_REG
+#define EDPTX_AUX_EVENT_ALPM_FAIL_MASK   0x40u
+#define EDPTX_AUX_EVENT_ALPM_FAIL_SHIFT  6
+#define EDPTX_AUX_EVENT_ALPM_FAIL_WIDTH  1
+#define EDPTX_AUX_EVENT_ALPM_FAIL_W1C_OK 1
+#define EDPTX_AUX_EVENT_ALPM_FAIL_KEEP   0x80u
+#define EDPTX_AUX_EVENT_ALPM_FAIL_FIXED  0x00u
+#define EDPTX_AUX_EVENT_ALPM_FAIL_CLEAR  0x40u
+/* P9D.B1.done (W1C bit 5): transaction done; W1C */
+#define P9D_B1_DONE_REG             P9D_B1_REG
+#define P9D_B1_DONE_MASK            0x20u
+#define P9D_B1_DONE_SHIFT           5
+#define P9D_B1_DONE_WIDTH           1
+#define P9D_B1_DONE_W1C_OK          1
+#define P9D_B1_DONE_KEEP            0x80u
+#define P9D_B1_DONE_FIXED           0x00u
+#define P9D_B1_DONE_CLEAR           0x20u
+#define EDPTX_AUX_EVENT_DONE_REG    P9D_B1_REG
+#define EDPTX_AUX_EVENT_DONE_MASK   0x20u
+#define EDPTX_AUX_EVENT_DONE_SHIFT  5
+#define EDPTX_AUX_EVENT_DONE_WIDTH  1
+#define EDPTX_AUX_EVENT_DONE_W1C_OK 1
+#define EDPTX_AUX_EVENT_DONE_KEEP   0x80u
+#define EDPTX_AUX_EVENT_DONE_FIXED  0x00u
+#define EDPTX_AUX_EVENT_DONE_CLEAR  0x20u
+/* P9D.B1.rx_err (W1C bit 4): receive error; W1C */
+#define P9D_B1_RX_ERR_REG             P9D_B1_REG
+#define P9D_B1_RX_ERR_MASK            0x10u
+#define P9D_B1_RX_ERR_SHIFT           4
+#define P9D_B1_RX_ERR_WIDTH           1
+#define P9D_B1_RX_ERR_W1C_OK          1
+#define P9D_B1_RX_ERR_KEEP            0x80u
+#define P9D_B1_RX_ERR_FIXED           0x00u
+#define P9D_B1_RX_ERR_CLEAR           0x10u
+#define EDPTX_AUX_EVENT_RX_ERR_REG    P9D_B1_REG
+#define EDPTX_AUX_EVENT_RX_ERR_MASK   0x10u
+#define EDPTX_AUX_EVENT_RX_ERR_SHIFT  4
+#define EDPTX_AUX_EVENT_RX_ERR_WIDTH  1
+#define EDPTX_AUX_EVENT_RX_ERR_W1C_OK 1
+#define EDPTX_AUX_EVENT_RX_ERR_KEEP   0x80u
+#define EDPTX_AUX_EVENT_RX_ERR_FIXED  0x00u
+#define EDPTX_AUX_EVENT_RX_ERR_CLEAR  0x10u
+/* P9D.B1.short (W1C bit 3): read short; W1C */
+#define P9D_B1_SHORT_REG             P9D_B1_REG
+#define P9D_B1_SHORT_MASK            0x08u
+#define P9D_B1_SHORT_SHIFT           3
+#define P9D_B1_SHORT_WIDTH           1
+#define P9D_B1_SHORT_W1C_OK          1
+#define P9D_B1_SHORT_KEEP            0x80u
+#define P9D_B1_SHORT_FIXED           0x00u
+#define P9D_B1_SHORT_CLEAR           0x08u
+#define EDPTX_AUX_EVENT_SHORT_REG    P9D_B1_REG
+#define EDPTX_AUX_EVENT_SHORT_MASK   0x08u
+#define EDPTX_AUX_EVENT_SHORT_SHIFT  3
+#define EDPTX_AUX_EVENT_SHORT_WIDTH  1
+#define EDPTX_AUX_EVENT_SHORT_W1C_OK 1
+#define EDPTX_AUX_EVENT_SHORT_KEEP   0x80u
+#define EDPTX_AUX_EVENT_SHORT_FIXED  0x00u
+#define EDPTX_AUX_EVENT_SHORT_CLEAR  0x08u
+/* P9D.B1.nack (W1C bit 2): NACK; W1C */
+#define P9D_B1_NACK_REG             P9D_B1_REG
+#define P9D_B1_NACK_MASK            0x04u
+#define P9D_B1_NACK_SHIFT           2
+#define P9D_B1_NACK_WIDTH           1
+#define P9D_B1_NACK_W1C_OK          1
+#define P9D_B1_NACK_KEEP            0x80u
+#define P9D_B1_NACK_FIXED           0x00u
+#define P9D_B1_NACK_CLEAR           0x04u
+#define EDPTX_AUX_EVENT_NACK_REG    P9D_B1_REG
+#define EDPTX_AUX_EVENT_NACK_MASK   0x04u
+#define EDPTX_AUX_EVENT_NACK_SHIFT  2
+#define EDPTX_AUX_EVENT_NACK_WIDTH  1
+#define EDPTX_AUX_EVENT_NACK_W1C_OK 1
+#define EDPTX_AUX_EVENT_NACK_KEEP   0x80u
+#define EDPTX_AUX_EVENT_NACK_FIXED  0x00u
+#define EDPTX_AUX_EVENT_NACK_CLEAR  0x04u
+/* P9D.B1.retry_limit (W1C bit 1): retry limit reached; W1C */
+#define P9D_B1_RETRY_LIMIT_REG             P9D_B1_REG
+#define P9D_B1_RETRY_LIMIT_MASK            0x02u
+#define P9D_B1_RETRY_LIMIT_SHIFT           1
+#define P9D_B1_RETRY_LIMIT_WIDTH           1
+#define P9D_B1_RETRY_LIMIT_W1C_OK          1
+#define P9D_B1_RETRY_LIMIT_KEEP            0x80u
+#define P9D_B1_RETRY_LIMIT_FIXED           0x00u
+#define P9D_B1_RETRY_LIMIT_CLEAR           0x02u
+#define EDPTX_AUX_EVENT_RETRY_LIMIT_REG    P9D_B1_REG
+#define EDPTX_AUX_EVENT_RETRY_LIMIT_MASK   0x02u
+#define EDPTX_AUX_EVENT_RETRY_LIMIT_SHIFT  1
+#define EDPTX_AUX_EVENT_RETRY_LIMIT_WIDTH  1
+#define EDPTX_AUX_EVENT_RETRY_LIMIT_W1C_OK 1
+#define EDPTX_AUX_EVENT_RETRY_LIMIT_KEEP   0x80u
+#define EDPTX_AUX_EVENT_RETRY_LIMIT_FIXED  0x00u
+#define EDPTX_AUX_EVENT_RETRY_LIMIT_CLEAR  0x02u
+/* P9D.B1.timeout (W1C bit 0): reply timeout; W1C */
+#define P9D_B1_TIMEOUT_REG             P9D_B1_REG
+#define P9D_B1_TIMEOUT_MASK            0x01u
+#define P9D_B1_TIMEOUT_SHIFT           0
+#define P9D_B1_TIMEOUT_WIDTH           1
+#define P9D_B1_TIMEOUT_W1C_OK          1
+#define P9D_B1_TIMEOUT_KEEP            0x80u
+#define P9D_B1_TIMEOUT_FIXED           0x00u
+#define P9D_B1_TIMEOUT_CLEAR           0x01u
+#define EDPTX_AUX_EVENT_TIMEOUT_REG    P9D_B1_REG
+#define EDPTX_AUX_EVENT_TIMEOUT_MASK   0x01u
+#define EDPTX_AUX_EVENT_TIMEOUT_SHIFT  0
+#define EDPTX_AUX_EVENT_TIMEOUT_WIDTH  1
+#define EDPTX_AUX_EVENT_TIMEOUT_W1C_OK 1
+#define EDPTX_AUX_EVENT_TIMEOUT_KEEP   0x80u
+#define EDPTX_AUX_EVENT_TIMEOUT_FIXED  0x00u
+#define EDPTX_AUX_EVENT_TIMEOUT_CLEAR  0x01u
+
+/* ---- P9D_B2 (P9D.B2): page 9D 0x9DB2 */
+#define P9D_B2_REG         0x9DB2u
+#define P9D_B2_NOKEEP_MASK 0x00u
+#define P9D_B2_NOWR_MASK   0x00u
+#define P9D_B2_W1C_MASK    0x00u
+#define P9D_B2_FIXED       0x00u
+/* P9D.B2.en (RW bits 6:0): interrupt enables of the P9D_B1 flags */
+#define P9D_B2_EN_REG   P9D_B2_REG
+#define P9D_B2_EN_MASK  0x7Fu
+#define P9D_B2_EN_SHIFT 0
+#define P9D_B2_EN_WIDTH 7
+#define P9D_B2_EN_WR_OK 1
+#define P9D_B2_EN_KEEP  0x80u
+#define P9D_B2_EN_FIXED 0x00u
+
+/* ---- P9D_F5 (P9D.F5) EDPTX_AUX_PHYINT: page 9D 0x9DF5 */
+#define P9D_F5_REG                   0x9DF5u
+#define P9D_F5_NOKEEP_MASK           0x40u
+#define P9D_F5_NOWR_MASK             0x00u
+#define P9D_F5_W1C_MASK              0x40u
+#define P9D_F5_FIXED                 0x00u
+#define P9D_F5_ACKRB_OK              1
+#define EDPTX_AUX_PHYINT_REG         0x9DF5u
+#define EDPTX_AUX_PHYINT_NOKEEP_MASK 0x40u
+#define EDPTX_AUX_PHYINT_NOWR_MASK   0x00u
+#define EDPTX_AUX_PHYINT_W1C_MASK    0x40u
+#define EDPTX_AUX_PHYINT_FIXED       0x00u
+#define EDPTX_AUX_PHYINT_ACKRB_OK    1
+/* P9D.F5.int.en (RW bit 7): AUX PHY interrupt enable (keep 0) */
+#define P9D_F5_INT_EN_REG         P9D_F5_REG
+#define P9D_F5_INT_EN_MASK        0x80u
+#define P9D_F5_INT_EN_SHIFT       7
+#define P9D_F5_INT_EN_WIDTH       1
+#define P9D_F5_INT_EN_WR_OK       1
+#define P9D_F5_INT_EN_KEEP        0x3Fu
+#define P9D_F5_INT_EN_FIXED       0x00u
+#define P9D_F5_INT_EN_OFF         0x00u
+#define EDPTX_AUX_PHYINT_EN_REG   P9D_F5_REG
+#define EDPTX_AUX_PHYINT_EN_MASK  0x80u
+#define EDPTX_AUX_PHYINT_EN_SHIFT 7
+#define EDPTX_AUX_PHYINT_EN_WIDTH 1
+#define EDPTX_AUX_PHYINT_EN_WR_OK 1
+#define EDPTX_AUX_PHYINT_EN_KEEP  0x3Fu
+#define EDPTX_AUX_PHYINT_EN_FIXED 0x00u
+#define EDPTX_AUX_PHYINT_EN_OFF   0x00u
+/* P9D.F5.int.toggle (W1C bit 6): AUX PHY saw the AUX signal toggle (write 1 to clear) */
+#define P9D_F5_INT_TOGGLE_REG          P9D_F5_REG
+#define P9D_F5_INT_TOGGLE_MASK         0x40u
+#define P9D_F5_INT_TOGGLE_SHIFT        6
+#define P9D_F5_INT_TOGGLE_WIDTH        1
+#define P9D_F5_INT_TOGGLE_W1C_OK       1
+#define P9D_F5_INT_TOGGLE_KEEP         0xBFu
+#define P9D_F5_INT_TOGGLE_FIXED        0x00u
+#define P9D_F5_INT_TOGGLE_CLEAR        0x40u
+#define EDPTX_AUX_PHYINT_TOGGLE_REG    P9D_F5_REG
+#define EDPTX_AUX_PHYINT_TOGGLE_MASK   0x40u
+#define EDPTX_AUX_PHYINT_TOGGLE_SHIFT  6
+#define EDPTX_AUX_PHYINT_TOGGLE_WIDTH  1
+#define EDPTX_AUX_PHYINT_TOGGLE_W1C_OK 1
+#define EDPTX_AUX_PHYINT_TOGGLE_KEEP   0xBFu
+#define EDPTX_AUX_PHYINT_TOGGLE_FIXED  0x00u
+#define EDPTX_AUX_PHYINT_TOGGLE_CLEAR  0x40u
+
+/* ---- P9D_F6 (P9D.F6): page 9D 0x9DF6 */
+#define P9D_F6_REG         0x9DF6u
+#define P9D_F6_NOKEEP_MASK 0x00u
+#define P9D_F6_NOWR_MASK   0x00u
+#define P9D_F6_W1C_MASK    0x00u
+#define P9D_F6_FIXED       0x00u
+/* P9D.F6.syncend (RW bit 1): sync-end pattern error handling disable */
+#define P9D_F6_SYNCEND_REG   P9D_F6_REG
+#define P9D_F6_SYNCEND_MASK  0x02u
+#define P9D_F6_SYNCEND_SHIFT 1
+#define P9D_F6_SYNCEND_WIDTH 1
+#define P9D_F6_SYNCEND_WR_OK 1
+#define P9D_F6_SYNCEND_KEEP  0xFDu
+#define P9D_F6_SYNCEND_FIXED 0x00u
+
+/* ---- P9D_F7 (P9D.F7) EDPTX_AUX_RXERR: page 9D 0x9DF7 */
+#define P9D_F7_REG                  0x9DF7u
+#define P9D_F7_NOKEEP_MASK          0x0Fu
+#define P9D_F7_NOWR_MASK            0x00u
+#define P9D_F7_W1C_MASK             0x0Fu
+#define P9D_F7_FIXED                0x00u
+#define P9D_F7_ACKRB_OK             1
+#define EDPTX_AUX_RXERR_REG         0x9DF7u
+#define EDPTX_AUX_RXERR_NOKEEP_MASK 0x0Fu
+#define EDPTX_AUX_RXERR_NOWR_MASK   0x00u
+#define EDPTX_AUX_RXERR_W1C_MASK    0x0Fu
+#define EDPTX_AUX_RXERR_FIXED       0x00u
+#define EDPTX_AUX_RXERR_ACKRB_OK    1
+/* P9D.F7.err.se (RW bit 7): single-ended receive mode (keep 0) */
+#define P9D_F7_ERR_SE_REG        P9D_F7_REG
+#define P9D_F7_ERR_SE_MASK       0x80u
+#define P9D_F7_ERR_SE_SHIFT      7
+#define P9D_F7_ERR_SE_WIDTH      1
+#define P9D_F7_ERR_SE_WR_OK      1
+#define P9D_F7_ERR_SE_KEEP       0x70u
+#define P9D_F7_ERR_SE_FIXED      0x00u
+#define P9D_F7_ERR_SE_OFF        0x00u
+#define EDPTX_AUX_RXERR_SE_REG   P9D_F7_REG
+#define EDPTX_AUX_RXERR_SE_MASK  0x80u
+#define EDPTX_AUX_RXERR_SE_SHIFT 7
+#define EDPTX_AUX_RXERR_SE_WIDTH 1
+#define EDPTX_AUX_RXERR_SE_WR_OK 1
+#define EDPTX_AUX_RXERR_SE_KEEP  0x70u
+#define EDPTX_AUX_RXERR_SE_FIXED 0x00u
+#define EDPTX_AUX_RXERR_SE_OFF   0x00u
+/*
+ * P9D.F7.err.flags (W1C bits 3:0): Manchester, stop pattern, sync-end pattern and not-8x data
+ * errors (write 1 to clear)
+ */
+#define P9D_F7_ERR_FLAGS_REG            P9D_F7_REG
+#define P9D_F7_ERR_FLAGS_MASK           0x0Fu
+#define P9D_F7_ERR_FLAGS_SHIFT          0
+#define P9D_F7_ERR_FLAGS_WIDTH          4
+#define P9D_F7_ERR_FLAGS_W1C_OK         1
+#define P9D_F7_ERR_FLAGS_KEEP           0xF0u
+#define P9D_F7_ERR_FLAGS_FIXED          0x00u
+#define P9D_F7_ERR_FLAGS_CLEAR          0x0Fu
+#define P9D_F7_ERR_FLAGS_CLEAR_ALL      0x0Fu
+#define EDPTX_AUX_RXERR_FLAGS_REG       P9D_F7_REG
+#define EDPTX_AUX_RXERR_FLAGS_MASK      0x0Fu
+#define EDPTX_AUX_RXERR_FLAGS_SHIFT     0
+#define EDPTX_AUX_RXERR_FLAGS_WIDTH     4
+#define EDPTX_AUX_RXERR_FLAGS_W1C_OK    1
+#define EDPTX_AUX_RXERR_FLAGS_KEEP      0xF0u
+#define EDPTX_AUX_RXERR_FLAGS_FIXED     0x00u
+#define EDPTX_AUX_RXERR_FLAGS_CLEAR     0x0Fu
+#define EDPTX_AUX_RXERR_FLAGS_CLEAR_ALL 0x0Fu
+
+/* ---- PC0_0A (PC0.0A) PWR_GB_GROUP: page C0 0xC00A */
+#define PC0_0A_REG               0xC00Au
+#define PC0_0A_NOKEEP_MASK       0xCCu
+#define PC0_0A_NOWR_MASK         0xCCu
+#define PC0_0A_W1C_MASK          0x00u
+#define PC0_0A_FIXED             0x00u
+#define PWR_GB_GROUP_REG         0xC00Au
+#define PWR_GB_GROUP_NOKEEP_MASK 0xCCu
+#define PWR_GB_GROUP_NOWR_MASK   0xCCu
+#define PWR_GB_GROUP_W1C_MASK    0x00u
+#define PWR_GB_GROUP_FIXED       0x00u
+/* PC0.0A.strong_flag (RO bit 7): strong switch reports on */
+#define PC0_0A_STRONG_FLAG_REG         PC0_0A_REG
+#define PC0_0A_STRONG_FLAG_MASK        0x80u
+#define PC0_0A_STRONG_FLAG_SHIFT       7
+#define PC0_0A_STRONG_FLAG_WIDTH       1
+#define PWR_GB_GROUP_STRONG_FLAG_REG   PC0_0A_REG
+#define PWR_GB_GROUP_STRONG_FLAG_MASK  0x80u
+#define PWR_GB_GROUP_STRONG_FLAG_SHIFT 7
+#define PWR_GB_GROUP_STRONG_FLAG_WIDTH 1
+/* PC0.0A.weak_flag (RO bit 6): weak switch reports on */
+#define PC0_0A_WEAK_FLAG_REG         PC0_0A_REG
+#define PC0_0A_WEAK_FLAG_MASK        0x40u
+#define PC0_0A_WEAK_FLAG_SHIFT       6
+#define PC0_0A_WEAK_FLAG_WIDTH       1
+#define PWR_GB_GROUP_WEAK_FLAG_REG   PC0_0A_REG
+#define PWR_GB_GROUP_WEAK_FLAG_MASK  0x40u
+#define PWR_GB_GROUP_WEAK_FLAG_SHIFT 6
+#define PWR_GB_GROUP_WEAK_FLAG_WIDTH 1
+/* PC0.0A.strong_en (RW bit 5): strong power switch */
+#define PC0_0A_STRONG_EN_REG         PC0_0A_REG
+#define PC0_0A_STRONG_EN_MASK        0x20u
+#define PC0_0A_STRONG_EN_SHIFT       5
+#define PC0_0A_STRONG_EN_WIDTH       1
+#define PC0_0A_STRONG_EN_WR_OK       1
+#define PC0_0A_STRONG_EN_KEEP        0x13u
+#define PC0_0A_STRONG_EN_FIXED       0x00u
+#define PC0_0A_STRONG_EN_OFF         0x00u
+#define PC0_0A_STRONG_EN_ON          0x20u
+#define PWR_GB_GROUP_STRONG_EN_REG   PC0_0A_REG
+#define PWR_GB_GROUP_STRONG_EN_MASK  0x20u
+#define PWR_GB_GROUP_STRONG_EN_SHIFT 5
+#define PWR_GB_GROUP_STRONG_EN_WIDTH 1
+#define PWR_GB_GROUP_STRONG_EN_WR_OK 1
+#define PWR_GB_GROUP_STRONG_EN_KEEP  0x13u
+#define PWR_GB_GROUP_STRONG_EN_FIXED 0x00u
+#define PWR_GB_GROUP_STRONG_EN_OFF   0x00u
+#define PWR_GB_GROUP_STRONG_EN_ON    0x20u
+/* PC0.0A.weak_en (RW bit 4): weak power switch, on before the strong one */
+#define PC0_0A_WEAK_EN_REG         PC0_0A_REG
+#define PC0_0A_WEAK_EN_MASK        0x10u
+#define PC0_0A_WEAK_EN_SHIFT       4
+#define PC0_0A_WEAK_EN_WIDTH       1
+#define PC0_0A_WEAK_EN_WR_OK       1
+#define PC0_0A_WEAK_EN_KEEP        0x23u
+#define PC0_0A_WEAK_EN_FIXED       0x00u
+#define PC0_0A_WEAK_EN_OFF         0x00u
+#define PC0_0A_WEAK_EN_ON          0x10u
+#define PWR_GB_GROUP_WEAK_EN_REG   PC0_0A_REG
+#define PWR_GB_GROUP_WEAK_EN_MASK  0x10u
+#define PWR_GB_GROUP_WEAK_EN_SHIFT 4
+#define PWR_GB_GROUP_WEAK_EN_WIDTH 1
+#define PWR_GB_GROUP_WEAK_EN_WR_OK 1
+#define PWR_GB_GROUP_WEAK_EN_KEEP  0x23u
+#define PWR_GB_GROUP_WEAK_EN_FIXED 0x00u
+#define PWR_GB_GROUP_WEAK_EN_OFF   0x00u
+#define PWR_GB_GROUP_WEAK_EN_ON    0x10u
+/* PC0.0A.rsv3_2 (RSV bits 3:2): reserved */
+#define PC0_0A_RSV3_2_REG         PC0_0A_REG
+#define PC0_0A_RSV3_2_MASK        0x0Cu
+#define PC0_0A_RSV3_2_SHIFT       2
+#define PC0_0A_RSV3_2_WIDTH       2
+#define PWR_GB_GROUP_RSV3_2_REG   PC0_0A_REG
+#define PWR_GB_GROUP_RSV3_2_MASK  0x0Cu
+#define PWR_GB_GROUP_RSV3_2_SHIFT 2
+#define PWR_GB_GROUP_RSV3_2_WIDTH 2
+/* PC0.0A.iso (RW bit 1): digital isolation (1 = isolated) */
+#define PC0_0A_ISO_REG            PC0_0A_REG
+#define PC0_0A_ISO_MASK           0x02u
+#define PC0_0A_ISO_SHIFT          1
+#define PC0_0A_ISO_WIDTH          1
+#define PC0_0A_ISO_WR_OK          1
+#define PC0_0A_ISO_KEEP           0x31u
+#define PC0_0A_ISO_FIXED          0x00u
+#define PC0_0A_ISO_NORMAL         0x00u
+#define PC0_0A_ISO_ISOLATED       0x02u
+#define PWR_GB_GROUP_ISO_REG      PC0_0A_REG
+#define PWR_GB_GROUP_ISO_MASK     0x02u
+#define PWR_GB_GROUP_ISO_SHIFT    1
+#define PWR_GB_GROUP_ISO_WIDTH    1
+#define PWR_GB_GROUP_ISO_WR_OK    1
+#define PWR_GB_GROUP_ISO_KEEP     0x31u
+#define PWR_GB_GROUP_ISO_FIXED    0x00u
+#define PWR_GB_GROUP_ISO_NORMAL   0x00u
+#define PWR_GB_GROUP_ISO_ISOLATED 0x02u
+/* PC0.0A.reset (RW bit 0): group reset (1 = held) */
+#define PC0_0A_RESET_REG         PC0_0A_REG
+#define PC0_0A_RESET_MASK        0x01u
+#define PC0_0A_RESET_SHIFT       0
+#define PC0_0A_RESET_WIDTH       1
+#define PC0_0A_RESET_WR_OK       1
+#define PC0_0A_RESET_KEEP        0x32u
+#define PC0_0A_RESET_FIXED       0x00u
+#define PC0_0A_RESET_RUN         0x00u
+#define PC0_0A_RESET_RESET       0x01u
+#define PWR_GB_GROUP_RESET_REG   PC0_0A_REG
+#define PWR_GB_GROUP_RESET_MASK  0x01u
+#define PWR_GB_GROUP_RESET_SHIFT 0
+#define PWR_GB_GROUP_RESET_WIDTH 1
+#define PWR_GB_GROUP_RESET_WR_OK 1
+#define PWR_GB_GROUP_RESET_KEEP  0x32u
+#define PWR_GB_GROUP_RESET_FIXED 0x00u
+#define PWR_GB_GROUP_RESET_RUN   0x00u
+#define PWR_GB_GROUP_RESET_RESET 0x01u
+
+/* ---- XDATA_E280 (XDATA.E280) DDC_RAM1: page XDATA 0xE280 */
+#define XDATA_E280_REG         0xE280u
+#define XDATA_E280_NOKEEP_MASK 0x00u
+#define XDATA_E280_NOWR_MASK   0x00u
+#define XDATA_E280_W1C_MASK    0x00u
+#define XDATA_E280_FIXED       0x00u
+#define DDC_RAM1_REG           0xE280u
+#define DDC_RAM1_NOKEEP_MASK   0x00u
+#define DDC_RAM1_NOWR_MASK     0x00u
+#define DDC_RAM1_W1C_MASK      0x00u
+#define DDC_RAM1_FIXED         0x00u
+/*
+ * XDATA.E280-E37F (RW bits 7:0): 256-byte EDID the hardware serves at 0x50 on DDC1 (the RL6492 has
+ * it at E180)
+ */
+#define XDATA_E280_E37F_REG      XDATA_E280_REG
+#define XDATA_E280_E37F_MASK     0xFFu
+#define XDATA_E280_E37F_SHIFT    0
+#define XDATA_E280_E37F_WIDTH    8
+#define XDATA_E280_E37F_WR_OK    1
+#define XDATA_E280_E37F_KEEP     0x00u
+#define XDATA_E280_E37F_FIXED    0x00u
+#define DDC_RAM1_E280_E37F_REG   XDATA_E280_REG
+#define DDC_RAM1_E280_E37F_MASK  0xFFu
+#define DDC_RAM1_E280_E37F_SHIFT 0
+#define DDC_RAM1_E280_E37F_WIDTH 8
+#define DDC_RAM1_E280_E37F_WR_OK 1
+#define DDC_RAM1_E280_E37F_KEEP  0x00u
+#define DDC_RAM1_E280_E37F_FIXED 0x00u
+
+/* ---- MCU_FDA0 (MCU.FDA0) MCU_CACHE_EN: MCU 0xFDA0 */
+#define MCU_FDA0_REG             0xFDA0u
+#define MCU_FDA0_NOKEEP_MASK     0x00u
+#define MCU_FDA0_NOWR_MASK       0x00u
+#define MCU_FDA0_W1C_MASK        0x00u
+#define MCU_FDA0_FIXED           0x00u
+#define MCU_CACHE_EN_REG         0xFDA0u
+#define MCU_CACHE_EN_NOKEEP_MASK 0x00u
+#define MCU_CACHE_EN_NOWR_MASK   0x00u
+#define MCU_CACHE_EN_W1C_MASK    0x00u
+#define MCU_CACHE_EN_FIXED       0x00u
+/* MCU.FDA0.cache_en (RW bit 0): instruction cache enable (read back = current state) */
+#define MCU_FDA0_CACHE_EN_REG       MCU_FDA0_REG
+#define MCU_FDA0_CACHE_EN_MASK      0x01u
+#define MCU_FDA0_CACHE_EN_SHIFT     0
+#define MCU_FDA0_CACHE_EN_WIDTH     1
+#define MCU_FDA0_CACHE_EN_WR_OK     1
+#define MCU_FDA0_CACHE_EN_KEEP      0xFEu
+#define MCU_FDA0_CACHE_EN_FIXED     0x00u
+#define MCU_FDA0_CACHE_EN_ON        0x01u
+#define MCU_CACHE_EN_CACHE_EN_REG   MCU_FDA0_REG
+#define MCU_CACHE_EN_CACHE_EN_MASK  0x01u
+#define MCU_CACHE_EN_CACHE_EN_SHIFT 0
+#define MCU_CACHE_EN_CACHE_EN_WIDTH 1
+#define MCU_CACHE_EN_CACHE_EN_WR_OK 1
+#define MCU_CACHE_EN_CACHE_EN_KEEP  0xFEu
+#define MCU_CACHE_EN_CACHE_EN_FIXED 0x00u
+#define MCU_CACHE_EN_CACHE_EN_ON    0x01u
+
+/* ---- MCU_FDA1 (MCU.FDA1) MCU_CACHE_CFG: MCU 0xFDA1 */
+#define MCU_FDA1_REG              0xFDA1u
+#define MCU_FDA1_NOKEEP_MASK      0x00u
+#define MCU_FDA1_NOWR_MASK        0x00u
+#define MCU_FDA1_W1C_MASK         0x00u
+#define MCU_FDA1_FIXED            0x00u
+#define MCU_CACHE_CFG_REG         0xFDA1u
+#define MCU_CACHE_CFG_NOKEEP_MASK 0x00u
+#define MCU_CACHE_CFG_NOWR_MASK   0x00u
+#define MCU_CACHE_CFG_W1C_MASK    0x00u
+#define MCU_CACHE_CFG_FIXED       0x00u
+/* MCU.FDA1.size_div (RW bits 7:5): cache size divider (0 = full size) */
+#define MCU_FDA1_SIZE_DIV_REG        MCU_FDA1_REG
+#define MCU_FDA1_SIZE_DIV_MASK       0xE0u
+#define MCU_FDA1_SIZE_DIV_SHIFT      5
+#define MCU_FDA1_SIZE_DIV_WIDTH      3
+#define MCU_FDA1_SIZE_DIV_WR_OK      1
+#define MCU_FDA1_SIZE_DIV_KEEP       0x1Fu
+#define MCU_FDA1_SIZE_DIV_FIXED      0x00u
+#define MCU_CACHE_CFG_SIZE_DIV_REG   MCU_FDA1_REG
+#define MCU_CACHE_CFG_SIZE_DIV_MASK  0xE0u
+#define MCU_CACHE_CFG_SIZE_DIV_SHIFT 5
+#define MCU_CACHE_CFG_SIZE_DIV_WIDTH 3
+#define MCU_CACHE_CFG_SIZE_DIV_WR_OK 1
+#define MCU_CACHE_CFG_SIZE_DIV_KEEP  0x1Fu
+#define MCU_CACHE_CFG_SIZE_DIV_FIXED 0x00u
+/* MCU.FDA1.mcu_low_speed (RW bit 2): 1 = MCU clock slower than flash clock */
+#define MCU_FDA1_MCU_LOW_SPEED_REG        MCU_FDA1_REG
+#define MCU_FDA1_MCU_LOW_SPEED_MASK       0x04u
+#define MCU_FDA1_MCU_LOW_SPEED_SHIFT      2
+#define MCU_FDA1_MCU_LOW_SPEED_WIDTH      1
+#define MCU_FDA1_MCU_LOW_SPEED_WR_OK      1
+#define MCU_FDA1_MCU_LOW_SPEED_KEEP       0xFBu
+#define MCU_FDA1_MCU_LOW_SPEED_FIXED      0x00u
+#define MCU_CACHE_CFG_MCU_LOW_SPEED_REG   MCU_FDA1_REG
+#define MCU_CACHE_CFG_MCU_LOW_SPEED_MASK  0x04u
+#define MCU_CACHE_CFG_MCU_LOW_SPEED_SHIFT 2
+#define MCU_CACHE_CFG_MCU_LOW_SPEED_WIDTH 1
+#define MCU_CACHE_CFG_MCU_LOW_SPEED_WR_OK 1
+#define MCU_CACHE_CFG_MCU_LOW_SPEED_KEEP  0xFBu
+#define MCU_CACHE_CFG_MCU_LOW_SPEED_FIXED 0x00u
+/* MCU.FDA1.common_page_en (RW bit 1): common page mode */
+#define MCU_FDA1_COMMON_PAGE_EN_REG        MCU_FDA1_REG
+#define MCU_FDA1_COMMON_PAGE_EN_MASK       0x02u
+#define MCU_FDA1_COMMON_PAGE_EN_SHIFT      1
+#define MCU_FDA1_COMMON_PAGE_EN_WIDTH      1
+#define MCU_FDA1_COMMON_PAGE_EN_WR_OK      1
+#define MCU_FDA1_COMMON_PAGE_EN_KEEP       0xFDu
+#define MCU_FDA1_COMMON_PAGE_EN_FIXED      0x00u
+#define MCU_CACHE_CFG_COMMON_PAGE_EN_REG   MCU_FDA1_REG
+#define MCU_CACHE_CFG_COMMON_PAGE_EN_MASK  0x02u
+#define MCU_CACHE_CFG_COMMON_PAGE_EN_SHIFT 1
+#define MCU_CACHE_CFG_COMMON_PAGE_EN_WIDTH 1
+#define MCU_CACHE_CFG_COMMON_PAGE_EN_WR_OK 1
+#define MCU_CACHE_CFG_COMMON_PAGE_EN_KEEP  0xFDu
+#define MCU_CACHE_CFG_COMMON_PAGE_EN_FIXED 0x00u
+/* MCU.FDA1.cache_reset (RW bit 0): cache reset (write 1 then 0) */
+#define MCU_FDA1_CACHE_RESET_REG        MCU_FDA1_REG
+#define MCU_FDA1_CACHE_RESET_MASK       0x01u
+#define MCU_FDA1_CACHE_RESET_SHIFT      0
+#define MCU_FDA1_CACHE_RESET_WIDTH      1
+#define MCU_FDA1_CACHE_RESET_WR_OK      1
+#define MCU_FDA1_CACHE_RESET_KEEP       0xFEu
+#define MCU_FDA1_CACHE_RESET_FIXED      0x00u
+#define MCU_FDA1_CACHE_RESET_ON         0x01u
+#define MCU_CACHE_CFG_CACHE_RESET_REG   MCU_FDA1_REG
+#define MCU_CACHE_CFG_CACHE_RESET_MASK  0x01u
+#define MCU_CACHE_CFG_CACHE_RESET_SHIFT 0
+#define MCU_CACHE_CFG_CACHE_RESET_WIDTH 1
+#define MCU_CACHE_CFG_CACHE_RESET_WR_OK 1
+#define MCU_CACHE_CFG_CACHE_RESET_KEEP  0xFEu
+#define MCU_CACHE_CFG_CACHE_RESET_FIXED 0x00u
+#define MCU_CACHE_CFG_CACHE_RESET_ON    0x01u
+
+/* ---- MCU_FE00 (MCU.FE00): MCU 0xFE00 */
+#define MCU_FE00_REG         0xFE00u
+#define MCU_FE00_NOKEEP_MASK 0x00u
+#define MCU_FE00_NOWR_MASK   0x00u
+#define MCU_FE00_W1C_MASK    0x00u
+#define MCU_FE00_FIXED       0x00u
+/*
+ * MCU.FE00.level (RW bit 0): level of port pin P4.0; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE00_LEVEL_REG   MCU_FE00_REG
+#define MCU_FE00_LEVEL_MASK  0x01u
+#define MCU_FE00_LEVEL_SHIFT 0
+#define MCU_FE00_LEVEL_WIDTH 1
+#define MCU_FE00_LEVEL_WR_OK 1
+#define MCU_FE00_LEVEL_KEEP  0xFEu
+#define MCU_FE00_LEVEL_FIXED 0x00u
+#define MCU_FE00_LEVEL_LOW   0x00u
+#define MCU_FE00_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE01 (MCU.FE01): MCU 0xFE01 */
+#define MCU_FE01_REG         0xFE01u
+#define MCU_FE01_NOKEEP_MASK 0x00u
+#define MCU_FE01_NOWR_MASK   0x00u
+#define MCU_FE01_W1C_MASK    0x00u
+#define MCU_FE01_FIXED       0x00u
+/*
+ * MCU.FE01.level (RW bit 0): level of port pin P4.1; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE01_LEVEL_REG   MCU_FE01_REG
+#define MCU_FE01_LEVEL_MASK  0x01u
+#define MCU_FE01_LEVEL_SHIFT 0
+#define MCU_FE01_LEVEL_WIDTH 1
+#define MCU_FE01_LEVEL_WR_OK 1
+#define MCU_FE01_LEVEL_KEEP  0xFEu
+#define MCU_FE01_LEVEL_FIXED 0x00u
+#define MCU_FE01_LEVEL_LOW   0x00u
+#define MCU_FE01_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE02 (MCU.FE02): MCU 0xFE02 */
+#define MCU_FE02_REG         0xFE02u
+#define MCU_FE02_NOKEEP_MASK 0x00u
+#define MCU_FE02_NOWR_MASK   0x00u
+#define MCU_FE02_W1C_MASK    0x00u
+#define MCU_FE02_FIXED       0x00u
+/*
+ * MCU.FE02.level (RW bit 0): level of port pin P4.2; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE02_LEVEL_REG   MCU_FE02_REG
+#define MCU_FE02_LEVEL_MASK  0x01u
+#define MCU_FE02_LEVEL_SHIFT 0
+#define MCU_FE02_LEVEL_WIDTH 1
+#define MCU_FE02_LEVEL_WR_OK 1
+#define MCU_FE02_LEVEL_KEEP  0xFEu
+#define MCU_FE02_LEVEL_FIXED 0x00u
+#define MCU_FE02_LEVEL_LOW   0x00u
+#define MCU_FE02_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE03 (MCU.FE03): MCU 0xFE03 */
+#define MCU_FE03_REG         0xFE03u
+#define MCU_FE03_NOKEEP_MASK 0x00u
+#define MCU_FE03_NOWR_MASK   0x00u
+#define MCU_FE03_W1C_MASK    0x00u
+#define MCU_FE03_FIXED       0x00u
+/*
+ * MCU.FE03.level (RW bit 0): level of port pin P4.3; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE03_LEVEL_REG   MCU_FE03_REG
+#define MCU_FE03_LEVEL_MASK  0x01u
+#define MCU_FE03_LEVEL_SHIFT 0
+#define MCU_FE03_LEVEL_WIDTH 1
+#define MCU_FE03_LEVEL_WR_OK 1
+#define MCU_FE03_LEVEL_KEEP  0xFEu
+#define MCU_FE03_LEVEL_FIXED 0x00u
+#define MCU_FE03_LEVEL_LOW   0x00u
+#define MCU_FE03_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE04 (MCU.FE04): MCU 0xFE04 */
+#define MCU_FE04_REG         0xFE04u
+#define MCU_FE04_NOKEEP_MASK 0x00u
+#define MCU_FE04_NOWR_MASK   0x00u
+#define MCU_FE04_W1C_MASK    0x00u
+#define MCU_FE04_FIXED       0x00u
+/*
+ * MCU.FE04.level (RW bit 0): level of port pin P4.4; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE04_LEVEL_REG   MCU_FE04_REG
+#define MCU_FE04_LEVEL_MASK  0x01u
+#define MCU_FE04_LEVEL_SHIFT 0
+#define MCU_FE04_LEVEL_WIDTH 1
+#define MCU_FE04_LEVEL_WR_OK 1
+#define MCU_FE04_LEVEL_KEEP  0xFEu
+#define MCU_FE04_LEVEL_FIXED 0x00u
+#define MCU_FE04_LEVEL_LOW   0x00u
+#define MCU_FE04_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE05 (MCU.FE05): MCU 0xFE05 */
+#define MCU_FE05_REG         0xFE05u
+#define MCU_FE05_NOKEEP_MASK 0x00u
+#define MCU_FE05_NOWR_MASK   0x00u
+#define MCU_FE05_W1C_MASK    0x00u
+#define MCU_FE05_FIXED       0x00u
+/*
+ * MCU.FE05.level (RW bit 0): level of port pin P4.5; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE05_LEVEL_REG   MCU_FE05_REG
+#define MCU_FE05_LEVEL_MASK  0x01u
+#define MCU_FE05_LEVEL_SHIFT 0
+#define MCU_FE05_LEVEL_WIDTH 1
+#define MCU_FE05_LEVEL_WR_OK 1
+#define MCU_FE05_LEVEL_KEEP  0xFEu
+#define MCU_FE05_LEVEL_FIXED 0x00u
+#define MCU_FE05_LEVEL_LOW   0x00u
+#define MCU_FE05_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE06 (MCU.FE06): MCU 0xFE06 */
+#define MCU_FE06_REG         0xFE06u
+#define MCU_FE06_NOKEEP_MASK 0x00u
+#define MCU_FE06_NOWR_MASK   0x00u
+#define MCU_FE06_W1C_MASK    0x00u
+#define MCU_FE06_FIXED       0x00u
+/*
+ * MCU.FE06.level (RW bit 0): level of port pin P4.6; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE06_LEVEL_REG   MCU_FE06_REG
+#define MCU_FE06_LEVEL_MASK  0x01u
+#define MCU_FE06_LEVEL_SHIFT 0
+#define MCU_FE06_LEVEL_WIDTH 1
+#define MCU_FE06_LEVEL_WR_OK 1
+#define MCU_FE06_LEVEL_KEEP  0xFEu
+#define MCU_FE06_LEVEL_FIXED 0x00u
+#define MCU_FE06_LEVEL_LOW   0x00u
+#define MCU_FE06_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE07 (MCU.FE07): MCU 0xFE07 */
+#define MCU_FE07_REG         0xFE07u
+#define MCU_FE07_NOKEEP_MASK 0x00u
+#define MCU_FE07_NOWR_MASK   0x00u
+#define MCU_FE07_W1C_MASK    0x00u
+#define MCU_FE07_FIXED       0x00u
+/*
+ * MCU.FE07.level (RW bit 0): level of port pin P4.7; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE07_LEVEL_REG   MCU_FE07_REG
+#define MCU_FE07_LEVEL_MASK  0x01u
+#define MCU_FE07_LEVEL_SHIFT 0
+#define MCU_FE07_LEVEL_WIDTH 1
+#define MCU_FE07_LEVEL_WR_OK 1
+#define MCU_FE07_LEVEL_KEEP  0xFEu
+#define MCU_FE07_LEVEL_FIXED 0x00u
+#define MCU_FE07_LEVEL_LOW   0x00u
+#define MCU_FE07_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE08 (MCU.FE08): MCU 0xFE08 */
+#define MCU_FE08_REG         0xFE08u
+#define MCU_FE08_NOKEEP_MASK 0x00u
+#define MCU_FE08_NOWR_MASK   0x00u
+#define MCU_FE08_W1C_MASK    0x00u
+#define MCU_FE08_FIXED       0x00u
+/*
+ * MCU.FE08.level (RW bit 0): level of port pin P5.0; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE08_LEVEL_REG   MCU_FE08_REG
+#define MCU_FE08_LEVEL_MASK  0x01u
+#define MCU_FE08_LEVEL_SHIFT 0
+#define MCU_FE08_LEVEL_WIDTH 1
+#define MCU_FE08_LEVEL_WR_OK 1
+#define MCU_FE08_LEVEL_KEEP  0xFEu
+#define MCU_FE08_LEVEL_FIXED 0x00u
+#define MCU_FE08_LEVEL_LOW   0x00u
+#define MCU_FE08_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE09 (MCU.FE09): MCU 0xFE09 */
+#define MCU_FE09_REG         0xFE09u
+#define MCU_FE09_NOKEEP_MASK 0x00u
+#define MCU_FE09_NOWR_MASK   0x00u
+#define MCU_FE09_W1C_MASK    0x00u
+#define MCU_FE09_FIXED       0x00u
+/*
+ * MCU.FE09.level (RW bit 0): level of port pin P5.1; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE09_LEVEL_REG   MCU_FE09_REG
+#define MCU_FE09_LEVEL_MASK  0x01u
+#define MCU_FE09_LEVEL_SHIFT 0
+#define MCU_FE09_LEVEL_WIDTH 1
+#define MCU_FE09_LEVEL_WR_OK 1
+#define MCU_FE09_LEVEL_KEEP  0xFEu
+#define MCU_FE09_LEVEL_FIXED 0x00u
+#define MCU_FE09_LEVEL_LOW   0x00u
+#define MCU_FE09_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE0A (MCU.FE0A): MCU 0xFE0A */
+#define MCU_FE0A_REG         0xFE0Au
+#define MCU_FE0A_NOKEEP_MASK 0x00u
+#define MCU_FE0A_NOWR_MASK   0x00u
+#define MCU_FE0A_W1C_MASK    0x00u
+#define MCU_FE0A_FIXED       0x00u
+/*
+ * MCU.FE0A.level (RW bit 0): level of port pin P5.2; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE0A_LEVEL_REG   MCU_FE0A_REG
+#define MCU_FE0A_LEVEL_MASK  0x01u
+#define MCU_FE0A_LEVEL_SHIFT 0
+#define MCU_FE0A_LEVEL_WIDTH 1
+#define MCU_FE0A_LEVEL_WR_OK 1
+#define MCU_FE0A_LEVEL_KEEP  0xFEu
+#define MCU_FE0A_LEVEL_FIXED 0x00u
+#define MCU_FE0A_LEVEL_LOW   0x00u
+#define MCU_FE0A_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE0B (MCU.FE0B): MCU 0xFE0B */
+#define MCU_FE0B_REG         0xFE0Bu
+#define MCU_FE0B_NOKEEP_MASK 0x00u
+#define MCU_FE0B_NOWR_MASK   0x00u
+#define MCU_FE0B_W1C_MASK    0x00u
+#define MCU_FE0B_FIXED       0x00u
+/*
+ * MCU.FE0B.level (RW bit 0): level of port pin P5.3; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE0B_LEVEL_REG   MCU_FE0B_REG
+#define MCU_FE0B_LEVEL_MASK  0x01u
+#define MCU_FE0B_LEVEL_SHIFT 0
+#define MCU_FE0B_LEVEL_WIDTH 1
+#define MCU_FE0B_LEVEL_WR_OK 1
+#define MCU_FE0B_LEVEL_KEEP  0xFEu
+#define MCU_FE0B_LEVEL_FIXED 0x00u
+#define MCU_FE0B_LEVEL_LOW   0x00u
+#define MCU_FE0B_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE0C (MCU.FE0C): MCU 0xFE0C */
+#define MCU_FE0C_REG         0xFE0Cu
+#define MCU_FE0C_NOKEEP_MASK 0x00u
+#define MCU_FE0C_NOWR_MASK   0x00u
+#define MCU_FE0C_W1C_MASK    0x00u
+#define MCU_FE0C_FIXED       0x00u
+/*
+ * MCU.FE0C.level (RW bit 0): level of port pin P5.4; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE0C_LEVEL_REG   MCU_FE0C_REG
+#define MCU_FE0C_LEVEL_MASK  0x01u
+#define MCU_FE0C_LEVEL_SHIFT 0
+#define MCU_FE0C_LEVEL_WIDTH 1
+#define MCU_FE0C_LEVEL_WR_OK 1
+#define MCU_FE0C_LEVEL_KEEP  0xFEu
+#define MCU_FE0C_LEVEL_FIXED 0x00u
+#define MCU_FE0C_LEVEL_LOW   0x00u
+#define MCU_FE0C_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE0D (MCU.FE0D): MCU 0xFE0D */
+#define MCU_FE0D_REG         0xFE0Du
+#define MCU_FE0D_NOKEEP_MASK 0x00u
+#define MCU_FE0D_NOWR_MASK   0x00u
+#define MCU_FE0D_W1C_MASK    0x00u
+#define MCU_FE0D_FIXED       0x00u
+/*
+ * MCU.FE0D.level (RW bit 0): level of port pin P5.5; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE0D_LEVEL_REG   MCU_FE0D_REG
+#define MCU_FE0D_LEVEL_MASK  0x01u
+#define MCU_FE0D_LEVEL_SHIFT 0
+#define MCU_FE0D_LEVEL_WIDTH 1
+#define MCU_FE0D_LEVEL_WR_OK 1
+#define MCU_FE0D_LEVEL_KEEP  0xFEu
+#define MCU_FE0D_LEVEL_FIXED 0x00u
+#define MCU_FE0D_LEVEL_LOW   0x00u
+#define MCU_FE0D_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE0E (MCU.FE0E): MCU 0xFE0E */
+#define MCU_FE0E_REG         0xFE0Eu
+#define MCU_FE0E_NOKEEP_MASK 0x00u
+#define MCU_FE0E_NOWR_MASK   0x00u
+#define MCU_FE0E_W1C_MASK    0x00u
+#define MCU_FE0E_FIXED       0x00u
+/*
+ * MCU.FE0E.level (RW bit 0): level of port pin P5.6; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE0E_LEVEL_REG   MCU_FE0E_REG
+#define MCU_FE0E_LEVEL_MASK  0x01u
+#define MCU_FE0E_LEVEL_SHIFT 0
+#define MCU_FE0E_LEVEL_WIDTH 1
+#define MCU_FE0E_LEVEL_WR_OK 1
+#define MCU_FE0E_LEVEL_KEEP  0xFEu
+#define MCU_FE0E_LEVEL_FIXED 0x00u
+#define MCU_FE0E_LEVEL_LOW   0x00u
+#define MCU_FE0E_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE0F (MCU.FE0F): MCU 0xFE0F */
+#define MCU_FE0F_REG         0xFE0Fu
+#define MCU_FE0F_NOKEEP_MASK 0x00u
+#define MCU_FE0F_NOWR_MASK   0x00u
+#define MCU_FE0F_W1C_MASK    0x00u
+#define MCU_FE0F_FIXED       0x00u
+/*
+ * MCU.FE0F.level (RW bit 0): level of port pin P5.7; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE0F_LEVEL_REG   MCU_FE0F_REG
+#define MCU_FE0F_LEVEL_MASK  0x01u
+#define MCU_FE0F_LEVEL_SHIFT 0
+#define MCU_FE0F_LEVEL_WIDTH 1
+#define MCU_FE0F_LEVEL_WR_OK 1
+#define MCU_FE0F_LEVEL_KEEP  0xFEu
+#define MCU_FE0F_LEVEL_FIXED 0x00u
+#define MCU_FE0F_LEVEL_LOW   0x00u
+#define MCU_FE0F_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE10 (MCU.FE10): MCU 0xFE10 */
+#define MCU_FE10_REG         0xFE10u
+#define MCU_FE10_NOKEEP_MASK 0x00u
+#define MCU_FE10_NOWR_MASK   0x00u
+#define MCU_FE10_W1C_MASK    0x00u
+#define MCU_FE10_FIXED       0x00u
+/*
+ * MCU.FE10.level (RW bit 0): level of port pin P6.0; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE10_LEVEL_REG   MCU_FE10_REG
+#define MCU_FE10_LEVEL_MASK  0x01u
+#define MCU_FE10_LEVEL_SHIFT 0
+#define MCU_FE10_LEVEL_WIDTH 1
+#define MCU_FE10_LEVEL_WR_OK 1
+#define MCU_FE10_LEVEL_KEEP  0xFEu
+#define MCU_FE10_LEVEL_FIXED 0x00u
+#define MCU_FE10_LEVEL_LOW   0x00u
+#define MCU_FE10_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE11 (MCU.FE11): MCU 0xFE11 */
+#define MCU_FE11_REG         0xFE11u
+#define MCU_FE11_NOKEEP_MASK 0x00u
+#define MCU_FE11_NOWR_MASK   0x00u
+#define MCU_FE11_W1C_MASK    0x00u
+#define MCU_FE11_FIXED       0x00u
+/*
+ * MCU.FE11.level (RW bit 0): level of port pin P6.1; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE11_LEVEL_REG   MCU_FE11_REG
+#define MCU_FE11_LEVEL_MASK  0x01u
+#define MCU_FE11_LEVEL_SHIFT 0
+#define MCU_FE11_LEVEL_WIDTH 1
+#define MCU_FE11_LEVEL_WR_OK 1
+#define MCU_FE11_LEVEL_KEEP  0xFEu
+#define MCU_FE11_LEVEL_FIXED 0x00u
+#define MCU_FE11_LEVEL_LOW   0x00u
+#define MCU_FE11_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE12 (MCU.FE12): MCU 0xFE12 */
+#define MCU_FE12_REG         0xFE12u
+#define MCU_FE12_NOKEEP_MASK 0x00u
+#define MCU_FE12_NOWR_MASK   0x00u
+#define MCU_FE12_W1C_MASK    0x00u
+#define MCU_FE12_FIXED       0x00u
+/*
+ * MCU.FE12.level (RW bit 0): level of port pin P6.2; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE12_LEVEL_REG   MCU_FE12_REG
+#define MCU_FE12_LEVEL_MASK  0x01u
+#define MCU_FE12_LEVEL_SHIFT 0
+#define MCU_FE12_LEVEL_WIDTH 1
+#define MCU_FE12_LEVEL_WR_OK 1
+#define MCU_FE12_LEVEL_KEEP  0xFEu
+#define MCU_FE12_LEVEL_FIXED 0x00u
+#define MCU_FE12_LEVEL_LOW   0x00u
+#define MCU_FE12_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE13 (MCU.FE13): MCU 0xFE13 */
+#define MCU_FE13_REG         0xFE13u
+#define MCU_FE13_NOKEEP_MASK 0x00u
+#define MCU_FE13_NOWR_MASK   0x00u
+#define MCU_FE13_W1C_MASK    0x00u
+#define MCU_FE13_FIXED       0x00u
+/*
+ * MCU.FE13.level (RW bit 0): level of port pin P6.3; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE13_LEVEL_REG   MCU_FE13_REG
+#define MCU_FE13_LEVEL_MASK  0x01u
+#define MCU_FE13_LEVEL_SHIFT 0
+#define MCU_FE13_LEVEL_WIDTH 1
+#define MCU_FE13_LEVEL_WR_OK 1
+#define MCU_FE13_LEVEL_KEEP  0xFEu
+#define MCU_FE13_LEVEL_FIXED 0x00u
+#define MCU_FE13_LEVEL_LOW   0x00u
+#define MCU_FE13_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE14 (MCU.FE14): MCU 0xFE14 */
+#define MCU_FE14_REG         0xFE14u
+#define MCU_FE14_NOKEEP_MASK 0x00u
+#define MCU_FE14_NOWR_MASK   0x00u
+#define MCU_FE14_W1C_MASK    0x00u
+#define MCU_FE14_FIXED       0x00u
+/*
+ * MCU.FE14.level (RW bit 0): level of port pin P6.4; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE14_LEVEL_REG   MCU_FE14_REG
+#define MCU_FE14_LEVEL_MASK  0x01u
+#define MCU_FE14_LEVEL_SHIFT 0
+#define MCU_FE14_LEVEL_WIDTH 1
+#define MCU_FE14_LEVEL_WR_OK 1
+#define MCU_FE14_LEVEL_KEEP  0xFEu
+#define MCU_FE14_LEVEL_FIXED 0x00u
+#define MCU_FE14_LEVEL_LOW   0x00u
+#define MCU_FE14_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE15 (MCU.FE15): MCU 0xFE15 */
+#define MCU_FE15_REG         0xFE15u
+#define MCU_FE15_NOKEEP_MASK 0x00u
+#define MCU_FE15_NOWR_MASK   0x00u
+#define MCU_FE15_W1C_MASK    0x00u
+#define MCU_FE15_FIXED       0x00u
+/*
+ * MCU.FE15.level (RW bit 0): level of port pin P6.5; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE15_LEVEL_REG   MCU_FE15_REG
+#define MCU_FE15_LEVEL_MASK  0x01u
+#define MCU_FE15_LEVEL_SHIFT 0
+#define MCU_FE15_LEVEL_WIDTH 1
+#define MCU_FE15_LEVEL_WR_OK 1
+#define MCU_FE15_LEVEL_KEEP  0xFEu
+#define MCU_FE15_LEVEL_FIXED 0x00u
+#define MCU_FE15_LEVEL_LOW   0x00u
+#define MCU_FE15_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE16 (MCU.FE16): MCU 0xFE16 */
+#define MCU_FE16_REG         0xFE16u
+#define MCU_FE16_NOKEEP_MASK 0x00u
+#define MCU_FE16_NOWR_MASK   0x00u
+#define MCU_FE16_W1C_MASK    0x00u
+#define MCU_FE16_FIXED       0x00u
+/*
+ * MCU.FE16.level (RW bit 0): level of port pin P6.6; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE16_LEVEL_REG   MCU_FE16_REG
+#define MCU_FE16_LEVEL_MASK  0x01u
+#define MCU_FE16_LEVEL_SHIFT 0
+#define MCU_FE16_LEVEL_WIDTH 1
+#define MCU_FE16_LEVEL_WR_OK 1
+#define MCU_FE16_LEVEL_KEEP  0xFEu
+#define MCU_FE16_LEVEL_FIXED 0x00u
+#define MCU_FE16_LEVEL_LOW   0x00u
+#define MCU_FE16_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE17 (MCU.FE17): MCU 0xFE17 */
+#define MCU_FE17_REG         0xFE17u
+#define MCU_FE17_NOKEEP_MASK 0x00u
+#define MCU_FE17_NOWR_MASK   0x00u
+#define MCU_FE17_W1C_MASK    0x00u
+#define MCU_FE17_FIXED       0x00u
+/*
+ * MCU.FE17.level (RW bit 0): level of port pin P6.7; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE17_LEVEL_REG   MCU_FE17_REG
+#define MCU_FE17_LEVEL_MASK  0x01u
+#define MCU_FE17_LEVEL_SHIFT 0
+#define MCU_FE17_LEVEL_WIDTH 1
+#define MCU_FE17_LEVEL_WR_OK 1
+#define MCU_FE17_LEVEL_KEEP  0xFEu
+#define MCU_FE17_LEVEL_FIXED 0x00u
+#define MCU_FE17_LEVEL_LOW   0x00u
+#define MCU_FE17_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE18 (MCU.FE18): MCU 0xFE18 */
+#define MCU_FE18_REG         0xFE18u
+#define MCU_FE18_NOKEEP_MASK 0x00u
+#define MCU_FE18_NOWR_MASK   0x00u
+#define MCU_FE18_W1C_MASK    0x00u
+#define MCU_FE18_FIXED       0x00u
+/*
+ * MCU.FE18.level (RW bit 0): level of port pin P7.0; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE18_LEVEL_REG   MCU_FE18_REG
+#define MCU_FE18_LEVEL_MASK  0x01u
+#define MCU_FE18_LEVEL_SHIFT 0
+#define MCU_FE18_LEVEL_WIDTH 1
+#define MCU_FE18_LEVEL_WR_OK 1
+#define MCU_FE18_LEVEL_KEEP  0xFEu
+#define MCU_FE18_LEVEL_FIXED 0x00u
+#define MCU_FE18_LEVEL_LOW   0x00u
+#define MCU_FE18_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE19 (MCU.FE19): MCU 0xFE19 */
+#define MCU_FE19_REG         0xFE19u
+#define MCU_FE19_NOKEEP_MASK 0x00u
+#define MCU_FE19_NOWR_MASK   0x00u
+#define MCU_FE19_W1C_MASK    0x00u
+#define MCU_FE19_FIXED       0x00u
+/*
+ * MCU.FE19.level (RW bit 0): level of port pin P7.1; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE19_LEVEL_REG   MCU_FE19_REG
+#define MCU_FE19_LEVEL_MASK  0x01u
+#define MCU_FE19_LEVEL_SHIFT 0
+#define MCU_FE19_LEVEL_WIDTH 1
+#define MCU_FE19_LEVEL_WR_OK 1
+#define MCU_FE19_LEVEL_KEEP  0xFEu
+#define MCU_FE19_LEVEL_FIXED 0x00u
+#define MCU_FE19_LEVEL_LOW   0x00u
+#define MCU_FE19_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE1A (MCU.FE1A): MCU 0xFE1A */
+#define MCU_FE1A_REG         0xFE1Au
+#define MCU_FE1A_NOKEEP_MASK 0x00u
+#define MCU_FE1A_NOWR_MASK   0x00u
+#define MCU_FE1A_W1C_MASK    0x00u
+#define MCU_FE1A_FIXED       0x00u
+/*
+ * MCU.FE1A.level (RW bit 0): level of port pin P7.2; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE1A_LEVEL_REG   MCU_FE1A_REG
+#define MCU_FE1A_LEVEL_MASK  0x01u
+#define MCU_FE1A_LEVEL_SHIFT 0
+#define MCU_FE1A_LEVEL_WIDTH 1
+#define MCU_FE1A_LEVEL_WR_OK 1
+#define MCU_FE1A_LEVEL_KEEP  0xFEu
+#define MCU_FE1A_LEVEL_FIXED 0x00u
+#define MCU_FE1A_LEVEL_LOW   0x00u
+#define MCU_FE1A_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE1B (MCU.FE1B): MCU 0xFE1B */
+#define MCU_FE1B_REG         0xFE1Bu
+#define MCU_FE1B_NOKEEP_MASK 0x00u
+#define MCU_FE1B_NOWR_MASK   0x00u
+#define MCU_FE1B_W1C_MASK    0x00u
+#define MCU_FE1B_FIXED       0x00u
+/*
+ * MCU.FE1B.level (RW bit 0): level of port pin P7.3; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE1B_LEVEL_REG   MCU_FE1B_REG
+#define MCU_FE1B_LEVEL_MASK  0x01u
+#define MCU_FE1B_LEVEL_SHIFT 0
+#define MCU_FE1B_LEVEL_WIDTH 1
+#define MCU_FE1B_LEVEL_WR_OK 1
+#define MCU_FE1B_LEVEL_KEEP  0xFEu
+#define MCU_FE1B_LEVEL_FIXED 0x00u
+#define MCU_FE1B_LEVEL_LOW   0x00u
+#define MCU_FE1B_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE1C (MCU.FE1C): MCU 0xFE1C */
+#define MCU_FE1C_REG         0xFE1Cu
+#define MCU_FE1C_NOKEEP_MASK 0x00u
+#define MCU_FE1C_NOWR_MASK   0x00u
+#define MCU_FE1C_W1C_MASK    0x00u
+#define MCU_FE1C_FIXED       0x00u
+/*
+ * MCU.FE1C.level (RW bit 0): level of port pin P7.4; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE1C_LEVEL_REG   MCU_FE1C_REG
+#define MCU_FE1C_LEVEL_MASK  0x01u
+#define MCU_FE1C_LEVEL_SHIFT 0
+#define MCU_FE1C_LEVEL_WIDTH 1
+#define MCU_FE1C_LEVEL_WR_OK 1
+#define MCU_FE1C_LEVEL_KEEP  0xFEu
+#define MCU_FE1C_LEVEL_FIXED 0x00u
+#define MCU_FE1C_LEVEL_LOW   0x00u
+#define MCU_FE1C_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE1D (MCU.FE1D): MCU 0xFE1D */
+#define MCU_FE1D_REG         0xFE1Du
+#define MCU_FE1D_NOKEEP_MASK 0x00u
+#define MCU_FE1D_NOWR_MASK   0x00u
+#define MCU_FE1D_W1C_MASK    0x00u
+#define MCU_FE1D_FIXED       0x00u
+/*
+ * MCU.FE1D.level (RW bit 0): level of port pin P7.5; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE1D_LEVEL_REG   MCU_FE1D_REG
+#define MCU_FE1D_LEVEL_MASK  0x01u
+#define MCU_FE1D_LEVEL_SHIFT 0
+#define MCU_FE1D_LEVEL_WIDTH 1
+#define MCU_FE1D_LEVEL_WR_OK 1
+#define MCU_FE1D_LEVEL_KEEP  0xFEu
+#define MCU_FE1D_LEVEL_FIXED 0x00u
+#define MCU_FE1D_LEVEL_LOW   0x00u
+#define MCU_FE1D_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE1E (MCU.FE1E): MCU 0xFE1E */
+#define MCU_FE1E_REG         0xFE1Eu
+#define MCU_FE1E_NOKEEP_MASK 0x00u
+#define MCU_FE1E_NOWR_MASK   0x00u
+#define MCU_FE1E_W1C_MASK    0x00u
+#define MCU_FE1E_FIXED       0x00u
+/*
+ * MCU.FE1E.level (RW bit 0): level of port pin P7.6; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE1E_LEVEL_REG   MCU_FE1E_REG
+#define MCU_FE1E_LEVEL_MASK  0x01u
+#define MCU_FE1E_LEVEL_SHIFT 0
+#define MCU_FE1E_LEVEL_WIDTH 1
+#define MCU_FE1E_LEVEL_WR_OK 1
+#define MCU_FE1E_LEVEL_KEEP  0xFEu
+#define MCU_FE1E_LEVEL_FIXED 0x00u
+#define MCU_FE1E_LEVEL_LOW   0x00u
+#define MCU_FE1E_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE1F (MCU.FE1F): MCU 0xFE1F */
+#define MCU_FE1F_REG         0xFE1Fu
+#define MCU_FE1F_NOKEEP_MASK 0x00u
+#define MCU_FE1F_NOWR_MASK   0x00u
+#define MCU_FE1F_W1C_MASK    0x00u
+#define MCU_FE1F_FIXED       0x00u
+/*
+ * MCU.FE1F.level (RW bit 0): level of port pin P7.7; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE1F_LEVEL_REG   MCU_FE1F_REG
+#define MCU_FE1F_LEVEL_MASK  0x01u
+#define MCU_FE1F_LEVEL_SHIFT 0
+#define MCU_FE1F_LEVEL_WIDTH 1
+#define MCU_FE1F_LEVEL_WR_OK 1
+#define MCU_FE1F_LEVEL_KEEP  0xFEu
+#define MCU_FE1F_LEVEL_FIXED 0x00u
+#define MCU_FE1F_LEVEL_LOW   0x00u
+#define MCU_FE1F_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE20 (MCU.FE20): MCU 0xFE20 */
+#define MCU_FE20_REG         0xFE20u
+#define MCU_FE20_NOKEEP_MASK 0x00u
+#define MCU_FE20_NOWR_MASK   0x00u
+#define MCU_FE20_W1C_MASK    0x00u
+#define MCU_FE20_FIXED       0x00u
+/*
+ * MCU.FE20.level (RW bit 0): level of port pin P8.0; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE20_LEVEL_REG   MCU_FE20_REG
+#define MCU_FE20_LEVEL_MASK  0x01u
+#define MCU_FE20_LEVEL_SHIFT 0
+#define MCU_FE20_LEVEL_WIDTH 1
+#define MCU_FE20_LEVEL_WR_OK 1
+#define MCU_FE20_LEVEL_KEEP  0xFEu
+#define MCU_FE20_LEVEL_FIXED 0x00u
+#define MCU_FE20_LEVEL_LOW   0x00u
+#define MCU_FE20_LEVEL_HIGH  0x01u
 
 /* ---- MCU_FE21 (MCU.FE21) SYS_PIN_PANEL_VCC: MCU 0xFE21 */
 #define MCU_FE21_REG                  0xFE21u
@@ -795,8 +8857,9 @@
 #define SYS_PIN_PANEL_VCC_W1C_MASK    0x00u
 #define SYS_PIN_PANEL_VCC_FIXED       0x00u
 /*
- * MCU.FE21.PORT81_PIN_REG (RW bit 0): port pin output: panel VCC enable on the board of the compile
- * check
+ * MCU.FE21.PORT81_PIN_REG (RW bit 0): level of port pin P8.1; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it; the role name is that of the compile
+ * check's board (panel VCC enable), it says nothing about an RL6432 board
  */
 #define MCU_FE21_PORT81_PIN_REG_REG            MCU_FE21_REG
 #define MCU_FE21_PORT81_PIN_REG_MASK           0x01u
@@ -817,6 +8880,26 @@
 #define SYS_PIN_PANEL_VCC_PORT81_PIN_REG_LOW   0x00u
 #define SYS_PIN_PANEL_VCC_PORT81_PIN_REG_HIGH  0x01u
 
+/* ---- MCU_FE22 (MCU.FE22): MCU 0xFE22 */
+#define MCU_FE22_REG         0xFE22u
+#define MCU_FE22_NOKEEP_MASK 0x00u
+#define MCU_FE22_NOWR_MASK   0x00u
+#define MCU_FE22_W1C_MASK    0x00u
+#define MCU_FE22_FIXED       0x00u
+/*
+ * MCU.FE22.level (RW bit 0): level of port pin P8.2; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE22_LEVEL_REG   MCU_FE22_REG
+#define MCU_FE22_LEVEL_MASK  0x01u
+#define MCU_FE22_LEVEL_SHIFT 0
+#define MCU_FE22_LEVEL_WIDTH 1
+#define MCU_FE22_LEVEL_WR_OK 1
+#define MCU_FE22_LEVEL_KEEP  0xFEu
+#define MCU_FE22_LEVEL_FIXED 0x00u
+#define MCU_FE22_LEVEL_LOW   0x00u
+#define MCU_FE22_LEVEL_HIGH  0x01u
+
 /* ---- MCU_FE23 (MCU.FE23) SYS_PIN_BL_EN: MCU 0xFE23 */
 #define MCU_FE23_REG              0xFE23u
 #define MCU_FE23_NOKEEP_MASK      0x00u
@@ -829,8 +8912,9 @@
 #define SYS_PIN_BL_EN_W1C_MASK    0x00u
 #define SYS_PIN_BL_EN_FIXED       0x00u
 /*
- * MCU.FE23.PORT83_PIN_REG (RW bit 0): port pin output: backlight enable on the board of the compile
- * check
+ * MCU.FE23.PORT83_PIN_REG (RW bit 0): level of port pin P8.3; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it; the role name is that of the compile
+ * check's board (backlight enable), it says nothing about an RL6432 board
  */
 #define MCU_FE23_PORT83_PIN_REG_REG        MCU_FE23_REG
 #define MCU_FE23_PORT83_PIN_REG_MASK       0x01u
@@ -850,6 +8934,5467 @@
 #define SYS_PIN_BL_EN_PORT83_PIN_REG_FIXED 0x00u
 #define SYS_PIN_BL_EN_PORT83_PIN_REG_LOW   0x00u
 #define SYS_PIN_BL_EN_PORT83_PIN_REG_HIGH  0x01u
+
+/* ---- MCU_FE24 (MCU.FE24): MCU 0xFE24 */
+#define MCU_FE24_REG         0xFE24u
+#define MCU_FE24_NOKEEP_MASK 0x00u
+#define MCU_FE24_NOWR_MASK   0x00u
+#define MCU_FE24_W1C_MASK    0x00u
+#define MCU_FE24_FIXED       0x00u
+/*
+ * MCU.FE24.level (RW bit 0): level of port pin P8.4; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE24_LEVEL_REG   MCU_FE24_REG
+#define MCU_FE24_LEVEL_MASK  0x01u
+#define MCU_FE24_LEVEL_SHIFT 0
+#define MCU_FE24_LEVEL_WIDTH 1
+#define MCU_FE24_LEVEL_WR_OK 1
+#define MCU_FE24_LEVEL_KEEP  0xFEu
+#define MCU_FE24_LEVEL_FIXED 0x00u
+#define MCU_FE24_LEVEL_LOW   0x00u
+#define MCU_FE24_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE25 (MCU.FE25): MCU 0xFE25 */
+#define MCU_FE25_REG         0xFE25u
+#define MCU_FE25_NOKEEP_MASK 0x00u
+#define MCU_FE25_NOWR_MASK   0x00u
+#define MCU_FE25_W1C_MASK    0x00u
+#define MCU_FE25_FIXED       0x00u
+/*
+ * MCU.FE25.level (RW bit 0): level of port pin P8.5; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE25_LEVEL_REG   MCU_FE25_REG
+#define MCU_FE25_LEVEL_MASK  0x01u
+#define MCU_FE25_LEVEL_SHIFT 0
+#define MCU_FE25_LEVEL_WIDTH 1
+#define MCU_FE25_LEVEL_WR_OK 1
+#define MCU_FE25_LEVEL_KEEP  0xFEu
+#define MCU_FE25_LEVEL_FIXED 0x00u
+#define MCU_FE25_LEVEL_LOW   0x00u
+#define MCU_FE25_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE26 (MCU.FE26): MCU 0xFE26 */
+#define MCU_FE26_REG         0xFE26u
+#define MCU_FE26_NOKEEP_MASK 0x00u
+#define MCU_FE26_NOWR_MASK   0x00u
+#define MCU_FE26_W1C_MASK    0x00u
+#define MCU_FE26_FIXED       0x00u
+/*
+ * MCU.FE26.level (RW bit 0): level of port pin P8.6; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE26_LEVEL_REG   MCU_FE26_REG
+#define MCU_FE26_LEVEL_MASK  0x01u
+#define MCU_FE26_LEVEL_SHIFT 0
+#define MCU_FE26_LEVEL_WIDTH 1
+#define MCU_FE26_LEVEL_WR_OK 1
+#define MCU_FE26_LEVEL_KEEP  0xFEu
+#define MCU_FE26_LEVEL_FIXED 0x00u
+#define MCU_FE26_LEVEL_LOW   0x00u
+#define MCU_FE26_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE27 (MCU.FE27): MCU 0xFE27 */
+#define MCU_FE27_REG         0xFE27u
+#define MCU_FE27_NOKEEP_MASK 0x00u
+#define MCU_FE27_NOWR_MASK   0x00u
+#define MCU_FE27_W1C_MASK    0x00u
+#define MCU_FE27_FIXED       0x00u
+/*
+ * MCU.FE27.level (RW bit 0): level of port pin P8.7; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE27_LEVEL_REG   MCU_FE27_REG
+#define MCU_FE27_LEVEL_MASK  0x01u
+#define MCU_FE27_LEVEL_SHIFT 0
+#define MCU_FE27_LEVEL_WIDTH 1
+#define MCU_FE27_LEVEL_WR_OK 1
+#define MCU_FE27_LEVEL_KEEP  0xFEu
+#define MCU_FE27_LEVEL_FIXED 0x00u
+#define MCU_FE27_LEVEL_LOW   0x00u
+#define MCU_FE27_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE28 (MCU.FE28): MCU 0xFE28 */
+#define MCU_FE28_REG         0xFE28u
+#define MCU_FE28_NOKEEP_MASK 0x00u
+#define MCU_FE28_NOWR_MASK   0x00u
+#define MCU_FE28_W1C_MASK    0x00u
+#define MCU_FE28_FIXED       0x00u
+/*
+ * MCU.FE28.level (RW bit 0): level of port pin P9.0; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE28_LEVEL_REG   MCU_FE28_REG
+#define MCU_FE28_LEVEL_MASK  0x01u
+#define MCU_FE28_LEVEL_SHIFT 0
+#define MCU_FE28_LEVEL_WIDTH 1
+#define MCU_FE28_LEVEL_WR_OK 1
+#define MCU_FE28_LEVEL_KEEP  0xFEu
+#define MCU_FE28_LEVEL_FIXED 0x00u
+#define MCU_FE28_LEVEL_LOW   0x00u
+#define MCU_FE28_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE29 (MCU.FE29): MCU 0xFE29 */
+#define MCU_FE29_REG         0xFE29u
+#define MCU_FE29_NOKEEP_MASK 0x00u
+#define MCU_FE29_NOWR_MASK   0x00u
+#define MCU_FE29_W1C_MASK    0x00u
+#define MCU_FE29_FIXED       0x00u
+/*
+ * MCU.FE29.level (RW bit 0): level of port pin P9.1; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE29_LEVEL_REG   MCU_FE29_REG
+#define MCU_FE29_LEVEL_MASK  0x01u
+#define MCU_FE29_LEVEL_SHIFT 0
+#define MCU_FE29_LEVEL_WIDTH 1
+#define MCU_FE29_LEVEL_WR_OK 1
+#define MCU_FE29_LEVEL_KEEP  0xFEu
+#define MCU_FE29_LEVEL_FIXED 0x00u
+#define MCU_FE29_LEVEL_LOW   0x00u
+#define MCU_FE29_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE2A (MCU.FE2A): MCU 0xFE2A */
+#define MCU_FE2A_REG         0xFE2Au
+#define MCU_FE2A_NOKEEP_MASK 0x00u
+#define MCU_FE2A_NOWR_MASK   0x00u
+#define MCU_FE2A_W1C_MASK    0x00u
+#define MCU_FE2A_FIXED       0x00u
+/*
+ * MCU.FE2A.level (RW bit 0): level of port pin P9.2; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE2A_LEVEL_REG   MCU_FE2A_REG
+#define MCU_FE2A_LEVEL_MASK  0x01u
+#define MCU_FE2A_LEVEL_SHIFT 0
+#define MCU_FE2A_LEVEL_WIDTH 1
+#define MCU_FE2A_LEVEL_WR_OK 1
+#define MCU_FE2A_LEVEL_KEEP  0xFEu
+#define MCU_FE2A_LEVEL_FIXED 0x00u
+#define MCU_FE2A_LEVEL_LOW   0x00u
+#define MCU_FE2A_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE2B (MCU.FE2B): MCU 0xFE2B */
+#define MCU_FE2B_REG         0xFE2Bu
+#define MCU_FE2B_NOKEEP_MASK 0x00u
+#define MCU_FE2B_NOWR_MASK   0x00u
+#define MCU_FE2B_W1C_MASK    0x00u
+#define MCU_FE2B_FIXED       0x00u
+/*
+ * MCU.FE2B.level (RW bit 0): level of port pin P9.3; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE2B_LEVEL_REG   MCU_FE2B_REG
+#define MCU_FE2B_LEVEL_MASK  0x01u
+#define MCU_FE2B_LEVEL_SHIFT 0
+#define MCU_FE2B_LEVEL_WIDTH 1
+#define MCU_FE2B_LEVEL_WR_OK 1
+#define MCU_FE2B_LEVEL_KEEP  0xFEu
+#define MCU_FE2B_LEVEL_FIXED 0x00u
+#define MCU_FE2B_LEVEL_LOW   0x00u
+#define MCU_FE2B_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE2C (MCU.FE2C): MCU 0xFE2C */
+#define MCU_FE2C_REG         0xFE2Cu
+#define MCU_FE2C_NOKEEP_MASK 0x00u
+#define MCU_FE2C_NOWR_MASK   0x00u
+#define MCU_FE2C_W1C_MASK    0x00u
+#define MCU_FE2C_FIXED       0x00u
+/*
+ * MCU.FE2C.level (RW bit 0): level of port pin P9.4; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE2C_LEVEL_REG   MCU_FE2C_REG
+#define MCU_FE2C_LEVEL_MASK  0x01u
+#define MCU_FE2C_LEVEL_SHIFT 0
+#define MCU_FE2C_LEVEL_WIDTH 1
+#define MCU_FE2C_LEVEL_WR_OK 1
+#define MCU_FE2C_LEVEL_KEEP  0xFEu
+#define MCU_FE2C_LEVEL_FIXED 0x00u
+#define MCU_FE2C_LEVEL_LOW   0x00u
+#define MCU_FE2C_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE2D (MCU.FE2D): MCU 0xFE2D */
+#define MCU_FE2D_REG         0xFE2Du
+#define MCU_FE2D_NOKEEP_MASK 0x00u
+#define MCU_FE2D_NOWR_MASK   0x00u
+#define MCU_FE2D_W1C_MASK    0x00u
+#define MCU_FE2D_FIXED       0x00u
+/*
+ * MCU.FE2D.level (RW bit 0): level of port pin P9.5; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE2D_LEVEL_REG   MCU_FE2D_REG
+#define MCU_FE2D_LEVEL_MASK  0x01u
+#define MCU_FE2D_LEVEL_SHIFT 0
+#define MCU_FE2D_LEVEL_WIDTH 1
+#define MCU_FE2D_LEVEL_WR_OK 1
+#define MCU_FE2D_LEVEL_KEEP  0xFEu
+#define MCU_FE2D_LEVEL_FIXED 0x00u
+#define MCU_FE2D_LEVEL_LOW   0x00u
+#define MCU_FE2D_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE2E (MCU.FE2E): MCU 0xFE2E */
+#define MCU_FE2E_REG         0xFE2Eu
+#define MCU_FE2E_NOKEEP_MASK 0x00u
+#define MCU_FE2E_NOWR_MASK   0x00u
+#define MCU_FE2E_W1C_MASK    0x00u
+#define MCU_FE2E_FIXED       0x00u
+/*
+ * MCU.FE2E.level (RW bit 0): level of port pin P9.6; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE2E_LEVEL_REG   MCU_FE2E_REG
+#define MCU_FE2E_LEVEL_MASK  0x01u
+#define MCU_FE2E_LEVEL_SHIFT 0
+#define MCU_FE2E_LEVEL_WIDTH 1
+#define MCU_FE2E_LEVEL_WR_OK 1
+#define MCU_FE2E_LEVEL_KEEP  0xFEu
+#define MCU_FE2E_LEVEL_FIXED 0x00u
+#define MCU_FE2E_LEVEL_LOW   0x00u
+#define MCU_FE2E_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE2F (MCU.FE2F): MCU 0xFE2F */
+#define MCU_FE2F_REG         0xFE2Fu
+#define MCU_FE2F_NOKEEP_MASK 0x00u
+#define MCU_FE2F_NOWR_MASK   0x00u
+#define MCU_FE2F_W1C_MASK    0x00u
+#define MCU_FE2F_FIXED       0x00u
+/*
+ * MCU.FE2F.level (RW bit 0): level of port pin P9.7; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE2F_LEVEL_REG   MCU_FE2F_REG
+#define MCU_FE2F_LEVEL_MASK  0x01u
+#define MCU_FE2F_LEVEL_SHIFT 0
+#define MCU_FE2F_LEVEL_WIDTH 1
+#define MCU_FE2F_LEVEL_WR_OK 1
+#define MCU_FE2F_LEVEL_KEEP  0xFEu
+#define MCU_FE2F_LEVEL_FIXED 0x00u
+#define MCU_FE2F_LEVEL_LOW   0x00u
+#define MCU_FE2F_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE30 (MCU.FE30): MCU 0xFE30 */
+#define MCU_FE30_REG         0xFE30u
+#define MCU_FE30_NOKEEP_MASK 0x00u
+#define MCU_FE30_NOWR_MASK   0x00u
+#define MCU_FE30_W1C_MASK    0x00u
+#define MCU_FE30_FIXED       0x00u
+/*
+ * MCU.FE30.level (RW bit 0): level of port pin PA.0; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE30_LEVEL_REG   MCU_FE30_REG
+#define MCU_FE30_LEVEL_MASK  0x01u
+#define MCU_FE30_LEVEL_SHIFT 0
+#define MCU_FE30_LEVEL_WIDTH 1
+#define MCU_FE30_LEVEL_WR_OK 1
+#define MCU_FE30_LEVEL_KEEP  0xFEu
+#define MCU_FE30_LEVEL_FIXED 0x00u
+#define MCU_FE30_LEVEL_LOW   0x00u
+#define MCU_FE30_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE31 (MCU.FE31): MCU 0xFE31 */
+#define MCU_FE31_REG         0xFE31u
+#define MCU_FE31_NOKEEP_MASK 0x00u
+#define MCU_FE31_NOWR_MASK   0x00u
+#define MCU_FE31_W1C_MASK    0x00u
+#define MCU_FE31_FIXED       0x00u
+/*
+ * MCU.FE31.level (RW bit 0): level of port pin PA.1; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE31_LEVEL_REG   MCU_FE31_REG
+#define MCU_FE31_LEVEL_MASK  0x01u
+#define MCU_FE31_LEVEL_SHIFT 0
+#define MCU_FE31_LEVEL_WIDTH 1
+#define MCU_FE31_LEVEL_WR_OK 1
+#define MCU_FE31_LEVEL_KEEP  0xFEu
+#define MCU_FE31_LEVEL_FIXED 0x00u
+#define MCU_FE31_LEVEL_LOW   0x00u
+#define MCU_FE31_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE32 (MCU.FE32): MCU 0xFE32 */
+#define MCU_FE32_REG         0xFE32u
+#define MCU_FE32_NOKEEP_MASK 0x00u
+#define MCU_FE32_NOWR_MASK   0x00u
+#define MCU_FE32_W1C_MASK    0x00u
+#define MCU_FE32_FIXED       0x00u
+/*
+ * MCU.FE32.level (RW bit 0): level of port pin PA.2; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE32_LEVEL_REG   MCU_FE32_REG
+#define MCU_FE32_LEVEL_MASK  0x01u
+#define MCU_FE32_LEVEL_SHIFT 0
+#define MCU_FE32_LEVEL_WIDTH 1
+#define MCU_FE32_LEVEL_WR_OK 1
+#define MCU_FE32_LEVEL_KEEP  0xFEu
+#define MCU_FE32_LEVEL_FIXED 0x00u
+#define MCU_FE32_LEVEL_LOW   0x00u
+#define MCU_FE32_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE33 (MCU.FE33): MCU 0xFE33 */
+#define MCU_FE33_REG         0xFE33u
+#define MCU_FE33_NOKEEP_MASK 0x00u
+#define MCU_FE33_NOWR_MASK   0x00u
+#define MCU_FE33_W1C_MASK    0x00u
+#define MCU_FE33_FIXED       0x00u
+/*
+ * MCU.FE33.level (RW bit 0): level of port pin PA.3; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE33_LEVEL_REG   MCU_FE33_REG
+#define MCU_FE33_LEVEL_MASK  0x01u
+#define MCU_FE33_LEVEL_SHIFT 0
+#define MCU_FE33_LEVEL_WIDTH 1
+#define MCU_FE33_LEVEL_WR_OK 1
+#define MCU_FE33_LEVEL_KEEP  0xFEu
+#define MCU_FE33_LEVEL_FIXED 0x00u
+#define MCU_FE33_LEVEL_LOW   0x00u
+#define MCU_FE33_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE34 (MCU.FE34): MCU 0xFE34 */
+#define MCU_FE34_REG         0xFE34u
+#define MCU_FE34_NOKEEP_MASK 0x00u
+#define MCU_FE34_NOWR_MASK   0x00u
+#define MCU_FE34_W1C_MASK    0x00u
+#define MCU_FE34_FIXED       0x00u
+/*
+ * MCU.FE34.level (RW bit 0): level of port pin PA.4; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE34_LEVEL_REG   MCU_FE34_REG
+#define MCU_FE34_LEVEL_MASK  0x01u
+#define MCU_FE34_LEVEL_SHIFT 0
+#define MCU_FE34_LEVEL_WIDTH 1
+#define MCU_FE34_LEVEL_WR_OK 1
+#define MCU_FE34_LEVEL_KEEP  0xFEu
+#define MCU_FE34_LEVEL_FIXED 0x00u
+#define MCU_FE34_LEVEL_LOW   0x00u
+#define MCU_FE34_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE35 (MCU.FE35): MCU 0xFE35 */
+#define MCU_FE35_REG         0xFE35u
+#define MCU_FE35_NOKEEP_MASK 0x00u
+#define MCU_FE35_NOWR_MASK   0x00u
+#define MCU_FE35_W1C_MASK    0x00u
+#define MCU_FE35_FIXED       0x00u
+/*
+ * MCU.FE35.level (RW bit 0): level of port pin PA.5; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE35_LEVEL_REG   MCU_FE35_REG
+#define MCU_FE35_LEVEL_MASK  0x01u
+#define MCU_FE35_LEVEL_SHIFT 0
+#define MCU_FE35_LEVEL_WIDTH 1
+#define MCU_FE35_LEVEL_WR_OK 1
+#define MCU_FE35_LEVEL_KEEP  0xFEu
+#define MCU_FE35_LEVEL_FIXED 0x00u
+#define MCU_FE35_LEVEL_LOW   0x00u
+#define MCU_FE35_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE36 (MCU.FE36): MCU 0xFE36 */
+#define MCU_FE36_REG         0xFE36u
+#define MCU_FE36_NOKEEP_MASK 0x00u
+#define MCU_FE36_NOWR_MASK   0x00u
+#define MCU_FE36_W1C_MASK    0x00u
+#define MCU_FE36_FIXED       0x00u
+/*
+ * MCU.FE36.level (RW bit 0): level of port pin PA.6; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE36_LEVEL_REG   MCU_FE36_REG
+#define MCU_FE36_LEVEL_MASK  0x01u
+#define MCU_FE36_LEVEL_SHIFT 0
+#define MCU_FE36_LEVEL_WIDTH 1
+#define MCU_FE36_LEVEL_WR_OK 1
+#define MCU_FE36_LEVEL_KEEP  0xFEu
+#define MCU_FE36_LEVEL_FIXED 0x00u
+#define MCU_FE36_LEVEL_LOW   0x00u
+#define MCU_FE36_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE37 (MCU.FE37): MCU 0xFE37 */
+#define MCU_FE37_REG         0xFE37u
+#define MCU_FE37_NOKEEP_MASK 0x00u
+#define MCU_FE37_NOWR_MASK   0x00u
+#define MCU_FE37_W1C_MASK    0x00u
+#define MCU_FE37_FIXED       0x00u
+/*
+ * MCU.FE37.level (RW bit 0): level of port pin PA.7; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE37_LEVEL_REG   MCU_FE37_REG
+#define MCU_FE37_LEVEL_MASK  0x01u
+#define MCU_FE37_LEVEL_SHIFT 0
+#define MCU_FE37_LEVEL_WIDTH 1
+#define MCU_FE37_LEVEL_WR_OK 1
+#define MCU_FE37_LEVEL_KEEP  0xFEu
+#define MCU_FE37_LEVEL_FIXED 0x00u
+#define MCU_FE37_LEVEL_LOW   0x00u
+#define MCU_FE37_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE38 (MCU.FE38): MCU 0xFE38 */
+#define MCU_FE38_REG         0xFE38u
+#define MCU_FE38_NOKEEP_MASK 0x00u
+#define MCU_FE38_NOWR_MASK   0x00u
+#define MCU_FE38_W1C_MASK    0x00u
+#define MCU_FE38_FIXED       0x00u
+/*
+ * MCU.FE38.level (RW bit 0): level of port pin PB.0; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE38_LEVEL_REG   MCU_FE38_REG
+#define MCU_FE38_LEVEL_MASK  0x01u
+#define MCU_FE38_LEVEL_SHIFT 0
+#define MCU_FE38_LEVEL_WIDTH 1
+#define MCU_FE38_LEVEL_WR_OK 1
+#define MCU_FE38_LEVEL_KEEP  0xFEu
+#define MCU_FE38_LEVEL_FIXED 0x00u
+#define MCU_FE38_LEVEL_LOW   0x00u
+#define MCU_FE38_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE39 (MCU.FE39): MCU 0xFE39 */
+#define MCU_FE39_REG         0xFE39u
+#define MCU_FE39_NOKEEP_MASK 0x00u
+#define MCU_FE39_NOWR_MASK   0x00u
+#define MCU_FE39_W1C_MASK    0x00u
+#define MCU_FE39_FIXED       0x00u
+/*
+ * MCU.FE39.level (RW bit 0): level of port pin PB.1; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE39_LEVEL_REG   MCU_FE39_REG
+#define MCU_FE39_LEVEL_MASK  0x01u
+#define MCU_FE39_LEVEL_SHIFT 0
+#define MCU_FE39_LEVEL_WIDTH 1
+#define MCU_FE39_LEVEL_WR_OK 1
+#define MCU_FE39_LEVEL_KEEP  0xFEu
+#define MCU_FE39_LEVEL_FIXED 0x00u
+#define MCU_FE39_LEVEL_LOW   0x00u
+#define MCU_FE39_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE3A (MCU.FE3A): MCU 0xFE3A */
+#define MCU_FE3A_REG         0xFE3Au
+#define MCU_FE3A_NOKEEP_MASK 0x00u
+#define MCU_FE3A_NOWR_MASK   0x00u
+#define MCU_FE3A_W1C_MASK    0x00u
+#define MCU_FE3A_FIXED       0x00u
+/*
+ * MCU.FE3A.level (RW bit 0): level of port pin PB.2; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE3A_LEVEL_REG   MCU_FE3A_REG
+#define MCU_FE3A_LEVEL_MASK  0x01u
+#define MCU_FE3A_LEVEL_SHIFT 0
+#define MCU_FE3A_LEVEL_WIDTH 1
+#define MCU_FE3A_LEVEL_WR_OK 1
+#define MCU_FE3A_LEVEL_KEEP  0xFEu
+#define MCU_FE3A_LEVEL_FIXED 0x00u
+#define MCU_FE3A_LEVEL_LOW   0x00u
+#define MCU_FE3A_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE3B (MCU.FE3B): MCU 0xFE3B */
+#define MCU_FE3B_REG         0xFE3Bu
+#define MCU_FE3B_NOKEEP_MASK 0x00u
+#define MCU_FE3B_NOWR_MASK   0x00u
+#define MCU_FE3B_W1C_MASK    0x00u
+#define MCU_FE3B_FIXED       0x00u
+/*
+ * MCU.FE3B.level (RW bit 0): level of port pin PB.3; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE3B_LEVEL_REG   MCU_FE3B_REG
+#define MCU_FE3B_LEVEL_MASK  0x01u
+#define MCU_FE3B_LEVEL_SHIFT 0
+#define MCU_FE3B_LEVEL_WIDTH 1
+#define MCU_FE3B_LEVEL_WR_OK 1
+#define MCU_FE3B_LEVEL_KEEP  0xFEu
+#define MCU_FE3B_LEVEL_FIXED 0x00u
+#define MCU_FE3B_LEVEL_LOW   0x00u
+#define MCU_FE3B_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE3C (MCU.FE3C): MCU 0xFE3C */
+#define MCU_FE3C_REG         0xFE3Cu
+#define MCU_FE3C_NOKEEP_MASK 0x00u
+#define MCU_FE3C_NOWR_MASK   0x00u
+#define MCU_FE3C_W1C_MASK    0x00u
+#define MCU_FE3C_FIXED       0x00u
+/*
+ * MCU.FE3C.level (RW bit 0): level of port pin PB.4; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE3C_LEVEL_REG   MCU_FE3C_REG
+#define MCU_FE3C_LEVEL_MASK  0x01u
+#define MCU_FE3C_LEVEL_SHIFT 0
+#define MCU_FE3C_LEVEL_WIDTH 1
+#define MCU_FE3C_LEVEL_WR_OK 1
+#define MCU_FE3C_LEVEL_KEEP  0xFEu
+#define MCU_FE3C_LEVEL_FIXED 0x00u
+#define MCU_FE3C_LEVEL_LOW   0x00u
+#define MCU_FE3C_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE3D (MCU.FE3D): MCU 0xFE3D */
+#define MCU_FE3D_REG         0xFE3Du
+#define MCU_FE3D_NOKEEP_MASK 0x00u
+#define MCU_FE3D_NOWR_MASK   0x00u
+#define MCU_FE3D_W1C_MASK    0x00u
+#define MCU_FE3D_FIXED       0x00u
+/*
+ * MCU.FE3D.level (RW bit 0): level of port pin PB.5; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE3D_LEVEL_REG   MCU_FE3D_REG
+#define MCU_FE3D_LEVEL_MASK  0x01u
+#define MCU_FE3D_LEVEL_SHIFT 0
+#define MCU_FE3D_LEVEL_WIDTH 1
+#define MCU_FE3D_LEVEL_WR_OK 1
+#define MCU_FE3D_LEVEL_KEEP  0xFEu
+#define MCU_FE3D_LEVEL_FIXED 0x00u
+#define MCU_FE3D_LEVEL_LOW   0x00u
+#define MCU_FE3D_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE3E (MCU.FE3E): MCU 0xFE3E */
+#define MCU_FE3E_REG         0xFE3Eu
+#define MCU_FE3E_NOKEEP_MASK 0x00u
+#define MCU_FE3E_NOWR_MASK   0x00u
+#define MCU_FE3E_W1C_MASK    0x00u
+#define MCU_FE3E_FIXED       0x00u
+/*
+ * MCU.FE3E.level (RW bit 0): level of port pin PB.6; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE3E_LEVEL_REG   MCU_FE3E_REG
+#define MCU_FE3E_LEVEL_MASK  0x01u
+#define MCU_FE3E_LEVEL_SHIFT 0
+#define MCU_FE3E_LEVEL_WIDTH 1
+#define MCU_FE3E_LEVEL_WR_OK 1
+#define MCU_FE3E_LEVEL_KEEP  0xFEu
+#define MCU_FE3E_LEVEL_FIXED 0x00u
+#define MCU_FE3E_LEVEL_LOW   0x00u
+#define MCU_FE3E_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE3F (MCU.FE3F): MCU 0xFE3F */
+#define MCU_FE3F_REG         0xFE3Fu
+#define MCU_FE3F_NOKEEP_MASK 0x00u
+#define MCU_FE3F_NOWR_MASK   0x00u
+#define MCU_FE3F_W1C_MASK    0x00u
+#define MCU_FE3F_FIXED       0x00u
+/*
+ * MCU.FE3F.level (RW bit 0): level of port pin PB.7; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE3F_LEVEL_REG   MCU_FE3F_REG
+#define MCU_FE3F_LEVEL_MASK  0x01u
+#define MCU_FE3F_LEVEL_SHIFT 0
+#define MCU_FE3F_LEVEL_WIDTH 1
+#define MCU_FE3F_LEVEL_WR_OK 1
+#define MCU_FE3F_LEVEL_KEEP  0xFEu
+#define MCU_FE3F_LEVEL_FIXED 0x00u
+#define MCU_FE3F_LEVEL_LOW   0x00u
+#define MCU_FE3F_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE40 (MCU.FE40): MCU 0xFE40 */
+#define MCU_FE40_REG         0xFE40u
+#define MCU_FE40_NOKEEP_MASK 0x00u
+#define MCU_FE40_NOWR_MASK   0x00u
+#define MCU_FE40_W1C_MASK    0x00u
+#define MCU_FE40_FIXED       0x00u
+/*
+ * MCU.FE40.level (RW bit 0): level of port pin PC.0; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE40_LEVEL_REG   MCU_FE40_REG
+#define MCU_FE40_LEVEL_MASK  0x01u
+#define MCU_FE40_LEVEL_SHIFT 0
+#define MCU_FE40_LEVEL_WIDTH 1
+#define MCU_FE40_LEVEL_WR_OK 1
+#define MCU_FE40_LEVEL_KEEP  0xFEu
+#define MCU_FE40_LEVEL_FIXED 0x00u
+#define MCU_FE40_LEVEL_LOW   0x00u
+#define MCU_FE40_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE41 (MCU.FE41): MCU 0xFE41 */
+#define MCU_FE41_REG         0xFE41u
+#define MCU_FE41_NOKEEP_MASK 0x00u
+#define MCU_FE41_NOWR_MASK   0x00u
+#define MCU_FE41_W1C_MASK    0x00u
+#define MCU_FE41_FIXED       0x00u
+/*
+ * MCU.FE41.level (RW bit 0): level of port pin PC.1; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE41_LEVEL_REG   MCU_FE41_REG
+#define MCU_FE41_LEVEL_MASK  0x01u
+#define MCU_FE41_LEVEL_SHIFT 0
+#define MCU_FE41_LEVEL_WIDTH 1
+#define MCU_FE41_LEVEL_WR_OK 1
+#define MCU_FE41_LEVEL_KEEP  0xFEu
+#define MCU_FE41_LEVEL_FIXED 0x00u
+#define MCU_FE41_LEVEL_LOW   0x00u
+#define MCU_FE41_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE42 (MCU.FE42): MCU 0xFE42 */
+#define MCU_FE42_REG         0xFE42u
+#define MCU_FE42_NOKEEP_MASK 0x00u
+#define MCU_FE42_NOWR_MASK   0x00u
+#define MCU_FE42_W1C_MASK    0x00u
+#define MCU_FE42_FIXED       0x00u
+/*
+ * MCU.FE42.level (RW bit 0): level of port pin PC.2; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE42_LEVEL_REG   MCU_FE42_REG
+#define MCU_FE42_LEVEL_MASK  0x01u
+#define MCU_FE42_LEVEL_SHIFT 0
+#define MCU_FE42_LEVEL_WIDTH 1
+#define MCU_FE42_LEVEL_WR_OK 1
+#define MCU_FE42_LEVEL_KEEP  0xFEu
+#define MCU_FE42_LEVEL_FIXED 0x00u
+#define MCU_FE42_LEVEL_LOW   0x00u
+#define MCU_FE42_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE43 (MCU.FE43): MCU 0xFE43 */
+#define MCU_FE43_REG         0xFE43u
+#define MCU_FE43_NOKEEP_MASK 0x00u
+#define MCU_FE43_NOWR_MASK   0x00u
+#define MCU_FE43_W1C_MASK    0x00u
+#define MCU_FE43_FIXED       0x00u
+/*
+ * MCU.FE43.level (RW bit 0): level of port pin PC.3; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE43_LEVEL_REG   MCU_FE43_REG
+#define MCU_FE43_LEVEL_MASK  0x01u
+#define MCU_FE43_LEVEL_SHIFT 0
+#define MCU_FE43_LEVEL_WIDTH 1
+#define MCU_FE43_LEVEL_WR_OK 1
+#define MCU_FE43_LEVEL_KEEP  0xFEu
+#define MCU_FE43_LEVEL_FIXED 0x00u
+#define MCU_FE43_LEVEL_LOW   0x00u
+#define MCU_FE43_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE44 (MCU.FE44): MCU 0xFE44 */
+#define MCU_FE44_REG         0xFE44u
+#define MCU_FE44_NOKEEP_MASK 0x00u
+#define MCU_FE44_NOWR_MASK   0x00u
+#define MCU_FE44_W1C_MASK    0x00u
+#define MCU_FE44_FIXED       0x00u
+/*
+ * MCU.FE44.level (RW bit 0): level of port pin PC.4; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE44_LEVEL_REG   MCU_FE44_REG
+#define MCU_FE44_LEVEL_MASK  0x01u
+#define MCU_FE44_LEVEL_SHIFT 0
+#define MCU_FE44_LEVEL_WIDTH 1
+#define MCU_FE44_LEVEL_WR_OK 1
+#define MCU_FE44_LEVEL_KEEP  0xFEu
+#define MCU_FE44_LEVEL_FIXED 0x00u
+#define MCU_FE44_LEVEL_LOW   0x00u
+#define MCU_FE44_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE45 (MCU.FE45): MCU 0xFE45 */
+#define MCU_FE45_REG         0xFE45u
+#define MCU_FE45_NOKEEP_MASK 0x00u
+#define MCU_FE45_NOWR_MASK   0x00u
+#define MCU_FE45_W1C_MASK    0x00u
+#define MCU_FE45_FIXED       0x00u
+/*
+ * MCU.FE45.level (RW bit 0): level of port pin PC.5; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE45_LEVEL_REG   MCU_FE45_REG
+#define MCU_FE45_LEVEL_MASK  0x01u
+#define MCU_FE45_LEVEL_SHIFT 0
+#define MCU_FE45_LEVEL_WIDTH 1
+#define MCU_FE45_LEVEL_WR_OK 1
+#define MCU_FE45_LEVEL_KEEP  0xFEu
+#define MCU_FE45_LEVEL_FIXED 0x00u
+#define MCU_FE45_LEVEL_LOW   0x00u
+#define MCU_FE45_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE46 (MCU.FE46): MCU 0xFE46 */
+#define MCU_FE46_REG         0xFE46u
+#define MCU_FE46_NOKEEP_MASK 0x00u
+#define MCU_FE46_NOWR_MASK   0x00u
+#define MCU_FE46_W1C_MASK    0x00u
+#define MCU_FE46_FIXED       0x00u
+/*
+ * MCU.FE46.level (RW bit 0): level of port pin PC.6; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE46_LEVEL_REG   MCU_FE46_REG
+#define MCU_FE46_LEVEL_MASK  0x01u
+#define MCU_FE46_LEVEL_SHIFT 0
+#define MCU_FE46_LEVEL_WIDTH 1
+#define MCU_FE46_LEVEL_WR_OK 1
+#define MCU_FE46_LEVEL_KEEP  0xFEu
+#define MCU_FE46_LEVEL_FIXED 0x00u
+#define MCU_FE46_LEVEL_LOW   0x00u
+#define MCU_FE46_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE47 (MCU.FE47): MCU 0xFE47 */
+#define MCU_FE47_REG         0xFE47u
+#define MCU_FE47_NOKEEP_MASK 0x00u
+#define MCU_FE47_NOWR_MASK   0x00u
+#define MCU_FE47_W1C_MASK    0x00u
+#define MCU_FE47_FIXED       0x00u
+/*
+ * MCU.FE47.level (RW bit 0): level of port pin PC.7; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE47_LEVEL_REG   MCU_FE47_REG
+#define MCU_FE47_LEVEL_MASK  0x01u
+#define MCU_FE47_LEVEL_SHIFT 0
+#define MCU_FE47_LEVEL_WIDTH 1
+#define MCU_FE47_LEVEL_WR_OK 1
+#define MCU_FE47_LEVEL_KEEP  0xFEu
+#define MCU_FE47_LEVEL_FIXED 0x00u
+#define MCU_FE47_LEVEL_LOW   0x00u
+#define MCU_FE47_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE48 (MCU.FE48): MCU 0xFE48 */
+#define MCU_FE48_REG         0xFE48u
+#define MCU_FE48_NOKEEP_MASK 0x00u
+#define MCU_FE48_NOWR_MASK   0x00u
+#define MCU_FE48_W1C_MASK    0x00u
+#define MCU_FE48_FIXED       0x00u
+/*
+ * MCU.FE48.level (RW bit 0): level of port pin PD.0; reads the pin or the latch as
+ * SYS_PORT_READ_SRC selects, so never read-modify-write it
+ */
+#define MCU_FE48_LEVEL_REG   MCU_FE48_REG
+#define MCU_FE48_LEVEL_MASK  0x01u
+#define MCU_FE48_LEVEL_SHIFT 0
+#define MCU_FE48_LEVEL_WIDTH 1
+#define MCU_FE48_LEVEL_WR_OK 1
+#define MCU_FE48_LEVEL_KEEP  0xFEu
+#define MCU_FE48_LEVEL_FIXED 0x00u
+#define MCU_FE48_LEVEL_LOW   0x00u
+#define MCU_FE48_LEVEL_HIGH  0x01u
+
+/* ---- MCU_FE60 (MCU.FE60) SYS_PORT_READ_SRC: MCU 0xFE60 */
+#define MCU_FE60_REG                  0xFE60u
+#define MCU_FE60_NOKEEP_MASK          0x00u
+#define MCU_FE60_NOWR_MASK            0x00u
+#define MCU_FE60_W1C_MASK             0x00u
+#define MCU_FE60_FIXED                0x00u
+#define SYS_PORT_READ_SRC_REG         0xFE60u
+#define SYS_PORT_READ_SRC_NOKEEP_MASK 0x00u
+#define SYS_PORT_READ_SRC_NOWR_MASK   0x00u
+#define SYS_PORT_READ_SRC_W1C_MASK    0x00u
+#define SYS_PORT_READ_SRC_FIXED       0x00u
+/*
+ * MCU.FE60.PORT_READ_CONTROL (RW bits 7:0): read-back source per port P9,P8,P7,P6,P5,P4,P3,P1 (bit
+ * 7..0): 0 = output latch, 1 = pin level
+ */
+#define MCU_FE60_PORT_READ_CONTROL_REG                    MCU_FE60_REG
+#define MCU_FE60_PORT_READ_CONTROL_MASK                   0xFFu
+#define MCU_FE60_PORT_READ_CONTROL_SHIFT                  0
+#define MCU_FE60_PORT_READ_CONTROL_WIDTH                  8
+#define MCU_FE60_PORT_READ_CONTROL_WR_OK                  1
+#define MCU_FE60_PORT_READ_CONTROL_KEEP                   0x00u
+#define MCU_FE60_PORT_READ_CONTROL_FIXED                  0x00u
+#define MCU_FE60_PORT_READ_CONTROL_PIN_LEVEL_ALL          0xFFu
+#define SYS_PORT_READ_SRC_PORT_READ_CONTROL_REG           MCU_FE60_REG
+#define SYS_PORT_READ_SRC_PORT_READ_CONTROL_MASK          0xFFu
+#define SYS_PORT_READ_SRC_PORT_READ_CONTROL_SHIFT         0
+#define SYS_PORT_READ_SRC_PORT_READ_CONTROL_WIDTH         8
+#define SYS_PORT_READ_SRC_PORT_READ_CONTROL_WR_OK         1
+#define SYS_PORT_READ_SRC_PORT_READ_CONTROL_KEEP          0x00u
+#define SYS_PORT_READ_SRC_PORT_READ_CONTROL_FIXED         0x00u
+#define SYS_PORT_READ_SRC_PORT_READ_CONTROL_PIN_LEVEL_ALL 0xFFu
+
+/* ---- MCU_FE61 (MCU.FE61) SYS_PORT_READ_SRC2: MCU 0xFE61 */
+#define MCU_FE61_REG                   0xFE61u
+#define MCU_FE61_NOKEEP_MASK           0x00u
+#define MCU_FE61_NOWR_MASK             0x00u
+#define MCU_FE61_W1C_MASK              0x00u
+#define MCU_FE61_FIXED                 0x00u
+#define SYS_PORT_READ_SRC2_REG         0xFE61u
+#define SYS_PORT_READ_SRC2_NOKEEP_MASK 0x00u
+#define SYS_PORT_READ_SRC2_NOWR_MASK   0x00u
+#define SYS_PORT_READ_SRC2_W1C_MASK    0x00u
+#define SYS_PORT_READ_SRC2_FIXED       0x00u
+/* MCU.FE61.PORT_READ_CONTROL_2 (RW bits 3:0): read-back source for ports PD,PC,PB,PA (bit 3..0) */
+#define MCU_FE61_PORT_READ_CONTROL_2_REG                     MCU_FE61_REG
+#define MCU_FE61_PORT_READ_CONTROL_2_MASK                    0x0Fu
+#define MCU_FE61_PORT_READ_CONTROL_2_SHIFT                   0
+#define MCU_FE61_PORT_READ_CONTROL_2_WIDTH                   4
+#define MCU_FE61_PORT_READ_CONTROL_2_WR_OK                   1
+#define MCU_FE61_PORT_READ_CONTROL_2_KEEP                    0xF0u
+#define MCU_FE61_PORT_READ_CONTROL_2_FIXED                   0x00u
+#define MCU_FE61_PORT_READ_CONTROL_2_PIN_LEVEL_ALL           0x0Fu
+#define SYS_PORT_READ_SRC2_PORT_READ_CONTROL_2_REG           MCU_FE61_REG
+#define SYS_PORT_READ_SRC2_PORT_READ_CONTROL_2_MASK          0x0Fu
+#define SYS_PORT_READ_SRC2_PORT_READ_CONTROL_2_SHIFT         0
+#define SYS_PORT_READ_SRC2_PORT_READ_CONTROL_2_WIDTH         4
+#define SYS_PORT_READ_SRC2_PORT_READ_CONTROL_2_WR_OK         1
+#define SYS_PORT_READ_SRC2_PORT_READ_CONTROL_2_KEEP          0xF0u
+#define SYS_PORT_READ_SRC2_PORT_READ_CONTROL_2_FIXED         0x00u
+#define SYS_PORT_READ_SRC2_PORT_READ_CONTROL_2_PIN_LEVEL_ALL 0x0Fu
+/* MCU.FE61.Dummy (RW bits 7:4): Dummy */
+#define MCU_FE61_DUMMY_REG                MCU_FE61_REG
+#define MCU_FE61_DUMMY_MASK               0xF0u
+#define MCU_FE61_DUMMY_SHIFT              4
+#define MCU_FE61_DUMMY_WIDTH              4
+#define MCU_FE61_DUMMY_WR_OK              1
+#define MCU_FE61_DUMMY_KEEP               0x0Fu
+#define MCU_FE61_DUMMY_FIXED              0x00u
+#define MCU_FE61_DUMMY_ALL_ONES           0xF0u
+#define SYS_PORT_READ_SRC2_DUMMY_REG      MCU_FE61_REG
+#define SYS_PORT_READ_SRC2_DUMMY_MASK     0xF0u
+#define SYS_PORT_READ_SRC2_DUMMY_SHIFT    4
+#define SYS_PORT_READ_SRC2_DUMMY_WIDTH    4
+#define SYS_PORT_READ_SRC2_DUMMY_WR_OK    1
+#define SYS_PORT_READ_SRC2_DUMMY_KEEP     0x0Fu
+#define SYS_PORT_READ_SRC2_DUMMY_FIXED    0x00u
+#define SYS_PORT_READ_SRC2_DUMMY_ALL_ONES 0xF0u
+
+/* ---- MCU_FE64 (MCU.FE64) DDC_CH2_EDID_EN: MCU 0xFE64 */
+#define MCU_FE64_REG                0xFE64u
+#define MCU_FE64_NOKEEP_MASK        0x00u
+#define MCU_FE64_NOWR_MASK          0x00u
+#define MCU_FE64_W1C_MASK           0x00u
+#define MCU_FE64_FIXED              0x00u
+#define DDC_CH2_EDID_EN_REG         0xFE64u
+#define DDC_CH2_EDID_EN_NOKEEP_MASK 0x00u
+#define DDC_CH2_EDID_EN_NOWR_MASK   0x00u
+#define DDC_CH2_EDID_EN_W1C_MASK    0x00u
+#define DDC_CH2_EDID_EN_FIXED       0x00u
+/*
+ * MCU.FE64.DDC2.addr (RW bits 7:5): DDC2: EDID slave address bits 3:1 (address = 0xA0 | value <<
+ * 1); its DDC RAM is at E480
+ */
+#define MCU_FE64_DDC2_ADDR_REG     MCU_FE64_REG
+#define MCU_FE64_DDC2_ADDR_MASK    0xE0u
+#define MCU_FE64_DDC2_ADDR_SHIFT   5
+#define MCU_FE64_DDC2_ADDR_WIDTH   3
+#define MCU_FE64_DDC2_ADDR_WR_OK   1
+#define MCU_FE64_DDC2_ADDR_KEEP    0x1Fu
+#define MCU_FE64_DDC2_ADDR_FIXED   0x00u
+#define DDC_CH2_EDID_EN_ADDR_REG   MCU_FE64_REG
+#define DDC_CH2_EDID_EN_ADDR_MASK  0xE0u
+#define DDC_CH2_EDID_EN_ADDR_SHIFT 5
+#define DDC_CH2_EDID_EN_ADDR_WIDTH 3
+#define DDC_CH2_EDID_EN_ADDR_WR_OK 1
+#define DDC_CH2_EDID_EN_ADDR_KEEP  0x1Fu
+#define DDC_CH2_EDID_EN_ADDR_FIXED 0x00u
+/* MCU.FE64.DDC2.dbn_en (RW bit 1): EDID slave input debounce enable */
+#define MCU_FE64_DDC2_DBN_EN_REG     MCU_FE64_REG
+#define MCU_FE64_DDC2_DBN_EN_MASK    0x02u
+#define MCU_FE64_DDC2_DBN_EN_SHIFT   1
+#define MCU_FE64_DDC2_DBN_EN_WIDTH   1
+#define MCU_FE64_DDC2_DBN_EN_WR_OK   1
+#define MCU_FE64_DDC2_DBN_EN_KEEP    0xFDu
+#define MCU_FE64_DDC2_DBN_EN_FIXED   0x00u
+#define MCU_FE64_DDC2_DBN_EN_ON      0x02u
+#define DDC_CH2_EDID_EN_DBN_EN_REG   MCU_FE64_REG
+#define DDC_CH2_EDID_EN_DBN_EN_MASK  0x02u
+#define DDC_CH2_EDID_EN_DBN_EN_SHIFT 1
+#define DDC_CH2_EDID_EN_DBN_EN_WIDTH 1
+#define DDC_CH2_EDID_EN_DBN_EN_WR_OK 1
+#define DDC_CH2_EDID_EN_DBN_EN_KEEP  0xFDu
+#define DDC_CH2_EDID_EN_DBN_EN_FIXED 0x00u
+#define DDC_CH2_EDID_EN_DBN_EN_ON    0x02u
+/*
+ * MCU.FE64.DDC2.ddc_en (RW bit 0): EDID slave: 0 = DDC RAM for the MCU only, 1 = served to the
+ * external DDC bus
+ */
+#define MCU_FE64_DDC2_DDC_EN_REG      MCU_FE64_REG
+#define MCU_FE64_DDC2_DDC_EN_MASK     0x01u
+#define MCU_FE64_DDC2_DDC_EN_SHIFT    0
+#define MCU_FE64_DDC2_DDC_EN_WIDTH    1
+#define MCU_FE64_DDC2_DDC_EN_WR_OK    1
+#define MCU_FE64_DDC2_DDC_EN_KEEP     0xFEu
+#define MCU_FE64_DDC2_DDC_EN_FIXED    0x00u
+#define MCU_FE64_DDC2_DDC_EN_SERVED   0x01u
+#define DDC_CH2_EDID_EN_DDC_EN_REG    MCU_FE64_REG
+#define DDC_CH2_EDID_EN_DDC_EN_MASK   0x01u
+#define DDC_CH2_EDID_EN_DDC_EN_SHIFT  0
+#define DDC_CH2_EDID_EN_DDC_EN_WIDTH  1
+#define DDC_CH2_EDID_EN_DDC_EN_WR_OK  1
+#define DDC_CH2_EDID_EN_DDC_EN_KEEP   0xFEu
+#define DDC_CH2_EDID_EN_DDC_EN_FIXED  0x00u
+#define DDC_CH2_EDID_EN_DDC_EN_SERVED 0x01u
+
+/* ---- MCU_FE65 (MCU.FE65) DDC_CH2_BUS_CFG: MCU 0xFE65 */
+#define MCU_FE65_REG                0xFE65u
+#define MCU_FE65_NOKEEP_MASK        0x00u
+#define MCU_FE65_NOWR_MASK          0x00u
+#define MCU_FE65_W1C_MASK           0x00u
+#define MCU_FE65_FIXED              0x00u
+#define DDC_CH2_BUS_CFG_REG         0xFE65u
+#define DDC_CH2_BUS_CFG_NOKEEP_MASK 0x00u
+#define DDC_CH2_BUS_CFG_NOWR_MASK   0x00u
+#define DDC_CH2_BUS_CFG_W1C_MASK    0x00u
+#define DDC_CH2_BUS_CFG_FIXED       0x00u
+/*
+ * MCU.FE65.DDC2.dbn_clk_sel (RW bits 7:6): debounce clock divider: 00 = 1/1, 01 = 1/2, 1x = 1/4 of
+ * the reference
+ */
+#define MCU_FE65_DDC2_DBN_CLK_SEL_REG         MCU_FE65_REG
+#define MCU_FE65_DDC2_DBN_CLK_SEL_MASK        0xC0u
+#define MCU_FE65_DDC2_DBN_CLK_SEL_SHIFT       6
+#define MCU_FE65_DDC2_DBN_CLK_SEL_WIDTH       2
+#define MCU_FE65_DDC2_DBN_CLK_SEL_WR_OK       1
+#define MCU_FE65_DDC2_DBN_CLK_SEL_KEEP        0x3Fu
+#define MCU_FE65_DDC2_DBN_CLK_SEL_FIXED       0x00u
+#define MCU_FE65_DDC2_DBN_CLK_SEL_XTAL_DIV1   0x00u
+#define MCU_FE65_DDC2_DBN_CLK_SEL_XTAL_DIV2   0x40u
+#define DDC_CH2_BUS_CFG_DBN_CLK_SEL_REG       MCU_FE65_REG
+#define DDC_CH2_BUS_CFG_DBN_CLK_SEL_MASK      0xC0u
+#define DDC_CH2_BUS_CFG_DBN_CLK_SEL_SHIFT     6
+#define DDC_CH2_BUS_CFG_DBN_CLK_SEL_WIDTH     2
+#define DDC_CH2_BUS_CFG_DBN_CLK_SEL_WR_OK     1
+#define DDC_CH2_BUS_CFG_DBN_CLK_SEL_KEEP      0x3Fu
+#define DDC_CH2_BUS_CFG_DBN_CLK_SEL_FIXED     0x00u
+#define DDC_CH2_BUS_CFG_DBN_CLK_SEL_XTAL_DIV1 0x00u
+#define DDC_CH2_BUS_CFG_DBN_CLK_SEL_XTAL_DIV2 0x40u
+/* MCU.FE65.DDC2.stop_dbn_sel (RW bits 5:4): SDA debounce latch stages (0..3) */
+#define MCU_FE65_DDC2_STOP_DBN_SEL_REG        MCU_FE65_REG
+#define MCU_FE65_DDC2_STOP_DBN_SEL_MASK       0x30u
+#define MCU_FE65_DDC2_STOP_DBN_SEL_SHIFT      4
+#define MCU_FE65_DDC2_STOP_DBN_SEL_WIDTH      2
+#define MCU_FE65_DDC2_STOP_DBN_SEL_WR_OK      1
+#define MCU_FE65_DDC2_STOP_DBN_SEL_KEEP       0xCFu
+#define MCU_FE65_DDC2_STOP_DBN_SEL_FIXED      0x00u
+#define MCU_FE65_DDC2_STOP_DBN_SEL_STAGES_1   0x10u
+#define MCU_FE65_DDC2_STOP_DBN_SEL_STAGES_3   0x30u
+#define DDC_CH2_BUS_CFG_STOP_DBN_SEL_REG      MCU_FE65_REG
+#define DDC_CH2_BUS_CFG_STOP_DBN_SEL_MASK     0x30u
+#define DDC_CH2_BUS_CFG_STOP_DBN_SEL_SHIFT    4
+#define DDC_CH2_BUS_CFG_STOP_DBN_SEL_WIDTH    2
+#define DDC_CH2_BUS_CFG_STOP_DBN_SEL_WR_OK    1
+#define DDC_CH2_BUS_CFG_STOP_DBN_SEL_KEEP     0xCFu
+#define DDC_CH2_BUS_CFG_STOP_DBN_SEL_FIXED    0x00u
+#define DDC_CH2_BUS_CFG_STOP_DBN_SEL_STAGES_1 0x10u
+#define DDC_CH2_BUS_CFG_STOP_DBN_SEL_STAGES_3 0x30u
+/*
+ * MCU.FE65.DDC2.sys_ck_sel (RW bit 3): debounce reference: 0 = crystal, 1 = serial flash clock
+ * (changes with the MCU clock profile)
+ */
+#define MCU_FE65_DDC2_SYS_CK_SEL_REG     MCU_FE65_REG
+#define MCU_FE65_DDC2_SYS_CK_SEL_MASK    0x08u
+#define MCU_FE65_DDC2_SYS_CK_SEL_SHIFT   3
+#define MCU_FE65_DDC2_SYS_CK_SEL_WIDTH   1
+#define MCU_FE65_DDC2_SYS_CK_SEL_WR_OK   1
+#define MCU_FE65_DDC2_SYS_CK_SEL_KEEP    0xF7u
+#define MCU_FE65_DDC2_SYS_CK_SEL_FIXED   0x00u
+#define DDC_CH2_BUS_CFG_SYS_CK_SEL_REG   MCU_FE65_REG
+#define DDC_CH2_BUS_CFG_SYS_CK_SEL_MASK  0x08u
+#define DDC_CH2_BUS_CFG_SYS_CK_SEL_SHIFT 3
+#define DDC_CH2_BUS_CFG_SYS_CK_SEL_WIDTH 1
+#define DDC_CH2_BUS_CFG_SYS_CK_SEL_WR_OK 1
+#define DDC_CH2_BUS_CFG_SYS_CK_SEL_KEEP  0xF7u
+#define DDC_CH2_BUS_CFG_SYS_CK_SEL_FIXED 0x00u
+/* MCU.FE65.DDC2.ddc2 (RW bit 2): force the channel into DDC2 mode */
+#define MCU_FE65_DDC2_DDC2_REG     MCU_FE65_REG
+#define MCU_FE65_DDC2_DDC2_MASK    0x04u
+#define MCU_FE65_DDC2_DDC2_SHIFT   2
+#define MCU_FE65_DDC2_DDC2_WIDTH   1
+#define MCU_FE65_DDC2_DDC2_WR_OK   1
+#define MCU_FE65_DDC2_DDC2_KEEP    0xFBu
+#define MCU_FE65_DDC2_DDC2_FIXED   0x00u
+#define MCU_FE65_DDC2_DDC2_ON      0x04u
+#define DDC_CH2_BUS_CFG_DDC2_REG   MCU_FE65_REG
+#define DDC_CH2_BUS_CFG_DDC2_MASK  0x04u
+#define DDC_CH2_BUS_CFG_DDC2_SHIFT 2
+#define DDC_CH2_BUS_CFG_DDC2_WIDTH 1
+#define DDC_CH2_BUS_CFG_DDC2_WR_OK 1
+#define DDC_CH2_BUS_CFG_DDC2_KEEP  0xFBu
+#define DDC_CH2_BUS_CFG_DDC2_FIXED 0x00u
+#define DDC_CH2_BUS_CFG_DDC2_ON    0x04u
+/* MCU.FE65.DDC2.rst (RW bit 1): reset the channel circuit (self-clearing) */
+#define MCU_FE65_DDC2_RST_REG     MCU_FE65_REG
+#define MCU_FE65_DDC2_RST_MASK    0x02u
+#define MCU_FE65_DDC2_RST_SHIFT   1
+#define MCU_FE65_DDC2_RST_WIDTH   1
+#define MCU_FE65_DDC2_RST_WR_OK   1
+#define MCU_FE65_DDC2_RST_KEEP    0xFDu
+#define MCU_FE65_DDC2_RST_FIXED   0x00u
+#define DDC_CH2_BUS_CFG_RST_REG   MCU_FE65_REG
+#define DDC_CH2_BUS_CFG_RST_MASK  0x02u
+#define DDC_CH2_BUS_CFG_RST_SHIFT 1
+#define DDC_CH2_BUS_CFG_RST_WIDTH 1
+#define DDC_CH2_BUS_CFG_RST_WR_OK 1
+#define DDC_CH2_BUS_CFG_RST_KEEP  0xFDu
+#define DDC_CH2_BUS_CFG_RST_FIXED 0x00u
+
+/* ---- MCU_FE66 (MCU.FE66) DDC_CH2_CTRL2: MCU 0xFE66 */
+#define MCU_FE66_REG              0xFE66u
+#define MCU_FE66_NOKEEP_MASK      0x00u
+#define MCU_FE66_NOWR_MASK        0x00u
+#define MCU_FE66_W1C_MASK         0x00u
+#define MCU_FE66_FIXED            0x00u
+#define DDC_CH2_CTRL2_REG         0xFE66u
+#define DDC_CH2_CTRL2_NOKEEP_MASK 0x00u
+#define DDC_CH2_CTRL2_NOWR_MASK   0x00u
+#define DDC_CH2_CTRL2_W1C_MASK    0x00u
+#define DDC_CH2_CTRL2_FIXED       0x00u
+/* MCU.FE66.DDC2.seg_wr_en (RW bit 7): segment-pointer write interrupt enable */
+#define MCU_FE66_DDC2_SEG_WR_EN_REG   MCU_FE66_REG
+#define MCU_FE66_DDC2_SEG_WR_EN_MASK  0x80u
+#define MCU_FE66_DDC2_SEG_WR_EN_SHIFT 7
+#define MCU_FE66_DDC2_SEG_WR_EN_WIDTH 1
+#define MCU_FE66_DDC2_SEG_WR_EN_WR_OK 1
+#define MCU_FE66_DDC2_SEG_WR_EN_KEEP  0x7Fu
+#define MCU_FE66_DDC2_SEG_WR_EN_FIXED 0x00u
+#define DDC_CH2_CTRL2_SEG_WR_EN_REG   MCU_FE66_REG
+#define DDC_CH2_CTRL2_SEG_WR_EN_MASK  0x80u
+#define DDC_CH2_CTRL2_SEG_WR_EN_SHIFT 7
+#define DDC_CH2_CTRL2_SEG_WR_EN_WIDTH 1
+#define DDC_CH2_CTRL2_SEG_WR_EN_WR_OK 1
+#define DDC_CH2_CTRL2_SEG_WR_EN_KEEP  0x7Fu
+#define DDC_CH2_CTRL2_SEG_WR_EN_FIXED 0x00u
+/* MCU.FE66.DDC2.wr_i (RW bit 6): STOP seen in write mode; write 0 to clear */
+#define MCU_FE66_DDC2_WR_I_REG   MCU_FE66_REG
+#define MCU_FE66_DDC2_WR_I_MASK  0x40u
+#define MCU_FE66_DDC2_WR_I_SHIFT 6
+#define MCU_FE66_DDC2_WR_I_WIDTH 1
+#define MCU_FE66_DDC2_WR_I_WR_OK 1
+#define MCU_FE66_DDC2_WR_I_KEEP  0xBFu
+#define MCU_FE66_DDC2_WR_I_FIXED 0x00u
+#define DDC_CH2_CTRL2_WR_I_REG   MCU_FE66_REG
+#define DDC_CH2_CTRL2_WR_I_MASK  0x40u
+#define DDC_CH2_CTRL2_WR_I_SHIFT 6
+#define DDC_CH2_CTRL2_WR_I_WIDTH 1
+#define DDC_CH2_CTRL2_WR_I_WR_OK 1
+#define DDC_CH2_CTRL2_WR_I_KEEP  0xBFu
+#define DDC_CH2_CTRL2_WR_I_FIXED 0x00u
+/* MCU.FE66.DDC2.wi_en (RW bit 5): write-stop interrupt enable */
+#define MCU_FE66_DDC2_WI_EN_REG   MCU_FE66_REG
+#define MCU_FE66_DDC2_WI_EN_MASK  0x20u
+#define MCU_FE66_DDC2_WI_EN_SHIFT 5
+#define MCU_FE66_DDC2_WI_EN_WIDTH 1
+#define MCU_FE66_DDC2_WI_EN_WR_OK 1
+#define MCU_FE66_DDC2_WI_EN_KEEP  0xDFu
+#define MCU_FE66_DDC2_WI_EN_FIXED 0x00u
+#define DDC_CH2_CTRL2_WI_EN_REG   MCU_FE66_REG
+#define DDC_CH2_CTRL2_WI_EN_MASK  0x20u
+#define DDC_CH2_CTRL2_WI_EN_SHIFT 5
+#define DDC_CH2_CTRL2_WI_EN_WIDTH 1
+#define DDC_CH2_CTRL2_WI_EN_WR_OK 1
+#define DDC_CH2_CTRL2_WI_EN_KEEP  0xDFu
+#define DDC_CH2_CTRL2_WI_EN_FIXED 0x00u
+/* MCU.FE66.DDC2.ddcci_en (RW bit 4): DDC/CI (IIC slave) path enable for this channel */
+#define MCU_FE66_DDC2_DDCCI_EN_REG   MCU_FE66_REG
+#define MCU_FE66_DDC2_DDCCI_EN_MASK  0x10u
+#define MCU_FE66_DDC2_DDCCI_EN_SHIFT 4
+#define MCU_FE66_DDC2_DDCCI_EN_WIDTH 1
+#define MCU_FE66_DDC2_DDCCI_EN_WR_OK 1
+#define MCU_FE66_DDC2_DDCCI_EN_KEEP  0xEFu
+#define MCU_FE66_DDC2_DDCCI_EN_FIXED 0x00u
+#define MCU_FE66_DDC2_DDCCI_EN_ON    0x10u
+#define DDC_CH2_CTRL2_DDCCI_EN_REG   MCU_FE66_REG
+#define DDC_CH2_CTRL2_DDCCI_EN_MASK  0x10u
+#define DDC_CH2_CTRL2_DDCCI_EN_SHIFT 4
+#define DDC_CH2_CTRL2_DDCCI_EN_WIDTH 1
+#define DDC_CH2_CTRL2_DDCCI_EN_WR_OK 1
+#define DDC_CH2_CTRL2_DDCCI_EN_KEEP  0xEFu
+#define DDC_CH2_CTRL2_DDCCI_EN_FIXED 0x00u
+#define DDC_CH2_CTRL2_DDCCI_EN_ON    0x10u
+/*
+ * MCU.FE66.DDC2.isp_en (RW bit 3): ISP slave (0x4A) enable on this channel; if all channels are
+ * disabled the VGA channel is enabled
+ */
+#define MCU_FE66_DDC2_ISP_EN_REG   MCU_FE66_REG
+#define MCU_FE66_DDC2_ISP_EN_MASK  0x08u
+#define MCU_FE66_DDC2_ISP_EN_SHIFT 3
+#define MCU_FE66_DDC2_ISP_EN_WIDTH 1
+#define MCU_FE66_DDC2_ISP_EN_WR_OK 1
+#define MCU_FE66_DDC2_ISP_EN_KEEP  0xF7u
+#define MCU_FE66_DDC2_ISP_EN_FIXED 0x00u
+#define MCU_FE66_DDC2_ISP_EN_ON    0x08u
+#define DDC_CH2_CTRL2_ISP_EN_REG   MCU_FE66_REG
+#define DDC_CH2_CTRL2_ISP_EN_MASK  0x08u
+#define DDC_CH2_CTRL2_ISP_EN_SHIFT 3
+#define DDC_CH2_CTRL2_ISP_EN_WIDTH 1
+#define DDC_CH2_CTRL2_ISP_EN_WR_OK 1
+#define DDC_CH2_CTRL2_ISP_EN_KEEP  0xF7u
+#define DDC_CH2_CTRL2_ISP_EN_FIXED 0x00u
+#define DDC_CH2_CTRL2_ISP_EN_ON    0x08u
+/* MCU.FE66.DDC2.seg_en (RW bit 2): E-DDC segment pointer (0x30) enable */
+#define MCU_FE66_DDC2_SEG_EN_REG   MCU_FE66_REG
+#define MCU_FE66_DDC2_SEG_EN_MASK  0x04u
+#define MCU_FE66_DDC2_SEG_EN_SHIFT 2
+#define MCU_FE66_DDC2_SEG_EN_WIDTH 1
+#define MCU_FE66_DDC2_SEG_EN_WR_OK 1
+#define MCU_FE66_DDC2_SEG_EN_KEEP  0xFBu
+#define MCU_FE66_DDC2_SEG_EN_FIXED 0x00u
+#define DDC_CH2_CTRL2_SEG_EN_REG   MCU_FE66_REG
+#define DDC_CH2_CTRL2_SEG_EN_MASK  0x04u
+#define DDC_CH2_CTRL2_SEG_EN_SHIFT 2
+#define DDC_CH2_CTRL2_SEG_EN_WIDTH 1
+#define DDC_CH2_CTRL2_SEG_EN_WR_OK 1
+#define DDC_CH2_CTRL2_SEG_EN_KEEP  0xFBu
+#define DDC_CH2_CTRL2_SEG_EN_FIXED 0x00u
+/* MCU.FE66.DDC2.seg_wr (RW bit 1): segment write status; cleared by a write */
+#define MCU_FE66_DDC2_SEG_WR_REG   MCU_FE66_REG
+#define MCU_FE66_DDC2_SEG_WR_MASK  0x02u
+#define MCU_FE66_DDC2_SEG_WR_SHIFT 1
+#define MCU_FE66_DDC2_SEG_WR_WIDTH 1
+#define MCU_FE66_DDC2_SEG_WR_WR_OK 1
+#define MCU_FE66_DDC2_SEG_WR_KEEP  0xFDu
+#define MCU_FE66_DDC2_SEG_WR_FIXED 0x00u
+#define DDC_CH2_CTRL2_SEG_WR_REG   MCU_FE66_REG
+#define DDC_CH2_CTRL2_SEG_WR_MASK  0x02u
+#define DDC_CH2_CTRL2_SEG_WR_SHIFT 1
+#define DDC_CH2_CTRL2_SEG_WR_WIDTH 1
+#define DDC_CH2_CTRL2_SEG_WR_WR_OK 1
+#define DDC_CH2_CTRL2_SEG_WR_KEEP  0xFDu
+#define DDC_CH2_CTRL2_SEG_WR_FIXED 0x00u
+/*
+ * MCU.FE66.DDC2.force_scl_l (RW bit 0): hold the external SCL low (after the next SCL low) while 1
+ */
+#define MCU_FE66_DDC2_FORCE_SCL_L_REG   MCU_FE66_REG
+#define MCU_FE66_DDC2_FORCE_SCL_L_MASK  0x01u
+#define MCU_FE66_DDC2_FORCE_SCL_L_SHIFT 0
+#define MCU_FE66_DDC2_FORCE_SCL_L_WIDTH 1
+#define MCU_FE66_DDC2_FORCE_SCL_L_WR_OK 1
+#define MCU_FE66_DDC2_FORCE_SCL_L_KEEP  0xFEu
+#define MCU_FE66_DDC2_FORCE_SCL_L_FIXED 0x00u
+#define DDC_CH2_CTRL2_FORCE_SCL_L_REG   MCU_FE66_REG
+#define DDC_CH2_CTRL2_FORCE_SCL_L_MASK  0x01u
+#define DDC_CH2_CTRL2_FORCE_SCL_L_SHIFT 0
+#define DDC_CH2_CTRL2_FORCE_SCL_L_WIDTH 1
+#define DDC_CH2_CTRL2_FORCE_SCL_L_WR_OK 1
+#define DDC_CH2_CTRL2_FORCE_SCL_L_KEEP  0xFEu
+#define DDC_CH2_CTRL2_FORCE_SCL_L_FIXED 0x00u
+
+/* ---- MCU_FE69 (MCU.FE69) DDC_CH2_EDID_IRQ: MCU 0xFE69 */
+#define MCU_FE69_REG                 0xFE69u
+#define MCU_FE69_NOKEEP_MASK         0x05u
+#define MCU_FE69_NOWR_MASK           0x00u
+#define MCU_FE69_W1C_MASK            0x05u
+#define MCU_FE69_FIXED               0x00u
+#define MCU_FE69_ACKRB_OK            1
+#define DDC_CH2_EDID_IRQ_REG         0xFE69u
+#define DDC_CH2_EDID_IRQ_NOKEEP_MASK 0x05u
+#define DDC_CH2_EDID_IRQ_NOWR_MASK   0x00u
+#define DDC_CH2_EDID_IRQ_W1C_MASK    0x05u
+#define DDC_CH2_EDID_IRQ_FIXED       0x00u
+#define DDC_CH2_EDID_IRQ_ACKRB_OK    1
+/* MCU.FE69.DDC2.force_nack (RW bit 5): force NACK of the EDID slave address */
+#define MCU_FE69_DDC2_FORCE_NACK_REG      MCU_FE69_REG
+#define MCU_FE69_DDC2_FORCE_NACK_MASK     0x20u
+#define MCU_FE69_DDC2_FORCE_NACK_SHIFT    5
+#define MCU_FE69_DDC2_FORCE_NACK_WIDTH    1
+#define MCU_FE69_DDC2_FORCE_NACK_WR_OK    1
+#define MCU_FE69_DDC2_FORCE_NACK_KEEP     0xDAu
+#define MCU_FE69_DDC2_FORCE_NACK_FIXED    0x00u
+#define MCU_FE69_DDC2_FORCE_NACK_ON       0x20u
+#define DDC_CH2_EDID_IRQ_FORCE_NACK_REG   MCU_FE69_REG
+#define DDC_CH2_EDID_IRQ_FORCE_NACK_MASK  0x20u
+#define DDC_CH2_EDID_IRQ_FORCE_NACK_SHIFT 5
+#define DDC_CH2_EDID_IRQ_FORCE_NACK_WIDTH 1
+#define DDC_CH2_EDID_IRQ_FORCE_NACK_WR_OK 1
+#define DDC_CH2_EDID_IRQ_FORCE_NACK_KEEP  0xDAu
+#define DDC_CH2_EDID_IRQ_FORCE_NACK_FIXED 0x00u
+#define DDC_CH2_EDID_IRQ_FORCE_NACK_ON    0x20u
+/* MCU.FE69.DDC2.force_ack (RW bit 4): force ACK (SDA 0) */
+#define MCU_FE69_DDC2_FORCE_ACK_REG      MCU_FE69_REG
+#define MCU_FE69_DDC2_FORCE_ACK_MASK     0x10u
+#define MCU_FE69_DDC2_FORCE_ACK_SHIFT    4
+#define MCU_FE69_DDC2_FORCE_ACK_WIDTH    1
+#define MCU_FE69_DDC2_FORCE_ACK_WR_OK    1
+#define MCU_FE69_DDC2_FORCE_ACK_KEEP     0xEAu
+#define MCU_FE69_DDC2_FORCE_ACK_FIXED    0x00u
+#define DDC_CH2_EDID_IRQ_FORCE_ACK_REG   MCU_FE69_REG
+#define DDC_CH2_EDID_IRQ_FORCE_ACK_MASK  0x10u
+#define DDC_CH2_EDID_IRQ_FORCE_ACK_SHIFT 4
+#define DDC_CH2_EDID_IRQ_FORCE_ACK_WIDTH 1
+#define DDC_CH2_EDID_IRQ_FORCE_ACK_WR_OK 1
+#define DDC_CH2_EDID_IRQ_FORCE_ACK_KEEP  0xEAu
+#define DDC_CH2_EDID_IRQ_FORCE_ACK_FIXED 0x00u
+/* MCU.FE69.DDC2.scl_irq_en (RW bit 3): SCL-toggle interrupt enable */
+#define MCU_FE69_DDC2_SCL_IRQ_EN_REG      MCU_FE69_REG
+#define MCU_FE69_DDC2_SCL_IRQ_EN_MASK     0x08u
+#define MCU_FE69_DDC2_SCL_IRQ_EN_SHIFT    3
+#define MCU_FE69_DDC2_SCL_IRQ_EN_WIDTH    1
+#define MCU_FE69_DDC2_SCL_IRQ_EN_WR_OK    1
+#define MCU_FE69_DDC2_SCL_IRQ_EN_KEEP     0xF2u
+#define MCU_FE69_DDC2_SCL_IRQ_EN_FIXED    0x00u
+#define DDC_CH2_EDID_IRQ_SCL_IRQ_EN_REG   MCU_FE69_REG
+#define DDC_CH2_EDID_IRQ_SCL_IRQ_EN_MASK  0x08u
+#define DDC_CH2_EDID_IRQ_SCL_IRQ_EN_SHIFT 3
+#define DDC_CH2_EDID_IRQ_SCL_IRQ_EN_WIDTH 1
+#define DDC_CH2_EDID_IRQ_SCL_IRQ_EN_WR_OK 1
+#define DDC_CH2_EDID_IRQ_SCL_IRQ_EN_KEEP  0xF2u
+#define DDC_CH2_EDID_IRQ_SCL_IRQ_EN_FIXED 0x00u
+/* MCU.FE69.DDC2.scl_irq_st (W1C bit 2): SCL-toggle status; write 1 to clear */
+#define MCU_FE69_DDC2_SCL_IRQ_ST_REG       MCU_FE69_REG
+#define MCU_FE69_DDC2_SCL_IRQ_ST_MASK      0x04u
+#define MCU_FE69_DDC2_SCL_IRQ_ST_SHIFT     2
+#define MCU_FE69_DDC2_SCL_IRQ_ST_WIDTH     1
+#define MCU_FE69_DDC2_SCL_IRQ_ST_W1C_OK    1
+#define MCU_FE69_DDC2_SCL_IRQ_ST_KEEP      0xFAu
+#define MCU_FE69_DDC2_SCL_IRQ_ST_FIXED     0x00u
+#define MCU_FE69_DDC2_SCL_IRQ_ST_CLEAR     0x04u
+#define DDC_CH2_EDID_IRQ_SCL_IRQ_ST_REG    MCU_FE69_REG
+#define DDC_CH2_EDID_IRQ_SCL_IRQ_ST_MASK   0x04u
+#define DDC_CH2_EDID_IRQ_SCL_IRQ_ST_SHIFT  2
+#define DDC_CH2_EDID_IRQ_SCL_IRQ_ST_WIDTH  1
+#define DDC_CH2_EDID_IRQ_SCL_IRQ_ST_W1C_OK 1
+#define DDC_CH2_EDID_IRQ_SCL_IRQ_ST_KEEP   0xFAu
+#define DDC_CH2_EDID_IRQ_SCL_IRQ_ST_FIXED  0x00u
+#define DDC_CH2_EDID_IRQ_SCL_IRQ_ST_CLEAR  0x04u
+/* MCU.FE69.DDC2.rd_irq_en (RW bit 1): EDID-read interrupt enable */
+#define MCU_FE69_DDC2_RD_IRQ_EN_REG      MCU_FE69_REG
+#define MCU_FE69_DDC2_RD_IRQ_EN_MASK     0x02u
+#define MCU_FE69_DDC2_RD_IRQ_EN_SHIFT    1
+#define MCU_FE69_DDC2_RD_IRQ_EN_WIDTH    1
+#define MCU_FE69_DDC2_RD_IRQ_EN_WR_OK    1
+#define MCU_FE69_DDC2_RD_IRQ_EN_KEEP     0xF8u
+#define MCU_FE69_DDC2_RD_IRQ_EN_FIXED    0x00u
+#define DDC_CH2_EDID_IRQ_RD_IRQ_EN_REG   MCU_FE69_REG
+#define DDC_CH2_EDID_IRQ_RD_IRQ_EN_MASK  0x02u
+#define DDC_CH2_EDID_IRQ_RD_IRQ_EN_SHIFT 1
+#define DDC_CH2_EDID_IRQ_RD_IRQ_EN_WIDTH 1
+#define DDC_CH2_EDID_IRQ_RD_IRQ_EN_WR_OK 1
+#define DDC_CH2_EDID_IRQ_RD_IRQ_EN_KEEP  0xF8u
+#define DDC_CH2_EDID_IRQ_RD_IRQ_EN_FIXED 0x00u
+/* MCU.FE69.DDC2.rd_st (W1C bit 0): EDID-read status; write 1 to clear */
+#define MCU_FE69_DDC2_RD_ST_REG       MCU_FE69_REG
+#define MCU_FE69_DDC2_RD_ST_MASK      0x01u
+#define MCU_FE69_DDC2_RD_ST_SHIFT     0
+#define MCU_FE69_DDC2_RD_ST_WIDTH     1
+#define MCU_FE69_DDC2_RD_ST_W1C_OK    1
+#define MCU_FE69_DDC2_RD_ST_KEEP      0xFAu
+#define MCU_FE69_DDC2_RD_ST_FIXED     0x00u
+#define MCU_FE69_DDC2_RD_ST_CLEAR     0x01u
+#define DDC_CH2_EDID_IRQ_RD_ST_REG    MCU_FE69_REG
+#define DDC_CH2_EDID_IRQ_RD_ST_MASK   0x01u
+#define DDC_CH2_EDID_IRQ_RD_ST_SHIFT  0
+#define DDC_CH2_EDID_IRQ_RD_ST_WIDTH  1
+#define DDC_CH2_EDID_IRQ_RD_ST_W1C_OK 1
+#define DDC_CH2_EDID_IRQ_RD_ST_KEEP   0xFAu
+#define DDC_CH2_EDID_IRQ_RD_ST_FIXED  0x00u
+#define DDC_CH2_EDID_IRQ_RD_ST_CLEAR  0x01u
+
+/* ---- MCU_FE6D (MCU.FE6D) DDC_CH3_EDID_EN: MCU 0xFE6D */
+#define MCU_FE6D_REG                0xFE6Du
+#define MCU_FE6D_NOKEEP_MASK        0x00u
+#define MCU_FE6D_NOWR_MASK          0x00u
+#define MCU_FE6D_W1C_MASK           0x00u
+#define MCU_FE6D_FIXED              0x00u
+#define DDC_CH3_EDID_EN_REG         0xFE6Du
+#define DDC_CH3_EDID_EN_NOKEEP_MASK 0x00u
+#define DDC_CH3_EDID_EN_NOWR_MASK   0x00u
+#define DDC_CH3_EDID_EN_W1C_MASK    0x00u
+#define DDC_CH3_EDID_EN_FIXED       0x00u
+/*
+ * MCU.FE6D.DDC3.addr (RW bits 7:5): DDC3: EDID slave address bits 3:1 (address = 0xA0 | value <<
+ * 1); its DDC RAM is at E680
+ */
+#define MCU_FE6D_DDC3_ADDR_REG     MCU_FE6D_REG
+#define MCU_FE6D_DDC3_ADDR_MASK    0xE0u
+#define MCU_FE6D_DDC3_ADDR_SHIFT   5
+#define MCU_FE6D_DDC3_ADDR_WIDTH   3
+#define MCU_FE6D_DDC3_ADDR_WR_OK   1
+#define MCU_FE6D_DDC3_ADDR_KEEP    0x1Fu
+#define MCU_FE6D_DDC3_ADDR_FIXED   0x00u
+#define DDC_CH3_EDID_EN_ADDR_REG   MCU_FE6D_REG
+#define DDC_CH3_EDID_EN_ADDR_MASK  0xE0u
+#define DDC_CH3_EDID_EN_ADDR_SHIFT 5
+#define DDC_CH3_EDID_EN_ADDR_WIDTH 3
+#define DDC_CH3_EDID_EN_ADDR_WR_OK 1
+#define DDC_CH3_EDID_EN_ADDR_KEEP  0x1Fu
+#define DDC_CH3_EDID_EN_ADDR_FIXED 0x00u
+/* MCU.FE6D.DDC3.dbn_en (RW bit 1): EDID slave input debounce enable */
+#define MCU_FE6D_DDC3_DBN_EN_REG     MCU_FE6D_REG
+#define MCU_FE6D_DDC3_DBN_EN_MASK    0x02u
+#define MCU_FE6D_DDC3_DBN_EN_SHIFT   1
+#define MCU_FE6D_DDC3_DBN_EN_WIDTH   1
+#define MCU_FE6D_DDC3_DBN_EN_WR_OK   1
+#define MCU_FE6D_DDC3_DBN_EN_KEEP    0xFDu
+#define MCU_FE6D_DDC3_DBN_EN_FIXED   0x00u
+#define MCU_FE6D_DDC3_DBN_EN_ON      0x02u
+#define DDC_CH3_EDID_EN_DBN_EN_REG   MCU_FE6D_REG
+#define DDC_CH3_EDID_EN_DBN_EN_MASK  0x02u
+#define DDC_CH3_EDID_EN_DBN_EN_SHIFT 1
+#define DDC_CH3_EDID_EN_DBN_EN_WIDTH 1
+#define DDC_CH3_EDID_EN_DBN_EN_WR_OK 1
+#define DDC_CH3_EDID_EN_DBN_EN_KEEP  0xFDu
+#define DDC_CH3_EDID_EN_DBN_EN_FIXED 0x00u
+#define DDC_CH3_EDID_EN_DBN_EN_ON    0x02u
+/*
+ * MCU.FE6D.DDC3.ddc_en (RW bit 0): EDID slave: 0 = DDC RAM for the MCU only, 1 = served to the
+ * external DDC bus
+ */
+#define MCU_FE6D_DDC3_DDC_EN_REG      MCU_FE6D_REG
+#define MCU_FE6D_DDC3_DDC_EN_MASK     0x01u
+#define MCU_FE6D_DDC3_DDC_EN_SHIFT    0
+#define MCU_FE6D_DDC3_DDC_EN_WIDTH    1
+#define MCU_FE6D_DDC3_DDC_EN_WR_OK    1
+#define MCU_FE6D_DDC3_DDC_EN_KEEP     0xFEu
+#define MCU_FE6D_DDC3_DDC_EN_FIXED    0x00u
+#define MCU_FE6D_DDC3_DDC_EN_SERVED   0x01u
+#define DDC_CH3_EDID_EN_DDC_EN_REG    MCU_FE6D_REG
+#define DDC_CH3_EDID_EN_DDC_EN_MASK   0x01u
+#define DDC_CH3_EDID_EN_DDC_EN_SHIFT  0
+#define DDC_CH3_EDID_EN_DDC_EN_WIDTH  1
+#define DDC_CH3_EDID_EN_DDC_EN_WR_OK  1
+#define DDC_CH3_EDID_EN_DDC_EN_KEEP   0xFEu
+#define DDC_CH3_EDID_EN_DDC_EN_FIXED  0x00u
+#define DDC_CH3_EDID_EN_DDC_EN_SERVED 0x01u
+
+/* ---- MCU_FE6E (MCU.FE6E) DDC_CH3_BUS_CFG: MCU 0xFE6E */
+#define MCU_FE6E_REG                0xFE6Eu
+#define MCU_FE6E_NOKEEP_MASK        0x00u
+#define MCU_FE6E_NOWR_MASK          0x00u
+#define MCU_FE6E_W1C_MASK           0x00u
+#define MCU_FE6E_FIXED              0x00u
+#define DDC_CH3_BUS_CFG_REG         0xFE6Eu
+#define DDC_CH3_BUS_CFG_NOKEEP_MASK 0x00u
+#define DDC_CH3_BUS_CFG_NOWR_MASK   0x00u
+#define DDC_CH3_BUS_CFG_W1C_MASK    0x00u
+#define DDC_CH3_BUS_CFG_FIXED       0x00u
+/*
+ * MCU.FE6E.DDC3.dbn_clk_sel (RW bits 7:6): debounce clock divider: 00 = 1/1, 01 = 1/2, 1x = 1/4 of
+ * the reference
+ */
+#define MCU_FE6E_DDC3_DBN_CLK_SEL_REG         MCU_FE6E_REG
+#define MCU_FE6E_DDC3_DBN_CLK_SEL_MASK        0xC0u
+#define MCU_FE6E_DDC3_DBN_CLK_SEL_SHIFT       6
+#define MCU_FE6E_DDC3_DBN_CLK_SEL_WIDTH       2
+#define MCU_FE6E_DDC3_DBN_CLK_SEL_WR_OK       1
+#define MCU_FE6E_DDC3_DBN_CLK_SEL_KEEP        0x3Fu
+#define MCU_FE6E_DDC3_DBN_CLK_SEL_FIXED       0x00u
+#define MCU_FE6E_DDC3_DBN_CLK_SEL_XTAL_DIV1   0x00u
+#define MCU_FE6E_DDC3_DBN_CLK_SEL_XTAL_DIV2   0x40u
+#define DDC_CH3_BUS_CFG_DBN_CLK_SEL_REG       MCU_FE6E_REG
+#define DDC_CH3_BUS_CFG_DBN_CLK_SEL_MASK      0xC0u
+#define DDC_CH3_BUS_CFG_DBN_CLK_SEL_SHIFT     6
+#define DDC_CH3_BUS_CFG_DBN_CLK_SEL_WIDTH     2
+#define DDC_CH3_BUS_CFG_DBN_CLK_SEL_WR_OK     1
+#define DDC_CH3_BUS_CFG_DBN_CLK_SEL_KEEP      0x3Fu
+#define DDC_CH3_BUS_CFG_DBN_CLK_SEL_FIXED     0x00u
+#define DDC_CH3_BUS_CFG_DBN_CLK_SEL_XTAL_DIV1 0x00u
+#define DDC_CH3_BUS_CFG_DBN_CLK_SEL_XTAL_DIV2 0x40u
+/* MCU.FE6E.DDC3.stop_dbn_sel (RW bits 5:4): SDA debounce latch stages (0..3) */
+#define MCU_FE6E_DDC3_STOP_DBN_SEL_REG        MCU_FE6E_REG
+#define MCU_FE6E_DDC3_STOP_DBN_SEL_MASK       0x30u
+#define MCU_FE6E_DDC3_STOP_DBN_SEL_SHIFT      4
+#define MCU_FE6E_DDC3_STOP_DBN_SEL_WIDTH      2
+#define MCU_FE6E_DDC3_STOP_DBN_SEL_WR_OK      1
+#define MCU_FE6E_DDC3_STOP_DBN_SEL_KEEP       0xCFu
+#define MCU_FE6E_DDC3_STOP_DBN_SEL_FIXED      0x00u
+#define MCU_FE6E_DDC3_STOP_DBN_SEL_STAGES_1   0x10u
+#define MCU_FE6E_DDC3_STOP_DBN_SEL_STAGES_3   0x30u
+#define DDC_CH3_BUS_CFG_STOP_DBN_SEL_REG      MCU_FE6E_REG
+#define DDC_CH3_BUS_CFG_STOP_DBN_SEL_MASK     0x30u
+#define DDC_CH3_BUS_CFG_STOP_DBN_SEL_SHIFT    4
+#define DDC_CH3_BUS_CFG_STOP_DBN_SEL_WIDTH    2
+#define DDC_CH3_BUS_CFG_STOP_DBN_SEL_WR_OK    1
+#define DDC_CH3_BUS_CFG_STOP_DBN_SEL_KEEP     0xCFu
+#define DDC_CH3_BUS_CFG_STOP_DBN_SEL_FIXED    0x00u
+#define DDC_CH3_BUS_CFG_STOP_DBN_SEL_STAGES_1 0x10u
+#define DDC_CH3_BUS_CFG_STOP_DBN_SEL_STAGES_3 0x30u
+/*
+ * MCU.FE6E.DDC3.sys_ck_sel (RW bit 3): debounce reference: 0 = crystal, 1 = serial flash clock
+ * (changes with the MCU clock profile)
+ */
+#define MCU_FE6E_DDC3_SYS_CK_SEL_REG     MCU_FE6E_REG
+#define MCU_FE6E_DDC3_SYS_CK_SEL_MASK    0x08u
+#define MCU_FE6E_DDC3_SYS_CK_SEL_SHIFT   3
+#define MCU_FE6E_DDC3_SYS_CK_SEL_WIDTH   1
+#define MCU_FE6E_DDC3_SYS_CK_SEL_WR_OK   1
+#define MCU_FE6E_DDC3_SYS_CK_SEL_KEEP    0xF7u
+#define MCU_FE6E_DDC3_SYS_CK_SEL_FIXED   0x00u
+#define DDC_CH3_BUS_CFG_SYS_CK_SEL_REG   MCU_FE6E_REG
+#define DDC_CH3_BUS_CFG_SYS_CK_SEL_MASK  0x08u
+#define DDC_CH3_BUS_CFG_SYS_CK_SEL_SHIFT 3
+#define DDC_CH3_BUS_CFG_SYS_CK_SEL_WIDTH 1
+#define DDC_CH3_BUS_CFG_SYS_CK_SEL_WR_OK 1
+#define DDC_CH3_BUS_CFG_SYS_CK_SEL_KEEP  0xF7u
+#define DDC_CH3_BUS_CFG_SYS_CK_SEL_FIXED 0x00u
+/* MCU.FE6E.DDC3.ddc2 (RW bit 2): force the channel into DDC2 mode */
+#define MCU_FE6E_DDC3_DDC2_REG     MCU_FE6E_REG
+#define MCU_FE6E_DDC3_DDC2_MASK    0x04u
+#define MCU_FE6E_DDC3_DDC2_SHIFT   2
+#define MCU_FE6E_DDC3_DDC2_WIDTH   1
+#define MCU_FE6E_DDC3_DDC2_WR_OK   1
+#define MCU_FE6E_DDC3_DDC2_KEEP    0xFBu
+#define MCU_FE6E_DDC3_DDC2_FIXED   0x00u
+#define MCU_FE6E_DDC3_DDC2_ON      0x04u
+#define DDC_CH3_BUS_CFG_DDC2_REG   MCU_FE6E_REG
+#define DDC_CH3_BUS_CFG_DDC2_MASK  0x04u
+#define DDC_CH3_BUS_CFG_DDC2_SHIFT 2
+#define DDC_CH3_BUS_CFG_DDC2_WIDTH 1
+#define DDC_CH3_BUS_CFG_DDC2_WR_OK 1
+#define DDC_CH3_BUS_CFG_DDC2_KEEP  0xFBu
+#define DDC_CH3_BUS_CFG_DDC2_FIXED 0x00u
+#define DDC_CH3_BUS_CFG_DDC2_ON    0x04u
+/* MCU.FE6E.DDC3.rst (RW bit 1): reset the channel circuit (self-clearing) */
+#define MCU_FE6E_DDC3_RST_REG     MCU_FE6E_REG
+#define MCU_FE6E_DDC3_RST_MASK    0x02u
+#define MCU_FE6E_DDC3_RST_SHIFT   1
+#define MCU_FE6E_DDC3_RST_WIDTH   1
+#define MCU_FE6E_DDC3_RST_WR_OK   1
+#define MCU_FE6E_DDC3_RST_KEEP    0xFDu
+#define MCU_FE6E_DDC3_RST_FIXED   0x00u
+#define DDC_CH3_BUS_CFG_RST_REG   MCU_FE6E_REG
+#define DDC_CH3_BUS_CFG_RST_MASK  0x02u
+#define DDC_CH3_BUS_CFG_RST_SHIFT 1
+#define DDC_CH3_BUS_CFG_RST_WIDTH 1
+#define DDC_CH3_BUS_CFG_RST_WR_OK 1
+#define DDC_CH3_BUS_CFG_RST_KEEP  0xFDu
+#define DDC_CH3_BUS_CFG_RST_FIXED 0x00u
+
+/* ---- MCU_FE6F (MCU.FE6F) DDC_CH3_CTRL2: MCU 0xFE6F */
+#define MCU_FE6F_REG              0xFE6Fu
+#define MCU_FE6F_NOKEEP_MASK      0x00u
+#define MCU_FE6F_NOWR_MASK        0x00u
+#define MCU_FE6F_W1C_MASK         0x00u
+#define MCU_FE6F_FIXED            0x00u
+#define DDC_CH3_CTRL2_REG         0xFE6Fu
+#define DDC_CH3_CTRL2_NOKEEP_MASK 0x00u
+#define DDC_CH3_CTRL2_NOWR_MASK   0x00u
+#define DDC_CH3_CTRL2_W1C_MASK    0x00u
+#define DDC_CH3_CTRL2_FIXED       0x00u
+/* MCU.FE6F.DDC3.seg_wr_en (RW bit 7): segment-pointer write interrupt enable */
+#define MCU_FE6F_DDC3_SEG_WR_EN_REG   MCU_FE6F_REG
+#define MCU_FE6F_DDC3_SEG_WR_EN_MASK  0x80u
+#define MCU_FE6F_DDC3_SEG_WR_EN_SHIFT 7
+#define MCU_FE6F_DDC3_SEG_WR_EN_WIDTH 1
+#define MCU_FE6F_DDC3_SEG_WR_EN_WR_OK 1
+#define MCU_FE6F_DDC3_SEG_WR_EN_KEEP  0x7Fu
+#define MCU_FE6F_DDC3_SEG_WR_EN_FIXED 0x00u
+#define DDC_CH3_CTRL2_SEG_WR_EN_REG   MCU_FE6F_REG
+#define DDC_CH3_CTRL2_SEG_WR_EN_MASK  0x80u
+#define DDC_CH3_CTRL2_SEG_WR_EN_SHIFT 7
+#define DDC_CH3_CTRL2_SEG_WR_EN_WIDTH 1
+#define DDC_CH3_CTRL2_SEG_WR_EN_WR_OK 1
+#define DDC_CH3_CTRL2_SEG_WR_EN_KEEP  0x7Fu
+#define DDC_CH3_CTRL2_SEG_WR_EN_FIXED 0x00u
+/* MCU.FE6F.DDC3.wr_i (RW bit 6): STOP seen in write mode; write 0 to clear */
+#define MCU_FE6F_DDC3_WR_I_REG   MCU_FE6F_REG
+#define MCU_FE6F_DDC3_WR_I_MASK  0x40u
+#define MCU_FE6F_DDC3_WR_I_SHIFT 6
+#define MCU_FE6F_DDC3_WR_I_WIDTH 1
+#define MCU_FE6F_DDC3_WR_I_WR_OK 1
+#define MCU_FE6F_DDC3_WR_I_KEEP  0xBFu
+#define MCU_FE6F_DDC3_WR_I_FIXED 0x00u
+#define DDC_CH3_CTRL2_WR_I_REG   MCU_FE6F_REG
+#define DDC_CH3_CTRL2_WR_I_MASK  0x40u
+#define DDC_CH3_CTRL2_WR_I_SHIFT 6
+#define DDC_CH3_CTRL2_WR_I_WIDTH 1
+#define DDC_CH3_CTRL2_WR_I_WR_OK 1
+#define DDC_CH3_CTRL2_WR_I_KEEP  0xBFu
+#define DDC_CH3_CTRL2_WR_I_FIXED 0x00u
+/* MCU.FE6F.DDC3.wi_en (RW bit 5): write-stop interrupt enable */
+#define MCU_FE6F_DDC3_WI_EN_REG   MCU_FE6F_REG
+#define MCU_FE6F_DDC3_WI_EN_MASK  0x20u
+#define MCU_FE6F_DDC3_WI_EN_SHIFT 5
+#define MCU_FE6F_DDC3_WI_EN_WIDTH 1
+#define MCU_FE6F_DDC3_WI_EN_WR_OK 1
+#define MCU_FE6F_DDC3_WI_EN_KEEP  0xDFu
+#define MCU_FE6F_DDC3_WI_EN_FIXED 0x00u
+#define DDC_CH3_CTRL2_WI_EN_REG   MCU_FE6F_REG
+#define DDC_CH3_CTRL2_WI_EN_MASK  0x20u
+#define DDC_CH3_CTRL2_WI_EN_SHIFT 5
+#define DDC_CH3_CTRL2_WI_EN_WIDTH 1
+#define DDC_CH3_CTRL2_WI_EN_WR_OK 1
+#define DDC_CH3_CTRL2_WI_EN_KEEP  0xDFu
+#define DDC_CH3_CTRL2_WI_EN_FIXED 0x00u
+/* MCU.FE6F.DDC3.ddcci_en (RW bit 4): DDC/CI (IIC slave) path enable for this channel */
+#define MCU_FE6F_DDC3_DDCCI_EN_REG   MCU_FE6F_REG
+#define MCU_FE6F_DDC3_DDCCI_EN_MASK  0x10u
+#define MCU_FE6F_DDC3_DDCCI_EN_SHIFT 4
+#define MCU_FE6F_DDC3_DDCCI_EN_WIDTH 1
+#define MCU_FE6F_DDC3_DDCCI_EN_WR_OK 1
+#define MCU_FE6F_DDC3_DDCCI_EN_KEEP  0xEFu
+#define MCU_FE6F_DDC3_DDCCI_EN_FIXED 0x00u
+#define MCU_FE6F_DDC3_DDCCI_EN_ON    0x10u
+#define DDC_CH3_CTRL2_DDCCI_EN_REG   MCU_FE6F_REG
+#define DDC_CH3_CTRL2_DDCCI_EN_MASK  0x10u
+#define DDC_CH3_CTRL2_DDCCI_EN_SHIFT 4
+#define DDC_CH3_CTRL2_DDCCI_EN_WIDTH 1
+#define DDC_CH3_CTRL2_DDCCI_EN_WR_OK 1
+#define DDC_CH3_CTRL2_DDCCI_EN_KEEP  0xEFu
+#define DDC_CH3_CTRL2_DDCCI_EN_FIXED 0x00u
+#define DDC_CH3_CTRL2_DDCCI_EN_ON    0x10u
+/*
+ * MCU.FE6F.DDC3.isp_en (RW bit 3): ISP slave (0x4A) enable on this channel; if all channels are
+ * disabled the VGA channel is enabled
+ */
+#define MCU_FE6F_DDC3_ISP_EN_REG   MCU_FE6F_REG
+#define MCU_FE6F_DDC3_ISP_EN_MASK  0x08u
+#define MCU_FE6F_DDC3_ISP_EN_SHIFT 3
+#define MCU_FE6F_DDC3_ISP_EN_WIDTH 1
+#define MCU_FE6F_DDC3_ISP_EN_WR_OK 1
+#define MCU_FE6F_DDC3_ISP_EN_KEEP  0xF7u
+#define MCU_FE6F_DDC3_ISP_EN_FIXED 0x00u
+#define MCU_FE6F_DDC3_ISP_EN_ON    0x08u
+#define DDC_CH3_CTRL2_ISP_EN_REG   MCU_FE6F_REG
+#define DDC_CH3_CTRL2_ISP_EN_MASK  0x08u
+#define DDC_CH3_CTRL2_ISP_EN_SHIFT 3
+#define DDC_CH3_CTRL2_ISP_EN_WIDTH 1
+#define DDC_CH3_CTRL2_ISP_EN_WR_OK 1
+#define DDC_CH3_CTRL2_ISP_EN_KEEP  0xF7u
+#define DDC_CH3_CTRL2_ISP_EN_FIXED 0x00u
+#define DDC_CH3_CTRL2_ISP_EN_ON    0x08u
+/* MCU.FE6F.DDC3.seg_en (RW bit 2): E-DDC segment pointer (0x30) enable */
+#define MCU_FE6F_DDC3_SEG_EN_REG   MCU_FE6F_REG
+#define MCU_FE6F_DDC3_SEG_EN_MASK  0x04u
+#define MCU_FE6F_DDC3_SEG_EN_SHIFT 2
+#define MCU_FE6F_DDC3_SEG_EN_WIDTH 1
+#define MCU_FE6F_DDC3_SEG_EN_WR_OK 1
+#define MCU_FE6F_DDC3_SEG_EN_KEEP  0xFBu
+#define MCU_FE6F_DDC3_SEG_EN_FIXED 0x00u
+#define DDC_CH3_CTRL2_SEG_EN_REG   MCU_FE6F_REG
+#define DDC_CH3_CTRL2_SEG_EN_MASK  0x04u
+#define DDC_CH3_CTRL2_SEG_EN_SHIFT 2
+#define DDC_CH3_CTRL2_SEG_EN_WIDTH 1
+#define DDC_CH3_CTRL2_SEG_EN_WR_OK 1
+#define DDC_CH3_CTRL2_SEG_EN_KEEP  0xFBu
+#define DDC_CH3_CTRL2_SEG_EN_FIXED 0x00u
+/* MCU.FE6F.DDC3.seg_wr (RW bit 1): segment write status; cleared by a write */
+#define MCU_FE6F_DDC3_SEG_WR_REG   MCU_FE6F_REG
+#define MCU_FE6F_DDC3_SEG_WR_MASK  0x02u
+#define MCU_FE6F_DDC3_SEG_WR_SHIFT 1
+#define MCU_FE6F_DDC3_SEG_WR_WIDTH 1
+#define MCU_FE6F_DDC3_SEG_WR_WR_OK 1
+#define MCU_FE6F_DDC3_SEG_WR_KEEP  0xFDu
+#define MCU_FE6F_DDC3_SEG_WR_FIXED 0x00u
+#define DDC_CH3_CTRL2_SEG_WR_REG   MCU_FE6F_REG
+#define DDC_CH3_CTRL2_SEG_WR_MASK  0x02u
+#define DDC_CH3_CTRL2_SEG_WR_SHIFT 1
+#define DDC_CH3_CTRL2_SEG_WR_WIDTH 1
+#define DDC_CH3_CTRL2_SEG_WR_WR_OK 1
+#define DDC_CH3_CTRL2_SEG_WR_KEEP  0xFDu
+#define DDC_CH3_CTRL2_SEG_WR_FIXED 0x00u
+/*
+ * MCU.FE6F.DDC3.force_scl_l (RW bit 0): hold the external SCL low (after the next SCL low) while 1
+ */
+#define MCU_FE6F_DDC3_FORCE_SCL_L_REG   MCU_FE6F_REG
+#define MCU_FE6F_DDC3_FORCE_SCL_L_MASK  0x01u
+#define MCU_FE6F_DDC3_FORCE_SCL_L_SHIFT 0
+#define MCU_FE6F_DDC3_FORCE_SCL_L_WIDTH 1
+#define MCU_FE6F_DDC3_FORCE_SCL_L_WR_OK 1
+#define MCU_FE6F_DDC3_FORCE_SCL_L_KEEP  0xFEu
+#define MCU_FE6F_DDC3_FORCE_SCL_L_FIXED 0x00u
+#define DDC_CH3_CTRL2_FORCE_SCL_L_REG   MCU_FE6F_REG
+#define DDC_CH3_CTRL2_FORCE_SCL_L_MASK  0x01u
+#define DDC_CH3_CTRL2_FORCE_SCL_L_SHIFT 0
+#define DDC_CH3_CTRL2_FORCE_SCL_L_WIDTH 1
+#define DDC_CH3_CTRL2_FORCE_SCL_L_WR_OK 1
+#define DDC_CH3_CTRL2_FORCE_SCL_L_KEEP  0xFEu
+#define DDC_CH3_CTRL2_FORCE_SCL_L_FIXED 0x00u
+
+/* ---- MCU_FE72 (MCU.FE72) DDC_CH3_EDID_IRQ: MCU 0xFE72 */
+#define MCU_FE72_REG                 0xFE72u
+#define MCU_FE72_NOKEEP_MASK         0x05u
+#define MCU_FE72_NOWR_MASK           0x00u
+#define MCU_FE72_W1C_MASK            0x05u
+#define MCU_FE72_FIXED               0x00u
+#define MCU_FE72_ACKRB_OK            1
+#define DDC_CH3_EDID_IRQ_REG         0xFE72u
+#define DDC_CH3_EDID_IRQ_NOKEEP_MASK 0x05u
+#define DDC_CH3_EDID_IRQ_NOWR_MASK   0x00u
+#define DDC_CH3_EDID_IRQ_W1C_MASK    0x05u
+#define DDC_CH3_EDID_IRQ_FIXED       0x00u
+#define DDC_CH3_EDID_IRQ_ACKRB_OK    1
+/* MCU.FE72.DDC3.force_nack (RW bit 5): force NACK of the EDID slave address */
+#define MCU_FE72_DDC3_FORCE_NACK_REG      MCU_FE72_REG
+#define MCU_FE72_DDC3_FORCE_NACK_MASK     0x20u
+#define MCU_FE72_DDC3_FORCE_NACK_SHIFT    5
+#define MCU_FE72_DDC3_FORCE_NACK_WIDTH    1
+#define MCU_FE72_DDC3_FORCE_NACK_WR_OK    1
+#define MCU_FE72_DDC3_FORCE_NACK_KEEP     0xDAu
+#define MCU_FE72_DDC3_FORCE_NACK_FIXED    0x00u
+#define MCU_FE72_DDC3_FORCE_NACK_ON       0x20u
+#define DDC_CH3_EDID_IRQ_FORCE_NACK_REG   MCU_FE72_REG
+#define DDC_CH3_EDID_IRQ_FORCE_NACK_MASK  0x20u
+#define DDC_CH3_EDID_IRQ_FORCE_NACK_SHIFT 5
+#define DDC_CH3_EDID_IRQ_FORCE_NACK_WIDTH 1
+#define DDC_CH3_EDID_IRQ_FORCE_NACK_WR_OK 1
+#define DDC_CH3_EDID_IRQ_FORCE_NACK_KEEP  0xDAu
+#define DDC_CH3_EDID_IRQ_FORCE_NACK_FIXED 0x00u
+#define DDC_CH3_EDID_IRQ_FORCE_NACK_ON    0x20u
+/* MCU.FE72.DDC3.force_ack (RW bit 4): force ACK (SDA 0) */
+#define MCU_FE72_DDC3_FORCE_ACK_REG      MCU_FE72_REG
+#define MCU_FE72_DDC3_FORCE_ACK_MASK     0x10u
+#define MCU_FE72_DDC3_FORCE_ACK_SHIFT    4
+#define MCU_FE72_DDC3_FORCE_ACK_WIDTH    1
+#define MCU_FE72_DDC3_FORCE_ACK_WR_OK    1
+#define MCU_FE72_DDC3_FORCE_ACK_KEEP     0xEAu
+#define MCU_FE72_DDC3_FORCE_ACK_FIXED    0x00u
+#define DDC_CH3_EDID_IRQ_FORCE_ACK_REG   MCU_FE72_REG
+#define DDC_CH3_EDID_IRQ_FORCE_ACK_MASK  0x10u
+#define DDC_CH3_EDID_IRQ_FORCE_ACK_SHIFT 4
+#define DDC_CH3_EDID_IRQ_FORCE_ACK_WIDTH 1
+#define DDC_CH3_EDID_IRQ_FORCE_ACK_WR_OK 1
+#define DDC_CH3_EDID_IRQ_FORCE_ACK_KEEP  0xEAu
+#define DDC_CH3_EDID_IRQ_FORCE_ACK_FIXED 0x00u
+/* MCU.FE72.DDC3.scl_irq_en (RW bit 3): SCL-toggle interrupt enable */
+#define MCU_FE72_DDC3_SCL_IRQ_EN_REG      MCU_FE72_REG
+#define MCU_FE72_DDC3_SCL_IRQ_EN_MASK     0x08u
+#define MCU_FE72_DDC3_SCL_IRQ_EN_SHIFT    3
+#define MCU_FE72_DDC3_SCL_IRQ_EN_WIDTH    1
+#define MCU_FE72_DDC3_SCL_IRQ_EN_WR_OK    1
+#define MCU_FE72_DDC3_SCL_IRQ_EN_KEEP     0xF2u
+#define MCU_FE72_DDC3_SCL_IRQ_EN_FIXED    0x00u
+#define DDC_CH3_EDID_IRQ_SCL_IRQ_EN_REG   MCU_FE72_REG
+#define DDC_CH3_EDID_IRQ_SCL_IRQ_EN_MASK  0x08u
+#define DDC_CH3_EDID_IRQ_SCL_IRQ_EN_SHIFT 3
+#define DDC_CH3_EDID_IRQ_SCL_IRQ_EN_WIDTH 1
+#define DDC_CH3_EDID_IRQ_SCL_IRQ_EN_WR_OK 1
+#define DDC_CH3_EDID_IRQ_SCL_IRQ_EN_KEEP  0xF2u
+#define DDC_CH3_EDID_IRQ_SCL_IRQ_EN_FIXED 0x00u
+/* MCU.FE72.DDC3.scl_irq_st (W1C bit 2): SCL-toggle status; write 1 to clear */
+#define MCU_FE72_DDC3_SCL_IRQ_ST_REG       MCU_FE72_REG
+#define MCU_FE72_DDC3_SCL_IRQ_ST_MASK      0x04u
+#define MCU_FE72_DDC3_SCL_IRQ_ST_SHIFT     2
+#define MCU_FE72_DDC3_SCL_IRQ_ST_WIDTH     1
+#define MCU_FE72_DDC3_SCL_IRQ_ST_W1C_OK    1
+#define MCU_FE72_DDC3_SCL_IRQ_ST_KEEP      0xFAu
+#define MCU_FE72_DDC3_SCL_IRQ_ST_FIXED     0x00u
+#define MCU_FE72_DDC3_SCL_IRQ_ST_CLEAR     0x04u
+#define DDC_CH3_EDID_IRQ_SCL_IRQ_ST_REG    MCU_FE72_REG
+#define DDC_CH3_EDID_IRQ_SCL_IRQ_ST_MASK   0x04u
+#define DDC_CH3_EDID_IRQ_SCL_IRQ_ST_SHIFT  2
+#define DDC_CH3_EDID_IRQ_SCL_IRQ_ST_WIDTH  1
+#define DDC_CH3_EDID_IRQ_SCL_IRQ_ST_W1C_OK 1
+#define DDC_CH3_EDID_IRQ_SCL_IRQ_ST_KEEP   0xFAu
+#define DDC_CH3_EDID_IRQ_SCL_IRQ_ST_FIXED  0x00u
+#define DDC_CH3_EDID_IRQ_SCL_IRQ_ST_CLEAR  0x04u
+/* MCU.FE72.DDC3.rd_irq_en (RW bit 1): EDID-read interrupt enable */
+#define MCU_FE72_DDC3_RD_IRQ_EN_REG      MCU_FE72_REG
+#define MCU_FE72_DDC3_RD_IRQ_EN_MASK     0x02u
+#define MCU_FE72_DDC3_RD_IRQ_EN_SHIFT    1
+#define MCU_FE72_DDC3_RD_IRQ_EN_WIDTH    1
+#define MCU_FE72_DDC3_RD_IRQ_EN_WR_OK    1
+#define MCU_FE72_DDC3_RD_IRQ_EN_KEEP     0xF8u
+#define MCU_FE72_DDC3_RD_IRQ_EN_FIXED    0x00u
+#define DDC_CH3_EDID_IRQ_RD_IRQ_EN_REG   MCU_FE72_REG
+#define DDC_CH3_EDID_IRQ_RD_IRQ_EN_MASK  0x02u
+#define DDC_CH3_EDID_IRQ_RD_IRQ_EN_SHIFT 1
+#define DDC_CH3_EDID_IRQ_RD_IRQ_EN_WIDTH 1
+#define DDC_CH3_EDID_IRQ_RD_IRQ_EN_WR_OK 1
+#define DDC_CH3_EDID_IRQ_RD_IRQ_EN_KEEP  0xF8u
+#define DDC_CH3_EDID_IRQ_RD_IRQ_EN_FIXED 0x00u
+/* MCU.FE72.DDC3.rd_st (W1C bit 0): EDID-read status; write 1 to clear */
+#define MCU_FE72_DDC3_RD_ST_REG       MCU_FE72_REG
+#define MCU_FE72_DDC3_RD_ST_MASK      0x01u
+#define MCU_FE72_DDC3_RD_ST_SHIFT     0
+#define MCU_FE72_DDC3_RD_ST_WIDTH     1
+#define MCU_FE72_DDC3_RD_ST_W1C_OK    1
+#define MCU_FE72_DDC3_RD_ST_KEEP      0xFAu
+#define MCU_FE72_DDC3_RD_ST_FIXED     0x00u
+#define MCU_FE72_DDC3_RD_ST_CLEAR     0x01u
+#define DDC_CH3_EDID_IRQ_RD_ST_REG    MCU_FE72_REG
+#define DDC_CH3_EDID_IRQ_RD_ST_MASK   0x01u
+#define DDC_CH3_EDID_IRQ_RD_ST_SHIFT  0
+#define DDC_CH3_EDID_IRQ_RD_ST_WIDTH  1
+#define DDC_CH3_EDID_IRQ_RD_ST_W1C_OK 1
+#define DDC_CH3_EDID_IRQ_RD_ST_KEEP   0xFAu
+#define DDC_CH3_EDID_IRQ_RD_ST_FIXED  0x00u
+#define DDC_CH3_EDID_IRQ_RD_ST_CLEAR  0x01u
+
+/* ---- MCU_FE86 (MCU.FE86) DDC_DBG2_CHANNEL: MCU 0xFE86 */
+#define MCU_FE86_REG                 0xFE86u
+#define MCU_FE86_NOKEEP_MASK         0xF8u
+#define MCU_FE86_NOWR_MASK           0xF8u
+#define MCU_FE86_W1C_MASK            0x00u
+#define MCU_FE86_FIXED               0x00u
+#define DDC_DBG2_CHANNEL_REG         0xFE86u
+#define DDC_DBG2_CHANNEL_NOKEEP_MASK 0xF8u
+#define DDC_DBG2_CHANNEL_NOWR_MASK   0xF8u
+#define DDC_DBG2_CHANNEL_W1C_MASK    0x00u
+#define DDC_DBG2_CHANNEL_FIXED       0x00u
+/*
+ * MCU.FE86.IIC_1_CH_SEL (RW bits 2:0): channel of the second IIC slave; 5..7 reserved; code 7 = no
+ * DDC
+ */
+#define MCU_FE86_IIC_1_CH_SEL_REG           MCU_FE86_REG
+#define MCU_FE86_IIC_1_CH_SEL_MASK          0x07u
+#define MCU_FE86_IIC_1_CH_SEL_SHIFT         0
+#define MCU_FE86_IIC_1_CH_SEL_WIDTH         3
+#define MCU_FE86_IIC_1_CH_SEL_WR_OK         1
+#define MCU_FE86_IIC_1_CH_SEL_KEEP          0x00u
+#define MCU_FE86_IIC_1_CH_SEL_FIXED         0x00u
+#define MCU_FE86_IIC_1_CH_SEL_DDC1          0x02u
+#define MCU_FE86_IIC_1_CH_SEL_NONE          0x07u
+#define DDC_DBG2_CHANNEL_IIC_1_CH_SEL_REG   MCU_FE86_REG
+#define DDC_DBG2_CHANNEL_IIC_1_CH_SEL_MASK  0x07u
+#define DDC_DBG2_CHANNEL_IIC_1_CH_SEL_SHIFT 0
+#define DDC_DBG2_CHANNEL_IIC_1_CH_SEL_WIDTH 3
+#define DDC_DBG2_CHANNEL_IIC_1_CH_SEL_WR_OK 1
+#define DDC_DBG2_CHANNEL_IIC_1_CH_SEL_KEEP  0x00u
+#define DDC_DBG2_CHANNEL_IIC_1_CH_SEL_FIXED 0x00u
+#define DDC_DBG2_CHANNEL_IIC_1_CH_SEL_DDC1  0x02u
+#define DDC_DBG2_CHANNEL_IIC_1_CH_SEL_NONE  0x07u
+/* MCU.FE86.rsv7_3 (RSV bits 7:3): Reserved */
+#define MCU_FE86_RSV7_3_REG           MCU_FE86_REG
+#define MCU_FE86_RSV7_3_MASK          0xF8u
+#define MCU_FE86_RSV7_3_SHIFT         3
+#define MCU_FE86_RSV7_3_WIDTH         5
+#define DDC_DBG2_CHANNEL_RSV7_3_REG   MCU_FE86_REG
+#define DDC_DBG2_CHANNEL_RSV7_3_MASK  0xF8u
+#define DDC_DBG2_CHANNEL_RSV7_3_SHIFT 3
+#define DDC_DBG2_CHANNEL_RSV7_3_WIDTH 5
+
+/* ---- MCU_FE87 (MCU.FE87) DDC_DBG2_ADDR: MCU 0xFE87 */
+#define MCU_FE87_REG              0xFE87u
+#define MCU_FE87_NOKEEP_MASK      0x01u
+#define MCU_FE87_NOWR_MASK        0x01u
+#define MCU_FE87_W1C_MASK         0x00u
+#define MCU_FE87_FIXED            0x00u
+#define DDC_DBG2_ADDR_REG         0xFE87u
+#define DDC_DBG2_ADDR_NOKEEP_MASK 0x01u
+#define DDC_DBG2_ADDR_NOWR_MASK   0x01u
+#define DDC_DBG2_ADDR_W1C_MASK    0x00u
+#define DDC_DBG2_ADDR_FIXED       0x00u
+/* MCU.FE87.IIC_1_SET_SLAVE (RW bits 7:1): second IIC slave address */
+#define MCU_FE87_IIC_1_SET_SLAVE_REG         MCU_FE87_REG
+#define MCU_FE87_IIC_1_SET_SLAVE_MASK        0xFEu
+#define MCU_FE87_IIC_1_SET_SLAVE_SHIFT       1
+#define MCU_FE87_IIC_1_SET_SLAVE_WIDTH       7
+#define MCU_FE87_IIC_1_SET_SLAVE_WR_OK       1
+#define MCU_FE87_IIC_1_SET_SLAVE_KEEP        0x00u
+#define MCU_FE87_IIC_1_SET_SLAVE_FIXED       0x00u
+#define MCU_FE87_IIC_1_SET_SLAVE_DDCCI       0x6Eu
+#define MCU_FE87_IIC_1_SET_SLAVE_PARKED      0x3Cu
+#define DDC_DBG2_ADDR_IIC_1_SET_SLAVE_REG    MCU_FE87_REG
+#define DDC_DBG2_ADDR_IIC_1_SET_SLAVE_MASK   0xFEu
+#define DDC_DBG2_ADDR_IIC_1_SET_SLAVE_SHIFT  1
+#define DDC_DBG2_ADDR_IIC_1_SET_SLAVE_WIDTH  7
+#define DDC_DBG2_ADDR_IIC_1_SET_SLAVE_WR_OK  1
+#define DDC_DBG2_ADDR_IIC_1_SET_SLAVE_KEEP   0x00u
+#define DDC_DBG2_ADDR_IIC_1_SET_SLAVE_FIXED  0x00u
+#define DDC_DBG2_ADDR_IIC_1_SET_SLAVE_DDCCI  0x6Eu
+#define DDC_DBG2_ADDR_IIC_1_SET_SLAVE_PARKED 0x3Cu
+/* MCU.FE87.rsv0_0 (RSV bits 0:0): Reserved */
+#define MCU_FE87_RSV0_0_REG        MCU_FE87_REG
+#define MCU_FE87_RSV0_0_MASK       0x01u
+#define MCU_FE87_RSV0_0_SHIFT      0
+#define MCU_FE87_RSV0_0_WIDTH      1
+#define DDC_DBG2_ADDR_RSV0_0_REG   MCU_FE87_REG
+#define DDC_DBG2_ADDR_RSV0_0_MASK  0x01u
+#define DDC_DBG2_ADDR_RSV0_0_SHIFT 0
+#define DDC_DBG2_ADDR_RSV0_0_WIDTH 1
+
+/* ---- MCU_FE8C (MCU.FE8C) DDC_DBG2_IRQ_EN: MCU 0xFE8C */
+#define MCU_FE8C_REG                0xFE8Cu
+#define MCU_FE8C_NOKEEP_MASK        0xE0u
+#define MCU_FE8C_NOWR_MASK          0xE0u
+#define MCU_FE8C_W1C_MASK           0x00u
+#define MCU_FE8C_FIXED              0x00u
+#define DDC_DBG2_IRQ_EN_REG         0xFE8Cu
+#define DDC_DBG2_IRQ_EN_NOKEEP_MASK 0xE0u
+#define DDC_DBG2_IRQ_EN_NOWR_MASK   0xE0u
+#define DDC_DBG2_IRQ_EN_W1C_MASK    0x00u
+#define DDC_DBG2_IRQ_EN_FIXED       0x00u
+/*
+ * MCU.FE8C.IIC_1_IRQ_CONTROL (RW bits 4:0): interrupt enables of the second IIC slave (same layout
+ * as FF28)
+ */
+#define MCU_FE8C_IIC_1_IRQ_CONTROL_REG          MCU_FE8C_REG
+#define MCU_FE8C_IIC_1_IRQ_CONTROL_MASK         0x1Fu
+#define MCU_FE8C_IIC_1_IRQ_CONTROL_SHIFT        0
+#define MCU_FE8C_IIC_1_IRQ_CONTROL_WIDTH        5
+#define MCU_FE8C_IIC_1_IRQ_CONTROL_WR_OK        1
+#define MCU_FE8C_IIC_1_IRQ_CONTROL_KEEP         0x00u
+#define MCU_FE8C_IIC_1_IRQ_CONTROL_FIXED        0x00u
+#define DDC_DBG2_IRQ_EN_IIC_1_IRQ_CONTROL_REG   MCU_FE8C_REG
+#define DDC_DBG2_IRQ_EN_IIC_1_IRQ_CONTROL_MASK  0x1Fu
+#define DDC_DBG2_IRQ_EN_IIC_1_IRQ_CONTROL_SHIFT 0
+#define DDC_DBG2_IRQ_EN_IIC_1_IRQ_CONTROL_WIDTH 5
+#define DDC_DBG2_IRQ_EN_IIC_1_IRQ_CONTROL_WR_OK 1
+#define DDC_DBG2_IRQ_EN_IIC_1_IRQ_CONTROL_KEEP  0x00u
+#define DDC_DBG2_IRQ_EN_IIC_1_IRQ_CONTROL_FIXED 0x00u
+/* MCU.FE8C.rsv7_5 (RSV bits 7:5): reserved */
+#define MCU_FE8C_RSV7_5_REG          MCU_FE8C_REG
+#define MCU_FE8C_RSV7_5_MASK         0xE0u
+#define MCU_FE8C_RSV7_5_SHIFT        5
+#define MCU_FE8C_RSV7_5_WIDTH        3
+#define DDC_DBG2_IRQ_EN_RSV7_5_REG   MCU_FE8C_REG
+#define DDC_DBG2_IRQ_EN_RSV7_5_MASK  0xE0u
+#define DDC_DBG2_IRQ_EN_RSV7_5_SHIFT 5
+#define DDC_DBG2_IRQ_EN_RSV7_5_WIDTH 3
+
+/* ---- MCU_FEB1 (MCU.FEB1): MCU 0xFEB1 */
+#define MCU_FEB1_REG         0xFEB1u
+#define MCU_FEB1_NOKEEP_MASK 0x00u
+#define MCU_FEB1_NOWR_MASK   0x00u
+#define MCU_FEB1_W1C_MASK    0x00u
+#define MCU_FEB1_FIXED       0x00u
+/*
+ * MCU.FEB1.ddcram_start (RW bits 3:0): start address option of DDC RAM 0..3, one bit each; 0 = the
+ * address given with the channel, 1 = 0x100 above it
+ */
+#define MCU_FEB1_DDCRAM_START_REG   MCU_FEB1_REG
+#define MCU_FEB1_DDCRAM_START_MASK  0x0Fu
+#define MCU_FEB1_DDCRAM_START_SHIFT 0
+#define MCU_FEB1_DDCRAM_START_WIDTH 4
+#define MCU_FEB1_DDCRAM_START_WR_OK 1
+#define MCU_FEB1_DDCRAM_START_KEEP  0xF0u
+#define MCU_FEB1_DDCRAM_START_FIXED 0x00u
+
+/* ---- MCU_FF08 (MCU.FF08) MCU_SARADC_CTRL: MCU 0xFF08 */
+#define MCU_FF08_REG                0xFF08u
+#define MCU_FF08_NOKEEP_MASK        0x00u
+#define MCU_FF08_NOWR_MASK          0x00u
+#define MCU_FF08_W1C_MASK           0x00u
+#define MCU_FF08_FIXED              0x00u
+#define MCU_SARADC_CTRL_REG         0xFF08u
+#define MCU_SARADC_CTRL_NOKEEP_MASK 0x00u
+#define MCU_SARADC_CTRL_NOWR_MASK   0x00u
+#define MCU_SARADC_CTRL_W1C_MASK    0x00u
+#define MCU_SARADC_CTRL_FIXED       0x00u
+/*
+ * MCU.FF08.strt (RW bit 7): 1 starts an A/D conversion of all four lines; with auto mode the block
+ * converts again on its own
+ */
+#define MCU_FF08_STRT_REG          MCU_FF08_REG
+#define MCU_FF08_STRT_MASK         0x80u
+#define MCU_FF08_STRT_SHIFT        7
+#define MCU_FF08_STRT_WIDTH        1
+#define MCU_FF08_STRT_WR_OK        1
+#define MCU_FF08_STRT_KEEP         0x7Fu
+#define MCU_FF08_STRT_FIXED        0x00u
+#define MCU_FF08_STRT_OFF          0x00u
+#define MCU_FF08_STRT_ON           0x80u
+#define MCU_SARADC_CTRL_STRT_REG   MCU_FF08_REG
+#define MCU_SARADC_CTRL_STRT_MASK  0x80u
+#define MCU_SARADC_CTRL_STRT_SHIFT 7
+#define MCU_SARADC_CTRL_STRT_WIDTH 1
+#define MCU_SARADC_CTRL_STRT_WR_OK 1
+#define MCU_SARADC_CTRL_STRT_KEEP  0x7Fu
+#define MCU_SARADC_CTRL_STRT_FIXED 0x00u
+#define MCU_SARADC_CTRL_STRT_OFF   0x00u
+#define MCU_SARADC_CTRL_STRT_ON    0x80u
+/* MCU.FF08.test (RW bit 6): 1 = ADC test mode; keep 0 */
+#define MCU_FF08_TEST_REG          MCU_FF08_REG
+#define MCU_FF08_TEST_MASK         0x40u
+#define MCU_FF08_TEST_SHIFT        6
+#define MCU_FF08_TEST_WIDTH        1
+#define MCU_FF08_TEST_WR_OK        1
+#define MCU_FF08_TEST_KEEP         0xBFu
+#define MCU_FF08_TEST_FIXED        0x00u
+#define MCU_FF08_TEST_OFF          0x00u
+#define MCU_FF08_TEST_ON           0x40u
+#define MCU_SARADC_CTRL_TEST_REG   MCU_FF08_REG
+#define MCU_SARADC_CTRL_TEST_MASK  0x40u
+#define MCU_SARADC_CTRL_TEST_SHIFT 6
+#define MCU_SARADC_CTRL_TEST_WIDTH 1
+#define MCU_SARADC_CTRL_TEST_WR_OK 1
+#define MCU_SARADC_CTRL_TEST_KEEP  0xBFu
+#define MCU_SARADC_CTRL_TEST_FIXED 0x00u
+#define MCU_SARADC_CTRL_TEST_OFF   0x00u
+#define MCU_SARADC_CTRL_TEST_ON    0x40u
+/*
+ * MCU.FF08.auto_mode (RW bit 5): 1 = auto mode: the lines are converted again and again after a
+ * start; 0 = one conversion per start
+ */
+#define MCU_FF08_AUTO_MODE_REG          MCU_FF08_REG
+#define MCU_FF08_AUTO_MODE_MASK         0x20u
+#define MCU_FF08_AUTO_MODE_SHIFT        5
+#define MCU_FF08_AUTO_MODE_WIDTH        1
+#define MCU_FF08_AUTO_MODE_WR_OK        1
+#define MCU_FF08_AUTO_MODE_KEEP         0xDFu
+#define MCU_FF08_AUTO_MODE_FIXED        0x00u
+#define MCU_FF08_AUTO_MODE_OFF          0x00u
+#define MCU_FF08_AUTO_MODE_ON           0x20u
+#define MCU_SARADC_CTRL_AUTO_MODE_REG   MCU_FF08_REG
+#define MCU_SARADC_CTRL_AUTO_MODE_MASK  0x20u
+#define MCU_SARADC_CTRL_AUTO_MODE_SHIFT 5
+#define MCU_SARADC_CTRL_AUTO_MODE_WIDTH 1
+#define MCU_SARADC_CTRL_AUTO_MODE_WR_OK 1
+#define MCU_SARADC_CTRL_AUTO_MODE_KEEP  0xDFu
+#define MCU_SARADC_CTRL_AUTO_MODE_FIXED 0x00u
+#define MCU_SARADC_CTRL_AUTO_MODE_OFF   0x00u
+#define MCU_SARADC_CTRL_AUTO_MODE_ON    0x20u
+/*
+ * MCU.FF08.dbn (RW bit 4): 1 = the block measures three times before it updates a result (its own
+ * de-bounce); reset value kept
+ */
+#define MCU_FF08_DBN_REG          MCU_FF08_REG
+#define MCU_FF08_DBN_MASK         0x10u
+#define MCU_FF08_DBN_SHIFT        4
+#define MCU_FF08_DBN_WIDTH        1
+#define MCU_FF08_DBN_WR_OK        1
+#define MCU_FF08_DBN_KEEP         0xEFu
+#define MCU_FF08_DBN_FIXED        0x00u
+#define MCU_FF08_DBN_OFF          0x00u
+#define MCU_FF08_DBN_ON           0x10u
+#define MCU_SARADC_CTRL_DBN_REG   MCU_FF08_REG
+#define MCU_SARADC_CTRL_DBN_MASK  0x10u
+#define MCU_SARADC_CTRL_DBN_SHIFT 4
+#define MCU_SARADC_CTRL_DBN_WIDTH 1
+#define MCU_SARADC_CTRL_DBN_WR_OK 1
+#define MCU_SARADC_CTRL_DBN_KEEP  0xEFu
+#define MCU_SARADC_CTRL_DBN_FIXED 0x00u
+#define MCU_SARADC_CTRL_DBN_OFF   0x00u
+#define MCU_SARADC_CTRL_DBN_ON    0x10u
+/*
+ * MCU.FF08.ibias (RW bits 2:1): ADC bias current: 0 = 5 uA, 1 = 10 uA, 2 = 20 uA, 3 = 30 uA; reset
+ * value kept
+ */
+#define MCU_FF08_IBIAS_REG          MCU_FF08_REG
+#define MCU_FF08_IBIAS_MASK         0x06u
+#define MCU_FF08_IBIAS_SHIFT        1
+#define MCU_FF08_IBIAS_WIDTH        2
+#define MCU_FF08_IBIAS_WR_OK        1
+#define MCU_FF08_IBIAS_KEEP         0xF9u
+#define MCU_FF08_IBIAS_FIXED        0x00u
+#define MCU_SARADC_CTRL_IBIAS_REG   MCU_FF08_REG
+#define MCU_SARADC_CTRL_IBIAS_MASK  0x06u
+#define MCU_SARADC_CTRL_IBIAS_SHIFT 1
+#define MCU_SARADC_CTRL_IBIAS_WIDTH 2
+#define MCU_SARADC_CTRL_IBIAS_WR_OK 1
+#define MCU_SARADC_CTRL_IBIAS_KEEP  0xF9u
+#define MCU_SARADC_CTRL_IBIAS_FIXED 0x00u
+/* MCU.FF08.clk_inv (RW bit 0): 1 = inverted ADC input clock; reset value kept */
+#define MCU_FF08_CLK_INV_REG          MCU_FF08_REG
+#define MCU_FF08_CLK_INV_MASK         0x01u
+#define MCU_FF08_CLK_INV_SHIFT        0
+#define MCU_FF08_CLK_INV_WIDTH        1
+#define MCU_FF08_CLK_INV_WR_OK        1
+#define MCU_FF08_CLK_INV_KEEP         0xFEu
+#define MCU_FF08_CLK_INV_FIXED        0x00u
+#define MCU_SARADC_CTRL_CLK_INV_REG   MCU_FF08_REG
+#define MCU_SARADC_CTRL_CLK_INV_MASK  0x01u
+#define MCU_SARADC_CTRL_CLK_INV_SHIFT 0
+#define MCU_SARADC_CTRL_CLK_INV_WIDTH 1
+#define MCU_SARADC_CTRL_CLK_INV_WR_OK 1
+#define MCU_SARADC_CTRL_CLK_INV_KEEP  0xFEu
+#define MCU_SARADC_CTRL_CLK_INV_FIXED 0x00u
+
+/* ---- MCU_FF09 (MCU.FF09) MCU_SARADC_LINE0: MCU 0xFF09 */
+#define MCU_FF09_REG                 0xFF09u
+#define MCU_FF09_NOKEEP_MASK         0xFFu
+#define MCU_FF09_NOWR_MASK           0xFFu
+#define MCU_FF09_W1C_MASK            0x00u
+#define MCU_FF09_FIXED               0x00u
+#define MCU_SARADC_LINE0_REG         0xFF09u
+#define MCU_SARADC_LINE0_NOKEEP_MASK 0xFFu
+#define MCU_SARADC_LINE0_NOWR_MASK   0xFFu
+#define MCU_SARADC_LINE0_W1C_MASK    0x00u
+#define MCU_SARADC_LINE0_FIXED       0x00u
+/* MCU.FF09.data (RO bits 7:0): line 0 result: bits 7:3 = 5-bit value, bits 2:0 read 0 */
+#define MCU_FF09_DATA_REG           MCU_FF09_REG
+#define MCU_FF09_DATA_MASK          0xFFu
+#define MCU_FF09_DATA_SHIFT         0
+#define MCU_FF09_DATA_WIDTH         8
+#define MCU_SARADC_LINE0_DATA_REG   MCU_FF09_REG
+#define MCU_SARADC_LINE0_DATA_MASK  0xFFu
+#define MCU_SARADC_LINE0_DATA_SHIFT 0
+#define MCU_SARADC_LINE0_DATA_WIDTH 8
+
+/* ---- MCU_FF0A (MCU.FF0A) MCU_SARADC_LINE1: MCU 0xFF0A */
+#define MCU_FF0A_REG                 0xFF0Au
+#define MCU_FF0A_NOKEEP_MASK         0xFFu
+#define MCU_FF0A_NOWR_MASK           0xFFu
+#define MCU_FF0A_W1C_MASK            0x00u
+#define MCU_FF0A_FIXED               0x00u
+#define MCU_SARADC_LINE1_REG         0xFF0Au
+#define MCU_SARADC_LINE1_NOKEEP_MASK 0xFFu
+#define MCU_SARADC_LINE1_NOWR_MASK   0xFFu
+#define MCU_SARADC_LINE1_W1C_MASK    0x00u
+#define MCU_SARADC_LINE1_FIXED       0x00u
+/* MCU.FF0A.data (RO bits 7:0): line 1 result: bits 7:3 = 5-bit value, bits 2:0 read 0 */
+#define MCU_FF0A_DATA_REG           MCU_FF0A_REG
+#define MCU_FF0A_DATA_MASK          0xFFu
+#define MCU_FF0A_DATA_SHIFT         0
+#define MCU_FF0A_DATA_WIDTH         8
+#define MCU_SARADC_LINE1_DATA_REG   MCU_FF0A_REG
+#define MCU_SARADC_LINE1_DATA_MASK  0xFFu
+#define MCU_SARADC_LINE1_DATA_SHIFT 0
+#define MCU_SARADC_LINE1_DATA_WIDTH 8
+
+/* ---- MCU_FF0B (MCU.FF0B) MCU_SARADC_LINE2: MCU 0xFF0B */
+#define MCU_FF0B_REG                 0xFF0Bu
+#define MCU_FF0B_NOKEEP_MASK         0xFFu
+#define MCU_FF0B_NOWR_MASK           0xFFu
+#define MCU_FF0B_W1C_MASK            0x00u
+#define MCU_FF0B_FIXED               0x00u
+#define MCU_SARADC_LINE2_REG         0xFF0Bu
+#define MCU_SARADC_LINE2_NOKEEP_MASK 0xFFu
+#define MCU_SARADC_LINE2_NOWR_MASK   0xFFu
+#define MCU_SARADC_LINE2_W1C_MASK    0x00u
+#define MCU_SARADC_LINE2_FIXED       0x00u
+/* MCU.FF0B.data (RO bits 7:0): line 2 result: bits 7:3 = 5-bit value, bits 2:0 read 0 */
+#define MCU_FF0B_DATA_REG           MCU_FF0B_REG
+#define MCU_FF0B_DATA_MASK          0xFFu
+#define MCU_FF0B_DATA_SHIFT         0
+#define MCU_FF0B_DATA_WIDTH         8
+#define MCU_SARADC_LINE2_DATA_REG   MCU_FF0B_REG
+#define MCU_SARADC_LINE2_DATA_MASK  0xFFu
+#define MCU_SARADC_LINE2_DATA_SHIFT 0
+#define MCU_SARADC_LINE2_DATA_WIDTH 8
+
+/* ---- MCU_FF0C (MCU.FF0C) MCU_SARADC_LINE3: MCU 0xFF0C */
+#define MCU_FF0C_REG                 0xFF0Cu
+#define MCU_FF0C_NOKEEP_MASK         0xFFu
+#define MCU_FF0C_NOWR_MASK           0xFFu
+#define MCU_FF0C_W1C_MASK            0x00u
+#define MCU_FF0C_FIXED               0x00u
+#define MCU_SARADC_LINE3_REG         0xFF0Cu
+#define MCU_SARADC_LINE3_NOKEEP_MASK 0xFFu
+#define MCU_SARADC_LINE3_NOWR_MASK   0xFFu
+#define MCU_SARADC_LINE3_W1C_MASK    0x00u
+#define MCU_SARADC_LINE3_FIXED       0x00u
+/* MCU.FF0C.data (RO bits 7:0): line 3 result: bits 7:3 = 5-bit value, bits 2:0 read 0 */
+#define MCU_FF0C_DATA_REG           MCU_FF0C_REG
+#define MCU_FF0C_DATA_MASK          0xFFu
+#define MCU_FF0C_DATA_SHIFT         0
+#define MCU_FF0C_DATA_WIDTH         8
+#define MCU_SARADC_LINE3_DATA_REG   MCU_FF0C_REG
+#define MCU_SARADC_LINE3_DATA_MASK  0xFFu
+#define MCU_SARADC_LINE3_DATA_SHIFT 0
+#define MCU_SARADC_LINE3_DATA_WIDTH 8
+
+/* ---- MCU_FF1B (MCU.FF1B) DDC_VGA_EDID_EN: MCU 0xFF1B */
+#define MCU_FF1B_REG                0xFF1Bu
+#define MCU_FF1B_NOKEEP_MASK        0x00u
+#define MCU_FF1B_NOWR_MASK          0x00u
+#define MCU_FF1B_W1C_MASK           0x00u
+#define MCU_FF1B_FIXED              0x00u
+#define DDC_VGA_EDID_EN_REG         0xFF1Bu
+#define DDC_VGA_EDID_EN_NOKEEP_MASK 0x00u
+#define DDC_VGA_EDID_EN_NOWR_MASK   0x00u
+#define DDC_VGA_EDID_EN_W1C_MASK    0x00u
+#define DDC_VGA_EDID_EN_FIXED       0x00u
+/*
+ * MCU.FF1B.VGA.addr (RW bits 7:5): VGA DDC channel: EDID slave address bits 3:1 (address = 0xA0 |
+ * value << 1); its DDC RAM is at E000
+ */
+#define MCU_FF1B_VGA_ADDR_REG      MCU_FF1B_REG
+#define MCU_FF1B_VGA_ADDR_MASK     0xE0u
+#define MCU_FF1B_VGA_ADDR_SHIFT    5
+#define MCU_FF1B_VGA_ADDR_WIDTH    3
+#define MCU_FF1B_VGA_ADDR_WR_OK    1
+#define MCU_FF1B_VGA_ADDR_KEEP     0x1Fu
+#define MCU_FF1B_VGA_ADDR_FIXED    0x00u
+#define DDC_VGA_EDID_EN_ADDR_REG   MCU_FF1B_REG
+#define DDC_VGA_EDID_EN_ADDR_MASK  0xE0u
+#define DDC_VGA_EDID_EN_ADDR_SHIFT 5
+#define DDC_VGA_EDID_EN_ADDR_WIDTH 3
+#define DDC_VGA_EDID_EN_ADDR_WR_OK 1
+#define DDC_VGA_EDID_EN_ADDR_KEEP  0x1Fu
+#define DDC_VGA_EDID_EN_ADDR_FIXED 0x00u
+/* MCU.FF1B.VGA.dbn_en (RW bit 1): EDID slave input debounce enable */
+#define MCU_FF1B_VGA_DBN_EN_REG      MCU_FF1B_REG
+#define MCU_FF1B_VGA_DBN_EN_MASK     0x02u
+#define MCU_FF1B_VGA_DBN_EN_SHIFT    1
+#define MCU_FF1B_VGA_DBN_EN_WIDTH    1
+#define MCU_FF1B_VGA_DBN_EN_WR_OK    1
+#define MCU_FF1B_VGA_DBN_EN_KEEP     0xFDu
+#define MCU_FF1B_VGA_DBN_EN_FIXED    0x00u
+#define MCU_FF1B_VGA_DBN_EN_ON       0x02u
+#define DDC_VGA_EDID_EN_DBN_EN_REG   MCU_FF1B_REG
+#define DDC_VGA_EDID_EN_DBN_EN_MASK  0x02u
+#define DDC_VGA_EDID_EN_DBN_EN_SHIFT 1
+#define DDC_VGA_EDID_EN_DBN_EN_WIDTH 1
+#define DDC_VGA_EDID_EN_DBN_EN_WR_OK 1
+#define DDC_VGA_EDID_EN_DBN_EN_KEEP  0xFDu
+#define DDC_VGA_EDID_EN_DBN_EN_FIXED 0x00u
+#define DDC_VGA_EDID_EN_DBN_EN_ON    0x02u
+/*
+ * MCU.FF1B.VGA.ddc_en (RW bit 0): EDID slave: 0 = DDC RAM for the MCU only, 1 = served to the
+ * external DDC bus
+ */
+#define MCU_FF1B_VGA_DDC_EN_REG       MCU_FF1B_REG
+#define MCU_FF1B_VGA_DDC_EN_MASK      0x01u
+#define MCU_FF1B_VGA_DDC_EN_SHIFT     0
+#define MCU_FF1B_VGA_DDC_EN_WIDTH     1
+#define MCU_FF1B_VGA_DDC_EN_WR_OK     1
+#define MCU_FF1B_VGA_DDC_EN_KEEP      0xFEu
+#define MCU_FF1B_VGA_DDC_EN_FIXED     0x00u
+#define MCU_FF1B_VGA_DDC_EN_SERVED    0x01u
+#define DDC_VGA_EDID_EN_DDC_EN_REG    MCU_FF1B_REG
+#define DDC_VGA_EDID_EN_DDC_EN_MASK   0x01u
+#define DDC_VGA_EDID_EN_DDC_EN_SHIFT  0
+#define DDC_VGA_EDID_EN_DDC_EN_WIDTH  1
+#define DDC_VGA_EDID_EN_DDC_EN_WR_OK  1
+#define DDC_VGA_EDID_EN_DDC_EN_KEEP   0xFEu
+#define DDC_VGA_EDID_EN_DDC_EN_FIXED  0x00u
+#define DDC_VGA_EDID_EN_DDC_EN_SERVED 0x01u
+
+/* ---- MCU_FF1C (MCU.FF1C) DDC_VGA_BUS_CFG: MCU 0xFF1C */
+#define MCU_FF1C_REG                0xFF1Cu
+#define MCU_FF1C_NOKEEP_MASK        0x00u
+#define MCU_FF1C_NOWR_MASK          0x00u
+#define MCU_FF1C_W1C_MASK           0x00u
+#define MCU_FF1C_FIXED              0x00u
+#define DDC_VGA_BUS_CFG_REG         0xFF1Cu
+#define DDC_VGA_BUS_CFG_NOKEEP_MASK 0x00u
+#define DDC_VGA_BUS_CFG_NOWR_MASK   0x00u
+#define DDC_VGA_BUS_CFG_W1C_MASK    0x00u
+#define DDC_VGA_BUS_CFG_FIXED       0x00u
+/*
+ * MCU.FF1C.VGA.dbn_clk_sel (RW bits 7:6): debounce clock divider: 00 = 1/1, 01 = 1/2, 1x = 1/4 of
+ * the reference
+ */
+#define MCU_FF1C_VGA_DBN_CLK_SEL_REG          MCU_FF1C_REG
+#define MCU_FF1C_VGA_DBN_CLK_SEL_MASK         0xC0u
+#define MCU_FF1C_VGA_DBN_CLK_SEL_SHIFT        6
+#define MCU_FF1C_VGA_DBN_CLK_SEL_WIDTH        2
+#define MCU_FF1C_VGA_DBN_CLK_SEL_WR_OK        1
+#define MCU_FF1C_VGA_DBN_CLK_SEL_KEEP         0x3Fu
+#define MCU_FF1C_VGA_DBN_CLK_SEL_FIXED        0x00u
+#define MCU_FF1C_VGA_DBN_CLK_SEL_XTAL_DIV1    0x00u
+#define MCU_FF1C_VGA_DBN_CLK_SEL_XTAL_DIV2    0x40u
+#define DDC_VGA_BUS_CFG_DBN_CLK_SEL_REG       MCU_FF1C_REG
+#define DDC_VGA_BUS_CFG_DBN_CLK_SEL_MASK      0xC0u
+#define DDC_VGA_BUS_CFG_DBN_CLK_SEL_SHIFT     6
+#define DDC_VGA_BUS_CFG_DBN_CLK_SEL_WIDTH     2
+#define DDC_VGA_BUS_CFG_DBN_CLK_SEL_WR_OK     1
+#define DDC_VGA_BUS_CFG_DBN_CLK_SEL_KEEP      0x3Fu
+#define DDC_VGA_BUS_CFG_DBN_CLK_SEL_FIXED     0x00u
+#define DDC_VGA_BUS_CFG_DBN_CLK_SEL_XTAL_DIV1 0x00u
+#define DDC_VGA_BUS_CFG_DBN_CLK_SEL_XTAL_DIV2 0x40u
+/* MCU.FF1C.VGA.stop_dbn_sel (RW bits 5:4): SDA debounce latch stages (0..3) */
+#define MCU_FF1C_VGA_STOP_DBN_SEL_REG         MCU_FF1C_REG
+#define MCU_FF1C_VGA_STOP_DBN_SEL_MASK        0x30u
+#define MCU_FF1C_VGA_STOP_DBN_SEL_SHIFT       4
+#define MCU_FF1C_VGA_STOP_DBN_SEL_WIDTH       2
+#define MCU_FF1C_VGA_STOP_DBN_SEL_WR_OK       1
+#define MCU_FF1C_VGA_STOP_DBN_SEL_KEEP        0xCFu
+#define MCU_FF1C_VGA_STOP_DBN_SEL_FIXED       0x00u
+#define MCU_FF1C_VGA_STOP_DBN_SEL_STAGES_1    0x10u
+#define MCU_FF1C_VGA_STOP_DBN_SEL_STAGES_3    0x30u
+#define DDC_VGA_BUS_CFG_STOP_DBN_SEL_REG      MCU_FF1C_REG
+#define DDC_VGA_BUS_CFG_STOP_DBN_SEL_MASK     0x30u
+#define DDC_VGA_BUS_CFG_STOP_DBN_SEL_SHIFT    4
+#define DDC_VGA_BUS_CFG_STOP_DBN_SEL_WIDTH    2
+#define DDC_VGA_BUS_CFG_STOP_DBN_SEL_WR_OK    1
+#define DDC_VGA_BUS_CFG_STOP_DBN_SEL_KEEP     0xCFu
+#define DDC_VGA_BUS_CFG_STOP_DBN_SEL_FIXED    0x00u
+#define DDC_VGA_BUS_CFG_STOP_DBN_SEL_STAGES_1 0x10u
+#define DDC_VGA_BUS_CFG_STOP_DBN_SEL_STAGES_3 0x30u
+/*
+ * MCU.FF1C.VGA.sys_ck_sel (RW bit 3): debounce reference: 0 = crystal, 1 = serial flash clock
+ * (changes with the MCU clock profile)
+ */
+#define MCU_FF1C_VGA_SYS_CK_SEL_REG      MCU_FF1C_REG
+#define MCU_FF1C_VGA_SYS_CK_SEL_MASK     0x08u
+#define MCU_FF1C_VGA_SYS_CK_SEL_SHIFT    3
+#define MCU_FF1C_VGA_SYS_CK_SEL_WIDTH    1
+#define MCU_FF1C_VGA_SYS_CK_SEL_WR_OK    1
+#define MCU_FF1C_VGA_SYS_CK_SEL_KEEP     0xF7u
+#define MCU_FF1C_VGA_SYS_CK_SEL_FIXED    0x00u
+#define DDC_VGA_BUS_CFG_SYS_CK_SEL_REG   MCU_FF1C_REG
+#define DDC_VGA_BUS_CFG_SYS_CK_SEL_MASK  0x08u
+#define DDC_VGA_BUS_CFG_SYS_CK_SEL_SHIFT 3
+#define DDC_VGA_BUS_CFG_SYS_CK_SEL_WIDTH 1
+#define DDC_VGA_BUS_CFG_SYS_CK_SEL_WR_OK 1
+#define DDC_VGA_BUS_CFG_SYS_CK_SEL_KEEP  0xF7u
+#define DDC_VGA_BUS_CFG_SYS_CK_SEL_FIXED 0x00u
+/* MCU.FF1C.VGA.ddc2 (RW bit 2): force the channel into DDC2 mode */
+#define MCU_FF1C_VGA_DDC2_REG      MCU_FF1C_REG
+#define MCU_FF1C_VGA_DDC2_MASK     0x04u
+#define MCU_FF1C_VGA_DDC2_SHIFT    2
+#define MCU_FF1C_VGA_DDC2_WIDTH    1
+#define MCU_FF1C_VGA_DDC2_WR_OK    1
+#define MCU_FF1C_VGA_DDC2_KEEP     0xFBu
+#define MCU_FF1C_VGA_DDC2_FIXED    0x00u
+#define MCU_FF1C_VGA_DDC2_ON       0x04u
+#define DDC_VGA_BUS_CFG_DDC2_REG   MCU_FF1C_REG
+#define DDC_VGA_BUS_CFG_DDC2_MASK  0x04u
+#define DDC_VGA_BUS_CFG_DDC2_SHIFT 2
+#define DDC_VGA_BUS_CFG_DDC2_WIDTH 1
+#define DDC_VGA_BUS_CFG_DDC2_WR_OK 1
+#define DDC_VGA_BUS_CFG_DDC2_KEEP  0xFBu
+#define DDC_VGA_BUS_CFG_DDC2_FIXED 0x00u
+#define DDC_VGA_BUS_CFG_DDC2_ON    0x04u
+/* MCU.FF1C.VGA.rst (RW bit 1): reset the channel circuit (self-clearing) */
+#define MCU_FF1C_VGA_RST_REG      MCU_FF1C_REG
+#define MCU_FF1C_VGA_RST_MASK     0x02u
+#define MCU_FF1C_VGA_RST_SHIFT    1
+#define MCU_FF1C_VGA_RST_WIDTH    1
+#define MCU_FF1C_VGA_RST_WR_OK    1
+#define MCU_FF1C_VGA_RST_KEEP     0xFDu
+#define MCU_FF1C_VGA_RST_FIXED    0x00u
+#define DDC_VGA_BUS_CFG_RST_REG   MCU_FF1C_REG
+#define DDC_VGA_BUS_CFG_RST_MASK  0x02u
+#define DDC_VGA_BUS_CFG_RST_SHIFT 1
+#define DDC_VGA_BUS_CFG_RST_WIDTH 1
+#define DDC_VGA_BUS_CFG_RST_WR_OK 1
+#define DDC_VGA_BUS_CFG_RST_KEEP  0xFDu
+#define DDC_VGA_BUS_CFG_RST_FIXED 0x00u
+
+/* ---- MCU_FF1D (MCU.FF1D) DDC_VGA_CTRL2: MCU 0xFF1D */
+#define MCU_FF1D_REG              0xFF1Du
+#define MCU_FF1D_NOKEEP_MASK      0x00u
+#define MCU_FF1D_NOWR_MASK        0x00u
+#define MCU_FF1D_W1C_MASK         0x00u
+#define MCU_FF1D_FIXED            0x00u
+#define DDC_VGA_CTRL2_REG         0xFF1Du
+#define DDC_VGA_CTRL2_NOKEEP_MASK 0x00u
+#define DDC_VGA_CTRL2_NOWR_MASK   0x00u
+#define DDC_VGA_CTRL2_W1C_MASK    0x00u
+#define DDC_VGA_CTRL2_FIXED       0x00u
+/* MCU.FF1D.VGA.seg_wr_en (RW bit 7): segment-pointer write interrupt enable */
+#define MCU_FF1D_VGA_SEG_WR_EN_REG    MCU_FF1D_REG
+#define MCU_FF1D_VGA_SEG_WR_EN_MASK   0x80u
+#define MCU_FF1D_VGA_SEG_WR_EN_SHIFT  7
+#define MCU_FF1D_VGA_SEG_WR_EN_WIDTH  1
+#define MCU_FF1D_VGA_SEG_WR_EN_WR_OK  1
+#define MCU_FF1D_VGA_SEG_WR_EN_KEEP   0x7Fu
+#define MCU_FF1D_VGA_SEG_WR_EN_FIXED  0x00u
+#define DDC_VGA_CTRL2_SEG_WR_EN_REG   MCU_FF1D_REG
+#define DDC_VGA_CTRL2_SEG_WR_EN_MASK  0x80u
+#define DDC_VGA_CTRL2_SEG_WR_EN_SHIFT 7
+#define DDC_VGA_CTRL2_SEG_WR_EN_WIDTH 1
+#define DDC_VGA_CTRL2_SEG_WR_EN_WR_OK 1
+#define DDC_VGA_CTRL2_SEG_WR_EN_KEEP  0x7Fu
+#define DDC_VGA_CTRL2_SEG_WR_EN_FIXED 0x00u
+/* MCU.FF1D.VGA.wr_i (RW bit 6): STOP seen in write mode; write 0 to clear */
+#define MCU_FF1D_VGA_WR_I_REG    MCU_FF1D_REG
+#define MCU_FF1D_VGA_WR_I_MASK   0x40u
+#define MCU_FF1D_VGA_WR_I_SHIFT  6
+#define MCU_FF1D_VGA_WR_I_WIDTH  1
+#define MCU_FF1D_VGA_WR_I_WR_OK  1
+#define MCU_FF1D_VGA_WR_I_KEEP   0xBFu
+#define MCU_FF1D_VGA_WR_I_FIXED  0x00u
+#define DDC_VGA_CTRL2_WR_I_REG   MCU_FF1D_REG
+#define DDC_VGA_CTRL2_WR_I_MASK  0x40u
+#define DDC_VGA_CTRL2_WR_I_SHIFT 6
+#define DDC_VGA_CTRL2_WR_I_WIDTH 1
+#define DDC_VGA_CTRL2_WR_I_WR_OK 1
+#define DDC_VGA_CTRL2_WR_I_KEEP  0xBFu
+#define DDC_VGA_CTRL2_WR_I_FIXED 0x00u
+/* MCU.FF1D.VGA.wi_en (RW bit 5): write-stop interrupt enable */
+#define MCU_FF1D_VGA_WI_EN_REG    MCU_FF1D_REG
+#define MCU_FF1D_VGA_WI_EN_MASK   0x20u
+#define MCU_FF1D_VGA_WI_EN_SHIFT  5
+#define MCU_FF1D_VGA_WI_EN_WIDTH  1
+#define MCU_FF1D_VGA_WI_EN_WR_OK  1
+#define MCU_FF1D_VGA_WI_EN_KEEP   0xDFu
+#define MCU_FF1D_VGA_WI_EN_FIXED  0x00u
+#define DDC_VGA_CTRL2_WI_EN_REG   MCU_FF1D_REG
+#define DDC_VGA_CTRL2_WI_EN_MASK  0x20u
+#define DDC_VGA_CTRL2_WI_EN_SHIFT 5
+#define DDC_VGA_CTRL2_WI_EN_WIDTH 1
+#define DDC_VGA_CTRL2_WI_EN_WR_OK 1
+#define DDC_VGA_CTRL2_WI_EN_KEEP  0xDFu
+#define DDC_VGA_CTRL2_WI_EN_FIXED 0x00u
+/* MCU.FF1D.VGA.ddcci_en (RW bit 4): DDC/CI (IIC slave) path enable for this channel */
+#define MCU_FF1D_VGA_DDCCI_EN_REG    MCU_FF1D_REG
+#define MCU_FF1D_VGA_DDCCI_EN_MASK   0x10u
+#define MCU_FF1D_VGA_DDCCI_EN_SHIFT  4
+#define MCU_FF1D_VGA_DDCCI_EN_WIDTH  1
+#define MCU_FF1D_VGA_DDCCI_EN_WR_OK  1
+#define MCU_FF1D_VGA_DDCCI_EN_KEEP   0xEFu
+#define MCU_FF1D_VGA_DDCCI_EN_FIXED  0x00u
+#define MCU_FF1D_VGA_DDCCI_EN_ON     0x10u
+#define DDC_VGA_CTRL2_DDCCI_EN_REG   MCU_FF1D_REG
+#define DDC_VGA_CTRL2_DDCCI_EN_MASK  0x10u
+#define DDC_VGA_CTRL2_DDCCI_EN_SHIFT 4
+#define DDC_VGA_CTRL2_DDCCI_EN_WIDTH 1
+#define DDC_VGA_CTRL2_DDCCI_EN_WR_OK 1
+#define DDC_VGA_CTRL2_DDCCI_EN_KEEP  0xEFu
+#define DDC_VGA_CTRL2_DDCCI_EN_FIXED 0x00u
+#define DDC_VGA_CTRL2_DDCCI_EN_ON    0x10u
+/*
+ * MCU.FF1D.VGA.isp_en (RW bit 3): ISP slave (0x4A) enable on this channel; if all channels are
+ * disabled the VGA channel is enabled
+ */
+#define MCU_FF1D_VGA_ISP_EN_REG    MCU_FF1D_REG
+#define MCU_FF1D_VGA_ISP_EN_MASK   0x08u
+#define MCU_FF1D_VGA_ISP_EN_SHIFT  3
+#define MCU_FF1D_VGA_ISP_EN_WIDTH  1
+#define MCU_FF1D_VGA_ISP_EN_WR_OK  1
+#define MCU_FF1D_VGA_ISP_EN_KEEP   0xF7u
+#define MCU_FF1D_VGA_ISP_EN_FIXED  0x00u
+#define MCU_FF1D_VGA_ISP_EN_ON     0x08u
+#define DDC_VGA_CTRL2_ISP_EN_REG   MCU_FF1D_REG
+#define DDC_VGA_CTRL2_ISP_EN_MASK  0x08u
+#define DDC_VGA_CTRL2_ISP_EN_SHIFT 3
+#define DDC_VGA_CTRL2_ISP_EN_WIDTH 1
+#define DDC_VGA_CTRL2_ISP_EN_WR_OK 1
+#define DDC_VGA_CTRL2_ISP_EN_KEEP  0xF7u
+#define DDC_VGA_CTRL2_ISP_EN_FIXED 0x00u
+#define DDC_VGA_CTRL2_ISP_EN_ON    0x08u
+/* MCU.FF1D.VGA.seg_en (RW bit 2): E-DDC segment pointer (0x30) enable */
+#define MCU_FF1D_VGA_SEG_EN_REG    MCU_FF1D_REG
+#define MCU_FF1D_VGA_SEG_EN_MASK   0x04u
+#define MCU_FF1D_VGA_SEG_EN_SHIFT  2
+#define MCU_FF1D_VGA_SEG_EN_WIDTH  1
+#define MCU_FF1D_VGA_SEG_EN_WR_OK  1
+#define MCU_FF1D_VGA_SEG_EN_KEEP   0xFBu
+#define MCU_FF1D_VGA_SEG_EN_FIXED  0x00u
+#define DDC_VGA_CTRL2_SEG_EN_REG   MCU_FF1D_REG
+#define DDC_VGA_CTRL2_SEG_EN_MASK  0x04u
+#define DDC_VGA_CTRL2_SEG_EN_SHIFT 2
+#define DDC_VGA_CTRL2_SEG_EN_WIDTH 1
+#define DDC_VGA_CTRL2_SEG_EN_WR_OK 1
+#define DDC_VGA_CTRL2_SEG_EN_KEEP  0xFBu
+#define DDC_VGA_CTRL2_SEG_EN_FIXED 0x00u
+/* MCU.FF1D.VGA.seg_wr (RW bit 1): segment write status; cleared by a write */
+#define MCU_FF1D_VGA_SEG_WR_REG    MCU_FF1D_REG
+#define MCU_FF1D_VGA_SEG_WR_MASK   0x02u
+#define MCU_FF1D_VGA_SEG_WR_SHIFT  1
+#define MCU_FF1D_VGA_SEG_WR_WIDTH  1
+#define MCU_FF1D_VGA_SEG_WR_WR_OK  1
+#define MCU_FF1D_VGA_SEG_WR_KEEP   0xFDu
+#define MCU_FF1D_VGA_SEG_WR_FIXED  0x00u
+#define DDC_VGA_CTRL2_SEG_WR_REG   MCU_FF1D_REG
+#define DDC_VGA_CTRL2_SEG_WR_MASK  0x02u
+#define DDC_VGA_CTRL2_SEG_WR_SHIFT 1
+#define DDC_VGA_CTRL2_SEG_WR_WIDTH 1
+#define DDC_VGA_CTRL2_SEG_WR_WR_OK 1
+#define DDC_VGA_CTRL2_SEG_WR_KEEP  0xFDu
+#define DDC_VGA_CTRL2_SEG_WR_FIXED 0x00u
+/*
+ * MCU.FF1D.VGA.force_scl_l (RW bit 0): hold the external SCL low (after the next SCL low) while 1
+ */
+#define MCU_FF1D_VGA_FORCE_SCL_L_REG    MCU_FF1D_REG
+#define MCU_FF1D_VGA_FORCE_SCL_L_MASK   0x01u
+#define MCU_FF1D_VGA_FORCE_SCL_L_SHIFT  0
+#define MCU_FF1D_VGA_FORCE_SCL_L_WIDTH  1
+#define MCU_FF1D_VGA_FORCE_SCL_L_WR_OK  1
+#define MCU_FF1D_VGA_FORCE_SCL_L_KEEP   0xFEu
+#define MCU_FF1D_VGA_FORCE_SCL_L_FIXED  0x00u
+#define DDC_VGA_CTRL2_FORCE_SCL_L_REG   MCU_FF1D_REG
+#define DDC_VGA_CTRL2_FORCE_SCL_L_MASK  0x01u
+#define DDC_VGA_CTRL2_FORCE_SCL_L_SHIFT 0
+#define DDC_VGA_CTRL2_FORCE_SCL_L_WIDTH 1
+#define DDC_VGA_CTRL2_FORCE_SCL_L_WR_OK 1
+#define DDC_VGA_CTRL2_FORCE_SCL_L_KEEP  0xFEu
+#define DDC_VGA_CTRL2_FORCE_SCL_L_FIXED 0x00u
+
+/* ---- MCU_FF1E (MCU.FF1E) DDC_CH0_EDID_EN: MCU 0xFF1E */
+#define MCU_FF1E_REG                0xFF1Eu
+#define MCU_FF1E_NOKEEP_MASK        0x00u
+#define MCU_FF1E_NOWR_MASK          0x00u
+#define MCU_FF1E_W1C_MASK           0x00u
+#define MCU_FF1E_FIXED              0x00u
+#define DDC_CH0_EDID_EN_REG         0xFF1Eu
+#define DDC_CH0_EDID_EN_NOKEEP_MASK 0x00u
+#define DDC_CH0_EDID_EN_NOWR_MASK   0x00u
+#define DDC_CH0_EDID_EN_W1C_MASK    0x00u
+#define DDC_CH0_EDID_EN_FIXED       0x00u
+/*
+ * MCU.FF1E.DDC0.addr (RW bits 7:5): DDC0: EDID slave address bits 3:1 (address = 0xA0 | value <<
+ * 1); its DDC RAM is at E080
+ */
+#define MCU_FF1E_DDC0_ADDR_REG     MCU_FF1E_REG
+#define MCU_FF1E_DDC0_ADDR_MASK    0xE0u
+#define MCU_FF1E_DDC0_ADDR_SHIFT   5
+#define MCU_FF1E_DDC0_ADDR_WIDTH   3
+#define MCU_FF1E_DDC0_ADDR_WR_OK   1
+#define MCU_FF1E_DDC0_ADDR_KEEP    0x1Fu
+#define MCU_FF1E_DDC0_ADDR_FIXED   0x00u
+#define DDC_CH0_EDID_EN_ADDR_REG   MCU_FF1E_REG
+#define DDC_CH0_EDID_EN_ADDR_MASK  0xE0u
+#define DDC_CH0_EDID_EN_ADDR_SHIFT 5
+#define DDC_CH0_EDID_EN_ADDR_WIDTH 3
+#define DDC_CH0_EDID_EN_ADDR_WR_OK 1
+#define DDC_CH0_EDID_EN_ADDR_KEEP  0x1Fu
+#define DDC_CH0_EDID_EN_ADDR_FIXED 0x00u
+/* MCU.FF1E.DDC0.dbn_en (RW bit 1): EDID slave input debounce enable */
+#define MCU_FF1E_DDC0_DBN_EN_REG     MCU_FF1E_REG
+#define MCU_FF1E_DDC0_DBN_EN_MASK    0x02u
+#define MCU_FF1E_DDC0_DBN_EN_SHIFT   1
+#define MCU_FF1E_DDC0_DBN_EN_WIDTH   1
+#define MCU_FF1E_DDC0_DBN_EN_WR_OK   1
+#define MCU_FF1E_DDC0_DBN_EN_KEEP    0xFDu
+#define MCU_FF1E_DDC0_DBN_EN_FIXED   0x00u
+#define MCU_FF1E_DDC0_DBN_EN_ON      0x02u
+#define DDC_CH0_EDID_EN_DBN_EN_REG   MCU_FF1E_REG
+#define DDC_CH0_EDID_EN_DBN_EN_MASK  0x02u
+#define DDC_CH0_EDID_EN_DBN_EN_SHIFT 1
+#define DDC_CH0_EDID_EN_DBN_EN_WIDTH 1
+#define DDC_CH0_EDID_EN_DBN_EN_WR_OK 1
+#define DDC_CH0_EDID_EN_DBN_EN_KEEP  0xFDu
+#define DDC_CH0_EDID_EN_DBN_EN_FIXED 0x00u
+#define DDC_CH0_EDID_EN_DBN_EN_ON    0x02u
+/*
+ * MCU.FF1E.DDC0.ddc_en (RW bit 0): EDID slave: 0 = DDC RAM for the MCU only, 1 = served to the
+ * external DDC bus
+ */
+#define MCU_FF1E_DDC0_DDC_EN_REG      MCU_FF1E_REG
+#define MCU_FF1E_DDC0_DDC_EN_MASK     0x01u
+#define MCU_FF1E_DDC0_DDC_EN_SHIFT    0
+#define MCU_FF1E_DDC0_DDC_EN_WIDTH    1
+#define MCU_FF1E_DDC0_DDC_EN_WR_OK    1
+#define MCU_FF1E_DDC0_DDC_EN_KEEP     0xFEu
+#define MCU_FF1E_DDC0_DDC_EN_FIXED    0x00u
+#define MCU_FF1E_DDC0_DDC_EN_SERVED   0x01u
+#define DDC_CH0_EDID_EN_DDC_EN_REG    MCU_FF1E_REG
+#define DDC_CH0_EDID_EN_DDC_EN_MASK   0x01u
+#define DDC_CH0_EDID_EN_DDC_EN_SHIFT  0
+#define DDC_CH0_EDID_EN_DDC_EN_WIDTH  1
+#define DDC_CH0_EDID_EN_DDC_EN_WR_OK  1
+#define DDC_CH0_EDID_EN_DDC_EN_KEEP   0xFEu
+#define DDC_CH0_EDID_EN_DDC_EN_FIXED  0x00u
+#define DDC_CH0_EDID_EN_DDC_EN_SERVED 0x01u
+
+/* ---- MCU_FF1F (MCU.FF1F) DDC_CH0_BUS_CFG: MCU 0xFF1F */
+#define MCU_FF1F_REG                0xFF1Fu
+#define MCU_FF1F_NOKEEP_MASK        0x00u
+#define MCU_FF1F_NOWR_MASK          0x00u
+#define MCU_FF1F_W1C_MASK           0x00u
+#define MCU_FF1F_FIXED              0x00u
+#define DDC_CH0_BUS_CFG_REG         0xFF1Fu
+#define DDC_CH0_BUS_CFG_NOKEEP_MASK 0x00u
+#define DDC_CH0_BUS_CFG_NOWR_MASK   0x00u
+#define DDC_CH0_BUS_CFG_W1C_MASK    0x00u
+#define DDC_CH0_BUS_CFG_FIXED       0x00u
+/*
+ * MCU.FF1F.DDC0.dbn_clk_sel (RW bits 7:6): debounce clock divider: 00 = 1/1, 01 = 1/2, 1x = 1/4 of
+ * the reference
+ */
+#define MCU_FF1F_DDC0_DBN_CLK_SEL_REG         MCU_FF1F_REG
+#define MCU_FF1F_DDC0_DBN_CLK_SEL_MASK        0xC0u
+#define MCU_FF1F_DDC0_DBN_CLK_SEL_SHIFT       6
+#define MCU_FF1F_DDC0_DBN_CLK_SEL_WIDTH       2
+#define MCU_FF1F_DDC0_DBN_CLK_SEL_WR_OK       1
+#define MCU_FF1F_DDC0_DBN_CLK_SEL_KEEP        0x3Fu
+#define MCU_FF1F_DDC0_DBN_CLK_SEL_FIXED       0x00u
+#define MCU_FF1F_DDC0_DBN_CLK_SEL_XTAL_DIV1   0x00u
+#define MCU_FF1F_DDC0_DBN_CLK_SEL_XTAL_DIV2   0x40u
+#define DDC_CH0_BUS_CFG_DBN_CLK_SEL_REG       MCU_FF1F_REG
+#define DDC_CH0_BUS_CFG_DBN_CLK_SEL_MASK      0xC0u
+#define DDC_CH0_BUS_CFG_DBN_CLK_SEL_SHIFT     6
+#define DDC_CH0_BUS_CFG_DBN_CLK_SEL_WIDTH     2
+#define DDC_CH0_BUS_CFG_DBN_CLK_SEL_WR_OK     1
+#define DDC_CH0_BUS_CFG_DBN_CLK_SEL_KEEP      0x3Fu
+#define DDC_CH0_BUS_CFG_DBN_CLK_SEL_FIXED     0x00u
+#define DDC_CH0_BUS_CFG_DBN_CLK_SEL_XTAL_DIV1 0x00u
+#define DDC_CH0_BUS_CFG_DBN_CLK_SEL_XTAL_DIV2 0x40u
+/* MCU.FF1F.DDC0.stop_dbn_sel (RW bits 5:4): SDA debounce latch stages (0..3) */
+#define MCU_FF1F_DDC0_STOP_DBN_SEL_REG        MCU_FF1F_REG
+#define MCU_FF1F_DDC0_STOP_DBN_SEL_MASK       0x30u
+#define MCU_FF1F_DDC0_STOP_DBN_SEL_SHIFT      4
+#define MCU_FF1F_DDC0_STOP_DBN_SEL_WIDTH      2
+#define MCU_FF1F_DDC0_STOP_DBN_SEL_WR_OK      1
+#define MCU_FF1F_DDC0_STOP_DBN_SEL_KEEP       0xCFu
+#define MCU_FF1F_DDC0_STOP_DBN_SEL_FIXED      0x00u
+#define MCU_FF1F_DDC0_STOP_DBN_SEL_STAGES_1   0x10u
+#define MCU_FF1F_DDC0_STOP_DBN_SEL_STAGES_3   0x30u
+#define DDC_CH0_BUS_CFG_STOP_DBN_SEL_REG      MCU_FF1F_REG
+#define DDC_CH0_BUS_CFG_STOP_DBN_SEL_MASK     0x30u
+#define DDC_CH0_BUS_CFG_STOP_DBN_SEL_SHIFT    4
+#define DDC_CH0_BUS_CFG_STOP_DBN_SEL_WIDTH    2
+#define DDC_CH0_BUS_CFG_STOP_DBN_SEL_WR_OK    1
+#define DDC_CH0_BUS_CFG_STOP_DBN_SEL_KEEP     0xCFu
+#define DDC_CH0_BUS_CFG_STOP_DBN_SEL_FIXED    0x00u
+#define DDC_CH0_BUS_CFG_STOP_DBN_SEL_STAGES_1 0x10u
+#define DDC_CH0_BUS_CFG_STOP_DBN_SEL_STAGES_3 0x30u
+/*
+ * MCU.FF1F.DDC0.sys_ck_sel (RW bit 3): debounce reference: 0 = crystal, 1 = serial flash clock
+ * (changes with the MCU clock profile)
+ */
+#define MCU_FF1F_DDC0_SYS_CK_SEL_REG     MCU_FF1F_REG
+#define MCU_FF1F_DDC0_SYS_CK_SEL_MASK    0x08u
+#define MCU_FF1F_DDC0_SYS_CK_SEL_SHIFT   3
+#define MCU_FF1F_DDC0_SYS_CK_SEL_WIDTH   1
+#define MCU_FF1F_DDC0_SYS_CK_SEL_WR_OK   1
+#define MCU_FF1F_DDC0_SYS_CK_SEL_KEEP    0xF7u
+#define MCU_FF1F_DDC0_SYS_CK_SEL_FIXED   0x00u
+#define DDC_CH0_BUS_CFG_SYS_CK_SEL_REG   MCU_FF1F_REG
+#define DDC_CH0_BUS_CFG_SYS_CK_SEL_MASK  0x08u
+#define DDC_CH0_BUS_CFG_SYS_CK_SEL_SHIFT 3
+#define DDC_CH0_BUS_CFG_SYS_CK_SEL_WIDTH 1
+#define DDC_CH0_BUS_CFG_SYS_CK_SEL_WR_OK 1
+#define DDC_CH0_BUS_CFG_SYS_CK_SEL_KEEP  0xF7u
+#define DDC_CH0_BUS_CFG_SYS_CK_SEL_FIXED 0x00u
+/* MCU.FF1F.DDC0.ddc2 (RW bit 2): force the channel into DDC2 mode */
+#define MCU_FF1F_DDC0_DDC2_REG     MCU_FF1F_REG
+#define MCU_FF1F_DDC0_DDC2_MASK    0x04u
+#define MCU_FF1F_DDC0_DDC2_SHIFT   2
+#define MCU_FF1F_DDC0_DDC2_WIDTH   1
+#define MCU_FF1F_DDC0_DDC2_WR_OK   1
+#define MCU_FF1F_DDC0_DDC2_KEEP    0xFBu
+#define MCU_FF1F_DDC0_DDC2_FIXED   0x00u
+#define MCU_FF1F_DDC0_DDC2_ON      0x04u
+#define DDC_CH0_BUS_CFG_DDC2_REG   MCU_FF1F_REG
+#define DDC_CH0_BUS_CFG_DDC2_MASK  0x04u
+#define DDC_CH0_BUS_CFG_DDC2_SHIFT 2
+#define DDC_CH0_BUS_CFG_DDC2_WIDTH 1
+#define DDC_CH0_BUS_CFG_DDC2_WR_OK 1
+#define DDC_CH0_BUS_CFG_DDC2_KEEP  0xFBu
+#define DDC_CH0_BUS_CFG_DDC2_FIXED 0x00u
+#define DDC_CH0_BUS_CFG_DDC2_ON    0x04u
+/* MCU.FF1F.DDC0.rst (RW bit 1): reset the channel circuit (self-clearing) */
+#define MCU_FF1F_DDC0_RST_REG     MCU_FF1F_REG
+#define MCU_FF1F_DDC0_RST_MASK    0x02u
+#define MCU_FF1F_DDC0_RST_SHIFT   1
+#define MCU_FF1F_DDC0_RST_WIDTH   1
+#define MCU_FF1F_DDC0_RST_WR_OK   1
+#define MCU_FF1F_DDC0_RST_KEEP    0xFDu
+#define MCU_FF1F_DDC0_RST_FIXED   0x00u
+#define DDC_CH0_BUS_CFG_RST_REG   MCU_FF1F_REG
+#define DDC_CH0_BUS_CFG_RST_MASK  0x02u
+#define DDC_CH0_BUS_CFG_RST_SHIFT 1
+#define DDC_CH0_BUS_CFG_RST_WIDTH 1
+#define DDC_CH0_BUS_CFG_RST_WR_OK 1
+#define DDC_CH0_BUS_CFG_RST_KEEP  0xFDu
+#define DDC_CH0_BUS_CFG_RST_FIXED 0x00u
+
+/* ---- MCU_FF20 (MCU.FF20) DDC_CH0_CTRL2: MCU 0xFF20 */
+#define MCU_FF20_REG              0xFF20u
+#define MCU_FF20_NOKEEP_MASK      0x00u
+#define MCU_FF20_NOWR_MASK        0x00u
+#define MCU_FF20_W1C_MASK         0x00u
+#define MCU_FF20_FIXED            0x00u
+#define DDC_CH0_CTRL2_REG         0xFF20u
+#define DDC_CH0_CTRL2_NOKEEP_MASK 0x00u
+#define DDC_CH0_CTRL2_NOWR_MASK   0x00u
+#define DDC_CH0_CTRL2_W1C_MASK    0x00u
+#define DDC_CH0_CTRL2_FIXED       0x00u
+/* MCU.FF20.DDC0.seg_wr_en (RW bit 7): segment-pointer write interrupt enable */
+#define MCU_FF20_DDC0_SEG_WR_EN_REG   MCU_FF20_REG
+#define MCU_FF20_DDC0_SEG_WR_EN_MASK  0x80u
+#define MCU_FF20_DDC0_SEG_WR_EN_SHIFT 7
+#define MCU_FF20_DDC0_SEG_WR_EN_WIDTH 1
+#define MCU_FF20_DDC0_SEG_WR_EN_WR_OK 1
+#define MCU_FF20_DDC0_SEG_WR_EN_KEEP  0x7Fu
+#define MCU_FF20_DDC0_SEG_WR_EN_FIXED 0x00u
+#define DDC_CH0_CTRL2_SEG_WR_EN_REG   MCU_FF20_REG
+#define DDC_CH0_CTRL2_SEG_WR_EN_MASK  0x80u
+#define DDC_CH0_CTRL2_SEG_WR_EN_SHIFT 7
+#define DDC_CH0_CTRL2_SEG_WR_EN_WIDTH 1
+#define DDC_CH0_CTRL2_SEG_WR_EN_WR_OK 1
+#define DDC_CH0_CTRL2_SEG_WR_EN_KEEP  0x7Fu
+#define DDC_CH0_CTRL2_SEG_WR_EN_FIXED 0x00u
+/* MCU.FF20.DDC0.wr_i (RW bit 6): STOP seen in write mode; write 0 to clear */
+#define MCU_FF20_DDC0_WR_I_REG   MCU_FF20_REG
+#define MCU_FF20_DDC0_WR_I_MASK  0x40u
+#define MCU_FF20_DDC0_WR_I_SHIFT 6
+#define MCU_FF20_DDC0_WR_I_WIDTH 1
+#define MCU_FF20_DDC0_WR_I_WR_OK 1
+#define MCU_FF20_DDC0_WR_I_KEEP  0xBFu
+#define MCU_FF20_DDC0_WR_I_FIXED 0x00u
+#define DDC_CH0_CTRL2_WR_I_REG   MCU_FF20_REG
+#define DDC_CH0_CTRL2_WR_I_MASK  0x40u
+#define DDC_CH0_CTRL2_WR_I_SHIFT 6
+#define DDC_CH0_CTRL2_WR_I_WIDTH 1
+#define DDC_CH0_CTRL2_WR_I_WR_OK 1
+#define DDC_CH0_CTRL2_WR_I_KEEP  0xBFu
+#define DDC_CH0_CTRL2_WR_I_FIXED 0x00u
+/* MCU.FF20.DDC0.wi_en (RW bit 5): write-stop interrupt enable */
+#define MCU_FF20_DDC0_WI_EN_REG   MCU_FF20_REG
+#define MCU_FF20_DDC0_WI_EN_MASK  0x20u
+#define MCU_FF20_DDC0_WI_EN_SHIFT 5
+#define MCU_FF20_DDC0_WI_EN_WIDTH 1
+#define MCU_FF20_DDC0_WI_EN_WR_OK 1
+#define MCU_FF20_DDC0_WI_EN_KEEP  0xDFu
+#define MCU_FF20_DDC0_WI_EN_FIXED 0x00u
+#define DDC_CH0_CTRL2_WI_EN_REG   MCU_FF20_REG
+#define DDC_CH0_CTRL2_WI_EN_MASK  0x20u
+#define DDC_CH0_CTRL2_WI_EN_SHIFT 5
+#define DDC_CH0_CTRL2_WI_EN_WIDTH 1
+#define DDC_CH0_CTRL2_WI_EN_WR_OK 1
+#define DDC_CH0_CTRL2_WI_EN_KEEP  0xDFu
+#define DDC_CH0_CTRL2_WI_EN_FIXED 0x00u
+/* MCU.FF20.DDC0.ddcci_en (RW bit 4): DDC/CI (IIC slave) path enable for this channel */
+#define MCU_FF20_DDC0_DDCCI_EN_REG   MCU_FF20_REG
+#define MCU_FF20_DDC0_DDCCI_EN_MASK  0x10u
+#define MCU_FF20_DDC0_DDCCI_EN_SHIFT 4
+#define MCU_FF20_DDC0_DDCCI_EN_WIDTH 1
+#define MCU_FF20_DDC0_DDCCI_EN_WR_OK 1
+#define MCU_FF20_DDC0_DDCCI_EN_KEEP  0xEFu
+#define MCU_FF20_DDC0_DDCCI_EN_FIXED 0x00u
+#define MCU_FF20_DDC0_DDCCI_EN_ON    0x10u
+#define DDC_CH0_CTRL2_DDCCI_EN_REG   MCU_FF20_REG
+#define DDC_CH0_CTRL2_DDCCI_EN_MASK  0x10u
+#define DDC_CH0_CTRL2_DDCCI_EN_SHIFT 4
+#define DDC_CH0_CTRL2_DDCCI_EN_WIDTH 1
+#define DDC_CH0_CTRL2_DDCCI_EN_WR_OK 1
+#define DDC_CH0_CTRL2_DDCCI_EN_KEEP  0xEFu
+#define DDC_CH0_CTRL2_DDCCI_EN_FIXED 0x00u
+#define DDC_CH0_CTRL2_DDCCI_EN_ON    0x10u
+/*
+ * MCU.FF20.DDC0.isp_en (RW bit 3): ISP slave (0x4A) enable on this channel; if all channels are
+ * disabled the VGA channel is enabled
+ */
+#define MCU_FF20_DDC0_ISP_EN_REG   MCU_FF20_REG
+#define MCU_FF20_DDC0_ISP_EN_MASK  0x08u
+#define MCU_FF20_DDC0_ISP_EN_SHIFT 3
+#define MCU_FF20_DDC0_ISP_EN_WIDTH 1
+#define MCU_FF20_DDC0_ISP_EN_WR_OK 1
+#define MCU_FF20_DDC0_ISP_EN_KEEP  0xF7u
+#define MCU_FF20_DDC0_ISP_EN_FIXED 0x00u
+#define MCU_FF20_DDC0_ISP_EN_ON    0x08u
+#define DDC_CH0_CTRL2_ISP_EN_REG   MCU_FF20_REG
+#define DDC_CH0_CTRL2_ISP_EN_MASK  0x08u
+#define DDC_CH0_CTRL2_ISP_EN_SHIFT 3
+#define DDC_CH0_CTRL2_ISP_EN_WIDTH 1
+#define DDC_CH0_CTRL2_ISP_EN_WR_OK 1
+#define DDC_CH0_CTRL2_ISP_EN_KEEP  0xF7u
+#define DDC_CH0_CTRL2_ISP_EN_FIXED 0x00u
+#define DDC_CH0_CTRL2_ISP_EN_ON    0x08u
+/* MCU.FF20.DDC0.seg_en (RW bit 2): E-DDC segment pointer (0x30) enable */
+#define MCU_FF20_DDC0_SEG_EN_REG   MCU_FF20_REG
+#define MCU_FF20_DDC0_SEG_EN_MASK  0x04u
+#define MCU_FF20_DDC0_SEG_EN_SHIFT 2
+#define MCU_FF20_DDC0_SEG_EN_WIDTH 1
+#define MCU_FF20_DDC0_SEG_EN_WR_OK 1
+#define MCU_FF20_DDC0_SEG_EN_KEEP  0xFBu
+#define MCU_FF20_DDC0_SEG_EN_FIXED 0x00u
+#define DDC_CH0_CTRL2_SEG_EN_REG   MCU_FF20_REG
+#define DDC_CH0_CTRL2_SEG_EN_MASK  0x04u
+#define DDC_CH0_CTRL2_SEG_EN_SHIFT 2
+#define DDC_CH0_CTRL2_SEG_EN_WIDTH 1
+#define DDC_CH0_CTRL2_SEG_EN_WR_OK 1
+#define DDC_CH0_CTRL2_SEG_EN_KEEP  0xFBu
+#define DDC_CH0_CTRL2_SEG_EN_FIXED 0x00u
+/* MCU.FF20.DDC0.seg_wr (RW bit 1): segment write status; cleared by a write */
+#define MCU_FF20_DDC0_SEG_WR_REG   MCU_FF20_REG
+#define MCU_FF20_DDC0_SEG_WR_MASK  0x02u
+#define MCU_FF20_DDC0_SEG_WR_SHIFT 1
+#define MCU_FF20_DDC0_SEG_WR_WIDTH 1
+#define MCU_FF20_DDC0_SEG_WR_WR_OK 1
+#define MCU_FF20_DDC0_SEG_WR_KEEP  0xFDu
+#define MCU_FF20_DDC0_SEG_WR_FIXED 0x00u
+#define DDC_CH0_CTRL2_SEG_WR_REG   MCU_FF20_REG
+#define DDC_CH0_CTRL2_SEG_WR_MASK  0x02u
+#define DDC_CH0_CTRL2_SEG_WR_SHIFT 1
+#define DDC_CH0_CTRL2_SEG_WR_WIDTH 1
+#define DDC_CH0_CTRL2_SEG_WR_WR_OK 1
+#define DDC_CH0_CTRL2_SEG_WR_KEEP  0xFDu
+#define DDC_CH0_CTRL2_SEG_WR_FIXED 0x00u
+/*
+ * MCU.FF20.DDC0.force_scl_l (RW bit 0): hold the external SCL low (after the next SCL low) while 1
+ */
+#define MCU_FF20_DDC0_FORCE_SCL_L_REG   MCU_FF20_REG
+#define MCU_FF20_DDC0_FORCE_SCL_L_MASK  0x01u
+#define MCU_FF20_DDC0_FORCE_SCL_L_SHIFT 0
+#define MCU_FF20_DDC0_FORCE_SCL_L_WIDTH 1
+#define MCU_FF20_DDC0_FORCE_SCL_L_WR_OK 1
+#define MCU_FF20_DDC0_FORCE_SCL_L_KEEP  0xFEu
+#define MCU_FF20_DDC0_FORCE_SCL_L_FIXED 0x00u
+#define DDC_CH0_CTRL2_FORCE_SCL_L_REG   MCU_FF20_REG
+#define DDC_CH0_CTRL2_FORCE_SCL_L_MASK  0x01u
+#define DDC_CH0_CTRL2_FORCE_SCL_L_SHIFT 0
+#define DDC_CH0_CTRL2_FORCE_SCL_L_WIDTH 1
+#define DDC_CH0_CTRL2_FORCE_SCL_L_WR_OK 1
+#define DDC_CH0_CTRL2_FORCE_SCL_L_KEEP  0xFEu
+#define DDC_CH0_CTRL2_FORCE_SCL_L_FIXED 0x00u
+
+/* ---- MCU_FF22 (MCU.FF22) DDC_DBG_CH_SEL: MCU 0xFF22 */
+#define MCU_FF22_REG               0xFF22u
+#define MCU_FF22_NOKEEP_MASK       0x00u
+#define MCU_FF22_NOWR_MASK         0x00u
+#define MCU_FF22_W1C_MASK          0x00u
+#define MCU_FF22_FIXED             0x00u
+#define DDC_DBG_CH_SEL_REG         0xFF22u
+#define DDC_DBG_CH_SEL_NOKEEP_MASK 0x00u
+#define DDC_DBG_CH_SEL_NOWR_MASK   0x00u
+#define DDC_DBG_CH_SEL_W1C_MASK    0x00u
+#define DDC_DBG_CH_SEL_FIXED       0x00u
+/*
+ * MCU.FF22.ch_sel (RW bits 2:0): channel of the IIC slave whose events reach its flags and
+ * interrupts: 0 VGA DDC, 1 DDC0, 2 DDC1, 3 DDC2, 4 DDC3, 5-7 reserved; whether it keeps the slave
+ * off the other channels is not tried on this die
+ */
+#define MCU_FF22_CH_SEL_REG         MCU_FF22_REG
+#define MCU_FF22_CH_SEL_MASK        0x07u
+#define MCU_FF22_CH_SEL_SHIFT       0
+#define MCU_FF22_CH_SEL_WIDTH       3
+#define MCU_FF22_CH_SEL_WR_OK       1
+#define MCU_FF22_CH_SEL_KEEP        0xF8u
+#define MCU_FF22_CH_SEL_FIXED       0x00u
+#define MCU_FF22_CH_SEL_ADC         0x00u
+#define MCU_FF22_CH_SEL_DDC0        0x01u
+#define MCU_FF22_CH_SEL_DDC1        0x02u
+#define MCU_FF22_CH_SEL_DDC2        0x03u
+#define MCU_FF22_CH_SEL_DDC3        0x04u
+#define MCU_FF22_CH_SEL_PARK        0x00u
+#define DDC_DBG_CH_SEL_CH_SEL_REG   MCU_FF22_REG
+#define DDC_DBG_CH_SEL_CH_SEL_MASK  0x07u
+#define DDC_DBG_CH_SEL_CH_SEL_SHIFT 0
+#define DDC_DBG_CH_SEL_CH_SEL_WIDTH 3
+#define DDC_DBG_CH_SEL_CH_SEL_WR_OK 1
+#define DDC_DBG_CH_SEL_CH_SEL_KEEP  0xF8u
+#define DDC_DBG_CH_SEL_CH_SEL_FIXED 0x00u
+#define DDC_DBG_CH_SEL_CH_SEL_ADC   0x00u
+#define DDC_DBG_CH_SEL_CH_SEL_DDC0  0x01u
+#define DDC_DBG_CH_SEL_CH_SEL_DDC1  0x02u
+#define DDC_DBG_CH_SEL_CH_SEL_DDC2  0x03u
+#define DDC_DBG_CH_SEL_CH_SEL_DDC3  0x04u
+#define DDC_DBG_CH_SEL_CH_SEL_PARK  0x00u
+/* MCU.FF22.Dummy (RW bits 7:3): Dummy */
+#define MCU_FF22_DUMMY_REG         MCU_FF22_REG
+#define MCU_FF22_DUMMY_MASK        0xF8u
+#define MCU_FF22_DUMMY_SHIFT       3
+#define MCU_FF22_DUMMY_WIDTH       5
+#define MCU_FF22_DUMMY_WR_OK       1
+#define MCU_FF22_DUMMY_KEEP        0x07u
+#define MCU_FF22_DUMMY_FIXED       0x00u
+#define DDC_DBG_CH_SEL_DUMMY_REG   MCU_FF22_REG
+#define DDC_DBG_CH_SEL_DUMMY_MASK  0xF8u
+#define DDC_DBG_CH_SEL_DUMMY_SHIFT 3
+#define DDC_DBG_CH_SEL_DUMMY_WIDTH 5
+#define DDC_DBG_CH_SEL_DUMMY_WR_OK 1
+#define DDC_DBG_CH_SEL_DUMMY_KEEP  0x07u
+#define DDC_DBG_CH_SEL_DUMMY_FIXED 0x00u
+
+/* ---- MCU_FF23 (MCU.FF23) DDC_DBG_ADDR: MCU 0xFF23 */
+#define MCU_FF23_REG             0xFF23u
+#define MCU_FF23_NOKEEP_MASK     0x00u
+#define MCU_FF23_NOWR_MASK       0x00u
+#define MCU_FF23_W1C_MASK        0x00u
+#define MCU_FF23_FIXED           0x00u
+#define DDC_DBG_ADDR_REG         0xFF23u
+#define DDC_DBG_ADDR_NOKEEP_MASK 0x00u
+#define DDC_DBG_ADDR_NOWR_MASK   0x00u
+#define DDC_DBG_ADDR_W1C_MASK    0x00u
+#define DDC_DBG_ADDR_FIXED       0x00u
+/* MCU.FF23.iic_addr (RW bits 7:1): IIC slave 7-bit address (register byte = address << 1) */
+#define MCU_FF23_IIC_ADDR_REG       MCU_FF23_REG
+#define MCU_FF23_IIC_ADDR_MASK      0xFEu
+#define MCU_FF23_IIC_ADDR_SHIFT     1
+#define MCU_FF23_IIC_ADDR_WIDTH     7
+#define MCU_FF23_IIC_ADDR_WR_OK     1
+#define MCU_FF23_IIC_ADDR_KEEP      0x01u
+#define MCU_FF23_IIC_ADDR_FIXED     0x00u
+#define MCU_FF23_IIC_ADDR_DEBUG     0x6Au
+#define MCU_FF23_IIC_ADDR_PARK      0xFEu
+#define MCU_FF23_IIC_ADDR_DDCCI     0x6Eu
+#define DDC_DBG_ADDR_IIC_ADDR_REG   MCU_FF23_REG
+#define DDC_DBG_ADDR_IIC_ADDR_MASK  0xFEu
+#define DDC_DBG_ADDR_IIC_ADDR_SHIFT 1
+#define DDC_DBG_ADDR_IIC_ADDR_WIDTH 7
+#define DDC_DBG_ADDR_IIC_ADDR_WR_OK 1
+#define DDC_DBG_ADDR_IIC_ADDR_KEEP  0x01u
+#define DDC_DBG_ADDR_IIC_ADDR_FIXED 0x00u
+#define DDC_DBG_ADDR_IIC_ADDR_DEBUG 0x6Au
+#define DDC_DBG_ADDR_IIC_ADDR_PARK  0xFEu
+#define DDC_DBG_ADDR_IIC_ADDR_DDCCI 0x6Eu
+/* MCU.FF23.Dummy (RW bits 0:0): Dummy */
+#define MCU_FF23_DUMMY_REG       MCU_FF23_REG
+#define MCU_FF23_DUMMY_MASK      0x01u
+#define MCU_FF23_DUMMY_SHIFT     0
+#define MCU_FF23_DUMMY_WIDTH     1
+#define MCU_FF23_DUMMY_WR_OK     1
+#define MCU_FF23_DUMMY_KEEP      0xFEu
+#define MCU_FF23_DUMMY_FIXED     0x00u
+#define DDC_DBG_ADDR_DUMMY_REG   MCU_FF23_REG
+#define DDC_DBG_ADDR_DUMMY_MASK  0x01u
+#define DDC_DBG_ADDR_DUMMY_SHIFT 0
+#define DDC_DBG_ADDR_DUMMY_WIDTH 1
+#define DDC_DBG_ADDR_DUMMY_WR_OK 1
+#define DDC_DBG_ADDR_DUMMY_KEEP  0xFEu
+#define DDC_DBG_ADDR_DUMMY_FIXED 0x00u
+
+/* ---- MCU_FF24 (MCU.FF24) DDC_DBG_SUB_IN: MCU 0xFF24 */
+#define MCU_FF24_REG               0xFF24u
+#define MCU_FF24_NOKEEP_MASK       0xFFu
+#define MCU_FF24_NOWR_MASK         0xFFu
+#define MCU_FF24_W1C_MASK          0x00u
+#define MCU_FF24_FIXED             0x00u
+#define DDC_DBG_SUB_IN_REG         0xFF24u
+#define DDC_DBG_SUB_IN_NOKEEP_MASK 0xFFu
+#define DDC_DBG_SUB_IN_NOWR_MASK   0xFFu
+#define DDC_DBG_SUB_IN_W1C_MASK    0x00u
+#define DDC_DBG_SUB_IN_FIXED       0x00u
+/* MCU.FF24.IIC_SUB_IN (RO bits 7:0): first byte of the last host write (the command byte) */
+#define MCU_FF24_IIC_SUB_IN_REG         MCU_FF24_REG
+#define MCU_FF24_IIC_SUB_IN_MASK        0xFFu
+#define MCU_FF24_IIC_SUB_IN_SHIFT       0
+#define MCU_FF24_IIC_SUB_IN_WIDTH       8
+#define DDC_DBG_SUB_IN_IIC_SUB_IN_REG   MCU_FF24_REG
+#define DDC_DBG_SUB_IN_IIC_SUB_IN_MASK  0xFFu
+#define DDC_DBG_SUB_IN_IIC_SUB_IN_SHIFT 0
+#define DDC_DBG_SUB_IN_IIC_SUB_IN_WIDTH 8
+
+/* ---- MCU_FF25 (MCU.FF25) DDC_DBG_DATA_IN: MCU 0xFF25 */
+#define MCU_FF25_REG                0xFF25u
+#define MCU_FF25_NOKEEP_MASK        0xFFu
+#define MCU_FF25_NOWR_MASK          0xFFu
+#define MCU_FF25_W1C_MASK           0x00u
+#define MCU_FF25_FIXED              0x00u
+#define DDC_DBG_DATA_IN_REG         0xFF25u
+#define DDC_DBG_DATA_IN_NOKEEP_MASK 0xFFu
+#define DDC_DBG_DATA_IN_NOWR_MASK   0xFFu
+#define DDC_DBG_DATA_IN_W1C_MASK    0x00u
+#define DDC_DBG_DATA_IN_FIXED       0x00u
+/*
+ * MCU.FF25.IIC_DATA_IN (RO bits 7:0): data buffer read port; each read takes one byte (16-byte
+ * buffer); reading clears D_IN_I when empty
+ */
+#define MCU_FF25_IIC_DATA_IN_REG          MCU_FF25_REG
+#define MCU_FF25_IIC_DATA_IN_MASK         0xFFu
+#define MCU_FF25_IIC_DATA_IN_SHIFT        0
+#define MCU_FF25_IIC_DATA_IN_WIDTH        8
+#define DDC_DBG_DATA_IN_IIC_DATA_IN_REG   MCU_FF25_REG
+#define DDC_DBG_DATA_IN_IIC_DATA_IN_MASK  0xFFu
+#define DDC_DBG_DATA_IN_IIC_DATA_IN_SHIFT 0
+#define DDC_DBG_DATA_IN_IIC_DATA_IN_WIDTH 8
+
+/* ---- MCU_FF26 (MCU.FF26) DDC_DBG_DATA_OUT: MCU 0xFF26 */
+#define MCU_FF26_REG                 0xFF26u
+#define MCU_FF26_NOKEEP_MASK         0xFFu
+#define MCU_FF26_NOWR_MASK           0x00u
+#define MCU_FF26_W1C_MASK            0x00u
+#define MCU_FF26_FIXED               0x00u
+#define DDC_DBG_DATA_OUT_REG         0xFF26u
+#define DDC_DBG_DATA_OUT_NOKEEP_MASK 0xFFu
+#define DDC_DBG_DATA_OUT_NOWR_MASK   0x00u
+#define DDC_DBG_DATA_OUT_W1C_MASK    0x00u
+#define DDC_DBG_DATA_OUT_FIXED       0x00u
+/* MCU.FF26.IIC_DATA_OUT (WO bits 7:0): data buffer write port (reply bytes) */
+#define MCU_FF26_IIC_DATA_OUT_REG           MCU_FF26_REG
+#define MCU_FF26_IIC_DATA_OUT_MASK          0xFFu
+#define MCU_FF26_IIC_DATA_OUT_SHIFT         0
+#define MCU_FF26_IIC_DATA_OUT_WIDTH         8
+#define MCU_FF26_IIC_DATA_OUT_WR_OK         1
+#define MCU_FF26_IIC_DATA_OUT_KEEP          0x00u
+#define MCU_FF26_IIC_DATA_OUT_FIXED         0x00u
+#define DDC_DBG_DATA_OUT_IIC_DATA_OUT_REG   MCU_FF26_REG
+#define DDC_DBG_DATA_OUT_IIC_DATA_OUT_MASK  0xFFu
+#define DDC_DBG_DATA_OUT_IIC_DATA_OUT_SHIFT 0
+#define DDC_DBG_DATA_OUT_IIC_DATA_OUT_WIDTH 8
+#define DDC_DBG_DATA_OUT_IIC_DATA_OUT_WR_OK 1
+#define DDC_DBG_DATA_OUT_IIC_DATA_OUT_KEEP  0x00u
+#define DDC_DBG_DATA_OUT_IIC_DATA_OUT_FIXED 0x00u
+
+/* ---- MCU_FF27 (MCU.FF27) DDC_DBG_STATUS: MCU 0xFF27 */
+#define MCU_FF27_REG               0xFF27u
+#define MCU_FF27_NOKEEP_MASK       0xCCu
+#define MCU_FF27_NOWR_MASK         0xCCu
+#define MCU_FF27_W1C_MASK          0x00u
+#define MCU_FF27_FIXED             0x0Cu
+#define DDC_DBG_STATUS_REG         0xFF27u
+#define DDC_DBG_STATUS_NOKEEP_MASK 0xCCu
+#define DDC_DBG_STATUS_NOWR_MASK   0xCCu
+#define DDC_DBG_STATUS_W1C_MASK    0x00u
+#define DDC_DBG_STATUS_FIXED       0x0Cu
+/* MCU.FF27.ddc_128vs0_i (RW bit 5): DDC2 transition idle flag; write 0 to clear */
+#define MCU_FF27_DDC_128VS0_I_REG         MCU_FF27_REG
+#define MCU_FF27_DDC_128VS0_I_MASK        0x20u
+#define MCU_FF27_DDC_128VS0_I_SHIFT       5
+#define MCU_FF27_DDC_128VS0_I_WIDTH       1
+#define MCU_FF27_DDC_128VS0_I_WR_OK       1
+#define MCU_FF27_DDC_128VS0_I_KEEP        0x13u
+#define MCU_FF27_DDC_128VS0_I_FIXED       0x0Cu
+#define DDC_DBG_STATUS_DDC_128VS0_I_REG   MCU_FF27_REG
+#define DDC_DBG_STATUS_DDC_128VS0_I_MASK  0x20u
+#define DDC_DBG_STATUS_DDC_128VS0_I_SHIFT 5
+#define DDC_DBG_STATUS_DDC_128VS0_I_WIDTH 1
+#define DDC_DBG_STATUS_DDC_128VS0_I_WR_OK 1
+#define DDC_DBG_STATUS_DDC_128VS0_I_KEEP  0x13u
+#define DDC_DBG_STATUS_DDC_128VS0_I_FIXED 0x0Cu
+/* MCU.FF27.stop_i (RW bit 4): STOP after a matching address; write 0 to clear */
+#define MCU_FF27_STOP_I_REG         MCU_FF27_REG
+#define MCU_FF27_STOP_I_MASK        0x10u
+#define MCU_FF27_STOP_I_SHIFT       4
+#define MCU_FF27_STOP_I_WIDTH       1
+#define MCU_FF27_STOP_I_WR_OK       1
+#define MCU_FF27_STOP_I_KEEP        0x23u
+#define MCU_FF27_STOP_I_FIXED       0x0Cu
+#define DDC_DBG_STATUS_STOP_I_REG   MCU_FF27_REG
+#define DDC_DBG_STATUS_STOP_I_MASK  0x10u
+#define DDC_DBG_STATUS_STOP_I_SHIFT 4
+#define DDC_DBG_STATUS_STOP_I_WIDTH 1
+#define DDC_DBG_STATUS_STOP_I_WR_OK 1
+#define DDC_DBG_STATUS_STOP_I_KEEP  0x23u
+#define DDC_DBG_STATUS_STOP_I_FIXED 0x0Cu
+/* MCU.FF27.rsvd7 (RSV bit 7): reserved; no known function (belief) */
+#define MCU_FF27_RSVD7_REG         MCU_FF27_REG
+#define MCU_FF27_RSVD7_MASK        0x80u
+#define MCU_FF27_RSVD7_SHIFT       7
+#define MCU_FF27_RSVD7_WIDTH       1
+#define DDC_DBG_STATUS_RSVD7_REG   MCU_FF27_REG
+#define DDC_DBG_STATUS_RSVD7_MASK  0x80u
+#define DDC_DBG_STATUS_RSVD7_SHIFT 7
+#define DDC_DBG_STATUS_RSVD7_WIDTH 1
+/* MCU.FF27.rsvd6 (RSV bit 6): reserved; no known function (belief) */
+#define MCU_FF27_RSVD6_REG         MCU_FF27_REG
+#define MCU_FF27_RSVD6_MASK        0x40u
+#define MCU_FF27_RSVD6_SHIFT       6
+#define MCU_FF27_RSVD6_WIDTH       1
+#define DDC_DBG_STATUS_RSVD6_REG   MCU_FF27_REG
+#define DDC_DBG_STATUS_RSVD6_MASK  0x40u
+#define DDC_DBG_STATUS_RSVD6_SHIFT 6
+#define DDC_DBG_STATUS_RSVD6_WIDTH 1
+/* MCU.FF27.d_out_i (RO bit 3): reply byte taken; cleared by a write of IIC_DATA_OUT */
+#define MCU_FF27_D_OUT_I_REG         MCU_FF27_REG
+#define MCU_FF27_D_OUT_I_MASK        0x08u
+#define MCU_FF27_D_OUT_I_SHIFT       3
+#define MCU_FF27_D_OUT_I_WIDTH       1
+#define DDC_DBG_STATUS_D_OUT_I_REG   MCU_FF27_REG
+#define DDC_DBG_STATUS_D_OUT_I_MASK  0x08u
+#define DDC_DBG_STATUS_D_OUT_I_SHIFT 3
+#define DDC_DBG_STATUS_D_OUT_I_WIDTH 1
+/* MCU.FF27.d_in_i (RO bit 2): data byte received; cleared by reading IIC_DATA_IN */
+#define MCU_FF27_D_IN_I_REG         MCU_FF27_REG
+#define MCU_FF27_D_IN_I_MASK        0x04u
+#define MCU_FF27_D_IN_I_SHIFT       2
+#define MCU_FF27_D_IN_I_WIDTH       1
+#define DDC_DBG_STATUS_D_IN_I_REG   MCU_FF27_REG
+#define DDC_DBG_STATUS_D_IN_I_MASK  0x04u
+#define DDC_DBG_STATUS_D_IN_I_SHIFT 2
+#define DDC_DBG_STATUS_D_IN_I_WIDTH 1
+/* MCU.FF27.sub_i (RW bit 1): command byte received; write 0 to clear */
+#define MCU_FF27_SUB_I_REG         MCU_FF27_REG
+#define MCU_FF27_SUB_I_MASK        0x02u
+#define MCU_FF27_SUB_I_SHIFT       1
+#define MCU_FF27_SUB_I_WIDTH       1
+#define MCU_FF27_SUB_I_WR_OK       1
+#define MCU_FF27_SUB_I_KEEP        0x31u
+#define MCU_FF27_SUB_I_FIXED       0x0Cu
+#define DDC_DBG_STATUS_SUB_I_REG   MCU_FF27_REG
+#define DDC_DBG_STATUS_SUB_I_MASK  0x02u
+#define DDC_DBG_STATUS_SUB_I_SHIFT 1
+#define DDC_DBG_STATUS_SUB_I_WIDTH 1
+#define DDC_DBG_STATUS_SUB_I_WR_OK 1
+#define DDC_DBG_STATUS_SUB_I_KEEP  0x31u
+#define DDC_DBG_STATUS_SUB_I_FIXED 0x0Cu
+/* MCU.FF27.slv_i (RW bit 0): address matched; write 0 to clear */
+#define MCU_FF27_SLV_I_REG         MCU_FF27_REG
+#define MCU_FF27_SLV_I_MASK        0x01u
+#define MCU_FF27_SLV_I_SHIFT       0
+#define MCU_FF27_SLV_I_WIDTH       1
+#define MCU_FF27_SLV_I_WR_OK       1
+#define MCU_FF27_SLV_I_KEEP        0x32u
+#define MCU_FF27_SLV_I_FIXED       0x0Cu
+#define DDC_DBG_STATUS_SLV_I_REG   MCU_FF27_REG
+#define DDC_DBG_STATUS_SLV_I_MASK  0x01u
+#define DDC_DBG_STATUS_SLV_I_SHIFT 0
+#define DDC_DBG_STATUS_SLV_I_WIDTH 1
+#define DDC_DBG_STATUS_SLV_I_WR_OK 1
+#define DDC_DBG_STATUS_SLV_I_KEEP  0x32u
+#define DDC_DBG_STATUS_SLV_I_FIXED 0x0Cu
+
+/* ---- MCU_FF28 (MCU.FF28) DDC_DBG_IRQ_EN: MCU 0xFF28 */
+#define MCU_FF28_REG               0xFF28u
+#define MCU_FF28_NOKEEP_MASK       0x00u
+#define MCU_FF28_NOWR_MASK         0x00u
+#define MCU_FF28_W1C_MASK          0x00u
+#define MCU_FF28_FIXED             0x00u
+#define DDC_DBG_IRQ_EN_REG         0xFF28u
+#define DDC_DBG_IRQ_EN_NOKEEP_MASK 0x00u
+#define DDC_DBG_IRQ_EN_NOWR_MASK   0x00u
+#define DDC_DBG_IRQ_EN_W1C_MASK    0x00u
+#define DDC_DBG_IRQ_EN_FIXED       0x00u
+/* MCU.FF28.ddc_128vsi0_en (RW bit 5): interrupt on ddc_128vs0_i */
+#define MCU_FF28_DDC_128VSI0_EN_REG         MCU_FF28_REG
+#define MCU_FF28_DDC_128VSI0_EN_MASK        0x20u
+#define MCU_FF28_DDC_128VSI0_EN_SHIFT       5
+#define MCU_FF28_DDC_128VSI0_EN_WIDTH       1
+#define MCU_FF28_DDC_128VSI0_EN_WR_OK       1
+#define MCU_FF28_DDC_128VSI0_EN_KEEP        0xDFu
+#define MCU_FF28_DDC_128VSI0_EN_FIXED       0x00u
+#define DDC_DBG_IRQ_EN_DDC_128VSI0_EN_REG   MCU_FF28_REG
+#define DDC_DBG_IRQ_EN_DDC_128VSI0_EN_MASK  0x20u
+#define DDC_DBG_IRQ_EN_DDC_128VSI0_EN_SHIFT 5
+#define DDC_DBG_IRQ_EN_DDC_128VSI0_EN_WIDTH 1
+#define DDC_DBG_IRQ_EN_DDC_128VSI0_EN_WR_OK 1
+#define DDC_DBG_IRQ_EN_DDC_128VSI0_EN_KEEP  0xDFu
+#define DDC_DBG_IRQ_EN_DDC_128VSI0_EN_FIXED 0x00u
+/* MCU.FF28.stopi_en (RW bit 4): interrupt on STOP_I */
+#define MCU_FF28_STOPI_EN_REG         MCU_FF28_REG
+#define MCU_FF28_STOPI_EN_MASK        0x10u
+#define MCU_FF28_STOPI_EN_SHIFT       4
+#define MCU_FF28_STOPI_EN_WIDTH       1
+#define MCU_FF28_STOPI_EN_WR_OK       1
+#define MCU_FF28_STOPI_EN_KEEP        0xEFu
+#define MCU_FF28_STOPI_EN_FIXED       0x00u
+#define MCU_FF28_STOPI_EN_ON          0x10u
+#define DDC_DBG_IRQ_EN_STOPI_EN_REG   MCU_FF28_REG
+#define DDC_DBG_IRQ_EN_STOPI_EN_MASK  0x10u
+#define DDC_DBG_IRQ_EN_STOPI_EN_SHIFT 4
+#define DDC_DBG_IRQ_EN_STOPI_EN_WIDTH 1
+#define DDC_DBG_IRQ_EN_STOPI_EN_WR_OK 1
+#define DDC_DBG_IRQ_EN_STOPI_EN_KEEP  0xEFu
+#define DDC_DBG_IRQ_EN_STOPI_EN_FIXED 0x00u
+#define DDC_DBG_IRQ_EN_STOPI_EN_ON    0x10u
+/* MCU.FF28.doi_en (RW bit 3): interrupt on D_OUT_I */
+#define MCU_FF28_DOI_EN_REG         MCU_FF28_REG
+#define MCU_FF28_DOI_EN_MASK        0x08u
+#define MCU_FF28_DOI_EN_SHIFT       3
+#define MCU_FF28_DOI_EN_WIDTH       1
+#define MCU_FF28_DOI_EN_WR_OK       1
+#define MCU_FF28_DOI_EN_KEEP        0xF7u
+#define MCU_FF28_DOI_EN_FIXED       0x00u
+#define DDC_DBG_IRQ_EN_DOI_EN_REG   MCU_FF28_REG
+#define DDC_DBG_IRQ_EN_DOI_EN_MASK  0x08u
+#define DDC_DBG_IRQ_EN_DOI_EN_SHIFT 3
+#define DDC_DBG_IRQ_EN_DOI_EN_WIDTH 1
+#define DDC_DBG_IRQ_EN_DOI_EN_WR_OK 1
+#define DDC_DBG_IRQ_EN_DOI_EN_KEEP  0xF7u
+#define DDC_DBG_IRQ_EN_DOI_EN_FIXED 0x00u
+/* MCU.FF28.dii_en (RW bit 2): interrupt on D_IN_I */
+#define MCU_FF28_DII_EN_REG         MCU_FF28_REG
+#define MCU_FF28_DII_EN_MASK        0x04u
+#define MCU_FF28_DII_EN_SHIFT       2
+#define MCU_FF28_DII_EN_WIDTH       1
+#define MCU_FF28_DII_EN_WR_OK       1
+#define MCU_FF28_DII_EN_KEEP        0xFBu
+#define MCU_FF28_DII_EN_FIXED       0x00u
+#define DDC_DBG_IRQ_EN_DII_EN_REG   MCU_FF28_REG
+#define DDC_DBG_IRQ_EN_DII_EN_MASK  0x04u
+#define DDC_DBG_IRQ_EN_DII_EN_SHIFT 2
+#define DDC_DBG_IRQ_EN_DII_EN_WIDTH 1
+#define DDC_DBG_IRQ_EN_DII_EN_WR_OK 1
+#define DDC_DBG_IRQ_EN_DII_EN_KEEP  0xFBu
+#define DDC_DBG_IRQ_EN_DII_EN_FIXED 0x00u
+/* MCU.FF28.subi_en (RW bit 1): interrupt on SUB_I */
+#define MCU_FF28_SUBI_EN_REG         MCU_FF28_REG
+#define MCU_FF28_SUBI_EN_MASK        0x02u
+#define MCU_FF28_SUBI_EN_SHIFT       1
+#define MCU_FF28_SUBI_EN_WIDTH       1
+#define MCU_FF28_SUBI_EN_WR_OK       1
+#define MCU_FF28_SUBI_EN_KEEP        0xFDu
+#define MCU_FF28_SUBI_EN_FIXED       0x00u
+#define MCU_FF28_SUBI_EN_ON          0x02u
+#define DDC_DBG_IRQ_EN_SUBI_EN_REG   MCU_FF28_REG
+#define DDC_DBG_IRQ_EN_SUBI_EN_MASK  0x02u
+#define DDC_DBG_IRQ_EN_SUBI_EN_SHIFT 1
+#define DDC_DBG_IRQ_EN_SUBI_EN_WIDTH 1
+#define DDC_DBG_IRQ_EN_SUBI_EN_WR_OK 1
+#define DDC_DBG_IRQ_EN_SUBI_EN_KEEP  0xFDu
+#define DDC_DBG_IRQ_EN_SUBI_EN_FIXED 0x00u
+#define DDC_DBG_IRQ_EN_SUBI_EN_ON    0x02u
+/* MCU.FF28.slvi_en (RW bit 0): interrupt on SLV_I */
+#define MCU_FF28_SLVI_EN_REG         MCU_FF28_REG
+#define MCU_FF28_SLVI_EN_MASK        0x01u
+#define MCU_FF28_SLVI_EN_SHIFT       0
+#define MCU_FF28_SLVI_EN_WIDTH       1
+#define MCU_FF28_SLVI_EN_WR_OK       1
+#define MCU_FF28_SLVI_EN_KEEP        0xFEu
+#define MCU_FF28_SLVI_EN_FIXED       0x00u
+#define DDC_DBG_IRQ_EN_SLVI_EN_REG   MCU_FF28_REG
+#define DDC_DBG_IRQ_EN_SLVI_EN_MASK  0x01u
+#define DDC_DBG_IRQ_EN_SLVI_EN_SHIFT 0
+#define DDC_DBG_IRQ_EN_SLVI_EN_WIDTH 1
+#define DDC_DBG_IRQ_EN_SLVI_EN_WR_OK 1
+#define DDC_DBG_IRQ_EN_SLVI_EN_KEEP  0xFEu
+#define DDC_DBG_IRQ_EN_SLVI_EN_FIXED 0x00u
+
+/* ---- MCU_FF29 (MCU.FF29) DDC_DBG_STATUS2: MCU 0xFF29 */
+#define MCU_FF29_REG                0xFF29u
+#define MCU_FF29_NOKEEP_MASK        0x06u
+#define MCU_FF29_NOWR_MASK          0x06u
+#define MCU_FF29_W1C_MASK           0x00u
+#define MCU_FF29_FIXED              0x00u
+#define DDC_DBG_STATUS2_REG         0xFF29u
+#define DDC_DBG_STATUS2_NOKEEP_MASK 0x06u
+#define DDC_DBG_STATUS2_NOWR_MASK   0x06u
+#define DDC_DBG_STATUS2_W1C_MASK    0x00u
+#define DDC_DBG_STATUS2_FIXED       0x00u
+/*
+ * MCU.FF29.iic_force_scl_l (RW bit 7): hold SCL low when the buffer is full (write) or empty (read)
+ */
+#define MCU_FF29_IIC_FORCE_SCL_L_REG          MCU_FF29_REG
+#define MCU_FF29_IIC_FORCE_SCL_L_MASK         0x80u
+#define MCU_FF29_IIC_FORCE_SCL_L_SHIFT        7
+#define MCU_FF29_IIC_FORCE_SCL_L_WIDTH        1
+#define MCU_FF29_IIC_FORCE_SCL_L_WR_OK        1
+#define MCU_FF29_IIC_FORCE_SCL_L_KEEP         0x79u
+#define MCU_FF29_IIC_FORCE_SCL_L_FIXED        0x00u
+#define DDC_DBG_STATUS2_IIC_FORCE_SCL_L_REG   MCU_FF29_REG
+#define DDC_DBG_STATUS2_IIC_FORCE_SCL_L_MASK  0x80u
+#define DDC_DBG_STATUS2_IIC_FORCE_SCL_L_SHIFT 7
+#define DDC_DBG_STATUS2_IIC_FORCE_SCL_L_WIDTH 1
+#define DDC_DBG_STATUS2_IIC_FORCE_SCL_L_WR_OK 1
+#define DDC_DBG_STATUS2_IIC_FORCE_SCL_L_KEEP  0x79u
+#define DDC_DBG_STATUS2_IIC_FORCE_SCL_L_FIXED 0x00u
+/* MCU.FF29.force_nack (RW bit 6): NACK when the buffer is full */
+#define MCU_FF29_FORCE_NACK_REG          MCU_FF29_REG
+#define MCU_FF29_FORCE_NACK_MASK         0x40u
+#define MCU_FF29_FORCE_NACK_SHIFT        6
+#define MCU_FF29_FORCE_NACK_WIDTH        1
+#define MCU_FF29_FORCE_NACK_WR_OK        1
+#define MCU_FF29_FORCE_NACK_KEEP         0xB9u
+#define MCU_FF29_FORCE_NACK_FIXED        0x00u
+#define DDC_DBG_STATUS2_FORCE_NACK_REG   MCU_FF29_REG
+#define DDC_DBG_STATUS2_FORCE_NACK_MASK  0x40u
+#define DDC_DBG_STATUS2_FORCE_NACK_SHIFT 6
+#define DDC_DBG_STATUS2_FORCE_NACK_WIDTH 1
+#define DDC_DBG_STATUS2_FORCE_NACK_WR_OK 1
+#define DDC_DBG_STATUS2_FORCE_NACK_KEEP  0xB9u
+#define DDC_DBG_STATUS2_FORCE_NACK_FIXED 0x00u
+/* MCU.FF29.iic_buf_ov (RW bit 5): buffer overflow; write 0 to clear */
+#define MCU_FF29_IIC_BUF_OV_REG          MCU_FF29_REG
+#define MCU_FF29_IIC_BUF_OV_MASK         0x20u
+#define MCU_FF29_IIC_BUF_OV_SHIFT        5
+#define MCU_FF29_IIC_BUF_OV_WIDTH        1
+#define MCU_FF29_IIC_BUF_OV_WR_OK        1
+#define MCU_FF29_IIC_BUF_OV_KEEP         0xD9u
+#define MCU_FF29_IIC_BUF_OV_FIXED        0x00u
+#define DDC_DBG_STATUS2_IIC_BUF_OV_REG   MCU_FF29_REG
+#define DDC_DBG_STATUS2_IIC_BUF_OV_MASK  0x20u
+#define DDC_DBG_STATUS2_IIC_BUF_OV_SHIFT 5
+#define DDC_DBG_STATUS2_IIC_BUF_OV_WIDTH 1
+#define DDC_DBG_STATUS2_IIC_BUF_OV_WR_OK 1
+#define DDC_DBG_STATUS2_IIC_BUF_OV_KEEP  0xD9u
+#define DDC_DBG_STATUS2_IIC_BUF_OV_FIXED 0x00u
+/* MCU.FF29.iic_buf_un (RW bit 4): buffer underflow; write 0 to clear */
+#define MCU_FF29_IIC_BUF_UN_REG          MCU_FF29_REG
+#define MCU_FF29_IIC_BUF_UN_MASK         0x10u
+#define MCU_FF29_IIC_BUF_UN_SHIFT        4
+#define MCU_FF29_IIC_BUF_UN_WIDTH        1
+#define MCU_FF29_IIC_BUF_UN_WR_OK        1
+#define MCU_FF29_IIC_BUF_UN_KEEP         0xE9u
+#define MCU_FF29_IIC_BUF_UN_FIXED        0x00u
+#define DDC_DBG_STATUS2_IIC_BUF_UN_REG   MCU_FF29_REG
+#define DDC_DBG_STATUS2_IIC_BUF_UN_MASK  0x10u
+#define DDC_DBG_STATUS2_IIC_BUF_UN_SHIFT 4
+#define DDC_DBG_STATUS2_IIC_BUF_UN_WIDTH 1
+#define DDC_DBG_STATUS2_IIC_BUF_UN_WR_OK 1
+#define DDC_DBG_STATUS2_IIC_BUF_UN_KEEP  0xE9u
+#define DDC_DBG_STATUS2_IIC_BUF_UN_FIXED 0x00u
+/* MCU.FF29.iic_buf_full (RO bit 2): buffer full (live) */
+#define MCU_FF29_IIC_BUF_FULL_REG          MCU_FF29_REG
+#define MCU_FF29_IIC_BUF_FULL_MASK         0x04u
+#define MCU_FF29_IIC_BUF_FULL_SHIFT        2
+#define MCU_FF29_IIC_BUF_FULL_WIDTH        1
+#define DDC_DBG_STATUS2_IIC_BUF_FULL_REG   MCU_FF29_REG
+#define DDC_DBG_STATUS2_IIC_BUF_FULL_MASK  0x04u
+#define DDC_DBG_STATUS2_IIC_BUF_FULL_SHIFT 2
+#define DDC_DBG_STATUS2_IIC_BUF_FULL_WIDTH 1
+/* MCU.FF29.iic_buf_empty (RO bit 1): buffer empty (live) */
+#define MCU_FF29_IIC_BUF_EMPTY_REG          MCU_FF29_REG
+#define MCU_FF29_IIC_BUF_EMPTY_MASK         0x02u
+#define MCU_FF29_IIC_BUF_EMPTY_SHIFT        1
+#define MCU_FF29_IIC_BUF_EMPTY_WIDTH        1
+#define DDC_DBG_STATUS2_IIC_BUF_EMPTY_REG   MCU_FF29_REG
+#define DDC_DBG_STATUS2_IIC_BUF_EMPTY_MASK  0x02u
+#define DDC_DBG_STATUS2_IIC_BUF_EMPTY_SHIFT 1
+#define DDC_DBG_STATUS2_IIC_BUF_EMPTY_WIDTH 1
+
+/* ---- MCU_FF2A (MCU.FF2A) DDC_DBG_BUF_CTRL: MCU 0xFF2A */
+#define MCU_FF2A_REG                 0xFF2Au
+#define MCU_FF2A_NOKEEP_MASK         0x00u
+#define MCU_FF2A_NOWR_MASK           0x00u
+#define MCU_FF2A_W1C_MASK            0x00u
+#define MCU_FF2A_FIXED               0x00u
+#define DDC_DBG_BUF_CTRL_REG         0xFF2Au
+#define DDC_DBG_BUF_CTRL_NOKEEP_MASK 0x00u
+#define DDC_DBG_BUF_CTRL_NOWR_MASK   0x00u
+#define DDC_DBG_BUF_CTRL_W1C_MASK    0x00u
+#define DDC_DBG_BUF_CTRL_FIXED       0x00u
+/* MCU.FF2A.auto_rst_buf (RW bit 7): reset the data buffer when the host starts a new write */
+#define MCU_FF2A_AUTO_RST_BUF_REG           MCU_FF2A_REG
+#define MCU_FF2A_AUTO_RST_BUF_MASK          0x80u
+#define MCU_FF2A_AUTO_RST_BUF_SHIFT         7
+#define MCU_FF2A_AUTO_RST_BUF_WIDTH         1
+#define MCU_FF2A_AUTO_RST_BUF_WR_OK         1
+#define MCU_FF2A_AUTO_RST_BUF_KEEP          0x7Fu
+#define MCU_FF2A_AUTO_RST_BUF_FIXED         0x00u
+#define MCU_FF2A_AUTO_RST_BUF_ON            0x80u
+#define DDC_DBG_BUF_CTRL_AUTO_RST_BUF_REG   MCU_FF2A_REG
+#define DDC_DBG_BUF_CTRL_AUTO_RST_BUF_MASK  0x80u
+#define DDC_DBG_BUF_CTRL_AUTO_RST_BUF_SHIFT 7
+#define DDC_DBG_BUF_CTRL_AUTO_RST_BUF_WIDTH 1
+#define DDC_DBG_BUF_CTRL_AUTO_RST_BUF_WR_OK 1
+#define DDC_DBG_BUF_CTRL_AUTO_RST_BUF_KEEP  0x7Fu
+#define DDC_DBG_BUF_CTRL_AUTO_RST_BUF_FIXED 0x00u
+#define DDC_DBG_BUF_CTRL_AUTO_RST_BUF_ON    0x80u
+/* MCU.FF2A.rst_data_buf (RW bit 6): reset the data buffer (self-clearing) */
+#define MCU_FF2A_RST_DATA_BUF_REG           MCU_FF2A_REG
+#define MCU_FF2A_RST_DATA_BUF_MASK          0x40u
+#define MCU_FF2A_RST_DATA_BUF_SHIFT         6
+#define MCU_FF2A_RST_DATA_BUF_WIDTH         1
+#define MCU_FF2A_RST_DATA_BUF_WR_OK         1
+#define MCU_FF2A_RST_DATA_BUF_KEEP          0xBFu
+#define MCU_FF2A_RST_DATA_BUF_FIXED         0x00u
+#define MCU_FF2A_RST_DATA_BUF_ON            0x40u
+#define DDC_DBG_BUF_CTRL_RST_DATA_BUF_REG   MCU_FF2A_REG
+#define DDC_DBG_BUF_CTRL_RST_DATA_BUF_MASK  0x40u
+#define DDC_DBG_BUF_CTRL_RST_DATA_BUF_SHIFT 6
+#define DDC_DBG_BUF_CTRL_RST_DATA_BUF_WIDTH 1
+#define DDC_DBG_BUF_CTRL_RST_DATA_BUF_WR_OK 1
+#define DDC_DBG_BUF_CTRL_RST_DATA_BUF_KEEP  0xBFu
+#define DDC_DBG_BUF_CTRL_RST_DATA_BUF_FIXED 0x00u
+#define DDC_DBG_BUF_CTRL_RST_DATA_BUF_ON    0x40u
+/* MCU.FF2A.data_buf_wen (RW bit 5): buffer writer: 0 = host, 1 = MCU */
+#define MCU_FF2A_DATA_BUF_WEN_REG           MCU_FF2A_REG
+#define MCU_FF2A_DATA_BUF_WEN_MASK          0x20u
+#define MCU_FF2A_DATA_BUF_WEN_SHIFT         5
+#define MCU_FF2A_DATA_BUF_WEN_WIDTH         1
+#define MCU_FF2A_DATA_BUF_WEN_WR_OK         1
+#define MCU_FF2A_DATA_BUF_WEN_KEEP          0xDFu
+#define MCU_FF2A_DATA_BUF_WEN_FIXED         0x00u
+#define MCU_FF2A_DATA_BUF_WEN_HOST          0x00u
+#define MCU_FF2A_DATA_BUF_WEN_MCU           0x20u
+#define DDC_DBG_BUF_CTRL_DATA_BUF_WEN_REG   MCU_FF2A_REG
+#define DDC_DBG_BUF_CTRL_DATA_BUF_WEN_MASK  0x20u
+#define DDC_DBG_BUF_CTRL_DATA_BUF_WEN_SHIFT 5
+#define DDC_DBG_BUF_CTRL_DATA_BUF_WEN_WIDTH 1
+#define DDC_DBG_BUF_CTRL_DATA_BUF_WEN_WR_OK 1
+#define DDC_DBG_BUF_CTRL_DATA_BUF_WEN_KEEP  0xDFu
+#define DDC_DBG_BUF_CTRL_DATA_BUF_WEN_FIXED 0x00u
+#define DDC_DBG_BUF_CTRL_DATA_BUF_WEN_HOST  0x00u
+#define DDC_DBG_BUF_CTRL_DATA_BUF_WEN_MCU   0x20u
+/*
+ * MCU.FF2A.ddc_ch_auto_switch_en (RW bit 4): automatic DDC channel switch: 0 manual (FF22 selects),
+ * 1 switch to the one active channel
+ */
+#define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_REG           MCU_FF2A_REG
+#define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_MASK          0x10u
+#define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_SHIFT         4
+#define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_WIDTH         1
+#define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_WR_OK         1
+#define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_KEEP          0xEFu
+#define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_FIXED         0x00u
+#define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_REG   MCU_FF2A_REG
+#define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_MASK  0x10u
+#define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_SHIFT 4
+#define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_WIDTH 1
+#define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_WR_OK 1
+#define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_KEEP  0xEFu
+#define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_FIXED 0x00u
+/* MCU.FF2A.ddc_buf_full_en (RW bit 2): interrupt on buffer full */
+#define MCU_FF2A_DDC_BUF_FULL_EN_REG           MCU_FF2A_REG
+#define MCU_FF2A_DDC_BUF_FULL_EN_MASK          0x04u
+#define MCU_FF2A_DDC_BUF_FULL_EN_SHIFT         2
+#define MCU_FF2A_DDC_BUF_FULL_EN_WIDTH         1
+#define MCU_FF2A_DDC_BUF_FULL_EN_WR_OK         1
+#define MCU_FF2A_DDC_BUF_FULL_EN_KEEP          0xFBu
+#define MCU_FF2A_DDC_BUF_FULL_EN_FIXED         0x00u
+#define DDC_DBG_BUF_CTRL_DDC_BUF_FULL_EN_REG   MCU_FF2A_REG
+#define DDC_DBG_BUF_CTRL_DDC_BUF_FULL_EN_MASK  0x04u
+#define DDC_DBG_BUF_CTRL_DDC_BUF_FULL_EN_SHIFT 2
+#define DDC_DBG_BUF_CTRL_DDC_BUF_FULL_EN_WIDTH 1
+#define DDC_DBG_BUF_CTRL_DDC_BUF_FULL_EN_WR_OK 1
+#define DDC_DBG_BUF_CTRL_DDC_BUF_FULL_EN_KEEP  0xFBu
+#define DDC_DBG_BUF_CTRL_DDC_BUF_FULL_EN_FIXED 0x00u
+/* MCU.FF2A.ddc_buf_empty_en (RW bit 1): interrupt on buffer empty */
+#define MCU_FF2A_DDC_BUF_EMPTY_EN_REG           MCU_FF2A_REG
+#define MCU_FF2A_DDC_BUF_EMPTY_EN_MASK          0x02u
+#define MCU_FF2A_DDC_BUF_EMPTY_EN_SHIFT         1
+#define MCU_FF2A_DDC_BUF_EMPTY_EN_WIDTH         1
+#define MCU_FF2A_DDC_BUF_EMPTY_EN_WR_OK         1
+#define MCU_FF2A_DDC_BUF_EMPTY_EN_KEEP          0xFDu
+#define MCU_FF2A_DDC_BUF_EMPTY_EN_FIXED         0x00u
+#define DDC_DBG_BUF_CTRL_DDC_BUF_EMPTY_EN_REG   MCU_FF2A_REG
+#define DDC_DBG_BUF_CTRL_DDC_BUF_EMPTY_EN_MASK  0x02u
+#define DDC_DBG_BUF_CTRL_DDC_BUF_EMPTY_EN_SHIFT 1
+#define DDC_DBG_BUF_CTRL_DDC_BUF_EMPTY_EN_WIDTH 1
+#define DDC_DBG_BUF_CTRL_DDC_BUF_EMPTY_EN_WR_OK 1
+#define DDC_DBG_BUF_CTRL_DDC_BUF_EMPTY_EN_KEEP  0xFDu
+#define DDC_DBG_BUF_CTRL_DDC_BUF_EMPTY_EN_FIXED 0x00u
+
+/* ---- MCU_FF2B (MCU.FF2B) DDC_DBG_CH_CTRL: MCU 0xFF2B */
+#define MCU_FF2B_REG                0xFF2Bu
+#define MCU_FF2B_NOKEEP_MASK        0x00u
+#define MCU_FF2B_NOWR_MASK          0x00u
+#define MCU_FF2B_W1C_MASK           0x00u
+#define MCU_FF2B_FIXED              0x00u
+#define DDC_DBG_CH_CTRL_REG         0xFF2Bu
+#define DDC_DBG_CH_CTRL_NOKEEP_MASK 0x00u
+#define DDC_DBG_CH_CTRL_NOWR_MASK   0x00u
+#define DDC_DBG_CH_CTRL_W1C_MASK    0x00u
+#define DDC_DBG_CH_CTRL_FIXED       0x00u
+/*
+ * MCU.FF2B.IIC_CHANNEL_CONTROL (RW bits 7:0): null-message, buffer over/underflow interrupt
+ * enables, setup-time option
+ */
+#define MCU_FF2B_IIC_CHANNEL_CONTROL_REG          MCU_FF2B_REG
+#define MCU_FF2B_IIC_CHANNEL_CONTROL_MASK         0xFFu
+#define MCU_FF2B_IIC_CHANNEL_CONTROL_SHIFT        0
+#define MCU_FF2B_IIC_CHANNEL_CONTROL_WIDTH        8
+#define MCU_FF2B_IIC_CHANNEL_CONTROL_WR_OK        1
+#define MCU_FF2B_IIC_CHANNEL_CONTROL_KEEP         0x00u
+#define MCU_FF2B_IIC_CHANNEL_CONTROL_FIXED        0x00u
+#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_REG   MCU_FF2B_REG
+#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_MASK  0xFFu
+#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_SHIFT 0
+#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_WIDTH 8
+#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_WR_OK 1
+#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_KEEP  0x00u
+#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_FIXED 0x00u
+
+/* ---- MCU_FF2C (MCU.FF2C) DDC_CH1_EDID_EN: MCU 0xFF2C */
+#define MCU_FF2C_REG                0xFF2Cu
+#define MCU_FF2C_NOKEEP_MASK        0x00u
+#define MCU_FF2C_NOWR_MASK          0x00u
+#define MCU_FF2C_W1C_MASK           0x00u
+#define MCU_FF2C_FIXED              0x00u
+#define DDC_CH1_EDID_EN_REG         0xFF2Cu
+#define DDC_CH1_EDID_EN_NOKEEP_MASK 0x00u
+#define DDC_CH1_EDID_EN_NOWR_MASK   0x00u
+#define DDC_CH1_EDID_EN_W1C_MASK    0x00u
+#define DDC_CH1_EDID_EN_FIXED       0x00u
+/*
+ * MCU.FF2C.DDC1.addr (RW bits 7:5): DDC1: EDID slave address bits 3:1 (address = 0xA0 | value <<
+ * 1); its DDC RAM is at E280
+ */
+#define MCU_FF2C_DDC1_ADDR_REG     MCU_FF2C_REG
+#define MCU_FF2C_DDC1_ADDR_MASK    0xE0u
+#define MCU_FF2C_DDC1_ADDR_SHIFT   5
+#define MCU_FF2C_DDC1_ADDR_WIDTH   3
+#define MCU_FF2C_DDC1_ADDR_WR_OK   1
+#define MCU_FF2C_DDC1_ADDR_KEEP    0x1Fu
+#define MCU_FF2C_DDC1_ADDR_FIXED   0x00u
+#define DDC_CH1_EDID_EN_ADDR_REG   MCU_FF2C_REG
+#define DDC_CH1_EDID_EN_ADDR_MASK  0xE0u
+#define DDC_CH1_EDID_EN_ADDR_SHIFT 5
+#define DDC_CH1_EDID_EN_ADDR_WIDTH 3
+#define DDC_CH1_EDID_EN_ADDR_WR_OK 1
+#define DDC_CH1_EDID_EN_ADDR_KEEP  0x1Fu
+#define DDC_CH1_EDID_EN_ADDR_FIXED 0x00u
+/* MCU.FF2C.DDC1.dbn_en (RW bit 1): EDID slave input debounce enable */
+#define MCU_FF2C_DDC1_DBN_EN_REG     MCU_FF2C_REG
+#define MCU_FF2C_DDC1_DBN_EN_MASK    0x02u
+#define MCU_FF2C_DDC1_DBN_EN_SHIFT   1
+#define MCU_FF2C_DDC1_DBN_EN_WIDTH   1
+#define MCU_FF2C_DDC1_DBN_EN_WR_OK   1
+#define MCU_FF2C_DDC1_DBN_EN_KEEP    0xFDu
+#define MCU_FF2C_DDC1_DBN_EN_FIXED   0x00u
+#define MCU_FF2C_DDC1_DBN_EN_ON      0x02u
+#define DDC_CH1_EDID_EN_DBN_EN_REG   MCU_FF2C_REG
+#define DDC_CH1_EDID_EN_DBN_EN_MASK  0x02u
+#define DDC_CH1_EDID_EN_DBN_EN_SHIFT 1
+#define DDC_CH1_EDID_EN_DBN_EN_WIDTH 1
+#define DDC_CH1_EDID_EN_DBN_EN_WR_OK 1
+#define DDC_CH1_EDID_EN_DBN_EN_KEEP  0xFDu
+#define DDC_CH1_EDID_EN_DBN_EN_FIXED 0x00u
+#define DDC_CH1_EDID_EN_DBN_EN_ON    0x02u
+/*
+ * MCU.FF2C.DDC1.ddc_en (RW bit 0): EDID slave: 0 = DDC RAM for the MCU only, 1 = served to the
+ * external DDC bus
+ */
+#define MCU_FF2C_DDC1_DDC_EN_REG      MCU_FF2C_REG
+#define MCU_FF2C_DDC1_DDC_EN_MASK     0x01u
+#define MCU_FF2C_DDC1_DDC_EN_SHIFT    0
+#define MCU_FF2C_DDC1_DDC_EN_WIDTH    1
+#define MCU_FF2C_DDC1_DDC_EN_WR_OK    1
+#define MCU_FF2C_DDC1_DDC_EN_KEEP     0xFEu
+#define MCU_FF2C_DDC1_DDC_EN_FIXED    0x00u
+#define MCU_FF2C_DDC1_DDC_EN_SERVED   0x01u
+#define DDC_CH1_EDID_EN_DDC_EN_REG    MCU_FF2C_REG
+#define DDC_CH1_EDID_EN_DDC_EN_MASK   0x01u
+#define DDC_CH1_EDID_EN_DDC_EN_SHIFT  0
+#define DDC_CH1_EDID_EN_DDC_EN_WIDTH  1
+#define DDC_CH1_EDID_EN_DDC_EN_WR_OK  1
+#define DDC_CH1_EDID_EN_DDC_EN_KEEP   0xFEu
+#define DDC_CH1_EDID_EN_DDC_EN_FIXED  0x00u
+#define DDC_CH1_EDID_EN_DDC_EN_SERVED 0x01u
+/* MCU.FF2C.ddc1_scl_dbn_sel (RW bits 4:4): ddc1_scl_dbn_sel */
+#define MCU_FF2C_DDC1_SCL_DBN_SEL_REG          MCU_FF2C_REG
+#define MCU_FF2C_DDC1_SCL_DBN_SEL_MASK         0x10u
+#define MCU_FF2C_DDC1_SCL_DBN_SEL_SHIFT        4
+#define MCU_FF2C_DDC1_SCL_DBN_SEL_WIDTH        1
+#define MCU_FF2C_DDC1_SCL_DBN_SEL_WR_OK        1
+#define MCU_FF2C_DDC1_SCL_DBN_SEL_KEEP         0xEFu
+#define MCU_FF2C_DDC1_SCL_DBN_SEL_FIXED        0x00u
+#define DDC_CH1_EDID_EN_DDC1_SCL_DBN_SEL_REG   MCU_FF2C_REG
+#define DDC_CH1_EDID_EN_DDC1_SCL_DBN_SEL_MASK  0x10u
+#define DDC_CH1_EDID_EN_DDC1_SCL_DBN_SEL_SHIFT 4
+#define DDC_CH1_EDID_EN_DDC1_SCL_DBN_SEL_WIDTH 1
+#define DDC_CH1_EDID_EN_DDC1_SCL_DBN_SEL_WR_OK 1
+#define DDC_CH1_EDID_EN_DDC1_SCL_DBN_SEL_KEEP  0xEFu
+#define DDC_CH1_EDID_EN_DDC1_SCL_DBN_SEL_FIXED 0x00u
+/* MCU.FF2C.ddc1_ddc_w_sta (RW bits 3:3): ddc1_ddc_w_sta */
+#define MCU_FF2C_DDC1_DDC_W_STA_REG          MCU_FF2C_REG
+#define MCU_FF2C_DDC1_DDC_W_STA_MASK         0x08u
+#define MCU_FF2C_DDC1_DDC_W_STA_SHIFT        3
+#define MCU_FF2C_DDC1_DDC_W_STA_WIDTH        1
+#define MCU_FF2C_DDC1_DDC_W_STA_WR_OK        1
+#define MCU_FF2C_DDC1_DDC_W_STA_KEEP         0xF7u
+#define MCU_FF2C_DDC1_DDC_W_STA_FIXED        0x00u
+#define DDC_CH1_EDID_EN_DDC1_DDC_W_STA_REG   MCU_FF2C_REG
+#define DDC_CH1_EDID_EN_DDC1_DDC_W_STA_MASK  0x08u
+#define DDC_CH1_EDID_EN_DDC1_DDC_W_STA_SHIFT 3
+#define DDC_CH1_EDID_EN_DDC1_DDC_W_STA_WIDTH 1
+#define DDC_CH1_EDID_EN_DDC1_DDC_W_STA_WR_OK 1
+#define DDC_CH1_EDID_EN_DDC1_DDC_W_STA_KEEP  0xF7u
+#define DDC_CH1_EDID_EN_DDC1_DDC_W_STA_FIXED 0x00u
+/* MCU.FF2C.ddc1_ddcram_w_en (RW bits 2:2): ddc1_ddcram_w_en */
+#define MCU_FF2C_DDC1_DDCRAM_W_EN_REG          MCU_FF2C_REG
+#define MCU_FF2C_DDC1_DDCRAM_W_EN_MASK         0x04u
+#define MCU_FF2C_DDC1_DDCRAM_W_EN_SHIFT        2
+#define MCU_FF2C_DDC1_DDCRAM_W_EN_WIDTH        1
+#define MCU_FF2C_DDC1_DDCRAM_W_EN_WR_OK        1
+#define MCU_FF2C_DDC1_DDCRAM_W_EN_KEEP         0xFBu
+#define MCU_FF2C_DDC1_DDCRAM_W_EN_FIXED        0x00u
+#define DDC_CH1_EDID_EN_DDC1_DDCRAM_W_EN_REG   MCU_FF2C_REG
+#define DDC_CH1_EDID_EN_DDC1_DDCRAM_W_EN_MASK  0x04u
+#define DDC_CH1_EDID_EN_DDC1_DDCRAM_W_EN_SHIFT 2
+#define DDC_CH1_EDID_EN_DDC1_DDCRAM_W_EN_WIDTH 1
+#define DDC_CH1_EDID_EN_DDC1_DDCRAM_W_EN_WR_OK 1
+#define DDC_CH1_EDID_EN_DDC1_DDCRAM_W_EN_KEEP  0xFBu
+#define DDC_CH1_EDID_EN_DDC1_DDCRAM_W_EN_FIXED 0x00u
+
+/* ---- MCU_FF2D (MCU.FF2D) DDC_CH1_BUS_CFG: MCU 0xFF2D */
+#define MCU_FF2D_REG                0xFF2Du
+#define MCU_FF2D_NOKEEP_MASK        0x00u
+#define MCU_FF2D_NOWR_MASK          0x00u
+#define MCU_FF2D_W1C_MASK           0x00u
+#define MCU_FF2D_FIXED              0x00u
+#define DDC_CH1_BUS_CFG_REG         0xFF2Du
+#define DDC_CH1_BUS_CFG_NOKEEP_MASK 0x00u
+#define DDC_CH1_BUS_CFG_NOWR_MASK   0x00u
+#define DDC_CH1_BUS_CFG_W1C_MASK    0x00u
+#define DDC_CH1_BUS_CFG_FIXED       0x00u
+/*
+ * MCU.FF2D.DDC1.dbn_clk_sel (RW bits 7:6): debounce clock divider: 00 = 1/1, 01 = 1/2, 1x = 1/4 of
+ * the reference
+ */
+#define MCU_FF2D_DDC1_DBN_CLK_SEL_REG         MCU_FF2D_REG
+#define MCU_FF2D_DDC1_DBN_CLK_SEL_MASK        0xC0u
+#define MCU_FF2D_DDC1_DBN_CLK_SEL_SHIFT       6
+#define MCU_FF2D_DDC1_DBN_CLK_SEL_WIDTH       2
+#define MCU_FF2D_DDC1_DBN_CLK_SEL_WR_OK       1
+#define MCU_FF2D_DDC1_DBN_CLK_SEL_KEEP        0x3Fu
+#define MCU_FF2D_DDC1_DBN_CLK_SEL_FIXED       0x00u
+#define MCU_FF2D_DDC1_DBN_CLK_SEL_XTAL_DIV1   0x00u
+#define MCU_FF2D_DDC1_DBN_CLK_SEL_XTAL_DIV2   0x40u
+#define DDC_CH1_BUS_CFG_DBN_CLK_SEL_REG       MCU_FF2D_REG
+#define DDC_CH1_BUS_CFG_DBN_CLK_SEL_MASK      0xC0u
+#define DDC_CH1_BUS_CFG_DBN_CLK_SEL_SHIFT     6
+#define DDC_CH1_BUS_CFG_DBN_CLK_SEL_WIDTH     2
+#define DDC_CH1_BUS_CFG_DBN_CLK_SEL_WR_OK     1
+#define DDC_CH1_BUS_CFG_DBN_CLK_SEL_KEEP      0x3Fu
+#define DDC_CH1_BUS_CFG_DBN_CLK_SEL_FIXED     0x00u
+#define DDC_CH1_BUS_CFG_DBN_CLK_SEL_XTAL_DIV1 0x00u
+#define DDC_CH1_BUS_CFG_DBN_CLK_SEL_XTAL_DIV2 0x40u
+/* MCU.FF2D.DDC1.stop_dbn_sel (RW bits 5:4): SDA debounce latch stages (0..3) */
+#define MCU_FF2D_DDC1_STOP_DBN_SEL_REG        MCU_FF2D_REG
+#define MCU_FF2D_DDC1_STOP_DBN_SEL_MASK       0x30u
+#define MCU_FF2D_DDC1_STOP_DBN_SEL_SHIFT      4
+#define MCU_FF2D_DDC1_STOP_DBN_SEL_WIDTH      2
+#define MCU_FF2D_DDC1_STOP_DBN_SEL_WR_OK      1
+#define MCU_FF2D_DDC1_STOP_DBN_SEL_KEEP       0xCFu
+#define MCU_FF2D_DDC1_STOP_DBN_SEL_FIXED      0x00u
+#define MCU_FF2D_DDC1_STOP_DBN_SEL_STAGES_1   0x10u
+#define MCU_FF2D_DDC1_STOP_DBN_SEL_STAGES_3   0x30u
+#define DDC_CH1_BUS_CFG_STOP_DBN_SEL_REG      MCU_FF2D_REG
+#define DDC_CH1_BUS_CFG_STOP_DBN_SEL_MASK     0x30u
+#define DDC_CH1_BUS_CFG_STOP_DBN_SEL_SHIFT    4
+#define DDC_CH1_BUS_CFG_STOP_DBN_SEL_WIDTH    2
+#define DDC_CH1_BUS_CFG_STOP_DBN_SEL_WR_OK    1
+#define DDC_CH1_BUS_CFG_STOP_DBN_SEL_KEEP     0xCFu
+#define DDC_CH1_BUS_CFG_STOP_DBN_SEL_FIXED    0x00u
+#define DDC_CH1_BUS_CFG_STOP_DBN_SEL_STAGES_1 0x10u
+#define DDC_CH1_BUS_CFG_STOP_DBN_SEL_STAGES_3 0x30u
+/*
+ * MCU.FF2D.DDC1.sys_ck_sel (RW bit 3): debounce reference: 0 = crystal, 1 = serial flash clock
+ * (changes with the MCU clock profile)
+ */
+#define MCU_FF2D_DDC1_SYS_CK_SEL_REG     MCU_FF2D_REG
+#define MCU_FF2D_DDC1_SYS_CK_SEL_MASK    0x08u
+#define MCU_FF2D_DDC1_SYS_CK_SEL_SHIFT   3
+#define MCU_FF2D_DDC1_SYS_CK_SEL_WIDTH   1
+#define MCU_FF2D_DDC1_SYS_CK_SEL_WR_OK   1
+#define MCU_FF2D_DDC1_SYS_CK_SEL_KEEP    0xF7u
+#define MCU_FF2D_DDC1_SYS_CK_SEL_FIXED   0x00u
+#define DDC_CH1_BUS_CFG_SYS_CK_SEL_REG   MCU_FF2D_REG
+#define DDC_CH1_BUS_CFG_SYS_CK_SEL_MASK  0x08u
+#define DDC_CH1_BUS_CFG_SYS_CK_SEL_SHIFT 3
+#define DDC_CH1_BUS_CFG_SYS_CK_SEL_WIDTH 1
+#define DDC_CH1_BUS_CFG_SYS_CK_SEL_WR_OK 1
+#define DDC_CH1_BUS_CFG_SYS_CK_SEL_KEEP  0xF7u
+#define DDC_CH1_BUS_CFG_SYS_CK_SEL_FIXED 0x00u
+/* MCU.FF2D.DDC1.ddc2 (RW bit 2): force the channel into DDC2 mode */
+#define MCU_FF2D_DDC1_DDC2_REG     MCU_FF2D_REG
+#define MCU_FF2D_DDC1_DDC2_MASK    0x04u
+#define MCU_FF2D_DDC1_DDC2_SHIFT   2
+#define MCU_FF2D_DDC1_DDC2_WIDTH   1
+#define MCU_FF2D_DDC1_DDC2_WR_OK   1
+#define MCU_FF2D_DDC1_DDC2_KEEP    0xFBu
+#define MCU_FF2D_DDC1_DDC2_FIXED   0x00u
+#define MCU_FF2D_DDC1_DDC2_ON      0x04u
+#define DDC_CH1_BUS_CFG_DDC2_REG   MCU_FF2D_REG
+#define DDC_CH1_BUS_CFG_DDC2_MASK  0x04u
+#define DDC_CH1_BUS_CFG_DDC2_SHIFT 2
+#define DDC_CH1_BUS_CFG_DDC2_WIDTH 1
+#define DDC_CH1_BUS_CFG_DDC2_WR_OK 1
+#define DDC_CH1_BUS_CFG_DDC2_KEEP  0xFBu
+#define DDC_CH1_BUS_CFG_DDC2_FIXED 0x00u
+#define DDC_CH1_BUS_CFG_DDC2_ON    0x04u
+/* MCU.FF2D.DDC1.rst (RW bit 1): reset the channel circuit (self-clearing) */
+#define MCU_FF2D_DDC1_RST_REG     MCU_FF2D_REG
+#define MCU_FF2D_DDC1_RST_MASK    0x02u
+#define MCU_FF2D_DDC1_RST_SHIFT   1
+#define MCU_FF2D_DDC1_RST_WIDTH   1
+#define MCU_FF2D_DDC1_RST_WR_OK   1
+#define MCU_FF2D_DDC1_RST_KEEP    0xFDu
+#define MCU_FF2D_DDC1_RST_FIXED   0x00u
+#define DDC_CH1_BUS_CFG_RST_REG   MCU_FF2D_REG
+#define DDC_CH1_BUS_CFG_RST_MASK  0x02u
+#define DDC_CH1_BUS_CFG_RST_SHIFT 1
+#define DDC_CH1_BUS_CFG_RST_WIDTH 1
+#define DDC_CH1_BUS_CFG_RST_WR_OK 1
+#define DDC_CH1_BUS_CFG_RST_KEEP  0xFDu
+#define DDC_CH1_BUS_CFG_RST_FIXED 0x00u
+/* MCU.FF2D.Dummy (RW bits 0:0): Dummy */
+#define MCU_FF2D_DUMMY_REG          MCU_FF2D_REG
+#define MCU_FF2D_DUMMY_MASK         0x01u
+#define MCU_FF2D_DUMMY_SHIFT        0
+#define MCU_FF2D_DUMMY_WIDTH        1
+#define MCU_FF2D_DUMMY_WR_OK        1
+#define MCU_FF2D_DUMMY_KEEP         0xFEu
+#define MCU_FF2D_DUMMY_FIXED        0x00u
+#define DDC_CH1_BUS_CFG_DUMMY_REG   MCU_FF2D_REG
+#define DDC_CH1_BUS_CFG_DUMMY_MASK  0x01u
+#define DDC_CH1_BUS_CFG_DUMMY_SHIFT 0
+#define DDC_CH1_BUS_CFG_DUMMY_WIDTH 1
+#define DDC_CH1_BUS_CFG_DUMMY_WR_OK 1
+#define DDC_CH1_BUS_CFG_DUMMY_KEEP  0xFEu
+#define DDC_CH1_BUS_CFG_DUMMY_FIXED 0x00u
+
+/* ---- MCU_FF2E (MCU.FF2E) DDC_CH1_CTRL2: MCU 0xFF2E */
+#define MCU_FF2E_REG              0xFF2Eu
+#define MCU_FF2E_NOKEEP_MASK      0x00u
+#define MCU_FF2E_NOWR_MASK        0x00u
+#define MCU_FF2E_W1C_MASK         0x00u
+#define MCU_FF2E_FIXED            0x00u
+#define DDC_CH1_CTRL2_REG         0xFF2Eu
+#define DDC_CH1_CTRL2_NOKEEP_MASK 0x00u
+#define DDC_CH1_CTRL2_NOWR_MASK   0x00u
+#define DDC_CH1_CTRL2_W1C_MASK    0x00u
+#define DDC_CH1_CTRL2_FIXED       0x00u
+/* MCU.FF2E.DDC1.seg_wr_en (RW bit 7): segment-pointer write interrupt enable */
+#define MCU_FF2E_DDC1_SEG_WR_EN_REG   MCU_FF2E_REG
+#define MCU_FF2E_DDC1_SEG_WR_EN_MASK  0x80u
+#define MCU_FF2E_DDC1_SEG_WR_EN_SHIFT 7
+#define MCU_FF2E_DDC1_SEG_WR_EN_WIDTH 1
+#define MCU_FF2E_DDC1_SEG_WR_EN_WR_OK 1
+#define MCU_FF2E_DDC1_SEG_WR_EN_KEEP  0x7Fu
+#define MCU_FF2E_DDC1_SEG_WR_EN_FIXED 0x00u
+#define DDC_CH1_CTRL2_SEG_WR_EN_REG   MCU_FF2E_REG
+#define DDC_CH1_CTRL2_SEG_WR_EN_MASK  0x80u
+#define DDC_CH1_CTRL2_SEG_WR_EN_SHIFT 7
+#define DDC_CH1_CTRL2_SEG_WR_EN_WIDTH 1
+#define DDC_CH1_CTRL2_SEG_WR_EN_WR_OK 1
+#define DDC_CH1_CTRL2_SEG_WR_EN_KEEP  0x7Fu
+#define DDC_CH1_CTRL2_SEG_WR_EN_FIXED 0x00u
+/* MCU.FF2E.DDC1.wr_i (RW bit 6): STOP seen in write mode; write 0 to clear */
+#define MCU_FF2E_DDC1_WR_I_REG   MCU_FF2E_REG
+#define MCU_FF2E_DDC1_WR_I_MASK  0x40u
+#define MCU_FF2E_DDC1_WR_I_SHIFT 6
+#define MCU_FF2E_DDC1_WR_I_WIDTH 1
+#define MCU_FF2E_DDC1_WR_I_WR_OK 1
+#define MCU_FF2E_DDC1_WR_I_KEEP  0xBFu
+#define MCU_FF2E_DDC1_WR_I_FIXED 0x00u
+#define DDC_CH1_CTRL2_WR_I_REG   MCU_FF2E_REG
+#define DDC_CH1_CTRL2_WR_I_MASK  0x40u
+#define DDC_CH1_CTRL2_WR_I_SHIFT 6
+#define DDC_CH1_CTRL2_WR_I_WIDTH 1
+#define DDC_CH1_CTRL2_WR_I_WR_OK 1
+#define DDC_CH1_CTRL2_WR_I_KEEP  0xBFu
+#define DDC_CH1_CTRL2_WR_I_FIXED 0x00u
+/* MCU.FF2E.DDC1.wi_en (RW bit 5): write-stop interrupt enable */
+#define MCU_FF2E_DDC1_WI_EN_REG   MCU_FF2E_REG
+#define MCU_FF2E_DDC1_WI_EN_MASK  0x20u
+#define MCU_FF2E_DDC1_WI_EN_SHIFT 5
+#define MCU_FF2E_DDC1_WI_EN_WIDTH 1
+#define MCU_FF2E_DDC1_WI_EN_WR_OK 1
+#define MCU_FF2E_DDC1_WI_EN_KEEP  0xDFu
+#define MCU_FF2E_DDC1_WI_EN_FIXED 0x00u
+#define DDC_CH1_CTRL2_WI_EN_REG   MCU_FF2E_REG
+#define DDC_CH1_CTRL2_WI_EN_MASK  0x20u
+#define DDC_CH1_CTRL2_WI_EN_SHIFT 5
+#define DDC_CH1_CTRL2_WI_EN_WIDTH 1
+#define DDC_CH1_CTRL2_WI_EN_WR_OK 1
+#define DDC_CH1_CTRL2_WI_EN_KEEP  0xDFu
+#define DDC_CH1_CTRL2_WI_EN_FIXED 0x00u
+/* MCU.FF2E.DDC1.ddcci_en (RW bit 4): DDC/CI (IIC slave) path enable for this channel */
+#define MCU_FF2E_DDC1_DDCCI_EN_REG   MCU_FF2E_REG
+#define MCU_FF2E_DDC1_DDCCI_EN_MASK  0x10u
+#define MCU_FF2E_DDC1_DDCCI_EN_SHIFT 4
+#define MCU_FF2E_DDC1_DDCCI_EN_WIDTH 1
+#define MCU_FF2E_DDC1_DDCCI_EN_WR_OK 1
+#define MCU_FF2E_DDC1_DDCCI_EN_KEEP  0xEFu
+#define MCU_FF2E_DDC1_DDCCI_EN_FIXED 0x00u
+#define MCU_FF2E_DDC1_DDCCI_EN_ON    0x10u
+#define DDC_CH1_CTRL2_DDCCI_EN_REG   MCU_FF2E_REG
+#define DDC_CH1_CTRL2_DDCCI_EN_MASK  0x10u
+#define DDC_CH1_CTRL2_DDCCI_EN_SHIFT 4
+#define DDC_CH1_CTRL2_DDCCI_EN_WIDTH 1
+#define DDC_CH1_CTRL2_DDCCI_EN_WR_OK 1
+#define DDC_CH1_CTRL2_DDCCI_EN_KEEP  0xEFu
+#define DDC_CH1_CTRL2_DDCCI_EN_FIXED 0x00u
+#define DDC_CH1_CTRL2_DDCCI_EN_ON    0x10u
+/*
+ * MCU.FF2E.DDC1.isp_en (RW bit 3): ISP slave (0x4A) enable on this channel; if all channels are
+ * disabled the VGA channel is enabled
+ */
+#define MCU_FF2E_DDC1_ISP_EN_REG   MCU_FF2E_REG
+#define MCU_FF2E_DDC1_ISP_EN_MASK  0x08u
+#define MCU_FF2E_DDC1_ISP_EN_SHIFT 3
+#define MCU_FF2E_DDC1_ISP_EN_WIDTH 1
+#define MCU_FF2E_DDC1_ISP_EN_WR_OK 1
+#define MCU_FF2E_DDC1_ISP_EN_KEEP  0xF7u
+#define MCU_FF2E_DDC1_ISP_EN_FIXED 0x00u
+#define MCU_FF2E_DDC1_ISP_EN_ON    0x08u
+#define DDC_CH1_CTRL2_ISP_EN_REG   MCU_FF2E_REG
+#define DDC_CH1_CTRL2_ISP_EN_MASK  0x08u
+#define DDC_CH1_CTRL2_ISP_EN_SHIFT 3
+#define DDC_CH1_CTRL2_ISP_EN_WIDTH 1
+#define DDC_CH1_CTRL2_ISP_EN_WR_OK 1
+#define DDC_CH1_CTRL2_ISP_EN_KEEP  0xF7u
+#define DDC_CH1_CTRL2_ISP_EN_FIXED 0x00u
+#define DDC_CH1_CTRL2_ISP_EN_ON    0x08u
+/* MCU.FF2E.DDC1.seg_en (RW bit 2): E-DDC segment pointer (0x30) enable */
+#define MCU_FF2E_DDC1_SEG_EN_REG   MCU_FF2E_REG
+#define MCU_FF2E_DDC1_SEG_EN_MASK  0x04u
+#define MCU_FF2E_DDC1_SEG_EN_SHIFT 2
+#define MCU_FF2E_DDC1_SEG_EN_WIDTH 1
+#define MCU_FF2E_DDC1_SEG_EN_WR_OK 1
+#define MCU_FF2E_DDC1_SEG_EN_KEEP  0xFBu
+#define MCU_FF2E_DDC1_SEG_EN_FIXED 0x00u
+#define DDC_CH1_CTRL2_SEG_EN_REG   MCU_FF2E_REG
+#define DDC_CH1_CTRL2_SEG_EN_MASK  0x04u
+#define DDC_CH1_CTRL2_SEG_EN_SHIFT 2
+#define DDC_CH1_CTRL2_SEG_EN_WIDTH 1
+#define DDC_CH1_CTRL2_SEG_EN_WR_OK 1
+#define DDC_CH1_CTRL2_SEG_EN_KEEP  0xFBu
+#define DDC_CH1_CTRL2_SEG_EN_FIXED 0x00u
+/* MCU.FF2E.DDC1.seg_wr (RW bit 1): segment write status; cleared by a write */
+#define MCU_FF2E_DDC1_SEG_WR_REG   MCU_FF2E_REG
+#define MCU_FF2E_DDC1_SEG_WR_MASK  0x02u
+#define MCU_FF2E_DDC1_SEG_WR_SHIFT 1
+#define MCU_FF2E_DDC1_SEG_WR_WIDTH 1
+#define MCU_FF2E_DDC1_SEG_WR_WR_OK 1
+#define MCU_FF2E_DDC1_SEG_WR_KEEP  0xFDu
+#define MCU_FF2E_DDC1_SEG_WR_FIXED 0x00u
+#define DDC_CH1_CTRL2_SEG_WR_REG   MCU_FF2E_REG
+#define DDC_CH1_CTRL2_SEG_WR_MASK  0x02u
+#define DDC_CH1_CTRL2_SEG_WR_SHIFT 1
+#define DDC_CH1_CTRL2_SEG_WR_WIDTH 1
+#define DDC_CH1_CTRL2_SEG_WR_WR_OK 1
+#define DDC_CH1_CTRL2_SEG_WR_KEEP  0xFDu
+#define DDC_CH1_CTRL2_SEG_WR_FIXED 0x00u
+/*
+ * MCU.FF2E.DDC1.force_scl_l (RW bit 0): hold the external SCL low (after the next SCL low) while 1
+ */
+#define MCU_FF2E_DDC1_FORCE_SCL_L_REG   MCU_FF2E_REG
+#define MCU_FF2E_DDC1_FORCE_SCL_L_MASK  0x01u
+#define MCU_FF2E_DDC1_FORCE_SCL_L_SHIFT 0
+#define MCU_FF2E_DDC1_FORCE_SCL_L_WIDTH 1
+#define MCU_FF2E_DDC1_FORCE_SCL_L_WR_OK 1
+#define MCU_FF2E_DDC1_FORCE_SCL_L_KEEP  0xFEu
+#define MCU_FF2E_DDC1_FORCE_SCL_L_FIXED 0x00u
+#define MCU_FF2E_DDC1_FORCE_SCL_L_ON    0x01u
+#define DDC_CH1_CTRL2_FORCE_SCL_L_REG   MCU_FF2E_REG
+#define DDC_CH1_CTRL2_FORCE_SCL_L_MASK  0x01u
+#define DDC_CH1_CTRL2_FORCE_SCL_L_SHIFT 0
+#define DDC_CH1_CTRL2_FORCE_SCL_L_WIDTH 1
+#define DDC_CH1_CTRL2_FORCE_SCL_L_WR_OK 1
+#define DDC_CH1_CTRL2_FORCE_SCL_L_KEEP  0xFEu
+#define DDC_CH1_CTRL2_FORCE_SCL_L_FIXED 0x00u
+#define DDC_CH1_CTRL2_FORCE_SCL_L_ON    0x01u
+
+/* ---- MCU_FF3A (MCU.FF3A): MCU 0xFF3A */
+#define MCU_FF3A_REG         0xFF3Au
+#define MCU_FF3A_NOKEEP_MASK 0x00u
+#define MCU_FF3A_NOWR_MASK   0x00u
+#define MCU_FF3A_W1C_MASK    0x00u
+#define MCU_FF3A_FIXED       0x00u
+/* MCU.FF3A.wdt_en_2 (RW bit 6): watchdog enable 2 of 3; on at power-up */
+#define MCU_FF3A_WDT_EN_2_REG   MCU_FF3A_REG
+#define MCU_FF3A_WDT_EN_2_MASK  0x40u
+#define MCU_FF3A_WDT_EN_2_SHIFT 6
+#define MCU_FF3A_WDT_EN_2_WIDTH 1
+#define MCU_FF3A_WDT_EN_2_WR_OK 1
+#define MCU_FF3A_WDT_EN_2_KEEP  0xBFu
+#define MCU_FF3A_WDT_EN_2_FIXED 0x00u
+#define MCU_FF3A_WDT_EN_2_OFF   0x00u
+#define MCU_FF3A_WDT_EN_2_ON    0x40u
+
+/* ---- MCU_FF3B (MCU.FF3B) MCU_PWM_DIV1: MCU 0xFF3B */
+#define MCU_FF3B_REG             0xFF3Bu
+#define MCU_FF3B_NOKEEP_MASK     0x00u
+#define MCU_FF3B_NOWR_MASK       0x00u
+#define MCU_FF3B_W1C_MASK        0x00u
+#define MCU_FF3B_FIXED           0x00u
+#define MCU_PWM_DIV1_REG         0xFF3Bu
+#define MCU_PWM_DIV1_NOKEEP_MASK 0x00u
+#define MCU_PWM_DIV1_NOWR_MASK   0x00u
+#define MCU_PWM_DIV1_W1C_MASK    0x00u
+#define MCU_PWM_DIV1_FIXED       0x00u
+/*
+ * MCU.FF3B.pwm0_div1 (RW bits 1:0): PWM0 first divider: the source clock divided by 2 to the power
+ * of the value (1, 2, 4 or 8)
+ */
+#define MCU_FF3B_PWM0_DIV1_REG       MCU_FF3B_REG
+#define MCU_FF3B_PWM0_DIV1_MASK      0x03u
+#define MCU_FF3B_PWM0_DIV1_SHIFT     0
+#define MCU_FF3B_PWM0_DIV1_WIDTH     2
+#define MCU_FF3B_PWM0_DIV1_WR_OK     1
+#define MCU_FF3B_PWM0_DIV1_KEEP      0xFCu
+#define MCU_FF3B_PWM0_DIV1_FIXED     0x00u
+#define MCU_PWM_DIV1_PWM0_DIV1_REG   MCU_FF3B_REG
+#define MCU_PWM_DIV1_PWM0_DIV1_MASK  0x03u
+#define MCU_PWM_DIV1_PWM0_DIV1_SHIFT 0
+#define MCU_PWM_DIV1_PWM0_DIV1_WIDTH 2
+#define MCU_PWM_DIV1_PWM0_DIV1_WR_OK 1
+#define MCU_PWM_DIV1_PWM0_DIV1_KEEP  0xFCu
+#define MCU_PWM_DIV1_PWM0_DIV1_FIXED 0x00u
+
+/* ---- MCU_FF3D (MCU.FF3D) MCU_PWM01_DIV2_HI: MCU 0xFF3D */
+#define MCU_FF3D_REG                  0xFF3Du
+#define MCU_FF3D_NOKEEP_MASK          0x00u
+#define MCU_FF3D_NOWR_MASK            0x00u
+#define MCU_FF3D_W1C_MASK             0x00u
+#define MCU_FF3D_FIXED                0x00u
+#define MCU_PWM01_DIV2_HI_REG         0xFF3Du
+#define MCU_PWM01_DIV2_HI_NOKEEP_MASK 0x00u
+#define MCU_PWM01_DIV2_HI_NOWR_MASK   0x00u
+#define MCU_PWM01_DIV2_HI_W1C_MASK    0x00u
+#define MCU_PWM01_DIV2_HI_FIXED       0x00u
+/*
+ * MCU.FF3D.pwm0_div2_hi (RW bits 3:0): PWM0 second divider, bits 11:8: the clock after the first
+ * divider is divided by value + 1
+ */
+#define MCU_FF3D_PWM0_DIV2_HI_REG            MCU_FF3D_REG
+#define MCU_FF3D_PWM0_DIV2_HI_MASK           0x0Fu
+#define MCU_FF3D_PWM0_DIV2_HI_SHIFT          0
+#define MCU_FF3D_PWM0_DIV2_HI_WIDTH          4
+#define MCU_FF3D_PWM0_DIV2_HI_WR_OK          1
+#define MCU_FF3D_PWM0_DIV2_HI_KEEP           0xF0u
+#define MCU_FF3D_PWM0_DIV2_HI_FIXED          0x00u
+#define MCU_PWM01_DIV2_HI_PWM0_DIV2_HI_REG   MCU_FF3D_REG
+#define MCU_PWM01_DIV2_HI_PWM0_DIV2_HI_MASK  0x0Fu
+#define MCU_PWM01_DIV2_HI_PWM0_DIV2_HI_SHIFT 0
+#define MCU_PWM01_DIV2_HI_PWM0_DIV2_HI_WIDTH 4
+#define MCU_PWM01_DIV2_HI_PWM0_DIV2_HI_WR_OK 1
+#define MCU_PWM01_DIV2_HI_PWM0_DIV2_HI_KEEP  0xF0u
+#define MCU_PWM01_DIV2_HI_PWM0_DIV2_HI_FIXED 0x00u
+
+/* ---- MCU_FF3E (MCU.FF3E) MCU_PWM0_DIV2_LO: MCU 0xFF3E */
+#define MCU_FF3E_REG                 0xFF3Eu
+#define MCU_FF3E_NOKEEP_MASK         0x00u
+#define MCU_FF3E_NOWR_MASK           0x00u
+#define MCU_FF3E_W1C_MASK            0x00u
+#define MCU_FF3E_FIXED               0x00u
+#define MCU_PWM0_DIV2_LO_REG         0xFF3Eu
+#define MCU_PWM0_DIV2_LO_NOKEEP_MASK 0x00u
+#define MCU_PWM0_DIV2_LO_NOWR_MASK   0x00u
+#define MCU_PWM0_DIV2_LO_W1C_MASK    0x00u
+#define MCU_PWM0_DIV2_LO_FIXED       0x00u
+/* MCU.FF3E.pwm0_div2_lo (RW bits 7:0): PWM0 second divider, bits 7:0 */
+#define MCU_FF3E_PWM0_DIV2_LO_REG           MCU_FF3E_REG
+#define MCU_FF3E_PWM0_DIV2_LO_MASK          0xFFu
+#define MCU_FF3E_PWM0_DIV2_LO_SHIFT         0
+#define MCU_FF3E_PWM0_DIV2_LO_WIDTH         8
+#define MCU_FF3E_PWM0_DIV2_LO_WR_OK         1
+#define MCU_FF3E_PWM0_DIV2_LO_KEEP          0x00u
+#define MCU_FF3E_PWM0_DIV2_LO_FIXED         0x00u
+#define MCU_PWM0_DIV2_LO_PWM0_DIV2_LO_REG   MCU_FF3E_REG
+#define MCU_PWM0_DIV2_LO_PWM0_DIV2_LO_MASK  0xFFu
+#define MCU_PWM0_DIV2_LO_PWM0_DIV2_LO_SHIFT 0
+#define MCU_PWM0_DIV2_LO_PWM0_DIV2_LO_WIDTH 8
+#define MCU_PWM0_DIV2_LO_PWM0_DIV2_LO_WR_OK 1
+#define MCU_PWM0_DIV2_LO_PWM0_DIV2_LO_KEEP  0x00u
+#define MCU_PWM0_DIV2_LO_PWM0_DIV2_LO_FIXED 0x00u
+
+/* ---- MCU_FF46 (MCU.FF46) MCU_PWM_OUT_LEVEL: MCU 0xFF46 */
+#define MCU_FF46_REG                  0xFF46u
+#define MCU_FF46_NOKEEP_MASK          0x00u
+#define MCU_FF46_NOWR_MASK            0x00u
+#define MCU_FF46_W1C_MASK             0x00u
+#define MCU_FF46_FIXED                0x00u
+#define MCU_PWM_OUT_LEVEL_REG         0xFF46u
+#define MCU_PWM_OUT_LEVEL_NOKEEP_MASK 0x00u
+#define MCU_PWM_OUT_LEVEL_NOWR_MASK   0x00u
+#define MCU_PWM_OUT_LEVEL_W1C_MASK    0x00u
+#define MCU_PWM_OUT_LEVEL_FIXED       0x00u
+/*
+ * MCU.FF46.pwm0_active_low (RW bit 0): PWM0 output level during the duty part of the period: 0
+ * high, 1 low
+ */
+#define MCU_FF46_PWM0_ACTIVE_LOW_REG            MCU_FF46_REG
+#define MCU_FF46_PWM0_ACTIVE_LOW_MASK           0x01u
+#define MCU_FF46_PWM0_ACTIVE_LOW_SHIFT          0
+#define MCU_FF46_PWM0_ACTIVE_LOW_WIDTH          1
+#define MCU_FF46_PWM0_ACTIVE_LOW_WR_OK          1
+#define MCU_FF46_PWM0_ACTIVE_LOW_KEEP           0xFEu
+#define MCU_FF46_PWM0_ACTIVE_LOW_FIXED          0x00u
+#define MCU_FF46_PWM0_ACTIVE_LOW_HIGH           0x00u
+#define MCU_FF46_PWM0_ACTIVE_LOW_LOW            0x01u
+#define MCU_PWM_OUT_LEVEL_PWM0_ACTIVE_LOW_REG   MCU_FF46_REG
+#define MCU_PWM_OUT_LEVEL_PWM0_ACTIVE_LOW_MASK  0x01u
+#define MCU_PWM_OUT_LEVEL_PWM0_ACTIVE_LOW_SHIFT 0
+#define MCU_PWM_OUT_LEVEL_PWM0_ACTIVE_LOW_WIDTH 1
+#define MCU_PWM_OUT_LEVEL_PWM0_ACTIVE_LOW_WR_OK 1
+#define MCU_PWM_OUT_LEVEL_PWM0_ACTIVE_LOW_KEEP  0xFEu
+#define MCU_PWM_OUT_LEVEL_PWM0_ACTIVE_LOW_FIXED 0x00u
+#define MCU_PWM_OUT_LEVEL_PWM0_ACTIVE_LOW_HIGH  0x00u
+#define MCU_PWM_OUT_LEVEL_PWM0_ACTIVE_LOW_LOW   0x01u
+
+/* ---- MCU_FF47 (MCU.FF47) MCU_PWM_FRAME_RESET: MCU 0xFF47 */
+#define MCU_FF47_REG                    0xFF47u
+#define MCU_FF47_NOKEEP_MASK            0x00u
+#define MCU_FF47_NOWR_MASK              0x00u
+#define MCU_FF47_W1C_MASK               0x00u
+#define MCU_FF47_FIXED                  0x00u
+#define MCU_PWM_FRAME_RESET_REG         0xFF47u
+#define MCU_PWM_FRAME_RESET_NOKEEP_MASK 0x00u
+#define MCU_PWM_FRAME_RESET_NOWR_MASK   0x00u
+#define MCU_PWM_FRAME_RESET_W1C_MASK    0x00u
+#define MCU_PWM_FRAME_RESET_FIXED       0x00u
+/* MCU.FF47.pwm0_frame_rst (RW bit 0): restart the PWM0 period at every display V sync */
+#define MCU_FF47_PWM0_FRAME_RST_REG              MCU_FF47_REG
+#define MCU_FF47_PWM0_FRAME_RST_MASK             0x01u
+#define MCU_FF47_PWM0_FRAME_RST_SHIFT            0
+#define MCU_FF47_PWM0_FRAME_RST_WIDTH            1
+#define MCU_FF47_PWM0_FRAME_RST_WR_OK            1
+#define MCU_FF47_PWM0_FRAME_RST_KEEP             0xFEu
+#define MCU_FF47_PWM0_FRAME_RST_FIXED            0x00u
+#define MCU_FF47_PWM0_FRAME_RST_OFF              0x00u
+#define MCU_FF47_PWM0_FRAME_RST_ON               0x01u
+#define MCU_PWM_FRAME_RESET_PWM0_FRAME_RST_REG   MCU_FF47_REG
+#define MCU_PWM_FRAME_RESET_PWM0_FRAME_RST_MASK  0x01u
+#define MCU_PWM_FRAME_RESET_PWM0_FRAME_RST_SHIFT 0
+#define MCU_PWM_FRAME_RESET_PWM0_FRAME_RST_WIDTH 1
+#define MCU_PWM_FRAME_RESET_PWM0_FRAME_RST_WR_OK 1
+#define MCU_PWM_FRAME_RESET_PWM0_FRAME_RST_KEEP  0xFEu
+#define MCU_PWM_FRAME_RESET_PWM0_FRAME_RST_FIXED 0x00u
+#define MCU_PWM_FRAME_RESET_PWM0_FRAME_RST_OFF   0x00u
+#define MCU_PWM_FRAME_RESET_PWM0_FRAME_RST_ON    0x01u
+
+/* ---- MCU_FF48 (MCU.FF48) MCU_PWM_ENABLE: MCU 0xFF48 */
+#define MCU_FF48_REG               0xFF48u
+#define MCU_FF48_NOKEEP_MASK       0x00u
+#define MCU_FF48_NOWR_MASK         0x00u
+#define MCU_FF48_W1C_MASK          0x00u
+#define MCU_FF48_FIXED             0x00u
+#define MCU_PWM_ENABLE_REG         0xFF48u
+#define MCU_PWM_ENABLE_NOKEEP_MASK 0x00u
+#define MCU_PWM_ENABLE_NOWR_MASK   0x00u
+#define MCU_PWM_ENABLE_W1C_MASK    0x00u
+#define MCU_PWM_ENABLE_FIXED       0x00u
+/*
+ * MCU.FF48.width_dbuf (RW bit 7): duty load mode of all channels: 0 a new duty takes effect when
+ * its high byte is written, 1 only after the load strobe (FF46 bit 7)
+ */
+#define MCU_FF48_WIDTH_DBUF_REG         MCU_FF48_REG
+#define MCU_FF48_WIDTH_DBUF_MASK        0x80u
+#define MCU_FF48_WIDTH_DBUF_SHIFT       7
+#define MCU_FF48_WIDTH_DBUF_WIDTH       1
+#define MCU_FF48_WIDTH_DBUF_WR_OK       1
+#define MCU_FF48_WIDTH_DBUF_KEEP        0x7Fu
+#define MCU_FF48_WIDTH_DBUF_FIXED       0x00u
+#define MCU_FF48_WIDTH_DBUF_OFF         0x00u
+#define MCU_FF48_WIDTH_DBUF_ON          0x80u
+#define MCU_PWM_ENABLE_WIDTH_DBUF_REG   MCU_FF48_REG
+#define MCU_PWM_ENABLE_WIDTH_DBUF_MASK  0x80u
+#define MCU_PWM_ENABLE_WIDTH_DBUF_SHIFT 7
+#define MCU_PWM_ENABLE_WIDTH_DBUF_WIDTH 1
+#define MCU_PWM_ENABLE_WIDTH_DBUF_WR_OK 1
+#define MCU_PWM_ENABLE_WIDTH_DBUF_KEEP  0x7Fu
+#define MCU_PWM_ENABLE_WIDTH_DBUF_FIXED 0x00u
+#define MCU_PWM_ENABLE_WIDTH_DBUF_OFF   0x00u
+#define MCU_PWM_ENABLE_WIDTH_DBUF_ON    0x80u
+/*
+ * MCU.FF48.low_nibble_off (RW bit 6): 1 forces the low duty nibbles (FF4C, FF4F, FF52) of all
+ * channels to 0
+ */
+#define MCU_FF48_LOW_NIBBLE_OFF_REG         MCU_FF48_REG
+#define MCU_FF48_LOW_NIBBLE_OFF_MASK        0x40u
+#define MCU_FF48_LOW_NIBBLE_OFF_SHIFT       6
+#define MCU_FF48_LOW_NIBBLE_OFF_WIDTH       1
+#define MCU_FF48_LOW_NIBBLE_OFF_WR_OK       1
+#define MCU_FF48_LOW_NIBBLE_OFF_KEEP        0xBFu
+#define MCU_FF48_LOW_NIBBLE_OFF_FIXED       0x00u
+#define MCU_FF48_LOW_NIBBLE_OFF_OFF         0x00u
+#define MCU_FF48_LOW_NIBBLE_OFF_ON          0x40u
+#define MCU_PWM_ENABLE_LOW_NIBBLE_OFF_REG   MCU_FF48_REG
+#define MCU_PWM_ENABLE_LOW_NIBBLE_OFF_MASK  0x40u
+#define MCU_PWM_ENABLE_LOW_NIBBLE_OFF_SHIFT 6
+#define MCU_PWM_ENABLE_LOW_NIBBLE_OFF_WIDTH 1
+#define MCU_PWM_ENABLE_LOW_NIBBLE_OFF_WR_OK 1
+#define MCU_PWM_ENABLE_LOW_NIBBLE_OFF_KEEP  0xBFu
+#define MCU_PWM_ENABLE_LOW_NIBBLE_OFF_FIXED 0x00u
+#define MCU_PWM_ENABLE_LOW_NIBBLE_OFF_OFF   0x00u
+#define MCU_PWM_ENABLE_LOW_NIBBLE_OFF_ON    0x40u
+/* MCU.FF48.pwm0_en (RW bit 0): PWM0 output enable */
+#define MCU_FF48_PWM0_EN_REG         MCU_FF48_REG
+#define MCU_FF48_PWM0_EN_MASK        0x01u
+#define MCU_FF48_PWM0_EN_SHIFT       0
+#define MCU_FF48_PWM0_EN_WIDTH       1
+#define MCU_FF48_PWM0_EN_WR_OK       1
+#define MCU_FF48_PWM0_EN_KEEP        0xFEu
+#define MCU_FF48_PWM0_EN_FIXED       0x00u
+#define MCU_FF48_PWM0_EN_OFF         0x00u
+#define MCU_FF48_PWM0_EN_ON          0x01u
+#define MCU_PWM_ENABLE_PWM0_EN_REG   MCU_FF48_REG
+#define MCU_PWM_ENABLE_PWM0_EN_MASK  0x01u
+#define MCU_PWM_ENABLE_PWM0_EN_SHIFT 0
+#define MCU_PWM_ENABLE_PWM0_EN_WIDTH 1
+#define MCU_PWM_ENABLE_PWM0_EN_WR_OK 1
+#define MCU_PWM_ENABLE_PWM0_EN_KEEP  0xFEu
+#define MCU_PWM_ENABLE_PWM0_EN_FIXED 0x00u
+#define MCU_PWM_ENABLE_PWM0_EN_OFF   0x00u
+#define MCU_PWM_ENABLE_PWM0_EN_ON    0x01u
+
+/* ---- MCU_FF49 (MCU.FF49) MCU_PWM_CLK_STAGE: MCU 0xFF49 */
+#define MCU_FF49_REG                  0xFF49u
+#define MCU_FF49_NOKEEP_MASK          0x00u
+#define MCU_FF49_NOWR_MASK            0x00u
+#define MCU_FF49_W1C_MASK             0x00u
+#define MCU_FF49_FIXED                0x00u
+#define MCU_PWM_CLK_STAGE_REG         0xFF49u
+#define MCU_PWM_CLK_STAGE_NOKEEP_MASK 0x00u
+#define MCU_PWM_CLK_STAGE_NOWR_MASK   0x00u
+#define MCU_PWM_CLK_STAGE_W1C_MASK    0x00u
+#define MCU_PWM_CLK_STAGE_FIXED       0x00u
+/*
+ * MCU.FF49.pwm0_stage2 (RW bit 0): PWM0 counter clock: 0 after the first divider only, 1 after both
+ * dividers
+ */
+#define MCU_FF49_PWM0_STAGE2_REG            MCU_FF49_REG
+#define MCU_FF49_PWM0_STAGE2_MASK           0x01u
+#define MCU_FF49_PWM0_STAGE2_SHIFT          0
+#define MCU_FF49_PWM0_STAGE2_WIDTH          1
+#define MCU_FF49_PWM0_STAGE2_WR_OK          1
+#define MCU_FF49_PWM0_STAGE2_KEEP           0xFEu
+#define MCU_FF49_PWM0_STAGE2_FIXED          0x00u
+#define MCU_FF49_PWM0_STAGE2_DIV1           0x00u
+#define MCU_FF49_PWM0_STAGE2_DIV2           0x01u
+#define MCU_PWM_CLK_STAGE_PWM0_STAGE2_REG   MCU_FF49_REG
+#define MCU_PWM_CLK_STAGE_PWM0_STAGE2_MASK  0x01u
+#define MCU_PWM_CLK_STAGE_PWM0_STAGE2_SHIFT 0
+#define MCU_PWM_CLK_STAGE_PWM0_STAGE2_WIDTH 1
+#define MCU_PWM_CLK_STAGE_PWM0_STAGE2_WR_OK 1
+#define MCU_PWM_CLK_STAGE_PWM0_STAGE2_KEEP  0xFEu
+#define MCU_PWM_CLK_STAGE_PWM0_STAGE2_FIXED 0x00u
+#define MCU_PWM_CLK_STAGE_PWM0_STAGE2_DIV1  0x00u
+#define MCU_PWM_CLK_STAGE_PWM0_STAGE2_DIV2  0x01u
+
+/* ---- MCU_FF4A (MCU.FF4A) MCU_PWM0_DUTY_HI: MCU 0xFF4A */
+#define MCU_FF4A_REG                 0xFF4Au
+#define MCU_FF4A_NOKEEP_MASK         0x00u
+#define MCU_FF4A_NOWR_MASK           0x00u
+#define MCU_FF4A_W1C_MASK            0x00u
+#define MCU_FF4A_FIXED               0x00u
+#define MCU_PWM0_DUTY_HI_REG         0xFF4Au
+#define MCU_PWM0_DUTY_HI_NOKEEP_MASK 0x00u
+#define MCU_PWM0_DUTY_HI_NOWR_MASK   0x00u
+#define MCU_PWM0_DUTY_HI_W1C_MASK    0x00u
+#define MCU_PWM0_DUTY_HI_FIXED       0x00u
+/*
+ * MCU.FF4A.pwm0_duty_hi (RW bits 7:0): PWM0 duty: bits 11:4 of the 12-bit duty, or the whole duty
+ * in 8-bit mode (FF53 bit 0). With FF48 bit 7 = 0 the write of this byte loads the new duty, so
+ * FF4C goes first
+ */
+#define MCU_FF4A_PWM0_DUTY_HI_REG           MCU_FF4A_REG
+#define MCU_FF4A_PWM0_DUTY_HI_MASK          0xFFu
+#define MCU_FF4A_PWM0_DUTY_HI_SHIFT         0
+#define MCU_FF4A_PWM0_DUTY_HI_WIDTH         8
+#define MCU_FF4A_PWM0_DUTY_HI_WR_OK         1
+#define MCU_FF4A_PWM0_DUTY_HI_KEEP          0x00u
+#define MCU_FF4A_PWM0_DUTY_HI_FIXED         0x00u
+#define MCU_PWM0_DUTY_HI_PWM0_DUTY_HI_REG   MCU_FF4A_REG
+#define MCU_PWM0_DUTY_HI_PWM0_DUTY_HI_MASK  0xFFu
+#define MCU_PWM0_DUTY_HI_PWM0_DUTY_HI_SHIFT 0
+#define MCU_PWM0_DUTY_HI_PWM0_DUTY_HI_WIDTH 8
+#define MCU_PWM0_DUTY_HI_PWM0_DUTY_HI_WR_OK 1
+#define MCU_PWM0_DUTY_HI_PWM0_DUTY_HI_KEEP  0x00u
+#define MCU_PWM0_DUTY_HI_PWM0_DUTY_HI_FIXED 0x00u
+
+/* ---- MCU_FF4C (MCU.FF4C) MCU_PWM01_DUTY_LO: MCU 0xFF4C */
+#define MCU_FF4C_REG                  0xFF4Cu
+#define MCU_FF4C_NOKEEP_MASK          0x00u
+#define MCU_FF4C_NOWR_MASK            0x00u
+#define MCU_FF4C_W1C_MASK             0x00u
+#define MCU_FF4C_FIXED                0x00u
+#define MCU_PWM01_DUTY_LO_REG         0xFF4Cu
+#define MCU_PWM01_DUTY_LO_NOKEEP_MASK 0x00u
+#define MCU_PWM01_DUTY_LO_NOWR_MASK   0x00u
+#define MCU_PWM01_DUTY_LO_W1C_MASK    0x00u
+#define MCU_PWM01_DUTY_LO_FIXED       0x00u
+/* MCU.FF4C.pwm0_duty_lo (RW bits 3:0): PWM0 duty bits 3:0 (12-bit mode only) */
+#define MCU_FF4C_PWM0_DUTY_LO_REG            MCU_FF4C_REG
+#define MCU_FF4C_PWM0_DUTY_LO_MASK           0x0Fu
+#define MCU_FF4C_PWM0_DUTY_LO_SHIFT          0
+#define MCU_FF4C_PWM0_DUTY_LO_WIDTH          4
+#define MCU_FF4C_PWM0_DUTY_LO_WR_OK          1
+#define MCU_FF4C_PWM0_DUTY_LO_KEEP           0xF0u
+#define MCU_FF4C_PWM0_DUTY_LO_FIXED          0x00u
+#define MCU_PWM01_DUTY_LO_PWM0_DUTY_LO_REG   MCU_FF4C_REG
+#define MCU_PWM01_DUTY_LO_PWM0_DUTY_LO_MASK  0x0Fu
+#define MCU_PWM01_DUTY_LO_PWM0_DUTY_LO_SHIFT 0
+#define MCU_PWM01_DUTY_LO_PWM0_DUTY_LO_WIDTH 4
+#define MCU_PWM01_DUTY_LO_PWM0_DUTY_LO_WR_OK 1
+#define MCU_PWM01_DUTY_LO_PWM0_DUTY_LO_KEEP  0xF0u
+#define MCU_PWM01_DUTY_LO_PWM0_DUTY_LO_FIXED 0x00u
+
+/* ---- MCU_FF53 (MCU.FF53) MCU_PWM_DUTY_WIDTH: MCU 0xFF53 */
+#define MCU_FF53_REG                   0xFF53u
+#define MCU_FF53_NOKEEP_MASK           0x00u
+#define MCU_FF53_NOWR_MASK             0x00u
+#define MCU_FF53_W1C_MASK              0x00u
+#define MCU_FF53_FIXED                 0x00u
+#define MCU_PWM_DUTY_WIDTH_REG         0xFF53u
+#define MCU_PWM_DUTY_WIDTH_NOKEEP_MASK 0x00u
+#define MCU_PWM_DUTY_WIDTH_NOWR_MASK   0x00u
+#define MCU_PWM_DUTY_WIDTH_W1C_MASK    0x00u
+#define MCU_PWM_DUTY_WIDTH_FIXED       0x00u
+/*
+ * MCU.FF53.pwm0_duty_8bit (RW bit 0): PWM0 duty width: 0 12 bits (a period of 4096 counts), 1 8
+ * bits (FF4A only, a period of 256 counts: 16 times the frequency)
+ */
+#define MCU_FF53_PWM0_DUTY_8BIT_REG              MCU_FF53_REG
+#define MCU_FF53_PWM0_DUTY_8BIT_MASK             0x01u
+#define MCU_FF53_PWM0_DUTY_8BIT_SHIFT            0
+#define MCU_FF53_PWM0_DUTY_8BIT_WIDTH            1
+#define MCU_FF53_PWM0_DUTY_8BIT_WR_OK            1
+#define MCU_FF53_PWM0_DUTY_8BIT_KEEP             0xFEu
+#define MCU_FF53_PWM0_DUTY_8BIT_FIXED            0x00u
+#define MCU_FF53_PWM0_DUTY_8BIT_BITS12           0x00u
+#define MCU_FF53_PWM0_DUTY_8BIT_BITS8            0x01u
+#define MCU_PWM_DUTY_WIDTH_PWM0_DUTY_8BIT_REG    MCU_FF53_REG
+#define MCU_PWM_DUTY_WIDTH_PWM0_DUTY_8BIT_MASK   0x01u
+#define MCU_PWM_DUTY_WIDTH_PWM0_DUTY_8BIT_SHIFT  0
+#define MCU_PWM_DUTY_WIDTH_PWM0_DUTY_8BIT_WIDTH  1
+#define MCU_PWM_DUTY_WIDTH_PWM0_DUTY_8BIT_WR_OK  1
+#define MCU_PWM_DUTY_WIDTH_PWM0_DUTY_8BIT_KEEP   0xFEu
+#define MCU_PWM_DUTY_WIDTH_PWM0_DUTY_8BIT_FIXED  0x00u
+#define MCU_PWM_DUTY_WIDTH_PWM0_DUTY_8BIT_BITS12 0x00u
+#define MCU_PWM_DUTY_WIDTH_PWM0_DUTY_8BIT_BITS8  0x01u
+
+/* ---- MCU_FF60 (MCU.FF60) MCU_FLASH_CMD: MCU 0xFF60 */
+#define MCU_FF60_REG              0xFF60u
+#define MCU_FF60_NOKEEP_MASK      0x00u
+#define MCU_FF60_NOWR_MASK        0x00u
+#define MCU_FF60_W1C_MASK         0x00u
+#define MCU_FF60_FIXED            0x00u
+#define MCU_FLASH_CMD_REG         0xFF60u
+#define MCU_FLASH_CMD_NOKEEP_MASK 0x00u
+#define MCU_FLASH_CMD_NOWR_MASK   0x00u
+#define MCU_FLASH_CMD_W1C_MASK    0x00u
+#define MCU_FLASH_CMD_FIXED       0x00u
+/*
+ * MCU.FF60.type (RW bits 7:5): common instruction type: 1 opcode only, 2 opcode then read, 3 WREN
+ * pre-opcode then opcode and bytes, 4 EWSR pre-opcode then opcode and bytes, 5 erase: opcode and
+ * address
+ */
+#define MCU_FF60_TYPE_REG             MCU_FF60_REG
+#define MCU_FF60_TYPE_MASK            0xE0u
+#define MCU_FF60_TYPE_SHIFT           5
+#define MCU_FF60_TYPE_WIDTH           3
+#define MCU_FF60_TYPE_WR_OK           1
+#define MCU_FF60_TYPE_KEEP            0x1Fu
+#define MCU_FF60_TYPE_FIXED           0x00u
+#define MCU_FF60_TYPE_WRITE           0x20u
+#define MCU_FF60_TYPE_READ            0x40u
+#define MCU_FF60_TYPE_WREN_WRITE      0x60u
+#define MCU_FF60_TYPE_EWSR_WRITE      0x80u
+#define MCU_FF60_TYPE_ERASE           0xA0u
+#define MCU_FLASH_CMD_TYPE_REG        MCU_FF60_REG
+#define MCU_FLASH_CMD_TYPE_MASK       0xE0u
+#define MCU_FLASH_CMD_TYPE_SHIFT      5
+#define MCU_FLASH_CMD_TYPE_WIDTH      3
+#define MCU_FLASH_CMD_TYPE_WR_OK      1
+#define MCU_FLASH_CMD_TYPE_KEEP       0x1Fu
+#define MCU_FLASH_CMD_TYPE_FIXED      0x00u
+#define MCU_FLASH_CMD_TYPE_WRITE      0x20u
+#define MCU_FLASH_CMD_TYPE_READ       0x40u
+#define MCU_FLASH_CMD_TYPE_WREN_WRITE 0x60u
+#define MCU_FLASH_CMD_TYPE_EWSR_WRITE 0x80u
+#define MCU_FLASH_CMD_TYPE_ERASE      0xA0u
+/* MCU.FF60.wr_num (RW bits 4:3): bytes sent from FF64-FF66 after the opcode (0-3) */
+#define MCU_FF60_WR_NUM_REG        MCU_FF60_REG
+#define MCU_FF60_WR_NUM_MASK       0x18u
+#define MCU_FF60_WR_NUM_SHIFT      3
+#define MCU_FF60_WR_NUM_WIDTH      2
+#define MCU_FF60_WR_NUM_WR_OK      1
+#define MCU_FF60_WR_NUM_KEEP       0xE7u
+#define MCU_FF60_WR_NUM_FIXED      0x00u
+#define MCU_FLASH_CMD_WR_NUM_REG   MCU_FF60_REG
+#define MCU_FLASH_CMD_WR_NUM_MASK  0x18u
+#define MCU_FLASH_CMD_WR_NUM_SHIFT 3
+#define MCU_FLASH_CMD_WR_NUM_WIDTH 2
+#define MCU_FLASH_CMD_WR_NUM_WR_OK 1
+#define MCU_FLASH_CMD_WR_NUM_KEEP  0xE7u
+#define MCU_FLASH_CMD_WR_NUM_FIXED 0x00u
+/* MCU.FF60.rd_num (RW bits 2:1): bytes read into FF67-FF69 (0-3) */
+#define MCU_FF60_RD_NUM_REG        MCU_FF60_REG
+#define MCU_FF60_RD_NUM_MASK       0x06u
+#define MCU_FF60_RD_NUM_SHIFT      1
+#define MCU_FF60_RD_NUM_WIDTH      2
+#define MCU_FF60_RD_NUM_WR_OK      1
+#define MCU_FF60_RD_NUM_KEEP       0xF9u
+#define MCU_FF60_RD_NUM_FIXED      0x00u
+#define MCU_FLASH_CMD_RD_NUM_REG   MCU_FF60_REG
+#define MCU_FLASH_CMD_RD_NUM_MASK  0x06u
+#define MCU_FLASH_CMD_RD_NUM_SHIFT 1
+#define MCU_FLASH_CMD_RD_NUM_WIDTH 2
+#define MCU_FLASH_CMD_RD_NUM_WR_OK 1
+#define MCU_FLASH_CMD_RD_NUM_KEEP  0xF9u
+#define MCU_FLASH_CMD_RD_NUM_FIXED 0x00u
+/* MCU.FF60.go (RW bit 0): start the common instruction; reads 1 until it is done */
+#define MCU_FF60_GO_REG        MCU_FF60_REG
+#define MCU_FF60_GO_MASK       0x01u
+#define MCU_FF60_GO_SHIFT      0
+#define MCU_FF60_GO_WIDTH      1
+#define MCU_FF60_GO_WR_OK      1
+#define MCU_FF60_GO_KEEP       0xFEu
+#define MCU_FF60_GO_FIXED      0x00u
+#define MCU_FF60_GO_START      0x01u
+#define MCU_FLASH_CMD_GO_REG   MCU_FF60_REG
+#define MCU_FLASH_CMD_GO_MASK  0x01u
+#define MCU_FLASH_CMD_GO_SHIFT 0
+#define MCU_FLASH_CMD_GO_WIDTH 1
+#define MCU_FLASH_CMD_GO_WR_OK 1
+#define MCU_FLASH_CMD_GO_KEEP  0xFEu
+#define MCU_FLASH_CMD_GO_FIXED 0x00u
+#define MCU_FLASH_CMD_GO_START 0x01u
+
+/* ---- MCU_FF61 (MCU.FF61) MCU_FLASH_OPCODE: MCU 0xFF61 */
+#define MCU_FF61_REG                 0xFF61u
+#define MCU_FF61_NOKEEP_MASK         0x00u
+#define MCU_FF61_NOWR_MASK           0x00u
+#define MCU_FF61_W1C_MASK            0x00u
+#define MCU_FF61_FIXED               0x00u
+#define MCU_FLASH_OPCODE_REG         0xFF61u
+#define MCU_FLASH_OPCODE_NOKEEP_MASK 0x00u
+#define MCU_FLASH_OPCODE_NOWR_MASK   0x00u
+#define MCU_FLASH_OPCODE_W1C_MASK    0x00u
+#define MCU_FLASH_OPCODE_FIXED       0x00u
+/*
+ * MCU.FF61.op (RW bits 7:0): SPI opcode of the common instruction (common serial flash opcodes; the
+ * flash of the board decides)
+ */
+#define MCU_FF61_OP_REG                  MCU_FF61_REG
+#define MCU_FF61_OP_MASK                 0xFFu
+#define MCU_FF61_OP_SHIFT                0
+#define MCU_FF61_OP_WIDTH                8
+#define MCU_FF61_OP_WR_OK                1
+#define MCU_FF61_OP_KEEP                 0x00u
+#define MCU_FF61_OP_FIXED                0x00u
+#define MCU_FF61_OP_WREN                 0x06u
+#define MCU_FF61_OP_WRDI                 0x04u
+#define MCU_FF61_OP_RDSR                 0x05u
+#define MCU_FF61_OP_RDSR2                0x35u
+#define MCU_FF61_OP_WRSR                 0x01u
+#define MCU_FF61_OP_SECTOR_ERASE         0x20u
+#define MCU_FLASH_OPCODE_OP_REG          MCU_FF61_REG
+#define MCU_FLASH_OPCODE_OP_MASK         0xFFu
+#define MCU_FLASH_OPCODE_OP_SHIFT        0
+#define MCU_FLASH_OPCODE_OP_WIDTH        8
+#define MCU_FLASH_OPCODE_OP_WR_OK        1
+#define MCU_FLASH_OPCODE_OP_KEEP         0x00u
+#define MCU_FLASH_OPCODE_OP_FIXED        0x00u
+#define MCU_FLASH_OPCODE_OP_WREN         0x06u
+#define MCU_FLASH_OPCODE_OP_WRDI         0x04u
+#define MCU_FLASH_OPCODE_OP_RDSR         0x05u
+#define MCU_FLASH_OPCODE_OP_RDSR2        0x35u
+#define MCU_FLASH_OPCODE_OP_WRSR         0x01u
+#define MCU_FLASH_OPCODE_OP_SECTOR_ERASE 0x20u
+
+/* ---- MCU_FF63 (MCU.FF63) MCU_FLASH_EWSR_OP: MCU 0xFF63 */
+#define MCU_FF63_REG                  0xFF63u
+#define MCU_FF63_NOKEEP_MASK          0x00u
+#define MCU_FF63_NOWR_MASK            0x00u
+#define MCU_FF63_W1C_MASK             0x00u
+#define MCU_FF63_FIXED                0x00u
+#define MCU_FLASH_EWSR_OP_REG         0xFF63u
+#define MCU_FLASH_EWSR_OP_NOKEEP_MASK 0x00u
+#define MCU_FLASH_EWSR_OP_NOWR_MASK   0x00u
+#define MCU_FLASH_EWSR_OP_W1C_MASK    0x00u
+#define MCU_FLASH_EWSR_OP_FIXED       0x00u
+/*
+ * MCU.FF63.op (RW bits 7:0): pre-opcode of type 4: 50h = write enable for the VOLATILE status
+ * register; also the pre-opcode of a port program while the FF60 type is 4 (06h = WREN around the
+ * FF7B writes, 50h again after)
+ */
+#define MCU_FF63_OP_REG            MCU_FF63_REG
+#define MCU_FF63_OP_MASK           0xFFu
+#define MCU_FF63_OP_SHIFT          0
+#define MCU_FF63_OP_WIDTH          8
+#define MCU_FF63_OP_WR_OK          1
+#define MCU_FF63_OP_KEEP           0x00u
+#define MCU_FF63_OP_FIXED          0x00u
+#define MCU_FF63_OP_EWSR           0x50u
+#define MCU_FF63_OP_WREN           0x06u
+#define MCU_FLASH_EWSR_OP_OP_REG   MCU_FF63_REG
+#define MCU_FLASH_EWSR_OP_OP_MASK  0xFFu
+#define MCU_FLASH_EWSR_OP_OP_SHIFT 0
+#define MCU_FLASH_EWSR_OP_OP_WIDTH 8
+#define MCU_FLASH_EWSR_OP_OP_WR_OK 1
+#define MCU_FLASH_EWSR_OP_OP_KEEP  0x00u
+#define MCU_FLASH_EWSR_OP_OP_FIXED 0x00u
+#define MCU_FLASH_EWSR_OP_OP_EWSR  0x50u
+#define MCU_FLASH_EWSR_OP_OP_WREN  0x06u
+
+/* ---- MCU_FF64 (MCU.FF64) MCU_FLASH_ADDR_HI: MCU 0xFF64 */
+#define MCU_FF64_REG                  0xFF64u
+#define MCU_FF64_NOKEEP_MASK          0x00u
+#define MCU_FF64_NOWR_MASK            0x00u
+#define MCU_FF64_W1C_MASK             0x00u
+#define MCU_FF64_FIXED                0x00u
+#define MCU_FLASH_ADDR_HI_REG         0xFF64u
+#define MCU_FLASH_ADDR_HI_NOKEEP_MASK 0x00u
+#define MCU_FLASH_ADDR_HI_NOWR_MASK   0x00u
+#define MCU_FLASH_ADDR_HI_W1C_MASK    0x00u
+#define MCU_FLASH_ADDR_HI_FIXED       0x00u
+/*
+ * MCU.FF64.addr (RW bits 7:0): flash address bits 23:16 of a program or erase; first data byte of a
+ * common write
+ */
+#define MCU_FF64_ADDR_REG            MCU_FF64_REG
+#define MCU_FF64_ADDR_MASK           0xFFu
+#define MCU_FF64_ADDR_SHIFT          0
+#define MCU_FF64_ADDR_WIDTH          8
+#define MCU_FF64_ADDR_WR_OK          1
+#define MCU_FF64_ADDR_KEEP           0x00u
+#define MCU_FF64_ADDR_FIXED          0x00u
+#define MCU_FLASH_ADDR_HI_ADDR_REG   MCU_FF64_REG
+#define MCU_FLASH_ADDR_HI_ADDR_MASK  0xFFu
+#define MCU_FLASH_ADDR_HI_ADDR_SHIFT 0
+#define MCU_FLASH_ADDR_HI_ADDR_WIDTH 8
+#define MCU_FLASH_ADDR_HI_ADDR_WR_OK 1
+#define MCU_FLASH_ADDR_HI_ADDR_KEEP  0x00u
+#define MCU_FLASH_ADDR_HI_ADDR_FIXED 0x00u
+
+/* ---- MCU_FF65 (MCU.FF65) MCU_FLASH_ADDR_MID: MCU 0xFF65 */
+#define MCU_FF65_REG                   0xFF65u
+#define MCU_FF65_NOKEEP_MASK           0x00u
+#define MCU_FF65_NOWR_MASK             0x00u
+#define MCU_FF65_W1C_MASK              0x00u
+#define MCU_FF65_FIXED                 0x00u
+#define MCU_FLASH_ADDR_MID_REG         0xFF65u
+#define MCU_FLASH_ADDR_MID_NOKEEP_MASK 0x00u
+#define MCU_FLASH_ADDR_MID_NOWR_MASK   0x00u
+#define MCU_FLASH_ADDR_MID_W1C_MASK    0x00u
+#define MCU_FLASH_ADDR_MID_FIXED       0x00u
+/* MCU.FF65.addr (RW bits 7:0): flash address bits 15:8; second data byte of a common write */
+#define MCU_FF65_ADDR_REG             MCU_FF65_REG
+#define MCU_FF65_ADDR_MASK            0xFFu
+#define MCU_FF65_ADDR_SHIFT           0
+#define MCU_FF65_ADDR_WIDTH           8
+#define MCU_FF65_ADDR_WR_OK           1
+#define MCU_FF65_ADDR_KEEP            0x00u
+#define MCU_FF65_ADDR_FIXED           0x00u
+#define MCU_FLASH_ADDR_MID_ADDR_REG   MCU_FF65_REG
+#define MCU_FLASH_ADDR_MID_ADDR_MASK  0xFFu
+#define MCU_FLASH_ADDR_MID_ADDR_SHIFT 0
+#define MCU_FLASH_ADDR_MID_ADDR_WIDTH 8
+#define MCU_FLASH_ADDR_MID_ADDR_WR_OK 1
+#define MCU_FLASH_ADDR_MID_ADDR_KEEP  0x00u
+#define MCU_FLASH_ADDR_MID_ADDR_FIXED 0x00u
+
+/* ---- MCU_FF66 (MCU.FF66) MCU_FLASH_ADDR_LO: MCU 0xFF66 */
+#define MCU_FF66_REG                  0xFF66u
+#define MCU_FF66_NOKEEP_MASK          0x00u
+#define MCU_FF66_NOWR_MASK            0x00u
+#define MCU_FF66_W1C_MASK             0x00u
+#define MCU_FF66_FIXED                0x00u
+#define MCU_FLASH_ADDR_LO_REG         0xFF66u
+#define MCU_FLASH_ADDR_LO_NOKEEP_MASK 0x00u
+#define MCU_FLASH_ADDR_LO_NOWR_MASK   0x00u
+#define MCU_FLASH_ADDR_LO_W1C_MASK    0x00u
+#define MCU_FLASH_ADDR_LO_FIXED       0x00u
+/* MCU.FF66.addr (RW bits 7:0): flash address bits 7:0; third data byte of a common write */
+#define MCU_FF66_ADDR_REG            MCU_FF66_REG
+#define MCU_FF66_ADDR_MASK           0xFFu
+#define MCU_FF66_ADDR_SHIFT          0
+#define MCU_FF66_ADDR_WIDTH          8
+#define MCU_FF66_ADDR_WR_OK          1
+#define MCU_FF66_ADDR_KEEP           0x00u
+#define MCU_FF66_ADDR_FIXED          0x00u
+#define MCU_FLASH_ADDR_LO_ADDR_REG   MCU_FF66_REG
+#define MCU_FLASH_ADDR_LO_ADDR_MASK  0xFFu
+#define MCU_FLASH_ADDR_LO_ADDR_SHIFT 0
+#define MCU_FLASH_ADDR_LO_ADDR_WIDTH 8
+#define MCU_FLASH_ADDR_LO_ADDR_WR_OK 1
+#define MCU_FLASH_ADDR_LO_ADDR_KEEP  0x00u
+#define MCU_FLASH_ADDR_LO_ADDR_FIXED 0x00u
+
+/* ---- MCU_FF67 (MCU.FF67) MCU_FLASH_RDATA: MCU 0xFF67 */
+#define MCU_FF67_REG                0xFF67u
+#define MCU_FF67_NOKEEP_MASK        0xFFu
+#define MCU_FF67_NOWR_MASK          0xFFu
+#define MCU_FF67_W1C_MASK           0x00u
+#define MCU_FF67_FIXED              0x00u
+#define MCU_FLASH_RDATA_REG         0xFF67u
+#define MCU_FLASH_RDATA_NOKEEP_MASK 0xFFu
+#define MCU_FLASH_RDATA_NOWR_MASK   0xFFu
+#define MCU_FLASH_RDATA_W1C_MASK    0x00u
+#define MCU_FLASH_RDATA_FIXED       0x00u
+/*
+ * MCU.FF67.data (RO bits 7:0): first byte a read-type common instruction returned (RDSR: SR1, bit 0
+ * WIP)
+ */
+#define MCU_FF67_DATA_REG          MCU_FF67_REG
+#define MCU_FF67_DATA_MASK         0xFFu
+#define MCU_FF67_DATA_SHIFT        0
+#define MCU_FF67_DATA_WIDTH        8
+#define MCU_FLASH_RDATA_DATA_REG   MCU_FF67_REG
+#define MCU_FLASH_RDATA_DATA_MASK  0xFFu
+#define MCU_FLASH_RDATA_DATA_SHIFT 0
+#define MCU_FLASH_RDATA_DATA_WIDTH 8
+
+/* ---- MCU_FF6C (MCU.FF6C) MCU_FLASH_READ: MCU 0xFF6C */
+#define MCU_FF6C_REG               0xFF6Cu
+#define MCU_FF6C_NOKEEP_MASK       0x00u
+#define MCU_FF6C_NOWR_MASK         0x00u
+#define MCU_FF6C_W1C_MASK          0x00u
+#define MCU_FF6C_FIXED             0x00u
+#define MCU_FLASH_READ_REG         0xFF6Cu
+#define MCU_FLASH_READ_NOKEEP_MASK 0x00u
+#define MCU_FLASH_READ_NOWR_MASK   0x00u
+#define MCU_FLASH_READ_W1C_MASK    0x00u
+#define MCU_FLASH_READ_FIXED       0x00u
+/*
+ * MCU.FF6C.read_mode (RW bits 7:6): how code is fetched from the flash: 0 = normal, 1 = fast, 2 =
+ * dual data, 3 = dual I/O
+ */
+#define MCU_FF6C_READ_MODE_REG         MCU_FF6C_REG
+#define MCU_FF6C_READ_MODE_MASK        0xC0u
+#define MCU_FF6C_READ_MODE_SHIFT       6
+#define MCU_FF6C_READ_MODE_WIDTH       2
+#define MCU_FF6C_READ_MODE_WR_OK       1
+#define MCU_FF6C_READ_MODE_KEEP        0x3Fu
+#define MCU_FF6C_READ_MODE_FIXED       0x00u
+#define MCU_FF6C_READ_MODE_FAST        0x40u
+#define MCU_FLASH_READ_READ_MODE_REG   MCU_FF6C_REG
+#define MCU_FLASH_READ_READ_MODE_MASK  0xC0u
+#define MCU_FLASH_READ_READ_MODE_SHIFT 6
+#define MCU_FLASH_READ_READ_MODE_WIDTH 2
+#define MCU_FLASH_READ_READ_MODE_WR_OK 1
+#define MCU_FLASH_READ_READ_MODE_KEEP  0x3Fu
+#define MCU_FLASH_READ_READ_MODE_FIXED 0x00u
+#define MCU_FLASH_READ_READ_MODE_FAST  0x40u
+/* MCU.FF6C.latch_so (RW bit 5): latch flash SO on: 0 = rising edge, 1 = falling edge */
+#define MCU_FF6C_LATCH_SO_REG           MCU_FF6C_REG
+#define MCU_FF6C_LATCH_SO_MASK          0x20u
+#define MCU_FF6C_LATCH_SO_SHIFT         5
+#define MCU_FF6C_LATCH_SO_WIDTH         1
+#define MCU_FF6C_LATCH_SO_WR_OK         1
+#define MCU_FF6C_LATCH_SO_KEEP          0xDFu
+#define MCU_FF6C_LATCH_SO_FIXED         0x00u
+#define MCU_FF6C_LATCH_SO_FALLING       0x20u
+#define MCU_FLASH_READ_LATCH_SO_REG     MCU_FF6C_REG
+#define MCU_FLASH_READ_LATCH_SO_MASK    0x20u
+#define MCU_FLASH_READ_LATCH_SO_SHIFT   5
+#define MCU_FLASH_READ_LATCH_SO_WIDTH   1
+#define MCU_FLASH_READ_LATCH_SO_WR_OK   1
+#define MCU_FLASH_READ_LATCH_SO_KEEP    0xDFu
+#define MCU_FLASH_READ_LATCH_SO_FIXED   0x00u
+#define MCU_FLASH_READ_LATCH_SO_FALLING 0x20u
+/* MCU.FF6C.si_timing (RW bits 4:2): SI output edge and SI delay */
+#define MCU_FF6C_SI_TIMING_REG         MCU_FF6C_REG
+#define MCU_FF6C_SI_TIMING_MASK        0x1Cu
+#define MCU_FF6C_SI_TIMING_SHIFT       2
+#define MCU_FF6C_SI_TIMING_WIDTH       3
+#define MCU_FF6C_SI_TIMING_WR_OK       1
+#define MCU_FF6C_SI_TIMING_KEEP        0xE3u
+#define MCU_FF6C_SI_TIMING_FIXED       0x00u
+#define MCU_FLASH_READ_SI_TIMING_REG   MCU_FF6C_REG
+#define MCU_FLASH_READ_SI_TIMING_MASK  0x1Cu
+#define MCU_FLASH_READ_SI_TIMING_SHIFT 2
+#define MCU_FLASH_READ_SI_TIMING_WIDTH 3
+#define MCU_FLASH_READ_SI_TIMING_WR_OK 1
+#define MCU_FLASH_READ_SI_TIMING_KEEP  0xE3u
+#define MCU_FLASH_READ_SI_TIMING_FIXED 0x00u
+
+/* ---- MCU_FF6D (MCU.FF6D) MCU_FLASH_PROG_OP: MCU 0xFF6D */
+#define MCU_FF6D_REG                  0xFF6Du
+#define MCU_FF6D_NOKEEP_MASK          0x00u
+#define MCU_FF6D_NOWR_MASK            0x00u
+#define MCU_FF6D_W1C_MASK             0x00u
+#define MCU_FF6D_FIXED                0x00u
+#define MCU_FLASH_PROG_OP_REG         0xFF6Du
+#define MCU_FLASH_PROG_OP_NOKEEP_MASK 0x00u
+#define MCU_FLASH_PROG_OP_NOWR_MASK   0x00u
+#define MCU_FLASH_PROG_OP_W1C_MASK    0x00u
+#define MCU_FLASH_PROG_OP_FIXED       0x00u
+/* MCU.FF6D.op (RW bits 7:0): opcode of the page program */
+#define MCU_FF6D_OP_REG                   MCU_FF6D_REG
+#define MCU_FF6D_OP_MASK                  0xFFu
+#define MCU_FF6D_OP_SHIFT                 0
+#define MCU_FF6D_OP_WIDTH                 8
+#define MCU_FF6D_OP_WR_OK                 1
+#define MCU_FF6D_OP_KEEP                  0x00u
+#define MCU_FF6D_OP_FIXED                 0x00u
+#define MCU_FF6D_OP_PAGE_PROGRAM          0x02u
+#define MCU_FLASH_PROG_OP_OP_REG          MCU_FF6D_REG
+#define MCU_FLASH_PROG_OP_OP_MASK         0xFFu
+#define MCU_FLASH_PROG_OP_OP_SHIFT        0
+#define MCU_FLASH_PROG_OP_OP_WIDTH        8
+#define MCU_FLASH_PROG_OP_OP_WR_OK        1
+#define MCU_FLASH_PROG_OP_OP_KEEP         0x00u
+#define MCU_FLASH_PROG_OP_OP_FIXED        0x00u
+#define MCU_FLASH_PROG_OP_OP_PAGE_PROGRAM 0x02u
+
+/* ---- MCU_FF78 (MCU.FF78) MCU_FLASH_PORT_ADDR_HI: MCU 0xFF78 */
+#define MCU_FF78_REG                       0xFF78u
+#define MCU_FF78_NOKEEP_MASK               0x00u
+#define MCU_FF78_NOWR_MASK                 0x00u
+#define MCU_FF78_W1C_MASK                  0x00u
+#define MCU_FF78_FIXED                     0x00u
+#define MCU_FLASH_PORT_ADDR_HI_REG         0xFF78u
+#define MCU_FLASH_PORT_ADDR_HI_NOKEEP_MASK 0x00u
+#define MCU_FLASH_PORT_ADDR_HI_NOWR_MASK   0x00u
+#define MCU_FLASH_PORT_ADDR_HI_W1C_MASK    0x00u
+#define MCU_FLASH_PORT_ADDR_HI_FIXED       0x00u
+/* MCU.FF78.flash_port_addr (RW bits 7:0): flash port: 24-bit flash address in FF78-FF7A */
+#define MCU_FF78_FLASH_PORT_ADDR_REG                 MCU_FF78_REG
+#define MCU_FF78_FLASH_PORT_ADDR_MASK                0xFFu
+#define MCU_FF78_FLASH_PORT_ADDR_SHIFT               0
+#define MCU_FF78_FLASH_PORT_ADDR_WIDTH               8
+#define MCU_FF78_FLASH_PORT_ADDR_WR_OK               1
+#define MCU_FF78_FLASH_PORT_ADDR_KEEP                0x00u
+#define MCU_FF78_FLASH_PORT_ADDR_FIXED               0x00u
+#define MCU_FLASH_PORT_ADDR_HI_FLASH_PORT_ADDR_REG   MCU_FF78_REG
+#define MCU_FLASH_PORT_ADDR_HI_FLASH_PORT_ADDR_MASK  0xFFu
+#define MCU_FLASH_PORT_ADDR_HI_FLASH_PORT_ADDR_SHIFT 0
+#define MCU_FLASH_PORT_ADDR_HI_FLASH_PORT_ADDR_WIDTH 8
+#define MCU_FLASH_PORT_ADDR_HI_FLASH_PORT_ADDR_WR_OK 1
+#define MCU_FLASH_PORT_ADDR_HI_FLASH_PORT_ADDR_KEEP  0x00u
+#define MCU_FLASH_PORT_ADDR_HI_FLASH_PORT_ADDR_FIXED 0x00u
+
+/* ---- MCU_FF79 (MCU.FF79) MCU_FLASH_PORT_ADDR_MID: MCU 0xFF79 */
+#define MCU_FF79_REG                        0xFF79u
+#define MCU_FF79_NOKEEP_MASK                0x00u
+#define MCU_FF79_NOWR_MASK                  0x00u
+#define MCU_FF79_W1C_MASK                   0x00u
+#define MCU_FF79_FIXED                      0x00u
+#define MCU_FLASH_PORT_ADDR_MID_REG         0xFF79u
+#define MCU_FLASH_PORT_ADDR_MID_NOKEEP_MASK 0x00u
+#define MCU_FLASH_PORT_ADDR_MID_NOWR_MASK   0x00u
+#define MCU_FLASH_PORT_ADDR_MID_W1C_MASK    0x00u
+#define MCU_FLASH_PORT_ADDR_MID_FIXED       0x00u
+/* MCU.FF79.addr (RW bits 7:0): read port address bits 15:8 */
+#define MCU_FF79_ADDR_REG                  MCU_FF79_REG
+#define MCU_FF79_ADDR_MASK                 0xFFu
+#define MCU_FF79_ADDR_SHIFT                0
+#define MCU_FF79_ADDR_WIDTH                8
+#define MCU_FF79_ADDR_WR_OK                1
+#define MCU_FF79_ADDR_KEEP                 0x00u
+#define MCU_FF79_ADDR_FIXED                0x00u
+#define MCU_FLASH_PORT_ADDR_MID_ADDR_REG   MCU_FF79_REG
+#define MCU_FLASH_PORT_ADDR_MID_ADDR_MASK  0xFFu
+#define MCU_FLASH_PORT_ADDR_MID_ADDR_SHIFT 0
+#define MCU_FLASH_PORT_ADDR_MID_ADDR_WIDTH 8
+#define MCU_FLASH_PORT_ADDR_MID_ADDR_WR_OK 1
+#define MCU_FLASH_PORT_ADDR_MID_ADDR_KEEP  0x00u
+#define MCU_FLASH_PORT_ADDR_MID_ADDR_FIXED 0x00u
+
+/* ---- MCU_FF7A (MCU.FF7A) MCU_FLASH_PORT_ADDR_LO: MCU 0xFF7A */
+#define MCU_FF7A_REG                       0xFF7Au
+#define MCU_FF7A_NOKEEP_MASK               0x00u
+#define MCU_FF7A_NOWR_MASK                 0x00u
+#define MCU_FF7A_W1C_MASK                  0x00u
+#define MCU_FF7A_FIXED                     0x00u
+#define MCU_FLASH_PORT_ADDR_LO_REG         0xFF7Au
+#define MCU_FLASH_PORT_ADDR_LO_NOKEEP_MASK 0x00u
+#define MCU_FLASH_PORT_ADDR_LO_NOWR_MASK   0x00u
+#define MCU_FLASH_PORT_ADDR_LO_W1C_MASK    0x00u
+#define MCU_FLASH_PORT_ADDR_LO_FIXED       0x00u
+/* MCU.FF7A.addr (RW bits 7:0): read port address bits 7:0 */
+#define MCU_FF7A_ADDR_REG                 MCU_FF7A_REG
+#define MCU_FF7A_ADDR_MASK                0xFFu
+#define MCU_FF7A_ADDR_SHIFT               0
+#define MCU_FF7A_ADDR_WIDTH               8
+#define MCU_FF7A_ADDR_WR_OK               1
+#define MCU_FF7A_ADDR_KEEP                0x00u
+#define MCU_FF7A_ADDR_FIXED               0x00u
+#define MCU_FLASH_PORT_ADDR_LO_ADDR_REG   MCU_FF7A_REG
+#define MCU_FLASH_PORT_ADDR_LO_ADDR_MASK  0xFFu
+#define MCU_FLASH_PORT_ADDR_LO_ADDR_SHIFT 0
+#define MCU_FLASH_PORT_ADDR_LO_ADDR_WIDTH 8
+#define MCU_FLASH_PORT_ADDR_LO_ADDR_WR_OK 1
+#define MCU_FLASH_PORT_ADDR_LO_ADDR_KEEP  0x00u
+#define MCU_FLASH_PORT_ADDR_LO_ADDR_FIXED 0x00u
+
+/* ---- MCU_FF7B (MCU.FF7B) MCU_FLASH_PORT_DATA: MCU 0xFF7B */
+#define MCU_FF7B_REG                    0xFF7Bu
+#define MCU_FF7B_NOKEEP_MASK            0x00u
+#define MCU_FF7B_NOWR_MASK              0x00u
+#define MCU_FF7B_W1C_MASK               0x00u
+#define MCU_FF7B_FIXED                  0x00u
+#define MCU_FLASH_PORT_DATA_REG         0xFF7Bu
+#define MCU_FLASH_PORT_DATA_NOKEEP_MASK 0x00u
+#define MCU_FLASH_PORT_DATA_NOWR_MASK   0x00u
+#define MCU_FLASH_PORT_DATA_W1C_MASK    0x00u
+#define MCU_FLASH_PORT_DATA_FIXED       0x00u
+/*
+ * MCU.FF7B.flash_port_data (RW bits 7:0): flash port: data port (a read starts a flash access; a
+ * write programs that byte at the port address, the controller sending the FF63 pre-opcode while
+ * the FF60 type is 4 and the FF6D opcode; the address moves on)
+ */
+#define MCU_FF7B_FLASH_PORT_DATA_REG              MCU_FF7B_REG
+#define MCU_FF7B_FLASH_PORT_DATA_MASK             0xFFu
+#define MCU_FF7B_FLASH_PORT_DATA_SHIFT            0
+#define MCU_FF7B_FLASH_PORT_DATA_WIDTH            8
+#define MCU_FF7B_FLASH_PORT_DATA_WR_OK            1
+#define MCU_FF7B_FLASH_PORT_DATA_KEEP             0x00u
+#define MCU_FF7B_FLASH_PORT_DATA_FIXED            0x00u
+#define MCU_FLASH_PORT_DATA_FLASH_PORT_DATA_REG   MCU_FF7B_REG
+#define MCU_FLASH_PORT_DATA_FLASH_PORT_DATA_MASK  0xFFu
+#define MCU_FLASH_PORT_DATA_FLASH_PORT_DATA_SHIFT 0
+#define MCU_FLASH_PORT_DATA_FLASH_PORT_DATA_WIDTH 8
+#define MCU_FLASH_PORT_DATA_FLASH_PORT_DATA_WR_OK 1
+#define MCU_FLASH_PORT_DATA_FLASH_PORT_DATA_KEEP  0x00u
+#define MCU_FLASH_PORT_DATA_FLASH_PORT_DATA_FIXED 0x00u
+
+/* ---- MCU_FF7C (MCU.FF7C) MCU_FLASH_PORT_CTRL: MCU 0xFF7C */
+#define MCU_FF7C_REG                    0xFF7Cu
+#define MCU_FF7C_NOKEEP_MASK            0x00u
+#define MCU_FF7C_NOWR_MASK              0x00u
+#define MCU_FF7C_W1C_MASK               0x00u
+#define MCU_FF7C_FIXED                  0x00u
+#define MCU_FLASH_PORT_CTRL_REG         0xFF7Cu
+#define MCU_FLASH_PORT_CTRL_NOKEEP_MASK 0x00u
+#define MCU_FLASH_PORT_CTRL_NOWR_MASK   0x00u
+#define MCU_FLASH_PORT_CTRL_W1C_MASK    0x00u
+#define MCU_FLASH_PORT_CTRL_FIXED       0x00u
+/* MCU.FF7C.flash_port_en (RW bit 0): flash read port enable: 1 while the port reads */
+#define MCU_FF7C_FLASH_PORT_EN_REG              MCU_FF7C_REG
+#define MCU_FF7C_FLASH_PORT_EN_MASK             0x01u
+#define MCU_FF7C_FLASH_PORT_EN_SHIFT            0
+#define MCU_FF7C_FLASH_PORT_EN_WIDTH            1
+#define MCU_FF7C_FLASH_PORT_EN_WR_OK            1
+#define MCU_FF7C_FLASH_PORT_EN_KEEP             0xFEu
+#define MCU_FF7C_FLASH_PORT_EN_FIXED            0x00u
+#define MCU_FF7C_FLASH_PORT_EN_ON               0x01u
+#define MCU_FLASH_PORT_CTRL_FLASH_PORT_EN_REG   MCU_FF7C_REG
+#define MCU_FLASH_PORT_CTRL_FLASH_PORT_EN_MASK  0x01u
+#define MCU_FLASH_PORT_CTRL_FLASH_PORT_EN_SHIFT 0
+#define MCU_FLASH_PORT_CTRL_FLASH_PORT_EN_WIDTH 1
+#define MCU_FLASH_PORT_CTRL_FLASH_PORT_EN_WR_OK 1
+#define MCU_FLASH_PORT_CTRL_FLASH_PORT_EN_KEEP  0xFEu
+#define MCU_FLASH_PORT_CTRL_FLASH_PORT_EN_FIXED 0x00u
+#define MCU_FLASH_PORT_CTRL_FLASH_PORT_EN_ON    0x01u
+/* MCU.FF7C.b1 (RW bit 1): the port address moves on after an access */
+#define MCU_FF7C_B1_REG              MCU_FF7C_REG
+#define MCU_FF7C_B1_MASK             0x02u
+#define MCU_FF7C_B1_SHIFT            1
+#define MCU_FF7C_B1_WIDTH            1
+#define MCU_FF7C_B1_WR_OK            1
+#define MCU_FF7C_B1_KEEP             0xFDu
+#define MCU_FF7C_B1_FIXED            0x00u
+#define MCU_FF7C_B1_ON               0x02u
+#define MCU_FLASH_PORT_CTRL_B1_REG   MCU_FF7C_REG
+#define MCU_FLASH_PORT_CTRL_B1_MASK  0x02u
+#define MCU_FLASH_PORT_CTRL_B1_SHIFT 1
+#define MCU_FLASH_PORT_CTRL_B1_WIDTH 1
+#define MCU_FLASH_PORT_CTRL_B1_WR_OK 1
+#define MCU_FLASH_PORT_CTRL_B1_KEEP  0xFDu
+#define MCU_FLASH_PORT_CTRL_B1_FIXED 0x00u
+#define MCU_FLASH_PORT_CTRL_B1_ON    0x02u
+
+/* ---- MCU_FFAE (MCU.FFAE) WDT_THR_L: MCU 0xFFAE */
+#define MCU_FFAE_REG          0xFFAEu
+#define MCU_FFAE_NOKEEP_MASK  0x00u
+#define MCU_FFAE_NOWR_MASK    0x00u
+#define MCU_FFAE_W1C_MASK     0x00u
+#define MCU_FFAE_FIXED        0x00u
+#define WDT_THR_L_REG         0xFFAEu
+#define WDT_THR_L_NOKEEP_MASK 0x00u
+#define WDT_THR_L_NOWR_MASK   0x00u
+#define WDT_THR_L_W1C_MASK    0x00u
+#define WDT_THR_L_FIXED       0x00u
+/* MCU.FFAE.WATCHDOG_TIMER_THRESHOLD (RW bits 7:0): threshold bits 7:0, compared with counter 3 */
+#define MCU_FFAE_WATCHDOG_TIMER_THRESHOLD_REG    MCU_FFAE_REG
+#define MCU_FFAE_WATCHDOG_TIMER_THRESHOLD_MASK   0xFFu
+#define MCU_FFAE_WATCHDOG_TIMER_THRESHOLD_SHIFT  0
+#define MCU_FFAE_WATCHDOG_TIMER_THRESHOLD_WIDTH  8
+#define MCU_FFAE_WATCHDOG_TIMER_THRESHOLD_WR_OK  1
+#define MCU_FFAE_WATCHDOG_TIMER_THRESHOLD_KEEP   0x00u
+#define MCU_FFAE_WATCHDOG_TIMER_THRESHOLD_FIXED  0x00u
+#define MCU_FFAE_WATCHDOG_TIMER_THRESHOLD_MAX    0xFFu
+#define WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_REG   MCU_FFAE_REG
+#define WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MASK  0xFFu
+#define WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_SHIFT 0
+#define WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_WIDTH 8
+#define WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_WR_OK 1
+#define WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_KEEP  0x00u
+#define WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_FIXED 0x00u
+#define WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX   0xFFu
+
+/* ---- MCU_FFAF (MCU.FFAF) WDT_THR_MASK_L: MCU 0xFFAF */
+#define MCU_FFAF_REG               0xFFAFu
+#define MCU_FFAF_NOKEEP_MASK       0x00u
+#define MCU_FFAF_NOWR_MASK         0x00u
+#define MCU_FFAF_W1C_MASK          0x00u
+#define MCU_FFAF_FIXED             0x00u
+#define WDT_THR_MASK_L_REG         0xFFAFu
+#define WDT_THR_MASK_L_NOKEEP_MASK 0x00u
+#define WDT_THR_MASK_L_NOWR_MASK   0x00u
+#define WDT_THR_MASK_L_W1C_MASK    0x00u
+#define WDT_THR_MASK_L_FIXED       0x00u
+/*
+ * MCU.FFAF.WATCHDOG_TIMER_THRESHOLD_MASK (RW bits 7:0): threshold mask bits 7:0 (1 = ignore the
+ * bit)
+ */
+#define MCU_FFAF_WATCHDOG_TIMER_THRESHOLD_MASK_REG         MCU_FFAF_REG
+#define MCU_FFAF_WATCHDOG_TIMER_THRESHOLD_MASK_MASK        0xFFu
+#define MCU_FFAF_WATCHDOG_TIMER_THRESHOLD_MASK_SHIFT       0
+#define MCU_FFAF_WATCHDOG_TIMER_THRESHOLD_MASK_WIDTH       8
+#define MCU_FFAF_WATCHDOG_TIMER_THRESHOLD_MASK_WR_OK       1
+#define MCU_FFAF_WATCHDOG_TIMER_THRESHOLD_MASK_KEEP        0x00u
+#define MCU_FFAF_WATCHDOG_TIMER_THRESHOLD_MASK_FIXED       0x00u
+#define MCU_FFAF_WATCHDOG_TIMER_THRESHOLD_MASK_NONE        0x00u
+#define WDT_THR_MASK_L_WATCHDOG_TIMER_THRESHOLD_MASK_REG   MCU_FFAF_REG
+#define WDT_THR_MASK_L_WATCHDOG_TIMER_THRESHOLD_MASK_MASK  0xFFu
+#define WDT_THR_MASK_L_WATCHDOG_TIMER_THRESHOLD_MASK_SHIFT 0
+#define WDT_THR_MASK_L_WATCHDOG_TIMER_THRESHOLD_MASK_WIDTH 8
+#define WDT_THR_MASK_L_WATCHDOG_TIMER_THRESHOLD_MASK_WR_OK 1
+#define WDT_THR_MASK_L_WATCHDOG_TIMER_THRESHOLD_MASK_KEEP  0x00u
+#define WDT_THR_MASK_L_WATCHDOG_TIMER_THRESHOLD_MASK_FIXED 0x00u
+#define WDT_THR_MASK_L_WATCHDOG_TIMER_THRESHOLD_MASK_NONE  0x00u
+
+/* ---- MCU_FFB0 (MCU.FFB0) WDT_THR_H: MCU 0xFFB0 */
+#define MCU_FFB0_REG          0xFFB0u
+#define MCU_FFB0_NOKEEP_MASK  0x00u
+#define MCU_FFB0_NOWR_MASK    0x00u
+#define MCU_FFB0_W1C_MASK     0x00u
+#define MCU_FFB0_FIXED        0x00u
+#define WDT_THR_H_REG         0xFFB0u
+#define WDT_THR_H_NOKEEP_MASK 0x00u
+#define WDT_THR_H_NOWR_MASK   0x00u
+#define WDT_THR_H_W1C_MASK    0x00u
+#define WDT_THR_H_FIXED       0x00u
+/* MCU.FFB0.thr_h (RW bits 7:4): threshold bits 11:8 */
+#define MCU_FFB0_THR_H_REG    MCU_FFB0_REG
+#define MCU_FFB0_THR_H_MASK   0xF0u
+#define MCU_FFB0_THR_H_SHIFT  4
+#define MCU_FFB0_THR_H_WIDTH  4
+#define MCU_FFB0_THR_H_WR_OK  1
+#define MCU_FFB0_THR_H_KEEP   0x0Fu
+#define MCU_FFB0_THR_H_FIXED  0x00u
+#define MCU_FFB0_THR_H_MAX    0xF0u
+#define WDT_THR_H_THR_H_REG   MCU_FFB0_REG
+#define WDT_THR_H_THR_H_MASK  0xF0u
+#define WDT_THR_H_THR_H_SHIFT 4
+#define WDT_THR_H_THR_H_WIDTH 4
+#define WDT_THR_H_THR_H_WR_OK 1
+#define WDT_THR_H_THR_H_KEEP  0x0Fu
+#define WDT_THR_H_THR_H_FIXED 0x00u
+#define WDT_THR_H_THR_H_MAX   0xF0u
+/* MCU.FFB0.mask_h (RW bits 3:0): threshold mask bits 11:8 */
+#define MCU_FFB0_MASK_H_REG    MCU_FFB0_REG
+#define MCU_FFB0_MASK_H_MASK   0x0Fu
+#define MCU_FFB0_MASK_H_SHIFT  0
+#define MCU_FFB0_MASK_H_WIDTH  4
+#define MCU_FFB0_MASK_H_WR_OK  1
+#define MCU_FFB0_MASK_H_KEEP   0xF0u
+#define MCU_FFB0_MASK_H_FIXED  0x00u
+#define MCU_FFB0_MASK_H_NONE   0x00u
+#define WDT_THR_H_MASK_H_REG   MCU_FFB0_REG
+#define WDT_THR_H_MASK_H_MASK  0x0Fu
+#define WDT_THR_H_MASK_H_SHIFT 0
+#define WDT_THR_H_MASK_H_WIDTH 4
+#define WDT_THR_H_MASK_H_WR_OK 1
+#define WDT_THR_H_MASK_H_KEEP  0xF0u
+#define WDT_THR_H_MASK_H_FIXED 0x00u
+#define WDT_THR_H_MASK_H_NONE  0x00u
+
+/* ---- MCU_FFB8 (MCU.FFB8) MCU_EXT_INT0_CTRL: MCU 0xFFB8 */
+#define MCU_FFB8_REG                  0xFFB8u
+#define MCU_FFB8_NOKEEP_MASK          0x08u
+#define MCU_FFB8_NOWR_MASK            0x00u
+#define MCU_FFB8_W1C_MASK             0x08u
+#define MCU_FFB8_FIXED                0x00u
+#define MCU_FFB8_ACKRB_OK             1
+#define MCU_EXT_INT0_CTRL_REG         0xFFB8u
+#define MCU_EXT_INT0_CTRL_NOKEEP_MASK 0x08u
+#define MCU_EXT_INT0_CTRL_NOWR_MASK   0x00u
+#define MCU_EXT_INT0_CTRL_W1C_MASK    0x08u
+#define MCU_EXT_INT0_CTRL_FIXED       0x00u
+#define MCU_EXT_INT0_CTRL_ACKRB_OK    1
+/* MCU.FFB8.en (RW bit 7): external interrupt line 0 enable (in front of the core) */
+#define MCU_FFB8_EN_REG            MCU_FFB8_REG
+#define MCU_FFB8_EN_MASK           0x80u
+#define MCU_FFB8_EN_SHIFT          7
+#define MCU_FFB8_EN_WIDTH          1
+#define MCU_FFB8_EN_WR_OK          1
+#define MCU_FFB8_EN_KEEP           0x77u
+#define MCU_FFB8_EN_FIXED          0x00u
+#define MCU_FFB8_EN_ON             0x80u
+#define MCU_EXT_INT0_CTRL_EN_REG   MCU_FFB8_REG
+#define MCU_EXT_INT0_CTRL_EN_MASK  0x80u
+#define MCU_EXT_INT0_CTRL_EN_SHIFT 7
+#define MCU_EXT_INT0_CTRL_EN_WIDTH 1
+#define MCU_EXT_INT0_CTRL_EN_WR_OK 1
+#define MCU_EXT_INT0_CTRL_EN_KEEP  0x77u
+#define MCU_EXT_INT0_CTRL_EN_FIXED 0x00u
+#define MCU_EXT_INT0_CTRL_EN_ON    0x80u
+/* MCU.FFB8.pol (RW bit 6): line 0 polarity: 0 = low active */
+#define MCU_FFB8_POL_REG            MCU_FFB8_REG
+#define MCU_FFB8_POL_MASK           0x40u
+#define MCU_FFB8_POL_SHIFT          6
+#define MCU_FFB8_POL_WIDTH          1
+#define MCU_FFB8_POL_WR_OK          1
+#define MCU_FFB8_POL_KEEP           0xB7u
+#define MCU_FFB8_POL_FIXED          0x00u
+#define MCU_EXT_INT0_CTRL_POL_REG   MCU_FFB8_REG
+#define MCU_EXT_INT0_CTRL_POL_MASK  0x40u
+#define MCU_EXT_INT0_CTRL_POL_SHIFT 6
+#define MCU_EXT_INT0_CTRL_POL_WIDTH 1
+#define MCU_EXT_INT0_CTRL_POL_WR_OK 1
+#define MCU_EXT_INT0_CTRL_POL_KEEP  0xB7u
+#define MCU_EXT_INT0_CTRL_POL_FIXED 0x00u
+/* MCU.FFB8.edge (RW bit 5): line 0: 0 = level, 1 = edge */
+#define MCU_FFB8_EDGE_REG            MCU_FFB8_REG
+#define MCU_FFB8_EDGE_MASK           0x20u
+#define MCU_FFB8_EDGE_SHIFT          5
+#define MCU_FFB8_EDGE_WIDTH          1
+#define MCU_FFB8_EDGE_WR_OK          1
+#define MCU_FFB8_EDGE_KEEP           0xD7u
+#define MCU_FFB8_EDGE_FIXED          0x00u
+#define MCU_EXT_INT0_CTRL_EDGE_REG   MCU_FFB8_REG
+#define MCU_EXT_INT0_CTRL_EDGE_MASK  0x20u
+#define MCU_EXT_INT0_CTRL_EDGE_SHIFT 5
+#define MCU_EXT_INT0_CTRL_EDGE_WIDTH 1
+#define MCU_EXT_INT0_CTRL_EDGE_WR_OK 1
+#define MCU_EXT_INT0_CTRL_EDGE_KEEP  0xD7u
+#define MCU_EXT_INT0_CTRL_EDGE_FIXED 0x00u
+/* MCU.FFB8.status (W1C bit 3): line 0 event status; write 1 to clear */
+#define MCU_FFB8_STATUS_REG             MCU_FFB8_REG
+#define MCU_FFB8_STATUS_MASK            0x08u
+#define MCU_FFB8_STATUS_SHIFT           3
+#define MCU_FFB8_STATUS_WIDTH           1
+#define MCU_FFB8_STATUS_W1C_OK          1
+#define MCU_FFB8_STATUS_KEEP            0xF7u
+#define MCU_FFB8_STATUS_FIXED           0x00u
+#define MCU_FFB8_STATUS_CLEAR           0x08u
+#define MCU_EXT_INT0_CTRL_STATUS_REG    MCU_FFB8_REG
+#define MCU_EXT_INT0_CTRL_STATUS_MASK   0x08u
+#define MCU_EXT_INT0_CTRL_STATUS_SHIFT  3
+#define MCU_EXT_INT0_CTRL_STATUS_WIDTH  1
+#define MCU_EXT_INT0_CTRL_STATUS_W1C_OK 1
+#define MCU_EXT_INT0_CTRL_STATUS_KEEP   0xF7u
+#define MCU_EXT_INT0_CTRL_STATUS_FIXED  0x00u
+#define MCU_EXT_INT0_CTRL_STATUS_CLEAR  0x08u
+
+/* ---- MCU_FFB9 (MCU.FFB9) MCU_EXT_INT1_CTRL: MCU 0xFFB9 */
+#define MCU_FFB9_REG                  0xFFB9u
+#define MCU_FFB9_NOKEEP_MASK          0x08u
+#define MCU_FFB9_NOWR_MASK            0x00u
+#define MCU_FFB9_W1C_MASK             0x08u
+#define MCU_FFB9_FIXED                0x00u
+#define MCU_FFB9_ACKRB_OK             1
+#define MCU_EXT_INT1_CTRL_REG         0xFFB9u
+#define MCU_EXT_INT1_CTRL_NOKEEP_MASK 0x08u
+#define MCU_EXT_INT1_CTRL_NOWR_MASK   0x00u
+#define MCU_EXT_INT1_CTRL_W1C_MASK    0x08u
+#define MCU_EXT_INT1_CTRL_FIXED       0x00u
+#define MCU_EXT_INT1_CTRL_ACKRB_OK    1
+/* MCU.FFB9.en (RW bit 7): external interrupt line 1 enable (in front of the core) */
+#define MCU_FFB9_EN_REG            MCU_FFB9_REG
+#define MCU_FFB9_EN_MASK           0x80u
+#define MCU_FFB9_EN_SHIFT          7
+#define MCU_FFB9_EN_WIDTH          1
+#define MCU_FFB9_EN_WR_OK          1
+#define MCU_FFB9_EN_KEEP           0x77u
+#define MCU_FFB9_EN_FIXED          0x00u
+#define MCU_FFB9_EN_ON             0x80u
+#define MCU_EXT_INT1_CTRL_EN_REG   MCU_FFB9_REG
+#define MCU_EXT_INT1_CTRL_EN_MASK  0x80u
+#define MCU_EXT_INT1_CTRL_EN_SHIFT 7
+#define MCU_EXT_INT1_CTRL_EN_WIDTH 1
+#define MCU_EXT_INT1_CTRL_EN_WR_OK 1
+#define MCU_EXT_INT1_CTRL_EN_KEEP  0x77u
+#define MCU_EXT_INT1_CTRL_EN_FIXED 0x00u
+#define MCU_EXT_INT1_CTRL_EN_ON    0x80u
+/* MCU.FFB9.pol (RW bit 6): line 1 polarity: 0 = low active */
+#define MCU_FFB9_POL_REG            MCU_FFB9_REG
+#define MCU_FFB9_POL_MASK           0x40u
+#define MCU_FFB9_POL_SHIFT          6
+#define MCU_FFB9_POL_WIDTH          1
+#define MCU_FFB9_POL_WR_OK          1
+#define MCU_FFB9_POL_KEEP           0xB7u
+#define MCU_FFB9_POL_FIXED          0x00u
+#define MCU_EXT_INT1_CTRL_POL_REG   MCU_FFB9_REG
+#define MCU_EXT_INT1_CTRL_POL_MASK  0x40u
+#define MCU_EXT_INT1_CTRL_POL_SHIFT 6
+#define MCU_EXT_INT1_CTRL_POL_WIDTH 1
+#define MCU_EXT_INT1_CTRL_POL_WR_OK 1
+#define MCU_EXT_INT1_CTRL_POL_KEEP  0xB7u
+#define MCU_EXT_INT1_CTRL_POL_FIXED 0x00u
+/* MCU.FFB9.edge (RW bit 5): line 1: 0 = level, 1 = edge */
+#define MCU_FFB9_EDGE_REG            MCU_FFB9_REG
+#define MCU_FFB9_EDGE_MASK           0x20u
+#define MCU_FFB9_EDGE_SHIFT          5
+#define MCU_FFB9_EDGE_WIDTH          1
+#define MCU_FFB9_EDGE_WR_OK          1
+#define MCU_FFB9_EDGE_KEEP           0xD7u
+#define MCU_FFB9_EDGE_FIXED          0x00u
+#define MCU_EXT_INT1_CTRL_EDGE_REG   MCU_FFB9_REG
+#define MCU_EXT_INT1_CTRL_EDGE_MASK  0x20u
+#define MCU_EXT_INT1_CTRL_EDGE_SHIFT 5
+#define MCU_EXT_INT1_CTRL_EDGE_WIDTH 1
+#define MCU_EXT_INT1_CTRL_EDGE_WR_OK 1
+#define MCU_EXT_INT1_CTRL_EDGE_KEEP  0xD7u
+#define MCU_EXT_INT1_CTRL_EDGE_FIXED 0x00u
+/* MCU.FFB9.status (W1C bit 3): line 1 event status; write 1 to clear */
+#define MCU_FFB9_STATUS_REG             MCU_FFB9_REG
+#define MCU_FFB9_STATUS_MASK            0x08u
+#define MCU_FFB9_STATUS_SHIFT           3
+#define MCU_FFB9_STATUS_WIDTH           1
+#define MCU_FFB9_STATUS_W1C_OK          1
+#define MCU_FFB9_STATUS_KEEP            0xF7u
+#define MCU_FFB9_STATUS_FIXED           0x00u
+#define MCU_FFB9_STATUS_CLEAR           0x08u
+#define MCU_EXT_INT1_CTRL_STATUS_REG    MCU_FFB9_REG
+#define MCU_EXT_INT1_CTRL_STATUS_MASK   0x08u
+#define MCU_EXT_INT1_CTRL_STATUS_SHIFT  3
+#define MCU_EXT_INT1_CTRL_STATUS_WIDTH  1
+#define MCU_EXT_INT1_CTRL_STATUS_W1C_OK 1
+#define MCU_EXT_INT1_CTRL_STATUS_KEEP   0xF7u
+#define MCU_EXT_INT1_CTRL_STATUS_FIXED  0x00u
+#define MCU_EXT_INT1_CTRL_STATUS_CLEAR  0x08u
+
+/* ---- MCU_FFC4 (MCU.FFC4) MCU_IRQ_ROUTE: MCU 0xFFC4 */
+#define MCU_FFC4_REG              0xFFC4u
+#define MCU_FFC4_NOKEEP_MASK      0x00u
+#define MCU_FFC4_NOWR_MASK        0x00u
+#define MCU_FFC4_W1C_MASK         0x00u
+#define MCU_FFC4_FIXED            0x00u
+#define MCU_IRQ_ROUTE_REG         0xFFC4u
+#define MCU_IRQ_ROUTE_NOKEEP_MASK 0x00u
+#define MCU_IRQ_ROUTE_NOWR_MASK   0x00u
+#define MCU_IRQ_ROUTE_W1C_MASK    0x00u
+#define MCU_IRQ_ROUTE_FIXED       0x00u
+/* MCU.FFC4.wdt_irq_pri (RW bits 5:3): watchdog interrupt route: 0..5 = INT0..INT5 */
+#define MCU_FFC4_WDT_IRQ_PRI_REG        MCU_FFC4_REG
+#define MCU_FFC4_WDT_IRQ_PRI_MASK       0x38u
+#define MCU_FFC4_WDT_IRQ_PRI_SHIFT      3
+#define MCU_FFC4_WDT_IRQ_PRI_WIDTH      3
+#define MCU_FFC4_WDT_IRQ_PRI_WR_OK      1
+#define MCU_FFC4_WDT_IRQ_PRI_KEEP       0xC7u
+#define MCU_FFC4_WDT_IRQ_PRI_FIXED      0x00u
+#define MCU_FFC4_WDT_IRQ_PRI_INT2       0x10u
+#define MCU_IRQ_ROUTE_WDT_IRQ_PRI_REG   MCU_FFC4_REG
+#define MCU_IRQ_ROUTE_WDT_IRQ_PRI_MASK  0x38u
+#define MCU_IRQ_ROUTE_WDT_IRQ_PRI_SHIFT 3
+#define MCU_IRQ_ROUTE_WDT_IRQ_PRI_WIDTH 3
+#define MCU_IRQ_ROUTE_WDT_IRQ_PRI_WR_OK 1
+#define MCU_IRQ_ROUTE_WDT_IRQ_PRI_KEEP  0xC7u
+#define MCU_IRQ_ROUTE_WDT_IRQ_PRI_FIXED 0x00u
+#define MCU_IRQ_ROUTE_WDT_IRQ_PRI_INT2  0x10u
+/*
+ * MCU.FFC4.ddc_irq_pri (RW bits 2:0): DDC-class interrupt route (IIC slave, EDID, DDC write): 0..5
+ * = INT0..INT5
+ */
+#define MCU_FFC4_DDC_IRQ_PRI_REG        MCU_FFC4_REG
+#define MCU_FFC4_DDC_IRQ_PRI_MASK       0x07u
+#define MCU_FFC4_DDC_IRQ_PRI_SHIFT      0
+#define MCU_FFC4_DDC_IRQ_PRI_WIDTH      3
+#define MCU_FFC4_DDC_IRQ_PRI_WR_OK      1
+#define MCU_FFC4_DDC_IRQ_PRI_KEEP       0xF8u
+#define MCU_FFC4_DDC_IRQ_PRI_FIXED      0x00u
+#define MCU_FFC4_DDC_IRQ_PRI_INT1       0x01u
+#define MCU_IRQ_ROUTE_DDC_IRQ_PRI_REG   MCU_FFC4_REG
+#define MCU_IRQ_ROUTE_DDC_IRQ_PRI_MASK  0x07u
+#define MCU_IRQ_ROUTE_DDC_IRQ_PRI_SHIFT 0
+#define MCU_IRQ_ROUTE_DDC_IRQ_PRI_WIDTH 3
+#define MCU_IRQ_ROUTE_DDC_IRQ_PRI_WR_OK 1
+#define MCU_IRQ_ROUTE_DDC_IRQ_PRI_KEEP  0xF8u
+#define MCU_IRQ_ROUTE_DDC_IRQ_PRI_FIXED 0x00u
+#define MCU_IRQ_ROUTE_DDC_IRQ_PRI_INT1  0x01u
+/* MCU.FFC4.Dummy (RW bits 7:6): Dummy */
+#define MCU_FFC4_DUMMY_REG        MCU_FFC4_REG
+#define MCU_FFC4_DUMMY_MASK       0xC0u
+#define MCU_FFC4_DUMMY_SHIFT      6
+#define MCU_FFC4_DUMMY_WIDTH      2
+#define MCU_FFC4_DUMMY_WR_OK      1
+#define MCU_FFC4_DUMMY_KEEP       0x3Fu
+#define MCU_FFC4_DUMMY_FIXED      0x00u
+#define MCU_IRQ_ROUTE_DUMMY_REG   MCU_FFC4_REG
+#define MCU_IRQ_ROUTE_DUMMY_MASK  0xC0u
+#define MCU_IRQ_ROUTE_DUMMY_SHIFT 6
+#define MCU_IRQ_ROUTE_DUMMY_WIDTH 2
+#define MCU_IRQ_ROUTE_DUMMY_WR_OK 1
+#define MCU_IRQ_ROUTE_DUMMY_KEEP  0x3Fu
+#define MCU_IRQ_ROUTE_DUMMY_FIXED 0x00u
+
+/* ---- MCU_FFE0 (MCU.FFE0): MCU 0xFFE0 */
+#define MCU_FFE0_REG         0xFFE0u
+#define MCU_FFE0_NOKEEP_MASK 0x7Fu
+#define MCU_FFE0_NOWR_MASK   0x7Fu
+#define MCU_FFE0_W1C_MASK    0x00u
+#define MCU_FFE0_FIXED       0x00u
+/* MCU.FFE0.isp_ddc_auto (RW bit 7): hardware selects the DDC channel of the ISP slave */
+#define MCU_FFE0_ISP_DDC_AUTO_REG   MCU_FFE0_REG
+#define MCU_FFE0_ISP_DDC_AUTO_MASK  0x80u
+#define MCU_FFE0_ISP_DDC_AUTO_SHIFT 7
+#define MCU_FFE0_ISP_DDC_AUTO_WIDTH 1
+#define MCU_FFE0_ISP_DDC_AUTO_WR_OK 1
+#define MCU_FFE0_ISP_DDC_AUTO_KEEP  0x00u
+#define MCU_FFE0_ISP_DDC_AUTO_FIXED 0x00u
+#define MCU_FFE0_ISP_DDC_AUTO_OFF   0x00u
+#define MCU_FFE0_ISP_DDC_AUTO_ON    0x80u
+/* MCU.FFE0.isp_flag_ch2 (RO bit 3): programming flag of DDC2 */
+#define MCU_FFE0_ISP_FLAG_CH2_REG   MCU_FFE0_REG
+#define MCU_FFE0_ISP_FLAG_CH2_MASK  0x08u
+#define MCU_FFE0_ISP_FLAG_CH2_SHIFT 3
+#define MCU_FFE0_ISP_FLAG_CH2_WIDTH 1
+/* MCU.FFE0.isp_flag_ch3 (RO bit 2): programming flag of DDC3 */
+#define MCU_FFE0_ISP_FLAG_CH3_REG   MCU_FFE0_REG
+#define MCU_FFE0_ISP_FLAG_CH3_MASK  0x04u
+#define MCU_FFE0_ISP_FLAG_CH3_SHIFT 2
+#define MCU_FFE0_ISP_FLAG_CH3_WIDTH 1
+/* MCU.FFE0.rsv (RSV bits 6:4,1:0): reserved */
+#define MCU_FFE0_RSV_REG  MCU_FFE0_REG
+#define MCU_FFE0_RSV_MASK 0x73u
+
+/* ---- MCU_FFE3 (MCU.FFE3) SYS_PIN_PORT3: MCU 0xFFE3 */
+#define MCU_FFE3_REG              0xFFE3u
+#define MCU_FFE3_NOKEEP_MASK      0x00u
+#define MCU_FFE3_NOWR_MASK        0x00u
+#define MCU_FFE3_W1C_MASK         0x00u
+#define MCU_FFE3_FIXED            0x00u
+#define SYS_PIN_PORT3_REG         0xFFE3u
+#define SYS_PIN_PORT3_NOKEEP_MASK 0x00u
+#define SYS_PIN_PORT3_NOWR_MASK   0x00u
+#define SYS_PIN_PORT3_W1C_MASK    0x00u
+#define SYS_PIN_PORT3_FIXED       0x00u
+/* MCU.FFE3.PORT3_PIN_REG (RW bits 7:0): port 3 pins, one bit per pin */
+#define MCU_FFE3_PORT3_PIN_REG_REG        MCU_FFE3_REG
+#define MCU_FFE3_PORT3_PIN_REG_MASK       0xFFu
+#define MCU_FFE3_PORT3_PIN_REG_SHIFT      0
+#define MCU_FFE3_PORT3_PIN_REG_WIDTH      8
+#define MCU_FFE3_PORT3_PIN_REG_WR_OK      1
+#define MCU_FFE3_PORT3_PIN_REG_KEEP       0x00u
+#define MCU_FFE3_PORT3_PIN_REG_FIXED      0x00u
+#define SYS_PIN_PORT3_PORT3_PIN_REG_REG   MCU_FFE3_REG
+#define SYS_PIN_PORT3_PORT3_PIN_REG_MASK  0xFFu
+#define SYS_PIN_PORT3_PORT3_PIN_REG_SHIFT 0
+#define SYS_PIN_PORT3_PORT3_PIN_REG_WIDTH 8
+#define SYS_PIN_PORT3_PORT3_PIN_REG_WR_OK 1
+#define SYS_PIN_PORT3_PORT3_PIN_REG_KEEP  0x00u
+#define SYS_PIN_PORT3_PORT3_PIN_REG_FIXED 0x00u
+
+/* ---- MCU_FFE4 (MCU.FFE4) DDC_CH0_EDID_IRQ: MCU 0xFFE4 */
+#define MCU_FFE4_REG                 0xFFE4u
+#define MCU_FFE4_NOKEEP_MASK         0x05u
+#define MCU_FFE4_NOWR_MASK           0x00u
+#define MCU_FFE4_W1C_MASK            0x05u
+#define MCU_FFE4_FIXED               0x00u
+#define MCU_FFE4_ACKRB_OK            1
+#define DDC_CH0_EDID_IRQ_REG         0xFFE4u
+#define DDC_CH0_EDID_IRQ_NOKEEP_MASK 0x05u
+#define DDC_CH0_EDID_IRQ_NOWR_MASK   0x00u
+#define DDC_CH0_EDID_IRQ_W1C_MASK    0x05u
+#define DDC_CH0_EDID_IRQ_FIXED       0x00u
+#define DDC_CH0_EDID_IRQ_ACKRB_OK    1
+/* MCU.FFE4.DDC0.force_nack (RW bit 5): force NACK of the EDID slave address */
+#define MCU_FFE4_DDC0_FORCE_NACK_REG      MCU_FFE4_REG
+#define MCU_FFE4_DDC0_FORCE_NACK_MASK     0x20u
+#define MCU_FFE4_DDC0_FORCE_NACK_SHIFT    5
+#define MCU_FFE4_DDC0_FORCE_NACK_WIDTH    1
+#define MCU_FFE4_DDC0_FORCE_NACK_WR_OK    1
+#define MCU_FFE4_DDC0_FORCE_NACK_KEEP     0xDAu
+#define MCU_FFE4_DDC0_FORCE_NACK_FIXED    0x00u
+#define MCU_FFE4_DDC0_FORCE_NACK_ON       0x20u
+#define DDC_CH0_EDID_IRQ_FORCE_NACK_REG   MCU_FFE4_REG
+#define DDC_CH0_EDID_IRQ_FORCE_NACK_MASK  0x20u
+#define DDC_CH0_EDID_IRQ_FORCE_NACK_SHIFT 5
+#define DDC_CH0_EDID_IRQ_FORCE_NACK_WIDTH 1
+#define DDC_CH0_EDID_IRQ_FORCE_NACK_WR_OK 1
+#define DDC_CH0_EDID_IRQ_FORCE_NACK_KEEP  0xDAu
+#define DDC_CH0_EDID_IRQ_FORCE_NACK_FIXED 0x00u
+#define DDC_CH0_EDID_IRQ_FORCE_NACK_ON    0x20u
+/* MCU.FFE4.DDC0.force_ack (RW bit 4): force ACK (SDA 0) */
+#define MCU_FFE4_DDC0_FORCE_ACK_REG      MCU_FFE4_REG
+#define MCU_FFE4_DDC0_FORCE_ACK_MASK     0x10u
+#define MCU_FFE4_DDC0_FORCE_ACK_SHIFT    4
+#define MCU_FFE4_DDC0_FORCE_ACK_WIDTH    1
+#define MCU_FFE4_DDC0_FORCE_ACK_WR_OK    1
+#define MCU_FFE4_DDC0_FORCE_ACK_KEEP     0xEAu
+#define MCU_FFE4_DDC0_FORCE_ACK_FIXED    0x00u
+#define DDC_CH0_EDID_IRQ_FORCE_ACK_REG   MCU_FFE4_REG
+#define DDC_CH0_EDID_IRQ_FORCE_ACK_MASK  0x10u
+#define DDC_CH0_EDID_IRQ_FORCE_ACK_SHIFT 4
+#define DDC_CH0_EDID_IRQ_FORCE_ACK_WIDTH 1
+#define DDC_CH0_EDID_IRQ_FORCE_ACK_WR_OK 1
+#define DDC_CH0_EDID_IRQ_FORCE_ACK_KEEP  0xEAu
+#define DDC_CH0_EDID_IRQ_FORCE_ACK_FIXED 0x00u
+/* MCU.FFE4.DDC0.scl_irq_en (RW bit 3): SCL-toggle interrupt enable */
+#define MCU_FFE4_DDC0_SCL_IRQ_EN_REG      MCU_FFE4_REG
+#define MCU_FFE4_DDC0_SCL_IRQ_EN_MASK     0x08u
+#define MCU_FFE4_DDC0_SCL_IRQ_EN_SHIFT    3
+#define MCU_FFE4_DDC0_SCL_IRQ_EN_WIDTH    1
+#define MCU_FFE4_DDC0_SCL_IRQ_EN_WR_OK    1
+#define MCU_FFE4_DDC0_SCL_IRQ_EN_KEEP     0xF2u
+#define MCU_FFE4_DDC0_SCL_IRQ_EN_FIXED    0x00u
+#define DDC_CH0_EDID_IRQ_SCL_IRQ_EN_REG   MCU_FFE4_REG
+#define DDC_CH0_EDID_IRQ_SCL_IRQ_EN_MASK  0x08u
+#define DDC_CH0_EDID_IRQ_SCL_IRQ_EN_SHIFT 3
+#define DDC_CH0_EDID_IRQ_SCL_IRQ_EN_WIDTH 1
+#define DDC_CH0_EDID_IRQ_SCL_IRQ_EN_WR_OK 1
+#define DDC_CH0_EDID_IRQ_SCL_IRQ_EN_KEEP  0xF2u
+#define DDC_CH0_EDID_IRQ_SCL_IRQ_EN_FIXED 0x00u
+/* MCU.FFE4.DDC0.scl_irq_st (W1C bit 2): SCL-toggle status; write 1 to clear */
+#define MCU_FFE4_DDC0_SCL_IRQ_ST_REG       MCU_FFE4_REG
+#define MCU_FFE4_DDC0_SCL_IRQ_ST_MASK      0x04u
+#define MCU_FFE4_DDC0_SCL_IRQ_ST_SHIFT     2
+#define MCU_FFE4_DDC0_SCL_IRQ_ST_WIDTH     1
+#define MCU_FFE4_DDC0_SCL_IRQ_ST_W1C_OK    1
+#define MCU_FFE4_DDC0_SCL_IRQ_ST_KEEP      0xFAu
+#define MCU_FFE4_DDC0_SCL_IRQ_ST_FIXED     0x00u
+#define MCU_FFE4_DDC0_SCL_IRQ_ST_CLEAR     0x04u
+#define DDC_CH0_EDID_IRQ_SCL_IRQ_ST_REG    MCU_FFE4_REG
+#define DDC_CH0_EDID_IRQ_SCL_IRQ_ST_MASK   0x04u
+#define DDC_CH0_EDID_IRQ_SCL_IRQ_ST_SHIFT  2
+#define DDC_CH0_EDID_IRQ_SCL_IRQ_ST_WIDTH  1
+#define DDC_CH0_EDID_IRQ_SCL_IRQ_ST_W1C_OK 1
+#define DDC_CH0_EDID_IRQ_SCL_IRQ_ST_KEEP   0xFAu
+#define DDC_CH0_EDID_IRQ_SCL_IRQ_ST_FIXED  0x00u
+#define DDC_CH0_EDID_IRQ_SCL_IRQ_ST_CLEAR  0x04u
+/* MCU.FFE4.DDC0.rd_irq_en (RW bit 1): EDID-read interrupt enable */
+#define MCU_FFE4_DDC0_RD_IRQ_EN_REG      MCU_FFE4_REG
+#define MCU_FFE4_DDC0_RD_IRQ_EN_MASK     0x02u
+#define MCU_FFE4_DDC0_RD_IRQ_EN_SHIFT    1
+#define MCU_FFE4_DDC0_RD_IRQ_EN_WIDTH    1
+#define MCU_FFE4_DDC0_RD_IRQ_EN_WR_OK    1
+#define MCU_FFE4_DDC0_RD_IRQ_EN_KEEP     0xF8u
+#define MCU_FFE4_DDC0_RD_IRQ_EN_FIXED    0x00u
+#define DDC_CH0_EDID_IRQ_RD_IRQ_EN_REG   MCU_FFE4_REG
+#define DDC_CH0_EDID_IRQ_RD_IRQ_EN_MASK  0x02u
+#define DDC_CH0_EDID_IRQ_RD_IRQ_EN_SHIFT 1
+#define DDC_CH0_EDID_IRQ_RD_IRQ_EN_WIDTH 1
+#define DDC_CH0_EDID_IRQ_RD_IRQ_EN_WR_OK 1
+#define DDC_CH0_EDID_IRQ_RD_IRQ_EN_KEEP  0xF8u
+#define DDC_CH0_EDID_IRQ_RD_IRQ_EN_FIXED 0x00u
+/* MCU.FFE4.DDC0.rd_st (W1C bit 0): EDID-read status; write 1 to clear */
+#define MCU_FFE4_DDC0_RD_ST_REG       MCU_FFE4_REG
+#define MCU_FFE4_DDC0_RD_ST_MASK      0x01u
+#define MCU_FFE4_DDC0_RD_ST_SHIFT     0
+#define MCU_FFE4_DDC0_RD_ST_WIDTH     1
+#define MCU_FFE4_DDC0_RD_ST_W1C_OK    1
+#define MCU_FFE4_DDC0_RD_ST_KEEP      0xFAu
+#define MCU_FFE4_DDC0_RD_ST_FIXED     0x00u
+#define MCU_FFE4_DDC0_RD_ST_CLEAR     0x01u
+#define DDC_CH0_EDID_IRQ_RD_ST_REG    MCU_FFE4_REG
+#define DDC_CH0_EDID_IRQ_RD_ST_MASK   0x01u
+#define DDC_CH0_EDID_IRQ_RD_ST_SHIFT  0
+#define DDC_CH0_EDID_IRQ_RD_ST_WIDTH  1
+#define DDC_CH0_EDID_IRQ_RD_ST_W1C_OK 1
+#define DDC_CH0_EDID_IRQ_RD_ST_KEEP   0xFAu
+#define DDC_CH0_EDID_IRQ_RD_ST_FIXED  0x00u
+#define DDC_CH0_EDID_IRQ_RD_ST_CLEAR  0x01u
+
+/* ---- MCU_FFE5 (MCU.FFE5) DDC_CH1_EDID_IRQ: MCU 0xFFE5 */
+#define MCU_FFE5_REG                 0xFFE5u
+#define MCU_FFE5_NOKEEP_MASK         0x05u
+#define MCU_FFE5_NOWR_MASK           0x00u
+#define MCU_FFE5_W1C_MASK            0x05u
+#define MCU_FFE5_FIXED               0x00u
+#define MCU_FFE5_ACKRB_OK            1
+#define DDC_CH1_EDID_IRQ_REG         0xFFE5u
+#define DDC_CH1_EDID_IRQ_NOKEEP_MASK 0x05u
+#define DDC_CH1_EDID_IRQ_NOWR_MASK   0x00u
+#define DDC_CH1_EDID_IRQ_W1C_MASK    0x05u
+#define DDC_CH1_EDID_IRQ_FIXED       0x00u
+#define DDC_CH1_EDID_IRQ_ACKRB_OK    1
+/* MCU.FFE5.DDC1.force_nack (RW bit 5): force NACK of the EDID slave address */
+#define MCU_FFE5_DDC1_FORCE_NACK_REG      MCU_FFE5_REG
+#define MCU_FFE5_DDC1_FORCE_NACK_MASK     0x20u
+#define MCU_FFE5_DDC1_FORCE_NACK_SHIFT    5
+#define MCU_FFE5_DDC1_FORCE_NACK_WIDTH    1
+#define MCU_FFE5_DDC1_FORCE_NACK_WR_OK    1
+#define MCU_FFE5_DDC1_FORCE_NACK_KEEP     0xDAu
+#define MCU_FFE5_DDC1_FORCE_NACK_FIXED    0x00u
+#define MCU_FFE5_DDC1_FORCE_NACK_ON       0x20u
+#define DDC_CH1_EDID_IRQ_FORCE_NACK_REG   MCU_FFE5_REG
+#define DDC_CH1_EDID_IRQ_FORCE_NACK_MASK  0x20u
+#define DDC_CH1_EDID_IRQ_FORCE_NACK_SHIFT 5
+#define DDC_CH1_EDID_IRQ_FORCE_NACK_WIDTH 1
+#define DDC_CH1_EDID_IRQ_FORCE_NACK_WR_OK 1
+#define DDC_CH1_EDID_IRQ_FORCE_NACK_KEEP  0xDAu
+#define DDC_CH1_EDID_IRQ_FORCE_NACK_FIXED 0x00u
+#define DDC_CH1_EDID_IRQ_FORCE_NACK_ON    0x20u
+/* MCU.FFE5.DDC1.force_ack (RW bit 4): force ACK (SDA 0) */
+#define MCU_FFE5_DDC1_FORCE_ACK_REG      MCU_FFE5_REG
+#define MCU_FFE5_DDC1_FORCE_ACK_MASK     0x10u
+#define MCU_FFE5_DDC1_FORCE_ACK_SHIFT    4
+#define MCU_FFE5_DDC1_FORCE_ACK_WIDTH    1
+#define MCU_FFE5_DDC1_FORCE_ACK_WR_OK    1
+#define MCU_FFE5_DDC1_FORCE_ACK_KEEP     0xEAu
+#define MCU_FFE5_DDC1_FORCE_ACK_FIXED    0x00u
+#define DDC_CH1_EDID_IRQ_FORCE_ACK_REG   MCU_FFE5_REG
+#define DDC_CH1_EDID_IRQ_FORCE_ACK_MASK  0x10u
+#define DDC_CH1_EDID_IRQ_FORCE_ACK_SHIFT 4
+#define DDC_CH1_EDID_IRQ_FORCE_ACK_WIDTH 1
+#define DDC_CH1_EDID_IRQ_FORCE_ACK_WR_OK 1
+#define DDC_CH1_EDID_IRQ_FORCE_ACK_KEEP  0xEAu
+#define DDC_CH1_EDID_IRQ_FORCE_ACK_FIXED 0x00u
+/* MCU.FFE5.DDC1.scl_irq_en (RW bit 3): SCL-toggle interrupt enable */
+#define MCU_FFE5_DDC1_SCL_IRQ_EN_REG      MCU_FFE5_REG
+#define MCU_FFE5_DDC1_SCL_IRQ_EN_MASK     0x08u
+#define MCU_FFE5_DDC1_SCL_IRQ_EN_SHIFT    3
+#define MCU_FFE5_DDC1_SCL_IRQ_EN_WIDTH    1
+#define MCU_FFE5_DDC1_SCL_IRQ_EN_WR_OK    1
+#define MCU_FFE5_DDC1_SCL_IRQ_EN_KEEP     0xF2u
+#define MCU_FFE5_DDC1_SCL_IRQ_EN_FIXED    0x00u
+#define DDC_CH1_EDID_IRQ_SCL_IRQ_EN_REG   MCU_FFE5_REG
+#define DDC_CH1_EDID_IRQ_SCL_IRQ_EN_MASK  0x08u
+#define DDC_CH1_EDID_IRQ_SCL_IRQ_EN_SHIFT 3
+#define DDC_CH1_EDID_IRQ_SCL_IRQ_EN_WIDTH 1
+#define DDC_CH1_EDID_IRQ_SCL_IRQ_EN_WR_OK 1
+#define DDC_CH1_EDID_IRQ_SCL_IRQ_EN_KEEP  0xF2u
+#define DDC_CH1_EDID_IRQ_SCL_IRQ_EN_FIXED 0x00u
+/* MCU.FFE5.DDC1.scl_irq_st (W1C bit 2): SCL-toggle status; write 1 to clear */
+#define MCU_FFE5_DDC1_SCL_IRQ_ST_REG       MCU_FFE5_REG
+#define MCU_FFE5_DDC1_SCL_IRQ_ST_MASK      0x04u
+#define MCU_FFE5_DDC1_SCL_IRQ_ST_SHIFT     2
+#define MCU_FFE5_DDC1_SCL_IRQ_ST_WIDTH     1
+#define MCU_FFE5_DDC1_SCL_IRQ_ST_W1C_OK    1
+#define MCU_FFE5_DDC1_SCL_IRQ_ST_KEEP      0xFAu
+#define MCU_FFE5_DDC1_SCL_IRQ_ST_FIXED     0x00u
+#define MCU_FFE5_DDC1_SCL_IRQ_ST_CLEAR     0x04u
+#define DDC_CH1_EDID_IRQ_SCL_IRQ_ST_REG    MCU_FFE5_REG
+#define DDC_CH1_EDID_IRQ_SCL_IRQ_ST_MASK   0x04u
+#define DDC_CH1_EDID_IRQ_SCL_IRQ_ST_SHIFT  2
+#define DDC_CH1_EDID_IRQ_SCL_IRQ_ST_WIDTH  1
+#define DDC_CH1_EDID_IRQ_SCL_IRQ_ST_W1C_OK 1
+#define DDC_CH1_EDID_IRQ_SCL_IRQ_ST_KEEP   0xFAu
+#define DDC_CH1_EDID_IRQ_SCL_IRQ_ST_FIXED  0x00u
+#define DDC_CH1_EDID_IRQ_SCL_IRQ_ST_CLEAR  0x04u
+/* MCU.FFE5.DDC1.rd_irq_en (RW bit 1): EDID-read interrupt enable */
+#define MCU_FFE5_DDC1_RD_IRQ_EN_REG      MCU_FFE5_REG
+#define MCU_FFE5_DDC1_RD_IRQ_EN_MASK     0x02u
+#define MCU_FFE5_DDC1_RD_IRQ_EN_SHIFT    1
+#define MCU_FFE5_DDC1_RD_IRQ_EN_WIDTH    1
+#define MCU_FFE5_DDC1_RD_IRQ_EN_WR_OK    1
+#define MCU_FFE5_DDC1_RD_IRQ_EN_KEEP     0xF8u
+#define MCU_FFE5_DDC1_RD_IRQ_EN_FIXED    0x00u
+#define DDC_CH1_EDID_IRQ_RD_IRQ_EN_REG   MCU_FFE5_REG
+#define DDC_CH1_EDID_IRQ_RD_IRQ_EN_MASK  0x02u
+#define DDC_CH1_EDID_IRQ_RD_IRQ_EN_SHIFT 1
+#define DDC_CH1_EDID_IRQ_RD_IRQ_EN_WIDTH 1
+#define DDC_CH1_EDID_IRQ_RD_IRQ_EN_WR_OK 1
+#define DDC_CH1_EDID_IRQ_RD_IRQ_EN_KEEP  0xF8u
+#define DDC_CH1_EDID_IRQ_RD_IRQ_EN_FIXED 0x00u
+/* MCU.FFE5.DDC1.rd_st (W1C bit 0): EDID-read status; write 1 to clear */
+#define MCU_FFE5_DDC1_RD_ST_REG       MCU_FFE5_REG
+#define MCU_FFE5_DDC1_RD_ST_MASK      0x01u
+#define MCU_FFE5_DDC1_RD_ST_SHIFT     0
+#define MCU_FFE5_DDC1_RD_ST_WIDTH     1
+#define MCU_FFE5_DDC1_RD_ST_W1C_OK    1
+#define MCU_FFE5_DDC1_RD_ST_KEEP      0xFAu
+#define MCU_FFE5_DDC1_RD_ST_FIXED     0x00u
+#define MCU_FFE5_DDC1_RD_ST_CLEAR     0x01u
+#define DDC_CH1_EDID_IRQ_RD_ST_REG    MCU_FFE5_REG
+#define DDC_CH1_EDID_IRQ_RD_ST_MASK   0x01u
+#define DDC_CH1_EDID_IRQ_RD_ST_SHIFT  0
+#define DDC_CH1_EDID_IRQ_RD_ST_WIDTH  1
+#define DDC_CH1_EDID_IRQ_RD_ST_W1C_OK 1
+#define DDC_CH1_EDID_IRQ_RD_ST_KEEP   0xFAu
+#define DDC_CH1_EDID_IRQ_RD_ST_FIXED  0x00u
+#define DDC_CH1_EDID_IRQ_RD_ST_CLEAR  0x01u
+/* MCU.FFE5.edid_pre_read_en (RW bits 7:7): edid_pre_read_en */
+#define MCU_FFE5_EDID_PRE_READ_EN_REG           MCU_FFE5_REG
+#define MCU_FFE5_EDID_PRE_READ_EN_MASK          0x80u
+#define MCU_FFE5_EDID_PRE_READ_EN_SHIFT         7
+#define MCU_FFE5_EDID_PRE_READ_EN_WIDTH         1
+#define MCU_FFE5_EDID_PRE_READ_EN_WR_OK         1
+#define MCU_FFE5_EDID_PRE_READ_EN_KEEP          0x7Au
+#define MCU_FFE5_EDID_PRE_READ_EN_FIXED         0x00u
+#define DDC_CH1_EDID_IRQ_EDID_PRE_READ_EN_REG   MCU_FFE5_REG
+#define DDC_CH1_EDID_IRQ_EDID_PRE_READ_EN_MASK  0x80u
+#define DDC_CH1_EDID_IRQ_EDID_PRE_READ_EN_SHIFT 7
+#define DDC_CH1_EDID_IRQ_EDID_PRE_READ_EN_WIDTH 1
+#define DDC_CH1_EDID_IRQ_EDID_PRE_READ_EN_WR_OK 1
+#define DDC_CH1_EDID_IRQ_EDID_PRE_READ_EN_KEEP  0x7Au
+#define DDC_CH1_EDID_IRQ_EDID_PRE_READ_EN_FIXED 0x00u
+/* MCU.FFE5.Dummy (RW bits 6:6): Dummy */
+#define MCU_FFE5_DUMMY_REG           MCU_FFE5_REG
+#define MCU_FFE5_DUMMY_MASK          0x40u
+#define MCU_FFE5_DUMMY_SHIFT         6
+#define MCU_FFE5_DUMMY_WIDTH         1
+#define MCU_FFE5_DUMMY_WR_OK         1
+#define MCU_FFE5_DUMMY_KEEP          0xBAu
+#define MCU_FFE5_DUMMY_FIXED         0x00u
+#define DDC_CH1_EDID_IRQ_DUMMY_REG   MCU_FFE5_REG
+#define DDC_CH1_EDID_IRQ_DUMMY_MASK  0x40u
+#define DDC_CH1_EDID_IRQ_DUMMY_SHIFT 6
+#define DDC_CH1_EDID_IRQ_DUMMY_WIDTH 1
+#define DDC_CH1_EDID_IRQ_DUMMY_WR_OK 1
+#define DDC_CH1_EDID_IRQ_DUMMY_KEEP  0xBAu
+#define DDC_CH1_EDID_IRQ_DUMMY_FIXED 0x00u
+
+/* ---- MCU_FFE7 (MCU.FFE7) DDC_VGA_EDID_IRQ: MCU 0xFFE7 */
+#define MCU_FFE7_REG                 0xFFE7u
+#define MCU_FFE7_NOKEEP_MASK         0x05u
+#define MCU_FFE7_NOWR_MASK           0x00u
+#define MCU_FFE7_W1C_MASK            0x05u
+#define MCU_FFE7_FIXED               0x00u
+#define MCU_FFE7_ACKRB_OK            1
+#define DDC_VGA_EDID_IRQ_REG         0xFFE7u
+#define DDC_VGA_EDID_IRQ_NOKEEP_MASK 0x05u
+#define DDC_VGA_EDID_IRQ_NOWR_MASK   0x00u
+#define DDC_VGA_EDID_IRQ_W1C_MASK    0x05u
+#define DDC_VGA_EDID_IRQ_FIXED       0x00u
+#define DDC_VGA_EDID_IRQ_ACKRB_OK    1
+/* MCU.FFE7.VGA.force_nack (RW bit 5): force NACK of the EDID slave address */
+#define MCU_FFE7_VGA_FORCE_NACK_REG       MCU_FFE7_REG
+#define MCU_FFE7_VGA_FORCE_NACK_MASK      0x20u
+#define MCU_FFE7_VGA_FORCE_NACK_SHIFT     5
+#define MCU_FFE7_VGA_FORCE_NACK_WIDTH     1
+#define MCU_FFE7_VGA_FORCE_NACK_WR_OK     1
+#define MCU_FFE7_VGA_FORCE_NACK_KEEP      0xDAu
+#define MCU_FFE7_VGA_FORCE_NACK_FIXED     0x00u
+#define MCU_FFE7_VGA_FORCE_NACK_ON        0x20u
+#define DDC_VGA_EDID_IRQ_FORCE_NACK_REG   MCU_FFE7_REG
+#define DDC_VGA_EDID_IRQ_FORCE_NACK_MASK  0x20u
+#define DDC_VGA_EDID_IRQ_FORCE_NACK_SHIFT 5
+#define DDC_VGA_EDID_IRQ_FORCE_NACK_WIDTH 1
+#define DDC_VGA_EDID_IRQ_FORCE_NACK_WR_OK 1
+#define DDC_VGA_EDID_IRQ_FORCE_NACK_KEEP  0xDAu
+#define DDC_VGA_EDID_IRQ_FORCE_NACK_FIXED 0x00u
+#define DDC_VGA_EDID_IRQ_FORCE_NACK_ON    0x20u
+/* MCU.FFE7.VGA.force_ack (RW bit 4): force ACK (SDA 0) */
+#define MCU_FFE7_VGA_FORCE_ACK_REG       MCU_FFE7_REG
+#define MCU_FFE7_VGA_FORCE_ACK_MASK      0x10u
+#define MCU_FFE7_VGA_FORCE_ACK_SHIFT     4
+#define MCU_FFE7_VGA_FORCE_ACK_WIDTH     1
+#define MCU_FFE7_VGA_FORCE_ACK_WR_OK     1
+#define MCU_FFE7_VGA_FORCE_ACK_KEEP      0xEAu
+#define MCU_FFE7_VGA_FORCE_ACK_FIXED     0x00u
+#define DDC_VGA_EDID_IRQ_FORCE_ACK_REG   MCU_FFE7_REG
+#define DDC_VGA_EDID_IRQ_FORCE_ACK_MASK  0x10u
+#define DDC_VGA_EDID_IRQ_FORCE_ACK_SHIFT 4
+#define DDC_VGA_EDID_IRQ_FORCE_ACK_WIDTH 1
+#define DDC_VGA_EDID_IRQ_FORCE_ACK_WR_OK 1
+#define DDC_VGA_EDID_IRQ_FORCE_ACK_KEEP  0xEAu
+#define DDC_VGA_EDID_IRQ_FORCE_ACK_FIXED 0x00u
+/* MCU.FFE7.VGA.scl_irq_en (RW bit 3): SCL-toggle interrupt enable */
+#define MCU_FFE7_VGA_SCL_IRQ_EN_REG       MCU_FFE7_REG
+#define MCU_FFE7_VGA_SCL_IRQ_EN_MASK      0x08u
+#define MCU_FFE7_VGA_SCL_IRQ_EN_SHIFT     3
+#define MCU_FFE7_VGA_SCL_IRQ_EN_WIDTH     1
+#define MCU_FFE7_VGA_SCL_IRQ_EN_WR_OK     1
+#define MCU_FFE7_VGA_SCL_IRQ_EN_KEEP      0xF2u
+#define MCU_FFE7_VGA_SCL_IRQ_EN_FIXED     0x00u
+#define DDC_VGA_EDID_IRQ_SCL_IRQ_EN_REG   MCU_FFE7_REG
+#define DDC_VGA_EDID_IRQ_SCL_IRQ_EN_MASK  0x08u
+#define DDC_VGA_EDID_IRQ_SCL_IRQ_EN_SHIFT 3
+#define DDC_VGA_EDID_IRQ_SCL_IRQ_EN_WIDTH 1
+#define DDC_VGA_EDID_IRQ_SCL_IRQ_EN_WR_OK 1
+#define DDC_VGA_EDID_IRQ_SCL_IRQ_EN_KEEP  0xF2u
+#define DDC_VGA_EDID_IRQ_SCL_IRQ_EN_FIXED 0x00u
+/* MCU.FFE7.VGA.scl_irq_st (W1C bit 2): SCL-toggle status; write 1 to clear */
+#define MCU_FFE7_VGA_SCL_IRQ_ST_REG        MCU_FFE7_REG
+#define MCU_FFE7_VGA_SCL_IRQ_ST_MASK       0x04u
+#define MCU_FFE7_VGA_SCL_IRQ_ST_SHIFT      2
+#define MCU_FFE7_VGA_SCL_IRQ_ST_WIDTH      1
+#define MCU_FFE7_VGA_SCL_IRQ_ST_W1C_OK     1
+#define MCU_FFE7_VGA_SCL_IRQ_ST_KEEP       0xFAu
+#define MCU_FFE7_VGA_SCL_IRQ_ST_FIXED      0x00u
+#define MCU_FFE7_VGA_SCL_IRQ_ST_CLEAR      0x04u
+#define DDC_VGA_EDID_IRQ_SCL_IRQ_ST_REG    MCU_FFE7_REG
+#define DDC_VGA_EDID_IRQ_SCL_IRQ_ST_MASK   0x04u
+#define DDC_VGA_EDID_IRQ_SCL_IRQ_ST_SHIFT  2
+#define DDC_VGA_EDID_IRQ_SCL_IRQ_ST_WIDTH  1
+#define DDC_VGA_EDID_IRQ_SCL_IRQ_ST_W1C_OK 1
+#define DDC_VGA_EDID_IRQ_SCL_IRQ_ST_KEEP   0xFAu
+#define DDC_VGA_EDID_IRQ_SCL_IRQ_ST_FIXED  0x00u
+#define DDC_VGA_EDID_IRQ_SCL_IRQ_ST_CLEAR  0x04u
+/* MCU.FFE7.VGA.rd_irq_en (RW bit 1): EDID-read interrupt enable */
+#define MCU_FFE7_VGA_RD_IRQ_EN_REG       MCU_FFE7_REG
+#define MCU_FFE7_VGA_RD_IRQ_EN_MASK      0x02u
+#define MCU_FFE7_VGA_RD_IRQ_EN_SHIFT     1
+#define MCU_FFE7_VGA_RD_IRQ_EN_WIDTH     1
+#define MCU_FFE7_VGA_RD_IRQ_EN_WR_OK     1
+#define MCU_FFE7_VGA_RD_IRQ_EN_KEEP      0xF8u
+#define MCU_FFE7_VGA_RD_IRQ_EN_FIXED     0x00u
+#define DDC_VGA_EDID_IRQ_RD_IRQ_EN_REG   MCU_FFE7_REG
+#define DDC_VGA_EDID_IRQ_RD_IRQ_EN_MASK  0x02u
+#define DDC_VGA_EDID_IRQ_RD_IRQ_EN_SHIFT 1
+#define DDC_VGA_EDID_IRQ_RD_IRQ_EN_WIDTH 1
+#define DDC_VGA_EDID_IRQ_RD_IRQ_EN_WR_OK 1
+#define DDC_VGA_EDID_IRQ_RD_IRQ_EN_KEEP  0xF8u
+#define DDC_VGA_EDID_IRQ_RD_IRQ_EN_FIXED 0x00u
+/* MCU.FFE7.VGA.rd_st (W1C bit 0): EDID-read status; write 1 to clear */
+#define MCU_FFE7_VGA_RD_ST_REG        MCU_FFE7_REG
+#define MCU_FFE7_VGA_RD_ST_MASK       0x01u
+#define MCU_FFE7_VGA_RD_ST_SHIFT      0
+#define MCU_FFE7_VGA_RD_ST_WIDTH      1
+#define MCU_FFE7_VGA_RD_ST_W1C_OK     1
+#define MCU_FFE7_VGA_RD_ST_KEEP       0xFAu
+#define MCU_FFE7_VGA_RD_ST_FIXED      0x00u
+#define MCU_FFE7_VGA_RD_ST_CLEAR      0x01u
+#define DDC_VGA_EDID_IRQ_RD_ST_REG    MCU_FFE7_REG
+#define DDC_VGA_EDID_IRQ_RD_ST_MASK   0x01u
+#define DDC_VGA_EDID_IRQ_RD_ST_SHIFT  0
+#define DDC_VGA_EDID_IRQ_RD_ST_WIDTH  1
+#define DDC_VGA_EDID_IRQ_RD_ST_W1C_OK 1
+#define DDC_VGA_EDID_IRQ_RD_ST_KEEP   0xFAu
+#define DDC_VGA_EDID_IRQ_RD_ST_FIXED  0x00u
+#define DDC_VGA_EDID_IRQ_RD_ST_CLEAR  0x01u
+
+/* ---- MCU_FFE9 (MCU.FFE9) CLK_FLASH_CFG: MCU 0xFFE9 */
+#define MCU_FFE9_REG              0xFFE9u
+#define MCU_FFE9_NOKEEP_MASK      0x10u
+#define MCU_FFE9_NOWR_MASK        0x10u
+#define MCU_FFE9_W1C_MASK         0x00u
+#define MCU_FFE9_FIXED            0x00u
+#define CLK_FLASH_CFG_REG         0xFFE9u
+#define CLK_FLASH_CFG_NOKEEP_MASK 0x10u
+#define CLK_FLASH_CFG_NOWR_MASK   0x10u
+#define CLK_FLASH_CFG_W1C_MASK    0x00u
+#define CLK_FLASH_CFG_FIXED       0x00u
+/* MCU.FFE9.wdt_en_3 (RW bit 7): watchdog enable 3 of 3; on at power-up */
+#define MCU_FFE9_WDT_EN_3_REG        MCU_FFE9_REG
+#define MCU_FFE9_WDT_EN_3_MASK       0x80u
+#define MCU_FFE9_WDT_EN_3_SHIFT      7
+#define MCU_FFE9_WDT_EN_3_WIDTH      1
+#define MCU_FFE9_WDT_EN_3_WR_OK      1
+#define MCU_FFE9_WDT_EN_3_KEEP       0x6Fu
+#define MCU_FFE9_WDT_EN_3_FIXED      0x00u
+#define MCU_FFE9_WDT_EN_3_OFF        0x00u
+#define MCU_FFE9_WDT_EN_3_ON         0x80u
+#define CLK_FLASH_CFG_WDT_EN_3_REG   MCU_FFE9_REG
+#define CLK_FLASH_CFG_WDT_EN_3_MASK  0x80u
+#define CLK_FLASH_CFG_WDT_EN_3_SHIFT 7
+#define CLK_FLASH_CFG_WDT_EN_3_WIDTH 1
+#define CLK_FLASH_CFG_WDT_EN_3_WR_OK 1
+#define CLK_FLASH_CFG_WDT_EN_3_KEEP  0x6Fu
+#define CLK_FLASH_CFG_WDT_EN_3_FIXED 0x00u
+#define CLK_FLASH_CFG_WDT_EN_3_OFF   0x00u
+#define CLK_FLASH_CFG_WDT_EN_3_ON    0x80u
+/* MCU.FFE9.force_ddcram_st (RW bit 6): 1 = force every DDC RAM start to 0xE200 */
+#define MCU_FFE9_FORCE_DDCRAM_ST_REG        MCU_FFE9_REG
+#define MCU_FFE9_FORCE_DDCRAM_ST_MASK       0x40u
+#define MCU_FFE9_FORCE_DDCRAM_ST_SHIFT      6
+#define MCU_FFE9_FORCE_DDCRAM_ST_WIDTH      1
+#define MCU_FFE9_FORCE_DDCRAM_ST_WR_OK      1
+#define MCU_FFE9_FORCE_DDCRAM_ST_KEEP       0xAFu
+#define MCU_FFE9_FORCE_DDCRAM_ST_FIXED      0x00u
+#define CLK_FLASH_CFG_FORCE_DDCRAM_ST_REG   MCU_FFE9_REG
+#define CLK_FLASH_CFG_FORCE_DDCRAM_ST_MASK  0x40u
+#define CLK_FLASH_CFG_FORCE_DDCRAM_ST_SHIFT 6
+#define CLK_FLASH_CFG_FORCE_DDCRAM_ST_WIDTH 1
+#define CLK_FLASH_CFG_FORCE_DDCRAM_ST_WR_OK 1
+#define CLK_FLASH_CFG_FORCE_DDCRAM_ST_KEEP  0xAFu
+#define CLK_FLASH_CFG_FORCE_DDCRAM_ST_FIXED 0x00u
+/* MCU.FFE9.isp_ddc2b_switch (RW bit 5): 1 = EDID also served in ISP mode, but ISP cannot program */
+#define MCU_FFE9_ISP_DDC2B_SWITCH_REG        MCU_FFE9_REG
+#define MCU_FFE9_ISP_DDC2B_SWITCH_MASK       0x20u
+#define MCU_FFE9_ISP_DDC2B_SWITCH_SHIFT      5
+#define MCU_FFE9_ISP_DDC2B_SWITCH_WIDTH      1
+#define MCU_FFE9_ISP_DDC2B_SWITCH_WR_OK      1
+#define MCU_FFE9_ISP_DDC2B_SWITCH_KEEP       0xCFu
+#define MCU_FFE9_ISP_DDC2B_SWITCH_FIXED      0x00u
+#define CLK_FLASH_CFG_ISP_DDC2B_SWITCH_REG   MCU_FFE9_REG
+#define CLK_FLASH_CFG_ISP_DDC2B_SWITCH_MASK  0x20u
+#define CLK_FLASH_CFG_ISP_DDC2B_SWITCH_SHIFT 5
+#define CLK_FLASH_CFG_ISP_DDC2B_SWITCH_WIDTH 1
+#define CLK_FLASH_CFG_ISP_DDC2B_SWITCH_WR_OK 1
+#define CLK_FLASH_CFG_ISP_DDC2B_SWITCH_KEEP  0xCFu
+#define CLK_FLASH_CFG_ISP_DDC2B_SWITCH_FIXED 0x00u
+/* MCU.FFE9.flash_clk_div2 (RW bits 3:0): flash clock divider 2 (SPI clock only) */
+#define MCU_FFE9_FLASH_CLK_DIV2_REG        MCU_FFE9_REG
+#define MCU_FFE9_FLASH_CLK_DIV2_MASK       0x0Fu
+#define MCU_FFE9_FLASH_CLK_DIV2_SHIFT      0
+#define MCU_FFE9_FLASH_CLK_DIV2_WIDTH      4
+#define MCU_FFE9_FLASH_CLK_DIV2_WR_OK      1
+#define MCU_FFE9_FLASH_CLK_DIV2_KEEP       0xE0u
+#define MCU_FFE9_FLASH_CLK_DIV2_FIXED      0x00u
+#define MCU_FFE9_FLASH_CLK_DIV2_BY1        0x01u
+#define MCU_FFE9_FLASH_CLK_DIV2_BY2        0x02u
+#define CLK_FLASH_CFG_FLASH_CLK_DIV2_REG   MCU_FFE9_REG
+#define CLK_FLASH_CFG_FLASH_CLK_DIV2_MASK  0x0Fu
+#define CLK_FLASH_CFG_FLASH_CLK_DIV2_SHIFT 0
+#define CLK_FLASH_CFG_FLASH_CLK_DIV2_WIDTH 4
+#define CLK_FLASH_CFG_FLASH_CLK_DIV2_WR_OK 1
+#define CLK_FLASH_CFG_FLASH_CLK_DIV2_KEEP  0xE0u
+#define CLK_FLASH_CFG_FLASH_CLK_DIV2_FIXED 0x00u
+#define CLK_FLASH_CFG_FLASH_CLK_DIV2_BY1   0x01u
+#define CLK_FLASH_CFG_FLASH_CLK_DIV2_BY2   0x02u
+/* MCU.FFE9.rsv4 (RSV bit 4): reserved on this die (a read-only clock mux flag on the RL6492) */
+#define MCU_FFE9_RSV4_REG        MCU_FFE9_REG
+#define MCU_FFE9_RSV4_MASK       0x10u
+#define MCU_FFE9_RSV4_SHIFT      4
+#define MCU_FFE9_RSV4_WIDTH      1
+#define CLK_FLASH_CFG_RSV4_REG   MCU_FFE9_REG
+#define CLK_FLASH_CFG_RSV4_MASK  0x10u
+#define CLK_FLASH_CFG_RSV4_SHIFT 4
+#define CLK_FLASH_CFG_RSV4_WIDTH 1
+
+/* ---- MCU_FFEA (MCU.FFEA) WDT_CTRL: MCU 0xFFEA */
+#define MCU_FFEA_REG         0xFFEAu
+#define MCU_FFEA_NOKEEP_MASK 0x40u
+#define MCU_FFEA_NOWR_MASK   0x00u
+#define MCU_FFEA_W1C_MASK    0x00u
+#define MCU_FFEA_FIXED       0x00u
+#define WDT_CTRL_REG         0xFFEAu
+#define WDT_CTRL_NOKEEP_MASK 0x40u
+#define WDT_CTRL_NOWR_MASK   0x00u
+#define WDT_CTRL_W1C_MASK    0x00u
+#define WDT_CTRL_FIXED       0x00u
+/*
+ * MCU.FFEA.wdt_en (RW bit 7): watchdog enable 1 of 3 (enables are ORed with FFE9 bit 7 and FF3A bit
+ * 6)
+ */
+#define MCU_FFEA_WDT_EN_REG   MCU_FFEA_REG
+#define MCU_FFEA_WDT_EN_MASK  0x80u
+#define MCU_FFEA_WDT_EN_SHIFT 7
+#define MCU_FFEA_WDT_EN_WIDTH 1
+#define MCU_FFEA_WDT_EN_WR_OK 1
+#define MCU_FFEA_WDT_EN_KEEP  0x3Fu
+#define MCU_FFEA_WDT_EN_FIXED 0x00u
+#define MCU_FFEA_WDT_EN_ON    0x80u
+#define WDT_CTRL_WDT_EN_REG   MCU_FFEA_REG
+#define WDT_CTRL_WDT_EN_MASK  0x80u
+#define WDT_CTRL_WDT_EN_SHIFT 7
+#define WDT_CTRL_WDT_EN_WIDTH 1
+#define WDT_CTRL_WDT_EN_WR_OK 1
+#define WDT_CTRL_WDT_EN_KEEP  0x3Fu
+#define WDT_CTRL_WDT_EN_FIXED 0x00u
+#define WDT_CTRL_WDT_EN_ON    0x80u
+/*
+ * MCU.FFEA.clr_wdt (WO bit 6): clear all watchdog counters and latch them into FFAA-FFAD (strobe)
+ */
+#define MCU_FFEA_CLR_WDT_REG   MCU_FFEA_REG
+#define MCU_FFEA_CLR_WDT_MASK  0x40u
+#define MCU_FFEA_CLR_WDT_SHIFT 6
+#define MCU_FFEA_CLR_WDT_WIDTH 1
+#define MCU_FFEA_CLR_WDT_WR_OK 1
+#define MCU_FFEA_CLR_WDT_KEEP  0xBFu
+#define MCU_FFEA_CLR_WDT_FIXED 0x00u
+#define MCU_FFEA_CLR_WDT_CLEAR 0x40u
+#define WDT_CTRL_CLR_WDT_REG   MCU_FFEA_REG
+#define WDT_CTRL_CLR_WDT_MASK  0x40u
+#define WDT_CTRL_CLR_WDT_SHIFT 6
+#define WDT_CTRL_CLR_WDT_WIDTH 1
+#define WDT_CTRL_CLR_WDT_WR_OK 1
+#define WDT_CTRL_CLR_WDT_KEEP  0xBFu
+#define WDT_CTRL_CLR_WDT_FIXED 0x00u
+#define WDT_CTRL_CLR_WDT_CLEAR 0x40u
+/* MCU.FFEA.sf_hlt (RW bit 5): stop the watchdog counter during SPI flash access */
+#define MCU_FFEA_SF_HLT_REG   MCU_FFEA_REG
+#define MCU_FFEA_SF_HLT_MASK  0x20u
+#define MCU_FFEA_SF_HLT_SHIFT 5
+#define MCU_FFEA_SF_HLT_WIDTH 1
+#define MCU_FFEA_SF_HLT_WR_OK 1
+#define MCU_FFEA_SF_HLT_KEEP  0x9Fu
+#define MCU_FFEA_SF_HLT_FIXED 0x00u
+#define WDT_CTRL_SF_HLT_REG   MCU_FFEA_REG
+#define WDT_CTRL_SF_HLT_MASK  0x20u
+#define WDT_CTRL_SF_HLT_SHIFT 5
+#define WDT_CTRL_SF_HLT_WIDTH 1
+#define WDT_CTRL_SF_HLT_WR_OK 1
+#define WDT_CTRL_SF_HLT_KEEP  0x9Fu
+#define WDT_CTRL_SF_HLT_FIXED 0x00u
+/* MCU.FFEA.bw_hlt (RW bit 4): stop the watchdog counter during a burst write */
+#define MCU_FFEA_BW_HLT_REG   MCU_FFEA_REG
+#define MCU_FFEA_BW_HLT_MASK  0x10u
+#define MCU_FFEA_BW_HLT_SHIFT 4
+#define MCU_FFEA_BW_HLT_WIDTH 1
+#define MCU_FFEA_BW_HLT_WR_OK 1
+#define MCU_FFEA_BW_HLT_KEEP  0xAFu
+#define MCU_FFEA_BW_HLT_FIXED 0x00u
+#define WDT_CTRL_BW_HLT_REG   MCU_FFEA_REG
+#define WDT_CTRL_BW_HLT_MASK  0x10u
+#define WDT_CTRL_BW_HLT_SHIFT 4
+#define WDT_CTRL_BW_HLT_WIDTH 1
+#define WDT_CTRL_BW_HLT_WR_OK 1
+#define WDT_CTRL_BW_HLT_KEEP  0xAFu
+#define WDT_CTRL_BW_HLT_FIXED 0x00u
+/* MCU.FFEA.cnt1 (RW bits 2:0): N - 1, where N = counter-1 wraps before the chip reset (1..8) */
+#define MCU_FFEA_CNT1_REG   MCU_FFEA_REG
+#define MCU_FFEA_CNT1_MASK  0x07u
+#define MCU_FFEA_CNT1_SHIFT 0
+#define MCU_FFEA_CNT1_WIDTH 3
+#define MCU_FFEA_CNT1_WR_OK 1
+#define MCU_FFEA_CNT1_KEEP  0xB8u
+#define MCU_FFEA_CNT1_FIXED 0x00u
+#define MCU_FFEA_CNT1_N8    0x07u
+#define WDT_CTRL_CNT1_REG   MCU_FFEA_REG
+#define WDT_CTRL_CNT1_MASK  0x07u
+#define WDT_CTRL_CNT1_SHIFT 0
+#define WDT_CTRL_CNT1_WIDTH 3
+#define WDT_CTRL_CNT1_WR_OK 1
+#define WDT_CTRL_CNT1_KEEP  0xB8u
+#define WDT_CTRL_CNT1_FIXED 0x00u
+#define WDT_CTRL_CNT1_N8    0x07u
 
 /* ---- MCU_FFEB (MCU.FFEB) WDT_TIMER_CFG: MCU 0xFFEB */
 #define MCU_FFEB_REG              0xFFEBu
@@ -952,5 +14497,319 @@
 #define WDT_TIMER_CFG_BYPASS_WR_OK 1
 #define WDT_TIMER_CFG_BYPASS_KEEP  0x74u
 #define WDT_TIMER_CFG_BYPASS_FIXED 0x00u
+
+/* ---- MCU_FFEC (MCU.FFEC): MCU 0xFFEC */
+#define MCU_FFEC_REG         0xFFECu
+#define MCU_FFEC_NOKEEP_MASK 0x03u
+#define MCU_FFEC_NOWR_MASK   0x03u
+#define MCU_FFEC_W1C_MASK    0x00u
+#define MCU_FFEC_FIXED       0x00u
+/* MCU.FFEC.isp_addr (RW bits 7:2): ISP slave address: byte 0x94 = 7-bit 0x4A */
+#define MCU_FFEC_ISP_ADDR_REG   MCU_FFEC_REG
+#define MCU_FFEC_ISP_ADDR_MASK  0xFCu
+#define MCU_FFEC_ISP_ADDR_SHIFT 2
+#define MCU_FFEC_ISP_ADDR_WIDTH 6
+#define MCU_FFEC_ISP_ADDR_WR_OK 1
+#define MCU_FFEC_ISP_ADDR_KEEP  0x00u
+#define MCU_FFEC_ISP_ADDR_FIXED 0x00u
+#define MCU_FFEC_ISP_ADDR_ISP   0x94u
+/* MCU.FFEC.isp_addr_inc_a (RO bits 1:1): isp_addr_inc_a */
+#define MCU_FFEC_ISP_ADDR_INC_A_REG   MCU_FFEC_REG
+#define MCU_FFEC_ISP_ADDR_INC_A_MASK  0x02u
+#define MCU_FFEC_ISP_ADDR_INC_A_SHIFT 1
+#define MCU_FFEC_ISP_ADDR_INC_A_WIDTH 1
+/* MCU.FFEC.isp_addr_inc_ddc0 (RO bits 0:0): isp_addr_inc_ddc0 */
+#define MCU_FFEC_ISP_ADDR_INC_DDC0_REG   MCU_FFEC_REG
+#define MCU_FFEC_ISP_ADDR_INC_DDC0_MASK  0x01u
+#define MCU_FFEC_ISP_ADDR_INC_DDC0_SHIFT 0
+#define MCU_FFEC_ISP_ADDR_INC_DDC0_WIDTH 1
+
+/* ---- MCU_FFED (MCU.FFED) CLK_MCU_SRC: MCU 0xFFED */
+#define MCU_FFED_REG            0xFFEDu
+#define MCU_FFED_NOKEEP_MASK    0x00u
+#define MCU_FFED_NOWR_MASK      0x00u
+#define MCU_FFED_W1C_MASK       0x00u
+#define MCU_FFED_FIXED          0x00u
+#define CLK_MCU_SRC_REG         0xFFEDu
+#define CLK_MCU_SRC_NOKEEP_MASK 0x00u
+#define CLK_MCU_SRC_NOWR_MASK   0x00u
+#define CLK_MCU_SRC_W1C_MASK    0x00u
+#define CLK_MCU_SRC_FIXED       0x00u
+/* MCU.FFED.port_pin_reg (RW bit 7): port pin read-back function enable */
+#define MCU_FFED_PORT_PIN_REG_REG      MCU_FFED_REG
+#define MCU_FFED_PORT_PIN_REG_MASK     0x80u
+#define MCU_FFED_PORT_PIN_REG_SHIFT    7
+#define MCU_FFED_PORT_PIN_REG_WIDTH    1
+#define MCU_FFED_PORT_PIN_REG_WR_OK    1
+#define MCU_FFED_PORT_PIN_REG_KEEP     0x7Fu
+#define MCU_FFED_PORT_PIN_REG_FIXED    0x00u
+#define MCU_FFED_PORT_PIN_REG_ON       0x80u
+#define CLK_MCU_SRC_PORT_PIN_REG_REG   MCU_FFED_REG
+#define CLK_MCU_SRC_PORT_PIN_REG_MASK  0x80u
+#define CLK_MCU_SRC_PORT_PIN_REG_SHIFT 7
+#define CLK_MCU_SRC_PORT_PIN_REG_WIDTH 1
+#define CLK_MCU_SRC_PORT_PIN_REG_WR_OK 1
+#define CLK_MCU_SRC_PORT_PIN_REG_KEEP  0x7Fu
+#define CLK_MCU_SRC_PORT_PIN_REG_FIXED 0x00u
+#define CLK_MCU_SRC_PORT_PIN_REG_ON    0x80u
+/*
+ * MCU.FFED.flash_clk_div (RW bits 5:2): first-stage divider of the MCU and flash clock (MCU clock =
+ * source / this / MCU_CLK_DIV)
+ */
+#define MCU_FFED_FLASH_CLK_DIV_REG      MCU_FFED_REG
+#define MCU_FFED_FLASH_CLK_DIV_MASK     0x3Cu
+#define MCU_FFED_FLASH_CLK_DIV_SHIFT    2
+#define MCU_FFED_FLASH_CLK_DIV_WIDTH    4
+#define MCU_FFED_FLASH_CLK_DIV_WR_OK    1
+#define MCU_FFED_FLASH_CLK_DIV_KEEP     0xC3u
+#define MCU_FFED_FLASH_CLK_DIV_FIXED    0x00u
+#define MCU_FFED_FLASH_CLK_DIV_BY1      0x04u
+#define MCU_FFED_FLASH_CLK_DIV_BY4      0x10u
+#define CLK_MCU_SRC_FLASH_CLK_DIV_REG   MCU_FFED_REG
+#define CLK_MCU_SRC_FLASH_CLK_DIV_MASK  0x3Cu
+#define CLK_MCU_SRC_FLASH_CLK_DIV_SHIFT 2
+#define CLK_MCU_SRC_FLASH_CLK_DIV_WIDTH 4
+#define CLK_MCU_SRC_FLASH_CLK_DIV_WR_OK 1
+#define CLK_MCU_SRC_FLASH_CLK_DIV_KEEP  0xC3u
+#define CLK_MCU_SRC_FLASH_CLK_DIV_FIXED 0x00u
+#define CLK_MCU_SRC_FLASH_CLK_DIV_BY1   0x04u
+#define CLK_MCU_SRC_FLASH_CLK_DIV_BY4   0x10u
+/*
+ * MCU.FFED.mcu_clk_sel (RW bit 1): MCU clock source: 0 = crystal, 1 = PLL (M2PLL); switch PLL to
+ * PLL only through the crystal
+ */
+#define MCU_FFED_MCU_CLK_SEL_REG      MCU_FFED_REG
+#define MCU_FFED_MCU_CLK_SEL_MASK     0x02u
+#define MCU_FFED_MCU_CLK_SEL_SHIFT    1
+#define MCU_FFED_MCU_CLK_SEL_WIDTH    1
+#define MCU_FFED_MCU_CLK_SEL_WR_OK    1
+#define MCU_FFED_MCU_CLK_SEL_KEEP     0xFDu
+#define MCU_FFED_MCU_CLK_SEL_FIXED    0x00u
+#define MCU_FFED_MCU_CLK_SEL_XTAL     0x00u
+#define MCU_FFED_MCU_CLK_SEL_M2PLL    0x02u
+#define CLK_MCU_SRC_MCU_CLK_SEL_REG   MCU_FFED_REG
+#define CLK_MCU_SRC_MCU_CLK_SEL_MASK  0x02u
+#define CLK_MCU_SRC_MCU_CLK_SEL_SHIFT 1
+#define CLK_MCU_SRC_MCU_CLK_SEL_WIDTH 1
+#define CLK_MCU_SRC_MCU_CLK_SEL_WR_OK 1
+#define CLK_MCU_SRC_MCU_CLK_SEL_KEEP  0xFDu
+#define CLK_MCU_SRC_MCU_CLK_SEL_FIXED 0x00u
+#define CLK_MCU_SRC_MCU_CLK_SEL_XTAL  0x00u
+#define CLK_MCU_SRC_MCU_CLK_SEL_M2PLL 0x02u
+/* MCU.FFED.ckout_sel (RW bit 0): clock output select */
+#define MCU_FFED_CKOUT_SEL_REG      MCU_FFED_REG
+#define MCU_FFED_CKOUT_SEL_MASK     0x01u
+#define MCU_FFED_CKOUT_SEL_SHIFT    0
+#define MCU_FFED_CKOUT_SEL_WIDTH    1
+#define MCU_FFED_CKOUT_SEL_WR_OK    1
+#define MCU_FFED_CKOUT_SEL_KEEP     0xFEu
+#define MCU_FFED_CKOUT_SEL_FIXED    0x00u
+#define CLK_MCU_SRC_CKOUT_SEL_REG   MCU_FFED_REG
+#define CLK_MCU_SRC_CKOUT_SEL_MASK  0x01u
+#define CLK_MCU_SRC_CKOUT_SEL_SHIFT 0
+#define CLK_MCU_SRC_CKOUT_SEL_WIDTH 1
+#define CLK_MCU_SRC_CKOUT_SEL_WR_OK 1
+#define CLK_MCU_SRC_CKOUT_SEL_KEEP  0xFEu
+#define CLK_MCU_SRC_CKOUT_SEL_FIXED 0x00u
+
+/* ---- MCU_FFEE (MCU.FFEE) MCU_CLK_CTRL: MCU 0xFFEE */
+#define MCU_FFEE_REG             0xFFEEu
+#define MCU_FFEE_NOKEEP_MASK     0x00u
+#define MCU_FFEE_NOWR_MASK       0x00u
+#define MCU_FFEE_W1C_MASK        0x00u
+#define MCU_FFEE_FIXED           0x00u
+#define MCU_CLK_CTRL_REG         0xFFEEu
+#define MCU_CLK_CTRL_NOKEEP_MASK 0x00u
+#define MCU_CLK_CTRL_NOWR_MASK   0x00u
+#define MCU_CLK_CTRL_W1C_MASK    0x00u
+#define MCU_CLK_CTRL_FIXED       0x00u
+/*
+ * MCU.FFEE.isp_mode (RW bit 7): ISP protocol mode (0 = normal, 1 = block write); owned by the ISP
+ * host
+ */
+#define MCU_FFEE_ISP_MODE_REG       MCU_FFEE_REG
+#define MCU_FFEE_ISP_MODE_MASK      0x80u
+#define MCU_FFEE_ISP_MODE_SHIFT     7
+#define MCU_FFEE_ISP_MODE_WIDTH     1
+#define MCU_FFEE_ISP_MODE_WR_OK     1
+#define MCU_FFEE_ISP_MODE_KEEP      0x7Fu
+#define MCU_FFEE_ISP_MODE_FIXED     0x00u
+#define MCU_CLK_CTRL_ISP_MODE_REG   MCU_FFEE_REG
+#define MCU_CLK_CTRL_ISP_MODE_MASK  0x80u
+#define MCU_CLK_CTRL_ISP_MODE_SHIFT 7
+#define MCU_CLK_CTRL_ISP_MODE_WIDTH 1
+#define MCU_CLK_CTRL_ISP_MODE_WR_OK 1
+#define MCU_CLK_CTRL_ISP_MODE_KEEP  0x7Fu
+#define MCU_CLK_CTRL_ISP_MODE_FIXED 0x00u
+/*
+ * MCU.FFEE.peri_non_stop (RW bit 6): keep MCU peripherals (timers) running while the MCU waits for
+ * SPI flash
+ */
+#define MCU_FFEE_PERI_NON_STOP_REG       MCU_FFEE_REG
+#define MCU_FFEE_PERI_NON_STOP_MASK      0x40u
+#define MCU_FFEE_PERI_NON_STOP_SHIFT     6
+#define MCU_FFEE_PERI_NON_STOP_WIDTH     1
+#define MCU_FFEE_PERI_NON_STOP_WR_OK     1
+#define MCU_FFEE_PERI_NON_STOP_KEEP      0xBFu
+#define MCU_FFEE_PERI_NON_STOP_FIXED     0x00u
+#define MCU_FFEE_PERI_NON_STOP_ON        0x40u
+#define MCU_CLK_CTRL_PERI_NON_STOP_REG   MCU_FFEE_REG
+#define MCU_CLK_CTRL_PERI_NON_STOP_MASK  0x40u
+#define MCU_CLK_CTRL_PERI_NON_STOP_SHIFT 6
+#define MCU_CLK_CTRL_PERI_NON_STOP_WIDTH 1
+#define MCU_CLK_CTRL_PERI_NON_STOP_WR_OK 1
+#define MCU_CLK_CTRL_PERI_NON_STOP_KEEP  0xBFu
+#define MCU_CLK_CTRL_PERI_NON_STOP_FIXED 0x00u
+#define MCU_CLK_CTRL_PERI_NON_STOP_ON    0x40u
+/* MCU.FFEE.mcu_clk_div (RW bits 5:2): second-stage MCU clock divider */
+#define MCU_FFEE_MCU_CLK_DIV_REG       MCU_FFEE_REG
+#define MCU_FFEE_MCU_CLK_DIV_MASK      0x3Cu
+#define MCU_FFEE_MCU_CLK_DIV_SHIFT     2
+#define MCU_FFEE_MCU_CLK_DIV_WIDTH     4
+#define MCU_FFEE_MCU_CLK_DIV_WR_OK     1
+#define MCU_FFEE_MCU_CLK_DIV_KEEP      0xC3u
+#define MCU_FFEE_MCU_CLK_DIV_FIXED     0x00u
+#define MCU_FFEE_MCU_CLK_DIV_DIV1      0x04u
+#define MCU_CLK_CTRL_MCU_CLK_DIV_REG   MCU_FFEE_REG
+#define MCU_CLK_CTRL_MCU_CLK_DIV_MASK  0x3Cu
+#define MCU_CLK_CTRL_MCU_CLK_DIV_SHIFT 2
+#define MCU_CLK_CTRL_MCU_CLK_DIV_WIDTH 4
+#define MCU_CLK_CTRL_MCU_CLK_DIV_WR_OK 1
+#define MCU_CLK_CTRL_MCU_CLK_DIV_KEEP  0xC3u
+#define MCU_CLK_CTRL_MCU_CLK_DIV_FIXED 0x00u
+#define MCU_CLK_CTRL_MCU_CLK_DIV_DIV1  0x04u
+/*
+ * MCU.FFEE.sof_rst (RW bit 1): software reset of the chip (strobe); the ISP host restarts the MCU
+ * with FFEE = 0x02
+ */
+#define MCU_FFEE_SOF_RST_REG       MCU_FFEE_REG
+#define MCU_FFEE_SOF_RST_MASK      0x02u
+#define MCU_FFEE_SOF_RST_SHIFT     1
+#define MCU_FFEE_SOF_RST_WIDTH     1
+#define MCU_FFEE_SOF_RST_WR_OK     1
+#define MCU_FFEE_SOF_RST_KEEP      0xFDu
+#define MCU_FFEE_SOF_RST_FIXED     0x00u
+#define MCU_FFEE_SOF_RST_ON        0x02u
+#define MCU_CLK_CTRL_SOF_RST_REG   MCU_FFEE_REG
+#define MCU_CLK_CTRL_SOF_RST_MASK  0x02u
+#define MCU_CLK_CTRL_SOF_RST_SHIFT 1
+#define MCU_CLK_CTRL_SOF_RST_WIDTH 1
+#define MCU_CLK_CTRL_SOF_RST_WR_OK 1
+#define MCU_CLK_CTRL_SOF_RST_KEEP  0xFDu
+#define MCU_CLK_CTRL_SOF_RST_FIXED 0x00u
+#define MCU_CLK_CTRL_SOF_RST_ON    0x02u
+/* MCU.FFEE.sca_hrst (RW bit 0): hardware reset of the scaler module */
+#define MCU_FFEE_SCA_HRST_REG       MCU_FFEE_REG
+#define MCU_FFEE_SCA_HRST_MASK      0x01u
+#define MCU_FFEE_SCA_HRST_SHIFT     0
+#define MCU_FFEE_SCA_HRST_WIDTH     1
+#define MCU_FFEE_SCA_HRST_WR_OK     1
+#define MCU_FFEE_SCA_HRST_KEEP      0xFEu
+#define MCU_FFEE_SCA_HRST_FIXED     0x00u
+#define MCU_CLK_CTRL_SCA_HRST_REG   MCU_FFEE_REG
+#define MCU_CLK_CTRL_SCA_HRST_MASK  0x01u
+#define MCU_CLK_CTRL_SCA_HRST_SHIFT 0
+#define MCU_CLK_CTRL_SCA_HRST_WIDTH 1
+#define MCU_CLK_CTRL_SCA_HRST_WR_OK 1
+#define MCU_CLK_CTRL_SCA_HRST_KEEP  0xFEu
+#define MCU_CLK_CTRL_SCA_HRST_FIXED 0x00u
+
+/* ---- MCU_FFF4 (MCU.FFF4) MCU_SCA_IND_ADDR: MCU 0xFFF4 */
+#define MCU_FFF4_REG                 0xFFF4u
+#define MCU_FFF4_NOKEEP_MASK         0x00u
+#define MCU_FFF4_NOWR_MASK           0x00u
+#define MCU_FFF4_W1C_MASK            0x00u
+#define MCU_FFF4_FIXED               0x00u
+#define MCU_SCA_IND_ADDR_REG         0xFFF4u
+#define MCU_SCA_IND_ADDR_NOKEEP_MASK 0x00u
+#define MCU_SCA_IND_ADDR_NOWR_MASK   0x00u
+#define MCU_SCA_IND_ADDR_W1C_MASK    0x00u
+#define MCU_SCA_IND_ADDR_FIXED       0x00u
+/*
+ * MCU.FFF4.SCA_INF_ADDR (RW bits 7:0): address register of the MCU-to-scaler indirect interface
+ * (also used by the ISP host)
+ */
+#define MCU_FFF4_SCA_INF_ADDR_REG           MCU_FFF4_REG
+#define MCU_FFF4_SCA_INF_ADDR_MASK          0xFFu
+#define MCU_FFF4_SCA_INF_ADDR_SHIFT         0
+#define MCU_FFF4_SCA_INF_ADDR_WIDTH         8
+#define MCU_FFF4_SCA_INF_ADDR_WR_OK         1
+#define MCU_FFF4_SCA_INF_ADDR_KEEP          0x00u
+#define MCU_FFF4_SCA_INF_ADDR_FIXED         0x00u
+#define MCU_SCA_IND_ADDR_SCA_INF_ADDR_REG   MCU_FFF4_REG
+#define MCU_SCA_IND_ADDR_SCA_INF_ADDR_MASK  0xFFu
+#define MCU_SCA_IND_ADDR_SCA_INF_ADDR_SHIFT 0
+#define MCU_SCA_IND_ADDR_SCA_INF_ADDR_WIDTH 8
+#define MCU_SCA_IND_ADDR_SCA_INF_ADDR_WR_OK 1
+#define MCU_SCA_IND_ADDR_SCA_INF_ADDR_KEEP  0x00u
+#define MCU_SCA_IND_ADDR_SCA_INF_ADDR_FIXED 0x00u
+
+/* ---- MCU_FFFC (MCU.FFFC): MCU 0xFFFC */
+#define MCU_FFFC_REG         0xFFFCu
+#define MCU_FFFC_NOKEEP_MASK 0x80u
+#define MCU_FFFC_NOWR_MASK   0x80u
+#define MCU_FFFC_W1C_MASK    0x00u
+#define MCU_FFFC_FIXED       0x00u
+/*
+ * MCU.FFFC.BANK_SWICH_CONTROL (RW bits 6:0): common page (6), burst source (5), scaler registers
+ * mapped into XDATA (4), global XFR (3), global XRAM (2), bank by FFFF (1), code banking on (0)
+ */
+#define MCU_FFFC_BANK_SWICH_CONTROL_REG   MCU_FFFC_REG
+#define MCU_FFFC_BANK_SWICH_CONTROL_MASK  0x7Fu
+#define MCU_FFFC_BANK_SWICH_CONTROL_SHIFT 0
+#define MCU_FFFC_BANK_SWICH_CONTROL_WIDTH 7
+#define MCU_FFFC_BANK_SWICH_CONTROL_WR_OK 1
+#define MCU_FFFC_BANK_SWICH_CONTROL_KEEP  0x00u
+#define MCU_FFFC_BANK_SWICH_CONTROL_FIXED 0x00u
+/* MCU.FFFC.rsv7 (RSV bit 7): reserved */
+#define MCU_FFFC_RSV7_REG   MCU_FFFC_REG
+#define MCU_FFFC_RSV7_MASK  0x80u
+#define MCU_FFFC_RSV7_SHIFT 7
+#define MCU_FFFC_RSV7_WIDTH 1
+
+/* ---- MCU_FFFD (MCU.FFFD): MCU 0xFFFD */
+#define MCU_FFFD_REG         0xFFFDu
+#define MCU_FFFD_NOKEEP_MASK 0x00u
+#define MCU_FFFD_NOWR_MASK   0x00u
+#define MCU_FFFD_W1C_MASK    0x00u
+#define MCU_FFFD_FIXED       0x00u
+/* MCU.FFFD.window_first (RW bits 7:0): first XDATA page of the banked window; 0xFF = none */
+#define MCU_FFFD_WINDOW_FIRST_REG   MCU_FFFD_REG
+#define MCU_FFFD_WINDOW_FIRST_MASK  0xFFu
+#define MCU_FFFD_WINDOW_FIRST_SHIFT 0
+#define MCU_FFFD_WINDOW_FIRST_WIDTH 8
+#define MCU_FFFD_WINDOW_FIRST_WR_OK 1
+#define MCU_FFFD_WINDOW_FIRST_KEEP  0x00u
+#define MCU_FFFD_WINDOW_FIRST_FIXED 0x00u
+
+/* ---- MCU_FFFE (MCU.FFFE): MCU 0xFFFE */
+#define MCU_FFFE_REG         0xFFFEu
+#define MCU_FFFE_NOKEEP_MASK 0x00u
+#define MCU_FFFE_NOWR_MASK   0x00u
+#define MCU_FFFE_W1C_MASK    0x00u
+#define MCU_FFFE_FIXED       0x00u
+/* MCU.FFFE.window_bank (RW bits 7:0): XDATA bank select */
+#define MCU_FFFE_WINDOW_BANK_REG   MCU_FFFE_REG
+#define MCU_FFFE_WINDOW_BANK_MASK  0xFFu
+#define MCU_FFFE_WINDOW_BANK_SHIFT 0
+#define MCU_FFFE_WINDOW_BANK_WIDTH 8
+#define MCU_FFFE_WINDOW_BANK_WR_OK 1
+#define MCU_FFFE_WINDOW_BANK_KEEP  0x00u
+#define MCU_FFFE_WINDOW_BANK_FIXED 0x00u
+
+/* ---- MCU_FFFF (MCU.FFFF): MCU 0xFFFF */
+#define MCU_FFFF_REG         0xFFFFu
+#define MCU_FFFF_NOKEEP_MASK 0x00u
+#define MCU_FFFF_NOWR_MASK   0x00u
+#define MCU_FFFF_W1C_MASK    0x00u
+#define MCU_FFFF_FIXED       0x00u
+/* MCU.FFFF.PBANK_SWITCH (RW bits 7:0): code bank (64 KB flash bank) for the program space */
+#define MCU_FFFF_PBANK_SWITCH_REG   MCU_FFFF_REG
+#define MCU_FFFF_PBANK_SWITCH_MASK  0xFFu
+#define MCU_FFFF_PBANK_SWITCH_SHIFT 0
+#define MCU_FFFF_PBANK_SWITCH_WIDTH 8
+#define MCU_FFFF_PBANK_SWITCH_WR_OK 1
+#define MCU_FFFF_PBANK_SWITCH_KEEP  0x00u
+#define MCU_FFFF_PBANK_SWITCH_FIXED 0x00u
 
 #endif /* SILMA_CHIP_RL6432_FIELDS_H */

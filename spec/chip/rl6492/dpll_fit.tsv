@@ -4,6 +4,8 @@
 # Formula chip.dpll_icp (chip.dpll_icp in ip/dpll/dpll_fit.c, the panel row dpll_icp likewise):
 #   Icp code = rdiv(N * dpll_icp_mul_a * dpll_icp_mul_b * dpll_icp_mul_c // dpll_icp_div_a // dpll_icp_div_b,
 #   dpll_icp_step) - dpll_icp_offset, N = integer part of VCO / crystal.
+#   The firmware divides once by dpll_icp_div_a * dpll_icp_div_b (floor(floor(x / a) / b) = floor(x / (a * b)) for
+#   whole numbers: the same code); the product of N and the three factors stays in 32 bits for N < 245.
 name	value	unit	meaning
 dpll_icp_mul_a	1400	-	Icp code formula: numerator factor 1 of 3 of N (fit of the trace, unitless)
 dpll_icp_mul_b	628	-	Icp code formula: numerator factor 2 of 3 of N (fit of the trace, unitless)

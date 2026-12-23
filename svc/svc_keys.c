@@ -7,7 +7,9 @@
  * firmware menu (svc/svc_menu.c: menu pages, quick brightness card), with the sample time at every
  * sample (idle close, card hide). POWER is counted only (no power key consumer yet). The counters
  * are the bench's idle proof (no phantom keys). While the backlight is off no press becomes an
- * event (spec/power/power.md "Keys on a dark display").
+ * event (spec/power/power.md "Keys on a dark display"); in power saving such a press wakes the
+ * panel (key wake, KW1). A board's reset keys held at power-on reset
+ * the settings (spec/keys/README.md "Settings reset at power-on").
  */
 #include "kernel/k.h"
 #include "ip/sar_adc/sar_adc.h"
@@ -20,6 +22,14 @@
 
 STATIC_ASSERT(BOARD_KEY_ADC_LINE < SAR_ADC_LINES, "the key line is a SAR ADC line");
 
+/*
+ * (BL-164, no extra state byte): keys_svc.dark in the dark once a press told the receiver
+ * (spec/power/power.md KW1): the next press tells it again only after a release. The lit display
+ * counts it down like BOARD_KEY_IDLE_SAMPLES (a press held into the light restarts that count).
+ */
+#define KEYS_DARK_TOLD (BOARD_KEY_IDLE_SAMPLES + 1u)
+STATIC_ASSERT(KEYS_DARK_TOLD <= U8_MAX, "the told mark fits keys_svc.dark");
+
 /* L12: the one state of the service; the bench reads it by symbol (DEBUG images) */
 static struct {
 	uint8_t err;                 /* E_* of the start (a bad board table) */
@@ -30,7 +40,55 @@ static struct {
 	uint16_t ticks;              /* samples taken (wraps): the period runs */
 	uint16_t in_window;          /* samples inside a key window, debounced or not (wraps) */
 	uint8_t ev_count[KEV_COUNT]; /* events per KEV_* code, saturating */
+	uint8_t reset;               /* enum key_reset_state of the settings reset hold */
+	uint8_t reset_err;           /* svc_set_reset()'s last answer, E_OK once taken */
+	uint16_t reset_t0;           /* k_now16() of the first sample, then of the hold's start */
 } XDATA keys_svc;
+
+/* the settings reset hold at power-on (spec/keys/README.md "Settings reset at power-on") */
+enum key_reset_state {
+	KR_OFF,  /* no watch: the board has no reset keys, the watch ended, or the reset is taken */
+	KR_WAIT, /* the first samples: the reset keys may still come (KEY_RESET_WINDOW_MS) */
+	KR_HOLD, /* the reset keys are held alone since reset_t0 */
+	KR_ASK,  /* the hold is complete: ask the store until it takes the reset */
+};
+
+/**
+ * reset_step() - one sample of the settings reset hold
+ * @now: the sample's k_now16()
+ *
+ * While the reset keys are held for the reset (and until the store takes it) no key gives an
+ * event; a release before the hold's end, another key, or the end of the window stops the watch.
+ *
+ * Context: main, after key_scan_step(), before key_event_step().
+ */
+static void reset_step(uint16_t now)
+{
+	if (keys_svc.reset == KR_WAIT) {
+		if (keys_svc.stable == BOARD_KEY_RESET_MASK) {
+			keys_svc.reset = KR_HOLD;
+			keys_svc.reset_t0 = now;
+		} else if (keys_svc.stable != 0u ||
+			   (uint16_t)(now - keys_svc.reset_t0) >= KEY_RESET_WINDOW_MS) {
+			keys_svc.reset = KR_OFF;
+		}
+	} else if (keys_svc.reset == KR_HOLD) {
+		if (keys_svc.stable != BOARD_KEY_RESET_MASK)
+			keys_svc.reset = KR_OFF;
+		else if ((uint16_t)(now - keys_svc.reset_t0) >= KEY_RESET_HOLD_MS)
+			keys_svc.reset = KR_ASK;
+	}
+	if (keys_svc.reset == KR_OFF)
+		return;
+	/* the held reset keys open no menu: no event until all keys are up once */
+	key_event_drop();
+	if (keys_svc.reset != KR_ASK)
+		return;
+	/* E_BUSY: the store is not read yet (DEBUG before the read arm); ask again next sample */
+	keys_svc.reset_err = svc_set_reset();
+	if (keys_svc.reset_err != E_BUSY)
+		keys_svc.reset = KR_OFF;
+}
 
 /**
  * act() - count one logical event and act on it
@@ -45,6 +103,7 @@ static void act(uint8_t ev)
 	keys_svc.last_ev = ev;
 	if (keys_svc.ev_count[code] != U8_MAX)
 		keys_svc.ev_count[code]++;
+	k_post(SVC_HDMI, EV_KEY); /* a key-woken panel stays on (spec/power/power.md KW1, KW5) */
 	if (code != KEV_POWER)
 		svc_menu_key(ev);
 }
@@ -54,16 +113,25 @@ static void act(uint8_t ev)
  *
  * The dark time ends once the lit display has seen the key line idle for a whole release debounce:
  * a press that began in the dark gives nothing, also one not yet debounced or bouncing when the
- * light came.
+ * light came. A debounced press in the dark tells the receiver service, which owns the power
+ * state: in power saving it wakes the panel (spec/power/power.md KW1), else nothing.
  *
  * Context: main, after key_scan_step().
  */
 static void dark_step(void)
 {
-	if (!svc_panel_bl_lit() || (keys_svc.dark != 0u && key_scan_in_window()))
+	if (!svc_panel_bl_lit()) {
+		if (keys_svc.stable == 0u) {
+			keys_svc.dark = BOARD_KEY_IDLE_SAMPLES;
+		} else if (keys_svc.dark != KEYS_DARK_TOLD) {
+			k_post(SVC_HDMI, EV_KEY);
+			keys_svc.dark = KEYS_DARK_TOLD;
+		}
+	} else if (keys_svc.dark != 0u && key_scan_in_window()) {
 		keys_svc.dark = BOARD_KEY_IDLE_SAMPLES;
-	else if (keys_svc.dark != 0u)
+	} else if (keys_svc.dark != 0u) {
 		keys_svc.dark--;
+	}
 	if (keys_svc.dark != 0u)
 		key_event_drop();
 }
@@ -84,6 +152,7 @@ static void tick(void)
 	if (key_scan_in_window())
 		keys_svc.in_window++;
 	dark_step();
+	reset_step(k_now16());
 	/*
 	 * the closed menu has no use for a held press, so the press itself opens it, not the
 	 * release (spec/keys/README.md "Press kinds")
@@ -105,6 +174,11 @@ void svc_keys_run(uint8_t ev) BANKED
 		if (keys_svc.err == E_OK)
 			keys_svc.err = key_event_begin(board_keys, board_key_count);
 		if (keys_svc.err == E_OK) {
+			keys_svc.reset_t0 = k_now16();
+			/* the watch starts with the first sample; KR_OFF = 0 is the cleared state
+			 */
+			if (BOARD_KEY_RESET_MASK != 0u)
+				keys_svc.reset = KR_WAIT;
 			svc_menu_start();
 			k_timer_start(TMR_KEYS, KEY_DEBOUNCE_PERIOD_MS);
 		}

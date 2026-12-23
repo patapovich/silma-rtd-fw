@@ -97,9 +97,12 @@ def k1_k2_images(errs, ranges, ihx, out):
 
 
 def tracked(root):
-    """the repository's files: git's tracked and untracked-not-ignored list, or a walk where the tree is not a git
-    checkout (the CI container's source copy), build/ left out in both"""
+    """the repository's files: git's tracked and untracked-not-ignored list, or a walk where the tree has no .git of
+    its own (the CI container's source copy, an export inside another repository, which would list nothing for a folder
+    it ignores), build/ left out in both"""
     try:
+        if not os.path.exists(os.path.join(root, '.git')):
+            raise OSError('no work tree')
         r = subprocess.run(['git', '-C', root, 'ls-files', '-co', '--exclude-standard', '-z'], capture_output=True,
                            check=True)
         return sorted(f for f in r.stdout.decode().split('\0') if f and not f.startswith('build/'))
@@ -112,6 +115,8 @@ def tracked(root):
 
 
 def k2_k3_repo(errs, root, files):
+    if not files:
+        errs.append('K2 NOFILES   %s: no repository file read' % root)
     hexes = [h.lower() for h in FACSIMILE]
     for f in files:
         if f in SELF or os.path.splitext(f)[1] not in TEXT_EXT:

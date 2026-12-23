@@ -39,6 +39,8 @@ Outputs in DIR:
   NAME-bank6.bin     the same for code bank 6, the M3 bank (settings, DDC/CI, flash engine; linked at 0x60000 up,
                      "Bank 6"): the common area copy, the BANK6 bytes, 0xFF elsewhere; sectors 0x60000-0x6F000, stage
                      2
+  NAME-bank7.bin     the same for code bank 7, the growth bank (audio; linked at 0x70000 up, "Bank 7"): the common area
+                     copy, the BANK7 bytes, 0xFF elsewhere; sectors 0x70000-0x7F000, stage 2
   NAME-1mb.bin       1 MB image: bank 0 = Silma, the rest 0xFF, or the bytes of --base (env SILMA_BASE_IMAGE)
                      when given (a readback of the board, kept outside this repository), its hdcp_key ranges 0xFF
                      (no build output holds a key byte, design:hdcp)
@@ -88,8 +90,8 @@ import board_spec  # noqa: E402
 BANK = 0x10000
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OFL = os.path.join(ROOT, 'third_party', 'inter', 'OFL.txt')   # licence of the OSD tiles in banks 2 to 4
-BANKS = (1, 2, 3, 4, 5, 6)  # code banks above bank 0 (docs/banking.md): 1 = cold code, 2 to 4 = OSD data banks, 5
-#                             = up to the board's protected sector (bank_len), 6 = M3
+BANKS = (1, 2, 3, 4, 5, 6, 7)  # code banks above bank 0 (docs/banking.md): 1 = cold code, 2 to 4 = OSD data banks, 5
+#                             = up to the board's protected sector (bank_len), 6 = M3, 7 = growth (audio)
 FLASH = 0x100000
 SECTOR = 0x1000
 
@@ -165,7 +167,7 @@ def clear_marker_sector(mem, bank0, addr, mb):
 
 
 L1B_HOME = 1                    # the image's home bank in layout L1b (UP.L1B.MAP)
-L1B_BANKS = (2, 3, 4, 5, 6, 7)  # flash banks of code banks 1 to 6 (UP.R.LINK: code bank N at bank N + 1)
+L1B_BANKS = (2, 3, 4, 5, 6, 7, 8)  # flash banks of code banks 1 to 7 (UP.R.LINK: code bank N at bank N + 1)
 
 
 def write_extras(a, extras):
@@ -296,7 +298,7 @@ def pack_l1b(a, bt):
     os.makedirs(a.out, exist_ok=True)
     p = {k: os.path.join(a.out, a.name + k) for k in ('-bank0.bin', '-bank0-unmarked.bin', '-1mb.bin', '-sectors.tsv',
                                                        '-writeplan.txt')}
-    for n in range(0, 8):
+    for n in range(0, L1B_BANKS[-1] + 1):
         f = os.path.join(a.out, '%s-bank%d.bin' % (a.name, n))
         if n in banks:
             open(f, 'wb').write(banks[n])
@@ -395,7 +397,7 @@ def pack_l1b(a, bt):
         'licences': licences,
         'toolchain_lock': lock,
     }
-    for n in range(1, 8):
+    for n in range(1, L1B_BANKS[-1] + 1):
         man['bank%d' % n] = None if n not in banks else {
             'file': os.path.basename(a.name + '-bank%d.bin' % n), 'sha256': sha(bytes(banks[n])),
             'common_end': '0x%04X' % a.common_end}
@@ -620,7 +622,7 @@ def main():
         'licences': licences,
         'toolchain_lock': lock,
     }
-    for n in BANKS:             # 'bank1' .. 'bank6': None when the link holds no bytes of that bank
+    for n in BANKS:             # 'bank1' .. 'bank7': None when the link holds no bytes of that bank
         man['bank%d' % n] = None if n not in banks else {
             'file': os.path.basename(p_bank[n]), 'sha256': sha(bytes(banks[n])), 'bank%d_bytes' % n: len(hi[n]),
             'common_end': '0x%04X' % a.common_end}

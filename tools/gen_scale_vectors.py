@@ -20,10 +20,13 @@ import gen_policy_vectors as gpv  # noqa: E402  (the decisions, same grid readin
 
 OUT = 'tests/host/scale_vectors.h'
 CHIP_CFG = 'chip/rl6492/chip_cfg.h'
-# scale-down sizes the bench Pi 3 cannot send (design:scaler; the scale-down branch is host-only so far)
-EXTRA = ((2560, 1440, 2048, 1152), (3840, 2160, 2048, 1152), (4096, 3072, 2048, 1536))
-CONSTS = ('CHIP_SD_FACTOR_ONE', 'CHIP_SU_FACTOR_ONE', 'CHIP_SU_PHASE_UNIT', 'CHIP_SD_VINIT_SHIFT',
-          'CHIP_SD_VINIT_MAX')
+# scale-down sizes the bench Pi 3 cannot send (design:scaler), then sizes whose passes the reference
+# build showed
+EXTRA = ((2560, 1440, 2048, 1152), (3840, 2160, 2048, 1152), (4096, 3072, 2048, 1536),
+         (2048, 1600, 2048, 1536), (2048, 1700, 2048, 1536), (2500, 1536, 2048, 1536),
+         (2560, 1440, 2048, 1536), (3840, 2160, 2048, 1536), (2048, 1000, 2048, 1536))
+CONSTS = ('CHIP_SD_FACTOR_ONE', 'CHIP_SU_FACTOR_ONE', 'CHIP_SU_PHASE_UNIT', 'CHIP_SD_INIT_SHIFT',
+          'CHIP_SD_INIT_MAX')
 
 
 def chip_consts(path):
@@ -41,16 +44,15 @@ def chip_consts(path):
     return found
 
 
-def axis(c, a, n_in, n_out):
+def axis(c, n_in, n_out):
     """one axis: (line buffer, down on, down factor, down init, up on, up factor, up init)"""
     mid = min(n_in, n_out)
     d_on, d_f, d_i, u_on, u_f, u_i = 0, 0, 0, 0, 0, 0
     if mid < n_in:
         d_on = 1
-        d_f = n_in * c['CHIP_SD_FACTOR_ONE'] // mid
-        if a == 'V':
-            sh = c['CHIP_SD_VINIT_SHIFT']
-            d_i = min((d_f >> sh) - (c['CHIP_SD_FACTOR_ONE'] >> sh), c['CHIP_SD_VINIT_MAX'])
+        d_f = (n_in * c['CHIP_SD_FACTOR_ONE'] + mid // 2) // mid
+        sh = c['CHIP_SD_INIT_SHIFT']
+        d_i = min((d_f >> sh) - (c['CHIP_SD_FACTOR_ONE'] >> sh), c['CHIP_SD_INIT_MAX'])
     if mid < n_out:
         u_on = 1
         u_f = (mid * c['CHIP_SU_FACTOR_ONE'] + n_out // 2) // n_out
@@ -67,8 +69,8 @@ def pairs(ref, grid):
     for row in gpv.csv.DictReader(lines, delimiter='\t'):
         if row['interlaced'] == 'True':
             continue
-        for name, _ in gpv.ASPECTS:
-            _, exp = gpv.vector(mp, pf, row, name)
+        for _, settings in gpv.ASPECTS:
+            _, exp = gpv.vector(mp, pf, row, settings)
             if exp[0] != 'E_OK':
                 continue
             p = tuple(int(exp[i]) for i in (10, 11, 4, 5))  # capture w h, window w h
@@ -84,8 +86,8 @@ def render(c, sizes):
         # a size must keep size x one in 32 bits (the factor range), else E_ARG and no passes
         ok = all(0 < v <= size_max for v in (cw, ch, ww, wh))
         sizes_txt = ', '.join(str(v) for v in (cw, ch, ww, wh))
-        axes = ['{ ' + ', '.join(str(v if ok else 0) for v in axis(c, a, n, m)) + ' }'
-                for a, n, m in (('H', cw, ww), ('V', ch, wh))]
+        axes = ['{ ' + ', '.join(str(v if ok else 0) for v in axis(c, n, m)) + ' }'
+                for n, m in ((cw, ww), (ch, wh))]
         ret = 'E_OK' if ok else 'E_ARG'
         rows.append(f'\t{{ "{cw}x{ch}>{ww}x{wh}", ' + sizes_txt + ', ' + ret + ',')
         rows.append('\t  { ' + ',\n\t    '.join(axes) + ' } },')

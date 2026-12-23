@@ -672,6 +672,135 @@ static void check_exit(void)
 	EXPECT_EQ(osd_menu_page(), 0u);
 }
 
+/* 0 = a page row and a Back row, 1 = a number and a Back row: one level down */
+static const struct menu_row back0[] = {
+	{ .kind = MENU_ROW_PAGE, .page = 1u },
+	{ .kind = MENU_ROW_BACK },
+};
+
+static const struct menu_row back1[] = {
+	{ .kind = MENU_ROW_NUMBER, .slot = 0u, .min = 0u, .max = 9u, .step = 1u },
+	{ .kind = MENU_ROW_BACK },
+};
+
+static const struct menu_page back_pages[] = { { back0, 2u }, { back1, 2u } };
+
+/*
+ * the Back row (spec/keys/README.md "Back row"): OK and RIGHT go one page back to the row that
+ * opened the page, the held key does nothing more there; on the first page it closes the menu
+ */
+static void check_back_row(void)
+{
+	static const uint8_t by[] = { KEV_OK, KEV_RIGHT };
+	uint8_t i;
+
+	EXPECT_EQ(osd_menu_begin(back_pages, 2u), E_OK);
+	for (i = 0u; i < ARRAY_LEN(by); i++) {
+		EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_OPEN | MENU_CH_PAGE);
+		EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_PAGE);
+		EXPECT_EQ(osd_menu_page(), 1u);
+		EXPECT_EQ(osd_menu_step(KEV_UP), MENU_CH_ROW); /* one step up from the first row */
+		EXPECT_EQ(osd_menu_row(), 1u);
+		EXPECT_EQ(osd_menu_step(by[i]), MENU_CH_PAGE);
+		EXPECT_EQ(osd_menu_page(), 0u);
+		EXPECT_EQ(osd_menu_row(), 0u);
+		EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
+		EXPECT_EQ(osd_menu_step(by[i] | KEV_REPEAT), 0u); /* the held key opens nothing */
+		EXPECT_EQ(osd_menu_step(KEV_UP), MENU_CH_ROW);
+		EXPECT_EQ(osd_menu_step(by[i]), MENU_CH_CLOSE); /* the first page has none above */
+		EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
+	}
+}
+
+/* 0 = a page row, 1 = a number and a confirm row: one level down */
+static const struct menu_row conf1[] = {
+	{ .kind = MENU_ROW_NUMBER, .slot = 0u, .min = 0u, .max = 9u, .step = 1u },
+	{ .kind = MENU_ROW_CONFIRM, .slot = 1u, .max = 1u, .step = 1u },
+};
+
+static const struct menu_page conf_pages[] = { { exit0, 1u }, { conf1, 2u } };
+
+/* open the menu at the confirm row of conf_pages (one UP from the first row); asked when @ask */
+static void conf_at(bool ask)
+{
+	EXPECT_EQ(osd_menu_begin(conf_pages, 2u), E_OK);
+	EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_OPEN | MENU_CH_PAGE);
+	EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_PAGE);
+	EXPECT_EQ(osd_menu_step(KEV_UP), MENU_CH_ROW);
+	EXPECT_EQ(osd_menu_row(), 1u);
+	if (ask) {
+		EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_VALUE);
+		EXPECT_EQ(osd_menu_value(1u), 1u);
+	}
+}
+
+/*
+ * the confirm row (spec/keys/README.md "Confirm row"): OK or RIGHT asks (0 -> 1), a second press
+ * is the action (1 -> 0, a change record); every other key and the idle-time close put an asked
+ * row back to idle without a change record, the repeat of the held OK / RIGHT never acts; it
+ * never edits
+ */
+static void check_confirm(void)
+{
+	static const uint8_t by[] = { KEV_OK, KEV_RIGHT };
+	static const uint8_t leave[] = { KEV_UP, KEV_DOWN, KEV_LEFT, KEV_BACK, KEV_MENU };
+	/* what each of those keys does on the confirm row of page 1: its own work */
+	static const uint8_t leave_ch[] = { MENU_CH_ROW, MENU_CH_ROW, MENU_CH_PAGE, MENU_CH_PAGE,
+					    MENU_CH_CLOSE };
+	static const struct menu_row bad_max[] = {
+		{ .kind = MENU_ROW_CONFIRM, .slot = 0u, .max = 2u, .step = 1u }
+	};
+	static const struct menu_row bad_slot[] = {
+		{ .kind = MENU_ROW_CONFIRM, .slot = MENU_SLOTS, .max = 1u, .step = 1u }
+	};
+	static const struct menu_page max_pages[] = { { bad_max, 1u } };
+	static const struct menu_page slot_pages[] = { { bad_slot, 1u } };
+	uint8_t i;
+	uint8_t j;
+
+	ks = &key_sets[0];
+	for (i = 0u; i < ARRAY_LEN(by); i++) {
+		for (j = 0u; j < ARRAY_LEN(by); j++) {
+			conf_at(false);
+			EXPECT_EQ(osd_menu_step(by[i]), MENU_CH_VALUE);
+			osd_menu_change(&last);
+			EXPECT_EQ(last.old_val, 0u);
+			EXPECT_EQ(last.val, 1u);
+			EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);        /* no edit state */
+			EXPECT_EQ(osd_menu_step(by[i] | KEV_REPEAT), 0u); /* the held key: no action
+									   */
+			EXPECT_EQ(osd_menu_value(1u), 1u);
+			EXPECT_EQ(osd_menu_step(by[j]), MENU_CH_VALUE); /* the action */
+			osd_menu_change(&last);
+			EXPECT_EQ(last.old_val, 1u);
+			EXPECT_EQ(last.val, 0u);
+			EXPECT_EQ(last.row, 1u);
+			EXPECT_EQ(osd_menu_value(1u), 0u);
+			EXPECT_EQ(osd_menu_step(by[j] | KEV_REPEAT), 0u); /* asks nothing again */
+			EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
+		}
+	}
+	/* asked and left: idle again, no value change record, the key does its own work */
+	for (i = 0u; i < ARRAY_LEN(leave); i++) {
+		conf_at(true);
+		EXPECT(osd_menu_step(leave[i]) == leave_ch[i], "[confirm] leave %u", leave[i]);
+		EXPECT_EQ(osd_menu_value(1u), 0u);
+	}
+	conf_at(true);
+	EXPECT_EQ(osd_menu_step(KEV_DOWN), MENU_CH_ROW);
+	EXPECT_EQ(osd_menu_step(KEV_UP), MENU_CH_ROW);
+	EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_VALUE); /* asks again, from idle */
+	EXPECT_EQ(osd_menu_value(1u), 1u);
+	/* the idle time closes an asked row: idle at the next open */
+	conf_at(true);
+	EXPECT_EQ(osd_menu_tick(1000u), 0u);
+	EXPECT_EQ(osd_menu_tick((uint16_t)(1000u + KEY_IDLE_CLOSE_MS)), MENU_CH_CLOSE);
+	EXPECT_EQ(osd_menu_value(1u), 0u);
+	/* data: a confirm row has two values and a slot */
+	EXPECT_EQ(osd_menu_begin(max_pages, 1u), E_ARG);
+	EXPECT_EQ(osd_menu_begin(slot_pages, 1u), E_ARG);
+}
+
 static const struct menu_row syn1[] = { { .kind = MENU_ROW_LINE } };
 static const struct menu_page syn[] = { { syn0, 3u }, { syn1, 1u } };
 
@@ -1103,6 +1232,8 @@ int main(void)
 	check_rocker3();
 	check_synthetic();
 	check_exit();
+	check_back_row();
+	check_confirm();
 	check_bad_pages();
 	check_deepest();
 	return expect_summary("test_osd_menu");

@@ -23,3 +23,22 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 22	CHECK	-	-	-	-	derived	end check: both group bytes read F0, the analog switch bits of PWR_RXPHY_ANALOG are set, the isolation bits of PWR_ISO_CTRL0 are released	mismatch: E_PWR, groups off, retry after 1 s (3 tries, then out of range)	-	-	main	-	-	-
 23	RMW	P40:0x4006	0x1F	0x1D	-	const	CLK_SYNCPROC_DIV.div = 0x1d: sync processor clock (also APLL, DDS, VGA auto): bit 4 select (0 crystal, 1 M2PLL / divider), bits 3:0 divider	-	-	-	main	P40.06.div	-	-
 24	RMW	P40:0x4007	0x1F	0x14	-	const	CLK_MEAS_DIV.div = 0x14: clock of both measurement paths: bit 4 select, bits 3:0 divider	-	-	-	main	P40.07.div	-	-
+25	NOTE	-	-	-	-	const	USB3 retimer group off (amendment MG.U3OFF of M1A.OTHERGROUPS): only a build without the DP input runs steps 26-28; a DP build leaves the group as the chip starts it	design:unused-blocks; the board has no USB3 data path. At the end of the table: a receiver that did not come up never gets here	-	-	main	-	-	-
+26	RMW	P6F:0x6F28	0x0A	0x0A	-	const	PWR_U3_GROUP = 0x0A (analog_iso 1, dig_iso 1): USB3 retimer group isolated from the running groups before its supply goes	steps 26-28 end at 0x0A, the value read; the order is the reverse of a power-up	-	-	main	P6F.28	-	-
+27	RMW	P6F:0x6F28	0x20	0x00	-	const	PWR_U3_GROUP.strong_en = 0	-	-	-	main	P6F.28.strong_en	-	-
+28	RMW	P6F:0x6F28	0x10	0x00	-	const	PWR_U3_GROUP.weak_en = 0	-	-	-	main	P6F.28.weak_en	-	-
+29	NOTE	-	-	-	-	const	HDCP 2.2 group off (amendment MG.HDCP22OFF of M1A.OTHERGROUPS): only a build without the DP input runs steps 30-32; a DP build leaves the group as the chip starts it	design:unused-blocks; the receiver offers HDCP 1.4 only, whose block is on page 02 (spec/hdcp/README.md H1)	-	-	main	-	-	-
+30	RMW	P80:0x800B	0x02	0x02	-	const	PWR_HDCP22_GROUP.iso = 1: HDCP 2.2 group isolated from the running groups before its supply goes	the order of the factory firmware at power saving: isolation, strong switch, weak switch	-	-	main	P80.0B.iso	-	-
+31	RMW	P80:0x800B	0x20	0x00	-	const	PWR_HDCP22_GROUP.strong_en = 0	-	-	-	main	P80.0B.strong_en	-	-
+32	RMW	P80:0x800B	0x10	0x00	-	const	PWR_HDCP22_GROUP.weak_en = 0	-	-	-	main	P80.0B.weak_en	-	-
+33	NOTE	-	-	-	-	const	verb chip_pwr_down(CHIP_PWR_HDMI_RX): both receiver groups off in power saving (spec/power/power.md P9), builds without the DP input	the order and the end state (P6F_26 02, P6F_29 0A, P6F_2A 00) of the reference build; the way back is steps 3-32	-	-	main	-	-	-
+34	RMW	P1D:0x1D15	0x01	0x00	-	const	RXPHY_BIAS_CTRL.lv_switch = 0	-	-	-	main	P1D.15.lv_switch	-	-
+35	RMW	P00:0x00F1	0x40	0x00	-	const	PWR_ISO_CTRL1.hdmirx_iso = 0: receiver group isolated	-	-	-	main	P00.F1.hdmirx_iso	-	-
+36	RMW	P6F:0x6F26	0x02	0x02	-	const	PWR_HDMIRX_GROUP.iso = 1	-	-	-	main	P6F.26.iso	-	-
+37	RMW	P00:0x00F0	0x01	0x00	-	const	PWR_ISO_CTRL0.rxphy_iso = 0: PHY group isolated	-	-	-	main	P00.F0	-	-
+38	RMW	P6F:0x6F29	0x0A	0x0A	-	const	PWR_RXPHY_GROUP = 0x0A (analog_iso 1, dig_iso 1)	-	-	-	main	P6F.29	-	-
+39	RMW	P6F:0x6F26	0x20	0x00	-	const	PWR_HDMIRX_GROUP.strong_en = 0	-	-	-	main	P6F.26.strong_en	-	-
+40	RMW	P6F:0x6F26	0x10	0x00	-	const	PWR_HDMIRX_GROUP.weak_en = 0	-	-	-	main	P6F.26.weak_en	-	-
+41	RMW	P6F:0x6F2A	0x30	0x00	-	const	PWR_RXPHY_ANALOG = 0x00 (dp_analog_power 0, dp_sig_detect 0)	-	-	-	main	P6F.2A	-	-
+42	RMW	P6F:0x6F29	0x20	0x00	-	const	PWR_RXPHY_GROUP.strong_en = 0	-	-	-	main	P6F.29.strong_en	-	-
+43	RMW	P6F:0x6F29	0x10	0x00	-	const	PWR_RXPHY_GROUP.weak_en = 0	-	-	-	main	P6F.29.weak_en	-	-

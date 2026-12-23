@@ -5,8 +5,10 @@ build shows the state and the last error in the HR block of the debug view (offs
 receiver service reaches it only through events (`EV_IN_STABLE`, `EV_IN_TIMING` after it published `svc_in`,
 `EV_IN_LOST`); every frame wait and the 1 s monitor is the soft timer `TMR_DISP`. "Black" is always the free run
 at the present clock with the background forced, written as one register write, then the display watchdog off;
-the stream to the panel and the backlight stay on. `DS_PLAN` and `DS_SETUP` are passing: they run
-inside one event.
+the stream to the panel and the backlight stay on. `DS_PLAN` takes several main-loop passes, each
+started by the service's own `EV_DISP_PLAN` (design:mode-policy cost): the policy decision in steps, then the plan,
+then the set-up, which enters `DS_SETUP`; a policy refusal holds at once. `DS_SETUP` is passing: it runs inside that
+last event.
 
 ```mermaid
 stateDiagram-v2
@@ -18,8 +20,9 @@ stateDiagram-v2
     DS_SETUP --> DS_STREAM: capture, sync delay, display timing, DPLL to the plan clock; EV_DISP_STREAM
     DS_STREAM --> DS_TUNE: EV_PNL_STREAM_OK (MSA totals, Mvid, TU written)
     DS_STREAM --> DS_HOLD: panel without video, or no answer in 20 ms
-    DS_HOLD --> DS_PLAN: EV_PNL_VIDEO after E_STREAM (the panel video runs again; timing still locked)
-    DS_HOLD --> DS_PLAN: late EV_PNL_STREAM_OK (taken) after E_STREAM (the 20 ms wait ran out first)
+    DS_HOLD --> DS_STREAM: EV_PNL_VIDEO after E_STREAM (the panel video runs again; timing still locked; held set-up, stream only)
+    DS_HOLD --> DS_STREAM: late EV_PNL_STREAM_OK (taken) after E_STREAM (the 20 ms wait ran out first)
+    DS_HOLD --> DS_PLAN: EV_PNL_VIDEO after E_STREAM and a panel bring-up (boot timing and clock wrote over the set-up)
     DS_STREAM --> DS_HOLD: EV_IN_LOST
     DS_SETUP --> DS_HOLD: sync delay or DPLL refused
     DS_HOLD --> DS_TUNE: EV_IN_TIMING, same timing and line rate (fast path, no DPLL or stream write)

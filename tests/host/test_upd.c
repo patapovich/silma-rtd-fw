@@ -799,6 +799,123 @@ static void fuzz(const char *name, void (*prep)(void), int (*step)(void), int wa
 	}
 }
 
+/*
+ * UP.T.HOLD on a board whose slot A holds the confirmed image's package (STAGED A, nothing in B): a
+ * slot written over since its record (a restore of the whole flash keeps the log) is free again; a
+ * body fault behind a good head still counts as held (the package check at the fallback finds it);
+ * with a copy in both slots the one with the newer record stays. The board is left as found.
+ */
+static void t_holds(void)
+{
+	static uint8_t save[FLASH_SIZE];
+	static const uint8_t spot[] = { 0u, UPD_PK_OFF_IMAGE + 2u };
+	unsigned int i;
+
+	memcpy(save, nor, sizeof(save));
+	upd_log_scan();
+	put_slot(UPD_SLOT_A, &p_new);
+	EXPECT(!upd_slot_holds(UPD_SLOT_A) && upd_free_slot() == UPD_SLOT_A,
+	       "holds: A written over with another package: A free");
+	memset(nor + UPDL_STAGE_A_START, 0xFF, UPDL_STAGE_A_SIZE);
+	EXPECT(!upd_slot_holds(UPD_SLOT_A) && upd_free_slot() == UPD_SLOT_A,
+	       "holds: A erased: A free");
+	for (i = 0; i < ARRAY_SIZE(spot); i++) {
+		memcpy(nor, save, sizeof(save));
+		nor[UPDL_STAGE_A_START + spot[i]] ^= 0x01;
+		EXPECT(!upd_slot_holds(UPD_SLOT_A) && upd_free_slot() == UPD_SLOT_A,
+		       "holds: A head byte %u broken: A free", spot[i]);
+	}
+	memcpy(nor, save, sizeof(save));
+	nor[UPDL_STAGE_A_START + (uint32_t)p_old.len / 2u] ^= 0x01;
+	EXPECT(upd_slot_holds(UPD_SLOT_A) && upd_free_slot() == UPD_SLOT_B,
+	       "holds: a body fault behind a good head: A still held");
+
+	/* a copy in both slots: the newer record stays */
+	memcpy(nor, save, sizeof(save));
+	EXPECT(upload(UPD_SLOT_B, &p_old, 0) == E_OK, "holds: old staged in B too");
+	upd_log_scan();
+	EXPECT(upd_free_slot() == UPD_SLOT_A, "holds: both hold old, B newer: A free");
+	EXPECT(upload(UPD_SLOT_A, &p_old, 0) == E_OK, "holds: old staged in A again");
+	upd_log_scan();
+	EXPECT(upd_free_slot() == UPD_SLOT_B, "holds: both hold old, A newer: B free");
+
+	/*
+	 * A written over, then an upload of old into A cut after its first sector: the head names
+	 * old again over the stale record, so A counts as held and old goes to B; then B stays
+	 */
+	memcpy(nor, save, sizeof(save));
+	memset(nor + UPDL_STAGE_A_START, 0xFF, UPDL_STAGE_A_SIZE);
+	memcpy(nor + UPDL_STAGE_A_START, p_old.data, UPDL_SECTOR);
+	upd_log_scan();
+	EXPECT(upd_slot_holds(UPD_SLOT_A) && upd_free_slot() == UPD_SLOT_B,
+	       "holds: only the head of old in A: B free");
+	EXPECT(upload(UPD_SLOT_B, &p_old, 0) == E_OK, "holds: old staged in B");
+	upd_log_scan();
+	EXPECT(upd_free_slot() == UPD_SLOT_A, "holds: the whole copy in B stays, A free");
+
+	memcpy(nor, save, sizeof(save));
+	upd_log_scan();
+	EXPECT(upd_slot_holds(UPD_SLOT_A) && upd_free_slot() == UPD_SLOT_B, "holds: A back");
+}
+
+/*
+ * Two failing images (UP.B.ONEBAD): new installed without a fallback package never confirms; while
+ * it is still trying, an INSTALL of old whose slot fails the check (BAD old); new's tries run out
+ * (BAD new). The log keeps one BAD entry: BAD new must not bring the failed INSTALL of old back.
+ * prep_twobad() leaves the board before the boot that finds new's tries used up.
+ */
+static void prep_twobad(void)
+{
+	uint32_t id = 0;
+	int i;
+
+	prep_fresh();
+	EXPECT(upload(UPD_SLOT_B, &p_new, 1) == E_OK, "twobad: stage new, no fallback package");
+	crash_id = r_new.id;
+	EXPECT(boot(&id) == UPD_ACT_START && id == r_new.id, "twobad: new installed, try 1");
+	EXPECT(upload(UPD_SLOT_A, &p_old, 1) == E_OK, "twobad: INSTALL old while new tries");
+	nor[UPDL_STAGE_A_START + (uint32_t)p_old.len / 2u] ^= 0x01;
+	EXPECT(boot(&id) == UPD_ACT_START && id == r_new.id,
+	       "twobad: old fails its check, new try 2");
+	upd_log_scan();
+	EXPECT(lg.rec[UPD_LG_BAD].kind && lg.rec[UPD_LG_BAD].id == r_old.id, "twobad: BAD old");
+	for (i = 2; i < (int)UPD_TRIES; i++)
+		boot(&id);
+	upd_log_scan();
+	EXPECT(upd_tries_used(lg.rec[UPD_LG_INSTALLED].tries) == UPD_TRIES &&
+		       lg.rec[UPD_LG_BAD].id == r_old.id,
+	       "twobad: new's tries used, BAD old the newest BAD");
+}
+
+static void t_two_bad(void)
+{
+	uint32_t id = 0;
+	int act;
+	int i;
+
+	prep_twobad();
+	boot(&id);
+	upd_log_scan();
+	EXPECT(lg.rec[UPD_LG_BAD].kind && lg.rec[UPD_LG_BAD].id == r_new.id,
+	       "twobad: BAD new (BAD %08X)", lg.rec[UPD_LG_BAD].id);
+	EXPECT(id == r_new.id, "twobad: no fallback: new still starts (%08X)", id);
+	for (i = 0; i < 3; i++) {
+		n_ops = 0;
+		act = boot(&id);
+		EXPECT(act == UPD_ACT_START && id == r_new.id && !n_ops,
+		       "twobad: boot %d after both BADs: new (%08X), %ld writes", i, id, n_ops);
+	}
+	upd_log_scan();
+	EXPECT(lg.rec[UPD_LG_BAD].id == r_new.id, "twobad: BAD old not written again");
+	/* a newer INSTALL of a good package still installs */
+	crash_id = 0;
+	EXPECT(upload(UPD_SLOT_A, &p_old, 1) == E_OK, "twobad: old again, slot rewritten");
+	EXPECT(settle(2) == r_old.id, "twobad: a newer INSTALL installs");
+	upd_log_scan();
+	EXPECT(lg.rec[UPD_LG_CONFIRMED].id == r_old.id, "twobad: old confirmed");
+	EXPECT(!protected_diff(), "twobad: protected bytes");
+}
+
 static void t_flow(void)
 {
 	uint32_t id = 0;
@@ -832,6 +949,9 @@ static void t_flow(void)
 	EXPECT(upload(UPD_SLOT_A, &p_old, 0) == E_OK, "stage old in A");
 	upd_log_scan();
 	EXPECT(upd_free_slot() == UPD_SLOT_B, "A holds the confirmed image's package");
+	EXPECT(upd_slot_holds(UPD_SLOT_A) && !upd_slot_holds(UPD_SLOT_B),
+	       "holds: A yes, B no record");
+	t_holds();
 	EXPECT(upload(UPD_SLOT_B, &p_new, 1) == E_OK, "stage new in B");
 	EXPECT(boot(&id) == UPD_ACT_START && id == r_new.id, "update: new runs");
 	upd_log_scan();
@@ -889,6 +1009,8 @@ static void t_flow(void)
 	EXPECT(boot(&id) == UPD_ACT_START && id == r_new.id && !n_ops,
 	       "nofallback: no write per boot after BAD (%ld)", n_ops);
 
+	t_two_bad();
+
 	/* stored records (no LZSS) */
 	t_install(&r_old, &p_stored, &r_stored);
 	/* over a live slot that holds garbage, and over an erased one */
@@ -942,6 +1064,7 @@ int main(int nargs, char **args)
 	fuzz("log switch install", prep_logfull, step_boot, WANT_NEW, 0, 0);
 	fuzz("log switch upload", prep_logfull2, step_upload_new, WANT_EITHER, 0, 0);
 	fuzz("log switch resume", prep_logfull2, step_upload_new, WANT_NEW, resume_upload, 0);
+	fuzz("two bad", prep_twobad, step_boot, WANT_NEW, 0, r_new.id);
 	EXPECT(!started_bad, "%d starts of a slot that is not whole", started_bad);
 	printf("test_upd: %ld cut runs%s\n", fuzz_runs, fuzz_full ? " (every operation)" : "");
 	return expect_summary("test_upd");

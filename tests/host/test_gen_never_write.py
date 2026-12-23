@@ -74,8 +74,7 @@ for a in (0xFF78, 0xFF79, 0xFF7A, 0xFF7C):
           sorted(r['only_in'].get('*', [])) == sorted(F_FLASH_FUNCS + ['_hdcp_flash_at', '_hdcp_flash_end']),
           '0x%04X written only by the flash engine and the HDCP key loader' % a)
 r = rule_at(0xFF6F)
-check(r and r['kind'] == 'rmw' and r['only_in'] == {'_flash_program': [[0x30, 0x20]]},
-      'FF6F only bit 5 set by read-modify-write in flash_program (bit 7 never)')
+check(r and r['kind'] == 'refuse', 'FF6F never written (FL.PORT: the flash engine programs through the port)')
 r = rule_at(0xFE02)
 check(r and r['values'] == [0x00] and r['only_in'] == {'0x01': ['_flash_open']}, 'FE02 /WP 1 only in flash_open')
 r = rule_at(0x02C1)
@@ -91,10 +90,11 @@ check(r and r['key'] == 'R1.SCAIF.ADDR' and r['values'] == [] and
                                          '_isr_ct_timer0', '_isr_ct_int3'},
       'FFF4 only the handlers\' save and restore (INT0 = M1b receiver clock detector; Timer0 / INT3 = core test 7)')
 for a, k in ((0xFFEF, 'R1.MCUCLK.EXT'), (0xFFD0, 'R1.DDCRAMCTL'), (0xFFD4, 'R1.DDCRAMCTL'), (0xFFE0, 'R1.ISP.CHSEL'),
-             (0xFDA2, 'R1.CACHE'), (0xFDCC, 'R1.CACHE')):
+             (0xFDA2, 'R1.CACHE'), (0xFDB2, 'R1.CACHE'), (0xFDB4, 'R1.CACHE'), (0xFDCC, 'R1.CACHE')):
     r = rule_at(a)
     check(r and r['key'] == k and r['kind'] == 'refuse', '0x%04X never written (%s)' % (a, k))
 check(rule_at(0xFDA1) is None and rule_at(0xFDCD) is None, 'FDA1 and FDCD outside R1.CACHE')
+check(rule_at(0xFDB3) is None, 'FDB3 (cache meter control) outside R1.CACHE (LAB poke row PO.CACHEMETER)')
 check(rules['R1.T2STOP']['kind'] == 'refuse', 'FFF0 never written')
 t2 = [x for x in csv.DictReader(open(os.path.join(ROOT, 'spec', 'never_write.tsv')), delimiter='\t') if x['key'] == 'R1.T2STOP']
 check(t2 and t2[0]['mask'] == '0x08', 'R1.T2STOP mask 0x08 (bit 3, as its rule)')
@@ -136,20 +136,21 @@ for a in (0x1036, 0x1038):
     r = rule_at(a)
     check(r['key'] == 'M1A.EDPPINS' and r['only_in'] == {'0x03': ['_edptx_pins_init']}, 'P10_%02X only 0x03' % (a & 0xFF))
 for a, k in ((0x24A0, 'M1A.EFUSE.LOCK'), (0x24A4, 'M1A.EFUSE.ADDR'), (0x24B5, 'M1A.EFUSE.ADDR'),
-             (0x6F28, 'M1A.OTHERGROUPS'), (0x800B, 'M1A.OTHERGROUPS'), (0xFF3A, 'M1A.PWM'),
-             (0xFF53, 'M1A.PWM')):
+             (0xFF3A, 'M1A.PWM'), (0xFF53, 'M1A.PWM')):
     r = rule_at(a)
     check(r and r['key'] == k and r['kind'] == 'refuse', '0x%04X never written (%s)' % (a, k))
-EFUSE_FUNCS = ('_edptx_efuse_read', '_edptx_efuse_dump')   # the boot read and the DEBUG dump C5 4C (BL-159b)
+# the boot read, the DEBUG dump C5 4C (BL-159b) and the USB-C port's trims (spec/seq/typec_trim.tsv)
+EFUSE_FUNCS = ('_edptx_efuse_read', '_edptx_efuse_dump', '_typec_trim', '_trim_start')
 check(rule_at(0x24A3)['kind'] == 'rmw' and
       rule_at(0x24A3)['only_in'] == {f: [[0x01, 0x00], [0xE0, 0x40], [0x01, 0x01]] for f in EFUSE_FUNCS},
-      'P24_A3 only in the efuse read and dump, program enable never 1 (BL-159)')
+      'P24_A3 only in the efuse reads and the dump, program enable never 1 (BL-159)')
 check(rule_at(0x24A2)['kind'] == 'rmw' and
       rule_at(0x24A2)['only_in'] == {f: [[0x80, 0x80], [0x80, 0x00]] for f in EFUSE_FUNCS},
-      'P24_A2 bit 7 only, in the efuse read and dump (BL-159)')
+      'P24_A2 bit 7 only, in the efuse reads and the dump (BL-159)')
 check(rule_at(0x24A1)['kind'] == 'one_of' and rule_at(0x24A1)['values'] == [] and
-      rule_at(0x24A1)['only_in'] == {'0x1A': ['_edptx_efuse_read'], '*': ['_edptx_efuse_dump']},
-      'P24_A1: 0x1A only in the boot read, any address only in the DEBUG dump (BL-159b)')
+      rule_at(0x24A1)['only_in'] == {'0x1A': ['_edptx_efuse_read'], '0x00': ['_typec_trim', '_trim_start'],
+                                       '0x10': ['_typec_trim', '_trim_start'], '*': ['_edptx_efuse_dump']},
+      'P24_A1: 0x1A only in the boot read, 0x00 / 0x10 only for the USB-C trims, any address only in the DEBUG dump')
 check(set(rule_at(0x0022)['only_in']['*']) == {'_edp_sysclk_select', '_scaler_scaling'},
       'M1A.SYSCLK: P0_22 only in sysclk_txoff and the scaler fifo clock field write (1:1 and scaled)')
 check(set(rule_at(0x0009)['only_in']['*']) == {'_pwr_group_up', '_pwr_group_release'}, 'P0_09 only in the group-A power-up')
@@ -189,6 +190,14 @@ for a in (0x00F1, 0x6F26, 0x6F29):
     r = rule_at(a)
     check(r and r['key'] == 'M1A.OTHERGROUPS' and r['kind'] == 'funcs' and set(r['only_in'].get('*', [])) == PWR,
           '0x%04X only the receiver power groups' % a)
+# MG.U3OFF: the USB3 retimer group P6F_28 only in its switch-off
+r = rule_at(0x6F28)
+check(r and r['key'] == 'M1A.OTHERGROUPS' and r['kind'] == 'funcs' and r['only_in'] == {'*': ['_u3_group_off']},
+      '0x6F28 only the switch-off of the USB3 retimer group (MG.U3OFF)')
+# MG.HDCP22OFF: the HDCP 2.2 group P80_0B only in its switch-off
+r = rule_at(0x800B)
+check(r and r['key'] == 'M1A.OTHERGROUPS' and r['kind'] == 'funcs' and r['only_in'] == {'*': ['_hdcp22_group_off']},
+      '0x800B only the switch-off of the HDCP 2.2 group (MG.HDCP22OFF)')
 # M4.DPGRP (DP build only): the USB-C group P6F_27 only in the DP power function; P0_F0 also there
 r = rule_at(0x6F27)
 check(r and r['key'] == 'M1A.OTHERGROUPS' and r['kind'] == 'funcs' and r['only_in'] == {'*': ['_chip_dp_pwr_up']},
@@ -209,6 +218,32 @@ for a in (0x1000, 0x1001):
     r = rule_at(a)
     check(r and r['key'] == 'M1A.LABOPT' and r['values'] == [] and r['only_in'] == {'0x00': ['_lab_hw_sbu_input']},
           'P10_%02X only 0x00 and only in the LAB option step' % (a & 0xFF))
+# the pin function page (design:pin-park): every register has a rule, the one its row of the board's pin table names,
+# and every value Silma writes by that table is one the rule allows; a register Silma never writes is refused
+pins = list(csv.DictReader(open(os.path.join(ROOT, 'spec', 'board', 'pcb800869_pins.tsv')), delimiter='\t'))
+check([int(p['reg'], 16) for p in pins] == list(range(0x1000, 0x105E)), 'the pin table has all 94 registers in order')
+for p in pins:
+    a = int(p['reg'], 16)
+    r = rule_at(a)
+    check(r and r['key'] in re.split(r'[ ;:]+', p['never_write']), '0x%04X: rule %s, the pin table names %r' % (
+        a, r and r['key'], p['never_write']))
+    if p['silma'] == '-':
+        # the two SBU pins: written by the LAB option step only; the audio pins: by the output of a DEBUG image only
+        if r and r['key'] == 'PIN.AUDIO':
+            check(r['values'] == [] and r['only_in'] == {'0x03': ['_board_audio_pins']},
+                  '0x%04X only 0x03 and only by board_audio_pins' % a)
+            continue
+        check(r and (r['kind'] == 'refuse' or r['key'] == 'M1A.LABOPT'), '0x%04X: no writer, but not refused' % a)
+    elif r and r['kind'] == 'one_of':
+        v = {int(x, 16) for x in re.findall(r'0x[0-9A-F]{2}\b', p['silma'])}
+        check(v == set(r['values']) | {int(x, 16) for x in r['only_in']}, '0x%04X: the rule allows other values than '
+              'the pin table names (%s)' % (a, p['silma']))
+check(rule_at(0x0FFF) is None and rule_at(0x105E) is None, 'PIN.UNUSED ends with the pin function registers')
+check(rule_at(0x101E)['only_in'] == {'0x05': ['_led_pwm_on']}, 'pin 45: PWM0 only in the LED PWM start')
+check(rule_at(0x1045)['kind'] == 'rmw' and rule_at(0x1045)['only_in'] == {'_hdmirx_mac_init': [[0x01, 0x00]]},
+      'P10_45: bit 0 = 0 only, in the receiver MAC init')
+check(rule_at(0x1046)['kind'] == 'funcs' and rule_at(0x1046)['only_in'] == {'*': ['_trim_bmc']},
+      'P10_46 only in the trim load of the DP build')
 check(rule_at(0x800E)['key'] == 'R1.XTAL.EN' and rule_at(0x800E)['kind'] == 'refuse', 'P80_0E never written')
 lab = nw.get('lab', {})
 check(lab.get('key') == 'M1A.LAB' and lab.get('pages') == {'9C': 'TX', '9D': 'TX', '38': 'GA', '55': 'GA'},

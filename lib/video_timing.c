@@ -9,6 +9,7 @@
  * (deep colour = gamma).
  */
 #include "chip/chip.h"
+#include "lib/long_div.h"
 #include "lib/tmds_rate.h"
 #include "lib/video_timing.h"
 #include "lib/xcopy.h"
@@ -164,7 +165,8 @@ bool video_window_fits(const struct video_window XDATA *w,
  * V period longer than its active height, an H total longer than its active width, and H total x
  * line rate equal to the detector's clock within the tolerance. Line rate = CHIP_MEAS_CLK_KHZ / H
  * period, the measure clock halved above CHIP_MEAS_DIV2_100KHZ (spec/seq/rx_measure.tsv step 15).
- * Precondition (enforced by svc_hdmi): 8-bit colour, TMDS clock = pixel clock. Context: any (pure).
+ * Precondition (enforced by svc_hdmi): 8-bit colour, TMDS clock = pixel clock. Context: main
+ * (writes the long division's operands, lib/long_div.h).
  *
  * Return: true when the pop counts.
  */
@@ -181,7 +183,10 @@ bool video_timing_counting(const struct video_timing XDATA *t, uint16_t count,
 		return false;
 	if (rate_100khz >= CHIP_MEAS_DIV2_100KHZ)
 		meas_khz >>= 1;
-	line_khz = (uint32_t)t->h_total * meas_khz / t->h_period;
+	LDIV.n = (uint32_t)t->h_total * meas_khz; /* the long division (lib/long_div.h) */
+	LDIV.d = t->h_period;
+	long_div_far();
+	line_khz = LDIV.q;
 	tol = clock_khz >> tol_shift;
 	return line_khz + tol >= clock_khz && line_khz <= clock_khz + tol;
 }

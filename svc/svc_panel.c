@@ -52,7 +52,8 @@
 #include "svc/svc_panel_int.h"
 #include "svc/svc_panel_psave.h"
 
-struct panel_state XDATA pnl;
+struct panel_state PDATA pnl;
+uint8_t XDATA pnl_crc[PL_CRC_LEN];
 
 /* ================================================================ status block (export only) */
 
@@ -746,6 +747,7 @@ void svc_panel_run(uint8_t ev)
 		break;
 	case EV_PNL_SAVE: /* M2: no signal, power saving (svc/svc_panel_psave.c) */
 	case EV_PNL_WAKE:
+	case EV_PNL_KEYWAKE: /* BL-164: a key wake (spec/power/power.md KW3) */
 		pnl_psave_run(ev);
 		break;
 	default:

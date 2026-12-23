@@ -95,7 +95,10 @@
  * (spec/update/protocol.tsv st_session)
  */
 #define UPP_ST_SESSION 0x0003u
-/* status offset: STAGED id of slot A (4), of slot B (4) (spec/update/protocol.tsv st_staged) */
+/*
+ * status offset: id of the package slot A holds (4), of slot B (4) (UP.T.HOLD)
+ * (spec/update/protocol.tsv st_staged)
+ */
 #define UPP_ST_STAGED 0x0004u
 /*
  * status offset + n: CRC-32 of sector n of the armed slot (4) (spec/update/protocol.tsv

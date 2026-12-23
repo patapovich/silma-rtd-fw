@@ -29,4 +29,32 @@ static const uint16_t curve_vec_node[2][CURVE_VEC_SPOTS] = {
 
 static const uint32_t curve_vec_fnv[2] = { 0xA134BA6Du, 0x5A8E1DFDu };
 
+/*
+ * colour_gamma_lin(): nodes, their hash and the hash of the latch words; colour_ig_lin(): the
+ * hash of the stream bytes and the two thresholds
+ */
+#define LIN_VEC_SPOTS 25u
+/* linear light 1.0 on the 12-bit scale (spec/colour/curves.tsv lin_ig_out_full) */
+#define LIN_VEC_ONE 4000u
+
+static const uint16_t lin_vec_k[LIN_VEC_SPOTS] = { 0u,    7u,    8u,    9u,   10u,  11u,  12u,
+						   37u,   38u,   39u,   40u,  41u,  42u,  43u,
+						   44u,   45u,   255u,  256u, 257u, 512u, 768u,
+						   1020u, 1021u, 1023u, 1024u };
+
+static const uint16_t lin_vec_node[2][LIN_VEC_SPOTS] = {
+	{ 0u,     0u,     2640u,  2784u,  2924u,  3052u,  3176u, 5296u,  5360u,
+	  5424u,  5488u,  5548u,  5612u,  5672u,  5732u,  5788u, 12736u, 12760u,
+	  12784u, 15832u, 16288u, 16320u, 16320u, 16320u, 16320u },
+	{ 0u,    0u,     1628u,  1720u,  1812u,  1896u,  1976u, 3384u, 3424u,
+	  3468u, 3512u,  3552u,  3592u,  3632u,  3672u,  3712u, 8500u, 8516u,
+	  8532u, 11856u, 14388u, 16320u, 16320u, 16320u, 16320u }
+};
+
+static const uint32_t lin_vec_fnv[2] = { 0xD59958FEu, 0xC0ECF05Au };
+
+static const uint32_t lin_vec_latch_fnv[2] = { 0xA063F1D7u, 0x540A8CC5u };
+
+static const uint32_t lin_vec_ig_fnv[2] = { 0x80FB9D0Bu, 0x97AECAB2u };
+
 #endif /* SILMA_TESTS_HOST_COLOUR_CURVE_VECTORS_H */

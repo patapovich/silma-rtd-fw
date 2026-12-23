@@ -9,6 +9,7 @@
  * Internal RAM: none; the state and the scratch sit in upd_ci (XDATA).
  */
 #include "lib/upd_ci.h"
+#include "lib/upd_int.h"
 #include "lib/crc32.h"
 
 /* request bytes (payload, opcode first) */
@@ -103,6 +104,20 @@ static void ci_put_id(uint8_t at, uint8_t kind)
 	upd_put32(CI_SD + at, &upd_ci.v);
 }
 
+/* the id of the package staging slot @slot holds (UP.T.HOLD), 0 for none, at status byte @at */
+static void ci_put_held(uint8_t at, uint8_t slot)
+{
+	static uint8_t XDATA hat;
+	static uint8_t XDATA hslot;
+
+	hat = at;
+	hslot = slot;
+	upd_ci.v = 0u;
+	if (upd_slot_holds(hslot))
+		upd_ci.v = upd_lg.rec[hslot].id;
+	upd_put32(CI_SD + hat, &upd_ci.v);
+}
+
 /* the status data of offset upd_ci.v; returns its bytes, 0 for an offset without data */
 static uint8_t ci_status_data(void)
 {
@@ -137,8 +152,8 @@ static uint8_t ci_status_data(void)
 		return CI_ST_N;
 	}
 	if ((uint16_t)upd_ci.v == UPP_ST_STAGED) {
-		ci_put_id(0u, UPD_SLOT_A);
-		ci_put_id(4u, UPD_SLOT_B);
+		ci_put_held(0u, UPD_SLOT_A);
+		ci_put_held(4u, UPD_SLOT_B);
 		return CI_ST_N;
 	}
 	/* a sector CRC: armed, and the sector starts inside the armed length */

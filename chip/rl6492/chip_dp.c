@@ -117,11 +117,14 @@ void chip_typec_setup(void) BANKED
  * @cc1: the connection is on CC1 (else CC2)
  *
  * spec/seq/typec_attach.tsv, the table part: that pin's detection and channel, then the pin
- * itself on (the other pin's bits 0), the BMC line, the PD block out of reset, the packet kinds.
- * Then the AUX pair's pin pulls off, as the reference build has them at every port check before
- * DP Alt Mode (OF-DP-14): an attach that follows a plug turned over without a
- * detach in between (during a hard reset's wait) keeps no pulls of the old orientation; the next
- * DP Configure sets them for the new one (chip_dp_lanes()). Context: main.
+ * itself on (the other pin's bits 0), the BMC line, the packet kinds and the header fields the
+ * receiver expects, both message id resets released, then every reset of the PD block released
+ * (its two global resets as well: the set-up leaves them released, OF-M4-18).
+ * Then the AUX pair's pin pulls and its P / N swap off, as the factory firmware has them at every
+ * port check before DP Alt Mode (OF-DP-14): an attach that
+ * follows a plug turned over without a detach in between (during a hard reset's wait) keeps
+ * nothing of the old orientation; the next DP Configure sets both for the new one
+ * (chip_dp_lanes()). Context: main.
  */
 void chip_typec_attach(uint8_t cc1) BANKED
 {
@@ -142,43 +145,89 @@ void chip_typec_attach(uint8_t cc1) BANKED
 	(void)seq_run(seq_typec_attach, typec_par, &typec_seq);
 	reg_wr_byte(SYS_PINPULL_1, SYS_PINPULL_1_AUX_A_OFF);
 	reg_wr_byte(SYS_PINPULL_2, SYS_PINPULL_2_AUX_B_OFF);
+	reg_fwr_name(DPRX_AUX_ANA_6_PN_SWAP, DPRX_AUX_ANA_6_PN_SWAP_NORMAL);
 }
+
+/*
+ * lane map of the board (DPRX_LANE_MUX, two bits per logical lane, lane 0 lowest) and its P / N
+ * swaps (one bit per physical lane) by pin assignment and connected CC pin
+ */
+#define MAP_C_CC1 0x4Bu
+#define MAP_C_CC2 0xE1u
+#define MAP_E_CC1 0xB4u
+#define MAP_E_CC2 0x1Eu
+#define SWAP_C    0x05u /* physical lanes 0 and 2 */
+#define SWAP_E    0x0Au /* physical lanes 1 and 3 */
 
 /**
  * chip_dp_lanes() - the USB-C combo PHY's lanes for DP Alt Mode with four DP lanes (DP build)
  * @cc1: the connection is on CC1 (else CC2: the plug is flipped)
+ * @pin_e: pin assignment E (else C)
+ *
+ * The lane receivers' set-up of every DP Configure (spec/seq/dprx_lanes.tsv, its first table; a
+ * training builds on it), then the lane map for this orientation and pin assignment: which
+ * physical lane carries each logical one, the lanes whose P and N the board swaps, and the lane
+ * that gives the link clock.
  *
  * All four lanes DP receive with their termination off, four DP lanes (no USB3 beside them) and
- * the orientation bit of the connected pin: the whole bytes the reference build writes when the
- * source configures DP Alt Mode, pin assignment C (emu2 run of the reference build with a DP Alt
- * partner; the boot default is). Pin assignment E takes the same bytes
- * (belief: the two differ only in the lane polarity, not in these registers). The board's port
+ * the orientation bit of the connected pin: what the reference build writes when the source
+ * configures DP Alt Mode, pin assignment C (emu2 run of the reference build with a DP Alt
+ * partner; the boot default is). The mode byte is changed bit by bit, as the
+ * factory firmware does: its receive sample setting, bits 3:0, keeps the chip's reset
+ * value 0F. Pin assignment E takes the same bytes
+ * (the two differ in lane map and polarity only). The board's port
  * description offers C and E only (spec/dp/pd_cfg.tsv): pin assignment D, two DP lanes beside
  * USB3, would need other bytes and is never configured. Whether the lanes
  * lock with them is open fact OF-M4-09 (a DP Alt source in both orientations).
  *
- * At the same moment the two pins of the AUX pair on the SBU contacts get their pulls, swapped
- * with the orientation, as the reference build sets them at DP Configure (
- * OF-DP-14: CC1 02 / 40, CC2 01 / 80; belief: the DP sink bias of AUX+ up and AUX- down,
- *). The pins' function stays the chip's reset value, the AUX pair
- *. The detach table and every attach turn the pulls off again. Whether
- * a real source needs them is the bench half of OF-DP-14. Context: main.
+ * At the same moment the AUX pair on the SBU contacts follows the plug: AUX+ and AUX- change
+ * contacts when it is turned over, and pin assignment E has them the other way round than C. The
+ * factory firmware then swaps P and N in the AUX receiver and the pulls of the two pins with them
+ * (C on CC1 and E on CC2 straight with pulls 02 / 40, C on CC2 and E on CC1
+ * swapped with pulls 01 / 80; the pulls' meaning is OF-DP-14, belief: the DP sink bias of AUX+ up
+ * and AUX- down). With the swap off no request of a laptop on CC2 was decoded, while
+ * the same laptop trains on CC1; belief until a try with it on: the swap is the
+ * cause (OF-M4-19). The pins' function stays the chip's reset value, the AUX pair
+ *. The detach table and every attach turn the swap and the pulls off
+ * again. Context: main.
  */
-void chip_dp_lanes(uint8_t cc1) BANKED
+void chip_dp_lanes(uint8_t cc1, uint8_t pin_e) BANKED
 {
+	uint8_t map;
+
+	(void)seq_play(seq_dp_lane_init, &typec_seq);
+	if (pin_e != 0u) {
+		map = (cc1 != 0u) ? MAP_E_CC1 : MAP_E_CC2;
+		reg_fwr(DPRX_LANE_POL_PN_SWAP, SWAP_E);
+	} else {
+		map = (cc1 != 0u) ? MAP_C_CC1 : MAP_C_CC2;
+		reg_fwr(DPRX_LANE_POL_PN_SWAP, SWAP_C);
+	}
+	reg_wr(DPRX_LANE_MUX_REG, map);
+	/* the link clock comes from the physical lane of logical lane 0 */
+	reg_fwr_rt(DPRX_LINK_CLK_SEL_LANE, map);
 	reg_wr_byte(DPRX_COMBO_LANES,
 		    DPRX_COMBO_LANES_LANE3_DP_SEL_DP | DPRX_COMBO_LANES_LANE2_DP_SEL_DP |
 			    DPRX_COMBO_LANES_LANE1_DP_SEL_DP | DPRX_COMBO_LANES_LANE0_DP_SEL_DP);
+	reg_fwr_name(DPRX_COMBO_MODE_USB3_SEL, DPRX_COMBO_MODE_USB3_SEL_FOUR_LANE_DP);
+	if (cc1 != 0u)
+		reg_fwr_name(DPRX_COMBO_MODE_USB3_LANE_SEL, DPRX_COMBO_MODE_USB3_LANE_SEL_NORMAL);
+	else
+		reg_fwr_name(DPRX_COMBO_MODE_USB3_LANE_SEL, DPRX_COMBO_MODE_USB3_LANE_SEL_FLIPPED);
+	/*
+	 * AUX+ and AUX- on their own contacts: C on CC1, E on CC2. The argument is turned over for
+	 * E in place: a variable of its own takes the DP image's last byte of XDATA.
+	 */
+	if (pin_e != 0u)
+		cc1 = (cc1 != 0u) ? 0u : 1u;
 	if (cc1 != 0u) {
-		reg_wr_byte(DPRX_COMBO_MODE, DPRX_COMBO_MODE_USB3_LANE_SEL_NORMAL |
-						     DPRX_COMBO_MODE_USB3_SEL_FOUR_LANE_DP);
 		reg_wr_byte(SYS_PINPULL_1, SYS_PINPULL_1_AUX_A_PULL2);
 		reg_wr_byte(SYS_PINPULL_2, SYS_PINPULL_2_AUX_B_PULL1);
+		reg_fwr_name(DPRX_AUX_ANA_6_PN_SWAP, DPRX_AUX_ANA_6_PN_SWAP_NORMAL);
 	} else {
-		reg_wr_byte(DPRX_COMBO_MODE, DPRX_COMBO_MODE_USB3_LANE_SEL_FLIPPED |
-						     DPRX_COMBO_MODE_USB3_SEL_FOUR_LANE_DP);
 		reg_wr_byte(SYS_PINPULL_1, SYS_PINPULL_1_AUX_A_PULL1);
 		reg_wr_byte(SYS_PINPULL_2, SYS_PINPULL_2_AUX_B_PULL2);
+		reg_fwr_name(DPRX_AUX_ANA_6_PN_SWAP, DPRX_AUX_ANA_6_PN_SWAP_SWAPPED);
 	}
 }
 
@@ -186,8 +235,8 @@ void chip_dp_lanes(uint8_t cc1) BANKED
  * chip_typec_detach() - the detach writes, its step table (DP build)
  *
  * spec/seq/typec_detach.tsv: the BMC line and the PD block off, both CC pins detected again, the
- * AUX pair's pin pulls of DP Alt Mode off (the reference build's value before DP Alt Mode,
- *). Context: main.
+ * AUX pair's pin pulls and P / N swap of DP Alt Mode off (the factory's values before DP Alt
+ * Mode). Context: main.
  */
 void chip_typec_detach(void) BANKED
 {

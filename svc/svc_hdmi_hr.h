@@ -29,6 +29,7 @@
 #define RXS_OOR      9u  /* input outside what M1b takes (rate, format) */
 #define RXS_LOST     10u /* passing: video out off, detector restarted */
 #define RXS_GLITCH   11u /* short source glitch, clock stable: picture parked, N_ok good pops */
+#define RXS_SLEEP    12u /* power saving: receiver power groups off, a look every RX_NOSIGNAL_MS */
 
 /* HR byte 07 flags (bit layout of the HR table of design:hr-block) */
 #define HRF_INIT     0x01u
@@ -56,6 +57,7 @@
 #define HR_PHY_FAILS    0x0Cu
 #define HR_MEAS_FAILS   0x0Eu
 #define HR_IRQS         0x10u /* EV_IRQ events taken by the service */
+#define HR_MEAS_IRQS    0x12u /* 8-bit: EV_MEAS events (INT0 on-line timing watch) */
 #define HR_STORM        0x14u /* 8-bit: storm guard trips */
 #define HR_REARMS       0x15u /* 16-bit: INT0 re-arms */
 #define HR_COUNT        0x18u /* detector count */
@@ -110,6 +112,7 @@
 #define HR_TIME_BYTES   4u /* each time: the 32-bit ms tick */
 
 #if SILMA_DEBUG
+#define HR_ON 1 /* the HR block is there: a register read made only for it is worth it */
 /**
  * hr_init() - clear the HR block, write its header ('H' 'R' version)
  *
@@ -273,6 +276,7 @@ void hr2_learn(void);
  */
 void hr2_black(bool start);
 #else
+#define HR_ON              0
 #define hr_init()          ((void)0)
 #define hr_state(s, e)     ((void)(s), (void)(e))
 #define hr_flags(s, c)     ((void)(s), (void)(c))

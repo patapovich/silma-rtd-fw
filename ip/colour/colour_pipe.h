@@ -100,15 +100,20 @@
  */
 #define COLOUR_IG_SCALE_MID 4u
 /*
- * fraction bits below the 12-bit code in the input gamma output (spec/colour/pipe.tsv
- * ig_out_frac_bits)
+ * fraction bits below the 12-bit code in the D CRC view of the input gamma output
+ * (spec/colour/pipe.tsv ig_out_frac_bits)
  */
 #define COLOUR_IG_OUT_FRAC_BITS 2u
 /*
- * low bits of a fine node the input gamma stage ignores (spec/colour/pipe.tsv
- * ig_fine_unused_bits)
+ * 1: the input gamma output is rounded half up in the unit of the left node of its interval
+ * (spec/colour/pipe.tsv ig_unit_left)
  */
-#define COLOUR_IG_FINE_UNUSED_BITS 2u
+#define COLOUR_IG_UNIT_LEFT 1u
+/*
+ * bits of the count of units of the input gamma output (ig_unit_left gives the unit where it
+ * is coarser) (spec/colour/pipe.tsv ig_count_bits)
+ */
+#define COLOUR_IG_COUNT_BITS 12u
 /* low threshold (node index) of the identity proof table (spec/colour/pipe.tsv ig_bypass_lo) */
 #define COLOUR_IG_BYPASS_LO 7u
 /*
@@ -234,42 +239,49 @@
  * fraction bits below the 12-bit output gamma input code of the latch positions
  * (pcm_latch_seg*) (spec/colour/pipe.tsv pcm_latch_pos_frac_bits)
  */
-#define COLOUR_PCM_LATCH_POS_FRAC_BITS 6u
+#define COLOUR_PCM_LATCH_POS_FRAC_BITS 8u
 /*
- * position step of latch words 0 .. 7 from input 0 (spec/colour/pipe.tsv
+ * position step of latch words 0 .. 3 (1/256 code) (spec/colour/pipe.tsv
  * pcm_latch_seg0_step)
  */
 #define COLOUR_PCM_LATCH_SEG0_STEP 1u
 /*
- * position of latch word 8, where the step pcm_latch_seg1_step starts (spec/colour/pipe.tsv
+ * position of latch word 4, where the step pcm_latch_seg1_step starts (spec/colour/pipe.tsv
  * pcm_latch_seg1_start)
  */
-#define COLOUR_PCM_LATCH_SEG1_START 8u
-/*
- * position step of latch words 8 .. 21 (1/16 code) (spec/colour/pipe.tsv
- * pcm_latch_seg1_step)
- */
+#define COLOUR_PCM_LATCH_SEG1_START 4u
+/* position step of latch words 4 .. 6 (1/64 code) (spec/colour/pipe.tsv pcm_latch_seg1_step) */
 #define COLOUR_PCM_LATCH_SEG1_STEP 4u
 /*
- * position of latch word 22, where the step pcm_latch_seg2_step starts (spec/colour/pipe.tsv
+ * position of latch word 7, where the step pcm_latch_seg2_step starts (spec/colour/pipe.tsv
  * pcm_latch_seg2_start)
  */
-#define COLOUR_PCM_LATCH_SEG2_START 64u
+#define COLOUR_PCM_LATCH_SEG2_START 16u
 /*
- * position step of latch words 22 .. 49 (1/4 code) (spec/colour/pipe.tsv
+ * position step of latch words 7 .. 21 (1/16 code) (spec/colour/pipe.tsv
  * pcm_latch_seg2_step)
  */
 #define COLOUR_PCM_LATCH_SEG2_STEP 16u
 /*
- * position of latch word 50, where the step pcm_latch_seg3_step starts (spec/colour/pipe.tsv
+ * position of latch word 22, where the step pcm_latch_seg3_step starts (spec/colour/pipe.tsv
  * pcm_latch_seg3_start)
  */
-#define COLOUR_PCM_LATCH_SEG3_START 512u
+#define COLOUR_PCM_LATCH_SEG3_START 256u
 /*
- * position step of latch words 50 .. 73 (1 code); the words are interpolated linearly
- * (spec/colour/pipe.tsv pcm_latch_seg3_step)
+ * position step of latch words 22 .. 49 (1/4 code) (spec/colour/pipe.tsv
+ * pcm_latch_seg3_step)
  */
 #define COLOUR_PCM_LATCH_SEG3_STEP 64u
+/*
+ * position of latch word 50, where the step pcm_latch_seg4_step starts (spec/colour/pipe.tsv
+ * pcm_latch_seg4_start)
+ */
+#define COLOUR_PCM_LATCH_SEG4_START 2048u
+/*
+ * position step of latch words 50 .. 73 (1 code); the words are interpolated linearly
+ * (spec/colour/pipe.tsv pcm_latch_seg4_step)
+ */
+#define COLOUR_PCM_LATCH_SEG4_STEP 256u
 /* coefficients of one matrix load (spec/colour/pipe.tsv matrix_coefs) */
 #define COLOUR_MATRIX_COEFS 9u
 /* offsets of one matrix load (spec/colour/pipe.tsv matrix_offsets) */
@@ -294,10 +306,30 @@
  */
 #define COLOUR_MATRIX_ROUND_HALF_UP 1u
 /*
- * fraction bits below the 12-bit code in the matrix stage result (spec/colour/pipe.tsv
- * matrix_frac_bits)
+ * fraction bits below the 12-bit code in the matrix stage result with the input gamma off
+ * (spec/colour/pipe.tsv matrix_frac_bits)
  */
 #define COLOUR_MATRIX_FRAC_BITS 0u
+/*
+ * bits of the count of steps of the matrix result with the input gamma in the path (the step
+ * a power of four) (spec/colour/pipe.tsv matrix_ig_count_bits)
+ */
+#define COLOUR_MATRIX_IG_COUNT_BITS 12u
+/*
+ * finest step of the matrix result with the input gamma in the path, as a fraction of a
+ * 12-bit code (1 / this) (spec/colour/pipe.tsv matrix_ig_min_step)
+ */
+#define COLOUR_MATRIX_IG_MIN_STEP 256u
+/*
+ * step each matrix product is cut to with the input gamma in the path, as a fraction of a
+ * 12-bit code (1 / this) (spec/colour/pipe.tsv matrix_ig_prod_step)
+ */
+#define COLOUR_MATRIX_IG_PROD_STEP 512u
+/*
+ * finest step of the output gamma input taken from the matrix with the input gamma on, as a
+ * fraction of a 12-bit code (1 / this) (spec/colour/pipe.tsv matrix_og_in_step)
+ */
+#define COLOUR_MATRIX_OG_IN_STEP 256u
 /* largest matrix stage result (12-bit code) (spec/colour/pipe.tsv matrix_out_max) */
 #define COLOUR_MATRIX_OUT_MAX 0xFFFu
 /* bits of an offset word that hold the offset (spec/colour/pipe.tsv matrix_ofs_mask) */
@@ -332,5 +364,59 @@
  * matrix_proof_ofs_neg)
  */
 #define COLOUR_MATRIX_PROOF_OFS_NEG 3840u
+/*
+ * start value bit that lands in bit 0 of the channel's start register (spec/colour/pipe.tsv
+ * pg_init_hi_pos)
+ */
+#define COLOUR_PG_INIT_HI_POS 4u
+/*
+ * start value bit that lands in bit 0 of the channel's COLOR_DPG_INIT_MID field
+ * (spec/colour/pipe.tsv pg_init_mid_pos)
+ */
+#define COLOUR_PG_INIT_MID_POS 2u
+/*
+ * delta bit that lands in bit 0 of the delta register (spec/colour/pipe.tsv
+ * pg_delta_mid_pos)
+ */
+#define COLOUR_PG_DELTA_MID_POS 2u
+/*
+ * delta bit that lands in bit 0 of the delta's COLOR_DPG_HI_BITS field (spec/colour/pipe.tsv
+ * pg_delta_hi_pos)
+ */
+#define COLOUR_PG_DELTA_HI_POS 10u
+/* fraction bits of a pixel or line step (spec/colour/pipe.tsv pg_step_frac_bits) */
+#define COLOUR_PG_STEP_FRAC_BITS 3u
+/*
+ * step bit that lands in the step's COLOR_DPG_INIT_MID bit (spec/colour/pipe.tsv
+ * pg_step_hi_pos)
+ */
+#define COLOUR_PG_STEP_HI_POS 11u
+/*
+ * shift of an 8-bit patch level to the 12-bit start value (spec/colour/pipe.tsv
+ * pg_level_shift)
+ */
+#define COLOUR_PG_LEVEL_SHIFT 4u
+/* start value of a full channel (spec/colour/pipe.tsv pg_code_white) */
+#define COLOUR_PG_CODE_WHITE 0xFF0u
+/* start value of a mid grey channel (spec/colour/pipe.tsv pg_code_grey) */
+#define COLOUR_PG_CODE_GREY 0x800u
+/* delta of a ramp pattern, 12-bit codes (spec/colour/pipe.tsv pg_ramp_delta) */
+#define COLOUR_PG_RAMP_DELTA 16u
+/*
+ * pixel step of the horizontal ramp pattern, whole pixels (spec/colour/pipe.tsv
+ * pg_hramp_step)
+ */
+#define COLOUR_PG_HRAMP_STEP 8u
+/* line step of the vertical ramp pattern, whole lines (spec/colour/pipe.tsv pg_vramp_step) */
+#define COLOUR_PG_VRAMP_STEP 6u
+/* delta of the fine ramp pattern, 12-bit codes (spec/colour/pipe.tsv pg_fine_delta) */
+#define COLOUR_PG_FINE_DELTA 1u
+/* pixel step of the fine ramp pattern, whole pixels (spec/colour/pipe.tsv pg_fine_step) */
+#define COLOUR_PG_FINE_STEP 1u
+/*
+ * multiplier that copies a 2-bit pair into the red, green and blue places
+ * (spec/colour/pipe.tsv pg_pair_spread)
+ */
+#define COLOUR_PG_PAIR_SPREAD 0x15u
 
 #endif

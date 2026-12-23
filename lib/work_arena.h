@@ -4,16 +4,26 @@
  * One XDATA arena for the per-call working values of main-context verbs that never run nested
  * (docs/banking.md "Work arena"). The large model keeps every file-scope work struct in XDATA
  * for the whole run; work structs whose values live only inside one call of their module's public
- * verbs can share one place instead. Users: lib/mode_policy.c (its policy and arithmetic scratch,
- * one public verb) and lib/disp_plan.c (its working values, the display plan verbs); svc/svc_disp.c
- * calls mode_policy_decide() and the disp_plan verbs one after the other, svc/svc_dp.c calls
- * mode_policy_decide() alone, all in main context.
+ * verbs can share one place instead. Users: lib/mode_policy.c (its policy and arithmetic scratch:
+ * one decision, in one call or in steps), lib/disp_plan.c (its working values, the display plan
+ * verbs), lib/dp_clk.c (DP images: the numbers of one stream, one call) and in layout L1b images
+ * the updater (lib/upd_int.h struct upd_work, the entries svc/svc_upd.c calls); svc/svc_disp.c runs
+ * the policy decision in steps (mode_policy_start() / mode_policy_step()) and then the disp_plan
+ * verbs, svc/svc_dp.c calls mode_policy_decide() alone, all in main context. The first bytes are
+ * the operands of the long division (lib/long_div.h): the users that divide put them first in their
+ * work struct, and callers outside the arena (the fine tune lib/disp_tune.c, the DPLL fit, the
+ * receiver's frame wait, sync width and clock rates) write only them, within one call; nothing is
+ * kept in them from one division to the next.
  *
- * Rule for a user: write every value before reading it within one call of a public verb; keep
- * nothing there from one call to the next (another user may have written the arena in between); no
- * interrupt handler and no other user's verb runs while a verb of a user works on it (interrupt
+ * Rule for a user: write every value before reading it within one call of a public verb (the
+ * policy: within one decision, from mode_policy_start() to the step that ends it); keep nothing
+ * there from one call (decision) to the next (another user may have written the arena in between;
+ * between two steps of a decision mode_policy_step() finds that by a sum of its values, and its
+ * caller starts again);
+ * no interrupt handler and no other user's verb runs while a verb of a user works on it (interrupt
  * handlers make no calls, kernel/isr_*.c). The host proof make host-test-arena poisons the arena
- * before every call from outside a user's file and checks the results stay the same.
+ * before every call from outside a user's file that begins its work and checks the results stay
+ * the same.
  */
 #ifndef SILMA_LIB_WORK_ARENA_H
 #define SILMA_LIB_WORK_ARENA_H
@@ -22,8 +32,8 @@
 
 /*
  * Bytes of the arena: the largest user's work struct in the SDCC build (lib/mode_policy.c 448 B,
- * lib/disp_plan.c 258 B). Host builds have wider pointers and padding, hence their own size.
- * Each user checks its struct with WORK_ARENA_FITS().
+ * lib/disp_plan.c 258 B, the updater 246 B). Host builds have wider pointers and padding, hence
+ * their own size. Each user checks its struct with WORK_ARENA_FITS().
  */
 #ifdef __SDCC
 #define WORK_ARENA_BYTES 448u

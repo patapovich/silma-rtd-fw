@@ -221,7 +221,7 @@ static void upd_session_look(void)
 		svc_bl_brightness(svc_set_get(SV_BRIGHTNESS));
 }
 
-void svc_upd_start(void)
+void svc_upd_start(void) BANKED
 {
 	/* no flash access at boot: the first tick of the share reads (DEBUG: after the read arm) */
 	su.started = 0u;
@@ -242,7 +242,7 @@ static void upd_first_tick(void)
 		su.done = 1u;
 }
 
-bool svc_upd_serve(uint8_t n)
+bool svc_upd_serve(uint8_t n) BANKED
 {
 	if (su.started == 0u || n > DBGSLAVE_CI_DEPTH ||
 	    mccs_parse(dbgslave_ci_sub, dbgslave_ci_buf, n, &su.req) != E_OPCODE)
@@ -267,14 +267,14 @@ bool svc_upd_serve(uint8_t n)
 	return true;
 }
 
-bool svc_upd_hold(void)
+bool svc_upd_hold(void) BANKED
 {
 	if (upd_ci_open())
 		return true;
 	return false;
 }
 
-void svc_upd_tick(void)
+void svc_upd_tick(void) BANKED
 {
 	if (su.started == 0u) {
 		upd_first_tick();

@@ -127,13 +127,17 @@ static struct {
 	uint8_t tile[OSD_TILE_BYTES]; /* one tile to turn by 180 degrees before it is written */
 	uint8_t vcur[OSD_PG_VALUE_ROWS]; /* value index shown per range item, OSD_PG_VAL_MENU */
 	uint8_t edit;                    /* menu row in value-edit state, EDIT_NONE, EDIT_BROKEN */
-	uint8_t walk; /* map rows the 90 / 270 remap walks in that state, 0 = every row */
-	uint8_t swap; /* row whose edit cells go in once the `on` list played, EDIT_NONE */
-	uint8_t back; /* next value row of values_back() */
-	uint8_t bars; /* 1 = the bars are drawn in the next step, the last one of a list */
-	uint8_t err;  /* E_OK, E_ARG: the program played had a section the player refused */
-	uint8_t place[OSD_PG_PLACE_REC]; /* place record of the opened program (osd_page_move) */
-	uint8_t pick;                    /* map byte of one preset: h index << 4 | v index */
+	uint8_t walk;  /* map rows the 90 / 270 remap walks in that state, 0 = every row */
+	uint8_t swap;  /* row whose edit cells go in once the `on` list played, EDIT_NONE */
+	uint8_t back;  /* next value row of values_back() */
+	uint8_t bars;  /* 1 = the bars are drawn in the next step, the last one of a list */
+	uint8_t err;   /* E_OK, E_ARG: the program played had a section the player refused */
+	uint8_t pick;  /* map byte of one preset: h index << 4 | v index */
+	uint8_t want;  /* choice of the loaded row (OSD_PG_LOAD_ROW) the menu shows, kept over pages
+			*/
+	uint8_t have;  /* choice in the list page's glyph slots, LOAD_NONE = a page without the row
+			*/
+	uint8_t due;   /* 1 = a list state's first end is not reached yet (load_start) */
 	uint8_t built; /* menu row the program builds selected, OSD_PG_SELECT_NONE */
 	uint8_t sel;   /* menu row the page shows selected (osd_page_select), OSD_PG_SELECT_NONE */
 	uint8_t whole; /* what the last osd_blend() mixed, OSD_BLEND_* */
@@ -143,6 +147,17 @@ static struct {
 	uint16_t mon;  /* stream offset of the new row's `on` list */
 	uint16_t moff; /* stream offset of the old row's `off` list */
 } XDATA osd_st;
+
+#define LOAD_NONE 0xFFu /* above every choice of the loaded row (OSD_PG_LOAD_COUNT) */
+
+/*
+ * the place record of osd_page_move(), in the section entries behind the first: free once the
+ * program has played, a section list uses the first entry only (sec_begin) and a move never comes
+ * while the program plays [XDATA of the DEBUG DP image]
+ */
+#define PLACE (&osd_st.dir[OSD_PG_DIR_HEAD + OSD_PG_SEC_BYTES])
+STATIC_ASSERT(OSD_PG_PLACE_REC <= (OSD_PG_SEC_MAX - 1u) * OSD_PG_SEC_BYTES,
+	      "a place record fits the section entries behind the first");
 
 /* the value record in use (value_rec), in the tile buffer (VAL_REC_AT) */
 #define VREC (&osd_st.tile[VAL_REC_AT])
@@ -331,16 +346,15 @@ void osd_visible(bool on)
 /*
  * Bytes of the section being played from the code bank its entry names: the bank 2 part of the
  * page stream (osd_tile_read), the tile pool part of bank 3 (osd_pool_read) or of bank 4
- * (osd_pool4_read) or, in the DP input variant only, of bank 5 (osd_pool5_read); off counts inside
+ * (osd_pool4_read) or of bank 7 (osd_pool7_read, the large map images too); off counts inside
  * that bank's part, so the pool may grow past the 16-bit offsets [docs/banking.md "Bank 4"].
- * A stream without a bank 5 part has OSD_TILE_POOL5_BANK 0: that test is constant false and its
- * reader is not linked. A bank the stream does not use reads nothing (the section ends). Every
+ * A bank the stream does not use reads nothing (the section ends). Every
  * other read of the player is a bank 2 read (osd_tile_read).
  */
 static uint8_t sec_read(uint16_t off, uint8_t XDATA *dst, uint8_t n)
 {
-	if (OSD_TILE_POOL5_BANK && osd_st.bank == OSD_TILE_POOL5_BANK)
-		return osd_pool5_read(off, dst, n);
+	if (osd_st.bank == OSD_TILE_POOL7_BANK)
+		return osd_pool7_read(off, dst, n);
 	if (osd_st.bank == OSD_TILE_POOL4_BANK)
 		return osd_pool4_read(off, dst, n);
 	if (osd_st.bank == OSD_TILE_POOL_BANK)
@@ -536,6 +550,8 @@ uint8_t osd_page_open(uint8_t page, uint8_t orient)
 	osd_st.bars = 0u;
 	osd_st.err = E_OK;
 	osd_st.mv = MV_NONE;
+	osd_st.have = OSD_PG_LOAD_BUILT;
+	osd_st.due = 1u;
 	for (i = 0u; i < OSD_PG_VALUE_ROWS; i++)
 		osd_st.vcur[i] = OSD_PG_VAL_MENU;
 	/* the row the program builds selected: the select table head (none: no table) */
@@ -553,6 +569,7 @@ uint8_t osd_page_open(uint8_t page, uint8_t orient)
 static void value_swap(uint8_t row);
 static bool values_back(void);
 static void bars_draw(void);
+static uint8_t load_start(void);
 
 /*
  * The section list at stream offset @list (a count byte, at most OSD_PG_LIST_MAX, then the section
@@ -655,8 +672,12 @@ bool osd_page_step(void)
 	if (osd_st.bars != 0u) {
 		osd_st.bars = 0u;
 		bars_draw();
+		out = 1u;
 	}
-	return true;
+	/* the list state is whole but for the name of the loaded row: in steps of their own */
+	if (osd_st.due != 0u && out != 0u)
+		return false;
+	return load_start() == 0u;
 }
 
 void osd_page_place(void)
@@ -684,11 +705,8 @@ uint8_t osd_page_move(uint8_t preset)
 	 * open (spec/osd/README.md "Position").
 	 */
 	if (preset >= OSD_PG_PLACES || osd_st.dir[OSD_PG_AT_NSEC] == 0u ||
-	    osd_tile_read(dir16(OSD_PG_AT_PLACES), osd_st.place, OSD_PG_PLACE_REC) !=
-		    OSD_PG_PLACE_REC ||
-	    osd_tile_read((uint16_t)(U16(osd_st.place[OSD_PG_PLACE_AT_MAP],
-					 osd_st.place[OSD_PG_PLACE_AT_MAP + 1u]) +
-				     preset),
+	    osd_tile_read(dir16(OSD_PG_AT_PLACES), PLACE, OSD_PG_PLACE_REC) != OSD_PG_PLACE_REC ||
+	    osd_tile_read(U16(PLACE[OSD_PG_PLACE_AT_MAP], PLACE[OSD_PG_PLACE_AT_MAP + 1u]) + preset,
 			  &osd_st.pick, 1u) != 1u)
 		return E_ARG;
 	hi = (uint8_t)(osd_st.pick >> OSD_PG_PLACE_H_SHIFT);
@@ -697,8 +715,7 @@ uint8_t osd_page_move(uint8_t preset)
 		return E_ARG;
 	hi = (uint8_t)(OSD_PG_PLACE_AT_H + hi * OSD_PG_PLACE_VAL_BYTES);
 	vi = (uint8_t)(OSD_PG_PLACE_AT_V + vi * OSD_PG_PLACE_VAL_BYTES);
-	osd_origin(U16(osd_st.place[hi], osd_st.place[hi + 1u]),
-		   U16(osd_st.place[vi], osd_st.place[vi + 1u]));
+	osd_origin(U16(PLACE[hi], PLACE[hi + 1u]), U16(PLACE[vi], PLACE[vi + 1u]));
 	return E_OK;
 }
 
@@ -989,6 +1006,58 @@ static bool vrec_ok(void)
 	return true;
 }
 
+/* 1 when the value record in VREC is the loaded row's: an index record with a load table */
+static uint8_t vrec_loads(void)
+{
+	if (VREC[OSD_PG_VAL_AT_TRACK] != 0u)
+		return 0u;
+	return (VREC[OSD_PG_VAL_AT_BAR] | VREC[OSD_PG_VAL_AT_BAR + 1u]) != 0u ? 1u : 0u;
+}
+
+/*
+ * The end of a page program or of a list that brings the list state back, once: when the glyph
+ * slots of the loaded row hold another name than the menu shows, the section list of that name
+ * starts (spec/osd/README.md "Loaded names"). At 90 / 270 it plays while the library is upright,
+ * before the turn. Returns 1 when more steps follow. A list that does not read: the page keeps
+ * the old name and refuses state changes, as after every broken list (list_load).
+ */
+static uint8_t load_start(void)
+{
+	uint16_t at;
+
+	if (osd_st.due == 0u || osd_st.edit != EDIT_NONE)
+		return 0u;
+	osd_st.due = 0u;
+	if (value_rec(OSD_PG_LOAD_ROW) >= OSD_PG_VALUE_ROWS || vrec_loads() == 0u) {
+		osd_st.have = LOAD_NONE;
+		return 0u;
+	}
+	if (osd_st.want == osd_st.have)
+		return 0u;
+	at = U16(VREC[OSD_PG_VAL_AT_BAR], VREC[OSD_PG_VAL_AT_BAR + 1u]);
+	if (osd_tile_read(at + (uint8_t)(osd_st.want * OSD_PG_LOAD_AT_BYTES), osd_st.buf,
+			  OSD_PG_LOAD_AT_BYTES) != OSD_PG_LOAD_AT_BYTES ||
+	    !list_load(U16(osd_st.buf[0], osd_st.buf[1])))
+		return 0u;
+	osd_st.have = osd_st.want;
+	osd_st.sec = 0u;
+	sec_begin();
+	return 1u;
+}
+
+uint8_t osd_page_choice(uint8_t choice)
+{
+	if (choice < OSD_PG_LOAD_COUNT)
+		osd_st.want = choice;
+	/*
+	 * due: the end of what plays now loads the name; a state of its own (value-edit, a compact
+	 * card): the end of its `off` list does
+	 */
+	if (osd_st.due != 0u || osd_st.edit != EDIT_NONE || osd_st.have == LOAD_NONE)
+		return 0u;
+	return osd_st.want != osd_st.have ? 1u : 0u;
+}
+
 uint8_t osd_page_value(uint8_t row, uint8_t value)
 {
 	uint8_t i;
@@ -1010,6 +1079,15 @@ uint8_t osd_page_value(uint8_t row, uint8_t value)
 	idx = (uint8_t)(k / VREC[OSD_PG_VAL_AT_STEP]);
 	if (k % VREC[OSD_PG_VAL_AT_STEP] != 0u || idx >= VREC[OSD_PG_VAL_AT_COUNT])
 		return E_ARG;
+	if (vrec_loads() != 0u) {
+		/*
+		 * the loaded row: on the list page its cells stay (their tiles are the name), on
+		 * its card the cells of the wanted name (osd_page_choice), all of them
+		 */
+		if (osd_st.edit == (uint8_t)(row | OSD_PG_ROW_COMPACT))
+			cells_put(OSD_PG_VAL_MENU, osd_st.want);
+		return E_OK;
+	}
 	cur = osd_st.vcur[i] == OSD_PG_VAL_MENU ? VREC[OSD_PG_VAL_AT_MENU] : osd_st.vcur[i];
 	osd_st.vcur[i] = idx;
 	if (cur == idx)
@@ -1145,8 +1223,13 @@ static void value_swap(uint8_t row)
 	if (i >= OSD_PG_VALUE_ROWS || !vrec_ok() ||
 	    (VREC[OSD_PG_VAL_AT_ALT] | VREC[OSD_PG_VAL_AT_ALT + 1u]) == 0u)
 		return;
-	cells_put(OSD_PG_VAL_MENU,
-		  osd_st.vcur[i] == OSD_PG_VAL_MENU ? VREC[OSD_PG_VAL_AT_MENU] : osd_st.vcur[i]);
+	if (osd_st.vcur[i] != OSD_PG_VAL_MENU)
+		i = osd_st.vcur[i];
+	else if (vrec_loads() != 0u && osd_st.edit == row && (row & OSD_PG_ROW_COMPACT) != 0u)
+		i = osd_st.want; /* the loaded row's card: every name is there */
+	else
+		i = VREC[OSD_PG_VAL_AT_MENU];
+	cells_put(OSD_PG_VAL_MENU, i);
 }
 
 /*
@@ -1243,6 +1326,7 @@ uint8_t osd_page_edit(uint8_t row, bool on)
 	/* the lists draw the selection as built (a compact `off` list: the whole list image) */
 	osd_st.sel = osd_st.built;
 	osd_st.edit = on ? row : EDIT_NONE;
+	osd_st.due = on ? 0u : 1u; /* the list state comes back: its name again (load_start) */
 	osd_st.swap = (on || (row & OSD_PG_ROW_COMPACT) != 0u) ? row : EDIT_NONE;
 	list_start();
 	return E_OK;

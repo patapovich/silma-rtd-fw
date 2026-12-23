@@ -65,11 +65,18 @@ bank5_limit_bytes = 28672
 # the settings store and log, DDC/CI, the backlight service and the flash engine, area BANK6 0x68000-0x6FDFF
 # (0x60000-0x66FFF holds the common-area copy)
 bank6_limit_bytes = 32768
+# Code bank 7 (the growth bank, docs/banking.md "Bank 7"): the audio code and, in layout L1b, the image's updater, area
+# BANK7 0x78000-0x7FDFF (0x70000-0x76FFF holds the common-area copy; layout L1b one bank up, flash bank 8)
+bank7_limit_bytes = 32768
+bank7_source = "2026-12-20 (layout L1b growth bank, UP.L1B.MAP); layout L0 2026-12-22 (BL-277, audio)"
 
-# bank 5 is the third pool bank of the DP build's page stream only (tools/osd_design.py INPUTS 'dp', spec/osd/README.md
-# "Input rows in DP builds"): the pool generator keeps these bytes of bank 5 for code [m4-22: the DEBUG DP image's
-# bank 5 code is 21396 B (m4-21), 3180 B of growth room; the pool part then holds up to 3840 B, the DP rows need ~2.3 KB]
-bank5_code_reserve_bytes = 24576
+# bank 7 is the last pool bank of both page streams (tools/osd_design.py INPUTS): tiles past banks 3 / 4 and the large
+# map images; the pool generator keeps these bytes of bank 7 for code [a DEBUG image's audio code is 6.4 KB
+# (2026-12-23), a DEBUG image of layout L1b has the updater there too]
+bank7_code_reserve_bytes = 14336
+# the images with the audio output (tools/osd_design.py INPUTS 'audio', docs/banking.md "Bank 7") hold the audio code
+# there too: 18.8 KB in the DEBUG image of layout L1b with the updater and the pool's reader
+bank7_code_reserve_audio_bytes = 18880
 
 [areas]
 # Bank 0 code areas (spec/image.md BM1; decision 2026-12-08). The main area (HOME, CSEG, CONST, ... from 0x0080)
@@ -101,6 +108,10 @@ bank5_end = 0x5EFFF
 # code bank 6 area (the M3 bank, docs/banking.md "Bank 6"): BANK6_SRCS, linked at 0x68000 (bank 6, 0x8000)
 bank6_start = 0x68000
 bank6_end = 0x6FDFF
+# code bank 7 area (the growth bank, docs/banking.md "Bank 7"): BANK7_SRCS, linked at 0x78000 (bank 7, 0x8000); layout
+# L1b at 0x88000 (flash bank 8, UP.L1B.MAP), measured on this address like every l1b area
+bank7_start = 0x78000
+bank7_end = 0x7FDFF
 
 [xram]
 # SDCC linker XRAM E800-FCFF

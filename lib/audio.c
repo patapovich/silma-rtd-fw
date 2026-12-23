@@ -47,10 +47,11 @@ uint32_t audio_fs_from_count(uint16_t count)
  * @code: rate code (A4)
  * @count: samples in the 2 ms window (A5)
  *
- * The count of a window holds a whole or a cut sample at each end: it may be one below or one above
- * fs x window.
+ * Samples come in packets of up to four, so a window can miss or gain a part of a packet at its
+ * ends: single windows of a steady 48 kHz stream count 95-98. The bound stays
+ * below half the distance of the nearest two rates (44.1 and 48 kHz: 88 and 96).
  *
- * Return: true when the code names a rate and the count is within one of fs x window
+ * Return: true when the code names a rate and the count is within AUDIO_COUNT_TOL of fs x window
  */
 bool audio_fs_count_ok(uint8_t code, uint16_t count)
 {
@@ -60,8 +61,8 @@ bool audio_fs_count_ok(uint8_t code, uint16_t count)
 	if (fs == 0ul)
 		return false;
 	if (got > fs)
-		return got - fs <= AUDIO_HZ_PER_COUNT;
-	return fs - got <= AUDIO_HZ_PER_COUNT;
+		return got - fs <= AUDIO_COUNT_TOL * AUDIO_HZ_PER_COUNT;
+	return fs - got <= AUDIO_COUNT_TOL * AUDIO_HZ_PER_COUNT;
 }
 
 /**
@@ -162,17 +163,4 @@ uint8_t audio_dac_clk_range(uint32_t fs_hz)
 	if (fs_hz <= AUDIO_DAC_CLK_MID_MAX)
 		return AUDIO_DAC_CLK_MID;
 	return AUDIO_DAC_CLK_HIGH;
-}
-
-/**
- * audio_vol_target() - DVC target of a volume (C1, linear)
- * @vol: 0-100; above 100 counts as 100
- *
- * Return: 0 .. AUDIO_DVC_TARGET
- */
-uint16_t audio_vol_target(uint8_t vol)
-{
-	if (vol > AUDIO_VOL_MAX)
-		vol = AUDIO_VOL_MAX;
-	return (uint16_t)(((uint32_t)vol * AUDIO_DVC_TARGET) / AUDIO_VOL_MAX);
 }

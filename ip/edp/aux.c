@@ -47,7 +47,7 @@ uint8_t XDATA aux_replied;
 
 /* the transaction state shared with the LAB probe (aux_int.h) */
 uint8_t XDATA aux_active;
-struct aux_request XDATA aux_rq;
+struct aux_request PDATA aux_rq;
 uint8_t XDATA aux_got;
 uint8_t XDATA aux_issue_due;
 uint16_t XDATA aux_attempt_t0;

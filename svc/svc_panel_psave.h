@@ -5,6 +5,7 @@
 #define SILMA_SVC_SVC_PANEL_PSAVE_H
 
 #include "port/compiler.h"
+#include "lib/records.h" /* bool */
 
 /**
  * pnl_psave_run() - EV_PNL_SAVE / EV_PNL_WAKE of the receiver service (spec/power/power.md P3, P5)
@@ -14,5 +15,12 @@
  * trampoline.
  */
 void pnl_psave_run(uint8_t ev) BANKED;
+
+/**
+ * pnl_psave_held() - the panel is off and held off by the power saving (panel_off has ended)
+ *
+ * Context: main context only (svc/svc_hdmi_pwr.c).
+ */
+bool pnl_psave_held(void) BANKED;
 
 #endif

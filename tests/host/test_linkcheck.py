@@ -17,13 +17,13 @@ def area(name, a, s, fl):
             '%-32s    %08X    %08X =  %10d. bytes (%s)\n\n' % (name, a, s, s, fl))
 
 
-def run(d, areas):
+def run(d, areas, extra=()):
     p = os.path.join(d, 'm.map')
     open(p, 'w').write(''.join(area(*x) for x in areas))
     return subprocess.run([sys.executable, LC, p, '--main-end', '0x6FFF', '--hicode', '0x8000:0xFDFF',
                            '--bank1', '0x18000:0x1FDFF', '--bank2', '0x28000:0x2FDFF', '--bank3', '0x38000:0x3FDFF',
-                           '--bank4', '0x48000:0x4FDFF', '--bank5', '0x58000:0x5EFFF', '--bank6', '0x68000:0x6FDFF'],
-                          capture_output=True, text=True)
+                           '--bank4', '0x48000:0x4FDFF', '--bank5', '0x58000:0x5EFFF', '--bank6', '0x68000:0x6FDFF']
+                          + list(extra), capture_output=True, text=True)
 
 
 CASES = [
@@ -53,10 +53,17 @@ CASES = [
     ('BANK6 in bank 6', 0, [('BANK6', 0x68000, 0x7E00, 'REL,CON,CODE')]),
     ('BANK6 in bank 5', 1, [('BANK6', 0x58000, 0x10, 'REL,CON,CODE')]),
     ('BANK6 past 0x6FDFF', 1, [('BANK6', 0x6FD00, 0x101, 'REL,CON,CODE')]),
+    # code bank 7 (docs/banking.md "Bank 7"): flash bank 7, in layout L1b flash bank 8; no --bank7 = no such bank
+    ('BANK7 without --bank7', 1, [('BANK7', 0x88000, 0x10, 'REL,CON,CODE')]),
+    ('BANK7 in bank 7', 0, [('BANK7', 0x78000, 0x7E00, 'REL,CON,CODE')], ('--bank7', '0x78000:0x7FDFF')),
+    ('BANK7 past 0x7FDFF', 1, [('BANK7', 0x7FD00, 0x101, 'REL,CON,CODE')], ('--bank7', '0x78000:0x7FDFF')),
+    ('BANK7 in flash bank 8', 0, [('BANK7', 0x88000, 0x7E00, 'REL,CON,CODE')], ('--bank7', '0x88000:0x8FDFF')),
+    ('BANK7 past 0x8FDFF', 1, [('BANK7', 0x8FD00, 0x101, 'REL,CON,CODE')], ('--bank7', '0x88000:0x8FDFF')),
+    ('BANK7 in flash bank 7', 1, [('BANK7', 0x78000, 0x10, 'REL,CON,CODE')], ('--bank7', '0x88000:0x8FDFF')),
 ]
 with tempfile.TemporaryDirectory() as d:
-    for what, want, areas in CASES:
-        r = run(d, areas)
+    for what, want, areas, *extra in CASES:
+        r = run(d, areas, *extra)
         if (r.returncode != 0) != bool(want):
             fails += 1
             print('FAIL: %s: rc %d %s' % (what, r.returncode, r.stdout.strip()))

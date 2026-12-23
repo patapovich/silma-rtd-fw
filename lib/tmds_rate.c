@@ -5,6 +5,7 @@
  */
 #include "lib/tmds_rate.h"
 #include "chip/chip.h"
+#include "lib/long_div.h"
 
 /* lower band edges, 100 kHz, lowest row first (chip/chip.h) */
 static const uint16_t CODE band_lo_100khz[CHIP_TMDS_BANDS] = CHIP_TMDS_BAND_LO_100KHZ;
@@ -27,15 +28,17 @@ static uint16_t window_hi(uint16_t count)
  *
  * The middle of the count's interval, (count + 1.5) x unit, rounded to 100 kHz:
  * ((2 x count + 3) x unit + 100 000) / 200 000. 3654 (mode N30) gives 986 (98.6 MHz).
- * Context: main (pure; code bank 1, DEBUG bank 5).
+ * Context: main (writes the long division's operands; code bank 1, DEBUG bank 5).
  *
  * Return: rate in 100 kHz.
  */
 uint16_t tmds_rate_100khz(uint16_t count) BANKED
 {
-	uint32_t twice_hz = (2UL * count + 3UL) * CHIP_TMDS_COUNT_HZ;
-
-	return (uint16_t)((twice_hz + 100000UL) / 200000UL);
+	/* the long division: few quotient bits (lib/long_div.h) */
+	LDIV.n = (2UL * count + 3UL) * CHIP_TMDS_COUNT_HZ + 100000UL;
+	LDIV.d = 200000UL;
+	long_div_far();
+	return (uint16_t)LDIV.q;
 }
 
 /**
@@ -45,15 +48,16 @@ uint16_t tmds_rate_100khz(uint16_t count) BANKED
  * The middle of the count's interval, (count + 1.5) x unit, rounded to 1 kHz:
  * ((2 x count + 3) x unit + 1000) / 2000 (design:measure). 3654 (mode N30 in the emulator) gives
  * 98640, 3653 (N30 on the bench) 98613: the source is 98633. The top count 65535 stays below
- * bit 32. Context: main (pure; code bank 1, DEBUG bank 5).
+ * bit 32. Context: main (writes the long division's operands; code bank 1, DEBUG bank 5).
  *
  * Return: rate in kHz.
  */
 uint32_t tmds_rate_khz(uint16_t count) BANKED
 {
-	uint32_t twice_hz = (2UL * count + 3UL) * CHIP_TMDS_COUNT_HZ;
-
-	return (twice_hz + 1000UL) / 2000UL;
+	LDIV.n = (2UL * count + 3UL) * CHIP_TMDS_COUNT_HZ + 1000UL; /* lib/long_div.h */
+	LDIV.d = 2000UL;
+	long_div_far();
+	return LDIV.q;
 }
 
 /**

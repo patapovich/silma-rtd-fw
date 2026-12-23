@@ -4,9 +4,10 @@
  * Host test of the green LED's software PWM (hal/led_soft.c and hal/gpio.c compiled in; spec/led.md
  * "Green LED"): the slot work of the Timer2 handler (LED_SOFT_SLOT(), the handler's own text) for
  * every level over 100 periods (lit slots, two pin writes per period, the frequency floor), the
- * driver's refusals and its order (every write with Timer2 masked, Timer2 back as it was, a
- * steady level stops the slots before its pin write), the erase hook (dark pin, Timer2 masked,
- * then back) and the LED pin writer, which leaves LED2 to the driver while the slots run.
+ * driver's refusals and its order (every write with the interrupts masked, never Timer2 alone,
+ * the interrupts back as they were, a steady level stops the slots before its pin write), the
+ * erase hook (the slots held and the pin dark, the period back after it) and the LED pin writer,
+ * which leaves LED2 to the driver while the slots run.
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -16,7 +17,7 @@
 #include "tests/host/expect.h"
 
 /* the SFR bits the code names (chip_sfr.h declares them for SDCC only) */
-static unsigned char ET2 = 1;
+static unsigned char EA = 1;
 static unsigned char P3_7 = 1;
 
 /* kernel/kshared.h declares SDCC bit variables the host has no type for: the driver defines the
@@ -34,11 +35,11 @@ static uint8_t chip[MEM_SIZE];
 static uint8_t slot;
 static uint16_t slot_a;
 static int slot_live;
-static uint8_t slot_et2; /* ET2 and the period at the access (the write follows at once) */
+static uint8_t slot_ea; /* EA and the period at the access (the write follows at once) */
 static uint8_t slot_p;
 static uint16_t log_a[LOG_MAX];
 static uint8_t log_v[LOG_MAX];
-static uint8_t log_et2[LOG_MAX];
+static uint8_t log_ea[LOG_MAX];
 static uint8_t log_p[LOG_MAX];
 static int log_n;
 static int pin_writes; /* writes of FE0F, all of them */
@@ -56,7 +57,7 @@ static void flush(void)
 		if (log_n < LOG_MAX) {
 			log_a[log_n] = slot_a;
 			log_v[log_n] = slot;
-			log_et2[log_n] = slot_et2;
+			log_ea[log_n] = slot_ea;
 			log_p[log_n] = slot_p;
 		}
 		log_n++;
@@ -72,7 +73,7 @@ uint8_t *fake_reg(uint16_t a)
 	flush();
 	slot_a = a;
 	slot = chip[a];
-	slot_et2 = ET2;
+	slot_ea = EA;
 	slot_p = k_led_p;
 	slot_live = 1;
 	return &slot;
@@ -89,19 +90,19 @@ static void reset(void)
 	k_led_p = 0u;
 	k_led_n = 0u;
 	k_led_s = 0u;
-	ET2 = 1;
+	EA = 1;
 	slot_live = 0;
 	log_n = 0;
 	pin_writes = 0;
 }
 
-/* every logged write was made with Timer2 masked */
+/* every logged write was made with the interrupts masked */
 static int all_masked(void)
 {
 	int i;
 
 	for (i = 0; i < log_n && i < LOG_MAX; i++)
-		if (log_et2[i] != 0u)
+		if (log_ea[i] != 0u)
 			return 0;
 	return 1;
 }
@@ -124,9 +125,9 @@ static void test_level(uint8_t p, const char *name)
 	reset();
 	EXPECT(led_soft_set(LED_SOFT_N1, p) == E_OK, "%s: taken", name);
 	flush();
-	EXPECT(ET2 == 1u && all_masked() && log_n == 1 && log_a[0] == A_LED2 &&
+	EXPECT(EA == 1u && all_masked() && log_n == 1 && log_a[0] == A_LED2 &&
 		       log_v[0] == SYS_PIN_LED2_PORT57_PIN_REG_LOW,
-	       "%s: one pin write (slot 0 lit) with Timer2 masked, Timer2 back", name);
+	       "%s: one pin write (slot 0 lit) with the interrupts masked, then back", name);
 	EXPECT(k_led_p == p && k_led_n == LED_SOFT_N1 && k_led_s == LED_SOFT_S1,
 	       "%s: period %u, lit 1, next slot 1", name, p);
 	/* the level of slot k is the pin after the tick that begins it; slot 0 = the driver's */
@@ -170,8 +171,8 @@ static void test_refused(uint8_t n, uint8_t p)
 	k_led_s = 3u;
 	EXPECT(led_soft_set(n, p) == E_ARG, "n %u p %u: refused", n, p);
 	flush();
-	EXPECT(log_n == 0 && ET2 == 1u && k_led_p == LED_SOFT_P25 && k_led_s == 3u,
-	       "n %u p %u: nothing written, Timer2 untouched", n, p);
+	EXPECT(log_n == 0 && EA == 1u && k_led_p == LED_SOFT_P25 && k_led_s == 3u,
+	       "n %u p %u: nothing written, interrupts untouched", n, p);
 }
 
 static void test_steady(uint8_t on)
@@ -182,7 +183,7 @@ static void test_steady(uint8_t on)
 	log_n = 0;
 	EXPECT(led_soft_set(on, 0u) == E_OK, "steady %u: taken", on);
 	flush();
-	EXPECT(k_led_p == 0u && ET2 == 1u && all_masked(), "steady %u: slots stopped, masked", on);
+	EXPECT(k_led_p == 0u && EA == 1u && all_masked(), "steady %u: slots stopped, masked", on);
 	/* the pin write comes with the period already 0 (the slots stopped before it) */
 	EXPECT(chip[A_LED2] == (on ? SYS_PIN_LED2_PORT57_PIN_REG_LOW :
 				     SYS_PIN_LED2_PORT57_PIN_REG_HIGH) &&
@@ -198,25 +199,33 @@ static void test_erase(void)
 {
 	reset();
 	(void)led_soft_set(LED_SOFT_N1, LED_SOFT_P50);
+	flush();
 	log_n = 0;
 	led_soft_erase_begin();
 	flush();
-	EXPECT(ET2 == 0u && chip[A_LED2] == SYS_PIN_LED2_PORT57_PIN_REG_HIGH && all_masked(), "%s",
-	       "erase: Timer2 masked, then the pin dark");
+	EXPECT(EA == 1u && k_led_p == 0u && chip[A_LED2] == SYS_PIN_LED2_PORT57_PIN_REG_HIGH &&
+		       log_n == 1 && log_p[0] == 0u && all_masked(),
+	       "%s", "erase: the slots held, then the pin dark, masked; interrupts back");
+	pin_writes = 0;
+	tick();
+	tick();
+	EXPECT(pin_writes == 0, "%s", "erase: the held slots write no pin");
 	led_soft_erase_end();
-	EXPECT(ET2 == 1u, "%s", "erase end: Timer2 back");
-	/* Timer2 masked before the erase stays masked after it */
-	ET2 = 0;
+	EXPECT(EA == 1u && k_led_p == LED_SOFT_P50 && k_led_n == LED_SOFT_N1, "%s",
+	       "erase end: the period back");
+	/* interrupts masked before the erase stay masked after it */
+	EA = 0;
 	led_soft_erase_begin();
 	led_soft_erase_end();
-	EXPECT(ET2 == 0u, "%s", "erase end: Timer2 as it was (masked)");
-	/* steady: no pin write */
+	EXPECT(EA == 0u && k_led_p == LED_SOFT_P50, "%s", "erase end: interrupts as they were");
+	/* steady: no pin write, the period stays 0 */
 	reset();
 	chip[A_LED2] = SYS_PIN_LED2_PORT57_PIN_REG_LOW;
 	led_soft_erase_begin();
 	flush();
-	EXPECT(log_n == 0 && ET2 == 0u, "%s", "erase, steady LED: Timer2 masked, pin untouched");
+	EXPECT(log_n == 0 && EA == 1u && k_led_p == 0u, "%s", "erase, steady LED: pin untouched");
 	led_soft_erase_end();
+	EXPECT(k_led_p == 0u, "%s", "erase end, steady LED: still steady");
 }
 
 static void test_gpio(void)

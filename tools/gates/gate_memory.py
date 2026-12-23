@@ -16,7 +16,7 @@ tools/linkcheck.py refuses the image). Per area of the linker map (spec/build/me
   main     the main area (every relocatable code area but HICODE and BANKn: HOME, CSEG, CONST, GSINIT, ...) against
            [areas] main_end (0x6FFF; the sector 0x7000 holds only the boot marker)
   hicode   the area HICODE against [areas] hicode_end (0xFDFF)
-  bank1-6  the areas BANK1-BANK6 against [areas] bank<n>_end
+  bank1-7  the areas BANK1-BANK7 against [areas] bank<n>_end
   xdata    the linker XRAM (XSEG, XISEG, PSEG) against 0xE800 + [xram] limit_bytes - 1
 
 For each: the last used byte, the last allowed byte and the free bytes between them. Status: FAIL when an area
@@ -48,9 +48,9 @@ try:
 except ImportError:          # Python < 3.11
     tomllib = None
 
-AREAS = ('iram', 'idata', 'main', 'hicode', 'bank1', 'bank2', 'bank3', 'bank4', 'bank5', 'bank6', 'xdata')
+AREAS = ('iram', 'idata', 'main', 'hicode', 'bank1', 'bank2', 'bank3', 'bank4', 'bank5', 'bank6', 'bank7', 'xdata')
 SHORT = {'iram': 'IRAM', 'idata': 'IDATA', 'main': 'main', 'hicode': 'HICODE', 'bank1': 'B1', 'bank2': 'B2', 'bank3': 'B3',
-         'bank4': 'B4', 'bank5': 'B5', 'bank6': 'B6', 'xdata': 'XDATA'}
+         'bank4': 'B4', 'bank5': 'B5', 'bank6': 'B6', 'bank7': 'B7', 'xdata': 'XDATA'}
 IRAM_AREAS = ('REG_BANK_0', 'REG_BANK_1', 'REG_BANK_2', 'REG_BANK_3', 'DSEG', 'OSEG', 'BSEG_BYTES', 'BIT_BANK', 'IABS',
               'DABS')
 XRAM_AREAS = ('XSEG', 'XISEG', 'PSEG')
@@ -157,7 +157,7 @@ def limits(budget):
            'xdata': (0xE800, 0xE800 + num(budget['xram']['limit_bytes']) - 1)}
     if 'idata' in budget:
         lim['idata'] = (num(budget['idata']['start']), 0xFF)
-    for n in range(1, 7):
+    for n in range(1, 8):
         if 'bank%d_end' % n in ar:
             lim['bank%d' % n] = (num(ar['bank%d_start' % n]), num(ar['bank%d_end' % n]))
     return lim
@@ -193,7 +193,7 @@ def measure(path, lim, marg, layout='l0'):
     ends['idata'] = last(('ISEG',))
     ends['xdata'] = last(XRAM_AREAS)
     ends['hicode'] = last(('HICODE',))
-    for n in range(1, 7):
+    for n in range(1, 8):
         ends['bank%d' % n] = last(('BANK%d' % n,))
     ends['main'] = last([nm for nm, (a, s, fl) in ar.items() if 'REL' in fl and 'CODE' in fl
                          and nm != 'HICODE' and not re.match(r'^BANK\d+$', nm)])

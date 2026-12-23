@@ -22,10 +22,11 @@
  * reason bits of the last window (the HR2 18 reason layout, spec/video/hr2.tsv reason;
  * its PHY bit 0x01 is never set: the lane counts are not a link-quality metric)
  */
-#define LQ_REASON_BED   0x02u /* the MAC bit-error count was not 0 (belief block, export only) */
+#define LQ_REASON_BED \
+	0x02u /* the MAC bit-error count was not 0 (belief block): the class is not CLEAN */
 #define LQ_REASON_PROXY 0x04u /* the proxy reached LQ_BAD_PROXY_POLLS */
 
-/* lq_action answers (interface codes; level 1 = gamma) */
+/* lq_action answers (interface codes) */
 #define LQ_ACT_NONE   0u
 #define LQ_ACT_LEVEL2 1u /* full PHY set of the same band behind the park (DS_QUIET) */
 #define LQ_ACT_LEVEL1                                                        \

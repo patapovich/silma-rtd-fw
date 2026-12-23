@@ -66,6 +66,7 @@ def main():
     if len(sys.argv) != 5 or sys.argv[3] != '--noi':
         sys.exit(__doc__)
     ucsim, ihx, noi = sys.argv[1], sys.argv[2], sys.argv[4]
+    ucsim_bank.use_noi(noi)  # the pdata page through P2 (ucsim_bank)
     sym = {s: noi_addr(noi, s) for s in ('_seq_run', '_seq_run_PARM_2', '_seq_run_PARM_3', '_hal_loops5',
                                          '_hal_delay_5us')}
     fails = 0

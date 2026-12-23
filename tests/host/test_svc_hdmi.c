@@ -26,6 +26,7 @@
 #include "svc/svc_hdmi_glitch.h" /* svc_hdmi_glitch_is_shown() */
 #include "svc/svc_hdmi_learn.h"
 #include "svc/svc_hdmi_lq.h"
+#include "svc/svc_hdmi_pwr.h"
 #include "tests/host/expect.h"
 #include "tests/host/fake_ip/fake_ip.h"
 
@@ -160,14 +161,24 @@ static int pending_ms(void)
 #define T_STORM_REARMS  50u /* design:rx-rules storm guard: re-arms before the service polls */
 #define T_STORM_POLL_MS 2
 /* PWR_NOSIGNAL_MS (spec/power/pwr_timing.tsv nosignal): no signal this long -> power saving */
-#define T_NOSIG_MS 2300
+#define T_NOSIG_MS      2300
+#define T_SLEEP_MS      500 /* RX_SLEEP_MS and RX_LOOK_MS of svc/svc_hdmi.c */
+#define T_SLEEP_LOOK_MS 60
 /* PWR_NOSIGNAL_CARD_MS (nosignal_card): no signal this long -> the OSD's no signal card */
 #define T_CARD_MS 1000
+/* spec/power/pwr_timing.tsv keywake; the key-wake test's times (ms) */
+#define T_KW_MS      15000
+#define T_KW_LIT_MS  450   /* the backlight after the key (emu2 wake: lit ~+420 ms) */
+#define T_KW_LOOK_MS 21    /* RX_KEY_LOOK_MS and one tick */
+#define T_KW_KEY2_MS 5000  /* the second key */
+#define T_KW_LONG_MS 70000 /* saving longer than the 16-bit tick wraps */
 
 /*
  * deliver one event, then fire the timer as long as the service keeps one running and is not
  * waiting for the clock (its WAIT_CLK timer restarts the detector each T_WAIT_CLK_MS)
  */
+static int pump_max = T_CARD_MS; /* a wait this long ends pump() */
+
 static unsigned int pump(uint8_t ev)
 {
 	unsigned int events = 1;
@@ -175,7 +186,7 @@ static unsigned int pump(uint8_t ev)
 
 	watched = false;
 	svc_hdmi_run(ev);
-	while ((ms = pending_ms()) >= 0 && ms < T_CARD_MS && events < T_MAX_EVENTS && !watched) {
+	while ((ms = pending_ms()) >= 0 && ms < pump_max && events < T_MAX_EVENTS && !watched) {
 		fake_now = (uint16_t)(fake_now + ms);
 		svc_hdmi_run(EV_TIMER);
 		events++;
@@ -681,6 +692,125 @@ static void test_storm(void)
 	       timer_ms_since(mark));
 }
 
+/* RX_GA_POLL_MS and RX_OFF_POLL_MS of svc/svc_hdmi.c */
+#define T_GA_POLL_MS  5
+#define T_OFF_POLL_MS 500
+
+/*
+ * BL-166 boot check: the first board check runs at once after EV_START (it waited 500 ms, the
+ * receiver started ~513 ms after the MCU start); while the boot clock steps run (MODE_BOOT) and
+ * in MODE_RUN with display group A not yet up the check polls every RX_GA_POLL_MS, in the other
+ * modes (safe mode, DEBUG hold-off) every 500 ms
+ */
+static void test_boot_check(void)
+{
+	static const uint16_t run[] = { MODE_BOOT, MODE_RUN };
+	static const uint16_t hold[] = { MODE_HOLDOFF };
+	static const uint16_t ga[] = { 0u, 0u, 1u };
+	static const uint16_t pwr[] = { 5u };
+	uint16_t mark;
+
+	fake_reset();
+	seen = 0u;
+	fake_script("k_get_mode", run, 2u);
+	fake_script("k_display_up", ga, 3u);
+	fake_script("chip_pwr_up_step", pwr, 1u);
+	svc_hdmi_run(EV_START);
+	EXPECT(pending_ms() == 1, "EV_START: the first board check in the next pass");
+	EXPECT(fake_count("chip_pwr_up_step") == 0u, "no power step at EV_START");
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(pending_ms() == T_GA_POLL_MS && fake_count("k_display_up") == 0u,
+	       "MODE_BOOT: the next check in %d ms", T_GA_POLL_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(pending_ms() == T_OFF_POLL_MS, "RUN, group A down: the next check in %d ms",
+	       T_OFF_POLL_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(pending_ms() == T_OFF_POLL_MS && fake_count("chip_pwr_up_step") == 0u,
+	       "still down: polls again, no power step");
+	mark = fake_calls();
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(pending_ms() == 1 && fake_find("chip_pwr_up_step", mark) == -1,
+	       "group A up: RXS_PWR in the next pass");
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_find("chip_pwr_up_step", mark) >= 0, "then the receiver power step");
+
+	fake_reset();
+	seen = 0u;
+	fake_script("k_get_mode", hold, 1u);
+	fake_script("k_display_up", ga, 3u);
+	svc_hdmi_run(EV_START);
+	EXPECT(pending_ms() == 1, "hold-off: the first check also at once");
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(pending_ms() == T_OFF_POLL_MS, "not RUN: checks every %d ms", T_OFF_POLL_MS);
+	EXPECT(fake_count("k_display_up") == 0u, "not RUN: group A not asked");
+}
+
+/* RX_TRIES, RX_RETRY_MS and RX_PWR_BACKOFF_MS of svc/svc_hdmi.c */
+#define T_PWR_TRIES      3u
+#define T_PWR_RETRY_MS   1000
+#define T_PWR_BACKOFF_MS 10000
+
+/*
+ * The receiver's power group never comes up: three tries, then a slow one every 10 s. The
+ * no-signal steps keep their times in between (spec/power/power.md P2a, P2): the card and the
+ * power saving at most one check period late, not together at the next try; a key wake is seen too
+ */
+static void test_power_fail(void)
+{
+	static const uint16_t run[] = { MODE_RUN };
+	static const uint16_t ga[] = { 1u };
+	static const uint16_t fail[] = { STEP_FAIL };
+	long t = 0, t_card = -1, t_save = -1, t_third = -1, t_fourth = -1;
+	uint8_t n, tries = 0u;
+	int ms;
+
+	fake_reset();
+	seen = 0u;
+	fake_now = 0u;
+	rxp.t_nosig = 0u; /* as crt0 leaves it */
+	fake_script("k_get_mode", run, 1u);
+	fake_script("k_display_up", ga, 1u);
+	fake_script("chip_pwr_up_step", fail, 1u);
+	svc_hdmi_run(EV_START);
+	for (n = 0u; n < 60u && t_fourth < 0; n++) {
+		ms = pending_ms();
+		EXPECT(ms > 0 && ms <= T_PWR_RETRY_MS, "a look at least every %d ms, got %d",
+		       T_PWR_RETRY_MS, ms);
+		if (ms <= 0)
+			break;
+		t += ms;
+		fake_now = (uint16_t)t;
+		fake_forget();
+		seen = 0u;
+		svc_hdmi_run(EV_TIMER);
+		if (fake_count("chip_pwr_up_step") != 0u && ++tries == T_PWR_TRIES)
+			t_third = t;
+		else if (tries > T_PWR_TRIES)
+			t_fourth = t;
+		if (t_card < 0 && posted_to(SVC_OSD, EV_OSD_NOSIG, 0u))
+			t_card = t;
+		if (t_save < 0 && posted_to(SVC_PANEL, EV_PNL_SAVE, 0u))
+			t_save = t;
+	}
+	EXPECT(t_card >= T_CARD_MS && t_card <= t_third + T_OFF_POLL_MS,
+	       "the card's step at the first look after the tries, got %ld ms", t_card);
+	EXPECT(t_save >= T_NOSIG_MS && t_save <= T_NOSIG_MS + T_OFF_POLL_MS,
+	       "power saving at its time, got %ld ms", t_save);
+	EXPECT(t_fourth - t_third >= T_PWR_BACKOFF_MS &&
+		       t_fourth - t_third <= T_PWR_BACKOFF_MS + T_OFF_POLL_MS + 1,
+	       "the slow try keeps its period, got %ld ms", t_fourth - t_third);
+
+	/* back in the slow wait: a key wake, its card at the next check */
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_KEY);
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_KEYWAKE, 0u), "slow wait: a key wakes the panel");
+	fake_now = (uint16_t)(fake_now + T_OFF_POLL_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(posted_to(SVC_OSD, EV_OSD_KEYWAKE, 0u), "its card within %d ms", T_OFF_POLL_MS);
+	EXPECT(fake_count("chip_pwr_up_step") == 0u, "the key wake brings no power try");
+}
+
 /*
  * M2 power (spec/power/power.md P1-P4): a loss, PWR_NOSIGNAL_MS without a clock -> power saving
  * once, then a stable clock wakes the panel and the lock goes on; ends locked as before
@@ -808,6 +938,412 @@ static void bring_up(void)
 	pump(EV_IRQ);
 }
 
+/* index of the first k_post of svc / ev after the mark, -1 = none */
+static int first_post(uint8_t svc, uint8_t ev, uint16_t mark)
+{
+	uint16_t i;
+
+	for (i = mark; i < fake_calls() && i < FAKE_LOG_MAX; i++) {
+		const struct fake_call *c = fake_call_at(i);
+
+		if (strcmp(c->verb, "k_post") == 0 && c->arg[0] == svc && c->arg[1] == ev)
+			return (int)i;
+	}
+	return -1;
+}
+
+/*
+ * spec/power/power.md P4a: video on the data lanes wakes a saving panel at the measure start,
+ * before any timing is published; a measure that then fails keeps the panel on for the full card
+ * and no-signal times counted from the wake (no quick power cycle)
+ */
+static void test_power_wake_early(void)
+{
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+	static const uint16_t err[] = { MEASURE_ERROR };
+	const uint16_t back[] = { count_for_rate() };
+	int32_t t_wake = -1;
+	int32_t t_card = -1;
+	int32_t t_save = -1;
+	int32_t t = 0;
+	int ms;
+	int w;
+	int m;
+	uint16_t steps;
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	fake_now = (uint16_t)(fake_now + T_NOSIG_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_SAVE, 0u), "test set-up: power saving");
+
+	fake_script("measure_poll", err, 1u);
+	fake_script("hdmirx_clkdet_count", back, 1u);
+	fake_script("k_tmds_take", stable, 2u);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_IRQ);
+	for (steps = 0u; steps < T_MAX_EVENTS; steps++) {
+		ms = pending_ms();
+		w = first_post(SVC_PANEL, EV_PNL_WAKE, 0u);
+		if (w >= 0 && t_wake < 0) {
+			t_wake = t;
+			m = fake_find("measure_start", 0u);
+			EXPECT(m >= 0 && m < w,
+			       "the wake comes right after the measure start (%d, %d)", m, w);
+			EXPECT(fake_find("measure_watch_start", 0u) == -1,
+			       "the wake before any publish");
+		}
+		if (t_card < 0 && first_post(SVC_OSD, EV_OSD_NOSIG, 0u) >= 0)
+			t_card = t;
+		if (t_save < 0 && first_post(SVC_PANEL, EV_PNL_SAVE, 0u) >= 0)
+			t_save = t;
+		if (ms < 0 || t_save >= 0)
+			break;
+		fake_forget();
+		seen = 0u;
+		fake_now = (uint16_t)(fake_now + ms);
+		t += ms;
+		svc_hdmi_run(EV_TIMER);
+	}
+	EXPECT(t_wake >= 0, "a failing measure still woke the panel at its start");
+	EXPECT(t_card >= t_wake + T_CARD_MS, "the card %ld ms after the wake (>= %u)",
+	       (long)(t_card - t_wake), T_CARD_MS);
+	EXPECT(t_save >= t_wake + T_NOSIG_MS, "saving again %ld ms after the wake (>= %u)",
+	       (long)(t_save - t_wake), T_NOSIG_MS);
+	EXPECT(t_save <= t_wake + T_NOSIG_MS + T_WAIT_CLK_MS,
+	       "saving again within its look (%ld ms)", (long)(t_save - t_wake));
+}
+
+/* the backlight as svc_panel_bl_lit() gives it (the fake's weak one says lit) */
+static bool bl_lit = true;
+
+bool svc_panel_bl_lit(void)
+{
+	return bl_lit;
+}
+
+/* KW: tick of the first post of svc / ev at or after @from while the timers run @span ms */
+struct kw_seen {
+	int32_t card;
+	int32_t save;
+	int32_t wake;
+	int32_t kwake;
+	uint16_t cards;
+};
+
+static void kw_run(struct kw_seen *k, int32_t *t, int32_t span, int32_t lit_at)
+{
+	int32_t end = *t + span;
+	int ms;
+	uint16_t steps;
+
+	for (steps = 0u; steps < T_MAX_EVENTS && *t < end; steps++) {
+		if (first_post(SVC_OSD, EV_OSD_KEYWAKE, 0u) >= 0) {
+			k->cards++;
+			if (k->card < 0)
+				k->card = *t;
+		}
+		if (k->save < 0 && first_post(SVC_PANEL, EV_PNL_SAVE, 0u) >= 0)
+			k->save = *t;
+		if (k->wake < 0 && first_post(SVC_PANEL, EV_PNL_WAKE, 0u) >= 0)
+			k->wake = *t;
+		if (k->kwake < 0 && first_post(SVC_PANEL, EV_PNL_KEYWAKE, 0u) >= 0)
+			k->kwake = *t;
+		ms = pending_ms();
+		if (ms < 0)
+			break;
+		if (lit_at >= 0 && *t < lit_at && *t + ms > lit_at)
+			ms = (int)(lit_at - *t); /* the light comes between two looks */
+		fake_forget();
+		seen = 0u;
+		fake_now = (uint16_t)(fake_now + ms);
+		*t += ms;
+		bl_lit = lit_at >= 0 && *t >= lit_at;
+		svc_hdmi_run(EV_TIMER);
+	}
+}
+
+/*
+ * spec/power/power.md P7, P8: every look of the saving asks for the display clock stop, none before
+ * it; a key wake starts the clock before it asks the panel for its power-on
+ */
+static void test_power_clock_stop(void)
+{
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+	int wake;
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	fake_forget();
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_find("svc_disp_sleep", 0u) == -1, "%s", "P7: no stop before the saving");
+	fake_now = (uint16_t)(fake_now + T_NOSIG_MS);
+	fake_forget();
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_SAVE, 0u), "%s", "test set-up: power saving");
+	fake_forget();
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_find("svc_disp_sleep", 0u) >= 0, "%s", "P7: a look while saving asks for it");
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_KEY);
+	wake = fake_find("svc_disp_wake", 0u);
+	EXPECT(wake >= 0 && wake < fake_find("k_post", 0u), "%s",
+	       "P8: the clock before the panel's power-on");
+}
+
+/* a loss into the power saving with the display clock stopped: the receiver sleeps (P9) */
+static void rx_to_sleep(void)
+{
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+	static const uint16_t dark[] = { 1u };
+	uint8_t i;
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	fake_now = (uint16_t)(fake_now + T_NOSIG_MS);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_SAVE, 0u), "%s", "test set-up: power saving");
+	for (i = 0u; i < 2u; i++) {
+		fake_now = (uint16_t)(fake_now + T_WAIT_CLK_MS);
+		fake_forget();
+		seen = 0u;
+		svc_hdmi_run(EV_TIMER);
+		EXPECT(fake_find("chip_pwr_down", 0u) == -1, "%s",
+		       "P9: groups on while the display clock runs");
+	}
+	fake_script("svc_disp_sleep", dark, 1u);
+	fake_now = (uint16_t)(fake_now + T_WAIT_CLK_MS);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_TIMER);
+	if (!RX_CAN_SLEEP) {
+		EXPECT(fake_find("chip_pwr_down", 0u) == -1 && pending_ms() == T_WAIT_CLK_MS, "%s",
+		       "P9: a DP build keeps the groups on, the looks go on");
+		return;
+	}
+	EXPECT(fake_find("chip_pwr_down", 0u) >= 0, "%s",
+	       "P9: display clock stopped: the receiver's groups go off");
+	EXPECT(fake_find("hdmirx_clkdet_watch", (uint16_t)fake_find("chip_pwr_down", 0u)) == -1,
+	       "%s", "P9: no detector watch without the groups");
+	EXPECT(pending_ms() == T_SLEEP_MS, "%s", "P9: the next look");
+}
+
+/* the newest detector watch is the one for a stable clock */
+static bool det_watched_stable(void)
+{
+	int i = -1;
+	int n = fake_find("hdmirx_clkdet_watch", 0u);
+
+	while (n >= 0) {
+		i = n;
+		n = fake_find("hdmirx_clkdet_watch", (uint16_t)(n + 1));
+	}
+	return i >= 0 && fake_call_at((uint16_t)i)->arg[0] == CLKDET_WATCH_STABLE;
+}
+
+/* the groups are up and the look waits for a stable clock */
+static void rx_to_look(void)
+{
+	static const uint16_t pwr[] = { 5u, STEP_DONE };
+	static const uint16_t none[] = { 0u };
+	uint8_t i;
+
+	fake_script("k_tmds_take", none, 1u);
+	fake_script("chip_pwr_up_step", pwr, 2u);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_TIMER);
+	for (i = 0u; i < 4u && pending_ms() != T_SLEEP_LOOK_MS; i++)
+		svc_hdmi_run(EV_TIMER);
+	EXPECT(before("chip_pwr_up_step", "hdmirx_phy_init") &&
+		       before("hdmirx_phy_init", "hdmirx_mac_init") &&
+		       before("hdmirx_mac_init", "hdmirx_phy_term") &&
+		       before("hdmirx_phy_term", "hdmirx_clkdet_watch"),
+	       "%s", "a look: groups, every receiver block, then the clock watch");
+	EXPECT(fake_find("board_hdmi_hpd", 0u) == -1, "%s", "a look keeps HPD");
+	EXPECT(fake_find("hdmirx_phy_lock_begin", 0u) == -1, "%s", "no lock before the clock");
+	fake_forget();
+	seen = 0u;
+}
+
+/*
+ * spec/power/power.md P9: asleep, a look brings the groups and every receiver block up again and
+ * keeps HPD. No clock, a part count, a clock without video: asleep again for the same time. The
+ * source back: the look publishes and wakes. A key: awake. A group that fails: the next look
+ */
+static void test_power_rx_sleep(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t none[] = { 0u };
+	static const uint16_t part[] = { 100u }; /* below the lowest band */
+	static const uint16_t fail[] = { STEP_FAIL };
+	static const uint16_t no_lane[] = { T_LANE_COUNT, 0u };
+	static const uint16_t lane[] = { T_LANE_COUNT };
+	const uint16_t back[] = { count_for_rate() };
+
+	rx_to_sleep();
+	if (!RX_CAN_SLEEP)
+		return;
+	pump_max = T_SLEEP_MS;
+	svc_hdmi_run(EV_IRQ);
+	EXPECT(fake_find("chip_pwr_up_step", 0u) == -1, "%s", "asleep: no interrupt counts");
+
+	rx_to_look();
+	pump(EV_TIMER);
+	EXPECT(fake_find("chip_pwr_down", 0u) >= 0 && timer_ms_since(0u) == T_SLEEP_MS, "%s",
+	       "no clock: asleep again");
+	EXPECT(!posted_to(SVC_PANEL, EV_PNL_WAKE, 0u), "%s", "no clock: no wake");
+
+	fake_script("hdmirx_clkdet_count", part, 1u);
+	rx_to_look();
+	svc_hdmi_run(EV_IRQ);
+	EXPECT(det_watched_stable() && fake_find("hdmirx_phy_lock_begin", 0u) == -1, "%s",
+	       "a part count and no stable clock: the look waits on");
+	pump(EV_TIMER);
+	EXPECT(fake_find("chip_pwr_down", 0u) >= 0 && timer_ms_since(0u) == T_SLEEP_MS, "%s",
+	       "a part count: asleep again, not outside the bands");
+
+	fake_script("chip_pwr_up_step", fail, 1u);
+	fake_forget();
+	seen = 0u;
+	pump(EV_TIMER);
+	EXPECT(fake_find("hdmirx_phy_init", 0u) == -1 && timer_ms_since(0u) == T_SLEEP_MS, "%s",
+	       "a group that fails: no receiver access, the next look tries again");
+
+	rx_to_look();
+	fake_script("hdmirx_clkdet_count", back, 1u);
+	fake_script("hdmirx_mac_lane_count", no_lane, 2u);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	EXPECT(fake_find("hdmirx_phy_lock_begin", 0u) >= 0 && fake_find("chip_pwr_down", 0u) >= 0 &&
+		       timer_ms_since(0u) == T_SLEEP_MS,
+	       "%s", "a clock without video: tried, asleep again");
+	EXPECT(!posted_to(SVC_PANEL, EV_PNL_WAKE, 0u), "%s", "a clock without video: no wake");
+
+	rx_to_look();
+	fake_script("hdmirx_mac_lane_count", lane, 1u);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_WAKE, 0u) && SVC_IN_HDMI.known, "%s",
+	       "the source is back: awake and published");
+	EXPECT(fake_find("chip_pwr_down", 0u) == -1, "%s", "awake: the groups stay on");
+
+	rx_to_sleep();
+	rx_to_look();
+	fake_script("hdmirx_clkdet_count", back, 1u);
+	pump(EV_TIMER);
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_WAKE, 0u), "%s",
+	       "a count in a band without the interrupt: awake too");
+
+	rx_to_sleep();
+	fake_script("k_tmds_take", none, 1u);
+	fake_script("hdmirx_clkdet_count", none, 1u);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_KEY);
+	EXPECT(pending_ms() == 1, "%s", "a key: the look comes at once");
+	rx_to_look();
+	pump(EV_TIMER);
+	EXPECT(fake_find("chip_pwr_down", 0u) == -1, "%s", "awake by a key: the groups stay on");
+	pump_max = T_CARD_MS;
+}
+
+/*
+ * spec/power/power.md KW1-KW7: a key in power saving wakes the panel without the boot backlight
+ * hold (EV_PNL_KEYWAKE, not EV_PNL_WAKE), the card once the backlight is on (whatever the
+ * setting), each key keeps it on, saving again keywake after the newest key; a key while awake
+ * with a picture does nothing; a picture during a key wake ends it (the next loss saves after
+ * nosignal, not keywake)
+ */
+static void test_power_key_wake(void)
+{
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+	const uint16_t back[] = { count_for_rate() };
+	struct kw_seen k = { -1, -1, -1, -1, 0u };
+	int32_t t = 0;
+	int32_t lit_at = T_KW_LIT_MS;
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_KEY);
+	EXPECT(fake_find("k_post", 0u) == -1 && fake_find("k_timer_start", 0u) == -1, "%s",
+	       "a key with a picture: nothing");
+
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	fake_now = (uint16_t)(fake_now + T_NOSIG_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_SAVE, 0u), "%s", "test set-up: power saving");
+	kw_run(&k, &t, T_KW_LONG_MS, -1); /* a long saving: past the 16-bit tick */
+
+	bl_lit = false;
+	fake_forget();
+	seen = 0u;
+	t = 0;
+	svc_hdmi_run(EV_KEY);
+	k = (struct kw_seen){ -1, -1, -1, -1, 0u };
+	kw_run(&k, &t, T_KW_KEY2_MS, lit_at);
+	EXPECT(k.kwake == 0 && k.wake < 0, "key wake: EV_PNL_KEYWAKE at once (%ld), no WAKE (%ld)",
+	       (long)k.kwake, (long)k.wake);
+	EXPECT(k.card >= lit_at && k.card <= lit_at + T_KW_LOOK_MS,
+	       "the card %ld ms after the key, the backlight at %ld", (long)k.card, (long)lit_at);
+	EXPECT(k.cards == 1u && k.save < 0, "one card (%u), no saving before the next key (%ld)",
+	       k.cards, (long)k.save);
+
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_KEY); /* KW5 at T_KW_KEY2_MS */
+	EXPECT(fake_find("k_post", 0u) == -1, "%s", "a key while awake by a key posts nothing");
+	k = (struct kw_seen){ -1, -1, -1, -1, 0u };
+	kw_run(&k, &t, T_KW_MS + T_KW_LOOK_MS, lit_at);
+	EXPECT(k.save >= T_KW_KEY2_MS + T_KW_MS && k.save <= T_KW_KEY2_MS + T_KW_MS + 1,
+	       "saving again %ld ms after the second key (keywake %u)",
+	       (long)(k.save - T_KW_KEY2_MS), T_KW_MS);
+	EXPECT(k.cards == 0u, "no second card (%u)", k.cards);
+
+	/* KW7: a picture during a key wake ends it */
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_KEY);
+	fake_script("hdmirx_clkdet_count", back, 1u);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	EXPECT(fake_find("measure_watch_start", 0u) >= 0, "%s", "key wake, then a picture");
+	EXPECT(first_post(SVC_PANEL, EV_PNL_WAKE, 0u) < 0, "%s", "the picture wakes nothing more");
+	svc_hdmi_run(EV_DISP_ARMED);
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	fake_forget();
+	fake_now = (uint16_t)(fake_now + T_NOSIG_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(first_post(SVC_PANEL, EV_PNL_SAVE, 0u) >= 0, "%s",
+	       "the loss after the picture saves after nosignal, not keywake");
+	bl_lit = true;
+}
+
 /* n watch looks of the service, each one after its own timer */
 static void look(uint8_t n, void (*fill)(struct video_timing XDATA *t))
 {
@@ -930,6 +1466,61 @@ static void test_range_before_arm(void)
 	fake_script("measure_range_flags", vh, 1u);
 	look(1u, fill_timing);
 	EXPECT(posted(EV_IN_GLITCH, mark), "shown, a new range bit: EV_IN_GLITCH");
+}
+
+/* argument of the newest chip_hdmi_irq_watch() after the mark, -1 = none */
+static int watch_arg(uint16_t mark)
+{
+	int arg = -1;
+	uint16_t i;
+
+	for (i = mark; i < fake_calls() && i < FAKE_LOG_MAX; i++) {
+		const struct fake_call *c = fake_call_at(i);
+
+		if (strcmp(c->verb, "chip_hdmi_irq_watch") == 0)
+			arg = c->arg[0];
+	}
+	return arg;
+}
+
+/*
+ * design:events E1: the INT0 on-line timing watch runs only while the picture is shown in
+ * RXS_LOCKED; EV_MEAS re-arms INT0, runs the look of the poll at once (a new range bit parks the
+ * picture without a timer) and arms the watch again only while the picture stays shown
+ */
+static void test_meas_irq(void)
+{
+	static const uint16_t v[] = { MEASURE_RANGE_V };
+	static const uint16_t pop[] = { MEASURE_WATCH_POP };
+	uint16_t mark;
+
+	bring_up();
+	mark = fake_calls();
+	svc_hdmi_run(EV_MEAS);
+	EXPECT(fake_find("measure_watch_poll", mark) == -1, "EV_MEAS before the arm: no look");
+	EXPECT(watch_arg(mark) == 0, "EV_MEAS before the arm: the watch stays masked");
+	EXPECT(fake_find("k_int0_arm", mark) >= 0, "EV_MEAS: INT0 on again");
+	mark = fake_calls();
+	svc_hdmi_run(EV_DISP_ARMED);
+	EXPECT(watch_arg(mark) == 1, "EV_DISP_ARMED shown: the watch armed");
+	mark = fake_calls();
+	fake_measure_watch_fill = fill_timing;
+	fake_script("measure_watch_poll", pop, 1u);
+	svc_hdmi_run(EV_MEAS);
+	EXPECT(fake_find("measure_watch_poll", mark) >= 0, "EV_MEAS shown: the look runs now");
+	EXPECT(fake_find("k_int0_arm", mark) >= 0, "EV_MEAS shown: INT0 on again");
+	EXPECT(!posted(EV_IN_GLITCH, mark), "EV_MEAS, no new trigger: the picture stays");
+	EXPECT(watch_arg(mark) == 1, "EV_MEAS, still shown: the watch armed again");
+	mark = fake_calls();
+	fake_script("measure_range_flags", v, 1u);
+	fake_script("measure_watch_poll", pop, 1u);
+	svc_hdmi_run(EV_MEAS);
+	EXPECT(posted(EV_IN_GLITCH, mark), "EV_MEAS, a new range bit: EV_IN_GLITCH at once");
+	EXPECT(watch_arg(mark) == 0, "glitch: the watch masked");
+	mark = fake_calls();
+	svc_hdmi_run(EV_MEAS);
+	EXPECT(fake_find("measure_watch_poll", mark) == -1, "EV_MEAS in RXS_GLITCH: no extra look");
+	EXPECT(watch_arg(mark) == 0, "EV_MEAS in RXS_GLITCH: the watch stays masked");
 }
 
 /* one packet-watch look (PKT_WATCH_MS later) with the AV mute flag @mute of the source */
@@ -1692,7 +2283,7 @@ static void test_lq_hold(void)
 		lq_window_of(clean, 1u);
 	lq_clear_limiter();
 	lq_window_of(bad, T_BAD_READS);
-	/* MARGINAL takes level 1 only with LQ_LEVEL1_ENABLE (0 until LAB L2 gives its threshold) */
+	/* MARGINAL takes level 1 once with LQ_LEVEL1_ENABLE */
 	EXPECT(fake_count("hdmirx_phy_readapt_step") == (LQ_LEVEL1_ENABLE ? 1u : 0u) &&
 		       !posted(EV_IN_QUIET, 0u),
 	       "start after hold: one bad window is MARGINAL, no level 2");
@@ -1777,6 +2368,20 @@ static void test_lq_level1(void)
 	EXPECT(fake_count("hdmirx_phy_readapt_step") == 5u, "stop: the open level-1 window closed");
 	svc_hdmi_lq_stop();
 	EXPECT(fake_count("hdmirx_phy_readapt_step") == 5u, "stop again: nothing open");
+}
+
+/* a glitch right after a level-1 start: the adaptation window closes at the glitch entry */
+static void test_lq_level1_glitch(void)
+{
+	static const uint16_t ra[] = { T_RA_WAIT_MS, STEP_DONE };
+
+	lq_shown();
+	fake_script("hdmirx_phy_readapt_step", ra, 2u);
+	svc_hdmi_lq_level1();
+	look(1u, fill_other);
+	EXPECT(posted(EV_IN_GLITCH, 0u), "glitch entered");
+	EXPECT(fake_count("hdmirx_phy_readapt_step") == 2u, "glitch: the open window closed, %u",
+	       fake_count("hdmirx_phy_readapt_step"));
 }
 
 /* smallest HR2 bit length of the score map */
@@ -2058,6 +2663,7 @@ int main(void)
 	test_storm();
 	test_glitch();
 	test_range_before_arm();
+	test_meas_irq();
 	test_dvi_to_hdmi_no_loss();
 	test_avmute_kept();
 	test_escalate();
@@ -2078,14 +2684,21 @@ int main(void)
 	test_lq_hold();
 	test_lq_stuck();
 	test_lq_level1();
+	test_lq_level1_glitch();
 	test_learn_hr2();
 	test_pic_aspect();
 	test_src_polarity();
 	test_range();
+	test_power_wake_early();
+	test_power_clock_stop();
+	test_power_rx_sleep();
+	test_power_key_wake();
 #if SILMA_DP
 	test_path_dp();
 	test_path_grace();
 	test_power_barred();
 #endif
+	test_power_fail();
+	test_boot_check(); /* last: it leaves the receiver in RXS_PWR */
 	return expect_summary(SILMA_DP ? "svc_hdmi_dp" : "svc_hdmi");
 }

@@ -199,6 +199,11 @@ void chip_hdmi_irq_route(void)
 	rec(__func__, 0, 0);
 }
 
+void chip_hdmi_irq_watch(bool on)
+{
+	rec(__func__, on, 0);
+}
+
 void board_hdmi_hpd(bool asserted)
 {
 	rec(__func__, asserted, 0);
@@ -528,6 +533,17 @@ __attribute__((weak)) bool svc_panel_bl_lit(void)
 	return true;
 }
 
+/* svc_disp_sleep.c has its own test (test_disp_sleep.c) */
+bool svc_disp_sleep(void)
+{
+	return rec(__func__, 0, 0) != 0;
+}
+
+void svc_disp_wake(void)
+{
+	rec(__func__, 0, 0);
+}
+
 uint8_t osd_font_turn_busy(void)
 {
 	return (uint8_t)rec(__func__, 0, 0);
@@ -561,6 +577,11 @@ uint8_t osd_page_move(uint8_t preset)
 uint8_t osd_page_value(uint8_t row, uint8_t value)
 {
 	return (uint8_t)rec(__func__, row, value);
+}
+
+uint8_t osd_page_choice(uint8_t choice)
+{
+	return (uint8_t)rec(__func__, choice, 0);
 }
 
 uint8_t osd_page_bars(uint8_t n)
@@ -673,8 +694,18 @@ void k_timer_stop(uint8_t id)
 	rec(__func__, id, 0);
 }
 
+/*
+ * the display service's posts to itself for its decision steps are not logged: fake_plan_due says
+ * one is pending (a test runs them, tests/host/test_svc_disp.c disp_run())
+ */
+bool fake_plan_due;
+
 void k_post(uint8_t svc, uint8_t ev)
 {
+	if (svc == SVC_DISP && ev == EV_DISP_PLAN) {
+		fake_plan_due = true;
+		return;
+	}
 	rec(__func__, svc, ev);
 }
 
@@ -762,9 +793,39 @@ void scaler_double_buffer(bool on)
 	rec(__func__, on, 0);
 }
 
-void colour_csc_expand(bool on) BANKED
+void colour_csc_prepare(uint8_t form) BANKED
 {
-	rec(__func__, on, 0);
+	rec(__func__, form, 0);
+}
+
+void colour_csc_first(uint8_t form) BANKED
+{
+	rec(__func__, form, 0);
+}
+
+void colour_csc_set(uint8_t form) BANKED
+{
+	rec(__func__, form, 0);
+}
+
+void colour_sharp(uint8_t step) BANKED
+{
+	rec(__func__, step, 0);
+}
+
+void colour_contrast(uint8_t setting, uint8_t preset) BANKED
+{
+	rec(__func__, setting, preset);
+}
+
+bool colour_srgb_load(uint8_t preset, bool again) BANKED
+{
+	return rec(__func__, preset, again) != 0u;
+}
+
+void colour_srgb_set(uint8_t preset) BANKED
+{
+	rec(__func__, preset, 0);
 }
 
 void colour_dither(bool on) BANKED
@@ -833,6 +894,27 @@ bool scaler_den_stop_wait(uint8_t ms)
 	}
 	fake_now = (uint16_t)(fake_now + FAKE_DEN_WAIT_MS);
 	return true;
+}
+
+/* scripted 1 = no fresh stop in the wait, as scaler_den_stop_wait() */
+bool scaler_blank_enter(uint8_t ms)
+{
+	if (rec(__func__, ms, 0) != 0) {
+		fake_now = (uint16_t)(fake_now + ms);
+		return false;
+	}
+	fake_now = (uint16_t)(fake_now + FAKE_DEN_WAIT_MS);
+	return true;
+}
+
+void scaler_blank_show(void)
+{
+	rec(__func__, 0, 0);
+}
+
+void scaler_blank_leave(void)
+{
+	rec(__func__, 0, 0);
 }
 
 uint8_t dpll_set_khz_step(uint32_t khz)

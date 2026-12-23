@@ -38,5 +38,15 @@
  * this long
  */
 #define KEY_QUICK_HIDE_MS 2000u
+/*
+ * the reset keys of spec/keys/boards.tsv must be the debounced mask within this time after the
+ * first key sample, else the settings reset hold is off until the next power-on
+ */
+#define KEY_RESET_WINDOW_MS 1000u
+/*
+ * the reset keys held alone this long from their first debounced sample reset every setting to its
+ * default (spec/keys/README.md "Settings reset at power-on")
+ */
+#define KEY_RESET_HOLD_MS 5000u
 
 #endif /* SILMA_LIB_KEY_TIMING_H */

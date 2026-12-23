@@ -3,14 +3,16 @@
 /*
  * Host test: the EDID generator with the PCB800869 description must give exactly spec/edid_m0.hex,
  * with valid checksums, and every detailed timing inside the range-limits descriptor and the HDMI
- * TMDS limit (spec/edid_m0.md, "Checks every image build runs"). usage: test_edid_gen SPEC_HEX
- * [OUT_BIN]
+ * TMDS limit; the description with every VIC must give spec/edid_bob.hex (spec/edid_m0.md, "Checks
+ * every image build runs"). usage: test_edid_gen SPEC_HEX [OUT_BIN]
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "board.h"
 #include "tests/host/expect.h"
+
+#define BOB_HEX "spec/edid_bob.hex"
 
 static int read_hex(const char *path, uint8_t *buf, int max)
 {
@@ -70,6 +72,22 @@ static void check_dtd(const uint8_t *d, const uint8_t *range, unsigned int tmds_
 	       "%s: pixel clock %u above the TMDS limit", what, pclk);
 }
 
+/* the bob form (design:interlace) in every build: the description with all its VICs listed */
+static void check_bob_form(void)
+{
+	static uint8_t want[EDID_SIZE], got[EDID_SIZE];
+	struct edid_cfg c = board_edid_cfg;
+	unsigned int i;
+
+	for (i = 0; i < EDID_MAX_VICS && c.vics[i] != 0; i++)
+		;
+	c.n_vics = (uint8_t)i;
+	EXPECT(read_hex(BOB_HEX, want, EDID_SIZE) == EDID_SIZE, BOB_HEX ": not %u bytes",
+	       EDID_SIZE);
+	EXPECT(edid_gen(&c, got), "edid_gen of the bob form failed");
+	EXPECT(memcmp(got, want, EDID_SIZE) == 0, "the bob form differs from " BOB_HEX);
+}
+
 int main(int argc, char **argv)
 {
 	static uint8_t want[EDID_SIZE];
@@ -95,6 +113,7 @@ int main(int argc, char **argv)
 	}
 	EXPECT(edid_block_sum(got, 128) == 0, "base block checksum");
 	EXPECT(edid_block_sum(got + 128, 128) == 0, "extension checksum");
+	check_bob_form();
 	/* range limits descriptor: the descriptor with tag FD */
 	range = NULL;
 	for (off = 54; off < 126; off += 18)

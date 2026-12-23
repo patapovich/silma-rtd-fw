@@ -2,11 +2,12 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Firmware update: the boot log records the image writes (spec/update/boot.md UP.B.WHO): CONFIRMED
- * after a good start (UP.B.CONF), STAGED and INSTALL after an upload, and the staging slot an
- * upload may overwrite (UP.T.ALLOW). The image's updater links this file and not the loader's
- * decision (lib/upd_boot.c).
+ * after a good start (UP.B.CONF), STAGED and INSTALL after an upload, what a staging slot holds
+ * (UP.T.HOLD) and the staging slot an upload may overwrite (UP.T.ALLOW). The image's updater links
+ * this file and not the loader's decision (lib/upd_boot.c).
  */
 #include "lib/upd.h"
+#include "lib/upd_int.h"
 
 /* The log entries the records read */
 #define LG_INSTALLED (upd_lg.rec[UPD_LG_INSTALLED])
@@ -24,10 +25,38 @@ uint8_t upd_confirm(uint32_t id)
 	return upd_log_append(UPD_W_UPDATER, UPD_BL_KIND_CONFIRMED, UPD_SLOT_NONE, upd_rid);
 }
 
+bool8_t upd_slot_holds(uint8_t slot)
+{
+	static uint8_t XDATA hs;
+
+	hs = slot;
+	if (!upd_lg.rec[hs].kind)
+		return 0;
+	if (upd_pkg_head(hs) != E_OK || upd_pk.id != upd_lg.rec[hs].id)
+		return 0;
+	return 1;
+}
+
+/* does staging slot @slot hold the newest CONFIRMED image's package (UP.T.HOLD) */
+static bool8_t upd_holds_confirmed(uint8_t slot)
+{
+	static uint8_t XDATA cs;
+
+	cs = slot;
+	if (!LG_CONFIRMED.kind || !upd_lg.rec[cs].kind || upd_lg.rec[cs].id != LG_CONFIRMED.id)
+		return 0;
+	return upd_slot_holds(cs);
+}
+
 uint8_t upd_free_slot(void)
 {
-	if (LG_CONFIRMED.kind && upd_lg.rec[UPD_SLOT_A].kind &&
-	    upd_lg.rec[UPD_SLOT_A].id == LG_CONFIRMED.id)
+	static bool8_t XDATA held_a;
+
+	held_a = upd_holds_confirmed(UPD_SLOT_A);
+	if (!upd_holds_confirmed(UPD_SLOT_B))
+		return held_a ? UPD_SLOT_B : UPD_SLOT_A;
+	/* both: the newer STAGED record's copy stays (the last one a COMMIT checked whole) */
+	if (held_a && upd_newer(upd_lg.rec[UPD_SLOT_A].seq, upd_lg.rec[UPD_SLOT_B].seq))
 		return UPD_SLOT_B;
 	return UPD_SLOT_A;
 }

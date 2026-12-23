@@ -19,7 +19,11 @@ static const uint8_t CODE tmr_owner[TMR_COUNT] = {
 	SVC_HDMI, SVC_DISP, SVC_OSD, SVC_KEYS, SVC_OSD, SVC_SET, SVC_DDCCI
 #if SILMA_LAB
 	, SVC_PANEL
-#elif SILMA_BL_SYNC
+#endif
+#if SILMA_BL_SYNC && !SILMA_LAB
+	, SVC_DBG
+#endif
+#if SILMA_AUDIO_OUT
 	, SVC_DBG
 #endif
 };
@@ -29,8 +33,12 @@ static const uint8_t CODE tmr_event[TMR_COUNT] = {
 	EV_TIMER, EV_TIMER, EV_TIMER, EV_TIMER, EV_OSD_FADE, EV_TIMER, EV_TIMER
 #if SILMA_LAB
 	, EV_CMD
-#elif SILMA_BL_SYNC
+#endif
+#if SILMA_BL_SYNC && !SILMA_LAB
 	, EV_BL_SYNC
+#endif
+#if SILMA_AUDIO_OUT
+	, EV_AUDIO
 #endif
 };
 
@@ -54,12 +62,13 @@ static const uint16_t CODE bitmask[] = {
 STATIC_ASSERT(sizeof(bitmask) == EV_BITS * sizeof(uint16_t), "one table entry per event bit");
 
 static uint16_t XDATA tmr_left[TMR_COUNT]; /* 0 = stopped */
-static uint16_t XDATA pending[SVC_COUNT];
-static uint16_t XDATA last_tick;
+uint16_t XDATA k_pending[SVC_COUNT];
+STATIC_ASSERT(sizeof(k_pending) == K_PENDING_BYTES, "kernel/idle.s looks at every pending byte");
+uint16_t XDATA k_pass_tick;
 static uint16_t XDATA max_handler;
 static uint16_t XDATA max_pass;
 static uint8_t XDATA passes[4];
-static uint8_t XDATA mode;
+static uint8_t PDATA mode;
 static uint8_t XDATA clock;
 
 /* k_now16 and k_now32: kernel/tick.s (tick reads without masking Timer2, spec/watchdog.md) */
@@ -109,8 +118,8 @@ void k_init(void)
 	for (i = 0u; i < TMR_COUNT; i++)
 		tmr_left[i] = 0u;
 	for (i = 0u; i < SVC_COUNT; i++)
-		pending[i] = 0u;
-	last_tick = k_now16();
+		k_pending[i] = 0u;
+	k_pass_tick = k_now16();
 	max_handler = 0u;
 	max_pass = 0u;
 	for (i = 0u; i < 4u; i++)
@@ -123,8 +132,8 @@ void k_init(void)
 void k_timer_start(uint8_t id, uint16_t ms)
 {
 	/*
-	 * The time runs from this call, not from the pass start (last_tick): the next
-	 * timers_update() subtracts everything since last_tick, so the time the pass has already
+	 * The time runs from this call, not from the pass start (k_pass_tick): the next
+	 * timers_update() subtracts everything since k_pass_tick, so the time the pass has already
 	 * used is added. (m1b/gamma 68c705c DEBUG cold boot,
 	 * emu1 trace): the
 	 * EV_IN_TIMING handler (plan, set-up, DPLL) ran ~65 ms and started the DISP_STREAM_MS
@@ -134,7 +143,7 @@ void k_timer_start(uint8_t id, uint16_t ms)
 	 * contract of k_timer_start: at least @ms).
 	 * +1: the first tick after the start may come at once.
 	 */
-	uint16_t used = (uint16_t)(k_now16() - last_tick);
+	uint16_t used = (uint16_t)(k_now16() - k_pass_tick);
 
 	if (ms > (uint16_t)(0xFFFEu - used))
 		ms = (uint16_t)(0xFFFEu - used);
@@ -148,19 +157,19 @@ void k_timer_stop(uint8_t id)
 
 void k_post(uint8_t svc, uint8_t ev)
 {
-	pending[svc] |= bitmask[ev & (EV_BITS - 1u)];
+	k_pending[svc] |= bitmask[ev & (EV_BITS - 1u)];
 }
 
 static void timers_update(void)
 {
 	uint16_t now = k_now16();
-	uint16_t dt = (uint16_t)(now - last_tick);
+	uint16_t dt = (uint16_t)(now - k_pass_tick);
 	uint8_t i;
 	uint16_t left;
 
 	if (dt == 0u)
 		return;
-	last_tick = now;
+	k_pass_tick = now;
 	for (i = 0u; i < TMR_COUNT; i++) {
 		left = tmr_left[i];
 		if (left != 0u) {
@@ -182,16 +191,19 @@ static void raw_events(void)
 		raw = k_raw;
 		k_raw = 0u;
 	}
-	if ((raw & K_RAW_DBG) != 0u)
+	/* the posts of debug commands exist in DEBUG builds, the sweep post in LAB builds */
+	if (SILMA_DEBUG && (raw & K_RAW_DBG) != 0u)
 		k_post(SVC_DBG, EV_DBG_CMD);
-	if ((raw & K_RAW_PNL) != 0u)
+	if (SILMA_DEBUG && (raw & K_RAW_PNL) != 0u)
 		k_post(SVC_PANEL, EV_CMD);
 	if ((raw & K_RAW_A0) != 0u)
 		k_post(SVC_PANEL, EV_A0);
 	if ((raw & K_RAW_TMDS) != 0u)
 		k_post(SVC_HDMI, EV_IRQ);
-	if ((raw & K_RAW_LAB1D) != 0u)
+	if (SILMA_LAB && (raw & K_RAW_LAB1D) != 0u)
 		k_post(SVC_HDMI, EV_LAB);
+	if ((raw & K_RAW_MEAS) != 0u)
+		k_post(SVC_HDMI, EV_MEAS);
 }
 
 uint8_t k_tmds_take(void)
@@ -279,7 +291,7 @@ static void run_services(void)
 	uint16_t took;
 
 	for (svc = 0u; svc < SVC_COUNT; svc++) {
-		pend = pending[svc];
+		pend = k_pending[svc];
 		if (pend == 0u)
 			continue;
 		/* one event per service per pass, lowest bit first */
@@ -287,7 +299,7 @@ static void run_services(void)
 			if ((pend & bitmask[ev]) != 0u)
 				break;
 		/* cppcheck-suppress arrayIndexOutOfBounds ; pend != 0: loop broke before EV_BITS */
-		pending[svc] &= (uint16_t)~bitmask[ev];
+		k_pending[svc] &= (uint16_t)~bitmask[ev];
 		start = k_now16();
 		breadcrumb(start, svc, ev);
 		k_cur_ev = ev;
@@ -337,8 +349,8 @@ void k_run(void)
 			while (k_dbg_hold)
 				k_checkin = 1;
 			k_set_mode(held_mode);
-			last_tick = k_now16(); /* timers resume without a burst of expiries */
-			t0 = last_tick;
+			k_pass_tick = k_now16(); /* timers resume without a burst of expiries */
+			t0 = k_pass_tick;
 		}
 		dt = (uint16_t)(k_now16() - t0);
 		if (dt > max_pass) {
@@ -346,5 +358,12 @@ void k_run(void)
 			st_put16(ST_MAX_PASS, dt);
 		}
 		svc_core_pass(); /* T8 idle soak of the core test images (svc/svc.h) */
+		/*
+		 * (design:idle): only in run mode, so a board in safe mode or in the debug
+		 * hold-off runs the loop it always had; and only while no DP source is attached,
+		 * because the pass itself answers the DP link training (svc/svc_dp.c)
+		 */
+		if (K_IDLE_IMAGE && mode == MODE_RUN && svc_dp_away != 0u)
+			k_idle();
 	}
 }

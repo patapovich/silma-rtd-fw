@@ -147,9 +147,29 @@ uint8_t flash_program(uint32_t addr, const uint8_t XDATA *src, uint8_t n)
 	return E_OK;
 }
 
+/* the green LED's erase hook (hal/led_soft.h, every image): every erase runs inside it, none other
+ */
+static bool led_held;
+
+void led_soft_erase_begin(void)
+{
+	if (led_held)
+		fl_bad++;
+	led_held = true;
+}
+
+void led_soft_erase_end(void)
+{
+	if (!led_held)
+		fl_bad++;
+	led_held = false;
+}
+
 uint8_t flash_erase(uint32_t addr)
 {
 	fl_erases++;
+	if (!led_held)
+		fl_bad++;
 	if ((addr & (SEC - 1u)) != 0u || !fl_ok(addr, (uint16_t)SEC, true)) {
 		fl_bad++;
 		return E_ARG;

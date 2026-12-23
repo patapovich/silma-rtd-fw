@@ -35,11 +35,11 @@ OSD = os.path.join(ROOT, 'spec', 'osd')
 ORIENTS = (0, 90, 180, 270)
 VARIANTS = ('A',)  # STYLE.md "Variants": B (edge rail) and C (bottom bar) were dropped
 PAGES = ('info', 'picture', 'quick')  # quick = the brightness card of the closed menu (STYLE.md "Quick card")
-MENU_PAGES = ('info', 'picture', 'details', 'system')  # pages placed by the "OSD position" setting
+MENU_PAGES = ('info', 'picture', 'audio', 'details', 'system')  # pages placed by the "OSD position" setting
 # pages with live digit runs refreshed while shown (STYLE.md "Info values"): laid out as their own set, so the set
 # above (its cell mode, text size and pinned hashes) stays as it is; signal = the card of EV_OSD_SIGNAL at the quick
 # card place
-LIVE_PAGES = ('details', 'signal', 'system', 'nosig')  # page ids in this order after PAGES (svc_osd: live = id >= details)
+LIVE_PAGES = ('details', 'signal', 'system', 'nosig', 'refused')  # page ids in this order after PAGES (svc_osd: live = id >= details)
 # STYLE.md "Position": the nine viewer-relative presets, index = setting value (row by row, top-left first)
 PLACES = ('top_left', 'top', 'top_right', 'left', 'centre', 'right', 'bottom_left', 'bottom', 'bottom_right')
 GLYPH_NAMES = {'up': '\u2191', 'down': '\u2193', 'left': '\u2190', 'right': '\u2192'}  # spec/keys/hints.tsv names
@@ -188,17 +188,47 @@ def load_values(path):
 
 def read_menu(path):
     """menu rows of @path: a menu.tsv path, or (menu.tsv path, overlay path) of an input variant (INPUTS): an overlay
-    row replaces the menu.tsv row of the same page, kind and label in place (row order and numbers stay)"""
+    row replaces the menu.tsv row of the same page, kind and label in place (row order and numbers stay). A row that
+    menu.tsv does not have names its place in the overlay's column `before`: the label of the row of its page it goes
+    before; rows of a page that menu.tsv does not have follow the last page in file order (spec/osd/README.md "Audio
+    page")"""
     if isinstance(path, str):
-        return read_table(path)
+        return label_forms(read_table(path))
     base, over = path
-    rows = read_table(base)
+    rows = label_forms(read_table(base))
     key = [(r['page'], r['kind'], r['label']) for r in rows]
-    for r in read_table(over):
+    base_key = list(key)
+    for r in label_forms(read_table(over)):
         k = (r['page'], r['kind'], r['label'])
+        before = r.pop('before', '')
+        if before or r['page'] not in {p for p, _, _ in base_key}:
+            at = [i for i, x in enumerate(key) if x[0] == r['page'] and x[2] == before] if before else [len(rows)]
+            if len(at) != 1 or k in key:
+                raise LayoutError('%s: row %r is no new row before one row %r of its page' % (over, k, before))
+            rows.insert(at[0], r)
+            key.insert(at[0], k)
+            continue
         if key.count(k) != 1:
             raise LayoutError('%s: row %r is not one row of %s' % (over, k, base))
+        if 'label_forms' in rows[key.index(k)] and 'label_forms' not in r:
+            raise LayoutError('%s: row %r drops the label forms of %s' % (over, k, base))
         rows[key.index(k)] = r
+    return rows
+
+
+def label_forms(rows):
+    """@rows with the label forms of an enum line split off: its label column `A|B` names one label per choice (the
+    row's key and built label = A, r['label_forms'] = [A, B]; the no signal card's settings reset form, spec/keys/
+    README.md "Settings reset at power-on") [one enum record changes label and value together]"""
+    for r in rows:
+        if '|' not in r['label']:
+            continue
+        forms = [t for t in r['label'].split('|') if t]
+        if len(forms) < 2:
+            raise LayoutError('row %r: label forms need two labels or more' % r['label'])
+        if r['kind'] != 'line' or r['vkind'] != 'enum' or len(forms) != len([c for c in r['choices'].split('|') if c]):
+            raise LayoutError('row %r: label forms only on an enum line, one per choice' % r['label'])
+        r['label'], r['label_forms'] = forms[0], forms
     return rows
 
 
@@ -220,10 +250,14 @@ def load_menu(path, page, version, panel=None):
 
 
 # input variants of the page stream (spec/osd/README.md "Input rows in DP builds"): name -> menu overlay file of
-# spec/osd/ (read_menu) and the code banks of its tile pool. None = the one-input menu of every other build. The DP
-# variant's pool fills banks 3, 4 and then code bank 5 [m4-21: its rows need 2265 bytes more than banks 3 / 4
-# hold; bank 5 keeps budget.toml bank5_code_reserve_bytes for the DP build's code]
-INPUTS = {None: (None, (3, 4)), 'dp': ('menu_dp.tsv', (3, 4, 5))}
+# spec/osd/ (read_menu) and the code banks of its tile pool. None = the one-input menu of every other build. Both
+# pools fill banks 3, 4 and then the growth bank 7, which also holds the large map images of the stream (gen_osd_page.py
+# spill_secs) [bank 5 was the last one until 2026-12-23; the DP code needed that bank, and bank 2 had no room
+# for the records of the Contrast and Colour rows; bank 7 keeps budget.toml bank7_code_reserve_bytes for code]
+# The third entry: the menu set's pages of the stream (PAGES; the live pages follow). 'audio' = the images with the audio
+# output (lib/audio_image.h): the one-input menu with a row that opens the page Audio (README.md "Audio page")
+INPUTS = {None: (None, (3, 4, 7), PAGES), 'audio': ('menu_audio.tsv', (3, 4, 7), PAGES + ('audio',)),
+          'dp': ('menu_dp.tsv', (3, 4, 7), PAGES)}
 
 
 def load_all(tree=ROOT, inputs=None):
@@ -231,7 +265,7 @@ def load_all(tree=ROOT, inputs=None):
     if inputs not in INPUTS:
         raise LayoutError('input variant %r: only %s' % (inputs, ', '.join(str(k) for k in INPUTS)))
     osd = os.path.join(tree, 'spec', 'osd')
-    over, banks = INPUTS[inputs]
+    over, banks, pages = INPUTS[inputs]
     style = load_numbers(os.path.join(osd, 'style.tsv'))
     lim = {r['item']: r['value'] for r in read_table(os.path.join(osd, 'limits.tsv'))}
     style['sram_words'] = int(lim['SRAM size'])  # single source: limits.tsv
@@ -253,6 +287,7 @@ def load_all(tree=ROOT, inputs=None):
                                                                           os.path.join(osd, over)),
         'inputs': inputs,
         'pool_banks': banks,
+        'pages': pages,
         'keys': keys,
         # the board's key set: the only board of spec/keys/boards.tsv; a build with more boards passes keyset=
         'keyset': next(iter(keys['boards'].values())) if len(keys['boards']) == 1 else None,
@@ -263,9 +298,9 @@ def load_all(tree=ROOT, inputs=None):
 
 
 # ---------------------------------------------------------------- density and size
-def page_set(page):
+def page_set(data, page):
     """the page set a page is laid out with (one cell mode and text size per set)"""
-    return LIVE_PAGES if page in LIVE_PAGES else PAGES
+    return LIVE_PAGES if page in LIVE_PAGES else data['pages']
 
 
 def viewer_size(panel, orient):
@@ -523,6 +558,7 @@ class PageScene:
         self.y = 0
         self.inline = True
         self.hint_keys, self.alt_keys, self.own_keys = set(), set(), set()
+        self.load_keys = set()  # in flash: the choices of a LOAD_CHOICES row the page does not show (place_value)
         # items[label] = {'rows': (first, end) scene rows, 'cue': the value-edit pill box (x0, y0, x1, y1) and its
         # 'radius'}: the compact card of a picture item (gen_osd_page.py card_compact, USER Amendment 15)
         self.items = {}
@@ -715,7 +751,10 @@ WORD_CHOICES = ('Polarity',)
 # left edge and clear blanks of the tile width after it fill the cells of the widest form, so a change of form is map
 # writes in place (gen_osd_page.py label_scene) [like an enum value, mirrored]
 def label_choices(r):
-    """the label forms of row @r (its choices column on a live line), [] for a row with one label"""
+    """the label forms of row @r (its choices column on a live line, or the label forms of an enum line: read_menu
+    label_forms), [] for a row with one label"""
+    if 'label_forms' in r:
+        return r['label_forms']
     return [c for c in r['choices'].split('|') if c] if r['vkind'] == 'live' else []
 
 
@@ -748,9 +787,35 @@ def choice_parts(ctx, label, text, em):
     return words[:1] + [word(w) for w in words[1:]]
 
 
+def digit_choice(text):
+    """an enum choice of one digit (Sharpness 1 .. 4) is the digit cell of the live numbers, centred in its tile, not a
+    strip of its own [the number rows load every digit anyway, one tile less per choice (STYLE.md "Memory")]"""
+    return len(text) == 1 and text in DIGITS
+
+
+def choice_seg(scene, x, text, role, em):
+    """segment of one choice strip (or digit cell) with its right edge at x; its tiles stay loaded"""
+    if not digit_choice(text):
+        return scene.text(x, text, role, em, 'right')
+    key, tw = ('d', text, em), scene.ctx['tile_w']
+    scene.keys.add(key)
+    return (x - tw, tw, [('t', key, scene.ctx['ramps'][role])])
+
+
+# enum rows whose choices are not all loaded [OSD memory; the five Colour names take 13 tiles more than the page
+# has room for]: the page holds the tiles of the shown name only, in the glyph slots of the widest one; the player loads
+# another name into the same slots, and the row's compact card has all of them (gen_osd_page.py load_row)
+LOAD_CHOICES = ('Colour',)
+
+
+# value kinds drawn as fixed choice strips, all loaded, but for LOAD_CHOICES: enum, and confirm (idle | asked, spec/keys/README.md
+# "Confirm row")
+ENUM_KINDS = ('enum', 'confirm')
+
+
 def value_width(ctx, r, em, short=False):
     """Widest form of an item value: every enum choice, or the digit slots + text parts."""
-    if r['vkind'] == 'enum':
+    if r['vkind'] in ENUM_KINDS:
         opts = [o for o in r['choices'].split('|') if o]
         return max(sum(part_width(ctx, ('s', t), em) for t in choice_parts(ctx, r['label'], o, em)) for o in opts) \
             if opts else 0
@@ -764,15 +829,20 @@ def value_width(ctx, r, em, short=False):
 def place_value(scene, r, x_right, role, em):
     """Segments of a value, right-aligned at x_right; digit parts are tagged for value_change."""
     ctx = scene.ctx
-    if r['vkind'] == 'enum':
+    if r['vkind'] in ENUM_KINDS:
         most = 0
+        loaded = set(scene.keys)
         for o in r['choices'].split('|'):  # every choice stays loaded: a change needs no tile upload
-            most = max(most, sum(len(scene.text(4095, t, 'label', em, 'right')[2])
+            most = max(most, sum(len(choice_seg(scene, 4095, t, 'label', em)[2])
                                  for t in choice_parts(ctx, r['label'], o, em)))
+        if r['label'] in LOAD_CHOICES:
+            scene.load_keys |= scene.keys - loaded
+            scene.keys = loaded
         segs, x = [], x_right
         for t in reversed(choice_parts(ctx, r['label'], r['value'], em)):
-            segs.insert(0, scene.text(x, t, role, em, 'right'))
+            segs.insert(0, choice_seg(scene, x, t, role, em))
             x = segs[0][0]
+        scene.load_keys -= scene.keys
         # clear blanks of the tile width up to the widest choice's cells: a choice change rewrites cells in place
         # (gen_osd_page.py enum_scene), the pixels are the gap's [map writes, no SRAM size change]
         pad = most - sum(len(sg[2]) for sg in segs)
@@ -827,7 +897,8 @@ def list_scene(ctx, lines, variant, short):
     title = next((r for r in lines if r['kind'] == 'title'), None)
     hint = next((r for r in lines if r['kind'] == 'hint'), None)
     lab = lambda r: (r['label_short'] or r['label']) if short else r['label']  # noqa: E731
-    hints = {s: hint_text(ctx, s, short) for s in ('list', 'edit')} if hint else {}
+    # a hint row of the kind `short` keeps the short line where the long one fits [tile pool bytes]
+    hints = {s: hint_text(ctx, s, short or hint['vkind'] == 'short') for s in ('list', 'edit')} if hint else {}
     hints = {s: t for s, t in hints.items() if t is not None}
     nums = [r for r in items if r['vkind'] == 'number']
     # the track length does not follow the value step: the fill moves by pixels [style.tsv slider_cells_min]
@@ -1035,7 +1106,7 @@ def build_mode(data, menus, variant, mode, em, em_min, vw, vh, pages, keyset, ed
         scenes[p] = sc
     keys = set()
     for sc in scenes.values():
-        keys |= sc.keys | sc.alt_keys
+        keys |= sc.keys | sc.alt_keys | sc.load_keys
     # STYLE.md "Memory": only the shown page's tiles are loaded (the OSD is off while a page loads), so the largest
     # page counts; a page holds the tiles of every value its items can show and slots for the longer hint line.
     ptiles = max(page_tiles(sc) for sc in scenes.values())
@@ -1068,7 +1139,7 @@ def select_menu(lines, label):
     return out
 
 
-def layout_pages(data, panel, orient, variant, pages=PAGES, version=RELEASE_VERSION, keyset=None, edit=False,
+def layout_pages(data, panel, orient, variant, pages=None, version=RELEASE_VERSION, keyset=None, edit=False,
                  placement=None, select=None):
     """All pages of one panel orientation in the first cell mode that is large enough and fits; LayoutError lists
     why every mode failed. keyset: key set of spec/keys (default: the board's, data['keyset']); edit: the selected
@@ -1080,6 +1151,7 @@ def layout_pages(data, panel, orient, variant, pages=PAGES, version=RELEASE_VERS
     if variant not in VARIANTS:
         raise LayoutError('style variant %r: only %s are built (STYLE.md "Variants")' % (variant, '/'.join(VARIANTS)))
     st, lim, m = data['style'], data['limits'], data['metrics']
+    pages = pages or data['pages']
     keyset = keyset or data['keyset']
     if not has_state(data['keys'], keyset, 'list'):
         raise LayoutError('no hint line for key set %r (spec/keys/hints.tsv)' % keyset)
@@ -1095,7 +1167,7 @@ def layout_pages(data, panel, orient, variant, pages=PAGES, version=RELEASE_VERS
     if tuple(pages) == LIVE_PAGES:
         key = (id(data), panel['name'], orient, variant, version, keyset)
         if key not in _MENU_EM:
-            ml = layout_pages(data, panel, orient, variant, PAGES, version, keyset)
+            ml = layout_pages(data, panel, orient, variant, data['pages'], version, keyset)
             _MENU_EM[key] = (ml['mode'], ml['em'])
         em_cap = _MENU_EM[key]
     chars = set(data['hint_chars'])
@@ -1241,22 +1313,25 @@ def flash_sets(data, panel, variant, keysets=None, size=None):
 # "Bank 3", "Bank 4"); the stream offsets from POOL_AT up are pool offsets [bank 2 keeps 26.25 KB for the
 # directories, programs and tables (16.6 KB at the bank 4 split, 18.4 KB with the second info page, 22.3 KB with the
 # compact cards of USER Amendment 15, 25.3 KB with the 90 / 270 grid maps of 2026-12-15 (no zero words there,
-# ), 25.9 KB of the DP stream with the Exit row and the no signal card), each section entry names its code bank, so the
-# pool grows by one more bank here (docs/banking.md "Bank 4")]
+# ), 25.9 KB of the DP stream with the Exit row and the no signal card; 29.5 KB since the slider bars
+# left bank 2 (BL-126 stage 4c): bank 2 keeps 2 KB of its 31.5 KB area for its own code, the stream reader and the
+# turn table, 1369 B at the move; 29.75 KB since the Sharpness row, 30.1 KB since the page Audio), each section entry names its code bank, so the pool grows by one more bank here
+# (docs/banking.md "Bank 4")]
 POOL_BANKS = INPUTS[None][1]
-POOL_AT = 0x6900
-POOL_READER_BYTES = 256  # bytes of each pool bank kept for its reader function [the reader links to 145 B]
+POOL_AT = 0x7880
+POOL_READER_BYTES = 160  # bytes of each pool bank kept for its reader function [the reader links to 145 B]
 
 
-def pool_rooms(tree=ROOT, banks=POOL_BANKS):
+def pool_rooms(tree=ROOT, banks=POOL_BANKS, inputs=None):
     """Pool bytes each bank of @banks (POOL_BANKS, or an input variant's, INPUTS) holds: the smaller of budget.toml
     bankN_limit_bytes and the area bankN_start..bankN_end, less POOL_READER_BYTES and less bankN_code_reserve_bytes
-    (other code in that bank)."""
+    (other code in that bank; bankN_code_reserve_<inputs>_bytes of an input variant whose images hold more there)."""
     import tomllib
     with open(os.path.join(tree, 'budget.toml'), 'rb') as f:
         flat = {k: v for t in tomllib.load(f).values() if isinstance(t, dict) for k, v in t.items()}
     return [min(flat['bank%d_limit_bytes' % n], flat['bank%d_end' % n] - flat['bank%d_start' % n] + 1)
-            - POOL_READER_BYTES - flat.get('bank%d_code_reserve_bytes' % n, 0) for n in banks]
+            - POOL_READER_BYTES - flat.get('bank%d_code_reserve_%s_bytes' % (n, inputs),
+                                         flat.get('bank%d_code_reserve_bytes' % n, 0)) for n in banks]
 
 
 def flash_room(tree=ROOT):

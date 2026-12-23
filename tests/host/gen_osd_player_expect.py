@@ -10,7 +10,9 @@ made from the edit layout (edit_rows: its glyph slots and padded map), not from 
 the origin (h, v) of each of the nine presets (osd_design page_places, STYLE.md "Position") that osd_page_move must
 write, for every range item a walk over every value (list page and value-edit state, chained SRAM CRC-32s), and for
 every select record of a program but the built row's the SRAM and window words of a fresh layout with that row selected
-(osd_design.select_menu via page_layout select=) and, for a range item, the SRAM after its last value in that look.
+(osd_design.select_menu via page_layout select=) and, for a range item, the SRAM after its last value in that look,
+and for every choice of the row with loaded names (gen_osd_page.py load_row) the SRAM of the list page with its name and
+of the row's compact card at it.
 usage: gen_osd_player_expect.py OUT.h"""
 import os
 import sys
@@ -87,6 +89,31 @@ def compact_crcs(data, p, e, o, base, win):
     return zlib.crc32(sram), zlib.crc32(windows_of(win, e['scene'], o, p['scene']))
 
 
+def tile_put(sram, p, pool, pidx, turned, key, g):
+    """the tile of @key (None = a clear one) in glyph slot @g of the SRAM"""
+    wpt = len(pool[0]) // W
+    t = [0] * (wpt * W) if key is None else P.turn_packed(pool[pidx[key]]) if turned else pool[pidx[key]]
+    sram[(p['glyph_base'] + g * wpt) * W:(p['glyph_base'] + (g + 1) * wpt) * W] = bytes(t)
+
+
+def load_crcs(data, p, e, o, base, pool, pidx, i):
+    """CRC-32 of the SRAM with choice @i of the loaded row: the list page (its name's tiles in the row's glyph slots) and
+    the row's compact card @e over it (every name's tiles in the card's slots, the scene with choice @i)"""
+    load, turned = p['load'], o == 180
+    sram = bytearray(base)
+    for key, g in zip(load['names'][i], load['slots']):
+        tile_put(sram, p, pool, pidx, turned, key, g)
+    lst = zlib.crc32(sram)
+    for key, g in load['card'].items():
+        tile_put(sram, p, pool, pidx, turned, key, g)
+    cur = P.enum_scene(e['scene'], load['label'], load['choices'][load['built']], load['choices'][i])
+    index = dict(p['index'])
+    index.update((('turned', k) if turned else k, g) for k, g in load['card'].items())
+    img = P.sram_image(P.sram_rows(cur, o, p['mode'][1], data['limits']['max_row_height']), index)[0]
+    sram[:len(img)] = bytes(img)
+    return lst, zlib.crc32(sram)
+
+
 def walk(n, default):
     """value indices of a walk over every value: up, down, far jumps, back to the default"""
     return list(range(n)) + list(range(n - 1, -1, -1)) + [n - 1, n // 2, 1, default]
@@ -155,7 +182,7 @@ def main():
     pool, font = P.tile_pool(data, panel, tiles, P.PAGES)
     first, nregs = P.regs_window()
     win_words = max(P.G.WINDOW_BASE + P.G.WINDOW_WORDS * (D.HANDLE_WINDOW + 1), max(a + (len(r) + W - 1) // W for p in progs for s, a, r in p['secs'] if s.startswith('winctrl')))
-    rows, vals, edits, places, walks, sels, comps = [], [], [], [], [], [], []
+    rows, vals, edits, places, walks, sels, comps, loads = [], [], [], [], [], [], [], []
     for pi, p in enumerate(progs):
         page, o = pi // len(D.ORIENTS), D.ORIENTS[pi % len(D.ORIENTS)]
         sram, win, lut, regs = bytearray(P.G.SRAM_WORDS * W), bytearray(win_words * W), bytearray(LUT_BYTES), \
@@ -205,9 +232,15 @@ def main():
             if e['row'] & P.COMPACT_ROW:
                 # the row total of the 90 / 270 remap (0x3A3E): the rows of the walk, else every row of the map
                 total = (e['walk'] or p['map_base'] - 1) if o in (90, 270) else 0
+                crcs = compact_crcs(data, p, e, o, base, win)
+                if p['load'] and p['load']['row'] == e['row'] & ~P.COMPACT_ROW:
+                    pidx = font[(P.PAGES[page], o % 180)][2]
+                    every = [load_crcs(data, p, e, o, base, pool, pidx, i) for i in range(len(p['load']['choices']))]
+                    assert every[p['load']['built']][0] == zlib.crc32(base), 'the page is built with the built name'
+                    loads += ['\t{%du, %du, 0x%08Xu, 0x%08Xu},' % ((pi, i) + c) for i, c in enumerate(every)]
+                    crcs = (every[p['load']['built']][1], crcs[1])
                 comps.append('\t{%du, %du, %du, %du, 0x%08Xu, 0x%08Xu},' % (
-                    (pi, e['row'] & ~P.COMPACT_ROW, total, p['map_base'] - 1 if total else 0) +
-                    compact_crcs(data, p, e, o, base, win)))
+                    (pi, e['row'] & ~P.COMPACT_ROW, total, p['map_base'] - 1 if total else 0) + crcs))
             if e.get('places_on'):
                 continue  # a two-height card's record (card_short): window lists, test_gen_osd_page test_card_short
             edits.append('\t{%du, %du, %du, %s},' % (pi, e['row'], p['values'][0]['values'][-1], ', '.join(
@@ -225,7 +258,8 @@ def main():
     out += walks + ['};', 'static const struct exp_sel { uint8_t prog, row, built, value; uint32_t sram, win, sram_val, win_val; '
                      '} exp_sel[] = {']
     out += sels + ['};', 'static const struct exp_comp { uint8_t prog, row, total, all; uint32_t sram, win; } exp_comp[] = {']
-    out += comps + ['};', '']
+    out += comps + ['};', 'static const struct exp_load { uint8_t prog, choice; uint32_t list, card; } exp_load[] = {']
+    out += loads + ['};', '']
     with open(sys.argv[1], 'w') as f:
         f.write('\n'.join(out))
 

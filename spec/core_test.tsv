@@ -75,7 +75,7 @@ dp_scr0	0x05	-	(spec/core_test.md)	test 4 result offset: scratch 0 after the tes
 marker0	0x3C	-	(spec/core_test.md)	test 4: scratch 0 marker (the first data pointer's target; must stay)
 marker1	0x5A	-	(spec/core_test.md)	test 4: scratch 1 marker (the second data pointer's target; read, then written complemented)
 page_r0	0x80	-	(spec/core_test.md)	test 3: the low address byte in R0 of MOVX @R0
-page_a	0xDC	-	(spec/core_test.md)	test 3: first marker page (byte DC80, behind the export block in the free fixed scratch DC50-DDFF)
+page_a	0xDC	-	(spec/core_test.md)	test 3: first marker page (byte DC80, behind the export block in the fixed scratch DC50-DDFF; the backlight log DC90-DD24 lies between the marker bytes)
 page_b	0xDD	-	(spec/core_test.md)	test 3: second marker page (byte DD80)
 page_mark_a	0x5A	-	(spec/core_test.md)	test 3: marker byte at page A
 page_mark_b	0xA5	-	(spec/core_test.md)	test 3: marker byte at page B

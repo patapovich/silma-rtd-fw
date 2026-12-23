@@ -7,8 +7,9 @@ sequences is in `boot_order.md` (boot) and `../edp/README.md` (panel), with the 
 |---|---|
 | boot (milestone M0) | `crt0`, `clock_xtal`, `gpio_safe`, `timer2`, `ddc_isp_edid`, `debug_slave`, `watchdog`, `iosc_trim`, `clock_run`, `reset_paths`, `boot_untouched` |
 | panel and eDP (M1a) | `display_power`, `sysclk_txoff`, `dptx_init`, `display_freerun`, `dptx_cmu`, `panel_on`, `link_training`, `video_on`, `backlight_on`, `link_monitor`, `panel_off`, `fault_paths`, `panel_untouched` |
-| HDMI receiver (M1b) | `rx_power`, `rx_phy_init`, `rx_clkdet`, `rx_mac_init`, `rx_phy_lock`, `rx_mac_verify`, `rx_measure`, `rx_irq_route`, `rx_mac_lq`, `rx_phy_errcnt`, `rx_pkt_watch`, `rx_phy_retrig`; LAB builds only: `rx_tmds_crc` (spec/video/lab_tmds_crc.md) |
+| HDMI receiver (M1b) | `rx_power`, `rx_phy_init`, `rx_clkdet`, `rx_mac_init`, `rx_phy_lock`, `rx_mac_verify`, `rx_measure`, `rx_irq_route`, `rx_mac_lq`, `rx_phy_errcnt`, `rx_pkt_watch`, `rx_phy_retrig`; DEBUG builds: `rx_audio`, `rx_audio_play` (spec/audio/README.md); LAB builds only: `rx_tmds_crc` (spec/video/lab_tmds_crc.md) |
 | backlight dimming (DEBUG builds) | `bl_pwm` |
+| audio output (DEBUG builds) | `audio_out` (spec/audio/README.md S3, S9) |
 | picture path (M1b) | `disp_capture`, `disp_bypass`, `disp_scale`, `disp_sync_delay`, `disp_timing`, `dpll_plan`, `disp_fsync`, `edptx_stream`, `disp_stream_update`, `disp_glitch`, `meas_watch`, `meas_region`; blocks it leaves alone: `panel_untouched` steps 14-21 (step 16: the receiver's audio path; 17: HDCP key path; 18: SCDC block; 19: Type-C DP lane mapping; 20: analog input sampling PLL; 21: DP digital PHY control of the combo port) |
 
 In the text of the spec a sequence is named by its file (`panel_off` step 7 = step 7 of `panel_off.tsv`).
@@ -89,7 +90,7 @@ split around it):
 | `SEQ-ACCESS` | a written bit of a `W1C` field (only through the clear helper) or of an `RO` field (allowed only in a whole-byte write that gives the RO bits their write value) |
 | `SEQ-FLASH` | the flash controller 0xFF60-0xFF7F or the code bank register 0xFFFF |
 | `SEQ-CLK` | an MCU clock, cache, flash read mode or flash divider register (0xFDA0, 0xFDA1, 0xFF6C, 0xFFE9, 0xFFED, 0xFFEE) or an M2PLL control |
-| `SEQ-NW` | a register with a never-write rule of any kind (`spec/never_write.tsv`, `spec/edp/never_write_panel.tsv`): the gate checks those rules at the writing function, which a table would hide |
+| `SEQ-NW` | a register with a never-write rule of any kind (`spec/never_write.tsv`, `spec/edp/never_write_panel.tsv`): the gate checks those rules at the writing function, which a table would hide. Exception: an `RMW` step with exactly a mask and value pair of the register's own read-modify-write rule (HPDSENSE); gate_neverwrite checks that every function that runs the table is one the rule gives this pair to |
 | `SEQ-ISR` | a register an interrupt handler also writes (`kernel/isr_*.c`, `kernel/tick.s`) |
 | `SEQ-WAIT` | a wait or poll timeout that is not a number of us or ms, a wait above 50 us that is not whole ms, a `POLL` without `err` |
 | `SEQ-VALUE` | a mask, value or error code that is not one byte |

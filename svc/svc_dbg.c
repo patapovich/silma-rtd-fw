@@ -20,6 +20,7 @@
 #include "kernel/dbg_cmd.h"
 #include "kernel/wdt.h"
 #include "lib/key_event.h"
+#include "lib/settings_log.h" /* SV_LED_MENU: the ids after the payload */
 #include "svc/svc.h"
 #include "lib/policy_limits.h"       /* POLICY_ASPECT_COUNT */
 #include "ip/colour/colour_range.h"  /* RANGE_* setting codes */
@@ -41,6 +42,8 @@ STATIC_ASSERT(SVC_OSD_EDIT_MODES - DBG_OSD_EDIT_MAX == 1u, "OSD_EDIT_MAX is the 
 STATIC_ASSERT(DBG_MENU_KEY_MAX == KEV_BACK && KEV_MENU == 1u && KEV_POWER > KEV_BACK,
 	      "C5 1F takes the menu events KEV_MENU .. KEV_BACK");
 
+STATIC_ASSERT(LED_MF_COUNT - DBG_LED_SET_MAX == 1u, "C5 45 takes every LED menu row");
+
 #define PAUSE_UNIT_MS 100u /* spec/debug_slave.md C5 05 t, t x 100 ms */
 
 /**
@@ -60,8 +63,9 @@ void svc_dbg_boot_holdoff(void)
 
 /**
  * svc_dbg_run() - run a debug command the INT1 handler queued, or end a slave pause
- * @ev: EV_DBG_CMD (a command in k_dbg_req / k_dbg_arg), EV_TIMER (end of the C5 05 pause) or
- * EV_BL_SYNC (a phase sample of the backlight PWM)
+ * @ev: EV_DBG_CMD (a command in k_dbg_req / k_dbg_arg), EV_TIMER (end of the C5 05 pause),
+ * EV_BL_SYNC (a phase sample of the backlight PWM), EV_AUDIO (a step of the audio output) or
+ * EV_COLOUR_SYNC (a colour stage write left for the display blank, BL-255)
  *
  * Context: main context (kernel/sched.c), DEBUG builds.
  */
@@ -151,12 +155,25 @@ void svc_dbg_run(uint8_t ev)
 		case DBG_CMD_OSD_SRAM_RD: /* OF-OSD-READBACK: the bench write-path check */
 			svc_osd_sram_read(U16(arg, arg2));
 			break;
-		case DBG_CMD_MENU_KEY: /* the bench stands in for the board keys */
-			svc_menu_key(arg);
+		case DBG_CMD_MENU_KEY:
+			/*
+			 * the bench stands in for the board keys, as svc_keys does: a press tells
+			 * the receiver (spec/power/power.md KW1), a dark press gives no event
+			 */
+			k_post(SVC_HDMI, EV_KEY);
+			if (svc_panel_bl_lit())
+				svc_menu_key(arg);
 			break;
 		case DBG_CMD_COLOUR: /* colour stage proof (design:colour), not LAB / DP */
 			if (!SILMA_LAB && !SILMA_DP)
 				svc_colour_dbg(arg, arg2);
+			break;
+		case DBG_CMD_AUDIO: /* receiver audio registers, EDID with audio (not LAB / DP) */
+			svc_audio_dbg(arg, arg2);
+			break;
+		case DBG_CMD_LED_SET: /* an LED menu row as a key change (not LAB / DP) */
+			if (!SILMA_LAB && !SILMA_DP)
+				(void)svc_set_put(SV_LED_MENU + arg, arg2, SV_SRC_KEY);
 			break;
 		case DBG_CMD_OSD_VALUE:
 			(void)svc_osd_value(arg, arg2); /* the result stays in the OSD service state
@@ -168,9 +185,14 @@ void svc_dbg_run(uint8_t ev)
 			svc_dbg_core(req, arg, arg2);
 			break;
 		}
-	} else if (ev == EV_TIMER) { /* end of the pause: connect, the address last (rule R4) */
-		dbgslave_connect();  /* connect 1-5 */
+	} else if (ev == EV_TIMER) {
+		dbgslave_connect(); /* end of the pause (rule R4): connect 1-5, the address last */
 	} else if (ev == EV_BL_SYNC) {
 		svc_bl_sync_tick();
+	} else if (ev == EV_AUDIO) {
+		svc_audio_dbg_tick();
+	} else if (ev == EV_COLOUR_SYNC) {
+		if (!SILMA_LAB && !SILMA_DP)
+			svc_colour_sync();
 	}
 }

@@ -17,5 +17,11 @@
  * nosignal_card)
  */
 #define PWR_NOSIGNAL_CARD_MS 1000u
+/*
+ * a key wake keeps the panel on this long after the newest key event without a published
+ * timing, then power saving again (spec/power/power.md KW6) (spec/power/pwr_timing.tsv
+ * keywake)
+ */
+#define PWR_KEYWAKE_MS 15000u
 
 #endif

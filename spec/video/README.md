@@ -13,6 +13,9 @@ Receiver rules of M1b, first alpha (HDMI receiver up to the timing measure); bet
 bench_checks.tsv: B1b bench checks of the band-row values that rest on a copy of the B3 column
 (copied from B3) and of the time-code fields whose unit is still unknown (open item of alpha).
 
+cta_vics.tsv, dmt_timings.tsv: the CTA-861 and VESA DMT timings behind the EDID's format codes; the EDID gate
+(tests/host/test_edid_caps.c, design:edid-caps) sends them through the mode policy.
+
 disp_timing.tsv: timing choices of the display path outside the plan (boot backlight hold of design:boot-hold: the
 panel holds the first backlight-on until the picture is on or this long after video on; B1b.0 checks it).
 

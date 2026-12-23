@@ -45,13 +45,18 @@ Recovery rule R1 and the M0 safe state on the generated code (coding rules 7, 11
                off, a write before the reset makes VCC go off, on and off again (OF-VCCGLITCH)
   NW-CRT0      crt0 rule ('crt0', M1A.CRT0.PINS): crt0 writes the listed (register, value) pairs in this order,
                after its last snapshot read and before its first call
-  RI           MOVX through @R0/@R1 (the page comes from MPAGE on this core, coding rule 7) outside the DEBUG
-               core test's page routine (RI_OWNERS)
+  RI           MOVX through @R0/@R1 (the page comes from MPAGE on this core, coding rule 7) other than the
+               compiler's access to a PDATA object: in hand-written assembly, in an image without paged XDATA, or
+               with an address the gate follows to a byte outside the PSEG area (s_PSEG, l_PSEG); the DEBUG core
+               test's page routine (RI_OWNERS) is exempt. An address the gate cannot follow (an index) passes: SDCC
+               emits MOVX @Ri only for PDATA lvalues, and PDATA is a page of its own (no pointer into it from XDATA)
+  NW-MPAGE     MPAGE (SFR 0x92) written outside crt0 and the DEBUG core test's MPAGE routines (MPAGE_OWNERS), or,
+               in an image with PDATA objects, crt0 does not set it to the PSEG page before its first call
   ISR-FFF4     an interrupt handler that returns (RETI) does not save and restore FFF4
 DPTR arithmetic is followed (asmscan.track2): 'inc/dec dpl', 'inc dptr', register copies and the index
 pattern 'add a,#lo(sym) / addc a,#hi(sym)' give the exact address or a set of possible addresses.
 """
-import json, os, sys, collections
+import json, os, re, sys, collections
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import asmscan
@@ -73,9 +78,66 @@ WIN_EXITS = ('lcall', 'acall', 'ljmp', 'ajmp', 'jmp', 'ret', 'reti')
 # the one function that may use MOVX @R0 / @R1: test 3 of the DEBUG core test (spec/core_test.md) reads which page
 # the core takes (MPAGE or P2) with interrupts off and writes only into the page it proved; (module, function)
 RI_OWNERS = (('ip_core_core_test_dbg', '_test_page'),)
+# MPAGE (SFR 0x92) names the PDATA page (crt0 sets it once, coding rule 7): the core test's page and mask routines
+# change it with interrupts off and put the saved value back; (module, function). 0x92 as a bit address is P1.2.
+MPAGE_NAMES = ('_MPAGE', '_CT_SFR_92', '0x92')
+MPAGE_OWNERS = (('ip_core_core_test_dbg', '_test_page'), ('ip_core_core_test_dbg', '_test_masks'))
 # SPC_FNC (rule CORE.WRS): its name, or its direct address in a byte write; 0x8F as a bit address is TCON.TF1
 SPC_FNC_NAMES = ('_SPC_FNC', '0x8f', '0x8F')
 BIT_OPS = ('setb', 'clr', 'cpl', 'c0', 'c?')
+
+
+SFR_EQU = re.compile(r'^(_\w+)\s*=\s*0x0*92\s*$', re.I)
+
+
+def scan_modules(asm_dir):
+    """(the hand-written modules of the assembly directory (Silma's .s files: no SDCC file header), module -> the
+    names its SDCC equates give SFR 0x92)"""
+    hand, alias = set(), {}
+    for p in os.listdir(asm_dir):
+        if p.endswith('.asm'):
+            with open(os.path.join(asm_dir, p), errors='replace') as fh:
+                text = fh.read()
+            if 'File Created by SDCC' not in text[:400]:
+                hand.add(p[:-4])
+            names = {m.group(1) for m in map(SFR_EQU.match, text.splitlines()) if m}
+            if names:
+                alias[p[:-4]] = names
+    return hand, alias
+
+
+def ri_const(f, k):
+    """True when the R0 / R1 of the MOVX @Ri at instruction K got its value from a number (mov rN,#0x80): a fixed
+    page offset, not the address of a PDATA object"""
+    ri = [x[1:] for x in f.ins[k].args if x in ('@r0', '@r1')]
+    if not ri:
+        return False
+    for j in range(k - 1, -1, -1):
+        i = f.ins[j]
+        if i.op in ('label', '.org') or i.op in asmscan.CALLS or i.op in asmscan.JUMPS:
+            return False
+        if i.args and i.args[0] == ri[0]:
+            if i.op in ('inc', 'dec'):
+                continue
+            return i.op == 'mov' and len(i.args) == 2 and i.args[1].startswith('#') and \
+                bool(asmscan.NUM.match(i.args[1][1:].strip().strip('()')))
+    return False
+
+
+def ri_problem(module, r_set, hand_asm, pseg, const=False):
+    """why a MOVX @Ri of MODULE with the address value set R_SET is not a compiler PDATA access, or None"""
+    base, size = pseg
+    if module in hand_asm:
+        return 'hand-written assembly: MOVX @Ri is for compiled PDATA objects only'
+    if not size:
+        return 'no PDATA object (PSEG) in this image'
+    if const:
+        return 'a constant page offset, not the address of a PDATA object'
+    for v in r_set or ():
+        a = v if v >= 0x100 else (base & 0xFF00) | v
+        if not base <= a < base + size:
+            return 'address 0x%04X is not in the PDATA objects (PSEG 0x%04X + %d bytes)' % (a, base, size)
+    return None
 
 
 def load_allow(path):
@@ -328,8 +390,9 @@ def hold_check(f, kinds, hold, errs, where):
 
 
 def table_rows(rows, rule_for, orders, hold, rstvcc):
-    """the rows of the step tables as writes of their callers (seqsites.py); a table gives no order, hold or
-    read-modify-write proof, so rows on such registers fail as the generator refuses them (SEQ-NW)"""
+    """the rows of the step tables as writes of their callers (seqsites.py); a table gives no order or hold proof,
+    so rows on such registers fail as the generator refuses them (SEQ-NW). A row of an rmw rule passes only as an
+    RMW step whose mask and value the rule gives to every caller"""
     errs = []
     for r in rows:
         w = seqsites.written(r)
@@ -392,6 +455,9 @@ def main():
     syms = asmscan.load_noi(noi)
     rst = asmscan.load_rst_syms(asm_dir)
     funcs = asmscan.load(asm_dir)
+    hand_asm, mpage_alias = scan_modules(asm_dir)
+    pseg = (syms.get('s_PSEG', 0), syms.get('l_PSEG', 0))
+    mpage_crt0 = []         # (instruction index, function, value) of crt0's MPAGE writes
     if blpwm and blpwm['handler'] not in {f.name for f in funcs}:
         blpwm = None            # no backlight PWM in this image
     errs = []
@@ -431,7 +497,9 @@ def main():
             if ev == 'ri':
                 if (f.module, f.name) in RI_OWNERS:
                     continue
-                errs.append('RI          %s: %s' % (loc, i.text))
+                why = ri_problem(f.module, t, hand_asm, pseg, ri_const(f, idx[id(i)]))
+                if why:
+                    errs.append('RI          %s: %s (%s)' % (loc, i.text, why))
                 continue
             if ev == 'sfr':
                 p37_on = v in ('setb', 'cpl', 'c?', 'orl', 'xrl') or (isinstance(v, int) and v != 0)
@@ -441,6 +509,12 @@ def main():
                     errs.append('NW-SFR      %s: %s (P3 written as a byte)' % (loc, i.text))
                 elif t in DPS_NAMES and not f.module.endswith('crt0') and (f.module, f.name) not in DPS_OWNERS:
                     errs.append('NW-SFR      %s: %s (DPS is written by crt0 only)' % (loc, i.text))
+                elif (t in MPAGE_NAMES or t in mpage_alias.get(f.module, ())) and (t != '0x92' or v not in BIT_OPS):
+                    if f.module.endswith('crt0'):
+                        mpage_crt0.append((idx[id(i)], f.name, v))
+                    elif (f.module, f.name) not in MPAGE_OWNERS:
+                        errs.append('NW-MPAGE    %s: %s (MPAGE names the PDATA page: crt0 sets it, nothing else '
+                                    'writes it, coding rule 7)' % (loc, i.text))
                 elif t in SPC_FNC_NAMES and (t == '_SPC_FNC' or v not in BIT_OPS):
                     errs.append('NW-SFR      %s: %s (SPC_FNC is never written, rule CORE.WRS)' % (loc, i.text))
                 continue
@@ -581,6 +655,13 @@ def main():
                 errs.append('NW-CRT0     %s (%s.asm:%d): the panel-pin writes must come after the snapshot read and '
                             'before the first call (%s)' % (where, f.module, f.ins[at[0]].line, crt0['key']))
             holdlog[where + ' crt0'] = '%s %d/%d' % (crt0['key'], pos, len(crt0['seq']))
+            if pseg[1]:
+                page = pseg[0] >> 8
+                set_at = [k for k, fn, v in mpage_crt0 if fn == f.name and v == page and k < first_call]
+                if not set_at or any(k >= first_call or v != page for k, fn, v in mpage_crt0 if fn == f.name):
+                    errs.append('NW-MPAGE    %s: crt0 must set MPAGE = 0x%02X (the PDATA page, s_PSEG 0x%04X) once, '
+                                'before its first call (coding rule 7)' % (where, page, pseg[0]))
+                holdlog[where + ' mpage'] = '0x%02X %d' % (page, len(set_at))
         for oi, o in enumerate(orders):
             if any(e == 'chk' for e in oevs[oi].values()):
                 order_check(f, oevs[oi], o, errs, where)

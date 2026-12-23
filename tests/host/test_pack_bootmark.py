@@ -191,8 +191,8 @@ with tempfile.TemporaryDirectory() as d:
     g = subprocess.run([sys.executable, GATE, ob, 'b2only', '--marker', MARK, '--board', 'pcb800869', '--chip', 'rl6492', '--common-end',
                         '0x6FFF'], capture_output=True, text=True)
     check(g.returncode == 0, 'gate passes bank 2 only: ' + g.stdout + g.stderr)
-    r, o = pack(d, 'bank7', {0x0000: code, 0x78000: b'\x33'}, extra=['--common-end', '0x6FFF'])
-    check(r.returncode != 0, 'bytes above bank 6 refused (banks 5 and 6 are code banks, cases 4f / bank 6)')
+    r, o = pack(d, 'bank8', {0x0000: code, 0x88000: b'\x33'}, extra=['--common-end', '0x6FFF'])
+    check(r.returncode != 0 and 'above the last code bank 7' in r.stderr, 'bytes above bank 7 refused: ' + r.stderr)
     # 4d. bank 3 (the second OSD data bank) with banks 1 and 2: same layout rules, 64 sectors, OFL licence listed
     r, ob = pack(d, 'banked3', {0x0000: code, 0x18000: b'\x11' * 0x40, 0x28000: b'\x22' * 0x80, 0x38000: b'\x33' * 0x90},
                  extra=['--common-end', '0x6FFF'])
@@ -267,6 +267,28 @@ with tempfile.TemporaryDirectory() as d:
     g = subprocess.run([sys.executable, GATE, ob, 'b6only', '--marker', MARK, '--board', 'pcb800869', '--chip', 'rl6492',
                         '--common-end', '0x6FFF'], capture_output=True, text=True)
     check(g.returncode == 0, 'gate passes a bank 6 image: ' + g.stdout + g.stderr)
+    # bank 7 (the growth bank, docs/banking.md "Bank 7"): sectors 0x70000-0x7F000 after the bank 6 ones
+    r, ob = pack(d, 'b67', {0x0000: code, 0x68000: b'\x66' * 0x80, 0x78000: b'\x77' * 0x7E00}, extra=['--common-end', '0x6FFF'])
+    check(r.returncode == 0, 'pack of an image with banks 6 and 7: ' + r.stderr)
+    mb = json.load(open(os.path.join(ob, 'manifest.json')))
+    b7 = open(os.path.join(ob, 'b67-bank7.bin'), 'rb').read()
+    check(mb['bank7'] and mb['bank7']['bank7_bytes'] == 0x7E00 and mb['sectors']['banks'] == [0, 6, 7] and
+          mb['sectors']['count'] == 48, 'manifest names banks 6 and 7')
+    check(b7[:0x300] == code and b7[0x7000:0x8000] == b'\xff' * SECTOR and b7[0x8000:0xFE00] == b'\x77' * 0x7E00 and
+          b7[0xFE00:] == b'\xff' * 0x200, 'bank 7 = common copy + its bytes, 0xFF elsewhere')
+    rows = [l.split('\t')[0] for l in open(os.path.join(ob, 'b67-sectors.tsv')) if not l.startswith('#')]
+    check(len(rows) == 48 and rows[32] == '0x70000' and rows[-1] == '0x7F000', 'sector list: banks 0, 6 and 7')
+    plan = open(os.path.join(ob, 'b67-writeplan.txt')).read()
+    check('stage\t2\tevery bank-7 sector' in plan, 'write plan: bank 7 in stage 2')
+    gargs = [sys.executable, GATE, ob, 'b67', '--marker', MARK, '--board', 'pcb800869', '--chip', 'rl6492', '--common-end', '0x6FFF']
+    g = subprocess.run(gargs, capture_output=True, text=True)
+    check(g.returncode == 0, 'gate passes a bank 7 image: ' + g.stdout + g.stderr)
+    open(os.path.join(ob, 'b67-bank7.bin'), 'wb').write(bytes([b7[0] ^ 0xFF]) + b7[1:])
+    g = subprocess.run(gargs, capture_output=True, text=True)
+    check(g.returncode != 0 and 'B9 BANK7' in g.stdout + g.stderr, 'gate fails a bank 7 common area that differs')
+    os.remove(os.path.join(ob, 'b67-bank7.bin'))
+    g = subprocess.run(gargs, capture_output=True, text=True)
+    check(g.returncode != 0 and 'the manifest lists bank 7' in g.stdout + g.stderr, 'gate fails a missing bank 7 file')
 
     # 4f. bank 5 (docs/banking.md "Bank 5"): only 0x50000-0x5EFFF; the board's HDCP key sector 0x5F000 is never in the
     # bank file, the sector list or (over a base image) the 1 MB image
@@ -306,8 +328,6 @@ with tempfile.TemporaryDirectory() as d:
           'pack refuses bank 5 bytes at 0x5F000, nothing written')
     r, ob = pack(d, 'b5top', {0x0000: code, 0x5EFF0: b'\x5e' * 0x20}, extra=['--common-end', '0x6FFF'])
     check(r.returncode != 0 and 'protected range follows' in r.stderr, 'pack refuses bank 5 bytes that run into 0x5F000')
-    r, ob = pack(d, 'b7', {0x0000: code, 0x78000: b'\x77' * 0x10}, extra=['--common-end', '0x6FFF'])
-    check(r.returncode != 0 and 'above the last code bank 6' in r.stderr, 'pack refuses bytes above bank 6')
 
     # 5. the three write sets from a readback of a board that holds another image with the marker
     old = bytearray((i * 13 + 1) & 0xFF for i in range(BANK))

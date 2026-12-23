@@ -9,6 +9,7 @@
  * live slot holds the old key place of layout L0, whose erase waits for the key guard.
  */
 #include "lib/upd.h"
+#include "lib/upd_int.h"
 #include "lib/crc32.h"
 
 /* The loader's own bank and the key sector stay outside every list (UP.LOADER, UP.L1B.KEYS) */
@@ -26,18 +27,22 @@ STATIC_ASSERT(UPD_LE(UPDL_KSV_AT + UPDL_KSV_LEN, UPDL_SECTOR), "KSV inside the k
 STATIC_ASSERT(UPD_EQ(UPDL_LOG_SIZE, 2u * UPDL_SECTOR), "the log is two sectors");
 STATIC_ASSERT(UPD_EQ(UPDL_PAGE % UPD_PROG_MAX, 0u), "an aligned program crosses no page");
 
-/* Bytes read per call when the updater or loader walks a flash range */
-#define UPD_CHUNK 32u
-
 /* Valid sequence span: a record newer than another is ahead by 1..UPD_SEQ_SPAN */
 #define UPD_SEQ_SPAN 0x7FFFu
 
+#ifdef SILMA_UPD
+/* the image keeps its per-call values in the work arena (lib/upd_int.h struct upd_work) */
+#define upd_wa (UPD_WORK->fl.wa)
+#define upd_wn (UPD_WORK->fl.wn)
+#define upd_wc (UPD_WORK->fl.wc)
+#else
 static uint8_t XDATA upd_chunk[UPD_CHUNK];
 static uint8_t XDATA upd_back[UPD_PROG_MAX];
 /* range walks: address, bytes left, CRC register */
 static uint32_t XDATA upd_wa;
 static uint32_t XDATA upd_wn;
 static uint32_t XDATA upd_wc;
+#endif
 
 bool8_t upd_newer(uint16_t a, uint16_t b)
 {
@@ -85,7 +90,6 @@ uint8_t upd_bit8(uint8_t k)
 }
 
 /* Every range of the lists is whole sectors: the checks compare sector numbers (one byte each) */
-#define UPD_SEC_SHIFT 12u
 #define UPD_PART_SIZE 0x100000UL
 STATIC_ASSERT(UPD_EQ(UPDL_SECTOR, 1UL << UPD_SEC_SHIFT), "sector shift");
 STATIC_ASSERT(((UPDL_LIVE_START | UPDL_LIVE_SIZE | UPDL_STAGE_A_START | UPDL_STAGE_A_SIZE |

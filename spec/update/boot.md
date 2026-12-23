@@ -1,7 +1,7 @@
 # Loader, install, confirmation and fallback
 
 Code: `lib/upd_log.c` (boot record log), `lib/upd_boot.c` (the loader's decision), `lib/upd_rec.c` (the image's
-records: confirmation, commit, free slot), `lib/upd_pkg.c` (package and live header check), `lib/upd_inst.c`
+records: confirmation, commit, what a slot holds, free slot), `lib/upd_pkg.c` (package and live header check), `lib/upd_inst.c`
 (installer and LZSS decoder), `lib/upd_flash.c` (allow lists, checked writes), `lib/upd_keys.c` (the installer's key
 guard). The loader links all of them; the image's updater (L1b builds, `svc/svc_upd.c`) links the log, the records,
 the check and the allow lists, with a key guard that always refuses. None of them uses internal RAM (the image has about one byte of it left): every
@@ -50,7 +50,7 @@ The decision (`upd_boot`), one round:
 
 | case | condition | action |
 |---|---|---|
-| pending | an INSTALL newer than the newest INSTALLED, and no BAD of its image newer than the INSTALL | check the slot's package (UP.P.CHECK, UP.P.ID) and install it (UP.B.INST): INSTALLED; on any failure BAD of that image and the fallback; next round |
+| pending | an INSTALL newer than the newest INSTALLED and than the newest BAD of any image (UP.B.ONEBAD) | check the slot's package (UP.P.CHECK, UP.P.ID) and install it (UP.B.INST): INSTALLED; on any failure BAD of that image and the fallback; next round |
 | trying | the newest INSTALLED is neither CONFIRMED after it nor BAD after it | if fewer than UP.B.TRIES bits of its tries byte are clear: clear one more, check every bank CRC of the live slot (UP.B.CRC) and START if it is that image; else (tries used up, or the check fails) BAD of that image and the fallback; next round |
 | plain | otherwise | check the live header: valid and its image not BAD after its install: START. Valid but BAD (a cut fell between BAD and the fallback's INSTALL), or no valid header: the fallback; with no fallback START a valid header anyway, else RECOVER |
 | after four rounds | | START if the live header is valid, else RECOVER |
@@ -75,9 +75,10 @@ record and package have that image's id and append INSTALL for it. The next roun
 | UP.B.TRIES | 3 tries | a user who unplugs the board twice during the first seconds does not lose the update; a crash loop falls back within three resets |
 | UP.B.CONF | The image appends CONFIRMED after its main loop has run UP.B.CONF_S seconds (10 s) without the crash path and the display service has reached a settled state (active picture, no signal or power save) | the same idea as the boot_count reset after 30 s, shorter so a power cut in the first minute does not count against a good image |
 | UP.B.FALL | Fallback = append BAD for the new package and install the package of the last CONFIRMED image (the other staging slot); then INSTALLED for it, already confirmed once, so its tries start again | the previous image came up before |
+| UP.B.ONEBAD | The log keeps one BAD entry, the newest (UP.B.STATE). So an INSTALL is pending only while it is newer than the newest BAD of any image, not only of its own: once the loader has written INSTALLED or BAD after an INSTALL, no later BAD brings it back. The trying case, the live slot's BAD and the fallback compare the BAD's image id. An older BAD of a second image is forgotten: a confirmed image that went BAD after its fallback install can be chosen as the fallback again after another image fails, and gets its tries again (each such round ends in INSTALLED or BAD, so it ends) | with the image check alone, two failing images at once (an INSTALL whose package fails while an unconfirmed image still tries, no fallback package) brought the failed INSTALL back at every BAD of the other: the four rounds of every boot then alternated between them, two package checks and four BAD records per boot without end (host test `t_two_bad`; found by a cross-check of a second decoder of the log against this code) |
 | UP.B.NOPREV | No good previous package (first update after an ISP flash): the host tool uploads the running image's package as "previous" first (decision list) | an automatic fallback needs a package to fall back to |
 | UP.B.REC | Recovery (phase 2, decision list): the loader runs a small DDC/CI receiver that accepts a package into a staging slot (`protocol.md`), LED pattern "recovery"; until it exists the loader starts the live slot anyway if its header is good, else it waits with the LED pattern and path B brings the board back | the ISP slave answers in every case |
-| UP.B.CRC | A full CRC of the live slot runs only on unconfirmed boots (decision D10); its time is in the README table OF-UP-CRC (emu2 cycle count) | BL-162 measures a hardware CRC; the policy may change with it |
+| UP.B.CRC | A full CRC of the live slot runs only on unconfirmed boots (decision D10); its time is in the README table OF-UP-CRC (emu2 cycle count). A plain boot checks the image header alone. The CRC is computed by the MCU (`lib/crc32.c`): the flash controller's own read-CRC engine is not used | the engine (FF64-FF75, CRC-8) runs only with the MCU held in ISP mode, and Silma leaves FF6F alone (`never_write.tsv` R1.ISPMODE; `open_facts.md` OF-ATLAS-FLASHCRC, closed); an 8-bit result would also miss one damaged bank in 256 |
 | UP.B.HAND | The hand-over routine sits at a fixed address of the common area (proposal 0x0078-0x007F, before crt0 at 0x0080); the loader and every image hold the same bytes there: write FFFF, then four NOPs, then crt0 of the image follows | when an FFFF write takes effect is not known (BK4); the stock family pads four NOPs |
 
 ## What a power cut does
@@ -97,7 +98,8 @@ record and package have that image's id and append INSTALL for it. The next roun
 
 Checked by `tests/host/test_upd.c`. It cuts the power at sampled flash operations of every scenario, and at every
 operation with UPD_FULL=1. A cut operation is torn: an erase leaves random bytes, a program leaves half its bytes.
-The scenarios are install, fallback, upload, upload resume, and each of them across a log sector switch. After every
+The scenarios are install, fallback, upload, upload resume, each of them across a log sector switch, and the
+boot after two failing images (UP.B.ONEBAD). After every
 cut the boots that follow must start a whole image (the new one, or the old one where a fallback is the expected
 end). Also, nothing outside the writer's allow list may change. The SDCC build of the same code runs in emu2 with
 cuts at sampled operations, and its flash after every boot equals the host build's, byte for byte.

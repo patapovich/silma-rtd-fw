@@ -79,7 +79,7 @@ inputs), any address no row names.
   declaration in the same stage, DEBUG module only. Done in bl-145c3: `tools/gates/gate_neverwrite.py` RI_OWNERS
   names the one function (`test_page` of `ip/core/core_test_dbg.c`, generated C `*(__pdata *)0x80`), self-test case
   "MOVX @R0 outside the core test page routine (RI)".
-- T8 is the evidence of the M3 idle (the design notes, not published: busy loop until a bench check): idle must leave
+- T8 is the evidence of the idle (the design notes, not published: the core idles between the passes): idle must leave
   the timers, the scaler and the debug slave running, keep the watchdog check-in, and lose no 0x35 request; the
   bench then runs a LIT soak of at most 15 min with idle on every main pass (D / I / M CRC, lock, 0x35 replies).
 - emu2 models before the code stage: idle halts until an enabled interrupt (timers run on; fast-forward to the next
@@ -141,7 +141,7 @@ this table says where the board and the emulator differ.
 |---|---|---|---|
 | 1 dump | P1 FC, P2 00, PCON 30, EXIF 08, IP A0, EIE / EIP E1 | ports FF, PCON 00, EXIF 00, IP 20, EIE / EIP 01 | emu2 reset values of the reserved bits and the port latches |
 | 2 masks | IP 7, EIE / EIP 7:5, PCON 5:4 read 1 whatever is written; SCON1 / SBUF1 read 00 (no second serial port) | every bit of the safe list holds what is written | emu2 masks; the regs rows are RSV / reset 1 |
-| 3 @Ri page | MPAGE pages MOVX @R0 | same | none: pdata through MPAGE is possible (own helpers, OF-CORE-3) |
+| 3 @Ri page | MPAGE pages MOVX @R0 | same | done: release and DEBUG use one PDATA page through MPAGE (crt0 sets it; `docs/banking.md` "Paged XDATA"); the test changes MPAGE with interrupts off and puts it back, so the header shows that page |
 | 4 second DPTR | present | same | none |
 | 5 timer rates | /12 = Timer2 rate (1.009-1.055), /4 three times faster (2.997-3.066); Timer0 mode 3 TH0 counts | ratios 1.000 / 3.00; Timer0 mode 3 TH0 does not count | emu2 Timer0 mode 3 TH0; the bench check of the ratios allows one poll loop (a poll loop takes ~96 Timer2 counts on the board, ~70 in emu2) |
 | 6 MOVX stretch | + 1 machine cycle per MD step per MOVX | same | none |

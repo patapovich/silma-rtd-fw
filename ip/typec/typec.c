@@ -18,6 +18,7 @@
 #include "hal/reg.h"
 #include "lib/pd.h"
 #include "ip/typec/typec_pd.h"
+#include "ip/typec/typec_trim.h"
 #include "pd_cfg.h" /* the board's port description, board_pd_cfg */
 
 /* field switches */
@@ -43,6 +44,24 @@
 #define TX_GUARD_MS 25u
 #define HR_VBUS_MS  3000u
 
+/*
+ * The state machine stood this long as the source: armed again. Silma's own step and time (the
+ * factory firmware stays attached and sources VBUS)
+ */
+#define SRC_REARM_MS 90u
+
+/*
+ * VBUS up this long with nothing attached: armed as a sink only. An ordinary attach is over by
+ * then: the source switches VBUS on after it has seen the sink, and the attach debounce is 110 ms.
+ */
+#define VBUS_SINK_MS 500u
+
+/* detached: what the port waits for, or how it is armed (this module's codes) */
+#define WAIT_NONE  0u /* dual role, nothing seen */
+#define WAIT_SRC   1u /* dual role, attached as the source since t0 */
+#define WAIT_VBUS  2u /* dual role, VBUS without an attach since t0 */
+#define ARMED_SINK 3u /* sink only, until VBUS goes or the port attaches */
+
 /* transmit in flight (this module's codes) */
 #define TX_IDLE 0u
 #define TX_MSG  1u
@@ -60,9 +79,11 @@
  * @vbus_lo: the last VBUS result, bits 1:0
  * @lvl: the CC level register of this pass (the source's Rp)
  * @now: the millisecond clock of this pass
- * @t0: start of the running transmit (TX_MSG) or of the hard reset wait
+ * @t0: start of the running transmit (TX_MSG), of the hard reset wait, or (detached) of what
+ *      @wait names
+ * @wait: detached: WAIT_* or ARMED_SINK
  * @rx: the message being handed in
- * @lanes: the combo PHY's lanes are set for the DP Alt Mode configuration of now
+ * @lanes: the pin assignment the combo PHY's lanes are set for (PD_PIN_*), 0 = not set
  *
  * All in XDATA: the DP image's internal RAM is full.
  */
@@ -80,6 +101,8 @@ static struct typec_port {
 	uint16_t t0;
 	struct pd_msg rx;
 	uint8_t lanes;
+	uint8_t pin; /* the configured pin assignment (PD_PIN_*) */
+	uint8_t wait;
 } XDATA tc;
 
 /*
@@ -124,9 +147,13 @@ static void flags_clear(void)
 
 /*
  * The arm of the attach state machine (spec/seq/typec_setup.tsv, the last writes): stopped, CC
- * detection off, the role set, detection on, reset with its flags cleared, then connecting. Sink
- * only (Silma never sources VBUS; that code 2 is sink only is a belief, open fact OF-M4-03),
- * try-sink kept from the factory value, the done and detach interrupts off (polled).
+ * detection off, the role and the first state set, detection on, reset with its flags cleared,
+ * then connecting. Dual role with try-sink, the factory boot's value (the reference
+ * build toggles 01 / 04 with it on an empty port); Silma never sources VBUS: only
+ * the attached-sink state counts as attached. The done and detach interrupts are off (polled).
+ * None of this runs unless the set-up table's first write took the CC block out of reset
+ *. With ARMED_SINK set the role is sink only: the port shows its Rd all the
+ * time (detached_pass()).
  */
 static void fsm_arm(void)
 {
@@ -134,12 +161,19 @@ static void fsm_arm(void)
 	reg_wr_byte(TYPEC_CC_DET, reg_fval(TYPEC_CC_DET_TPC_CC1_DET_EN, FIELD_OFF) |
 					  reg_fval(TYPEC_CC_DET_TPC_CC2_DET_EN, FIELD_OFF));
 	reg_wr_byte(TYPEC_BMC_LINE, reg_fval(TYPEC_BMC_LINE_BMC_RX_EN, FIELD_OFF) |
-					    reg_fval(TYPEC_BMC_LINE_BMC_TX_EN, FIELD_OFF));
+					    reg_fval(TYPEC_BMC_LINE_BMC_TX_EN, FIELD_OFF) |
+					    TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_MASK |
+					    reg_fval(TYPEC_BMC_LINE_BMC_TX_CTRL_MODE, FIELD_ON));
 	reg_wr(TYPEC_CC_LEVEL_IRQ_REG, TYPEC_CC_LEVEL_IRQ_W1C_MASK);
-	reg_wr_byte(TYPEC_CC_FSM_CFG,
-		    reg_fval(TYPEC_CC_FSM_CFG_TPC_VERSION_SEL, FIELD_ON) |
-			    TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_SINK |
-			    reg_fval(TYPEC_CC_FSM_CFG_HW_TRY_SNK_DFP_EN, FIELD_ON));
+	if (tc.wait == ARMED_SINK)
+		reg_wr_byte(TYPEC_CC_FSM_CFG, reg_fval(TYPEC_CC_FSM_CFG_TPC_VERSION_SEL, FIELD_ON) |
+						      TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_SINK);
+	else
+		reg_wr_byte(TYPEC_CC_FSM_CFG,
+			    reg_fval(TYPEC_CC_FSM_CFG_TPC_VERSION_SEL, FIELD_ON) |
+				    TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_DUAL |
+				    reg_fval(TYPEC_CC_FSM_CFG_HW_TRY_SNK_DFP_EN, FIELD_ON));
+	reg_wr_byte(TYPEC_CC_FSM_INIT, TYPEC_CC_FSM_INIT_HW_INIT_ST_UNATTACHED_SNK);
 	reg_wr_byte(TYPEC_CC_DET, reg_fval(TYPEC_CC_DET_TPC_CC1_DET_EN, FIELD_ON) |
 					  reg_fval(TYPEC_CC_DET_TPC_CC2_DET_EN, FIELD_ON) |
 					  reg_fval(TYPEC_CC_DET_TPC_CC1_CHANNEL_EN, FIELD_ON) |
@@ -159,9 +193,14 @@ static void fsm_arm(void)
 
 void typec_setup(void)
 {
-	/* spec/seq/typec_setup.tsv: the step table, the flag clears, the arm */
+	/*
+	 * spec/seq/typec_setup.tsv: the step table, then the chip's own trims over its fixed ones
+	 * (spec/seq/typec_trim.tsv), the flag clears, the arm
+	 */
 	chip_typec_setup();
+	typec_trim();
 	flags_clear();
+	tc.wait = WAIT_NONE;
 	fsm_arm();
 	pd_sink_init(&board_pd_cfg);
 	tc.tx = TX_IDLE;
@@ -197,6 +236,15 @@ static uint8_t fsm_attached(void)
 	return 0u;
 }
 
+/* attached as source: the state machine's state code */
+static uint8_t fsm_source(void)
+{
+	if ((uint8_t)(tc.fsm & TYPEC_CC_FSM_STATE_HW_FSM_ST_MASK) ==
+	    TYPEC_CC_FSM_STATE_HW_FSM_ST_ATTACHED_SRC)
+		return 1u;
+	return 0u;
+}
+
 /* the connection is on CC1 */
 static uint8_t pin_cc1(void)
 {
@@ -221,8 +269,9 @@ static uint8_t vbus_present(void)
  * connected pin is the 1.5 A level, which a source shows while it runs its own exchange
  * (USB-PD collision avoidance: 1.5 A holds the sink back, 3 A lets it start). Any other
  * level lets the sink start: a source that keeps the default level would otherwise never get
- * the HPD message (emu2 run m4-8f), and a collision only costs a retry. The level codes are a
- * belief, open fact OF-TC-2.
+ * the HPD message (emu2 run m4-8f), and a collision only costs a retry. The level codes: one
+ * bit per comparator, 1.5 A = 7 and 3 A = F (F
+ * from a source; open fact OF-TC-2).
  */
 static uint8_t may_start(void)
 {
@@ -243,7 +292,10 @@ static uint8_t may_start(void)
 
 /*
  * attach (spec/seq/typec_attach.tsv): the connected pin's detection, channel and line, the PD
- * block out of reset for SOP messages and hard reset, the received and hard reset flags cleared
+ * block for SOP messages and hard reset with the header fields it expects, its message id resets
+ * and then every reset of the block released (the set-up leaves its two global resets released,
+ * OF-M4-18; a hard reset runs it again: the state machines go back to reset and are released
+ * once more), the received and hard reset flags cleared
  * (interrupts off), VBUS detection kept, the retry count of revision 3.0; then both message id
  * counters restart
  */
@@ -281,7 +333,8 @@ static void attach(void)
 
 /*
  * detach (spec/seq/typec_detach.tsv): the line and the PD block off, both pins detected again, the
- * AUX pair's pin pulls off
+ * AUX pair's pin pulls and P / N swap off; then the state machine armed again as at the set-up,
+ * its done and detach flags cleared, as the factory firmware does after every detach
  */
 static void detach(void)
 {
@@ -289,6 +342,8 @@ static void detach(void)
 	pd_sink_detach();
 	tc.tx = TX_IDLE;
 	tc.st = TYPEC_DETACHED;
+	tc.wait = WAIT_NONE;
+	fsm_arm();
 }
 
 /* a hard reset was sent or received: wait for VBUS to go and come back */
@@ -420,24 +475,28 @@ static void hard_reset_pass(void)
 }
 
 /*
- * the combo PHY's lanes follow DP Alt Mode: set once per configuration for the connected pin,
+ * the combo PHY's lanes follow DP Alt Mode: set once per configuration for the connected pin and
+ * the pin assignment (a new DP Configure with another assignment sets them again),
  * the moment the source's DP Configure was accepted (before it is told HPD high, so its training
  * finds the lanes ready); a configuration that ends by a hard reset or Soft_Reset arms the next
  * one at the next pass, a detach at the next attach (attach_blocks()). The lanes keep their setting
  * while nothing is configured (the reference build puts its USB default back at a detach;
- * Silma has no USB path that would use it); the AUX pair's pin pulls set with them stay on until
- * the detach or the next attach (the same source, the same orientation).
+ * Silma has no USB path that would use it); the AUX pair's pin pulls and P / N swap set with them
+ * stay until the detach or the next attach (the same source, the same orientation). A source
+ * configured while the boot still brings the receive PHY's power group up has its lanes set once
+ * that group is up: the same registers would not keep them before (belief), and the source hears
+ * HPD high only then.
  */
 static void lanes_pass(void)
 {
-	if (pd_sink_dp(0) != PD_DP_CONFIGURED) {
+	if (pd_sink_dp(&tc.pin) != PD_DP_CONFIGURED) {
 		tc.lanes = 0u;
 		return;
 	}
-	if (tc.lanes != 0u)
+	if (tc.lanes == tc.pin || !chip_dp_rx_ready())
 		return;
-	chip_dp_lanes(pin_cc1());
-	tc.lanes = 1u;
+	chip_dp_lanes(pin_cc1(), (tc.pin == PD_PIN_E) ? 1u : 0u);
+	tc.lanes = tc.pin;
 }
 
 /*
@@ -454,6 +513,55 @@ static void vbus_read(void)
 	reg_clear(TYPEC_ADC_VALID_ADC_OUTPUT_VALID_0);
 }
 
+/*
+ * Detached and not attached as the sink with VBUS up. Two ways out of a wait that would not end:
+ *
+ * The state machine attached as the source: the dual role with try-sink ends there
+ * against a partner that holds Rd, such as a dual-role laptop in its own try-sink state, which
+ * then waits for VBUS. Silma never sources VBUS (the board's VBUS switch stays off), so neither
+ * end would leave. The factory firmware switches VBUS on there and stays the source
+ *. Silma, VBUS left off, arms the state machine again: the laptop's
+ * try-sink wait ends, it presents Rp, and the new arm, starting as the unattached sink, attaches
+ * as the sink (proven in emu2 only).
+ *
+ * VBUS up and no attach (a laptop's 5 V stayed on while the state machine went
+ * on toggling, several plug-ins): the far end is a source, so the dual role has no use, and its
+ * toggle shows Rd for 64 ms at a time, shorter than the 100 to 200 ms a source needs to see it
+ * (the attach debounce of the USB-C standard). The port is armed as a sink only, Rd steady, until
+ * VBUS goes. It did not make the bench laptop attach: no Rp came at all (
+ * OF-M4-20). It stays as a for a source that does; the factory firmware does nothing there.
+ */
+static void detached_pass(void)
+{
+	if (fsm_source() != 0u) {
+		if (tc.wait != WAIT_SRC) {
+			tc.wait = WAIT_SRC;
+			tc.t0 = tc.now;
+		} else if ((uint16_t)(tc.now - tc.t0) >= SRC_REARM_MS) {
+			tc.wait = WAIT_NONE;
+			fsm_arm();
+		}
+		return;
+	}
+	if (vbus_present() == 0u) {
+		if (tc.wait == ARMED_SINK) {
+			tc.wait = WAIT_NONE;
+			fsm_arm();
+		}
+		tc.wait = WAIT_NONE;
+		return;
+	}
+	if (tc.wait == ARMED_SINK)
+		return;
+	if (tc.wait != WAIT_VBUS) {
+		tc.wait = WAIT_VBUS;
+		tc.t0 = tc.now;
+	} else if ((uint16_t)(tc.now - tc.t0) >= VBUS_SINK_MS) {
+		tc.wait = ARMED_SINK;
+		fsm_arm();
+	}
+}
+
 void typec_pass(uint16_t now)
 {
 	if (tc.st == TYPEC_OFF)
@@ -464,6 +572,8 @@ void typec_pass(uint16_t now)
 	if (tc.st == TYPEC_DETACHED) {
 		if (fsm_attached() && vbus_present())
 			attach();
+		else
+			detached_pass();
 		return;
 	}
 	/* the source's hard reset: any transmit is void, the policy waits for VBUS */

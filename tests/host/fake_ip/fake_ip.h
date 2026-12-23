@@ -21,8 +21,11 @@
 /* the fakes share the firmware's prototypes: the verb headers of the blocks and the kernel API */
 #include "board.h"
 #include "chip/chip.h"
+#include "ip/colour/contrast.h"
 #include "ip/colour/csc.h"
 #include "ip/colour/dither.h"
+#include "ip/colour/sharp.h"
+#include "ip/colour/srgb.h"
 #include "ip/hdcp/hdcp_rx.h"
 #include "ip/hdmi_rx/clkdet.h"
 #include "ip/hdmi_rx/mac.h"
@@ -62,6 +65,7 @@ extern void (*fake_measure_read_fill)(struct video_timing XDATA *t);
 extern void (*fake_measure_active_fill)(struct video_window XDATA *w);
 extern void (*fake_measure_watch_fill)(struct video_timing XDATA *t); /* on MEASURE_WATCH_POP */
 extern uint32_t fake_region_count[2]; /* measure_region_read(): input, display count */
+extern bool fake_plan_due; /* k_post(SVC_DISP, EV_DISP_PLAN) since it was cleared (not logged) */
 extern void (*fake_avi_fill)(uint8_t XDATA *pb5);
 /* hdmirx_mac_lane_count() value instead of the script (NULL = the script): long lane patterns */
 extern uint16_t (*fake_lane_count_fill)(uint8_t lane);

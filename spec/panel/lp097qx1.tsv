@@ -3,6 +3,10 @@
 #@ formulas: spec/edp display_timing.md, edp_phy.md, link_training.md, spec/seq/display_freerun.tsv, spec/seq/dptx_cmu.tsv, spec/seq/video_on.tsv
 # tools/gen_panel.py writes panel/lp097qx1.c from this file (make panel); tests/host/test_panel_profile.c computes the
 # derived values again. Meaning of the panel facts: spec/panel/lp097qx1.md.
+#@ active_h_um: 196608
+#@ active_v_um: 147456
+# active_h_um, active_v_um: the active area, um (196.608 x 147.456 mm); no member of the profile, the
+# board's EDID takes the image size from here (tools/gen_edid.py).
 # Columns: path (member, or member.index of an array: a number, or a name of panel/panel.h for a designated slot; a
 # path without a dot that is no member = a named input of the formulas), value (integer; reg:NAME = a name of
 # chip/rl6492/fields.h, written as that name; expr:FORMULA = a formula of named inputs: row names without a dot,
@@ -57,6 +61,18 @@ cmu_f	expr:link_kbps % cmu_ref_khz * cmu_f_scale // cmu_ref_khz	CMU F (1175)
 cmu.0	expr:b0(cmu_f)	EDPTX_CMU_F = F[7:0]
 cmu.1	expr:(cmu_n & nib_mask) << nib_bits | cmu_f >> byte_bits	EDPTX_CMU_NF = N[3:0] << 4 | F[11:8]
 cmu.2	expr:cmu_dd_fixed | cmu_n >> nib_bits	EDPTX_CMU_N = fixed bit 7 | N[8:4]
+ssc_khz	32	transmitter SSC modulation frequency, kHz
+ssc_tbase_unit	4	transmitter SSC period unit
+ssc_permille	5	transmitter SSC depth, per mille of the link clock (down-spread)
+per_mille	1000	per mille in a whole
+ssc_step_div	16	transmitter SSC step unit
+ssc_tbase	expr:rdiv(xtal_khz, ssc_khz * ssc_tbase_unit) * ssc_tbase_unit	transmitter SSC period tbase on a crystal timer clock (448; OF-EDP-SSCFREQ open: a 2 x crystal timer clock halves the period)
+ssc_nf	expr:(cmu_n + cmu_n_offset) * cmu_f_scale + cmu_f	link clock N.F in F codes (386199)
+ssc_step	expr:rdiv(ssc_nf * ssc_step_div * ssc_permille, per_mille * ssc_tbase)	transmitter SSC step per tbase tick (69)
+ssc_set.0	expr:b1(ssc_tbase)	P38_E1 = tbase[11:8]
+ssc_set.1	expr:b0(ssc_tbase)	P38_E2 = tbase[7:0]
+ssc_set.2	expr:b1(ssc_step)	P38_E3 = step[15:8]
+ssc_set.3	expr:b0(ssc_step)	P38_E4 = step[7:0]
 h_bg_end	expr:h_start + h_active	H background / active end (2096)
 v_bg_end	expr:v_start + v_active	V background / active end (1542)
 dport_a.0	reg:P00_2B_I02_INDEX	H sync end

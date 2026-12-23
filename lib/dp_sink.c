@@ -7,15 +7,20 @@
  * receiver driver's code (docs/DECISIONS.md, row "M4: rtk_dprx not ported, own link-training
  * FSM").
  *
- * Adjust requests (on): a lane without clock recovery (in any pattern) asks for
- * one swing level more; a lane that has its clock but fails the pattern 2 / 3 check asks for one
- * pre-emphasis level more; every other lane asks for the drive it has. A request never sums
- * swing + pre-emphasis above level 3 (no drive level pair above that sum): the
- * pre-emphasis is lowered to fit. The source decides when to give up and lower the rate or the
- * lane count.
+ * Adjust requests (the levels as the factory firmware asks them): a lane
+ * without clock recovery asks for swing level 2, or for level 3 once it has 2 or more; a lane that
+ * has its clock but fails the pattern 2 / 3 check asks for one pre-emphasis level more; every other
+ * lane asks for the drive it has. A request never sums swing + pre-emphasis above level 3
+ * (no drive level pair above that sum): the pre-emphasis is lowered to fit. The source
+ * decides when to give up and lower the rate or the lane count.
  *
- * Not answered here: 0x204 bit 7 (link status updated) and 0x205 (sink status) stay 0;
- * this is a DP 1.2 receiver, so 0x102 is read as pattern bits 1:0 (DP 1.3 pattern 4 is not
+ * Link status updated and sink status (0x204 bit 7, 0x205 bit 0; as the factory firmware
+ * sets them): every answer of a training (pattern 1, 2 / 3 and after it) has 0x204 bit 7
+ * set; it is not cleared on the source's read (the factory's stays set too). 0x205 bit 0
+ * (receive port 0 in synchronization) is 1 from the end of a good training (pattern 0 with every
+ * active lane done and aligned) while the link holds, and 0 at any other time.
+ *
+ * This is a DP 1.2 receiver, so 0x102 is read as pattern bits 1:0 (DP 1.3 pattern 4 is not
  * declared and never asked for).
  */
 #include "lib/dp_sink.h"
@@ -23,6 +28,8 @@
 
 /* the odd lane of a status / adjust byte (0x202 lanes 0-1, 0x203 lanes 2-3; 0x206 / 0x207) */
 #define LANE_ODD 1u
+/* the first swing level asked for */
+#define SWING_FIRST 2u
 
 static struct {
 	uint8_t max_rate;                   /* the declared rate code (DPCD 0x001) */
@@ -129,7 +136,7 @@ uint8_t dp_sink_pattern(uint8_t pattern_set) BANKED
 	} else if (sk.phase == DP_SINK_CR || sk.phase == DP_SINK_EQ) {
 		/* trained when the last answer showed every lane done and aligned */
 		sk.phase = DP_SINK_END;
-		sk.trained = sk.status[DPCD_LT_ALIGN_IDX] == DPCD_LANES_ALIGNED;
+		sk.trained = (sk.status[DPCD_LT_ALIGN_IDX] & DPCD_LANES_ALIGNED) != 0u;
 	}
 	return sk.phase;
 }
@@ -142,15 +149,15 @@ void dp_sink_drive(const uint8_t XDATA *lane_set) BANKED
 		sk.drive[i] = lane_set[i];
 }
 
-/* the adjust request nibble of a lane: its drive, one swing or one pre-emphasis level up */
+/* the adjust request nibble of a lane: its drive, more swing or one pre-emphasis level up */
 static uint8_t lane_request(uint8_t lane, bool more_swing, bool more_pre)
 {
 	uint8_t swing = (uint8_t)(sk.drive[lane] & DPCD_SWING_M);
 	uint8_t pre =
 		(uint8_t)((uint8_t)(sk.drive[lane] >> DPCD_LANE_SET_PRE_SHIFT) & DPCD_SWING_M);
 
-	if (more_swing && swing < DPCD_LEVEL_MAX)
-		swing++;
+	if (more_swing)
+		swing = (swing < SWING_FIRST) ? SWING_FIRST : DPCD_LEVEL_MAX;
 	else if (more_pre && (uint8_t)(swing + pre) < DPCD_LEVEL_MAX)
 		pre++;
 	if ((uint8_t)(swing + pre) > DPCD_LEVEL_MAX)
@@ -194,9 +201,9 @@ uint8_t dp_sink_cr(uint8_t clk, uint8_t tp1) BANKED
 }
 
 /*
- * After the training (DP_SINK_END) there is no pattern to check: symbol lock stands for the
- * equalisation bit, so a lane that loses its lock clears its bits and dp_sink_trained() turns
- * false.
+ * After the training (DP_SINK_END) there is no pattern to check: @sym stands for the
+ * equalisation bit, so a lane that loses its lock clears its bits, dp_sink_trained() turns
+ * false and 0x205 says "out of synchronization" again.
  */
 const uint8_t XDATA *dp_sink_update(uint8_t cr, uint8_t eq, uint8_t sym, bool aligned) BANKED
 {
@@ -229,10 +236,14 @@ const uint8_t XDATA *dp_sink_update(uint8_t cr, uint8_t eq, uint8_t sym, bool al
 			   lane_request(lane, (cr & bit) == 0u,
 					sk.phase == DP_SINK_EQ && (nib & DPCD_LANE_EQ_DONE) == 0u));
 	}
+	sk.status[DPCD_LT_ALIGN_IDX] = DPCD_LINK_STATUS_UPDATED;
 	if (sk.phase != DP_SINK_CR && all && aligned)
-		sk.status[DPCD_LT_ALIGN_IDX] = DPCD_LANES_ALIGNED;
-	if (sk.phase == DP_SINK_END)
-		sk.trained = sk.status[DPCD_LT_ALIGN_IDX] == DPCD_LANES_ALIGNED;
+		sk.status[DPCD_LT_ALIGN_IDX] |= DPCD_LANES_ALIGNED;
+	if (sk.phase == DP_SINK_END) {
+		sk.trained = (sk.status[DPCD_LT_ALIGN_IDX] & DPCD_LANES_ALIGNED) != 0u;
+		if (sk.trained)
+			sk.status[DPCD_LT_SINK_IDX] = DPCD_SINK_IN_SYNC;
+	}
 	return sk.status;
 }
 

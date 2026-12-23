@@ -8,11 +8,18 @@ meaning) and writes board/pcb800869/edid_cfg.c: one named constant per value wit
 struct; the host test tests/host/test_edid_gen.c compares them with spec/edid_m0.hex. It also writes
 board/pcb800869/edid_bytes.c, the 256-byte table the image serves, from spec/edid_m0.hex. The member order, kinds and
 array sizes are read from struct edid_cfg of lib/edid_gen.h (no hand copy). The output goes through the
-pinned formatter (tools/style/cfmt.py); --check compares the committed file with a fresh generation, whitespace
-ignored.
+pinned formatter (tools/style/cfmt.py); --check compares the committed files with a fresh generation, whitespace
+ignored, and the SHA-256 that spec/edid_m0.md states with the bytes.
+
+The hex files are written here too, before the table: spec/edid_m0.hex and spec/edid_bob.hex (an image with bob) are the
+bytes that tools/edid_values.py works out from the same rows and from the panel the board is built with. A derived
+value is a formula in edid_cfg.c (a panel limit by its PANEL_POLICY_ name), so the host test compares two workings.
+board/pcb800869/edid_feat.c holds the audio blocks that an image can add to that table (lib/edid_feat.h), from the row
+edid_audio of spec/board/pcb800869_audio.tsv.
 """
 import argparse
 import csv
+import hashlib
 import os
 import re
 import sys
@@ -20,13 +27,16 @@ import textwrap
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import edid_values as ev  # noqa: E402
+import gen_consts  # noqa: E402
 from style import cfmt  # noqa: E402
 
-SPEC = 'spec/board/pcb800869_edid.tsv'
+SPEC = ev.BOARD_SPEC
 OUT = 'board/pcb800869/edid_cfg.c'
 # the image's EDID table: the bytes of the spec byte image (spec/edid_m0.md: 'the bytes in the image equal
-# edid_m0.hex'); lib/edid_gen.c makes the same bytes from the description on the host (tests/host/test_edid_gen.c),
-# so the image carries the table, not the generator (beta-2 space work: about 3 KB of code in every variant)
+# edid_m0.hex'), made here from the description; lib/edid_gen.c makes the same bytes on the host
+# (tests/host/test_edid_gen.c), so the image carries the table, not the generator (beta-2 space work: about 3 KB of
+# code in every variant)
 # a bob image (POLICY_BOB of lib/policy_limits.h, design:interlace) lists the six interlaced VICs: its own byte image
 POLICY_HDR = 'lib/policy_limits.h'
 
@@ -36,15 +46,32 @@ def bob_image():
     return bool(m and int(m.group(1)))
 
 
-SPEC_HEX = 'spec/edid_bob.hex' if bob_image() else 'spec/edid_m0.hex'
+HEX_M0, HEX_BOB = 'spec/edid_m0.hex', 'spec/edid_bob.hex'
+SPEC_HEX = HEX_BOB if bob_image() else HEX_M0
+DOC = 'spec/edid_m0.md'       # states the SHA-256 of the bytes of HEX_M0
 OUT_BYTES = 'board/pcb800869/edid_bytes.c'
+OUT_FEAT = 'board/pcb800869/edid_feat.c'
+AUDIO_SPEC = 'spec/board/pcb800869_audio.tsv'   # row edid_audio: lpcm_2ch_<rates in kHz>_<bits>
+# short audio descriptor of LPCM (rates and sample sizes are bit masks), block tags in bits 7:5
+SAD_RATE = {'32': 1, '44': 2, '48': 4, '88': 8, '96': 16, '176': 32, '192': 64}
+SAD_BITS = {'16': 1, '20': 2, '24': 4}
+SAD_LPCM_2CH = 1 << 3 | 1      # coding type 1 (LPCM), channel count - 1
+SPEAKER_FL_FR = 1              # speaker allocation: front left / right
+TAG_AUDIO, TAG_VIDEO, TAG_SPEAKER = 1, 2, 4
+CTA_BASIC_AUDIO = 0x40         # CTA flags byte: the sink takes basic audio
+CTA_AT, CTA_DTD, CTA_FIRST = 128, 2, 4
+HEX_ROW = 16   # bytes per line of the hex files
 EDID_ROW = 8  # bytes per table row (fits the 100-column limit with the offset comment)
 HEADER = 'lib/edid_gen.h'  # struct edid_cfg: member order, kinds and array sizes are read from here
 COMMENT_ONE_LINE = 90  # longest note on one comment line (column limit 100 of .clang-format)
 CHROMA_X_UNIT = 10000  # EDID_CHROMA_X_UNIT of lib/edid_gen.h: chroma:X is passed as X x 10000 (checked below)
 MEMBER = re.compile(r'^\s*(char|uint8_t|uint16_t|struct\s+(\w+))\s+(\w+)(?:\[(\w+)\])?;', re.M)
 HDEFINE = re.compile(r'^#define\s+(\w+)(\()?\s*(?:(0[xX][0-9A-Fa-f]+|\d+)[uU]?\b)?', re.M)
-IDENT = re.compile(r'[A-Za-z_]\w*')
+HEX_HEAD = {
+    HEX_M0: ['# Silma M0 EDID, 256 bytes (base block + CTA-861 extension). Rationale: spec/edid_m0.md'],
+    HEX_BOB: ['# Silma EDID of a bob image (POLICY_BOB 1, design:interlace), 256 bytes: spec/edid_m0.hex plus the six '
+              'interlaced', '# VICs 5, 20, 6, 7, 21, 22 in the video data block (vics.12-17 of ' + SPEC + ')'],
+}
 HEAD = [
     '// SPDX-License-Identifier: GPL-2.0-or-later',
     '/* Copyright (C) 2026 The Silma authors */',
@@ -55,6 +82,7 @@ HEAD = [
     ' * test tests/host/test_edid_gen.c).',
     ' */',
     '#include "board/pcb800869/board.h"',
+    '#include "board/pcb800869/board_panel.h"',
     '',
 ]
 BYTES_HEAD = [
@@ -65,6 +93,18 @@ BYTES_HEAD = [
     ' * PCB800869 HDMI EDID as the image serves it (base block + CTA-861 extension); the meaning',
     ' * per byte in spec/edid_m0.md. lib/edid_gen.c makes the same bytes from the description',
     ' * of edid_cfg.c (host test tests/host/test_edid_gen.c); the image carries this table only.',
+    ' */',
+    '#include "board/pcb800869/board.h"',
+    '',
+]
+
+FEAT_HEAD = [
+    '// SPDX-License-Identifier: GPL-2.0-or-later',
+    '/* Copyright (C) 2026 The Silma authors */',
+    '/*',
+    ' * Generated by tools/gen_edid.py from %s (row edid_audio): do not edit' % AUDIO_SPEC,
+    ' * (make edid). The audio blocks that ip/ddc/ddc_feat.c can add to the EDID table of edid_bytes.c',
+    ' * (lib/edid_feat.h).',
     ' */',
     '#include "board/pcb800869/board.h"',
     '',
@@ -121,6 +161,21 @@ def char(c):
     return "'\\n'" if c == '\n' else "'%s'" % c.replace("'", "\\'")
 
 
+def limit_macros(path):
+    """row name -> C name of the panel's policy limits (tools/gen_consts.py: prefix, key, unit)"""
+    jobs = [j for j in gen_consts.JOBS if j[0] == path]
+    if not jobs:
+        die('%s is no table of tools/gen_consts.py' % path)
+    prefix = jobs[0][3]
+    out = {}
+    with open(os.path.join(ROOT, path)) as f:
+        for ln in f:
+            col = ln.split('\t')
+            if not ln.startswith('#') and len(col) > 2 and col[0] != 'name':
+                out[col[0]] = prefix + col[0].upper() + ('' if col[2] == '-' else '_' + col[2].upper())
+    return out
+
+
 def text(row, n):
     """the characters of a str: value; the monitor name is padded as EDID asks: 0x0A, then spaces"""
     t = row['value'][len('str:'):]
@@ -153,23 +208,39 @@ class Gen:
 
     def __init__(self, rows, macros):
         self.rows, self.macros, self.defs, self.used = rows, macros, [], set()
+        self.tables, self.profile = ev.panel_tables(ROOT), {}
+        self.limits = limit_macros(self.tables['limit'][0])
         for p in rows:
             if cname(p) in macros:
                 die('%s: name %s is a macro of %s' % (p, cname(p), HEADER))
 
     def expr(self, path, e):
-        """an expr: value: names of other rows -> their constants, macros of lib/edid_gen.h as they are"""
-        if re.search(r'(?<![\w.])\d', e):
-            die('%s: a number in expr:%s (give it a row of its own)' % (path, e))
-
+        """an expr: value as C: names of other rows -> their constants, macros of lib/edid_gen.h as they are, panel.X
+        -> a constant with the number of the panel profile, limit.X -> its macro of the panel's limits header"""
         def name(m):
             w = m.group(0)
             if w in self.rows and w != path:
+                while self.rows[w]['value'].startswith('='):   # an =row has no constant of its own
+                    w = self.rows[w]['value'][1:]
                 return cname(w)
             if w in self.macros:
                 return w
-            die('%s: unknown name %s in expr:%s' % (path, w, e))
-        return '(' + IDENT.sub(name, e) + ')'
+            n = ev.panel_value(path, w, self.tables)
+            if n is None:
+                die('%s: unknown name %s in expr:%s' % (path, w, e))
+            if w.startswith('limit.'):
+                return self.limits[w[len('limit.'):]]
+            self.profile[w] = n
+            return cname(w)
+        return '(' + ev.NAME.sub(name, e) + ')'
+
+    def profile_defs(self):
+        """the constants of the panel profile that the formulas use"""
+        out = []
+        for w, n in self.profile.items():
+            out += ['/* %s: %s of the panel */' % (self.tables['panel'][0], w[len('panel.'):]),
+                    '#define %s %du' % (cname(w), n)]
+        return out
 
     def define(self, path):
         r = self.rows[path]
@@ -228,7 +299,8 @@ def gen(rows, header_text):
     missing = set(rows) - g.used
     if missing:
         die('rows that are no member: %s' % ', '.join(sorted(missing)))
-    return '\n'.join(HEAD + g.defs + ['', 'const struct edid_cfg CODE board_edid_cfg = {'] + body + ['};', ''])
+    return '\n'.join(HEAD + g.profile_defs() + g.defs + ['', 'const struct edid_cfg CODE board_edid_cfg = {'] + body +
+                     ['};', ''])
 
 
 def squash(t):
@@ -236,20 +308,11 @@ def squash(t):
     return re.sub(r'\s+', '', re.sub(r'\n[ \t]*\*(?!/)', ' ', t.replace('\\\n', '')))
 
 
-def hex_bytes(path, size):
-    """the size (EDID_SIZE of lib/edid_gen.h) EDID bytes of spec/edid_m0.hex ('# ...' comment lines, 'OFF: b0 b1 ...' data lines)"""
-    out = []
-    with open(path) as f:
-        for ln in f:
-            ln = ln.split('#', 1)[0].strip()
-            if ln:
-                off, data = ln.split(':', 1)
-                if int(off, 16) != len(out):
-                    die('%s: offset %s out of order' % (path, off))
-                out += [int(b, 16) for b in data.split()]
-    if len(out) != size:
-        die('%s: %d bytes, want %d' % (path, len(out), size))
-    return out
+def hex_text(rel, data):
+    """a spec byte image: comment lines, then 'OFF: b0 b1 ...' lines"""
+    rows = ['%02X: %s' % (o, ' '.join('%02X' % b for b in data[o:o + HEX_ROW])) for o in range(0, len(data), HEX_ROW)]
+    return '\n'.join(HEX_HEAD[rel] + ['# generated by tools/gen_edid.py from %s and the panel tables (make edid)' % SPEC,
+                                       '# offset: 16 bytes'] + rows + [''])
 
 
 def gen_bytes(data):
@@ -259,26 +322,74 @@ def gen_bytes(data):
     return '\n'.join(BYTES_HEAD + ['const uint8_t CODE board_edid[EDID_SIZE] = {'] + rows + ['};', ''])
 
 
+def gen_feat(data, header):
+    """board/<board>/edid_feat.c: the audio blocks, placed after the video data block of the table data"""
+    rows = {r['item']: r['value'] for r in csv.DictReader(
+        (ln for ln in open(os.path.join(ROOT, AUDIO_SPEC)) if not ln.startswith('#')), delimiter='\t')}
+    m = re.fullmatch(r'lpcm_2ch((?:_\d+)+)', rows.get('edid_audio', ''))
+    words = m.group(1)[1:].split('_') if m else []
+    rates, bits = [w for w in words if w in SAD_RATE], [w for w in words if w in SAD_BITS]
+    if not rates or not bits or len(rates) + len(bits) != len(words) or len(set(words)) != len(words):
+        die('%s: edid_audio %r is not lpcm_2ch_<rates>_<bits>' % (AUDIO_SPEC, rows.get('edid_audio')))
+    sad = [SAD_LPCM_2CH, sum(SAD_RATE[w] for w in rates), sum(SAD_BITS[w] for w in bits)]
+    speaker = [SPEAKER_FL_FR, 0, 0]
+    blk = [TAG_AUDIO << 5 | len(sad)] + sad + [TAG_SPEAKER << 5 | len(speaker)] + speaker
+    room = header_macros(header)['EDID_FEAT_BLK_MAX']
+    cta = data[CTA_AT:]
+    at = CTA_FIRST
+    while at < cta[CTA_DTD] and cta[at] >> 5 != TAG_VIDEO:
+        at += 1 + (cta[at] & 0x1F)
+    if at >= cta[CTA_DTD]:
+        die('no video data block to put the audio blocks after')
+    at += 1 + (cta[at] & 0x1F)
+    if len(blk) > room or any(cta[-1 - len(blk):-1]):
+        die('no room for %d bytes of audio blocks' % len(blk))
+    return '\n'.join(FEAT_HEAD + [
+        'const struct edid_feat CODE board_edid_audio = {',
+        '\t.at = 0x%02Xu, /* after the video data block */' % (CTA_AT + at),
+        '\t.len = %du,' % len(blk),
+        '\t.flags = 0x%02Xu, /* basic audio */' % CTA_BASIC_AUDIO,
+        '\t/* audio data block (LPCM, 2 channels, rates, sample sizes), speaker allocation block */',
+        '\t.blk = { %s },' % ', '.join('0x%02X' % b for b in blk), '};', ''])
+
+
+def edid_bytes(macros, bob, size):
+    """the EDID of an image without (0) or with (1) bob"""
+    data = ev.encode(ev.values(ROOT, dict(macros, EDID_ILACE_ON=bob)))
+    if len(data) != size:
+        die('%d bytes, want %d' % (len(data), size))
+    return data
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true', help='fail if a committed file is stale')
     a = ap.parse_args()
     header_text = open(os.path.join(ROOT, HEADER)).read()
-    size = header_macros(header_text)['EDID_SIZE']  # the table size the C side declares (no hand copy)
-    files = {OUT: gen(read_rows(os.path.join(ROOT, SPEC)), header_text),
-             OUT_BYTES: gen_bytes(hex_bytes(os.path.join(ROOT, SPEC_HEX), size))}
+    macros = header_macros(header_text)
+    size = macros['EDID_SIZE']         # the table size the C side declares (no hand copy)
+    data = {HEX_M0: edid_bytes(macros, 0, size), HEX_BOB: edid_bytes(macros, 1, size)}
+    hexes = {rel: hex_text(rel, d) for rel, d in data.items()}
+    files = {OUT: gen(read_rows(os.path.join(ROOT, SPEC)), header_text), OUT_BYTES: gen_bytes(data[SPEC_HEX]),
+             OUT_FEAT: gen_feat(data[SPEC_HEX], open(os.path.join(ROOT, 'lib/edid_feat.h')).read())}
+    sha = hashlib.sha256(bytes(data[HEX_M0])).hexdigest()
+    stated = sha in open(os.path.join(ROOT, DOC)).read()
     if a.check:
-        for out, text in files.items():
+        for out, text in dict(files, **hexes).items():
             p = os.path.join(ROOT, out)
             if not os.path.exists(p) or squash(open(p).read()) != squash(text):
                 die('stale: %s (run: make edid)' % out)
             print('gen_edid: %s fresh' % out)
+        if not stated:
+            die('%s does not state the SHA-256 of the bytes, %s: update its byte tables and the SHA-256' % (DOC, sha))
         return
-    files = cfmt.format_generated(files, 'gen_edid')
+    files = dict(cfmt.format_generated(files, 'gen_edid'), **hexes)
     for out, text in files.items():
         with open(os.path.join(ROOT, out), 'w') as f:
             f.write(text)
         print('gen_edid: wrote %s' % out)
+    print('gen_edid: SHA-256 of %s: %s: %s' % (HEX_M0, sha, 'stated in ' + DOC if stated else
+                                               'NEW, update the byte tables and the SHA-256 of ' + DOC))
 
 
 if __name__ == '__main__':

@@ -33,6 +33,36 @@
 /* Screen size bytes in whole cm from a size in mm, rounded. */
 #define EDID_MM_PER_CM    10u
 #define EDID_MM_TO_CM(mm) ((uint8_t)(((mm) + EDID_MM_PER_CM / 2u) / EDID_MM_PER_CM))
+/*
+ * The formulas of the board description's expr: rows (design:edid-caps); the same formulas are in
+ * tools/edid_values.py (FUNCS), tests/host/test_edid_gen.c compares the bytes of the two.
+ */
+#define EDID_UM_PER_MM    1000UL
+#define EDID_UM_TO_MM(um) ((uint16_t)(((um) + EDID_UM_PER_MM / 2u) / EDID_UM_PER_MM))
+/* DTD pixel clock in units of 10 kHz of a timing at @hz, rounded */
+#define EDID_PCLK_UNIT_HZ 10000UL
+#define EDID_PCLK_10KHZ(h_total, v_total, hz)                                           \
+	((uint16_t)(((uint32_t)(h_total) * (v_total) * (hz) + EDID_PCLK_UNIT_HZ / 2u) / \
+		    EDID_PCLK_UNIT_HZ))
+/*
+ * Range limits (whole Hz, whole kHz, 10 MHz steps). V: the lowest frame rate and
+ * the highest one the display clock and the panel line rate allow at the display totals @dh x
+ * @dv, both rounded down. H: a line rate rounded up, so the range holds it. Pixel clock: the
+ * TMDS limit (5 MHz steps) rounded up.
+ */
+#define EDID_MHZ_PER_HZ      1000UL /* milli-hertz */
+#define EDID_HZ_PER_KHZ      1000UL
+#define EDID_RANGE_V_LO(mhz) ((uint8_t)((mhz) / EDID_MHZ_PER_HZ))
+#define EDID_RANGE_V_CLK(disp_khz, dh, dv) \
+	((uint32_t)(disp_khz) * EDID_HZ_PER_KHZ / ((uint32_t)(dh) * (dv)))
+#define EDID_RANGE_V_HI(disp_khz, line_hz, dh, dv)                         \
+	((uint8_t)(EDID_RANGE_V_CLK(disp_khz, dh, dv) < (line_hz) / (dv) ? \
+			   EDID_RANGE_V_CLK(disp_khz, dh, dv) :            \
+			   (line_hz) / (dv)))
+#define EDID_RANGE_H_HI(line_hz) ((uint8_t)(((line_hz) + EDID_HZ_PER_KHZ - 1u) / EDID_HZ_PER_KHZ))
+#define EDID_TMDS_STEPS          2u /* 5 MHz steps of the HDMI block in a 10 MHz range step */
+#define EDID_RANGE_PCLK(tmds_5mhz) \
+	((uint8_t)(((tmds_5mhz) + EDID_TMDS_STEPS - 1u) / EDID_TMDS_STEPS))
 
 /* Detailed timing descriptor fields (EDID byte 17 flags passed as they are). */
 struct edid_dtd {

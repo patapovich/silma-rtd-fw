@@ -101,6 +101,14 @@ with tempfile.TemporaryDirectory() as d:
           and 'LAYOUT' not in dpb, blk)
     check('!l1b refused', refused(d, 'a.c\tmain\t!l1b\tx\n', '!l1b'))
     check('l1b in an override refused', refused(d, 'a.c\tmain | l1b: bank6\tall\tx\n', 'area override'))
+    a7 = G.read_table(table(d, 'kernel/vectors.s\tmain\tall\tfirst\na.c\tbank6 | debug: bank7\tall\tx\nw.c\tbank7\tl1b !dp\tx\n'))
+    check('bank7 row of every layout: in the layout l0 lists, the l1b row after it', G.lists(a7, 'debug')['BANK7_SRCS'] == ['a.c']
+          and G.lists(a7, 'debug', True)['BANK7_SRCS'] == ['a.c', 'w.c'] and G.lists(a7, 'release')['BANK7_SRCS'] == [],
+          G.lists(a7, 'debug', True))
+    b7 = G.read_table(table(d, 'kernel/vectors.s\tmain\tall\tfirst\nw.c\tbank7\tl1b !dp\tx\n'))
+    check('bank7 l1b row: BANK7_SRCS of the l1b lists only', G.lists(b7, 'debug', True)['BANK7_SRCS'] == ['w.c']
+          and G.lists(b7, 'debug')['BANK7_SRCS'] == [] and 'BANK7_SRCS += \\\n\tw.c\n' in G.render(b7, 'spec/build/t.tsv'),
+          G.lists(b7, 'debug', True))
     check('second row refused', refused(d, 'a.c\tmain\tall\tx\na.c\tmain\tdebug\tx\n', 'second row'))
     check('unknown area refused', refused(d, 'a.c\tbank9\tall\tx\n', 'unknown area'))
     check('unknown condition refused', refused(d, 'a.c\tmain\tdebgu\tx\n', 'unknown condition'))

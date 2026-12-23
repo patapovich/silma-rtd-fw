@@ -136,6 +136,20 @@ static uint8_t vcp_row(uint8_t code)
 	return i;
 }
 
+/*
+ * the largest value of row r. With two code lists a loop over the row keeps its address in IRAM,
+ * where these images have no byte left: a function of its own. The DP images have no XDATA byte
+ * left for its argument
+ */
+#if SILMA_AUDIO_OUT
+static uint8_t vcp_max(uint8_t r)
+{
+	return sv_vcp[r].max;
+}
+#else
+#define vcp_max(r) (sv_vcp[r].max)
+#endif
+
 static uint8_t get_vcp(void)
 {
 	uint8_t r = vcp_row(ddcci.req.vcp);
@@ -145,6 +159,8 @@ static uint8_t get_vcp(void)
 		return mccs_reply_vcp(ddcci.out, ddcci.req.vcp, false, MCCS_TYPE_SET, 0u, 0u);
 	if (sv_vcp[r].index != SV_NONE)
 		cur = svc_set_get(sv_vcp[r].index);
+	if (SV_VCP_LISTED(sv_vcp[r].code))
+		cur = SV_VCP_CODE(sv_vcp[r].code, cur); /* the stored value is in its range */
 	else if (sv_vcp[r].code == VCP_POWER_MODE)
 		cur = MCCS_D6_ON; /* on while the MCU answers (report only, USER) */
 	else if (sv_vcp[r].code == VCP_VCP_VERSION)
@@ -155,12 +171,23 @@ static uint8_t get_vcp(void)
 static void set_vcp(void)
 {
 	uint8_t r = vcp_row(ddcci.req.vcp);
+	uint8_t v;
 
 	/* a read-only or unknown code: the Set is ignored (spec/ddcci/vcp.tsv) */
 	if (r == VCP_COUNT || sv_vcp[r].rw == 0u || sv_vcp[r].index == SV_NONE)
 		return;
-	(void)svc_set_put(sv_vcp[r].index, (uint8_t)mccs_clamp(ddcci.req.value, sv_vcp[r].max),
-			  SV_SRC_DDC);
+	/* never louder than asked: a volume above the maximum is ignored (spec/ddcci/vcp.tsv) */
+	if (SILMA_AUDIO_OUT && sv_vcp[r].code == VCP_AUDIO_SPEAKER_VOLUME &&
+	    ddcci.req.value > vcp_max(r))
+		return;
+	v = (uint8_t)mccs_clamp(ddcci.req.value, vcp_max(r));
+	if (SV_VCP_LISTED(sv_vcp[r].code)) {
+		/* a code of the list; any other: past the maximum, svc_set_put() refuses it */
+		for (v = 0u; v <= vcp_max(r); v++)
+			if (SV_VCP_CODE(sv_vcp[r].code, v) == ddcci.req.value)
+				break;
+	}
+	(void)svc_set_put(sv_vcp[r].index, v, SV_SRC_DDC);
 }
 
 static uint8_t timing(void)
@@ -310,8 +337,9 @@ void svc_ddcci_run(uint8_t ev) BANKED
 		ddcci.mode = SHARE_DBG;
 		clock_zero();
 		ddcci.int1 = st_blk[ST_INT1 + 1u];
-		k_timer_start(TMR_DDCCI, DDCCI_POLL_MS);
+		/* not last: a BANKED call there ends in sdcc_banked_jump (docs/banking.md) */
 		svc_upd_start();
+		k_timer_start(TMR_DDCCI, DDCCI_POLL_MS);
 		return;
 	}
 	if (ev != EV_TIMER)

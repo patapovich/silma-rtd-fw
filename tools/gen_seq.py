@@ -22,7 +22,9 @@ step and the rule, and the step stays C. Rules (one id each, quoted in the error
   SEQ-ACCESS   a written bit belongs to a W1C field (only through the clear helper) or an RO field (allowed
                only in a whole-byte write that gives the RO bits their write value)
   SEQ-NW       the register has a never-write rule of any kind (static values, funcs, rmw, order, rstvcc,
-               crt0, isr, hold, LAB): the gate checks those at the writing function, which a table hides
+               crt0, isr, hold, LAB): the gate checks those at the writing function, which a table hides. One
+               exception: an RMW step with exactly a (mask, value) pair of the register's own rmw rule; gate
+               neverwrite then checks that the rule gives this pair to every function that runs the table
   SEQ-FLASH    flash controller 0xFF60-0xFF7F or the bank register 0xFFFF
   SEQ-CLK      an MCU clock, cache, flash read mode or flash divider register, or an M2PLL control
   SEQ-ISR      an interrupt handler also writes the register
@@ -118,7 +120,8 @@ def isr_written(root):
 
 
 def nw_ranges(spec):
-    """(first, last, key, kind) of every never-write rule, from the rule set the gate uses"""
+    """(first, last, key, kind, pairs) of every never-write rule, from the rule set the gate uses; pairs = the
+    (mask, value) pairs of an rmw rule, else empty"""
     rules = gen_never_write.build(spec) if hasattr(gen_never_write, 'build') else None
     if rules is None:
         tmp = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'gen_seq_nw_%d' % os.getpid())
@@ -139,20 +142,33 @@ def nw_ranges(spec):
         if isinstance(x, dict):
             key = x.get('key', key)
             if isinstance(x.get('first'), int) and isinstance(x.get('last'), int):
-                out.append((x['first'], x['last'], key, x.get('kind', sect)))
+                kd = x.get('kind', sect)
+                pairs = {tuple(p) for ps in x['only_in'].values() for p in ps} if kd == 'rmw' else set()
+                out.append((x['first'], x['last'], key, kd, pairs))
             for k, v in x.items():
                 if k in ('reg', 'addr') and isinstance(v, int):
-                    out.append((v, v, key, sect))
+                    out.append((v, v, key, sect, set()))
                 walk(v, sect, key)
         elif isinstance(x, list):
             if len(x) == 2 and all(isinstance(v, int) for v in x) and sect in ('rstvcc', 'crt0', 'order', 'hold'):
                 if 0 <= x[0] <= 0xFFFF and x[0] > 0xFF:
-                    out.append((x[0], x[0], key, sect))
+                    out.append((x[0], x[0], key, sect, set()))
             for v in x:
                 walk(v, sect, key)
     for sect, v in rules.items():
         walk(v, sect, sect)
     return out
+
+
+def nw_refusal(nw, addr, op, mask, value):
+    """(key, kind) of the never-write rule that refuses this write, or None. A single-register rule stands before a
+    range over it (the gate's choice); more than one single-register rule always refuses"""
+    hits = [x for x in nw if x[0] <= addr <= x[1]]
+    own = [x for x in hits if x[0] == x[1]]
+    if len(own) == 1 and op == 'RMW' and re.fullmatch(r'0x[0-9A-Fa-f]{1,2}', value) \
+            and (mask, int(value, 16)) in own[0][4]:
+        return None
+    return (own or hits)[0][2:4] if hits else None
 
 
 TGT = re.compile(r'(MCU|P[0-9A-Fa-f]{2}):0x([0-9A-Fa-f]{4})')
@@ -233,9 +249,9 @@ def step_of(f, r, regs, nw, isr):
         for lo, hi, what in CLOCK:
             if lo <= addr <= hi:
                 raise Refused('SEQ-CLK    0x%04X (%s)' % (addr, what))
-        for lo, hi, k, kd in nw:
-            if lo <= addr <= hi:
-                raise Refused('SEQ-NW     0x%04X has never-write rule %s (%s)' % (addr, k, kd))
+        hit = nw_refusal(nw, addr, op, mask, r['value'].strip())
+        if hit:
+            raise Refused('SEQ-NW     0x%04X has never-write rule %s (%s)' % ((addr,) + hit))
         for x in at:
             if any(c in x['rules'] for c in CLOCK_RULES):
                 raise Refused('SEQ-CLK    0x%04X (%s, rule %s)' % (addr, x['key'], x['rules']))

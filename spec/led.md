@@ -152,19 +152,24 @@ them.
 
 ### What the firmware does
 
-- The tick handler keeps three XDATA bytes (volatile, written by the main context only with the tick masked): the
+- The tick handler keeps three XDATA bytes (volatile, written by the main context only with interrupts masked): the
   period p (0 = no software PWM), the lit slots n and the slot counter. Per tick with p != 0: count the slot
   (0 .. p - 1); slot 0 writes the lit level to FE0F, slot n the dark level; no other write, no call. With p = 0 the
   handler only tests the byte.
-- Only one driver in the main context starts, changes and stops it (`hal/led_soft.c`): it masks Timer2 (ET2), writes
-  the three bytes and the pin level of slot 0, and unmasks. A steady level (Off, 100 %) sets p = 0 first and then
+- Only one driver in the main context starts, changes and stops it (`hal/led_soft.c`): it masks all interrupts (EA)
+  for a few instructions, writes the three bytes and the pin level of slot 0, and unmasks. Never Timer2 alone: the
+  main loop never clears ET2 (`watchdog.md` "main loop and Timer2", gate maskwin NEVER-CLEAR), so a watchdog INT2
+  that finds ET2 = 0 stays the mark of a hang (part 2 masked ET2; the gate did not see it while only banked code
+  called the driver, part 3 corrected it). A steady level (Off, 100 %) sets p = 0 first and then
   writes the pin. While p != 0, nothing else writes FE0F: the LED service's two-pin write leaves LED2 to this driver
   (the rule of `design:interrupts` for a register written by a handler and by the main context).
 - The pin is written by its register address of the chip fields (`SYS_PIN_LED2_REG`), the levels come from the board's
   LED data (lit = 0 on PCB800869); a board without a second LED links no software PWM.
 - An erase stalls the core 45-300 ms (`flash/README.md` FL.STALL) with the pin at its last level: a lit pin would flash
-  bright for that time. Every erase from the running MCU (settings store, update service) first drives LED2 dark
-  with the tick masked and unmasks after the stall; every level is at most 50 %, so dark is nearer than lit. A port
+  bright for that time. Every erase from the running MCU (settings store, update service) first holds the slots
+  (the period kept, p = 0 for the handler) and drives LED2 dark, and gives the period back after the stall, with
+  Timer2 enabled throughout (the halt evidence of `watchdog.md`); every level is at most 50 %, so dark is nearer than
+  lit. A port
   program byte stalls about 30 us: no change.
 - Edge timing: while the backlight PWM does not run, Timer2 is a high-priority interrupt and each edge follows the
   overflow by the handler's fixed first part. While the backlight PWM runs, Timer2 is low (`backlight.md`
@@ -180,15 +185,15 @@ them.
   of the settings service and of the update service; the three bytes `k_led_p` / `k_led_n` / `k_led_s`
   (`kernel/kshared.h`). The slot work is the macro LED_SOFT_SLOT() in the Timer2 handler (`kernel/isr_timer2.c`),
   the same text the host test runs.
-- Linked where the core test is (DEBUG without LAB and DP, LED_SOFT_IMAGE = CORE_TEST_IMAGE): the handler, the pin
-  writer `gpio_leds()` and the erase callers test LED_SOFT_IMAGE as a constant, so the other images carry no slot
-  code and no bytes. The LED menu (part 3) widens LED_SOFT_IMAGE to every image of a board with a second LED.
+- Linked in every image since the LED menu (part 3; part 2 linked it where the core test is): the handler, the pin
+  writer `gpio_leds()` and the erase callers test LED_SOFT_IMAGE as a constant, so a board without a second LED on a
+  pin without PWM carries no slot code and no bytes.
 - The levels of the core test: 50 / 25 / 20 % = periods 2 / 4 / 5 with one lit slot (LED_SOFT_P50 / P25 / P20).
 
 ### Proof plan (code stage)
 
 1. Host test `tests/host/test_led_soft.c`: the slot handler body for every level over 100 periods (lit slots,
-   period, two pin writes per period, none at p = 0), the driver's order (ET2 off, bytes, pin, ET2 back), a steady
+   period, two pin writes per period, none at p = 0), the driver's order (EA off, bytes, pin, EA back), a steady
    level stops the slots before its pin write, the erase hook drives the pin dark.
 2. DEBUG core test 11 (`core_test.md`, as test 10 for pin 46 through FE0F): a = 0 off, 1 / 2 / 3 = 50 / 25 / 20 %,
    4 on, 5 = 10 % refused (E_ARG, the floor); results: reads, lit reads, dark to lit changes, milliseconds; expected
@@ -233,7 +238,7 @@ at 50 % (DEBUG backlight duty command), 49152 reads of pin 46 through FE0F per l
   poll of one address flipped one sample in ten (the first emulator leg failed the steady ends, a board-independent
   fault of the emulator, not of the firmware).
 - Not measured in this run: the picture CRC while the LED dims (the lock was LIT after every test); the LED menu
-  stage (part 3) adds the check with the picture on.
+  stage (part 3) adds the check with the picture on: the CRC does not change (`led_menu.md` "Board result (part 3)").
 
 ### Open facts (part 2)
 

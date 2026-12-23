@@ -36,6 +36,7 @@
 #include "kernel/k.h"
 #include "lib/disp_plan.h"
 #include "lib/link_quality.h"
+#include "lib/long_div.h"
 #include "lib/policy_limits.h" /* POLICY_BOB */
 #include "lib/records.h"
 #include "lib/tmds_rate.h"
@@ -52,25 +53,34 @@
 #include "svc/svc_hdmi_glitch.h"
 #include "svc/svc_hdmi_lab.h"
 #include "svc/svc_hdmi_learn.h"
+#include "svc/svc_hdmi_pwr.h"
 #include "svc/pwr_timing.h"
 #include "svc/hr_pwr.h"
 
 /* timings (ms): (Silma's design) unless the comment names another source */
 #define RX_OFF_POLL_MS     500u   /* RX_OFF: board state check period */
+#define RX_GA_POLL_MS      5u     /* RX_OFF in MODE_BOOT: boot clock steps (BL-166) */
 #define RX_RETRY_MS        1000u  /* power retry period (design state table) */
 #define RX_TRIES           3u     /* power tries at RX_RETRY_MS (design state table) */
 #define RX_PWR_BACKOFF_MS  10000u /* slow power retry after RX_TRIES failures */
 #define RX_HPD_LOW_MS      200u   /* HPD low before it rises (design, reference hot-plug order) */
-#define RX_NOSIGNAL_MS     2500u  /* RX_WAIT_CLK: HR flag NOSIGNAL (design state table) */
 #define RX_POLL_MS         2u     /* storm guard poll period (design:rx-rules) */
 #define RX_REARM_MAX       50u    /* re-arms a window, then poll (design:rx-rules storm guard) */
 #define RX_STORM_WINDOW_MS 1000u  /* storm guard window (design:rx-rules) */
+/* RXS_OFF looks before the one that tries again: rx.tries counts them down to RX_TRIES */
+#define RX_SLOW_LOOKS (RX_PWR_BACKOFF_MS / RX_OFF_POLL_MS - 1u)
 /*
  * first count after the stable interrupt (stable time 4.7 ms = spec/seq/rx_clkdet.tsv step 11;
  * 20 ms is enough)
  */
 #define RX_COUNT_WAIT_MS 20u
-#define RX_SETTLE_MS     2u /* after the PHY lock, before the lane check (design) */
+/*
+ * RXS_SLEEP: groups off between two looks, and the longest wait of a look for a stable clock
+ * (a returning source is seen at most RX_SLEEP_MS later than by an awake receiver)
+ */
+#define RX_SLEEP_MS  500u
+#define RX_LOOK_MS   60u
+#define RX_SETTLE_MS 2u /* after the PHY lock, before the lane check (design) */
 /*
  * analog-CDR path, data lanes off the clock lane
  * (9 of 20 relocks at 209.25 MHz failed
@@ -94,11 +104,10 @@
 #define RX_FRAME_SLACK_MS 20u  /* added to the frame wait (design) */
 #define RX_FRAME_MIN_MS   50u  /* frame wait floor (design) */
 #define RX_FRAME_MAX_MS   600u /* frame wait ceiling, also the wait without a rate (design) */
-#define RX_NEXT_TICK_MS   1u   /* continue in the next kernel pass (timer minimum) */
 #define RX_KHZ_PER_100KHZ 100u /* unit change: TMDS rate in 100 kHz -> pixel clock in kHz */
 
 /*
- * sub-steps (rx.step) of RXS_PHY, RXS_VERIFY and RXS_MEASURE; rx_go() starts each state at 0
+ * sub-steps (rx.step) of RXS_PHY, RXS_VERIFY, RXS_MEASURE and RXS_SLEEP; rx_go() starts each at 0
  * (numbering)
  */
 #define RX_STEP_FIRST 0u
@@ -112,12 +121,15 @@
 #define RXM_START     0u
 #define RXM_POLL      1u
 #define RXM_WINDOW    2u
+#define RXZ_OFF       0u
+#define RXZ_UP        1u
+#define RXZ_LOOK      2u
 
 static struct {
 	uint8_t state;      /* RXS_* */
 	uint8_t step;       /* sub-step of the state: RXP_*, RXV_*, RXM_* */
 	uint8_t err;        /* last E_* (HR byte 05) */
-	uint8_t tries;      /* power tries in a row */
+	uint8_t tries;      /* power tries in a row; above RX_TRIES: slow retry looks left */
 	uint8_t same_count; /* measures in a row equal to the reference */
 	uint8_t field;      /* SVC_FIELD_* of the reference (POLICY_BOB builds; else NONE) */
 	uint8_t field_now;  /* SVC_FIELD_* the field check of the newest pop gave */
@@ -139,13 +151,10 @@ static struct {
 	bool quiet;       /* level-2 re-set running (EV_IN_QUIET posted, EV_IN_SHOW not yet) */
 	uint16_t t_quiet; /* tick when the level-2 re-set began */
 	bool link_up; /* last publish = new timing (design:cdr-learning first window; no level 2) */
-	bool saving;  /* power saving asked of the panel (spec/power/power.md P2) */
-	bool have_input;  /* a timing is published (RXS_LOCKED / RXS_GLITCH since rx_publish()) */
-	uint16_t t_nosig; /* HPD on or the loss of a published timing: the no-signal origin */
-	uint16_t t_park;  /* RXS_GLITCH entry: the picture went black there (rx_glitch()) */
-	uint8_t cdr_row;  /* row of the newest analog-path lane-check loss, TMDS_BAND_NONE = none */
+	bool have_input; /* a timing is published (RXS_LOCKED / RXS_GLITCH since rx_publish()) */
+	uint16_t t_park; /* RXS_GLITCH entry: the picture went black there (rx_glitch()) */
+	uint8_t cdr_row; /* row of the newest analog-path lane-check loss, TMDS_BAND_NONE = none */
 	uint8_t cdr_tries; /* analog-path lane re-checks and relocks (RX_CDR_*) */
-	uint8_t carded;    /* 1 = the no signal card was asked for this loss (power.md P2a) */
 } XDATA rx;
 
 /*
@@ -227,26 +236,45 @@ static void rx_watch_off(void)
 }
 
 /*
- * ms until the next no-signal step, the card and then the power saving (at least one tick);
- * RX_NOSIGNAL_MS once saving
+ * ms until the next no-signal step (svc/svc_hdmi_pwr.c), at least one tick; RX_NOSIGNAL_MS with a
+ * published timing
  */
 static uint16_t rx_nosig_left(void)
 {
-	uint16_t since = rx_since(rx.t_nosig);
-	uint16_t due = rx.carded ? PWR_NOSIGNAL_MS : PWR_NOSIGNAL_CARD_MS;
-
-	if (rx.saving || rx.have_input)
+	if (rx.have_input)
 		return RX_NOSIGNAL_MS;
-	if (since >= due)
-		return RX_NEXT_TICK_MS;
-	return (uint16_t)(due - since);
+	return svc_hdmi_pwr_left();
 }
 
-/* detector armed for "count stable"; the wait ends at the next no-signal step (rx_power_save) */
+#if RX_CAN_SLEEP
+/*
+ * RXS_SLEEP (spec/power/power.md P9): the receiver's power groups off until the next look. The
+ * clock detector reports no source without them, so nothing is watched
+ */
+static void rx_sleep(void)
+{
+	rx_watch_off();
+	chip_pwr_down(CHIP_PWR_HDMI_RX);
+	rx_go(RXS_SLEEP, RX_SLEEP_MS);
+}
+#else
+#define rx_sleep()        ((void)0)
+#define rx_st_sleep()     ((void)0)
+#define rx_sleep_irq(irq) ((void)(irq))
+#endif
+
+/*
+ * detector armed for "count stable"; the wait ends at the next no-signal step (rx_power_save). In
+ * power saving with the display clock stopped the receiver sleeps instead.
+ */
 static void rx_wait_clock(void)
 {
 	uint16_t ms = rx_nosig_left();
 
+	if (RX_CAN_SLEEP && (rxp.st & RXPW_DARK) != 0u) {
+		rx_sleep();
+		return;
+	}
 	(void)k_tmds_take();
 	rx_watch(CLKDET_WATCH_STABLE);
 	if (ms > RX_NOSIGNAL_MS)
@@ -254,61 +282,30 @@ static void rx_wait_clock(void)
 	rx_go(RXS_WAIT_CLK, rx.poll ? RX_POLL_MS : ms);
 }
 
-static void rx_power_wake(void);
-
 /*
- * spec/power/power.md P2a, P2: no published timing PWR_NOSIGNAL_CARD_MS after HPD on or a loss: the
- * OSD's no signal card, once; PWR_NOSIGNAL_MS after it: power saving. In any state that is still
- * looking for one (an input outside the mode list, RXS_OOR, keeps the panel on and shows no card)
+ * spec/power/power.md P2a, P2, KW4, KW6: the no-signal step (svc/svc_hdmi_pwr.c). In any state that
+ * is still looking for a timing: an input outside the mode list (RXS_OOR) keeps the panel on and
+ * shows no card, a published one too (in a DP build only an HDMI input that may be shown,
+ * svc_input_hdmi_counts(), power.md D3), and so do the tries before the clock wait
  */
 static void rx_power_save(void)
 {
-	uint16_t since;
-
-	/*
-	 * DP build (power.md "Two inputs"): a shown input is a published timing (no saving; a
-	 * saving panel wakes at the input service's EV_IN_PWR), the no-signal time counts from the
-	 * shown input's going (svc_input_nosig() keeps rx.t_nosig), and an HDMI input that may not
-	 * be shown keeps no panel on (svc_input_hdmi_counts()). Other builds: the constants 0 and
-	 * 1, these tests compile to nothing.
-	 */
-	if (svc_input_nosig(&rx.t_nosig) != 0u) {
-		rx.carded = 0u; /* a later loss shows its own card */
-		if (rx.saving)
-			rx_power_wake();
-		return;
-	}
-	/* a select without a picture ends when the other input holds one (power.md D4) */
-	if ((rx.saving || rx_since(rx.t_nosig) >= PWR_NOSIGNAL_MS) && svc_input_nopic() != 0u)
-		return;
-	if (rx.saving || ((rx.have_input || rx.state == RXS_OOR) && svc_input_hdmi_counts()) ||
+	if (svc_hdmi_pwr_look() ||
+	    ((rx.have_input || rx.state == RXS_OOR) && svc_input_hdmi_counts()) ||
 	    (rx.state < RXS_WAIT_CLK && rx.tries < RX_TRIES))
 		return;
-	since = rx_since(rx.t_nosig);
-	if (rx.carded == 0u && since >= PWR_NOSIGNAL_CARD_MS) {
-		rx.carded = 1u;
-		k_post(SVC_OSD, EV_OSD_NOSIG);
-	}
-	if (since < PWR_NOSIGNAL_MS)
-		return;
-	rx.saving = true;
-	hr_flags(HRF_NOSIGNAL, 0u);
-	hr_put8(HR_PWR_STATE, HR_PWR_SAVING);
-	hr_inc8(HR_PWR_SAVES);
-	hr_time(HR_PWR_T_SAVE);
-	k_post(SVC_PANEL, EV_PNL_SAVE);
-	k_post(SVC_LED, EV_LED_SAVE);
+	svc_hdmi_pwr_step();
 }
 
-/* spec/power/power.md P4: a published timing while saving */
-static void rx_power_wake(void)
+/*
+ * spec/power/power.md P4a: the wake at the measure start; the no-signal time starts again here,
+ * so a measure that ends without a timing shows the card and saves again only after the full
+ * times (no quick panel power cycle)
+ */
+static void rx_wake_early(void)
 {
-	rx.saving = false;
-	hr_flags(0u, HRF_NOSIGNAL);
-	hr_put8(HR_PWR_STATE, HR_PWR_AWAKE);
-	hr_inc8(HR_PWR_WAKES);
-	hr_time(HR_PWR_T_WAKE);
-	k_post(SVC_PANEL, EV_PNL_WAKE);
+	rxp.t_nosig = k_now16();
+	svc_hdmi_pwr_wake(); /* rxp.st = 0 */
 }
 
 /*
@@ -326,9 +323,28 @@ static void rx_input_gone(void)
 	SVC_IN_HDMI.known = false;
 	if (!svc_input_hdmi_counts())
 		return; /* DP build: not shown, so no picture went (power.md D3) */
-	rx.t_nosig = (rx.state == RXS_GLITCH) ? rx.t_park : k_now16();
-	rx.carded = 0u;
+	rxp.t_nosig = (rx.state == RXS_GLITCH) ? rx.t_park : k_now16();
+	rxp.st &= (uint8_t)~RXPW_CARDED;
 	k_post(SVC_LED, EV_RUN);
+}
+
+/*
+ * The on-line timing watch of INT0 (design:events E1, chip_hdmi_irq_watch()) runs exactly while a
+ * picture is shown in RXS_LOCKED, when the glitch triggers count (design:glitch): EV_DISP_ARMED
+ * arms it (svc_disp's arm block has just cleared the flags), every way out of the shown picture
+ * masks it, and EV_MEAS arms what is left after its look.
+ */
+static void rx_meas_watch(void)
+{
+	chip_hdmi_irq_watch(rx.state == RXS_LOCKED && svc_hdmi_glitch_is_shown());
+}
+
+/* the picture no longer counts as shown: the glitch triggers and the INT0 watch stop */
+static void rx_unshow(void)
+{
+	if (svc_hdmi_glitch_is_shown())
+		chip_hdmi_irq_watch(false);
+	svc_hdmi_glitch_shown(false);
 }
 
 /* RXS_LOST: video out off, widest window, detector restarted, back to RXS_WAIT_CLK */
@@ -337,7 +353,7 @@ static void rx_lost(uint8_t err)
 	rx.err = err;
 	rx.same_count = 0u;
 	rx.cdr_tries = 0u;
-	svc_hdmi_glitch_shown(false);
+	rx_unshow();
 	svc_hdmi_glitch_unmute(); /* another source may come */
 	rx.quiet = false;
 	svc_hdmi_lq_stop();
@@ -377,13 +393,31 @@ static void rx_oor(uint8_t err)
 		k_timer_stop(TMR_HDMI);
 }
 
+/*
+ * BL-166: the check polls fast while the boot clock steps run (MODE_BOOT, RUN at ~57 ms) and
+ * display group A comes up (~44 ms) in an emu2 release boot; the 500 ms period held the receiver
+ * start to ~513 ms after the MCU start. In RUN with group A down it keeps the 500 ms period: a
+ * board without group A must not run the check every 5 ms for good (the release simulator smoke
+ * test, group A absent, saw its passes move: a flash window open at its 400 ms look, /WP high).
+ * The slow power retry after RX_TRIES failures looks at the same period, so the no-signal steps
+ * (rx_power_save()) and a key wake do not wait for the retry (one 10 s wait asked for the card
+ * and the power saving together, 12.6 s after a start on the emulator without the power groups)
+ */
 static void rx_st_off(void)
 {
-	/* MODE_RUN (design:rx-rules safe mode, debug hold-off), display group A up */
-	if (k_get_mode() == MODE_RUN && k_display_up())
+	uint8_t mode = k_get_mode();
+
+	if (rx.tries > RX_TRIES) {
+		rx.tries--;
+	} else if (mode == MODE_BOOT) {
+		rx_wait(RX_GA_POLL_MS);
+		return;
+	} else if (mode == MODE_RUN && k_display_up()) {
+		/* MODE_RUN (design:rx-rules safe mode, debug hold-off), display group A up */
 		rx_go(RXS_PWR, RX_NEXT_TICK_MS);
-	else
-		rx_wait(RX_OFF_POLL_MS);
+		return;
+	}
+	rx_wait(RX_OFF_POLL_MS);
 }
 
 static void rx_st_pwr(void)
@@ -403,9 +437,11 @@ static void rx_st_pwr(void)
 		 * applies then (rx_power_save()). Found in the M1b close review: RXS_OOR with the
 		 * timer stopped was a dead end.
 		 */
-		if (rx.tries < RX_TRIES)
-			rx.tries++;
-		rx_go(RXS_OFF, rx.tries < RX_TRIES ? RX_RETRY_MS : RX_PWR_BACKOFF_MS);
+		rx_go(RXS_OFF, RX_RETRY_MS);
+		if (++rx.tries >= RX_TRIES) {
+			rx.tries = RX_TRIES + RX_SLOW_LOOKS;
+			rx_wait(RX_OFF_POLL_MS);
+		}
 	}
 }
 
@@ -430,7 +466,7 @@ static void rx_st_hpd(void)
 	board_hdmi_hpd(true);
 	hr_flags(HRF_HPD, 0u);
 	hr_time(HR_T_HPD);
-	rx.t_nosig = k_now16();
+	rxp.t_nosig = k_now16();
 	rx_wait_clock();
 }
 
@@ -483,6 +519,59 @@ static void rx_st_wait_clk(void)
 	hdmirx_clkdet_init();
 	rx_wait_clock();
 }
+
+#if RX_CAN_SLEEP
+/*
+ * RXS_SLEEP: every RX_SLEEP_MS (or at a key wake) the groups come up for one look: the receiver's
+ * init, then a stable clock within RX_LOOK_MS (else a count inside a band row, as in RXS_WAIT_CLK;
+ * the first count alone may be a part of one), then the PHY lock and the lane check. HPD stays
+ * high. A look that finds no video ends in rx_wait_clock(), which sleeps again
+ */
+static void rx_st_sleep(void)
+{
+	uint8_t result;
+
+	if (rx.step == RXZ_LOOK) {
+		rx_watch_off();
+		if (tmds_band(tmds_rate_100khz(hdmirx_clkdet_count())) != TMDS_BAND_NONE)
+			rx_clock_stable();
+		else
+			rx_wait_clock();
+		return;
+	}
+	if (rx.step == RXZ_OFF) {
+		if (HR_ON) { /* the detector without the groups, for the record */
+			hr_put16(HR_COUNT_NOW, hdmirx_clkdet_count());
+			hr_det_state(HR_DET_STATE);
+		}
+		rx.step = RXZ_UP;
+	}
+	result = chip_pwr_up_step(CHIP_PWR_HDMI_RX);
+	if (result == STEP_FAIL) {
+		rx.err = chip_pwr_error();
+		rx_wait_clock();
+	} else if (result != STEP_DONE) {
+		rx_wait(result);
+	} else {
+		rx_st_init();
+		hdmirx_phy_term(true);
+		rx_go(RXS_SLEEP, RX_LOOK_MS); /* not its HPD low time: HPD is high */
+		rx.step = RXZ_LOOK;
+		rx_watch(CLKDET_WATCH_STABLE);
+	}
+}
+
+/* RXS_SLEEP, a detector interrupt: only a look waits for one */
+static void rx_sleep_irq(uint8_t irq)
+{
+	if (rx.step != RXZ_LOOK)
+		return;
+	if ((irq & CLKDET_IRQ_STABLE) != 0u)
+		rx_clock_stable();
+	else
+		rx_watch(CLKDET_WATCH_STABLE);
+}
+#endif
 
 /* RXS_OOR in the storm guard: the count must stay inside its window */
 static void rx_st_watch_poll(void)
@@ -733,15 +822,20 @@ static void rx_st_verify(void)
 	}
 }
 
-/* RX_FRAMES frame periods + slack, inside RX_FRAME_MIN_MS..RX_FRAME_MAX_MS (design) */
+/*
+ * RX_FRAMES frame periods + slack, inside RX_FRAME_MIN_MS..RX_FRAME_MAX_MS (design); the frame
+ * period by the long division (few quotient bits, lib/long_div.h)
+ */
 static uint16_t rx_frame_wait_ms(void)
 {
-	uint32_t khz = (uint32_t)rx.rate_100khz * RX_KHZ_PER_100KHZ;
 	uint32_t ms = RX_FRAME_MAX_MS;
 
-	if (khz != 0u)
-		ms = ((uint32_t)rx.reference.h_total * rx.reference.v_total) / khz * RX_FRAMES +
-		     RX_FRAME_SLACK_MS;
+	LDIV.d = (uint32_t)rx.rate_100khz * RX_KHZ_PER_100KHZ;
+	if (LDIV.d != 0u) {
+		LDIV.n = (uint32_t)rx.reference.h_total * rx.reference.v_total;
+		long_div_far();
+		ms = LDIV.q * RX_FRAMES + RX_FRAME_SLACK_MS;
+	}
 	if (ms < RX_FRAME_MIN_MS)
 		ms = RX_FRAME_MIN_MS;
 	if (ms > RX_FRAME_MAX_MS)
@@ -908,8 +1002,11 @@ static void rx_publish(void)
 	SVC_IN_HDMI.known = true;
 	svc_input_hdmi(rx.link_up ? EV_IN_TIMING : EV_IN_SHOW);
 	rx.have_input = true;
-	if (rx.saving && svc_input_hdmi_counts()) /* DP build: a held timing wakes nothing (D3) */
-		rx_power_wake();
+	if (svc_input_hdmi_counts()) { /* DP build: a held timing wakes nothing (D3) */
+		if (rxp.st & RXPW_SAVING)
+			svc_hdmi_pwr_wake();
+		rxp.st = 0u; /* KW7 */
+	}
 	rx.quiet = false;
 	svc_hdmi_lab_settled();
 	measure_watch_start(&rx.reference);
@@ -943,6 +1040,12 @@ static void rx_st_measure(void)
 		/* the sync invert bits before the measure, as reference build does */
 		hdmirx_mac_sync_invert(RX_SYNC_INVERT_H, RX_SYNC_INVERT_V);
 		measure_start(src);
+		/*
+		 * spec/power/power.md P4a: video on the data lanes (DE seen, not the clock alone)
+		 * wakes a saving panel now, so its power-on runs beside the measure (BL-166 wake)
+		 */
+		if ((rxp.st & RXPW_SAVING) != 0u && svc_input_hdmi_counts())
+			rx_wake_early();
 		rx.field_now = SVC_FIELD_NONE;
 		if (POLICY_BOB)
 			rx_field_clear(); /* the first pop's field check, design:interlace */
@@ -983,7 +1086,7 @@ static void rx_remeasure(uint8_t state)
 	rx.err = E_MEAS;
 	rx.same_count = 0u;
 	hr2_flags(0u, HR2_FLAG_IN_GLITCH);
-	svc_hdmi_glitch_shown(false);
+	rx_unshow();
 	svc_hdmi_lq_stop();
 	svc_hdmi_tcrc_drop(); /* a re-measure ends a LAB C5 3D like a loss */
 	rx_input_gone();
@@ -991,12 +1094,18 @@ static void rx_remeasure(uint8_t state)
 	rx_go(state, RX_NEXT_TICK_MS);
 }
 
-/* RXS_GLITCH entry: svc_disp parks black; no PHY, HPD, DPLL, scaler or stream write here */
+/*
+ * RXS_GLITCH entry: svc_disp parks black; no HPD, DPLL, scaler or stream write here, of the PHY
+ * only the freeze of an open level-1 window (design:readapt-timing)
+ */
 static void rx_glitch(void)
 {
+	svc_hdmi_lq_level1_end();
 	/* a glitch after a return that showed no picture belongs to the same black time */
 	if (svc_hdmi_glitch_is_shown() || rx_since(rx.t_park) >= PWR_NOSIGNAL_MS)
 		rx.t_park = k_now16();
+	if (svc_hdmi_glitch_is_shown())
+		chip_hdmi_irq_watch(false); /* the glitch entry ends the shown picture */
 	svc_hdmi_glitch_enter(&rx.measured);
 	rx_go(RXS_GLITCH, rx_watch_ms());
 }
@@ -1024,7 +1133,7 @@ static void rx_quiet(void)
 {
 	rx.quiet = true;
 	rx.t_quiet = k_now16();
-	svc_hdmi_glitch_shown(false);
+	rx_unshow();
 	svc_hdmi_lq_stop();
 	svc_hdmi_tcrc_drop(); /* the level-2 re-set re-locks the PHY: a LAB C5 3D ends */
 	svc_input_hdmi(EV_IN_QUIET);
@@ -1174,6 +1283,10 @@ static void rx_on_irq(void)
 	 * or hidden behind one; left up it brings INT0 back at every arming
 	 */
 	hdmirx_mac_irq_ack();
+	if (RX_CAN_SLEEP && rx.state == RXS_SLEEP) {
+		rx_sleep_irq(irq);
+		return;
+	}
 	if ((irq & CLKDET_IRQ_UNSTABLE) != 0u && rx.state >= RXS_PHY)
 		rx_unstable();
 	else if ((irq & CLKDET_IRQ_STABLE) != 0u && rx.state == RXS_WAIT_CLK)
@@ -1184,6 +1297,26 @@ static void rx_on_irq(void)
 		rx_watch_again(CLKDET_WATCH_UNSTABLE);
 }
 
+/*
+ * EV_MEAS (design:events E1): the INT0 handler masked the on-line timing watch and left its flags
+ * latched (the input sync error enable is masked here first, chip_irq.h). INT0 back on as after
+ * every entry (the watch of the state again, as for an interrupt that changed nothing), then the
+ * look of RXS_LOCKED now, the poll's own path (equal behaviour, earlier), then the watch again for
+ * the sources whose flags are still clear. The poll stays.
+ */
+static void rx_on_meas(void)
+{
+	hr_inc8(HR_MEAS_IRQS);
+	chip_hdmi_irq_watch(false); /* the page-00 enable: the handler may not write it */
+	if (rx.state == RXS_WAIT_CLK)
+		rx_watch_again(CLKDET_WATCH_STABLE);
+	else if (rx.state > RXS_PHY)
+		rx_watch_again(CLKDET_WATCH_UNSTABLE);
+	if (rx.state == RXS_LOCKED && svc_hdmi_glitch_is_shown())
+		rx_st_locked();
+	rx_meas_watch();
+}
+
 static void rx_start(void)
 {
 	hr_init();
@@ -1192,14 +1325,13 @@ static void rx_start(void)
 	rx.rearms = 0u;
 	rx.same_count = 0u;
 	rx.tries = 0u;
-	rx.saving = false;
-	rx.carded = 0u;
+	rxp.st = 0u;
 	rx.have_input = false;
 	rx.cdr_row = TMDS_BAND_NONE;
 	rx.cdr_tries = 0u;
 	rx.t_storm = k_now16();
 	svc_hdmi_learn_init();
-	rx_go(RXS_OFF, RX_OFF_POLL_MS);
+	rx_go(RXS_OFF, RX_NEXT_TICK_MS); /* the first board check at once (BL-166) */
 }
 
 /*
@@ -1210,7 +1342,7 @@ static void rx_start(void)
 static void rx_lab_act(uint8_t act)
 {
 	if (act == RX_LAB_PARK) {
-		svc_hdmi_glitch_shown(false);
+		rx_unshow();
 		svc_hdmi_lq_hold();
 		svc_input_hdmi(EV_IN_QUIET);
 	} else if (act == RX_LAB_RESEARCH && rx.state >= RXS_WAIT_CLK) {
@@ -1235,6 +1367,21 @@ static bool rx_on_event(uint8_t ev)
 		rx_on_irq();
 		return true;
 	}
+	if (ev == EV_MEAS) {
+		rx_on_meas();
+		return true;
+	}
+	if (ev == EV_KEY) {
+		/*
+		 * a key wake: the clock wait (up to RX_NOSIGNAL_MS) takes its next timer from
+		 * rx_nosig_left(), look again now; every other state steps on its own timer
+		 */
+		if (svc_hdmi_pwr_key() && !rx.poll &&
+		    (rx.state == RXS_WAIT_CLK ||
+		     (RX_CAN_SLEEP && rx.state == RXS_SLEEP && rx.step == RXZ_OFF)))
+			rx_wait(RX_NEXT_TICK_MS);
+		return true;
+	}
 	if (ev == EV_LAB) {
 		/* C5 3D first: svc_hdmi_lab_cmd() frees k_lab_req for every LAB code */
 		svc_hdmi_tcrc_cmd(rx.state == RXS_LOCKED);
@@ -1247,6 +1394,7 @@ static bool rx_on_event(uint8_t ev)
 	}
 	if (ev == EV_DISP_ARMED) {
 		svc_hdmi_glitch_shown(rx.state == RXS_LOCKED);
+		rx_meas_watch();
 		if (svc_hdmi_glitch_is_shown()) {
 			svc_hdmi_lq_start(rx.rate_100khz, rx.link_up);
 			k_post(SVC_LED, EV_LED_ACTIVE); /* picture active (spec/power/power.md P6)
@@ -1276,6 +1424,10 @@ void svc_hdmi_run(uint8_t ev)
 	if (rx_on_event(ev))
 		return;
 	rx_power_save();
+	if (RX_CAN_SLEEP && rx.state == RXS_SLEEP) {
+		rx_st_sleep();
+		return;
+	}
 	switch (rx.state) {
 	case RXS_OFF:
 		rx_st_off();

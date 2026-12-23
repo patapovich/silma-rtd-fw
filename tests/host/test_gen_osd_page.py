@@ -319,7 +319,7 @@ def test_select_table():
     menu = D.load_menu(data['menu_path'], 'picture', D.RELEASE_VERSION)
     rows = D.read_table(os.path.join(ROOT, 'spec', 'menu', 'consumers.tsv'))
     none = {r['label'] for r in rows if r['page'] == 'picture' and r['consumer'] == '-'}
-    assert {'Colour', 'Power saving'} <= none and 'Aspect' not in none, none
+    assert none == set(), none
     want_rows = [n for n, r in enumerate(menu) if r['kind'] == 'item' and r['state'] != 'disabled' and r['label'] not in none]
     panel = P.board_profile(data)
     nglyph = P.GLYPH_COUNT
@@ -381,6 +381,13 @@ def test_select_table():
                         sv = P.value_scene(sx, label, val)
                     else:
                         choices = [c for c in menu[r['row']]['choices'].split('|') if c]
+                        if prog['load'] and prog['load']['row'] == r['row']:
+                            # the choices stand on the row's card (test_load_row); the list page's cells = the last
+                            # index, in both looks
+                            if idx != v['menu']:
+                                continue
+                            assert idx == len(choices), idx
+                            choices.append(menu[r['row']]['value'])
                         sv = P.enum_scene(sx, label, menu[r['row']]['value'], (choices + [None])[idx])
                     im = list(image)
                     draw(im, v, idx, r['row'] != built)
@@ -612,8 +619,7 @@ def test_card_compact():
     W = P.WORD_BYTES
     picture = [n for n, r in enumerate(D.load_menu(data['menu_path'], 'picture', D.RELEASE_VERSION))
                if r.get('picture') == 'yes']
-    picture.remove(4)  # Colour: one choice, no value record, so no card
-    assert picture == [1, 2, 5], picture
+    assert picture == [1, 2, 4, 5, 7], picture
     seen = {}
     for pi, prog in enumerate(progs):
         comp = [e for e in prog['edits'] if e['row'] & P.COMPACT_ROW]
@@ -633,9 +639,12 @@ def test_card_compact():
             assert e['places_on'] != e['places_off'], (pi, e['label'])
             # `on` applied to the list image = the compact scene's image; its words never touch the item's own row
             image = list(prog['image'])
+            load = prog['load'] if prog['load'] and prog['load']['row'] == e['row'] & ~P.COMPACT_ROW else None
             for sink, a, b in e['on']:
-                if sink == 'sram':
+                if sink == 'sram' and not isinstance(b, tuple):
                     image[a * W:a * W + len(b)] = b
+                else:  # tiles: the card of the loaded row only
+                    assert load or sink in ('winctrl', 'winctrl_b0'), (pi, e['label'], sink)
             want = P.sram_image(P.sram_rows(e['scene'], o, prog['mode'][1], data['limits']['max_row_height']),
                                 prog['index'])[0]
             # the item's own value cells are not in the lists: the player redraws them in the not-selected look
@@ -660,7 +669,7 @@ def test_card_compact():
                     for w in x['words']:
                         full[w * W:(w + 1) * W] = [0xEE] * W
             for sink, a, b in e['on']:
-                if sink == 'sram':
+                if sink == 'sram' and not isinstance(b, tuple):
                     full[a * W:a * W + len(b)] = b
             for w, c in zip(v['words'], cells):
                 full[w * W:(w + 1) * W] = list(c)
@@ -690,12 +699,87 @@ def test_card_compact():
             for key in ('on', 'off'):
                 lst = stream[f[key]:]
                 assert lst[0] == len(e[key]), (pi, key)
-                assert all(P.SINKS[lst[1 + k * P.SEC_BYTES]] in ('sram', 'winctrl', 'winctrl_b0')
-                           for k in range(lst[0])), (pi, key)
+                assert all(P.SINKS[lst[1 + k * P.SEC_BYTES]] in ('sram', 'winctrl', 'winctrl_b0') +
+                           (('sram_turn',) if load else ()) for k in range(lst[0])), (pi, key)
             seen[o] = seen.get(o, 0) + 1
     # every orientation: at 90 / 270 svc_osd plays the lists with the font library turned back (page_program)
     assert sorted(seen) == [0, 90, 180, 270] and set(seen.values()) == {len(picture)}, seen
     print('compact cards: %s' % seen)
+
+
+def test_load_row():
+    # README "Loaded names": the picture page's Colour row, read as the player reads it at every orientation, for both
+    # input variants. The row's index record has a load table (bar); choice i's list puts the tiles of its name, right
+    # aligned, clear tiles left of a shorter one, into the slots the row's list cells name and nothing else on the page;
+    # the record's value i = the same tiles from the card's slots, uploaded by the card's `on`, the last value = the
+    # list cells; `off` uploads every slot of the card again as the page program left it
+    for inputs in (None, 'dp', 'audio'):
+        data, (stream, progs, db, npool) = stream_of(inputs)
+        W, panel = P.WORD_BYTES, P.board_profile(data)
+        tiles = D.read_tile_file(P.TILE_FILE % (panel['name'], data['style']['default_variant']))
+        pool, font = P.tile_pool(data, panel, tiles, P.stream_pages(data))
+        seen = 0
+        for pi, prog in enumerate(progs):
+            load = prog['load']
+            assert (load is not None) == (prog['page'] == 'picture'), (inputs, pi)
+            if not load:
+                continue
+            o = D.ORIENTS[pi % len(D.ORIENTS)]
+            row = D.load_menu(data['menu_path'], 'picture', D.RELEASE_VERSION)[load['row']]
+            assert load['choices'] == row['choices'].split('|') == ['Native', 'Neutral', 'Warm', 'Cool', 'sRGB']
+            assert load['choices'][load['built']] == row['value'] == 'Neutral'
+            wpt, pidx = len(pool[0]) // W, font[('picture', o % 180)][2]
+
+            def upload(secs):
+                got = {}
+                for sink, a, b in secs:
+                    if a < prog['glyph_base'] or sink not in ('sram', 'sram_turn'):
+                        continue
+                    ts = pool[b[1]:b[2]] if isinstance(b, tuple) else \
+                        [b[k:k + wpt * W] for k in range(0, len(b), wpt * W)]
+                    assert (sink == 'sram_turn') == (isinstance(b, tuple) and o == 180), (pi, sink)
+                    for k, t in enumerate(ts):
+                        got[(a - prog['glyph_base']) // wpt + k] = \
+                            list(P.turn_packed(t) if sink == 'sram_turn' else t)
+                return got
+            page = upload(prog['secs'])
+            turned = lambda k: list(P.turn_packed(pool[pidx[k]]) if o == 180 else pool[pidx[k]])  # noqa: E731
+            d = stream[pi * db:(pi + 1) * db]
+            at = d[10] << 8 | d[11]
+            recs = [fields(P.VALUE_FIELDS, stream[at + 1 + k * P.VALUE_REC:][:P.VALUE_REC]) for k in range(stream[at])]
+            assert [r['row'] for r in recs if not r['track'] and r['bar']] == [load['row']], (inputs, pi)
+            f = next(r for r in recs if r['row'] == load['row'])
+            assert (f['count'], f['menu']) == (len(load['choices']) + 1, len(load['choices'])), f
+            card = next(e for e in prog['edits'] if e['row'] == load['row'] | P.COMPACT_ROW)
+            on, off = upload(card['on']), upload(card['off'])
+            assert set(on) == set(off) and not set(on) & set(load['slots']), (inputs, pi)
+            assert all(off[g] == page.get(g) for g in off), (inputs, pi, 'off = the page again')
+            en = next(x for x in prog['enums'] if x['row'] == load['row'])
+            for i, c in enumerate(load['choices']):
+                lat = stream[f['bar'] + 2 * i] << 8 | stream[f['bar'] + 2 * i + 1]
+                assert stream[lat] == len(load['lists'][i]) <= P.list_max(progs), (inputs, pi, c)
+                got = upload(load['lists'][i])
+                assert sorted(got) == sorted(load['slots']), (inputs, pi, c)
+                keys = sorted((k for k in pidx if k[0] == 's' and k[1] == c and k[2] == prog['scene'].ctx['em'] and
+                               k[3] == 'right'), key=lambda k: k[4])
+                want = [None] * (len(load['slots']) - len(keys)) + keys
+                for g, k in zip(load['slots'], want):
+                    assert got[g] == (turned(k) if k else [0] * (wpt * W)), (inputs, pi, c)
+                # the card's cells of the choice, left to right (180: the words run the other way)
+                cur = P.enum_scene(card['scene'], load['label'], 'Neutral', c)
+                idx = {(('turned', k) if o == 180 else k): g for k, g in load['card'].items()}
+                img = P.sram_image(P.sram_rows(cur, o, prog['mode'][1], data['limits']['max_row_height']),
+                                   {**prog['index'], **idx})[0]
+                look = en['alt'] if en['row'] == prog['sel_built'] else en['cells']
+                assert look[i] == [b for w in en['words'] for b in img[w * W:(w + 1) * W]], (inputs, pi, c)
+                for k in keys:
+                    assert on[load['card'][k]] == turned(k), (inputs, pi, c)
+            assert en['cells'][-1] == [b for w in en['words'] for b in prog['image'][w * W:(w + 1) * W]], (inputs, pi)
+            assert load['lists'][load['built']] and all(page[g] == t for g, t in
+                                                        upload(load['lists'][load['built']]).items()), (inputs, pi)
+            seen += 1
+        assert seen == len(D.ORIENTS), (inputs, seen)
+    print('loaded names: ok')
 
 
 def test_grid_rotated():
@@ -837,7 +921,7 @@ def test_fw_enum_rows_have_records():
     import gen_keys as K
     keep = K.MENU_INPUTS
     try:
-        for inputs in (None, 'dp'):
+        for inputs in (None, 'dp', 'audio'):
             K.MENU_INPUTS = inputs
             fw, _info = K.fw_pages(K.menu_pages(), K.consumers(), K.stream_pages())
             want = {(n, d['label']) for n, _t, r in fw for d in r
@@ -870,25 +954,40 @@ def check_enum_table(data, stream, progs, db):
             e = stream[at + 1 + (len(prog['values']) + len(prog['hides']) + j) * P.VALUE_REC:][:P.VALUE_REC]
             f = fields(P.VALUE_FIELDS, e)
             n = len(en['choices'])
+            if en.get('load'):
+                assert (f['row'], f['first'], f['step'], f['count'], f['menu']) == (en['row'], 0, 1, n + 1, n), pi
+                continue  # names loaded one at a time: test_load_row
+            assert not f['bar'], pi
             assert (f['row'], f['first'], f['step'], f['count']) == (en['row'], 0, 1, n), pi
+            assert not [e for e in prog['enums'] if e is not en and e['row'] != en['row'] and
+                        set(e['words']) & set(en['words'])], (pi, en['label'], 'cells of another row')
             # m4-23: a label choice record (gen_osd_page label_records: the label's forms, no dash, label_scene)
             lab = en.get('label_form', False)
             dash = not lab and (prog['page'], en['label']) not in P.enum_settings_of(data)
-            assert en['choices'][f['menu']] in ('H+ V+', 'not read yet', 'Keep', 'HDMI', 'Auto', '0°'), pi
+            assert en['choices'][f['menu']] in ('H+ V+', 'not read yet', 'Keep', 'HDMI', 'Auto', '0°', 'Off', 'No signal',
+                                              'Refresh'), pi
             assert (en['choices'][-1] is None) == dash, pi
             if lab:
-                assert en['choices'] == ['HDMI', 'USB-C'], (pi, en['choices'])
+                # the DP signal card's input name, or the refused card's range label (design:refusal-card)
+                assert en['choices'] == ([f for f, _ in P.RANGE_FORMS] if prog['page'] == 'refused' else
+                                         ['HDMI', 'USB-C']), (pi, en['choices'])
             elif not dash:
-                assert n == {'Aspect': 6, 'Orientation': 4,
+                assert n == {'Aspect': 6, 'Orientation': 4, 'Sharpness': 5, 'Audio': 2, 'Mute': 2,
                              'Input': 3 if prog['page'] == 'picture' else 2}[en['label']] and \
                     None not in en['choices'], (pi, en['choices'])
             words = [stream[f['words'] + 2 * k] << 8 | stream[f['words'] + 2 * k + 1] for k in range(f['cells'])]
-            built = [x for x in D.load_menu(data['menu_path'], prog['page'], D.RELEASE_VERSION)
-                     if x['label'] == en['label']][0]['value']
-            want = [P.sram_image(P.sram_rows(P.label_scene(sc, en['label'], c) if lab else
-                                             P.enum_scene(sc, en['label'], built, c), o, ch,
-                                             data['limits']['max_row_height']), prog['index'])[0]
-                    for c in en['choices']]
+            row = [x for x in D.load_menu(data['menu_path'], prog['page'], D.RELEASE_VERSION)
+                   if x['label'] == en['label'] and x['kind'] != 'title'][0]
+            built = row['value']
+
+            def scene_of(i, c):
+                if lab:
+                    return P.label_scene(sc, en['label'], c)
+                cur = P.enum_scene(sc, en['label'], built, c)
+                # bl-165d: an enum line's label forms change with its choice (the no signal card's reset form)
+                return P.label_scene(cur, en['label'], row['label_forms'][i]) if 'label_forms' in row else cur
+            want = [P.sram_image(P.sram_rows(scene_of(i, c), o, ch, data['limits']['max_row_height']),
+                                 prog['index'])[0] for i, c in enumerate(en['choices'])]
             assert want[f['menu']] == list(prog['image']), pi
             image, cur = list(prog['image']), f['menu']
             for idx in list(range(n)) + list(range(n - 1, -1, -1)) + [n - 1, f['menu']]:
@@ -903,13 +1002,26 @@ def check_enum_table(data, stream, progs, db):
     assert seen, 'no enum row'
 
 
+def test_class_order():
+    """the tile classes: the same classes in another order, never more font runs than the Gray code order"""
+    def worst(seq, b):
+        return P.nruns([i for i, m in enumerate(seq) if m >> b & 1])
+    rnd = random.Random(5)
+    for _ in range(12):
+        masks = set(rnd.sample(range(1, 64), 9))
+        seq, gray = P.class_order(masks | {0}), sorted(masks, key=P.gray_rank)
+        assert seq[0] == 0 and sorted(seq[1:]) == sorted(masks), seq
+        assert max(worst(seq, b) for b in range(6)) <= max(worst(gray, b) for b in range(6)), (seq, gray)
+        assert seq == P.class_order(masks), seq
+
+
 def test_dp_variant():
     """the DP input variant (osd_design.INPUTS 'dp', spec/osd/menu_dp.tsv): the same rows in the same order as menu.tsv
     (an overlay row replaces its row in place, so the row numbers of the firmware menu stay), its pool in banks 3, 4,
-    5 within each bank's room, every section inside its bank's part, info / details Input as enum records without a
+    7 within each bank's room, every section inside its bank's part, info / details Input as enum records without a
     dash (HDMI | USB-C, built HDMI) walked like test_enum_table; an overlay row that is not one menu.tsv row fails"""
     base, data = D.load_all(), D.load_all(inputs='dp')
-    assert data['pool_banks'] == (3, 4, 5) and base['pool_banks'] == D.POOL_BANKS
+    assert data['pool_banks'] == (3, 4, 7) and base['pool_banks'] == D.POOL_BANKS
     for page in D.PAGES + D.LIVE_PAGES:
         rows = [(r['kind'], r['label']) for r in D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)]
         assert rows == [(r['kind'], r['label']) for r in D.load_menu(base['menu_path'], page, D.RELEASE_VERSION)]
@@ -917,7 +1029,7 @@ def test_dp_variant():
     assert (pic['value'], pic['choices'], pic['state']) == ('Auto', 'Auto|HDMI|USB-C', 'normal')
     data, (stream, progs, db, npool) = stream_of('dp')
     rooms = D.pool_rooms(banks=data['pool_banks'])
-    assert [b for b, _, _ in stream.parts] == [3, 4, 5]
+    assert [b for b, _, _ in stream.parts] == [3, 4, 7]
     # the last bank may be empty (its array then holds one 0xFF byte no section names)
     assert all(0 <= n <= room for (_, _, n), room in zip(stream.parts, rooms)), (stream.parts, rooms)
     assert all(n for _, _, n in stream.parts[:-1]), stream.parts
@@ -953,6 +1065,55 @@ def test_dp_variant():
     print('dp variant: pool %s, %d tiles' % ('/'.join('%d:%d' % (b, n) for b, _, n in stream.parts), npool))
 
 
+def test_audio_variant():
+    """the input variant of the images with the audio output (osd_design.INPUTS 'audio', spec/osd/menu_audio.tsv): the
+    menu.tsv rows of every page plus one page row above Exit, the page Audio after the setting pages (the page codes
+    before it stay), every select record and value of the page, the pool within each bank's room (bank 7 with the
+    variant's own code reserve), and a `before` that names no row fails"""
+    base, data = D.load_all(), D.load_all(inputs='audio')
+    labels = lambda d, page: [(r['kind'], r['label']) for r in D.load_menu(d['menu_path'], page, D.RELEASE_VERSION)]
+    for page in D.PAGES + D.LIVE_PAGES:
+        rows, was = labels(data, page), labels(base, page)
+        if page == 'picture':
+            i = rows.index(('item', 'Audio'))
+            assert rows[i + 1] == ('item', 'Exit'), rows
+            rows = rows[:i] + rows[i + 1:]
+        assert rows == was, (page, rows, was)
+    assert labels(data, 'audio') == [('title', 'Audio'), ('item', 'Audio'), ('item', 'Volume'), ('item', 'Mute'),
+                                     ('item', 'Back'), ('hint', '{keys}')], labels(data, 'audio')
+    pages = P.stream_pages(data)
+    assert 'audio' in pages and 'audio' not in P.stream_pages(base)
+    data, (stream, progs, db, npool) = stream_of('audio')
+    rooms = D.pool_rooms(banks=data['pool_banks'], inputs='audio')
+    assert rooms[-1] < D.pool_rooms(banks=data['pool_banks'])[-1]
+    assert all(0 < n <= room for (_, _, n), room in zip(stream.parts, rooms)), (stream.parts, rooms)
+    mine = [p for p in progs if p['page'] == 'audio']
+    assert len(mine) == len(D.ORIENTS)
+    for p in mine:
+        assert [e['label'] for e in p['enums']] == ['Audio', 'Mute'], p['enums']
+        assert len(p['values']) == 1 and len(p['selects']) == 4, (p['values'], len(p['selects']))
+        # both rows are built as Off: each record writes the cells of its own row only (before: Audio On showed Mute On)
+        assert not set(p['enums'][0]['words']) & set(p['enums'][1]['words']), [e['words'] for e in p['enums']]
+        # the page's one edit state (Volume, menu row 2 with the title) has its record: no pill, the handle
+        assert [e['row'] for e in p['edits']] == [p['values'][0]['row']] == [2], p['edits']
+    check_enum_table(data, stream, progs, db)
+    with tempfile.TemporaryDirectory() as tmp:
+        over = os.path.join(tmp, 'menu_audio.tsv')
+        with open(data['menu_path'][1]) as f:
+            lines = f.read().split('\n')
+        at = [i for i, ln in enumerate(lines) if ln.startswith('picture\titem\tAudio')]
+        assert len(at) == 1, at
+        lines[at[0]] = lines[at[0]].replace('\tExit\t', '\tQuit\t')
+        with open(over, 'w') as f:
+            f.write('\n'.join(lines))
+        try:
+            D.read_menu((data['menu_path'][0], over))
+            raise AssertionError('no error for a new row before a row that is not there')
+        except D.LayoutError as e:
+            assert 'Quit' in str(e), e
+    print('audio variant: pool %s, %d tiles' % ('/'.join('%d:%d' % (b, n) for b, _, n in stream.parts), npool))
+
+
 def test_input_name_defs():
     # m4-22d: the one-input header names the DP variant's input rows OSD_PG_ROW_ABSENT (constant-false code in svc/
     # svc_osd_live.c, svc/svc_osd.c); the DP header has the rows and the input names' choice indices
@@ -980,7 +1141,8 @@ def test_osd_live_table():
     # svc/svc_osd_live.c osd_live[] = the generated live runs (spec/osd/menu.tsv vkind live) in the same order, each
     # entry's page / row / span / slots / strip names of one run
     data, (_stream, progs, _db, _npool) = stream_of()
-    want = re.findall(r'#define OSD_PG_SLOTS_(\w+)', P.live_names(data, progs))
+    want = [w for w in re.findall(r'#define OSD_PG_SLOTS_(\w+)', P.live_names(data, progs))
+            if not w.startswith('REFUSED_REFRESH_')]  # the range row: composed by refused_row(), not a table run
     src = open(os.path.join(ROOT, 'svc', 'svc_osd_live.c')).read()
     table = src[src.index('osd_live[] = {'):]
     table = table[:table.index('};')]

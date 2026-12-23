@@ -33,6 +33,9 @@ stateDiagram-v2
     RXS_GLITCH --> RXS_LOCKED: the receive path HDMI again after DP, the feed moved (DP builds)
     RXS_OOR --> RXS_LOST: clock changed
     RXS_LOST --> RXS_WAIT_CLK: video off, detector restarted
+    RXS_LOST --> RXS_SLEEP: the same in power saving with the display clock stopped (not in DP builds)
+    RXS_WAIT_CLK --> RXS_SLEEP: no clock, power saving with the display clock stopped (not in DP builds)
+    RXS_SLEEP --> RXS_PHY: a look every 500 ms or at a key wake: groups up, receiver init, a stable clock
 ```
 
 The check `tests/host/test_state_docs.py` (make host-test) fails when a state of the header is missing here or a
@@ -40,7 +43,7 @@ state the code enters (`rx_go(RXS_...)`) has no arrow into it.
 
 ## Sub-steps
 
-`RXS_PHY`, `RXS_VERIFY` and `RXS_MEASURE` run in sub-steps (`rx.step`, reset by every state change):
+`RXS_PHY`, `RXS_VERIFY`, `RXS_MEASURE` and `RXS_SLEEP` run in sub-steps (`rx.step`, reset by every state change):
 
 - `RXS_PHY`: `RXP_BEGIN` (count -> rate -> band, lock begin) -> `RXP_LOCK` (PHY lock steps until done or failed)
   -> `RXP_LEARN` (CDR / EQ learning, design:cdr-learning: the grid search under a level-2 park, the cached cell of this rate
@@ -48,8 +51,11 @@ state the code enters (`rx_go(RXS_...)`) has no arrow into it.
 - `RXS_VERIFY`: `RXV_LANES` -> `RXV_SIGNAL` (HDMI flag or DVI after `RX_HDMI_MS`) -> `RXV_SYNC` (data and both syncs)
   -> `RXV_PACKETS` (AVI and colour depth; DVI skips it).
 - `RXS_MEASURE`: `RXM_START` -> `RXM_POLL` (until `RX_SAME_NEEDED` equal results) -> `RXM_WINDOW` (active window).
+- `RXS_SLEEP` (`spec/power/power.md` P9): `RXZ_OFF` (groups off for 500 ms) -> `RXZ_UP` (groups coming up, receiver
+  init) -> `RXZ_LOOK` (at most 60 ms for a stable clock, then `RXS_PHY`; none: `RXZ_OFF` again). A group that does not
+  come up: asleep again until the next look.
 
-The check `tests/host/test_state_docs.py` also fails when a sub-step constant (`RXP_*`, `RXV_*`, `RXM_*` of
+The check `tests/host/test_state_docs.py` also fails when a sub-step constant (`RXP_*`, `RXV_*`, `RXM_*`, `RXZ_*` of
 `svc/svc_hdmi.c`) is missing here.
 
 ```mermaid

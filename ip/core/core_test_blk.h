@@ -229,8 +229,9 @@
 /* test 3: the low address byte in R0 of MOVX @R0 (spec/core_test.tsv page_r0) */
 #define CORE_TEST_PAGE_R0 0x80u
 /*
- * test 3: first marker page (byte DC80, behind the export block in the free fixed scratch
- * DC50-DDFF) (spec/core_test.tsv page_a)
+ * test 3: first marker page (byte DC80, behind the export block in the fixed scratch
+ * DC50-DDFF; the backlight log DC90-DD24 lies between the marker bytes) (spec/core_test.tsv
+ * page_a)
  */
 #define CORE_TEST_PAGE_A 0xDCu
 /* test 3: second marker page (byte DD80) (spec/core_test.tsv page_b) */

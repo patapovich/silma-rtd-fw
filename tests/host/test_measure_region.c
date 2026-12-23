@@ -5,6 +5,7 @@
  * on a fake register space: the start writes, the pop writes, the 24-bit counts, and which status
  * flag refuses a count. The bench case (both timeout flags set, overflow
  * clear, valid counts at 30 Hz) must give the counts; an overflow flag must refuse them.
+ * Also which error flags of the off-line measure (spec/seq/rx_measure.tsv) refuse a result.
  *
  * ip/measure/measure.c is included here with REG8() redirected to reg_mem[]; the table player and
  * the receiver verbs it also calls are stubs (no region verb uses them).
@@ -46,6 +47,10 @@ void hdmirx_mac_sync_invert(bool h, bool v)
 #define TIMEOUT    0x80u
 #define OVERFLOW   0x40u
 #define UNTOUCHED  0xA5A5A5A5ul
+#define OFF_FLAGS  0x3003u
+#define OFF_HALF   0x40u
+#define OFF_V_OVER 0x20u
+#define OFF_H_OVER 0x10u
 
 static uint32_t count_in;
 static uint32_t count_disp;
@@ -107,8 +112,30 @@ static void test_read_overflow(void)
 	EXPECT(count_in == UNTOUCHED && count_disp == UNTOUCHED, "display overflow: counts kept");
 }
 
+/* one look at a finished off-line measure with the given error flags */
+static uint8_t offline_result(uint8_t flags)
+{
+	memset(reg_mem, 0, sizeof(reg_mem));
+	reg_mem[OFF_FLAGS] = flags;
+	meas.phase = MEAS_PH_RESULT;
+	return measure_poll();
+}
+
+/* a frame over half the measure timeout (20 Hz input) is a result; timeout and overflow are not */
+static void test_offline_flags(void)
+{
+	EXPECT(offline_result(0x00) == MEASURE_DONE, "off-line: no flag");
+	EXPECT(offline_result(OFF_HALF) == MEASURE_DONE, "off-line: half timeout is a result");
+	EXPECT(meas.phase == MEAS_PH_SYNC, "off-line: the measure runs on after it");
+	EXPECT(offline_result(TIMEOUT) == MEASURE_ERROR, "off-line: timeout refused");
+	EXPECT(offline_result(TIMEOUT | OFF_HALF) == MEASURE_ERROR, "off-line: both refused");
+	EXPECT(offline_result(OFF_V_OVER) == MEASURE_ERROR, "off-line: V overflow refused");
+	EXPECT(offline_result(OFF_H_OVER) == MEASURE_ERROR, "off-line: H overflow refused");
+}
+
 int main(void)
 {
+	test_offline_flags();
 	test_start();
 	test_read_ok();
 	test_read_timeout();

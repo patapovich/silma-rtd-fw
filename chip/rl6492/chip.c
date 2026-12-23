@@ -5,12 +5,13 @@
  * HDMI input: the PHY group (lane receivers, CDR) and the receiver group (MAC). Each comes up
  * resets on -> weak switch -> flag -> strong switch -> flag; then a supply settle time, the
  * isolation released, the resets released and an end check. Then the clock dividers of the sync
- * processor and of the measure block, which the receiver blocks need (the last two steps of that
+ * processor and of the measure block, which the receiver blocks need, and in a build without the DP
+ * input the USB3 retimer and HDCP 2.2 groups, which nothing uses, go off (the last steps of that
  * table). Registers written here are only written here (never-write rules M1A.OTHERGROUPS,
  * M1A.LABOPT). The display group (CHIP_PWR_DISPLAY) is still brought up by ip/pwr/pwr_group.c in
- * the M1a path. Also the scaler interrupt routing of the receiver
- * (spec/seq/rx_irq_route.tsv): which scaler sources reach INT0 (spec/video/owners.tsv: the
- * receiver interrupt routing belongs to this glue).
+ * the M1a path. Also the scaler interrupt routing of the receiver (spec/seq/rx_irq_route.tsv):
+ * which scaler sources reach INT0 (spec/video/owners.tsv: the receiver interrupt routing belongs to
+ * this glue).
  */
 #include "chip/chip.h"
 #include "chip/rl6492/fields.h"
@@ -94,7 +95,38 @@ static bool rx_groups_up(void)
 	       reg_frd(PWR_ISO_CTRL1_HDMIRX_ISO) == PWR_ON;
 }
 
-/* isolation off, resets off, end check, clock dividers; true = up */
+#if SILMA_DP
+/* a DP build keeps both groups: its USB-C port is not proven without them */
+#define u3_group_off()     ((void)0)
+#define hdcp22_group_off() ((void)0)
+#else
+/*
+ * switch the USB3 retimer group off: the chip starts with it on and the board
+ * has no USB3 data path (design:unused-blocks). Isolation first, then the strong and the weak
+ * switch.
+ */
+static void u3_group_off(void)
+{
+	reg_upd(PWR_U3_GROUP_REG, PWR_U3_GROUP_ANALOG_ISO_MASK | PWR_U3_GROUP_DIG_ISO_MASK,
+		reg_fval(PWR_U3_GROUP_ANALOG_ISO, PWR_ON) | reg_fval(PWR_U3_GROUP_DIG_ISO, PWR_ON));
+	reg_fwr(PWR_U3_GROUP_STRONG_EN, PWR_OFF);
+	reg_fwr(PWR_U3_GROUP_WEAK_EN, PWR_OFF);
+}
+
+/*
+ * switch the HDCP 2.2 group off: it is on when nothing writes it and the
+ * receiver offers HDCP 1.4 only, whose block is part of the receiver group (design:unused-blocks).
+ * Same order as above.
+ */
+static void hdcp22_group_off(void)
+{
+	reg_fwr(PWR_HDCP22_GROUP_ISO, PWR_ON);
+	reg_fwr(PWR_HDCP22_GROUP_STRONG_EN, PWR_OFF);
+	reg_fwr(PWR_HDCP22_GROUP_WEAK_EN, PWR_OFF);
+}
+#endif
+
+/* isolation off, resets off, end check, clock dividers, unused groups off; true = up */
 static bool rx_release(void)
 {
 	reg_fwr(PWR_RXPHY_GROUP_ANALOG_ISO, PWR_OFF);
@@ -120,6 +152,8 @@ static bool rx_release(void)
 		reg_fval(CLK_SYNCPROC_DIV_DIV, CLK_SYNCPROC_DIV_DIV_M2PLL_DIV13));
 	reg_upd(CLK_MEAS_DIV_REG, CLK_MEAS_DIV_DIV_MASK,
 		reg_fval(CLK_MEAS_DIV_DIV, CLK_MEAS_DIV_DIV_M2PLL_DIV4));
+	u3_group_off();
+	hdcp22_group_off();
 	return true;
 }
 
@@ -128,7 +162,8 @@ static bool rx_release(void)
  * @group: CHIP_PWR_HDMI_RX (CHIP_PWR_DISPLAY stays with the M1a path: STEP_FAIL, E_PWR)
  *
  * First call: resets and switches with their flags (polls of at most 250 us each), then a wait of
- * T_PWR_SETTLE_MS. Second call: isolation and resets released, end check, clock dividers.
+ * T_PWR_SETTLE_MS. Second call: isolation and resets released, end check, clock dividers, then
+ * (builds without the DP input) the unused USB3 retimer and HDCP 2.2 groups off.
  * Context: main.
  * Return: STEP_DONE, T_PWR_SETTLE_MS (call again after that many ms) or STEP_FAIL with
  * chip_pwr_error() = E_PWR_FLAG (a switch flag did not rise) or E_PWR (end check).
@@ -167,30 +202,41 @@ uint8_t chip_pwr_error(void)
 	return chip_pwr.err;
 }
 
+#if !SILMA_DP
 /**
- * chip_pwr_down() - power a group down: isolation on, resets on, switches off
+ * chip_pwr_down() - power a group down: isolation on, then its switches off
  * @group: CHIP_PWR_HDMI_RX; other groups are left alone
  *
- * The reverse order of the power-up (not yet bench-proven; alpha never calls it).
- * Context: main.
+ * The low-voltage switch of the PHY, the isolation of both groups, then the receiver group, the
+ * analog PHY and the PHY group: the order and the end state of the reference build's power saving
+ * (spec/seq/rx_power.tsv steps 34-43). The resets stay as they are, the next
+ * chip_pwr_up_step() sets them. The clock detector goes on without the groups; nothing else of
+ * the receiver may be used until they are up again.
+ * Context: main; not in DP builds, their own receiver uses the groups too.
  */
 void chip_pwr_down(uint8_t group)
 {
 	if (group != CHIP_PWR_HDMI_RX)
 		return;
-	reg_fwr(PWR_ISO_CTRL1_HDMIRX_ISO, PWR_OFF);
+	reg_fwr(RXPHY_BIAS_CTRL_LV_SWITCH, PWR_OFF);
+	reg_fwr(PWR_ISO_CTRL1_HDMIRX_ISO, PWR_OFF); /* 0 = isolated */
+	reg_fwr(PWR_HDMIRX_GROUP_ISO, PWR_ON);
 	reg_upd(PWR_ISO_CTRL0_REG, PWR_ISO_CTRL0_RXPHY_ISO_MASK,
 		reg_fval(PWR_ISO_CTRL0_RXPHY_ISO, PWR_ISO_CTRL0_RXPHY_ISO_ISOLATED));
-	reg_fwr(PWR_HDMIRX_GROUP_ISO, PWR_ON);
-	reg_fwr(PWR_RXPHY_GROUP_ANALOG_ISO, PWR_ON);
-	reg_fwr(PWR_HDMIRX_GROUP_RESET, PWR_ON);
-	reg_fwr(PWR_RXPHY_GROUP_BUS_RESET, PWR_ON);
+	reg_upd(PWR_RXPHY_GROUP_REG, PWR_RXPHY_GROUP_ANALOG_ISO_MASK | PWR_RXPHY_GROUP_DIG_ISO_MASK,
+		reg_fval(PWR_RXPHY_GROUP_ANALOG_ISO, PWR_ON) |
+			reg_fval(PWR_RXPHY_GROUP_DIG_ISO, PWR_ON));
 	reg_fwr(PWR_HDMIRX_GROUP_STRONG_EN, PWR_OFF);
 	reg_fwr(PWR_HDMIRX_GROUP_WEAK_EN, PWR_OFF);
+	reg_upd(PWR_RXPHY_ANALOG_REG,
+		PWR_RXPHY_ANALOG_DP_ANALOG_POWER_MASK | PWR_RXPHY_ANALOG_DP_SIG_DETECT_MASK,
+		reg_fval(PWR_RXPHY_ANALOG_DP_ANALOG_POWER, PWR_OFF) |
+			reg_fval(PWR_RXPHY_ANALOG_DP_SIG_DETECT, PWR_OFF));
 	reg_fwr(PWR_RXPHY_GROUP_STRONG_EN, PWR_OFF);
 	reg_fwr(PWR_RXPHY_GROUP_WEAK_EN, PWR_OFF);
 	chip_pwr.phase = PH_SWITCHES;
 }
+#endif
 
 /**
  * chip_pwr_is_up() - whether a power group passes its end check now
@@ -231,4 +277,43 @@ void chip_hdmi_irq_route(void)
 	reg_clear(MEAS_ONLINE_IRQ_RANGE_VS_OVER_RANGE);
 	reg_clear(MEAS_ONLINE_IRQ_RANGE_HS_PULSE_OVR);
 	(void)seq_play(seq_meas_irq, &chip_seq); /* measure interrupt enables off */
+}
+
+/**
+ * chip_hdmi_irq_watch() - arm or mask the on-line timing watch sources of INT0
+ * @on: true = arm each source whose flag is clear now, false = every watch enable 0
+ *
+ * design:events step E1 (spec/irq.tsv rows "scaler input H / V error", "on-line measure
+ * over-range"): the three over-range pairs of the on-line measure (MEAS_ONLINE_IRQ_RANGE enables
+ * 2:0 beside their write-1-to-clear flags 6:4: field writes, which write the flags 0, so none is
+ * cleared here) and the input H / V sync errors (SYS_IRQ_CTRL0.irq_ihv_en, flags
+ * SCALER_FAULT_STATUS 6:5). A flag already latched is not armed: the glitch look has seen it (its
+ * baseline), and an enable beside it would raise INT0 again at once; the display arm block clears
+ * the flags. So each source comes at most once per clear. The INT0 handler masks the on-line
+ * measure's enables (chip_irq.h), so the read-modify-writes here run with the interrupts masked
+ * (rule L9); the page-00 enable is masked here only (no handler writes page 00): the receiver
+ * service calls this with false before INT0 is on again after an on-line watch entry.
+ * Context: main.
+ */
+void chip_hdmi_irq_watch(bool on)
+{
+	__critical {
+		if (on && !reg_ftest(MEAS_ONLINE_IRQ_RANGE_HS_OVER_RANGE))
+			reg_fwr(MEAS_ONLINE_IRQ_RANGE_HS_OVR_IRQ_EN, true);
+		else
+			reg_fwr(MEAS_ONLINE_IRQ_RANGE_HS_OVR_IRQ_EN, false);
+		if (on && !reg_ftest(MEAS_ONLINE_IRQ_RANGE_VS_OVER_RANGE))
+			reg_fwr(MEAS_ONLINE_IRQ_RANGE_VS_OVR_IRQ_EN, true);
+		else
+			reg_fwr(MEAS_ONLINE_IRQ_RANGE_VS_OVR_IRQ_EN, false);
+		if (on && !reg_ftest(MEAS_ONLINE_IRQ_RANGE_HS_PULSE_OVR))
+			reg_fwr(MEAS_ONLINE_IRQ_RANGE_HS_PULSE_OVR_IRQ_EN, true);
+		else
+			reg_fwr(MEAS_ONLINE_IRQ_RANGE_HS_PULSE_OVR_IRQ_EN, false);
+		if (on && !reg_ftest(SCALER_FAULT_STATUS_INPUT_VS_ERR) &&
+		    !reg_ftest(SCALER_FAULT_STATUS_INPUT_HS_ERR))
+			reg_fwr(SYS_IRQ_CTRL0_IRQ_IHV_EN, true);
+		else
+			reg_fwr(SYS_IRQ_CTRL0_IRQ_IHV_EN, false);
+	}
 }

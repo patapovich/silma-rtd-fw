@@ -20,31 +20,28 @@
 
 /* struct dprx_mode.state */
 #define DPRX_MODE_NONE     0u /* no trained link */
-#define DPRX_MODE_NO_VIDEO 1u /* trained link, no video stream (or its two reads differed) */
+#define DPRX_MODE_NO_VIDEO 1u /* trained link, no video stream or no picture of it yet */
 #define DPRX_MODE_BAD      2u /* a stream whose attributes fail the check: @why says which */
-#define DPRX_MODE_OK       3u /* a stream with consistent attributes: @t holds its timing */
+#define DPRX_MODE_OK       3u /* the stream is at the scaler's input: @t holds its timing */
 
 /**
  * struct dprx_mode - the DP input's mode as the source describes it
  * @t: the timing (DPRX_MODE_OK only): totals, active sizes, sync widths, polarity and the pixel
  *     clock from M / N; the measure periods are 0
  * @msa: the attributes as received (DPRX_MODE_BAD and DPRX_MODE_OK)
- * @v_total_odd: the odd-field vertical total word beside the even one in @msa
- * @vbid: the VB-ID byte when the attributes were taken (its interlace bit; the field bit changes
- *        every field, so the held copy says nothing about it)
+ * @vbid: the interlace bit of the VB-ID, 1 when every read that agreed on the attributes saw it
  * @link_bw: the trained link's rate code (DPCD 0x100)
  * @lanes: the trained lane count
  * @state: DPRX_MODE_*
  * @why: DP_MSA_* of lib/dp_msa.h, the first check that failed (DP_MSA_OK otherwise)
  * @err: E_OK, E_VIDEO (no trained link or no stream) or E_MEAS (attributes refused)
  * @gen: counts the changes of the record (wraps: compare for inequality only): a new state, every
- *       newly accepted stream, a refused one whose reason, link or attribute bytes differ from the
- *       last record taken; the same refused stream read again and a held record do not count
+ *       newly accepted stream, a refused one whose reason, sizes or format differ from the last
+ *       record taken; the same refused stream read again and a held record do not count
  */
 struct dprx_mode {
 	struct video_timing t;
 	struct dp_msa msa;
-	uint16_t v_total_odd;
 	uint8_t vbid;
 	uint8_t link_bw;
 	uint8_t lanes;
@@ -85,7 +82,9 @@ void dprx_poll(void) BANKED;
  *
  * A link setting the answer accepts takes the path to DP; this writes it back to HDMI, the value
  * of the HDMI receiver's MAC set-up (spec/seq/rx_mac_init.tsv step 28). The next accepted setting
- * takes it again, and so does the next write of a training that goes on. Context: main.
+ * takes it again, and so does the next write of a training that goes on. A trained link ends with
+ * it at the next dprx_poll(): its lanes run only on the DP path, and their alignment flag and the
+ * VB-ID keep their last values, also with the cable out. Context: main.
  */
 void dprx_path_hdmi(void) BANKED;
 
@@ -131,17 +130,15 @@ uint8_t dprx_path_idle(void) BANKED;
  */
 bool dprx_trained(void) BANKED;
 
-/**
- * dprx_mode() - the mode record of the DP input
+/*
+ * dprx_mode - the mode record of the DP input
  *
- * Kept by dprx_poll(): taken when a trained link carries a video stream, held while the link and
- * the stream stay (a refused one is read again each pass). Valid after the first dprx_poll(). The
- * receiver policy reads it; it never writes it.
- *
- * Context: main.
- *
- * Return: the record, valid until the next dprx_poll().
+ * Kept by dprx_poll(). A description is taken when a trained link carries a video stream and three
+ * reads of its attributes, 20 ms apart, agree; its state is DPRX_MODE_OK once the receiver sends
+ * the picture to the scaler, about 0.2 s later. Held while the link and the stream stay and no five
+ * reads agree on other sizes, another format or another M. Valid after the first dprx_poll(). Main
+ * context; the readers (ip/dp_rx/in_dp.c) never write it.
  */
-const struct dprx_mode XDATA *dprx_mode(void) BANKED;
+extern struct dprx_mode XDATA dprx_mode;
 
 #endif /* SILMA_IP_DP_RX_H */

@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Host test of the firmware menu (svc/svc_menu.c with lib/osd_menu, the board's generated menu
- * table board/<board>/menu_cfg.c, stub OSD and LED verbs): the key paths of spec/keys/README.md
+ * table board/<board>/menu_cfg.c, stub OSD verbs): the key paths of spec/keys/README.md
  * "Menu in the firmware" over logical events (the key set maps physical keys to them, proven per
  * set by test_osd_menu): the quick card of the closed menu, OK opens the first page on the OSD,
  * its values follow once the page is built (E_ORDER is tried again at the next sample), the
@@ -22,7 +22,7 @@
 #include "tests/host/expect.h"
 
 #ifndef SILMA_DP
-#define SILMA_DP 0 /* the Makefile builds this test twice: the one-input and the DP menu table */
+#define SILMA_DP 0 /* the Makefile builds this test for the one-input, DP and audio menu tables */
 #endif
 
 #include "lib/key_event.h"
@@ -44,8 +44,9 @@ static uint8_t bl_pct = 0xFFu; /* last svc_bl_brightness() value; 0xFF = never c
 static uint8_t orient_asked = 0xFFu;
 static uint8_t orient_ret = E_OK;
 static uint8_t orient_refuse; /* bit o: svc_osd_orient(o) refuses (a release build: 90 / 270) */
+static uint8_t choice_asked = 0xFFu; /* last svc_osd_choice() value */
+static uint8_t choice_ret;           /* its answer: 1 = the page is built again */
 static int card_on = -1, card_dly = -1;
-static uint8_t led_act = 0xFFu, led_ps = 0xFFu;
 static uint8_t aspect_set = 0xFFu; /* last svc_disp_aspect_set() id; 0xFF = never called */
 static unsigned int keys_seen;     /* svc_osd_key() calls */
 static bool quick_refuse;          /* svc_osd_quick_show() refuses (the signal card is up) */
@@ -158,10 +159,10 @@ uint8_t svc_osd_orient(uint8_t o)
 	return orient_ret;
 }
 
-void svc_led_values(uint8_t act, uint8_t ps)
+uint8_t svc_osd_choice(uint8_t choice)
 {
-	led_act = act;
-	led_ps = ps;
+	choice_asked = choice;
+	return choice_ret;
 }
 
 /* stub display service (svc/svc_disp.c): the last aspect setting id */
@@ -179,13 +180,48 @@ static unsigned int store_puts;
 static uint8_t put_id = 0xFFu, put_v, put_src;
 static uint8_t put_ret = E_OK; /* E_BUSY: the store is not read yet */
 
+/*
+ * stub LED rows of the store (ids SV_LED_MENU + field, the real ones: test_svc_set): the choice per
+ * field, the menu.tsv defaults; a put of a colour row moves the Preset to Custom, a preset puts its
+ * number into every colour row (enough to see the other rows follow)
+ */
+static uint8_t led_f[LED_MF_COUNT] = { [LED_MF_NOSIG_COLOUR] = LED_COL_RED,
+				       [LED_MF_SEARCH_COLOUR] = LED_COL_RED };
+static unsigned int led_puts;
+static uint8_t led_put_f = 0xFFu, led_put_v;
+static uint8_t led_put_ret = E_OK;
+
+static uint8_t led_put(uint8_t f, uint8_t v)
+{
+	led_puts++;
+	led_put_f = f;
+	led_put_v = v;
+	if (led_put_ret != E_OK || f >= LED_MF_COUNT)
+		return led_put_ret != E_OK ? led_put_ret : E_ARG;
+	led_f[f] = v;
+	if (f == LED_MF_PIC_COLOUR || f == LED_MF_SEARCH_COLOUR || f == LED_MF_NOSIG_COLOUR) {
+		led_f[LED_MF_PRESET] = LED_PRE_CUSTOM;
+	} else if (f == LED_MF_PRESET) {
+		led_f[LED_MF_PIC_COLOUR] = v;
+		led_f[LED_MF_SEARCH_COLOUR] = v;
+		led_f[LED_MF_NOSIG_COLOUR] = v;
+	}
+	return E_OK;
+}
+
 uint8_t svc_set_get(uint8_t id)
 {
+	if (id >= SV_LED_MENU)
+		return id - SV_LED_MENU < LED_MF_COUNT ? led_f[id - SV_LED_MENU] : 0u;
 	return id < SV_COUNT ? store[id] : 0u;
 }
 
 uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src)
 {
+	if (id >= SV_LED_MENU) {
+		EXPECT(src == SV_SRC_KEY, "%s", "an LED row from the keys");
+		return led_put((uint8_t)(id - SV_LED_MENU), v);
+	}
 	store_puts++;
 	put_id = id;
 	put_v = v;
@@ -196,6 +232,44 @@ uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src)
 		store[id] = v;
 	return E_OK;
 }
+
+/* svc_set_reset(): the calls, and the answer (E_BUSY before the load) */
+static unsigned int resets;
+static uint8_t reset_ret = E_OK;
+
+uint8_t svc_set_reset(void)
+{
+	resets++;
+	return reset_ret;
+}
+
+/* the menu's choice order is the store's (svc/svc_menu.c passes the index on) */
+#define SAME(a, b) ((a) == (b))
+STATIC_ASSERT(SAME(MENU_VAL_LED_PICTURE_GREEN, LED_COL_GREEN) &&
+		      SAME(MENU_VAL_LED_PICTURE_RED, LED_COL_RED) &&
+		      SAME(MENU_VAL_LED_PICTURE_BOTH, LED_COL_BOTH) &&
+		      SAME(MENU_VAL_LED_PICTURE_OFF, LED_COL_OFF) &&
+		      SAME(MENU_VAL_LED_SEARCH_OFF, LED_COL_OFF) &&
+		      SAME(MENU_VAL_LED_NOSIGNAL_OFF, LED_COL_OFF),
+	      "colour choices");
+STATIC_ASSERT(SAME(MENU_VAL_LED_PICTURE_LEVEL_50, LED_LV_50) &&
+		      SAME(MENU_VAL_LED_PICTURE_LEVEL_25, LED_LV_25) &&
+		      SAME(MENU_VAL_LED_PICTURE_LEVEL_20, LED_LV_20) &&
+		      SAME(MENU_VAL_LED_NOSIGNAL_LEVEL_20, LED_LV_20) &&
+		      SAME(MENU_VAL_LED_SEARCH_LEVEL_20, LED_LV_20),
+	      "level choices");
+STATIC_ASSERT(SAME(MENU_VAL_LED_PICTURE_STYLE_BREATHING, LED_STY_BREATH) &&
+		      SAME(MENU_VAL_LED_PICTURE_STYLE_BLINK, LED_STY_BLINK) &&
+		      SAME(MENU_VAL_LED_SEARCH_STYLE_BLINK, LED_STY_BLINK) &&
+		      SAME(MENU_VAL_LED_NOSIGNAL_STYLE_BLINK, LED_STY_BLINK),
+	      "style choices");
+STATIC_ASSERT(SAME(MENU_VAL_LED_SWAP_ON, 1u) &&
+		      SAME(MENU_VAL_LED_PRESET_FACTORY, LED_PRE_FACTORY) &&
+		      SAME(MENU_VAL_LED_PRESET_NO_SIGNAL_ONLY, LED_PRE_NOSIGNAL) &&
+		      SAME(MENU_VAL_LED_PRESET_PICTURE_ONLY, LED_PRE_PICTURE) &&
+		      SAME(MENU_VAL_LED_PRESET_ALL_OFF, LED_PRE_OFF) &&
+		      SAME(MENU_VAL_LED_PRESET_CUSTOM, LED_PRE_CUSTOM),
+	      "swap and preset choices");
 
 static uint8_t input_asked = 0xFFu; /* the last svc_input_select() (DP build) */
 
@@ -264,7 +338,7 @@ static void test_start(void)
 	/* the backlight PWM starts at 100 % by itself: no call at start (spec/backlight.md) */
 	EXPECT(bl_pct == 0xFFu, "no backlight call at start: %u", bl_pct);
 	/* the store's defaults (svc_menu_values() at start) equal the start values: no consumer */
-	EXPECT(orient_asked == 0xFFu && card_on == -1 && led_act == 0xFFu && led_ps == 0xFFu, "%s",
+	EXPECT(orient_asked == 0xFFu && card_on == -1, "%s",
 	       "no consumer call at start with the store's defaults");
 	EXPECT(osd_menu_value(quick_slot()) == 100u, "%s",
 	       "Brightness starts at 100 % (steady on)");
@@ -470,12 +544,6 @@ static void test_consumers(void)
 		case MENU_USE_ORIENTATION:
 			EXPECT(orient_asked == 1u, "%s", "orientation");
 			break;
-		case MENU_USE_LED_ACTIVE:
-			EXPECT(led_act == 1u, "%s", "LED active");
-			break;
-		case MENU_USE_LED_SAVE:
-			EXPECT(led_ps == 1u, "%s", "LED power save");
-			break;
 		case MENU_USE_SIGNAL_INFO:
 			/* choice 1 = Off */
 			EXPECT(card_on == (MENU_VAL_SIGNAL_INFO_ON == 1u), "%s", "signal info");
@@ -485,6 +553,10 @@ static void test_consumers(void)
 		case MENU_USE_ASPECT:
 			/* choice 1 = Keep */
 			EXPECT(aspect_set == POLICY_ASPECT_AUTO, "aspect %u", aspect_set);
+			break;
+		case MENU_USE_SETTINGS_RESET:
+			/* 1 = asked: no reset yet */
+			EXPECT(resets == 0u, "%s", "asking resets nothing");
 			break;
 		case MENU_USE_INPUT_SEL:
 			/* choice 1 = HDMI: the select code itself */
@@ -521,6 +593,34 @@ static void test_consumers(void)
 		EXPECT(values_put(s) == E_ARG, "%s", "a refused orientation is told");
 		orient_ret = E_OK;
 	}
+}
+
+/*
+ * the Reset all settings row (a confirm row, spec/keys/README.md "Confirm row"): the change asked
+ * -> idle calls svc_set_reset() once, idle -> asked nothing; E_BUSY is the refusal (the row stays
+ * asked, react() puts the old value back); no store row, and a store change leaves it as it is
+ */
+static void test_reset_row(void)
+{
+	uint8_t s = slot_of(MENU_USE_SETTINGS_RESET);
+
+	EXPECT(s < BOARD_MENU_SLOTS && board_menu_init[s] == 0u, "reset slot %u starts idle", s);
+	EXPECT(store_row(MENU_USE_SETTINGS_RESET) == SV_NONE, "%s", "an action, not a value");
+	resets = 0u;
+	store_puts = 0u;
+	(void)osd_menu_set_value(s, 1u);
+	EXPECT(values_put(s) == E_OK && resets == 0u, "%s", "asked: nothing yet");
+	(void)osd_menu_set_value(s, 0u);
+	EXPECT(values_put(s) == E_OK && resets == 1u, "%s", "second OK: one reset");
+	EXPECT(store_puts == 0u, "%s", "no store put of the row");
+	reset_ret = E_BUSY;
+	EXPECT(values_put(s) == E_BUSY && resets == 2u, "%s", "before the load: refused");
+	reset_ret = E_OK;
+	/* the store's values come in (after a reset too): the row is not one of them */
+	(void)osd_menu_set_value(s, 1u);
+	svc_menu_values();
+	EXPECT(osd_menu_value(s) == 1u && resets == 2u, "%s", "store values leave the row");
+	(void)osd_menu_set_value(s, 0u);
 }
 
 /*
@@ -594,6 +694,130 @@ static void test_aspect(void)
 	key_put(s, MENU_VAL_ASPECT_KEEP);
 }
 
+/* Sharpness: the store is its consumer, the menu value = the stored value */
+static void test_sharpness(void)
+{
+	uint8_t s = slot_of(MENU_USE_SHARPNESS);
+	uint8_t v;
+
+	EXPECT(s < BOARD_MENU_SLOTS && board_menu_init[s] == sv_default[SV_SHARPNESS] &&
+		       sv_default[SV_SHARPNESS] == MENU_VAL_SHARPNESS_OFF,
+	       "%s", "in every menu, Off by default");
+	EXPECT(sv_max[SV_SHARPNESS] == MENU_VAL_SHARPNESS_4, "store maximum %u",
+	       sv_max[SV_SHARPNESS]);
+	for (v = MENU_VAL_SHARPNESS_OFF; v <= MENU_VAL_SHARPNESS_4; v++) {
+		store_puts = 0u;
+		key_put(s, v);
+		EXPECT(store_puts == 1u && put_id == SV_SHARPNESS && put_v == v &&
+			       put_src == SV_SRC_KEY,
+		       "choice %u to the store as a key change: %u %u", v, put_id, put_v);
+	}
+	/* from the store: the choice follows, nothing put back */
+	store_puts = 0u;
+	for (v = MENU_VAL_SHARPNESS_OFF; v <= MENU_VAL_SHARPNESS_4; v++) {
+		store[SV_SHARPNESS] = v;
+		svc_menu_values();
+		EXPECT(osd_menu_value(s) == v && store_puts == 0u, "store value %u: choice %u", v,
+		       osd_menu_value(s));
+	}
+	store[SV_SHARPNESS] = sv_default[SV_SHARPNESS];
+	svc_menu_values();
+}
+
+/* Contrast (per cent): the store is its consumer, the menu value = the stored value */
+static void test_contrast(void)
+{
+	static const uint8_t vals[] = { 0u, 37u, 50u, 100u };
+	uint8_t s = slot_of(MENU_USE_CONTRAST);
+	uint8_t i;
+
+	EXPECT(s < BOARD_MENU_SLOTS && board_menu_init[s] == sv_default[SV_CONTRAST] &&
+		       sv_max[SV_CONTRAST] == 100u,
+	       "%s", "in every menu, the store's default and range");
+	for (i = 0u; i < ARRAY_LEN(vals); i++) {
+		store_puts = 0u;
+		key_put(s, vals[i]);
+		EXPECT(store_puts == 1u && put_id == SV_CONTRAST && put_v == vals[i] &&
+			       put_src == SV_SRC_KEY,
+		       "contrast %u to the store as a key change: %u %u", vals[i], put_id, put_v);
+		store_puts = 0u;
+		store[SV_CONTRAST] = vals[ARRAY_LEN(vals) - 1u - i];
+		svc_menu_values();
+		EXPECT(osd_menu_value(s) == store[SV_CONTRAST] && store_puts == 0u,
+		       "store value %u: menu %u", store[SV_CONTRAST], osd_menu_value(s));
+	}
+	store[SV_CONTRAST] = sv_default[SV_CONTRAST];
+	svc_menu_values();
+}
+
+/*
+ * Colour: the store is its consumer, the OSD service gets the name of every choice; a page built
+ * again for it opens in its list state, so the edit state is drawn again; the choice an image has
+ * no chain for (sRGB in DEBUG DP) is refused and the choice before it stays
+ */
+static void test_colour(void)
+{
+	uint8_t s = slot_of(MENU_USE_COLOUR);
+	uint8_t v;
+	uint8_t last;
+
+	EXPECT(s < BOARD_MENU_SLOTS && board_menu_init[s] == sv_default[SV_COLOUR] &&
+		       sv_default[SV_COLOUR] == MENU_VAL_COLOUR_NEUTRAL &&
+		       sv_max[SV_COLOUR] == MENU_VAL_COLOUR_SRGB,
+	       "%s", "in every menu, Neutral by default, every preset");
+	EXPECT(OSD_PG_LOAD_COUNT - MENU_VAL_COLOUR_SRGB == 1u &&
+		       OSD_PG_LOAD_BUILT - MENU_VAL_COLOUR_NEUTRAL == 0u &&
+		       OSD_PG_LOAD_ROW - OSD_PG_ROW_PICTURE_COLOUR == 0u,
+	       "%s", "the row with loaded names");
+	for (v = MENU_VAL_COLOUR_NATIVE; v <= MENU_VAL_COLOUR_SRGB; v++) {
+		bool takes = COLOUR_SRGB_IMAGE || v != MENU_VAL_COLOUR_SRGB;
+
+		choice_asked = 0xFFu;
+		store_puts = 0u;
+		(void)osd_menu_set_value(s, v);
+		put_id = 0xFFu;
+		EXPECT((values_put(s) == E_OK) == takes, "choice %u taken: %u", v, takes);
+		EXPECT(choice_asked == (takes ? v : 0xFFu), "choice %u to the OSD: %u", v,
+		       choice_asked);
+		if (takes)
+			EXPECT(store_puts == 1u && put_id == SV_COLOUR && put_v == v &&
+				       put_src == SV_SRC_KEY,
+			       "choice %u to the store as a key change: %u %u", v, put_id, put_v);
+	}
+	/* from the store: the choice and the page's name follow, nothing put back */
+	store_puts = 0u;
+	last = osd_menu_value(s);
+	for (v = MENU_VAL_COLOUR_NATIVE; v <= MENU_VAL_COLOUR_SRGB; v++) {
+		store[SV_COLOUR] = v;
+		choice_asked = 0xFFu;
+		svc_menu_values();
+		if (COLOUR_SRGB_IMAGE || v != MENU_VAL_COLOUR_SRGB) {
+			last = v;
+			EXPECT(choice_asked == v, "store value %u to the OSD: %u", v, choice_asked);
+		}
+		EXPECT(osd_menu_value(s) == last && store_puts == 0u, "store value %u: choice %u",
+		       v, osd_menu_value(s));
+	}
+	/* built again: the edit state and the values are drawn again */
+	choice_ret = 1u;
+	menu_svc.omode = SVC_OSD_EDIT_ON;
+	menu_svc.draw = 0u;
+	key_put(s, MENU_VAL_COLOUR_WARM);
+	EXPECT(menu_svc.omode == SVC_OSD_EDIT_OFF &&
+		       (menu_svc.draw & (MENU_DRAW_VALUES | MENU_DRAW_EDIT)) ==
+			       (MENU_DRAW_VALUES | MENU_DRAW_EDIT),
+	       "%s", "a page built again: drawn whole");
+	choice_ret = 0u;
+	menu_svc.omode = SVC_OSD_EDIT_ON;
+	menu_svc.draw = 0u;
+	key_put(s, MENU_VAL_COLOUR_COOL);
+	EXPECT(menu_svc.omode == SVC_OSD_EDIT_ON && menu_svc.draw == 0u, "%s",
+	       "no build: the state stays");
+	menu_svc.omode = SVC_OSD_EDIT_OFF;
+	store[SV_COLOUR] = sv_default[SV_COLOUR];
+	svc_menu_values();
+}
+
 static void test_store_keys(void)
 {
 	uint8_t s;
@@ -632,12 +856,6 @@ static void test_store_keys(void)
 		key_put(s, MENU_VAL_PICTURE_EDIT_COMPACT);
 		EXPECT(put_id == SV_PICTURE_EDIT && put_v == STORE_ON, "compact: %u", put_v);
 	}
-	s = slot_of(MENU_USE_LED_SAVE);
-	if (s < BOARD_MENU_SLOTS) {
-		key_put(s, MENU_VAL_LED_SAVE_BREATHING);
-		EXPECT(put_id == SV_LED_SAVE && put_v == MENU_VAL_LED_SAVE_BREATHING, "LED save %u",
-		       put_v);
-	}
 	s = slot_of(MENU_USE_ORIENTATION);
 	if (s < BOARD_MENU_SLOTS) {
 		key_put(s, MENU_VAL_ORIENTATION_180);
@@ -665,7 +883,6 @@ static void test_store_values(void)
 
 	store[SV_BRIGHTNESS] = 42u;
 	store[SV_ORIENTATION] = MENU_VAL_ORIENTATION_180;
-	store[SV_LED_SAVE] = MENU_VAL_LED_SAVE_OFF;
 	store[SV_SIGNAL_DELAY] = STORE_OFF;
 	store[SV_PICTURE_EDIT] = STORE_OFF;
 	store[SV_SIGNAL_INFO] = si_old == MENU_VAL_SIGNAL_INFO_ON ? STORE_OFF : STORE_ON;
@@ -685,11 +902,6 @@ static void test_store_values(void)
 		EXPECT(osd_menu_value(s) == MENU_VAL_ORIENTATION_180 &&
 			       orient_asked == MENU_VAL_ORIENTATION_180,
 		       "orientation %u", orient_asked);
-	s = slot_of(MENU_USE_LED_SAVE);
-	if (s < BOARD_MENU_SLOTS)
-		EXPECT(osd_menu_value(s) == MENU_VAL_LED_SAVE_OFF &&
-			       led_ps == MENU_VAL_LED_SAVE_OFF,
-		       "LED save %u", led_ps);
 	s = slot_of(MENU_USE_PICTURE_EDIT);
 	if (s < BOARD_MENU_SLOTS)
 		EXPECT(osd_menu_value(s) == MENU_VAL_PICTURE_EDIT_FULL, "%s", "picture edit Full");
@@ -725,6 +937,69 @@ static void test_store_values(void)
 		       "refused: old value kept");
 		orient_ret = E_OK;
 	}
+}
+
+/*
+ * the LED rows (spec/led_menu.md "Pages and rows"): every LED slot shows the store's choice, a key
+ * change goes to the store as id SV_LED_MENU + its field (no store row of its own), the other LED
+ * rows follow (Preset after a colour, the colours after a preset) and are drawn; a refusal reaches
+ * the caller; a store change comes in by svc_menu_values() without a put
+ */
+static void test_led_rows(void)
+{
+	uint8_t s;
+	uint8_t n = 0u;
+	uint8_t sp = slot_of(MENU_USE_LED_PRESET);
+	uint8_t sc = slot_of(MENU_USE_LED_PICTURE);
+
+	for (s = 0u; s < BOARD_MENU_SLOTS; s++) {
+		if (store_row(board_menu_use[s]) < SV_LED_MENU ||
+		    store_row(board_menu_use[s]) == SV_NONE)
+			continue;
+		n++;
+		EXPECT(store_row(board_menu_use[s]) - SV_LED_MENU ==
+				       board_menu_use[s] - MENU_USE_LED_NOSIGNAL &&
+			       osd_menu_value(s) ==
+				       led_f[store_row(board_menu_use[s]) - SV_LED_MENU] &&
+			       osd_menu_value(s) == board_menu_init[s],
+		       "LED slot %u starts at the store's choice = menu.tsv default", s);
+	}
+	EXPECT(n == LED_MF_COUNT, "every LED row has a slot: %u", n);
+	EXPECT(slot_of(MENU_USE_LED_SWAP) - slot_of(MENU_USE_LED_PRESET) == 4u, "%s",
+	       "the LED page: Preset, three colours, Swap");
+	/* a colour row: its field, then the Preset follows */
+	store_puts = 0u;
+	menu_svc.draw = 0u;
+	(void)osd_menu_set_value(sc, LED_COL_OFF);
+	EXPECT(values_put(sc) == E_OK, "%s", "colour taken");
+	EXPECT(led_puts == 1u && led_put_f == LED_MF_PIC_COLOUR && led_put_v == LED_COL_OFF,
+	       "LED put (%u, %u)", led_put_f, led_put_v);
+	EXPECT(store_puts == 0u, "%s", "an LED row has no store row of its own");
+	EXPECT(osd_menu_value(sp) == LED_PRE_CUSTOM && (menu_svc.draw & MENU_DRAW_VALUES), "%s",
+	       "the Preset row follows and is drawn");
+	/* a preset: the colour rows follow */
+	(void)osd_menu_set_value(sp, LED_PRE_OFF);
+	EXPECT(values_put(sp) == E_OK && led_put_f == LED_MF_PRESET, "%s", "preset taken");
+	EXPECT(osd_menu_value(slot_of(MENU_USE_LED_SEARCH)) == LED_PRE_OFF &&
+		       osd_menu_value(slot_of(MENU_USE_LED_NOSIGNAL)) == LED_PRE_OFF,
+	       "%s", "the state rows follow the preset");
+	/* refused (Custom with no custom set): the caller puts the old value back */
+	led_put_ret = E_ARG;
+	(void)osd_menu_set_value(sp, LED_PRE_CUSTOM);
+	EXPECT(values_put(sp) == E_ARG, "%s", "the refusal reaches the caller");
+	led_put_ret = E_OK;
+	/* the store changed (DEBUG set, load): the menu follows, nothing goes back */
+	led_puts = 0u;
+	led_f[LED_MF_SWAP] = 1u;
+	led_f[LED_MF_PRESET] = LED_PRE_FACTORY;
+	svc_menu_values();
+	EXPECT(osd_menu_value(slot_of(MENU_USE_LED_SWAP)) == 1u &&
+		       osd_menu_value(sp) == LED_PRE_FACTORY && led_puts == 0u,
+	       "%s", "store values in, no put");
+	EXPECT(store_row(MENU_USE_BRIGHTNESS) == SV_BRIGHTNESS &&
+		       store_row(MENU_USE_ABSENT) == SV_NONE &&
+		       store_row(MENU_USE_LED_SWAP) == SV_LED_MENU + LED_MF_SWAP,
+	       "%s", "other consumers are no LED rows");
 }
 
 /* the store's values come in before svc_menu_start() only through svc_menu_start() itself */
@@ -829,6 +1104,19 @@ static void test_every_row(void)
 				orient_refuse = (uint8_t)((1u << MENU_VAL_ORIENTATION_90) |
 							  (1u << MENU_VAL_ORIENTATION_270));
 			}
+		} else if (d->kind == MENU_ROW_PAGE) {
+			/* a page row (Audio): OK opens its page, BACK is back on the row */
+			sample(KEV_OK);
+			idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+			EXPECT(osd_menu_page() == d->page &&
+				       page_asked == board_menu_osd_page[d->page],
+			       "row %u: OK opens page %u (OSD page %u)", r, osd_menu_page(),
+			       page_asked);
+			sample(KEV_BACK);
+			idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+			EXPECT(osd_menu_page() == 0u && osd_menu_row() == r &&
+				       page_asked == board_menu_osd_page[0],
+			       "row %u: back on it (%u)", r, osd_menu_row());
 		} else if (d->kind == MENU_ROW_EXIT) {
 			e = hides;
 			sample(KEV_OK);
@@ -846,8 +1134,8 @@ static void test_every_row(void)
 			       "row %u: OK opens the edit state in the OSD (state %u, mode %u)", r,
 			       osd_menu_state(), edit_mode_osd);
 			/*
-			 * a picture enum (Aspect) on its compact card: UP steps through every
-			 * choice, each one at the display and on the card's row
+			 * a picture enum (Aspect, Colour, Sharpness) on its compact card: UP steps
+			 * through every choice, each one at its consumer and on the card's row
 			 */
 			for (i = 0u; d->kind == MENU_ROW_ENUM && i <= d->max; i++) {
 				v = osd_menu_value(d->slot);
@@ -858,10 +1146,23 @@ static void test_every_row(void)
 					       osd_val[osd_row(r)] == osd_menu_value(d->slot),
 				       "row %u: UP %u changes the choice shown (%u)", r, i,
 				       osd_menu_value(d->slot));
-				EXPECT(edit_mode_osd == SVC_OSD_EDIT_COMPACT &&
-					       board_menu_use[d->slot] == MENU_USE_ASPECT &&
-					       aspect_set == aspect_id[osd_menu_value(d->slot)],
-				       "row %u: aspect %u on the compact card", r, aspect_set);
+				EXPECT(edit_mode_osd == SVC_OSD_EDIT_COMPACT, "row %u: %s", r,
+				       "on the compact card");
+				if (board_menu_use[d->slot] == MENU_USE_SHARPNESS)
+					EXPECT(put_id == SV_SHARPNESS &&
+						       put_v == osd_menu_value(d->slot),
+					       "row %u: sharpness %u to the store", r, put_v);
+				else if (board_menu_use[d->slot] == MENU_USE_COLOUR)
+					EXPECT(put_id == SV_COLOUR &&
+						       put_v == osd_menu_value(d->slot) &&
+						       choice_asked == put_v,
+					       "row %u: preset %u to the store and the OSD", r,
+					       put_v);
+				else
+					EXPECT(board_menu_use[d->slot] == MENU_USE_ASPECT &&
+						       aspect_set ==
+							       aspect_id[osd_menu_value(d->slot)],
+					       "row %u: aspect %u at the display", r, aspect_set);
 			}
 			sample(KEV_BACK);
 			idle(3u * KEY_DEBOUNCE_PERIOD_MS);
@@ -883,6 +1184,148 @@ static void test_every_row(void)
 	orient_refuse = 0u;
 	idle(KEY_IDLE_CLOSE_MS);
 }
+
+/*
+ * the page Audio (spec/osd/menu_audio.tsv; only the images with the audio output have it): the
+ * page row above Exit opens it, every row goes to the store as a key change, the store's values
+ * (DDC/CI) come back to the page, every Audio value but On shows Off, a refused put keeps the old
+ * value, the Back row and a held press go back to the row that opened it, the idle time closes
+ */
+#if SILMA_AUDIO_OUT
+static void audio_open(void)
+{
+	sample(KEV_OK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	sample(KEV_UP); /* Exit */
+	sample(KEV_UP); /* Audio */
+	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(board_menu_pages[0].rows[osd_menu_row()].kind == MENU_ROW_PAGE, "row %u",
+	       osd_menu_row());
+	sample(KEV_OK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_AUDIO && page_asked == OSD_PG_PAGE_AUDIO,
+	       "menu page %u, OSD page %u", osd_menu_page(), page_asked);
+}
+
+/* the last put was @id = @v as a key change, and the page's row @r shows menu value @m */
+static void audio_took(uint8_t r, uint8_t id, uint8_t v, uint8_t m)
+{
+	EXPECT(put_id == id && put_v == v && put_src == SV_SRC_KEY, "row %u: put %u = %u from %u",
+	       r, put_id, put_v, put_src);
+	EXPECT(osd_menu_row() == r && osd_val[osd_row(r)] == m, "row %u (%u) shows %u, not %u", r,
+	       osd_menu_row(), osd_val[osd_row(r)], m);
+}
+
+static void test_audio(void)
+{
+	uint8_t s_on = slot_of(MENU_USE_AUDIO);
+	uint8_t s_vol = slot_of(MENU_USE_AUDIO_VOLUME);
+	uint8_t s_mute = slot_of(MENU_USE_AUDIO_MUTE);
+	uint8_t v;
+
+	EXPECT(s_on < BOARD_MENU_SLOTS && s_vol < BOARD_MENU_SLOTS && s_mute < BOARD_MENU_SLOTS,
+	       "slots %u %u %u", s_on, s_vol, s_mute);
+	EXPECT(board_menu_init[s_vol] == sv_default[SV_VOLUME] &&
+		       board_menu_init[s_mute] == sv_default[SV_AUDIO_MUTE] &&
+		       sv_max[SV_VOLUME] == 100u,
+	       "%s", "the store's defaults and range");
+	/* every store value but On works as Off, and shows it */
+	for (v = 0u; v <= sv_max[SV_AUDIO]; v++) {
+		store[SV_AUDIO] = v;
+		svc_menu_values();
+		EXPECT(osd_menu_value(s_on) == (v == AUD_SET_ON ? 1u : 0u), "store %u: menu %u", v,
+		       osd_menu_value(s_on));
+	}
+	store[SV_AUDIO] = sv_default[SV_AUDIO];
+	store[SV_VOLUME] = 50u;
+	store[SV_AUDIO_MUTE] = 0u;
+	svc_menu_values();
+	audio_open();
+	EXPECT(osd_val[osd_row(0u)] == 0u && osd_val[osd_row(1u)] == 50u, "page shows %u %u",
+	       osd_val[osd_row(0u)], osd_val[osd_row(1u)]);
+	/* Audio: On, Off, On */
+	for (v = 1u; v <= 3u; v++) {
+		sample(KEV_OK);
+		idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+		audio_took(0u, SV_AUDIO, (v & 1u) ? AUD_SET_ON : 0u, v & 1u);
+	}
+	/* the store refuses: Audio stays On */
+	put_ret = E_BUSY;
+	sample(KEV_OK);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_value(s_on) == 1u && osd_val[osd_row(0u)] == 1u, "refused: %u, shown %u",
+	       osd_menu_value(s_on), osd_val[osd_row(0u)]);
+	put_ret = E_OK;
+	/* Volume: the edit state on the page (no compact card), one per cent a press */
+	sample(KEV_DOWN);
+	sample(KEV_OK);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_EDIT && !osd_menu_compact() &&
+		       edit_mode_osd != SVC_OSD_EDIT_COMPACT && edit_mode_osd != SVC_OSD_EDIT_OFF,
+	       "volume edit: state %u mode %u", osd_menu_state(), edit_mode_osd);
+	sample(KEV_UP);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	audio_took(1u, SV_VOLUME, 51u, 51u);
+	/* the host sets the volume meanwhile: the page follows, nothing is put back */
+	store_puts = 0u;
+	store[SV_VOLUME] = 20u;
+	svc_menu_values();
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_val[osd_row(1u)] == 20u && store_puts == 0u, "host volume: shows %u, puts %u",
+	       osd_val[osd_row(1u)], store_puts);
+	sample(KEV_DOWN);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	audio_took(1u, SV_VOLUME, 19u, 19u);
+	sample(KEV_BACK);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_AUDIO && osd_menu_state() == MENU_ST_LIST, "%s",
+	       "a held press ends the edit only");
+	/* Mute */
+	sample(KEV_DOWN);
+	sample(KEV_OK);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	audio_took(2u, SV_AUDIO_MUTE, 1u, 1u);
+	sample(KEV_OK);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	audio_took(2u, SV_AUDIO_MUTE, 0u, 0u);
+	/* the Back row, then a held press: both on the row that opened the page */
+	sample(KEV_DOWN);
+	EXPECT(board_menu_pages[osd_menu_page()].rows[osd_menu_row()].kind == MENU_ROW_BACK, "%s",
+	       "the Back row is the last one");
+	sample(KEV_OK);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_page() == 0u && page_asked == board_menu_osd_page[0] &&
+		       board_menu_pages[0].rows[osd_menu_row()].page == BOARD_MENU_PAGE_AUDIO,
+	       "back on page %u row %u", osd_menu_page(), osd_menu_row());
+	sample(KEV_OK);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_AUDIO, "%s", "open again");
+	sample(KEV_BACK);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_page() == 0u && osd_menu_state() == MENU_ST_LIST, "%s", "a held press");
+	sample(KEV_OK);
+	idle(KEY_IDLE_CLOSE_MS + 4u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "the idle time closes the page");
+	/* the next open is the first page */
+	sample(KEV_OK);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_page() == 0u, "opens on page %u", osd_menu_page());
+	sample(KEV_MENU);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	store[SV_AUDIO] = sv_default[SV_AUDIO];
+	store[SV_VOLUME] = sv_default[SV_VOLUME];
+	svc_menu_values();
+}
+#else
+/* no audio output: no page, no row, no store id of the audio settings */
+static void test_audio(void)
+{
+	EXPECT(slot_of(MENU_USE_AUDIO) == BOARD_MENU_SLOTS &&
+		       slot_of(MENU_USE_AUDIO_VOLUME) == BOARD_MENU_SLOTS &&
+		       slot_of(MENU_USE_AUDIO_MUTE) == BOARD_MENU_SLOTS && BOARD_MENU_PAGES == 1u,
+	       "%s", "no audio rows");
+}
+#endif
 
 /*
  * a dark display (spec/power/power.md "Keys on a dark display"): no key opens the
@@ -933,6 +1376,7 @@ int main(void)
 	for (i = 0u; i < SV_COUNT; i++)
 		store[i] = sv_default[i];
 	test_start();
+	test_led_rows(); /* before test_consumers() puts 1 into every slot */
 	test_quick();
 	test_fade_keys();
 	test_open_edit_close();
@@ -941,9 +1385,14 @@ int main(void)
 	test_every_row();
 	test_dark();
 	test_consumers();
+	test_reset_row();
 	test_input_sync();
 	test_store_keys();
 	test_aspect();
+	test_sharpness();
+	test_contrast();
+	test_colour();
+	test_audio();
 	test_store_values();
 	test_store_before_start();
 	return expect_summary("test_svc_menu");

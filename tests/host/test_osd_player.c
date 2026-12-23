@@ -22,6 +22,7 @@ volatile uint8_t *host_reg8(uint16_t a);
 #include "ip/osd/osd_bar.c"
 #include "ip/osd/osd_pool_read.c"
 #include "ip/osd/osd_pool4_read.c"
+#include "ip/osd/osd_pool7_read.c"
 
 /*
  * the player's bank 2 reads, armed to come back one byte short for a read of one section entry
@@ -41,6 +42,7 @@ static uint8_t tile_read_cut(uint16_t off, uint8_t XDATA *dst, uint8_t n)
 #include "ip/osd/osd_tiles.c"
 #include "ip/osd/osd_pool.c"
 #include "ip/osd/osd_pool4.c"
+#include "ip/osd/osd_pool7.c"
 #include "tests/host/expect.h"
 #include "osd_player_expect.h"
 
@@ -50,6 +52,7 @@ static uint8_t tile_read_cut(uint16_t off, uint8_t XDATA *dst, uint8_t n)
 #define N_WALK (sizeof(exp_walk) / sizeof(*exp_walk))
 #define N_SEL  (sizeof(exp_sel) / sizeof(*exp_sel))
 #define N_COMP (sizeof(exp_comp) / sizeof(*exp_comp))
+#define N_LOAD (sizeof(exp_load) / sizeof(*exp_load))
 /* the most value indices of one walk: up, down, four jumps (gen_osd_player_expect.py walk) */
 #define WALK_MAX (2u * 255u + 4u)
 
@@ -787,7 +790,7 @@ static void test_compact_look(void)
 	unsigned long most;
 	const struct exp_comp *x;
 
-	EXPECT(N_COMP == 3u * OSD_PG_ORIENTS, "%s", "three picture items at every orientation");
+	EXPECT(N_COMP == 5u * OSD_PG_ORIENTS, "%s", "five picture items at every orientation");
 	for (i = 0u; i < N_COMP; i++) {
 		x = &exp_comp[i];
 		reset_model();
@@ -1015,9 +1018,9 @@ static void test_digits(void)
 }
 
 /*
- * the sections of every program name a code bank the stream uses, bank 4 among them (tile pool
- * past bank 3); a section entry with another bank byte reads nothing: the program writes no
- * data of it
+ * the sections of every program name a code bank the stream uses, banks 4 and 7 among them (tile
+ * pool past bank 3, past bank 4); a section entry with another bank byte reads nothing: the program
+ * writes no data of it
  */
 static void test_banks(void)
 {
@@ -1025,6 +1028,7 @@ static void test_banks(void)
 	uint8_t s;
 	uint16_t at;
 	unsigned int pool4 = 0u;
+	unsigned int pool7 = 0u;
 	unsigned long most;
 	unsigned long before;
 	uint8_t b;
@@ -1034,13 +1038,15 @@ static void test_banks(void)
 		for (s = 0u; s < osd_st.dir[OSD_PG_AT_NSEC]; s++) {
 			b = osd_st.dir[OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES + OSD_PG_SEC_AT_BANK];
 			EXPECT(b == OSD_TILE_STREAM_BANK || b == OSD_TILE_POOL_BANK ||
-				       b == OSD_TILE_POOL4_BANK,
+				       b == OSD_TILE_POOL4_BANK || b == OSD_TILE_POOL7_BANK,
 			       "program %u section %u: bank %u", i, s, b);
 			pool4 += b == OSD_TILE_POOL4_BANK;
+			pool7 += b == OSD_TILE_POOL7_BANK;
 		}
 		(void)play(&most);
 	}
 	EXPECT(pool4 > 0u, "%s", "some section reads the tile pool of bank 4");
+	EXPECT(pool7 > 0u, "%s", "some section reads the tile pool of bank 7");
 	reset_model();
 	EXPECT(osd_page_open(OSD_PG_PAGE_INFO, OSD_ORIENT_0) == E_OK, "%s", "open info");
 	for (s = 0u; s < osd_st.dir[OSD_PG_AT_NSEC]; s++) {
@@ -1122,8 +1128,106 @@ static void test_pill_off(void)
 	EXPECT(none > 0u && none < i, "%s", "pages with and without a pill");
 }
 
+/* opens program @p and plays it, the name of @want loaded at its end */
+static void open_choice(const struct exp_prog *p, uint8_t want)
+{
+	unsigned long most;
+
+	(void)osd_page_choice(want);
+	EXPECT(osd_page_open(p->page, p->orient) == E_OK, "%s", "open");
+	EXPECT(osd_page_choice(want) == 0u, "%s", "the program loads the name: no build asked");
+	(void)play(&most);
+	EXPECT(osd_page_err() == E_OK && outside == 0u, "%s", "played inside the page");
+}
+
+/*
+ * the row with loaded names (spec/osd/README.md "Loaded names"), every choice at every orientation:
+ * the page program ends with the choice's name, the row's compact card shows every choice by map
+ * writes alone, and the end of a card or of a value-edit state brings the list page with the name
+ * of the choice then wanted; the page asks for a build only when it stands with another name
+ */
+static void test_colour_names(void)
+{
+	const uint8_t card = OSD_PG_LOAD_ROW | OSD_PG_ROW_COMPACT;
+	const struct exp_load *x;
+	const struct exp_load *y;
+	const struct exp_prog *p;
+	unsigned long most;
+	unsigned long wr;
+	unsigned int i;
+	unsigned int k;
+	uint8_t other;
+
+	EXPECT(N_LOAD / OSD_PG_ORIENTS == OSD_PG_LOAD_COUNT, "%s",
+	       "every choice, every orientation");
+	for (i = 0u; i < N_LOAD; i++) {
+		x = &exp_load[i];
+		p = &exp_prog[x->prog];
+		reset_model();
+		open_choice(p, x->choice);
+		EXPECT(crc32(sram, sizeof(sram)) == x->list, "prog %u choice %u: list page",
+		       x->prog, x->choice);
+		EXPECT(crc32(win, sizeof(win)) == p->win, "%s", "a name changes no window");
+		/* on the list page the name is its tiles: a value writes nothing */
+		wr = data_wr;
+		EXPECT(osd_page_value(OSD_PG_LOAD_ROW, 0u) == E_OK && data_wr == wr, "%s",
+		       "no map write on the list page");
+		EXPECT(osd_page_choice(OSD_PG_LOAD_COUNT) == 0u && osd_st.want == x->choice, "%s",
+		       "no such choice: kept");
+		/* the card opens at the choice; every other one is map writes */
+		EXPECT(osd_page_edit(card, true) == E_OK, "%s", "card on");
+		(void)play(&most);
+		EXPECT(crc32(sram, sizeof(sram)) == x->card, "prog %u choice %u: card", x->prog,
+		       x->choice);
+		for (k = 0u; k < OSD_PG_LOAD_COUNT; k++) {
+			other = (uint8_t)((x->choice + 1u + k) % OSD_PG_LOAD_COUNT);
+			EXPECT(osd_page_choice(other) == 0u, "%s", "on the card: no build");
+			wr = data_wr;
+			EXPECT(osd_page_value(OSD_PG_LOAD_ROW, other) == E_OK, "%s", "value");
+			EXPECT(data_wr - wr <= OSD_PG_VALUE_CELLS * OSD_WORD_BYTES, "%s",
+			       "cells only");
+			/* the round ends at the card as it opened */
+			if (other == x->choice)
+				EXPECT(crc32(sram, sizeof(sram)) == x->card, "%s", "round");
+		}
+		/* off with the next choice wanted: the list page with its name */
+		other = (uint8_t)((x->choice + 1u) % OSD_PG_LOAD_COUNT);
+		y = &exp_load[i - x->choice + other];
+		(void)osd_page_choice(other);
+		EXPECT(osd_page_edit(card, false) == E_OK, "%s", "card off");
+		EXPECT(osd_page_choice(other) == 0u, "%s", "the off list loads it: no build");
+		(void)play(&most);
+		EXPECT(crc32(sram, sizeof(sram)) == y->list && crc32(win, sizeof(win)) == p->win,
+		       "prog %u choice %u: the list page after the card", x->prog, other);
+		/* a change with nothing playing: the owner builds again */
+		EXPECT(osd_page_choice(x->choice) == 1u, "%s", "another name wanted: a build");
+		EXPECT(osd_page_choice(other) == 0u, "%s", "the shown name wanted: none");
+		/* a value-edit state of another row: its end loads the name */
+		if (osd_page_edit_ask(osd_st.built, true) == E_OK) {
+			EXPECT(osd_page_edit(osd_st.built, true) == E_OK, "%s", "value-edit on");
+			(void)play(&most);
+			EXPECT(osd_page_choice(x->choice) == 0u, "%s", "in the state: no build");
+			EXPECT(osd_page_edit(osd_st.built, false) == E_OK, "%s", "off");
+			(void)play(&most);
+			EXPECT(crc32(sram, sizeof(sram)) == x->list, "%s",
+			       "the list page after the value-edit state");
+		}
+		EXPECT(osd_page_err() == E_OK && outside == 0u, "%s", "no error, no stray write");
+	}
+	/* a page without the row never asks for a build */
+	for (i = 0u; i < N_PROG; i++) {
+		if (exp_prog[i].page == exp_prog[exp_load[0].prog].page)
+			continue;
+		reset_model();
+		open_choice(&exp_prog[i], OSD_PG_LOAD_BUILT);
+		EXPECT(osd_page_choice(0u) == 0u, "prog %u: no such row, no build", i);
+	}
+	(void)osd_page_choice(OSD_PG_LOAD_BUILT);
+}
+
 int main(void)
 {
+	(void)osd_page_choice(OSD_PG_LOAD_BUILT); /* svc_osd at EV_START */
 	test_programs();
 	test_guards();
 	test_edit_broken();
@@ -1137,5 +1241,6 @@ int main(void)
 	test_banks();
 	test_pill_off();
 	test_empty_off();
+	test_colour_names();
 	return expect_summary("test_osd_player");
 }

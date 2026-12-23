@@ -10,7 +10,7 @@ MEAS_REGION_*	ip/scaler/scaler.c	svc_disp	input / display active-region counts f
 P00.22.fifo (CLK_SYS_SEL)	ip/scaler/scaler.c	svc_disp	FIFO clock select only (field level); the other CLK_SYS_SEL fields stay with the clock code
 MEAS_*	ip/measure/measure.c	svc_hdmi	input timing measure (seq rx_measure)
 SCALER_*, MEM_*, DTG_* (not DTG_DPLL_*), COLOR_OVERLAY_CTRL (not P00.6C.osd_en, osd_level_hi), COLOR_BG_DATA	ip/scaler/scaler.c	svc_disp	display path (beta-1): capture window, scale-down / scale-up bypass, line buffer, display timing and format port, sync delay, frame sync, display watchdog, fault status, double buffer, CRC, background; the capture-front rows of seq rx_measure (alpha: ip/measure/measure.c) move to ip/scaler with the beta-1 ip code
-PWR_* (receiver groups), seq rx_power	chip/rl6492/chip.c	svc_hdmi	receiver power groups (chip_pwr_up_step); never P00.09 or P00.F0 bits 7:1 (M1A.GAOFF keeps those with group A)
+PWR_* (receiver groups, USB3 retimer and HDCP 2.2 groups), seq rx_power	chip/rl6492/chip.c	svc_hdmi	receiver power groups (chip_pwr_up_step), its last steps switch the unused USB3 retimer and HDCP 2.2 groups off (MG.U3OFF, MG.HDCP22OFF); never P00.09 or P00.F0 bits 7:1 (M1A.GAOFF keeps those with group A)
 seq rx_irq_route	chip/rl6492/chip.c	kernel	interrupt routing glue of the receiver (INT0 enables)
 MCU.FE04 (SYS_PIN_HDMI_HPD)	board/<board>/board.c	svc_hdmi	HPD drive: board_hdmi_hpd, plus the start-up pin set-up (never_write_video.tsv M1B.HPD)
 P00.28 (DTG_CTRL), P00.0C (DTG_WDOG_CTRL)	ip/scaler/scaler.c	svc_disp	display control and display watchdog: written only through the scaler verbs (frame sync, background, watchdog arm / disarm); svc_hdmi reads them only

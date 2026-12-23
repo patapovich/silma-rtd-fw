@@ -9,7 +9,8 @@
 #define SILMA_KERNEL_K_H
 
 #include "port/compiler.h"
-#include "lib/records.h" /* bool */
+#include "lib/audio_image.h" /* SILMA_AUDIO_OUT: TMR_AUDIO */
+#include "lib/records.h"     /* bool */
 
 /*
  * the DEBUG lock of the backlight PWM to the display frames (C5 4D, spec/backlight.md "Frame lock")
@@ -20,6 +21,16 @@
 #define SILMA_BL_SYNC 1
 #else
 #define SILMA_BL_SYNC 0
+#endif
+
+/*
+ * the main loop sleeps between its passes (design:idle) in this image: DEBUG DP images have no room
+ * in the main area and in HICODE, they keep the loop without a sleep
+ */
+#if defined(SILMA_DEBUG) && SILMA_DEBUG && defined(SILMA_DP) && SILMA_DP
+#define K_IDLE_IMAGE 0
+#else
+#define K_IDLE_IMAGE 1
 #endif
 
 /* kernel tick period (design:kernel: 1 ms tick; Timer2 reload of kernel/isr_timer2.c) */
@@ -48,6 +59,7 @@
 #define EV_DBG_CMD 2u /* SVC_DBG: a debug command from INT1 */
 #define EV_SAFE    3u /* SVC_LED: safe mode */
 #define EV_BL_SYNC 3u /* SVC_DBG: TMR_BL_SYNC, the next phase sample of the backlight PWM */
+#define EV_AUDIO   5u /* SVC_DBG: TMR_AUDIO, the next step of the audio output */
 #define EV_HOLDOFF 4u /* SVC_LED: DEBUG cold-boot hold-off */
 #define EV_STABLE  3u /* SVC_BOOT: 30 s in RUN */
 #define EV_PERIOD  2u /* SVC_STATUS: periodic work */
@@ -67,6 +79,18 @@
  * look at the power state now (the next free SVC_HDMI bit)
  */
 #define EV_IN_PWR 4u
+/*
+ * SVC_HDMI: INT0 masked an on-line timing watch source (design:events E1): the glitch look now
+ * (the next free SVC_HDMI bit, below the display events)
+ */
+#define EV_MEAS 5u
+/*
+ * SVC_HDMI, posted by SVC_KEYS: a press in the dark or a key event (spec/power/power.md KW1): a
+ * saving panel wakes, a key-woken one stays on (the next free SVC_HDMI bit)
+ */
+#define EV_KEY 6u
+/* SVC_DBG: seek the display blank for a colour stage write (BL-255; the next free bit) */
+#define EV_COLOUR_SYNC 4u
 /* SVC_DISP event bits (its own space; 0/1 = EV_START/EV_TIMER, so the first free is 2) */
 /*
  * SVC_DISP: the panel boot asks for the display free-run sequence; the answer is EV_STEP to
@@ -107,6 +131,11 @@
  */
 #define EV_DISP_ASPECT 8u
 /*
+ * SVC_DISP, posted by itself: the next step of the policy decision (design:mode-policy cost;
+ * bit 9, free in SVC_DISP; EV_DISP_SHOW is SVC_PANEL's)
+ */
+#define EV_DISP_PLAN 9u
+/*
  * M2 power (spec/power/power.md), the next free bits of each service; in DP builds the
  * input service (svc/svc_input.c) also posts EV_LED_ACTIVE for a DP picture
  */
@@ -114,6 +143,16 @@
 #define EV_LED_ACTIVE 6u  /* SVC_LED, posted by SVC_HDMI: the picture is on */
 #define EV_PNL_SAVE   10u /* SVC_PANEL, posted by SVC_HDMI: no signal, panel power-off and hold */
 #define EV_PNL_WAKE   11u /* SVC_PANEL, posted by SVC_HDMI: a stable TMDS clock ends power saving */
+/*
+ * SVC_PANEL, posted by SVC_HDMI: a key ends power saving (power.md KW3: as EV_PNL_WAKE, no boot
+ * backlight hold; the next free SVC_PANEL bit)
+ */
+#define EV_PNL_KEYWAKE 12u
+/*
+ * SVC_LED, posted by svc_set_reset(): the settings went back to their defaults, blink once
+ * (spec/led_menu.md "Reset blink"; bit 7, the next free bit of SVC_LED)
+ */
+#define EV_LED_WINK 7u
 /* SVC_OSD (spec/osd/), its own event bits, the first free is 2 */
 #define EV_OSD_SHOW 2u /* show the info page (built on the first show) */
 #define EV_OSD_HIDE 3u /* hide it; SRAM and settings stay */
@@ -131,8 +170,30 @@
 #define EV_OSD_PARK 9u
 /* posted by SVC_HDMI: no picture for PWR_NOSIGNAL_CARD_MS, the no signal card */
 #define EV_OSD_NOSIG 10u
+/*
+ * posted by svc_set_reset(): the settings went back to their defaults, the no signal card in its
+ * settings reset form (spec/keys/README.md "Settings reset at power-on")
+ */
+#define EV_OSD_RESET 11u
+/*
+ * posted by SVC_HDMI: a key woke the panel without a source, the no signal card whatever the
+ * setting (spec/power/power.md KW4; the next free SVC_OSD bit)
+ */
+#define EV_OSD_KEYWAKE 12u
+/*
+ * posted by SVC_DISP: the mode policy refused a new lock or mode, the no signal card in its
+ * unsupported form (design:refusal-card; the next free SVC_OSD bit)
+ */
+#define EV_OSD_UNSUPP 13u
+/*
+ * SVC_SET, posted by svc/svc_disp_pic.c for a changed picture setting and by the seek itself: it
+ * looks for the vertical blank, svc_disp_pic_sync (design:colour "Contrast"; a bit of the
+ * service that owns the values: SVC_DISP has none left). Below EV_SET_STEP: a pass runs the lowest
+ * bit only, and a save posts its step every pass; the seek ends by itself (CONTRAST_SEEK_PASSES)
+ */
+#define EV_SET_PICTURE 2u
 /* SVC_SET: the next step of a load, save or tidy in the next pass */
-#define EV_SET_STEP 2u
+#define EV_SET_STEP 3u
 /* SVC_DDCCI: EV_TIMER = the share tick and the CI poll (spec/ddcci/README.md) */
 /* 16 event bits per service (M1b: the panel service needs more than 8; sched.c) */
 #define EV_BITS 16u
@@ -143,6 +204,8 @@ STATIC_ASSERT(EV_IN_AVMUTE < EV_BITS, "an event bit number is above the pending 
 STATIC_ASSERT(EV_PNL_VIDEO < EV_BITS, "an event bit number is above the pending mask width");
 STATIC_ASSERT(EV_JOB < EV_BITS, "an event bit number is above the pending mask width");
 STATIC_ASSERT(EV_PNL_WAKE < EV_BITS, "an event bit number is above the pending mask width");
+STATIC_ASSERT(EV_PNL_KEYWAKE < EV_BITS, "an event bit number is above the pending mask width");
+STATIC_ASSERT(EV_OSD_UNSUPP < EV_BITS, "an event bit number is above the pending mask width");
 
 /*
  * ---- soft timers: owner and event fixed at build time (kernel/sched.c); the panel service owns
@@ -167,11 +230,13 @@ STATIC_ASSERT(EV_PNL_WAKE < EV_BITS, "an event bit number is above the pending m
 #if defined(SILMA_LAB) && SILMA_LAB
 #define TMR_PNL_LAB 16u /* SVC_PANEL (event EV_CMD): the running LAB command (spec/edp/lab.md) */
 #define TMR_COUNT   17u
-#elif SILMA_BL_SYNC
-#define TMR_BL_SYNC 16u /* SVC_DBG (event EV_BL_SYNC): the display edge of a phase sample */
-#define TMR_COUNT   17u
 #else
-#define TMR_COUNT 16u
+#if SILMA_BL_SYNC
+#define TMR_BL_SYNC 16u /* SVC_DBG (event EV_BL_SYNC): the display edge of a phase sample */
+#endif
+/* SVC_DBG (event EV_AUDIO): the step of the audio output, the last timer where it is linked */
+#define TMR_AUDIO (16u + SILMA_BL_SYNC)
+#define TMR_COUNT (16u + SILMA_BL_SYNC + SILMA_AUDIO_OUT)
 #endif
 
 /**
@@ -211,6 +276,28 @@ void k_post(uint8_t svc, uint8_t ev);
  * Return: the tick, wraps after 65.5 s.
  */
 uint16_t k_now16(void);
+/*
+ * k_now16() at the start of the running main-loop pass: a bounded busy wait counts from it, so the
+ * services that ran earlier in the pass shorten the wait and not the pass bound (design:events).
+ * Written by the kernel only. Context: main loop.
+ */
+extern uint16_t XDATA k_pass_tick;
+/*
+ * the pending event bits of each service: written by the kernel only (k_post(), the dispatch), read
+ * by k_idle(). Context: main loop.
+ */
+extern uint16_t XDATA k_pending[SVC_COUNT];
+/* the size of k_pending (PEND_LEN of kernel/idle.s) */
+#define K_PENDING_BYTES 24u
+/**
+ * k_idle() - sleep until the next interrupt when the pass has left nothing to do (design:idle)
+ *
+ * Returns at once with an event, a raw bit or a new tick waiting; else the core idles for at most
+ * one tick. kernel/idle.s, in the K_IDLE_IMAGE builds only.
+ *
+ * Context: main, the end of the kernel's pass; EA = 1.
+ */
+void k_idle(void);
 /**
  * k_now32() - all 32 bits of the millisecond tick
  * @out4: four bytes for the tick, big-endian

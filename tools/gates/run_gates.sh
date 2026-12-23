@@ -126,6 +126,7 @@ run xbank       $PY "$G/gate_xbank.py" --rst "$OBJ" --cinfo "$OUT/cinfo" --commo
 # build flags of this variant (DEBUG, LAB) as the compiler saw them
 DBG=0; case " $CFLAGS " in *" -DSILMA_DEBUG=1 "*) DBG=1;; esac
 LAB=0; case " $CFLAGS " in *" -DSILMA_LAB=1 "*) LAB=1;; esac
+DPB=0; case " $CFLAGS " in *" -DSILMA_DP=1 "*) DPB=1;; esac
 # the boot marker reserve (spec/image.md BM1-BM3; BOOT_MARKER from the Makefile); the packed bytes, the sector list and
 # the write-order stage are checked after the pack (gate_bootmark.py). LAB: a LAB image only as a DEBUG image under its
 # own name, no LAB code in any other image (spec/edp/lab.md, build rules)
@@ -145,8 +146,8 @@ run hdcpguard   $PY "$G/gate_hdcpguard.py" "$ROOT" --board "${BOARD:?}" --ihx "$
 run neverwrite  $PY "$G/gate_neverwrite.py" "$OBJ" "$GEN/nw_rules.json" "$LNK/$NAME.noi" --report "$OUT/writes.txt" \
                     --allow "$G/neverwrite.allow" --seq "$GEN/seq_tables.json" --ast "$AST" --root "$ROOT"
 # the debug slave's peek and poke allowlists against the never-write rules and the linker XRAM window, and the
-# tables in the image (spec/debug_peek_allow.tsv, spec/debug_poke_allow.tsv)
-run dbgallow    $PY "$G/gate_dbgallow.py" "$GEN" "$OBJ" "$LNK" "$ROOT/spec" --debug $DBG --lab $LAB \
+# tables in the image (spec/debug_peek_allow.tsv, spec/debug_poke_allow.tsv; DEBUG DP: spec/dp/debug_peek_allow_dp.tsv)
+run dbgallow    $PY "$G/gate_dbgallow.py" "$GEN" "$OBJ" "$LNK" "$ROOT/spec" --debug $DBG --lab $LAB --dp $DPB \
                     --xram 0xE800:0xFCFF --report "$OUT/dbgallow_report.txt"
 run speccov     $PY "$G/gate_speccov.py" "$ROOT/spec" "$OBJ" "$LNK/$NAME.noi" \
                     --sfr "$ROOT/chip/$CHIP/sfr.h" --seq "$GEN/seq_tables.json" --ast "$AST" --root "$ROOT"
@@ -170,6 +171,7 @@ srun layer -- $PY "$G/gate_ratchet.py" "$ROOT" --kind layer
 # 7. coding style (CONTRIBUTING.md): clang-format, the assembler layout, checkpatch, cppcheck with this variant's
 # flags, on the hand-written C and assembler files and the generated headers
 srun kdoc -- $PY "$G/gate_kdoc.py" "$ROOT"
+srun docs -- $PY "$G/gate_docs.py" "$ROOT"
 srun stepref -- $PY "$G/gate_stepref.py" "$ROOT"
 run style       "$G/gate_style.sh" "$ROOT" "$GEN" "$CSRCS"
 wait

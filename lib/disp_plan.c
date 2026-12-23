@@ -10,7 +10,8 @@
  * and remainder at once), plan_div_round(), plan_add(), plan_store(), plan_lines() and
  * plan_scale(). A step names its operand by a one-byte index (PV_* value slot, PK_* constant or
  * PI() field of the input copies), so a step costs a few bytes where an inline 32-bit statement
- * cost tens, and each 32-bit library call (multiply, divide, modulo) has one call site in the file.
+ * cost tens; the 32-bit multiply has one call site in the file, and every division is one call of
+ * the long division (lib/long_div.h, quotient and remainder in one pass).
  * Every step keeps the operand order and the 32-bit wrap of the statement it replaced: the results
  * are the same bit for bit as the bench-proven version (equivalence sweep, the size shrink of M1b
  * beta-1).
@@ -19,6 +20,7 @@
 #include "lib/disp_plan.h"
 #include "chip/chip.h"
 #include "lib/dpcd.h"
+#include "lib/long_div.h"
 #include "lib/mode_policy.h" /* struct mode_decision, POLICY_DT_UNIT */
 #include "lib/work_arena.h"
 #include "lib/xcopy.h"
@@ -38,10 +40,17 @@ STATIC_ASSERT(CHIP_SU_FACTOR_ONE <= CHIP_SD_FACTOR_ONE, "SCALE_SIZE_MAX covers t
 /* PI() operand of entry @a of a per-axis uint16_t array @field of the input copies */
 #define PI_AXIS(field, a) ((uint8_t)(PI(field) + (a) * sizeof(uint16_t)))
 
-/* Value slots of the steps (dm.val), named by role; all 32 bits wide. */
+/*
+ * Value slots of the steps (dm.val), named by role; all 32 bits wide. The first five are the
+ * operands of the long division (lib/long_div.h, struct long_div n, d, q, h, k): the remainder,
+ * the divisor and the accumulator are its n, d and q, so a division moves only the dividend.
+ */
 enum plan_val {
-	PV_ACC,         /* accumulator */
-	PV_REM,         /* remainder of the last division */
+	PV_REM, /* remainder of the last division (long division n: dividend, then remainder) */
+	PV_DIV, /* divisor of the last division (long division d) */
+	PV_ACC, /* accumulator (long division q: the quotient) */
+	PV_DIV_HALF,    /* the long division's own (h) */
+	PV_DIV_SHIFTS,  /* the long division's own (k) */
 	PV_QUOT,        /* plan_scale(): accumulator / divisor before the scaling */
 	PV_WHOLE,       /* plan_scale(): quotient x factor */
 	PV_PIXEL_KHZ,   /* input pixel clock, kHz */
@@ -136,8 +145,10 @@ STATIC_ASSERT(PI_BASE + sizeof(struct plan_in) - 1u <= UINT8_MAX, "PI() fits one
  * members and costs no spill byte (link map of the build, "OSEG 12 bytes", 2026-12-09).
  */
 struct dp_work {
-	uint32_t val[PV_COUNT];   /* value slots, enum plan_val */
-	uint32_t div;             /* divisor of the running division */
+	union {
+		struct long_div dv;     /* the running division (lib/long_div.h) */
+		uint32_t val[PV_COUNT]; /* value slots, enum plan_val (the first ones alias dv) */
+	} op;
 	uint8_t factor;           /* plan_scale(): operand index of the factor */
 	uint8_t divisor;          /* plan_scale(): operand index of the divisor */
 	uint8_t post;             /* disp_dpll_nf(): post divider exponent */
@@ -153,6 +164,13 @@ struct dp_work {
  * it reads them and keeps nothing for a later call (host proof: make host-test-arena).
  */
 WORK_ARENA_FITS(struct dp_work);
+LONG_DIV_FIRST(struct dp_work, op.dv);
+STATIC_ASSERT(offsetof(struct long_div, n) == PV_REM * sizeof(uint32_t) &&
+		      offsetof(struct long_div, d) == PV_DIV * sizeof(uint32_t) &&
+		      offsetof(struct long_div, q) == PV_ACC * sizeof(uint32_t) &&
+		      sizeof(struct long_div) <=
+			      PV_DIV_SHIFTS * sizeof(uint32_t) + sizeof(uint32_t),
+	      "the long division operands are the first value slots");
 #define dm (*WORK_ARENA(struct dp_work))
 
 /* plan_operand() - the value of operand @idx: a PV_* slot, a PK_* constant or a PI() field */
@@ -162,58 +180,61 @@ static uint32_t plan_operand(uint8_t idx)
 		return *(const uint16_t XDATA *)((const uint8_t XDATA *)&dm.in + (idx - PI_BASE));
 	if (idx >= PK_BASE)
 		return plan_k[idx - PK_BASE];
-	return dm.val[idx];
+	return dm.op.val[idx];
 }
 
 /* plan_load_long() - accumulator = the 32-bit field @src of the input copies */
 static void plan_load_long(const uint32_t XDATA *src)
 {
-	dm.val[PV_ACC] = *src;
+	dm.op.val[PV_ACC] = *src;
 }
 
 /* plan_load() - accumulator = operand @idx */
 static void plan_load(uint8_t idx)
 {
-	dm.val[PV_ACC] = plan_operand(idx);
+	dm.op.val[PV_ACC] = plan_operand(idx);
 }
 
 /* plan_store() - slot @idx = accumulator */
 static void plan_store(uint8_t idx)
 {
-	dm.val[idx] = dm.val[PV_ACC];
+	dm.op.val[idx] = dm.op.val[PV_ACC];
 }
 
 /* plan_mul() - accumulator *= operand @idx (32-bit wrap as a uint32_t product) */
 static void plan_mul(uint8_t idx)
 {
-	dm.val[PV_ACC] *= plan_operand(idx);
+	dm.op.val[PV_ACC] *= plan_operand(idx);
 }
 
 /* plan_add() - accumulator += operand @idx */
 static void plan_add(uint8_t idx)
 {
-	dm.val[PV_ACC] += plan_operand(idx);
+	dm.op.val[PV_ACC] += plan_operand(idx);
 }
 
-/* plan_divide() - PV_REM = accumulator % dm.div, then accumulator /= dm.div */
+/*
+ * plan_divide() - PV_REM = accumulator % PV_DIV, then accumulator /= PV_DIV: the long division
+ * on the first slots (lib/long_div.h: n = PV_REM, d = PV_DIV, q = PV_ACC)
+ */
 static void plan_divide(void)
 {
-	dm.val[PV_REM] = dm.val[PV_ACC] % dm.div;
-	dm.val[PV_ACC] /= dm.div;
+	dm.op.val[PV_REM] = dm.op.val[PV_ACC];
+	long_div_far();
 }
 
 /* plan_div() - PV_REM = accumulator % operand @idx, then accumulator /= operand @idx */
 static void plan_div(uint8_t idx)
 {
-	dm.div = plan_operand(idx);
+	dm.op.val[PV_DIV] = plan_operand(idx);
 	plan_divide();
 }
 
 /* plan_div_round() - accumulator = (accumulator + operand / 2) / operand, round half up */
 static void plan_div_round(uint8_t idx)
 {
-	dm.div = plan_operand(idx);
-	dm.val[PV_REM] = dm.div >> 1; /* the division below overwrites it */
+	dm.op.val[PV_DIV] = plan_operand(idx);
+	dm.op.val[PV_REM] = dm.op.val[PV_DIV] >> 1; /* the division below overwrites it */
 	plan_add(PV_REM);
 	plan_divide();
 }
@@ -261,9 +282,9 @@ static uint8_t dpll_nf(uint32_t dclk_hz, uint8_t XDATA *post, uint32_t XDATA *co
 	 * step stays at or under VCO max, so it ends as DCLK << (post + 1). Doubling = adding the
 	 * accumulator to itself; no wrap, the accumulator stays at or under VCO max.
 	 */
-	dm.val[PV_ACC] = dclk_hz << 1;
+	dm.op.val[PV_ACC] = dclk_hz << 1;
 	for (dm.post = 0u; dm.post < CHIP_DPLL_P_MAX; dm.post++) {
-		if (dm.val[PV_ACC] > (CHIP_DPLL_VCO_MAX_HZ >> 1))
+		if (dm.op.val[PV_ACC] > (CHIP_DPLL_VCO_MAX_HZ >> 1))
 			break;
 		plan_add(PV_ACC);
 	}
@@ -282,10 +303,10 @@ static uint8_t dpll_nf(uint32_t dclk_hz, uint8_t XDATA *post, uint32_t XDATA *co
 		plan_store(PV_NF_CODE);
 	}
 	/* round half up (the accumulator holds the code: the last step stored it) */
-	if (dm.val[PV_REM] >= NF_XTAL_HZ - dm.val[PV_REM])
+	if (dm.op.val[PV_REM] >= NF_XTAL_HZ - dm.op.val[PV_REM])
 		plan_add(PK_ONE);
 	*post = dm.post;
-	*code = dm.val[PV_ACC] - CHIP_DPLL_NF_BASE;
+	*code = dm.op.val[PV_ACC] - CHIP_DPLL_NF_BASE;
 	return E_OK;
 }
 
@@ -367,7 +388,7 @@ uint8_t disp_plan_1to1(const struct video_timing XDATA *t, const struct video_wi
 	/* DH x PCLK in kHz fits 32 bits; x HZ_PER_KHZ / IH total gives the display clock in Hz */
 	plan_mul(PI(plan.dh_total));
 	plan_scale(PK_HZ_PER_KHZ, PI(t.h_total));
-	dm.in.plan.dclk_hz = dm.val[PV_ACC];
+	dm.in.plan.dclk_hz = dm.op.val[PV_ACC];
 	/* the caller's plan changes only after every check passed, as before */
 	xdata_copy((uint8_t XDATA *)plan, (const uint8_t XDATA *)&dm.in.plan, PLAN_GEOM_BYTES);
 	return dpll_nf(dm.in.plan.dclk_hz, &plan->dpll_p, &plan->dpll_code);
@@ -409,36 +430,32 @@ uint8_t disp_plan_scaled(const struct video_timing XDATA *t, const struct video_
 	dm.in.plan.win_w = dm.dec.win_w;
 	dm.in.plan.win_h = dm.dec.win_h;
 	/* Dt normal branch (design:mode-policy), 1/POLICY_DT_UNIT -> 1/DT_PER_LINE lines */
-	dm.val[PV_ACC] = dm.dec.dt_x256;
+	dm.op.val[PV_ACC] = dm.dec.dt_x256;
 	plan_mul(PK_DT_PER_LINE);
 	plan_div(PK_DT_UNIT);
-	dm.in.plan.dt = (uint16_t)dm.val[PV_ACC];
+	dm.in.plan.dt = (uint16_t)dm.op.val[PV_ACC];
 	plan_load_long(&dm.dec.dclk_khz);
 	plan_mul(PK_HZ_PER_KHZ);
-	dm.in.plan.dclk_hz = dm.val[PV_ACC];
+	dm.in.plan.dclk_hz = dm.op.val[PV_ACC];
 	xdata_copy((uint8_t XDATA *)plan, (const uint8_t XDATA *)&dm.in.plan, PLAN_GEOM_BYTES);
 	return dpll_nf(dm.in.plan.dclk_hz, &plan->dpll_p, &plan->dpll_code);
 }
 
 /*
  * scale_down_axis() - scale-down of axis @a from the input to the line buffer
- * (spec/seq/disp_scale.tsv steps 3-11): factor = floor(one x input / line buffer), rounding
- * belief (OF-M1B-SDROUND); V initial phase (factor >> shift) - (one >> shift), at most the field
- * maximum (belief: the scale-down was never seen); H initial phase 0 (belief).
+ * (spec/seq/disp_scale.tsv steps 3-11): factor = round(one x input / line
+ * buffer), initial phase (factor >> shift) - (one >> shift), at most the field maximum.
  */
 static void scale_down_axis(uint8_t a)
 {
 	plan_load(PI_AXIS(sz.in, a));
 	plan_mul(PK_SD_ONE);
-	plan_div(PI_AXIS(mid, a));
-	dm.down.factor[a] = dm.val[PV_ACC];
-	dm.down.init[a] = 0u;
-	if (a != SCALE_V)
-		return;
-	dm.val[PV_ACC] = (dm.val[PV_ACC] >> CHIP_SD_VINIT_SHIFT) -
-			 (CHIP_SD_FACTOR_ONE >> CHIP_SD_VINIT_SHIFT);
-	dm.down.init[a] = dm.val[PV_ACC] > CHIP_SD_VINIT_MAX ? CHIP_SD_VINIT_MAX :
-							       (uint8_t)dm.val[PV_ACC];
+	plan_div_round(PI_AXIS(mid, a));
+	dm.down.factor[a] = dm.op.val[PV_ACC];
+	dm.op.val[PV_ACC] = (dm.op.val[PV_ACC] >> CHIP_SD_INIT_SHIFT) -
+			    (CHIP_SD_FACTOR_ONE >> CHIP_SD_INIT_SHIFT);
+	dm.down.init[a] = dm.op.val[PV_ACC] > CHIP_SD_INIT_MAX ? CHIP_SD_INIT_MAX :
+								 (uint8_t)dm.op.val[PV_ACC];
 }
 
 /*
@@ -452,12 +469,12 @@ static void scale_up_axis(uint8_t a)
 	plan_load(PI_AXIS(mid, a));
 	plan_mul(PK_SU_ONE);
 	plan_div_round(PI_AXIS(sz.out, a));
-	dm.up.factor[a] = dm.val[PV_ACC];
+	dm.up.factor[a] = dm.op.val[PV_ACC];
 	plan_load(PI_AXIS(mid, a));
 	plan_add(PI_AXIS(sz.out, a));
 	plan_mul(PK_SU_PHASE);
 	plan_div(PI_AXIS(sz.out, a));
-	dm.up.init[a] = (uint8_t)dm.val[PV_ACC];
+	dm.up.init[a] = (uint8_t)dm.op.val[PV_ACC];
 }
 
 /* half an input line (bob: the second field's delay, spec/seq/disp_sync_delay.tsv 19) */
@@ -535,9 +552,9 @@ bool disp_fsync_ok(const struct disp_plan XDATA *plan, const struct video_timing
 	/* one display frame = DH x DV */
 	plan_load(PI(plan.dh_total));
 	plan_mul(PI(plan.dv_total));
-	if (dm.val[PV_ACC] > dm.val[PV_FRAME_IN])
-		return dm.val[PV_ACC] - dm.val[PV_FRAME_IN] <= dm.val[PV_QUOT];
-	return dm.val[PV_FRAME_IN] - dm.val[PV_ACC] <= dm.val[PV_QUOT];
+	if (dm.op.val[PV_ACC] > dm.op.val[PV_FRAME_IN])
+		return dm.op.val[PV_ACC] - dm.op.val[PV_FRAME_IN] <= dm.op.val[PV_QUOT];
+	return dm.op.val[PV_FRAME_IN] - dm.op.val[PV_ACC] <= dm.op.val[PV_QUOT];
 }
 
 uint32_t disp_sync_delay(struct disp_plan XDATA *plan, const struct video_timing XDATA *t,
@@ -546,7 +563,7 @@ uint32_t disp_sync_delay(struct disp_plan XDATA *plan, const struct video_timing
 	XDATA_COPY(dm.in.t, *t);
 	XDATA_COPY(dm.in.g, *g);
 	XDATA_COPY(dm.in.plan, *plan);
-	dm.val[PV_CAP_V] = dm.in.plan.cap_v_start;
+	dm.op.val[PV_CAP_V] = dm.in.plan.cap_v_start;
 	/*
 	 * input V sync to capture start: IH x cap V + cap H + IH x Dt / dt per line; the Dt
 	 * term is the line-buffer latency that places the picture (1:1: the bypass value,
@@ -579,12 +596,12 @@ uint32_t disp_sync_delay(struct disp_plan XDATA *plan, const struct video_timing
 	/* the display start plus the minimum lead, against the capture start */
 	plan_lines(PK_SYNC_MIN_LINES);
 	plan_add(PV_DISP_START);
-	if (dm.val[PV_ACC] > dm.val[PV_IN_START]) {
+	if (dm.op.val[PV_ACC] > dm.op.val[PV_IN_START]) {
 		/*
 		 * capture start moves down k = whole lines short + one (PK_ONE): the division drops
 		 * the part line, the extra line covers it, so the lead is never short
 		 */
-		dm.val[PV_ACC] -= dm.val[PV_IN_START];
+		dm.op.val[PV_ACC] -= dm.op.val[PV_IN_START];
 		plan_div(PI(t.h_total));
 		plan_add(PK_ONE);
 		plan_store(PV_SHIFT_LINES);
@@ -595,8 +612,8 @@ uint32_t disp_sync_delay(struct disp_plan XDATA *plan, const struct video_timing
 		plan_add(PV_IN_START);
 		plan_store(PV_IN_START);
 	}
-	plan->cap_v_start = (uint16_t)dm.val[PV_CAP_V];
-	dm.val[PV_IN_START] -= dm.val[PV_DISP_START]; /* the delay from here on */
+	plan->cap_v_start = (uint16_t)dm.op.val[PV_CAP_V];
+	dm.op.val[PV_IN_START] -= dm.op.val[PV_DISP_START]; /* the delay from here on */
 	/*
 	 * Display V shift (spec/seq/disp_sync_delay.tsv step 5): n = (delay + V sync x IH x
 	 * IVh / DVh) / IH + 1 = input lines to the end of the display V sync; at or after the
@@ -606,24 +623,24 @@ uint32_t disp_sync_delay(struct disp_plan XDATA *plan, const struct video_timing
 	 * V layout by 11 lines at R43 (key P00.2B[0F] / [11] / [13] / [15] 0x06 -> 0x11), not at
 	 * N30.
 	 */
-	dm.val[PV_DV_SHIFT] = 0u;
+	dm.op.val[PV_DV_SHIFT] = 0u;
 	plan_lines(PI(g.v_sync));
 	plan_scale(PI(plan.height), PI(plan.win_h));
 	plan_add(PV_IN_START);
 	plan_div(PI(t.h_total));
 	plan_add(PK_ONE);
-	if (dm.val[PV_ACC] >= dm.val[PV_CAP_V]) {
-		dm.val[PV_ACC] -= dm.val[PV_CAP_V];
+	if (dm.op.val[PV_ACC] >= dm.op.val[PV_CAP_V]) {
+		dm.op.val[PV_ACC] -= dm.op.val[PV_CAP_V];
 		plan_add(PK_ONE);
 		plan_scale(PI(plan.win_h), PI(plan.height));
 		plan_add(PK_ONE);
 		plan_store(PV_DV_SHIFT);
 		plan_mul(PI(t.h_total));
 		plan_scale(PI(plan.height), PI(plan.win_h));
-		dm.val[PV_IN_START] -= dm.val[PV_ACC];
+		dm.op.val[PV_IN_START] -= dm.op.val[PV_ACC];
 	}
-	plan->dv_shift = (uint16_t)dm.val[PV_DV_SHIFT];
-	return dm.val[PV_IN_START];
+	plan->dv_shift = (uint16_t)dm.op.val[PV_DV_SHIFT];
+	return dm.op.val[PV_IN_START];
 }
 
 void disp_stream(const struct disp_plan XDATA *plan, const struct dp_link XDATA *link,
@@ -634,10 +651,10 @@ void disp_stream(const struct disp_plan XDATA *plan, const struct dp_link XDATA 
 	s->h_total = dm.in.plan.dh_total;
 	s->v_total = dm.in.plan.dv_total;
 	plan_load_long(&dm.in.plan.dclk_hz);
-	dm.val[PV_LINK_RATE] = dm.in.link.link_rate;
-	dm.val[PV_LANES] = dm.in.link.lanes;
-	dm.val[PV_TU_SIZE] = dm.in.link.tu_size_symbols;
-	dm.val[PV_BPC] = dm.in.link.bpc;
+	dm.op.val[PV_LINK_RATE] = dm.in.link.link_rate;
+	dm.op.val[PV_LANES] = dm.in.link.lanes;
+	dm.op.val[PV_TU_SIZE] = dm.in.link.tu_size_symbols;
+	dm.op.val[PV_BPC] = dm.in.link.bpc;
 	plan_div_round(PK_HZ_PER_KHZ);
 	plan_store(PV_DCLK_KHZ);
 	/* Mvid = round(DCLK x Nvid / link clock), both reduced by DP_MVID_REDUCE */
@@ -647,7 +664,7 @@ void disp_stream(const struct disp_plan XDATA *plan, const struct dp_link XDATA 
 	plan_load(PV_DCLK_KHZ);
 	plan_mul(PK_NVID_PER_REDUCE);
 	plan_div_round(PV_LINK_KHZ);
-	s->mvid = dm.val[PV_ACC];
+	s->mvid = dm.op.val[PV_ACC];
 	/* TU fill = round(DCLK x TU size x bits per pixel / (link clock x lanes)), eighths */
 	plan_load(PV_LINK_RATE);
 	plan_mul(PK_LS_UNIT_KHZ);
@@ -658,6 +675,6 @@ void disp_stream(const struct disp_plan XDATA *plan, const struct dp_link XDATA 
 	plan_mul(PK_COLOURS);
 	plan_mul(PV_BPC);
 	plan_div_round(PV_LINK_KHZ);
-	s->tu_int = (uint8_t)(dm.val[PV_ACC] >> DP_TU_FRAC_BITS);
-	s->tu_frac = (uint8_t)(dm.val[PV_ACC] - ((uint32_t)s->tu_int << DP_TU_FRAC_BITS));
+	s->tu_int = (uint8_t)(dm.op.val[PV_ACC] >> DP_TU_FRAC_BITS);
+	s->tu_frac = (uint8_t)(dm.op.val[PV_ACC] - ((uint32_t)s->tu_int << DP_TU_FRAC_BITS));
 }

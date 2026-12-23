@@ -355,7 +355,7 @@ def write_tiles(profile, variant, out):
     for inputs in D.INPUTS:
         data = D.load_all(inputs=inputs)
         prof = next(p for p in data['panels'] if p['name'] == profile)
-        sets = [(o, k, e, p) for p in (D.PAGES, D.LIVE_PAGES) for o in (0, 90) for k in data['keys']['sets']
+        sets = [(o, k, e, p) for p in (data['pages'], D.LIVE_PAGES) for o in (0, 90) for k in data['keys']['sets']
                 for e in (False, True)]  # the live pages are their own set (osd_design.LIVE_PAGES)
         for orient, ks, edit, pages in sets:
             lay = D.layout_pages(data, prof, orient, variant, pages=pages, keyset=ks, edit=edit)

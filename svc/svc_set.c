@@ -41,6 +41,7 @@
 #define SET_FAILS_MAX 3u
 
 STATIC_ASSERT(SV_COUNT <= SLOG_PAYLOAD, "every value has its byte in the record");
+STATIC_ASSERT(EV_SET_PICTURE < EV_SET_STEP, "a save does not hold a changed Contrast back");
 STATIC_ASSERT(SLOG_SECTOR_BYTES == FLASH_SECTOR_BYTES, "the log's sector is the flash sector");
 STATIC_ASSERT(SLOG_PIECE_BYTES <= FLASH_PIECE_BYTES, "a log piece is a flash piece (FL.PIECE)");
 STATIC_ASSERT(FLASH_SECTOR_BYTES % SET_CHECK_BYTES == 0u, "the erase check ends at the sector end");
@@ -268,15 +269,176 @@ static void fail(uint8_t e)
 }
 
 /*
- * every live value to the sides that apply it: backlight, LEDs, display, OSD (a load or a new
- * image). The aspect setting goes to the display here, not only through the menu (EV_OSD_VALUES):
- * the keys start later, and the first picture would be planned twice
+ * The LED menu rows (spec/led_menu.md "Pages and rows"): the user states Picture, Searching and
+ * No signal are the store values SV_LED_PICTURE + state; a colour, level or style row changes one
+ * part of its state's value (LED_V())
+ */
+enum led_user_state {
+	LED_ST_PIC,
+	LED_ST_SEARCH,
+	LED_ST_NOSIG,
+	LED_STATES
+};
+
+STATIC_ASSERT(SV_LED_SEARCH - SV_LED_PICTURE == LED_ST_SEARCH &&
+		      SV_LED_NOSIGNAL - SV_LED_PICTURE == LED_ST_NOSIG,
+	      "the three LED states are store values next to each other");
+/* unsigned: a store index at or above SV_LED_MENU wraps the difference above SV_LED_MENU */
+STATIC_ASSERT(SV_LED_MENU - SV_COUNT <= SV_LED_MENU, "the LED menu ids are no store index");
+
+enum led_part {
+	LED_PART_COLOUR,
+	LED_PART_LEVEL,
+	LED_PART_STYLE,
+	LED_PARTS
+};
+
+/* table code of a row = state x LED_PARTS + part; Preset and Swap have none */
+#define LED_MF(st, part) ((uint8_t)((st) * LED_PARTS + (part)))
+#define LED_MF_NONE      U8_MAX
+
+/* per enum led_menu_field (svc/svc.h) */
+static const uint8_t CODE set_led_mf[LED_MF_COUNT] = {
+	LED_MF(LED_ST_NOSIG, LED_PART_COLOUR),
+	LED_MF(LED_ST_NOSIG, LED_PART_LEVEL),
+	LED_MF(LED_ST_NOSIG, LED_PART_STYLE),
+	LED_MF(LED_ST_PIC, LED_PART_COLOUR),
+	LED_MF(LED_ST_PIC, LED_PART_LEVEL),
+	LED_MF(LED_ST_PIC, LED_PART_STYLE),
+	LED_MF_NONE,
+	LED_MF(LED_ST_SEARCH, LED_PART_COLOUR),
+	LED_MF(LED_ST_SEARCH, LED_PART_LEVEL),
+	LED_MF(LED_ST_SEARCH, LED_PART_STYLE),
+	LED_MF_NONE,
+};
+
+/*
+ * spec/led_menu.md "Preset row": the colour of Picture, Searching and No signal per preset
+ * (a lit state is Steady at 100 %); index preset x LED_STATES + state
+ */
+static const uint8_t CODE set_led_pre[LED_PRE_CUSTOM * LED_STATES] = {
+	LED_COL_GREEN, LED_COL_RED, LED_COL_RED, /* Factory */
+	LED_COL_OFF,   LED_COL_RED, LED_COL_RED, /* No signal only */
+	LED_COL_GREEN, LED_COL_OFF, LED_COL_OFF, /* Picture only */
+	LED_COL_OFF,   LED_COL_OFF, LED_COL_OFF, /* All off */
+};
+
+/* the last custom set of this power-on (live only, never saved) for the Preset row's Custom */
+static struct {
+	uint8_t v[LED_STATES]; /* the three state values */
+	uint8_t have;          /* 1 = v holds a custom set */
+	uint8_t hold;          /* 1 = a preset writes the states: no set in between is kept */
+} XDATA set_led;
+
+/* the preset the three states match (an Off state matches whatever its style and level are) */
+static uint8_t led_preset(void)
+{
+	uint8_t p;
+	uint8_t st;
+	uint8_t c;
+	uint8_t v;
+
+	for (p = 0u; p < LED_PRE_CUSTOM; p++) {
+		for (st = 0u; st < LED_STATES; st++) {
+			c = set_led_pre[p * LED_STATES + st];
+			v = set_svc.live[SV_LED_PICTURE + st];
+			if (c == LED_COL_OFF) {
+				if (LED_V_COLOUR(v) != LED_COL_OFF)
+					break;
+			} else if (v != LED_V(LED_LV_100, c, LED_STY_STEADY)) {
+				break;
+			}
+		}
+		if (st == LED_STATES)
+			break;
+	}
+	return p;
+}
+
+/*
+ * the LED settings to the LED service (spec/led_menu.md "What the firmware does"); a custom set is
+ * kept for the Preset row
+ */
+static void led_out(void)
+{
+	uint8_t st;
+
+	svc_led_values(set_svc.live[SV_LED_PICTURE], set_svc.live[SV_LED_SEARCH],
+		       set_svc.live[SV_LED_NOSIGNAL], set_svc.live[SV_LED_SWAP]);
+	if (set_led.hold != 0u || led_preset() != LED_PRE_CUSTOM)
+		return;
+	for (st = 0u; st < LED_STATES; st++)
+		set_led.v[st] = set_svc.live[SV_LED_PICTURE + st];
+	set_led.have = 1u;
+}
+
+/*
+ * spec/led_menu.md "Migration of the old rows": the choices of the retired rows led_active
+ * (On, Off, Dim) and led_save (Off, Breathing, Steady), spec/settings/values.tsv
+ */
+#define OLD_ACTIVE_OFF  1u
+#define OLD_ACTIVE_DIM  2u
+#define OLD_SAVE_OFF    0u
+#define OLD_SAVE_BREATH 1u
+
+/*
+ * led_migrate() - the new LED values of a record written before them (spec/led_menu.md
+ * "Migration of the old rows")
+ *
+ * An older record has 0xFF (above every maximum) in the new bytes: where led_picture /
+ * led_nosignal came back out of range and the retired byte is in its old range, the new value
+ * comes from the old one; the range check after this gives the rest their defaults (led_search
+ * Red Steady 100 %, Swap Off). Dim was On until now: the user asked for a dim LED, it becomes Green
+ * at 50 %. The two old bytes hold Volume and Audio mute now: the old value is no volume, so the
+ * byte of such a record becomes 0xFF, which the range check turns into the default
+ * (spec/settings/README.md "A retired byte used again").
+ */
+static void led_migrate(void)
+{
+	uint8_t old = set_svc.img[SV_RETIRED_LED_ACTIVE];
+
+	if (set_svc.img[SV_LED_PICTURE] > sv_max[SV_LED_PICTURE]) {
+		set_svc.img[SV_RETIRED_LED_ACTIVE] = SLOG_ERASED;
+		if (old == OLD_ACTIVE_OFF)
+			set_svc.img[SV_LED_PICTURE] =
+				LED_V(LED_LV_100, LED_COL_OFF, LED_STY_STEADY);
+		else if (old == OLD_ACTIVE_DIM)
+			set_svc.img[SV_LED_PICTURE] =
+				LED_V(LED_LV_50, LED_COL_GREEN, LED_STY_STEADY);
+		else if (old <= SV_RETIRED_LED_ACTIVE_MAX)
+			set_svc.img[SV_LED_PICTURE] = LED_V_FACTORY_PICTURE;
+	}
+	old = set_svc.img[SV_RETIRED_LED_SAVE];
+	if (set_svc.img[SV_LED_NOSIGNAL] > sv_max[SV_LED_NOSIGNAL]) {
+		set_svc.img[SV_RETIRED_LED_SAVE] = SLOG_ERASED;
+		if (old == OLD_SAVE_OFF)
+			set_svc.img[SV_LED_NOSIGNAL] =
+				LED_V(LED_LV_100, LED_COL_OFF, LED_STY_STEADY);
+		else if (old == OLD_SAVE_BREATH)
+			set_svc.img[SV_LED_NOSIGNAL] =
+				LED_V(LED_LV_100, LED_COL_RED, LED_STY_BREATH);
+		else if (old <= SV_RETIRED_LED_SAVE_MAX)
+			set_svc.img[SV_LED_NOSIGNAL] = LED_V_FACTORY_NOSIGNAL;
+	}
+}
+
+/*
+ * the image becomes the live values (over a DDC/CI change that is not saved), and every one goes
+ * to the side that applies it: backlight, LEDs, display, audio, OSD (a load, a new image, a reset).
+ * The aspect setting goes to the display here, not only through the menu (EV_OSD_VALUES): the keys
+ * start later, and the first picture would be planned twice
  */
 static void values_out(void)
 {
+	uint8_t i;
+
+	for (i = 0u; i < SV_COUNT; i++)
+		set_svc.live[i] = set_svc.img[i];
 	svc_bl_brightness(set_svc.live[SV_BRIGHTNESS]);
-	svc_led_values(set_svc.live[SV_LED_ACTIVE], set_svc.live[SV_LED_SAVE]);
+	led_out();
 	(void)svc_disp_aspect_set(set_svc.live[SV_ASPECT]); /* E_ARG: never, sv_max = the last id */
+	svc_disp_values(set_svc.live);                      /* Contrast, colour, Sharpness */
+	svc_audio_values(set_svc.live);                     /* Audio, Volume, Audio mute */
 	k_post(SVC_OSD, EV_OSD_VALUES);
 }
 
@@ -288,15 +450,49 @@ static void load_apply(void)
 	if (set_svc.scan.have)
 		for (i = 0u; i < SLOG_PAYLOAD; i++)
 			set_svc.img[i] = set_svc.scan.payload[i];
+	led_migrate();
 	for (i = 0u; i < SV_COUNT; i++) {
-		/* indexes are never reused: any version loads; out of range = default */
+		/* a byte keeps its meaning (led_migrate()); out of range = default */
 		if (set_svc.img[i] < sv_min[i] || set_svc.img[i] > sv_max[i])
 			set_svc.img[i] = sv_default[i];
-		set_svc.live[i] = set_svc.img[i];
 	}
 	set_svc.loaded = true;
 	cut_export();
 	values_out();
+}
+
+/*
+ * the defaults of every value into the saved image (SL.RESET); 1 when the image changed (a byte,
+ * not a bool: bool returns cost the DEBUG LAB link IRAM bits it does not have)
+ */
+static uint8_t img_defaults(void)
+{
+	uint8_t i;
+	uint8_t v;
+	uint8_t changed = 0u;
+
+	for (i = 0u; i < SLOG_PAYLOAD; i++) {
+		v = i < SV_COUNT ? sv_default[i] : SLOG_ERASED;
+		if (set_svc.img[i] != v)
+			changed = 1u;
+		set_svc.img[i] = v;
+	}
+	return changed;
+}
+
+static void plan_next(void);
+
+/* the image goes live and to the other sides and is saved at once (SL.RESET) */
+static void img_take(void)
+{
+	values_out();
+	cut_export();
+	set_svc.gen++;
+	set_svc.fails = 0u;
+	set_svc.want = true;
+	/* a scan or a write running plans the save when it ends (write_done(), scan_step()) */
+	if (set_svc.phase == SET_PH_IDLE)
+		plan_next();
 }
 
 static void write_start(uint8_t sector, uint8_t slot)
@@ -546,9 +742,15 @@ static void on_start(void)
 		set_svc.live[i] = sv_default[i];
 	}
 	/* the LED service keeps no copy of the defaults: they come from here (svc_led EV_START) */
-	svc_led_values(set_svc.live[SV_LED_ACTIVE], set_svc.live[SV_LED_SAVE]);
+	led_out();
 	cut_reset();
 	boot_load(); /* DEBUG: nothing here, the read arm loads (SL.ARM) */
+}
+
+/* a plain helper: a BANKED function must not end with a BANKED call (docs/banking.md) */
+static void picture_seek(void)
+{
+	svc_disp_pic_sync();
 }
 
 void svc_set_run(uint8_t ev) BANKED
@@ -569,6 +771,10 @@ void svc_set_run(uint8_t ev) BANKED
 			plan_next();
 		return;
 	}
+	if (ev == EV_SET_PICTURE) {
+		picture_seek();
+		return;
+	}
 	/* if chain: SDCC makes a switch an ljmp table, refused in a code bank (gate xbank X4) */
 	if (set_svc.phase == SET_PH_SCAN)
 		scan_step();
@@ -580,12 +786,131 @@ void svc_set_run(uint8_t ev) BANKED
 		erase_step();
 }
 
+static uint8_t set_put_value(uint8_t id, uint8_t v, uint8_t src);
+
+#if SILMA_AUDIO_OUT
+uint8_t svc_set_writing(void) BANKED
+{
+	return set_svc.phase != SET_PH_IDLE ? 1u : 0u;
+}
+#endif
+
+uint8_t svc_set_reset(void) BANKED
+{
+	if (!set_svc.loaded)
+		return E_BUSY; /* the log is not read yet: its values would replace the defaults */
+	if (img_defaults() != 0u)
+		img_take();
+	else
+		values_out(); /* the saved image is the defaults: the live values follow, no record
+			       */
+	/*
+	 * after the defaults reached the LED and OSD services: the LED blink is over the new look,
+	 * the "Settings reset" card (the no signal card's second form) answers the user
+	 */
+	k_post(SVC_LED, EV_LED_WINK);
+	k_post(SVC_OSD, EV_OSD_RESET);
+	return E_OK;
+}
+
+/* the menu value of LED row @f (enum led_menu_field, svc/svc.h SV_LED_MENU) */
+static uint8_t set_led_get(uint8_t f)
+{
+	uint8_t m;
+	uint8_t v;
+
+	if (f == LED_MF_PRESET)
+		return led_preset();
+	if (f == LED_MF_SWAP)
+		return set_svc.live[SV_LED_SWAP];
+	if (f >= LED_MF_COUNT)
+		return 0u;
+	m = set_led_mf[f];
+	v = set_svc.live[SV_LED_PICTURE + m / LED_PARTS];
+	m %= LED_PARTS;
+	if (m == LED_PART_COLOUR)
+		return LED_V_COLOUR(v);
+	if (m == LED_PART_LEVEL)
+		return LED_V_LEVEL(v);
+	return LED_V_STYLE(v);
+}
+
 uint8_t svc_set_get(uint8_t id) BANKED
 {
+	if (id >= SV_LED_MENU)
+		return set_led_get((uint8_t)(id - SV_LED_MENU));
 	return id < SV_COUNT ? set_svc.live[id] : 0u;
 }
 
+/*
+ * a preset's three state values (spec/led_menu.md "Preset row"): a lit state Steady at 100 %, an
+ * Off state keeps its style and level; Custom = the kept custom set
+ */
+static uint8_t led_preset_put(uint8_t p)
+{
+	uint8_t st;
+	uint8_t c;
+	uint8_t v;
+	uint8_t err = E_OK;
+
+	if (p >= LED_PRE_COUNT || (p == LED_PRE_CUSTOM && set_led.have == 0u))
+		return E_ARG;
+	if (!set_svc.loaded)
+		return E_BUSY;
+	set_led.hold = 1u;
+	for (st = 0u; st < LED_STATES; st++) {
+		v = set_svc.live[SV_LED_PICTURE + st];
+		if (p == LED_PRE_CUSTOM) {
+			v = set_led.v[st];
+		} else {
+			c = set_led_pre[p * LED_STATES + st];
+			if (c != LED_COL_OFF)
+				v = LED_V(LED_LV_100, c, LED_STY_STEADY);
+			else
+				v = LED_V(LED_V_LEVEL(v), LED_COL_OFF, LED_V_STYLE(v));
+		}
+		if (err == E_OK)
+			err = set_put_value(SV_LED_PICTURE + st, v, SV_SRC_KEY);
+	}
+	set_led.hold = 0u;
+	return err;
+}
+
+/* LED row @f takes choice @v: one part of a state value, Swap, or a preset (a key change) */
+static uint8_t set_led_put(uint8_t f, uint8_t v)
+{
+	uint8_t m;
+	uint8_t x;
+
+	if (f == LED_MF_PRESET)
+		return led_preset_put(v);
+	if (f == LED_MF_SWAP)
+		return set_put_value(SV_LED_SWAP, v, SV_SRC_KEY);
+	if (f >= LED_MF_COUNT)
+		return E_ARG;
+	m = set_led_mf[f];
+	x = set_svc.live[SV_LED_PICTURE + m / LED_PARTS];
+	m %= LED_PARTS;
+	if (m == LED_PART_COLOUR && v < LED_V_COLOURS)
+		x = LED_V(LED_V_LEVEL(x), v, LED_V_STYLE(x));
+	else if (m == LED_PART_LEVEL && v < LED_V_LEVELS)
+		x = LED_V(v, LED_V_COLOUR(x), LED_V_STYLE(x));
+	else if (m == LED_PART_STYLE && v < LED_V_STYLES)
+		x = LED_V(LED_V_LEVEL(x), LED_V_COLOUR(x), v);
+	else
+		return E_ARG;
+	return set_put_value(SV_LED_PICTURE + set_led_mf[f] / LED_PARTS, x, SV_SRC_KEY);
+}
+
 uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src) BANKED
+{
+	if (id >= SV_LED_MENU && src <= SV_SRC_DDC)
+		return set_led_put((uint8_t)(id - SV_LED_MENU), v);
+	return set_put_value(id, v, src);
+}
+
+/* svc_set_put() of a store value */
+static uint8_t set_put_value(uint8_t id, uint8_t v, uint8_t src)
 {
 	if (id >= SV_COUNT || v < sv_min[id] || v > sv_max[id] || src > SV_SRC_DDC)
 		return E_ARG;
@@ -595,8 +920,13 @@ uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src) BANKED
 		set_svc.live[id] = v;
 		if (id == SV_BRIGHTNESS)
 			svc_bl_brightness(v);
-		else if (id == SV_LED_ACTIVE || id == SV_LED_SAVE)
-			svc_led_values(set_svc.live[SV_LED_ACTIVE], set_svc.live[SV_LED_SAVE]);
+		else if (id == SV_CONTRAST || id == SV_COLOUR || id == SV_SHARPNESS)
+			svc_disp_values(set_svc.live);
+		else if (id == SV_LED_PICTURE || id == SV_LED_SEARCH || id == SV_LED_NOSIGNAL ||
+			 id == SV_LED_SWAP)
+			led_out();
+		else if (SVC_AUDIO_SETTING(id))
+			svc_audio_values(set_svc.live);
 		/* the OSD shows a change it did not make (a key change comes from the OSD itself)
 		 */
 		if (src != SV_SRC_KEY)
@@ -654,7 +984,6 @@ static void cut_read_step(void)
 
 uint8_t svc_set_cut_poll(void) BANKED
 {
-	uint8_t i;
 	uint8_t k;
 
 	if (!cut_write && cut_arm(CUT_ARM_WRITE))
@@ -674,24 +1003,14 @@ uint8_t svc_set_cut_poll(void) BANKED
 		return cut_read;
 	set_cut[CUT_TRIGGER] = 0u;
 	/* a known image: the defaults with OSD position k (the suite knows its bytes) */
-	for (i = 0u; i < SLOG_PAYLOAD; i++)
-		set_svc.img[i] = SLOG_ERASED;
-	for (i = 0u; i < SV_COUNT; i++)
-		set_svc.img[i] = sv_default[i];
+	(void)img_defaults();
 	set_svc.img[SV_OSD_POSITION] = k;
 	cut_gap = set_cut[CUT_GAP]; /* one read of the poked byte */
 	cut_gap *= CUT_GAP_STEP_MS;
 	if (cut_gap == 0u)
 		cut_gap = CUT_GAP_MS;
-	for (i = 0u; i < SV_COUNT; i++)
-		set_svc.live[i] = set_svc.img[i];
-	values_out();
-	cut_export();
-	set_svc.gen++;
-	set_svc.fails = 0u;
-	set_svc.want = true;
 	cut_slow = true;
-	plan_next(); /* before the write arm the save waits (cut_hold) */
+	img_take(); /* before the write arm the save waits (cut_hold) */
 	return cut_read;
 }
 #endif

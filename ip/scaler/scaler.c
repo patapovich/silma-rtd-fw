@@ -8,12 +8,16 @@
  * written index first, then data, for every byte (no auto-increment). Module state: the one
  * static struct below.
  */
+#include "chip_sfr.h"
 #include "chip_fields.h"
 #include "chip/chip.h"
+#include "hal/clk.h"
 #include "hal/reg.h"
 #include "ip/scaler/scaler.h"
 #include "kernel/k.h"
-#include "lib/disp_plan.h"     /* disp_sync_bob */
+#include "kernel/kirq.h"
+#include "lib/disp_plan.h" /* disp_sync_bob */
+#include "lib/long_div.h"
 #include "lib/policy_limits.h" /* POLICY_BOB */
 #include "lib/records.h"
 #include "panel/panel.h"
@@ -199,16 +203,21 @@ bool scaler_dvs_seen(void) BANKED
 	return (reg_rd(SYS_STATUS1_REG) & SYS_STATUS1_DVS_MASK) != 0u;
 }
 
+/* pass_ms() - the age of this pass (kernel/sched.c; a pass is far shorter than 256 ms) */
+static uint8_t pass_ms(void)
+{
+	return (uint8_t)((uint8_t)k_now16() - (uint8_t)k_pass_tick);
+}
+
 bool scaler_den_stop_wait(uint8_t ms) BANKED
 {
 	/*
 	 * the end of the active region opens the vertical blank (for example 9 lines at N30: the
 	 * display total 1545 less 1536 active, about 190 us [spec/video/disp_plan.tsv]),
-	 * plus the lines above the OSD box; polled, not an interrupt (INT0 belongs to the receiver)
-	 */
-	uint16_t t0 = k_now16();
-
-	/*
+	 * plus the lines above the OSD box; polled, not an interrupt (INT0 belongs to the
+	 * receiver). The time counts from the start of the pass, not from the call: the pass stays
+	 * in its bound when other services ran before (design:events)
+	 *
 	 * write 1 to clear the stop flag only; the interrupt enables of the register keep the value
 	 * the receiver's interrupt routing leaves them at (0), the start flag is written 0 (no
 	 * effect)
@@ -217,8 +226,122 @@ bool scaler_den_stop_wait(uint8_t ms) BANKED
 	do {
 		if (reg_ftest(SYS_IRQ_CTRL1_TOTAL_STOP_IRQ) != 0u)
 			return true;
-	} while ((uint16_t)(k_now16() - t0) < ms);
+	} while (pass_ms() < ms);
 	return false;
+}
+
+/*
+ * A clock of one byte for scaler_blank_enter(): Timer2, the counter of the tick (hal/clk.h). From
+ * the reload value to the overflow it only grows, so over a reload a difference of two reads is
+ * too large by BLANK_CLK_RELOAD (27 steps). It cannot tell a gap of a whole tick (1.00 to 1.05 ms)
+ * from a short one: the longest handler takes about 0.6 ms in emu2.
+ */
+/* steps of 32 counts (4.4 us), so that a whole tick fits the byte */
+#define BLANK_CLK_SHIFT 5u
+/* as BLANK_CLK_SHIFT: bits 12:5 of the count, the high byte moved by what is left of 8 */
+#define BLANK_CLK(hi, lo) \
+	((uint8_t)((uint8_t)((hi) << (8u - BLANK_CLK_SHIFT)) | ((lo) >> BLANK_CLK_SHIFT)))
+#define BLANK_CLK_RELOAD BLANK_CLK(HI8(T2_RELOAD_RUN), LO8(T2_RELOAD_RUN))
+/*
+ * the oldest stop scaler_blank_enter takes, in steps (48 us): longer than a run of the
+ * PWM handler (up to 40 us in emu2 with the tick behind it). The writes ended at most 70 us after
+ * the stop in emu2; the shortest blank is 9 lines at 60 Hz = 97 us [
+ * spec/video/disp_plan.tsv]. Two PWM edges, one over the stop and one in the writes, could pass it
+ */
+#define BLANK_FRESH 11u
+/*
+ * longest time from the input stop to the display stop, in steps (0.26 ms; at least 0.14 ms
+ * over a reload): the two are the line buffer apart, a few lines (2.5 at N30 = 53 us [
+ * spec/video/disp_plan.tsv sync_dt_bypass]). INT1 is masked for so long
+ */
+#define BLANK_SHOW_MAX 60u
+STATIC_ASSERT((T2_PERIOD(T2_RELOAD_RUN) >> BLANK_CLK_SHIFT) < UINT8_MAX, "a tick fits the byte");
+STATIC_ASSERT(BLANK_CLK_RELOAD > BLANK_FRESH, "a short gap over a reload is not fresh");
+
+#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+struct scaler_blank_seen XDATA scaler_blank_seen;
+static uint8_t XDATA blank_from; /* the clock before the stop that was taken */
+#define BLANK_LATE()                                     \
+	do {                                             \
+		if (scaler_blank_seen.late != UINT8_MAX) \
+			scaler_blank_seen.late++;        \
+	} while (0)
+#define BLANK_TAKEN(from, age)                             \
+	do {                                               \
+		blank_from = (from);                       \
+		scaler_blank_seen.taken++;                 \
+		if ((age) > scaler_blank_seen.age_max)     \
+			scaler_blank_seen.age_max = (age); \
+	} while (0)
+/* not after a search that found no stop */
+#define BLANK_LEFT()                                        \
+	do {                                                \
+		uint8_t t_ = blank_clock();                 \
+		if (t_ < blank_from)                        \
+			t_ -= BLANK_CLK_RELOAD;             \
+		t_ -= blank_from;                           \
+		if (!EX1 && t_ > scaler_blank_seen.end_max) \
+			scaler_blank_seen.end_max = t_;     \
+	} while (0)
+#else
+#define BLANK_LEFT()           ((void)0)
+#define BLANK_LATE()           ((void)0)
+#define BLANK_TAKEN(from, age) ((void)(from), (void)(age))
+#endif
+
+/* scratch of the functions below: DEBUG DP images have no XDATA left */
+static struct {
+	uint8_t hi;
+	uint8_t lo;
+	uint8_t before; /* a time before the newest look that saw no stop */
+	uint8_t t;
+} IDATA blank;
+
+static uint8_t blank_clock(void)
+{
+	/* a carry between the reads, also one in an interrupt: again */
+	do {
+		blank.hi = TH2;
+		blank.lo = TL2;
+	} while (blank.hi != TH2);
+	return BLANK_CLK(blank.hi, blank.lo);
+}
+
+bool scaler_blank_enter(uint8_t ms) BANKED
+{
+	blank.t = blank_clock();
+	reg_clear(SYS_STATUS1_IENA_STOP);
+	do {
+		blank.before = blank.t;
+		blank.t = blank_clock();
+		if (reg_ftest(SYS_STATUS1_IENA_STOP) != 0u) {
+			k_int1_off(); /* first: a handler that ran up to here counts */
+			blank.t = blank_clock() - blank.before;
+			if (blank.t <= BLANK_FRESH) {
+				BLANK_TAKEN(blank.before, blank.t);
+				return true;
+			}
+			k_int1_on();
+			BLANK_LATE();
+			break; /* the next stop comes a frame later */
+		}
+		/* the display stop that scaler_blank_show() waits for comes after this one */
+		reg_clear(SYS_IRQ_CTRL1_TOTAL_STOP_IRQ);
+	} while (pass_ms() < ms);
+	return false;
+}
+
+void scaler_blank_show(void) BANKED
+{
+	while (reg_ftest(SYS_IRQ_CTRL1_TOTAL_STOP_IRQ) == 0u &&
+	       (uint8_t)(blank_clock() - blank.before) < BLANK_SHOW_MAX)
+		;
+}
+
+void scaler_blank_leave(void) BANKED
+{
+	BLANK_LEFT();
+	k_int1_on();
 }
 
 /* the capture window, see spec/seq/disp_capture.tsv steps 4-15 */
@@ -617,18 +740,20 @@ static uint8_t sync_delay_bob(uint16_t lines, uint16_t rest)
 /* the sync delay, see spec/seq/disp_sync_delay.tsv */
 uint8_t scaler_sync_delay(uint32_t input_clocks) BANKED
 {
-	uint32_t whole;
 	uint16_t lines;
 	uint16_t rest;
 	uint16_t n16;
 
 	if (scaler.ih_total == 0u)
 		return E_ORDER; /* no capture window yet: no line length */
-	whole = input_clocks / scaler.ih_total;
-	if (whole > SYNC_LINES_MAX)
+	/* whole lines and the clocks left over, one long division (lib/long_div.h) */
+	LDIV.n = input_clocks;
+	LDIV.d = scaler.ih_total;
+	long_div_far();
+	if (LDIV.q > SYNC_LINES_MAX)
 		return E_ARG; /* also a delay below 0 (disp_sync_delay()) */
-	lines = (uint16_t)whole;
-	rest = (uint16_t)(input_clocks - (uint32_t)lines * scaler.ih_total);
+	lines = (uint16_t)LDIV.q;
+	rest = (uint16_t)LDIV.n;
 	if (POLICY_BOB && scaler.field != SCALER_FIELD_OFF)
 		return sync_delay_bob(lines, rest);
 	n16 = rest / SYNC_CLK_STEP;

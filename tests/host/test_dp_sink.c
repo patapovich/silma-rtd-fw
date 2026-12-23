@@ -6,8 +6,9 @@
  * equalisation with pattern 2 or 3, rate and lane fallback) and scripted lanes that lock only at a
  * given swing / pre-emphasis level. Cases: the link-training matrix of spec/dp/README.md (RBR, HBR,
  * HBR2 with 1, 2 and 4 lanes, pattern 2 and pattern 3), the adjust loops, a lane that never locks
- * (lane fallback), refused link settings, the exact status byte layout, the request cap of level 3
- * and a lock lost after the training.
+ * (lane fallback), refused link settings, the exact status byte layout, the request cap of level 3,
+ * the link status updated (0x204 bit 7) and sink status (0x205) bytes, and a lock lost after the
+ * training.
  */
 #include <stdio.h>
 #include <string.h>
@@ -24,6 +25,8 @@
 #define REQ_PRE_SHIFT   2u
 #define SET_PRE_SHIFT   3u
 #define ODD_SHIFT       4u
+/* 0x204 at the end of equalisation: updated + interlane align done */
+#define ALIGN_DONE (DPCD_LINK_STATUS_UPDATED | DPCD_LANES_ALIGNED)
 
 /* the scripted lanes: the level each lane needs to lock / to pass the equalisation check */
 static uint8_t cr_need[DPCD_LANES_MAX];
@@ -141,7 +144,9 @@ static int train_once(uint8_t rate, uint8_t lanes, uint8_t tp)
 		cr_loops_total++;
 		lanes_now(lanes, &cr, &eq);
 		st = dp_sink_update(cr, eq, eq, true);
-		EXPECT(st[DPCD_LT_ALIGN_IDX] == 0u, "no alignment in pattern 1");
+		EXPECT(st[DPCD_LT_ALIGN_IDX] == DPCD_LINK_STATUS_UPDATED,
+		       "pattern 1: updated, no alignment (%02X)", st[DPCD_LT_ALIGN_IDX]);
+		EXPECT(st[DPCD_LT_SINK_IDX] == 0u, "pattern 1: not in sync");
 		if (all_bits(st, lanes, DPCD_LANE_CR_DONE))
 			break;
 		if (adopt(st, lanes, same, 1))
@@ -158,11 +163,16 @@ static int train_once(uint8_t rate, uint8_t lanes, uint8_t tp)
 		if (!all_bits(st, lanes, DPCD_LANE_CR_DONE))
 			return 0;
 		if (all_bits(st, lanes, DPCD_LANE_ALL_DONE) &&
-		    st[DPCD_LT_ALIGN_IDX] == DPCD_LANES_ALIGNED) {
+		    st[DPCD_LT_ALIGN_IDX] == ALIGN_DONE) {
+			/* the factory's order: in sync only once the source ends the pattern */
+			EXPECT(st[DPCD_LT_SINK_IDX] == 0u, "EQ done: not in sync yet");
 			EXPECT(dp_sink_pattern(DPCD_TP_OFF) == DP_SINK_END, "pattern 0 = END");
 			EXPECT(dp_sink_trained(), "trained at pattern 0");
 			lanes_now(lanes, &cr, &eq);
-			(void)dp_sink_update(cr, eq, eq, true);
+			st = dp_sink_update(cr, eq, eq, true);
+			EXPECT(!dp_sink_trained() || (st[DPCD_LT_ALIGN_IDX] == ALIGN_DONE &&
+						      st[DPCD_LT_SINK_IDX] == DPCD_SINK_IN_SYNC),
+			       "END: %02X %02X", st[DPCD_LT_ALIGN_IDX], st[DPCD_LT_SINK_IDX]);
 			return dp_sink_trained();
 		}
 		(void)adopt(st, lanes, same, 0);
@@ -247,9 +257,20 @@ static void adjust_loops(void)
 	       "adjust: trained");
 	EXPECT(got_rate == DPCD_LINK_BW_5_4 && got_lanes == DPCD_LANES_MAX,
 	       "adjust: no fallback (%02X x%u)", got_rate, got_lanes);
-	EXPECT(cr_loops_total == 3u, "adjust: 3 clock recovery reads (%u)", cr_loops_total);
+	/* lanes 1 and 3 are asked for level 2 at once */
+	EXPECT(cr_loops_total == 2u, "adjust: 2 clock recovery reads (%u)", cr_loops_total);
 	EXPECT(eq_loops_total == 2u, "adjust: 2 equalisation reads (%u)", eq_loops_total);
 	EXPECT(swing_of(drive[1]) == 2u && pre_of(drive[0]) == 1u, "adjust: drive reached");
+
+	/* the swing levels asked for without a clock: 0 and 1 ask for 2, 2 and 3 ask for 3 */
+	lanes_reset();
+	cr_need[2] = 3u;
+	cr_loops_total = 0u;
+	dp_sink_begin(DPCD_LINK_BW_5_4, DPCD_LANES_MAX);
+	EXPECT(train(DPCD_LINK_BW_5_4, DPCD_LANES_MAX, DPCD_TP_3, &got_rate, &got_lanes),
+	       "swing 3: trained");
+	EXPECT(cr_loops_total == 3u && swing_of(drive[2]) == 3u, "swing 3: levels 0, 2, 3 (%u)",
+	       cr_loops_total);
 }
 
 /* lane 3 never locks: 4 lanes fail at every rate, the source ends at HBR2 with 2 lanes */
@@ -289,7 +310,8 @@ static void refused(void)
 	EXPECT(dp_sink_pattern((uint8_t)(DPCD_TP_1 | TP_SCRAMBLE_OFF)) == DP_SINK_IDLE,
 	       "stays idle after a refusal");
 	st = dp_sink_update(0x0Fu, 0x0Fu, 0x0Fu, true);
-	EXPECT(st[0] == 0u && st[1] == 0u && st[2] == 0u && st[4] == 0u && st[5] == 0u,
+	EXPECT(st[0] == 0u && st[1] == 0u && st[2] == 0u && st[3] == 0u && st[4] == 0u &&
+		       st[5] == 0u,
 	       "status and requests 0 after a refusal");
 	EXPECT(dp_sink_link(DPCD_LINK_BW_1_62, (uint8_t)(2u | LANE_ENH_FRAME)),
 	       "RBR x2 with enhanced framing");
@@ -314,12 +336,13 @@ static void layout(void)
 	st = dp_sink_update(0x01u, 0u, 0u, false);
 	/* lane 0 done, lane 1 not: lane 1 asks swing 3, its pre-emphasis 1 trimmed to 0 (sum cap)
 	 */
-	EXPECT(st[0] == 0x01u && st[1] == 0u && st[2] == 0u, "CR status %02X %02X %02X", st[0],
-	       st[1], st[2]);
+	EXPECT(st[0] == 0x01u && st[1] == 0u && st[2] == 0x80u && st[3] == 0u,
+	       "CR status %02X %02X %02X %02X", st[0], st[1], st[2], st[3]);
 	EXPECT(st[4] == 0x35u && st[5] == 0u, "CR requests %02X %02X", st[4], st[5]);
 	(void)dp_sink_pattern((uint8_t)(DPCD_TP_2 | TP_SCRAMBLE_OFF));
 	st = dp_sink_update(0x03u, 0x01u, 0x03u, true);
-	EXPECT(st[0] == 0x57u && st[2] == 0u, "EQ status %02X align %02X", st[0], st[2]);
+	EXPECT(st[0] == 0x57u && st[2] == 0x80u && st[3] == 0u, "EQ status %02X align %02X", st[0],
+	       st[2]);
 	/*
 	 * the source kept its drive: lane 0 done asks for it (swing 1, pre 1); lane 1 fails the
 	 * pattern check at swing 2 + pre 1 = 3, no level left: it asks for its drive too
@@ -331,10 +354,26 @@ static void layout(void)
 	EXPECT(st[4] == 0x65u, "EQ requests after a lower drive %02X", st[4]);
 	dp_sink_drive(set);
 	st = dp_sink_update(0x03u, 0x03u, 0x03u, true);
-	EXPECT(st[0] == 0x77u && st[1] == 0u && st[2] == DPCD_LANES_ALIGNED, "done %02X %02X",
-	       st[0], st[2]);
+	/* the factory's bytes at EQ done: 0x204 = 81, 0x205 still 00 (fac-read) */
+	EXPECT(st[0] == 0x77u && st[1] == 0u && st[2] == 0x81u && st[3] == 0u,
+	       "done %02X %02X %02X", st[0], st[2], st[3]);
 	st = dp_sink_update(0x03u, 0x03u, 0x03u, false);
-	EXPECT(st[2] == 0u, "not deskewed: no alignment");
+	EXPECT(st[2] == 0x80u, "not deskewed: no alignment");
+	/* pattern 0 after it: in sync (0x205 = 01) while the lanes hold, out of sync without */
+	(void)dp_sink_update(0x03u, 0x03u, 0x03u, true);
+	(void)dp_sink_pattern(DPCD_TP_OFF);
+	st = dp_sink_update(0x03u, 0u, 0x03u, true);
+	EXPECT(st[0] == 0x77u && st[2] == 0x81u && st[3] == 0x01u, "END %02X %02X %02X", st[0],
+	       st[2], st[3]);
+	st = dp_sink_update(0x03u, 0u, 0x03u, false);
+	EXPECT(st[2] == 0x80u && st[3] == 0u, "END not deskewed %02X %02X", st[2], st[3]);
+	/* a new link setting clears all, the next update of a training sets bit 7 only */
+	EXPECT(dp_sink_link(DPCD_LINK_BW_5_4, 2u), "HBR2 x2 again");
+	st = dp_sink_update(0x03u, 0x03u, 0x03u, true);
+	EXPECT(st[2] == 0u && st[3] == 0u, "idle after a new setting %02X %02X", st[2], st[3]);
+	(void)dp_sink_pattern((uint8_t)(DPCD_TP_1 | TP_SCRAMBLE_OFF));
+	st = dp_sink_update(0x03u, 0u, 0u, false);
+	EXPECT(st[2] == 0x80u && st[3] == 0u, "new pattern 1 %02X %02X", st[2], st[3]);
 }
 
 /* a lane that loses its lock after the training clears its bits and the trained flag */
@@ -351,9 +390,12 @@ static void lost_lock(void)
 	/* lane 2 lost its symbol lock; after the training there is no pattern check */
 	st = dp_sink_update(0x0Fu, 0u, 0x0Bu, true);
 	EXPECT(!dp_sink_trained(), "lost: not trained");
-	EXPECT(st[1] == 0x71u && st[2] == 0u, "lost: lane 2 CR only (%02X %02X)", st[1], st[2]);
-	(void)dp_sink_update(0x0Fu, 0u, 0x0Fu, true);
+	EXPECT(st[1] == 0x71u && st[2] == DPCD_LINK_STATUS_UPDATED && st[3] == 0u,
+	       "lost: lane 2 CR only, out of sync (%02X %02X %02X)", st[1], st[2], st[3]);
+	st = dp_sink_update(0x0Fu, 0u, 0x0Fu, true);
 	EXPECT(dp_sink_trained(), "lock back: trained");
+	EXPECT(st[2] == ALIGN_DONE && st[3] == DPCD_SINK_IN_SYNC, "lock back: in sync (%02X %02X)",
+	       st[2], st[3]);
 	EXPECT(dp_sink_pattern((uint8_t)(DPCD_TP_1 | TP_SCRAMBLE_OFF)) == DP_SINK_CR &&
 		       !dp_sink_trained(),
 	       "a new training clears the flag");

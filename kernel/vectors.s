@@ -24,6 +24,10 @@
 	.area	CSEG	(CODE)
 	.area	CONST	(CODE)
 	.area	XINIT	(CODE)
+	; XDATA area order: the paged XDATA page (PDATA objects, one 256-byte page that MPAGE names,
+	; crt0) at the linker XRAM start, the other linker XRAM after it
+	.area	PSEG	(PAG,XDATA)
+	.area	XSEG	(XDATA)
 
 	.area	VECTOR	(ABS,CODE)
 	.org	0x0000

@@ -6,18 +6,35 @@ facts for code: `tools/gen_regs.py` generates `chip/<chip>/fields.h` (XDATA regi
 without running a tool; a spec change shows its effect in the diff) and gate `gen` fails when they differ from a
 fresh generation (`make regs` regenerates them).
 
+The same table as pages to read, one per hardware block, is the register book `docs/regbook/rl6492/README.md`
+(`tools/gen_regbook.py`, written by `make regs` too; gate `docs` fails when it is stale).
+
 Chips: `rl6492/` (RTD2556VD, the PCB800869) and `rl6432/` (RTD2556T, compile check only, next section). The
 `rl6492` table holds the fields the code uses and the fields the M1b draft needs.
 
 ## Second chip (compile check)
 
-`rl6432/` is no supported chip: no image is built for it and nothing in it was seen on hardware. It exists so that
-the layer rule has a compiler behind it: gate `chipcompile` (`tools/gates/gate_chipcompile.sh`, alone: `make
-compile-rl6432`) compiles every `svc/` and `lib/` module of a build against `chip/rl6432/`. The table holds only the
-registers those modules reach through inline verbs of `ip/`, `hal/` and `kernel/` headers, under the same functional
-names and at that chip's addresses. An address-named macro (`P9C_01_...`) or a register this table does not have
-stops the build. When a new inline verb fails the gate, either the verb moves into a block's C file or the register
-gets its row here. `chip/rl6432/chip_cfg.h` lends the constants of RL6492 and refuses any build but the check.
+`rl6432/` is no supported chip: no image is built for it and nothing in it was seen on hardware. It serves two things.
+
+- **The layer rule has a compiler behind it.** Gate `chipcompile` (`tools/gates/gate_chipcompile.sh`, alone: `make
+  compile-rl6432`) compiles every `svc/` and `lib/` module of a build against `chip/rl6432/`. An address-named macro
+  (`P9C_01_...`) or a register this table does not have stops the build. When a new inline verb fails the gate, either the
+  verb moves into a block's C file or the register gets its row here.
+- **It is the start of a port.** `rl6432/regs.tsv` holds, at that chip's addresses, the registers of the first level: core,
+  watchdog, clocks, DDC channels with channel 3, debug slave, flash port, power groups, port pins, key ADC, and the eDP
+  transmitter with its AUX channel. Scaler, OSD, colour and the receivers are not in it. `rl6432/boot.tsv` has the memory
+  map, `rl6432/power.md` the power groups and their order.
+
+What a row of `rl6432/regs.tsv` says and does not say:
+
+- The layout and the reset values come from the register databases (`own-die-db`, or `same-name-same-address` on pages 9C and
+  9D, which the database of the die lacks). A field name shared with the RL6492 table is there only where the bits agree.
+- Named values are those Silma uses on the RL6492. None was tried on this die.
+- A port pin has no role name, only its port number: the role is a fact of a board. The four exceptions (`SYS_PIN_PANEL_VCC`,
+  `SYS_PIN_BL_EN`, `SYS_PIN58_FN`, `SYS_PIN83_FN`) are names that shared headers ask for.
+
+`chip/rl6432/chip_cfg.h` gives the few constants a source supports. The rest is lent by the RL6492 for the check only; any
+other build stops at the name it misses.
 
 ## Columns of `regs.tsv`
 

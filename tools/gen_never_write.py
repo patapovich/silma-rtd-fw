@@ -38,8 +38,14 @@ F_GA = ['_pwr_group_up', '_pwr_group_release']      # P0_09 read-modify-writes w
 F_M2PLL = ['_clk_pll_on', '_clk_pll_wd_pulse', '_clk_pll_run']  # M0 phase 08, hal/clk_pll.c (M1a never writes P01_E0..E5)
 F_EFUSE = ['_edptx_efuse_read']
 F_EFUSE_DUMP = ['_edptx_efuse_dump']        # DEBUG builds only (ip/edp/edp_efuse_dbg.c, C5 4C, BL-159b)
+# DP builds only (ip/typec/typec_trim.c, spec/seq/typec_trim.tsv): the read of the USB-C port's trims, its
+# clock / type / address writes and its read start
+F_EFUSE_TYPEC = ['_typec_trim', '_trim_start']
+F_AUXPULL = ['_trim_bmc']                   # DP builds only: the AUX pull resistor trim out of that read's window
 F_AUXCTL = ['_aux_issue', '_edptx_aux_hpd_init']
 F_CHIP_PWR = ['_rx_switches_on', '_rx_release', '_chip_pwr_down']   # M1b receiver power groups (chip/rl6492/chip.c)
+F_U3_OFF = ['_u3_group_off']              # builds without DP: the USB3 retimer group off (chip.c, amendment MG.U3OFF)
+F_HDCP22_OFF = ['_hdcp22_group_off']      # builds without DP: the HDCP 2.2 group off (chip.c, amendment MG.HDCP22OFF)
 F_RX_MAC = ['_hdmirx_mac_init']           # M1b receiver MAC init (ip/hdmi_rx/mac.c)
 # M4, DP build only (make DP=1): the USB-C group power of seq dprx_power (chip/rl6492/chip_dp.c, amendment
 # M4.DPGRP) and the AUX power-saving clock of seq dprx_aux_init (ip/dp_rx/dp_rx.c, amendment M4.AUXPS)
@@ -75,7 +81,7 @@ RULES = {
     'R1.IIC1':           (0xFE88, 0xFE93, 'refuse', [], {}),   # FE8C: own rule below
     'R1.IIC1.IRQ':       (0xFE8C, 0xFE8C, 'one_of', [0x00], {}),
     'R1.RESET':          (0xFFEE, 0xFFEE, 'one_of', [0x44], {0x46: ['_int2_crash', '_k_reset_deliberate']}),
-    'R1.ISPMODE':        (0xFF6F, 0xFF6F, 'rmw', [], {'_flash_program': [(0x30, 0x20)]}),   # bit 5 set, bit 4 RO
+    'R1.ISPMODE':        (0xFF6F, 0xFF6F, 'refuse', [], {}),   # FL.PORT: never written (was flash_program's bit 5)
     'R1.FLASH':          [(0xFF60, 0xFF77, 'funcs', [], {'*': F_FLASH}),   # FF6C, FF6F: own rules
                           (0xFF78, 0xFF7A, 'funcs', [], {'*': F_FLASH + F_HDCP_FLASH}),  # M5a: read port address
                           (0xFF7B, 0xFF7B, 'funcs', [], {'*': F_FLASH}),   # port data: M3 program only
@@ -90,19 +96,33 @@ RULES = {
     'R1.T2STOP':         (0xFFF0, 0xFFF0, 'refuse', [], {}),
     'BANK':              (0xFFFF, 0xFFFF, 'one_of', [0x00], {}),
     'EDID.NACK':         (0xFFE5, 0xFFE5, 'one_of', [0x20, 0x00], {0x01: ['_dbgslave_edid_read']}),
-    'EDID.RAM':          (0xE000, 0xE7FF, 'xram_window', [], {'*': ['_edid_copy_and_check']}),
+    'EDID.RAM':          (0xE000, 0xE7FF, 'xram_window', [], {'*': ['_edid_copy_and_check', '_ddc_edid_features', '_ddc_dp_edid']}),
     'VBUS':              (0xB7, 0xB7, 'sfrbit', [0], {}),
     'CORE.WRS':          (0x8F, 0x8F, 'sfrbit', [], {}),    # SPC_FNC: no value allowed (gate NW-SFR)
     'PANEL':             (0xFE21, 0xFE21, 'one_of', [0x00], {0x01: F_VCC_ON}),     # M1A.VCC.ON
     'BL':                (0xFE23, 0xFE23, 'one_of', [0x01], {0x00: F_BL_ON + F_BL_PWM}),   # M1A.BL.ON, BLD.PIN
     'BL.PIN':            (0x1033, 0x1033, 'one_of', [0x02], {}),        # pin 79 only open drain (OF-BLEN)
-    'R1.SCAIF':          (0xFFF3, 0xFFFB, 'refuse', [], {}),            # FFF4: own rule below
+    # the pin function page (design:pin-park, spec/board/pcb800869_pins.tsv): no write to a register without a rule of
+    # its own, here or among the M1A rules below
+    'PIN.UNUSED':        (0x1000, 0x105D, 'refuse', [], {}),
+    'PIN.AUDIO':         (0x102C, 0x1030, 'one_of', [], {0x03: ['_board_audio_pins']}),
+    'VBUS.PIN':          (0x100F, 0x100F, 'one_of', [0x01], {}),
+    'HPD.PIN':           (0x1014, 0x1014, 'one_of', [0x01], {}),
+    '5V.PIN':            (0x1015, 0x1015, 'one_of', [0x00], {}),
+    'PIN38':             (0x1017, 0x1017, 'one_of', [0x02], {}),
+    'LED1.PIN':          (0x101E, 0x101E, 'one_of', [0x01], {0x05: F_LED_PWM}),
+    'LED2.PIN':          (0x101F, 0x101F, 'one_of', [0x01], {}),
+    'KEY.PIN':           (0x103B, 0x103B, 'one_of', [0x03], {}),
+    'HPDSENSE':          (0x1045, 0x1045, 'rmw', [], {F_RX_MAC[0]: [(0x01, 0x00)]}),   # a row of table rx_hdmi14
+    'AUXPULL':           (0x1046, 0x1046, 'funcs', [], {'*': F_AUXPULL}),
+    'R1.SCAIF':          (0xFFF3,0xFFFB, 'refuse', [], {}),            # FFF4: own rule below
     'R1.SCAIF.ADDR':     (0xFFF4, 0xFFF4, 'one_of', [], {'*': ['_isr_exint0', '_isr_exint1', '_isr_timer1', '_isr_timer2',
                                                                        '_isr_ct_timer0', '_isr_ct_int3']}),
     'R1.MCUCLK.EXT':     (0xFFEF, 0xFFEF, 'refuse', [], {}),
     'R1.DDCRAMCTL':      (0xFFD0, 0xFFD4, 'refuse', [], {}),
     'R1.ISP.CHSEL':      (0xFFE0, 0xFFE0, 'refuse', [], {}),
-    'R1.CACHE':          (0xFDA2, 0xFDCC, 'refuse', [], {}),
+    'R1.CACHE':          [(0xFDA2, 0xFDB2, 'refuse', [], {}),            # FDB3: the cache meter, LAB poke only
+                          (0xFDB4, 0xFDCC, 'refuse', [], {})],
     # ---- M1a (spec/edp/never_write_panel.tsv); PANEL and BL above are the M1a rules M1A.VCC.ON and M1A.BL.ON
     'M1A.BL.ON':         ('see', 'BL'),
     'M1A.BL.FIRST':      ('order', None),
@@ -113,7 +133,7 @@ RULES = {
     'M1A.PIN79':         ('see', 'BL.PIN'),
     'M1A.EDPPINS':       [(0x1020, 0x1029, 'one_of', [], {0x04: ['_edptx_pins_init']}),
                           (0x1036, 0x1038, 'one_of', [], {0x03: ['_edptx_pins_init']})],
-    'M1A.AMP':           [(0xFE24, 0xFE24, 'funcs', [], {'*': ['_gpio_safe_init']}),
+    'M1A.AMP':           [(0xFE24, 0xFE24, 'one_of', [], {0x01: ['_gpio_safe_init', '_board_amp_mute']}),
                           (0x1034, 0x1034, 'funcs', [], {'*': ['_gpio_safe_init']})],
     'M1A.XTALSEL':       (0x0009, 0x0009, 'funcs', [], {'*': F_GA}),
     'M1A.GAOFF':         [(0x0009, 0x0009, 'funcs', [], {'*': F_GA}),
@@ -122,9 +142,9 @@ RULES = {
                           (0x00F1, 0x00F1, 'funcs', [], {'*': F_CHIP_PWR}),     # M1b: receiver group isolation
                           (0x6F26, 0x6F26, 'funcs', [], {'*': F_CHIP_PWR}),     # M1b: receiver group
                           (0x6F27, 0x6F27, 'funcs', [], {'*': F_DP_PWR}),       # M4.DPGRP: USB-C group (DP build only)
-                          (0x6F28, 0x6F28, 'refuse', [], {}),
+                          (0x6F28, 0x6F28, 'funcs', [], {'*': F_U3_OFF}),       # MG.U3OFF: USB3 retimer group off
                           (0x6F29, 0x6F29, 'funcs', [], {'*': F_CHIP_PWR}),     # M1b: PHY group
-                          (0x800B, 0x800B, 'refuse', [], {})],
+                          (0x800B, 0x800B, 'funcs', [], {'*': F_HDCP22_OFF})],  # MG.HDCP22OFF: HDCP 2.2 group off
     'M1A.DISPTYPE':      (0x3900, 0x3900, 'one_of', [], {0x01: ['_pwr_group_ready_probe'], '*': ['_edptx_phy_on']}),
     # M1b: scaler_scaling (1:1 and scaled) writes only the FIFO clock field (bits 1:0, field write keeps bit 2), disp_bypass #52
     'M1A.SYSCLK':        (0x0022, 0x0022, 'funcs', [], {'*': ['_edp_sysclk_select', '_scaler_scaling']}),
@@ -134,10 +154,11 @@ RULES = {
     # BL-159b: the DEBUG eFuse dump (C5 4C, DEBUG builds) runs the same read with the same pairs; only its start
     # address is any value
     'M1A.EFUSE.PROG':    (0x24A3, 0x24A3, 'rmw', [], {f: [(0x01, 0x00), (0xE0, 0x40), (0x01, 0x01)]
-                                                      for f in F_EFUSE + F_EFUSE_DUMP}),
-    'M1A.EFUSE.ADDR':    [(0x24A1, 0x24A1, 'one_of', [], {0x1A: F_EFUSE, '*': F_EFUSE_DUMP}),
+                                                      for f in F_EFUSE + F_EFUSE_DUMP + F_EFUSE_TYPEC}),
+    'M1A.EFUSE.ADDR':    [(0x24A1, 0x24A1, 'one_of', [], {0x1A: F_EFUSE, 0x00: F_EFUSE_TYPEC, 0x10: F_EFUSE_TYPEC,
+                                                          '*': F_EFUSE_DUMP}),
                           (0x24A2, 0x24A2, 'rmw', [], {f: [(0x80, 0x80), (0x80, 0x00)]
-                                                      for f in F_EFUSE + F_EFUSE_DUMP}),  # bit 7 only
+                                                      for f in F_EFUSE + F_EFUSE_DUMP + F_EFUSE_TYPEC}),  # bit 7 only
                           (0x24A4, 0x24B5, 'refuse', [], {})],
     'M1A.AUXCTL':        (0x9DA3, 0x9DA3, 'funcs', [], {'*': F_AUXCTL}),
     'M1A.DPCDW':         ('emulator', None),
@@ -319,6 +340,11 @@ def main():
                             errs.append('%s: %s value 0x%02X has bits outside its mask 0x%02X' % (k, fn, v_, m_))
         if all(t[2] == 'refuse' for t in tl) and not r['allowed'].startswith('none'):
             errs.append('%s: rule refuses all writes but the spec allows %r' % (k, r['allowed']))
+        # and the other way: a plain spec 'none' allows no writer (R1.ISPMODE kept flash_program's read-modify-write
+        # after the spec's FL.PORT 'never written' of 9b446ce2); 'none (... by M1a)' rows have later writers
+        if r['allowed'].strip() in ('none', 'none (never written)') and \
+                any(t[2] in ('rmw', 'one_of', 'funcs') for t in tl):
+            errs.append('%s: the spec allows %r but the rule lets code write it' % (k, r['allowed']))
     if HOLD['key'] not in RULES or RULES[HOLD['key']][0] != HOLD['reg'] or HOLD['release'] not in RULES[HOLD['key']][3]:
         errs.append('hold rules: %s must be FF2E with the release value 0x%02X allowed' % (HOLD['key'], HOLD['release']))
     if errs:

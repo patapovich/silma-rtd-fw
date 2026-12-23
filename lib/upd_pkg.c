@@ -41,6 +41,19 @@ STATIC_ASSERT(UPD_LE(UPDL_LAST_BANK, ((UPDL_LIVE_START + UPDL_LIVE_SIZE - 1u) >>
 /* High byte of the last code address of a whole bank */
 #define UPD_TOP_FULL HI8(UPD_CODE_TOP - 1u)
 
+#ifdef SILMA_UPD
+/* the image keeps its per-call values in the work arena (lib/upd_int.h struct upd_work) */
+WORK_ARENA_FITS(struct upd_work);
+#define upd_hb_len (UPD_WORK->pkg.hb_len)
+#define upd_head   (UPD_WORK->pkg.head)
+#define upd_b4     (UPD_WORK->pkg.b4)
+#define upd_v32    (UPD_WORK->pkg.v32)
+#define upd_c32    (UPD_WORK->pkg.c32)
+#define upd_ra     (UPD_WORK->pkg.ra)
+#define upd_slot   (UPD_WORK->pkg.slot)
+#define upd_end    (UPD_WORK->pkg.end)
+#define upd_lim    (UPD_WORK->pkg.lim)
+#else
 struct upd_pkg XDATA upd_pk;
 
 /* shared with the installer (lib/upd_int.h) */
@@ -61,6 +74,7 @@ static uint32_t XDATA upd_ra;
 static uint8_t XDATA upd_slot;
 static uint32_t XDATA upd_end;
 static uint32_t XDATA upd_lim;
+#endif
 
 uint32_t upd_slot_base(uint8_t slot)
 {
@@ -223,15 +237,32 @@ static uint8_t upd_head_ok(void)
 	return E_OK;
 }
 
+uint8_t upd_pkg_head(uint8_t slot)
+{
+	uint8_t r;
+
+	upd_slot = slot;
+	upd_pk.base = upd_slot_base(upd_slot);
+	r = upd_head_ok();
+	if (r != E_OK)
+		return r;
+	upd_fl_read(upd_pk.base + UPD_PK_OFF_IMAGE, upd_hb, UPD_HDR_MAX);
+	r = upd_hdr_ok();
+	if (r != E_OK)
+		return r;
+	xdata_copy(upd_pk.hdr, upd_hb, UPD_HDR_MAX);
+	upd_pk.hdr_n = upd_hb_len;
+	upd_get32(&upd_pk.id, &upd_hb[upd_hb_len - UPD_CRC_SIZE]);
+	return E_OK;
+}
+
 uint8_t upd_pkg_check(uint8_t slot)
 {
 	static uint8_t XDATA n;
 	static uint8_t XDATA k;
 	uint8_t r;
 
-	upd_slot = slot;
-	upd_pk.base = upd_slot_base(upd_slot);
-	r = upd_head_ok();
+	r = upd_pkg_head(slot);
 	if (r != E_OK)
 		return r;
 	n = upd_head[UPD_PK_OFF_NREC];
@@ -243,13 +274,6 @@ uint8_t upd_pkg_check(uint8_t slot)
 	upd_c32 = upd_crc(upd_pk.base, upd_c32);
 	if (upd_c32 != upd_v32)
 		return E_UPD_PKG;
-	upd_fl_read(upd_pk.base + UPD_PK_OFF_IMAGE, upd_hb, UPD_HDR_MAX);
-	r = upd_hdr_ok();
-	if (r != E_OK)
-		return r;
-	xdata_copy(upd_pk.hdr, upd_hb, UPD_HDR_MAX);
-	upd_pk.hdr_n = upd_hb_len;
-	upd_get32(&upd_pk.id, &upd_hb[upd_hb_len - UPD_CRC_SIZE]);
 	if (n != upd_pk.hdr[UPD_IH_OFF_NBANKS] + 1u)
 		return E_UPD_PKG;
 	upd_lim = upd_end - UPD_REC_HDR_SIZE;

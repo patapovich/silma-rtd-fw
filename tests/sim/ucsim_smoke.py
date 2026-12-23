@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""ucsim_smoke.py UCSIM IHX SPEC_DIR [--noi NOI] [--ms N] [--debug] [--lab] [--xtal]
+"""ucsim_smoke.py UCSIM IHX SPEC_DIR --noi NOI [--debug] [--lab] [--xtal]
 
 Functional smoke test of a linked image in ucsim (the 8051 simulator shipped with SDCC, CPU type DS320). ucsim
 models the core, Timer2 and plain memory, not the RL6492 peripherals: register reads return the last value
 written (or ucsim's random start value), and its Timer2 runs at another rate than the board's. So this test
-checks what the firmware writes and how far it gets, never timing:
-  * crt0 and the init phases end in the kernel loop (status block magic, mode RUN, or HOLD-OFF in DEBUG builds,
-    main loop passes counting, check-in age small, no kick withheld)
+checks what the firmware writes and how far it gets, never timing. No snapshot is taken at a fixed time: every boot
+runs until the image shows the state the checks are about, at a main-loop call (until()), and a boot that does not
+get there within its bound in firmware ticks (boot_verdict()) fails by itself:
+  * crt0 and the init phases end in the kernel loop (status block magic, mode RUN, in DEBUG builds after the whole
+    cold-boot hold-off, main loop passes counting, check-in age small, no kick withheld)
   * the boot record is valid (magic, version, check byte) with boot_count 0 and cause 0 on this first boot
   * the safe pin values (VBUS P3.7 = 0, panel VCC off, BL_EN released, amplifier muted, /WP low, HPD low)
   * the EDID in DDC RAM 1 equals spec/edid_m0.hex and is served (FF2C = 0x03, FFE5 = 0x00)
@@ -43,7 +45,7 @@ M1a (spec/edp), with ucsim's plain memory standing in for the scaler registers (
 written; the test presets the ones whose start value decides a path):
   * display group A absent (P0_09 power flags never set): display_power fails twice with E_GA_FLAG, GA_DOWN, no group-A access
     at all (P39_00 keeps a sentinel), the display_power breadcrumb is never opened, the M1a status block has its magic and the
-    panel pins stay off (DEBUG builds may still be in the hold-off: then only the untouched state is checked)
+    panel pins stay off
   * group A present, CMU ready, panel HPD low, an AUX engine that never ends a transaction: write breakpoints on FE21
     and FE23 follow two bring-ups: FE23 is never written 0, panel VCC comes on only from state OFF with group A up,
     the RUN clock (P0_22 = 0x6F) and the CMU locked, at least 600 ms after the last FE21 = 0 (M0 phase 02 included);
@@ -102,6 +104,86 @@ def kshared_addr(name):
 
 
 X_DDCCI_SVC = kshared_addr('X_DDCCI_SVC')   # svc_ddcci state, byte 0 = mode (SHARE_DBG 0, SHARE_CI 1)
+
+
+def ms_const(path, name):
+    """a number of ms in the source: #define NAME 500u in path"""
+    with open(os.path.join(HERE, '..', '..', path)) as f:
+        m = re.search(r'#define\s+%s\s+(\d+)u' % name, f.read())
+    if not m:
+        sys.exit('ucsim_smoke: %s not in %s' % (name, path))
+    return int(m.group(1))
+
+
+HOLDOFF_MS = ms_const('svc/svc_clk.c', 'HOLDOFF_MS')        # the DEBUG cold-boot hold-off (recovery rule R5)
+CHECKIN_MAX_MS = ms_const('kernel/wdt.h', 'WDT_CHECKIN_MAX_MS')    # an older check-in withholds the kick (spec/watchdog.md)
+
+
+# The states a run waits for: name -> (ucsim condition, the same on the bytes of WATCH). WATCH = the status bytes both
+# read: mode, LED state, passes (low 16 bits), panel state, panel flags 2 (kernel/kshared.h, spec/edp status layout)
+WATCH = {'w_mode': 0xD803, 'w_led': 0xD815, 'w_ps1': 0xD80A, 'w_ps0': 0xD80B, 'w_pnl': 0xD843, 'w_fl2': 0xD88D}
+STATES = {
+    # RUN, the LED service told, and a loop that runs (50 passes: a floor, not a rate)
+    'RUN': ('w_mode==1&&w_led==2&&(w_ps1>0||w_ps0>50)',
+            lambda w: w['w_mode'] == 1 and w['w_led'] == 2 and (w['w_ps1'] > 0 or w['w_ps0'] > 50)),
+    # safe mode with the transmitter switched off (flags 2 bits 1 and 4)
+    'SAFE': ('w_mode==2&&(w_fl2&0x12)==0x12', lambda w: w['w_mode'] == 2 and (w['w_fl2'] & 0x12) == 0x12),
+    # the panel service gave up
+    'FAULT': ('w_pnl==10', lambda w: w['w_pnl'] == 10)}
+# ticks a boot may take beyond the hold-off. ucsim's Timer2 ticks 6 to 9 times faster than the chip's, so the
+# boot's CPU work alone costs ~1600 ticks there (crystal builds up to 3500 until pass 51): a bound against a boot that
+# hangs or loops, no statement on timing
+BOOT_TICKS_MAX = 6000
+GUARD_MS = 1500         # simulated ms after which a run whose state never comes ends (the boots here take < 750)
+LOOK0 = 0xA0            # markers of the until() looks (0xA0, 0xA1, ... in the order of one ucsim run)
+
+
+class Until:
+    """the boots of one ucsim run that go on until a state (STATES), not for a fixed time"""
+
+    def __init__(self, noi, guard_ms=GUARD_MS):
+        self.at, self.tick = noi_addr(noi, '_gpio_pin_levels'), noi_addr(noi, '_k_tick')
+        if self.at is None or self.tick is None:
+            sys.exit('ucsim_smoke: no address of gpio_pin_levels or k_tick (--noi)')
+        self.guard_ms = guard_ms
+        self.boots = []         # (state, name of the boot, cold boot of a DEBUG image)
+
+    def cmds(self, state, what, held=False, back=0):
+        """go on until the state holds at the main-loop call of gpio_pin_levels; back = the marker that follows"""
+        n = LOOK0 + len(self.boots)
+        self.boots.append((state, what, held))
+        # the names of the condition go before the dumps: a dump prints a named byte in another form
+        return (''.join('var %s xram 0x%04x\n' % x for x in WATCH.items()) +
+                'break 0x%04x 1 if %s\nstep %d ms\ndelete\n' % (self.at, STATES[state][0], self.guard_ms) +
+                ''.join('rmvar %s\n' % x for x in WATCH) + mark(n) +
+                'dump xram 0xd800 0xd81f 16\ndump xram 0xd840 0xd89f 16\n' +
+                'dump iram 0x%02x 0x%02x\n' % (self.tick, self.tick + 3) + mark(back))
+
+    def verdicts(self, ph):
+        """(ok, text) of every boot"""
+        res = []
+        for k, (state, what, held) in enumerate(self.boots):
+            t = ph.get(LOOK0 + k, '')
+            w = {n: dump(t, a, a)[0] for n, a in WATCH.items()}
+            tk = dump(t, self.tick, self.tick + 3)
+            tick = None if None in tk else int.from_bytes(bytes(tk), 'big')
+            res.append(boot_verdict(state, what, w, tick, HOLDOFF_MS if held else 0))
+        return res
+
+    def check(self, ph):
+        for ok, text in self.verdicts(ph):
+            check(ok, text)
+
+
+def boot_verdict(state, what, w, tick, held):
+    """(ok, text): the watched bytes w show the state, at a firmware tick after the hold-off and inside the bound"""
+    if tick is None or None in w.values():
+        return False, '%s: no look at the end of the run' % what
+    lim = held + BOOT_TICKS_MAX
+    ok = STATES[state][1](w) and held <= tick <= lim
+    return ok, '%s: %s at tick %d (%d..%d; mode %d, LED state %d, passes %d, panel state %d)' % (
+        what, state if STATES[state][1](w) else '%s not reached' % state, tick, held, lim, w['w_mode'], w['w_led'],
+        w['w_ps1'] << 8 | w['w_ps0'], w['w_pnl'])
 
 
 def check(c, msg):
@@ -277,7 +359,10 @@ def panel_test(ucsim, ihx, noi, debug, xtal, lab):
             'dump xram 0xd753 0xd755\ndump xram 0xd8c0 0xd8ff 16\n')
     pre = GA_PRESENT + (LAB_REC if lab else '')
     if xtal:
-        ph = phases(ucsim_run(ucsim, ihx, pre + 'step 400 ms\n' + mark(60) + look + 'quit\n'))
+        u = Until(noi)
+        ph = phases(ucsim_run(ucsim, ihx, pre + u.cmds('FAULT', 'M1a without the RUN clock', debug, 60) +
+                              look + 'quit\n'))
+        u.check(ph)
         t = ph.get(60, '')
         pl, fe, p22 = dump(t, 0xD840, 0xD89F), dump(t, 0xFE20, 0xFE23), dump(t, 0x0022, 0x0022)[0]
         check(pl[0x03] == 10 and pl[0x04] == 0x0C and (pl[0x4D] & 0x01) == 0 and fe[1] == 0x00 and p22 == 0x6B,
@@ -355,14 +440,24 @@ def panel_test(ucsim, ihx, noi, debug, xtal, lab):
     check(seq[-1]['pins'] == [0x04] * 10 + [0x03] * 3, 'M1a: eDP pin functions 04 x 10, 03 x 3')
 
 
-def int1_test(ucsim, ihx, noi, ms, debug, lab):
+def early_look_test(ucsim, ihx, noi):
+    """negative control of the boot verdicts: this image, looked at after 5 ms, has reached no state"""
+    for state, pre in (('RUN', GA_ABSENT), ('SAFE', GA_ABSENT), ('FAULT', GA_PRESENT)):
+        u = Until(noi, guard_ms=5)
+        ok, text = u.verdicts(phases(ucsim_run(ucsim, ihx, pre + u.cmds(state, 'look after 5 ms', False) + 'quit\n')))[0]
+        check(not ok and 'not reached' in text, 'control, must not pass: ' + text)
+
+
+def int1_test(ucsim, ihx, noi, debug, lab):
     """the INT1 handler entered at a main-loop call, with the IIC registers set by the test"""
     at = noi_addr(noi, '_gpio_pin_levels')
     if at is None:
         check(False, 'INT1 test: no address of gpio_pin_levels in the .noi')
         return
-    stop = GA_ABSENT + 'step %d ms\nbreak 0x%04x\nrun\ndelete\n' % (ms, at)
+    u = Until(noi)
+    stop = GA_ABSENT + u.cmds('RUN', 'INT1 test', debug) + 'break 0x%04x\nrun\ndelete\n' % at
     out = ucsim_run(ucsim, ihx, stop + 'quit\n')
+    u.check(phases(out))
     # the stop at the breakpoint itself (a time step can also end with a stop named 'Breakpoint')
     m = re.search(r'Stop at 0x00%04x: \(\d+\) Breakpoint[^\n]*\n(?:.*\n){0,6}?SP 0x([0-9a-f]{2})' % at, out)
     if not m:
@@ -614,14 +709,14 @@ def connect_order_test(ucsim, ihx):
 
 
 def main():
-    a = [x for i, x in enumerate(sys.argv[1:]) if not x.startswith('--') and sys.argv[i] not in ('--noi', '--ms')]
+    a = [x for i, x in enumerate(sys.argv[1:]) if not x.startswith('--') and sys.argv[i] != '--noi']
     ucsim, ihx, spec = a[0], a[1], a[2]
-    ms = int(sys.argv[sys.argv.index('--ms') + 1]) if '--ms' in sys.argv else 400
+    debug = '--debug' in sys.argv
     noi = sys.argv[sys.argv.index('--noi') + 1] if '--noi' in sys.argv else None
+    ucsim_bank.use_noi(noi)  # the pdata page through P2 (ucsim_bank)
     k_age = noi_addr(noi, '_k_age')
     xinit = noi_addr(noi, '_clk_xtal_init')
     pbank = noi_addr(noi, '_k_pbank')
-    debug = '--debug' in sys.argv
     lab = '--lab' in sys.argv
     xtal = '--xtal' in sys.argv
     want = []
@@ -633,7 +728,8 @@ def main():
     # INT2 entry with EA off; ie = the IE bits the crash path finds (0x24: Timer2 and INT1 enabled, 0x04: Timer2
     # masked)
     crash = lambda ie: 'set memory sfr 0xa8 0x%02x\npc 0x0043\nstep 30 ms\n' % ie
-    cmds = (GA_ABSENT + 'step %d ms\n' % ms + 'dump xram 0xd700 0xd71f 16\n' + 'dump xram 0xd800 0xd83f 16\n' +
+    u = Until(noi)
+    cmds = (GA_ABSENT + u.cmds('RUN', 'cold boot', debug) + 'dump xram 0xd700 0xd71f 16\n' + 'dump xram 0xd800 0xd83f 16\n' +
             'dump xram 0xd840 0xd8bf 16\n' + 'dump xram 0xd750 0xd752\n' + 'dump xram 0x3900 0x3900\n' +
             'dump xram 0xe180 0xe27f 16\n' + 'dump xram 0xfe00 0xfe2f 16\n' + 'dump xram 0xff10 0xff2f 16\n' +
             'dump xram 0xfe60 0xfe6f 16\n' + 'dump xram 0xffe0 0xffff 16\n' + 'dump iram 0x80 0xff 16\n' +
@@ -644,15 +740,17 @@ def main():
             crash(0x24) + 'dump xram 0xd700 0xd73f 16\n' + 'dump xram 0xff20 0xff2f 16\n' +
             'dump xram 0xffe0 0xffff 16\n' + 'dump xram 0xfe20 0xfe23\n' +
             # phase 2: the hold survives the reset (worst case of OF-SOFRST); next boot
-            mark(2) + 'set memory xram 0xff2e 0x19\nreset\nstep %d ms\n' % ms +
+            mark(2) + 'set memory xram 0xff2e 0x19\nreset\n' + u.cmds('RUN', 'boot after an MCU halt', back=2) +
             'dump xram 0xd700 0xd73f 16\n' + 'dump xram 0xff20 0xff2f 16\n')
     if k_age is not None:
         # phase 3: INT2 with the check-in 1000 ms old (main loop stuck): a counted crash
-        cmds += (mark(3) + 'set memory iram 0x%02x 0xe8 0x03\n' % k_age + crash(0x24) + 'reset\nstep %d ms\n' % ms +
+        cmds += (mark(3) + 'set memory iram 0x%02x 0xe8 0x03\n' % k_age + crash(0x24) + 'reset\n' +
+                 u.cmds('RUN', 'boot after a main-loop crash', back=3) +
                  'dump xram 0xd700 0xd73f 16\n' + 'dump xram 0xff20 0xff2f 16\n')
         # phase 4: INT2 with the check-in age 0 but Timer2 masked: a counted crash, not an MCU halt
         cmds += (mark(4) + 'set memory iram 0x%02x 0x00 0x00\n' % k_age + crash(0x04) +
-                 'dump xram 0xd700 0xd73f 16\n' + 'reset\nstep %d ms\n' % ms + mark(5) +
+                 'dump xram 0xd700 0xd73f 16\n' + 'reset\n' +
+                 u.cmds('RUN', 'boot after a crash with Timer2 masked', back=5) +
                  'dump xram 0xd700 0xd73f 16\n')
     if k_age is not None and xinit is not None:
         # phase 6: crt0 after a reset with the pins as a chip reset leaves them (not counted: no crash flag)
@@ -661,14 +759,15 @@ def main():
                  'reset\nbreak 0x%04x\nrun\ndelete\n' % xinit + mark(7) +
                  'dump xram 0xfe20 0xfe23\ndump xram 0x1030 0x1033\ndump xram 0xd760 0xd76f 16\n' +
                  'dump xram 0x1000 0x100f 16\ndump sfr 0xb0 0xb0\n' +
-                 'step %d ms\n' % ms)
+                 u.cmds('RUN', 'boot after a reset with the panel pins on', back=7))
         # phases 8-9: two more counted crashes; the boot after the second is safe mode (boot_count 4), with group A
         # present and the transmitter as a running link would leave it
-        cmds += (mark(8) + 'set memory iram 0x%02x 0x00 0x00\n' % k_age + crash(0x04) + 'reset\nstep %d ms\n' % ms +
-                 'set memory iram 0x%02x 0x00 0x00\n' % k_age + crash(0x04) + GA_PRESENT + TX_RUNNING +
-                 'reset\nstep %d ms\n' % ms + mark(9) + SAFE_LOOK)
+        cmds += (mark(8) + 'set memory iram 0x%02x 0x00 0x00\n' % k_age + crash(0x04) + 'reset\n' +
+                 u.cmds('RUN', 'boot after the third counted crash', back=8) + 'set memory iram 0x%02x 0x00 0x00\n' % k_age + crash(0x04) + GA_PRESENT + TX_RUNNING +
+                 'reset\n' + u.cmds('SAFE', 'boot after the fourth counted crash', back=9) + SAFE_LOOK)
     cmds += 'quit\n'
     ph = phases(ucsim_run(ucsim, ihx, cmds))
+    u.check(ph)
     out = ph.get(0, '')
     br = dump(out, 0xD700, 0xD71F)
     st = dump(out, 0xD800, 0xD83F)
@@ -689,12 +788,10 @@ def main():
         print(out[-2000:])
         sys.exit('ucsim_smoke: no memory dump (ucsim failed?)')
     check(st[0:3] == [0x53, 0x54, 0x01], 'status block magic ST, version 1')
-    modes = ((1, 2), (3, 1)) if debug else ((1, 2),)      # (mode, LED state): RUN, or the DEBUG hold-off
-    check((st[3], st[0x15]) in modes, 'mode %d with LED state %d' % (st[3], st[0x15]))
-    passes = (st[8] << 24) | (st[9] << 16) | (st[10] << 8) | st[11]
-    check(passes > 100, 'kernel loop runs (%d passes)' % passes)
     age = (st[0x1C] << 8) | st[0x1D]
-    check(age < 50 and st[0x1E] == 0 and st[0x1F] == 0, 'main loop checks in (age %d, withheld %d)' % (
+    # the look is at the end of a pass, just before its check-in: the age is the length of that pass in the
+    # simulator's fast ticks (crystal builds ~60), so the limit is the one that withholds a kick
+    check(age < CHECKIN_MAX_MS and st[0x1E] == 0 and st[0x1F] == 0, 'main loop checks in (age %d, withheld %d)' % (
         age, (st[0x1E] << 8) | st[0x1F]))
     check(st[0x10] == (0x01 if debug else 0x00) | (0x00 if xtal else 0x02) | (0x04 if lab else 0x00),
           'build flags 0x%02X' % st[0x10])
@@ -740,12 +837,9 @@ def main():
     check(p39 == 0x5A and bc == [0x00, 0x00, 0x00],
           'M1a: no group-A access without the power flags (P39_00 0x%02X, sentinel 5A) and no breadcrumb (%s)' % (
               p39 if p39 is not None else 0, ' '.join('%02X' % x for x in bc if x is not None)))
-    if debug and st[3] == 3:
-        check(pl[0x04] == 0x00, 'M1a: DEBUG hold-off, display_power not yet run (error 0x%02X)' % pl[0x04])
-    else:
-        check(pl[0x04] == 0x01 and pl[0x05] >= 1 and (pl[0x06] & 0xC0) == 0x00,
-              'M1a: E_GA_FLAG (error 0x%02X, count %d, P0_09 at the last display_power entry 0x%02X: no power flag)' % (
-                  pl[0x04], pl[0x05], pl[0x06]))
+    check(pl[0x04] == 0x01 and pl[0x05] >= 1 and (pl[0x06] & 0xC0) == 0x00,
+          'M1a: E_GA_FLAG (error 0x%02X, count %d, P0_09 at the last display_power entry 0x%02X: no power flag)' % (
+              pl[0x04], pl[0x05], pl[0x06]))
     # ---- reset paths
     p1 = ph.get(1, '')
     rb, rc, f2, fe = dump(p1, 0xD700, 0xD71F), dump(p1, 0xD720, 0xD73F), dump(p1, 0xFF20, 0xFF2F), dump(p1, 0xFFE0, 0xFFFF)
@@ -800,9 +894,10 @@ def main():
         safe_checks(ph.get(9, ''))
     else:
         check(False, 'no --noi: the crt0 and safe-mode cases need k_age and clk_xtal_init')
+    early_look_test(ucsim, ihx, noi)
     connect_order_test(ucsim, ihx)
     panel_test(ucsim, ihx, noi, debug, xtal, lab)
-    int1_test(ucsim, ihx, noi, ms, debug, lab)
+    int1_test(ucsim, ihx, noi, debug, lab)
     print('%s: ucsim_smoke (%d failures)' % ('FAIL' if fails else 'PASS', fails))
     sys.exit(1 if fails else 0)
 

@@ -1,6 +1,6 @@
 step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
 1	NOTE	-	-	-	-	const	block: the USB-C video port as a USB PD sink (CC logic page 66, PD block page 65, VBUS ADC page 7F); writer ip/typec (port driver of the DP build, make DP=1), once after the USB-C power group is up (dprx_power); the factory boot writes the same registers between 605 and 866 ms; steps 2-88, 93-95, 100, 107, 114 and 119-123 are the step table typec_setup (spec/seq/tables_dp.tsv), played first: the interrupt enables, transmit set-up and VBUS thresholds go before the flag clears (the factory interleaves them; no flag rises with its enable off); the flag clears (writes of W1C bits, steps 89-92, 96-99, 101-106, 108-113, 115-118) and the arm of the attach state machine (124-133, order kept) stay C in typec_setup	-	-	-	main	-	-	-
-2	W	P66:0x6600	-	0xA0	-	const	CC block on, its clock source	-	-	-	main	P66.00	-	-
+2	W	P66:0x6600	-	0xE0	-	const	CC block on and out of reset, its clock source	the factory firmware sets bit 6 (CC block reset released) in a read-modify-write: C0 at 506 ms, then E0 at 606 ms; the trace shows A0 because its emulator lacks the bit; A0 holds the whole CC block in reset on the board, the attach state machine stays at state 0	-	-	main	P66.00	-	-
 3	W	P66:0x6601	-	0x01	-	const	CC block clock divider	-	-	-	main	P66.01	-	-
 4	W	P66:0x6602	-	0x1C	-	const	CC block 1 MHz tick divider	-	-	-	main	P66.02	-	-
 5	W	P66:0x6603	-	0x03	-	const	CC block 1 kHz tick divider, high bits	-	-	-	main	P66.03	-	-
@@ -44,14 +44,20 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 43	W	P66:0x661C	-	0x0F	-	const	CC2 termination trim	-	-	-	main	P66.1C	-	-
 44	W	P66:0x661D	-	0x0F	-	const	CC2 termination trim	-	-	-	main	P66.1D	-	-
 45	W	P66:0x661E	-	0x0F	-	const	CC2 termination trim	-	-	-	main	P66.1E	-	-
-46	W	P66:0x661F	-	0x0F	-	const	CC2 termination trim	-	-	-	main	P66.1F	-	-
+46	W	P66:0x661F	-	0x0F	-	const	CC2 termination trim	fixed values for a chip without trims; the chip's own trims follow from its efuse (typec_trim)	-	-	main	P66.1F	-	-
+46a	W	P66:0x665A	-	0x80	-	const	CC1 pull-down Rd on by hand as well	the factory boot and the reference build leave both pins so after their cable check, before they arm the state machine; whether it matters while the state machine drives the pins is open (OF-TC-3)	-	-	main	P66.5A	-	-
+46b	W	P66:0x665B	-	0x80	-	const	CC2 pull-down Rd on by hand as well	-	-	-	main	P66.5B	-	-
+46c	W	P66:0x6628	-	0x00	-	const	CC comparator thresholds 2 and 3 for a pin with Rd	the chip resets to 11; the factory boot and the reference build write 00 with Rd on the pins and FF with Rp	-	-	main	P66.28	-	-
 47	W	P66:0x6620	-	0x37	-	const	BMC receiver thresholds as a sink	-	-	-	main	P66.20	-	-
 48	W	P66:0x6621	-	0x57	-	const	BMC receiver thresholds as a source	-	-	-	main	P66.21	-	-
 49	W	P66:0x6622	-	0x82	-	const	BMC transmitter termination and swing	-	-	-	main	P66.22	-	-
 50	W	P7F:0x7F56	-	0x16	-	const	VBUS comparator channel	-	-	-	main	P7F.56	-	-
 51	W	P66:0x6623	-	0x88	-	const	BMC transmitter slew	-	-	-	main	P66.23	-	-
 52	W	P66:0x6624	-	0x08	-	const	BMC receiver filter	-	-	-	main	P66.24	-	-
-53	W	P66:0x660D	-	0x00	-	const	VCONN switches off, overcurrent mode automatic (the port supplies no VCONN: UFP_D, board P3.7 never sources VBUS)	-	-	-	main	P66.0D	-	-
+53	W	P66:0x660D	-	0x30	-	const	VCONN switches off, overcurrent mode automatic (the port supplies no VCONN: UFP_D, board P3.7 never sources VBUS)	the factory firmware clears bits 3:2 in a read-modify-write; the trace shows 00 because its emulator starts at 00, the chip resets to 30	-	-	main	P66.0D	-	-
+53a	W	P66:0x6639	-	0x40	-	const	dual role: time as a sink	the chip resets to 46	-	-	main	P66.39	-	-
+53b	W	P66:0x663A	-	0x08	-	const	dual role: waits of the try states	the factory firmware writes bits 4:0 in a read-modify-write, bits 7:5 keep their reset 0	-	-	main	P66.3A	-	-
+53c	W	P66:0x6637	-	0x80	-	const	terminations the attach state machine uses	the factory firmware sets it while the state machine is stopped, before it starts; the chip resets to 00	-	-	main	P66.37	-	-
 54	W	P66:0x663D	-	0x03	-	const	CC hardware deglitch and hold on	-	-	-	main	P66.3D	-	-
 55	W	P66:0x663E	-	0xCA	-	const	CC hardware deglitch threshold	-	-	-	main	P66.3E	-	-
 56	W	P66:0x663F	-	0x8A	-	const	CC level hold time	-	-	-	main	P66.3F	-	-
@@ -68,7 +74,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 67	W	P65:0x65D8	-	0x48	-	const	BMC transmitter hold-low count	-	-	-	main	P65.D8	-	-
 68	W	P65:0x65DA	-	0x01	-	const	PD transmit options (discard)	-	-	-	main	P65.DA	-	-
 69	W	P65:0x65EE	-	0x64	-	const	PD acknowledgment timeout count	-	-	-	main	P65.EE	-	-
-70	W	P7F:0x7F55	-	0x21	-	const	VBUS ADC LDO on	-	-	-	main	P7F.55	-	-
+70	W	P7F:0x7F55	-	0x27	-	const	VBUS ADC LDO on, its reference at the reset value 3	the factory firmware sets bits 5 and 0 in a read-modify-write and keeps the reference (bits 3:1); the trace shows 21 because its emulator starts at 00, the chip resets to 07. The chip's own reference follows in typec_trim step 24	-	-	main	P7F.55	-	-
 71	W	P7F:0x7F59	-	0x0C	-	const	VBUS ADC input filter	-	-	-	main	P7F.59	-	-
 72	W	P7F:0x7F01	-	0x08	-	const	VBUS ADC: channel 0 (the port's VBUS) only	the factory boot also enables channel 2 (unknown net, OF-M4-P2A-1); the sink reads channel 0 only	-	-	main	P7F.01	-	-
 73	W	P7F:0x7F05	-	0x02	-	const	VBUS ADC averaging	-	-	-	main	P7F.05	-	-
@@ -81,9 +87,9 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 80	W	P7F:0x7F3C	-	0x02	-	const	channel 0 VBUS-on debounce	-	-	-	main	P7F.3C	-	-
 81	W	P7F:0x7F3F	-	0x02	-	const	channel 0 VBUS-off debounce	-	-	-	main	P7F.3F	-	-
 82	W	P7F:0x7F75	-	0x14	-	const	the sink side of the port takes the VBUS comparator and ADC signals	-	-	-	main	P7F.75	-	-
-83	W	P65:0x6503	-	0x00	-	const	PD block held in reset until attach	-	-	-	main	P65.03	-	-
+83	W	P65:0x6503	-	0x18	-	const	PD block state machines, timers and counters held in reset until attach, its two global resets released	the factory firmware keeps bits 4:3 (pd_hw_g_rst_n, pd_g_rst_n) in a read-modify-write: 3F to 18 in an emu2 run from the chip's reset values; the trace shows 00 because its emulator starts at 00; 00 holds the whole PD block in its global reset, so it neither receives nor sends (no message on the board with a laptop, 2026-12-21)	-	-	main	P65.03	-	-
 84	W	P65:0x65E4	-	0x00	-	const	transmit message id counters held at 0	-	-	-	main	P65.E4	-	-
-85	W	P65:0x6532	-	0x00	-	const	receive message id checks held in reset	-	-	-	main	P65.32	-	-
+85	W	P65:0x6532	-	0x07	-	const	receive message id checks held in their global reset until attach	the factory firmware clears only bit 3 (rx_mid_global_rst_n) in a read-modify-write: 0F to 07 in an emu2 run from the chip's reset values; the trace shows 00 because its emulator starts at 00	-	-	main	P65.32	-	-
 86	W	P65:0x6508	-	0x3F	-	const	inter-frame gap before a transmit	-	-	-	main	P65.08	-	-
 87	W	P65:0x6509	-	0x06	-	const	inter-frame gap after a reception	-	-	-	main	P65.09	-	-
 88	W	P65:0x65F0	-	0x00	-	const	self test mode off	-	-	-	main	P65.F0	-	-
@@ -124,11 +130,12 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 123	W	P7F:0x7F49	-	0x01	-	const	channel 0 VBUS-off threshold, bits 1:0	-	-	-	main	P7F.49	-	-
 124	W	P66:0x6630	-	0x00	-	const	attach state machine stopped	-	-	-	main	P66.30	-	-
 125	W	P66:0x660C	-	0x00	-	const	CC detection off while the role is set	-	-	-	main	P66.0C	-	-
-126	W	P66:0x6625	-	0x00	-	const	BMC line receiver and transmitter off until attach	-	-	-	main	P66.25	-	-
+126	W	P66:0x6625	-	0x38	-	const	BMC line receiver and transmitter off until attach, threshold and transmit control kept	a read-modify-write in the factory firmware on the chip's reset value F8; the trace run starts the register at 00	-	-	main	P66.25	-	-
 127	W	P66:0x662C	-	0xA0	-	const	CC level change flags cleared, interrupts off	-	-	-	main	P66.2C	-	-
-128	W	P66:0x6631	-	0xC8	-	const	attach state machine: sink only	the factory boot arms dual role with try-sink (E8); Silma presents Rd only (it never sources VBUS); code 2 = sink only is a belief from the reset value, open fact OF-M4-03	-	-	main	P66.31	-	-
-129	W	P66:0x660C	-	0xF0	-	const	CC1 and CC2 detection and channels on	-	-	-	main	P66.0C	-	-
-130	W	P66:0x6630	-	0xCA	-	const	attach state machine reset, flags cleared, interrupts off	the factory boot writes CE (done interrupt on); Silma polls the state (no interrupt hook, OF-DP-3)	-	-	main	P66.30	-	-
-131	W	P66:0x6634	-	0x00	-	const	the state machine uses VBUS detection	-	-	-	main	P66.34	-	-
-132	W	P66:0x662B	-	0x40	-	const	CC level detection on	-	-	-	main	P66.2B	-	-
-133	W	P66:0x6630	-	0xEA	-	const	attach state machine connects (interrupts off)	the factory boot writes EE: the same with the done interrupt on	-	-	main	P66.30	-	-
+128	W	P66:0x6631	-	0xE8	-	const	attach state machine: dual role with try-sink, as the factory boot	role code 3 = dual role, try-sink on; the reference build with the same value toggles 01 / 04 with the port empty; Silma still never sources VBUS: only the attached-sink state counts as attached for the driver; sink only (A0) and code 2 (C8) were armed with the CC block held in reset, so neither is proven or refuted on the board (OF-M4-03)	-	-	main	P66.31	-	-
+129	W	P66:0x6635	-	0x10	-	const	attach state machine starts as an unattached sink	-	-	-	main	P66.35	-	-
+130	W	P66:0x660C	-	0xF0	-	const	CC1 and CC2 detection and channels on	-	-	-	main	P66.0C	-	-
+131	W	P66:0x6630	-	0xCA	-	const	attach state machine reset, flags cleared, interrupts off	the factory boot writes CE (done interrupt on); Silma polls the state (no interrupt hook, OF-DP-3)	-	-	main	P66.30	-	-
+132	W	P66:0x6634	-	0x00	-	const	the state machine uses VBUS detection	-	-	-	main	P66.34	-	-
+133	W	P66:0x662B	-	0x40	-	const	CC level detection on	-	-	-	main	P66.2B	-	-
+134	W	P66:0x6630	-	0xEA	-	const	attach state machine connects (interrupts off)	the factory boot writes EE: the same with the done interrupt on	-	-	main	P66.30	-	-

@@ -14,6 +14,9 @@ the limits that decide the highest refresh the image may show or invite agree wi
              H rate, pixel clock; and no pixel clock above the HDMI max TMDS
   R4 TMDS    the range pixel clock is the HDMI max TMDS rounded up to the next 10 MHz step (EDID range unit)
 
+The range rows are formulas over the panel's limits (design:edid-caps), so R2 and R4 hold by derivation: the mutations
+that break them put a number in the place of the formula.
+
 The EDID range H rate and pixel clock are INPUT limits (receiver side): with frame sync the panel line rate is
 f x DV whatever the input's line count, so they are judged against the listed timings and the max TMDS (R3, R4),
 not against a tier's lr_cap / dclk_max. Interlaced timings are not judged here (test_edid_caps refuses them).
@@ -27,10 +30,14 @@ import os, shutil, sys, tempfile
 from fractions import Fraction as F
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import edid_values, gen_edid  # noqa: E402
 PANEL = 'spec/panel/lp097qx1.tsv'
 POLICY = 'spec/panel/lp097qx1_policy.tsv'
 EDID = 'spec/board/pcb800869_edid.tsv'
 VICS = 'spec/video/cta_vics.tsv'
+BOARD_MK = edid_values.BOARD_MK           # names the panel
+MACROS = gen_edid.header_macros(open(os.path.join(ROOT, gen_edid.HEADER)).read())
 TIERS = ('verified', 'nominal', 'experimental')
 VIC_MASK = 0x7F              # CTA video data block: bit 7 = native flag
 NATIVE_LO, NATIVE_HI = 129, 192
@@ -58,11 +65,14 @@ def rows(root, rel):
 
 
 def num(tab, key):
-    """integer value of a row; '=name' follows a constant row; anything else (expr:) is not a plain number."""
+    """integer value of a row (the EDID rows come resolved from edid_rows())"""
     v = tab[key]
-    while v.startswith('='):
-        v = tab[v[1:]]
-    return int(v, 0)
+    return v if isinstance(v, int) else int(v, 0)
+
+
+def edid_rows(root):
+    """path -> value of the board's EDID description, formulas worked out with the panel tables under root"""
+    return edid_values.values(root, dict(MACROS, EDID_ILACE_ON=0))
 
 
 def vic_table(root):
@@ -113,7 +123,7 @@ def tops(panel, pol):
 
 def chain_errors(root, show=False):
     """the errors of the refresh ceiling chain in the spec under root (empty = consistent)."""
-    panel, pol, edid, vics = rows(root, PANEL), rows(root, POLICY), rows(root, EDID), vic_table(root)
+    panel, pol, edid, vics = rows(root, PANEL), rows(root, POLICY), edid_rows(root), vic_table(root)
     errs = []
     top, link_dclk, link_hz = tops(panel, pol)
     if show:
@@ -157,9 +167,9 @@ def chain_errors(root, show=False):
 
 
 def mutated(rel, key, value):
-    """a temporary root holding a copy of the four spec tables with one row's value changed."""
+    """a temporary root holding a copy of the four spec tables (and board.mk) with one row's value changed."""
     d = tempfile.mkdtemp(prefix='refresh_caps_')
-    for r in (PANEL, POLICY, EDID, VICS):
+    for r in (PANEL, POLICY, EDID, VICS, BOARD_MK):
         os.makedirs(os.path.dirname(os.path.join(d, r)), exist_ok=True)
         shutil.copy(os.path.join(ROOT, r), os.path.join(d, r))
     p = os.path.join(d, rel)
@@ -191,7 +201,7 @@ MUTATIONS = (
     (POLICY, 'experimental_dclk_max', '380000', {'R1'}, 'experimental_dclk_max', 'experimental cap above the link'),
     (PANEL, 'link_rate', '0x06', {'R1'}, 'verified_dclk_max', 'link at the advertised 1.62 Gb/s under the tier caps'),
     (EDID, 'dtd.0.pclk_10khz', '23500', {'R3'}, 'dtd 1 2048x1536: pixel clock', 'DTD 1 at 235 MHz above the range'),
-    (EDID, 'hdmi_max_tmds_5mhz', '39', {'R3', 'R4'}, 'max TMDS 195 MHz', 'max TMDS 195 MHz under the 197.27 MHz DTD 1'),
+    (EDID, 'hdmi_max_tmds_5mhz', '39', {'R3'}, 'max TMDS 195 MHz', 'max TMDS 195 MHz under the 197.27 MHz DTD 1'),
     (EDID, 'range_pclk_10mhz', '25', {'R4'}, 'range pixel clock 250 MHz', 'range pixel clock two steps over the TMDS'),
     (EDID, 'std.0.refresh', '75', {'R3'}, 'standard timing 1: 75 Hz', 'standard timing 75 Hz above the range'),
     (EDID, 'cta_dtd.0.pclk_10khz', '0', set(), '', 'a CTA DTD left out is still consistent (control)'),
@@ -207,6 +217,16 @@ for rel, key, value, rules, text, what in MUTATIONS:
         for e in m:
             print('     ' + e)
     check(ok, 'mutation %s: %s' % ('passes' if not rules else 'fails with %s only' % '+'.join(sorted(rules)), what))
+
+# the range limits follow the panel's limits (design:edid-caps): a lower verified line-rate edge moves them
+d, hit = mutated(POLICY, 'verified_lr_cap', '95000')
+try:
+    m, e = chain_errors(d), edid_rows(d)
+finally:
+    shutil.rmtree(d)
+check(hit == 1 and not m and (e['range_v_max'], e['range_h_max']) == (61, 95),
+      'a tier 0 line-rate edge of 95 kHz gives an EDID range of 61 Hz, 95 kHz: %d Hz, %d kHz' % (
+          e['range_v_max'], e['range_h_max']))
 
 print('%s: test_refresh_caps (%d failures)' % ('PASS' if fails == 0 else 'FAIL', fails))
 sys.exit(1 if fails else 0)

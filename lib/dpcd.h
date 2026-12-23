@@ -12,6 +12,7 @@
 #define DPCD_RX_CAP_BASE            0x0000u
 #define DPCD_MAX_LINK_RATE          0x0001u
 #define DPCD_MAX_LANE_COUNT         0x0002u
+#define DPCD_MAX_DOWNSPREAD         0x0003u
 #define DPCD_DOWN_STREAM_PORT_COUNT 0x0007u
 #define DPCD_EDP_CONFIGURATION_CAP  0x000Du
 #define DPCD_LINK_BW_SET            0x0100u
@@ -24,6 +25,7 @@
 #define DPCD_LANE0_1_STATUS         0x0202u
 #define DPCD_LANE23_STATUS          0x0203u
 #define DPCD_ALIGN_STATUS           0x0204u
+#define DPCD_SINK_STATUS            0x0205u
 #define DPCD_ADJUST_REQUEST_LANE0_1 0x0206u
 #define DPCD_SET_POWER              0x0600u
 #define DPCD_ADDR_HI_MAX            0x0Fu /* bits 19:16 of a 20-bit address */
@@ -41,6 +43,7 @@
 /* ---- receiver capability bits */
 #define DPCD_MAX_LANE_COUNT_M       0x1Fu /* 0x002 bits 4:0 */
 #define DPCD_ENHANCED_FRAME_CAP     0x80u /* 0x002 bit 7 */
+#define DPCD_MAX_DOWNSPREAD_05      0x01u /* 0x003 bit 0: up to 0.5 % down-spread */
 #define DPCD_MSA_TIMING_PAR_IGNORED 0x40u /* 0x007 bit 6 */
 #define DPCD_EDP_ASSR_CAP           0x01u /* 0x00D bit 0: alternate scrambler reset capable */
 #define DPCD_EDP_FRAMING_CHANGE_CAP 0x02u /* 0x00D bit 1 */
@@ -67,6 +70,7 @@
 #define DPCD_EDP_FRAMING_CHANGE_EN    0x02u /* 0x10A bit 1 */
 #define DPCD_EDP_ASSR_FRAMING         (DPCD_EDP_ASSR_EN | DPCD_EDP_FRAMING_CHANGE_EN)
 #define DPCD_POWER_D0                 0x01u /* 0x600: D0, normal operation */
+#define DPCD_POWER_M                  0x03u /* 0x600: the power state bits */
 
 /* ---- field positions in the lane-set (0x103-0x106) and adjust request (0x206, 0x207) bytes */
 #define DPCD_ADJ_BYTE_SHIFT      1u /* two lanes per adjust byte: lane >> 1 = its byte */
@@ -78,11 +82,13 @@
  * ---- lane status (0x202 lanes 0-1): clock recovery done bits 0 / 4; CR, EQ, symbol lock bits
  * 2:0 / 6:4
  */
-#define DPCD_LANE01_CLK_OK 0x11u
-#define DPCD_LANE23_CLK_OK 0x11u /* 0x203: lanes 2 and 3, the bits of 0x202 */
-#define DPCD_LANE01_DONE   0x77u
-#define DPCD_LANE23_DONE   0x77u /* 0x203: lanes 2 and 3, the bits of 0x202 */
-#define DPCD_LANES_ALIGNED 0x01u /* 0x204 bit 0: interlane alignment done */
+#define DPCD_LANE01_CLK_OK       0x11u
+#define DPCD_LANE23_CLK_OK       0x11u /* 0x203: lanes 2 and 3, the bits of 0x202 */
+#define DPCD_LANE01_DONE         0x77u
+#define DPCD_LANE23_DONE         0x77u /* 0x203: lanes 2 and 3, the bits of 0x202 */
+#define DPCD_LANES_ALIGNED       0x01u /* 0x204 bit 0: interlane alignment done */
+#define DPCD_LINK_STATUS_UPDATED 0x80u /* 0x204 bit 7: status / adjust bytes updated */
+#define DPCD_SINK_IN_SYNC        0x01u /* 0x205 bit 0: receive port 0 in synchronization */
 
 /*
  * ---- receiver side (the DP input, lib/dp_sink.c): link rate codes of 0x001 / 0x100, the lane
@@ -105,6 +111,7 @@
 /* a read of the receiver capability block from DPCD_RX_CAP_BASE */
 #define DPCD_CAP_RATE_IDX       DPCD_IDX(DPCD_MAX_LINK_RATE, DPCD_RX_CAP_BASE)
 #define DPCD_CAP_LANES_IDX      DPCD_IDX(DPCD_MAX_LANE_COUNT, DPCD_RX_CAP_BASE)
+#define DPCD_CAP_SPREAD_IDX     DPCD_IDX(DPCD_MAX_DOWNSPREAD, DPCD_RX_CAP_BASE)
 #define DPCD_EDP_CONFIG_CAP_OFS DPCD_IDX(DPCD_EDP_CONFIGURATION_CAP, DPCD_RX_CAP_BASE)
 /* a read of the sink status from DPCD_SINK_COUNT (DPCD_STATUS_LEN) */
 #define DPCD_ST_LANE01_IDX DPCD_IDX(DPCD_LANE0_1_STATUS, DPCD_SINK_COUNT)
@@ -114,6 +121,7 @@
 #define DPCD_LT_LANE01_IDX DPCD_IDX(DPCD_LANE0_1_STATUS, DPCD_LANE0_1_STATUS)
 #define DPCD_LT_LANE23_IDX DPCD_IDX(DPCD_LANE23_STATUS, DPCD_LANE0_1_STATUS)
 #define DPCD_LT_ALIGN_IDX  DPCD_IDX(DPCD_ALIGN_STATUS, DPCD_LANE0_1_STATUS)
+#define DPCD_LT_SINK_IDX   DPCD_IDX(DPCD_SINK_STATUS, DPCD_LANE0_1_STATUS)
 
 /*
  * ---- stream attributes of the source (VESA DisplayPort 1.2 section 2.2.5;

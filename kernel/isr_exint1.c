@@ -58,6 +58,17 @@
 #define GATE_GA     0x01u /* allowlist gate bits (tools/gen_debug_tables.py) */
 #define GATE_TX     0x02u
 #define GATE_DCLK   0x04u
+#define GATE_TC     0x08u /* DEBUG DP builds only (spec/dp/debug_peek_allow_dp.tsv) */
+#if SILMA_DP && SILMA_DEBUG
+/* the gate TC in force for this command: k_tc_up (svc/svc_dp.c) */
+#define GATE_TC_TAKE()                  \
+	do {                            \
+		if (k_tc_up)            \
+			s_g |= GATE_TC; \
+	} while (0)
+#else
+#define GATE_TC_TAKE() ((void)0)
+#endif
 /* reply n + 3 <= 16 bytes, the IIC buffer depth (until OF-IICBUF is measured) */
 #define BURST_MAX       13u
 #define BURST_E_PARAM   0xE1u
@@ -340,6 +351,7 @@ void isr_exint1(void) __interrupt(VEC_INT1)
 				s_g |= GATE_TX;
 			if (k_dclk_up)
 				s_g |= GATE_DCLK;
+			GATE_TC_TAKE();
 
 			if (d_cmd == CMD_PEEK || d_cmd == CMD_BURST) {
 				int1_peek_parse();

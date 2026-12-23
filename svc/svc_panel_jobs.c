@@ -166,12 +166,12 @@ static void crc_copy(void)
 
 	pnl.crc_seq++;
 	st_m1a[PL_CRC_SEQ] = pnl.crc_seq;         /* odd */
-	if (svc_disp_crc_read(pnl.buf) != E_OK) { /* sequence byte stays odd: no valid copy */
+	if (svc_disp_crc_read(pnl_crc) != E_OK) { /* sequence byte stays odd: no valid copy */
 		st_m1a[PL_FLAGS2] &= (uint8_t)(U8_MAX ^ PLF2_CRC_VALID);
 		return;
 	}
 	for (idx = 0u; idx < PL_CRC_LEN; idx++)
-		st_m1a[(uint8_t)(PL_CRC + idx)] = pnl.buf[idx];
+		st_m1a[(uint8_t)(PL_CRC + idx)] = pnl_crc[idx];
 	pnl.crc_seq++;
 	st_m1a[PL_CRC_SEQ] = pnl.crc_seq; /* even */
 	st_m1a[PL_FLAGS2] |= PLF2_CRC_VALID;

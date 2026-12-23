@@ -31,7 +31,7 @@ context).
 | reply | the host reads at 0x6F: 0x6E, 0x80 \| n, n payload bytes, checksum = XOR of 0x50, 0x6E, the length byte and the payload |
 | null message | 6E 80 BE: no data / not ready |
 | Get VCP (01 vc) | reply 02 rc vc tp mh ml ch cl: rc 00 = no error, 01 = unsupported VCP code; tp 00 = set parameter, 01 = momentary; max and current value big-endian |
-| Set VCP (03 vc vh vl) | no reply; a value above the maximum is clamped to it (MCCS: the display limits) |
+| Set VCP (03 vc vh vl) | no reply; a value above the maximum is clamped to it (MCCS: the display limits), but a volume (62) above it is ignored |
 | Save Current Settings (0C) | accepted, no flash write (rule BLD.DDC: automated changes never wear the flash; the OSD saves) |
 | Capabilities (F3 oh ol) | reply E3 oh ol + up to 32 bytes of the capabilities string from offset (oh ol); a reply with no string bytes ends the string; no NUL byte is sent (DDC/CI marks the end by the empty fragment) |
 | Timing report (07) | reply without the source/length convention of the others: 6E 06 4E ss hh hl vh vl cs, ss = status (bit 7 sync out of range, bit 6 unstable count, bits 1:0 polarities), H frequency in 10 Hz units, V frequency in 0.01 Hz units; cs = XOR of 0x50 and the bytes before it |
@@ -47,6 +47,14 @@ VCP 10 (brightness) and 12 (contrast) read and set the same values as the OSD (`
 01 (on) while the MCU answers; a set is ignored (report only, no power key, the power state follows
 the signal). 04 (off) is for power saving, which the firmware does not have yet (`spec/power`, M2 power saving): the
 service reports 01 until power saving exists and keeps the slave answering in it. VCP DF reports MCCS version 2.2 (0x0202).
+
+VCP 14 (select colour preset) is a list: the MCCS codes of the `vcp.tsv` column `codes` stand for the stored values, a
+Set of another code is ignored. A DEBUG image before the read arm answers the default (05) while the picture is still
+Native: the store has handed nothing over yet.
+
+VCP 62 (audio speaker volume) and 8D (audio mute, 01 mute, 02 unmute) set Volume and Audio mute of the store in the
+images with the audio output (`vcp.tsv` column image, `lib/audio_image.h`); they are heard only while the setting Audio
+is On (`spec/audio/README.md` S10), and Audio itself has no code. Other images answer unsupported and do not list them.
 
 ## Open facts
 

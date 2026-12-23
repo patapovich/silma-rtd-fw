@@ -1,3 +1,4 @@
 name	value	unit	meaning
 nosignal	2300	ms	no published timing this long after HPD on or after the picture went away: HR flag NOSIGNAL, the panel goes to power saving
 nosignal_card	1000	ms	no published timing this long after HPD on or after the picture went away: the OSD's no signal card (EV_OSD_NOSIG, spec/osd/STYLE.md "Info values")
+keywake	15000	ms	a key wake keeps the panel on this long after the newest key event without a published timing, then power saving again (spec/power/power.md KW6)

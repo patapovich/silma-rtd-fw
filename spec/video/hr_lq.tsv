@@ -8,6 +8,6 @@ phy_err_l3	0xD6	-	16-bit: as phy_err_l0, lane 3
 bed_errors	0xD8	-	8-bit, saturating: MAC bit-error data errors of the last window (HDMIRX_P_BED_COUNT)
 bed_lines	0xD9	-	8-bit, saturating: MAC bit-error lines of the last window (HDMIRX_P_BED_LINES); after a LAB receiver reset (C5 30) it reads 63, the field maximum, with 0 bit errors in every later sample: no error-line count in that state
 grade	0xDA	-	link class of the last window (class codes of lib/link_quality)
-readapt_l1	0xDB	-	8-bit: level-1 re-adaptations since boot (zero in beta-2: level 1 is gamma)
+readapt_l1	0xDB	-	8-bit: level-1 re-adaptations started since boot (MARGINAL class or LAB C5 39)
 readapt_l2	0xDC	-	8-bit: level-2 re-sets since boot
-readapt_age	0xDD	-	16-bit, saturating: seconds since the last re-adaptation
+readapt_age	0xDD	-	16-bit, saturating: seconds since the last level-2 re-set

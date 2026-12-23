@@ -29,7 +29,6 @@ static volatile uint8_t st_blk[256];
 #define DDC_TRIES     3u   /* ms: all its tries */
 
 struct svc_in_timing svc_in;
-const struct sv_vcp CODE sv_vcp[VCP_COUNT];
 uint8_t XDATA dbgslave_ci_sub;
 uint8_t XDATA dbgslave_ci_buf[DBGSLAVE_CI_DEPTH];
 
@@ -87,17 +86,28 @@ void dbgslave_ci_reply(const uint8_t XDATA *buf, uint8_t n)
 	(void)n;
 }
 
+#if SILMA_DEBUG
+uint8_t svc_set_cut_poll(void)
+{
+	return SET_ARM_STEPS; /* the bench has taken the read arm */
+}
+#endif
+
+static uint8_t store[SV_COUNT]; /* the settings store */
+static unsigned int set_puts;
+
 uint8_t svc_set_get(uint8_t index)
 {
-	(void)index;
-	return 0u;
+	return store[index];
 }
 
 uint8_t svc_set_put(uint8_t index, uint8_t value, uint8_t src)
 {
-	(void)index;
-	(void)value;
-	(void)src;
+	EXPECT(src == SV_SRC_DDC, "source %u", src);
+	set_puts++;
+	if (value > sv_max[index])
+		return E_ARG;
+	store[index] = value;
 	return E_OK;
 }
 
@@ -207,8 +217,98 @@ static void dbg_first(void)
 	EXPECT(ci, "%s", "the switch comes when the command is done");
 }
 
+/*
+ * VCP 0x14 (spec/ddcci/vcp.tsv codes): the MCCS code of the stored preset and back; a code of no
+ * preset changes nothing, also one that is a stored value or has the low byte of a code
+ */
+static void colour_preset(void)
+{
+	static const uint8_t code[] = { 0x02u, 0x05u, 0x04u, 0x08u, 0x01u };
+	static const uint16_t bad[] = { 0x00u, 0x03u, 0x06u, 0x0Bu, 0xFFu, 0x0102u };
+	unsigned int i;
+
+	boot(0u);
+	for (i = 0u; i < ARRAY_SIZE(code); i++) {
+		ddcci.req.vcp = 0x14u;
+		ddcci.req.value = code[i];
+		set_vcp();
+		EXPECT(store[SV_COLOUR] == i, "Set 0x14 %02X: preset %u, want %u", code[i],
+		       store[SV_COLOUR], i);
+		(void)get_vcp();
+		EXPECT(ddcci.out[3] == 0u && ddcci.out[4] == 0x14u && ddcci.out[8] == 0u &&
+			       ddcci.out[9] == code[i],
+		       "Get 0x14 of preset %u: %02X", i, ddcci.out[9]);
+	}
+	for (i = 0u; i < ARRAY_SIZE(bad); i++) {
+		store[SV_COLOUR] = 1u;
+		ddcci.req.value = bad[i];
+		set_vcp();
+		EXPECT(store[SV_COLOUR] == 1u, "Set 0x14 %04X: preset %u, want no change", bad[i],
+		       store[SV_COLOUR]);
+	}
+	/* a continuous value is still clamped to its maximum */
+	ddcci.req.vcp = 0x12u;
+	ddcci.req.value = 300u;
+	set_vcp();
+	EXPECT(store[SV_CONTRAST] == 100u && set_puts != 0u, "contrast 300: %u",
+	       store[SV_CONTRAST]);
+}
+
+/*
+ * VCP 0x62 and 0x8D (spec/ddcci/vcp.tsv image = audio): an image with the audio output reads and
+ * sets Volume and Audio mute and lists the codes; another image answers unsupported, ignores a Set
+ * and does not list them. A volume above 100 is never taken as 100
+ */
+static void audio_codes(void)
+{
+	static const char caps[] = SV_CAPS;
+	bool listed = !!strstr(caps, " 62 8D(02 01) ");
+	unsigned int v;
+
+	boot(0u);
+	EXPECT(listed == (SILMA_AUDIO_OUT != 0), "capabilities %s", caps);
+	EXPECT(strstr(caps, " 14(02 05 04 08 01) ") && strstr(caps, " D6 DF)"), "capabilities %s",
+	       caps);
+	store[SV_VOLUME] = 50u;
+	store[SV_AUDIO_MUTE] = 0u;
+	set_puts = 0u;
+	for (v = 0u; v <= 300u; v++) {
+		uint8_t was = store[SV_VOLUME];
+
+		ddcci.req.vcp = 0x62u;
+		ddcci.req.value = (uint16_t)v;
+		set_vcp();
+		EXPECT(store[SV_VOLUME] == (SILMA_AUDIO_OUT && v <= 100u ? v : was),
+		       "Set 0x62 %u: volume %u", v, store[SV_VOLUME]);
+		(void)get_vcp();
+		EXPECT(ddcci.out[3] == (SILMA_AUDIO_OUT ? 0u : 1u) &&
+			       (!SILMA_AUDIO_OUT ||
+				(ddcci.out[7] == 100u && ddcci.out[9] == store[SV_VOLUME])),
+		       "Get 0x62: rc %u, max %u, %u", ddcci.out[3], ddcci.out[7], ddcci.out[9]);
+	}
+	for (v = 0u; v <= 0x102u; v++) {
+		uint8_t want = v == 1u ? 1u : v == 2u ? 0u : store[SV_AUDIO_MUTE];
+
+		ddcci.req.vcp = 0x8Du;
+		ddcci.req.value = (uint16_t)v;
+		set_vcp();
+		EXPECT(store[SV_AUDIO_MUTE] == (SILMA_AUDIO_OUT ? want : 0u),
+		       "Set 0x8D %u: mute %u", v, store[SV_AUDIO_MUTE]);
+		(void)get_vcp();
+		EXPECT(ddcci.out[3] == (SILMA_AUDIO_OUT ? 0u : 1u) &&
+			       (!SILMA_AUDIO_OUT ||
+				ddcci.out[9] == (store[SV_AUDIO_MUTE] != 0u ? 1u : 2u)),
+		       "Get 0x8D: rc %u, %u", ddcci.out[3], ddcci.out[9]);
+		store[SV_AUDIO_MUTE] = (uint8_t)(SILMA_AUDIO_OUT ? v & 1u : 0u);
+	}
+	EXPECT(SILMA_AUDIO_OUT || set_puts == 0u, "%u values set without an audio output",
+	       set_puts);
+}
+
 int main(void)
 {
+	colour_preset();
+	audio_codes();
 	idle_share();
 	ddcutil();
 	request_after();

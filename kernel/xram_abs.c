@@ -6,9 +6,18 @@
  * their LAB block D8C0-D8FF in kernel/init.c, the M3 services their state block D900-D9FF). Nothing
  * else in Silma may place an object below E800 (gate_image.py checks the map), but the static M3
  * service states: svc/svc_set.c (X_SET_SVC, X_SET_CUT) and svc/svc_ddcci.c (X_DDCCI_SVC), whose
- * types are private to those files; they clear their blocks at EV_START.
+ * types are private to those files; they clear their blocks at EV_START. The audio output of a
+ * DEBUG image does the same: svc/svc_audio.c (X_AUDIO_SVC) and svc/svc_audio_run.c (X_AUDIO_RUN).
  */
+#include "kernel/k.h"
 #include "kernel/kshared.h"
+#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+#include "ip/hdmi_rx/mac_audio.h" /* struct rxaud_state */
+#include "svc/svc_audio.h"        /* struct audio_view */
+#endif
+#if SILMA_BL_SYNC
+#include "svc/svc_bl_sync.h" /* struct bl_sync_log */
+#endif
 
 volatile uint8_t XDATA __at(X_REC_BOOT) rec_boot[REC_SIZE];
 volatile uint8_t XDATA __at(X_REC_CRASH) rec_crash[REC_SIZE];
@@ -20,6 +29,15 @@ volatile uint8_t XDATA __at(X_STATUS_M1A) st_m1a[PL_SIZE];
 volatile uint8_t XDATA __at(X_AUX_REQ) aux_req[AR_SIZE];
 volatile uint8_t XDATA __at(X_GA_BC) ga_bc[3];
 volatile uint8_t XDATA __at(X_PANEL_SNAP) rec_psnap[CRT0_PANEL_SNAP_LEN];
+#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+uint8_t XDATA __at(X_AUDIO_DBG) svc_audio_win[AUDIO_DBG_LEN]; /* main context only */
+/* the audio output (svc/svc_audio_run.c), main context only; C5 48 04 01 sets it up */
+struct rxaud_state XDATA __at(X_AUDIO_RX) rxaud;
+struct audio_view XDATA __at(X_AUDIO_VIEW) aud_view;
+#endif
+#if SILMA_BL_SYNC
+struct bl_sync_log XDATA __at(X_BL_SYNC) svc_bl_sync_log; /* main context only */
+#endif
 #if SILMA_LAB
 /* no-init: kept over C5 03, the crash path, ISP halts */
 volatile uint8_t XDATA __at(X_LAB_REC) lab_rec[3];
@@ -56,6 +74,9 @@ volatile uint8_t DATA k_pnl_arg3;
 volatile __bit k_ga_up;
 volatile __bit k_tx_up;
 volatile __bit k_dclk_up;
+#if SILMA_DP && SILMA_DEBUG
+volatile __bit k_tc_up;
+#endif
 volatile __bit k_pnl_aux_ok;
 volatile __bit k_pnl_eclk;
 volatile __bit k_pnl_stale;

@@ -106,7 +106,8 @@ uint8_t dp_sink_cr(uint8_t clk, uint8_t tp1) BANKED;
  *
  * Context: any (pure).
  *
- * Return: DPCD_LT_STATUS_LEN bytes for DPCD 0x202-0x207, valid until the next call.
+ * Return: DPCD_LT_STATUS_LEN bytes for DPCD 0x202-0x207, valid until the next call; all 0 in
+ * DP_SINK_IDLE, else 0x204 bit 7 set, and 0x205 bit 0 set while dp_sink_trained().
  */
 const uint8_t XDATA *dp_sink_update(uint8_t cr, uint8_t eq, uint8_t sym, bool aligned) BANKED;
 

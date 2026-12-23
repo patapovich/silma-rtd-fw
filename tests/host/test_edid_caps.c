@@ -9,7 +9,11 @@
  * too. An interlaced VIC goes in as the receiver publishes it: one field (the shorter V total,
  * half the active lines, design:interlace). Without bob (POLICY_BOB 0) every interlaced row of the
  * table must be refused with POLICY_REASON_INTERLACE (the gate bites); with bob every one must get
- * a plan, listed or not. A listed AMD VRR range must be shown at
+ * a plan, listed or not. Every established timing bit and every standard timing must have its DMT
+ * timing in the DMT table and a plan too; a standard timing whose size and rate a detailed timing
+ * of the EDID gives (2048x1536: DMT has none) is that detailed timing. The faster DMT rows the EDID
+ * does not list must be refused with POLICY_REASON_F_MAX (the check bites). The range limits must
+ * not go below what the measure block of the chip counts. A listed AMD VRR range must be shown at
  * tier 0 at both ends (design:vrr). Runs from the repo root (make host-test).
  */
 #include <stdio.h>
@@ -22,6 +26,21 @@
 
 #define VIC_TSV             "spec/video/cta_vics.tsv"
 #define VIC_MAX             64
+#define DMT_TSV             "spec/video/dmt_timings.tsv"
+#define DMT_MAX             32
+#define EDID_EST            0x23 /* established timings, 3 bytes */
+#define EDID_EST_LEN        3
+#define EDID_STD            0x26 /* standard timings, 8 x 2 bytes */
+#define EDID_STD_NUM        8
+#define EDID_STD_UNUSED     0x01
+#define EDID_RANGE_TAG      0xFD
+#define RANGE_V_MIN         5 /* offsets in the range limits descriptor */
+#define RANGE_V_MAX         6
+#define RANGE_H_MIN         7
+#define RANGE_H_MAX         8
+#define RANGE_PCLK          9
+#define RANGE_PCLK_KHZ      10000UL
+#define MHZ_PER_HZ          1000UL /* milli-hertz */
 #define EDID_DTD_LEN        18
 #define EDID_BASE_DTD       54
 #define EDID_BASE_END       126
@@ -67,6 +86,20 @@ struct vic_row {
 	unsigned int pixel_rep;
 };
 
+struct dmt_row {
+	unsigned int h_active;
+	unsigned int v_active;
+	unsigned int h_total;
+	unsigned int v_total;
+	unsigned long pixel_khz;
+	unsigned int refresh_hz;
+	unsigned int est_byte;
+	unsigned int est_bit;
+	int listed; /* the EDID names it */
+};
+
+static struct dmt_row dmts[DMT_MAX];
+static unsigned int n_dmts;
 static struct vic_row vics[VIC_MAX];
 static unsigned int n_vics;
 static unsigned int n_checked;
@@ -98,6 +131,35 @@ static void load_vic_table(void)
 	}
 	fclose(tsv);
 	EXPECT(n_vics > 0, VIC_TSV ": no VIC rows");
+}
+
+/* the rows of the DMT table (comment and heading rows skipped) */
+static void load_dmt_table(void)
+{
+	FILE *tsv = fopen(DMT_TSV, "r");
+	char row[512];
+
+	if (!tsv) {
+		perror(DMT_TSV);
+		exit(2);
+	}
+	while (fgets(row, (int)sizeof(row), tsv)) {
+		struct dmt_row r = { 0 };
+
+		if (row[0] == '#' || strncmp(row, "h_active\t", 9) == 0)
+			continue;
+		if (sscanf(row, "%u\t%u\t%u\t%u\t%lu\t%u\t%i\t%u", &r.h_active, &r.v_active,
+			   &r.h_total, &r.v_total, &r.pixel_khz, &r.refresh_hz, (int *)&r.est_byte,
+			   &r.est_bit) != 8) {
+			EXPECT(0, DMT_TSV ": bad row: %s", row);
+			continue;
+		}
+		EXPECT(n_dmts < DMT_MAX, DMT_TSV ": more than %u rows", DMT_MAX);
+		if (n_dmts < DMT_MAX)
+			dmts[n_dmts++] = r;
+	}
+	fclose(tsv);
+	EXPECT(n_dmts > 0, DMT_TSV ": no rows");
 }
 
 static const struct vic_row *find_vic(unsigned int vic)
@@ -325,6 +387,144 @@ static void check_amd_vrr_bites(void)
 	       AMD_VRR_BAD_LO);
 }
 
+static const uint8_t *range_limits(const uint8_t *e)
+{
+	unsigned int off;
+
+	for (off = EDID_BASE_DTD; off + EDID_DTD_LEN <= EDID_BASE_END; off += EDID_DTD_LEN)
+		if (e[off] == 0 && e[off + 1] == 0 && e[off + 3] == EDID_RANGE_TAG)
+			return e + off;
+	return NULL;
+}
+
+/* a DMT timing through the policy: the reason of a refusal, 0 when every aspect plans */
+static uint8_t decide_dmt(const struct dmt_row *r, int report)
+{
+	struct policy_in in;
+	char what[40];
+
+	memset(&in, 0, sizeof(in));
+	in.pixel_khz = (uint32_t)r->pixel_khz;
+	in.h_total = (uint16_t)r->h_total;
+	in.v_total = (uint16_t)r->v_total;
+	in.h_active = (uint16_t)r->h_active;
+	in.v_active = (uint16_t)r->v_active;
+	in.pixel_rep = 1;
+	snprintf(what, sizeof(what), "DMT %ux%u@%u", r->h_active, r->v_active, r->refresh_hz);
+	return decide_all(&in, what, report);
+}
+
+/* a DMT timing the EDID names: a plan from the policy, inside the range limits of the EDID */
+static void check_dmt(struct dmt_row *r, const uint8_t *range)
+{
+	unsigned long line_hz = r->pixel_khz * HZ_PER_KHZ / r->h_total;
+	uint8_t reason = decide_dmt(r, 1);
+
+	r->listed = 1;
+	n_checked++;
+	EXPECT(reason == POLICY_REASON_NONE,
+	       "DMT %ux%u@%u: listed, but the policy refuses it (reason %u)", r->h_active,
+	       r->v_active, r->refresh_hz, reason);
+	EXPECT(r->pixel_khz <= range[RANGE_PCLK] * RANGE_PCLK_KHZ &&
+		       line_hz >= range[RANGE_H_MIN] * HZ_PER_KHZ &&
+		       line_hz <= range[RANGE_H_MAX] * HZ_PER_KHZ &&
+		       r->refresh_hz >= range[RANGE_V_MIN] && r->refresh_hz <= range[RANGE_V_MAX],
+	       "DMT %ux%u@%u: outside the range limits", r->h_active, r->v_active, r->refresh_hz);
+}
+
+/* every established timing bit has its row in the DMT table and is shown */
+static void check_established(const uint8_t *e, const uint8_t *range)
+{
+	unsigned int byte, bit, i;
+
+	for (byte = EDID_EST; byte < EDID_EST + EDID_EST_LEN; byte++) {
+		for (bit = 0; bit < 8; bit++) {
+			if (!(e[byte] >> bit & 1u))
+				continue;
+			for (i = 0; i < n_dmts; i++)
+				if (dmts[i].est_byte == byte && dmts[i].est_bit == bit)
+					break;
+			EXPECT(i < n_dmts, "established timing 0x%02X bit %u: no DMT row", byte,
+			       bit);
+			if (i < n_dmts)
+				check_dmt(&dmts[i], range);
+		}
+	}
+}
+
+/* a detailed timing with this size and rate (rounded to whole Hz)? */
+static int dtd_gives(const uint8_t *d, unsigned int h, unsigned int v, unsigned int hz)
+{
+	struct policy_in in;
+	unsigned long frame;
+
+	if (!dtd_input(d, &in) || in.h_active != h || in.v_active != v)
+		return 0;
+	frame = (unsigned long)in.h_total * in.v_total;
+	return ((unsigned long)in.pixel_khz * HZ_PER_KHZ + frame / 2) / frame == hz;
+}
+
+/* every standard timing: a detailed timing of the EDID, or its DMT row, which must be shown */
+static void check_standard(const uint8_t *e, const uint8_t *range)
+{
+	static const unsigned int num[] = { 10, 3, 4, 9 }, den[] = { 16, 4, 5, 16 }; /* EDID 1.3 */
+	unsigned int s, i, off;
+
+	for (s = 0; s < EDID_STD_NUM; s++) {
+		const uint8_t *p = e + EDID_STD + 2u * s;
+		unsigned int h = (p[0] + 31u) * 8u, hz = (p[1] & 63u) + 60u;
+		unsigned int v = h * num[p[1] >> 6] / den[p[1] >> 6];
+		int dtd = 0;
+
+		if (p[0] == EDID_STD_UNUSED && p[1] == EDID_STD_UNUSED)
+			continue;
+		for (off = EDID_BASE_DTD; off + EDID_DTD_LEN <= EDID_BASE_END; off += EDID_DTD_LEN)
+			dtd |= dtd_gives(e + off, h, v, hz);
+		for (off = CTA_BLOCK + e[CTA_BLOCK + 2];
+		     off + EDID_DTD_LEN <= CTA_BLOCK + CTA_DTD_END; off += EDID_DTD_LEN)
+			dtd |= dtd_gives(e + off, h, v, hz);
+		if (dtd) {
+			printf("  standard timing %u %ux%u@%u: a detailed timing\n", s + 1, h, v,
+			       hz);
+			continue; /* check_dtd() has judged it */
+		}
+		for (i = 0; i < n_dmts; i++)
+			if (dmts[i].h_active == h && dmts[i].v_active == v &&
+			    dmts[i].refresh_hz == hz)
+				break;
+		EXPECT(i < n_dmts, "standard timing %u %ux%u@%u: no DTD and no DMT row", s + 1, h,
+		       v, hz);
+		if (i < n_dmts)
+			check_dmt(&dmts[i], range);
+	}
+}
+
+/* the DMT check bites: a row over the EDID's top rate is not listed and is refused as too fast */
+static void check_dmt_refused(const uint8_t *range)
+{
+	unsigned int i, n = 0;
+
+	for (i = 0; i < n_dmts; i++) {
+		if (dmts[i].refresh_hz <= range[RANGE_V_MAX])
+			continue;
+		n++;
+		EXPECT(!dmts[i].listed, "DMT row %u is over the range limits but listed", i + 1);
+		EXPECT(decide_dmt(&dmts[i], 0) == POLICY_REASON_F_MAX,
+		       "DMT %ux%u@%u: not refused as too fast", dmts[i].h_active, dmts[i].v_active,
+		       dmts[i].refresh_hz);
+	}
+	EXPECT(n > 0, "no DMT row over the range limits: the check does not bite");
+}
+
+/* the range limits invite nothing slower than the measure block of the chip counts */
+static void check_range_floor(const uint8_t *range)
+{
+	EXPECT(range[RANGE_H_MIN] * HZ_PER_KHZ >= POLICY_IN_LINE_RATE_MIN_HZ,
+	       "range limits: H %u kHz under the measure floor", range[RANGE_H_MIN]);
+	EXPECT(range[RANGE_V_MIN] * MHZ_PER_HZ >= POLICY_IN_FRAME_RATE_MIN_MHZ,
+	       "range limits: V %u Hz under the measure floor", range[RANGE_V_MIN]);
+}
+
 /*
  * the gate bites: every interlaced row of the table is refused while the image has no deinterlace;
  * with bob every one is shown
@@ -353,9 +553,11 @@ int main(void)
 {
 	static uint8_t e[EDID_SIZE];
 	const uint8_t *cta = e + CTA_BLOCK;
+	const uint8_t *range;
 	unsigned int off, i, n_vdb = 0;
 
 	load_vic_table();
+	load_dmt_table();
 	EXPECT(edid_gen(&board_edid_cfg, e), "edid_gen failed");
 	for (off = EDID_BASE_DTD; off + EDID_DTD_LEN <= EDID_BASE_END; off += EDID_DTD_LEN) {
 		char what[32];
@@ -384,6 +586,14 @@ int main(void)
 
 		snprintf(what, sizeof(what), "CTA DTD at 0x%02X", CTA_BLOCK + off);
 		check_dtd(cta + off, what);
+	}
+	range = range_limits(e);
+	EXPECT(range, "no range limits descriptor");
+	if (range) {
+		check_established(e, range);
+		check_standard(e, range);
+		check_dmt_refused(range);
+		check_range_floor(range);
 	}
 	EXPECT(check_amd_vrr(e, 1) == AMD_VRR_OK,
 	       "the listed AMD VRR range is not shown at tier 0");

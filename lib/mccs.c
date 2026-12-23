@@ -60,7 +60,8 @@ static uint8_t req_len(uint8_t op)
  * Return: E_OK; E_ARG for a wrong source byte, length byte, byte count, checksum or payload length
  * of the opcode; E_OPCODE for a well-formed request with an opcode Silma does not serve.
  */
-uint8_t mccs_parse(uint8_t sub, const uint8_t XDATA *buf, uint8_t n, struct mccs_req XDATA *req)
+uint8_t mccs_parse(uint8_t sub, const uint8_t XDATA *buf, uint8_t n,
+		   struct mccs_req XDATA *req) MCCS_ENTRY
 {
 	uint8_t len;
 	uint8_t cs;
@@ -244,10 +245,10 @@ uint8_t mccs_reply_timing(uint8_t XDATA *out, uint8_t status, uint16_t h_10hz, u
  * request (spec/ddcci/README.md "SCL": the software null
  * message, as the factory firmware; the hardware null message stays off).
  *
- * Context: any (pure).
+ * Context: any (pure); main context in SILMA_UPD builds, where it is BANKED (lib/mccs.h).
  * Return: the reply size, MCCS_NULL_REPLY_SIZE.
  */
-uint8_t mccs_reply_null(uint8_t XDATA *out)
+uint8_t mccs_reply_null(uint8_t XDATA *out) MCCS_ENTRY
 {
 	out[0] = MCCS_DISPLAY_ADDR;
 	out[REPLY_LEN_AT] = MCCS_LEN_FLAG;

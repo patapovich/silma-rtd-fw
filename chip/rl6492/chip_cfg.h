@@ -134,10 +134,10 @@
  * (belief: the half-line meaning is open, OF-ILACE-SENSE)
  */
 #define CHIP_SU_FIELD_PHASE 0x40u
-/* scale-down V initial phase = (factor >> this) - (one >> this) (belief) */
-#define CHIP_SD_VINIT_SHIFT 15u
-/* the scale-down V initial phase is at most this (min(..., 0x7F); belief) */
-#define CHIP_SD_VINIT_MAX 0x7Fu
+/* scale-down initial phase, H and V = (factor >> this) - (one >> this) */
+#define CHIP_SD_INIT_SHIFT 15u
+/* the scale-down initial phase is at most this (min(..., 0x7F); belief: ratio 5 up) */
+#define CHIP_SD_INIT_MAX 0x7Fu
 /*
  * memory path display source: the capture path (spec/seq/disp_bypass.tsv step 47,
  * input CRC = memory CRC with this value; the

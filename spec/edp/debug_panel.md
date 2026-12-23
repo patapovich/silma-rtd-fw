@@ -13,6 +13,7 @@ clock runs).
 | A bit `DCLK_UP` is 1 only while GA_UP = 1 and the DPLL runs: set after display_freerun step 46, cleared before display_freerun step 35 and before any later DPLL power-down. crt0 clears it |
 | An allowlist row marked `GA`, `TX` or `DCLK` is in force only while its bit is 1. A peek or burst that needs such a row while the bit is 0 is refused like any address outside the list (peek: 0xFF; burst: `BB E3`; refused counter + 1), before the SCL hold |
 | The handler tests the bits once, before the range check. Every write of these bits happens with INT1 masked |
+| DEBUG DP builds have a fourth bit, `TC` (0x08): the USB-C / DP receiver pages, set by the DP service (`dp/README.md`, "Debug peek") |
 
 ## Deferred AUX read `A0` (release and DEBUG)
 

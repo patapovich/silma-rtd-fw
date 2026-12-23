@@ -19,7 +19,7 @@ from these files only.
 | `debug_slave.md` | debug slave 0x35 protocol v1, status block, boot and crash records |
 | `debug_slave_park.md` | what keeps the IIC slave on or off the HDMI DDC; the park and connect sequences (rule R4) and bench test |
 | `board/pcb800869.md` | board parts, pins, LED states, backlight enable circuit, HPD, DDC bus |
-| `edid_m0.md`, `edid_m0.hex` | Silma's EDID for the HDMI input, byte by byte |
+| `edid_m0.md`, `edid_m0.hex` | Silma's EDID for the HDMI input, byte by byte (the .hex is generated, `make edid`) |
 | `open_facts.md` | what is not known yet and the test that settles it |
 | `QUESTIONS.md` | questions found while implementing, with the choice the code makes until the spec answers |
 

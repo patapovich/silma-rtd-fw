@@ -11,6 +11,7 @@
 
 #include "ip/osd/osd_tiles.h"
 #include "lib/info_calc.h"
+#include "lib/mode_policy.h"
 #include "lib/panel_facts.h"
 #include "lib/records.h"
 #include "lib/video_timing.h"
@@ -23,6 +24,18 @@
 /* osd_lv.cd: the choice rows composed in the pass so far */
 #define OSD_CD_PAGE  1u /* the page's choice row (polarity, panel id, card delay) */
 #define OSD_CD_INPUT 2u /* and the input row after it (details page, signal card of a DP build) */
+/* the refused card has its range row's digits, then that row's label (refused_row) */
+#define OSD_CD_RANGE 1u
+#define OSD_CD_LABEL 2u
+/*
+ * digit cells of one end of the range: an integer uses them all, a rate has two decimals, so the
+ * dot follows the cell before the last two [spec/osd/menu.tsv refused / Refresh, 3|2]
+ */
+#define OSD_RANGE_CELLS (OSD_PG_SLOTS_REFUSED_REFRESH_0 + OSD_PG_SLOTS_REFUSED_REFRESH_1)
+#define OSD_RANGE_HALF  (INFO_X10 / 2u) /* a rate end is rounded half up */
+STATIC_ASSERT(OSD_RANGE_CELLS <= INFO_SLOTS_MAX, "one digit run holds an end of the range");
+STATIC_ASSERT(OSD_PG_SLOTS_REFUSED_REFRESH_2 + OSD_PG_SLOTS_REFUSED_REFRESH_3 == OSD_RANGE_CELLS,
+	      "both ends of the range have the same cells");
 
 /*
  * one digit run of a live page: the generated row / span / cell count / strip names of
@@ -181,6 +194,19 @@ static const struct osd_live_run osd_live[] = {
 	{ OSD_PG_PAGE_SYSTEM, OSD_PG_ROW_SYSTEM_BACKLIGHT, OSD_PG_SPAN_SYSTEM_BACKLIGHT,
 	  OSD_LIVE_BACKLIGHT, OSD_PG_SLOTS_SYSTEM_BACKLIGHT_0, OSD_SRC_BRIGHT,
 	  OSD_PG_STRIP_SYSTEM_BACKLIGHT_0, OSD_PG_NSTRIP_SYSTEM_BACKLIGHT_0 },
+	/* the refused card; its range row is composed by refused_row() */
+	{ OSD_PG_PAGE_REFUSED, OSD_PG_ROW_REFUSED_RESOLUTION, OSD_PG_SPAN_REFUSED_RESOLUTION,
+	  OSD_LIVE_RES, OSD_PG_SLOTS_REFUSED_RESOLUTION_0, OSD_SRC_H_ACTIVE,
+	  OSD_PG_STRIP_REFUSED_RESOLUTION_0, OSD_PG_NSTRIP_REFUSED_RESOLUTION_0 },
+	{ OSD_PG_PAGE_REFUSED, OSD_PG_ROW_REFUSED_RESOLUTION, OSD_PG_SPAN_REFUSED_RESOLUTION,
+	  OSD_LIVE_RES, OSD_PG_SLOTS_REFUSED_RESOLUTION_1, OSD_SRC_V_ACTIVE,
+	  OSD_PG_STRIP_REFUSED_RESOLUTION_1, OSD_PG_NSTRIP_REFUSED_RESOLUTION_1 },
+	{ OSD_PG_PAGE_REFUSED, OSD_PG_ROW_REFUSED_RESOLUTION, OSD_PG_SPAN_REFUSED_RESOLUTION,
+	  OSD_LIVE_RES, OSD_PG_SLOTS_REFUSED_RESOLUTION_2, OSD_SRC_HZ | OSD_SRC_DOT,
+	  OSD_PG_STRIP_REFUSED_RESOLUTION_2, OSD_PG_NSTRIP_REFUSED_RESOLUTION_2 },
+	{ OSD_PG_PAGE_REFUSED, OSD_PG_ROW_REFUSED_RESOLUTION, OSD_PG_SPAN_REFUSED_RESOLUTION,
+	  OSD_LIVE_RES, OSD_PG_SLOTS_REFUSED_RESOLUTION_3, OSD_SRC_HZ_FRAC | OSD_SRC_PAD,
+	  OSD_PG_STRIP_REFUSED_RESOLUTION_3, OSD_PG_NSTRIP_REFUSED_RESOLUTION_3 },
 };
 
 #define OSD_LIVE_RUNS ((uint8_t)ARRAY_LEN(osd_live))
@@ -192,19 +218,23 @@ static struct {
 		bool known;   /* svc_in holds a measured timing (svc_in.known, non-zero divisors) */
 		bool dk;      /* delay known */
 		uint16_t r;   /* refresh, hundredths of a hertz */
-		uint16_t lk;  /* line frequency, tenths of a kHz */
-		uint16_t mhz; /* pixel clock, tenths of a MHz */
+		uint16_t lk;  /* line frequency, tenths of a kHz; refused card: range_ends() */
+		uint16_t mhz; /* pixel clock, tenths of a MHz; refused card: range_ends() */
 	} v;
-	uint8_t page;            /* OSD_PG_PAGE_* of the pass */
-	uint8_t card_dly;        /* the card's delay setting of the pass */
-	uint16_t bright;         /* the Backlight value of the pass */
-	uint8_t li;              /* the pass's next osd_live index */
-	uint8_t cd;              /* the page's choice row is composed */
-	uint8_t kn;              /* src_value(): OSD_KN_* of the value it returned */
-	uint16_t val;            /* run_fill(): the run's value */
-	uint8_t rs;              /* run_fill(): the run's cell count, then its shown digits */
-	uint8_t rsrc;            /* run_fill(): the run's source (enum osd_src) */
-	struct osd_live_row out; /* the composed row */
+	uint8_t page;     /* OSD_PG_PAGE_* of the pass */
+	uint8_t card_dly; /* the card's delay setting of the pass */
+	uint16_t bright;  /* the Backlight value of the pass; refused card: range_ends() */
+	uint8_t li;       /* the pass's next osd_live index */
+	uint8_t cd;       /* OSD_CD_*: the last choice step composed, 0 = none */
+	uint8_t kn;       /* src_value(): OSD_KN_* of the value it returned */
+	uint16_t val;     /* run_fill(): the run's value */
+	/*
+	 * run_fill(): the run's cell count, then its shown digits, then its strip's cells;
+	 * row_align(): the row's span
+	 */
+	uint8_t rs;
+	uint8_t rsrc; /* run_fill(): the run's source (enum osd_src), then its strip's next code */
+	struct osd_live_row out;                              /* the composed row */
 	uint8_t last[OSD_PG_DIGIT_ROWS * OSD_PG_DIGIT_CELLS]; /* codes written, per live row */
 } XDATA osd_lv;
 
@@ -223,9 +253,46 @@ static void info_values(void)
 	osd_lv.v.r = info_refresh_x100(svc_in.t.pixel_khz, svc_in.t.h_total, svc_in.t.v_total);
 }
 
+/* the label of the range row is the refusal's unit where it has one (range_ends) */
+STATIC_ASSERT(OSD_PG_RANGE_TIMING == POLICY_UNIT_NONE, "no unit: the timing");
+STATIC_ASSERT(OSD_PG_RANGE_LINE == POLICY_UNIT_HZ, "Hz: the line rate");
+STATIC_ASSERT(OSD_PG_RANGE_REFRESH == POLICY_UNIT_MHZ, "mHz: the frame rate");
+STATIC_ASSERT(OSD_PG_RANGE_SIZE == POLICY_UNIT_PX, "pixels: the size");
+STATIC_ASSERT(POLICY_UNIT_LINES > OSD_PG_RANGE_SIZE, "lines: the size too");
+
+/*
+ * part two of the refused card (design:refusal-card): its range row's label (OSD_PG_RANGE_*) in
+ * bright, the lowest value the image takes in v.lk, the highest in v.mhz (the card has no row of
+ * those three). Pixels and lines as they are, a rate in hundredths of kHz or Hz, rounded half up
+ * like the measured refresh
+ */
+static void range_ends(void)
+{
+	const struct mode_decision XDATA *d = svc_disp_refusal();
+
+	osd_lv.bright = d->unit;
+	if (d->unit > OSD_PG_RANGE_SIZE)
+		osd_lv.bright = OSD_PG_RANGE_SIZE;
+	if (d->reason == POLICY_REASON_HT_COUNTER || d->reason == POLICY_REASON_VS_COUNTER)
+		osd_lv.bright = OSD_PG_RANGE_TOTAL;
+	/* the value can lie inside the range: the timing does not fit, no range to name */
+	if (d->reason == POLICY_REASON_BAND)
+		osd_lv.bright = OSD_PG_RANGE_TIMING;
+	osd_lv.v.lk = (uint16_t)d->lim_lo;
+	osd_lv.v.mhz = (uint16_t)d->lim_hi;
+	if (osd_lv.bright > OSD_PG_RANGE_REFRESH)
+		return;
+	osd_lv.v.lk = (uint16_t)((d->lim_lo + OSD_RANGE_HALF) / INFO_X10);
+	osd_lv.v.mhz = (uint16_t)((d->lim_hi + OSD_RANGE_HALF) / INFO_X10);
+}
+
 /* part two: line frequency and pixel clock */
 static void info_rates(void)
 {
+	if (osd_lv.page == OSD_PG_PAGE_REFUSED) {
+		range_ends();
+		return;
+	}
 	if (!osd_lv.v.known)
 		return;
 	osd_lv.v.lk = info_line_khz_x10(svc_in.t.pixel_khz, svc_in.t.h_total);
@@ -322,13 +389,35 @@ static uint16_t src_value(uint8_t src)
 }
 
 /*
+ * the digits at the row's end (osd_lv.rs cells) without their leading blanks: the value is
+ * right-aligned as a whole
+ */
+static void run_trim(void)
+{
+	uint8_t k;
+
+	while (osd_lv.rs > 1u && osd_lv.out.codes[osd_lv.out.n] == INFO_DIGIT_BLANK) {
+		for (k = 1u; k < osd_lv.rs; k++)
+			osd_lv.out.codes[osd_lv.out.n + k - 1u] =
+				osd_lv.out.codes[osd_lv.out.n + k];
+		osd_lv.rs--;
+	}
+	osd_lv.out.n = (uint8_t)(osd_lv.out.n + osd_lv.rs);
+}
+
+/* the osd_lv.rs cells of the text strip whose first code is osd_lv.rsrc, at the row's end */
+static void strip_put(void)
+{
+	for (; osd_lv.rs != 0u; osd_lv.rs--)
+		osd_lv.out.codes[osd_lv.out.n++] = osd_lv.rsrc++;
+}
+
+/*
  * the cells of live run @i (osd_live) after the row's codes so far; the run's fields are copied to
  * osd_lv first so no value lives across the calls (the image's internal RAM is full, DSEG)
  */
 static void run_fill(uint8_t i)
 {
-	uint8_t k;
-
 	osd_lv.rs = osd_live[i].slots;
 	osd_lv.rsrc = osd_live[i].src;
 	osd_lv.val = src_value(osd_lv.rsrc & (uint8_t)~OSD_SRC_FLAGS);
@@ -341,36 +430,30 @@ static void run_fill(uint8_t i)
 	else
 		(void)info_digits(osd_lv.val, osd_lv.rs, osd_lv.rsrc & OSD_SRC_PAD,
 				  &osd_lv.out.codes[osd_lv.out.n]);
-	/* the run without its leading blanks: the value is right-aligned as a whole */
-	while (osd_lv.rs > 1u && osd_lv.out.codes[osd_lv.out.n] == INFO_DIGIT_BLANK) {
-		for (k = 1u; k < osd_lv.rs; k++)
-			osd_lv.out.codes[osd_lv.out.n + k - 1u] =
-				osd_lv.out.codes[osd_lv.out.n + k];
-		osd_lv.rs--;
-	}
-	osd_lv.out.n = (uint8_t)(osd_lv.out.n + osd_lv.rs);
+	run_trim();
 	if (osd_lv.rsrc & OSD_SRC_DOT)
 		osd_lv.out.codes[osd_lv.out.n - 1u] += OSD_PG_DIGIT_DOT;
-	for (k = 0u; k < osd_live[i].nstrip; k++)
-		osd_lv.out.codes[osd_lv.out.n++] = (uint8_t)(osd_live[i].strip + k);
+	osd_lv.rs = osd_live[i].nstrip;
+	osd_lv.rsrc = osd_live[i].strip;
+	strip_put();
 }
 
 /*
- * the composed row right-aligned in its span of @span cells (osd_lv.out.n codes so far): blanks on
- * the left [tools/osd_design.py span_keys, USER Amendment 13 "30.00 Hz" as one word]. No
+ * the composed row right-aligned in its span of osd_lv.rs cells (osd_lv.out.n codes so far): blanks
+ * on the left [tools/osd_design.py span_keys, USER Amendment 13 "30.00 Hz" as one word]. No
  * row is longer than its span: tools/gen_osd_page.py live_fit fails the build when the widest
  * runs and strips of a row do not fit.
  */
-static void row_align(uint8_t span)
+static void row_align(void)
 {
 	uint8_t k;
 
-	osd_lv.rs = (uint8_t)(span - osd_lv.out.n);
+	osd_lv.rs = (uint8_t)(osd_lv.rs - osd_lv.out.n);
 	for (k = osd_lv.out.n; k > 0u; k--)
 		osd_lv.out.codes[k - 1u + osd_lv.rs] = osd_lv.out.codes[k - 1u];
 	for (k = 0u; k < osd_lv.rs; k++)
 		osd_lv.out.codes[k] = INFO_DIGIT_BLANK;
-	osd_lv.out.n = span;
+	osd_lv.out.n = (uint8_t)(osd_lv.out.n + osd_lv.rs);
 }
 
 /*
@@ -444,6 +527,17 @@ static const struct osd_live_row XDATA *choice_row(void)
 	return &osd_lv.out;
 }
 
+/* one end of the range (osd_lv.val) at the row's end; 0 = "0", a rate is never that low */
+static void range_end(void)
+{
+	osd_lv.rs = OSD_RANGE_CELLS;
+	(void)info_digits(osd_lv.val, OSD_RANGE_CELLS, 0u, &osd_lv.out.codes[osd_lv.out.n]);
+	run_trim();
+	if (osd_lv.rs > OSD_PG_SLOTS_REFUSED_REFRESH_1 && osd_lv.bright <= OSD_PG_RANGE_REFRESH)
+		osd_lv.out.codes[osd_lv.out.n - OSD_PG_SLOTS_REFUSED_REFRESH_1 - 1u] +=
+			OSD_PG_DIGIT_DOT;
+}
+
 /* the composed row against the codes last written: no codes (n = 0) when none differs */
 static void last_diff(void)
 {
@@ -460,6 +554,47 @@ static void last_diff(void)
 }
 
 /*
+ * the range row of the refused card (design:refusal-card), after the measured size and refresh: the
+ * lowest and highest value the image takes ("23.00 - 75.00 OK"; no upper limit: nothing after the
+ * "-"), or one dash with no range to name; then the row's label, what was refused; then NULL
+ */
+static const struct osd_live_row XDATA *refused_row(void)
+{
+	if (osd_lv.cd == OSD_CD_LABEL)
+		return NULL;
+	osd_lv.out.row = OSD_PG_ROW_REFUSED_REFRESH;
+	if (osd_lv.cd == OSD_CD_RANGE) {
+		osd_lv.cd = OSD_CD_LABEL;
+		osd_lv.out.choice = 1u;
+		osd_lv.out.codes[0] = (uint8_t)osd_lv.bright;
+		return &osd_lv.out;
+	}
+	osd_lv.cd = OSD_CD_RANGE;
+	osd_lv.out.choice = 0u;
+	osd_lv.out.n = 0u;
+	osd_lv.out.blk = OSD_LIVE_REFRESH;
+	if (osd_lv.bright == OSD_PG_RANGE_TIMING) {
+		osd_lv.out.codes[osd_lv.out.n++] = INFO_DIGIT_DASH;
+	} else {
+		osd_lv.val = osd_lv.v.lk;
+		range_end();
+		osd_lv.rs = OSD_PG_NSTRIP_REFUSED_REFRESH_1;
+		osd_lv.rsrc = OSD_PG_STRIP_REFUSED_REFRESH_1;
+		strip_put();
+		osd_lv.val = osd_lv.v.mhz;
+		if (osd_lv.val != 0u)
+			range_end();
+		osd_lv.rs = OSD_PG_NSTRIP_REFUSED_REFRESH_3;
+		osd_lv.rsrc = OSD_PG_STRIP_REFUSED_REFRESH_3;
+		strip_put();
+	}
+	osd_lv.rs = OSD_PG_SPAN_REFUSED_REFRESH;
+	row_align();
+	last_diff();
+	return &osd_lv.out;
+}
+
+/*
  * One live row of the shown page from the published input timing (svc_in), lib/info_calc and the
  * written frame-sync delay (svc_disp_sync_clocks): the runs of the row from osd_lv.li (spec/osd/
  * STYLE.md "Info values"). No measured timing: every input run shows dashes.
@@ -469,7 +604,7 @@ const struct osd_live_row XDATA *svc_osd_live_row(void) BANKED
 	while (osd_lv.li < OSD_LIVE_RUNS && osd_live[osd_lv.li].page != osd_lv.page)
 		osd_lv.li++;
 	if (osd_lv.li >= OSD_LIVE_RUNS)
-		return choice_row();
+		return osd_lv.page == OSD_PG_PAGE_REFUSED ? refused_row() : choice_row();
 	osd_lv.out.choice = 0u;
 	osd_lv.out.n = 0u;
 	osd_lv.out.row = osd_live[osd_lv.li].row;
@@ -479,7 +614,8 @@ const struct osd_live_row XDATA *svc_osd_live_row(void) BANKED
 		osd_lv.li++;
 	} while (osd_lv.li < OSD_LIVE_RUNS && osd_live[osd_lv.li].page == osd_lv.page &&
 		 osd_live[osd_lv.li].row == osd_live[osd_lv.li - 1u].row);
-	row_align(osd_live[osd_lv.li - 1u].span);
+	osd_lv.rs = osd_live[osd_lv.li - 1u].span;
+	row_align();
 	last_diff();
 	return &osd_lv.out;
 }

@@ -26,16 +26,64 @@ void svc_boot_run(uint8_t ev);
  */
 void svc_led_run(uint8_t ev);
 
+/*
+ * spec/led_menu.md "Stored values": the look of a user state in one byte = level + 4 x
+ * colour + 16 x style (spec/settings/values.tsv led_picture / led_search / led_nosignal); every
+ * value 0 .. LED_V_MAX is a valid set, so the decode is a division and a remainder only
+ */
+#define LED_V_LEVELS  4u /* 100, 50, 25, 20 % */
+#define LED_V_COLOURS 4u /* Green, Red, Both, Off */
+#define LED_V_STYLES  3u /* Steady, Breathing, Blink */
+/* the step of one style */
+#define LED_V_STYLE_STEP (LED_V_LEVELS * LED_V_COLOURS)
+/* the largest value (spec/settings/values.tsv max 47) */
+#define LED_V_MAX (LED_V_STYLE_STEP * LED_V_STYLES - 1u)
+#define LED_V(level, colour, style) \
+	((uint8_t)((level) + LED_V_LEVELS * (colour) + LED_V_STYLE_STEP * (style)))
+#define LED_V_LEVEL(v)  ((uint8_t)((v) % LED_V_LEVELS))
+#define LED_V_COLOUR(v) ((uint8_t)((v) / LED_V_LEVELS % LED_V_COLOURS))
+#define LED_V_STYLE(v)  ((uint8_t)((v) / LED_V_STYLE_STEP))
+
+/* the choices in the menu's (and the store's) order, spec/led_menu.md "Choices per state" */
+enum led_level {
+	LED_LV_100,
+	LED_LV_50,
+	LED_LV_25,
+	LED_LV_20
+};
+
+/* Green and Red next to each other: Swap exchanges them by the lowest bit (svc/svc_led.c) */
+enum led_colour {
+	LED_COL_GREEN,
+	LED_COL_RED,
+	LED_COL_BOTH,
+	LED_COL_OFF
+};
+
+enum led_style {
+	LED_STY_STEADY,
+	LED_STY_BREATH,
+	LED_STY_BLINK
+};
+
+/* the factory looks (spec/led_menu.md "States the user sets"; the values.tsv defaults) */
+#define LED_V_FACTORY_PICTURE  LED_V(LED_LV_100, LED_COL_GREEN, LED_STY_STEADY)
+#define LED_V_FACTORY_SEARCH   LED_V(LED_LV_100, LED_COL_RED, LED_STY_STEADY)
+#define LED_V_FACTORY_NOSIGNAL LED_V(LED_LV_100, LED_COL_RED, LED_STY_STEADY)
+
 /**
- * svc_led_values() - the LED settings (spec/osd/menu.tsv page "led", spec/settings/values.tsv)
- * @act: led_active: 0 On, 1 Off, 2 Dim (LED while the picture is on)
- * @ps: led_save: 0 Off, 1 Breathing, 2 Steady (LED in power saving)
+ * svc_led_values() - the LED settings (spec/led_menu.md, spec/settings/values.tsv)
+ * @pic: led_picture: the look while the picture is on (LED_V())
+ * @search: led_search: the look while searching for a signal
+ * @nosig: led_nosignal: the look in power saving
+ * @swap: led_swap: 1 = red and green exchanged at the pins
  *
- * The shown state follows at once. Called by the firmware menu (svc/svc_menu.c) at every change
- * and by the settings store (svc_set, code bank 6) at its load and every change.
+ * The shown state follows at once (a user state starts its style from the first phase). Called
+ * by the settings store (svc_set, code bank 6) at its start, its load and every change. A value
+ * above LED_V_MAX is not checked here: the store's range check (SL.LOAD) is the only gate.
  * Context: main context (bank 0: safe mode).
  */
-void svc_led_values(uint8_t act, uint8_t ps);
+void svc_led_values(uint8_t pic, uint8_t search, uint8_t nosig, uint8_t swap);
 
 /**
  * svc_bl_brightness() - the one boundary from a brightness in per cent to the backlight
@@ -171,6 +219,24 @@ void svc_dbg_run(uint8_t ev);
 		(void)(a);       \
 	} while (0)
 #endif
+/*
+ * the audio debug command C5 48 o v (spec/audio/README.md S8) inside svc_dbg_run(): DEBUG builds
+ * link svc/svc_audio_dbg.c; LAB and DP builds have no room, do not link it and get empty hooks, as
+ * INT1 refuses C5 48 there (kernel/int1.h INT1_AUDIO_IMAGE)
+ */
+#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+void svc_audio_dbg(uint8_t op, uint8_t v);
+void svc_audio_dbg_tick(void);
+#else
+#define svc_audio_dbg(op, v) \
+	do {                 \
+		(void)(op);  \
+		(void)(v);   \
+	} while (0)
+#define svc_audio_dbg_tick() \
+	do {                 \
+	} while (0)
+#endif
 /**
  * svc_status_run() - status service: stack high-water mark and the status block
  * @ev: the kernel event (EV_*)
@@ -270,6 +336,26 @@ extern struct svc_disp_stream XDATA svc_stream;
 void svc_disp_run(uint8_t ev) BANKED;
 
 /**
+ * svc_disp_sleep() - stop the display clock in power saving (spec/power/power.md P7)
+ *
+ * Called at every receiver look of the saving: nothing when it is stopped already, and nothing yet
+ * while the panel is not held off (pnl_psave_held()) or the OSD is not at rest (svc_osd_at_rest(),
+ * an open menu closes by its idle time): what the display clock drives takes no write until
+ * svc_disp_wake().
+ * Context: main only (svc/svc_hdmi_pwr.c).
+ * Return: true = the display clock is stopped.
+ */
+bool svc_disp_sleep(void) BANKED;
+
+/**
+ * svc_disp_wake() - the display clock again, with its last setting (spec/power/power.md P8)
+ *
+ * Nothing when it runs, or when the boot has set no clock yet.
+ * Context: main only (svc/svc_hdmi_pwr.c).
+ */
+void svc_disp_wake(void) BANKED;
+
+/**
  * svc_disp_aspect_set() - choose the aspect setting (design:aspect, spec/video/aspect.md)
  * @id: POLICY_ASPECT_* of lib/policy_limits.h
  *
@@ -292,13 +378,73 @@ uint8_t svc_disp_aspect(void) BANKED;
  * svc_disp_range_set() - choose the input RGB range setting (design:range, spec/colour/range.tsv)
  * @id: RANGE_AUTO, RANGE_LIMITED or RANGE_FULL of ip/colour/colour_range.h
  *
- * Stores the setting; while the picture shows the expansion follows at once, else at the next
- * show. Called by the debug command C5 4A now, by the menu and the settings store later. Context:
- * main only.
+ * Stores the setting; while the picture shows the expansion follows in the next vertical blank,
+ * else at the next show. Called by the debug command C5 4A now, by the menu and the settings store
+ * later. Context: main only.
  *
  * Return: E_OK; E_ARG when @id is not a setting (the setting is unchanged).
  */
 uint8_t svc_disp_range_set(uint8_t id) BANKED;
+
+/**
+ * svc_disp_values() - Contrast, the colour preset and Sharpness from the settings store
+ *                     (design:colour, spec/colour/contrast.tsv, matrices.tsv, sharp.tsv)
+ * @live: the live values of the store by SV_* index, each in its range of
+ *        spec/settings/values.tsv
+ *
+ * Keeps the three settings; one that differs from the kept one is written in the next vertical
+ * blank while the picture shows, else at the next show. A Contrast above unity clips the brightest
+ * input levels to white. Before the first call the preset is Native, the exact picture. A Sharpness
+ * step puts the picture through YCbCr with 8 bits per lane (colours move by up to 2.8 codes, greys
+ * do not). Called by the settings store (menu, DDC/CI, load, reset); it ends a value the debug
+ * commands C5 49 15 / 18 / 19 set. Context: main only.
+ */
+void svc_disp_values(const uint8_t XDATA *live) BANKED;
+
+#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+/**
+ * svc_disp_sharp_set() - debug: the Sharpness setting alone (C5 49 15), not stored
+ * @id: SHARP_OFF (the default) or up to SHARP_SETTING_MAX of ip/colour/colour_sharp.h
+ *
+ * As svc_disp_values(), also for the setting in use. Context: main only.
+ *
+ * Return: E_OK; E_ARG when @id is not a setting (the setting is unchanged).
+ */
+uint8_t svc_disp_sharp_set(uint8_t id) BANKED;
+
+/**
+ * svc_disp_contrast_set() - debug: the Contrast setting alone (C5 49 18), not stored
+ * @v: 0 .. CONTRAST_SETTING_MAX per cent, CONTRAST_UNITY (the default) = the exact picture with
+ *     the colour preset Native
+ *
+ * As svc_disp_values(). Context: main only.
+ *
+ * Return: E_OK; E_ARG when @v is above the maximum (the setting is unchanged).
+ */
+uint8_t svc_disp_contrast_set(uint8_t v) BANKED;
+
+/**
+ * svc_disp_colour_set() - debug: the colour preset alone (C5 49 19), not stored
+ * @id: COLOUR_PRESET_NATIVE (the exact picture at Contrast 50) or another value of
+ *      ip/colour/colour_presets.h
+ *
+ * As svc_disp_values(), also for the preset in use. Context: main only.
+ *
+ * Return: E_OK; E_ARG when @id is not a preset (the setting is unchanged).
+ */
+uint8_t svc_disp_colour_set(uint8_t id) BANKED;
+#endif
+
+/**
+ * svc_disp_pic_sync() - one pass of the seek for the vertical blank of a changed picture setting
+ *
+ * Waits a few ms for the end of the active region and writes the changed settings there (range and
+ * Sharpness together, Contrast and colour preset), else posts EV_SET_PICTURE again; at once after
+ * CONTRAST_SEEK_PASSES passes without one. The tables of the preset sRGB go first, one part a pass;
+ * while no picture shows only they are written, for the next show, which writes the settings.
+ * Context: main only, EV_SET_PICTURE of the settings service.
+ */
+void svc_disp_pic_sync(void) BANKED;
 
 /**
  * svc_disp_dither_set() - choose the D-dither setting (design:dither, spec/colour/dither.tsv)
@@ -329,6 +475,16 @@ bool svc_disp_running(void);
  */
 uint32_t svc_disp_sync_clocks(void) BANKED;
 
+struct mode_decision;
+
+/**
+ * svc_disp_refusal() - the mode policy's last decision, for the refused card (design:refusal-card)
+ *
+ * Return: the decision; after a refusal its reason, unit, lim_lo and lim_hi are the refusal facts
+ * (design:refusal-facts), valid until the next decision. Context: main context.
+ */
+const struct mode_decision XDATA *svc_disp_refusal(void) BANKED;
+
 struct panel_facts;
 
 /**
@@ -343,13 +499,16 @@ const struct panel_facts XDATA *svc_panel_facts(void) BANKED;
 /**
  * svc_osd_run() - the OSD service (svc/svc_osd.c, spec/osd/): owner of ip/osd
  * @ev: EV_START (block off), EV_OSD_SHOW, EV_OSD_HIDE, EV_OSD_STEP, EV_OSD_SIGNAL, EV_OSD_NOSIG,
- * EV_TIMER, EV_OSD_FADE (a frame edge is due), EV_OSD_RAMP (a brightness ramp: its start or a
- * step), EV_OSD_PARK (svc_disp parked the picture black: an input gap, a new plan)
+ * EV_OSD_RESET, EV_OSD_KEYWAKE, EV_OSD_UNSUPP, EV_TIMER, EV_OSD_FADE (a frame edge is due),
+ * EV_OSD_RAMP (a brightness ramp: its start or a step), EV_OSD_PARK (svc_disp parked the picture
+ * black: an input gap, a new plan)
  *
  * Builds the info page on the first show and keeps it in SRAM. Only the DEBUG command posts
  * EV_OSD_SHOW; EV_OSD_SIGNAL (svc_disp, a new lock or mode change) shows the signal card when the
  * setting "Signal info" is On (at boot OSD_CARD_DEFAULT, spec/osd/driver.tsv card_default_*);
- * EV_OSD_NOSIG (svc_hdmi, spec/power/power.md P2a) the no signal card, with the same setting.
+ * EV_OSD_NOSIG (svc_hdmi, spec/power/power.md P2a) the no signal card, with the same setting;
+ * EV_OSD_RESET (svc_set_reset()) its settings reset form, whatever the setting; EV_OSD_UNSUPP
+ * (svc_disp, the mode policy refused a new lock or mode) the refused card, with the setting.
  * Context: main context; BANKED: code bank 1.
  */
 void svc_osd_run(uint8_t ev) BANKED;
@@ -374,6 +533,18 @@ void svc_keys_run(uint8_t ev) BANKED;
 uint8_t svc_osd_orient(uint8_t o) BANKED;
 
 /**
+ * svc_osd_choice() - the colour preset the picture page names (the row OSD_PG_LOAD_ROW)
+ * @choice: choice index (spec/osd/menu.tsv picture / Colour)
+ *
+ * The next build and the end of a compact card load the name; the row's own card draws it with
+ * svc_osd_redraw_value(). A built list page with another name is built again, as in
+ * svc_osd_orient() (a change over DDC/CI, or with "Picture edit" Full).
+ * Return: 1 when the page is built again (in its list state), else 0. Context: main context; a
+ * plain call inside code bank 1 (svc/svc_menu.c).
+ */
+uint8_t svc_osd_choice(uint8_t choice);
+
+/**
  * svc_osd_page() - choose the page of the OSD (info, or the picture page as a demo)
  * @p: OSD_PG_PAGE_* of ip/osd/osd_tiles.h
  *
@@ -384,6 +555,14 @@ uint8_t svc_osd_orient(uint8_t o) BANKED;
  * Return: E_OK or E_ARG. Context: main context; BANKED: code bank 1.
  */
 uint8_t svc_osd_page(uint8_t p) BANKED;
+
+/**
+ * svc_osd_at_rest() - nothing shown, wanted or fading, and no build or page step running
+ *
+ * Context: main context; BANKED: code bank 1.
+ * Return: true = the OSD writes nothing until its next request.
+ */
+bool svc_osd_at_rest(void) BANKED;
 
 /**
  * svc_osd_prebuild() - have a menu page ready before it is asked for
@@ -670,14 +849,22 @@ void svc_clk_set_holdoff(uint8_t on);
 void svc_dbg_boot_holdoff(void);
 /**
  * svc_colour_dbg() - debug: colour stage proof operation @op with @v (C5 49, design:colour)
- * @op: COLOUR_OFF .. COLOUR_IG of spec/debug_cmds.tsv (DBG_COLOUR_*)
+ * @op: COLOUR_OFF .. COLOUR_MAX of spec/debug_cmds.tsv (DBG_COLOUR_*)
  * @v: channel (COLOUR_INVERT_CH), the code byte (COLOUR_GAIN, COLOUR_OFFSET), the form
- * (COLOUR_PROBE), background forced 1 / released 0 (COLOUR_BG), the curve (COLOUR_CURVE) or the
- * input gamma table + 1, 0 = off (COLOUR_IG)
+ * (COLOUR_PROBE), background forced 1 / released 0 (COLOUR_BG), the curve (COLOUR_CURVE,
+ * COLOUR_HDR, COLOUR_HDR_LIN) or the input gamma table + 1, 0 = off (COLOUR_IG)
  *
- * DEBUG builds only. Context: main context; BANKED: code bank 5.
+ * DEBUG builds only. Context: main context; BANKED: code bank 6.
  */
 void svc_colour_dbg(uint8_t op, uint8_t v) BANKED;
+/**
+ * svc_colour_sync() - debug: the colour stage writes C5 49 left for the vertical blank (BL-255)
+ *
+ * EV_COLOUR_SYNC of the debug service: one bounded wait for the display enable stop, the writes
+ * after it (or at once when no stop came for a while), the event again while a write is left.
+ * DEBUG builds only. Context: main context; BANKED: code bank 6.
+ */
+void svc_colour_sync(void) BANKED;
 #else
 /**
  * svc_dbg_run() - release hook: no debug service, the event is dropped
@@ -745,9 +932,16 @@ inline void svc_lab_blk_init(void)
 void svc_dp_pass(void) BANKED;
 void svc_dp_rx_up(void) BANKED;
 uint8_t svc_dp_idle(void) BANKED;
+/*
+ * 1 once a pass has seen nothing attached to the USB-C port until one sees a source, and while the
+ * DP input stays off: no DP source waits for an answer (the kernel's idle, design:idle). Written by
+ * svc/svc_dp.c only; main context
+ */
+extern uint8_t XDATA svc_dp_away;
 void svc_input_hdmi(uint8_t ev) BANKED;
 void svc_input_hdmi_idle(void) BANKED;
 void svc_input_dp(uint8_t ev) BANKED;
+uint8_t svc_input_glitch_old(void) BANKED;
 void svc_input_armed(void) BANKED;
 uint8_t svc_input_nosig(uint16_t XDATA *t_nosig) BANKED;
 uint8_t svc_input_nopic(void) BANKED;
@@ -774,6 +968,12 @@ uint8_t svc_input_dp_retrain(void) BANKED;
 
 /* svc_input_armed() - build without the DP receiver: EV_DISP_ARMED to the HDMI receiver */
 #define svc_input_armed()        k_post(SVC_HDMI, EV_DISP_ARMED)
+
+/*
+ * svc_input_glitch_old() - build without the DP receiver: every glitch is the HDMI receiver's (a
+ * constant, so the display service's test of it compiles to nothing)
+ */
+#define svc_input_glitch_old()   0u
 
 /*
  * svc_input_nosig() - build without the DP receiver: never a DP input shown, the no-signal origin
@@ -820,6 +1020,12 @@ uint8_t svc_input_dp_retrain(void) BANKED;
  */
 #define svc_input_named()        SVC_NAMED_HDMI
 
+/*
+ * svc_dp_away - build without the DP receiver: never a DP source that waits (a constant, so the
+ * kernel's test of it compiles to nothing)
+ */
+#define svc_dp_away              1u
+
 /**
  * svc_dp_pass() - build without the DP receiver: nothing to do
  *
@@ -856,7 +1062,7 @@ void svc_set_run(uint8_t ev) BANKED;
 
 /**
  * svc_set_get() - the live value of a setting
- * @id: SV_* of lib/settings_values.h
+ * @id: SV_* of lib/settings_values.h, or an LED menu row (SV_LED_MENU below)
  *
  * Return: the value (the default before the load ends), 0 for an unknown id.
  * Context: main context; BANKED: code bank 6.
@@ -870,13 +1076,97 @@ uint8_t svc_set_get(uint8_t id) BANKED;
  * @src: SV_SRC_KEY or SV_SRC_DDC
  *
  * The value takes effect at once (brightness: svc_bl_brightness(), LED settings:
- * svc_led_values()). A DDC/CI change tells the OSD
+ * svc_led_values(), audio: svc_audio_values()). A DDC/CI change tells the OSD
  * (EV_OSD_VALUES); a key change of a saved value starts the save debounce.
+ * Also the LED menu rows (SV_LED_MENU below).
  * Return: E_OK, E_ARG for an unknown id, a value out of range or an unknown source, E_BUSY before
  * the load at boot ends (the log's values would replace this one).
  * Context: main context; BANKED: code bank 6.
  */
 uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src) BANKED;
+
+/**
+ * svc_set_reset() - every setting back to its default (spec/settings/README.md SL.RESET)
+ *
+ * The defaults of spec/settings/values.tsv become the live values and go to their consumers like
+ * a load; the image is saved at once (no debounce) when it differs from the image saved last.
+ * Return: E_OK, E_BUSY before the load at boot ends (ask again later).
+ * Context: main context; BANKED: code bank 6.
+ */
+uint8_t svc_set_reset(void) BANKED;
+
+/*
+ * the audio settings (spec/audio/README.md S10): images with the audio output link
+ * svc/svc_audio_set.c, the others keep the values in the store and get empty hooks
+ */
+#define AUD_SET_ON 2u /* spec/settings/values.tsv audio: On; every other value is Off */
+#if SILMA_AUDIO_OUT
+/**
+ * svc_audio_values() - Audio On / Off, Volume and Audio mute from the settings store
+ * @live: the live values of the store by SV_* index, each in its range of
+ *        spec/settings/values.tsv
+ *
+ * On: the EDID with audio (the source reads it after a hot-plug pulse) and the output up with the
+ * volume and the mute; Off: neither. The same values again: nothing done.
+ * Context: main only; BANKED: code bank 5.
+ */
+void svc_audio_values(const uint8_t XDATA *live) BANKED;
+
+/**
+ * svc_set_writing() - the settings store reads, programs or erases the flash
+ *
+ * Context: main context; BANKED: code bank 6.
+ * Return: 1 = yes, 0 = idle (a save may still wait for its time)
+ */
+uint8_t svc_set_writing(void) BANKED;
+#define SVC_AUDIO_SETTING(id) ((id) == SV_VOLUME || (id) == SV_AUDIO_MUTE || (id) == SV_AUDIO)
+#else
+#define svc_audio_values(live) ((void)(live))
+#define SVC_AUDIO_SETTING(id)  0
+#endif
+
+/*
+ * The LED menu rows (spec/led_menu.md "Pages and rows"), in the name order of their consumers in
+ * spec/menu/consumers.tsv (svc/svc_menu.c: field = MENU_USE_<consumer> - MENU_USE_LED_NOSIGNAL).
+ * A row's value is the menu's choice index: colour Green, Red, Both, Off (enum led_colour), level
+ * 100 / 50 / 25 / 20 % (enum led_level), style Steady, Breathing, Blink (enum led_style), Swap
+ * Off, On, Preset enum led_preset.
+ */
+enum led_menu_field {
+	LED_MF_NOSIG_COLOUR,
+	LED_MF_NOSIG_LEVEL,
+	LED_MF_NOSIG_STYLE,
+	LED_MF_PIC_COLOUR,
+	LED_MF_PIC_LEVEL,
+	LED_MF_PIC_STYLE,
+	LED_MF_PRESET,
+	LED_MF_SEARCH_COLOUR,
+	LED_MF_SEARCH_LEVEL,
+	LED_MF_SEARCH_STYLE,
+	LED_MF_SWAP,
+	LED_MF_COUNT
+};
+
+/* the Preset row's choices (spec/led_menu.md "Preset row", menu order) */
+enum led_preset {
+	LED_PRE_FACTORY,
+	LED_PRE_NOSIGNAL,
+	LED_PRE_PICTURE,
+	LED_PRE_OFF,
+	LED_PRE_CUSTOM,
+	LED_PRE_COUNT
+};
+
+/*
+ * svc_set_get() / svc_set_put() id SV_LED_MENU + enum led_menu_field: an LED menu row (no store
+ * value of its own; the store indexes end below the record payload, lib/settings_log.h). Get: the
+ * choice index; for LED_MF_PRESET the preset the three states match (an Off state matches
+ * whatever its style and level), else LED_PRE_CUSTOM. Put (a key change, any source): a colour,
+ * style or level row changes its part of the state's value; a preset writes the three states (a
+ * lit state Steady 100 %, an Off state keeps its style and level); Custom brings back the last
+ * custom set of this power-on, E_ARG with none yet; a choice out of range is E_ARG.
+ */
+#define SV_LED_MENU SLOG_PAYLOAD
 /*
  * Read-arm steps of the DEBUG hook (spec/settings/README.md DB65, rule SL.ARM; numbering):
  * 1 flash status read, 2 load, 3 the DDC/CI share of slave 0 starts (spec/ddcci/README.md "when

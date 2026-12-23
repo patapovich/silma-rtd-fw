@@ -3,11 +3,12 @@
 /*
  * Display clock fine tune from the active-region counts, see spec/seq/dpll_plan.tsv steps 14-15
  * and lib/disp_tune.h. All math is 32 bits: ratios near one are built 4 fraction bits at a time
- * (long division, as the N.F code of lib/disp_plan.c), and the correction is applied to the N.F
- * value as a small signed part.
+ * (lib/long_div.h, its operands at the start of the work arena within one call; no value of this
+ * module is kept there), and the correction is applied to the N.F value as a small signed part.
  */
 #include "lib/disp_tune.h"
 #include "chip/chip.h"
+#include "lib/long_div.h"
 
 /* fraction bits of a ratio near one (one step = 0.06 ppm) */
 #define TUNE_FRAC_BITS 24u
@@ -65,9 +66,6 @@ STATIC_ASSERT(((uint32_t)TUNE_TOTAL_MAX + 1u) << LINE_FRAC_BITS <= 1UL << (32u -
 static struct {
 	const struct disp_tune_in XDATA *in; /* the caller's counts and geometry */
 	uint8_t i;                           /* frac(): digit round */
-	uint8_t dig;                         /* frac(): this round's digit, below 2^DIGIT_BITS */
-	uint32_t num;                        /* frac(): dividend, then the remainder */
-	uint32_t den;                        /* frac(): divisor */
 	uint32_t quo;                        /* frac(): quotient so far */
 	uint32_t q_dc;                       /* count_disp / count_in, 1/TUNE_ONE */
 	uint32_t f_in;                       /* input active fraction, 1/TUNE_ONE */
@@ -82,16 +80,15 @@ static struct {
 /* num x TUNE_ONE / den, rounded down; den < 2^(32 - DIGIT_BITS), num / den below 2^8 */
 static uint32_t frac(uint32_t num, uint32_t den)
 {
-	tn.num = num;
-	tn.den = den;
-	tn.quo = tn.num / tn.den;
-	tn.num %= tn.den;
+	LDIV.n = num;
+	LDIV.d = den;
+	long_div();
+	tn.quo = LDIV.q;
 	for (tn.i = 0u; tn.i < TUNE_FRAC_BITS / DIGIT_BITS; tn.i++) {
-		tn.num <<= DIGIT_BITS;
-		tn.dig = (uint8_t)(tn.num / tn.den);
-		tn.num %= tn.den;
+		LDIV.n <<= DIGIT_BITS; /* the remainder, below den */
+		long_div();
 		tn.quo <<= DIGIT_BITS;
-		tn.quo |= tn.dig;
+		tn.quo |= LDIV.q;
 	}
 	return tn.quo;
 }
@@ -99,9 +96,10 @@ static uint32_t frac(uint32_t num, uint32_t den)
 /* (lines - 1) whole lines + width / total, in 1/2^LINE_FRAC_BITS lines */
 static uint32_t region_lines(uint16_t lines, uint16_t width, uint16_t total)
 {
-	tn.num = (uint32_t)width << LINE_FRAC_BITS;
-	tn.num /= total;
-	return ((uint32_t)(lines - 1u) << LINE_FRAC_BITS) + tn.num;
+	LDIV.n = (uint32_t)width << LINE_FRAC_BITS;
+	LDIV.d = total;
+	long_div();
+	return ((uint32_t)(lines - 1u) << LINE_FRAC_BITS) + LDIV.q;
 }
 
 /* a total not 0, at most max, and an active size within it */
@@ -175,8 +173,10 @@ uint8_t disp_tune_steps(const struct disp_tune_in XDATA *in, int16_t XDATA *step
 	tn.f_in = region_lines(tn.in->in_v_active, tn.in->in_h_active, tn.in->in_h_total);
 	tn.f_in = frac(tn.f_in, (uint32_t)tn.in->in_v_total << LINE_FRAC_BITS);
 	/* display region over the target frame: dv_total lines less the short last line */
-	tn.f_dp = ((uint32_t)DISP_TUNE_LAST_SHORT << LINE_FRAC_BITS) / tn.in->dh_total;
-	tn.f_dp = ((uint32_t)tn.in->dv_total << LINE_FRAC_BITS) - tn.f_dp;
+	LDIV.n = (uint32_t)DISP_TUNE_LAST_SHORT << LINE_FRAC_BITS;
+	LDIV.d = tn.in->dh_total;
+	long_div();
+	tn.f_dp = ((uint32_t)tn.in->dv_total << LINE_FRAC_BITS) - LDIV.q;
 	tn.f_dp = frac(region_lines(tn.in->win_h, tn.in->win_w, tn.in->dh_total), tn.f_dp);
 	/* refused: a fraction of one or more, a ratio of 2 or more (8 whole bits of frac()) */
 	if (tn.f_in >= TUNE_ONE || tn.f_dp >= TUNE_ONE || !tn.f_dp)

@@ -130,6 +130,7 @@ struct svc_in_timing XDATA svc_in_dp;
  * @t_grace: tick of the first path look that saw the path DP (since the last HDMI loss, timing or
  *           shown picture)
  * @last_dp: the input shown last was the DP input (0: the HDMI input, or none shown yet)
+ * @dp_glitch: the DP input's EV_IN_GLITCH is posted, not taken yet (svc_input_glitch_old())
  */
 static struct svc_input_state {
 	uint8_t shown;
@@ -147,6 +148,7 @@ static struct svc_input_state {
 	uint8_t grace;
 	uint16_t t_grace;
 	uint8_t last_dp;
+	uint8_t dp_glitch;
 } XDATA inp;
 
 /* the HDMI input may be shown */
@@ -312,9 +314,12 @@ void svc_input_hdmi_idle(void) BANKED
 
 /**
  * svc_input_dp() - an event of the DP receiver for the display path
- * @ev: EV_IN_TIMING (svc_in_dp holds an accepted description) or EV_IN_LOST (the published
- *      description is gone, the input refused one, or its trained link brings no stream)
+ * @ev: EV_IN_TIMING (svc_in_dp holds an accepted description), EV_IN_LOST (the published
+ *      description is gone, the input refused one, or its trained link brings no stream) or
+ *      EV_IN_GLITCH (the description is gone for now: one of the others follows)
  *
+ * EV_IN_GLITCH parks a shown DP picture black, a held description is not shown any more; the path
+ * and the bar stay.
  * The DP input's timing is shown at once when it may be (it holds the receive path), else held;
  * the loss of a shown DP input shows the held HDMI timing or posts EV_IN_LOST; in auto a loss or
  * refusal bars the DP input from the receive path while the HDMI input is shown or has a source.
@@ -331,6 +336,13 @@ void svc_input_dp(uint8_t ev) BANKED
 		return;
 	}
 	inp.dp_has = 0u;
+	if (ev == EV_IN_GLITCH) {
+		if (inp.shown == SHOWN_DP) {
+			inp.dp_glitch = 1u;
+			k_post(SVC_DISP, EV_IN_GLITCH);
+		}
+		return;
+	}
 	/* auto: its next training must not take the path from a shown HDMI input */
 	if (inp.sel == SVC_INPUT_AUTO)
 		inp.dp_bar = 1u;
@@ -338,6 +350,26 @@ void svc_input_dp(uint8_t ev) BANKED
 		dp_gone();
 	else
 		path_update();
+}
+
+/**
+ * svc_input_glitch_old() - the EV_IN_GLITCH the display path takes now is out of date
+ *
+ * The kernel hands pending events out by number, so an EV_IN_TIMING posted after the DP input's
+ * EV_IN_GLITCH runs before it: the late glitch would park the new picture black, and nothing ends
+ * that park (cable out with an HDMI source, the HDMI picture stayed black).
+ *
+ * Context: main (the display service, once per EV_IN_GLITCH).
+ *
+ * Return: 1 for a DP glitch whose description is back or whose input is not shown any more, else 0
+ *         (a DP glitch that still holds, or the HDMI receiver's).
+ */
+uint8_t svc_input_glitch_old(void) BANKED
+{
+	if (inp.dp_glitch == 0u)
+		return 0u;
+	inp.dp_glitch = 0u;
+	return (inp.shown == SHOWN_DP && inp.dp_has == 0u) ? 0u : 1u;
 }
 
 /**

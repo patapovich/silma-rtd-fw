@@ -16,11 +16,15 @@
 #include "ip/edp/edp.h"
 #include "ip/edp/edp_int.h"
 #include "kernel/k.h"
+#include "panel/panel.h"
 
 /* repeat the BIST pattern, a training pattern */
 #define edptx_bist_train()                                                                  \
 	reg_upd(EDPTX_BIST0_REG, EDPTX_BIST0_BIST_REPEAT_MASK | EDPTX_BIST0_TRAIN_PAT_MASK, \
 		EDPTX_BIST0_BIST_REPEAT_ON | EDPTX_BIST0_TRAIN_PAT_TRAIN)
+
+/* one SSC period / step register from the profile bytes (panel.ssc_set: P38_E1 first) */
+#define WR_SSC(r) reg_wr(r##_REG, panel.ssc_set[(uint8_t)(r##_REG - P38_E1_REG)])
 
 /* ---- link training */
 /**
@@ -92,16 +96,39 @@ void edptx_training_begin(void) BANKED
 }
 
 /**
- * edptx_send_tps1() - send training pattern 1
+ * edptx_send_tps1() - transmitter spread spectrum on or off, send training pattern 1
  *
  * See spec/seq/link_training.tsv steps 30-32.
+ * @ssc: true = 0.5 % down-spread (the caller has set DPCD 0x107 bit 4), false = SSC off
+ *
+ * SSC on: period and step of the panel profile while SSC is still off, then down-spread,
+ * on, bits 4:3 at reset 0 (spec/edp/edp_phy.md "Spread spectrum"; depth
+ *). The CMU is locked here and the link is not trained yet, so the sink
+ * clock recovery starts on the spread clock. The CMU set-up (edptx_cmu_start()) and the
+ * power-down paths (edptx_safe_off(), edptx_port_off()) turn SSC off, so a new link starts
+ * without it and no SSC change meets a CMU change here.
  *
  * Context: main.
  */
-void edptx_send_tps1(void)
+void edptx_send_tps1(bool ssc)
 {
-	/* transmitter SSC off */
-	reg_upd(EDPTX_CMU_CTRL_REG, EDPTX_CMU_CTRL_SSC_EN_MASK, EDPTX_CMU_CTRL_SSC_EN_OFF);
+	if (!ssc) {
+		/* transmitter SSC off */
+		reg_upd(EDPTX_CMU_CTRL_REG, EDPTX_CMU_CTRL_SSC_EN_MASK, EDPTX_CMU_CTRL_SSC_EN_OFF);
+	} else if ((reg_rd(EDPTX_CMU_CTRL_REG) & EDPTX_CMU_CTRL_SSC_EN_MASK) == 0u) {
+		/* period and step, written while SSC is off */
+		WR_SSC(P38_E1); /* tbase[11:8] */
+		WR_SSC(P38_E2); /* tbase[7:0] */
+		WR_SSC(P38_E3); /* step[15:8] */
+		WR_SSC(P38_E4); /* step[7:0] */
+		/*
+		 * down-spread, SSC on; bits 4:3 (modulator order, wave) keep their reset 0 =
+		 * first order, triangle: Silma never writes them, the bench depth was measured so
+		 */
+		reg_upd(EDPTX_CMU_CTRL_REG, EDPTX_CMU_CTRL_SPREAD_MASK | EDPTX_CMU_CTRL_SSC_EN_MASK,
+			EDPTX_CMU_CTRL_SPREAD_DOWN | EDPTX_CMU_CTRL_SSC_EN_ON);
+	}
+	/* else: a retraining keeps the spread of the training before */
 	edptx_bist_train(); /* BIST train */
 	/* TP1 */
 	reg_upd(EDPTX_BIST1_REG, EDPTX_BIST1_TP_SEL_MASK, EDPTX_BIST1_TP_SEL_TP1);

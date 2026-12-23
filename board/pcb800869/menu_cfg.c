@@ -29,16 +29,16 @@ static const struct menu_row CODE mr_picture[] = {
 	  .max = 100u,
 	  .step = 1u,
 	  .accel = 5u,
-	  .disabled = true,
+	  .disabled = false,
 	  .pic_item = true },
 	/* Input */
 	{ .kind = MENU_ROW_ENUM, .slot = 2u, .max = 0u, .step = 1u, .disabled = true },
 	/* Colour */
 	{ .kind = MENU_ROW_ENUM,
 	  .slot = 3u,
-	  .max = 0u,
+	  .max = 4u,
 	  .step = 1u,
-	  .disabled = true,
+	  .disabled = false,
 	  .pic_item = true },
 	/* Aspect */
 	{ .kind = MENU_ROW_ENUM,
@@ -49,8 +49,13 @@ static const struct menu_row CODE mr_picture[] = {
 	  .pic_item = true },
 	/* Orientation */
 	{ .kind = MENU_ROW_ENUM, .slot = 5u, .max = 3u, .step = 1u, .disabled = false },
-	/* Power saving */
-	{ .kind = MENU_ROW_ENUM, .slot = 6u, .max = 0u, .step = 1u, .disabled = true },
+	/* Sharpness */
+	{ .kind = MENU_ROW_ENUM,
+	  .slot = 6u,
+	  .max = 4u,
+	  .step = 1u,
+	  .disabled = false,
+	  .pic_item = true },
 	/* Exit */
 	{ .kind = MENU_ROW_EXIT, .disabled = false },
 };
@@ -71,28 +76,50 @@ const uint8_t CODE board_menu_init[] = {
 	100u, /* picture/Brightness */
 	50u,  /* picture/Contrast */
 	0u,   /* picture/Input */
-	0u,   /* picture/Colour */
+	1u,   /* picture/Colour */
 	1u,   /* picture/Aspect */
 	0u,   /* picture/Orientation */
-	0u,   /* picture/Power saving */
-	0u,   /* led/Active */
-	2u,   /* led/Power save */
+	0u,   /* picture/Sharpness */
+	0u,   /* led/Preset */
+	0u,   /* led/Picture */
+	1u,   /* led/Searching */
+	1u,   /* led/No signal */
+	0u,   /* led/Swap colours */
+	0u,   /* ledstyle/Picture style */
+	0u,   /* ledstyle/Picture level */
+	0u,   /* ledstyle/Searching style */
+	0u,   /* ledstyle/Searching level */
+	0u,   /* ledstyle/No signal style */
+	0u,   /* ledstyle/No signal level */
 	0u,   /* osd/Signal info */
 	0u,   /* osd/Signal info: delay */
 	0u,   /* osd/Picture edit */
+	0u,   /* osd/Power saving */
+	0u,   /* osd/Reset all settings */
 };
 
 const uint8_t CODE board_menu_use[] = {
-	MENU_USE_BRIGHTNESS,   /* picture/Brightness */
-	MENU_USE_NONE,         /* picture/Contrast */
-	MENU_USE_NONE,         /* picture/Input */
-	MENU_USE_NONE,         /* picture/Colour */
-	MENU_USE_ASPECT,       /* picture/Aspect */
-	MENU_USE_ORIENTATION,  /* picture/Orientation */
-	MENU_USE_NONE,         /* picture/Power saving */
-	MENU_USE_LED_ACTIVE,   /* led/Active */
-	MENU_USE_LED_SAVE,     /* led/Power save */
-	MENU_USE_SIGNAL_INFO,  /* osd/Signal info */
-	MENU_USE_SIGNAL_DELAY, /* osd/Signal info: delay */
-	MENU_USE_PICTURE_EDIT, /* osd/Picture edit */
+	MENU_USE_BRIGHTNESS,         /* picture/Brightness */
+	MENU_USE_CONTRAST,           /* picture/Contrast */
+	MENU_USE_NONE,               /* picture/Input */
+	MENU_USE_COLOUR,             /* picture/Colour */
+	MENU_USE_ASPECT,             /* picture/Aspect */
+	MENU_USE_ORIENTATION,        /* picture/Orientation */
+	MENU_USE_SHARPNESS,          /* picture/Sharpness */
+	MENU_USE_LED_PRESET,         /* led/Preset */
+	MENU_USE_LED_PICTURE,        /* led/Picture */
+	MENU_USE_LED_SEARCH,         /* led/Searching */
+	MENU_USE_LED_NOSIGNAL,       /* led/No signal */
+	MENU_USE_LED_SWAP,           /* led/Swap colours */
+	MENU_USE_LED_PICTURE_STYLE,  /* ledstyle/Picture style */
+	MENU_USE_LED_PICTURE_LEVEL,  /* ledstyle/Picture level */
+	MENU_USE_LED_SEARCH_STYLE,   /* ledstyle/Searching style */
+	MENU_USE_LED_SEARCH_LEVEL,   /* ledstyle/Searching level */
+	MENU_USE_LED_NOSIGNAL_STYLE, /* ledstyle/No signal style */
+	MENU_USE_LED_NOSIGNAL_LEVEL, /* ledstyle/No signal level */
+	MENU_USE_SIGNAL_INFO,        /* osd/Signal info */
+	MENU_USE_SIGNAL_DELAY,       /* osd/Signal info: delay */
+	MENU_USE_PICTURE_EDIT,       /* osd/Picture edit */
+	MENU_USE_NONE,               /* osd/Power saving */
+	MENU_USE_SETTINGS_RESET,     /* osd/Reset all settings */
 };

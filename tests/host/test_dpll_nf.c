@@ -27,6 +27,7 @@ static uint8_t reg_mem[0x10000];
 #define REG8(a) (reg_mem[(uint16_t)(a)])
 
 #include "ip/dpll/dpll_nf.c"
+#include "chip_dpll_fit.h"
 
 static unsigned int delay_5us_total;
 
@@ -103,6 +104,28 @@ static void test_power(void)
 	EXPECT(dpll_code() == 0u, "power on: no code yet");
 }
 
+/* dpll_sleep() / dpll_wake(): the clock stops and comes back with the same bytes */
+static void test_sleep(void)
+{
+	uint8_t before[sizeof(reg_mem)];
+
+	boot();
+	EXPECT(!dpll_wake(), "wake before a clock was set: false");
+	EXPECT(dpll_set_khz_step(KHZ_N30) == STEP_DONE, "sleep: N30 set");
+	memcpy(before, reg_mem, sizeof(before));
+	dpll_sleep();
+	EXPECT(!dpll_is_on(), "sleep: powered down");
+	EXPECT((reg_mem[R_BIAS] & DTG_DPLL_BIAS_LDO_EN_MASK) == 0x00u, "sleep: LDO off");
+	EXPECT(dpll_code() == 0x1C67D84ul, "sleep: the code is kept");
+	delay_5us_total = 0u;
+	EXPECT(dpll_wake(), "wake: true");
+	EXPECT(dpll_is_on(), "wake: running");
+	EXPECT(delay_5us_total * 5u >= 150u, "wake: settle >= 150 us, got %u us",
+	       delay_5us_total * 5u);
+	EXPECT(memcmp(before, reg_mem, sizeof(before)) == 0, "wake: every register as before");
+	EXPECT(dpll_set_khz_step(KHZ_BOOT) == STEP_DONE, "wake: a new clock is taken");
+}
+
 /* a clock whose analog bytes and code the bench or the emulator read */
 static void test_set_known(void)
 {
@@ -172,6 +195,31 @@ static void test_ipi_edges(void)
 		       (unsigned long)v[i].khz);
 		EXPECT(reg_code() == code && dpll_code() == code, "%lu kHz: code %07lX, got %07lX",
 		       (unsigned long)v[i].khz, (unsigned long)code, (unsigned long)reg_code());
+	}
+}
+
+/*
+ * the Icp code of every N that keeps the factor product in 32 bits (spec/chip/rl6492/dpll_fit.tsv):
+ * the firmware's one division by the product of the divisors equals the spec's two divisions
+ */
+static void test_icp_all(void)
+{
+	uint32_t n;
+	uint32_t khz;
+	uint32_t s;
+	uint32_t step2;
+	uint8_t icp;
+	uint8_t ipi;
+	uint8_t want;
+
+	for (n = 1u; n < 245u; n++) {
+		khz = (n * CHIP_XTAL_KHZ + 1u) / 2u; /* post 0: VCO = 2 x DCLK, N = VCO / crystal */
+		dpll_fit_codes(khz, 0u, &icp, &ipi);
+		s = n * CHIP_DPLL_ICP_MUL_A * CHIP_DPLL_ICP_MUL_B * CHIP_DPLL_ICP_MUL_C;
+		s = s / CHIP_DPLL_ICP_DIV_A / CHIP_DPLL_ICP_DIV_B; /* the spec's two divisions */
+		step2 = CHIP_DPLL_ICP_STEP + CHIP_DPLL_ICP_STEP;
+		want = (uint8_t)((s + s + CHIP_DPLL_ICP_STEP) / step2 - CHIP_DPLL_ICP_OFFSET);
+		EXPECT(icp == want, "N %lu: icp %u, got %u", (unsigned long)n, want, icp);
 	}
 }
 
@@ -266,9 +314,11 @@ static void test_trim(void)
 int main(void)
 {
 	test_power();
+	test_sleep();
 	test_set_known();
 	test_analog_diff();
 	test_ipi_edges();
+	test_icp_all();
 	test_refuse();
 	test_post_range();
 	test_trim();

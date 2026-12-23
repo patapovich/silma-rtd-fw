@@ -33,8 +33,9 @@ ig_end_value	0xFFC	-	stored value of the end node of the computed tables
 ig_end_input	4096	-	12-bit input position of the end node; the last segment runs from node 127 at 4064
 ig_scale_fine	16	-	factor of the stored value over the 12-bit output for the nodes up to the low threshold
 ig_scale_mid	4	-	factor of the stored value over the 12-bit output for the nodes between the thresholds
-ig_out_frac_bits	2	-	fraction bits below the 12-bit code in the input gamma output
-ig_fine_unused_bits	2	-	low bits of a fine node the input gamma stage ignores
+ig_out_frac_bits	2	-	fraction bits below the 12-bit code in the D CRC view of the input gamma output
+ig_unit_left	1	-	1: the input gamma output is rounded half up in the unit of the left node of its interval
+ig_count_bits	12	-	bits of the count of units of the input gamma output (ig_unit_left gives the unit where it is coarser)
 ig_bypass_lo	7	-	low threshold (node index) of the identity proof table
 ig_bypass_hi	31	-	high threshold (node index) of the identity proof table
 ig_rescaled_lo	3	-	low threshold of the re-scaled identity proof table
@@ -64,14 +65,16 @@ gamma_round_half_up	1	-	1: the output gamma rounds its interpolated output half 
 pcm_latch_nodes	74	-	nodes of the latch of one channel
 pcm_latch_end	32	-	12-bit output gamma input below which the latch serves while the input gamma is on
 pcm_latch_ramp_step	64	-	value step of the latch ramp proof table
-pcm_latch_pos_frac_bits	6	-	fraction bits below the 12-bit output gamma input code of the latch positions (pcm_latch_seg*)
-pcm_latch_seg0_step	1	-	position step of latch words 0 .. 7 from input 0
-pcm_latch_seg1_start	8	-	position of latch word 8, where the step pcm_latch_seg1_step starts
-pcm_latch_seg1_step	4	-	position step of latch words 8 .. 21 (1/16 code)
-pcm_latch_seg2_start	64	-	position of latch word 22, where the step pcm_latch_seg2_step starts
-pcm_latch_seg2_step	16	-	position step of latch words 22 .. 49 (1/4 code)
-pcm_latch_seg3_start	512	-	position of latch word 50, where the step pcm_latch_seg3_step starts
-pcm_latch_seg3_step	64	-	position step of latch words 50 .. 73 (1 code); the words are interpolated linearly
+pcm_latch_pos_frac_bits	8	-	fraction bits below the 12-bit output gamma input code of the latch positions (pcm_latch_seg*)
+pcm_latch_seg0_step	1	-	position step of latch words 0 .. 3 (1/256 code)
+pcm_latch_seg1_start	4	-	position of latch word 4, where the step pcm_latch_seg1_step starts
+pcm_latch_seg1_step	4	-	position step of latch words 4 .. 6 (1/64 code)
+pcm_latch_seg2_start	16	-	position of latch word 7, where the step pcm_latch_seg2_step starts
+pcm_latch_seg2_step	16	-	position step of latch words 7 .. 21 (1/16 code)
+pcm_latch_seg3_start	256	-	position of latch word 22, where the step pcm_latch_seg3_step starts
+pcm_latch_seg3_step	64	-	position step of latch words 22 .. 49 (1/4 code)
+pcm_latch_seg4_start	2048	-	position of latch word 50, where the step pcm_latch_seg4_step starts
+pcm_latch_seg4_step	256	-	position step of latch words 50 .. 73 (1 code); the words are interpolated linearly
 matrix_coefs	9	-	coefficients of one matrix load
 matrix_offsets	3	-	offsets of one matrix load
 matrix_coef_sign	0x800	-	sign bit of a coefficient code
@@ -79,7 +82,11 @@ matrix_coef_lo_shift	3	-	shift of a coefficient code to its low byte
 matrix_coef_hi_mask	7	-	coefficient bits that go to the high byte bits 7:5
 matrix_coef_hi_pos	5	-	position of coefficient bits 2:0 in the high byte
 matrix_round_half_up	1	-	1: the matrix sum is rounded half up (the gain stage truncates: gain_frac_bits)
-matrix_frac_bits	0	-	fraction bits below the 12-bit code in the matrix stage result
+matrix_frac_bits	0	-	fraction bits below the 12-bit code in the matrix stage result with the input gamma off
+matrix_ig_count_bits	12	-	bits of the count of steps of the matrix result with the input gamma in the path (the step a power of four)
+matrix_ig_min_step	256	-	finest step of the matrix result with the input gamma in the path, as a fraction of a 12-bit code (1 / this)
+matrix_ig_prod_step	512	-	step each matrix product is cut to with the input gamma in the path, as a fraction of a 12-bit code (1 / this)
+matrix_og_in_step	256	-	finest step of the output gamma input taken from the matrix with the input gamma on, as a fraction of a 12-bit code (1 / this)
 matrix_out_max	0xFFF	-	largest matrix stage result (12-bit code)
 matrix_ofs_mask	0x1FFF	-	bits of an offset word that hold the offset
 matrix_reset_reads	250	-	port reset reads of one matrix load
@@ -91,3 +98,18 @@ matrix_proof_double	512	-	coefficient code of the double proof table
 matrix_proof_shift0	1024	-	coefficient code of the reset-scale proof table
 matrix_proof_ofs	256	-	offset of the red offset proof table (12-bit codes)
 matrix_proof_ofs_neg	3840	-	magnitude of the negative green offset proof table (12-bit codes)
+pg_init_hi_pos	4	-	start value bit that lands in bit 0 of the channel's start register
+pg_init_mid_pos	2	-	start value bit that lands in bit 0 of the channel's COLOR_DPG_INIT_MID field
+pg_delta_mid_pos	2	-	delta bit that lands in bit 0 of the delta register
+pg_delta_hi_pos	10	-	delta bit that lands in bit 0 of the delta's COLOR_DPG_HI_BITS field
+pg_step_frac_bits	3	-	fraction bits of a pixel or line step
+pg_step_hi_pos	11	-	step bit that lands in the step's COLOR_DPG_INIT_MID bit
+pg_level_shift	4	-	shift of an 8-bit patch level to the 12-bit start value
+pg_code_white	0xFF0	-	start value of a full channel
+pg_code_grey	0x800	-	start value of a mid grey channel
+pg_ramp_delta	16	-	delta of a ramp pattern, 12-bit codes
+pg_hramp_step	8	-	pixel step of the horizontal ramp pattern, whole pixels
+pg_vramp_step	6	-	line step of the vertical ramp pattern, whole lines
+pg_fine_delta	1	-	delta of the fine ramp pattern, 12-bit codes
+pg_fine_step	1	-	pixel step of the fine ramp pattern, whole pixels
+pg_pair_spread	0x15	-	multiplier that copies a 2-bit pair into the red, green and blue places

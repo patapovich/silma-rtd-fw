@@ -6,14 +6,17 @@
  * (computed proof tables, the tone-map curves of design:hdr), its latch and the PCM mode bit
  * (computed proof tables, OF-PCM-MODE / OF-PCM-LATCH) and the input gamma table of the PCM
  * chain (computed proof tables, OF-PCM-IGNODES), and the 3x3 colour matrix (computed proof
- * tables). The other stages of the chain (dither, conversions) stay at their
- * reset or boot values. The verbs write registers only; which stage is on and with what values is
- * the caller's choice. Owner: none in the image yet (host tests and the DEBUG proof command; the
- * colour service comes later).
+ * tables, and the computed preset matrices of colour_matrices.h), and the
+ * display pattern generator at the head of the display path (computed proof patterns and solid
+ * patches, OF-COLOUR-DPG). The other stages of the chain (dither, conversions) stay at their
+ * reset or boot values. The verbs
+ * write registers only; which stage is on and with what values is the caller's choice. Owner:
+ * none in the image yet (host tests and the DEBUG proof command; the colour service comes later).
  */
 #ifndef SILMA_IP_COLOUR_COLOUR_H
 #define SILMA_IP_COLOUR_COLOUR_H
 
+#include "ip/colour/colour_matrices.h"
 #include "port/compiler.h"
 
 /* gamma table channels: the field values of COLOR_GAMMA_CTRL gamma_channel_ctrl */
@@ -68,8 +71,10 @@ enum colour_latch {
 };
 
 /*
- * the computed colour matrix proof tables of colour_matrix_fill() (pipe.tsv matrix_*,
- *): each with its scale and an effect on every pixel the D CRC model computes
+ * the tables of colour_matrix_fill(): the computed colour matrix proof tables (pipe.tsv matrix_*,
+ *), each with its scale and an effect on every pixel the D CRC model
+ * computes, then the computed preset matrices (spec/colour/matrices.tsv, design:colour "Preset
+ * matrices"): table COLOUR_MATRIX_PRESET + enum colour_matrix_preset
  */
 enum colour_matrix {
 	COLOUR_MATRIX_ZERO,     /* every coefficient and offset 0: the picture unchanged */
@@ -84,7 +89,34 @@ enum colour_matrix {
 	COLOUR_MATRIX_SHIFT0,    /* each channel times 5/4 at the reset scale s0.011 */
 	COLOUR_MATRIX_OFS_R,     /* red + 256 codes */
 	COLOUR_MATRIX_OFS_G_NEG, /* green - 3840 codes */
-	COLOUR_MATRIXES,
+	COLOUR_MATRIX_PRESET,    /* the first preset matrix (COLOUR_MATRIX_PRESET_SRGB) */
+	COLOUR_MATRIXES = COLOUR_MATRIX_PRESET + COLOUR_MATRIX_PRESETS,
+};
+
+/*
+ * the computed patterns of colour_pg_fill() (spec/colour/pipe.tsv pg_*, OF-COLOUR-DPG): solid
+ * colours, ramps of one 8-bit level a step (every value a multiple of 16, the same in the 10- and
+ * the 12-bit form) and a fine ramp of one 12-bit code a pixel in both forms
+ */
+enum colour_pg {
+	COLOUR_PG_WHITE,  /* every channel COLOUR_PG_CODE_WHITE */
+	COLOUR_PG_GREY,   /* every channel COLOUR_PG_CODE_GREY */
+	COLOUR_PG_RED,    /* red COLOUR_PG_CODE_WHITE, green and blue 0 */
+	COLOUR_PG_GREEN,  /* green COLOUR_PG_CODE_WHITE, red and blue 0 */
+	COLOUR_PG_BLUE,   /* blue COLOUR_PG_CODE_WHITE, red and green 0 */
+	COLOUR_PG_HRAMP,  /* grey from 0 up one level every COLOUR_PG_HRAMP_STEP pixels */
+	COLOUR_PG_VRAMP,  /* grey from 0 up one level every COLOUR_PG_VRAMP_STEP lines */
+	COLOUR_PG_MIX,    /* red the horizontal ramp, green the vertical one, blue grey */
+	COLOUR_PG_FINE,   /* grey from 0 up one 12-bit code a pixel, 12-bit form */
+	COLOUR_PG_FINE10, /* the fine ramp in the 10-bit form (delta bits 1:0 a fraction) */
+	COLOUR_PGS,
+};
+
+/* the channel modes of a computed pattern (colour_pg_mode()) */
+enum colour_pg_mode {
+	COLOUR_PG_SOLID, /* the start value on every pixel */
+	COLOUR_PG_PIXEL, /* up by the pixel delta every pixel step, clamped at 0xFFF */
+	COLOUR_PG_LINE,  /* up by the line delta every line step, clamped at 0xFFF */
 };
 
 void colour_gamma_off(void);
@@ -97,17 +129,22 @@ void colour_gamma_close(void);
 uint16_t colour_table_node(uint8_t table, uint16_t k);
 bool8_t colour_gamma_fill(uint8_t channel, uint8_t table);
 bool8_t colour_gamma_curve(uint8_t channel, uint8_t curve);
+bool8_t colour_gamma_lin(uint8_t curve);
 void colour_set_gain(uint16_t r, uint16_t g, uint16_t b);
 void colour_set_offset(uint16_t r, uint16_t g, uint16_t b);
 void colour_stages(bool8_t gain, bool8_t offset);
+void colour_cb_index(uint8_t idx);
+void colour_cb_byte(uint8_t v);
 uint8_t colour_ig_ctrl(void);
 void colour_ig_off(void);
+bool8_t colour_ig_is_on(void);
 void colour_ig_on(void);
 uint8_t colour_ig_lo(uint8_t table);
 uint8_t colour_ig_hi(uint8_t table);
 uint16_t colour_ig_node(uint8_t table, uint8_t i);
 bool8_t colour_ig_fill(uint8_t table);
 void colour_ig_fill_dial(uint8_t node1);
+bool8_t colour_ig_lin(uint8_t curve);
 void colour_pcm_mode(bool8_t on);
 uint16_t colour_latch_node(uint8_t table, uint8_t j);
 bool8_t colour_latch_fill(uint8_t table);
@@ -115,6 +152,19 @@ void colour_matrix_off(void);
 uint16_t colour_matrix_coef(uint8_t table, uint8_t row, uint8_t col);
 uint16_t colour_matrix_ofs(uint8_t table, uint8_t ch);
 uint8_t colour_matrix_scale(uint8_t table);
+bool8_t colour_matrix_load(uint8_t table);
+void colour_matrix_commit(uint8_t table);
+void colour_matrix_on(void);
+bool8_t colour_matrix_is_on(void);
 bool8_t colour_matrix_fill(uint8_t table);
+void colour_pg_off(void);
+uint16_t colour_pg_init(uint8_t pat, uint8_t ch);
+uint8_t colour_pg_mode(uint8_t pat, uint8_t ch);
+uint16_t colour_pg_pdelta(uint8_t pat);
+uint8_t colour_pg_pstep(uint8_t pat);
+uint16_t colour_pg_ldelta(uint8_t pat);
+uint8_t colour_pg_lstep(uint8_t pat);
+bool8_t colour_pg_fill(uint8_t pat);
+void colour_pg_level(uint8_t ch, uint16_t v);
 
 #endif /* SILMA_IP_COLOUR_COLOUR_H */

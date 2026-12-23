@@ -32,7 +32,7 @@ LP097QX1 value next to them; board facts (pins, lane wiring) are in `edp_phy.md`
 Register rows: `spec/chip/rl6492/regs.tsv`, column `use` = `m1a` (scaler pages 00, 01, 10 (the eDP pins), 24, 36,
 38, 39, 55, 9C, 9D; plus the power-group controls of pages 6F and 80 that M1a must not write, and the MCU pin
 registers whose use changes in M1a: their keys end in `_m1a` because the M0 rows of the same registers stay). Until
-refactor step S1 these were `spec/regs/scaler_m1a.tsv` and `xfr_m1a.tsv` (same facts, one row per field since S1).
+refactor step S1 these were `scaler_m1a.tsv` and `xfr_m1a.tsv` (same facts, one row per field since S1).
 `tools/gates/gate_speccov.py` reads the whole table, so each address M1a code names has a row of its own (multi-byte
 fields: one row per byte). Sequences: the panel files listed in `spec/seq/README.md`. Panel profile: `spec/panel/lp097qx1.md`.
 

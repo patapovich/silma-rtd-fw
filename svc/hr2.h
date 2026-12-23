@@ -197,7 +197,7 @@
 #define HR2_LEARN_OFF_OPTION 0x05u
 /* learning state: off by the LAB learning switch command (spec/video/hr2.tsv learn_off_lab) */
 #define HR2_LEARN_OFF_LAB 0x06u
-/* score of the pick, log2 of the error count (spec/video/hr2.tsv learn_score) */
+/* score of the pick, log2 of the score (learn_score()) (spec/video/hr2.tsv learn_score) */
 #define HR2_LEARN_SCORE 0x27u
 /* 8-bit, saturating: learning cache hits since boot (spec/video/hr2.tsv cache_hits) */
 #define HR2_CACHE_HITS 0x2Au

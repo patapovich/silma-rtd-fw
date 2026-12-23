@@ -79,6 +79,19 @@
 #define MEASURE_RANGE_H_PULSE  0x04u
 #define MEASURE_RANGE_OVERFLOW 0x08u
 
+/* measure_input inputs of the capture front */
+#define MEASURE_INPUT_HDMI 3u /* the HDMI receiver, port D1 */
+#define MEASURE_INPUT_DP   2u /* the DP receiver, port D0 */
+
+/**
+ * measure_input() - the receiver the capture front takes its pixels from (DP builds)
+ * @input: MEASURE_INPUT_*
+ *
+ * The DP input gets the whole front set up here, which stops a running capture; the HDMI input's
+ * set-up is measure_start()'s, so only the select goes back. Context: main.
+ */
+void measure_input(uint8_t input) BANKED;
+
 void measure_start(uint8_t source);
 uint8_t measure_poll(void);
 void measure_read(struct video_timing XDATA *t);

@@ -24,7 +24,10 @@
  * tables. The colour matrix port: the port reset puts the pointer on the
  * first byte; the streams and scales of the twelve matrix proof tables must equal the bytes of the
  * independent desk model, written before the apply flag, the stage clock before the stage on;
- * under the bench reading of the stage each table has the effect it is named for.
+ * under the bench reading of the stage each table has the effect it is named for. The display
+ * pattern generator (OF-COLOUR-DPG): after colour_pg_fill() the sixteen registers must equal the
+ * bytes of the independent desk model (tests/host/colour_pg_vectors.h), the enable bit set only
+ * after every other register is written; the solid patch levels change one channel only.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -36,8 +39,15 @@ volatile uint8_t *host_reg8(uint16_t a);
 
 #include "ip/colour/colour.c"
 #include "ip/colour/colour_curves.c"
+#include "ip/colour/colour_matrices.c"
+#include "ip/colour/colour_srgb.c"
+#include "ip/colour/srgb.c"
+#include "ip/colour/srgb_matrix.c"
 #include "tests/host/colour_curve_vectors.h"
+#include "tests/host/colour_matrix_vectors.h"
 #include "tests/host/colour_ig_vectors.h"
+#include "tests/host/colour_pg_vectors.h"
+#include "tests/host/colour_srgb_vectors.h"
 #include "tests/host/expect.h"
 
 #define CHECK(c)      EXPECT(c, "%s", #c)
@@ -301,8 +311,27 @@ static void mx_access(void)
 	mx_ctrl_last = c;
 }
 
+/*
+ * the display pattern generator: host_reg8() calls, the last call per register, the first call
+ * that found the enable bit set
+ */
+#define PG_REGS 16u
+static unsigned long pg_calls;
+static unsigned long pg_last[PG_REGS];
+static unsigned long pg_on_at;
+
+static void pg_access(uint16_t a)
+{
+	pg_calls++;
+	if (pg_on_at == 0u && (reg_mem[COLOR_DPG_R_CTRL_REG] & COLOR_DPG_R_CTRL_PG_ENABLE_MASK))
+		pg_on_at = pg_calls;
+	if (a >= COLOR_DPG_R_CTRL_REG && a < COLOR_DPG_R_CTRL_REG + PG_REGS)
+		pg_last[a - COLOR_DPG_R_CTRL_REG] = pg_calls;
+}
+
 volatile uint8_t *host_reg8(uint16_t a)
 {
+	pg_access(a);
 	mx_access();
 	if (a == COLOR_MATRIX_DATA_REG) {
 		mx_dirty = true;
@@ -500,6 +529,11 @@ static void test_stages(void)
 	colour_stages(0u, 1u);
 	CHECK(reg_mem[COLOR_PROC_CTRL_REG] ==
 	      (COLOR_PROC_CTRL_SRGB_ENABLE_ON | COLOR_PROC_CTRL_BRI_ENABLE_ON));
+	/* OF-COLOUR-GAINOFS: both on (C5 49 0C), the matrix bit kept */
+	colour_stages(1u, 1u);
+	CHECK(reg_mem[COLOR_PROC_CTRL_REG] ==
+	      (COLOR_PROC_CTRL_SRGB_ENABLE_ON | COLOR_PROC_CTRL_CTS_ENABLE_ON |
+	       COLOR_PROC_CTRL_BRI_ENABLE_ON));
 	colour_stages(0u, 0u);
 	CHECK(reg_mem[COLOR_PROC_CTRL_REG] == COLOR_PROC_CTRL_SRGB_ENABLE_ON);
 }
@@ -620,38 +654,144 @@ static void test_curves(void)
 	CHECK(gamma_bytes == 0u && addr_bytes == 0u && outside == 0u);
 }
 
-/* a stored node value as the stage uses it (fine nodes lose 2 low bits) */
-static unsigned int ig_used(uint8_t t, unsigned int i, unsigned int *scale)
+/* FNV-1a 32 over bytes (as the generator) */
+static uint32_t bytes_fnv(const uint8_t *b, unsigned int n)
 {
-	unsigned int v = colour_ig_node(t, (uint8_t)i);
+	uint32_t h = 0x811C9DC5u;
 
-	if (i <= colour_ig_lo(t)) {
-		*scale = COLOUR_IG_SCALE_FINE;
-		return v >> COLOUR_IG_FINE_UNUSED_BITS << COLOUR_IG_FINE_UNUSED_BITS;
+	while (n--)
+		h = (h ^ *b++) * 0x01000193u;
+	return h;
+}
+
+/* the 12-bit node i of a packed input gamma stream */
+static unsigned int ig_unpack(const uint8_t *b, unsigned int i)
+{
+	b += i / COLOUR_IG_PACK_NODES * COLOUR_IG_PACK_BYTES;
+	return (i & 1u) ? ((b[1] & 0x0Fu) << BYTE_BITS) | b[2] :
+			  ((unsigned int)b[0] << 4) | b[1] >> 4;
+}
+
+/* the tables of the linear-light chain (design:hdr) as the port gets them */
+static void test_lin(void)
+{
+	uint8_t c, ch;
+	unsigned int i, lo, hi, v, prev, s;
+
+	CHECK(COLOUR_LIN_IG_BYTES == IG_VEC_BYTES);
+	/* the two knot steps cover the nodes from the first one to the last */
+	CHECK(COLOUR_LIN_FIRST_NODE + COLOUR_LIN_STEPS_LO * COLOUR_LIN_KNOT_STEP +
+		      (COLOUR_LIN_STEPS - COLOUR_LIN_STEPS_LO) * COLOUR_CURVE_KNOT_STEP ==
+	      COLOUR_GAMMA_NODES - 1u);
+	for (c = 0u; c < COLOUR_CURVES; c++) {
+		uint8_t lb[COLOUR_PCM_LATCH_NODES * 2u];
+		uint8_t ib[IG_VEC_BYTES];
+
+		/* the output gamma: every node, then the latch, the stage left off */
+		model_reset();
+		reg_mem[COLOR_GAMMA_CTRL_REG] = COLOR_GAMMA_CTRL_GAMMA_ENABLE_ON;
+		CHECK(colour_gamma_lin(c) == 1u);
+		settle();
+		CHECK(outside == 0u && addr_bytes == 0u && gamma_bytes == TABLE_BYTES);
+		CHECK(latch_ptr == COLOUR_PCM_LATCH_NODES);
+		CHECK(reg_mem[COLOR_GAMMA_CTRL_REG] == COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL_ALL);
+		for (ch = 0u; ch < CHANNELS; ch++) {
+			for (i = 0u; i < LIN_VEC_SPOTS; i++)
+				EXPECT(node_at(ch, lin_vec_k[i]) == lin_vec_node[c][i],
+				       "lin %u ch %u node %u: %u, generator %u", c, ch,
+				       lin_vec_k[i], node_at(ch, lin_vec_k[i]), lin_vec_node[c][i]);
+			CHECK(nodes_fnv(ch) == lin_vec_fnv[c]);
+			CHECK(slot[ch][COLOUR_GAMMA_NODES] == UNWRITTEN);
+			for (i = 0u; i < COLOUR_PCM_LATCH_NODES; i++) {
+				lb[2u * i] = (uint8_t)latch[ch][i];
+				lb[2u * i + 1u] = (uint8_t)(latch[ch][i] >> BYTE_BITS);
+				/* rising from black, on into the first table node */
+				CHECK(latch[ch][i] >= (i ? latch[ch][i - 1u] : 0u));
+			}
+			CHECK(bytes_fnv(lb, sizeof(lb)) == lin_vec_latch_fnv[c]);
+			CHECK(latch[ch][0] == 0u && latch[ch][COLOUR_PCM_LATCH_NODES - 1u] <=
+							    node_at(ch, COLOUR_LIN_FIRST_NODE));
+		}
+		for (i = 0u; i < COLOUR_LIN_FIRST_NODE; i++)
+			CHECK(node_at(COLOUR_RED, (uint16_t)i) == 0u);
+		for (; i < COLOUR_GAMMA_NODES - 1u; i++)
+			CHECK(node_at(COLOUR_RED, (uint16_t)(i + 1u)) >=
+			      node_at(COLOUR_RED, (uint16_t)i));
+		/* linear 1.0 gives the identity's white */
+		CHECK(LIN_VEC_ONE % COLOUR_GAMMA_NODE_STEP == 0u);
+		CHECK(node_at(COLOUR_RED, LIN_VEC_ONE / COLOUR_GAMMA_NODE_STEP) ==
+		      stored(COLOUR_TABLE_IDENTITY, COLOUR_GAMMA_INVERT_TOP));
+
+		/* the input gamma: the stream, the thresholds, the stage left off */
+		model_reset();
+		reg_mem[COLOR_IG_CTRL_REG] |= COLOR_IG_CTRL_IG_ENABLE_ON |
+					      COLOR_IG_CTRL_IG_CHANNEL_CTRL_BLUE |
+					      COLOR_IG_CTRL_IG_MODE_SEL_THREE;
+		ig_ctrl_last = reg_mem[COLOR_IG_CTRL_REG];
+		CHECK(colour_ig_lin(c) == 1u);
+		settle();
+		CHECK(ig_ptr == COLOUR_LIN_IG_STREAM && ig_opens == 1u && ig_outside == 0u);
+		CHECK(reg_mem[COLOR_IG_CTRL_REG] == COLOR_IG_CTRL_PCM_MODE_MASK);
+		lo = reg_mem[COLOR_IG_LO_R_REG];
+		hi = reg_mem[COLOR_IG_HI_R_REG];
+		memcpy(ib, ig_mem, COLOUR_LIN_IG_STREAM);
+		ib[COLOUR_LIN_IG_STREAM] = (uint8_t)lo;
+		ib[COLOUR_LIN_IG_STREAM + 1u] = (uint8_t)hi;
+		CHECK(bytes_fnv(ib, sizeof(ib)) == lin_vec_ig_fnv[c]);
+		/* light rises over the thresholds, from 0, the pad node 0 */
+		CHECK(lo < hi && hi < COLOUR_IG_NODES - 1u);
+		prev = 0u;
+		for (i = 0u; i < COLOUR_IG_NODES; i++) {
+			s = (i <= lo) ? 1u :
+			    (i <= hi) ? COLOUR_IG_SCALE_FINE / COLOUR_IG_SCALE_MID :
+					COLOUR_IG_SCALE_FINE;
+			v = ig_unpack(ig_mem, i) * s; /* sixteenths of a code */
+			EXPECT(v >= prev, "lin %u input gamma node %u: %u after %u", c, i, v, prev);
+			prev = v;
+		}
+		CHECK(ig_unpack(ig_mem, 0u) == 0u);
+		/* an 8-bit 255 half-way in the last segment: linear 1.0, on to the panel white */
+		v = (ig_unpack(ig_mem, COLOUR_IG_NODES - 2u) + prev / COLOUR_IG_SCALE_FINE + 1u) /
+		    2u;
+		EXPECT(v == LIN_VEC_ONE || v == LIN_VEC_ONE + 1u, "lin %u white at %u", c, v);
+		CHECK(ig_unpack(ig_mem, COLOUR_IG_NODES) == 0u);
 	}
-	*scale = (i <= colour_ig_hi(t)) ? COLOUR_IG_SCALE_MID : 1u;
-	return v;
+	/* refusals */
+	model_reset();
+	CHECK(colour_gamma_lin(COLOUR_CURVES) == 0u && colour_ig_lin(COLOUR_CURVES) == 0u);
+	settle();
+	CHECK(gamma_bytes == 0u && latch_ptr == 0u && ig_ptr == 0u && ig_opens == 0u);
+}
+
+/* the scale of node i of table t (stored value over the 12-bit output) */
+static unsigned int ig_scale(uint8_t t, unsigned int i)
+{
+	if (i <= colour_ig_lo(t))
+		return COLOUR_IG_SCALE_FINE;
+	return (i <= colour_ig_hi(t)) ? COLOUR_IG_SCALE_MID : 1u;
 }
 
 /*
- * the output of the stage for a 12-bit input x in 1 / 2^COLOUR_IG_OUT_FRAC_BITS codes as the bench
- * reads it (interpolation on the common linear scale, rounded
- * half up to the output's fraction bits; the end node at input COLOUR_IG_END_INPUT with its value
- * as stored)
+ * the output of the stage for a 12-bit input x in 1 / 2^COLOUR_IG_OUT_FRAC_BITS codes as the D CRC
+ * shows it (interpolation on the common linear scale, the end node at input
+ * COLOUR_IG_END_INPUT with its value as stored; rounded half up in the unit
+ * of the left node, COLOUR_IG_UNIT_LEFT, then floored to the quarter view)
  */
 static unsigned int ig_outq(uint8_t t, unsigned int x)
 {
 	unsigned int i = x / COLOUR_IG_GRID_STEP;
 	unsigned int f = x % COLOUR_IG_GRID_STEP;
-	unsigned int q = COLOUR_IG_GRID_STEP * COLOUR_IG_SCALE_FINE;
-	unsigned int a16, b16, s0, s1, n;
+	unsigned int s0 = ig_scale(t, i);
+	unsigned int s1 = ig_scale(t, i + 1u);
+	unsigned int unit = COLOUR_IG_GRID_STEP * COLOUR_IG_SCALE_FINE / s0;
+	unsigned int a16, b16, n;
 
-	a16 = ig_used(t, i, &s0);
-	b16 = ig_used(t, i + 1u, &s1);
-	a16 = a16 * COLOUR_IG_SCALE_FINE / s0;
-	b16 = b16 * COLOUR_IG_SCALE_FINE / s1;
+	a16 = colour_ig_node(t, (uint8_t)i) * COLOUR_IG_SCALE_FINE / s0;
+	b16 = colour_ig_node(t, (uint8_t)(i + 1u)) * COLOUR_IG_SCALE_FINE / s1;
 	n = a16 * COLOUR_IG_GRID_STEP + (b16 - a16) * f;
-	return ((n << COLOUR_IG_OUT_FRAC_BITS) + q / 2u) / q;
+	if (COLOUR_IG_UNIT_LEFT)
+		n = (n + unit / 2u) / unit * unit;
+	return (n << COLOUR_IG_OUT_FRAC_BITS) / (COLOUR_IG_GRID_STEP * COLOUR_IG_SCALE_FINE);
 }
 
 /* the 12-bit output code of the stage for a 12-bit input x */
@@ -716,10 +856,11 @@ static void test_input_gamma(void)
 	CHECK(ig_out(COLOUR_IG_KINK, 160u * COLOUR_PIX8_SCALE) == 164u * COLOUR_PIX8_SCALE);
 	CHECK(ig_out(COLOUR_IG_KINK, 6u * COLOUR_PIX8_SCALE) == 6u * COLOUR_PIX8_SCALE);
 	/*
-	 * the frac table: the 12-bit code of every 8-bit input but white as
-	 * the identity's; fine nodes 1..3 add less than a quarter code (unused bits): codes 2..6
-	 * exact, nodes 4..7 a quarter (codes 8..14), the odd codes 7 and 15 an eighth rounded up to
-	 * a quarter; code 18 on the middle node a quarter, its odd neighbours 17 and 19 likewise
+	 * the frac table: the 12-bit code of every 8-bit
+	 * input but white as the identity's; fine nodes 1..3 add less than a quarter code (below
+	 * the quarter view): codes 2..6 exact, nodes 4..7 a quarter (codes 8..14), the odd codes 7
+	 * and 15 half way up to a quarter in sixteenths; code 18 on the middle node a quarter, its
+	 * odd neighbours 17 and 19 an eighth rounded up to a quarter (the middle node unit)
 	 */
 	for (v = 0u; v < COLOUR_PIX8_MAX; v++)
 		CHECK(ig_out(COLOUR_IG_FRAC, v * COLOUR_PIX8_SCALE) == v * COLOUR_PIX8_SCALE);
@@ -735,8 +876,8 @@ static void test_input_gamma(void)
 	CHECK(ig_outq(COLOUR_IG_HALF, 5u * COLOUR_PIX8_SCALE) == Q8(5u) + 1u);
 	CHECK(ig_outq(COLOUR_IG_HALF, 24u * COLOUR_PIX8_SCALE) == Q8(24u) + 2u);
 	/*
-	 * the fine2 table: an eighth of a code on fine nodes 1..7 is below the 14-bit output of the
-	 * stage alone (unused bits): every code as the identity's
+	 * the fine2 table: an eighth of a code on fine nodes 1..7 is below the quarter view of the
+	 * stage alone: every code as the identity's
 	 */
 	for (v = 0u; v < COLOUR_PIX8_MAX; v++)
 		CHECK(ig_outq(COLOUR_IG_FINE2, v * COLOUR_PIX8_SCALE) == Q8(v));
@@ -792,17 +933,22 @@ static void test_ig_dial(void)
 	}
 }
 
-#define LATCH_SEGS    4u
+#define LATCH_SEGS    5u
 #define LATCH_POS_END (COLOUR_PCM_LATCH_END << COLOUR_PCM_LATCH_POS_FRAC_BITS)
-/* the latch layout of the spec rows (pcm_latch_seg*), 1/64 codes */
-static const unsigned int seg_start[LATCH_SEGS + 1u] = { 0u, COLOUR_PCM_LATCH_SEG1_START,
+/*
+ * the latch layout of the spec rows (pcm_latch_seg*), 1/256
+ * codes
+ */
+static const unsigned int seg_start[LATCH_SEGS + 1u] = { 0u,
+							 COLOUR_PCM_LATCH_SEG1_START,
 							 COLOUR_PCM_LATCH_SEG2_START,
 							 COLOUR_PCM_LATCH_SEG3_START,
+							 COLOUR_PCM_LATCH_SEG4_START,
 							 LATCH_POS_END };
-static const unsigned int seg_step[LATCH_SEGS] = { COLOUR_PCM_LATCH_SEG0_STEP,
-						   COLOUR_PCM_LATCH_SEG1_STEP,
-						   COLOUR_PCM_LATCH_SEG2_STEP,
-						   COLOUR_PCM_LATCH_SEG3_STEP };
+static const unsigned int seg_step[LATCH_SEGS] = {
+	COLOUR_PCM_LATCH_SEG0_STEP, COLOUR_PCM_LATCH_SEG1_STEP, COLOUR_PCM_LATCH_SEG2_STEP,
+	COLOUR_PCM_LATCH_SEG3_STEP, COLOUR_PCM_LATCH_SEG4_STEP
+};
 
 /* the identity output gamma: node k at input 4k holds 16k (quarter codes) */
 static unsigned int og_identity_q(unsigned int y, unsigned int frac)
@@ -899,6 +1045,15 @@ static void test_latch_layout(void)
 		{ 0xA0u, 2496u, 3392u }, { 0xC0u, 2752u, 3520u }, { 0xE0u, 3008u, 3648u },
 		{ 0xFFu, 3264u, 3772u },
 	};
+	static const struct {
+		uint8_t x;
+		uint16_t q;
+	} cc3[] = {
+		{ 0u, 64u },   { 1u, 128u },  { 2u, 192u },  { 4u, 320u },
+		{ 5u, 336u },  { 6u, 352u },  { 8u, 384u },  { 10u, 416u },
+		{ 12u, 448u }, { 14u, 480u }, { 16u, 512u }, { 18u, 520u },
+		{ 20u, 528u }, { 22u, 536u }, { 24u, 544u }, { 26u, 552u },
+	};
 	unsigned int k, words = 0u;
 	uint8_t d;
 
@@ -910,6 +1065,18 @@ static void test_latch_layout(void)
 	EXPECT(words == COLOUR_PCM_LATCH_NODES, "latch words of the layout %u", words);
 	/* the finest step is one position unit; the input gamma hands on 1/16 codes */
 	CHECK(COLOUR_PCM_LATCH_SEG0_STEP == 1u);
+	/* the matrix result reaches the latch at its finest step (matrix_og_in_step) */
+	CHECK(COLOUR_MATRIX_OG_IN_STEP == 1u << COLOUR_PCM_LATCH_POS_FRAC_BITS);
+	/*
+	 * CC-3: ramp latch outputs read at matrix results x / 256 code,
+	 * words 0 .. 4 a 1/256 code apart, 4 .. 7 a 1/64, then 1/16
+	 */
+	for (d = 0u; d < ARRAY_SIZE(cc3); d++)
+		EXPECT(latch_q(COLOUR_LATCH_RAMP, cc3[d].x, COLOUR_PCM_LATCH_POS_FRAC_BITS) ==
+			       cc3[d].q,
+		       "latch at %u/256: %u, read %u", cc3[d].x,
+		       latch_q(COLOUR_LATCH_RAMP, cc3[d].x, COLOUR_PCM_LATCH_POS_FRAC_BITS),
+		       cc3[d].q);
 	CHECK(COLOUR_IG_CHAIN_FRAC_BITS <= COLOUR_PCM_LATCH_POS_FRAC_BITS);
 	CHECK(chain_qx(COLOUR_IG_IDENTITY, 0u, 0u, COLOUR_IG_CHAIN_FRAC_BITS, 0u,
 		       COLOUR_LATCH_RAMP) == colour_latch_node(COLOUR_LATCH_RAMP, 0u));
@@ -1036,11 +1203,11 @@ static void test_latch_end(void)
 			      colour_ig_node(COLOUR_IG_IDENTITY, v) &&
 		      colour_ig_node(COLOUR_IG_LATCH_ENDH, v) ==
 			      colour_ig_node(COLOUR_IG_IDENTITY, v));
-	/* the stage does not use the 2 low bits of a fine node: none set */
+	/* every fine node a whole quarter code: nothing below the quarter view of the D CRC */
 	for (v = 0u; v <= COLOUR_IG_BYPASS_LO; v++)
 		CHECK(((colour_ig_node(COLOUR_IG_LATCH_END, v) |
-			colour_ig_node(COLOUR_IG_LATCH_ENDH, v)) &
-		       ((1u << COLOUR_IG_FINE_UNUSED_BITS) - 1u)) == 0u);
+			colour_ig_node(COLOUR_IG_LATCH_ENDH, v)) %
+		       (COLOUR_IG_SCALE_FINE / COLOUR_IG_SCALE_MID)) == 0u);
 	for (v = 0u; v < 16u; v++) {
 		w = colour_latch_node(COLOUR_LATCH_RAMP, (uint8_t)(58u + v));
 		wn = (v < 15u) ? colour_latch_node(COLOUR_LATCH_RAMP, (uint8_t)(59u + v)) :
@@ -1142,15 +1309,55 @@ static long mx_out(const uint8_t *b, uint8_t prec, uint8_t row, const long *x)
 	return y < 0 ? 0 : (y > 4095 ? 4095 : y);
 }
 
+/*
+ * BL-255: the load and the use apart: colour_matrix_load() leaves the stage, its scale and the
+ * apply flag as they are; colour_matrix_commit() writes the scale and the flag, colour_matrix_on()
+ * the enable
+ */
+static void test_matrix_split(void)
+{
+	uint8_t t = COLOUR_MATRIX_PRESET;
+
+	model_reset();
+	reg_mem[P00_68_REG] = P00_68_SRGB_PRECI_S0_011;
+	CHECK(colour_matrix_load(t) == 1u);
+	settle();
+	CHECK(mx_resets == 1u && mx_outside == 0u && mx_ptr == MX_BYTES);
+	CHECK(mx_apply_ptr < 0);
+	CHECK(!(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_SRGB_ENABLE_MASK));
+	CHECK(reg_mem[P00_68_REG] == P00_68_SRGB_PRECI_S0_011);
+	CHECK(REG_VGET(P01_C7_SRGB_CLKEN, reg_mem[P01_C7_REG]) == 1u); /* the clock with the load */
+	colour_matrix_commit(t);
+	settle();
+	CHECK(mx_apply_ptr == (int)MX_BYTES && mx_outside == 0u);
+	CHECK(mx_apply_prec == (uint8_t)(colour_matrix_scale(t) >> P00_68_SRGB_PRECI_SHIFT));
+	CHECK(colour_matrix_is_on() == 0u);
+	colour_matrix_on();
+	CHECK(colour_matrix_is_on() == 1u);
+	CHECK(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_SRGB_ENABLE_MASK);
+	CHECK(mx_resets == 1u); /* no second port reset */
+	/* the input gamma enable as colour_ig_is_on() reads it */
+	colour_ig_off();
+	CHECK(colour_ig_is_on() == 0u);
+	colour_ig_on();
+	CHECK(colour_ig_is_on() == 1u);
+	colour_ig_off();
+	/* refusals write nothing, as colour_matrix_fill() */
+	model_reset();
+	CHECK(colour_matrix_load(COLOUR_MATRIXES) == 0u);
+	settle();
+	CHECK(mx_ptr == 0u && mx_resets == 0u);
+}
+
 static void test_matrix(void)
 {
 	static const uint8_t lv[] = { 0u, 1u, 63u, 64u, 127u, 128u, 191u, 200u, 255u };
 	uint8_t t, i, r, g, b;
 	long x[3], o[3];
 
-	CHECK(ARRAY_SIZE(mx_vec) == COLOUR_MATRIXES);
+	CHECK(ARRAY_SIZE(mx_vec) == COLOUR_MATRIX_PRESET);
 	CHECK(sizeof(mx_vec[0].b) == MX_BYTES);
-	for (t = 0u; t < COLOUR_MATRIXES; t++) {
+	for (t = 0u; t < COLOUR_MATRIX_PRESET; t++) {
 		model_reset();
 		/* the gain and offset stage bits are kept */
 		reg_mem[COLOR_PROC_CTRL_REG] = COLOR_PROC_CTRL_CTS_ENABLE_ON |
@@ -1234,8 +1441,249 @@ static void test_matrix(void)
 	}
 }
 
+/*
+ * design:colour "Preset matrices": each preset loads the port bytes and the scale the generator
+ * computed (tools/gen_colour_matrices.py, spec/colour/matrices.tsv) in the load of the proof
+ * tables; the codes of a row sum to 0, so every grey passes unchanged under the bench reading
+ * of the stage; the vector pixels come out as the generator computed them
+ */
+static void test_matrix_presets(void)
+{
+	uint8_t k, t, j, m, prec;
+	long x[3], o, sum;
+	unsigned int v;
+
+	CHECK(MTX_VEC_PRESETS - COLOUR_MATRIX_PRESETS == 0u);
+	CHECK(MTX_VEC_BYTES - MX_BYTES == 0u);
+	CHECK(COLOUR_MATRIXES - COLOUR_MATRIX_PRESET - COLOUR_MATRIX_PRESETS == 0u);
+	for (k = 0u; k < COLOUR_MATRIX_PRESETS; k++) {
+		t = (uint8_t)(COLOUR_MATRIX_PRESET + k);
+		model_reset();
+		CHECK(colour_matrix_fill(t) == 1u);
+		settle();
+		EXPECT(mx_resets == 1u && mx_outside == 0u && mx_apply_ptr == (int)MX_BYTES,
+		       "preset %u: one reset, every byte before the apply flag", k);
+		EXPECT(memcmp(mx_mem, mtx_vec_bytes[k], MX_BYTES) == 0, "preset %u: stream", k);
+		prec = (uint8_t)(colour_matrix_preset_scale[k] >> P00_68_SRGB_PRECI_SHIFT);
+		EXPECT(mx_apply_prec == prec, "preset %u: scale %u", k, mx_apply_prec);
+		CHECK(colour_matrix_scale(t) == colour_matrix_preset_scale[k]);
+		CHECK(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_SRGB_ENABLE_MASK);
+		for (j = 0u; j < CHANNELS; j++) {
+			sum = 0;
+			for (m = 0u; m < CHANNELS; m++) {
+				v = colour_matrix_coef(t, j, m);
+				sum += (v & 0x8000u) ? (long)v - 0x10000L : (long)v;
+			}
+			EXPECT(sum == 0, "preset %u row %u: codes sum to %ld", k, j, sum);
+			CHECK(colour_matrix_ofs(t, j) == 0u);
+		}
+		for (v = 0u; v < 4096u; v++) {
+			for (j = 0u; j < CHANNELS; j++)
+				x[j] = (long)v;
+			for (j = 0u; j < CHANNELS; j++) {
+				o = mx_out(mx_mem, mx_apply_prec, j, x);
+				if (o != (long)v)
+					break;
+			}
+			if (j < CHANNELS)
+				break;
+		}
+		EXPECT(v == 4096u, "preset %u: grey %u changed", k, v);
+		for (v = 0u; v < MTX_VEC_PIXELS; v++) {
+			for (j = 0u; j < CHANNELS; j++)
+				x[j] = mtx_vec_pixel[v][j];
+			for (j = 0u; j < CHANNELS; j++) {
+				o = mx_out(mx_mem, mx_apply_prec, j, x);
+				EXPECT(o == (long)mtx_vec_out[k][v][j],
+				       "preset %u pix %u ch %u: %ld", k, v, j, o);
+			}
+		}
+	}
+	/* past the last preset: refused, nothing in the port */
+	model_reset();
+	CHECK(colour_matrix_fill(COLOUR_MATRIXES) == 0u);
+	settle();
+	CHECK(mx_ptr == 0u && mx_resets == 0u);
+	CHECK(colour_matrix_coef(COLOUR_MATRIXES, 0u, 0u) == 0u);
+}
+
+static void pg_track_clear(void)
+{
+	model_reset();
+	pg_calls = 0u;
+	pg_on_at = 0u;
+	memset(pg_last, 0, sizeof(pg_last));
+}
+
+static void test_pattern_gen(void)
+{
+	uint8_t p, k;
+
+	CHECK(ARRAY_SIZE(pg_vec) == COLOUR_PGS);
+	for (p = 0u; p < COLOUR_PGS; p++) {
+		pg_track_clear();
+		/* the reset values of the two shared start registers and the steps */
+		reg_mem[COLOR_DPG_INIT_MID_REG] = 0x15u;
+		reg_mem[COLOR_DPG_PSTEP_REG] = 1u;
+		reg_mem[COLOR_DPG_LSTEP_REG] = 1u;
+		CHECK(colour_pg_fill(p) == 1u);
+		(void)host_reg8(0u); /* one more access: the model sees the last write */
+		EXPECT(memcmp(&reg_mem[COLOR_DPG_R_CTRL_REG], pg_vec[p], PG_REGS) == 0,
+		       "pattern %u: registers", p);
+		for (k = 1u; k < PG_REGS; k++)
+			EXPECT(pg_last[k] != 0u && pg_last[k] < pg_on_at,
+			       "pattern %u: register %u written before the enable bit", p, k);
+		CHECK(reg_mem[COLOR_DPG_PSTEP_REG] != 0u && reg_mem[COLOR_DPG_LSTEP_REG] != 0u);
+	}
+	pg_track_clear();
+	CHECK(colour_pg_fill(COLOUR_PGS) == 0u);
+	CHECK(pg_calls == 0u);
+	/* off: the enable bit only */
+	reg_mem[COLOR_DPG_R_CTRL_REG] = 0x91u;
+	colour_pg_off();
+	CHECK(reg_mem[COLOR_DPG_R_CTRL_REG] == 0x11u);
+}
+
+static void test_pattern_level(void)
+{
+	pg_track_clear();
+	CHECK(colour_pg_fill(COLOUR_PG_MIX) == 1u);
+	colour_pg_level(COLOUR_GREEN, 0x123u);
+	(void)host_reg8(0u);
+	/* green solid at 0x123: bits 11:4 0x12, 3:2 00, 1:0 11; red keeps its ramp, blue its grey
+	 */
+	CHECK(reg_mem[COLOR_DPG_G_CTRL_REG] == 0u);
+	CHECK(reg_mem[COLOR_DPG_G_INIT_REG] == 0x12u);
+	CHECK(reg_mem[COLOR_DPG_R_CTRL_REG] == pg_vec[COLOUR_PG_MIX][0]);
+	CHECK(reg_mem[COLOR_DPG_B_INIT_REG] == pg_vec[COLOUR_PG_MIX][5]);
+	CHECK((reg_mem[COLOR_DPG_INIT_MID_REG] & COLOR_DPG_INIT_MID_PG_G_INIT_MASK) == 0u);
+	CHECK((reg_mem[COLOR_DPG_INIT_MID_REG] & ~COLOR_DPG_INIT_MID_PG_G_INIT_MASK & 0xFFu) ==
+	      (pg_vec[COLOUR_PG_MIX][12] & ~COLOR_DPG_INIT_MID_PG_G_INIT_MASK & 0xFFu));
+	CHECK((reg_mem[COLOR_DPG_INIT_LO_REG] & COLOR_DPG_INIT_LO_PG_G_INIT_MASK) == 0x0Cu);
+	CHECK(reg_mem[COLOR_DPG_INIT_LO_REG] & COLOR_DPG_INIT_LO_BIT_NUM_MASK);
+	/* from the off state: the enable bit set, the pattern mode, the channel bits of red cleared
+	 */
+	pg_track_clear();
+	reg_mem[COLOR_DPG_R_CTRL_REG] = 0x55u;
+	reg_mem[COLOR_DPG_INIT_MID_REG] = 0x15u;
+	colour_pg_level(COLOUR_RED, 0xFF0u);
+	(void)host_reg8(0u);
+	CHECK(reg_mem[COLOR_DPG_R_CTRL_REG] == 0x80u);
+	CHECK(reg_mem[COLOR_DPG_R_INIT_REG] == 0xFFu);
+	CHECK(reg_mem[COLOR_DPG_INIT_MID_REG] == 0x05u); /* red 00, green and blue keep 01 */
+	pg_track_clear();
+	colour_pg_level(COLOUR_ALL, 0x800u);
+	CHECK(pg_calls == 0u);
+}
+
+/*
+ * the port bytes of the sRGB matrix, computed apart from the generator: coefficients minus the
+ * identity in 1/4096, 370 -252 -118, 28 -197 70, -9 113 -510
+ */
+static const int srgb_want[9] = { 370, -252, -118, 28, -197, 70, -9, 113, -510 };
+
+/* the colour preset sRGB (ip/colour/srgb.c): the load with the stages off, then the enables */
+/* every part of the sRGB load; the count of calls that left more to do */
+static unsigned int srgb_load_all(void)
+{
+	unsigned int n = 0u;
+
+	while (colour_srgb_load(COLOUR_PRESET_SRGB, false))
+		n++;
+	return n;
+}
+
+static void test_srgb(void)
+{
+	uint8_t lb[COLOUR_PCM_LATCH_NODES * 2u];
+	uint8_t ch;
+	unsigned int i, w;
+
+	model_reset();
+	srgb_at = SRGB_OFF;
+	reg_mem[COLOR_IG_CTRL_REG] = COLOR_IG_CTRL_IG_CHANNEL_CTRL_BLUE;
+	ig_ctrl_last = reg_mem[COLOR_IG_CTRL_REG];
+	reg_mem[COLOR_PROC_CTRL_REG] = COLOR_PROC_CTRL_CTS_ENABLE_ON;
+	mx_ctrl_last = reg_mem[COLOR_PROC_CTRL_REG];
+	colour_srgb_set(COLOUR_PRESET_SRGB); /* nothing loaded: no stage may turn on */
+	settle();
+	CHECK(!colour_ig_is_on() && !colour_matrix_is_on() && !colour_gamma_is_on());
+	CHECK(srgb_load_all() == SRGB_VEC_PARTS - 1u);
+	settle();
+	CHECK(!colour_ig_is_on() && !colour_matrix_is_on() && !colour_gamma_is_on());
+	CHECK(outside == 0u && addr_bytes == 0u && gamma_bytes == TABLE_BYTES);
+	CHECK(latch_ptr == COLOUR_PCM_LATCH_NODES);
+	for (ch = 0u; ch < CHANNELS; ch++) {
+		CHECK(nodes_fnv(ch) == SRGB_VEC_NODE_FNV);
+		CHECK(node_at(ch, 8u) == SRGB_VEC_NODE8 && node_at(ch, 500u) == SRGB_VEC_NODE500 &&
+		      node_at(ch, 1000u) == SRGB_VEC_NODE_ONE);
+		for (i = 0u; i < COLOUR_PCM_LATCH_NODES; i++) {
+			lb[2u * i] = (uint8_t)latch[ch][i];
+			lb[2u * i + 1u] = (uint8_t)(latch[ch][i] >> BYTE_BITS);
+		}
+		CHECK(bytes_fnv(lb, sizeof(lb)) == SRGB_VEC_LATCH_FNV);
+		CHECK(latch[ch][COLOUR_PCM_LATCH_NODES - 1u] <= node_at(ch, 8u));
+	}
+	for (i = 8u; i < COLOUR_GAMMA_NODES - 1u; i++)
+		CHECK(node_at(COLOUR_RED, (uint16_t)(i + 1u)) >= node_at(COLOUR_RED, (uint16_t)i));
+	CHECK(ig_ptr == SRGB_IG_STREAM && ig_opens == 1u && ig_outside == 0u);
+	CHECK(bytes_fnv(ig_mem, SRGB_IG_STREAM) == SRGB_VEC_IG_FNV);
+	CHECK(reg_mem[COLOR_IG_LO_R_REG] == SRGB_IG_LO && reg_mem[COLOR_IG_HI_R_REG] == SRGB_IG_HI);
+	CHECK(reg_mem[COLOR_IG_CTRL_REG] == COLOR_IG_CTRL_PCM_MODE_MASK);
+	CHECK(mx_ptr == MX_BYTES && mx_outside == 0u && mx_apply_ptr == (int)MX_BYTES);
+	CHECK(mx_apply_prec == REG_VGET(P00_68_SRGB_PRECI, P00_68_SRGB_PRECI_S0_011));
+	for (i = 0u; i < 9u; i++) {
+		w = (unsigned int)srgb_want[i] & 0xFFFu;
+		CHECK(mx_mem[2u * i] == (((w & 7u) << 5) | (w >> 11)) &&
+		      mx_mem[2u * i + 1u] == ((w >> 3) & 0xFFu));
+	}
+	for (i = 18u; i < MX_BYTES; i++)
+		CHECK(mx_mem[i] == 0u);
+	CHECK(srgb_at == SRGB_LOADED && srgb_load_all() == 0u); /* in place: no second load */
+	CHECK(gamma_bytes == TABLE_BYTES && ig_opens == 1u);
+	colour_srgb_set(COLOUR_PRESET_SRGB);
+	settle();
+	CHECK(colour_ig_is_on() && colour_matrix_is_on() && colour_gamma_is_on());
+	CHECK(REG_VGET(P01_C7_IGMA_CLKEN, ig_gate_at_on) == 1u);
+	CHECK(REG_VGET(P01_C7_SRGB_CLKEN, mx_clk_at_on) == 1u);
+	CHECK(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_CTS_ENABLE_MASK); /* the gain stage */
+	CHECK(srgb_load_all() == 0u && ig_opens == 1u);
+	colour_srgb_set(COLOUR_PRESET_COOL);
+	settle();
+	CHECK(!colour_ig_is_on() && !colour_matrix_is_on() && !colour_gamma_is_on());
+	CHECK(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_CTS_ENABLE_MASK);
+	/* stages of the DEBUG command stay on: this chain did not turn them on */
+	colour_ig_on();
+	colour_srgb_set(COLOUR_PRESET_COOL);
+	CHECK(colour_ig_is_on());
+	/* a matrix port that does not answer: the load ends, no stage turns on */
+	model_reset();
+	mx_stuck = true;
+	CHECK(srgb_load_all() == 0u && srgb_at == SRGB_OFF);
+	CHECK(mx_reads <= COLOUR_MATRIX_RESET_READS + 2u);
+	colour_srgb_set(COLOUR_PRESET_SRGB);
+	settle();
+	CHECK(!colour_ig_is_on() && !colour_matrix_is_on() && !colour_gamma_is_on());
+	CHECK(mx_ptr == 0u);
+	/* the next show tries again, and turns stages off that were on before it */
+	mx_stuck = false;
+	CHECK(colour_srgb_load(COLOUR_PRESET_SRGB, true) && mx_ptr == MX_BYTES);
+	CHECK(colour_srgb_load(COLOUR_PRESET_SRGB, true) && ig_opens <= 2u); /* goes on */
+	colour_srgb_set(COLOUR_PRESET_SRGB); /* half loaded: no stage may turn on */
+	settle();
+	CHECK(!colour_ig_is_on() && !colour_matrix_is_on() && !colour_gamma_is_on());
+	(void)srgb_load_all();
+	colour_srgb_set(COLOUR_PRESET_SRGB);
+	CHECK(colour_matrix_is_on());
+	CHECK(!colour_srgb_load(COLOUR_PRESET_WARM, true));
+	settle();
+	CHECK(!colour_ig_is_on() && !colour_matrix_is_on() && !colour_gamma_is_on());
+	CHECK(!(reg_mem[COLOR_IG_CTRL_REG] & COLOR_IG_CTRL_PCM_MODE_MASK));
+}
+
 int main(void)
 {
+	test_srgb();
 	test_fill_all_identity();
 	test_fill_one_channel_invert();
 	test_refusals();
@@ -1245,11 +1693,16 @@ int main(void)
 	test_stages();
 	test_probe_forms();
 	test_curves();
+	test_lin();
 	test_input_gamma();
 	test_ig_dial();
 	test_pcm();
 	test_latch_layout();
 	test_latch_end();
 	test_matrix();
+	test_matrix_split();
+	test_matrix_presets();
+	test_pattern_gen();
+	test_pattern_level();
 	return expect_summary("test_colour");
 }

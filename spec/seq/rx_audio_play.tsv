@@ -1,0 +1,89 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	block: the receiver side of playing HDMI audio (spec/audio/README.md A9-A13); writer ip/hdmi_rx/mac_audio_play.c	-	-	-	const	-	DEBUG images without LAB and DP, after C5 48 04 01 only (svc/svc_audio_run.c); the receiver has power and hdmirx_mac_init() has run	-	-	main	-	-	-
+2	NOTE	verb hdmirx_audio_pll: the audio PLL, one step each 10 ms	-	-	-	const	-	VCO = 27 MHz x 28 / 2 = 378 MHz	-	-	main	-	-	-
+3	RMW	P02:0x02AB	0x01	0x01	-	const	HDMIRX_AUDIO_SYNC_SEL.aud_hd_dp_sel = 1: the audio PLL follows the HDMI input	the other bits belong to rx_mac_init.tsv step 4	-	-	main	P02.AB.aud_hd_dp_sel	-	-
+4	PORT	P02:0x02C9/0x02CA[38]	0x87	0x80	-	const	HDMIRX_P_AUD_PLL_PWR: PLL off, calibration steps 0	-	-	-	main	P02.CA[38]	-	-
+5	PORT	P02:0x02C9/0x02CA[11]	0xFF	0x1A	-	const	HDMIRX_P_AUD_PLL_M = 0x1A: M = 28	-	-	-	main	P02.CA[11]	-	-
+6	PORT	P02:0x02C9/0x02CA[38]	0x30	0x00	-	const	HDMIRX_P_AUD_PLL_PWR.reg_dpll_o = 0	-	-	-	main	P02.CA[38].reg_dpll_o	-	-
+7	PORT	P02:0x02C9/0x02CA[10]	0x1F	0x10	-	const	HDMIRX_P_AUD_CLK_CTRL: N = 2, take-over	-	-	-	main	P02.CA[10]	-	-
+8	PORT	P02:0x02C9/0x02CA[3A]	0x1E	0x16	-	const	HDMIRX_P_AUD_PLL_VCO: VCO range 2, pre-divider bypass, tuning by the tracking	bit 1 is its reset value; written because the generator clears it	-	-	main	P02.CA[3A]	-	-
+9	PORT	P02:0x02C9/0x02CA[38]	0x80	0x00	-	const	HDMIRX_P_AUD_PLL_PWR.reg_dpll_pwdn = 0: PLL on	-	-	-	main	P02.CA[38].reg_dpll_pwdn	-	-
+10	WAIT	-	-	-	2 ms	const	-	at least, before calibration step 1; the service gives 10 ms	-	-	main	-	-	-
+11	PORT	P02:0x02C9/0x02CA[38]	0x01	0x01	-	const	HDMIRX_P_AUD_PLL_PWR.reg_dpll_cmpen = 1: calibration step 1	-	-	-	main	P02.CA[38].reg_dpll_cmpen	-	-
+12	WAIT	-	-	-	2 ms	const	-	at least	-	-	main	-	-	-
+13	PORT	P02:0x02C9/0x02CA[38]	0x02	0x02	-	const	HDMIRX_P_AUD_PLL_PWR.reg_dpll_callch = 1: calibration step 2	-	-	-	main	P02.CA[38].reg_dpll_callch	-	-
+14	WAIT	-	-	-	2 ms	const	-	at least	-	-	main	-	-	-
+15	PORT	P02:0x02C9/0x02CA[38]	0x04	0x04	-	const	HDMIRX_P_AUD_PLL_PWR.reg_dpll_calsw = 1: calibration step 3	-	-	-	main	P02.CA[38].reg_dpll_calsw	-	-
+16	PORT	P02:0x02C9/0x02CA[62]	0xFF	0xFF	-	const	HDMIRX_P_AUDIO_OUT: all output lines on, the volume block gets samples and clock	reset 0x00: without it the gain in use never moves	-	-	main	P02.CA[62]	-	-
+17	NOTE	verb hdmirx_audio_play_init: the audio path	-	-	-	const	-	10 ms after calibration step 3	-	-	main	-	-	-
+18	PORT	P02:0x02C9/0x02CA[8A]	0xC0	0x00	-	const	HDMIRX_P_AUDIO_DET: detector and automatic load off	off while the codes change	-	-	main	P02.CA[8A]	-	-
+19	PORT	P02:0x02C9/0x02CA[03]	0x5F	0x4B	-	const	HDMIRX_P_AUD_FIFO_CTRL: internal generator off, the hardware runs the output flow (reset state 0x5B with bit 4 = 0)	the generator is on at reset	-	-	main	P02.CA[03]	-	-
+20	PORT	P02:0x02C9/0x02CA[31]	0x26	0x20	-	const	HDMIRX_P_WDG0: audio watchdog by VIC on, FIFO watches off	the watches are armed with the unmute; bit 7 belongs to the receiver service	-	-	main	P02.CA[31]	-	-
+21	PORT	P02:0x02C9/0x02CA[15]	0xEC	0xE0	-	const	HDMIRX_P_AUD_TRACK: detector input on, tracking off	-	-	-	main	P02.CA[15]	-	-
+22	PORT	P02:0x02C9/0x02CA[2D]	0x02	0x02	-	const	HDMIRX_P_AUD_SDM.esdm = 1	-	-	-	main	P02.CA[2D].esdm	-	-
+23	PORT	P02:0x02C9/0x02CA[07]	0x08	0x00	-	const	HDMIRX_P_AUD_GAIN.auto_dly_mod = 0	-	-	-	main	P02.CA[07].auto_dly_mod	-	-
+24	PORT	P02:0x02C9/0x02CA[0A]	0x03	0x00	-	const	HDMIRX_P_AUD_LOAD_TIME_H.ldp_time = 0	-	-	-	main	P02.CA[0A].ldp_time	-	-
+25	PORT	P02:0x02C9/0x02CA[0D]	0x7F	0x1F	-	const	HDMIRX_P_AUD_ZC_TIMEOUT.zcd_timeout = 31	-	-	-	main	P02.CA[0D].zcd_timeout	-	-
+26	PORT	P02:0x02C9/0x02CA[1B]	0x07	0x06	-	const	HDMIRX_P_AUD_TRACK_DIST.bad = 6	-	-	-	main	P02.CA[1B].bad	-	-
+27	PORT	P02:0x02C9/0x02CA[A0]	0x40	0x00	-	const	HDMIRX_P_AUD_TRACK_DIST_H.bad_msb = 0	-	-	-	main	P02.CA[A0].bad_msb	-	-
+28	PORT	P02:0x02C9/0x02CA[32]	0x0F	0x03	-	const	HDMIRX_P_WDG1.xv = 3	-	-	-	main	P02.CA[32]	-	-
+29	PORT	P02:0x02C9/0x02CA[33]	0x0F	0x03	-	const	HDMIRX_P_WDG2.yv = 3	-	-	-	main	P02.CA[33].yv	-	-
+30	PORT	P02:0x02C9/0x02CA[9F]	0x04	0x04	-	const	HDMIRX_P_AUD_FSM.dbuf_freq_change_sel = 1	bits 7:4 are 1 at reset	-	-	main	P02.CA[9F].dbuf_freq_change_sel	-	-
+31	PORT	P02:0x02C9/0x02CA[95]	0x7F	0x30	-	const	clock code of the 32 kHz family: output divider	bit 7 (extra divide by two) is 1 at reset	-	-	main	P02.CA[95].preset_s_group1	-	-
+32	PORT	P02:0x02C9/0x02CA[96]	0x7F	0x20	-	const	clock code of the 44.1 kHz family: output divider	bit 7 (extra divide by two) is 1 at reset	-	-	main	P02.CA[96].preset_s_group2	-	-
+33	PORT	P02:0x02C9/0x02CA[97]	0x7F	0x20	-	const	clock code of the 48 kHz family: output divider	bit 7 (extra divide by two) is 1 at reset	-	-	main	P02.CA[97].preset_s_group3	-	-
+34	PORT	P02:0x02C9/0x02CA[0B]	0xFF	0x10	-	const	HDMIRX_P_AUD_LOAD_TIME_L = 16	-	-	-	main	P02.CA[0B]	-	-
+35	PORT	P02:0x02C9/0x02CA[20]	0xFF	0x00	-	const	tracking: trend I code	-	-	-	main	P02.CA[20]	-	-
+36	PORT	P02:0x02C9/0x02CA[21]	0xFF	0x02	-	const	tracking: trend I code	-	-	-	main	P02.CA[21]	-	-
+37	PORT	P02:0x02C9/0x02CA[22]	0xFF	0x7F	-	const	tracking: trend P code	-	-	-	main	P02.CA[22]	-	-
+38	PORT	P02:0x02C9/0x02CA[23]	0xFF	0xFF	-	const	tracking: trend P code	-	-	-	main	P02.CA[23]	-	-
+39	PORT	P02:0x02C9/0x02CA[24]	0xFF	0x00	-	const	tracking: boundary I code, start value	-	-	-	main	P02.CA[24]	-	-
+40	PORT	P02:0x02C9/0x02CA[25]	0xFF	0x40	-	const	tracking: boundary I code, start value	-	-	-	main	P02.CA[25]	-	-
+41	PORT	P02:0x02C9/0x02CA[26]	0xFF	0x7F	-	const	tracking: boundary P code	-	-	-	main	P02.CA[26]	-	-
+42	PORT	P02:0x02C9/0x02CA[27]	0xFF	0xFF	-	const	tracking: boundary P code	-	-	-	main	P02.CA[27]	-	-
+43	PORT	P02:0x02C9/0x02CA[99]	0xFF	0xD8	-	const	fine tuning of the 32 kHz family	-	-	-	main	P02.CA[99]	-	-
+44	PORT	P02:0x02C9/0x02CA[9A]	0xFF	0x47	-	const	fine tuning of the 32 kHz family	-	-	-	main	P02.CA[9A]	-	-
+45	PORT	P02:0x02C9/0x02CA[9B]	0xFF	0x2C	-	const	fine tuning of the 44.1 kHz family	-	-	-	main	P02.CA[9B]	-	-
+46	PORT	P02:0x02C9/0x02CA[9C]	0xFF	0xC8	-	const	fine tuning of the 44.1 kHz family	-	-	-	main	P02.CA[9C]	-	-
+47	PORT	P02:0x02C9/0x02CA[9D]	0xFF	0xD8	-	const	fine tuning of the 48 kHz family	-	-	-	main	P02.CA[9D]	-	-
+48	PORT	P02:0x02C9/0x02CA[9E]	0xFF	0x47	-	const	fine tuning of the 48 kHz family	-	-	-	main	P02.CA[9E]	-	-
+49	PORT	P02:0x02C9/0x02CA[30]	0x60	0x40	-	const	HDMIRX_P_AVMUTE_CTRL: sample output on, gate closed	closed until hdmirx_audio_gate(1)	-	-	main	P02.CA[30]	-	-
+50	PORT	P02:0x02C9/0x02CA[8A]	0x40	0x40	-	const	HDMIRX_P_AUDIO_DET.auto_load_scode = 1: the detector loads the clock codes of a rate	-	-	-	main	P02.CA[8A].auto_load_scode	-	-
+51	PORT	P02:0x02C9/0x02CA[10]	0x10	0x10	-	const	HDMIRX_P_AUD_CLK_CTRL.dbdcb = 1: take-over	-	-	-	main	P02.CA[10].dbdcb	-	-
+52	NOTE	the detector set-up of rx_audio.tsv steps 2-11	-	-	-	const	-	hdmirx_audio_detect(1)	-	-	main	-	-	-
+53	NOTE	verb hdmirx_audio_poll: every 10 ms	-	-	-	const	-	the strobe of rx_audio.tsv step 15, then the reads P02.CB, P02.CA[8B] bits 3:0, [8C] bits 3:0, [8D]; answers 0 when the receiver has no power or bits 7:6 of P02.CA[8A] are gone: the whole set-up again	-	-	main	-	-	-
+54	NOTE	verb hdmirx_audio_track(1): a rate that fits its count	-	-	-	const	-	8 counts in a row within 1/32 of the rate of the code; not during a ramp down	-	-	main	-	-	-
+55	PORT	P02:0x02C9/0x02CA[25]	0xFF	0x40	-	const	boundary I code, start value	-	-	-	main	P02.CA[25]	-	-
+56	PORT	P02:0x02C9/0x02CA[15]	0x0C	0x0C	-	const	HDMIRX_P_AUD_TRACK: trend and boundary tracking on	-	-	-	main	P02.CA[15]	-	-
+57	PORT	P02:0x02C9/0x02CA[10]	0x10	0x10	-	const	take-over	-	-	-	main	P02.CA[10].dbdcb	-	-
+58	WAIT	-	-	-	100 ms	const	-	then verb hdmirx_audio_steady	-	-	main	-	-	-
+59	PORT	P02:0x02C9/0x02CA[25]	0xFF	0x02	-	const	boundary I code of a steady stream	-	-	-	main	P02.CA[25]	-	-
+60	W	P02:0x02CB	-	0x06	-	const	HDMIRX_STATUS: FIFO flags of the start cleared (W1C)	-	-	-	main	P02.CB	-	-
+61	NOTE	verb hdmirx_audio_track(0): a rate change, a rate that does not fit, no samples	-	-	-	const	-	the output is muted by the play gate	-	-	main	-	-	-
+62	PORT	P02:0x02C9/0x02CA[25]	0xFF	0x40	-	const	boundary I code, start value	-	-	-	main	P02.CA[25]	-	-
+63	PORT	P02:0x02C9/0x02CA[15]	0x0C	0x00	-	const	HDMIRX_P_AUD_TRACK: tracking off	-	-	-	main	P02.CA[15]	-	-
+64	PORT	P02:0x02C9/0x02CA[10]	0x10	0x10	-	const	take-over	-	-	-	main	P02.CA[10].dbdcb	-	-
+65	PORT	P02:0x02C9/0x02CA[31]	0x40	0x40	-	const	HDMIRX_P_WDG0.load_d_code = 1: the nominal fine tuning code again	-	-	-	main	P02.CA[31].load_d_code	-	-
+66	PORT	P02:0x02C9/0x02CA[31]	0x40	0x00	-	const	HDMIRX_P_WDG0.load_d_code = 0	-	-	-	main	P02.CA[31].load_d_code	-	-
+67	NOTE	verb audio_fifo_watch(1): with the unmute	-	-	-	const	-	-	-	-	main	-	-	-
+68	W	P02:0x02CB	-	0x06	-	const	HDMIRX_STATUS: FIFO overflow and underflow flags cleared (W1C)	-	-	-	main	P02.CB	-	-
+69	PORT	P02:0x02C9/0x02CA[31]	0x06	0x06	-	const	HDMIRX_P_WDG0: FIFO watches on	-	-	-	main	P02.CA[31]	-	-
+70	NOTE	verb audio_fifo_watch(0): after the ramp down	-	-	-	const	-	-	-	-	main	-	-	-
+71	PORT	P02:0x02C9/0x02CA[31]	0x06	0x00	-	const	HDMIRX_P_WDG0: FIFO watches off	-	-	-	main	P02.CA[31]	-	-
+72	NOTE	verb hdmirx_audio_gate: every step; open = LPCM, and the gain in use 0 or a state after WAIT	-	-	-	const	-	-	-	-	main	-	-	-
+73	PORT	P02:0x02C9/0x02CA[30]	0x60	0x60	-	const	HDMIRX_P_AVMUTE_CTRL: gate open; written only when the bits read differ (the hardware may close it, A10)	-	-	-	main	P02.CA[30]	-	-
+74	PORT	P02:0x02C9/0x02CA[30]	0x60	0x40	-	const	HDMIRX_P_AVMUTE_CTRL: gate closed (else)	-	-	-	main	P02.CA[30]	-	-
+75	NOTE	verb hdmirx_audio_gen: internal sine generator (DEBUG, C5 48 05 01)	-	-	-	const	-	after the four PLL steps; no source needed	-	-	main	-	-	-
+76	PORT	P02:0x02C9/0x02CA[03]	0x5F	0x10	-	const	HDMIRX_P_AUD_FIFO_CTRL: generator on, FIFO outputs off, automatic gain	-	-	-	main	P02.CA[03]	-	-
+77	PORT	P02:0x02C9/0x02CA[3A]	0x02	0x00	-	const	HDMIRX_P_AUD_PLL_VCO.reg_dpll_stop = 0: no tuning by the tracking	-	-	-	main	P02.CA[3A].reg_dpll_stop	-	-
+78	PORT	P02:0x02C9/0x02CA[12]	0xFF	0xA0	-	const	HDMIRX_P_AUD_S_CODE: 48 kHz	-	-	-	main	P02.CA[12]	-	-
+79	PORT	P02:0x02C9/0x02CA[13]	0xFF	0xD8	-	const	HDMIRX_P_AUD_D_CODE_H: 48 kHz	-	-	-	main	P02.CA[13]	-	-
+80	PORT	P02:0x02C9/0x02CA[14]	0xFF	0x47	-	const	HDMIRX_P_AUD_D_CODE_L: 48 kHz	-	-	-	main	P02.CA[14]	-	-
+81	PORT	P02:0x02C9/0x02CA[8A]	0xC0	0x00	-	const	HDMIRX_P_AUDIO_DET: detector and automatic load off	-	-	-	main	P02.CA[8A]	-	-
+82	PORT	P02:0x02C9/0x02CA[10]	0x10	0x10	-	const	take-over	-	-	-	main	P02.CA[10].dbdcb	-	-
+83	NOTE	then the gate closed as in hdmirx_audio_play_init	-	-	-	const	-	-	-	-	main	-	-	-
+84	NOTE	verb hdmirx_audio_stop: after the DAC is off, also in power saving	-	-	-	const	-	tracking off as above	-	-	main	-	-	-
+85	PORT	P02:0x02C9/0x02CA[8A]	0xC0	0x00	-	const	HDMIRX_P_AUDIO_DET: detector and automatic load off	-	-	-	main	P02.CA[8A]	-	-
+86	PORT	P02:0x02C9/0x02CA[03]	0x5F	0x4B	-	const	HDMIRX_P_AUD_FIFO_CTRL: generator off	-	-	-	main	P02.CA[03]	-	-
+87	PORT	P02:0x02C9/0x02CA[62]	0xFF	0x00	-	const	HDMIRX_P_AUDIO_OUT: output lines off (reset state)	-	-	-	main	P02.CA[62]	-	-
+88	PORT	P02:0x02C9/0x02CA[38]	0x87	0x80	-	const	HDMIRX_P_AUD_PLL_PWR: PLL off	the reset state of these bits	-	-	main	P02.CA[38]	-	-

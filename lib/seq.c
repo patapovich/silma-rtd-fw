@@ -4,9 +4,19 @@
 #include "hal/reg.h"
 #include "lib/seq.h"
 
+/* operand bytes of SEQ_OP_W (the format above seq_nops) */
+#define SEQ_W_OPERANDS 3u
+
+/* plain writes by their own short path: DP builds only (the other images stay as tested) */
+#if SILMA_DP
+#define FAST_W 1u
+#else
+#define FAST_W 0u
+#endif
+
 /* operand bytes after each opcode, END to WAIT_MSP (lib/seq.h) */
 static const uint8_t SEQ_CODE seq_nops[SEQ_OP_WAIT_MSP + 1u] = {
-	0u, 3u, 3u, 4u, 4u, 7u, 1u, 2u, 1u
+	0u, SEQ_W_OPERANDS, 3u, 4u, 4u, 7u, 1u, 2u, 1u
 };
 
 /*
@@ -59,6 +69,16 @@ uint8_t seq_run(const uint8_t SEQ_CODE *table, const uint8_t XDATA *params,
 			n = SEQ_E_OP;
 			goto fail;
 		}
+		/*
+		 * a plain write without the operand loop: the lane tables of a link training are
+		 * played while the source waits for its reply (ip/dp_rx/dp_lane.c)
+		 */
+		if (FAST_W != 0u && op == SEQ_OP_W) {
+			a = U16(p[0], p[1]);
+			v = p[2];
+			p += SEQ_W_OPERANDS;
+			goto store;
+		}
 		/* the operands into o[] first: one code read loop instead of one per operand */
 		for (i = 0u; i < seq_nops[op]; i++)
 			o[i] = *p++;
@@ -99,6 +119,7 @@ uint8_t seq_run(const uint8_t SEQ_CODE *table, const uint8_t XDATA *params,
 		default: /* SEQ_OP_WAIT_MS */
 			return seq_stop(ctx, (uint16_t)(p - table), U16(o[1], o[0]), SEQ_WAIT);
 		}
+store:
 		XBYTE(a) = v;
 	}
 fail:

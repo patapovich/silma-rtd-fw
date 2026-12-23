@@ -235,7 +235,10 @@
 #define SYS_STATUS1_DENA_START_KEEP   0x00u
 #define SYS_STATUS1_DENA_START_FIXED  0x00u
 #define SYS_STATUS1_DENA_START_CLEAR  0x10u
-/* P00.03.iena_stop (W1C bits 2:2): input enable stop event, write 1 to clear (inferred) */
+/*
+ * P00.03.iena_stop (W1C bits 2:2): input enable stop event: the input active region ended (the
+ * blank of the capture side starts), write 1 to clear
+ */
 #define P00_03_IENA_STOP_REG         P00_03_REG
 #define P00_03_IENA_STOP_MASK        0x04u
 #define P00_03_IENA_STOP_SHIFT       2
@@ -6108,8 +6111,10 @@
 #define COLOR_DDITHER_SET0_W1C_MASK    0x00u
 #define COLOR_DDITHER_SET0_FIXED       0x00u
 /*
- * P00.69[00].byte (RW bits 7:0): D-dither port register 00: bit 7 test mode, bits 6:4 frames a
- * sequence step is kept, bits 2:0 super pixel size (100 = 4 x 8)
+ * P00.69[00].byte (RW bits 7:0): D-dither port register 00: bit 7 test mode (the ten low bits of
+ * the sum go out instead of the ten high ones), bits 6:4 frames a sequence step is kept (0..4 = 1,
+ * 2, 4, 8, 16), bits 2:0 super pixel size, columns x rows (0..6 = 2x2, 2x4, 4x2, 4x4, 4x8, 8x4,
+ * 8x8)
  */
 #define P00_69_I00_BYTE_PORT_ADDR         P00_69_I00_PORT_ADDR
 #define P00_69_I00_BYTE_INDEX             P00_69_I00_INDEX
@@ -6144,8 +6149,9 @@
 #define COLOR_DDITHER_SET1_W1C_MASK    0x00u
 #define COLOR_DDITHER_SET1_FIXED       0x00u
 /*
- * P00.69[01].byte (RW bits 7:0): D-dither port register 01: bit 7 frame counter reset; sign mode,
- * table group and LSB judge below
+ * P00.69[01].byte (RW bits 7:0): D-dither port register 01: bit 7 frame counter reset, bit 5 which
+ * table bit is the sign (0 bit 3, 1 bit 5), bit 4 four table groups, bits 1:0 which low bits of the
+ * sample index the LSB table
  */
 #define P00_69_I01_BYTE_PORT_ADDR           P00_69_I01_PORT_ADDR
 #define P00_69_I01_BYTE_INDEX               P00_69_I01_INDEX
@@ -6179,7 +6185,11 @@
 #define COLOR_DDITHER_SET2_NOWR_MASK   0x00u
 #define COLOR_DDITHER_SET2_W1C_MASK    0x00u
 #define COLOR_DDITHER_SET2_FIXED       0x00u
-/* P00.69[02].byte (RW bits 7:0): D-dither port register 02: bit 3 series, bit 2 multi-sequence */
+/*
+ * P00.69[02].byte (RW bits 7:0): D-dither port register 02: bits 7:5 corner table shared / inverted
+ * / order of the inverted ones, bit 3 the four sequence sets in series, bit 2 one of the four sets
+ * per step
+ */
 #define P00_69_I02_BYTE_PORT_ADDR         P00_69_I02_PORT_ADDR
 #define P00_69_I02_BYTE_INDEX             P00_69_I02_INDEX
 #define P00_69_I02_BYTE_MASK              0xFFu
@@ -6213,7 +6223,7 @@
 #define COLOR_DDITHER_SET3_W1C_MASK    0x00u
 #define COLOR_DDITHER_SET3_FIXED       0x00u
 /*
- * P00.69[03].byte (RW bits 7:0): D-dither port register 03: bit 7 6-bit panel function (18-bit
+ * P00.69[03].byte (RW bits 7:0): D-dither port register 03: bit 0 6-bit panel function (18-bit
  * panels only)
  */
 #define P00_69_I03_BYTE_PORT_ADDR         P00_69_I03_PORT_ADDR
@@ -6249,8 +6259,9 @@
 #define COLOR_DDITHER_SETD_W1C_MASK    0x00u
 #define COLOR_DDITHER_SETD_FIXED       0x00u
 /*
- * P00.69[0D].byte (RW bits 7:0): D-dither port register 0D: bit 3 share, bit 1 invert, bit 0 invert
- * mode
+ * P00.69[0D].byte (RW bits 7:0): D-dither port register 0D: corner table (bit 7 on, bit 6 per
+ * frame, bit 5 start at zero), bit 3 the channels share their sequences, bit 1 inverted sequences
+ * too, bit 0 their order
  */
 #define P00_69_I0D_BYTE_PORT_ADDR         P00_69_I0D_PORT_ADDR
 #define P00_69_I0D_BYTE_INDEX             P00_69_I0D_INDEX
@@ -6285,7 +6296,9 @@
 /*
  * P00.6A.byte (RW bits 7:0): bits 7:6 table access (00 the port registers of 0x6B, 01 sequence
  * table, 10 dither table, 11 temporal table, each through the data port 0x69), bit 5 dither enable,
- * bit 4 temporal dither; ON = enable + temporal, the value reference build leaves for a picture
+ * bit 4 temporal dither, bit 3 signed table values, bit 2 the older mode (four sequence entries),
+ * bits 1:0 the pattern moves up a line / left a pixel a frame (bits 3:0 stay 0); ON = enable +
+ * temporal, the value reference build leaves for a picture
  */
 #define P00_6A_BYTE_REG                   P00_6A_REG
 #define P00_6A_BYTE_MASK                  0xFFu
@@ -7599,65 +7612,173 @@
 #define OSD_PORT_WOPT_TARGET_T1      0x04u
 #define OSD_PORT_WOPT_TARGET_T3      0x0Cu
 
-/* ---- P00_9C (P00.9C): page 00 0x009C */
-#define P00_9C_REG         0x009Cu
-#define P00_9C_NOKEEP_MASK 0x10u
-#define P00_9C_NOWR_MASK   0x10u
-#define P00_9C_W1C_MASK    0x00u
-#define P00_9C_FIXED       0x00u
+/* ---- P00_9C (P00.9C) COLOR_YCC_CTRL: page 00 0x009C */
+#define P00_9C_REG                 0x009Cu
+#define P00_9C_NOKEEP_MASK         0x10u
+#define P00_9C_NOWR_MASK           0x10u
+#define P00_9C_W1C_MASK            0x00u
+#define P00_9C_FIXED               0x00u
+#define COLOR_YCC_CTRL_REG         0x009Cu
+#define COLOR_YCC_CTRL_NOKEEP_MASK 0x10u
+#define COLOR_YCC_CTRL_NOWR_MASK   0x10u
+#define COLOR_YCC_CTRL_W1C_MASK    0x00u
+#define COLOR_YCC_CTRL_FIXED       0x00u
 /* P00.9C.y_out_shift (RW bits 7:7): y_out_shift */
-#define P00_9C_Y_OUT_SHIFT_REG   P00_9C_REG
-#define P00_9C_Y_OUT_SHIFT_MASK  0x80u
-#define P00_9C_Y_OUT_SHIFT_SHIFT 7
-#define P00_9C_Y_OUT_SHIFT_WIDTH 1
-#define P00_9C_Y_OUT_SHIFT_WR_OK 1
-#define P00_9C_Y_OUT_SHIFT_KEEP  0x6Fu
-#define P00_9C_Y_OUT_SHIFT_FIXED 0x00u
-/* P00.9C.cb_cr_out_shift (RW bits 6:5): cb_cr_out_shift */
-#define P00_9C_CB_CR_OUT_SHIFT_REG   P00_9C_REG
-#define P00_9C_CB_CR_OUT_SHIFT_MASK  0x60u
-#define P00_9C_CB_CR_OUT_SHIFT_SHIFT 5
-#define P00_9C_CB_CR_OUT_SHIFT_WIDTH 2
-#define P00_9C_CB_CR_OUT_SHIFT_WR_OK 1
-#define P00_9C_CB_CR_OUT_SHIFT_KEEP  0x8Fu
-#define P00_9C_CB_CR_OUT_SHIFT_FIXED 0x00u
+#define P00_9C_Y_OUT_SHIFT_REG           P00_9C_REG
+#define P00_9C_Y_OUT_SHIFT_MASK          0x80u
+#define P00_9C_Y_OUT_SHIFT_SHIFT         7
+#define P00_9C_Y_OUT_SHIFT_WIDTH         1
+#define P00_9C_Y_OUT_SHIFT_WR_OK         1
+#define P00_9C_Y_OUT_SHIFT_KEEP          0x6Fu
+#define P00_9C_Y_OUT_SHIFT_FIXED         0x00u
+#define COLOR_YCC_CTRL_Y_OUT_SHIFT_REG   P00_9C_REG
+#define COLOR_YCC_CTRL_Y_OUT_SHIFT_MASK  0x80u
+#define COLOR_YCC_CTRL_Y_OUT_SHIFT_SHIFT 7
+#define COLOR_YCC_CTRL_Y_OUT_SHIFT_WIDTH 1
+#define COLOR_YCC_CTRL_Y_OUT_SHIFT_WR_OK 1
+#define COLOR_YCC_CTRL_Y_OUT_SHIFT_KEEP  0x6Fu
+#define COLOR_YCC_CTRL_Y_OUT_SHIFT_FIXED 0x00u
+/*
+ * P00.9C.cb_cr_out_shift (RW bits 6:5): added to Cb and Cr after the conversion: ADD_2048 = half of
+ * the 12-bit range, so a grey has mid-scale Cb and Cr
+ */
+#define P00_9C_CB_CR_OUT_SHIFT_REG              P00_9C_REG
+#define P00_9C_CB_CR_OUT_SHIFT_MASK             0x60u
+#define P00_9C_CB_CR_OUT_SHIFT_SHIFT            5
+#define P00_9C_CB_CR_OUT_SHIFT_WIDTH            2
+#define P00_9C_CB_CR_OUT_SHIFT_WR_OK            1
+#define P00_9C_CB_CR_OUT_SHIFT_KEEP             0x8Fu
+#define P00_9C_CB_CR_OUT_SHIFT_FIXED            0x00u
+#define P00_9C_CB_CR_OUT_SHIFT_OFF              0x00u
+#define P00_9C_CB_CR_OUT_SHIFT_ADD_2048         0x40u
+#define COLOR_YCC_CTRL_CB_CR_OUT_SHIFT_REG      P00_9C_REG
+#define COLOR_YCC_CTRL_CB_CR_OUT_SHIFT_MASK     0x60u
+#define COLOR_YCC_CTRL_CB_CR_OUT_SHIFT_SHIFT    5
+#define COLOR_YCC_CTRL_CB_CR_OUT_SHIFT_WIDTH    2
+#define COLOR_YCC_CTRL_CB_CR_OUT_SHIFT_WR_OK    1
+#define COLOR_YCC_CTRL_CB_CR_OUT_SHIFT_KEEP     0x8Fu
+#define COLOR_YCC_CTRL_CB_CR_OUT_SHIFT_FIXED    0x00u
+#define COLOR_YCC_CTRL_CB_CR_OUT_SHIFT_OFF      0x00u
+#define COLOR_YCC_CTRL_CB_CR_OUT_SHIFT_ADD_2048 0x40u
 /* P00.9C.rsv4_4 (RSV bits 4:4): Reserved */
-#define P00_9C_RSV4_4_REG   P00_9C_REG
-#define P00_9C_RSV4_4_MASK  0x10u
-#define P00_9C_RSV4_4_SHIFT 4
-#define P00_9C_RSV4_4_WIDTH 1
-/* P00.9C.rgb2ycc_coef_access (RW bits 3:3): rgb2ycc_coef_access */
-#define P00_9C_RGB2YCC_COEF_ACCESS_REG   P00_9C_REG
-#define P00_9C_RGB2YCC_COEF_ACCESS_MASK  0x08u
-#define P00_9C_RGB2YCC_COEF_ACCESS_SHIFT 3
-#define P00_9C_RGB2YCC_COEF_ACCESS_WIDTH 1
-#define P00_9C_RGB2YCC_COEF_ACCESS_WR_OK 1
-#define P00_9C_RGB2YCC_COEF_ACCESS_KEEP  0xE7u
-#define P00_9C_RGB2YCC_COEF_ACCESS_FIXED 0x00u
+#define P00_9C_RSV4_4_REG           P00_9C_REG
+#define P00_9C_RSV4_4_MASK          0x10u
+#define P00_9C_RSV4_4_SHIFT         4
+#define P00_9C_RSV4_4_WIDTH         1
+#define COLOR_YCC_CTRL_RSV4_4_REG   P00_9C_REG
+#define COLOR_YCC_CTRL_RSV4_4_MASK  0x10u
+#define COLOR_YCC_CTRL_RSV4_4_SHIFT 4
+#define COLOR_YCC_CTRL_RSV4_4_WIDTH 1
+/*
+ * P00.9C.rgb2ycc_coef_access (RW bits 3:3): coefficient port open: the data port takes the table
+ * bytes from its first one (closing the port resets its address)
+ */
+#define P00_9C_RGB2YCC_COEF_ACCESS_REG           P00_9C_REG
+#define P00_9C_RGB2YCC_COEF_ACCESS_MASK          0x08u
+#define P00_9C_RGB2YCC_COEF_ACCESS_SHIFT         3
+#define P00_9C_RGB2YCC_COEF_ACCESS_WIDTH         1
+#define P00_9C_RGB2YCC_COEF_ACCESS_WR_OK         1
+#define P00_9C_RGB2YCC_COEF_ACCESS_KEEP          0xE7u
+#define P00_9C_RGB2YCC_COEF_ACCESS_FIXED         0x00u
+#define P00_9C_RGB2YCC_COEF_ACCESS_OFF           0x00u
+#define P00_9C_RGB2YCC_COEF_ACCESS_ON            0x08u
+#define COLOR_YCC_CTRL_RGB2YCC_COEF_ACCESS_REG   P00_9C_REG
+#define COLOR_YCC_CTRL_RGB2YCC_COEF_ACCESS_MASK  0x08u
+#define COLOR_YCC_CTRL_RGB2YCC_COEF_ACCESS_SHIFT 3
+#define COLOR_YCC_CTRL_RGB2YCC_COEF_ACCESS_WIDTH 1
+#define COLOR_YCC_CTRL_RGB2YCC_COEF_ACCESS_WR_OK 1
+#define COLOR_YCC_CTRL_RGB2YCC_COEF_ACCESS_KEEP  0xE7u
+#define COLOR_YCC_CTRL_RGB2YCC_COEF_ACCESS_FIXED 0x00u
+#define COLOR_YCC_CTRL_RGB2YCC_COEF_ACCESS_OFF   0x00u
+#define COLOR_YCC_CTRL_RGB2YCC_COEF_ACCESS_ON    0x08u
 /* P00.9C.r_b_in_clamp (RW bits 2:2): r_b_in_clamp */
-#define P00_9C_R_B_IN_CLAMP_REG   P00_9C_REG
-#define P00_9C_R_B_IN_CLAMP_MASK  0x04u
-#define P00_9C_R_B_IN_CLAMP_SHIFT 2
-#define P00_9C_R_B_IN_CLAMP_WIDTH 1
-#define P00_9C_R_B_IN_CLAMP_WR_OK 1
-#define P00_9C_R_B_IN_CLAMP_KEEP  0xEBu
-#define P00_9C_R_B_IN_CLAMP_FIXED 0x00u
+#define P00_9C_R_B_IN_CLAMP_REG           P00_9C_REG
+#define P00_9C_R_B_IN_CLAMP_MASK          0x04u
+#define P00_9C_R_B_IN_CLAMP_SHIFT         2
+#define P00_9C_R_B_IN_CLAMP_WIDTH         1
+#define P00_9C_R_B_IN_CLAMP_WR_OK         1
+#define P00_9C_R_B_IN_CLAMP_KEEP          0xEBu
+#define P00_9C_R_B_IN_CLAMP_FIXED         0x00u
+#define COLOR_YCC_CTRL_R_B_IN_CLAMP_REG   P00_9C_REG
+#define COLOR_YCC_CTRL_R_B_IN_CLAMP_MASK  0x04u
+#define COLOR_YCC_CTRL_R_B_IN_CLAMP_SHIFT 2
+#define COLOR_YCC_CTRL_R_B_IN_CLAMP_WIDTH 1
+#define COLOR_YCC_CTRL_R_B_IN_CLAMP_WR_OK 1
+#define COLOR_YCC_CTRL_R_B_IN_CLAMP_KEEP  0xEBu
+#define COLOR_YCC_CTRL_R_B_IN_CLAMP_FIXED 0x00u
 /* P00.9C.g_in_clamp (RW bits 1:1): g_in_clamp */
-#define P00_9C_G_IN_CLAMP_REG   P00_9C_REG
-#define P00_9C_G_IN_CLAMP_MASK  0x02u
-#define P00_9C_G_IN_CLAMP_SHIFT 1
-#define P00_9C_G_IN_CLAMP_WIDTH 1
-#define P00_9C_G_IN_CLAMP_WR_OK 1
-#define P00_9C_G_IN_CLAMP_KEEP  0xEDu
-#define P00_9C_G_IN_CLAMP_FIXED 0x00u
-/* P00.9C.rgb2ycc_en (RW4 bits 0:0): rgb2ycc_en */
-#define P00_9C_RGB2YCC_EN_REG   P00_9C_REG
-#define P00_9C_RGB2YCC_EN_MASK  0x01u
-#define P00_9C_RGB2YCC_EN_SHIFT 0
-#define P00_9C_RGB2YCC_EN_WIDTH 1
-#define P00_9C_RGB2YCC_EN_WR_OK 1
-#define P00_9C_RGB2YCC_EN_KEEP  0xEEu
-#define P00_9C_RGB2YCC_EN_FIXED 0x00u
+#define P00_9C_G_IN_CLAMP_REG           P00_9C_REG
+#define P00_9C_G_IN_CLAMP_MASK          0x02u
+#define P00_9C_G_IN_CLAMP_SHIFT         1
+#define P00_9C_G_IN_CLAMP_WIDTH         1
+#define P00_9C_G_IN_CLAMP_WR_OK         1
+#define P00_9C_G_IN_CLAMP_KEEP          0xEDu
+#define P00_9C_G_IN_CLAMP_FIXED         0x00u
+#define COLOR_YCC_CTRL_G_IN_CLAMP_REG   P00_9C_REG
+#define COLOR_YCC_CTRL_G_IN_CLAMP_MASK  0x02u
+#define COLOR_YCC_CTRL_G_IN_CLAMP_SHIFT 1
+#define COLOR_YCC_CTRL_G_IN_CLAMP_WIDTH 1
+#define COLOR_YCC_CTRL_G_IN_CLAMP_WR_OK 1
+#define COLOR_YCC_CTRL_G_IN_CLAMP_KEEP  0xEDu
+#define COLOR_YCC_CTRL_G_IN_CLAMP_FIXED 0x00u
+/*
+ * P00.9C.rgb2ycc_en (RW4 bits 0:0): conversion on; double-buffered: with the double buffer on
+ * (P31.C0.imd_db_en) a write waits for the ready bit, with it off it acts by itself; the conversion
+ * replaces the captured picture with its result
+ */
+#define P00_9C_RGB2YCC_EN_REG           P00_9C_REG
+#define P00_9C_RGB2YCC_EN_MASK          0x01u
+#define P00_9C_RGB2YCC_EN_SHIFT         0
+#define P00_9C_RGB2YCC_EN_WIDTH         1
+#define P00_9C_RGB2YCC_EN_WR_OK         1
+#define P00_9C_RGB2YCC_EN_KEEP          0xEEu
+#define P00_9C_RGB2YCC_EN_FIXED         0x00u
+#define P00_9C_RGB2YCC_EN_OFF           0x00u
+#define P00_9C_RGB2YCC_EN_ON            0x01u
+#define COLOR_YCC_CTRL_RGB2YCC_EN_REG   P00_9C_REG
+#define COLOR_YCC_CTRL_RGB2YCC_EN_MASK  0x01u
+#define COLOR_YCC_CTRL_RGB2YCC_EN_SHIFT 0
+#define COLOR_YCC_CTRL_RGB2YCC_EN_WIDTH 1
+#define COLOR_YCC_CTRL_RGB2YCC_EN_WR_OK 1
+#define COLOR_YCC_CTRL_RGB2YCC_EN_KEEP  0xEEu
+#define COLOR_YCC_CTRL_RGB2YCC_EN_FIXED 0x00u
+#define COLOR_YCC_CTRL_RGB2YCC_EN_OFF   0x00u
+#define COLOR_YCC_CTRL_RGB2YCC_EN_ON    0x01u
+
+/* ---- P00_9D (P00.9D) COLOR_YCC_COEF_DATA: page 00 0x009D */
+#define P00_9D_REG                      0x009Du
+#define P00_9D_NOKEEP_MASK              0x00u
+#define P00_9D_NOWR_MASK                0x00u
+#define P00_9D_W1C_MASK                 0x00u
+#define P00_9D_FIXED                    0x00u
+#define COLOR_YCC_COEF_DATA_REG         0x009Du
+#define COLOR_YCC_COEF_DATA_NOKEEP_MASK 0x00u
+#define COLOR_YCC_COEF_DATA_NOWR_MASK   0x00u
+#define COLOR_YCC_COEF_DATA_W1C_MASK    0x00u
+#define COLOR_YCC_COEF_DATA_FIXED       0x00u
+/*
+ * P00.9D.data (RW bits 7:0): coefficient byte (see the register row): ONE_HIGH = the high byte of
+ * the coefficient 1.0 (its middle and low bits 0); the display side gets 8 bits of each result, the
+ * rest cut off
+ */
+#define P00_9D_DATA_REG                   P00_9D_REG
+#define P00_9D_DATA_MASK                  0xFFu
+#define P00_9D_DATA_SHIFT                 0
+#define P00_9D_DATA_WIDTH                 8
+#define P00_9D_DATA_WR_OK                 1
+#define P00_9D_DATA_KEEP                  0x00u
+#define P00_9D_DATA_FIXED                 0x00u
+#define P00_9D_DATA_ZERO                  0x00u
+#define P00_9D_DATA_ONE_HIGH              0x04u
+#define COLOR_YCC_COEF_DATA_DATA_REG      P00_9D_REG
+#define COLOR_YCC_COEF_DATA_DATA_MASK     0xFFu
+#define COLOR_YCC_COEF_DATA_DATA_SHIFT    0
+#define COLOR_YCC_COEF_DATA_DATA_WIDTH    8
+#define COLOR_YCC_COEF_DATA_DATA_WR_OK    1
+#define COLOR_YCC_COEF_DATA_DATA_KEEP     0x00u
+#define COLOR_YCC_COEF_DATA_DATA_FIXED    0x00u
+#define COLOR_YCC_COEF_DATA_DATA_ZERO     0x00u
+#define COLOR_YCC_COEF_DATA_DATA_ONE_HIGH 0x04u
 
 /* ---- P00_C6 (P00.C6) VGA_ADC_POWER: page 00 0x00C6 */
 #define P00_C6_REG                0x00C6u
@@ -7987,6 +8108,141 @@
 #define PWR_ISO_CTRL1_POR_OFF_D0_KEEP  0x7Eu
 #define PWR_ISO_CTRL1_POR_OFF_D0_FIXED 0x00u
 
+/* ---- P00_F5 (P00.F5): page 00 0x00F5 */
+#define P00_F5_REG         0x00F5u
+#define P00_F5_NOKEEP_MASK 0x00u
+#define P00_F5_NOWR_MASK   0x00u
+#define P00_F5_W1C_MASK    0x00u
+#define P00_F5_FIXED       0x00u
+/* P00.F5.ctl (RW bits 7:0): ctl */
+#define P00_F5_CTL_REG   P00_F5_REG
+#define P00_F5_CTL_MASK  0xFFu
+#define P00_F5_CTL_SHIFT 0
+#define P00_F5_CTL_WIDTH 8
+#define P00_F5_CTL_WR_OK 1
+#define P00_F5_CTL_KEEP  0x00u
+#define P00_F5_CTL_FIXED 0x00u
+
+/* ---- P00_F6 (P00.F6): page 00 0x00F6 */
+#define P00_F6_REG         0x00F6u
+#define P00_F6_NOKEEP_MASK 0x00u
+#define P00_F6_NOWR_MASK   0x00u
+#define P00_F6_W1C_MASK    0x00u
+#define P00_F6_FIXED       0x00u
+/* P00.F6.ctl (RW bits 7:0): ctl */
+#define P00_F6_CTL_REG   P00_F6_REG
+#define P00_F6_CTL_MASK  0xFFu
+#define P00_F6_CTL_SHIFT 0
+#define P00_F6_CTL_WIDTH 8
+#define P00_F6_CTL_WR_OK 1
+#define P00_F6_CTL_KEEP  0x00u
+#define P00_F6_CTL_FIXED 0x00u
+
+/* ---- P00_F7 (P00.F7): page 00 0x00F7 */
+#define P00_F7_REG         0x00F7u
+#define P00_F7_NOKEEP_MASK 0x00u
+#define P00_F7_NOWR_MASK   0x00u
+#define P00_F7_W1C_MASK    0x00u
+#define P00_F7_FIXED       0x00u
+/* P00.F7.ctl (RW bits 7:0): ctl */
+#define P00_F7_CTL_REG   P00_F7_REG
+#define P00_F7_CTL_MASK  0xFFu
+#define P00_F7_CTL_SHIFT 0
+#define P00_F7_CTL_WIDTH 8
+#define P00_F7_CTL_WR_OK 1
+#define P00_F7_CTL_KEEP  0x00u
+#define P00_F7_CTL_FIXED 0x00u
+
+/* ---- P00_F8 (P00.F8): page 00 0x00F8 */
+#define P00_F8_REG         0x00F8u
+#define P00_F8_NOKEEP_MASK 0x00u
+#define P00_F8_NOWR_MASK   0x00u
+#define P00_F8_W1C_MASK    0x00u
+#define P00_F8_FIXED       0x00u
+/* P00.F8.ctl (RW bits 7:0): ctl */
+#define P00_F8_CTL_REG   P00_F8_REG
+#define P00_F8_CTL_MASK  0xFFu
+#define P00_F8_CTL_SHIFT 0
+#define P00_F8_CTL_WIDTH 8
+#define P00_F8_CTL_WR_OK 1
+#define P00_F8_CTL_KEEP  0x00u
+#define P00_F8_CTL_FIXED 0x00u
+
+/* ---- P00_F9 (P00.F9): page 00 0x00F9 */
+#define P00_F9_REG         0x00F9u
+#define P00_F9_NOKEEP_MASK 0x00u
+#define P00_F9_NOWR_MASK   0x00u
+#define P00_F9_W1C_MASK    0x00u
+#define P00_F9_FIXED       0x00u
+/* P00.F9.ctl (RW bits 7:0): ctl */
+#define P00_F9_CTL_REG   P00_F9_REG
+#define P00_F9_CTL_MASK  0xFFu
+#define P00_F9_CTL_SHIFT 0
+#define P00_F9_CTL_WIDTH 8
+#define P00_F9_CTL_WR_OK 1
+#define P00_F9_CTL_KEEP  0x00u
+#define P00_F9_CTL_FIXED 0x00u
+
+/* ---- P00_FA (P00.FA): page 00 0x00FA */
+#define P00_FA_REG         0x00FAu
+#define P00_FA_NOKEEP_MASK 0x00u
+#define P00_FA_NOWR_MASK   0x00u
+#define P00_FA_W1C_MASK    0x00u
+#define P00_FA_FIXED       0x00u
+/* P00.FA.ctl (RW bits 7:0): ctl */
+#define P00_FA_CTL_REG   P00_FA_REG
+#define P00_FA_CTL_MASK  0xFFu
+#define P00_FA_CTL_SHIFT 0
+#define P00_FA_CTL_WIDTH 8
+#define P00_FA_CTL_WR_OK 1
+#define P00_FA_CTL_KEEP  0x00u
+#define P00_FA_CTL_FIXED 0x00u
+
+/* ---- P00_FB (P00.FB): page 00 0x00FB */
+#define P00_FB_REG         0x00FBu
+#define P00_FB_NOKEEP_MASK 0x00u
+#define P00_FB_NOWR_MASK   0x00u
+#define P00_FB_W1C_MASK    0x00u
+#define P00_FB_FIXED       0x00u
+/* P00.FB.ctl (RW bits 7:0): ctl */
+#define P00_FB_CTL_REG   P00_FB_REG
+#define P00_FB_CTL_MASK  0xFFu
+#define P00_FB_CTL_SHIFT 0
+#define P00_FB_CTL_WIDTH 8
+#define P00_FB_CTL_WR_OK 1
+#define P00_FB_CTL_KEEP  0x00u
+#define P00_FB_CTL_FIXED 0x00u
+
+/* ---- P00_FC (P00.FC): page 00 0x00FC */
+#define P00_FC_REG         0x00FCu
+#define P00_FC_NOKEEP_MASK 0x00u
+#define P00_FC_NOWR_MASK   0x00u
+#define P00_FC_W1C_MASK    0x00u
+#define P00_FC_FIXED       0x00u
+/* P00.FC.ctl (RW bits 7:0): ctl */
+#define P00_FC_CTL_REG   P00_FC_REG
+#define P00_FC_CTL_MASK  0xFFu
+#define P00_FC_CTL_SHIFT 0
+#define P00_FC_CTL_WIDTH 8
+#define P00_FC_CTL_WR_OK 1
+#define P00_FC_CTL_KEEP  0x00u
+#define P00_FC_CTL_FIXED 0x00u
+
+/* ---- P00_FE (P00.FE): page 00 0x00FE */
+#define P00_FE_REG         0x00FEu
+#define P00_FE_NOKEEP_MASK 0x00u
+#define P00_FE_NOWR_MASK   0x00u
+#define P00_FE_W1C_MASK    0x00u
+#define P00_FE_FIXED       0x00u
+/* P00.FE.ctl (RW bits 7:0): ctl */
+#define P00_FE_CTL_REG   P00_FE_REG
+#define P00_FE_CTL_MASK  0xFFu
+#define P00_FE_CTL_SHIFT 0
+#define P00_FE_CTL_WIDTH 8
+#define P00_FE_CTL_WR_OK 1
+#define P00_FE_CTL_KEEP  0x00u
+#define P00_FE_CTL_FIXED 0x00u
+
 /* ---- P01_BF (P01.BF) DTG_DPLL_CLK: page 01 0x01BF */
 #define P01_BF_REG               0x01BFu
 #define P01_BF_NOKEEP_MASK       0x00u
@@ -8250,7 +8506,10 @@
 #define P01_C7_SRGB_CLKEN_WR_OK 1
 #define P01_C7_SRGB_CLKEN_KEEP  0xFDu
 #define P01_C7_SRGB_CLKEN_FIXED 0x00u
-/* P01.C7.uni_clken (RW bits 0:0): uni_clken */
+/*
+ * P01.C7.uni_clken (RW bits 0:0): clock of the panel uniformity block of sibling chips; that block
+ * does not answer on this chip (OF-COLOUR-UNIFORMITY)
+ */
 #define P01_C7_UNI_CLKEN_REG   P01_C7_REG
 #define P01_C7_UNI_CLKEN_MASK  0x01u
 #define P01_C7_UNI_CLKEN_SHIFT 0
@@ -8402,6 +8661,83 @@
 #define DTG_DPLL_SSC_SSCG_TBASE_CAL_DONE_MASK  0x01u
 #define DTG_DPLL_SSC_SSCG_TBASE_CAL_DONE_SHIFT 0
 #define DTG_DPLL_SSC_SSCG_TBASE_CAL_DONE_WIDTH 1
+
+/* ---- P01_CB (P01.CB): page 01 0x01CB */
+#define P01_CB_REG         0x01CBu
+#define P01_CB_NOKEEP_MASK 0x00u
+#define P01_CB_NOWR_MASK   0x00u
+#define P01_CB_W1C_MASK    0x00u
+#define P01_CB_FIXED       0x00u
+/* P01.CB.step (RW bits 7:0): step */
+#define P01_CB_STEP_REG   P01_CB_REG
+#define P01_CB_STEP_MASK  0xFFu
+#define P01_CB_STEP_SHIFT 0
+#define P01_CB_STEP_WIDTH 8
+#define P01_CB_STEP_WR_OK 1
+#define P01_CB_STEP_KEEP  0x00u
+#define P01_CB_STEP_FIXED 0x00u
+
+/* ---- P01_CC (P01.CC): page 01 0x01CC */
+#define P01_CC_REG         0x01CCu
+#define P01_CC_NOKEEP_MASK 0x00u
+#define P01_CC_NOWR_MASK   0x00u
+#define P01_CC_W1C_MASK    0x00u
+#define P01_CC_FIXED       0x00u
+/* P01.CC.weight (RW bits 7:5): weight */
+#define P01_CC_WEIGHT_REG   P01_CC_REG
+#define P01_CC_WEIGHT_MASK  0xE0u
+#define P01_CC_WEIGHT_SHIFT 5
+#define P01_CC_WEIGHT_WIDTH 3
+#define P01_CC_WEIGHT_WR_OK 1
+#define P01_CC_WEIGHT_KEEP  0x1Fu
+#define P01_CC_WEIGHT_FIXED 0x00u
+/* P01.CC.tbase_hi (RW bits 3:0): tbase_hi */
+#define P01_CC_TBASE_HI_REG   P01_CC_REG
+#define P01_CC_TBASE_HI_MASK  0x0Fu
+#define P01_CC_TBASE_HI_SHIFT 0
+#define P01_CC_TBASE_HI_WIDTH 4
+#define P01_CC_TBASE_HI_WR_OK 1
+#define P01_CC_TBASE_HI_KEEP  0xF0u
+#define P01_CC_TBASE_HI_FIXED 0x00u
+
+/* ---- P01_CD (P01.CD): page 01 0x01CD */
+#define P01_CD_REG         0x01CDu
+#define P01_CD_NOKEEP_MASK 0x00u
+#define P01_CD_NOWR_MASK   0x00u
+#define P01_CD_W1C_MASK    0x00u
+#define P01_CD_FIXED       0x00u
+/* P01.CD.tbase_lo (RW bits 7:0): tbase_lo */
+#define P01_CD_TBASE_LO_REG   P01_CD_REG
+#define P01_CD_TBASE_LO_MASK  0xFFu
+#define P01_CD_TBASE_LO_SHIFT 0
+#define P01_CD_TBASE_LO_WIDTH 8
+#define P01_CD_TBASE_LO_WR_OK 1
+#define P01_CD_TBASE_LO_KEEP  0x00u
+#define P01_CD_TBASE_LO_FIXED 0x00u
+
+/* ---- P01_CE (P01.CE): page 01 0x01CE */
+#define P01_CE_REG         0x01CEu
+#define P01_CE_NOKEEP_MASK 0x0Fu
+#define P01_CE_NOWR_MASK   0x0Fu
+#define P01_CE_W1C_MASK    0x00u
+#define P01_CE_FIXED       0x00u
+/* P01.CE.tbase_auto_hi (RO bits 3:0): tbase_auto_hi */
+#define P01_CE_TBASE_AUTO_HI_REG   P01_CE_REG
+#define P01_CE_TBASE_AUTO_HI_MASK  0x0Fu
+#define P01_CE_TBASE_AUTO_HI_SHIFT 0
+#define P01_CE_TBASE_AUTO_HI_WIDTH 4
+
+/* ---- P01_CF (P01.CF): page 01 0x01CF */
+#define P01_CF_REG         0x01CFu
+#define P01_CF_NOKEEP_MASK 0xFFu
+#define P01_CF_NOWR_MASK   0xFFu
+#define P01_CF_W1C_MASK    0x00u
+#define P01_CF_FIXED       0x00u
+/* P01.CF.tbase_auto_lo (RO bits 7:0): tbase_auto_lo */
+#define P01_CF_TBASE_AUTO_LO_REG   P01_CF_REG
+#define P01_CF_TBASE_AUTO_LO_MASK  0xFFu
+#define P01_CF_TBASE_AUTO_LO_SHIFT 0
+#define P01_CF_TBASE_AUTO_LO_WIDTH 8
 
 /* ---- P01_D0 (P01.D0) DTG_DPLL_DIV: page 01 0x01D0 */
 #define P01_D0_REG               0x01D0u
@@ -8775,6 +9111,59 @@
 #define DTG_DPLL_CP_LPF_RES_WR_OK 1
 #define DTG_DPLL_CP_LPF_RES_KEEP  0xF8u
 #define DTG_DPLL_CP_LPF_RES_FIXED 0x00u
+
+/* ---- P01_DB (P01.DB): page 01 0x01DB */
+#define P01_DB_REG         0x01DBu
+#define P01_DB_NOKEEP_MASK 0x0Fu
+#define P01_DB_NOWR_MASK   0x0Fu
+#define P01_DB_W1C_MASK    0x00u
+#define P01_DB_FIXED       0x00u
+/* P01.DB.n_ssc_hi (RO bits 3:0): n_ssc_hi */
+#define P01_DB_N_SSC_HI_REG   P01_DB_REG
+#define P01_DB_N_SSC_HI_MASK  0x0Fu
+#define P01_DB_N_SSC_HI_SHIFT 0
+#define P01_DB_N_SSC_HI_WIDTH 4
+
+/* ---- P01_DC (P01.DC): page 01 0x01DC */
+#define P01_DC_REG         0x01DCu
+#define P01_DC_NOKEEP_MASK 0xFFu
+#define P01_DC_NOWR_MASK   0xFFu
+#define P01_DC_W1C_MASK    0x00u
+#define P01_DC_FIXED       0x00u
+/* P01.DC.n_ssc_lo (RO bits 7:4): n_ssc_lo */
+#define P01_DC_N_SSC_LO_REG   P01_DC_REG
+#define P01_DC_N_SSC_LO_MASK  0xF0u
+#define P01_DC_N_SSC_LO_SHIFT 4
+#define P01_DC_N_SSC_LO_WIDTH 4
+/* P01.DC.f_ssc_hi (RO bits 3:0): f_ssc_hi */
+#define P01_DC_F_SSC_HI_REG   P01_DC_REG
+#define P01_DC_F_SSC_HI_MASK  0x0Fu
+#define P01_DC_F_SSC_HI_SHIFT 0
+#define P01_DC_F_SSC_HI_WIDTH 4
+
+/* ---- P01_DD (P01.DD): page 01 0x01DD */
+#define P01_DD_REG         0x01DDu
+#define P01_DD_NOKEEP_MASK 0xFFu
+#define P01_DD_NOWR_MASK   0xFFu
+#define P01_DD_W1C_MASK    0x00u
+#define P01_DD_FIXED       0x00u
+/* P01.DD.f_ssc_mid (RO bits 7:0): f_ssc_mid */
+#define P01_DD_F_SSC_MID_REG   P01_DD_REG
+#define P01_DD_F_SSC_MID_MASK  0xFFu
+#define P01_DD_F_SSC_MID_SHIFT 0
+#define P01_DD_F_SSC_MID_WIDTH 8
+
+/* ---- P01_DE (P01.DE): page 01 0x01DE */
+#define P01_DE_REG         0x01DEu
+#define P01_DE_NOKEEP_MASK 0xFFu
+#define P01_DE_NOWR_MASK   0xFFu
+#define P01_DE_W1C_MASK    0x00u
+#define P01_DE_FIXED       0x00u
+/* P01.DE.f_ssc_lo (RO bits 7:0): f_ssc_lo */
+#define P01_DE_F_SSC_LO_REG   P01_DE_REG
+#define P01_DE_F_SSC_LO_MASK  0xFFu
+#define P01_DE_F_SSC_LO_SHIFT 0
+#define P01_DE_F_SSC_LO_WIDTH 8
 
 /* ---- P01_E0 (P01.E0): page 01 0x01E0 */
 #define P01_E0_REG         0x01E0u
@@ -13550,6 +13939,1061 @@
 #define HDMIRX_P_BCH_PACKET_BCH_ERROR_KEEP      0xF8u
 #define HDMIRX_P_BCH_PACKET_BCH_ERROR_FIXED     0x00u
 
+/* ---- P02_CA_I03 (P02.CA[03]) HDMIRX_P_AUD_FIFO_CTRL: page 02 0x02CA index 0x03 */
+#define P02_CA_I03_PORT_ADDR               0x02CAu
+#define P02_CA_I03_INDEX                   0x03u
+#define P02_CA_I03_NOKEEP_MASK             0x20u
+#define P02_CA_I03_NOWR_MASK               0x20u
+#define P02_CA_I03_W1C_MASK                0x00u
+#define P02_CA_I03_FIXED                   0x00u
+#define HDMIRX_P_AUD_FIFO_CTRL_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_FIFO_CTRL_INDEX       0x03u
+#define HDMIRX_P_AUD_FIFO_CTRL_NOKEEP_MASK 0x20u
+#define HDMIRX_P_AUD_FIFO_CTRL_NOWR_MASK   0x20u
+#define HDMIRX_P_AUD_FIFO_CTRL_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_FIFO_CTRL_FIXED       0x00u
+/* P02.CA[03].tst_i2s_sw (RW bits 7:7): which counter form the sine generator uses */
+#define P02_CA_I03_TST_I2S_SW_PORT_ADDR             P02_CA_I03_PORT_ADDR
+#define P02_CA_I03_TST_I2S_SW_INDEX                 P02_CA_I03_INDEX
+#define P02_CA_I03_TST_I2S_SW_MASK                  0x80u
+#define P02_CA_I03_TST_I2S_SW_SHIFT                 7
+#define P02_CA_I03_TST_I2S_SW_WIDTH                 1
+#define P02_CA_I03_TST_I2S_SW_WR_OK                 1
+#define P02_CA_I03_TST_I2S_SW_KEEP                  0x5Fu
+#define P02_CA_I03_TST_I2S_SW_FIXED                 0x00u
+#define HDMIRX_P_AUD_FIFO_CTRL_TST_I2S_SW_PORT_ADDR P02_CA_I03_PORT_ADDR
+#define HDMIRX_P_AUD_FIFO_CTRL_TST_I2S_SW_INDEX     P02_CA_I03_INDEX
+#define HDMIRX_P_AUD_FIFO_CTRL_TST_I2S_SW_MASK      0x80u
+#define HDMIRX_P_AUD_FIFO_CTRL_TST_I2S_SW_SHIFT     7
+#define HDMIRX_P_AUD_FIFO_CTRL_TST_I2S_SW_WIDTH     1
+#define HDMIRX_P_AUD_FIFO_CTRL_TST_I2S_SW_WR_OK     1
+#define HDMIRX_P_AUD_FIFO_CTRL_TST_I2S_SW_KEEP      0x5Fu
+#define HDMIRX_P_AUD_FIFO_CTRL_TST_I2S_SW_FIXED     0x00u
+/* P02.CA[03].aoem (RW bits 6:6): 1 = the hardware runs the audio output flow and owns bits 5:0 */
+#define P02_CA_I03_AOEM_PORT_ADDR             P02_CA_I03_PORT_ADDR
+#define P02_CA_I03_AOEM_INDEX                 P02_CA_I03_INDEX
+#define P02_CA_I03_AOEM_MASK                  0x40u
+#define P02_CA_I03_AOEM_SHIFT                 6
+#define P02_CA_I03_AOEM_WIDTH                 1
+#define P02_CA_I03_AOEM_WR_OK                 1
+#define P02_CA_I03_AOEM_KEEP                  0x9Fu
+#define P02_CA_I03_AOEM_FIXED                 0x00u
+#define HDMIRX_P_AUD_FIFO_CTRL_AOEM_PORT_ADDR P02_CA_I03_PORT_ADDR
+#define HDMIRX_P_AUD_FIFO_CTRL_AOEM_INDEX     P02_CA_I03_INDEX
+#define HDMIRX_P_AUD_FIFO_CTRL_AOEM_MASK      0x40u
+#define HDMIRX_P_AUD_FIFO_CTRL_AOEM_SHIFT     6
+#define HDMIRX_P_AUD_FIFO_CTRL_AOEM_WIDTH     1
+#define HDMIRX_P_AUD_FIFO_CTRL_AOEM_WR_OK     1
+#define HDMIRX_P_AUD_FIFO_CTRL_AOEM_KEEP      0x9Fu
+#define HDMIRX_P_AUD_FIFO_CTRL_AOEM_FIXED     0x00u
+/* P02.CA[03].audio_output_ctrl (RO bits 5:5): audio output on */
+#define P02_CA_I03_AUDIO_OUTPUT_CTRL_PORT_ADDR             P02_CA_I03_PORT_ADDR
+#define P02_CA_I03_AUDIO_OUTPUT_CTRL_INDEX                 P02_CA_I03_INDEX
+#define P02_CA_I03_AUDIO_OUTPUT_CTRL_MASK                  0x20u
+#define P02_CA_I03_AUDIO_OUTPUT_CTRL_SHIFT                 5
+#define P02_CA_I03_AUDIO_OUTPUT_CTRL_WIDTH                 1
+#define HDMIRX_P_AUD_FIFO_CTRL_AUDIO_OUTPUT_CTRL_PORT_ADDR P02_CA_I03_PORT_ADDR
+#define HDMIRX_P_AUD_FIFO_CTRL_AUDIO_OUTPUT_CTRL_INDEX     P02_CA_I03_INDEX
+#define HDMIRX_P_AUD_FIFO_CTRL_AUDIO_OUTPUT_CTRL_MASK      0x20u
+#define HDMIRX_P_AUD_FIFO_CTRL_AUDIO_OUTPUT_CTRL_SHIFT     5
+#define HDMIRX_P_AUD_FIFO_CTRL_AUDIO_OUTPUT_CTRL_WIDTH     1
+/* P02.CA[03].audio_test_enable (RW bits 4:4): internal sine generator on (the reset state) */
+#define P02_CA_I03_AUDIO_TEST_ENABLE_PORT_ADDR             P02_CA_I03_PORT_ADDR
+#define P02_CA_I03_AUDIO_TEST_ENABLE_INDEX                 P02_CA_I03_INDEX
+#define P02_CA_I03_AUDIO_TEST_ENABLE_MASK                  0x10u
+#define P02_CA_I03_AUDIO_TEST_ENABLE_SHIFT                 4
+#define P02_CA_I03_AUDIO_TEST_ENABLE_WIDTH                 1
+#define P02_CA_I03_AUDIO_TEST_ENABLE_WR_OK                 1
+#define P02_CA_I03_AUDIO_TEST_ENABLE_KEEP                  0xCFu
+#define P02_CA_I03_AUDIO_TEST_ENABLE_FIXED                 0x00u
+#define HDMIRX_P_AUD_FIFO_CTRL_AUDIO_TEST_ENABLE_PORT_ADDR P02_CA_I03_PORT_ADDR
+#define HDMIRX_P_AUD_FIFO_CTRL_AUDIO_TEST_ENABLE_INDEX     P02_CA_I03_INDEX
+#define HDMIRX_P_AUD_FIFO_CTRL_AUDIO_TEST_ENABLE_MASK      0x10u
+#define HDMIRX_P_AUD_FIFO_CTRL_AUDIO_TEST_ENABLE_SHIFT     4
+#define HDMIRX_P_AUD_FIFO_CTRL_AUDIO_TEST_ENABLE_WIDTH     1
+#define HDMIRX_P_AUD_FIFO_CTRL_AUDIO_TEST_ENABLE_WR_OK     1
+#define HDMIRX_P_AUD_FIFO_CTRL_AUDIO_TEST_ENABLE_KEEP      0xCFu
+#define HDMIRX_P_AUD_FIFO_CTRL_AUDIO_TEST_ENABLE_FIXED     0x00u
+/* P02.CA[03].mgc (RW bits 3:3): manual gain in use, 0 = gain 1 */
+#define P02_CA_I03_MGC_PORT_ADDR             P02_CA_I03_PORT_ADDR
+#define P02_CA_I03_MGC_INDEX                 P02_CA_I03_INDEX
+#define P02_CA_I03_MGC_MASK                  0x08u
+#define P02_CA_I03_MGC_SHIFT                 3
+#define P02_CA_I03_MGC_WIDTH                 1
+#define P02_CA_I03_MGC_WR_OK                 1
+#define P02_CA_I03_MGC_KEEP                  0xD7u
+#define P02_CA_I03_MGC_FIXED                 0x00u
+#define HDMIRX_P_AUD_FIFO_CTRL_MGC_PORT_ADDR P02_CA_I03_PORT_ADDR
+#define HDMIRX_P_AUD_FIFO_CTRL_MGC_INDEX     P02_CA_I03_INDEX
+#define HDMIRX_P_AUD_FIFO_CTRL_MGC_MASK      0x08u
+#define HDMIRX_P_AUD_FIFO_CTRL_MGC_SHIFT     3
+#define HDMIRX_P_AUD_FIFO_CTRL_MGC_WIDTH     1
+#define HDMIRX_P_AUD_FIFO_CTRL_MGC_WR_OK     1
+#define HDMIRX_P_AUD_FIFO_CTRL_MGC_KEEP      0xD7u
+#define HDMIRX_P_AUD_FIFO_CTRL_MGC_FIXED     0x00u
+/* P02.CA[03].afifowe (RW bits 2:2): FIFO write enable; 0 also clears the FIFO status */
+#define P02_CA_I03_AFIFOWE_PORT_ADDR             P02_CA_I03_PORT_ADDR
+#define P02_CA_I03_AFIFOWE_INDEX                 P02_CA_I03_INDEX
+#define P02_CA_I03_AFIFOWE_MASK                  0x04u
+#define P02_CA_I03_AFIFOWE_SHIFT                 2
+#define P02_CA_I03_AFIFOWE_WIDTH                 1
+#define P02_CA_I03_AFIFOWE_WR_OK                 1
+#define P02_CA_I03_AFIFOWE_KEEP                  0xDBu
+#define P02_CA_I03_AFIFOWE_FIXED                 0x00u
+#define HDMIRX_P_AUD_FIFO_CTRL_AFIFOWE_PORT_ADDR P02_CA_I03_PORT_ADDR
+#define HDMIRX_P_AUD_FIFO_CTRL_AFIFOWE_INDEX     P02_CA_I03_INDEX
+#define HDMIRX_P_AUD_FIFO_CTRL_AFIFOWE_MASK      0x04u
+#define HDMIRX_P_AUD_FIFO_CTRL_AFIFOWE_SHIFT     2
+#define HDMIRX_P_AUD_FIFO_CTRL_AFIFOWE_WIDTH     1
+#define HDMIRX_P_AUD_FIFO_CTRL_AFIFOWE_WR_OK     1
+#define HDMIRX_P_AUD_FIFO_CTRL_AFIFOWE_KEEP      0xDBu
+#define HDMIRX_P_AUD_FIFO_CTRL_AFIFOWE_FIXED     0x00u
+/* P02.CA[03].afifore (RW bits 1:0): FIFO read mode, used only while bit 2 is 1 */
+#define P02_CA_I03_AFIFORE_PORT_ADDR             P02_CA_I03_PORT_ADDR
+#define P02_CA_I03_AFIFORE_INDEX                 P02_CA_I03_INDEX
+#define P02_CA_I03_AFIFORE_MASK                  0x03u
+#define P02_CA_I03_AFIFORE_SHIFT                 0
+#define P02_CA_I03_AFIFORE_WIDTH                 2
+#define P02_CA_I03_AFIFORE_WR_OK                 1
+#define P02_CA_I03_AFIFORE_KEEP                  0xDCu
+#define P02_CA_I03_AFIFORE_FIXED                 0x00u
+#define HDMIRX_P_AUD_FIFO_CTRL_AFIFORE_PORT_ADDR P02_CA_I03_PORT_ADDR
+#define HDMIRX_P_AUD_FIFO_CTRL_AFIFORE_INDEX     P02_CA_I03_INDEX
+#define HDMIRX_P_AUD_FIFO_CTRL_AFIFORE_MASK      0x03u
+#define HDMIRX_P_AUD_FIFO_CTRL_AFIFORE_SHIFT     0
+#define HDMIRX_P_AUD_FIFO_CTRL_AFIFORE_WIDTH     2
+#define HDMIRX_P_AUD_FIFO_CTRL_AFIFORE_WR_OK     1
+#define HDMIRX_P_AUD_FIFO_CTRL_AFIFORE_KEEP      0xDCu
+#define HDMIRX_P_AUD_FIFO_CTRL_AFIFORE_FIXED     0x00u
+
+/* ---- P02_CA_I07 (P02.CA[07]) HDMIRX_P_AUD_GAIN: page 02 0x02CA index 0x07 */
+#define P02_CA_I07_PORT_ADDR          0x02CAu
+#define P02_CA_I07_INDEX              0x07u
+#define P02_CA_I07_NOKEEP_MASK        0xE0u
+#define P02_CA_I07_NOWR_MASK          0xE0u
+#define P02_CA_I07_W1C_MASK           0x00u
+#define P02_CA_I07_FIXED              0x00u
+#define HDMIRX_P_AUD_GAIN_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_GAIN_INDEX       0x07u
+#define HDMIRX_P_AUD_GAIN_NOKEEP_MASK 0xE0u
+#define HDMIRX_P_AUD_GAIN_NOWR_MASK   0xE0u
+#define HDMIRX_P_AUD_GAIN_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_GAIN_FIXED       0x00u
+/* P02.CA[07].afifo_bist_done (RO bits 7:7): afifo_bist_done */
+#define P02_CA_I07_AFIFO_BIST_DONE_PORT_ADDR        P02_CA_I07_PORT_ADDR
+#define P02_CA_I07_AFIFO_BIST_DONE_INDEX            P02_CA_I07_INDEX
+#define P02_CA_I07_AFIFO_BIST_DONE_MASK             0x80u
+#define P02_CA_I07_AFIFO_BIST_DONE_SHIFT            7
+#define P02_CA_I07_AFIFO_BIST_DONE_WIDTH            1
+#define HDMIRX_P_AUD_GAIN_AFIFO_BIST_DONE_PORT_ADDR P02_CA_I07_PORT_ADDR
+#define HDMIRX_P_AUD_GAIN_AFIFO_BIST_DONE_INDEX     P02_CA_I07_INDEX
+#define HDMIRX_P_AUD_GAIN_AFIFO_BIST_DONE_MASK      0x80u
+#define HDMIRX_P_AUD_GAIN_AFIFO_BIST_DONE_SHIFT     7
+#define HDMIRX_P_AUD_GAIN_AFIFO_BIST_DONE_WIDTH     1
+/* P02.CA[07].drf_afifo_bist_done (RO bits 6:6): drf_afifo_bist_done */
+#define P02_CA_I07_DRF_AFIFO_BIST_DONE_PORT_ADDR        P02_CA_I07_PORT_ADDR
+#define P02_CA_I07_DRF_AFIFO_BIST_DONE_INDEX            P02_CA_I07_INDEX
+#define P02_CA_I07_DRF_AFIFO_BIST_DONE_MASK             0x40u
+#define P02_CA_I07_DRF_AFIFO_BIST_DONE_SHIFT            6
+#define P02_CA_I07_DRF_AFIFO_BIST_DONE_WIDTH            1
+#define HDMIRX_P_AUD_GAIN_DRF_AFIFO_BIST_DONE_PORT_ADDR P02_CA_I07_PORT_ADDR
+#define HDMIRX_P_AUD_GAIN_DRF_AFIFO_BIST_DONE_INDEX     P02_CA_I07_INDEX
+#define HDMIRX_P_AUD_GAIN_DRF_AFIFO_BIST_DONE_MASK      0x40u
+#define HDMIRX_P_AUD_GAIN_DRF_AFIFO_BIST_DONE_SHIFT     6
+#define HDMIRX_P_AUD_GAIN_DRF_AFIFO_BIST_DONE_WIDTH     1
+/* P02.CA[07].afifo_drf_start_pause (RO bits 5:5): afifo_drf_start_pause */
+#define P02_CA_I07_AFIFO_DRF_START_PAUSE_PORT_ADDR        P02_CA_I07_PORT_ADDR
+#define P02_CA_I07_AFIFO_DRF_START_PAUSE_INDEX            P02_CA_I07_INDEX
+#define P02_CA_I07_AFIFO_DRF_START_PAUSE_MASK             0x20u
+#define P02_CA_I07_AFIFO_DRF_START_PAUSE_SHIFT            5
+#define P02_CA_I07_AFIFO_DRF_START_PAUSE_WIDTH            1
+#define HDMIRX_P_AUD_GAIN_AFIFO_DRF_START_PAUSE_PORT_ADDR P02_CA_I07_PORT_ADDR
+#define HDMIRX_P_AUD_GAIN_AFIFO_DRF_START_PAUSE_INDEX     P02_CA_I07_INDEX
+#define HDMIRX_P_AUD_GAIN_AFIFO_DRF_START_PAUSE_MASK      0x20u
+#define HDMIRX_P_AUD_GAIN_AFIFO_DRF_START_PAUSE_SHIFT     5
+#define HDMIRX_P_AUD_GAIN_AFIFO_DRF_START_PAUSE_WIDTH     1
+/* P02.CA[07].afifo_drf_test_resume (RW bits 4:4): afifo_drf_test_resume */
+#define P02_CA_I07_AFIFO_DRF_TEST_RESUME_PORT_ADDR        P02_CA_I07_PORT_ADDR
+#define P02_CA_I07_AFIFO_DRF_TEST_RESUME_INDEX            P02_CA_I07_INDEX
+#define P02_CA_I07_AFIFO_DRF_TEST_RESUME_MASK             0x10u
+#define P02_CA_I07_AFIFO_DRF_TEST_RESUME_SHIFT            4
+#define P02_CA_I07_AFIFO_DRF_TEST_RESUME_WIDTH            1
+#define P02_CA_I07_AFIFO_DRF_TEST_RESUME_WR_OK            1
+#define P02_CA_I07_AFIFO_DRF_TEST_RESUME_KEEP             0x0Fu
+#define P02_CA_I07_AFIFO_DRF_TEST_RESUME_FIXED            0x00u
+#define HDMIRX_P_AUD_GAIN_AFIFO_DRF_TEST_RESUME_PORT_ADDR P02_CA_I07_PORT_ADDR
+#define HDMIRX_P_AUD_GAIN_AFIFO_DRF_TEST_RESUME_INDEX     P02_CA_I07_INDEX
+#define HDMIRX_P_AUD_GAIN_AFIFO_DRF_TEST_RESUME_MASK      0x10u
+#define HDMIRX_P_AUD_GAIN_AFIFO_DRF_TEST_RESUME_SHIFT     4
+#define HDMIRX_P_AUD_GAIN_AFIFO_DRF_TEST_RESUME_WIDTH     1
+#define HDMIRX_P_AUD_GAIN_AFIFO_DRF_TEST_RESUME_WR_OK     1
+#define HDMIRX_P_AUD_GAIN_AFIFO_DRF_TEST_RESUME_KEEP      0x0Fu
+#define HDMIRX_P_AUD_GAIN_AFIFO_DRF_TEST_RESUME_FIXED     0x00u
+/* P02.CA[07].auto_dly_mod (RW bits 3:3): wait between two gain steps set by the hardware */
+#define P02_CA_I07_AUTO_DLY_MOD_PORT_ADDR        P02_CA_I07_PORT_ADDR
+#define P02_CA_I07_AUTO_DLY_MOD_INDEX            P02_CA_I07_INDEX
+#define P02_CA_I07_AUTO_DLY_MOD_MASK             0x08u
+#define P02_CA_I07_AUTO_DLY_MOD_SHIFT            3
+#define P02_CA_I07_AUTO_DLY_MOD_WIDTH            1
+#define P02_CA_I07_AUTO_DLY_MOD_WR_OK            1
+#define P02_CA_I07_AUTO_DLY_MOD_KEEP             0x17u
+#define P02_CA_I07_AUTO_DLY_MOD_FIXED            0x00u
+#define HDMIRX_P_AUD_GAIN_AUTO_DLY_MOD_PORT_ADDR P02_CA_I07_PORT_ADDR
+#define HDMIRX_P_AUD_GAIN_AUTO_DLY_MOD_INDEX     P02_CA_I07_INDEX
+#define HDMIRX_P_AUD_GAIN_AUTO_DLY_MOD_MASK      0x08u
+#define HDMIRX_P_AUD_GAIN_AUTO_DLY_MOD_SHIFT     3
+#define HDMIRX_P_AUD_GAIN_AUTO_DLY_MOD_WIDTH     1
+#define HDMIRX_P_AUD_GAIN_AUTO_DLY_MOD_WR_OK     1
+#define HDMIRX_P_AUD_GAIN_AUTO_DLY_MOD_KEEP      0x17u
+#define HDMIRX_P_AUD_GAIN_AUTO_DLY_MOD_FIXED     0x00u
+/* P02.CA[07].fg_en (RW bits 2:2): final gain by firmware on */
+#define P02_CA_I07_FG_EN_PORT_ADDR        P02_CA_I07_PORT_ADDR
+#define P02_CA_I07_FG_EN_INDEX            P02_CA_I07_INDEX
+#define P02_CA_I07_FG_EN_MASK             0x04u
+#define P02_CA_I07_FG_EN_SHIFT            2
+#define P02_CA_I07_FG_EN_WIDTH            1
+#define P02_CA_I07_FG_EN_WR_OK            1
+#define P02_CA_I07_FG_EN_KEEP             0x1Bu
+#define P02_CA_I07_FG_EN_FIXED            0x00u
+#define HDMIRX_P_AUD_GAIN_FG_EN_PORT_ADDR P02_CA_I07_PORT_ADDR
+#define HDMIRX_P_AUD_GAIN_FG_EN_INDEX     P02_CA_I07_INDEX
+#define HDMIRX_P_AUD_GAIN_FG_EN_MASK      0x04u
+#define HDMIRX_P_AUD_GAIN_FG_EN_SHIFT     2
+#define HDMIRX_P_AUD_GAIN_FG_EN_WIDTH     1
+#define HDMIRX_P_AUD_GAIN_FG_EN_WR_OK     1
+#define HDMIRX_P_AUD_GAIN_FG_EN_KEEP      0x1Bu
+#define HDMIRX_P_AUD_GAIN_FG_EN_FIXED     0x00u
+/* P02.CA[07].ffg_l (RW bits 1:1): final gain bit 8, left */
+#define P02_CA_I07_FFG_L_PORT_ADDR        P02_CA_I07_PORT_ADDR
+#define P02_CA_I07_FFG_L_INDEX            P02_CA_I07_INDEX
+#define P02_CA_I07_FFG_L_MASK             0x02u
+#define P02_CA_I07_FFG_L_SHIFT            1
+#define P02_CA_I07_FFG_L_WIDTH            1
+#define P02_CA_I07_FFG_L_WR_OK            1
+#define P02_CA_I07_FFG_L_KEEP             0x1Du
+#define P02_CA_I07_FFG_L_FIXED            0x00u
+#define HDMIRX_P_AUD_GAIN_FFG_L_PORT_ADDR P02_CA_I07_PORT_ADDR
+#define HDMIRX_P_AUD_GAIN_FFG_L_INDEX     P02_CA_I07_INDEX
+#define HDMIRX_P_AUD_GAIN_FFG_L_MASK      0x02u
+#define HDMIRX_P_AUD_GAIN_FFG_L_SHIFT     1
+#define HDMIRX_P_AUD_GAIN_FFG_L_WIDTH     1
+#define HDMIRX_P_AUD_GAIN_FFG_L_WR_OK     1
+#define HDMIRX_P_AUD_GAIN_FFG_L_KEEP      0x1Du
+#define HDMIRX_P_AUD_GAIN_FFG_L_FIXED     0x00u
+/* P02.CA[07].ffg_r (RW bits 0:0): final gain bit 8, right */
+#define P02_CA_I07_FFG_R_PORT_ADDR        P02_CA_I07_PORT_ADDR
+#define P02_CA_I07_FFG_R_INDEX            P02_CA_I07_INDEX
+#define P02_CA_I07_FFG_R_MASK             0x01u
+#define P02_CA_I07_FFG_R_SHIFT            0
+#define P02_CA_I07_FFG_R_WIDTH            1
+#define P02_CA_I07_FFG_R_WR_OK            1
+#define P02_CA_I07_FFG_R_KEEP             0x1Eu
+#define P02_CA_I07_FFG_R_FIXED            0x00u
+#define HDMIRX_P_AUD_GAIN_FFG_R_PORT_ADDR P02_CA_I07_PORT_ADDR
+#define HDMIRX_P_AUD_GAIN_FFG_R_INDEX     P02_CA_I07_INDEX
+#define HDMIRX_P_AUD_GAIN_FFG_R_MASK      0x01u
+#define HDMIRX_P_AUD_GAIN_FFG_R_SHIFT     0
+#define HDMIRX_P_AUD_GAIN_FFG_R_WIDTH     1
+#define HDMIRX_P_AUD_GAIN_FFG_R_WR_OK     1
+#define HDMIRX_P_AUD_GAIN_FFG_R_KEEP      0x1Eu
+#define HDMIRX_P_AUD_GAIN_FFG_R_FIXED     0x00u
+
+/* ---- P02_CA_I0A (P02.CA[0A]) HDMIRX_P_AUD_LOAD_TIME_H: page 02 0x02CA index 0x0A */
+#define P02_CA_I0A_PORT_ADDR                 0x02CAu
+#define P02_CA_I0A_INDEX                     0x0Au
+#define P02_CA_I0A_NOKEEP_MASK               0x00u
+#define P02_CA_I0A_NOWR_MASK                 0x00u
+#define P02_CA_I0A_W1C_MASK                  0x00u
+#define P02_CA_I0A_FIXED                     0x00u
+#define HDMIRX_P_AUD_LOAD_TIME_H_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_LOAD_TIME_H_INDEX       0x0Au
+#define HDMIRX_P_AUD_LOAD_TIME_H_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_LOAD_TIME_H_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_LOAD_TIME_H_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_LOAD_TIME_H_FIXED       0x00u
+/* P02.CA[0A].hdmi_ca0a_dummy_msb (RW bits 7:3): hdmi_ca0a_dummy_msb */
+#define P02_CA_I0A_HDMI_CA0A_DUMMY_MSB_PORT_ADDR               P02_CA_I0A_PORT_ADDR
+#define P02_CA_I0A_HDMI_CA0A_DUMMY_MSB_INDEX                   P02_CA_I0A_INDEX
+#define P02_CA_I0A_HDMI_CA0A_DUMMY_MSB_MASK                    0xF8u
+#define P02_CA_I0A_HDMI_CA0A_DUMMY_MSB_SHIFT                   3
+#define P02_CA_I0A_HDMI_CA0A_DUMMY_MSB_WIDTH                   5
+#define P02_CA_I0A_HDMI_CA0A_DUMMY_MSB_WR_OK                   1
+#define P02_CA_I0A_HDMI_CA0A_DUMMY_MSB_KEEP                    0x07u
+#define P02_CA_I0A_HDMI_CA0A_DUMMY_MSB_FIXED                   0x00u
+#define HDMIRX_P_AUD_LOAD_TIME_H_HDMI_CA0A_DUMMY_MSB_PORT_ADDR P02_CA_I0A_PORT_ADDR
+#define HDMIRX_P_AUD_LOAD_TIME_H_HDMI_CA0A_DUMMY_MSB_INDEX     P02_CA_I0A_INDEX
+#define HDMIRX_P_AUD_LOAD_TIME_H_HDMI_CA0A_DUMMY_MSB_MASK      0xF8u
+#define HDMIRX_P_AUD_LOAD_TIME_H_HDMI_CA0A_DUMMY_MSB_SHIFT     3
+#define HDMIRX_P_AUD_LOAD_TIME_H_HDMI_CA0A_DUMMY_MSB_WIDTH     5
+#define HDMIRX_P_AUD_LOAD_TIME_H_HDMI_CA0A_DUMMY_MSB_WR_OK     1
+#define HDMIRX_P_AUD_LOAD_TIME_H_HDMI_CA0A_DUMMY_MSB_KEEP      0x07u
+#define HDMIRX_P_AUD_LOAD_TIME_H_HDMI_CA0A_DUMMY_MSB_FIXED     0x00u
+/* P02.CA[0A].ldp_time_mode (RW bits 2:2): which clock counts the time */
+#define P02_CA_I0A_LDP_TIME_MODE_PORT_ADDR               P02_CA_I0A_PORT_ADDR
+#define P02_CA_I0A_LDP_TIME_MODE_INDEX                   P02_CA_I0A_INDEX
+#define P02_CA_I0A_LDP_TIME_MODE_MASK                    0x04u
+#define P02_CA_I0A_LDP_TIME_MODE_SHIFT                   2
+#define P02_CA_I0A_LDP_TIME_MODE_WIDTH                   1
+#define P02_CA_I0A_LDP_TIME_MODE_WR_OK                   1
+#define P02_CA_I0A_LDP_TIME_MODE_KEEP                    0xFBu
+#define P02_CA_I0A_LDP_TIME_MODE_FIXED                   0x00u
+#define HDMIRX_P_AUD_LOAD_TIME_H_LDP_TIME_MODE_PORT_ADDR P02_CA_I0A_PORT_ADDR
+#define HDMIRX_P_AUD_LOAD_TIME_H_LDP_TIME_MODE_INDEX     P02_CA_I0A_INDEX
+#define HDMIRX_P_AUD_LOAD_TIME_H_LDP_TIME_MODE_MASK      0x04u
+#define HDMIRX_P_AUD_LOAD_TIME_H_LDP_TIME_MODE_SHIFT     2
+#define HDMIRX_P_AUD_LOAD_TIME_H_LDP_TIME_MODE_WIDTH     1
+#define HDMIRX_P_AUD_LOAD_TIME_H_LDP_TIME_MODE_WR_OK     1
+#define HDMIRX_P_AUD_LOAD_TIME_H_LDP_TIME_MODE_KEEP      0xFBu
+#define HDMIRX_P_AUD_LOAD_TIME_H_LDP_TIME_MODE_FIXED     0x00u
+/* P02.CA[0A].ldp_time (RW bits 1:0): time bits 9:8 */
+#define P02_CA_I0A_LDP_TIME_PORT_ADDR               P02_CA_I0A_PORT_ADDR
+#define P02_CA_I0A_LDP_TIME_INDEX                   P02_CA_I0A_INDEX
+#define P02_CA_I0A_LDP_TIME_MASK                    0x03u
+#define P02_CA_I0A_LDP_TIME_SHIFT                   0
+#define P02_CA_I0A_LDP_TIME_WIDTH                   2
+#define P02_CA_I0A_LDP_TIME_WR_OK                   1
+#define P02_CA_I0A_LDP_TIME_KEEP                    0xFCu
+#define P02_CA_I0A_LDP_TIME_FIXED                   0x00u
+#define HDMIRX_P_AUD_LOAD_TIME_H_LDP_TIME_PORT_ADDR P02_CA_I0A_PORT_ADDR
+#define HDMIRX_P_AUD_LOAD_TIME_H_LDP_TIME_INDEX     P02_CA_I0A_INDEX
+#define HDMIRX_P_AUD_LOAD_TIME_H_LDP_TIME_MASK      0x03u
+#define HDMIRX_P_AUD_LOAD_TIME_H_LDP_TIME_SHIFT     0
+#define HDMIRX_P_AUD_LOAD_TIME_H_LDP_TIME_WIDTH     2
+#define HDMIRX_P_AUD_LOAD_TIME_H_LDP_TIME_WR_OK     1
+#define HDMIRX_P_AUD_LOAD_TIME_H_LDP_TIME_KEEP      0xFCu
+#define HDMIRX_P_AUD_LOAD_TIME_H_LDP_TIME_FIXED     0x00u
+
+/* ---- P02_CA_I0B (P02.CA[0B]) HDMIRX_P_AUD_LOAD_TIME_L: page 02 0x02CA index 0x0B */
+#define P02_CA_I0B_PORT_ADDR                 0x02CAu
+#define P02_CA_I0B_INDEX                     0x0Bu
+#define P02_CA_I0B_NOKEEP_MASK               0x00u
+#define P02_CA_I0B_NOWR_MASK                 0x00u
+#define P02_CA_I0B_W1C_MASK                  0x00u
+#define P02_CA_I0B_FIXED                     0x00u
+#define HDMIRX_P_AUD_LOAD_TIME_L_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_LOAD_TIME_L_INDEX       0x0Bu
+#define HDMIRX_P_AUD_LOAD_TIME_L_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_LOAD_TIME_L_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_LOAD_TIME_L_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_LOAD_TIME_L_FIXED       0x00u
+/* P02.CA[0B].ldp_time (RW bits 7:0): time bits 7:0 */
+#define P02_CA_I0B_LDP_TIME_PORT_ADDR               P02_CA_I0B_PORT_ADDR
+#define P02_CA_I0B_LDP_TIME_INDEX                   P02_CA_I0B_INDEX
+#define P02_CA_I0B_LDP_TIME_MASK                    0xFFu
+#define P02_CA_I0B_LDP_TIME_SHIFT                   0
+#define P02_CA_I0B_LDP_TIME_WIDTH                   8
+#define P02_CA_I0B_LDP_TIME_WR_OK                   1
+#define P02_CA_I0B_LDP_TIME_KEEP                    0x00u
+#define P02_CA_I0B_LDP_TIME_FIXED                   0x00u
+#define P02_CA_I0B_LDP_TIME_PLAY                    0x10u
+#define HDMIRX_P_AUD_LOAD_TIME_L_LDP_TIME_PORT_ADDR P02_CA_I0B_PORT_ADDR
+#define HDMIRX_P_AUD_LOAD_TIME_L_LDP_TIME_INDEX     P02_CA_I0B_INDEX
+#define HDMIRX_P_AUD_LOAD_TIME_L_LDP_TIME_MASK      0xFFu
+#define HDMIRX_P_AUD_LOAD_TIME_L_LDP_TIME_SHIFT     0
+#define HDMIRX_P_AUD_LOAD_TIME_L_LDP_TIME_WIDTH     8
+#define HDMIRX_P_AUD_LOAD_TIME_L_LDP_TIME_WR_OK     1
+#define HDMIRX_P_AUD_LOAD_TIME_L_LDP_TIME_KEEP      0x00u
+#define HDMIRX_P_AUD_LOAD_TIME_L_LDP_TIME_FIXED     0x00u
+#define HDMIRX_P_AUD_LOAD_TIME_L_LDP_TIME_PLAY      0x10u
+
+/* ---- P02_CA_I0D (P02.CA[0D]) HDMIRX_P_AUD_ZC_TIMEOUT: page 02 0x02CA index 0x0D */
+#define P02_CA_I0D_PORT_ADDR                0x02CAu
+#define P02_CA_I0D_INDEX                    0x0Du
+#define P02_CA_I0D_NOKEEP_MASK              0x00u
+#define P02_CA_I0D_NOWR_MASK                0x00u
+#define P02_CA_I0D_W1C_MASK                 0x00u
+#define P02_CA_I0D_FIXED                    0x00u
+#define HDMIRX_P_AUD_ZC_TIMEOUT_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_ZC_TIMEOUT_INDEX       0x0Du
+#define HDMIRX_P_AUD_ZC_TIMEOUT_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_ZC_TIMEOUT_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_ZC_TIMEOUT_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_ZC_TIMEOUT_FIXED       0x00u
+/* P02.CA[0D].hdmi_ca0d_dummy_bit7 (RW bits 7:7): hdmi_ca0d_dummy_bit7 */
+#define P02_CA_I0D_HDMI_CA0D_DUMMY_BIT7_PORT_ADDR              P02_CA_I0D_PORT_ADDR
+#define P02_CA_I0D_HDMI_CA0D_DUMMY_BIT7_INDEX                  P02_CA_I0D_INDEX
+#define P02_CA_I0D_HDMI_CA0D_DUMMY_BIT7_MASK                   0x80u
+#define P02_CA_I0D_HDMI_CA0D_DUMMY_BIT7_SHIFT                  7
+#define P02_CA_I0D_HDMI_CA0D_DUMMY_BIT7_WIDTH                  1
+#define P02_CA_I0D_HDMI_CA0D_DUMMY_BIT7_WR_OK                  1
+#define P02_CA_I0D_HDMI_CA0D_DUMMY_BIT7_KEEP                   0x7Fu
+#define P02_CA_I0D_HDMI_CA0D_DUMMY_BIT7_FIXED                  0x00u
+#define HDMIRX_P_AUD_ZC_TIMEOUT_HDMI_CA0D_DUMMY_BIT7_PORT_ADDR P02_CA_I0D_PORT_ADDR
+#define HDMIRX_P_AUD_ZC_TIMEOUT_HDMI_CA0D_DUMMY_BIT7_INDEX     P02_CA_I0D_INDEX
+#define HDMIRX_P_AUD_ZC_TIMEOUT_HDMI_CA0D_DUMMY_BIT7_MASK      0x80u
+#define HDMIRX_P_AUD_ZC_TIMEOUT_HDMI_CA0D_DUMMY_BIT7_SHIFT     7
+#define HDMIRX_P_AUD_ZC_TIMEOUT_HDMI_CA0D_DUMMY_BIT7_WIDTH     1
+#define HDMIRX_P_AUD_ZC_TIMEOUT_HDMI_CA0D_DUMMY_BIT7_WR_OK     1
+#define HDMIRX_P_AUD_ZC_TIMEOUT_HDMI_CA0D_DUMMY_BIT7_KEEP      0x7Fu
+#define HDMIRX_P_AUD_ZC_TIMEOUT_HDMI_CA0D_DUMMY_BIT7_FIXED     0x00u
+/* P02.CA[0D].zcd_timeout (RW bits 6:0): longest wait for a zero cross */
+#define P02_CA_I0D_ZCD_TIMEOUT_PORT_ADDR              P02_CA_I0D_PORT_ADDR
+#define P02_CA_I0D_ZCD_TIMEOUT_INDEX                  P02_CA_I0D_INDEX
+#define P02_CA_I0D_ZCD_TIMEOUT_MASK                   0x7Fu
+#define P02_CA_I0D_ZCD_TIMEOUT_SHIFT                  0
+#define P02_CA_I0D_ZCD_TIMEOUT_WIDTH                  7
+#define P02_CA_I0D_ZCD_TIMEOUT_WR_OK                  1
+#define P02_CA_I0D_ZCD_TIMEOUT_KEEP                   0x80u
+#define P02_CA_I0D_ZCD_TIMEOUT_FIXED                  0x00u
+#define P02_CA_I0D_ZCD_TIMEOUT_PLAY                   0x1Fu
+#define HDMIRX_P_AUD_ZC_TIMEOUT_ZCD_TIMEOUT_PORT_ADDR P02_CA_I0D_PORT_ADDR
+#define HDMIRX_P_AUD_ZC_TIMEOUT_ZCD_TIMEOUT_INDEX     P02_CA_I0D_INDEX
+#define HDMIRX_P_AUD_ZC_TIMEOUT_ZCD_TIMEOUT_MASK      0x7Fu
+#define HDMIRX_P_AUD_ZC_TIMEOUT_ZCD_TIMEOUT_SHIFT     0
+#define HDMIRX_P_AUD_ZC_TIMEOUT_ZCD_TIMEOUT_WIDTH     7
+#define HDMIRX_P_AUD_ZC_TIMEOUT_ZCD_TIMEOUT_WR_OK     1
+#define HDMIRX_P_AUD_ZC_TIMEOUT_ZCD_TIMEOUT_KEEP      0x80u
+#define HDMIRX_P_AUD_ZC_TIMEOUT_ZCD_TIMEOUT_FIXED     0x00u
+#define HDMIRX_P_AUD_ZC_TIMEOUT_ZCD_TIMEOUT_PLAY      0x1Fu
+
+/* ---- P02_CA_I10 (P02.CA[10]) HDMIRX_P_AUD_CLK_CTRL: page 02 0x02CA index 0x10 */
+#define P02_CA_I10_PORT_ADDR              0x02CAu
+#define P02_CA_I10_INDEX                  0x10u
+#define P02_CA_I10_NOKEEP_MASK            0x00u
+#define P02_CA_I10_NOWR_MASK              0x00u
+#define P02_CA_I10_W1C_MASK               0x00u
+#define P02_CA_I10_FIXED                  0x00u
+#define HDMIRX_P_AUD_CLK_CTRL_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_CLK_CTRL_INDEX       0x10u
+#define HDMIRX_P_AUD_CLK_CTRL_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_CLK_CTRL_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_CLK_CTRL_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_CLK_CTRL_FIXED       0x00u
+/* P02.CA[10].icmux (RW4 bits 7:7): input clock of the audio PLL */
+#define P02_CA_I10_ICMUX_PORT_ADDR            P02_CA_I10_PORT_ADDR
+#define P02_CA_I10_ICMUX_INDEX                P02_CA_I10_INDEX
+#define P02_CA_I10_ICMUX_MASK                 0x80u
+#define P02_CA_I10_ICMUX_SHIFT                7
+#define P02_CA_I10_ICMUX_WIDTH                1
+#define P02_CA_I10_ICMUX_WR_OK                1
+#define P02_CA_I10_ICMUX_KEEP                 0x7Fu
+#define P02_CA_I10_ICMUX_FIXED                0x00u
+#define HDMIRX_P_AUD_CLK_CTRL_ICMUX_PORT_ADDR P02_CA_I10_PORT_ADDR
+#define HDMIRX_P_AUD_CLK_CTRL_ICMUX_INDEX     P02_CA_I10_INDEX
+#define HDMIRX_P_AUD_CLK_CTRL_ICMUX_MASK      0x80u
+#define HDMIRX_P_AUD_CLK_CTRL_ICMUX_SHIFT     7
+#define HDMIRX_P_AUD_CLK_CTRL_ICMUX_WIDTH     1
+#define HDMIRX_P_AUD_CLK_CTRL_ICMUX_WR_OK     1
+#define HDMIRX_P_AUD_CLK_CTRL_ICMUX_KEEP      0x7Fu
+#define HDMIRX_P_AUD_CLK_CTRL_ICMUX_FIXED     0x00u
+/* P02.CA[10].ocs (RW4 bits 6:5): output clock select */
+#define P02_CA_I10_OCS_PORT_ADDR            P02_CA_I10_PORT_ADDR
+#define P02_CA_I10_OCS_INDEX                P02_CA_I10_INDEX
+#define P02_CA_I10_OCS_MASK                 0x60u
+#define P02_CA_I10_OCS_SHIFT                5
+#define P02_CA_I10_OCS_WIDTH                2
+#define P02_CA_I10_OCS_WR_OK                1
+#define P02_CA_I10_OCS_KEEP                 0x9Fu
+#define P02_CA_I10_OCS_FIXED                0x00u
+#define HDMIRX_P_AUD_CLK_CTRL_OCS_PORT_ADDR P02_CA_I10_PORT_ADDR
+#define HDMIRX_P_AUD_CLK_CTRL_OCS_INDEX     P02_CA_I10_INDEX
+#define HDMIRX_P_AUD_CLK_CTRL_OCS_MASK      0x60u
+#define HDMIRX_P_AUD_CLK_CTRL_OCS_SHIFT     5
+#define HDMIRX_P_AUD_CLK_CTRL_OCS_WIDTH     2
+#define HDMIRX_P_AUD_CLK_CTRL_OCS_WR_OK     1
+#define HDMIRX_P_AUD_CLK_CTRL_OCS_KEEP      0x9Fu
+#define HDMIRX_P_AUD_CLK_CTRL_OCS_FIXED     0x00u
+/* P02.CA[10].dbdcb (RW bits 4:4): 1 = the buffered audio clock registers take effect */
+#define P02_CA_I10_DBDCB_PORT_ADDR            P02_CA_I10_PORT_ADDR
+#define P02_CA_I10_DBDCB_INDEX                P02_CA_I10_INDEX
+#define P02_CA_I10_DBDCB_MASK                 0x10u
+#define P02_CA_I10_DBDCB_SHIFT                4
+#define P02_CA_I10_DBDCB_WIDTH                1
+#define P02_CA_I10_DBDCB_WR_OK                1
+#define P02_CA_I10_DBDCB_KEEP                 0xEFu
+#define P02_CA_I10_DBDCB_FIXED                0x00u
+#define HDMIRX_P_AUD_CLK_CTRL_DBDCB_PORT_ADDR P02_CA_I10_PORT_ADDR
+#define HDMIRX_P_AUD_CLK_CTRL_DBDCB_INDEX     P02_CA_I10_INDEX
+#define HDMIRX_P_AUD_CLK_CTRL_DBDCB_MASK      0x10u
+#define HDMIRX_P_AUD_CLK_CTRL_DBDCB_SHIFT     4
+#define HDMIRX_P_AUD_CLK_CTRL_DBDCB_WIDTH     1
+#define HDMIRX_P_AUD_CLK_CTRL_DBDCB_WR_OK     1
+#define HDMIRX_P_AUD_CLK_CTRL_DBDCB_KEEP      0xEFu
+#define HDMIRX_P_AUD_CLK_CTRL_DBDCB_FIXED     0x00u
+/* P02.CA[10].reg_dpll_n (RW4 bits 3:0): PLL N - 2 */
+#define P02_CA_I10_REG_DPLL_N_PORT_ADDR            P02_CA_I10_PORT_ADDR
+#define P02_CA_I10_REG_DPLL_N_INDEX                P02_CA_I10_INDEX
+#define P02_CA_I10_REG_DPLL_N_MASK                 0x0Fu
+#define P02_CA_I10_REG_DPLL_N_SHIFT                0
+#define P02_CA_I10_REG_DPLL_N_WIDTH                4
+#define P02_CA_I10_REG_DPLL_N_WR_OK                1
+#define P02_CA_I10_REG_DPLL_N_KEEP                 0xF0u
+#define P02_CA_I10_REG_DPLL_N_FIXED                0x00u
+#define P02_CA_I10_REG_DPLL_N_PLAY                 0x00u
+#define HDMIRX_P_AUD_CLK_CTRL_REG_DPLL_N_PORT_ADDR P02_CA_I10_PORT_ADDR
+#define HDMIRX_P_AUD_CLK_CTRL_REG_DPLL_N_INDEX     P02_CA_I10_INDEX
+#define HDMIRX_P_AUD_CLK_CTRL_REG_DPLL_N_MASK      0x0Fu
+#define HDMIRX_P_AUD_CLK_CTRL_REG_DPLL_N_SHIFT     0
+#define HDMIRX_P_AUD_CLK_CTRL_REG_DPLL_N_WIDTH     4
+#define HDMIRX_P_AUD_CLK_CTRL_REG_DPLL_N_WR_OK     1
+#define HDMIRX_P_AUD_CLK_CTRL_REG_DPLL_N_KEEP      0xF0u
+#define HDMIRX_P_AUD_CLK_CTRL_REG_DPLL_N_FIXED     0x00u
+#define HDMIRX_P_AUD_CLK_CTRL_REG_DPLL_N_PLAY      0x00u
+
+/* ---- P02_CA_I11 (P02.CA[11]) HDMIRX_P_AUD_PLL_M: page 02 0x02CA index 0x11 */
+#define P02_CA_I11_PORT_ADDR           0x02CAu
+#define P02_CA_I11_INDEX               0x11u
+#define P02_CA_I11_NOKEEP_MASK         0x00u
+#define P02_CA_I11_NOWR_MASK           0x00u
+#define P02_CA_I11_W1C_MASK            0x00u
+#define P02_CA_I11_FIXED               0x00u
+#define HDMIRX_P_AUD_PLL_M_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_PLL_M_INDEX       0x11u
+#define HDMIRX_P_AUD_PLL_M_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_PLL_M_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_PLL_M_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_PLL_M_FIXED       0x00u
+/* P02.CA[11].reg_dpll_m (RW4 bits 7:0): PLL M - 2 */
+#define P02_CA_I11_REG_DPLL_M_PORT_ADDR         P02_CA_I11_PORT_ADDR
+#define P02_CA_I11_REG_DPLL_M_INDEX             P02_CA_I11_INDEX
+#define P02_CA_I11_REG_DPLL_M_MASK              0xFFu
+#define P02_CA_I11_REG_DPLL_M_SHIFT             0
+#define P02_CA_I11_REG_DPLL_M_WIDTH             8
+#define P02_CA_I11_REG_DPLL_M_WR_OK             1
+#define P02_CA_I11_REG_DPLL_M_KEEP              0x00u
+#define P02_CA_I11_REG_DPLL_M_FIXED             0x00u
+#define P02_CA_I11_REG_DPLL_M_VCO_378M          0x1Au
+#define HDMIRX_P_AUD_PLL_M_REG_DPLL_M_PORT_ADDR P02_CA_I11_PORT_ADDR
+#define HDMIRX_P_AUD_PLL_M_REG_DPLL_M_INDEX     P02_CA_I11_INDEX
+#define HDMIRX_P_AUD_PLL_M_REG_DPLL_M_MASK      0xFFu
+#define HDMIRX_P_AUD_PLL_M_REG_DPLL_M_SHIFT     0
+#define HDMIRX_P_AUD_PLL_M_REG_DPLL_M_WIDTH     8
+#define HDMIRX_P_AUD_PLL_M_REG_DPLL_M_WR_OK     1
+#define HDMIRX_P_AUD_PLL_M_REG_DPLL_M_KEEP      0x00u
+#define HDMIRX_P_AUD_PLL_M_REG_DPLL_M_FIXED     0x00u
+#define HDMIRX_P_AUD_PLL_M_REG_DPLL_M_VCO_378M  0x1Au
+
+/* ---- P02_CA_I12 (P02.CA[12]) HDMIRX_P_AUD_S_CODE: page 02 0x02CA index 0x12 */
+#define P02_CA_I12_PORT_ADDR            0x02CAu
+#define P02_CA_I12_INDEX                0x12u
+#define P02_CA_I12_NOKEEP_MASK          0x00u
+#define P02_CA_I12_NOWR_MASK            0x00u
+#define P02_CA_I12_W1C_MASK             0x00u
+#define P02_CA_I12_FIXED                0x00u
+#define HDMIRX_P_AUD_S_CODE_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_S_CODE_INDEX       0x12u
+#define HDMIRX_P_AUD_S_CODE_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_S_CODE_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_S_CODE_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_S_CODE_FIXED       0x00u
+/* P02.CA[12].slc (RW4 bits 7:7): extra divide by two */
+#define P02_CA_I12_SLC_PORT_ADDR          P02_CA_I12_PORT_ADDR
+#define P02_CA_I12_SLC_INDEX              P02_CA_I12_INDEX
+#define P02_CA_I12_SLC_MASK               0x80u
+#define P02_CA_I12_SLC_SHIFT              7
+#define P02_CA_I12_SLC_WIDTH              1
+#define P02_CA_I12_SLC_WR_OK              1
+#define P02_CA_I12_SLC_KEEP               0x7Fu
+#define P02_CA_I12_SLC_FIXED              0x00u
+#define HDMIRX_P_AUD_S_CODE_SLC_PORT_ADDR P02_CA_I12_PORT_ADDR
+#define HDMIRX_P_AUD_S_CODE_SLC_INDEX     P02_CA_I12_INDEX
+#define HDMIRX_P_AUD_S_CODE_SLC_MASK      0x80u
+#define HDMIRX_P_AUD_S_CODE_SLC_SHIFT     7
+#define HDMIRX_P_AUD_S_CODE_SLC_WIDTH     1
+#define HDMIRX_P_AUD_S_CODE_SLC_WR_OK     1
+#define HDMIRX_P_AUD_S_CODE_SLC_KEEP      0x7Fu
+#define HDMIRX_P_AUD_S_CODE_SLC_FIXED     0x00u
+/* P02.CA[12].sc (RW4 bits 6:0): divider code */
+#define P02_CA_I12_SC_PORT_ADDR          P02_CA_I12_PORT_ADDR
+#define P02_CA_I12_SC_INDEX              P02_CA_I12_INDEX
+#define P02_CA_I12_SC_MASK               0x7Fu
+#define P02_CA_I12_SC_SHIFT              0
+#define P02_CA_I12_SC_WIDTH              7
+#define P02_CA_I12_SC_WR_OK              1
+#define P02_CA_I12_SC_KEEP               0x80u
+#define P02_CA_I12_SC_FIXED              0x00u
+#define P02_CA_I12_SC_GEN_48K            0x20u
+#define HDMIRX_P_AUD_S_CODE_SC_PORT_ADDR P02_CA_I12_PORT_ADDR
+#define HDMIRX_P_AUD_S_CODE_SC_INDEX     P02_CA_I12_INDEX
+#define HDMIRX_P_AUD_S_CODE_SC_MASK      0x7Fu
+#define HDMIRX_P_AUD_S_CODE_SC_SHIFT     0
+#define HDMIRX_P_AUD_S_CODE_SC_WIDTH     7
+#define HDMIRX_P_AUD_S_CODE_SC_WR_OK     1
+#define HDMIRX_P_AUD_S_CODE_SC_KEEP      0x80u
+#define HDMIRX_P_AUD_S_CODE_SC_FIXED     0x00u
+#define HDMIRX_P_AUD_S_CODE_SC_GEN_48K   0x20u
+
+/* ---- P02_CA_I13 (P02.CA[13]) HDMIRX_P_AUD_D_CODE_H: page 02 0x02CA index 0x13 */
+#define P02_CA_I13_PORT_ADDR              0x02CAu
+#define P02_CA_I13_INDEX                  0x13u
+#define P02_CA_I13_NOKEEP_MASK            0x00u
+#define P02_CA_I13_NOWR_MASK              0x00u
+#define P02_CA_I13_W1C_MASK               0x00u
+#define P02_CA_I13_FIXED                  0x00u
+#define HDMIRX_P_AUD_D_CODE_H_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_D_CODE_H_INDEX       0x13u
+#define HDMIRX_P_AUD_D_CODE_H_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_D_CODE_H_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_D_CODE_H_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_D_CODE_H_FIXED       0x00u
+/* P02.CA[13].dcapr0 (RW4 bits 7:0): fine tuning code */
+#define P02_CA_I13_DCAPR0_PORT_ADDR            P02_CA_I13_PORT_ADDR
+#define P02_CA_I13_DCAPR0_INDEX                P02_CA_I13_INDEX
+#define P02_CA_I13_DCAPR0_MASK                 0xFFu
+#define P02_CA_I13_DCAPR0_SHIFT                0
+#define P02_CA_I13_DCAPR0_WIDTH                8
+#define P02_CA_I13_DCAPR0_WR_OK                1
+#define P02_CA_I13_DCAPR0_KEEP                 0x00u
+#define P02_CA_I13_DCAPR0_FIXED                0x00u
+#define P02_CA_I13_DCAPR0_GEN_48K              0xD8u
+#define HDMIRX_P_AUD_D_CODE_H_DCAPR0_PORT_ADDR P02_CA_I13_PORT_ADDR
+#define HDMIRX_P_AUD_D_CODE_H_DCAPR0_INDEX     P02_CA_I13_INDEX
+#define HDMIRX_P_AUD_D_CODE_H_DCAPR0_MASK      0xFFu
+#define HDMIRX_P_AUD_D_CODE_H_DCAPR0_SHIFT     0
+#define HDMIRX_P_AUD_D_CODE_H_DCAPR0_WIDTH     8
+#define HDMIRX_P_AUD_D_CODE_H_DCAPR0_WR_OK     1
+#define HDMIRX_P_AUD_D_CODE_H_DCAPR0_KEEP      0x00u
+#define HDMIRX_P_AUD_D_CODE_H_DCAPR0_FIXED     0x00u
+#define HDMIRX_P_AUD_D_CODE_H_DCAPR0_GEN_48K   0xD8u
+
+/* ---- P02_CA_I14 (P02.CA[14]) HDMIRX_P_AUD_D_CODE_L: page 02 0x02CA index 0x14 */
+#define P02_CA_I14_PORT_ADDR              0x02CAu
+#define P02_CA_I14_INDEX                  0x14u
+#define P02_CA_I14_NOKEEP_MASK            0x00u
+#define P02_CA_I14_NOWR_MASK              0x00u
+#define P02_CA_I14_W1C_MASK               0x00u
+#define P02_CA_I14_FIXED                  0x00u
+#define HDMIRX_P_AUD_D_CODE_L_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_D_CODE_L_INDEX       0x14u
+#define HDMIRX_P_AUD_D_CODE_L_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_D_CODE_L_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_D_CODE_L_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_D_CODE_L_FIXED       0x00u
+/* P02.CA[14].dcapr1 (RW4 bits 7:0): fine tuning code */
+#define P02_CA_I14_DCAPR1_PORT_ADDR            P02_CA_I14_PORT_ADDR
+#define P02_CA_I14_DCAPR1_INDEX                P02_CA_I14_INDEX
+#define P02_CA_I14_DCAPR1_MASK                 0xFFu
+#define P02_CA_I14_DCAPR1_SHIFT                0
+#define P02_CA_I14_DCAPR1_WIDTH                8
+#define P02_CA_I14_DCAPR1_WR_OK                1
+#define P02_CA_I14_DCAPR1_KEEP                 0x00u
+#define P02_CA_I14_DCAPR1_FIXED                0x00u
+#define P02_CA_I14_DCAPR1_GEN_48K              0x47u
+#define HDMIRX_P_AUD_D_CODE_L_DCAPR1_PORT_ADDR P02_CA_I14_PORT_ADDR
+#define HDMIRX_P_AUD_D_CODE_L_DCAPR1_INDEX     P02_CA_I14_INDEX
+#define HDMIRX_P_AUD_D_CODE_L_DCAPR1_MASK      0xFFu
+#define HDMIRX_P_AUD_D_CODE_L_DCAPR1_SHIFT     0
+#define HDMIRX_P_AUD_D_CODE_L_DCAPR1_WIDTH     8
+#define HDMIRX_P_AUD_D_CODE_L_DCAPR1_WR_OK     1
+#define HDMIRX_P_AUD_D_CODE_L_DCAPR1_KEEP      0x00u
+#define HDMIRX_P_AUD_D_CODE_L_DCAPR1_FIXED     0x00u
+#define HDMIRX_P_AUD_D_CODE_L_DCAPR1_GEN_48K   0x47u
+
+/* ---- P02_CA_I15 (P02.CA[15]) HDMIRX_P_AUD_TRACK: page 02 0x02CA index 0x15 */
+#define P02_CA_I15_PORT_ADDR           0x02CAu
+#define P02_CA_I15_INDEX               0x15u
+#define P02_CA_I15_NOKEEP_MASK         0x00u
+#define P02_CA_I15_NOWR_MASK           0x00u
+#define P02_CA_I15_W1C_MASK            0x00u
+#define P02_CA_I15_FIXED               0x00u
+#define HDMIRX_P_AUD_TRACK_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_TRACK_INDEX       0x15u
+#define HDMIRX_P_AUD_TRACK_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_TRACK_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_TRACK_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_TRACK_FIXED       0x00u
+/* P02.CA[15].fdint (RW bits 7:5): detector interval of the FIFO depth */
+#define P02_CA_I15_FDINT_PORT_ADDR         P02_CA_I15_PORT_ADDR
+#define P02_CA_I15_FDINT_INDEX             P02_CA_I15_INDEX
+#define P02_CA_I15_FDINT_MASK              0xE0u
+#define P02_CA_I15_FDINT_SHIFT             5
+#define P02_CA_I15_FDINT_WIDTH             3
+#define P02_CA_I15_FDINT_WR_OK             1
+#define P02_CA_I15_FDINT_KEEP              0x1Fu
+#define P02_CA_I15_FDINT_FIXED             0x00u
+#define HDMIRX_P_AUD_TRACK_FDINT_PORT_ADDR P02_CA_I15_PORT_ADDR
+#define HDMIRX_P_AUD_TRACK_FDINT_INDEX     P02_CA_I15_INDEX
+#define HDMIRX_P_AUD_TRACK_FDINT_MASK      0xE0u
+#define HDMIRX_P_AUD_TRACK_FDINT_SHIFT     5
+#define HDMIRX_P_AUD_TRACK_FDINT_WIDTH     3
+#define HDMIRX_P_AUD_TRACK_FDINT_WR_OK     1
+#define HDMIRX_P_AUD_TRACK_FDINT_KEEP      0x1Fu
+#define HDMIRX_P_AUD_TRACK_FDINT_FIXED     0x00u
+/* P02.CA[15].etcn (RW4 bits 4:4): tracking by N / CTS on */
+#define P02_CA_I15_ETCN_PORT_ADDR         P02_CA_I15_PORT_ADDR
+#define P02_CA_I15_ETCN_INDEX             P02_CA_I15_INDEX
+#define P02_CA_I15_ETCN_MASK              0x10u
+#define P02_CA_I15_ETCN_SHIFT             4
+#define P02_CA_I15_ETCN_WIDTH             1
+#define P02_CA_I15_ETCN_WR_OK             1
+#define P02_CA_I15_ETCN_KEEP              0xEFu
+#define P02_CA_I15_ETCN_FIXED             0x00u
+#define HDMIRX_P_AUD_TRACK_ETCN_PORT_ADDR P02_CA_I15_PORT_ADDR
+#define HDMIRX_P_AUD_TRACK_ETCN_INDEX     P02_CA_I15_INDEX
+#define HDMIRX_P_AUD_TRACK_ETCN_MASK      0x10u
+#define HDMIRX_P_AUD_TRACK_ETCN_SHIFT     4
+#define HDMIRX_P_AUD_TRACK_ETCN_WIDTH     1
+#define HDMIRX_P_AUD_TRACK_ETCN_WR_OK     1
+#define HDMIRX_P_AUD_TRACK_ETCN_KEEP      0xEFu
+#define HDMIRX_P_AUD_TRACK_ETCN_FIXED     0x00u
+/* P02.CA[15].etfd (RW4 bits 3:3): tracking by the FIFO depth trend on */
+#define P02_CA_I15_ETFD_PORT_ADDR         P02_CA_I15_PORT_ADDR
+#define P02_CA_I15_ETFD_INDEX             P02_CA_I15_INDEX
+#define P02_CA_I15_ETFD_MASK              0x08u
+#define P02_CA_I15_ETFD_SHIFT             3
+#define P02_CA_I15_ETFD_WIDTH             1
+#define P02_CA_I15_ETFD_WR_OK             1
+#define P02_CA_I15_ETFD_KEEP              0xF7u
+#define P02_CA_I15_ETFD_FIXED             0x00u
+#define HDMIRX_P_AUD_TRACK_ETFD_PORT_ADDR P02_CA_I15_PORT_ADDR
+#define HDMIRX_P_AUD_TRACK_ETFD_INDEX     P02_CA_I15_INDEX
+#define HDMIRX_P_AUD_TRACK_ETFD_MASK      0x08u
+#define HDMIRX_P_AUD_TRACK_ETFD_SHIFT     3
+#define HDMIRX_P_AUD_TRACK_ETFD_WIDTH     1
+#define HDMIRX_P_AUD_TRACK_ETFD_WR_OK     1
+#define HDMIRX_P_AUD_TRACK_ETFD_KEEP      0xF7u
+#define HDMIRX_P_AUD_TRACK_ETFD_FIXED     0x00u
+/* P02.CA[15].etfbc (RW4 bits 2:2): tracking by the FIFO boundary on */
+#define P02_CA_I15_ETFBC_PORT_ADDR         P02_CA_I15_PORT_ADDR
+#define P02_CA_I15_ETFBC_INDEX             P02_CA_I15_INDEX
+#define P02_CA_I15_ETFBC_MASK              0x04u
+#define P02_CA_I15_ETFBC_SHIFT             2
+#define P02_CA_I15_ETFBC_WIDTH             1
+#define P02_CA_I15_ETFBC_WR_OK             1
+#define P02_CA_I15_ETFBC_KEEP              0xFBu
+#define P02_CA_I15_ETFBC_FIXED             0x00u
+#define HDMIRX_P_AUD_TRACK_ETFBC_PORT_ADDR P02_CA_I15_PORT_ADDR
+#define HDMIRX_P_AUD_TRACK_ETFBC_INDEX     P02_CA_I15_INDEX
+#define HDMIRX_P_AUD_TRACK_ETFBC_MASK      0x04u
+#define HDMIRX_P_AUD_TRACK_ETFBC_SHIFT     2
+#define HDMIRX_P_AUD_TRACK_ETFBC_WIDTH     1
+#define HDMIRX_P_AUD_TRACK_ETFBC_WR_OK     1
+#define HDMIRX_P_AUD_TRACK_ETFBC_KEEP      0xFBu
+#define HDMIRX_P_AUD_TRACK_ETFBC_FIXED     0x00u
+/* P02.CA[15].pecs (RW bits 1:0): phase error source select */
+#define P02_CA_I15_PECS_PORT_ADDR         P02_CA_I15_PORT_ADDR
+#define P02_CA_I15_PECS_INDEX             P02_CA_I15_INDEX
+#define P02_CA_I15_PECS_MASK              0x03u
+#define P02_CA_I15_PECS_SHIFT             0
+#define P02_CA_I15_PECS_WIDTH             2
+#define P02_CA_I15_PECS_WR_OK             1
+#define P02_CA_I15_PECS_KEEP              0xFCu
+#define P02_CA_I15_PECS_FIXED             0x00u
+#define HDMIRX_P_AUD_TRACK_PECS_PORT_ADDR P02_CA_I15_PORT_ADDR
+#define HDMIRX_P_AUD_TRACK_PECS_INDEX     P02_CA_I15_INDEX
+#define HDMIRX_P_AUD_TRACK_PECS_MASK      0x03u
+#define HDMIRX_P_AUD_TRACK_PECS_SHIFT     0
+#define HDMIRX_P_AUD_TRACK_PECS_WIDTH     2
+#define HDMIRX_P_AUD_TRACK_PECS_WR_OK     1
+#define HDMIRX_P_AUD_TRACK_PECS_KEEP      0xFCu
+#define HDMIRX_P_AUD_TRACK_PECS_FIXED     0x00u
+
+/* ---- P02_CA_I1B (P02.CA[1B]) HDMIRX_P_AUD_TRACK_DIST: page 02 0x02CA index 0x1B */
+#define P02_CA_I1B_PORT_ADDR                0x02CAu
+#define P02_CA_I1B_INDEX                    0x1Bu
+#define P02_CA_I1B_NOKEEP_MASK              0x00u
+#define P02_CA_I1B_NOWR_MASK                0x00u
+#define P02_CA_I1B_W1C_MASK                 0x00u
+#define P02_CA_I1B_FIXED                    0x00u
+#define HDMIRX_P_AUD_TRACK_DIST_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_TRACK_DIST_INDEX       0x1Bu
+#define HDMIRX_P_AUD_TRACK_DIST_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_TRACK_DIST_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_TRACK_DIST_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_TRACK_DIST_FIXED       0x00u
+/* P02.CA[1B].tfd (RW bits 7:3): target of the FIFO depth */
+#define P02_CA_I1B_TFD_PORT_ADDR              P02_CA_I1B_PORT_ADDR
+#define P02_CA_I1B_TFD_INDEX                  P02_CA_I1B_INDEX
+#define P02_CA_I1B_TFD_MASK                   0xF8u
+#define P02_CA_I1B_TFD_SHIFT                  3
+#define P02_CA_I1B_TFD_WIDTH                  5
+#define P02_CA_I1B_TFD_WR_OK                  1
+#define P02_CA_I1B_TFD_KEEP                   0x07u
+#define P02_CA_I1B_TFD_FIXED                  0x00u
+#define HDMIRX_P_AUD_TRACK_DIST_TFD_PORT_ADDR P02_CA_I1B_PORT_ADDR
+#define HDMIRX_P_AUD_TRACK_DIST_TFD_INDEX     P02_CA_I1B_INDEX
+#define HDMIRX_P_AUD_TRACK_DIST_TFD_MASK      0xF8u
+#define HDMIRX_P_AUD_TRACK_DIST_TFD_SHIFT     3
+#define HDMIRX_P_AUD_TRACK_DIST_TFD_WIDTH     5
+#define HDMIRX_P_AUD_TRACK_DIST_TFD_WR_OK     1
+#define HDMIRX_P_AUD_TRACK_DIST_TFD_KEEP      0x07u
+#define HDMIRX_P_AUD_TRACK_DIST_TFD_FIXED     0x00u
+/* P02.CA[1B].bad (RW bits 2:0): boundary distance */
+#define P02_CA_I1B_BAD_PORT_ADDR              P02_CA_I1B_PORT_ADDR
+#define P02_CA_I1B_BAD_INDEX                  P02_CA_I1B_INDEX
+#define P02_CA_I1B_BAD_MASK                   0x07u
+#define P02_CA_I1B_BAD_SHIFT                  0
+#define P02_CA_I1B_BAD_WIDTH                  3
+#define P02_CA_I1B_BAD_WR_OK                  1
+#define P02_CA_I1B_BAD_KEEP                   0xF8u
+#define P02_CA_I1B_BAD_FIXED                  0x00u
+#define P02_CA_I1B_BAD_PLAY                   0x06u
+#define HDMIRX_P_AUD_TRACK_DIST_BAD_PORT_ADDR P02_CA_I1B_PORT_ADDR
+#define HDMIRX_P_AUD_TRACK_DIST_BAD_INDEX     P02_CA_I1B_INDEX
+#define HDMIRX_P_AUD_TRACK_DIST_BAD_MASK      0x07u
+#define HDMIRX_P_AUD_TRACK_DIST_BAD_SHIFT     0
+#define HDMIRX_P_AUD_TRACK_DIST_BAD_WIDTH     3
+#define HDMIRX_P_AUD_TRACK_DIST_BAD_WR_OK     1
+#define HDMIRX_P_AUD_TRACK_DIST_BAD_KEEP      0xF8u
+#define HDMIRX_P_AUD_TRACK_DIST_BAD_FIXED     0x00u
+#define HDMIRX_P_AUD_TRACK_DIST_BAD_PLAY      0x06u
+
+/* ---- P02_CA_I20 (P02.CA[20]) HDMIRX_P_AUD_TREND_I_H: page 02 0x02CA index 0x20 */
+#define P02_CA_I20_PORT_ADDR               0x02CAu
+#define P02_CA_I20_INDEX                   0x20u
+#define P02_CA_I20_NOKEEP_MASK             0x00u
+#define P02_CA_I20_NOWR_MASK               0x00u
+#define P02_CA_I20_W1C_MASK                0x00u
+#define P02_CA_I20_FIXED                   0x00u
+#define HDMIRX_P_AUD_TREND_I_H_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_TREND_I_H_INDEX       0x20u
+#define HDMIRX_P_AUD_TREND_I_H_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_TREND_I_H_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_TREND_I_H_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_TREND_I_H_FIXED       0x00u
+/* P02.CA[20].ict0 (RW bits 7:0): trend tracking, integral code, high byte */
+#define P02_CA_I20_ICT0_PORT_ADDR             P02_CA_I20_PORT_ADDR
+#define P02_CA_I20_ICT0_INDEX                 P02_CA_I20_INDEX
+#define P02_CA_I20_ICT0_MASK                  0xFFu
+#define P02_CA_I20_ICT0_SHIFT                 0
+#define P02_CA_I20_ICT0_WIDTH                 8
+#define P02_CA_I20_ICT0_WR_OK                 1
+#define P02_CA_I20_ICT0_KEEP                  0x00u
+#define P02_CA_I20_ICT0_FIXED                 0x00u
+#define P02_CA_I20_ICT0_START                 0x00u
+#define HDMIRX_P_AUD_TREND_I_H_ICT0_PORT_ADDR P02_CA_I20_PORT_ADDR
+#define HDMIRX_P_AUD_TREND_I_H_ICT0_INDEX     P02_CA_I20_INDEX
+#define HDMIRX_P_AUD_TREND_I_H_ICT0_MASK      0xFFu
+#define HDMIRX_P_AUD_TREND_I_H_ICT0_SHIFT     0
+#define HDMIRX_P_AUD_TREND_I_H_ICT0_WIDTH     8
+#define HDMIRX_P_AUD_TREND_I_H_ICT0_WR_OK     1
+#define HDMIRX_P_AUD_TREND_I_H_ICT0_KEEP      0x00u
+#define HDMIRX_P_AUD_TREND_I_H_ICT0_FIXED     0x00u
+#define HDMIRX_P_AUD_TREND_I_H_ICT0_START     0x00u
+
+/* ---- P02_CA_I21 (P02.CA[21]) HDMIRX_P_AUD_TREND_I_L: page 02 0x02CA index 0x21 */
+#define P02_CA_I21_PORT_ADDR               0x02CAu
+#define P02_CA_I21_INDEX                   0x21u
+#define P02_CA_I21_NOKEEP_MASK             0x00u
+#define P02_CA_I21_NOWR_MASK               0x00u
+#define P02_CA_I21_W1C_MASK                0x00u
+#define P02_CA_I21_FIXED                   0x00u
+#define HDMIRX_P_AUD_TREND_I_L_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_TREND_I_L_INDEX       0x21u
+#define HDMIRX_P_AUD_TREND_I_L_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_TREND_I_L_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_TREND_I_L_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_TREND_I_L_FIXED       0x00u
+/* P02.CA[21].ict1 (RW bits 7:0): trend tracking, integral code, low byte */
+#define P02_CA_I21_ICT1_PORT_ADDR             P02_CA_I21_PORT_ADDR
+#define P02_CA_I21_ICT1_INDEX                 P02_CA_I21_INDEX
+#define P02_CA_I21_ICT1_MASK                  0xFFu
+#define P02_CA_I21_ICT1_SHIFT                 0
+#define P02_CA_I21_ICT1_WIDTH                 8
+#define P02_CA_I21_ICT1_WR_OK                 1
+#define P02_CA_I21_ICT1_KEEP                  0x00u
+#define P02_CA_I21_ICT1_FIXED                 0x00u
+#define P02_CA_I21_ICT1_START                 0x02u
+#define HDMIRX_P_AUD_TREND_I_L_ICT1_PORT_ADDR P02_CA_I21_PORT_ADDR
+#define HDMIRX_P_AUD_TREND_I_L_ICT1_INDEX     P02_CA_I21_INDEX
+#define HDMIRX_P_AUD_TREND_I_L_ICT1_MASK      0xFFu
+#define HDMIRX_P_AUD_TREND_I_L_ICT1_SHIFT     0
+#define HDMIRX_P_AUD_TREND_I_L_ICT1_WIDTH     8
+#define HDMIRX_P_AUD_TREND_I_L_ICT1_WR_OK     1
+#define HDMIRX_P_AUD_TREND_I_L_ICT1_KEEP      0x00u
+#define HDMIRX_P_AUD_TREND_I_L_ICT1_FIXED     0x00u
+#define HDMIRX_P_AUD_TREND_I_L_ICT1_START     0x02u
+
+/* ---- P02_CA_I22 (P02.CA[22]) HDMIRX_P_AUD_TREND_P_H: page 02 0x02CA index 0x22 */
+#define P02_CA_I22_PORT_ADDR               0x02CAu
+#define P02_CA_I22_INDEX                   0x22u
+#define P02_CA_I22_NOKEEP_MASK             0x00u
+#define P02_CA_I22_NOWR_MASK               0x00u
+#define P02_CA_I22_W1C_MASK                0x00u
+#define P02_CA_I22_FIXED                   0x00u
+#define HDMIRX_P_AUD_TREND_P_H_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_TREND_P_H_INDEX       0x22u
+#define HDMIRX_P_AUD_TREND_P_H_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_TREND_P_H_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_TREND_P_H_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_TREND_P_H_FIXED       0x00u
+/* P02.CA[22].pct0 (RW bits 7:0): trend tracking, proportional code, high byte */
+#define P02_CA_I22_PCT0_PORT_ADDR             P02_CA_I22_PORT_ADDR
+#define P02_CA_I22_PCT0_INDEX                 P02_CA_I22_INDEX
+#define P02_CA_I22_PCT0_MASK                  0xFFu
+#define P02_CA_I22_PCT0_SHIFT                 0
+#define P02_CA_I22_PCT0_WIDTH                 8
+#define P02_CA_I22_PCT0_WR_OK                 1
+#define P02_CA_I22_PCT0_KEEP                  0x00u
+#define P02_CA_I22_PCT0_FIXED                 0x00u
+#define P02_CA_I22_PCT0_START                 0x7Fu
+#define HDMIRX_P_AUD_TREND_P_H_PCT0_PORT_ADDR P02_CA_I22_PORT_ADDR
+#define HDMIRX_P_AUD_TREND_P_H_PCT0_INDEX     P02_CA_I22_INDEX
+#define HDMIRX_P_AUD_TREND_P_H_PCT0_MASK      0xFFu
+#define HDMIRX_P_AUD_TREND_P_H_PCT0_SHIFT     0
+#define HDMIRX_P_AUD_TREND_P_H_PCT0_WIDTH     8
+#define HDMIRX_P_AUD_TREND_P_H_PCT0_WR_OK     1
+#define HDMIRX_P_AUD_TREND_P_H_PCT0_KEEP      0x00u
+#define HDMIRX_P_AUD_TREND_P_H_PCT0_FIXED     0x00u
+#define HDMIRX_P_AUD_TREND_P_H_PCT0_START     0x7Fu
+
+/* ---- P02_CA_I23 (P02.CA[23]) HDMIRX_P_AUD_TREND_P_L: page 02 0x02CA index 0x23 */
+#define P02_CA_I23_PORT_ADDR               0x02CAu
+#define P02_CA_I23_INDEX                   0x23u
+#define P02_CA_I23_NOKEEP_MASK             0x00u
+#define P02_CA_I23_NOWR_MASK               0x00u
+#define P02_CA_I23_W1C_MASK                0x00u
+#define P02_CA_I23_FIXED                   0x00u
+#define HDMIRX_P_AUD_TREND_P_L_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_TREND_P_L_INDEX       0x23u
+#define HDMIRX_P_AUD_TREND_P_L_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_TREND_P_L_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_TREND_P_L_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_TREND_P_L_FIXED       0x00u
+/* P02.CA[23].pct1 (RW bits 7:0): trend tracking, proportional code, low byte */
+#define P02_CA_I23_PCT1_PORT_ADDR             P02_CA_I23_PORT_ADDR
+#define P02_CA_I23_PCT1_INDEX                 P02_CA_I23_INDEX
+#define P02_CA_I23_PCT1_MASK                  0xFFu
+#define P02_CA_I23_PCT1_SHIFT                 0
+#define P02_CA_I23_PCT1_WIDTH                 8
+#define P02_CA_I23_PCT1_WR_OK                 1
+#define P02_CA_I23_PCT1_KEEP                  0x00u
+#define P02_CA_I23_PCT1_FIXED                 0x00u
+#define P02_CA_I23_PCT1_START                 0xFFu
+#define HDMIRX_P_AUD_TREND_P_L_PCT1_PORT_ADDR P02_CA_I23_PORT_ADDR
+#define HDMIRX_P_AUD_TREND_P_L_PCT1_INDEX     P02_CA_I23_INDEX
+#define HDMIRX_P_AUD_TREND_P_L_PCT1_MASK      0xFFu
+#define HDMIRX_P_AUD_TREND_P_L_PCT1_SHIFT     0
+#define HDMIRX_P_AUD_TREND_P_L_PCT1_WIDTH     8
+#define HDMIRX_P_AUD_TREND_P_L_PCT1_WR_OK     1
+#define HDMIRX_P_AUD_TREND_P_L_PCT1_KEEP      0x00u
+#define HDMIRX_P_AUD_TREND_P_L_PCT1_FIXED     0x00u
+#define HDMIRX_P_AUD_TREND_P_L_PCT1_START     0xFFu
+
+/* ---- P02_CA_I24 (P02.CA[24]) HDMIRX_P_AUD_BOUND_I_H: page 02 0x02CA index 0x24 */
+#define P02_CA_I24_PORT_ADDR               0x02CAu
+#define P02_CA_I24_INDEX                   0x24u
+#define P02_CA_I24_NOKEEP_MASK             0x00u
+#define P02_CA_I24_NOWR_MASK               0x00u
+#define P02_CA_I24_W1C_MASK                0x00u
+#define P02_CA_I24_FIXED                   0x00u
+#define HDMIRX_P_AUD_BOUND_I_H_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_BOUND_I_H_INDEX       0x24u
+#define HDMIRX_P_AUD_BOUND_I_H_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_BOUND_I_H_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_BOUND_I_H_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_BOUND_I_H_FIXED       0x00u
+/* P02.CA[24].icb0 (RW bits 7:0): boundary tracking, integral code, high byte */
+#define P02_CA_I24_ICB0_PORT_ADDR             P02_CA_I24_PORT_ADDR
+#define P02_CA_I24_ICB0_INDEX                 P02_CA_I24_INDEX
+#define P02_CA_I24_ICB0_MASK                  0xFFu
+#define P02_CA_I24_ICB0_SHIFT                 0
+#define P02_CA_I24_ICB0_WIDTH                 8
+#define P02_CA_I24_ICB0_WR_OK                 1
+#define P02_CA_I24_ICB0_KEEP                  0x00u
+#define P02_CA_I24_ICB0_FIXED                 0x00u
+#define P02_CA_I24_ICB0_START                 0x00u
+#define HDMIRX_P_AUD_BOUND_I_H_ICB0_PORT_ADDR P02_CA_I24_PORT_ADDR
+#define HDMIRX_P_AUD_BOUND_I_H_ICB0_INDEX     P02_CA_I24_INDEX
+#define HDMIRX_P_AUD_BOUND_I_H_ICB0_MASK      0xFFu
+#define HDMIRX_P_AUD_BOUND_I_H_ICB0_SHIFT     0
+#define HDMIRX_P_AUD_BOUND_I_H_ICB0_WIDTH     8
+#define HDMIRX_P_AUD_BOUND_I_H_ICB0_WR_OK     1
+#define HDMIRX_P_AUD_BOUND_I_H_ICB0_KEEP      0x00u
+#define HDMIRX_P_AUD_BOUND_I_H_ICB0_FIXED     0x00u
+#define HDMIRX_P_AUD_BOUND_I_H_ICB0_START     0x00u
+
+/* ---- P02_CA_I25 (P02.CA[25]) HDMIRX_P_AUD_BOUND_I_L: page 02 0x02CA index 0x25 */
+#define P02_CA_I25_PORT_ADDR               0x02CAu
+#define P02_CA_I25_INDEX                   0x25u
+#define P02_CA_I25_NOKEEP_MASK             0x00u
+#define P02_CA_I25_NOWR_MASK               0x00u
+#define P02_CA_I25_W1C_MASK                0x00u
+#define P02_CA_I25_FIXED                   0x00u
+#define HDMIRX_P_AUD_BOUND_I_L_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_BOUND_I_L_INDEX       0x25u
+#define HDMIRX_P_AUD_BOUND_I_L_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_BOUND_I_L_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_BOUND_I_L_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_BOUND_I_L_FIXED       0x00u
+/* P02.CA[25].icb1 (RW bits 7:0): boundary tracking, integral code, low byte */
+#define P02_CA_I25_ICB1_PORT_ADDR             P02_CA_I25_PORT_ADDR
+#define P02_CA_I25_ICB1_INDEX                 P02_CA_I25_INDEX
+#define P02_CA_I25_ICB1_MASK                  0xFFu
+#define P02_CA_I25_ICB1_SHIFT                 0
+#define P02_CA_I25_ICB1_WIDTH                 8
+#define P02_CA_I25_ICB1_WR_OK                 1
+#define P02_CA_I25_ICB1_KEEP                  0x00u
+#define P02_CA_I25_ICB1_FIXED                 0x00u
+#define P02_CA_I25_ICB1_START                 0x40u
+#define P02_CA_I25_ICB1_STEADY                0x02u
+#define HDMIRX_P_AUD_BOUND_I_L_ICB1_PORT_ADDR P02_CA_I25_PORT_ADDR
+#define HDMIRX_P_AUD_BOUND_I_L_ICB1_INDEX     P02_CA_I25_INDEX
+#define HDMIRX_P_AUD_BOUND_I_L_ICB1_MASK      0xFFu
+#define HDMIRX_P_AUD_BOUND_I_L_ICB1_SHIFT     0
+#define HDMIRX_P_AUD_BOUND_I_L_ICB1_WIDTH     8
+#define HDMIRX_P_AUD_BOUND_I_L_ICB1_WR_OK     1
+#define HDMIRX_P_AUD_BOUND_I_L_ICB1_KEEP      0x00u
+#define HDMIRX_P_AUD_BOUND_I_L_ICB1_FIXED     0x00u
+#define HDMIRX_P_AUD_BOUND_I_L_ICB1_START     0x40u
+#define HDMIRX_P_AUD_BOUND_I_L_ICB1_STEADY    0x02u
+
+/* ---- P02_CA_I26 (P02.CA[26]) HDMIRX_P_AUD_BOUND_P_H: page 02 0x02CA index 0x26 */
+#define P02_CA_I26_PORT_ADDR               0x02CAu
+#define P02_CA_I26_INDEX                   0x26u
+#define P02_CA_I26_NOKEEP_MASK             0x00u
+#define P02_CA_I26_NOWR_MASK               0x00u
+#define P02_CA_I26_W1C_MASK                0x00u
+#define P02_CA_I26_FIXED                   0x00u
+#define HDMIRX_P_AUD_BOUND_P_H_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_BOUND_P_H_INDEX       0x26u
+#define HDMIRX_P_AUD_BOUND_P_H_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_BOUND_P_H_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_BOUND_P_H_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_BOUND_P_H_FIXED       0x00u
+/* P02.CA[26].pcb0 (RW bits 7:0): boundary tracking, proportional code, high byte */
+#define P02_CA_I26_PCB0_PORT_ADDR             P02_CA_I26_PORT_ADDR
+#define P02_CA_I26_PCB0_INDEX                 P02_CA_I26_INDEX
+#define P02_CA_I26_PCB0_MASK                  0xFFu
+#define P02_CA_I26_PCB0_SHIFT                 0
+#define P02_CA_I26_PCB0_WIDTH                 8
+#define P02_CA_I26_PCB0_WR_OK                 1
+#define P02_CA_I26_PCB0_KEEP                  0x00u
+#define P02_CA_I26_PCB0_FIXED                 0x00u
+#define P02_CA_I26_PCB0_START                 0x7Fu
+#define HDMIRX_P_AUD_BOUND_P_H_PCB0_PORT_ADDR P02_CA_I26_PORT_ADDR
+#define HDMIRX_P_AUD_BOUND_P_H_PCB0_INDEX     P02_CA_I26_INDEX
+#define HDMIRX_P_AUD_BOUND_P_H_PCB0_MASK      0xFFu
+#define HDMIRX_P_AUD_BOUND_P_H_PCB0_SHIFT     0
+#define HDMIRX_P_AUD_BOUND_P_H_PCB0_WIDTH     8
+#define HDMIRX_P_AUD_BOUND_P_H_PCB0_WR_OK     1
+#define HDMIRX_P_AUD_BOUND_P_H_PCB0_KEEP      0x00u
+#define HDMIRX_P_AUD_BOUND_P_H_PCB0_FIXED     0x00u
+#define HDMIRX_P_AUD_BOUND_P_H_PCB0_START     0x7Fu
+
+/* ---- P02_CA_I27 (P02.CA[27]) HDMIRX_P_AUD_BOUND_P_L: page 02 0x02CA index 0x27 */
+#define P02_CA_I27_PORT_ADDR               0x02CAu
+#define P02_CA_I27_INDEX                   0x27u
+#define P02_CA_I27_NOKEEP_MASK             0x00u
+#define P02_CA_I27_NOWR_MASK               0x00u
+#define P02_CA_I27_W1C_MASK                0x00u
+#define P02_CA_I27_FIXED                   0x00u
+#define HDMIRX_P_AUD_BOUND_P_L_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_BOUND_P_L_INDEX       0x27u
+#define HDMIRX_P_AUD_BOUND_P_L_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_BOUND_P_L_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_BOUND_P_L_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_BOUND_P_L_FIXED       0x00u
+/* P02.CA[27].pcb1 (RW bits 7:0): boundary tracking, proportional code, low byte */
+#define P02_CA_I27_PCB1_PORT_ADDR             P02_CA_I27_PORT_ADDR
+#define P02_CA_I27_PCB1_INDEX                 P02_CA_I27_INDEX
+#define P02_CA_I27_PCB1_MASK                  0xFFu
+#define P02_CA_I27_PCB1_SHIFT                 0
+#define P02_CA_I27_PCB1_WIDTH                 8
+#define P02_CA_I27_PCB1_WR_OK                 1
+#define P02_CA_I27_PCB1_KEEP                  0x00u
+#define P02_CA_I27_PCB1_FIXED                 0x00u
+#define P02_CA_I27_PCB1_START                 0xFFu
+#define HDMIRX_P_AUD_BOUND_P_L_PCB1_PORT_ADDR P02_CA_I27_PORT_ADDR
+#define HDMIRX_P_AUD_BOUND_P_L_PCB1_INDEX     P02_CA_I27_INDEX
+#define HDMIRX_P_AUD_BOUND_P_L_PCB1_MASK      0xFFu
+#define HDMIRX_P_AUD_BOUND_P_L_PCB1_SHIFT     0
+#define HDMIRX_P_AUD_BOUND_P_L_PCB1_WIDTH     8
+#define HDMIRX_P_AUD_BOUND_P_L_PCB1_WR_OK     1
+#define HDMIRX_P_AUD_BOUND_P_L_PCB1_KEEP      0x00u
+#define HDMIRX_P_AUD_BOUND_P_L_PCB1_FIXED     0x00u
+#define HDMIRX_P_AUD_BOUND_P_L_PCB1_START     0xFFu
+
 /* ---- P02_CA_I28 (P02.CA[28]) HDMIRX_P_CLKMEAS_CTRL: page 02 0x02CA index 0x28 */
 #define P02_CA_I28_PORT_ADDR              0x02CAu
 #define P02_CA_I28_INDEX                  0x28u
@@ -13682,6 +15126,150 @@
 #define HDMIRX_P_CLKMEAS_L_NT_MASK      0xFFu
 #define HDMIRX_P_CLKMEAS_L_NT_SHIFT     0
 #define HDMIRX_P_CLKMEAS_L_NT_WIDTH     8
+
+/* ---- P02_CA_I2D (P02.CA[2D]) HDMIRX_P_AUD_SDM: page 02 0x02CA index 0x2D */
+#define P02_CA_I2D_PORT_ADDR         0x02CAu
+#define P02_CA_I2D_INDEX             0x2Du
+#define P02_CA_I2D_NOKEEP_MASK       0x28u
+#define P02_CA_I2D_NOWR_MASK         0x20u
+#define P02_CA_I2D_W1C_MASK          0x00u
+#define P02_CA_I2D_FIXED             0x00u
+#define HDMIRX_P_AUD_SDM_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_SDM_INDEX       0x2Du
+#define HDMIRX_P_AUD_SDM_NOKEEP_MASK 0x28u
+#define HDMIRX_P_AUD_SDM_NOWR_MASK   0x20u
+#define HDMIRX_P_AUD_SDM_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_SDM_FIXED       0x00u
+/* P02.CA[2D].cmvtc (RW bits 7:7): cmvtc */
+#define P02_CA_I2D_CMVTC_PORT_ADDR       P02_CA_I2D_PORT_ADDR
+#define P02_CA_I2D_CMVTC_INDEX           P02_CA_I2D_INDEX
+#define P02_CA_I2D_CMVTC_MASK            0x80u
+#define P02_CA_I2D_CMVTC_SHIFT           7
+#define P02_CA_I2D_CMVTC_WIDTH           1
+#define P02_CA_I2D_CMVTC_WR_OK           1
+#define P02_CA_I2D_CMVTC_KEEP            0x57u
+#define P02_CA_I2D_CMVTC_FIXED           0x00u
+#define HDMIRX_P_AUD_SDM_CMVTC_PORT_ADDR P02_CA_I2D_PORT_ADDR
+#define HDMIRX_P_AUD_SDM_CMVTC_INDEX     P02_CA_I2D_INDEX
+#define HDMIRX_P_AUD_SDM_CMVTC_MASK      0x80u
+#define HDMIRX_P_AUD_SDM_CMVTC_SHIFT     7
+#define HDMIRX_P_AUD_SDM_CMVTC_WIDTH     1
+#define HDMIRX_P_AUD_SDM_CMVTC_WR_OK     1
+#define HDMIRX_P_AUD_SDM_CMVTC_KEEP      0x57u
+#define HDMIRX_P_AUD_SDM_CMVTC_FIXED     0x00u
+/* P02.CA[2D].cmvbc (RW bits 6:6): cmvbc */
+#define P02_CA_I2D_CMVBC_PORT_ADDR       P02_CA_I2D_PORT_ADDR
+#define P02_CA_I2D_CMVBC_INDEX           P02_CA_I2D_INDEX
+#define P02_CA_I2D_CMVBC_MASK            0x40u
+#define P02_CA_I2D_CMVBC_SHIFT           6
+#define P02_CA_I2D_CMVBC_WIDTH           1
+#define P02_CA_I2D_CMVBC_WR_OK           1
+#define P02_CA_I2D_CMVBC_KEEP            0x97u
+#define P02_CA_I2D_CMVBC_FIXED           0x00u
+#define HDMIRX_P_AUD_SDM_CMVBC_PORT_ADDR P02_CA_I2D_PORT_ADDR
+#define HDMIRX_P_AUD_SDM_CMVBC_INDEX     P02_CA_I2D_INDEX
+#define HDMIRX_P_AUD_SDM_CMVBC_MASK      0x40u
+#define HDMIRX_P_AUD_SDM_CMVBC_SHIFT     6
+#define HDMIRX_P_AUD_SDM_CMVBC_WIDTH     1
+#define HDMIRX_P_AUD_SDM_CMVBC_WR_OK     1
+#define HDMIRX_P_AUD_SDM_CMVBC_KEEP      0x97u
+#define HDMIRX_P_AUD_SDM_CMVBC_FIXED     0x00u
+/* P02.CA[2D].ssdmou (RO bits 5:5): ssdmou */
+#define P02_CA_I2D_SSDMOU_PORT_ADDR       P02_CA_I2D_PORT_ADDR
+#define P02_CA_I2D_SSDMOU_INDEX           P02_CA_I2D_INDEX
+#define P02_CA_I2D_SSDMOU_MASK            0x20u
+#define P02_CA_I2D_SSDMOU_SHIFT           5
+#define P02_CA_I2D_SSDMOU_WIDTH           1
+#define HDMIRX_P_AUD_SDM_SSDMOU_PORT_ADDR P02_CA_I2D_PORT_ADDR
+#define HDMIRX_P_AUD_SDM_SSDMOU_INDEX     P02_CA_I2D_INDEX
+#define HDMIRX_P_AUD_SDM_SSDMOU_MASK      0x20u
+#define HDMIRX_P_AUD_SDM_SSDMOU_SHIFT     5
+#define HDMIRX_P_AUD_SDM_SSDMOU_WIDTH     1
+/* P02.CA[2D].tef (RW bits 4:4): tef */
+#define P02_CA_I2D_TEF_PORT_ADDR       P02_CA_I2D_PORT_ADDR
+#define P02_CA_I2D_TEF_INDEX           P02_CA_I2D_INDEX
+#define P02_CA_I2D_TEF_MASK            0x10u
+#define P02_CA_I2D_TEF_SHIFT           4
+#define P02_CA_I2D_TEF_WIDTH           1
+#define P02_CA_I2D_TEF_WR_OK           1
+#define P02_CA_I2D_TEF_KEEP            0xC7u
+#define P02_CA_I2D_TEF_FIXED           0x00u
+#define HDMIRX_P_AUD_SDM_TEF_PORT_ADDR P02_CA_I2D_PORT_ADDR
+#define HDMIRX_P_AUD_SDM_TEF_INDEX     P02_CA_I2D_INDEX
+#define HDMIRX_P_AUD_SDM_TEF_MASK      0x10u
+#define HDMIRX_P_AUD_SDM_TEF_SHIFT     4
+#define HDMIRX_P_AUD_SDM_TEF_WIDTH     1
+#define HDMIRX_P_AUD_SDM_TEF_WR_OK     1
+#define HDMIRX_P_AUD_SDM_TEF_KEEP      0xC7u
+#define HDMIRX_P_AUD_SDM_TEF_FIXED     0x00u
+/* P02.CA[2D].w1c5 (WO bits 3:3): w1c5 */
+#define P02_CA_I2D_W1C5_PORT_ADDR       P02_CA_I2D_PORT_ADDR
+#define P02_CA_I2D_W1C5_INDEX           P02_CA_I2D_INDEX
+#define P02_CA_I2D_W1C5_MASK            0x08u
+#define P02_CA_I2D_W1C5_SHIFT           3
+#define P02_CA_I2D_W1C5_WIDTH           1
+#define P02_CA_I2D_W1C5_WR_OK           1
+#define P02_CA_I2D_W1C5_KEEP            0xD7u
+#define P02_CA_I2D_W1C5_FIXED           0x00u
+#define HDMIRX_P_AUD_SDM_W1C5_PORT_ADDR P02_CA_I2D_PORT_ADDR
+#define HDMIRX_P_AUD_SDM_W1C5_INDEX     P02_CA_I2D_INDEX
+#define HDMIRX_P_AUD_SDM_W1C5_MASK      0x08u
+#define HDMIRX_P_AUD_SDM_W1C5_SHIFT     3
+#define HDMIRX_P_AUD_SDM_W1C5_WIDTH     1
+#define HDMIRX_P_AUD_SDM_W1C5_WR_OK     1
+#define HDMIRX_P_AUD_SDM_W1C5_KEEP      0xD7u
+#define HDMIRX_P_AUD_SDM_W1C5_FIXED     0x00u
+/* P02.CA[2D].pem (RW bits 2:2): pem */
+#define P02_CA_I2D_PEM_PORT_ADDR       P02_CA_I2D_PORT_ADDR
+#define P02_CA_I2D_PEM_INDEX           P02_CA_I2D_INDEX
+#define P02_CA_I2D_PEM_MASK            0x04u
+#define P02_CA_I2D_PEM_SHIFT           2
+#define P02_CA_I2D_PEM_WIDTH           1
+#define P02_CA_I2D_PEM_WR_OK           1
+#define P02_CA_I2D_PEM_KEEP            0xD3u
+#define P02_CA_I2D_PEM_FIXED           0x00u
+#define HDMIRX_P_AUD_SDM_PEM_PORT_ADDR P02_CA_I2D_PORT_ADDR
+#define HDMIRX_P_AUD_SDM_PEM_INDEX     P02_CA_I2D_INDEX
+#define HDMIRX_P_AUD_SDM_PEM_MASK      0x04u
+#define HDMIRX_P_AUD_SDM_PEM_SHIFT     2
+#define HDMIRX_P_AUD_SDM_PEM_WIDTH     1
+#define HDMIRX_P_AUD_SDM_PEM_WR_OK     1
+#define HDMIRX_P_AUD_SDM_PEM_KEEP      0xD3u
+#define HDMIRX_P_AUD_SDM_PEM_FIXED     0x00u
+/* P02.CA[2D].esdm (RW4 bits 1:1): fractional modulator on */
+#define P02_CA_I2D_ESDM_PORT_ADDR       P02_CA_I2D_PORT_ADDR
+#define P02_CA_I2D_ESDM_INDEX           P02_CA_I2D_INDEX
+#define P02_CA_I2D_ESDM_MASK            0x02u
+#define P02_CA_I2D_ESDM_SHIFT           1
+#define P02_CA_I2D_ESDM_WIDTH           1
+#define P02_CA_I2D_ESDM_WR_OK           1
+#define P02_CA_I2D_ESDM_KEEP            0xD5u
+#define P02_CA_I2D_ESDM_FIXED           0x00u
+#define HDMIRX_P_AUD_SDM_ESDM_PORT_ADDR P02_CA_I2D_PORT_ADDR
+#define HDMIRX_P_AUD_SDM_ESDM_INDEX     P02_CA_I2D_INDEX
+#define HDMIRX_P_AUD_SDM_ESDM_MASK      0x02u
+#define HDMIRX_P_AUD_SDM_ESDM_SHIFT     1
+#define HDMIRX_P_AUD_SDM_ESDM_WIDTH     1
+#define HDMIRX_P_AUD_SDM_ESDM_WR_OK     1
+#define HDMIRX_P_AUD_SDM_ESDM_KEEP      0xD5u
+#define HDMIRX_P_AUD_SDM_ESDM_FIXED     0x00u
+/* P02.CA[2D].hdmi_ca2d_dummy_bit0 (RW bits 0:0): hdmi_ca2d_dummy_bit0 */
+#define P02_CA_I2D_HDMI_CA2D_DUMMY_BIT0_PORT_ADDR       P02_CA_I2D_PORT_ADDR
+#define P02_CA_I2D_HDMI_CA2D_DUMMY_BIT0_INDEX           P02_CA_I2D_INDEX
+#define P02_CA_I2D_HDMI_CA2D_DUMMY_BIT0_MASK            0x01u
+#define P02_CA_I2D_HDMI_CA2D_DUMMY_BIT0_SHIFT           0
+#define P02_CA_I2D_HDMI_CA2D_DUMMY_BIT0_WIDTH           1
+#define P02_CA_I2D_HDMI_CA2D_DUMMY_BIT0_WR_OK           1
+#define P02_CA_I2D_HDMI_CA2D_DUMMY_BIT0_KEEP            0xD6u
+#define P02_CA_I2D_HDMI_CA2D_DUMMY_BIT0_FIXED           0x00u
+#define HDMIRX_P_AUD_SDM_HDMI_CA2D_DUMMY_BIT0_PORT_ADDR P02_CA_I2D_PORT_ADDR
+#define HDMIRX_P_AUD_SDM_HDMI_CA2D_DUMMY_BIT0_INDEX     P02_CA_I2D_INDEX
+#define HDMIRX_P_AUD_SDM_HDMI_CA2D_DUMMY_BIT0_MASK      0x01u
+#define HDMIRX_P_AUD_SDM_HDMI_CA2D_DUMMY_BIT0_SHIFT     0
+#define HDMIRX_P_AUD_SDM_HDMI_CA2D_DUMMY_BIT0_WIDTH     1
+#define HDMIRX_P_AUD_SDM_HDMI_CA2D_DUMMY_BIT0_WR_OK     1
+#define HDMIRX_P_AUD_SDM_HDMI_CA2D_DUMMY_BIT0_KEEP      0xD6u
+#define HDMIRX_P_AUD_SDM_HDMI_CA2D_DUMMY_BIT0_FIXED     0x00u
 
 /* ---- P02_CA_I30 (P02.CA[30]) HDMIRX_P_AVMUTE_CTRL: page 02 0x02CA index 0x30 */
 #define P02_CA_I30_PORT_ADDR             0x02CAu
@@ -14058,7 +15646,7 @@
 #define HDMIRX_P_WDG1_VWDACT_WR_OK     1
 #define HDMIRX_P_WDG1_VWDACT_KEEP      0xEFu
 #define HDMIRX_P_WDG1_VWDACT_FIXED     0x00u
-/* P02.CA[32].xv (RW bits 3:0): xv */
+/* P02.CA[32].xv (RW bits 3:0): packet check count */
 #define P02_CA_I32_XV_PORT_ADDR    P02_CA_I32_PORT_ADDR
 #define P02_CA_I32_XV_INDEX        P02_CA_I32_INDEX
 #define P02_CA_I32_XV_MASK         0x0Fu
@@ -14067,6 +15655,7 @@
 #define P02_CA_I32_XV_WR_OK        1
 #define P02_CA_I32_XV_KEEP         0xF0u
 #define P02_CA_I32_XV_FIXED        0x00u
+#define P02_CA_I32_XV_PLAY         0x03u
 #define HDMIRX_P_WDG1_XV_PORT_ADDR P02_CA_I32_PORT_ADDR
 #define HDMIRX_P_WDG1_XV_INDEX     P02_CA_I32_INDEX
 #define HDMIRX_P_WDG1_XV_MASK      0x0Fu
@@ -14075,6 +15664,372 @@
 #define HDMIRX_P_WDG1_XV_WR_OK     1
 #define HDMIRX_P_WDG1_XV_KEEP      0xF0u
 #define HDMIRX_P_WDG1_XV_FIXED     0x00u
+#define HDMIRX_P_WDG1_XV_PLAY      0x03u
+
+/* ---- P02_CA_I33 (P02.CA[33]) HDMIRX_P_WDG2: page 02 0x02CA index 0x33 */
+#define P02_CA_I33_PORT_ADDR      0x02CAu
+#define P02_CA_I33_INDEX          0x33u
+#define P02_CA_I33_NOKEEP_MASK    0x00u
+#define P02_CA_I33_NOWR_MASK      0x00u
+#define P02_CA_I33_W1C_MASK       0x00u
+#define P02_CA_I33_FIXED          0x00u
+#define HDMIRX_P_WDG2_PORT_ADDR   0x02CAu
+#define HDMIRX_P_WDG2_INDEX       0x33u
+#define HDMIRX_P_WDG2_NOKEEP_MASK 0x00u
+#define HDMIRX_P_WDG2_NOWR_MASK   0x00u
+#define HDMIRX_P_WDG2_W1C_MASK    0x00u
+#define HDMIRX_P_WDG2_FIXED       0x00u
+/* P02.CA[33].vwdap (RW bits 7:7): vwdap */
+#define P02_CA_I33_VWDAP_PORT_ADDR    P02_CA_I33_PORT_ADDR
+#define P02_CA_I33_VWDAP_INDEX        P02_CA_I33_INDEX
+#define P02_CA_I33_VWDAP_MASK         0x80u
+#define P02_CA_I33_VWDAP_SHIFT        7
+#define P02_CA_I33_VWDAP_WIDTH        1
+#define P02_CA_I33_VWDAP_WR_OK        1
+#define P02_CA_I33_VWDAP_KEEP         0x7Fu
+#define P02_CA_I33_VWDAP_FIXED        0x00u
+#define HDMIRX_P_WDG2_VWDAP_PORT_ADDR P02_CA_I33_PORT_ADDR
+#define HDMIRX_P_WDG2_VWDAP_INDEX     P02_CA_I33_INDEX
+#define HDMIRX_P_WDG2_VWDAP_MASK      0x80u
+#define HDMIRX_P_WDG2_VWDAP_SHIFT     7
+#define HDMIRX_P_WDG2_VWDAP_WIDTH     1
+#define HDMIRX_P_WDG2_VWDAP_WR_OK     1
+#define HDMIRX_P_WDG2_VWDAP_KEEP      0x7Fu
+#define HDMIRX_P_WDG2_VWDAP_FIXED     0x00u
+/* P02.CA[33].vwdlf (RW bits 6:6): vwdlf */
+#define P02_CA_I33_VWDLF_PORT_ADDR    P02_CA_I33_PORT_ADDR
+#define P02_CA_I33_VWDLF_INDEX        P02_CA_I33_INDEX
+#define P02_CA_I33_VWDLF_MASK         0x40u
+#define P02_CA_I33_VWDLF_SHIFT        6
+#define P02_CA_I33_VWDLF_WIDTH        1
+#define P02_CA_I33_VWDLF_WR_OK        1
+#define P02_CA_I33_VWDLF_KEEP         0xBFu
+#define P02_CA_I33_VWDLF_FIXED        0x00u
+#define HDMIRX_P_WDG2_VWDLF_PORT_ADDR P02_CA_I33_PORT_ADDR
+#define HDMIRX_P_WDG2_VWDLF_INDEX     P02_CA_I33_INDEX
+#define HDMIRX_P_WDG2_VWDLF_MASK      0x40u
+#define HDMIRX_P_WDG2_VWDLF_SHIFT     6
+#define HDMIRX_P_WDG2_VWDLF_WIDTH     1
+#define HDMIRX_P_WDG2_VWDLF_WR_OK     1
+#define HDMIRX_P_WDG2_VWDLF_KEEP      0xBFu
+#define HDMIRX_P_WDG2_VWDLF_FIXED     0x00u
+/* P02.CA[33].vwdafo (RW bits 5:5): vwdafo */
+#define P02_CA_I33_VWDAFO_PORT_ADDR    P02_CA_I33_PORT_ADDR
+#define P02_CA_I33_VWDAFO_INDEX        P02_CA_I33_INDEX
+#define P02_CA_I33_VWDAFO_MASK         0x20u
+#define P02_CA_I33_VWDAFO_SHIFT        5
+#define P02_CA_I33_VWDAFO_WIDTH        1
+#define P02_CA_I33_VWDAFO_WR_OK        1
+#define P02_CA_I33_VWDAFO_KEEP         0xDFu
+#define P02_CA_I33_VWDAFO_FIXED        0x00u
+#define HDMIRX_P_WDG2_VWDAFO_PORT_ADDR P02_CA_I33_PORT_ADDR
+#define HDMIRX_P_WDG2_VWDAFO_INDEX     P02_CA_I33_INDEX
+#define HDMIRX_P_WDG2_VWDAFO_MASK      0x20u
+#define HDMIRX_P_WDG2_VWDAFO_SHIFT     5
+#define HDMIRX_P_WDG2_VWDAFO_WIDTH     1
+#define HDMIRX_P_WDG2_VWDAFO_WR_OK     1
+#define HDMIRX_P_WDG2_VWDAFO_KEEP      0xDFu
+#define HDMIRX_P_WDG2_VWDAFO_FIXED     0x00u
+/* P02.CA[33].vwdafu (RW bits 4:4): vwdafu */
+#define P02_CA_I33_VWDAFU_PORT_ADDR    P02_CA_I33_PORT_ADDR
+#define P02_CA_I33_VWDAFU_INDEX        P02_CA_I33_INDEX
+#define P02_CA_I33_VWDAFU_MASK         0x10u
+#define P02_CA_I33_VWDAFU_SHIFT        4
+#define P02_CA_I33_VWDAFU_WIDTH        1
+#define P02_CA_I33_VWDAFU_WR_OK        1
+#define P02_CA_I33_VWDAFU_KEEP         0xEFu
+#define P02_CA_I33_VWDAFU_FIXED        0x00u
+#define HDMIRX_P_WDG2_VWDAFU_PORT_ADDR P02_CA_I33_PORT_ADDR
+#define HDMIRX_P_WDG2_VWDAFU_INDEX     P02_CA_I33_INDEX
+#define HDMIRX_P_WDG2_VWDAFU_MASK      0x10u
+#define HDMIRX_P_WDG2_VWDAFU_SHIFT     4
+#define HDMIRX_P_WDG2_VWDAFU_WIDTH     1
+#define HDMIRX_P_WDG2_VWDAFU_WR_OK     1
+#define HDMIRX_P_WDG2_VWDAFU_KEEP      0xEFu
+#define HDMIRX_P_WDG2_VWDAFU_FIXED     0x00u
+/* P02.CA[33].yv (RW bits 3:0): packet check count */
+#define P02_CA_I33_YV_PORT_ADDR    P02_CA_I33_PORT_ADDR
+#define P02_CA_I33_YV_INDEX        P02_CA_I33_INDEX
+#define P02_CA_I33_YV_MASK         0x0Fu
+#define P02_CA_I33_YV_SHIFT        0
+#define P02_CA_I33_YV_WIDTH        4
+#define P02_CA_I33_YV_WR_OK        1
+#define P02_CA_I33_YV_KEEP         0xF0u
+#define P02_CA_I33_YV_FIXED        0x00u
+#define P02_CA_I33_YV_PLAY         0x03u
+#define HDMIRX_P_WDG2_YV_PORT_ADDR P02_CA_I33_PORT_ADDR
+#define HDMIRX_P_WDG2_YV_INDEX     P02_CA_I33_INDEX
+#define HDMIRX_P_WDG2_YV_MASK      0x0Fu
+#define HDMIRX_P_WDG2_YV_SHIFT     0
+#define HDMIRX_P_WDG2_YV_WIDTH     4
+#define HDMIRX_P_WDG2_YV_WR_OK     1
+#define HDMIRX_P_WDG2_YV_KEEP      0xF0u
+#define HDMIRX_P_WDG2_YV_FIXED     0x00u
+#define HDMIRX_P_WDG2_YV_PLAY      0x03u
+
+/* ---- P02_CA_I38 (P02.CA[38]) HDMIRX_P_AUD_PLL_PWR: page 02 0x02CA index 0x38 */
+#define P02_CA_I38_PORT_ADDR             0x02CAu
+#define P02_CA_I38_INDEX                 0x38u
+#define P02_CA_I38_NOKEEP_MASK           0x00u
+#define P02_CA_I38_NOWR_MASK             0x00u
+#define P02_CA_I38_W1C_MASK              0x00u
+#define P02_CA_I38_FIXED                 0x00u
+#define HDMIRX_P_AUD_PLL_PWR_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_PLL_PWR_INDEX       0x38u
+#define HDMIRX_P_AUD_PLL_PWR_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_PLL_PWR_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_PLL_PWR_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_PLL_PWR_FIXED       0x00u
+/* P02.CA[38].reg_dpll_pwdn (RW bits 7:7): 1 = PLL off (the reset state) */
+#define P02_CA_I38_REG_DPLL_PWDN_PORT_ADDR           P02_CA_I38_PORT_ADDR
+#define P02_CA_I38_REG_DPLL_PWDN_INDEX               P02_CA_I38_INDEX
+#define P02_CA_I38_REG_DPLL_PWDN_MASK                0x80u
+#define P02_CA_I38_REG_DPLL_PWDN_SHIFT               7
+#define P02_CA_I38_REG_DPLL_PWDN_WIDTH               1
+#define P02_CA_I38_REG_DPLL_PWDN_WR_OK               1
+#define P02_CA_I38_REG_DPLL_PWDN_KEEP                0x7Fu
+#define P02_CA_I38_REG_DPLL_PWDN_FIXED               0x00u
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_PWDN_PORT_ADDR P02_CA_I38_PORT_ADDR
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_PWDN_INDEX     P02_CA_I38_INDEX
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_PWDN_MASK      0x80u
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_PWDN_SHIFT     7
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_PWDN_WIDTH     1
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_PWDN_WR_OK     1
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_PWDN_KEEP      0x7Fu
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_PWDN_FIXED     0x00u
+/* P02.CA[38].reg_dpll_freeze (RW bits 6:6): reg_dpll_freeze */
+#define P02_CA_I38_REG_DPLL_FREEZE_PORT_ADDR           P02_CA_I38_PORT_ADDR
+#define P02_CA_I38_REG_DPLL_FREEZE_INDEX               P02_CA_I38_INDEX
+#define P02_CA_I38_REG_DPLL_FREEZE_MASK                0x40u
+#define P02_CA_I38_REG_DPLL_FREEZE_SHIFT               6
+#define P02_CA_I38_REG_DPLL_FREEZE_WIDTH               1
+#define P02_CA_I38_REG_DPLL_FREEZE_WR_OK               1
+#define P02_CA_I38_REG_DPLL_FREEZE_KEEP                0xBFu
+#define P02_CA_I38_REG_DPLL_FREEZE_FIXED               0x00u
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_FREEZE_PORT_ADDR P02_CA_I38_PORT_ADDR
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_FREEZE_INDEX     P02_CA_I38_INDEX
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_FREEZE_MASK      0x40u
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_FREEZE_SHIFT     6
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_FREEZE_WIDTH     1
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_FREEZE_WR_OK     1
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_FREEZE_KEEP      0xBFu
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_FREEZE_FIXED     0x00u
+/* P02.CA[38].reg_dpll_o (RW4 bits 5:4): output divider */
+#define P02_CA_I38_REG_DPLL_O_PORT_ADDR           P02_CA_I38_PORT_ADDR
+#define P02_CA_I38_REG_DPLL_O_INDEX               P02_CA_I38_INDEX
+#define P02_CA_I38_REG_DPLL_O_MASK                0x30u
+#define P02_CA_I38_REG_DPLL_O_SHIFT               4
+#define P02_CA_I38_REG_DPLL_O_WIDTH               2
+#define P02_CA_I38_REG_DPLL_O_WR_OK               1
+#define P02_CA_I38_REG_DPLL_O_KEEP                0xCFu
+#define P02_CA_I38_REG_DPLL_O_FIXED               0x00u
+#define P02_CA_I38_REG_DPLL_O_PLAY                0x00u
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_O_PORT_ADDR P02_CA_I38_PORT_ADDR
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_O_INDEX     P02_CA_I38_INDEX
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_O_MASK      0x30u
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_O_SHIFT     4
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_O_WIDTH     2
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_O_WR_OK     1
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_O_KEEP      0xCFu
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_O_FIXED     0x00u
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_O_PLAY      0x00u
+/* P02.CA[38].reg_dpll_calbp (RW bits 3:3): reg_dpll_calbp */
+#define P02_CA_I38_REG_DPLL_CALBP_PORT_ADDR           P02_CA_I38_PORT_ADDR
+#define P02_CA_I38_REG_DPLL_CALBP_INDEX               P02_CA_I38_INDEX
+#define P02_CA_I38_REG_DPLL_CALBP_MASK                0x08u
+#define P02_CA_I38_REG_DPLL_CALBP_SHIFT               3
+#define P02_CA_I38_REG_DPLL_CALBP_WIDTH               1
+#define P02_CA_I38_REG_DPLL_CALBP_WR_OK               1
+#define P02_CA_I38_REG_DPLL_CALBP_KEEP                0xF7u
+#define P02_CA_I38_REG_DPLL_CALBP_FIXED               0x00u
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALBP_PORT_ADDR P02_CA_I38_PORT_ADDR
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALBP_INDEX     P02_CA_I38_INDEX
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALBP_MASK      0x08u
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALBP_SHIFT     3
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALBP_WIDTH     1
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALBP_WR_OK     1
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALBP_KEEP      0xF7u
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALBP_FIXED     0x00u
+/* P02.CA[38].reg_dpll_calsw (RW bits 2:2): third calibration bit */
+#define P02_CA_I38_REG_DPLL_CALSW_PORT_ADDR           P02_CA_I38_PORT_ADDR
+#define P02_CA_I38_REG_DPLL_CALSW_INDEX               P02_CA_I38_INDEX
+#define P02_CA_I38_REG_DPLL_CALSW_MASK                0x04u
+#define P02_CA_I38_REG_DPLL_CALSW_SHIFT               2
+#define P02_CA_I38_REG_DPLL_CALSW_WIDTH               1
+#define P02_CA_I38_REG_DPLL_CALSW_WR_OK               1
+#define P02_CA_I38_REG_DPLL_CALSW_KEEP                0xFBu
+#define P02_CA_I38_REG_DPLL_CALSW_FIXED               0x00u
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALSW_PORT_ADDR P02_CA_I38_PORT_ADDR
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALSW_INDEX     P02_CA_I38_INDEX
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALSW_MASK      0x04u
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALSW_SHIFT     2
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALSW_WIDTH     1
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALSW_WR_OK     1
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALSW_KEEP      0xFBu
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALSW_FIXED     0x00u
+/* P02.CA[38].reg_dpll_callch (RW bits 1:1): second calibration bit */
+#define P02_CA_I38_REG_DPLL_CALLCH_PORT_ADDR           P02_CA_I38_PORT_ADDR
+#define P02_CA_I38_REG_DPLL_CALLCH_INDEX               P02_CA_I38_INDEX
+#define P02_CA_I38_REG_DPLL_CALLCH_MASK                0x02u
+#define P02_CA_I38_REG_DPLL_CALLCH_SHIFT               1
+#define P02_CA_I38_REG_DPLL_CALLCH_WIDTH               1
+#define P02_CA_I38_REG_DPLL_CALLCH_WR_OK               1
+#define P02_CA_I38_REG_DPLL_CALLCH_KEEP                0xFDu
+#define P02_CA_I38_REG_DPLL_CALLCH_FIXED               0x00u
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALLCH_PORT_ADDR P02_CA_I38_PORT_ADDR
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALLCH_INDEX     P02_CA_I38_INDEX
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALLCH_MASK      0x02u
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALLCH_SHIFT     1
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALLCH_WIDTH     1
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALLCH_WR_OK     1
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALLCH_KEEP      0xFDu
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CALLCH_FIXED     0x00u
+/* P02.CA[38].reg_dpll_cmpen (RW bits 0:0): first calibration bit */
+#define P02_CA_I38_REG_DPLL_CMPEN_PORT_ADDR           P02_CA_I38_PORT_ADDR
+#define P02_CA_I38_REG_DPLL_CMPEN_INDEX               P02_CA_I38_INDEX
+#define P02_CA_I38_REG_DPLL_CMPEN_MASK                0x01u
+#define P02_CA_I38_REG_DPLL_CMPEN_SHIFT               0
+#define P02_CA_I38_REG_DPLL_CMPEN_WIDTH               1
+#define P02_CA_I38_REG_DPLL_CMPEN_WR_OK               1
+#define P02_CA_I38_REG_DPLL_CMPEN_KEEP                0xFEu
+#define P02_CA_I38_REG_DPLL_CMPEN_FIXED               0x00u
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CMPEN_PORT_ADDR P02_CA_I38_PORT_ADDR
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CMPEN_INDEX     P02_CA_I38_INDEX
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CMPEN_MASK      0x01u
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CMPEN_SHIFT     0
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CMPEN_WIDTH     1
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CMPEN_WR_OK     1
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CMPEN_KEEP      0xFEu
+#define HDMIRX_P_AUD_PLL_PWR_REG_DPLL_CMPEN_FIXED     0x00u
+
+/* ---- P02_CA_I3A (P02.CA[3A]) HDMIRX_P_AUD_PLL_VCO: page 02 0x02CA index 0x3A */
+#define P02_CA_I3A_PORT_ADDR             0x02CAu
+#define P02_CA_I3A_INDEX                 0x3Au
+#define P02_CA_I3A_NOKEEP_MASK           0x80u
+#define P02_CA_I3A_NOWR_MASK             0x80u
+#define P02_CA_I3A_W1C_MASK              0x00u
+#define P02_CA_I3A_FIXED                 0x00u
+#define HDMIRX_P_AUD_PLL_VCO_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_PLL_VCO_INDEX       0x3Au
+#define HDMIRX_P_AUD_PLL_VCO_NOKEEP_MASK 0x80u
+#define HDMIRX_P_AUD_PLL_VCO_NOWR_MASK   0x80u
+#define HDMIRX_P_AUD_PLL_VCO_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_PLL_VCO_FIXED       0x00u
+/* P02.CA[3A].reg_dpll_wdo (RO bits 7:7): reg_dpll_wdo */
+#define P02_CA_I3A_REG_DPLL_WDO_PORT_ADDR           P02_CA_I3A_PORT_ADDR
+#define P02_CA_I3A_REG_DPLL_WDO_INDEX               P02_CA_I3A_INDEX
+#define P02_CA_I3A_REG_DPLL_WDO_MASK                0x80u
+#define P02_CA_I3A_REG_DPLL_WDO_SHIFT               7
+#define P02_CA_I3A_REG_DPLL_WDO_WIDTH               1
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDO_PORT_ADDR P02_CA_I3A_PORT_ADDR
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDO_INDEX     P02_CA_I3A_INDEX
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDO_MASK      0x80u
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDO_SHIFT     7
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDO_WIDTH     1
+/* P02.CA[3A].reg_dpll_wdrst (RW bits 6:6): reg_dpll_wdrst */
+#define P02_CA_I3A_REG_DPLL_WDRST_PORT_ADDR           P02_CA_I3A_PORT_ADDR
+#define P02_CA_I3A_REG_DPLL_WDRST_INDEX               P02_CA_I3A_INDEX
+#define P02_CA_I3A_REG_DPLL_WDRST_MASK                0x40u
+#define P02_CA_I3A_REG_DPLL_WDRST_SHIFT               6
+#define P02_CA_I3A_REG_DPLL_WDRST_WIDTH               1
+#define P02_CA_I3A_REG_DPLL_WDRST_WR_OK               1
+#define P02_CA_I3A_REG_DPLL_WDRST_KEEP                0x3Fu
+#define P02_CA_I3A_REG_DPLL_WDRST_FIXED               0x00u
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDRST_PORT_ADDR P02_CA_I3A_PORT_ADDR
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDRST_INDEX     P02_CA_I3A_INDEX
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDRST_MASK      0x40u
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDRST_SHIFT     6
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDRST_WIDTH     1
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDRST_WR_OK     1
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDRST_KEEP      0x3Fu
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDRST_FIXED     0x00u
+/* P02.CA[3A].reg_dpll_wdset (RW bits 5:5): reg_dpll_wdset */
+#define P02_CA_I3A_REG_DPLL_WDSET_PORT_ADDR           P02_CA_I3A_PORT_ADDR
+#define P02_CA_I3A_REG_DPLL_WDSET_INDEX               P02_CA_I3A_INDEX
+#define P02_CA_I3A_REG_DPLL_WDSET_MASK                0x20u
+#define P02_CA_I3A_REG_DPLL_WDSET_SHIFT               5
+#define P02_CA_I3A_REG_DPLL_WDSET_WIDTH               1
+#define P02_CA_I3A_REG_DPLL_WDSET_WR_OK               1
+#define P02_CA_I3A_REG_DPLL_WDSET_KEEP                0x5Fu
+#define P02_CA_I3A_REG_DPLL_WDSET_FIXED               0x00u
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDSET_PORT_ADDR P02_CA_I3A_PORT_ADDR
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDSET_INDEX     P02_CA_I3A_INDEX
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDSET_MASK      0x20u
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDSET_SHIFT     5
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDSET_WIDTH     1
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDSET_WR_OK     1
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDSET_KEEP      0x5Fu
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_WDSET_FIXED     0x00u
+/* P02.CA[3A].reg_dpll_vcomd (RW bits 4:3): VCO range */
+#define P02_CA_I3A_REG_DPLL_VCOMD_PORT_ADDR           P02_CA_I3A_PORT_ADDR
+#define P02_CA_I3A_REG_DPLL_VCOMD_INDEX               P02_CA_I3A_INDEX
+#define P02_CA_I3A_REG_DPLL_VCOMD_MASK                0x18u
+#define P02_CA_I3A_REG_DPLL_VCOMD_SHIFT               3
+#define P02_CA_I3A_REG_DPLL_VCOMD_WIDTH               2
+#define P02_CA_I3A_REG_DPLL_VCOMD_WR_OK               1
+#define P02_CA_I3A_REG_DPLL_VCOMD_KEEP                0x67u
+#define P02_CA_I3A_REG_DPLL_VCOMD_FIXED               0x00u
+#define P02_CA_I3A_REG_DPLL_VCOMD_VCO_378M            0x10u
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_VCOMD_PORT_ADDR P02_CA_I3A_PORT_ADDR
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_VCOMD_INDEX     P02_CA_I3A_INDEX
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_VCOMD_MASK      0x18u
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_VCOMD_SHIFT     3
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_VCOMD_WIDTH     2
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_VCOMD_WR_OK     1
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_VCOMD_KEEP      0x67u
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_VCOMD_FIXED     0x00u
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_VCOMD_VCO_378M  0x10u
+/* P02.CA[3A].reg_dpll_reserve (RW bits 2:2): bypass of the pre-divider */
+#define P02_CA_I3A_REG_DPLL_RESERVE_PORT_ADDR           P02_CA_I3A_PORT_ADDR
+#define P02_CA_I3A_REG_DPLL_RESERVE_INDEX               P02_CA_I3A_INDEX
+#define P02_CA_I3A_REG_DPLL_RESERVE_MASK                0x04u
+#define P02_CA_I3A_REG_DPLL_RESERVE_SHIFT               2
+#define P02_CA_I3A_REG_DPLL_RESERVE_WIDTH               1
+#define P02_CA_I3A_REG_DPLL_RESERVE_WR_OK               1
+#define P02_CA_I3A_REG_DPLL_RESERVE_KEEP                0x7Bu
+#define P02_CA_I3A_REG_DPLL_RESERVE_FIXED               0x00u
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_RESERVE_PORT_ADDR P02_CA_I3A_PORT_ADDR
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_RESERVE_INDEX     P02_CA_I3A_INDEX
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_RESERVE_MASK      0x04u
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_RESERVE_SHIFT     2
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_RESERVE_WIDTH     1
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_RESERVE_WR_OK     1
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_RESERVE_KEEP      0x7Bu
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_RESERVE_FIXED     0x00u
+/* P02.CA[3A].reg_dpll_stop (RW bits 1:1): 1 = the tracking may tune the PLL */
+#define P02_CA_I3A_REG_DPLL_STOP_PORT_ADDR           P02_CA_I3A_PORT_ADDR
+#define P02_CA_I3A_REG_DPLL_STOP_INDEX               P02_CA_I3A_INDEX
+#define P02_CA_I3A_REG_DPLL_STOP_MASK                0x02u
+#define P02_CA_I3A_REG_DPLL_STOP_SHIFT               1
+#define P02_CA_I3A_REG_DPLL_STOP_WIDTH               1
+#define P02_CA_I3A_REG_DPLL_STOP_WR_OK               1
+#define P02_CA_I3A_REG_DPLL_STOP_KEEP                0x7Du
+#define P02_CA_I3A_REG_DPLL_STOP_FIXED               0x00u
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_STOP_PORT_ADDR P02_CA_I3A_PORT_ADDR
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_STOP_INDEX     P02_CA_I3A_INDEX
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_STOP_MASK      0x02u
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_STOP_SHIFT     1
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_STOP_WIDTH     1
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_STOP_WR_OK     1
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_STOP_KEEP      0x7Du
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_STOP_FIXED     0x00u
+/* P02.CA[3A].reg_dpll_cp (RW bits 0:0): reg_dpll_cp */
+#define P02_CA_I3A_REG_DPLL_CP_PORT_ADDR           P02_CA_I3A_PORT_ADDR
+#define P02_CA_I3A_REG_DPLL_CP_INDEX               P02_CA_I3A_INDEX
+#define P02_CA_I3A_REG_DPLL_CP_MASK                0x01u
+#define P02_CA_I3A_REG_DPLL_CP_SHIFT               0
+#define P02_CA_I3A_REG_DPLL_CP_WIDTH               1
+#define P02_CA_I3A_REG_DPLL_CP_WR_OK               1
+#define P02_CA_I3A_REG_DPLL_CP_KEEP                0x7Eu
+#define P02_CA_I3A_REG_DPLL_CP_FIXED               0x00u
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_CP_PORT_ADDR P02_CA_I3A_PORT_ADDR
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_CP_INDEX     P02_CA_I3A_INDEX
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_CP_MASK      0x01u
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_CP_SHIFT     0
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_CP_WIDTH     1
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_CP_WR_OK     1
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_CP_KEEP      0x7Eu
+#define HDMIRX_P_AUD_PLL_VCO_REG_DPLL_CP_FIXED     0x00u
 
 /* ---- P02_CA_I41 (P02.CA[41]) HDMIRX_P_PKT_WDG: page 02 0x02CA index 0x41 */
 #define P02_CA_I41_PORT_ADDR         0x02CAu
@@ -14759,7 +16714,10 @@
 #define HDMIRX_P_CSC_AUTO_PRDSAM_WR_OK     1
 #define HDMIRX_P_CSC_AUTO_PRDSAM_KEEP      0xF8u
 #define HDMIRX_P_CSC_AUTO_PRDSAM_FIXED     0x00u
-/* P02.CA[51].pucnr (WO bits 1:1): pucnr */
+/*
+ * P02.CA[51].pucnr (WO bits 1:1): 1 = take the last complete CTS / N pair into P02.CA[52]-[56];
+ * without it they read 0
+ */
 #define P02_CA_I51_PUCNR_PORT_ADDR        P02_CA_I51_PORT_ADDR
 #define P02_CA_I51_PUCNR_INDEX            P02_CA_I51_INDEX
 #define P02_CA_I51_PUCNR_MASK             0x02u
@@ -14776,7 +16734,7 @@
 #define HDMIRX_P_CSC_AUTO_PUCNR_WR_OK     1
 #define HDMIRX_P_CSC_AUTO_PUCNR_KEEP      0xFCu
 #define HDMIRX_P_CSC_AUTO_PUCNR_FIXED     0x00u
-/* P02.CA[51].pucsr (WO bits 0:0): pucsr */
+/* P02.CA[51].pucsr (WO bits 0:0): 1 = take the last complete channel status into P02.CA[57]-[5B] */
 #define P02_CA_I51_PUCSR_PORT_ADDR        P02_CA_I51_PORT_ADDR
 #define P02_CA_I51_PUCSR_INDEX            P02_CA_I51_INDEX
 #define P02_CA_I51_PUCSR_MASK             0x01u
@@ -14793,6 +16751,267 @@
 #define HDMIRX_P_CSC_AUTO_PUCSR_WR_OK     1
 #define HDMIRX_P_CSC_AUTO_PUCSR_KEEP      0xFCu
 #define HDMIRX_P_CSC_AUTO_PUCSR_FIXED     0x00u
+
+/* ---- P02_CA_I52 (P02.CA[52]) HDMIRX_P_ACR_CTS_H: page 02 0x02CA index 0x52 */
+#define P02_CA_I52_PORT_ADDR           0x02CAu
+#define P02_CA_I52_INDEX               0x52u
+#define P02_CA_I52_NOKEEP_MASK         0xFFu
+#define P02_CA_I52_NOWR_MASK           0xFFu
+#define P02_CA_I52_W1C_MASK            0x00u
+#define P02_CA_I52_FIXED               0x00u
+#define HDMIRX_P_ACR_CTS_H_PORT_ADDR   0x02CAu
+#define HDMIRX_P_ACR_CTS_H_INDEX       0x52u
+#define HDMIRX_P_ACR_CTS_H_NOKEEP_MASK 0xFFu
+#define HDMIRX_P_ACR_CTS_H_NOWR_MASK   0xFFu
+#define HDMIRX_P_ACR_CTS_H_W1C_MASK    0x00u
+#define HDMIRX_P_ACR_CTS_H_FIXED       0x00u
+/* P02.CA[52].cts_ca52 (RO bits 7:0): CTS bits 19:12 */
+#define P02_CA_I52_CTS_CA52_PORT_ADDR         P02_CA_I52_PORT_ADDR
+#define P02_CA_I52_CTS_CA52_INDEX             P02_CA_I52_INDEX
+#define P02_CA_I52_CTS_CA52_MASK              0xFFu
+#define P02_CA_I52_CTS_CA52_SHIFT             0
+#define P02_CA_I52_CTS_CA52_WIDTH             8
+#define HDMIRX_P_ACR_CTS_H_CTS_CA52_PORT_ADDR P02_CA_I52_PORT_ADDR
+#define HDMIRX_P_ACR_CTS_H_CTS_CA52_INDEX     P02_CA_I52_INDEX
+#define HDMIRX_P_ACR_CTS_H_CTS_CA52_MASK      0xFFu
+#define HDMIRX_P_ACR_CTS_H_CTS_CA52_SHIFT     0
+#define HDMIRX_P_ACR_CTS_H_CTS_CA52_WIDTH     8
+
+/* ---- P02_CA_I53 (P02.CA[53]) HDMIRX_P_ACR_CTS_M: page 02 0x02CA index 0x53 */
+#define P02_CA_I53_PORT_ADDR           0x02CAu
+#define P02_CA_I53_INDEX               0x53u
+#define P02_CA_I53_NOKEEP_MASK         0xFFu
+#define P02_CA_I53_NOWR_MASK           0xFFu
+#define P02_CA_I53_W1C_MASK            0x00u
+#define P02_CA_I53_FIXED               0x00u
+#define HDMIRX_P_ACR_CTS_M_PORT_ADDR   0x02CAu
+#define HDMIRX_P_ACR_CTS_M_INDEX       0x53u
+#define HDMIRX_P_ACR_CTS_M_NOKEEP_MASK 0xFFu
+#define HDMIRX_P_ACR_CTS_M_NOWR_MASK   0xFFu
+#define HDMIRX_P_ACR_CTS_M_W1C_MASK    0x00u
+#define HDMIRX_P_ACR_CTS_M_FIXED       0x00u
+/* P02.CA[53].cts_ca53 (RO bits 7:0): CTS bits 11:4 */
+#define P02_CA_I53_CTS_CA53_PORT_ADDR         P02_CA_I53_PORT_ADDR
+#define P02_CA_I53_CTS_CA53_INDEX             P02_CA_I53_INDEX
+#define P02_CA_I53_CTS_CA53_MASK              0xFFu
+#define P02_CA_I53_CTS_CA53_SHIFT             0
+#define P02_CA_I53_CTS_CA53_WIDTH             8
+#define HDMIRX_P_ACR_CTS_M_CTS_CA53_PORT_ADDR P02_CA_I53_PORT_ADDR
+#define HDMIRX_P_ACR_CTS_M_CTS_CA53_INDEX     P02_CA_I53_INDEX
+#define HDMIRX_P_ACR_CTS_M_CTS_CA53_MASK      0xFFu
+#define HDMIRX_P_ACR_CTS_M_CTS_CA53_SHIFT     0
+#define HDMIRX_P_ACR_CTS_M_CTS_CA53_WIDTH     8
+
+/* ---- P02_CA_I54 (P02.CA[54]) HDMIRX_P_ACR_CTS_N: page 02 0x02CA index 0x54 */
+#define P02_CA_I54_PORT_ADDR           0x02CAu
+#define P02_CA_I54_INDEX               0x54u
+#define P02_CA_I54_NOKEEP_MASK         0xFFu
+#define P02_CA_I54_NOWR_MASK           0xFFu
+#define P02_CA_I54_W1C_MASK            0x00u
+#define P02_CA_I54_FIXED               0x00u
+#define HDMIRX_P_ACR_CTS_N_PORT_ADDR   0x02CAu
+#define HDMIRX_P_ACR_CTS_N_INDEX       0x54u
+#define HDMIRX_P_ACR_CTS_N_NOKEEP_MASK 0xFFu
+#define HDMIRX_P_ACR_CTS_N_NOWR_MASK   0xFFu
+#define HDMIRX_P_ACR_CTS_N_W1C_MASK    0x00u
+#define HDMIRX_P_ACR_CTS_N_FIXED       0x00u
+/* P02.CA[54].cts_ca54 (RO bits 7:4): CTS bits 3:0 */
+#define P02_CA_I54_CTS_CA54_PORT_ADDR         P02_CA_I54_PORT_ADDR
+#define P02_CA_I54_CTS_CA54_INDEX             P02_CA_I54_INDEX
+#define P02_CA_I54_CTS_CA54_MASK              0xF0u
+#define P02_CA_I54_CTS_CA54_SHIFT             4
+#define P02_CA_I54_CTS_CA54_WIDTH             4
+#define HDMIRX_P_ACR_CTS_N_CTS_CA54_PORT_ADDR P02_CA_I54_PORT_ADDR
+#define HDMIRX_P_ACR_CTS_N_CTS_CA54_INDEX     P02_CA_I54_INDEX
+#define HDMIRX_P_ACR_CTS_N_CTS_CA54_MASK      0xF0u
+#define HDMIRX_P_ACR_CTS_N_CTS_CA54_SHIFT     4
+#define HDMIRX_P_ACR_CTS_N_CTS_CA54_WIDTH     4
+/* P02.CA[54].n_ca54 (RO bits 3:0): N bits 19:16 */
+#define P02_CA_I54_N_CA54_PORT_ADDR         P02_CA_I54_PORT_ADDR
+#define P02_CA_I54_N_CA54_INDEX             P02_CA_I54_INDEX
+#define P02_CA_I54_N_CA54_MASK              0x0Fu
+#define P02_CA_I54_N_CA54_SHIFT             0
+#define P02_CA_I54_N_CA54_WIDTH             4
+#define HDMIRX_P_ACR_CTS_N_N_CA54_PORT_ADDR P02_CA_I54_PORT_ADDR
+#define HDMIRX_P_ACR_CTS_N_N_CA54_INDEX     P02_CA_I54_INDEX
+#define HDMIRX_P_ACR_CTS_N_N_CA54_MASK      0x0Fu
+#define HDMIRX_P_ACR_CTS_N_N_CA54_SHIFT     0
+#define HDMIRX_P_ACR_CTS_N_N_CA54_WIDTH     4
+
+/* ---- P02_CA_I55 (P02.CA[55]) HDMIRX_P_ACR_N_M: page 02 0x02CA index 0x55 */
+#define P02_CA_I55_PORT_ADDR         0x02CAu
+#define P02_CA_I55_INDEX             0x55u
+#define P02_CA_I55_NOKEEP_MASK       0xFFu
+#define P02_CA_I55_NOWR_MASK         0xFFu
+#define P02_CA_I55_W1C_MASK          0x00u
+#define P02_CA_I55_FIXED             0x00u
+#define HDMIRX_P_ACR_N_M_PORT_ADDR   0x02CAu
+#define HDMIRX_P_ACR_N_M_INDEX       0x55u
+#define HDMIRX_P_ACR_N_M_NOKEEP_MASK 0xFFu
+#define HDMIRX_P_ACR_N_M_NOWR_MASK   0xFFu
+#define HDMIRX_P_ACR_N_M_W1C_MASK    0x00u
+#define HDMIRX_P_ACR_N_M_FIXED       0x00u
+/* P02.CA[55].n_ca55 (RO bits 7:0): N bits 15:8 */
+#define P02_CA_I55_N_CA55_PORT_ADDR       P02_CA_I55_PORT_ADDR
+#define P02_CA_I55_N_CA55_INDEX           P02_CA_I55_INDEX
+#define P02_CA_I55_N_CA55_MASK            0xFFu
+#define P02_CA_I55_N_CA55_SHIFT           0
+#define P02_CA_I55_N_CA55_WIDTH           8
+#define HDMIRX_P_ACR_N_M_N_CA55_PORT_ADDR P02_CA_I55_PORT_ADDR
+#define HDMIRX_P_ACR_N_M_N_CA55_INDEX     P02_CA_I55_INDEX
+#define HDMIRX_P_ACR_N_M_N_CA55_MASK      0xFFu
+#define HDMIRX_P_ACR_N_M_N_CA55_SHIFT     0
+#define HDMIRX_P_ACR_N_M_N_CA55_WIDTH     8
+
+/* ---- P02_CA_I56 (P02.CA[56]) HDMIRX_P_ACR_N_L: page 02 0x02CA index 0x56 */
+#define P02_CA_I56_PORT_ADDR         0x02CAu
+#define P02_CA_I56_INDEX             0x56u
+#define P02_CA_I56_NOKEEP_MASK       0xFFu
+#define P02_CA_I56_NOWR_MASK         0xFFu
+#define P02_CA_I56_W1C_MASK          0x00u
+#define P02_CA_I56_FIXED             0x00u
+#define HDMIRX_P_ACR_N_L_PORT_ADDR   0x02CAu
+#define HDMIRX_P_ACR_N_L_INDEX       0x56u
+#define HDMIRX_P_ACR_N_L_NOKEEP_MASK 0xFFu
+#define HDMIRX_P_ACR_N_L_NOWR_MASK   0xFFu
+#define HDMIRX_P_ACR_N_L_W1C_MASK    0x00u
+#define HDMIRX_P_ACR_N_L_FIXED       0x00u
+/* P02.CA[56].n_ca56 (RO bits 7:0): N bits 7:0 */
+#define P02_CA_I56_N_CA56_PORT_ADDR       P02_CA_I56_PORT_ADDR
+#define P02_CA_I56_N_CA56_INDEX           P02_CA_I56_INDEX
+#define P02_CA_I56_N_CA56_MASK            0xFFu
+#define P02_CA_I56_N_CA56_SHIFT           0
+#define P02_CA_I56_N_CA56_WIDTH           8
+#define HDMIRX_P_ACR_N_L_N_CA56_PORT_ADDR P02_CA_I56_PORT_ADDR
+#define HDMIRX_P_ACR_N_L_N_CA56_INDEX     P02_CA_I56_INDEX
+#define HDMIRX_P_ACR_N_L_N_CA56_MASK      0xFFu
+#define HDMIRX_P_ACR_N_L_N_CA56_SHIFT     0
+#define HDMIRX_P_ACR_N_L_N_CA56_WIDTH     8
+
+/* ---- P02_CA_I57 (P02.CA[57]) HDMIRX_P_AUD_CS0: page 02 0x02CA index 0x57 */
+#define P02_CA_I57_PORT_ADDR         0x02CAu
+#define P02_CA_I57_INDEX             0x57u
+#define P02_CA_I57_NOKEEP_MASK       0xFFu
+#define P02_CA_I57_NOWR_MASK         0xFFu
+#define P02_CA_I57_W1C_MASK          0x00u
+#define P02_CA_I57_FIXED             0x00u
+#define HDMIRX_P_AUD_CS0_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_CS0_INDEX       0x57u
+#define HDMIRX_P_AUD_CS0_NOKEEP_MASK 0xFFu
+#define HDMIRX_P_AUD_CS0_NOWR_MASK   0xFFu
+#define HDMIRX_P_AUD_CS0_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_CS0_FIXED       0x00u
+/* P02.CA[57].cs_ca57 (RO bits 7:0): channel status byte 0 */
+#define P02_CA_I57_CS_CA57_PORT_ADDR       P02_CA_I57_PORT_ADDR
+#define P02_CA_I57_CS_CA57_INDEX           P02_CA_I57_INDEX
+#define P02_CA_I57_CS_CA57_MASK            0xFFu
+#define P02_CA_I57_CS_CA57_SHIFT           0
+#define P02_CA_I57_CS_CA57_WIDTH           8
+#define HDMIRX_P_AUD_CS0_CS_CA57_PORT_ADDR P02_CA_I57_PORT_ADDR
+#define HDMIRX_P_AUD_CS0_CS_CA57_INDEX     P02_CA_I57_INDEX
+#define HDMIRX_P_AUD_CS0_CS_CA57_MASK      0xFFu
+#define HDMIRX_P_AUD_CS0_CS_CA57_SHIFT     0
+#define HDMIRX_P_AUD_CS0_CS_CA57_WIDTH     8
+
+/* ---- P02_CA_I58 (P02.CA[58]) HDMIRX_P_AUD_CS1: page 02 0x02CA index 0x58 */
+#define P02_CA_I58_PORT_ADDR         0x02CAu
+#define P02_CA_I58_INDEX             0x58u
+#define P02_CA_I58_NOKEEP_MASK       0xFFu
+#define P02_CA_I58_NOWR_MASK         0xFFu
+#define P02_CA_I58_W1C_MASK          0x00u
+#define P02_CA_I58_FIXED             0x00u
+#define HDMIRX_P_AUD_CS1_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_CS1_INDEX       0x58u
+#define HDMIRX_P_AUD_CS1_NOKEEP_MASK 0xFFu
+#define HDMIRX_P_AUD_CS1_NOWR_MASK   0xFFu
+#define HDMIRX_P_AUD_CS1_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_CS1_FIXED       0x00u
+/* P02.CA[58].cs_ca58 (RO bits 7:0): channel status byte 1 */
+#define P02_CA_I58_CS_CA58_PORT_ADDR       P02_CA_I58_PORT_ADDR
+#define P02_CA_I58_CS_CA58_INDEX           P02_CA_I58_INDEX
+#define P02_CA_I58_CS_CA58_MASK            0xFFu
+#define P02_CA_I58_CS_CA58_SHIFT           0
+#define P02_CA_I58_CS_CA58_WIDTH           8
+#define HDMIRX_P_AUD_CS1_CS_CA58_PORT_ADDR P02_CA_I58_PORT_ADDR
+#define HDMIRX_P_AUD_CS1_CS_CA58_INDEX     P02_CA_I58_INDEX
+#define HDMIRX_P_AUD_CS1_CS_CA58_MASK      0xFFu
+#define HDMIRX_P_AUD_CS1_CS_CA58_SHIFT     0
+#define HDMIRX_P_AUD_CS1_CS_CA58_WIDTH     8
+
+/* ---- P02_CA_I59 (P02.CA[59]) HDMIRX_P_AUD_CS2: page 02 0x02CA index 0x59 */
+#define P02_CA_I59_PORT_ADDR         0x02CAu
+#define P02_CA_I59_INDEX             0x59u
+#define P02_CA_I59_NOKEEP_MASK       0xFFu
+#define P02_CA_I59_NOWR_MASK         0xFFu
+#define P02_CA_I59_W1C_MASK          0x00u
+#define P02_CA_I59_FIXED             0x00u
+#define HDMIRX_P_AUD_CS2_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_CS2_INDEX       0x59u
+#define HDMIRX_P_AUD_CS2_NOKEEP_MASK 0xFFu
+#define HDMIRX_P_AUD_CS2_NOWR_MASK   0xFFu
+#define HDMIRX_P_AUD_CS2_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_CS2_FIXED       0x00u
+/* P02.CA[59].cs_ca59 (RO bits 7:0): channel status byte 2 */
+#define P02_CA_I59_CS_CA59_PORT_ADDR       P02_CA_I59_PORT_ADDR
+#define P02_CA_I59_CS_CA59_INDEX           P02_CA_I59_INDEX
+#define P02_CA_I59_CS_CA59_MASK            0xFFu
+#define P02_CA_I59_CS_CA59_SHIFT           0
+#define P02_CA_I59_CS_CA59_WIDTH           8
+#define HDMIRX_P_AUD_CS2_CS_CA59_PORT_ADDR P02_CA_I59_PORT_ADDR
+#define HDMIRX_P_AUD_CS2_CS_CA59_INDEX     P02_CA_I59_INDEX
+#define HDMIRX_P_AUD_CS2_CS_CA59_MASK      0xFFu
+#define HDMIRX_P_AUD_CS2_CS_CA59_SHIFT     0
+#define HDMIRX_P_AUD_CS2_CS_CA59_WIDTH     8
+
+/* ---- P02_CA_I5A (P02.CA[5A]) HDMIRX_P_AUD_CS3: page 02 0x02CA index 0x5A */
+#define P02_CA_I5A_PORT_ADDR         0x02CAu
+#define P02_CA_I5A_INDEX             0x5Au
+#define P02_CA_I5A_NOKEEP_MASK       0xFFu
+#define P02_CA_I5A_NOWR_MASK         0xFFu
+#define P02_CA_I5A_W1C_MASK          0x00u
+#define P02_CA_I5A_FIXED             0x00u
+#define HDMIRX_P_AUD_CS3_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_CS3_INDEX       0x5Au
+#define HDMIRX_P_AUD_CS3_NOKEEP_MASK 0xFFu
+#define HDMIRX_P_AUD_CS3_NOWR_MASK   0xFFu
+#define HDMIRX_P_AUD_CS3_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_CS3_FIXED       0x00u
+/* P02.CA[5A].cs_ca5a (RO bits 7:0): channel status byte 3 */
+#define P02_CA_I5A_CS_CA5A_PORT_ADDR       P02_CA_I5A_PORT_ADDR
+#define P02_CA_I5A_CS_CA5A_INDEX           P02_CA_I5A_INDEX
+#define P02_CA_I5A_CS_CA5A_MASK            0xFFu
+#define P02_CA_I5A_CS_CA5A_SHIFT           0
+#define P02_CA_I5A_CS_CA5A_WIDTH           8
+#define HDMIRX_P_AUD_CS3_CS_CA5A_PORT_ADDR P02_CA_I5A_PORT_ADDR
+#define HDMIRX_P_AUD_CS3_CS_CA5A_INDEX     P02_CA_I5A_INDEX
+#define HDMIRX_P_AUD_CS3_CS_CA5A_MASK      0xFFu
+#define HDMIRX_P_AUD_CS3_CS_CA5A_SHIFT     0
+#define HDMIRX_P_AUD_CS3_CS_CA5A_WIDTH     8
+
+/* ---- P02_CA_I5B (P02.CA[5B]) HDMIRX_P_AUD_CS4: page 02 0x02CA index 0x5B */
+#define P02_CA_I5B_PORT_ADDR         0x02CAu
+#define P02_CA_I5B_INDEX             0x5Bu
+#define P02_CA_I5B_NOKEEP_MASK       0xFFu
+#define P02_CA_I5B_NOWR_MASK         0xFFu
+#define P02_CA_I5B_W1C_MASK          0x00u
+#define P02_CA_I5B_FIXED             0x00u
+#define HDMIRX_P_AUD_CS4_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_CS4_INDEX       0x5Bu
+#define HDMIRX_P_AUD_CS4_NOKEEP_MASK 0xFFu
+#define HDMIRX_P_AUD_CS4_NOWR_MASK   0xFFu
+#define HDMIRX_P_AUD_CS4_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_CS4_FIXED       0x00u
+/* P02.CA[5B].cs_ca5b (RO bits 7:0): channel status byte 4 */
+#define P02_CA_I5B_CS_CA5B_PORT_ADDR       P02_CA_I5B_PORT_ADDR
+#define P02_CA_I5B_CS_CA5B_INDEX           P02_CA_I5B_INDEX
+#define P02_CA_I5B_CS_CA5B_MASK            0xFFu
+#define P02_CA_I5B_CS_CA5B_SHIFT           0
+#define P02_CA_I5B_CS_CA5B_WIDTH           8
+#define HDMIRX_P_AUD_CS4_CS_CA5B_PORT_ADDR P02_CA_I5B_PORT_ADDR
+#define HDMIRX_P_AUD_CS4_CS_CA5B_INDEX     P02_CA_I5B_INDEX
+#define HDMIRX_P_AUD_CS4_CS_CA5B_MASK      0xFFu
+#define HDMIRX_P_AUD_CS4_CS_CA5B_SHIFT     0
+#define HDMIRX_P_AUD_CS4_CS_CA5B_WIDTH     8
 
 /* ---- P02_CA_I60 (P02.CA[60]) HDMIRX_P_IRQ_CTRL: page 02 0x02CA index 0x60 */
 #define P02_CA_I60_PORT_ADDR          0x02CAu
@@ -14941,6 +17160,156 @@
 #define HDMIRX_P_IRQ_CTRL_VC_WR_OK     1
 #define HDMIRX_P_IRQ_CTRL_VC_KEEP      0x76u
 #define HDMIRX_P_IRQ_CTRL_VC_FIXED     0x00u
+
+/* ---- P02_CA_I62 (P02.CA[62]) HDMIRX_P_AUDIO_OUT: page 02 0x02CA index 0x62 */
+#define P02_CA_I62_PORT_ADDR           0x02CAu
+#define P02_CA_I62_INDEX               0x62u
+#define P02_CA_I62_NOKEEP_MASK         0x00u
+#define P02_CA_I62_NOWR_MASK           0x00u
+#define P02_CA_I62_W1C_MASK            0x00u
+#define P02_CA_I62_FIXED               0x00u
+#define HDMIRX_P_AUDIO_OUT_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUDIO_OUT_INDEX       0x62u
+#define HDMIRX_P_AUDIO_OUT_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUDIO_OUT_NOWR_MASK   0x00u
+#define HDMIRX_P_AUDIO_OUT_W1C_MASK    0x00u
+#define HDMIRX_P_AUDIO_OUT_FIXED       0x00u
+/* P02.CA[62].spdifo1 (RW bits 7:7): SPDIF line 1 on */
+#define P02_CA_I62_SPDIFO1_PORT_ADDR         P02_CA_I62_PORT_ADDR
+#define P02_CA_I62_SPDIFO1_INDEX             P02_CA_I62_INDEX
+#define P02_CA_I62_SPDIFO1_MASK              0x80u
+#define P02_CA_I62_SPDIFO1_SHIFT             7
+#define P02_CA_I62_SPDIFO1_WIDTH             1
+#define P02_CA_I62_SPDIFO1_WR_OK             1
+#define P02_CA_I62_SPDIFO1_KEEP              0x7Fu
+#define P02_CA_I62_SPDIFO1_FIXED             0x00u
+#define HDMIRX_P_AUDIO_OUT_SPDIFO1_PORT_ADDR P02_CA_I62_PORT_ADDR
+#define HDMIRX_P_AUDIO_OUT_SPDIFO1_INDEX     P02_CA_I62_INDEX
+#define HDMIRX_P_AUDIO_OUT_SPDIFO1_MASK      0x80u
+#define HDMIRX_P_AUDIO_OUT_SPDIFO1_SHIFT     7
+#define HDMIRX_P_AUDIO_OUT_SPDIFO1_WIDTH     1
+#define HDMIRX_P_AUDIO_OUT_SPDIFO1_WR_OK     1
+#define HDMIRX_P_AUDIO_OUT_SPDIFO1_KEEP      0x7Fu
+#define HDMIRX_P_AUDIO_OUT_SPDIFO1_FIXED     0x00u
+/* P02.CA[62].spdifo2 (RW bits 6:6): SPDIF line 2 on */
+#define P02_CA_I62_SPDIFO2_PORT_ADDR         P02_CA_I62_PORT_ADDR
+#define P02_CA_I62_SPDIFO2_INDEX             P02_CA_I62_INDEX
+#define P02_CA_I62_SPDIFO2_MASK              0x40u
+#define P02_CA_I62_SPDIFO2_SHIFT             6
+#define P02_CA_I62_SPDIFO2_WIDTH             1
+#define P02_CA_I62_SPDIFO2_WR_OK             1
+#define P02_CA_I62_SPDIFO2_KEEP              0xBFu
+#define P02_CA_I62_SPDIFO2_FIXED             0x00u
+#define HDMIRX_P_AUDIO_OUT_SPDIFO2_PORT_ADDR P02_CA_I62_PORT_ADDR
+#define HDMIRX_P_AUDIO_OUT_SPDIFO2_INDEX     P02_CA_I62_INDEX
+#define HDMIRX_P_AUDIO_OUT_SPDIFO2_MASK      0x40u
+#define HDMIRX_P_AUDIO_OUT_SPDIFO2_SHIFT     6
+#define HDMIRX_P_AUDIO_OUT_SPDIFO2_WIDTH     1
+#define HDMIRX_P_AUDIO_OUT_SPDIFO2_WR_OK     1
+#define HDMIRX_P_AUDIO_OUT_SPDIFO2_KEEP      0xBFu
+#define HDMIRX_P_AUDIO_OUT_SPDIFO2_FIXED     0x00u
+/* P02.CA[62].spdifo3 (RW bits 5:5): SPDIF line 3 on */
+#define P02_CA_I62_SPDIFO3_PORT_ADDR         P02_CA_I62_PORT_ADDR
+#define P02_CA_I62_SPDIFO3_INDEX             P02_CA_I62_INDEX
+#define P02_CA_I62_SPDIFO3_MASK              0x20u
+#define P02_CA_I62_SPDIFO3_SHIFT             5
+#define P02_CA_I62_SPDIFO3_WIDTH             1
+#define P02_CA_I62_SPDIFO3_WR_OK             1
+#define P02_CA_I62_SPDIFO3_KEEP              0xDFu
+#define P02_CA_I62_SPDIFO3_FIXED             0x00u
+#define HDMIRX_P_AUDIO_OUT_SPDIFO3_PORT_ADDR P02_CA_I62_PORT_ADDR
+#define HDMIRX_P_AUDIO_OUT_SPDIFO3_INDEX     P02_CA_I62_INDEX
+#define HDMIRX_P_AUDIO_OUT_SPDIFO3_MASK      0x20u
+#define HDMIRX_P_AUDIO_OUT_SPDIFO3_SHIFT     5
+#define HDMIRX_P_AUDIO_OUT_SPDIFO3_WIDTH     1
+#define HDMIRX_P_AUDIO_OUT_SPDIFO3_WR_OK     1
+#define HDMIRX_P_AUDIO_OUT_SPDIFO3_KEEP      0xDFu
+#define HDMIRX_P_AUDIO_OUT_SPDIFO3_FIXED     0x00u
+/* P02.CA[62].spdifo4 (RW bits 4:4): SPDIF line 4 on */
+#define P02_CA_I62_SPDIFO4_PORT_ADDR         P02_CA_I62_PORT_ADDR
+#define P02_CA_I62_SPDIFO4_INDEX             P02_CA_I62_INDEX
+#define P02_CA_I62_SPDIFO4_MASK              0x10u
+#define P02_CA_I62_SPDIFO4_SHIFT             4
+#define P02_CA_I62_SPDIFO4_WIDTH             1
+#define P02_CA_I62_SPDIFO4_WR_OK             1
+#define P02_CA_I62_SPDIFO4_KEEP              0xEFu
+#define P02_CA_I62_SPDIFO4_FIXED             0x00u
+#define HDMIRX_P_AUDIO_OUT_SPDIFO4_PORT_ADDR P02_CA_I62_PORT_ADDR
+#define HDMIRX_P_AUDIO_OUT_SPDIFO4_INDEX     P02_CA_I62_INDEX
+#define HDMIRX_P_AUDIO_OUT_SPDIFO4_MASK      0x10u
+#define HDMIRX_P_AUDIO_OUT_SPDIFO4_SHIFT     4
+#define HDMIRX_P_AUDIO_OUT_SPDIFO4_WIDTH     1
+#define HDMIRX_P_AUDIO_OUT_SPDIFO4_WR_OK     1
+#define HDMIRX_P_AUDIO_OUT_SPDIFO4_KEEP      0xEFu
+#define HDMIRX_P_AUDIO_OUT_SPDIFO4_FIXED     0x00u
+/* P02.CA[62].i2so1 (RW bits 3:3): I2S line 1 on */
+#define P02_CA_I62_I2SO1_PORT_ADDR         P02_CA_I62_PORT_ADDR
+#define P02_CA_I62_I2SO1_INDEX             P02_CA_I62_INDEX
+#define P02_CA_I62_I2SO1_MASK              0x08u
+#define P02_CA_I62_I2SO1_SHIFT             3
+#define P02_CA_I62_I2SO1_WIDTH             1
+#define P02_CA_I62_I2SO1_WR_OK             1
+#define P02_CA_I62_I2SO1_KEEP              0xF7u
+#define P02_CA_I62_I2SO1_FIXED             0x00u
+#define HDMIRX_P_AUDIO_OUT_I2SO1_PORT_ADDR P02_CA_I62_PORT_ADDR
+#define HDMIRX_P_AUDIO_OUT_I2SO1_INDEX     P02_CA_I62_INDEX
+#define HDMIRX_P_AUDIO_OUT_I2SO1_MASK      0x08u
+#define HDMIRX_P_AUDIO_OUT_I2SO1_SHIFT     3
+#define HDMIRX_P_AUDIO_OUT_I2SO1_WIDTH     1
+#define HDMIRX_P_AUDIO_OUT_I2SO1_WR_OK     1
+#define HDMIRX_P_AUDIO_OUT_I2SO1_KEEP      0xF7u
+#define HDMIRX_P_AUDIO_OUT_I2SO1_FIXED     0x00u
+/* P02.CA[62].i2so2 (RW bits 2:2): I2S line 2 on */
+#define P02_CA_I62_I2SO2_PORT_ADDR         P02_CA_I62_PORT_ADDR
+#define P02_CA_I62_I2SO2_INDEX             P02_CA_I62_INDEX
+#define P02_CA_I62_I2SO2_MASK              0x04u
+#define P02_CA_I62_I2SO2_SHIFT             2
+#define P02_CA_I62_I2SO2_WIDTH             1
+#define P02_CA_I62_I2SO2_WR_OK             1
+#define P02_CA_I62_I2SO2_KEEP              0xFBu
+#define P02_CA_I62_I2SO2_FIXED             0x00u
+#define HDMIRX_P_AUDIO_OUT_I2SO2_PORT_ADDR P02_CA_I62_PORT_ADDR
+#define HDMIRX_P_AUDIO_OUT_I2SO2_INDEX     P02_CA_I62_INDEX
+#define HDMIRX_P_AUDIO_OUT_I2SO2_MASK      0x04u
+#define HDMIRX_P_AUDIO_OUT_I2SO2_SHIFT     2
+#define HDMIRX_P_AUDIO_OUT_I2SO2_WIDTH     1
+#define HDMIRX_P_AUDIO_OUT_I2SO2_WR_OK     1
+#define HDMIRX_P_AUDIO_OUT_I2SO2_KEEP      0xFBu
+#define HDMIRX_P_AUDIO_OUT_I2SO2_FIXED     0x00u
+/* P02.CA[62].i2so3 (RW bits 1:1): I2S line 3 on */
+#define P02_CA_I62_I2SO3_PORT_ADDR         P02_CA_I62_PORT_ADDR
+#define P02_CA_I62_I2SO3_INDEX             P02_CA_I62_INDEX
+#define P02_CA_I62_I2SO3_MASK              0x02u
+#define P02_CA_I62_I2SO3_SHIFT             1
+#define P02_CA_I62_I2SO3_WIDTH             1
+#define P02_CA_I62_I2SO3_WR_OK             1
+#define P02_CA_I62_I2SO3_KEEP              0xFDu
+#define P02_CA_I62_I2SO3_FIXED             0x00u
+#define HDMIRX_P_AUDIO_OUT_I2SO3_PORT_ADDR P02_CA_I62_PORT_ADDR
+#define HDMIRX_P_AUDIO_OUT_I2SO3_INDEX     P02_CA_I62_INDEX
+#define HDMIRX_P_AUDIO_OUT_I2SO3_MASK      0x02u
+#define HDMIRX_P_AUDIO_OUT_I2SO3_SHIFT     1
+#define HDMIRX_P_AUDIO_OUT_I2SO3_WIDTH     1
+#define HDMIRX_P_AUDIO_OUT_I2SO3_WR_OK     1
+#define HDMIRX_P_AUDIO_OUT_I2SO3_KEEP      0xFDu
+#define HDMIRX_P_AUDIO_OUT_I2SO3_FIXED     0x00u
+/* P02.CA[62].i2so4 (RW bits 0:0): I2S line 4 on */
+#define P02_CA_I62_I2SO4_PORT_ADDR         P02_CA_I62_PORT_ADDR
+#define P02_CA_I62_I2SO4_INDEX             P02_CA_I62_INDEX
+#define P02_CA_I62_I2SO4_MASK              0x01u
+#define P02_CA_I62_I2SO4_SHIFT             0
+#define P02_CA_I62_I2SO4_WIDTH             1
+#define P02_CA_I62_I2SO4_WR_OK             1
+#define P02_CA_I62_I2SO4_KEEP              0xFEu
+#define P02_CA_I62_I2SO4_FIXED             0x00u
+#define HDMIRX_P_AUDIO_OUT_I2SO4_PORT_ADDR P02_CA_I62_PORT_ADDR
+#define HDMIRX_P_AUDIO_OUT_I2SO4_INDEX     P02_CA_I62_INDEX
+#define HDMIRX_P_AUDIO_OUT_I2SO4_MASK      0x01u
+#define HDMIRX_P_AUDIO_OUT_I2SO4_SHIFT     0
+#define HDMIRX_P_AUDIO_OUT_I2SO4_WIDTH     1
+#define HDMIRX_P_AUDIO_OUT_I2SO4_WR_OK     1
+#define HDMIRX_P_AUDIO_OUT_I2SO4_KEEP      0xFEu
+#define HDMIRX_P_AUDIO_OUT_I2SO4_FIXED     0x00u
 
 /* ---- P02_CA_I80 (P02.CA[80]) HDMIRX_P_DEEP_SET0: page 02 0x02CA index 0x80 */
 #define P02_CA_I80_PORT_ADDR           0x02CAu
@@ -15232,6 +17601,942 @@
 #define HDMIRX_P_AUDIO_DET_NOAUDIO_KEEP      0xFCu
 #define HDMIRX_P_AUDIO_DET_NOAUDIO_FIXED     0x00u
 #define HDMIRX_P_AUDIO_DET_NOAUDIO_CLEAR     0x01u
+
+/* ---- P02_CA_I8B (P02.CA[8B]) HDMIRX_P_AUD_RATE: page 02 0x02CA index 0x8B */
+#define P02_CA_I8B_PORT_ADDR          0x02CAu
+#define P02_CA_I8B_INDEX              0x8Bu
+#define P02_CA_I8B_NOKEEP_MASK        0x0Fu
+#define P02_CA_I8B_NOWR_MASK          0x0Fu
+#define P02_CA_I8B_W1C_MASK           0x00u
+#define P02_CA_I8B_FIXED              0x00u
+#define HDMIRX_P_AUD_RATE_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_RATE_INDEX       0x8Bu
+#define HDMIRX_P_AUD_RATE_NOKEEP_MASK 0x0Fu
+#define HDMIRX_P_AUD_RATE_NOWR_MASK   0x0Fu
+#define HDMIRX_P_AUD_RATE_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_RATE_FIXED       0x00u
+/* P02.CA[8B].dbuf_gate (RW bits 7:7): no function known */
+#define P02_CA_I8B_DBUF_GATE_PORT_ADDR        P02_CA_I8B_PORT_ADDR
+#define P02_CA_I8B_DBUF_GATE_INDEX            P02_CA_I8B_INDEX
+#define P02_CA_I8B_DBUF_GATE_MASK             0x80u
+#define P02_CA_I8B_DBUF_GATE_SHIFT            7
+#define P02_CA_I8B_DBUF_GATE_WIDTH            1
+#define P02_CA_I8B_DBUF_GATE_WR_OK            1
+#define P02_CA_I8B_DBUF_GATE_KEEP             0x70u
+#define P02_CA_I8B_DBUF_GATE_FIXED            0x00u
+#define HDMIRX_P_AUD_RATE_DBUF_GATE_PORT_ADDR P02_CA_I8B_PORT_ADDR
+#define HDMIRX_P_AUD_RATE_DBUF_GATE_INDEX     P02_CA_I8B_INDEX
+#define HDMIRX_P_AUD_RATE_DBUF_GATE_MASK      0x80u
+#define HDMIRX_P_AUD_RATE_DBUF_GATE_SHIFT     7
+#define HDMIRX_P_AUD_RATE_DBUF_GATE_WIDTH     1
+#define HDMIRX_P_AUD_RATE_DBUF_GATE_WR_OK     1
+#define HDMIRX_P_AUD_RATE_DBUF_GATE_KEEP      0x70u
+#define HDMIRX_P_AUD_RATE_DBUF_GATE_FIXED     0x00u
+/* P02.CA[8B].aud_441_48_same_en (RW bits 6:6): 1 = 44.1 kHz is reported as 48 kHz */
+#define P02_CA_I8B_AUD_441_48_SAME_EN_PORT_ADDR        P02_CA_I8B_PORT_ADDR
+#define P02_CA_I8B_AUD_441_48_SAME_EN_INDEX            P02_CA_I8B_INDEX
+#define P02_CA_I8B_AUD_441_48_SAME_EN_MASK             0x40u
+#define P02_CA_I8B_AUD_441_48_SAME_EN_SHIFT            6
+#define P02_CA_I8B_AUD_441_48_SAME_EN_WIDTH            1
+#define P02_CA_I8B_AUD_441_48_SAME_EN_WR_OK            1
+#define P02_CA_I8B_AUD_441_48_SAME_EN_KEEP             0xB0u
+#define P02_CA_I8B_AUD_441_48_SAME_EN_FIXED            0x00u
+#define HDMIRX_P_AUD_RATE_AUD_441_48_SAME_EN_PORT_ADDR P02_CA_I8B_PORT_ADDR
+#define HDMIRX_P_AUD_RATE_AUD_441_48_SAME_EN_INDEX     P02_CA_I8B_INDEX
+#define HDMIRX_P_AUD_RATE_AUD_441_48_SAME_EN_MASK      0x40u
+#define HDMIRX_P_AUD_RATE_AUD_441_48_SAME_EN_SHIFT     6
+#define HDMIRX_P_AUD_RATE_AUD_441_48_SAME_EN_WIDTH     1
+#define HDMIRX_P_AUD_RATE_AUD_441_48_SAME_EN_WR_OK     1
+#define HDMIRX_P_AUD_RATE_AUD_441_48_SAME_EN_KEEP      0xB0u
+#define HDMIRX_P_AUD_RATE_AUD_441_48_SAME_EN_FIXED     0x00u
+/* P02.CA[8B].aud_882_96_same_en (RW bits 5:5): 1 = 88.2 kHz is reported as 96 kHz */
+#define P02_CA_I8B_AUD_882_96_SAME_EN_PORT_ADDR        P02_CA_I8B_PORT_ADDR
+#define P02_CA_I8B_AUD_882_96_SAME_EN_INDEX            P02_CA_I8B_INDEX
+#define P02_CA_I8B_AUD_882_96_SAME_EN_MASK             0x20u
+#define P02_CA_I8B_AUD_882_96_SAME_EN_SHIFT            5
+#define P02_CA_I8B_AUD_882_96_SAME_EN_WIDTH            1
+#define P02_CA_I8B_AUD_882_96_SAME_EN_WR_OK            1
+#define P02_CA_I8B_AUD_882_96_SAME_EN_KEEP             0xD0u
+#define P02_CA_I8B_AUD_882_96_SAME_EN_FIXED            0x00u
+#define HDMIRX_P_AUD_RATE_AUD_882_96_SAME_EN_PORT_ADDR P02_CA_I8B_PORT_ADDR
+#define HDMIRX_P_AUD_RATE_AUD_882_96_SAME_EN_INDEX     P02_CA_I8B_INDEX
+#define HDMIRX_P_AUD_RATE_AUD_882_96_SAME_EN_MASK      0x20u
+#define HDMIRX_P_AUD_RATE_AUD_882_96_SAME_EN_SHIFT     5
+#define HDMIRX_P_AUD_RATE_AUD_882_96_SAME_EN_WIDTH     1
+#define HDMIRX_P_AUD_RATE_AUD_882_96_SAME_EN_WR_OK     1
+#define HDMIRX_P_AUD_RATE_AUD_882_96_SAME_EN_KEEP      0xD0u
+#define HDMIRX_P_AUD_RATE_AUD_882_96_SAME_EN_FIXED     0x00u
+/* P02.CA[8B].aud_176_192_same_en (RW bits 4:4): 1 = 176.4 kHz is reported as 192 kHz */
+#define P02_CA_I8B_AUD_176_192_SAME_EN_PORT_ADDR        P02_CA_I8B_PORT_ADDR
+#define P02_CA_I8B_AUD_176_192_SAME_EN_INDEX            P02_CA_I8B_INDEX
+#define P02_CA_I8B_AUD_176_192_SAME_EN_MASK             0x10u
+#define P02_CA_I8B_AUD_176_192_SAME_EN_SHIFT            4
+#define P02_CA_I8B_AUD_176_192_SAME_EN_WIDTH            1
+#define P02_CA_I8B_AUD_176_192_SAME_EN_WR_OK            1
+#define P02_CA_I8B_AUD_176_192_SAME_EN_KEEP             0xE0u
+#define P02_CA_I8B_AUD_176_192_SAME_EN_FIXED            0x00u
+#define HDMIRX_P_AUD_RATE_AUD_176_192_SAME_EN_PORT_ADDR P02_CA_I8B_PORT_ADDR
+#define HDMIRX_P_AUD_RATE_AUD_176_192_SAME_EN_INDEX     P02_CA_I8B_INDEX
+#define HDMIRX_P_AUD_RATE_AUD_176_192_SAME_EN_MASK      0x10u
+#define HDMIRX_P_AUD_RATE_AUD_176_192_SAME_EN_SHIFT     4
+#define HDMIRX_P_AUD_RATE_AUD_176_192_SAME_EN_WIDTH     1
+#define HDMIRX_P_AUD_RATE_AUD_176_192_SAME_EN_WR_OK     1
+#define HDMIRX_P_AUD_RATE_AUD_176_192_SAME_EN_KEEP      0xE0u
+#define HDMIRX_P_AUD_RATE_AUD_176_192_SAME_EN_FIXED     0x00u
+/*
+ * P02.CA[8B].afreq_meas_range (RO bits 3:0): rate code: 0 no audio, 1 / 2 / 3 = 32 / 44.1 / 48 kHz,
+ * 4-6 twice, 7-9 four times, 10-12 eight times, 13-15 sixteen times that
+ */
+#define P02_CA_I8B_AFREQ_MEAS_RANGE_PORT_ADDR        P02_CA_I8B_PORT_ADDR
+#define P02_CA_I8B_AFREQ_MEAS_RANGE_INDEX            P02_CA_I8B_INDEX
+#define P02_CA_I8B_AFREQ_MEAS_RANGE_MASK             0x0Fu
+#define P02_CA_I8B_AFREQ_MEAS_RANGE_SHIFT            0
+#define P02_CA_I8B_AFREQ_MEAS_RANGE_WIDTH            4
+#define HDMIRX_P_AUD_RATE_AFREQ_MEAS_RANGE_PORT_ADDR P02_CA_I8B_PORT_ADDR
+#define HDMIRX_P_AUD_RATE_AFREQ_MEAS_RANGE_INDEX     P02_CA_I8B_INDEX
+#define HDMIRX_P_AUD_RATE_AFREQ_MEAS_RANGE_MASK      0x0Fu
+#define HDMIRX_P_AUD_RATE_AFREQ_MEAS_RANGE_SHIFT     0
+#define HDMIRX_P_AUD_RATE_AFREQ_MEAS_RANGE_WIDTH     4
+
+/* ---- P02_CA_I8C (P02.CA[8C]) HDMIRX_P_AUD_COUNT_H: page 02 0x02CA index 0x8C */
+#define P02_CA_I8C_PORT_ADDR             0x02CAu
+#define P02_CA_I8C_INDEX                 0x8Cu
+#define P02_CA_I8C_NOKEEP_MASK           0x1Fu
+#define P02_CA_I8C_NOWR_MASK             0x0Fu
+#define P02_CA_I8C_W1C_MASK              0x00u
+#define P02_CA_I8C_FIXED                 0x00u
+#define HDMIRX_P_AUD_COUNT_H_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_COUNT_H_INDEX       0x8Cu
+#define HDMIRX_P_AUD_COUNT_H_NOKEEP_MASK 0x1Fu
+#define HDMIRX_P_AUD_COUNT_H_NOWR_MASK   0x0Fu
+#define HDMIRX_P_AUD_COUNT_H_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_COUNT_H_FIXED       0x00u
+/* P02.CA[8C].hdmi_ca8c_dummy_bit_7 (RW bits 7:7): hdmi_ca8c_dummy_bit_7 */
+#define P02_CA_I8C_HDMI_CA8C_DUMMY_BIT_7_PORT_ADDR           P02_CA_I8C_PORT_ADDR
+#define P02_CA_I8C_HDMI_CA8C_DUMMY_BIT_7_INDEX               P02_CA_I8C_INDEX
+#define P02_CA_I8C_HDMI_CA8C_DUMMY_BIT_7_MASK                0x80u
+#define P02_CA_I8C_HDMI_CA8C_DUMMY_BIT_7_SHIFT               7
+#define P02_CA_I8C_HDMI_CA8C_DUMMY_BIT_7_WIDTH               1
+#define P02_CA_I8C_HDMI_CA8C_DUMMY_BIT_7_WR_OK               1
+#define P02_CA_I8C_HDMI_CA8C_DUMMY_BIT_7_KEEP                0x60u
+#define P02_CA_I8C_HDMI_CA8C_DUMMY_BIT_7_FIXED               0x00u
+#define HDMIRX_P_AUD_COUNT_H_HDMI_CA8C_DUMMY_BIT_7_PORT_ADDR P02_CA_I8C_PORT_ADDR
+#define HDMIRX_P_AUD_COUNT_H_HDMI_CA8C_DUMMY_BIT_7_INDEX     P02_CA_I8C_INDEX
+#define HDMIRX_P_AUD_COUNT_H_HDMI_CA8C_DUMMY_BIT_7_MASK      0x80u
+#define HDMIRX_P_AUD_COUNT_H_HDMI_CA8C_DUMMY_BIT_7_SHIFT     7
+#define HDMIRX_P_AUD_COUNT_H_HDMI_CA8C_DUMMY_BIT_7_WIDTH     1
+#define HDMIRX_P_AUD_COUNT_H_HDMI_CA8C_DUMMY_BIT_7_WR_OK     1
+#define HDMIRX_P_AUD_COUNT_H_HDMI_CA8C_DUMMY_BIT_7_KEEP      0x60u
+#define HDMIRX_P_AUD_COUNT_H_HDMI_CA8C_DUMMY_BIT_7_FIXED     0x00u
+/* P02.CA[8C].aud_freq_time (RW bits 6:5): length of the counting window */
+#define P02_CA_I8C_AUD_FREQ_TIME_PORT_ADDR           P02_CA_I8C_PORT_ADDR
+#define P02_CA_I8C_AUD_FREQ_TIME_INDEX               P02_CA_I8C_INDEX
+#define P02_CA_I8C_AUD_FREQ_TIME_MASK                0x60u
+#define P02_CA_I8C_AUD_FREQ_TIME_SHIFT               5
+#define P02_CA_I8C_AUD_FREQ_TIME_WIDTH               2
+#define P02_CA_I8C_AUD_FREQ_TIME_WR_OK               1
+#define P02_CA_I8C_AUD_FREQ_TIME_KEEP                0x80u
+#define P02_CA_I8C_AUD_FREQ_TIME_FIXED               0x00u
+#define P02_CA_I8C_AUD_FREQ_TIME_MS_1                0x00u
+#define P02_CA_I8C_AUD_FREQ_TIME_MS_2                0x20u
+#define P02_CA_I8C_AUD_FREQ_TIME_MS_3                0x40u
+#define P02_CA_I8C_AUD_FREQ_TIME_MS_4                0x60u
+#define HDMIRX_P_AUD_COUNT_H_AUD_FREQ_TIME_PORT_ADDR P02_CA_I8C_PORT_ADDR
+#define HDMIRX_P_AUD_COUNT_H_AUD_FREQ_TIME_INDEX     P02_CA_I8C_INDEX
+#define HDMIRX_P_AUD_COUNT_H_AUD_FREQ_TIME_MASK      0x60u
+#define HDMIRX_P_AUD_COUNT_H_AUD_FREQ_TIME_SHIFT     5
+#define HDMIRX_P_AUD_COUNT_H_AUD_FREQ_TIME_WIDTH     2
+#define HDMIRX_P_AUD_COUNT_H_AUD_FREQ_TIME_WR_OK     1
+#define HDMIRX_P_AUD_COUNT_H_AUD_FREQ_TIME_KEEP      0x80u
+#define HDMIRX_P_AUD_COUNT_H_AUD_FREQ_TIME_FIXED     0x00u
+#define HDMIRX_P_AUD_COUNT_H_AUD_FREQ_TIME_MS_1      0x00u
+#define HDMIRX_P_AUD_COUNT_H_AUD_FREQ_TIME_MS_2      0x20u
+#define HDMIRX_P_AUD_COUNT_H_AUD_FREQ_TIME_MS_3      0x40u
+#define HDMIRX_P_AUD_COUNT_H_AUD_FREQ_TIME_MS_4      0x60u
+/*
+ * P02.CA[8C].pop_afreq_meas_result (WO bits 4:4): 1 = take the count of the last window into the
+ * count bits
+ */
+#define P02_CA_I8C_POP_AFREQ_MEAS_RESULT_PORT_ADDR           P02_CA_I8C_PORT_ADDR
+#define P02_CA_I8C_POP_AFREQ_MEAS_RESULT_INDEX               P02_CA_I8C_INDEX
+#define P02_CA_I8C_POP_AFREQ_MEAS_RESULT_MASK                0x10u
+#define P02_CA_I8C_POP_AFREQ_MEAS_RESULT_SHIFT               4
+#define P02_CA_I8C_POP_AFREQ_MEAS_RESULT_WIDTH               1
+#define P02_CA_I8C_POP_AFREQ_MEAS_RESULT_WR_OK               1
+#define P02_CA_I8C_POP_AFREQ_MEAS_RESULT_KEEP                0xE0u
+#define P02_CA_I8C_POP_AFREQ_MEAS_RESULT_FIXED               0x00u
+#define HDMIRX_P_AUD_COUNT_H_POP_AFREQ_MEAS_RESULT_PORT_ADDR P02_CA_I8C_PORT_ADDR
+#define HDMIRX_P_AUD_COUNT_H_POP_AFREQ_MEAS_RESULT_INDEX     P02_CA_I8C_INDEX
+#define HDMIRX_P_AUD_COUNT_H_POP_AFREQ_MEAS_RESULT_MASK      0x10u
+#define HDMIRX_P_AUD_COUNT_H_POP_AFREQ_MEAS_RESULT_SHIFT     4
+#define HDMIRX_P_AUD_COUNT_H_POP_AFREQ_MEAS_RESULT_WIDTH     1
+#define HDMIRX_P_AUD_COUNT_H_POP_AFREQ_MEAS_RESULT_WR_OK     1
+#define HDMIRX_P_AUD_COUNT_H_POP_AFREQ_MEAS_RESULT_KEEP      0xE0u
+#define HDMIRX_P_AUD_COUNT_H_POP_AFREQ_MEAS_RESULT_FIXED     0x00u
+/* P02.CA[8C].afreq_meas_result (RO bits 3:0): packets counted in the window, bits 11:8 */
+#define P02_CA_I8C_AFREQ_MEAS_RESULT_PORT_ADDR           P02_CA_I8C_PORT_ADDR
+#define P02_CA_I8C_AFREQ_MEAS_RESULT_INDEX               P02_CA_I8C_INDEX
+#define P02_CA_I8C_AFREQ_MEAS_RESULT_MASK                0x0Fu
+#define P02_CA_I8C_AFREQ_MEAS_RESULT_SHIFT               0
+#define P02_CA_I8C_AFREQ_MEAS_RESULT_WIDTH               4
+#define HDMIRX_P_AUD_COUNT_H_AFREQ_MEAS_RESULT_PORT_ADDR P02_CA_I8C_PORT_ADDR
+#define HDMIRX_P_AUD_COUNT_H_AFREQ_MEAS_RESULT_INDEX     P02_CA_I8C_INDEX
+#define HDMIRX_P_AUD_COUNT_H_AFREQ_MEAS_RESULT_MASK      0x0Fu
+#define HDMIRX_P_AUD_COUNT_H_AFREQ_MEAS_RESULT_SHIFT     0
+#define HDMIRX_P_AUD_COUNT_H_AFREQ_MEAS_RESULT_WIDTH     4
+
+/* ---- P02_CA_I8D (P02.CA[8D]) HDMIRX_P_AUD_COUNT_L: page 02 0x02CA index 0x8D */
+#define P02_CA_I8D_PORT_ADDR             0x02CAu
+#define P02_CA_I8D_INDEX                 0x8Du
+#define P02_CA_I8D_NOKEEP_MASK           0xFFu
+#define P02_CA_I8D_NOWR_MASK             0xFFu
+#define P02_CA_I8D_W1C_MASK              0x00u
+#define P02_CA_I8D_FIXED                 0x00u
+#define HDMIRX_P_AUD_COUNT_L_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_COUNT_L_INDEX       0x8Du
+#define HDMIRX_P_AUD_COUNT_L_NOKEEP_MASK 0xFFu
+#define HDMIRX_P_AUD_COUNT_L_NOWR_MASK   0xFFu
+#define HDMIRX_P_AUD_COUNT_L_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_COUNT_L_FIXED       0x00u
+/* P02.CA[8D].afreq_meas_result (RO bits 7:0): packets counted in the window, bits 7:0 */
+#define P02_CA_I8D_AFREQ_MEAS_RESULT_PORT_ADDR           P02_CA_I8D_PORT_ADDR
+#define P02_CA_I8D_AFREQ_MEAS_RESULT_INDEX               P02_CA_I8D_INDEX
+#define P02_CA_I8D_AFREQ_MEAS_RESULT_MASK                0xFFu
+#define P02_CA_I8D_AFREQ_MEAS_RESULT_SHIFT               0
+#define P02_CA_I8D_AFREQ_MEAS_RESULT_WIDTH               8
+#define HDMIRX_P_AUD_COUNT_L_AFREQ_MEAS_RESULT_PORT_ADDR P02_CA_I8D_PORT_ADDR
+#define HDMIRX_P_AUD_COUNT_L_AFREQ_MEAS_RESULT_INDEX     P02_CA_I8D_INDEX
+#define HDMIRX_P_AUD_COUNT_L_AFREQ_MEAS_RESULT_MASK      0xFFu
+#define HDMIRX_P_AUD_COUNT_L_AFREQ_MEAS_RESULT_SHIFT     0
+#define HDMIRX_P_AUD_COUNT_L_AFREQ_MEAS_RESULT_WIDTH     8
+
+/* ---- P02_CA_I8E (P02.CA[8E]) HDMIRX_P_AUD_XTAL_DIV: page 02 0x02CA index 0x8E */
+#define P02_CA_I8E_PORT_ADDR              0x02CAu
+#define P02_CA_I8E_INDEX                  0x8Eu
+#define P02_CA_I8E_NOKEEP_MASK            0x00u
+#define P02_CA_I8E_NOWR_MASK              0x00u
+#define P02_CA_I8E_W1C_MASK               0x00u
+#define P02_CA_I8E_FIXED                  0x00u
+#define HDMIRX_P_AUD_XTAL_DIV_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_XTAL_DIV_INDEX       0x8Eu
+#define HDMIRX_P_AUD_XTAL_DIV_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_XTAL_DIV_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_XTAL_DIV_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_XTAL_DIV_FIXED       0x00u
+/* P02.CA[8E].xtal_div (RW bits 7:0): divider; 0xA9 = 169 for 27 MHz */
+#define P02_CA_I8E_XTAL_DIV_PORT_ADDR            P02_CA_I8E_PORT_ADDR
+#define P02_CA_I8E_XTAL_DIV_INDEX                P02_CA_I8E_INDEX
+#define P02_CA_I8E_XTAL_DIV_MASK                 0xFFu
+#define P02_CA_I8E_XTAL_DIV_SHIFT                0
+#define P02_CA_I8E_XTAL_DIV_WIDTH                8
+#define P02_CA_I8E_XTAL_DIV_WR_OK                1
+#define P02_CA_I8E_XTAL_DIV_KEEP                 0x00u
+#define P02_CA_I8E_XTAL_DIV_FIXED                0x00u
+#define P02_CA_I8E_XTAL_DIV_XTAL_27M             0xA9u
+#define HDMIRX_P_AUD_XTAL_DIV_XTAL_DIV_PORT_ADDR P02_CA_I8E_PORT_ADDR
+#define HDMIRX_P_AUD_XTAL_DIV_XTAL_DIV_INDEX     P02_CA_I8E_INDEX
+#define HDMIRX_P_AUD_XTAL_DIV_XTAL_DIV_MASK      0xFFu
+#define HDMIRX_P_AUD_XTAL_DIV_XTAL_DIV_SHIFT     0
+#define HDMIRX_P_AUD_XTAL_DIV_XTAL_DIV_WIDTH     8
+#define HDMIRX_P_AUD_XTAL_DIV_XTAL_DIV_WR_OK     1
+#define HDMIRX_P_AUD_XTAL_DIV_XTAL_DIV_KEEP      0x00u
+#define HDMIRX_P_AUD_XTAL_DIV_XTAL_DIV_FIXED     0x00u
+#define HDMIRX_P_AUD_XTAL_DIV_XTAL_DIV_XTAL_27M  0xA9u
+
+/* ---- P02_CA_I91 (P02.CA[91]) HDMIRX_P_AUD_TH_NONE: page 02 0x02CA index 0x91 */
+#define P02_CA_I91_PORT_ADDR             0x02CAu
+#define P02_CA_I91_INDEX                 0x91u
+#define P02_CA_I91_NOKEEP_MASK           0x00u
+#define P02_CA_I91_NOWR_MASK             0x00u
+#define P02_CA_I91_W1C_MASK              0x00u
+#define P02_CA_I91_FIXED                 0x00u
+#define HDMIRX_P_AUD_TH_NONE_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_TH_NONE_INDEX       0x91u
+#define HDMIRX_P_AUD_TH_NONE_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_TH_NONE_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_TH_NONE_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_TH_NONE_FIXED       0x00u
+/* P02.CA[91].aud_th_noaudio (RW bits 7:0): count limit; WINDOW_2MS = for the 2 ms window */
+#define P02_CA_I91_AUD_TH_NOAUDIO_PORT_ADDR            P02_CA_I91_PORT_ADDR
+#define P02_CA_I91_AUD_TH_NOAUDIO_INDEX                P02_CA_I91_INDEX
+#define P02_CA_I91_AUD_TH_NOAUDIO_MASK                 0xFFu
+#define P02_CA_I91_AUD_TH_NOAUDIO_SHIFT                0
+#define P02_CA_I91_AUD_TH_NOAUDIO_WIDTH                8
+#define P02_CA_I91_AUD_TH_NOAUDIO_WR_OK                1
+#define P02_CA_I91_AUD_TH_NOAUDIO_KEEP                 0x00u
+#define P02_CA_I91_AUD_TH_NOAUDIO_FIXED                0x00u
+#define P02_CA_I91_AUD_TH_NOAUDIO_WINDOW_2MS           0x28u
+#define HDMIRX_P_AUD_TH_NONE_AUD_TH_NOAUDIO_PORT_ADDR  P02_CA_I91_PORT_ADDR
+#define HDMIRX_P_AUD_TH_NONE_AUD_TH_NOAUDIO_INDEX      P02_CA_I91_INDEX
+#define HDMIRX_P_AUD_TH_NONE_AUD_TH_NOAUDIO_MASK       0xFFu
+#define HDMIRX_P_AUD_TH_NONE_AUD_TH_NOAUDIO_SHIFT      0
+#define HDMIRX_P_AUD_TH_NONE_AUD_TH_NOAUDIO_WIDTH      8
+#define HDMIRX_P_AUD_TH_NONE_AUD_TH_NOAUDIO_WR_OK      1
+#define HDMIRX_P_AUD_TH_NONE_AUD_TH_NOAUDIO_KEEP       0x00u
+#define HDMIRX_P_AUD_TH_NONE_AUD_TH_NOAUDIO_FIXED      0x00u
+#define HDMIRX_P_AUD_TH_NONE_AUD_TH_NOAUDIO_WINDOW_2MS 0x28u
+
+/* ---- P02_CA_I92 (P02.CA[92]) HDMIRX_P_AUD_TH_G1: page 02 0x02CA index 0x92 */
+#define P02_CA_I92_PORT_ADDR           0x02CAu
+#define P02_CA_I92_INDEX               0x92u
+#define P02_CA_I92_NOKEEP_MASK         0x00u
+#define P02_CA_I92_NOWR_MASK           0x00u
+#define P02_CA_I92_W1C_MASK            0x00u
+#define P02_CA_I92_FIXED               0x00u
+#define HDMIRX_P_AUD_TH_G1_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_TH_G1_INDEX       0x92u
+#define HDMIRX_P_AUD_TH_G1_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_TH_G1_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_TH_G1_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_TH_G1_FIXED       0x00u
+/* P02.CA[92].aud_th_group1 (RW bits 7:0): count limit; WINDOW_2MS = for the 2 ms window */
+#define P02_CA_I92_AUD_TH_GROUP1_PORT_ADDR          P02_CA_I92_PORT_ADDR
+#define P02_CA_I92_AUD_TH_GROUP1_INDEX              P02_CA_I92_INDEX
+#define P02_CA_I92_AUD_TH_GROUP1_MASK               0xFFu
+#define P02_CA_I92_AUD_TH_GROUP1_SHIFT              0
+#define P02_CA_I92_AUD_TH_GROUP1_WIDTH              8
+#define P02_CA_I92_AUD_TH_GROUP1_WR_OK              1
+#define P02_CA_I92_AUD_TH_GROUP1_KEEP               0x00u
+#define P02_CA_I92_AUD_TH_GROUP1_FIXED              0x00u
+#define P02_CA_I92_AUD_TH_GROUP1_WINDOW_2MS         0x4Cu
+#define HDMIRX_P_AUD_TH_G1_AUD_TH_GROUP1_PORT_ADDR  P02_CA_I92_PORT_ADDR
+#define HDMIRX_P_AUD_TH_G1_AUD_TH_GROUP1_INDEX      P02_CA_I92_INDEX
+#define HDMIRX_P_AUD_TH_G1_AUD_TH_GROUP1_MASK       0xFFu
+#define HDMIRX_P_AUD_TH_G1_AUD_TH_GROUP1_SHIFT      0
+#define HDMIRX_P_AUD_TH_G1_AUD_TH_GROUP1_WIDTH      8
+#define HDMIRX_P_AUD_TH_G1_AUD_TH_GROUP1_WR_OK      1
+#define HDMIRX_P_AUD_TH_G1_AUD_TH_GROUP1_KEEP       0x00u
+#define HDMIRX_P_AUD_TH_G1_AUD_TH_GROUP1_FIXED      0x00u
+#define HDMIRX_P_AUD_TH_G1_AUD_TH_GROUP1_WINDOW_2MS 0x4Cu
+
+/* ---- P02_CA_I93 (P02.CA[93]) HDMIRX_P_AUD_TH_G2: page 02 0x02CA index 0x93 */
+#define P02_CA_I93_PORT_ADDR           0x02CAu
+#define P02_CA_I93_INDEX               0x93u
+#define P02_CA_I93_NOKEEP_MASK         0x00u
+#define P02_CA_I93_NOWR_MASK           0x00u
+#define P02_CA_I93_W1C_MASK            0x00u
+#define P02_CA_I93_FIXED               0x00u
+#define HDMIRX_P_AUD_TH_G2_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_TH_G2_INDEX       0x93u
+#define HDMIRX_P_AUD_TH_G2_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_TH_G2_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_TH_G2_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_TH_G2_FIXED       0x00u
+/* P02.CA[93].aud_th_group2 (RW bits 7:0): count limit; WINDOW_2MS = for the 2 ms window */
+#define P02_CA_I93_AUD_TH_GROUP2_PORT_ADDR          P02_CA_I93_PORT_ADDR
+#define P02_CA_I93_AUD_TH_GROUP2_INDEX              P02_CA_I93_INDEX
+#define P02_CA_I93_AUD_TH_GROUP2_MASK               0xFFu
+#define P02_CA_I93_AUD_TH_GROUP2_SHIFT              0
+#define P02_CA_I93_AUD_TH_GROUP2_WIDTH              8
+#define P02_CA_I93_AUD_TH_GROUP2_WR_OK              1
+#define P02_CA_I93_AUD_TH_GROUP2_KEEP               0x00u
+#define P02_CA_I93_AUD_TH_GROUP2_FIXED              0x00u
+#define P02_CA_I93_AUD_TH_GROUP2_WINDOW_2MS         0x5Cu
+#define HDMIRX_P_AUD_TH_G2_AUD_TH_GROUP2_PORT_ADDR  P02_CA_I93_PORT_ADDR
+#define HDMIRX_P_AUD_TH_G2_AUD_TH_GROUP2_INDEX      P02_CA_I93_INDEX
+#define HDMIRX_P_AUD_TH_G2_AUD_TH_GROUP2_MASK       0xFFu
+#define HDMIRX_P_AUD_TH_G2_AUD_TH_GROUP2_SHIFT      0
+#define HDMIRX_P_AUD_TH_G2_AUD_TH_GROUP2_WIDTH      8
+#define HDMIRX_P_AUD_TH_G2_AUD_TH_GROUP2_WR_OK      1
+#define HDMIRX_P_AUD_TH_G2_AUD_TH_GROUP2_KEEP       0x00u
+#define HDMIRX_P_AUD_TH_G2_AUD_TH_GROUP2_FIXED      0x00u
+#define HDMIRX_P_AUD_TH_G2_AUD_TH_GROUP2_WINDOW_2MS 0x5Cu
+
+/* ---- P02_CA_I94 (P02.CA[94]) HDMIRX_P_AUD_TH_G3: page 02 0x02CA index 0x94 */
+#define P02_CA_I94_PORT_ADDR           0x02CAu
+#define P02_CA_I94_INDEX               0x94u
+#define P02_CA_I94_NOKEEP_MASK         0x00u
+#define P02_CA_I94_NOWR_MASK           0x00u
+#define P02_CA_I94_W1C_MASK            0x00u
+#define P02_CA_I94_FIXED               0x00u
+#define HDMIRX_P_AUD_TH_G3_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_TH_G3_INDEX       0x94u
+#define HDMIRX_P_AUD_TH_G3_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_TH_G3_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_TH_G3_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_TH_G3_FIXED       0x00u
+/* P02.CA[94].aud_th_group3 (RW bits 7:0): count limit; WINDOW_2MS = for the 2 ms window */
+#define P02_CA_I94_AUD_TH_GROUP3_PORT_ADDR          P02_CA_I94_PORT_ADDR
+#define P02_CA_I94_AUD_TH_GROUP3_INDEX              P02_CA_I94_INDEX
+#define P02_CA_I94_AUD_TH_GROUP3_MASK               0xFFu
+#define P02_CA_I94_AUD_TH_GROUP3_SHIFT              0
+#define P02_CA_I94_AUD_TH_GROUP3_WIDTH              8
+#define P02_CA_I94_AUD_TH_GROUP3_WR_OK              1
+#define P02_CA_I94_AUD_TH_GROUP3_KEEP               0x00u
+#define P02_CA_I94_AUD_TH_GROUP3_FIXED              0x00u
+#define P02_CA_I94_AUD_TH_GROUP3_WINDOW_2MS         0x70u
+#define HDMIRX_P_AUD_TH_G3_AUD_TH_GROUP3_PORT_ADDR  P02_CA_I94_PORT_ADDR
+#define HDMIRX_P_AUD_TH_G3_AUD_TH_GROUP3_INDEX      P02_CA_I94_INDEX
+#define HDMIRX_P_AUD_TH_G3_AUD_TH_GROUP3_MASK       0xFFu
+#define HDMIRX_P_AUD_TH_G3_AUD_TH_GROUP3_SHIFT      0
+#define HDMIRX_P_AUD_TH_G3_AUD_TH_GROUP3_WIDTH      8
+#define HDMIRX_P_AUD_TH_G3_AUD_TH_GROUP3_WR_OK      1
+#define HDMIRX_P_AUD_TH_G3_AUD_TH_GROUP3_KEEP       0x00u
+#define HDMIRX_P_AUD_TH_G3_AUD_TH_GROUP3_FIXED      0x00u
+#define HDMIRX_P_AUD_TH_G3_AUD_TH_GROUP3_WINDOW_2MS 0x70u
+
+/* ---- P02_CA_I95 (P02.CA[95]) HDMIRX_P_AUD_DIV_G1: page 02 0x02CA index 0x95 */
+#define P02_CA_I95_PORT_ADDR            0x02CAu
+#define P02_CA_I95_INDEX                0x95u
+#define P02_CA_I95_NOKEEP_MASK          0x00u
+#define P02_CA_I95_NOWR_MASK            0x00u
+#define P02_CA_I95_W1C_MASK             0x00u
+#define P02_CA_I95_FIXED                0x00u
+#define HDMIRX_P_AUD_DIV_G1_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_DIV_G1_INDEX       0x95u
+#define HDMIRX_P_AUD_DIV_G1_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_DIV_G1_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_DIV_G1_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_DIV_G1_FIXED       0x00u
+/* P02.CA[95].preset_s1_group1 (RW bits 7:7): extra divide by two */
+#define P02_CA_I95_PRESET_S1_GROUP1_PORT_ADDR          P02_CA_I95_PORT_ADDR
+#define P02_CA_I95_PRESET_S1_GROUP1_INDEX              P02_CA_I95_INDEX
+#define P02_CA_I95_PRESET_S1_GROUP1_MASK               0x80u
+#define P02_CA_I95_PRESET_S1_GROUP1_SHIFT              7
+#define P02_CA_I95_PRESET_S1_GROUP1_WIDTH              1
+#define P02_CA_I95_PRESET_S1_GROUP1_WR_OK              1
+#define P02_CA_I95_PRESET_S1_GROUP1_KEEP               0x7Fu
+#define P02_CA_I95_PRESET_S1_GROUP1_FIXED              0x00u
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S1_GROUP1_PORT_ADDR P02_CA_I95_PORT_ADDR
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S1_GROUP1_INDEX     P02_CA_I95_INDEX
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S1_GROUP1_MASK      0x80u
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S1_GROUP1_SHIFT     7
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S1_GROUP1_WIDTH     1
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S1_GROUP1_WR_OK     1
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S1_GROUP1_KEEP      0x7Fu
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S1_GROUP1_FIXED     0x00u
+/* P02.CA[95].preset_s_group1 (RW bits 6:0): divider code */
+#define P02_CA_I95_PRESET_S_GROUP1_PORT_ADDR          P02_CA_I95_PORT_ADDR
+#define P02_CA_I95_PRESET_S_GROUP1_INDEX              P02_CA_I95_INDEX
+#define P02_CA_I95_PRESET_S_GROUP1_MASK               0x7Fu
+#define P02_CA_I95_PRESET_S_GROUP1_SHIFT              0
+#define P02_CA_I95_PRESET_S_GROUP1_WIDTH              7
+#define P02_CA_I95_PRESET_S_GROUP1_WR_OK              1
+#define P02_CA_I95_PRESET_S_GROUP1_KEEP               0x80u
+#define P02_CA_I95_PRESET_S_GROUP1_FIXED              0x00u
+#define P02_CA_I95_PRESET_S_GROUP1_PLAY               0x30u
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S_GROUP1_PORT_ADDR P02_CA_I95_PORT_ADDR
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S_GROUP1_INDEX     P02_CA_I95_INDEX
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S_GROUP1_MASK      0x7Fu
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S_GROUP1_SHIFT     0
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S_GROUP1_WIDTH     7
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S_GROUP1_WR_OK     1
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S_GROUP1_KEEP      0x80u
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S_GROUP1_FIXED     0x00u
+#define HDMIRX_P_AUD_DIV_G1_PRESET_S_GROUP1_PLAY      0x30u
+
+/* ---- P02_CA_I96 (P02.CA[96]) HDMIRX_P_AUD_DIV_G2: page 02 0x02CA index 0x96 */
+#define P02_CA_I96_PORT_ADDR            0x02CAu
+#define P02_CA_I96_INDEX                0x96u
+#define P02_CA_I96_NOKEEP_MASK          0x00u
+#define P02_CA_I96_NOWR_MASK            0x00u
+#define P02_CA_I96_W1C_MASK             0x00u
+#define P02_CA_I96_FIXED                0x00u
+#define HDMIRX_P_AUD_DIV_G2_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_DIV_G2_INDEX       0x96u
+#define HDMIRX_P_AUD_DIV_G2_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_DIV_G2_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_DIV_G2_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_DIV_G2_FIXED       0x00u
+/* P02.CA[96].preset_s1_group2 (RW bits 7:7): extra divide by two */
+#define P02_CA_I96_PRESET_S1_GROUP2_PORT_ADDR          P02_CA_I96_PORT_ADDR
+#define P02_CA_I96_PRESET_S1_GROUP2_INDEX              P02_CA_I96_INDEX
+#define P02_CA_I96_PRESET_S1_GROUP2_MASK               0x80u
+#define P02_CA_I96_PRESET_S1_GROUP2_SHIFT              7
+#define P02_CA_I96_PRESET_S1_GROUP2_WIDTH              1
+#define P02_CA_I96_PRESET_S1_GROUP2_WR_OK              1
+#define P02_CA_I96_PRESET_S1_GROUP2_KEEP               0x7Fu
+#define P02_CA_I96_PRESET_S1_GROUP2_FIXED              0x00u
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S1_GROUP2_PORT_ADDR P02_CA_I96_PORT_ADDR
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S1_GROUP2_INDEX     P02_CA_I96_INDEX
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S1_GROUP2_MASK      0x80u
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S1_GROUP2_SHIFT     7
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S1_GROUP2_WIDTH     1
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S1_GROUP2_WR_OK     1
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S1_GROUP2_KEEP      0x7Fu
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S1_GROUP2_FIXED     0x00u
+/* P02.CA[96].preset_s_group2 (RW bits 6:0): divider code */
+#define P02_CA_I96_PRESET_S_GROUP2_PORT_ADDR          P02_CA_I96_PORT_ADDR
+#define P02_CA_I96_PRESET_S_GROUP2_INDEX              P02_CA_I96_INDEX
+#define P02_CA_I96_PRESET_S_GROUP2_MASK               0x7Fu
+#define P02_CA_I96_PRESET_S_GROUP2_SHIFT              0
+#define P02_CA_I96_PRESET_S_GROUP2_WIDTH              7
+#define P02_CA_I96_PRESET_S_GROUP2_WR_OK              1
+#define P02_CA_I96_PRESET_S_GROUP2_KEEP               0x80u
+#define P02_CA_I96_PRESET_S_GROUP2_FIXED              0x00u
+#define P02_CA_I96_PRESET_S_GROUP2_PLAY               0x20u
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S_GROUP2_PORT_ADDR P02_CA_I96_PORT_ADDR
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S_GROUP2_INDEX     P02_CA_I96_INDEX
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S_GROUP2_MASK      0x7Fu
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S_GROUP2_SHIFT     0
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S_GROUP2_WIDTH     7
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S_GROUP2_WR_OK     1
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S_GROUP2_KEEP      0x80u
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S_GROUP2_FIXED     0x00u
+#define HDMIRX_P_AUD_DIV_G2_PRESET_S_GROUP2_PLAY      0x20u
+
+/* ---- P02_CA_I97 (P02.CA[97]) HDMIRX_P_AUD_DIV_G3: page 02 0x02CA index 0x97 */
+#define P02_CA_I97_PORT_ADDR            0x02CAu
+#define P02_CA_I97_INDEX                0x97u
+#define P02_CA_I97_NOKEEP_MASK          0x00u
+#define P02_CA_I97_NOWR_MASK            0x00u
+#define P02_CA_I97_W1C_MASK             0x00u
+#define P02_CA_I97_FIXED                0x00u
+#define HDMIRX_P_AUD_DIV_G3_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_DIV_G3_INDEX       0x97u
+#define HDMIRX_P_AUD_DIV_G3_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_DIV_G3_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_DIV_G3_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_DIV_G3_FIXED       0x00u
+/* P02.CA[97].preset_s1_group3 (RW bits 7:7): extra divide by two */
+#define P02_CA_I97_PRESET_S1_GROUP3_PORT_ADDR          P02_CA_I97_PORT_ADDR
+#define P02_CA_I97_PRESET_S1_GROUP3_INDEX              P02_CA_I97_INDEX
+#define P02_CA_I97_PRESET_S1_GROUP3_MASK               0x80u
+#define P02_CA_I97_PRESET_S1_GROUP3_SHIFT              7
+#define P02_CA_I97_PRESET_S1_GROUP3_WIDTH              1
+#define P02_CA_I97_PRESET_S1_GROUP3_WR_OK              1
+#define P02_CA_I97_PRESET_S1_GROUP3_KEEP               0x7Fu
+#define P02_CA_I97_PRESET_S1_GROUP3_FIXED              0x00u
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S1_GROUP3_PORT_ADDR P02_CA_I97_PORT_ADDR
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S1_GROUP3_INDEX     P02_CA_I97_INDEX
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S1_GROUP3_MASK      0x80u
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S1_GROUP3_SHIFT     7
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S1_GROUP3_WIDTH     1
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S1_GROUP3_WR_OK     1
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S1_GROUP3_KEEP      0x7Fu
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S1_GROUP3_FIXED     0x00u
+/* P02.CA[97].preset_s_group3 (RW bits 6:0): divider code */
+#define P02_CA_I97_PRESET_S_GROUP3_PORT_ADDR          P02_CA_I97_PORT_ADDR
+#define P02_CA_I97_PRESET_S_GROUP3_INDEX              P02_CA_I97_INDEX
+#define P02_CA_I97_PRESET_S_GROUP3_MASK               0x7Fu
+#define P02_CA_I97_PRESET_S_GROUP3_SHIFT              0
+#define P02_CA_I97_PRESET_S_GROUP3_WIDTH              7
+#define P02_CA_I97_PRESET_S_GROUP3_WR_OK              1
+#define P02_CA_I97_PRESET_S_GROUP3_KEEP               0x80u
+#define P02_CA_I97_PRESET_S_GROUP3_FIXED              0x00u
+#define P02_CA_I97_PRESET_S_GROUP3_PLAY               0x20u
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S_GROUP3_PORT_ADDR P02_CA_I97_PORT_ADDR
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S_GROUP3_INDEX     P02_CA_I97_INDEX
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S_GROUP3_MASK      0x7Fu
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S_GROUP3_SHIFT     0
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S_GROUP3_WIDTH     7
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S_GROUP3_WR_OK     1
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S_GROUP3_KEEP      0x80u
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S_GROUP3_FIXED     0x00u
+#define HDMIRX_P_AUD_DIV_G3_PRESET_S_GROUP3_PLAY      0x20u
+
+/* ---- P02_CA_I99 (P02.CA[99]) HDMIRX_P_AUD_FINE_G1_H: page 02 0x02CA index 0x99 */
+#define P02_CA_I99_PORT_ADDR               0x02CAu
+#define P02_CA_I99_INDEX                   0x99u
+#define P02_CA_I99_NOKEEP_MASK             0x00u
+#define P02_CA_I99_NOWR_MASK               0x00u
+#define P02_CA_I99_W1C_MASK                0x00u
+#define P02_CA_I99_FIXED                   0x00u
+#define HDMIRX_P_AUD_FINE_G1_H_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_FINE_G1_H_INDEX       0x99u
+#define HDMIRX_P_AUD_FINE_G1_H_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_FINE_G1_H_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_FINE_G1_H_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_FINE_G1_H_FIXED       0x00u
+/* P02.CA[99].d_code_preset_group1 (RW bits 7:0): fine tuning code */
+#define P02_CA_I99_D_CODE_PRESET_GROUP1_PORT_ADDR             P02_CA_I99_PORT_ADDR
+#define P02_CA_I99_D_CODE_PRESET_GROUP1_INDEX                 P02_CA_I99_INDEX
+#define P02_CA_I99_D_CODE_PRESET_GROUP1_MASK                  0xFFu
+#define P02_CA_I99_D_CODE_PRESET_GROUP1_SHIFT                 0
+#define P02_CA_I99_D_CODE_PRESET_GROUP1_WIDTH                 8
+#define P02_CA_I99_D_CODE_PRESET_GROUP1_WR_OK                 1
+#define P02_CA_I99_D_CODE_PRESET_GROUP1_KEEP                  0x00u
+#define P02_CA_I99_D_CODE_PRESET_GROUP1_FIXED                 0x00u
+#define P02_CA_I99_D_CODE_PRESET_GROUP1_PLAY                  0xD8u
+#define HDMIRX_P_AUD_FINE_G1_H_D_CODE_PRESET_GROUP1_PORT_ADDR P02_CA_I99_PORT_ADDR
+#define HDMIRX_P_AUD_FINE_G1_H_D_CODE_PRESET_GROUP1_INDEX     P02_CA_I99_INDEX
+#define HDMIRX_P_AUD_FINE_G1_H_D_CODE_PRESET_GROUP1_MASK      0xFFu
+#define HDMIRX_P_AUD_FINE_G1_H_D_CODE_PRESET_GROUP1_SHIFT     0
+#define HDMIRX_P_AUD_FINE_G1_H_D_CODE_PRESET_GROUP1_WIDTH     8
+#define HDMIRX_P_AUD_FINE_G1_H_D_CODE_PRESET_GROUP1_WR_OK     1
+#define HDMIRX_P_AUD_FINE_G1_H_D_CODE_PRESET_GROUP1_KEEP      0x00u
+#define HDMIRX_P_AUD_FINE_G1_H_D_CODE_PRESET_GROUP1_FIXED     0x00u
+#define HDMIRX_P_AUD_FINE_G1_H_D_CODE_PRESET_GROUP1_PLAY      0xD8u
+
+/* ---- P02_CA_I9A (P02.CA[9A]) HDMIRX_P_AUD_FINE_G1_L: page 02 0x02CA index 0x9A */
+#define P02_CA_I9A_PORT_ADDR               0x02CAu
+#define P02_CA_I9A_INDEX                   0x9Au
+#define P02_CA_I9A_NOKEEP_MASK             0x00u
+#define P02_CA_I9A_NOWR_MASK               0x00u
+#define P02_CA_I9A_W1C_MASK                0x00u
+#define P02_CA_I9A_FIXED                   0x00u
+#define HDMIRX_P_AUD_FINE_G1_L_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_FINE_G1_L_INDEX       0x9Au
+#define HDMIRX_P_AUD_FINE_G1_L_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_FINE_G1_L_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_FINE_G1_L_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_FINE_G1_L_FIXED       0x00u
+/* P02.CA[9A].d_code_preset_group1 (RW bits 7:0): fine tuning code */
+#define P02_CA_I9A_D_CODE_PRESET_GROUP1_PORT_ADDR             P02_CA_I9A_PORT_ADDR
+#define P02_CA_I9A_D_CODE_PRESET_GROUP1_INDEX                 P02_CA_I9A_INDEX
+#define P02_CA_I9A_D_CODE_PRESET_GROUP1_MASK                  0xFFu
+#define P02_CA_I9A_D_CODE_PRESET_GROUP1_SHIFT                 0
+#define P02_CA_I9A_D_CODE_PRESET_GROUP1_WIDTH                 8
+#define P02_CA_I9A_D_CODE_PRESET_GROUP1_WR_OK                 1
+#define P02_CA_I9A_D_CODE_PRESET_GROUP1_KEEP                  0x00u
+#define P02_CA_I9A_D_CODE_PRESET_GROUP1_FIXED                 0x00u
+#define P02_CA_I9A_D_CODE_PRESET_GROUP1_PLAY                  0x47u
+#define HDMIRX_P_AUD_FINE_G1_L_D_CODE_PRESET_GROUP1_PORT_ADDR P02_CA_I9A_PORT_ADDR
+#define HDMIRX_P_AUD_FINE_G1_L_D_CODE_PRESET_GROUP1_INDEX     P02_CA_I9A_INDEX
+#define HDMIRX_P_AUD_FINE_G1_L_D_CODE_PRESET_GROUP1_MASK      0xFFu
+#define HDMIRX_P_AUD_FINE_G1_L_D_CODE_PRESET_GROUP1_SHIFT     0
+#define HDMIRX_P_AUD_FINE_G1_L_D_CODE_PRESET_GROUP1_WIDTH     8
+#define HDMIRX_P_AUD_FINE_G1_L_D_CODE_PRESET_GROUP1_WR_OK     1
+#define HDMIRX_P_AUD_FINE_G1_L_D_CODE_PRESET_GROUP1_KEEP      0x00u
+#define HDMIRX_P_AUD_FINE_G1_L_D_CODE_PRESET_GROUP1_FIXED     0x00u
+#define HDMIRX_P_AUD_FINE_G1_L_D_CODE_PRESET_GROUP1_PLAY      0x47u
+
+/* ---- P02_CA_I9B (P02.CA[9B]) HDMIRX_P_AUD_FINE_G2_H: page 02 0x02CA index 0x9B */
+#define P02_CA_I9B_PORT_ADDR               0x02CAu
+#define P02_CA_I9B_INDEX                   0x9Bu
+#define P02_CA_I9B_NOKEEP_MASK             0x00u
+#define P02_CA_I9B_NOWR_MASK               0x00u
+#define P02_CA_I9B_W1C_MASK                0x00u
+#define P02_CA_I9B_FIXED                   0x00u
+#define HDMIRX_P_AUD_FINE_G2_H_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_FINE_G2_H_INDEX       0x9Bu
+#define HDMIRX_P_AUD_FINE_G2_H_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_FINE_G2_H_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_FINE_G2_H_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_FINE_G2_H_FIXED       0x00u
+/* P02.CA[9B].d_code_preset_group2 (RW bits 7:0): fine tuning code */
+#define P02_CA_I9B_D_CODE_PRESET_GROUP2_PORT_ADDR             P02_CA_I9B_PORT_ADDR
+#define P02_CA_I9B_D_CODE_PRESET_GROUP2_INDEX                 P02_CA_I9B_INDEX
+#define P02_CA_I9B_D_CODE_PRESET_GROUP2_MASK                  0xFFu
+#define P02_CA_I9B_D_CODE_PRESET_GROUP2_SHIFT                 0
+#define P02_CA_I9B_D_CODE_PRESET_GROUP2_WIDTH                 8
+#define P02_CA_I9B_D_CODE_PRESET_GROUP2_WR_OK                 1
+#define P02_CA_I9B_D_CODE_PRESET_GROUP2_KEEP                  0x00u
+#define P02_CA_I9B_D_CODE_PRESET_GROUP2_FIXED                 0x00u
+#define P02_CA_I9B_D_CODE_PRESET_GROUP2_PLAY                  0x2Cu
+#define HDMIRX_P_AUD_FINE_G2_H_D_CODE_PRESET_GROUP2_PORT_ADDR P02_CA_I9B_PORT_ADDR
+#define HDMIRX_P_AUD_FINE_G2_H_D_CODE_PRESET_GROUP2_INDEX     P02_CA_I9B_INDEX
+#define HDMIRX_P_AUD_FINE_G2_H_D_CODE_PRESET_GROUP2_MASK      0xFFu
+#define HDMIRX_P_AUD_FINE_G2_H_D_CODE_PRESET_GROUP2_SHIFT     0
+#define HDMIRX_P_AUD_FINE_G2_H_D_CODE_PRESET_GROUP2_WIDTH     8
+#define HDMIRX_P_AUD_FINE_G2_H_D_CODE_PRESET_GROUP2_WR_OK     1
+#define HDMIRX_P_AUD_FINE_G2_H_D_CODE_PRESET_GROUP2_KEEP      0x00u
+#define HDMIRX_P_AUD_FINE_G2_H_D_CODE_PRESET_GROUP2_FIXED     0x00u
+#define HDMIRX_P_AUD_FINE_G2_H_D_CODE_PRESET_GROUP2_PLAY      0x2Cu
+
+/* ---- P02_CA_I9C (P02.CA[9C]) HDMIRX_P_AUD_FINE_G2_L: page 02 0x02CA index 0x9C */
+#define P02_CA_I9C_PORT_ADDR               0x02CAu
+#define P02_CA_I9C_INDEX                   0x9Cu
+#define P02_CA_I9C_NOKEEP_MASK             0x00u
+#define P02_CA_I9C_NOWR_MASK               0x00u
+#define P02_CA_I9C_W1C_MASK                0x00u
+#define P02_CA_I9C_FIXED                   0x00u
+#define HDMIRX_P_AUD_FINE_G2_L_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_FINE_G2_L_INDEX       0x9Cu
+#define HDMIRX_P_AUD_FINE_G2_L_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_FINE_G2_L_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_FINE_G2_L_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_FINE_G2_L_FIXED       0x00u
+/* P02.CA[9C].d_code_preset_group2 (RW bits 7:0): fine tuning code */
+#define P02_CA_I9C_D_CODE_PRESET_GROUP2_PORT_ADDR             P02_CA_I9C_PORT_ADDR
+#define P02_CA_I9C_D_CODE_PRESET_GROUP2_INDEX                 P02_CA_I9C_INDEX
+#define P02_CA_I9C_D_CODE_PRESET_GROUP2_MASK                  0xFFu
+#define P02_CA_I9C_D_CODE_PRESET_GROUP2_SHIFT                 0
+#define P02_CA_I9C_D_CODE_PRESET_GROUP2_WIDTH                 8
+#define P02_CA_I9C_D_CODE_PRESET_GROUP2_WR_OK                 1
+#define P02_CA_I9C_D_CODE_PRESET_GROUP2_KEEP                  0x00u
+#define P02_CA_I9C_D_CODE_PRESET_GROUP2_FIXED                 0x00u
+#define P02_CA_I9C_D_CODE_PRESET_GROUP2_PLAY                  0xC8u
+#define HDMIRX_P_AUD_FINE_G2_L_D_CODE_PRESET_GROUP2_PORT_ADDR P02_CA_I9C_PORT_ADDR
+#define HDMIRX_P_AUD_FINE_G2_L_D_CODE_PRESET_GROUP2_INDEX     P02_CA_I9C_INDEX
+#define HDMIRX_P_AUD_FINE_G2_L_D_CODE_PRESET_GROUP2_MASK      0xFFu
+#define HDMIRX_P_AUD_FINE_G2_L_D_CODE_PRESET_GROUP2_SHIFT     0
+#define HDMIRX_P_AUD_FINE_G2_L_D_CODE_PRESET_GROUP2_WIDTH     8
+#define HDMIRX_P_AUD_FINE_G2_L_D_CODE_PRESET_GROUP2_WR_OK     1
+#define HDMIRX_P_AUD_FINE_G2_L_D_CODE_PRESET_GROUP2_KEEP      0x00u
+#define HDMIRX_P_AUD_FINE_G2_L_D_CODE_PRESET_GROUP2_FIXED     0x00u
+#define HDMIRX_P_AUD_FINE_G2_L_D_CODE_PRESET_GROUP2_PLAY      0xC8u
+
+/* ---- P02_CA_I9D (P02.CA[9D]) HDMIRX_P_AUD_FINE_G3_H: page 02 0x02CA index 0x9D */
+#define P02_CA_I9D_PORT_ADDR               0x02CAu
+#define P02_CA_I9D_INDEX                   0x9Du
+#define P02_CA_I9D_NOKEEP_MASK             0x00u
+#define P02_CA_I9D_NOWR_MASK               0x00u
+#define P02_CA_I9D_W1C_MASK                0x00u
+#define P02_CA_I9D_FIXED                   0x00u
+#define HDMIRX_P_AUD_FINE_G3_H_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_FINE_G3_H_INDEX       0x9Du
+#define HDMIRX_P_AUD_FINE_G3_H_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_FINE_G3_H_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_FINE_G3_H_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_FINE_G3_H_FIXED       0x00u
+/* P02.CA[9D].d_code_preset_group3 (RW bits 7:0): fine tuning code */
+#define P02_CA_I9D_D_CODE_PRESET_GROUP3_PORT_ADDR             P02_CA_I9D_PORT_ADDR
+#define P02_CA_I9D_D_CODE_PRESET_GROUP3_INDEX                 P02_CA_I9D_INDEX
+#define P02_CA_I9D_D_CODE_PRESET_GROUP3_MASK                  0xFFu
+#define P02_CA_I9D_D_CODE_PRESET_GROUP3_SHIFT                 0
+#define P02_CA_I9D_D_CODE_PRESET_GROUP3_WIDTH                 8
+#define P02_CA_I9D_D_CODE_PRESET_GROUP3_WR_OK                 1
+#define P02_CA_I9D_D_CODE_PRESET_GROUP3_KEEP                  0x00u
+#define P02_CA_I9D_D_CODE_PRESET_GROUP3_FIXED                 0x00u
+#define P02_CA_I9D_D_CODE_PRESET_GROUP3_PLAY                  0xD8u
+#define HDMIRX_P_AUD_FINE_G3_H_D_CODE_PRESET_GROUP3_PORT_ADDR P02_CA_I9D_PORT_ADDR
+#define HDMIRX_P_AUD_FINE_G3_H_D_CODE_PRESET_GROUP3_INDEX     P02_CA_I9D_INDEX
+#define HDMIRX_P_AUD_FINE_G3_H_D_CODE_PRESET_GROUP3_MASK      0xFFu
+#define HDMIRX_P_AUD_FINE_G3_H_D_CODE_PRESET_GROUP3_SHIFT     0
+#define HDMIRX_P_AUD_FINE_G3_H_D_CODE_PRESET_GROUP3_WIDTH     8
+#define HDMIRX_P_AUD_FINE_G3_H_D_CODE_PRESET_GROUP3_WR_OK     1
+#define HDMIRX_P_AUD_FINE_G3_H_D_CODE_PRESET_GROUP3_KEEP      0x00u
+#define HDMIRX_P_AUD_FINE_G3_H_D_CODE_PRESET_GROUP3_FIXED     0x00u
+#define HDMIRX_P_AUD_FINE_G3_H_D_CODE_PRESET_GROUP3_PLAY      0xD8u
+
+/* ---- P02_CA_I9E (P02.CA[9E]) HDMIRX_P_AUD_FINE_G3_L: page 02 0x02CA index 0x9E */
+#define P02_CA_I9E_PORT_ADDR               0x02CAu
+#define P02_CA_I9E_INDEX                   0x9Eu
+#define P02_CA_I9E_NOKEEP_MASK             0x00u
+#define P02_CA_I9E_NOWR_MASK               0x00u
+#define P02_CA_I9E_W1C_MASK                0x00u
+#define P02_CA_I9E_FIXED                   0x00u
+#define HDMIRX_P_AUD_FINE_G3_L_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_FINE_G3_L_INDEX       0x9Eu
+#define HDMIRX_P_AUD_FINE_G3_L_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_FINE_G3_L_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_FINE_G3_L_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_FINE_G3_L_FIXED       0x00u
+/* P02.CA[9E].d_code_preset_group3 (RW bits 7:0): fine tuning code */
+#define P02_CA_I9E_D_CODE_PRESET_GROUP3_PORT_ADDR             P02_CA_I9E_PORT_ADDR
+#define P02_CA_I9E_D_CODE_PRESET_GROUP3_INDEX                 P02_CA_I9E_INDEX
+#define P02_CA_I9E_D_CODE_PRESET_GROUP3_MASK                  0xFFu
+#define P02_CA_I9E_D_CODE_PRESET_GROUP3_SHIFT                 0
+#define P02_CA_I9E_D_CODE_PRESET_GROUP3_WIDTH                 8
+#define P02_CA_I9E_D_CODE_PRESET_GROUP3_WR_OK                 1
+#define P02_CA_I9E_D_CODE_PRESET_GROUP3_KEEP                  0x00u
+#define P02_CA_I9E_D_CODE_PRESET_GROUP3_FIXED                 0x00u
+#define P02_CA_I9E_D_CODE_PRESET_GROUP3_PLAY                  0x47u
+#define HDMIRX_P_AUD_FINE_G3_L_D_CODE_PRESET_GROUP3_PORT_ADDR P02_CA_I9E_PORT_ADDR
+#define HDMIRX_P_AUD_FINE_G3_L_D_CODE_PRESET_GROUP3_INDEX     P02_CA_I9E_INDEX
+#define HDMIRX_P_AUD_FINE_G3_L_D_CODE_PRESET_GROUP3_MASK      0xFFu
+#define HDMIRX_P_AUD_FINE_G3_L_D_CODE_PRESET_GROUP3_SHIFT     0
+#define HDMIRX_P_AUD_FINE_G3_L_D_CODE_PRESET_GROUP3_WIDTH     8
+#define HDMIRX_P_AUD_FINE_G3_L_D_CODE_PRESET_GROUP3_WR_OK     1
+#define HDMIRX_P_AUD_FINE_G3_L_D_CODE_PRESET_GROUP3_KEEP      0x00u
+#define HDMIRX_P_AUD_FINE_G3_L_D_CODE_PRESET_GROUP3_FIXED     0x00u
+#define HDMIRX_P_AUD_FINE_G3_L_D_CODE_PRESET_GROUP3_PLAY      0x47u
+
+/* ---- P02_CA_I9F (P02.CA[9F]) HDMIRX_P_AUD_FSM: page 02 0x02CA index 0x9F */
+#define P02_CA_I9F_PORT_ADDR         0x02CAu
+#define P02_CA_I9F_INDEX             0x9Fu
+#define P02_CA_I9F_NOKEEP_MASK       0x00u
+#define P02_CA_I9F_NOWR_MASK         0x00u
+#define P02_CA_I9F_W1C_MASK          0x00u
+#define P02_CA_I9F_FIXED             0x00u
+#define HDMIRX_P_AUD_FSM_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_FSM_INDEX       0x9Fu
+#define HDMIRX_P_AUD_FSM_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_FSM_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_FSM_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_FSM_FIXED       0x00u
+/* P02.CA[9F].dp_abuf_wr_mod_en (RW bits 7:7): FIFO writes */
+#define P02_CA_I9F_DP_ABUF_WR_MOD_EN_PORT_ADDR       P02_CA_I9F_PORT_ADDR
+#define P02_CA_I9F_DP_ABUF_WR_MOD_EN_INDEX           P02_CA_I9F_INDEX
+#define P02_CA_I9F_DP_ABUF_WR_MOD_EN_MASK            0x80u
+#define P02_CA_I9F_DP_ABUF_WR_MOD_EN_SHIFT           7
+#define P02_CA_I9F_DP_ABUF_WR_MOD_EN_WIDTH           1
+#define P02_CA_I9F_DP_ABUF_WR_MOD_EN_WR_OK           1
+#define P02_CA_I9F_DP_ABUF_WR_MOD_EN_KEEP            0x7Fu
+#define P02_CA_I9F_DP_ABUF_WR_MOD_EN_FIXED           0x00u
+#define HDMIRX_P_AUD_FSM_DP_ABUF_WR_MOD_EN_PORT_ADDR P02_CA_I9F_PORT_ADDR
+#define HDMIRX_P_AUD_FSM_DP_ABUF_WR_MOD_EN_INDEX     P02_CA_I9F_INDEX
+#define HDMIRX_P_AUD_FSM_DP_ABUF_WR_MOD_EN_MASK      0x80u
+#define HDMIRX_P_AUD_FSM_DP_ABUF_WR_MOD_EN_SHIFT     7
+#define HDMIRX_P_AUD_FSM_DP_ABUF_WR_MOD_EN_WIDTH     1
+#define HDMIRX_P_AUD_FSM_DP_ABUF_WR_MOD_EN_WR_OK     1
+#define HDMIRX_P_AUD_FSM_DP_ABUF_WR_MOD_EN_KEEP      0x7Fu
+#define HDMIRX_P_AUD_FSM_DP_ABUF_WR_MOD_EN_FIXED     0x00u
+/* P02.CA[9F].auto_stop_trk_en (RW bits 6:6): stop of the tracking */
+#define P02_CA_I9F_AUTO_STOP_TRK_EN_PORT_ADDR       P02_CA_I9F_PORT_ADDR
+#define P02_CA_I9F_AUTO_STOP_TRK_EN_INDEX           P02_CA_I9F_INDEX
+#define P02_CA_I9F_AUTO_STOP_TRK_EN_MASK            0x40u
+#define P02_CA_I9F_AUTO_STOP_TRK_EN_SHIFT           6
+#define P02_CA_I9F_AUTO_STOP_TRK_EN_WIDTH           1
+#define P02_CA_I9F_AUTO_STOP_TRK_EN_WR_OK           1
+#define P02_CA_I9F_AUTO_STOP_TRK_EN_KEEP            0xBFu
+#define P02_CA_I9F_AUTO_STOP_TRK_EN_FIXED           0x00u
+#define HDMIRX_P_AUD_FSM_AUTO_STOP_TRK_EN_PORT_ADDR P02_CA_I9F_PORT_ADDR
+#define HDMIRX_P_AUD_FSM_AUTO_STOP_TRK_EN_INDEX     P02_CA_I9F_INDEX
+#define HDMIRX_P_AUD_FSM_AUTO_STOP_TRK_EN_MASK      0x40u
+#define HDMIRX_P_AUD_FSM_AUTO_STOP_TRK_EN_SHIFT     6
+#define HDMIRX_P_AUD_FSM_AUTO_STOP_TRK_EN_WIDTH     1
+#define HDMIRX_P_AUD_FSM_AUTO_STOP_TRK_EN_WR_OK     1
+#define HDMIRX_P_AUD_FSM_AUTO_STOP_TRK_EN_KEEP      0xBFu
+#define HDMIRX_P_AUD_FSM_AUTO_STOP_TRK_EN_FIXED     0x00u
+/* P02.CA[9F].trk_mod_en (RW bits 5:5): start of the tracking */
+#define P02_CA_I9F_TRK_MOD_EN_PORT_ADDR       P02_CA_I9F_PORT_ADDR
+#define P02_CA_I9F_TRK_MOD_EN_INDEX           P02_CA_I9F_INDEX
+#define P02_CA_I9F_TRK_MOD_EN_MASK            0x20u
+#define P02_CA_I9F_TRK_MOD_EN_SHIFT           5
+#define P02_CA_I9F_TRK_MOD_EN_WIDTH           1
+#define P02_CA_I9F_TRK_MOD_EN_WR_OK           1
+#define P02_CA_I9F_TRK_MOD_EN_KEEP            0xDFu
+#define P02_CA_I9F_TRK_MOD_EN_FIXED           0x00u
+#define HDMIRX_P_AUD_FSM_TRK_MOD_EN_PORT_ADDR P02_CA_I9F_PORT_ADDR
+#define HDMIRX_P_AUD_FSM_TRK_MOD_EN_INDEX     P02_CA_I9F_INDEX
+#define HDMIRX_P_AUD_FSM_TRK_MOD_EN_MASK      0x20u
+#define HDMIRX_P_AUD_FSM_TRK_MOD_EN_SHIFT     5
+#define HDMIRX_P_AUD_FSM_TRK_MOD_EN_WIDTH     1
+#define HDMIRX_P_AUD_FSM_TRK_MOD_EN_WR_OK     1
+#define HDMIRX_P_AUD_FSM_TRK_MOD_EN_KEEP      0xDFu
+#define HDMIRX_P_AUD_FSM_TRK_MOD_EN_FIXED     0x00u
+/* P02.CA[9F].afsm_mod_en (RW bits 4:4): state machine on */
+#define P02_CA_I9F_AFSM_MOD_EN_PORT_ADDR       P02_CA_I9F_PORT_ADDR
+#define P02_CA_I9F_AFSM_MOD_EN_INDEX           P02_CA_I9F_INDEX
+#define P02_CA_I9F_AFSM_MOD_EN_MASK            0x10u
+#define P02_CA_I9F_AFSM_MOD_EN_SHIFT           4
+#define P02_CA_I9F_AFSM_MOD_EN_WIDTH           1
+#define P02_CA_I9F_AFSM_MOD_EN_WR_OK           1
+#define P02_CA_I9F_AFSM_MOD_EN_KEEP            0xEFu
+#define P02_CA_I9F_AFSM_MOD_EN_FIXED           0x00u
+#define HDMIRX_P_AUD_FSM_AFSM_MOD_EN_PORT_ADDR P02_CA_I9F_PORT_ADDR
+#define HDMIRX_P_AUD_FSM_AFSM_MOD_EN_INDEX     P02_CA_I9F_INDEX
+#define HDMIRX_P_AUD_FSM_AFSM_MOD_EN_MASK      0x10u
+#define HDMIRX_P_AUD_FSM_AFSM_MOD_EN_SHIFT     4
+#define HDMIRX_P_AUD_FSM_AFSM_MOD_EN_WIDTH     1
+#define HDMIRX_P_AUD_FSM_AFSM_MOD_EN_WR_OK     1
+#define HDMIRX_P_AUD_FSM_AFSM_MOD_EN_KEEP      0xEFu
+#define HDMIRX_P_AUD_FSM_AFSM_MOD_EN_FIXED     0x00u
+/* P02.CA[9F].hdmi_audio_reset (RW bits 3:3): hdmi_audio_reset */
+#define P02_CA_I9F_HDMI_AUDIO_RESET_PORT_ADDR       P02_CA_I9F_PORT_ADDR
+#define P02_CA_I9F_HDMI_AUDIO_RESET_INDEX           P02_CA_I9F_INDEX
+#define P02_CA_I9F_HDMI_AUDIO_RESET_MASK            0x08u
+#define P02_CA_I9F_HDMI_AUDIO_RESET_SHIFT           3
+#define P02_CA_I9F_HDMI_AUDIO_RESET_WIDTH           1
+#define P02_CA_I9F_HDMI_AUDIO_RESET_WR_OK           1
+#define P02_CA_I9F_HDMI_AUDIO_RESET_KEEP            0xF7u
+#define P02_CA_I9F_HDMI_AUDIO_RESET_FIXED           0x00u
+#define HDMIRX_P_AUD_FSM_HDMI_AUDIO_RESET_PORT_ADDR P02_CA_I9F_PORT_ADDR
+#define HDMIRX_P_AUD_FSM_HDMI_AUDIO_RESET_INDEX     P02_CA_I9F_INDEX
+#define HDMIRX_P_AUD_FSM_HDMI_AUDIO_RESET_MASK      0x08u
+#define HDMIRX_P_AUD_FSM_HDMI_AUDIO_RESET_SHIFT     3
+#define HDMIRX_P_AUD_FSM_HDMI_AUDIO_RESET_WIDTH     1
+#define HDMIRX_P_AUD_FSM_HDMI_AUDIO_RESET_WR_OK     1
+#define HDMIRX_P_AUD_FSM_HDMI_AUDIO_RESET_KEEP      0xF7u
+#define HDMIRX_P_AUD_FSM_HDMI_AUDIO_RESET_FIXED     0x00u
+/* P02.CA[9F].dbuf_freq_change_sel (RW bits 2:2): a rate change takes the buffered registers over */
+#define P02_CA_I9F_DBUF_FREQ_CHANGE_SEL_PORT_ADDR       P02_CA_I9F_PORT_ADDR
+#define P02_CA_I9F_DBUF_FREQ_CHANGE_SEL_INDEX           P02_CA_I9F_INDEX
+#define P02_CA_I9F_DBUF_FREQ_CHANGE_SEL_MASK            0x04u
+#define P02_CA_I9F_DBUF_FREQ_CHANGE_SEL_SHIFT           2
+#define P02_CA_I9F_DBUF_FREQ_CHANGE_SEL_WIDTH           1
+#define P02_CA_I9F_DBUF_FREQ_CHANGE_SEL_WR_OK           1
+#define P02_CA_I9F_DBUF_FREQ_CHANGE_SEL_KEEP            0xFBu
+#define P02_CA_I9F_DBUF_FREQ_CHANGE_SEL_FIXED           0x00u
+#define HDMIRX_P_AUD_FSM_DBUF_FREQ_CHANGE_SEL_PORT_ADDR P02_CA_I9F_PORT_ADDR
+#define HDMIRX_P_AUD_FSM_DBUF_FREQ_CHANGE_SEL_INDEX     P02_CA_I9F_INDEX
+#define HDMIRX_P_AUD_FSM_DBUF_FREQ_CHANGE_SEL_MASK      0x04u
+#define HDMIRX_P_AUD_FSM_DBUF_FREQ_CHANGE_SEL_SHIFT     2
+#define HDMIRX_P_AUD_FSM_DBUF_FREQ_CHANGE_SEL_WIDTH     1
+#define HDMIRX_P_AUD_FSM_DBUF_FREQ_CHANGE_SEL_WR_OK     1
+#define HDMIRX_P_AUD_FSM_DBUF_FREQ_CHANGE_SEL_KEEP      0xFBu
+#define HDMIRX_P_AUD_FSM_DBUF_FREQ_CHANGE_SEL_FIXED     0x00u
+/* P02.CA[9F].fsm_freq_change_sel (RW bits 1:1): fsm_freq_change_sel */
+#define P02_CA_I9F_FSM_FREQ_CHANGE_SEL_PORT_ADDR       P02_CA_I9F_PORT_ADDR
+#define P02_CA_I9F_FSM_FREQ_CHANGE_SEL_INDEX           P02_CA_I9F_INDEX
+#define P02_CA_I9F_FSM_FREQ_CHANGE_SEL_MASK            0x02u
+#define P02_CA_I9F_FSM_FREQ_CHANGE_SEL_SHIFT           1
+#define P02_CA_I9F_FSM_FREQ_CHANGE_SEL_WIDTH           1
+#define P02_CA_I9F_FSM_FREQ_CHANGE_SEL_WR_OK           1
+#define P02_CA_I9F_FSM_FREQ_CHANGE_SEL_KEEP            0xFDu
+#define P02_CA_I9F_FSM_FREQ_CHANGE_SEL_FIXED           0x00u
+#define HDMIRX_P_AUD_FSM_FSM_FREQ_CHANGE_SEL_PORT_ADDR P02_CA_I9F_PORT_ADDR
+#define HDMIRX_P_AUD_FSM_FSM_FREQ_CHANGE_SEL_INDEX     P02_CA_I9F_INDEX
+#define HDMIRX_P_AUD_FSM_FSM_FREQ_CHANGE_SEL_MASK      0x02u
+#define HDMIRX_P_AUD_FSM_FSM_FREQ_CHANGE_SEL_SHIFT     1
+#define HDMIRX_P_AUD_FSM_FSM_FREQ_CHANGE_SEL_WIDTH     1
+#define HDMIRX_P_AUD_FSM_FSM_FREQ_CHANGE_SEL_WR_OK     1
+#define HDMIRX_P_AUD_FSM_FSM_FREQ_CHANGE_SEL_KEEP      0xFDu
+#define HDMIRX_P_AUD_FSM_FSM_FREQ_CHANGE_SEL_FIXED     0x00u
+/* P02.CA[9F].afreq_reserved1 (RW bits 0:0): afreq_reserved1 */
+#define P02_CA_I9F_AFREQ_RESERVED1_PORT_ADDR       P02_CA_I9F_PORT_ADDR
+#define P02_CA_I9F_AFREQ_RESERVED1_INDEX           P02_CA_I9F_INDEX
+#define P02_CA_I9F_AFREQ_RESERVED1_MASK            0x01u
+#define P02_CA_I9F_AFREQ_RESERVED1_SHIFT           0
+#define P02_CA_I9F_AFREQ_RESERVED1_WIDTH           1
+#define P02_CA_I9F_AFREQ_RESERVED1_WR_OK           1
+#define P02_CA_I9F_AFREQ_RESERVED1_KEEP            0xFEu
+#define P02_CA_I9F_AFREQ_RESERVED1_FIXED           0x00u
+#define HDMIRX_P_AUD_FSM_AFREQ_RESERVED1_PORT_ADDR P02_CA_I9F_PORT_ADDR
+#define HDMIRX_P_AUD_FSM_AFREQ_RESERVED1_INDEX     P02_CA_I9F_INDEX
+#define HDMIRX_P_AUD_FSM_AFREQ_RESERVED1_MASK      0x01u
+#define HDMIRX_P_AUD_FSM_AFREQ_RESERVED1_SHIFT     0
+#define HDMIRX_P_AUD_FSM_AFREQ_RESERVED1_WIDTH     1
+#define HDMIRX_P_AUD_FSM_AFREQ_RESERVED1_WR_OK     1
+#define HDMIRX_P_AUD_FSM_AFREQ_RESERVED1_KEEP      0xFEu
+#define HDMIRX_P_AUD_FSM_AFREQ_RESERVED1_FIXED     0x00u
+
+/* ---- P02_CA_IA0 (P02.CA[A0]) HDMIRX_P_AUD_TRACK_DIST_H: page 02 0x02CA index 0xA0 */
+#define P02_CA_IA0_PORT_ADDR                  0x02CAu
+#define P02_CA_IA0_INDEX                      0xA0u
+#define P02_CA_IA0_NOKEEP_MASK                0x00u
+#define P02_CA_IA0_NOWR_MASK                  0x00u
+#define P02_CA_IA0_W1C_MASK                   0x00u
+#define P02_CA_IA0_FIXED                      0x00u
+#define HDMIRX_P_AUD_TRACK_DIST_H_PORT_ADDR   0x02CAu
+#define HDMIRX_P_AUD_TRACK_DIST_H_INDEX       0xA0u
+#define HDMIRX_P_AUD_TRACK_DIST_H_NOKEEP_MASK 0x00u
+#define HDMIRX_P_AUD_TRACK_DIST_H_NOWR_MASK   0x00u
+#define HDMIRX_P_AUD_TRACK_DIST_H_W1C_MASK    0x00u
+#define HDMIRX_P_AUD_TRACK_DIST_H_FIXED       0x00u
+/* P02.CA[A0].low_a0 (RW bits 7:7): low_a0 */
+#define P02_CA_IA0_LOW_A0_PORT_ADDR                P02_CA_IA0_PORT_ADDR
+#define P02_CA_IA0_LOW_A0_INDEX                    P02_CA_IA0_INDEX
+#define P02_CA_IA0_LOW_A0_MASK                     0x80u
+#define P02_CA_IA0_LOW_A0_SHIFT                    7
+#define P02_CA_IA0_LOW_A0_WIDTH                    1
+#define P02_CA_IA0_LOW_A0_WR_OK                    1
+#define P02_CA_IA0_LOW_A0_KEEP                     0x7Fu
+#define P02_CA_IA0_LOW_A0_FIXED                    0x00u
+#define HDMIRX_P_AUD_TRACK_DIST_H_LOW_A0_PORT_ADDR P02_CA_IA0_PORT_ADDR
+#define HDMIRX_P_AUD_TRACK_DIST_H_LOW_A0_INDEX     P02_CA_IA0_INDEX
+#define HDMIRX_P_AUD_TRACK_DIST_H_LOW_A0_MASK      0x80u
+#define HDMIRX_P_AUD_TRACK_DIST_H_LOW_A0_SHIFT     7
+#define HDMIRX_P_AUD_TRACK_DIST_H_LOW_A0_WIDTH     1
+#define HDMIRX_P_AUD_TRACK_DIST_H_LOW_A0_WR_OK     1
+#define HDMIRX_P_AUD_TRACK_DIST_H_LOW_A0_KEEP      0x7Fu
+#define HDMIRX_P_AUD_TRACK_DIST_H_LOW_A0_FIXED     0x00u
+/* P02.CA[A0].bad_msb (RW bits 6:6): boundary distance bit 3 */
+#define P02_CA_IA0_BAD_MSB_PORT_ADDR                P02_CA_IA0_PORT_ADDR
+#define P02_CA_IA0_BAD_MSB_INDEX                    P02_CA_IA0_INDEX
+#define P02_CA_IA0_BAD_MSB_MASK                     0x40u
+#define P02_CA_IA0_BAD_MSB_SHIFT                    6
+#define P02_CA_IA0_BAD_MSB_WIDTH                    1
+#define P02_CA_IA0_BAD_MSB_WR_OK                    1
+#define P02_CA_IA0_BAD_MSB_KEEP                     0xBFu
+#define P02_CA_IA0_BAD_MSB_FIXED                    0x00u
+#define HDMIRX_P_AUD_TRACK_DIST_H_BAD_MSB_PORT_ADDR P02_CA_IA0_PORT_ADDR
+#define HDMIRX_P_AUD_TRACK_DIST_H_BAD_MSB_INDEX     P02_CA_IA0_INDEX
+#define HDMIRX_P_AUD_TRACK_DIST_H_BAD_MSB_MASK      0x40u
+#define HDMIRX_P_AUD_TRACK_DIST_H_BAD_MSB_SHIFT     6
+#define HDMIRX_P_AUD_TRACK_DIST_H_BAD_MSB_WIDTH     1
+#define HDMIRX_P_AUD_TRACK_DIST_H_BAD_MSB_WR_OK     1
+#define HDMIRX_P_AUD_TRACK_DIST_H_BAD_MSB_KEEP      0xBFu
+#define HDMIRX_P_AUD_TRACK_DIST_H_BAD_MSB_FIXED     0x00u
+/* P02.CA[A0].rest_a0 (RW bits 5:0): rest_a0 */
+#define P02_CA_IA0_REST_A0_PORT_ADDR                P02_CA_IA0_PORT_ADDR
+#define P02_CA_IA0_REST_A0_INDEX                    P02_CA_IA0_INDEX
+#define P02_CA_IA0_REST_A0_MASK                     0x3Fu
+#define P02_CA_IA0_REST_A0_SHIFT                    0
+#define P02_CA_IA0_REST_A0_WIDTH                    6
+#define P02_CA_IA0_REST_A0_WR_OK                    1
+#define P02_CA_IA0_REST_A0_KEEP                     0xC0u
+#define P02_CA_IA0_REST_A0_FIXED                    0x00u
+#define HDMIRX_P_AUD_TRACK_DIST_H_REST_A0_PORT_ADDR P02_CA_IA0_PORT_ADDR
+#define HDMIRX_P_AUD_TRACK_DIST_H_REST_A0_INDEX     P02_CA_IA0_INDEX
+#define HDMIRX_P_AUD_TRACK_DIST_H_REST_A0_MASK      0x3Fu
+#define HDMIRX_P_AUD_TRACK_DIST_H_REST_A0_SHIFT     0
+#define HDMIRX_P_AUD_TRACK_DIST_H_REST_A0_WIDTH     6
+#define HDMIRX_P_AUD_TRACK_DIST_H_REST_A0_WR_OK     1
+#define HDMIRX_P_AUD_TRACK_DIST_H_REST_A0_KEEP      0xC0u
+#define HDMIRX_P_AUD_TRACK_DIST_H_REST_A0_FIXED     0x00u
 
 /* ---- P02_CA_IA9 (P02.CA[A9]) HDMIRX_P_PKT_VAR_FLAGS: page 02 0x02CA index 0xA9 */
 #define P02_CA_IA9_PORT_ADDR               0x02CAu
@@ -16921,6 +20226,456 @@
 #define P02_F0_F0_DUMMY_BIT60_KEEP  0x80u
 #define P02_F0_F0_DUMMY_BIT60_FIXED 0x00u
 
+/* ---- P04_00 (P04.00): page 04 0x0400 */
+#define P04_00_REG         0x0400u
+#define P04_00_NOKEEP_MASK 0x00u
+#define P04_00_NOWR_MASK   0x00u
+#define P04_00_W1C_MASK    0x00u
+#define P04_00_FIXED       0x00u
+/* P04.00.ctl (RW bits 7:0): ctl */
+#define P04_00_CTL_REG   P04_00_REG
+#define P04_00_CTL_MASK  0xFFu
+#define P04_00_CTL_SHIFT 0
+#define P04_00_CTL_WIDTH 8
+#define P04_00_CTL_WR_OK 1
+#define P04_00_CTL_KEEP  0x00u
+#define P04_00_CTL_FIXED 0x00u
+
+/* ---- P04_01 (P04.01): page 04 0x0401 */
+#define P04_01_REG         0x0401u
+#define P04_01_NOKEEP_MASK 0x00u
+#define P04_01_NOWR_MASK   0x00u
+#define P04_01_W1C_MASK    0x00u
+#define P04_01_FIXED       0x00u
+/* P04.01.ctl (RW bits 7:0): ctl */
+#define P04_01_CTL_REG   P04_01_REG
+#define P04_01_CTL_MASK  0xFFu
+#define P04_01_CTL_SHIFT 0
+#define P04_01_CTL_WIDTH 8
+#define P04_01_CTL_WR_OK 1
+#define P04_01_CTL_KEEP  0x00u
+#define P04_01_CTL_FIXED 0x00u
+
+/* ---- P04_02 (P04.02): page 04 0x0402 */
+#define P04_02_REG         0x0402u
+#define P04_02_NOKEEP_MASK 0x00u
+#define P04_02_NOWR_MASK   0x00u
+#define P04_02_W1C_MASK    0x00u
+#define P04_02_FIXED       0x00u
+/* P04.02.ctl (RW bits 7:0): ctl */
+#define P04_02_CTL_REG   P04_02_REG
+#define P04_02_CTL_MASK  0xFFu
+#define P04_02_CTL_SHIFT 0
+#define P04_02_CTL_WIDTH 8
+#define P04_02_CTL_WR_OK 1
+#define P04_02_CTL_KEEP  0x00u
+#define P04_02_CTL_FIXED 0x00u
+
+/* ---- P04_03 (P04.03): page 04 0x0403 */
+#define P04_03_REG         0x0403u
+#define P04_03_NOKEEP_MASK 0x00u
+#define P04_03_NOWR_MASK   0x00u
+#define P04_03_W1C_MASK    0x00u
+#define P04_03_FIXED       0x00u
+/* P04.03.ctl (RW bits 7:0): ctl */
+#define P04_03_CTL_REG   P04_03_REG
+#define P04_03_CTL_MASK  0xFFu
+#define P04_03_CTL_SHIFT 0
+#define P04_03_CTL_WIDTH 8
+#define P04_03_CTL_WR_OK 1
+#define P04_03_CTL_KEEP  0x00u
+#define P04_03_CTL_FIXED 0x00u
+
+/* ---- P04_04 (P04.04): page 04 0x0404 */
+#define P04_04_REG         0x0404u
+#define P04_04_NOKEEP_MASK 0x00u
+#define P04_04_NOWR_MASK   0x00u
+#define P04_04_W1C_MASK    0x00u
+#define P04_04_FIXED       0x00u
+/* P04.04.ctl (RW bits 7:0): ctl */
+#define P04_04_CTL_REG   P04_04_REG
+#define P04_04_CTL_MASK  0xFFu
+#define P04_04_CTL_SHIFT 0
+#define P04_04_CTL_WIDTH 8
+#define P04_04_CTL_WR_OK 1
+#define P04_04_CTL_KEEP  0x00u
+#define P04_04_CTL_FIXED 0x00u
+
+/* ---- P04_05 (P04.05): page 04 0x0405 */
+#define P04_05_REG         0x0405u
+#define P04_05_NOKEEP_MASK 0x00u
+#define P04_05_NOWR_MASK   0x00u
+#define P04_05_W1C_MASK    0x00u
+#define P04_05_FIXED       0x00u
+/* P04.05.ctl (RW bits 7:0): ctl */
+#define P04_05_CTL_REG   P04_05_REG
+#define P04_05_CTL_MASK  0xFFu
+#define P04_05_CTL_SHIFT 0
+#define P04_05_CTL_WIDTH 8
+#define P04_05_CTL_WR_OK 1
+#define P04_05_CTL_KEEP  0x00u
+#define P04_05_CTL_FIXED 0x00u
+
+/* ---- P04_06 (P04.06): page 04 0x0406 */
+#define P04_06_REG         0x0406u
+#define P04_06_NOKEEP_MASK 0x00u
+#define P04_06_NOWR_MASK   0x00u
+#define P04_06_W1C_MASK    0x00u
+#define P04_06_FIXED       0x00u
+/* P04.06.ctl (RW bits 7:0): ctl */
+#define P04_06_CTL_REG   P04_06_REG
+#define P04_06_CTL_MASK  0xFFu
+#define P04_06_CTL_SHIFT 0
+#define P04_06_CTL_WIDTH 8
+#define P04_06_CTL_WR_OK 1
+#define P04_06_CTL_KEEP  0x00u
+#define P04_06_CTL_FIXED 0x00u
+
+/* ---- P04_07 (P04.07): page 04 0x0407 */
+#define P04_07_REG         0x0407u
+#define P04_07_NOKEEP_MASK 0x00u
+#define P04_07_NOWR_MASK   0x00u
+#define P04_07_W1C_MASK    0x00u
+#define P04_07_FIXED       0x00u
+/* P04.07.ctl (RW bits 7:0): ctl */
+#define P04_07_CTL_REG   P04_07_REG
+#define P04_07_CTL_MASK  0xFFu
+#define P04_07_CTL_SHIFT 0
+#define P04_07_CTL_WIDTH 8
+#define P04_07_CTL_WR_OK 1
+#define P04_07_CTL_KEEP  0x00u
+#define P04_07_CTL_FIXED 0x00u
+
+/* ---- P04_08 (P04.08): page 04 0x0408 */
+#define P04_08_REG         0x0408u
+#define P04_08_NOKEEP_MASK 0x00u
+#define P04_08_NOWR_MASK   0x00u
+#define P04_08_W1C_MASK    0x00u
+#define P04_08_FIXED       0x00u
+/* P04.08.ctl (RW bits 7:0): ctl */
+#define P04_08_CTL_REG   P04_08_REG
+#define P04_08_CTL_MASK  0xFFu
+#define P04_08_CTL_SHIFT 0
+#define P04_08_CTL_WIDTH 8
+#define P04_08_CTL_WR_OK 1
+#define P04_08_CTL_KEEP  0x00u
+#define P04_08_CTL_FIXED 0x00u
+
+/* ---- P04_09 (P04.09): page 04 0x0409 */
+#define P04_09_REG         0x0409u
+#define P04_09_NOKEEP_MASK 0x00u
+#define P04_09_NOWR_MASK   0x00u
+#define P04_09_W1C_MASK    0x00u
+#define P04_09_FIXED       0x00u
+/* P04.09.ctl (RW bits 7:0): ctl */
+#define P04_09_CTL_REG   P04_09_REG
+#define P04_09_CTL_MASK  0xFFu
+#define P04_09_CTL_SHIFT 0
+#define P04_09_CTL_WIDTH 8
+#define P04_09_CTL_WR_OK 1
+#define P04_09_CTL_KEEP  0x00u
+#define P04_09_CTL_FIXED 0x00u
+
+/* ---- P04_0A (P04.0A): page 04 0x040A */
+#define P04_0A_REG         0x040Au
+#define P04_0A_NOKEEP_MASK 0x00u
+#define P04_0A_NOWR_MASK   0x00u
+#define P04_0A_W1C_MASK    0x00u
+#define P04_0A_FIXED       0x00u
+/* P04.0A.ctl (RW bits 7:0): ctl */
+#define P04_0A_CTL_REG   P04_0A_REG
+#define P04_0A_CTL_MASK  0xFFu
+#define P04_0A_CTL_SHIFT 0
+#define P04_0A_CTL_WIDTH 8
+#define P04_0A_CTL_WR_OK 1
+#define P04_0A_CTL_KEEP  0x00u
+#define P04_0A_CTL_FIXED 0x00u
+
+/* ---- P04_0B (P04.0B): page 04 0x040B */
+#define P04_0B_REG         0x040Bu
+#define P04_0B_NOKEEP_MASK 0x00u
+#define P04_0B_NOWR_MASK   0x00u
+#define P04_0B_W1C_MASK    0x00u
+#define P04_0B_FIXED       0x00u
+/* P04.0B.ctl (RW bits 7:0): ctl */
+#define P04_0B_CTL_REG   P04_0B_REG
+#define P04_0B_CTL_MASK  0xFFu
+#define P04_0B_CTL_SHIFT 0
+#define P04_0B_CTL_WIDTH 8
+#define P04_0B_CTL_WR_OK 1
+#define P04_0B_CTL_KEEP  0x00u
+#define P04_0B_CTL_FIXED 0x00u
+
+/* ---- P04_A4 (P04.A4): page 04 0x04A4 */
+#define P04_A4_REG         0x04A4u
+#define P04_A4_NOKEEP_MASK 0x00u
+#define P04_A4_NOWR_MASK   0x00u
+#define P04_A4_W1C_MASK    0x00u
+#define P04_A4_FIXED       0x00u
+/* P04.A4.ctl (RW bits 7:0): ctl */
+#define P04_A4_CTL_REG   P04_A4_REG
+#define P04_A4_CTL_MASK  0xFFu
+#define P04_A4_CTL_SHIFT 0
+#define P04_A4_CTL_WIDTH 8
+#define P04_A4_CTL_WR_OK 1
+#define P04_A4_CTL_KEEP  0x00u
+#define P04_A4_CTL_FIXED 0x00u
+
+/* ---- P04_A5 (P04.A5): page 04 0x04A5 */
+#define P04_A5_REG         0x04A5u
+#define P04_A5_NOKEEP_MASK 0x00u
+#define P04_A5_NOWR_MASK   0x00u
+#define P04_A5_W1C_MASK    0x00u
+#define P04_A5_FIXED       0x00u
+/* P04.A5.ctl (RW bits 7:0): ctl */
+#define P04_A5_CTL_REG   P04_A5_REG
+#define P04_A5_CTL_MASK  0xFFu
+#define P04_A5_CTL_SHIFT 0
+#define P04_A5_CTL_WIDTH 8
+#define P04_A5_CTL_WR_OK 1
+#define P04_A5_CTL_KEEP  0x00u
+#define P04_A5_CTL_FIXED 0x00u
+
+/* ---- P04_A6 (P04.A6): page 04 0x04A6 */
+#define P04_A6_REG         0x04A6u
+#define P04_A6_NOKEEP_MASK 0x00u
+#define P04_A6_NOWR_MASK   0x00u
+#define P04_A6_W1C_MASK    0x00u
+#define P04_A6_FIXED       0x00u
+/* P04.A6.ctl (RW bits 7:0): ctl */
+#define P04_A6_CTL_REG   P04_A6_REG
+#define P04_A6_CTL_MASK  0xFFu
+#define P04_A6_CTL_SHIFT 0
+#define P04_A6_CTL_WIDTH 8
+#define P04_A6_CTL_WR_OK 1
+#define P04_A6_CTL_KEEP  0x00u
+#define P04_A6_CTL_FIXED 0x00u
+
+/* ---- P04_A7 (P04.A7): page 04 0x04A7 */
+#define P04_A7_REG         0x04A7u
+#define P04_A7_NOKEEP_MASK 0x00u
+#define P04_A7_NOWR_MASK   0x00u
+#define P04_A7_W1C_MASK    0x00u
+#define P04_A7_FIXED       0x00u
+/* P04.A7.ctl (RW bits 7:0): ctl */
+#define P04_A7_CTL_REG   P04_A7_REG
+#define P04_A7_CTL_MASK  0xFFu
+#define P04_A7_CTL_SHIFT 0
+#define P04_A7_CTL_WIDTH 8
+#define P04_A7_CTL_WR_OK 1
+#define P04_A7_CTL_KEEP  0x00u
+#define P04_A7_CTL_FIXED 0x00u
+
+/* ---- P04_A8 (P04.A8): page 04 0x04A8 */
+#define P04_A8_REG         0x04A8u
+#define P04_A8_NOKEEP_MASK 0x00u
+#define P04_A8_NOWR_MASK   0x00u
+#define P04_A8_W1C_MASK    0x00u
+#define P04_A8_FIXED       0x00u
+/* P04.A8.ctl (RW bits 7:0): ctl */
+#define P04_A8_CTL_REG   P04_A8_REG
+#define P04_A8_CTL_MASK  0xFFu
+#define P04_A8_CTL_SHIFT 0
+#define P04_A8_CTL_WIDTH 8
+#define P04_A8_CTL_WR_OK 1
+#define P04_A8_CTL_KEEP  0x00u
+#define P04_A8_CTL_FIXED 0x00u
+
+/* ---- P04_A9 (P04.A9): page 04 0x04A9 */
+#define P04_A9_REG         0x04A9u
+#define P04_A9_NOKEEP_MASK 0x00u
+#define P04_A9_NOWR_MASK   0x00u
+#define P04_A9_W1C_MASK    0x00u
+#define P04_A9_FIXED       0x00u
+/* P04.A9.spare (RW bits 7:0): spare */
+#define P04_A9_SPARE_REG   P04_A9_REG
+#define P04_A9_SPARE_MASK  0xFFu
+#define P04_A9_SPARE_SHIFT 0
+#define P04_A9_SPARE_WIDTH 8
+#define P04_A9_SPARE_WR_OK 1
+#define P04_A9_SPARE_KEEP  0x00u
+#define P04_A9_SPARE_FIXED 0x00u
+
+/* ---- P04_B2 (P04.B2): page 04 0x04B2 */
+#define P04_B2_REG         0x04B2u
+#define P04_B2_NOKEEP_MASK 0x00u
+#define P04_B2_NOWR_MASK   0x00u
+#define P04_B2_W1C_MASK    0x00u
+#define P04_B2_FIXED       0x00u
+/* P04.B2.spare (RW bits 7:0): spare */
+#define P04_B2_SPARE_REG   P04_B2_REG
+#define P04_B2_SPARE_MASK  0xFFu
+#define P04_B2_SPARE_SHIFT 0
+#define P04_B2_SPARE_WIDTH 8
+#define P04_B2_SPARE_WR_OK 1
+#define P04_B2_SPARE_KEEP  0x00u
+#define P04_B2_SPARE_FIXED 0x00u
+
+/* ---- P04_B3 (P04.B3): page 04 0x04B3 */
+#define P04_B3_REG         0x04B3u
+#define P04_B3_NOKEEP_MASK 0x00u
+#define P04_B3_NOWR_MASK   0x00u
+#define P04_B3_W1C_MASK    0x00u
+#define P04_B3_FIXED       0x00u
+/* P04.B3.spare (RW bits 7:0): spare */
+#define P04_B3_SPARE_REG   P04_B3_REG
+#define P04_B3_SPARE_MASK  0xFFu
+#define P04_B3_SPARE_SHIFT 0
+#define P04_B3_SPARE_WIDTH 8
+#define P04_B3_SPARE_WR_OK 1
+#define P04_B3_SPARE_KEEP  0x00u
+#define P04_B3_SPARE_FIXED 0x00u
+
+/* ---- P04_B6 (P04.B6): page 04 0x04B6 */
+#define P04_B6_REG         0x04B6u
+#define P04_B6_NOKEEP_MASK 0x00u
+#define P04_B6_NOWR_MASK   0x00u
+#define P04_B6_W1C_MASK    0x00u
+#define P04_B6_FIXED       0x00u
+/* P04.B6.spare (RW bits 7:0): spare */
+#define P04_B6_SPARE_REG   P04_B6_REG
+#define P04_B6_SPARE_MASK  0xFFu
+#define P04_B6_SPARE_SHIFT 0
+#define P04_B6_SPARE_WIDTH 8
+#define P04_B6_SPARE_WR_OK 1
+#define P04_B6_SPARE_KEEP  0x00u
+#define P04_B6_SPARE_FIXED 0x00u
+
+/* ---- P04_B8 (P04.B8): page 04 0x04B8 */
+#define P04_B8_REG         0x04B8u
+#define P04_B8_NOKEEP_MASK 0x00u
+#define P04_B8_NOWR_MASK   0x00u
+#define P04_B8_W1C_MASK    0x00u
+#define P04_B8_FIXED       0x00u
+/* P04.B8.ctl (RW bits 7:0): ctl */
+#define P04_B8_CTL_REG   P04_B8_REG
+#define P04_B8_CTL_MASK  0xFFu
+#define P04_B8_CTL_SHIFT 0
+#define P04_B8_CTL_WIDTH 8
+#define P04_B8_CTL_WR_OK 1
+#define P04_B8_CTL_KEEP  0x00u
+#define P04_B8_CTL_FIXED 0x00u
+
+/* ---- P04_B9 (P04.B9): page 04 0x04B9 */
+#define P04_B9_REG         0x04B9u
+#define P04_B9_NOKEEP_MASK 0x00u
+#define P04_B9_NOWR_MASK   0x00u
+#define P04_B9_W1C_MASK    0x00u
+#define P04_B9_FIXED       0x00u
+/* P04.B9.ctl (RW bits 7:0): ctl */
+#define P04_B9_CTL_REG   P04_B9_REG
+#define P04_B9_CTL_MASK  0xFFu
+#define P04_B9_CTL_SHIFT 0
+#define P04_B9_CTL_WIDTH 8
+#define P04_B9_CTL_WR_OK 1
+#define P04_B9_CTL_KEEP  0x00u
+#define P04_B9_CTL_FIXED 0x00u
+
+/* ---- P04_BA (P04.BA): page 04 0x04BA */
+#define P04_BA_REG         0x04BAu
+#define P04_BA_NOKEEP_MASK 0x00u
+#define P04_BA_NOWR_MASK   0x00u
+#define P04_BA_W1C_MASK    0x00u
+#define P04_BA_FIXED       0x00u
+/* P04.BA.ctl (RW bits 7:0): ctl */
+#define P04_BA_CTL_REG   P04_BA_REG
+#define P04_BA_CTL_MASK  0xFFu
+#define P04_BA_CTL_SHIFT 0
+#define P04_BA_CTL_WIDTH 8
+#define P04_BA_CTL_WR_OK 1
+#define P04_BA_CTL_KEEP  0x00u
+#define P04_BA_CTL_FIXED 0x00u
+
+/* ---- P04_BB (P04.BB): page 04 0x04BB */
+#define P04_BB_REG         0x04BBu
+#define P04_BB_NOKEEP_MASK 0x00u
+#define P04_BB_NOWR_MASK   0x00u
+#define P04_BB_W1C_MASK    0x00u
+#define P04_BB_FIXED       0x00u
+/* P04.BB.ctl (RW bits 7:0): ctl */
+#define P04_BB_CTL_REG   P04_BB_REG
+#define P04_BB_CTL_MASK  0xFFu
+#define P04_BB_CTL_SHIFT 0
+#define P04_BB_CTL_WIDTH 8
+#define P04_BB_CTL_WR_OK 1
+#define P04_BB_CTL_KEEP  0x00u
+#define P04_BB_CTL_FIXED 0x00u
+
+/* ---- P04_BC (P04.BC): page 04 0x04BC */
+#define P04_BC_REG         0x04BCu
+#define P04_BC_NOKEEP_MASK 0x00u
+#define P04_BC_NOWR_MASK   0x00u
+#define P04_BC_W1C_MASK    0x00u
+#define P04_BC_FIXED       0x00u
+/* P04.BC.ctl (RW bits 7:0): ctl */
+#define P04_BC_CTL_REG   P04_BC_REG
+#define P04_BC_CTL_MASK  0xFFu
+#define P04_BC_CTL_SHIFT 0
+#define P04_BC_CTL_WIDTH 8
+#define P04_BC_CTL_WR_OK 1
+#define P04_BC_CTL_KEEP  0x00u
+#define P04_BC_CTL_FIXED 0x00u
+
+/* ---- P04_BD (P04.BD): page 04 0x04BD */
+#define P04_BD_REG         0x04BDu
+#define P04_BD_NOKEEP_MASK 0x00u
+#define P04_BD_NOWR_MASK   0x00u
+#define P04_BD_W1C_MASK    0x00u
+#define P04_BD_FIXED       0x00u
+/* P04.BD.ctl (RW bits 7:0): ctl */
+#define P04_BD_CTL_REG   P04_BD_REG
+#define P04_BD_CTL_MASK  0xFFu
+#define P04_BD_CTL_SHIFT 0
+#define P04_BD_CTL_WIDTH 8
+#define P04_BD_CTL_WR_OK 1
+#define P04_BD_CTL_KEEP  0x00u
+#define P04_BD_CTL_FIXED 0x00u
+
+/* ---- P04_C2 (P04.C2): page 04 0x04C2 */
+#define P04_C2_REG         0x04C2u
+#define P04_C2_NOKEEP_MASK 0x00u
+#define P04_C2_NOWR_MASK   0x00u
+#define P04_C2_W1C_MASK    0x00u
+#define P04_C2_FIXED       0x00u
+/* P04.C2.ctl (RW bits 7:0): ctl */
+#define P04_C2_CTL_REG   P04_C2_REG
+#define P04_C2_CTL_MASK  0xFFu
+#define P04_C2_CTL_SHIFT 0
+#define P04_C2_CTL_WIDTH 8
+#define P04_C2_CTL_WR_OK 1
+#define P04_C2_CTL_KEEP  0x00u
+#define P04_C2_CTL_FIXED 0x00u
+
+/* ---- P04_C4 (P04.C4): page 04 0x04C4 */
+#define P04_C4_REG         0x04C4u
+#define P04_C4_NOKEEP_MASK 0x00u
+#define P04_C4_NOWR_MASK   0x00u
+#define P04_C4_W1C_MASK    0x00u
+#define P04_C4_FIXED       0x00u
+/* P04.C4.ctl (RW bits 7:0): ctl */
+#define P04_C4_CTL_REG   P04_C4_REG
+#define P04_C4_CTL_MASK  0xFFu
+#define P04_C4_CTL_SHIFT 0
+#define P04_C4_CTL_WIDTH 8
+#define P04_C4_CTL_WR_OK 1
+#define P04_C4_CTL_KEEP  0x00u
+#define P04_C4_CTL_FIXED 0x00u
+
+/* ---- P04_C8 (P04.C8): page 04 0x04C8 */
+#define P04_C8_REG         0x04C8u
+#define P04_C8_NOKEEP_MASK 0x00u
+#define P04_C8_NOWR_MASK   0x00u
+#define P04_C8_W1C_MASK    0x00u
+#define P04_C8_FIXED       0x00u
+/* P04.C8.ctl (RW bits 7:0): ctl */
+#define P04_C8_CTL_REG   P04_C8_REG
+#define P04_C8_CTL_MASK  0xFFu
+#define P04_C8_CTL_SHIFT 0
+#define P04_C8_CTL_WIDTH 8
+#define P04_C8_CTL_WR_OK 1
+#define P04_C8_CTL_KEEP  0x00u
+#define P04_C8_CTL_FIXED 0x00u
+
 /* ---- P05_B7 (P05.B7) MEM_IN_LINES_HI: page 05 0x05B7 */
 #define P05_B7_REG                  0x05B7u
 #define P05_B7_NOKEEP_MASK          0x00u
@@ -18240,6 +21995,996 @@
 #define CLK_IOSC_BGRES_BGRES_FIXED   0x00u
 #define CLK_IOSC_BGRES_BGRES_FACTOR3 0x03u
 
+/* ---- P06_C0 (P06.C0) AUDIO_DAC_PWR: page 06 0x06C0 */
+#define P06_C0_REG                0x06C0u
+#define P06_C0_NOKEEP_MASK        0x00u
+#define P06_C0_NOWR_MASK          0x00u
+#define P06_C0_W1C_MASK           0x00u
+#define P06_C0_FIXED              0x00u
+#define AUDIO_DAC_PWR_REG         0x06C0u
+#define AUDIO_DAC_PWR_NOKEEP_MASK 0x00u
+#define AUDIO_DAC_PWR_NOWR_MASK   0x00u
+#define AUDIO_DAC_PWR_W1C_MASK    0x00u
+#define AUDIO_DAC_PWR_FIXED       0x00u
+/* P06.C0.reg_pow_dac (RW bits 7:7): converter */
+#define P06_C0_REG_POW_DAC_REG          P06_C0_REG
+#define P06_C0_REG_POW_DAC_MASK         0x80u
+#define P06_C0_REG_POW_DAC_SHIFT        7
+#define P06_C0_REG_POW_DAC_WIDTH        1
+#define P06_C0_REG_POW_DAC_WR_OK        1
+#define P06_C0_REG_POW_DAC_KEEP         0x7Fu
+#define P06_C0_REG_POW_DAC_FIXED        0x00u
+#define AUDIO_DAC_PWR_REG_POW_DAC_REG   P06_C0_REG
+#define AUDIO_DAC_PWR_REG_POW_DAC_MASK  0x80u
+#define AUDIO_DAC_PWR_REG_POW_DAC_SHIFT 7
+#define AUDIO_DAC_PWR_REG_POW_DAC_WIDTH 1
+#define AUDIO_DAC_PWR_REG_POW_DAC_WR_OK 1
+#define AUDIO_DAC_PWR_REG_POW_DAC_KEEP  0x7Fu
+#define AUDIO_DAC_PWR_REG_POW_DAC_FIXED 0x00u
+/* P06.C0.reg_pow_dacvref (RW bits 6:6): converter reference */
+#define P06_C0_REG_POW_DACVREF_REG          P06_C0_REG
+#define P06_C0_REG_POW_DACVREF_MASK         0x40u
+#define P06_C0_REG_POW_DACVREF_SHIFT        6
+#define P06_C0_REG_POW_DACVREF_WIDTH        1
+#define P06_C0_REG_POW_DACVREF_WR_OK        1
+#define P06_C0_REG_POW_DACVREF_KEEP         0xBFu
+#define P06_C0_REG_POW_DACVREF_FIXED        0x00u
+#define AUDIO_DAC_PWR_REG_POW_DACVREF_REG   P06_C0_REG
+#define AUDIO_DAC_PWR_REG_POW_DACVREF_MASK  0x40u
+#define AUDIO_DAC_PWR_REG_POW_DACVREF_SHIFT 6
+#define AUDIO_DAC_PWR_REG_POW_DACVREF_WIDTH 1
+#define AUDIO_DAC_PWR_REG_POW_DACVREF_WR_OK 1
+#define AUDIO_DAC_PWR_REG_POW_DACVREF_KEEP  0xBFu
+#define AUDIO_DAC_PWR_REG_POW_DACVREF_FIXED 0x00u
+/* P06.C0.reg_pow_aout (RW bits 5:5): speaker (line) output */
+#define P06_C0_REG_POW_AOUT_REG          P06_C0_REG
+#define P06_C0_REG_POW_AOUT_MASK         0x20u
+#define P06_C0_REG_POW_AOUT_SHIFT        5
+#define P06_C0_REG_POW_AOUT_WIDTH        1
+#define P06_C0_REG_POW_AOUT_WR_OK        1
+#define P06_C0_REG_POW_AOUT_KEEP         0xDFu
+#define P06_C0_REG_POW_AOUT_FIXED        0x00u
+#define AUDIO_DAC_PWR_REG_POW_AOUT_REG   P06_C0_REG
+#define AUDIO_DAC_PWR_REG_POW_AOUT_MASK  0x20u
+#define AUDIO_DAC_PWR_REG_POW_AOUT_SHIFT 5
+#define AUDIO_DAC_PWR_REG_POW_AOUT_WIDTH 1
+#define AUDIO_DAC_PWR_REG_POW_AOUT_WR_OK 1
+#define AUDIO_DAC_PWR_REG_POW_AOUT_KEEP  0xDFu
+#define AUDIO_DAC_PWR_REG_POW_AOUT_FIXED 0x00u
+/* P06.C0.reg_pow_hpout (RW bits 4:4): headphone output */
+#define P06_C0_REG_POW_HPOUT_REG          P06_C0_REG
+#define P06_C0_REG_POW_HPOUT_MASK         0x10u
+#define P06_C0_REG_POW_HPOUT_SHIFT        4
+#define P06_C0_REG_POW_HPOUT_WIDTH        1
+#define P06_C0_REG_POW_HPOUT_WR_OK        1
+#define P06_C0_REG_POW_HPOUT_KEEP         0xEFu
+#define P06_C0_REG_POW_HPOUT_FIXED        0x00u
+#define AUDIO_DAC_PWR_REG_POW_HPOUT_REG   P06_C0_REG
+#define AUDIO_DAC_PWR_REG_POW_HPOUT_MASK  0x10u
+#define AUDIO_DAC_PWR_REG_POW_HPOUT_SHIFT 4
+#define AUDIO_DAC_PWR_REG_POW_HPOUT_WIDTH 1
+#define AUDIO_DAC_PWR_REG_POW_HPOUT_WR_OK 1
+#define AUDIO_DAC_PWR_REG_POW_HPOUT_KEEP  0xEFu
+#define AUDIO_DAC_PWR_REG_POW_HPOUT_FIXED 0x00u
+/* P06.C0.reg_pow_df2se (RW bits 3:3): output converter stage */
+#define P06_C0_REG_POW_DF2SE_REG          P06_C0_REG
+#define P06_C0_REG_POW_DF2SE_MASK         0x08u
+#define P06_C0_REG_POW_DF2SE_SHIFT        3
+#define P06_C0_REG_POW_DF2SE_WIDTH        1
+#define P06_C0_REG_POW_DF2SE_WR_OK        1
+#define P06_C0_REG_POW_DF2SE_KEEP         0xF7u
+#define P06_C0_REG_POW_DF2SE_FIXED        0x00u
+#define AUDIO_DAC_PWR_REG_POW_DF2SE_REG   P06_C0_REG
+#define AUDIO_DAC_PWR_REG_POW_DF2SE_MASK  0x08u
+#define AUDIO_DAC_PWR_REG_POW_DF2SE_SHIFT 3
+#define AUDIO_DAC_PWR_REG_POW_DF2SE_WIDTH 1
+#define AUDIO_DAC_PWR_REG_POW_DF2SE_WR_OK 1
+#define AUDIO_DAC_PWR_REG_POW_DF2SE_KEEP  0xF7u
+#define AUDIO_DAC_PWR_REG_POW_DF2SE_FIXED 0x00u
+/* P06.C0.reg_pow_inputbf (RW bits 2:2): line-in buffer */
+#define P06_C0_REG_POW_INPUTBF_REG          P06_C0_REG
+#define P06_C0_REG_POW_INPUTBF_MASK         0x04u
+#define P06_C0_REG_POW_INPUTBF_SHIFT        2
+#define P06_C0_REG_POW_INPUTBF_WIDTH        1
+#define P06_C0_REG_POW_INPUTBF_WR_OK        1
+#define P06_C0_REG_POW_INPUTBF_KEEP         0xFBu
+#define P06_C0_REG_POW_INPUTBF_FIXED        0x00u
+#define AUDIO_DAC_PWR_REG_POW_INPUTBF_REG   P06_C0_REG
+#define AUDIO_DAC_PWR_REG_POW_INPUTBF_MASK  0x04u
+#define AUDIO_DAC_PWR_REG_POW_INPUTBF_SHIFT 2
+#define AUDIO_DAC_PWR_REG_POW_INPUTBF_WIDTH 1
+#define AUDIO_DAC_PWR_REG_POW_INPUTBF_WR_OK 1
+#define AUDIO_DAC_PWR_REG_POW_INPUTBF_KEEP  0xFBu
+#define AUDIO_DAC_PWR_REG_POW_INPUTBF_FIXED 0x00u
+/* P06.C0.reg_pow_mbias (RW bits 1:1): bias */
+#define P06_C0_REG_POW_MBIAS_REG          P06_C0_REG
+#define P06_C0_REG_POW_MBIAS_MASK         0x02u
+#define P06_C0_REG_POW_MBIAS_SHIFT        1
+#define P06_C0_REG_POW_MBIAS_WIDTH        1
+#define P06_C0_REG_POW_MBIAS_WR_OK        1
+#define P06_C0_REG_POW_MBIAS_KEEP         0xFDu
+#define P06_C0_REG_POW_MBIAS_FIXED        0x00u
+#define AUDIO_DAC_PWR_REG_POW_MBIAS_REG   P06_C0_REG
+#define AUDIO_DAC_PWR_REG_POW_MBIAS_MASK  0x02u
+#define AUDIO_DAC_PWR_REG_POW_MBIAS_SHIFT 1
+#define AUDIO_DAC_PWR_REG_POW_MBIAS_WIDTH 1
+#define AUDIO_DAC_PWR_REG_POW_MBIAS_WR_OK 1
+#define AUDIO_DAC_PWR_REG_POW_MBIAS_KEEP  0xFDu
+#define AUDIO_DAC_PWR_REG_POW_MBIAS_FIXED 0x00u
+/* P06.C0.reg_pow_vcm (RW bits 0:0): common mode voltage */
+#define P06_C0_REG_POW_VCM_REG          P06_C0_REG
+#define P06_C0_REG_POW_VCM_MASK         0x01u
+#define P06_C0_REG_POW_VCM_SHIFT        0
+#define P06_C0_REG_POW_VCM_WIDTH        1
+#define P06_C0_REG_POW_VCM_WR_OK        1
+#define P06_C0_REG_POW_VCM_KEEP         0xFEu
+#define P06_C0_REG_POW_VCM_FIXED        0x00u
+#define AUDIO_DAC_PWR_REG_POW_VCM_REG   P06_C0_REG
+#define AUDIO_DAC_PWR_REG_POW_VCM_MASK  0x01u
+#define AUDIO_DAC_PWR_REG_POW_VCM_SHIFT 0
+#define AUDIO_DAC_PWR_REG_POW_VCM_WIDTH 1
+#define AUDIO_DAC_PWR_REG_POW_VCM_WR_OK 1
+#define AUDIO_DAC_PWR_REG_POW_VCM_KEEP  0xFEu
+#define AUDIO_DAC_PWR_REG_POW_VCM_FIXED 0x00u
+
+/* ---- P06_C1 (P06.C1) AUDIO_DAC_DEPOP: page 06 0x06C1 */
+#define P06_C1_REG                  0x06C1u
+#define P06_C1_NOKEEP_MASK          0x00u
+#define P06_C1_NOWR_MASK            0x00u
+#define P06_C1_W1C_MASK             0x00u
+#define P06_C1_FIXED                0x00u
+#define AUDIO_DAC_DEPOP_REG         0x06C1u
+#define AUDIO_DAC_DEPOP_NOKEEP_MASK 0x00u
+#define AUDIO_DAC_DEPOP_NOWR_MASK   0x00u
+#define AUDIO_DAC_DEPOP_W1C_MASK    0x00u
+#define AUDIO_DAC_DEPOP_FIXED       0x00u
+/* P06.C1.reg_pow_depop (RW bits 7:7): pop suppression power */
+#define P06_C1_REG_POW_DEPOP_REG            P06_C1_REG
+#define P06_C1_REG_POW_DEPOP_MASK           0x80u
+#define P06_C1_REG_POW_DEPOP_SHIFT          7
+#define P06_C1_REG_POW_DEPOP_WIDTH          1
+#define P06_C1_REG_POW_DEPOP_WR_OK          1
+#define P06_C1_REG_POW_DEPOP_KEEP           0x7Fu
+#define P06_C1_REG_POW_DEPOP_FIXED          0x00u
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_REG   P06_C1_REG
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_MASK  0x80u
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_SHIFT 7
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_WIDTH 1
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_WR_OK 1
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_KEEP  0x7Fu
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_FIXED 0x00u
+/* P06.C1.reg_pow_depop_ck (RW bits 6:6): its clock */
+#define P06_C1_REG_POW_DEPOP_CK_REG            P06_C1_REG
+#define P06_C1_REG_POW_DEPOP_CK_MASK           0x40u
+#define P06_C1_REG_POW_DEPOP_CK_SHIFT          6
+#define P06_C1_REG_POW_DEPOP_CK_WIDTH          1
+#define P06_C1_REG_POW_DEPOP_CK_WR_OK          1
+#define P06_C1_REG_POW_DEPOP_CK_KEEP           0xBFu
+#define P06_C1_REG_POW_DEPOP_CK_FIXED          0x00u
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_CK_REG   P06_C1_REG
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_CK_MASK  0x40u
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_CK_SHIFT 6
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_CK_WIDTH 1
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_CK_WR_OK 1
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_CK_KEEP  0xBFu
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_CK_FIXED 0x00u
+/* P06.C1.reg_pow_depop_core (RW bits 5:5): its core */
+#define P06_C1_REG_POW_DEPOP_CORE_REG            P06_C1_REG
+#define P06_C1_REG_POW_DEPOP_CORE_MASK           0x20u
+#define P06_C1_REG_POW_DEPOP_CORE_SHIFT          5
+#define P06_C1_REG_POW_DEPOP_CORE_WIDTH          1
+#define P06_C1_REG_POW_DEPOP_CORE_WR_OK          1
+#define P06_C1_REG_POW_DEPOP_CORE_KEEP           0xDFu
+#define P06_C1_REG_POW_DEPOP_CORE_FIXED          0x00u
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_CORE_REG   P06_C1_REG
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_CORE_MASK  0x20u
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_CORE_SHIFT 5
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_CORE_WIDTH 1
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_CORE_WR_OK 1
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_CORE_KEEP  0xDFu
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_CORE_FIXED 0x00u
+/* P06.C1.reg_pow_depop_op (RW bits 4:4): its amplifier */
+#define P06_C1_REG_POW_DEPOP_OP_REG            P06_C1_REG
+#define P06_C1_REG_POW_DEPOP_OP_MASK           0x10u
+#define P06_C1_REG_POW_DEPOP_OP_SHIFT          4
+#define P06_C1_REG_POW_DEPOP_OP_WIDTH          1
+#define P06_C1_REG_POW_DEPOP_OP_WR_OK          1
+#define P06_C1_REG_POW_DEPOP_OP_KEEP           0xEFu
+#define P06_C1_REG_POW_DEPOP_OP_FIXED          0x00u
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_OP_REG   P06_C1_REG
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_OP_MASK  0x10u
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_OP_SHIFT 4
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_OP_WIDTH 1
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_OP_WR_OK 1
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_OP_KEEP  0xEFu
+#define AUDIO_DAC_DEPOP_REG_POW_DEPOP_OP_FIXED 0x00u
+/* P06.C1.reg_df2se_lpfq (RW bits 3:2): reg_df2se_lpfq */
+#define P06_C1_REG_DF2SE_LPFQ_REG            P06_C1_REG
+#define P06_C1_REG_DF2SE_LPFQ_MASK           0x0Cu
+#define P06_C1_REG_DF2SE_LPFQ_SHIFT          2
+#define P06_C1_REG_DF2SE_LPFQ_WIDTH          2
+#define P06_C1_REG_DF2SE_LPFQ_WR_OK          1
+#define P06_C1_REG_DF2SE_LPFQ_KEEP           0xF3u
+#define P06_C1_REG_DF2SE_LPFQ_FIXED          0x00u
+#define AUDIO_DAC_DEPOP_REG_DF2SE_LPFQ_REG   P06_C1_REG
+#define AUDIO_DAC_DEPOP_REG_DF2SE_LPFQ_MASK  0x0Cu
+#define AUDIO_DAC_DEPOP_REG_DF2SE_LPFQ_SHIFT 2
+#define AUDIO_DAC_DEPOP_REG_DF2SE_LPFQ_WIDTH 2
+#define AUDIO_DAC_DEPOP_REG_DF2SE_LPFQ_WR_OK 1
+#define AUDIO_DAC_DEPOP_REG_DF2SE_LPFQ_KEEP  0xF3u
+#define AUDIO_DAC_DEPOP_REG_DF2SE_LPFQ_FIXED 0x00u
+/* P06.C1.reg_vcm_sel (RW bits 1:0): common mode voltage */
+#define P06_C1_REG_VCM_SEL_REG            P06_C1_REG
+#define P06_C1_REG_VCM_SEL_MASK           0x03u
+#define P06_C1_REG_VCM_SEL_SHIFT          0
+#define P06_C1_REG_VCM_SEL_WIDTH          2
+#define P06_C1_REG_VCM_SEL_WR_OK          1
+#define P06_C1_REG_VCM_SEL_KEEP           0xFCu
+#define P06_C1_REG_VCM_SEL_FIXED          0x00u
+#define P06_C1_REG_VCM_SEL_V1P65          0x01u
+#define AUDIO_DAC_DEPOP_REG_VCM_SEL_REG   P06_C1_REG
+#define AUDIO_DAC_DEPOP_REG_VCM_SEL_MASK  0x03u
+#define AUDIO_DAC_DEPOP_REG_VCM_SEL_SHIFT 0
+#define AUDIO_DAC_DEPOP_REG_VCM_SEL_WIDTH 2
+#define AUDIO_DAC_DEPOP_REG_VCM_SEL_WR_OK 1
+#define AUDIO_DAC_DEPOP_REG_VCM_SEL_KEEP  0xFCu
+#define AUDIO_DAC_DEPOP_REG_VCM_SEL_FIXED 0x00u
+#define AUDIO_DAC_DEPOP_REG_VCM_SEL_V1P65 0x01u
+
+/* ---- P06_C5 (P06.C5) AUDIO_ANA_CTRL: page 06 0x06C5 */
+#define P06_C5_REG                 0x06C5u
+#define P06_C5_NOKEEP_MASK         0x00u
+#define P06_C5_NOWR_MASK           0x00u
+#define P06_C5_W1C_MASK            0x00u
+#define P06_C5_FIXED               0x00u
+#define AUDIO_ANA_CTRL_REG         0x06C5u
+#define AUDIO_ANA_CTRL_NOKEEP_MASK 0x00u
+#define AUDIO_ANA_CTRL_NOWR_MASK   0x00u
+#define AUDIO_ANA_CTRL_W1C_MASK    0x00u
+#define AUDIO_ANA_CTRL_FIXED       0x00u
+/* P06.C5.reg_en_mutesoft (RW bits 7:4): reg_en_mutesoft */
+#define P06_C5_REG_EN_MUTESOFT_REG           P06_C5_REG
+#define P06_C5_REG_EN_MUTESOFT_MASK          0xF0u
+#define P06_C5_REG_EN_MUTESOFT_SHIFT         4
+#define P06_C5_REG_EN_MUTESOFT_WIDTH         4
+#define P06_C5_REG_EN_MUTESOFT_WR_OK         1
+#define P06_C5_REG_EN_MUTESOFT_KEEP          0x0Fu
+#define P06_C5_REG_EN_MUTESOFT_FIXED         0x00u
+#define AUDIO_ANA_CTRL_REG_EN_MUTESOFT_REG   P06_C5_REG
+#define AUDIO_ANA_CTRL_REG_EN_MUTESOFT_MASK  0xF0u
+#define AUDIO_ANA_CTRL_REG_EN_MUTESOFT_SHIFT 4
+#define AUDIO_ANA_CTRL_REG_EN_MUTESOFT_WIDTH 4
+#define AUDIO_ANA_CTRL_REG_EN_MUTESOFT_WR_OK 1
+#define AUDIO_ANA_CTRL_REG_EN_MUTESOFT_KEEP  0x0Fu
+#define AUDIO_ANA_CTRL_REG_EN_MUTESOFT_FIXED 0x00u
+/* P06.C5.reg_sel_ckmutes (RW bits 3:3): reg_sel_ckmutes */
+#define P06_C5_REG_SEL_CKMUTES_REG           P06_C5_REG
+#define P06_C5_REG_SEL_CKMUTES_MASK          0x08u
+#define P06_C5_REG_SEL_CKMUTES_SHIFT         3
+#define P06_C5_REG_SEL_CKMUTES_WIDTH         1
+#define P06_C5_REG_SEL_CKMUTES_WR_OK         1
+#define P06_C5_REG_SEL_CKMUTES_KEEP          0xF7u
+#define P06_C5_REG_SEL_CKMUTES_FIXED         0x00u
+#define AUDIO_ANA_CTRL_REG_SEL_CKMUTES_REG   P06_C5_REG
+#define AUDIO_ANA_CTRL_REG_SEL_CKMUTES_MASK  0x08u
+#define AUDIO_ANA_CTRL_REG_SEL_CKMUTES_SHIFT 3
+#define AUDIO_ANA_CTRL_REG_SEL_CKMUTES_WIDTH 1
+#define AUDIO_ANA_CTRL_REG_SEL_CKMUTES_WR_OK 1
+#define AUDIO_ANA_CTRL_REG_SEL_CKMUTES_KEEP  0xF7u
+#define AUDIO_ANA_CTRL_REG_SEL_CKMUTES_FIXED 0x00u
+/* P06.C5.dummy_06c5_2 (RW bits 2:2): dummy_06c5_2 */
+#define P06_C5_DUMMY_06C5_2_REG           P06_C5_REG
+#define P06_C5_DUMMY_06C5_2_MASK          0x04u
+#define P06_C5_DUMMY_06C5_2_SHIFT         2
+#define P06_C5_DUMMY_06C5_2_WIDTH         1
+#define P06_C5_DUMMY_06C5_2_WR_OK         1
+#define P06_C5_DUMMY_06C5_2_KEEP          0xFBu
+#define P06_C5_DUMMY_06C5_2_FIXED         0x00u
+#define AUDIO_ANA_CTRL_DUMMY_06C5_2_REG   P06_C5_REG
+#define AUDIO_ANA_CTRL_DUMMY_06C5_2_MASK  0x04u
+#define AUDIO_ANA_CTRL_DUMMY_06C5_2_SHIFT 2
+#define AUDIO_ANA_CTRL_DUMMY_06C5_2_WIDTH 1
+#define AUDIO_ANA_CTRL_DUMMY_06C5_2_WR_OK 1
+#define AUDIO_ANA_CTRL_DUMMY_06C5_2_KEEP  0xFBu
+#define AUDIO_ANA_CTRL_DUMMY_06C5_2_FIXED 0x00u
+/* P06.C5.reg_ramp_out_ctrl (RW bits 1:1): reg_ramp_out_ctrl */
+#define P06_C5_REG_RAMP_OUT_CTRL_REG           P06_C5_REG
+#define P06_C5_REG_RAMP_OUT_CTRL_MASK          0x02u
+#define P06_C5_REG_RAMP_OUT_CTRL_SHIFT         1
+#define P06_C5_REG_RAMP_OUT_CTRL_WIDTH         1
+#define P06_C5_REG_RAMP_OUT_CTRL_WR_OK         1
+#define P06_C5_REG_RAMP_OUT_CTRL_KEEP          0xFDu
+#define P06_C5_REG_RAMP_OUT_CTRL_FIXED         0x00u
+#define AUDIO_ANA_CTRL_REG_RAMP_OUT_CTRL_REG   P06_C5_REG
+#define AUDIO_ANA_CTRL_REG_RAMP_OUT_CTRL_MASK  0x02u
+#define AUDIO_ANA_CTRL_REG_RAMP_OUT_CTRL_SHIFT 1
+#define AUDIO_ANA_CTRL_REG_RAMP_OUT_CTRL_WIDTH 1
+#define AUDIO_ANA_CTRL_REG_RAMP_OUT_CTRL_WR_OK 1
+#define AUDIO_ANA_CTRL_REG_RAMP_OUT_CTRL_KEEP  0xFDu
+#define AUDIO_ANA_CTRL_REG_RAMP_OUT_CTRL_FIXED 0x00u
+/* P06.C5.reg_vcm_ready (RW bits 0:0): 1 = the outputs rest on the common mode voltage */
+#define P06_C5_REG_VCM_READY_REG           P06_C5_REG
+#define P06_C5_REG_VCM_READY_MASK          0x01u
+#define P06_C5_REG_VCM_READY_SHIFT         0
+#define P06_C5_REG_VCM_READY_WIDTH         1
+#define P06_C5_REG_VCM_READY_WR_OK         1
+#define P06_C5_REG_VCM_READY_KEEP          0xFEu
+#define P06_C5_REG_VCM_READY_FIXED         0x00u
+#define AUDIO_ANA_CTRL_REG_VCM_READY_REG   P06_C5_REG
+#define AUDIO_ANA_CTRL_REG_VCM_READY_MASK  0x01u
+#define AUDIO_ANA_CTRL_REG_VCM_READY_SHIFT 0
+#define AUDIO_ANA_CTRL_REG_VCM_READY_WIDTH 1
+#define AUDIO_ANA_CTRL_REG_VCM_READY_WR_OK 1
+#define AUDIO_ANA_CTRL_REG_VCM_READY_KEEP  0xFEu
+#define AUDIO_ANA_CTRL_REG_VCM_READY_FIXED 0x00u
+
+/* ---- P06_C6 (P06.C6) AUDIO_LINE_OUT: page 06 0x06C6 */
+#define P06_C6_REG                 0x06C6u
+#define P06_C6_NOKEEP_MASK         0x00u
+#define P06_C6_NOWR_MASK           0x00u
+#define P06_C6_W1C_MASK            0x00u
+#define P06_C6_FIXED               0x00u
+#define AUDIO_LINE_OUT_REG         0x06C6u
+#define AUDIO_LINE_OUT_NOKEEP_MASK 0x00u
+#define AUDIO_LINE_OUT_NOWR_MASK   0x00u
+#define AUDIO_LINE_OUT_W1C_MASK    0x00u
+#define AUDIO_LINE_OUT_FIXED       0x00u
+/* P06.C6.reg_mute_aout_l (RW bits 7:7): left muted */
+#define P06_C6_REG_MUTE_AOUT_L_REG           P06_C6_REG
+#define P06_C6_REG_MUTE_AOUT_L_MASK          0x80u
+#define P06_C6_REG_MUTE_AOUT_L_SHIFT         7
+#define P06_C6_REG_MUTE_AOUT_L_WIDTH         1
+#define P06_C6_REG_MUTE_AOUT_L_WR_OK         1
+#define P06_C6_REG_MUTE_AOUT_L_KEEP          0x7Fu
+#define P06_C6_REG_MUTE_AOUT_L_FIXED         0x00u
+#define AUDIO_LINE_OUT_REG_MUTE_AOUT_L_REG   P06_C6_REG
+#define AUDIO_LINE_OUT_REG_MUTE_AOUT_L_MASK  0x80u
+#define AUDIO_LINE_OUT_REG_MUTE_AOUT_L_SHIFT 7
+#define AUDIO_LINE_OUT_REG_MUTE_AOUT_L_WIDTH 1
+#define AUDIO_LINE_OUT_REG_MUTE_AOUT_L_WR_OK 1
+#define AUDIO_LINE_OUT_REG_MUTE_AOUT_L_KEEP  0x7Fu
+#define AUDIO_LINE_OUT_REG_MUTE_AOUT_L_FIXED 0x00u
+/* P06.C6.reg_mute_aout_r (RW bits 6:6): right muted */
+#define P06_C6_REG_MUTE_AOUT_R_REG           P06_C6_REG
+#define P06_C6_REG_MUTE_AOUT_R_MASK          0x40u
+#define P06_C6_REG_MUTE_AOUT_R_SHIFT         6
+#define P06_C6_REG_MUTE_AOUT_R_WIDTH         1
+#define P06_C6_REG_MUTE_AOUT_R_WR_OK         1
+#define P06_C6_REG_MUTE_AOUT_R_KEEP          0xBFu
+#define P06_C6_REG_MUTE_AOUT_R_FIXED         0x00u
+#define AUDIO_LINE_OUT_REG_MUTE_AOUT_R_REG   P06_C6_REG
+#define AUDIO_LINE_OUT_REG_MUTE_AOUT_R_MASK  0x40u
+#define AUDIO_LINE_OUT_REG_MUTE_AOUT_R_SHIFT 6
+#define AUDIO_LINE_OUT_REG_MUTE_AOUT_R_WIDTH 1
+#define AUDIO_LINE_OUT_REG_MUTE_AOUT_R_WR_OK 1
+#define AUDIO_LINE_OUT_REG_MUTE_AOUT_R_KEEP  0xBFu
+#define AUDIO_LINE_OUT_REG_MUTE_AOUT_R_FIXED 0x00u
+/* P06.C6.dummy_06c6_5 (RW bits 5:4): dummy_06c6_5 */
+#define P06_C6_DUMMY_06C6_5_REG           P06_C6_REG
+#define P06_C6_DUMMY_06C6_5_MASK          0x30u
+#define P06_C6_DUMMY_06C6_5_SHIFT         4
+#define P06_C6_DUMMY_06C6_5_WIDTH         2
+#define P06_C6_DUMMY_06C6_5_WR_OK         1
+#define P06_C6_DUMMY_06C6_5_KEEP          0xCFu
+#define P06_C6_DUMMY_06C6_5_FIXED         0x00u
+#define AUDIO_LINE_OUT_DUMMY_06C6_5_REG   P06_C6_REG
+#define AUDIO_LINE_OUT_DUMMY_06C6_5_MASK  0x30u
+#define AUDIO_LINE_OUT_DUMMY_06C6_5_SHIFT 4
+#define AUDIO_LINE_OUT_DUMMY_06C6_5_WIDTH 2
+#define AUDIO_LINE_OUT_DUMMY_06C6_5_WR_OK 1
+#define AUDIO_LINE_OUT_DUMMY_06C6_5_KEEP  0xCFu
+#define AUDIO_LINE_OUT_DUMMY_06C6_5_FIXED 0x00u
+/* P06.C6.reg_aout_norm (RW bits 3:3): 1 = normal mode, 0 = pop suppression */
+#define P06_C6_REG_AOUT_NORM_REG           P06_C6_REG
+#define P06_C6_REG_AOUT_NORM_MASK          0x08u
+#define P06_C6_REG_AOUT_NORM_SHIFT         3
+#define P06_C6_REG_AOUT_NORM_WIDTH         1
+#define P06_C6_REG_AOUT_NORM_WR_OK         1
+#define P06_C6_REG_AOUT_NORM_KEEP          0xF7u
+#define P06_C6_REG_AOUT_NORM_FIXED         0x00u
+#define AUDIO_LINE_OUT_REG_AOUT_NORM_REG   P06_C6_REG
+#define AUDIO_LINE_OUT_REG_AOUT_NORM_MASK  0x08u
+#define AUDIO_LINE_OUT_REG_AOUT_NORM_SHIFT 3
+#define AUDIO_LINE_OUT_REG_AOUT_NORM_WIDTH 1
+#define AUDIO_LINE_OUT_REG_AOUT_NORM_WR_OK 1
+#define AUDIO_LINE_OUT_REG_AOUT_NORM_KEEP  0xF7u
+#define AUDIO_LINE_OUT_REG_AOUT_NORM_FIXED 0x00u
+/* P06.C6.dummy_06c6_2 (RW bits 2:0): dummy_06c6_2 */
+#define P06_C6_DUMMY_06C6_2_REG           P06_C6_REG
+#define P06_C6_DUMMY_06C6_2_MASK          0x07u
+#define P06_C6_DUMMY_06C6_2_SHIFT         0
+#define P06_C6_DUMMY_06C6_2_WIDTH         3
+#define P06_C6_DUMMY_06C6_2_WR_OK         1
+#define P06_C6_DUMMY_06C6_2_KEEP          0xF8u
+#define P06_C6_DUMMY_06C6_2_FIXED         0x00u
+#define AUDIO_LINE_OUT_DUMMY_06C6_2_REG   P06_C6_REG
+#define AUDIO_LINE_OUT_DUMMY_06C6_2_MASK  0x07u
+#define AUDIO_LINE_OUT_DUMMY_06C6_2_SHIFT 0
+#define AUDIO_LINE_OUT_DUMMY_06C6_2_WIDTH 3
+#define AUDIO_LINE_OUT_DUMMY_06C6_2_WR_OK 1
+#define AUDIO_LINE_OUT_DUMMY_06C6_2_KEEP  0xF8u
+#define AUDIO_LINE_OUT_DUMMY_06C6_2_FIXED 0x00u
+
+/* ---- P06_C7 (P06.C7) AUDIO_HP_OUT: page 06 0x06C7 */
+#define P06_C7_REG               0x06C7u
+#define P06_C7_NOKEEP_MASK       0x00u
+#define P06_C7_NOWR_MASK         0x00u
+#define P06_C7_W1C_MASK          0x00u
+#define P06_C7_FIXED             0x00u
+#define AUDIO_HP_OUT_REG         0x06C7u
+#define AUDIO_HP_OUT_NOKEEP_MASK 0x00u
+#define AUDIO_HP_OUT_NOWR_MASK   0x00u
+#define AUDIO_HP_OUT_W1C_MASK    0x00u
+#define AUDIO_HP_OUT_FIXED       0x00u
+/* P06.C7.reg_mute_hpout_l (RW bits 7:7): left muted */
+#define P06_C7_REG_MUTE_HPOUT_L_REG         P06_C7_REG
+#define P06_C7_REG_MUTE_HPOUT_L_MASK        0x80u
+#define P06_C7_REG_MUTE_HPOUT_L_SHIFT       7
+#define P06_C7_REG_MUTE_HPOUT_L_WIDTH       1
+#define P06_C7_REG_MUTE_HPOUT_L_WR_OK       1
+#define P06_C7_REG_MUTE_HPOUT_L_KEEP        0x7Fu
+#define P06_C7_REG_MUTE_HPOUT_L_FIXED       0x00u
+#define AUDIO_HP_OUT_REG_MUTE_HPOUT_L_REG   P06_C7_REG
+#define AUDIO_HP_OUT_REG_MUTE_HPOUT_L_MASK  0x80u
+#define AUDIO_HP_OUT_REG_MUTE_HPOUT_L_SHIFT 7
+#define AUDIO_HP_OUT_REG_MUTE_HPOUT_L_WIDTH 1
+#define AUDIO_HP_OUT_REG_MUTE_HPOUT_L_WR_OK 1
+#define AUDIO_HP_OUT_REG_MUTE_HPOUT_L_KEEP  0x7Fu
+#define AUDIO_HP_OUT_REG_MUTE_HPOUT_L_FIXED 0x00u
+/* P06.C7.reg_mute_hpout_r (RW bits 6:6): right muted */
+#define P06_C7_REG_MUTE_HPOUT_R_REG         P06_C7_REG
+#define P06_C7_REG_MUTE_HPOUT_R_MASK        0x40u
+#define P06_C7_REG_MUTE_HPOUT_R_SHIFT       6
+#define P06_C7_REG_MUTE_HPOUT_R_WIDTH       1
+#define P06_C7_REG_MUTE_HPOUT_R_WR_OK       1
+#define P06_C7_REG_MUTE_HPOUT_R_KEEP        0xBFu
+#define P06_C7_REG_MUTE_HPOUT_R_FIXED       0x00u
+#define AUDIO_HP_OUT_REG_MUTE_HPOUT_R_REG   P06_C7_REG
+#define AUDIO_HP_OUT_REG_MUTE_HPOUT_R_MASK  0x40u
+#define AUDIO_HP_OUT_REG_MUTE_HPOUT_R_SHIFT 6
+#define AUDIO_HP_OUT_REG_MUTE_HPOUT_R_WIDTH 1
+#define AUDIO_HP_OUT_REG_MUTE_HPOUT_R_WR_OK 1
+#define AUDIO_HP_OUT_REG_MUTE_HPOUT_R_KEEP  0xBFu
+#define AUDIO_HP_OUT_REG_MUTE_HPOUT_R_FIXED 0x00u
+/* P06.C7.dummy_06c7_5 (RW bits 5:4): dummy_06c7_5 */
+#define P06_C7_DUMMY_06C7_5_REG         P06_C7_REG
+#define P06_C7_DUMMY_06C7_5_MASK        0x30u
+#define P06_C7_DUMMY_06C7_5_SHIFT       4
+#define P06_C7_DUMMY_06C7_5_WIDTH       2
+#define P06_C7_DUMMY_06C7_5_WR_OK       1
+#define P06_C7_DUMMY_06C7_5_KEEP        0xCFu
+#define P06_C7_DUMMY_06C7_5_FIXED       0x00u
+#define AUDIO_HP_OUT_DUMMY_06C7_5_REG   P06_C7_REG
+#define AUDIO_HP_OUT_DUMMY_06C7_5_MASK  0x30u
+#define AUDIO_HP_OUT_DUMMY_06C7_5_SHIFT 4
+#define AUDIO_HP_OUT_DUMMY_06C7_5_WIDTH 2
+#define AUDIO_HP_OUT_DUMMY_06C7_5_WR_OK 1
+#define AUDIO_HP_OUT_DUMMY_06C7_5_KEEP  0xCFu
+#define AUDIO_HP_OUT_DUMMY_06C7_5_FIXED 0x00u
+/* P06.C7.reg_hp_norm (RW bits 3:3): 1 = normal mode, 0 = pop suppression */
+#define P06_C7_REG_HP_NORM_REG         P06_C7_REG
+#define P06_C7_REG_HP_NORM_MASK        0x08u
+#define P06_C7_REG_HP_NORM_SHIFT       3
+#define P06_C7_REG_HP_NORM_WIDTH       1
+#define P06_C7_REG_HP_NORM_WR_OK       1
+#define P06_C7_REG_HP_NORM_KEEP        0xF7u
+#define P06_C7_REG_HP_NORM_FIXED       0x00u
+#define AUDIO_HP_OUT_REG_HP_NORM_REG   P06_C7_REG
+#define AUDIO_HP_OUT_REG_HP_NORM_MASK  0x08u
+#define AUDIO_HP_OUT_REG_HP_NORM_SHIFT 3
+#define AUDIO_HP_OUT_REG_HP_NORM_WIDTH 1
+#define AUDIO_HP_OUT_REG_HP_NORM_WR_OK 1
+#define AUDIO_HP_OUT_REG_HP_NORM_KEEP  0xF7u
+#define AUDIO_HP_OUT_REG_HP_NORM_FIXED 0x00u
+/* P06.C7.dummy_06c7_2 (RW bits 2:0): dummy_06c7_2 */
+#define P06_C7_DUMMY_06C7_2_REG         P06_C7_REG
+#define P06_C7_DUMMY_06C7_2_MASK        0x07u
+#define P06_C7_DUMMY_06C7_2_SHIFT       0
+#define P06_C7_DUMMY_06C7_2_WIDTH       3
+#define P06_C7_DUMMY_06C7_2_WR_OK       1
+#define P06_C7_DUMMY_06C7_2_KEEP        0xF8u
+#define P06_C7_DUMMY_06C7_2_FIXED       0x00u
+#define AUDIO_HP_OUT_DUMMY_06C7_2_REG   P06_C7_REG
+#define AUDIO_HP_OUT_DUMMY_06C7_2_MASK  0x07u
+#define AUDIO_HP_OUT_DUMMY_06C7_2_SHIFT 0
+#define AUDIO_HP_OUT_DUMMY_06C7_2_WIDTH 3
+#define AUDIO_HP_OUT_DUMMY_06C7_2_WR_OK 1
+#define AUDIO_HP_OUT_DUMMY_06C7_2_KEEP  0xF8u
+#define AUDIO_HP_OUT_DUMMY_06C7_2_FIXED 0x00u
+
+/* ---- P06_C8 (P06.C8) AUDIO_OUT_GAIN: page 06 0x06C8 */
+#define P06_C8_REG                 0x06C8u
+#define P06_C8_NOKEEP_MASK         0x00u
+#define P06_C8_NOWR_MASK           0x00u
+#define P06_C8_W1C_MASK            0x00u
+#define P06_C8_FIXED               0x00u
+#define AUDIO_OUT_GAIN_REG         0x06C8u
+#define AUDIO_OUT_GAIN_NOKEEP_MASK 0x00u
+#define AUDIO_OUT_GAIN_NOWR_MASK   0x00u
+#define AUDIO_OUT_GAIN_W1C_MASK    0x00u
+#define AUDIO_OUT_GAIN_FIXED       0x00u
+/* P06.C8.dummy_06c8_7 (RW bits 7:7): dummy_06c8_7 */
+#define P06_C8_DUMMY_06C8_7_REG           P06_C8_REG
+#define P06_C8_DUMMY_06C8_7_MASK          0x80u
+#define P06_C8_DUMMY_06C8_7_SHIFT         7
+#define P06_C8_DUMMY_06C8_7_WIDTH         1
+#define P06_C8_DUMMY_06C8_7_WR_OK         1
+#define P06_C8_DUMMY_06C8_7_KEEP          0x7Fu
+#define P06_C8_DUMMY_06C8_7_FIXED         0x00u
+#define AUDIO_OUT_GAIN_DUMMY_06C8_7_REG   P06_C8_REG
+#define AUDIO_OUT_GAIN_DUMMY_06C8_7_MASK  0x80u
+#define AUDIO_OUT_GAIN_DUMMY_06C8_7_SHIFT 7
+#define AUDIO_OUT_GAIN_DUMMY_06C8_7_WIDTH 1
+#define AUDIO_OUT_GAIN_DUMMY_06C8_7_WR_OK 1
+#define AUDIO_OUT_GAIN_DUMMY_06C8_7_KEEP  0x7Fu
+#define AUDIO_OUT_GAIN_DUMMY_06C8_7_FIXED 0x00u
+/* P06.C8.reg_ao_gain_adj (RW bits 6:4): speaker (line) output */
+#define P06_C8_REG_AO_GAIN_ADJ_REG           P06_C8_REG
+#define P06_C8_REG_AO_GAIN_ADJ_MASK          0x70u
+#define P06_C8_REG_AO_GAIN_ADJ_SHIFT         4
+#define P06_C8_REG_AO_GAIN_ADJ_WIDTH         3
+#define P06_C8_REG_AO_GAIN_ADJ_WR_OK         1
+#define P06_C8_REG_AO_GAIN_ADJ_KEEP          0x8Fu
+#define P06_C8_REG_AO_GAIN_ADJ_FIXED         0x00u
+#define P06_C8_REG_AO_GAIN_ADJ_DB_0          0x00u
+#define AUDIO_OUT_GAIN_REG_AO_GAIN_ADJ_REG   P06_C8_REG
+#define AUDIO_OUT_GAIN_REG_AO_GAIN_ADJ_MASK  0x70u
+#define AUDIO_OUT_GAIN_REG_AO_GAIN_ADJ_SHIFT 4
+#define AUDIO_OUT_GAIN_REG_AO_GAIN_ADJ_WIDTH 3
+#define AUDIO_OUT_GAIN_REG_AO_GAIN_ADJ_WR_OK 1
+#define AUDIO_OUT_GAIN_REG_AO_GAIN_ADJ_KEEP  0x8Fu
+#define AUDIO_OUT_GAIN_REG_AO_GAIN_ADJ_FIXED 0x00u
+#define AUDIO_OUT_GAIN_REG_AO_GAIN_ADJ_DB_0  0x00u
+/* P06.C8.dummy_06c8_3 (RW bits 3:3): dummy_06c8_3 */
+#define P06_C8_DUMMY_06C8_3_REG           P06_C8_REG
+#define P06_C8_DUMMY_06C8_3_MASK          0x08u
+#define P06_C8_DUMMY_06C8_3_SHIFT         3
+#define P06_C8_DUMMY_06C8_3_WIDTH         1
+#define P06_C8_DUMMY_06C8_3_WR_OK         1
+#define P06_C8_DUMMY_06C8_3_KEEP          0xF7u
+#define P06_C8_DUMMY_06C8_3_FIXED         0x00u
+#define AUDIO_OUT_GAIN_DUMMY_06C8_3_REG   P06_C8_REG
+#define AUDIO_OUT_GAIN_DUMMY_06C8_3_MASK  0x08u
+#define AUDIO_OUT_GAIN_DUMMY_06C8_3_SHIFT 3
+#define AUDIO_OUT_GAIN_DUMMY_06C8_3_WIDTH 1
+#define AUDIO_OUT_GAIN_DUMMY_06C8_3_WR_OK 1
+#define AUDIO_OUT_GAIN_DUMMY_06C8_3_KEEP  0xF7u
+#define AUDIO_OUT_GAIN_DUMMY_06C8_3_FIXED 0x00u
+/* P06.C8.reg_hp_gain_adj (RW bits 2:0): headphone output */
+#define P06_C8_REG_HP_GAIN_ADJ_REG           P06_C8_REG
+#define P06_C8_REG_HP_GAIN_ADJ_MASK          0x07u
+#define P06_C8_REG_HP_GAIN_ADJ_SHIFT         0
+#define P06_C8_REG_HP_GAIN_ADJ_WIDTH         3
+#define P06_C8_REG_HP_GAIN_ADJ_WR_OK         1
+#define P06_C8_REG_HP_GAIN_ADJ_KEEP          0xF8u
+#define P06_C8_REG_HP_GAIN_ADJ_FIXED         0x00u
+#define P06_C8_REG_HP_GAIN_ADJ_DB_0          0x00u
+#define AUDIO_OUT_GAIN_REG_HP_GAIN_ADJ_REG   P06_C8_REG
+#define AUDIO_OUT_GAIN_REG_HP_GAIN_ADJ_MASK  0x07u
+#define AUDIO_OUT_GAIN_REG_HP_GAIN_ADJ_SHIFT 0
+#define AUDIO_OUT_GAIN_REG_HP_GAIN_ADJ_WIDTH 3
+#define AUDIO_OUT_GAIN_REG_HP_GAIN_ADJ_WR_OK 1
+#define AUDIO_OUT_GAIN_REG_HP_GAIN_ADJ_KEEP  0xF8u
+#define AUDIO_OUT_GAIN_REG_HP_GAIN_ADJ_FIXED 0x00u
+#define AUDIO_OUT_GAIN_REG_HP_GAIN_ADJ_DB_0  0x00u
+
+/* ---- P06_D0 (P06.D0) AUDIO_DA_CTRL: page 06 0x06D0 */
+#define P06_D0_REG                0x06D0u
+#define P06_D0_NOKEEP_MASK        0x00u
+#define P06_D0_NOWR_MASK          0x00u
+#define P06_D0_W1C_MASK           0x00u
+#define P06_D0_FIXED              0x00u
+#define AUDIO_DA_CTRL_REG         0x06D0u
+#define AUDIO_DA_CTRL_NOKEEP_MASK 0x00u
+#define AUDIO_DA_CTRL_NOWR_MASK   0x00u
+#define AUDIO_DA_CTRL_W1C_MASK    0x00u
+#define AUDIO_DA_CTRL_FIXED       0x00u
+/* P06.D0.daad_lp_en (RW bits 7:7): daad_lp_en */
+#define P06_D0_DAAD_LP_EN_REG          P06_D0_REG
+#define P06_D0_DAAD_LP_EN_MASK         0x80u
+#define P06_D0_DAAD_LP_EN_SHIFT        7
+#define P06_D0_DAAD_LP_EN_WIDTH        1
+#define P06_D0_DAAD_LP_EN_WR_OK        1
+#define P06_D0_DAAD_LP_EN_KEEP         0x7Fu
+#define P06_D0_DAAD_LP_EN_FIXED        0x00u
+#define AUDIO_DA_CTRL_DAAD_LP_EN_REG   P06_D0_REG
+#define AUDIO_DA_CTRL_DAAD_LP_EN_MASK  0x80u
+#define AUDIO_DA_CTRL_DAAD_LP_EN_SHIFT 7
+#define AUDIO_DA_CTRL_DAAD_LP_EN_WIDTH 1
+#define AUDIO_DA_CTRL_DAAD_LP_EN_WR_OK 1
+#define AUDIO_DA_CTRL_DAAD_LP_EN_KEEP  0x7Fu
+#define AUDIO_DA_CTRL_DAAD_LP_EN_FIXED 0x00u
+/* P06.D0.da_hpf_en (RW bits 6:6): high-pass filter */
+#define P06_D0_DA_HPF_EN_REG          P06_D0_REG
+#define P06_D0_DA_HPF_EN_MASK         0x40u
+#define P06_D0_DA_HPF_EN_SHIFT        6
+#define P06_D0_DA_HPF_EN_WIDTH        1
+#define P06_D0_DA_HPF_EN_WR_OK        1
+#define P06_D0_DA_HPF_EN_KEEP         0xBFu
+#define P06_D0_DA_HPF_EN_FIXED        0x00u
+#define AUDIO_DA_CTRL_DA_HPF_EN_REG   P06_D0_REG
+#define AUDIO_DA_CTRL_DA_HPF_EN_MASK  0x40u
+#define AUDIO_DA_CTRL_DA_HPF_EN_SHIFT 6
+#define AUDIO_DA_CTRL_DA_HPF_EN_WIDTH 1
+#define AUDIO_DA_CTRL_DA_HPF_EN_WR_OK 1
+#define AUDIO_DA_CTRL_DA_HPF_EN_KEEP  0xBFu
+#define AUDIO_DA_CTRL_DA_HPF_EN_FIXED 0x00u
+/* P06.D0.da_dither_sel (RW bits 5:4): dither level */
+#define P06_D0_DA_DITHER_SEL_REG          P06_D0_REG
+#define P06_D0_DA_DITHER_SEL_MASK         0x30u
+#define P06_D0_DA_DITHER_SEL_SHIFT        4
+#define P06_D0_DA_DITHER_SEL_WIDTH        2
+#define P06_D0_DA_DITHER_SEL_WR_OK        1
+#define P06_D0_DA_DITHER_SEL_KEEP         0xCFu
+#define P06_D0_DA_DITHER_SEL_FIXED        0x00u
+#define AUDIO_DA_CTRL_DA_DITHER_SEL_REG   P06_D0_REG
+#define AUDIO_DA_CTRL_DA_DITHER_SEL_MASK  0x30u
+#define AUDIO_DA_CTRL_DA_DITHER_SEL_SHIFT 4
+#define AUDIO_DA_CTRL_DA_DITHER_SEL_WIDTH 2
+#define AUDIO_DA_CTRL_DA_DITHER_SEL_WR_OK 1
+#define AUDIO_DA_CTRL_DA_DITHER_SEL_KEEP  0xCFu
+#define AUDIO_DA_CTRL_DA_DITHER_SEL_FIXED 0x00u
+/* P06.D0.da_zdet_func (RW bits 3:2): da_zdet_func */
+#define P06_D0_DA_ZDET_FUNC_REG          P06_D0_REG
+#define P06_D0_DA_ZDET_FUNC_MASK         0x0Cu
+#define P06_D0_DA_ZDET_FUNC_SHIFT        2
+#define P06_D0_DA_ZDET_FUNC_WIDTH        2
+#define P06_D0_DA_ZDET_FUNC_WR_OK        1
+#define P06_D0_DA_ZDET_FUNC_KEEP         0xF3u
+#define P06_D0_DA_ZDET_FUNC_FIXED        0x00u
+#define AUDIO_DA_CTRL_DA_ZDET_FUNC_REG   P06_D0_REG
+#define AUDIO_DA_CTRL_DA_ZDET_FUNC_MASK  0x0Cu
+#define AUDIO_DA_CTRL_DA_ZDET_FUNC_SHIFT 2
+#define AUDIO_DA_CTRL_DA_ZDET_FUNC_WIDTH 2
+#define AUDIO_DA_CTRL_DA_ZDET_FUNC_WR_OK 1
+#define AUDIO_DA_CTRL_DA_ZDET_FUNC_KEEP  0xF3u
+#define AUDIO_DA_CTRL_DA_ZDET_FUNC_FIXED 0x00u
+/* P06.D0.da_zdet_timeout (RW bits 1:0): da_zdet_timeout */
+#define P06_D0_DA_ZDET_TIMEOUT_REG          P06_D0_REG
+#define P06_D0_DA_ZDET_TIMEOUT_MASK         0x03u
+#define P06_D0_DA_ZDET_TIMEOUT_SHIFT        0
+#define P06_D0_DA_ZDET_TIMEOUT_WIDTH        2
+#define P06_D0_DA_ZDET_TIMEOUT_WR_OK        1
+#define P06_D0_DA_ZDET_TIMEOUT_KEEP         0xFCu
+#define P06_D0_DA_ZDET_TIMEOUT_FIXED        0x00u
+#define AUDIO_DA_CTRL_DA_ZDET_TIMEOUT_REG   P06_D0_REG
+#define AUDIO_DA_CTRL_DA_ZDET_TIMEOUT_MASK  0x03u
+#define AUDIO_DA_CTRL_DA_ZDET_TIMEOUT_SHIFT 0
+#define AUDIO_DA_CTRL_DA_ZDET_TIMEOUT_WIDTH 2
+#define AUDIO_DA_CTRL_DA_ZDET_TIMEOUT_WR_OK 1
+#define AUDIO_DA_CTRL_DA_ZDET_TIMEOUT_KEEP  0xFCu
+#define AUDIO_DA_CTRL_DA_ZDET_TIMEOUT_FIXED 0x00u
+
+/* ---- P06_D1 (P06.D1) AUDIO_DA_MUTE: page 06 0x06D1 */
+#define P06_D1_REG                0x06D1u
+#define P06_D1_NOKEEP_MASK        0x00u
+#define P06_D1_NOWR_MASK          0x00u
+#define P06_D1_W1C_MASK           0x00u
+#define P06_D1_FIXED              0x00u
+#define AUDIO_DA_MUTE_REG         0x06D1u
+#define AUDIO_DA_MUTE_NOKEEP_MASK 0x00u
+#define AUDIO_DA_MUTE_NOWR_MASK   0x00u
+#define AUDIO_DA_MUTE_W1C_MASK    0x00u
+#define AUDIO_DA_MUTE_FIXED       0x00u
+/* P06.D1.da_mute_l (RW bits 7:7): left muted (the reset state) */
+#define P06_D1_DA_MUTE_L_REG          P06_D1_REG
+#define P06_D1_DA_MUTE_L_MASK         0x80u
+#define P06_D1_DA_MUTE_L_SHIFT        7
+#define P06_D1_DA_MUTE_L_WIDTH        1
+#define P06_D1_DA_MUTE_L_WR_OK        1
+#define P06_D1_DA_MUTE_L_KEEP         0x7Fu
+#define P06_D1_DA_MUTE_L_FIXED        0x00u
+#define AUDIO_DA_MUTE_DA_MUTE_L_REG   P06_D1_REG
+#define AUDIO_DA_MUTE_DA_MUTE_L_MASK  0x80u
+#define AUDIO_DA_MUTE_DA_MUTE_L_SHIFT 7
+#define AUDIO_DA_MUTE_DA_MUTE_L_WIDTH 1
+#define AUDIO_DA_MUTE_DA_MUTE_L_WR_OK 1
+#define AUDIO_DA_MUTE_DA_MUTE_L_KEEP  0x7Fu
+#define AUDIO_DA_MUTE_DA_MUTE_L_FIXED 0x00u
+/* P06.D1.da_mute_r (RW bits 6:6): right muted (the reset state) */
+#define P06_D1_DA_MUTE_R_REG          P06_D1_REG
+#define P06_D1_DA_MUTE_R_MASK         0x40u
+#define P06_D1_DA_MUTE_R_SHIFT        6
+#define P06_D1_DA_MUTE_R_WIDTH        1
+#define P06_D1_DA_MUTE_R_WR_OK        1
+#define P06_D1_DA_MUTE_R_KEEP         0xBFu
+#define P06_D1_DA_MUTE_R_FIXED        0x00u
+#define AUDIO_DA_MUTE_DA_MUTE_R_REG   P06_D1_REG
+#define AUDIO_DA_MUTE_DA_MUTE_R_MASK  0x40u
+#define AUDIO_DA_MUTE_DA_MUTE_R_SHIFT 6
+#define AUDIO_DA_MUTE_DA_MUTE_R_WIDTH 1
+#define AUDIO_DA_MUTE_DA_MUTE_R_WR_OK 1
+#define AUDIO_DA_MUTE_DA_MUTE_R_KEEP  0xBFu
+#define AUDIO_DA_MUTE_DA_MUTE_R_FIXED 0x00u
+/* P06.D1.dummy_06d1_5 (RW bits 5:4): dummy_06d1_5 */
+#define P06_D1_DUMMY_06D1_5_REG          P06_D1_REG
+#define P06_D1_DUMMY_06D1_5_MASK         0x30u
+#define P06_D1_DUMMY_06D1_5_SHIFT        4
+#define P06_D1_DUMMY_06D1_5_WIDTH        2
+#define P06_D1_DUMMY_06D1_5_WR_OK        1
+#define P06_D1_DUMMY_06D1_5_KEEP         0xCFu
+#define P06_D1_DUMMY_06D1_5_FIXED        0x00u
+#define AUDIO_DA_MUTE_DUMMY_06D1_5_REG   P06_D1_REG
+#define AUDIO_DA_MUTE_DUMMY_06D1_5_MASK  0x30u
+#define AUDIO_DA_MUTE_DUMMY_06D1_5_SHIFT 4
+#define AUDIO_DA_MUTE_DUMMY_06D1_5_WIDTH 2
+#define AUDIO_DA_MUTE_DUMMY_06D1_5_WR_OK 1
+#define AUDIO_DA_MUTE_DUMMY_06D1_5_KEEP  0xCFu
+#define AUDIO_DA_MUTE_DUMMY_06D1_5_FIXED 0x00u
+/* P06.D1.dac_pcm_insel (RW bits 3:3): sample source: 0 = digital volume block, 1 = line-in */
+#define P06_D1_DAC_PCM_INSEL_REG          P06_D1_REG
+#define P06_D1_DAC_PCM_INSEL_MASK         0x08u
+#define P06_D1_DAC_PCM_INSEL_SHIFT        3
+#define P06_D1_DAC_PCM_INSEL_WIDTH        1
+#define P06_D1_DAC_PCM_INSEL_WR_OK        1
+#define P06_D1_DAC_PCM_INSEL_KEEP         0xF7u
+#define P06_D1_DAC_PCM_INSEL_FIXED        0x00u
+#define AUDIO_DA_MUTE_DAC_PCM_INSEL_REG   P06_D1_REG
+#define AUDIO_DA_MUTE_DAC_PCM_INSEL_MASK  0x08u
+#define AUDIO_DA_MUTE_DAC_PCM_INSEL_SHIFT 3
+#define AUDIO_DA_MUTE_DAC_PCM_INSEL_WIDTH 1
+#define AUDIO_DA_MUTE_DAC_PCM_INSEL_WR_OK 1
+#define AUDIO_DA_MUTE_DAC_PCM_INSEL_KEEP  0xF7u
+#define AUDIO_DA_MUTE_DAC_PCM_INSEL_FIXED 0x00u
+/* P06.D1.dummy_06d1_2 (RW bits 2:1): dummy_06d1_2 */
+#define P06_D1_DUMMY_06D1_2_REG          P06_D1_REG
+#define P06_D1_DUMMY_06D1_2_MASK         0x06u
+#define P06_D1_DUMMY_06D1_2_SHIFT        1
+#define P06_D1_DUMMY_06D1_2_WIDTH        2
+#define P06_D1_DUMMY_06D1_2_WR_OK        1
+#define P06_D1_DUMMY_06D1_2_KEEP         0xF9u
+#define P06_D1_DUMMY_06D1_2_FIXED        0x00u
+#define AUDIO_DA_MUTE_DUMMY_06D1_2_REG   P06_D1_REG
+#define AUDIO_DA_MUTE_DUMMY_06D1_2_MASK  0x06u
+#define AUDIO_DA_MUTE_DUMMY_06D1_2_SHIFT 1
+#define AUDIO_DA_MUTE_DUMMY_06D1_2_WIDTH 2
+#define AUDIO_DA_MUTE_DUMMY_06D1_2_WR_OK 1
+#define AUDIO_DA_MUTE_DUMMY_06D1_2_KEEP  0xF9u
+#define AUDIO_DA_MUTE_DUMMY_06D1_2_FIXED 0x00u
+/* P06.D1.damod_rst_n (RW bits 0:0): 0 = modulator in reset */
+#define P06_D1_DAMOD_RST_N_REG          P06_D1_REG
+#define P06_D1_DAMOD_RST_N_MASK         0x01u
+#define P06_D1_DAMOD_RST_N_SHIFT        0
+#define P06_D1_DAMOD_RST_N_WIDTH        1
+#define P06_D1_DAMOD_RST_N_WR_OK        1
+#define P06_D1_DAMOD_RST_N_KEEP         0xFEu
+#define P06_D1_DAMOD_RST_N_FIXED        0x00u
+#define AUDIO_DA_MUTE_DAMOD_RST_N_REG   P06_D1_REG
+#define AUDIO_DA_MUTE_DAMOD_RST_N_MASK  0x01u
+#define AUDIO_DA_MUTE_DAMOD_RST_N_SHIFT 0
+#define AUDIO_DA_MUTE_DAMOD_RST_N_WIDTH 1
+#define AUDIO_DA_MUTE_DAMOD_RST_N_WR_OK 1
+#define AUDIO_DA_MUTE_DAMOD_RST_N_KEEP  0xFEu
+#define AUDIO_DA_MUTE_DAMOD_RST_N_FIXED 0x00u
+
+/* ---- P06_D2 (P06.D2) AUDIO_DA_GAIN_L: page 06 0x06D2 */
+#define P06_D2_REG                  0x06D2u
+#define P06_D2_NOKEEP_MASK          0x80u
+#define P06_D2_NOWR_MASK            0x80u
+#define P06_D2_W1C_MASK             0x00u
+#define P06_D2_FIXED                0x00u
+#define AUDIO_DA_GAIN_L_REG         0x06D2u
+#define AUDIO_DA_GAIN_L_NOKEEP_MASK 0x80u
+#define AUDIO_DA_GAIN_L_NOWR_MASK   0x80u
+#define AUDIO_DA_GAIN_L_W1C_MASK    0x00u
+#define AUDIO_DA_GAIN_L_FIXED       0x00u
+/* P06.D2.da_gain_db (RO bits 7:7): write 1 = both gains take effect */
+#define P06_D2_DA_GAIN_DB_REG            P06_D2_REG
+#define P06_D2_DA_GAIN_DB_MASK           0x80u
+#define P06_D2_DA_GAIN_DB_SHIFT          7
+#define P06_D2_DA_GAIN_DB_WIDTH          1
+#define AUDIO_DA_GAIN_L_DA_GAIN_DB_REG   P06_D2_REG
+#define AUDIO_DA_GAIN_L_DA_GAIN_DB_MASK  0x80u
+#define AUDIO_DA_GAIN_L_DA_GAIN_DB_SHIFT 7
+#define AUDIO_DA_GAIN_L_DA_GAIN_DB_WIDTH 1
+/* P06.D2.da_gain_l (RW bits 6:0): gain code */
+#define P06_D2_DA_GAIN_L_REG            P06_D2_REG
+#define P06_D2_DA_GAIN_L_MASK           0x7Fu
+#define P06_D2_DA_GAIN_L_SHIFT          0
+#define P06_D2_DA_GAIN_L_WIDTH          7
+#define P06_D2_DA_GAIN_L_WR_OK          1
+#define P06_D2_DA_GAIN_L_KEEP           0x00u
+#define P06_D2_DA_GAIN_L_FIXED          0x00u
+#define P06_D2_DA_GAIN_L_PLAY           0x57u
+#define AUDIO_DA_GAIN_L_DA_GAIN_L_REG   P06_D2_REG
+#define AUDIO_DA_GAIN_L_DA_GAIN_L_MASK  0x7Fu
+#define AUDIO_DA_GAIN_L_DA_GAIN_L_SHIFT 0
+#define AUDIO_DA_GAIN_L_DA_GAIN_L_WIDTH 7
+#define AUDIO_DA_GAIN_L_DA_GAIN_L_WR_OK 1
+#define AUDIO_DA_GAIN_L_DA_GAIN_L_KEEP  0x00u
+#define AUDIO_DA_GAIN_L_DA_GAIN_L_FIXED 0x00u
+#define AUDIO_DA_GAIN_L_DA_GAIN_L_PLAY  0x57u
+
+/* ---- P06_D3 (P06.D3) AUDIO_DA_GAIN_R: page 06 0x06D3 */
+#define P06_D3_REG                  0x06D3u
+#define P06_D3_NOKEEP_MASK          0x80u
+#define P06_D3_NOWR_MASK            0x80u
+#define P06_D3_W1C_MASK             0x00u
+#define P06_D3_FIXED                0x00u
+#define AUDIO_DA_GAIN_R_REG         0x06D3u
+#define AUDIO_DA_GAIN_R_NOKEEP_MASK 0x80u
+#define AUDIO_DA_GAIN_R_NOWR_MASK   0x80u
+#define AUDIO_DA_GAIN_R_W1C_MASK    0x00u
+#define AUDIO_DA_GAIN_R_FIXED       0x00u
+/* P06.D3.rsv_7 (RSV bits 7:7): Reserved */
+#define P06_D3_RSV_7_REG            P06_D3_REG
+#define P06_D3_RSV_7_MASK           0x80u
+#define P06_D3_RSV_7_SHIFT          7
+#define P06_D3_RSV_7_WIDTH          1
+#define AUDIO_DA_GAIN_R_RSV_7_REG   P06_D3_REG
+#define AUDIO_DA_GAIN_R_RSV_7_MASK  0x80u
+#define AUDIO_DA_GAIN_R_RSV_7_SHIFT 7
+#define AUDIO_DA_GAIN_R_RSV_7_WIDTH 1
+/* P06.D3.da_gain_r (RW bits 6:0): gain code */
+#define P06_D3_DA_GAIN_R_REG            P06_D3_REG
+#define P06_D3_DA_GAIN_R_MASK           0x7Fu
+#define P06_D3_DA_GAIN_R_SHIFT          0
+#define P06_D3_DA_GAIN_R_WIDTH          7
+#define P06_D3_DA_GAIN_R_WR_OK          1
+#define P06_D3_DA_GAIN_R_KEEP           0x00u
+#define P06_D3_DA_GAIN_R_FIXED          0x00u
+#define P06_D3_DA_GAIN_R_PLAY           0x57u
+#define AUDIO_DA_GAIN_R_DA_GAIN_R_REG   P06_D3_REG
+#define AUDIO_DA_GAIN_R_DA_GAIN_R_MASK  0x7Fu
+#define AUDIO_DA_GAIN_R_DA_GAIN_R_SHIFT 0
+#define AUDIO_DA_GAIN_R_DA_GAIN_R_WIDTH 7
+#define AUDIO_DA_GAIN_R_DA_GAIN_R_WR_OK 1
+#define AUDIO_DA_GAIN_R_DA_GAIN_R_KEEP  0x00u
+#define AUDIO_DA_GAIN_R_DA_GAIN_R_FIXED 0x00u
+#define AUDIO_DA_GAIN_R_DA_GAIN_R_PLAY  0x57u
+
+/* ---- P06_D4 (P06.D4) AUDIO_DA_CLK: page 06 0x06D4 */
+#define P06_D4_REG               0x06D4u
+#define P06_D4_NOKEEP_MASK       0x00u
+#define P06_D4_NOWR_MASK         0x00u
+#define P06_D4_W1C_MASK          0x00u
+#define P06_D4_FIXED             0x00u
+#define AUDIO_DA_CLK_REG         0x06D4u
+#define AUDIO_DA_CLK_NOKEEP_MASK 0x00u
+#define AUDIO_DA_CLK_NOWR_MASK   0x00u
+#define AUDIO_DA_CLK_W1C_MASK    0x00u
+#define AUDIO_DA_CLK_FIXED       0x00u
+/* P06.D4.da_clk_rate (RW bits 7:6): clock range of the sample rate */
+#define P06_D4_DA_CLK_RATE_REG         P06_D4_REG
+#define P06_D4_DA_CLK_RATE_MASK        0xC0u
+#define P06_D4_DA_CLK_RATE_SHIFT       6
+#define P06_D4_DA_CLK_RATE_WIDTH       2
+#define P06_D4_DA_CLK_RATE_WR_OK       1
+#define P06_D4_DA_CLK_RATE_KEEP        0x3Fu
+#define P06_D4_DA_CLK_RATE_FIXED       0x00u
+#define P06_D4_DA_CLK_RATE_LOW         0x00u
+#define P06_D4_DA_CLK_RATE_MID         0x40u
+#define P06_D4_DA_CLK_RATE_HIGH        0x80u
+#define AUDIO_DA_CLK_DA_CLK_RATE_REG   P06_D4_REG
+#define AUDIO_DA_CLK_DA_CLK_RATE_MASK  0xC0u
+#define AUDIO_DA_CLK_DA_CLK_RATE_SHIFT 6
+#define AUDIO_DA_CLK_DA_CLK_RATE_WIDTH 2
+#define AUDIO_DA_CLK_DA_CLK_RATE_WR_OK 1
+#define AUDIO_DA_CLK_DA_CLK_RATE_KEEP  0x3Fu
+#define AUDIO_DA_CLK_DA_CLK_RATE_FIXED 0x00u
+#define AUDIO_DA_CLK_DA_CLK_RATE_LOW   0x00u
+#define AUDIO_DA_CLK_DA_CLK_RATE_MID   0x40u
+#define AUDIO_DA_CLK_DA_CLK_RATE_HIGH  0x80u
+/* P06.D4.dummy_06d4_5 (RW bits 5:5): dummy_06d4_5 */
+#define P06_D4_DUMMY_06D4_5_REG         P06_D4_REG
+#define P06_D4_DUMMY_06D4_5_MASK        0x20u
+#define P06_D4_DUMMY_06D4_5_SHIFT       5
+#define P06_D4_DUMMY_06D4_5_WIDTH       1
+#define P06_D4_DUMMY_06D4_5_WR_OK       1
+#define P06_D4_DUMMY_06D4_5_KEEP        0xDFu
+#define P06_D4_DUMMY_06D4_5_FIXED       0x00u
+#define AUDIO_DA_CLK_DUMMY_06D4_5_REG   P06_D4_REG
+#define AUDIO_DA_CLK_DUMMY_06D4_5_MASK  0x20u
+#define AUDIO_DA_CLK_DUMMY_06D4_5_SHIFT 5
+#define AUDIO_DA_CLK_DUMMY_06D4_5_WIDTH 1
+#define AUDIO_DA_CLK_DUMMY_06D4_5_WR_OK 1
+#define AUDIO_DA_CLK_DUMMY_06D4_5_KEEP  0xDFu
+#define AUDIO_DA_CLK_DUMMY_06D4_5_FIXED 0x00u
+/* P06.D4.depop_clk_en (RW bits 4:4): pop suppression clock on */
+#define P06_D4_DEPOP_CLK_EN_REG         P06_D4_REG
+#define P06_D4_DEPOP_CLK_EN_MASK        0x10u
+#define P06_D4_DEPOP_CLK_EN_SHIFT       4
+#define P06_D4_DEPOP_CLK_EN_WIDTH       1
+#define P06_D4_DEPOP_CLK_EN_WR_OK       1
+#define P06_D4_DEPOP_CLK_EN_KEEP        0xEFu
+#define P06_D4_DEPOP_CLK_EN_FIXED       0x00u
+#define AUDIO_DA_CLK_DEPOP_CLK_EN_REG   P06_D4_REG
+#define AUDIO_DA_CLK_DEPOP_CLK_EN_MASK  0x10u
+#define AUDIO_DA_CLK_DEPOP_CLK_EN_SHIFT 4
+#define AUDIO_DA_CLK_DEPOP_CLK_EN_WIDTH 1
+#define AUDIO_DA_CLK_DEPOP_CLK_EN_WR_OK 1
+#define AUDIO_DA_CLK_DEPOP_CLK_EN_KEEP  0xEFu
+#define AUDIO_DA_CLK_DEPOP_CLK_EN_FIXED 0x00u
+/* P06.D4.depop_clk_div (RW bits 3:0): its divider */
+#define P06_D4_DEPOP_CLK_DIV_REG         P06_D4_REG
+#define P06_D4_DEPOP_CLK_DIV_MASK        0x0Fu
+#define P06_D4_DEPOP_CLK_DIV_SHIFT       0
+#define P06_D4_DEPOP_CLK_DIV_WIDTH       4
+#define P06_D4_DEPOP_CLK_DIV_WR_OK       1
+#define P06_D4_DEPOP_CLK_DIV_KEEP        0xF0u
+#define P06_D4_DEPOP_CLK_DIV_FIXED       0x00u
+#define P06_D4_DEPOP_CLK_DIV_PLAY        0x02u
+#define AUDIO_DA_CLK_DEPOP_CLK_DIV_REG   P06_D4_REG
+#define AUDIO_DA_CLK_DEPOP_CLK_DIV_MASK  0x0Fu
+#define AUDIO_DA_CLK_DEPOP_CLK_DIV_SHIFT 0
+#define AUDIO_DA_CLK_DEPOP_CLK_DIV_WIDTH 4
+#define AUDIO_DA_CLK_DEPOP_CLK_DIV_WR_OK 1
+#define AUDIO_DA_CLK_DEPOP_CLK_DIV_KEEP  0xF0u
+#define AUDIO_DA_CLK_DEPOP_CLK_DIV_FIXED 0x00u
+#define AUDIO_DA_CLK_DEPOP_CLK_DIV_PLAY  0x02u
+
+/* ---- P06_E0 (P06.E0) AUDIO_OUT_MUX: page 06 0x06E0 */
+#define P06_E0_REG                0x06E0u
+#define P06_E0_NOKEEP_MASK        0x00u
+#define P06_E0_NOWR_MASK          0x00u
+#define P06_E0_W1C_MASK           0x00u
+#define P06_E0_FIXED              0x00u
+#define AUDIO_OUT_MUX_REG         0x06E0u
+#define AUDIO_OUT_MUX_NOKEEP_MASK 0x00u
+#define AUDIO_OUT_MUX_NOWR_MASK   0x00u
+#define AUDIO_OUT_MUX_W1C_MASK    0x00u
+#define AUDIO_OUT_MUX_FIXED       0x00u
+/* P06.E0.reg_mux_aout_l (RW bits 7:6): reg_mux_aout_l */
+#define P06_E0_REG_MUX_AOUT_L_REG          P06_E0_REG
+#define P06_E0_REG_MUX_AOUT_L_MASK         0xC0u
+#define P06_E0_REG_MUX_AOUT_L_SHIFT        6
+#define P06_E0_REG_MUX_AOUT_L_WIDTH        2
+#define P06_E0_REG_MUX_AOUT_L_WR_OK        1
+#define P06_E0_REG_MUX_AOUT_L_KEEP         0x3Fu
+#define P06_E0_REG_MUX_AOUT_L_FIXED        0x00u
+#define AUDIO_OUT_MUX_REG_MUX_AOUT_L_REG   P06_E0_REG
+#define AUDIO_OUT_MUX_REG_MUX_AOUT_L_MASK  0xC0u
+#define AUDIO_OUT_MUX_REG_MUX_AOUT_L_SHIFT 6
+#define AUDIO_OUT_MUX_REG_MUX_AOUT_L_WIDTH 2
+#define AUDIO_OUT_MUX_REG_MUX_AOUT_L_WR_OK 1
+#define AUDIO_OUT_MUX_REG_MUX_AOUT_L_KEEP  0x3Fu
+#define AUDIO_OUT_MUX_REG_MUX_AOUT_L_FIXED 0x00u
+/* P06.E0.reg_mux_aout_r (RW bits 5:4): reg_mux_aout_r */
+#define P06_E0_REG_MUX_AOUT_R_REG          P06_E0_REG
+#define P06_E0_REG_MUX_AOUT_R_MASK         0x30u
+#define P06_E0_REG_MUX_AOUT_R_SHIFT        4
+#define P06_E0_REG_MUX_AOUT_R_WIDTH        2
+#define P06_E0_REG_MUX_AOUT_R_WR_OK        1
+#define P06_E0_REG_MUX_AOUT_R_KEEP         0xCFu
+#define P06_E0_REG_MUX_AOUT_R_FIXED        0x00u
+#define AUDIO_OUT_MUX_REG_MUX_AOUT_R_REG   P06_E0_REG
+#define AUDIO_OUT_MUX_REG_MUX_AOUT_R_MASK  0x30u
+#define AUDIO_OUT_MUX_REG_MUX_AOUT_R_SHIFT 4
+#define AUDIO_OUT_MUX_REG_MUX_AOUT_R_WIDTH 2
+#define AUDIO_OUT_MUX_REG_MUX_AOUT_R_WR_OK 1
+#define AUDIO_OUT_MUX_REG_MUX_AOUT_R_KEEP  0xCFu
+#define AUDIO_OUT_MUX_REG_MUX_AOUT_R_FIXED 0x00u
+/* P06.E0.reg_mux_hpout_l (RW bits 3:2): reg_mux_hpout_l */
+#define P06_E0_REG_MUX_HPOUT_L_REG          P06_E0_REG
+#define P06_E0_REG_MUX_HPOUT_L_MASK         0x0Cu
+#define P06_E0_REG_MUX_HPOUT_L_SHIFT        2
+#define P06_E0_REG_MUX_HPOUT_L_WIDTH        2
+#define P06_E0_REG_MUX_HPOUT_L_WR_OK        1
+#define P06_E0_REG_MUX_HPOUT_L_KEEP         0xF3u
+#define P06_E0_REG_MUX_HPOUT_L_FIXED        0x00u
+#define AUDIO_OUT_MUX_REG_MUX_HPOUT_L_REG   P06_E0_REG
+#define AUDIO_OUT_MUX_REG_MUX_HPOUT_L_MASK  0x0Cu
+#define AUDIO_OUT_MUX_REG_MUX_HPOUT_L_SHIFT 2
+#define AUDIO_OUT_MUX_REG_MUX_HPOUT_L_WIDTH 2
+#define AUDIO_OUT_MUX_REG_MUX_HPOUT_L_WR_OK 1
+#define AUDIO_OUT_MUX_REG_MUX_HPOUT_L_KEEP  0xF3u
+#define AUDIO_OUT_MUX_REG_MUX_HPOUT_L_FIXED 0x00u
+/* P06.E0.reg_mux_hpout_r (RW bits 1:0): reg_mux_hpout_r */
+#define P06_E0_REG_MUX_HPOUT_R_REG          P06_E0_REG
+#define P06_E0_REG_MUX_HPOUT_R_MASK         0x03u
+#define P06_E0_REG_MUX_HPOUT_R_SHIFT        0
+#define P06_E0_REG_MUX_HPOUT_R_WIDTH        2
+#define P06_E0_REG_MUX_HPOUT_R_WR_OK        1
+#define P06_E0_REG_MUX_HPOUT_R_KEEP         0xFCu
+#define P06_E0_REG_MUX_HPOUT_R_FIXED        0x00u
+#define AUDIO_OUT_MUX_REG_MUX_HPOUT_R_REG   P06_E0_REG
+#define AUDIO_OUT_MUX_REG_MUX_HPOUT_R_MASK  0x03u
+#define AUDIO_OUT_MUX_REG_MUX_HPOUT_R_SHIFT 0
+#define AUDIO_OUT_MUX_REG_MUX_HPOUT_R_WIDTH 2
+#define AUDIO_OUT_MUX_REG_MUX_HPOUT_R_WR_OK 1
+#define AUDIO_OUT_MUX_REG_MUX_HPOUT_R_KEEP  0xFCu
+#define AUDIO_OUT_MUX_REG_MUX_HPOUT_R_FIXED 0x00u
+
 /* ---- P07_C7 (P07.C7): page 07 0x07C7 */
 #define P07_C7_REG         0x07C7u
 #define P07_C7_NOKEEP_MASK 0x00u
@@ -18425,6 +23170,1749 @@
 #define P07_D0_CM5_EN_WR_OK 1
 #define P07_D0_CM5_EN_KEEP  0xFEu
 #define P07_D0_CM5_EN_FIXED 0x00u
+
+/* ---- P07_F0 (P07.F0) COLOR_DPG_R_CTRL: page 07 0x07F0 */
+#define P07_F0_REG                   0x07F0u
+#define P07_F0_NOKEEP_MASK           0x00u
+#define P07_F0_NOWR_MASK             0x00u
+#define P07_F0_W1C_MASK              0x00u
+#define P07_F0_FIXED                 0x00u
+#define COLOR_DPG_R_CTRL_REG         0x07F0u
+#define COLOR_DPG_R_CTRL_NOKEEP_MASK 0x00u
+#define COLOR_DPG_R_CTRL_NOWR_MASK   0x00u
+#define COLOR_DPG_R_CTRL_W1C_MASK    0x00u
+#define COLOR_DPG_R_CTRL_FIXED       0x00u
+/*
+ * P07.F0.pg_enable (RW bits 7:7): the whole display pattern generator on: its picture replaces the
+ * display path input of all three channels; after it has been on, the edge peaking of the sharpness
+ * block (P12.A0) has no effect until the image restarts, also with this bit off again
+ * (OF-COLOUR-SHP-DPG)
+ */
+#define P07_F0_PG_ENABLE_REG             P07_F0_REG
+#define P07_F0_PG_ENABLE_MASK            0x80u
+#define P07_F0_PG_ENABLE_SHIFT           7
+#define P07_F0_PG_ENABLE_WIDTH           1
+#define P07_F0_PG_ENABLE_WR_OK           1
+#define P07_F0_PG_ENABLE_KEEP            0x7Fu
+#define P07_F0_PG_ENABLE_FIXED           0x00u
+#define P07_F0_PG_ENABLE_OFF             0x00u
+#define P07_F0_PG_ENABLE_ON              0x80u
+#define COLOR_DPG_R_CTRL_PG_ENABLE_REG   P07_F0_REG
+#define COLOR_DPG_R_CTRL_PG_ENABLE_MASK  0x80u
+#define COLOR_DPG_R_CTRL_PG_ENABLE_SHIFT 7
+#define COLOR_DPG_R_CTRL_PG_ENABLE_WIDTH 1
+#define COLOR_DPG_R_CTRL_PG_ENABLE_WR_OK 1
+#define COLOR_DPG_R_CTRL_PG_ENABLE_KEEP  0x7Fu
+#define COLOR_DPG_R_CTRL_PG_ENABLE_FIXED 0x00u
+#define COLOR_DPG_R_CTRL_PG_ENABLE_OFF   0x00u
+#define COLOR_DPG_R_CTRL_PG_ENABLE_ON    0x80u
+/*
+ * P07.F0.pg_mode (RW bits 6:6): 0 the start / step / delta pattern, 1 the pseudo-random generator
+ * (the formula: COLOR_DPG_CTRL0 random_formula)
+ */
+#define P07_F0_PG_MODE_REG               P07_F0_REG
+#define P07_F0_PG_MODE_MASK              0x40u
+#define P07_F0_PG_MODE_SHIFT             6
+#define P07_F0_PG_MODE_WIDTH             1
+#define P07_F0_PG_MODE_WR_OK             1
+#define P07_F0_PG_MODE_KEEP              0xBFu
+#define P07_F0_PG_MODE_FIXED             0x00u
+#define P07_F0_PG_MODE_PATTERN           0x00u
+#define P07_F0_PG_MODE_RANDOM            0x40u
+#define COLOR_DPG_R_CTRL_PG_MODE_REG     P07_F0_REG
+#define COLOR_DPG_R_CTRL_PG_MODE_MASK    0x40u
+#define COLOR_DPG_R_CTRL_PG_MODE_SHIFT   6
+#define COLOR_DPG_R_CTRL_PG_MODE_WIDTH   1
+#define COLOR_DPG_R_CTRL_PG_MODE_WR_OK   1
+#define COLOR_DPG_R_CTRL_PG_MODE_KEEP    0xBFu
+#define COLOR_DPG_R_CTRL_PG_MODE_FIXED   0x00u
+#define COLOR_DPG_R_CTRL_PG_MODE_PATTERN 0x00u
+#define COLOR_DPG_R_CTRL_PG_MODE_RANDOM  0x40u
+/* P07.F0.pg_rout_inv_en (RW bits 5:5): R output inverted (all bits) */
+#define P07_F0_PG_ROUT_INV_EN_REG             P07_F0_REG
+#define P07_F0_PG_ROUT_INV_EN_MASK            0x20u
+#define P07_F0_PG_ROUT_INV_EN_SHIFT           5
+#define P07_F0_PG_ROUT_INV_EN_WIDTH           1
+#define P07_F0_PG_ROUT_INV_EN_WR_OK           1
+#define P07_F0_PG_ROUT_INV_EN_KEEP            0xDFu
+#define P07_F0_PG_ROUT_INV_EN_FIXED           0x00u
+#define P07_F0_PG_ROUT_INV_EN_OFF             0x00u
+#define P07_F0_PG_ROUT_INV_EN_ON              0x20u
+#define COLOR_DPG_R_CTRL_PG_ROUT_INV_EN_REG   P07_F0_REG
+#define COLOR_DPG_R_CTRL_PG_ROUT_INV_EN_MASK  0x20u
+#define COLOR_DPG_R_CTRL_PG_ROUT_INV_EN_SHIFT 5
+#define COLOR_DPG_R_CTRL_PG_ROUT_INV_EN_WIDTH 1
+#define COLOR_DPG_R_CTRL_PG_ROUT_INV_EN_WR_OK 1
+#define COLOR_DPG_R_CTRL_PG_ROUT_INV_EN_KEEP  0xDFu
+#define COLOR_DPG_R_CTRL_PG_ROUT_INV_EN_FIXED 0x00u
+#define COLOR_DPG_R_CTRL_PG_ROUT_INV_EN_OFF   0x00u
+#define COLOR_DPG_R_CTRL_PG_ROUT_INV_EN_ON    0x20u
+/* P07.F0.pg_r_clamp_en (RW bits 4:4): R adder result clamped at 0xFFF instead of wrapping */
+#define P07_F0_PG_R_CLAMP_EN_REG             P07_F0_REG
+#define P07_F0_PG_R_CLAMP_EN_MASK            0x10u
+#define P07_F0_PG_R_CLAMP_EN_SHIFT           4
+#define P07_F0_PG_R_CLAMP_EN_WIDTH           1
+#define P07_F0_PG_R_CLAMP_EN_WR_OK           1
+#define P07_F0_PG_R_CLAMP_EN_KEEP            0xEFu
+#define P07_F0_PG_R_CLAMP_EN_FIXED           0x00u
+#define P07_F0_PG_R_CLAMP_EN_OFF             0x00u
+#define P07_F0_PG_R_CLAMP_EN_ON              0x10u
+#define COLOR_DPG_R_CTRL_PG_R_CLAMP_EN_REG   P07_F0_REG
+#define COLOR_DPG_R_CTRL_PG_R_CLAMP_EN_MASK  0x10u
+#define COLOR_DPG_R_CTRL_PG_R_CLAMP_EN_SHIFT 4
+#define COLOR_DPG_R_CTRL_PG_R_CLAMP_EN_WIDTH 1
+#define COLOR_DPG_R_CTRL_PG_R_CLAMP_EN_WR_OK 1
+#define COLOR_DPG_R_CTRL_PG_R_CLAMP_EN_KEEP  0xEFu
+#define COLOR_DPG_R_CTRL_PG_R_CLAMP_EN_FIXED 0x00u
+#define COLOR_DPG_R_CTRL_PG_R_CLAMP_EN_OFF   0x00u
+#define COLOR_DPG_R_CTRL_PG_R_CLAMP_EN_ON    0x10u
+/* P07.F0.line_r_tog_en (RW bits 3:3): R value toggles every line step */
+#define P07_F0_LINE_R_TOG_EN_REG             P07_F0_REG
+#define P07_F0_LINE_R_TOG_EN_MASK            0x08u
+#define P07_F0_LINE_R_TOG_EN_SHIFT           3
+#define P07_F0_LINE_R_TOG_EN_WIDTH           1
+#define P07_F0_LINE_R_TOG_EN_WR_OK           1
+#define P07_F0_LINE_R_TOG_EN_KEEP            0xF7u
+#define P07_F0_LINE_R_TOG_EN_FIXED           0x00u
+#define P07_F0_LINE_R_TOG_EN_OFF             0x00u
+#define P07_F0_LINE_R_TOG_EN_ON              0x08u
+#define COLOR_DPG_R_CTRL_LINE_R_TOG_EN_REG   P07_F0_REG
+#define COLOR_DPG_R_CTRL_LINE_R_TOG_EN_MASK  0x08u
+#define COLOR_DPG_R_CTRL_LINE_R_TOG_EN_SHIFT 3
+#define COLOR_DPG_R_CTRL_LINE_R_TOG_EN_WIDTH 1
+#define COLOR_DPG_R_CTRL_LINE_R_TOG_EN_WR_OK 1
+#define COLOR_DPG_R_CTRL_LINE_R_TOG_EN_KEEP  0xF7u
+#define COLOR_DPG_R_CTRL_LINE_R_TOG_EN_FIXED 0x00u
+#define COLOR_DPG_R_CTRL_LINE_R_TOG_EN_OFF   0x00u
+#define COLOR_DPG_R_CTRL_LINE_R_TOG_EN_ON    0x08u
+/* P07.F0.line_r_inc_en (RW bits 2:2): R value grows by the line delta every line step */
+#define P07_F0_LINE_R_INC_EN_REG             P07_F0_REG
+#define P07_F0_LINE_R_INC_EN_MASK            0x04u
+#define P07_F0_LINE_R_INC_EN_SHIFT           2
+#define P07_F0_LINE_R_INC_EN_WIDTH           1
+#define P07_F0_LINE_R_INC_EN_WR_OK           1
+#define P07_F0_LINE_R_INC_EN_KEEP            0xFBu
+#define P07_F0_LINE_R_INC_EN_FIXED           0x00u
+#define P07_F0_LINE_R_INC_EN_OFF             0x00u
+#define P07_F0_LINE_R_INC_EN_ON              0x04u
+#define COLOR_DPG_R_CTRL_LINE_R_INC_EN_REG   P07_F0_REG
+#define COLOR_DPG_R_CTRL_LINE_R_INC_EN_MASK  0x04u
+#define COLOR_DPG_R_CTRL_LINE_R_INC_EN_SHIFT 2
+#define COLOR_DPG_R_CTRL_LINE_R_INC_EN_WIDTH 1
+#define COLOR_DPG_R_CTRL_LINE_R_INC_EN_WR_OK 1
+#define COLOR_DPG_R_CTRL_LINE_R_INC_EN_KEEP  0xFBu
+#define COLOR_DPG_R_CTRL_LINE_R_INC_EN_FIXED 0x00u
+#define COLOR_DPG_R_CTRL_LINE_R_INC_EN_OFF   0x00u
+#define COLOR_DPG_R_CTRL_LINE_R_INC_EN_ON    0x04u
+/* P07.F0.pixel_r_tog_en (RW bits 1:1): R value toggles every pixel step */
+#define P07_F0_PIXEL_R_TOG_EN_REG             P07_F0_REG
+#define P07_F0_PIXEL_R_TOG_EN_MASK            0x02u
+#define P07_F0_PIXEL_R_TOG_EN_SHIFT           1
+#define P07_F0_PIXEL_R_TOG_EN_WIDTH           1
+#define P07_F0_PIXEL_R_TOG_EN_WR_OK           1
+#define P07_F0_PIXEL_R_TOG_EN_KEEP            0xFDu
+#define P07_F0_PIXEL_R_TOG_EN_FIXED           0x00u
+#define P07_F0_PIXEL_R_TOG_EN_OFF             0x00u
+#define P07_F0_PIXEL_R_TOG_EN_ON              0x02u
+#define COLOR_DPG_R_CTRL_PIXEL_R_TOG_EN_REG   P07_F0_REG
+#define COLOR_DPG_R_CTRL_PIXEL_R_TOG_EN_MASK  0x02u
+#define COLOR_DPG_R_CTRL_PIXEL_R_TOG_EN_SHIFT 1
+#define COLOR_DPG_R_CTRL_PIXEL_R_TOG_EN_WIDTH 1
+#define COLOR_DPG_R_CTRL_PIXEL_R_TOG_EN_WR_OK 1
+#define COLOR_DPG_R_CTRL_PIXEL_R_TOG_EN_KEEP  0xFDu
+#define COLOR_DPG_R_CTRL_PIXEL_R_TOG_EN_FIXED 0x00u
+#define COLOR_DPG_R_CTRL_PIXEL_R_TOG_EN_OFF   0x00u
+#define COLOR_DPG_R_CTRL_PIXEL_R_TOG_EN_ON    0x02u
+/* P07.F0.pixel_r_inc_en (RW bits 0:0): R value grows by the pixel delta every pixel step */
+#define P07_F0_PIXEL_R_INC_EN_REG             P07_F0_REG
+#define P07_F0_PIXEL_R_INC_EN_MASK            0x01u
+#define P07_F0_PIXEL_R_INC_EN_SHIFT           0
+#define P07_F0_PIXEL_R_INC_EN_WIDTH           1
+#define P07_F0_PIXEL_R_INC_EN_WR_OK           1
+#define P07_F0_PIXEL_R_INC_EN_KEEP            0xFEu
+#define P07_F0_PIXEL_R_INC_EN_FIXED           0x00u
+#define P07_F0_PIXEL_R_INC_EN_OFF             0x00u
+#define P07_F0_PIXEL_R_INC_EN_ON              0x01u
+#define COLOR_DPG_R_CTRL_PIXEL_R_INC_EN_REG   P07_F0_REG
+#define COLOR_DPG_R_CTRL_PIXEL_R_INC_EN_MASK  0x01u
+#define COLOR_DPG_R_CTRL_PIXEL_R_INC_EN_SHIFT 0
+#define COLOR_DPG_R_CTRL_PIXEL_R_INC_EN_WIDTH 1
+#define COLOR_DPG_R_CTRL_PIXEL_R_INC_EN_WR_OK 1
+#define COLOR_DPG_R_CTRL_PIXEL_R_INC_EN_KEEP  0xFEu
+#define COLOR_DPG_R_CTRL_PIXEL_R_INC_EN_FIXED 0x00u
+#define COLOR_DPG_R_CTRL_PIXEL_R_INC_EN_OFF   0x00u
+#define COLOR_DPG_R_CTRL_PIXEL_R_INC_EN_ON    0x01u
+
+/* ---- P07_F1 (P07.F1) COLOR_DPG_G_CTRL: page 07 0x07F1 */
+#define P07_F1_REG                   0x07F1u
+#define P07_F1_NOKEEP_MASK           0x40u
+#define P07_F1_NOWR_MASK             0x40u
+#define P07_F1_W1C_MASK              0x00u
+#define P07_F1_FIXED                 0x00u
+#define COLOR_DPG_G_CTRL_REG         0x07F1u
+#define COLOR_DPG_G_CTRL_NOKEEP_MASK 0x40u
+#define COLOR_DPG_G_CTRL_NOWR_MASK   0x40u
+#define COLOR_DPG_G_CTRL_W1C_MASK    0x00u
+#define COLOR_DPG_G_CTRL_FIXED       0x00u
+/* P07.F1.dummy (RW bits 7:7): spare bit */
+#define P07_F1_DUMMY_REG             P07_F1_REG
+#define P07_F1_DUMMY_MASK            0x80u
+#define P07_F1_DUMMY_SHIFT           7
+#define P07_F1_DUMMY_WIDTH           1
+#define P07_F1_DUMMY_WR_OK           1
+#define P07_F1_DUMMY_KEEP            0x3Fu
+#define P07_F1_DUMMY_FIXED           0x00u
+#define COLOR_DPG_G_CTRL_DUMMY_REG   P07_F1_REG
+#define COLOR_DPG_G_CTRL_DUMMY_MASK  0x80u
+#define COLOR_DPG_G_CTRL_DUMMY_SHIFT 7
+#define COLOR_DPG_G_CTRL_DUMMY_WIDTH 1
+#define COLOR_DPG_G_CTRL_DUMMY_WR_OK 1
+#define COLOR_DPG_G_CTRL_DUMMY_KEEP  0x3Fu
+#define COLOR_DPG_G_CTRL_DUMMY_FIXED 0x00u
+/* P07.F1.rsv6_6 (RSV bits 6:6): rsv6_6 */
+#define P07_F1_RSV6_6_REG             P07_F1_REG
+#define P07_F1_RSV6_6_MASK            0x40u
+#define P07_F1_RSV6_6_SHIFT           6
+#define P07_F1_RSV6_6_WIDTH           1
+#define COLOR_DPG_G_CTRL_RSV6_6_REG   P07_F1_REG
+#define COLOR_DPG_G_CTRL_RSV6_6_MASK  0x40u
+#define COLOR_DPG_G_CTRL_RSV6_6_SHIFT 6
+#define COLOR_DPG_G_CTRL_RSV6_6_WIDTH 1
+/* P07.F1.pg_gout_inv_en (RW bits 5:5): G output inverted (all bits) */
+#define P07_F1_PG_GOUT_INV_EN_REG             P07_F1_REG
+#define P07_F1_PG_GOUT_INV_EN_MASK            0x20u
+#define P07_F1_PG_GOUT_INV_EN_SHIFT           5
+#define P07_F1_PG_GOUT_INV_EN_WIDTH           1
+#define P07_F1_PG_GOUT_INV_EN_WR_OK           1
+#define P07_F1_PG_GOUT_INV_EN_KEEP            0x9Fu
+#define P07_F1_PG_GOUT_INV_EN_FIXED           0x00u
+#define P07_F1_PG_GOUT_INV_EN_OFF             0x00u
+#define P07_F1_PG_GOUT_INV_EN_ON              0x20u
+#define COLOR_DPG_G_CTRL_PG_GOUT_INV_EN_REG   P07_F1_REG
+#define COLOR_DPG_G_CTRL_PG_GOUT_INV_EN_MASK  0x20u
+#define COLOR_DPG_G_CTRL_PG_GOUT_INV_EN_SHIFT 5
+#define COLOR_DPG_G_CTRL_PG_GOUT_INV_EN_WIDTH 1
+#define COLOR_DPG_G_CTRL_PG_GOUT_INV_EN_WR_OK 1
+#define COLOR_DPG_G_CTRL_PG_GOUT_INV_EN_KEEP  0x9Fu
+#define COLOR_DPG_G_CTRL_PG_GOUT_INV_EN_FIXED 0x00u
+#define COLOR_DPG_G_CTRL_PG_GOUT_INV_EN_OFF   0x00u
+#define COLOR_DPG_G_CTRL_PG_GOUT_INV_EN_ON    0x20u
+/* P07.F1.pg_g_clamp_en (RW bits 4:4): G adder result clamped at 0xFFF instead of wrapping */
+#define P07_F1_PG_G_CLAMP_EN_REG             P07_F1_REG
+#define P07_F1_PG_G_CLAMP_EN_MASK            0x10u
+#define P07_F1_PG_G_CLAMP_EN_SHIFT           4
+#define P07_F1_PG_G_CLAMP_EN_WIDTH           1
+#define P07_F1_PG_G_CLAMP_EN_WR_OK           1
+#define P07_F1_PG_G_CLAMP_EN_KEEP            0xAFu
+#define P07_F1_PG_G_CLAMP_EN_FIXED           0x00u
+#define P07_F1_PG_G_CLAMP_EN_OFF             0x00u
+#define P07_F1_PG_G_CLAMP_EN_ON              0x10u
+#define COLOR_DPG_G_CTRL_PG_G_CLAMP_EN_REG   P07_F1_REG
+#define COLOR_DPG_G_CTRL_PG_G_CLAMP_EN_MASK  0x10u
+#define COLOR_DPG_G_CTRL_PG_G_CLAMP_EN_SHIFT 4
+#define COLOR_DPG_G_CTRL_PG_G_CLAMP_EN_WIDTH 1
+#define COLOR_DPG_G_CTRL_PG_G_CLAMP_EN_WR_OK 1
+#define COLOR_DPG_G_CTRL_PG_G_CLAMP_EN_KEEP  0xAFu
+#define COLOR_DPG_G_CTRL_PG_G_CLAMP_EN_FIXED 0x00u
+#define COLOR_DPG_G_CTRL_PG_G_CLAMP_EN_OFF   0x00u
+#define COLOR_DPG_G_CTRL_PG_G_CLAMP_EN_ON    0x10u
+/* P07.F1.line_g_tog_en (RW bits 3:3): G value toggles every line step */
+#define P07_F1_LINE_G_TOG_EN_REG             P07_F1_REG
+#define P07_F1_LINE_G_TOG_EN_MASK            0x08u
+#define P07_F1_LINE_G_TOG_EN_SHIFT           3
+#define P07_F1_LINE_G_TOG_EN_WIDTH           1
+#define P07_F1_LINE_G_TOG_EN_WR_OK           1
+#define P07_F1_LINE_G_TOG_EN_KEEP            0xB7u
+#define P07_F1_LINE_G_TOG_EN_FIXED           0x00u
+#define P07_F1_LINE_G_TOG_EN_OFF             0x00u
+#define P07_F1_LINE_G_TOG_EN_ON              0x08u
+#define COLOR_DPG_G_CTRL_LINE_G_TOG_EN_REG   P07_F1_REG
+#define COLOR_DPG_G_CTRL_LINE_G_TOG_EN_MASK  0x08u
+#define COLOR_DPG_G_CTRL_LINE_G_TOG_EN_SHIFT 3
+#define COLOR_DPG_G_CTRL_LINE_G_TOG_EN_WIDTH 1
+#define COLOR_DPG_G_CTRL_LINE_G_TOG_EN_WR_OK 1
+#define COLOR_DPG_G_CTRL_LINE_G_TOG_EN_KEEP  0xB7u
+#define COLOR_DPG_G_CTRL_LINE_G_TOG_EN_FIXED 0x00u
+#define COLOR_DPG_G_CTRL_LINE_G_TOG_EN_OFF   0x00u
+#define COLOR_DPG_G_CTRL_LINE_G_TOG_EN_ON    0x08u
+/* P07.F1.line_g_inc_en (RW bits 2:2): G value grows by the line delta every line step */
+#define P07_F1_LINE_G_INC_EN_REG             P07_F1_REG
+#define P07_F1_LINE_G_INC_EN_MASK            0x04u
+#define P07_F1_LINE_G_INC_EN_SHIFT           2
+#define P07_F1_LINE_G_INC_EN_WIDTH           1
+#define P07_F1_LINE_G_INC_EN_WR_OK           1
+#define P07_F1_LINE_G_INC_EN_KEEP            0xBBu
+#define P07_F1_LINE_G_INC_EN_FIXED           0x00u
+#define P07_F1_LINE_G_INC_EN_OFF             0x00u
+#define P07_F1_LINE_G_INC_EN_ON              0x04u
+#define COLOR_DPG_G_CTRL_LINE_G_INC_EN_REG   P07_F1_REG
+#define COLOR_DPG_G_CTRL_LINE_G_INC_EN_MASK  0x04u
+#define COLOR_DPG_G_CTRL_LINE_G_INC_EN_SHIFT 2
+#define COLOR_DPG_G_CTRL_LINE_G_INC_EN_WIDTH 1
+#define COLOR_DPG_G_CTRL_LINE_G_INC_EN_WR_OK 1
+#define COLOR_DPG_G_CTRL_LINE_G_INC_EN_KEEP  0xBBu
+#define COLOR_DPG_G_CTRL_LINE_G_INC_EN_FIXED 0x00u
+#define COLOR_DPG_G_CTRL_LINE_G_INC_EN_OFF   0x00u
+#define COLOR_DPG_G_CTRL_LINE_G_INC_EN_ON    0x04u
+/* P07.F1.pixel_g_tog_en (RW bits 1:1): G value toggles every pixel step */
+#define P07_F1_PIXEL_G_TOG_EN_REG             P07_F1_REG
+#define P07_F1_PIXEL_G_TOG_EN_MASK            0x02u
+#define P07_F1_PIXEL_G_TOG_EN_SHIFT           1
+#define P07_F1_PIXEL_G_TOG_EN_WIDTH           1
+#define P07_F1_PIXEL_G_TOG_EN_WR_OK           1
+#define P07_F1_PIXEL_G_TOG_EN_KEEP            0xBDu
+#define P07_F1_PIXEL_G_TOG_EN_FIXED           0x00u
+#define P07_F1_PIXEL_G_TOG_EN_OFF             0x00u
+#define P07_F1_PIXEL_G_TOG_EN_ON              0x02u
+#define COLOR_DPG_G_CTRL_PIXEL_G_TOG_EN_REG   P07_F1_REG
+#define COLOR_DPG_G_CTRL_PIXEL_G_TOG_EN_MASK  0x02u
+#define COLOR_DPG_G_CTRL_PIXEL_G_TOG_EN_SHIFT 1
+#define COLOR_DPG_G_CTRL_PIXEL_G_TOG_EN_WIDTH 1
+#define COLOR_DPG_G_CTRL_PIXEL_G_TOG_EN_WR_OK 1
+#define COLOR_DPG_G_CTRL_PIXEL_G_TOG_EN_KEEP  0xBDu
+#define COLOR_DPG_G_CTRL_PIXEL_G_TOG_EN_FIXED 0x00u
+#define COLOR_DPG_G_CTRL_PIXEL_G_TOG_EN_OFF   0x00u
+#define COLOR_DPG_G_CTRL_PIXEL_G_TOG_EN_ON    0x02u
+/* P07.F1.pixel_g_inc_en (RW bits 0:0): G value grows by the pixel delta every pixel step */
+#define P07_F1_PIXEL_G_INC_EN_REG             P07_F1_REG
+#define P07_F1_PIXEL_G_INC_EN_MASK            0x01u
+#define P07_F1_PIXEL_G_INC_EN_SHIFT           0
+#define P07_F1_PIXEL_G_INC_EN_WIDTH           1
+#define P07_F1_PIXEL_G_INC_EN_WR_OK           1
+#define P07_F1_PIXEL_G_INC_EN_KEEP            0xBEu
+#define P07_F1_PIXEL_G_INC_EN_FIXED           0x00u
+#define P07_F1_PIXEL_G_INC_EN_OFF             0x00u
+#define P07_F1_PIXEL_G_INC_EN_ON              0x01u
+#define COLOR_DPG_G_CTRL_PIXEL_G_INC_EN_REG   P07_F1_REG
+#define COLOR_DPG_G_CTRL_PIXEL_G_INC_EN_MASK  0x01u
+#define COLOR_DPG_G_CTRL_PIXEL_G_INC_EN_SHIFT 0
+#define COLOR_DPG_G_CTRL_PIXEL_G_INC_EN_WIDTH 1
+#define COLOR_DPG_G_CTRL_PIXEL_G_INC_EN_WR_OK 1
+#define COLOR_DPG_G_CTRL_PIXEL_G_INC_EN_KEEP  0xBEu
+#define COLOR_DPG_G_CTRL_PIXEL_G_INC_EN_FIXED 0x00u
+#define COLOR_DPG_G_CTRL_PIXEL_G_INC_EN_OFF   0x00u
+#define COLOR_DPG_G_CTRL_PIXEL_G_INC_EN_ON    0x01u
+
+/* ---- P07_F2 (P07.F2) COLOR_DPG_B_CTRL: page 07 0x07F2 */
+#define P07_F2_REG                   0x07F2u
+#define P07_F2_NOKEEP_MASK           0x40u
+#define P07_F2_NOWR_MASK             0x40u
+#define P07_F2_W1C_MASK              0x00u
+#define P07_F2_FIXED                 0x00u
+#define COLOR_DPG_B_CTRL_REG         0x07F2u
+#define COLOR_DPG_B_CTRL_NOKEEP_MASK 0x40u
+#define COLOR_DPG_B_CTRL_NOWR_MASK   0x40u
+#define COLOR_DPG_B_CTRL_W1C_MASK    0x00u
+#define COLOR_DPG_B_CTRL_FIXED       0x00u
+/* P07.F2.dummy (RW bits 7:7): spare bit */
+#define P07_F2_DUMMY_REG             P07_F2_REG
+#define P07_F2_DUMMY_MASK            0x80u
+#define P07_F2_DUMMY_SHIFT           7
+#define P07_F2_DUMMY_WIDTH           1
+#define P07_F2_DUMMY_WR_OK           1
+#define P07_F2_DUMMY_KEEP            0x3Fu
+#define P07_F2_DUMMY_FIXED           0x00u
+#define COLOR_DPG_B_CTRL_DUMMY_REG   P07_F2_REG
+#define COLOR_DPG_B_CTRL_DUMMY_MASK  0x80u
+#define COLOR_DPG_B_CTRL_DUMMY_SHIFT 7
+#define COLOR_DPG_B_CTRL_DUMMY_WIDTH 1
+#define COLOR_DPG_B_CTRL_DUMMY_WR_OK 1
+#define COLOR_DPG_B_CTRL_DUMMY_KEEP  0x3Fu
+#define COLOR_DPG_B_CTRL_DUMMY_FIXED 0x00u
+/* P07.F2.rsv6_6 (RSV bits 6:6): rsv6_6 */
+#define P07_F2_RSV6_6_REG             P07_F2_REG
+#define P07_F2_RSV6_6_MASK            0x40u
+#define P07_F2_RSV6_6_SHIFT           6
+#define P07_F2_RSV6_6_WIDTH           1
+#define COLOR_DPG_B_CTRL_RSV6_6_REG   P07_F2_REG
+#define COLOR_DPG_B_CTRL_RSV6_6_MASK  0x40u
+#define COLOR_DPG_B_CTRL_RSV6_6_SHIFT 6
+#define COLOR_DPG_B_CTRL_RSV6_6_WIDTH 1
+/* P07.F2.pg_bout_inv_en (RW bits 5:5): B output inverted (all bits) */
+#define P07_F2_PG_BOUT_INV_EN_REG             P07_F2_REG
+#define P07_F2_PG_BOUT_INV_EN_MASK            0x20u
+#define P07_F2_PG_BOUT_INV_EN_SHIFT           5
+#define P07_F2_PG_BOUT_INV_EN_WIDTH           1
+#define P07_F2_PG_BOUT_INV_EN_WR_OK           1
+#define P07_F2_PG_BOUT_INV_EN_KEEP            0x9Fu
+#define P07_F2_PG_BOUT_INV_EN_FIXED           0x00u
+#define P07_F2_PG_BOUT_INV_EN_OFF             0x00u
+#define P07_F2_PG_BOUT_INV_EN_ON              0x20u
+#define COLOR_DPG_B_CTRL_PG_BOUT_INV_EN_REG   P07_F2_REG
+#define COLOR_DPG_B_CTRL_PG_BOUT_INV_EN_MASK  0x20u
+#define COLOR_DPG_B_CTRL_PG_BOUT_INV_EN_SHIFT 5
+#define COLOR_DPG_B_CTRL_PG_BOUT_INV_EN_WIDTH 1
+#define COLOR_DPG_B_CTRL_PG_BOUT_INV_EN_WR_OK 1
+#define COLOR_DPG_B_CTRL_PG_BOUT_INV_EN_KEEP  0x9Fu
+#define COLOR_DPG_B_CTRL_PG_BOUT_INV_EN_FIXED 0x00u
+#define COLOR_DPG_B_CTRL_PG_BOUT_INV_EN_OFF   0x00u
+#define COLOR_DPG_B_CTRL_PG_BOUT_INV_EN_ON    0x20u
+/* P07.F2.pg_b_clamp_en (RW bits 4:4): B adder result clamped at 0xFFF instead of wrapping */
+#define P07_F2_PG_B_CLAMP_EN_REG             P07_F2_REG
+#define P07_F2_PG_B_CLAMP_EN_MASK            0x10u
+#define P07_F2_PG_B_CLAMP_EN_SHIFT           4
+#define P07_F2_PG_B_CLAMP_EN_WIDTH           1
+#define P07_F2_PG_B_CLAMP_EN_WR_OK           1
+#define P07_F2_PG_B_CLAMP_EN_KEEP            0xAFu
+#define P07_F2_PG_B_CLAMP_EN_FIXED           0x00u
+#define P07_F2_PG_B_CLAMP_EN_OFF             0x00u
+#define P07_F2_PG_B_CLAMP_EN_ON              0x10u
+#define COLOR_DPG_B_CTRL_PG_B_CLAMP_EN_REG   P07_F2_REG
+#define COLOR_DPG_B_CTRL_PG_B_CLAMP_EN_MASK  0x10u
+#define COLOR_DPG_B_CTRL_PG_B_CLAMP_EN_SHIFT 4
+#define COLOR_DPG_B_CTRL_PG_B_CLAMP_EN_WIDTH 1
+#define COLOR_DPG_B_CTRL_PG_B_CLAMP_EN_WR_OK 1
+#define COLOR_DPG_B_CTRL_PG_B_CLAMP_EN_KEEP  0xAFu
+#define COLOR_DPG_B_CTRL_PG_B_CLAMP_EN_FIXED 0x00u
+#define COLOR_DPG_B_CTRL_PG_B_CLAMP_EN_OFF   0x00u
+#define COLOR_DPG_B_CTRL_PG_B_CLAMP_EN_ON    0x10u
+/* P07.F2.line_b_tog_en (RW bits 3:3): B value toggles every line step */
+#define P07_F2_LINE_B_TOG_EN_REG             P07_F2_REG
+#define P07_F2_LINE_B_TOG_EN_MASK            0x08u
+#define P07_F2_LINE_B_TOG_EN_SHIFT           3
+#define P07_F2_LINE_B_TOG_EN_WIDTH           1
+#define P07_F2_LINE_B_TOG_EN_WR_OK           1
+#define P07_F2_LINE_B_TOG_EN_KEEP            0xB7u
+#define P07_F2_LINE_B_TOG_EN_FIXED           0x00u
+#define P07_F2_LINE_B_TOG_EN_OFF             0x00u
+#define P07_F2_LINE_B_TOG_EN_ON              0x08u
+#define COLOR_DPG_B_CTRL_LINE_B_TOG_EN_REG   P07_F2_REG
+#define COLOR_DPG_B_CTRL_LINE_B_TOG_EN_MASK  0x08u
+#define COLOR_DPG_B_CTRL_LINE_B_TOG_EN_SHIFT 3
+#define COLOR_DPG_B_CTRL_LINE_B_TOG_EN_WIDTH 1
+#define COLOR_DPG_B_CTRL_LINE_B_TOG_EN_WR_OK 1
+#define COLOR_DPG_B_CTRL_LINE_B_TOG_EN_KEEP  0xB7u
+#define COLOR_DPG_B_CTRL_LINE_B_TOG_EN_FIXED 0x00u
+#define COLOR_DPG_B_CTRL_LINE_B_TOG_EN_OFF   0x00u
+#define COLOR_DPG_B_CTRL_LINE_B_TOG_EN_ON    0x08u
+/* P07.F2.line_b_inc_en (RW bits 2:2): B value grows by the line delta every line step */
+#define P07_F2_LINE_B_INC_EN_REG             P07_F2_REG
+#define P07_F2_LINE_B_INC_EN_MASK            0x04u
+#define P07_F2_LINE_B_INC_EN_SHIFT           2
+#define P07_F2_LINE_B_INC_EN_WIDTH           1
+#define P07_F2_LINE_B_INC_EN_WR_OK           1
+#define P07_F2_LINE_B_INC_EN_KEEP            0xBBu
+#define P07_F2_LINE_B_INC_EN_FIXED           0x00u
+#define P07_F2_LINE_B_INC_EN_OFF             0x00u
+#define P07_F2_LINE_B_INC_EN_ON              0x04u
+#define COLOR_DPG_B_CTRL_LINE_B_INC_EN_REG   P07_F2_REG
+#define COLOR_DPG_B_CTRL_LINE_B_INC_EN_MASK  0x04u
+#define COLOR_DPG_B_CTRL_LINE_B_INC_EN_SHIFT 2
+#define COLOR_DPG_B_CTRL_LINE_B_INC_EN_WIDTH 1
+#define COLOR_DPG_B_CTRL_LINE_B_INC_EN_WR_OK 1
+#define COLOR_DPG_B_CTRL_LINE_B_INC_EN_KEEP  0xBBu
+#define COLOR_DPG_B_CTRL_LINE_B_INC_EN_FIXED 0x00u
+#define COLOR_DPG_B_CTRL_LINE_B_INC_EN_OFF   0x00u
+#define COLOR_DPG_B_CTRL_LINE_B_INC_EN_ON    0x04u
+/* P07.F2.pixel_b_tog_en (RW bits 1:1): B value toggles every pixel step */
+#define P07_F2_PIXEL_B_TOG_EN_REG             P07_F2_REG
+#define P07_F2_PIXEL_B_TOG_EN_MASK            0x02u
+#define P07_F2_PIXEL_B_TOG_EN_SHIFT           1
+#define P07_F2_PIXEL_B_TOG_EN_WIDTH           1
+#define P07_F2_PIXEL_B_TOG_EN_WR_OK           1
+#define P07_F2_PIXEL_B_TOG_EN_KEEP            0xBDu
+#define P07_F2_PIXEL_B_TOG_EN_FIXED           0x00u
+#define P07_F2_PIXEL_B_TOG_EN_OFF             0x00u
+#define P07_F2_PIXEL_B_TOG_EN_ON              0x02u
+#define COLOR_DPG_B_CTRL_PIXEL_B_TOG_EN_REG   P07_F2_REG
+#define COLOR_DPG_B_CTRL_PIXEL_B_TOG_EN_MASK  0x02u
+#define COLOR_DPG_B_CTRL_PIXEL_B_TOG_EN_SHIFT 1
+#define COLOR_DPG_B_CTRL_PIXEL_B_TOG_EN_WIDTH 1
+#define COLOR_DPG_B_CTRL_PIXEL_B_TOG_EN_WR_OK 1
+#define COLOR_DPG_B_CTRL_PIXEL_B_TOG_EN_KEEP  0xBDu
+#define COLOR_DPG_B_CTRL_PIXEL_B_TOG_EN_FIXED 0x00u
+#define COLOR_DPG_B_CTRL_PIXEL_B_TOG_EN_OFF   0x00u
+#define COLOR_DPG_B_CTRL_PIXEL_B_TOG_EN_ON    0x02u
+/* P07.F2.pixel_b_inc_en (RW bits 0:0): B value grows by the pixel delta every pixel step */
+#define P07_F2_PIXEL_B_INC_EN_REG             P07_F2_REG
+#define P07_F2_PIXEL_B_INC_EN_MASK            0x01u
+#define P07_F2_PIXEL_B_INC_EN_SHIFT           0
+#define P07_F2_PIXEL_B_INC_EN_WIDTH           1
+#define P07_F2_PIXEL_B_INC_EN_WR_OK           1
+#define P07_F2_PIXEL_B_INC_EN_KEEP            0xBEu
+#define P07_F2_PIXEL_B_INC_EN_FIXED           0x00u
+#define P07_F2_PIXEL_B_INC_EN_OFF             0x00u
+#define P07_F2_PIXEL_B_INC_EN_ON              0x01u
+#define COLOR_DPG_B_CTRL_PIXEL_B_INC_EN_REG   P07_F2_REG
+#define COLOR_DPG_B_CTRL_PIXEL_B_INC_EN_MASK  0x01u
+#define COLOR_DPG_B_CTRL_PIXEL_B_INC_EN_SHIFT 0
+#define COLOR_DPG_B_CTRL_PIXEL_B_INC_EN_WIDTH 1
+#define COLOR_DPG_B_CTRL_PIXEL_B_INC_EN_WR_OK 1
+#define COLOR_DPG_B_CTRL_PIXEL_B_INC_EN_KEEP  0xBEu
+#define COLOR_DPG_B_CTRL_PIXEL_B_INC_EN_FIXED 0x00u
+#define COLOR_DPG_B_CTRL_PIXEL_B_INC_EN_OFF   0x00u
+#define COLOR_DPG_B_CTRL_PIXEL_B_INC_EN_ON    0x01u
+
+/* ---- P07_F3 (P07.F3) COLOR_DPG_R_INIT: page 07 0x07F3 */
+#define P07_F3_REG                   0x07F3u
+#define P07_F3_NOKEEP_MASK           0x00u
+#define P07_F3_NOWR_MASK             0x00u
+#define P07_F3_W1C_MASK              0x00u
+#define P07_F3_FIXED                 0x00u
+#define COLOR_DPG_R_INIT_REG         0x07F3u
+#define COLOR_DPG_R_INIT_NOKEEP_MASK 0x00u
+#define COLOR_DPG_R_INIT_NOWR_MASK   0x00u
+#define COLOR_DPG_R_INIT_W1C_MASK    0x00u
+#define COLOR_DPG_R_INIT_FIXED       0x00u
+/*
+ * P07.F3.pg_r_init (RW bits 7:0): R start value bits 11:4 (bits 3:2 in COLOR_DPG_INIT_MID, 1:0 in
+ * COLOR_DPG_INIT_LO)
+ */
+#define P07_F3_PG_R_INIT_REG             P07_F3_REG
+#define P07_F3_PG_R_INIT_MASK            0xFFu
+#define P07_F3_PG_R_INIT_SHIFT           0
+#define P07_F3_PG_R_INIT_WIDTH           8
+#define P07_F3_PG_R_INIT_WR_OK           1
+#define P07_F3_PG_R_INIT_KEEP            0x00u
+#define P07_F3_PG_R_INIT_FIXED           0x00u
+#define COLOR_DPG_R_INIT_PG_R_INIT_REG   P07_F3_REG
+#define COLOR_DPG_R_INIT_PG_R_INIT_MASK  0xFFu
+#define COLOR_DPG_R_INIT_PG_R_INIT_SHIFT 0
+#define COLOR_DPG_R_INIT_PG_R_INIT_WIDTH 8
+#define COLOR_DPG_R_INIT_PG_R_INIT_WR_OK 1
+#define COLOR_DPG_R_INIT_PG_R_INIT_KEEP  0x00u
+#define COLOR_DPG_R_INIT_PG_R_INIT_FIXED 0x00u
+
+/* ---- P07_F4 (P07.F4) COLOR_DPG_G_INIT: page 07 0x07F4 */
+#define P07_F4_REG                   0x07F4u
+#define P07_F4_NOKEEP_MASK           0x00u
+#define P07_F4_NOWR_MASK             0x00u
+#define P07_F4_W1C_MASK              0x00u
+#define P07_F4_FIXED                 0x00u
+#define COLOR_DPG_G_INIT_REG         0x07F4u
+#define COLOR_DPG_G_INIT_NOKEEP_MASK 0x00u
+#define COLOR_DPG_G_INIT_NOWR_MASK   0x00u
+#define COLOR_DPG_G_INIT_W1C_MASK    0x00u
+#define COLOR_DPG_G_INIT_FIXED       0x00u
+/*
+ * P07.F4.pg_g_init (RW bits 7:0): G start value bits 11:4 (bits 3:2 in COLOR_DPG_INIT_MID, 1:0 in
+ * COLOR_DPG_INIT_LO)
+ */
+#define P07_F4_PG_G_INIT_REG             P07_F4_REG
+#define P07_F4_PG_G_INIT_MASK            0xFFu
+#define P07_F4_PG_G_INIT_SHIFT           0
+#define P07_F4_PG_G_INIT_WIDTH           8
+#define P07_F4_PG_G_INIT_WR_OK           1
+#define P07_F4_PG_G_INIT_KEEP            0x00u
+#define P07_F4_PG_G_INIT_FIXED           0x00u
+#define COLOR_DPG_G_INIT_PG_G_INIT_REG   P07_F4_REG
+#define COLOR_DPG_G_INIT_PG_G_INIT_MASK  0xFFu
+#define COLOR_DPG_G_INIT_PG_G_INIT_SHIFT 0
+#define COLOR_DPG_G_INIT_PG_G_INIT_WIDTH 8
+#define COLOR_DPG_G_INIT_PG_G_INIT_WR_OK 1
+#define COLOR_DPG_G_INIT_PG_G_INIT_KEEP  0x00u
+#define COLOR_DPG_G_INIT_PG_G_INIT_FIXED 0x00u
+
+/* ---- P07_F5 (P07.F5) COLOR_DPG_B_INIT: page 07 0x07F5 */
+#define P07_F5_REG                   0x07F5u
+#define P07_F5_NOKEEP_MASK           0x00u
+#define P07_F5_NOWR_MASK             0x00u
+#define P07_F5_W1C_MASK              0x00u
+#define P07_F5_FIXED                 0x00u
+#define COLOR_DPG_B_INIT_REG         0x07F5u
+#define COLOR_DPG_B_INIT_NOKEEP_MASK 0x00u
+#define COLOR_DPG_B_INIT_NOWR_MASK   0x00u
+#define COLOR_DPG_B_INIT_W1C_MASK    0x00u
+#define COLOR_DPG_B_INIT_FIXED       0x00u
+/*
+ * P07.F5.pg_b_init (RW bits 7:0): B start value bits 11:4 (bits 3:2 in COLOR_DPG_INIT_MID, 1:0 in
+ * COLOR_DPG_INIT_LO)
+ */
+#define P07_F5_PG_B_INIT_REG             P07_F5_REG
+#define P07_F5_PG_B_INIT_MASK            0xFFu
+#define P07_F5_PG_B_INIT_SHIFT           0
+#define P07_F5_PG_B_INIT_WIDTH           8
+#define P07_F5_PG_B_INIT_WR_OK           1
+#define P07_F5_PG_B_INIT_KEEP            0x00u
+#define P07_F5_PG_B_INIT_FIXED           0x00u
+#define COLOR_DPG_B_INIT_PG_B_INIT_REG   P07_F5_REG
+#define COLOR_DPG_B_INIT_PG_B_INIT_MASK  0xFFu
+#define COLOR_DPG_B_INIT_PG_B_INIT_SHIFT 0
+#define COLOR_DPG_B_INIT_PG_B_INIT_WIDTH 8
+#define COLOR_DPG_B_INIT_PG_B_INIT_WR_OK 1
+#define COLOR_DPG_B_INIT_PG_B_INIT_KEEP  0x00u
+#define COLOR_DPG_B_INIT_PG_B_INIT_FIXED 0x00u
+
+/* ---- P07_F6 (P07.F6) COLOR_DPG_PDELTA: page 07 0x07F6 */
+#define P07_F6_REG                   0x07F6u
+#define P07_F6_NOKEEP_MASK           0x00u
+#define P07_F6_NOWR_MASK             0x00u
+#define P07_F6_W1C_MASK              0x00u
+#define P07_F6_FIXED                 0x00u
+#define COLOR_DPG_PDELTA_REG         0x07F6u
+#define COLOR_DPG_PDELTA_NOKEEP_MASK 0x00u
+#define COLOR_DPG_PDELTA_NOWR_MASK   0x00u
+#define COLOR_DPG_PDELTA_W1C_MASK    0x00u
+#define COLOR_DPG_PDELTA_FIXED       0x00u
+/*
+ * P07.F6.pg_pixel_delta (RW bits 7:0): pixel delta bits 9:2 (bits 11:10 in COLOR_DPG_HI_BITS, 1:0
+ * in COLOR_DPG_DELTA_LO)
+ */
+#define P07_F6_PG_PIXEL_DELTA_REG             P07_F6_REG
+#define P07_F6_PG_PIXEL_DELTA_MASK            0xFFu
+#define P07_F6_PG_PIXEL_DELTA_SHIFT           0
+#define P07_F6_PG_PIXEL_DELTA_WIDTH           8
+#define P07_F6_PG_PIXEL_DELTA_WR_OK           1
+#define P07_F6_PG_PIXEL_DELTA_KEEP            0x00u
+#define P07_F6_PG_PIXEL_DELTA_FIXED           0x00u
+#define COLOR_DPG_PDELTA_PG_PIXEL_DELTA_REG   P07_F6_REG
+#define COLOR_DPG_PDELTA_PG_PIXEL_DELTA_MASK  0xFFu
+#define COLOR_DPG_PDELTA_PG_PIXEL_DELTA_SHIFT 0
+#define COLOR_DPG_PDELTA_PG_PIXEL_DELTA_WIDTH 8
+#define COLOR_DPG_PDELTA_PG_PIXEL_DELTA_WR_OK 1
+#define COLOR_DPG_PDELTA_PG_PIXEL_DELTA_KEEP  0x00u
+#define COLOR_DPG_PDELTA_PG_PIXEL_DELTA_FIXED 0x00u
+
+/* ---- P07_F7 (P07.F7) COLOR_DPG_LDELTA: page 07 0x07F7 */
+#define P07_F7_REG                   0x07F7u
+#define P07_F7_NOKEEP_MASK           0x00u
+#define P07_F7_NOWR_MASK             0x00u
+#define P07_F7_W1C_MASK              0x00u
+#define P07_F7_FIXED                 0x00u
+#define COLOR_DPG_LDELTA_REG         0x07F7u
+#define COLOR_DPG_LDELTA_NOKEEP_MASK 0x00u
+#define COLOR_DPG_LDELTA_NOWR_MASK   0x00u
+#define COLOR_DPG_LDELTA_W1C_MASK    0x00u
+#define COLOR_DPG_LDELTA_FIXED       0x00u
+/*
+ * P07.F7.pg_line_delta (RW bits 7:0): line delta bits 9:2 (bits 11:10 in COLOR_DPG_HI_BITS, 1:0 in
+ * COLOR_DPG_DELTA_LO)
+ */
+#define P07_F7_PG_LINE_DELTA_REG             P07_F7_REG
+#define P07_F7_PG_LINE_DELTA_MASK            0xFFu
+#define P07_F7_PG_LINE_DELTA_SHIFT           0
+#define P07_F7_PG_LINE_DELTA_WIDTH           8
+#define P07_F7_PG_LINE_DELTA_WR_OK           1
+#define P07_F7_PG_LINE_DELTA_KEEP            0x00u
+#define P07_F7_PG_LINE_DELTA_FIXED           0x00u
+#define COLOR_DPG_LDELTA_PG_LINE_DELTA_REG   P07_F7_REG
+#define COLOR_DPG_LDELTA_PG_LINE_DELTA_MASK  0xFFu
+#define COLOR_DPG_LDELTA_PG_LINE_DELTA_SHIFT 0
+#define COLOR_DPG_LDELTA_PG_LINE_DELTA_WIDTH 8
+#define COLOR_DPG_LDELTA_PG_LINE_DELTA_WR_OK 1
+#define COLOR_DPG_LDELTA_PG_LINE_DELTA_KEEP  0x00u
+#define COLOR_DPG_LDELTA_PG_LINE_DELTA_FIXED 0x00u
+
+/* ---- P07_F8 (P07.F8) COLOR_DPG_PSTEP: page 07 0x07F8 */
+#define P07_F8_REG                  0x07F8u
+#define P07_F8_NOKEEP_MASK          0x00u
+#define P07_F8_NOWR_MASK            0x00u
+#define P07_F8_W1C_MASK             0x00u
+#define P07_F8_FIXED                0x00u
+#define COLOR_DPG_PSTEP_REG         0x07F8u
+#define COLOR_DPG_PSTEP_NOKEEP_MASK 0x00u
+#define COLOR_DPG_PSTEP_NOWR_MASK   0x00u
+#define COLOR_DPG_PSTEP_W1C_MASK    0x00u
+#define COLOR_DPG_PSTEP_FIXED       0x00u
+/*
+ * P07.F8.pixel_step (RW bits 7:0): pixel step bits 10:3: the whole pixels of the step (the step is
+ * a count in eighths of a pixel, bits 2:0 the fraction; never 0)
+ */
+#define P07_F8_PIXEL_STEP_REG            P07_F8_REG
+#define P07_F8_PIXEL_STEP_MASK           0xFFu
+#define P07_F8_PIXEL_STEP_SHIFT          0
+#define P07_F8_PIXEL_STEP_WIDTH          8
+#define P07_F8_PIXEL_STEP_WR_OK          1
+#define P07_F8_PIXEL_STEP_KEEP           0x00u
+#define P07_F8_PIXEL_STEP_FIXED          0x00u
+#define COLOR_DPG_PSTEP_PIXEL_STEP_REG   P07_F8_REG
+#define COLOR_DPG_PSTEP_PIXEL_STEP_MASK  0xFFu
+#define COLOR_DPG_PSTEP_PIXEL_STEP_SHIFT 0
+#define COLOR_DPG_PSTEP_PIXEL_STEP_WIDTH 8
+#define COLOR_DPG_PSTEP_PIXEL_STEP_WR_OK 1
+#define COLOR_DPG_PSTEP_PIXEL_STEP_KEEP  0x00u
+#define COLOR_DPG_PSTEP_PIXEL_STEP_FIXED 0x00u
+
+/* ---- P07_F9 (P07.F9) COLOR_DPG_LSTEP: page 07 0x07F9 */
+#define P07_F9_REG                  0x07F9u
+#define P07_F9_NOKEEP_MASK          0x00u
+#define P07_F9_NOWR_MASK            0x00u
+#define P07_F9_W1C_MASK             0x00u
+#define P07_F9_FIXED                0x00u
+#define COLOR_DPG_LSTEP_REG         0x07F9u
+#define COLOR_DPG_LSTEP_NOKEEP_MASK 0x00u
+#define COLOR_DPG_LSTEP_NOWR_MASK   0x00u
+#define COLOR_DPG_LSTEP_W1C_MASK    0x00u
+#define COLOR_DPG_LSTEP_FIXED       0x00u
+/*
+ * P07.F9.line_step (RW bits 7:0): line step bits 10:3: the whole lines of the step (eighths of a
+ * line, bits 2:0 the fraction; never 0)
+ */
+#define P07_F9_LINE_STEP_REG            P07_F9_REG
+#define P07_F9_LINE_STEP_MASK           0xFFu
+#define P07_F9_LINE_STEP_SHIFT          0
+#define P07_F9_LINE_STEP_WIDTH          8
+#define P07_F9_LINE_STEP_WR_OK          1
+#define P07_F9_LINE_STEP_KEEP           0x00u
+#define P07_F9_LINE_STEP_FIXED          0x00u
+#define COLOR_DPG_LSTEP_LINE_STEP_REG   P07_F9_REG
+#define COLOR_DPG_LSTEP_LINE_STEP_MASK  0xFFu
+#define COLOR_DPG_LSTEP_LINE_STEP_SHIFT 0
+#define COLOR_DPG_LSTEP_LINE_STEP_WIDTH 8
+#define COLOR_DPG_LSTEP_LINE_STEP_WR_OK 1
+#define COLOR_DPG_LSTEP_LINE_STEP_KEEP  0x00u
+#define COLOR_DPG_LSTEP_LINE_STEP_FIXED 0x00u
+
+/* ---- P07_FA (P07.FA) COLOR_DPG_HI_BITS: page 07 0x07FA */
+#define P07_FA_REG                    0x07FAu
+#define P07_FA_NOKEEP_MASK            0x00u
+#define P07_FA_NOWR_MASK              0x00u
+#define P07_FA_W1C_MASK               0x00u
+#define P07_FA_FIXED                  0x00u
+#define COLOR_DPG_HI_BITS_REG         0x07FAu
+#define COLOR_DPG_HI_BITS_NOKEEP_MASK 0x00u
+#define COLOR_DPG_HI_BITS_NOWR_MASK   0x00u
+#define COLOR_DPG_HI_BITS_W1C_MASK    0x00u
+#define COLOR_DPG_HI_BITS_FIXED       0x00u
+/* P07.FA.pg_pixel_delta (RW bits 7:6): pixel delta bits 11:10 */
+#define P07_FA_PG_PIXEL_DELTA_REG              P07_FA_REG
+#define P07_FA_PG_PIXEL_DELTA_MASK             0xC0u
+#define P07_FA_PG_PIXEL_DELTA_SHIFT            6
+#define P07_FA_PG_PIXEL_DELTA_WIDTH            2
+#define P07_FA_PG_PIXEL_DELTA_WR_OK            1
+#define P07_FA_PG_PIXEL_DELTA_KEEP             0x3Fu
+#define P07_FA_PG_PIXEL_DELTA_FIXED            0x00u
+#define COLOR_DPG_HI_BITS_PG_PIXEL_DELTA_REG   P07_FA_REG
+#define COLOR_DPG_HI_BITS_PG_PIXEL_DELTA_MASK  0xC0u
+#define COLOR_DPG_HI_BITS_PG_PIXEL_DELTA_SHIFT 6
+#define COLOR_DPG_HI_BITS_PG_PIXEL_DELTA_WIDTH 2
+#define COLOR_DPG_HI_BITS_PG_PIXEL_DELTA_WR_OK 1
+#define COLOR_DPG_HI_BITS_PG_PIXEL_DELTA_KEEP  0x3Fu
+#define COLOR_DPG_HI_BITS_PG_PIXEL_DELTA_FIXED 0x00u
+/* P07.FA.pixel_step (RW bits 5:4): pixel step bits 2:1 (fraction) */
+#define P07_FA_PIXEL_STEP_REG              P07_FA_REG
+#define P07_FA_PIXEL_STEP_MASK             0x30u
+#define P07_FA_PIXEL_STEP_SHIFT            4
+#define P07_FA_PIXEL_STEP_WIDTH            2
+#define P07_FA_PIXEL_STEP_WR_OK            1
+#define P07_FA_PIXEL_STEP_KEEP             0xCFu
+#define P07_FA_PIXEL_STEP_FIXED            0x00u
+#define COLOR_DPG_HI_BITS_PIXEL_STEP_REG   P07_FA_REG
+#define COLOR_DPG_HI_BITS_PIXEL_STEP_MASK  0x30u
+#define COLOR_DPG_HI_BITS_PIXEL_STEP_SHIFT 4
+#define COLOR_DPG_HI_BITS_PIXEL_STEP_WIDTH 2
+#define COLOR_DPG_HI_BITS_PIXEL_STEP_WR_OK 1
+#define COLOR_DPG_HI_BITS_PIXEL_STEP_KEEP  0xCFu
+#define COLOR_DPG_HI_BITS_PIXEL_STEP_FIXED 0x00u
+/* P07.FA.pg_line_delta (RW bits 3:2): line delta bits 11:10 */
+#define P07_FA_PG_LINE_DELTA_REG              P07_FA_REG
+#define P07_FA_PG_LINE_DELTA_MASK             0x0Cu
+#define P07_FA_PG_LINE_DELTA_SHIFT            2
+#define P07_FA_PG_LINE_DELTA_WIDTH            2
+#define P07_FA_PG_LINE_DELTA_WR_OK            1
+#define P07_FA_PG_LINE_DELTA_KEEP             0xF3u
+#define P07_FA_PG_LINE_DELTA_FIXED            0x00u
+#define COLOR_DPG_HI_BITS_PG_LINE_DELTA_REG   P07_FA_REG
+#define COLOR_DPG_HI_BITS_PG_LINE_DELTA_MASK  0x0Cu
+#define COLOR_DPG_HI_BITS_PG_LINE_DELTA_SHIFT 2
+#define COLOR_DPG_HI_BITS_PG_LINE_DELTA_WIDTH 2
+#define COLOR_DPG_HI_BITS_PG_LINE_DELTA_WR_OK 1
+#define COLOR_DPG_HI_BITS_PG_LINE_DELTA_KEEP  0xF3u
+#define COLOR_DPG_HI_BITS_PG_LINE_DELTA_FIXED 0x00u
+/* P07.FA.line_step (RW bits 1:0): line step bits 2:1 (fraction) */
+#define P07_FA_LINE_STEP_REG              P07_FA_REG
+#define P07_FA_LINE_STEP_MASK             0x03u
+#define P07_FA_LINE_STEP_SHIFT            0
+#define P07_FA_LINE_STEP_WIDTH            2
+#define P07_FA_LINE_STEP_WR_OK            1
+#define P07_FA_LINE_STEP_KEEP             0xFCu
+#define P07_FA_LINE_STEP_FIXED            0x00u
+#define COLOR_DPG_HI_BITS_LINE_STEP_REG   P07_FA_REG
+#define COLOR_DPG_HI_BITS_LINE_STEP_MASK  0x03u
+#define COLOR_DPG_HI_BITS_LINE_STEP_SHIFT 0
+#define COLOR_DPG_HI_BITS_LINE_STEP_WIDTH 2
+#define COLOR_DPG_HI_BITS_LINE_STEP_WR_OK 1
+#define COLOR_DPG_HI_BITS_LINE_STEP_KEEP  0xFCu
+#define COLOR_DPG_HI_BITS_LINE_STEP_FIXED 0x00u
+
+/* ---- P07_FB (P07.FB) COLOR_DPG_CTRL0: page 07 0x07FB */
+#define P07_FB_REG                  0x07FBu
+#define P07_FB_NOKEEP_MASK          0xBCu
+#define P07_FB_NOWR_MASK            0xBCu
+#define P07_FB_W1C_MASK             0x00u
+#define P07_FB_FIXED                0x00u
+#define COLOR_DPG_CTRL0_REG         0x07FBu
+#define COLOR_DPG_CTRL0_NOKEEP_MASK 0xBCu
+#define COLOR_DPG_CTRL0_NOWR_MASK   0xBCu
+#define COLOR_DPG_CTRL0_W1C_MASK    0x00u
+#define COLOR_DPG_CTRL0_FIXED       0x00u
+/* P07.FB.rsv7_7 (RSV bits 7:7): rsv7_7 */
+#define P07_FB_RSV7_7_REG            P07_FB_REG
+#define P07_FB_RSV7_7_MASK           0x80u
+#define P07_FB_RSV7_7_SHIFT          7
+#define P07_FB_RSV7_7_WIDTH          1
+#define COLOR_DPG_CTRL0_RSV7_7_REG   P07_FB_REG
+#define COLOR_DPG_CTRL0_RSV7_7_MASK  0x80u
+#define COLOR_DPG_CTRL0_RSV7_7_SHIFT 7
+#define COLOR_DPG_CTRL0_RSV7_7_WIDTH 1
+/*
+ * P07.FB.random_formula (RW bits 6:6): random generator: 0 the same value on all three channels, 1
+ * each channel its own
+ */
+#define P07_FB_RANDOM_FORMULA_REG             P07_FB_REG
+#define P07_FB_RANDOM_FORMULA_MASK            0x40u
+#define P07_FB_RANDOM_FORMULA_SHIFT           6
+#define P07_FB_RANDOM_FORMULA_WIDTH           1
+#define P07_FB_RANDOM_FORMULA_WR_OK           1
+#define P07_FB_RANDOM_FORMULA_KEEP            0x03u
+#define P07_FB_RANDOM_FORMULA_FIXED           0x00u
+#define P07_FB_RANDOM_FORMULA_GREY            0x00u
+#define P07_FB_RANDOM_FORMULA_COLOUR          0x40u
+#define COLOR_DPG_CTRL0_RANDOM_FORMULA_REG    P07_FB_REG
+#define COLOR_DPG_CTRL0_RANDOM_FORMULA_MASK   0x40u
+#define COLOR_DPG_CTRL0_RANDOM_FORMULA_SHIFT  6
+#define COLOR_DPG_CTRL0_RANDOM_FORMULA_WIDTH  1
+#define COLOR_DPG_CTRL0_RANDOM_FORMULA_WR_OK  1
+#define COLOR_DPG_CTRL0_RANDOM_FORMULA_KEEP   0x03u
+#define COLOR_DPG_CTRL0_RANDOM_FORMULA_FIXED  0x00u
+#define COLOR_DPG_CTRL0_RANDOM_FORMULA_GREY   0x00u
+#define COLOR_DPG_CTRL0_RANDOM_FORMULA_COLOUR 0x40u
+/* P07.FB.rsv5_2 (RSV bits 5:2): rsv5_2 */
+#define P07_FB_RSV5_2_REG            P07_FB_REG
+#define P07_FB_RSV5_2_MASK           0x3Cu
+#define P07_FB_RSV5_2_SHIFT          2
+#define P07_FB_RSV5_2_WIDTH          4
+#define COLOR_DPG_CTRL0_RSV5_2_REG   P07_FB_REG
+#define COLOR_DPG_CTRL0_RSV5_2_MASK  0x3Cu
+#define COLOR_DPG_CTRL0_RSV5_2_SHIFT 2
+#define COLOR_DPG_CTRL0_RSV5_2_WIDTH 4
+/* P07.FB.pixel_step (RW bits 1:1): pixel step bit 0 (fraction) */
+#define P07_FB_PIXEL_STEP_REG            P07_FB_REG
+#define P07_FB_PIXEL_STEP_MASK           0x02u
+#define P07_FB_PIXEL_STEP_SHIFT          1
+#define P07_FB_PIXEL_STEP_WIDTH          1
+#define P07_FB_PIXEL_STEP_WR_OK          1
+#define P07_FB_PIXEL_STEP_KEEP           0x41u
+#define P07_FB_PIXEL_STEP_FIXED          0x00u
+#define COLOR_DPG_CTRL0_PIXEL_STEP_REG   P07_FB_REG
+#define COLOR_DPG_CTRL0_PIXEL_STEP_MASK  0x02u
+#define COLOR_DPG_CTRL0_PIXEL_STEP_SHIFT 1
+#define COLOR_DPG_CTRL0_PIXEL_STEP_WIDTH 1
+#define COLOR_DPG_CTRL0_PIXEL_STEP_WR_OK 1
+#define COLOR_DPG_CTRL0_PIXEL_STEP_KEEP  0x41u
+#define COLOR_DPG_CTRL0_PIXEL_STEP_FIXED 0x00u
+/* P07.FB.line_step (RW bits 0:0): line step bit 0 (fraction) */
+#define P07_FB_LINE_STEP_REG            P07_FB_REG
+#define P07_FB_LINE_STEP_MASK           0x01u
+#define P07_FB_LINE_STEP_SHIFT          0
+#define P07_FB_LINE_STEP_WIDTH          1
+#define P07_FB_LINE_STEP_WR_OK          1
+#define P07_FB_LINE_STEP_KEEP           0x42u
+#define P07_FB_LINE_STEP_FIXED          0x00u
+#define COLOR_DPG_CTRL0_LINE_STEP_REG   P07_FB_REG
+#define COLOR_DPG_CTRL0_LINE_STEP_MASK  0x01u
+#define COLOR_DPG_CTRL0_LINE_STEP_SHIFT 0
+#define COLOR_DPG_CTRL0_LINE_STEP_WIDTH 1
+#define COLOR_DPG_CTRL0_LINE_STEP_WR_OK 1
+#define COLOR_DPG_CTRL0_LINE_STEP_KEEP  0x42u
+#define COLOR_DPG_CTRL0_LINE_STEP_FIXED 0x00u
+
+/* ---- P07_FC (P07.FC) COLOR_DPG_INIT_MID: page 07 0x07FC */
+#define P07_FC_REG                     0x07FCu
+#define P07_FC_NOKEEP_MASK             0x00u
+#define P07_FC_NOWR_MASK               0x00u
+#define P07_FC_W1C_MASK                0x00u
+#define P07_FC_FIXED                   0x00u
+#define COLOR_DPG_INIT_MID_REG         0x07FCu
+#define COLOR_DPG_INIT_MID_NOKEEP_MASK 0x00u
+#define COLOR_DPG_INIT_MID_NOWR_MASK   0x00u
+#define COLOR_DPG_INIT_MID_W1C_MASK    0x00u
+#define COLOR_DPG_INIT_MID_FIXED       0x00u
+/* P07.FC.pixel_step (RW bits 7:7): pixel step bit 11 */
+#define P07_FC_PIXEL_STEP_REG               P07_FC_REG
+#define P07_FC_PIXEL_STEP_MASK              0x80u
+#define P07_FC_PIXEL_STEP_SHIFT             7
+#define P07_FC_PIXEL_STEP_WIDTH             1
+#define P07_FC_PIXEL_STEP_WR_OK             1
+#define P07_FC_PIXEL_STEP_KEEP              0x7Fu
+#define P07_FC_PIXEL_STEP_FIXED             0x00u
+#define COLOR_DPG_INIT_MID_PIXEL_STEP_REG   P07_FC_REG
+#define COLOR_DPG_INIT_MID_PIXEL_STEP_MASK  0x80u
+#define COLOR_DPG_INIT_MID_PIXEL_STEP_SHIFT 7
+#define COLOR_DPG_INIT_MID_PIXEL_STEP_WIDTH 1
+#define COLOR_DPG_INIT_MID_PIXEL_STEP_WR_OK 1
+#define COLOR_DPG_INIT_MID_PIXEL_STEP_KEEP  0x7Fu
+#define COLOR_DPG_INIT_MID_PIXEL_STEP_FIXED 0x00u
+/* P07.FC.line_step (RW bits 6:6): line step bit 11 */
+#define P07_FC_LINE_STEP_REG               P07_FC_REG
+#define P07_FC_LINE_STEP_MASK              0x40u
+#define P07_FC_LINE_STEP_SHIFT             6
+#define P07_FC_LINE_STEP_WIDTH             1
+#define P07_FC_LINE_STEP_WR_OK             1
+#define P07_FC_LINE_STEP_KEEP              0xBFu
+#define P07_FC_LINE_STEP_FIXED             0x00u
+#define COLOR_DPG_INIT_MID_LINE_STEP_REG   P07_FC_REG
+#define COLOR_DPG_INIT_MID_LINE_STEP_MASK  0x40u
+#define COLOR_DPG_INIT_MID_LINE_STEP_SHIFT 6
+#define COLOR_DPG_INIT_MID_LINE_STEP_WIDTH 1
+#define COLOR_DPG_INIT_MID_LINE_STEP_WR_OK 1
+#define COLOR_DPG_INIT_MID_LINE_STEP_KEEP  0xBFu
+#define COLOR_DPG_INIT_MID_LINE_STEP_FIXED 0x00u
+/* P07.FC.pg_r_init (RW bits 5:4): red start value bits 3:2 */
+#define P07_FC_PG_R_INIT_REG               P07_FC_REG
+#define P07_FC_PG_R_INIT_MASK              0x30u
+#define P07_FC_PG_R_INIT_SHIFT             4
+#define P07_FC_PG_R_INIT_WIDTH             2
+#define P07_FC_PG_R_INIT_WR_OK             1
+#define P07_FC_PG_R_INIT_KEEP              0xCFu
+#define P07_FC_PG_R_INIT_FIXED             0x00u
+#define COLOR_DPG_INIT_MID_PG_R_INIT_REG   P07_FC_REG
+#define COLOR_DPG_INIT_MID_PG_R_INIT_MASK  0x30u
+#define COLOR_DPG_INIT_MID_PG_R_INIT_SHIFT 4
+#define COLOR_DPG_INIT_MID_PG_R_INIT_WIDTH 2
+#define COLOR_DPG_INIT_MID_PG_R_INIT_WR_OK 1
+#define COLOR_DPG_INIT_MID_PG_R_INIT_KEEP  0xCFu
+#define COLOR_DPG_INIT_MID_PG_R_INIT_FIXED 0x00u
+/* P07.FC.pg_g_init (RW bits 3:2): green start value bits 3:2 */
+#define P07_FC_PG_G_INIT_REG               P07_FC_REG
+#define P07_FC_PG_G_INIT_MASK              0x0Cu
+#define P07_FC_PG_G_INIT_SHIFT             2
+#define P07_FC_PG_G_INIT_WIDTH             2
+#define P07_FC_PG_G_INIT_WR_OK             1
+#define P07_FC_PG_G_INIT_KEEP              0xF3u
+#define P07_FC_PG_G_INIT_FIXED             0x00u
+#define COLOR_DPG_INIT_MID_PG_G_INIT_REG   P07_FC_REG
+#define COLOR_DPG_INIT_MID_PG_G_INIT_MASK  0x0Cu
+#define COLOR_DPG_INIT_MID_PG_G_INIT_SHIFT 2
+#define COLOR_DPG_INIT_MID_PG_G_INIT_WIDTH 2
+#define COLOR_DPG_INIT_MID_PG_G_INIT_WR_OK 1
+#define COLOR_DPG_INIT_MID_PG_G_INIT_KEEP  0xF3u
+#define COLOR_DPG_INIT_MID_PG_G_INIT_FIXED 0x00u
+/* P07.FC.pg_b_init (RW bits 1:0): blue start value bits 3:2 */
+#define P07_FC_PG_B_INIT_REG               P07_FC_REG
+#define P07_FC_PG_B_INIT_MASK              0x03u
+#define P07_FC_PG_B_INIT_SHIFT             0
+#define P07_FC_PG_B_INIT_WIDTH             2
+#define P07_FC_PG_B_INIT_WR_OK             1
+#define P07_FC_PG_B_INIT_KEEP              0xFCu
+#define P07_FC_PG_B_INIT_FIXED             0x00u
+#define COLOR_DPG_INIT_MID_PG_B_INIT_REG   P07_FC_REG
+#define COLOR_DPG_INIT_MID_PG_B_INIT_MASK  0x03u
+#define COLOR_DPG_INIT_MID_PG_B_INIT_SHIFT 0
+#define COLOR_DPG_INIT_MID_PG_B_INIT_WIDTH 2
+#define COLOR_DPG_INIT_MID_PG_B_INIT_WR_OK 1
+#define COLOR_DPG_INIT_MID_PG_B_INIT_KEEP  0xFCu
+#define COLOR_DPG_INIT_MID_PG_B_INIT_FIXED 0x00u
+
+/* ---- P07_FD (P07.FD) COLOR_DPG_INIT_LO: page 07 0x07FD */
+#define P07_FD_REG                    0x07FDu
+#define P07_FD_NOKEEP_MASK            0x00u
+#define P07_FD_NOWR_MASK              0x00u
+#define P07_FD_W1C_MASK               0x00u
+#define P07_FD_FIXED                  0x00u
+#define COLOR_DPG_INIT_LO_REG         0x07FDu
+#define COLOR_DPG_INIT_LO_NOKEEP_MASK 0x00u
+#define COLOR_DPG_INIT_LO_NOWR_MASK   0x00u
+#define COLOR_DPG_INIT_LO_W1C_MASK    0x00u
+#define COLOR_DPG_INIT_LO_FIXED       0x00u
+/*
+ * P07.FD.bit_num (RW bits 7:7): value width: 1 twelve bits, 0 ten bits with start and delta bits
+ * 1:0 a fraction (kept 0 then)
+ */
+#define P07_FD_BIT_NUM_REG               P07_FD_REG
+#define P07_FD_BIT_NUM_MASK              0x80u
+#define P07_FD_BIT_NUM_SHIFT             7
+#define P07_FD_BIT_NUM_WIDTH             1
+#define P07_FD_BIT_NUM_WR_OK             1
+#define P07_FD_BIT_NUM_KEEP              0x7Fu
+#define P07_FD_BIT_NUM_FIXED             0x00u
+#define P07_FD_BIT_NUM_BITS10            0x00u
+#define P07_FD_BIT_NUM_BITS12            0x80u
+#define COLOR_DPG_INIT_LO_BIT_NUM_REG    P07_FD_REG
+#define COLOR_DPG_INIT_LO_BIT_NUM_MASK   0x80u
+#define COLOR_DPG_INIT_LO_BIT_NUM_SHIFT  7
+#define COLOR_DPG_INIT_LO_BIT_NUM_WIDTH  1
+#define COLOR_DPG_INIT_LO_BIT_NUM_WR_OK  1
+#define COLOR_DPG_INIT_LO_BIT_NUM_KEEP   0x7Fu
+#define COLOR_DPG_INIT_LO_BIT_NUM_FIXED  0x00u
+#define COLOR_DPG_INIT_LO_BIT_NUM_BITS10 0x00u
+#define COLOR_DPG_INIT_LO_BIT_NUM_BITS12 0x80u
+/* P07.FD.seed_change (RW bits 6:6): random generator: the seed changes with R = G = B */
+#define P07_FD_SEED_CHANGE_REG              P07_FD_REG
+#define P07_FD_SEED_CHANGE_MASK             0x40u
+#define P07_FD_SEED_CHANGE_SHIFT            6
+#define P07_FD_SEED_CHANGE_WIDTH            1
+#define P07_FD_SEED_CHANGE_WR_OK            1
+#define P07_FD_SEED_CHANGE_KEEP             0xBFu
+#define P07_FD_SEED_CHANGE_FIXED            0x00u
+#define P07_FD_SEED_CHANGE_OFF              0x00u
+#define P07_FD_SEED_CHANGE_ON               0x40u
+#define COLOR_DPG_INIT_LO_SEED_CHANGE_REG   P07_FD_REG
+#define COLOR_DPG_INIT_LO_SEED_CHANGE_MASK  0x40u
+#define COLOR_DPG_INIT_LO_SEED_CHANGE_SHIFT 6
+#define COLOR_DPG_INIT_LO_SEED_CHANGE_WIDTH 1
+#define COLOR_DPG_INIT_LO_SEED_CHANGE_WR_OK 1
+#define COLOR_DPG_INIT_LO_SEED_CHANGE_KEEP  0xBFu
+#define COLOR_DPG_INIT_LO_SEED_CHANGE_FIXED 0x00u
+#define COLOR_DPG_INIT_LO_SEED_CHANGE_OFF   0x00u
+#define COLOR_DPG_INIT_LO_SEED_CHANGE_ON    0x40u
+/* P07.FD.pg_r_init (RW bits 5:4): red start value bits 1:0 */
+#define P07_FD_PG_R_INIT_REG              P07_FD_REG
+#define P07_FD_PG_R_INIT_MASK             0x30u
+#define P07_FD_PG_R_INIT_SHIFT            4
+#define P07_FD_PG_R_INIT_WIDTH            2
+#define P07_FD_PG_R_INIT_WR_OK            1
+#define P07_FD_PG_R_INIT_KEEP             0xCFu
+#define P07_FD_PG_R_INIT_FIXED            0x00u
+#define COLOR_DPG_INIT_LO_PG_R_INIT_REG   P07_FD_REG
+#define COLOR_DPG_INIT_LO_PG_R_INIT_MASK  0x30u
+#define COLOR_DPG_INIT_LO_PG_R_INIT_SHIFT 4
+#define COLOR_DPG_INIT_LO_PG_R_INIT_WIDTH 2
+#define COLOR_DPG_INIT_LO_PG_R_INIT_WR_OK 1
+#define COLOR_DPG_INIT_LO_PG_R_INIT_KEEP  0xCFu
+#define COLOR_DPG_INIT_LO_PG_R_INIT_FIXED 0x00u
+/* P07.FD.pg_g_init (RW bits 3:2): green start value bits 1:0 */
+#define P07_FD_PG_G_INIT_REG              P07_FD_REG
+#define P07_FD_PG_G_INIT_MASK             0x0Cu
+#define P07_FD_PG_G_INIT_SHIFT            2
+#define P07_FD_PG_G_INIT_WIDTH            2
+#define P07_FD_PG_G_INIT_WR_OK            1
+#define P07_FD_PG_G_INIT_KEEP             0xF3u
+#define P07_FD_PG_G_INIT_FIXED            0x00u
+#define COLOR_DPG_INIT_LO_PG_G_INIT_REG   P07_FD_REG
+#define COLOR_DPG_INIT_LO_PG_G_INIT_MASK  0x0Cu
+#define COLOR_DPG_INIT_LO_PG_G_INIT_SHIFT 2
+#define COLOR_DPG_INIT_LO_PG_G_INIT_WIDTH 2
+#define COLOR_DPG_INIT_LO_PG_G_INIT_WR_OK 1
+#define COLOR_DPG_INIT_LO_PG_G_INIT_KEEP  0xF3u
+#define COLOR_DPG_INIT_LO_PG_G_INIT_FIXED 0x00u
+/* P07.FD.pg_b_init (RW bits 1:0): blue start value bits 1:0 */
+#define P07_FD_PG_B_INIT_REG              P07_FD_REG
+#define P07_FD_PG_B_INIT_MASK             0x03u
+#define P07_FD_PG_B_INIT_SHIFT            0
+#define P07_FD_PG_B_INIT_WIDTH            2
+#define P07_FD_PG_B_INIT_WR_OK            1
+#define P07_FD_PG_B_INIT_KEEP             0xFCu
+#define P07_FD_PG_B_INIT_FIXED            0x00u
+#define COLOR_DPG_INIT_LO_PG_B_INIT_REG   P07_FD_REG
+#define COLOR_DPG_INIT_LO_PG_B_INIT_MASK  0x03u
+#define COLOR_DPG_INIT_LO_PG_B_INIT_SHIFT 0
+#define COLOR_DPG_INIT_LO_PG_B_INIT_WIDTH 2
+#define COLOR_DPG_INIT_LO_PG_B_INIT_WR_OK 1
+#define COLOR_DPG_INIT_LO_PG_B_INIT_KEEP  0xFCu
+#define COLOR_DPG_INIT_LO_PG_B_INIT_FIXED 0x00u
+
+/* ---- P07_FE (P07.FE) COLOR_DPG_DELTA_LO: page 07 0x07FE */
+#define P07_FE_REG                     0x07FEu
+#define P07_FE_NOKEEP_MASK             0xCCu
+#define P07_FE_NOWR_MASK               0xCCu
+#define P07_FE_W1C_MASK                0x00u
+#define P07_FE_FIXED                   0x00u
+#define COLOR_DPG_DELTA_LO_REG         0x07FEu
+#define COLOR_DPG_DELTA_LO_NOKEEP_MASK 0xCCu
+#define COLOR_DPG_DELTA_LO_NOWR_MASK   0xCCu
+#define COLOR_DPG_DELTA_LO_W1C_MASK    0x00u
+#define COLOR_DPG_DELTA_LO_FIXED       0x00u
+/* P07.FE.rsv7_6 (RSV bits 7:6): rsv7_6 */
+#define P07_FE_RSV7_6_REG               P07_FE_REG
+#define P07_FE_RSV7_6_MASK              0xC0u
+#define P07_FE_RSV7_6_SHIFT             6
+#define P07_FE_RSV7_6_WIDTH             2
+#define COLOR_DPG_DELTA_LO_RSV7_6_REG   P07_FE_REG
+#define COLOR_DPG_DELTA_LO_RSV7_6_MASK  0xC0u
+#define COLOR_DPG_DELTA_LO_RSV7_6_SHIFT 6
+#define COLOR_DPG_DELTA_LO_RSV7_6_WIDTH 2
+/* P07.FE.pg_pixel_delta (RW bits 5:4): pixel delta bits 1:0 */
+#define P07_FE_PG_PIXEL_DELTA_REG               P07_FE_REG
+#define P07_FE_PG_PIXEL_DELTA_MASK              0x30u
+#define P07_FE_PG_PIXEL_DELTA_SHIFT             4
+#define P07_FE_PG_PIXEL_DELTA_WIDTH             2
+#define P07_FE_PG_PIXEL_DELTA_WR_OK             1
+#define P07_FE_PG_PIXEL_DELTA_KEEP              0x03u
+#define P07_FE_PG_PIXEL_DELTA_FIXED             0x00u
+#define COLOR_DPG_DELTA_LO_PG_PIXEL_DELTA_REG   P07_FE_REG
+#define COLOR_DPG_DELTA_LO_PG_PIXEL_DELTA_MASK  0x30u
+#define COLOR_DPG_DELTA_LO_PG_PIXEL_DELTA_SHIFT 4
+#define COLOR_DPG_DELTA_LO_PG_PIXEL_DELTA_WIDTH 2
+#define COLOR_DPG_DELTA_LO_PG_PIXEL_DELTA_WR_OK 1
+#define COLOR_DPG_DELTA_LO_PG_PIXEL_DELTA_KEEP  0x03u
+#define COLOR_DPG_DELTA_LO_PG_PIXEL_DELTA_FIXED 0x00u
+/* P07.FE.rsv3_2 (RSV bits 3:2): rsv3_2 */
+#define P07_FE_RSV3_2_REG               P07_FE_REG
+#define P07_FE_RSV3_2_MASK              0x0Cu
+#define P07_FE_RSV3_2_SHIFT             2
+#define P07_FE_RSV3_2_WIDTH             2
+#define COLOR_DPG_DELTA_LO_RSV3_2_REG   P07_FE_REG
+#define COLOR_DPG_DELTA_LO_RSV3_2_MASK  0x0Cu
+#define COLOR_DPG_DELTA_LO_RSV3_2_SHIFT 2
+#define COLOR_DPG_DELTA_LO_RSV3_2_WIDTH 2
+/* P07.FE.pg_line_delta (RW bits 1:0): line delta bits 1:0 */
+#define P07_FE_PG_LINE_DELTA_REG               P07_FE_REG
+#define P07_FE_PG_LINE_DELTA_MASK              0x03u
+#define P07_FE_PG_LINE_DELTA_SHIFT             0
+#define P07_FE_PG_LINE_DELTA_WIDTH             2
+#define P07_FE_PG_LINE_DELTA_WR_OK             1
+#define P07_FE_PG_LINE_DELTA_KEEP              0x30u
+#define P07_FE_PG_LINE_DELTA_FIXED             0x00u
+#define COLOR_DPG_DELTA_LO_PG_LINE_DELTA_REG   P07_FE_REG
+#define COLOR_DPG_DELTA_LO_PG_LINE_DELTA_MASK  0x03u
+#define COLOR_DPG_DELTA_LO_PG_LINE_DELTA_SHIFT 0
+#define COLOR_DPG_DELTA_LO_PG_LINE_DELTA_WIDTH 2
+#define COLOR_DPG_DELTA_LO_PG_LINE_DELTA_WR_OK 1
+#define COLOR_DPG_DELTA_LO_PG_LINE_DELTA_KEEP  0x30u
+#define COLOR_DPG_DELTA_LO_PG_LINE_DELTA_FIXED 0x00u
+
+/* ---- P07_FF (P07.FF) COLOR_DPG_RESET: page 07 0x07FF */
+#define P07_FF_REG                  0x07FFu
+#define P07_FF_NOKEEP_MASK          0x00u
+#define P07_FF_NOWR_MASK            0x00u
+#define P07_FF_W1C_MASK             0x00u
+#define P07_FF_FIXED                0x00u
+#define COLOR_DPG_RESET_REG         0x07FFu
+#define COLOR_DPG_RESET_NOKEEP_MASK 0x00u
+#define COLOR_DPG_RESET_NOWR_MASK   0x00u
+#define COLOR_DPG_RESET_W1C_MASK    0x00u
+#define COLOR_DPG_RESET_FIXED       0x00u
+/*
+ * P07.FF.frame_num (RW bits 7:0): the pattern starts again from the start values every frame_num +
+ * 1 frames (0: every frame, a still picture)
+ */
+#define P07_FF_FRAME_NUM_REG            P07_FF_REG
+#define P07_FF_FRAME_NUM_MASK           0xFFu
+#define P07_FF_FRAME_NUM_SHIFT          0
+#define P07_FF_FRAME_NUM_WIDTH          8
+#define P07_FF_FRAME_NUM_WR_OK          1
+#define P07_FF_FRAME_NUM_KEEP           0x00u
+#define P07_FF_FRAME_NUM_FIXED          0x00u
+#define P07_FF_FRAME_NUM_EVERY          0x00u
+#define COLOR_DPG_RESET_FRAME_NUM_REG   P07_FF_REG
+#define COLOR_DPG_RESET_FRAME_NUM_MASK  0xFFu
+#define COLOR_DPG_RESET_FRAME_NUM_SHIFT 0
+#define COLOR_DPG_RESET_FRAME_NUM_WIDTH 8
+#define COLOR_DPG_RESET_FRAME_NUM_WR_OK 1
+#define COLOR_DPG_RESET_FRAME_NUM_KEEP  0x00u
+#define COLOR_DPG_RESET_FRAME_NUM_FIXED 0x00u
+#define COLOR_DPG_RESET_FRAME_NUM_EVERY 0x00u
+
+/* ---- P08_A0 (P08.A0) AUDIO_DVC_CTRL: page 08 0x08A0 */
+#define P08_A0_REG                 0x08A0u
+#define P08_A0_NOKEEP_MASK         0x20u
+#define P08_A0_NOWR_MASK           0x20u
+#define P08_A0_W1C_MASK            0x00u
+#define P08_A0_FIXED               0x00u
+#define AUDIO_DVC_CTRL_REG         0x08A0u
+#define AUDIO_DVC_CTRL_NOKEEP_MASK 0x20u
+#define AUDIO_DVC_CTRL_NOWR_MASK   0x20u
+#define AUDIO_DVC_CTRL_W1C_MASK    0x00u
+#define AUDIO_DVC_CTRL_FIXED       0x00u
+/* P08.A0.dvc_en (RW bits 7:7): volume block on */
+#define P08_A0_DVC_EN_REG           P08_A0_REG
+#define P08_A0_DVC_EN_MASK          0x80u
+#define P08_A0_DVC_EN_SHIFT         7
+#define P08_A0_DVC_EN_WIDTH         1
+#define P08_A0_DVC_EN_WR_OK         1
+#define P08_A0_DVC_EN_KEEP          0x5Fu
+#define P08_A0_DVC_EN_FIXED         0x00u
+#define AUDIO_DVC_CTRL_DVC_EN_REG   P08_A0_REG
+#define AUDIO_DVC_CTRL_DVC_EN_MASK  0x80u
+#define AUDIO_DVC_CTRL_DVC_EN_SHIFT 7
+#define AUDIO_DVC_CTRL_DVC_EN_WIDTH 1
+#define AUDIO_DVC_CTRL_DVC_EN_WR_OK 1
+#define AUDIO_DVC_CTRL_DVC_EN_KEEP  0x5Fu
+#define AUDIO_DVC_CTRL_DVC_EN_FIXED 0x00u
+/* P08.A0.aud_cnt_disable (RW bits 6:6): ramp counter held in reset */
+#define P08_A0_AUD_CNT_DISABLE_REG           P08_A0_REG
+#define P08_A0_AUD_CNT_DISABLE_MASK          0x40u
+#define P08_A0_AUD_CNT_DISABLE_SHIFT         6
+#define P08_A0_AUD_CNT_DISABLE_WIDTH         1
+#define P08_A0_AUD_CNT_DISABLE_WR_OK         1
+#define P08_A0_AUD_CNT_DISABLE_KEEP          0x9Fu
+#define P08_A0_AUD_CNT_DISABLE_FIXED         0x00u
+#define AUDIO_DVC_CTRL_AUD_CNT_DISABLE_REG   P08_A0_REG
+#define AUDIO_DVC_CTRL_AUD_CNT_DISABLE_MASK  0x40u
+#define AUDIO_DVC_CTRL_AUD_CNT_DISABLE_SHIFT 6
+#define AUDIO_DVC_CTRL_AUD_CNT_DISABLE_WIDTH 1
+#define AUDIO_DVC_CTRL_AUD_CNT_DISABLE_WR_OK 1
+#define AUDIO_DVC_CTRL_AUD_CNT_DISABLE_KEEP  0x9Fu
+#define AUDIO_DVC_CTRL_AUD_CNT_DISABLE_FIXED 0x00u
+/* P08.A0.rsv_5 (RSV bits 5:5): Reserved */
+#define P08_A0_RSV_5_REG           P08_A0_REG
+#define P08_A0_RSV_5_MASK          0x20u
+#define P08_A0_RSV_5_SHIFT         5
+#define P08_A0_RSV_5_WIDTH         1
+#define AUDIO_DVC_CTRL_RSV_5_REG   P08_A0_REG
+#define AUDIO_DVC_CTRL_RSV_5_MASK  0x20u
+#define AUDIO_DVC_CTRL_RSV_5_SHIFT 5
+#define AUDIO_DVC_CTRL_RSV_5_WIDTH 1
+/* P08.A0.dvc_value_mode (RW bits 4:4): ramp: 0 = dB steps, 1 = linear steps */
+#define P08_A0_DVC_VALUE_MODE_REG           P08_A0_REG
+#define P08_A0_DVC_VALUE_MODE_MASK          0x10u
+#define P08_A0_DVC_VALUE_MODE_SHIFT         4
+#define P08_A0_DVC_VALUE_MODE_WIDTH         1
+#define P08_A0_DVC_VALUE_MODE_WR_OK         1
+#define P08_A0_DVC_VALUE_MODE_KEEP          0xCFu
+#define P08_A0_DVC_VALUE_MODE_FIXED         0x00u
+#define AUDIO_DVC_CTRL_DVC_VALUE_MODE_REG   P08_A0_REG
+#define AUDIO_DVC_CTRL_DVC_VALUE_MODE_MASK  0x10u
+#define AUDIO_DVC_CTRL_DVC_VALUE_MODE_SHIFT 4
+#define AUDIO_DVC_CTRL_DVC_VALUE_MODE_WIDTH 1
+#define AUDIO_DVC_CTRL_DVC_VALUE_MODE_WR_OK 1
+#define AUDIO_DVC_CTRL_DVC_VALUE_MODE_KEEP  0xCFu
+#define AUDIO_DVC_CTRL_DVC_VALUE_MODE_FIXED 0x00u
+/* P08.A0.dvc_down_db (RW bits 3:2): dB step down */
+#define P08_A0_DVC_DOWN_DB_REG            P08_A0_REG
+#define P08_A0_DVC_DOWN_DB_MASK           0x0Cu
+#define P08_A0_DVC_DOWN_DB_SHIFT          2
+#define P08_A0_DVC_DOWN_DB_WIDTH          2
+#define P08_A0_DVC_DOWN_DB_WR_OK          1
+#define P08_A0_DVC_DOWN_DB_KEEP           0xD3u
+#define P08_A0_DVC_DOWN_DB_FIXED          0x00u
+#define P08_A0_DVC_DOWN_DB_DB_1           0x00u
+#define P08_A0_DVC_DOWN_DB_DB_1_2         0x04u
+#define P08_A0_DVC_DOWN_DB_DB_1_4         0x08u
+#define P08_A0_DVC_DOWN_DB_DB_1_8         0x0Cu
+#define AUDIO_DVC_CTRL_DVC_DOWN_DB_REG    P08_A0_REG
+#define AUDIO_DVC_CTRL_DVC_DOWN_DB_MASK   0x0Cu
+#define AUDIO_DVC_CTRL_DVC_DOWN_DB_SHIFT  2
+#define AUDIO_DVC_CTRL_DVC_DOWN_DB_WIDTH  2
+#define AUDIO_DVC_CTRL_DVC_DOWN_DB_WR_OK  1
+#define AUDIO_DVC_CTRL_DVC_DOWN_DB_KEEP   0xD3u
+#define AUDIO_DVC_CTRL_DVC_DOWN_DB_FIXED  0x00u
+#define AUDIO_DVC_CTRL_DVC_DOWN_DB_DB_1   0x00u
+#define AUDIO_DVC_CTRL_DVC_DOWN_DB_DB_1_2 0x04u
+#define AUDIO_DVC_CTRL_DVC_DOWN_DB_DB_1_4 0x08u
+#define AUDIO_DVC_CTRL_DVC_DOWN_DB_DB_1_8 0x0Cu
+/* P08.A0.dvc_up_db (RW bits 1:0): dB step up */
+#define P08_A0_DVC_UP_DB_REG            P08_A0_REG
+#define P08_A0_DVC_UP_DB_MASK           0x03u
+#define P08_A0_DVC_UP_DB_SHIFT          0
+#define P08_A0_DVC_UP_DB_WIDTH          2
+#define P08_A0_DVC_UP_DB_WR_OK          1
+#define P08_A0_DVC_UP_DB_KEEP           0xDCu
+#define P08_A0_DVC_UP_DB_FIXED          0x00u
+#define P08_A0_DVC_UP_DB_DB_1           0x00u
+#define P08_A0_DVC_UP_DB_DB_1_2         0x01u
+#define P08_A0_DVC_UP_DB_DB_1_4         0x02u
+#define P08_A0_DVC_UP_DB_DB_1_8         0x03u
+#define AUDIO_DVC_CTRL_DVC_UP_DB_REG    P08_A0_REG
+#define AUDIO_DVC_CTRL_DVC_UP_DB_MASK   0x03u
+#define AUDIO_DVC_CTRL_DVC_UP_DB_SHIFT  0
+#define AUDIO_DVC_CTRL_DVC_UP_DB_WIDTH  2
+#define AUDIO_DVC_CTRL_DVC_UP_DB_WR_OK  1
+#define AUDIO_DVC_CTRL_DVC_UP_DB_KEEP   0xDCu
+#define AUDIO_DVC_CTRL_DVC_UP_DB_FIXED  0x00u
+#define AUDIO_DVC_CTRL_DVC_UP_DB_DB_1   0x00u
+#define AUDIO_DVC_CTRL_DVC_UP_DB_DB_1_2 0x01u
+#define AUDIO_DVC_CTRL_DVC_UP_DB_DB_1_4 0x02u
+#define AUDIO_DVC_CTRL_DVC_UP_DB_DB_1_8 0x03u
+
+/* ---- P08_A3 (P08.A3) AUDIO_DVC_ZC_H: page 08 0x08A3 */
+#define P08_A3_REG                 0x08A3u
+#define P08_A3_NOKEEP_MASK         0xF0u
+#define P08_A3_NOWR_MASK           0xF0u
+#define P08_A3_W1C_MASK            0x00u
+#define P08_A3_FIXED               0x00u
+#define AUDIO_DVC_ZC_H_REG         0x08A3u
+#define AUDIO_DVC_ZC_H_NOKEEP_MASK 0xF0u
+#define AUDIO_DVC_ZC_H_NOWR_MASK   0xF0u
+#define AUDIO_DVC_ZC_H_W1C_MASK    0x00u
+#define AUDIO_DVC_ZC_H_FIXED       0x00u
+/* P08.A3.rsv_4 (RSV bits 7:4): Reserved */
+#define P08_A3_RSV_4_REG           P08_A3_REG
+#define P08_A3_RSV_4_MASK          0xF0u
+#define P08_A3_RSV_4_SHIFT         4
+#define P08_A3_RSV_4_WIDTH         4
+#define AUDIO_DVC_ZC_H_RSV_4_REG   P08_A3_REG
+#define AUDIO_DVC_ZC_H_RSV_4_MASK  0xF0u
+#define AUDIO_DVC_ZC_H_RSV_4_SHIFT 4
+#define AUDIO_DVC_ZC_H_RSV_4_WIDTH 4
+/* P08.A3.dvc_zc_win (RW bits 3:0): window bits 11:8 in samples */
+#define P08_A3_DVC_ZC_WIN_REG           P08_A3_REG
+#define P08_A3_DVC_ZC_WIN_MASK          0x0Fu
+#define P08_A3_DVC_ZC_WIN_SHIFT         0
+#define P08_A3_DVC_ZC_WIN_WIDTH         4
+#define P08_A3_DVC_ZC_WIN_WR_OK         1
+#define P08_A3_DVC_ZC_WIN_KEEP          0x00u
+#define P08_A3_DVC_ZC_WIN_FIXED         0x00u
+#define AUDIO_DVC_ZC_H_DVC_ZC_WIN_REG   P08_A3_REG
+#define AUDIO_DVC_ZC_H_DVC_ZC_WIN_MASK  0x0Fu
+#define AUDIO_DVC_ZC_H_DVC_ZC_WIN_SHIFT 0
+#define AUDIO_DVC_ZC_H_DVC_ZC_WIN_WIDTH 4
+#define AUDIO_DVC_ZC_H_DVC_ZC_WIN_WR_OK 1
+#define AUDIO_DVC_ZC_H_DVC_ZC_WIN_KEEP  0x00u
+#define AUDIO_DVC_ZC_H_DVC_ZC_WIN_FIXED 0x00u
+
+/* ---- P08_A4 (P08.A4) AUDIO_DVC_ZC_L: page 08 0x08A4 */
+#define P08_A4_REG                 0x08A4u
+#define P08_A4_NOKEEP_MASK         0x00u
+#define P08_A4_NOWR_MASK           0x00u
+#define P08_A4_W1C_MASK            0x00u
+#define P08_A4_FIXED               0x00u
+#define AUDIO_DVC_ZC_L_REG         0x08A4u
+#define AUDIO_DVC_ZC_L_NOKEEP_MASK 0x00u
+#define AUDIO_DVC_ZC_L_NOWR_MASK   0x00u
+#define AUDIO_DVC_ZC_L_W1C_MASK    0x00u
+#define AUDIO_DVC_ZC_L_FIXED       0x00u
+/*
+ * P08.A4.dvc_zc_win (RW bits 7:0): window bits 7:0 in samples: a ramp step waits at most this long
+ * for a zero cross
+ */
+#define P08_A4_DVC_ZC_WIN_REG           P08_A4_REG
+#define P08_A4_DVC_ZC_WIN_MASK          0xFFu
+#define P08_A4_DVC_ZC_WIN_SHIFT         0
+#define P08_A4_DVC_ZC_WIN_WIDTH         8
+#define P08_A4_DVC_ZC_WIN_WR_OK         1
+#define P08_A4_DVC_ZC_WIN_KEEP          0x00u
+#define P08_A4_DVC_ZC_WIN_FIXED         0x00u
+#define P08_A4_DVC_ZC_WIN_BOOT          0x30u
+#define AUDIO_DVC_ZC_L_DVC_ZC_WIN_REG   P08_A4_REG
+#define AUDIO_DVC_ZC_L_DVC_ZC_WIN_MASK  0xFFu
+#define AUDIO_DVC_ZC_L_DVC_ZC_WIN_SHIFT 0
+#define AUDIO_DVC_ZC_L_DVC_ZC_WIN_WIDTH 8
+#define AUDIO_DVC_ZC_L_DVC_ZC_WIN_WR_OK 1
+#define AUDIO_DVC_ZC_L_DVC_ZC_WIN_KEEP  0x00u
+#define AUDIO_DVC_ZC_L_DVC_ZC_WIN_FIXED 0x00u
+#define AUDIO_DVC_ZC_L_DVC_ZC_WIN_BOOT  0x30u
+
+/* ---- P08_A5 (P08.A5) AUDIO_DVC_GAIN_H: page 08 0x08A5 */
+#define P08_A5_REG                   0x08A5u
+#define P08_A5_NOKEEP_MASK           0xC0u
+#define P08_A5_NOWR_MASK             0xC0u
+#define P08_A5_W1C_MASK              0x00u
+#define P08_A5_FIXED                 0x00u
+#define AUDIO_DVC_GAIN_H_REG         0x08A5u
+#define AUDIO_DVC_GAIN_H_NOKEEP_MASK 0xC0u
+#define AUDIO_DVC_GAIN_H_NOWR_MASK   0xC0u
+#define AUDIO_DVC_GAIN_H_W1C_MASK    0x00u
+#define AUDIO_DVC_GAIN_H_FIXED       0x00u
+/* P08.A5.rsv_6 (RSV bits 7:6): Reserved */
+#define P08_A5_RSV_6_REG             P08_A5_REG
+#define P08_A5_RSV_6_MASK            0xC0u
+#define P08_A5_RSV_6_SHIFT           6
+#define P08_A5_RSV_6_WIDTH           2
+#define AUDIO_DVC_GAIN_H_RSV_6_REG   P08_A5_REG
+#define AUDIO_DVC_GAIN_H_RSV_6_MASK  0xC0u
+#define AUDIO_DVC_GAIN_H_RSV_6_SHIFT 6
+#define AUDIO_DVC_GAIN_H_RSV_6_WIDTH 2
+/* P08.A5.dvc_gain (RW4 bits 5:0): target bits 13:8 */
+#define P08_A5_DVC_GAIN_REG             P08_A5_REG
+#define P08_A5_DVC_GAIN_MASK            0x3Fu
+#define P08_A5_DVC_GAIN_SHIFT           0
+#define P08_A5_DVC_GAIN_WIDTH           6
+#define P08_A5_DVC_GAIN_WR_OK           1
+#define P08_A5_DVC_GAIN_KEEP            0x00u
+#define P08_A5_DVC_GAIN_FIXED           0x00u
+#define AUDIO_DVC_GAIN_H_DVC_GAIN_REG   P08_A5_REG
+#define AUDIO_DVC_GAIN_H_DVC_GAIN_MASK  0x3Fu
+#define AUDIO_DVC_GAIN_H_DVC_GAIN_SHIFT 0
+#define AUDIO_DVC_GAIN_H_DVC_GAIN_WIDTH 6
+#define AUDIO_DVC_GAIN_H_DVC_GAIN_WR_OK 1
+#define AUDIO_DVC_GAIN_H_DVC_GAIN_KEEP  0x00u
+#define AUDIO_DVC_GAIN_H_DVC_GAIN_FIXED 0x00u
+
+/* ---- P08_A6 (P08.A6) AUDIO_DVC_GAIN_L: page 08 0x08A6 */
+#define P08_A6_REG                   0x08A6u
+#define P08_A6_NOKEEP_MASK           0x00u
+#define P08_A6_NOWR_MASK             0x00u
+#define P08_A6_W1C_MASK              0x00u
+#define P08_A6_FIXED                 0x00u
+#define AUDIO_DVC_GAIN_L_REG         0x08A6u
+#define AUDIO_DVC_GAIN_L_NOKEEP_MASK 0x00u
+#define AUDIO_DVC_GAIN_L_NOWR_MASK   0x00u
+#define AUDIO_DVC_GAIN_L_W1C_MASK    0x00u
+#define AUDIO_DVC_GAIN_L_FIXED       0x00u
+/* P08.A6.dvc_gain (RW4 bits 7:0): target bits 7:0 (0x3FFF = full scale) */
+#define P08_A6_DVC_GAIN_REG             P08_A6_REG
+#define P08_A6_DVC_GAIN_MASK            0xFFu
+#define P08_A6_DVC_GAIN_SHIFT           0
+#define P08_A6_DVC_GAIN_WIDTH           8
+#define P08_A6_DVC_GAIN_WR_OK           1
+#define P08_A6_DVC_GAIN_KEEP            0x00u
+#define P08_A6_DVC_GAIN_FIXED           0x00u
+#define AUDIO_DVC_GAIN_L_DVC_GAIN_REG   P08_A6_REG
+#define AUDIO_DVC_GAIN_L_DVC_GAIN_MASK  0xFFu
+#define AUDIO_DVC_GAIN_L_DVC_GAIN_SHIFT 0
+#define AUDIO_DVC_GAIN_L_DVC_GAIN_WIDTH 8
+#define AUDIO_DVC_GAIN_L_DVC_GAIN_WR_OK 1
+#define AUDIO_DVC_GAIN_L_DVC_GAIN_KEEP  0x00u
+#define AUDIO_DVC_GAIN_L_DVC_GAIN_FIXED 0x00u
+
+/* ---- P08_A7 (P08.A7) AUDIO_DVC_READ_H: page 08 0x08A7 */
+#define P08_A7_REG                   0x08A7u
+#define P08_A7_NOKEEP_MASK           0x7Fu
+#define P08_A7_NOWR_MASK             0x3Fu
+#define P08_A7_W1C_MASK              0x00u
+#define P08_A7_FIXED                 0x00u
+#define AUDIO_DVC_READ_H_REG         0x08A7u
+#define AUDIO_DVC_READ_H_NOKEEP_MASK 0x7Fu
+#define AUDIO_DVC_READ_H_NOWR_MASK   0x3Fu
+#define AUDIO_DVC_READ_H_W1C_MASK    0x00u
+#define AUDIO_DVC_READ_H_FIXED       0x00u
+/* P08.A7.gain_read_sel (RW bits 7:7): which channel the read-back shows */
+#define P08_A7_GAIN_READ_SEL_REG             P08_A7_REG
+#define P08_A7_GAIN_READ_SEL_MASK            0x80u
+#define P08_A7_GAIN_READ_SEL_SHIFT           7
+#define P08_A7_GAIN_READ_SEL_WIDTH           1
+#define P08_A7_GAIN_READ_SEL_WR_OK           1
+#define P08_A7_GAIN_READ_SEL_KEEP            0x00u
+#define P08_A7_GAIN_READ_SEL_FIXED           0x00u
+#define AUDIO_DVC_READ_H_GAIN_READ_SEL_REG   P08_A7_REG
+#define AUDIO_DVC_READ_H_GAIN_READ_SEL_MASK  0x80u
+#define AUDIO_DVC_READ_H_GAIN_READ_SEL_SHIFT 7
+#define AUDIO_DVC_READ_H_GAIN_READ_SEL_WIDTH 1
+#define AUDIO_DVC_READ_H_GAIN_READ_SEL_WR_OK 1
+#define AUDIO_DVC_READ_H_GAIN_READ_SEL_KEEP  0x00u
+#define AUDIO_DVC_READ_H_GAIN_READ_SEL_FIXED 0x00u
+/* P08.A7.dvc_gain_db (WO bits 6:6): write 1 = the target takes effect, the ramp starts */
+#define P08_A7_DVC_GAIN_DB_REG             P08_A7_REG
+#define P08_A7_DVC_GAIN_DB_MASK            0x40u
+#define P08_A7_DVC_GAIN_DB_SHIFT           6
+#define P08_A7_DVC_GAIN_DB_WIDTH           1
+#define P08_A7_DVC_GAIN_DB_WR_OK           1
+#define P08_A7_DVC_GAIN_DB_KEEP            0x80u
+#define P08_A7_DVC_GAIN_DB_FIXED           0x00u
+#define AUDIO_DVC_READ_H_DVC_GAIN_DB_REG   P08_A7_REG
+#define AUDIO_DVC_READ_H_DVC_GAIN_DB_MASK  0x40u
+#define AUDIO_DVC_READ_H_DVC_GAIN_DB_SHIFT 6
+#define AUDIO_DVC_READ_H_DVC_GAIN_DB_WIDTH 1
+#define AUDIO_DVC_READ_H_DVC_GAIN_DB_WR_OK 1
+#define AUDIO_DVC_READ_H_DVC_GAIN_DB_KEEP  0x80u
+#define AUDIO_DVC_READ_H_DVC_GAIN_DB_FIXED 0x00u
+/* P08.A7.dvc_gain_read (RO bits 5:0): gain in use bits 13:8 */
+#define P08_A7_DVC_GAIN_READ_REG             P08_A7_REG
+#define P08_A7_DVC_GAIN_READ_MASK            0x3Fu
+#define P08_A7_DVC_GAIN_READ_SHIFT           0
+#define P08_A7_DVC_GAIN_READ_WIDTH           6
+#define AUDIO_DVC_READ_H_DVC_GAIN_READ_REG   P08_A7_REG
+#define AUDIO_DVC_READ_H_DVC_GAIN_READ_MASK  0x3Fu
+#define AUDIO_DVC_READ_H_DVC_GAIN_READ_SHIFT 0
+#define AUDIO_DVC_READ_H_DVC_GAIN_READ_WIDTH 6
+
+/* ---- P08_A8 (P08.A8) AUDIO_DVC_READ_L: page 08 0x08A8 */
+#define P08_A8_REG                   0x08A8u
+#define P08_A8_NOKEEP_MASK           0xFFu
+#define P08_A8_NOWR_MASK             0xFFu
+#define P08_A8_W1C_MASK              0x00u
+#define P08_A8_FIXED                 0x00u
+#define AUDIO_DVC_READ_L_REG         0x08A8u
+#define AUDIO_DVC_READ_L_NOKEEP_MASK 0xFFu
+#define AUDIO_DVC_READ_L_NOWR_MASK   0xFFu
+#define AUDIO_DVC_READ_L_W1C_MASK    0x00u
+#define AUDIO_DVC_READ_L_FIXED       0x00u
+/* P08.A8.dvc_gain_read (RO bits 7:0): gain in use bits 7:0 */
+#define P08_A8_DVC_GAIN_READ_REG             P08_A8_REG
+#define P08_A8_DVC_GAIN_READ_MASK            0xFFu
+#define P08_A8_DVC_GAIN_READ_SHIFT           0
+#define P08_A8_DVC_GAIN_READ_WIDTH           8
+#define AUDIO_DVC_READ_L_DVC_GAIN_READ_REG   P08_A8_REG
+#define AUDIO_DVC_READ_L_DVC_GAIN_READ_MASK  0xFFu
+#define AUDIO_DVC_READ_L_DVC_GAIN_READ_SHIFT 0
+#define AUDIO_DVC_READ_L_DVC_GAIN_READ_WIDTH 8
+
+/* ---- P08_A9 (P08.A9) AUDIO_DVC_DONE: page 08 0x08A9 */
+#define P08_A9_REG                 0x08A9u
+#define P08_A9_NOKEEP_MASK         0xF0u
+#define P08_A9_NOWR_MASK           0xF0u
+#define P08_A9_W1C_MASK            0x00u
+#define P08_A9_FIXED               0x00u
+#define AUDIO_DVC_DONE_REG         0x08A9u
+#define AUDIO_DVC_DONE_NOKEEP_MASK 0xF0u
+#define AUDIO_DVC_DONE_NOWR_MASK   0xF0u
+#define AUDIO_DVC_DONE_W1C_MASK    0x00u
+#define AUDIO_DVC_DONE_FIXED       0x00u
+/* P08.A9.dvc_done (RO bits 7:7): 1 = the ramp is at its target */
+#define P08_A9_DVC_DONE_REG           P08_A9_REG
+#define P08_A9_DVC_DONE_MASK          0x80u
+#define P08_A9_DVC_DONE_SHIFT         7
+#define P08_A9_DVC_DONE_WIDTH         1
+#define AUDIO_DVC_DONE_DVC_DONE_REG   P08_A9_REG
+#define AUDIO_DVC_DONE_DVC_DONE_MASK  0x80u
+#define AUDIO_DVC_DONE_DVC_DONE_SHIFT 7
+#define AUDIO_DVC_DONE_DVC_DONE_WIDTH 1
+/* P08.A9.rsv_6 (RSV bits 6:4): Reserved */
+#define P08_A9_RSV_6_REG           P08_A9_REG
+#define P08_A9_RSV_6_MASK          0x70u
+#define P08_A9_RSV_6_SHIFT         4
+#define P08_A9_RSV_6_WIDTH         3
+#define AUDIO_DVC_DONE_RSV_6_REG   P08_A9_REG
+#define AUDIO_DVC_DONE_RSV_6_MASK  0x70u
+#define AUDIO_DVC_DONE_RSV_6_SHIFT 4
+#define AUDIO_DVC_DONE_RSV_6_WIDTH 3
+/* P08.A9.hard_gain (RW bits 3:0): fixed gain after the volume, 0 = none */
+#define P08_A9_HARD_GAIN_REG           P08_A9_REG
+#define P08_A9_HARD_GAIN_MASK          0x0Fu
+#define P08_A9_HARD_GAIN_SHIFT         0
+#define P08_A9_HARD_GAIN_WIDTH         4
+#define P08_A9_HARD_GAIN_WR_OK         1
+#define P08_A9_HARD_GAIN_KEEP          0x00u
+#define P08_A9_HARD_GAIN_FIXED         0x00u
+#define AUDIO_DVC_DONE_HARD_GAIN_REG   P08_A9_REG
+#define AUDIO_DVC_DONE_HARD_GAIN_MASK  0x0Fu
+#define AUDIO_DVC_DONE_HARD_GAIN_SHIFT 0
+#define AUDIO_DVC_DONE_HARD_GAIN_WIDTH 4
+#define AUDIO_DVC_DONE_HARD_GAIN_WR_OK 1
+#define AUDIO_DVC_DONE_HARD_GAIN_KEEP  0x00u
+#define AUDIO_DVC_DONE_HARD_GAIN_FIXED 0x00u
+
+/* ---- P08_C0 (P08.C0) AUDIO_PEAK_CTRL: page 08 0x08C0 */
+#define P08_C0_REG                  0x08C0u
+#define P08_C0_NOKEEP_MASK          0x03u
+#define P08_C0_NOWR_MASK            0x00u
+#define P08_C0_W1C_MASK             0x03u
+#define P08_C0_FIXED                0x00u
+#define P08_C0_ACKRB_OK             1
+#define AUDIO_PEAK_CTRL_REG         0x08C0u
+#define AUDIO_PEAK_CTRL_NOKEEP_MASK 0x03u
+#define AUDIO_PEAK_CTRL_NOWR_MASK   0x00u
+#define AUDIO_PEAK_CTRL_W1C_MASK    0x03u
+#define AUDIO_PEAK_CTRL_FIXED       0x00u
+#define AUDIO_PEAK_CTRL_ACKRB_OK    1
+/* P08.C0.pdetect_enable (RW bits 7:7): detector on */
+#define P08_C0_PDETECT_ENABLE_REG            P08_C0_REG
+#define P08_C0_PDETECT_ENABLE_MASK           0x80u
+#define P08_C0_PDETECT_ENABLE_SHIFT          7
+#define P08_C0_PDETECT_ENABLE_WIDTH          1
+#define P08_C0_PDETECT_ENABLE_WR_OK          1
+#define P08_C0_PDETECT_ENABLE_KEEP           0x7Cu
+#define P08_C0_PDETECT_ENABLE_FIXED          0x00u
+#define AUDIO_PEAK_CTRL_PDETECT_ENABLE_REG   P08_C0_REG
+#define AUDIO_PEAK_CTRL_PDETECT_ENABLE_MASK  0x80u
+#define AUDIO_PEAK_CTRL_PDETECT_ENABLE_SHIFT 7
+#define AUDIO_PEAK_CTRL_PDETECT_ENABLE_WIDTH 1
+#define AUDIO_PEAK_CTRL_PDETECT_ENABLE_WR_OK 1
+#define AUDIO_PEAK_CTRL_PDETECT_ENABLE_KEEP  0x7Cu
+#define AUDIO_PEAK_CTRL_PDETECT_ENABLE_FIXED 0x00u
+/* P08.C0.rev_peak_d3 (RW bits 6:4): rev_peak_d3 */
+#define P08_C0_REV_PEAK_D3_REG            P08_C0_REG
+#define P08_C0_REV_PEAK_D3_MASK           0x70u
+#define P08_C0_REV_PEAK_D3_SHIFT          4
+#define P08_C0_REV_PEAK_D3_WIDTH          3
+#define P08_C0_REV_PEAK_D3_WR_OK          1
+#define P08_C0_REV_PEAK_D3_KEEP           0x8Cu
+#define P08_C0_REV_PEAK_D3_FIXED          0x00u
+#define AUDIO_PEAK_CTRL_REV_PEAK_D3_REG   P08_C0_REG
+#define AUDIO_PEAK_CTRL_REV_PEAK_D3_MASK  0x70u
+#define AUDIO_PEAK_CTRL_REV_PEAK_D3_SHIFT 4
+#define AUDIO_PEAK_CTRL_REV_PEAK_D3_WIDTH 3
+#define AUDIO_PEAK_CTRL_REV_PEAK_D3_WR_OK 1
+#define AUDIO_PEAK_CTRL_REV_PEAK_D3_KEEP  0x8Cu
+#define AUDIO_PEAK_CTRL_REV_PEAK_D3_FIXED 0x00u
+/* P08.C0.peak_ovfl_det_l_irq_en (RW bits 3:3): peak_ovfl_det_l_irq_en */
+#define P08_C0_PEAK_OVFL_DET_L_IRQ_EN_REG            P08_C0_REG
+#define P08_C0_PEAK_OVFL_DET_L_IRQ_EN_MASK           0x08u
+#define P08_C0_PEAK_OVFL_DET_L_IRQ_EN_SHIFT          3
+#define P08_C0_PEAK_OVFL_DET_L_IRQ_EN_WIDTH          1
+#define P08_C0_PEAK_OVFL_DET_L_IRQ_EN_WR_OK          1
+#define P08_C0_PEAK_OVFL_DET_L_IRQ_EN_KEEP           0xF4u
+#define P08_C0_PEAK_OVFL_DET_L_IRQ_EN_FIXED          0x00u
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_L_IRQ_EN_REG   P08_C0_REG
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_L_IRQ_EN_MASK  0x08u
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_L_IRQ_EN_SHIFT 3
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_L_IRQ_EN_WIDTH 1
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_L_IRQ_EN_WR_OK 1
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_L_IRQ_EN_KEEP  0xF4u
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_L_IRQ_EN_FIXED 0x00u
+/* P08.C0.peak_ovfl_det_r_irq_en (RW bits 2:2): peak_ovfl_det_r_irq_en */
+#define P08_C0_PEAK_OVFL_DET_R_IRQ_EN_REG            P08_C0_REG
+#define P08_C0_PEAK_OVFL_DET_R_IRQ_EN_MASK           0x04u
+#define P08_C0_PEAK_OVFL_DET_R_IRQ_EN_SHIFT          2
+#define P08_C0_PEAK_OVFL_DET_R_IRQ_EN_WIDTH          1
+#define P08_C0_PEAK_OVFL_DET_R_IRQ_EN_WR_OK          1
+#define P08_C0_PEAK_OVFL_DET_R_IRQ_EN_KEEP           0xF8u
+#define P08_C0_PEAK_OVFL_DET_R_IRQ_EN_FIXED          0x00u
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_R_IRQ_EN_REG   P08_C0_REG
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_R_IRQ_EN_MASK  0x04u
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_R_IRQ_EN_SHIFT 2
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_R_IRQ_EN_WIDTH 1
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_R_IRQ_EN_WR_OK 1
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_R_IRQ_EN_KEEP  0xF8u
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_R_IRQ_EN_FIXED 0x00u
+/* P08.C0.peak_ovfl_det_l (W1C bits 1:1): left above the threshold, latched */
+#define P08_C0_PEAK_OVFL_DET_L_REG             P08_C0_REG
+#define P08_C0_PEAK_OVFL_DET_L_MASK            0x02u
+#define P08_C0_PEAK_OVFL_DET_L_SHIFT           1
+#define P08_C0_PEAK_OVFL_DET_L_WIDTH           1
+#define P08_C0_PEAK_OVFL_DET_L_W1C_OK          1
+#define P08_C0_PEAK_OVFL_DET_L_KEEP            0xFCu
+#define P08_C0_PEAK_OVFL_DET_L_FIXED           0x00u
+#define P08_C0_PEAK_OVFL_DET_L_CLEAR           0x02u
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_L_REG    P08_C0_REG
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_L_MASK   0x02u
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_L_SHIFT  1
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_L_WIDTH  1
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_L_W1C_OK 1
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_L_KEEP   0xFCu
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_L_FIXED  0x00u
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_L_CLEAR  0x02u
+/* P08.C0.peak_ovfl_det_r (W1C bits 0:0): right above the threshold, latched */
+#define P08_C0_PEAK_OVFL_DET_R_REG             P08_C0_REG
+#define P08_C0_PEAK_OVFL_DET_R_MASK            0x01u
+#define P08_C0_PEAK_OVFL_DET_R_SHIFT           0
+#define P08_C0_PEAK_OVFL_DET_R_WIDTH           1
+#define P08_C0_PEAK_OVFL_DET_R_W1C_OK          1
+#define P08_C0_PEAK_OVFL_DET_R_KEEP            0xFCu
+#define P08_C0_PEAK_OVFL_DET_R_FIXED           0x00u
+#define P08_C0_PEAK_OVFL_DET_R_CLEAR           0x01u
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_R_REG    P08_C0_REG
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_R_MASK   0x01u
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_R_SHIFT  0
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_R_WIDTH  1
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_R_W1C_OK 1
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_R_KEEP   0xFCu
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_R_FIXED  0x00u
+#define AUDIO_PEAK_CTRL_PEAK_OVFL_DET_R_CLEAR  0x01u
+
+/* ---- P08_C2 (P08.C2) AUDIO_PEAK_TH_L2: page 08 0x08C2 */
+#define P08_C2_REG                   0x08C2u
+#define P08_C2_NOKEEP_MASK           0x00u
+#define P08_C2_NOWR_MASK             0x00u
+#define P08_C2_W1C_MASK              0x00u
+#define P08_C2_FIXED                 0x00u
+#define AUDIO_PEAK_TH_L2_REG         0x08C2u
+#define AUDIO_PEAK_TH_L2_NOKEEP_MASK 0x00u
+#define AUDIO_PEAK_TH_L2_NOWR_MASK   0x00u
+#define AUDIO_PEAK_TH_L2_W1C_MASK    0x00u
+#define AUDIO_PEAK_TH_L2_FIXED       0x00u
+/* P08.C2.ovf_th_l (RW bits 7:0): threshold bits 23:16 */
+#define P08_C2_OVF_TH_L_REG             P08_C2_REG
+#define P08_C2_OVF_TH_L_MASK            0xFFu
+#define P08_C2_OVF_TH_L_SHIFT           0
+#define P08_C2_OVF_TH_L_WIDTH           8
+#define P08_C2_OVF_TH_L_WR_OK           1
+#define P08_C2_OVF_TH_L_KEEP            0x00u
+#define P08_C2_OVF_TH_L_FIXED           0x00u
+#define AUDIO_PEAK_TH_L2_OVF_TH_L_REG   P08_C2_REG
+#define AUDIO_PEAK_TH_L2_OVF_TH_L_MASK  0xFFu
+#define AUDIO_PEAK_TH_L2_OVF_TH_L_SHIFT 0
+#define AUDIO_PEAK_TH_L2_OVF_TH_L_WIDTH 8
+#define AUDIO_PEAK_TH_L2_OVF_TH_L_WR_OK 1
+#define AUDIO_PEAK_TH_L2_OVF_TH_L_KEEP  0x00u
+#define AUDIO_PEAK_TH_L2_OVF_TH_L_FIXED 0x00u
+
+/* ---- P08_C3 (P08.C3) AUDIO_PEAK_TH_L1: page 08 0x08C3 */
+#define P08_C3_REG                   0x08C3u
+#define P08_C3_NOKEEP_MASK           0x00u
+#define P08_C3_NOWR_MASK             0x00u
+#define P08_C3_W1C_MASK              0x00u
+#define P08_C3_FIXED                 0x00u
+#define AUDIO_PEAK_TH_L1_REG         0x08C3u
+#define AUDIO_PEAK_TH_L1_NOKEEP_MASK 0x00u
+#define AUDIO_PEAK_TH_L1_NOWR_MASK   0x00u
+#define AUDIO_PEAK_TH_L1_W1C_MASK    0x00u
+#define AUDIO_PEAK_TH_L1_FIXED       0x00u
+/* P08.C3.ovf_th_l (RW bits 7:0): threshold bits 15:8 */
+#define P08_C3_OVF_TH_L_REG             P08_C3_REG
+#define P08_C3_OVF_TH_L_MASK            0xFFu
+#define P08_C3_OVF_TH_L_SHIFT           0
+#define P08_C3_OVF_TH_L_WIDTH           8
+#define P08_C3_OVF_TH_L_WR_OK           1
+#define P08_C3_OVF_TH_L_KEEP            0x00u
+#define P08_C3_OVF_TH_L_FIXED           0x00u
+#define AUDIO_PEAK_TH_L1_OVF_TH_L_REG   P08_C3_REG
+#define AUDIO_PEAK_TH_L1_OVF_TH_L_MASK  0xFFu
+#define AUDIO_PEAK_TH_L1_OVF_TH_L_SHIFT 0
+#define AUDIO_PEAK_TH_L1_OVF_TH_L_WIDTH 8
+#define AUDIO_PEAK_TH_L1_OVF_TH_L_WR_OK 1
+#define AUDIO_PEAK_TH_L1_OVF_TH_L_KEEP  0x00u
+#define AUDIO_PEAK_TH_L1_OVF_TH_L_FIXED 0x00u
+
+/* ---- P08_C4 (P08.C4) AUDIO_PEAK_TH_L0: page 08 0x08C4 */
+#define P08_C4_REG                   0x08C4u
+#define P08_C4_NOKEEP_MASK           0x00u
+#define P08_C4_NOWR_MASK             0x00u
+#define P08_C4_W1C_MASK              0x00u
+#define P08_C4_FIXED                 0x00u
+#define AUDIO_PEAK_TH_L0_REG         0x08C4u
+#define AUDIO_PEAK_TH_L0_NOKEEP_MASK 0x00u
+#define AUDIO_PEAK_TH_L0_NOWR_MASK   0x00u
+#define AUDIO_PEAK_TH_L0_W1C_MASK    0x00u
+#define AUDIO_PEAK_TH_L0_FIXED       0x00u
+/* P08.C4.ovf_th_l (RW bits 7:0): threshold bits 7:0 */
+#define P08_C4_OVF_TH_L_REG             P08_C4_REG
+#define P08_C4_OVF_TH_L_MASK            0xFFu
+#define P08_C4_OVF_TH_L_SHIFT           0
+#define P08_C4_OVF_TH_L_WIDTH           8
+#define P08_C4_OVF_TH_L_WR_OK           1
+#define P08_C4_OVF_TH_L_KEEP            0x00u
+#define P08_C4_OVF_TH_L_FIXED           0x00u
+#define AUDIO_PEAK_TH_L0_OVF_TH_L_REG   P08_C4_REG
+#define AUDIO_PEAK_TH_L0_OVF_TH_L_MASK  0xFFu
+#define AUDIO_PEAK_TH_L0_OVF_TH_L_SHIFT 0
+#define AUDIO_PEAK_TH_L0_OVF_TH_L_WIDTH 8
+#define AUDIO_PEAK_TH_L0_OVF_TH_L_WR_OK 1
+#define AUDIO_PEAK_TH_L0_OVF_TH_L_KEEP  0x00u
+#define AUDIO_PEAK_TH_L0_OVF_TH_L_FIXED 0x00u
+
+/* ---- P08_C7 (P08.C7) AUDIO_PEAK_TH_R2: page 08 0x08C7 */
+#define P08_C7_REG                   0x08C7u
+#define P08_C7_NOKEEP_MASK           0x00u
+#define P08_C7_NOWR_MASK             0x00u
+#define P08_C7_W1C_MASK              0x00u
+#define P08_C7_FIXED                 0x00u
+#define AUDIO_PEAK_TH_R2_REG         0x08C7u
+#define AUDIO_PEAK_TH_R2_NOKEEP_MASK 0x00u
+#define AUDIO_PEAK_TH_R2_NOWR_MASK   0x00u
+#define AUDIO_PEAK_TH_R2_W1C_MASK    0x00u
+#define AUDIO_PEAK_TH_R2_FIXED       0x00u
+/* P08.C7.ovf_th_r (RW bits 7:0): threshold bits 23:16 */
+#define P08_C7_OVF_TH_R_REG             P08_C7_REG
+#define P08_C7_OVF_TH_R_MASK            0xFFu
+#define P08_C7_OVF_TH_R_SHIFT           0
+#define P08_C7_OVF_TH_R_WIDTH           8
+#define P08_C7_OVF_TH_R_WR_OK           1
+#define P08_C7_OVF_TH_R_KEEP            0x00u
+#define P08_C7_OVF_TH_R_FIXED           0x00u
+#define AUDIO_PEAK_TH_R2_OVF_TH_R_REG   P08_C7_REG
+#define AUDIO_PEAK_TH_R2_OVF_TH_R_MASK  0xFFu
+#define AUDIO_PEAK_TH_R2_OVF_TH_R_SHIFT 0
+#define AUDIO_PEAK_TH_R2_OVF_TH_R_WIDTH 8
+#define AUDIO_PEAK_TH_R2_OVF_TH_R_WR_OK 1
+#define AUDIO_PEAK_TH_R2_OVF_TH_R_KEEP  0x00u
+#define AUDIO_PEAK_TH_R2_OVF_TH_R_FIXED 0x00u
+
+/* ---- P08_C8 (P08.C8) AUDIO_PEAK_TH_R1: page 08 0x08C8 */
+#define P08_C8_REG                   0x08C8u
+#define P08_C8_NOKEEP_MASK           0x00u
+#define P08_C8_NOWR_MASK             0x00u
+#define P08_C8_W1C_MASK              0x00u
+#define P08_C8_FIXED                 0x00u
+#define AUDIO_PEAK_TH_R1_REG         0x08C8u
+#define AUDIO_PEAK_TH_R1_NOKEEP_MASK 0x00u
+#define AUDIO_PEAK_TH_R1_NOWR_MASK   0x00u
+#define AUDIO_PEAK_TH_R1_W1C_MASK    0x00u
+#define AUDIO_PEAK_TH_R1_FIXED       0x00u
+/* P08.C8.ovf_th_r (RW bits 7:0): threshold bits 15:8 */
+#define P08_C8_OVF_TH_R_REG             P08_C8_REG
+#define P08_C8_OVF_TH_R_MASK            0xFFu
+#define P08_C8_OVF_TH_R_SHIFT           0
+#define P08_C8_OVF_TH_R_WIDTH           8
+#define P08_C8_OVF_TH_R_WR_OK           1
+#define P08_C8_OVF_TH_R_KEEP            0x00u
+#define P08_C8_OVF_TH_R_FIXED           0x00u
+#define AUDIO_PEAK_TH_R1_OVF_TH_R_REG   P08_C8_REG
+#define AUDIO_PEAK_TH_R1_OVF_TH_R_MASK  0xFFu
+#define AUDIO_PEAK_TH_R1_OVF_TH_R_SHIFT 0
+#define AUDIO_PEAK_TH_R1_OVF_TH_R_WIDTH 8
+#define AUDIO_PEAK_TH_R1_OVF_TH_R_WR_OK 1
+#define AUDIO_PEAK_TH_R1_OVF_TH_R_KEEP  0x00u
+#define AUDIO_PEAK_TH_R1_OVF_TH_R_FIXED 0x00u
+
+/* ---- P08_C9 (P08.C9) AUDIO_PEAK_TH_R0: page 08 0x08C9 */
+#define P08_C9_REG                   0x08C9u
+#define P08_C9_NOKEEP_MASK           0x00u
+#define P08_C9_NOWR_MASK             0x00u
+#define P08_C9_W1C_MASK              0x00u
+#define P08_C9_FIXED                 0x00u
+#define AUDIO_PEAK_TH_R0_REG         0x08C9u
+#define AUDIO_PEAK_TH_R0_NOKEEP_MASK 0x00u
+#define AUDIO_PEAK_TH_R0_NOWR_MASK   0x00u
+#define AUDIO_PEAK_TH_R0_W1C_MASK    0x00u
+#define AUDIO_PEAK_TH_R0_FIXED       0x00u
+/* P08.C9.ovf_th_r (RW bits 7:0): threshold bits 7:0 */
+#define P08_C9_OVF_TH_R_REG             P08_C9_REG
+#define P08_C9_OVF_TH_R_MASK            0xFFu
+#define P08_C9_OVF_TH_R_SHIFT           0
+#define P08_C9_OVF_TH_R_WIDTH           8
+#define P08_C9_OVF_TH_R_WR_OK           1
+#define P08_C9_OVF_TH_R_KEEP            0x00u
+#define P08_C9_OVF_TH_R_FIXED           0x00u
+#define AUDIO_PEAK_TH_R0_OVF_TH_R_REG   P08_C9_REG
+#define AUDIO_PEAK_TH_R0_OVF_TH_R_MASK  0xFFu
+#define AUDIO_PEAK_TH_R0_OVF_TH_R_SHIFT 0
+#define AUDIO_PEAK_TH_R0_OVF_TH_R_WIDTH 8
+#define AUDIO_PEAK_TH_R0_OVF_TH_R_WR_OK 1
+#define AUDIO_PEAK_TH_R0_OVF_TH_R_KEEP  0x00u
+#define AUDIO_PEAK_TH_R0_OVF_TH_R_FIXED 0x00u
 
 /* ---- P09_A0 (P09.A0) COLOR_IG_DATA: page 09 0x09A0 */
 #define P09_A0_REG                0x09A0u
@@ -19344,6 +25832,112 @@
 #define DPRX_SCRAMBLE_SCRAMB_VLD_LN0_SHIFT 0
 #define DPRX_SCRAMBLE_SCRAMB_VLD_LN0_WIDTH 1
 
+/* ---- P0B_08 (P0B.08) DPRX_ERR_CTRL: page 0B 0x0B08 */
+#define P0B_08_REG                0x0B08u
+#define P0B_08_NOKEEP_MASK        0x00u
+#define P0B_08_NOWR_MASK          0x00u
+#define P0B_08_W1C_MASK           0x00u
+#define P0B_08_FIXED              0x00u
+#define DPRX_ERR_CTRL_REG         0x0B08u
+#define DPRX_ERR_CTRL_NOKEEP_MASK 0x00u
+#define DPRX_ERR_CTRL_NOWR_MASK   0x00u
+#define DPRX_ERR_CTRL_W1C_MASK    0x00u
+#define DPRX_ERR_CTRL_FIXED       0x00u
+/* P0B.08.prbs_set (RW bits 6:5): pseudo-random test pattern choice (not used) */
+#define P0B_08_PRBS_SET_REG          P0B_08_REG
+#define P0B_08_PRBS_SET_MASK         0x60u
+#define P0B_08_PRBS_SET_SHIFT        5
+#define P0B_08_PRBS_SET_WIDTH        2
+#define P0B_08_PRBS_SET_WR_OK        1
+#define P0B_08_PRBS_SET_KEEP         0x9Fu
+#define P0B_08_PRBS_SET_FIXED        0x00u
+#define DPRX_ERR_CTRL_PRBS_SET_REG   P0B_08_REG
+#define DPRX_ERR_CTRL_PRBS_SET_MASK  0x60u
+#define DPRX_ERR_CTRL_PRBS_SET_SHIFT 5
+#define DPRX_ERR_CTRL_PRBS_SET_WIDTH 2
+#define DPRX_ERR_CTRL_PRBS_SET_WR_OK 1
+#define DPRX_ERR_CTRL_PRBS_SET_KEEP  0x9Fu
+#define DPRX_ERR_CTRL_PRBS_SET_FIXED 0x00u
+/* P0B.08.lane_sel (RW bits 4:3): the physical lane whose errors are counted */
+#define P0B_08_LANE_SEL_REG          P0B_08_REG
+#define P0B_08_LANE_SEL_MASK         0x18u
+#define P0B_08_LANE_SEL_SHIFT        3
+#define P0B_08_LANE_SEL_WIDTH        2
+#define P0B_08_LANE_SEL_WR_OK        1
+#define P0B_08_LANE_SEL_KEEP         0xE7u
+#define P0B_08_LANE_SEL_FIXED        0x00u
+#define DPRX_ERR_CTRL_LANE_SEL_REG   P0B_08_REG
+#define DPRX_ERR_CTRL_LANE_SEL_MASK  0x18u
+#define DPRX_ERR_CTRL_LANE_SEL_SHIFT 3
+#define DPRX_ERR_CTRL_LANE_SEL_WIDTH 2
+#define DPRX_ERR_CTRL_LANE_SEL_WR_OK 1
+#define DPRX_ERR_CTRL_LANE_SEL_KEEP  0xE7u
+#define DPRX_ERR_CTRL_LANE_SEL_FIXED 0x00u
+/*
+ * P0B.08.method (RW bits 2:0): 0 = the counter is cleared, 2 = 8b/10b code and disparity errors are
+ * counted
+ */
+#define P0B_08_METHOD_REG           P0B_08_REG
+#define P0B_08_METHOD_MASK          0x07u
+#define P0B_08_METHOD_SHIFT         0
+#define P0B_08_METHOD_WIDTH         3
+#define P0B_08_METHOD_WR_OK         1
+#define P0B_08_METHOD_KEEP          0xF8u
+#define P0B_08_METHOD_FIXED         0x00u
+#define P0B_08_METHOD_CLEAR         0x00u
+#define P0B_08_METHOD_SYMBOL        0x02u
+#define DPRX_ERR_CTRL_METHOD_REG    P0B_08_REG
+#define DPRX_ERR_CTRL_METHOD_MASK   0x07u
+#define DPRX_ERR_CTRL_METHOD_SHIFT  0
+#define DPRX_ERR_CTRL_METHOD_WIDTH  3
+#define DPRX_ERR_CTRL_METHOD_WR_OK  1
+#define DPRX_ERR_CTRL_METHOD_KEEP   0xF8u
+#define DPRX_ERR_CTRL_METHOD_FIXED  0x00u
+#define DPRX_ERR_CTRL_METHOD_CLEAR  0x00u
+#define DPRX_ERR_CTRL_METHOD_SYMBOL 0x02u
+
+/* ---- P0B_0B (P0B.0B) DPRX_ERR_COUNT_HI: page 0B 0x0B0B */
+#define P0B_0B_REG                    0x0B0Bu
+#define P0B_0B_NOKEEP_MASK            0x7Fu
+#define P0B_0B_NOWR_MASK              0x7Fu
+#define P0B_0B_W1C_MASK               0x00u
+#define P0B_0B_FIXED                  0x00u
+#define DPRX_ERR_COUNT_HI_REG         0x0B0Bu
+#define DPRX_ERR_COUNT_HI_NOKEEP_MASK 0x7Fu
+#define DPRX_ERR_COUNT_HI_NOWR_MASK   0x7Fu
+#define DPRX_ERR_COUNT_HI_W1C_MASK    0x00u
+#define DPRX_ERR_COUNT_HI_FIXED       0x00u
+/* P0B.0B.count (RO bits 6:0): bits 14:8 of the symbol error count */
+#define P0B_0B_COUNT_REG              P0B_0B_REG
+#define P0B_0B_COUNT_MASK             0x7Fu
+#define P0B_0B_COUNT_SHIFT            0
+#define P0B_0B_COUNT_WIDTH            7
+#define DPRX_ERR_COUNT_HI_COUNT_REG   P0B_0B_REG
+#define DPRX_ERR_COUNT_HI_COUNT_MASK  0x7Fu
+#define DPRX_ERR_COUNT_HI_COUNT_SHIFT 0
+#define DPRX_ERR_COUNT_HI_COUNT_WIDTH 7
+
+/* ---- P0B_0C (P0B.0C) DPRX_ERR_COUNT_LO: page 0B 0x0B0C */
+#define P0B_0C_REG                    0x0B0Cu
+#define P0B_0C_NOKEEP_MASK            0xFFu
+#define P0B_0C_NOWR_MASK              0xFFu
+#define P0B_0C_W1C_MASK               0x00u
+#define P0B_0C_FIXED                  0x00u
+#define DPRX_ERR_COUNT_LO_REG         0x0B0Cu
+#define DPRX_ERR_COUNT_LO_NOKEEP_MASK 0xFFu
+#define DPRX_ERR_COUNT_LO_NOWR_MASK   0xFFu
+#define DPRX_ERR_COUNT_LO_W1C_MASK    0x00u
+#define DPRX_ERR_COUNT_LO_FIXED       0x00u
+/* P0B.0C.count (RO bits 7:0): bits 7:0 of the symbol error count */
+#define P0B_0C_COUNT_REG              P0B_0C_REG
+#define P0B_0C_COUNT_MASK             0xFFu
+#define P0B_0C_COUNT_SHIFT            0
+#define P0B_0C_COUNT_WIDTH            8
+#define DPRX_ERR_COUNT_LO_COUNT_REG   P0B_0C_REG
+#define DPRX_ERR_COUNT_LO_COUNT_MASK  0xFFu
+#define DPRX_ERR_COUNT_LO_COUNT_SHIFT 0
+#define DPRX_ERR_COUNT_LO_COUNT_WIDTH 8
+
 /* ---- P0B_0E (P0B.0E) DPRX_DESKEW: page 0B 0x0B0E */
 #define P0B_0E_REG              0x0B0Eu
 #define P0B_0E_NOKEEP_MASK      0x12u
@@ -19400,7 +25994,10 @@
 #define DPRX_DESKEW_MST_DESKEW_SEL_WR_OK 1
 #define DPRX_DESKEW_MST_DESKEW_SEL_KEEP  0xCDu
 #define DPRX_DESKEW_MST_DESKEW_SEL_FIXED 0x00u
-/* P0B.0E.lane_align (RO bits 4:4): lane_align */
+/*
+ * P0B.0E.lane_align (RO bits 4:4): the lanes were aligned; stays 1 when the lanes are gone, writing
+ * 1 clears it and it is judged again at the next control symbol (belief, register text)
+ */
 #define P0B_0E_LANE_ALIGN_REG        P0B_0E_REG
 #define P0B_0E_LANE_ALIGN_MASK       0x10u
 #define P0B_0E_LANE_ALIGN_SHIFT      4
@@ -19439,7 +26036,7 @@
 #define DPRX_DESKEW_CTRL_ERRC_EN_WR_OK 1
 #define DPRX_DESKEW_CTRL_ERRC_EN_KEEP  0xE9u
 #define DPRX_DESKEW_CTRL_ERRC_EN_FIXED 0x00u
-/* P0B.0E.lane_align_fall_int (RO bits 1:1): lane_align_fall_int */
+/* P0B.0E.lane_align_fall_int (RO bits 1:1): the alignment fell since the flag was cleared */
 #define P0B_0E_LANE_ALIGN_FALL_INT_REG        P0B_0E_REG
 #define P0B_0E_LANE_ALIGN_FALL_INT_MASK       0x02u
 #define P0B_0E_LANE_ALIGN_FALL_INT_SHIFT      1
@@ -19662,14 +26259,16 @@
 /* ---- P0B_12 (P0B.12) DPRX_EQ_CRC_CTRL: page 0B 0x0B12 */
 #define P0B_12_REG                   0x0B12u
 #define P0B_12_NOKEEP_MASK           0x3Fu
-#define P0B_12_NOWR_MASK             0x3Fu
-#define P0B_12_W1C_MASK              0x00u
+#define P0B_12_NOWR_MASK             0x30u
+#define P0B_12_W1C_MASK              0x0Fu
 #define P0B_12_FIXED                 0x00u
+#define P0B_12_ACKRB_OK              1
 #define DPRX_EQ_CRC_CTRL_REG         0x0B12u
 #define DPRX_EQ_CRC_CTRL_NOKEEP_MASK 0x3Fu
-#define DPRX_EQ_CRC_CTRL_NOWR_MASK   0x3Fu
-#define DPRX_EQ_CRC_CTRL_W1C_MASK    0x00u
+#define DPRX_EQ_CRC_CTRL_NOWR_MASK   0x30u
+#define DPRX_EQ_CRC_CTRL_W1C_MASK    0x0Fu
 #define DPRX_EQ_CRC_CTRL_FIXED       0x00u
+#define DPRX_EQ_CRC_CTRL_ACKRB_OK    1
 /* P0B.12.eq_crc_en (RW bits 7:7): eq_crc_en */
 #define P0B_12_EQ_CRC_EN_REG             P0B_12_REG
 #define P0B_12_EQ_CRC_EN_MASK            0x80u
@@ -19709,42 +26308,74 @@
 #define DPRX_EQ_CRC_CTRL_EQ_CRC_OUT_MASK  0x30u
 #define DPRX_EQ_CRC_CTRL_EQ_CRC_OUT_SHIFT 4
 #define DPRX_EQ_CRC_CTRL_EQ_CRC_OUT_WIDTH 2
-/* P0B.12.eq_crc_correct_ln3 (RO bits 3:3): eq_crc_correct_ln3 */
-#define P0B_12_EQ_CRC_CORRECT_LN3_REG             P0B_12_REG
-#define P0B_12_EQ_CRC_CORRECT_LN3_MASK            0x08u
-#define P0B_12_EQ_CRC_CORRECT_LN3_SHIFT           3
-#define P0B_12_EQ_CRC_CORRECT_LN3_WIDTH           1
-#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN3_REG   P0B_12_REG
-#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN3_MASK  0x08u
-#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN3_SHIFT 3
-#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN3_WIDTH 1
-/* P0B.12.eq_crc_correct_ln2 (RO bits 2:2): eq_crc_correct_ln2 */
-#define P0B_12_EQ_CRC_CORRECT_LN2_REG             P0B_12_REG
-#define P0B_12_EQ_CRC_CORRECT_LN2_MASK            0x04u
-#define P0B_12_EQ_CRC_CORRECT_LN2_SHIFT           2
-#define P0B_12_EQ_CRC_CORRECT_LN2_WIDTH           1
-#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN2_REG   P0B_12_REG
-#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN2_MASK  0x04u
-#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN2_SHIFT 2
-#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN2_WIDTH 1
-/* P0B.12.eq_crc_correct_ln1 (RO bits 1:1): eq_crc_correct_ln1 */
-#define P0B_12_EQ_CRC_CORRECT_LN1_REG             P0B_12_REG
-#define P0B_12_EQ_CRC_CORRECT_LN1_MASK            0x02u
-#define P0B_12_EQ_CRC_CORRECT_LN1_SHIFT           1
-#define P0B_12_EQ_CRC_CORRECT_LN1_WIDTH           1
-#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN1_REG   P0B_12_REG
-#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN1_MASK  0x02u
-#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN1_SHIFT 1
-#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN1_WIDTH 1
-/* P0B.12.eq_crc_correct_ln0 (RO bits 0:0): eq_crc_correct_ln0 */
-#define P0B_12_EQ_CRC_CORRECT_LN0_REG             P0B_12_REG
-#define P0B_12_EQ_CRC_CORRECT_LN0_MASK            0x01u
-#define P0B_12_EQ_CRC_CORRECT_LN0_SHIFT           0
-#define P0B_12_EQ_CRC_CORRECT_LN0_WIDTH           1
-#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN0_REG   P0B_12_REG
-#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN0_MASK  0x01u
-#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN0_SHIFT 0
-#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN0_WIDTH 1
+/* P0B.12.eq_crc_correct_ln3 (W1C bits 3:3): pattern CRC correct */
+#define P0B_12_EQ_CRC_CORRECT_LN3_REG              P0B_12_REG
+#define P0B_12_EQ_CRC_CORRECT_LN3_MASK             0x08u
+#define P0B_12_EQ_CRC_CORRECT_LN3_SHIFT            3
+#define P0B_12_EQ_CRC_CORRECT_LN3_WIDTH            1
+#define P0B_12_EQ_CRC_CORRECT_LN3_W1C_OK           1
+#define P0B_12_EQ_CRC_CORRECT_LN3_KEEP             0xC0u
+#define P0B_12_EQ_CRC_CORRECT_LN3_FIXED            0x00u
+#define P0B_12_EQ_CRC_CORRECT_LN3_CLEAR            0x08u
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN3_REG    P0B_12_REG
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN3_MASK   0x08u
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN3_SHIFT  3
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN3_WIDTH  1
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN3_W1C_OK 1
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN3_KEEP   0xC0u
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN3_FIXED  0x00u
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN3_CLEAR  0x08u
+/* P0B.12.eq_crc_correct_ln2 (W1C bits 2:2): pattern CRC correct */
+#define P0B_12_EQ_CRC_CORRECT_LN2_REG              P0B_12_REG
+#define P0B_12_EQ_CRC_CORRECT_LN2_MASK             0x04u
+#define P0B_12_EQ_CRC_CORRECT_LN2_SHIFT            2
+#define P0B_12_EQ_CRC_CORRECT_LN2_WIDTH            1
+#define P0B_12_EQ_CRC_CORRECT_LN2_W1C_OK           1
+#define P0B_12_EQ_CRC_CORRECT_LN2_KEEP             0xC0u
+#define P0B_12_EQ_CRC_CORRECT_LN2_FIXED            0x00u
+#define P0B_12_EQ_CRC_CORRECT_LN2_CLEAR            0x04u
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN2_REG    P0B_12_REG
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN2_MASK   0x04u
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN2_SHIFT  2
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN2_WIDTH  1
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN2_W1C_OK 1
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN2_KEEP   0xC0u
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN2_FIXED  0x00u
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN2_CLEAR  0x04u
+/* P0B.12.eq_crc_correct_ln1 (W1C bits 1:1): pattern CRC correct */
+#define P0B_12_EQ_CRC_CORRECT_LN1_REG              P0B_12_REG
+#define P0B_12_EQ_CRC_CORRECT_LN1_MASK             0x02u
+#define P0B_12_EQ_CRC_CORRECT_LN1_SHIFT            1
+#define P0B_12_EQ_CRC_CORRECT_LN1_WIDTH            1
+#define P0B_12_EQ_CRC_CORRECT_LN1_W1C_OK           1
+#define P0B_12_EQ_CRC_CORRECT_LN1_KEEP             0xC0u
+#define P0B_12_EQ_CRC_CORRECT_LN1_FIXED            0x00u
+#define P0B_12_EQ_CRC_CORRECT_LN1_CLEAR            0x02u
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN1_REG    P0B_12_REG
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN1_MASK   0x02u
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN1_SHIFT  1
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN1_WIDTH  1
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN1_W1C_OK 1
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN1_KEEP   0xC0u
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN1_FIXED  0x00u
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN1_CLEAR  0x02u
+/* P0B.12.eq_crc_correct_ln0 (W1C bits 0:0): pattern CRC correct */
+#define P0B_12_EQ_CRC_CORRECT_LN0_REG              P0B_12_REG
+#define P0B_12_EQ_CRC_CORRECT_LN0_MASK             0x01u
+#define P0B_12_EQ_CRC_CORRECT_LN0_SHIFT            0
+#define P0B_12_EQ_CRC_CORRECT_LN0_WIDTH            1
+#define P0B_12_EQ_CRC_CORRECT_LN0_W1C_OK           1
+#define P0B_12_EQ_CRC_CORRECT_LN0_KEEP             0xC0u
+#define P0B_12_EQ_CRC_CORRECT_LN0_FIXED            0x00u
+#define P0B_12_EQ_CRC_CORRECT_LN0_CLEAR            0x01u
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN0_REG    P0B_12_REG
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN0_MASK   0x01u
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN0_SHIFT  0
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN0_WIDTH  1
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN0_W1C_OK 1
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN0_KEEP   0xC0u
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN0_FIXED  0x00u
+#define DPRX_EQ_CRC_CTRL_EQ_CRC_CORRECT_LN0_CLEAR  0x01u
 
 /* ---- P0B_13 (P0B.13) DPRX_EQ_CRC_OUT: page 0B 0x0B13 */
 #define P0B_13_REG                  0x0B13u
@@ -20286,6 +26917,42 @@
 #define DPRX_SIGDET_COUNT_LO_LANE_COUNT_SHIFT 0
 #define DPRX_SIGDET_COUNT_LO_LANE_COUNT_WIDTH 8
 
+/* ---- P0B_96 (P0B.96) DPRX_LINK_CLK_SEL: page 0B 0x0B96 */
+#define P0B_96_REG                    0x0B96u
+#define P0B_96_NOKEEP_MASK            0xFCu
+#define P0B_96_NOWR_MASK              0xFCu
+#define P0B_96_W1C_MASK               0x00u
+#define P0B_96_FIXED                  0x00u
+#define DPRX_LINK_CLK_SEL_REG         0x0B96u
+#define DPRX_LINK_CLK_SEL_NOKEEP_MASK 0xFCu
+#define DPRX_LINK_CLK_SEL_NOWR_MASK   0xFCu
+#define DPRX_LINK_CLK_SEL_W1C_MASK    0x00u
+#define DPRX_LINK_CLK_SEL_FIXED       0x00u
+/* P0B.96.rsv7_2 (RSV bits 7:2): reserved */
+#define P0B_96_RSV7_2_REG              P0B_96_REG
+#define P0B_96_RSV7_2_MASK             0xFCu
+#define P0B_96_RSV7_2_SHIFT            2
+#define P0B_96_RSV7_2_WIDTH            6
+#define DPRX_LINK_CLK_SEL_RSV7_2_REG   P0B_96_REG
+#define DPRX_LINK_CLK_SEL_RSV7_2_MASK  0xFCu
+#define DPRX_LINK_CLK_SEL_RSV7_2_SHIFT 2
+#define DPRX_LINK_CLK_SEL_RSV7_2_WIDTH 6
+/* P0B.96.lane (RW bits 1:0): physical lane number */
+#define P0B_96_LANE_REG              P0B_96_REG
+#define P0B_96_LANE_MASK             0x03u
+#define P0B_96_LANE_SHIFT            0
+#define P0B_96_LANE_WIDTH            2
+#define P0B_96_LANE_WR_OK            1
+#define P0B_96_LANE_KEEP             0x00u
+#define P0B_96_LANE_FIXED            0x00u
+#define DPRX_LINK_CLK_SEL_LANE_REG   P0B_96_REG
+#define DPRX_LINK_CLK_SEL_LANE_MASK  0x03u
+#define DPRX_LINK_CLK_SEL_LANE_SHIFT 0
+#define DPRX_LINK_CLK_SEL_LANE_WIDTH 2
+#define DPRX_LINK_CLK_SEL_LANE_WR_OK 1
+#define DPRX_LINK_CLK_SEL_LANE_KEEP  0x00u
+#define DPRX_LINK_CLK_SEL_LANE_FIXED 0x00u
+
 /* ---- P10_00 (P10.00): page 10 0x1000 */
 #define P10_00_REG         0x1000u
 #define P10_00_NOKEEP_MASK 0x00u
@@ -20351,8 +27018,8 @@
 #define SYS_PINFN_VBUS_SW_W1C_MASK    0x00u
 #define SYS_PINFN_VBUS_SW_FIXED       0x00u
 /*
- * P10.0F.fn (RW bits 7:0): function of package pin 23 (Type-C VBUS source switch (P3.7)): 0x00
- * input, 0x01 output push-pull, 0x02 output open drain; other codes select alternate functions
+ * P10.0F.fn (RW bits 7:0): function of package pin 23 (P3.7, feeds VBUS out of the USB-C port):
+ * 0x00 input, 0x01 output push-pull, 0x02 output open drain; other codes select alternate functions
  */
 #define P10_0F_FN_REG                   P10_0F_REG
 #define P10_0F_FN_MASK                  0xFFu
@@ -20459,8 +27126,8 @@
 #define SYS_PINFN_HDMI_5V_W1C_MASK    0x00u
 #define SYS_PINFN_HDMI_5V_FIXED       0x00u
 /*
- * P10.15.fn (RW bits 7:0): function of package pin 33 (HDMI +5 V detect (FE05)): 0x00 input, 0x01
- * output push-pull, 0x02 output open drain; other codes select alternate functions
+ * P10.15.fn (RW bits 7:0): function of package pin 33 (FE05, senses the +5 V of an HDMI source):
+ * 0x00 input, 0x01 output push-pull, 0x02 output open drain; other codes select alternate functions
  */
 #define P10_15_FN_REG                   P10_15_REG
 #define P10_15_FN_MASK                  0xFFu
@@ -20916,6 +27583,173 @@
 #define SYS_PIN67_FN_FN_FIXED    0x00u
 #define SYS_PIN67_FN_FN_EDP_LANE 0x04u
 
+/* ---- P10_2C (P10.2C) SYS_PINFN_AUDIO_REF: page 10 0x102C */
+#define P10_2C_REG                      0x102Cu
+#define P10_2C_NOKEEP_MASK              0x00u
+#define P10_2C_NOWR_MASK                0x00u
+#define P10_2C_W1C_MASK                 0x00u
+#define P10_2C_FIXED                    0x00u
+#define SYS_PINFN_AUDIO_REF_REG         0x102Cu
+#define SYS_PINFN_AUDIO_REF_NOKEEP_MASK 0x00u
+#define SYS_PINFN_AUDIO_REF_NOWR_MASK   0x00u
+#define SYS_PINFN_AUDIO_REF_W1C_MASK    0x00u
+#define SYS_PINFN_AUDIO_REF_FIXED       0x00u
+/*
+ * P10.2C.fn (RW bits 7:0): function of package pin 71 (audio DAC reference): 0x00 input, 0x03 audio
+ */
+#define P10_2C_FN_REG                P10_2C_REG
+#define P10_2C_FN_MASK               0xFFu
+#define P10_2C_FN_SHIFT              0
+#define P10_2C_FN_WIDTH              8
+#define P10_2C_FN_WR_OK              1
+#define P10_2C_FN_KEEP               0x00u
+#define P10_2C_FN_FIXED              0x00u
+#define P10_2C_FN_INPUT              0x00u
+#define P10_2C_FN_AUDIO              0x03u
+#define SYS_PINFN_AUDIO_REF_FN_REG   P10_2C_REG
+#define SYS_PINFN_AUDIO_REF_FN_MASK  0xFFu
+#define SYS_PINFN_AUDIO_REF_FN_SHIFT 0
+#define SYS_PINFN_AUDIO_REF_FN_WIDTH 8
+#define SYS_PINFN_AUDIO_REF_FN_WR_OK 1
+#define SYS_PINFN_AUDIO_REF_FN_KEEP  0x00u
+#define SYS_PINFN_AUDIO_REF_FN_FIXED 0x00u
+#define SYS_PINFN_AUDIO_REF_FN_INPUT 0x00u
+#define SYS_PINFN_AUDIO_REF_FN_AUDIO 0x03u
+
+/* ---- P10_2D (P10.2D) SYS_PINFN_AUDIO_SPK_L: page 10 0x102D */
+#define P10_2D_REG                        0x102Du
+#define P10_2D_NOKEEP_MASK                0x00u
+#define P10_2D_NOWR_MASK                  0x00u
+#define P10_2D_W1C_MASK                   0x00u
+#define P10_2D_FIXED                      0x00u
+#define SYS_PINFN_AUDIO_SPK_L_REG         0x102Du
+#define SYS_PINFN_AUDIO_SPK_L_NOKEEP_MASK 0x00u
+#define SYS_PINFN_AUDIO_SPK_L_NOWR_MASK   0x00u
+#define SYS_PINFN_AUDIO_SPK_L_W1C_MASK    0x00u
+#define SYS_PINFN_AUDIO_SPK_L_FIXED       0x00u
+/*
+ * P10.2D.fn (RW bits 7:0): function of package pin 72 (audio speaker out L): 0x00 input, 0x03 audio
+ */
+#define P10_2D_FN_REG                  P10_2D_REG
+#define P10_2D_FN_MASK                 0xFFu
+#define P10_2D_FN_SHIFT                0
+#define P10_2D_FN_WIDTH                8
+#define P10_2D_FN_WR_OK                1
+#define P10_2D_FN_KEEP                 0x00u
+#define P10_2D_FN_FIXED                0x00u
+#define P10_2D_FN_INPUT                0x00u
+#define P10_2D_FN_AUDIO                0x03u
+#define SYS_PINFN_AUDIO_SPK_L_FN_REG   P10_2D_REG
+#define SYS_PINFN_AUDIO_SPK_L_FN_MASK  0xFFu
+#define SYS_PINFN_AUDIO_SPK_L_FN_SHIFT 0
+#define SYS_PINFN_AUDIO_SPK_L_FN_WIDTH 8
+#define SYS_PINFN_AUDIO_SPK_L_FN_WR_OK 1
+#define SYS_PINFN_AUDIO_SPK_L_FN_KEEP  0x00u
+#define SYS_PINFN_AUDIO_SPK_L_FN_FIXED 0x00u
+#define SYS_PINFN_AUDIO_SPK_L_FN_INPUT 0x00u
+#define SYS_PINFN_AUDIO_SPK_L_FN_AUDIO 0x03u
+
+/* ---- P10_2E (P10.2E) SYS_PINFN_AUDIO_SPK_R: page 10 0x102E */
+#define P10_2E_REG                        0x102Eu
+#define P10_2E_NOKEEP_MASK                0x00u
+#define P10_2E_NOWR_MASK                  0x00u
+#define P10_2E_W1C_MASK                   0x00u
+#define P10_2E_FIXED                      0x00u
+#define SYS_PINFN_AUDIO_SPK_R_REG         0x102Eu
+#define SYS_PINFN_AUDIO_SPK_R_NOKEEP_MASK 0x00u
+#define SYS_PINFN_AUDIO_SPK_R_NOWR_MASK   0x00u
+#define SYS_PINFN_AUDIO_SPK_R_W1C_MASK    0x00u
+#define SYS_PINFN_AUDIO_SPK_R_FIXED       0x00u
+/*
+ * P10.2E.fn (RW bits 7:0): function of package pin 73 (audio speaker out R): 0x00 input, 0x03 audio
+ */
+#define P10_2E_FN_REG                  P10_2E_REG
+#define P10_2E_FN_MASK                 0xFFu
+#define P10_2E_FN_SHIFT                0
+#define P10_2E_FN_WIDTH                8
+#define P10_2E_FN_WR_OK                1
+#define P10_2E_FN_KEEP                 0x00u
+#define P10_2E_FN_FIXED                0x00u
+#define P10_2E_FN_INPUT                0x00u
+#define P10_2E_FN_AUDIO                0x03u
+#define SYS_PINFN_AUDIO_SPK_R_FN_REG   P10_2E_REG
+#define SYS_PINFN_AUDIO_SPK_R_FN_MASK  0xFFu
+#define SYS_PINFN_AUDIO_SPK_R_FN_SHIFT 0
+#define SYS_PINFN_AUDIO_SPK_R_FN_WIDTH 8
+#define SYS_PINFN_AUDIO_SPK_R_FN_WR_OK 1
+#define SYS_PINFN_AUDIO_SPK_R_FN_KEEP  0x00u
+#define SYS_PINFN_AUDIO_SPK_R_FN_FIXED 0x00u
+#define SYS_PINFN_AUDIO_SPK_R_FN_INPUT 0x00u
+#define SYS_PINFN_AUDIO_SPK_R_FN_AUDIO 0x03u
+
+/* ---- P10_2F (P10.2F) SYS_PINFN_AUDIO_HP_L: page 10 0x102F */
+#define P10_2F_REG                       0x102Fu
+#define P10_2F_NOKEEP_MASK               0x00u
+#define P10_2F_NOWR_MASK                 0x00u
+#define P10_2F_W1C_MASK                  0x00u
+#define P10_2F_FIXED                     0x00u
+#define SYS_PINFN_AUDIO_HP_L_REG         0x102Fu
+#define SYS_PINFN_AUDIO_HP_L_NOKEEP_MASK 0x00u
+#define SYS_PINFN_AUDIO_HP_L_NOWR_MASK   0x00u
+#define SYS_PINFN_AUDIO_HP_L_W1C_MASK    0x00u
+#define SYS_PINFN_AUDIO_HP_L_FIXED       0x00u
+/*
+ * P10.2F.fn (RW bits 7:0): function of package pin 74 (audio headphone out L): 0x00 input, 0x03
+ * audio
+ */
+#define P10_2F_FN_REG                 P10_2F_REG
+#define P10_2F_FN_MASK                0xFFu
+#define P10_2F_FN_SHIFT               0
+#define P10_2F_FN_WIDTH               8
+#define P10_2F_FN_WR_OK               1
+#define P10_2F_FN_KEEP                0x00u
+#define P10_2F_FN_FIXED               0x00u
+#define P10_2F_FN_INPUT               0x00u
+#define P10_2F_FN_AUDIO               0x03u
+#define SYS_PINFN_AUDIO_HP_L_FN_REG   P10_2F_REG
+#define SYS_PINFN_AUDIO_HP_L_FN_MASK  0xFFu
+#define SYS_PINFN_AUDIO_HP_L_FN_SHIFT 0
+#define SYS_PINFN_AUDIO_HP_L_FN_WIDTH 8
+#define SYS_PINFN_AUDIO_HP_L_FN_WR_OK 1
+#define SYS_PINFN_AUDIO_HP_L_FN_KEEP  0x00u
+#define SYS_PINFN_AUDIO_HP_L_FN_FIXED 0x00u
+#define SYS_PINFN_AUDIO_HP_L_FN_INPUT 0x00u
+#define SYS_PINFN_AUDIO_HP_L_FN_AUDIO 0x03u
+
+/* ---- P10_30 (P10.30) SYS_PINFN_AUDIO_HP_R: page 10 0x1030 */
+#define P10_30_REG                       0x1030u
+#define P10_30_NOKEEP_MASK               0x00u
+#define P10_30_NOWR_MASK                 0x00u
+#define P10_30_W1C_MASK                  0x00u
+#define P10_30_FIXED                     0x00u
+#define SYS_PINFN_AUDIO_HP_R_REG         0x1030u
+#define SYS_PINFN_AUDIO_HP_R_NOKEEP_MASK 0x00u
+#define SYS_PINFN_AUDIO_HP_R_NOWR_MASK   0x00u
+#define SYS_PINFN_AUDIO_HP_R_W1C_MASK    0x00u
+#define SYS_PINFN_AUDIO_HP_R_FIXED       0x00u
+/*
+ * P10.30.fn (RW bits 7:0): function of package pin 75 (audio headphone out R): 0x00 input, 0x03
+ * audio
+ */
+#define P10_30_FN_REG                 P10_30_REG
+#define P10_30_FN_MASK                0xFFu
+#define P10_30_FN_SHIFT               0
+#define P10_30_FN_WIDTH               8
+#define P10_30_FN_WR_OK               1
+#define P10_30_FN_KEEP                0x00u
+#define P10_30_FN_FIXED               0x00u
+#define P10_30_FN_INPUT               0x00u
+#define P10_30_FN_AUDIO               0x03u
+#define SYS_PINFN_AUDIO_HP_R_FN_REG   P10_30_REG
+#define SYS_PINFN_AUDIO_HP_R_FN_MASK  0xFFu
+#define SYS_PINFN_AUDIO_HP_R_FN_SHIFT 0
+#define SYS_PINFN_AUDIO_HP_R_FN_WIDTH 8
+#define SYS_PINFN_AUDIO_HP_R_FN_WR_OK 1
+#define SYS_PINFN_AUDIO_HP_R_FN_KEEP  0x00u
+#define SYS_PINFN_AUDIO_HP_R_FN_FIXED 0x00u
+#define SYS_PINFN_AUDIO_HP_R_FN_INPUT 0x00u
+#define SYS_PINFN_AUDIO_HP_R_FN_AUDIO 0x03u
+
 /* ---- P10_31 (P10.31) SYS_PINFN_PANEL_VCC: page 10 0x1031 */
 #define P10_31_REG                      0x1031u
 #define P10_31_NOKEEP_MASK              0x00u
@@ -21216,7 +28050,7 @@
 #define SYS_PIN_HDMI_HPD_SENSE_RSV7_3_MASK  0xF8u
 #define SYS_PIN_HDMI_HPD_SENSE_RSV7_3_SHIFT 3
 #define SYS_PIN_HDMI_HPD_SENSE_RSV7_3_WIDTH 5
-/* P10.45.pad_hi (RW bits 2:1): meaning unknown; never written (R1.HPDSENSE) */
+/* P10.45.pad_hi (RW bits 2:1): meaning unknown; never written (HPDSENSE) */
 #define P10_45_PAD_HI_REG                   P10_45_REG
 #define P10_45_PAD_HI_MASK                  0x06u
 #define P10_45_PAD_HI_SHIFT                 1
@@ -21250,6 +28084,33 @@
 #define SYS_PIN_HDMI_HPD_SENSE_PIN_FIXED    0x00u
 #define SYS_PIN_HDMI_HPD_SENSE_PIN_PIN20_D1 0x00u
 #define SYS_PIN_HDMI_HPD_SENSE_PIN_PIN82_D2 0x01u
+
+/* ---- P10_46 (P10.46) SYS_AUXPULL_TRIM: page 10 0x1046 */
+#define P10_46_REG                   0x1046u
+#define P10_46_NOKEEP_MASK           0x00u
+#define P10_46_NOWR_MASK             0x00u
+#define P10_46_W1C_MASK              0x00u
+#define P10_46_FIXED                 0x00u
+#define SYS_AUXPULL_TRIM_REG         0x1046u
+#define SYS_AUXPULL_TRIM_NOKEEP_MASK 0x00u
+#define SYS_AUXPULL_TRIM_NOWR_MASK   0x00u
+#define SYS_AUXPULL_TRIM_W1C_MASK    0x00u
+#define SYS_AUXPULL_TRIM_FIXED       0x00u
+/* P10.46.trim (RW bits 7:0): the whole byte as one value: four 2-bit trim codes */
+#define P10_46_TRIM_REG             P10_46_REG
+#define P10_46_TRIM_MASK            0xFFu
+#define P10_46_TRIM_SHIFT           0
+#define P10_46_TRIM_WIDTH           8
+#define P10_46_TRIM_WR_OK           1
+#define P10_46_TRIM_KEEP            0x00u
+#define P10_46_TRIM_FIXED           0x00u
+#define SYS_AUXPULL_TRIM_TRIM_REG   P10_46_REG
+#define SYS_AUXPULL_TRIM_TRIM_MASK  0xFFu
+#define SYS_AUXPULL_TRIM_TRIM_SHIFT 0
+#define SYS_AUXPULL_TRIM_TRIM_WIDTH 8
+#define SYS_AUXPULL_TRIM_TRIM_WR_OK 1
+#define SYS_AUXPULL_TRIM_TRIM_KEEP  0x00u
+#define SYS_AUXPULL_TRIM_TRIM_FIXED 0x00u
 
 /* ---- P10_A1 (P10.A1) SYS_PINPULL_1: page 10 0x10A1 */
 #define P10_A1_REG                0x10A1u
@@ -21468,147 +28329,608 @@
 #define P11_DC_IDLTI_HLW_MODE_KEEP  0x02u
 #define P11_DC_IDLTI_HLW_MODE_FIXED 0x00u
 
-/* ---- P12_A0 (P12.A0): page 12 0x12A0 */
-#define P12_A0_REG         0x12A0u
-#define P12_A0_NOKEEP_MASK 0x00u
-#define P12_A0_NOWR_MASK   0x00u
-#define P12_A0_W1C_MASK    0x00u
-#define P12_A0_FIXED       0x00u
-/* P12.A0.reg_sharp_en (RW4 bits 7:7): reg_sharp_en */
-#define P12_A0_REG_SHARP_EN_REG   P12_A0_REG
-#define P12_A0_REG_SHARP_EN_MASK  0x80u
-#define P12_A0_REG_SHARP_EN_SHIFT 7
-#define P12_A0_REG_SHARP_EN_WIDTH 1
-#define P12_A0_REG_SHARP_EN_WR_OK 1
-#define P12_A0_REG_SHARP_EN_KEEP  0x7Fu
-#define P12_A0_REG_SHARP_EN_FIXED 0x00u
+/* ---- P12_A0 (P12.A0) COLOR_SHP_CTRL0: page 12 0x12A0 */
+#define P12_A0_REG                  0x12A0u
+#define P12_A0_NOKEEP_MASK          0x00u
+#define P12_A0_NOWR_MASK            0x00u
+#define P12_A0_W1C_MASK             0x00u
+#define P12_A0_FIXED                0x00u
+#define COLOR_SHP_CTRL0_REG         0x12A0u
+#define COLOR_SHP_CTRL0_NOKEEP_MASK 0x00u
+#define COLOR_SHP_CTRL0_NOWR_MASK   0x00u
+#define COLOR_SHP_CTRL0_W1C_MASK    0x00u
+#define COLOR_SHP_CTRL0_FIXED       0x00u
+/*
+ * P12.A0.reg_sharp_en (RW4 bits 7:7): sharpness block on; double-buffered: with the double buffer
+ * on (P31.C0.imd_db_en) a write waits for the ready bit, with it off it acts by itself
+ */
+#define P12_A0_REG_SHARP_EN_REG            P12_A0_REG
+#define P12_A0_REG_SHARP_EN_MASK           0x80u
+#define P12_A0_REG_SHARP_EN_SHIFT          7
+#define P12_A0_REG_SHARP_EN_WIDTH          1
+#define P12_A0_REG_SHARP_EN_WR_OK          1
+#define P12_A0_REG_SHARP_EN_KEEP           0x7Fu
+#define P12_A0_REG_SHARP_EN_FIXED          0x00u
+#define P12_A0_REG_SHARP_EN_OFF            0x00u
+#define P12_A0_REG_SHARP_EN_ON             0x80u
+#define COLOR_SHP_CTRL0_REG_SHARP_EN_REG   P12_A0_REG
+#define COLOR_SHP_CTRL0_REG_SHARP_EN_MASK  0x80u
+#define COLOR_SHP_CTRL0_REG_SHARP_EN_SHIFT 7
+#define COLOR_SHP_CTRL0_REG_SHARP_EN_WIDTH 1
+#define COLOR_SHP_CTRL0_REG_SHARP_EN_WR_OK 1
+#define COLOR_SHP_CTRL0_REG_SHARP_EN_KEEP  0x7Fu
+#define COLOR_SHP_CTRL0_REG_SHARP_EN_FIXED 0x00u
+#define COLOR_SHP_CTRL0_REG_SHARP_EN_OFF   0x00u
+#define COLOR_SHP_CTRL0_REG_SHARP_EN_ON    0x80u
 /* P12.A0.reg_edge_peaking_en (RW bits 6:6): reg_edge_peaking_en */
-#define P12_A0_REG_EDGE_PEAKING_EN_REG   P12_A0_REG
-#define P12_A0_REG_EDGE_PEAKING_EN_MASK  0x40u
-#define P12_A0_REG_EDGE_PEAKING_EN_SHIFT 6
-#define P12_A0_REG_EDGE_PEAKING_EN_WIDTH 1
-#define P12_A0_REG_EDGE_PEAKING_EN_WR_OK 1
-#define P12_A0_REG_EDGE_PEAKING_EN_KEEP  0xBFu
-#define P12_A0_REG_EDGE_PEAKING_EN_FIXED 0x00u
+#define P12_A0_REG_EDGE_PEAKING_EN_REG            P12_A0_REG
+#define P12_A0_REG_EDGE_PEAKING_EN_MASK           0x40u
+#define P12_A0_REG_EDGE_PEAKING_EN_SHIFT          6
+#define P12_A0_REG_EDGE_PEAKING_EN_WIDTH          1
+#define P12_A0_REG_EDGE_PEAKING_EN_WR_OK          1
+#define P12_A0_REG_EDGE_PEAKING_EN_KEEP           0xBFu
+#define P12_A0_REG_EDGE_PEAKING_EN_FIXED          0x00u
+#define P12_A0_REG_EDGE_PEAKING_EN_OFF            0x00u
+#define P12_A0_REG_EDGE_PEAKING_EN_ON             0x40u
+#define COLOR_SHP_CTRL0_REG_EDGE_PEAKING_EN_REG   P12_A0_REG
+#define COLOR_SHP_CTRL0_REG_EDGE_PEAKING_EN_MASK  0x40u
+#define COLOR_SHP_CTRL0_REG_EDGE_PEAKING_EN_SHIFT 6
+#define COLOR_SHP_CTRL0_REG_EDGE_PEAKING_EN_WIDTH 1
+#define COLOR_SHP_CTRL0_REG_EDGE_PEAKING_EN_WR_OK 1
+#define COLOR_SHP_CTRL0_REG_EDGE_PEAKING_EN_KEEP  0xBFu
+#define COLOR_SHP_CTRL0_REG_EDGE_PEAKING_EN_FIXED 0x00u
+#define COLOR_SHP_CTRL0_REG_EDGE_PEAKING_EN_OFF   0x00u
+#define COLOR_SHP_CTRL0_REG_EDGE_PEAKING_EN_ON    0x40u
 /* P12.A0.reg_texpeaking_en (RW bits 5:5): reg_texpeaking_en */
-#define P12_A0_REG_TEXPEAKING_EN_REG   P12_A0_REG
-#define P12_A0_REG_TEXPEAKING_EN_MASK  0x20u
-#define P12_A0_REG_TEXPEAKING_EN_SHIFT 5
-#define P12_A0_REG_TEXPEAKING_EN_WIDTH 1
-#define P12_A0_REG_TEXPEAKING_EN_WR_OK 1
-#define P12_A0_REG_TEXPEAKING_EN_KEEP  0xDFu
-#define P12_A0_REG_TEXPEAKING_EN_FIXED 0x00u
+#define P12_A0_REG_TEXPEAKING_EN_REG            P12_A0_REG
+#define P12_A0_REG_TEXPEAKING_EN_MASK           0x20u
+#define P12_A0_REG_TEXPEAKING_EN_SHIFT          5
+#define P12_A0_REG_TEXPEAKING_EN_WIDTH          1
+#define P12_A0_REG_TEXPEAKING_EN_WR_OK          1
+#define P12_A0_REG_TEXPEAKING_EN_KEEP           0xDFu
+#define P12_A0_REG_TEXPEAKING_EN_FIXED          0x00u
+#define P12_A0_REG_TEXPEAKING_EN_OFF            0x00u
+#define P12_A0_REG_TEXPEAKING_EN_ON             0x20u
+#define COLOR_SHP_CTRL0_REG_TEXPEAKING_EN_REG   P12_A0_REG
+#define COLOR_SHP_CTRL0_REG_TEXPEAKING_EN_MASK  0x20u
+#define COLOR_SHP_CTRL0_REG_TEXPEAKING_EN_SHIFT 5
+#define COLOR_SHP_CTRL0_REG_TEXPEAKING_EN_WIDTH 1
+#define COLOR_SHP_CTRL0_REG_TEXPEAKING_EN_WR_OK 1
+#define COLOR_SHP_CTRL0_REG_TEXPEAKING_EN_KEEP  0xDFu
+#define COLOR_SHP_CTRL0_REG_TEXPEAKING_EN_FIXED 0x00u
+#define COLOR_SHP_CTRL0_REG_TEXPEAKING_EN_OFF   0x00u
+#define COLOR_SHP_CTRL0_REG_TEXPEAKING_EN_ON    0x20u
 /* P12.A0.reg_vertical_peaking_en (RW bits 4:4): reg_vertical_peaking_en */
-#define P12_A0_REG_VERTICAL_PEAKING_EN_REG   P12_A0_REG
-#define P12_A0_REG_VERTICAL_PEAKING_EN_MASK  0x10u
-#define P12_A0_REG_VERTICAL_PEAKING_EN_SHIFT 4
-#define P12_A0_REG_VERTICAL_PEAKING_EN_WIDTH 1
-#define P12_A0_REG_VERTICAL_PEAKING_EN_WR_OK 1
-#define P12_A0_REG_VERTICAL_PEAKING_EN_KEEP  0xEFu
-#define P12_A0_REG_VERTICAL_PEAKING_EN_FIXED 0x00u
+#define P12_A0_REG_VERTICAL_PEAKING_EN_REG            P12_A0_REG
+#define P12_A0_REG_VERTICAL_PEAKING_EN_MASK           0x10u
+#define P12_A0_REG_VERTICAL_PEAKING_EN_SHIFT          4
+#define P12_A0_REG_VERTICAL_PEAKING_EN_WIDTH          1
+#define P12_A0_REG_VERTICAL_PEAKING_EN_WR_OK          1
+#define P12_A0_REG_VERTICAL_PEAKING_EN_KEEP           0xEFu
+#define P12_A0_REG_VERTICAL_PEAKING_EN_FIXED          0x00u
+#define P12_A0_REG_VERTICAL_PEAKING_EN_OFF            0x00u
+#define P12_A0_REG_VERTICAL_PEAKING_EN_ON             0x10u
+#define COLOR_SHP_CTRL0_REG_VERTICAL_PEAKING_EN_REG   P12_A0_REG
+#define COLOR_SHP_CTRL0_REG_VERTICAL_PEAKING_EN_MASK  0x10u
+#define COLOR_SHP_CTRL0_REG_VERTICAL_PEAKING_EN_SHIFT 4
+#define COLOR_SHP_CTRL0_REG_VERTICAL_PEAKING_EN_WIDTH 1
+#define COLOR_SHP_CTRL0_REG_VERTICAL_PEAKING_EN_WR_OK 1
+#define COLOR_SHP_CTRL0_REG_VERTICAL_PEAKING_EN_KEEP  0xEFu
+#define COLOR_SHP_CTRL0_REG_VERTICAL_PEAKING_EN_FIXED 0x00u
+#define COLOR_SHP_CTRL0_REG_VERTICAL_PEAKING_EN_OFF   0x00u
+#define COLOR_SHP_CTRL0_REG_VERTICAL_PEAKING_EN_ON    0x10u
 /* P12.A0.reg_dvs_dlyline_enable (RW bits 3:3): reg_dvs_dlyline_enable */
-#define P12_A0_REG_DVS_DLYLINE_ENABLE_REG   P12_A0_REG
-#define P12_A0_REG_DVS_DLYLINE_ENABLE_MASK  0x08u
-#define P12_A0_REG_DVS_DLYLINE_ENABLE_SHIFT 3
-#define P12_A0_REG_DVS_DLYLINE_ENABLE_WIDTH 1
-#define P12_A0_REG_DVS_DLYLINE_ENABLE_WR_OK 1
-#define P12_A0_REG_DVS_DLYLINE_ENABLE_KEEP  0xF7u
-#define P12_A0_REG_DVS_DLYLINE_ENABLE_FIXED 0x00u
+#define P12_A0_REG_DVS_DLYLINE_ENABLE_REG            P12_A0_REG
+#define P12_A0_REG_DVS_DLYLINE_ENABLE_MASK           0x08u
+#define P12_A0_REG_DVS_DLYLINE_ENABLE_SHIFT          3
+#define P12_A0_REG_DVS_DLYLINE_ENABLE_WIDTH          1
+#define P12_A0_REG_DVS_DLYLINE_ENABLE_WR_OK          1
+#define P12_A0_REG_DVS_DLYLINE_ENABLE_KEEP           0xF7u
+#define P12_A0_REG_DVS_DLYLINE_ENABLE_FIXED          0x00u
+#define P12_A0_REG_DVS_DLYLINE_ENABLE_OFF            0x00u
+#define P12_A0_REG_DVS_DLYLINE_ENABLE_ON             0x08u
+#define COLOR_SHP_CTRL0_REG_DVS_DLYLINE_ENABLE_REG   P12_A0_REG
+#define COLOR_SHP_CTRL0_REG_DVS_DLYLINE_ENABLE_MASK  0x08u
+#define COLOR_SHP_CTRL0_REG_DVS_DLYLINE_ENABLE_SHIFT 3
+#define COLOR_SHP_CTRL0_REG_DVS_DLYLINE_ENABLE_WIDTH 1
+#define COLOR_SHP_CTRL0_REG_DVS_DLYLINE_ENABLE_WR_OK 1
+#define COLOR_SHP_CTRL0_REG_DVS_DLYLINE_ENABLE_KEEP  0xF7u
+#define COLOR_SHP_CTRL0_REG_DVS_DLYLINE_ENABLE_FIXED 0x00u
+#define COLOR_SHP_CTRL0_REG_DVS_DLYLINE_ENABLE_OFF   0x00u
+#define COLOR_SHP_CTRL0_REG_DVS_DLYLINE_ENABLE_ON    0x08u
 /* P12.A0.reg_hor_wtsum_en (RW bits 2:2): reg_hor_wtsum_en */
-#define P12_A0_REG_HOR_WTSUM_EN_REG   P12_A0_REG
-#define P12_A0_REG_HOR_WTSUM_EN_MASK  0x04u
-#define P12_A0_REG_HOR_WTSUM_EN_SHIFT 2
-#define P12_A0_REG_HOR_WTSUM_EN_WIDTH 1
-#define P12_A0_REG_HOR_WTSUM_EN_WR_OK 1
-#define P12_A0_REG_HOR_WTSUM_EN_KEEP  0xFBu
-#define P12_A0_REG_HOR_WTSUM_EN_FIXED 0x00u
+#define P12_A0_REG_HOR_WTSUM_EN_REG            P12_A0_REG
+#define P12_A0_REG_HOR_WTSUM_EN_MASK           0x04u
+#define P12_A0_REG_HOR_WTSUM_EN_SHIFT          2
+#define P12_A0_REG_HOR_WTSUM_EN_WIDTH          1
+#define P12_A0_REG_HOR_WTSUM_EN_WR_OK          1
+#define P12_A0_REG_HOR_WTSUM_EN_KEEP           0xFBu
+#define P12_A0_REG_HOR_WTSUM_EN_FIXED          0x00u
+#define P12_A0_REG_HOR_WTSUM_EN_OFF            0x00u
+#define P12_A0_REG_HOR_WTSUM_EN_ON             0x04u
+#define COLOR_SHP_CTRL0_REG_HOR_WTSUM_EN_REG   P12_A0_REG
+#define COLOR_SHP_CTRL0_REG_HOR_WTSUM_EN_MASK  0x04u
+#define COLOR_SHP_CTRL0_REG_HOR_WTSUM_EN_SHIFT 2
+#define COLOR_SHP_CTRL0_REG_HOR_WTSUM_EN_WIDTH 1
+#define COLOR_SHP_CTRL0_REG_HOR_WTSUM_EN_WR_OK 1
+#define COLOR_SHP_CTRL0_REG_HOR_WTSUM_EN_KEEP  0xFBu
+#define COLOR_SHP_CTRL0_REG_HOR_WTSUM_EN_FIXED 0x00u
+#define COLOR_SHP_CTRL0_REG_HOR_WTSUM_EN_OFF   0x00u
+#define COLOR_SHP_CTRL0_REG_HOR_WTSUM_EN_ON    0x04u
 /* P12.A0.reg_skipir_en (RW bits 1:1): reg_skipir_en */
-#define P12_A0_REG_SKIPIR_EN_REG   P12_A0_REG
-#define P12_A0_REG_SKIPIR_EN_MASK  0x02u
-#define P12_A0_REG_SKIPIR_EN_SHIFT 1
-#define P12_A0_REG_SKIPIR_EN_WIDTH 1
-#define P12_A0_REG_SKIPIR_EN_WR_OK 1
-#define P12_A0_REG_SKIPIR_EN_KEEP  0xFDu
-#define P12_A0_REG_SKIPIR_EN_FIXED 0x00u
+#define P12_A0_REG_SKIPIR_EN_REG            P12_A0_REG
+#define P12_A0_REG_SKIPIR_EN_MASK           0x02u
+#define P12_A0_REG_SKIPIR_EN_SHIFT          1
+#define P12_A0_REG_SKIPIR_EN_WIDTH          1
+#define P12_A0_REG_SKIPIR_EN_WR_OK          1
+#define P12_A0_REG_SKIPIR_EN_KEEP           0xFDu
+#define P12_A0_REG_SKIPIR_EN_FIXED          0x00u
+#define P12_A0_REG_SKIPIR_EN_OFF            0x00u
+#define P12_A0_REG_SKIPIR_EN_ON             0x02u
+#define COLOR_SHP_CTRL0_REG_SKIPIR_EN_REG   P12_A0_REG
+#define COLOR_SHP_CTRL0_REG_SKIPIR_EN_MASK  0x02u
+#define COLOR_SHP_CTRL0_REG_SKIPIR_EN_SHIFT 1
+#define COLOR_SHP_CTRL0_REG_SKIPIR_EN_WIDTH 1
+#define COLOR_SHP_CTRL0_REG_SKIPIR_EN_WR_OK 1
+#define COLOR_SHP_CTRL0_REG_SKIPIR_EN_KEEP  0xFDu
+#define COLOR_SHP_CTRL0_REG_SKIPIR_EN_FIXED 0x00u
+#define COLOR_SHP_CTRL0_REG_SKIPIR_EN_OFF   0x00u
+#define COLOR_SHP_CTRL0_REG_SKIPIR_EN_ON    0x02u
 /* P12.A0.reg_cds_en (RW bits 0:0): reg_cds_en */
-#define P12_A0_REG_CDS_EN_REG   P12_A0_REG
-#define P12_A0_REG_CDS_EN_MASK  0x01u
-#define P12_A0_REG_CDS_EN_SHIFT 0
-#define P12_A0_REG_CDS_EN_WIDTH 1
-#define P12_A0_REG_CDS_EN_WR_OK 1
-#define P12_A0_REG_CDS_EN_KEEP  0xFEu
-#define P12_A0_REG_CDS_EN_FIXED 0x00u
+#define P12_A0_REG_CDS_EN_REG            P12_A0_REG
+#define P12_A0_REG_CDS_EN_MASK           0x01u
+#define P12_A0_REG_CDS_EN_SHIFT          0
+#define P12_A0_REG_CDS_EN_WIDTH          1
+#define P12_A0_REG_CDS_EN_WR_OK          1
+#define P12_A0_REG_CDS_EN_KEEP           0xFEu
+#define P12_A0_REG_CDS_EN_FIXED          0x00u
+#define P12_A0_REG_CDS_EN_OFF            0x00u
+#define P12_A0_REG_CDS_EN_ON             0x01u
+#define COLOR_SHP_CTRL0_REG_CDS_EN_REG   P12_A0_REG
+#define COLOR_SHP_CTRL0_REG_CDS_EN_MASK  0x01u
+#define COLOR_SHP_CTRL0_REG_CDS_EN_SHIFT 0
+#define COLOR_SHP_CTRL0_REG_CDS_EN_WIDTH 1
+#define COLOR_SHP_CTRL0_REG_CDS_EN_WR_OK 1
+#define COLOR_SHP_CTRL0_REG_CDS_EN_KEEP  0xFEu
+#define COLOR_SHP_CTRL0_REG_CDS_EN_FIXED 0x00u
+#define COLOR_SHP_CTRL0_REG_CDS_EN_OFF   0x00u
+#define COLOR_SHP_CTRL0_REG_CDS_EN_ON    0x01u
 
-/* ---- P12_A1 (P12.A1): page 12 0x12A1 */
-#define P12_A1_REG         0x12A1u
-#define P12_A1_NOKEEP_MASK 0x00u
-#define P12_A1_NOWR_MASK   0x00u
-#define P12_A1_W1C_MASK    0x00u
-#define P12_A1_FIXED       0x00u
+/* ---- P12_A1 (P12.A1) COLOR_SHP_CTRL1: page 12 0x12A1 */
+#define P12_A1_REG                  0x12A1u
+#define P12_A1_NOKEEP_MASK          0x00u
+#define P12_A1_NOWR_MASK            0x00u
+#define P12_A1_W1C_MASK             0x00u
+#define P12_A1_FIXED                0x00u
+#define COLOR_SHP_CTRL1_REG         0x12A1u
+#define COLOR_SHP_CTRL1_NOKEEP_MASK 0x00u
+#define COLOR_SHP_CTRL1_NOWR_MASK   0x00u
+#define COLOR_SHP_CTRL1_W1C_MASK    0x00u
+#define COLOR_SHP_CTRL1_FIXED       0x00u
 /* P12.A1.reg_thinline_en (RW bits 7:7): reg_thinline_en */
-#define P12_A1_REG_THINLINE_EN_REG   P12_A1_REG
-#define P12_A1_REG_THINLINE_EN_MASK  0x80u
-#define P12_A1_REG_THINLINE_EN_SHIFT 7
-#define P12_A1_REG_THINLINE_EN_WIDTH 1
-#define P12_A1_REG_THINLINE_EN_WR_OK 1
-#define P12_A1_REG_THINLINE_EN_KEEP  0x7Fu
-#define P12_A1_REG_THINLINE_EN_FIXED 0x00u
+#define P12_A1_REG_THINLINE_EN_REG            P12_A1_REG
+#define P12_A1_REG_THINLINE_EN_MASK           0x80u
+#define P12_A1_REG_THINLINE_EN_SHIFT          7
+#define P12_A1_REG_THINLINE_EN_WIDTH          1
+#define P12_A1_REG_THINLINE_EN_WR_OK          1
+#define P12_A1_REG_THINLINE_EN_KEEP           0x7Fu
+#define P12_A1_REG_THINLINE_EN_FIXED          0x00u
+#define P12_A1_REG_THINLINE_EN_OFF            0x00u
+#define P12_A1_REG_THINLINE_EN_ON             0x80u
+#define COLOR_SHP_CTRL1_REG_THINLINE_EN_REG   P12_A1_REG
+#define COLOR_SHP_CTRL1_REG_THINLINE_EN_MASK  0x80u
+#define COLOR_SHP_CTRL1_REG_THINLINE_EN_SHIFT 7
+#define COLOR_SHP_CTRL1_REG_THINLINE_EN_WIDTH 1
+#define COLOR_SHP_CTRL1_REG_THINLINE_EN_WR_OK 1
+#define COLOR_SHP_CTRL1_REG_THINLINE_EN_KEEP  0x7Fu
+#define COLOR_SHP_CTRL1_REG_THINLINE_EN_FIXED 0x00u
+#define COLOR_SHP_CTRL1_REG_THINLINE_EN_OFF   0x00u
+#define COLOR_SHP_CTRL1_REG_THINLINE_EN_ON    0x80u
 /* P12.A1.reg_ver_tex_en (RW bits 6:6): reg_ver_tex_en */
-#define P12_A1_REG_VER_TEX_EN_REG   P12_A1_REG
-#define P12_A1_REG_VER_TEX_EN_MASK  0x40u
-#define P12_A1_REG_VER_TEX_EN_SHIFT 6
-#define P12_A1_REG_VER_TEX_EN_WIDTH 1
-#define P12_A1_REG_VER_TEX_EN_WR_OK 1
-#define P12_A1_REG_VER_TEX_EN_KEEP  0xBFu
-#define P12_A1_REG_VER_TEX_EN_FIXED 0x00u
+#define P12_A1_REG_VER_TEX_EN_REG            P12_A1_REG
+#define P12_A1_REG_VER_TEX_EN_MASK           0x40u
+#define P12_A1_REG_VER_TEX_EN_SHIFT          6
+#define P12_A1_REG_VER_TEX_EN_WIDTH          1
+#define P12_A1_REG_VER_TEX_EN_WR_OK          1
+#define P12_A1_REG_VER_TEX_EN_KEEP           0xBFu
+#define P12_A1_REG_VER_TEX_EN_FIXED          0x00u
+#define P12_A1_REG_VER_TEX_EN_OFF            0x00u
+#define P12_A1_REG_VER_TEX_EN_ON             0x40u
+#define COLOR_SHP_CTRL1_REG_VER_TEX_EN_REG   P12_A1_REG
+#define COLOR_SHP_CTRL1_REG_VER_TEX_EN_MASK  0x40u
+#define COLOR_SHP_CTRL1_REG_VER_TEX_EN_SHIFT 6
+#define COLOR_SHP_CTRL1_REG_VER_TEX_EN_WIDTH 1
+#define COLOR_SHP_CTRL1_REG_VER_TEX_EN_WR_OK 1
+#define COLOR_SHP_CTRL1_REG_VER_TEX_EN_KEEP  0xBFu
+#define COLOR_SHP_CTRL1_REG_VER_TEX_EN_FIXED 0x00u
+#define COLOR_SHP_CTRL1_REG_VER_TEX_EN_OFF   0x00u
+#define COLOR_SHP_CTRL1_REG_VER_TEX_EN_ON    0x40u
 /* P12.A1.reg_hor_tex_en (RW bits 5:5): reg_hor_tex_en */
-#define P12_A1_REG_HOR_TEX_EN_REG   P12_A1_REG
-#define P12_A1_REG_HOR_TEX_EN_MASK  0x20u
-#define P12_A1_REG_HOR_TEX_EN_SHIFT 5
-#define P12_A1_REG_HOR_TEX_EN_WIDTH 1
-#define P12_A1_REG_HOR_TEX_EN_WR_OK 1
-#define P12_A1_REG_HOR_TEX_EN_KEEP  0xDFu
-#define P12_A1_REG_HOR_TEX_EN_FIXED 0x00u
+#define P12_A1_REG_HOR_TEX_EN_REG            P12_A1_REG
+#define P12_A1_REG_HOR_TEX_EN_MASK           0x20u
+#define P12_A1_REG_HOR_TEX_EN_SHIFT          5
+#define P12_A1_REG_HOR_TEX_EN_WIDTH          1
+#define P12_A1_REG_HOR_TEX_EN_WR_OK          1
+#define P12_A1_REG_HOR_TEX_EN_KEEP           0xDFu
+#define P12_A1_REG_HOR_TEX_EN_FIXED          0x00u
+#define P12_A1_REG_HOR_TEX_EN_OFF            0x00u
+#define P12_A1_REG_HOR_TEX_EN_ON             0x20u
+#define COLOR_SHP_CTRL1_REG_HOR_TEX_EN_REG   P12_A1_REG
+#define COLOR_SHP_CTRL1_REG_HOR_TEX_EN_MASK  0x20u
+#define COLOR_SHP_CTRL1_REG_HOR_TEX_EN_SHIFT 5
+#define COLOR_SHP_CTRL1_REG_HOR_TEX_EN_WIDTH 1
+#define COLOR_SHP_CTRL1_REG_HOR_TEX_EN_WR_OK 1
+#define COLOR_SHP_CTRL1_REG_HOR_TEX_EN_KEEP  0xDFu
+#define COLOR_SHP_CTRL1_REG_HOR_TEX_EN_FIXED 0x00u
+#define COLOR_SHP_CTRL1_REG_HOR_TEX_EN_OFF   0x00u
+#define COLOR_SHP_CTRL1_REG_HOR_TEX_EN_ON    0x20u
 /* P12.A1.reg_ver_wtsum_en (RW bits 4:4): reg_ver_wtsum_en */
-#define P12_A1_REG_VER_WTSUM_EN_REG   P12_A1_REG
-#define P12_A1_REG_VER_WTSUM_EN_MASK  0x10u
-#define P12_A1_REG_VER_WTSUM_EN_SHIFT 4
-#define P12_A1_REG_VER_WTSUM_EN_WIDTH 1
-#define P12_A1_REG_VER_WTSUM_EN_WR_OK 1
-#define P12_A1_REG_VER_WTSUM_EN_KEEP  0xEFu
-#define P12_A1_REG_VER_WTSUM_EN_FIXED 0x00u
+#define P12_A1_REG_VER_WTSUM_EN_REG            P12_A1_REG
+#define P12_A1_REG_VER_WTSUM_EN_MASK           0x10u
+#define P12_A1_REG_VER_WTSUM_EN_SHIFT          4
+#define P12_A1_REG_VER_WTSUM_EN_WIDTH          1
+#define P12_A1_REG_VER_WTSUM_EN_WR_OK          1
+#define P12_A1_REG_VER_WTSUM_EN_KEEP           0xEFu
+#define P12_A1_REG_VER_WTSUM_EN_FIXED          0x00u
+#define P12_A1_REG_VER_WTSUM_EN_OFF            0x00u
+#define P12_A1_REG_VER_WTSUM_EN_ON             0x10u
+#define COLOR_SHP_CTRL1_REG_VER_WTSUM_EN_REG   P12_A1_REG
+#define COLOR_SHP_CTRL1_REG_VER_WTSUM_EN_MASK  0x10u
+#define COLOR_SHP_CTRL1_REG_VER_WTSUM_EN_SHIFT 4
+#define COLOR_SHP_CTRL1_REG_VER_WTSUM_EN_WIDTH 1
+#define COLOR_SHP_CTRL1_REG_VER_WTSUM_EN_WR_OK 1
+#define COLOR_SHP_CTRL1_REG_VER_WTSUM_EN_KEEP  0xEFu
+#define COLOR_SHP_CTRL1_REG_VER_WTSUM_EN_FIXED 0x00u
+#define COLOR_SHP_CTRL1_REG_VER_WTSUM_EN_OFF   0x00u
+#define COLOR_SHP_CTRL1_REG_VER_WTSUM_EN_ON    0x10u
 /* P12.A1.reg_hor_emf_en (RW bits 3:3): reg_hor_emf_en */
-#define P12_A1_REG_HOR_EMF_EN_REG   P12_A1_REG
-#define P12_A1_REG_HOR_EMF_EN_MASK  0x08u
-#define P12_A1_REG_HOR_EMF_EN_SHIFT 3
-#define P12_A1_REG_HOR_EMF_EN_WIDTH 1
-#define P12_A1_REG_HOR_EMF_EN_WR_OK 1
-#define P12_A1_REG_HOR_EMF_EN_KEEP  0xF7u
-#define P12_A1_REG_HOR_EMF_EN_FIXED 0x00u
+#define P12_A1_REG_HOR_EMF_EN_REG            P12_A1_REG
+#define P12_A1_REG_HOR_EMF_EN_MASK           0x08u
+#define P12_A1_REG_HOR_EMF_EN_SHIFT          3
+#define P12_A1_REG_HOR_EMF_EN_WIDTH          1
+#define P12_A1_REG_HOR_EMF_EN_WR_OK          1
+#define P12_A1_REG_HOR_EMF_EN_KEEP           0xF7u
+#define P12_A1_REG_HOR_EMF_EN_FIXED          0x00u
+#define P12_A1_REG_HOR_EMF_EN_OFF            0x00u
+#define P12_A1_REG_HOR_EMF_EN_ON             0x08u
+#define COLOR_SHP_CTRL1_REG_HOR_EMF_EN_REG   P12_A1_REG
+#define COLOR_SHP_CTRL1_REG_HOR_EMF_EN_MASK  0x08u
+#define COLOR_SHP_CTRL1_REG_HOR_EMF_EN_SHIFT 3
+#define COLOR_SHP_CTRL1_REG_HOR_EMF_EN_WIDTH 1
+#define COLOR_SHP_CTRL1_REG_HOR_EMF_EN_WR_OK 1
+#define COLOR_SHP_CTRL1_REG_HOR_EMF_EN_KEEP  0xF7u
+#define COLOR_SHP_CTRL1_REG_HOR_EMF_EN_FIXED 0x00u
+#define COLOR_SHP_CTRL1_REG_HOR_EMF_EN_OFF   0x00u
+#define COLOR_SHP_CTRL1_REG_HOR_EMF_EN_ON    0x08u
 /* P12.A1.reg_ver_emf_en (RW bits 2:2): reg_ver_emf_en */
-#define P12_A1_REG_VER_EMF_EN_REG   P12_A1_REG
-#define P12_A1_REG_VER_EMF_EN_MASK  0x04u
-#define P12_A1_REG_VER_EMF_EN_SHIFT 2
-#define P12_A1_REG_VER_EMF_EN_WIDTH 1
-#define P12_A1_REG_VER_EMF_EN_WR_OK 1
-#define P12_A1_REG_VER_EMF_EN_KEEP  0xFBu
-#define P12_A1_REG_VER_EMF_EN_FIXED 0x00u
+#define P12_A1_REG_VER_EMF_EN_REG            P12_A1_REG
+#define P12_A1_REG_VER_EMF_EN_MASK           0x04u
+#define P12_A1_REG_VER_EMF_EN_SHIFT          2
+#define P12_A1_REG_VER_EMF_EN_WIDTH          1
+#define P12_A1_REG_VER_EMF_EN_WR_OK          1
+#define P12_A1_REG_VER_EMF_EN_KEEP           0xFBu
+#define P12_A1_REG_VER_EMF_EN_FIXED          0x00u
+#define P12_A1_REG_VER_EMF_EN_OFF            0x00u
+#define P12_A1_REG_VER_EMF_EN_ON             0x04u
+#define COLOR_SHP_CTRL1_REG_VER_EMF_EN_REG   P12_A1_REG
+#define COLOR_SHP_CTRL1_REG_VER_EMF_EN_MASK  0x04u
+#define COLOR_SHP_CTRL1_REG_VER_EMF_EN_SHIFT 2
+#define COLOR_SHP_CTRL1_REG_VER_EMF_EN_WIDTH 1
+#define COLOR_SHP_CTRL1_REG_VER_EMF_EN_WR_OK 1
+#define COLOR_SHP_CTRL1_REG_VER_EMF_EN_KEEP  0xFBu
+#define COLOR_SHP_CTRL1_REG_VER_EMF_EN_FIXED 0x00u
+#define COLOR_SHP_CTRL1_REG_VER_EMF_EN_OFF   0x00u
+#define COLOR_SHP_CTRL1_REG_VER_EMF_EN_ON    0x04u
 /* P12.A1.reg_ecs_en (RW bits 1:1): reg_ecs_en */
-#define P12_A1_REG_ECS_EN_REG   P12_A1_REG
-#define P12_A1_REG_ECS_EN_MASK  0x02u
-#define P12_A1_REG_ECS_EN_SHIFT 1
-#define P12_A1_REG_ECS_EN_WIDTH 1
-#define P12_A1_REG_ECS_EN_WR_OK 1
-#define P12_A1_REG_ECS_EN_KEEP  0xFDu
-#define P12_A1_REG_ECS_EN_FIXED 0x00u
+#define P12_A1_REG_ECS_EN_REG            P12_A1_REG
+#define P12_A1_REG_ECS_EN_MASK           0x02u
+#define P12_A1_REG_ECS_EN_SHIFT          1
+#define P12_A1_REG_ECS_EN_WIDTH          1
+#define P12_A1_REG_ECS_EN_WR_OK          1
+#define P12_A1_REG_ECS_EN_KEEP           0xFDu
+#define P12_A1_REG_ECS_EN_FIXED          0x00u
+#define P12_A1_REG_ECS_EN_OFF            0x00u
+#define P12_A1_REG_ECS_EN_ON             0x02u
+#define COLOR_SHP_CTRL1_REG_ECS_EN_REG   P12_A1_REG
+#define COLOR_SHP_CTRL1_REG_ECS_EN_MASK  0x02u
+#define COLOR_SHP_CTRL1_REG_ECS_EN_SHIFT 1
+#define COLOR_SHP_CTRL1_REG_ECS_EN_WIDTH 1
+#define COLOR_SHP_CTRL1_REG_ECS_EN_WR_OK 1
+#define COLOR_SHP_CTRL1_REG_ECS_EN_KEEP  0xFDu
+#define COLOR_SHP_CTRL1_REG_ECS_EN_FIXED 0x00u
+#define COLOR_SHP_CTRL1_REG_ECS_EN_OFF   0x00u
+#define COLOR_SHP_CTRL1_REG_ECS_EN_ON    0x02u
 /* P12.A1.reg_mf_blend_en (RW bits 0:0): reg_mf_blend_en */
-#define P12_A1_REG_MF_BLEND_EN_REG   P12_A1_REG
-#define P12_A1_REG_MF_BLEND_EN_MASK  0x01u
-#define P12_A1_REG_MF_BLEND_EN_SHIFT 0
-#define P12_A1_REG_MF_BLEND_EN_WIDTH 1
-#define P12_A1_REG_MF_BLEND_EN_WR_OK 1
-#define P12_A1_REG_MF_BLEND_EN_KEEP  0xFEu
-#define P12_A1_REG_MF_BLEND_EN_FIXED 0x00u
+#define P12_A1_REG_MF_BLEND_EN_REG            P12_A1_REG
+#define P12_A1_REG_MF_BLEND_EN_MASK           0x01u
+#define P12_A1_REG_MF_BLEND_EN_SHIFT          0
+#define P12_A1_REG_MF_BLEND_EN_WIDTH          1
+#define P12_A1_REG_MF_BLEND_EN_WR_OK          1
+#define P12_A1_REG_MF_BLEND_EN_KEEP           0xFEu
+#define P12_A1_REG_MF_BLEND_EN_FIXED          0x00u
+#define P12_A1_REG_MF_BLEND_EN_OFF            0x00u
+#define P12_A1_REG_MF_BLEND_EN_ON             0x01u
+#define COLOR_SHP_CTRL1_REG_MF_BLEND_EN_REG   P12_A1_REG
+#define COLOR_SHP_CTRL1_REG_MF_BLEND_EN_MASK  0x01u
+#define COLOR_SHP_CTRL1_REG_MF_BLEND_EN_SHIFT 0
+#define COLOR_SHP_CTRL1_REG_MF_BLEND_EN_WIDTH 1
+#define COLOR_SHP_CTRL1_REG_MF_BLEND_EN_WR_OK 1
+#define COLOR_SHP_CTRL1_REG_MF_BLEND_EN_KEEP  0xFEu
+#define COLOR_SHP_CTRL1_REG_MF_BLEND_EN_FIXED 0x00u
+#define COLOR_SHP_CTRL1_REG_MF_BLEND_EN_OFF   0x00u
+#define COLOR_SHP_CTRL1_REG_MF_BLEND_EN_ON    0x01u
+
+/* ---- P12_A3 (P12.A3) COLOR_SHP_DEBUG0: page 12 0x12A3 */
+#define P12_A3_REG                   0x12A3u
+#define P12_A3_NOKEEP_MASK           0x08u
+#define P12_A3_NOWR_MASK             0x08u
+#define P12_A3_W1C_MASK              0x00u
+#define P12_A3_FIXED                 0x00u
+#define COLOR_SHP_DEBUG0_REG         0x12A3u
+#define COLOR_SHP_DEBUG0_NOKEEP_MASK 0x08u
+#define COLOR_SHP_DEBUG0_NOWR_MASK   0x08u
+#define COLOR_SHP_DEBUG0_W1C_MASK    0x00u
+#define COLOR_SHP_DEBUG0_FIXED       0x00u
+/*
+ * P12.A3.reg_debug_sharp (RW bits 7:7): debug view of the sharpness detail level (two other debug
+ * views of the block take precedence over it)
+ */
+#define P12_A3_REG_DEBUG_SHARP_REG             P12_A3_REG
+#define P12_A3_REG_DEBUG_SHARP_MASK            0x80u
+#define P12_A3_REG_DEBUG_SHARP_SHIFT           7
+#define P12_A3_REG_DEBUG_SHARP_WIDTH           1
+#define P12_A3_REG_DEBUG_SHARP_WR_OK           1
+#define P12_A3_REG_DEBUG_SHARP_KEEP            0x77u
+#define P12_A3_REG_DEBUG_SHARP_FIXED           0x00u
+#define P12_A3_REG_DEBUG_SHARP_OFF             0x00u
+#define P12_A3_REG_DEBUG_SHARP_ON              0x80u
+#define COLOR_SHP_DEBUG0_REG_DEBUG_SHARP_REG   P12_A3_REG
+#define COLOR_SHP_DEBUG0_REG_DEBUG_SHARP_MASK  0x80u
+#define COLOR_SHP_DEBUG0_REG_DEBUG_SHARP_SHIFT 7
+#define COLOR_SHP_DEBUG0_REG_DEBUG_SHARP_WIDTH 1
+#define COLOR_SHP_DEBUG0_REG_DEBUG_SHARP_WR_OK 1
+#define COLOR_SHP_DEBUG0_REG_DEBUG_SHARP_KEEP  0x77u
+#define COLOR_SHP_DEBUG0_REG_DEBUG_SHARP_FIXED 0x00u
+#define COLOR_SHP_DEBUG0_REG_DEBUG_SHARP_OFF   0x00u
+#define COLOR_SHP_DEBUG0_REG_DEBUG_SHARP_ON    0x80u
+/*
+ * P12.A3.reg_sharp_d2sft (RW bits 6:4): right shift of the detail level in that debug view, 0
+ * (weak) .. 7 (strong)
+ */
+#define P12_A3_REG_SHARP_D2SFT_REG             P12_A3_REG
+#define P12_A3_REG_SHARP_D2SFT_MASK            0x70u
+#define P12_A3_REG_SHARP_D2SFT_SHIFT           4
+#define P12_A3_REG_SHARP_D2SFT_WIDTH           3
+#define P12_A3_REG_SHARP_D2SFT_WR_OK           1
+#define P12_A3_REG_SHARP_D2SFT_KEEP            0x87u
+#define P12_A3_REG_SHARP_D2SFT_FIXED           0x00u
+#define COLOR_SHP_DEBUG0_REG_SHARP_D2SFT_REG   P12_A3_REG
+#define COLOR_SHP_DEBUG0_REG_SHARP_D2SFT_MASK  0x70u
+#define COLOR_SHP_DEBUG0_REG_SHARP_D2SFT_SHIFT 4
+#define COLOR_SHP_DEBUG0_REG_SHARP_D2SFT_WIDTH 3
+#define COLOR_SHP_DEBUG0_REG_SHARP_D2SFT_WR_OK 1
+#define COLOR_SHP_DEBUG0_REG_SHARP_D2SFT_KEEP  0x87u
+#define COLOR_SHP_DEBUG0_REG_SHARP_D2SFT_FIXED 0x00u
+/* P12.A3.rsv3 (RSV bit 3): reserved */
+#define P12_A3_RSV3_REG             P12_A3_REG
+#define P12_A3_RSV3_MASK            0x08u
+#define P12_A3_RSV3_SHIFT           3
+#define P12_A3_RSV3_WIDTH           1
+#define COLOR_SHP_DEBUG0_RSV3_REG   P12_A3_REG
+#define COLOR_SHP_DEBUG0_RSV3_MASK  0x08u
+#define COLOR_SHP_DEBUG0_RSV3_SHIFT 3
+#define COLOR_SHP_DEBUG0_RSV3_WIDTH 1
+/*
+ * P12.A3.reg_sharp_hor_debug (RW bits 2:0): horizontal debug view: 0 off (the picture), 1 the edge
+ * detection, 2 the texture detection, 3 the edge peaking, 4 the texture peaking, 5 the horizontal
+ * peaking output after the edge / texture blend; 6 and 7 reserved
+ */
+#define P12_A3_REG_SHARP_HOR_DEBUG_REG               P12_A3_REG
+#define P12_A3_REG_SHARP_HOR_DEBUG_MASK              0x07u
+#define P12_A3_REG_SHARP_HOR_DEBUG_SHIFT             0
+#define P12_A3_REG_SHARP_HOR_DEBUG_WIDTH             3
+#define P12_A3_REG_SHARP_HOR_DEBUG_WR_OK             1
+#define P12_A3_REG_SHARP_HOR_DEBUG_KEEP              0xF0u
+#define P12_A3_REG_SHARP_HOR_DEBUG_FIXED             0x00u
+#define P12_A3_REG_SHARP_HOR_DEBUG_DISABLE           0x00u
+#define P12_A3_REG_SHARP_HOR_DEBUG_EDGE              0x01u
+#define P12_A3_REG_SHARP_HOR_DEBUG_TEX               0x02u
+#define P12_A3_REG_SHARP_HOR_DEBUG_PK_EDGE           0x03u
+#define P12_A3_REG_SHARP_HOR_DEBUG_PK_TEX            0x04u
+#define P12_A3_REG_SHARP_HOR_DEBUG_PKOUT             0x05u
+#define COLOR_SHP_DEBUG0_REG_SHARP_HOR_DEBUG_REG     P12_A3_REG
+#define COLOR_SHP_DEBUG0_REG_SHARP_HOR_DEBUG_MASK    0x07u
+#define COLOR_SHP_DEBUG0_REG_SHARP_HOR_DEBUG_SHIFT   0
+#define COLOR_SHP_DEBUG0_REG_SHARP_HOR_DEBUG_WIDTH   3
+#define COLOR_SHP_DEBUG0_REG_SHARP_HOR_DEBUG_WR_OK   1
+#define COLOR_SHP_DEBUG0_REG_SHARP_HOR_DEBUG_KEEP    0xF0u
+#define COLOR_SHP_DEBUG0_REG_SHARP_HOR_DEBUG_FIXED   0x00u
+#define COLOR_SHP_DEBUG0_REG_SHARP_HOR_DEBUG_DISABLE 0x00u
+#define COLOR_SHP_DEBUG0_REG_SHARP_HOR_DEBUG_EDGE    0x01u
+#define COLOR_SHP_DEBUG0_REG_SHARP_HOR_DEBUG_TEX     0x02u
+#define COLOR_SHP_DEBUG0_REG_SHARP_HOR_DEBUG_PK_EDGE 0x03u
+#define COLOR_SHP_DEBUG0_REG_SHARP_HOR_DEBUG_PK_TEX  0x04u
+#define COLOR_SHP_DEBUG0_REG_SHARP_HOR_DEBUG_PKOUT   0x05u
+
+/* ---- P12_B1 (P12.B1) COLOR_SHP_EDGE_GAIN_POS: page 12 0x12B1 */
+#define P12_B1_REG                          0x12B1u
+#define P12_B1_NOKEEP_MASK                  0x00u
+#define P12_B1_NOWR_MASK                    0x00u
+#define P12_B1_W1C_MASK                     0x00u
+#define P12_B1_FIXED                        0x00u
+#define COLOR_SHP_EDGE_GAIN_POS_REG         0x12B1u
+#define COLOR_SHP_EDGE_GAIN_POS_NOKEEP_MASK 0x00u
+#define COLOR_SHP_EDGE_GAIN_POS_NOWR_MASK   0x00u
+#define COLOR_SHP_EDGE_GAIN_POS_W1C_MASK    0x00u
+#define COLOR_SHP_EDGE_GAIN_POS_FIXED       0x00u
+/*
+ * P12.B1.reg_edge_gain_pos (RW bits 7:0): edge peaking gain for a positive detail (the overshoot
+ * side), in 64ths; 0 adds nothing
+ */
+#define P12_B1_REG_EDGE_GAIN_POS_REG                    P12_B1_REG
+#define P12_B1_REG_EDGE_GAIN_POS_MASK                   0xFFu
+#define P12_B1_REG_EDGE_GAIN_POS_SHIFT                  0
+#define P12_B1_REG_EDGE_GAIN_POS_WIDTH                  8
+#define P12_B1_REG_EDGE_GAIN_POS_WR_OK                  1
+#define P12_B1_REG_EDGE_GAIN_POS_KEEP                   0x00u
+#define P12_B1_REG_EDGE_GAIN_POS_FIXED                  0x00u
+#define COLOR_SHP_EDGE_GAIN_POS_REG_EDGE_GAIN_POS_REG   P12_B1_REG
+#define COLOR_SHP_EDGE_GAIN_POS_REG_EDGE_GAIN_POS_MASK  0xFFu
+#define COLOR_SHP_EDGE_GAIN_POS_REG_EDGE_GAIN_POS_SHIFT 0
+#define COLOR_SHP_EDGE_GAIN_POS_REG_EDGE_GAIN_POS_WIDTH 8
+#define COLOR_SHP_EDGE_GAIN_POS_REG_EDGE_GAIN_POS_WR_OK 1
+#define COLOR_SHP_EDGE_GAIN_POS_REG_EDGE_GAIN_POS_KEEP  0x00u
+#define COLOR_SHP_EDGE_GAIN_POS_REG_EDGE_GAIN_POS_FIXED 0x00u
+
+/* ---- P12_B2 (P12.B2) COLOR_SHP_EDGE_GAIN_NEG: page 12 0x12B2 */
+#define P12_B2_REG                          0x12B2u
+#define P12_B2_NOKEEP_MASK                  0x00u
+#define P12_B2_NOWR_MASK                    0x00u
+#define P12_B2_W1C_MASK                     0x00u
+#define P12_B2_FIXED                        0x00u
+#define COLOR_SHP_EDGE_GAIN_NEG_REG         0x12B2u
+#define COLOR_SHP_EDGE_GAIN_NEG_NOKEEP_MASK 0x00u
+#define COLOR_SHP_EDGE_GAIN_NEG_NOWR_MASK   0x00u
+#define COLOR_SHP_EDGE_GAIN_NEG_W1C_MASK    0x00u
+#define COLOR_SHP_EDGE_GAIN_NEG_FIXED       0x00u
+/*
+ * P12.B2.reg_edge_gain_neg (RW bits 7:0): edge peaking gain for a negative detail (the undershoot
+ * side), in 64ths; 0 adds nothing
+ */
+#define P12_B2_REG_EDGE_GAIN_NEG_REG                    P12_B2_REG
+#define P12_B2_REG_EDGE_GAIN_NEG_MASK                   0xFFu
+#define P12_B2_REG_EDGE_GAIN_NEG_SHIFT                  0
+#define P12_B2_REG_EDGE_GAIN_NEG_WIDTH                  8
+#define P12_B2_REG_EDGE_GAIN_NEG_WR_OK                  1
+#define P12_B2_REG_EDGE_GAIN_NEG_KEEP                   0x00u
+#define P12_B2_REG_EDGE_GAIN_NEG_FIXED                  0x00u
+#define COLOR_SHP_EDGE_GAIN_NEG_REG_EDGE_GAIN_NEG_REG   P12_B2_REG
+#define COLOR_SHP_EDGE_GAIN_NEG_REG_EDGE_GAIN_NEG_MASK  0xFFu
+#define COLOR_SHP_EDGE_GAIN_NEG_REG_EDGE_GAIN_NEG_SHIFT 0
+#define COLOR_SHP_EDGE_GAIN_NEG_REG_EDGE_GAIN_NEG_WIDTH 8
+#define COLOR_SHP_EDGE_GAIN_NEG_REG_EDGE_GAIN_NEG_WR_OK 1
+#define COLOR_SHP_EDGE_GAIN_NEG_REG_EDGE_GAIN_NEG_KEEP  0x00u
+#define COLOR_SHP_EDGE_GAIN_NEG_REG_EDGE_GAIN_NEG_FIXED 0x00u
+
+/* ---- P12_D2 (P12.D2) COLOR_SHP_TEX_GAIN_POS: page 12 0x12D2 */
+#define P12_D2_REG                         0x12D2u
+#define P12_D2_NOKEEP_MASK                 0x00u
+#define P12_D2_NOWR_MASK                   0x00u
+#define P12_D2_W1C_MASK                    0x00u
+#define P12_D2_FIXED                       0x00u
+#define COLOR_SHP_TEX_GAIN_POS_REG         0x12D2u
+#define COLOR_SHP_TEX_GAIN_POS_NOKEEP_MASK 0x00u
+#define COLOR_SHP_TEX_GAIN_POS_NOWR_MASK   0x00u
+#define COLOR_SHP_TEX_GAIN_POS_W1C_MASK    0x00u
+#define COLOR_SHP_TEX_GAIN_POS_FIXED       0x00u
+/*
+ * P12.D2.reg_tex_gain_pos (RW bits 7:0): texture peaking gain for a positive detail, in 64ths; 0
+ * adds nothing
+ */
+#define P12_D2_REG_TEX_GAIN_POS_REG                   P12_D2_REG
+#define P12_D2_REG_TEX_GAIN_POS_MASK                  0xFFu
+#define P12_D2_REG_TEX_GAIN_POS_SHIFT                 0
+#define P12_D2_REG_TEX_GAIN_POS_WIDTH                 8
+#define P12_D2_REG_TEX_GAIN_POS_WR_OK                 1
+#define P12_D2_REG_TEX_GAIN_POS_KEEP                  0x00u
+#define P12_D2_REG_TEX_GAIN_POS_FIXED                 0x00u
+#define COLOR_SHP_TEX_GAIN_POS_REG_TEX_GAIN_POS_REG   P12_D2_REG
+#define COLOR_SHP_TEX_GAIN_POS_REG_TEX_GAIN_POS_MASK  0xFFu
+#define COLOR_SHP_TEX_GAIN_POS_REG_TEX_GAIN_POS_SHIFT 0
+#define COLOR_SHP_TEX_GAIN_POS_REG_TEX_GAIN_POS_WIDTH 8
+#define COLOR_SHP_TEX_GAIN_POS_REG_TEX_GAIN_POS_WR_OK 1
+#define COLOR_SHP_TEX_GAIN_POS_REG_TEX_GAIN_POS_KEEP  0x00u
+#define COLOR_SHP_TEX_GAIN_POS_REG_TEX_GAIN_POS_FIXED 0x00u
+
+/* ---- P12_D3 (P12.D3) COLOR_SHP_TEX_GAIN_NEG: page 12 0x12D3 */
+#define P12_D3_REG                         0x12D3u
+#define P12_D3_NOKEEP_MASK                 0x00u
+#define P12_D3_NOWR_MASK                   0x00u
+#define P12_D3_W1C_MASK                    0x00u
+#define P12_D3_FIXED                       0x00u
+#define COLOR_SHP_TEX_GAIN_NEG_REG         0x12D3u
+#define COLOR_SHP_TEX_GAIN_NEG_NOKEEP_MASK 0x00u
+#define COLOR_SHP_TEX_GAIN_NEG_NOWR_MASK   0x00u
+#define COLOR_SHP_TEX_GAIN_NEG_W1C_MASK    0x00u
+#define COLOR_SHP_TEX_GAIN_NEG_FIXED       0x00u
+/*
+ * P12.D3.reg_tex_gain_neg (RW bits 7:0): texture peaking gain for a negative detail, in 64ths; 0
+ * adds nothing
+ */
+#define P12_D3_REG_TEX_GAIN_NEG_REG                   P12_D3_REG
+#define P12_D3_REG_TEX_GAIN_NEG_MASK                  0xFFu
+#define P12_D3_REG_TEX_GAIN_NEG_SHIFT                 0
+#define P12_D3_REG_TEX_GAIN_NEG_WIDTH                 8
+#define P12_D3_REG_TEX_GAIN_NEG_WR_OK                 1
+#define P12_D3_REG_TEX_GAIN_NEG_KEEP                  0x00u
+#define P12_D3_REG_TEX_GAIN_NEG_FIXED                 0x00u
+#define COLOR_SHP_TEX_GAIN_NEG_REG_TEX_GAIN_NEG_REG   P12_D3_REG
+#define COLOR_SHP_TEX_GAIN_NEG_REG_TEX_GAIN_NEG_MASK  0xFFu
+#define COLOR_SHP_TEX_GAIN_NEG_REG_TEX_GAIN_NEG_SHIFT 0
+#define COLOR_SHP_TEX_GAIN_NEG_REG_TEX_GAIN_NEG_WIDTH 8
+#define COLOR_SHP_TEX_GAIN_NEG_REG_TEX_GAIN_NEG_WR_OK 1
+#define COLOR_SHP_TEX_GAIN_NEG_REG_TEX_GAIN_NEG_KEEP  0x00u
+#define COLOR_SHP_TEX_GAIN_NEG_REG_TEX_GAIN_NEG_FIXED 0x00u
+
+/* ---- P12_DF (P12.DF) COLOR_SHP_VER_GAIN_POS: page 12 0x12DF */
+#define P12_DF_REG                         0x12DFu
+#define P12_DF_NOKEEP_MASK                 0x00u
+#define P12_DF_NOWR_MASK                   0x00u
+#define P12_DF_W1C_MASK                    0x00u
+#define P12_DF_FIXED                       0x00u
+#define COLOR_SHP_VER_GAIN_POS_REG         0x12DFu
+#define COLOR_SHP_VER_GAIN_POS_NOKEEP_MASK 0x00u
+#define COLOR_SHP_VER_GAIN_POS_NOWR_MASK   0x00u
+#define COLOR_SHP_VER_GAIN_POS_W1C_MASK    0x00u
+#define COLOR_SHP_VER_GAIN_POS_FIXED       0x00u
+/*
+ * P12.DF.reg_ver_gain_pos (RW bits 7:0): vertical peaking gain for a positive detail, in 64ths; 0
+ * adds nothing
+ */
+#define P12_DF_REG_VER_GAIN_POS_REG                   P12_DF_REG
+#define P12_DF_REG_VER_GAIN_POS_MASK                  0xFFu
+#define P12_DF_REG_VER_GAIN_POS_SHIFT                 0
+#define P12_DF_REG_VER_GAIN_POS_WIDTH                 8
+#define P12_DF_REG_VER_GAIN_POS_WR_OK                 1
+#define P12_DF_REG_VER_GAIN_POS_KEEP                  0x00u
+#define P12_DF_REG_VER_GAIN_POS_FIXED                 0x00u
+#define COLOR_SHP_VER_GAIN_POS_REG_VER_GAIN_POS_REG   P12_DF_REG
+#define COLOR_SHP_VER_GAIN_POS_REG_VER_GAIN_POS_MASK  0xFFu
+#define COLOR_SHP_VER_GAIN_POS_REG_VER_GAIN_POS_SHIFT 0
+#define COLOR_SHP_VER_GAIN_POS_REG_VER_GAIN_POS_WIDTH 8
+#define COLOR_SHP_VER_GAIN_POS_REG_VER_GAIN_POS_WR_OK 1
+#define COLOR_SHP_VER_GAIN_POS_REG_VER_GAIN_POS_KEEP  0x00u
+#define COLOR_SHP_VER_GAIN_POS_REG_VER_GAIN_POS_FIXED 0x00u
+
+/* ---- P12_E0 (P12.E0) COLOR_SHP_VER_GAIN_NEG: page 12 0x12E0 */
+#define P12_E0_REG                         0x12E0u
+#define P12_E0_NOKEEP_MASK                 0x00u
+#define P12_E0_NOWR_MASK                   0x00u
+#define P12_E0_W1C_MASK                    0x00u
+#define P12_E0_FIXED                       0x00u
+#define COLOR_SHP_VER_GAIN_NEG_REG         0x12E0u
+#define COLOR_SHP_VER_GAIN_NEG_NOKEEP_MASK 0x00u
+#define COLOR_SHP_VER_GAIN_NEG_NOWR_MASK   0x00u
+#define COLOR_SHP_VER_GAIN_NEG_W1C_MASK    0x00u
+#define COLOR_SHP_VER_GAIN_NEG_FIXED       0x00u
+/*
+ * P12.E0.reg_ver_gain_neg (RW bits 7:0): vertical peaking gain for a negative detail, in 64ths; 0
+ * adds nothing
+ */
+#define P12_E0_REG_VER_GAIN_NEG_REG                   P12_E0_REG
+#define P12_E0_REG_VER_GAIN_NEG_MASK                  0xFFu
+#define P12_E0_REG_VER_GAIN_NEG_SHIFT                 0
+#define P12_E0_REG_VER_GAIN_NEG_WIDTH                 8
+#define P12_E0_REG_VER_GAIN_NEG_WR_OK                 1
+#define P12_E0_REG_VER_GAIN_NEG_KEEP                  0x00u
+#define P12_E0_REG_VER_GAIN_NEG_FIXED                 0x00u
+#define COLOR_SHP_VER_GAIN_NEG_REG_VER_GAIN_NEG_REG   P12_E0_REG
+#define COLOR_SHP_VER_GAIN_NEG_REG_VER_GAIN_NEG_MASK  0xFFu
+#define COLOR_SHP_VER_GAIN_NEG_REG_VER_GAIN_NEG_SHIFT 0
+#define COLOR_SHP_VER_GAIN_NEG_REG_VER_GAIN_NEG_WIDTH 8
+#define COLOR_SHP_VER_GAIN_NEG_REG_VER_GAIN_NEG_WR_OK 1
+#define COLOR_SHP_VER_GAIN_NEG_REG_VER_GAIN_NEG_KEEP  0x00u
+#define COLOR_SHP_VER_GAIN_NEG_REG_VER_GAIN_NEG_FIXED 0x00u
 
 /* ---- P14_A1 (P14.A1) COLOR_CSC_CTRL: page 14 0x14A1 */
 #define P14_A1_REG                 0x14A1u
@@ -21667,7 +28989,10 @@
 #define COLOR_CSC_CTRL_RSV3_3_MASK  0x08u
 #define COLOR_CSC_CTRL_RSV3_3_SHIFT 3
 #define COLOR_CSC_CTRL_RSV3_3_WIDTH 1
-/* P14.A1.cb_cr_clamp (RW4 bits 2:2): cb_cr_clamp */
+/*
+ * P14.A1.cb_cr_clamp (RW4 bits 2:2): 2048 taken off Cb and Cr before the matrix: they arrive with
+ * mid-scale = 0 (the shift P00.9C.cb_cr_out_shift adds)
+ */
 #define P14_A1_CB_CR_CLAMP_REG           P14_A1_REG
 #define P14_A1_CB_CR_CLAMP_MASK          0x04u
 #define P14_A1_CB_CR_CLAMP_SHIFT         2
@@ -21706,8 +29031,8 @@
 #define COLOR_CSC_CTRL_Y_CLAMP_OFF   0x00u
 #define COLOR_CSC_CTRL_Y_CLAMP_ON    0x02u
 /*
- * P14.A1.ycc2rgb_en (RW4 bits 0:0): conversion block on (double-buffered: with the display double
- * buffer on it takes effect at the next display frame start)
+ * P14.A1.ycc2rgb_en (RW4 bits 0:0): conversion block on (double-buffered; belief: with the double
+ * buffer on it waits for P31.C0.imd_db_ready as P00.9C.rgb2ycc_en does)
  */
 #define P14_A1_YCC2RGB_EN_REG           P14_A1_REG
 #define P14_A1_YCC2RGB_EN_MASK          0x01u
@@ -21728,220 +29053,395 @@
 #define COLOR_CSC_CTRL_YCC2RGB_EN_OFF   0x00u
 #define COLOR_CSC_CTRL_YCC2RGB_EN_ON    0x01u
 
-/* ---- P14_A2 (P14.A2): page 14 0x14A2 */
-#define P14_A2_REG         0x14A2u
-#define P14_A2_NOKEEP_MASK 0x10u
-#define P14_A2_NOWR_MASK   0x10u
-#define P14_A2_W1C_MASK    0x00u
-#define P14_A2_FIXED       0x00u
+/* ---- P14_A2 (P14.A2) COLOR_CSC_K11_HI: page 14 0x14A2 */
+#define P14_A2_REG                   0x14A2u
+#define P14_A2_NOKEEP_MASK           0x10u
+#define P14_A2_NOWR_MASK             0x10u
+#define P14_A2_W1C_MASK              0x00u
+#define P14_A2_FIXED                 0x00u
+#define COLOR_CSC_K11_HI_REG         0x14A2u
+#define COLOR_CSC_K11_HI_NOKEEP_MASK 0x10u
+#define COLOR_CSC_K11_HI_NOWR_MASK   0x10u
+#define COLOR_CSC_K11_HI_W1C_MASK    0x00u
+#define COLOR_CSC_K11_HI_FIXED       0x00u
 /* P14.A2.ycc2rgb_coef_k11_b7_5 (RW bits 7:5): ycc2rgb_coef_k11 */
-#define P14_A2_YCC2RGB_COEF_K11_B7_5_REG   P14_A2_REG
-#define P14_A2_YCC2RGB_COEF_K11_B7_5_MASK  0xE0u
-#define P14_A2_YCC2RGB_COEF_K11_B7_5_SHIFT 5
-#define P14_A2_YCC2RGB_COEF_K11_B7_5_WIDTH 3
-#define P14_A2_YCC2RGB_COEF_K11_B7_5_WR_OK 1
-#define P14_A2_YCC2RGB_COEF_K11_B7_5_KEEP  0x0Fu
-#define P14_A2_YCC2RGB_COEF_K11_B7_5_FIXED 0x00u
+#define P14_A2_YCC2RGB_COEF_K11_B7_5_REG             P14_A2_REG
+#define P14_A2_YCC2RGB_COEF_K11_B7_5_MASK            0xE0u
+#define P14_A2_YCC2RGB_COEF_K11_B7_5_SHIFT           5
+#define P14_A2_YCC2RGB_COEF_K11_B7_5_WIDTH           3
+#define P14_A2_YCC2RGB_COEF_K11_B7_5_WR_OK           1
+#define P14_A2_YCC2RGB_COEF_K11_B7_5_KEEP            0x0Fu
+#define P14_A2_YCC2RGB_COEF_K11_B7_5_FIXED           0x00u
+#define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B7_5_REG   P14_A2_REG
+#define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B7_5_MASK  0xE0u
+#define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B7_5_SHIFT 5
+#define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B7_5_WIDTH 3
+#define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B7_5_WR_OK 1
+#define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B7_5_KEEP  0x0Fu
+#define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B7_5_FIXED 0x00u
 /* P14.A2.rsv4_4 (RSV bits 4:4): Reserved */
-#define P14_A2_RSV4_4_REG   P14_A2_REG
-#define P14_A2_RSV4_4_MASK  0x10u
-#define P14_A2_RSV4_4_SHIFT 4
-#define P14_A2_RSV4_4_WIDTH 1
+#define P14_A2_RSV4_4_REG             P14_A2_REG
+#define P14_A2_RSV4_4_MASK            0x10u
+#define P14_A2_RSV4_4_SHIFT           4
+#define P14_A2_RSV4_4_WIDTH           1
+#define COLOR_CSC_K11_HI_RSV4_4_REG   P14_A2_REG
+#define COLOR_CSC_K11_HI_RSV4_4_MASK  0x10u
+#define COLOR_CSC_K11_HI_RSV4_4_SHIFT 4
+#define COLOR_CSC_K11_HI_RSV4_4_WIDTH 1
 /* P14.A2.ycc2rgb_coef_k11_b3_0 (RW bits 3:0): ycc2rgb_coef_k11 */
-#define P14_A2_YCC2RGB_COEF_K11_B3_0_REG   P14_A2_REG
-#define P14_A2_YCC2RGB_COEF_K11_B3_0_MASK  0x0Fu
-#define P14_A2_YCC2RGB_COEF_K11_B3_0_SHIFT 0
-#define P14_A2_YCC2RGB_COEF_K11_B3_0_WIDTH 4
-#define P14_A2_YCC2RGB_COEF_K11_B3_0_WR_OK 1
-#define P14_A2_YCC2RGB_COEF_K11_B3_0_KEEP  0xE0u
-#define P14_A2_YCC2RGB_COEF_K11_B3_0_FIXED 0x00u
+#define P14_A2_YCC2RGB_COEF_K11_B3_0_REG             P14_A2_REG
+#define P14_A2_YCC2RGB_COEF_K11_B3_0_MASK            0x0Fu
+#define P14_A2_YCC2RGB_COEF_K11_B3_0_SHIFT           0
+#define P14_A2_YCC2RGB_COEF_K11_B3_0_WIDTH           4
+#define P14_A2_YCC2RGB_COEF_K11_B3_0_WR_OK           1
+#define P14_A2_YCC2RGB_COEF_K11_B3_0_KEEP            0xE0u
+#define P14_A2_YCC2RGB_COEF_K11_B3_0_FIXED           0x00u
+#define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B3_0_REG   P14_A2_REG
+#define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B3_0_MASK  0x0Fu
+#define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B3_0_SHIFT 0
+#define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B3_0_WIDTH 4
+#define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B3_0_WR_OK 1
+#define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B3_0_KEEP  0xE0u
+#define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B3_0_FIXED 0x00u
 
-/* ---- P14_A3 (P14.A3): page 14 0x14A3 */
-#define P14_A3_REG         0x14A3u
-#define P14_A3_NOKEEP_MASK 0x00u
-#define P14_A3_NOWR_MASK   0x00u
-#define P14_A3_W1C_MASK    0x00u
-#define P14_A3_FIXED       0x00u
+/* ---- P14_A3 (P14.A3) COLOR_CSC_K11_LO: page 14 0x14A3 */
+#define P14_A3_REG                   0x14A3u
+#define P14_A3_NOKEEP_MASK           0x00u
+#define P14_A3_NOWR_MASK             0x00u
+#define P14_A3_W1C_MASK              0x00u
+#define P14_A3_FIXED                 0x00u
+#define COLOR_CSC_K11_LO_REG         0x14A3u
+#define COLOR_CSC_K11_LO_NOKEEP_MASK 0x00u
+#define COLOR_CSC_K11_LO_NOWR_MASK   0x00u
+#define COLOR_CSC_K11_LO_W1C_MASK    0x00u
+#define COLOR_CSC_K11_LO_FIXED       0x00u
 /* P14.A3.ycc2rgb_coef_k11 (RW bits 7:0): ycc2rgb_coef_k11 */
-#define P14_A3_YCC2RGB_COEF_K11_REG   P14_A3_REG
-#define P14_A3_YCC2RGB_COEF_K11_MASK  0xFFu
-#define P14_A3_YCC2RGB_COEF_K11_SHIFT 0
-#define P14_A3_YCC2RGB_COEF_K11_WIDTH 8
-#define P14_A3_YCC2RGB_COEF_K11_WR_OK 1
-#define P14_A3_YCC2RGB_COEF_K11_KEEP  0x00u
-#define P14_A3_YCC2RGB_COEF_K11_FIXED 0x00u
+#define P14_A3_YCC2RGB_COEF_K11_REG             P14_A3_REG
+#define P14_A3_YCC2RGB_COEF_K11_MASK            0xFFu
+#define P14_A3_YCC2RGB_COEF_K11_SHIFT           0
+#define P14_A3_YCC2RGB_COEF_K11_WIDTH           8
+#define P14_A3_YCC2RGB_COEF_K11_WR_OK           1
+#define P14_A3_YCC2RGB_COEF_K11_KEEP            0x00u
+#define P14_A3_YCC2RGB_COEF_K11_FIXED           0x00u
+#define COLOR_CSC_K11_LO_YCC2RGB_COEF_K11_REG   P14_A3_REG
+#define COLOR_CSC_K11_LO_YCC2RGB_COEF_K11_MASK  0xFFu
+#define COLOR_CSC_K11_LO_YCC2RGB_COEF_K11_SHIFT 0
+#define COLOR_CSC_K11_LO_YCC2RGB_COEF_K11_WIDTH 8
+#define COLOR_CSC_K11_LO_YCC2RGB_COEF_K11_WR_OK 1
+#define COLOR_CSC_K11_LO_YCC2RGB_COEF_K11_KEEP  0x00u
+#define COLOR_CSC_K11_LO_YCC2RGB_COEF_K11_FIXED 0x00u
 
-/* ---- P14_A4 (P14.A4): page 14 0x14A4 */
-#define P14_A4_REG         0x14A4u
-#define P14_A4_NOKEEP_MASK 0x10u
-#define P14_A4_NOWR_MASK   0x10u
-#define P14_A4_W1C_MASK    0x00u
-#define P14_A4_FIXED       0x00u
+/* ---- P14_A4 (P14.A4) COLOR_CSC_K13_HI: page 14 0x14A4 */
+#define P14_A4_REG                   0x14A4u
+#define P14_A4_NOKEEP_MASK           0x10u
+#define P14_A4_NOWR_MASK             0x10u
+#define P14_A4_W1C_MASK              0x00u
+#define P14_A4_FIXED                 0x00u
+#define COLOR_CSC_K13_HI_REG         0x14A4u
+#define COLOR_CSC_K13_HI_NOKEEP_MASK 0x10u
+#define COLOR_CSC_K13_HI_NOWR_MASK   0x10u
+#define COLOR_CSC_K13_HI_W1C_MASK    0x00u
+#define COLOR_CSC_K13_HI_FIXED       0x00u
 /* P14.A4.ycc2rgb_coef_k13_b7_5 (RW bits 7:5): ycc2rgb_coef_k13 */
-#define P14_A4_YCC2RGB_COEF_K13_B7_5_REG   P14_A4_REG
-#define P14_A4_YCC2RGB_COEF_K13_B7_5_MASK  0xE0u
-#define P14_A4_YCC2RGB_COEF_K13_B7_5_SHIFT 5
-#define P14_A4_YCC2RGB_COEF_K13_B7_5_WIDTH 3
-#define P14_A4_YCC2RGB_COEF_K13_B7_5_WR_OK 1
-#define P14_A4_YCC2RGB_COEF_K13_B7_5_KEEP  0x0Fu
-#define P14_A4_YCC2RGB_COEF_K13_B7_5_FIXED 0x00u
+#define P14_A4_YCC2RGB_COEF_K13_B7_5_REG             P14_A4_REG
+#define P14_A4_YCC2RGB_COEF_K13_B7_5_MASK            0xE0u
+#define P14_A4_YCC2RGB_COEF_K13_B7_5_SHIFT           5
+#define P14_A4_YCC2RGB_COEF_K13_B7_5_WIDTH           3
+#define P14_A4_YCC2RGB_COEF_K13_B7_5_WR_OK           1
+#define P14_A4_YCC2RGB_COEF_K13_B7_5_KEEP            0x0Fu
+#define P14_A4_YCC2RGB_COEF_K13_B7_5_FIXED           0x00u
+#define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B7_5_REG   P14_A4_REG
+#define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B7_5_MASK  0xE0u
+#define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B7_5_SHIFT 5
+#define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B7_5_WIDTH 3
+#define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B7_5_WR_OK 1
+#define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B7_5_KEEP  0x0Fu
+#define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B7_5_FIXED 0x00u
 /* P14.A4.rsv4_4 (RSV bits 4:4): Reserved */
-#define P14_A4_RSV4_4_REG   P14_A4_REG
-#define P14_A4_RSV4_4_MASK  0x10u
-#define P14_A4_RSV4_4_SHIFT 4
-#define P14_A4_RSV4_4_WIDTH 1
+#define P14_A4_RSV4_4_REG             P14_A4_REG
+#define P14_A4_RSV4_4_MASK            0x10u
+#define P14_A4_RSV4_4_SHIFT           4
+#define P14_A4_RSV4_4_WIDTH           1
+#define COLOR_CSC_K13_HI_RSV4_4_REG   P14_A4_REG
+#define COLOR_CSC_K13_HI_RSV4_4_MASK  0x10u
+#define COLOR_CSC_K13_HI_RSV4_4_SHIFT 4
+#define COLOR_CSC_K13_HI_RSV4_4_WIDTH 1
 /* P14.A4.ycc2rgb_coef_k13_b3_0 (RW bits 3:0): ycc2rgb_coef_k13 */
-#define P14_A4_YCC2RGB_COEF_K13_B3_0_REG   P14_A4_REG
-#define P14_A4_YCC2RGB_COEF_K13_B3_0_MASK  0x0Fu
-#define P14_A4_YCC2RGB_COEF_K13_B3_0_SHIFT 0
-#define P14_A4_YCC2RGB_COEF_K13_B3_0_WIDTH 4
-#define P14_A4_YCC2RGB_COEF_K13_B3_0_WR_OK 1
-#define P14_A4_YCC2RGB_COEF_K13_B3_0_KEEP  0xE0u
-#define P14_A4_YCC2RGB_COEF_K13_B3_0_FIXED 0x00u
+#define P14_A4_YCC2RGB_COEF_K13_B3_0_REG             P14_A4_REG
+#define P14_A4_YCC2RGB_COEF_K13_B3_0_MASK            0x0Fu
+#define P14_A4_YCC2RGB_COEF_K13_B3_0_SHIFT           0
+#define P14_A4_YCC2RGB_COEF_K13_B3_0_WIDTH           4
+#define P14_A4_YCC2RGB_COEF_K13_B3_0_WR_OK           1
+#define P14_A4_YCC2RGB_COEF_K13_B3_0_KEEP            0xE0u
+#define P14_A4_YCC2RGB_COEF_K13_B3_0_FIXED           0x00u
+#define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B3_0_REG   P14_A4_REG
+#define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B3_0_MASK  0x0Fu
+#define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B3_0_SHIFT 0
+#define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B3_0_WIDTH 4
+#define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B3_0_WR_OK 1
+#define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B3_0_KEEP  0xE0u
+#define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B3_0_FIXED 0x00u
 
-/* ---- P14_A5 (P14.A5): page 14 0x14A5 */
-#define P14_A5_REG         0x14A5u
-#define P14_A5_NOKEEP_MASK 0x00u
-#define P14_A5_NOWR_MASK   0x00u
-#define P14_A5_W1C_MASK    0x00u
-#define P14_A5_FIXED       0x00u
+/* ---- P14_A5 (P14.A5) COLOR_CSC_K13_LO: page 14 0x14A5 */
+#define P14_A5_REG                   0x14A5u
+#define P14_A5_NOKEEP_MASK           0x00u
+#define P14_A5_NOWR_MASK             0x00u
+#define P14_A5_W1C_MASK              0x00u
+#define P14_A5_FIXED                 0x00u
+#define COLOR_CSC_K13_LO_REG         0x14A5u
+#define COLOR_CSC_K13_LO_NOKEEP_MASK 0x00u
+#define COLOR_CSC_K13_LO_NOWR_MASK   0x00u
+#define COLOR_CSC_K13_LO_W1C_MASK    0x00u
+#define COLOR_CSC_K13_LO_FIXED       0x00u
 /* P14.A5.ycc2rgb_coef_k13 (RW bits 7:0): ycc2rgb_coef_k13 */
-#define P14_A5_YCC2RGB_COEF_K13_REG   P14_A5_REG
-#define P14_A5_YCC2RGB_COEF_K13_MASK  0xFFu
-#define P14_A5_YCC2RGB_COEF_K13_SHIFT 0
-#define P14_A5_YCC2RGB_COEF_K13_WIDTH 8
-#define P14_A5_YCC2RGB_COEF_K13_WR_OK 1
-#define P14_A5_YCC2RGB_COEF_K13_KEEP  0x00u
-#define P14_A5_YCC2RGB_COEF_K13_FIXED 0x00u
+#define P14_A5_YCC2RGB_COEF_K13_REG             P14_A5_REG
+#define P14_A5_YCC2RGB_COEF_K13_MASK            0xFFu
+#define P14_A5_YCC2RGB_COEF_K13_SHIFT           0
+#define P14_A5_YCC2RGB_COEF_K13_WIDTH           8
+#define P14_A5_YCC2RGB_COEF_K13_WR_OK           1
+#define P14_A5_YCC2RGB_COEF_K13_KEEP            0x00u
+#define P14_A5_YCC2RGB_COEF_K13_FIXED           0x00u
+#define COLOR_CSC_K13_LO_YCC2RGB_COEF_K13_REG   P14_A5_REG
+#define COLOR_CSC_K13_LO_YCC2RGB_COEF_K13_MASK  0xFFu
+#define COLOR_CSC_K13_LO_YCC2RGB_COEF_K13_SHIFT 0
+#define COLOR_CSC_K13_LO_YCC2RGB_COEF_K13_WIDTH 8
+#define COLOR_CSC_K13_LO_YCC2RGB_COEF_K13_WR_OK 1
+#define COLOR_CSC_K13_LO_YCC2RGB_COEF_K13_KEEP  0x00u
+#define COLOR_CSC_K13_LO_YCC2RGB_COEF_K13_FIXED 0x00u
 
-/* ---- P14_A6 (P14.A6): page 14 0x14A6 */
-#define P14_A6_REG         0x14A6u
-#define P14_A6_NOKEEP_MASK 0x1Cu
-#define P14_A6_NOWR_MASK   0x1Cu
-#define P14_A6_W1C_MASK    0x00u
-#define P14_A6_FIXED       0x00u
+/* ---- P14_A6 (P14.A6) COLOR_CSC_K22_HI: page 14 0x14A6 */
+#define P14_A6_REG                   0x14A6u
+#define P14_A6_NOKEEP_MASK           0x1Cu
+#define P14_A6_NOWR_MASK             0x1Cu
+#define P14_A6_W1C_MASK              0x00u
+#define P14_A6_FIXED                 0x00u
+#define COLOR_CSC_K22_HI_REG         0x14A6u
+#define COLOR_CSC_K22_HI_NOKEEP_MASK 0x1Cu
+#define COLOR_CSC_K22_HI_NOWR_MASK   0x1Cu
+#define COLOR_CSC_K22_HI_W1C_MASK    0x00u
+#define COLOR_CSC_K22_HI_FIXED       0x00u
 /* P14.A6.ycc2rgb_coef_k22_b7_5 (RW bits 7:5): ycc2rgb_coef_k22 */
-#define P14_A6_YCC2RGB_COEF_K22_B7_5_REG   P14_A6_REG
-#define P14_A6_YCC2RGB_COEF_K22_B7_5_MASK  0xE0u
-#define P14_A6_YCC2RGB_COEF_K22_B7_5_SHIFT 5
-#define P14_A6_YCC2RGB_COEF_K22_B7_5_WIDTH 3
-#define P14_A6_YCC2RGB_COEF_K22_B7_5_WR_OK 1
-#define P14_A6_YCC2RGB_COEF_K22_B7_5_KEEP  0x03u
-#define P14_A6_YCC2RGB_COEF_K22_B7_5_FIXED 0x00u
+#define P14_A6_YCC2RGB_COEF_K22_B7_5_REG             P14_A6_REG
+#define P14_A6_YCC2RGB_COEF_K22_B7_5_MASK            0xE0u
+#define P14_A6_YCC2RGB_COEF_K22_B7_5_SHIFT           5
+#define P14_A6_YCC2RGB_COEF_K22_B7_5_WIDTH           3
+#define P14_A6_YCC2RGB_COEF_K22_B7_5_WR_OK           1
+#define P14_A6_YCC2RGB_COEF_K22_B7_5_KEEP            0x03u
+#define P14_A6_YCC2RGB_COEF_K22_B7_5_FIXED           0x00u
+#define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B7_5_REG   P14_A6_REG
+#define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B7_5_MASK  0xE0u
+#define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B7_5_SHIFT 5
+#define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B7_5_WIDTH 3
+#define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B7_5_WR_OK 1
+#define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B7_5_KEEP  0x03u
+#define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B7_5_FIXED 0x00u
 /* P14.A6.rsv4_2 (RSV bits 4:2): Reserved */
-#define P14_A6_RSV4_2_REG   P14_A6_REG
-#define P14_A6_RSV4_2_MASK  0x1Cu
-#define P14_A6_RSV4_2_SHIFT 2
-#define P14_A6_RSV4_2_WIDTH 3
+#define P14_A6_RSV4_2_REG             P14_A6_REG
+#define P14_A6_RSV4_2_MASK            0x1Cu
+#define P14_A6_RSV4_2_SHIFT           2
+#define P14_A6_RSV4_2_WIDTH           3
+#define COLOR_CSC_K22_HI_RSV4_2_REG   P14_A6_REG
+#define COLOR_CSC_K22_HI_RSV4_2_MASK  0x1Cu
+#define COLOR_CSC_K22_HI_RSV4_2_SHIFT 2
+#define COLOR_CSC_K22_HI_RSV4_2_WIDTH 3
 /* P14.A6.ycc2rgb_coef_k22_b1_0 (RW bits 1:0): ycc2rgb_coef_k22 */
-#define P14_A6_YCC2RGB_COEF_K22_B1_0_REG   P14_A6_REG
-#define P14_A6_YCC2RGB_COEF_K22_B1_0_MASK  0x03u
-#define P14_A6_YCC2RGB_COEF_K22_B1_0_SHIFT 0
-#define P14_A6_YCC2RGB_COEF_K22_B1_0_WIDTH 2
-#define P14_A6_YCC2RGB_COEF_K22_B1_0_WR_OK 1
-#define P14_A6_YCC2RGB_COEF_K22_B1_0_KEEP  0xE0u
-#define P14_A6_YCC2RGB_COEF_K22_B1_0_FIXED 0x00u
+#define P14_A6_YCC2RGB_COEF_K22_B1_0_REG             P14_A6_REG
+#define P14_A6_YCC2RGB_COEF_K22_B1_0_MASK            0x03u
+#define P14_A6_YCC2RGB_COEF_K22_B1_0_SHIFT           0
+#define P14_A6_YCC2RGB_COEF_K22_B1_0_WIDTH           2
+#define P14_A6_YCC2RGB_COEF_K22_B1_0_WR_OK           1
+#define P14_A6_YCC2RGB_COEF_K22_B1_0_KEEP            0xE0u
+#define P14_A6_YCC2RGB_COEF_K22_B1_0_FIXED           0x00u
+#define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B1_0_REG   P14_A6_REG
+#define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B1_0_MASK  0x03u
+#define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B1_0_SHIFT 0
+#define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B1_0_WIDTH 2
+#define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B1_0_WR_OK 1
+#define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B1_0_KEEP  0xE0u
+#define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B1_0_FIXED 0x00u
 
-/* ---- P14_A7 (P14.A7): page 14 0x14A7 */
-#define P14_A7_REG         0x14A7u
-#define P14_A7_NOKEEP_MASK 0x00u
-#define P14_A7_NOWR_MASK   0x00u
-#define P14_A7_W1C_MASK    0x00u
-#define P14_A7_FIXED       0x00u
+/* ---- P14_A7 (P14.A7) COLOR_CSC_K22_LO: page 14 0x14A7 */
+#define P14_A7_REG                   0x14A7u
+#define P14_A7_NOKEEP_MASK           0x00u
+#define P14_A7_NOWR_MASK             0x00u
+#define P14_A7_W1C_MASK              0x00u
+#define P14_A7_FIXED                 0x00u
+#define COLOR_CSC_K22_LO_REG         0x14A7u
+#define COLOR_CSC_K22_LO_NOKEEP_MASK 0x00u
+#define COLOR_CSC_K22_LO_NOWR_MASK   0x00u
+#define COLOR_CSC_K22_LO_W1C_MASK    0x00u
+#define COLOR_CSC_K22_LO_FIXED       0x00u
 /* P14.A7.ycc2rgb_coef_k22 (RW bits 7:0): ycc2rgb_coef_k22 */
-#define P14_A7_YCC2RGB_COEF_K22_REG   P14_A7_REG
-#define P14_A7_YCC2RGB_COEF_K22_MASK  0xFFu
-#define P14_A7_YCC2RGB_COEF_K22_SHIFT 0
-#define P14_A7_YCC2RGB_COEF_K22_WIDTH 8
-#define P14_A7_YCC2RGB_COEF_K22_WR_OK 1
-#define P14_A7_YCC2RGB_COEF_K22_KEEP  0x00u
-#define P14_A7_YCC2RGB_COEF_K22_FIXED 0x00u
+#define P14_A7_YCC2RGB_COEF_K22_REG             P14_A7_REG
+#define P14_A7_YCC2RGB_COEF_K22_MASK            0xFFu
+#define P14_A7_YCC2RGB_COEF_K22_SHIFT           0
+#define P14_A7_YCC2RGB_COEF_K22_WIDTH           8
+#define P14_A7_YCC2RGB_COEF_K22_WR_OK           1
+#define P14_A7_YCC2RGB_COEF_K22_KEEP            0x00u
+#define P14_A7_YCC2RGB_COEF_K22_FIXED           0x00u
+#define COLOR_CSC_K22_LO_YCC2RGB_COEF_K22_REG   P14_A7_REG
+#define COLOR_CSC_K22_LO_YCC2RGB_COEF_K22_MASK  0xFFu
+#define COLOR_CSC_K22_LO_YCC2RGB_COEF_K22_SHIFT 0
+#define COLOR_CSC_K22_LO_YCC2RGB_COEF_K22_WIDTH 8
+#define COLOR_CSC_K22_LO_YCC2RGB_COEF_K22_WR_OK 1
+#define COLOR_CSC_K22_LO_YCC2RGB_COEF_K22_KEEP  0x00u
+#define COLOR_CSC_K22_LO_YCC2RGB_COEF_K22_FIXED 0x00u
 
-/* ---- P14_A8 (P14.A8): page 14 0x14A8 */
-#define P14_A8_REG         0x14A8u
-#define P14_A8_NOKEEP_MASK 0x1Cu
-#define P14_A8_NOWR_MASK   0x1Cu
-#define P14_A8_W1C_MASK    0x00u
-#define P14_A8_FIXED       0x00u
+/* ---- P14_A8 (P14.A8) COLOR_CSC_K23_HI: page 14 0x14A8 */
+#define P14_A8_REG                   0x14A8u
+#define P14_A8_NOKEEP_MASK           0x1Cu
+#define P14_A8_NOWR_MASK             0x1Cu
+#define P14_A8_W1C_MASK              0x00u
+#define P14_A8_FIXED                 0x00u
+#define COLOR_CSC_K23_HI_REG         0x14A8u
+#define COLOR_CSC_K23_HI_NOKEEP_MASK 0x1Cu
+#define COLOR_CSC_K23_HI_NOWR_MASK   0x1Cu
+#define COLOR_CSC_K23_HI_W1C_MASK    0x00u
+#define COLOR_CSC_K23_HI_FIXED       0x00u
 /* P14.A8.ycc2rgb_coef_k23_b7_5 (RW bits 7:5): ycc2rgb_coef_k23 */
-#define P14_A8_YCC2RGB_COEF_K23_B7_5_REG   P14_A8_REG
-#define P14_A8_YCC2RGB_COEF_K23_B7_5_MASK  0xE0u
-#define P14_A8_YCC2RGB_COEF_K23_B7_5_SHIFT 5
-#define P14_A8_YCC2RGB_COEF_K23_B7_5_WIDTH 3
-#define P14_A8_YCC2RGB_COEF_K23_B7_5_WR_OK 1
-#define P14_A8_YCC2RGB_COEF_K23_B7_5_KEEP  0x03u
-#define P14_A8_YCC2RGB_COEF_K23_B7_5_FIXED 0x00u
+#define P14_A8_YCC2RGB_COEF_K23_B7_5_REG             P14_A8_REG
+#define P14_A8_YCC2RGB_COEF_K23_B7_5_MASK            0xE0u
+#define P14_A8_YCC2RGB_COEF_K23_B7_5_SHIFT           5
+#define P14_A8_YCC2RGB_COEF_K23_B7_5_WIDTH           3
+#define P14_A8_YCC2RGB_COEF_K23_B7_5_WR_OK           1
+#define P14_A8_YCC2RGB_COEF_K23_B7_5_KEEP            0x03u
+#define P14_A8_YCC2RGB_COEF_K23_B7_5_FIXED           0x00u
+#define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B7_5_REG   P14_A8_REG
+#define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B7_5_MASK  0xE0u
+#define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B7_5_SHIFT 5
+#define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B7_5_WIDTH 3
+#define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B7_5_WR_OK 1
+#define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B7_5_KEEP  0x03u
+#define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B7_5_FIXED 0x00u
 /* P14.A8.rsv4_2 (RSV bits 4:2): Reserved */
-#define P14_A8_RSV4_2_REG   P14_A8_REG
-#define P14_A8_RSV4_2_MASK  0x1Cu
-#define P14_A8_RSV4_2_SHIFT 2
-#define P14_A8_RSV4_2_WIDTH 3
+#define P14_A8_RSV4_2_REG             P14_A8_REG
+#define P14_A8_RSV4_2_MASK            0x1Cu
+#define P14_A8_RSV4_2_SHIFT           2
+#define P14_A8_RSV4_2_WIDTH           3
+#define COLOR_CSC_K23_HI_RSV4_2_REG   P14_A8_REG
+#define COLOR_CSC_K23_HI_RSV4_2_MASK  0x1Cu
+#define COLOR_CSC_K23_HI_RSV4_2_SHIFT 2
+#define COLOR_CSC_K23_HI_RSV4_2_WIDTH 3
 /* P14.A8.ycc2rgb_coef_k23_b1_0 (RW bits 1:0): ycc2rgb_coef_k23 */
-#define P14_A8_YCC2RGB_COEF_K23_B1_0_REG   P14_A8_REG
-#define P14_A8_YCC2RGB_COEF_K23_B1_0_MASK  0x03u
-#define P14_A8_YCC2RGB_COEF_K23_B1_0_SHIFT 0
-#define P14_A8_YCC2RGB_COEF_K23_B1_0_WIDTH 2
-#define P14_A8_YCC2RGB_COEF_K23_B1_0_WR_OK 1
-#define P14_A8_YCC2RGB_COEF_K23_B1_0_KEEP  0xE0u
-#define P14_A8_YCC2RGB_COEF_K23_B1_0_FIXED 0x00u
+#define P14_A8_YCC2RGB_COEF_K23_B1_0_REG             P14_A8_REG
+#define P14_A8_YCC2RGB_COEF_K23_B1_0_MASK            0x03u
+#define P14_A8_YCC2RGB_COEF_K23_B1_0_SHIFT           0
+#define P14_A8_YCC2RGB_COEF_K23_B1_0_WIDTH           2
+#define P14_A8_YCC2RGB_COEF_K23_B1_0_WR_OK           1
+#define P14_A8_YCC2RGB_COEF_K23_B1_0_KEEP            0xE0u
+#define P14_A8_YCC2RGB_COEF_K23_B1_0_FIXED           0x00u
+#define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B1_0_REG   P14_A8_REG
+#define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B1_0_MASK  0x03u
+#define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B1_0_SHIFT 0
+#define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B1_0_WIDTH 2
+#define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B1_0_WR_OK 1
+#define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B1_0_KEEP  0xE0u
+#define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B1_0_FIXED 0x00u
 
-/* ---- P14_A9 (P14.A9): page 14 0x14A9 */
-#define P14_A9_REG         0x14A9u
-#define P14_A9_NOKEEP_MASK 0x00u
-#define P14_A9_NOWR_MASK   0x00u
-#define P14_A9_W1C_MASK    0x00u
-#define P14_A9_FIXED       0x00u
+/* ---- P14_A9 (P14.A9) COLOR_CSC_K23_LO: page 14 0x14A9 */
+#define P14_A9_REG                   0x14A9u
+#define P14_A9_NOKEEP_MASK           0x00u
+#define P14_A9_NOWR_MASK             0x00u
+#define P14_A9_W1C_MASK              0x00u
+#define P14_A9_FIXED                 0x00u
+#define COLOR_CSC_K23_LO_REG         0x14A9u
+#define COLOR_CSC_K23_LO_NOKEEP_MASK 0x00u
+#define COLOR_CSC_K23_LO_NOWR_MASK   0x00u
+#define COLOR_CSC_K23_LO_W1C_MASK    0x00u
+#define COLOR_CSC_K23_LO_FIXED       0x00u
 /* P14.A9.ycc2rgb_coef_k23 (RW bits 7:0): ycc2rgb_coef_k23 */
-#define P14_A9_YCC2RGB_COEF_K23_REG   P14_A9_REG
-#define P14_A9_YCC2RGB_COEF_K23_MASK  0xFFu
-#define P14_A9_YCC2RGB_COEF_K23_SHIFT 0
-#define P14_A9_YCC2RGB_COEF_K23_WIDTH 8
-#define P14_A9_YCC2RGB_COEF_K23_WR_OK 1
-#define P14_A9_YCC2RGB_COEF_K23_KEEP  0x00u
-#define P14_A9_YCC2RGB_COEF_K23_FIXED 0x00u
+#define P14_A9_YCC2RGB_COEF_K23_REG             P14_A9_REG
+#define P14_A9_YCC2RGB_COEF_K23_MASK            0xFFu
+#define P14_A9_YCC2RGB_COEF_K23_SHIFT           0
+#define P14_A9_YCC2RGB_COEF_K23_WIDTH           8
+#define P14_A9_YCC2RGB_COEF_K23_WR_OK           1
+#define P14_A9_YCC2RGB_COEF_K23_KEEP            0x00u
+#define P14_A9_YCC2RGB_COEF_K23_FIXED           0x00u
+#define COLOR_CSC_K23_LO_YCC2RGB_COEF_K23_REG   P14_A9_REG
+#define COLOR_CSC_K23_LO_YCC2RGB_COEF_K23_MASK  0xFFu
+#define COLOR_CSC_K23_LO_YCC2RGB_COEF_K23_SHIFT 0
+#define COLOR_CSC_K23_LO_YCC2RGB_COEF_K23_WIDTH 8
+#define COLOR_CSC_K23_LO_YCC2RGB_COEF_K23_WR_OK 1
+#define COLOR_CSC_K23_LO_YCC2RGB_COEF_K23_KEEP  0x00u
+#define COLOR_CSC_K23_LO_YCC2RGB_COEF_K23_FIXED 0x00u
 
-/* ---- P14_AA (P14.AA): page 14 0x14AA */
-#define P14_AA_REG         0x14AAu
-#define P14_AA_NOKEEP_MASK 0x10u
-#define P14_AA_NOWR_MASK   0x10u
-#define P14_AA_W1C_MASK    0x00u
-#define P14_AA_FIXED       0x00u
+/* ---- P14_AA (P14.AA) COLOR_CSC_K32_HI: page 14 0x14AA */
+#define P14_AA_REG                   0x14AAu
+#define P14_AA_NOKEEP_MASK           0x10u
+#define P14_AA_NOWR_MASK             0x10u
+#define P14_AA_W1C_MASK              0x00u
+#define P14_AA_FIXED                 0x00u
+#define COLOR_CSC_K32_HI_REG         0x14AAu
+#define COLOR_CSC_K32_HI_NOKEEP_MASK 0x10u
+#define COLOR_CSC_K32_HI_NOWR_MASK   0x10u
+#define COLOR_CSC_K32_HI_W1C_MASK    0x00u
+#define COLOR_CSC_K32_HI_FIXED       0x00u
 /* P14.AA.ycc2rgb_coef_k32_b7_5 (RW bits 7:5): ycc2rgb_coef_k32 */
-#define P14_AA_YCC2RGB_COEF_K32_B7_5_REG   P14_AA_REG
-#define P14_AA_YCC2RGB_COEF_K32_B7_5_MASK  0xE0u
-#define P14_AA_YCC2RGB_COEF_K32_B7_5_SHIFT 5
-#define P14_AA_YCC2RGB_COEF_K32_B7_5_WIDTH 3
-#define P14_AA_YCC2RGB_COEF_K32_B7_5_WR_OK 1
-#define P14_AA_YCC2RGB_COEF_K32_B7_5_KEEP  0x0Fu
-#define P14_AA_YCC2RGB_COEF_K32_B7_5_FIXED 0x00u
+#define P14_AA_YCC2RGB_COEF_K32_B7_5_REG             P14_AA_REG
+#define P14_AA_YCC2RGB_COEF_K32_B7_5_MASK            0xE0u
+#define P14_AA_YCC2RGB_COEF_K32_B7_5_SHIFT           5
+#define P14_AA_YCC2RGB_COEF_K32_B7_5_WIDTH           3
+#define P14_AA_YCC2RGB_COEF_K32_B7_5_WR_OK           1
+#define P14_AA_YCC2RGB_COEF_K32_B7_5_KEEP            0x0Fu
+#define P14_AA_YCC2RGB_COEF_K32_B7_5_FIXED           0x00u
+#define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B7_5_REG   P14_AA_REG
+#define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B7_5_MASK  0xE0u
+#define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B7_5_SHIFT 5
+#define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B7_5_WIDTH 3
+#define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B7_5_WR_OK 1
+#define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B7_5_KEEP  0x0Fu
+#define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B7_5_FIXED 0x00u
 /* P14.AA.rsv4_4 (RSV bits 4:4): Reserved */
-#define P14_AA_RSV4_4_REG   P14_AA_REG
-#define P14_AA_RSV4_4_MASK  0x10u
-#define P14_AA_RSV4_4_SHIFT 4
-#define P14_AA_RSV4_4_WIDTH 1
+#define P14_AA_RSV4_4_REG             P14_AA_REG
+#define P14_AA_RSV4_4_MASK            0x10u
+#define P14_AA_RSV4_4_SHIFT           4
+#define P14_AA_RSV4_4_WIDTH           1
+#define COLOR_CSC_K32_HI_RSV4_4_REG   P14_AA_REG
+#define COLOR_CSC_K32_HI_RSV4_4_MASK  0x10u
+#define COLOR_CSC_K32_HI_RSV4_4_SHIFT 4
+#define COLOR_CSC_K32_HI_RSV4_4_WIDTH 1
 /* P14.AA.ycc2rgb_coef_k32_b3_0 (RW bits 3:0): ycc2rgb_coef_k32 */
-#define P14_AA_YCC2RGB_COEF_K32_B3_0_REG   P14_AA_REG
-#define P14_AA_YCC2RGB_COEF_K32_B3_0_MASK  0x0Fu
-#define P14_AA_YCC2RGB_COEF_K32_B3_0_SHIFT 0
-#define P14_AA_YCC2RGB_COEF_K32_B3_0_WIDTH 4
-#define P14_AA_YCC2RGB_COEF_K32_B3_0_WR_OK 1
-#define P14_AA_YCC2RGB_COEF_K32_B3_0_KEEP  0xE0u
-#define P14_AA_YCC2RGB_COEF_K32_B3_0_FIXED 0x00u
+#define P14_AA_YCC2RGB_COEF_K32_B3_0_REG             P14_AA_REG
+#define P14_AA_YCC2RGB_COEF_K32_B3_0_MASK            0x0Fu
+#define P14_AA_YCC2RGB_COEF_K32_B3_0_SHIFT           0
+#define P14_AA_YCC2RGB_COEF_K32_B3_0_WIDTH           4
+#define P14_AA_YCC2RGB_COEF_K32_B3_0_WR_OK           1
+#define P14_AA_YCC2RGB_COEF_K32_B3_0_KEEP            0xE0u
+#define P14_AA_YCC2RGB_COEF_K32_B3_0_FIXED           0x00u
+#define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B3_0_REG   P14_AA_REG
+#define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B3_0_MASK  0x0Fu
+#define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B3_0_SHIFT 0
+#define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B3_0_WIDTH 4
+#define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B3_0_WR_OK 1
+#define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B3_0_KEEP  0xE0u
+#define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B3_0_FIXED 0x00u
 
-/* ---- P14_AB (P14.AB): page 14 0x14AB */
-#define P14_AB_REG         0x14ABu
-#define P14_AB_NOKEEP_MASK 0x00u
-#define P14_AB_NOWR_MASK   0x00u
-#define P14_AB_W1C_MASK    0x00u
-#define P14_AB_FIXED       0x00u
+/* ---- P14_AB (P14.AB) COLOR_CSC_K32_LO: page 14 0x14AB */
+#define P14_AB_REG                   0x14ABu
+#define P14_AB_NOKEEP_MASK           0x00u
+#define P14_AB_NOWR_MASK             0x00u
+#define P14_AB_W1C_MASK              0x00u
+#define P14_AB_FIXED                 0x00u
+#define COLOR_CSC_K32_LO_REG         0x14ABu
+#define COLOR_CSC_K32_LO_NOKEEP_MASK 0x00u
+#define COLOR_CSC_K32_LO_NOWR_MASK   0x00u
+#define COLOR_CSC_K32_LO_W1C_MASK    0x00u
+#define COLOR_CSC_K32_LO_FIXED       0x00u
 /* P14.AB.ycc2rgb_coef_k32 (RW bits 7:0): ycc2rgb_coef_k32 */
-#define P14_AB_YCC2RGB_COEF_K32_REG   P14_AB_REG
-#define P14_AB_YCC2RGB_COEF_K32_MASK  0xFFu
-#define P14_AB_YCC2RGB_COEF_K32_SHIFT 0
-#define P14_AB_YCC2RGB_COEF_K32_WIDTH 8
-#define P14_AB_YCC2RGB_COEF_K32_WR_OK 1
-#define P14_AB_YCC2RGB_COEF_K32_KEEP  0x00u
-#define P14_AB_YCC2RGB_COEF_K32_FIXED 0x00u
+#define P14_AB_YCC2RGB_COEF_K32_REG             P14_AB_REG
+#define P14_AB_YCC2RGB_COEF_K32_MASK            0xFFu
+#define P14_AB_YCC2RGB_COEF_K32_SHIFT           0
+#define P14_AB_YCC2RGB_COEF_K32_WIDTH           8
+#define P14_AB_YCC2RGB_COEF_K32_WR_OK           1
+#define P14_AB_YCC2RGB_COEF_K32_KEEP            0x00u
+#define P14_AB_YCC2RGB_COEF_K32_FIXED           0x00u
+#define COLOR_CSC_K32_LO_YCC2RGB_COEF_K32_REG   P14_AB_REG
+#define COLOR_CSC_K32_LO_YCC2RGB_COEF_K32_MASK  0xFFu
+#define COLOR_CSC_K32_LO_YCC2RGB_COEF_K32_SHIFT 0
+#define COLOR_CSC_K32_LO_YCC2RGB_COEF_K32_WIDTH 8
+#define COLOR_CSC_K32_LO_YCC2RGB_COEF_K32_WR_OK 1
+#define COLOR_CSC_K32_LO_YCC2RGB_COEF_K32_KEEP  0x00u
+#define COLOR_CSC_K32_LO_YCC2RGB_COEF_K32_FIXED 0x00u
 
 /* ---- P14_AC (P14.AC) COLOR_CSC_R_OFS_HI: page 14 0x14AC */
 #define P14_AC_REG                     0x14ACu
@@ -23542,6 +31042,2019 @@
 #define MEAS_VS_TIMEOUT_CTRL_DUMMY_B2_0_KEEP  0xF8u
 #define MEAS_VS_TIMEOUT_CTRL_DUMMY_B2_0_FIXED 0x00u
 
+/* ---- P17_A0 (P17.A0) DPRX_EQA_MODE_LN0: page 17 0x17A0 */
+#define P17_A0_REG                    0x17A0u
+#define P17_A0_NOKEEP_MASK            0x00u
+#define P17_A0_NOWR_MASK              0x00u
+#define P17_A0_W1C_MASK               0x00u
+#define P17_A0_FIXED                  0x00u
+#define DPRX_EQA_MODE_LN0_REG         0x17A0u
+#define DPRX_EQA_MODE_LN0_NOKEEP_MASK 0x00u
+#define DPRX_EQA_MODE_LN0_NOWR_MASK   0x00u
+#define DPRX_EQA_MODE_LN0_W1C_MASK    0x00u
+#define DPRX_EQA_MODE_LN0_FIXED       0x00u
+/* P17.A0.mode (RW bits 7:0): mode */
+#define P17_A0_MODE_REG              P17_A0_REG
+#define P17_A0_MODE_MASK             0xFFu
+#define P17_A0_MODE_SHIFT            0
+#define P17_A0_MODE_WIDTH            8
+#define P17_A0_MODE_WR_OK            1
+#define P17_A0_MODE_KEEP             0x00u
+#define P17_A0_MODE_FIXED            0x00u
+#define DPRX_EQA_MODE_LN0_MODE_REG   P17_A0_REG
+#define DPRX_EQA_MODE_LN0_MODE_MASK  0xFFu
+#define DPRX_EQA_MODE_LN0_MODE_SHIFT 0
+#define DPRX_EQA_MODE_LN0_MODE_WIDTH 8
+#define DPRX_EQA_MODE_LN0_MODE_WR_OK 1
+#define DPRX_EQA_MODE_LN0_MODE_KEEP  0x00u
+#define DPRX_EQA_MODE_LN0_MODE_FIXED 0x00u
+
+/* ---- P17_A1 (P17.A1) DPRX_EQA_EN_LN0: page 17 0x17A1 */
+#define P17_A1_REG                  0x17A1u
+#define P17_A1_NOKEEP_MASK          0x00u
+#define P17_A1_NOWR_MASK            0x00u
+#define P17_A1_W1C_MASK             0x00u
+#define P17_A1_FIXED                0x00u
+#define DPRX_EQA_EN_LN0_REG         0x17A1u
+#define DPRX_EQA_EN_LN0_NOKEEP_MASK 0x00u
+#define DPRX_EQA_EN_LN0_NOWR_MASK   0x00u
+#define DPRX_EQA_EN_LN0_W1C_MASK    0x00u
+#define DPRX_EQA_EN_LN0_FIXED       0x00u
+/*
+ * P17.A1.loops (RW bits 7:0): one bit per loop; 41 in pattern 1, C7 (HBR2: DF) in pattern 2 / 3, 00
+ * = values held
+ */
+#define P17_A1_LOOPS_REG            P17_A1_REG
+#define P17_A1_LOOPS_MASK           0xFFu
+#define P17_A1_LOOPS_SHIFT          0
+#define P17_A1_LOOPS_WIDTH          8
+#define P17_A1_LOOPS_WR_OK          1
+#define P17_A1_LOOPS_KEEP           0x00u
+#define P17_A1_LOOPS_FIXED          0x00u
+#define DPRX_EQA_EN_LN0_LOOPS_REG   P17_A1_REG
+#define DPRX_EQA_EN_LN0_LOOPS_MASK  0xFFu
+#define DPRX_EQA_EN_LN0_LOOPS_SHIFT 0
+#define DPRX_EQA_EN_LN0_LOOPS_WIDTH 8
+#define DPRX_EQA_EN_LN0_LOOPS_WR_OK 1
+#define DPRX_EQA_EN_LN0_LOOPS_KEEP  0x00u
+#define DPRX_EQA_EN_LN0_LOOPS_FIXED 0x00u
+
+/* ---- P17_A2 (P17.A2) DPRX_EQA_LIMIT_LN0: page 17 0x17A2 */
+#define P17_A2_REG                     0x17A2u
+#define P17_A2_NOKEEP_MASK             0x00u
+#define P17_A2_NOWR_MASK               0x00u
+#define P17_A2_W1C_MASK                0x00u
+#define P17_A2_FIXED                   0x00u
+#define DPRX_EQA_LIMIT_LN0_REG         0x17A2u
+#define DPRX_EQA_LIMIT_LN0_NOKEEP_MASK 0x00u
+#define DPRX_EQA_LIMIT_LN0_NOWR_MASK   0x00u
+#define DPRX_EQA_LIMIT_LN0_W1C_MASK    0x00u
+#define DPRX_EQA_LIMIT_LN0_FIXED       0x00u
+/* P17.A2.le_min (RW bits 7:4): le_min */
+#define P17_A2_LE_MIN_REG               P17_A2_REG
+#define P17_A2_LE_MIN_MASK              0xF0u
+#define P17_A2_LE_MIN_SHIFT             4
+#define P17_A2_LE_MIN_WIDTH             4
+#define P17_A2_LE_MIN_WR_OK             1
+#define P17_A2_LE_MIN_KEEP              0x0Fu
+#define P17_A2_LE_MIN_FIXED             0x00u
+#define DPRX_EQA_LIMIT_LN0_LE_MIN_REG   P17_A2_REG
+#define DPRX_EQA_LIMIT_LN0_LE_MIN_MASK  0xF0u
+#define DPRX_EQA_LIMIT_LN0_LE_MIN_SHIFT 4
+#define DPRX_EQA_LIMIT_LN0_LE_MIN_WIDTH 4
+#define DPRX_EQA_LIMIT_LN0_LE_MIN_WR_OK 1
+#define DPRX_EQA_LIMIT_LN0_LE_MIN_KEEP  0x0Fu
+#define DPRX_EQA_LIMIT_LN0_LE_MIN_FIXED 0x00u
+/* P17.A2.le_start (RW bits 3:0): le_start */
+#define P17_A2_LE_START_REG               P17_A2_REG
+#define P17_A2_LE_START_MASK              0x0Fu
+#define P17_A2_LE_START_SHIFT             0
+#define P17_A2_LE_START_WIDTH             4
+#define P17_A2_LE_START_WR_OK             1
+#define P17_A2_LE_START_KEEP              0xF0u
+#define P17_A2_LE_START_FIXED             0x00u
+#define DPRX_EQA_LIMIT_LN0_LE_START_REG   P17_A2_REG
+#define DPRX_EQA_LIMIT_LN0_LE_START_MASK  0x0Fu
+#define DPRX_EQA_LIMIT_LN0_LE_START_SHIFT 0
+#define DPRX_EQA_LIMIT_LN0_LE_START_WIDTH 4
+#define DPRX_EQA_LIMIT_LN0_LE_START_WR_OK 1
+#define DPRX_EQA_LIMIT_LN0_LE_START_KEEP  0xF0u
+#define DPRX_EQA_LIMIT_LN0_LE_START_FIXED 0x00u
+
+/* ---- P17_A3 (P17.A3) DPRX_EQA_START1_LN0: page 17 0x17A3 */
+#define P17_A3_REG                      0x17A3u
+#define P17_A3_NOKEEP_MASK              0x00u
+#define P17_A3_NOWR_MASK                0x00u
+#define P17_A3_W1C_MASK                 0x00u
+#define P17_A3_FIXED                    0x00u
+#define DPRX_EQA_START1_LN0_REG         0x17A3u
+#define DPRX_EQA_START1_LN0_NOKEEP_MASK 0x00u
+#define DPRX_EQA_START1_LN0_NOWR_MASK   0x00u
+#define DPRX_EQA_START1_LN0_W1C_MASK    0x00u
+#define DPRX_EQA_START1_LN0_FIXED       0x00u
+/* P17.A3.le_min_hi (RW bits 7:7): le_min_hi */
+#define P17_A3_LE_MIN_HI_REG                P17_A3_REG
+#define P17_A3_LE_MIN_HI_MASK               0x80u
+#define P17_A3_LE_MIN_HI_SHIFT              7
+#define P17_A3_LE_MIN_HI_WIDTH              1
+#define P17_A3_LE_MIN_HI_WR_OK              1
+#define P17_A3_LE_MIN_HI_KEEP               0x7Fu
+#define P17_A3_LE_MIN_HI_FIXED              0x00u
+#define DPRX_EQA_START1_LN0_LE_MIN_HI_REG   P17_A3_REG
+#define DPRX_EQA_START1_LN0_LE_MIN_HI_MASK  0x80u
+#define DPRX_EQA_START1_LN0_LE_MIN_HI_SHIFT 7
+#define DPRX_EQA_START1_LN0_LE_MIN_HI_WIDTH 1
+#define DPRX_EQA_START1_LN0_LE_MIN_HI_WR_OK 1
+#define DPRX_EQA_START1_LN0_LE_MIN_HI_KEEP  0x7Fu
+#define DPRX_EQA_START1_LN0_LE_MIN_HI_FIXED 0x00u
+/* P17.A3.le_start_hi (RW bits 6:6): le_start_hi */
+#define P17_A3_LE_START_HI_REG                P17_A3_REG
+#define P17_A3_LE_START_HI_MASK               0x40u
+#define P17_A3_LE_START_HI_SHIFT              6
+#define P17_A3_LE_START_HI_WIDTH              1
+#define P17_A3_LE_START_HI_WR_OK              1
+#define P17_A3_LE_START_HI_KEEP               0xBFu
+#define P17_A3_LE_START_HI_FIXED              0x00u
+#define DPRX_EQA_START1_LN0_LE_START_HI_REG   P17_A3_REG
+#define DPRX_EQA_START1_LN0_LE_START_HI_MASK  0x40u
+#define DPRX_EQA_START1_LN0_LE_START_HI_SHIFT 6
+#define DPRX_EQA_START1_LN0_LE_START_HI_WIDTH 1
+#define DPRX_EQA_START1_LN0_LE_START_HI_WR_OK 1
+#define DPRX_EQA_START1_LN0_LE_START_HI_KEEP  0xBFu
+#define DPRX_EQA_START1_LN0_LE_START_HI_FIXED 0x00u
+/* P17.A3.spare5 (RW bits 5:5): spare5 */
+#define P17_A3_SPARE5_REG                P17_A3_REG
+#define P17_A3_SPARE5_MASK               0x20u
+#define P17_A3_SPARE5_SHIFT              5
+#define P17_A3_SPARE5_WIDTH              1
+#define P17_A3_SPARE5_WR_OK              1
+#define P17_A3_SPARE5_KEEP               0xDFu
+#define P17_A3_SPARE5_FIXED              0x00u
+#define DPRX_EQA_START1_LN0_SPARE5_REG   P17_A3_REG
+#define DPRX_EQA_START1_LN0_SPARE5_MASK  0x20u
+#define DPRX_EQA_START1_LN0_SPARE5_SHIFT 5
+#define DPRX_EQA_START1_LN0_SPARE5_WIDTH 1
+#define DPRX_EQA_START1_LN0_SPARE5_WR_OK 1
+#define DPRX_EQA_START1_LN0_SPARE5_KEEP  0xDFu
+#define DPRX_EQA_START1_LN0_SPARE5_FIXED 0x00u
+/* P17.A3.servo (RW bits 4:0): servo */
+#define P17_A3_SERVO_REG                P17_A3_REG
+#define P17_A3_SERVO_MASK               0x1Fu
+#define P17_A3_SERVO_SHIFT              0
+#define P17_A3_SERVO_WIDTH              5
+#define P17_A3_SERVO_WR_OK              1
+#define P17_A3_SERVO_KEEP               0xE0u
+#define P17_A3_SERVO_FIXED              0x00u
+#define DPRX_EQA_START1_LN0_SERVO_REG   P17_A3_REG
+#define DPRX_EQA_START1_LN0_SERVO_MASK  0x1Fu
+#define DPRX_EQA_START1_LN0_SERVO_SHIFT 0
+#define DPRX_EQA_START1_LN0_SERVO_WIDTH 5
+#define DPRX_EQA_START1_LN0_SERVO_WR_OK 1
+#define DPRX_EQA_START1_LN0_SERVO_KEEP  0xE0u
+#define DPRX_EQA_START1_LN0_SERVO_FIXED 0x00u
+
+/* ---- P17_A4 (P17.A4) DPRX_EQA_TAP0_LN0: page 17 0x17A4 */
+#define P17_A4_REG                    0x17A4u
+#define P17_A4_NOKEEP_MASK            0x00u
+#define P17_A4_NOWR_MASK              0x00u
+#define P17_A4_W1C_MASK               0x00u
+#define P17_A4_FIXED                  0x00u
+#define DPRX_EQA_TAP0_LN0_REG         0x17A4u
+#define DPRX_EQA_TAP0_LN0_NOKEEP_MASK 0x00u
+#define DPRX_EQA_TAP0_LN0_NOWR_MASK   0x00u
+#define DPRX_EQA_TAP0_LN0_W1C_MASK    0x00u
+#define DPRX_EQA_TAP0_LN0_FIXED       0x00u
+/* P17.A4.spare (RW bits 7:5): spare */
+#define P17_A4_SPARE_REG              P17_A4_REG
+#define P17_A4_SPARE_MASK             0xE0u
+#define P17_A4_SPARE_SHIFT            5
+#define P17_A4_SPARE_WIDTH            3
+#define P17_A4_SPARE_WR_OK            1
+#define P17_A4_SPARE_KEEP             0x1Fu
+#define P17_A4_SPARE_FIXED            0x00u
+#define DPRX_EQA_TAP0_LN0_SPARE_REG   P17_A4_REG
+#define DPRX_EQA_TAP0_LN0_SPARE_MASK  0xE0u
+#define DPRX_EQA_TAP0_LN0_SPARE_SHIFT 5
+#define DPRX_EQA_TAP0_LN0_SPARE_WIDTH 3
+#define DPRX_EQA_TAP0_LN0_SPARE_WR_OK 1
+#define DPRX_EQA_TAP0_LN0_SPARE_KEEP  0x1Fu
+#define DPRX_EQA_TAP0_LN0_SPARE_FIXED 0x00u
+/* P17.A4.start (RW bits 4:0): start */
+#define P17_A4_START_REG              P17_A4_REG
+#define P17_A4_START_MASK             0x1Fu
+#define P17_A4_START_SHIFT            0
+#define P17_A4_START_WIDTH            5
+#define P17_A4_START_WR_OK            1
+#define P17_A4_START_KEEP             0xE0u
+#define P17_A4_START_FIXED            0x00u
+#define DPRX_EQA_TAP0_LN0_START_REG   P17_A4_REG
+#define DPRX_EQA_TAP0_LN0_START_MASK  0x1Fu
+#define DPRX_EQA_TAP0_LN0_START_SHIFT 0
+#define DPRX_EQA_TAP0_LN0_START_WIDTH 5
+#define DPRX_EQA_TAP0_LN0_START_WR_OK 1
+#define DPRX_EQA_TAP0_LN0_START_KEEP  0xE0u
+#define DPRX_EQA_TAP0_LN0_START_FIXED 0x00u
+
+/* ---- P17_A5 (P17.A5) DPRX_EQA_TAP1_LN0: page 17 0x17A5 */
+#define P17_A5_REG                    0x17A5u
+#define P17_A5_NOKEEP_MASK            0x00u
+#define P17_A5_NOWR_MASK              0x00u
+#define P17_A5_W1C_MASK               0x00u
+#define P17_A5_FIXED                  0x00u
+#define DPRX_EQA_TAP1_LN0_REG         0x17A5u
+#define DPRX_EQA_TAP1_LN0_NOKEEP_MASK 0x00u
+#define DPRX_EQA_TAP1_LN0_NOWR_MASK   0x00u
+#define DPRX_EQA_TAP1_LN0_W1C_MASK    0x00u
+#define DPRX_EQA_TAP1_LN0_FIXED       0x00u
+/* P17.A5.spare (RW bits 7:6): spare */
+#define P17_A5_SPARE_REG              P17_A5_REG
+#define P17_A5_SPARE_MASK             0xC0u
+#define P17_A5_SPARE_SHIFT            6
+#define P17_A5_SPARE_WIDTH            2
+#define P17_A5_SPARE_WR_OK            1
+#define P17_A5_SPARE_KEEP             0x3Fu
+#define P17_A5_SPARE_FIXED            0x00u
+#define DPRX_EQA_TAP1_LN0_SPARE_REG   P17_A5_REG
+#define DPRX_EQA_TAP1_LN0_SPARE_MASK  0xC0u
+#define DPRX_EQA_TAP1_LN0_SPARE_SHIFT 6
+#define DPRX_EQA_TAP1_LN0_SPARE_WIDTH 2
+#define DPRX_EQA_TAP1_LN0_SPARE_WR_OK 1
+#define DPRX_EQA_TAP1_LN0_SPARE_KEEP  0x3Fu
+#define DPRX_EQA_TAP1_LN0_SPARE_FIXED 0x00u
+/* P17.A5.start (RW bits 5:0): start */
+#define P17_A5_START_REG              P17_A5_REG
+#define P17_A5_START_MASK             0x3Fu
+#define P17_A5_START_SHIFT            0
+#define P17_A5_START_WIDTH            6
+#define P17_A5_START_WR_OK            1
+#define P17_A5_START_KEEP             0xC0u
+#define P17_A5_START_FIXED            0x00u
+#define DPRX_EQA_TAP1_LN0_START_REG   P17_A5_REG
+#define DPRX_EQA_TAP1_LN0_START_MASK  0x3Fu
+#define DPRX_EQA_TAP1_LN0_START_SHIFT 0
+#define DPRX_EQA_TAP1_LN0_START_WIDTH 6
+#define DPRX_EQA_TAP1_LN0_START_WR_OK 1
+#define DPRX_EQA_TAP1_LN0_START_KEEP  0xC0u
+#define DPRX_EQA_TAP1_LN0_START_FIXED 0x00u
+
+/* ---- P17_A6 (P17.A6) DPRX_EQA_TAP2_LN0: page 17 0x17A6 */
+#define P17_A6_REG                    0x17A6u
+#define P17_A6_NOKEEP_MASK            0x00u
+#define P17_A6_NOWR_MASK              0x00u
+#define P17_A6_W1C_MASK               0x00u
+#define P17_A6_FIXED                  0x00u
+#define DPRX_EQA_TAP2_LN0_REG         0x17A6u
+#define DPRX_EQA_TAP2_LN0_NOKEEP_MASK 0x00u
+#define DPRX_EQA_TAP2_LN0_NOWR_MASK   0x00u
+#define DPRX_EQA_TAP2_LN0_W1C_MASK    0x00u
+#define DPRX_EQA_TAP2_LN0_FIXED       0x00u
+/* P17.A6.spare (RW bits 7:6): spare */
+#define P17_A6_SPARE_REG              P17_A6_REG
+#define P17_A6_SPARE_MASK             0xC0u
+#define P17_A6_SPARE_SHIFT            6
+#define P17_A6_SPARE_WIDTH            2
+#define P17_A6_SPARE_WR_OK            1
+#define P17_A6_SPARE_KEEP             0x3Fu
+#define P17_A6_SPARE_FIXED            0x00u
+#define DPRX_EQA_TAP2_LN0_SPARE_REG   P17_A6_REG
+#define DPRX_EQA_TAP2_LN0_SPARE_MASK  0xC0u
+#define DPRX_EQA_TAP2_LN0_SPARE_SHIFT 6
+#define DPRX_EQA_TAP2_LN0_SPARE_WIDTH 2
+#define DPRX_EQA_TAP2_LN0_SPARE_WR_OK 1
+#define DPRX_EQA_TAP2_LN0_SPARE_KEEP  0x3Fu
+#define DPRX_EQA_TAP2_LN0_SPARE_FIXED 0x00u
+/* P17.A6.start (RW bits 5:0): start */
+#define P17_A6_START_REG              P17_A6_REG
+#define P17_A6_START_MASK             0x3Fu
+#define P17_A6_START_SHIFT            0
+#define P17_A6_START_WIDTH            6
+#define P17_A6_START_WR_OK            1
+#define P17_A6_START_KEEP             0xC0u
+#define P17_A6_START_FIXED            0x00u
+#define DPRX_EQA_TAP2_LN0_START_REG   P17_A6_REG
+#define DPRX_EQA_TAP2_LN0_START_MASK  0x3Fu
+#define DPRX_EQA_TAP2_LN0_START_SHIFT 0
+#define DPRX_EQA_TAP2_LN0_START_WIDTH 6
+#define DPRX_EQA_TAP2_LN0_START_WR_OK 1
+#define DPRX_EQA_TAP2_LN0_START_KEEP  0xC0u
+#define DPRX_EQA_TAP2_LN0_START_FIXED 0x00u
+
+/* ---- P17_A9 (P17.A9) DPRX_EQA_VTH_LN0: page 17 0x17A9 */
+#define P17_A9_REG                   0x17A9u
+#define P17_A9_NOKEEP_MASK           0x00u
+#define P17_A9_NOWR_MASK             0x00u
+#define P17_A9_W1C_MASK              0x00u
+#define P17_A9_FIXED                 0x00u
+#define DPRX_EQA_VTH_LN0_REG         0x17A9u
+#define DPRX_EQA_VTH_LN0_NOKEEP_MASK 0x00u
+#define DPRX_EQA_VTH_LN0_NOWR_MASK   0x00u
+#define DPRX_EQA_VTH_LN0_W1C_MASK    0x00u
+#define DPRX_EQA_VTH_LN0_FIXED       0x00u
+/* P17.A9.spare (RW bits 7:7): spare */
+#define P17_A9_SPARE_REG             P17_A9_REG
+#define P17_A9_SPARE_MASK            0x80u
+#define P17_A9_SPARE_SHIFT           7
+#define P17_A9_SPARE_WIDTH           1
+#define P17_A9_SPARE_WR_OK           1
+#define P17_A9_SPARE_KEEP            0x7Fu
+#define P17_A9_SPARE_FIXED           0x00u
+#define DPRX_EQA_VTH_LN0_SPARE_REG   P17_A9_REG
+#define DPRX_EQA_VTH_LN0_SPARE_MASK  0x80u
+#define DPRX_EQA_VTH_LN0_SPARE_SHIFT 7
+#define DPRX_EQA_VTH_LN0_SPARE_WIDTH 1
+#define DPRX_EQA_VTH_LN0_SPARE_WR_OK 1
+#define DPRX_EQA_VTH_LN0_SPARE_KEEP  0x7Fu
+#define DPRX_EQA_VTH_LN0_SPARE_FIXED 0x00u
+/* P17.A9.start (RW bits 6:0): start */
+#define P17_A9_START_REG             P17_A9_REG
+#define P17_A9_START_MASK            0x7Fu
+#define P17_A9_START_SHIFT           0
+#define P17_A9_START_WIDTH           7
+#define P17_A9_START_WR_OK           1
+#define P17_A9_START_KEEP            0x80u
+#define P17_A9_START_FIXED           0x00u
+#define DPRX_EQA_VTH_LN0_START_REG   P17_A9_REG
+#define DPRX_EQA_VTH_LN0_START_MASK  0x7Fu
+#define DPRX_EQA_VTH_LN0_START_SHIFT 0
+#define DPRX_EQA_VTH_LN0_START_WIDTH 7
+#define DPRX_EQA_VTH_LN0_START_WR_OK 1
+#define DPRX_EQA_VTH_LN0_START_KEEP  0x80u
+#define DPRX_EQA_VTH_LN0_START_FIXED 0x00u
+
+/* ---- P17_AA (P17.AA) DPRX_EQA_LOAD_LN0: page 17 0x17AA */
+#define P17_AA_REG                    0x17AAu
+#define P17_AA_NOKEEP_MASK            0x00u
+#define P17_AA_NOWR_MASK              0x00u
+#define P17_AA_W1C_MASK               0x00u
+#define P17_AA_FIXED                  0x00u
+#define DPRX_EQA_LOAD_LN0_REG         0x17AAu
+#define DPRX_EQA_LOAD_LN0_NOKEEP_MASK 0x00u
+#define DPRX_EQA_LOAD_LN0_NOWR_MASK   0x00u
+#define DPRX_EQA_LOAD_LN0_W1C_MASK    0x00u
+#define DPRX_EQA_LOAD_LN0_FIXED       0x00u
+/* P17.AA.load (RW bits 7:0): load */
+#define P17_AA_LOAD_REG              P17_AA_REG
+#define P17_AA_LOAD_MASK             0xFFu
+#define P17_AA_LOAD_SHIFT            0
+#define P17_AA_LOAD_WIDTH            8
+#define P17_AA_LOAD_WR_OK            1
+#define P17_AA_LOAD_KEEP             0x00u
+#define P17_AA_LOAD_FIXED            0x00u
+#define DPRX_EQA_LOAD_LN0_LOAD_REG   P17_AA_REG
+#define DPRX_EQA_LOAD_LN0_LOAD_MASK  0xFFu
+#define DPRX_EQA_LOAD_LN0_LOAD_SHIFT 0
+#define DPRX_EQA_LOAD_LN0_LOAD_WIDTH 8
+#define DPRX_EQA_LOAD_LN0_LOAD_WR_OK 1
+#define DPRX_EQA_LOAD_LN0_LOAD_KEEP  0x00u
+#define DPRX_EQA_LOAD_LN0_LOAD_FIXED 0x00u
+
+/* ---- P17_B0 (P17.B0) DPRX_EQA_MODE_LN1: page 17 0x17B0 */
+#define P17_B0_REG                    0x17B0u
+#define P17_B0_NOKEEP_MASK            0x00u
+#define P17_B0_NOWR_MASK              0x00u
+#define P17_B0_W1C_MASK               0x00u
+#define P17_B0_FIXED                  0x00u
+#define DPRX_EQA_MODE_LN1_REG         0x17B0u
+#define DPRX_EQA_MODE_LN1_NOKEEP_MASK 0x00u
+#define DPRX_EQA_MODE_LN1_NOWR_MASK   0x00u
+#define DPRX_EQA_MODE_LN1_W1C_MASK    0x00u
+#define DPRX_EQA_MODE_LN1_FIXED       0x00u
+/* P17.B0.mode (RW bits 7:0): mode */
+#define P17_B0_MODE_REG              P17_B0_REG
+#define P17_B0_MODE_MASK             0xFFu
+#define P17_B0_MODE_SHIFT            0
+#define P17_B0_MODE_WIDTH            8
+#define P17_B0_MODE_WR_OK            1
+#define P17_B0_MODE_KEEP             0x00u
+#define P17_B0_MODE_FIXED            0x00u
+#define DPRX_EQA_MODE_LN1_MODE_REG   P17_B0_REG
+#define DPRX_EQA_MODE_LN1_MODE_MASK  0xFFu
+#define DPRX_EQA_MODE_LN1_MODE_SHIFT 0
+#define DPRX_EQA_MODE_LN1_MODE_WIDTH 8
+#define DPRX_EQA_MODE_LN1_MODE_WR_OK 1
+#define DPRX_EQA_MODE_LN1_MODE_KEEP  0x00u
+#define DPRX_EQA_MODE_LN1_MODE_FIXED 0x00u
+
+/* ---- P17_B1 (P17.B1) DPRX_EQA_EN_LN1: page 17 0x17B1 */
+#define P17_B1_REG                  0x17B1u
+#define P17_B1_NOKEEP_MASK          0x00u
+#define P17_B1_NOWR_MASK            0x00u
+#define P17_B1_W1C_MASK             0x00u
+#define P17_B1_FIXED                0x00u
+#define DPRX_EQA_EN_LN1_REG         0x17B1u
+#define DPRX_EQA_EN_LN1_NOKEEP_MASK 0x00u
+#define DPRX_EQA_EN_LN1_NOWR_MASK   0x00u
+#define DPRX_EQA_EN_LN1_W1C_MASK    0x00u
+#define DPRX_EQA_EN_LN1_FIXED       0x00u
+/*
+ * P17.B1.loops (RW bits 7:0): one bit per loop; 41 in pattern 1, C7 (HBR2: DF) in pattern 2 / 3, 00
+ * = values held
+ */
+#define P17_B1_LOOPS_REG            P17_B1_REG
+#define P17_B1_LOOPS_MASK           0xFFu
+#define P17_B1_LOOPS_SHIFT          0
+#define P17_B1_LOOPS_WIDTH          8
+#define P17_B1_LOOPS_WR_OK          1
+#define P17_B1_LOOPS_KEEP           0x00u
+#define P17_B1_LOOPS_FIXED          0x00u
+#define DPRX_EQA_EN_LN1_LOOPS_REG   P17_B1_REG
+#define DPRX_EQA_EN_LN1_LOOPS_MASK  0xFFu
+#define DPRX_EQA_EN_LN1_LOOPS_SHIFT 0
+#define DPRX_EQA_EN_LN1_LOOPS_WIDTH 8
+#define DPRX_EQA_EN_LN1_LOOPS_WR_OK 1
+#define DPRX_EQA_EN_LN1_LOOPS_KEEP  0x00u
+#define DPRX_EQA_EN_LN1_LOOPS_FIXED 0x00u
+
+/* ---- P17_B2 (P17.B2) DPRX_EQA_LIMIT_LN1: page 17 0x17B2 */
+#define P17_B2_REG                     0x17B2u
+#define P17_B2_NOKEEP_MASK             0x00u
+#define P17_B2_NOWR_MASK               0x00u
+#define P17_B2_W1C_MASK                0x00u
+#define P17_B2_FIXED                   0x00u
+#define DPRX_EQA_LIMIT_LN1_REG         0x17B2u
+#define DPRX_EQA_LIMIT_LN1_NOKEEP_MASK 0x00u
+#define DPRX_EQA_LIMIT_LN1_NOWR_MASK   0x00u
+#define DPRX_EQA_LIMIT_LN1_W1C_MASK    0x00u
+#define DPRX_EQA_LIMIT_LN1_FIXED       0x00u
+/* P17.B2.le_min (RW bits 7:4): le_min */
+#define P17_B2_LE_MIN_REG               P17_B2_REG
+#define P17_B2_LE_MIN_MASK              0xF0u
+#define P17_B2_LE_MIN_SHIFT             4
+#define P17_B2_LE_MIN_WIDTH             4
+#define P17_B2_LE_MIN_WR_OK             1
+#define P17_B2_LE_MIN_KEEP              0x0Fu
+#define P17_B2_LE_MIN_FIXED             0x00u
+#define DPRX_EQA_LIMIT_LN1_LE_MIN_REG   P17_B2_REG
+#define DPRX_EQA_LIMIT_LN1_LE_MIN_MASK  0xF0u
+#define DPRX_EQA_LIMIT_LN1_LE_MIN_SHIFT 4
+#define DPRX_EQA_LIMIT_LN1_LE_MIN_WIDTH 4
+#define DPRX_EQA_LIMIT_LN1_LE_MIN_WR_OK 1
+#define DPRX_EQA_LIMIT_LN1_LE_MIN_KEEP  0x0Fu
+#define DPRX_EQA_LIMIT_LN1_LE_MIN_FIXED 0x00u
+/* P17.B2.le_start (RW bits 3:0): le_start */
+#define P17_B2_LE_START_REG               P17_B2_REG
+#define P17_B2_LE_START_MASK              0x0Fu
+#define P17_B2_LE_START_SHIFT             0
+#define P17_B2_LE_START_WIDTH             4
+#define P17_B2_LE_START_WR_OK             1
+#define P17_B2_LE_START_KEEP              0xF0u
+#define P17_B2_LE_START_FIXED             0x00u
+#define DPRX_EQA_LIMIT_LN1_LE_START_REG   P17_B2_REG
+#define DPRX_EQA_LIMIT_LN1_LE_START_MASK  0x0Fu
+#define DPRX_EQA_LIMIT_LN1_LE_START_SHIFT 0
+#define DPRX_EQA_LIMIT_LN1_LE_START_WIDTH 4
+#define DPRX_EQA_LIMIT_LN1_LE_START_WR_OK 1
+#define DPRX_EQA_LIMIT_LN1_LE_START_KEEP  0xF0u
+#define DPRX_EQA_LIMIT_LN1_LE_START_FIXED 0x00u
+
+/* ---- P17_B3 (P17.B3) DPRX_EQA_START1_LN1: page 17 0x17B3 */
+#define P17_B3_REG                      0x17B3u
+#define P17_B3_NOKEEP_MASK              0x00u
+#define P17_B3_NOWR_MASK                0x00u
+#define P17_B3_W1C_MASK                 0x00u
+#define P17_B3_FIXED                    0x00u
+#define DPRX_EQA_START1_LN1_REG         0x17B3u
+#define DPRX_EQA_START1_LN1_NOKEEP_MASK 0x00u
+#define DPRX_EQA_START1_LN1_NOWR_MASK   0x00u
+#define DPRX_EQA_START1_LN1_W1C_MASK    0x00u
+#define DPRX_EQA_START1_LN1_FIXED       0x00u
+/* P17.B3.le_min_hi (RW bits 7:7): le_min_hi */
+#define P17_B3_LE_MIN_HI_REG                P17_B3_REG
+#define P17_B3_LE_MIN_HI_MASK               0x80u
+#define P17_B3_LE_MIN_HI_SHIFT              7
+#define P17_B3_LE_MIN_HI_WIDTH              1
+#define P17_B3_LE_MIN_HI_WR_OK              1
+#define P17_B3_LE_MIN_HI_KEEP               0x7Fu
+#define P17_B3_LE_MIN_HI_FIXED              0x00u
+#define DPRX_EQA_START1_LN1_LE_MIN_HI_REG   P17_B3_REG
+#define DPRX_EQA_START1_LN1_LE_MIN_HI_MASK  0x80u
+#define DPRX_EQA_START1_LN1_LE_MIN_HI_SHIFT 7
+#define DPRX_EQA_START1_LN1_LE_MIN_HI_WIDTH 1
+#define DPRX_EQA_START1_LN1_LE_MIN_HI_WR_OK 1
+#define DPRX_EQA_START1_LN1_LE_MIN_HI_KEEP  0x7Fu
+#define DPRX_EQA_START1_LN1_LE_MIN_HI_FIXED 0x00u
+/* P17.B3.le_start_hi (RW bits 6:6): le_start_hi */
+#define P17_B3_LE_START_HI_REG                P17_B3_REG
+#define P17_B3_LE_START_HI_MASK               0x40u
+#define P17_B3_LE_START_HI_SHIFT              6
+#define P17_B3_LE_START_HI_WIDTH              1
+#define P17_B3_LE_START_HI_WR_OK              1
+#define P17_B3_LE_START_HI_KEEP               0xBFu
+#define P17_B3_LE_START_HI_FIXED              0x00u
+#define DPRX_EQA_START1_LN1_LE_START_HI_REG   P17_B3_REG
+#define DPRX_EQA_START1_LN1_LE_START_HI_MASK  0x40u
+#define DPRX_EQA_START1_LN1_LE_START_HI_SHIFT 6
+#define DPRX_EQA_START1_LN1_LE_START_HI_WIDTH 1
+#define DPRX_EQA_START1_LN1_LE_START_HI_WR_OK 1
+#define DPRX_EQA_START1_LN1_LE_START_HI_KEEP  0xBFu
+#define DPRX_EQA_START1_LN1_LE_START_HI_FIXED 0x00u
+/* P17.B3.spare5 (RW bits 5:5): spare5 */
+#define P17_B3_SPARE5_REG                P17_B3_REG
+#define P17_B3_SPARE5_MASK               0x20u
+#define P17_B3_SPARE5_SHIFT              5
+#define P17_B3_SPARE5_WIDTH              1
+#define P17_B3_SPARE5_WR_OK              1
+#define P17_B3_SPARE5_KEEP               0xDFu
+#define P17_B3_SPARE5_FIXED              0x00u
+#define DPRX_EQA_START1_LN1_SPARE5_REG   P17_B3_REG
+#define DPRX_EQA_START1_LN1_SPARE5_MASK  0x20u
+#define DPRX_EQA_START1_LN1_SPARE5_SHIFT 5
+#define DPRX_EQA_START1_LN1_SPARE5_WIDTH 1
+#define DPRX_EQA_START1_LN1_SPARE5_WR_OK 1
+#define DPRX_EQA_START1_LN1_SPARE5_KEEP  0xDFu
+#define DPRX_EQA_START1_LN1_SPARE5_FIXED 0x00u
+/* P17.B3.servo (RW bits 4:0): servo */
+#define P17_B3_SERVO_REG                P17_B3_REG
+#define P17_B3_SERVO_MASK               0x1Fu
+#define P17_B3_SERVO_SHIFT              0
+#define P17_B3_SERVO_WIDTH              5
+#define P17_B3_SERVO_WR_OK              1
+#define P17_B3_SERVO_KEEP               0xE0u
+#define P17_B3_SERVO_FIXED              0x00u
+#define DPRX_EQA_START1_LN1_SERVO_REG   P17_B3_REG
+#define DPRX_EQA_START1_LN1_SERVO_MASK  0x1Fu
+#define DPRX_EQA_START1_LN1_SERVO_SHIFT 0
+#define DPRX_EQA_START1_LN1_SERVO_WIDTH 5
+#define DPRX_EQA_START1_LN1_SERVO_WR_OK 1
+#define DPRX_EQA_START1_LN1_SERVO_KEEP  0xE0u
+#define DPRX_EQA_START1_LN1_SERVO_FIXED 0x00u
+
+/* ---- P17_B4 (P17.B4) DPRX_EQA_TAP0_LN1: page 17 0x17B4 */
+#define P17_B4_REG                    0x17B4u
+#define P17_B4_NOKEEP_MASK            0x00u
+#define P17_B4_NOWR_MASK              0x00u
+#define P17_B4_W1C_MASK               0x00u
+#define P17_B4_FIXED                  0x00u
+#define DPRX_EQA_TAP0_LN1_REG         0x17B4u
+#define DPRX_EQA_TAP0_LN1_NOKEEP_MASK 0x00u
+#define DPRX_EQA_TAP0_LN1_NOWR_MASK   0x00u
+#define DPRX_EQA_TAP0_LN1_W1C_MASK    0x00u
+#define DPRX_EQA_TAP0_LN1_FIXED       0x00u
+/* P17.B4.spare (RW bits 7:5): spare */
+#define P17_B4_SPARE_REG              P17_B4_REG
+#define P17_B4_SPARE_MASK             0xE0u
+#define P17_B4_SPARE_SHIFT            5
+#define P17_B4_SPARE_WIDTH            3
+#define P17_B4_SPARE_WR_OK            1
+#define P17_B4_SPARE_KEEP             0x1Fu
+#define P17_B4_SPARE_FIXED            0x00u
+#define DPRX_EQA_TAP0_LN1_SPARE_REG   P17_B4_REG
+#define DPRX_EQA_TAP0_LN1_SPARE_MASK  0xE0u
+#define DPRX_EQA_TAP0_LN1_SPARE_SHIFT 5
+#define DPRX_EQA_TAP0_LN1_SPARE_WIDTH 3
+#define DPRX_EQA_TAP0_LN1_SPARE_WR_OK 1
+#define DPRX_EQA_TAP0_LN1_SPARE_KEEP  0x1Fu
+#define DPRX_EQA_TAP0_LN1_SPARE_FIXED 0x00u
+/* P17.B4.start (RW bits 4:0): start */
+#define P17_B4_START_REG              P17_B4_REG
+#define P17_B4_START_MASK             0x1Fu
+#define P17_B4_START_SHIFT            0
+#define P17_B4_START_WIDTH            5
+#define P17_B4_START_WR_OK            1
+#define P17_B4_START_KEEP             0xE0u
+#define P17_B4_START_FIXED            0x00u
+#define DPRX_EQA_TAP0_LN1_START_REG   P17_B4_REG
+#define DPRX_EQA_TAP0_LN1_START_MASK  0x1Fu
+#define DPRX_EQA_TAP0_LN1_START_SHIFT 0
+#define DPRX_EQA_TAP0_LN1_START_WIDTH 5
+#define DPRX_EQA_TAP0_LN1_START_WR_OK 1
+#define DPRX_EQA_TAP0_LN1_START_KEEP  0xE0u
+#define DPRX_EQA_TAP0_LN1_START_FIXED 0x00u
+
+/* ---- P17_B5 (P17.B5) DPRX_EQA_TAP1_LN1: page 17 0x17B5 */
+#define P17_B5_REG                    0x17B5u
+#define P17_B5_NOKEEP_MASK            0x00u
+#define P17_B5_NOWR_MASK              0x00u
+#define P17_B5_W1C_MASK               0x00u
+#define P17_B5_FIXED                  0x00u
+#define DPRX_EQA_TAP1_LN1_REG         0x17B5u
+#define DPRX_EQA_TAP1_LN1_NOKEEP_MASK 0x00u
+#define DPRX_EQA_TAP1_LN1_NOWR_MASK   0x00u
+#define DPRX_EQA_TAP1_LN1_W1C_MASK    0x00u
+#define DPRX_EQA_TAP1_LN1_FIXED       0x00u
+/* P17.B5.spare (RW bits 7:6): spare */
+#define P17_B5_SPARE_REG              P17_B5_REG
+#define P17_B5_SPARE_MASK             0xC0u
+#define P17_B5_SPARE_SHIFT            6
+#define P17_B5_SPARE_WIDTH            2
+#define P17_B5_SPARE_WR_OK            1
+#define P17_B5_SPARE_KEEP             0x3Fu
+#define P17_B5_SPARE_FIXED            0x00u
+#define DPRX_EQA_TAP1_LN1_SPARE_REG   P17_B5_REG
+#define DPRX_EQA_TAP1_LN1_SPARE_MASK  0xC0u
+#define DPRX_EQA_TAP1_LN1_SPARE_SHIFT 6
+#define DPRX_EQA_TAP1_LN1_SPARE_WIDTH 2
+#define DPRX_EQA_TAP1_LN1_SPARE_WR_OK 1
+#define DPRX_EQA_TAP1_LN1_SPARE_KEEP  0x3Fu
+#define DPRX_EQA_TAP1_LN1_SPARE_FIXED 0x00u
+/* P17.B5.start (RW bits 5:0): start */
+#define P17_B5_START_REG              P17_B5_REG
+#define P17_B5_START_MASK             0x3Fu
+#define P17_B5_START_SHIFT            0
+#define P17_B5_START_WIDTH            6
+#define P17_B5_START_WR_OK            1
+#define P17_B5_START_KEEP             0xC0u
+#define P17_B5_START_FIXED            0x00u
+#define DPRX_EQA_TAP1_LN1_START_REG   P17_B5_REG
+#define DPRX_EQA_TAP1_LN1_START_MASK  0x3Fu
+#define DPRX_EQA_TAP1_LN1_START_SHIFT 0
+#define DPRX_EQA_TAP1_LN1_START_WIDTH 6
+#define DPRX_EQA_TAP1_LN1_START_WR_OK 1
+#define DPRX_EQA_TAP1_LN1_START_KEEP  0xC0u
+#define DPRX_EQA_TAP1_LN1_START_FIXED 0x00u
+
+/* ---- P17_B6 (P17.B6) DPRX_EQA_TAP2_LN1: page 17 0x17B6 */
+#define P17_B6_REG                    0x17B6u
+#define P17_B6_NOKEEP_MASK            0x00u
+#define P17_B6_NOWR_MASK              0x00u
+#define P17_B6_W1C_MASK               0x00u
+#define P17_B6_FIXED                  0x00u
+#define DPRX_EQA_TAP2_LN1_REG         0x17B6u
+#define DPRX_EQA_TAP2_LN1_NOKEEP_MASK 0x00u
+#define DPRX_EQA_TAP2_LN1_NOWR_MASK   0x00u
+#define DPRX_EQA_TAP2_LN1_W1C_MASK    0x00u
+#define DPRX_EQA_TAP2_LN1_FIXED       0x00u
+/* P17.B6.spare (RW bits 7:6): spare */
+#define P17_B6_SPARE_REG              P17_B6_REG
+#define P17_B6_SPARE_MASK             0xC0u
+#define P17_B6_SPARE_SHIFT            6
+#define P17_B6_SPARE_WIDTH            2
+#define P17_B6_SPARE_WR_OK            1
+#define P17_B6_SPARE_KEEP             0x3Fu
+#define P17_B6_SPARE_FIXED            0x00u
+#define DPRX_EQA_TAP2_LN1_SPARE_REG   P17_B6_REG
+#define DPRX_EQA_TAP2_LN1_SPARE_MASK  0xC0u
+#define DPRX_EQA_TAP2_LN1_SPARE_SHIFT 6
+#define DPRX_EQA_TAP2_LN1_SPARE_WIDTH 2
+#define DPRX_EQA_TAP2_LN1_SPARE_WR_OK 1
+#define DPRX_EQA_TAP2_LN1_SPARE_KEEP  0x3Fu
+#define DPRX_EQA_TAP2_LN1_SPARE_FIXED 0x00u
+/* P17.B6.start (RW bits 5:0): start */
+#define P17_B6_START_REG              P17_B6_REG
+#define P17_B6_START_MASK             0x3Fu
+#define P17_B6_START_SHIFT            0
+#define P17_B6_START_WIDTH            6
+#define P17_B6_START_WR_OK            1
+#define P17_B6_START_KEEP             0xC0u
+#define P17_B6_START_FIXED            0x00u
+#define DPRX_EQA_TAP2_LN1_START_REG   P17_B6_REG
+#define DPRX_EQA_TAP2_LN1_START_MASK  0x3Fu
+#define DPRX_EQA_TAP2_LN1_START_SHIFT 0
+#define DPRX_EQA_TAP2_LN1_START_WIDTH 6
+#define DPRX_EQA_TAP2_LN1_START_WR_OK 1
+#define DPRX_EQA_TAP2_LN1_START_KEEP  0xC0u
+#define DPRX_EQA_TAP2_LN1_START_FIXED 0x00u
+
+/* ---- P17_B9 (P17.B9) DPRX_EQA_VTH_LN1: page 17 0x17B9 */
+#define P17_B9_REG                   0x17B9u
+#define P17_B9_NOKEEP_MASK           0x00u
+#define P17_B9_NOWR_MASK             0x00u
+#define P17_B9_W1C_MASK              0x00u
+#define P17_B9_FIXED                 0x00u
+#define DPRX_EQA_VTH_LN1_REG         0x17B9u
+#define DPRX_EQA_VTH_LN1_NOKEEP_MASK 0x00u
+#define DPRX_EQA_VTH_LN1_NOWR_MASK   0x00u
+#define DPRX_EQA_VTH_LN1_W1C_MASK    0x00u
+#define DPRX_EQA_VTH_LN1_FIXED       0x00u
+/* P17.B9.spare (RW bits 7:7): spare */
+#define P17_B9_SPARE_REG             P17_B9_REG
+#define P17_B9_SPARE_MASK            0x80u
+#define P17_B9_SPARE_SHIFT           7
+#define P17_B9_SPARE_WIDTH           1
+#define P17_B9_SPARE_WR_OK           1
+#define P17_B9_SPARE_KEEP            0x7Fu
+#define P17_B9_SPARE_FIXED           0x00u
+#define DPRX_EQA_VTH_LN1_SPARE_REG   P17_B9_REG
+#define DPRX_EQA_VTH_LN1_SPARE_MASK  0x80u
+#define DPRX_EQA_VTH_LN1_SPARE_SHIFT 7
+#define DPRX_EQA_VTH_LN1_SPARE_WIDTH 1
+#define DPRX_EQA_VTH_LN1_SPARE_WR_OK 1
+#define DPRX_EQA_VTH_LN1_SPARE_KEEP  0x7Fu
+#define DPRX_EQA_VTH_LN1_SPARE_FIXED 0x00u
+/* P17.B9.start (RW bits 6:0): start */
+#define P17_B9_START_REG             P17_B9_REG
+#define P17_B9_START_MASK            0x7Fu
+#define P17_B9_START_SHIFT           0
+#define P17_B9_START_WIDTH           7
+#define P17_B9_START_WR_OK           1
+#define P17_B9_START_KEEP            0x80u
+#define P17_B9_START_FIXED           0x00u
+#define DPRX_EQA_VTH_LN1_START_REG   P17_B9_REG
+#define DPRX_EQA_VTH_LN1_START_MASK  0x7Fu
+#define DPRX_EQA_VTH_LN1_START_SHIFT 0
+#define DPRX_EQA_VTH_LN1_START_WIDTH 7
+#define DPRX_EQA_VTH_LN1_START_WR_OK 1
+#define DPRX_EQA_VTH_LN1_START_KEEP  0x80u
+#define DPRX_EQA_VTH_LN1_START_FIXED 0x00u
+
+/* ---- P17_BA (P17.BA) DPRX_EQA_LOAD_LN1: page 17 0x17BA */
+#define P17_BA_REG                    0x17BAu
+#define P17_BA_NOKEEP_MASK            0x00u
+#define P17_BA_NOWR_MASK              0x00u
+#define P17_BA_W1C_MASK               0x00u
+#define P17_BA_FIXED                  0x00u
+#define DPRX_EQA_LOAD_LN1_REG         0x17BAu
+#define DPRX_EQA_LOAD_LN1_NOKEEP_MASK 0x00u
+#define DPRX_EQA_LOAD_LN1_NOWR_MASK   0x00u
+#define DPRX_EQA_LOAD_LN1_W1C_MASK    0x00u
+#define DPRX_EQA_LOAD_LN1_FIXED       0x00u
+/* P17.BA.load (RW bits 7:0): load */
+#define P17_BA_LOAD_REG              P17_BA_REG
+#define P17_BA_LOAD_MASK             0xFFu
+#define P17_BA_LOAD_SHIFT            0
+#define P17_BA_LOAD_WIDTH            8
+#define P17_BA_LOAD_WR_OK            1
+#define P17_BA_LOAD_KEEP             0x00u
+#define P17_BA_LOAD_FIXED            0x00u
+#define DPRX_EQA_LOAD_LN1_LOAD_REG   P17_BA_REG
+#define DPRX_EQA_LOAD_LN1_LOAD_MASK  0xFFu
+#define DPRX_EQA_LOAD_LN1_LOAD_SHIFT 0
+#define DPRX_EQA_LOAD_LN1_LOAD_WIDTH 8
+#define DPRX_EQA_LOAD_LN1_LOAD_WR_OK 1
+#define DPRX_EQA_LOAD_LN1_LOAD_KEEP  0x00u
+#define DPRX_EQA_LOAD_LN1_LOAD_FIXED 0x00u
+
+/* ---- P17_C0 (P17.C0) DPRX_EQA_MODE_LN2: page 17 0x17C0 */
+#define P17_C0_REG                    0x17C0u
+#define P17_C0_NOKEEP_MASK            0x00u
+#define P17_C0_NOWR_MASK              0x00u
+#define P17_C0_W1C_MASK               0x00u
+#define P17_C0_FIXED                  0x00u
+#define DPRX_EQA_MODE_LN2_REG         0x17C0u
+#define DPRX_EQA_MODE_LN2_NOKEEP_MASK 0x00u
+#define DPRX_EQA_MODE_LN2_NOWR_MASK   0x00u
+#define DPRX_EQA_MODE_LN2_W1C_MASK    0x00u
+#define DPRX_EQA_MODE_LN2_FIXED       0x00u
+/* P17.C0.mode (RW bits 7:0): mode */
+#define P17_C0_MODE_REG              P17_C0_REG
+#define P17_C0_MODE_MASK             0xFFu
+#define P17_C0_MODE_SHIFT            0
+#define P17_C0_MODE_WIDTH            8
+#define P17_C0_MODE_WR_OK            1
+#define P17_C0_MODE_KEEP             0x00u
+#define P17_C0_MODE_FIXED            0x00u
+#define DPRX_EQA_MODE_LN2_MODE_REG   P17_C0_REG
+#define DPRX_EQA_MODE_LN2_MODE_MASK  0xFFu
+#define DPRX_EQA_MODE_LN2_MODE_SHIFT 0
+#define DPRX_EQA_MODE_LN2_MODE_WIDTH 8
+#define DPRX_EQA_MODE_LN2_MODE_WR_OK 1
+#define DPRX_EQA_MODE_LN2_MODE_KEEP  0x00u
+#define DPRX_EQA_MODE_LN2_MODE_FIXED 0x00u
+
+/* ---- P17_C1 (P17.C1) DPRX_EQA_EN_LN2: page 17 0x17C1 */
+#define P17_C1_REG                  0x17C1u
+#define P17_C1_NOKEEP_MASK          0x00u
+#define P17_C1_NOWR_MASK            0x00u
+#define P17_C1_W1C_MASK             0x00u
+#define P17_C1_FIXED                0x00u
+#define DPRX_EQA_EN_LN2_REG         0x17C1u
+#define DPRX_EQA_EN_LN2_NOKEEP_MASK 0x00u
+#define DPRX_EQA_EN_LN2_NOWR_MASK   0x00u
+#define DPRX_EQA_EN_LN2_W1C_MASK    0x00u
+#define DPRX_EQA_EN_LN2_FIXED       0x00u
+/*
+ * P17.C1.loops (RW bits 7:0): one bit per loop; 41 in pattern 1, C7 (HBR2: DF) in pattern 2 / 3, 00
+ * = values held
+ */
+#define P17_C1_LOOPS_REG            P17_C1_REG
+#define P17_C1_LOOPS_MASK           0xFFu
+#define P17_C1_LOOPS_SHIFT          0
+#define P17_C1_LOOPS_WIDTH          8
+#define P17_C1_LOOPS_WR_OK          1
+#define P17_C1_LOOPS_KEEP           0x00u
+#define P17_C1_LOOPS_FIXED          0x00u
+#define DPRX_EQA_EN_LN2_LOOPS_REG   P17_C1_REG
+#define DPRX_EQA_EN_LN2_LOOPS_MASK  0xFFu
+#define DPRX_EQA_EN_LN2_LOOPS_SHIFT 0
+#define DPRX_EQA_EN_LN2_LOOPS_WIDTH 8
+#define DPRX_EQA_EN_LN2_LOOPS_WR_OK 1
+#define DPRX_EQA_EN_LN2_LOOPS_KEEP  0x00u
+#define DPRX_EQA_EN_LN2_LOOPS_FIXED 0x00u
+
+/* ---- P17_C2 (P17.C2) DPRX_EQA_LIMIT_LN2: page 17 0x17C2 */
+#define P17_C2_REG                     0x17C2u
+#define P17_C2_NOKEEP_MASK             0x00u
+#define P17_C2_NOWR_MASK               0x00u
+#define P17_C2_W1C_MASK                0x00u
+#define P17_C2_FIXED                   0x00u
+#define DPRX_EQA_LIMIT_LN2_REG         0x17C2u
+#define DPRX_EQA_LIMIT_LN2_NOKEEP_MASK 0x00u
+#define DPRX_EQA_LIMIT_LN2_NOWR_MASK   0x00u
+#define DPRX_EQA_LIMIT_LN2_W1C_MASK    0x00u
+#define DPRX_EQA_LIMIT_LN2_FIXED       0x00u
+/* P17.C2.le_min (RW bits 7:4): le_min */
+#define P17_C2_LE_MIN_REG               P17_C2_REG
+#define P17_C2_LE_MIN_MASK              0xF0u
+#define P17_C2_LE_MIN_SHIFT             4
+#define P17_C2_LE_MIN_WIDTH             4
+#define P17_C2_LE_MIN_WR_OK             1
+#define P17_C2_LE_MIN_KEEP              0x0Fu
+#define P17_C2_LE_MIN_FIXED             0x00u
+#define DPRX_EQA_LIMIT_LN2_LE_MIN_REG   P17_C2_REG
+#define DPRX_EQA_LIMIT_LN2_LE_MIN_MASK  0xF0u
+#define DPRX_EQA_LIMIT_LN2_LE_MIN_SHIFT 4
+#define DPRX_EQA_LIMIT_LN2_LE_MIN_WIDTH 4
+#define DPRX_EQA_LIMIT_LN2_LE_MIN_WR_OK 1
+#define DPRX_EQA_LIMIT_LN2_LE_MIN_KEEP  0x0Fu
+#define DPRX_EQA_LIMIT_LN2_LE_MIN_FIXED 0x00u
+/* P17.C2.le_start (RW bits 3:0): le_start */
+#define P17_C2_LE_START_REG               P17_C2_REG
+#define P17_C2_LE_START_MASK              0x0Fu
+#define P17_C2_LE_START_SHIFT             0
+#define P17_C2_LE_START_WIDTH             4
+#define P17_C2_LE_START_WR_OK             1
+#define P17_C2_LE_START_KEEP              0xF0u
+#define P17_C2_LE_START_FIXED             0x00u
+#define DPRX_EQA_LIMIT_LN2_LE_START_REG   P17_C2_REG
+#define DPRX_EQA_LIMIT_LN2_LE_START_MASK  0x0Fu
+#define DPRX_EQA_LIMIT_LN2_LE_START_SHIFT 0
+#define DPRX_EQA_LIMIT_LN2_LE_START_WIDTH 4
+#define DPRX_EQA_LIMIT_LN2_LE_START_WR_OK 1
+#define DPRX_EQA_LIMIT_LN2_LE_START_KEEP  0xF0u
+#define DPRX_EQA_LIMIT_LN2_LE_START_FIXED 0x00u
+
+/* ---- P17_C3 (P17.C3) DPRX_EQA_START1_LN2: page 17 0x17C3 */
+#define P17_C3_REG                      0x17C3u
+#define P17_C3_NOKEEP_MASK              0x00u
+#define P17_C3_NOWR_MASK                0x00u
+#define P17_C3_W1C_MASK                 0x00u
+#define P17_C3_FIXED                    0x00u
+#define DPRX_EQA_START1_LN2_REG         0x17C3u
+#define DPRX_EQA_START1_LN2_NOKEEP_MASK 0x00u
+#define DPRX_EQA_START1_LN2_NOWR_MASK   0x00u
+#define DPRX_EQA_START1_LN2_W1C_MASK    0x00u
+#define DPRX_EQA_START1_LN2_FIXED       0x00u
+/* P17.C3.le_min_hi (RW bits 7:7): le_min_hi */
+#define P17_C3_LE_MIN_HI_REG                P17_C3_REG
+#define P17_C3_LE_MIN_HI_MASK               0x80u
+#define P17_C3_LE_MIN_HI_SHIFT              7
+#define P17_C3_LE_MIN_HI_WIDTH              1
+#define P17_C3_LE_MIN_HI_WR_OK              1
+#define P17_C3_LE_MIN_HI_KEEP               0x7Fu
+#define P17_C3_LE_MIN_HI_FIXED              0x00u
+#define DPRX_EQA_START1_LN2_LE_MIN_HI_REG   P17_C3_REG
+#define DPRX_EQA_START1_LN2_LE_MIN_HI_MASK  0x80u
+#define DPRX_EQA_START1_LN2_LE_MIN_HI_SHIFT 7
+#define DPRX_EQA_START1_LN2_LE_MIN_HI_WIDTH 1
+#define DPRX_EQA_START1_LN2_LE_MIN_HI_WR_OK 1
+#define DPRX_EQA_START1_LN2_LE_MIN_HI_KEEP  0x7Fu
+#define DPRX_EQA_START1_LN2_LE_MIN_HI_FIXED 0x00u
+/* P17.C3.le_start_hi (RW bits 6:6): le_start_hi */
+#define P17_C3_LE_START_HI_REG                P17_C3_REG
+#define P17_C3_LE_START_HI_MASK               0x40u
+#define P17_C3_LE_START_HI_SHIFT              6
+#define P17_C3_LE_START_HI_WIDTH              1
+#define P17_C3_LE_START_HI_WR_OK              1
+#define P17_C3_LE_START_HI_KEEP               0xBFu
+#define P17_C3_LE_START_HI_FIXED              0x00u
+#define DPRX_EQA_START1_LN2_LE_START_HI_REG   P17_C3_REG
+#define DPRX_EQA_START1_LN2_LE_START_HI_MASK  0x40u
+#define DPRX_EQA_START1_LN2_LE_START_HI_SHIFT 6
+#define DPRX_EQA_START1_LN2_LE_START_HI_WIDTH 1
+#define DPRX_EQA_START1_LN2_LE_START_HI_WR_OK 1
+#define DPRX_EQA_START1_LN2_LE_START_HI_KEEP  0xBFu
+#define DPRX_EQA_START1_LN2_LE_START_HI_FIXED 0x00u
+/* P17.C3.spare5 (RW bits 5:5): spare5 */
+#define P17_C3_SPARE5_REG                P17_C3_REG
+#define P17_C3_SPARE5_MASK               0x20u
+#define P17_C3_SPARE5_SHIFT              5
+#define P17_C3_SPARE5_WIDTH              1
+#define P17_C3_SPARE5_WR_OK              1
+#define P17_C3_SPARE5_KEEP               0xDFu
+#define P17_C3_SPARE5_FIXED              0x00u
+#define DPRX_EQA_START1_LN2_SPARE5_REG   P17_C3_REG
+#define DPRX_EQA_START1_LN2_SPARE5_MASK  0x20u
+#define DPRX_EQA_START1_LN2_SPARE5_SHIFT 5
+#define DPRX_EQA_START1_LN2_SPARE5_WIDTH 1
+#define DPRX_EQA_START1_LN2_SPARE5_WR_OK 1
+#define DPRX_EQA_START1_LN2_SPARE5_KEEP  0xDFu
+#define DPRX_EQA_START1_LN2_SPARE5_FIXED 0x00u
+/* P17.C3.servo (RW bits 4:0): servo */
+#define P17_C3_SERVO_REG                P17_C3_REG
+#define P17_C3_SERVO_MASK               0x1Fu
+#define P17_C3_SERVO_SHIFT              0
+#define P17_C3_SERVO_WIDTH              5
+#define P17_C3_SERVO_WR_OK              1
+#define P17_C3_SERVO_KEEP               0xE0u
+#define P17_C3_SERVO_FIXED              0x00u
+#define DPRX_EQA_START1_LN2_SERVO_REG   P17_C3_REG
+#define DPRX_EQA_START1_LN2_SERVO_MASK  0x1Fu
+#define DPRX_EQA_START1_LN2_SERVO_SHIFT 0
+#define DPRX_EQA_START1_LN2_SERVO_WIDTH 5
+#define DPRX_EQA_START1_LN2_SERVO_WR_OK 1
+#define DPRX_EQA_START1_LN2_SERVO_KEEP  0xE0u
+#define DPRX_EQA_START1_LN2_SERVO_FIXED 0x00u
+
+/* ---- P17_C4 (P17.C4) DPRX_EQA_TAP0_LN2: page 17 0x17C4 */
+#define P17_C4_REG                    0x17C4u
+#define P17_C4_NOKEEP_MASK            0x00u
+#define P17_C4_NOWR_MASK              0x00u
+#define P17_C4_W1C_MASK               0x00u
+#define P17_C4_FIXED                  0x00u
+#define DPRX_EQA_TAP0_LN2_REG         0x17C4u
+#define DPRX_EQA_TAP0_LN2_NOKEEP_MASK 0x00u
+#define DPRX_EQA_TAP0_LN2_NOWR_MASK   0x00u
+#define DPRX_EQA_TAP0_LN2_W1C_MASK    0x00u
+#define DPRX_EQA_TAP0_LN2_FIXED       0x00u
+/* P17.C4.spare (RW bits 7:5): spare */
+#define P17_C4_SPARE_REG              P17_C4_REG
+#define P17_C4_SPARE_MASK             0xE0u
+#define P17_C4_SPARE_SHIFT            5
+#define P17_C4_SPARE_WIDTH            3
+#define P17_C4_SPARE_WR_OK            1
+#define P17_C4_SPARE_KEEP             0x1Fu
+#define P17_C4_SPARE_FIXED            0x00u
+#define DPRX_EQA_TAP0_LN2_SPARE_REG   P17_C4_REG
+#define DPRX_EQA_TAP0_LN2_SPARE_MASK  0xE0u
+#define DPRX_EQA_TAP0_LN2_SPARE_SHIFT 5
+#define DPRX_EQA_TAP0_LN2_SPARE_WIDTH 3
+#define DPRX_EQA_TAP0_LN2_SPARE_WR_OK 1
+#define DPRX_EQA_TAP0_LN2_SPARE_KEEP  0x1Fu
+#define DPRX_EQA_TAP0_LN2_SPARE_FIXED 0x00u
+/* P17.C4.start (RW bits 4:0): start */
+#define P17_C4_START_REG              P17_C4_REG
+#define P17_C4_START_MASK             0x1Fu
+#define P17_C4_START_SHIFT            0
+#define P17_C4_START_WIDTH            5
+#define P17_C4_START_WR_OK            1
+#define P17_C4_START_KEEP             0xE0u
+#define P17_C4_START_FIXED            0x00u
+#define DPRX_EQA_TAP0_LN2_START_REG   P17_C4_REG
+#define DPRX_EQA_TAP0_LN2_START_MASK  0x1Fu
+#define DPRX_EQA_TAP0_LN2_START_SHIFT 0
+#define DPRX_EQA_TAP0_LN2_START_WIDTH 5
+#define DPRX_EQA_TAP0_LN2_START_WR_OK 1
+#define DPRX_EQA_TAP0_LN2_START_KEEP  0xE0u
+#define DPRX_EQA_TAP0_LN2_START_FIXED 0x00u
+
+/* ---- P17_C5 (P17.C5) DPRX_EQA_TAP1_LN2: page 17 0x17C5 */
+#define P17_C5_REG                    0x17C5u
+#define P17_C5_NOKEEP_MASK            0x00u
+#define P17_C5_NOWR_MASK              0x00u
+#define P17_C5_W1C_MASK               0x00u
+#define P17_C5_FIXED                  0x00u
+#define DPRX_EQA_TAP1_LN2_REG         0x17C5u
+#define DPRX_EQA_TAP1_LN2_NOKEEP_MASK 0x00u
+#define DPRX_EQA_TAP1_LN2_NOWR_MASK   0x00u
+#define DPRX_EQA_TAP1_LN2_W1C_MASK    0x00u
+#define DPRX_EQA_TAP1_LN2_FIXED       0x00u
+/* P17.C5.spare (RW bits 7:6): spare */
+#define P17_C5_SPARE_REG              P17_C5_REG
+#define P17_C5_SPARE_MASK             0xC0u
+#define P17_C5_SPARE_SHIFT            6
+#define P17_C5_SPARE_WIDTH            2
+#define P17_C5_SPARE_WR_OK            1
+#define P17_C5_SPARE_KEEP             0x3Fu
+#define P17_C5_SPARE_FIXED            0x00u
+#define DPRX_EQA_TAP1_LN2_SPARE_REG   P17_C5_REG
+#define DPRX_EQA_TAP1_LN2_SPARE_MASK  0xC0u
+#define DPRX_EQA_TAP1_LN2_SPARE_SHIFT 6
+#define DPRX_EQA_TAP1_LN2_SPARE_WIDTH 2
+#define DPRX_EQA_TAP1_LN2_SPARE_WR_OK 1
+#define DPRX_EQA_TAP1_LN2_SPARE_KEEP  0x3Fu
+#define DPRX_EQA_TAP1_LN2_SPARE_FIXED 0x00u
+/* P17.C5.start (RW bits 5:0): start */
+#define P17_C5_START_REG              P17_C5_REG
+#define P17_C5_START_MASK             0x3Fu
+#define P17_C5_START_SHIFT            0
+#define P17_C5_START_WIDTH            6
+#define P17_C5_START_WR_OK            1
+#define P17_C5_START_KEEP             0xC0u
+#define P17_C5_START_FIXED            0x00u
+#define DPRX_EQA_TAP1_LN2_START_REG   P17_C5_REG
+#define DPRX_EQA_TAP1_LN2_START_MASK  0x3Fu
+#define DPRX_EQA_TAP1_LN2_START_SHIFT 0
+#define DPRX_EQA_TAP1_LN2_START_WIDTH 6
+#define DPRX_EQA_TAP1_LN2_START_WR_OK 1
+#define DPRX_EQA_TAP1_LN2_START_KEEP  0xC0u
+#define DPRX_EQA_TAP1_LN2_START_FIXED 0x00u
+
+/* ---- P17_C6 (P17.C6) DPRX_EQA_TAP2_LN2: page 17 0x17C6 */
+#define P17_C6_REG                    0x17C6u
+#define P17_C6_NOKEEP_MASK            0x00u
+#define P17_C6_NOWR_MASK              0x00u
+#define P17_C6_W1C_MASK               0x00u
+#define P17_C6_FIXED                  0x00u
+#define DPRX_EQA_TAP2_LN2_REG         0x17C6u
+#define DPRX_EQA_TAP2_LN2_NOKEEP_MASK 0x00u
+#define DPRX_EQA_TAP2_LN2_NOWR_MASK   0x00u
+#define DPRX_EQA_TAP2_LN2_W1C_MASK    0x00u
+#define DPRX_EQA_TAP2_LN2_FIXED       0x00u
+/* P17.C6.spare (RW bits 7:6): spare */
+#define P17_C6_SPARE_REG              P17_C6_REG
+#define P17_C6_SPARE_MASK             0xC0u
+#define P17_C6_SPARE_SHIFT            6
+#define P17_C6_SPARE_WIDTH            2
+#define P17_C6_SPARE_WR_OK            1
+#define P17_C6_SPARE_KEEP             0x3Fu
+#define P17_C6_SPARE_FIXED            0x00u
+#define DPRX_EQA_TAP2_LN2_SPARE_REG   P17_C6_REG
+#define DPRX_EQA_TAP2_LN2_SPARE_MASK  0xC0u
+#define DPRX_EQA_TAP2_LN2_SPARE_SHIFT 6
+#define DPRX_EQA_TAP2_LN2_SPARE_WIDTH 2
+#define DPRX_EQA_TAP2_LN2_SPARE_WR_OK 1
+#define DPRX_EQA_TAP2_LN2_SPARE_KEEP  0x3Fu
+#define DPRX_EQA_TAP2_LN2_SPARE_FIXED 0x00u
+/* P17.C6.start (RW bits 5:0): start */
+#define P17_C6_START_REG              P17_C6_REG
+#define P17_C6_START_MASK             0x3Fu
+#define P17_C6_START_SHIFT            0
+#define P17_C6_START_WIDTH            6
+#define P17_C6_START_WR_OK            1
+#define P17_C6_START_KEEP             0xC0u
+#define P17_C6_START_FIXED            0x00u
+#define DPRX_EQA_TAP2_LN2_START_REG   P17_C6_REG
+#define DPRX_EQA_TAP2_LN2_START_MASK  0x3Fu
+#define DPRX_EQA_TAP2_LN2_START_SHIFT 0
+#define DPRX_EQA_TAP2_LN2_START_WIDTH 6
+#define DPRX_EQA_TAP2_LN2_START_WR_OK 1
+#define DPRX_EQA_TAP2_LN2_START_KEEP  0xC0u
+#define DPRX_EQA_TAP2_LN2_START_FIXED 0x00u
+
+/* ---- P17_C9 (P17.C9) DPRX_EQA_VTH_LN2: page 17 0x17C9 */
+#define P17_C9_REG                   0x17C9u
+#define P17_C9_NOKEEP_MASK           0x00u
+#define P17_C9_NOWR_MASK             0x00u
+#define P17_C9_W1C_MASK              0x00u
+#define P17_C9_FIXED                 0x00u
+#define DPRX_EQA_VTH_LN2_REG         0x17C9u
+#define DPRX_EQA_VTH_LN2_NOKEEP_MASK 0x00u
+#define DPRX_EQA_VTH_LN2_NOWR_MASK   0x00u
+#define DPRX_EQA_VTH_LN2_W1C_MASK    0x00u
+#define DPRX_EQA_VTH_LN2_FIXED       0x00u
+/* P17.C9.spare (RW bits 7:7): spare */
+#define P17_C9_SPARE_REG             P17_C9_REG
+#define P17_C9_SPARE_MASK            0x80u
+#define P17_C9_SPARE_SHIFT           7
+#define P17_C9_SPARE_WIDTH           1
+#define P17_C9_SPARE_WR_OK           1
+#define P17_C9_SPARE_KEEP            0x7Fu
+#define P17_C9_SPARE_FIXED           0x00u
+#define DPRX_EQA_VTH_LN2_SPARE_REG   P17_C9_REG
+#define DPRX_EQA_VTH_LN2_SPARE_MASK  0x80u
+#define DPRX_EQA_VTH_LN2_SPARE_SHIFT 7
+#define DPRX_EQA_VTH_LN2_SPARE_WIDTH 1
+#define DPRX_EQA_VTH_LN2_SPARE_WR_OK 1
+#define DPRX_EQA_VTH_LN2_SPARE_KEEP  0x7Fu
+#define DPRX_EQA_VTH_LN2_SPARE_FIXED 0x00u
+/* P17.C9.start (RW bits 6:0): start */
+#define P17_C9_START_REG             P17_C9_REG
+#define P17_C9_START_MASK            0x7Fu
+#define P17_C9_START_SHIFT           0
+#define P17_C9_START_WIDTH           7
+#define P17_C9_START_WR_OK           1
+#define P17_C9_START_KEEP            0x80u
+#define P17_C9_START_FIXED           0x00u
+#define DPRX_EQA_VTH_LN2_START_REG   P17_C9_REG
+#define DPRX_EQA_VTH_LN2_START_MASK  0x7Fu
+#define DPRX_EQA_VTH_LN2_START_SHIFT 0
+#define DPRX_EQA_VTH_LN2_START_WIDTH 7
+#define DPRX_EQA_VTH_LN2_START_WR_OK 1
+#define DPRX_EQA_VTH_LN2_START_KEEP  0x80u
+#define DPRX_EQA_VTH_LN2_START_FIXED 0x00u
+
+/* ---- P17_CA (P17.CA) DPRX_EQA_LOAD_LN2: page 17 0x17CA */
+#define P17_CA_REG                    0x17CAu
+#define P17_CA_NOKEEP_MASK            0x00u
+#define P17_CA_NOWR_MASK              0x00u
+#define P17_CA_W1C_MASK               0x00u
+#define P17_CA_FIXED                  0x00u
+#define DPRX_EQA_LOAD_LN2_REG         0x17CAu
+#define DPRX_EQA_LOAD_LN2_NOKEEP_MASK 0x00u
+#define DPRX_EQA_LOAD_LN2_NOWR_MASK   0x00u
+#define DPRX_EQA_LOAD_LN2_W1C_MASK    0x00u
+#define DPRX_EQA_LOAD_LN2_FIXED       0x00u
+/* P17.CA.load (RW bits 7:0): load */
+#define P17_CA_LOAD_REG              P17_CA_REG
+#define P17_CA_LOAD_MASK             0xFFu
+#define P17_CA_LOAD_SHIFT            0
+#define P17_CA_LOAD_WIDTH            8
+#define P17_CA_LOAD_WR_OK            1
+#define P17_CA_LOAD_KEEP             0x00u
+#define P17_CA_LOAD_FIXED            0x00u
+#define DPRX_EQA_LOAD_LN2_LOAD_REG   P17_CA_REG
+#define DPRX_EQA_LOAD_LN2_LOAD_MASK  0xFFu
+#define DPRX_EQA_LOAD_LN2_LOAD_SHIFT 0
+#define DPRX_EQA_LOAD_LN2_LOAD_WIDTH 8
+#define DPRX_EQA_LOAD_LN2_LOAD_WR_OK 1
+#define DPRX_EQA_LOAD_LN2_LOAD_KEEP  0x00u
+#define DPRX_EQA_LOAD_LN2_LOAD_FIXED 0x00u
+
+/* ---- P17_D0 (P17.D0) DPRX_EQA_MODE_LN3: page 17 0x17D0 */
+#define P17_D0_REG                    0x17D0u
+#define P17_D0_NOKEEP_MASK            0x00u
+#define P17_D0_NOWR_MASK              0x00u
+#define P17_D0_W1C_MASK               0x00u
+#define P17_D0_FIXED                  0x00u
+#define DPRX_EQA_MODE_LN3_REG         0x17D0u
+#define DPRX_EQA_MODE_LN3_NOKEEP_MASK 0x00u
+#define DPRX_EQA_MODE_LN3_NOWR_MASK   0x00u
+#define DPRX_EQA_MODE_LN3_W1C_MASK    0x00u
+#define DPRX_EQA_MODE_LN3_FIXED       0x00u
+/* P17.D0.mode (RW bits 7:0): mode */
+#define P17_D0_MODE_REG              P17_D0_REG
+#define P17_D0_MODE_MASK             0xFFu
+#define P17_D0_MODE_SHIFT            0
+#define P17_D0_MODE_WIDTH            8
+#define P17_D0_MODE_WR_OK            1
+#define P17_D0_MODE_KEEP             0x00u
+#define P17_D0_MODE_FIXED            0x00u
+#define DPRX_EQA_MODE_LN3_MODE_REG   P17_D0_REG
+#define DPRX_EQA_MODE_LN3_MODE_MASK  0xFFu
+#define DPRX_EQA_MODE_LN3_MODE_SHIFT 0
+#define DPRX_EQA_MODE_LN3_MODE_WIDTH 8
+#define DPRX_EQA_MODE_LN3_MODE_WR_OK 1
+#define DPRX_EQA_MODE_LN3_MODE_KEEP  0x00u
+#define DPRX_EQA_MODE_LN3_MODE_FIXED 0x00u
+
+/* ---- P17_D1 (P17.D1) DPRX_EQA_EN_LN3: page 17 0x17D1 */
+#define P17_D1_REG                  0x17D1u
+#define P17_D1_NOKEEP_MASK          0x00u
+#define P17_D1_NOWR_MASK            0x00u
+#define P17_D1_W1C_MASK             0x00u
+#define P17_D1_FIXED                0x00u
+#define DPRX_EQA_EN_LN3_REG         0x17D1u
+#define DPRX_EQA_EN_LN3_NOKEEP_MASK 0x00u
+#define DPRX_EQA_EN_LN3_NOWR_MASK   0x00u
+#define DPRX_EQA_EN_LN3_W1C_MASK    0x00u
+#define DPRX_EQA_EN_LN3_FIXED       0x00u
+/*
+ * P17.D1.loops (RW bits 7:0): one bit per loop; 41 in pattern 1, C7 (HBR2: DF) in pattern 2 / 3, 00
+ * = values held
+ */
+#define P17_D1_LOOPS_REG            P17_D1_REG
+#define P17_D1_LOOPS_MASK           0xFFu
+#define P17_D1_LOOPS_SHIFT          0
+#define P17_D1_LOOPS_WIDTH          8
+#define P17_D1_LOOPS_WR_OK          1
+#define P17_D1_LOOPS_KEEP           0x00u
+#define P17_D1_LOOPS_FIXED          0x00u
+#define DPRX_EQA_EN_LN3_LOOPS_REG   P17_D1_REG
+#define DPRX_EQA_EN_LN3_LOOPS_MASK  0xFFu
+#define DPRX_EQA_EN_LN3_LOOPS_SHIFT 0
+#define DPRX_EQA_EN_LN3_LOOPS_WIDTH 8
+#define DPRX_EQA_EN_LN3_LOOPS_WR_OK 1
+#define DPRX_EQA_EN_LN3_LOOPS_KEEP  0x00u
+#define DPRX_EQA_EN_LN3_LOOPS_FIXED 0x00u
+
+/* ---- P17_D2 (P17.D2) DPRX_EQA_LIMIT_LN3: page 17 0x17D2 */
+#define P17_D2_REG                     0x17D2u
+#define P17_D2_NOKEEP_MASK             0x00u
+#define P17_D2_NOWR_MASK               0x00u
+#define P17_D2_W1C_MASK                0x00u
+#define P17_D2_FIXED                   0x00u
+#define DPRX_EQA_LIMIT_LN3_REG         0x17D2u
+#define DPRX_EQA_LIMIT_LN3_NOKEEP_MASK 0x00u
+#define DPRX_EQA_LIMIT_LN3_NOWR_MASK   0x00u
+#define DPRX_EQA_LIMIT_LN3_W1C_MASK    0x00u
+#define DPRX_EQA_LIMIT_LN3_FIXED       0x00u
+/* P17.D2.le_min (RW bits 7:4): le_min */
+#define P17_D2_LE_MIN_REG               P17_D2_REG
+#define P17_D2_LE_MIN_MASK              0xF0u
+#define P17_D2_LE_MIN_SHIFT             4
+#define P17_D2_LE_MIN_WIDTH             4
+#define P17_D2_LE_MIN_WR_OK             1
+#define P17_D2_LE_MIN_KEEP              0x0Fu
+#define P17_D2_LE_MIN_FIXED             0x00u
+#define DPRX_EQA_LIMIT_LN3_LE_MIN_REG   P17_D2_REG
+#define DPRX_EQA_LIMIT_LN3_LE_MIN_MASK  0xF0u
+#define DPRX_EQA_LIMIT_LN3_LE_MIN_SHIFT 4
+#define DPRX_EQA_LIMIT_LN3_LE_MIN_WIDTH 4
+#define DPRX_EQA_LIMIT_LN3_LE_MIN_WR_OK 1
+#define DPRX_EQA_LIMIT_LN3_LE_MIN_KEEP  0x0Fu
+#define DPRX_EQA_LIMIT_LN3_LE_MIN_FIXED 0x00u
+/* P17.D2.le_start (RW bits 3:0): le_start */
+#define P17_D2_LE_START_REG               P17_D2_REG
+#define P17_D2_LE_START_MASK              0x0Fu
+#define P17_D2_LE_START_SHIFT             0
+#define P17_D2_LE_START_WIDTH             4
+#define P17_D2_LE_START_WR_OK             1
+#define P17_D2_LE_START_KEEP              0xF0u
+#define P17_D2_LE_START_FIXED             0x00u
+#define DPRX_EQA_LIMIT_LN3_LE_START_REG   P17_D2_REG
+#define DPRX_EQA_LIMIT_LN3_LE_START_MASK  0x0Fu
+#define DPRX_EQA_LIMIT_LN3_LE_START_SHIFT 0
+#define DPRX_EQA_LIMIT_LN3_LE_START_WIDTH 4
+#define DPRX_EQA_LIMIT_LN3_LE_START_WR_OK 1
+#define DPRX_EQA_LIMIT_LN3_LE_START_KEEP  0xF0u
+#define DPRX_EQA_LIMIT_LN3_LE_START_FIXED 0x00u
+
+/* ---- P17_D3 (P17.D3) DPRX_EQA_START1_LN3: page 17 0x17D3 */
+#define P17_D3_REG                      0x17D3u
+#define P17_D3_NOKEEP_MASK              0x00u
+#define P17_D3_NOWR_MASK                0x00u
+#define P17_D3_W1C_MASK                 0x00u
+#define P17_D3_FIXED                    0x00u
+#define DPRX_EQA_START1_LN3_REG         0x17D3u
+#define DPRX_EQA_START1_LN3_NOKEEP_MASK 0x00u
+#define DPRX_EQA_START1_LN3_NOWR_MASK   0x00u
+#define DPRX_EQA_START1_LN3_W1C_MASK    0x00u
+#define DPRX_EQA_START1_LN3_FIXED       0x00u
+/* P17.D3.le_min_hi (RW bits 7:7): le_min_hi */
+#define P17_D3_LE_MIN_HI_REG                P17_D3_REG
+#define P17_D3_LE_MIN_HI_MASK               0x80u
+#define P17_D3_LE_MIN_HI_SHIFT              7
+#define P17_D3_LE_MIN_HI_WIDTH              1
+#define P17_D3_LE_MIN_HI_WR_OK              1
+#define P17_D3_LE_MIN_HI_KEEP               0x7Fu
+#define P17_D3_LE_MIN_HI_FIXED              0x00u
+#define DPRX_EQA_START1_LN3_LE_MIN_HI_REG   P17_D3_REG
+#define DPRX_EQA_START1_LN3_LE_MIN_HI_MASK  0x80u
+#define DPRX_EQA_START1_LN3_LE_MIN_HI_SHIFT 7
+#define DPRX_EQA_START1_LN3_LE_MIN_HI_WIDTH 1
+#define DPRX_EQA_START1_LN3_LE_MIN_HI_WR_OK 1
+#define DPRX_EQA_START1_LN3_LE_MIN_HI_KEEP  0x7Fu
+#define DPRX_EQA_START1_LN3_LE_MIN_HI_FIXED 0x00u
+/* P17.D3.le_start_hi (RW bits 6:6): le_start_hi */
+#define P17_D3_LE_START_HI_REG                P17_D3_REG
+#define P17_D3_LE_START_HI_MASK               0x40u
+#define P17_D3_LE_START_HI_SHIFT              6
+#define P17_D3_LE_START_HI_WIDTH              1
+#define P17_D3_LE_START_HI_WR_OK              1
+#define P17_D3_LE_START_HI_KEEP               0xBFu
+#define P17_D3_LE_START_HI_FIXED              0x00u
+#define DPRX_EQA_START1_LN3_LE_START_HI_REG   P17_D3_REG
+#define DPRX_EQA_START1_LN3_LE_START_HI_MASK  0x40u
+#define DPRX_EQA_START1_LN3_LE_START_HI_SHIFT 6
+#define DPRX_EQA_START1_LN3_LE_START_HI_WIDTH 1
+#define DPRX_EQA_START1_LN3_LE_START_HI_WR_OK 1
+#define DPRX_EQA_START1_LN3_LE_START_HI_KEEP  0xBFu
+#define DPRX_EQA_START1_LN3_LE_START_HI_FIXED 0x00u
+/* P17.D3.spare5 (RW bits 5:5): spare5 */
+#define P17_D3_SPARE5_REG                P17_D3_REG
+#define P17_D3_SPARE5_MASK               0x20u
+#define P17_D3_SPARE5_SHIFT              5
+#define P17_D3_SPARE5_WIDTH              1
+#define P17_D3_SPARE5_WR_OK              1
+#define P17_D3_SPARE5_KEEP               0xDFu
+#define P17_D3_SPARE5_FIXED              0x00u
+#define DPRX_EQA_START1_LN3_SPARE5_REG   P17_D3_REG
+#define DPRX_EQA_START1_LN3_SPARE5_MASK  0x20u
+#define DPRX_EQA_START1_LN3_SPARE5_SHIFT 5
+#define DPRX_EQA_START1_LN3_SPARE5_WIDTH 1
+#define DPRX_EQA_START1_LN3_SPARE5_WR_OK 1
+#define DPRX_EQA_START1_LN3_SPARE5_KEEP  0xDFu
+#define DPRX_EQA_START1_LN3_SPARE5_FIXED 0x00u
+/* P17.D3.servo (RW bits 4:0): servo */
+#define P17_D3_SERVO_REG                P17_D3_REG
+#define P17_D3_SERVO_MASK               0x1Fu
+#define P17_D3_SERVO_SHIFT              0
+#define P17_D3_SERVO_WIDTH              5
+#define P17_D3_SERVO_WR_OK              1
+#define P17_D3_SERVO_KEEP               0xE0u
+#define P17_D3_SERVO_FIXED              0x00u
+#define DPRX_EQA_START1_LN3_SERVO_REG   P17_D3_REG
+#define DPRX_EQA_START1_LN3_SERVO_MASK  0x1Fu
+#define DPRX_EQA_START1_LN3_SERVO_SHIFT 0
+#define DPRX_EQA_START1_LN3_SERVO_WIDTH 5
+#define DPRX_EQA_START1_LN3_SERVO_WR_OK 1
+#define DPRX_EQA_START1_LN3_SERVO_KEEP  0xE0u
+#define DPRX_EQA_START1_LN3_SERVO_FIXED 0x00u
+
+/* ---- P17_D4 (P17.D4) DPRX_EQA_TAP0_LN3: page 17 0x17D4 */
+#define P17_D4_REG                    0x17D4u
+#define P17_D4_NOKEEP_MASK            0x00u
+#define P17_D4_NOWR_MASK              0x00u
+#define P17_D4_W1C_MASK               0x00u
+#define P17_D4_FIXED                  0x00u
+#define DPRX_EQA_TAP0_LN3_REG         0x17D4u
+#define DPRX_EQA_TAP0_LN3_NOKEEP_MASK 0x00u
+#define DPRX_EQA_TAP0_LN3_NOWR_MASK   0x00u
+#define DPRX_EQA_TAP0_LN3_W1C_MASK    0x00u
+#define DPRX_EQA_TAP0_LN3_FIXED       0x00u
+/* P17.D4.spare (RW bits 7:5): spare */
+#define P17_D4_SPARE_REG              P17_D4_REG
+#define P17_D4_SPARE_MASK             0xE0u
+#define P17_D4_SPARE_SHIFT            5
+#define P17_D4_SPARE_WIDTH            3
+#define P17_D4_SPARE_WR_OK            1
+#define P17_D4_SPARE_KEEP             0x1Fu
+#define P17_D4_SPARE_FIXED            0x00u
+#define DPRX_EQA_TAP0_LN3_SPARE_REG   P17_D4_REG
+#define DPRX_EQA_TAP0_LN3_SPARE_MASK  0xE0u
+#define DPRX_EQA_TAP0_LN3_SPARE_SHIFT 5
+#define DPRX_EQA_TAP0_LN3_SPARE_WIDTH 3
+#define DPRX_EQA_TAP0_LN3_SPARE_WR_OK 1
+#define DPRX_EQA_TAP0_LN3_SPARE_KEEP  0x1Fu
+#define DPRX_EQA_TAP0_LN3_SPARE_FIXED 0x00u
+/* P17.D4.start (RW bits 4:0): start */
+#define P17_D4_START_REG              P17_D4_REG
+#define P17_D4_START_MASK             0x1Fu
+#define P17_D4_START_SHIFT            0
+#define P17_D4_START_WIDTH            5
+#define P17_D4_START_WR_OK            1
+#define P17_D4_START_KEEP             0xE0u
+#define P17_D4_START_FIXED            0x00u
+#define DPRX_EQA_TAP0_LN3_START_REG   P17_D4_REG
+#define DPRX_EQA_TAP0_LN3_START_MASK  0x1Fu
+#define DPRX_EQA_TAP0_LN3_START_SHIFT 0
+#define DPRX_EQA_TAP0_LN3_START_WIDTH 5
+#define DPRX_EQA_TAP0_LN3_START_WR_OK 1
+#define DPRX_EQA_TAP0_LN3_START_KEEP  0xE0u
+#define DPRX_EQA_TAP0_LN3_START_FIXED 0x00u
+
+/* ---- P17_D5 (P17.D5) DPRX_EQA_TAP1_LN3: page 17 0x17D5 */
+#define P17_D5_REG                    0x17D5u
+#define P17_D5_NOKEEP_MASK            0x00u
+#define P17_D5_NOWR_MASK              0x00u
+#define P17_D5_W1C_MASK               0x00u
+#define P17_D5_FIXED                  0x00u
+#define DPRX_EQA_TAP1_LN3_REG         0x17D5u
+#define DPRX_EQA_TAP1_LN3_NOKEEP_MASK 0x00u
+#define DPRX_EQA_TAP1_LN3_NOWR_MASK   0x00u
+#define DPRX_EQA_TAP1_LN3_W1C_MASK    0x00u
+#define DPRX_EQA_TAP1_LN3_FIXED       0x00u
+/* P17.D5.spare (RW bits 7:6): spare */
+#define P17_D5_SPARE_REG              P17_D5_REG
+#define P17_D5_SPARE_MASK             0xC0u
+#define P17_D5_SPARE_SHIFT            6
+#define P17_D5_SPARE_WIDTH            2
+#define P17_D5_SPARE_WR_OK            1
+#define P17_D5_SPARE_KEEP             0x3Fu
+#define P17_D5_SPARE_FIXED            0x00u
+#define DPRX_EQA_TAP1_LN3_SPARE_REG   P17_D5_REG
+#define DPRX_EQA_TAP1_LN3_SPARE_MASK  0xC0u
+#define DPRX_EQA_TAP1_LN3_SPARE_SHIFT 6
+#define DPRX_EQA_TAP1_LN3_SPARE_WIDTH 2
+#define DPRX_EQA_TAP1_LN3_SPARE_WR_OK 1
+#define DPRX_EQA_TAP1_LN3_SPARE_KEEP  0x3Fu
+#define DPRX_EQA_TAP1_LN3_SPARE_FIXED 0x00u
+/* P17.D5.start (RW bits 5:0): start */
+#define P17_D5_START_REG              P17_D5_REG
+#define P17_D5_START_MASK             0x3Fu
+#define P17_D5_START_SHIFT            0
+#define P17_D5_START_WIDTH            6
+#define P17_D5_START_WR_OK            1
+#define P17_D5_START_KEEP             0xC0u
+#define P17_D5_START_FIXED            0x00u
+#define DPRX_EQA_TAP1_LN3_START_REG   P17_D5_REG
+#define DPRX_EQA_TAP1_LN3_START_MASK  0x3Fu
+#define DPRX_EQA_TAP1_LN3_START_SHIFT 0
+#define DPRX_EQA_TAP1_LN3_START_WIDTH 6
+#define DPRX_EQA_TAP1_LN3_START_WR_OK 1
+#define DPRX_EQA_TAP1_LN3_START_KEEP  0xC0u
+#define DPRX_EQA_TAP1_LN3_START_FIXED 0x00u
+
+/* ---- P17_D6 (P17.D6) DPRX_EQA_TAP2_LN3: page 17 0x17D6 */
+#define P17_D6_REG                    0x17D6u
+#define P17_D6_NOKEEP_MASK            0x00u
+#define P17_D6_NOWR_MASK              0x00u
+#define P17_D6_W1C_MASK               0x00u
+#define P17_D6_FIXED                  0x00u
+#define DPRX_EQA_TAP2_LN3_REG         0x17D6u
+#define DPRX_EQA_TAP2_LN3_NOKEEP_MASK 0x00u
+#define DPRX_EQA_TAP2_LN3_NOWR_MASK   0x00u
+#define DPRX_EQA_TAP2_LN3_W1C_MASK    0x00u
+#define DPRX_EQA_TAP2_LN3_FIXED       0x00u
+/* P17.D6.spare (RW bits 7:6): spare */
+#define P17_D6_SPARE_REG              P17_D6_REG
+#define P17_D6_SPARE_MASK             0xC0u
+#define P17_D6_SPARE_SHIFT            6
+#define P17_D6_SPARE_WIDTH            2
+#define P17_D6_SPARE_WR_OK            1
+#define P17_D6_SPARE_KEEP             0x3Fu
+#define P17_D6_SPARE_FIXED            0x00u
+#define DPRX_EQA_TAP2_LN3_SPARE_REG   P17_D6_REG
+#define DPRX_EQA_TAP2_LN3_SPARE_MASK  0xC0u
+#define DPRX_EQA_TAP2_LN3_SPARE_SHIFT 6
+#define DPRX_EQA_TAP2_LN3_SPARE_WIDTH 2
+#define DPRX_EQA_TAP2_LN3_SPARE_WR_OK 1
+#define DPRX_EQA_TAP2_LN3_SPARE_KEEP  0x3Fu
+#define DPRX_EQA_TAP2_LN3_SPARE_FIXED 0x00u
+/* P17.D6.start (RW bits 5:0): start */
+#define P17_D6_START_REG              P17_D6_REG
+#define P17_D6_START_MASK             0x3Fu
+#define P17_D6_START_SHIFT            0
+#define P17_D6_START_WIDTH            6
+#define P17_D6_START_WR_OK            1
+#define P17_D6_START_KEEP             0xC0u
+#define P17_D6_START_FIXED            0x00u
+#define DPRX_EQA_TAP2_LN3_START_REG   P17_D6_REG
+#define DPRX_EQA_TAP2_LN3_START_MASK  0x3Fu
+#define DPRX_EQA_TAP2_LN3_START_SHIFT 0
+#define DPRX_EQA_TAP2_LN3_START_WIDTH 6
+#define DPRX_EQA_TAP2_LN3_START_WR_OK 1
+#define DPRX_EQA_TAP2_LN3_START_KEEP  0xC0u
+#define DPRX_EQA_TAP2_LN3_START_FIXED 0x00u
+
+/* ---- P17_D9 (P17.D9) DPRX_EQA_VTH_LN3: page 17 0x17D9 */
+#define P17_D9_REG                   0x17D9u
+#define P17_D9_NOKEEP_MASK           0x00u
+#define P17_D9_NOWR_MASK             0x00u
+#define P17_D9_W1C_MASK              0x00u
+#define P17_D9_FIXED                 0x00u
+#define DPRX_EQA_VTH_LN3_REG         0x17D9u
+#define DPRX_EQA_VTH_LN3_NOKEEP_MASK 0x00u
+#define DPRX_EQA_VTH_LN3_NOWR_MASK   0x00u
+#define DPRX_EQA_VTH_LN3_W1C_MASK    0x00u
+#define DPRX_EQA_VTH_LN3_FIXED       0x00u
+/* P17.D9.spare (RW bits 7:7): spare */
+#define P17_D9_SPARE_REG             P17_D9_REG
+#define P17_D9_SPARE_MASK            0x80u
+#define P17_D9_SPARE_SHIFT           7
+#define P17_D9_SPARE_WIDTH           1
+#define P17_D9_SPARE_WR_OK           1
+#define P17_D9_SPARE_KEEP            0x7Fu
+#define P17_D9_SPARE_FIXED           0x00u
+#define DPRX_EQA_VTH_LN3_SPARE_REG   P17_D9_REG
+#define DPRX_EQA_VTH_LN3_SPARE_MASK  0x80u
+#define DPRX_EQA_VTH_LN3_SPARE_SHIFT 7
+#define DPRX_EQA_VTH_LN3_SPARE_WIDTH 1
+#define DPRX_EQA_VTH_LN3_SPARE_WR_OK 1
+#define DPRX_EQA_VTH_LN3_SPARE_KEEP  0x7Fu
+#define DPRX_EQA_VTH_LN3_SPARE_FIXED 0x00u
+/* P17.D9.start (RW bits 6:0): start */
+#define P17_D9_START_REG             P17_D9_REG
+#define P17_D9_START_MASK            0x7Fu
+#define P17_D9_START_SHIFT           0
+#define P17_D9_START_WIDTH           7
+#define P17_D9_START_WR_OK           1
+#define P17_D9_START_KEEP            0x80u
+#define P17_D9_START_FIXED           0x00u
+#define DPRX_EQA_VTH_LN3_START_REG   P17_D9_REG
+#define DPRX_EQA_VTH_LN3_START_MASK  0x7Fu
+#define DPRX_EQA_VTH_LN3_START_SHIFT 0
+#define DPRX_EQA_VTH_LN3_START_WIDTH 7
+#define DPRX_EQA_VTH_LN3_START_WR_OK 1
+#define DPRX_EQA_VTH_LN3_START_KEEP  0x80u
+#define DPRX_EQA_VTH_LN3_START_FIXED 0x00u
+
+/* ---- P17_DA (P17.DA) DPRX_EQA_LOAD_LN3: page 17 0x17DA */
+#define P17_DA_REG                    0x17DAu
+#define P17_DA_NOKEEP_MASK            0x00u
+#define P17_DA_NOWR_MASK              0x00u
+#define P17_DA_W1C_MASK               0x00u
+#define P17_DA_FIXED                  0x00u
+#define DPRX_EQA_LOAD_LN3_REG         0x17DAu
+#define DPRX_EQA_LOAD_LN3_NOKEEP_MASK 0x00u
+#define DPRX_EQA_LOAD_LN3_NOWR_MASK   0x00u
+#define DPRX_EQA_LOAD_LN3_W1C_MASK    0x00u
+#define DPRX_EQA_LOAD_LN3_FIXED       0x00u
+/* P17.DA.load (RW bits 7:0): load */
+#define P17_DA_LOAD_REG              P17_DA_REG
+#define P17_DA_LOAD_MASK             0xFFu
+#define P17_DA_LOAD_SHIFT            0
+#define P17_DA_LOAD_WIDTH            8
+#define P17_DA_LOAD_WR_OK            1
+#define P17_DA_LOAD_KEEP             0x00u
+#define P17_DA_LOAD_FIXED            0x00u
+#define DPRX_EQA_LOAD_LN3_LOAD_REG   P17_DA_REG
+#define DPRX_EQA_LOAD_LN3_LOAD_MASK  0xFFu
+#define DPRX_EQA_LOAD_LN3_LOAD_SHIFT 0
+#define DPRX_EQA_LOAD_LN3_LOAD_WIDTH 8
+#define DPRX_EQA_LOAD_LN3_LOAD_WR_OK 1
+#define DPRX_EQA_LOAD_LN3_LOAD_KEEP  0x00u
+#define DPRX_EQA_LOAD_LN3_LOAD_FIXED 0x00u
+
+/* ---- P17_E0 (P17.E0) DPRX_EQA_GAIN_0: page 17 0x17E0 */
+#define P17_E0_REG                  0x17E0u
+#define P17_E0_NOKEEP_MASK          0x00u
+#define P17_E0_NOWR_MASK            0x00u
+#define P17_E0_W1C_MASK             0x00u
+#define P17_E0_FIXED                0x00u
+#define DPRX_EQA_GAIN_0_REG         0x17E0u
+#define DPRX_EQA_GAIN_0_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_0_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_0_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_0_FIXED       0x00u
+/* P17.E0.gain (RW bits 7:0): gain */
+#define P17_E0_GAIN_REG            P17_E0_REG
+#define P17_E0_GAIN_MASK           0xFFu
+#define P17_E0_GAIN_SHIFT          0
+#define P17_E0_GAIN_WIDTH          8
+#define P17_E0_GAIN_WR_OK          1
+#define P17_E0_GAIN_KEEP           0x00u
+#define P17_E0_GAIN_FIXED          0x00u
+#define DPRX_EQA_GAIN_0_GAIN_REG   P17_E0_REG
+#define DPRX_EQA_GAIN_0_GAIN_MASK  0xFFu
+#define DPRX_EQA_GAIN_0_GAIN_SHIFT 0
+#define DPRX_EQA_GAIN_0_GAIN_WIDTH 8
+#define DPRX_EQA_GAIN_0_GAIN_WR_OK 1
+#define DPRX_EQA_GAIN_0_GAIN_KEEP  0x00u
+#define DPRX_EQA_GAIN_0_GAIN_FIXED 0x00u
+
+/* ---- P17_E1 (P17.E1) DPRX_EQA_GAIN_1: page 17 0x17E1 */
+#define P17_E1_REG                  0x17E1u
+#define P17_E1_NOKEEP_MASK          0x00u
+#define P17_E1_NOWR_MASK            0x00u
+#define P17_E1_W1C_MASK             0x00u
+#define P17_E1_FIXED                0x00u
+#define DPRX_EQA_GAIN_1_REG         0x17E1u
+#define DPRX_EQA_GAIN_1_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_1_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_1_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_1_FIXED       0x00u
+/* P17.E1.gain (RW bits 7:0): gain */
+#define P17_E1_GAIN_REG            P17_E1_REG
+#define P17_E1_GAIN_MASK           0xFFu
+#define P17_E1_GAIN_SHIFT          0
+#define P17_E1_GAIN_WIDTH          8
+#define P17_E1_GAIN_WR_OK          1
+#define P17_E1_GAIN_KEEP           0x00u
+#define P17_E1_GAIN_FIXED          0x00u
+#define DPRX_EQA_GAIN_1_GAIN_REG   P17_E1_REG
+#define DPRX_EQA_GAIN_1_GAIN_MASK  0xFFu
+#define DPRX_EQA_GAIN_1_GAIN_SHIFT 0
+#define DPRX_EQA_GAIN_1_GAIN_WIDTH 8
+#define DPRX_EQA_GAIN_1_GAIN_WR_OK 1
+#define DPRX_EQA_GAIN_1_GAIN_KEEP  0x00u
+#define DPRX_EQA_GAIN_1_GAIN_FIXED 0x00u
+
+/* ---- P17_E2 (P17.E2) DPRX_EQA_GAIN_2: page 17 0x17E2 */
+#define P17_E2_REG                  0x17E2u
+#define P17_E2_NOKEEP_MASK          0x00u
+#define P17_E2_NOWR_MASK            0x00u
+#define P17_E2_W1C_MASK             0x00u
+#define P17_E2_FIXED                0x00u
+#define DPRX_EQA_GAIN_2_REG         0x17E2u
+#define DPRX_EQA_GAIN_2_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_2_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_2_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_2_FIXED       0x00u
+/* P17.E2.gain (RW bits 7:0): gain */
+#define P17_E2_GAIN_REG            P17_E2_REG
+#define P17_E2_GAIN_MASK           0xFFu
+#define P17_E2_GAIN_SHIFT          0
+#define P17_E2_GAIN_WIDTH          8
+#define P17_E2_GAIN_WR_OK          1
+#define P17_E2_GAIN_KEEP           0x00u
+#define P17_E2_GAIN_FIXED          0x00u
+#define DPRX_EQA_GAIN_2_GAIN_REG   P17_E2_REG
+#define DPRX_EQA_GAIN_2_GAIN_MASK  0xFFu
+#define DPRX_EQA_GAIN_2_GAIN_SHIFT 0
+#define DPRX_EQA_GAIN_2_GAIN_WIDTH 8
+#define DPRX_EQA_GAIN_2_GAIN_WR_OK 1
+#define DPRX_EQA_GAIN_2_GAIN_KEEP  0x00u
+#define DPRX_EQA_GAIN_2_GAIN_FIXED 0x00u
+
+/* ---- P17_E3 (P17.E3) DPRX_EQA_GAIN_3: page 17 0x17E3 */
+#define P17_E3_REG                  0x17E3u
+#define P17_E3_NOKEEP_MASK          0x00u
+#define P17_E3_NOWR_MASK            0x00u
+#define P17_E3_W1C_MASK             0x00u
+#define P17_E3_FIXED                0x00u
+#define DPRX_EQA_GAIN_3_REG         0x17E3u
+#define DPRX_EQA_GAIN_3_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_3_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_3_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_3_FIXED       0x00u
+/* P17.E3.gain (RW bits 7:0): gain */
+#define P17_E3_GAIN_REG            P17_E3_REG
+#define P17_E3_GAIN_MASK           0xFFu
+#define P17_E3_GAIN_SHIFT          0
+#define P17_E3_GAIN_WIDTH          8
+#define P17_E3_GAIN_WR_OK          1
+#define P17_E3_GAIN_KEEP           0x00u
+#define P17_E3_GAIN_FIXED          0x00u
+#define DPRX_EQA_GAIN_3_GAIN_REG   P17_E3_REG
+#define DPRX_EQA_GAIN_3_GAIN_MASK  0xFFu
+#define DPRX_EQA_GAIN_3_GAIN_SHIFT 0
+#define DPRX_EQA_GAIN_3_GAIN_WIDTH 8
+#define DPRX_EQA_GAIN_3_GAIN_WR_OK 1
+#define DPRX_EQA_GAIN_3_GAIN_KEEP  0x00u
+#define DPRX_EQA_GAIN_3_GAIN_FIXED 0x00u
+
+/* ---- P17_E4 (P17.E4) DPRX_EQA_GAIN_4: page 17 0x17E4 */
+#define P17_E4_REG                  0x17E4u
+#define P17_E4_NOKEEP_MASK          0x00u
+#define P17_E4_NOWR_MASK            0x00u
+#define P17_E4_W1C_MASK             0x00u
+#define P17_E4_FIXED                0x00u
+#define DPRX_EQA_GAIN_4_REG         0x17E4u
+#define DPRX_EQA_GAIN_4_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_4_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_4_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_4_FIXED       0x00u
+/* P17.E4.gain (RW bits 7:0): gain */
+#define P17_E4_GAIN_REG            P17_E4_REG
+#define P17_E4_GAIN_MASK           0xFFu
+#define P17_E4_GAIN_SHIFT          0
+#define P17_E4_GAIN_WIDTH          8
+#define P17_E4_GAIN_WR_OK          1
+#define P17_E4_GAIN_KEEP           0x00u
+#define P17_E4_GAIN_FIXED          0x00u
+#define DPRX_EQA_GAIN_4_GAIN_REG   P17_E4_REG
+#define DPRX_EQA_GAIN_4_GAIN_MASK  0xFFu
+#define DPRX_EQA_GAIN_4_GAIN_SHIFT 0
+#define DPRX_EQA_GAIN_4_GAIN_WIDTH 8
+#define DPRX_EQA_GAIN_4_GAIN_WR_OK 1
+#define DPRX_EQA_GAIN_4_GAIN_KEEP  0x00u
+#define DPRX_EQA_GAIN_4_GAIN_FIXED 0x00u
+
+/* ---- P17_E5 (P17.E5) DPRX_EQA_GAIN_5: page 17 0x17E5 */
+#define P17_E5_REG                  0x17E5u
+#define P17_E5_NOKEEP_MASK          0x00u
+#define P17_E5_NOWR_MASK            0x00u
+#define P17_E5_W1C_MASK             0x00u
+#define P17_E5_FIXED                0x00u
+#define DPRX_EQA_GAIN_5_REG         0x17E5u
+#define DPRX_EQA_GAIN_5_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_5_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_5_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_5_FIXED       0x00u
+/* P17.E5.gain (RW bits 7:0): gain */
+#define P17_E5_GAIN_REG            P17_E5_REG
+#define P17_E5_GAIN_MASK           0xFFu
+#define P17_E5_GAIN_SHIFT          0
+#define P17_E5_GAIN_WIDTH          8
+#define P17_E5_GAIN_WR_OK          1
+#define P17_E5_GAIN_KEEP           0x00u
+#define P17_E5_GAIN_FIXED          0x00u
+#define DPRX_EQA_GAIN_5_GAIN_REG   P17_E5_REG
+#define DPRX_EQA_GAIN_5_GAIN_MASK  0xFFu
+#define DPRX_EQA_GAIN_5_GAIN_SHIFT 0
+#define DPRX_EQA_GAIN_5_GAIN_WIDTH 8
+#define DPRX_EQA_GAIN_5_GAIN_WR_OK 1
+#define DPRX_EQA_GAIN_5_GAIN_KEEP  0x00u
+#define DPRX_EQA_GAIN_5_GAIN_FIXED 0x00u
+
+/* ---- P17_E6 (P17.E6) DPRX_EQA_GAIN_6: page 17 0x17E6 */
+#define P17_E6_REG                  0x17E6u
+#define P17_E6_NOKEEP_MASK          0x00u
+#define P17_E6_NOWR_MASK            0x00u
+#define P17_E6_W1C_MASK             0x00u
+#define P17_E6_FIXED                0x00u
+#define DPRX_EQA_GAIN_6_REG         0x17E6u
+#define DPRX_EQA_GAIN_6_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_6_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_6_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_6_FIXED       0x00u
+/* P17.E6.gain (RW bits 7:0): gain */
+#define P17_E6_GAIN_REG            P17_E6_REG
+#define P17_E6_GAIN_MASK           0xFFu
+#define P17_E6_GAIN_SHIFT          0
+#define P17_E6_GAIN_WIDTH          8
+#define P17_E6_GAIN_WR_OK          1
+#define P17_E6_GAIN_KEEP           0x00u
+#define P17_E6_GAIN_FIXED          0x00u
+#define DPRX_EQA_GAIN_6_GAIN_REG   P17_E6_REG
+#define DPRX_EQA_GAIN_6_GAIN_MASK  0xFFu
+#define DPRX_EQA_GAIN_6_GAIN_SHIFT 0
+#define DPRX_EQA_GAIN_6_GAIN_WIDTH 8
+#define DPRX_EQA_GAIN_6_GAIN_WR_OK 1
+#define DPRX_EQA_GAIN_6_GAIN_KEEP  0x00u
+#define DPRX_EQA_GAIN_6_GAIN_FIXED 0x00u
+
+/* ---- P17_E7 (P17.E7) DPRX_EQA_GAIN_7: page 17 0x17E7 */
+#define P17_E7_REG                  0x17E7u
+#define P17_E7_NOKEEP_MASK          0x00u
+#define P17_E7_NOWR_MASK            0x00u
+#define P17_E7_W1C_MASK             0x00u
+#define P17_E7_FIXED                0x00u
+#define DPRX_EQA_GAIN_7_REG         0x17E7u
+#define DPRX_EQA_GAIN_7_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_7_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_7_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_7_FIXED       0x00u
+/* P17.E7.gain (RW bits 7:0): gain */
+#define P17_E7_GAIN_REG            P17_E7_REG
+#define P17_E7_GAIN_MASK           0xFFu
+#define P17_E7_GAIN_SHIFT          0
+#define P17_E7_GAIN_WIDTH          8
+#define P17_E7_GAIN_WR_OK          1
+#define P17_E7_GAIN_KEEP           0x00u
+#define P17_E7_GAIN_FIXED          0x00u
+#define DPRX_EQA_GAIN_7_GAIN_REG   P17_E7_REG
+#define DPRX_EQA_GAIN_7_GAIN_MASK  0xFFu
+#define DPRX_EQA_GAIN_7_GAIN_SHIFT 0
+#define DPRX_EQA_GAIN_7_GAIN_WIDTH 8
+#define DPRX_EQA_GAIN_7_GAIN_WR_OK 1
+#define DPRX_EQA_GAIN_7_GAIN_KEEP  0x00u
+#define DPRX_EQA_GAIN_7_GAIN_FIXED 0x00u
+
+/* ---- P17_E8 (P17.E8) DPRX_EQA_GAIN_8: page 17 0x17E8 */
+#define P17_E8_REG                  0x17E8u
+#define P17_E8_NOKEEP_MASK          0x00u
+#define P17_E8_NOWR_MASK            0x00u
+#define P17_E8_W1C_MASK             0x00u
+#define P17_E8_FIXED                0x00u
+#define DPRX_EQA_GAIN_8_REG         0x17E8u
+#define DPRX_EQA_GAIN_8_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_8_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_8_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_8_FIXED       0x00u
+/* P17.E8.gain (RW bits 7:0): gain */
+#define P17_E8_GAIN_REG            P17_E8_REG
+#define P17_E8_GAIN_MASK           0xFFu
+#define P17_E8_GAIN_SHIFT          0
+#define P17_E8_GAIN_WIDTH          8
+#define P17_E8_GAIN_WR_OK          1
+#define P17_E8_GAIN_KEEP           0x00u
+#define P17_E8_GAIN_FIXED          0x00u
+#define DPRX_EQA_GAIN_8_GAIN_REG   P17_E8_REG
+#define DPRX_EQA_GAIN_8_GAIN_MASK  0xFFu
+#define DPRX_EQA_GAIN_8_GAIN_SHIFT 0
+#define DPRX_EQA_GAIN_8_GAIN_WIDTH 8
+#define DPRX_EQA_GAIN_8_GAIN_WR_OK 1
+#define DPRX_EQA_GAIN_8_GAIN_KEEP  0x00u
+#define DPRX_EQA_GAIN_8_GAIN_FIXED 0x00u
+
+/* ---- P17_E9 (P17.E9) DPRX_EQA_GAIN_9: page 17 0x17E9 */
+#define P17_E9_REG                  0x17E9u
+#define P17_E9_NOKEEP_MASK          0x00u
+#define P17_E9_NOWR_MASK            0x00u
+#define P17_E9_W1C_MASK             0x00u
+#define P17_E9_FIXED                0x00u
+#define DPRX_EQA_GAIN_9_REG         0x17E9u
+#define DPRX_EQA_GAIN_9_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_9_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_9_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_9_FIXED       0x00u
+/* P17.E9.gain (RW bits 7:0): gain */
+#define P17_E9_GAIN_REG            P17_E9_REG
+#define P17_E9_GAIN_MASK           0xFFu
+#define P17_E9_GAIN_SHIFT          0
+#define P17_E9_GAIN_WIDTH          8
+#define P17_E9_GAIN_WR_OK          1
+#define P17_E9_GAIN_KEEP           0x00u
+#define P17_E9_GAIN_FIXED          0x00u
+#define DPRX_EQA_GAIN_9_GAIN_REG   P17_E9_REG
+#define DPRX_EQA_GAIN_9_GAIN_MASK  0xFFu
+#define DPRX_EQA_GAIN_9_GAIN_SHIFT 0
+#define DPRX_EQA_GAIN_9_GAIN_WIDTH 8
+#define DPRX_EQA_GAIN_9_GAIN_WR_OK 1
+#define DPRX_EQA_GAIN_9_GAIN_KEEP  0x00u
+#define DPRX_EQA_GAIN_9_GAIN_FIXED 0x00u
+
+/* ---- P17_EA (P17.EA) DPRX_EQA_GAIN_10: page 17 0x17EA */
+#define P17_EA_REG                   0x17EAu
+#define P17_EA_NOKEEP_MASK           0x00u
+#define P17_EA_NOWR_MASK             0x00u
+#define P17_EA_W1C_MASK              0x00u
+#define P17_EA_FIXED                 0x00u
+#define DPRX_EQA_GAIN_10_REG         0x17EAu
+#define DPRX_EQA_GAIN_10_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_10_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_10_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_10_FIXED       0x00u
+/* P17.EA.gain (RW bits 7:0): gain */
+#define P17_EA_GAIN_REG             P17_EA_REG
+#define P17_EA_GAIN_MASK            0xFFu
+#define P17_EA_GAIN_SHIFT           0
+#define P17_EA_GAIN_WIDTH           8
+#define P17_EA_GAIN_WR_OK           1
+#define P17_EA_GAIN_KEEP            0x00u
+#define P17_EA_GAIN_FIXED           0x00u
+#define DPRX_EQA_GAIN_10_GAIN_REG   P17_EA_REG
+#define DPRX_EQA_GAIN_10_GAIN_MASK  0xFFu
+#define DPRX_EQA_GAIN_10_GAIN_SHIFT 0
+#define DPRX_EQA_GAIN_10_GAIN_WIDTH 8
+#define DPRX_EQA_GAIN_10_GAIN_WR_OK 1
+#define DPRX_EQA_GAIN_10_GAIN_KEEP  0x00u
+#define DPRX_EQA_GAIN_10_GAIN_FIXED 0x00u
+
+/* ---- P17_EB (P17.EB) DPRX_EQA_GAIN_11: page 17 0x17EB */
+#define P17_EB_REG                   0x17EBu
+#define P17_EB_NOKEEP_MASK           0x00u
+#define P17_EB_NOWR_MASK             0x00u
+#define P17_EB_W1C_MASK              0x00u
+#define P17_EB_FIXED                 0x00u
+#define DPRX_EQA_GAIN_11_REG         0x17EBu
+#define DPRX_EQA_GAIN_11_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_11_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_11_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_11_FIXED       0x00u
+/* P17.EB.gain (RW bits 7:0): gain */
+#define P17_EB_GAIN_REG             P17_EB_REG
+#define P17_EB_GAIN_MASK            0xFFu
+#define P17_EB_GAIN_SHIFT           0
+#define P17_EB_GAIN_WIDTH           8
+#define P17_EB_GAIN_WR_OK           1
+#define P17_EB_GAIN_KEEP            0x00u
+#define P17_EB_GAIN_FIXED           0x00u
+#define DPRX_EQA_GAIN_11_GAIN_REG   P17_EB_REG
+#define DPRX_EQA_GAIN_11_GAIN_MASK  0xFFu
+#define DPRX_EQA_GAIN_11_GAIN_SHIFT 0
+#define DPRX_EQA_GAIN_11_GAIN_WIDTH 8
+#define DPRX_EQA_GAIN_11_GAIN_WR_OK 1
+#define DPRX_EQA_GAIN_11_GAIN_KEEP  0x00u
+#define DPRX_EQA_GAIN_11_GAIN_FIXED 0x00u
+
+/* ---- P17_EC (P17.EC) DPRX_EQA_GAIN_12: page 17 0x17EC */
+#define P17_EC_REG                   0x17ECu
+#define P17_EC_NOKEEP_MASK           0x00u
+#define P17_EC_NOWR_MASK             0x00u
+#define P17_EC_W1C_MASK              0x00u
+#define P17_EC_FIXED                 0x00u
+#define DPRX_EQA_GAIN_12_REG         0x17ECu
+#define DPRX_EQA_GAIN_12_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_12_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_12_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_12_FIXED       0x00u
+/* P17.EC.gain (RW bits 7:0): gain */
+#define P17_EC_GAIN_REG             P17_EC_REG
+#define P17_EC_GAIN_MASK            0xFFu
+#define P17_EC_GAIN_SHIFT           0
+#define P17_EC_GAIN_WIDTH           8
+#define P17_EC_GAIN_WR_OK           1
+#define P17_EC_GAIN_KEEP            0x00u
+#define P17_EC_GAIN_FIXED           0x00u
+#define DPRX_EQA_GAIN_12_GAIN_REG   P17_EC_REG
+#define DPRX_EQA_GAIN_12_GAIN_MASK  0xFFu
+#define DPRX_EQA_GAIN_12_GAIN_SHIFT 0
+#define DPRX_EQA_GAIN_12_GAIN_WIDTH 8
+#define DPRX_EQA_GAIN_12_GAIN_WR_OK 1
+#define DPRX_EQA_GAIN_12_GAIN_KEEP  0x00u
+#define DPRX_EQA_GAIN_12_GAIN_FIXED 0x00u
+
+/* ---- P17_ED (P17.ED) DPRX_EQA_DIV: page 17 0x17ED */
+#define P17_ED_REG               0x17EDu
+#define P17_ED_NOKEEP_MASK       0x00u
+#define P17_ED_NOWR_MASK         0x00u
+#define P17_ED_W1C_MASK          0x00u
+#define P17_ED_FIXED             0x00u
+#define DPRX_EQA_DIV_REG         0x17EDu
+#define DPRX_EQA_DIV_NOKEEP_MASK 0x00u
+#define DPRX_EQA_DIV_NOWR_MASK   0x00u
+#define DPRX_EQA_DIV_W1C_MASK    0x00u
+#define DPRX_EQA_DIV_FIXED       0x00u
+/* P17.ED.vth_div (RW bits 7:6): vth_div */
+#define P17_ED_VTH_DIV_REG         P17_ED_REG
+#define P17_ED_VTH_DIV_MASK        0xC0u
+#define P17_ED_VTH_DIV_SHIFT       6
+#define P17_ED_VTH_DIV_WIDTH       2
+#define P17_ED_VTH_DIV_WR_OK       1
+#define P17_ED_VTH_DIV_KEEP        0x3Fu
+#define P17_ED_VTH_DIV_FIXED       0x00u
+#define DPRX_EQA_DIV_VTH_DIV_REG   P17_ED_REG
+#define DPRX_EQA_DIV_VTH_DIV_MASK  0xC0u
+#define DPRX_EQA_DIV_VTH_DIV_SHIFT 6
+#define DPRX_EQA_DIV_VTH_DIV_WIDTH 2
+#define DPRX_EQA_DIV_VTH_DIV_WR_OK 1
+#define DPRX_EQA_DIV_VTH_DIV_KEEP  0x3Fu
+#define DPRX_EQA_DIV_VTH_DIV_FIXED 0x00u
+/* P17.ED.tap_div (RW bits 5:0): tap_div */
+#define P17_ED_TAP_DIV_REG         P17_ED_REG
+#define P17_ED_TAP_DIV_MASK        0x3Fu
+#define P17_ED_TAP_DIV_SHIFT       0
+#define P17_ED_TAP_DIV_WIDTH       6
+#define P17_ED_TAP_DIV_WR_OK       1
+#define P17_ED_TAP_DIV_KEEP        0xC0u
+#define P17_ED_TAP_DIV_FIXED       0x00u
+#define DPRX_EQA_DIV_TAP_DIV_REG   P17_ED_REG
+#define DPRX_EQA_DIV_TAP_DIV_MASK  0x3Fu
+#define DPRX_EQA_DIV_TAP_DIV_SHIFT 0
+#define DPRX_EQA_DIV_TAP_DIV_WIDTH 6
+#define DPRX_EQA_DIV_TAP_DIV_WR_OK 1
+#define DPRX_EQA_DIV_TAP_DIV_KEEP  0xC0u
+#define DPRX_EQA_DIV_TAP_DIV_FIXED 0x00u
+
+/* ---- P17_EF (P17.EF) DPRX_EQA_RUN: page 17 0x17EF */
+#define P17_EF_REG               0x17EFu
+#define P17_EF_NOKEEP_MASK       0x00u
+#define P17_EF_NOWR_MASK         0x00u
+#define P17_EF_W1C_MASK          0x00u
+#define P17_EF_FIXED             0x00u
+#define DPRX_EQA_RUN_REG         0x17EFu
+#define DPRX_EQA_RUN_NOKEEP_MASK 0x00u
+#define DPRX_EQA_RUN_NOWR_MASK   0x00u
+#define DPRX_EQA_RUN_W1C_MASK    0x00u
+#define DPRX_EQA_RUN_FIXED       0x00u
+/* P17.EF.tap0_level (RW bits 7:4): tap0_level */
+#define P17_EF_TAP0_LEVEL_REG         P17_EF_REG
+#define P17_EF_TAP0_LEVEL_MASK        0xF0u
+#define P17_EF_TAP0_LEVEL_SHIFT       4
+#define P17_EF_TAP0_LEVEL_WIDTH       4
+#define P17_EF_TAP0_LEVEL_WR_OK       1
+#define P17_EF_TAP0_LEVEL_KEEP        0x0Fu
+#define P17_EF_TAP0_LEVEL_FIXED       0x00u
+#define DPRX_EQA_RUN_TAP0_LEVEL_REG   P17_EF_REG
+#define DPRX_EQA_RUN_TAP0_LEVEL_MASK  0xF0u
+#define DPRX_EQA_RUN_TAP0_LEVEL_SHIFT 4
+#define DPRX_EQA_RUN_TAP0_LEVEL_WIDTH 4
+#define DPRX_EQA_RUN_TAP0_LEVEL_WR_OK 1
+#define DPRX_EQA_RUN_TAP0_LEVEL_KEEP  0x0Fu
+#define DPRX_EQA_RUN_TAP0_LEVEL_FIXED 0x00u
+/* P17.EF.run (RW bits 3:0): bit n: lane n out of reset */
+#define P17_EF_RUN_REG         P17_EF_REG
+#define P17_EF_RUN_MASK        0x0Fu
+#define P17_EF_RUN_SHIFT       0
+#define P17_EF_RUN_WIDTH       4
+#define P17_EF_RUN_WR_OK       1
+#define P17_EF_RUN_KEEP        0xF0u
+#define P17_EF_RUN_FIXED       0x00u
+#define DPRX_EQA_RUN_RUN_REG   P17_EF_REG
+#define DPRX_EQA_RUN_RUN_MASK  0x0Fu
+#define DPRX_EQA_RUN_RUN_SHIFT 0
+#define DPRX_EQA_RUN_RUN_WIDTH 4
+#define DPRX_EQA_RUN_RUN_WR_OK 1
+#define DPRX_EQA_RUN_RUN_KEEP  0xF0u
+#define DPRX_EQA_RUN_RUN_FIXED 0x00u
+
+/* ---- P17_F8 (P17.F8) DPRX_EQA_HOLD: page 17 0x17F8 */
+#define P17_F8_REG                0x17F8u
+#define P17_F8_NOKEEP_MASK        0xCFu
+#define P17_F8_NOWR_MASK          0xCFu
+#define P17_F8_W1C_MASK           0x00u
+#define P17_F8_FIXED              0x00u
+#define DPRX_EQA_HOLD_REG         0x17F8u
+#define DPRX_EQA_HOLD_NOKEEP_MASK 0xCFu
+#define DPRX_EQA_HOLD_NOWR_MASK   0xCFu
+#define DPRX_EQA_HOLD_W1C_MASK    0x00u
+#define DPRX_EQA_HOLD_FIXED       0x00u
+/* P17.F8.rsv7_6 (RSV bits 7:6): reserved */
+#define P17_F8_RSV7_6_REG          P17_F8_REG
+#define P17_F8_RSV7_6_MASK         0xC0u
+#define P17_F8_RSV7_6_SHIFT        6
+#define P17_F8_RSV7_6_WIDTH        2
+#define DPRX_EQA_HOLD_RSV7_6_REG   P17_F8_REG
+#define DPRX_EQA_HOLD_RSV7_6_MASK  0xC0u
+#define DPRX_EQA_HOLD_RSV7_6_SHIFT 6
+#define DPRX_EQA_HOLD_RSV7_6_WIDTH 2
+/* P17.F8.servo_all (RW bits 5:5): servo_all */
+#define P17_F8_SERVO_ALL_REG          P17_F8_REG
+#define P17_F8_SERVO_ALL_MASK         0x20u
+#define P17_F8_SERVO_ALL_SHIFT        5
+#define P17_F8_SERVO_ALL_WIDTH        1
+#define P17_F8_SERVO_ALL_WR_OK        1
+#define P17_F8_SERVO_ALL_KEEP         0x10u
+#define P17_F8_SERVO_ALL_FIXED        0x00u
+#define DPRX_EQA_HOLD_SERVO_ALL_REG   P17_F8_REG
+#define DPRX_EQA_HOLD_SERVO_ALL_MASK  0x20u
+#define DPRX_EQA_HOLD_SERVO_ALL_SHIFT 5
+#define DPRX_EQA_HOLD_SERVO_ALL_WIDTH 1
+#define DPRX_EQA_HOLD_SERVO_ALL_WR_OK 1
+#define DPRX_EQA_HOLD_SERVO_ALL_KEEP  0x10u
+#define DPRX_EQA_HOLD_SERVO_ALL_FIXED 0x00u
+/* P17.F8.tap0_all (RW bits 4:4): second half of the pattern 2 / 3 adaptation */
+#define P17_F8_TAP0_ALL_REG          P17_F8_REG
+#define P17_F8_TAP0_ALL_MASK         0x10u
+#define P17_F8_TAP0_ALL_SHIFT        4
+#define P17_F8_TAP0_ALL_WIDTH        1
+#define P17_F8_TAP0_ALL_WR_OK        1
+#define P17_F8_TAP0_ALL_KEEP         0x20u
+#define P17_F8_TAP0_ALL_FIXED        0x00u
+#define DPRX_EQA_HOLD_TAP0_ALL_REG   P17_F8_REG
+#define DPRX_EQA_HOLD_TAP0_ALL_MASK  0x10u
+#define DPRX_EQA_HOLD_TAP0_ALL_SHIFT 4
+#define DPRX_EQA_HOLD_TAP0_ALL_WIDTH 1
+#define DPRX_EQA_HOLD_TAP0_ALL_WR_OK 1
+#define DPRX_EQA_HOLD_TAP0_ALL_KEEP  0x20u
+#define DPRX_EQA_HOLD_TAP0_ALL_FIXED 0x00u
+/* P17.F8.rsv3_0 (RSV bits 3:0): reserved */
+#define P17_F8_RSV3_0_REG          P17_F8_REG
+#define P17_F8_RSV3_0_MASK         0x0Fu
+#define P17_F8_RSV3_0_SHIFT        0
+#define P17_F8_RSV3_0_WIDTH        4
+#define DPRX_EQA_HOLD_RSV3_0_REG   P17_F8_REG
+#define DPRX_EQA_HOLD_RSV3_0_MASK  0x0Fu
+#define DPRX_EQA_HOLD_RSV3_0_SHIFT 0
+#define DPRX_EQA_HOLD_RSV3_0_WIDTH 4
+
+/* ---- P17_F9 (P17.F9) DPRX_EQA_GAIN_13: page 17 0x17F9 */
+#define P17_F9_REG                   0x17F9u
+#define P17_F9_NOKEEP_MASK           0x00u
+#define P17_F9_NOWR_MASK             0x00u
+#define P17_F9_W1C_MASK              0x00u
+#define P17_F9_FIXED                 0x00u
+#define DPRX_EQA_GAIN_13_REG         0x17F9u
+#define DPRX_EQA_GAIN_13_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_13_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_13_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_13_FIXED       0x00u
+/* P17.F9.gain (RW bits 7:0): gain */
+#define P17_F9_GAIN_REG             P17_F9_REG
+#define P17_F9_GAIN_MASK            0xFFu
+#define P17_F9_GAIN_SHIFT           0
+#define P17_F9_GAIN_WIDTH           8
+#define P17_F9_GAIN_WR_OK           1
+#define P17_F9_GAIN_KEEP            0x00u
+#define P17_F9_GAIN_FIXED           0x00u
+#define DPRX_EQA_GAIN_13_GAIN_REG   P17_F9_REG
+#define DPRX_EQA_GAIN_13_GAIN_MASK  0xFFu
+#define DPRX_EQA_GAIN_13_GAIN_SHIFT 0
+#define DPRX_EQA_GAIN_13_GAIN_WIDTH 8
+#define DPRX_EQA_GAIN_13_GAIN_WR_OK 1
+#define DPRX_EQA_GAIN_13_GAIN_KEEP  0x00u
+#define DPRX_EQA_GAIN_13_GAIN_FIXED 0x00u
+
+/* ---- P17_FA (P17.FA) DPRX_EQA_GAIN_14: page 17 0x17FA */
+#define P17_FA_REG                   0x17FAu
+#define P17_FA_NOKEEP_MASK           0x00u
+#define P17_FA_NOWR_MASK             0x00u
+#define P17_FA_W1C_MASK              0x00u
+#define P17_FA_FIXED                 0x00u
+#define DPRX_EQA_GAIN_14_REG         0x17FAu
+#define DPRX_EQA_GAIN_14_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_14_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_14_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_14_FIXED       0x00u
+/* P17.FA.gain (RW bits 7:0): gain */
+#define P17_FA_GAIN_REG             P17_FA_REG
+#define P17_FA_GAIN_MASK            0xFFu
+#define P17_FA_GAIN_SHIFT           0
+#define P17_FA_GAIN_WIDTH           8
+#define P17_FA_GAIN_WR_OK           1
+#define P17_FA_GAIN_KEEP            0x00u
+#define P17_FA_GAIN_FIXED           0x00u
+#define DPRX_EQA_GAIN_14_GAIN_REG   P17_FA_REG
+#define DPRX_EQA_GAIN_14_GAIN_MASK  0xFFu
+#define DPRX_EQA_GAIN_14_GAIN_SHIFT 0
+#define DPRX_EQA_GAIN_14_GAIN_WIDTH 8
+#define DPRX_EQA_GAIN_14_GAIN_WR_OK 1
+#define DPRX_EQA_GAIN_14_GAIN_KEEP  0x00u
+#define DPRX_EQA_GAIN_14_GAIN_FIXED 0x00u
+
 /* ---- P1A_00 (P1A.00) DPRX_COMBO_LANES: page 1A 0x1A00 */
 #define P1A_00_REG                   0x1A00u
 #define P1A_00_NOKEEP_MASK           0x00u
@@ -23690,6 +33203,950 @@
 #define DPRX_COMBO_LANES_LANE0_Z0_EN_KEEP  0xFEu
 #define DPRX_COMBO_LANES_LANE0_Z0_EN_FIXED 0x00u
 
+/* ---- P1A_01 (P1A.01) DPRX_ANA_BIAS_1: page 1A 0x1A01 */
+#define P1A_01_REG                  0x1A01u
+#define P1A_01_NOKEEP_MASK          0x00u
+#define P1A_01_NOWR_MASK            0x00u
+#define P1A_01_W1C_MASK             0x00u
+#define P1A_01_FIXED                0x00u
+#define DPRX_ANA_BIAS_1_REG         0x1A01u
+#define DPRX_ANA_BIAS_1_NOKEEP_MASK 0x00u
+#define DPRX_ANA_BIAS_1_NOWR_MASK   0x00u
+#define DPRX_ANA_BIAS_1_W1C_MASK    0x00u
+#define DPRX_ANA_BIAS_1_FIXED       0x00u
+/* P1A.01.bias (RW bits 7:0): bias */
+#define P1A_01_BIAS_REG            P1A_01_REG
+#define P1A_01_BIAS_MASK           0xFFu
+#define P1A_01_BIAS_SHIFT          0
+#define P1A_01_BIAS_WIDTH          8
+#define P1A_01_BIAS_WR_OK          1
+#define P1A_01_BIAS_KEEP           0x00u
+#define P1A_01_BIAS_FIXED          0x00u
+#define DPRX_ANA_BIAS_1_BIAS_REG   P1A_01_REG
+#define DPRX_ANA_BIAS_1_BIAS_MASK  0xFFu
+#define DPRX_ANA_BIAS_1_BIAS_SHIFT 0
+#define DPRX_ANA_BIAS_1_BIAS_WIDTH 8
+#define DPRX_ANA_BIAS_1_BIAS_WR_OK 1
+#define DPRX_ANA_BIAS_1_BIAS_KEEP  0x00u
+#define DPRX_ANA_BIAS_1_BIAS_FIXED 0x00u
+
+/* ---- P1A_02 (P1A.02) DPRX_ANA_BIAS_2: page 1A 0x1A02 */
+#define P1A_02_REG                  0x1A02u
+#define P1A_02_NOKEEP_MASK          0x00u
+#define P1A_02_NOWR_MASK            0x00u
+#define P1A_02_W1C_MASK             0x00u
+#define P1A_02_FIXED                0x00u
+#define DPRX_ANA_BIAS_2_REG         0x1A02u
+#define DPRX_ANA_BIAS_2_NOKEEP_MASK 0x00u
+#define DPRX_ANA_BIAS_2_NOWR_MASK   0x00u
+#define DPRX_ANA_BIAS_2_W1C_MASK    0x00u
+#define DPRX_ANA_BIAS_2_FIXED       0x00u
+/* P1A.02.bias (RW bits 7:0): bias */
+#define P1A_02_BIAS_REG            P1A_02_REG
+#define P1A_02_BIAS_MASK           0xFFu
+#define P1A_02_BIAS_SHIFT          0
+#define P1A_02_BIAS_WIDTH          8
+#define P1A_02_BIAS_WR_OK          1
+#define P1A_02_BIAS_KEEP           0x00u
+#define P1A_02_BIAS_FIXED          0x00u
+#define DPRX_ANA_BIAS_2_BIAS_REG   P1A_02_REG
+#define DPRX_ANA_BIAS_2_BIAS_MASK  0xFFu
+#define DPRX_ANA_BIAS_2_BIAS_SHIFT 0
+#define DPRX_ANA_BIAS_2_BIAS_WIDTH 8
+#define DPRX_ANA_BIAS_2_BIAS_WR_OK 1
+#define DPRX_ANA_BIAS_2_BIAS_KEEP  0x00u
+#define DPRX_ANA_BIAS_2_BIAS_FIXED 0x00u
+
+/* ---- P1A_03 (P1A.03) DPRX_CDR_GAIN: page 1A 0x1A03 */
+#define P1A_03_REG                0x1A03u
+#define P1A_03_NOKEEP_MASK        0x00u
+#define P1A_03_NOWR_MASK          0x00u
+#define P1A_03_W1C_MASK           0x00u
+#define P1A_03_FIXED              0x00u
+#define DPRX_CDR_GAIN_REG         0x1A03u
+#define DPRX_CDR_GAIN_NOKEEP_MASK 0x00u
+#define DPRX_CDR_GAIN_NOWR_MASK   0x00u
+#define DPRX_CDR_GAIN_W1C_MASK    0x00u
+#define DPRX_CDR_GAIN_FIXED       0x00u
+/* P1A.03.kvco_ln3 (RW bits 7:6): kvco_ln3 */
+#define P1A_03_KVCO_LN3_REG          P1A_03_REG
+#define P1A_03_KVCO_LN3_MASK         0xC0u
+#define P1A_03_KVCO_LN3_SHIFT        6
+#define P1A_03_KVCO_LN3_WIDTH        2
+#define P1A_03_KVCO_LN3_WR_OK        1
+#define P1A_03_KVCO_LN3_KEEP         0x3Fu
+#define P1A_03_KVCO_LN3_FIXED        0x00u
+#define DPRX_CDR_GAIN_KVCO_LN3_REG   P1A_03_REG
+#define DPRX_CDR_GAIN_KVCO_LN3_MASK  0xC0u
+#define DPRX_CDR_GAIN_KVCO_LN3_SHIFT 6
+#define DPRX_CDR_GAIN_KVCO_LN3_WIDTH 2
+#define DPRX_CDR_GAIN_KVCO_LN3_WR_OK 1
+#define DPRX_CDR_GAIN_KVCO_LN3_KEEP  0x3Fu
+#define DPRX_CDR_GAIN_KVCO_LN3_FIXED 0x00u
+/* P1A.03.kvco_ln2 (RW bits 5:4): kvco_ln2 */
+#define P1A_03_KVCO_LN2_REG          P1A_03_REG
+#define P1A_03_KVCO_LN2_MASK         0x30u
+#define P1A_03_KVCO_LN2_SHIFT        4
+#define P1A_03_KVCO_LN2_WIDTH        2
+#define P1A_03_KVCO_LN2_WR_OK        1
+#define P1A_03_KVCO_LN2_KEEP         0xCFu
+#define P1A_03_KVCO_LN2_FIXED        0x00u
+#define DPRX_CDR_GAIN_KVCO_LN2_REG   P1A_03_REG
+#define DPRX_CDR_GAIN_KVCO_LN2_MASK  0x30u
+#define DPRX_CDR_GAIN_KVCO_LN2_SHIFT 4
+#define DPRX_CDR_GAIN_KVCO_LN2_WIDTH 2
+#define DPRX_CDR_GAIN_KVCO_LN2_WR_OK 1
+#define DPRX_CDR_GAIN_KVCO_LN2_KEEP  0xCFu
+#define DPRX_CDR_GAIN_KVCO_LN2_FIXED 0x00u
+/* P1A.03.kvco_ln1 (RW bits 3:2): kvco_ln1 */
+#define P1A_03_KVCO_LN1_REG          P1A_03_REG
+#define P1A_03_KVCO_LN1_MASK         0x0Cu
+#define P1A_03_KVCO_LN1_SHIFT        2
+#define P1A_03_KVCO_LN1_WIDTH        2
+#define P1A_03_KVCO_LN1_WR_OK        1
+#define P1A_03_KVCO_LN1_KEEP         0xF3u
+#define P1A_03_KVCO_LN1_FIXED        0x00u
+#define DPRX_CDR_GAIN_KVCO_LN1_REG   P1A_03_REG
+#define DPRX_CDR_GAIN_KVCO_LN1_MASK  0x0Cu
+#define DPRX_CDR_GAIN_KVCO_LN1_SHIFT 2
+#define DPRX_CDR_GAIN_KVCO_LN1_WIDTH 2
+#define DPRX_CDR_GAIN_KVCO_LN1_WR_OK 1
+#define DPRX_CDR_GAIN_KVCO_LN1_KEEP  0xF3u
+#define DPRX_CDR_GAIN_KVCO_LN1_FIXED 0x00u
+/* P1A.03.kvco_ln0 (RW bits 1:0): two bits per lane */
+#define P1A_03_KVCO_LN0_REG          P1A_03_REG
+#define P1A_03_KVCO_LN0_MASK         0x03u
+#define P1A_03_KVCO_LN0_SHIFT        0
+#define P1A_03_KVCO_LN0_WIDTH        2
+#define P1A_03_KVCO_LN0_WR_OK        1
+#define P1A_03_KVCO_LN0_KEEP         0xFCu
+#define P1A_03_KVCO_LN0_FIXED        0x00u
+#define DPRX_CDR_GAIN_KVCO_LN0_REG   P1A_03_REG
+#define DPRX_CDR_GAIN_KVCO_LN0_MASK  0x03u
+#define DPRX_CDR_GAIN_KVCO_LN0_SHIFT 0
+#define DPRX_CDR_GAIN_KVCO_LN0_WIDTH 2
+#define DPRX_CDR_GAIN_KVCO_LN0_WR_OK 1
+#define DPRX_CDR_GAIN_KVCO_LN0_KEEP  0xFCu
+#define DPRX_CDR_GAIN_KVCO_LN0_FIXED 0x00u
+
+/* ---- P1A_04 (P1A.04) DPRX_CDR_RATE: page 1A 0x1A04 */
+#define P1A_04_REG                0x1A04u
+#define P1A_04_NOKEEP_MASK        0x00u
+#define P1A_04_NOWR_MASK          0x00u
+#define P1A_04_W1C_MASK           0x00u
+#define P1A_04_FIXED              0x00u
+#define DPRX_CDR_RATE_REG         0x1A04u
+#define DPRX_CDR_RATE_NOKEEP_MASK 0x00u
+#define DPRX_CDR_RATE_NOWR_MASK   0x00u
+#define DPRX_CDR_RATE_W1C_MASK    0x00u
+#define DPRX_CDR_RATE_FIXED       0x00u
+/* P1A.04.half_rate (RW bits 7:4): bit 4 + n: lane n; on at HBR2 only */
+#define P1A_04_HALF_RATE_REG          P1A_04_REG
+#define P1A_04_HALF_RATE_MASK         0xF0u
+#define P1A_04_HALF_RATE_SHIFT        4
+#define P1A_04_HALF_RATE_WIDTH        4
+#define P1A_04_HALF_RATE_WR_OK        1
+#define P1A_04_HALF_RATE_KEEP         0x0Fu
+#define P1A_04_HALF_RATE_FIXED        0x00u
+#define DPRX_CDR_RATE_HALF_RATE_REG   P1A_04_REG
+#define DPRX_CDR_RATE_HALF_RATE_MASK  0xF0u
+#define DPRX_CDR_RATE_HALF_RATE_SHIFT 4
+#define DPRX_CDR_RATE_HALF_RATE_WIDTH 4
+#define DPRX_CDR_RATE_HALF_RATE_WR_OK 1
+#define DPRX_CDR_RATE_HALF_RATE_KEEP  0x0Fu
+#define DPRX_CDR_RATE_HALF_RATE_FIXED 0x00u
+/* P1A.04.wide_temp (RW bits 3:0): bit n: lane n */
+#define P1A_04_WIDE_TEMP_REG          P1A_04_REG
+#define P1A_04_WIDE_TEMP_MASK         0x0Fu
+#define P1A_04_WIDE_TEMP_SHIFT        0
+#define P1A_04_WIDE_TEMP_WIDTH        4
+#define P1A_04_WIDE_TEMP_WR_OK        1
+#define P1A_04_WIDE_TEMP_KEEP         0xF0u
+#define P1A_04_WIDE_TEMP_FIXED        0x00u
+#define DPRX_CDR_RATE_WIDE_TEMP_REG   P1A_04_REG
+#define DPRX_CDR_RATE_WIDE_TEMP_MASK  0x0Fu
+#define DPRX_CDR_RATE_WIDE_TEMP_SHIFT 0
+#define DPRX_CDR_RATE_WIDE_TEMP_WIDTH 4
+#define DPRX_CDR_RATE_WIDE_TEMP_WR_OK 1
+#define DPRX_CDR_RATE_WIDE_TEMP_KEEP  0xF0u
+#define DPRX_CDR_RATE_WIDE_TEMP_FIXED 0x00u
+
+/* ---- P1A_10 (P1A.10) DPRX_CDR_PULSE: page 1A 0x1A10 */
+#define P1A_10_REG                 0x1A10u
+#define P1A_10_NOKEEP_MASK         0x88u
+#define P1A_10_NOWR_MASK           0x88u
+#define P1A_10_W1C_MASK            0x00u
+#define P1A_10_FIXED               0x00u
+#define DPRX_CDR_PULSE_REG         0x1A10u
+#define DPRX_CDR_PULSE_NOKEEP_MASK 0x88u
+#define DPRX_CDR_PULSE_NOWR_MASK   0x88u
+#define DPRX_CDR_PULSE_W1C_MASK    0x00u
+#define DPRX_CDR_PULSE_FIXED       0x00u
+/* P1A.10.rsv7_7 (RSV bits 7:7): reserved */
+#define P1A_10_RSV7_7_REG           P1A_10_REG
+#define P1A_10_RSV7_7_MASK          0x80u
+#define P1A_10_RSV7_7_SHIFT         7
+#define P1A_10_RSV7_7_WIDTH         1
+#define DPRX_CDR_PULSE_RSV7_7_REG   P1A_10_REG
+#define DPRX_CDR_PULSE_RSV7_7_MASK  0x80u
+#define DPRX_CDR_PULSE_RSV7_7_SHIFT 7
+#define DPRX_CDR_PULSE_RSV7_7_WIDTH 1
+/* P1A.10.ln23 (RW bits 6:4): ln23 */
+#define P1A_10_LN23_REG           P1A_10_REG
+#define P1A_10_LN23_MASK          0x70u
+#define P1A_10_LN23_SHIFT         4
+#define P1A_10_LN23_WIDTH         3
+#define P1A_10_LN23_WR_OK         1
+#define P1A_10_LN23_KEEP          0x07u
+#define P1A_10_LN23_FIXED         0x00u
+#define DPRX_CDR_PULSE_LN23_REG   P1A_10_REG
+#define DPRX_CDR_PULSE_LN23_MASK  0x70u
+#define DPRX_CDR_PULSE_LN23_SHIFT 4
+#define DPRX_CDR_PULSE_LN23_WIDTH 3
+#define DPRX_CDR_PULSE_LN23_WR_OK 1
+#define DPRX_CDR_PULSE_LN23_KEEP  0x07u
+#define DPRX_CDR_PULSE_LN23_FIXED 0x00u
+/* P1A.10.rsv3_3 (RSV bits 3:3): reserved */
+#define P1A_10_RSV3_3_REG           P1A_10_REG
+#define P1A_10_RSV3_3_MASK          0x08u
+#define P1A_10_RSV3_3_SHIFT         3
+#define P1A_10_RSV3_3_WIDTH         1
+#define DPRX_CDR_PULSE_RSV3_3_REG   P1A_10_REG
+#define DPRX_CDR_PULSE_RSV3_3_MASK  0x08u
+#define DPRX_CDR_PULSE_RSV3_3_SHIFT 3
+#define DPRX_CDR_PULSE_RSV3_3_WIDTH 1
+/* P1A.10.ln01 (RW bits 2:0): ln01 */
+#define P1A_10_LN01_REG           P1A_10_REG
+#define P1A_10_LN01_MASK          0x07u
+#define P1A_10_LN01_SHIFT         0
+#define P1A_10_LN01_WIDTH         3
+#define P1A_10_LN01_WR_OK         1
+#define P1A_10_LN01_KEEP          0x70u
+#define P1A_10_LN01_FIXED         0x00u
+#define DPRX_CDR_PULSE_LN01_REG   P1A_10_REG
+#define DPRX_CDR_PULSE_LN01_MASK  0x07u
+#define DPRX_CDR_PULSE_LN01_SHIFT 0
+#define DPRX_CDR_PULSE_LN01_WIDTH 3
+#define DPRX_CDR_PULSE_LN01_WR_OK 1
+#define DPRX_CDR_PULSE_LN01_KEEP  0x70u
+#define DPRX_CDR_PULSE_LN01_FIXED 0x00u
+
+/* ---- P1A_12 (P1A.12) DPRX_EQ_BOOST: page 1A 0x1A12 */
+#define P1A_12_REG                0x1A12u
+#define P1A_12_NOKEEP_MASK        0x00u
+#define P1A_12_NOWR_MASK          0x00u
+#define P1A_12_W1C_MASK           0x00u
+#define P1A_12_FIXED              0x00u
+#define DPRX_EQ_BOOST_REG         0x1A12u
+#define DPRX_EQ_BOOST_NOKEEP_MASK 0x00u
+#define DPRX_EQ_BOOST_NOWR_MASK   0x00u
+#define DPRX_EQ_BOOST_W1C_MASK    0x00u
+#define DPRX_EQ_BOOST_FIXED       0x00u
+/* P1A.12.bias_ln23 (RW bits 7:5): bias_ln23 */
+#define P1A_12_BIAS_LN23_REG          P1A_12_REG
+#define P1A_12_BIAS_LN23_MASK         0xE0u
+#define P1A_12_BIAS_LN23_SHIFT        5
+#define P1A_12_BIAS_LN23_WIDTH        3
+#define P1A_12_BIAS_LN23_WR_OK        1
+#define P1A_12_BIAS_LN23_KEEP         0x1Fu
+#define P1A_12_BIAS_LN23_FIXED        0x00u
+#define DPRX_EQ_BOOST_BIAS_LN23_REG   P1A_12_REG
+#define DPRX_EQ_BOOST_BIAS_LN23_MASK  0xE0u
+#define DPRX_EQ_BOOST_BIAS_LN23_SHIFT 5
+#define DPRX_EQ_BOOST_BIAS_LN23_WIDTH 3
+#define DPRX_EQ_BOOST_BIAS_LN23_WR_OK 1
+#define DPRX_EQ_BOOST_BIAS_LN23_KEEP  0x1Fu
+#define DPRX_EQ_BOOST_BIAS_LN23_FIXED 0x00u
+/* P1A.12.rbr_ln23 (RW bits 4:4): rbr_ln23 */
+#define P1A_12_RBR_LN23_REG          P1A_12_REG
+#define P1A_12_RBR_LN23_MASK         0x10u
+#define P1A_12_RBR_LN23_SHIFT        4
+#define P1A_12_RBR_LN23_WIDTH        1
+#define P1A_12_RBR_LN23_WR_OK        1
+#define P1A_12_RBR_LN23_KEEP         0xEFu
+#define P1A_12_RBR_LN23_FIXED        0x00u
+#define DPRX_EQ_BOOST_RBR_LN23_REG   P1A_12_REG
+#define DPRX_EQ_BOOST_RBR_LN23_MASK  0x10u
+#define DPRX_EQ_BOOST_RBR_LN23_SHIFT 4
+#define DPRX_EQ_BOOST_RBR_LN23_WIDTH 1
+#define DPRX_EQ_BOOST_RBR_LN23_WR_OK 1
+#define DPRX_EQ_BOOST_RBR_LN23_KEEP  0xEFu
+#define DPRX_EQ_BOOST_RBR_LN23_FIXED 0x00u
+/* P1A.12.bias_ln01 (RW bits 3:1): bias_ln01 */
+#define P1A_12_BIAS_LN01_REG          P1A_12_REG
+#define P1A_12_BIAS_LN01_MASK         0x0Eu
+#define P1A_12_BIAS_LN01_SHIFT        1
+#define P1A_12_BIAS_LN01_WIDTH        3
+#define P1A_12_BIAS_LN01_WR_OK        1
+#define P1A_12_BIAS_LN01_KEEP         0xF1u
+#define P1A_12_BIAS_LN01_FIXED        0x00u
+#define DPRX_EQ_BOOST_BIAS_LN01_REG   P1A_12_REG
+#define DPRX_EQ_BOOST_BIAS_LN01_MASK  0x0Eu
+#define DPRX_EQ_BOOST_BIAS_LN01_SHIFT 1
+#define DPRX_EQ_BOOST_BIAS_LN01_WIDTH 3
+#define DPRX_EQ_BOOST_BIAS_LN01_WR_OK 1
+#define DPRX_EQ_BOOST_BIAS_LN01_KEEP  0xF1u
+#define DPRX_EQ_BOOST_BIAS_LN01_FIXED 0x00u
+/* P1A.12.rbr_ln01 (RW bits 0:0): rbr_ln01 */
+#define P1A_12_RBR_LN01_REG          P1A_12_REG
+#define P1A_12_RBR_LN01_MASK         0x01u
+#define P1A_12_RBR_LN01_SHIFT        0
+#define P1A_12_RBR_LN01_WIDTH        1
+#define P1A_12_RBR_LN01_WR_OK        1
+#define P1A_12_RBR_LN01_KEEP         0xFEu
+#define P1A_12_RBR_LN01_FIXED        0x00u
+#define DPRX_EQ_BOOST_RBR_LN01_REG   P1A_12_REG
+#define DPRX_EQ_BOOST_RBR_LN01_MASK  0x01u
+#define DPRX_EQ_BOOST_RBR_LN01_SHIFT 0
+#define DPRX_EQ_BOOST_RBR_LN01_WIDTH 1
+#define DPRX_EQ_BOOST_RBR_LN01_WR_OK 1
+#define DPRX_EQ_BOOST_RBR_LN01_KEEP  0xFEu
+#define DPRX_EQ_BOOST_RBR_LN01_FIXED 0x00u
+
+/* ---- P1A_14 (P1A.14) DPRX_EQ_GAIN: page 1A 0x1A14 */
+#define P1A_14_REG               0x1A14u
+#define P1A_14_NOKEEP_MASK       0x00u
+#define P1A_14_NOWR_MASK         0x00u
+#define P1A_14_W1C_MASK          0x00u
+#define P1A_14_FIXED             0x00u
+#define DPRX_EQ_GAIN_REG         0x1A14u
+#define DPRX_EQ_GAIN_NOKEEP_MASK 0x00u
+#define DPRX_EQ_GAIN_NOWR_MASK   0x00u
+#define DPRX_EQ_GAIN_W1C_MASK    0x00u
+#define DPRX_EQ_GAIN_FIXED       0x00u
+/* P1A.14.boost_ln23 (RW bits 7:5): boost_ln23 */
+#define P1A_14_BOOST_LN23_REG         P1A_14_REG
+#define P1A_14_BOOST_LN23_MASK        0xE0u
+#define P1A_14_BOOST_LN23_SHIFT       5
+#define P1A_14_BOOST_LN23_WIDTH       3
+#define P1A_14_BOOST_LN23_WR_OK       1
+#define P1A_14_BOOST_LN23_KEEP        0x1Fu
+#define P1A_14_BOOST_LN23_FIXED       0x00u
+#define DPRX_EQ_GAIN_BOOST_LN23_REG   P1A_14_REG
+#define DPRX_EQ_GAIN_BOOST_LN23_MASK  0xE0u
+#define DPRX_EQ_GAIN_BOOST_LN23_SHIFT 5
+#define DPRX_EQ_GAIN_BOOST_LN23_WIDTH 3
+#define DPRX_EQ_GAIN_BOOST_LN23_WR_OK 1
+#define DPRX_EQ_GAIN_BOOST_LN23_KEEP  0x1Fu
+#define DPRX_EQ_GAIN_BOOST_LN23_FIXED 0x00u
+/* P1A.14.std_ln23 (RW bits 4:4): std_ln23 */
+#define P1A_14_STD_LN23_REG         P1A_14_REG
+#define P1A_14_STD_LN23_MASK        0x10u
+#define P1A_14_STD_LN23_SHIFT       4
+#define P1A_14_STD_LN23_WIDTH       1
+#define P1A_14_STD_LN23_WR_OK       1
+#define P1A_14_STD_LN23_KEEP        0xEFu
+#define P1A_14_STD_LN23_FIXED       0x00u
+#define DPRX_EQ_GAIN_STD_LN23_REG   P1A_14_REG
+#define DPRX_EQ_GAIN_STD_LN23_MASK  0x10u
+#define DPRX_EQ_GAIN_STD_LN23_SHIFT 4
+#define DPRX_EQ_GAIN_STD_LN23_WIDTH 1
+#define DPRX_EQ_GAIN_STD_LN23_WR_OK 1
+#define DPRX_EQ_GAIN_STD_LN23_KEEP  0xEFu
+#define DPRX_EQ_GAIN_STD_LN23_FIXED 0x00u
+/* P1A.14.boost_ln01 (RW bits 3:1): boost_ln01 */
+#define P1A_14_BOOST_LN01_REG         P1A_14_REG
+#define P1A_14_BOOST_LN01_MASK        0x0Eu
+#define P1A_14_BOOST_LN01_SHIFT       1
+#define P1A_14_BOOST_LN01_WIDTH       3
+#define P1A_14_BOOST_LN01_WR_OK       1
+#define P1A_14_BOOST_LN01_KEEP        0xF1u
+#define P1A_14_BOOST_LN01_FIXED       0x00u
+#define DPRX_EQ_GAIN_BOOST_LN01_REG   P1A_14_REG
+#define DPRX_EQ_GAIN_BOOST_LN01_MASK  0x0Eu
+#define DPRX_EQ_GAIN_BOOST_LN01_SHIFT 1
+#define DPRX_EQ_GAIN_BOOST_LN01_WIDTH 3
+#define DPRX_EQ_GAIN_BOOST_LN01_WR_OK 1
+#define DPRX_EQ_GAIN_BOOST_LN01_KEEP  0xF1u
+#define DPRX_EQ_GAIN_BOOST_LN01_FIXED 0x00u
+/* P1A.14.std_ln01 (RW bits 0:0): std_ln01 */
+#define P1A_14_STD_LN01_REG         P1A_14_REG
+#define P1A_14_STD_LN01_MASK        0x01u
+#define P1A_14_STD_LN01_SHIFT       0
+#define P1A_14_STD_LN01_WIDTH       1
+#define P1A_14_STD_LN01_WR_OK       1
+#define P1A_14_STD_LN01_KEEP        0xFEu
+#define P1A_14_STD_LN01_FIXED       0x00u
+#define DPRX_EQ_GAIN_STD_LN01_REG   P1A_14_REG
+#define DPRX_EQ_GAIN_STD_LN01_MASK  0x01u
+#define DPRX_EQ_GAIN_STD_LN01_SHIFT 0
+#define DPRX_EQ_GAIN_STD_LN01_WIDTH 1
+#define DPRX_EQ_GAIN_STD_LN01_WR_OK 1
+#define DPRX_EQ_GAIN_STD_LN01_KEEP  0xFEu
+#define DPRX_EQ_GAIN_STD_LN01_FIXED 0x00u
+
+/* ---- P1A_16 (P1A.16) DPRX_ANA_TRIM_1: page 1A 0x1A16 */
+#define P1A_16_REG                  0x1A16u
+#define P1A_16_NOKEEP_MASK          0x00u
+#define P1A_16_NOWR_MASK            0x00u
+#define P1A_16_W1C_MASK             0x00u
+#define P1A_16_FIXED                0x00u
+#define DPRX_ANA_TRIM_1_REG         0x1A16u
+#define DPRX_ANA_TRIM_1_NOKEEP_MASK 0x00u
+#define DPRX_ANA_TRIM_1_NOWR_MASK   0x00u
+#define DPRX_ANA_TRIM_1_W1C_MASK    0x00u
+#define DPRX_ANA_TRIM_1_FIXED       0x00u
+/* P1A.16.trim (RW bits 7:0): trim */
+#define P1A_16_TRIM_REG            P1A_16_REG
+#define P1A_16_TRIM_MASK           0xFFu
+#define P1A_16_TRIM_SHIFT          0
+#define P1A_16_TRIM_WIDTH          8
+#define P1A_16_TRIM_WR_OK          1
+#define P1A_16_TRIM_KEEP           0x00u
+#define P1A_16_TRIM_FIXED          0x00u
+#define DPRX_ANA_TRIM_1_TRIM_REG   P1A_16_REG
+#define DPRX_ANA_TRIM_1_TRIM_MASK  0xFFu
+#define DPRX_ANA_TRIM_1_TRIM_SHIFT 0
+#define DPRX_ANA_TRIM_1_TRIM_WIDTH 8
+#define DPRX_ANA_TRIM_1_TRIM_WR_OK 1
+#define DPRX_ANA_TRIM_1_TRIM_KEEP  0x00u
+#define DPRX_ANA_TRIM_1_TRIM_FIXED 0x00u
+
+/* ---- P1A_17 (P1A.17) DPRX_ANA_TRIM_2: page 1A 0x1A17 */
+#define P1A_17_REG                  0x1A17u
+#define P1A_17_NOKEEP_MASK          0x00u
+#define P1A_17_NOWR_MASK            0x00u
+#define P1A_17_W1C_MASK             0x00u
+#define P1A_17_FIXED                0x00u
+#define DPRX_ANA_TRIM_2_REG         0x1A17u
+#define DPRX_ANA_TRIM_2_NOKEEP_MASK 0x00u
+#define DPRX_ANA_TRIM_2_NOWR_MASK   0x00u
+#define DPRX_ANA_TRIM_2_W1C_MASK    0x00u
+#define DPRX_ANA_TRIM_2_FIXED       0x00u
+/* P1A.17.trim (RW bits 7:0): trim */
+#define P1A_17_TRIM_REG            P1A_17_REG
+#define P1A_17_TRIM_MASK           0xFFu
+#define P1A_17_TRIM_SHIFT          0
+#define P1A_17_TRIM_WIDTH          8
+#define P1A_17_TRIM_WR_OK          1
+#define P1A_17_TRIM_KEEP           0x00u
+#define P1A_17_TRIM_FIXED          0x00u
+#define DPRX_ANA_TRIM_2_TRIM_REG   P1A_17_REG
+#define DPRX_ANA_TRIM_2_TRIM_MASK  0xFFu
+#define DPRX_ANA_TRIM_2_TRIM_SHIFT 0
+#define DPRX_ANA_TRIM_2_TRIM_WIDTH 8
+#define DPRX_ANA_TRIM_2_TRIM_WR_OK 1
+#define DPRX_ANA_TRIM_2_TRIM_KEEP  0x00u
+#define DPRX_ANA_TRIM_2_TRIM_FIXED 0x00u
+
+/* ---- P1A_20 (P1A.20) DPRX_LANE_INPUT: page 1A 0x1A20 */
+#define P1A_20_REG                  0x1A20u
+#define P1A_20_NOKEEP_MASK          0x00u
+#define P1A_20_NOWR_MASK            0x00u
+#define P1A_20_W1C_MASK             0x00u
+#define P1A_20_FIXED                0x00u
+#define DPRX_LANE_INPUT_REG         0x1A20u
+#define DPRX_LANE_INPUT_NOKEEP_MASK 0x00u
+#define DPRX_LANE_INPUT_NOWR_MASK   0x00u
+#define DPRX_LANE_INPUT_W1C_MASK    0x00u
+#define DPRX_LANE_INPUT_FIXED       0x00u
+/* P1A.20.input_on (RW bits 7:4): bit 4 + n: lane n */
+#define P1A_20_INPUT_ON_REG            P1A_20_REG
+#define P1A_20_INPUT_ON_MASK           0xF0u
+#define P1A_20_INPUT_ON_SHIFT          4
+#define P1A_20_INPUT_ON_WIDTH          4
+#define P1A_20_INPUT_ON_WR_OK          1
+#define P1A_20_INPUT_ON_KEEP           0x0Fu
+#define P1A_20_INPUT_ON_FIXED          0x00u
+#define DPRX_LANE_INPUT_INPUT_ON_REG   P1A_20_REG
+#define DPRX_LANE_INPUT_INPUT_ON_MASK  0xF0u
+#define DPRX_LANE_INPUT_INPUT_ON_SHIFT 4
+#define DPRX_LANE_INPUT_INPUT_ON_WIDTH 4
+#define DPRX_LANE_INPUT_INPUT_ON_WR_OK 1
+#define DPRX_LANE_INPUT_INPUT_ON_KEEP  0x0Fu
+#define DPRX_LANE_INPUT_INPUT_ON_FIXED 0x00u
+/* P1A.20.sigdet_on (RW bits 3:0): bit n: lane n */
+#define P1A_20_SIGDET_ON_REG            P1A_20_REG
+#define P1A_20_SIGDET_ON_MASK           0x0Fu
+#define P1A_20_SIGDET_ON_SHIFT          0
+#define P1A_20_SIGDET_ON_WIDTH          4
+#define P1A_20_SIGDET_ON_WR_OK          1
+#define P1A_20_SIGDET_ON_KEEP           0xF0u
+#define P1A_20_SIGDET_ON_FIXED          0x00u
+#define DPRX_LANE_INPUT_SIGDET_ON_REG   P1A_20_REG
+#define DPRX_LANE_INPUT_SIGDET_ON_MASK  0x0Fu
+#define DPRX_LANE_INPUT_SIGDET_ON_SHIFT 0
+#define DPRX_LANE_INPUT_SIGDET_ON_WIDTH 4
+#define DPRX_LANE_INPUT_SIGDET_ON_WR_OK 1
+#define DPRX_LANE_INPUT_SIGDET_ON_KEEP  0xF0u
+#define DPRX_LANE_INPUT_SIGDET_ON_FIXED 0x00u
+
+/* ---- P1A_22 (P1A.22) DPRX_LANE_ON: page 1A 0x1A22 */
+#define P1A_22_REG               0x1A22u
+#define P1A_22_NOKEEP_MASK       0x00u
+#define P1A_22_NOWR_MASK         0x00u
+#define P1A_22_W1C_MASK          0x00u
+#define P1A_22_FIXED             0x00u
+#define DPRX_LANE_ON_REG         0x1A22u
+#define DPRX_LANE_ON_NOKEEP_MASK 0x00u
+#define DPRX_LANE_ON_NOWR_MASK   0x00u
+#define DPRX_LANE_ON_W1C_MASK    0x00u
+#define DPRX_LANE_ON_FIXED       0x00u
+/* P1A.22.rx_on (RW bits 7:4): bit 4 + n: lane n */
+#define P1A_22_RX_ON_REG         P1A_22_REG
+#define P1A_22_RX_ON_MASK        0xF0u
+#define P1A_22_RX_ON_SHIFT       4
+#define P1A_22_RX_ON_WIDTH       4
+#define P1A_22_RX_ON_WR_OK       1
+#define P1A_22_RX_ON_KEEP        0x0Fu
+#define P1A_22_RX_ON_FIXED       0x00u
+#define DPRX_LANE_ON_RX_ON_REG   P1A_22_REG
+#define DPRX_LANE_ON_RX_ON_MASK  0xF0u
+#define DPRX_LANE_ON_RX_ON_SHIFT 4
+#define DPRX_LANE_ON_RX_ON_WIDTH 4
+#define DPRX_LANE_ON_RX_ON_WR_OK 1
+#define DPRX_LANE_ON_RX_ON_KEEP  0x0Fu
+#define DPRX_LANE_ON_RX_ON_FIXED 0x00u
+/* P1A.22.cdr_on (RW bits 3:0): bit n: lane n */
+#define P1A_22_CDR_ON_REG         P1A_22_REG
+#define P1A_22_CDR_ON_MASK        0x0Fu
+#define P1A_22_CDR_ON_SHIFT       0
+#define P1A_22_CDR_ON_WIDTH       4
+#define P1A_22_CDR_ON_WR_OK       1
+#define P1A_22_CDR_ON_KEEP        0xF0u
+#define P1A_22_CDR_ON_FIXED       0x00u
+#define DPRX_LANE_ON_CDR_ON_REG   P1A_22_REG
+#define DPRX_LANE_ON_CDR_ON_MASK  0x0Fu
+#define DPRX_LANE_ON_CDR_ON_SHIFT 0
+#define DPRX_LANE_ON_CDR_ON_WIDTH 4
+#define DPRX_LANE_ON_CDR_ON_WR_OK 1
+#define DPRX_LANE_ON_CDR_ON_KEEP  0xF0u
+#define DPRX_LANE_ON_CDR_ON_FIXED 0x00u
+
+/* ---- P1A_23 (P1A.23) DPRX_RATE_SEL: page 1A 0x1A23 */
+#define P1A_23_REG                0x1A23u
+#define P1A_23_NOKEEP_MASK        0x1Du
+#define P1A_23_NOWR_MASK          0x1Du
+#define P1A_23_W1C_MASK           0x00u
+#define P1A_23_FIXED              0x00u
+#define DPRX_RATE_SEL_REG         0x1A23u
+#define DPRX_RATE_SEL_NOKEEP_MASK 0x1Du
+#define DPRX_RATE_SEL_NOWR_MASK   0x1Du
+#define DPRX_RATE_SEL_W1C_MASK    0x00u
+#define DPRX_RATE_SEL_FIXED       0x00u
+/*
+ * P1A.23.rate (RW bits 7:6): link rate (the factory firmware writes 2 at RBR, 1 at HBR, 0 at HBR2)
+ */
+#define P1A_23_RATE_REG          P1A_23_REG
+#define P1A_23_RATE_MASK         0xC0u
+#define P1A_23_RATE_SHIFT        6
+#define P1A_23_RATE_WIDTH        2
+#define P1A_23_RATE_WR_OK        1
+#define P1A_23_RATE_KEEP         0x22u
+#define P1A_23_RATE_FIXED        0x00u
+#define P1A_23_RATE_HBR2         0x00u
+#define P1A_23_RATE_HBR          0x40u
+#define P1A_23_RATE_RBR          0x80u
+#define DPRX_RATE_SEL_RATE_REG   P1A_23_REG
+#define DPRX_RATE_SEL_RATE_MASK  0xC0u
+#define DPRX_RATE_SEL_RATE_SHIFT 6
+#define DPRX_RATE_SEL_RATE_WIDTH 2
+#define DPRX_RATE_SEL_RATE_WR_OK 1
+#define DPRX_RATE_SEL_RATE_KEEP  0x22u
+#define DPRX_RATE_SEL_RATE_FIXED 0x00u
+#define DPRX_RATE_SEL_RATE_HBR2  0x00u
+#define DPRX_RATE_SEL_RATE_HBR   0x40u
+#define DPRX_RATE_SEL_RATE_RBR   0x80u
+/* P1A.23.sync (RW bits 5:5): sync */
+#define P1A_23_SYNC_REG          P1A_23_REG
+#define P1A_23_SYNC_MASK         0x20u
+#define P1A_23_SYNC_SHIFT        5
+#define P1A_23_SYNC_WIDTH        1
+#define P1A_23_SYNC_WR_OK        1
+#define P1A_23_SYNC_KEEP         0xC2u
+#define P1A_23_SYNC_FIXED        0x00u
+#define DPRX_RATE_SEL_SYNC_REG   P1A_23_REG
+#define DPRX_RATE_SEL_SYNC_MASK  0x20u
+#define DPRX_RATE_SEL_SYNC_SHIFT 5
+#define DPRX_RATE_SEL_SYNC_WIDTH 1
+#define DPRX_RATE_SEL_SYNC_WR_OK 1
+#define DPRX_RATE_SEL_SYNC_KEEP  0xC2u
+#define DPRX_RATE_SEL_SYNC_FIXED 0x00u
+/* P1A.23.rsv4_2 (RSV bits 4:2): reserved */
+#define P1A_23_RSV4_2_REG          P1A_23_REG
+#define P1A_23_RSV4_2_MASK         0x1Cu
+#define P1A_23_RSV4_2_SHIFT        2
+#define P1A_23_RSV4_2_WIDTH        3
+#define DPRX_RATE_SEL_RSV4_2_REG   P1A_23_REG
+#define DPRX_RATE_SEL_RSV4_2_MASK  0x1Cu
+#define DPRX_RATE_SEL_RSV4_2_SHIFT 2
+#define DPRX_RATE_SEL_RSV4_2_WIDTH 3
+/* P1A.23.bias (RW bits 1:1): bias */
+#define P1A_23_BIAS_REG          P1A_23_REG
+#define P1A_23_BIAS_MASK         0x02u
+#define P1A_23_BIAS_SHIFT        1
+#define P1A_23_BIAS_WIDTH        1
+#define P1A_23_BIAS_WR_OK        1
+#define P1A_23_BIAS_KEEP         0xE0u
+#define P1A_23_BIAS_FIXED        0x00u
+#define DPRX_RATE_SEL_BIAS_REG   P1A_23_REG
+#define DPRX_RATE_SEL_BIAS_MASK  0x02u
+#define DPRX_RATE_SEL_BIAS_SHIFT 1
+#define DPRX_RATE_SEL_BIAS_WIDTH 1
+#define DPRX_RATE_SEL_BIAS_WR_OK 1
+#define DPRX_RATE_SEL_BIAS_KEEP  0xE0u
+#define DPRX_RATE_SEL_BIAS_FIXED 0x00u
+/* P1A.23.rsv0_0 (RSV bits 0:0): reserved */
+#define P1A_23_RSV0_0_REG          P1A_23_REG
+#define P1A_23_RSV0_0_MASK         0x01u
+#define P1A_23_RSV0_0_SHIFT        0
+#define P1A_23_RSV0_0_WIDTH        1
+#define DPRX_RATE_SEL_RSV0_0_REG   P1A_23_REG
+#define DPRX_RATE_SEL_RSV0_0_MASK  0x01u
+#define DPRX_RATE_SEL_RSV0_0_SHIFT 0
+#define DPRX_RATE_SEL_RSV0_0_WIDTH 1
+
+/* ---- P1A_25 (P1A.25) DPRX_ANA_RATE_1: page 1A 0x1A25 */
+#define P1A_25_REG                  0x1A25u
+#define P1A_25_NOKEEP_MASK          0x00u
+#define P1A_25_NOWR_MASK            0x00u
+#define P1A_25_W1C_MASK             0x00u
+#define P1A_25_FIXED                0x00u
+#define DPRX_ANA_RATE_1_REG         0x1A25u
+#define DPRX_ANA_RATE_1_NOKEEP_MASK 0x00u
+#define DPRX_ANA_RATE_1_NOWR_MASK   0x00u
+#define DPRX_ANA_RATE_1_W1C_MASK    0x00u
+#define DPRX_ANA_RATE_1_FIXED       0x00u
+/* P1A.25.opt (RW bits 7:0): opt */
+#define P1A_25_OPT_REG            P1A_25_REG
+#define P1A_25_OPT_MASK           0xFFu
+#define P1A_25_OPT_SHIFT          0
+#define P1A_25_OPT_WIDTH          8
+#define P1A_25_OPT_WR_OK          1
+#define P1A_25_OPT_KEEP           0x00u
+#define P1A_25_OPT_FIXED          0x00u
+#define DPRX_ANA_RATE_1_OPT_REG   P1A_25_REG
+#define DPRX_ANA_RATE_1_OPT_MASK  0xFFu
+#define DPRX_ANA_RATE_1_OPT_SHIFT 0
+#define DPRX_ANA_RATE_1_OPT_WIDTH 8
+#define DPRX_ANA_RATE_1_OPT_WR_OK 1
+#define DPRX_ANA_RATE_1_OPT_KEEP  0x00u
+#define DPRX_ANA_RATE_1_OPT_FIXED 0x00u
+
+/* ---- P1A_26 (P1A.26) DPRX_ANA_RATE_2: page 1A 0x1A26 */
+#define P1A_26_REG                  0x1A26u
+#define P1A_26_NOKEEP_MASK          0x00u
+#define P1A_26_NOWR_MASK            0x00u
+#define P1A_26_W1C_MASK             0x00u
+#define P1A_26_FIXED                0x00u
+#define DPRX_ANA_RATE_2_REG         0x1A26u
+#define DPRX_ANA_RATE_2_NOKEEP_MASK 0x00u
+#define DPRX_ANA_RATE_2_NOWR_MASK   0x00u
+#define DPRX_ANA_RATE_2_W1C_MASK    0x00u
+#define DPRX_ANA_RATE_2_FIXED       0x00u
+/* P1A.26.opt (RW bits 7:0): opt */
+#define P1A_26_OPT_REG            P1A_26_REG
+#define P1A_26_OPT_MASK           0xFFu
+#define P1A_26_OPT_SHIFT          0
+#define P1A_26_OPT_WIDTH          8
+#define P1A_26_OPT_WR_OK          1
+#define P1A_26_OPT_KEEP           0x00u
+#define P1A_26_OPT_FIXED          0x00u
+#define DPRX_ANA_RATE_2_OPT_REG   P1A_26_REG
+#define DPRX_ANA_RATE_2_OPT_MASK  0xFFu
+#define DPRX_ANA_RATE_2_OPT_SHIFT 0
+#define DPRX_ANA_RATE_2_OPT_WIDTH 8
+#define DPRX_ANA_RATE_2_OPT_WR_OK 1
+#define DPRX_ANA_RATE_2_OPT_KEEP  0x00u
+#define DPRX_ANA_RATE_2_OPT_FIXED 0x00u
+
+/* ---- P1A_28 (P1A.28) DPRX_ANA_CTRL: page 1A 0x1A28 */
+#define P1A_28_REG                0x1A28u
+#define P1A_28_NOKEEP_MASK        0x00u
+#define P1A_28_NOWR_MASK          0x00u
+#define P1A_28_W1C_MASK           0x00u
+#define P1A_28_FIXED              0x00u
+#define DPRX_ANA_CTRL_REG         0x1A28u
+#define DPRX_ANA_CTRL_NOKEEP_MASK 0x00u
+#define DPRX_ANA_CTRL_NOWR_MASK   0x00u
+#define DPRX_ANA_CTRL_W1C_MASK    0x00u
+#define DPRX_ANA_CTRL_FIXED       0x00u
+/* P1A.28.ctrl (RW bits 7:0): ctrl */
+#define P1A_28_CTRL_REG          P1A_28_REG
+#define P1A_28_CTRL_MASK         0xFFu
+#define P1A_28_CTRL_SHIFT        0
+#define P1A_28_CTRL_WIDTH        8
+#define P1A_28_CTRL_WR_OK        1
+#define P1A_28_CTRL_KEEP         0x00u
+#define P1A_28_CTRL_FIXED        0x00u
+#define DPRX_ANA_CTRL_CTRL_REG   P1A_28_REG
+#define DPRX_ANA_CTRL_CTRL_MASK  0xFFu
+#define DPRX_ANA_CTRL_CTRL_SHIFT 0
+#define DPRX_ANA_CTRL_CTRL_WIDTH 8
+#define DPRX_ANA_CTRL_CTRL_WR_OK 1
+#define DPRX_ANA_CTRL_CTRL_KEEP  0x00u
+#define DPRX_ANA_CTRL_CTRL_FIXED 0x00u
+
+/* ---- P1A_29 (P1A.29) DPRX_EQ_LOAD: page 1A 0x1A29 */
+#define P1A_29_REG               0x1A29u
+#define P1A_29_NOKEEP_MASK       0x02u
+#define P1A_29_NOWR_MASK         0x02u
+#define P1A_29_W1C_MASK          0x00u
+#define P1A_29_FIXED             0x00u
+#define DPRX_EQ_LOAD_REG         0x1A29u
+#define DPRX_EQ_LOAD_NOKEEP_MASK 0x02u
+#define DPRX_EQ_LOAD_NOWR_MASK   0x02u
+#define DPRX_EQ_LOAD_W1C_MASK    0x00u
+#define DPRX_EQ_LOAD_FIXED       0x00u
+/* P1A.29.load (RW bits 7:5): load */
+#define P1A_29_LOAD_REG         P1A_29_REG
+#define P1A_29_LOAD_MASK        0xE0u
+#define P1A_29_LOAD_SHIFT       5
+#define P1A_29_LOAD_WIDTH       3
+#define P1A_29_LOAD_WR_OK       1
+#define P1A_29_LOAD_KEEP        0x1Du
+#define P1A_29_LOAD_FIXED       0x00u
+#define DPRX_EQ_LOAD_LOAD_REG   P1A_29_REG
+#define DPRX_EQ_LOAD_LOAD_MASK  0xE0u
+#define DPRX_EQ_LOAD_LOAD_SHIFT 5
+#define DPRX_EQ_LOAD_LOAD_WIDTH 3
+#define DPRX_EQ_LOAD_LOAD_WR_OK 1
+#define DPRX_EQ_LOAD_LOAD_KEEP  0x1Du
+#define DPRX_EQ_LOAD_LOAD_FIXED 0x00u
+/* P1A.29.current (RW bits 4:2): current */
+#define P1A_29_CURRENT_REG         P1A_29_REG
+#define P1A_29_CURRENT_MASK        0x1Cu
+#define P1A_29_CURRENT_SHIFT       2
+#define P1A_29_CURRENT_WIDTH       3
+#define P1A_29_CURRENT_WR_OK       1
+#define P1A_29_CURRENT_KEEP        0xE1u
+#define P1A_29_CURRENT_FIXED       0x00u
+#define DPRX_EQ_LOAD_CURRENT_REG   P1A_29_REG
+#define DPRX_EQ_LOAD_CURRENT_MASK  0x1Cu
+#define DPRX_EQ_LOAD_CURRENT_SHIFT 2
+#define DPRX_EQ_LOAD_CURRENT_WIDTH 3
+#define DPRX_EQ_LOAD_CURRENT_WR_OK 1
+#define DPRX_EQ_LOAD_CURRENT_KEEP  0xE1u
+#define DPRX_EQ_LOAD_CURRENT_FIXED 0x00u
+/* P1A.29.rsv1_1 (RSV bits 1:1): reserved */
+#define P1A_29_RSV1_1_REG         P1A_29_REG
+#define P1A_29_RSV1_1_MASK        0x02u
+#define P1A_29_RSV1_1_SHIFT       1
+#define P1A_29_RSV1_1_WIDTH       1
+#define DPRX_EQ_LOAD_RSV1_1_REG   P1A_29_REG
+#define DPRX_EQ_LOAD_RSV1_1_MASK  0x02u
+#define DPRX_EQ_LOAD_RSV1_1_SHIFT 1
+#define DPRX_EQ_LOAD_RSV1_1_WIDTH 1
+/* P1A.29.lpf_bias (RW bits 0:0): lpf_bias */
+#define P1A_29_LPF_BIAS_REG         P1A_29_REG
+#define P1A_29_LPF_BIAS_MASK        0x01u
+#define P1A_29_LPF_BIAS_SHIFT       0
+#define P1A_29_LPF_BIAS_WIDTH       1
+#define P1A_29_LPF_BIAS_WR_OK       1
+#define P1A_29_LPF_BIAS_KEEP        0xFCu
+#define P1A_29_LPF_BIAS_FIXED       0x00u
+#define DPRX_EQ_LOAD_LPF_BIAS_REG   P1A_29_REG
+#define DPRX_EQ_LOAD_LPF_BIAS_MASK  0x01u
+#define DPRX_EQ_LOAD_LPF_BIAS_SHIFT 0
+#define DPRX_EQ_LOAD_LPF_BIAS_WIDTH 1
+#define DPRX_EQ_LOAD_LPF_BIAS_WR_OK 1
+#define DPRX_EQ_LOAD_LPF_BIAS_KEEP  0xFCu
+#define DPRX_EQ_LOAD_LPF_BIAS_FIXED 0x00u
+
+/* ---- P1A_2A (P1A.2A) DPRX_CDR_LOOP: page 1A 0x1A2A */
+#define P1A_2A_REG                0x1A2Au
+#define P1A_2A_NOKEEP_MASK        0x08u
+#define P1A_2A_NOWR_MASK          0x08u
+#define P1A_2A_W1C_MASK           0x00u
+#define P1A_2A_FIXED              0x00u
+#define DPRX_CDR_LOOP_REG         0x1A2Au
+#define DPRX_CDR_LOOP_NOKEEP_MASK 0x08u
+#define DPRX_CDR_LOOP_NOWR_MASK   0x08u
+#define DPRX_CDR_LOOP_W1C_MASK    0x00u
+#define DPRX_CDR_LOOP_FIXED       0x00u
+/* P1A.2A.vco_lpf (RW bits 7:4): bit 4 + n: lane n */
+#define P1A_2A_VCO_LPF_REG          P1A_2A_REG
+#define P1A_2A_VCO_LPF_MASK         0xF0u
+#define P1A_2A_VCO_LPF_SHIFT        4
+#define P1A_2A_VCO_LPF_WIDTH        4
+#define P1A_2A_VCO_LPF_WR_OK        1
+#define P1A_2A_VCO_LPF_KEEP         0x07u
+#define P1A_2A_VCO_LPF_FIXED        0x00u
+#define DPRX_CDR_LOOP_VCO_LPF_REG   P1A_2A_REG
+#define DPRX_CDR_LOOP_VCO_LPF_MASK  0xF0u
+#define DPRX_CDR_LOOP_VCO_LPF_SHIFT 4
+#define DPRX_CDR_LOOP_VCO_LPF_WIDTH 4
+#define DPRX_CDR_LOOP_VCO_LPF_WR_OK 1
+#define DPRX_CDR_LOOP_VCO_LPF_KEEP  0x07u
+#define DPRX_CDR_LOOP_VCO_LPF_FIXED 0x00u
+/* P1A.2A.rsv3_3 (RSV bits 3:3): reserved */
+#define P1A_2A_RSV3_3_REG          P1A_2A_REG
+#define P1A_2A_RSV3_3_MASK         0x08u
+#define P1A_2A_RSV3_3_SHIFT        3
+#define P1A_2A_RSV3_3_WIDTH        1
+#define DPRX_CDR_LOOP_RSV3_3_REG   P1A_2A_REG
+#define DPRX_CDR_LOOP_RSV3_3_MASK  0x08u
+#define DPRX_CDR_LOOP_RSV3_3_SHIFT 3
+#define DPRX_CDR_LOOP_RSV3_3_WIDTH 1
+/* P1A.2A.res (RW bits 2:0): res */
+#define P1A_2A_RES_REG          P1A_2A_REG
+#define P1A_2A_RES_MASK         0x07u
+#define P1A_2A_RES_SHIFT        0
+#define P1A_2A_RES_WIDTH        3
+#define P1A_2A_RES_WR_OK        1
+#define P1A_2A_RES_KEEP         0xF0u
+#define P1A_2A_RES_FIXED        0x00u
+#define DPRX_CDR_LOOP_RES_REG   P1A_2A_REG
+#define DPRX_CDR_LOOP_RES_MASK  0x07u
+#define DPRX_CDR_LOOP_RES_SHIFT 0
+#define DPRX_CDR_LOOP_RES_WIDTH 3
+#define DPRX_CDR_LOOP_RES_WR_OK 1
+#define DPRX_CDR_LOOP_RES_KEEP  0xF0u
+#define DPRX_CDR_LOOP_RES_FIXED 0x00u
+
+/* ---- P1A_2C (P1A.2C) DPRX_COMMON_MODE: page 1A 0x1A2C */
+#define P1A_2C_REG                   0x1A2Cu
+#define P1A_2C_NOKEEP_MASK           0xE0u
+#define P1A_2C_NOWR_MASK             0xE0u
+#define P1A_2C_W1C_MASK              0x00u
+#define P1A_2C_FIXED                 0x00u
+#define DPRX_COMMON_MODE_REG         0x1A2Cu
+#define DPRX_COMMON_MODE_NOKEEP_MASK 0xE0u
+#define DPRX_COMMON_MODE_NOWR_MASK   0xE0u
+#define DPRX_COMMON_MODE_W1C_MASK    0x00u
+#define DPRX_COMMON_MODE_FIXED       0x00u
+/* P1A.2C.rsv7_5 (RSV bits 7:5): reserved */
+#define P1A_2C_RSV7_5_REG             P1A_2C_REG
+#define P1A_2C_RSV7_5_MASK            0xE0u
+#define P1A_2C_RSV7_5_SHIFT           5
+#define P1A_2C_RSV7_5_WIDTH           3
+#define DPRX_COMMON_MODE_RSV7_5_REG   P1A_2C_REG
+#define DPRX_COMMON_MODE_RSV7_5_MASK  0xE0u
+#define DPRX_COMMON_MODE_RSV7_5_SHIFT 5
+#define DPRX_COMMON_MODE_RSV7_5_WIDTH 3
+/* P1A.2C.ln13 (RW bits 4:2): ln13 */
+#define P1A_2C_LN13_REG             P1A_2C_REG
+#define P1A_2C_LN13_MASK            0x1Cu
+#define P1A_2C_LN13_SHIFT           2
+#define P1A_2C_LN13_WIDTH           3
+#define P1A_2C_LN13_WR_OK           1
+#define P1A_2C_LN13_KEEP            0x03u
+#define P1A_2C_LN13_FIXED           0x00u
+#define DPRX_COMMON_MODE_LN13_REG   P1A_2C_REG
+#define DPRX_COMMON_MODE_LN13_MASK  0x1Cu
+#define DPRX_COMMON_MODE_LN13_SHIFT 2
+#define DPRX_COMMON_MODE_LN13_WIDTH 3
+#define DPRX_COMMON_MODE_LN13_WR_OK 1
+#define DPRX_COMMON_MODE_LN13_KEEP  0x03u
+#define DPRX_COMMON_MODE_LN13_FIXED 0x00u
+/* P1A.2C.ln02 (RW bits 1:0): ln02 */
+#define P1A_2C_LN02_REG             P1A_2C_REG
+#define P1A_2C_LN02_MASK            0x03u
+#define P1A_2C_LN02_SHIFT           0
+#define P1A_2C_LN02_WIDTH           2
+#define P1A_2C_LN02_WR_OK           1
+#define P1A_2C_LN02_KEEP            0x1Cu
+#define P1A_2C_LN02_FIXED           0x00u
+#define DPRX_COMMON_MODE_LN02_REG   P1A_2C_REG
+#define DPRX_COMMON_MODE_LN02_MASK  0x03u
+#define DPRX_COMMON_MODE_LN02_SHIFT 0
+#define DPRX_COMMON_MODE_LN02_WIDTH 2
+#define DPRX_COMMON_MODE_LN02_WR_OK 1
+#define DPRX_COMMON_MODE_LN02_KEEP  0x1Cu
+#define DPRX_COMMON_MODE_LN02_FIXED 0x00u
+
+/* ---- P1A_30 (P1A.30) DPRX_LANE_LDO: page 1A 0x1A30 */
+#define P1A_30_REG                0x1A30u
+#define P1A_30_NOKEEP_MASK        0x00u
+#define P1A_30_NOWR_MASK          0x00u
+#define P1A_30_W1C_MASK           0x00u
+#define P1A_30_FIXED              0x00u
+#define DPRX_LANE_LDO_REG         0x1A30u
+#define DPRX_LANE_LDO_NOKEEP_MASK 0x00u
+#define DPRX_LANE_LDO_NOWR_MASK   0x00u
+#define DPRX_LANE_LDO_W1C_MASK    0x00u
+#define DPRX_LANE_LDO_FIXED       0x00u
+/* P1A.30.pump_b (RW bits 7:6): pump_b */
+#define P1A_30_PUMP_B_REG          P1A_30_REG
+#define P1A_30_PUMP_B_MASK         0xC0u
+#define P1A_30_PUMP_B_SHIFT        6
+#define P1A_30_PUMP_B_WIDTH        2
+#define P1A_30_PUMP_B_WR_OK        1
+#define P1A_30_PUMP_B_KEEP         0x3Fu
+#define P1A_30_PUMP_B_FIXED        0x00u
+#define DPRX_LANE_LDO_PUMP_B_REG   P1A_30_REG
+#define DPRX_LANE_LDO_PUMP_B_MASK  0xC0u
+#define DPRX_LANE_LDO_PUMP_B_SHIFT 6
+#define DPRX_LANE_LDO_PUMP_B_WIDTH 2
+#define DPRX_LANE_LDO_PUMP_B_WR_OK 1
+#define DPRX_LANE_LDO_PUMP_B_KEEP  0x3Fu
+#define DPRX_LANE_LDO_PUMP_B_FIXED 0x00u
+/* P1A.30.on_b (RW bits 5:5): on_b */
+#define P1A_30_ON_B_REG          P1A_30_REG
+#define P1A_30_ON_B_MASK         0x20u
+#define P1A_30_ON_B_SHIFT        5
+#define P1A_30_ON_B_WIDTH        1
+#define P1A_30_ON_B_WR_OK        1
+#define P1A_30_ON_B_KEEP         0xDFu
+#define P1A_30_ON_B_FIXED        0x00u
+#define DPRX_LANE_LDO_ON_B_REG   P1A_30_REG
+#define DPRX_LANE_LDO_ON_B_MASK  0x20u
+#define DPRX_LANE_LDO_ON_B_SHIFT 5
+#define DPRX_LANE_LDO_ON_B_WIDTH 1
+#define DPRX_LANE_LDO_ON_B_WR_OK 1
+#define DPRX_LANE_LDO_ON_B_KEEP  0xDFu
+#define DPRX_LANE_LDO_ON_B_FIXED 0x00u
+/* P1A.30.ref_b (RW bits 4:4): ref_b */
+#define P1A_30_REF_B_REG          P1A_30_REG
+#define P1A_30_REF_B_MASK         0x10u
+#define P1A_30_REF_B_SHIFT        4
+#define P1A_30_REF_B_WIDTH        1
+#define P1A_30_REF_B_WR_OK        1
+#define P1A_30_REF_B_KEEP         0xEFu
+#define P1A_30_REF_B_FIXED        0x00u
+#define DPRX_LANE_LDO_REF_B_REG   P1A_30_REG
+#define DPRX_LANE_LDO_REF_B_MASK  0x10u
+#define DPRX_LANE_LDO_REF_B_SHIFT 4
+#define DPRX_LANE_LDO_REF_B_WIDTH 1
+#define DPRX_LANE_LDO_REF_B_WR_OK 1
+#define DPRX_LANE_LDO_REF_B_KEEP  0xEFu
+#define DPRX_LANE_LDO_REF_B_FIXED 0x00u
+/* P1A.30.pump_a (RW bits 3:2): pump_a */
+#define P1A_30_PUMP_A_REG          P1A_30_REG
+#define P1A_30_PUMP_A_MASK         0x0Cu
+#define P1A_30_PUMP_A_SHIFT        2
+#define P1A_30_PUMP_A_WIDTH        2
+#define P1A_30_PUMP_A_WR_OK        1
+#define P1A_30_PUMP_A_KEEP         0xF3u
+#define P1A_30_PUMP_A_FIXED        0x00u
+#define DPRX_LANE_LDO_PUMP_A_REG   P1A_30_REG
+#define DPRX_LANE_LDO_PUMP_A_MASK  0x0Cu
+#define DPRX_LANE_LDO_PUMP_A_SHIFT 2
+#define DPRX_LANE_LDO_PUMP_A_WIDTH 2
+#define DPRX_LANE_LDO_PUMP_A_WR_OK 1
+#define DPRX_LANE_LDO_PUMP_A_KEEP  0xF3u
+#define DPRX_LANE_LDO_PUMP_A_FIXED 0x00u
+/* P1A.30.on_a (RW bits 1:1): on_a */
+#define P1A_30_ON_A_REG          P1A_30_REG
+#define P1A_30_ON_A_MASK         0x02u
+#define P1A_30_ON_A_SHIFT        1
+#define P1A_30_ON_A_WIDTH        1
+#define P1A_30_ON_A_WR_OK        1
+#define P1A_30_ON_A_KEEP         0xFDu
+#define P1A_30_ON_A_FIXED        0x00u
+#define DPRX_LANE_LDO_ON_A_REG   P1A_30_REG
+#define DPRX_LANE_LDO_ON_A_MASK  0x02u
+#define DPRX_LANE_LDO_ON_A_SHIFT 1
+#define DPRX_LANE_LDO_ON_A_WIDTH 1
+#define DPRX_LANE_LDO_ON_A_WR_OK 1
+#define DPRX_LANE_LDO_ON_A_KEEP  0xFDu
+#define DPRX_LANE_LDO_ON_A_FIXED 0x00u
+/* P1A.30.ref_a (RW bits 0:0): ref_a */
+#define P1A_30_REF_A_REG          P1A_30_REG
+#define P1A_30_REF_A_MASK         0x01u
+#define P1A_30_REF_A_SHIFT        0
+#define P1A_30_REF_A_WIDTH        1
+#define P1A_30_REF_A_WR_OK        1
+#define P1A_30_REF_A_KEEP         0xFEu
+#define P1A_30_REF_A_FIXED        0x00u
+#define DPRX_LANE_LDO_REF_A_REG   P1A_30_REG
+#define DPRX_LANE_LDO_REF_A_MASK  0x01u
+#define DPRX_LANE_LDO_REF_A_SHIFT 0
+#define DPRX_LANE_LDO_REF_A_WIDTH 1
+#define DPRX_LANE_LDO_REF_A_WR_OK 1
+#define DPRX_LANE_LDO_REF_A_KEEP  0xFEu
+#define DPRX_LANE_LDO_REF_A_FIXED 0x00u
+
 /* ---- P1C_24 (P1C.24) DPRX_COMBO_MODE: page 1C 0x1C24 */
 #define P1C_24_REG                  0x1C24u
 #define P1C_24_NOKEEP_MASK          0x80u
@@ -23781,6 +34238,1707 @@
 #define DPRX_COMBO_MODE_SAMPLE_WR_OK 1
 #define DPRX_COMBO_MODE_SAMPLE_KEEP  0x70u
 #define DPRX_COMBO_MODE_SAMPLE_FIXED 0x00u
+
+/* ---- P1C_26 (P1C.26) DPRX_OFFSET_CAL: page 1C 0x1C26 */
+#define P1C_26_REG                  0x1C26u
+#define P1C_26_NOKEEP_MASK          0x80u
+#define P1C_26_NOWR_MASK            0x80u
+#define P1C_26_W1C_MASK             0x00u
+#define P1C_26_FIXED                0x00u
+#define DPRX_OFFSET_CAL_REG         0x1C26u
+#define DPRX_OFFSET_CAL_NOKEEP_MASK 0x80u
+#define DPRX_OFFSET_CAL_NOWR_MASK   0x80u
+#define DPRX_OFFSET_CAL_W1C_MASK    0x00u
+#define DPRX_OFFSET_CAL_FIXED       0x00u
+/* P1C.26.rsv7_7 (RSV bits 7:7): reserved */
+#define P1C_26_RSV7_7_REG            P1C_26_REG
+#define P1C_26_RSV7_7_MASK           0x80u
+#define P1C_26_RSV7_7_SHIFT          7
+#define P1C_26_RSV7_7_WIDTH          1
+#define DPRX_OFFSET_CAL_RSV7_7_REG   P1C_26_REG
+#define DPRX_OFFSET_CAL_RSV7_7_MASK  0x80u
+#define DPRX_OFFSET_CAL_RSV7_7_SHIFT 7
+#define DPRX_OFFSET_CAL_RSV7_7_WIDTH 1
+/* P1C.26.hand_ln2 (RW bits 6:6): hand_ln2 */
+#define P1C_26_HAND_LN2_REG            P1C_26_REG
+#define P1C_26_HAND_LN2_MASK           0x40u
+#define P1C_26_HAND_LN2_SHIFT          6
+#define P1C_26_HAND_LN2_WIDTH          1
+#define P1C_26_HAND_LN2_WR_OK          1
+#define P1C_26_HAND_LN2_KEEP           0x3Fu
+#define P1C_26_HAND_LN2_FIXED          0x00u
+#define DPRX_OFFSET_CAL_HAND_LN2_REG   P1C_26_REG
+#define DPRX_OFFSET_CAL_HAND_LN2_MASK  0x40u
+#define DPRX_OFFSET_CAL_HAND_LN2_SHIFT 6
+#define DPRX_OFFSET_CAL_HAND_LN2_WIDTH 1
+#define DPRX_OFFSET_CAL_HAND_LN2_WR_OK 1
+#define DPRX_OFFSET_CAL_HAND_LN2_KEEP  0x3Fu
+#define DPRX_OFFSET_CAL_HAND_LN2_FIXED 0x00u
+/* P1C.26.hand_ln0 (RW bits 5:5): hand_ln0 */
+#define P1C_26_HAND_LN0_REG            P1C_26_REG
+#define P1C_26_HAND_LN0_MASK           0x20u
+#define P1C_26_HAND_LN0_SHIFT          5
+#define P1C_26_HAND_LN0_WIDTH          1
+#define P1C_26_HAND_LN0_WR_OK          1
+#define P1C_26_HAND_LN0_KEEP           0x5Fu
+#define P1C_26_HAND_LN0_FIXED          0x00u
+#define DPRX_OFFSET_CAL_HAND_LN0_REG   P1C_26_REG
+#define DPRX_OFFSET_CAL_HAND_LN0_MASK  0x20u
+#define DPRX_OFFSET_CAL_HAND_LN0_SHIFT 5
+#define DPRX_OFFSET_CAL_HAND_LN0_WIDTH 1
+#define DPRX_OFFSET_CAL_HAND_LN0_WR_OK 1
+#define DPRX_OFFSET_CAL_HAND_LN0_KEEP  0x5Fu
+#define DPRX_OFFSET_CAL_HAND_LN0_FIXED 0x00u
+/* P1C.26.run (RW bits 4:4): 0 = calibration in reset */
+#define P1C_26_RUN_REG            P1C_26_REG
+#define P1C_26_RUN_MASK           0x10u
+#define P1C_26_RUN_SHIFT          4
+#define P1C_26_RUN_WIDTH          1
+#define P1C_26_RUN_WR_OK          1
+#define P1C_26_RUN_KEEP           0x6Fu
+#define P1C_26_RUN_FIXED          0x00u
+#define DPRX_OFFSET_CAL_RUN_REG   P1C_26_REG
+#define DPRX_OFFSET_CAL_RUN_MASK  0x10u
+#define DPRX_OFFSET_CAL_RUN_SHIFT 4
+#define DPRX_OFFSET_CAL_RUN_WIDTH 1
+#define DPRX_OFFSET_CAL_RUN_WR_OK 1
+#define DPRX_OFFSET_CAL_RUN_KEEP  0x6Fu
+#define DPRX_OFFSET_CAL_RUN_FIXED 0x00u
+/* P1C.26.on (RW bits 3:0): bit n: lane n */
+#define P1C_26_ON_REG            P1C_26_REG
+#define P1C_26_ON_MASK           0x0Fu
+#define P1C_26_ON_SHIFT          0
+#define P1C_26_ON_WIDTH          4
+#define P1C_26_ON_WR_OK          1
+#define P1C_26_ON_KEEP           0x70u
+#define P1C_26_ON_FIXED          0x00u
+#define DPRX_OFFSET_CAL_ON_REG   P1C_26_REG
+#define DPRX_OFFSET_CAL_ON_MASK  0x0Fu
+#define DPRX_OFFSET_CAL_ON_SHIFT 0
+#define DPRX_OFFSET_CAL_ON_WIDTH 4
+#define DPRX_OFFSET_CAL_ON_WR_OK 1
+#define DPRX_OFFSET_CAL_ON_KEEP  0x70u
+#define DPRX_OFFSET_CAL_ON_FIXED 0x00u
+
+/* ---- P1C_27 (P1C.27) DPRX_OFFSET_TIME_LN0: page 1C 0x1C27 */
+#define P1C_27_REG                       0x1C27u
+#define P1C_27_NOKEEP_MASK               0x00u
+#define P1C_27_NOWR_MASK                 0x00u
+#define P1C_27_W1C_MASK                  0x00u
+#define P1C_27_FIXED                     0x00u
+#define DPRX_OFFSET_TIME_LN0_REG         0x1C27u
+#define DPRX_OFFSET_TIME_LN0_NOKEEP_MASK 0x00u
+#define DPRX_OFFSET_TIME_LN0_NOWR_MASK   0x00u
+#define DPRX_OFFSET_TIME_LN0_W1C_MASK    0x00u
+#define DPRX_OFFSET_TIME_LN0_FIXED       0x00u
+/* P1C.27.time (RW bits 7:0): time */
+#define P1C_27_TIME_REG                 P1C_27_REG
+#define P1C_27_TIME_MASK                0xFFu
+#define P1C_27_TIME_SHIFT               0
+#define P1C_27_TIME_WIDTH               8
+#define P1C_27_TIME_WR_OK               1
+#define P1C_27_TIME_KEEP                0x00u
+#define P1C_27_TIME_FIXED               0x00u
+#define DPRX_OFFSET_TIME_LN0_TIME_REG   P1C_27_REG
+#define DPRX_OFFSET_TIME_LN0_TIME_MASK  0xFFu
+#define DPRX_OFFSET_TIME_LN0_TIME_SHIFT 0
+#define DPRX_OFFSET_TIME_LN0_TIME_WIDTH 8
+#define DPRX_OFFSET_TIME_LN0_TIME_WR_OK 1
+#define DPRX_OFFSET_TIME_LN0_TIME_KEEP  0x00u
+#define DPRX_OFFSET_TIME_LN0_TIME_FIXED 0x00u
+
+/* ---- P1C_28 (P1C.28) DPRX_OFFSET_STEP_LN0: page 1C 0x1C28 */
+#define P1C_28_REG                       0x1C28u
+#define P1C_28_NOKEEP_MASK               0x00u
+#define P1C_28_NOWR_MASK                 0x00u
+#define P1C_28_W1C_MASK                  0x00u
+#define P1C_28_FIXED                     0x00u
+#define DPRX_OFFSET_STEP_LN0_REG         0x1C28u
+#define DPRX_OFFSET_STEP_LN0_NOKEEP_MASK 0x00u
+#define DPRX_OFFSET_STEP_LN0_NOWR_MASK   0x00u
+#define DPRX_OFFSET_STEP_LN0_W1C_MASK    0x00u
+#define DPRX_OFFSET_STEP_LN0_FIXED       0x00u
+/* P1C.28.step (RW bits 7:0): step */
+#define P1C_28_STEP_REG                 P1C_28_REG
+#define P1C_28_STEP_MASK                0xFFu
+#define P1C_28_STEP_SHIFT               0
+#define P1C_28_STEP_WIDTH               8
+#define P1C_28_STEP_WR_OK               1
+#define P1C_28_STEP_KEEP                0x00u
+#define P1C_28_STEP_FIXED               0x00u
+#define DPRX_OFFSET_STEP_LN0_STEP_REG   P1C_28_REG
+#define DPRX_OFFSET_STEP_LN0_STEP_MASK  0xFFu
+#define DPRX_OFFSET_STEP_LN0_STEP_SHIFT 0
+#define DPRX_OFFSET_STEP_LN0_STEP_WIDTH 8
+#define DPRX_OFFSET_STEP_LN0_STEP_WR_OK 1
+#define DPRX_OFFSET_STEP_LN0_STEP_KEEP  0x00u
+#define DPRX_OFFSET_STEP_LN0_STEP_FIXED 0x00u
+
+/* ---- P1C_2E (P1C.2E) DPRX_OFFSET_RANGE_LN0: page 1C 0x1C2E */
+#define P1C_2E_REG                        0x1C2Eu
+#define P1C_2E_NOKEEP_MASK                0x80u
+#define P1C_2E_NOWR_MASK                  0x80u
+#define P1C_2E_W1C_MASK                   0x00u
+#define P1C_2E_FIXED                      0x00u
+#define DPRX_OFFSET_RANGE_LN0_REG         0x1C2Eu
+#define DPRX_OFFSET_RANGE_LN0_NOKEEP_MASK 0x80u
+#define DPRX_OFFSET_RANGE_LN0_NOWR_MASK   0x80u
+#define DPRX_OFFSET_RANGE_LN0_W1C_MASK    0x00u
+#define DPRX_OFFSET_RANGE_LN0_FIXED       0x00u
+/* P1C.2E.rsv7_7 (RSV bits 7:7): reserved */
+#define P1C_2E_RSV7_7_REG                  P1C_2E_REG
+#define P1C_2E_RSV7_7_MASK                 0x80u
+#define P1C_2E_RSV7_7_SHIFT                7
+#define P1C_2E_RSV7_7_WIDTH                1
+#define DPRX_OFFSET_RANGE_LN0_RSV7_7_REG   P1C_2E_REG
+#define DPRX_OFFSET_RANGE_LN0_RSV7_7_MASK  0x80u
+#define DPRX_OFFSET_RANGE_LN0_RSV7_7_SHIFT 7
+#define DPRX_OFFSET_RANGE_LN0_RSV7_7_WIDTH 1
+/* P1C.2E.range (RW bits 6:0): range */
+#define P1C_2E_RANGE_REG                  P1C_2E_REG
+#define P1C_2E_RANGE_MASK                 0x7Fu
+#define P1C_2E_RANGE_SHIFT                0
+#define P1C_2E_RANGE_WIDTH                7
+#define P1C_2E_RANGE_WR_OK                1
+#define P1C_2E_RANGE_KEEP                 0x00u
+#define P1C_2E_RANGE_FIXED                0x00u
+#define DPRX_OFFSET_RANGE_LN0_RANGE_REG   P1C_2E_REG
+#define DPRX_OFFSET_RANGE_LN0_RANGE_MASK  0x7Fu
+#define DPRX_OFFSET_RANGE_LN0_RANGE_SHIFT 0
+#define DPRX_OFFSET_RANGE_LN0_RANGE_WIDTH 7
+#define DPRX_OFFSET_RANGE_LN0_RANGE_WR_OK 1
+#define DPRX_OFFSET_RANGE_LN0_RANGE_KEEP  0x00u
+#define DPRX_OFFSET_RANGE_LN0_RANGE_FIXED 0x00u
+
+/* ---- P1C_2F (P1C.2F) DPRX_OFFSET_TIME_LN1: page 1C 0x1C2F */
+#define P1C_2F_REG                       0x1C2Fu
+#define P1C_2F_NOKEEP_MASK               0x00u
+#define P1C_2F_NOWR_MASK                 0x00u
+#define P1C_2F_W1C_MASK                  0x00u
+#define P1C_2F_FIXED                     0x00u
+#define DPRX_OFFSET_TIME_LN1_REG         0x1C2Fu
+#define DPRX_OFFSET_TIME_LN1_NOKEEP_MASK 0x00u
+#define DPRX_OFFSET_TIME_LN1_NOWR_MASK   0x00u
+#define DPRX_OFFSET_TIME_LN1_W1C_MASK    0x00u
+#define DPRX_OFFSET_TIME_LN1_FIXED       0x00u
+/* P1C.2F.time (RW bits 7:0): time */
+#define P1C_2F_TIME_REG                 P1C_2F_REG
+#define P1C_2F_TIME_MASK                0xFFu
+#define P1C_2F_TIME_SHIFT               0
+#define P1C_2F_TIME_WIDTH               8
+#define P1C_2F_TIME_WR_OK               1
+#define P1C_2F_TIME_KEEP                0x00u
+#define P1C_2F_TIME_FIXED               0x00u
+#define DPRX_OFFSET_TIME_LN1_TIME_REG   P1C_2F_REG
+#define DPRX_OFFSET_TIME_LN1_TIME_MASK  0xFFu
+#define DPRX_OFFSET_TIME_LN1_TIME_SHIFT 0
+#define DPRX_OFFSET_TIME_LN1_TIME_WIDTH 8
+#define DPRX_OFFSET_TIME_LN1_TIME_WR_OK 1
+#define DPRX_OFFSET_TIME_LN1_TIME_KEEP  0x00u
+#define DPRX_OFFSET_TIME_LN1_TIME_FIXED 0x00u
+
+/* ---- P1C_30 (P1C.30) DPRX_OFFSET_STEP_LN1: page 1C 0x1C30 */
+#define P1C_30_REG                       0x1C30u
+#define P1C_30_NOKEEP_MASK               0x00u
+#define P1C_30_NOWR_MASK                 0x00u
+#define P1C_30_W1C_MASK                  0x00u
+#define P1C_30_FIXED                     0x00u
+#define DPRX_OFFSET_STEP_LN1_REG         0x1C30u
+#define DPRX_OFFSET_STEP_LN1_NOKEEP_MASK 0x00u
+#define DPRX_OFFSET_STEP_LN1_NOWR_MASK   0x00u
+#define DPRX_OFFSET_STEP_LN1_W1C_MASK    0x00u
+#define DPRX_OFFSET_STEP_LN1_FIXED       0x00u
+/* P1C.30.step (RW bits 7:0): step */
+#define P1C_30_STEP_REG                 P1C_30_REG
+#define P1C_30_STEP_MASK                0xFFu
+#define P1C_30_STEP_SHIFT               0
+#define P1C_30_STEP_WIDTH               8
+#define P1C_30_STEP_WR_OK               1
+#define P1C_30_STEP_KEEP                0x00u
+#define P1C_30_STEP_FIXED               0x00u
+#define DPRX_OFFSET_STEP_LN1_STEP_REG   P1C_30_REG
+#define DPRX_OFFSET_STEP_LN1_STEP_MASK  0xFFu
+#define DPRX_OFFSET_STEP_LN1_STEP_SHIFT 0
+#define DPRX_OFFSET_STEP_LN1_STEP_WIDTH 8
+#define DPRX_OFFSET_STEP_LN1_STEP_WR_OK 1
+#define DPRX_OFFSET_STEP_LN1_STEP_KEEP  0x00u
+#define DPRX_OFFSET_STEP_LN1_STEP_FIXED 0x00u
+
+/* ---- P1C_36 (P1C.36) DPRX_OFFSET_RANGE_LN1: page 1C 0x1C36 */
+#define P1C_36_REG                        0x1C36u
+#define P1C_36_NOKEEP_MASK                0x80u
+#define P1C_36_NOWR_MASK                  0x80u
+#define P1C_36_W1C_MASK                   0x00u
+#define P1C_36_FIXED                      0x00u
+#define DPRX_OFFSET_RANGE_LN1_REG         0x1C36u
+#define DPRX_OFFSET_RANGE_LN1_NOKEEP_MASK 0x80u
+#define DPRX_OFFSET_RANGE_LN1_NOWR_MASK   0x80u
+#define DPRX_OFFSET_RANGE_LN1_W1C_MASK    0x00u
+#define DPRX_OFFSET_RANGE_LN1_FIXED       0x00u
+/* P1C.36.rsv7_7 (RSV bits 7:7): reserved */
+#define P1C_36_RSV7_7_REG                  P1C_36_REG
+#define P1C_36_RSV7_7_MASK                 0x80u
+#define P1C_36_RSV7_7_SHIFT                7
+#define P1C_36_RSV7_7_WIDTH                1
+#define DPRX_OFFSET_RANGE_LN1_RSV7_7_REG   P1C_36_REG
+#define DPRX_OFFSET_RANGE_LN1_RSV7_7_MASK  0x80u
+#define DPRX_OFFSET_RANGE_LN1_RSV7_7_SHIFT 7
+#define DPRX_OFFSET_RANGE_LN1_RSV7_7_WIDTH 1
+/* P1C.36.range (RW bits 6:0): range */
+#define P1C_36_RANGE_REG                  P1C_36_REG
+#define P1C_36_RANGE_MASK                 0x7Fu
+#define P1C_36_RANGE_SHIFT                0
+#define P1C_36_RANGE_WIDTH                7
+#define P1C_36_RANGE_WR_OK                1
+#define P1C_36_RANGE_KEEP                 0x00u
+#define P1C_36_RANGE_FIXED                0x00u
+#define DPRX_OFFSET_RANGE_LN1_RANGE_REG   P1C_36_REG
+#define DPRX_OFFSET_RANGE_LN1_RANGE_MASK  0x7Fu
+#define DPRX_OFFSET_RANGE_LN1_RANGE_SHIFT 0
+#define DPRX_OFFSET_RANGE_LN1_RANGE_WIDTH 7
+#define DPRX_OFFSET_RANGE_LN1_RANGE_WR_OK 1
+#define DPRX_OFFSET_RANGE_LN1_RANGE_KEEP  0x00u
+#define DPRX_OFFSET_RANGE_LN1_RANGE_FIXED 0x00u
+
+/* ---- P1C_37 (P1C.37) DPRX_OFFSET_TIME_LN2: page 1C 0x1C37 */
+#define P1C_37_REG                       0x1C37u
+#define P1C_37_NOKEEP_MASK               0x00u
+#define P1C_37_NOWR_MASK                 0x00u
+#define P1C_37_W1C_MASK                  0x00u
+#define P1C_37_FIXED                     0x00u
+#define DPRX_OFFSET_TIME_LN2_REG         0x1C37u
+#define DPRX_OFFSET_TIME_LN2_NOKEEP_MASK 0x00u
+#define DPRX_OFFSET_TIME_LN2_NOWR_MASK   0x00u
+#define DPRX_OFFSET_TIME_LN2_W1C_MASK    0x00u
+#define DPRX_OFFSET_TIME_LN2_FIXED       0x00u
+/* P1C.37.time (RW bits 7:0): time */
+#define P1C_37_TIME_REG                 P1C_37_REG
+#define P1C_37_TIME_MASK                0xFFu
+#define P1C_37_TIME_SHIFT               0
+#define P1C_37_TIME_WIDTH               8
+#define P1C_37_TIME_WR_OK               1
+#define P1C_37_TIME_KEEP                0x00u
+#define P1C_37_TIME_FIXED               0x00u
+#define DPRX_OFFSET_TIME_LN2_TIME_REG   P1C_37_REG
+#define DPRX_OFFSET_TIME_LN2_TIME_MASK  0xFFu
+#define DPRX_OFFSET_TIME_LN2_TIME_SHIFT 0
+#define DPRX_OFFSET_TIME_LN2_TIME_WIDTH 8
+#define DPRX_OFFSET_TIME_LN2_TIME_WR_OK 1
+#define DPRX_OFFSET_TIME_LN2_TIME_KEEP  0x00u
+#define DPRX_OFFSET_TIME_LN2_TIME_FIXED 0x00u
+
+/* ---- P1C_38 (P1C.38) DPRX_OFFSET_STEP_LN2: page 1C 0x1C38 */
+#define P1C_38_REG                       0x1C38u
+#define P1C_38_NOKEEP_MASK               0x00u
+#define P1C_38_NOWR_MASK                 0x00u
+#define P1C_38_W1C_MASK                  0x00u
+#define P1C_38_FIXED                     0x00u
+#define DPRX_OFFSET_STEP_LN2_REG         0x1C38u
+#define DPRX_OFFSET_STEP_LN2_NOKEEP_MASK 0x00u
+#define DPRX_OFFSET_STEP_LN2_NOWR_MASK   0x00u
+#define DPRX_OFFSET_STEP_LN2_W1C_MASK    0x00u
+#define DPRX_OFFSET_STEP_LN2_FIXED       0x00u
+/* P1C.38.step (RW bits 7:0): step */
+#define P1C_38_STEP_REG                 P1C_38_REG
+#define P1C_38_STEP_MASK                0xFFu
+#define P1C_38_STEP_SHIFT               0
+#define P1C_38_STEP_WIDTH               8
+#define P1C_38_STEP_WR_OK               1
+#define P1C_38_STEP_KEEP                0x00u
+#define P1C_38_STEP_FIXED               0x00u
+#define DPRX_OFFSET_STEP_LN2_STEP_REG   P1C_38_REG
+#define DPRX_OFFSET_STEP_LN2_STEP_MASK  0xFFu
+#define DPRX_OFFSET_STEP_LN2_STEP_SHIFT 0
+#define DPRX_OFFSET_STEP_LN2_STEP_WIDTH 8
+#define DPRX_OFFSET_STEP_LN2_STEP_WR_OK 1
+#define DPRX_OFFSET_STEP_LN2_STEP_KEEP  0x00u
+#define DPRX_OFFSET_STEP_LN2_STEP_FIXED 0x00u
+
+/* ---- P1C_3E (P1C.3E) DPRX_OFFSET_RANGE_LN2: page 1C 0x1C3E */
+#define P1C_3E_REG                        0x1C3Eu
+#define P1C_3E_NOKEEP_MASK                0x80u
+#define P1C_3E_NOWR_MASK                  0x80u
+#define P1C_3E_W1C_MASK                   0x00u
+#define P1C_3E_FIXED                      0x00u
+#define DPRX_OFFSET_RANGE_LN2_REG         0x1C3Eu
+#define DPRX_OFFSET_RANGE_LN2_NOKEEP_MASK 0x80u
+#define DPRX_OFFSET_RANGE_LN2_NOWR_MASK   0x80u
+#define DPRX_OFFSET_RANGE_LN2_W1C_MASK    0x00u
+#define DPRX_OFFSET_RANGE_LN2_FIXED       0x00u
+/* P1C.3E.rsv7_7 (RSV bits 7:7): reserved */
+#define P1C_3E_RSV7_7_REG                  P1C_3E_REG
+#define P1C_3E_RSV7_7_MASK                 0x80u
+#define P1C_3E_RSV7_7_SHIFT                7
+#define P1C_3E_RSV7_7_WIDTH                1
+#define DPRX_OFFSET_RANGE_LN2_RSV7_7_REG   P1C_3E_REG
+#define DPRX_OFFSET_RANGE_LN2_RSV7_7_MASK  0x80u
+#define DPRX_OFFSET_RANGE_LN2_RSV7_7_SHIFT 7
+#define DPRX_OFFSET_RANGE_LN2_RSV7_7_WIDTH 1
+/* P1C.3E.range (RW bits 6:0): range */
+#define P1C_3E_RANGE_REG                  P1C_3E_REG
+#define P1C_3E_RANGE_MASK                 0x7Fu
+#define P1C_3E_RANGE_SHIFT                0
+#define P1C_3E_RANGE_WIDTH                7
+#define P1C_3E_RANGE_WR_OK                1
+#define P1C_3E_RANGE_KEEP                 0x00u
+#define P1C_3E_RANGE_FIXED                0x00u
+#define DPRX_OFFSET_RANGE_LN2_RANGE_REG   P1C_3E_REG
+#define DPRX_OFFSET_RANGE_LN2_RANGE_MASK  0x7Fu
+#define DPRX_OFFSET_RANGE_LN2_RANGE_SHIFT 0
+#define DPRX_OFFSET_RANGE_LN2_RANGE_WIDTH 7
+#define DPRX_OFFSET_RANGE_LN2_RANGE_WR_OK 1
+#define DPRX_OFFSET_RANGE_LN2_RANGE_KEEP  0x00u
+#define DPRX_OFFSET_RANGE_LN2_RANGE_FIXED 0x00u
+
+/* ---- P1C_3F (P1C.3F) DPRX_OFFSET_TIME_LN3: page 1C 0x1C3F */
+#define P1C_3F_REG                       0x1C3Fu
+#define P1C_3F_NOKEEP_MASK               0x00u
+#define P1C_3F_NOWR_MASK                 0x00u
+#define P1C_3F_W1C_MASK                  0x00u
+#define P1C_3F_FIXED                     0x00u
+#define DPRX_OFFSET_TIME_LN3_REG         0x1C3Fu
+#define DPRX_OFFSET_TIME_LN3_NOKEEP_MASK 0x00u
+#define DPRX_OFFSET_TIME_LN3_NOWR_MASK   0x00u
+#define DPRX_OFFSET_TIME_LN3_W1C_MASK    0x00u
+#define DPRX_OFFSET_TIME_LN3_FIXED       0x00u
+/* P1C.3F.time (RW bits 7:0): time */
+#define P1C_3F_TIME_REG                 P1C_3F_REG
+#define P1C_3F_TIME_MASK                0xFFu
+#define P1C_3F_TIME_SHIFT               0
+#define P1C_3F_TIME_WIDTH               8
+#define P1C_3F_TIME_WR_OK               1
+#define P1C_3F_TIME_KEEP                0x00u
+#define P1C_3F_TIME_FIXED               0x00u
+#define DPRX_OFFSET_TIME_LN3_TIME_REG   P1C_3F_REG
+#define DPRX_OFFSET_TIME_LN3_TIME_MASK  0xFFu
+#define DPRX_OFFSET_TIME_LN3_TIME_SHIFT 0
+#define DPRX_OFFSET_TIME_LN3_TIME_WIDTH 8
+#define DPRX_OFFSET_TIME_LN3_TIME_WR_OK 1
+#define DPRX_OFFSET_TIME_LN3_TIME_KEEP  0x00u
+#define DPRX_OFFSET_TIME_LN3_TIME_FIXED 0x00u
+
+/* ---- P1C_40 (P1C.40) DPRX_OFFSET_STEP_LN3: page 1C 0x1C40 */
+#define P1C_40_REG                       0x1C40u
+#define P1C_40_NOKEEP_MASK               0x00u
+#define P1C_40_NOWR_MASK                 0x00u
+#define P1C_40_W1C_MASK                  0x00u
+#define P1C_40_FIXED                     0x00u
+#define DPRX_OFFSET_STEP_LN3_REG         0x1C40u
+#define DPRX_OFFSET_STEP_LN3_NOKEEP_MASK 0x00u
+#define DPRX_OFFSET_STEP_LN3_NOWR_MASK   0x00u
+#define DPRX_OFFSET_STEP_LN3_W1C_MASK    0x00u
+#define DPRX_OFFSET_STEP_LN3_FIXED       0x00u
+/* P1C.40.step (RW bits 7:0): step */
+#define P1C_40_STEP_REG                 P1C_40_REG
+#define P1C_40_STEP_MASK                0xFFu
+#define P1C_40_STEP_SHIFT               0
+#define P1C_40_STEP_WIDTH               8
+#define P1C_40_STEP_WR_OK               1
+#define P1C_40_STEP_KEEP                0x00u
+#define P1C_40_STEP_FIXED               0x00u
+#define DPRX_OFFSET_STEP_LN3_STEP_REG   P1C_40_REG
+#define DPRX_OFFSET_STEP_LN3_STEP_MASK  0xFFu
+#define DPRX_OFFSET_STEP_LN3_STEP_SHIFT 0
+#define DPRX_OFFSET_STEP_LN3_STEP_WIDTH 8
+#define DPRX_OFFSET_STEP_LN3_STEP_WR_OK 1
+#define DPRX_OFFSET_STEP_LN3_STEP_KEEP  0x00u
+#define DPRX_OFFSET_STEP_LN3_STEP_FIXED 0x00u
+
+/* ---- P1C_46 (P1C.46) DPRX_OFFSET_RANGE_LN3: page 1C 0x1C46 */
+#define P1C_46_REG                        0x1C46u
+#define P1C_46_NOKEEP_MASK                0x80u
+#define P1C_46_NOWR_MASK                  0x80u
+#define P1C_46_W1C_MASK                   0x00u
+#define P1C_46_FIXED                      0x00u
+#define DPRX_OFFSET_RANGE_LN3_REG         0x1C46u
+#define DPRX_OFFSET_RANGE_LN3_NOKEEP_MASK 0x80u
+#define DPRX_OFFSET_RANGE_LN3_NOWR_MASK   0x80u
+#define DPRX_OFFSET_RANGE_LN3_W1C_MASK    0x00u
+#define DPRX_OFFSET_RANGE_LN3_FIXED       0x00u
+/* P1C.46.rsv7_7 (RSV bits 7:7): reserved */
+#define P1C_46_RSV7_7_REG                  P1C_46_REG
+#define P1C_46_RSV7_7_MASK                 0x80u
+#define P1C_46_RSV7_7_SHIFT                7
+#define P1C_46_RSV7_7_WIDTH                1
+#define DPRX_OFFSET_RANGE_LN3_RSV7_7_REG   P1C_46_REG
+#define DPRX_OFFSET_RANGE_LN3_RSV7_7_MASK  0x80u
+#define DPRX_OFFSET_RANGE_LN3_RSV7_7_SHIFT 7
+#define DPRX_OFFSET_RANGE_LN3_RSV7_7_WIDTH 1
+/* P1C.46.range (RW bits 6:0): range */
+#define P1C_46_RANGE_REG                  P1C_46_REG
+#define P1C_46_RANGE_MASK                 0x7Fu
+#define P1C_46_RANGE_SHIFT                0
+#define P1C_46_RANGE_WIDTH                7
+#define P1C_46_RANGE_WR_OK                1
+#define P1C_46_RANGE_KEEP                 0x00u
+#define P1C_46_RANGE_FIXED                0x00u
+#define DPRX_OFFSET_RANGE_LN3_RANGE_REG   P1C_46_REG
+#define DPRX_OFFSET_RANGE_LN3_RANGE_MASK  0x7Fu
+#define DPRX_OFFSET_RANGE_LN3_RANGE_SHIFT 0
+#define DPRX_OFFSET_RANGE_LN3_RANGE_WIDTH 7
+#define DPRX_OFFSET_RANGE_LN3_RANGE_WR_OK 1
+#define DPRX_OFFSET_RANGE_LN3_RANGE_KEEP  0x00u
+#define DPRX_OFFSET_RANGE_LN3_RANGE_FIXED 0x00u
+
+/* ---- P1C_47 (P1C.47) DPRX_OFFSET_STATE_LN0: page 1C 0x1C47 */
+#define P1C_47_REG                        0x1C47u
+#define P1C_47_NOKEEP_MASK                0xFFu
+#define P1C_47_NOWR_MASK                  0xFFu
+#define P1C_47_W1C_MASK                   0x00u
+#define P1C_47_FIXED                      0x00u
+#define DPRX_OFFSET_STATE_LN0_REG         0x1C47u
+#define DPRX_OFFSET_STATE_LN0_NOKEEP_MASK 0xFFu
+#define DPRX_OFFSET_STATE_LN0_NOWR_MASK   0xFFu
+#define DPRX_OFFSET_STATE_LN0_W1C_MASK    0x00u
+#define DPRX_OFFSET_STATE_LN0_FIXED       0x00u
+/* P1C.47.done (RO bits 7:7): calibration finished */
+#define P1C_47_DONE_REG                  P1C_47_REG
+#define P1C_47_DONE_MASK                 0x80u
+#define P1C_47_DONE_SHIFT                7
+#define P1C_47_DONE_WIDTH                1
+#define DPRX_OFFSET_STATE_LN0_DONE_REG   P1C_47_REG
+#define DPRX_OFFSET_STATE_LN0_DONE_MASK  0x80u
+#define DPRX_OFFSET_STATE_LN0_DONE_SHIFT 7
+#define DPRX_OFFSET_STATE_LN0_DONE_WIDTH 1
+/* P1C.47.state (RO bits 6:0): state */
+#define P1C_47_STATE_REG                  P1C_47_REG
+#define P1C_47_STATE_MASK                 0x7Fu
+#define P1C_47_STATE_SHIFT                0
+#define P1C_47_STATE_WIDTH                7
+#define DPRX_OFFSET_STATE_LN0_STATE_REG   P1C_47_REG
+#define DPRX_OFFSET_STATE_LN0_STATE_MASK  0x7Fu
+#define DPRX_OFFSET_STATE_LN0_STATE_SHIFT 0
+#define DPRX_OFFSET_STATE_LN0_STATE_WIDTH 7
+
+/* ---- P1C_48 (P1C.48) DPRX_OFFSET_STATE_LN1: page 1C 0x1C48 */
+#define P1C_48_REG                        0x1C48u
+#define P1C_48_NOKEEP_MASK                0xFFu
+#define P1C_48_NOWR_MASK                  0xFFu
+#define P1C_48_W1C_MASK                   0x00u
+#define P1C_48_FIXED                      0x00u
+#define DPRX_OFFSET_STATE_LN1_REG         0x1C48u
+#define DPRX_OFFSET_STATE_LN1_NOKEEP_MASK 0xFFu
+#define DPRX_OFFSET_STATE_LN1_NOWR_MASK   0xFFu
+#define DPRX_OFFSET_STATE_LN1_W1C_MASK    0x00u
+#define DPRX_OFFSET_STATE_LN1_FIXED       0x00u
+/* P1C.48.done (RO bits 7:7): calibration finished */
+#define P1C_48_DONE_REG                  P1C_48_REG
+#define P1C_48_DONE_MASK                 0x80u
+#define P1C_48_DONE_SHIFT                7
+#define P1C_48_DONE_WIDTH                1
+#define DPRX_OFFSET_STATE_LN1_DONE_REG   P1C_48_REG
+#define DPRX_OFFSET_STATE_LN1_DONE_MASK  0x80u
+#define DPRX_OFFSET_STATE_LN1_DONE_SHIFT 7
+#define DPRX_OFFSET_STATE_LN1_DONE_WIDTH 1
+/* P1C.48.state (RO bits 6:0): state */
+#define P1C_48_STATE_REG                  P1C_48_REG
+#define P1C_48_STATE_MASK                 0x7Fu
+#define P1C_48_STATE_SHIFT                0
+#define P1C_48_STATE_WIDTH                7
+#define DPRX_OFFSET_STATE_LN1_STATE_REG   P1C_48_REG
+#define DPRX_OFFSET_STATE_LN1_STATE_MASK  0x7Fu
+#define DPRX_OFFSET_STATE_LN1_STATE_SHIFT 0
+#define DPRX_OFFSET_STATE_LN1_STATE_WIDTH 7
+
+/* ---- P1C_49 (P1C.49) DPRX_OFFSET_STATE_LN2: page 1C 0x1C49 */
+#define P1C_49_REG                        0x1C49u
+#define P1C_49_NOKEEP_MASK                0xFFu
+#define P1C_49_NOWR_MASK                  0xFFu
+#define P1C_49_W1C_MASK                   0x00u
+#define P1C_49_FIXED                      0x00u
+#define DPRX_OFFSET_STATE_LN2_REG         0x1C49u
+#define DPRX_OFFSET_STATE_LN2_NOKEEP_MASK 0xFFu
+#define DPRX_OFFSET_STATE_LN2_NOWR_MASK   0xFFu
+#define DPRX_OFFSET_STATE_LN2_W1C_MASK    0x00u
+#define DPRX_OFFSET_STATE_LN2_FIXED       0x00u
+/* P1C.49.done (RO bits 7:7): calibration finished */
+#define P1C_49_DONE_REG                  P1C_49_REG
+#define P1C_49_DONE_MASK                 0x80u
+#define P1C_49_DONE_SHIFT                7
+#define P1C_49_DONE_WIDTH                1
+#define DPRX_OFFSET_STATE_LN2_DONE_REG   P1C_49_REG
+#define DPRX_OFFSET_STATE_LN2_DONE_MASK  0x80u
+#define DPRX_OFFSET_STATE_LN2_DONE_SHIFT 7
+#define DPRX_OFFSET_STATE_LN2_DONE_WIDTH 1
+/* P1C.49.state (RO bits 6:0): state */
+#define P1C_49_STATE_REG                  P1C_49_REG
+#define P1C_49_STATE_MASK                 0x7Fu
+#define P1C_49_STATE_SHIFT                0
+#define P1C_49_STATE_WIDTH                7
+#define DPRX_OFFSET_STATE_LN2_STATE_REG   P1C_49_REG
+#define DPRX_OFFSET_STATE_LN2_STATE_MASK  0x7Fu
+#define DPRX_OFFSET_STATE_LN2_STATE_SHIFT 0
+#define DPRX_OFFSET_STATE_LN2_STATE_WIDTH 7
+
+/* ---- P1C_4A (P1C.4A) DPRX_OFFSET_STATE_LN3: page 1C 0x1C4A */
+#define P1C_4A_REG                        0x1C4Au
+#define P1C_4A_NOKEEP_MASK                0xFFu
+#define P1C_4A_NOWR_MASK                  0xFFu
+#define P1C_4A_W1C_MASK                   0x00u
+#define P1C_4A_FIXED                      0x00u
+#define DPRX_OFFSET_STATE_LN3_REG         0x1C4Au
+#define DPRX_OFFSET_STATE_LN3_NOKEEP_MASK 0xFFu
+#define DPRX_OFFSET_STATE_LN3_NOWR_MASK   0xFFu
+#define DPRX_OFFSET_STATE_LN3_W1C_MASK    0x00u
+#define DPRX_OFFSET_STATE_LN3_FIXED       0x00u
+/* P1C.4A.done (RO bits 7:7): calibration finished */
+#define P1C_4A_DONE_REG                  P1C_4A_REG
+#define P1C_4A_DONE_MASK                 0x80u
+#define P1C_4A_DONE_SHIFT                7
+#define P1C_4A_DONE_WIDTH                1
+#define DPRX_OFFSET_STATE_LN3_DONE_REG   P1C_4A_REG
+#define DPRX_OFFSET_STATE_LN3_DONE_MASK  0x80u
+#define DPRX_OFFSET_STATE_LN3_DONE_SHIFT 7
+#define DPRX_OFFSET_STATE_LN3_DONE_WIDTH 1
+/* P1C.4A.state (RO bits 6:0): state */
+#define P1C_4A_STATE_REG                  P1C_4A_REG
+#define P1C_4A_STATE_MASK                 0x7Fu
+#define P1C_4A_STATE_SHIFT                0
+#define P1C_4A_STATE_WIDTH                7
+#define DPRX_OFFSET_STATE_LN3_STATE_REG   P1C_4A_REG
+#define DPRX_OFFSET_STATE_LN3_STATE_MASK  0x7Fu
+#define DPRX_OFFSET_STATE_LN3_STATE_SHIFT 0
+#define DPRX_OFFSET_STATE_LN3_STATE_WIDTH 7
+
+/* ---- P1C_4B (P1C.4B) DPRX_SEQ_OPT: page 1C 0x1C4B */
+#define P1C_4B_REG               0x1C4Bu
+#define P1C_4B_NOKEEP_MASK       0x00u
+#define P1C_4B_NOWR_MASK         0x00u
+#define P1C_4B_W1C_MASK          0x00u
+#define P1C_4B_FIXED             0x00u
+#define DPRX_SEQ_OPT_REG         0x1C4Bu
+#define DPRX_SEQ_OPT_NOKEEP_MASK 0x00u
+#define DPRX_SEQ_OPT_NOWR_MASK   0x00u
+#define DPRX_SEQ_OPT_W1C_MASK    0x00u
+#define DPRX_SEQ_OPT_FIXED       0x00u
+/* P1C.4B.opt (RW bits 7:0): opt */
+#define P1C_4B_OPT_REG         P1C_4B_REG
+#define P1C_4B_OPT_MASK        0xFFu
+#define P1C_4B_OPT_SHIFT       0
+#define P1C_4B_OPT_WIDTH       8
+#define P1C_4B_OPT_WR_OK       1
+#define P1C_4B_OPT_KEEP        0x00u
+#define P1C_4B_OPT_FIXED       0x00u
+#define DPRX_SEQ_OPT_OPT_REG   P1C_4B_REG
+#define DPRX_SEQ_OPT_OPT_MASK  0xFFu
+#define DPRX_SEQ_OPT_OPT_SHIFT 0
+#define DPRX_SEQ_OPT_OPT_WIDTH 8
+#define DPRX_SEQ_OPT_OPT_WR_OK 1
+#define DPRX_SEQ_OPT_OPT_KEEP  0x00u
+#define DPRX_SEQ_OPT_OPT_FIXED 0x00u
+
+/* ---- P1C_4C (P1C.4C) DPRX_EQ_READY: page 1C 0x1C4C */
+#define P1C_4C_REG                0x1C4Cu
+#define P1C_4C_NOKEEP_MASK        0x00u
+#define P1C_4C_NOWR_MASK          0x00u
+#define P1C_4C_W1C_MASK           0x00u
+#define P1C_4C_FIXED              0x00u
+#define DPRX_EQ_READY_REG         0x1C4Cu
+#define DPRX_EQ_READY_NOKEEP_MASK 0x00u
+#define DPRX_EQ_READY_NOWR_MASK   0x00u
+#define DPRX_EQ_READY_W1C_MASK    0x00u
+#define DPRX_EQ_READY_FIXED       0x00u
+/* P1C.4C.hand (RW bits 7:4): hand */
+#define P1C_4C_HAND_REG          P1C_4C_REG
+#define P1C_4C_HAND_MASK         0xF0u
+#define P1C_4C_HAND_SHIFT        4
+#define P1C_4C_HAND_WIDTH        4
+#define P1C_4C_HAND_WR_OK        1
+#define P1C_4C_HAND_KEEP         0x0Fu
+#define P1C_4C_HAND_FIXED        0x00u
+#define DPRX_EQ_READY_HAND_REG   P1C_4C_REG
+#define DPRX_EQ_READY_HAND_MASK  0xF0u
+#define DPRX_EQ_READY_HAND_SHIFT 4
+#define DPRX_EQ_READY_HAND_WIDTH 4
+#define DPRX_EQ_READY_HAND_WR_OK 1
+#define DPRX_EQ_READY_HAND_KEEP  0x0Fu
+#define DPRX_EQ_READY_HAND_FIXED 0x00u
+/* P1C.4C.bypass (RW bits 3:0): bypass */
+#define P1C_4C_BYPASS_REG          P1C_4C_REG
+#define P1C_4C_BYPASS_MASK         0x0Fu
+#define P1C_4C_BYPASS_SHIFT        0
+#define P1C_4C_BYPASS_WIDTH        4
+#define P1C_4C_BYPASS_WR_OK        1
+#define P1C_4C_BYPASS_KEEP         0xF0u
+#define P1C_4C_BYPASS_FIXED        0x00u
+#define DPRX_EQ_READY_BYPASS_REG   P1C_4C_REG
+#define DPRX_EQ_READY_BYPASS_MASK  0x0Fu
+#define DPRX_EQ_READY_BYPASS_SHIFT 0
+#define DPRX_EQ_READY_BYPASS_WIDTH 4
+#define DPRX_EQ_READY_BYPASS_WR_OK 1
+#define DPRX_EQ_READY_BYPASS_KEEP  0xF0u
+#define DPRX_EQ_READY_BYPASS_FIXED 0x00u
+
+/* ---- P1C_4D (P1C.4D) DPRX_DATA_READY: page 1C 0x1C4D */
+#define P1C_4D_REG                  0x1C4Du
+#define P1C_4D_NOKEEP_MASK          0x00u
+#define P1C_4D_NOWR_MASK            0x00u
+#define P1C_4D_W1C_MASK             0x00u
+#define P1C_4D_FIXED                0x00u
+#define DPRX_DATA_READY_REG         0x1C4Du
+#define DPRX_DATA_READY_NOKEEP_MASK 0x00u
+#define DPRX_DATA_READY_NOWR_MASK   0x00u
+#define DPRX_DATA_READY_W1C_MASK    0x00u
+#define DPRX_DATA_READY_FIXED       0x00u
+/* P1C.4D.hand (RW bits 7:4): bit 4 + n: data of lane n to the lane logic */
+#define P1C_4D_HAND_REG            P1C_4D_REG
+#define P1C_4D_HAND_MASK           0xF0u
+#define P1C_4D_HAND_SHIFT          4
+#define P1C_4D_HAND_WIDTH          4
+#define P1C_4D_HAND_WR_OK          1
+#define P1C_4D_HAND_KEEP           0x0Fu
+#define P1C_4D_HAND_FIXED          0x00u
+#define DPRX_DATA_READY_HAND_REG   P1C_4D_REG
+#define DPRX_DATA_READY_HAND_MASK  0xF0u
+#define DPRX_DATA_READY_HAND_SHIFT 4
+#define DPRX_DATA_READY_HAND_WIDTH 4
+#define DPRX_DATA_READY_HAND_WR_OK 1
+#define DPRX_DATA_READY_HAND_KEEP  0x0Fu
+#define DPRX_DATA_READY_HAND_FIXED 0x00u
+/* P1C.4D.bypass (RW bits 3:0): bypass */
+#define P1C_4D_BYPASS_REG            P1C_4D_REG
+#define P1C_4D_BYPASS_MASK           0x0Fu
+#define P1C_4D_BYPASS_SHIFT          0
+#define P1C_4D_BYPASS_WIDTH          4
+#define P1C_4D_BYPASS_WR_OK          1
+#define P1C_4D_BYPASS_KEEP           0xF0u
+#define P1C_4D_BYPASS_FIXED          0x00u
+#define DPRX_DATA_READY_BYPASS_REG   P1C_4D_REG
+#define DPRX_DATA_READY_BYPASS_MASK  0x0Fu
+#define DPRX_DATA_READY_BYPASS_SHIFT 0
+#define DPRX_DATA_READY_BYPASS_WIDTH 4
+#define DPRX_DATA_READY_BYPASS_WR_OK 1
+#define DPRX_DATA_READY_BYPASS_KEEP  0xF0u
+#define DPRX_DATA_READY_BYPASS_FIXED 0x00u
+
+/* ---- P1C_4E (P1C.4E) DPRX_FLD_CTRL: page 1C 0x1C4E */
+#define P1C_4E_REG                0x1C4Eu
+#define P1C_4E_NOKEEP_MASK        0xE0u
+#define P1C_4E_NOWR_MASK          0xE0u
+#define P1C_4E_W1C_MASK           0x00u
+#define P1C_4E_FIXED              0x00u
+#define DPRX_FLD_CTRL_REG         0x1C4Eu
+#define DPRX_FLD_CTRL_NOKEEP_MASK 0xE0u
+#define DPRX_FLD_CTRL_NOWR_MASK   0xE0u
+#define DPRX_FLD_CTRL_W1C_MASK    0x00u
+#define DPRX_FLD_CTRL_FIXED       0x00u
+/* P1C.4E.rsv7_5 (RSV bits 7:5): reserved */
+#define P1C_4E_RSV7_5_REG          P1C_4E_REG
+#define P1C_4E_RSV7_5_MASK         0xE0u
+#define P1C_4E_RSV7_5_SHIFT        5
+#define P1C_4E_RSV7_5_WIDTH        3
+#define DPRX_FLD_CTRL_RSV7_5_REG   P1C_4E_REG
+#define DPRX_FLD_CTRL_RSV7_5_MASK  0xE0u
+#define DPRX_FLD_CTRL_RSV7_5_SHIFT 5
+#define DPRX_FLD_CTRL_RSV7_5_WIDTH 3
+/* P1C.4E.run (RW bits 4:4): 0 = the search block is in reset */
+#define P1C_4E_RUN_REG          P1C_4E_REG
+#define P1C_4E_RUN_MASK         0x10u
+#define P1C_4E_RUN_SHIFT        4
+#define P1C_4E_RUN_WIDTH        1
+#define P1C_4E_RUN_WR_OK        1
+#define P1C_4E_RUN_KEEP         0x0Fu
+#define P1C_4E_RUN_FIXED        0x00u
+#define DPRX_FLD_CTRL_RUN_REG   P1C_4E_REG
+#define DPRX_FLD_CTRL_RUN_MASK  0x10u
+#define DPRX_FLD_CTRL_RUN_SHIFT 4
+#define DPRX_FLD_CTRL_RUN_WIDTH 1
+#define DPRX_FLD_CTRL_RUN_WR_OK 1
+#define DPRX_FLD_CTRL_RUN_KEEP  0x0Fu
+#define DPRX_FLD_CTRL_RUN_FIXED 0x00u
+/* P1C.4E.on (RW bits 3:0): bit n: lane n */
+#define P1C_4E_ON_REG          P1C_4E_REG
+#define P1C_4E_ON_MASK         0x0Fu
+#define P1C_4E_ON_SHIFT        0
+#define P1C_4E_ON_WIDTH        4
+#define P1C_4E_ON_WR_OK        1
+#define P1C_4E_ON_KEEP         0x10u
+#define P1C_4E_ON_FIXED        0x00u
+#define DPRX_FLD_CTRL_ON_REG   P1C_4E_REG
+#define DPRX_FLD_CTRL_ON_MASK  0x0Fu
+#define DPRX_FLD_CTRL_ON_SHIFT 0
+#define DPRX_FLD_CTRL_ON_WIDTH 4
+#define DPRX_FLD_CTRL_ON_WR_OK 1
+#define DPRX_FLD_CTRL_ON_KEEP  0x10u
+#define DPRX_FLD_CTRL_ON_FIXED 0x00u
+
+/* ---- P1C_4F (P1C.4F) DPRX_FLD_XTAL: page 1C 0x1C4F */
+#define P1C_4F_REG                0x1C4Fu
+#define P1C_4F_NOKEEP_MASK        0x00u
+#define P1C_4F_NOWR_MASK          0x00u
+#define P1C_4F_W1C_MASK           0x00u
+#define P1C_4F_FIXED              0x00u
+#define DPRX_FLD_XTAL_REG         0x1C4Fu
+#define DPRX_FLD_XTAL_NOKEEP_MASK 0x00u
+#define DPRX_FLD_XTAL_NOWR_MASK   0x00u
+#define DPRX_FLD_XTAL_W1C_MASK    0x00u
+#define DPRX_FLD_XTAL_FIXED       0x00u
+/* P1C.4F.sel (RW bits 7:4): sel */
+#define P1C_4F_SEL_REG          P1C_4F_REG
+#define P1C_4F_SEL_MASK         0xF0u
+#define P1C_4F_SEL_SHIFT        4
+#define P1C_4F_SEL_WIDTH        4
+#define P1C_4F_SEL_WR_OK        1
+#define P1C_4F_SEL_KEEP         0x0Fu
+#define P1C_4F_SEL_FIXED        0x00u
+#define DPRX_FLD_XTAL_SEL_REG   P1C_4F_REG
+#define DPRX_FLD_XTAL_SEL_MASK  0xF0u
+#define DPRX_FLD_XTAL_SEL_SHIFT 4
+#define DPRX_FLD_XTAL_SEL_WIDTH 4
+#define DPRX_FLD_XTAL_SEL_WR_OK 1
+#define DPRX_FLD_XTAL_SEL_KEEP  0x0Fu
+#define DPRX_FLD_XTAL_SEL_FIXED 0x00u
+/* P1C.4F.on (RW bits 3:0): on */
+#define P1C_4F_ON_REG          P1C_4F_REG
+#define P1C_4F_ON_MASK         0x0Fu
+#define P1C_4F_ON_SHIFT        0
+#define P1C_4F_ON_WIDTH        4
+#define P1C_4F_ON_WR_OK        1
+#define P1C_4F_ON_KEEP         0xF0u
+#define P1C_4F_ON_FIXED        0x00u
+#define DPRX_FLD_XTAL_ON_REG   P1C_4F_REG
+#define DPRX_FLD_XTAL_ON_MASK  0x0Fu
+#define DPRX_FLD_XTAL_ON_SHIFT 0
+#define DPRX_FLD_XTAL_ON_WIDTH 4
+#define DPRX_FLD_XTAL_ON_WR_OK 1
+#define DPRX_FLD_XTAL_ON_KEEP  0xF0u
+#define DPRX_FLD_XTAL_ON_FIXED 0x00u
+
+/* ---- P1C_50 (P1C.50) DPRX_FLD_MODE: page 1C 0x1C50 */
+#define P1C_50_REG                0x1C50u
+#define P1C_50_NOKEEP_MASK        0x00u
+#define P1C_50_NOWR_MASK          0x00u
+#define P1C_50_W1C_MASK           0x00u
+#define P1C_50_FIXED              0x00u
+#define DPRX_FLD_MODE_REG         0x1C50u
+#define DPRX_FLD_MODE_NOKEEP_MASK 0x00u
+#define DPRX_FLD_MODE_NOWR_MASK   0x00u
+#define DPRX_FLD_MODE_W1C_MASK    0x00u
+#define DPRX_FLD_MODE_FIXED       0x00u
+/* P1C.50.restart (RW bits 7:4): restart */
+#define P1C_50_RESTART_REG          P1C_50_REG
+#define P1C_50_RESTART_MASK         0xF0u
+#define P1C_50_RESTART_SHIFT        4
+#define P1C_50_RESTART_WIDTH        4
+#define P1C_50_RESTART_WR_OK        1
+#define P1C_50_RESTART_KEEP         0x0Fu
+#define P1C_50_RESTART_FIXED        0x00u
+#define DPRX_FLD_MODE_RESTART_REG   P1C_50_REG
+#define DPRX_FLD_MODE_RESTART_MASK  0xF0u
+#define DPRX_FLD_MODE_RESTART_SHIFT 4
+#define DPRX_FLD_MODE_RESTART_WIDTH 4
+#define DPRX_FLD_MODE_RESTART_WR_OK 1
+#define DPRX_FLD_MODE_RESTART_KEEP  0x0Fu
+#define DPRX_FLD_MODE_RESTART_FIXED 0x00u
+/* P1C.50.auto (RW bits 3:0): auto */
+#define P1C_50_AUTO_REG          P1C_50_REG
+#define P1C_50_AUTO_MASK         0x0Fu
+#define P1C_50_AUTO_SHIFT        0
+#define P1C_50_AUTO_WIDTH        4
+#define P1C_50_AUTO_WR_OK        1
+#define P1C_50_AUTO_KEEP         0xF0u
+#define P1C_50_AUTO_FIXED        0x00u
+#define DPRX_FLD_MODE_AUTO_REG   P1C_50_REG
+#define DPRX_FLD_MODE_AUTO_MASK  0x0Fu
+#define DPRX_FLD_MODE_AUTO_SHIFT 0
+#define DPRX_FLD_MODE_AUTO_WIDTH 4
+#define DPRX_FLD_MODE_AUTO_WR_OK 1
+#define DPRX_FLD_MODE_AUTO_KEEP  0xF0u
+#define DPRX_FLD_MODE_AUTO_FIXED 0x00u
+
+/* ---- P1C_51 (P1C.51) DPRX_VCO_START_LN0: page 1C 0x1C51 */
+#define P1C_51_REG                     0x1C51u
+#define P1C_51_NOKEEP_MASK             0x00u
+#define P1C_51_NOWR_MASK               0x00u
+#define P1C_51_W1C_MASK                0x00u
+#define P1C_51_FIXED                   0x00u
+#define DPRX_VCO_START_LN0_REG         0x1C51u
+#define DPRX_VCO_START_LN0_NOKEEP_MASK 0x00u
+#define DPRX_VCO_START_LN0_NOWR_MASK   0x00u
+#define DPRX_VCO_START_LN0_W1C_MASK    0x00u
+#define DPRX_VCO_START_LN0_FIXED       0x00u
+/* P1C.51.band (RW bits 7:0): band */
+#define P1C_51_BAND_REG               P1C_51_REG
+#define P1C_51_BAND_MASK              0xFFu
+#define P1C_51_BAND_SHIFT             0
+#define P1C_51_BAND_WIDTH             8
+#define P1C_51_BAND_WR_OK             1
+#define P1C_51_BAND_KEEP              0x00u
+#define P1C_51_BAND_FIXED             0x00u
+#define DPRX_VCO_START_LN0_BAND_REG   P1C_51_REG
+#define DPRX_VCO_START_LN0_BAND_MASK  0xFFu
+#define DPRX_VCO_START_LN0_BAND_SHIFT 0
+#define DPRX_VCO_START_LN0_BAND_WIDTH 8
+#define DPRX_VCO_START_LN0_BAND_WR_OK 1
+#define DPRX_VCO_START_LN0_BAND_KEEP  0x00u
+#define DPRX_VCO_START_LN0_BAND_FIXED 0x00u
+
+/* ---- P1C_52 (P1C.52) DPRX_VCO_START_LN1: page 1C 0x1C52 */
+#define P1C_52_REG                     0x1C52u
+#define P1C_52_NOKEEP_MASK             0x00u
+#define P1C_52_NOWR_MASK               0x00u
+#define P1C_52_W1C_MASK                0x00u
+#define P1C_52_FIXED                   0x00u
+#define DPRX_VCO_START_LN1_REG         0x1C52u
+#define DPRX_VCO_START_LN1_NOKEEP_MASK 0x00u
+#define DPRX_VCO_START_LN1_NOWR_MASK   0x00u
+#define DPRX_VCO_START_LN1_W1C_MASK    0x00u
+#define DPRX_VCO_START_LN1_FIXED       0x00u
+/* P1C.52.band (RW bits 7:0): band */
+#define P1C_52_BAND_REG               P1C_52_REG
+#define P1C_52_BAND_MASK              0xFFu
+#define P1C_52_BAND_SHIFT             0
+#define P1C_52_BAND_WIDTH             8
+#define P1C_52_BAND_WR_OK             1
+#define P1C_52_BAND_KEEP              0x00u
+#define P1C_52_BAND_FIXED             0x00u
+#define DPRX_VCO_START_LN1_BAND_REG   P1C_52_REG
+#define DPRX_VCO_START_LN1_BAND_MASK  0xFFu
+#define DPRX_VCO_START_LN1_BAND_SHIFT 0
+#define DPRX_VCO_START_LN1_BAND_WIDTH 8
+#define DPRX_VCO_START_LN1_BAND_WR_OK 1
+#define DPRX_VCO_START_LN1_BAND_KEEP  0x00u
+#define DPRX_VCO_START_LN1_BAND_FIXED 0x00u
+
+/* ---- P1C_53 (P1C.53) DPRX_VCO_START_LN2: page 1C 0x1C53 */
+#define P1C_53_REG                     0x1C53u
+#define P1C_53_NOKEEP_MASK             0x00u
+#define P1C_53_NOWR_MASK               0x00u
+#define P1C_53_W1C_MASK                0x00u
+#define P1C_53_FIXED                   0x00u
+#define DPRX_VCO_START_LN2_REG         0x1C53u
+#define DPRX_VCO_START_LN2_NOKEEP_MASK 0x00u
+#define DPRX_VCO_START_LN2_NOWR_MASK   0x00u
+#define DPRX_VCO_START_LN2_W1C_MASK    0x00u
+#define DPRX_VCO_START_LN2_FIXED       0x00u
+/* P1C.53.band (RW bits 7:0): band */
+#define P1C_53_BAND_REG               P1C_53_REG
+#define P1C_53_BAND_MASK              0xFFu
+#define P1C_53_BAND_SHIFT             0
+#define P1C_53_BAND_WIDTH             8
+#define P1C_53_BAND_WR_OK             1
+#define P1C_53_BAND_KEEP              0x00u
+#define P1C_53_BAND_FIXED             0x00u
+#define DPRX_VCO_START_LN2_BAND_REG   P1C_53_REG
+#define DPRX_VCO_START_LN2_BAND_MASK  0xFFu
+#define DPRX_VCO_START_LN2_BAND_SHIFT 0
+#define DPRX_VCO_START_LN2_BAND_WIDTH 8
+#define DPRX_VCO_START_LN2_BAND_WR_OK 1
+#define DPRX_VCO_START_LN2_BAND_KEEP  0x00u
+#define DPRX_VCO_START_LN2_BAND_FIXED 0x00u
+
+/* ---- P1C_54 (P1C.54) DPRX_VCO_START_LN3: page 1C 0x1C54 */
+#define P1C_54_REG                     0x1C54u
+#define P1C_54_NOKEEP_MASK             0x00u
+#define P1C_54_NOWR_MASK               0x00u
+#define P1C_54_W1C_MASK                0x00u
+#define P1C_54_FIXED                   0x00u
+#define DPRX_VCO_START_LN3_REG         0x1C54u
+#define DPRX_VCO_START_LN3_NOKEEP_MASK 0x00u
+#define DPRX_VCO_START_LN3_NOWR_MASK   0x00u
+#define DPRX_VCO_START_LN3_W1C_MASK    0x00u
+#define DPRX_VCO_START_LN3_FIXED       0x00u
+/* P1C.54.band (RW bits 7:0): band */
+#define P1C_54_BAND_REG               P1C_54_REG
+#define P1C_54_BAND_MASK              0xFFu
+#define P1C_54_BAND_SHIFT             0
+#define P1C_54_BAND_WIDTH             8
+#define P1C_54_BAND_WR_OK             1
+#define P1C_54_BAND_KEEP              0x00u
+#define P1C_54_BAND_FIXED             0x00u
+#define DPRX_VCO_START_LN3_BAND_REG   P1C_54_REG
+#define DPRX_VCO_START_LN3_BAND_MASK  0xFFu
+#define DPRX_VCO_START_LN3_BAND_SHIFT 0
+#define DPRX_VCO_START_LN3_BAND_WIDTH 8
+#define DPRX_VCO_START_LN3_BAND_WR_OK 1
+#define DPRX_VCO_START_LN3_BAND_KEEP  0x00u
+#define DPRX_VCO_START_LN3_BAND_FIXED 0x00u
+
+/* ---- P1C_55 (P1C.55) DPRX_FLD_OPT: page 1C 0x1C55 */
+#define P1C_55_REG               0x1C55u
+#define P1C_55_NOKEEP_MASK       0x00u
+#define P1C_55_NOWR_MASK         0x00u
+#define P1C_55_W1C_MASK          0x00u
+#define P1C_55_FIXED             0x00u
+#define DPRX_FLD_OPT_REG         0x1C55u
+#define DPRX_FLD_OPT_NOKEEP_MASK 0x00u
+#define DPRX_FLD_OPT_NOWR_MASK   0x00u
+#define DPRX_FLD_OPT_W1C_MASK    0x00u
+#define DPRX_FLD_OPT_FIXED       0x00u
+/* P1C.55.opt (RW bits 7:0): opt */
+#define P1C_55_OPT_REG         P1C_55_REG
+#define P1C_55_OPT_MASK        0xFFu
+#define P1C_55_OPT_SHIFT       0
+#define P1C_55_OPT_WIDTH       8
+#define P1C_55_OPT_WR_OK       1
+#define P1C_55_OPT_KEEP        0x00u
+#define P1C_55_OPT_FIXED       0x00u
+#define DPRX_FLD_OPT_OPT_REG   P1C_55_REG
+#define DPRX_FLD_OPT_OPT_MASK  0xFFu
+#define DPRX_FLD_OPT_OPT_SHIFT 0
+#define DPRX_FLD_OPT_OPT_WIDTH 8
+#define DPRX_FLD_OPT_OPT_WR_OK 1
+#define DPRX_FLD_OPT_OPT_KEEP  0x00u
+#define DPRX_FLD_OPT_OPT_FIXED 0x00u
+
+/* ---- P1C_57 (P1C.57) DPRX_FLD_ADAPT: page 1C 0x1C57 */
+#define P1C_57_REG                 0x1C57u
+#define P1C_57_NOKEEP_MASK         0x80u
+#define P1C_57_NOWR_MASK           0x80u
+#define P1C_57_W1C_MASK            0x00u
+#define P1C_57_FIXED               0x00u
+#define DPRX_FLD_ADAPT_REG         0x1C57u
+#define DPRX_FLD_ADAPT_NOKEEP_MASK 0x80u
+#define DPRX_FLD_ADAPT_NOWR_MASK   0x80u
+#define DPRX_FLD_ADAPT_W1C_MASK    0x00u
+#define DPRX_FLD_ADAPT_FIXED       0x00u
+/* P1C.57.rsv7_7 (RSV bits 7:7): reserved */
+#define P1C_57_RSV7_7_REG           P1C_57_REG
+#define P1C_57_RSV7_7_MASK          0x80u
+#define P1C_57_RSV7_7_SHIFT         7
+#define P1C_57_RSV7_7_WIDTH         1
+#define DPRX_FLD_ADAPT_RSV7_7_REG   P1C_57_REG
+#define DPRX_FLD_ADAPT_RSV7_7_MASK  0x80u
+#define DPRX_FLD_ADAPT_RSV7_7_SHIFT 7
+#define DPRX_FLD_ADAPT_RSV7_7_WIDTH 1
+/* P1C.57.time (RW bits 6:4): time */
+#define P1C_57_TIME_REG           P1C_57_REG
+#define P1C_57_TIME_MASK          0x70u
+#define P1C_57_TIME_SHIFT         4
+#define P1C_57_TIME_WIDTH         3
+#define P1C_57_TIME_WR_OK         1
+#define P1C_57_TIME_KEEP          0x0Fu
+#define P1C_57_TIME_FIXED         0x00u
+#define DPRX_FLD_ADAPT_TIME_REG   P1C_57_REG
+#define DPRX_FLD_ADAPT_TIME_MASK  0x70u
+#define DPRX_FLD_ADAPT_TIME_SHIFT 4
+#define DPRX_FLD_ADAPT_TIME_WIDTH 3
+#define DPRX_FLD_ADAPT_TIME_WR_OK 1
+#define DPRX_FLD_ADAPT_TIME_KEEP  0x0Fu
+#define DPRX_FLD_ADAPT_TIME_FIXED 0x00u
+/* P1C.57.on (RW bits 3:0): on */
+#define P1C_57_ON_REG           P1C_57_REG
+#define P1C_57_ON_MASK          0x0Fu
+#define P1C_57_ON_SHIFT         0
+#define P1C_57_ON_WIDTH         4
+#define P1C_57_ON_WR_OK         1
+#define P1C_57_ON_KEEP          0x70u
+#define P1C_57_ON_FIXED         0x00u
+#define DPRX_FLD_ADAPT_ON_REG   P1C_57_REG
+#define DPRX_FLD_ADAPT_ON_MASK  0x0Fu
+#define DPRX_FLD_ADAPT_ON_SHIFT 0
+#define DPRX_FLD_ADAPT_ON_WIDTH 4
+#define DPRX_FLD_ADAPT_ON_WR_OK 1
+#define DPRX_FLD_ADAPT_ON_KEEP  0x70u
+#define DPRX_FLD_ADAPT_ON_FIXED 0x00u
+
+/* ---- P1C_58 (P1C.58) DPRX_FLD_PUMP: page 1C 0x1C58 */
+#define P1C_58_REG                0x1C58u
+#define P1C_58_NOKEEP_MASK        0xF0u
+#define P1C_58_NOWR_MASK          0xF0u
+#define P1C_58_W1C_MASK           0x00u
+#define P1C_58_FIXED              0x00u
+#define DPRX_FLD_PUMP_REG         0x1C58u
+#define DPRX_FLD_PUMP_NOKEEP_MASK 0xF0u
+#define DPRX_FLD_PUMP_NOWR_MASK   0xF0u
+#define DPRX_FLD_PUMP_W1C_MASK    0x00u
+#define DPRX_FLD_PUMP_FIXED       0x00u
+/* P1C.58.rsv7_4 (RSV bits 7:4): reserved */
+#define P1C_58_RSV7_4_REG          P1C_58_REG
+#define P1C_58_RSV7_4_MASK         0xF0u
+#define P1C_58_RSV7_4_SHIFT        4
+#define P1C_58_RSV7_4_WIDTH        4
+#define DPRX_FLD_PUMP_RSV7_4_REG   P1C_58_REG
+#define DPRX_FLD_PUMP_RSV7_4_MASK  0xF0u
+#define DPRX_FLD_PUMP_RSV7_4_SHIFT 4
+#define DPRX_FLD_PUMP_RSV7_4_WIDTH 4
+/* P1C.58.on (RW bits 3:0): bit n: lane n */
+#define P1C_58_ON_REG          P1C_58_REG
+#define P1C_58_ON_MASK         0x0Fu
+#define P1C_58_ON_SHIFT        0
+#define P1C_58_ON_WIDTH        4
+#define P1C_58_ON_WR_OK        1
+#define P1C_58_ON_KEEP         0x00u
+#define P1C_58_ON_FIXED        0x00u
+#define DPRX_FLD_PUMP_ON_REG   P1C_58_REG
+#define DPRX_FLD_PUMP_ON_MASK  0x0Fu
+#define DPRX_FLD_PUMP_ON_SHIFT 0
+#define DPRX_FLD_PUMP_ON_WIDTH 4
+#define DPRX_FLD_PUMP_ON_WR_OK 1
+#define DPRX_FLD_PUMP_ON_KEEP  0x00u
+#define DPRX_FLD_PUMP_ON_FIXED 0x00u
+
+/* ---- P1C_59 (P1C.59) DPRX_VCO_BAND_LN0: page 1C 0x1C59 */
+#define P1C_59_REG                    0x1C59u
+#define P1C_59_NOKEEP_MASK            0x00u
+#define P1C_59_NOWR_MASK              0x00u
+#define P1C_59_W1C_MASK               0x00u
+#define P1C_59_FIXED                  0x00u
+#define DPRX_VCO_BAND_LN0_REG         0x1C59u
+#define DPRX_VCO_BAND_LN0_NOKEEP_MASK 0x00u
+#define DPRX_VCO_BAND_LN0_NOWR_MASK   0x00u
+#define DPRX_VCO_BAND_LN0_W1C_MASK    0x00u
+#define DPRX_VCO_BAND_LN0_FIXED       0x00u
+/* P1C.59.band (RW bits 7:0): band */
+#define P1C_59_BAND_REG              P1C_59_REG
+#define P1C_59_BAND_MASK             0xFFu
+#define P1C_59_BAND_SHIFT            0
+#define P1C_59_BAND_WIDTH            8
+#define P1C_59_BAND_WR_OK            1
+#define P1C_59_BAND_KEEP             0x00u
+#define P1C_59_BAND_FIXED            0x00u
+#define DPRX_VCO_BAND_LN0_BAND_REG   P1C_59_REG
+#define DPRX_VCO_BAND_LN0_BAND_MASK  0xFFu
+#define DPRX_VCO_BAND_LN0_BAND_SHIFT 0
+#define DPRX_VCO_BAND_LN0_BAND_WIDTH 8
+#define DPRX_VCO_BAND_LN0_BAND_WR_OK 1
+#define DPRX_VCO_BAND_LN0_BAND_KEEP  0x00u
+#define DPRX_VCO_BAND_LN0_BAND_FIXED 0x00u
+
+/* ---- P1C_5A (P1C.5A) DPRX_VCO_BAND_LN1: page 1C 0x1C5A */
+#define P1C_5A_REG                    0x1C5Au
+#define P1C_5A_NOKEEP_MASK            0x00u
+#define P1C_5A_NOWR_MASK              0x00u
+#define P1C_5A_W1C_MASK               0x00u
+#define P1C_5A_FIXED                  0x00u
+#define DPRX_VCO_BAND_LN1_REG         0x1C5Au
+#define DPRX_VCO_BAND_LN1_NOKEEP_MASK 0x00u
+#define DPRX_VCO_BAND_LN1_NOWR_MASK   0x00u
+#define DPRX_VCO_BAND_LN1_W1C_MASK    0x00u
+#define DPRX_VCO_BAND_LN1_FIXED       0x00u
+/* P1C.5A.band (RW bits 7:0): band */
+#define P1C_5A_BAND_REG              P1C_5A_REG
+#define P1C_5A_BAND_MASK             0xFFu
+#define P1C_5A_BAND_SHIFT            0
+#define P1C_5A_BAND_WIDTH            8
+#define P1C_5A_BAND_WR_OK            1
+#define P1C_5A_BAND_KEEP             0x00u
+#define P1C_5A_BAND_FIXED            0x00u
+#define DPRX_VCO_BAND_LN1_BAND_REG   P1C_5A_REG
+#define DPRX_VCO_BAND_LN1_BAND_MASK  0xFFu
+#define DPRX_VCO_BAND_LN1_BAND_SHIFT 0
+#define DPRX_VCO_BAND_LN1_BAND_WIDTH 8
+#define DPRX_VCO_BAND_LN1_BAND_WR_OK 1
+#define DPRX_VCO_BAND_LN1_BAND_KEEP  0x00u
+#define DPRX_VCO_BAND_LN1_BAND_FIXED 0x00u
+
+/* ---- P1C_5B (P1C.5B) DPRX_VCO_BAND_LN2: page 1C 0x1C5B */
+#define P1C_5B_REG                    0x1C5Bu
+#define P1C_5B_NOKEEP_MASK            0x00u
+#define P1C_5B_NOWR_MASK              0x00u
+#define P1C_5B_W1C_MASK               0x00u
+#define P1C_5B_FIXED                  0x00u
+#define DPRX_VCO_BAND_LN2_REG         0x1C5Bu
+#define DPRX_VCO_BAND_LN2_NOKEEP_MASK 0x00u
+#define DPRX_VCO_BAND_LN2_NOWR_MASK   0x00u
+#define DPRX_VCO_BAND_LN2_W1C_MASK    0x00u
+#define DPRX_VCO_BAND_LN2_FIXED       0x00u
+/* P1C.5B.band (RW bits 7:0): band */
+#define P1C_5B_BAND_REG              P1C_5B_REG
+#define P1C_5B_BAND_MASK             0xFFu
+#define P1C_5B_BAND_SHIFT            0
+#define P1C_5B_BAND_WIDTH            8
+#define P1C_5B_BAND_WR_OK            1
+#define P1C_5B_BAND_KEEP             0x00u
+#define P1C_5B_BAND_FIXED            0x00u
+#define DPRX_VCO_BAND_LN2_BAND_REG   P1C_5B_REG
+#define DPRX_VCO_BAND_LN2_BAND_MASK  0xFFu
+#define DPRX_VCO_BAND_LN2_BAND_SHIFT 0
+#define DPRX_VCO_BAND_LN2_BAND_WIDTH 8
+#define DPRX_VCO_BAND_LN2_BAND_WR_OK 1
+#define DPRX_VCO_BAND_LN2_BAND_KEEP  0x00u
+#define DPRX_VCO_BAND_LN2_BAND_FIXED 0x00u
+
+/* ---- P1C_5C (P1C.5C) DPRX_VCO_BAND_LN3: page 1C 0x1C5C */
+#define P1C_5C_REG                    0x1C5Cu
+#define P1C_5C_NOKEEP_MASK            0x00u
+#define P1C_5C_NOWR_MASK              0x00u
+#define P1C_5C_W1C_MASK               0x00u
+#define P1C_5C_FIXED                  0x00u
+#define DPRX_VCO_BAND_LN3_REG         0x1C5Cu
+#define DPRX_VCO_BAND_LN3_NOKEEP_MASK 0x00u
+#define DPRX_VCO_BAND_LN3_NOWR_MASK   0x00u
+#define DPRX_VCO_BAND_LN3_W1C_MASK    0x00u
+#define DPRX_VCO_BAND_LN3_FIXED       0x00u
+/* P1C.5C.band (RW bits 7:0): band */
+#define P1C_5C_BAND_REG              P1C_5C_REG
+#define P1C_5C_BAND_MASK             0xFFu
+#define P1C_5C_BAND_SHIFT            0
+#define P1C_5C_BAND_WIDTH            8
+#define P1C_5C_BAND_WR_OK            1
+#define P1C_5C_BAND_KEEP             0x00u
+#define P1C_5C_BAND_FIXED            0x00u
+#define DPRX_VCO_BAND_LN3_BAND_REG   P1C_5C_REG
+#define DPRX_VCO_BAND_LN3_BAND_MASK  0xFFu
+#define DPRX_VCO_BAND_LN3_BAND_SHIFT 0
+#define DPRX_VCO_BAND_LN3_BAND_WIDTH 8
+#define DPRX_VCO_BAND_LN3_BAND_WR_OK 1
+#define DPRX_VCO_BAND_LN3_BAND_KEEP  0x00u
+#define DPRX_VCO_BAND_LN3_BAND_FIXED 0x00u
+
+/* ---- P1C_5D (P1C.5D) DPRX_PUMP_LN01: page 1C 0x1C5D */
+#define P1C_5D_REG                 0x1C5Du
+#define P1C_5D_NOKEEP_MASK         0x00u
+#define P1C_5D_NOWR_MASK           0x00u
+#define P1C_5D_W1C_MASK            0x00u
+#define P1C_5D_FIXED               0x00u
+#define DPRX_PUMP_LN01_REG         0x1C5Du
+#define DPRX_PUMP_LN01_NOKEEP_MASK 0x00u
+#define DPRX_PUMP_LN01_NOWR_MASK   0x00u
+#define DPRX_PUMP_LN01_W1C_MASK    0x00u
+#define DPRX_PUMP_LN01_FIXED       0x00u
+/* P1C.5D.ln1 (RW bits 7:4): ln1 */
+#define P1C_5D_LN1_REG           P1C_5D_REG
+#define P1C_5D_LN1_MASK          0xF0u
+#define P1C_5D_LN1_SHIFT         4
+#define P1C_5D_LN1_WIDTH         4
+#define P1C_5D_LN1_WR_OK         1
+#define P1C_5D_LN1_KEEP          0x0Fu
+#define P1C_5D_LN1_FIXED         0x00u
+#define DPRX_PUMP_LN01_LN1_REG   P1C_5D_REG
+#define DPRX_PUMP_LN01_LN1_MASK  0xF0u
+#define DPRX_PUMP_LN01_LN1_SHIFT 4
+#define DPRX_PUMP_LN01_LN1_WIDTH 4
+#define DPRX_PUMP_LN01_LN1_WR_OK 1
+#define DPRX_PUMP_LN01_LN1_KEEP  0x0Fu
+#define DPRX_PUMP_LN01_LN1_FIXED 0x00u
+/* P1C.5D.ln0 (RW bits 3:0): ln0 */
+#define P1C_5D_LN0_REG           P1C_5D_REG
+#define P1C_5D_LN0_MASK          0x0Fu
+#define P1C_5D_LN0_SHIFT         0
+#define P1C_5D_LN0_WIDTH         4
+#define P1C_5D_LN0_WR_OK         1
+#define P1C_5D_LN0_KEEP          0xF0u
+#define P1C_5D_LN0_FIXED         0x00u
+#define DPRX_PUMP_LN01_LN0_REG   P1C_5D_REG
+#define DPRX_PUMP_LN01_LN0_MASK  0x0Fu
+#define DPRX_PUMP_LN01_LN0_SHIFT 0
+#define DPRX_PUMP_LN01_LN0_WIDTH 4
+#define DPRX_PUMP_LN01_LN0_WR_OK 1
+#define DPRX_PUMP_LN01_LN0_KEEP  0xF0u
+#define DPRX_PUMP_LN01_LN0_FIXED 0x00u
+
+/* ---- P1C_5E (P1C.5E) DPRX_PUMP_LN23: page 1C 0x1C5E */
+#define P1C_5E_REG                 0x1C5Eu
+#define P1C_5E_NOKEEP_MASK         0x00u
+#define P1C_5E_NOWR_MASK           0x00u
+#define P1C_5E_W1C_MASK            0x00u
+#define P1C_5E_FIXED               0x00u
+#define DPRX_PUMP_LN23_REG         0x1C5Eu
+#define DPRX_PUMP_LN23_NOKEEP_MASK 0x00u
+#define DPRX_PUMP_LN23_NOWR_MASK   0x00u
+#define DPRX_PUMP_LN23_W1C_MASK    0x00u
+#define DPRX_PUMP_LN23_FIXED       0x00u
+/* P1C.5E.ln3 (RW bits 7:4): ln3 */
+#define P1C_5E_LN3_REG           P1C_5E_REG
+#define P1C_5E_LN3_MASK          0xF0u
+#define P1C_5E_LN3_SHIFT         4
+#define P1C_5E_LN3_WIDTH         4
+#define P1C_5E_LN3_WR_OK         1
+#define P1C_5E_LN3_KEEP          0x0Fu
+#define P1C_5E_LN3_FIXED         0x00u
+#define DPRX_PUMP_LN23_LN3_REG   P1C_5E_REG
+#define DPRX_PUMP_LN23_LN3_MASK  0xF0u
+#define DPRX_PUMP_LN23_LN3_SHIFT 4
+#define DPRX_PUMP_LN23_LN3_WIDTH 4
+#define DPRX_PUMP_LN23_LN3_WR_OK 1
+#define DPRX_PUMP_LN23_LN3_KEEP  0x0Fu
+#define DPRX_PUMP_LN23_LN3_FIXED 0x00u
+/* P1C.5E.ln2 (RW bits 3:0): ln2 */
+#define P1C_5E_LN2_REG           P1C_5E_REG
+#define P1C_5E_LN2_MASK          0x0Fu
+#define P1C_5E_LN2_SHIFT         0
+#define P1C_5E_LN2_WIDTH         4
+#define P1C_5E_LN2_WR_OK         1
+#define P1C_5E_LN2_KEEP          0xF0u
+#define P1C_5E_LN2_FIXED         0x00u
+#define DPRX_PUMP_LN23_LN2_REG   P1C_5E_REG
+#define DPRX_PUMP_LN23_LN2_MASK  0x0Fu
+#define DPRX_PUMP_LN23_LN2_SHIFT 0
+#define DPRX_PUMP_LN23_LN2_WIDTH 4
+#define DPRX_PUMP_LN23_LN2_WR_OK 1
+#define DPRX_PUMP_LN23_LN2_KEEP  0xF0u
+#define DPRX_PUMP_LN23_LN2_FIXED 0x00u
+
+/* ---- P1C_63 (P1C.63) DPRX_REF_DIV_LN0: page 1C 0x1C63 */
+#define P1C_63_REG                   0x1C63u
+#define P1C_63_NOKEEP_MASK           0x00u
+#define P1C_63_NOWR_MASK             0x00u
+#define P1C_63_W1C_MASK              0x00u
+#define P1C_63_FIXED                 0x00u
+#define DPRX_REF_DIV_LN0_REG         0x1C63u
+#define DPRX_REF_DIV_LN0_NOKEEP_MASK 0x00u
+#define DPRX_REF_DIV_LN0_NOWR_MASK   0x00u
+#define DPRX_REF_DIV_LN0_W1C_MASK    0x00u
+#define DPRX_REF_DIV_LN0_FIXED       0x00u
+/* P1C.63.div (RW bits 7:0): div */
+#define P1C_63_DIV_REG             P1C_63_REG
+#define P1C_63_DIV_MASK            0xFFu
+#define P1C_63_DIV_SHIFT           0
+#define P1C_63_DIV_WIDTH           8
+#define P1C_63_DIV_WR_OK           1
+#define P1C_63_DIV_KEEP            0x00u
+#define P1C_63_DIV_FIXED           0x00u
+#define DPRX_REF_DIV_LN0_DIV_REG   P1C_63_REG
+#define DPRX_REF_DIV_LN0_DIV_MASK  0xFFu
+#define DPRX_REF_DIV_LN0_DIV_SHIFT 0
+#define DPRX_REF_DIV_LN0_DIV_WIDTH 8
+#define DPRX_REF_DIV_LN0_DIV_WR_OK 1
+#define DPRX_REF_DIV_LN0_DIV_KEEP  0x00u
+#define DPRX_REF_DIV_LN0_DIV_FIXED 0x00u
+
+/* ---- P1C_64 (P1C.64) DPRX_REF_DIV_LN1: page 1C 0x1C64 */
+#define P1C_64_REG                   0x1C64u
+#define P1C_64_NOKEEP_MASK           0x00u
+#define P1C_64_NOWR_MASK             0x00u
+#define P1C_64_W1C_MASK              0x00u
+#define P1C_64_FIXED                 0x00u
+#define DPRX_REF_DIV_LN1_REG         0x1C64u
+#define DPRX_REF_DIV_LN1_NOKEEP_MASK 0x00u
+#define DPRX_REF_DIV_LN1_NOWR_MASK   0x00u
+#define DPRX_REF_DIV_LN1_W1C_MASK    0x00u
+#define DPRX_REF_DIV_LN1_FIXED       0x00u
+/* P1C.64.div (RW bits 7:0): div */
+#define P1C_64_DIV_REG             P1C_64_REG
+#define P1C_64_DIV_MASK            0xFFu
+#define P1C_64_DIV_SHIFT           0
+#define P1C_64_DIV_WIDTH           8
+#define P1C_64_DIV_WR_OK           1
+#define P1C_64_DIV_KEEP            0x00u
+#define P1C_64_DIV_FIXED           0x00u
+#define DPRX_REF_DIV_LN1_DIV_REG   P1C_64_REG
+#define DPRX_REF_DIV_LN1_DIV_MASK  0xFFu
+#define DPRX_REF_DIV_LN1_DIV_SHIFT 0
+#define DPRX_REF_DIV_LN1_DIV_WIDTH 8
+#define DPRX_REF_DIV_LN1_DIV_WR_OK 1
+#define DPRX_REF_DIV_LN1_DIV_KEEP  0x00u
+#define DPRX_REF_DIV_LN1_DIV_FIXED 0x00u
+
+/* ---- P1C_65 (P1C.65) DPRX_REF_DIV_LN2: page 1C 0x1C65 */
+#define P1C_65_REG                   0x1C65u
+#define P1C_65_NOKEEP_MASK           0x00u
+#define P1C_65_NOWR_MASK             0x00u
+#define P1C_65_W1C_MASK              0x00u
+#define P1C_65_FIXED                 0x00u
+#define DPRX_REF_DIV_LN2_REG         0x1C65u
+#define DPRX_REF_DIV_LN2_NOKEEP_MASK 0x00u
+#define DPRX_REF_DIV_LN2_NOWR_MASK   0x00u
+#define DPRX_REF_DIV_LN2_W1C_MASK    0x00u
+#define DPRX_REF_DIV_LN2_FIXED       0x00u
+/* P1C.65.div (RW bits 7:0): div */
+#define P1C_65_DIV_REG             P1C_65_REG
+#define P1C_65_DIV_MASK            0xFFu
+#define P1C_65_DIV_SHIFT           0
+#define P1C_65_DIV_WIDTH           8
+#define P1C_65_DIV_WR_OK           1
+#define P1C_65_DIV_KEEP            0x00u
+#define P1C_65_DIV_FIXED           0x00u
+#define DPRX_REF_DIV_LN2_DIV_REG   P1C_65_REG
+#define DPRX_REF_DIV_LN2_DIV_MASK  0xFFu
+#define DPRX_REF_DIV_LN2_DIV_SHIFT 0
+#define DPRX_REF_DIV_LN2_DIV_WIDTH 8
+#define DPRX_REF_DIV_LN2_DIV_WR_OK 1
+#define DPRX_REF_DIV_LN2_DIV_KEEP  0x00u
+#define DPRX_REF_DIV_LN2_DIV_FIXED 0x00u
+
+/* ---- P1C_66 (P1C.66) DPRX_REF_DIV_LN3: page 1C 0x1C66 */
+#define P1C_66_REG                   0x1C66u
+#define P1C_66_NOKEEP_MASK           0x00u
+#define P1C_66_NOWR_MASK             0x00u
+#define P1C_66_W1C_MASK              0x00u
+#define P1C_66_FIXED                 0x00u
+#define DPRX_REF_DIV_LN3_REG         0x1C66u
+#define DPRX_REF_DIV_LN3_NOKEEP_MASK 0x00u
+#define DPRX_REF_DIV_LN3_NOWR_MASK   0x00u
+#define DPRX_REF_DIV_LN3_W1C_MASK    0x00u
+#define DPRX_REF_DIV_LN3_FIXED       0x00u
+/* P1C.66.div (RW bits 7:0): div */
+#define P1C_66_DIV_REG             P1C_66_REG
+#define P1C_66_DIV_MASK            0xFFu
+#define P1C_66_DIV_SHIFT           0
+#define P1C_66_DIV_WIDTH           8
+#define P1C_66_DIV_WR_OK           1
+#define P1C_66_DIV_KEEP            0x00u
+#define P1C_66_DIV_FIXED           0x00u
+#define DPRX_REF_DIV_LN3_DIV_REG   P1C_66_REG
+#define DPRX_REF_DIV_LN3_DIV_MASK  0xFFu
+#define DPRX_REF_DIV_LN3_DIV_SHIFT 0
+#define DPRX_REF_DIV_LN3_DIV_WIDTH 8
+#define DPRX_REF_DIV_LN3_DIV_WR_OK 1
+#define DPRX_REF_DIV_LN3_DIV_KEEP  0x00u
+#define DPRX_REF_DIV_LN3_DIV_FIXED 0x00u
+
+/* ---- P1C_67 (P1C.67) DPRX_REF_DIV_HI: page 1C 0x1C67 */
+#define P1C_67_REG                  0x1C67u
+#define P1C_67_NOKEEP_MASK          0xF0u
+#define P1C_67_NOWR_MASK            0xF0u
+#define P1C_67_W1C_MASK             0x00u
+#define P1C_67_FIXED                0x00u
+#define DPRX_REF_DIV_HI_REG         0x1C67u
+#define DPRX_REF_DIV_HI_NOKEEP_MASK 0xF0u
+#define DPRX_REF_DIV_HI_NOWR_MASK   0xF0u
+#define DPRX_REF_DIV_HI_W1C_MASK    0x00u
+#define DPRX_REF_DIV_HI_FIXED       0x00u
+/* P1C.67.rsv7_4 (RSV bits 7:4): reserved */
+#define P1C_67_RSV7_4_REG            P1C_67_REG
+#define P1C_67_RSV7_4_MASK           0xF0u
+#define P1C_67_RSV7_4_SHIFT          4
+#define P1C_67_RSV7_4_WIDTH          4
+#define DPRX_REF_DIV_HI_RSV7_4_REG   P1C_67_REG
+#define DPRX_REF_DIV_HI_RSV7_4_MASK  0xF0u
+#define DPRX_REF_DIV_HI_RSV7_4_SHIFT 4
+#define DPRX_REF_DIV_HI_RSV7_4_WIDTH 4
+/* P1C.67.hi (RW bits 3:0): hi */
+#define P1C_67_HI_REG            P1C_67_REG
+#define P1C_67_HI_MASK           0x0Fu
+#define P1C_67_HI_SHIFT          0
+#define P1C_67_HI_WIDTH          4
+#define P1C_67_HI_WR_OK          1
+#define P1C_67_HI_KEEP           0x00u
+#define P1C_67_HI_FIXED          0x00u
+#define DPRX_REF_DIV_HI_HI_REG   P1C_67_REG
+#define DPRX_REF_DIV_HI_HI_MASK  0x0Fu
+#define DPRX_REF_DIV_HI_HI_SHIFT 0
+#define DPRX_REF_DIV_HI_HI_WIDTH 4
+#define DPRX_REF_DIV_HI_HI_WR_OK 1
+#define DPRX_REF_DIV_HI_HI_KEEP  0x00u
+#define DPRX_REF_DIV_HI_HI_FIXED 0x00u
+
+/* ---- P1C_68 (P1C.68) DPRX_CDR_DIV_LN0: page 1C 0x1C68 */
+#define P1C_68_REG                   0x1C68u
+#define P1C_68_NOKEEP_MASK           0x00u
+#define P1C_68_NOWR_MASK             0x00u
+#define P1C_68_W1C_MASK              0x00u
+#define P1C_68_FIXED                 0x00u
+#define DPRX_CDR_DIV_LN0_REG         0x1C68u
+#define DPRX_CDR_DIV_LN0_NOKEEP_MASK 0x00u
+#define DPRX_CDR_DIV_LN0_NOWR_MASK   0x00u
+#define DPRX_CDR_DIV_LN0_W1C_MASK    0x00u
+#define DPRX_CDR_DIV_LN0_FIXED       0x00u
+/* P1C.68.div (RW bits 7:0): div */
+#define P1C_68_DIV_REG             P1C_68_REG
+#define P1C_68_DIV_MASK            0xFFu
+#define P1C_68_DIV_SHIFT           0
+#define P1C_68_DIV_WIDTH           8
+#define P1C_68_DIV_WR_OK           1
+#define P1C_68_DIV_KEEP            0x00u
+#define P1C_68_DIV_FIXED           0x00u
+#define DPRX_CDR_DIV_LN0_DIV_REG   P1C_68_REG
+#define DPRX_CDR_DIV_LN0_DIV_MASK  0xFFu
+#define DPRX_CDR_DIV_LN0_DIV_SHIFT 0
+#define DPRX_CDR_DIV_LN0_DIV_WIDTH 8
+#define DPRX_CDR_DIV_LN0_DIV_WR_OK 1
+#define DPRX_CDR_DIV_LN0_DIV_KEEP  0x00u
+#define DPRX_CDR_DIV_LN0_DIV_FIXED 0x00u
+
+/* ---- P1C_69 (P1C.69) DPRX_CDR_DIV_LN1: page 1C 0x1C69 */
+#define P1C_69_REG                   0x1C69u
+#define P1C_69_NOKEEP_MASK           0x00u
+#define P1C_69_NOWR_MASK             0x00u
+#define P1C_69_W1C_MASK              0x00u
+#define P1C_69_FIXED                 0x00u
+#define DPRX_CDR_DIV_LN1_REG         0x1C69u
+#define DPRX_CDR_DIV_LN1_NOKEEP_MASK 0x00u
+#define DPRX_CDR_DIV_LN1_NOWR_MASK   0x00u
+#define DPRX_CDR_DIV_LN1_W1C_MASK    0x00u
+#define DPRX_CDR_DIV_LN1_FIXED       0x00u
+/* P1C.69.div (RW bits 7:0): div */
+#define P1C_69_DIV_REG             P1C_69_REG
+#define P1C_69_DIV_MASK            0xFFu
+#define P1C_69_DIV_SHIFT           0
+#define P1C_69_DIV_WIDTH           8
+#define P1C_69_DIV_WR_OK           1
+#define P1C_69_DIV_KEEP            0x00u
+#define P1C_69_DIV_FIXED           0x00u
+#define DPRX_CDR_DIV_LN1_DIV_REG   P1C_69_REG
+#define DPRX_CDR_DIV_LN1_DIV_MASK  0xFFu
+#define DPRX_CDR_DIV_LN1_DIV_SHIFT 0
+#define DPRX_CDR_DIV_LN1_DIV_WIDTH 8
+#define DPRX_CDR_DIV_LN1_DIV_WR_OK 1
+#define DPRX_CDR_DIV_LN1_DIV_KEEP  0x00u
+#define DPRX_CDR_DIV_LN1_DIV_FIXED 0x00u
+
+/* ---- P1C_6A (P1C.6A) DPRX_CDR_DIV_LN2: page 1C 0x1C6A */
+#define P1C_6A_REG                   0x1C6Au
+#define P1C_6A_NOKEEP_MASK           0x00u
+#define P1C_6A_NOWR_MASK             0x00u
+#define P1C_6A_W1C_MASK              0x00u
+#define P1C_6A_FIXED                 0x00u
+#define DPRX_CDR_DIV_LN2_REG         0x1C6Au
+#define DPRX_CDR_DIV_LN2_NOKEEP_MASK 0x00u
+#define DPRX_CDR_DIV_LN2_NOWR_MASK   0x00u
+#define DPRX_CDR_DIV_LN2_W1C_MASK    0x00u
+#define DPRX_CDR_DIV_LN2_FIXED       0x00u
+/* P1C.6A.div (RW bits 7:0): div */
+#define P1C_6A_DIV_REG             P1C_6A_REG
+#define P1C_6A_DIV_MASK            0xFFu
+#define P1C_6A_DIV_SHIFT           0
+#define P1C_6A_DIV_WIDTH           8
+#define P1C_6A_DIV_WR_OK           1
+#define P1C_6A_DIV_KEEP            0x00u
+#define P1C_6A_DIV_FIXED           0x00u
+#define DPRX_CDR_DIV_LN2_DIV_REG   P1C_6A_REG
+#define DPRX_CDR_DIV_LN2_DIV_MASK  0xFFu
+#define DPRX_CDR_DIV_LN2_DIV_SHIFT 0
+#define DPRX_CDR_DIV_LN2_DIV_WIDTH 8
+#define DPRX_CDR_DIV_LN2_DIV_WR_OK 1
+#define DPRX_CDR_DIV_LN2_DIV_KEEP  0x00u
+#define DPRX_CDR_DIV_LN2_DIV_FIXED 0x00u
+
+/* ---- P1C_6B (P1C.6B) DPRX_CDR_DIV_LN3: page 1C 0x1C6B */
+#define P1C_6B_REG                   0x1C6Bu
+#define P1C_6B_NOKEEP_MASK           0x00u
+#define P1C_6B_NOWR_MASK             0x00u
+#define P1C_6B_W1C_MASK              0x00u
+#define P1C_6B_FIXED                 0x00u
+#define DPRX_CDR_DIV_LN3_REG         0x1C6Bu
+#define DPRX_CDR_DIV_LN3_NOKEEP_MASK 0x00u
+#define DPRX_CDR_DIV_LN3_NOWR_MASK   0x00u
+#define DPRX_CDR_DIV_LN3_W1C_MASK    0x00u
+#define DPRX_CDR_DIV_LN3_FIXED       0x00u
+/* P1C.6B.div (RW bits 7:0): div */
+#define P1C_6B_DIV_REG             P1C_6B_REG
+#define P1C_6B_DIV_MASK            0xFFu
+#define P1C_6B_DIV_SHIFT           0
+#define P1C_6B_DIV_WIDTH           8
+#define P1C_6B_DIV_WR_OK           1
+#define P1C_6B_DIV_KEEP            0x00u
+#define P1C_6B_DIV_FIXED           0x00u
+#define DPRX_CDR_DIV_LN3_DIV_REG   P1C_6B_REG
+#define DPRX_CDR_DIV_LN3_DIV_MASK  0xFFu
+#define DPRX_CDR_DIV_LN3_DIV_SHIFT 0
+#define DPRX_CDR_DIV_LN3_DIV_WIDTH 8
+#define DPRX_CDR_DIV_LN3_DIV_WR_OK 1
+#define DPRX_CDR_DIV_LN3_DIV_KEEP  0x00u
+#define DPRX_CDR_DIV_LN3_DIV_FIXED 0x00u
+
+/* ---- P1C_6C (P1C.6C) DPRX_CDR_DIV_HI: page 1C 0x1C6C */
+#define P1C_6C_REG                  0x1C6Cu
+#define P1C_6C_NOKEEP_MASK          0xF0u
+#define P1C_6C_NOWR_MASK            0xF0u
+#define P1C_6C_W1C_MASK             0x00u
+#define P1C_6C_FIXED                0x00u
+#define DPRX_CDR_DIV_HI_REG         0x1C6Cu
+#define DPRX_CDR_DIV_HI_NOKEEP_MASK 0xF0u
+#define DPRX_CDR_DIV_HI_NOWR_MASK   0xF0u
+#define DPRX_CDR_DIV_HI_W1C_MASK    0x00u
+#define DPRX_CDR_DIV_HI_FIXED       0x00u
+/* P1C.6C.rsv7_4 (RSV bits 7:4): reserved */
+#define P1C_6C_RSV7_4_REG            P1C_6C_REG
+#define P1C_6C_RSV7_4_MASK           0xF0u
+#define P1C_6C_RSV7_4_SHIFT          4
+#define P1C_6C_RSV7_4_WIDTH          4
+#define DPRX_CDR_DIV_HI_RSV7_4_REG   P1C_6C_REG
+#define DPRX_CDR_DIV_HI_RSV7_4_MASK  0xF0u
+#define DPRX_CDR_DIV_HI_RSV7_4_SHIFT 4
+#define DPRX_CDR_DIV_HI_RSV7_4_WIDTH 4
+/* P1C.6C.hi (RW bits 3:0): hi */
+#define P1C_6C_HI_REG            P1C_6C_REG
+#define P1C_6C_HI_MASK           0x0Fu
+#define P1C_6C_HI_SHIFT          0
+#define P1C_6C_HI_WIDTH          4
+#define P1C_6C_HI_WR_OK          1
+#define P1C_6C_HI_KEEP           0x00u
+#define P1C_6C_HI_FIXED          0x00u
+#define DPRX_CDR_DIV_HI_HI_REG   P1C_6C_REG
+#define DPRX_CDR_DIV_HI_HI_MASK  0x0Fu
+#define DPRX_CDR_DIV_HI_HI_SHIFT 0
+#define DPRX_CDR_DIV_HI_HI_WIDTH 4
+#define DPRX_CDR_DIV_HI_HI_WR_OK 1
+#define DPRX_CDR_DIV_HI_HI_KEEP  0x00u
+#define DPRX_CDR_DIV_HI_HI_FIXED 0x00u
+
+/* ---- P1C_6D (P1C.6D) DPRX_FLD_TIME_LN0: page 1C 0x1C6D */
+#define P1C_6D_REG                    0x1C6Du
+#define P1C_6D_NOKEEP_MASK            0x00u
+#define P1C_6D_NOWR_MASK              0x00u
+#define P1C_6D_W1C_MASK               0x00u
+#define P1C_6D_FIXED                  0x00u
+#define DPRX_FLD_TIME_LN0_REG         0x1C6Du
+#define DPRX_FLD_TIME_LN0_NOKEEP_MASK 0x00u
+#define DPRX_FLD_TIME_LN0_NOWR_MASK   0x00u
+#define DPRX_FLD_TIME_LN0_W1C_MASK    0x00u
+#define DPRX_FLD_TIME_LN0_FIXED       0x00u
+/* P1C.6D.time (RW bits 7:0): time */
+#define P1C_6D_TIME_REG              P1C_6D_REG
+#define P1C_6D_TIME_MASK             0xFFu
+#define P1C_6D_TIME_SHIFT            0
+#define P1C_6D_TIME_WIDTH            8
+#define P1C_6D_TIME_WR_OK            1
+#define P1C_6D_TIME_KEEP             0x00u
+#define P1C_6D_TIME_FIXED            0x00u
+#define DPRX_FLD_TIME_LN0_TIME_REG   P1C_6D_REG
+#define DPRX_FLD_TIME_LN0_TIME_MASK  0xFFu
+#define DPRX_FLD_TIME_LN0_TIME_SHIFT 0
+#define DPRX_FLD_TIME_LN0_TIME_WIDTH 8
+#define DPRX_FLD_TIME_LN0_TIME_WR_OK 1
+#define DPRX_FLD_TIME_LN0_TIME_KEEP  0x00u
+#define DPRX_FLD_TIME_LN0_TIME_FIXED 0x00u
+
+/* ---- P1C_6E (P1C.6E) DPRX_FLD_TIME_LN1: page 1C 0x1C6E */
+#define P1C_6E_REG                    0x1C6Eu
+#define P1C_6E_NOKEEP_MASK            0x00u
+#define P1C_6E_NOWR_MASK              0x00u
+#define P1C_6E_W1C_MASK               0x00u
+#define P1C_6E_FIXED                  0x00u
+#define DPRX_FLD_TIME_LN1_REG         0x1C6Eu
+#define DPRX_FLD_TIME_LN1_NOKEEP_MASK 0x00u
+#define DPRX_FLD_TIME_LN1_NOWR_MASK   0x00u
+#define DPRX_FLD_TIME_LN1_W1C_MASK    0x00u
+#define DPRX_FLD_TIME_LN1_FIXED       0x00u
+/* P1C.6E.time (RW bits 7:0): time */
+#define P1C_6E_TIME_REG              P1C_6E_REG
+#define P1C_6E_TIME_MASK             0xFFu
+#define P1C_6E_TIME_SHIFT            0
+#define P1C_6E_TIME_WIDTH            8
+#define P1C_6E_TIME_WR_OK            1
+#define P1C_6E_TIME_KEEP             0x00u
+#define P1C_6E_TIME_FIXED            0x00u
+#define DPRX_FLD_TIME_LN1_TIME_REG   P1C_6E_REG
+#define DPRX_FLD_TIME_LN1_TIME_MASK  0xFFu
+#define DPRX_FLD_TIME_LN1_TIME_SHIFT 0
+#define DPRX_FLD_TIME_LN1_TIME_WIDTH 8
+#define DPRX_FLD_TIME_LN1_TIME_WR_OK 1
+#define DPRX_FLD_TIME_LN1_TIME_KEEP  0x00u
+#define DPRX_FLD_TIME_LN1_TIME_FIXED 0x00u
+
+/* ---- P1C_6F (P1C.6F) DPRX_FLD_TIME_LN2: page 1C 0x1C6F */
+#define P1C_6F_REG                    0x1C6Fu
+#define P1C_6F_NOKEEP_MASK            0x00u
+#define P1C_6F_NOWR_MASK              0x00u
+#define P1C_6F_W1C_MASK               0x00u
+#define P1C_6F_FIXED                  0x00u
+#define DPRX_FLD_TIME_LN2_REG         0x1C6Fu
+#define DPRX_FLD_TIME_LN2_NOKEEP_MASK 0x00u
+#define DPRX_FLD_TIME_LN2_NOWR_MASK   0x00u
+#define DPRX_FLD_TIME_LN2_W1C_MASK    0x00u
+#define DPRX_FLD_TIME_LN2_FIXED       0x00u
+/* P1C.6F.time (RW bits 7:0): time */
+#define P1C_6F_TIME_REG              P1C_6F_REG
+#define P1C_6F_TIME_MASK             0xFFu
+#define P1C_6F_TIME_SHIFT            0
+#define P1C_6F_TIME_WIDTH            8
+#define P1C_6F_TIME_WR_OK            1
+#define P1C_6F_TIME_KEEP             0x00u
+#define P1C_6F_TIME_FIXED            0x00u
+#define DPRX_FLD_TIME_LN2_TIME_REG   P1C_6F_REG
+#define DPRX_FLD_TIME_LN2_TIME_MASK  0xFFu
+#define DPRX_FLD_TIME_LN2_TIME_SHIFT 0
+#define DPRX_FLD_TIME_LN2_TIME_WIDTH 8
+#define DPRX_FLD_TIME_LN2_TIME_WR_OK 1
+#define DPRX_FLD_TIME_LN2_TIME_KEEP  0x00u
+#define DPRX_FLD_TIME_LN2_TIME_FIXED 0x00u
+
+/* ---- P1C_70 (P1C.70) DPRX_FLD_TIME_LN3: page 1C 0x1C70 */
+#define P1C_70_REG                    0x1C70u
+#define P1C_70_NOKEEP_MASK            0x00u
+#define P1C_70_NOWR_MASK              0x00u
+#define P1C_70_W1C_MASK               0x00u
+#define P1C_70_FIXED                  0x00u
+#define DPRX_FLD_TIME_LN3_REG         0x1C70u
+#define DPRX_FLD_TIME_LN3_NOKEEP_MASK 0x00u
+#define DPRX_FLD_TIME_LN3_NOWR_MASK   0x00u
+#define DPRX_FLD_TIME_LN3_W1C_MASK    0x00u
+#define DPRX_FLD_TIME_LN3_FIXED       0x00u
+/* P1C.70.time (RW bits 7:0): time */
+#define P1C_70_TIME_REG              P1C_70_REG
+#define P1C_70_TIME_MASK             0xFFu
+#define P1C_70_TIME_SHIFT            0
+#define P1C_70_TIME_WIDTH            8
+#define P1C_70_TIME_WR_OK            1
+#define P1C_70_TIME_KEEP             0x00u
+#define P1C_70_TIME_FIXED            0x00u
+#define DPRX_FLD_TIME_LN3_TIME_REG   P1C_70_REG
+#define DPRX_FLD_TIME_LN3_TIME_MASK  0xFFu
+#define DPRX_FLD_TIME_LN3_TIME_SHIFT 0
+#define DPRX_FLD_TIME_LN3_TIME_WIDTH 8
+#define DPRX_FLD_TIME_LN3_TIME_WR_OK 1
+#define DPRX_FLD_TIME_LN3_TIME_KEEP  0x00u
+#define DPRX_FLD_TIME_LN3_TIME_FIXED 0x00u
+
+/* ---- P1C_75 (P1C.75) DPRX_BAND_FOUND_LN0: page 1C 0x1C75 */
+#define P1C_75_REG                      0x1C75u
+#define P1C_75_NOKEEP_MASK              0xFFu
+#define P1C_75_NOWR_MASK                0xFFu
+#define P1C_75_W1C_MASK                 0x00u
+#define P1C_75_FIXED                    0x00u
+#define DPRX_BAND_FOUND_LN0_REG         0x1C75u
+#define DPRX_BAND_FOUND_LN0_NOKEEP_MASK 0xFFu
+#define DPRX_BAND_FOUND_LN0_NOWR_MASK   0xFFu
+#define DPRX_BAND_FOUND_LN0_W1C_MASK    0x00u
+#define DPRX_BAND_FOUND_LN0_FIXED       0x00u
+/* P1C.75.band (RO bits 7:0): band */
+#define P1C_75_BAND_REG                P1C_75_REG
+#define P1C_75_BAND_MASK               0xFFu
+#define P1C_75_BAND_SHIFT              0
+#define P1C_75_BAND_WIDTH              8
+#define DPRX_BAND_FOUND_LN0_BAND_REG   P1C_75_REG
+#define DPRX_BAND_FOUND_LN0_BAND_MASK  0xFFu
+#define DPRX_BAND_FOUND_LN0_BAND_SHIFT 0
+#define DPRX_BAND_FOUND_LN0_BAND_WIDTH 8
+
+/* ---- P1C_76 (P1C.76) DPRX_BAND_FOUND_LN1: page 1C 0x1C76 */
+#define P1C_76_REG                      0x1C76u
+#define P1C_76_NOKEEP_MASK              0xFFu
+#define P1C_76_NOWR_MASK                0xFFu
+#define P1C_76_W1C_MASK                 0x00u
+#define P1C_76_FIXED                    0x00u
+#define DPRX_BAND_FOUND_LN1_REG         0x1C76u
+#define DPRX_BAND_FOUND_LN1_NOKEEP_MASK 0xFFu
+#define DPRX_BAND_FOUND_LN1_NOWR_MASK   0xFFu
+#define DPRX_BAND_FOUND_LN1_W1C_MASK    0x00u
+#define DPRX_BAND_FOUND_LN1_FIXED       0x00u
+/* P1C.76.band (RO bits 7:0): band */
+#define P1C_76_BAND_REG                P1C_76_REG
+#define P1C_76_BAND_MASK               0xFFu
+#define P1C_76_BAND_SHIFT              0
+#define P1C_76_BAND_WIDTH              8
+#define DPRX_BAND_FOUND_LN1_BAND_REG   P1C_76_REG
+#define DPRX_BAND_FOUND_LN1_BAND_MASK  0xFFu
+#define DPRX_BAND_FOUND_LN1_BAND_SHIFT 0
+#define DPRX_BAND_FOUND_LN1_BAND_WIDTH 8
+
+/* ---- P1C_77 (P1C.77) DPRX_BAND_FOUND_LN2: page 1C 0x1C77 */
+#define P1C_77_REG                      0x1C77u
+#define P1C_77_NOKEEP_MASK              0xFFu
+#define P1C_77_NOWR_MASK                0xFFu
+#define P1C_77_W1C_MASK                 0x00u
+#define P1C_77_FIXED                    0x00u
+#define DPRX_BAND_FOUND_LN2_REG         0x1C77u
+#define DPRX_BAND_FOUND_LN2_NOKEEP_MASK 0xFFu
+#define DPRX_BAND_FOUND_LN2_NOWR_MASK   0xFFu
+#define DPRX_BAND_FOUND_LN2_W1C_MASK    0x00u
+#define DPRX_BAND_FOUND_LN2_FIXED       0x00u
+/* P1C.77.band (RO bits 7:0): band */
+#define P1C_77_BAND_REG                P1C_77_REG
+#define P1C_77_BAND_MASK               0xFFu
+#define P1C_77_BAND_SHIFT              0
+#define P1C_77_BAND_WIDTH              8
+#define DPRX_BAND_FOUND_LN2_BAND_REG   P1C_77_REG
+#define DPRX_BAND_FOUND_LN2_BAND_MASK  0xFFu
+#define DPRX_BAND_FOUND_LN2_BAND_SHIFT 0
+#define DPRX_BAND_FOUND_LN2_BAND_WIDTH 8
+
+/* ---- P1C_78 (P1C.78) DPRX_BAND_FOUND_LN3: page 1C 0x1C78 */
+#define P1C_78_REG                      0x1C78u
+#define P1C_78_NOKEEP_MASK              0xFFu
+#define P1C_78_NOWR_MASK                0xFFu
+#define P1C_78_W1C_MASK                 0x00u
+#define P1C_78_FIXED                    0x00u
+#define DPRX_BAND_FOUND_LN3_REG         0x1C78u
+#define DPRX_BAND_FOUND_LN3_NOKEEP_MASK 0xFFu
+#define DPRX_BAND_FOUND_LN3_NOWR_MASK   0xFFu
+#define DPRX_BAND_FOUND_LN3_W1C_MASK    0x00u
+#define DPRX_BAND_FOUND_LN3_FIXED       0x00u
+/* P1C.78.band (RO bits 7:0): band */
+#define P1C_78_BAND_REG                P1C_78_REG
+#define P1C_78_BAND_MASK               0xFFu
+#define P1C_78_BAND_SHIFT              0
+#define P1C_78_BAND_WIDTH              8
+#define DPRX_BAND_FOUND_LN3_BAND_REG   P1C_78_REG
+#define DPRX_BAND_FOUND_LN3_BAND_MASK  0xFFu
+#define DPRX_BAND_FOUND_LN3_BAND_SHIFT 0
+#define DPRX_BAND_FOUND_LN3_BAND_WIDTH 8
 
 /* ---- P1D_00 (P1D.00) RXPHY_LANE_RESET: page 1D 0x1D00 */
 #define P1D_00_REG                   0x1D00u
@@ -28192,6 +40350,8 @@
 #define P24_A1_ADDR_KEEP               0x00u
 #define P24_A1_ADDR_FIXED              0x00u
 #define P24_A1_ADDR_DRIVE_BYTE         0x1Au
+#define P24_A1_ADDR_CC_TRIM            0x00u
+#define P24_A1_ADDR_BMC_TRIM           0x10u
 #define SYS_EFUSE_ADDR_ADDR_REG        P24_A1_REG
 #define SYS_EFUSE_ADDR_ADDR_MASK       0xFFu
 #define SYS_EFUSE_ADDR_ADDR_SHIFT      0
@@ -28200,6 +40360,8 @@
 #define SYS_EFUSE_ADDR_ADDR_KEEP       0x00u
 #define SYS_EFUSE_ADDR_ADDR_FIXED      0x00u
 #define SYS_EFUSE_ADDR_ADDR_DRIVE_BYTE 0x1Au
+#define SYS_EFUSE_ADDR_ADDR_CC_TRIM    0x00u
+#define SYS_EFUSE_ADDR_ADDR_BMC_TRIM   0x10u
 
 /* ---- P24_A2 (P24.A2) SYS_EFUSE_TYPE: page 24 0x24A2 */
 #define P24_A2_REG                 0x24A2u
@@ -28379,6 +40541,7 @@
 #define P30_00_SOURCE_KEEP                 0x80u
 #define P30_00_SOURCE_FIXED                0x00u
 #define P30_00_SOURCE_HDMI_D1              0x00u
+#define P30_00_SOURCE_DP_D0                0x0Bu
 #define MEAS_OFFLINE_SOURCE_SOURCE_REG     P30_00_REG
 #define MEAS_OFFLINE_SOURCE_SOURCE_MASK    0x0Fu
 #define MEAS_OFFLINE_SOURCE_SOURCE_SHIFT   0
@@ -28387,6 +40550,7 @@
 #define MEAS_OFFLINE_SOURCE_SOURCE_KEEP    0x80u
 #define MEAS_OFFLINE_SOURCE_SOURCE_FIXED   0x00u
 #define MEAS_OFFLINE_SOURCE_SOURCE_HDMI_D1 0x00u
+#define MEAS_OFFLINE_SOURCE_SOURCE_DP_D0   0x0Bu
 
 /* ---- P30_01 (P30.01) MEAS_OFFLINE_CTRL0: page 30 0x3001 */
 #define P30_01_REG                     0x3001u
@@ -29698,20 +41862,24 @@
 #define SCALER_FMTCONV_IN_SEL_W1C_MASK    0x00u
 #define SCALER_FMTCONV_IN_SEL_FIXED       0x00u
 /* P31.00.path0_input (RW bits 7:4): path0_input */
-#define P31_00_PATH0_INPUT_REG                  P31_00_REG
-#define P31_00_PATH0_INPUT_MASK                 0xF0u
-#define P31_00_PATH0_INPUT_SHIFT                4
-#define P31_00_PATH0_INPUT_WIDTH                4
-#define P31_00_PATH0_INPUT_WR_OK                1
-#define P31_00_PATH0_INPUT_KEEP                 0x00u
-#define P31_00_PATH0_INPUT_FIXED                0x00u
-#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_REG   P31_00_REG
-#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_MASK  0xF0u
-#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_SHIFT 4
-#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_WIDTH 4
-#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_WR_OK 1
-#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_KEEP  0x00u
-#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_FIXED 0x00u
+#define P31_00_PATH0_INPUT_REG                    P31_00_REG
+#define P31_00_PATH0_INPUT_MASK                   0xF0u
+#define P31_00_PATH0_INPUT_SHIFT                  4
+#define P31_00_PATH0_INPUT_WIDTH                  4
+#define P31_00_PATH0_INPUT_WR_OK                  1
+#define P31_00_PATH0_INPUT_KEEP                   0x00u
+#define P31_00_PATH0_INPUT_FIXED                  0x00u
+#define P31_00_PATH0_INPUT_HDMI_D1                0x30u
+#define P31_00_PATH0_INPUT_DP_D0                  0x20u
+#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_REG     P31_00_REG
+#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_MASK    0xF0u
+#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_SHIFT   4
+#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_WIDTH   4
+#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_WR_OK   1
+#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_KEEP    0x00u
+#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_FIXED   0x00u
+#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_HDMI_D1 0x30u
+#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_DP_D0   0x20u
 /* P31.00.rsv3_0 (RSV bits 3:0): Reserved */
 #define P31_00_RSV3_0_REG                  P31_00_REG
 #define P31_00_RSV3_0_MASK                 0x0Fu
@@ -30015,7 +42183,10 @@
 #define SCALER_DBUF_CTRL_IMD_DB_EN_FIXED 0x00u
 #define SCALER_DBUF_CTRL_IMD_DB_EN_OFF   0x00u
 #define SCALER_DBUF_CTRL_IMD_DB_EN_ON    0x80u
-/* P31.C0.imd_db_ready (RW bits 6:6): imd_db_ready */
+/*
+ * P31.C0.imd_db_ready (RW bits 6:6): apply request of the double buffer: 1 = the waiting
+ * double-buffered writes are taken at the next trigger (belief: the bit clears then)
+ */
 #define P31_C0_IMD_DB_READY_REG             P31_C0_REG
 #define P31_C0_IMD_DB_READY_MASK            0x40u
 #define P31_C0_IMD_DB_READY_SHIFT           6
@@ -30023,6 +42194,7 @@
 #define P31_C0_IMD_DB_READY_WR_OK           1
 #define P31_C0_IMD_DB_READY_KEEP            0xBFu
 #define P31_C0_IMD_DB_READY_FIXED           0x00u
+#define P31_C0_IMD_DB_READY_SET             0x40u
 #define SCALER_DBUF_CTRL_IMD_DB_READY_REG   P31_C0_REG
 #define SCALER_DBUF_CTRL_IMD_DB_READY_MASK  0x40u
 #define SCALER_DBUF_CTRL_IMD_DB_READY_SHIFT 6
@@ -30030,6 +42202,7 @@
 #define SCALER_DBUF_CTRL_IMD_DB_READY_WR_OK 1
 #define SCALER_DBUF_CTRL_IMD_DB_READY_KEEP  0xBFu
 #define SCALER_DBUF_CTRL_IMD_DB_READY_FIXED 0x00u
+#define SCALER_DBUF_CTRL_IMD_DB_READY_SET   0x40u
 /* P31.C0.i_db_trig_pnt (RW bits 5:5): i_db_trig_pnt */
 #define P31_C0_I_DB_TRIG_PNT_REG             P31_C0_REG
 #define P31_C0_I_DB_TRIG_PNT_MASK            0x20u
@@ -31319,6 +43492,42 @@
 #define P38_D8_ST_SHIFT 0
 #define P38_D8_ST_WIDTH 8
 
+/* ---- P38_D9 (P38.D9): page 38 0x38D9 */
+#define P38_D9_REG         0x38D9u
+#define P38_D9_NOKEEP_MASK 0xFFu
+#define P38_D9_NOWR_MASK   0xFFu
+#define P38_D9_W1C_MASK    0x00u
+#define P38_D9_FIXED       0x00u
+/* P38.D9.f_ssc (RO bits 7:0): f_ssc */
+#define P38_D9_F_SSC_REG   P38_D9_REG
+#define P38_D9_F_SSC_MASK  0xFFu
+#define P38_D9_F_SSC_SHIFT 0
+#define P38_D9_F_SSC_WIDTH 8
+
+/* ---- P38_DA (P38.DA): page 38 0x38DA */
+#define P38_DA_REG         0x38DAu
+#define P38_DA_NOKEEP_MASK 0x1Fu
+#define P38_DA_NOWR_MASK   0x1Fu
+#define P38_DA_W1C_MASK    0x00u
+#define P38_DA_FIXED       0x00u
+/* P38.DA.n_ssc_hi (RO bits 4:0): n_ssc_hi */
+#define P38_DA_N_SSC_HI_REG   P38_DA_REG
+#define P38_DA_N_SSC_HI_MASK  0x1Fu
+#define P38_DA_N_SSC_HI_SHIFT 0
+#define P38_DA_N_SSC_HI_WIDTH 5
+
+/* ---- P38_DB (P38.DB): page 38 0x38DB */
+#define P38_DB_REG         0x38DBu
+#define P38_DB_NOKEEP_MASK 0xF0u
+#define P38_DB_NOWR_MASK   0xF0u
+#define P38_DB_W1C_MASK    0x00u
+#define P38_DB_FIXED       0x00u
+/* P38.DB.n_ssc_lo (RO bits 7:4): n_ssc_lo */
+#define P38_DB_N_SSC_LO_REG   P38_DB_REG
+#define P38_DB_N_SSC_LO_MASK  0xF0u
+#define P38_DB_N_SSC_LO_SHIFT 4
+#define P38_DB_N_SSC_LO_WIDTH 4
+
 /* ---- P38_DD (P38.DD) EDPTX_CMU_N: page 38 0x38DD */
 #define P38_DD_REG              0x38DDu
 #define P38_DD_NOKEEP_MASK      0x00u
@@ -31399,6 +43608,66 @@
 #define EDPTX_CMU_F_F_WR_OK 1
 #define EDPTX_CMU_F_F_KEEP  0x00u
 #define EDPTX_CMU_F_F_FIXED 0x00u
+
+/* ---- P38_E1 (P38.E1): page 38 0x38E1 */
+#define P38_E1_REG         0x38E1u
+#define P38_E1_NOKEEP_MASK 0x00u
+#define P38_E1_NOWR_MASK   0x00u
+#define P38_E1_W1C_MASK    0x00u
+#define P38_E1_FIXED       0x00u
+/* P38.E1.tbase_hi (RW bits 3:0): tbase_hi */
+#define P38_E1_TBASE_HI_REG   P38_E1_REG
+#define P38_E1_TBASE_HI_MASK  0x0Fu
+#define P38_E1_TBASE_HI_SHIFT 0
+#define P38_E1_TBASE_HI_WIDTH 4
+#define P38_E1_TBASE_HI_WR_OK 1
+#define P38_E1_TBASE_HI_KEEP  0xF0u
+#define P38_E1_TBASE_HI_FIXED 0x00u
+
+/* ---- P38_E2 (P38.E2): page 38 0x38E2 */
+#define P38_E2_REG         0x38E2u
+#define P38_E2_NOKEEP_MASK 0x00u
+#define P38_E2_NOWR_MASK   0x00u
+#define P38_E2_W1C_MASK    0x00u
+#define P38_E2_FIXED       0x00u
+/* P38.E2.tbase_lo (RW bits 7:0): tbase_lo */
+#define P38_E2_TBASE_LO_REG   P38_E2_REG
+#define P38_E2_TBASE_LO_MASK  0xFFu
+#define P38_E2_TBASE_LO_SHIFT 0
+#define P38_E2_TBASE_LO_WIDTH 8
+#define P38_E2_TBASE_LO_WR_OK 1
+#define P38_E2_TBASE_LO_KEEP  0x00u
+#define P38_E2_TBASE_LO_FIXED 0x00u
+
+/* ---- P38_E3 (P38.E3): page 38 0x38E3 */
+#define P38_E3_REG         0x38E3u
+#define P38_E3_NOKEEP_MASK 0x00u
+#define P38_E3_NOWR_MASK   0x00u
+#define P38_E3_W1C_MASK    0x00u
+#define P38_E3_FIXED       0x00u
+/* P38.E3.step_hi (RW bits 7:0): step_hi */
+#define P38_E3_STEP_HI_REG   P38_E3_REG
+#define P38_E3_STEP_HI_MASK  0xFFu
+#define P38_E3_STEP_HI_SHIFT 0
+#define P38_E3_STEP_HI_WIDTH 8
+#define P38_E3_STEP_HI_WR_OK 1
+#define P38_E3_STEP_HI_KEEP  0x00u
+#define P38_E3_STEP_HI_FIXED 0x00u
+
+/* ---- P38_E4 (P38.E4): page 38 0x38E4 */
+#define P38_E4_REG         0x38E4u
+#define P38_E4_NOKEEP_MASK 0x00u
+#define P38_E4_NOWR_MASK   0x00u
+#define P38_E4_W1C_MASK    0x00u
+#define P38_E4_FIXED       0x00u
+/* P38.E4.step_lo (RW bits 7:0): step_lo */
+#define P38_E4_STEP_LO_REG   P38_E4_REG
+#define P38_E4_STEP_LO_MASK  0xFFu
+#define P38_E4_STEP_LO_SHIFT 0
+#define P38_E4_STEP_LO_WIDTH 8
+#define P38_E4_STEP_LO_WR_OK 1
+#define P38_E4_STEP_LO_KEEP  0x00u
+#define P38_E4_STEP_LO_FIXED 0x00u
 
 /* ---- P39_00 (P39.00) EDPTX_OUT_TYPE: page 39 0x3900 */
 #define P39_00_REG                 0x3900u
@@ -34785,6 +47054,108 @@
 #define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_WR_OK 1
 #define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_KEEP  0x00u
 #define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_FIXED 0x00u
+
+/* ---- P65_35 (P65.35) TYPEC_PD_RX_HDR_ROLE: page 65 0x6535 */
+#define P65_35_REG                       0x6535u
+#define P65_35_NOKEEP_MASK               0xC0u
+#define P65_35_NOWR_MASK                 0xC0u
+#define P65_35_W1C_MASK                  0x00u
+#define P65_35_FIXED                     0x00u
+#define TYPEC_PD_RX_HDR_ROLE_REG         0x6535u
+#define TYPEC_PD_RX_HDR_ROLE_NOKEEP_MASK 0xC0u
+#define TYPEC_PD_RX_HDR_ROLE_NOWR_MASK   0xC0u
+#define TYPEC_PD_RX_HDR_ROLE_W1C_MASK    0x00u
+#define TYPEC_PD_RX_HDR_ROLE_FIXED       0x00u
+/* P65.35.rsv7_6 (RSV bits 7:6): Dummy */
+#define P65_35_RSV7_6_REG                 P65_35_REG
+#define P65_35_RSV7_6_MASK                0xC0u
+#define P65_35_RSV7_6_SHIFT               6
+#define P65_35_RSV7_6_WIDTH               2
+#define TYPEC_PD_RX_HDR_ROLE_RSV7_6_REG   P65_35_REG
+#define TYPEC_PD_RX_HDR_ROLE_RSV7_6_MASK  0xC0u
+#define TYPEC_PD_RX_HDR_ROLE_RSV7_6_SHIFT 6
+#define TYPEC_PD_RX_HDR_ROLE_RSV7_6_WIDTH 2
+/* P65.35.rx_msg_header_pr (RW bits 5:4): rx_msg_header_pr */
+#define P65_35_RX_MSG_HEADER_PR_REG                 P65_35_REG
+#define P65_35_RX_MSG_HEADER_PR_MASK                0x30u
+#define P65_35_RX_MSG_HEADER_PR_SHIFT               4
+#define P65_35_RX_MSG_HEADER_PR_WIDTH               2
+#define P65_35_RX_MSG_HEADER_PR_WR_OK               1
+#define P65_35_RX_MSG_HEADER_PR_KEEP                0x0Fu
+#define P65_35_RX_MSG_HEADER_PR_FIXED               0x00u
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_PR_REG   P65_35_REG
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_PR_MASK  0x30u
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_PR_SHIFT 4
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_PR_WIDTH 2
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_PR_WR_OK 1
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_PR_KEEP  0x0Fu
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_PR_FIXED 0x00u
+/* P65.35.rx_msg_header_cp (RW bits 3:2): rx_msg_header_cp */
+#define P65_35_RX_MSG_HEADER_CP_REG                 P65_35_REG
+#define P65_35_RX_MSG_HEADER_CP_MASK                0x0Cu
+#define P65_35_RX_MSG_HEADER_CP_SHIFT               2
+#define P65_35_RX_MSG_HEADER_CP_WIDTH               2
+#define P65_35_RX_MSG_HEADER_CP_WR_OK               1
+#define P65_35_RX_MSG_HEADER_CP_KEEP                0x33u
+#define P65_35_RX_MSG_HEADER_CP_FIXED               0x00u
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_CP_REG   P65_35_REG
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_CP_MASK  0x0Cu
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_CP_SHIFT 2
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_CP_WIDTH 2
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_CP_WR_OK 1
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_CP_KEEP  0x33u
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_CP_FIXED 0x00u
+/* P65.35.rx_msg_header_dr (RW bits 1:0): rx_msg_header_dr */
+#define P65_35_RX_MSG_HEADER_DR_REG                 P65_35_REG
+#define P65_35_RX_MSG_HEADER_DR_MASK                0x03u
+#define P65_35_RX_MSG_HEADER_DR_SHIFT               0
+#define P65_35_RX_MSG_HEADER_DR_WIDTH               2
+#define P65_35_RX_MSG_HEADER_DR_WR_OK               1
+#define P65_35_RX_MSG_HEADER_DR_KEEP                0x3Cu
+#define P65_35_RX_MSG_HEADER_DR_FIXED               0x00u
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_DR_REG   P65_35_REG
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_DR_MASK  0x03u
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_DR_SHIFT 0
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_DR_WIDTH 2
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_DR_WR_OK 1
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_DR_KEEP  0x3Cu
+#define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_DR_FIXED 0x00u
+
+/* ---- P65_36 (P65.36) TYPEC_PD_RX_HDR_REV: page 65 0x6536 */
+#define P65_36_REG                      0x6536u
+#define P65_36_NOKEEP_MASK              0xF8u
+#define P65_36_NOWR_MASK                0xF8u
+#define P65_36_W1C_MASK                 0x00u
+#define P65_36_FIXED                    0x00u
+#define TYPEC_PD_RX_HDR_REV_REG         0x6536u
+#define TYPEC_PD_RX_HDR_REV_NOKEEP_MASK 0xF8u
+#define TYPEC_PD_RX_HDR_REV_NOWR_MASK   0xF8u
+#define TYPEC_PD_RX_HDR_REV_W1C_MASK    0x00u
+#define TYPEC_PD_RX_HDR_REV_FIXED       0x00u
+/* P65.36.rsv7_3 (RSV bits 7:3): Dummy */
+#define P65_36_RSV7_3_REG                P65_36_REG
+#define P65_36_RSV7_3_MASK               0xF8u
+#define P65_36_RSV7_3_SHIFT              3
+#define P65_36_RSV7_3_WIDTH              5
+#define TYPEC_PD_RX_HDR_REV_RSV7_3_REG   P65_36_REG
+#define TYPEC_PD_RX_HDR_REV_RSV7_3_MASK  0xF8u
+#define TYPEC_PD_RX_HDR_REV_RSV7_3_SHIFT 3
+#define TYPEC_PD_RX_HDR_REV_RSV7_3_WIDTH 5
+/* P65.36.rx_msg_header_spec (RW bits 2:0): rx_msg_header_spec */
+#define P65_36_RX_MSG_HEADER_SPEC_REG                P65_36_REG
+#define P65_36_RX_MSG_HEADER_SPEC_MASK               0x07u
+#define P65_36_RX_MSG_HEADER_SPEC_SHIFT              0
+#define P65_36_RX_MSG_HEADER_SPEC_WIDTH              3
+#define P65_36_RX_MSG_HEADER_SPEC_WR_OK              1
+#define P65_36_RX_MSG_HEADER_SPEC_KEEP               0x00u
+#define P65_36_RX_MSG_HEADER_SPEC_FIXED              0x00u
+#define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_REG   P65_36_REG
+#define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_MASK  0x07u
+#define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_SHIFT 0
+#define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_WIDTH 3
+#define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_WR_OK 1
+#define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_KEEP  0x00u
+#define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_FIXED 0x00u
 
 /* ---- P65_38 (P65.38) TYPEC_PD_RX_ID_CHECK: page 65 0x6538 */
 #define P65_38_REG                       0x6538u
@@ -41066,6 +53437,78 @@
 #define TYPEC_BMC_LINE_RSV2_0_SHIFT 0
 #define TYPEC_BMC_LINE_RSV2_0_WIDTH 3
 
+/* ---- P66_28 (P66.28) TYPEC_CC_LEVEL_SEL: page 66 0x6628 */
+#define P66_28_REG                     0x6628u
+#define P66_28_NOKEEP_MASK             0x00u
+#define P66_28_NOWR_MASK               0x00u
+#define P66_28_W1C_MASK                0x00u
+#define P66_28_FIXED                   0x00u
+#define TYPEC_CC_LEVEL_SEL_REG         0x6628u
+#define TYPEC_CC_LEVEL_SEL_NOKEEP_MASK 0x00u
+#define TYPEC_CC_LEVEL_SEL_NOWR_MASK   0x00u
+#define TYPEC_CC_LEVEL_SEL_W1C_MASK    0x00u
+#define TYPEC_CC_LEVEL_SEL_FIXED       0x00u
+/* P66.28.cc1_det_vth2 (RW bits 7:6): cc1_det_vth2 */
+#define P66_28_CC1_DET_VTH2_REG               P66_28_REG
+#define P66_28_CC1_DET_VTH2_MASK              0xC0u
+#define P66_28_CC1_DET_VTH2_SHIFT             6
+#define P66_28_CC1_DET_VTH2_WIDTH             2
+#define P66_28_CC1_DET_VTH2_WR_OK             1
+#define P66_28_CC1_DET_VTH2_KEEP              0x3Fu
+#define P66_28_CC1_DET_VTH2_FIXED             0x00u
+#define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH2_REG   P66_28_REG
+#define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH2_MASK  0xC0u
+#define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH2_SHIFT 6
+#define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH2_WIDTH 2
+#define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH2_WR_OK 1
+#define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH2_KEEP  0x3Fu
+#define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH2_FIXED 0x00u
+/* P66.28.cc1_det_vth3 (RW bits 5:4): cc1_det_vth3 */
+#define P66_28_CC1_DET_VTH3_REG               P66_28_REG
+#define P66_28_CC1_DET_VTH3_MASK              0x30u
+#define P66_28_CC1_DET_VTH3_SHIFT             4
+#define P66_28_CC1_DET_VTH3_WIDTH             2
+#define P66_28_CC1_DET_VTH3_WR_OK             1
+#define P66_28_CC1_DET_VTH3_KEEP              0xCFu
+#define P66_28_CC1_DET_VTH3_FIXED             0x00u
+#define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH3_REG   P66_28_REG
+#define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH3_MASK  0x30u
+#define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH3_SHIFT 4
+#define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH3_WIDTH 2
+#define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH3_WR_OK 1
+#define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH3_KEEP  0xCFu
+#define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH3_FIXED 0x00u
+/* P66.28.cc2_det_vth2 (RW bits 3:2): cc2_det_vth2 */
+#define P66_28_CC2_DET_VTH2_REG               P66_28_REG
+#define P66_28_CC2_DET_VTH2_MASK              0x0Cu
+#define P66_28_CC2_DET_VTH2_SHIFT             2
+#define P66_28_CC2_DET_VTH2_WIDTH             2
+#define P66_28_CC2_DET_VTH2_WR_OK             1
+#define P66_28_CC2_DET_VTH2_KEEP              0xF3u
+#define P66_28_CC2_DET_VTH2_FIXED             0x00u
+#define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH2_REG   P66_28_REG
+#define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH2_MASK  0x0Cu
+#define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH2_SHIFT 2
+#define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH2_WIDTH 2
+#define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH2_WR_OK 1
+#define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH2_KEEP  0xF3u
+#define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH2_FIXED 0x00u
+/* P66.28.cc2_det_vth3 (RW bits 1:0): cc2_det_vth3 */
+#define P66_28_CC2_DET_VTH3_REG               P66_28_REG
+#define P66_28_CC2_DET_VTH3_MASK              0x03u
+#define P66_28_CC2_DET_VTH3_SHIFT             0
+#define P66_28_CC2_DET_VTH3_WIDTH             2
+#define P66_28_CC2_DET_VTH3_WR_OK             1
+#define P66_28_CC2_DET_VTH3_KEEP              0xFCu
+#define P66_28_CC2_DET_VTH3_FIXED             0x00u
+#define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH3_REG   P66_28_REG
+#define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH3_MASK  0x03u
+#define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH3_SHIFT 0
+#define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH3_WIDTH 2
+#define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH3_WR_OK 1
+#define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH3_KEEP  0xFCu
+#define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH3_FIXED 0x00u
+
 /* ---- P66_2A (P66.2A) TYPEC_CC_LEVEL: page 66 0x662A */
 #define P66_2A_REG                 0x662Au
 #define P66_2A_NOKEEP_MASK         0xFFu
@@ -41083,30 +53526,30 @@
 #define P66_2A_CC1_DET_R_VTH_SHIFT              4
 #define P66_2A_CC1_DET_R_VTH_WIDTH              4
 #define P66_2A_CC1_DET_R_VTH_RP_DEFAULT         0x10u
-#define P66_2A_CC1_DET_R_VTH_RP_MEDIUM          0x30u
-#define P66_2A_CC1_DET_R_VTH_RP_HIGH            0x70u
+#define P66_2A_CC1_DET_R_VTH_RP_MEDIUM          0x70u
+#define P66_2A_CC1_DET_R_VTH_RP_HIGH            0xF0u
 #define TYPEC_CC_LEVEL_CC1_DET_R_VTH_REG        P66_2A_REG
 #define TYPEC_CC_LEVEL_CC1_DET_R_VTH_MASK       0xF0u
 #define TYPEC_CC_LEVEL_CC1_DET_R_VTH_SHIFT      4
 #define TYPEC_CC_LEVEL_CC1_DET_R_VTH_WIDTH      4
 #define TYPEC_CC_LEVEL_CC1_DET_R_VTH_RP_DEFAULT 0x10u
-#define TYPEC_CC_LEVEL_CC1_DET_R_VTH_RP_MEDIUM  0x30u
-#define TYPEC_CC_LEVEL_CC1_DET_R_VTH_RP_HIGH    0x70u
+#define TYPEC_CC_LEVEL_CC1_DET_R_VTH_RP_MEDIUM  0x70u
+#define TYPEC_CC_LEVEL_CC1_DET_R_VTH_RP_HIGH    0xF0u
 /* P66.2A.cc2_det_r_vth (RO bits 3:0): cc2_det_r_vth */
 #define P66_2A_CC2_DET_R_VTH_REG                P66_2A_REG
 #define P66_2A_CC2_DET_R_VTH_MASK               0x0Fu
 #define P66_2A_CC2_DET_R_VTH_SHIFT              0
 #define P66_2A_CC2_DET_R_VTH_WIDTH              4
 #define P66_2A_CC2_DET_R_VTH_RP_DEFAULT         0x01u
-#define P66_2A_CC2_DET_R_VTH_RP_MEDIUM          0x03u
-#define P66_2A_CC2_DET_R_VTH_RP_HIGH            0x07u
+#define P66_2A_CC2_DET_R_VTH_RP_MEDIUM          0x07u
+#define P66_2A_CC2_DET_R_VTH_RP_HIGH            0x0Fu
 #define TYPEC_CC_LEVEL_CC2_DET_R_VTH_REG        P66_2A_REG
 #define TYPEC_CC_LEVEL_CC2_DET_R_VTH_MASK       0x0Fu
 #define TYPEC_CC_LEVEL_CC2_DET_R_VTH_SHIFT      0
 #define TYPEC_CC_LEVEL_CC2_DET_R_VTH_WIDTH      4
 #define TYPEC_CC_LEVEL_CC2_DET_R_VTH_RP_DEFAULT 0x01u
-#define TYPEC_CC_LEVEL_CC2_DET_R_VTH_RP_MEDIUM  0x03u
-#define TYPEC_CC_LEVEL_CC2_DET_R_VTH_RP_HIGH    0x07u
+#define TYPEC_CC_LEVEL_CC2_DET_R_VTH_RP_MEDIUM  0x07u
+#define TYPEC_CC_LEVEL_CC2_DET_R_VTH_RP_HIGH    0x0Fu
 
 /* ---- P66_2B (P66.2B) TYPEC_CC_LEVEL_DIG: page 66 0x662B */
 #define P66_2B_REG                     0x662Bu
@@ -41423,24 +53866,26 @@
 #define TYPEC_CC_FSM_CFG_TPC_VERSION_SEL_KEEP  0x7Fu
 #define TYPEC_CC_FSM_CFG_TPC_VERSION_SEL_FIXED 0x00u
 /* P66.31.hw_pwr_role_mode (RW bits 6:5): power role of the attach state machine */
-#define P66_31_HW_PWR_ROLE_MODE_REG             P66_31_REG
-#define P66_31_HW_PWR_ROLE_MODE_MASK            0x60u
-#define P66_31_HW_PWR_ROLE_MODE_SHIFT           5
-#define P66_31_HW_PWR_ROLE_MODE_WIDTH           2
-#define P66_31_HW_PWR_ROLE_MODE_WR_OK           1
-#define P66_31_HW_PWR_ROLE_MODE_KEEP            0x9Fu
-#define P66_31_HW_PWR_ROLE_MODE_FIXED           0x00u
-#define P66_31_HW_PWR_ROLE_MODE_SINK            0x40u
-#define P66_31_HW_PWR_ROLE_MODE_DUAL            0x60u
-#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_REG   P66_31_REG
-#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_MASK  0x60u
-#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_SHIFT 5
-#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_WIDTH 2
-#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_WR_OK 1
-#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_KEEP  0x9Fu
-#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_FIXED 0x00u
-#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_SINK  0x40u
-#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_DUAL  0x60u
+#define P66_31_HW_PWR_ROLE_MODE_REG              P66_31_REG
+#define P66_31_HW_PWR_ROLE_MODE_MASK             0x60u
+#define P66_31_HW_PWR_ROLE_MODE_SHIFT            5
+#define P66_31_HW_PWR_ROLE_MODE_WIDTH            2
+#define P66_31_HW_PWR_ROLE_MODE_WR_OK            1
+#define P66_31_HW_PWR_ROLE_MODE_KEEP             0x9Fu
+#define P66_31_HW_PWR_ROLE_MODE_FIXED            0x00u
+#define P66_31_HW_PWR_ROLE_MODE_SOURCE           0x00u
+#define P66_31_HW_PWR_ROLE_MODE_SINK             0x20u
+#define P66_31_HW_PWR_ROLE_MODE_DUAL             0x60u
+#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_REG    P66_31_REG
+#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_MASK   0x60u
+#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_SHIFT  5
+#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_WIDTH  2
+#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_WR_OK  1
+#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_KEEP   0x9Fu
+#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_FIXED  0x00u
+#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_SOURCE 0x00u
+#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_SINK   0x20u
+#define TYPEC_CC_FSM_CFG_HW_PWR_ROLE_MODE_DUAL   0x60u
 /* P66.31.hw_try_src_dfp_en (RW bits 4:4): hw_try_src_dfp_en */
 #define P66_31_HW_TRY_SRC_DFP_EN_REG             P66_31_REG
 #define P66_31_HW_TRY_SRC_DFP_EN_MASK            0x10u
@@ -41556,11 +54001,13 @@
 #define P66_33_HW_FSM_ST_SHIFT                    0
 #define P66_33_HW_FSM_ST_WIDTH                    5
 #define P66_33_HW_FSM_ST_ATTACHED_SNK             0x03u
+#define P66_33_HW_FSM_ST_ATTACHED_SRC             0x06u
 #define TYPEC_CC_FSM_STATE_HW_FSM_ST_REG          P66_33_REG
 #define TYPEC_CC_FSM_STATE_HW_FSM_ST_MASK         0x1Fu
 #define TYPEC_CC_FSM_STATE_HW_FSM_ST_SHIFT        0
 #define TYPEC_CC_FSM_STATE_HW_FSM_ST_WIDTH        5
 #define TYPEC_CC_FSM_STATE_HW_FSM_ST_ATTACHED_SNK 0x03u
+#define TYPEC_CC_FSM_STATE_HW_FSM_ST_ATTACHED_SRC 0x06u
 
 /* ---- P66_34 (P66.34) TYPEC_CC_FSM_VBUS: page 66 0x6634 */
 #define P66_34_REG                    0x6634u
@@ -41648,6 +54095,199 @@
 #define TYPEC_CC_FSM_VBUS_RSV1_0_MASK  0x03u
 #define TYPEC_CC_FSM_VBUS_RSV1_0_SHIFT 0
 #define TYPEC_CC_FSM_VBUS_RSV1_0_WIDTH 2
+
+/* ---- P66_35 (P66.35) TYPEC_CC_FSM_INIT: page 66 0x6635 */
+#define P66_35_REG                    0x6635u
+#define P66_35_NOKEEP_MASK            0x0Fu
+#define P66_35_NOWR_MASK              0x0Fu
+#define P66_35_W1C_MASK               0x00u
+#define P66_35_FIXED                  0x00u
+#define TYPEC_CC_FSM_INIT_REG         0x6635u
+#define TYPEC_CC_FSM_INIT_NOKEEP_MASK 0x0Fu
+#define TYPEC_CC_FSM_INIT_NOWR_MASK   0x0Fu
+#define TYPEC_CC_FSM_INIT_W1C_MASK    0x00u
+#define TYPEC_CC_FSM_INIT_FIXED       0x00u
+/* P66.35.hw_init_st (RW bits 7:4): state after the reset of the state machine */
+#define P66_35_HW_INIT_ST_REG                       P66_35_REG
+#define P66_35_HW_INIT_ST_MASK                      0xF0u
+#define P66_35_HW_INIT_ST_SHIFT                     4
+#define P66_35_HW_INIT_ST_WIDTH                     4
+#define P66_35_HW_INIT_ST_WR_OK                     1
+#define P66_35_HW_INIT_ST_KEEP                      0x00u
+#define P66_35_HW_INIT_ST_FIXED                     0x00u
+#define P66_35_HW_INIT_ST_UNATTACHED_SRC            0x00u
+#define P66_35_HW_INIT_ST_UNATTACHED_SNK            0x10u
+#define TYPEC_CC_FSM_INIT_HW_INIT_ST_REG            P66_35_REG
+#define TYPEC_CC_FSM_INIT_HW_INIT_ST_MASK           0xF0u
+#define TYPEC_CC_FSM_INIT_HW_INIT_ST_SHIFT          4
+#define TYPEC_CC_FSM_INIT_HW_INIT_ST_WIDTH          4
+#define TYPEC_CC_FSM_INIT_HW_INIT_ST_WR_OK          1
+#define TYPEC_CC_FSM_INIT_HW_INIT_ST_KEEP           0x00u
+#define TYPEC_CC_FSM_INIT_HW_INIT_ST_FIXED          0x00u
+#define TYPEC_CC_FSM_INIT_HW_INIT_ST_UNATTACHED_SRC 0x00u
+#define TYPEC_CC_FSM_INIT_HW_INIT_ST_UNATTACHED_SNK 0x10u
+/* P66.35.rsv3_0 (RSV bits 3:0): Dummy */
+#define P66_35_RSV3_0_REG              P66_35_REG
+#define P66_35_RSV3_0_MASK             0x0Fu
+#define P66_35_RSV3_0_SHIFT            0
+#define P66_35_RSV3_0_WIDTH            4
+#define TYPEC_CC_FSM_INIT_RSV3_0_REG   P66_35_REG
+#define TYPEC_CC_FSM_INIT_RSV3_0_MASK  0x0Fu
+#define TYPEC_CC_FSM_INIT_RSV3_0_SHIFT 0
+#define TYPEC_CC_FSM_INIT_RSV3_0_WIDTH 4
+
+/* ---- P66_37 (P66.37) TYPEC_CC_FSM_TERM: page 66 0x6637 */
+#define P66_37_REG                    0x6637u
+#define P66_37_NOKEEP_MASK            0x03u
+#define P66_37_NOWR_MASK              0x03u
+#define P66_37_W1C_MASK               0x00u
+#define P66_37_FIXED                  0x00u
+#define TYPEC_CC_FSM_TERM_REG         0x6637u
+#define TYPEC_CC_FSM_TERM_NOKEEP_MASK 0x03u
+#define TYPEC_CC_FSM_TERM_NOWR_MASK   0x03u
+#define TYPEC_CC_FSM_TERM_W1C_MASK    0x00u
+#define TYPEC_CC_FSM_TERM_FIXED       0x00u
+/*
+ * P66.37.src_r_sel (RW bits 7:6): termination of both pins while the port advertises as a source:
+ * the factory firmware writes 2
+ */
+#define P66_37_SRC_R_SEL_REG              P66_37_REG
+#define P66_37_SRC_R_SEL_MASK             0xC0u
+#define P66_37_SRC_R_SEL_SHIFT            6
+#define P66_37_SRC_R_SEL_WIDTH            2
+#define P66_37_SRC_R_SEL_WR_OK            1
+#define P66_37_SRC_R_SEL_KEEP             0x3Cu
+#define P66_37_SRC_R_SEL_FIXED            0x00u
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_REG   P66_37_REG
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_MASK  0xC0u
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_SHIFT 6
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_WIDTH 2
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_WR_OK 1
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_KEEP  0x3Cu
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_FIXED 0x00u
+/*
+ * P66.37.snk_cc1_r_sel (RW bits 5:4): termination of CC1 while the port advertises as a sink: the
+ * factory firmware writes 0
+ */
+#define P66_37_SNK_CC1_R_SEL_REG              P66_37_REG
+#define P66_37_SNK_CC1_R_SEL_MASK             0x30u
+#define P66_37_SNK_CC1_R_SEL_SHIFT            4
+#define P66_37_SNK_CC1_R_SEL_WIDTH            2
+#define P66_37_SNK_CC1_R_SEL_WR_OK            1
+#define P66_37_SNK_CC1_R_SEL_KEEP             0xCCu
+#define P66_37_SNK_CC1_R_SEL_FIXED            0x00u
+#define TYPEC_CC_FSM_TERM_SNK_CC1_R_SEL_REG   P66_37_REG
+#define TYPEC_CC_FSM_TERM_SNK_CC1_R_SEL_MASK  0x30u
+#define TYPEC_CC_FSM_TERM_SNK_CC1_R_SEL_SHIFT 4
+#define TYPEC_CC_FSM_TERM_SNK_CC1_R_SEL_WIDTH 2
+#define TYPEC_CC_FSM_TERM_SNK_CC1_R_SEL_WR_OK 1
+#define TYPEC_CC_FSM_TERM_SNK_CC1_R_SEL_KEEP  0xCCu
+#define TYPEC_CC_FSM_TERM_SNK_CC1_R_SEL_FIXED 0x00u
+/*
+ * P66.37.snk_cc2_r_sel (RW bits 3:2): termination of CC2 while the port advertises as a sink: the
+ * factory firmware writes 0
+ */
+#define P66_37_SNK_CC2_R_SEL_REG              P66_37_REG
+#define P66_37_SNK_CC2_R_SEL_MASK             0x0Cu
+#define P66_37_SNK_CC2_R_SEL_SHIFT            2
+#define P66_37_SNK_CC2_R_SEL_WIDTH            2
+#define P66_37_SNK_CC2_R_SEL_WR_OK            1
+#define P66_37_SNK_CC2_R_SEL_KEEP             0xF0u
+#define P66_37_SNK_CC2_R_SEL_FIXED            0x00u
+#define TYPEC_CC_FSM_TERM_SNK_CC2_R_SEL_REG   P66_37_REG
+#define TYPEC_CC_FSM_TERM_SNK_CC2_R_SEL_MASK  0x0Cu
+#define TYPEC_CC_FSM_TERM_SNK_CC2_R_SEL_SHIFT 2
+#define TYPEC_CC_FSM_TERM_SNK_CC2_R_SEL_WIDTH 2
+#define TYPEC_CC_FSM_TERM_SNK_CC2_R_SEL_WR_OK 1
+#define TYPEC_CC_FSM_TERM_SNK_CC2_R_SEL_KEEP  0xF0u
+#define TYPEC_CC_FSM_TERM_SNK_CC2_R_SEL_FIXED 0x00u
+/* P66.37.rsv1_0 (RSV bits 1:0): Dummy */
+#define P66_37_RSV1_0_REG              P66_37_REG
+#define P66_37_RSV1_0_MASK             0x03u
+#define P66_37_RSV1_0_SHIFT            0
+#define P66_37_RSV1_0_WIDTH            2
+#define TYPEC_CC_FSM_TERM_RSV1_0_REG   P66_37_REG
+#define TYPEC_CC_FSM_TERM_RSV1_0_MASK  0x03u
+#define TYPEC_CC_FSM_TERM_RSV1_0_SHIFT 0
+#define TYPEC_CC_FSM_TERM_RSV1_0_WIDTH 2
+
+/* ---- P66_39 (P66.39) TYPEC_CC_FSM_SNK_TIME: page 66 0x6639 */
+#define P66_39_REG                        0x6639u
+#define P66_39_NOKEEP_MASK                0x00u
+#define P66_39_NOWR_MASK                  0x00u
+#define P66_39_W1C_MASK                   0x00u
+#define P66_39_FIXED                      0x00u
+#define TYPEC_CC_FSM_SNK_TIME_REG         0x6639u
+#define TYPEC_CC_FSM_SNK_TIME_NOKEEP_MASK 0x00u
+#define TYPEC_CC_FSM_SNK_TIME_NOWR_MASK   0x00u
+#define TYPEC_CC_FSM_SNK_TIME_W1C_MASK    0x00u
+#define TYPEC_CC_FSM_SNK_TIME_FIXED       0x00u
+/* P66.39.time (RW bits 7:0): belief: milliseconds, as the source time beside it resets to 30 */
+#define P66_39_TIME_REG                  P66_39_REG
+#define P66_39_TIME_MASK                 0xFFu
+#define P66_39_TIME_SHIFT                0
+#define P66_39_TIME_WIDTH                8
+#define P66_39_TIME_WR_OK                1
+#define P66_39_TIME_KEEP                 0x00u
+#define P66_39_TIME_FIXED                0x00u
+#define TYPEC_CC_FSM_SNK_TIME_TIME_REG   P66_39_REG
+#define TYPEC_CC_FSM_SNK_TIME_TIME_MASK  0xFFu
+#define TYPEC_CC_FSM_SNK_TIME_TIME_SHIFT 0
+#define TYPEC_CC_FSM_SNK_TIME_TIME_WIDTH 8
+#define TYPEC_CC_FSM_SNK_TIME_TIME_WR_OK 1
+#define TYPEC_CC_FSM_SNK_TIME_TIME_KEEP  0x00u
+#define TYPEC_CC_FSM_SNK_TIME_TIME_FIXED 0x00u
+
+/* ---- P66_3A (P66.3A) TYPEC_CC_FSM_TRY_TIME: page 66 0x663A */
+#define P66_3A_REG                        0x663Au
+#define P66_3A_NOKEEP_MASK                0xE0u
+#define P66_3A_NOWR_MASK                  0xE0u
+#define P66_3A_W1C_MASK                   0x00u
+#define P66_3A_FIXED                      0x00u
+#define TYPEC_CC_FSM_TRY_TIME_REG         0x663Au
+#define TYPEC_CC_FSM_TRY_TIME_NOKEEP_MASK 0xE0u
+#define TYPEC_CC_FSM_TRY_TIME_NOWR_MASK   0xE0u
+#define TYPEC_CC_FSM_TRY_TIME_W1C_MASK    0x00u
+#define TYPEC_CC_FSM_TRY_TIME_FIXED       0x00u
+/* P66.3A.rsv7_5 (RSV bits 7:5): Dummy */
+#define P66_3A_RSV7_5_REG                  P66_3A_REG
+#define P66_3A_RSV7_5_MASK                 0xE0u
+#define P66_3A_RSV7_5_SHIFT                5
+#define P66_3A_RSV7_5_WIDTH                3
+#define TYPEC_CC_FSM_TRY_TIME_RSV7_5_REG   P66_3A_REG
+#define TYPEC_CC_FSM_TRY_TIME_RSV7_5_MASK  0xE0u
+#define TYPEC_CC_FSM_TRY_TIME_RSV7_5_SHIFT 5
+#define TYPEC_CC_FSM_TRY_TIME_RSV7_5_WIDTH 3
+/* P66.3A.try_time (RW bits 4:3): wait in the try state: the factory firmware writes 1 */
+#define P66_3A_TRY_TIME_REG                  P66_3A_REG
+#define P66_3A_TRY_TIME_MASK                 0x18u
+#define P66_3A_TRY_TIME_SHIFT                3
+#define P66_3A_TRY_TIME_WIDTH                2
+#define P66_3A_TRY_TIME_WR_OK                1
+#define P66_3A_TRY_TIME_KEEP                 0x07u
+#define P66_3A_TRY_TIME_FIXED                0x00u
+#define TYPEC_CC_FSM_TRY_TIME_TRY_TIME_REG   P66_3A_REG
+#define TYPEC_CC_FSM_TRY_TIME_TRY_TIME_MASK  0x18u
+#define TYPEC_CC_FSM_TRY_TIME_TRY_TIME_SHIFT 3
+#define TYPEC_CC_FSM_TRY_TIME_TRY_TIME_WIDTH 2
+#define TYPEC_CC_FSM_TRY_TIME_TRY_TIME_WR_OK 1
+#define TYPEC_CC_FSM_TRY_TIME_TRY_TIME_KEEP  0x07u
+#define TYPEC_CC_FSM_TRY_TIME_TRY_TIME_FIXED 0x00u
+/* P66.3A.try_wait (RW bits 2:0): wait after the try state: the factory firmware writes 0 */
+#define P66_3A_TRY_WAIT_REG                  P66_3A_REG
+#define P66_3A_TRY_WAIT_MASK                 0x07u
+#define P66_3A_TRY_WAIT_SHIFT                0
+#define P66_3A_TRY_WAIT_WIDTH                3
+#define P66_3A_TRY_WAIT_WR_OK                1
+#define P66_3A_TRY_WAIT_KEEP                 0x18u
+#define P66_3A_TRY_WAIT_FIXED                0x00u
+#define TYPEC_CC_FSM_TRY_TIME_TRY_WAIT_REG   P66_3A_REG
+#define TYPEC_CC_FSM_TRY_TIME_TRY_WAIT_MASK  0x07u
+#define TYPEC_CC_FSM_TRY_TIME_TRY_WAIT_SHIFT 0
+#define TYPEC_CC_FSM_TRY_TIME_TRY_WAIT_WIDTH 3
+#define TYPEC_CC_FSM_TRY_TIME_TRY_WAIT_WR_OK 1
+#define TYPEC_CC_FSM_TRY_TIME_TRY_WAIT_KEEP  0x18u
+#define TYPEC_CC_FSM_TRY_TIME_TRY_WAIT_FIXED 0x00u
 
 /* ---- P66_3D (P66.3D) TYPEC_CC_GLITCH_EN: page 66 0x663D */
 #define P66_3D_REG                     0x663Du
@@ -41753,6 +54393,205 @@
 #define TYPEC_CC_HOLD_TIME_HOLD_TIME_WR_OK 1
 #define TYPEC_CC_HOLD_TIME_HOLD_TIME_KEEP  0x00u
 #define TYPEC_CC_HOLD_TIME_HOLD_TIME_FIXED 0x00u
+
+/* ---- P66_5A (P66.5A) TYPEC_CC_PIN1_HAND: page 66 0x665A */
+#define P66_5A_REG                     0x665Au
+#define P66_5A_NOKEEP_MASK             0x03u
+#define P66_5A_NOWR_MASK               0x03u
+#define P66_5A_W1C_MASK                0x00u
+#define P66_5A_FIXED                   0x00u
+#define TYPEC_CC_PIN1_HAND_REG         0x665Au
+#define TYPEC_CC_PIN1_HAND_NOKEEP_MASK 0x03u
+#define TYPEC_CC_PIN1_HAND_NOWR_MASK   0x03u
+#define TYPEC_CC_PIN1_HAND_W1C_MASK    0x00u
+#define TYPEC_CC_PIN1_HAND_FIXED       0x00u
+/* P66.5A.rd_on (RW bits 7:7): rd_on */
+#define P66_5A_RD_ON_REG               P66_5A_REG
+#define P66_5A_RD_ON_MASK              0x80u
+#define P66_5A_RD_ON_SHIFT             7
+#define P66_5A_RD_ON_WIDTH             1
+#define P66_5A_RD_ON_WR_OK             1
+#define P66_5A_RD_ON_KEEP              0x7Cu
+#define P66_5A_RD_ON_FIXED             0x00u
+#define TYPEC_CC_PIN1_HAND_RD_ON_REG   P66_5A_REG
+#define TYPEC_CC_PIN1_HAND_RD_ON_MASK  0x80u
+#define TYPEC_CC_PIN1_HAND_RD_ON_SHIFT 7
+#define TYPEC_CC_PIN1_HAND_RD_ON_WIDTH 1
+#define TYPEC_CC_PIN1_HAND_RD_ON_WR_OK 1
+#define TYPEC_CC_PIN1_HAND_RD_ON_KEEP  0x7Cu
+#define TYPEC_CC_PIN1_HAND_RD_ON_FIXED 0x00u
+/* P66.5A.db_rd_off (RW bits 6:6): db_rd_off */
+#define P66_5A_DB_RD_OFF_REG               P66_5A_REG
+#define P66_5A_DB_RD_OFF_MASK              0x40u
+#define P66_5A_DB_RD_OFF_SHIFT             6
+#define P66_5A_DB_RD_OFF_WIDTH             1
+#define P66_5A_DB_RD_OFF_WR_OK             1
+#define P66_5A_DB_RD_OFF_KEEP              0xBCu
+#define P66_5A_DB_RD_OFF_FIXED             0x00u
+#define TYPEC_CC_PIN1_HAND_DB_RD_OFF_REG   P66_5A_REG
+#define TYPEC_CC_PIN1_HAND_DB_RD_OFF_MASK  0x40u
+#define TYPEC_CC_PIN1_HAND_DB_RD_OFF_SHIFT 6
+#define TYPEC_CC_PIN1_HAND_DB_RD_OFF_WIDTH 1
+#define TYPEC_CC_PIN1_HAND_DB_RD_OFF_WR_OK 1
+#define TYPEC_CC_PIN1_HAND_DB_RD_OFF_KEEP  0xBCu
+#define TYPEC_CC_PIN1_HAND_DB_RD_OFF_FIXED 0x00u
+/*
+ * P66.5A.rp_on (RW bits 5:3): one bit per pull-up: 12 kOhm, 36 kOhm, 4.7 kOhm; Silma keeps them 0
+ * (a sink)
+ */
+#define P66_5A_RP_ON_REG               P66_5A_REG
+#define P66_5A_RP_ON_MASK              0x38u
+#define P66_5A_RP_ON_SHIFT             3
+#define P66_5A_RP_ON_WIDTH             3
+#define P66_5A_RP_ON_WR_OK             1
+#define P66_5A_RP_ON_KEEP              0xC4u
+#define P66_5A_RP_ON_FIXED             0x00u
+#define TYPEC_CC_PIN1_HAND_RP_ON_REG   P66_5A_REG
+#define TYPEC_CC_PIN1_HAND_RP_ON_MASK  0x38u
+#define TYPEC_CC_PIN1_HAND_RP_ON_SHIFT 3
+#define TYPEC_CC_PIN1_HAND_RP_ON_WIDTH 3
+#define TYPEC_CC_PIN1_HAND_RP_ON_WR_OK 1
+#define TYPEC_CC_PIN1_HAND_RP_ON_KEEP  0xC4u
+#define TYPEC_CC_PIN1_HAND_RP_ON_FIXED 0x00u
+/* P66.5A.ra_on (RW bits 2:2): ra_on */
+#define P66_5A_RA_ON_REG               P66_5A_REG
+#define P66_5A_RA_ON_MASK              0x04u
+#define P66_5A_RA_ON_SHIFT             2
+#define P66_5A_RA_ON_WIDTH             1
+#define P66_5A_RA_ON_WR_OK             1
+#define P66_5A_RA_ON_KEEP              0xF8u
+#define P66_5A_RA_ON_FIXED             0x00u
+#define TYPEC_CC_PIN1_HAND_RA_ON_REG   P66_5A_REG
+#define TYPEC_CC_PIN1_HAND_RA_ON_MASK  0x04u
+#define TYPEC_CC_PIN1_HAND_RA_ON_SHIFT 2
+#define TYPEC_CC_PIN1_HAND_RA_ON_WIDTH 1
+#define TYPEC_CC_PIN1_HAND_RA_ON_WR_OK 1
+#define TYPEC_CC_PIN1_HAND_RA_ON_KEEP  0xF8u
+#define TYPEC_CC_PIN1_HAND_RA_ON_FIXED 0x00u
+/* P66.5A.rsv1_0 (RSV bits 1:0): Dummy */
+#define P66_5A_RSV1_0_REG               P66_5A_REG
+#define P66_5A_RSV1_0_MASK              0x03u
+#define P66_5A_RSV1_0_SHIFT             0
+#define P66_5A_RSV1_0_WIDTH             2
+#define TYPEC_CC_PIN1_HAND_RSV1_0_REG   P66_5A_REG
+#define TYPEC_CC_PIN1_HAND_RSV1_0_MASK  0x03u
+#define TYPEC_CC_PIN1_HAND_RSV1_0_SHIFT 0
+#define TYPEC_CC_PIN1_HAND_RSV1_0_WIDTH 2
+
+/* ---- P66_5B (P66.5B) TYPEC_CC_PIN2_HAND: page 66 0x665B */
+#define P66_5B_REG                     0x665Bu
+#define P66_5B_NOKEEP_MASK             0x03u
+#define P66_5B_NOWR_MASK               0x03u
+#define P66_5B_W1C_MASK                0x00u
+#define P66_5B_FIXED                   0x00u
+#define TYPEC_CC_PIN2_HAND_REG         0x665Bu
+#define TYPEC_CC_PIN2_HAND_NOKEEP_MASK 0x03u
+#define TYPEC_CC_PIN2_HAND_NOWR_MASK   0x03u
+#define TYPEC_CC_PIN2_HAND_W1C_MASK    0x00u
+#define TYPEC_CC_PIN2_HAND_FIXED       0x00u
+/* P66.5B.rd_on (RW bits 7:7): rd_on */
+#define P66_5B_RD_ON_REG               P66_5B_REG
+#define P66_5B_RD_ON_MASK              0x80u
+#define P66_5B_RD_ON_SHIFT             7
+#define P66_5B_RD_ON_WIDTH             1
+#define P66_5B_RD_ON_WR_OK             1
+#define P66_5B_RD_ON_KEEP              0x7Cu
+#define P66_5B_RD_ON_FIXED             0x00u
+#define TYPEC_CC_PIN2_HAND_RD_ON_REG   P66_5B_REG
+#define TYPEC_CC_PIN2_HAND_RD_ON_MASK  0x80u
+#define TYPEC_CC_PIN2_HAND_RD_ON_SHIFT 7
+#define TYPEC_CC_PIN2_HAND_RD_ON_WIDTH 1
+#define TYPEC_CC_PIN2_HAND_RD_ON_WR_OK 1
+#define TYPEC_CC_PIN2_HAND_RD_ON_KEEP  0x7Cu
+#define TYPEC_CC_PIN2_HAND_RD_ON_FIXED 0x00u
+/* P66.5B.db_rd_off (RW bits 6:6): db_rd_off */
+#define P66_5B_DB_RD_OFF_REG               P66_5B_REG
+#define P66_5B_DB_RD_OFF_MASK              0x40u
+#define P66_5B_DB_RD_OFF_SHIFT             6
+#define P66_5B_DB_RD_OFF_WIDTH             1
+#define P66_5B_DB_RD_OFF_WR_OK             1
+#define P66_5B_DB_RD_OFF_KEEP              0xBCu
+#define P66_5B_DB_RD_OFF_FIXED             0x00u
+#define TYPEC_CC_PIN2_HAND_DB_RD_OFF_REG   P66_5B_REG
+#define TYPEC_CC_PIN2_HAND_DB_RD_OFF_MASK  0x40u
+#define TYPEC_CC_PIN2_HAND_DB_RD_OFF_SHIFT 6
+#define TYPEC_CC_PIN2_HAND_DB_RD_OFF_WIDTH 1
+#define TYPEC_CC_PIN2_HAND_DB_RD_OFF_WR_OK 1
+#define TYPEC_CC_PIN2_HAND_DB_RD_OFF_KEEP  0xBCu
+#define TYPEC_CC_PIN2_HAND_DB_RD_OFF_FIXED 0x00u
+/*
+ * P66.5B.rp_on (RW bits 5:3): one bit per pull-up: 12 kOhm, 36 kOhm, 4.7 kOhm; Silma keeps them 0
+ * (a sink)
+ */
+#define P66_5B_RP_ON_REG               P66_5B_REG
+#define P66_5B_RP_ON_MASK              0x38u
+#define P66_5B_RP_ON_SHIFT             3
+#define P66_5B_RP_ON_WIDTH             3
+#define P66_5B_RP_ON_WR_OK             1
+#define P66_5B_RP_ON_KEEP              0xC4u
+#define P66_5B_RP_ON_FIXED             0x00u
+#define TYPEC_CC_PIN2_HAND_RP_ON_REG   P66_5B_REG
+#define TYPEC_CC_PIN2_HAND_RP_ON_MASK  0x38u
+#define TYPEC_CC_PIN2_HAND_RP_ON_SHIFT 3
+#define TYPEC_CC_PIN2_HAND_RP_ON_WIDTH 3
+#define TYPEC_CC_PIN2_HAND_RP_ON_WR_OK 1
+#define TYPEC_CC_PIN2_HAND_RP_ON_KEEP  0xC4u
+#define TYPEC_CC_PIN2_HAND_RP_ON_FIXED 0x00u
+/* P66.5B.ra_on (RW bits 2:2): ra_on */
+#define P66_5B_RA_ON_REG               P66_5B_REG
+#define P66_5B_RA_ON_MASK              0x04u
+#define P66_5B_RA_ON_SHIFT             2
+#define P66_5B_RA_ON_WIDTH             1
+#define P66_5B_RA_ON_WR_OK             1
+#define P66_5B_RA_ON_KEEP              0xF8u
+#define P66_5B_RA_ON_FIXED             0x00u
+#define TYPEC_CC_PIN2_HAND_RA_ON_REG   P66_5B_REG
+#define TYPEC_CC_PIN2_HAND_RA_ON_MASK  0x04u
+#define TYPEC_CC_PIN2_HAND_RA_ON_SHIFT 2
+#define TYPEC_CC_PIN2_HAND_RA_ON_WIDTH 1
+#define TYPEC_CC_PIN2_HAND_RA_ON_WR_OK 1
+#define TYPEC_CC_PIN2_HAND_RA_ON_KEEP  0xF8u
+#define TYPEC_CC_PIN2_HAND_RA_ON_FIXED 0x00u
+/* P66.5B.rsv1_0 (RSV bits 1:0): Dummy */
+#define P66_5B_RSV1_0_REG               P66_5B_REG
+#define P66_5B_RSV1_0_MASK              0x03u
+#define P66_5B_RSV1_0_SHIFT             0
+#define P66_5B_RSV1_0_WIDTH             2
+#define TYPEC_CC_PIN2_HAND_RSV1_0_REG   P66_5B_REG
+#define TYPEC_CC_PIN2_HAND_RSV1_0_MASK  0x03u
+#define TYPEC_CC_PIN2_HAND_RSV1_0_SHIFT 0
+#define TYPEC_CC_PIN2_HAND_RSV1_0_WIDTH 2
+
+/* ---- P6F_01 (P6F.01) AUDIO_DAC_SRC: page 6F 0x6F01 */
+#define P6F_01_REG                0x6F01u
+#define P6F_01_NOKEEP_MASK        0x00u
+#define P6F_01_NOWR_MASK          0x00u
+#define P6F_01_W1C_MASK           0x00u
+#define P6F_01_FIXED              0x00u
+#define AUDIO_DAC_SRC_REG         0x6F01u
+#define AUDIO_DAC_SRC_NOKEEP_MASK 0x00u
+#define AUDIO_DAC_SRC_NOWR_MASK   0x00u
+#define AUDIO_DAC_SRC_W1C_MASK    0x00u
+#define AUDIO_DAC_SRC_FIXED       0x00u
+/* P6F.01.src (RW bits 2:0): 0 = the audio of the receivers, 6 = line-in */
+#define P6F_01_SRC_REG            P6F_01_REG
+#define P6F_01_SRC_MASK           0x07u
+#define P6F_01_SRC_SHIFT          0
+#define P6F_01_SRC_WIDTH          3
+#define P6F_01_SRC_WR_OK          1
+#define P6F_01_SRC_KEEP           0xF8u
+#define P6F_01_SRC_FIXED          0x00u
+#define P6F_01_SRC_RX             0x00u
+#define P6F_01_SRC_LINE_IN        0x06u
+#define AUDIO_DAC_SRC_SRC_REG     P6F_01_REG
+#define AUDIO_DAC_SRC_SRC_MASK    0x07u
+#define AUDIO_DAC_SRC_SRC_SHIFT   0
+#define AUDIO_DAC_SRC_SRC_WIDTH   3
+#define AUDIO_DAC_SRC_SRC_WR_OK   1
+#define AUDIO_DAC_SRC_SRC_KEEP    0xF8u
+#define AUDIO_DAC_SRC_SRC_FIXED   0x00u
+#define AUDIO_DAC_SRC_SRC_RX      0x00u
+#define AUDIO_DAC_SRC_SRC_LINE_IN 0x06u
 
 /* ---- P6F_20 (P6F.20) PWR_RXPORT_FIRST_GROUP: page 6F 0x6F20 */
 #define P6F_20_REG                         0x6F20u
@@ -42136,78 +54975,119 @@
 #define P6F_27_UFP_TPC_PWRCUT_SOFT_RST_KEEP  0x32u
 #define P6F_27_UFP_TPC_PWRCUT_SOFT_RST_FIXED 0x00u
 
-/* ---- P6F_28 (P6F.28): page 6F 0x6F28 */
-#define P6F_28_REG         0x6F28u
-#define P6F_28_NOKEEP_MASK 0xC4u
-#define P6F_28_NOWR_MASK   0xC4u
-#define P6F_28_W1C_MASK    0x00u
-#define P6F_28_FIXED       0x00u
-/*
- * P6F.28.other (RW bits 7:0): power control of the USB3 retimer group; listed for rule
- * M1A.OTHERGROUPS (not written in M1a)
- */
-#define P6F_28_OTHER_REG   P6F_28_REG
-#define P6F_28_OTHER_MASK  0xFFu
-#define P6F_28_OTHER_SHIFT 0
-#define P6F_28_OTHER_WIDTH 8
-#define P6F_28_OTHER_WR_OK 1
-#define P6F_28_OTHER_KEEP  0x00u
-#define P6F_28_OTHER_FIXED 0x00u
-/* P6F.28.u3_retmr_pwrcut_s_flag (RO bits 7:7): u3_retmr_pwrcut_s_flag */
-#define P6F_28_U3_RETMR_PWRCUT_S_FLAG_REG   P6F_28_REG
-#define P6F_28_U3_RETMR_PWRCUT_S_FLAG_MASK  0x80u
-#define P6F_28_U3_RETMR_PWRCUT_S_FLAG_SHIFT 7
-#define P6F_28_U3_RETMR_PWRCUT_S_FLAG_WIDTH 1
-/* P6F.28.u3_retmr_pwrcut_w_flag (RO bits 6:6): u3_retmr_pwrcut_w_flag */
-#define P6F_28_U3_RETMR_PWRCUT_W_FLAG_REG   P6F_28_REG
-#define P6F_28_U3_RETMR_PWRCUT_W_FLAG_MASK  0x40u
-#define P6F_28_U3_RETMR_PWRCUT_W_FLAG_SHIFT 6
-#define P6F_28_U3_RETMR_PWRCUT_W_FLAG_WIDTH 1
-/* P6F.28.u3_retmr_pwrcut_s_en (RW bits 5:5): u3_retmr_pwrcut_s_en */
-#define P6F_28_U3_RETMR_PWRCUT_S_EN_REG   P6F_28_REG
-#define P6F_28_U3_RETMR_PWRCUT_S_EN_MASK  0x20u
-#define P6F_28_U3_RETMR_PWRCUT_S_EN_SHIFT 5
-#define P6F_28_U3_RETMR_PWRCUT_S_EN_WIDTH 1
-#define P6F_28_U3_RETMR_PWRCUT_S_EN_WR_OK 1
-#define P6F_28_U3_RETMR_PWRCUT_S_EN_KEEP  0x1Bu
-#define P6F_28_U3_RETMR_PWRCUT_S_EN_FIXED 0x00u
-/* P6F.28.u3_retmr_pwrcut_w_en (RW bits 4:4): u3_retmr_pwrcut_w_en */
-#define P6F_28_U3_RETMR_PWRCUT_W_EN_REG   P6F_28_REG
-#define P6F_28_U3_RETMR_PWRCUT_W_EN_MASK  0x10u
-#define P6F_28_U3_RETMR_PWRCUT_W_EN_SHIFT 4
-#define P6F_28_U3_RETMR_PWRCUT_W_EN_WIDTH 1
-#define P6F_28_U3_RETMR_PWRCUT_W_EN_WR_OK 1
-#define P6F_28_U3_RETMR_PWRCUT_W_EN_KEEP  0x2Bu
-#define P6F_28_U3_RETMR_PWRCUT_W_EN_FIXED 0x00u
-/* P6F.28.usb3_isolate (RW bits 3:3): usb3_isolate */
-#define P6F_28_USB3_ISOLATE_REG   P6F_28_REG
-#define P6F_28_USB3_ISOLATE_MASK  0x08u
-#define P6F_28_USB3_ISOLATE_SHIFT 3
-#define P6F_28_USB3_ISOLATE_WIDTH 1
-#define P6F_28_USB3_ISOLATE_WR_OK 1
-#define P6F_28_USB3_ISOLATE_KEEP  0x33u
-#define P6F_28_USB3_ISOLATE_FIXED 0x00u
+/* ---- P6F_28 (P6F.28) PWR_U3_GROUP: page 6F 0x6F28 */
+#define P6F_28_REG               0x6F28u
+#define P6F_28_NOKEEP_MASK       0xC4u
+#define P6F_28_NOWR_MASK         0xC4u
+#define P6F_28_W1C_MASK          0x00u
+#define P6F_28_FIXED             0x00u
+#define PWR_U3_GROUP_REG         0x6F28u
+#define PWR_U3_GROUP_NOKEEP_MASK 0xC4u
+#define PWR_U3_GROUP_NOWR_MASK   0xC4u
+#define PWR_U3_GROUP_W1C_MASK    0x00u
+#define PWR_U3_GROUP_FIXED       0x00u
+/* P6F.28.strong_flag (RO bits 7:7): USB3 retimer group strong switch reports on */
+#define P6F_28_STRONG_FLAG_REG         P6F_28_REG
+#define P6F_28_STRONG_FLAG_MASK        0x80u
+#define P6F_28_STRONG_FLAG_SHIFT       7
+#define P6F_28_STRONG_FLAG_WIDTH       1
+#define PWR_U3_GROUP_STRONG_FLAG_REG   P6F_28_REG
+#define PWR_U3_GROUP_STRONG_FLAG_MASK  0x80u
+#define PWR_U3_GROUP_STRONG_FLAG_SHIFT 7
+#define PWR_U3_GROUP_STRONG_FLAG_WIDTH 1
+/* P6F.28.weak_flag (RO bits 6:6): USB3 retimer group weak switch reports on */
+#define P6F_28_WEAK_FLAG_REG         P6F_28_REG
+#define P6F_28_WEAK_FLAG_MASK        0x40u
+#define P6F_28_WEAK_FLAG_SHIFT       6
+#define P6F_28_WEAK_FLAG_WIDTH       1
+#define PWR_U3_GROUP_WEAK_FLAG_REG   P6F_28_REG
+#define PWR_U3_GROUP_WEAK_FLAG_MASK  0x40u
+#define PWR_U3_GROUP_WEAK_FLAG_SHIFT 6
+#define PWR_U3_GROUP_WEAK_FLAG_WIDTH 1
+/* P6F.28.strong_en (RW bits 5:5): USB3 retimer group strong switch, 1 = on */
+#define P6F_28_STRONG_EN_REG         P6F_28_REG
+#define P6F_28_STRONG_EN_MASK        0x20u
+#define P6F_28_STRONG_EN_SHIFT       5
+#define P6F_28_STRONG_EN_WIDTH       1
+#define P6F_28_STRONG_EN_WR_OK       1
+#define P6F_28_STRONG_EN_KEEP        0x1Bu
+#define P6F_28_STRONG_EN_FIXED       0x00u
+#define PWR_U3_GROUP_STRONG_EN_REG   P6F_28_REG
+#define PWR_U3_GROUP_STRONG_EN_MASK  0x20u
+#define PWR_U3_GROUP_STRONG_EN_SHIFT 5
+#define PWR_U3_GROUP_STRONG_EN_WIDTH 1
+#define PWR_U3_GROUP_STRONG_EN_WR_OK 1
+#define PWR_U3_GROUP_STRONG_EN_KEEP  0x1Bu
+#define PWR_U3_GROUP_STRONG_EN_FIXED 0x00u
+/* P6F.28.weak_en (RW bits 4:4): USB3 retimer group weak switch, 1 = on */
+#define P6F_28_WEAK_EN_REG         P6F_28_REG
+#define P6F_28_WEAK_EN_MASK        0x10u
+#define P6F_28_WEAK_EN_SHIFT       4
+#define P6F_28_WEAK_EN_WIDTH       1
+#define P6F_28_WEAK_EN_WR_OK       1
+#define P6F_28_WEAK_EN_KEEP        0x2Bu
+#define P6F_28_WEAK_EN_FIXED       0x00u
+#define PWR_U3_GROUP_WEAK_EN_REG   P6F_28_REG
+#define PWR_U3_GROUP_WEAK_EN_MASK  0x10u
+#define PWR_U3_GROUP_WEAK_EN_SHIFT 4
+#define PWR_U3_GROUP_WEAK_EN_WIDTH 1
+#define PWR_U3_GROUP_WEAK_EN_WR_OK 1
+#define PWR_U3_GROUP_WEAK_EN_KEEP  0x2Bu
+#define PWR_U3_GROUP_WEAK_EN_FIXED 0x00u
+/* P6F.28.analog_iso (RW bits 3:3): USB3 retimer analog part isolation, 1 = isolated */
+#define P6F_28_ANALOG_ISO_REG         P6F_28_REG
+#define P6F_28_ANALOG_ISO_MASK        0x08u
+#define P6F_28_ANALOG_ISO_SHIFT       3
+#define P6F_28_ANALOG_ISO_WIDTH       1
+#define P6F_28_ANALOG_ISO_WR_OK       1
+#define P6F_28_ANALOG_ISO_KEEP        0x33u
+#define P6F_28_ANALOG_ISO_FIXED       0x00u
+#define PWR_U3_GROUP_ANALOG_ISO_REG   P6F_28_REG
+#define PWR_U3_GROUP_ANALOG_ISO_MASK  0x08u
+#define PWR_U3_GROUP_ANALOG_ISO_SHIFT 3
+#define PWR_U3_GROUP_ANALOG_ISO_WIDTH 1
+#define PWR_U3_GROUP_ANALOG_ISO_WR_OK 1
+#define PWR_U3_GROUP_ANALOG_ISO_KEEP  0x33u
+#define PWR_U3_GROUP_ANALOG_ISO_FIXED 0x00u
 /* P6F.28.rsv2_2 (RSV bits 2:2): Reserved */
-#define P6F_28_RSV2_2_REG   P6F_28_REG
-#define P6F_28_RSV2_2_MASK  0x04u
-#define P6F_28_RSV2_2_SHIFT 2
-#define P6F_28_RSV2_2_WIDTH 1
-/* P6F.28.u3_retmr_pwrcut_iso_ctrl (RW bits 1:1): u3_retmr_pwrcut_iso_ctrl */
-#define P6F_28_U3_RETMR_PWRCUT_ISO_CTRL_REG   P6F_28_REG
-#define P6F_28_U3_RETMR_PWRCUT_ISO_CTRL_MASK  0x02u
-#define P6F_28_U3_RETMR_PWRCUT_ISO_CTRL_SHIFT 1
-#define P6F_28_U3_RETMR_PWRCUT_ISO_CTRL_WIDTH 1
-#define P6F_28_U3_RETMR_PWRCUT_ISO_CTRL_WR_OK 1
-#define P6F_28_U3_RETMR_PWRCUT_ISO_CTRL_KEEP  0x39u
-#define P6F_28_U3_RETMR_PWRCUT_ISO_CTRL_FIXED 0x00u
-/* P6F.28.u3_retmr_pwrcut_soft_rst (RW bits 0:0): u3_retmr_pwrcut_soft_rst */
-#define P6F_28_U3_RETMR_PWRCUT_SOFT_RST_REG   P6F_28_REG
-#define P6F_28_U3_RETMR_PWRCUT_SOFT_RST_MASK  0x01u
-#define P6F_28_U3_RETMR_PWRCUT_SOFT_RST_SHIFT 0
-#define P6F_28_U3_RETMR_PWRCUT_SOFT_RST_WIDTH 1
-#define P6F_28_U3_RETMR_PWRCUT_SOFT_RST_WR_OK 1
-#define P6F_28_U3_RETMR_PWRCUT_SOFT_RST_KEEP  0x3Au
-#define P6F_28_U3_RETMR_PWRCUT_SOFT_RST_FIXED 0x00u
+#define P6F_28_RSV2_2_REG         P6F_28_REG
+#define P6F_28_RSV2_2_MASK        0x04u
+#define P6F_28_RSV2_2_SHIFT       2
+#define P6F_28_RSV2_2_WIDTH       1
+#define PWR_U3_GROUP_RSV2_2_REG   P6F_28_REG
+#define PWR_U3_GROUP_RSV2_2_MASK  0x04u
+#define PWR_U3_GROUP_RSV2_2_SHIFT 2
+#define PWR_U3_GROUP_RSV2_2_WIDTH 1
+/* P6F.28.dig_iso (RW bits 1:1): USB3 retimer group digital isolation, 1 = isolated */
+#define P6F_28_DIG_ISO_REG         P6F_28_REG
+#define P6F_28_DIG_ISO_MASK        0x02u
+#define P6F_28_DIG_ISO_SHIFT       1
+#define P6F_28_DIG_ISO_WIDTH       1
+#define P6F_28_DIG_ISO_WR_OK       1
+#define P6F_28_DIG_ISO_KEEP        0x39u
+#define P6F_28_DIG_ISO_FIXED       0x00u
+#define PWR_U3_GROUP_DIG_ISO_REG   P6F_28_REG
+#define PWR_U3_GROUP_DIG_ISO_MASK  0x02u
+#define PWR_U3_GROUP_DIG_ISO_SHIFT 1
+#define PWR_U3_GROUP_DIG_ISO_WIDTH 1
+#define PWR_U3_GROUP_DIG_ISO_WR_OK 1
+#define PWR_U3_GROUP_DIG_ISO_KEEP  0x39u
+#define PWR_U3_GROUP_DIG_ISO_FIXED 0x00u
+/* P6F.28.soft_reset (RW bits 0:0): USB3 retimer group block soft reset, 1 = held in reset */
+#define P6F_28_SOFT_RESET_REG         P6F_28_REG
+#define P6F_28_SOFT_RESET_MASK        0x01u
+#define P6F_28_SOFT_RESET_SHIFT       0
+#define P6F_28_SOFT_RESET_WIDTH       1
+#define P6F_28_SOFT_RESET_WR_OK       1
+#define P6F_28_SOFT_RESET_KEEP        0x3Au
+#define P6F_28_SOFT_RESET_FIXED       0x00u
+#define PWR_U3_GROUP_SOFT_RESET_REG   P6F_28_REG
+#define PWR_U3_GROUP_SOFT_RESET_MASK  0x01u
+#define PWR_U3_GROUP_SOFT_RESET_SHIFT 0
+#define PWR_U3_GROUP_SOFT_RESET_WIDTH 1
+#define PWR_U3_GROUP_SOFT_RESET_WR_OK 1
+#define PWR_U3_GROUP_SOFT_RESET_KEEP  0x3Au
+#define PWR_U3_GROUP_SOFT_RESET_FIXED 0x00u
 
 /* ---- P6F_29 (P6F.29) PWR_RXPHY_GROUP: page 6F 0x6F29 */
 #define P6F_29_REG                  0x6F29u
@@ -43503,23 +56383,104 @@
 #define CLK_GDI_RSV7_5_SHIFT 5
 #define CLK_GDI_RSV7_5_WIDTH 3
 
-/* ---- P80_0B (P80.0B): page 80 0x800B */
-#define P80_0B_REG         0x800Bu
-#define P80_0B_NOKEEP_MASK 0x00u
-#define P80_0B_NOWR_MASK   0x00u
-#define P80_0B_W1C_MASK    0x00u
-#define P80_0B_FIXED       0x00u
-/*
- * P80.0B.other (RW bits 7:0): power control of the HDCP 2.2 group; listed for rule M1A.OTHERGROUPS
- * (not written in M1a)
- */
-#define P80_0B_OTHER_REG   P80_0B_REG
-#define P80_0B_OTHER_MASK  0xFFu
-#define P80_0B_OTHER_SHIFT 0
-#define P80_0B_OTHER_WIDTH 8
-#define P80_0B_OTHER_WR_OK 1
-#define P80_0B_OTHER_KEEP  0x00u
-#define P80_0B_OTHER_FIXED 0x00u
+/* ---- P80_0B (P80.0B) PWR_HDCP22_GROUP: page 80 0x800B */
+#define P80_0B_REG                   0x800Bu
+#define P80_0B_NOKEEP_MASK           0xCCu
+#define P80_0B_NOWR_MASK             0xCCu
+#define P80_0B_W1C_MASK              0x00u
+#define P80_0B_FIXED                 0x00u
+#define PWR_HDCP22_GROUP_REG         0x800Bu
+#define PWR_HDCP22_GROUP_NOKEEP_MASK 0xCCu
+#define PWR_HDCP22_GROUP_NOWR_MASK   0xCCu
+#define PWR_HDCP22_GROUP_W1C_MASK    0x00u
+#define PWR_HDCP22_GROUP_FIXED       0x00u
+/* P80.0B.strong_flag (RO bits 7:7): HDCP 2.2 group strong switch reports on */
+#define P80_0B_STRONG_FLAG_REG             P80_0B_REG
+#define P80_0B_STRONG_FLAG_MASK            0x80u
+#define P80_0B_STRONG_FLAG_SHIFT           7
+#define P80_0B_STRONG_FLAG_WIDTH           1
+#define PWR_HDCP22_GROUP_STRONG_FLAG_REG   P80_0B_REG
+#define PWR_HDCP22_GROUP_STRONG_FLAG_MASK  0x80u
+#define PWR_HDCP22_GROUP_STRONG_FLAG_SHIFT 7
+#define PWR_HDCP22_GROUP_STRONG_FLAG_WIDTH 1
+/* P80.0B.weak_flag (RO bits 6:6): HDCP 2.2 group weak switch reports on */
+#define P80_0B_WEAK_FLAG_REG             P80_0B_REG
+#define P80_0B_WEAK_FLAG_MASK            0x40u
+#define P80_0B_WEAK_FLAG_SHIFT           6
+#define P80_0B_WEAK_FLAG_WIDTH           1
+#define PWR_HDCP22_GROUP_WEAK_FLAG_REG   P80_0B_REG
+#define PWR_HDCP22_GROUP_WEAK_FLAG_MASK  0x40u
+#define PWR_HDCP22_GROUP_WEAK_FLAG_SHIFT 6
+#define PWR_HDCP22_GROUP_WEAK_FLAG_WIDTH 1
+/* P80.0B.strong_en (RW bits 5:5): HDCP 2.2 group strong switch, 1 = on */
+#define P80_0B_STRONG_EN_REG             P80_0B_REG
+#define P80_0B_STRONG_EN_MASK            0x20u
+#define P80_0B_STRONG_EN_SHIFT           5
+#define P80_0B_STRONG_EN_WIDTH           1
+#define P80_0B_STRONG_EN_WR_OK           1
+#define P80_0B_STRONG_EN_KEEP            0x13u
+#define P80_0B_STRONG_EN_FIXED           0x00u
+#define PWR_HDCP22_GROUP_STRONG_EN_REG   P80_0B_REG
+#define PWR_HDCP22_GROUP_STRONG_EN_MASK  0x20u
+#define PWR_HDCP22_GROUP_STRONG_EN_SHIFT 5
+#define PWR_HDCP22_GROUP_STRONG_EN_WIDTH 1
+#define PWR_HDCP22_GROUP_STRONG_EN_WR_OK 1
+#define PWR_HDCP22_GROUP_STRONG_EN_KEEP  0x13u
+#define PWR_HDCP22_GROUP_STRONG_EN_FIXED 0x00u
+/* P80.0B.weak_en (RW bits 4:4): HDCP 2.2 group weak switch, 1 = on */
+#define P80_0B_WEAK_EN_REG             P80_0B_REG
+#define P80_0B_WEAK_EN_MASK            0x10u
+#define P80_0B_WEAK_EN_SHIFT           4
+#define P80_0B_WEAK_EN_WIDTH           1
+#define P80_0B_WEAK_EN_WR_OK           1
+#define P80_0B_WEAK_EN_KEEP            0x23u
+#define P80_0B_WEAK_EN_FIXED           0x00u
+#define PWR_HDCP22_GROUP_WEAK_EN_REG   P80_0B_REG
+#define PWR_HDCP22_GROUP_WEAK_EN_MASK  0x10u
+#define PWR_HDCP22_GROUP_WEAK_EN_SHIFT 4
+#define PWR_HDCP22_GROUP_WEAK_EN_WIDTH 1
+#define PWR_HDCP22_GROUP_WEAK_EN_WR_OK 1
+#define PWR_HDCP22_GROUP_WEAK_EN_KEEP  0x23u
+#define PWR_HDCP22_GROUP_WEAK_EN_FIXED 0x00u
+/* P80.0B.rsv3_2 (RSV bits 3:2): Reserved */
+#define P80_0B_RSV3_2_REG             P80_0B_REG
+#define P80_0B_RSV3_2_MASK            0x0Cu
+#define P80_0B_RSV3_2_SHIFT           2
+#define P80_0B_RSV3_2_WIDTH           2
+#define PWR_HDCP22_GROUP_RSV3_2_REG   P80_0B_REG
+#define PWR_HDCP22_GROUP_RSV3_2_MASK  0x0Cu
+#define PWR_HDCP22_GROUP_RSV3_2_SHIFT 2
+#define PWR_HDCP22_GROUP_RSV3_2_WIDTH 2
+/* P80.0B.iso (RW bits 1:1): HDCP 2.2 group isolation, 1 = isolated */
+#define P80_0B_ISO_REG             P80_0B_REG
+#define P80_0B_ISO_MASK            0x02u
+#define P80_0B_ISO_SHIFT           1
+#define P80_0B_ISO_WIDTH           1
+#define P80_0B_ISO_WR_OK           1
+#define P80_0B_ISO_KEEP            0x31u
+#define P80_0B_ISO_FIXED           0x00u
+#define PWR_HDCP22_GROUP_ISO_REG   P80_0B_REG
+#define PWR_HDCP22_GROUP_ISO_MASK  0x02u
+#define PWR_HDCP22_GROUP_ISO_SHIFT 1
+#define PWR_HDCP22_GROUP_ISO_WIDTH 1
+#define PWR_HDCP22_GROUP_ISO_WR_OK 1
+#define PWR_HDCP22_GROUP_ISO_KEEP  0x31u
+#define PWR_HDCP22_GROUP_ISO_FIXED 0x00u
+/* P80.0B.reset (RW bits 0:0): HDCP 2.2 group block reset, 1 = held in reset */
+#define P80_0B_RESET_REG             P80_0B_REG
+#define P80_0B_RESET_MASK            0x01u
+#define P80_0B_RESET_SHIFT           0
+#define P80_0B_RESET_WIDTH           1
+#define P80_0B_RESET_WR_OK           1
+#define P80_0B_RESET_KEEP            0x32u
+#define P80_0B_RESET_FIXED           0x00u
+#define PWR_HDCP22_GROUP_RESET_REG   P80_0B_REG
+#define PWR_HDCP22_GROUP_RESET_MASK  0x01u
+#define PWR_HDCP22_GROUP_RESET_SHIFT 0
+#define PWR_HDCP22_GROUP_RESET_WIDTH 1
+#define PWR_HDCP22_GROUP_RESET_WR_OK 1
+#define PWR_HDCP22_GROUP_RESET_KEEP  0x32u
+#define PWR_HDCP22_GROUP_RESET_FIXED 0x00u
 
 /* ---- P80_0E (P80.0E): page 80 0x800E */
 #define P80_0E_REG         0x800Eu
@@ -46300,574 +59261,2103 @@
 #define EDPTX_AUX_RXERR_FLAGS_CLEAR     0x0Fu
 #define EDPTX_AUX_RXERR_FLAGS_CLEAR_ALL 0x0Fu
 
-/* ---- PB5_00 (PB5.00): page B5 0xB500 */
-#define PB5_00_REG         0xB500u
-#define PB5_00_NOKEEP_MASK 0x03u
-#define PB5_00_NOWR_MASK   0x03u
-#define PB5_00_W1C_MASK    0x00u
-#define PB5_00_FIXED       0x00u
+/* ---- PB5_00 (PB5.00) DPRX_MAC_RESET: page B5 0xB500 */
+#define PB5_00_REG                 0xB500u
+#define PB5_00_NOKEEP_MASK         0x03u
+#define PB5_00_NOWR_MASK           0x03u
+#define PB5_00_W1C_MASK            0x00u
+#define PB5_00_FIXED               0x00u
+#define DPRX_MAC_RESET_REG         0xB500u
+#define DPRX_MAC_RESET_NOKEEP_MASK 0x03u
+#define DPRX_MAC_RESET_NOWR_MASK   0x03u
+#define DPRX_MAC_RESET_W1C_MASK    0x00u
+#define DPRX_MAC_RESET_FIXED       0x00u
 /* PB5.00.dpf_reset (RW bits 7:7): dpf_reset */
-#define PB5_00_DPF_RESET_REG   PB5_00_REG
-#define PB5_00_DPF_RESET_MASK  0x80u
-#define PB5_00_DPF_RESET_SHIFT 7
-#define PB5_00_DPF_RESET_WIDTH 1
-#define PB5_00_DPF_RESET_WR_OK 1
-#define PB5_00_DPF_RESET_KEEP  0x7Cu
-#define PB5_00_DPF_RESET_FIXED 0x00u
+#define PB5_00_DPF_RESET_REG           PB5_00_REG
+#define PB5_00_DPF_RESET_MASK          0x80u
+#define PB5_00_DPF_RESET_SHIFT         7
+#define PB5_00_DPF_RESET_WIDTH         1
+#define PB5_00_DPF_RESET_WR_OK         1
+#define PB5_00_DPF_RESET_KEEP          0x7Cu
+#define PB5_00_DPF_RESET_FIXED         0x00u
+#define DPRX_MAC_RESET_DPF_RESET_REG   PB5_00_REG
+#define DPRX_MAC_RESET_DPF_RESET_MASK  0x80u
+#define DPRX_MAC_RESET_DPF_RESET_SHIFT 7
+#define DPRX_MAC_RESET_DPF_RESET_WIDTH 1
+#define DPRX_MAC_RESET_DPF_RESET_WR_OK 1
+#define DPRX_MAC_RESET_DPF_RESET_KEEP  0x7Cu
+#define DPRX_MAC_RESET_DPF_RESET_FIXED 0x00u
 /* PB5.00.pr_reset (RW bits 6:6): pr_reset */
-#define PB5_00_PR_RESET_REG   PB5_00_REG
-#define PB5_00_PR_RESET_MASK  0x40u
-#define PB5_00_PR_RESET_SHIFT 6
-#define PB5_00_PR_RESET_WIDTH 1
-#define PB5_00_PR_RESET_WR_OK 1
-#define PB5_00_PR_RESET_KEEP  0xBCu
-#define PB5_00_PR_RESET_FIXED 0x00u
+#define PB5_00_PR_RESET_REG           PB5_00_REG
+#define PB5_00_PR_RESET_MASK          0x40u
+#define PB5_00_PR_RESET_SHIFT         6
+#define PB5_00_PR_RESET_WIDTH         1
+#define PB5_00_PR_RESET_WR_OK         1
+#define PB5_00_PR_RESET_KEEP          0xBCu
+#define PB5_00_PR_RESET_FIXED         0x00u
+#define DPRX_MAC_RESET_PR_RESET_REG   PB5_00_REG
+#define DPRX_MAC_RESET_PR_RESET_MASK  0x40u
+#define DPRX_MAC_RESET_PR_RESET_SHIFT 6
+#define DPRX_MAC_RESET_PR_RESET_WIDTH 1
+#define DPRX_MAC_RESET_PR_RESET_WR_OK 1
+#define DPRX_MAC_RESET_PR_RESET_KEEP  0xBCu
+#define DPRX_MAC_RESET_PR_RESET_FIXED 0x00u
 /* PB5.00.lnaj_reset (RW bits 5:5): lnaj_reset */
-#define PB5_00_LNAJ_RESET_REG   PB5_00_REG
-#define PB5_00_LNAJ_RESET_MASK  0x20u
-#define PB5_00_LNAJ_RESET_SHIFT 5
-#define PB5_00_LNAJ_RESET_WIDTH 1
-#define PB5_00_LNAJ_RESET_WR_OK 1
-#define PB5_00_LNAJ_RESET_KEEP  0xDCu
-#define PB5_00_LNAJ_RESET_FIXED 0x00u
+#define PB5_00_LNAJ_RESET_REG           PB5_00_REG
+#define PB5_00_LNAJ_RESET_MASK          0x20u
+#define PB5_00_LNAJ_RESET_SHIFT         5
+#define PB5_00_LNAJ_RESET_WIDTH         1
+#define PB5_00_LNAJ_RESET_WR_OK         1
+#define PB5_00_LNAJ_RESET_KEEP          0xDCu
+#define PB5_00_LNAJ_RESET_FIXED         0x00u
+#define DPRX_MAC_RESET_LNAJ_RESET_REG   PB5_00_REG
+#define DPRX_MAC_RESET_LNAJ_RESET_MASK  0x20u
+#define DPRX_MAC_RESET_LNAJ_RESET_SHIFT 5
+#define DPRX_MAC_RESET_LNAJ_RESET_WIDTH 1
+#define DPRX_MAC_RESET_LNAJ_RESET_WR_OK 1
+#define DPRX_MAC_RESET_LNAJ_RESET_KEEP  0xDCu
+#define DPRX_MAC_RESET_LNAJ_RESET_FIXED 0x00u
 /* PB5.00.sec_reset (RW bits 4:4): sec_reset */
-#define PB5_00_SEC_RESET_REG   PB5_00_REG
-#define PB5_00_SEC_RESET_MASK  0x10u
-#define PB5_00_SEC_RESET_SHIFT 4
-#define PB5_00_SEC_RESET_WIDTH 1
-#define PB5_00_SEC_RESET_WR_OK 1
-#define PB5_00_SEC_RESET_KEEP  0xECu
-#define PB5_00_SEC_RESET_FIXED 0x00u
+#define PB5_00_SEC_RESET_REG           PB5_00_REG
+#define PB5_00_SEC_RESET_MASK          0x10u
+#define PB5_00_SEC_RESET_SHIFT         4
+#define PB5_00_SEC_RESET_WIDTH         1
+#define PB5_00_SEC_RESET_WR_OK         1
+#define PB5_00_SEC_RESET_KEEP          0xECu
+#define PB5_00_SEC_RESET_FIXED         0x00u
+#define DPRX_MAC_RESET_SEC_RESET_REG   PB5_00_REG
+#define DPRX_MAC_RESET_SEC_RESET_MASK  0x10u
+#define DPRX_MAC_RESET_SEC_RESET_SHIFT 4
+#define DPRX_MAC_RESET_SEC_RESET_WIDTH 1
+#define DPRX_MAC_RESET_SEC_RESET_WR_OK 1
+#define DPRX_MAC_RESET_SEC_RESET_KEEP  0xECu
+#define DPRX_MAC_RESET_SEC_RESET_FIXED 0x00u
 /* PB5.00.sthd_reset (RW bits 3:3): sthd_reset */
-#define PB5_00_STHD_RESET_REG   PB5_00_REG
-#define PB5_00_STHD_RESET_MASK  0x08u
-#define PB5_00_STHD_RESET_SHIFT 3
-#define PB5_00_STHD_RESET_WIDTH 1
-#define PB5_00_STHD_RESET_WR_OK 1
-#define PB5_00_STHD_RESET_KEEP  0xF4u
-#define PB5_00_STHD_RESET_FIXED 0x00u
+#define PB5_00_STHD_RESET_REG           PB5_00_REG
+#define PB5_00_STHD_RESET_MASK          0x08u
+#define PB5_00_STHD_RESET_SHIFT         3
+#define PB5_00_STHD_RESET_WIDTH         1
+#define PB5_00_STHD_RESET_WR_OK         1
+#define PB5_00_STHD_RESET_KEEP          0xF4u
+#define PB5_00_STHD_RESET_FIXED         0x00u
+#define DPRX_MAC_RESET_STHD_RESET_REG   PB5_00_REG
+#define DPRX_MAC_RESET_STHD_RESET_MASK  0x08u
+#define DPRX_MAC_RESET_STHD_RESET_SHIFT 3
+#define DPRX_MAC_RESET_STHD_RESET_WIDTH 1
+#define DPRX_MAC_RESET_STHD_RESET_WR_OK 1
+#define DPRX_MAC_RESET_STHD_RESET_KEEP  0xF4u
+#define DPRX_MAC_RESET_STHD_RESET_FIXED 0x00u
 /* PB5.00.sclkg_reset (RW bits 2:2): sclkg_reset */
-#define PB5_00_SCLKG_RESET_REG   PB5_00_REG
-#define PB5_00_SCLKG_RESET_MASK  0x04u
-#define PB5_00_SCLKG_RESET_SHIFT 2
-#define PB5_00_SCLKG_RESET_WIDTH 1
-#define PB5_00_SCLKG_RESET_WR_OK 1
-#define PB5_00_SCLKG_RESET_KEEP  0xF8u
-#define PB5_00_SCLKG_RESET_FIXED 0x00u
+#define PB5_00_SCLKG_RESET_REG           PB5_00_REG
+#define PB5_00_SCLKG_RESET_MASK          0x04u
+#define PB5_00_SCLKG_RESET_SHIFT         2
+#define PB5_00_SCLKG_RESET_WIDTH         1
+#define PB5_00_SCLKG_RESET_WR_OK         1
+#define PB5_00_SCLKG_RESET_KEEP          0xF8u
+#define PB5_00_SCLKG_RESET_FIXED         0x00u
+#define DPRX_MAC_RESET_SCLKG_RESET_REG   PB5_00_REG
+#define DPRX_MAC_RESET_SCLKG_RESET_MASK  0x04u
+#define DPRX_MAC_RESET_SCLKG_RESET_SHIFT 2
+#define DPRX_MAC_RESET_SCLKG_RESET_WIDTH 1
+#define DPRX_MAC_RESET_SCLKG_RESET_WR_OK 1
+#define DPRX_MAC_RESET_SCLKG_RESET_KEEP  0xF8u
+#define DPRX_MAC_RESET_SCLKG_RESET_FIXED 0x00u
 /* PB5.00.rsv1_0 (RSV bits 1:0): Reserved */
-#define PB5_00_RSV1_0_REG   PB5_00_REG
-#define PB5_00_RSV1_0_MASK  0x03u
-#define PB5_00_RSV1_0_SHIFT 0
-#define PB5_00_RSV1_0_WIDTH 2
+#define PB5_00_RSV1_0_REG           PB5_00_REG
+#define PB5_00_RSV1_0_MASK          0x03u
+#define PB5_00_RSV1_0_SHIFT         0
+#define PB5_00_RSV1_0_WIDTH         2
+#define DPRX_MAC_RESET_RSV1_0_REG   PB5_00_REG
+#define DPRX_MAC_RESET_RSV1_0_MASK  0x03u
+#define DPRX_MAC_RESET_RSV1_0_SHIFT 0
+#define DPRX_MAC_RESET_RSV1_0_WIDTH 2
 
-/* ---- PB5_A0 (PB5.A0): page B5 0xB5A0 */
-#define PB5_A0_REG         0xB5A0u
-#define PB5_A0_NOKEEP_MASK 0x10u
-#define PB5_A0_NOWR_MASK   0x10u
-#define PB5_A0_W1C_MASK    0x00u
-#define PB5_A0_FIXED       0x00u
+/* ---- PB5_20 (PB5.20) DPRX_PIXGEN_CTRL: page B5 0xB520 */
+#define PB5_20_REG                   0xB520u
+#define PB5_20_NOKEEP_MASK           0x00u
+#define PB5_20_NOWR_MASK             0x00u
+#define PB5_20_W1C_MASK              0x00u
+#define PB5_20_FIXED                 0x00u
+#define DPRX_PIXGEN_CTRL_REG         0xB520u
+#define DPRX_PIXGEN_CTRL_NOKEEP_MASK 0x00u
+#define DPRX_PIXGEN_CTRL_NOWR_MASK   0x00u
+#define DPRX_PIXGEN_CTRL_W1C_MASK    0x00u
+#define DPRX_PIXGEN_CTRL_FIXED       0x00u
+/* PB5.20.ovud_clr_sel (RW bits 7:6): ovud_clr_sel */
+#define PB5_20_OVUD_CLR_SEL_REG             PB5_20_REG
+#define PB5_20_OVUD_CLR_SEL_MASK            0xC0u
+#define PB5_20_OVUD_CLR_SEL_SHIFT           6
+#define PB5_20_OVUD_CLR_SEL_WIDTH           2
+#define PB5_20_OVUD_CLR_SEL_WR_OK           1
+#define PB5_20_OVUD_CLR_SEL_KEEP            0x3Fu
+#define PB5_20_OVUD_CLR_SEL_FIXED           0x00u
+#define DPRX_PIXGEN_CTRL_OVUD_CLR_SEL_REG   PB5_20_REG
+#define DPRX_PIXGEN_CTRL_OVUD_CLR_SEL_MASK  0xC0u
+#define DPRX_PIXGEN_CTRL_OVUD_CLR_SEL_SHIFT 6
+#define DPRX_PIXGEN_CTRL_OVUD_CLR_SEL_WIDTH 2
+#define DPRX_PIXGEN_CTRL_OVUD_CLR_SEL_WR_OK 1
+#define DPRX_PIXGEN_CTRL_OVUD_CLR_SEL_KEEP  0x3Fu
+#define DPRX_PIXGEN_CTRL_OVUD_CLR_SEL_FIXED 0x00u
+/* PB5.20.pr_lfifo_rst_sel (RW bits 5:5): pr_lfifo_rst_sel */
+#define PB5_20_PR_LFIFO_RST_SEL_REG             PB5_20_REG
+#define PB5_20_PR_LFIFO_RST_SEL_MASK            0x20u
+#define PB5_20_PR_LFIFO_RST_SEL_SHIFT           5
+#define PB5_20_PR_LFIFO_RST_SEL_WIDTH           1
+#define PB5_20_PR_LFIFO_RST_SEL_WR_OK           1
+#define PB5_20_PR_LFIFO_RST_SEL_KEEP            0xDFu
+#define PB5_20_PR_LFIFO_RST_SEL_FIXED           0x00u
+#define DPRX_PIXGEN_CTRL_PR_LFIFO_RST_SEL_REG   PB5_20_REG
+#define DPRX_PIXGEN_CTRL_PR_LFIFO_RST_SEL_MASK  0x20u
+#define DPRX_PIXGEN_CTRL_PR_LFIFO_RST_SEL_SHIFT 5
+#define DPRX_PIXGEN_CTRL_PR_LFIFO_RST_SEL_WIDTH 1
+#define DPRX_PIXGEN_CTRL_PR_LFIFO_RST_SEL_WR_OK 1
+#define DPRX_PIXGEN_CTRL_PR_LFIFO_RST_SEL_KEEP  0xDFu
+#define DPRX_PIXGEN_CTRL_PR_LFIFO_RST_SEL_FIXED 0x00u
+/* PB5.20.component_format (RW bits 4:3): 0 = RGB */
+#define PB5_20_COMPONENT_FORMAT_REG             PB5_20_REG
+#define PB5_20_COMPONENT_FORMAT_MASK            0x18u
+#define PB5_20_COMPONENT_FORMAT_SHIFT           3
+#define PB5_20_COMPONENT_FORMAT_WIDTH           2
+#define PB5_20_COMPONENT_FORMAT_WR_OK           1
+#define PB5_20_COMPONENT_FORMAT_KEEP            0xE7u
+#define PB5_20_COMPONENT_FORMAT_FIXED           0x00u
+#define DPRX_PIXGEN_CTRL_COMPONENT_FORMAT_REG   PB5_20_REG
+#define DPRX_PIXGEN_CTRL_COMPONENT_FORMAT_MASK  0x18u
+#define DPRX_PIXGEN_CTRL_COMPONENT_FORMAT_SHIFT 3
+#define DPRX_PIXGEN_CTRL_COMPONENT_FORMAT_WIDTH 2
+#define DPRX_PIXGEN_CTRL_COMPONENT_FORMAT_WR_OK 1
+#define DPRX_PIXGEN_CTRL_COMPONENT_FORMAT_KEEP  0xE7u
+#define DPRX_PIXGEN_CTRL_COMPONENT_FORMAT_FIXED 0x00u
+/* PB5.20.colorbit (RW bits 2:0): 1 = 8 bits per component */
+#define PB5_20_COLORBIT_REG             PB5_20_REG
+#define PB5_20_COLORBIT_MASK            0x07u
+#define PB5_20_COLORBIT_SHIFT           0
+#define PB5_20_COLORBIT_WIDTH           3
+#define PB5_20_COLORBIT_WR_OK           1
+#define PB5_20_COLORBIT_KEEP            0xF8u
+#define PB5_20_COLORBIT_FIXED           0x00u
+#define DPRX_PIXGEN_CTRL_COLORBIT_REG   PB5_20_REG
+#define DPRX_PIXGEN_CTRL_COLORBIT_MASK  0x07u
+#define DPRX_PIXGEN_CTRL_COLORBIT_SHIFT 0
+#define DPRX_PIXGEN_CTRL_COLORBIT_WIDTH 3
+#define DPRX_PIXGEN_CTRL_COLORBIT_WR_OK 1
+#define DPRX_PIXGEN_CTRL_COLORBIT_KEEP  0xF8u
+#define DPRX_PIXGEN_CTRL_COLORBIT_FIXED 0x00u
+
+/* ---- PB5_21 (PB5.21) DPRX_PIXGEN_FIFO: page B5 0xB521 */
+#define PB5_21_REG                   0xB521u
+#define PB5_21_NOKEEP_MASK           0xFFu
+#define PB5_21_NOWR_MASK             0xE8u
+#define PB5_21_W1C_MASK              0x17u
+#define PB5_21_FIXED                 0x00u
+#define PB5_21_ACKRB_OK              1
+#define DPRX_PIXGEN_FIFO_REG         0xB521u
+#define DPRX_PIXGEN_FIFO_NOKEEP_MASK 0xFFu
+#define DPRX_PIXGEN_FIFO_NOWR_MASK   0xE8u
+#define DPRX_PIXGEN_FIFO_W1C_MASK    0x17u
+#define DPRX_PIXGEN_FIFO_FIXED       0x00u
+#define DPRX_PIXGEN_FIFO_ACKRB_OK    1
+/* PB5.21.rsv7_7 (RSV bits 7:7): Reserved */
+#define PB5_21_RSV7_7_REG             PB5_21_REG
+#define PB5_21_RSV7_7_MASK            0x80u
+#define PB5_21_RSV7_7_SHIFT           7
+#define PB5_21_RSV7_7_WIDTH           1
+#define DPRX_PIXGEN_FIFO_RSV7_7_REG   PB5_21_REG
+#define DPRX_PIXGEN_FIFO_RSV7_7_MASK  0x80u
+#define DPRX_PIXGEN_FIFO_RSV7_7_SHIFT 7
+#define DPRX_PIXGEN_FIFO_RSV7_7_WIDTH 1
+/* PB5.21.be_ocr (RO bits 6:6): be_ocr */
+#define PB5_21_BE_OCR_REG             PB5_21_REG
+#define PB5_21_BE_OCR_MASK            0x40u
+#define PB5_21_BE_OCR_SHIFT           6
+#define PB5_21_BE_OCR_WIDTH           1
+#define DPRX_PIXGEN_FIFO_BE_OCR_REG   PB5_21_REG
+#define DPRX_PIXGEN_FIFO_BE_OCR_MASK  0x40u
+#define DPRX_PIXGEN_FIFO_BE_OCR_SHIFT 6
+#define DPRX_PIXGEN_FIFO_BE_OCR_WIDTH 1
+/* PB5.21.vfifo_empty (RO bits 5:5): vfifo_empty */
+#define PB5_21_VFIFO_EMPTY_REG             PB5_21_REG
+#define PB5_21_VFIFO_EMPTY_MASK            0x20u
+#define PB5_21_VFIFO_EMPTY_SHIFT           5
+#define PB5_21_VFIFO_EMPTY_WIDTH           1
+#define DPRX_PIXGEN_FIFO_VFIFO_EMPTY_REG   PB5_21_REG
+#define DPRX_PIXGEN_FIFO_VFIFO_EMPTY_MASK  0x20u
+#define DPRX_PIXGEN_FIFO_VFIFO_EMPTY_SHIFT 5
+#define DPRX_PIXGEN_FIFO_VFIFO_EMPTY_WIDTH 1
+/* PB5.21.vfifo_udfl (W1C bits 4:4): underflow since the last clear */
+#define PB5_21_VFIFO_UDFL_REG              PB5_21_REG
+#define PB5_21_VFIFO_UDFL_MASK             0x10u
+#define PB5_21_VFIFO_UDFL_SHIFT            4
+#define PB5_21_VFIFO_UDFL_WIDTH            1
+#define PB5_21_VFIFO_UDFL_W1C_OK           1
+#define PB5_21_VFIFO_UDFL_KEEP             0x00u
+#define PB5_21_VFIFO_UDFL_FIXED            0x00u
+#define PB5_21_VFIFO_UDFL_CLEAR            0x10u
+#define DPRX_PIXGEN_FIFO_VFIFO_UDFL_REG    PB5_21_REG
+#define DPRX_PIXGEN_FIFO_VFIFO_UDFL_MASK   0x10u
+#define DPRX_PIXGEN_FIFO_VFIFO_UDFL_SHIFT  4
+#define DPRX_PIXGEN_FIFO_VFIFO_UDFL_WIDTH  1
+#define DPRX_PIXGEN_FIFO_VFIFO_UDFL_W1C_OK 1
+#define DPRX_PIXGEN_FIFO_VFIFO_UDFL_KEEP   0x00u
+#define DPRX_PIXGEN_FIFO_VFIFO_UDFL_FIXED  0x00u
+#define DPRX_PIXGEN_FIFO_VFIFO_UDFL_CLEAR  0x10u
+/* PB5.21.vfifo_full (RO bits 3:3): vfifo_full */
+#define PB5_21_VFIFO_FULL_REG             PB5_21_REG
+#define PB5_21_VFIFO_FULL_MASK            0x08u
+#define PB5_21_VFIFO_FULL_SHIFT           3
+#define PB5_21_VFIFO_FULL_WIDTH           1
+#define DPRX_PIXGEN_FIFO_VFIFO_FULL_REG   PB5_21_REG
+#define DPRX_PIXGEN_FIFO_VFIFO_FULL_MASK  0x08u
+#define DPRX_PIXGEN_FIFO_VFIFO_FULL_SHIFT 3
+#define DPRX_PIXGEN_FIFO_VFIFO_FULL_WIDTH 1
+/* PB5.21.vfifo_ovfl (W1C bits 2:2): overflow since the last clear */
+#define PB5_21_VFIFO_OVFL_REG              PB5_21_REG
+#define PB5_21_VFIFO_OVFL_MASK             0x04u
+#define PB5_21_VFIFO_OVFL_SHIFT            2
+#define PB5_21_VFIFO_OVFL_WIDTH            1
+#define PB5_21_VFIFO_OVFL_W1C_OK           1
+#define PB5_21_VFIFO_OVFL_KEEP             0x00u
+#define PB5_21_VFIFO_OVFL_FIXED            0x00u
+#define PB5_21_VFIFO_OVFL_CLEAR            0x04u
+#define DPRX_PIXGEN_FIFO_VFIFO_OVFL_REG    PB5_21_REG
+#define DPRX_PIXGEN_FIFO_VFIFO_OVFL_MASK   0x04u
+#define DPRX_PIXGEN_FIFO_VFIFO_OVFL_SHIFT  2
+#define DPRX_PIXGEN_FIFO_VFIFO_OVFL_WIDTH  1
+#define DPRX_PIXGEN_FIFO_VFIFO_OVFL_W1C_OK 1
+#define DPRX_PIXGEN_FIFO_VFIFO_OVFL_KEEP   0x00u
+#define DPRX_PIXGEN_FIFO_VFIFO_OVFL_FIXED  0x00u
+#define DPRX_PIXGEN_FIFO_VFIFO_OVFL_CLEAR  0x04u
+/* PB5.21.vfifo_udfl_pri (W1C bits 1:1): vfifo_udfl_pri */
+#define PB5_21_VFIFO_UDFL_PRI_REG              PB5_21_REG
+#define PB5_21_VFIFO_UDFL_PRI_MASK             0x02u
+#define PB5_21_VFIFO_UDFL_PRI_SHIFT            1
+#define PB5_21_VFIFO_UDFL_PRI_WIDTH            1
+#define PB5_21_VFIFO_UDFL_PRI_W1C_OK           1
+#define PB5_21_VFIFO_UDFL_PRI_KEEP             0x00u
+#define PB5_21_VFIFO_UDFL_PRI_FIXED            0x00u
+#define PB5_21_VFIFO_UDFL_PRI_CLEAR            0x02u
+#define DPRX_PIXGEN_FIFO_VFIFO_UDFL_PRI_REG    PB5_21_REG
+#define DPRX_PIXGEN_FIFO_VFIFO_UDFL_PRI_MASK   0x02u
+#define DPRX_PIXGEN_FIFO_VFIFO_UDFL_PRI_SHIFT  1
+#define DPRX_PIXGEN_FIFO_VFIFO_UDFL_PRI_WIDTH  1
+#define DPRX_PIXGEN_FIFO_VFIFO_UDFL_PRI_W1C_OK 1
+#define DPRX_PIXGEN_FIFO_VFIFO_UDFL_PRI_KEEP   0x00u
+#define DPRX_PIXGEN_FIFO_VFIFO_UDFL_PRI_FIXED  0x00u
+#define DPRX_PIXGEN_FIFO_VFIFO_UDFL_PRI_CLEAR  0x02u
+/* PB5.21.vfifo_ovfl_pri (W1C bits 0:0): vfifo_ovfl_pri */
+#define PB5_21_VFIFO_OVFL_PRI_REG              PB5_21_REG
+#define PB5_21_VFIFO_OVFL_PRI_MASK             0x01u
+#define PB5_21_VFIFO_OVFL_PRI_SHIFT            0
+#define PB5_21_VFIFO_OVFL_PRI_WIDTH            1
+#define PB5_21_VFIFO_OVFL_PRI_W1C_OK           1
+#define PB5_21_VFIFO_OVFL_PRI_KEEP             0x00u
+#define PB5_21_VFIFO_OVFL_PRI_FIXED            0x00u
+#define PB5_21_VFIFO_OVFL_PRI_CLEAR            0x01u
+#define DPRX_PIXGEN_FIFO_VFIFO_OVFL_PRI_REG    PB5_21_REG
+#define DPRX_PIXGEN_FIFO_VFIFO_OVFL_PRI_MASK   0x01u
+#define DPRX_PIXGEN_FIFO_VFIFO_OVFL_PRI_SHIFT  0
+#define DPRX_PIXGEN_FIFO_VFIFO_OVFL_PRI_WIDTH  1
+#define DPRX_PIXGEN_FIFO_VFIFO_OVFL_PRI_W1C_OK 1
+#define DPRX_PIXGEN_FIFO_VFIFO_OVFL_PRI_KEEP   0x00u
+#define DPRX_PIXGEN_FIFO_VFIFO_OVFL_PRI_FIXED  0x00u
+#define DPRX_PIXGEN_FIFO_VFIFO_OVFL_PRI_CLEAR  0x01u
+
+/* ---- PB5_30 (PB5.30) DPRX_GEN_CTRL: page B5 0xB530 */
+#define PB5_30_REG                0xB530u
+#define PB5_30_NOKEEP_MASK        0x40u
+#define PB5_30_NOWR_MASK          0x40u
+#define PB5_30_W1C_MASK           0x00u
+#define PB5_30_FIXED              0x00u
+#define DPRX_GEN_CTRL_REG         0xB530u
+#define DPRX_GEN_CTRL_NOKEEP_MASK 0x40u
+#define DPRX_GEN_CTRL_NOWR_MASK   0x40u
+#define DPRX_GEN_CTRL_W1C_MASK    0x00u
+#define DPRX_GEN_CTRL_FIXED       0x00u
+/* PB5.30.disp_en (RW bits 7:7): 1 = the made timing runs */
+#define PB5_30_DISP_EN_REG          PB5_30_REG
+#define PB5_30_DISP_EN_MASK         0x80u
+#define PB5_30_DISP_EN_SHIFT        7
+#define PB5_30_DISP_EN_WIDTH        1
+#define PB5_30_DISP_EN_WR_OK        1
+#define PB5_30_DISP_EN_KEEP         0x3Fu
+#define PB5_30_DISP_EN_FIXED        0x00u
+#define DPRX_GEN_CTRL_DISP_EN_REG   PB5_30_REG
+#define DPRX_GEN_CTRL_DISP_EN_MASK  0x80u
+#define DPRX_GEN_CTRL_DISP_EN_SHIFT 7
+#define DPRX_GEN_CTRL_DISP_EN_WIDTH 1
+#define DPRX_GEN_CTRL_DISP_EN_WR_OK 1
+#define DPRX_GEN_CTRL_DISP_EN_KEEP  0x3Fu
+#define DPRX_GEN_CTRL_DISP_EN_FIXED 0x00u
+/* PB5.30.disp_dbuf (RO bits 6:6): disp_dbuf */
+#define PB5_30_DISP_DBUF_REG          PB5_30_REG
+#define PB5_30_DISP_DBUF_MASK         0x40u
+#define PB5_30_DISP_DBUF_SHIFT        6
+#define PB5_30_DISP_DBUF_WIDTH        1
+#define DPRX_GEN_CTRL_DISP_DBUF_REG   PB5_30_REG
+#define DPRX_GEN_CTRL_DISP_DBUF_MASK  0x40u
+#define DPRX_GEN_CTRL_DISP_DBUF_SHIFT 6
+#define DPRX_GEN_CTRL_DISP_DBUF_WIDTH 1
+/* PB5.30.frame_sync_mode (RW bits 5:5): 1 = V sync from the frame, 0 = after the delay B532-B537 */
+#define PB5_30_FRAME_SYNC_MODE_REG          PB5_30_REG
+#define PB5_30_FRAME_SYNC_MODE_MASK         0x20u
+#define PB5_30_FRAME_SYNC_MODE_SHIFT        5
+#define PB5_30_FRAME_SYNC_MODE_WIDTH        1
+#define PB5_30_FRAME_SYNC_MODE_WR_OK        1
+#define PB5_30_FRAME_SYNC_MODE_KEEP         0x9Fu
+#define PB5_30_FRAME_SYNC_MODE_FIXED        0x00u
+#define DPRX_GEN_CTRL_FRAME_SYNC_MODE_REG   PB5_30_REG
+#define DPRX_GEN_CTRL_FRAME_SYNC_MODE_MASK  0x20u
+#define DPRX_GEN_CTRL_FRAME_SYNC_MODE_SHIFT 5
+#define DPRX_GEN_CTRL_FRAME_SYNC_MODE_WIDTH 1
+#define DPRX_GEN_CTRL_FRAME_SYNC_MODE_WR_OK 1
+#define DPRX_GEN_CTRL_FRAME_SYNC_MODE_KEEP  0x9Fu
+#define DPRX_GEN_CTRL_FRAME_SYNC_MODE_FIXED 0x00u
+/* PB5.30.deonly_mode (RW bits 4:4): 1 = data enable only, before frame_sync_mode */
+#define PB5_30_DEONLY_MODE_REG          PB5_30_REG
+#define PB5_30_DEONLY_MODE_MASK         0x10u
+#define PB5_30_DEONLY_MODE_SHIFT        4
+#define PB5_30_DEONLY_MODE_WIDTH        1
+#define PB5_30_DEONLY_MODE_WR_OK        1
+#define PB5_30_DEONLY_MODE_KEEP         0xAFu
+#define PB5_30_DEONLY_MODE_FIXED        0x00u
+#define DPRX_GEN_CTRL_DEONLY_MODE_REG   PB5_30_REG
+#define DPRX_GEN_CTRL_DEONLY_MODE_MASK  0x10u
+#define DPRX_GEN_CTRL_DEONLY_MODE_SHIFT 4
+#define DPRX_GEN_CTRL_DEONLY_MODE_WIDTH 1
+#define DPRX_GEN_CTRL_DEONLY_MODE_WR_OK 1
+#define DPRX_GEN_CTRL_DEONLY_MODE_KEEP  0xAFu
+#define DPRX_GEN_CTRL_DEONLY_MODE_FIXED 0x00u
+/* PB5.30.vs_bs_or_be (RW bits 3:3): vs_bs_or_be */
+#define PB5_30_VS_BS_OR_BE_REG          PB5_30_REG
+#define PB5_30_VS_BS_OR_BE_MASK         0x08u
+#define PB5_30_VS_BS_OR_BE_SHIFT        3
+#define PB5_30_VS_BS_OR_BE_WIDTH        1
+#define PB5_30_VS_BS_OR_BE_WR_OK        1
+#define PB5_30_VS_BS_OR_BE_KEEP         0xB7u
+#define PB5_30_VS_BS_OR_BE_FIXED        0x00u
+#define DPRX_GEN_CTRL_VS_BS_OR_BE_REG   PB5_30_REG
+#define DPRX_GEN_CTRL_VS_BS_OR_BE_MASK  0x08u
+#define DPRX_GEN_CTRL_VS_BS_OR_BE_SHIFT 3
+#define DPRX_GEN_CTRL_VS_BS_OR_BE_WIDTH 1
+#define DPRX_GEN_CTRL_VS_BS_OR_BE_WR_OK 1
+#define DPRX_GEN_CTRL_VS_BS_OR_BE_KEEP  0xB7u
+#define DPRX_GEN_CTRL_VS_BS_OR_BE_FIXED 0x00u
+/* PB5.30.field_inv (RW bits 2:2): field_inv */
+#define PB5_30_FIELD_INV_REG          PB5_30_REG
+#define PB5_30_FIELD_INV_MASK         0x04u
+#define PB5_30_FIELD_INV_SHIFT        2
+#define PB5_30_FIELD_INV_WIDTH        1
+#define PB5_30_FIELD_INV_WR_OK        1
+#define PB5_30_FIELD_INV_KEEP         0xBBu
+#define PB5_30_FIELD_INV_FIXED        0x00u
+#define DPRX_GEN_CTRL_FIELD_INV_REG   PB5_30_REG
+#define DPRX_GEN_CTRL_FIELD_INV_MASK  0x04u
+#define DPRX_GEN_CTRL_FIELD_INV_SHIFT 2
+#define DPRX_GEN_CTRL_FIELD_INV_WIDTH 1
+#define DPRX_GEN_CTRL_FIELD_INV_WR_OK 1
+#define DPRX_GEN_CTRL_FIELD_INV_KEEP  0xBBu
+#define DPRX_GEN_CTRL_FIELD_INV_FIXED 0x00u
+/* PB5.30.lastline_pixel (RW bits 1:0): lastline_pixel */
+#define PB5_30_LASTLINE_PIXEL_REG          PB5_30_REG
+#define PB5_30_LASTLINE_PIXEL_MASK         0x03u
+#define PB5_30_LASTLINE_PIXEL_SHIFT        0
+#define PB5_30_LASTLINE_PIXEL_WIDTH        2
+#define PB5_30_LASTLINE_PIXEL_WR_OK        1
+#define PB5_30_LASTLINE_PIXEL_KEEP         0xBCu
+#define PB5_30_LASTLINE_PIXEL_FIXED        0x00u
+#define DPRX_GEN_CTRL_LASTLINE_PIXEL_REG   PB5_30_REG
+#define DPRX_GEN_CTRL_LASTLINE_PIXEL_MASK  0x03u
+#define DPRX_GEN_CTRL_LASTLINE_PIXEL_SHIFT 0
+#define DPRX_GEN_CTRL_LASTLINE_PIXEL_WIDTH 2
+#define DPRX_GEN_CTRL_LASTLINE_PIXEL_WR_OK 1
+#define DPRX_GEN_CTRL_LASTLINE_PIXEL_KEEP  0xBCu
+#define DPRX_GEN_CTRL_LASTLINE_PIXEL_FIXED 0x00u
+
+/* ---- PB5_31 (PB5.31) DPRX_VIDEO_OUT: page B5 0xB531 */
+#define PB5_31_REG                 0xB531u
+#define PB5_31_NOKEEP_MASK         0xE8u
+#define PB5_31_NOWR_MASK           0xE8u
+#define PB5_31_W1C_MASK            0x00u
+#define PB5_31_FIXED               0x00u
+#define DPRX_VIDEO_OUT_REG         0xB531u
+#define DPRX_VIDEO_OUT_NOKEEP_MASK 0xE8u
+#define DPRX_VIDEO_OUT_NOWR_MASK   0xE8u
+#define DPRX_VIDEO_OUT_W1C_MASK    0x00u
+#define DPRX_VIDEO_OUT_FIXED       0x00u
+/* PB5.31.rsv7_5 (RSV bits 7:5): Reserved */
+#define PB5_31_RSV7_5_REG           PB5_31_REG
+#define PB5_31_RSV7_5_MASK          0xE0u
+#define PB5_31_RSV7_5_SHIFT         5
+#define PB5_31_RSV7_5_WIDTH         3
+#define DPRX_VIDEO_OUT_RSV7_5_REG   PB5_31_REG
+#define DPRX_VIDEO_OUT_RSV7_5_MASK  0xE0u
+#define DPRX_VIDEO_OUT_RSV7_5_SHIFT 5
+#define DPRX_VIDEO_OUT_RSV7_5_WIDTH 3
+/* PB5.31.freerun_en (RW bits 4:4): freerun_en */
+#define PB5_31_FREERUN_EN_REG           PB5_31_REG
+#define PB5_31_FREERUN_EN_MASK          0x10u
+#define PB5_31_FREERUN_EN_SHIFT         4
+#define PB5_31_FREERUN_EN_WIDTH         1
+#define PB5_31_FREERUN_EN_WR_OK         1
+#define PB5_31_FREERUN_EN_KEEP          0x07u
+#define PB5_31_FREERUN_EN_FIXED         0x00u
+#define DPRX_VIDEO_OUT_FREERUN_EN_REG   PB5_31_REG
+#define DPRX_VIDEO_OUT_FREERUN_EN_MASK  0x10u
+#define DPRX_VIDEO_OUT_FREERUN_EN_SHIFT 4
+#define DPRX_VIDEO_OUT_FREERUN_EN_WIDTH 1
+#define DPRX_VIDEO_OUT_FREERUN_EN_WR_OK 1
+#define DPRX_VIDEO_OUT_FREERUN_EN_KEEP  0x07u
+#define DPRX_VIDEO_OUT_FREERUN_EN_FIXED 0x00u
+/* PB5.31.vsync_freerun (RO bits 3:3): vsync_freerun */
+#define PB5_31_VSYNC_FREERUN_REG           PB5_31_REG
+#define PB5_31_VSYNC_FREERUN_MASK          0x08u
+#define PB5_31_VSYNC_FREERUN_SHIFT         3
+#define PB5_31_VSYNC_FREERUN_WIDTH         1
+#define DPRX_VIDEO_OUT_VSYNC_FREERUN_REG   PB5_31_REG
+#define DPRX_VIDEO_OUT_VSYNC_FREERUN_MASK  0x08u
+#define DPRX_VIDEO_OUT_VSYNC_FREERUN_SHIFT 3
+#define DPRX_VIDEO_OUT_VSYNC_FREERUN_WIDTH 1
+/* PB5.31.rout_en (RW bits 2:2): R on */
+#define PB5_31_ROUT_EN_REG           PB5_31_REG
+#define PB5_31_ROUT_EN_MASK          0x04u
+#define PB5_31_ROUT_EN_SHIFT         2
+#define PB5_31_ROUT_EN_WIDTH         1
+#define PB5_31_ROUT_EN_WR_OK         1
+#define PB5_31_ROUT_EN_KEEP          0x13u
+#define PB5_31_ROUT_EN_FIXED         0x00u
+#define DPRX_VIDEO_OUT_ROUT_EN_REG   PB5_31_REG
+#define DPRX_VIDEO_OUT_ROUT_EN_MASK  0x04u
+#define DPRX_VIDEO_OUT_ROUT_EN_SHIFT 2
+#define DPRX_VIDEO_OUT_ROUT_EN_WIDTH 1
+#define DPRX_VIDEO_OUT_ROUT_EN_WR_OK 1
+#define DPRX_VIDEO_OUT_ROUT_EN_KEEP  0x13u
+#define DPRX_VIDEO_OUT_ROUT_EN_FIXED 0x00u
+/* PB5.31.gout_en (RW bits 1:1): G on */
+#define PB5_31_GOUT_EN_REG           PB5_31_REG
+#define PB5_31_GOUT_EN_MASK          0x02u
+#define PB5_31_GOUT_EN_SHIFT         1
+#define PB5_31_GOUT_EN_WIDTH         1
+#define PB5_31_GOUT_EN_WR_OK         1
+#define PB5_31_GOUT_EN_KEEP          0x15u
+#define PB5_31_GOUT_EN_FIXED         0x00u
+#define DPRX_VIDEO_OUT_GOUT_EN_REG   PB5_31_REG
+#define DPRX_VIDEO_OUT_GOUT_EN_MASK  0x02u
+#define DPRX_VIDEO_OUT_GOUT_EN_SHIFT 1
+#define DPRX_VIDEO_OUT_GOUT_EN_WIDTH 1
+#define DPRX_VIDEO_OUT_GOUT_EN_WR_OK 1
+#define DPRX_VIDEO_OUT_GOUT_EN_KEEP  0x15u
+#define DPRX_VIDEO_OUT_GOUT_EN_FIXED 0x00u
+/* PB5.31.bout_en (RW bits 0:0): B on */
+#define PB5_31_BOUT_EN_REG           PB5_31_REG
+#define PB5_31_BOUT_EN_MASK          0x01u
+#define PB5_31_BOUT_EN_SHIFT         0
+#define PB5_31_BOUT_EN_WIDTH         1
+#define PB5_31_BOUT_EN_WR_OK         1
+#define PB5_31_BOUT_EN_KEEP          0x16u
+#define PB5_31_BOUT_EN_FIXED         0x00u
+#define DPRX_VIDEO_OUT_BOUT_EN_REG   PB5_31_REG
+#define DPRX_VIDEO_OUT_BOUT_EN_MASK  0x01u
+#define DPRX_VIDEO_OUT_BOUT_EN_SHIFT 0
+#define DPRX_VIDEO_OUT_BOUT_EN_WIDTH 1
+#define DPRX_VIDEO_OUT_BOUT_EN_WR_OK 1
+#define DPRX_VIDEO_OUT_BOUT_EN_KEEP  0x16u
+#define DPRX_VIDEO_OUT_BOUT_EN_FIXED 0x00u
+
+/* ---- PB5_32 (PB5.32) DPRX_GEN_VSDLY_EVEN_HI: page B5 0xB532 */
+#define PB5_32_REG                         0xB532u
+#define PB5_32_NOKEEP_MASK                 0x00u
+#define PB5_32_NOWR_MASK                   0x00u
+#define PB5_32_W1C_MASK                    0x00u
+#define PB5_32_FIXED                       0x00u
+#define DPRX_GEN_VSDLY_EVEN_HI_REG         0xB532u
+#define DPRX_GEN_VSDLY_EVEN_HI_NOKEEP_MASK 0x00u
+#define DPRX_GEN_VSDLY_EVEN_HI_NOWR_MASK   0x00u
+#define DPRX_GEN_VSDLY_EVEN_HI_W1C_MASK    0x00u
+#define DPRX_GEN_VSDLY_EVEN_HI_FIXED       0x00u
+/* PB5.32.evblk2vs (RW bits 7:0): evblk2vs */
+#define PB5_32_EVBLK2VS_REG                   PB5_32_REG
+#define PB5_32_EVBLK2VS_MASK                  0xFFu
+#define PB5_32_EVBLK2VS_SHIFT                 0
+#define PB5_32_EVBLK2VS_WIDTH                 8
+#define PB5_32_EVBLK2VS_WR_OK                 1
+#define PB5_32_EVBLK2VS_KEEP                  0x00u
+#define PB5_32_EVBLK2VS_FIXED                 0x00u
+#define DPRX_GEN_VSDLY_EVEN_HI_EVBLK2VS_REG   PB5_32_REG
+#define DPRX_GEN_VSDLY_EVEN_HI_EVBLK2VS_MASK  0xFFu
+#define DPRX_GEN_VSDLY_EVEN_HI_EVBLK2VS_SHIFT 0
+#define DPRX_GEN_VSDLY_EVEN_HI_EVBLK2VS_WIDTH 8
+#define DPRX_GEN_VSDLY_EVEN_HI_EVBLK2VS_WR_OK 1
+#define DPRX_GEN_VSDLY_EVEN_HI_EVBLK2VS_KEEP  0x00u
+#define DPRX_GEN_VSDLY_EVEN_HI_EVBLK2VS_FIXED 0x00u
+
+/* ---- PB5_33 (PB5.33) DPRX_GEN_VSDLY_EVEN_MID: page B5 0xB533 */
+#define PB5_33_REG                          0xB533u
+#define PB5_33_NOKEEP_MASK                  0x00u
+#define PB5_33_NOWR_MASK                    0x00u
+#define PB5_33_W1C_MASK                     0x00u
+#define PB5_33_FIXED                        0x00u
+#define DPRX_GEN_VSDLY_EVEN_MID_REG         0xB533u
+#define DPRX_GEN_VSDLY_EVEN_MID_NOKEEP_MASK 0x00u
+#define DPRX_GEN_VSDLY_EVEN_MID_NOWR_MASK   0x00u
+#define DPRX_GEN_VSDLY_EVEN_MID_W1C_MASK    0x00u
+#define DPRX_GEN_VSDLY_EVEN_MID_FIXED       0x00u
+/* PB5.33.evblk2vs (RW bits 7:0): evblk2vs */
+#define PB5_33_EVBLK2VS_REG                    PB5_33_REG
+#define PB5_33_EVBLK2VS_MASK                   0xFFu
+#define PB5_33_EVBLK2VS_SHIFT                  0
+#define PB5_33_EVBLK2VS_WIDTH                  8
+#define PB5_33_EVBLK2VS_WR_OK                  1
+#define PB5_33_EVBLK2VS_KEEP                   0x00u
+#define PB5_33_EVBLK2VS_FIXED                  0x00u
+#define DPRX_GEN_VSDLY_EVEN_MID_EVBLK2VS_REG   PB5_33_REG
+#define DPRX_GEN_VSDLY_EVEN_MID_EVBLK2VS_MASK  0xFFu
+#define DPRX_GEN_VSDLY_EVEN_MID_EVBLK2VS_SHIFT 0
+#define DPRX_GEN_VSDLY_EVEN_MID_EVBLK2VS_WIDTH 8
+#define DPRX_GEN_VSDLY_EVEN_MID_EVBLK2VS_WR_OK 1
+#define DPRX_GEN_VSDLY_EVEN_MID_EVBLK2VS_KEEP  0x00u
+#define DPRX_GEN_VSDLY_EVEN_MID_EVBLK2VS_FIXED 0x00u
+
+/* ---- PB5_34 (PB5.34) DPRX_GEN_VSDLY_EVEN_LO: page B5 0xB534 */
+#define PB5_34_REG                         0xB534u
+#define PB5_34_NOKEEP_MASK                 0x00u
+#define PB5_34_NOWR_MASK                   0x00u
+#define PB5_34_W1C_MASK                    0x00u
+#define PB5_34_FIXED                       0x00u
+#define DPRX_GEN_VSDLY_EVEN_LO_REG         0xB534u
+#define DPRX_GEN_VSDLY_EVEN_LO_NOKEEP_MASK 0x00u
+#define DPRX_GEN_VSDLY_EVEN_LO_NOWR_MASK   0x00u
+#define DPRX_GEN_VSDLY_EVEN_LO_W1C_MASK    0x00u
+#define DPRX_GEN_VSDLY_EVEN_LO_FIXED       0x00u
+/* PB5.34.evblk2vs (RW bits 7:0): evblk2vs */
+#define PB5_34_EVBLK2VS_REG                   PB5_34_REG
+#define PB5_34_EVBLK2VS_MASK                  0xFFu
+#define PB5_34_EVBLK2VS_SHIFT                 0
+#define PB5_34_EVBLK2VS_WIDTH                 8
+#define PB5_34_EVBLK2VS_WR_OK                 1
+#define PB5_34_EVBLK2VS_KEEP                  0x00u
+#define PB5_34_EVBLK2VS_FIXED                 0x00u
+#define DPRX_GEN_VSDLY_EVEN_LO_EVBLK2VS_REG   PB5_34_REG
+#define DPRX_GEN_VSDLY_EVEN_LO_EVBLK2VS_MASK  0xFFu
+#define DPRX_GEN_VSDLY_EVEN_LO_EVBLK2VS_SHIFT 0
+#define DPRX_GEN_VSDLY_EVEN_LO_EVBLK2VS_WIDTH 8
+#define DPRX_GEN_VSDLY_EVEN_LO_EVBLK2VS_WR_OK 1
+#define DPRX_GEN_VSDLY_EVEN_LO_EVBLK2VS_KEEP  0x00u
+#define DPRX_GEN_VSDLY_EVEN_LO_EVBLK2VS_FIXED 0x00u
+
+/* ---- PB5_35 (PB5.35) DPRX_GEN_VSDLY_ODD_HI: page B5 0xB535 */
+#define PB5_35_REG                        0xB535u
+#define PB5_35_NOKEEP_MASK                0x00u
+#define PB5_35_NOWR_MASK                  0x00u
+#define PB5_35_W1C_MASK                   0x00u
+#define PB5_35_FIXED                      0x00u
+#define DPRX_GEN_VSDLY_ODD_HI_REG         0xB535u
+#define DPRX_GEN_VSDLY_ODD_HI_NOKEEP_MASK 0x00u
+#define DPRX_GEN_VSDLY_ODD_HI_NOWR_MASK   0x00u
+#define DPRX_GEN_VSDLY_ODD_HI_W1C_MASK    0x00u
+#define DPRX_GEN_VSDLY_ODD_HI_FIXED       0x00u
+/* PB5.35.ovblk2vs (RW bits 7:0): ovblk2vs */
+#define PB5_35_OVBLK2VS_REG                  PB5_35_REG
+#define PB5_35_OVBLK2VS_MASK                 0xFFu
+#define PB5_35_OVBLK2VS_SHIFT                0
+#define PB5_35_OVBLK2VS_WIDTH                8
+#define PB5_35_OVBLK2VS_WR_OK                1
+#define PB5_35_OVBLK2VS_KEEP                 0x00u
+#define PB5_35_OVBLK2VS_FIXED                0x00u
+#define DPRX_GEN_VSDLY_ODD_HI_OVBLK2VS_REG   PB5_35_REG
+#define DPRX_GEN_VSDLY_ODD_HI_OVBLK2VS_MASK  0xFFu
+#define DPRX_GEN_VSDLY_ODD_HI_OVBLK2VS_SHIFT 0
+#define DPRX_GEN_VSDLY_ODD_HI_OVBLK2VS_WIDTH 8
+#define DPRX_GEN_VSDLY_ODD_HI_OVBLK2VS_WR_OK 1
+#define DPRX_GEN_VSDLY_ODD_HI_OVBLK2VS_KEEP  0x00u
+#define DPRX_GEN_VSDLY_ODD_HI_OVBLK2VS_FIXED 0x00u
+
+/* ---- PB5_36 (PB5.36) DPRX_GEN_VSDLY_ODD_MID: page B5 0xB536 */
+#define PB5_36_REG                         0xB536u
+#define PB5_36_NOKEEP_MASK                 0x00u
+#define PB5_36_NOWR_MASK                   0x00u
+#define PB5_36_W1C_MASK                    0x00u
+#define PB5_36_FIXED                       0x00u
+#define DPRX_GEN_VSDLY_ODD_MID_REG         0xB536u
+#define DPRX_GEN_VSDLY_ODD_MID_NOKEEP_MASK 0x00u
+#define DPRX_GEN_VSDLY_ODD_MID_NOWR_MASK   0x00u
+#define DPRX_GEN_VSDLY_ODD_MID_W1C_MASK    0x00u
+#define DPRX_GEN_VSDLY_ODD_MID_FIXED       0x00u
+/* PB5.36.ovblk2vs (RW bits 7:0): ovblk2vs */
+#define PB5_36_OVBLK2VS_REG                   PB5_36_REG
+#define PB5_36_OVBLK2VS_MASK                  0xFFu
+#define PB5_36_OVBLK2VS_SHIFT                 0
+#define PB5_36_OVBLK2VS_WIDTH                 8
+#define PB5_36_OVBLK2VS_WR_OK                 1
+#define PB5_36_OVBLK2VS_KEEP                  0x00u
+#define PB5_36_OVBLK2VS_FIXED                 0x00u
+#define DPRX_GEN_VSDLY_ODD_MID_OVBLK2VS_REG   PB5_36_REG
+#define DPRX_GEN_VSDLY_ODD_MID_OVBLK2VS_MASK  0xFFu
+#define DPRX_GEN_VSDLY_ODD_MID_OVBLK2VS_SHIFT 0
+#define DPRX_GEN_VSDLY_ODD_MID_OVBLK2VS_WIDTH 8
+#define DPRX_GEN_VSDLY_ODD_MID_OVBLK2VS_WR_OK 1
+#define DPRX_GEN_VSDLY_ODD_MID_OVBLK2VS_KEEP  0x00u
+#define DPRX_GEN_VSDLY_ODD_MID_OVBLK2VS_FIXED 0x00u
+
+/* ---- PB5_37 (PB5.37) DPRX_GEN_VSDLY_ODD_LO: page B5 0xB537 */
+#define PB5_37_REG                        0xB537u
+#define PB5_37_NOKEEP_MASK                0x00u
+#define PB5_37_NOWR_MASK                  0x00u
+#define PB5_37_W1C_MASK                   0x00u
+#define PB5_37_FIXED                      0x00u
+#define DPRX_GEN_VSDLY_ODD_LO_REG         0xB537u
+#define DPRX_GEN_VSDLY_ODD_LO_NOKEEP_MASK 0x00u
+#define DPRX_GEN_VSDLY_ODD_LO_NOWR_MASK   0x00u
+#define DPRX_GEN_VSDLY_ODD_LO_W1C_MASK    0x00u
+#define DPRX_GEN_VSDLY_ODD_LO_FIXED       0x00u
+/* PB5.37.ovblk2vs (RW bits 7:0): ovblk2vs */
+#define PB5_37_OVBLK2VS_REG                  PB5_37_REG
+#define PB5_37_OVBLK2VS_MASK                 0xFFu
+#define PB5_37_OVBLK2VS_SHIFT                0
+#define PB5_37_OVBLK2VS_WIDTH                8
+#define PB5_37_OVBLK2VS_WR_OK                1
+#define PB5_37_OVBLK2VS_KEEP                 0x00u
+#define PB5_37_OVBLK2VS_FIXED                0x00u
+#define DPRX_GEN_VSDLY_ODD_LO_OVBLK2VS_REG   PB5_37_REG
+#define DPRX_GEN_VSDLY_ODD_LO_OVBLK2VS_MASK  0xFFu
+#define DPRX_GEN_VSDLY_ODD_LO_OVBLK2VS_SHIFT 0
+#define DPRX_GEN_VSDLY_ODD_LO_OVBLK2VS_WIDTH 8
+#define DPRX_GEN_VSDLY_ODD_LO_OVBLK2VS_WR_OK 1
+#define DPRX_GEN_VSDLY_ODD_LO_OVBLK2VS_KEEP  0x00u
+#define DPRX_GEN_VSDLY_ODD_LO_OVBLK2VS_FIXED 0x00u
+
+/* ---- PB5_41 (PB5.41) DPRX_GEN_HTOTAL_HI: page B5 0xB541 */
+#define PB5_41_REG                     0xB541u
+#define PB5_41_NOKEEP_MASK             0x00u
+#define PB5_41_NOWR_MASK               0x00u
+#define PB5_41_W1C_MASK                0x00u
+#define PB5_41_FIXED                   0x00u
+#define DPRX_GEN_HTOTAL_HI_REG         0xB541u
+#define DPRX_GEN_HTOTAL_HI_NOKEEP_MASK 0x00u
+#define DPRX_GEN_HTOTAL_HI_NOWR_MASK   0x00u
+#define DPRX_GEN_HTOTAL_HI_W1C_MASK    0x00u
+#define DPRX_GEN_HTOTAL_HI_FIXED       0x00u
+/* PB5.41.dpf_htt (RW bits 7:0): dpf_htt */
+#define PB5_41_DPF_HTT_REG               PB5_41_REG
+#define PB5_41_DPF_HTT_MASK              0xFFu
+#define PB5_41_DPF_HTT_SHIFT             0
+#define PB5_41_DPF_HTT_WIDTH             8
+#define PB5_41_DPF_HTT_WR_OK             1
+#define PB5_41_DPF_HTT_KEEP              0x00u
+#define PB5_41_DPF_HTT_FIXED             0x00u
+#define DPRX_GEN_HTOTAL_HI_DPF_HTT_REG   PB5_41_REG
+#define DPRX_GEN_HTOTAL_HI_DPF_HTT_MASK  0xFFu
+#define DPRX_GEN_HTOTAL_HI_DPF_HTT_SHIFT 0
+#define DPRX_GEN_HTOTAL_HI_DPF_HTT_WIDTH 8
+#define DPRX_GEN_HTOTAL_HI_DPF_HTT_WR_OK 1
+#define DPRX_GEN_HTOTAL_HI_DPF_HTT_KEEP  0x00u
+#define DPRX_GEN_HTOTAL_HI_DPF_HTT_FIXED 0x00u
+
+/* ---- PB5_42 (PB5.42) DPRX_GEN_HTOTAL_LO: page B5 0xB542 */
+#define PB5_42_REG                     0xB542u
+#define PB5_42_NOKEEP_MASK             0x00u
+#define PB5_42_NOWR_MASK               0x00u
+#define PB5_42_W1C_MASK                0x00u
+#define PB5_42_FIXED                   0x00u
+#define DPRX_GEN_HTOTAL_LO_REG         0xB542u
+#define DPRX_GEN_HTOTAL_LO_NOKEEP_MASK 0x00u
+#define DPRX_GEN_HTOTAL_LO_NOWR_MASK   0x00u
+#define DPRX_GEN_HTOTAL_LO_W1C_MASK    0x00u
+#define DPRX_GEN_HTOTAL_LO_FIXED       0x00u
+/* PB5.42.dpf_htt (RW bits 7:0): dpf_htt */
+#define PB5_42_DPF_HTT_REG               PB5_42_REG
+#define PB5_42_DPF_HTT_MASK              0xFFu
+#define PB5_42_DPF_HTT_SHIFT             0
+#define PB5_42_DPF_HTT_WIDTH             8
+#define PB5_42_DPF_HTT_WR_OK             1
+#define PB5_42_DPF_HTT_KEEP              0x00u
+#define PB5_42_DPF_HTT_FIXED             0x00u
+#define DPRX_GEN_HTOTAL_LO_DPF_HTT_REG   PB5_42_REG
+#define DPRX_GEN_HTOTAL_LO_DPF_HTT_MASK  0xFFu
+#define DPRX_GEN_HTOTAL_LO_DPF_HTT_SHIFT 0
+#define DPRX_GEN_HTOTAL_LO_DPF_HTT_WIDTH 8
+#define DPRX_GEN_HTOTAL_LO_DPF_HTT_WR_OK 1
+#define DPRX_GEN_HTOTAL_LO_DPF_HTT_KEEP  0x00u
+#define DPRX_GEN_HTOTAL_LO_DPF_HTT_FIXED 0x00u
+
+/* ---- PB5_43 (PB5.43) DPRX_GEN_HSTART_HI: page B5 0xB543 */
+#define PB5_43_REG                     0xB543u
+#define PB5_43_NOKEEP_MASK             0x00u
+#define PB5_43_NOWR_MASK               0x00u
+#define PB5_43_W1C_MASK                0x00u
+#define PB5_43_FIXED                   0x00u
+#define DPRX_GEN_HSTART_HI_REG         0xB543u
+#define DPRX_GEN_HSTART_HI_NOKEEP_MASK 0x00u
+#define DPRX_GEN_HSTART_HI_NOWR_MASK   0x00u
+#define DPRX_GEN_HSTART_HI_W1C_MASK    0x00u
+#define DPRX_GEN_HSTART_HI_FIXED       0x00u
+/* PB5.43.dpf_hst (RW bits 7:0): dpf_hst */
+#define PB5_43_DPF_HST_REG               PB5_43_REG
+#define PB5_43_DPF_HST_MASK              0xFFu
+#define PB5_43_DPF_HST_SHIFT             0
+#define PB5_43_DPF_HST_WIDTH             8
+#define PB5_43_DPF_HST_WR_OK             1
+#define PB5_43_DPF_HST_KEEP              0x00u
+#define PB5_43_DPF_HST_FIXED             0x00u
+#define DPRX_GEN_HSTART_HI_DPF_HST_REG   PB5_43_REG
+#define DPRX_GEN_HSTART_HI_DPF_HST_MASK  0xFFu
+#define DPRX_GEN_HSTART_HI_DPF_HST_SHIFT 0
+#define DPRX_GEN_HSTART_HI_DPF_HST_WIDTH 8
+#define DPRX_GEN_HSTART_HI_DPF_HST_WR_OK 1
+#define DPRX_GEN_HSTART_HI_DPF_HST_KEEP  0x00u
+#define DPRX_GEN_HSTART_HI_DPF_HST_FIXED 0x00u
+
+/* ---- PB5_44 (PB5.44) DPRX_GEN_HSTART_LO: page B5 0xB544 */
+#define PB5_44_REG                     0xB544u
+#define PB5_44_NOKEEP_MASK             0x00u
+#define PB5_44_NOWR_MASK               0x00u
+#define PB5_44_W1C_MASK                0x00u
+#define PB5_44_FIXED                   0x00u
+#define DPRX_GEN_HSTART_LO_REG         0xB544u
+#define DPRX_GEN_HSTART_LO_NOKEEP_MASK 0x00u
+#define DPRX_GEN_HSTART_LO_NOWR_MASK   0x00u
+#define DPRX_GEN_HSTART_LO_W1C_MASK    0x00u
+#define DPRX_GEN_HSTART_LO_FIXED       0x00u
+/* PB5.44.dpf_hst (RW bits 7:0): dpf_hst */
+#define PB5_44_DPF_HST_REG               PB5_44_REG
+#define PB5_44_DPF_HST_MASK              0xFFu
+#define PB5_44_DPF_HST_SHIFT             0
+#define PB5_44_DPF_HST_WIDTH             8
+#define PB5_44_DPF_HST_WR_OK             1
+#define PB5_44_DPF_HST_KEEP              0x00u
+#define PB5_44_DPF_HST_FIXED             0x00u
+#define DPRX_GEN_HSTART_LO_DPF_HST_REG   PB5_44_REG
+#define DPRX_GEN_HSTART_LO_DPF_HST_MASK  0xFFu
+#define DPRX_GEN_HSTART_LO_DPF_HST_SHIFT 0
+#define DPRX_GEN_HSTART_LO_DPF_HST_WIDTH 8
+#define DPRX_GEN_HSTART_LO_DPF_HST_WR_OK 1
+#define DPRX_GEN_HSTART_LO_DPF_HST_KEEP  0x00u
+#define DPRX_GEN_HSTART_LO_DPF_HST_FIXED 0x00u
+
+/* ---- PB5_45 (PB5.45) DPRX_GEN_HWIDTH_HI: page B5 0xB545 */
+#define PB5_45_REG                     0xB545u
+#define PB5_45_NOKEEP_MASK             0x00u
+#define PB5_45_NOWR_MASK               0x00u
+#define PB5_45_W1C_MASK                0x00u
+#define PB5_45_FIXED                   0x00u
+#define DPRX_GEN_HWIDTH_HI_REG         0xB545u
+#define DPRX_GEN_HWIDTH_HI_NOKEEP_MASK 0x00u
+#define DPRX_GEN_HWIDTH_HI_NOWR_MASK   0x00u
+#define DPRX_GEN_HWIDTH_HI_W1C_MASK    0x00u
+#define DPRX_GEN_HWIDTH_HI_FIXED       0x00u
+/* PB5.45.dpf_hwd (RW bits 7:0): dpf_hwd */
+#define PB5_45_DPF_HWD_REG               PB5_45_REG
+#define PB5_45_DPF_HWD_MASK              0xFFu
+#define PB5_45_DPF_HWD_SHIFT             0
+#define PB5_45_DPF_HWD_WIDTH             8
+#define PB5_45_DPF_HWD_WR_OK             1
+#define PB5_45_DPF_HWD_KEEP              0x00u
+#define PB5_45_DPF_HWD_FIXED             0x00u
+#define DPRX_GEN_HWIDTH_HI_DPF_HWD_REG   PB5_45_REG
+#define DPRX_GEN_HWIDTH_HI_DPF_HWD_MASK  0xFFu
+#define DPRX_GEN_HWIDTH_HI_DPF_HWD_SHIFT 0
+#define DPRX_GEN_HWIDTH_HI_DPF_HWD_WIDTH 8
+#define DPRX_GEN_HWIDTH_HI_DPF_HWD_WR_OK 1
+#define DPRX_GEN_HWIDTH_HI_DPF_HWD_KEEP  0x00u
+#define DPRX_GEN_HWIDTH_HI_DPF_HWD_FIXED 0x00u
+
+/* ---- PB5_46 (PB5.46) DPRX_GEN_HWIDTH_LO: page B5 0xB546 */
+#define PB5_46_REG                     0xB546u
+#define PB5_46_NOKEEP_MASK             0x00u
+#define PB5_46_NOWR_MASK               0x00u
+#define PB5_46_W1C_MASK                0x00u
+#define PB5_46_FIXED                   0x00u
+#define DPRX_GEN_HWIDTH_LO_REG         0xB546u
+#define DPRX_GEN_HWIDTH_LO_NOKEEP_MASK 0x00u
+#define DPRX_GEN_HWIDTH_LO_NOWR_MASK   0x00u
+#define DPRX_GEN_HWIDTH_LO_W1C_MASK    0x00u
+#define DPRX_GEN_HWIDTH_LO_FIXED       0x00u
+/* PB5.46.dpf_hwd (RW bits 7:0): dpf_hwd */
+#define PB5_46_DPF_HWD_REG               PB5_46_REG
+#define PB5_46_DPF_HWD_MASK              0xFFu
+#define PB5_46_DPF_HWD_SHIFT             0
+#define PB5_46_DPF_HWD_WIDTH             8
+#define PB5_46_DPF_HWD_WR_OK             1
+#define PB5_46_DPF_HWD_KEEP              0x00u
+#define PB5_46_DPF_HWD_FIXED             0x00u
+#define DPRX_GEN_HWIDTH_LO_DPF_HWD_REG   PB5_46_REG
+#define DPRX_GEN_HWIDTH_LO_DPF_HWD_MASK  0xFFu
+#define DPRX_GEN_HWIDTH_LO_DPF_HWD_SHIFT 0
+#define DPRX_GEN_HWIDTH_LO_DPF_HWD_WIDTH 8
+#define DPRX_GEN_HWIDTH_LO_DPF_HWD_WR_OK 1
+#define DPRX_GEN_HWIDTH_LO_DPF_HWD_KEEP  0x00u
+#define DPRX_GEN_HWIDTH_LO_DPF_HWD_FIXED 0x00u
+
+/* ---- PB5_47 (PB5.47) DPRX_GEN_HSYNC_HI: page B5 0xB547 */
+#define PB5_47_REG                    0xB547u
+#define PB5_47_NOKEEP_MASK            0x00u
+#define PB5_47_NOWR_MASK              0x00u
+#define PB5_47_W1C_MASK               0x00u
+#define PB5_47_FIXED                  0x00u
+#define DPRX_GEN_HSYNC_HI_REG         0xB547u
+#define DPRX_GEN_HSYNC_HI_NOKEEP_MASK 0x00u
+#define DPRX_GEN_HSYNC_HI_NOWR_MASK   0x00u
+#define DPRX_GEN_HSYNC_HI_W1C_MASK    0x00u
+#define DPRX_GEN_HSYNC_HI_FIXED       0x00u
+/* PB5.47.dpf_hsp (RW bits 7:7): dpf_hsp */
+#define PB5_47_DPF_HSP_REG              PB5_47_REG
+#define PB5_47_DPF_HSP_MASK             0x80u
+#define PB5_47_DPF_HSP_SHIFT            7
+#define PB5_47_DPF_HSP_WIDTH            1
+#define PB5_47_DPF_HSP_WR_OK            1
+#define PB5_47_DPF_HSP_KEEP             0x7Fu
+#define PB5_47_DPF_HSP_FIXED            0x00u
+#define DPRX_GEN_HSYNC_HI_DPF_HSP_REG   PB5_47_REG
+#define DPRX_GEN_HSYNC_HI_DPF_HSP_MASK  0x80u
+#define DPRX_GEN_HSYNC_HI_DPF_HSP_SHIFT 7
+#define DPRX_GEN_HSYNC_HI_DPF_HSP_WIDTH 1
+#define DPRX_GEN_HSYNC_HI_DPF_HSP_WR_OK 1
+#define DPRX_GEN_HSYNC_HI_DPF_HSP_KEEP  0x7Fu
+#define DPRX_GEN_HSYNC_HI_DPF_HSP_FIXED 0x00u
+/* PB5.47.dpf_hsw (RW bits 6:0): dpf_hsw */
+#define PB5_47_DPF_HSW_REG              PB5_47_REG
+#define PB5_47_DPF_HSW_MASK             0x7Fu
+#define PB5_47_DPF_HSW_SHIFT            0
+#define PB5_47_DPF_HSW_WIDTH            7
+#define PB5_47_DPF_HSW_WR_OK            1
+#define PB5_47_DPF_HSW_KEEP             0x80u
+#define PB5_47_DPF_HSW_FIXED            0x00u
+#define DPRX_GEN_HSYNC_HI_DPF_HSW_REG   PB5_47_REG
+#define DPRX_GEN_HSYNC_HI_DPF_HSW_MASK  0x7Fu
+#define DPRX_GEN_HSYNC_HI_DPF_HSW_SHIFT 0
+#define DPRX_GEN_HSYNC_HI_DPF_HSW_WIDTH 7
+#define DPRX_GEN_HSYNC_HI_DPF_HSW_WR_OK 1
+#define DPRX_GEN_HSYNC_HI_DPF_HSW_KEEP  0x80u
+#define DPRX_GEN_HSYNC_HI_DPF_HSW_FIXED 0x00u
+
+/* ---- PB5_48 (PB5.48) DPRX_GEN_HSYNC_LO: page B5 0xB548 */
+#define PB5_48_REG                    0xB548u
+#define PB5_48_NOKEEP_MASK            0x00u
+#define PB5_48_NOWR_MASK              0x00u
+#define PB5_48_W1C_MASK               0x00u
+#define PB5_48_FIXED                  0x00u
+#define DPRX_GEN_HSYNC_LO_REG         0xB548u
+#define DPRX_GEN_HSYNC_LO_NOKEEP_MASK 0x00u
+#define DPRX_GEN_HSYNC_LO_NOWR_MASK   0x00u
+#define DPRX_GEN_HSYNC_LO_W1C_MASK    0x00u
+#define DPRX_GEN_HSYNC_LO_FIXED       0x00u
+/* PB5.48.dpf_hsw (RW bits 7:0): dpf_hsw */
+#define PB5_48_DPF_HSW_REG              PB5_48_REG
+#define PB5_48_DPF_HSW_MASK             0xFFu
+#define PB5_48_DPF_HSW_SHIFT            0
+#define PB5_48_DPF_HSW_WIDTH            8
+#define PB5_48_DPF_HSW_WR_OK            1
+#define PB5_48_DPF_HSW_KEEP             0x00u
+#define PB5_48_DPF_HSW_FIXED            0x00u
+#define DPRX_GEN_HSYNC_LO_DPF_HSW_REG   PB5_48_REG
+#define DPRX_GEN_HSYNC_LO_DPF_HSW_MASK  0xFFu
+#define DPRX_GEN_HSYNC_LO_DPF_HSW_SHIFT 0
+#define DPRX_GEN_HSYNC_LO_DPF_HSW_WIDTH 8
+#define DPRX_GEN_HSYNC_LO_DPF_HSW_WR_OK 1
+#define DPRX_GEN_HSYNC_LO_DPF_HSW_KEEP  0x00u
+#define DPRX_GEN_HSYNC_LO_DPF_HSW_FIXED 0x00u
+
+/* ---- PB5_49 (PB5.49) DPRX_GEN_VTOTAL_HI: page B5 0xB549 */
+#define PB5_49_REG                     0xB549u
+#define PB5_49_NOKEEP_MASK             0x00u
+#define PB5_49_NOWR_MASK               0x00u
+#define PB5_49_W1C_MASK                0x00u
+#define PB5_49_FIXED                   0x00u
+#define DPRX_GEN_VTOTAL_HI_REG         0xB549u
+#define DPRX_GEN_VTOTAL_HI_NOKEEP_MASK 0x00u
+#define DPRX_GEN_VTOTAL_HI_NOWR_MASK   0x00u
+#define DPRX_GEN_VTOTAL_HI_W1C_MASK    0x00u
+#define DPRX_GEN_VTOTAL_HI_FIXED       0x00u
+/* PB5.49.dpf_vtt (RW bits 7:0): dpf_vtt */
+#define PB5_49_DPF_VTT_REG               PB5_49_REG
+#define PB5_49_DPF_VTT_MASK              0xFFu
+#define PB5_49_DPF_VTT_SHIFT             0
+#define PB5_49_DPF_VTT_WIDTH             8
+#define PB5_49_DPF_VTT_WR_OK             1
+#define PB5_49_DPF_VTT_KEEP              0x00u
+#define PB5_49_DPF_VTT_FIXED             0x00u
+#define DPRX_GEN_VTOTAL_HI_DPF_VTT_REG   PB5_49_REG
+#define DPRX_GEN_VTOTAL_HI_DPF_VTT_MASK  0xFFu
+#define DPRX_GEN_VTOTAL_HI_DPF_VTT_SHIFT 0
+#define DPRX_GEN_VTOTAL_HI_DPF_VTT_WIDTH 8
+#define DPRX_GEN_VTOTAL_HI_DPF_VTT_WR_OK 1
+#define DPRX_GEN_VTOTAL_HI_DPF_VTT_KEEP  0x00u
+#define DPRX_GEN_VTOTAL_HI_DPF_VTT_FIXED 0x00u
+
+/* ---- PB5_4A (PB5.4A) DPRX_GEN_VTOTAL_LO: page B5 0xB54A */
+#define PB5_4A_REG                     0xB54Au
+#define PB5_4A_NOKEEP_MASK             0x00u
+#define PB5_4A_NOWR_MASK               0x00u
+#define PB5_4A_W1C_MASK                0x00u
+#define PB5_4A_FIXED                   0x00u
+#define DPRX_GEN_VTOTAL_LO_REG         0xB54Au
+#define DPRX_GEN_VTOTAL_LO_NOKEEP_MASK 0x00u
+#define DPRX_GEN_VTOTAL_LO_NOWR_MASK   0x00u
+#define DPRX_GEN_VTOTAL_LO_W1C_MASK    0x00u
+#define DPRX_GEN_VTOTAL_LO_FIXED       0x00u
+/* PB5.4A.dpf_vtt (RW bits 7:0): dpf_vtt */
+#define PB5_4A_DPF_VTT_REG               PB5_4A_REG
+#define PB5_4A_DPF_VTT_MASK              0xFFu
+#define PB5_4A_DPF_VTT_SHIFT             0
+#define PB5_4A_DPF_VTT_WIDTH             8
+#define PB5_4A_DPF_VTT_WR_OK             1
+#define PB5_4A_DPF_VTT_KEEP              0x00u
+#define PB5_4A_DPF_VTT_FIXED             0x00u
+#define DPRX_GEN_VTOTAL_LO_DPF_VTT_REG   PB5_4A_REG
+#define DPRX_GEN_VTOTAL_LO_DPF_VTT_MASK  0xFFu
+#define DPRX_GEN_VTOTAL_LO_DPF_VTT_SHIFT 0
+#define DPRX_GEN_VTOTAL_LO_DPF_VTT_WIDTH 8
+#define DPRX_GEN_VTOTAL_LO_DPF_VTT_WR_OK 1
+#define DPRX_GEN_VTOTAL_LO_DPF_VTT_KEEP  0x00u
+#define DPRX_GEN_VTOTAL_LO_DPF_VTT_FIXED 0x00u
+
+/* ---- PB5_4B (PB5.4B) DPRX_GEN_VSTART_HI: page B5 0xB54B */
+#define PB5_4B_REG                     0xB54Bu
+#define PB5_4B_NOKEEP_MASK             0x00u
+#define PB5_4B_NOWR_MASK               0x00u
+#define PB5_4B_W1C_MASK                0x00u
+#define PB5_4B_FIXED                   0x00u
+#define DPRX_GEN_VSTART_HI_REG         0xB54Bu
+#define DPRX_GEN_VSTART_HI_NOKEEP_MASK 0x00u
+#define DPRX_GEN_VSTART_HI_NOWR_MASK   0x00u
+#define DPRX_GEN_VSTART_HI_W1C_MASK    0x00u
+#define DPRX_GEN_VSTART_HI_FIXED       0x00u
+/* PB5.4B.dpf_vst (RW bits 7:0): dpf_vst */
+#define PB5_4B_DPF_VST_REG               PB5_4B_REG
+#define PB5_4B_DPF_VST_MASK              0xFFu
+#define PB5_4B_DPF_VST_SHIFT             0
+#define PB5_4B_DPF_VST_WIDTH             8
+#define PB5_4B_DPF_VST_WR_OK             1
+#define PB5_4B_DPF_VST_KEEP              0x00u
+#define PB5_4B_DPF_VST_FIXED             0x00u
+#define DPRX_GEN_VSTART_HI_DPF_VST_REG   PB5_4B_REG
+#define DPRX_GEN_VSTART_HI_DPF_VST_MASK  0xFFu
+#define DPRX_GEN_VSTART_HI_DPF_VST_SHIFT 0
+#define DPRX_GEN_VSTART_HI_DPF_VST_WIDTH 8
+#define DPRX_GEN_VSTART_HI_DPF_VST_WR_OK 1
+#define DPRX_GEN_VSTART_HI_DPF_VST_KEEP  0x00u
+#define DPRX_GEN_VSTART_HI_DPF_VST_FIXED 0x00u
+
+/* ---- PB5_4C (PB5.4C) DPRX_GEN_VSTART_LO: page B5 0xB54C */
+#define PB5_4C_REG                     0xB54Cu
+#define PB5_4C_NOKEEP_MASK             0x00u
+#define PB5_4C_NOWR_MASK               0x00u
+#define PB5_4C_W1C_MASK                0x00u
+#define PB5_4C_FIXED                   0x00u
+#define DPRX_GEN_VSTART_LO_REG         0xB54Cu
+#define DPRX_GEN_VSTART_LO_NOKEEP_MASK 0x00u
+#define DPRX_GEN_VSTART_LO_NOWR_MASK   0x00u
+#define DPRX_GEN_VSTART_LO_W1C_MASK    0x00u
+#define DPRX_GEN_VSTART_LO_FIXED       0x00u
+/* PB5.4C.dpf_vst (RW bits 7:0): dpf_vst */
+#define PB5_4C_DPF_VST_REG               PB5_4C_REG
+#define PB5_4C_DPF_VST_MASK              0xFFu
+#define PB5_4C_DPF_VST_SHIFT             0
+#define PB5_4C_DPF_VST_WIDTH             8
+#define PB5_4C_DPF_VST_WR_OK             1
+#define PB5_4C_DPF_VST_KEEP              0x00u
+#define PB5_4C_DPF_VST_FIXED             0x00u
+#define DPRX_GEN_VSTART_LO_DPF_VST_REG   PB5_4C_REG
+#define DPRX_GEN_VSTART_LO_DPF_VST_MASK  0xFFu
+#define DPRX_GEN_VSTART_LO_DPF_VST_SHIFT 0
+#define DPRX_GEN_VSTART_LO_DPF_VST_WIDTH 8
+#define DPRX_GEN_VSTART_LO_DPF_VST_WR_OK 1
+#define DPRX_GEN_VSTART_LO_DPF_VST_KEEP  0x00u
+#define DPRX_GEN_VSTART_LO_DPF_VST_FIXED 0x00u
+
+/* ---- PB5_4D (PB5.4D) DPRX_GEN_VHEIGHT_HI: page B5 0xB54D */
+#define PB5_4D_REG                      0xB54Du
+#define PB5_4D_NOKEEP_MASK              0x00u
+#define PB5_4D_NOWR_MASK                0x00u
+#define PB5_4D_W1C_MASK                 0x00u
+#define PB5_4D_FIXED                    0x00u
+#define DPRX_GEN_VHEIGHT_HI_REG         0xB54Du
+#define DPRX_GEN_VHEIGHT_HI_NOKEEP_MASK 0x00u
+#define DPRX_GEN_VHEIGHT_HI_NOWR_MASK   0x00u
+#define DPRX_GEN_VHEIGHT_HI_W1C_MASK    0x00u
+#define DPRX_GEN_VHEIGHT_HI_FIXED       0x00u
+/* PB5.4D.dpf_vht (RW bits 7:0): dpf_vht */
+#define PB5_4D_DPF_VHT_REG                PB5_4D_REG
+#define PB5_4D_DPF_VHT_MASK               0xFFu
+#define PB5_4D_DPF_VHT_SHIFT              0
+#define PB5_4D_DPF_VHT_WIDTH              8
+#define PB5_4D_DPF_VHT_WR_OK              1
+#define PB5_4D_DPF_VHT_KEEP               0x00u
+#define PB5_4D_DPF_VHT_FIXED              0x00u
+#define DPRX_GEN_VHEIGHT_HI_DPF_VHT_REG   PB5_4D_REG
+#define DPRX_GEN_VHEIGHT_HI_DPF_VHT_MASK  0xFFu
+#define DPRX_GEN_VHEIGHT_HI_DPF_VHT_SHIFT 0
+#define DPRX_GEN_VHEIGHT_HI_DPF_VHT_WIDTH 8
+#define DPRX_GEN_VHEIGHT_HI_DPF_VHT_WR_OK 1
+#define DPRX_GEN_VHEIGHT_HI_DPF_VHT_KEEP  0x00u
+#define DPRX_GEN_VHEIGHT_HI_DPF_VHT_FIXED 0x00u
+
+/* ---- PB5_4E (PB5.4E) DPRX_GEN_VHEIGHT_LO: page B5 0xB54E */
+#define PB5_4E_REG                      0xB54Eu
+#define PB5_4E_NOKEEP_MASK              0x00u
+#define PB5_4E_NOWR_MASK                0x00u
+#define PB5_4E_W1C_MASK                 0x00u
+#define PB5_4E_FIXED                    0x00u
+#define DPRX_GEN_VHEIGHT_LO_REG         0xB54Eu
+#define DPRX_GEN_VHEIGHT_LO_NOKEEP_MASK 0x00u
+#define DPRX_GEN_VHEIGHT_LO_NOWR_MASK   0x00u
+#define DPRX_GEN_VHEIGHT_LO_W1C_MASK    0x00u
+#define DPRX_GEN_VHEIGHT_LO_FIXED       0x00u
+/* PB5.4E.dpf_vht (RW bits 7:0): dpf_vht */
+#define PB5_4E_DPF_VHT_REG                PB5_4E_REG
+#define PB5_4E_DPF_VHT_MASK               0xFFu
+#define PB5_4E_DPF_VHT_SHIFT              0
+#define PB5_4E_DPF_VHT_WIDTH              8
+#define PB5_4E_DPF_VHT_WR_OK              1
+#define PB5_4E_DPF_VHT_KEEP               0x00u
+#define PB5_4E_DPF_VHT_FIXED              0x00u
+#define DPRX_GEN_VHEIGHT_LO_DPF_VHT_REG   PB5_4E_REG
+#define DPRX_GEN_VHEIGHT_LO_DPF_VHT_MASK  0xFFu
+#define DPRX_GEN_VHEIGHT_LO_DPF_VHT_SHIFT 0
+#define DPRX_GEN_VHEIGHT_LO_DPF_VHT_WIDTH 8
+#define DPRX_GEN_VHEIGHT_LO_DPF_VHT_WR_OK 1
+#define DPRX_GEN_VHEIGHT_LO_DPF_VHT_KEEP  0x00u
+#define DPRX_GEN_VHEIGHT_LO_DPF_VHT_FIXED 0x00u
+
+/* ---- PB5_4F (PB5.4F) DPRX_GEN_VSYNC_HI: page B5 0xB54F */
+#define PB5_4F_REG                    0xB54Fu
+#define PB5_4F_NOKEEP_MASK            0x00u
+#define PB5_4F_NOWR_MASK              0x00u
+#define PB5_4F_W1C_MASK               0x00u
+#define PB5_4F_FIXED                  0x00u
+#define DPRX_GEN_VSYNC_HI_REG         0xB54Fu
+#define DPRX_GEN_VSYNC_HI_NOKEEP_MASK 0x00u
+#define DPRX_GEN_VSYNC_HI_NOWR_MASK   0x00u
+#define DPRX_GEN_VSYNC_HI_W1C_MASK    0x00u
+#define DPRX_GEN_VSYNC_HI_FIXED       0x00u
+/* PB5.4F.dpf_vsp (RW bits 7:7): dpf_vsp */
+#define PB5_4F_DPF_VSP_REG              PB5_4F_REG
+#define PB5_4F_DPF_VSP_MASK             0x80u
+#define PB5_4F_DPF_VSP_SHIFT            7
+#define PB5_4F_DPF_VSP_WIDTH            1
+#define PB5_4F_DPF_VSP_WR_OK            1
+#define PB5_4F_DPF_VSP_KEEP             0x7Fu
+#define PB5_4F_DPF_VSP_FIXED            0x00u
+#define DPRX_GEN_VSYNC_HI_DPF_VSP_REG   PB5_4F_REG
+#define DPRX_GEN_VSYNC_HI_DPF_VSP_MASK  0x80u
+#define DPRX_GEN_VSYNC_HI_DPF_VSP_SHIFT 7
+#define DPRX_GEN_VSYNC_HI_DPF_VSP_WIDTH 1
+#define DPRX_GEN_VSYNC_HI_DPF_VSP_WR_OK 1
+#define DPRX_GEN_VSYNC_HI_DPF_VSP_KEEP  0x7Fu
+#define DPRX_GEN_VSYNC_HI_DPF_VSP_FIXED 0x00u
+/* PB5.4F.dpf_vsw (RW bits 6:0): dpf_vsw */
+#define PB5_4F_DPF_VSW_REG              PB5_4F_REG
+#define PB5_4F_DPF_VSW_MASK             0x7Fu
+#define PB5_4F_DPF_VSW_SHIFT            0
+#define PB5_4F_DPF_VSW_WIDTH            7
+#define PB5_4F_DPF_VSW_WR_OK            1
+#define PB5_4F_DPF_VSW_KEEP             0x80u
+#define PB5_4F_DPF_VSW_FIXED            0x00u
+#define DPRX_GEN_VSYNC_HI_DPF_VSW_REG   PB5_4F_REG
+#define DPRX_GEN_VSYNC_HI_DPF_VSW_MASK  0x7Fu
+#define DPRX_GEN_VSYNC_HI_DPF_VSW_SHIFT 0
+#define DPRX_GEN_VSYNC_HI_DPF_VSW_WIDTH 7
+#define DPRX_GEN_VSYNC_HI_DPF_VSW_WR_OK 1
+#define DPRX_GEN_VSYNC_HI_DPF_VSW_KEEP  0x80u
+#define DPRX_GEN_VSYNC_HI_DPF_VSW_FIXED 0x00u
+
+/* ---- PB5_50 (PB5.50) DPRX_GEN_VSYNC_LO: page B5 0xB550 */
+#define PB5_50_REG                    0xB550u
+#define PB5_50_NOKEEP_MASK            0x00u
+#define PB5_50_NOWR_MASK              0x00u
+#define PB5_50_W1C_MASK               0x00u
+#define PB5_50_FIXED                  0x00u
+#define DPRX_GEN_VSYNC_LO_REG         0xB550u
+#define DPRX_GEN_VSYNC_LO_NOKEEP_MASK 0x00u
+#define DPRX_GEN_VSYNC_LO_NOWR_MASK   0x00u
+#define DPRX_GEN_VSYNC_LO_W1C_MASK    0x00u
+#define DPRX_GEN_VSYNC_LO_FIXED       0x00u
+/* PB5.50.dpf_vsw (RW bits 7:0): dpf_vsw */
+#define PB5_50_DPF_VSW_REG              PB5_50_REG
+#define PB5_50_DPF_VSW_MASK             0xFFu
+#define PB5_50_DPF_VSW_SHIFT            0
+#define PB5_50_DPF_VSW_WIDTH            8
+#define PB5_50_DPF_VSW_WR_OK            1
+#define PB5_50_DPF_VSW_KEEP             0x00u
+#define PB5_50_DPF_VSW_FIXED            0x00u
+#define DPRX_GEN_VSYNC_LO_DPF_VSW_REG   PB5_50_REG
+#define DPRX_GEN_VSYNC_LO_DPF_VSW_MASK  0xFFu
+#define DPRX_GEN_VSYNC_LO_DPF_VSW_SHIFT 0
+#define DPRX_GEN_VSYNC_LO_DPF_VSW_WIDTH 8
+#define DPRX_GEN_VSYNC_LO_DPF_VSW_WR_OK 1
+#define DPRX_GEN_VSYNC_LO_DPF_VSW_KEEP  0x00u
+#define DPRX_GEN_VSYNC_LO_DPF_VSW_FIXED 0x00u
+
+/* ---- PB5_A0 (PB5.A0) DPRX_SCLK_CTRL: page B5 0xB5A0 */
+#define PB5_A0_REG                 0xB5A0u
+#define PB5_A0_NOKEEP_MASK         0x10u
+#define PB5_A0_NOWR_MASK           0x00u
+#define PB5_A0_W1C_MASK            0x00u
+#define PB5_A0_FIXED               0x00u
+#define DPRX_SCLK_CTRL_REG         0xB5A0u
+#define DPRX_SCLK_CTRL_NOKEEP_MASK 0x10u
+#define DPRX_SCLK_CTRL_NOWR_MASK   0x00u
+#define DPRX_SCLK_CTRL_W1C_MASK    0x00u
+#define DPRX_SCLK_CTRL_FIXED       0x00u
 /* PB5.A0.sclkg_pll_in_sel (RW bits 7:6): sclkg_pll_in_sel */
-#define PB5_A0_SCLKG_PLL_IN_SEL_REG   PB5_A0_REG
-#define PB5_A0_SCLKG_PLL_IN_SEL_MASK  0xC0u
-#define PB5_A0_SCLKG_PLL_IN_SEL_SHIFT 6
-#define PB5_A0_SCLKG_PLL_IN_SEL_WIDTH 2
-#define PB5_A0_SCLKG_PLL_IN_SEL_WR_OK 1
-#define PB5_A0_SCLKG_PLL_IN_SEL_KEEP  0x2Fu
-#define PB5_A0_SCLKG_PLL_IN_SEL_FIXED 0x00u
+#define PB5_A0_SCLKG_PLL_IN_SEL_REG           PB5_A0_REG
+#define PB5_A0_SCLKG_PLL_IN_SEL_MASK          0xC0u
+#define PB5_A0_SCLKG_PLL_IN_SEL_SHIFT         6
+#define PB5_A0_SCLKG_PLL_IN_SEL_WIDTH         2
+#define PB5_A0_SCLKG_PLL_IN_SEL_WR_OK         1
+#define PB5_A0_SCLKG_PLL_IN_SEL_KEEP          0x2Fu
+#define PB5_A0_SCLKG_PLL_IN_SEL_FIXED         0x00u
+#define DPRX_SCLK_CTRL_SCLKG_PLL_IN_SEL_REG   PB5_A0_REG
+#define DPRX_SCLK_CTRL_SCLKG_PLL_IN_SEL_MASK  0xC0u
+#define DPRX_SCLK_CTRL_SCLKG_PLL_IN_SEL_SHIFT 6
+#define DPRX_SCLK_CTRL_SCLKG_PLL_IN_SEL_WIDTH 2
+#define DPRX_SCLK_CTRL_SCLKG_PLL_IN_SEL_WR_OK 1
+#define DPRX_SCLK_CTRL_SCLKG_PLL_IN_SEL_KEEP  0x2Fu
+#define DPRX_SCLK_CTRL_SCLKG_PLL_IN_SEL_FIXED 0x00u
 /* PB5.A0.sclkg_oclk_sel (RW bits 5:5): sclkg_oclk_sel */
-#define PB5_A0_SCLKG_OCLK_SEL_REG   PB5_A0_REG
-#define PB5_A0_SCLKG_OCLK_SEL_MASK  0x20u
-#define PB5_A0_SCLKG_OCLK_SEL_SHIFT 5
-#define PB5_A0_SCLKG_OCLK_SEL_WIDTH 1
-#define PB5_A0_SCLKG_OCLK_SEL_WR_OK 1
-#define PB5_A0_SCLKG_OCLK_SEL_KEEP  0xCFu
-#define PB5_A0_SCLKG_OCLK_SEL_FIXED 0x00u
-/* PB5.A0.sclkg_dbuf (RO bits 4:4): sclkg_dbuf */
-#define PB5_A0_SCLKG_DBUF_REG   PB5_A0_REG
-#define PB5_A0_SCLKG_DBUF_MASK  0x10u
-#define PB5_A0_SCLKG_DBUF_SHIFT 4
-#define PB5_A0_SCLKG_DBUF_WIDTH 1
+#define PB5_A0_SCLKG_OCLK_SEL_REG           PB5_A0_REG
+#define PB5_A0_SCLKG_OCLK_SEL_MASK          0x20u
+#define PB5_A0_SCLKG_OCLK_SEL_SHIFT         5
+#define PB5_A0_SCLKG_OCLK_SEL_WIDTH         1
+#define PB5_A0_SCLKG_OCLK_SEL_WR_OK         1
+#define PB5_A0_SCLKG_OCLK_SEL_KEEP          0xCFu
+#define PB5_A0_SCLKG_OCLK_SEL_FIXED         0x00u
+#define DPRX_SCLK_CTRL_SCLKG_OCLK_SEL_REG   PB5_A0_REG
+#define DPRX_SCLK_CTRL_SCLKG_OCLK_SEL_MASK  0x20u
+#define DPRX_SCLK_CTRL_SCLKG_OCLK_SEL_SHIFT 5
+#define DPRX_SCLK_CTRL_SCLKG_OCLK_SEL_WIDTH 1
+#define DPRX_SCLK_CTRL_SCLKG_OCLK_SEL_WR_OK 1
+#define DPRX_SCLK_CTRL_SCLKG_OCLK_SEL_KEEP  0xCFu
+#define DPRX_SCLK_CTRL_SCLKG_OCLK_SEL_FIXED 0x00u
+/*
+ * PB5.A0.sclkg_dbuf (WO bits 4:4): write 1 = load the PLL codes and dividers (the register database
+ * marks the bit read-only, the factory firmware writes 1)
+ */
+#define PB5_A0_SCLKG_DBUF_REG           PB5_A0_REG
+#define PB5_A0_SCLKG_DBUF_MASK          0x10u
+#define PB5_A0_SCLKG_DBUF_SHIFT         4
+#define PB5_A0_SCLKG_DBUF_WIDTH         1
+#define PB5_A0_SCLKG_DBUF_WR_OK         1
+#define PB5_A0_SCLKG_DBUF_KEEP          0xEFu
+#define PB5_A0_SCLKG_DBUF_FIXED         0x00u
+#define DPRX_SCLK_CTRL_SCLKG_DBUF_REG   PB5_A0_REG
+#define DPRX_SCLK_CTRL_SCLKG_DBUF_MASK  0x10u
+#define DPRX_SCLK_CTRL_SCLKG_DBUF_SHIFT 4
+#define DPRX_SCLK_CTRL_SCLKG_DBUF_WIDTH 1
+#define DPRX_SCLK_CTRL_SCLKG_DBUF_WR_OK 1
+#define DPRX_SCLK_CTRL_SCLKG_DBUF_KEEP  0xEFu
+#define DPRX_SCLK_CTRL_SCLKG_DBUF_FIXED 0x00u
 /* PB5.A0.pllck_sel (RW bits 3:2): pllck_sel */
-#define PB5_A0_PLLCK_SEL_REG   PB5_A0_REG
-#define PB5_A0_PLLCK_SEL_MASK  0x0Cu
-#define PB5_A0_PLLCK_SEL_SHIFT 2
-#define PB5_A0_PLLCK_SEL_WIDTH 2
-#define PB5_A0_PLLCK_SEL_WR_OK 1
-#define PB5_A0_PLLCK_SEL_KEEP  0xE3u
-#define PB5_A0_PLLCK_SEL_FIXED 0x00u
+#define PB5_A0_PLLCK_SEL_REG           PB5_A0_REG
+#define PB5_A0_PLLCK_SEL_MASK          0x0Cu
+#define PB5_A0_PLLCK_SEL_SHIFT         2
+#define PB5_A0_PLLCK_SEL_WIDTH         2
+#define PB5_A0_PLLCK_SEL_WR_OK         1
+#define PB5_A0_PLLCK_SEL_KEEP          0xE3u
+#define PB5_A0_PLLCK_SEL_FIXED         0x00u
+#define DPRX_SCLK_CTRL_PLLCK_SEL_REG   PB5_A0_REG
+#define DPRX_SCLK_CTRL_PLLCK_SEL_MASK  0x0Cu
+#define DPRX_SCLK_CTRL_PLLCK_SEL_SHIFT 2
+#define DPRX_SCLK_CTRL_PLLCK_SEL_WIDTH 2
+#define DPRX_SCLK_CTRL_PLLCK_SEL_WR_OK 1
+#define DPRX_SCLK_CTRL_PLLCK_SEL_KEEP  0xE3u
+#define DPRX_SCLK_CTRL_PLLCK_SEL_FIXED 0x00u
 /* PB5.A0.reg_dpll_m (RW4 bits 1:0): reg_dpll_m */
-#define PB5_A0_REG_DPLL_M_REG   PB5_A0_REG
-#define PB5_A0_REG_DPLL_M_MASK  0x03u
-#define PB5_A0_REG_DPLL_M_SHIFT 0
-#define PB5_A0_REG_DPLL_M_WIDTH 2
-#define PB5_A0_REG_DPLL_M_WR_OK 1
-#define PB5_A0_REG_DPLL_M_KEEP  0xECu
-#define PB5_A0_REG_DPLL_M_FIXED 0x00u
+#define PB5_A0_REG_DPLL_M_REG           PB5_A0_REG
+#define PB5_A0_REG_DPLL_M_MASK          0x03u
+#define PB5_A0_REG_DPLL_M_SHIFT         0
+#define PB5_A0_REG_DPLL_M_WIDTH         2
+#define PB5_A0_REG_DPLL_M_WR_OK         1
+#define PB5_A0_REG_DPLL_M_KEEP          0xECu
+#define PB5_A0_REG_DPLL_M_FIXED         0x00u
+#define DPRX_SCLK_CTRL_REG_DPLL_M_REG   PB5_A0_REG
+#define DPRX_SCLK_CTRL_REG_DPLL_M_MASK  0x03u
+#define DPRX_SCLK_CTRL_REG_DPLL_M_SHIFT 0
+#define DPRX_SCLK_CTRL_REG_DPLL_M_WIDTH 2
+#define DPRX_SCLK_CTRL_REG_DPLL_M_WR_OK 1
+#define DPRX_SCLK_CTRL_REG_DPLL_M_KEEP  0xECu
+#define DPRX_SCLK_CTRL_REG_DPLL_M_FIXED 0x00u
 
-/* ---- PB5_A1 (PB5.A1): page B5 0xB5A1 */
-#define PB5_A1_REG         0xB5A1u
-#define PB5_A1_NOKEEP_MASK 0x00u
-#define PB5_A1_NOWR_MASK   0x00u
-#define PB5_A1_W1C_MASK    0x00u
-#define PB5_A1_FIXED       0x00u
+/* ---- PB5_A1 (PB5.A1) DPRX_SCLK_PLL_M: page B5 0xB5A1 */
+#define PB5_A1_REG                  0xB5A1u
+#define PB5_A1_NOKEEP_MASK          0x00u
+#define PB5_A1_NOWR_MASK            0x00u
+#define PB5_A1_W1C_MASK             0x00u
+#define PB5_A1_FIXED                0x00u
+#define DPRX_SCLK_PLL_M_REG         0xB5A1u
+#define DPRX_SCLK_PLL_M_NOKEEP_MASK 0x00u
+#define DPRX_SCLK_PLL_M_NOWR_MASK   0x00u
+#define DPRX_SCLK_PLL_M_W1C_MASK    0x00u
+#define DPRX_SCLK_PLL_M_FIXED       0x00u
 /* PB5.A1.reg_dpll_m (RW4 bits 7:0): reg_dpll_m */
-#define PB5_A1_REG_DPLL_M_REG   PB5_A1_REG
-#define PB5_A1_REG_DPLL_M_MASK  0xFFu
-#define PB5_A1_REG_DPLL_M_SHIFT 0
-#define PB5_A1_REG_DPLL_M_WIDTH 8
-#define PB5_A1_REG_DPLL_M_WR_OK 1
-#define PB5_A1_REG_DPLL_M_KEEP  0x00u
-#define PB5_A1_REG_DPLL_M_FIXED 0x00u
+#define PB5_A1_REG_DPLL_M_REG            PB5_A1_REG
+#define PB5_A1_REG_DPLL_M_MASK           0xFFu
+#define PB5_A1_REG_DPLL_M_SHIFT          0
+#define PB5_A1_REG_DPLL_M_WIDTH          8
+#define PB5_A1_REG_DPLL_M_WR_OK          1
+#define PB5_A1_REG_DPLL_M_KEEP           0x00u
+#define PB5_A1_REG_DPLL_M_FIXED          0x00u
+#define DPRX_SCLK_PLL_M_REG_DPLL_M_REG   PB5_A1_REG
+#define DPRX_SCLK_PLL_M_REG_DPLL_M_MASK  0xFFu
+#define DPRX_SCLK_PLL_M_REG_DPLL_M_SHIFT 0
+#define DPRX_SCLK_PLL_M_REG_DPLL_M_WIDTH 8
+#define DPRX_SCLK_PLL_M_REG_DPLL_M_WR_OK 1
+#define DPRX_SCLK_PLL_M_REG_DPLL_M_KEEP  0x00u
+#define DPRX_SCLK_PLL_M_REG_DPLL_M_FIXED 0x00u
 
-/* ---- PB5_A2 (PB5.A2): page B5 0xB5A2 */
-#define PB5_A2_REG         0xB5A2u
-#define PB5_A2_NOKEEP_MASK 0x00u
-#define PB5_A2_NOWR_MASK   0x00u
-#define PB5_A2_W1C_MASK    0x00u
-#define PB5_A2_FIXED       0x00u
+/* ---- PB5_A2 (PB5.A2) DPRX_SCLK_PLL_N: page B5 0xB5A2 */
+#define PB5_A2_REG                  0xB5A2u
+#define PB5_A2_NOKEEP_MASK          0x00u
+#define PB5_A2_NOWR_MASK            0x00u
+#define PB5_A2_W1C_MASK             0x00u
+#define PB5_A2_FIXED                0x00u
+#define DPRX_SCLK_PLL_N_REG         0xB5A2u
+#define DPRX_SCLK_PLL_N_NOKEEP_MASK 0x00u
+#define DPRX_SCLK_PLL_N_NOWR_MASK   0x00u
+#define DPRX_SCLK_PLL_N_W1C_MASK    0x00u
+#define DPRX_SCLK_PLL_N_FIXED       0x00u
 /* PB5.A2.reg_dpll_n (RW4 bits 7:0): reg_dpll_n */
-#define PB5_A2_REG_DPLL_N_REG   PB5_A2_REG
-#define PB5_A2_REG_DPLL_N_MASK  0xFFu
-#define PB5_A2_REG_DPLL_N_SHIFT 0
-#define PB5_A2_REG_DPLL_N_WIDTH 8
-#define PB5_A2_REG_DPLL_N_WR_OK 1
-#define PB5_A2_REG_DPLL_N_KEEP  0x00u
-#define PB5_A2_REG_DPLL_N_FIXED 0x00u
+#define PB5_A2_REG_DPLL_N_REG            PB5_A2_REG
+#define PB5_A2_REG_DPLL_N_MASK           0xFFu
+#define PB5_A2_REG_DPLL_N_SHIFT          0
+#define PB5_A2_REG_DPLL_N_WIDTH          8
+#define PB5_A2_REG_DPLL_N_WR_OK          1
+#define PB5_A2_REG_DPLL_N_KEEP           0x00u
+#define PB5_A2_REG_DPLL_N_FIXED          0x00u
+#define DPRX_SCLK_PLL_N_REG_DPLL_N_REG   PB5_A2_REG
+#define DPRX_SCLK_PLL_N_REG_DPLL_N_MASK  0xFFu
+#define DPRX_SCLK_PLL_N_REG_DPLL_N_SHIFT 0
+#define DPRX_SCLK_PLL_N_REG_DPLL_N_WIDTH 8
+#define DPRX_SCLK_PLL_N_REG_DPLL_N_WR_OK 1
+#define DPRX_SCLK_PLL_N_REG_DPLL_N_KEEP  0x00u
+#define DPRX_SCLK_PLL_N_REG_DPLL_N_FIXED 0x00u
 
-/* ---- PB5_A3 (PB5.A3): page B5 0xB5A3 */
-#define PB5_A3_REG         0xB5A3u
-#define PB5_A3_NOKEEP_MASK 0x00u
-#define PB5_A3_NOWR_MASK   0x00u
-#define PB5_A3_W1C_MASK    0x00u
-#define PB5_A3_FIXED       0x00u
+/* ---- PB5_A3 (PB5.A3) DPRX_SCLK_PLL_DIVS: page B5 0xB5A3 */
+#define PB5_A3_REG                     0xB5A3u
+#define PB5_A3_NOKEEP_MASK             0x00u
+#define PB5_A3_NOWR_MASK               0x00u
+#define PB5_A3_W1C_MASK                0x00u
+#define PB5_A3_FIXED                   0x00u
+#define DPRX_SCLK_PLL_DIVS_REG         0xB5A3u
+#define DPRX_SCLK_PLL_DIVS_NOKEEP_MASK 0x00u
+#define DPRX_SCLK_PLL_DIVS_NOWR_MASK   0x00u
+#define DPRX_SCLK_PLL_DIVS_W1C_MASK    0x00u
+#define DPRX_SCLK_PLL_DIVS_FIXED       0x00u
 /* PB5.A3.sclkg_pll_div2_en (RW4 bits 7:7): sclkg_pll_div2_en */
-#define PB5_A3_SCLKG_PLL_DIV2_EN_REG   PB5_A3_REG
-#define PB5_A3_SCLKG_PLL_DIV2_EN_MASK  0x80u
-#define PB5_A3_SCLKG_PLL_DIV2_EN_SHIFT 7
-#define PB5_A3_SCLKG_PLL_DIV2_EN_WIDTH 1
-#define PB5_A3_SCLKG_PLL_DIV2_EN_WR_OK 1
-#define PB5_A3_SCLKG_PLL_DIV2_EN_KEEP  0x7Fu
-#define PB5_A3_SCLKG_PLL_DIV2_EN_FIXED 0x00u
+#define PB5_A3_SCLKG_PLL_DIV2_EN_REG               PB5_A3_REG
+#define PB5_A3_SCLKG_PLL_DIV2_EN_MASK              0x80u
+#define PB5_A3_SCLKG_PLL_DIV2_EN_SHIFT             7
+#define PB5_A3_SCLKG_PLL_DIV2_EN_WIDTH             1
+#define PB5_A3_SCLKG_PLL_DIV2_EN_WR_OK             1
+#define PB5_A3_SCLKG_PLL_DIV2_EN_KEEP              0x7Fu
+#define PB5_A3_SCLKG_PLL_DIV2_EN_FIXED             0x00u
+#define DPRX_SCLK_PLL_DIVS_SCLKG_PLL_DIV2_EN_REG   PB5_A3_REG
+#define DPRX_SCLK_PLL_DIVS_SCLKG_PLL_DIV2_EN_MASK  0x80u
+#define DPRX_SCLK_PLL_DIVS_SCLKG_PLL_DIV2_EN_SHIFT 7
+#define DPRX_SCLK_PLL_DIVS_SCLKG_PLL_DIV2_EN_WIDTH 1
+#define DPRX_SCLK_PLL_DIVS_SCLKG_PLL_DIV2_EN_WR_OK 1
+#define DPRX_SCLK_PLL_DIVS_SCLKG_PLL_DIV2_EN_KEEP  0x7Fu
+#define DPRX_SCLK_PLL_DIVS_SCLKG_PLL_DIV2_EN_FIXED 0x00u
 /* PB5.A3.sclkg_pll_divs (RW4 bits 6:0): sclkg_pll_divs */
-#define PB5_A3_SCLKG_PLL_DIVS_REG   PB5_A3_REG
-#define PB5_A3_SCLKG_PLL_DIVS_MASK  0x7Fu
-#define PB5_A3_SCLKG_PLL_DIVS_SHIFT 0
-#define PB5_A3_SCLKG_PLL_DIVS_WIDTH 7
-#define PB5_A3_SCLKG_PLL_DIVS_WR_OK 1
-#define PB5_A3_SCLKG_PLL_DIVS_KEEP  0x80u
-#define PB5_A3_SCLKG_PLL_DIVS_FIXED 0x00u
+#define PB5_A3_SCLKG_PLL_DIVS_REG               PB5_A3_REG
+#define PB5_A3_SCLKG_PLL_DIVS_MASK              0x7Fu
+#define PB5_A3_SCLKG_PLL_DIVS_SHIFT             0
+#define PB5_A3_SCLKG_PLL_DIVS_WIDTH             7
+#define PB5_A3_SCLKG_PLL_DIVS_WR_OK             1
+#define PB5_A3_SCLKG_PLL_DIVS_KEEP              0x80u
+#define PB5_A3_SCLKG_PLL_DIVS_FIXED             0x00u
+#define DPRX_SCLK_PLL_DIVS_SCLKG_PLL_DIVS_REG   PB5_A3_REG
+#define DPRX_SCLK_PLL_DIVS_SCLKG_PLL_DIVS_MASK  0x7Fu
+#define DPRX_SCLK_PLL_DIVS_SCLKG_PLL_DIVS_SHIFT 0
+#define DPRX_SCLK_PLL_DIVS_SCLKG_PLL_DIVS_WIDTH 7
+#define DPRX_SCLK_PLL_DIVS_SCLKG_PLL_DIVS_WR_OK 1
+#define DPRX_SCLK_PLL_DIVS_SCLKG_PLL_DIVS_KEEP  0x80u
+#define DPRX_SCLK_PLL_DIVS_SCLKG_PLL_DIVS_FIXED 0x00u
 
-/* ---- PB5_A4 (PB5.A4): page B5 0xB5A4 */
-#define PB5_A4_REG         0xB5A4u
-#define PB5_A4_NOKEEP_MASK 0x80u
-#define PB5_A4_NOWR_MASK   0x80u
-#define PB5_A4_W1C_MASK    0x00u
-#define PB5_A4_FIXED       0x00u
-/* PB5.A4.sclkg_ld_d_code (RO bits 7:7): sclkg_ld_d_code */
-#define PB5_A4_SCLKG_LD_D_CODE_REG   PB5_A4_REG
-#define PB5_A4_SCLKG_LD_D_CODE_MASK  0x80u
-#define PB5_A4_SCLKG_LD_D_CODE_SHIFT 7
-#define PB5_A4_SCLKG_LD_D_CODE_WIDTH 1
+/* ---- PB5_A4 (PB5.A4) DPRX_SCLK_OFFS_HI: page B5 0xB5A4 */
+#define PB5_A4_REG                    0xB5A4u
+#define PB5_A4_NOKEEP_MASK            0x80u
+#define PB5_A4_NOWR_MASK              0x00u
+#define PB5_A4_W1C_MASK               0x00u
+#define PB5_A4_FIXED                  0x00u
+#define DPRX_SCLK_OFFS_HI_REG         0xB5A4u
+#define DPRX_SCLK_OFFS_HI_NOKEEP_MASK 0x80u
+#define DPRX_SCLK_OFFS_HI_NOWR_MASK   0x00u
+#define DPRX_SCLK_OFFS_HI_W1C_MASK    0x00u
+#define DPRX_SCLK_OFFS_HI_FIXED       0x00u
+/*
+ * PB5.A4.sclkg_ld_d_code (WO bits 7:7): write 1 = load the offset (the register database marks the
+ * bit read-only, the factory firmware writes 1)
+ */
+#define PB5_A4_SCLKG_LD_D_CODE_REG              PB5_A4_REG
+#define PB5_A4_SCLKG_LD_D_CODE_MASK             0x80u
+#define PB5_A4_SCLKG_LD_D_CODE_SHIFT            7
+#define PB5_A4_SCLKG_LD_D_CODE_WIDTH            1
+#define PB5_A4_SCLKG_LD_D_CODE_WR_OK            1
+#define PB5_A4_SCLKG_LD_D_CODE_KEEP             0x7Fu
+#define PB5_A4_SCLKG_LD_D_CODE_FIXED            0x00u
+#define DPRX_SCLK_OFFS_HI_SCLKG_LD_D_CODE_REG   PB5_A4_REG
+#define DPRX_SCLK_OFFS_HI_SCLKG_LD_D_CODE_MASK  0x80u
+#define DPRX_SCLK_OFFS_HI_SCLKG_LD_D_CODE_SHIFT 7
+#define DPRX_SCLK_OFFS_HI_SCLKG_LD_D_CODE_WIDTH 1
+#define DPRX_SCLK_OFFS_HI_SCLKG_LD_D_CODE_WR_OK 1
+#define DPRX_SCLK_OFFS_HI_SCLKG_LD_D_CODE_KEEP  0x7Fu
+#define DPRX_SCLK_OFFS_HI_SCLKG_LD_D_CODE_FIXED 0x00u
 /* PB5.A4.sclkg_ps_old (RW bits 6:6): sclkg_ps_old */
-#define PB5_A4_SCLKG_PS_OLD_REG   PB5_A4_REG
-#define PB5_A4_SCLKG_PS_OLD_MASK  0x40u
-#define PB5_A4_SCLKG_PS_OLD_SHIFT 6
-#define PB5_A4_SCLKG_PS_OLD_WIDTH 1
-#define PB5_A4_SCLKG_PS_OLD_WR_OK 1
-#define PB5_A4_SCLKG_PS_OLD_KEEP  0x3Fu
-#define PB5_A4_SCLKG_PS_OLD_FIXED 0x00u
+#define PB5_A4_SCLKG_PS_OLD_REG              PB5_A4_REG
+#define PB5_A4_SCLKG_PS_OLD_MASK             0x40u
+#define PB5_A4_SCLKG_PS_OLD_SHIFT            6
+#define PB5_A4_SCLKG_PS_OLD_WIDTH            1
+#define PB5_A4_SCLKG_PS_OLD_WR_OK            1
+#define PB5_A4_SCLKG_PS_OLD_KEEP             0x3Fu
+#define PB5_A4_SCLKG_PS_OLD_FIXED            0x00u
+#define DPRX_SCLK_OFFS_HI_SCLKG_PS_OLD_REG   PB5_A4_REG
+#define DPRX_SCLK_OFFS_HI_SCLKG_PS_OLD_MASK  0x40u
+#define DPRX_SCLK_OFFS_HI_SCLKG_PS_OLD_SHIFT 6
+#define DPRX_SCLK_OFFS_HI_SCLKG_PS_OLD_WIDTH 1
+#define DPRX_SCLK_OFFS_HI_SCLKG_PS_OLD_WR_OK 1
+#define DPRX_SCLK_OFFS_HI_SCLKG_PS_OLD_KEEP  0x3Fu
+#define DPRX_SCLK_OFFS_HI_SCLKG_PS_OLD_FIXED 0x00u
 /* PB5.A4.sclkg_mn_bl_en (RW bits 5:5): sclkg_mn_bl_en */
-#define PB5_A4_SCLKG_MN_BL_EN_REG   PB5_A4_REG
-#define PB5_A4_SCLKG_MN_BL_EN_MASK  0x20u
-#define PB5_A4_SCLKG_MN_BL_EN_SHIFT 5
-#define PB5_A4_SCLKG_MN_BL_EN_WIDTH 1
-#define PB5_A4_SCLKG_MN_BL_EN_WR_OK 1
-#define PB5_A4_SCLKG_MN_BL_EN_KEEP  0x5Fu
-#define PB5_A4_SCLKG_MN_BL_EN_FIXED 0x00u
+#define PB5_A4_SCLKG_MN_BL_EN_REG              PB5_A4_REG
+#define PB5_A4_SCLKG_MN_BL_EN_MASK             0x20u
+#define PB5_A4_SCLKG_MN_BL_EN_SHIFT            5
+#define PB5_A4_SCLKG_MN_BL_EN_WIDTH            1
+#define PB5_A4_SCLKG_MN_BL_EN_WR_OK            1
+#define PB5_A4_SCLKG_MN_BL_EN_KEEP             0x5Fu
+#define PB5_A4_SCLKG_MN_BL_EN_FIXED            0x00u
+#define DPRX_SCLK_OFFS_HI_SCLKG_MN_BL_EN_REG   PB5_A4_REG
+#define DPRX_SCLK_OFFS_HI_SCLKG_MN_BL_EN_MASK  0x20u
+#define DPRX_SCLK_OFFS_HI_SCLKG_MN_BL_EN_SHIFT 5
+#define DPRX_SCLK_OFFS_HI_SCLKG_MN_BL_EN_WIDTH 1
+#define DPRX_SCLK_OFFS_HI_SCLKG_MN_BL_EN_WR_OK 1
+#define DPRX_SCLK_OFFS_HI_SCLKG_MN_BL_EN_KEEP  0x5Fu
+#define DPRX_SCLK_OFFS_HI_SCLKG_MN_BL_EN_FIXED 0x00u
 /* PB5.A4.sclkg_mn_bt (RW bits 4:3): sclkg_mn_bt */
-#define PB5_A4_SCLKG_MN_BT_REG   PB5_A4_REG
-#define PB5_A4_SCLKG_MN_BT_MASK  0x18u
-#define PB5_A4_SCLKG_MN_BT_SHIFT 3
-#define PB5_A4_SCLKG_MN_BT_WIDTH 2
-#define PB5_A4_SCLKG_MN_BT_WR_OK 1
-#define PB5_A4_SCLKG_MN_BT_KEEP  0x67u
-#define PB5_A4_SCLKG_MN_BT_FIXED 0x00u
+#define PB5_A4_SCLKG_MN_BT_REG              PB5_A4_REG
+#define PB5_A4_SCLKG_MN_BT_MASK             0x18u
+#define PB5_A4_SCLKG_MN_BT_SHIFT            3
+#define PB5_A4_SCLKG_MN_BT_WIDTH            2
+#define PB5_A4_SCLKG_MN_BT_WR_OK            1
+#define PB5_A4_SCLKG_MN_BT_KEEP             0x67u
+#define PB5_A4_SCLKG_MN_BT_FIXED            0x00u
+#define DPRX_SCLK_OFFS_HI_SCLKG_MN_BT_REG   PB5_A4_REG
+#define DPRX_SCLK_OFFS_HI_SCLKG_MN_BT_MASK  0x18u
+#define DPRX_SCLK_OFFS_HI_SCLKG_MN_BT_SHIFT 3
+#define DPRX_SCLK_OFFS_HI_SCLKG_MN_BT_WIDTH 2
+#define DPRX_SCLK_OFFS_HI_SCLKG_MN_BT_WR_OK 1
+#define DPRX_SCLK_OFFS_HI_SCLKG_MN_BT_KEEP  0x67u
+#define DPRX_SCLK_OFFS_HI_SCLKG_MN_BT_FIXED 0x00u
 /* PB5.A4.sclkg_pll_offs (RW bits 2:0): sclkg_pll_offs */
-#define PB5_A4_SCLKG_PLL_OFFS_REG   PB5_A4_REG
-#define PB5_A4_SCLKG_PLL_OFFS_MASK  0x07u
-#define PB5_A4_SCLKG_PLL_OFFS_SHIFT 0
-#define PB5_A4_SCLKG_PLL_OFFS_WIDTH 3
-#define PB5_A4_SCLKG_PLL_OFFS_WR_OK 1
-#define PB5_A4_SCLKG_PLL_OFFS_KEEP  0x78u
-#define PB5_A4_SCLKG_PLL_OFFS_FIXED 0x00u
+#define PB5_A4_SCLKG_PLL_OFFS_REG              PB5_A4_REG
+#define PB5_A4_SCLKG_PLL_OFFS_MASK             0x07u
+#define PB5_A4_SCLKG_PLL_OFFS_SHIFT            0
+#define PB5_A4_SCLKG_PLL_OFFS_WIDTH            3
+#define PB5_A4_SCLKG_PLL_OFFS_WR_OK            1
+#define PB5_A4_SCLKG_PLL_OFFS_KEEP             0x78u
+#define PB5_A4_SCLKG_PLL_OFFS_FIXED            0x00u
+#define DPRX_SCLK_OFFS_HI_SCLKG_PLL_OFFS_REG   PB5_A4_REG
+#define DPRX_SCLK_OFFS_HI_SCLKG_PLL_OFFS_MASK  0x07u
+#define DPRX_SCLK_OFFS_HI_SCLKG_PLL_OFFS_SHIFT 0
+#define DPRX_SCLK_OFFS_HI_SCLKG_PLL_OFFS_WIDTH 3
+#define DPRX_SCLK_OFFS_HI_SCLKG_PLL_OFFS_WR_OK 1
+#define DPRX_SCLK_OFFS_HI_SCLKG_PLL_OFFS_KEEP  0x78u
+#define DPRX_SCLK_OFFS_HI_SCLKG_PLL_OFFS_FIXED 0x00u
 
-/* ---- PB5_A5 (PB5.A5): page B5 0xB5A5 */
-#define PB5_A5_REG         0xB5A5u
-#define PB5_A5_NOKEEP_MASK 0x00u
-#define PB5_A5_NOWR_MASK   0x00u
-#define PB5_A5_W1C_MASK    0x00u
-#define PB5_A5_FIXED       0x00u
+/* ---- PB5_A5 (PB5.A5) DPRX_SCLK_OFFS_MID: page B5 0xB5A5 */
+#define PB5_A5_REG                     0xB5A5u
+#define PB5_A5_NOKEEP_MASK             0x00u
+#define PB5_A5_NOWR_MASK               0x00u
+#define PB5_A5_W1C_MASK                0x00u
+#define PB5_A5_FIXED                   0x00u
+#define DPRX_SCLK_OFFS_MID_REG         0xB5A5u
+#define DPRX_SCLK_OFFS_MID_NOKEEP_MASK 0x00u
+#define DPRX_SCLK_OFFS_MID_NOWR_MASK   0x00u
+#define DPRX_SCLK_OFFS_MID_W1C_MASK    0x00u
+#define DPRX_SCLK_OFFS_MID_FIXED       0x00u
 /* PB5.A5.sclkg_pll_offs (RW bits 7:0): sclkg_pll_offs */
-#define PB5_A5_SCLKG_PLL_OFFS_REG   PB5_A5_REG
-#define PB5_A5_SCLKG_PLL_OFFS_MASK  0xFFu
-#define PB5_A5_SCLKG_PLL_OFFS_SHIFT 0
-#define PB5_A5_SCLKG_PLL_OFFS_WIDTH 8
-#define PB5_A5_SCLKG_PLL_OFFS_WR_OK 1
-#define PB5_A5_SCLKG_PLL_OFFS_KEEP  0x00u
-#define PB5_A5_SCLKG_PLL_OFFS_FIXED 0x00u
+#define PB5_A5_SCLKG_PLL_OFFS_REG               PB5_A5_REG
+#define PB5_A5_SCLKG_PLL_OFFS_MASK              0xFFu
+#define PB5_A5_SCLKG_PLL_OFFS_SHIFT             0
+#define PB5_A5_SCLKG_PLL_OFFS_WIDTH             8
+#define PB5_A5_SCLKG_PLL_OFFS_WR_OK             1
+#define PB5_A5_SCLKG_PLL_OFFS_KEEP              0x00u
+#define PB5_A5_SCLKG_PLL_OFFS_FIXED             0x00u
+#define DPRX_SCLK_OFFS_MID_SCLKG_PLL_OFFS_REG   PB5_A5_REG
+#define DPRX_SCLK_OFFS_MID_SCLKG_PLL_OFFS_MASK  0xFFu
+#define DPRX_SCLK_OFFS_MID_SCLKG_PLL_OFFS_SHIFT 0
+#define DPRX_SCLK_OFFS_MID_SCLKG_PLL_OFFS_WIDTH 8
+#define DPRX_SCLK_OFFS_MID_SCLKG_PLL_OFFS_WR_OK 1
+#define DPRX_SCLK_OFFS_MID_SCLKG_PLL_OFFS_KEEP  0x00u
+#define DPRX_SCLK_OFFS_MID_SCLKG_PLL_OFFS_FIXED 0x00u
 
-/* ---- PB5_A6 (PB5.A6): page B5 0xB5A6 */
-#define PB5_A6_REG         0xB5A6u
-#define PB5_A6_NOKEEP_MASK 0x00u
-#define PB5_A6_NOWR_MASK   0x00u
-#define PB5_A6_W1C_MASK    0x00u
-#define PB5_A6_FIXED       0x00u
+/* ---- PB5_A6 (PB5.A6) DPRX_SCLK_OFFS_LO: page B5 0xB5A6 */
+#define PB5_A6_REG                    0xB5A6u
+#define PB5_A6_NOKEEP_MASK            0x00u
+#define PB5_A6_NOWR_MASK              0x00u
+#define PB5_A6_W1C_MASK               0x00u
+#define PB5_A6_FIXED                  0x00u
+#define DPRX_SCLK_OFFS_LO_REG         0xB5A6u
+#define DPRX_SCLK_OFFS_LO_NOKEEP_MASK 0x00u
+#define DPRX_SCLK_OFFS_LO_NOWR_MASK   0x00u
+#define DPRX_SCLK_OFFS_LO_W1C_MASK    0x00u
+#define DPRX_SCLK_OFFS_LO_FIXED       0x00u
 /* PB5.A6.sclkg_pll_offs (RW bits 7:0): sclkg_pll_offs */
-#define PB5_A6_SCLKG_PLL_OFFS_REG   PB5_A6_REG
-#define PB5_A6_SCLKG_PLL_OFFS_MASK  0xFFu
-#define PB5_A6_SCLKG_PLL_OFFS_SHIFT 0
-#define PB5_A6_SCLKG_PLL_OFFS_WIDTH 8
-#define PB5_A6_SCLKG_PLL_OFFS_WR_OK 1
-#define PB5_A6_SCLKG_PLL_OFFS_KEEP  0x00u
-#define PB5_A6_SCLKG_PLL_OFFS_FIXED 0x00u
+#define PB5_A6_SCLKG_PLL_OFFS_REG              PB5_A6_REG
+#define PB5_A6_SCLKG_PLL_OFFS_MASK             0xFFu
+#define PB5_A6_SCLKG_PLL_OFFS_SHIFT            0
+#define PB5_A6_SCLKG_PLL_OFFS_WIDTH            8
+#define PB5_A6_SCLKG_PLL_OFFS_WR_OK            1
+#define PB5_A6_SCLKG_PLL_OFFS_KEEP             0x00u
+#define PB5_A6_SCLKG_PLL_OFFS_FIXED            0x00u
+#define DPRX_SCLK_OFFS_LO_SCLKG_PLL_OFFS_REG   PB5_A6_REG
+#define DPRX_SCLK_OFFS_LO_SCLKG_PLL_OFFS_MASK  0xFFu
+#define DPRX_SCLK_OFFS_LO_SCLKG_PLL_OFFS_SHIFT 0
+#define DPRX_SCLK_OFFS_LO_SCLKG_PLL_OFFS_WIDTH 8
+#define DPRX_SCLK_OFFS_LO_SCLKG_PLL_OFFS_WR_OK 1
+#define DPRX_SCLK_OFFS_LO_SCLKG_PLL_OFFS_KEEP  0x00u
+#define DPRX_SCLK_OFFS_LO_SCLKG_PLL_OFFS_FIXED 0x00u
 
-/* ---- PB5_A7 (PB5.A7): page B5 0xB5A7 */
-#define PB5_A7_REG         0xB5A7u
-#define PB5_A7_NOKEEP_MASK 0x00u
-#define PB5_A7_NOWR_MASK   0x00u
-#define PB5_A7_W1C_MASK    0x00u
-#define PB5_A7_FIXED       0x00u
+/* ---- PB5_A7 (PB5.A7) DPRX_SCLK_TRACK_CTRL: page B5 0xB5A7 */
+#define PB5_A7_REG                       0xB5A7u
+#define PB5_A7_NOKEEP_MASK               0x00u
+#define PB5_A7_NOWR_MASK                 0x00u
+#define PB5_A7_W1C_MASK                  0x00u
+#define PB5_A7_FIXED                     0x00u
+#define DPRX_SCLK_TRACK_CTRL_REG         0xB5A7u
+#define DPRX_SCLK_TRACK_CTRL_NOKEEP_MASK 0x00u
+#define DPRX_SCLK_TRACK_CTRL_NOWR_MASK   0x00u
+#define DPRX_SCLK_TRACK_CTRL_W1C_MASK    0x00u
+#define DPRX_SCLK_TRACK_CTRL_FIXED       0x00u
 /* PB5.A7.sclkg_mn_en (RW bits 7:7): sclkg_mn_en */
-#define PB5_A7_SCLKG_MN_EN_REG   PB5_A7_REG
-#define PB5_A7_SCLKG_MN_EN_MASK  0x80u
-#define PB5_A7_SCLKG_MN_EN_SHIFT 7
-#define PB5_A7_SCLKG_MN_EN_WIDTH 1
-#define PB5_A7_SCLKG_MN_EN_WR_OK 1
-#define PB5_A7_SCLKG_MN_EN_KEEP  0x7Fu
-#define PB5_A7_SCLKG_MN_EN_FIXED 0x00u
+#define PB5_A7_SCLKG_MN_EN_REG                 PB5_A7_REG
+#define PB5_A7_SCLKG_MN_EN_MASK                0x80u
+#define PB5_A7_SCLKG_MN_EN_SHIFT               7
+#define PB5_A7_SCLKG_MN_EN_WIDTH               1
+#define PB5_A7_SCLKG_MN_EN_WR_OK               1
+#define PB5_A7_SCLKG_MN_EN_KEEP                0x7Fu
+#define PB5_A7_SCLKG_MN_EN_FIXED               0x00u
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_MN_EN_REG   PB5_A7_REG
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_MN_EN_MASK  0x80u
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_MN_EN_SHIFT 7
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_MN_EN_WIDTH 1
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_MN_EN_WR_OK 1
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_MN_EN_KEEP  0x7Fu
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_MN_EN_FIXED 0x00u
 /* PB5.A7.sclkg_vs_en (RW bits 6:6): sclkg_vs_en */
-#define PB5_A7_SCLKG_VS_EN_REG   PB5_A7_REG
-#define PB5_A7_SCLKG_VS_EN_MASK  0x40u
-#define PB5_A7_SCLKG_VS_EN_SHIFT 6
-#define PB5_A7_SCLKG_VS_EN_WIDTH 1
-#define PB5_A7_SCLKG_VS_EN_WR_OK 1
-#define PB5_A7_SCLKG_VS_EN_KEEP  0xBFu
-#define PB5_A7_SCLKG_VS_EN_FIXED 0x00u
+#define PB5_A7_SCLKG_VS_EN_REG                 PB5_A7_REG
+#define PB5_A7_SCLKG_VS_EN_MASK                0x40u
+#define PB5_A7_SCLKG_VS_EN_SHIFT               6
+#define PB5_A7_SCLKG_VS_EN_WIDTH               1
+#define PB5_A7_SCLKG_VS_EN_WR_OK               1
+#define PB5_A7_SCLKG_VS_EN_KEEP                0xBFu
+#define PB5_A7_SCLKG_VS_EN_FIXED               0x00u
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_VS_EN_REG   PB5_A7_REG
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_VS_EN_MASK  0x40u
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_VS_EN_SHIFT 6
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_VS_EN_WIDTH 1
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_VS_EN_WR_OK 1
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_VS_EN_KEEP  0xBFu
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_VS_EN_FIXED 0x00u
 /* PB5.A7.sclkg_vs_step_en (RW bits 5:5): sclkg_vs_step_en */
-#define PB5_A7_SCLKG_VS_STEP_EN_REG   PB5_A7_REG
-#define PB5_A7_SCLKG_VS_STEP_EN_MASK  0x20u
-#define PB5_A7_SCLKG_VS_STEP_EN_SHIFT 5
-#define PB5_A7_SCLKG_VS_STEP_EN_WIDTH 1
-#define PB5_A7_SCLKG_VS_STEP_EN_WR_OK 1
-#define PB5_A7_SCLKG_VS_STEP_EN_KEEP  0xDFu
-#define PB5_A7_SCLKG_VS_STEP_EN_FIXED 0x00u
+#define PB5_A7_SCLKG_VS_STEP_EN_REG                 PB5_A7_REG
+#define PB5_A7_SCLKG_VS_STEP_EN_MASK                0x20u
+#define PB5_A7_SCLKG_VS_STEP_EN_SHIFT               5
+#define PB5_A7_SCLKG_VS_STEP_EN_WIDTH               1
+#define PB5_A7_SCLKG_VS_STEP_EN_WR_OK               1
+#define PB5_A7_SCLKG_VS_STEP_EN_KEEP                0xDFu
+#define PB5_A7_SCLKG_VS_STEP_EN_FIXED               0x00u
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_VS_STEP_EN_REG   PB5_A7_REG
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_VS_STEP_EN_MASK  0x20u
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_VS_STEP_EN_SHIFT 5
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_VS_STEP_EN_WIDTH 1
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_VS_STEP_EN_WR_OK 1
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_VS_STEP_EN_KEEP  0xDFu
+#define DPRX_SCLK_TRACK_CTRL_SCLKG_VS_STEP_EN_FIXED 0x00u
 /* PB5.A7.vs_hs_sel (RW bits 4:4): vs_hs_sel */
-#define PB5_A7_VS_HS_SEL_REG   PB5_A7_REG
-#define PB5_A7_VS_HS_SEL_MASK  0x10u
-#define PB5_A7_VS_HS_SEL_SHIFT 4
-#define PB5_A7_VS_HS_SEL_WIDTH 1
-#define PB5_A7_VS_HS_SEL_WR_OK 1
-#define PB5_A7_VS_HS_SEL_KEEP  0xEFu
-#define PB5_A7_VS_HS_SEL_FIXED 0x00u
+#define PB5_A7_VS_HS_SEL_REG                 PB5_A7_REG
+#define PB5_A7_VS_HS_SEL_MASK                0x10u
+#define PB5_A7_VS_HS_SEL_SHIFT               4
+#define PB5_A7_VS_HS_SEL_WIDTH               1
+#define PB5_A7_VS_HS_SEL_WR_OK               1
+#define PB5_A7_VS_HS_SEL_KEEP                0xEFu
+#define PB5_A7_VS_HS_SEL_FIXED               0x00u
+#define DPRX_SCLK_TRACK_CTRL_VS_HS_SEL_REG   PB5_A7_REG
+#define DPRX_SCLK_TRACK_CTRL_VS_HS_SEL_MASK  0x10u
+#define DPRX_SCLK_TRACK_CTRL_VS_HS_SEL_SHIFT 4
+#define DPRX_SCLK_TRACK_CTRL_VS_HS_SEL_WIDTH 1
+#define DPRX_SCLK_TRACK_CTRL_VS_HS_SEL_WR_OK 1
+#define DPRX_SCLK_TRACK_CTRL_VS_HS_SEL_KEEP  0xEFu
+#define DPRX_SCLK_TRACK_CTRL_VS_HS_SEL_FIXED 0x00u
 /* PB5.A7.pe_trail_new_mode (RW bits 3:3): pe_trail_new_mode */
-#define PB5_A7_PE_TRAIL_NEW_MODE_REG   PB5_A7_REG
-#define PB5_A7_PE_TRAIL_NEW_MODE_MASK  0x08u
-#define PB5_A7_PE_TRAIL_NEW_MODE_SHIFT 3
-#define PB5_A7_PE_TRAIL_NEW_MODE_WIDTH 1
-#define PB5_A7_PE_TRAIL_NEW_MODE_WR_OK 1
-#define PB5_A7_PE_TRAIL_NEW_MODE_KEEP  0xF7u
-#define PB5_A7_PE_TRAIL_NEW_MODE_FIXED 0x00u
+#define PB5_A7_PE_TRAIL_NEW_MODE_REG                 PB5_A7_REG
+#define PB5_A7_PE_TRAIL_NEW_MODE_MASK                0x08u
+#define PB5_A7_PE_TRAIL_NEW_MODE_SHIFT               3
+#define PB5_A7_PE_TRAIL_NEW_MODE_WIDTH               1
+#define PB5_A7_PE_TRAIL_NEW_MODE_WR_OK               1
+#define PB5_A7_PE_TRAIL_NEW_MODE_KEEP                0xF7u
+#define PB5_A7_PE_TRAIL_NEW_MODE_FIXED               0x00u
+#define DPRX_SCLK_TRACK_CTRL_PE_TRAIL_NEW_MODE_REG   PB5_A7_REG
+#define DPRX_SCLK_TRACK_CTRL_PE_TRAIL_NEW_MODE_MASK  0x08u
+#define DPRX_SCLK_TRACK_CTRL_PE_TRAIL_NEW_MODE_SHIFT 3
+#define DPRX_SCLK_TRACK_CTRL_PE_TRAIL_NEW_MODE_WIDTH 1
+#define DPRX_SCLK_TRACK_CTRL_PE_TRAIL_NEW_MODE_WR_OK 1
+#define DPRX_SCLK_TRACK_CTRL_PE_TRAIL_NEW_MODE_KEEP  0xF7u
+#define DPRX_SCLK_TRACK_CTRL_PE_TRAIL_NEW_MODE_FIXED 0x00u
 /* PB5.A7.last_pe_count (RW bits 2:2): last_pe_count */
-#define PB5_A7_LAST_PE_COUNT_REG   PB5_A7_REG
-#define PB5_A7_LAST_PE_COUNT_MASK  0x04u
-#define PB5_A7_LAST_PE_COUNT_SHIFT 2
-#define PB5_A7_LAST_PE_COUNT_WIDTH 1
-#define PB5_A7_LAST_PE_COUNT_WR_OK 1
-#define PB5_A7_LAST_PE_COUNT_KEEP  0xFBu
-#define PB5_A7_LAST_PE_COUNT_FIXED 0x00u
+#define PB5_A7_LAST_PE_COUNT_REG                 PB5_A7_REG
+#define PB5_A7_LAST_PE_COUNT_MASK                0x04u
+#define PB5_A7_LAST_PE_COUNT_SHIFT               2
+#define PB5_A7_LAST_PE_COUNT_WIDTH               1
+#define PB5_A7_LAST_PE_COUNT_WR_OK               1
+#define PB5_A7_LAST_PE_COUNT_KEEP                0xFBu
+#define PB5_A7_LAST_PE_COUNT_FIXED               0x00u
+#define DPRX_SCLK_TRACK_CTRL_LAST_PE_COUNT_REG   PB5_A7_REG
+#define DPRX_SCLK_TRACK_CTRL_LAST_PE_COUNT_MASK  0x04u
+#define DPRX_SCLK_TRACK_CTRL_LAST_PE_COUNT_SHIFT 2
+#define DPRX_SCLK_TRACK_CTRL_LAST_PE_COUNT_WIDTH 1
+#define DPRX_SCLK_TRACK_CTRL_LAST_PE_COUNT_WR_OK 1
+#define DPRX_SCLK_TRACK_CTRL_LAST_PE_COUNT_KEEP  0xFBu
+#define DPRX_SCLK_TRACK_CTRL_LAST_PE_COUNT_FIXED 0x00u
 /* PB5.A7.Dummy (RW bits 1:0): Dummy */
-#define PB5_A7_DUMMY_REG   PB5_A7_REG
-#define PB5_A7_DUMMY_MASK  0x03u
-#define PB5_A7_DUMMY_SHIFT 0
-#define PB5_A7_DUMMY_WIDTH 2
-#define PB5_A7_DUMMY_WR_OK 1
-#define PB5_A7_DUMMY_KEEP  0xFCu
-#define PB5_A7_DUMMY_FIXED 0x00u
+#define PB5_A7_DUMMY_REG                 PB5_A7_REG
+#define PB5_A7_DUMMY_MASK                0x03u
+#define PB5_A7_DUMMY_SHIFT               0
+#define PB5_A7_DUMMY_WIDTH               2
+#define PB5_A7_DUMMY_WR_OK               1
+#define PB5_A7_DUMMY_KEEP                0xFCu
+#define PB5_A7_DUMMY_FIXED               0x00u
+#define DPRX_SCLK_TRACK_CTRL_DUMMY_REG   PB5_A7_REG
+#define DPRX_SCLK_TRACK_CTRL_DUMMY_MASK  0x03u
+#define DPRX_SCLK_TRACK_CTRL_DUMMY_SHIFT 0
+#define DPRX_SCLK_TRACK_CTRL_DUMMY_WIDTH 2
+#define DPRX_SCLK_TRACK_CTRL_DUMMY_WR_OK 1
+#define DPRX_SCLK_TRACK_CTRL_DUMMY_KEEP  0xFCu
+#define DPRX_SCLK_TRACK_CTRL_DUMMY_FIXED 0x00u
 
-/* ---- PB5_A8 (PB5.A8): page B5 0xB5A8 */
-#define PB5_A8_REG         0xB5A8u
-#define PB5_A8_NOKEEP_MASK 0x00u
-#define PB5_A8_NOWR_MASK   0x00u
-#define PB5_A8_W1C_MASK    0x00u
-#define PB5_A8_FIXED       0x00u
+/* ---- PB5_A8 (PB5.A8) DPRX_SCLK_TRACK_EVERY: page B5 0xB5A8 */
+#define PB5_A8_REG                        0xB5A8u
+#define PB5_A8_NOKEEP_MASK                0x00u
+#define PB5_A8_NOWR_MASK                  0x00u
+#define PB5_A8_W1C_MASK                   0x00u
+#define PB5_A8_FIXED                      0x00u
+#define DPRX_SCLK_TRACK_EVERY_REG         0xB5A8u
+#define DPRX_SCLK_TRACK_EVERY_NOKEEP_MASK 0x00u
+#define DPRX_SCLK_TRACK_EVERY_NOWR_MASK   0x00u
+#define DPRX_SCLK_TRACK_EVERY_W1C_MASK    0x00u
+#define DPRX_SCLK_TRACK_EVERY_FIXED       0x00u
 /* PB5.A8.sclkg_vs_perx_en (RW bits 7:4): sclkg_vs_perx_en */
-#define PB5_A8_SCLKG_VS_PERX_EN_REG   PB5_A8_REG
-#define PB5_A8_SCLKG_VS_PERX_EN_MASK  0xF0u
-#define PB5_A8_SCLKG_VS_PERX_EN_SHIFT 4
-#define PB5_A8_SCLKG_VS_PERX_EN_WIDTH 4
-#define PB5_A8_SCLKG_VS_PERX_EN_WR_OK 1
-#define PB5_A8_SCLKG_VS_PERX_EN_KEEP  0x0Fu
-#define PB5_A8_SCLKG_VS_PERX_EN_FIXED 0x00u
+#define PB5_A8_SCLKG_VS_PERX_EN_REG                  PB5_A8_REG
+#define PB5_A8_SCLKG_VS_PERX_EN_MASK                 0xF0u
+#define PB5_A8_SCLKG_VS_PERX_EN_SHIFT                4
+#define PB5_A8_SCLKG_VS_PERX_EN_WIDTH                4
+#define PB5_A8_SCLKG_VS_PERX_EN_WR_OK                1
+#define PB5_A8_SCLKG_VS_PERX_EN_KEEP                 0x0Fu
+#define PB5_A8_SCLKG_VS_PERX_EN_FIXED                0x00u
+#define DPRX_SCLK_TRACK_EVERY_SCLKG_VS_PERX_EN_REG   PB5_A8_REG
+#define DPRX_SCLK_TRACK_EVERY_SCLKG_VS_PERX_EN_MASK  0xF0u
+#define DPRX_SCLK_TRACK_EVERY_SCLKG_VS_PERX_EN_SHIFT 4
+#define DPRX_SCLK_TRACK_EVERY_SCLKG_VS_PERX_EN_WIDTH 4
+#define DPRX_SCLK_TRACK_EVERY_SCLKG_VS_PERX_EN_WR_OK 1
+#define DPRX_SCLK_TRACK_EVERY_SCLKG_VS_PERX_EN_KEEP  0x0Fu
+#define DPRX_SCLK_TRACK_EVERY_SCLKG_VS_PERX_EN_FIXED 0x00u
 /* PB5.A8.increase_pe_mode (RW bits 3:3): increase_pe_mode */
-#define PB5_A8_INCREASE_PE_MODE_REG   PB5_A8_REG
-#define PB5_A8_INCREASE_PE_MODE_MASK  0x08u
-#define PB5_A8_INCREASE_PE_MODE_SHIFT 3
-#define PB5_A8_INCREASE_PE_MODE_WIDTH 1
-#define PB5_A8_INCREASE_PE_MODE_WR_OK 1
-#define PB5_A8_INCREASE_PE_MODE_KEEP  0xF7u
-#define PB5_A8_INCREASE_PE_MODE_FIXED 0x00u
+#define PB5_A8_INCREASE_PE_MODE_REG                  PB5_A8_REG
+#define PB5_A8_INCREASE_PE_MODE_MASK                 0x08u
+#define PB5_A8_INCREASE_PE_MODE_SHIFT                3
+#define PB5_A8_INCREASE_PE_MODE_WIDTH                1
+#define PB5_A8_INCREASE_PE_MODE_WR_OK                1
+#define PB5_A8_INCREASE_PE_MODE_KEEP                 0xF7u
+#define PB5_A8_INCREASE_PE_MODE_FIXED                0x00u
+#define DPRX_SCLK_TRACK_EVERY_INCREASE_PE_MODE_REG   PB5_A8_REG
+#define DPRX_SCLK_TRACK_EVERY_INCREASE_PE_MODE_MASK  0x08u
+#define DPRX_SCLK_TRACK_EVERY_INCREASE_PE_MODE_SHIFT 3
+#define DPRX_SCLK_TRACK_EVERY_INCREASE_PE_MODE_WIDTH 1
+#define DPRX_SCLK_TRACK_EVERY_INCREASE_PE_MODE_WR_OK 1
+#define DPRX_SCLK_TRACK_EVERY_INCREASE_PE_MODE_KEEP  0xF7u
+#define DPRX_SCLK_TRACK_EVERY_INCREASE_PE_MODE_FIXED 0x00u
 /* PB5.A8.sclkg_mn_i (RW bits 2:0): sclkg_mn_i */
-#define PB5_A8_SCLKG_MN_I_REG   PB5_A8_REG
-#define PB5_A8_SCLKG_MN_I_MASK  0x07u
-#define PB5_A8_SCLKG_MN_I_SHIFT 0
-#define PB5_A8_SCLKG_MN_I_WIDTH 3
-#define PB5_A8_SCLKG_MN_I_WR_OK 1
-#define PB5_A8_SCLKG_MN_I_KEEP  0xF8u
-#define PB5_A8_SCLKG_MN_I_FIXED 0x00u
+#define PB5_A8_SCLKG_MN_I_REG                  PB5_A8_REG
+#define PB5_A8_SCLKG_MN_I_MASK                 0x07u
+#define PB5_A8_SCLKG_MN_I_SHIFT                0
+#define PB5_A8_SCLKG_MN_I_WIDTH                3
+#define PB5_A8_SCLKG_MN_I_WR_OK                1
+#define PB5_A8_SCLKG_MN_I_KEEP                 0xF8u
+#define PB5_A8_SCLKG_MN_I_FIXED                0x00u
+#define DPRX_SCLK_TRACK_EVERY_SCLKG_MN_I_REG   PB5_A8_REG
+#define DPRX_SCLK_TRACK_EVERY_SCLKG_MN_I_MASK  0x07u
+#define DPRX_SCLK_TRACK_EVERY_SCLKG_MN_I_SHIFT 0
+#define DPRX_SCLK_TRACK_EVERY_SCLKG_MN_I_WIDTH 3
+#define DPRX_SCLK_TRACK_EVERY_SCLKG_MN_I_WR_OK 1
+#define DPRX_SCLK_TRACK_EVERY_SCLKG_MN_I_KEEP  0xF8u
+#define DPRX_SCLK_TRACK_EVERY_SCLKG_MN_I_FIXED 0x00u
 
-/* ---- PB5_B0 (PB5.B0): page B5 0xB5B0 */
-#define PB5_B0_REG         0xB5B0u
-#define PB5_B0_NOKEEP_MASK 0xF8u
-#define PB5_B0_NOWR_MASK   0xF8u
-#define PB5_B0_W1C_MASK    0x00u
-#define PB5_B0_FIXED       0x00u
+/* ---- PB5_B0 (PB5.B0) DPRX_SCLK_TRACK_I_HI: page B5 0xB5B0 */
+#define PB5_B0_REG                       0xB5B0u
+#define PB5_B0_NOKEEP_MASK               0xF8u
+#define PB5_B0_NOWR_MASK                 0xF8u
+#define PB5_B0_W1C_MASK                  0x00u
+#define PB5_B0_FIXED                     0x00u
+#define DPRX_SCLK_TRACK_I_HI_REG         0xB5B0u
+#define DPRX_SCLK_TRACK_I_HI_NOKEEP_MASK 0xF8u
+#define DPRX_SCLK_TRACK_I_HI_NOWR_MASK   0xF8u
+#define DPRX_SCLK_TRACK_I_HI_W1C_MASK    0x00u
+#define DPRX_SCLK_TRACK_I_HI_FIXED       0x00u
 /* PB5.B0.rsv7_3 (RSV bits 7:3): Reserved */
-#define PB5_B0_RSV7_3_REG   PB5_B0_REG
-#define PB5_B0_RSV7_3_MASK  0xF8u
-#define PB5_B0_RSV7_3_SHIFT 3
-#define PB5_B0_RSV7_3_WIDTH 5
+#define PB5_B0_RSV7_3_REG                 PB5_B0_REG
+#define PB5_B0_RSV7_3_MASK                0xF8u
+#define PB5_B0_RSV7_3_SHIFT               3
+#define PB5_B0_RSV7_3_WIDTH               5
+#define DPRX_SCLK_TRACK_I_HI_RSV7_3_REG   PB5_B0_REG
+#define DPRX_SCLK_TRACK_I_HI_RSV7_3_MASK  0xF8u
+#define DPRX_SCLK_TRACK_I_HI_RSV7_3_SHIFT 3
+#define DPRX_SCLK_TRACK_I_HI_RSV7_3_WIDTH 5
 /* PB5.B0.sclkg_vs_i (RW bits 2:0): sclkg_vs_i */
-#define PB5_B0_SCLKG_VS_I_REG   PB5_B0_REG
-#define PB5_B0_SCLKG_VS_I_MASK  0x07u
-#define PB5_B0_SCLKG_VS_I_SHIFT 0
-#define PB5_B0_SCLKG_VS_I_WIDTH 3
-#define PB5_B0_SCLKG_VS_I_WR_OK 1
-#define PB5_B0_SCLKG_VS_I_KEEP  0x00u
-#define PB5_B0_SCLKG_VS_I_FIXED 0x00u
+#define PB5_B0_SCLKG_VS_I_REG                 PB5_B0_REG
+#define PB5_B0_SCLKG_VS_I_MASK                0x07u
+#define PB5_B0_SCLKG_VS_I_SHIFT               0
+#define PB5_B0_SCLKG_VS_I_WIDTH               3
+#define PB5_B0_SCLKG_VS_I_WR_OK               1
+#define PB5_B0_SCLKG_VS_I_KEEP                0x00u
+#define PB5_B0_SCLKG_VS_I_FIXED               0x00u
+#define DPRX_SCLK_TRACK_I_HI_SCLKG_VS_I_REG   PB5_B0_REG
+#define DPRX_SCLK_TRACK_I_HI_SCLKG_VS_I_MASK  0x07u
+#define DPRX_SCLK_TRACK_I_HI_SCLKG_VS_I_SHIFT 0
+#define DPRX_SCLK_TRACK_I_HI_SCLKG_VS_I_WIDTH 3
+#define DPRX_SCLK_TRACK_I_HI_SCLKG_VS_I_WR_OK 1
+#define DPRX_SCLK_TRACK_I_HI_SCLKG_VS_I_KEEP  0x00u
+#define DPRX_SCLK_TRACK_I_HI_SCLKG_VS_I_FIXED 0x00u
 
-/* ---- PB5_B1 (PB5.B1): page B5 0xB5B1 */
-#define PB5_B1_REG         0xB5B1u
-#define PB5_B1_NOKEEP_MASK 0x00u
-#define PB5_B1_NOWR_MASK   0x00u
-#define PB5_B1_W1C_MASK    0x00u
-#define PB5_B1_FIXED       0x00u
+/* ---- PB5_B1 (PB5.B1) DPRX_SCLK_TRACK_I_MID: page B5 0xB5B1 */
+#define PB5_B1_REG                        0xB5B1u
+#define PB5_B1_NOKEEP_MASK                0x00u
+#define PB5_B1_NOWR_MASK                  0x00u
+#define PB5_B1_W1C_MASK                   0x00u
+#define PB5_B1_FIXED                      0x00u
+#define DPRX_SCLK_TRACK_I_MID_REG         0xB5B1u
+#define DPRX_SCLK_TRACK_I_MID_NOKEEP_MASK 0x00u
+#define DPRX_SCLK_TRACK_I_MID_NOWR_MASK   0x00u
+#define DPRX_SCLK_TRACK_I_MID_W1C_MASK    0x00u
+#define DPRX_SCLK_TRACK_I_MID_FIXED       0x00u
 /* PB5.B1.sclkg_vs_i (RW bits 7:0): sclkg_vs_i */
-#define PB5_B1_SCLKG_VS_I_REG   PB5_B1_REG
-#define PB5_B1_SCLKG_VS_I_MASK  0xFFu
-#define PB5_B1_SCLKG_VS_I_SHIFT 0
-#define PB5_B1_SCLKG_VS_I_WIDTH 8
-#define PB5_B1_SCLKG_VS_I_WR_OK 1
-#define PB5_B1_SCLKG_VS_I_KEEP  0x00u
-#define PB5_B1_SCLKG_VS_I_FIXED 0x00u
+#define PB5_B1_SCLKG_VS_I_REG                  PB5_B1_REG
+#define PB5_B1_SCLKG_VS_I_MASK                 0xFFu
+#define PB5_B1_SCLKG_VS_I_SHIFT                0
+#define PB5_B1_SCLKG_VS_I_WIDTH                8
+#define PB5_B1_SCLKG_VS_I_WR_OK                1
+#define PB5_B1_SCLKG_VS_I_KEEP                 0x00u
+#define PB5_B1_SCLKG_VS_I_FIXED                0x00u
+#define DPRX_SCLK_TRACK_I_MID_SCLKG_VS_I_REG   PB5_B1_REG
+#define DPRX_SCLK_TRACK_I_MID_SCLKG_VS_I_MASK  0xFFu
+#define DPRX_SCLK_TRACK_I_MID_SCLKG_VS_I_SHIFT 0
+#define DPRX_SCLK_TRACK_I_MID_SCLKG_VS_I_WIDTH 8
+#define DPRX_SCLK_TRACK_I_MID_SCLKG_VS_I_WR_OK 1
+#define DPRX_SCLK_TRACK_I_MID_SCLKG_VS_I_KEEP  0x00u
+#define DPRX_SCLK_TRACK_I_MID_SCLKG_VS_I_FIXED 0x00u
 
-/* ---- PB5_B2 (PB5.B2): page B5 0xB5B2 */
-#define PB5_B2_REG         0xB5B2u
-#define PB5_B2_NOKEEP_MASK 0x00u
-#define PB5_B2_NOWR_MASK   0x00u
-#define PB5_B2_W1C_MASK    0x00u
-#define PB5_B2_FIXED       0x00u
+/* ---- PB5_B2 (PB5.B2) DPRX_SCLK_TRACK_I_LO: page B5 0xB5B2 */
+#define PB5_B2_REG                       0xB5B2u
+#define PB5_B2_NOKEEP_MASK               0x00u
+#define PB5_B2_NOWR_MASK                 0x00u
+#define PB5_B2_W1C_MASK                  0x00u
+#define PB5_B2_FIXED                     0x00u
+#define DPRX_SCLK_TRACK_I_LO_REG         0xB5B2u
+#define DPRX_SCLK_TRACK_I_LO_NOKEEP_MASK 0x00u
+#define DPRX_SCLK_TRACK_I_LO_NOWR_MASK   0x00u
+#define DPRX_SCLK_TRACK_I_LO_W1C_MASK    0x00u
+#define DPRX_SCLK_TRACK_I_LO_FIXED       0x00u
 /* PB5.B2.sclkg_vs_i (RW bits 7:0): sclkg_vs_i */
-#define PB5_B2_SCLKG_VS_I_REG   PB5_B2_REG
-#define PB5_B2_SCLKG_VS_I_MASK  0xFFu
-#define PB5_B2_SCLKG_VS_I_SHIFT 0
-#define PB5_B2_SCLKG_VS_I_WIDTH 8
-#define PB5_B2_SCLKG_VS_I_WR_OK 1
-#define PB5_B2_SCLKG_VS_I_KEEP  0x00u
-#define PB5_B2_SCLKG_VS_I_FIXED 0x00u
+#define PB5_B2_SCLKG_VS_I_REG                 PB5_B2_REG
+#define PB5_B2_SCLKG_VS_I_MASK                0xFFu
+#define PB5_B2_SCLKG_VS_I_SHIFT               0
+#define PB5_B2_SCLKG_VS_I_WIDTH               8
+#define PB5_B2_SCLKG_VS_I_WR_OK               1
+#define PB5_B2_SCLKG_VS_I_KEEP                0x00u
+#define PB5_B2_SCLKG_VS_I_FIXED               0x00u
+#define DPRX_SCLK_TRACK_I_LO_SCLKG_VS_I_REG   PB5_B2_REG
+#define DPRX_SCLK_TRACK_I_LO_SCLKG_VS_I_MASK  0xFFu
+#define DPRX_SCLK_TRACK_I_LO_SCLKG_VS_I_SHIFT 0
+#define DPRX_SCLK_TRACK_I_LO_SCLKG_VS_I_WIDTH 8
+#define DPRX_SCLK_TRACK_I_LO_SCLKG_VS_I_WR_OK 1
+#define DPRX_SCLK_TRACK_I_LO_SCLKG_VS_I_KEEP  0x00u
+#define DPRX_SCLK_TRACK_I_LO_SCLKG_VS_I_FIXED 0x00u
 
-/* ---- PB5_B3 (PB5.B3): page B5 0xB5B3 */
-#define PB5_B3_REG         0xB5B3u
-#define PB5_B3_NOKEEP_MASK 0xF8u
-#define PB5_B3_NOWR_MASK   0xF8u
-#define PB5_B3_W1C_MASK    0x00u
-#define PB5_B3_FIXED       0x00u
+/* ---- PB5_B3 (PB5.B3) DPRX_SCLK_TRACK_P_HI: page B5 0xB5B3 */
+#define PB5_B3_REG                       0xB5B3u
+#define PB5_B3_NOKEEP_MASK               0xF8u
+#define PB5_B3_NOWR_MASK                 0xF8u
+#define PB5_B3_W1C_MASK                  0x00u
+#define PB5_B3_FIXED                     0x00u
+#define DPRX_SCLK_TRACK_P_HI_REG         0xB5B3u
+#define DPRX_SCLK_TRACK_P_HI_NOKEEP_MASK 0xF8u
+#define DPRX_SCLK_TRACK_P_HI_NOWR_MASK   0xF8u
+#define DPRX_SCLK_TRACK_P_HI_W1C_MASK    0x00u
+#define DPRX_SCLK_TRACK_P_HI_FIXED       0x00u
 /* PB5.B3.rsv7_3 (RSV bits 7:3): Reserved */
-#define PB5_B3_RSV7_3_REG   PB5_B3_REG
-#define PB5_B3_RSV7_3_MASK  0xF8u
-#define PB5_B3_RSV7_3_SHIFT 3
-#define PB5_B3_RSV7_3_WIDTH 5
+#define PB5_B3_RSV7_3_REG                 PB5_B3_REG
+#define PB5_B3_RSV7_3_MASK                0xF8u
+#define PB5_B3_RSV7_3_SHIFT               3
+#define PB5_B3_RSV7_3_WIDTH               5
+#define DPRX_SCLK_TRACK_P_HI_RSV7_3_REG   PB5_B3_REG
+#define DPRX_SCLK_TRACK_P_HI_RSV7_3_MASK  0xF8u
+#define DPRX_SCLK_TRACK_P_HI_RSV7_3_SHIFT 3
+#define DPRX_SCLK_TRACK_P_HI_RSV7_3_WIDTH 5
 /* PB5.B3.sclkg_vs_p (RW bits 2:0): sclkg_vs_p */
-#define PB5_B3_SCLKG_VS_P_REG   PB5_B3_REG
-#define PB5_B3_SCLKG_VS_P_MASK  0x07u
-#define PB5_B3_SCLKG_VS_P_SHIFT 0
-#define PB5_B3_SCLKG_VS_P_WIDTH 3
-#define PB5_B3_SCLKG_VS_P_WR_OK 1
-#define PB5_B3_SCLKG_VS_P_KEEP  0x00u
-#define PB5_B3_SCLKG_VS_P_FIXED 0x00u
+#define PB5_B3_SCLKG_VS_P_REG                 PB5_B3_REG
+#define PB5_B3_SCLKG_VS_P_MASK                0x07u
+#define PB5_B3_SCLKG_VS_P_SHIFT               0
+#define PB5_B3_SCLKG_VS_P_WIDTH               3
+#define PB5_B3_SCLKG_VS_P_WR_OK               1
+#define PB5_B3_SCLKG_VS_P_KEEP                0x00u
+#define PB5_B3_SCLKG_VS_P_FIXED               0x00u
+#define DPRX_SCLK_TRACK_P_HI_SCLKG_VS_P_REG   PB5_B3_REG
+#define DPRX_SCLK_TRACK_P_HI_SCLKG_VS_P_MASK  0x07u
+#define DPRX_SCLK_TRACK_P_HI_SCLKG_VS_P_SHIFT 0
+#define DPRX_SCLK_TRACK_P_HI_SCLKG_VS_P_WIDTH 3
+#define DPRX_SCLK_TRACK_P_HI_SCLKG_VS_P_WR_OK 1
+#define DPRX_SCLK_TRACK_P_HI_SCLKG_VS_P_KEEP  0x00u
+#define DPRX_SCLK_TRACK_P_HI_SCLKG_VS_P_FIXED 0x00u
 
-/* ---- PB5_B4 (PB5.B4): page B5 0xB5B4 */
-#define PB5_B4_REG         0xB5B4u
-#define PB5_B4_NOKEEP_MASK 0x00u
-#define PB5_B4_NOWR_MASK   0x00u
-#define PB5_B4_W1C_MASK    0x00u
-#define PB5_B4_FIXED       0x00u
+/* ---- PB5_B4 (PB5.B4) DPRX_SCLK_TRACK_P_MID: page B5 0xB5B4 */
+#define PB5_B4_REG                        0xB5B4u
+#define PB5_B4_NOKEEP_MASK                0x00u
+#define PB5_B4_NOWR_MASK                  0x00u
+#define PB5_B4_W1C_MASK                   0x00u
+#define PB5_B4_FIXED                      0x00u
+#define DPRX_SCLK_TRACK_P_MID_REG         0xB5B4u
+#define DPRX_SCLK_TRACK_P_MID_NOKEEP_MASK 0x00u
+#define DPRX_SCLK_TRACK_P_MID_NOWR_MASK   0x00u
+#define DPRX_SCLK_TRACK_P_MID_W1C_MASK    0x00u
+#define DPRX_SCLK_TRACK_P_MID_FIXED       0x00u
 /* PB5.B4.sclkg_vs_p (RW bits 7:0): sclkg_vs_p */
-#define PB5_B4_SCLKG_VS_P_REG   PB5_B4_REG
-#define PB5_B4_SCLKG_VS_P_MASK  0xFFu
-#define PB5_B4_SCLKG_VS_P_SHIFT 0
-#define PB5_B4_SCLKG_VS_P_WIDTH 8
-#define PB5_B4_SCLKG_VS_P_WR_OK 1
-#define PB5_B4_SCLKG_VS_P_KEEP  0x00u
-#define PB5_B4_SCLKG_VS_P_FIXED 0x00u
+#define PB5_B4_SCLKG_VS_P_REG                  PB5_B4_REG
+#define PB5_B4_SCLKG_VS_P_MASK                 0xFFu
+#define PB5_B4_SCLKG_VS_P_SHIFT                0
+#define PB5_B4_SCLKG_VS_P_WIDTH                8
+#define PB5_B4_SCLKG_VS_P_WR_OK                1
+#define PB5_B4_SCLKG_VS_P_KEEP                 0x00u
+#define PB5_B4_SCLKG_VS_P_FIXED                0x00u
+#define DPRX_SCLK_TRACK_P_MID_SCLKG_VS_P_REG   PB5_B4_REG
+#define DPRX_SCLK_TRACK_P_MID_SCLKG_VS_P_MASK  0xFFu
+#define DPRX_SCLK_TRACK_P_MID_SCLKG_VS_P_SHIFT 0
+#define DPRX_SCLK_TRACK_P_MID_SCLKG_VS_P_WIDTH 8
+#define DPRX_SCLK_TRACK_P_MID_SCLKG_VS_P_WR_OK 1
+#define DPRX_SCLK_TRACK_P_MID_SCLKG_VS_P_KEEP  0x00u
+#define DPRX_SCLK_TRACK_P_MID_SCLKG_VS_P_FIXED 0x00u
 
-/* ---- PB5_B5 (PB5.B5): page B5 0xB5B5 */
-#define PB5_B5_REG         0xB5B5u
-#define PB5_B5_NOKEEP_MASK 0x00u
-#define PB5_B5_NOWR_MASK   0x00u
-#define PB5_B5_W1C_MASK    0x00u
-#define PB5_B5_FIXED       0x00u
+/* ---- PB5_B5 (PB5.B5) DPRX_SCLK_TRACK_P_LO: page B5 0xB5B5 */
+#define PB5_B5_REG                       0xB5B5u
+#define PB5_B5_NOKEEP_MASK               0x00u
+#define PB5_B5_NOWR_MASK                 0x00u
+#define PB5_B5_W1C_MASK                  0x00u
+#define PB5_B5_FIXED                     0x00u
+#define DPRX_SCLK_TRACK_P_LO_REG         0xB5B5u
+#define DPRX_SCLK_TRACK_P_LO_NOKEEP_MASK 0x00u
+#define DPRX_SCLK_TRACK_P_LO_NOWR_MASK   0x00u
+#define DPRX_SCLK_TRACK_P_LO_W1C_MASK    0x00u
+#define DPRX_SCLK_TRACK_P_LO_FIXED       0x00u
 /* PB5.B5.sclkg_vs_p (RW bits 7:0): sclkg_vs_p */
-#define PB5_B5_SCLKG_VS_P_REG   PB5_B5_REG
-#define PB5_B5_SCLKG_VS_P_MASK  0xFFu
-#define PB5_B5_SCLKG_VS_P_SHIFT 0
-#define PB5_B5_SCLKG_VS_P_WIDTH 8
-#define PB5_B5_SCLKG_VS_P_WR_OK 1
-#define PB5_B5_SCLKG_VS_P_KEEP  0x00u
-#define PB5_B5_SCLKG_VS_P_FIXED 0x00u
+#define PB5_B5_SCLKG_VS_P_REG                 PB5_B5_REG
+#define PB5_B5_SCLKG_VS_P_MASK                0xFFu
+#define PB5_B5_SCLKG_VS_P_SHIFT               0
+#define PB5_B5_SCLKG_VS_P_WIDTH               8
+#define PB5_B5_SCLKG_VS_P_WR_OK               1
+#define PB5_B5_SCLKG_VS_P_KEEP                0x00u
+#define PB5_B5_SCLKG_VS_P_FIXED               0x00u
+#define DPRX_SCLK_TRACK_P_LO_SCLKG_VS_P_REG   PB5_B5_REG
+#define DPRX_SCLK_TRACK_P_LO_SCLKG_VS_P_MASK  0xFFu
+#define DPRX_SCLK_TRACK_P_LO_SCLKG_VS_P_SHIFT 0
+#define DPRX_SCLK_TRACK_P_LO_SCLKG_VS_P_WIDTH 8
+#define DPRX_SCLK_TRACK_P_LO_SCLKG_VS_P_WR_OK 1
+#define DPRX_SCLK_TRACK_P_LO_SCLKG_VS_P_KEEP  0x00u
+#define DPRX_SCLK_TRACK_P_LO_SCLKG_VS_P_FIXED 0x00u
 
-/* ---- PB5_B6 (PB5.B6): page B5 0xB5B6 */
-#define PB5_B6_REG         0xB5B6u
-#define PB5_B6_NOKEEP_MASK 0xFFu
-#define PB5_B6_NOWR_MASK   0xFFu
-#define PB5_B6_W1C_MASK    0x00u
-#define PB5_B6_FIXED       0x00u
-/* PB5.B6.sclkg_vs_pe (RO bits 7:0): sclkg_vs_pe */
-#define PB5_B6_SCLKG_VS_PE_REG   PB5_B6_REG
-#define PB5_B6_SCLKG_VS_PE_MASK  0xFFu
-#define PB5_B6_SCLKG_VS_PE_SHIFT 0
-#define PB5_B6_SCLKG_VS_PE_WIDTH 8
+/* ---- PB5_B6 (PB5.B6) DPRX_SCLK_TRACK_PE: page B5 0xB5B6 */
+#define PB5_B6_REG                     0xB5B6u
+#define PB5_B6_NOKEEP_MASK             0x00u
+#define PB5_B6_NOWR_MASK               0x00u
+#define PB5_B6_W1C_MASK                0x00u
+#define PB5_B6_FIXED                   0x00u
+#define DPRX_SCLK_TRACK_PE_REG         0xB5B6u
+#define DPRX_SCLK_TRACK_PE_NOKEEP_MASK 0x00u
+#define DPRX_SCLK_TRACK_PE_NOWR_MASK   0x00u
+#define DPRX_SCLK_TRACK_PE_W1C_MASK    0x00u
+#define DPRX_SCLK_TRACK_PE_FIXED       0x00u
+/*
+ * PB5.B6.sclkg_vs_pe (RW bits 7:0): phase error of the last look; a write (the factory writes 1)
+ * starts a new look (the register database marks it read-only)
+ */
+#define PB5_B6_SCLKG_VS_PE_REG               PB5_B6_REG
+#define PB5_B6_SCLKG_VS_PE_MASK              0xFFu
+#define PB5_B6_SCLKG_VS_PE_SHIFT             0
+#define PB5_B6_SCLKG_VS_PE_WIDTH             8
+#define PB5_B6_SCLKG_VS_PE_WR_OK             1
+#define PB5_B6_SCLKG_VS_PE_KEEP              0x00u
+#define PB5_B6_SCLKG_VS_PE_FIXED             0x00u
+#define PB5_B6_SCLKG_VS_PE_LOOK              0x01u
+#define DPRX_SCLK_TRACK_PE_SCLKG_VS_PE_REG   PB5_B6_REG
+#define DPRX_SCLK_TRACK_PE_SCLKG_VS_PE_MASK  0xFFu
+#define DPRX_SCLK_TRACK_PE_SCLKG_VS_PE_SHIFT 0
+#define DPRX_SCLK_TRACK_PE_SCLKG_VS_PE_WIDTH 8
+#define DPRX_SCLK_TRACK_PE_SCLKG_VS_PE_WR_OK 1
+#define DPRX_SCLK_TRACK_PE_SCLKG_VS_PE_KEEP  0x00u
+#define DPRX_SCLK_TRACK_PE_SCLKG_VS_PE_FIXED 0x00u
+#define DPRX_SCLK_TRACK_PE_SCLKG_VS_PE_LOOK  0x01u
 
-/* ---- PB5_B7 (PB5.B7): page B5 0xB5B7 */
-#define PB5_B7_REG         0xB5B7u
-#define PB5_B7_NOKEEP_MASK 0x80u
-#define PB5_B7_NOWR_MASK   0x80u
-#define PB5_B7_W1C_MASK    0x00u
-#define PB5_B7_FIXED       0x00u
-/* PB5.B7.sclkg_vs_nlock (RO bits 7:7): sclkg_vs_nlock */
-#define PB5_B7_SCLKG_VS_NLOCK_REG   PB5_B7_REG
-#define PB5_B7_SCLKG_VS_NLOCK_MASK  0x80u
-#define PB5_B7_SCLKG_VS_NLOCK_SHIFT 7
-#define PB5_B7_SCLKG_VS_NLOCK_WIDTH 1
+/* ---- PB5_B7 (PB5.B7) DPRX_SCLK_TRACK_LOCK: page B5 0xB5B7 */
+#define PB5_B7_REG                       0xB5B7u
+#define PB5_B7_NOKEEP_MASK               0x80u
+#define PB5_B7_NOWR_MASK                 0x00u
+#define PB5_B7_W1C_MASK                  0x80u
+#define PB5_B7_FIXED                     0x00u
+#define PB5_B7_ACKRB_OK                  1
+#define DPRX_SCLK_TRACK_LOCK_REG         0xB5B7u
+#define DPRX_SCLK_TRACK_LOCK_NOKEEP_MASK 0x80u
+#define DPRX_SCLK_TRACK_LOCK_NOWR_MASK   0x00u
+#define DPRX_SCLK_TRACK_LOCK_W1C_MASK    0x80u
+#define DPRX_SCLK_TRACK_LOCK_FIXED       0x00u
+#define DPRX_SCLK_TRACK_LOCK_ACKRB_OK    1
+/*
+ * PB5.B7.sclkg_vs_nlock (W1C bits 7:7): 1 = the phase error passed the limit since the last clear:
+ * not locked (the register database marks the bit read-only, the factory firmware clears it with 1)
+ */
+#define PB5_B7_SCLKG_VS_NLOCK_REG                  PB5_B7_REG
+#define PB5_B7_SCLKG_VS_NLOCK_MASK                 0x80u
+#define PB5_B7_SCLKG_VS_NLOCK_SHIFT                7
+#define PB5_B7_SCLKG_VS_NLOCK_WIDTH                1
+#define PB5_B7_SCLKG_VS_NLOCK_W1C_OK               1
+#define PB5_B7_SCLKG_VS_NLOCK_KEEP                 0x7Fu
+#define PB5_B7_SCLKG_VS_NLOCK_FIXED                0x00u
+#define PB5_B7_SCLKG_VS_NLOCK_CLEAR                0x80u
+#define DPRX_SCLK_TRACK_LOCK_SCLKG_VS_NLOCK_REG    PB5_B7_REG
+#define DPRX_SCLK_TRACK_LOCK_SCLKG_VS_NLOCK_MASK   0x80u
+#define DPRX_SCLK_TRACK_LOCK_SCLKG_VS_NLOCK_SHIFT  7
+#define DPRX_SCLK_TRACK_LOCK_SCLKG_VS_NLOCK_WIDTH  1
+#define DPRX_SCLK_TRACK_LOCK_SCLKG_VS_NLOCK_W1C_OK 1
+#define DPRX_SCLK_TRACK_LOCK_SCLKG_VS_NLOCK_KEEP   0x7Fu
+#define DPRX_SCLK_TRACK_LOCK_SCLKG_VS_NLOCK_FIXED  0x00u
+#define DPRX_SCLK_TRACK_LOCK_SCLKG_VS_NLOCK_CLEAR  0x80u
 /* PB5.B7.sclkg_vs_nlock_thr (RW bits 6:0): sclkg_vs_nlock_thr */
-#define PB5_B7_SCLKG_VS_NLOCK_THR_REG   PB5_B7_REG
-#define PB5_B7_SCLKG_VS_NLOCK_THR_MASK  0x7Fu
-#define PB5_B7_SCLKG_VS_NLOCK_THR_SHIFT 0
-#define PB5_B7_SCLKG_VS_NLOCK_THR_WIDTH 7
-#define PB5_B7_SCLKG_VS_NLOCK_THR_WR_OK 1
-#define PB5_B7_SCLKG_VS_NLOCK_THR_KEEP  0x00u
-#define PB5_B7_SCLKG_VS_NLOCK_THR_FIXED 0x00u
+#define PB5_B7_SCLKG_VS_NLOCK_THR_REG                 PB5_B7_REG
+#define PB5_B7_SCLKG_VS_NLOCK_THR_MASK                0x7Fu
+#define PB5_B7_SCLKG_VS_NLOCK_THR_SHIFT               0
+#define PB5_B7_SCLKG_VS_NLOCK_THR_WIDTH               7
+#define PB5_B7_SCLKG_VS_NLOCK_THR_WR_OK               1
+#define PB5_B7_SCLKG_VS_NLOCK_THR_KEEP                0x00u
+#define PB5_B7_SCLKG_VS_NLOCK_THR_FIXED               0x00u
+#define DPRX_SCLK_TRACK_LOCK_SCLKG_VS_NLOCK_THR_REG   PB5_B7_REG
+#define DPRX_SCLK_TRACK_LOCK_SCLKG_VS_NLOCK_THR_MASK  0x7Fu
+#define DPRX_SCLK_TRACK_LOCK_SCLKG_VS_NLOCK_THR_SHIFT 0
+#define DPRX_SCLK_TRACK_LOCK_SCLKG_VS_NLOCK_THR_WIDTH 7
+#define DPRX_SCLK_TRACK_LOCK_SCLKG_VS_NLOCK_THR_WR_OK 1
+#define DPRX_SCLK_TRACK_LOCK_SCLKG_VS_NLOCK_THR_KEEP  0x00u
+#define DPRX_SCLK_TRACK_LOCK_SCLKG_VS_NLOCK_THR_FIXED 0x00u
 
-/* ---- PB5_B8 (PB5.B8): page B5 0xB5B8 */
-#define PB5_B8_REG         0xB5B8u
-#define PB5_B8_NOKEEP_MASK 0x20u
-#define PB5_B8_NOWR_MASK   0x20u
-#define PB5_B8_W1C_MASK    0x00u
-#define PB5_B8_FIXED       0x00u
+/* ---- PB5_B8 (PB5.B8) DPRX_SCLK_SDM: page B5 0xB5B8 */
+#define PB5_B8_REG                0xB5B8u
+#define PB5_B8_NOKEEP_MASK        0x20u
+#define PB5_B8_NOWR_MASK          0x20u
+#define PB5_B8_W1C_MASK           0x00u
+#define PB5_B8_FIXED              0x00u
+#define DPRX_SCLK_SDM_REG         0xB5B8u
+#define DPRX_SCLK_SDM_NOKEEP_MASK 0x20u
+#define DPRX_SCLK_SDM_NOWR_MASK   0x20u
+#define DPRX_SCLK_SDM_W1C_MASK    0x00u
+#define DPRX_SCLK_SDM_FIXED       0x00u
 /* PB5.B8.oclk_inv (RW bits 7:7): oclk_inv */
-#define PB5_B8_OCLK_INV_REG   PB5_B8_REG
-#define PB5_B8_OCLK_INV_MASK  0x80u
-#define PB5_B8_OCLK_INV_SHIFT 7
-#define PB5_B8_OCLK_INV_WIDTH 1
-#define PB5_B8_OCLK_INV_WR_OK 1
-#define PB5_B8_OCLK_INV_KEEP  0x5Fu
-#define PB5_B8_OCLK_INV_FIXED 0x00u
+#define PB5_B8_OCLK_INV_REG          PB5_B8_REG
+#define PB5_B8_OCLK_INV_MASK         0x80u
+#define PB5_B8_OCLK_INV_SHIFT        7
+#define PB5_B8_OCLK_INV_WIDTH        1
+#define PB5_B8_OCLK_INV_WR_OK        1
+#define PB5_B8_OCLK_INV_KEEP         0x5Fu
+#define PB5_B8_OCLK_INV_FIXED        0x00u
+#define DPRX_SCLK_SDM_OCLK_INV_REG   PB5_B8_REG
+#define DPRX_SCLK_SDM_OCLK_INV_MASK  0x80u
+#define DPRX_SCLK_SDM_OCLK_INV_SHIFT 7
+#define DPRX_SCLK_SDM_OCLK_INV_WIDTH 1
+#define DPRX_SCLK_SDM_OCLK_INV_WR_OK 1
+#define DPRX_SCLK_SDM_OCLK_INV_KEEP  0x5Fu
+#define DPRX_SCLK_SDM_OCLK_INV_FIXED 0x00u
 /* PB5.B8.oclk_en (RW bits 6:6): oclk_en */
-#define PB5_B8_OCLK_EN_REG   PB5_B8_REG
-#define PB5_B8_OCLK_EN_MASK  0x40u
-#define PB5_B8_OCLK_EN_SHIFT 6
-#define PB5_B8_OCLK_EN_WIDTH 1
-#define PB5_B8_OCLK_EN_WR_OK 1
-#define PB5_B8_OCLK_EN_KEEP  0x9Fu
-#define PB5_B8_OCLK_EN_FIXED 0x00u
+#define PB5_B8_OCLK_EN_REG          PB5_B8_REG
+#define PB5_B8_OCLK_EN_MASK         0x40u
+#define PB5_B8_OCLK_EN_SHIFT        6
+#define PB5_B8_OCLK_EN_WIDTH        1
+#define PB5_B8_OCLK_EN_WR_OK        1
+#define PB5_B8_OCLK_EN_KEEP         0x9Fu
+#define PB5_B8_OCLK_EN_FIXED        0x00u
+#define DPRX_SCLK_SDM_OCLK_EN_REG   PB5_B8_REG
+#define DPRX_SCLK_SDM_OCLK_EN_MASK  0x40u
+#define DPRX_SCLK_SDM_OCLK_EN_SHIFT 6
+#define DPRX_SCLK_SDM_OCLK_EN_WIDTH 1
+#define DPRX_SCLK_SDM_OCLK_EN_WR_OK 1
+#define DPRX_SCLK_SDM_OCLK_EN_KEEP  0x9Fu
+#define DPRX_SCLK_SDM_OCLK_EN_FIXED 0x00u
 /* PB5.B8.sdm_ov_ud (RO bits 5:5): sdm_ov_ud */
-#define PB5_B8_SDM_OV_UD_REG   PB5_B8_REG
-#define PB5_B8_SDM_OV_UD_MASK  0x20u
-#define PB5_B8_SDM_OV_UD_SHIFT 5
-#define PB5_B8_SDM_OV_UD_WIDTH 1
+#define PB5_B8_SDM_OV_UD_REG          PB5_B8_REG
+#define PB5_B8_SDM_OV_UD_MASK         0x20u
+#define PB5_B8_SDM_OV_UD_SHIFT        5
+#define PB5_B8_SDM_OV_UD_WIDTH        1
+#define DPRX_SCLK_SDM_SDM_OV_UD_REG   PB5_B8_REG
+#define DPRX_SCLK_SDM_SDM_OV_UD_MASK  0x20u
+#define DPRX_SCLK_SDM_SDM_OV_UD_SHIFT 5
+#define DPRX_SCLK_SDM_SDM_OV_UD_WIDTH 1
 /* PB5.B8.sdm_en (RW bits 4:4): sdm_en */
-#define PB5_B8_SDM_EN_REG   PB5_B8_REG
-#define PB5_B8_SDM_EN_MASK  0x10u
-#define PB5_B8_SDM_EN_SHIFT 4
-#define PB5_B8_SDM_EN_WIDTH 1
-#define PB5_B8_SDM_EN_WR_OK 1
-#define PB5_B8_SDM_EN_KEEP  0xCFu
-#define PB5_B8_SDM_EN_FIXED 0x00u
+#define PB5_B8_SDM_EN_REG          PB5_B8_REG
+#define PB5_B8_SDM_EN_MASK         0x10u
+#define PB5_B8_SDM_EN_SHIFT        4
+#define PB5_B8_SDM_EN_WIDTH        1
+#define PB5_B8_SDM_EN_WR_OK        1
+#define PB5_B8_SDM_EN_KEEP         0xCFu
+#define PB5_B8_SDM_EN_FIXED        0x00u
+#define DPRX_SCLK_SDM_SDM_EN_REG   PB5_B8_REG
+#define DPRX_SCLK_SDM_SDM_EN_MASK  0x10u
+#define DPRX_SCLK_SDM_SDM_EN_SHIFT 4
+#define DPRX_SCLK_SDM_SDM_EN_WIDTH 1
+#define DPRX_SCLK_SDM_SDM_EN_WR_OK 1
+#define DPRX_SCLK_SDM_SDM_EN_KEEP  0xCFu
+#define DPRX_SCLK_SDM_SDM_EN_FIXED 0x00u
 /* PB5.B8.bs_be_sel (RW bits 3:3): bs_be_sel */
-#define PB5_B8_BS_BE_SEL_REG   PB5_B8_REG
-#define PB5_B8_BS_BE_SEL_MASK  0x08u
-#define PB5_B8_BS_BE_SEL_SHIFT 3
-#define PB5_B8_BS_BE_SEL_WIDTH 1
-#define PB5_B8_BS_BE_SEL_WR_OK 1
-#define PB5_B8_BS_BE_SEL_KEEP  0xD7u
-#define PB5_B8_BS_BE_SEL_FIXED 0x00u
+#define PB5_B8_BS_BE_SEL_REG          PB5_B8_REG
+#define PB5_B8_BS_BE_SEL_MASK         0x08u
+#define PB5_B8_BS_BE_SEL_SHIFT        3
+#define PB5_B8_BS_BE_SEL_WIDTH        1
+#define PB5_B8_BS_BE_SEL_WR_OK        1
+#define PB5_B8_BS_BE_SEL_KEEP         0xD7u
+#define PB5_B8_BS_BE_SEL_FIXED        0x00u
+#define DPRX_SCLK_SDM_BS_BE_SEL_REG   PB5_B8_REG
+#define DPRX_SCLK_SDM_BS_BE_SEL_MASK  0x08u
+#define DPRX_SCLK_SDM_BS_BE_SEL_SHIFT 3
+#define DPRX_SCLK_SDM_BS_BE_SEL_WIDTH 1
+#define DPRX_SCLK_SDM_BS_BE_SEL_WR_OK 1
+#define DPRX_SCLK_SDM_BS_BE_SEL_KEEP  0xD7u
+#define DPRX_SCLK_SDM_BS_BE_SEL_FIXED 0x00u
 /* PB5.B8.hs_tracking_new_mode (RW bits 2:2): hs_tracking_new_mode */
-#define PB5_B8_HS_TRACKING_NEW_MODE_REG   PB5_B8_REG
-#define PB5_B8_HS_TRACKING_NEW_MODE_MASK  0x04u
-#define PB5_B8_HS_TRACKING_NEW_MODE_SHIFT 2
-#define PB5_B8_HS_TRACKING_NEW_MODE_WIDTH 1
-#define PB5_B8_HS_TRACKING_NEW_MODE_WR_OK 1
-#define PB5_B8_HS_TRACKING_NEW_MODE_KEEP  0xDBu
-#define PB5_B8_HS_TRACKING_NEW_MODE_FIXED 0x00u
+#define PB5_B8_HS_TRACKING_NEW_MODE_REG          PB5_B8_REG
+#define PB5_B8_HS_TRACKING_NEW_MODE_MASK         0x04u
+#define PB5_B8_HS_TRACKING_NEW_MODE_SHIFT        2
+#define PB5_B8_HS_TRACKING_NEW_MODE_WIDTH        1
+#define PB5_B8_HS_TRACKING_NEW_MODE_WR_OK        1
+#define PB5_B8_HS_TRACKING_NEW_MODE_KEEP         0xDBu
+#define PB5_B8_HS_TRACKING_NEW_MODE_FIXED        0x00u
+#define DPRX_SCLK_SDM_HS_TRACKING_NEW_MODE_REG   PB5_B8_REG
+#define DPRX_SCLK_SDM_HS_TRACKING_NEW_MODE_MASK  0x04u
+#define DPRX_SCLK_SDM_HS_TRACKING_NEW_MODE_SHIFT 2
+#define DPRX_SCLK_SDM_HS_TRACKING_NEW_MODE_WIDTH 1
+#define DPRX_SCLK_SDM_HS_TRACKING_NEW_MODE_WR_OK 1
+#define DPRX_SCLK_SDM_HS_TRACKING_NEW_MODE_KEEP  0xDBu
+#define DPRX_SCLK_SDM_HS_TRACKING_NEW_MODE_FIXED 0x00u
 /* PB5.B8.hs_tracking_mode (RW bits 1:1): hs_tracking_mode */
-#define PB5_B8_HS_TRACKING_MODE_REG   PB5_B8_REG
-#define PB5_B8_HS_TRACKING_MODE_MASK  0x02u
-#define PB5_B8_HS_TRACKING_MODE_SHIFT 1
-#define PB5_B8_HS_TRACKING_MODE_WIDTH 1
-#define PB5_B8_HS_TRACKING_MODE_WR_OK 1
-#define PB5_B8_HS_TRACKING_MODE_KEEP  0xDDu
-#define PB5_B8_HS_TRACKING_MODE_FIXED 0x00u
+#define PB5_B8_HS_TRACKING_MODE_REG          PB5_B8_REG
+#define PB5_B8_HS_TRACKING_MODE_MASK         0x02u
+#define PB5_B8_HS_TRACKING_MODE_SHIFT        1
+#define PB5_B8_HS_TRACKING_MODE_WIDTH        1
+#define PB5_B8_HS_TRACKING_MODE_WR_OK        1
+#define PB5_B8_HS_TRACKING_MODE_KEEP         0xDDu
+#define PB5_B8_HS_TRACKING_MODE_FIXED        0x00u
+#define DPRX_SCLK_SDM_HS_TRACKING_MODE_REG   PB5_B8_REG
+#define DPRX_SCLK_SDM_HS_TRACKING_MODE_MASK  0x02u
+#define DPRX_SCLK_SDM_HS_TRACKING_MODE_SHIFT 1
+#define DPRX_SCLK_SDM_HS_TRACKING_MODE_WIDTH 1
+#define DPRX_SCLK_SDM_HS_TRACKING_MODE_WR_OK 1
+#define DPRX_SCLK_SDM_HS_TRACKING_MODE_KEEP  0xDDu
+#define DPRX_SCLK_SDM_HS_TRACKING_MODE_FIXED 0x00u
 /* PB5.B8.hs_tracking_region_sel (RW bits 0:0): hs_tracking_region_sel */
-#define PB5_B8_HS_TRACKING_REGION_SEL_REG   PB5_B8_REG
-#define PB5_B8_HS_TRACKING_REGION_SEL_MASK  0x01u
-#define PB5_B8_HS_TRACKING_REGION_SEL_SHIFT 0
-#define PB5_B8_HS_TRACKING_REGION_SEL_WIDTH 1
-#define PB5_B8_HS_TRACKING_REGION_SEL_WR_OK 1
-#define PB5_B8_HS_TRACKING_REGION_SEL_KEEP  0xDEu
-#define PB5_B8_HS_TRACKING_REGION_SEL_FIXED 0x00u
+#define PB5_B8_HS_TRACKING_REGION_SEL_REG          PB5_B8_REG
+#define PB5_B8_HS_TRACKING_REGION_SEL_MASK         0x01u
+#define PB5_B8_HS_TRACKING_REGION_SEL_SHIFT        0
+#define PB5_B8_HS_TRACKING_REGION_SEL_WIDTH        1
+#define PB5_B8_HS_TRACKING_REGION_SEL_WR_OK        1
+#define PB5_B8_HS_TRACKING_REGION_SEL_KEEP         0xDEu
+#define PB5_B8_HS_TRACKING_REGION_SEL_FIXED        0x00u
+#define DPRX_SCLK_SDM_HS_TRACKING_REGION_SEL_REG   PB5_B8_REG
+#define DPRX_SCLK_SDM_HS_TRACKING_REGION_SEL_MASK  0x01u
+#define DPRX_SCLK_SDM_HS_TRACKING_REGION_SEL_SHIFT 0
+#define DPRX_SCLK_SDM_HS_TRACKING_REGION_SEL_WIDTH 1
+#define DPRX_SCLK_SDM_HS_TRACKING_REGION_SEL_WR_OK 1
+#define DPRX_SCLK_SDM_HS_TRACKING_REGION_SEL_KEEP  0xDEu
+#define DPRX_SCLK_SDM_HS_TRACKING_REGION_SEL_FIXED 0x00u
 
-/* ---- PB5_B9 (PB5.B9): page B5 0xB5B9 */
-#define PB5_B9_REG         0xB5B9u
-#define PB5_B9_NOKEEP_MASK 0x40u
-#define PB5_B9_NOWR_MASK   0x40u
-#define PB5_B9_W1C_MASK    0x00u
-#define PB5_B9_FIXED       0x00u
+/* ---- PB5_B9 (PB5.B9) DPRX_SCLK_VBID: page B5 0xB5B9 */
+#define PB5_B9_REG                 0xB5B9u
+#define PB5_B9_NOKEEP_MASK         0x40u
+#define PB5_B9_NOWR_MASK           0x40u
+#define PB5_B9_W1C_MASK            0x00u
+#define PB5_B9_FIXED               0x00u
+#define DPRX_SCLK_VBID_REG         0xB5B9u
+#define DPRX_SCLK_VBID_NOKEEP_MASK 0x40u
+#define DPRX_SCLK_VBID_NOWR_MASK   0x40u
+#define DPRX_SCLK_VBID_W1C_MASK    0x00u
+#define DPRX_SCLK_VBID_FIXED       0x00u
 /* PB5.B9.manual_vbid_sel (RW bits 7:7): manual_vbid_sel */
-#define PB5_B9_MANUAL_VBID_SEL_REG   PB5_B9_REG
-#define PB5_B9_MANUAL_VBID_SEL_MASK  0x80u
-#define PB5_B9_MANUAL_VBID_SEL_SHIFT 7
-#define PB5_B9_MANUAL_VBID_SEL_WIDTH 1
-#define PB5_B9_MANUAL_VBID_SEL_WR_OK 1
-#define PB5_B9_MANUAL_VBID_SEL_KEEP  0x3Fu
-#define PB5_B9_MANUAL_VBID_SEL_FIXED 0x00u
+#define PB5_B9_MANUAL_VBID_SEL_REG           PB5_B9_REG
+#define PB5_B9_MANUAL_VBID_SEL_MASK          0x80u
+#define PB5_B9_MANUAL_VBID_SEL_SHIFT         7
+#define PB5_B9_MANUAL_VBID_SEL_WIDTH         1
+#define PB5_B9_MANUAL_VBID_SEL_WR_OK         1
+#define PB5_B9_MANUAL_VBID_SEL_KEEP          0x3Fu
+#define PB5_B9_MANUAL_VBID_SEL_FIXED         0x00u
+#define DPRX_SCLK_VBID_MANUAL_VBID_SEL_REG   PB5_B9_REG
+#define DPRX_SCLK_VBID_MANUAL_VBID_SEL_MASK  0x80u
+#define DPRX_SCLK_VBID_MANUAL_VBID_SEL_SHIFT 7
+#define DPRX_SCLK_VBID_MANUAL_VBID_SEL_WIDTH 1
+#define DPRX_SCLK_VBID_MANUAL_VBID_SEL_WR_OK 1
+#define DPRX_SCLK_VBID_MANUAL_VBID_SEL_KEEP  0x3Fu
+#define DPRX_SCLK_VBID_MANUAL_VBID_SEL_FIXED 0x00u
 /* PB5.B9.rsv6_6 (RSV bits 6:6): Reserved */
-#define PB5_B9_RSV6_6_REG   PB5_B9_REG
-#define PB5_B9_RSV6_6_MASK  0x40u
-#define PB5_B9_RSV6_6_SHIFT 6
-#define PB5_B9_RSV6_6_WIDTH 1
+#define PB5_B9_RSV6_6_REG           PB5_B9_REG
+#define PB5_B9_RSV6_6_MASK          0x40u
+#define PB5_B9_RSV6_6_SHIFT         6
+#define PB5_B9_RSV6_6_WIDTH         1
+#define DPRX_SCLK_VBID_RSV6_6_REG   PB5_B9_REG
+#define DPRX_SCLK_VBID_RSV6_6_MASK  0x40u
+#define DPRX_SCLK_VBID_RSV6_6_SHIFT 6
+#define DPRX_SCLK_VBID_RSV6_6_WIDTH 1
 /* PB5.B9.sdm_tst_en (RW bits 5:5): sdm_tst_en */
-#define PB5_B9_SDM_TST_EN_REG   PB5_B9_REG
-#define PB5_B9_SDM_TST_EN_MASK  0x20u
-#define PB5_B9_SDM_TST_EN_SHIFT 5
-#define PB5_B9_SDM_TST_EN_WIDTH 1
-#define PB5_B9_SDM_TST_EN_WR_OK 1
-#define PB5_B9_SDM_TST_EN_KEEP  0x9Fu
-#define PB5_B9_SDM_TST_EN_FIXED 0x00u
+#define PB5_B9_SDM_TST_EN_REG           PB5_B9_REG
+#define PB5_B9_SDM_TST_EN_MASK          0x20u
+#define PB5_B9_SDM_TST_EN_SHIFT         5
+#define PB5_B9_SDM_TST_EN_WIDTH         1
+#define PB5_B9_SDM_TST_EN_WR_OK         1
+#define PB5_B9_SDM_TST_EN_KEEP          0x9Fu
+#define PB5_B9_SDM_TST_EN_FIXED         0x00u
+#define DPRX_SCLK_VBID_SDM_TST_EN_REG   PB5_B9_REG
+#define DPRX_SCLK_VBID_SDM_TST_EN_MASK  0x20u
+#define DPRX_SCLK_VBID_SDM_TST_EN_SHIFT 5
+#define DPRX_SCLK_VBID_SDM_TST_EN_WIDTH 1
+#define DPRX_SCLK_VBID_SDM_TST_EN_WR_OK 1
+#define DPRX_SCLK_VBID_SDM_TST_EN_KEEP  0x9Fu
+#define DPRX_SCLK_VBID_SDM_TST_EN_FIXED 0x00u
 /* PB5.B9.sdm_tst_ph_up (RW bits 4:4): sdm_tst_ph_up */
-#define PB5_B9_SDM_TST_PH_UP_REG   PB5_B9_REG
-#define PB5_B9_SDM_TST_PH_UP_MASK  0x10u
-#define PB5_B9_SDM_TST_PH_UP_SHIFT 4
-#define PB5_B9_SDM_TST_PH_UP_WIDTH 1
-#define PB5_B9_SDM_TST_PH_UP_WR_OK 1
-#define PB5_B9_SDM_TST_PH_UP_KEEP  0xAFu
-#define PB5_B9_SDM_TST_PH_UP_FIXED 0x00u
+#define PB5_B9_SDM_TST_PH_UP_REG           PB5_B9_REG
+#define PB5_B9_SDM_TST_PH_UP_MASK          0x10u
+#define PB5_B9_SDM_TST_PH_UP_SHIFT         4
+#define PB5_B9_SDM_TST_PH_UP_WIDTH         1
+#define PB5_B9_SDM_TST_PH_UP_WR_OK         1
+#define PB5_B9_SDM_TST_PH_UP_KEEP          0xAFu
+#define PB5_B9_SDM_TST_PH_UP_FIXED         0x00u
+#define DPRX_SCLK_VBID_SDM_TST_PH_UP_REG   PB5_B9_REG
+#define DPRX_SCLK_VBID_SDM_TST_PH_UP_MASK  0x10u
+#define DPRX_SCLK_VBID_SDM_TST_PH_UP_SHIFT 4
+#define DPRX_SCLK_VBID_SDM_TST_PH_UP_WIDTH 1
+#define DPRX_SCLK_VBID_SDM_TST_PH_UP_WR_OK 1
+#define DPRX_SCLK_VBID_SDM_TST_PH_UP_KEEP  0xAFu
+#define DPRX_SCLK_VBID_SDM_TST_PH_UP_FIXED 0x00u
 /* PB5.B9.sdm_tst_amp (RW bits 3:0): sdm_tst_amp */
-#define PB5_B9_SDM_TST_AMP_REG   PB5_B9_REG
-#define PB5_B9_SDM_TST_AMP_MASK  0x0Fu
-#define PB5_B9_SDM_TST_AMP_SHIFT 0
-#define PB5_B9_SDM_TST_AMP_WIDTH 4
-#define PB5_B9_SDM_TST_AMP_WR_OK 1
-#define PB5_B9_SDM_TST_AMP_KEEP  0xB0u
-#define PB5_B9_SDM_TST_AMP_FIXED 0x00u
+#define PB5_B9_SDM_TST_AMP_REG           PB5_B9_REG
+#define PB5_B9_SDM_TST_AMP_MASK          0x0Fu
+#define PB5_B9_SDM_TST_AMP_SHIFT         0
+#define PB5_B9_SDM_TST_AMP_WIDTH         4
+#define PB5_B9_SDM_TST_AMP_WR_OK         1
+#define PB5_B9_SDM_TST_AMP_KEEP          0xB0u
+#define PB5_B9_SDM_TST_AMP_FIXED         0x00u
+#define DPRX_SCLK_VBID_SDM_TST_AMP_REG   PB5_B9_REG
+#define DPRX_SCLK_VBID_SDM_TST_AMP_MASK  0x0Fu
+#define DPRX_SCLK_VBID_SDM_TST_AMP_SHIFT 0
+#define DPRX_SCLK_VBID_SDM_TST_AMP_WIDTH 4
+#define DPRX_SCLK_VBID_SDM_TST_AMP_WR_OK 1
+#define DPRX_SCLK_VBID_SDM_TST_AMP_KEEP  0xB0u
+#define DPRX_SCLK_VBID_SDM_TST_AMP_FIXED 0x00u
 
 /* ---- PB5_BA (PB5.BA): page B5 0xB5BA */
 #define PB5_BA_REG         0xB5BAu
@@ -46910,251 +61400,520 @@
 #define PB5_BC_SDM_SUMC_SHIFT 0
 #define PB5_BC_SDM_SUMC_WIDTH 8
 
-/* ---- PB5_BD (PB5.BD): page B5 0xB5BD */
-#define PB5_BD_REG         0xB5BDu
-#define PB5_BD_NOKEEP_MASK 0x00u
-#define PB5_BD_NOWR_MASK   0x00u
-#define PB5_BD_W1C_MASK    0x00u
-#define PB5_BD_FIXED       0x00u
+/* ---- PB5_BD (PB5.BD) DPRX_SCLK_PLL_PWR: page B5 0xB5BD */
+#define PB5_BD_REG                    0xB5BDu
+#define PB5_BD_NOKEEP_MASK            0x00u
+#define PB5_BD_NOWR_MASK              0x00u
+#define PB5_BD_W1C_MASK               0x00u
+#define PB5_BD_FIXED                  0x00u
+#define DPRX_SCLK_PLL_PWR_REG         0xB5BDu
+#define DPRX_SCLK_PLL_PWR_NOKEEP_MASK 0x00u
+#define DPRX_SCLK_PLL_PWR_NOWR_MASK   0x00u
+#define DPRX_SCLK_PLL_PWR_W1C_MASK    0x00u
+#define DPRX_SCLK_PLL_PWR_FIXED       0x00u
 /* PB5.BD.reg_dpll_pwdn (RW bits 7:7): reg_dpll_pwdn */
-#define PB5_BD_REG_DPLL_PWDN_REG   PB5_BD_REG
-#define PB5_BD_REG_DPLL_PWDN_MASK  0x80u
-#define PB5_BD_REG_DPLL_PWDN_SHIFT 7
-#define PB5_BD_REG_DPLL_PWDN_WIDTH 1
-#define PB5_BD_REG_DPLL_PWDN_WR_OK 1
-#define PB5_BD_REG_DPLL_PWDN_KEEP  0x7Fu
-#define PB5_BD_REG_DPLL_PWDN_FIXED 0x00u
+#define PB5_BD_REG_DPLL_PWDN_REG              PB5_BD_REG
+#define PB5_BD_REG_DPLL_PWDN_MASK             0x80u
+#define PB5_BD_REG_DPLL_PWDN_SHIFT            7
+#define PB5_BD_REG_DPLL_PWDN_WIDTH            1
+#define PB5_BD_REG_DPLL_PWDN_WR_OK            1
+#define PB5_BD_REG_DPLL_PWDN_KEEP             0x7Fu
+#define PB5_BD_REG_DPLL_PWDN_FIXED            0x00u
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_PWDN_REG   PB5_BD_REG
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_PWDN_MASK  0x80u
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_PWDN_SHIFT 7
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_PWDN_WIDTH 1
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_PWDN_WR_OK 1
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_PWDN_KEEP  0x7Fu
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_PWDN_FIXED 0x00u
 /* PB5.BD.reg_dpll_freeze (RW bits 6:6): reg_dpll_freeze */
-#define PB5_BD_REG_DPLL_FREEZE_REG   PB5_BD_REG
-#define PB5_BD_REG_DPLL_FREEZE_MASK  0x40u
-#define PB5_BD_REG_DPLL_FREEZE_SHIFT 6
-#define PB5_BD_REG_DPLL_FREEZE_WIDTH 1
-#define PB5_BD_REG_DPLL_FREEZE_WR_OK 1
-#define PB5_BD_REG_DPLL_FREEZE_KEEP  0xBFu
-#define PB5_BD_REG_DPLL_FREEZE_FIXED 0x00u
+#define PB5_BD_REG_DPLL_FREEZE_REG              PB5_BD_REG
+#define PB5_BD_REG_DPLL_FREEZE_MASK             0x40u
+#define PB5_BD_REG_DPLL_FREEZE_SHIFT            6
+#define PB5_BD_REG_DPLL_FREEZE_WIDTH            1
+#define PB5_BD_REG_DPLL_FREEZE_WR_OK            1
+#define PB5_BD_REG_DPLL_FREEZE_KEEP             0xBFu
+#define PB5_BD_REG_DPLL_FREEZE_FIXED            0x00u
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_FREEZE_REG   PB5_BD_REG
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_FREEZE_MASK  0x40u
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_FREEZE_SHIFT 6
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_FREEZE_WIDTH 1
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_FREEZE_WR_OK 1
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_FREEZE_KEEP  0xBFu
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_FREEZE_FIXED 0x00u
 /* PB5.BD.reg_dpll_calbp (RW bits 5:5): reg_dpll_calbp */
-#define PB5_BD_REG_DPLL_CALBP_REG   PB5_BD_REG
-#define PB5_BD_REG_DPLL_CALBP_MASK  0x20u
-#define PB5_BD_REG_DPLL_CALBP_SHIFT 5
-#define PB5_BD_REG_DPLL_CALBP_WIDTH 1
-#define PB5_BD_REG_DPLL_CALBP_WR_OK 1
-#define PB5_BD_REG_DPLL_CALBP_KEEP  0xDFu
-#define PB5_BD_REG_DPLL_CALBP_FIXED 0x00u
+#define PB5_BD_REG_DPLL_CALBP_REG              PB5_BD_REG
+#define PB5_BD_REG_DPLL_CALBP_MASK             0x20u
+#define PB5_BD_REG_DPLL_CALBP_SHIFT            5
+#define PB5_BD_REG_DPLL_CALBP_WIDTH            1
+#define PB5_BD_REG_DPLL_CALBP_WR_OK            1
+#define PB5_BD_REG_DPLL_CALBP_KEEP             0xDFu
+#define PB5_BD_REG_DPLL_CALBP_FIXED            0x00u
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALBP_REG   PB5_BD_REG
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALBP_MASK  0x20u
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALBP_SHIFT 5
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALBP_WIDTH 1
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALBP_WR_OK 1
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALBP_KEEP  0xDFu
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALBP_FIXED 0x00u
 /* PB5.BD.reg_dpll_calsw (RW bits 4:4): reg_dpll_calsw */
-#define PB5_BD_REG_DPLL_CALSW_REG   PB5_BD_REG
-#define PB5_BD_REG_DPLL_CALSW_MASK  0x10u
-#define PB5_BD_REG_DPLL_CALSW_SHIFT 4
-#define PB5_BD_REG_DPLL_CALSW_WIDTH 1
-#define PB5_BD_REG_DPLL_CALSW_WR_OK 1
-#define PB5_BD_REG_DPLL_CALSW_KEEP  0xEFu
-#define PB5_BD_REG_DPLL_CALSW_FIXED 0x00u
+#define PB5_BD_REG_DPLL_CALSW_REG              PB5_BD_REG
+#define PB5_BD_REG_DPLL_CALSW_MASK             0x10u
+#define PB5_BD_REG_DPLL_CALSW_SHIFT            4
+#define PB5_BD_REG_DPLL_CALSW_WIDTH            1
+#define PB5_BD_REG_DPLL_CALSW_WR_OK            1
+#define PB5_BD_REG_DPLL_CALSW_KEEP             0xEFu
+#define PB5_BD_REG_DPLL_CALSW_FIXED            0x00u
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALSW_REG   PB5_BD_REG
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALSW_MASK  0x10u
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALSW_SHIFT 4
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALSW_WIDTH 1
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALSW_WR_OK 1
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALSW_KEEP  0xEFu
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALSW_FIXED 0x00u
 /* PB5.BD.reg_dpll_callch (RW bits 3:3): reg_dpll_callch */
-#define PB5_BD_REG_DPLL_CALLCH_REG   PB5_BD_REG
-#define PB5_BD_REG_DPLL_CALLCH_MASK  0x08u
-#define PB5_BD_REG_DPLL_CALLCH_SHIFT 3
-#define PB5_BD_REG_DPLL_CALLCH_WIDTH 1
-#define PB5_BD_REG_DPLL_CALLCH_WR_OK 1
-#define PB5_BD_REG_DPLL_CALLCH_KEEP  0xF7u
-#define PB5_BD_REG_DPLL_CALLCH_FIXED 0x00u
+#define PB5_BD_REG_DPLL_CALLCH_REG              PB5_BD_REG
+#define PB5_BD_REG_DPLL_CALLCH_MASK             0x08u
+#define PB5_BD_REG_DPLL_CALLCH_SHIFT            3
+#define PB5_BD_REG_DPLL_CALLCH_WIDTH            1
+#define PB5_BD_REG_DPLL_CALLCH_WR_OK            1
+#define PB5_BD_REG_DPLL_CALLCH_KEEP             0xF7u
+#define PB5_BD_REG_DPLL_CALLCH_FIXED            0x00u
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALLCH_REG   PB5_BD_REG
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALLCH_MASK  0x08u
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALLCH_SHIFT 3
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALLCH_WIDTH 1
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALLCH_WR_OK 1
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALLCH_KEEP  0xF7u
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CALLCH_FIXED 0x00u
 /* PB5.BD.reg_dpll_cmpen (RW bits 2:2): reg_dpll_cmpen */
-#define PB5_BD_REG_DPLL_CMPEN_REG   PB5_BD_REG
-#define PB5_BD_REG_DPLL_CMPEN_MASK  0x04u
-#define PB5_BD_REG_DPLL_CMPEN_SHIFT 2
-#define PB5_BD_REG_DPLL_CMPEN_WIDTH 1
-#define PB5_BD_REG_DPLL_CMPEN_WR_OK 1
-#define PB5_BD_REG_DPLL_CMPEN_KEEP  0xFBu
-#define PB5_BD_REG_DPLL_CMPEN_FIXED 0x00u
+#define PB5_BD_REG_DPLL_CMPEN_REG              PB5_BD_REG
+#define PB5_BD_REG_DPLL_CMPEN_MASK             0x04u
+#define PB5_BD_REG_DPLL_CMPEN_SHIFT            2
+#define PB5_BD_REG_DPLL_CMPEN_WIDTH            1
+#define PB5_BD_REG_DPLL_CMPEN_WR_OK            1
+#define PB5_BD_REG_DPLL_CMPEN_KEEP             0xFBu
+#define PB5_BD_REG_DPLL_CMPEN_FIXED            0x00u
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CMPEN_REG   PB5_BD_REG
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CMPEN_MASK  0x04u
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CMPEN_SHIFT 2
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CMPEN_WIDTH 1
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CMPEN_WR_OK 1
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CMPEN_KEEP  0xFBu
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_CMPEN_FIXED 0x00u
 /* PB5.BD.reg_dpll_o (RW4 bits 1:0): reg_dpll_o */
-#define PB5_BD_REG_DPLL_O_REG   PB5_BD_REG
-#define PB5_BD_REG_DPLL_O_MASK  0x03u
-#define PB5_BD_REG_DPLL_O_SHIFT 0
-#define PB5_BD_REG_DPLL_O_WIDTH 2
-#define PB5_BD_REG_DPLL_O_WR_OK 1
-#define PB5_BD_REG_DPLL_O_KEEP  0xFCu
-#define PB5_BD_REG_DPLL_O_FIXED 0x00u
+#define PB5_BD_REG_DPLL_O_REG              PB5_BD_REG
+#define PB5_BD_REG_DPLL_O_MASK             0x03u
+#define PB5_BD_REG_DPLL_O_SHIFT            0
+#define PB5_BD_REG_DPLL_O_WIDTH            2
+#define PB5_BD_REG_DPLL_O_WR_OK            1
+#define PB5_BD_REG_DPLL_O_KEEP             0xFCu
+#define PB5_BD_REG_DPLL_O_FIXED            0x00u
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_O_REG   PB5_BD_REG
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_O_MASK  0x03u
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_O_SHIFT 0
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_O_WIDTH 2
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_O_WR_OK 1
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_O_KEEP  0xFCu
+#define DPRX_SCLK_PLL_PWR_REG_DPLL_O_FIXED 0x00u
 
-/* ---- PB5_BE (PB5.BE): page B5 0xB5BE */
-#define PB5_BE_REG         0xB5BEu
-#define PB5_BE_NOKEEP_MASK 0x00u
-#define PB5_BE_NOWR_MASK   0x00u
-#define PB5_BE_W1C_MASK    0x00u
-#define PB5_BE_FIXED       0x00u
+/* ---- PB5_BE (PB5.BE) DPRX_SCLK_PLL_LOOP: page B5 0xB5BE */
+#define PB5_BE_REG                     0xB5BEu
+#define PB5_BE_NOKEEP_MASK             0x00u
+#define PB5_BE_NOWR_MASK               0x00u
+#define PB5_BE_W1C_MASK                0x00u
+#define PB5_BE_FIXED                   0x00u
+#define DPRX_SCLK_PLL_LOOP_REG         0xB5BEu
+#define DPRX_SCLK_PLL_LOOP_NOKEEP_MASK 0x00u
+#define DPRX_SCLK_PLL_LOOP_NOWR_MASK   0x00u
+#define DPRX_SCLK_PLL_LOOP_W1C_MASK    0x00u
+#define DPRX_SCLK_PLL_LOOP_FIXED       0x00u
 /* PB5.BE.reg_dpll_rs (RW bits 7:5): reg_dpll_rs */
-#define PB5_BE_REG_DPLL_RS_REG   PB5_BE_REG
-#define PB5_BE_REG_DPLL_RS_MASK  0xE0u
-#define PB5_BE_REG_DPLL_RS_SHIFT 5
-#define PB5_BE_REG_DPLL_RS_WIDTH 3
-#define PB5_BE_REG_DPLL_RS_WR_OK 1
-#define PB5_BE_REG_DPLL_RS_KEEP  0x1Fu
-#define PB5_BE_REG_DPLL_RS_FIXED 0x00u
+#define PB5_BE_REG_DPLL_RS_REG               PB5_BE_REG
+#define PB5_BE_REG_DPLL_RS_MASK              0xE0u
+#define PB5_BE_REG_DPLL_RS_SHIFT             5
+#define PB5_BE_REG_DPLL_RS_WIDTH             3
+#define PB5_BE_REG_DPLL_RS_WR_OK             1
+#define PB5_BE_REG_DPLL_RS_KEEP              0x1Fu
+#define PB5_BE_REG_DPLL_RS_FIXED             0x00u
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_RS_REG   PB5_BE_REG
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_RS_MASK  0xE0u
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_RS_SHIFT 5
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_RS_WIDTH 3
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_RS_WR_OK 1
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_RS_KEEP  0x1Fu
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_RS_FIXED 0x00u
 /* PB5.BE.reg_dpll_cs (RW bits 4:3): reg_dpll_cs */
-#define PB5_BE_REG_DPLL_CS_REG   PB5_BE_REG
-#define PB5_BE_REG_DPLL_CS_MASK  0x18u
-#define PB5_BE_REG_DPLL_CS_SHIFT 3
-#define PB5_BE_REG_DPLL_CS_WIDTH 2
-#define PB5_BE_REG_DPLL_CS_WR_OK 1
-#define PB5_BE_REG_DPLL_CS_KEEP  0xE7u
-#define PB5_BE_REG_DPLL_CS_FIXED 0x00u
+#define PB5_BE_REG_DPLL_CS_REG               PB5_BE_REG
+#define PB5_BE_REG_DPLL_CS_MASK              0x18u
+#define PB5_BE_REG_DPLL_CS_SHIFT             3
+#define PB5_BE_REG_DPLL_CS_WIDTH             2
+#define PB5_BE_REG_DPLL_CS_WR_OK             1
+#define PB5_BE_REG_DPLL_CS_KEEP              0xE7u
+#define PB5_BE_REG_DPLL_CS_FIXED             0x00u
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_CS_REG   PB5_BE_REG
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_CS_MASK  0x18u
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_CS_SHIFT 3
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_CS_WIDTH 2
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_CS_WR_OK 1
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_CS_KEEP  0xE7u
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_CS_FIXED 0x00u
 /* PB5.BE.reg_dpll_ip (RW bits 2:0): reg_dpll_ip */
-#define PB5_BE_REG_DPLL_IP_REG   PB5_BE_REG
-#define PB5_BE_REG_DPLL_IP_MASK  0x07u
-#define PB5_BE_REG_DPLL_IP_SHIFT 0
-#define PB5_BE_REG_DPLL_IP_WIDTH 3
-#define PB5_BE_REG_DPLL_IP_WR_OK 1
-#define PB5_BE_REG_DPLL_IP_KEEP  0xF8u
-#define PB5_BE_REG_DPLL_IP_FIXED 0x00u
+#define PB5_BE_REG_DPLL_IP_REG               PB5_BE_REG
+#define PB5_BE_REG_DPLL_IP_MASK              0x07u
+#define PB5_BE_REG_DPLL_IP_SHIFT             0
+#define PB5_BE_REG_DPLL_IP_WIDTH             3
+#define PB5_BE_REG_DPLL_IP_WR_OK             1
+#define PB5_BE_REG_DPLL_IP_KEEP              0xF8u
+#define PB5_BE_REG_DPLL_IP_FIXED             0x00u
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_IP_REG   PB5_BE_REG
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_IP_MASK  0x07u
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_IP_SHIFT 0
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_IP_WIDTH 3
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_IP_WR_OK 1
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_IP_KEEP  0xF8u
+#define DPRX_SCLK_PLL_LOOP_REG_DPLL_IP_FIXED 0x00u
 
-/* ---- PB5_BF (PB5.BF): page B5 0xB5BF */
-#define PB5_BF_REG         0xB5BFu
-#define PB5_BF_NOKEEP_MASK 0x80u
-#define PB5_BF_NOWR_MASK   0x80u
-#define PB5_BF_W1C_MASK    0x00u
-#define PB5_BF_FIXED       0x00u
+/* ---- PB5_BF (PB5.BF) DPRX_SCLK_PLL_WD: page B5 0xB5BF */
+#define PB5_BF_REG                   0xB5BFu
+#define PB5_BF_NOKEEP_MASK           0x80u
+#define PB5_BF_NOWR_MASK             0x80u
+#define PB5_BF_W1C_MASK              0x00u
+#define PB5_BF_FIXED                 0x00u
+#define DPRX_SCLK_PLL_WD_REG         0xB5BFu
+#define DPRX_SCLK_PLL_WD_NOKEEP_MASK 0x80u
+#define DPRX_SCLK_PLL_WD_NOWR_MASK   0x80u
+#define DPRX_SCLK_PLL_WD_W1C_MASK    0x00u
+#define DPRX_SCLK_PLL_WD_FIXED       0x00u
 /* PB5.BF.reg_dpll_wdo (RO bits 7:7): reg_dpll_wdo */
-#define PB5_BF_REG_DPLL_WDO_REG   PB5_BF_REG
-#define PB5_BF_REG_DPLL_WDO_MASK  0x80u
-#define PB5_BF_REG_DPLL_WDO_SHIFT 7
-#define PB5_BF_REG_DPLL_WDO_WIDTH 1
+#define PB5_BF_REG_DPLL_WDO_REG             PB5_BF_REG
+#define PB5_BF_REG_DPLL_WDO_MASK            0x80u
+#define PB5_BF_REG_DPLL_WDO_SHIFT           7
+#define PB5_BF_REG_DPLL_WDO_WIDTH           1
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDO_REG   PB5_BF_REG
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDO_MASK  0x80u
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDO_SHIFT 7
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDO_WIDTH 1
 /* PB5.BF.reg_dpll_wdrst (RW bits 6:6): reg_dpll_wdrst */
-#define PB5_BF_REG_DPLL_WDRST_REG   PB5_BF_REG
-#define PB5_BF_REG_DPLL_WDRST_MASK  0x40u
-#define PB5_BF_REG_DPLL_WDRST_SHIFT 6
-#define PB5_BF_REG_DPLL_WDRST_WIDTH 1
-#define PB5_BF_REG_DPLL_WDRST_WR_OK 1
-#define PB5_BF_REG_DPLL_WDRST_KEEP  0x3Fu
-#define PB5_BF_REG_DPLL_WDRST_FIXED 0x00u
+#define PB5_BF_REG_DPLL_WDRST_REG             PB5_BF_REG
+#define PB5_BF_REG_DPLL_WDRST_MASK            0x40u
+#define PB5_BF_REG_DPLL_WDRST_SHIFT           6
+#define PB5_BF_REG_DPLL_WDRST_WIDTH           1
+#define PB5_BF_REG_DPLL_WDRST_WR_OK           1
+#define PB5_BF_REG_DPLL_WDRST_KEEP            0x3Fu
+#define PB5_BF_REG_DPLL_WDRST_FIXED           0x00u
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDRST_REG   PB5_BF_REG
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDRST_MASK  0x40u
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDRST_SHIFT 6
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDRST_WIDTH 1
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDRST_WR_OK 1
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDRST_KEEP  0x3Fu
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDRST_FIXED 0x00u
 /* PB5.BF.reg_dpll_wdset (RW bits 5:5): reg_dpll_wdset */
-#define PB5_BF_REG_DPLL_WDSET_REG   PB5_BF_REG
-#define PB5_BF_REG_DPLL_WDSET_MASK  0x20u
-#define PB5_BF_REG_DPLL_WDSET_SHIFT 5
-#define PB5_BF_REG_DPLL_WDSET_WIDTH 1
-#define PB5_BF_REG_DPLL_WDSET_WR_OK 1
-#define PB5_BF_REG_DPLL_WDSET_KEEP  0x5Fu
-#define PB5_BF_REG_DPLL_WDSET_FIXED 0x00u
+#define PB5_BF_REG_DPLL_WDSET_REG             PB5_BF_REG
+#define PB5_BF_REG_DPLL_WDSET_MASK            0x20u
+#define PB5_BF_REG_DPLL_WDSET_SHIFT           5
+#define PB5_BF_REG_DPLL_WDSET_WIDTH           1
+#define PB5_BF_REG_DPLL_WDSET_WR_OK           1
+#define PB5_BF_REG_DPLL_WDSET_KEEP            0x5Fu
+#define PB5_BF_REG_DPLL_WDSET_FIXED           0x00u
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDSET_REG   PB5_BF_REG
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDSET_MASK  0x20u
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDSET_SHIFT 5
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDSET_WIDTH 1
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDSET_WR_OK 1
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDSET_KEEP  0x5Fu
+#define DPRX_SCLK_PLL_WD_REG_DPLL_WDSET_FIXED 0x00u
 /* PB5.BF.reg_dpll_vcomd (RW bits 4:3): reg_dpll_vcomd */
-#define PB5_BF_REG_DPLL_VCOMD_REG   PB5_BF_REG
-#define PB5_BF_REG_DPLL_VCOMD_MASK  0x18u
-#define PB5_BF_REG_DPLL_VCOMD_SHIFT 3
-#define PB5_BF_REG_DPLL_VCOMD_WIDTH 2
-#define PB5_BF_REG_DPLL_VCOMD_WR_OK 1
-#define PB5_BF_REG_DPLL_VCOMD_KEEP  0x67u
-#define PB5_BF_REG_DPLL_VCOMD_FIXED 0x00u
+#define PB5_BF_REG_DPLL_VCOMD_REG             PB5_BF_REG
+#define PB5_BF_REG_DPLL_VCOMD_MASK            0x18u
+#define PB5_BF_REG_DPLL_VCOMD_SHIFT           3
+#define PB5_BF_REG_DPLL_VCOMD_WIDTH           2
+#define PB5_BF_REG_DPLL_VCOMD_WR_OK           1
+#define PB5_BF_REG_DPLL_VCOMD_KEEP            0x67u
+#define PB5_BF_REG_DPLL_VCOMD_FIXED           0x00u
+#define DPRX_SCLK_PLL_WD_REG_DPLL_VCOMD_REG   PB5_BF_REG
+#define DPRX_SCLK_PLL_WD_REG_DPLL_VCOMD_MASK  0x18u
+#define DPRX_SCLK_PLL_WD_REG_DPLL_VCOMD_SHIFT 3
+#define DPRX_SCLK_PLL_WD_REG_DPLL_VCOMD_WIDTH 2
+#define DPRX_SCLK_PLL_WD_REG_DPLL_VCOMD_WR_OK 1
+#define DPRX_SCLK_PLL_WD_REG_DPLL_VCOMD_KEEP  0x67u
+#define DPRX_SCLK_PLL_WD_REG_DPLL_VCOMD_FIXED 0x00u
 /* PB5.BF.reg_dpll_reserve (RW bits 2:2): reg_dpll_reserve */
-#define PB5_BF_REG_DPLL_RESERVE_REG   PB5_BF_REG
-#define PB5_BF_REG_DPLL_RESERVE_MASK  0x04u
-#define PB5_BF_REG_DPLL_RESERVE_SHIFT 2
-#define PB5_BF_REG_DPLL_RESERVE_WIDTH 1
-#define PB5_BF_REG_DPLL_RESERVE_WR_OK 1
-#define PB5_BF_REG_DPLL_RESERVE_KEEP  0x7Bu
-#define PB5_BF_REG_DPLL_RESERVE_FIXED 0x00u
+#define PB5_BF_REG_DPLL_RESERVE_REG             PB5_BF_REG
+#define PB5_BF_REG_DPLL_RESERVE_MASK            0x04u
+#define PB5_BF_REG_DPLL_RESERVE_SHIFT           2
+#define PB5_BF_REG_DPLL_RESERVE_WIDTH           1
+#define PB5_BF_REG_DPLL_RESERVE_WR_OK           1
+#define PB5_BF_REG_DPLL_RESERVE_KEEP            0x7Bu
+#define PB5_BF_REG_DPLL_RESERVE_FIXED           0x00u
+#define DPRX_SCLK_PLL_WD_REG_DPLL_RESERVE_REG   PB5_BF_REG
+#define DPRX_SCLK_PLL_WD_REG_DPLL_RESERVE_MASK  0x04u
+#define DPRX_SCLK_PLL_WD_REG_DPLL_RESERVE_SHIFT 2
+#define DPRX_SCLK_PLL_WD_REG_DPLL_RESERVE_WIDTH 1
+#define DPRX_SCLK_PLL_WD_REG_DPLL_RESERVE_WR_OK 1
+#define DPRX_SCLK_PLL_WD_REG_DPLL_RESERVE_KEEP  0x7Bu
+#define DPRX_SCLK_PLL_WD_REG_DPLL_RESERVE_FIXED 0x00u
 /* PB5.BF.reg_dpll_stop (RW bits 1:1): reg_dpll_stop */
-#define PB5_BF_REG_DPLL_STOP_REG   PB5_BF_REG
-#define PB5_BF_REG_DPLL_STOP_MASK  0x02u
-#define PB5_BF_REG_DPLL_STOP_SHIFT 1
-#define PB5_BF_REG_DPLL_STOP_WIDTH 1
-#define PB5_BF_REG_DPLL_STOP_WR_OK 1
-#define PB5_BF_REG_DPLL_STOP_KEEP  0x7Du
-#define PB5_BF_REG_DPLL_STOP_FIXED 0x00u
+#define PB5_BF_REG_DPLL_STOP_REG             PB5_BF_REG
+#define PB5_BF_REG_DPLL_STOP_MASK            0x02u
+#define PB5_BF_REG_DPLL_STOP_SHIFT           1
+#define PB5_BF_REG_DPLL_STOP_WIDTH           1
+#define PB5_BF_REG_DPLL_STOP_WR_OK           1
+#define PB5_BF_REG_DPLL_STOP_KEEP            0x7Du
+#define PB5_BF_REG_DPLL_STOP_FIXED           0x00u
+#define DPRX_SCLK_PLL_WD_REG_DPLL_STOP_REG   PB5_BF_REG
+#define DPRX_SCLK_PLL_WD_REG_DPLL_STOP_MASK  0x02u
+#define DPRX_SCLK_PLL_WD_REG_DPLL_STOP_SHIFT 1
+#define DPRX_SCLK_PLL_WD_REG_DPLL_STOP_WIDTH 1
+#define DPRX_SCLK_PLL_WD_REG_DPLL_STOP_WR_OK 1
+#define DPRX_SCLK_PLL_WD_REG_DPLL_STOP_KEEP  0x7Du
+#define DPRX_SCLK_PLL_WD_REG_DPLL_STOP_FIXED 0x00u
 /* PB5.BF.reg_dpll_cp (RW bits 0:0): reg_dpll_cp */
-#define PB5_BF_REG_DPLL_CP_REG   PB5_BF_REG
-#define PB5_BF_REG_DPLL_CP_MASK  0x01u
-#define PB5_BF_REG_DPLL_CP_SHIFT 0
-#define PB5_BF_REG_DPLL_CP_WIDTH 1
-#define PB5_BF_REG_DPLL_CP_WR_OK 1
-#define PB5_BF_REG_DPLL_CP_KEEP  0x7Eu
-#define PB5_BF_REG_DPLL_CP_FIXED 0x00u
+#define PB5_BF_REG_DPLL_CP_REG             PB5_BF_REG
+#define PB5_BF_REG_DPLL_CP_MASK            0x01u
+#define PB5_BF_REG_DPLL_CP_SHIFT           0
+#define PB5_BF_REG_DPLL_CP_WIDTH           1
+#define PB5_BF_REG_DPLL_CP_WR_OK           1
+#define PB5_BF_REG_DPLL_CP_KEEP            0x7Eu
+#define PB5_BF_REG_DPLL_CP_FIXED           0x00u
+#define DPRX_SCLK_PLL_WD_REG_DPLL_CP_REG   PB5_BF_REG
+#define DPRX_SCLK_PLL_WD_REG_DPLL_CP_MASK  0x01u
+#define DPRX_SCLK_PLL_WD_REG_DPLL_CP_SHIFT 0
+#define DPRX_SCLK_PLL_WD_REG_DPLL_CP_WIDTH 1
+#define DPRX_SCLK_PLL_WD_REG_DPLL_CP_WR_OK 1
+#define DPRX_SCLK_PLL_WD_REG_DPLL_CP_KEEP  0x7Eu
+#define DPRX_SCLK_PLL_WD_REG_DPLL_CP_FIXED 0x00u
 
-/* ---- PB5_C0 (PB5.C0): page B5 0xB5C0 */
-#define PB5_C0_REG         0xB5C0u
-#define PB5_C0_NOKEEP_MASK 0xF8u
-#define PB5_C0_NOWR_MASK   0xF8u
-#define PB5_C0_W1C_MASK    0x00u
-#define PB5_C0_FIXED       0x00u
+/* ---- PB5_C0 (PB5.C0) DPRX_SCLK_PLL_CAL: page B5 0xB5C0 */
+#define PB5_C0_REG                    0xB5C0u
+#define PB5_C0_NOKEEP_MASK            0xF8u
+#define PB5_C0_NOWR_MASK              0xF8u
+#define PB5_C0_W1C_MASK               0x00u
+#define PB5_C0_FIXED                  0x00u
+#define DPRX_SCLK_PLL_CAL_REG         0xB5C0u
+#define DPRX_SCLK_PLL_CAL_NOKEEP_MASK 0xF8u
+#define DPRX_SCLK_PLL_CAL_NOWR_MASK   0xF8u
+#define DPRX_SCLK_PLL_CAL_W1C_MASK    0x00u
+#define DPRX_SCLK_PLL_CAL_FIXED       0x00u
 /* PB5.C0.reg_dpll_vo2 (RO bits 7:7): reg_dpll_vo2 */
-#define PB5_C0_REG_DPLL_VO2_REG   PB5_C0_REG
-#define PB5_C0_REG_DPLL_VO2_MASK  0x80u
-#define PB5_C0_REG_DPLL_VO2_SHIFT 7
-#define PB5_C0_REG_DPLL_VO2_WIDTH 1
+#define PB5_C0_REG_DPLL_VO2_REG              PB5_C0_REG
+#define PB5_C0_REG_DPLL_VO2_MASK             0x80u
+#define PB5_C0_REG_DPLL_VO2_SHIFT            7
+#define PB5_C0_REG_DPLL_VO2_WIDTH            1
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_VO2_REG   PB5_C0_REG
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_VO2_MASK  0x80u
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_VO2_SHIFT 7
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_VO2_WIDTH 1
 /* PB5.C0.reg_dpll_vo1 (RO bits 6:6): reg_dpll_vo1 */
-#define PB5_C0_REG_DPLL_VO1_REG   PB5_C0_REG
-#define PB5_C0_REG_DPLL_VO1_MASK  0x40u
-#define PB5_C0_REG_DPLL_VO1_SHIFT 6
-#define PB5_C0_REG_DPLL_VO1_WIDTH 1
+#define PB5_C0_REG_DPLL_VO1_REG              PB5_C0_REG
+#define PB5_C0_REG_DPLL_VO1_MASK             0x40u
+#define PB5_C0_REG_DPLL_VO1_SHIFT            6
+#define PB5_C0_REG_DPLL_VO1_WIDTH            1
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_VO1_REG   PB5_C0_REG
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_VO1_MASK  0x40u
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_VO1_SHIFT 6
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_VO1_WIDTH 1
 /* PB5.C0.reg_dpll_cal (RO bits 5:4): reg_dpll_cal */
-#define PB5_C0_REG_DPLL_CAL_REG   PB5_C0_REG
-#define PB5_C0_REG_DPLL_CAL_MASK  0x30u
-#define PB5_C0_REG_DPLL_CAL_SHIFT 4
-#define PB5_C0_REG_DPLL_CAL_WIDTH 2
+#define PB5_C0_REG_DPLL_CAL_REG              PB5_C0_REG
+#define PB5_C0_REG_DPLL_CAL_MASK             0x30u
+#define PB5_C0_REG_DPLL_CAL_SHIFT            4
+#define PB5_C0_REG_DPLL_CAL_WIDTH            2
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_CAL_REG   PB5_C0_REG
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_CAL_MASK  0x30u
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_CAL_SHIFT 4
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_CAL_WIDTH 2
 /* PB5.C0.reg_dpll_rloadm (RO bits 3:3): reg_dpll_rloadm */
-#define PB5_C0_REG_DPLL_RLOADM_REG   PB5_C0_REG
-#define PB5_C0_REG_DPLL_RLOADM_MASK  0x08u
-#define PB5_C0_REG_DPLL_RLOADM_SHIFT 3
-#define PB5_C0_REG_DPLL_RLOADM_WIDTH 1
+#define PB5_C0_REG_DPLL_RLOADM_REG              PB5_C0_REG
+#define PB5_C0_REG_DPLL_RLOADM_MASK             0x08u
+#define PB5_C0_REG_DPLL_RLOADM_SHIFT            3
+#define PB5_C0_REG_DPLL_RLOADM_WIDTH            1
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_RLOADM_REG   PB5_C0_REG
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_RLOADM_MASK  0x08u
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_RLOADM_SHIFT 3
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_RLOADM_WIDTH 1
 /* PB5.C0.reg_dpll_bpn (RW4 bits 2:2): reg_dpll_bpn */
-#define PB5_C0_REG_DPLL_BPN_REG   PB5_C0_REG
-#define PB5_C0_REG_DPLL_BPN_MASK  0x04u
-#define PB5_C0_REG_DPLL_BPN_SHIFT 2
-#define PB5_C0_REG_DPLL_BPN_WIDTH 1
-#define PB5_C0_REG_DPLL_BPN_WR_OK 1
-#define PB5_C0_REG_DPLL_BPN_KEEP  0x03u
-#define PB5_C0_REG_DPLL_BPN_FIXED 0x00u
+#define PB5_C0_REG_DPLL_BPN_REG              PB5_C0_REG
+#define PB5_C0_REG_DPLL_BPN_MASK             0x04u
+#define PB5_C0_REG_DPLL_BPN_SHIFT            2
+#define PB5_C0_REG_DPLL_BPN_WIDTH            1
+#define PB5_C0_REG_DPLL_BPN_WR_OK            1
+#define PB5_C0_REG_DPLL_BPN_KEEP             0x03u
+#define PB5_C0_REG_DPLL_BPN_FIXED            0x00u
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_BPN_REG   PB5_C0_REG
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_BPN_MASK  0x04u
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_BPN_SHIFT 2
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_BPN_WIDTH 1
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_BPN_WR_OK 1
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_BPN_KEEP  0x03u
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_BPN_FIXED 0x00u
 /* PB5.C0.reg_dpll_bpphs (RW bits 1:1): reg_dpll_bpphs */
-#define PB5_C0_REG_DPLL_BPPHS_REG   PB5_C0_REG
-#define PB5_C0_REG_DPLL_BPPHS_MASK  0x02u
-#define PB5_C0_REG_DPLL_BPPHS_SHIFT 1
-#define PB5_C0_REG_DPLL_BPPHS_WIDTH 1
-#define PB5_C0_REG_DPLL_BPPHS_WR_OK 1
-#define PB5_C0_REG_DPLL_BPPHS_KEEP  0x05u
-#define PB5_C0_REG_DPLL_BPPHS_FIXED 0x00u
+#define PB5_C0_REG_DPLL_BPPHS_REG              PB5_C0_REG
+#define PB5_C0_REG_DPLL_BPPHS_MASK             0x02u
+#define PB5_C0_REG_DPLL_BPPHS_SHIFT            1
+#define PB5_C0_REG_DPLL_BPPHS_WIDTH            1
+#define PB5_C0_REG_DPLL_BPPHS_WR_OK            1
+#define PB5_C0_REG_DPLL_BPPHS_KEEP             0x05u
+#define PB5_C0_REG_DPLL_BPPHS_FIXED            0x00u
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_BPPHS_REG   PB5_C0_REG
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_BPPHS_MASK  0x02u
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_BPPHS_SHIFT 1
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_BPPHS_WIDTH 1
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_BPPHS_WR_OK 1
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_BPPHS_KEEP  0x05u
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_BPPHS_FIXED 0x00u
 /* PB5.C0.reg_dpll_vcorstb (RW bits 0:0): reg_dpll_vcorstb */
-#define PB5_C0_REG_DPLL_VCORSTB_REG   PB5_C0_REG
-#define PB5_C0_REG_DPLL_VCORSTB_MASK  0x01u
-#define PB5_C0_REG_DPLL_VCORSTB_SHIFT 0
-#define PB5_C0_REG_DPLL_VCORSTB_WIDTH 1
-#define PB5_C0_REG_DPLL_VCORSTB_WR_OK 1
-#define PB5_C0_REG_DPLL_VCORSTB_KEEP  0x06u
-#define PB5_C0_REG_DPLL_VCORSTB_FIXED 0x00u
+#define PB5_C0_REG_DPLL_VCORSTB_REG              PB5_C0_REG
+#define PB5_C0_REG_DPLL_VCORSTB_MASK             0x01u
+#define PB5_C0_REG_DPLL_VCORSTB_SHIFT            0
+#define PB5_C0_REG_DPLL_VCORSTB_WIDTH            1
+#define PB5_C0_REG_DPLL_VCORSTB_WR_OK            1
+#define PB5_C0_REG_DPLL_VCORSTB_KEEP             0x06u
+#define PB5_C0_REG_DPLL_VCORSTB_FIXED            0x00u
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_VCORSTB_REG   PB5_C0_REG
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_VCORSTB_MASK  0x01u
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_VCORSTB_SHIFT 0
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_VCORSTB_WIDTH 1
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_VCORSTB_WR_OK 1
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_VCORSTB_KEEP  0x06u
+#define DPRX_SCLK_PLL_CAL_REG_DPLL_VCORSTB_FIXED 0x00u
+
+/* ---- PB5_C2 (PB5.C2) DPRX_SCLK_HALF_LINE_HI: page B5 0xB5C2 */
+#define PB5_C2_REG                         0xB5C2u
+#define PB5_C2_NOKEEP_MASK                 0xF0u
+#define PB5_C2_NOWR_MASK                   0xF0u
+#define PB5_C2_W1C_MASK                    0x00u
+#define PB5_C2_FIXED                       0x00u
+#define DPRX_SCLK_HALF_LINE_HI_REG         0xB5C2u
+#define DPRX_SCLK_HALF_LINE_HI_NOKEEP_MASK 0xF0u
+#define DPRX_SCLK_HALF_LINE_HI_NOWR_MASK   0xF0u
+#define DPRX_SCLK_HALF_LINE_HI_W1C_MASK    0x00u
+#define DPRX_SCLK_HALF_LINE_HI_FIXED       0x00u
+/* PB5.C2.rsv7_4 (RSV bits 7:4): Reserved */
+#define PB5_C2_RSV7_4_REG                   PB5_C2_REG
+#define PB5_C2_RSV7_4_MASK                  0xF0u
+#define PB5_C2_RSV7_4_SHIFT                 4
+#define PB5_C2_RSV7_4_WIDTH                 4
+#define DPRX_SCLK_HALF_LINE_HI_RSV7_4_REG   PB5_C2_REG
+#define DPRX_SCLK_HALF_LINE_HI_RSV7_4_MASK  0xF0u
+#define DPRX_SCLK_HALF_LINE_HI_RSV7_4_SHIFT 4
+#define DPRX_SCLK_HALF_LINE_HI_RSV7_4_WIDTH 4
+/* PB5.C2.half_bs_delay (RW bits 3:0): half_bs_delay */
+#define PB5_C2_HALF_BS_DELAY_REG                   PB5_C2_REG
+#define PB5_C2_HALF_BS_DELAY_MASK                  0x0Fu
+#define PB5_C2_HALF_BS_DELAY_SHIFT                 0
+#define PB5_C2_HALF_BS_DELAY_WIDTH                 4
+#define PB5_C2_HALF_BS_DELAY_WR_OK                 1
+#define PB5_C2_HALF_BS_DELAY_KEEP                  0x00u
+#define PB5_C2_HALF_BS_DELAY_FIXED                 0x00u
+#define DPRX_SCLK_HALF_LINE_HI_HALF_BS_DELAY_REG   PB5_C2_REG
+#define DPRX_SCLK_HALF_LINE_HI_HALF_BS_DELAY_MASK  0x0Fu
+#define DPRX_SCLK_HALF_LINE_HI_HALF_BS_DELAY_SHIFT 0
+#define DPRX_SCLK_HALF_LINE_HI_HALF_BS_DELAY_WIDTH 4
+#define DPRX_SCLK_HALF_LINE_HI_HALF_BS_DELAY_WR_OK 1
+#define DPRX_SCLK_HALF_LINE_HI_HALF_BS_DELAY_KEEP  0x00u
+#define DPRX_SCLK_HALF_LINE_HI_HALF_BS_DELAY_FIXED 0x00u
+
+/* ---- PB5_C3 (PB5.C3) DPRX_SCLK_HALF_LINE_LO: page B5 0xB5C3 */
+#define PB5_C3_REG                         0xB5C3u
+#define PB5_C3_NOKEEP_MASK                 0x00u
+#define PB5_C3_NOWR_MASK                   0x00u
+#define PB5_C3_W1C_MASK                    0x00u
+#define PB5_C3_FIXED                       0x00u
+#define DPRX_SCLK_HALF_LINE_LO_REG         0xB5C3u
+#define DPRX_SCLK_HALF_LINE_LO_NOKEEP_MASK 0x00u
+#define DPRX_SCLK_HALF_LINE_LO_NOWR_MASK   0x00u
+#define DPRX_SCLK_HALF_LINE_LO_W1C_MASK    0x00u
+#define DPRX_SCLK_HALF_LINE_LO_FIXED       0x00u
+/* PB5.C3.half_bs_delay (RW bits 7:0): half_bs_delay */
+#define PB5_C3_HALF_BS_DELAY_REG                   PB5_C3_REG
+#define PB5_C3_HALF_BS_DELAY_MASK                  0xFFu
+#define PB5_C3_HALF_BS_DELAY_SHIFT                 0
+#define PB5_C3_HALF_BS_DELAY_WIDTH                 8
+#define PB5_C3_HALF_BS_DELAY_WR_OK                 1
+#define PB5_C3_HALF_BS_DELAY_KEEP                  0x00u
+#define PB5_C3_HALF_BS_DELAY_FIXED                 0x00u
+#define DPRX_SCLK_HALF_LINE_LO_HALF_BS_DELAY_REG   PB5_C3_REG
+#define DPRX_SCLK_HALF_LINE_LO_HALF_BS_DELAY_MASK  0xFFu
+#define DPRX_SCLK_HALF_LINE_LO_HALF_BS_DELAY_SHIFT 0
+#define DPRX_SCLK_HALF_LINE_LO_HALF_BS_DELAY_WIDTH 8
+#define DPRX_SCLK_HALF_LINE_LO_HALF_BS_DELAY_WR_OK 1
+#define DPRX_SCLK_HALF_LINE_LO_HALF_BS_DELAY_KEEP  0x00u
+#define DPRX_SCLK_HALF_LINE_LO_HALF_BS_DELAY_FIXED 0x00u
 
 /* ---- PB6_00 (PB6.00) DPRX_MSA_CTRL: page B6 0xB600 */
 #define PB6_00_REG                0xB600u
 #define PB6_00_NOKEEP_MASK        0xF5u
-#define PB6_00_NOWR_MASK          0xE5u
+#define PB6_00_NOWR_MASK          0x05u
 #define PB6_00_W1C_MASK           0x10u
 #define PB6_00_FIXED              0x00u
 #define PB6_00_ACKRB_OK           1
 #define DPRX_MSA_CTRL_REG         0xB600u
 #define DPRX_MSA_CTRL_NOKEEP_MASK 0xF5u
-#define DPRX_MSA_CTRL_NOWR_MASK   0xE5u
+#define DPRX_MSA_CTRL_NOWR_MASK   0x05u
 #define DPRX_MSA_CTRL_W1C_MASK    0x10u
 #define DPRX_MSA_CTRL_FIXED       0x00u
 #define DPRX_MSA_CTRL_ACKRB_OK    1
-/* PB6.00.strm_attr_popup (RO bits 7:7): strm_attr_popup */
+/*
+ * PB6.00.strm_attr_popup (WO bits 7:7): write 1 = pop-up: the received stream attributes
+ * (B608-B619) are copied into their registers, which read 0 before the first pop-up
+ */
 #define PB6_00_STRM_ATTR_POPUP_REG          PB6_00_REG
 #define PB6_00_STRM_ATTR_POPUP_MASK         0x80u
 #define PB6_00_STRM_ATTR_POPUP_SHIFT        7
 #define PB6_00_STRM_ATTR_POPUP_WIDTH        1
+#define PB6_00_STRM_ATTR_POPUP_WR_OK        1
+#define PB6_00_STRM_ATTR_POPUP_KEEP         0x0Au
+#define PB6_00_STRM_ATTR_POPUP_FIXED        0x00u
+#define PB6_00_STRM_ATTR_POPUP_POPUP        0x80u
 #define DPRX_MSA_CTRL_STRM_ATTR_POPUP_REG   PB6_00_REG
 #define DPRX_MSA_CTRL_STRM_ATTR_POPUP_MASK  0x80u
 #define DPRX_MSA_CTRL_STRM_ATTR_POPUP_SHIFT 7
 #define DPRX_MSA_CTRL_STRM_ATTR_POPUP_WIDTH 1
-/* PB6.00.mn_video_popup (RO bits 6:6): mn_video_popup */
+#define DPRX_MSA_CTRL_STRM_ATTR_POPUP_WR_OK 1
+#define DPRX_MSA_CTRL_STRM_ATTR_POPUP_KEEP  0x0Au
+#define DPRX_MSA_CTRL_STRM_ATTR_POPUP_FIXED 0x00u
+#define DPRX_MSA_CTRL_STRM_ATTR_POPUP_POPUP 0x80u
+/*
+ * PB6.00.mn_video_popup (WO bits 6:6): write 1 = pop-up: the received video M / N (B61A-B61F) are
+ * copied into their registers, which read 0 before the first pop-up
+ */
 #define PB6_00_MN_VIDEO_POPUP_REG          PB6_00_REG
 #define PB6_00_MN_VIDEO_POPUP_MASK         0x40u
 #define PB6_00_MN_VIDEO_POPUP_SHIFT        6
 #define PB6_00_MN_VIDEO_POPUP_WIDTH        1
+#define PB6_00_MN_VIDEO_POPUP_WR_OK        1
+#define PB6_00_MN_VIDEO_POPUP_KEEP         0x0Au
+#define PB6_00_MN_VIDEO_POPUP_FIXED        0x00u
+#define PB6_00_MN_VIDEO_POPUP_POPUP        0x40u
 #define DPRX_MSA_CTRL_MN_VIDEO_POPUP_REG   PB6_00_REG
 #define DPRX_MSA_CTRL_MN_VIDEO_POPUP_MASK  0x40u
 #define DPRX_MSA_CTRL_MN_VIDEO_POPUP_SHIFT 6
 #define DPRX_MSA_CTRL_MN_VIDEO_POPUP_WIDTH 1
-/* PB6.00.mn_audio_popup (RO bits 5:5): mn_audio_popup */
+#define DPRX_MSA_CTRL_MN_VIDEO_POPUP_WR_OK 1
+#define DPRX_MSA_CTRL_MN_VIDEO_POPUP_KEEP  0x0Au
+#define DPRX_MSA_CTRL_MN_VIDEO_POPUP_FIXED 0x00u
+#define DPRX_MSA_CTRL_MN_VIDEO_POPUP_POPUP 0x40u
+/*
+ * PB6.00.mn_audio_popup (WO bits 5:5): write 1 = pop-up of the received audio M / N (the factory
+ * writes it with the two above; no audio yet)
+ */
 #define PB6_00_MN_AUDIO_POPUP_REG          PB6_00_REG
 #define PB6_00_MN_AUDIO_POPUP_MASK         0x20u
 #define PB6_00_MN_AUDIO_POPUP_SHIFT        5
 #define PB6_00_MN_AUDIO_POPUP_WIDTH        1
+#define PB6_00_MN_AUDIO_POPUP_WR_OK        1
+#define PB6_00_MN_AUDIO_POPUP_KEEP         0x0Au
+#define PB6_00_MN_AUDIO_POPUP_FIXED        0x00u
+#define PB6_00_MN_AUDIO_POPUP_POPUP        0x20u
 #define DPRX_MSA_CTRL_MN_AUDIO_POPUP_REG   PB6_00_REG
 #define DPRX_MSA_CTRL_MN_AUDIO_POPUP_MASK  0x20u
 #define DPRX_MSA_CTRL_MN_AUDIO_POPUP_SHIFT 5
 #define DPRX_MSA_CTRL_MN_AUDIO_POPUP_WIDTH 1
+#define DPRX_MSA_CTRL_MN_AUDIO_POPUP_WR_OK 1
+#define DPRX_MSA_CTRL_MN_AUDIO_POPUP_KEEP  0x0Au
+#define DPRX_MSA_CTRL_MN_AUDIO_POPUP_FIXED 0x00u
+#define DPRX_MSA_CTRL_MN_AUDIO_POPUP_POPUP 0x20u
 /* PB6.00.be_hit_vbid0 (W1C bits 4:4): be_hit_vbid0 */
 #define PB6_00_BE_HIT_VBID0_REG           PB6_00_REG
 #define PB6_00_BE_HIT_VBID0_MASK          0x10u
@@ -48633,38 +63392,61 @@
 
 /* ---- PB7_66 (PB7.66) DPRX_AUX_ANA_6: page B7 0xB766 */
 #define PB7_66_REG                 0xB766u
-#define PB7_66_NOKEEP_MASK         0xC0u
-#define PB7_66_NOWR_MASK           0xC0u
+#define PB7_66_NOKEEP_MASK         0x40u
+#define PB7_66_NOWR_MASK           0x40u
 #define PB7_66_W1C_MASK            0x00u
 #define PB7_66_FIXED               0x00u
 #define DPRX_AUX_ANA_6_REG         0xB766u
-#define DPRX_AUX_ANA_6_NOKEEP_MASK 0xC0u
-#define DPRX_AUX_ANA_6_NOWR_MASK   0xC0u
+#define DPRX_AUX_ANA_6_NOKEEP_MASK 0x40u
+#define DPRX_AUX_ANA_6_NOWR_MASK   0x40u
 #define DPRX_AUX_ANA_6_W1C_MASK    0x00u
 #define DPRX_AUX_ANA_6_FIXED       0x00u
-/* PB7.66.rsv7_6 (RSV bits 7:6): Reserved */
-#define PB7_66_RSV7_6_REG           PB7_66_REG
-#define PB7_66_RSV7_6_MASK          0xC0u
-#define PB7_66_RSV7_6_SHIFT         6
-#define PB7_66_RSV7_6_WIDTH         2
-#define DPRX_AUX_ANA_6_RSV7_6_REG   PB7_66_REG
-#define DPRX_AUX_ANA_6_RSV7_6_MASK  0xC0u
-#define DPRX_AUX_ANA_6_RSV7_6_SHIFT 6
-#define DPRX_AUX_ANA_6_RSV7_6_WIDTH 2
+/*
+ * PB7.66.pn_swap (RW bits 7:7): AUX P and N change places between the pins and the receiver: the
+ * factory firmware sets it at DP Configure by plug orientation and pin assignment (C: CC2 set; E:
+ * CC1 set), clear otherwise
+ */
+#define PB7_66_PN_SWAP_REG             PB7_66_REG
+#define PB7_66_PN_SWAP_MASK            0x80u
+#define PB7_66_PN_SWAP_SHIFT           7
+#define PB7_66_PN_SWAP_WIDTH           1
+#define PB7_66_PN_SWAP_WR_OK           1
+#define PB7_66_PN_SWAP_KEEP            0x3Fu
+#define PB7_66_PN_SWAP_FIXED           0x00u
+#define PB7_66_PN_SWAP_NORMAL          0x00u
+#define PB7_66_PN_SWAP_SWAPPED         0x80u
+#define DPRX_AUX_ANA_6_PN_SWAP_REG     PB7_66_REG
+#define DPRX_AUX_ANA_6_PN_SWAP_MASK    0x80u
+#define DPRX_AUX_ANA_6_PN_SWAP_SHIFT   7
+#define DPRX_AUX_ANA_6_PN_SWAP_WIDTH   1
+#define DPRX_AUX_ANA_6_PN_SWAP_WR_OK   1
+#define DPRX_AUX_ANA_6_PN_SWAP_KEEP    0x3Fu
+#define DPRX_AUX_ANA_6_PN_SWAP_FIXED   0x00u
+#define DPRX_AUX_ANA_6_PN_SWAP_NORMAL  0x00u
+#define DPRX_AUX_ANA_6_PN_SWAP_SWAPPED 0x80u
+/* PB7.66.rsv6 (RSV bits 6:6): Reserved */
+#define PB7_66_RSV6_REG           PB7_66_REG
+#define PB7_66_RSV6_MASK          0x40u
+#define PB7_66_RSV6_SHIFT         6
+#define PB7_66_RSV6_WIDTH         1
+#define DPRX_AUX_ANA_6_RSV6_REG   PB7_66_REG
+#define DPRX_AUX_ANA_6_RSV6_MASK  0x40u
+#define DPRX_AUX_ANA_6_RSV6_SHIFT 6
+#define DPRX_AUX_ANA_6_RSV6_WIDTH 1
 /* PB7.66.reg_aux_din_sel (RW bits 5:5): reg_aux_din_sel */
 #define PB7_66_REG_AUX_DIN_SEL_REG           PB7_66_REG
 #define PB7_66_REG_AUX_DIN_SEL_MASK          0x20u
 #define PB7_66_REG_AUX_DIN_SEL_SHIFT         5
 #define PB7_66_REG_AUX_DIN_SEL_WIDTH         1
 #define PB7_66_REG_AUX_DIN_SEL_WR_OK         1
-#define PB7_66_REG_AUX_DIN_SEL_KEEP          0x1Fu
+#define PB7_66_REG_AUX_DIN_SEL_KEEP          0x9Fu
 #define PB7_66_REG_AUX_DIN_SEL_FIXED         0x00u
 #define DPRX_AUX_ANA_6_REG_AUX_DIN_SEL_REG   PB7_66_REG
 #define DPRX_AUX_ANA_6_REG_AUX_DIN_SEL_MASK  0x20u
 #define DPRX_AUX_ANA_6_REG_AUX_DIN_SEL_SHIFT 5
 #define DPRX_AUX_ANA_6_REG_AUX_DIN_SEL_WIDTH 1
 #define DPRX_AUX_ANA_6_REG_AUX_DIN_SEL_WR_OK 1
-#define DPRX_AUX_ANA_6_REG_AUX_DIN_SEL_KEEP  0x1Fu
+#define DPRX_AUX_ANA_6_REG_AUX_DIN_SEL_KEEP  0x9Fu
 #define DPRX_AUX_ANA_6_REG_AUX_DIN_SEL_FIXED 0x00u
 /* PB7.66.reg_en_aux_rx_bigz0_n (RW bits 4:4): reg_en_aux_rx_bigz0_n */
 #define PB7_66_REG_EN_AUX_RX_BIGZ0_N_REG           PB7_66_REG
@@ -48672,14 +63454,14 @@
 #define PB7_66_REG_EN_AUX_RX_BIGZ0_N_SHIFT         4
 #define PB7_66_REG_EN_AUX_RX_BIGZ0_N_WIDTH         1
 #define PB7_66_REG_EN_AUX_RX_BIGZ0_N_WR_OK         1
-#define PB7_66_REG_EN_AUX_RX_BIGZ0_N_KEEP          0x2Fu
+#define PB7_66_REG_EN_AUX_RX_BIGZ0_N_KEEP          0xAFu
 #define PB7_66_REG_EN_AUX_RX_BIGZ0_N_FIXED         0x00u
 #define DPRX_AUX_ANA_6_REG_EN_AUX_RX_BIGZ0_N_REG   PB7_66_REG
 #define DPRX_AUX_ANA_6_REG_EN_AUX_RX_BIGZ0_N_MASK  0x10u
 #define DPRX_AUX_ANA_6_REG_EN_AUX_RX_BIGZ0_N_SHIFT 4
 #define DPRX_AUX_ANA_6_REG_EN_AUX_RX_BIGZ0_N_WIDTH 1
 #define DPRX_AUX_ANA_6_REG_EN_AUX_RX_BIGZ0_N_WR_OK 1
-#define DPRX_AUX_ANA_6_REG_EN_AUX_RX_BIGZ0_N_KEEP  0x2Fu
+#define DPRX_AUX_ANA_6_REG_EN_AUX_RX_BIGZ0_N_KEEP  0xAFu
 #define DPRX_AUX_ANA_6_REG_EN_AUX_RX_BIGZ0_N_FIXED 0x00u
 /* PB7.66.reg_aux_rx_adjr_n (RW bits 3:0): reg_aux_rx_adjr_n */
 #define PB7_66_REG_AUX_RX_ADJR_N_REG           PB7_66_REG
@@ -48687,14 +63469,14 @@
 #define PB7_66_REG_AUX_RX_ADJR_N_SHIFT         0
 #define PB7_66_REG_AUX_RX_ADJR_N_WIDTH         4
 #define PB7_66_REG_AUX_RX_ADJR_N_WR_OK         1
-#define PB7_66_REG_AUX_RX_ADJR_N_KEEP          0x30u
+#define PB7_66_REG_AUX_RX_ADJR_N_KEEP          0xB0u
 #define PB7_66_REG_AUX_RX_ADJR_N_FIXED         0x00u
 #define DPRX_AUX_ANA_6_REG_AUX_RX_ADJR_N_REG   PB7_66_REG
 #define DPRX_AUX_ANA_6_REG_AUX_RX_ADJR_N_MASK  0x0Fu
 #define DPRX_AUX_ANA_6_REG_AUX_RX_ADJR_N_SHIFT 0
 #define DPRX_AUX_ANA_6_REG_AUX_RX_ADJR_N_WIDTH 4
 #define DPRX_AUX_ANA_6_REG_AUX_RX_ADJR_N_WR_OK 1
-#define DPRX_AUX_ANA_6_REG_AUX_RX_ADJR_N_KEEP  0x30u
+#define DPRX_AUX_ANA_6_REG_AUX_RX_ADJR_N_KEEP  0xB0u
 #define DPRX_AUX_ANA_6_REG_AUX_RX_ADJR_N_FIXED 0x00u
 
 /* ---- PB7_67 (PB7.67) DPRX_AUX_ANA_7: page B7 0xB767 */
@@ -51892,29 +66674,59 @@
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR3_IRQ_EN_KEEP  0x54u
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR3_IRQ_EN_FIXED 0x00u
 
-/* ---- PXDATA_80 (XDATA.E180) DDC_RAM1: page XDATA 0xE180 */
-#define PXDATA_80_REG         0xE180u
-#define PXDATA_80_NOKEEP_MASK 0x00u
-#define PXDATA_80_NOWR_MASK   0x00u
-#define PXDATA_80_W1C_MASK    0x00u
-#define PXDATA_80_FIXED       0x00u
-#define DDC_RAM1_REG          0xE180u
-#define DDC_RAM1_NOKEEP_MASK  0x00u
-#define DDC_RAM1_NOWR_MASK    0x00u
-#define DDC_RAM1_W1C_MASK     0x00u
-#define DDC_RAM1_FIXED        0x00u
+/* ---- XDATA_E080 (XDATA.E080) DDC_RAM0: page XDATA 0xE080 */
+#define XDATA_E080_REG         0xE080u
+#define XDATA_E080_NOKEEP_MASK 0x00u
+#define XDATA_E080_NOWR_MASK   0x00u
+#define XDATA_E080_W1C_MASK    0x00u
+#define XDATA_E080_FIXED       0x00u
+#define DDC_RAM0_REG           0xE080u
+#define DDC_RAM0_NOKEEP_MASK   0x00u
+#define DDC_RAM0_NOWR_MASK     0x00u
+#define DDC_RAM0_W1C_MASK      0x00u
+#define DDC_RAM0_FIXED         0x00u
+/*
+ * XDATA.E080-E17F (RW bits 7:0): 256-byte EDID the DP receiver serves to the USB-C source over AUX,
+ * as the I2C device 0x50
+ */
+#define XDATA_E080_E17F_REG      XDATA_E080_REG
+#define XDATA_E080_E17F_MASK     0xFFu
+#define XDATA_E080_E17F_SHIFT    0
+#define XDATA_E080_E17F_WIDTH    8
+#define XDATA_E080_E17F_WR_OK    1
+#define XDATA_E080_E17F_KEEP     0x00u
+#define XDATA_E080_E17F_FIXED    0x00u
+#define DDC_RAM0_E080_E17F_REG   XDATA_E080_REG
+#define DDC_RAM0_E080_E17F_MASK  0xFFu
+#define DDC_RAM0_E080_E17F_SHIFT 0
+#define DDC_RAM0_E080_E17F_WIDTH 8
+#define DDC_RAM0_E080_E17F_WR_OK 1
+#define DDC_RAM0_E080_E17F_KEEP  0x00u
+#define DDC_RAM0_E080_E17F_FIXED 0x00u
+
+/* ---- XDATA_E180 (XDATA.E180) DDC_RAM1: page XDATA 0xE180 */
+#define XDATA_E180_REG         0xE180u
+#define XDATA_E180_NOKEEP_MASK 0x00u
+#define XDATA_E180_NOWR_MASK   0x00u
+#define XDATA_E180_W1C_MASK    0x00u
+#define XDATA_E180_FIXED       0x00u
+#define DDC_RAM1_REG           0xE180u
+#define DDC_RAM1_NOKEEP_MASK   0x00u
+#define DDC_RAM1_NOWR_MASK     0x00u
+#define DDC_RAM1_W1C_MASK      0x00u
+#define DDC_RAM1_FIXED         0x00u
 /*
  * XDATA.E180-E27F (RW bits 7:0): 256-byte EDID the hardware serves at 0x50 on DDC1, also while the
  * MCU is halted
  */
-#define XDATA_E180_E27F_REG      PXDATA_80_REG
+#define XDATA_E180_E27F_REG      XDATA_E180_REG
 #define XDATA_E180_E27F_MASK     0xFFu
 #define XDATA_E180_E27F_SHIFT    0
 #define XDATA_E180_E27F_WIDTH    8
 #define XDATA_E180_E27F_WR_OK    1
 #define XDATA_E180_E27F_KEEP     0x00u
 #define XDATA_E180_E27F_FIXED    0x00u
-#define DDC_RAM1_E180_E27F_REG   PXDATA_80_REG
+#define DDC_RAM1_E180_E27F_REG   XDATA_E180_REG
 #define DDC_RAM1_E180_E27F_MASK  0xFFu
 #define DDC_RAM1_E180_E27F_SHIFT 0
 #define DDC_RAM1_E180_E27F_WIDTH 8
@@ -52033,7 +66845,8 @@
 #define MCU_FDA2_FIXED       0x00u
 /*
  * MCU.FDA2.cache_regs (RW bits 7:0): further instruction cache registers FDA2-FDCC (configuration,
- * tag and content ports; FDC9 = cache content data port)
+ * tag and content ports; FDC9 = cache content data port); the meter control FDB3 and the counters
+ * FDB9-FDC4 have their own rows
  */
 #define MCU_FDA2_CACHE_REGS_REG   MCU_FDA2_REG
 #define MCU_FDA2_CACHE_REGS_MASK  0xFFu
@@ -52042,6 +66855,446 @@
 #define MCU_FDA2_CACHE_REGS_WR_OK 1
 #define MCU_FDA2_CACHE_REGS_KEEP  0x00u
 #define MCU_FDA2_CACHE_REGS_FIXED 0x00u
+
+/* ---- MCU_FDB3 (MCU.FDB3) MCU_CACHE_METER: MCU 0xFDB3 */
+#define MCU_FDB3_REG                0xFDB3u
+#define MCU_FDB3_NOKEEP_MASK        0x00u
+#define MCU_FDB3_NOWR_MASK          0x00u
+#define MCU_FDB3_W1C_MASK           0x00u
+#define MCU_FDB3_FIXED              0x00u
+#define MCU_CACHE_METER_REG         0xFDB3u
+#define MCU_CACHE_METER_NOKEEP_MASK 0x00u
+#define MCU_CACHE_METER_NOWR_MASK   0x00u
+#define MCU_CACHE_METER_W1C_MASK    0x00u
+#define MCU_CACHE_METER_FIXED       0x00u
+/*
+ * MCU.FDB3.trigger (RW bits 7:5): what starts and stops the cache meter (0 = the run bit; 1 = pin
+ * P1.0, 2 = INT0, 3 = INT1; 6 = the run bit starts, a counter overflow stops)
+ */
+#define MCU_FDB3_TRIGGER_REG          MCU_FDB3_REG
+#define MCU_FDB3_TRIGGER_MASK         0xE0u
+#define MCU_FDB3_TRIGGER_SHIFT        5
+#define MCU_FDB3_TRIGGER_WIDTH        3
+#define MCU_FDB3_TRIGGER_WR_OK        1
+#define MCU_FDB3_TRIGGER_KEEP         0x1Fu
+#define MCU_FDB3_TRIGGER_FIXED        0x00u
+#define MCU_CACHE_METER_TRIGGER_REG   MCU_FDB3_REG
+#define MCU_CACHE_METER_TRIGGER_MASK  0xE0u
+#define MCU_CACHE_METER_TRIGGER_SHIFT 5
+#define MCU_CACHE_METER_TRIGGER_WIDTH 3
+#define MCU_CACHE_METER_TRIGGER_WR_OK 1
+#define MCU_CACHE_METER_TRIGGER_KEEP  0x1Fu
+#define MCU_CACHE_METER_TRIGGER_FIXED 0x00u
+/*
+ * MCU.FDB3.crc_always (RW bit 2): 1 = the CRC of the fetched code bytes runs on without the meter
+ */
+#define MCU_FDB3_CRC_ALWAYS_REG          MCU_FDB3_REG
+#define MCU_FDB3_CRC_ALWAYS_MASK         0x04u
+#define MCU_FDB3_CRC_ALWAYS_SHIFT        2
+#define MCU_FDB3_CRC_ALWAYS_WIDTH        1
+#define MCU_FDB3_CRC_ALWAYS_WR_OK        1
+#define MCU_FDB3_CRC_ALWAYS_KEEP         0xFBu
+#define MCU_FDB3_CRC_ALWAYS_FIXED        0x00u
+#define MCU_CACHE_METER_CRC_ALWAYS_REG   MCU_FDB3_REG
+#define MCU_CACHE_METER_CRC_ALWAYS_MASK  0x04u
+#define MCU_CACHE_METER_CRC_ALWAYS_SHIFT 2
+#define MCU_CACHE_METER_CRC_ALWAYS_WIDTH 1
+#define MCU_CACHE_METER_CRC_ALWAYS_WR_OK 1
+#define MCU_CACHE_METER_CRC_ALWAYS_KEEP  0xFBu
+#define MCU_CACHE_METER_CRC_ALWAYS_FIXED 0x00u
+/* MCU.FDB3.meter_reset (RW bit 1): 1 = clear all counters of the cache meter */
+#define MCU_FDB3_METER_RESET_REG          MCU_FDB3_REG
+#define MCU_FDB3_METER_RESET_MASK         0x02u
+#define MCU_FDB3_METER_RESET_SHIFT        1
+#define MCU_FDB3_METER_RESET_WIDTH        1
+#define MCU_FDB3_METER_RESET_WR_OK        1
+#define MCU_FDB3_METER_RESET_KEEP         0xFDu
+#define MCU_FDB3_METER_RESET_FIXED        0x00u
+#define MCU_CACHE_METER_METER_RESET_REG   MCU_FDB3_REG
+#define MCU_CACHE_METER_METER_RESET_MASK  0x02u
+#define MCU_CACHE_METER_METER_RESET_SHIFT 1
+#define MCU_CACHE_METER_METER_RESET_WIDTH 1
+#define MCU_CACHE_METER_METER_RESET_WR_OK 1
+#define MCU_CACHE_METER_METER_RESET_KEEP  0xFDu
+#define MCU_CACHE_METER_METER_RESET_FIXED 0x00u
+/*
+ * MCU.FDB3.meter_run (RW bit 0): 1 = the cache meter counts, 0 = it stands still and keeps its
+ * counts
+ */
+#define MCU_FDB3_METER_RUN_REG          MCU_FDB3_REG
+#define MCU_FDB3_METER_RUN_MASK         0x01u
+#define MCU_FDB3_METER_RUN_SHIFT        0
+#define MCU_FDB3_METER_RUN_WIDTH        1
+#define MCU_FDB3_METER_RUN_WR_OK        1
+#define MCU_FDB3_METER_RUN_KEEP         0xFEu
+#define MCU_FDB3_METER_RUN_FIXED        0x00u
+#define MCU_CACHE_METER_METER_RUN_REG   MCU_FDB3_REG
+#define MCU_CACHE_METER_METER_RUN_MASK  0x01u
+#define MCU_CACHE_METER_METER_RUN_SHIFT 0
+#define MCU_CACHE_METER_METER_RUN_WIDTH 1
+#define MCU_CACHE_METER_METER_RUN_WR_OK 1
+#define MCU_CACHE_METER_METER_RUN_KEEP  0xFEu
+#define MCU_CACHE_METER_METER_RUN_FIXED 0x00u
+
+/* ---- MCU_FDB9 (MCU.FDB9) MCU_CACHE_FETCH_HH: MCU 0xFDB9 */
+#define MCU_FDB9_REG                   0xFDB9u
+#define MCU_FDB9_NOKEEP_MASK           0x00u
+#define MCU_FDB9_NOWR_MASK             0x00u
+#define MCU_FDB9_W1C_MASK              0x00u
+#define MCU_FDB9_FIXED                 0x00u
+#define MCU_CACHE_FETCH_HH_REG         0xFDB9u
+#define MCU_CACHE_FETCH_HH_NOKEEP_MASK 0x00u
+#define MCU_CACHE_FETCH_HH_NOWR_MASK   0x00u
+#define MCU_CACHE_FETCH_HH_W1C_MASK    0x00u
+#define MCU_CACHE_FETCH_HH_FIXED       0x00u
+/*
+ * MCU.FDB9.fetch_count_hh (RW bits 7:0): cache meter: number of program fetches the cache answered
+ * or missed, bits 31:24
+ */
+#define MCU_FDB9_FETCH_COUNT_HH_REG             MCU_FDB9_REG
+#define MCU_FDB9_FETCH_COUNT_HH_MASK            0xFFu
+#define MCU_FDB9_FETCH_COUNT_HH_SHIFT           0
+#define MCU_FDB9_FETCH_COUNT_HH_WIDTH           8
+#define MCU_FDB9_FETCH_COUNT_HH_WR_OK           1
+#define MCU_FDB9_FETCH_COUNT_HH_KEEP            0x00u
+#define MCU_FDB9_FETCH_COUNT_HH_FIXED           0x00u
+#define MCU_CACHE_FETCH_HH_FETCH_COUNT_HH_REG   MCU_FDB9_REG
+#define MCU_CACHE_FETCH_HH_FETCH_COUNT_HH_MASK  0xFFu
+#define MCU_CACHE_FETCH_HH_FETCH_COUNT_HH_SHIFT 0
+#define MCU_CACHE_FETCH_HH_FETCH_COUNT_HH_WIDTH 8
+#define MCU_CACHE_FETCH_HH_FETCH_COUNT_HH_WR_OK 1
+#define MCU_CACHE_FETCH_HH_FETCH_COUNT_HH_KEEP  0x00u
+#define MCU_CACHE_FETCH_HH_FETCH_COUNT_HH_FIXED 0x00u
+
+/* ---- MCU_FDBA (MCU.FDBA) MCU_CACHE_FETCH_HM: MCU 0xFDBA */
+#define MCU_FDBA_REG                   0xFDBAu
+#define MCU_FDBA_NOKEEP_MASK           0x00u
+#define MCU_FDBA_NOWR_MASK             0x00u
+#define MCU_FDBA_W1C_MASK              0x00u
+#define MCU_FDBA_FIXED                 0x00u
+#define MCU_CACHE_FETCH_HM_REG         0xFDBAu
+#define MCU_CACHE_FETCH_HM_NOKEEP_MASK 0x00u
+#define MCU_CACHE_FETCH_HM_NOWR_MASK   0x00u
+#define MCU_CACHE_FETCH_HM_W1C_MASK    0x00u
+#define MCU_CACHE_FETCH_HM_FIXED       0x00u
+/*
+ * MCU.FDBA.fetch_count_hm (RW bits 7:0): cache meter: number of program fetches the cache answered
+ * or missed, bits 23:16
+ */
+#define MCU_FDBA_FETCH_COUNT_HM_REG             MCU_FDBA_REG
+#define MCU_FDBA_FETCH_COUNT_HM_MASK            0xFFu
+#define MCU_FDBA_FETCH_COUNT_HM_SHIFT           0
+#define MCU_FDBA_FETCH_COUNT_HM_WIDTH           8
+#define MCU_FDBA_FETCH_COUNT_HM_WR_OK           1
+#define MCU_FDBA_FETCH_COUNT_HM_KEEP            0x00u
+#define MCU_FDBA_FETCH_COUNT_HM_FIXED           0x00u
+#define MCU_CACHE_FETCH_HM_FETCH_COUNT_HM_REG   MCU_FDBA_REG
+#define MCU_CACHE_FETCH_HM_FETCH_COUNT_HM_MASK  0xFFu
+#define MCU_CACHE_FETCH_HM_FETCH_COUNT_HM_SHIFT 0
+#define MCU_CACHE_FETCH_HM_FETCH_COUNT_HM_WIDTH 8
+#define MCU_CACHE_FETCH_HM_FETCH_COUNT_HM_WR_OK 1
+#define MCU_CACHE_FETCH_HM_FETCH_COUNT_HM_KEEP  0x00u
+#define MCU_CACHE_FETCH_HM_FETCH_COUNT_HM_FIXED 0x00u
+
+/* ---- MCU_FDBB (MCU.FDBB) MCU_CACHE_FETCH_LM: MCU 0xFDBB */
+#define MCU_FDBB_REG                   0xFDBBu
+#define MCU_FDBB_NOKEEP_MASK           0x00u
+#define MCU_FDBB_NOWR_MASK             0x00u
+#define MCU_FDBB_W1C_MASK              0x00u
+#define MCU_FDBB_FIXED                 0x00u
+#define MCU_CACHE_FETCH_LM_REG         0xFDBBu
+#define MCU_CACHE_FETCH_LM_NOKEEP_MASK 0x00u
+#define MCU_CACHE_FETCH_LM_NOWR_MASK   0x00u
+#define MCU_CACHE_FETCH_LM_W1C_MASK    0x00u
+#define MCU_CACHE_FETCH_LM_FIXED       0x00u
+/*
+ * MCU.FDBB.fetch_count_lm (RW bits 7:0): cache meter: number of program fetches the cache answered
+ * or missed, bits 15:8
+ */
+#define MCU_FDBB_FETCH_COUNT_LM_REG             MCU_FDBB_REG
+#define MCU_FDBB_FETCH_COUNT_LM_MASK            0xFFu
+#define MCU_FDBB_FETCH_COUNT_LM_SHIFT           0
+#define MCU_FDBB_FETCH_COUNT_LM_WIDTH           8
+#define MCU_FDBB_FETCH_COUNT_LM_WR_OK           1
+#define MCU_FDBB_FETCH_COUNT_LM_KEEP            0x00u
+#define MCU_FDBB_FETCH_COUNT_LM_FIXED           0x00u
+#define MCU_CACHE_FETCH_LM_FETCH_COUNT_LM_REG   MCU_FDBB_REG
+#define MCU_CACHE_FETCH_LM_FETCH_COUNT_LM_MASK  0xFFu
+#define MCU_CACHE_FETCH_LM_FETCH_COUNT_LM_SHIFT 0
+#define MCU_CACHE_FETCH_LM_FETCH_COUNT_LM_WIDTH 8
+#define MCU_CACHE_FETCH_LM_FETCH_COUNT_LM_WR_OK 1
+#define MCU_CACHE_FETCH_LM_FETCH_COUNT_LM_KEEP  0x00u
+#define MCU_CACHE_FETCH_LM_FETCH_COUNT_LM_FIXED 0x00u
+
+/* ---- MCU_FDBC (MCU.FDBC) MCU_CACHE_FETCH_LL: MCU 0xFDBC */
+#define MCU_FDBC_REG                   0xFDBCu
+#define MCU_FDBC_NOKEEP_MASK           0x00u
+#define MCU_FDBC_NOWR_MASK             0x00u
+#define MCU_FDBC_W1C_MASK              0x00u
+#define MCU_FDBC_FIXED                 0x00u
+#define MCU_CACHE_FETCH_LL_REG         0xFDBCu
+#define MCU_CACHE_FETCH_LL_NOKEEP_MASK 0x00u
+#define MCU_CACHE_FETCH_LL_NOWR_MASK   0x00u
+#define MCU_CACHE_FETCH_LL_W1C_MASK    0x00u
+#define MCU_CACHE_FETCH_LL_FIXED       0x00u
+/*
+ * MCU.FDBC.fetch_count_ll (RW bits 7:0): cache meter: number of program fetches the cache answered
+ * or missed, bits 7:0
+ */
+#define MCU_FDBC_FETCH_COUNT_LL_REG             MCU_FDBC_REG
+#define MCU_FDBC_FETCH_COUNT_LL_MASK            0xFFu
+#define MCU_FDBC_FETCH_COUNT_LL_SHIFT           0
+#define MCU_FDBC_FETCH_COUNT_LL_WIDTH           8
+#define MCU_FDBC_FETCH_COUNT_LL_WR_OK           1
+#define MCU_FDBC_FETCH_COUNT_LL_KEEP            0x00u
+#define MCU_FDBC_FETCH_COUNT_LL_FIXED           0x00u
+#define MCU_CACHE_FETCH_LL_FETCH_COUNT_LL_REG   MCU_FDBC_REG
+#define MCU_CACHE_FETCH_LL_FETCH_COUNT_LL_MASK  0xFFu
+#define MCU_CACHE_FETCH_LL_FETCH_COUNT_LL_SHIFT 0
+#define MCU_CACHE_FETCH_LL_FETCH_COUNT_LL_WIDTH 8
+#define MCU_CACHE_FETCH_LL_FETCH_COUNT_LL_WR_OK 1
+#define MCU_CACHE_FETCH_LL_FETCH_COUNT_LL_KEEP  0x00u
+#define MCU_CACHE_FETCH_LL_FETCH_COUNT_LL_FIXED 0x00u
+
+/* ---- MCU_FDBD (MCU.FDBD) MCU_CACHE_MISS_HH: MCU 0xFDBD */
+#define MCU_FDBD_REG                  0xFDBDu
+#define MCU_FDBD_NOKEEP_MASK          0x00u
+#define MCU_FDBD_NOWR_MASK            0x00u
+#define MCU_FDBD_W1C_MASK             0x00u
+#define MCU_FDBD_FIXED                0x00u
+#define MCU_CACHE_MISS_HH_REG         0xFDBDu
+#define MCU_CACHE_MISS_HH_NOKEEP_MASK 0x00u
+#define MCU_CACHE_MISS_HH_NOWR_MASK   0x00u
+#define MCU_CACHE_MISS_HH_W1C_MASK    0x00u
+#define MCU_CACHE_MISS_HH_FIXED       0x00u
+/*
+ * MCU.FDBD.miss_count_hh (RW bits 7:0): cache meter: number of program fetches that missed the
+ * cache, bits 31:24
+ */
+#define MCU_FDBD_MISS_COUNT_HH_REG            MCU_FDBD_REG
+#define MCU_FDBD_MISS_COUNT_HH_MASK           0xFFu
+#define MCU_FDBD_MISS_COUNT_HH_SHIFT          0
+#define MCU_FDBD_MISS_COUNT_HH_WIDTH          8
+#define MCU_FDBD_MISS_COUNT_HH_WR_OK          1
+#define MCU_FDBD_MISS_COUNT_HH_KEEP           0x00u
+#define MCU_FDBD_MISS_COUNT_HH_FIXED          0x00u
+#define MCU_CACHE_MISS_HH_MISS_COUNT_HH_REG   MCU_FDBD_REG
+#define MCU_CACHE_MISS_HH_MISS_COUNT_HH_MASK  0xFFu
+#define MCU_CACHE_MISS_HH_MISS_COUNT_HH_SHIFT 0
+#define MCU_CACHE_MISS_HH_MISS_COUNT_HH_WIDTH 8
+#define MCU_CACHE_MISS_HH_MISS_COUNT_HH_WR_OK 1
+#define MCU_CACHE_MISS_HH_MISS_COUNT_HH_KEEP  0x00u
+#define MCU_CACHE_MISS_HH_MISS_COUNT_HH_FIXED 0x00u
+
+/* ---- MCU_FDBE (MCU.FDBE) MCU_CACHE_MISS_HM: MCU 0xFDBE */
+#define MCU_FDBE_REG                  0xFDBEu
+#define MCU_FDBE_NOKEEP_MASK          0x00u
+#define MCU_FDBE_NOWR_MASK            0x00u
+#define MCU_FDBE_W1C_MASK             0x00u
+#define MCU_FDBE_FIXED                0x00u
+#define MCU_CACHE_MISS_HM_REG         0xFDBEu
+#define MCU_CACHE_MISS_HM_NOKEEP_MASK 0x00u
+#define MCU_CACHE_MISS_HM_NOWR_MASK   0x00u
+#define MCU_CACHE_MISS_HM_W1C_MASK    0x00u
+#define MCU_CACHE_MISS_HM_FIXED       0x00u
+/*
+ * MCU.FDBE.miss_count_hm (RW bits 7:0): cache meter: number of program fetches that missed the
+ * cache, bits 23:16
+ */
+#define MCU_FDBE_MISS_COUNT_HM_REG            MCU_FDBE_REG
+#define MCU_FDBE_MISS_COUNT_HM_MASK           0xFFu
+#define MCU_FDBE_MISS_COUNT_HM_SHIFT          0
+#define MCU_FDBE_MISS_COUNT_HM_WIDTH          8
+#define MCU_FDBE_MISS_COUNT_HM_WR_OK          1
+#define MCU_FDBE_MISS_COUNT_HM_KEEP           0x00u
+#define MCU_FDBE_MISS_COUNT_HM_FIXED          0x00u
+#define MCU_CACHE_MISS_HM_MISS_COUNT_HM_REG   MCU_FDBE_REG
+#define MCU_CACHE_MISS_HM_MISS_COUNT_HM_MASK  0xFFu
+#define MCU_CACHE_MISS_HM_MISS_COUNT_HM_SHIFT 0
+#define MCU_CACHE_MISS_HM_MISS_COUNT_HM_WIDTH 8
+#define MCU_CACHE_MISS_HM_MISS_COUNT_HM_WR_OK 1
+#define MCU_CACHE_MISS_HM_MISS_COUNT_HM_KEEP  0x00u
+#define MCU_CACHE_MISS_HM_MISS_COUNT_HM_FIXED 0x00u
+
+/* ---- MCU_FDBF (MCU.FDBF) MCU_CACHE_MISS_LM: MCU 0xFDBF */
+#define MCU_FDBF_REG                  0xFDBFu
+#define MCU_FDBF_NOKEEP_MASK          0x00u
+#define MCU_FDBF_NOWR_MASK            0x00u
+#define MCU_FDBF_W1C_MASK             0x00u
+#define MCU_FDBF_FIXED                0x00u
+#define MCU_CACHE_MISS_LM_REG         0xFDBFu
+#define MCU_CACHE_MISS_LM_NOKEEP_MASK 0x00u
+#define MCU_CACHE_MISS_LM_NOWR_MASK   0x00u
+#define MCU_CACHE_MISS_LM_W1C_MASK    0x00u
+#define MCU_CACHE_MISS_LM_FIXED       0x00u
+/*
+ * MCU.FDBF.miss_count_lm (RW bits 7:0): cache meter: number of program fetches that missed the
+ * cache, bits 15:8
+ */
+#define MCU_FDBF_MISS_COUNT_LM_REG            MCU_FDBF_REG
+#define MCU_FDBF_MISS_COUNT_LM_MASK           0xFFu
+#define MCU_FDBF_MISS_COUNT_LM_SHIFT          0
+#define MCU_FDBF_MISS_COUNT_LM_WIDTH          8
+#define MCU_FDBF_MISS_COUNT_LM_WR_OK          1
+#define MCU_FDBF_MISS_COUNT_LM_KEEP           0x00u
+#define MCU_FDBF_MISS_COUNT_LM_FIXED          0x00u
+#define MCU_CACHE_MISS_LM_MISS_COUNT_LM_REG   MCU_FDBF_REG
+#define MCU_CACHE_MISS_LM_MISS_COUNT_LM_MASK  0xFFu
+#define MCU_CACHE_MISS_LM_MISS_COUNT_LM_SHIFT 0
+#define MCU_CACHE_MISS_LM_MISS_COUNT_LM_WIDTH 8
+#define MCU_CACHE_MISS_LM_MISS_COUNT_LM_WR_OK 1
+#define MCU_CACHE_MISS_LM_MISS_COUNT_LM_KEEP  0x00u
+#define MCU_CACHE_MISS_LM_MISS_COUNT_LM_FIXED 0x00u
+
+/* ---- MCU_FDC0 (MCU.FDC0) MCU_CACHE_MISS_LL: MCU 0xFDC0 */
+#define MCU_FDC0_REG                  0xFDC0u
+#define MCU_FDC0_NOKEEP_MASK          0x00u
+#define MCU_FDC0_NOWR_MASK            0x00u
+#define MCU_FDC0_W1C_MASK             0x00u
+#define MCU_FDC0_FIXED                0x00u
+#define MCU_CACHE_MISS_LL_REG         0xFDC0u
+#define MCU_CACHE_MISS_LL_NOKEEP_MASK 0x00u
+#define MCU_CACHE_MISS_LL_NOWR_MASK   0x00u
+#define MCU_CACHE_MISS_LL_W1C_MASK    0x00u
+#define MCU_CACHE_MISS_LL_FIXED       0x00u
+/*
+ * MCU.FDC0.miss_count_ll (RW bits 7:0): cache meter: number of program fetches that missed the
+ * cache, bits 7:0
+ */
+#define MCU_FDC0_MISS_COUNT_LL_REG            MCU_FDC0_REG
+#define MCU_FDC0_MISS_COUNT_LL_MASK           0xFFu
+#define MCU_FDC0_MISS_COUNT_LL_SHIFT          0
+#define MCU_FDC0_MISS_COUNT_LL_WIDTH          8
+#define MCU_FDC0_MISS_COUNT_LL_WR_OK          1
+#define MCU_FDC0_MISS_COUNT_LL_KEEP           0x00u
+#define MCU_FDC0_MISS_COUNT_LL_FIXED          0x00u
+#define MCU_CACHE_MISS_LL_MISS_COUNT_LL_REG   MCU_FDC0_REG
+#define MCU_CACHE_MISS_LL_MISS_COUNT_LL_MASK  0xFFu
+#define MCU_CACHE_MISS_LL_MISS_COUNT_LL_SHIFT 0
+#define MCU_CACHE_MISS_LL_MISS_COUNT_LL_WIDTH 8
+#define MCU_CACHE_MISS_LL_MISS_COUNT_LL_WR_OK 1
+#define MCU_CACHE_MISS_LL_MISS_COUNT_LL_KEEP  0x00u
+#define MCU_CACHE_MISS_LL_MISS_COUNT_LL_FIXED 0x00u
+
+/* ---- MCU_FDC1 (MCU.FDC1) MCU_CACHE_RESTART_HH: MCU 0xFDC1 */
+#define MCU_FDC1_REG                     0xFDC1u
+#define MCU_FDC1_NOKEEP_MASK             0x00u
+#define MCU_FDC1_NOWR_MASK               0x00u
+#define MCU_FDC1_W1C_MASK                0x00u
+#define MCU_FDC1_FIXED                   0x00u
+#define MCU_CACHE_RESTART_HH_REG         0xFDC1u
+#define MCU_CACHE_RESTART_HH_NOKEEP_MASK 0x00u
+#define MCU_CACHE_RESTART_HH_NOWR_MASK   0x00u
+#define MCU_CACHE_RESTART_HH_W1C_MASK    0x00u
+#define MCU_CACHE_RESTART_HH_FIXED       0x00u
+/*
+ * MCU.FDC1.restart_count_hh (RW bits 7:0): cache meter: number of flash read restarts (a new
+ * address sent to the flash), bits 31:24
+ */
+#define MCU_FDC1_RESTART_COUNT_HH_REG               MCU_FDC1_REG
+#define MCU_FDC1_RESTART_COUNT_HH_MASK              0xFFu
+#define MCU_FDC1_RESTART_COUNT_HH_SHIFT             0
+#define MCU_FDC1_RESTART_COUNT_HH_WIDTH             8
+#define MCU_FDC1_RESTART_COUNT_HH_WR_OK             1
+#define MCU_FDC1_RESTART_COUNT_HH_KEEP              0x00u
+#define MCU_FDC1_RESTART_COUNT_HH_FIXED             0x00u
+#define MCU_CACHE_RESTART_HH_RESTART_COUNT_HH_REG   MCU_FDC1_REG
+#define MCU_CACHE_RESTART_HH_RESTART_COUNT_HH_MASK  0xFFu
+#define MCU_CACHE_RESTART_HH_RESTART_COUNT_HH_SHIFT 0
+#define MCU_CACHE_RESTART_HH_RESTART_COUNT_HH_WIDTH 8
+#define MCU_CACHE_RESTART_HH_RESTART_COUNT_HH_WR_OK 1
+#define MCU_CACHE_RESTART_HH_RESTART_COUNT_HH_KEEP  0x00u
+#define MCU_CACHE_RESTART_HH_RESTART_COUNT_HH_FIXED 0x00u
+
+/* ---- MCU_FDC2 (MCU.FDC2) MCU_CACHE_RESTART_HM: MCU 0xFDC2 */
+#define MCU_FDC2_REG                     0xFDC2u
+#define MCU_FDC2_NOKEEP_MASK             0x00u
+#define MCU_FDC2_NOWR_MASK               0x00u
+#define MCU_FDC2_W1C_MASK                0x00u
+#define MCU_FDC2_FIXED                   0x00u
+#define MCU_CACHE_RESTART_HM_REG         0xFDC2u
+#define MCU_CACHE_RESTART_HM_NOKEEP_MASK 0x00u
+#define MCU_CACHE_RESTART_HM_NOWR_MASK   0x00u
+#define MCU_CACHE_RESTART_HM_W1C_MASK    0x00u
+#define MCU_CACHE_RESTART_HM_FIXED       0x00u
+/*
+ * MCU.FDC2.restart_count_hm (RW bits 7:0): cache meter: number of flash read restarts (a new
+ * address sent to the flash), bits 23:16
+ */
+#define MCU_FDC2_RESTART_COUNT_HM_REG               MCU_FDC2_REG
+#define MCU_FDC2_RESTART_COUNT_HM_MASK              0xFFu
+#define MCU_FDC2_RESTART_COUNT_HM_SHIFT             0
+#define MCU_FDC2_RESTART_COUNT_HM_WIDTH             8
+#define MCU_FDC2_RESTART_COUNT_HM_WR_OK             1
+#define MCU_FDC2_RESTART_COUNT_HM_KEEP              0x00u
+#define MCU_FDC2_RESTART_COUNT_HM_FIXED             0x00u
+#define MCU_CACHE_RESTART_HM_RESTART_COUNT_HM_REG   MCU_FDC2_REG
+#define MCU_CACHE_RESTART_HM_RESTART_COUNT_HM_MASK  0xFFu
+#define MCU_CACHE_RESTART_HM_RESTART_COUNT_HM_SHIFT 0
+#define MCU_CACHE_RESTART_HM_RESTART_COUNT_HM_WIDTH 8
+#define MCU_CACHE_RESTART_HM_RESTART_COUNT_HM_WR_OK 1
+#define MCU_CACHE_RESTART_HM_RESTART_COUNT_HM_KEEP  0x00u
+#define MCU_CACHE_RESTART_HM_RESTART_COUNT_HM_FIXED 0x00u
+
+/* ---- MCU_FDC3 (MCU.FDC3) MCU_CACHE_RESTART_LM: MCU 0xFDC3 */
+#define MCU_FDC3_REG                     0xFDC3u
+#define MCU_FDC3_NOKEEP_MASK             0x00u
+#define MCU_FDC3_NOWR_MASK               0x00u
+#define MCU_FDC3_W1C_MASK                0x00u
+#define MCU_FDC3_FIXED                   0x00u
+#define MCU_CACHE_RESTART_LM_REG         0xFDC3u
+#define MCU_CACHE_RESTART_LM_NOKEEP_MASK 0x00u
+#define MCU_CACHE_RESTART_LM_NOWR_MASK   0x00u
+#define MCU_CACHE_RESTART_LM_W1C_MASK    0x00u
+#define MCU_CACHE_RESTART_LM_FIXED       0x00u
+/*
+ * MCU.FDC3.restart_count_lm (RW bits 7:0): cache meter: number of flash read restarts (a new
+ * address sent to the flash), bits 15:8
+ */
+#define MCU_FDC3_RESTART_COUNT_LM_REG               MCU_FDC3_REG
+#define MCU_FDC3_RESTART_COUNT_LM_MASK              0xFFu
+#define MCU_FDC3_RESTART_COUNT_LM_SHIFT             0
+#define MCU_FDC3_RESTART_COUNT_LM_WIDTH             8
+#define MCU_FDC3_RESTART_COUNT_LM_WR_OK             1
+#define MCU_FDC3_RESTART_COUNT_LM_KEEP              0x00u
+#define MCU_FDC3_RESTART_COUNT_LM_FIXED             0x00u
+#define MCU_CACHE_RESTART_LM_RESTART_COUNT_LM_REG   MCU_FDC3_REG
+#define MCU_CACHE_RESTART_LM_RESTART_COUNT_LM_MASK  0xFFu
+#define MCU_CACHE_RESTART_LM_RESTART_COUNT_LM_SHIFT 0
+#define MCU_CACHE_RESTART_LM_RESTART_COUNT_LM_WIDTH 8
+#define MCU_CACHE_RESTART_LM_RESTART_COUNT_LM_WR_OK 1
+#define MCU_CACHE_RESTART_LM_RESTART_COUNT_LM_KEEP  0x00u
+#define MCU_CACHE_RESTART_LM_RESTART_COUNT_LM_FIXED 0x00u
+
+/* ---- MCU_FDC4 (MCU.FDC4) MCU_CACHE_RESTART_LL: MCU 0xFDC4 */
+#define MCU_FDC4_REG                     0xFDC4u
+#define MCU_FDC4_NOKEEP_MASK             0x00u
+#define MCU_FDC4_NOWR_MASK               0x00u
+#define MCU_FDC4_W1C_MASK                0x00u
+#define MCU_FDC4_FIXED                   0x00u
+#define MCU_CACHE_RESTART_LL_REG         0xFDC4u
+#define MCU_CACHE_RESTART_LL_NOKEEP_MASK 0x00u
+#define MCU_CACHE_RESTART_LL_NOWR_MASK   0x00u
+#define MCU_CACHE_RESTART_LL_W1C_MASK    0x00u
+#define MCU_CACHE_RESTART_LL_FIXED       0x00u
+/*
+ * MCU.FDC4.restart_count_ll (RW bits 7:0): cache meter: number of flash read restarts (a new
+ * address sent to the flash), bits 7:0
+ */
+#define MCU_FDC4_RESTART_COUNT_LL_REG               MCU_FDC4_REG
+#define MCU_FDC4_RESTART_COUNT_LL_MASK              0xFFu
+#define MCU_FDC4_RESTART_COUNT_LL_SHIFT             0
+#define MCU_FDC4_RESTART_COUNT_LL_WIDTH             8
+#define MCU_FDC4_RESTART_COUNT_LL_WR_OK             1
+#define MCU_FDC4_RESTART_COUNT_LL_KEEP              0x00u
+#define MCU_FDC4_RESTART_COUNT_LL_FIXED             0x00u
+#define MCU_CACHE_RESTART_LL_RESTART_COUNT_LL_REG   MCU_FDC4_REG
+#define MCU_CACHE_RESTART_LL_RESTART_COUNT_LL_MASK  0xFFu
+#define MCU_CACHE_RESTART_LL_RESTART_COUNT_LL_SHIFT 0
+#define MCU_CACHE_RESTART_LL_RESTART_COUNT_LL_WIDTH 8
+#define MCU_CACHE_RESTART_LL_RESTART_COUNT_LL_WR_OK 1
+#define MCU_CACHE_RESTART_LL_RESTART_COUNT_LL_KEEP  0x00u
+#define MCU_CACHE_RESTART_LL_RESTART_COUNT_LL_FIXED 0x00u
 
 /* ---- MCU_FE02 (MCU.FE02) SYS_PIN_FLASH_WP: MCU 0xFE02 */
 #define MCU_FE02_REG                 0xFE02u
@@ -52133,9 +67386,9 @@
 #define SYS_PIN_HDMI_5V_W1C_MASK    0x00u
 #define SYS_PIN_HDMI_5V_FIXED       0x00u
 /*
- * MCU.FE05.PORT45_PIN_REG (RW bit 0): pin 33 HDMI +5 V detect input (reads 0 on this board with +5
- * V present). Read returns the pin level while the port read source (FE60) is 1, so never
- * read-modify-write it
+ * MCU.FE05.PORT45_PIN_REG (RW bit 0): pin 33, input that senses the +5 V of an HDMI source (reads 0
+ * on this board with +5 V present). Read returns the pin level while the port read source (FE60) is
+ * 1, so never read-modify-write it
  */
 #define MCU_FE05_PORT45_PIN_REG_REG          MCU_FE05_REG
 #define MCU_FE05_PORT45_PIN_REG_MASK         0x01u
@@ -56077,8 +71330,8 @@
 #define MCU_FLASH_READ_W1C_MASK    0x00u
 #define MCU_FLASH_READ_FIXED       0x00u
 /*
- * MCU.FF6C.read_mode (RW bits 7:6): code-fetch read mode: 00 normal, 01 fast read, 10 dual data, 11
- * dual I/O
+ * MCU.FF6C.read_mode (RW bits 7:6): how code is fetched from the flash: 0 = normal, 1 = fast, 2 =
+ * dual data, 3 = dual I/O
  */
 #define MCU_FF6C_READ_MODE_REG         MCU_FF6C_REG
 #define MCU_FF6C_READ_MODE_MASK        0xC0u

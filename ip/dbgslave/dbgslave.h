@@ -4,6 +4,7 @@
 #ifndef SILMA_IP_DBGSLAVE_H
 #define SILMA_IP_DBGSLAVE_H
 
+#include <stdbool.h>
 #include "port/compiler.h"
 
 /**

@@ -34,6 +34,65 @@ struct upd_recinfo {
 	uint8_t method;
 };
 
+/* Bytes read per call when the updater or loader walks a flash range */
+#define UPD_CHUNK 32u
+
+#ifdef SILMA_UPD
+#include "lib/work_arena.h"
+
+/**
+ * struct upd_work - the image updater's per-call values in the shared work arena
+ * @pk: the package being checked (upd_pk)
+ * @hb: the image header being checked (upd_hb)
+ * @chunk: the chunk of a range walk (upd_chunk)
+ * @back: the read-back of a program (upd_back)
+ * @reck: the record upd_rec_find() read (upd_reck)
+ * @base: the first address of the bank row being worked on (upd_base)
+ * @ro: the offset of that bank row in the header (upd_ro)
+ * @pkg: lib/upd_pkg.c's own walk values (its file-scope names map to them there)
+ * @fl: lib/upd_flash.c's range walk: address, bytes left, CRC register (upd_wa, upd_wn, upd_wc)
+ *
+ * Image builds only (SILMA_UPD; the loader links its own objects of fixed address): every value
+ * lives inside one call of the updater glue's verbs (svc/svc_upd.c), which run in main context
+ * like the arena's other users and never inside one of their verbs (lib/work_arena.h rule; host
+ * proof make host-test-arena with tests/host/test_svc_upd.c). What a session keeps from one message
+ * to the next is upd_ci and the log state (lib/upd_log.c), outside the arena.
+ */
+struct upd_work {
+	struct upd_pkg pk;
+	uint8_t hb[UPD_HDR_MAX];
+	uint8_t chunk[UPD_CHUNK];
+	uint8_t back[UPD_PROG_MAX];
+	struct upd_recinfo reck;
+	uint32_t base;
+	uint8_t ro;
+	struct {
+		uint8_t hb_len;
+		uint8_t head[UPD_REC_HDR_SIZE];
+		uint8_t b4[UPD_CRC_SIZE];
+		uint32_t v32;
+		uint32_t c32;
+		uint32_t ra;
+		uint8_t slot;
+		uint32_t end;
+		uint32_t lim;
+	} pkg;
+	struct {
+		uint32_t wa;
+		uint32_t wn;
+		uint32_t wc;
+	} fl;
+};
+
+#define UPD_WORK  WORK_ARENA(struct upd_work)
+#define upd_pk    (UPD_WORK->pk)
+#define upd_hb    (UPD_WORK->hb)
+#define upd_chunk (UPD_WORK->chunk)
+#define upd_back  (UPD_WORK->back)
+#define upd_reck  (UPD_WORK->reck)
+#define upd_base  (UPD_WORK->base)
+#define upd_ro    (UPD_WORK->ro)
+#else
 /* the image header being checked (a package's or the live slot's) */
 extern uint8_t XDATA upd_hb[UPD_HDR_MAX];
 /* bank row being worked on: its offset in the header, its bank's first address */
@@ -41,6 +100,7 @@ extern uint8_t XDATA upd_ro;
 extern uint32_t XDATA upd_base;
 /* the record upd_rec_find() read */
 extern struct upd_recinfo XDATA upd_reck;
+#endif
 
 /**
  * upd_bank_base() - first flash address of a bank

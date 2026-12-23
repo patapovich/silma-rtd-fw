@@ -12,8 +12,9 @@
  * The port is a sink and an upstream-facing port only: it asks for 5 V from the first source
  * object, refuses power and data role swaps, and answers the discovery of a source that wants to
  * show video: Discover Identity, Discover SVIDs, Discover Modes, Enter / Exit Mode, DP Status
- * Update and DP Configure. It sends Attention when the HPD level it reports changes. It starts no
- * discovery of its own and asks the source for nothing beyond the contract.
+ * Update and DP Configure. HPD reads low until a while after DP Configure, then Attention tells the
+ * level and each change of it. It starts no discovery of its own and asks the source for nothing
+ * beyond the contract.
  */
 #ifndef SILMA_LIB_PD_H
 #define SILMA_LIB_PD_H
@@ -118,6 +119,10 @@ struct pd_msg {
  * @vid: the USB vendor id the identity answer carries (0 = none assigned)
  * @pid: the product id of the identity answer
  * @bcd: the device release number of the identity answer
+ * @hpd_ms: time from DP Configure to the first Attention with HPD high, in ms
+ * @ama: the adapter object of the identity answer, bits 7:0 (bit 3 = needs VBUS, bits
+ *       2:0 = the USB speeds; the higher bits are 0)
+ * @rev: the highest specification revision the port speaks, PD_REV_*
  * @pins: the UFP_D pin assignments the receptacle offers, PD_PIN_*
  */
 struct pd_cfg {
@@ -125,6 +130,9 @@ struct pd_cfg {
 	uint16_t vid;
 	uint16_t pid;
 	uint16_t bcd;
+	uint16_t hpd_ms;
+	uint8_t ama;
+	uint8_t rev;
 	uint8_t pins;
 };
 
@@ -216,7 +224,8 @@ void pd_sink_vbus_back(uint16_t now);
  * @high: the receiver is ready for a source
  * @irq: an HPD interrupt (with @high: the sink asks the source to read its status)
  *
- * Context: any (pure). An Attention goes out with the next pd_sink_poll() that may send.
+ * Context: any (pure). An Attention goes out with the next pd_sink_poll() that may send, not before
+ * the board's hold time after DP Configure (struct pd_cfg).
  */
 void pd_sink_hpd(bool high, bool irq);
 
@@ -273,7 +282,8 @@ uint8_t pd_sink_rev(void);
 /**
  * pd_sink_hpd_told() - the HPD level the source was last told
  *
- * In a DP Status answer or an Attention; while an Attention waits for its transmit result the
+ * In a DP Status answer (low until the hold time after DP Configure is over) or an Attention; a
+ * mode that is left or not configured counts as low. While an Attention waits for its result the
  * source counts as knowing the level before it, and a lost Attention gives that level back (told
  * again later), so a low counts as told only once its Attention went through.
  * Context: any (pure).

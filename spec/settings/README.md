@@ -42,6 +42,7 @@ the service that saves is `svc/svc_set`.
 | SL.FIRST | No header-valid sector (a new board, or the factory's own data in the sectors): defaults; the first dark window erases sector A and writes its header, the next one sector B. The factory data is then gone: a bench board keeps its backup of the sectors before the first Silma image that writes them. DEBUG builds erase and program only after the bench's write arm (hook byte DB66) | the factory format is unknown and never parsed |
 | SL.ARM | DEBUG builds only: at boot nothing new runs on the flash controller or on the IIC slaves (no status read, no load, no erase or program, no DDC/CI window: slave 0 stays at 0x35); the bench arms reading (DB65) and then writing (DB66) one step at a time, after it has seen 0x35 answer. Every boot starts unarmed (EV_START clears both), so a watchdog reset or a power cut returns the board to the safe boot. Release builds have no arms: they load, erase and program at boot as the rules above say (open point for the merge to main, below) | m3-3 2026-12-15: the first M3 debug image erased sector A at its first boot (SL.FIRST over the factory data; the ISP crc-map of sector A changed from 00 to B2, which is neither "erased" nor "erased + header"; sector B unchanged) and the board went silent on 0x35, the ISP's JEDEC command did not finish with the MCU running. The arm order lets the bench prove 0x35 alive before each new step. m3-3c 2026-12-15 (run 20261215T202619-silma_m3_arm-hw): the safe boot holds (0x35 alive, DB63-DB66 00); the READ arm alone (status read, load start and `iic1_on` in one 5 ms tick, no erase) left 0x35 silent within 50 ms of the poke; a plug cut gave the safe boot back. So the m3-3 silence is not the erase: one of the three read-arm steps; the next image takes them one per arm step (m3-3d: five steps, `iic1_on` split into buffer / channel / address, DB65 row) |
 | SL.DEBOUNCE | A save starts 2 s after the last saved-value change (`values.tsv` save = yes) and only when the stored image differs from the live one | spare the flash; save only stable values (BLD.FLASH) |
+| SL.RESET | A settings reset (the power-on reset hold of `../keys/README.md` "Settings reset at power-on"; the menu row "Reset all settings", `../keys/README.md` "Confirm row") puts the default of every `values.tsv` row into the live store and the saved image, gives the values to their consumers like a load (`values_out()`), then blinks the LEDs once (EV_LED_WINK, `../led_menu.md` "Reset blink"), and saves the image at once, without the SL.DEBOUNCE wait, when it differs from the image saved last; the record is an ordinary record (SL.APPEND .. SL.ONLY hold, a full log waits for its dark window as any save). A store not read yet refuses it (E_BUSY) and the caller asks again | one way to the defaults for every trigger; the log keeps its rules, nothing else of the flash is touched |
 | SL.SOURCE | A change from the OSD or the keys changes the live value and the saved image; a change from DDC/CI changes the live value only (rule BLD.DDC) | automated changes never wear the flash |
 | SL.ONLY | Every program and erase of the service goes through the flash engine with the settings sectors as its whole allow list; any other address is refused before a flash command is sent (`spec/flash/README.md` FL.ALLOW) | E3.1: every other sector and the key area stay byte-identical |
 
@@ -53,8 +54,12 @@ for drawing and editing, and the two meet at two points only:
 - key change: `values_put()` gives the value to its consumer first, then `svc_set_put(SV_*, v, SV_SRC_KEY)` (saved,
   SL.SOURCE). A store not read yet (E_BUSY: DEBUG before the read arm) changes nothing for the user: the load
   brings the saved value afterwards.
-- load (and the DEBUG hook save): the store gives Brightness, the LED values and the aspect setting to their consumers itself
-  (`values_out()`), since the keys and the menu start later.
+- load (and the DEBUG hook save): the store gives Brightness, the LED values, the aspect setting, Contrast, the colour preset and Sharpness
+  (`svc_disp_values()`) to their consumers itself (`values_out()`), since the keys and the menu start later.
+- Audio, Volume and Audio mute: the store hands them to the audio output (`svc_audio_values()`) in the images that have
+  one; no menu slot yet.
+- Sharpness and the colour preset: the store is their only consumer path (`svc_disp_values()`, spec/colour/sharp.tsv), so a DEBUG image shows a
+  chosen step only after the read arm.
 - load or DDC/CI change: the store posts EV_OSD_VALUES; `svc_osd values_take()` takes the card value, position and
   blend, then `svc_menu_values()` puts every store value into its slot; a changed slot goes to its consumer
   (orientation, signal card) but never back to the store, so a DDC/CI value is not saved (BLD.DDC); a consumer's
@@ -62,23 +67,40 @@ for drawing and editing, and the two meet at two points only:
   EV_OSD_VALUES tries again; a shown page draws the new values at the next key sample. The menu also
   takes the store values once at `svc_menu_start()` (keys from RUN on; the store has its defaults or the load by then).
 
-Menu value vs store value: Brightness (per cent), Orientation, LED Active and LED Power save are the same number (the
-choice order of `spec/osd/menu.tsv` = the value order of `values.tsv`); Signal info, Signal info: delay and Picture
+Menu value vs store value: Brightness (per cent), Orientation and Sharpness are the same number (the
+choice order of `spec/osd/menu.tsv` = the value order of `values.tsv`); the LED values (led_picture, led_search,
+led_nosignal: one byte of colour, style and level per state, `../led_menu.md` "Stored values") are split over the rows
+of the two LED pages: the menu passes a row's choice to the store as the id `SV_LED_MENU` + the row (`svc/svc.h`),
+the store changes that part of the state's byte, works out the Preset row and writes a preset's three bytes, and the
+menu takes every LED row back from the store (the pages are not drawn yet: the load and the DEBUG set reach the
+values too); Signal info, Signal info: delay and Picture
 edit are two-state rows the store keeps as 1 = On / Compact, 0 = Off / Full (the menu's choice index differs for Signal
 info: On is choice 0). Aspect: the store keeps the setting id of `spec/video/aspect.md`, the menu shows another order
-(`aspect_id` of `svc/svc_menu.c`). Store values without a menu row on this board (contrast, colour, input, power_saving, osd_position, quick_with_menu, osd_blend: no consumer or the
+(`aspect_id` of `svc/svc_menu.c`). Store values without a menu row on this board (contrast: applied by the display service, `spec/colour/contrast.tsv`, but its row is still disabled; colour: the same, `spec/colour/matrices.tsv`; input, power_saving, osd_position, quick_with_menu, osd_blend: no consumer or the
 OSD service's own) are not in the menu slots.
+
+## A retired byte used again
+
+The payload is full, so a retired value's byte may hold one later value, when the load can tell a record of the old form
+from one of the new form without a payload version. Bytes 12 and 13 (led_active, led_save until the LED menu) are Volume
+and Audio mute now. A record of the old form has 0xFF in the LED bytes 19-21 (above every maximum): the load takes the
+old LED choices from bytes 12 / 13 and then makes the two bytes 0xFF, so the range check gives Volume and Audio mute
+their defaults. The firmware between the two forms wrote 0xFF into both bytes: defaults again. Older firmware with the
+LED menu that reads a new record ignores the two bytes and writes 0xFF back. The payload version stays 1. Audio (byte 14)
+kept its place and its record value 1, which now means "never chosen" and works as Off: no menu row ever set it.
 
 ## Keys kept for other owners (m3-4c)
 
-Rows 14-17 of `values.tsv` (audio, vrr, freesync, rocker) are stored, loaded, range-checked and saved like every
-other value, but no consumer and no menu row of this branch reads them yet: the audio service takes Audio (an EDID
-change with an HPD re-read), the VRR work takes VRR and FreeSync (both Off until the panel's refresh limit is
+Rows 15-17 of `values.tsv` (vrr, freesync, rocker) are stored, loaded, range-checked and saved like every
+other value, but no consumer and no menu row of this branch reads them yet: the VRR work takes VRR and FreeSync (both Off until the panel's refresh limit is
 measured), the keys service takes Rocker direction (Normal = the board's own Up / Down sides from the board data,
-Reversed = the two swapped). On main 2026-12-19 none of the four has a consumer
-(`svc/svc_audio.c` is in no image), so none has a menu row. Each owner adds its row to `spec/osd/menu.tsv` and its
+Reversed = the two swapped). None of the three has a consumer, so none has a menu row. Audio (row 14) has one in the
+images with the audio output (`spec/audio/README.md` S10) and no menu row yet. Each owner adds its row to `spec/osd/menu.tsv` and its
 consumer the way "The menu and the store" above says; the store side needs no change. A record written before these rows (payload version 1, bytes
 14-17 0xFF) loads them as their defaults by SL.LOAD (0xFF is above every maximum), so the payload version stays 1.
+
+Row 23 (sharpness, 2026-12-22) is the last byte of the payload: the next new value needs a longer or second record form
+(a payload version 2); no retired byte is left ("A retired byte used again").
 
 ## Wear
 
@@ -88,7 +110,7 @@ endurance, to be confirmed for this part) that is about 25 million saves; at 100
 ## State block (all builds)
 
 The settings service state and the DDC/CI service state sit at fixed XDATA D900-D9FF (`X_SET_SVC` D900, `X_DDCCI_SVC`
-D9A0, kernel/kshared.h), not in the linker XRAM E800-FCFF: the DEBUG DP build had filled that window (m3-4b, AUTO: the
+D9A8, kernel/kshared.h), not in the linker XRAM E800-FCFF: the DEBUG DP build had filled that window (m3-4b, AUTO: the
 block was the EDID staging buffer until M1b beta-2, unused since then). crt0 does not clear D900-D9FF, so each service
 clears its whole state as the first step of its EV_START, before it reads any member. No debug poke there (row
 PO.NO.M3 of spec/debug_poke_allow.tsv); peeks may read it (the emu2 / bench scripts read the members by offset).
@@ -111,10 +133,12 @@ DB40 at the main merge 2026-12-15, AUTO m3-1: DB40-DB4F is the LAB TMDS CRC expo
 
 A hook save pauses 300 ms (DB62 changes it) before each of its five pieces, so the record write lasts about 1.5 s and a plug
 cut (Zigbee latency 0.3-2 s) lands inside it, before or after the commit. The trigger replaces the whole image, so a pending key change (debounce or retry) is dropped. Expected image for trigger k:
-the defaults of `values.tsv` rows 0-18 with byte 6 = k, then 5 x `FF`: `64 32 00 01 00 01 0k 00 01 01 01 00 00 02
-01 00 00 00 01` (images before the aspect row: the first 18, then 6 x
-`FF`; before m3-3f: the first 10 bytes and 14 x `FF`; m3-3f to m3-4b: the first 14, led_save 01 before
-the m3-4a merge, then 10 x `FF`). The release build has no hook (no DB60 code, no pause) and no arms.
+the defaults of `values.tsv` rows 0-23 with byte 6 = k: `64 32 00
+01 00 01 0k 00 01 01 01 00 32 00 00 00 00 00 01 00 04 04 00 00` (images before m3-3f: the first 10 bytes and 14 x `FF`;
+m3-3f to m3-4b: the first 14, led_save 01 before the m3-4a merge, then 10 x `FF`; m3-4b to the aspect row: rows 0-17
+with 12 / 13 = `00 02`, then 6 x `FF`; the aspect row to the LED menu store (BL-155 part 3): rows 0-18, then 5 x
+`FF`; the LED menu store to the sharpness row: rows 0-22, then 1 x `FF`; the sharpness row to the audio settings: `FF FF 01`
+in bytes 12-14). The release build has no hook (no DB60 code, no pause) and no arms.
 
 Bench order for a DEBUG image (SL.ARM): boot, peek 0x35 (alive), poke DB65 = A1, peek DB65 (01), DB63 / DB64
 (FC / 18 after the ISP flash, 00 / 18 after a plug cut: `spec/flash/README.md` FL.BP.READ) and 0x35 again; then A2, A3

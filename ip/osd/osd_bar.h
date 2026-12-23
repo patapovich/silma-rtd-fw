@@ -3,8 +3,9 @@
 /*
  * The slider bars of the opened page (spec/osd/STYLE.md "Sliders"): the fill of each range item's
  * track is a window over the characters, one pixel fine, and the item in value-edit state has a
- * handle window at its fill end. Used by ip/osd/osd.c only. Code bank 2, beside the bar records of
- * the page stream; every function is BANKED. Main context only.
+ * handle window at its fill end. Used by ip/osd/osd.c only. Code bank 5 (DEBUG without DP: bank 6);
+ * it reads the bar records of the page stream through osd_tile_read. Every function is BANKED. Main
+ * context only.
  */
 #ifndef SILMA_IP_OSD_OSD_BAR_H
 #define SILMA_IP_OSD_OSD_BAR_H

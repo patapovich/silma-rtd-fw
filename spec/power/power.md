@@ -11,8 +11,8 @@ path is panel_on onwards, both as in M1a; the LED bytes are the factory state ta
 |---|---|
 | PWR.5V | FE05 (5 V detect) reads 0 although the Pi supplies +5 V: the cable cannot be detected |
 | PWR.CLK | a source whose display is switched off can keep the TMDS clock and send no video: the Pi's display_power 0 kept the detector count (3654, in band) while the lane check failed (E_CDR) and the picture went to a glitch, then a re-measure. A stable clock is therefore no signal: "signal" = a published timing (RXS_LOCKED), and the wake is the first published timing after the clock came back |
-| PWR.HPD | HPD and the terminations stay on in power saving: a source only sends a clock to a sink whose HPD is high |
-| PWR.OFF | power saving is the panel_off normal off (FE23 = 1 first, T9 >= 200 ms, idle 40 ms, transmitter off, FE21 = 0 last; rules M1A.BL.FIRST, M1A.VCC.ON of `edp/safety.md`) with the panel then held off; no other output changes |
+| PWR.HPD | HPD stays on in power saving: a source only sends a clock to a sink whose HPD is high. The terminations belong to the receiver groups: with P9 they are on in every look (a source that waits for them sees them every 500 ms), as in reference build |
+| PWR.OFF | power saving is the panel_off normal off (FE23 = 1 first, T9 >= 200 ms, idle 40 ms, transmitter off, FE21 = 0 last; rules M1A.BL.FIRST, M1A.VCC.ON of `edp/safety.md`) with the panel then held off; then the display clock stops (P7) |
 | PWR.ON | a wake releases the hold through OFF_WAIT -> OFF: T6 (>= 600 ms after FE21 = 0) and every other M1A.VCC.ON condition are kept by the existing off_decide() |
 | PWR.BL | after a wake the backlight waits for the picture again (boot hold of design:boot-hold: EV_DISP_SHOW or `bl_boot_hold`) |
 | PWR.LED | LED bytes (FE0F, FE0E): picture active 0, 1; power saving 1, 0 (red); searching 1, 0 (= M0 RUN) |
@@ -25,9 +25,19 @@ path is panel_on onwards, both as in M1a; the LED bytes are the factory state ta
 | P2a | svc_hdmi | as P2, `nosignal_card` after t_nosig, once per loss | EV_OSD_NOSIG to SVC_OSD: the "No signal" card (`../osd/STYLE.md` "Info values"; with the cable out the panel went dark with no word). The panel and the LED stay as they are; the time of P2 does not move |
 | P2 | svc_hdmi | any receiver state that looks for a timing (RXS_WAIT_CLK .. RXS_MEASURE, RXS_LOST), no published timing `nosignal` after t_nosig | HR flag NOSIGNAL, HR power state SAVING, t_save; EV_PNL_SAVE to SVC_PANEL, EV_LED_SAVE to SVC_LED. The receiver keeps looking (its detector restarts and lock tries are unchanged). RXS_OOR (an input outside the mode list) keeps the panel on |
 | P3 | svc_panel | EV_PNL_SAVE | not in GA_DOWN, HELD_OFF or a clock fault: the off request of panel_off (pnl.off_req, as `C5 11 00`); the panel ends in HELD_OFF. Marks its hold as a power-saving hold |
-| P4 | svc_hdmi | a published timing while SAVING (rx_publish) | HR power state AWAKE, flag NOSIGNAL cleared, t_wake; EV_PNL_WAKE to SVC_PANEL; svc_disp gets EV_IN_TIMING as after any loss, its plan waits for the panel's video (EV_PNL_VIDEO) |
+| P4a | svc_hdmi | the measure starts while SAVING (rx_st_measure: the data lanes passed the lock and the R G B H V check, so the source sends video, not the clock alone) | t_nosig = now and the card may come again (P2a), then P4's wake at once: the panel power-on runs beside the measure instead of after it (emu2, DEBUG, source back after saving: lit +755 ms with the wake at the publish, of it ~400 ms panel on + T8 after the published timing). A measure that ends without a timing keeps the panel on for the full card and no-signal times from here, then saves again (no quick power cycle) |
+| P4 | svc_hdmi | a published timing while SAVING (rx_publish; only when P4a has not woken it already) | HR power state AWAKE, flag NOSIGNAL cleared, t_wake; EV_PNL_WAKE to SVC_PANEL; svc_disp gets EV_IN_TIMING as after any loss, its plan waits for the panel's video (EV_PNL_VIDEO) |
 | P5 | svc_panel | EV_PNL_WAKE, own power-saving hold only | HELD_OFF: hold released (fails, back-off 0) -> OFF_WAIT -> OFF -> panel_on... ; panel_off still running: the off request and the hold are dropped, panel_off ends in OFF_WAIT and the power-on follows; off request not yet taken: dropped. The boot backlight hold is set again (PWR.BL) |
+| P7 | svc_hdmi | a receiver look while SAVING (one every 2.5 s before P9; the No signal card closes first, so the stop comes about 6 s after the loss), the panel in HELD_OFF by the power saving and the OSD at rest (nothing shown, wanted, fading or building) | the display clock stops: the DPLL's LDO and the DPLL off (`../seq/dpll_plan.tsv` steps 20-22), DCLK_UP gate down. An open menu closes by its idle time first, so no OSD write meets a stopped clock |
+| P8 | svc_hdmi | every end of SAVING (P4, P4a, KW2, D1), before the panel is asked for its power-on | the DPLL on with the kept setting (`dpll_plan.tsv` steps 23-27, about 0.2 ms), gate up. A published timing is planned after it |
+| P9 | svc_hdmi | the clock wait begins while the display clock is stopped (P7), builds without the DP input | the receiver sleeps (RXS_SLEEP): its power groups off (`../seq/rx_power.tsv` steps 33-43, the end state of reference build in saving). The clock detector reported no returning source without them, so nothing but a look sees a source: every 500 ms, or at once at a key wake (KW2), the groups come up (10 ms) with the whole receiver init, a stable clock is waited for (60 ms at most), then the PHY lock and the lane check. No video: asleep again; video: P4a. A returning source is so seen up to 500 ms later than by an awake receiver. HPD, the EDID and the debug slave do not need the groups |
 | P6 | svc_hdmi | EV_DISP_ARMED (picture on) | LED picture active (EV_LED_ACTIVE) |
+
+A start without a source is dark by these times: HPD on +0.28 s, the card's step +1.28 s, saving asked +2.58 s, panel
+off +2.83 s (emu2, release), all before the boot backlight hold would end (~3.8 s, design:boot-hold). The backlight
+never comes on, so no card is drawn (`../osd/STYLE.md` "Info values"); the red LED and a key wake (KW2) answer. A
+receiver whose power groups fail keeps P2a and P2 too: after its three tries it looks every 500 ms, and only the next
+power try waits 10 s.
 
 A debug hold (`C5 11 00`) is never released by a wake; a wake without a power-saving hold does nothing.
 
@@ -72,7 +82,31 @@ backlight off), not of the power state, so it holds in every state but LIT:
 
 A black picture with the backlight on (a mode change, the "No signal" card) is not dark: the OSD can be seen. So
 keys also act while power saving is asked but the panel is still lit (P3 not taken yet, or refused). An open menu
-closes by its idle time, dark or not. Key wake (BL-164) is the planned step after this: its press only wakes.
+closes by its idle time, dark or not. In power saving a press does one thing more: it wakes the panel (key wake below),
+and it still gives no event (DEC-064: the wake press only wakes).
+
+## Key wake (BL-164)
+
+A key press in power saving wakes the panel without a source, so the menu can be used (DP builds: the input select)
+and the display says why it is black. reference build does not wake on a key; this is Silma's own. The key
+service keeps reading the key line in power saving (its 10 ms poll runs in every state); the SAR ADC threshold
+interrupt of `irq.tsv` (design:events E2) is needed only once the main loop sleeps in power saving (BL-180).
+The svc_hdmi steps of P2-P4 and KW2-KW7 are the receiver service's power part, svc/svc_hdmi_pwr.c (release images:
+code bank 5).
+
+| step | owner | when | action |
+|---|---|---|---|
+| KW1 | svc_keys | a debounced press while the backlight is off (the press of "Keys on a dark display", so no event follows it; once per press, again only after a release), and every key event it gives while lit | EV_KEY to SVC_HDMI (the receiver owns the power state and ignores it when nothing needs it) |
+| KW2 | svc_hdmi | EV_KEY while SAVING | key wake: t_nosig = now, the card may come again; HR power state KEYWAKE, key wakes + 1, then P4's wake with EV_PNL_KEYWAKE in place of EV_PNL_WAKE |
+| KW3 | svc_panel | EV_PNL_KEYWAKE, own power-saving hold only | P5's release (T6 and every M1A.VCC.ON condition kept by the off state), but the boot backlight hold is NOT set: no source picture is coming, so the backlight comes on after the free-run black picture runs (video on, then the backlight check of `S_BLCHK`), not `bl_boot_hold` later |
+| KW4 | svc_hdmi | key wake and the backlight on (`svc_panel_bl_lit()`), seen at the receiver's next look (every 20 ms in the clock wait, else its state's own period, at most the 500 ms off-state poll), once per key wake | EV_OSD_KEYWAKE: the "No signal" card (`Input`, `No signal`) whatever the "Signal info" setting (it answers the press, like the settings reset form). emu2 (source gone): KEYWAKE +85 ms after the press (centre debounce), lit +525 ms, card +530 ms (DEBUG; DEBUG DP: lit +490 ms, card +825 ms) |
+| KW5 | svc_hdmi | EV_KEY while awake by a key | t_nosig = now: every key event keeps the panel on |
+| KW6 | svc_hdmi | key wake, no published timing `keywake` after t_nosig | key wake ends; P2 saves again at once (`keywake` > `nosignal`). An open menu closes by its own idle time (`spec/keys/timing.tsv` idle_close = `keywake`), so the menu and the panel go together |
+| KW7 | svc_hdmi | a published timing, or (DP builds) a shown input, during a key wake | key wake ends: the normal picture path (P4 has nothing left to wake); a later loss counts `nosignal` again (P1) |
+
+The LED keeps the no-signal look during a key wake (no EV_LED_* is posted; `spec/led_menu.md` "No signal"). A key
+press while the panel is still lit with saving asked (P3 not taken) is a normal key and keeps nothing on; a press
+while the panel is going dark after P3 wakes it like any press in saving (P5's "panel_off still running" case).
 
 ## Bench (B2.2)
 
@@ -81,3 +115,14 @@ backlight off of NOSIGNAL) <= 2.5 s after the off command (host clock, m1a.wait 
 SAVING and flag NOSIGNAL; FE21 = 0, FE23 = 1, FE0F/FE0E = 01/00; after the source is back: panel LIT within 3.5 s of the
 on command (host bound incl. the Pi's own on latency), then rx LOCKED, display ACTIVE, LED active. 20 cycles, 0 stuck.
 Emulator: both source kinds (clock gone, clock kept).
+
+## Bench (key wake)
+
+(2026-12-21, DEBUG image of 6915fd1c, HDMI N30, Pi source off): the debug command C5 1F stands in for
+the board key (spec/debug_cmds.tsv MENU_KEY: a dark press tells the receiver service, no menu event). In SAVING
+(HELD_OFF, FE21 = 0, LED red) one dark press gave HR power state KEYWAKE (02) and key wakes 1, the panel LIT +425 ms
+after the press by the board's own tick (KW3: no boot backlight hold; emulator +525 ms), the "No signal" card page,
+no menu, LED still red (FE0F/FE0E = 01/00), a steady D CRC of the free-run picture with the card (8 equal reads). With
+no further key the panel went POWERING_OFF +15.13 s after the press and HELD_OFF +15.2 s (KW6: `keywake` 15000 ms
+plus the receiver's look), HR SAVING, key wakes still 1; source on -> LIT, rx LOCKED, display ACTIVE, AWAKE. The same
+checks passed in the emulator first.

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
 """linkcheck.py MAP --main-end ADDR --hicode LO:HI [--bank1 LO:HI] [--bank2 LO:HI] [--bank3 LO:HI] [--bank4 LO:HI]
-    [--bank5 LO:HI] [--bank6 LO:HI]
+    [--bank5 LO:HI] [--bank6 LO:HI] [--bank7 LO:HI]
 
 Link-time layout limit (spec/image.md BM1, B1): every relocatable code area of the linker map (flags REL and CODE:
 HOME, CSEG, CONST, GSINIT, GSFINAL, XINIT, ...) except HICODE ends at or below --main-end (0x6FFF: sector 0x07000
@@ -34,10 +34,10 @@ def areas(path):
 
 
 def check(path, main_end, hi_lo, hi_hi, b1_lo=None, b1_hi=None, b2_lo=None, b2_hi=None, b3_lo=None, b3_hi=None, b4_lo=None, b4_hi=None,
-          b5_lo=None, b5_hi=None, b6_lo=None, b6_hi=None):
+          b5_lo=None, b5_hi=None, b6_lo=None, b6_hi=None, b7_lo=None, b7_hi=None):
     errs = []
     banks = {'BANK1': (1, b1_lo, b1_hi), 'BANK2': (2, b2_lo, b2_hi), 'BANK3': (3, b3_lo, b3_hi), 'BANK4': (4, b4_lo, b4_hi),
-             'BANK5': (5, b5_lo, b5_hi), 'BANK6': (6, b6_lo, b6_hi)}
+             'BANK5': (5, b5_lo, b5_hi), 'BANK6': (6, b6_lo, b6_hi), 'BANK7': (7, b7_lo, b7_hi)}
     for name, (a, s, fl) in sorted(areas(path).items()):
         if not s or 'REL' not in fl or 'CODE' not in fl:
             continue
@@ -66,7 +66,8 @@ def main():
     b4 = [int(x, 0) for x in opt('--bank4').split(':')] if '--bank4' in a else [None, None]
     b5 = [int(x, 0) for x in opt('--bank5').split(':')] if '--bank5' in a else [None, None]
     b6 = [int(x, 0) for x in opt('--bank6').split(':')] if '--bank6' in a else [None, None]
-    errs = check(a[0], int(opt('--main-end'), 0), lo, hi, *(b1 + b2 + b3 + b4 + b5 + b6))
+    b7 = [int(x, 0) for x in opt('--bank7').split(':')] if '--bank7' in a else [None, None]
+    errs = check(a[0], int(opt('--main-end'), 0), lo, hi, *(b1 + b2 + b3 + b4 + b5 + b6 + b7))
     for e in errs:
         print('linkcheck: ' + e)
     sys.exit(1 if errs else 0)

@@ -7,6 +7,7 @@ firmware menu (board/<board>/menu_cfg.[ch], spec/keys/README.md "Menu in the fir
 stream draws: without a page program for the list of pages it is the first drawable page alone; a row the OSD cannot
 show selected or without a consumer (spec/menu/consumers.tsv) is disabled; every item needs a consumer row."""
 import copy
+import re
 import os
 import sys
 
@@ -27,16 +28,29 @@ def strip(pages):
 def test_board_leds():
     board = K.menu_board()
     assert K.board_define(board, 'BOARD_LEDS') > 0, board
+    leds = ('led', 'ledstyle')
     with_led = K.menu_pages()
-    assert 'led' in names(with_led)
+    assert all(n in names(with_led) for n in leds)
     assert with_led == K.menu_pages({'BOARD_LEDS': K.board_define(board, 'BOARD_LEDS')})
     no_led = K.menu_pages({'BOARD_LEDS': 0})
-    assert 'led' not in names(no_led)
-    assert [d['label'] for d in no_led[0][2]] == [d['label'] for d in with_led[0][2] if d['page'] != 'led']
-    # the pages after the LED page keep their rows; their value slots move down by the LED rows
-    assert strip(p for p in no_led if p[0] != 'menu') == strip(p for p in with_led if p[0] not in ('menu', 'led'))
-    led = dict((n, r) for n, _t, r in with_led)['led']
-    assert [(d['label'], d['choices'][d['init']]) for d in led] == [('Active', 'On'), ('Power save', 'Steady')]
+    assert not any(n in names(no_led) for n in leds)
+    assert [d['label'] for d in no_led[0][2]] == [d['label'] for d in with_led[0][2] if d['page'] not in leds]
+    # the pages after the LED pages keep their rows; their value slots move down by the LED rows
+    assert strip(p for p in no_led if p[0] != 'menu') == strip(p for p in with_led if p[0] not in ('menu',) + leds)
+    pg = dict((n, r) for n, _t, r in with_led)
+    # spec/led_menu.md "Pages and rows": defaults = the factory look
+    assert [(d['label'], d['choices'][d['init']]) for d in pg['led']] == [
+        ('Preset', 'Factory'), ('Picture', 'Green'), ('Searching', 'Red'), ('No signal', 'Red'),
+        ('Swap colours', 'Off')]
+    assert [(d['label'], d['choices'][d['init']]) for d in pg['ledstyle']] == [
+        (s + ' ' + k, v) for s in ('Picture', 'Searching', 'No signal') for k, v in (('style', 'Steady'),
+                                                                                    ('level', '100 %'))]
+    # the one-LED rule: colour rows On | Off (a lit default = On), no Swap row, the style page unchanged
+    one = dict((n, r) for n, _t, r in K.menu_pages({'BOARD_LEDS': 1}))
+    assert [(d['label'], d['choices'], d['choices'][d['init']]) for d in one['led']] == [
+        ('Preset', pg['led'][0]['choices'], 'Factory'), ('Picture', ['On', 'Off'], 'On'),
+        ('Searching', ['On', 'Off'], 'On'), ('No signal', ['On', 'Off'], 'On')]
+    assert strip([('s', '', one['ledstyle'])]) == strip([('s', '', pg['ledstyle'])])
 
 
 def test_pages_h_compact_row():
@@ -94,6 +108,28 @@ def test_ladder_mirror():
         raise AssertionError('mirror maybe accepted')
 
 
+def test_reset_mask():
+    # spec/keys/README.md "Settings reset at power-on": the board's reset keys as a mask; one ladder line gives one
+    # window at a time, so a two-key reset, an unknown key or a key named twice is refused; - = none
+    board = K.menu_board()
+    br = [r for r in K.rows(K.BOARDS) if r['board'] == board][0]
+    ks = K.keysets()[br['keyset']]
+    wins = K.ladder(board, ks, br['mirror'])[2]
+    assert br['reset'] == 'press'
+    assert K.reset_mask(board, ks, 'press', wins) == 0x04
+    assert K.reset_mask(board, ks, 'up', wins) == 0x01
+    assert K.reset_mask(board, ks, '-', wins) == 0
+    for bad in ('up+down', 'press+press', 'menu', ''):
+        try:
+            K.reset_mask(board, ks, bad, wins)
+        except SystemExit:
+            continue
+        raise AssertionError('reset %r accepted' % bad)
+    assert K.board_reset(board) == 'press'
+    with open(os.path.join(ROOT, 'board', board, 'keys_cfg.h')) as f:
+        assert '#define BOARD_KEY_RESET_MASK 0x04u' in f.read()
+
+
 def enabled(pages):
     return {(n, d['label']) for n, _t, r in pages for d in r if d['kind'] != 'LINE' and not d['disabled']
             and not d.get('fw_off')}
@@ -102,12 +138,12 @@ def enabled(pages):
 def test_fw_pages():
     pages, cons = K.menu_pages(), K.consumers()
     # the stream of today: no list page -> the picture page alone; every item with a select record (BL-185 item 3:
-    # a page with a `selected` row, items not disabled) and a consumer: Brightness, Aspect and Orientation; the Exit row
-    # has no value and needs none
+    # a page with a `selected` row, items not disabled) and a consumer: every one but Input of the
+    # one-input menu; the Exit row has no value and needs none
     fw, info = K.fw_pages(pages, cons, K.stream_pages())
     assert info['flat'] and names(fw) == ['picture'], names(fw)
-    assert enabled(fw) == {('picture', 'Brightness'), ('picture', 'Aspect'), ('picture', 'Orientation'),
-                           ('picture', 'Exit')}, enabled(fw)
+    assert enabled(fw) == {('picture', n) for n in ('Brightness', 'Contrast', 'Colour', 'Aspect', 'Orientation', 'Sharpness', 'Exit')}, \
+        enabled(fw)
     assert fw[0][2][-1]['kind'] == 'EXIT' and 'slot' not in fw[0][2][-1], fw[0][2][-1]
     # a stream with every page: the full tree; only the rows of pages with select records, never one without consumer
     full, info = K.fw_pages(pages, cons, names(pages))
@@ -126,11 +162,11 @@ def test_fw_pages():
                 assert '/* %s/%s */' % (n, d['label']) in c, (n, d['label'])
     # an item without a consumer row stops the build
     short = dict(cons)
-    short.pop(('led', 'Active'))
+    short.pop(('led', 'Preset'))
     try:
         K.menu_cfg_files(board, pages, short)
     except SystemExit as e:
-        assert 'led/Active' in str(e), e
+        assert 'led/Preset' in str(e), e
     else:
         raise AssertionError('menu_cfg_files accepted an item without a consumer row')
     # a quick card row without a consumer would leave the whole menu off (lib/osd_menu refuses it): refused
@@ -144,11 +180,71 @@ def test_fw_pages():
         raise AssertionError('menu_cfg_files accepted a disabled quick card row')
 
 
+def test_audio_menu():
+    # the menu of the images with the audio output (spec/osd/menu_audio.tsv, spec/osd/README.md "Audio page"): the page
+    # row of the picture page opens the page Audio, its three setting rows have a slot and a consumer, the Back row has
+    # none; the slots of the other rows and their consumers' numbers stay; the other menus call the consumers absent
+    board, cons, keep = K.menu_board(), K.consumers(), K.MENU_INPUTS
+    base = K.menu_pages()
+    h0, _c0 = K.menu_cfg_files(board, base, cons)
+    try:
+        K.MENU_INPUTS = 'audio'
+        pages = K.menu_pages()
+        fw, info = K.fw_pages(pages, cons, K.stream_pages())
+        h, c = K.menu_cfg_files(board, pages, cons)
+        # without a consumer the row is a disabled one, never a silent key
+        off = dict(cons)
+        off[('audio', 'Mute')] = '-'
+        assert ('audio', 'Mute') not in enabled(K.fw_pages(pages, off, K.stream_pages())[0])
+    finally:
+        K.MENU_INPUTS = keep
+    assert info['flat'] and names(fw) == ['picture', 'audio'], names(fw)
+    pic, aud = fw[0][2], fw[1][2]
+    assert [d['kind'] for d in pic[-2:]] == ['PAGE', 'EXIT'] and pic[-2]['label'] == 'Audio' and 'slot' not in pic[-2]
+    assert [(d['label'], d['kind'], 'slot' in d) for d in aud] == [
+        ('Audio', 'ENUM', True), ('Volume', 'NUMBER', True), ('Mute', 'ENUM', True), ('Back', 'BACK', False)], aud
+    assert {k for k in enabled(fw) if k[0] == 'audio'} == {('audio', n) for n in ('Audio', 'Volume', 'Mute', 'Back')}
+    was = {(n, d['label']): d['slot'] for n, _t, r in base for d in r if 'slot' in d}
+    now = {(n, d['label']): d['slot'] for n, _t, r in pages for d in r if 'slot' in d}
+    assert all(now[k] == s for k, s in was.items()) and len(now) == len(was) + 3, (was, now)
+    assert '#define BOARD_MENU_PAGES 2u' in h and '{ .kind = MENU_ROW_BACK, .disabled = false }' in c
+    for name in ('', '_VOLUME', '_MUTE'):
+        assert re.search(r'#define MENU_USE_AUDIO%s\s+MENU_USE_ABSENT\n' % name, h0), name
+        assert re.search(r'#define MENU_USE_AUDIO%s\s+\d+u\n' % name, h), name
+
+
+def test_confirm_row():
+    # vkind confirm (spec/keys/README.md "Confirm row"): row kind CONFIRM, values 0 (idle) .. 1 (asked), start idle,
+    # its own value slot; any other form stops the build
+    pages = K.menu_pages()
+    rst = next(d for n, _t, r in pages for d in r if (n, d['label']) == ('osd', 'Reset all settings'))
+    assert rst['kind'] == 'CONFIRM' and rst['max'] == 1 and rst['init'] == 0 and 'slot' in rst, rst
+    assert K.consumers()[('osd', 'Reset all settings')] == 'settings_reset'
+    assert '.kind = MENU_ROW_CONFIRM, .slot = %du, .max = 1u, .step = 1u' % rst['slot'] in K.pages_h(pages)
+    real = K.menu_rows
+    good = real()
+    for bad in ({'choices': 'Press OK|Press again|Again'}, {'choices': 'Press OK'}, {'value': 'Press again'}):
+        rows = copy.deepcopy(good)
+        next(r for r in rows if r['label'] == 'Reset all settings').update(bad)
+        K.menu_rows = lambda rows=rows: rows
+        try:
+            K.menu_pages()
+        except SystemExit as e:
+            assert 'confirm row' in str(e), e
+        else:
+            raise AssertionError('menu_pages accepted a confirm row %r' % bad)
+        finally:
+            K.menu_rows = real
+
+
 def main():
     test_board_leds()
     test_fw_pages()
     test_pages_h_compact_row()
     test_ladder_mirror()
+    test_reset_mask()
+    test_audio_menu()
+    test_confirm_row()
     print('test_gen_keys: ok')
 
 

@@ -29,8 +29,9 @@ void lq_begin(struct lq_state XDATA *s) BANKED
  * @s: class state
  * @w: counts of the window just closed
  *
- * BAD by the proxy only: the MAC count sets a reason bit for the export,
- * no class, until a bench sweep gives its threshold (design:link-watch). The PHY lane counts
+ * BAD by the proxy only: a nonzero MAC count sets a reason bit and keeps the
+ * class from CLEAN (0 on every clean bench picture), BAD waits for a bench threshold
+ * (design:link-watch). The PHY lane counts
  * take no part: on a clean picture they read a nonzero count in most windows that did not move
  * with the extreme equaliser start and tap values, so a nonzero count kept every link MARGINAL
  *; the caller exports them as they are.

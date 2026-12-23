@@ -15,11 +15,14 @@ every reply and the flash (spec/update/protocol.md UP.T.MODEL).
     resumes (sectors whose CRC matches are not sent again) and ends with the new image
   * a new image that never confirms: the board falls back to the old one by itself
   * refusals before any write: another board, a newer loader, a broken package, a downgrade
+  * a slot written over since its STAGED record: reported empty, --previous asked again, the slot free for it,
+    the fallback works afterwards (UP.T.HOLD)
   * protocol refusals of the target: ARM on the confirmed image's slot, a data write with a bad CRC-16, a data
     write over programmed bytes (UP.T.IDEM), COMMIT with the wrong CRC
 
 usage: test_silma_update.py LIBUPD_SIM_SO VECTOR_DIR
 """
+import ctypes
 import os
 import random
 import sys
@@ -334,6 +337,23 @@ def main():
         for _ in range(F['tries'] + 1):
             t.boot_up()
         check(t.running == old_id and sim.scan()['bad'] == new_id, 'fallback to old, new BAD (%s)' % t.boots)
+
+        # ---- a slot written over since its STAGED record (UP.T.HOLD: a restore of the whole flash keeps the log):
+        # the board reports no package there, the tool asks for --previous, the slot is free for it, and the
+        # fallback works afterwards
+        t, c, before = fresh(crash_ids=[new_id])
+        S.upload(c, pk['old'], stage_only=True, no_fallback=True)
+        check(c.staged() == [old_id, 0], 'hold: old staged in A (%s)' % c.staged())
+        a = sim.lib.sim_slot_base(0)
+        junk = random.Random(7).randbytes(len(pk['old']))
+        ctypes.memmove(ctypes.addressof(sim.flash) + a, junk, len(junk))
+        check(c.staged() == [0, 0] and c.session()['free'] == 0, 'hold: A written over: holds nothing, A free')
+        check('previous' in (refused(lambda: S.upload(c, pk['new'])) or ''), 'hold: --previous asked again')
+        check(S.upload(c, pk['new'], previous=pk['old']) == new_id, 'hold: old into A again, new starts once')
+        check(c.staged() == [old_id, new_id], 'hold: staged after (%s)' % c.staged())
+        for _ in range(F['tries'] + 1):
+            t.boot_up()
+        check(t.running == old_id and sim.scan()['bad'] == new_id, 'hold: fallback to old (%s)' % t.boots)
 
         # ---- refusals before any write
         t, c, before = fresh()

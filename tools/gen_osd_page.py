@@ -228,7 +228,14 @@ def budget(data, tiles_for):
 
 
 # ---------------------------------------------------------------- code bank 2: the page programs
-PAGES = D.PAGES + D.LIVE_PAGES     # pages of the stream, directory index = page x 4 + orientation / 90
+PAGES = D.PAGES + D.LIVE_PAGES     # pages of the one-input stream, directory index = page x 4 + orientation / 90
+
+
+def stream_pages(data):
+    """the pages of the data's stream in id order (osd_design.INPUTS)"""
+    return data['pages'] + D.LIVE_PAGES
+
+
 # sinks of a program section (the firmware player in ip/osd/osd.c takes the same codes); sram_turn = SRAM,
 # each tile turned by 180 degrees while it is written (turn_packed: the 180 page needs no stored turned tile set)
 SINKS = ('sram', 'winctrl', 'winctrl_b0', 'lut', 'regs', 'sram_turn')
@@ -238,7 +245,7 @@ DIR_HEAD = 20                      # map base, font base, origin h, origin v (16
 #                                    writes only the position registers), digit table offset, select table offset
 #                                    (16 bits each, 0 = none)
 PLACE_VALS = 3                     # origin values per axis of a place record: the nine presets use 3 h x 3 v
-# the tile pool lives in the code banks data['pool_banks'] (D.POOL_BANKS; the DP input variant adds bank 5,
+# the tile pool lives in the code banks data['pool_banks'] (D.POOL_BANKS; both input variants end in bank 7,
 # osd_design.INPUTS) (AUTO osd bank 3 / bank 4 2026-12-14, docs/banking.md "Bank 3",
 # "Bank 4"): stream offsets from POOL_AT up are pool offsets + POOL_AT, the pool filled bank after bank with whole
 # tiles; bank 2 (directories, programs, tables) stays below POOL_AT. Every section entry names its code bank
@@ -247,6 +254,10 @@ PLACE_VALS = 3                     # origin values per axis of a place record: t
 POOL_AT = D.POOL_AT
 STREAM_BANK = 2                    # code bank of the stream part below POOL_AT (osd_tile_read)
 PART_END = 1 << 16                 # the player's offsets inside one bank part are 16 bits
+# packed sections of a program or list from this size on (the map images) go behind the tiles of the last pool bank
+# while it has room, the largest first; bank 2 keeps the rest [bank 2 room, the player reads both alike]
+SPILL_MIN = 400
+LOW_ROOM = 6528                    # and only until so much is free below POOL_AT: bank 7 has other tenants
 
 
 class Stream(list):
@@ -678,7 +689,7 @@ def page_layout(data, panel, orient, page, pages=None, edit=False, select=None):
     """one page of its page set laid out together (one cell mode and text size for every page of the set, as
     tools/osd_design.py lays out the set and pins its hashes; osd_design.page_set); edit: the selected row in
     value-edit state; select: {page: item label or None} = the selection moved (osd_design.select_menu)"""
-    lay = D.layout_pages(data, panel, orient, data['style']['default_variant'], pages=pages or D.page_set(page),
+    lay = D.layout_pages(data, panel, orient, data['style']['default_variant'], pages=pages or D.page_set(data, page),
                          edit=edit, select=select)
     return lay, lay['scenes'][page]
 
@@ -700,8 +711,9 @@ def page_program(data, panel, orient, page, font):
     vals = value_rows(data, page, sc, orient, ch, index, image)
     digs = digit_rows(data, page, sc, orient, ch, index, image)
     hides = hide_rows(data, page, sc, orient, ch, index, image)
-    enums = enum_rows(data, page, sc, orient, ch, index, image) + label_records(data, page, sc, orient, ch, index,
-                                                                                image)
+    load = load_row(data, page, sc, font)
+    enums = enum_rows(data, page, sc, orient, ch, index, image, load=load) + label_records(data, page, sc, orient, ch,
+                                                                                           index, image)
     glyph_base = len(image) // WORD_BYTES
     wpt = len(pack_tile_2bit([[0] * cw] * ch, cw, ch)) // WORD_BYTES
     # select records first: they give the selected row's value record its other look (alt), the look the row takes
@@ -713,7 +725,9 @@ def page_program(data, panel, orient, page, font):
     if {e['row'] for e in edits} & {e['row'] for e in cards}:
         raise PageError('%s: a hidden row with a value-edit state' % page)
     edits += cards
-    edits += card_compact(data, panel, page, lay, sc, orient, image, index, places, vals + enums)
+    edits += card_compact(data, panel, page, lay, sc, orient, image, index, places, vals + enums, font, glyph_base, wpt)
+    if load:
+        load['lists'] = load_lists(load, font, glyph_base, wpt, 'sram_turn' if turned else 'sram')
     if orient in (90, 270):
         # the value-edit lists and the compact cards play with the font library turned back upright (svc_osd: turn
         # back, the list, the turn again; spec/osd/README.md "Rotation"); the remap walks the row total that
@@ -750,7 +764,7 @@ def page_program(data, panel, orient, page, font):
     flags = (FLAG_BIG if (cw, ch) == BIG_CELL else 0) | (FLAG_DOUBLE if scale == 2 else 0)
     return dict(map_base=map_base, glyph_base=glyph_base, pos_h=hx, pos_v=vy, places=places, flags=flags, secs=secs,
                 nglyphs=nglyphs, mode=lay['mode'], scene=sc, image=image, index=index, values=vals, hides=hides,
-                enums=enums, edits=edits, page=page, digits=digs, sel_built=sel_built, selects=sels)
+                enums=enums, edits=edits, page=page, load=load, digits=digs, sel_built=sel_built, selects=sels)
 
 
 def row_counts(words):
@@ -1140,13 +1154,14 @@ def compact_cut(cur, label, top, height, cell_h):
     return out
 
 
-def card_compact(data, panel, page, lay, sc, orient, image, index, places, vals):
+def card_compact(data, panel, page, lay, sc, orient, image, index, places, vals, font, glyph_base, wpt):
     """compact records of the page's picture items (menu.tsv picture = yes, with a value record; USER Amendment 15): edit record
     row = menu row | COMPACT_ROW, `on` = the other rows' SRAM words as clear blanks + the windows of compact_scene, `off`
     = the list page's words and windows; pon = the origins of the card's box per preset (box_places; the service
     picks the quick-card preset), poff = the program's. No cells (data 0): the row keeps its list cells, so the
     value records go on working; the other rows' value cells and bars come back at their shown value after `off`
-    (ip/osd osd_page_step, values_back)."""
+    (ip/osd osd_page_step, values_back). The card of a load_row() uploads the tiles of every name too, so a change of
+    the choice is map writes; its `off` uploads the list tiles of those slots again."""
     out = []
     row_max = data['limits']['max_row_height']
     cell_h = lay['mode'][1]
@@ -1190,6 +1205,12 @@ def card_compact(data, panel, page, lay, sc, orient, image, index, places, vals)
         # `off` = the whole list page image: the same bytes as the program's own section, stored once (the bank 2
         # stream room); the range items' shown values go back after it (ip/osd values_back)
         lists = {'on': [('sram', a, im[a * WORD_BYTES:b * WORD_BYTES]) for a, b in runs], 'off': [('sram', 0, image)]}
+        load = next(v for v in vals if v['row'] == num).get('load')
+        if load:
+            sink = 'sram_turn' if orient == 180 else 'sram'
+            one = {font[2][k]: k for k in load['card']}  # equal tiles share a slot
+            lists['on'] += tile_secs(load['card'], font[2], list(one.values()), glyph_base, wpt, sink)
+            lists['off'] += tile_secs(font[0], font[2], load['back'], glyph_base, wpt, sink)
         for w, o in zip(fixed_windows(cur), fixed_windows(sc)):
             if w == o and cur.h == sc.h:
                 continue
@@ -1243,13 +1264,18 @@ def hide_rows(data, page, sc, orient, cell_h, index, image):
 # value i = choice i of the menu.tsv choices column (every choice's tiles stay loaded, osd_design.place_value), the
 # value after the last choice = a dash at the right end (no measured timing, like the digit runs). A choice narrower
 # than the built one leaves blanks of the tile width at its left [map writes, no tile upload]
-ENUM_ROWS = (('details', 'Polarity'), ('system', 'Panel ID'), ('picture', 'Aspect'), ('picture', 'Orientation'))
-# setting rows among them (a value the menu changes, never unknown): no dash value
-ENUM_SETTINGS = (('picture', 'Aspect'), ('picture', 'Orientation'))
+# The no signal card's line is one too (No signal | Reset): its label forms (osd_design.label_forms) change with
+# the choice in the same record (spec/keys/README.md "Settings reset at power-on")
+ENUM_ROWS = (('details', 'Polarity'), ('system', 'Panel ID'), ('picture', 'Colour'), ('picture', 'Aspect'),
+             ('picture', 'Orientation'), ('picture', 'Sharpness'), ('nosig', 'Input'))
+# setting rows among them (a value the menu changes, never unknown) and the fixed card texts: no dash value
+ENUM_SETTINGS = (('picture', 'Colour'), ('picture', 'Aspect'), ('picture', 'Orientation'), ('picture', 'Sharpness'),
+                 ('nosig', 'Input'))
 # rows an input variant (osd_design.INPUTS) adds to both: the DP build's info / details Input name the shown input,
 # never a dash, and its picture / Input is the input select (Auto | HDMI | USB-C, a setting the menu changes; spec/osd/
 # README.md "Input rows in DP builds")
-INPUT_ENUM_ROWS = {'dp': (('info', 'Input'), ('picture', 'Input'), ('details', 'Input'))}
+INPUT_ENUM_ROWS = {'dp': (('info', 'Input'), ('picture', 'Input'), ('details', 'Input')),
+                   'audio': (('audio', 'Audio'), ('audio', 'Mute'))}
 
 
 def enum_rows_of(data):
@@ -1266,6 +1292,12 @@ def enum_settings_of(data):
 # name part of the row's value record: the DP signal card's label names the shown input, HDMI | USB-C in the order of
 # OSD_PG_INPUT_* (spec/osd/README.md "Input rows in DP builds"); the one-input header names it OSD_PG_ROW_ABSENT
 INPUT_LABEL_ROWS = {'dp': {('signal', 'HDMI'): 'SIGNAL_INPUT'}}
+# label choice rows of every variant: the refused card's range row (design:refusal-card), its label the refused fact in
+# the order of OSD_PG_RANGE_* (range_names; svc/svc_osd_live.c picks it)
+REFUSED_RANGE = ('refused', 'Refresh')
+RANGE_FORMS = (('Timing', 'TIMING'), ('H frequency', 'LINE'), ('Refresh', 'REFRESH'), ('Resolution', 'SIZE'),
+               ('H / V total', 'TOTAL'))
+
 
 
 def label_rows_of(data, page):
@@ -1273,7 +1305,13 @@ def label_rows_of(data, page):
     mine = INPUT_LABEL_ROWS.get(data.get('inputs'), {})
     out = []
     for num, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)):
-        if not D.label_choices(r):
+        if not D.label_choices(r) or 'label_forms' in r:
+            continue  # an enum line's label forms go with its value record (enum_rows)
+        if (page, r['label']) == REFUSED_RANGE:
+            if D.label_choices(r) != [f for f, _ in RANGE_FORMS]:
+                raise PageError('%s / %r label choices %r: the range names need %s' % (
+                    page, r['label'], D.label_choices(r), '|'.join(f for f, _ in RANGE_FORMS)))
+            out.append((num, r, 'REFUSED_RANGE'))
             continue
         if (page, r['label']) not in mine:
             raise PageError('%s / %r: label choices without an INPUT_LABEL_ROWS name' % (page, r['label']))
@@ -1345,65 +1383,142 @@ def label_records(data, page, sc, orient, cell_h, index, image):
 def enum_scene(sc, label, value, choice):
     """the scene with enum row @label showing @choice (None = the dash) in place of the built @value (rows copied,
     rest shared): the built value's tiles become the choice's tiles right-aligned, the cells left over blanks of the
-    tile width in the row's blank colour"""
+    tile width in the row's blank colour. Rows built with the same value text (Audio and Mute: Off) are told apart by
+    the label's tiles"""
     tw, em = sc.ctx['tile_w'], sc.ctx['em']
+    parts = D.choice_parts(sc.ctx, label, value, em)
+
+    def value_cells(cells):
+        return [ci for ci, c in enumerate(cells) if c[0] == 't' and c[1][0] == 's' and c[1][1] in parts and
+                c[1][2] == em]
     cur = copy.copy(sc)
     cur.rows = [dict(x, cells=list(x['cells'])) for x in sc.rows]
-    seen = 0
-    for x in cur.rows:
+    rows = [x for x in cur.rows if value_cells(x['cells'])]
+    if len(rows) > 1:
+        rows = [x for x in rows if any(c[0] == 't' and c[1][0] == 's' and c[1][1] == label for c in x['cells'])]
+        if len(rows) != 1:
+            raise PageError('%r: the built value %r is on several rows, %d of them with the label' % (label, value,
+                                                                                                    len(rows)))
+    for x in rows:
         cells = x['cells']
-        at = [ci for ci, c in enumerate(cells) if c[0] == 't' and c[1][0] == 's' and
-              c[1][1] in D.choice_parts(sc.ctx, label, value, em) and c[1][2] == em]
-        if not at:
-            continue
+        at = value_cells(cells)
         while at[0] > 0 and cells[at[0] - 1] == ('b', tw, 0):
             at.insert(0, at[0] - 1)  # the clear blanks before the value (osd_design.place_value pads to the widest)
-        seen += 1
         ramp = next(cells[ci][2] for ci in at if cells[ci][0] == 't')
         colour = next(c[2] for c in cells if c[0] == 'b')
         if choice is None:
             new = [('t', ('d', D.DIGIT_DASH, em), ramp)]
         else:
             new = [('t', k, ramp) for t in D.choice_parts(sc.ctx, label, choice, em)
-                   for k in sorted((k for k in sc.keys if k[0] == 's' and k[1] == t and k[2] == em and k[3] == 'right'),
-                                   key=lambda k: k[4])]
+                   for k in [('d', t, em)] * D.digit_choice(t) or
+                   sorted((k for k in sc.keys | sc.load_keys
+                           if k[0] == 's' and k[1] == t and k[2] == em and k[3] == 'right'), key=lambda k: k[4])]
         if len(new) > len(at) or not new:
             raise PageError('%r: choice %r needs %d cells, the built value has %d' % (label, choice, len(new), len(at)))
         new = [('b', tw, colour)] * (len(at) - len(new)) + new
         for ci, c in zip(at, new):
             cells[ci] = c
-    if not seen:
+    if not rows:
         raise PageError('%r: the built value %r is not on the page' % (label, value))
     return cur
 
 
-def enum_rows(data, page, sc, orient, cell_h, index, image, labels=None):
+def load_row(data, page, sc, font):
+    """the row of the page whose names are loaded one at a time (osd_design.LOAD_CHOICES), or None: its number and
+    choices, slots = the glyph slots of the built name's cells left to right (the widest name: every other fits),
+    names = per choice the tile key of each slot (None = a clear tile), card = the glyph slot of every name's key on the
+    row's compact card: a run of list slots that nothing on the card uses, back = the list keys of those slots, which
+    the card's `off` list uploads again. The run is the one whose list tiles need the fewest sections. The list page's
+    slots belong to this row alone, so a load changes no other cell."""
+    gidx, _runs, pidx = font
+    rows = [(n, r) for n, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION))
+            if r['label'] in D.LOAD_CHOICES and r['label'] in sc.items]
+    if not rows:
+        return None
+    if len(rows) != 1:
+        raise PageError('%s: more than one row of LOAD_CHOICES' % page)
+    num, r = rows[0]
+    em = sc.ctx['em']
+    choices = [c for c in r['choices'].split('|') if c]
+    names = [sorted((k for k in sc.keys | sc.load_keys
+                     if k[0] == 's' and k[1] == c and k[2] == em and k[3] == 'right'), key=lambda k: k[4])
+             for c in choices]
+    built = names[choices.index(r['value'])]
+    if any(not ks or len(ks) > len(built) for ks in names):
+        raise PageError('%r: the built name is not the widest one' % r['label'])
+    slots = [gidx[k] for k in built]
+    if len(set(slots)) != len(slots) or any(gidx[k] in slots for k in sc.keys - set(built)):
+        raise PageError('%r: another cell of the page uses a tile of the built name' % r['label'])
+    need = sorted({pidx[k] for ks in names for k in ks})
+    r0, r1 = sc.items[r['label']]['rows']
+    keep = set(slots) | {gidx[c[1]] for x in sc.rows[r0:r1] for c in x['cells'] if c[0] == 't'}
+    last = max(gidx.values())
+    pool_of = {g: pidx[k] for k, g in gidx.items()}
+    runs = [(nruns([pool_of[g] for g in range(a, a + len(need))]), a) for a in range(last + 2 - len(need))
+            if not keep & set(range(a, a + len(need)))]
+    if not runs:
+        raise PageError('%r: no free glyph slots for its names on the compact card' % r['label'])
+    at = min(runs)[1]
+    card = {k: at + need.index(pidx[k]) for ks in names for k in ks}
+    key_of = {g: k for k, g in sorted(gidx.items(), key=lambda x: D.key_text(x[0]))}
+    return dict(row=num, label=r['label'], choices=choices, built=choices.index(r['value']), slots=slots,
+                names=[[None] * (len(built) - len(ks)) + ks for ks in names], card=card,
+                back=[key_of[g] for g in range(at, at + len(need))])
+
+
+def load_lists(load, font, glyph_base, wpt, sink):
+    """the section list of every choice of load_row(): the name's tiles into the list page's slots, a clear tile into
+    the slots a shorter name leaves"""
+    _gidx, _runs, pidx = font
+    out = []
+    for ks in load['names']:
+        slots = dict((k, g) for k, g in zip(ks, load['slots']) if k is not None)
+        clear = sorted(g for k, g in zip(ks, load['slots']) if k is None)
+        out.append(tile_secs(slots, pidx, list(slots), glyph_base, wpt, sink) +
+                   [('sram', glyph_base + a * wpt, [0] * ((b - a) * wpt * WORD_BYTES)) for a, b in word_runs(clear)])
+    return out
+
+
+def enum_rows(data, page, sc, orient, cell_h, index, image, labels=None, load=None):
     """value records of the rows of ENUM_ROWS on the page (value i = choice i, the last = the dash); built by diff
     like value_rows()"""
     out = []
     row_max = data['limits']['max_row_height']
     for num, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)):
-        if (page, r['label']) not in enum_rows_of(data) or (labels is not None and r['label'] not in labels):
+        if r['kind'] == 'title' or (page, r['label']) not in enum_rows_of(data) or \
+                (labels is not None and r['label'] not in labels):
             continue
         choices = [c for c in r['choices'].split('|') if c] + ([] if (page, r['label']) in enum_settings_of(data)
                                                                else [None])
         imgs = []
-        for c in choices:
-            im = sram_image(sram_rows(enum_scene(sc, r['label'], r['value'], c), orient, cell_h, row_max), index)[0]
+        mine = load if load is not None and load['row'] == num else None
+        cells_at = dict(index)
+        if mine:
+            # value i = name i from the compact card's glyph slots; one more value, the list page's own cells: what
+            # they show is the name loaded into their slots (load_lists)
+            turned = orient == 180
+            cells_at.update((('turned', k) if turned else k, g) for k, g in mine['card'].items())
+        for i, c in enumerate(choices):
+            cur = enum_scene(sc, r['label'], r['value'], c)
+            if 'label_forms' in r:
+                cur = label_scene(cur, r['label'], r['label_forms'][i])
+            im = sram_image(sram_rows(cur, orient, cell_h, row_max), cells_at)[0]
             if len(im) != len(image):
                 raise PageError('a choice of %r changes the SRAM page size' % r['label'])
             imgs.append(im)
+        if mine:
+            imgs.append(image)
         nw = len(image) // WORD_BYTES
         words = [w for w in range(nw) if any(im[w * WORD_BYTES:(w + 1) * WORD_BYTES] !=
                                              image[w * WORD_BYTES:(w + 1) * WORD_BYTES] for im in imgs)]
         if orient == 180:
             words.reverse()  # like value_rows: the turned page holds the cells in reverse order
-        default = choices.index(r['value'])
+        default = len(choices) if mine else choices.index(r['value'])
         if imgs[default] != image or not words or num > 255 or max(words) >> 8 > 255:
             raise PageError('enum record of %r does not fit' % r['label'])
         cells = [[b for w in words for b in im[w * WORD_BYTES:(w + 1) * WORD_BYTES]] for im in imgs]
-        out.append(dict(row=num, label=r['label'], lo=0, step=1, values=list(range(len(choices))), default=default,
-                        words=words, cells=cells, choices=choices))
+        out.append(dict(row=num, label=r['label'], lo=0, step=1, values=list(range(len(imgs))), default=default,
+                        words=words, cells=cells, choices=choices, load=mine))
     return out
 
 
@@ -1427,7 +1542,7 @@ def input_name_defs(data):
     mine = enum_rows_of(data)
     out = ['#define %-33s 0xFFu /* a row of another input variant only */' % 'OSD_PG_ROW_ABSENT']
     seen = []
-    for rows in INPUT_ENUM_ROWS.values():
+    for rows in (INPUT_ENUM_ROWS['dp'],):  # the rows code tests; no code asks for the rows of the page Audio
         for page, label in rows:
             name = enum_row_name(page, label)
             if (page, label) not in mine and name not in seen:
@@ -1464,7 +1579,7 @@ def enum_names(data):
     out = []
     for page, label in enum_rows_of(data):
         for num, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)):
-            if r['label'] != label:
+            if r['label'] != label or r['kind'] == 'title':
                 continue
             out.append('#define OSD_PG_ROW_%-22s %du' % (enum_row_name(page, label), num))
             choices = [c for c in r['choices'].split('|') if c]
@@ -1473,6 +1588,7 @@ def enum_names(data):
                     raise PageError('Polarity choices %r: the sign bits need H+ V+|H+ V-|H- V+|H- V-' % choices)
                 out += ['#define %-33s %du' % (n, v) for n, v in (('OSD_PG_POL_H_NEG', 2), ('OSD_PG_POL_V_NEG', 1),
                                                                    ('OSD_PG_POL_DASH', len(choices)))]
+    out += ['#define %-33s %du' % ('OSD_PG_RANGE_' + n, i) for i, (_, n) in enumerate(RANGE_FORMS)]
     return '\n'.join(out + input_name_defs(data))
 
 
@@ -1523,8 +1639,16 @@ def digit_table(digs, put):
     return put(t)[0]
 
 
-def value_table(vals, put):
-    """the value table of one program (VALUE_REC records); put() places a block in the stream, returns its offset"""
+def load_table(load, put, entries):
+    """the load table of a load_row(): per choice the 16-bit stream offset of its section list; its record names the
+    table in the field `bar`, which an index record has no other use for"""
+    at = [put([len(x)] + entries(x))[0] for x in load['lists']]
+    return [b for a in at for b in (a >> 8, a & 0xFF)]
+
+
+def value_table(vals, put, load_at=0):
+    """the value table of one program (VALUE_REC records); put() places a block in the stream, returns its offset;
+    load_at = the load table of the page's load_row()"""
     t = [len(vals)]
     for v in vals:
         wo = put([b for w in v['words'] for b in (w >> 8, w & 0xFF)])[0]
@@ -1535,7 +1659,7 @@ def value_table(vals, put):
         t += put_fields(VALUE_FIELDS, row=v['row'], first=v['lo'], step=v['step'], count=len(v['values']),
                         cells=len(v['words']), menu=v['default'], words=wo, data=co,
                         track=drawn['track'] if drawn else 0, span=drawn['span'] if drawn else 0, alt=ao,
-                        bar=put(put_fields(BAR_FIELDS, **drawn['bar']))[0] if drawn else 0)
+                        bar=put(put_fields(BAR_FIELDS, **drawn['bar']))[0] if drawn else load_at if v.get('load') else 0)
     return put(t)[0]
 
 
@@ -1558,6 +1682,7 @@ def list_max(progs):
     """most sections of one section list (edit, compact or select record): the player reads a list's entries from
     the stream one at a time (ip/osd/osd.c list_load / sec_begin), so a list may be longer than a program"""
     lists = [e[k] for p in progs for e in p['edits'] + p['selects'] for k in ('on', 'off')]
+    lists += [x for p in progs if p['load'] for x in p['load']['lists']]
     return max([len(x) for x in lists] + [0])
 
 
@@ -1863,7 +1988,7 @@ def select_rows(data, panel, page, lay, sc, orient, image, index, recs):
                     raise PageError('%s: the bar of %r has another box in its other look' % (page, label))
                 v['rec']['bar']['altcol'] = o[0]['rec']['bar']['col']
             elif v.get('choices'):
-                o = enum_rows(data, page, osc, orient, ch, index, oim, labels={label})
+                o = enum_rows(data, page, osc, orient, ch, index, oim, labels={label}, load=v.get('load'))
                 if len(o) != 1 or o[0]['words'] != v['words'] or o[0]['default'] != v['default']:
                     raise PageError('%s: the enum record of %r has other cells in its other look' % (page, label))
                 v['alt'] = o[0]['cells']
@@ -1881,6 +2006,37 @@ def gray_rank(mask):
     return r
 
 
+CLASS_BLOCK = 6  # neighbour classes moved together by class_order [finds 3 runs, single classes stop at 4]
+
+
+def class_order(masks):
+    """the tile classes (one mask = the sets that use the tiles) in the order with the fewest font runs: first the
+    most runs of one set (every directory of the stream has room for the longest program), then all runs. From the
+    Gray code order, the best move of up to CLASS_BLOCK neighbours at a time until none helps (the same input gives the
+    same order);
+    class 0 (tiles of no set) stays first"""
+    sets = [b for b in range(max(masks).bit_length()) if any(m >> b & 1 for m in masks)]
+
+    def cost(seq):
+        runs = [sum(1 for a, m in zip([0] + seq, seq) if m >> b & 1 and not a >> b & 1) for b in sets]
+        return max(runs), sum(runs)
+
+    seq = sorted((m for m in masks if m), key=gray_rank)
+    best, moved = cost(seq), True
+    while moved:
+        moves = []
+        for n in range(1, CLASS_BLOCK + 1):
+            for at in range(len(seq) - n + 1):
+                block, rest = seq[at:at + n], seq[:at] + seq[at + n:]
+                for part in (block, block[::-1]):
+                    moves += [(rest[:i] + part + rest[i:]) for i in range(len(rest) + 1)]
+        got = min(moves, key=cost)
+        moved = cost(got) < best
+        if moved:
+            best, seq = cost(got), got
+    return [0] + seq
+
+
 def nruns(idx):
     """runs of consecutive numbers in the sorted list idx"""
     return sum(1 for i, v in enumerate(idx) if i == 0 or v != idx[i - 1] + 1)
@@ -1889,8 +2045,8 @@ def nruns(idx):
 def tile_pool(data, panel, tiles, pages):
     """the tiles of every page set, each distinct tile once (no stored 180 sets, landscape and
     portrait sets share their equal tiles). Sets = (page, orientation 0 / 90 / 270); 180 plays the 0 set turned.
-    The other hint line's tiles of a set (scene.alt_keys, value-edit state) are in the pool too, outside the set's
-    runs. Returns pool (packed tiles), {(page, orient): (glyph index of each key, runs, pool index of each key and
+    The other hint line's tiles of a set (scene.alt_keys, value-edit state) and the names a page does not show
+    (scene.load_keys, load_row) are in the pool too, outside the set's runs. Returns pool (packed tiles), {(page, orient): (glyph index of each key, runs, pool index of each key and
     alt key)}."""
     sets, alts, packed = [], [], {}
     for page in pages:
@@ -1898,10 +2054,11 @@ def tile_pool(data, panel, tiles, pages):
             lay, sc = page_layout(data, panel, o, page)
             cw, ch = lay['mode'][:2]
             ks = sorted(sc.keys, key=D.key_text)
-            for k in ks + sorted(sc.alt_keys, key=D.key_text):
+            alt = sorted(sc.alt_keys, key=D.key_text) + sorted(sc.load_keys, key=D.key_text)
+            for k in ks + alt:
                 packed[(page, o, k)] = tuple(pack_tile_2bit(tiles[k], cw, ch))
             sets.append(((page, o), ks))
-            alts.append(((page, o), sorted(sc.alt_keys, key=D.key_text)))
+            alts.append(((page, o), alt))
     member = {}
     for si, ((page, o), ks) in enumerate(sets):
         for k in ks:
@@ -1910,8 +2067,9 @@ def tile_pool(data, panel, tiles, pages):
     for (page, o), ks in alts:  # the other hint line's tiles: in flash only, uploaded on a state change (edit_rows)
         for k in ks:
             member.setdefault(packed[(page, o, k)], 0)
-    order = sorted(member, key=lambda t: (gray_rank(member[t]), t))
-    # the other hint line's tiles have no set (mask 0, gray rank 0): they sort before every set tile, so they never
+    rank = {m: i for i, m in enumerate(class_order(set(member.values())))}
+    order = sorted(member, key=lambda t: (rank[member[t]], t))
+    # the other hint line's tiles have no set (mask 0, class 0): they sort before every set tile, so they never
     # split a set's run; checked: each set has the runs it has in the order without them
     plain = [t for t in order if member[t]]
     for si in range(len(sets)):
@@ -1943,35 +2101,27 @@ def tile_pool(data, panel, tiles, pages):
     return pool, font
 
 
-def program_stream(data, pages=PAGES):
-    """the page stream (Stream): in bank 2 one directory per page x orientation (index = page x 4 + orientation / 90),
-    then the other zero-run sections and tables (equal blocks stored once); from POOL_AT the bank 3 tile pool (each
-    distinct tile once, packed tile by tile so a run of tiles is a valid zero-run stream)"""
-    panel = board_profile(data)
-    f = TILE_FILE % (panel['name'], data['style']['default_variant'])
-    if not os.path.exists(f):
-        G.die('no tile file %s for the board panel (make the tiles with tools/osd_design.py)' % f)
-    tiles = D.read_tile_file(f)
-    pool, font = tile_pool(data, panel, tiles, pages)
-    progs = [page_program(data, panel, o, page, font[(page, o)]) for page in pages for o in D.ORIENTS]
-    packed = [zr_pack(t) for t in pool]
-    parts, banks = pool_parts([len(t) for t in packed], D.pool_rooms(banks=data['pool_banks']), data['pool_banks'])
-    part_at = {bank: at for bank, at, _ in parts}
-    wpt = len(pool[0]) // WORD_BYTES if pool else 1
+def spill_secs(progs, parts, room, low):
+    """{packed bytes: None} of the sections of at least SPILL_MIN bytes that go behind the tiles of the last pool bank
+    (@room bytes): the largest first, until LOW_ROOM bytes are free below POOL_AT in bank 2 (@low bytes with none out)"""
+    left = min(room, PART_END) - parts[-1][2]
+    big = set()
     for p in progs:
-        p['secs'] = split_pool_secs(p['secs'], banks, wpt)
-        for e in p['edits']:
-            e['on'], e['off'] = split_pool_secs(e['on'], banks, wpt), split_pool_secs(e['off'], banks, wpt)
-        for e in p['selects']:
-            if any(isinstance(raw, tuple) for k in ('on', 'off') for _s, _a, raw in e[k]):
-                raise PageError('a select record uploads tiles')  # map words and windows only (one vertical blank)
-    nsec = sec_max(progs)
-    dir_bytes = DIR_HEAD + SEC_BYTES * nsec
-    off0 = dir_bytes * len(progs)
-    body, pooled, pool_at = [], [], [POOL_AT]
-    for t in packed:
-        pooled += t
-        pool_at.append(POOL_AT + len(pooled))
+        lists = [p['secs']] + [e[k] for e in p['edits'] + p['selects'] for k in ('on', 'off')]
+        for secs in lists + (p['load']['lists'] if p['load'] else []):
+            big |= {tuple(zr_pack(raw)) for _s, _a, raw in secs if not isinstance(raw, tuple)}
+    out = {}
+    for z in sorted((z for z in big if len(z) >= SPILL_MIN), key=lambda z: (-len(z), z)):
+        if low > POOL_AT - LOW_ROOM and len(z) <= left:
+            out[z] = None
+            left -= len(z)
+            low -= len(z)
+    return out
+
+
+def bank2_part(progs, banks, part_at, pool_at, parts, spill, dir_bytes):
+    """(directories, blocks) of the stream's bank 2 part; the packed sections of @spill lie in the last pool bank"""
+    off0, body = dir_bytes * len(progs), []
     where, dirs = {}, []
 
     def put(raw):
@@ -1982,25 +2132,26 @@ def program_stream(data, pages=PAGES):
             body.extend(raw)
         return where[key]
 
+    def entries(secs):
+        out = []
+        for sink, addr, raw in secs:
+            if isinstance(raw, tuple):
+                bank = banks[raw[1]]
+                off, n = pool_at[raw[1]] - part_at[bank], pool_at[raw[2]] - pool_at[raw[1]]
+            else:
+                z = tuple(zr_pack(raw))
+                bank, (off, n) = (parts[-1][0], (spill[z], len(z))) if z in spill else (STREAM_BANK, put(z))
+            out += put_fields(SEC_FIELDS, sink=SINKS.index(sink), bank=bank, addr=addr, off=off, len=n)
+        return out
+
     for p in progs:
         d = []
         for v in (p['map_base'], p['glyph_base'], p['pos_h'], p['pos_v']):
             d += [v >> 8, v & 0xFF]
         d += [p['flags'], len(p['secs'])]
-        vt = value_table(p['values'] + p['hides'] + p['enums'], put) if p['values'] + p['hides'] + p['enums'] else 0
+        vals = p['values'] + p['hides'] + p['enums']
+        vt = value_table(vals, put, p['load'] and put(load_table(p['load'], put, entries))[0]) if vals else 0
         d += [vt >> 8, vt & 0xFF]
-
-        def entries(secs):
-            out = []
-            for sink, addr, raw in secs:
-                if isinstance(raw, tuple):
-                    bank = banks[raw[1]]
-                    off, n = pool_at[raw[1]] - part_at[bank], pool_at[raw[2]] - pool_at[raw[1]]
-                else:
-                    bank, (off, n) = STREAM_BANK, put(zr_pack(raw))
-                out += put_fields(SEC_FIELDS, sink=SINKS.index(sink), bank=bank, addr=addr, off=off, len=n)
-            return out
-
         et = 0
         if p['edits']:
             t = [len(p['edits'])]
@@ -2022,6 +2173,47 @@ def program_stream(data, pages=PAGES):
             st = put(t)[0]
         d += [et >> 8, et & 0xFF, pt >> 8, pt & 0xFF, dt >> 8, dt & 0xFF, st >> 8, st & 0xFF] + entries(p['secs'])
         dirs += d + [0] * (dir_bytes - len(d))
+    return dirs, body
+
+
+def program_stream(data, pages=None):
+    """the page stream (Stream): in bank 2 one directory per page x orientation (index = page x 4 + orientation / 90),
+    then the other zero-run sections and tables (equal blocks stored once); from POOL_AT the bank 3 tile pool (each
+    distinct tile once, packed tile by tile so a run of tiles is a valid zero-run stream)"""
+    pages = pages or stream_pages(data)
+    panel = board_profile(data)
+    f = TILE_FILE % (panel['name'], data['style']['default_variant'])
+    if not os.path.exists(f):
+        G.die('no tile file %s for the board panel (make the tiles with tools/osd_design.py)' % f)
+    tiles = D.read_tile_file(f)
+    pool, font = tile_pool(data, panel, tiles, pages)
+    progs = [page_program(data, panel, o, page, font[(page, o)]) for page in pages for o in D.ORIENTS]
+    packed = [zr_pack(t) for t in pool]
+    parts, banks = pool_parts([len(t) for t in packed], D.pool_rooms(banks=data['pool_banks'], inputs=data['inputs']), data['pool_banks'])
+    part_at = {bank: at for bank, at, _ in parts}
+    wpt = len(pool[0]) // WORD_BYTES if pool else 1
+    for p in progs:
+        p['secs'] = split_pool_secs(p['secs'], banks, wpt)
+        for e in p['edits']:
+            e['on'], e['off'] = split_pool_secs(e['on'], banks, wpt), split_pool_secs(e['off'], banks, wpt)
+        if p['load']:
+            p['load']['lists'] = [split_pool_secs(x, banks, wpt) for x in p['load']['lists']]
+        for e in p['selects']:
+            if any(isinstance(raw, tuple) for k in ('on', 'off') for _s, _a, raw in e[k]):
+                raise PageError('a select record uploads tiles')  # map words and windows only (one vertical blank)
+    nsec = sec_max(progs)
+    dir_bytes = DIR_HEAD + SEC_BYTES * nsec
+    pooled, pool_at = [], [POOL_AT]
+    for t in packed:
+        pooled += t
+        pool_at.append(POOL_AT + len(pooled))
+    spill = spill_secs(progs, parts, D.pool_rooms(banks=data['pool_banks'], inputs=data['inputs'])[-1],
+                       sum(len(x) for x in bank2_part(progs, banks, part_at, pool_at, parts, {}, dir_bytes)))
+    for key in spill:
+        spill[key] = len(pooled) + POOL_AT - part_at[parts[-1][0]]
+        pooled += key
+    parts[-1] = (parts[-1][0], parts[-1][1], POOL_AT + len(pooled) - parts[-1][1])
+    dirs, body = bank2_part(progs, banks, part_at, pool_at, parts, spill, dir_bytes)
     if len(dirs) + len(body) > POOL_AT:
         raise PageError('bank 2 part of the stream: %d bytes above POOL_AT' % (len(dirs) + len(body) - POOL_AT))
     st = Stream(dirs + body + [0xFF] * (POOL_AT - len(dirs) - len(body)) + pooled)
@@ -2033,7 +2225,8 @@ def program_stream(data, pages=PAGES):
 def gen_tile_files(data, orient):
     stream, progs, dir_bytes, npool = program_stream(data)
     cw, ch, scale = progs[0]['mode']
-    qp = [p for p in progs if p['page'] == 'quick'] if 'quick' in PAGES else []
+    pages = stream_pages(data)
+    qp = [p for p in progs if p['page'] == 'quick']
     if not qp or len(qp[0]['values']) != 1:
         raise PageError('the quick page must hold exactly one range item')
     qv = qp[0]['values'][0]
@@ -2056,6 +2249,10 @@ def gen_tile_files(data, orient):
     if any(len(p['values']) > BAR_MAX or [v['rec']['bar']['win'] for v in p['values']] !=
            list(D.BAR_WINDOWS[:len(p['values'])]) for p in progs):
         raise PageError('the range items of a page are not its first value records with the bar windows in order')
+    loads = {(p['load']['row'], len(p['load']['choices']), p['load']['built']) for p in progs if p['load']}
+    if len(loads) != 1:
+        raise PageError('the player has one row of loaded names, the stream has %s' % sorted(loads))
+    lrow, lcnt, lbuilt = loads.pop()
     h = """/* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
@@ -2153,7 +2350,7 @@ def gen_tile_files(data, orient):
  * offset of the cells' SRAM words, data offset, track cells, max - min, data offset of the row's
  * other look: 0 = none; the player draws with it while the select table shows the row's
  * selection other than built; offset of its bar record). Track cells 0: an index
- * record, data = the cells of every value. Else a drawn record (a number item): its words are the
+ * record, data = the cells of every value; its bar field is 0, or the offset of its load table (OSD_PG_LOAD_*). Else a drawn record (a number item): its words are the
  * track cells, then the digit cells; data = its glyph words: OSD_PG_GLYPH_DIGITS digit codes
  * (0-9, OSD_PG_GLYPH_BLANK), then the track cells OSD_PG_GLYPH_*: the left end empty and with its
  * round end filled, the middle, the right end empty and filled; the player composes a value's cells
@@ -2173,6 +2370,16 @@ def gen_tile_files(data, orient):
 #define OSD_PG_GLYPH_WORDS   %(gw)du /* glyph words of a drawn record */
 #define OSD_PG_GLYPH_BLANK   %(gb)du
 %(spos)s
+/*
+ * the row whose names are loaded one at a time (load_row): the list page has glyph slots for one
+ * name, OSD_PG_LOAD_BUILT after its page program. Load table: per choice the 16-bit offset of the
+ * section list that puts its name's tiles there. Value index = the choice on the row's compact card,
+ * which has every name; the menu index = the list page's cells [load_row, load_lists]
+ */
+#define OSD_PG_LOAD_ROW      %(lrow)du
+#define OSD_PG_LOAD_COUNT    %(lcnt)du
+#define OSD_PG_LOAD_BUILT    %(lbuilt)du
+#define OSD_PG_LOAD_AT_BYTES 2u /* one offset of the load table, high byte first */
 /*
  * bar record of a drawn record: the fill of its track between the round ends is window OSD_PG_BAR_AT_WIN
  * over the characters, one pixel fine, and the value-edit handle window OSD_PG_BAR_HANDLE. Axis: the fill
@@ -2272,7 +2479,8 @@ def gen_tile_files(data, orient):
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
 #define OSD_TILE_PACKED_BYTES %(zb)du
 /*
- * the tile pool, whole tiles filled bank after bank: code bank OSD_TILE_POOL_BANK (osd_tile_pool,
+ * the tile pool, whole tiles filled bank after bank, behind them in the last bank the large map
+ * images of the programs (spill_secs): code bank OSD_TILE_POOL_BANK (osd_tile_pool,
  * OSD_TILE_POOL_BYTES bytes), then code bank OSD_TILE_POOLN_BANK (osd_tile_poolN). Each section
  * entry names its code bank (OSD_PG_SEC_AT_BANK: OSD_TILE_STREAM_BANK or a pool bank) and its offset
  * inside that bank's part; the player picks the reader by the bank
@@ -2330,14 +2538,14 @@ void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint8_t caps,
 		     uint8_t idx) BANKED;
 
 #endif
-""" % dict(pn=board_profile(data)['name'], var=data['style']['default_variant'], page=' / '.join(PAGES),
-           db=dir_bytes, dh=DIR_HEAD, sb=SEC_BYTES, fb=FLAG_BIG, fd=FLAG_DOUBLE, cw=cw, ch=ch, np=len(PAGES),
+""" % dict(pn=board_profile(data)['name'], var=data['style']['default_variant'], page=' / '.join(pages),
+           db=dir_bytes, dh=DIR_HEAD, sb=SEC_BYTES, fb=FLAG_BIG, fd=FLAG_DOUBLE, cw=cw, ch=ch, np=len(pages),
            npl=len(D.PLACES), pv=PLACE_VALS, prec=2 + 4 * PLACE_VALS, pav=2 + 2 * PLACE_VALS, pdef=D.PLACES.index(data['style']['osd_position']),
            pquick=D.PLACES.index(data['style']['quick_position']), qwm=int(data['style']['quick_with_menu']),
-           crow=COMPACT_ROW, cdef=compact_default(data),
+           lrow=lrow, lcnt=lcnt, lbuilt=lbuilt, crow=COMPACT_ROW, cdef=compact_default(data),
            qrow=qv['row'], qcnt=len(qv['values']), qmenu=qv['default'],
            qfirst=qv['values'][0], qstep=qv['values'][1] - qv['values'][0],
-           pnames='\n'.join('#define OSD_PG_PAGE_%-12s %du' % (p.upper(), i) for i, p in enumerate(PAGES)),
+           pnames='\n'.join('#define OSD_PG_PAGE_%-12s %du' % (p.upper(), i) for i, p in enumerate(pages)),
            tb=tile_bytes, tch=TURN_CHUNKS, tcb=tile_bytes // TURN_CHUNKS, txor=TURN_XOR,
            sinks='\n'.join('#define OSD_PG_SINK_%-10s %du' % (s.upper(), i) for i, s in enumerate(SINKS)),
            vr=VALUE_REC, vn=max(vrows, 1), vc=vcells, gd=GLYPH_DIGITS, gb=GLYPH_BLANK, gw=GLYPH_COUNT, bars=BAR_MAX,
@@ -2413,7 +2621,7 @@ def pool_sfx(bank):
 def absent_banks(parts):
     """the pool banks of another input variant (D.INPUTS) that this stream has no part in"""
     have = {bank for bank, _, _ in parts}
-    return sorted({b for _, banks in D.INPUTS.values() for b in banks} - have)
+    return sorted({b for _, banks, _ in D.INPUTS.values() for b in banks} - have)
 
 
 def pool_defs(parts):

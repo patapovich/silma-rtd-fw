@@ -351,7 +351,7 @@ tolerance is a).
   - M1A.LAB (structure rule): the LAB table rows only, from the panel service, never from an ISR; no row on P38_D5 or
     P55_00 bit 3 (the gate below checks this).
 - `tools/gates/gate_dbgallow.py`: P80_06, P80_0E, P80_0F (row PK.P80.CLK) go into its `GATE_FREE` list, like the
-  page 00 power controls (page 80 now appears only in `spec/regs/scaler_m1a.tsv`, so check PK-GATE fails without
+  page 00 power controls (page 80 now appears only in `spec/chip/rl6492/regs.tsv`, so check PK-GATE fails without
   them). The LAB write table needs a generator of its own and an image check, as the gate does for the poke table:
   rows only on pages 9C, 9D, 38, 55; no never-write target; no P38_D5 bit 7 and no P55_00 bit 3 in any mask.
   `tools/gen_debug_tables.py` reads `spec/edp/debug_poke_allow_lab.tsv` (row PO.NO.LABBLK) only for LAB builds.

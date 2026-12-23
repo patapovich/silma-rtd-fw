@@ -105,7 +105,7 @@ keys are the same on every board, and LEFT / RIGHT stay free). The quick row is 
 
 ## Compact edit (USER Amendment 15, lib/osd_menu `MENU_CH_COMPACT`)
 
-An item that changes the picture (`picture` = yes in `../osd/menu.tsv`: Brightness, Contrast, Colour, Aspect; later sharpness,
+An item that changes the picture (`picture` = yes in `../osd/menu.tsv`: Brightness, Contrast, Colour, Aspect, Sharpness; later
 gamma ...) is edited on the compact card while the setting "Picture edit" (OSD page, `Compact` | `Full`, default
 Compact; `osd_menu_set_compact()` names its value slot) is Compact: the edit state starts as above and the change
 record carries `MENU_CH_COMPACT` with `osd_menu_compact()` true; the caller shows the selected row alone (label + slider +
@@ -124,6 +124,35 @@ The last row of the first page the menu opens is `Exit`: an `item` of `../osd/me
 row kind `MENU_ROW_EXIT`. OK or RIGHT on it closes the whole menu, as MENU does; UP / DOWN pass it as any row. It is one
 UP from the first row (the selection wraps). BACK (the held press of the rockers) and the idle time still close the
 menu. It needs no consumer and has no edit state.
+
+## Page row and Back row
+
+An `item` with vkind `page` opens the page its consumer place names: the page of the same name in lower case (row kind
+`MENU_ROW_PAGE`; no value, the value column holds an arrow). OK or RIGHT opens it on its first row. The last row of such
+a page is `Back`, an `item` without a value (vkind `none`, row kind `MENU_ROW_BACK`): OK or RIGHT go one page back to the
+row that opened the page, as BACK (the held press of the rockers) does; a held OK does nothing more there. On the first
+page of a menu it closes the menu. Today one page is reached so, the page Audio of the images with the audio
+output (`../osd/README.md` "Audio page").
+
+## Confirm row
+
+An action that must not happen by one stray press is a `confirm` row: an `item` of `../osd/menu.tsv` with vkind
+`confirm` and two choices, the idle text first (the value) and the asked text second; row kind `MENU_ROW_CONFIRM` with
+value 0 = idle, 1 = asked. OK or RIGHT on it asks (0 -> 1, the row shows the asked text); OK or RIGHT again is the action
+(1 -> 0): the consumer acts on that change alone (`spec/menu/consumers.tsv`), and a refusal keeps the row asked. Any
+other key on the asked row (UP / DOWN, LEFT, BACK, MENU), and every close (the idle time too), puts it back to idle
+without a value change record: the drawer must show the idle text again then (a row move only re-draws the select
+look today, so the first drawing of a confirm row, OSD-MENU-DRAW, redraws the left row's value too). A refusal
+(E_BUSY before the settings load) keeps the row asked, so the next OK tries again. A held OK never confirms (two
+presses: the repeat is not used), and the row has no edit state. two presses on the same row, no extra page (a
+confirm page would cost a page of OSD memory) and no hold (holds are BACK on the rocker sets).
+
+The one confirm row today is "Reset all settings" on the OSD page (consumer `settings_reset`: `svc_set_reset()`,
+design:settings-reset). It is not on the picture page: there one more row does not fit the OSD memory at 90 degrees
+(an enum row: 10317 words over the 10024 limit) and a label-only row puts the DP stream's bank 2 part 221 bytes over
+its room (measured 2026-12-21), so it is drawn once the OSD page is (open item OSD-MENU-DRAW); the host tests
+prove its keys and consumer now (`tests/host/test_osd_menu.c` `check_confirm()`, `tests/host/test_svc_menu.c`
+`test_reset_row()`).
 
 ## Fallback rules: navigation with the smallest key sets
 
@@ -181,6 +210,44 @@ Hint lines (`hints.tsv`): list "{up}{down} choose   press select   hold press ba
 done"; the bench page shows the short forms "{up}{down} choose  press select" and "{up}{down} change  press done"
 (../osd/STYLE.md "Memory").
 
+## Settings reset at power-on (`design:settings-reset`)
+
+A board names the keys of its reset hold in `boards.tsv` column `reset`: physical keys of its key set joined by `+`
+(`-` = the board has none). When the keys start (RUN) the keys service watches the debounced mask: if within
+`reset_window` of `timing.tsv` after the first sample the mask is exactly those keys, and it stays exactly those keys
+for `reset_hold`, the service asks the settings store for the defaults (`svc_set_reset()`, `../settings/README.md`
+SL.RESET). Any other mask (a release, another key) before that, or no reset keys by the end of `reset_window`, ends the
+watch for this power-on. A store that is not read yet (DEBUG before the read arm) refuses with E_BUSY; the service asks
+again at every sample until the store takes it.
+
+While the watch sees the reset keys held (and until the store takes the reset) no key gives an event
+(`key_event_drop()`): the hold opens no menu, and after the release the keys work as usual. A press of the reset keys
+inside `reset_window` that ends before `reset_hold` gives nothing; any other key ends the watch at once and acts as
+usual. A release counts at the end of its debounce (`adc_ladder.tsv` idle samples), a shorter bounce does not end the
+hold.
+
+The hold works only at power-on: on the running board it would meet the menu's own holds (a held BACK, an
+accelerating value), and a thumb resting on a key could reset the board. Settings at any other time: the menu row "Reset all settings"
+of the OSD page ("Confirm row" below). Both ways end in `svc_set_reset()`, which blinks the LEDs once when it takes
+the reset (`../led_menu.md` "Reset blink") and posts `EV_OSD_RESET`: the "Settings reset" card.
+
+The "Settings reset" card is the no signal card in its second form, `Settings` and `Reset` in place of `Input` and
+`No signal` (`../osd/menu.tsv` page nosig: an enum line whose label column `Input|Settings` names one label per
+choice; one value record changes both, `tools/osd_design.py` label_forms). It shows at the quick card place for the
+card's hide time, like the no signal card, but whatever the setting "Signal info" (it answers a key hold, not a
+signal); not with the backlight off (nobody sees it) and not over a shown menu page (the menu row's own value, back to
+`Press OK`, answers there). At a power-on reset the backlight is on in both starts (emulator, 2026-12-21): with a
+source since the picture (1.4 s after the power), without one since the end of the boot hold (`design:boot-hold`,
+3.8 s) until power saving (12.6 s), so the card shows at the reset (5.2 s) in both. A later no signal card shows its own form again.
+(measured 2026-12-21 with `tools/gen_osd_page.py --tiles`): a card page of its own costs 782 bytes of the bank 2 part
+of the stream (DP builds 814: 466 above POOL_AT), the form on the no signal line 225 bytes of bank 2 and
+about 1.1 KB of the tile pool.
+
+PCB800869 (`rocker3`): one ladder line gives one position at a time, so the reset is one key, `press` (the centre):
+hold the centre press while the board powers up and keep holding it until `reset_hold` after the keys start (RUN: on the
+emulator 0.1 s after the power in a release image, the centre counts as held at 0.23 s and the reset comes at 5.2 s; a
+DEBUG image adds its hold-off before RUN, 2.1 s, and its store takes the reset only after the read arm).
+
 ## Menu in the firmware (svc/svc_menu.c)
 
 The keys service hands every logical event (POWER excepted: no consumer yet) and, at every sample, its time to the
@@ -198,7 +265,10 @@ alone, so the values of a page whose fade-in just began do not cut it short. UP 
 another card is up (the signal card, or a hide still queued) change nothing: the quick card is refused, the value goes
 back and the menu stays closed (as before the menu: a value changes only with its card). Each changed value goes to its consumer (`../menu/consumers.tsv`):
 Brightness -> the quick card / info page value (`svc_osd_bright`; the backlight follows with `svc_bl`, M3),
-Orientation -> `svc_osd_orient`, LED Active / Power save -> `svc_led_values`, Signal info / delay -> `svc_osd_card`,
+Orientation -> `svc_osd_orient`, Signal info / delay -> `svc_osd_card`, the rows of the two LED pages -> the settings
+store itself (`svc_set_put()` with the id `SV_LED_MENU` + the row; the store owns the derived Preset and every LED
+row follows a change, `../led_menu.md` "Pages and rows"; the pages are not drawn yet, so their slots take the store's
+values only),
 Picture edit -> `lib/osd_menu` itself; a refusal (E_ARG) puts the old value back. Start values = `menu.tsv`, but
 Signal info, Orientation and Picture edit start at the OSD service's build defaults; then the settings store's values
 come in (`../settings/README.md` "The menu and the store"): a key change goes to the store through `values_put()`, the
@@ -210,7 +280,8 @@ records") for every row with a consumer and compact records for its picture valu
 in the firmware table only the pages that have a page program and, on them, only the rows the OSD can show selected
 (and that have a consumer, or are the Exit row); without a page program for the list of pages (page 0) the firmware menu is the first
 drawable page with a selectable row alone. Today (osd3 m3-rows) that is the picture page with Brightness, Aspect and
-Orientation (DP builds: Input too) and Exit: PRESS opens it, PRESS edits Brightness and Aspect on the compact card, UP / DOWN
+Orientation (DP builds: Input too; the images with the audio output: the page row Audio with its page, `../osd/README.md`
+"Audio page") and Exit: PRESS opens it, PRESS edits Brightness and Aspect on the compact card, UP / DOWN
 change them, PRESS or a held PRESS leave the edit, PRESS on Orientation takes the next choice, a held PRESS closes,
 15 s idle closes. Every other value has its consumer wired and host-tested, and becomes reachable by data alone once the
 stream has a page program for the list of pages, the LED and OSD pages and select records (the pill and the value

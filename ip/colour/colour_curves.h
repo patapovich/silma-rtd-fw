@@ -29,4 +29,30 @@ enum colour_curve {
 
 extern const uint8_t CODE colour_curve_steps[COLOUR_CURVES][COLOUR_CURVE_KNOTS];
 
+/*
+ * The linear-light chain (design:hdr), rows in the order of enum colour_curve: the input gamma
+ * load of colour_ig_lin() and the output gamma of colour_gamma_lin(), the latch words and the
+ * knots from node COLOUR_LIN_FIRST_NODE (the first knot, then steps as above), one every
+ * COLOUR_LIN_KNOT_STEP nodes for COLOUR_LIN_STEPS_LO steps, then every
+ * COLOUR_CURVE_KNOT_STEP nodes.
+ */
+/* packed stream bytes of one input gamma load */
+#define COLOUR_LIN_IG_STREAM \
+	((COLOUR_IG_NODES + COLOUR_IG_PAD_NODES) / COLOUR_IG_PACK_NODES * COLOUR_IG_PACK_BYTES)
+/* the stream, then the low and the high threshold */
+#define COLOUR_LIN_IG_BYTES (COLOUR_LIN_IG_STREAM + 2u)
+/* first table node (spec/colour/curves.tsv lin_og_first_node) */
+#define COLOUR_LIN_FIRST_NODE (COLOUR_PCM_LATCH_END / COLOUR_GAMMA_NODE_STEP)
+/* nodes between two of the first knots (spec/colour/curves.tsv lin_og_knot_step) */
+#define COLOUR_LIN_KNOT_STEP 2u
+/* steps of COLOUR_LIN_KNOT_STEP nodes (lin_og_steps_lo) */
+#define COLOUR_LIN_STEPS_LO 16u
+/* all steps of one curve (lin_og_steps) */
+#define COLOUR_LIN_STEPS 262u
+
+extern const uint8_t CODE colour_lin_ig[COLOUR_CURVES][COLOUR_LIN_IG_BYTES];
+extern const uint16_t CODE colour_lin_latch[COLOUR_CURVES][COLOUR_PCM_LATCH_NODES];
+extern const uint16_t CODE colour_lin_first[COLOUR_CURVES];
+extern const uint8_t CODE colour_lin_steps[COLOUR_CURVES][COLOUR_LIN_STEPS];
+
 #endif /* SILMA_IP_COLOUR_COLOUR_CURVES_H */

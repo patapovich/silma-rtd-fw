@@ -18,6 +18,7 @@ void svc_hdmi_lq_start(uint16_t rate_100khz, bool link_up);
 void svc_hdmi_lq_stop(void);
 uint8_t svc_hdmi_lq_feed(void);
 void svc_hdmi_lq_level1(void);
+void svc_hdmi_lq_level1_end(void);
 void svc_hdmi_lq_hold(void);
 void svc_hdmi_lq_learn_poll(struct learn_window XDATA *w) BANKED;
 void svc_hdmi_lq_learn_drop(void) BANKED;

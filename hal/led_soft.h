@@ -5,9 +5,10 @@
  * LED2 (pin 46, FE0F, lit by a low pin) has no PWM pin function, so the 1 ms kernel tick switches
  * the pin: lit at slot 0 of a period of p slots, dark at slot n. This driver is the only main
  * context writer of the three bytes (kernel/kshared.h k_led_p / k_led_n / k_led_s) and, while
- * p != 0, of FE0F; it writes them with Timer2 masked. Part 2 links it in the images of the core
- * test, whose test 11 is its bench proof (spec/core_test.md); the LED menu (BL-155 part 3) links it
- * in every image with a second LED.
+ * p != 0, of FE0F; it writes them with all interrupts masked for a few instructions (never Timer2
+ * alone: spec/watchdog.md "main loop and Timer2"). Core test 11 is its bench proof
+ * (spec/core_test.md); every image links it: the LED service dims the green LED by it
+ * (spec/led_menu.md).
  */
 #ifndef SILMA_HAL_LED_SOFT_H
 #define SILMA_HAL_LED_SOFT_H
@@ -25,11 +26,12 @@
 #endif
 
 /*
- * the builds that link hal/led_soft.c (spec/build/modules.tsv key coretest = ip/core/core_test.h
- * CORE_TEST_IMAGE): the Timer2 handler, the LED pin writer hal/gpio.c and the erase callers test
- * it as a constant, so the other images carry no slot code
+ * the builds that link hal/led_soft.c: every build (spec/build/modules.tsv all; the board's
+ * second LED has no PWM pin, spec/led_menu.md "Swap and the pins"). The Timer2 handler, the LED
+ * pin writer hal/gpio.c and the erase callers test it as a constant, so a board without such an
+ * LED (0 here, the module out of its list) carries no slot code
  */
-#define LED_SOFT_IMAGE (SILMA_DEBUG && !SILMA_LAB && !SILMA_DP)
+#define LED_SOFT_IMAGE 1
 
 /*
  * spec/led.md "Slots, levels and frequency": the longest period in slots of one tick
@@ -69,25 +71,27 @@
  * @n: lit slots of the period (1 .. @p - 1); with @p = 0 the steady level: 0 dark, else lit
  * @p: period in slots (2 .. LED_SOFT_P_MAX), 0 = steady (no slot work)
  *
- * Timer2 masked: the bytes, the slot counter and the pin of slot 0 (a steady level stops the slots
- * before its pin write); Timer2 back as it was. A period of 1 or above LED_SOFT_P_MAX (the 200 Hz
- * floor) or an @n outside the period is refused and changes nothing.
- * Context: main only. Return: E_OK, or E_ARG.
+ * Interrupts masked: the bytes, the slot counter and the pin of slot 0 (a steady level stops the
+ * slots before its pin write); interrupts back as they were. A period of 1 or above LED_SOFT_P_MAX
+ * (the 200 Hz floor) or an @n outside the period is refused and changes nothing. Context: main
+ * only. Return: E_OK, or E_ARG.
  */
 uint8_t led_soft_set(uint8_t n, uint8_t p);
 
 /**
- * led_soft_erase_begin() - before a flash erase: Timer2 masked, a dimmed LED dark
+ * led_soft_erase_begin() - before a flash erase: the slots held, a dimmed LED dark
  *
  * An erase stalls the core 45-300 ms (flash/README.md FL.STALL) with the pin as it is; the slot
- * work stops with the tick, so a lit pin would show bright for the stall. Call right before the
- * erase command; led_soft_erase_end() right after it.
+ * work stops with the tick, so a lit pin would show bright for the stall. The period is kept and
+ * set to 0 (the handler leaves the pin alone), the pin goes dark; Timer2 stays enabled (the
+ * watchdog's halt evidence, spec/watchdog.md). Call right before the erase command;
+ * led_soft_erase_end() right after it.
  * Context: main only.
  */
 void led_soft_erase_begin(void);
 
 /**
- * led_soft_erase_end() - after the erase command: Timer2 back as it was before the erase
+ * led_soft_erase_end() - after the erase command: the held period back
  *
  * The slots go on from their count; the pin stays dark until the next slot 0.
  * Context: main only, after led_soft_erase_begin().

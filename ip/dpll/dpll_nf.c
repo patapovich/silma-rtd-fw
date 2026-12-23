@@ -155,7 +155,7 @@ uint8_t dpll_set_khz_step(uint32_t khz) BANKED
 }
 
 /* the code moves, see spec/seq/dpll_plan.tsv steps 16-19 */
-void dpll_trim(int16_t steps)
+void dpll_trim(int16_t steps) BANKED
 {
 	uint32_t code;
 
@@ -170,7 +170,27 @@ void dpll_trim(int16_t steps)
 	nf_write();
 }
 
-uint32_t dpll_code(void)
+/* the clock stops and comes back with the same code, see spec/seq/dpll_plan.tsv steps 20-27 */
+void dpll_sleep(void) BANKED
+{
+	/* LDO off, then power down: the divider, charge pump and code registers keep their values
+	 */
+	reg_upd(DTG_DPLL_BIAS_REG, DTG_DPLL_BIAS_LDO_EN_MASK, DTG_DPLL_BIAS_LDO_EN_OFF);
+	reg_upd(DTG_DPLL_PWR_REG, DTG_DPLL_PWR_PD_MASK, DTG_DPLL_PWR_PD_DOWN);
+}
+
+bool dpll_wake(void) BANKED
+{
+	if (!dpll.code_set)
+		return false;
+	reg_upd(DTG_DPLL_PWR_REG, DTG_DPLL_PWR_PD_MASK, DTG_DPLL_PWR_PD_RUN);
+	reg_upd(DTG_DPLL_BIAS_REG, DTG_DPLL_BIAS_LDO_EN_MASK, DTG_DPLL_BIAS_LDO_EN_ON);
+	hal_delay_us(DPLL_SETTLE_US);
+	nf_write(); /* the code applied again, as after a power-on */
+	return true;
+}
+
+uint32_t dpll_code(void) BANKED
 {
 	return dpll.code;
 }

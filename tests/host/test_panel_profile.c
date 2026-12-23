@@ -95,6 +95,39 @@ static void check_cmu(void)
 	       "spec bytes 85 A4 97 (DD DE DF)");
 }
 
+/*
+ * transmitter SSC (spec/edp/edp_phy.md "Spread spectrum"): tbase = crystal / 32 kHz rounded to a
+ * multiple of 4; measured unit: peak-to-peak spread = step x tbase / 16 F
+ * codes, so 0.5 % of the link clock N.F gives the step.
+ */
+static void check_ssc(void)
+{
+	uint32_t f = (uint32_t)panel.link_rate * 270000u;
+	uint32_t two = 2u * XTAL_KHZ;
+	uint32_t nf = (f / two) * 4096u + (f % two) * 4096u / two; /* N.F in F codes */
+	uint32_t tbase = (XTAL_KHZ + 64u) / 128u * 4u;
+	uint32_t step = (nf * 16u * 5u + 500u * tbase) / (1000u * tbase);
+	uint32_t span = step * tbase / 16u;
+	uint32_t want = nf * 5u / 1000u;
+
+	EXPECT(nf == 386199u && tbase == 448u && step == 69u,
+	       "SSC: N.F %u F codes, tbase %u, step %u at 2.7 Gb/s", (unsigned int)nf,
+	       (unsigned int)tbase, (unsigned int)step);
+	EXPECT(panel.ssc_set[0] == (uint8_t)(tbase >> 8) && panel.ssc_set[1] == (uint8_t)tbase &&
+		       panel.ssc_set[2] == (uint8_t)(step >> 8) &&
+		       panel.ssc_set[3] == (uint8_t)step,
+	       "SSC bytes E1-E4: %02X %02X %02X %02X", panel.ssc_set[0], panel.ssc_set[1],
+	       panel.ssc_set[2], panel.ssc_set[3]);
+	EXPECT(panel.ssc_set[0] == 0x01 && panel.ssc_set[1] == 0xC0 && panel.ssc_set[2] == 0x00 &&
+		       panel.ssc_set[3] == 0x45,
+	       "spec bytes E1-E4 01 C0 00 45 (bench step 69)");
+	EXPECT(span + 1u >= want && span <= want + want / 100u,
+	       "SSC depth %u F codes = 0.5 %% of %u within one step, never above 0.5 %% + 1 %%",
+	       (unsigned int)span, (unsigned int)nf);
+	EXPECT((panel.ssc_set[0] & 0xF0u) == 0u && tbase % 4u == 0u,
+	       "tbase: 12 bits, a multiple of 4");
+}
+
 static void check_dpll(void)
 {
 	uint32_t d = dclk_khz();
@@ -200,6 +233,7 @@ int main(void)
 	check_numbers();
 	check_dport();
 	check_cmu();
+	check_ssc();
 	check_dpll();
 	check_stream();
 	return expect_summary("test_panel_profile");

@@ -10,8 +10,8 @@ does not boot, and every earlier check passed on such an image.
   B2 UNMARKED  NAME-bank0-unmarked.bin equals bank 0 except 0xFF at the marker (the BM5 middle stage)
   B3 1MB       NAME-1mb.bin starts with bank 0 (the comparison image carries the marker too)
   B4 SECTORS   NAME-sectors.tsv lists exactly the sixteen bank-0 sectors with the SHA-256 of bank 0, the marker
-               sector included, then for each NAME-bankN.bin (N = 1 to 5) its bank-N sectors with its SHA-256
-  B9 BANKN     (docs/banking.md; with NAME-bank1.bin .. NAME-bank5.bin, banks 2 to 4 = the OSD data banks) bank N is 64 KB
+               sector included, then for each NAME-bankN.bin (N = 1 to 7) its bank-N sectors with its SHA-256
+  B9 BANKN     (docs/banking.md; with NAME-bank1.bin .. NAME-bank7.bin, banks 2 to 4 = the OSD data banks) bank N is 64 KB
                or, when a protected range of the board starts inside it, the part below that range (bank 5: 60 KB),
                its 0x0000..--common-end equals bank 0 byte for byte (the common area), 0x7000-0x7FFF and
                0xFE00-0xFFFF are 0xFF, the 1 MB image holds it at N x 0x10000 and the manifest names its SHA-256
@@ -143,13 +143,13 @@ def main():
         else:
             info.append('B3 1MB       1 MB image starts with bank 0 (marker 0x%04X = %s)' % (
                 maddr, img[maddr:maddr + len(mb)].hex(' ').upper()))
-    # B9 (code banks 1 to 6, docs/banking.md): a bank exists only when the build links its code (BANK1 cold code,
-    # BANK2 OSD data bank, BANK3 second OSD data bank, BANK4 third, BANK5 "Bank 5", BANK6 M3 "Bank 6"); the manifest
-    # says which
+    # B9 (code banks 1 to 7, docs/banking.md): a bank exists only when the build links its code (BANK1 cold code,
+    # BANK2 OSD data bank, BANK3 second OSD data bank, BANK4 third, BANK5 "Bank 5", BANK6 M3 "Bank 6", BANK7 growth
+    # "Bank 7"); the manifest says which
     # bank 5: only the part the board's flash map lets an image write (board_spec.bank_len: 0x50000-0x5EFFF on a board
     # whose HDCP key sector is 0x5F000), so its file is shorter than 64 KB and its sector list stops before 0x5F000
     hib = {}
-    for n in (1, 2, 3, 4, 5, 6):
+    for n in (1, 2, 3, 4, 5, 6, 7):
         bk = load(name + '-bank%d.bin' % n, optional=True)
         tag = 'B9 BANK%d    ' % n
         if bk is None and man is not None and json.loads(man).get('bank%d' % n):
@@ -292,7 +292,7 @@ def check_l1b(out, name, board, fmap, bt, maddr, mb, cend):
     fm = fwpkg.F
     errs, info = [], []
     msec = maddr - maddr % SECTOR
-    home_n, nbank = 1, (1, 2, 3, 4, 5, 6, 7)
+    home_n, nbank = 1, (1, 2, 3, 4, 5, 6, 7, 8)
 
     def load(fn):
         p = os.path.join(out, fn)

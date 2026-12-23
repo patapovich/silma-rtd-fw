@@ -1,10 +1,14 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
-/* Display path service: the M1a boot part (svc/svc_disp_boot.c) as svc/svc_disp.c calls it. */
+/*
+ * Display path service: its parts in other banks as svc/svc_disp.c calls them: the M1a boot part
+ * (svc/svc_disp_boot.c) and the picture settings (svc/svc_disp_pic.c).
+ */
 #ifndef SILMA_SVC_SVC_DISP_INT_H
 #define SILMA_SVC_SVC_DISP_INT_H
 
 #include "port/compiler.h"
+#include "lib/records.h" /* bool */
 
 /* svc_disp states DS_* (HR byte HR_DISP_STATE; docs/disp_states.md) */
 #define DS_FREERUN 0u /* boot: panel free run, background forced; no plan yet */
@@ -27,5 +31,20 @@
  * Context: main context, EV_DISP_BOOT_CLOCK of the panel boot; svc_disp_error() tells a failure.
  */
 void disp_boot_clock(void) BANKED;
+
+/**
+ * svc_disp_pic_show() - write the picture settings (range, sharpness, contrast, dither) for a show
+ *
+ * Leaves the display double buffer off; the caller turns it on again. Context: main context,
+ * disp_show().
+ */
+void svc_disp_pic_show(void) BANKED;
+
+/**
+ * svc_disp_shown() - true while the picture shows (DS_ACTIVE)
+ *
+ * Context: main context, svc/svc_disp_pic.c.
+ */
+bool svc_disp_shown(void) BANKED;
 
 #endif /* SILMA_SVC_SVC_DISP_INT_H */

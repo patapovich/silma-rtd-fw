@@ -8,10 +8,14 @@ VCP codes answered) and spec/board/<board>_flash_write.tsv (flash regions and pa
 settings writer; its settings sectors and HDCP key range must match the board's flash map spec/board/<board>_flash.tsv
 of tools/board_spec.py) and writes:
   lib/settings_values.h          SV_* indices, the range / default / save / VCP tables as CODE arrays (one row per
-                                 index; index gaps are 'reserved' rows: range 0..0, default 0, not saved)
+                                 index; index gaps and the bytes of 'retired' rows (save = retired: a value that is
+                                 no longer kept) that no kept value took are reserved bytes: range, default and
+                                 record byte the erased flash byte 0xFF, not saved; a retired row also gives
+                                 SV_RETIRED_<NAME> and SV_RETIRED_<NAME>_MAX (its old range, for a migration)); the
+                                 VCP rows of image = audio only in images with the audio output
   board/<board>/flash_layout.h   FLASH_* region starts and sizes, the allow list of the flash engine (FL.ALLOW, the
                                  regions with write = settings, table order = sector A, B) and the part numbers
-Build errors: a duplicate index or name, an index above the payload (24 bytes), a default outside min..max, a VCP
+Build errors: a duplicate index of two kept or two retired values, a duplicate name, an index above the payload (24 bytes), a default outside min..max, a VCP
 code of values.tsv that vcp.tsv does not list (or the other way round for a 'rw' row), a settings region whose
 size is not one sector, not exactly two settings regions, a settings region that overlaps a 'never' or 'image'
 region. --check compares the committed files with a fresh generation through the same formatter, whitespace ignored.
@@ -34,6 +38,7 @@ OUT_VALUES = 'lib/settings_values.h'
 OUT_VALUES_C = 'lib/settings_values.c'
 OUT_FLASH = 'board/%s/flash_layout.h'
 PAYLOAD = 24          # SLOG_PAYLOAD of lib/settings_log.h (checked against the header below)
+RESERVED = 0xFF       # SLOG_ERASED of lib/settings_log.h: range, default and record byte of a reserved index
 SECTORS = 2           # SLOG_SECTORS
 LICENCE = ['/* SPDX-License-Identifier: GPL-2.0-or-later */', '/* Copyright (C) 2026 The Silma authors */']
 BOARDS = ('pcb800869',)
@@ -63,25 +68,28 @@ def header_const(name):
 
 
 def values():
-    seen_i, seen_n, out = set(), set(), {}
+    """(kept values by index, retired values by index)"""
+    seen_n, kept, retired = set(), {}, {}
     for r in rows(VALUES):
         i, n = num(r['index']), r['name']
-        if i in seen_i or n in seen_n:
+        out = retired if r['save'] == 'retired' else kept
+        if i in out or n in seen_n:
             die('%s: duplicate index %d or name %s' % (VALUES, i, n))
         if i >= PAYLOAD:
             die('%s: %s: index %d above the payload (%d bytes)' % (VALUES, n, i, PAYLOAD))
         lo, hi, d = num(r['min']), num(r['max']), num(r['default'])
         if not lo <= d <= hi or hi > 0xFF:
             die('%s: %s: default %d outside %d..%d (or max above 255)' % (VALUES, n, d, lo, hi))
-        if r['save'] not in ('yes', 'no'):
-            die('%s: %s: save must be yes or no' % (VALUES, n))
+        if r['save'] not in ('yes', 'no', 'retired'):
+            die('%s: %s: save must be yes, no or retired' % (VALUES, n))
+        if r['save'] == 'retired' and r['ddc'] != '-':
+            die('%s: %s: a retired value has no VCP code' % (VALUES, n))
         if cname(n) in {cname(x) for x in seen_n}:
             die('%s: %s gives the same C name as another value' % (VALUES, n))
-        seen_i.add(i)
         seen_n.add(n)
         out[i] = dict(name=n, lo=lo, hi=hi, d=d, save=r['save'] == 'yes',
                       ddc=None if r['ddc'] == '-' else num(r['ddc']), src=r['source'])
-    return out
+    return kept, retired
 
 
 def vcps(vals):
@@ -94,17 +102,25 @@ def vcps(vals):
         seen.add(code)
         if r['access'] not in ('rw', 'ro'):
             die('%s: 0x%02X: access must be rw or ro' % (VCP, code))
+        if r['image'] not in ('all', 'audio'):
+            die('%s: 0x%02X: image must be all or audio' % (VCP, code))
+        audio = r['image'] == 'audio'
         if r['setting'] in by_name:
             i, v = by_name[r['setting']]
             if v['ddc'] != code:
                 die('%s: 0x%02X: values.tsv %s has ddc %s' % (VCP, code, v['name'], v['ddc']))
             if r['max'] != '-' and num(r['max']) != v['hi']:
                 die('%s: 0x%02X: max %s differs from values.tsv %s max %d' % (VCP, code, r['max'], v['name'], v['hi']))
-            out.append(dict(code=code, rw=r['access'] == 'rw', index=i, mx=v['hi'], name=r['name']))
+            codes = [] if r['codes'] == '-' else [int(c, 16) for c in r['codes'].split()]
+            if codes and (len(codes) != v['hi'] + 1 or len(set(codes)) != len(codes)):
+                die('%s: 0x%02X: one own code for each value 0..%d' % (VCP, code, v['hi']))
+            out.append(dict(code=code, rw=r['access'] == 'rw', index=i, mx=v['hi'], name=r['name'], codes=codes,
+                            audio=audio))
         else:
             if r['access'] == 'rw':
                 die('%s: 0x%02X: a rw code needs a setting of values.tsv' % (VCP, code))
-            out.append(dict(code=code, rw=False, index=None, mx=num(r['max']), name=r['name']))
+            out.append(dict(code=code, rw=False, index=None, mx=num(r['max']), name=r['name'], codes=[],
+                            audio=audio))
     for i, v in vals.items():
         if v['ddc'] is not None and v['ddc'] not in [x['code'] for x in out]:
             die('%s: %s: VCP 0x%02X not in %s' % (VALUES, v['name'], v['ddc'], VCP))
@@ -122,7 +138,8 @@ def comment(text, width=96):
 
 
 def caps(vcp):
-    codes = ' '.join('%02X' % v['code'] for v in vcp)
+    codes = ' '.join('%02X' % v['code'] + ('(%s)' % ' '.join('%02X' % c for c in v['codes']) if v['codes'] else '')
+                     for v in vcp)
     return '(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(%s)mccs_ver(2.2))' % codes
 
 
@@ -130,20 +147,46 @@ def vcp_name(v):
     return cname(v['name'].split(' (')[0])
 
 
+def codes_name(v):
+    return 'sv_%s_code' % vcp_name(v).lower()
+
+
+def code_macros(vcp):
+    """which codes of an image have a list of values, and the MCCS code of a stored value of such a code"""
+    lst = [v for v in vcp if v['codes']]
+    # one list: the code is not looked at, the void keeps it a used argument
+    get = '%s%s[v]' % ('(void)(code), ' if len(lst) == 1 else '', codes_name(lst[-1]))
+    for v in reversed(lst[:-1]):
+        get = '(code) == VCP_%s ? %s[v] : %s' % (vcp_name(v), codes_name(v), get)
+    return ['#define SV_VCP_LISTED(code) (%s)' % ' || '.join('(code) == VCP_%s' % vcp_name(v) for v in lst),
+            '#define SV_VCP_CODE(code, v) (%s)' % get]
+
+
+def guard(v, lines):
+    """the lines of a VCP row, compiled only in the images that answer it"""
+    return ['#if SILMA_AUDIO_OUT'] + lines + ['#endif'] if v['audio'] else lines
+
+
 def cname(s):
     return re.sub(r'[^A-Za-z0-9]+', '_', s).strip('_').upper()
 
 
-def values_h(vals, vcp):
-    n = max(vals) + 1
+def values_h(vals, retired, vcp):
+    n = max(list(vals) + list(retired)) + 1
     out = LICENCE + ['/*', ' * Saved settings of spec/settings/values.tsv and the VCP codes of spec/ddcci/vcp.tsv.',
                      ' * Generated by tools/gen_settings.py: do not edit (make settings). The tables are in',
                      ' * lib/settings_values.c (code bank 6: only bank 6 code reads them).', ' */',
                      '#ifndef SILMA_LIB_SETTINGS_VALUES_H', '#define SILMA_LIB_SETTINGS_VALUES_H', '',
-                     '#include <stdint.h>', '#include "port/compiler.h"', '']
-    for i in sorted(vals):
-        out += comment(vals[i]['src'])
-        out.append('#define SV_%s %du' % (cname(vals[i]['name']), i))
+                     '#include <stdint.h>', '#include "port/compiler.h"',
+                     '#include "lib/audio_image.h"', '']
+    for i in range(n):
+        if i in retired:
+            out += comment(retired[i]['src'])
+            out.append('#define SV_RETIRED_%s %du' % (cname(retired[i]['name']), i))
+            out.append('#define SV_RETIRED_%s_MAX %du' % (cname(retired[i]['name']), retired[i]['hi']))
+        if i in vals:
+            out += comment(vals[i]['src'])
+            out.append('#define SV_%s %du' % (cname(vals[i]['name']), i))
     out += ['', '/* values in the store and the record (index 0 .. SV_COUNT - 1) */', '#define SV_COUNT %du' % n, '']
     out += ['extern const uint8_t CODE sv_min[SV_COUNT];', 'extern const uint8_t CODE sv_max[SV_COUNT];',
             'extern const uint8_t CODE sv_default[SV_COUNT];', '/* 1 = an OSD / key change is saved (SL.SOURCE) */',
@@ -151,34 +194,48 @@ def values_h(vals, vcp):
     out += ['', '/* MCCS VCP codes (spec/ddcci/vcp.tsv) */']
     for v in vcp:
         out.append('#define VCP_%s 0x%02Xu /* %s */' % (vcp_name(v), v['code'], v['name']))
-    out.append('#define VCP_COUNT %du' % len(vcp))
-    out += ['', '/* MCCS 2.2 capabilities string: the opcodes of lib/mccs, the codes above */',
-            '#define SV_CAPS "%s"' % caps(vcp)]
+    plain = [v for v in vcp if not v['audio']]
+    out += ['', '/*', ' * the codes this image answers, and its MCCS 2.2 capabilities string: the opcodes of lib/mccs,',
+            ' * those codes', ' */', '#if SILMA_AUDIO_OUT', '#define VCP_COUNT %du' % len(vcp), '#define SV_CAPS "%s"' % caps(vcp)]
+    out += code_macros(vcp) + ['#else', '#define VCP_COUNT %du' % len(plain), '#define SV_CAPS "%s"' % caps(plain)]
+    out += code_macros(plain) + ['#endif']
     out += ['', '/**', ' * struct sv_vcp - one VCP code', ' * @code: VCP code', ' * @rw: Set VCP changes the value',
             ' * @index: SV_* of the value, SV_NONE for a computed one', ' * @max: maximum reported', ' */',
             '#define SV_NONE 0xFFu', 'struct sv_vcp {', '\tuint8_t code;', '\tuint8_t rw;', '\tuint8_t index;',
-            '\tuint8_t max;', '};', '', 'extern const struct sv_vcp CODE sv_vcp[VCP_COUNT];', '',
-            '#endif /* SILMA_LIB_SETTINGS_VALUES_H */', '']
+            '\tuint8_t max;', '};', '',
+            'extern const struct sv_vcp CODE sv_vcp[VCP_COUNT];', '',
+            '/* the MCCS code of each stored value 0 .. max of the codes with a list */']
+    for v in vcp:
+        if v['codes']:
+            out += guard(v, ['extern const uint8_t CODE %s[%du];' % (codes_name(v), len(v['codes']))])
+    out += ['', '#endif /* SILMA_LIB_SETTINGS_VALUES_H */', '']
     return '\n'.join(out)
 
 
-def values_c(vals, vcp):
-    n = max(vals) + 1
+def values_c(vals, retired, vcp):
+    n = max(list(vals) + list(retired)) + 1
     out = ['// SPDX-License-Identifier: GPL-2.0-or-later', LICENCE[1]] + ['/*', ' * Tables of lib/settings_values.h. Generated by tools/gen_settings.py: do not edit',
                      ' * (make settings).', ' */', '#include "lib/settings_values.h"', '']
     cols = (('sv_min', 'lo'), ('sv_max', 'hi'), ('sv_default', 'd'))
     for arr, k in cols:
-        cells = ', '.join('%du' % (vals[i][k] if i in vals else 0) for i in range(n))
+        cells = ', '.join('%du' % (vals[i][k] if i in vals else RESERVED)
+                          for i in range(n))
         out.append('const uint8_t CODE %s[SV_COUNT] = { %s };' % (arr, cells))
     cells = ', '.join('%du' % (1 if i in vals and vals[i]['save'] else 0) for i in range(n))
     out.append('const uint8_t CODE sv_saved[SV_COUNT] = { %s };' % cells)
+    out.append('')
+    for v in vcp:
+        if v['codes']:
+            row = ['const uint8_t CODE %s[%du] = { %s };' % (
+                codes_name(v), len(v['codes']), ', '.join('0x%02Xu' % c for c in v['codes']))]
+            out += guard(v, row)
     out += ['', 'const struct sv_vcp CODE sv_vcp[VCP_COUNT] = {']
     for v in vcp:
-        out.append('\t{ VCP_%s, %du, %s, %du },' % (vcp_name(v), 1 if v['rw'] else 0,
-                                                  'SV_NONE' if v['index'] is None else 'SV_' + cname(vals[v['index']]['name']),
-                                                  v['mx']))
+        out += guard(v, ['\t{ VCP_%s, %du, %s, %du },' % (
+            vcp_name(v), 1 if v['rw'] else 0,
+            'SV_NONE' if v['index'] is None else 'SV_' + cname(vals[v['index']]['name']), v['mx'])])
     out += ['};', '']
-    return '\n'.join(out)
+    return '\n'.join(out).replace('\n#endif\n#if SILMA_AUDIO_OUT\n', '\n')
 
 
 def flash_h(board):
@@ -247,11 +304,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true', help='fail if a committed file is stale')
     a = ap.parse_args()
-    if header_const('SLOG_PAYLOAD') != PAYLOAD or header_const('SLOG_SECTORS') != SECTORS:
-        die('lib/settings_log.h: SLOG_PAYLOAD / SLOG_SECTORS differ from this generator')
-    vals = values()
+    if header_const('SLOG_PAYLOAD') != PAYLOAD or header_const('SLOG_SECTORS') != SECTORS or \
+            header_const('SLOG_ERASED') != RESERVED:
+        die('lib/settings_log.h: SLOG_PAYLOAD / SLOG_SECTORS / SLOG_ERASED differ from this generator')
+    vals, retired = values()
     vcp = vcps(vals)
-    files = {OUT_VALUES: values_h(vals, vcp), OUT_VALUES_C: values_c(vals, vcp)}
+    files = {OUT_VALUES: values_h(vals, retired, vcp), OUT_VALUES_C: values_c(vals, retired, vcp)}
     for b in BOARDS:
         files[OUT_FLASH % b] = flash_h(b)
     files = cfmt.format_generated(files, 'gen_settings')

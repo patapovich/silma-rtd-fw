@@ -6,6 +6,7 @@
 kind	name	start	size	write	value
 region	image_banks	0x00000	0x50000	image	-
 region	image_bank6	0x60000	0x10000	image	-
+region	image_bank7	0x70000	0x10000	image	-
 region	hdcp_keys	0x5F000	0x1000	never	-
 region	settings_a	0xBB000	0x1000	settings	-
 region	settings_b	0xBC000	0x1000	settings	-
