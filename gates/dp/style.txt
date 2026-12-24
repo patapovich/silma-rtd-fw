@@ -1,0 +1,2 @@
+CHECKPATCH   loader/ldr_flash.c:39: WARNING:CONSTANT_COMPARISON: Comparisons should place the constant on the right side of the test
+# gate_style: 484 C files + 1 generated, 15 asm files: clang-format 0, asmfmt 0, checkpatch 1 (485 files, 1 findings, 1002 dropped (inline assembler, tools/style/checkpatch.filter)), cppcheck 0 (0 of 2 runs from the cache)

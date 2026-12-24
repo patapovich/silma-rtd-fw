@@ -1,0 +1,37 @@
+class,module,function,site,regs,calibrated_delay,counter
+pollloop,ip_colour_csc,ycc_load,ip/colour/csc.c:94,009D,False,True
+pollloop,ip_colour_dither,colour_dither,ip/colour/dither.c:34,0069,False,True
+pollloop,ip_colour_dither,colour_dither,ip/colour/dither.c:38,0069,False,True
+pollloop,ip_colour_dither,colour_dither,ip/colour/dither.c:42,0069,False,True
+pollloop,ip_colour_srgb,srgb_ig_load,ip/colour/srgb.c:50,09A0,False,False
+pollloop,ip_colour_srgb,srgb_og_part,ip/colour/srgb.c:82,0066,False,False
+pollloop,ip_colour_srgb,srgb_og_part,ip/colour/srgb.c:79,0066,False,True
+pollloop,ip_colour_srgb_matrix,colour_srgb_matrix,ip/colour/srgb_matrix.c:38,0063,False,False
+pollloop,ip_dbgslave_dbgslave_ci,dbgslave_ci_poll,ip/dbgslave/dbgslave_ci.c:169,FF25,False,True
+pollloop,ip_dbgslave_dbgslave_ci,dbgslave_ci_reply,ip/dbgslave/dbgslave_ci.c:186,FF26,False,True
+pollloop,ip_edp_aux,aux_issue,ip/edp/aux.c:178,9DA8,False,True
+pollloop,ip_edp_aux,aux_reply,ip/edp/aux.c:230,9DAA,False,True
+pollloop,ip_edp_aux_lab,probe_end,ip/edp/aux_lab.c:86,9DAA,False,True
+pollloop,ip_flash_flash,flash_read,ip/flash/flash.c:138,FF7B,False,True
+pollloop,ip_flash_flash,flash_program,ip/flash/flash.c:239,FF7B,False,True
+pollloop,ip_hdcp_hdcp_rx,hdcp_stream_block,ip/hdcp/hdcp_rx.c:111,FF7B 02C1,False,True
+pollloop,ip_hdcp_hdcp_rx,hdcp_stream_block,ip/hdcp/hdcp_rx.c:115,FF7B 02C3 02C4,False,True
+pollloop,ip_hdmi_rx_mac,hdmirx_mac_avi,ip/hdmi_rx/mac.c:439,02CD 02CE,False,True
+pollloop,ip_hdmi_rx_tmds_crc_lab,hdmirx_tcrc_read,ip/hdmi_rx/tmds_crc_lab.c:63,02A5,False,True
+pollloop,ip_osd_osd,port_at,ip/osd/osd.c:171,0090 0091 0094,False,False
+pollloop,ip_osd_osd,sink_put,ip/osd/osd.c:500,0092,False,True
+pollloop,ip_osd_osd,osd_sram_read,ip/osd/osd.c:851,0092,False,True
+pollloop,ip_osd_osd,osd_dbg_poke,ip/osd/osd.c:909,0092,False,True
+pollloop,ip_osd_osd,osd_cells_write,ip/osd/osd.c:929,0092,False,True
+pollloop,ip_osd_osd,osd_page_select_put,ip/osd/osd.c:1500,0092,False,True
+pollloop,ip_osd_osd_bar,bar_port,ip/osd/osd_bar.c:196,0090 0091 0094,False,False
+pollloop,ip_osd_osd_bar,end_put,ip/osd/osd_bar.c:323,0092,False,True
+pollloop,ip_osd_osd_text,put_left,ip/osd/osd_text.c:176,0092,False,False
+pollloop,ip_osd_osd_text,put_right,ip/osd/osd_text.c:196,0092,False,False
+pollloop,ip_scaler_scaler,dport,ip/scaler/scaler.c:93,002A 002B,False,True
+pollloop,ip_scaler_scaler,coef_copy,ip/scaler/scaler.c:575,0036,False,True
+pollloop,kernel_isr_exint1,int1_args_read,kernel/isr_exint1.c:167,FF25,False,True
+pollloop,kernel_isr_exint1,int1_peek_reply,kernel/isr_exint1.c:240,FF26 FF29,False,True
+pollloop,kernel_isr_exint1,isr_exint1,kernel/isr_exint1.c:167,FF25,False,True
+pollloop,kernel_isr_exint1,isr_exint1,kernel/isr_exint1.c:240,FF26 FF29,False,True
+pollloop,kernel_isr_timer2,isr_timer2,kernel/isr_timer2.c:49,FE0F,False,True
