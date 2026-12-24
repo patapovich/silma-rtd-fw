@@ -23,9 +23,9 @@
 #define BOARD_MENU_PAGE_SYSTEM   7u
 #define BOARD_MENU_PAGES         8u
 /* value slots of the number and enum rows */
-#define BOARD_MENU_SLOTS 21u
+#define BOARD_MENU_SLOTS 24u
 /* value slot of the setting "Picture edit" (choice 0 = Compact; osd_menu_set_compact()) */
-#define BOARD_MENU_COMPACT_SLOT 14u
+#define BOARD_MENU_COMPACT_SLOT 15u
 /* the menu row the quick card shows (spec/keys/README.md "Quick adjust") */
 #define BOARD_MENU_QUICK_PAGE 1u
 #define BOARD_MENU_QUICK_ROW  0u
@@ -50,11 +50,14 @@
 #define MENU_USE_OSD_BLEND      15u
 #define MENU_USE_OSD_POSITION   16u
 #define MENU_USE_PICTURE_EDIT   17u
-#define MENU_USE_SETTINGS_RESET 18u
-#define MENU_USE_SHARPNESS      19u
-#define MENU_USE_SIGNAL_DELAY   20u
-#define MENU_USE_SIGNAL_INFO    21u
-#define MENU_USES               22u
+#define MENU_USE_POWER_SAVING   18u
+#define MENU_USE_QUICK_PLACE    19u
+#define MENU_USE_ROCKER         20u
+#define MENU_USE_SETTINGS_RESET 21u
+#define MENU_USE_SHARPNESS      22u
+#define MENU_USE_SIGNAL_DELAY   23u
+#define MENU_USE_SIGNAL_INFO    24u
+#define MENU_USES               25u
 /* a consumer with no enabled row in this menu: never in board_menu_use */
 #define MENU_USE_ABSENT    0xFFu
 #define MENU_USE_INPUT_SEL MENU_USE_ABSENT
@@ -109,6 +112,8 @@
 #define MENU_VAL_OSD_POSITION_BOTTOM_LEFT  6u
 #define MENU_VAL_OSD_POSITION_BOTTOM       7u
 #define MENU_VAL_OSD_POSITION_BOTTOM_RIGHT 8u
+#define MENU_VAL_QUICK_PLACE_BOTTOM        0u
+#define MENU_VAL_QUICK_PLACE_AT_MENU       1u
 #define MENU_VAL_OSD_BLEND_HIGH            0u
 #define MENU_VAL_OSD_BLEND_LOW             1u
 #define MENU_VAL_OSD_BLEND_OFF             2u
@@ -118,6 +123,10 @@
 #define MENU_VAL_SIGNAL_INFO_OFF           1u
 #define MENU_VAL_SIGNAL_DELAY_OFF          0u
 #define MENU_VAL_SIGNAL_DELAY_ON           1u
+#define MENU_VAL_ROCKER_NORMAL             0u
+#define MENU_VAL_ROCKER_REVERSED           1u
+#define MENU_VAL_POWER_SAVING_ON           0u
+#define MENU_VAL_POWER_SAVING_OFF          1u
 #define MENU_VAL_AUDIO_OFF                 0u
 #define MENU_VAL_AUDIO_ON                  1u
 #define MENU_VAL_AUDIO_MUTE_OFF            0u

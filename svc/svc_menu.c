@@ -62,6 +62,10 @@ STATIC_ASSERT(MENU_VAL_COLOUR_NATIVE - COLOUR_PRESET_NATIVE == 0u &&
 		      MENU_VAL_COLOUR_COOL - COLOUR_PRESET_COOL == 0u &&
 		      MENU_VAL_COLOUR_SRGB - COLOUR_PRESET_SRGB == 0u,
 	      "the Colour choices are the preset ids");
+/* the user colours are no choice of a key; the row shows their name while they are in use */
+STATIC_ASSERT(COLOUR_PRESET_USER - MENU_VAL_COLOUR_SRGB == 1u &&
+		      OSD_PG_LOAD_COUNT - COLOUR_PRESET_USER == 1u,
+	      "the name after the last choice is the user colours'");
 STATIC_ASSERT(sizeof(aspect_id) == POLICY_ASPECT_COUNT, "the menu offers every aspect setting");
 
 /*
@@ -203,8 +207,14 @@ static uint8_t store_row(uint8_t use)
 		return SV_PICTURE_EDIT;
 	if (use == MENU_USE_OSD_POSITION)
 		return SV_OSD_POSITION;
+	if (use == MENU_USE_QUICK_PLACE)
+		return SV_QUICK_WITH_MENU;
 	if (use == MENU_USE_OSD_BLEND)
 		return SV_OSD_BLEND;
+	if (use == MENU_USE_ROCKER)
+		return SV_ROCKER;
+	if (use == MENU_USE_POWER_SAVING)
+		return SV_POWER_SAVING;
 	if (use == MENU_USE_ASPECT)
 		return SV_ASPECT;
 	return SV_NONE;
@@ -213,8 +223,9 @@ static uint8_t store_row(uint8_t use)
 /*
  * menu value @v of consumer @use as the store keeps it: the two-state rows keep 1 = on / compact
  * (spec/settings/values.tsv), Aspect the setting id, Transparency SVC_OSD_BLEND_*; Brightness and
- * Contrast (per cent), Colour, Orientation, Position and Sharpness (the same choice order in
- * spec/osd/menu.tsv and spec/settings/values.tsv), Volume and Mute keep the menu value itself,
+ * Contrast (per cent), Colour, Orientation, Position, Quick card, Rocker direction and Sharpness
+ * (the same choice order in spec/osd/menu.tsv and spec/settings/values.tsv), Volume and Mute keep
+ * the menu value itself,
  * Audio keeps its own On
  */
 static uint8_t to_store(uint8_t use, uint8_t v)
@@ -223,6 +234,8 @@ static uint8_t to_store(uint8_t use, uint8_t v)
 		return v == MENU_VAL_SIGNAL_INFO_ON ? STORE_ON : STORE_OFF;
 	if (use == MENU_USE_SIGNAL_DELAY)
 		return v == MENU_VAL_SIGNAL_DELAY_ON ? STORE_ON : STORE_OFF;
+	if (use == MENU_USE_POWER_SAVING)
+		return v == MENU_VAL_POWER_SAVING_ON ? STORE_ON : STORE_OFF;
 	if (use == MENU_USE_PICTURE_EDIT)
 		return v == MENU_VAL_PICTURE_EDIT_COMPACT ? STORE_ON : STORE_OFF;
 	if (use == MENU_USE_OSD_BLEND)
@@ -244,6 +257,8 @@ static uint8_t from_store(uint8_t use, uint8_t x)
 		return x == STORE_ON ? MENU_VAL_SIGNAL_INFO_ON : MENU_VAL_SIGNAL_INFO_OFF;
 	if (use == MENU_USE_SIGNAL_DELAY)
 		return x == STORE_ON ? MENU_VAL_SIGNAL_DELAY_ON : MENU_VAL_SIGNAL_DELAY_OFF;
+	if (use == MENU_USE_POWER_SAVING)
+		return x == STORE_ON ? MENU_VAL_POWER_SAVING_ON : MENU_VAL_POWER_SAVING_OFF;
 	if (use == MENU_USE_PICTURE_EDIT)
 		return x == STORE_ON ? MENU_VAL_PICTURE_EDIT_COMPACT : MENU_VAL_PICTURE_EDIT_FULL;
 	if (use == MENU_USE_OSD_BLEND)
@@ -284,6 +299,8 @@ static uint8_t values_apply(uint8_t s)
 	} else if (use == MENU_USE_OSD_POSITION) {
 		/* the choice index = the preset; the menu goes there now */
 		return svc_osd_place(v);
+	} else if (use == MENU_USE_QUICK_PLACE) {
+		svc_osd_card_place(v); /* choices Bottom | At menu = 0, 1 */
 	} else if (use == MENU_USE_OSD_BLEND) {
 		svc_osd_blend(to_store(use, v));
 	} else if (use == MENU_USE_SIGNAL_INFO || use == MENU_USE_SIGNAL_DELAY) {
@@ -329,7 +346,9 @@ static uint8_t values_apply(uint8_t s)
 	/*
 	 * MENU_USE_CONTRAST, MENU_USE_COLOUR, MENU_USE_SHARPNESS: the store hands the value to the
 	 * display service, those of the page Audio to the audio service;
-	 * MENU_USE_PICTURE_EDIT: lib/osd_menu reads its slot itself; MENU_USE_NONE: disabled row
+	 * MENU_USE_PICTURE_EDIT: lib/osd_menu reads its slot itself; MENU_USE_ROCKER,
+	 * MENU_USE_POWER_SAVING: the keys and the receiver service read the store when they need
+	 * the value; MENU_USE_NONE: disabled row
 	 */
 	return E_OK;
 }
@@ -355,11 +374,13 @@ static uint8_t values_put(uint8_t s)
 	if (row != SV_NONE) {
 		err = svc_set_put(row, to_store(use, osd_menu_value(s)), SV_SRC_KEY);
 		/*
-		 * the audio rows: the store is their only consumer, so its refusal keeps the old
-		 * value
+		 * the audio rows, Rocker direction and Power saving: the store is their only
+		 * consumer (the services read it), so its refusal keeps the old value
 		 */
+		if (SVC_AUDIO_SETTING(row) || row == SV_ROCKER || row == SV_POWER_SAVING)
+			return err;
 		if (row < SV_LED_MENU)
-			return SVC_AUDIO_SETTING(row) ? err : E_OK;
+			return E_OK;
 	} else if (!LED_ROWS || use != MENU_USE_LED_STATE) {
 		return err;
 	}

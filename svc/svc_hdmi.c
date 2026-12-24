@@ -23,8 +23,8 @@
  * M2 power (spec/power/power.md): PWR_NOSIGNAL_MS without a published timing after HPD on or the
  * loss of a published one asks the panel for power saving (EV_PNL_SAVE, red LED); the next
  * published timing wakes it (EV_PNL_WAKE). FE05 cannot see the cable on this board, and a
- * stable clock alone is no wake: a source with its display off keeps the TMDS clock and sends no
- * video (Pi display_power 0: count 3654 kept, lane check E_CDR).
+ * stable clock alone is no wake: with a source's display off the detector keeps the last count
+ * (count 3654 kept, clock lane 0, lane check E_CDR).
  */
 #include "board.h"
 #include "chip/chip.h"
@@ -489,12 +489,22 @@ static void rx_clock_stable(void)
 	rx_go(RXS_PHY, RX_NEXT_TICK_MS);
 }
 
+/*
+ * RXS_WAIT_CLK without the interrupt: the detector keeps the count of a clock that is gone, at
+ * every latch and over its restart; the clock lane's own counter reads 0 then
+ */
+static bool rx_clock_live(uint16_t count)
+{
+	return count != 0u &&
+	       hdmirx_mac_lane_count(HDMIRX_LANE_CLOCK, tmds_rate_100khz(count)) != 0u;
+}
+
 static void rx_st_wait_clk(void)
 {
 	uint16_t count;
 	uint16_t ms;
 
-	if (rx.poll && hdmirx_clkdet_count() != 0u) {
+	if (rx.poll && rx_clock_live(hdmirx_clkdet_count())) {
 		rx_clock_stable();
 		return;
 	}
@@ -513,14 +523,14 @@ static void rx_st_wait_clk(void)
 	}
 	/*
 	 * No "count stable" interrupt within RX_NOSIGNAL_MS (spec/seq/rx_clkdet.tsv). A
-	 * count inside a band row means the clock is there and only the interrupt is missing: go on
-	 * without it (count 3654 at 28 restarts in a row, no stable
+	 * live count inside a band row means the clock is there and only the interrupt is missing:
+	 * go on without it (count 3654 at 28 restarts in a row, no stable
 	 * interrupt). Otherwise restart the detector and watch again.
 	 */
 	count = hdmirx_clkdet_count();
 	hr_put16(HR_COUNT_NOW, count);
 	hr_det_state(HR_DET_STATE);
-	if (tmds_band(tmds_rate_100khz(count)) != TMDS_BAND_NONE) {
+	if (tmds_band(tmds_rate_100khz(count)) != TMDS_BAND_NONE && rx_clock_live(count)) {
 		hr_inc8(HR_POLL_LOCKS);
 		hdmirx_clkdet_watch(CLKDET_WATCH_NONE);
 		rx_clock_stable();
@@ -534,9 +544,10 @@ static void rx_st_wait_clk(void)
 #if RX_CAN_SLEEP
 /*
  * RXS_SLEEP: every RX_SLEEP_MS (or at a key wake) the groups come up for one look: the receiver's
- * init, then a stable clock within RX_LOOK_MS (else a count inside a band row, as in RXS_WAIT_CLK;
- * the first count alone may be a part of one), then the PHY lock and the lane check. HPD stays
- * high. A look that finds no video ends in rx_wait_clock(), which sleeps again
+ * init, then a stable clock within RX_LOOK_MS (else a count inside a band row, without the clock
+ * lane question of RXS_WAIT_CLK; the first count alone may be a part of one), then the PHY lock and
+ * the lane check. HPD stays high. A look that finds no video ends in rx_wait_clock(), which sleeps
+ * again
  */
 static void rx_st_sleep(void)
 {

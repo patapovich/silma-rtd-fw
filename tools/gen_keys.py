@@ -381,7 +381,7 @@ def menu_pages(leds=None):
                 d.update(kind='NUMBER', min=lo, max=hi, step=st, accel=acc, init=v, slot=slot)
                 slot += 1
             elif r['vkind'] == 'enum':
-                ch = r['choices'].split('|')
+                ch = osd_design.key_choices(r)
                 if r['value'] not in ch:
                     die('%s: %s/%s: value not among the choices' % (MENU, n, r['label']))
                 d.update(kind='ENUM', max=len(ch) - 1, init=ch.index(r['value']), slot=slot, choices=ch)

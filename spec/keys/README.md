@@ -183,7 +183,7 @@ and the same scripted task list with every set).
    one more state).
 
 7. **Enum rows** (every set with OK): OK steps an enum to its next choice and wraps; the
-   choices are few (2-4), so a cycle is quicker than edit + UP / DOWN + OK and needs no choice list. A choice the
+   choices are few (2-5), so a cycle is quicker than edit + UP / DOWN + OK and needs no choice list. A choice the
    row's consumer refuses is skipped, so every press shows a new choice (`../osd/STYLE.md` "No silent
    choice"). A row of six choices and more (`max` of `MENU_CYCLE_MAX` 5 and up, lib/osd_menu.h; Position has nine) opens
    the edit state with OK instead, and UP / DOWN step it: a choice missed by one press would cost a whole round.
@@ -191,6 +191,16 @@ and the same scripted task list with every set).
 
 `tools/gen_keys.py` checks only that each set has some event of each kind (up, down, open, enter, leave); the host test
 is the real proof that a set can reach everything.
+
+## Rocker direction
+
+The menu row Rocker direction (Settings; store value `rocker`, `../settings/values.tsv`) is for a rocker that is mounted
+the other way round, or a panel that is turned with its keys. Normal = the sides as the board data gives them (`boards.tsv`
+mirror), Reversed = UP and DOWN swapped, LEFT and RIGHT too. It works on every key set (the + and - of `buttons3` too). The
+keys service swaps the logical event (`svc/svc_keys.c`), so the quick card and the menu follow at the next event without a
+restart, a held side goes on in the new direction, and OK, BACK, MENU and the reset hold at power-on never change. The debug
+command MENU_KEY gives events behind the keys service: it is not swapped.
+Proof: tests/host/test_svc_keys.c test_rocker (both values, every event code).
 
 ## Idle close (lib/osd_menu `osd_menu_tick()`)
 

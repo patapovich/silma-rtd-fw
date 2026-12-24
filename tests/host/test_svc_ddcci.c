@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Host test of the 0x35 / 0x37 share of svc/svc_ddcci.c (spec/ddcci/README.md "Silma's share rule"
- * and "EDID read") over a fake slave and a 1 ms clock: the windows of an idle share, the EDID read
+ * Host test of the 0x35 / 0x37 share of svc/svc_ddcci.c (spec/ddcci/README.md "Silma's share rule",
+ * "No 0x35 host" and "EDID read") over a fake slave and a 1 ms clock: the windows of an idle share
+ * with a 0x35 host in sight and without one, the EDID read
  * that opens CI for a host that tries for 3 ms only (ddcutil), the quiet time after it, and the
  * 0x35 traffic and open commands that put the switch off, a host write that never ends.
  */
@@ -153,17 +154,101 @@ static void boot(uint16_t at)
 	svc_ddcci_run(EV_START);
 }
 
+/* a 0x35 transfer, then the share with a 0x35 host in sight */
+static void boot_bench(uint16_t at)
+{
+	boot(at);
+	run(12u);
+	ms1(true);
+}
+
 static void idle_share(void)
 {
 	unsigned int i;
 	unsigned int in_ci = 0u;
 
-	boot(0u);
+	boot_bench(0u);
 	for (i = 0u; i < 10u * PERIOD; i++) {
 		ms1(false);
 		in_ci += ci ? 1u : 0u;
 	}
 	EXPECT(in_ci >= 480u && in_ci <= 560u, "an idle share is in CI %u of 2000 ms", in_ci);
+}
+
+/* no 0x35 host in sight: 0x37 answers nearly always, 0x35 gets a look long enough to be met */
+static void no_bench(void)
+{
+	unsigned int i;
+	unsigned int in_ci = 0u;
+	unsigned int look = 0u;
+	unsigned int gap = 0u;
+	unsigned int gap_max = 0u;
+
+	boot(0xFFF0u);
+	run(50u);
+	EXPECT(ci, "%s", "0x37 answers 50 ms after a boot");
+	for (i = 0u; i < 20000u; i++) {
+		ms1(false);
+		in_ci += ci ? 1u : 0u;
+		if (ci) {
+			gap++;
+			EXPECT(look == 0u || look >= 25u, "a 0x35 look of %u ms", look);
+			look = 0u;
+		} else {
+			look++;
+			gap = 0u;
+		}
+		if (gap > gap_max)
+			gap_max = gap;
+	}
+	EXPECT(in_ci >= 19000u, "0x37 answers %u of 20000 ms", in_ci);
+	/* the bench client tries a NACKed transfer again for 1000 ms */
+	EXPECT(gap_max <= 900u, "0x35 is silent for %u ms", gap_max);
+	/*
+	 * a write still open at any poll of a turn, a late one too, is served and has the quiet
+	 * time (bl-358 2026-12-24: a request past 500 ms of the turn was cut)
+	 */
+	for (i = 10u; i < 780u; i++) {
+		boot(0u);
+		while (!ci)
+			ms1(false);
+		run(i);
+		polled = DBGSLAVE_CI_AGAIN;
+		run(8u);
+		EXPECT(ci, "a write open %u ms into the turn is cut", i);
+		polled = DBGSLAVE_CI_READ;
+		run(480u);
+		EXPECT(ci, "the request %u ms into the turn has no quiet time", i);
+	}
+	/* the end of a DDC/CI write cut by the switch enters INT1 once: no 0x35 host */
+	boot(0u);
+	while (!ci)
+		ms1(false);
+	while (ci)
+		ms1(false);
+	ms1(true);
+	run(60u);
+	EXPECT(ci && ddcci.bench == 0u, "%s", "one INT1 entry at the switch is no 0x35 host");
+	/* one 0x35 transfer in a look brings the 0x35 host's times back, for about 10 s */
+	while (ci)
+		ms1(false);
+	run(12u);
+	ms1(true);
+	run(100u);
+	EXPECT(!ci, "%s", "0x35 loses the slave 100 ms after its transfer");
+	in_ci = 0u;
+	for (i = 0u; i < 9000u; i++) {
+		ms1(false);
+		in_ci += ci ? 1u : 0u;
+	}
+	EXPECT(in_ci <= 2600u, "0x37 has %u of the 9000 ms after a 0x35 transfer", in_ci);
+	run(3000u);
+	in_ci = 0u;
+	for (i = 0u; i < 5000u; i++) {
+		ms1(false);
+		in_ci += ci ? 1u : 0u;
+	}
+	EXPECT(in_ci >= 4700u, "0x37 answers %u of 5000 ms after the 0x35 host left", in_ci);
 }
 
 /* ddcutil: one EDID read, then 3 ms of tries, at every phase of the idle share */
@@ -174,7 +259,7 @@ static void ddcutil(void)
 	unsigned int hit = 0u;
 
 	for (at = 1u; at <= 2u * PERIOD; at++) {
-		boot((uint16_t)(0xFF00u + at)); /* the 16-bit clock wraps in some of them */
+		boot_bench((uint16_t)(0xFF00u + at)); /* the 16-bit clock wraps in some of them */
 		run(at);
 		edid = true;
 		run(EDID_TO_DDC);
@@ -543,6 +628,7 @@ int main(void)
 	user_colours();
 	audio_codes();
 	idle_share();
+	no_bench();
 	ddcutil();
 	request_after();
 	dbg_first();

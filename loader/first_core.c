@@ -55,23 +55,27 @@ static volatile uint8_t XDATA __at(X_CORE_TEST) fc_blk[CORE_TEST_SIZE];
 
 /*
  * room for every record of one start, about 1300 bytes, 400 of the panel look, 400 of
- * the link look, 280 of the input look
+ * the link look; the input look has no core test and 800 bytes in all
  */
 #if FIRST_LINK_IMAGE
 #define FC_LOG_SIZE 2432u
 #elif FIRST_LOOK_IMAGE
 #define FC_LOG_SIZE 2048u
 #elif FIRST_INPUT_IMAGE
-#define FC_LOG_SIZE 1856u
+#define FC_LOG_SIZE 1024u
 #else
 #define FC_LOG_SIZE 1600u
 #endif
 uint8_t XDATA first_core_log[FC_LOG_SIZE]; /* named in the manifest of the image */
 static uint16_t XDATA fc_log_n;
 
-/* the code pages every bank holds (tools/first_pack.py COPY_END) and their sums in bank 0 */
+/* the code pages every bank holds (tools/first_pack.py copy_end()) and their sums in bank 0 */
+#if FIRST_INPUT_IMAGE
+#define FC_CODE_PAGES 0x70u
+#else
 #define FC_CODE_PAGES 0x60u
-#define FC_BANKS      8u /* 512 KB of code, as the RL6492 images */
+#endif
+#define FC_BANKS 8u /* 512 KB of code, as the RL6492 images */
 static uint16_t XDATA fc_ref[FC_CODE_PAGES];
 static uint16_t XDATA fc_sum;
 static uint8_t XDATA fc_errs;
@@ -165,12 +169,14 @@ static void fc_keep(void)
 	st_m1a[FI_CORE_LOGN + 1u] = LO8(fc_log_n);
 }
 
+#if !FIRST_INPUT_IMAGE
 static void fc_test(uint8_t t, uint8_t a)
 {
 	k_checkin = 1;
 	core_test_run(t, a);
 	fc_keep();
 }
+#endif
 
 /* a record of this file: the block cleared, then its head; the caller fills FC_RES */
 static void fc_own(uint8_t t, uint8_t a, uint8_t n)
@@ -190,6 +196,8 @@ void first_core_rec(uint8_t t, uint8_t a, uint8_t detail, const uint8_t XDATA *r
 {
 	uint8_t i;
 
+	if (n > CORE_TEST_SIZE - CORE_TEST_RES)
+		return;
 	fc_own(t, a, n);
 	fc_blk[CORE_TEST_DETAIL] = detail;
 	for (i = 0u; i < n; i++)
@@ -198,7 +206,8 @@ void first_core_rec(uint8_t t, uint8_t a, uint8_t detail, const uint8_t XDATA *r
 }
 #endif
 
-/* ---- the groups */
+/* ---- the groups; the core test is not in the input look, which needs its room */
+#if !FIRST_INPUT_IMAGE
 static void fc_core(void)
 {
 	uint8_t a;
@@ -231,6 +240,8 @@ static void fc_again(void)
 		fc_test(CORE_TEST_T_PRIO, a);
 	fc_test(CORE_TEST_T_IDLE, CORE_TEST_ID_SINGLE);
 }
+
+#endif
 
 /*
  * one XDATA byte at any address. Calls of their own: SDCC drops a read of the place it has just
@@ -410,12 +421,14 @@ void first_core_tests(void)
 	st_m1a[FI_CORE_LOG] = HI8((uint16_t)first_core_log);
 	st_m1a[FI_CORE_LOG + 1u] = LO8((uint16_t)first_core_log);
 	fc_crumb_init();
+#if !FIRST_INPUT_IMAGE
 	core_test_run(CORE_TEST_T_INIT, 0u);
-	fc_refs();
 	if (fc_begin(FC_G_CORE)) {
 		fc_core();
 		fc_end();
 	}
+#endif
+	fc_refs();
 	if (fc_begin(FC_G_XRAM)) {
 		fc_xram();
 		fc_end();
@@ -429,10 +442,12 @@ void first_core_tests(void)
 		fc_end();
 		/* the group RUN stays under way until first_core_pass() ends it */
 		if (fc_begin(FC_G_RUN) && fc_run()) {
+#if !FIRST_INPUT_IMAGE
 			if (fc_begin(FC_G_AGAIN)) {
 				fc_again();
 				fc_begin(FC_G_RUN);
 			}
+#endif
 #if FIRST_LOOK_IMAGE
 			if (fc_begin(FC_G_LOOK)) {
 				first_look();

@@ -136,7 +136,7 @@ inline bool int1_dbg_cmd(uint8_t g)
 			ok = 1u;
 		} else if (INT1_COLOUR_IMAGE && d_n == DBG_CMD_COLOUR_NARGS &&
 			   b == DBG_CMD_COLOUR && d_arg[1] <= DBG_COLOUR_MAX && !k_safe) {
-			/* C5 49 o v: colour proof, not in LAB / DP (svc_colour_dbg checks v) */
+			/* C5 49 o v: colour proof, not in every image (svc_colour_dbg checks v) */
 			ok = 1u;
 		} else if (INT1_AUDIO_IMAGE && d_n == DBG_CMD_AUDIO_NARGS && b == DBG_CMD_AUDIO &&
 			   d_arg[1] <= DBG_AUDIO_MAX &&
@@ -161,7 +161,7 @@ inline bool int1_dbg_cmd(uint8_t g)
 			   b == DBG_CMD_CORE_TEST && d_arg[1] != 0u && d_arg[1] <= DBG_CORE_T_MAX &&
 			   d_arg[2] <= DBG_CORE_A_MAX && !k_safe) {
 			/*
-			 * C5 41 t a: 8051 core test, not in LAB / DP (spec/core_test.md); the
+			 * C5 41 t a: 8051 core test, not in every image (spec/core_test.md); the
 			 * test's own range of a is checked in main (ip/core/core_test_dbg.c)
 			 */
 			ok = 1u;

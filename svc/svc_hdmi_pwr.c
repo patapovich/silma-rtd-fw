@@ -11,6 +11,7 @@
  * HR writers (svc/svc_hdmi_hr.c, HICODE) are called.
  */
 #include "kernel/k.h"
+#include "lib/settings_values.h"
 #include "svc/hr_pwr.h"
 #include "svc/pwr_timing.h"
 #include "svc/svc.h"
@@ -112,7 +113,9 @@ bool svc_hdmi_pwr_look(void) BANKED
  *
  * No published timing PWR_NOSIGNAL_CARD_MS after HPD on or a loss: the OSD's no signal card, once;
  * PWR_NOSIGNAL_MS after it: power saving. A key wake: the card once the backlight is on, saving
- * PWR_KEYWAKE_MS after the newest key.
+ * PWR_KEYWAKE_MS after the newest key. With the setting Power saving off (P2b) the panel stays on
+ * as after a key whose time starts again each time it is over, so the setting back on saves
+ * PWR_KEYWAKE_MS after that key, not at once.
  *
  * Context: main (svc_hdmi, after svc_hdmi_pwr_look() returned false and with no timing or tries
  * of the receiver left).
@@ -134,6 +137,14 @@ void svc_hdmi_pwr_step(void) BANKED
 	}
 	if (pwr_since() < PWR_NOSIGNAL_MS)
 		return;
+	if (svc_set_get(SV_POWER_SAVING) == 0u) {
+		/* P2b; a start without a source is still dark here: the card waits for the light */
+		rxp.st = RXPW_KEYED;
+		if (svc_panel_bl_lit())
+			rxp.st = RXPW_KEYED | RXPW_CARDED;
+		rxp.t_nosig = k_now16();
+		return;
+	}
 	rxp.st |= RXPW_SAVING;
 	hr_flags(HRF_NOSIGNAL, 0u);
 	hr_put8(HR_PWR_STATE, HR_PWR_SAVING);

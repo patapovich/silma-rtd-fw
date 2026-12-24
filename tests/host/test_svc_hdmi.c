@@ -692,6 +692,69 @@ static void test_storm(void)
 	       timer_ms_since(mark));
 }
 
+/* the clock wait without the interrupt: its full time ends and the service looks at the count */
+static void full_wait(void)
+{
+	(void)pending_ms();
+	fake_now = (uint16_t)(fake_now + T_WAIT_CLK_MS);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_TIMER);
+}
+
+/*
+ * The detector keeps the count of a clock that is gone, the clock lane counter reads 0 then
+ *. A clock without its interrupt still locks
+ */
+static void test_held_count(void)
+{
+	static const uint16_t none[] = { 0u };
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t lane[] = { T_LANE_COUNT };
+	const uint16_t back[] = { count_for_rate() };
+	uint8_t n;
+
+	test_normal_path();
+	fake_script("hdmirx_clkdet_count", none, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	fake_script("k_tmds_take", none, 1u);
+
+	fake_script("hdmirx_clkdet_count", back, 1u);
+	fake_script("hdmirx_mac_lane_count", none, 1u);
+	for (n = 0u; n < 2u; n++) {
+		full_wait();
+		EXPECT(fake_find("hdmirx_clkdet_init", 0u) >= 0, "a held count: no clock, restart");
+		pump(EV_TIMER);
+		EXPECT(fake_find("hdmirx_phy_lock_begin", 0u) == -1, "a held count: no lock tried");
+	}
+
+	fake_script("hdmirx_mac_lane_count", lane, 1u);
+	full_wait();
+	pump(EV_TIMER);
+	EXPECT(fake_find("hdmirx_clkdet_init", 0u) == -1, "a clock without its interrupt: kept");
+	EXPECT(fake_find("measure_watch_start", 0u) >= 0, "a clock without its interrupt: locked");
+
+	/* the same in the storm guard's poll */
+	fake_script("hdmirx_clkdet_count", none, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	svc_hdmi_run(EV_IRQ);
+	fake_script("k_tmds_take", none, 1u);
+	for (n = 0u; n < T_STORM_REARMS; n++) {
+		fake_forget();
+		svc_hdmi_run(EV_IRQ);
+	}
+	fake_script("hdmirx_clkdet_count", back, 1u);
+	fake_script("hdmirx_mac_lane_count", none, 1u);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(timer_ms_since(0u) == T_STORM_POLL_MS, "storm: a held count, the poll goes on");
+	fake_script("hdmirx_mac_lane_count", lane, 1u);
+	pump(EV_TIMER);
+	EXPECT(fake_find("hdmirx_phy_lock_begin", 0u) >= 0, "storm: a clock is taken");
+}
+
 /* RX_GA_POLL_MS and RX_OFF_POLL_MS of svc/svc_hdmi.c */
 #define T_GA_POLL_MS  5
 #define T_OFF_POLL_MS 500
@@ -1501,6 +1564,63 @@ static void test_power_key_wake(void)
 	EXPECT(first_post(SVC_PANEL, EV_PNL_SAVE, 0u) >= 0, "%s",
 	       "the loss after the picture saves after nosignal, not keywake");
 	bl_lit = true;
+}
+
+/*
+ * spec/power/power.md P2b: the setting Power saving Off: no saving however long the source is gone
+ * (past the 16-bit tick), one card, no wake; the setting back On saves keywake after the last key,
+ * not at once; a dark panel (a start without a source) gets its card once it is lit
+ */
+static void test_power_saving_off(void)
+{
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+	struct kw_seen k = { -1, -1, -1, -1, 0u };
+	int32_t t = 0;
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	fake_power_saving = 0u;
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	fake_now = (uint16_t)(fake_now + T_NOSIG_MS);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_TIMER);
+	kw_run(&k, &t, T_KW_LONG_MS, 0);
+	EXPECT(t >= T_KW_LONG_MS, "Off: the receiver looks on (%ld)", (long)t);
+	EXPECT(k.save < 0 && k.wake < 0 && k.kwake < 0, "Off: saving %ld, wakes %ld / %ld",
+	       (long)k.save, (long)k.wake, (long)k.kwake);
+	EXPECT(k.cards == 0u, "no second card (%u)", k.cards);
+
+	svc_hdmi_run(EV_KEY); /* the press that sets it On */
+	fake_power_saving = 1u;
+	k = (struct kw_seen){ -1, -1, -1, -1, 0u };
+	t = 0;
+	kw_run(&k, &t, T_KW_MS + T_KW_LOOK_MS, 0);
+	EXPECT(k.save >= T_KW_MS && k.save <= T_KW_MS + 1, "On again: saving %ld ms after the key",
+	       (long)k.save);
+
+	/* no source since the start, the panel dark until T_KW_LIT_MS after the no-signal time */
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	fake_power_saving = 0u;
+	bl_lit = false;
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_TIMER);
+	k = (struct kw_seen){ -1, -1, -1, -1, 0u };
+	t = 0;
+	kw_run(&k, &t, T_NOSIG_MS + 2 * T_KW_LIT_MS, T_NOSIG_MS + T_KW_LIT_MS);
+	EXPECT(k.save < 0 && k.card >= T_NOSIG_MS + T_KW_LIT_MS &&
+		       k.card <= T_NOSIG_MS + T_KW_LIT_MS + T_KW_LOOK_MS && k.cards == 1u,
+	       "dark start: %u cards, at %ld, saving %ld", k.cards, (long)k.card, (long)k.save);
+	bl_lit = true;
+	fake_power_saving = 1u;
 }
 
 /* n watch looks of the service, each one after its own timer */
@@ -2931,6 +3051,7 @@ int main(void)
 	test_power();
 	test_loss();
 	test_storm();
+	test_held_count();
 	test_glitch();
 	test_range_before_arm();
 	test_meas_irq();
@@ -2970,6 +3091,7 @@ int main(void)
 #endif
 	test_power_key_wake();
 	test_count_again();
+	test_power_saving_off();
 #if SILMA_DP
 	test_path_dp();
 	test_path_grace();

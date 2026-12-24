@@ -50,5 +50,5 @@ contrast_track_pill_min	2.0	least contrast of the selected row's empty slider tr
 contrast_off_min	3.0	least contrast of disabled text on the card
 default_variant	A	style variant the generator builds
 osd_position	right	viewer-relative place of the menu pages, one of the nine presets of STYLE.md "Position" (the setting "OSD position" starts here)
-quick_position	bottom	place of the quick brightness card while the setting "Quick card: with menu" is off
-quick_with_menu	0	1 = the quick card follows the "OSD position" setting, 0 = it keeps quick_position
+quick_position	bottom	place of the quick brightness card while the row "Quick card" is at Bottom
+quick_with_menu	0	start value of the row "Quick card": 1 = the cards take the place of the row "Position", 0 = they keep quick_position

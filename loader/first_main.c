@@ -56,11 +56,13 @@ void st_set_error(uint8_t bit)
 	st_blk[ST_ERRORS] |= bit;
 }
 
-/* INT0 is never enabled in a first image; its vector needs a handler */
+#if !FIRST_INPUT_IMAGE /* the input look has its own, loader/first_rxirq.c */
+/* INT0 is never enabled in this image; its vector needs a handler */
 void isr_exint0(void) __interrupt(VEC_INT0)
 {
 	EX0 = 0;
 }
+#endif
 
 static void status_init(uint8_t safe)
 {

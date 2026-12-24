@@ -321,7 +321,8 @@ static void strm_timing(void)
 	v = t->v_total - t->v_active;
 	v -= DP_CLK_V_LESS(v);
 	PUT16(DPRX_GEN_VSTART, v);
-	PUT16(DPRX_GEN_VSYNC, DP_CLK_V_SYNC);
+	v = DP_CLK_V_SYNC_LINES(v);
+	PUT16(DPRX_GEN_VSYNC, v);
 	reg_wr_byte(DPRX_GEN_VSDLY_ODD_HI, REG_FIELDS_OFF);
 	reg_wr(DPRX_GEN_VSDLY_ODD_MID_REG, HI8(strm_clk.vs_delay));
 	reg_wr(DPRX_GEN_VSDLY_ODD_LO_REG, LO8(strm_clk.vs_delay));
@@ -475,11 +476,32 @@ static void strm_shown(uint8_t step)
 	dprx_mode.gen++;
 }
 
+/* RGB, 8 bits a component: the one format the receiver hands on */
+static bool strm_rgb8(void)
+{
+	return (dprx_mode.msa.misc0 & DP_MSA_MISC0_FMT_M) == DP_MSA_MISC0_RGB8;
+}
+
+/*
+ * dp_msa_check() of the description just read, and the numbers of its set-up in strm_clk: a stream
+ * the receiver cannot make a timing for is refused with its reason (DP_MSA_MADE). Another format
+ * needs no numbers, the policy refuses it (in_dp_policy_in()).
+ */
+static uint8_t strm_check(void)
+{
+	uint8_t why =
+		dp_msa_check(&dprx_mode.msa, dprx_mode.link_bw, dprx_mode.lanes, &dprx_mode.t);
+
+	if (why == DP_MSA_OK && strm_rgb8() &&
+	    !dp_clk_plan(&dprx_mode.t, dprx_mode.link_bw, &strm_clk))
+		return DP_MSA_MADE;
+	return why;
+}
+
 /* the set-up of the description just accepted (dprx_mode.t), up to the first look */
 static void strm_start(void)
 {
-	if ((dprx_mode.msa.misc0 & DP_MSA_MISC0_FMT_M) != DP_MSA_MISC0_RGB8 ||
-	    !dp_clk_plan(&dprx_mode.t, dprx_mode.link_bw, &strm_clk)) {
+	if (!strm_rgb8()) {
 		strm_shown(STEP_DARK);
 		return;
 	}
@@ -647,7 +669,7 @@ void dprx_stream_poll(void) BANKED
 	PUT_MN(dprx_mode.msa.nvid, DPRX_MSA_NVID_HI, DPRX_MSA_NVID_MID, DPRX_MSA_NVID_LO);
 	dprx_mode.link_bw = dp_sink_rate();
 	dprx_mode.lanes = dp_sink_lanes();
-	why = dp_msa_check(&dprx_mode.msa, dprx_mode.link_bw, dprx_mode.lanes, &dprx_mode.t);
+	why = strm_check();
 	if (why == DP_MSA_OK) {
 		mode_drop(DPRX_MODE_NO_VIDEO); /* no picture of it before its set-up */
 		strm_start();

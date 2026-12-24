@@ -132,7 +132,7 @@ void svc_disp_user(void) BANKED
 }
 #endif
 
-#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+#if SILMA_STUDY
 /* the images with C5 49 (svc/svc_colour_dbg.c) */
 uint8_t svc_disp_sharp_set(uint8_t id) BANKED
 {

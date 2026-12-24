@@ -78,6 +78,10 @@ ROW_MIN_H = 2
 # at 90 / 270 one map row below this height takes every character of the page away, 10 and more draw right, so no gap
 # between rows is lower [2, 3, 4, 6, 8, 9 against 10-14, 16, 17, 20 at 270]
 REMAP_ROW_MIN = 10
+# a row of tiles draws other pixels when the map row the remap walks right before it (at 90 the row above, at 270 the
+# row below) is lower than this: 16 and 17 lines draw right, 10-15 do not;
+# tools/gen_osd_page.py joined
+REMAP_TEXT_GAP = 16
 
 
 def gap_blanks(width, col=0):
@@ -235,12 +239,12 @@ def read_menu(path, leds=None):
     page")"""
     leds = LEDS if leds is None else leds
     if isinstance(path, str):
-        return board_rows(label_forms(read_table(path)), leds)
+        return board_rows(shown_names(label_forms(read_table(path))), leds)
     base, over = path
-    rows = label_forms(read_table(base))
+    rows = shown_names(label_forms(read_table(base)))
     key = [(r['page'], r['kind'], r['label']) for r in rows]
     base_key = list(key)
-    for r in label_forms(read_table(over)):
+    for r in shown_names(label_forms(read_table(over))):
         k = (r['page'], r['kind'], r['label'])
         before = r.pop('before', '')
         if before or r['page'] not in {p for p, _, _ in base_key}:
@@ -272,6 +276,27 @@ def label_forms(rows):
             raise LayoutError('row %r: label forms only on an enum line, one per choice' % r['label'])
         r['label'], r['label_forms'] = forms[0], forms
     return rows
+
+
+def shown_names(rows):
+    """@rows with the bracketed names at the end of an enum item's choices opened: `A|B|(C)` = choices A|B|C and
+    r['shown'] = 1, the number of names that the row can show but no key chooses (README.md "Loaded names")"""
+    for r in rows:
+        opts = r['choices'].split('|')
+        shown = [c for c in opts if c[:1] == '(' and c[-1:] == ')']
+        if not shown:
+            continue
+        if (r['kind'], r['vkind']) != ('item', 'enum') or opts[-len(shown):] != shown or len(opts) - len(shown) < 2:
+            raise LayoutError('row %r: names in brackets only after two choices or more of an enum item' % r['label'])
+        r['choices'] = '|'.join(c[1:-1] if c in shown else c for c in opts)
+        r['shown'] = len(shown)
+    return rows
+
+
+def key_choices(r):
+    """the choices of enum row @r a key can pick: all but the names that are only shown (shown_names)"""
+    ch = r['choices'].split('|')
+    return ch[:len(ch) - r.get('shown', 0)]
 
 
 def load_menu(path, page, version, panel=None):
@@ -948,8 +973,8 @@ def choice_seg(scene, x, text, role, em):
     return (x - w, w, [('t', key, scene.ctx['ramps'][role]) for key in keys])
 
 
-# enum rows (page, label) whose choices are not all loaded [OSD memory; the five Colour names take 13 tiles more than the page
-# has room for]: the page holds the tiles of the shown name only, in the glyph slots of the widest one; the player loads
+# enum rows (page, label) whose choices are not all loaded [OSD memory; the first five Colour names alone take
+# 13 tiles more than the page has room for]: the page holds the tiles of the shown name only, in the glyph slots of the widest one; the player loads
 # another name into the same slots, and the row's compact card has all of them (gen_osd_page.py load_row)
 LOAD_CHOICES = (('picture', 'Colour'),)
 
@@ -977,7 +1002,7 @@ def edited_in_place(r):
     if r['kind'] != 'item' or r['state'] == 'disabled':
         return False
     return r['vkind'] == 'number' or (r['vkind'] == 'enum' and r['picture'] != 'yes' and
-                                      len(r['choices'].split('|')) > cycle_max())
+                                      len(key_choices(r)) > cycle_max())
 
 
 def value_width(ctx, r, em, short=False):
@@ -1411,7 +1436,7 @@ def layout_pages(data, panel, orient, variant, pages=None, version=RELEASE_VERSI
             hx, py = table[pick]
             pw, ph = (sc.h * scale, sc.w * scale) if orient in (90, 270) else (sc.w * scale, sc.h * scale)
             lay['places'][p], lay['place'][p], lay['origin'][p] = table, pick, (hx, py)
-            lay['pos'][p] = panel_to_view(orient, hx * step, py, pw, ph, vw, vh)
+            lay['pos'][p] = panel_to_view(orient, hx * step, py + band_rest(sc, orient, scale), pw, ph, vw, vh)
         return dict(lay, **{
                 'arcmin': math.degrees(math.atan(cap / dens['ppi'] * 25.4 / dens['view_mm'])) * 60})
     raise LayoutError('%s %s orientation %d variant %s: no cell mode fits:\n  %s' %
@@ -1447,6 +1472,14 @@ def panel_to_view(orient, px, py, pw, ph, vw, vh):
     return py, vh - px - pw
 
 
+def band_rest(sc, orient, scale):
+    """lines between the origin and the first line of the card: at 90 the map's bands stack from the origin over whole
+    tile widths, the last band first, so the part of it that is wider than the card lies before the card
+    [R5]; the windows move with the bands (gen_osd_page.turn_window)"""
+    tw = sc.ctx['tile_w']
+    return (-sc.w % tw) * scale if orient == 90 else 0
+
+
 def place_origin(preset, orient, w, h, vw, vh, margin, step):
     """(h, v) of the OSD position registers for the card: the panel-frame top-left corner of the turned card box
     (spec/osd/README.md "Position", until OF-OSD-ROTATE closes), h in `step` pixels,
@@ -1471,7 +1504,12 @@ def page_places(lay, data, orient, page, placement=None):
     sc, scale = lay['scenes'][page], lay['mode'][2]
     vw, vh = lay['viewer']
     w, h = sc.w * scale, sc.h * scale
-    table = {p: place_origin(p, orient, w, h, vw, vh, lay['margin'], data['position_step']) for p in PLACES}
+    rest, table = band_rest(sc, orient, scale), {}
+    for p in PLACES:
+        hx, py = place_origin(p, orient, w, h, vw, vh, lay['margin'], data['position_step'])
+        if py < rest:
+            raise LayoutError('position %s at %d: the origin would be line %d' % (p, orient, py - rest))
+        table[p] = hx, py - rest
     if isinstance(placement, dict):
         placement = placement.get(page)
     pick = placement or (st['osd_position'] if page in MENU_PAGES or int(st['quick_with_menu']) else

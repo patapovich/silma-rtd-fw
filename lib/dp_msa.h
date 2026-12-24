@@ -24,6 +24,8 @@
 #define DP_MSA_FMT  4u /* colour depth or component format code is reserved */
 #define DP_MSA_LINK 5u /* rate code not one of DisplayPort 1.2, lane count not 1, 2 or 4 */
 #define DP_MSA_BW   6u /* the stream needs more bits than the link carries */
+/* not a result of dp_msa_check(): dp_clk_plan() makes no timing for the stream (lib/dp_clk.h) */
+#define DP_MSA_MADE 7u
 
 /* MISC0 without its clock bit and the colorimetry bits; its value for RGB, 8 bits a component */
 #define DP_MSA_MISC0_FMT_M 0xE6u /* depth 7:5, component format 2:1 */
@@ -142,7 +144,7 @@ uint8_t dp_msa_check(const struct dp_msa XDATA *m, uint8_t link_bw, uint8_t lane
 
 /**
  * dp_msa_refusal() - the refusal facts of attributes that dp_msa_check() refused
- * @why: the DP_MSA_* result of dp_msa_check() (not DP_MSA_OK)
+ * @why: the DP_MSA_* result of dp_msa_check() (not DP_MSA_OK), or DP_MSA_MADE
  * @m: the attributes as received
  * @link_bw: the DPCD 0x100 rate code of the trained link
  * @lanes: the trained lane count
@@ -152,7 +154,10 @@ uint8_t dp_msa_check(const struct dp_msa XDATA *m, uint8_t link_bw, uint8_t lane
  * A stream that needs more than the link carries is POLICY_REASON_LINK_BW with its pixel clock
  * from M / N (POLICY_UNIT_KHZ) and the highest pixel clock the trained link carries at the
  * stream's bits per pixel as the upper limit (no lower limit): the clock is always above the
- * limit. When M / N gives no clock (beyond any link) the unit is none. Every other refusal is
+ * limit. When M / N gives no clock (beyond any link) the unit is none. A stream without a made
+ * timing (DP_MSA_MADE) is POLICY_REASON_HT_COUNTER with its line in pixels, or
+ * POLICY_REASON_NO_BLANK with the active size and the largest one its total has room for; a clock
+ * outside the PLL's range is POLICY_REASON_STREAM. Every other refusal is
  * POLICY_REASON_STREAM without a value: the source's own description is inconsistent, no range
  * of the image applies.
  *

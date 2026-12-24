@@ -46,6 +46,18 @@ inline void gpio_hotplug_show(void)
 	reg_wr(P10_33_REG, P10_33_FN_OPEN_DRAIN);
 }
 
+#ifdef SILMA_FIRST_INPUT
+/**
+ * gpio_hotplug_hide() - the HDMI source sees no display (P8.3 released, the line goes low)
+ *
+ * Context: main context, after gpio_hotplug_show(), which ends it.
+ */
+inline void gpio_hotplug_hide(void)
+{
+	reg_wr(MCU_FE23_REG, MCU_FE23_PORT83_PIN_REG_HIGH);
+}
+#endif
+
 /**
  * gpio_group_a_on() - supply of the chip's power group A on (P8.0 = 1, push-pull)
  *

@@ -3,8 +3,8 @@
 # Copyright (C) 2026 The Silma authors
 """gate_first.py FIRST_DIR CHIP [TABLE ...] - every write of a first image is a row of TABLE (spec/first.md)
 
-Without TABLE: spec/first/writes.tsv. The core image has a second one, spec/first/writes_core.tsv,
-and the panel look a third, spec/first/writes_look.tsv.
+Without TABLE: spec/first/writes.tsv. The core image adds spec/first/writes_core.tsv and writes_ctest.tsv, every other
+image its own tables (Makefile FIRST_WRITES).
 
 FIRST_DIR is the folder of 'make first': obj/*.asm and *.rst, first.lk, first.noi, first.map. The gate walks the assembly of the
 linked modules (asmscan.track2) and stops on

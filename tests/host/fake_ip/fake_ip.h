@@ -53,6 +53,9 @@ struct fake_call {
 };
 
 void fake_reset(void);
+
+/* svc_set_get(SV_POWER_SAVING); fake_reset() puts it back to 1 = On */
+extern uint8_t fake_power_saving;
 void fake_forget(void);
 uint16_t fake_calls(void);
 const struct fake_call *fake_call_at(uint16_t i);

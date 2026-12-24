@@ -162,6 +162,12 @@ uint8_t svc_osd_orient(uint8_t o)
 
 static uint8_t place_asked = 0xFFu; /* last svc_osd_place() preset */
 static uint8_t blend_asked = 0xFFu; /* last svc_osd_blend(): SVC_OSD_BLEND_* */
+static uint8_t cards_asked = 0xFFu; /* last svc_osd_card_place() */
+
+void svc_osd_card_place(uint8_t at_menu)
+{
+	cards_asked = at_menu;
+}
 
 uint8_t svc_osd_place(uint8_t p)
 {
@@ -350,6 +356,30 @@ static void open_page(uint8_t p)
 	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
 	EXPECT(osd_menu_page() == p && page_asked == board_menu_osd_page[p],
 	       "page %u, not %u (OSD page %u)", osd_menu_page(), p, page_asked);
+}
+
+/* closed -> the cursor on the row of value slot @s, on whichever page has it */
+static void open_row(uint8_t s)
+{
+	const struct menu_row CODE *d;
+	uint8_t p;
+	uint8_t r;
+	uint8_t n;
+
+	for (p = 1u; p < BOARD_MENU_PAGES; p++) {
+		for (r = 0u; r < board_menu_pages[p].count; r++) {
+			d = &board_menu_pages[p].rows[r];
+			if ((d->kind != MENU_ROW_NUMBER && d->kind != MENU_ROW_ENUM) ||
+			    d->slot != s)
+				continue;
+			open_page(p);
+			for (n = 0u; n < board_menu_pages[p].count && osd_menu_row() != r; n++)
+				sample(KEV_DOWN);
+			EXPECT(osd_menu_row() == r, "slot %u: on its row", s);
+			return;
+		}
+	}
+	EXPECT(false, "slot %u: no row", s);
 }
 
 static uint8_t quick_slot(void)
@@ -849,7 +879,7 @@ static void test_colour(void)
 		       sv_default[SV_COLOUR] == MENU_VAL_COLOUR_NEUTRAL &&
 		       sv_max[SV_COLOUR] == MENU_VAL_COLOUR_SRGB,
 	       "%s", "in every menu, Neutral by default, every preset");
-	EXPECT(OSD_PG_LOAD_COUNT - MENU_VAL_COLOUR_SRGB == 1u &&
+	EXPECT(OSD_PG_LOAD_COUNT - COLOUR_PRESET_USER == 1u &&
 		       OSD_PG_LOAD_BUILT - MENU_VAL_COLOUR_NEUTRAL == 0u &&
 		       OSD_PG_LOAD_ROW - OSD_PG_ROW_PICTURE_COLOUR == 0u,
 	       "%s", "the row with loaded names");
@@ -881,6 +911,34 @@ static void test_colour(void)
 		}
 		EXPECT(osd_menu_value(s) == last && store_puts == 0u, "store value %u: choice %u",
 		       v, osd_menu_value(s));
+	}
+	/*
+	 * the user colours (DDC/CI): the row names them, no key chooses them, and a key goes to the
+	 * first preset, or to the last one the image takes
+	 */
+	if (SILMA_COLOUR_USER) {
+		const uint8_t to[] = { MENU_VAL_COLOUR_NATIVE, MENU_VAL_COLOUR_SRGB };
+		const uint8_t ev[] = { KEV_UP, KEV_DOWN };
+		uint8_t k;
+
+		for (k = 0u; k < sizeof(to); k++) {
+			store[SV_COLOUR] = COLOUR_PRESET_USER;
+			choice_asked = 0xFFu;
+			svc_menu_values();
+			EXPECT(choice_asked == COLOUR_PRESET_USER &&
+				       osd_menu_value(s) == COLOUR_PRESET_USER && store_puts == 0u,
+			       "user colours: name %u, value %u", choice_asked, osd_menu_value(s));
+			open_row(s);
+			sample(KEV_OK);
+			EXPECT(osd_menu_compact(), "%s", "the row's card");
+			sample(ev[k]);
+			EXPECT(osd_menu_value(s) == to[k] && choice_asked == to[k] &&
+				       put_id == SV_COLOUR && put_v == to[k] &&
+				       put_src == SV_SRC_KEY,
+			       "a key from the user colours: %u", osd_menu_value(s));
+			sample(KEV_CLOSE);
+			store_puts = 0u;
+		}
 	}
 	/* built again: the edit state and the values are drawn again */
 	choice_ret = 1u;
@@ -918,6 +976,10 @@ static void test_store_keys(void)
 	(void)osd_menu_set_value(s, 38u);
 	EXPECT(values_put(s) == E_OK && bl_pct == 38u && osd_menu_value(s) == 38u, "E_BUSY: %u",
 	       bl_pct);
+	/* the services read these two from the store, so the menu does not show what it refused */
+	EXPECT(values_put(slot_of(MENU_USE_ROCKER)) == E_BUSY &&
+		       values_put(slot_of(MENU_USE_POWER_SAVING)) == E_BUSY,
+	       "%s", "rocker and power saving follow the store's refusal");
 	put_ret = E_OK;
 	s = slot_of(MENU_USE_SIGNAL_INFO);
 	if (s < BOARD_MENU_SLOTS) {
@@ -970,6 +1032,23 @@ static void test_store_keys(void)
 		EXPECT(put_id == SV_OSD_BLEND && put_v == 1u && blend_asked == 1u, "blend High: %u",
 		       put_v);
 	}
+	s = slot_of(MENU_USE_QUICK_PLACE);
+	key_put(s, MENU_VAL_QUICK_PLACE_AT_MENU);
+	EXPECT(put_id == SV_QUICK_WITH_MENU && put_v == 1u && cards_asked == 1u, "cards %u %u",
+	       put_v, cards_asked);
+	key_put(s, MENU_VAL_QUICK_PLACE_BOTTOM);
+	EXPECT(put_id == SV_QUICK_WITH_MENU && put_v == 0u && cards_asked == 0u, "cards %u %u",
+	       put_v, cards_asked);
+	s = slot_of(MENU_USE_ROCKER);
+	key_put(s, MENU_VAL_ROCKER_REVERSED);
+	EXPECT(put_id == SV_ROCKER && put_v == 1u, "rocker Reversed: %u", put_v);
+	key_put(s, MENU_VAL_ROCKER_NORMAL);
+	EXPECT(put_id == SV_ROCKER && put_v == 0u, "rocker Normal: %u", put_v);
+	s = slot_of(MENU_USE_POWER_SAVING);
+	key_put(s, MENU_VAL_POWER_SAVING_OFF);
+	EXPECT(put_id == SV_POWER_SAVING && put_v == STORE_OFF, "saving Off: %u", put_v);
+	key_put(s, MENU_VAL_POWER_SAVING_ON);
+	EXPECT(put_id == SV_POWER_SAVING && put_v == STORE_ON, "saving On: %u", put_v);
 	s = slot_of(MENU_USE_INPUT_SEL);
 	if (s < BOARD_MENU_SLOTS) {
 		key_put(s, SVC_INPUT_AUTO);
@@ -1039,7 +1118,21 @@ static void test_store_values(void)
 	EXPECT(blend_asked == 2u &&
 		       osd_menu_value(slot_of(MENU_USE_OSD_BLEND)) == MENU_VAL_OSD_BLEND_LOW,
 	       "blend Low from the store: %u", blend_asked);
-	EXPECT(store_puts == 0u, "%s", "neither goes back to the store");
+	store[SV_QUICK_WITH_MENU] = 1u;
+	store[SV_ROCKER] = 1u;
+	store[SV_POWER_SAVING] = STORE_OFF;
+	svc_menu_values();
+	EXPECT(cards_asked == 1u && osd_menu_value(slot_of(MENU_USE_QUICK_PLACE)) ==
+					    MENU_VAL_QUICK_PLACE_AT_MENU,
+	       "card place from the store: %u", cards_asked);
+	EXPECT(osd_menu_value(slot_of(MENU_USE_ROCKER)) == MENU_VAL_ROCKER_REVERSED &&
+		       osd_menu_value(slot_of(MENU_USE_POWER_SAVING)) == MENU_VAL_POWER_SAVING_OFF,
+	       "%s", "rocker and power saving from the store");
+	store[SV_POWER_SAVING] = STORE_ON;
+	svc_menu_values();
+	EXPECT(osd_menu_value(slot_of(MENU_USE_POWER_SAVING)) == MENU_VAL_POWER_SAVING_ON, "%s",
+	       "power saving On from the store");
+	EXPECT(store_puts == 0u, "%s", "none goes back to the store");
 	/* nothing changed: no consumer call */
 	bl_pct = 0xFFu;
 	orient_asked = 0xFFu;

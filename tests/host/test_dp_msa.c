@@ -390,6 +390,26 @@ static void refusal_facts(void)
 				     "edge 4:2:2 10");
 		}
 	}
+	/* no made timing: the line, the blanking on either axis, else the clock (no value) */
+	mode_1080p(&m);
+	m.h_total = 4400u;
+	dec_fill(&d);
+	EXPECT(dp_msa_refusal(DP_MSA_MADE, &m, DPCD_LINK_BW_2_7, 4u, &d) == E_POLICY,
+	       "MADE E_POLICY");
+	expect_facts(&d, POLICY_REASON_HT_COUNTER, POLICY_UNIT_PX, 4400u, 4095u, "4400 a line");
+	m.h_total = 1936u;
+	dec_fill(&d);
+	(void)dp_msa_refusal(DP_MSA_MADE, &m, DPCD_LINK_BW_2_7, 4u, &d);
+	expect_facts(&d, POLICY_REASON_NO_BLANK, POLICY_UNIT_PX, 1920u, 1919u, "16 pixels");
+	m.h_total = 2200u;
+	m.v_total = 1083u;
+	dec_fill(&d);
+	(void)dp_msa_refusal(DP_MSA_MADE, &m, DPCD_LINK_BW_2_7, 4u, &d);
+	expect_facts(&d, POLICY_REASON_NO_BLANK, POLICY_UNIT_LINES, 1080u, 1079u, "3 lines");
+	m.v_total = 1125u;
+	dec_fill(&d);
+	(void)dp_msa_refusal(DP_MSA_MADE, &m, DPCD_LINK_BW_2_7, 4u, &d);
+	expect_facts(&d, POLICY_REASON_STREAM, POLICY_UNIT_NONE, 0u, 0u, "clock");
 	/* M / N beyond any link, or a reserved format: no value to give */
 	mode_1080p(&m);
 	m.mvid = 32u;

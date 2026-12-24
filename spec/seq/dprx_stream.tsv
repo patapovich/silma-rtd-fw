@@ -10,7 +10,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 9	W	PB5:0xB54E	-	-	-	derived	V active low	-	-	-	main	PB5.4E	-	-
 10	W	PB5:0xB545	-	-	-	derived	H active high	h_active	-	-	main	PB5.45	-	-
 11	W	PB5:0xB546	-	-	-	derived	H active low	-	-	-	main	PB5.46	-	-
-12	W	PB5:0xB541	-	-	-	derived	H total high	h_total	-	-	main	PB5.41	-	-
+12	W	PB5:0xB541	-	-	-	derived	H total high	h_total, at most 4095: the factory makes no timing for a longer line, and on the bench the stream clock never locks at 4400 or 5500 pixels a line while 4000 pixels and the same pixel clock with a shorter line do. A stream with a longer line, fewer than 4 blank lines or fewer than 17 blank pixels is refused with its reason (lib/dp_msa.h DP_MSA_MADE)	-	-	main	PB5.41	-	-
 13	W	PB5:0xB542	-	-	-	derived	H total low	-	-	-	main	PB5.42	-	-
 14	W	PB5:0xB543	-	-	-	derived	H start high	h_total - h_active - 8: a fixed place after the made H sync, not the source's start	-	-	main	PB5.43	-	-
 15	W	PB5:0xB544	-	-	-	derived	H start low	-	-	-	main	PB5.44	-	-
@@ -21,7 +21,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 20	W	PB5:0xB54B	-	-	-	derived	V start high	v_total - v_active - 4, or - 2 with less than 12 lines of blanking (lib/dp_clk.h DP_CLK_V_LESS)	-	-	main	PB5.4B	-	-
 21	W	PB5:0xB54C	-	-	-	derived	V start low	-	-	-	main	PB5.4C	-	-
 22	W	PB5:0xB54F	-	0x00	-	const	V sync width high, positive	-	-	-	main	PB5.4F	-	-
-23	W	PB5:0xB550	-	0x03	-	const	V sync width 3 lines	-	-	-	main	PB5.50	-	-
+23	W	PB5:0xB550	-	-	-	derived	V sync width low	3 lines; with 4 or 5 lines of blanking one less than the V start, 1 or 2 (lib/dp_clk.h DP_CLK_V_SYNC_LINES): the factory keeps 3, which is not inside its V start there	-	-	main	PB5.50	-	-
 24	W	PB5:0xB535	-	-	-	derived	V delay, odd field, high	delay from the source's vertical blank mark to the made V sync in half link clocks: (4 (or 2) x h_total + 8 + 2048 / bits per component) pixels x link clock / pixel clock / 2; bits 23:16 are 0	-	-	main	PB5.35	-	-
 25	W	PB5:0xB536	-	-	-	derived	V delay, odd field, middle	-	-	-	main	PB5.36	-	-
 26	W	PB5:0xB537	-	-	-	derived	V delay, odd field, low	-	-	-	main	PB5.37	-	-

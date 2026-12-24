@@ -99,6 +99,31 @@ with tempfile.TemporaryDirectory() as d:
     check('render: l1b rows as += under ifeq ($(LAYOUT),l1b), none where no row applies',
           'ifeq ($(LAYOUT),l1b)\nCSRCS += \\\n\tu.c \\\n\tv.c\n' in blk and 'BANK5_SRCS += \\\n\tv.c\n' in blk
           and 'LAYOUT' not in dpb, blk)
+    st = G.read_table(table(d, ''.join([
+        'kernel/vectors.s\tmain\tall\tfirst\n',
+        'on.s\tmain\tcoretest\tx\n',
+        'off.s\tmain\t!coretest\tx\n',
+        's.c\tbank5\tstudy\tx\n',
+        'm.c\tbank6 | study: bank7\tdebug !lab !dp\tx\n',
+        'k.c\tbank5\tall\tx\n',
+        'u.c\tbank7\tl1b !dp !lab\tx\n'])))
+    s0, s1 = G.lists(st, 'debug'), G.lists(st, 'debug', True)
+    check('study: DEBUG without LAB and DP, in layout l0 only', [k for k in G.KEYS if 's.c' in G.lists(st, k)['CSRCS']]
+          == ['debug', 'debug-xtal', 'debug-dout', 'debug-none'] and not any('s.c' in G.lists(st, k, True)['CSRCS'] for k in G.KEYS))
+    check('study: a layout removes and moves modules', s0['CSRCS'] == ['s.c', 'm.c', 'k.c'] and s0['BANK7_SRCS'] == ['m.c']
+          and s1['CSRCS'] == ['m.c', 'k.c', 'u.c'] and s1['BANK6_SRCS'] == ['m.c'] and s1['BANK7_SRCS'] == ['u.c']
+          and s1['ASRCS'] == ['kernel/vectors.s', 'off.s'], (s0, s1))
+    # make itself reads the rendered block: each list of layout l1b holds the files of lists()
+    smk = os.path.join(d, 'study.mk')
+    open(smk, 'w').write(G.render(st, 'spec/build/t.tsv') + '\n$(foreach v,CSRCS ASRCS BANK5_SRCS BANK6_SRCS BANK7_SRCS,'
+                         '$(info $(v)=$(sort $($(v)))))\nall: ;\n')
+    for lay, want in (('l0', s0), ('l1b', s1)):
+        p = subprocess.run(['make', '-s', '--no-print-directory', '-f', smk, 'DEBUG=1', 'SILMA_LAB=0', 'SILMA_DP=0', 'SILMA_CLK_RUN=1',
+                            'SILMA_BL_PWM=1', 'AUDIO=dac', 'LAYOUT=' + lay], capture_output=True, text=True,
+                           env={k: v for k, v in os.environ.items() if k not in ('MAKEFLAGS', 'MFLAGS', 'MAKELEVEL')})
+        got = dict(ln.split('=', 1) for ln in p.stdout.splitlines() if '=' in ln)
+        check('study: make reads the lists of layout %s' % lay, got == {v: ' '.join(sorted(want[v])) for v in got}
+              and len(got) == 5, (got, p.stderr))
     check('!l1b refused', refused(d, 'a.c\tmain\t!l1b\tx\n', '!l1b'))
     check('l1b in an override refused', refused(d, 'a.c\tmain | l1b: bank6\tall\tx\n', 'area override'))
     a7 = G.read_table(table(d, 'kernel/vectors.s\tmain\tall\tfirst\na.c\tbank6 | debug: bank7\tall\tx\nw.c\tbank7\tl1b !dp\tx\n'))

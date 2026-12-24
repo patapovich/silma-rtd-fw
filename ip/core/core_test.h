@@ -3,15 +3,16 @@
 /*
  * 8051 core test of DEBUG builds (C5 41 t a, spec/core_test.md, BL-145): the test runs in the main
  * loop and writes the export block DC00-DC4F (kernel/kshared.h X_CORE_TEST,
- * ip/core/core_test_blk.h). DEBUG builds link ip/core/core_test_dbg.c in code bank 5; release, LAB
- * and DP builds do not (no room: the LAB main area for the INT1 part, the DP XDATA) and get no
- * declaration.
+ * ip/core/core_test_blk.h). The images with the bench studies (lib/study_image.h) link
+ * ip/core/core_test_dbg.c in code bank 5; release, LAB, DP and L1b DEBUG builds do not (no room:
+ * the LAB main area for the INT1 part, the DP XDATA, the L1b code banks) and get no declaration.
  */
 #ifndef SILMA_IP_CORE_CORE_TEST_H
 #define SILMA_IP_CORE_CORE_TEST_H
 
 #include "port/compiler.h"
-#include "lib/records.h" /* uint8_t, E_* codes */
+#include "lib/records.h"     /* uint8_t, E_* codes */
+#include "lib/study_image.h" /* SILMA_STUDY */
 
 /*
  * the builds that link the core test (svc/svc.h hooks, kernel/int1.h INT1_CORE_IMAGE), and the core
@@ -20,7 +21,7 @@
 #ifdef SILMA_FIRST_CORE
 #define CORE_TEST_IMAGE 1
 #else
-#define CORE_TEST_IMAGE (SILMA_DEBUG && !SILMA_LAB && !SILMA_DP)
+#define CORE_TEST_IMAGE SILMA_STUDY
 #endif
 
 #if CORE_TEST_IMAGE

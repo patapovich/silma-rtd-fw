@@ -837,6 +837,14 @@ BANK7_SRCS := \
 	svc/svc_vcp.c \
 	lib/mccs_caps.c
 ifeq ($(LAYOUT),l1b)
+CSRCS := $(filter-out \
+	svc/svc_colour_dbg.c \
+	ip/colour/colour.c \
+	ip/colour/colour_curves.c \
+	ip/colour/colour_matrices.c \
+	ip/colour/shp_dbg.c \
+	ip/core/core_test_dbg.c \
+	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
@@ -845,6 +853,43 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
+ASRCS := $(filter-out \
+	kernel/vec_core_test.s,$(ASRCS))
+ASRCS += \
+	kernel/vec_core_off.s
+BANK5_SRCS := $(filter-out \
+	ip/core/core_test_dbg.c,$(BANK5_SRCS))
+BANK5_SRCS += \
+	ip/osd/osd_bar.c
+BANK6_SRCS := $(filter-out \
+	svc/svc_colour_dbg.c \
+	ip/colour/colour.c \
+	ip/colour/colour_curves.c \
+	ip/colour/colour_matrices.c \
+	ip/colour/shp_dbg.c,$(BANK6_SRCS))
+BANK6_SRCS += \
+	svc/svc_ir.c \
+	ip/ir/ir.c \
+	lib/ir_key.c \
+	board/$(BOARD)/ir_in.c \
+	board/$(BOARD)/ir_cfg.c \
+	svc/svc_cec.c \
+	lib/cec_tv.c \
+	ip/cec/cec_soft.c \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c
+BANK7_SRCS := $(filter-out \
+	svc/svc_ir.c \
+	ip/ir/ir.c \
+	lib/ir_key.c \
+	board/$(BOARD)/ir_in.c \
+	board/$(BOARD)/ir_cfg.c \
+	svc/svc_cec.c \
+	lib/cec_tv.c \
+	ip/cec/cec_soft.c \
+	ip/osd/osd_bar.c \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
@@ -1172,6 +1217,14 @@ BANK7_SRCS := \
 	svc/svc_vcp.c \
 	lib/mccs_caps.c
 ifeq ($(LAYOUT),l1b)
+CSRCS := $(filter-out \
+	svc/svc_colour_dbg.c \
+	ip/colour/colour.c \
+	ip/colour/colour_curves.c \
+	ip/colour/colour_matrices.c \
+	ip/colour/shp_dbg.c \
+	ip/core/core_test_dbg.c \
+	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
@@ -1180,6 +1233,43 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
+ASRCS := $(filter-out \
+	kernel/vec_core_test.s,$(ASRCS))
+ASRCS += \
+	kernel/vec_core_off.s
+BANK5_SRCS := $(filter-out \
+	ip/core/core_test_dbg.c,$(BANK5_SRCS))
+BANK5_SRCS += \
+	ip/osd/osd_bar.c
+BANK6_SRCS := $(filter-out \
+	svc/svc_colour_dbg.c \
+	ip/colour/colour.c \
+	ip/colour/colour_curves.c \
+	ip/colour/colour_matrices.c \
+	ip/colour/shp_dbg.c,$(BANK6_SRCS))
+BANK6_SRCS += \
+	svc/svc_ir.c \
+	ip/ir/ir.c \
+	lib/ir_key.c \
+	board/$(BOARD)/ir_in.c \
+	board/$(BOARD)/ir_cfg.c \
+	svc/svc_cec.c \
+	lib/cec_tv.c \
+	ip/cec/cec_soft.c \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c
+BANK7_SRCS := $(filter-out \
+	svc/svc_ir.c \
+	ip/ir/ir.c \
+	lib/ir_key.c \
+	board/$(BOARD)/ir_in.c \
+	board/$(BOARD)/ir_cfg.c \
+	svc/svc_cec.c \
+	lib/cec_tv.c \
+	ip/cec/cec_soft.c \
+	ip/osd/osd_bar.c \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
@@ -3254,6 +3344,14 @@ BANK7_SRCS := \
 	svc/svc_vcp.c \
 	lib/mccs_caps.c
 ifeq ($(LAYOUT),l1b)
+CSRCS := $(filter-out \
+	svc/svc_colour_dbg.c \
+	ip/colour/colour.c \
+	ip/colour/colour_curves.c \
+	ip/colour/colour_matrices.c \
+	ip/colour/shp_dbg.c \
+	ip/core/core_test_dbg.c \
+	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
@@ -3262,6 +3360,43 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
+ASRCS := $(filter-out \
+	kernel/vec_core_test.s,$(ASRCS))
+ASRCS += \
+	kernel/vec_core_off.s
+BANK5_SRCS := $(filter-out \
+	ip/core/core_test_dbg.c,$(BANK5_SRCS))
+BANK5_SRCS += \
+	ip/osd/osd_bar.c
+BANK6_SRCS := $(filter-out \
+	svc/svc_colour_dbg.c \
+	ip/colour/colour.c \
+	ip/colour/colour_curves.c \
+	ip/colour/colour_matrices.c \
+	ip/colour/shp_dbg.c,$(BANK6_SRCS))
+BANK6_SRCS += \
+	svc/svc_ir.c \
+	ip/ir/ir.c \
+	lib/ir_key.c \
+	board/$(BOARD)/ir_in.c \
+	board/$(BOARD)/ir_cfg.c \
+	svc/svc_cec.c \
+	lib/cec_tv.c \
+	ip/cec/cec_soft.c \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c
+BANK7_SRCS := $(filter-out \
+	svc/svc_ir.c \
+	ip/ir/ir.c \
+	lib/ir_key.c \
+	board/$(BOARD)/ir_in.c \
+	board/$(BOARD)/ir_cfg.c \
+	svc/svc_cec.c \
+	lib/cec_tv.c \
+	ip/cec/cec_soft.c \
+	ip/osd/osd_bar.c \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
@@ -3570,6 +3705,14 @@ BANK7_SRCS := \
 	svc/svc_vcp.c \
 	lib/mccs_caps.c
 ifeq ($(LAYOUT),l1b)
+CSRCS := $(filter-out \
+	svc/svc_colour_dbg.c \
+	ip/colour/colour.c \
+	ip/colour/colour_curves.c \
+	ip/colour/colour_matrices.c \
+	ip/colour/shp_dbg.c \
+	ip/core/core_test_dbg.c \
+	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
@@ -3578,6 +3721,43 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
+ASRCS := $(filter-out \
+	kernel/vec_core_test.s,$(ASRCS))
+ASRCS += \
+	kernel/vec_core_off.s
+BANK5_SRCS := $(filter-out \
+	ip/core/core_test_dbg.c,$(BANK5_SRCS))
+BANK5_SRCS += \
+	ip/osd/osd_bar.c
+BANK6_SRCS := $(filter-out \
+	svc/svc_colour_dbg.c \
+	ip/colour/colour.c \
+	ip/colour/colour_curves.c \
+	ip/colour/colour_matrices.c \
+	ip/colour/shp_dbg.c,$(BANK6_SRCS))
+BANK6_SRCS += \
+	svc/svc_ir.c \
+	ip/ir/ir.c \
+	lib/ir_key.c \
+	board/$(BOARD)/ir_in.c \
+	board/$(BOARD)/ir_cfg.c \
+	svc/svc_cec.c \
+	lib/cec_tv.c \
+	ip/cec/cec_soft.c \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c
+BANK7_SRCS := $(filter-out \
+	svc/svc_ir.c \
+	ip/ir/ir.c \
+	lib/ir_key.c \
+	board/$(BOARD)/ir_in.c \
+	board/$(BOARD)/ir_cfg.c \
+	svc/svc_cec.c \
+	lib/cec_tv.c \
+	ip/cec/cec_soft.c \
+	ip/osd/osd_bar.c \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \

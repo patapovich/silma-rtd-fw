@@ -124,22 +124,37 @@ static void sweep(void)
 
 static void refusals(void)
 {
+	unsigned int blank;
+	unsigned int start;
+
 	set(8000, 800, 525, 640, 480);
 	EXPECT(!dp_clk_plan(&t, RBR, &c), "%s", "8 MHz: below the PLL");
-	set(600000, 4400, 2250, 3840, 2160);
+	set(600000, 4000, 2222, 3840, 2160);
 	EXPECT(!dp_clk_plan(&t, HBR2, &c), "%s", "600 MHz: above the PLL");
 	set(148500, 1936, 1125, 1920, 1080);
 	EXPECT(!dp_clk_plan(&t, HBR, &c), "%s", "16 pixels of blanking");
-	set(148500, 2200, 1085, 1920, 1080);
-	EXPECT(!dp_clk_plan(&t, HBR, &c), "%s", "5 lines of blanking");
+	set(148500, 2200, 1083, 1920, 1080);
+	EXPECT(!dp_clk_plan(&t, HBR, &c), "%s", "3 lines of blanking");
+	set(148500, 4096, 1125, 1920, 1080);
+	EXPECT(!dp_clk_plan(&t, HBR, &c), "%s", "4096 pixels a line");
+	set(148500, 4095, 1125, 1920, 1080);
+	EXPECT(dp_clk_plan(&t, HBR, &c), "%s", "4095 pixels a line");
+	/* 4 to 6 lines: a made sync that ends before the made start */
+	for (blank = 4u; blank <= 6u; blank++) {
+		set(148500, 2200, 1080u + blank, 1920, 1080);
+		EXPECT(dp_clk_plan(&t, HBR, &c), "%u lines of blanking", blank);
+		start = blank - DP_CLK_V_LESS(blank);
+		EXPECT(DP_CLK_V_SYNC_LINES(start) == blank - 3u, "%u lines of blanking: sync %u",
+		       blank, DP_CLK_V_SYNC_LINES(start));
+	}
 	/* N30: 9 lines of blanking, the made V sync 2 lines after its start: 2 x 2128 + 264 pixels
 	 */
 	set(98550, 2128, 1545, 2048, 1536);
 	EXPECT(dp_clk_plan(&t, RBR, &c), "%s", "N30: refused");
 	EXPECT(c.vs_delay == 0x0E83u, "N30: V delay %04X", c.vs_delay);
-	set(148500, 65535, 65535, 1920, 1080);
+	set(8500, 4095, 65535, 1920, 1080);
 	EXPECT(dp_clk_plan(&t, HBR2, &c) && c.half_line == 0xFFFu && c.every == 0u, "%s",
-	       "the largest totals: the half line stays in its 12 bits");
+	       "the longest line: the half line stays in its 12 bits");
 }
 
 int main(void)

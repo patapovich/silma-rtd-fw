@@ -147,6 +147,8 @@ open fact that would define it is named.
      `placed_scene`), so the preview is what the panel shows.
    - Auto rotation walks the map rows 0 .. 0x3A3E - 1 only; the rows behind them draw nothing. Refused: a total above
      the row count, and in 24 x 36 cells a walked row below 10 lines.
+     A walked row below 16 lines right before a row of tiles is not refused, but the chip draws that row of tiles wrong
+     (README "Rotation").
    - Auto rotation turns the map plane (map plane = sum of the walked row heights x widest row), not the window box; windows
      are written in the panel frame by software. So the generator pads the map to the card box (a clear blank to
      full width in one row, clear spacer rows below) or the cells land shifted (the model shows it: unpadded maps

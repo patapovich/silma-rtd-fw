@@ -161,8 +161,8 @@ static void dbg_run(uint8_t ev)
 			if (svc_panel_bl_lit())
 				svc_menu_key(arg);
 			break;
-		case DBG_CMD_COLOUR: /* colour stage proof (design:colour), not LAB / DP */
-			if (!SILMA_LAB && !SILMA_DP)
+		case DBG_CMD_COLOUR: /* colour stage proof (design:colour), study images */
+			if (SILMA_STUDY)
 				svc_colour_dbg(arg, arg2);
 			break;
 		case DBG_CMD_AUDIO: /* receiver audio registers, EDID with audio (not LAB) */
@@ -194,7 +194,7 @@ static void dbg_run(uint8_t ev)
 	} else if (ev == EV_AUDIO) {
 		svc_audio_dbg_tick();
 	} else if (ev == EV_COLOUR_SYNC) {
-		if (!SILMA_LAB && !SILMA_DP)
+		if (SILMA_STUDY)
 			svc_colour_sync();
 	}
 }

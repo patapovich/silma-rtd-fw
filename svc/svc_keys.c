@@ -17,6 +17,7 @@
 #include "lib/key_event.h"
 #include "lib/key_scan.h"
 #include "lib/key_timing.h"
+#include "lib/settings_values.h"
 #include "svc/svc.h"
 #include "svc/svc_cec.h"
 #include "svc/svc_ir.h"
@@ -91,9 +92,18 @@ static void reset_step(uint16_t now)
 		keys_svc.reset = KR_OFF;
 }
 
+/* the event codes of a direction pair differ in this bit (KEY_PAIR in act()) */
+#define KEY_PAIR 1u
+STATIC_ASSERT((KEV_UP ^ KEY_PAIR) == KEV_DOWN && (KEV_LEFT ^ KEY_PAIR) == KEV_RIGHT &&
+		      KEV_DOWN == KEV_UP + 1u && KEV_LEFT == KEV_DOWN + 1u,
+	      "the four directions in a row, two pairs");
+
 /**
  * act() - count one logical event and act on it
  * @ev: KEV_* with KEV_REPEAT
+ *
+ * The setting Rocker direction (spec/keys/README.md "Rocker direction") swaps the directions here,
+ * so a key held over the change goes on in the new direction and nothing before this sees it.
  *
  * Context: main.
  */
@@ -101,6 +111,10 @@ static void act(uint8_t ev)
 {
 	uint8_t code = (uint8_t)(ev & KEV_EVENT_MASK);
 
+	if (code >= KEV_UP && code <= KEV_RIGHT && svc_set_get(SV_ROCKER) != 0u) {
+		ev ^= KEY_PAIR;
+		code ^= KEY_PAIR;
+	}
 	keys_svc.last_ev = ev;
 	if (keys_svc.ev_count[code] != U8_MAX)
 		keys_svc.ev_count[code]++;

@@ -57,7 +57,7 @@ uint16_t first_bank_code(uint8_t page) BANKED;
  * @a: its argument
  * @detail: its result, 0 = good
  * @res: XDATA bytes of the record
- * @n: how many
+ * @n: how many, up to CORE_TEST_SIZE - CORE_TEST_RES; more write nothing
  *
  * Context: boot, main context.
  */

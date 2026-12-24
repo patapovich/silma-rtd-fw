@@ -169,16 +169,17 @@ void chip_typec_attach(uint8_t cc1) BANKED
  * physical lane carries each logical one, the lanes whose P and N the board swaps, and the lane
  * that gives the link clock.
  *
- * All four lanes DP receive with their termination off, four DP lanes (no USB3 beside them) and
- * the orientation bit of the connected pin: what the reference build writes when the source
- * configures DP Alt Mode, pin assignment C (emu2 run of the reference build with a DP Alt
+ * All four lanes DP receive with their termination on, as in the factory firmware
+ *, four DP lanes (no USB3 beside them) and the orientation bit of the
+ * connected pin: the last two are what the reference build writes when the source configures
+ * DP Alt Mode, pin assignment C (emu2 run of the reference build with a DP Alt
  * partner; the boot default is). The mode byte is changed bit by bit, as the
  * factory firmware does: its receive sample setting, bits 3:0, keeps the chip's reset
  * value 0F. Pin assignment E takes the same bytes
  * (the two differ in lane map and polarity only). The board's port
  * description offers C and E only (spec/dp/pd_cfg.tsv): pin assignment D, two DP lanes beside
- * USB3, would need other bytes and is never configured. Whether the lanes
- * lock with them is open fact OF-M4-09 (a DP Alt source in both orientations).
+ * USB3, would need other bytes and is never configured. The lanes lock with
+ * them in both orientations, pin assignment C (E was not run).
  *
  * At the same moment the AUX pair on the SBU contacts follows the plug: AUX+ and AUX- change
  * contacts when it is turned over, and pin assignment E has them the other way round than C. The
@@ -186,8 +187,8 @@ void chip_typec_attach(uint8_t cc1) BANKED
  * (C on CC1 and E on CC2 straight with pulls 02 / 40, C on CC2 and E on CC1
  * swapped with pulls 01 / 80; the pulls' meaning is OF-DP-14, belief: the DP sink bias of AUX+ up
  * and AUX- down). With the swap off no request of a laptop on CC2 was decoded, while
- * the same laptop trains on CC1; belief until a try with it on: the swap is the
- * cause (OF-M4-19). The pins' function stays the chip's reset value, the AUX pair
+ * the same laptop trains on CC1; with it on a laptop trains on CC2 too
+ *. The pins' function stays the chip's reset value, the AUX pair
  *. The detach table and every attach turn the swap and the pulls off
  * again. Context: main.
  */

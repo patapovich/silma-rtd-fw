@@ -4,6 +4,7 @@
 """Wire data of the style v2 OSD pages (tools/gen_osd_page.py): zero-run packer against its unpacker model, the
 2-bit and blank cell formats field by field (char_cmd.tsv), the shared colour bit rule, rounded window bytes and
 corner profiles, and the bench info page (counts pinned, so a change of the scene shows here)."""
+import itertools
 import copy
 import os
 import random
@@ -665,8 +666,11 @@ def test_compact_cut():
         assert [k for k in range(len(a)) if a[k][0] != b[k][0]] == [out.walk - 1], label
         walked = [h for h, _ in b[:out.walk]]
         assert sum(walked) == top + height == out.h and min(walked) >= P.REMAP_ROW_MIN == 10, (label, walked)
-        # the last tile row of the item lies inside the walk, right above the padding row
-        assert any(c[0] == 't' for c in b[out.walk - 3][1]), label
+        # the last tile row of the item lies inside the walk, above its rest and the padding row; before a gap row
+        # (Aspect) those two are one map row
+        r1 = sc.items[label]['rows'][1]
+        last = out.walk - (2 if P.joined(out.rows[r1 - 1], out.rows[r1], ch) else 3)
+        assert (last == out.walk - 2) == (label == 'Aspect') and any(c[0] == 't' for c in b[last][1]), label
         assert all(c == ('b', sc.ctx['tile_w'], 0) for c in b[out.walk - 1][1]), label
     low = P.compact_scene(sc, 'Brightness', plain)
     try:
@@ -793,7 +797,9 @@ def test_load_row():
                 continue
             o = D.ORIENTS[pi % len(D.ORIENTS)]
             row = D.load_menu(data['menu_path'], 'picture', D.RELEASE_VERSION)[load['row']]
-            assert load['choices'] == row['choices'].split('|') == ['Native', 'Neutral', 'Warm', 'Cool', 'sRGB']
+            assert load['choices'] == row['choices'].split('|') == \
+                ['Native', 'Neutral', 'Warm', 'Cool', 'sRGB', 'User']
+            assert row['shown'] == 1 and D.key_choices(row) == load['choices'][:-1]
             assert load['choices'][load['built']] == row['value'] == 'Neutral'
             wpt, pidx = len(pool[0]) // W, font[('picture', o % 180)][2]
 
@@ -930,6 +936,104 @@ def test_grid_edges():
     assert (w['x0'], w['y0']) == (99, 0), w
     assert P.REMAP_ROWS_MAX == 0xFF
     print('90 / 270 grid edges: ok')
+
+
+def test_place_of_the_drawn_card():
+    # the card's window box as the program draws it, at each of the nine origins, turned back to the viewer: the
+    # margin on the sides the preset names, centred on the others. Before, the menu pages and the quick card were
+    # 6 px off at 90 (the window starts behind the unused part of the last band, turn_window)
+    data, (_stream, progs, _db, _npool) = stream_of()
+    step, seen = data['position_step'], 0
+    for pi, prog in enumerate(progs):
+        o = D.ORIENTS[pi % len(D.ORIENTS)]
+        lay, sc = P.page_layout(data, P.board_profile(data), o, prog['page'])
+        scale, (vw, vh) = lay['mode'][2], lay['viewer']
+        box = P.turn_window(next(w for w in sc.windows if w['n'] == 0), o, sc.w, sc.h, sc.ctx['tile_w'])
+        pw, ph = (box['x1'] - box['x0'] + 1) * scale, (box['y1'] - box['y0'] + 1) * scale
+        w, h = (ph, pw) if o in (90, 270) else (pw, ph)
+        for preset, (hx, v) in zip(D.PLACES, prog['places']):
+            at = D.panel_to_view(o, hx * step + box['x0'] * scale, v + box['y0'] * scale, pw, ph, vw, vh)
+            want = D.place_view(preset, w, h, vw, vh, lay['margin'])
+            across = 0 if o in (0, 180) else 1  # the step rounding is on the panel's horizontal axis only
+            assert abs(at[across] - want[across]) < step and at[1 - across] == want[1 - across], \
+                (prog['page'], o, preset, at, want)
+            seen += 1
+    print('drawn card: %d places' % seen)
+
+
+def test_gap_row_joined():
+    """90 / 270 (README.md "Rotation"): a gap row is one map row with the rest of the text row above it, so on the bench
+    panel no page and no card has a row of tiles whose row before it in the walk (90: the one above, 270: the one
+    below) is under D.REMAP_TEXT_GAP lines; the lines and the count of map_rows() stay those of the scene"""
+    n = 0
+    for inputs, o in itertools.product((None, 'dp', 'audio'), (90, 270)):
+        data = D.load_all(ROOT, inputs=inputs)
+        prof = P.board_profile(data)
+        lay = D.layout_pages(data, prof, o, data['style']['default_variant'])
+        scenes = dict(lay['scenes'])
+        for page in ('quick', 'signal', 'nosig', 'refused'):
+            scenes[page] = P.page_layout(data, prof, o, page)[0]['scenes'][page]
+        for page, sc in scenes.items():
+            ch = sc.ctx['cell_h']
+            rows = P.sram_rows(sc, o, ch, data['limits']['max_row_height'])
+            assert sum(h for h, _ in rows) == sc.h, (inputs, o, page)
+            assert len(rows) - P.map_rows(sc.rows, ch) == (sc.h > sc.y), (inputs, o, page)
+            walk = rows if o == 90 else rows[::-1]
+            for (h, _), (_, cells) in zip(walk, walk[1:]):
+                if any(c[0] == 't' for c in cells):
+                    n += 1
+                    assert h >= D.REMAP_TEXT_GAP, (inputs, o, page, [x for x, _ in rows])
+    assert n > 200, n
+
+
+def test_card_compact_places():
+    # the setting "Quick card" At menu puts the compact card at any preset (STYLE.md "Quick card"), on every panel
+    # profile and orientation: within a step of the preset; only at the top at 0 / 90, where the rows above the item
+    # come first in the plane and the origin holds no negative value, it may stand lower: never lower than its own row
+    # in the menu page at that preset. Never closer to an edge than the margin
+    data, page, seen, low = D.load_all(), 'picture', 0, set()
+    step = data['position_step']
+    items = [r['label'] for r in D.load_menu(data['menu_path'], page, D.RELEASE_VERSION) if r.get('picture') == 'yes']
+    for prof in data['panels']:
+        for o in D.ORIENTS:
+            lay, sc = P.page_layout(data, prof, o, page)
+            plain = P.page_layout(data, prof, o, page, select={page: None})[1]
+            cell_h, scale, (vw, vh) = lay['mode'][1], lay['mode'][2], lay['viewer']
+            for label in items:
+                cur, top, height = P.compact_scene(sc, label, plain)
+                if o in (180, 270):
+                    cur = (P.compact_fold if o == 180 else P.compact_cut)(cur, label, top, height, cell_h)
+                places = P.box_places(data, lay, cur, o, top, height, data['style']['quick_position'])[0]
+                box = P.turn_window(dict(x0=0, y0=top, x1=cur.w - 1, y1=top + height - 1, corners=''), o, cur.w, cur.h,
+                                    cur.ctx['tile_w'])
+                w, h = cur.w * scale, height * scale
+                for preset, (hx, v) in zip(D.PLACES, places):
+                    x, y = D.panel_to_view(o, hx * step + box['x0'] * scale, v + box['y0'] * scale,
+                                           *((h, w) if o in (90, 270) else (w, h)), vw, vh)
+                    wx, wy = D.place_view(preset, w, h, vw, vh, lay['margin'])
+                    row = D.place_view(preset, sc.w * scale, sc.h * scale, vw, vh, lay['margin'])[1] + top * scale
+                    at = (prof['name'], o, label, preset, x - wx, y - wy)
+                    assert abs(x - wx) <= step and min(x, y, vw - x - w, vh - y - h) >= lay['margin'], at
+                    if abs(y - wy) > step:
+                        low.add((o, preset))
+                        assert wy < y <= row, at
+                    seen += 1
+    assert low == {(o, p) for o in (0, 90) for p in ('top_left', 'top', 'top_right')}, low
+    print('compact cards: %d places' % seen)
+
+
+def test_card_short_every_panel():
+    # the short signal card has a place on every panel profile at every orientation (180 was refused on the 13.3 inch
+    # 1920 x 1080 panel, whose hidden row is 5 lines higher than the margin)
+    data = D.load_all()
+    for prof in data['panels']:
+        for o in (180, 270):
+            lay = P.page_layout(data, prof, o, 'signal')[0]
+            short = P.card_short(data, lay, 'signal', o)
+            at = short['places'][D.PLACES.index(lay['place']['signal'])]
+            off = {180: at[1], 270: at[0] * data['position_step']}[o] + \
+                sum(r['h'] for r in lay['scenes']['signal'].rows[len(short['scene'].rows):]) * lay['mode'][2] - lay['margin']
+            assert 0 <= off <= max(lay['margin'] // P.SHORT_SLACK, data['position_step']), (prof['name'], o, off, lay['margin'])
 
 
 def test_card_short():

@@ -24,7 +24,7 @@ struct menu_row_info {
 #define MENU_PAGE_DETAILS  5u
 #define MENU_PAGE_SYSTEM   6u
 /* value slot of the setting "Picture edit" (choice 0 = Compact; osd_menu_set_compact()) */
-#define MENU_COMPACT_SLOT 14u
+#define MENU_COMPACT_SLOT 15u
 
 static const struct menu_row mp_menu[] = {
 	/* Picture */
@@ -123,35 +123,39 @@ static const struct menu_row mp_osd[] = {
 	{ .kind = MENU_ROW_ENUM, .slot = 11u, .max = 3u, .step = 1u, .disabled = false },
 	/* Position */
 	{ .kind = MENU_ROW_ENUM, .slot = 12u, .max = 8u, .step = 1u, .disabled = false },
+	/* Quick card */
+	{ .kind = MENU_ROW_ENUM, .slot = 13u, .max = 1u, .step = 1u, .disabled = false },
 	/* Transparency */
-	{ .kind = MENU_ROW_ENUM, .slot = 13u, .max = 2u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 14u, .max = 2u, .step = 1u, .disabled = false },
 	/* Picture edit */
-	{ .kind = MENU_ROW_ENUM, .slot = 14u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 15u, .max = 1u, .step = 1u, .disabled = false },
 	/* Back */
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
 
-static const struct menu_row_info mp_osd_info[] = { { "Rotation", 0u },
-						    { "Position", 5u },
-						    { "Transparency", 0u },
-						    { "Picture edit", 0u },
-						    { "Back", 0u } };
+static const struct menu_row_info mp_osd_info[] = { { "Rotation", 0u },     { "Position", 5u },
+						    { "Quick card", 0u },   { "Transparency", 0u },
+						    { "Picture edit", 0u }, { "Back", 0u } };
 
 static const struct menu_row mp_settings[] = {
 	/* Signal info */
-	{ .kind = MENU_ROW_ENUM, .slot = 15u, .max = 1u, .step = 1u, .disabled = false },
-	/* Scaler delay */
 	{ .kind = MENU_ROW_ENUM, .slot = 16u, .max = 1u, .step = 1u, .disabled = false },
+	/* Scaler delay */
+	{ .kind = MENU_ROW_ENUM, .slot = 17u, .max = 1u, .step = 1u, .disabled = false },
+	/* Rocker direction */
+	{ .kind = MENU_ROW_ENUM, .slot = 18u, .max = 1u, .step = 1u, .disabled = false },
+	/* Power saving */
+	{ .kind = MENU_ROW_ENUM, .slot = 19u, .max = 1u, .step = 1u, .disabled = false },
 	/* Reset all settings */
-	{ .kind = MENU_ROW_CONFIRM, .slot = 17u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_CONFIRM, .slot = 20u, .max = 1u, .step = 1u, .disabled = false },
 	/* Back */
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
 
-static const struct menu_row_info mp_settings_info[] = { { "Signal info", 0u },
-							 { "Scaler delay", 0u },
-							 { "Reset all settings", 0u },
-							 { "Back", 0u } };
+static const struct menu_row_info mp_settings_info[] = {
+	{ "Signal info", 0u },  { "Scaler delay", 0u },       { "Rocker direction", 0u },
+	{ "Power saving", 0u }, { "Reset all settings", 0u }, { "Back", 0u }
+};
 
 static const struct menu_row mp_details[] = {
 	/* Input */

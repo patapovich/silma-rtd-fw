@@ -146,7 +146,7 @@ def core(tmp, sdcc_bin):
     m = re.search(r'^XSEG\s+([0-9A-F]+)\s+([0-9A-F]+) =', open(os.path.join(out, 'first.map')).read(), re.M)
     top = int(m.group(1), 16) + int(m.group(2), 16)
     check(top <= nums['FC_PAGE_FIRST'] << 8, 'core: the variables end at 0x%04X, below the pages it tries' % top)
-    tables = [os.path.join(ROOT, 'spec', 'first', t) for t in ('writes.tsv', 'writes_core.tsv')]
+    tables = [os.path.join(ROOT, 'spec', 'first', t) for t in ('writes.tsv', 'writes_core.tsv', 'writes_ctest.tsv')]
     rc, log = gate(out, 'rl6432', *tables)
     check(rc == 0, 'core: the gate passes with both tables')
     rc, log = gate(out, 'rl6432')
@@ -168,10 +168,10 @@ def panel_look(tmp, sdcc_bin):
         return
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(man.get('look') is True and man['name'] == 'first-look-rtd2556t_97', 'look: the manifest says so')
-    tables = [os.path.join(ROOT, 'spec', 'first', t) for t in ('writes.tsv', 'writes_core.tsv', 'writes_look.tsv')]
+    tables = [os.path.join(ROOT, 'spec', 'first', t) for t in ('writes.tsv', 'writes_core.tsv', 'writes_ctest.tsv', 'writes_look.tsv')]
     rc, log = gate(out, 'rl6432', *tables)
-    check(rc == 0, 'look: the gate passes with the three tables')
-    rc, log = gate(out, 'rl6432', *tables[:2])
+    check(rc == 0, 'look: the gate passes with its tables')
+    rc, log = gate(out, 'rl6432', *tables[:-1])
     check(rc == 1 and all(x in log for x in ('0xFE12', '0xFE14', '0x9DA4')), 'look: the gate stops without its table')
     for name, addr, old, new in (('the backlight on', '#0xfe14', '#0x01', '#0x00'), ('a native write', '#0x9da4', '#0x90', '#0x80')):
         d = os.path.join(tmp, 'look-fault')
@@ -205,10 +205,10 @@ def link_look(tmp, sdcc_bin):
         return
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(man.get('look') is True and man.get('link') is True and man['name'] == 'first-link-rtd2556t_97', 'link: the manifest says so')
-    tables = [os.path.join(ROOT, 'spec', 'first', t) for t in ('writes.tsv', 'writes_core.tsv', 'writes_look.tsv', 'writes_link.tsv')]
+    tables = [os.path.join(ROOT, 'spec', 'first', t) for t in ('writes.tsv', 'writes_core.tsv', 'writes_ctest.tsv', 'writes_look.tsv', 'writes_link.tsv')]
     rc, log = gate(out, 'rl6432', *tables)
-    check(rc == 0, 'link: the gate passes with the four tables')
-    rc, log = gate(out, 'rl6432', *tables[:3])
+    check(rc == 0, 'link: the gate passes with its tables')
+    rc, log = gate(out, 'rl6432', *tables[:-1])
     check(rc == 1 and all(x in log for x in ('0x9DA4', '0x5500', '0x38DD')), 'link: the gate stops without its table')
     text = open(os.path.join(ROOT, 'loader', 'first_link.c')).read()
     body = text.split('void first_link_request(uint8_t rq)')[1].split('\n}\n')[0].split('EDPTX_AUX_CMD_CMD_NATIVE_WR')[1]
@@ -258,10 +258,10 @@ def colour_look(tmp, sdcc_bin):
         return
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(all(man.get(k) is True for k in ('look', 'link', 'colour')) and man['name'] == 'first-colour-rtd2556t_97', 'colour: the manifest says so')
-    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_look', '_link', '_colour')]
+    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_ctest', '_look', '_link', '_colour')]
     rc, log = gate(out, 'rl6432', *tables)
-    check(rc == 0, 'colour: the gate passes with the five tables')
-    rc, log = gate(out, 'rl6432', *tables[:4])
+    check(rc == 0, 'colour: the gate passes with its tables')
+    rc, log = gate(out, 'rl6432', *tables[:-1])
     check(rc == 1 and all(x in log for x in ('0x0028', '0x01BF', '0x9CB7')), 'colour: the gate stops without its table')
     src = open(os.path.join(out, 'obj', 'loader_first_colour.asm')).read()
     body = re.search(r'^_co_dtg:\n((?:\s*\.db[^\n]*\n)+)', src, re.M).group(1)
@@ -270,7 +270,7 @@ def colour_look(tmp, sdcc_bin):
     want = {int(re.search(r'\[(\w+)\]$', t).group(1), 16): v for t, v in seq_rows('display_freerun.tsv', 'PORT')}
     check(len(got) == len(want) and dict(got) == want and got[-1][0] == 1, 'colour: the display timing of the sequence, H total low last')
     rows = {}
-    for ln in open(tables[4]):
+    for ln in open(tables[5]):
         f = ln.split('\t')
         if f[0] == 'rl6432' and re.match(r'^[0-9A-F]{2}$', f[2]):
             rows[f[1]] = int(f[2], 16)
@@ -305,7 +305,7 @@ def hold(tmp, sdcc_bin):
         return
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(man.get('hold') is True and man.get('colour') is True and man['name'] == 'first-hold-rtd2556t_97', 'hold: the manifest says so')
-    rc, log = gate(out, 'rl6432', *[os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_look', '_link', '_colour')])
+    rc, log = gate(out, 'rl6432', *[os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_ctest', '_look', '_link', '_colour')])
     check(rc == 0, 'hold: the gate passes with the tables of the colour look')
     m = re.search(r'^XSEG\s+([0-9A-F]+)\s+([0-9A-F]+) =', open(os.path.join(out, 'first.map')).read(), re.M)
     check(int(m.group(1), 16) + int(m.group(2), 16) <= 0xF400, 'hold: the variables end below the pages the XRAM test tries')
@@ -320,9 +320,9 @@ def light(tmp, sdcc_bin):
         return
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(man.get('light') is True and man['name'] == 'first-light-rtd2556t_97' and 'backlight off' not in man['kind'], 'light: the manifest says so')
-    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_look', '_link', '_colour', '_light')]
+    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_ctest', '_look', '_link', '_colour', '_light')]
     check(gate(out, 'rl6432', *tables)[0] == 0, 'light: the gate passes with its table')
-    rc, log = gate(out, 'rl6432', *tables[:5])
+    rc, log = gate(out, 'rl6432', *tables[:-1])
     check(rc == 1 and '0xFE14' in log and '0xFF51' in log, 'light: the gate stops without its table')
     obj = {f: open(os.path.join(out, 'obj', f)).read() for f in os.listdir(os.path.join(out, 'obj')) if f.endswith('.asm')}
     on = [f for f, t in obj.items() if re.search(r'mov\tdptr,#0xfe14\n(?:;[^\n]*\n)*\tclr\ta\n(?:;[^\n]*\n)*\tmovx|mov\tdptr,#0xfe14\n(?:;[^\n]*\n)*\tmov\ta,#0x00', t)]
@@ -337,7 +337,8 @@ def light(tmp, sdcc_bin):
 
 def input_look(tmp, sdcc_bin):
     """the input look: only the receiver's registers with their own table, power group A first, terminations last and before the hot plug,
-    the panel held off, no interrupt; the PHY lock, then the MAC and the measure, in the order of spec/first.md, no register of the keys"""
+    the panel held off; the PHY lock with the rows of spec/first.md, then the MAC and the measure, in that order; INT0 for the clock
+    detector alone, the hot plug let go; no register of the keys"""
     out = os.path.join(tmp, 'input')
     rc, log = build(sdcc_bin, 'rtd2556t_97', out, 'INPUT=1')
     check(rc == 0, 'make first INPUT=1 (rc %d)%s' % (rc, '' if rc == 0 else ': ' + log[-600:]))
@@ -345,25 +346,64 @@ def input_look(tmp, sdcc_bin):
         return
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(man.get('input') is True and 'look' not in man and man['name'] == 'first-input-rtd2556t_97', 'input: the manifest says so')
+    text = open(os.path.join(ROOT, 'loader', 'first_core.c')).read()
+    pages = re.search(r'^#if FIRST_INPUT_IMAGE\n#define FC_CODE_PAGES (0x[0-9A-F]+)u', text, re.M)
+    banks = open(os.path.join(out, 'first-banks.bin'), 'rb').read()
+    n = int(man['banks']['copy_end'], 16)
+    check(pages is not None and int(pages.group(1), 16) << 8 == n == first_pack.COPY_END_INPUT and int(man['code_top'], 16) < n
+          and sum(banks[:n]) & 0xFFFF == int(man['code_sum'], 16), 'input: the firmware and the packer agree on the longer copies')
     tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_input')]
     check(gate(out, 'rl6432', *tables)[0] == 0, 'input: the gate passes with its table')
-    rc, log = gate(out, 'rl6432', *tables[:2])
-    check(rc == 1 and all(x in log for x in ('0x7A18', '0x71E6', '0x8006', '0x71A6', '0x3002')), 'input: the gate stops without its table')
+    rc, log = gate(out, 'rl6432', *tables[:-1])
+    check(rc == 1 and all(x in log for x in ('0x7A18', '0x71E6', '0x8006', '0x71A6', '0x3002', '0x3600', '0x0014', '0x01BF', '0x3040')), 'input: the gate stops without its table')
     src = open(os.path.join(out, 'obj', 'loader_first_input.asm')).read()
     phy = open(os.path.join(out, 'obj', 'loader_first_rxphy.asm')).read()
     mac = open(os.path.join(out, 'obj', 'loader_first_rxmac.asm')).read()
-    regs = set(re.findall(r'mov\tdptr,#0x([0-9a-f]{4})', src + phy + mac)) - {'ffff'}            # FFFF: no address, the count of a lane without a clock
+    irq = open(os.path.join(out, 'obj', 'loader_first_rxirq.asm')).read()
+    drop = open(os.path.join(out, 'obj', 'loader_first_rxdrop.asm')).read()
+    cap = open(os.path.join(out, 'obj', 'loader_first_rxcap.asm')).read()
+    disp = open(os.path.join(out, 'obj', 'loader_first_display.asm')).read()
+    scale = open(os.path.join(out, 'obj', 'loader_first_scale.asm')).read()
+    regs = set(re.findall(r'mov\tdptr,#0x([0-9a-f]{4})', src + phy + mac + irq + drop + cap + disp + scale)) - {'ffff'}            # FFFF: no address, the count of a lane without a clock
     pages = {m[:2] for m in regs}
-    check(pages <= {'00', '10', '30', '39', '6f', '71', '7a', '7b', '80', 'fe'}, 'input: no other page than the receiver, its supply and what it reads (%s)' % sorted(pages))
+    check(pages <= {'00', '01', '05', '10', '30', '31', '36', '39', '6f', '71', '7a', '7b', '80', 'fe', 'ff'} and {m for m in regs if m[:2] == 'ff'} == {'ffb8'}, 'input: no other page than the receiver, its supply, the capture, the display side and what it reads (%s)' % sorted(pages))
+    regs = set(re.findall(r'mov\tdptr,#0x([0-9a-f]{4})', cap))
+    check({m[:2] for m in regs} == {'00', '31', '36', '71'} and {m for m in regs if m[:2] in ('31', '71')} == {'3100', '31c0', '71a3', '71a4', '71a5'},
+          'input: the capture touches its window, the search, its path and the two CRCs only; P31.0C stays as it comes up (%s)' % sorted(regs))
+    regs |= set(re.findall(r'mov\tdptr,#0x([0-9a-f]{4})', src + phy + mac + irq + drop + disp + scale)) - {'ffff'}
+    own = set(re.findall(r'mov\tdptr,#0x([0-9a-f]{4})', disp))
+    check({m[:2] for m in own} == {'00', '01', '30', '36'} and not own & {'00%02x' % i for i in range(0x10, 0x20)}, 'input: the display side touches its clock, its timing, the two lengths and its CRC, nothing of the capture (%s)' % sorted(own))
+    body = lambda f: disp.split('\n_%s:' % f)[1].split(';	genEndFunction')[0]                                       # noqa: E731
+    check(body('di_timing').rindex('_di_word') < body('di_timing').index('#0x0028'), 'input: the whole timing is there before the display runs')
+    check(body('di_sync').index('#0x0041') < body('di_sync').index('#0x000c') < body('di_sync').index('#0x0028'), 'input: delay, watchdog off, then frame sync')
+    check('_di_sync' in body('di_judge') and all('_di_sync' not in body(f) for f in ('di_step', 'di_round', 'di_timing')), 'input: frame sync only after a round with the right length')
+    own = set(re.findall(r'mov\tdptr,#0x([0-9a-f]{4})', scale))
+    check({m for m in own if m[:2] == '05'} == {'05' + r for r in 'b7 b8 b9 bc bd be bf cd ce cf d0 f2'.split()}
+          and {m for m in own if m[:2] != '05'} == {'0002', '0003', '0022', '0028', '0030', '0031', '0032', '0033', '0034', '0035', '0036', '0037', '3601', '3602', '3603'},
+          'input: the picture touches the scale-up, the line buffer, their flags and P00.28 (%s)' % sorted(own))
+    part = lambda f: scale.split('\n_%s:' % f)[1].split(';	genEndFunction')[0]                                      # noqa: E731
+    check(part('sc_buffer').index('#0x05cf') < part('sc_buffer').index('#0x05d0'), 'input: the line buffer applies its settings when all are there')
+    check([f for f in re.findall(r'\n_(\w+):\n', scale) if '#0x0028' in part(f)] == ['first_scale_show'] and '_first_scale_show' in body('di_judge')
+          and all('_first_scale_show' not in body(f) for f in ('di_step', 'di_round', 'di_timing', 'di_sync')), 'input: the picture only after a round that was right')
+    check(re.search(r'^#define DI_BEFORE +8u', open(os.path.join(ROOT, 'loader', 'first_display.c')).read(), re.M) is not None, 'input: eight rounds before it, as spec/first.md says')
+    coef = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gen_coef.py'), '--check'], capture_output=True, text=True, env=dict(os.environ, SILMA_BOARD='rtd2556t_97'))
+    check(coef.returncode == 0, 'input: the coefficients of the chip are fresh: ' + coef.stdout + coef.stderr)
+    check(not set(re.findall(r'\n(_isr_ct_\w+|_core_test_\w+):', src + disp)) and not os.path.exists(os.path.join(out, 'obj', 'ip_core_core_test_dbg.asm')), 'input: no core test in the image')
     pins = {m for m in regs if m[:2] in ('10', '39', 'fe')}
-    check(pins == {'1022', '1024', '1030', '3900', 'fe12', 'fe14', 'fe20'}, 'input: no other pin than group A and the panel off (%s)' % sorted(pins))
+    check(pins == {'1022', '1024', '1030', '1033', '3900', 'fe12', 'fe14', 'fe20', 'fe23'}, 'input: no other pin than group A, the panel off and the hot plug (%s)' % sorted(pins))
     check(not regs & {'71%02x' % i for i in range(0xC0, 0xC9)}, 'input: no key register')
     rows = dict(ln.split('\t')[1:3] for ln in open(tables[2]) if ln.startswith('rl6432'))
-    check(rows['MCU:0xFE12'] == rows['MCU:0xFE14'] == '01', 'input: the table lets the panel and the backlight be written off only')
-    order = [phy.index('lcall\t_' + f) if 'lcall\t_' + f in phy else phy.index('acall\t_' + f) for f in ('rp_common', 'rp_rate', 'rp_adapt', 'rp_offset', 'rp_run')]
+    check(rows['MCU:0xFE12'] == rows['MCU:0xFE14'] == '01' and rows['MCU:0xFE23'] == '01', 'input: the table lets the panel and the backlight be written off only')
+    order = [phy.index('lcall\t_' + f) if 'lcall\t_' + f in phy else phy.index('acall\t_' + f) for f in ('rp_common', 'rp_rate', 'rp_adapt', 'rp_offset', 'rp_run_analog', 'rp_run')]
     check(order == sorted(order), 'input: the parts of the PHY lock in their order')
+    text = open(os.path.join(ROOT, 'loader', 'first_rxphy.c')).read()
+    check('#define RP_CMU_TOP     7409u' in text and '#define FIRST_RXPHY_TOP 10742u' in open(os.path.join(ROOT, 'loader', 'first_input.h')).read(), 'input: the edges of the two ways of the clock recovery')
+    wait = [int(re.search(r'#define RP_COUNT_%s +(\d+)u' % n, text).group(1)) for n in ('US', 'TRIES')]
+    slow = 1024e3 / (888 * 26.984)                                    # us a lane count takes at the lowest clock of the detector's window
+    check(wait[0] * (wait[1] - 1) >= 1.2 * slow and 'hal_delay_us(RP_COUNT_US)' in text and 'lcall\t_hal_delay_5us' in phy,
+          'input: the lane counter is waited for %d us, a count takes up to %.0f us' % (wait[0] * (wait[1] - 1), slow))
     index = re.search(r'^rl6432\tP71:0x71C9\t([0-9A-F ]+)\t', open(tables[2]).read(), re.M).group(1).split()
-    check(index == '00 02 28 29 30 31 32 41 43 44 45 46 47 80'.split(), 'input: the indexes behind the port are the ones named, each by its value')
+    check(index == '00 02 28 29 30 31 32 41 43 44 45 46 47 60 80'.split(), 'input: the indexes behind the port are the ones named, each by its value')
     run = mac.split('\n_first_rxmac_pass:')[1].split(';	genEndFunction')[0]
     order = [re.search(r'[la]call\t_' + f, run).start() for f in ('rm_mac_init', 'rm_out_on', 'rm_measure_set', 'rm_look')]
     check(order == sorted(order), 'input: MAC, its outputs, the measure stopped, the looks')
@@ -371,7 +411,17 @@ def input_look(tmp, sdcc_bin):
     check(start.index('_in_group_on') < start.index('_in_phy_on') < start.index('_in_detector_on') < start.index('#0x7a18'), 'input: terminations after the detector runs')
     text = open(os.path.join(ROOT, 'loader', 'first_main.c')).read()
     check(text.index('first_input_start();') < text.index('gpio_hotplug_show();'), 'input: terminations before the hot plug')
-    check('IRQ_EN, 1u' not in open(os.path.join(ROOT, 'loader', 'first_input.c')).read(), 'input: no interrupt enabled')
+    text = {f: open(os.path.join(ROOT, 'loader', 'first_%s.c' % f)).read() for f in ('main', 'input', 'rxphy', 'rxmac', 'rxirq', 'rxdrop', 'rxcap')}
+    on = {(f, n) for f, t in text.items() for n in re.findall(r'(\w+_IRQ_EN), 1u', t)}
+    check(on == {('rxirq', 'HDMIRX_DET_STABLE_IRQ_STABLE_IRQ_EN'), ('rxirq', 'HDMIRX_DET_CTRL_UNSTABLE_IRQ_EN')}, 'input: the two interrupts of the clock detector, no other (%s)' % sorted(on))
+    check([f for f, t in text.items() if 'EX0 = 1' in t] == ['rxirq'], 'input: INT0 opened in one place')
+    rows = re.findall(r'^\t\{ (\w+), ([^}]+) \},$', text['rxphy'], re.M)
+    spec = re.findall(r'^\| up to ([0-9.]+) MHz \| (\d+) \| ([0-9A-F ]+) \|$', open(os.path.join(ROOT, 'spec', 'first.md')).read(), re.M)
+    code = [(top.rstrip('u') if top[0].isdigit() else {'RP_CMU_TOP': '7409', 'FIRST_RXPHY_TOP': '10742'}[top], ' '.join('%02X' % int(v.strip().rstrip('u'), 0) for v in vals.split(','))) for top, vals in rows]
+    check(len(code) == 8 and code == [(top, vals) for _, top, vals in spec], 'input: the bands are the rows of spec/first.md')
+    check(all(abs(float(mhz) / 0.027 - int(top)) < 2 for mhz, top, _ in spec), 'input: the edge of a band is the count of its clock')
+    irq = irq.split('\n_isr_exint0:')[1].split(';	genEndFunction')[0]
+    check('call' not in irq and 'clr\t_EX0' in irq, 'input: the INT0 handler calls nothing and closes INT0')
     m = re.search(r'^XSEG\s+([0-9A-F]+)\s+([0-9A-F]+) =', open(os.path.join(out, 'first.map')).read(), re.M)
     check(int(m.group(1), 16) + int(m.group(2), 16) <= 0xF400, 'input: the variables end below the pages the XRAM test tries')
     r = subprocess.run(['make', '-s', '-C', ROOT, 'first', 'BOARD=rtd2556t_97', 'INPUT=1', 'LOOK=1'], capture_output=True, text=True)

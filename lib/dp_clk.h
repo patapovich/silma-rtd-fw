@@ -24,6 +24,10 @@
  * display needs the first captured line about 7 lines after the V sync (lib/disp_plan.h
  * disp_sync_delay()), and 2048x1536 at 30 Hz has 9 lines of blanking. The HDMI receiver's made
  * sync comes after 2 as well.
+ *
+ * The sync's width, DP_CLK_V_SYNC_LINES() of the made V start: the factory's 3 lines, and less with
+ * 4 or 5 lines of blanking, so it ends before the active frame. Fewer than
+ * DP_CLK_V_BLANK_MIN lines leave no room for a sync.
  */
 #define DP_CLK_H_START_LESS  8u
 #define DP_CLK_V_LESS_LONG   4u
@@ -31,7 +35,18 @@
 #define DP_CLK_V_BLANK_SHORT 12u /* 7 lines, the factory's 4 and one more */
 #define DP_CLK_V_LESS(blank) \
 	((blank) < DP_CLK_V_BLANK_SHORT ? DP_CLK_V_LESS_SHORT : DP_CLK_V_LESS_LONG)
-#define DP_CLK_V_SYNC 3u
+#define DP_CLK_V_SYNC              3u
+#define DP_CLK_V_BLANK_MIN         4u /* 2 lines, a sync of 1 and one more */
+#define DP_CLK_V_SYNC_LINES(start) ((start) > DP_CLK_V_SYNC ? DP_CLK_V_SYNC : (start) - 1u)
+
+/*
+ * The longest line of the made timing: the factory makes no timing for a stream of 4096 pixels a
+ * line or more, blanking included, and at 4400 and 5500 pixels the stream
+ * clock does not lock
+ */
+#define DP_CLK_H_TOTAL_MAX 4095u
+/* the made syncs need more blank pixels than these */
+#define DP_CLK_H_BLANK_LESS (2u * DP_CLK_H_START_LESS)
 
 /**
  * struct dp_clk - the numbers of one stream
@@ -71,8 +86,8 @@ struct dp_clk {
  *
  * Context: main.
  *
- * Return: true, or false for a blanking too short for the made syncs or a pixel clock outside the
- * PLL's range (8.5 to 600 MHz).
+ * Return: true, or false for a line above DP_CLK_H_TOTAL_MAX, a blanking too short for the made
+ * syncs or a pixel clock outside the PLL's range (8.5 to 600 MHz).
  */
 bool dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, struct dp_clk XDATA *c);
 

@@ -30,18 +30,17 @@
 #define MENU_ROW_BACK 6u
 
 /*
- * limits of the state. Value slots: one byte each; 19 = the 18 value rows of the menu
- * pages (Picture 5, LED 6, Menu 4, Settings 3) and the input select of the DP builds
- * (spec/osd/menu_dp.tsv), 21 = those 18 and the three of the page Audio in the images that have it
- * (spec/osd/menu_audio.tsv). Back
- * stack depth: 4 pages (the list of pages, a page and two levels below it); the host
- * test refuses page links that go deeper (tests/host/osd_menu_check.h). Pages: at most 16 (one bit
- * each in that check).
+ * limits of the state. Value slots: one byte each; 22 = the 21 value rows of the menu
+ * pages (Picture 5, LED 6, Menu 5, Settings 5) and the input select of the DP builds
+ * (spec/osd/menu_dp.tsv), 24 = those 21 and the three of the page Audio in the images that have it
+ * (spec/osd/menu_audio.tsv). Back stack depth: 4 pages (the list of pages, a page and two levels
+ * below it); the host test refuses page links that go deeper (tests/host/osd_menu_check.h). Pages:
+ * at most 16 (one bit each in that check).
  */
 #if SILMA_AUDIO_PAGE
-#define MENU_SLOTS 21u
+#define MENU_SLOTS 24u
 #else
-#define MENU_SLOTS 19u
+#define MENU_SLOTS 22u
 #endif
 #define MENU_DEPTH_MAX 4u
 #define MENU_PAGES_MAX 16u

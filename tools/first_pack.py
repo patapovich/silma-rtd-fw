@@ -27,6 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE_END = 0x7000            # every first image ends below the marker sector of the RL6492, on any chip
 OP_LJMP = 0x02
 COPY_END = 0x6000            # the core image ends below it; loader/first_core.c FC_CODE_PAGES are these pages
+COPY_END_INPUT = 0x7000      # the same for the input look, which has more code and no core test
 BANKS = 8                    # loader/first_core.c FC_BANKS
 MARK = 0xB0                  # the mark of bank N is MARK + N and its complement, so every copy has the same sum
 
@@ -71,20 +72,24 @@ def id_in(img, noi):
     return int.from_bytes(bytes(img[at:at + 4]), 'big')
 
 
-def copies(img, top, at, boot):
-    """the banks 1 to BANKS - 1 of the core image as one block; AT = the place of the mark"""
+def copy_end(inp):
+    return COPY_END_INPUT if inp else COPY_END
+
+
+def copies(img, top, at, boot, end=COPY_END):
+    """the banks 1 to BANKS - 1 of the core image as one block; AT = the place of the mark, END = where the copies end"""
     if boot['marker_addr'] is not None:
         raise SystemExit('first_pack: a core image is only for a chip without a boot marker')
-    if top >= COPY_END or not at + 1 < COPY_END:
-        raise SystemExit('first_pack: a linked byte at 0x%04X, the core image ends below 0x%04X' % (top, COPY_END))
+    if top >= end or not at + 1 < end:
+        raise SystemExit('first_pack: a linked byte at 0x%04X, the core image ends below 0x%04X' % (top, end))
     if bytes(img[at:at + 2]) != bytes([MARK, MARK ^ 0xFF]):
         raise SystemExit('first_pack: no mark of bank 0 at 0x%04X' % at)
     out = bytearray(b'\xff' * ((BANKS - 1) * len(img)))
     for n in range(1, BANKS):
-        one = bytearray(img[:COPY_END])
+        one = bytearray(img[:end])
         one[at:at + 2] = bytes([MARK + n, (MARK + n) ^ 0xFF])
         base = (n - 1) * len(img)
-        out[base:base + COPY_END] = one
+        out[base:base + end] = one
     return out
 
 
@@ -102,6 +107,7 @@ def main(argv):
     core = look or inp or argv[5:] == ['1']
     boot = board_spec.boot(ROOT, chip)
     size = boot['sector_size']
+    end = copy_end(inp)
     img, order, n, top = pack(os.path.join(d, 'first.ihx'), boot)
     noi = os.path.join(d, 'first.noi')
     held = id_in(img, noi)
@@ -109,9 +115,9 @@ def main(argv):
         raise SystemExit('first_pack: the image holds build id 0x%08X, not %s' % (held, build_id))
     flash = bytearray(img)
     if core:
-        more = copies(img, top, symbol(noi, '_first_bank_mark'), boot)
+        more = copies(img, top, symbol(noi, '_first_bank_mark'), boot, end)
         flash += more
-        order = [n * len(img) + s for n in range(1, BANKS) for s in range(0, COPY_END, size)] + order
+        order = [n * len(img) + s for n in range(1, BANKS) for s in range(0, end, size)] + order
         with open(os.path.join(d, 'first-banks.bin'), 'wb') as fh:
             fh.write(more)
     with open(os.path.join(d, 'first-bank0.bin'), 'wb') as fh:
@@ -134,8 +140,8 @@ def main(argv):
     if core:
         man['name'] = 'first-core-' + board
         man['kind'] = 'core image (spec/first.md): the first image with the core test, eight code banks and the RUN clock'
-        man['banks'] = {'file': 'first-banks.bin', 'sha256': sha(more), 'first': '0x%05X' % len(img), 'copy_end': '0x%04X' % COPY_END}
-        man['code_sum'] = '0x%04X' % (sum(img[:COPY_END]) & 0xFFFF)
+        man['banks'] = {'file': 'first-banks.bin', 'sha256': sha(more), 'first': '0x%05X' % len(img), 'copy_end': '0x%04X' % end}
+        man['code_sum'] = '0x%04X' % (sum(img[:end]) & 0xFFFF)
         man['log'] = '0x%04X' % symbol(noi, '_first_core_log')
     if look:
         man['name'] = 'first-look-' + board

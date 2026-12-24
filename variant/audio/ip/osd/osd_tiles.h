@@ -47,7 +47,7 @@
 #define OSD_PG_DIR_HEAD      20u
 #define OSD_PG_SEC_BYTES     8u
 #define OSD_PG_SEC_MAX       9u  /* most sections of one program */
-#define OSD_PG_LIST_MAX      18u /* most sections of one section list */
+#define OSD_PG_LIST_MAX      19u /* most sections of one section list */
 /* section entry byte offsets [gen_osd_page.py SEC_FIELDS] */
 #define OSD_PG_SEC_AT_SINK 0u
 #define OSD_PG_SEC_AT_BANK 1u
@@ -159,7 +159,7 @@
  * card, which has every name; the menu index = the list page's cells [load_row, load_lists]
  */
 #define OSD_PG_LOAD_ROW      3u
-#define OSD_PG_LOAD_COUNT    5u
+#define OSD_PG_LOAD_COUNT    6u
 #define OSD_PG_LOAD_BUILT    1u
 #define OSD_PG_LOAD_AT_BYTES 2u /* one offset of the load table, high byte first */
 /*
@@ -407,11 +407,14 @@
 #define OSD_PG_ROW_PICTURE_SHARPNESS           4u
 #define OSD_PG_ROW_OSD_ROTATION                1u
 #define OSD_PG_ROW_OSD_POSITION                2u
-#define OSD_PG_ROW_OSD_TRANSPARENCY            3u
-#define OSD_PG_ROW_OSD_PICTURE_EDIT            4u
+#define OSD_PG_ROW_OSD_QUICK_CARD              3u
+#define OSD_PG_ROW_OSD_TRANSPARENCY            4u
+#define OSD_PG_ROW_OSD_PICTURE_EDIT            5u
 #define OSD_PG_ROW_SETTINGS_SIGNAL_INFO        1u
 #define OSD_PG_ROW_SETTINGS_SCALER_DELAY       2u
-#define OSD_PG_ROW_SETTINGS_RESET_ALL_SETTINGS 3u
+#define OSD_PG_ROW_SETTINGS_ROCKER_DIRECTION   3u
+#define OSD_PG_ROW_SETTINGS_POWER_SAVING       4u
+#define OSD_PG_ROW_SETTINGS_RESET_ALL_SETTINGS 5u
 #define OSD_PG_ROW_NOSIG_INPUT                 0u
 #define OSD_PG_ROW_LED_PRESET                  1u
 #define OSD_PG_ROW_LED_STATE                   2u
@@ -448,7 +451,7 @@
 #define OSD_PG_TEXT_FIRST_SHIFT 3u
 #define OSD_PG_TEXT_RUN_MASK    0x07u
 /* distinct tiles of all pages, 2 bits per pixel, 24 x 36 [OF-OSD-MBITPACK OF-OSD-BIGCELL] */
-#define OSD_TILE_COUNT 520u
+#define OSD_TILE_COUNT 562u
 /* packed tile bytes, plane chunks (4 sub-glyphs x 2), turn pairing [pack_tile_2bit] */
 #define OSD_TILE_BYTES       216u
 #define OSD_TILE_CHUNKS      8u
@@ -459,7 +462,7 @@
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 4815u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
-#define OSD_TILE_PACKED_BYTES 30124u
+#define OSD_TILE_PACKED_BYTES 28652u
 /*
  * the tile pool, whole tiles filled bank after bank, behind them in the last bank the large map
  * images of the programs (spill_secs): code bank OSD_TILE_POOL_BANK (osd_tile_pool,
@@ -470,14 +473,14 @@
  */
 #define OSD_TILE_STREAM_BANK 2u
 #define OSD_TILE_POOL_BANK   3u
-#define OSD_TILE_POOL_BYTES  18847u
-#define OSD_TILE_POOL_SIZE   18847u
+#define OSD_TILE_POOL_BYTES  18532u
+#define OSD_TILE_POOL_SIZE   18532u
 #define OSD_TILE_POOL4_BANK  4u
 #define OSD_TILE_POOL4_BYTES 11616u
 #define OSD_TILE_POOL4_SIZE  11616u
 #define OSD_TILE_POOL7_BANK  7u
-#define OSD_TILE_POOL7_BYTES 2027u
-#define OSD_TILE_POOL7_SIZE  2027u
+#define OSD_TILE_POOL7_BYTES 5132u
+#define OSD_TILE_POOL7_SIZE  5132u
 /* zero-run control byte: c >= this = c - 0x7F zeros, else c + 1 literals [zr_pack] */
 #define OSD_TILE_ZR_RUN 0x80u
 
@@ -570,10 +573,10 @@ uint8_t osd_pool7_read(void) BANKED;
  * and its first column, counted from the letter before (the first one from OSD_TEXT_LEAD columns
  * before the strip) [gen_osd_page.py TextStore]
  */
-#define OSD_GLYPH_COUNT 84u
-#define OSD_GLYPH_BYTES 9522u
-#define OSD_TEXT_COUNT  108u
-#define OSD_TEXT_BYTES  1534u
+#define OSD_GLYPH_COUNT 85u
+#define OSD_GLYPH_BYTES 9681u
+#define OSD_TEXT_COUNT  116u
+#define OSD_TEXT_BYTES  1680u
 #define OSD_TEXT_LEAD   8u
 /* record byte offsets, bytes before the columns / letters, bytes of a letter in a text record */
 #define OSD_GLYPH_AT_COLS 0u

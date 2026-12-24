@@ -7,6 +7,7 @@
 #include "port/compiler.h"
 #include "kernel/k.h"          /* SILMA_BL_SYNC */
 #include "ip/core/core_test.h" /* CORE_TEST_IMAGE, core_test_run(): the svc_dbg_core() hooks */
+#include "lib/study_image.h"   /* SILMA_STUDY */
 #include "lib/video_timing.h"  /* struct svc_in_timing */
 #include "lib/disp_plan.h"     /* struct svc_disp_stream */
 
@@ -439,7 +440,7 @@ void svc_disp_values(const uint8_t XDATA *live) BANKED;
 void svc_disp_user(void) BANKED;
 #endif
 
-#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+#if SILMA_STUDY
 /**
  * svc_disp_sharp_set() - debug: the Sharpness setting alone (C5 49 15), not stored
  * @id: SHARP_OFF (the default) or up to SHARP_SETTING_MAX of ip/colour/colour_sharp.h
@@ -753,11 +754,22 @@ void svc_osd_dbg_blend(uint8_t how) BANKED;
  *     bottom-right in the viewer frame (they follow the orientation)
  *
  * A shown menu page fades out, moves and fades in (position registers only, ip/osd osd_page_move),
- * a hidden one moves at once; otherwise the next build uses it. The quick card keeps its own preset
- * unless OSD_PG_QUICK_WITH_MENU. The caller saves the setting. Context: main context; BANKED: code
- * bank 1. Return: E_OK, E_ARG for a preset out of range (also kept in the service state).
+ * a hidden one moves at once; otherwise the next build uses it. The cards keep their own preset
+ * unless svc_osd_card_place() sends them along. The caller saves the setting. Context: main
+ * context; BANKED: code bank 1. Return: E_OK, E_ARG for a preset out of range (also kept in the
+ * service state).
  */
 uint8_t svc_osd_place(uint8_t p) BANKED;
+
+/**
+ * svc_osd_card_place() - the setting "Quick card" (spec/osd/STYLE.md "Quick card")
+ * @at_menu: 0 = the quick, signal, no signal, refused and compact cards at OSD_PG_PLACE_QUICK,
+ *           else at the preset of svc_osd_place()
+ *
+ * The next card takes it; a shown card stays. The caller saves the setting. Context: main context;
+ * BANKED: code bank 1.
+ */
+void svc_osd_card_place(uint8_t at_menu) BANKED;
 
 /**
  * svc_osd_quick() - one quick-adjust step with the menu closed (Amendment 8: quick card)

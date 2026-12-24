@@ -39,6 +39,21 @@
 #define DDCCI_QUIET_MS  500u
 /* DBG time between two windows: a window starts every DDCCI_PROBE_MS while no host talks */
 #define DDCCI_DBG_MS (DDCCI_PROBE_MS - DDCCI_WINDOW_MS)
+/*
+ * (spec/ddcci/README.md "No 0x35 host"): the times above need a 0x35 host in sight. Without
+ * a 0x35 transfer for DDCCI_BENCH_TURNS windows (about 10 s), and in a release image from the boot
+ * on, 0x37 has the slave and 0x35 a look of DDCCI_LOOK_MS after every DDCCI_ALONE_MS: a desktop
+ * host makes one try, or all its tries within a few ms, and reads no EDID first. The bench client
+ * tries for 1 s in 10 ms steps
+ */
+#define DDCCI_ALONE_MS    800u
+#define DDCCI_LOOK_MS     30u
+#define DDCCI_BENCH_TURNS 50u
+/*
+ * INT1 entries in the first two ticks of a DBG turn are no 0x35 host: the switch may have
+ * cut a DDC/CI write, and its STOP comes then
+ */
+#define DDCCI_CUT_MS (2u * DDCCI_POLL_MS)
 STATIC_ASSERT(DDCCI_PROBE_MS > DDCCI_WINDOW_MS, "a probe period holds its window");
 /*
  * a write still open at the quiet time gets this long to send its STOP (a 16-byte write
@@ -47,9 +62,10 @@ STATIC_ASSERT(DDCCI_PROBE_MS > DDCCI_WINDOW_MS, "a probe period holds its window
  */
 #define DDCCI_GRACE_MS 20u
 /* the mode clock stops here: every limit of the share lies below it */
-#define DDCCI_MS_CAP (DDCCI_QUIET_MS + DDCCI_GRACE_MS)
+#define DDCCI_MS_CAP (DDCCI_ALONE_MS + DDCCI_GRACE_MS)
+STATIC_ASSERT(DDCCI_ALONE_MS > DDCCI_QUIET_MS, "the longest limit but the grace");
 STATIC_ASSERT(DDCCI_QUIET_MS > DDCCI_WINDOW_MS && DDCCI_QUIET_MS > DDCCI_DBG_MS,
-	      "the quiet time is the longest limit but the grace");
+	      "the quiet time is the longest limit with a 0x35 host in sight");
 #define SHARE_DBG 0u /* slave 0 at 0x35: the debug protocol, INT1 (the boot mode) */
 #define SHARE_CI  1u /* slave 0 at 0x37: DDC/CI, polled here */
 
@@ -69,6 +85,7 @@ STATIC_ASSERT(MCCS_REPLY_MAX >= MCCS_NULL_REPLY_SIZE, "the reply buffer takes th
  *        with no 0x35 traffic)
  * @int1: the low byte of the INT1 entry count (status block ST_INT1) at the last tick
  * @i1: scratch: that byte now
+ * @bench: windows left of the time after a 0x35 transfer; 0 = no 0x35 host in sight
  * @windows: CI turns opened since boot
  * @busy: switches to CI put off by an open 0x35 command or a C5 05 pause
  * @n: bytes of the last host write in dbgslave_ci_buf
@@ -92,6 +109,7 @@ struct ddcci_svc {
 	uint8_t edid;
 	uint8_t int1;
 	uint8_t i1;
+	uint8_t bench;
 	uint16_t windows;
 	uint16_t busy;
 	uint8_t n;
@@ -301,10 +319,12 @@ static void dbg_turn(void)
 	ddcci.i1 = st_blk[ST_INT1 + 1u];
 	if (ddcci.i1 != ddcci.int1) {
 		ddcci.int1 = ddcci.i1; /* 0x35 traffic in the last tick */
+		if (ddcci.ms >= DDCCI_CUT_MS)
+			ddcci.bench = DDCCI_BENCH_TURNS;
 		clock_zero();
 		return;
 	}
-	if (ddcci.ms < DDCCI_DBG_MS && ddcci.edid == 0u)
+	if (ddcci.edid == 0u && ddcci.ms < (ddcci.bench != 0u ? DDCCI_DBG_MS : DDCCI_LOOK_MS))
 		return;
 	if (dbgslave_to_ci() != E_OK) {
 		/* a command open or queued, a pause: the next tick tries again */
@@ -312,6 +332,8 @@ static void dbg_turn(void)
 			ddcci.busy++;
 		return;
 	}
+	if (ddcci.bench != 0u)
+		ddcci.bench--;
 	ddcci.mode = SHARE_CI;
 	ddcci.held = ddcci.edid;
 	ddcci.edid = 0u;
@@ -329,6 +351,9 @@ static void ci_turn(void)
 {
 	ddcci.n = dbgslave_ci_poll();
 	if (ddcci.n == DBGSLAVE_CI_AGAIN) {
+		/* the quiet time counts from the first traffic, not from the turn's start */
+		if (ddcci.held == 0u)
+			clock_zero();
 		ddcci.held = 1u;
 		k_timer_start(TMR_DDCCI, DBGSLAVE_CI_AGAIN_MS);
 	} else if (ddcci.n != 0u) {
@@ -347,9 +372,9 @@ static void ci_turn(void)
 		if (ddcci.ms < DDCCI_QUIET_MS)
 			return;
 		/* a write open at the quiet time: its STOP has the grace time */
-		if (ddcci.n == DBGSLAVE_CI_AGAIN && ddcci.ms < DDCCI_MS_CAP)
+		if (ddcci.n == DBGSLAVE_CI_AGAIN && ddcci.ms < DDCCI_QUIET_MS + DDCCI_GRACE_MS)
 			return;
-	} else if (ddcci.ms < DDCCI_WINDOW_MS) {
+	} else if (ddcci.ms < (ddcci.bench != 0u ? DDCCI_WINDOW_MS : DDCCI_ALONE_MS)) {
 		return;
 	}
 	/* an armed update session keeps 0x37 until it closes (its quiet time: svc_upd_tick()) */

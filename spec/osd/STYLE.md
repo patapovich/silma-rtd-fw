@@ -122,6 +122,7 @@ board's profile and fails when it is missing. The tile file header records the F
 | hint | 0.4 em above, 0.85 x size, dim | short form on narrow panels |
 | icon | one cell, 0.45 em before the label | first page only ("Icons") |
 | every gap between rows | at least 10 lines | a lower map row takes all text away at 90 / 270 |
+| the map row before a row of text at 90 / 270 | at least 16 lines on the bench panel | a lower one draws other pixels in that row; the generator joins a gap row to the rest of the row above it |
 | a row above the cell height | cell height, or cell height + 10 and more | at 90 / 270 the lines below the cell are a map row of their own (as above) |
 | margin to the panel edge | max(1.5 em, 3 % of the shorter side) | floating card |
 | corners | panel 0.75 em, pill 0.45 em, rounded to the chip sizes 8 / 16 / 32 | windows 0 and 5 |
@@ -264,8 +265,8 @@ The menu opens on the page `Silma`, a list of pages; no setting has two places a
 | Picture | Brightness, Contrast, Colour, Sharpness, Aspect; Back |
 | Audio | Audio, Volume, Mute; Back |
 | LED | Preset, State, Colour, Style, Level, Swap colours; Back (`../led_menu.md` "Page and rows") |
-| Menu | Rotation, Position, Transparency, Picture edit; Back |
-| Settings | Signal info, Scaler delay, Reset all settings; Back |
+| Menu | Rotation, Position, Quick card, Transparency, Picture edit; Back |
+| Settings | Signal info, Scaler delay, Rocker direction, Power saving, Reset all settings; Back |
 | Signal, Panel & system | read-only lines; Back |
 
 - A page row ends in a dim `›` at the value edge; it opens the page whose title is its label (`../keys/README.md` "Page row
@@ -279,8 +280,7 @@ The menu opens on the page `Silma`, a list of pages; no setting has two places a
 - The rows of the first page have an icon ("Icons").
 - A page is built with the row that has a value-edit state selected (Brightness, Volume, Position), else with its first
   row; the menu selects its own first row before the page shows (README.md "Select records").
-- Power saving comes back with its consumer.
-  [a row that does nothing is worse than a missing one]
+- A row comes with the code that takes its value, never before it: a row that does nothing is worse than a missing one
 
 ## One width (USER U9 2026-12-16; osd3 ux-look 2026-12-23)
 
@@ -426,8 +426,8 @@ top-left, top, top-right, left, centre, right, bottom-left, bottom, bottom-right
 preset is universal across panels. The card keeps the margin (`margin_em` / `margin_share`) from the edges it is
 anchored to and is centred on the other axis. Presets follow the orientation: the viewer box is placed first, then
 turned to the panel frame (after a 90 degree turn "right" is still the viewer's right). The position registers
-take the panel-frame top-left corner of the turned card (spec/osd/README.md "Position", until
-OF-OSD-ROTATE closes); the horizontal corner is rounded down to `position_step`, up when that would eat the left
+take the panel-frame top-left corner of the turned card (spec/osd/README.md "Position",
+); the horizontal corner is rounded down to `position_step`, up when that would eat the left
 margin, so a card edge can be up to 3 px further in than the margin. Every preset x profile x orientation x page
 must fit (build error otherwise; the host test loops all). A change while the menu is open moves the card at once:
 position registers only (ip/osd `osd_page_move`), the same tiles, map and windows. The shown card fades out, moves with
@@ -444,7 +444,9 @@ A compact card is a part of the picture page's plane. At 180 / 270 the rows belo
 and the origin registers hold no negative value. So at 180 those hidden rows are folded to 2 lines per map row
 (tools/gen_osd_page.py `compact_fold`: row heights only), and at 270, where the remap draws no such low row, the remap
 walks only the rows down to the item and one row of the card's padding (`compact_cut`, spec/osd/README.md "Rotation").
-The card keeps the margin of its preset like the quick card (it sat up to 376 px too high). A hidden row draws nothing, whatever value it shows: every value cell
+The card keeps the margin of its preset like the quick card (it sat up to 376 px too high). The signal
+card without its Scaler delay row has no such fold: at 180 / 270 it may sit up to a quarter of the margin further in
+(5 px on the 13.3" 1920 x 1080 panel, 0 on the bench panel). A hidden row draws nothing, whatever value it shows: every value cell
 of the other rows is blanked, also the cells only a longer value than the built one fills.
 
 Default `style.tsv osd_position` = right, vertically centred (reasons): top-left / top-right cover OS
@@ -458,8 +460,12 @@ inside the card. The user may switch.
 A small brightness-only card (menu.tsv page `quick`: label, slider, number; no title, no hint) shows while the
 closed-menu rocker changes the brightness and hides `quick_hide` of spec/keys/timing.tsv (the one source of this time) after the
 last step. Its own default place is
-`quick_position` = bottom (centre), like the volume / brightness card of phones and desktops; with the setting
-"Quick card: with menu" on (`quick_with_menu`, default off) it follows "OSD position". Its value and range are those
+`quick_position` = bottom (centre), like the volume / brightness card of phones and desktops; with the row Quick card of
+the page Menu at `At menu` (store `quick_with_menu`, default `Bottom`) it takes the place of the row Position. The other
+cards go with it, as they always share its place: the signal, No signal, refused and reset cards and the compact edit
+card. One exception, for the compact card at a top place at 0 / 90 degrees: the page's rows above the edited one come first
+in the OSD memory and the origin holds no negative value, so the card may stand lower than the margin, at most as low as
+its own row stood in the menu [tests/host/test_gen_osd_page.py test_card_compact_places: 7 panels, 4 orientations, 9 places]. Its value and range are those
 of the picture page's Brightness (tools/gen_keys.py checks the range). Its tiles come from the same tile pool (no
 tile of its own); the OSD memory headroom and the bank 2 room are checked with it on every profile.
 

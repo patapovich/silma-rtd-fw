@@ -915,6 +915,40 @@ static void test_stream_faults(void)
 	EXPECT(strm.step == STEP_DARK, "%s", "10 bits: described for the policy, no picture made");
 }
 
+/* blankings at the edge of the made timing, and a line longer than it has */
+static void test_stream_edges(void)
+{
+	struct policy_in XDATA p;
+	struct mode_decision XDATA d;
+
+	(void)stream_up();
+	/* 4 blank lines: a sync of 1 line, the frame 2 lines after its start */
+	src_word(DPRX_MSA_VSTART_HI_REG, 3u);
+	src_word(DPRX_MSA_VSYNC_HI_REG, 1u);
+	src_word(DPRX_MSA_VTOTAL_EVEN_HI_REG, 1084u);
+	run(READS_MS * 2u + SETUP_MS);
+	EXPECT(dprx_mode.state == DPRX_MODE_OK && strm.step == STEP_ON &&
+		       regs[DPRX_GEN_VSTART_LO_REG] == 2u && regs[DPRX_GEN_VSYNC_LO_REG] == 1u,
+	       "4 blank lines: state %u step %u, start %u sync %u", dprx_mode.state, strm.step,
+	       regs[DPRX_GEN_VSTART_LO_REG], regs[DPRX_GEN_VSYNC_LO_REG]);
+	src_word(DPRX_MSA_VTOTAL_EVEN_HI_REG, 1083u);
+	run(READS_MS * 2u + SETUP_MS);
+	EXPECT(dprx_mode.state == DPRX_MODE_BAD && dprx_mode.why == DP_MSA_MADE &&
+		       in_dp_policy_in(&p, &d) == E_POLICY && d.reason == POLICY_REASON_NO_BLANK,
+	       "3 blank lines: refused with its reason (state %u why %u, %u)", dprx_mode.state,
+	       dprx_mode.why, d.reason);
+	src_word(DPRX_MSA_VTOTAL_EVEN_HI_REG, 1125u);
+	src_word(DPRX_MSA_HTOTAL_HI_REG, 4400u);
+	run(READS_MS * 2u + SETUP_MS);
+	EXPECT(dprx_mode.state == DPRX_MODE_BAD && in_dp_policy_in(&p, &d) == E_POLICY &&
+		       d.reason == POLICY_REASON_HT_COUNTER && d.meas == 4400u,
+	       "4400 pixels a line: refused with its reason (state %u, %u)", dprx_mode.state,
+	       d.reason);
+	src_word(DPRX_MSA_HTOTAL_HI_REG, 2200u);
+	run(READS_MS * 2u + SETUP_MS);
+	EXPECT(dprx_mode.state == DPRX_MODE_OK && strm.step == STEP_ON, "%s", "1080p60 again");
+}
+
 /* the cable out: the lanes' alignment flag and the VB-ID stay as they were */
 static void test_unplug(void)
 {
@@ -1062,6 +1096,7 @@ int main(void)
 {
 	test_stream_popup();
 	test_stream_faults();
+	test_stream_edges();
 	test_stream_way();
 	test_edid();
 	test_unplug();

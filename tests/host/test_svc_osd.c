@@ -355,6 +355,48 @@ static void test_place(void)
 		  OSD_PG_QUICK_WITH_MENU == 0u ? OSD_PG_PLACE_QUICK : 2u);
 }
 
+static void edit_played(uint8_t row, uint8_t mode, uint16_t want_row, uint16_t want_place);
+
+/*
+ * the setting "Quick card" (svc_osd_card_place): At menu sends the quick, no signal, signal and
+ * compact cards to the preset of the menu, Bottom keeps them at the quick preset; the menu pages
+ * stay where they are
+ */
+static void test_card_place(void)
+{
+	uint8_t at;
+	uint8_t want;
+
+	for (at = 0u; at < 2u; at++) {
+		want = at != 0u ? 2u : OSD_PG_PLACE_QUICK;
+		start();
+		svc_osd_card(true, false);
+		svc_osd_card_place(at);
+		EXPECT_EQ(svc_osd_place(2u), E_OK);
+		EXPECT_EQ(svc_osd_quick(true), E_OK);
+		settle();
+		EXPECT_EQ(last_arg("osd_page_move", 0), want);
+		svc_osd_quick_end();
+		faded();
+		svc_osd_run(EV_OSD_NOSIG);
+		settle();
+		EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_NOSIG);
+		EXPECT_EQ(last_arg("osd_page_move", 0), want);
+		svc_osd_run(EV_OSD_SIGNAL);
+		settle();
+		EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_SIGNAL);
+		EXPECT_EQ(last_arg("osd_page_move", 0), want);
+		svc_osd_run(EV_TIMER); /* its hide time */
+		faded();
+		EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+		svc_osd_run(EV_OSD_SHOW);
+		settle();
+		EXPECT_EQ(last_arg("osd_page_move", 0), 2u);
+		edit_played(1u, SVC_OSD_EDIT_COMPACT, 1u | OSD_PG_ROW_COMPACT, want);
+		edit_played(1u, SVC_OSD_EDIT_OFF, 1u | OSD_PG_ROW_COMPACT, 2u);
+	}
+}
+
 /* every orientation in release and DEBUG builds alike (spec/osd/README.md "Rotation") */
 static void test_orient(void)
 {
@@ -2837,6 +2879,7 @@ int main(void)
 	test_quick();
 	test_quick_menu();
 	test_place();
+	test_card_place();
 	test_orient();
 	test_choice();
 	test_turn();

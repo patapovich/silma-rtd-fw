@@ -8,7 +8,7 @@
 #include "chip_fields.h"
 #include "hal/reg.h"
 
-#define LANE_M 3u /* belief, OF-M4-09: the physical lane of logical lane 0 in DPRX_LANE_MUX */
+#define LANE_M 3u /* the physical lane of logical lane 0 in DPRX_LANE_MUX */
 
 uint16_t dp_lane_errors(void) BANKED
 {

@@ -93,7 +93,8 @@ tm_timer_shift	2	-	(spec/core_test.md)	test 5: a shifted right this far gives th
 tm_mode_mask	0x03	-	(spec/core_test.md; spec/chip/rl6492/regs.tsv SFR.TMOD M1:M0 = bits 1:0 of each timer's half)	test 5: the mode bits of a and of each half of TMOD
 tm_t1_shift	4	-	(spec/chip/rl6492/regs.tsv SFR.TMOD: high half Timer1)	test 5: TMOD shift of Timer1's half
 tm_half	0x0F	-	(spec/chip/rl6492/regs.tsv SFR.TMOD: low half Timer0)	test 5: TMOD bits of Timer0's half
-tm_win	0x0400	count	(spec/core_test.md)	test 5: the window of one run in Timer2 counts (MCU clock / 12; shorter than one Timer2 period, so the tick is late but not lost)
+tm_win	0x0400	count	(spec/core_test.md)	test 5: the longest window of one run in Timer2 counts (MCU clock / 12); the run ends at the step of TH2 that makes its high byte, so it may be up to two steps shorter, or longer by the wait of tm_stop_tl (64 counts at /12 and a poll); below the shortest Timer2 period, 1194 counts on the start clock of an RL6432, so the tick is late but not lost
+tm_stop_tl	0xC0	-	(spec/core_test.md)	test 5: a run is not stopped while the timer's low byte is this or more: an overflow at the very stop is lost; 64 counts are more than the way from the read of the low byte to the stop
 tm_loop_max	0x2000	-	(spec/core_test.md)	test 5: bound of the poll loop of one run (state EARLY, detail E_RETRY_LIMIT)
 tm_tmod	0x08	-	(spec/core_test.md)	test 5 / 6 header: TMOD before the test (put back after it)
 tm_ckcon	0x09	-	(spec/core_test.md)	test 5 / 6 header: CKCON before the test (put back after it)
@@ -101,12 +102,12 @@ tm_rcap_lo	0x0A	-	(spec/core_test.md)	test 5 header: RCAP2L (the Timer2 reload: 
 tm_rcap_hi	0x0B	-	(spec/core_test.md)	test 5 header: RCAP2H
 tm_mode16	1	-	(spec/chip/rl6492/regs.tsv SFR.TMOD: mode 1 = 16-bit)	test 6: Timer0 mode of the timing run
 tm_run_len	8	-	(spec/core_test.md)	test 5: result bytes of one run; run 0 at /12 (T0M / T1M = 0), run 1 at /4
-tm_t2	0x00	-	(spec/core_test.md)	test 5 run offset: 2 bytes, low first: Timer2 counts of the run (at least TM_WIN)
-tm_ovf	0x02	-	(spec/core_test.md)	test 5 run offset: overflows of the timer (its own flag polled, interrupt off; at most 12 in a window)
+tm_t2	0x00	-	(spec/core_test.md)	test 5 run offset: 2 bytes, low first: Timer2 counts of the run (about TM_WIN at the most)
+tm_ovf	0x02	-	(spec/core_test.md)	test 5 run offset: overflows of the timer (its own flag polled, interrupt off; at most 13 in a window)
 tm_ovf2	0x03	-	(spec/core_test.md)	test 5 run offset: overflows of the other flag (TF1 of TH0 in Timer0 mode 3, run by TR1; else 0)
 tm_tl	0x04	-	(spec/core_test.md)	test 5 run offset: TL of the timer at the end (from 0)
 tm_th	0x05	-	(spec/core_test.md)	test 5 run offset: TH of the timer at the end (from 0)
-tm_loops	0x06	-	(spec/core_test.md)	test 5 run offset: 2 bytes, low first: poll loops of the run (an overflow comes no faster than one loop: 256 counts in the 8-bit modes)
+tm_loops	0x06	-	(spec/core_test.md)	test 5 run offset: 2 bytes, low first: polls of the run (one poll must be shorter than an overflow period, 256 counts in the 8-bit modes, or an overflow is lost)
 tm_len	16	-	(spec/core_test.md)	test 5: result bytes (two runs)
 tm_runs	2	-	(spec/core_test.md)	test 5: runs of one case (/12, then /4)
 st_a_max	7	-	(spec/core_test.md; spec/chip/rl6492/regs.tsv SFR.CKCON.MD 2:0)	test 6: the largest a (CKCON.MD of the run)

@@ -2,6 +2,7 @@
 # vkind: number (digits = digit cells, + unit; a slider, range in spec/menu/values.tsv), enum (choices; every choice
 # stays loaded), confirm (an action asked twice: two choices, idle first; spec/keys/README.md "Confirm row"), live (digit runs in fixed cells, digits = cells per run '|' separated, + text strips), text (fixed at
 # build time), none. hint {keys}: the hint line of the board's key set (spec/keys/hints.tsv). label_short: used when the page does not fit the panel. {version} = build version.
+# A choice in brackets, last in its list, is a name only: the row shows it while the value stands there, no key chooses it.
 # picture: yes = the item changes the picture (USER Amendment 15): its value edit collapses the menu to the compact card
 # (lib/osd_menu MENU_CH_COMPACT, spec/keys/README.md "Compact edit") while the setting "Picture edit" is Compact.
 page	kind	label	label_short	value	vkind	digits	unit	choices	state	picture	note
@@ -17,7 +18,7 @@ menu	hint	{keys}			short						key help
 picture	title	Picture									settings page
 picture	item	Brightness		100	number	3	%		selected	yes	backlight PWM; start 100 = steady on, the light of an image without the PWM (spec/backlight.md "Release slice")
 picture	item	Contrast		50	number	3	%		normal	yes
-picture	item	Colour		Neutral	enum			Native|Neutral|Warm|Cool|sRGB	normal	yes	colour preset (design:colour "Colour presets"); the choice index = the preset id (spec/settings/values.tsv colour); the page holds the tiles of the shown name, the compact card all five (README.md "Loaded names")
+picture	item	Colour		Neutral	enum			Native|Neutral|Warm|Cool|sRGB|(User)	normal	yes	colour preset (design:colour "Colour presets"); the choice index = the preset id (spec/settings/values.tsv colour); User = the user colours of DDC/CI, shown while they are in use; the page holds the tiles of the shown name, the compact card all of them (README.md "Loaded names")
 picture	item	Sharpness		Off	enum			Off|1|2|3|4	normal	yes	sharpening of picture edges (design:colour "Sharpness", steps of spec/colour/sharp.tsv; left the steps to us); the choice index = the setting; short label on the shipped page: the OSD memory (STYLE.md "Memory")
 picture	item	Aspect		Keep	enum			Full|Keep|Zoom|1:1|Integer|Square	normal	yes	picture size (design:aspect, spec/video/aspect.md); the choice order is the menu's, svc/svc_menu.c maps it to the ids of policy_limits.tsv aspect_*; default Keep = aspect_default; Square = Integer square
 picture	item	Back			none				normal		one page back, as a held press (spec/keys/README.md "Back row")
@@ -35,13 +36,16 @@ led	hint	{keys}			short						key help
 osd	title	Menu									the menu itself: turn, place, look (STYLE.md "Page tree")
 osd	item	Rotation		0°	enum			0°|90°|180°|270°	normal		how the panel is mounted: turns the menu and the cards, never the picture; landscape, portrait left, landscape flipped, portrait right
 osd	item	Position		right	enum			top_left|top|top_right|left|centre|right|bottom_left|bottom|bottom_right	selected		place of the menu on the screen as the viewer sees it, drawn as a small screen with the card in it (STYLE.md "Position row"); choices = the presets of STYLE.md "Position" in the order of the store value osd_position; more than MENU_CYCLE_MAX choices: OK opens the edit state
+osd	item	Quick card		Bottom	enum			Bottom|At menu	normal		where the cards of a closed menu show (brightness, signal, No signal, the value edit card): Bottom = quick_position of style.tsv, At menu = the place of the row Position (STYLE.md "Quick card"); store quick_with_menu
 osd	item	Transparency		High	enum			High|Low|Off	normal		how much the picture shines through the card (style.tsv blend_opacity, blend_opacity_low, Off = opaque); store osd_blend
 osd	item	Picture edit		Compact	enum			Compact|Full	normal		value edit of a picture item: Compact = the one-row card at the quick card place (USER Amendment 15), Full = in place in the menu; build default, stored with the settings later
 osd	item	Back			none				normal		one page back, as a held press (spec/keys/README.md "Back row")
 osd	hint	{keys}			short						key help
-settings	title	Settings									settings that are no picture, menu or LED setting; the next rows (power saving, CEC, remote control, rocker direction) come with their code
+settings	title	Settings									settings that are no picture, menu or LED setting; the next rows (CEC, remote control) come with their code
 settings	item	Signal info		On	enum			On|Off	selected		signal card after a new lock / mode; product default On, boot value per build in spec/osd/driver.tsv card_default_release / card_default_debug
 settings	item	Scaler delay		Off	enum			Off|On	normal		scaler delay row on the signal card
+settings	item	Rocker direction		Normal	enum			Normal|Reversed	normal		Reversed = up and down swapped (left and right too), for a rocker mounted the other way round; Normal = the sides of the board data; store rocker
+settings	item	Power saving		On	enum			On|Off	normal		Off = the panel stays on without a signal (spec/power/power.md P2b); store power_saving
 settings	item	Reset all settings		Press OK	confirm			Press OK|Press again	normal		every setting back to its default (design:settings-reset, spec/keys/README.md "Confirm row"): OK asks, OK again resets, any other key leaves it; the same reset as the held key at power-on
 settings	item	Back			none				normal		one page back, as a held press (spec/keys/README.md "Back row")
 settings	hint	{keys}			short						key help

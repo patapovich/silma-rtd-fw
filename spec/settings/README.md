@@ -80,8 +80,11 @@ menu takes every LED row back from the store (the row State is the menu's own, n
 edit are two-state rows the store keeps as 1 = On / Compact, 0 = Off / Full (the menu's choice
 index differs for Signal info: On is choice 0). Transparency (osd_blend): High, Low, Off are 1, 2, 0 in the store, so a
 record from before the choice Low keeps its meaning. Aspect: the store keeps the setting id of `spec/video/aspect.md`, the menu shows another order
-(`aspect_id` of `svc/svc_menu.c`). Store values without a menu row on this board (input, power_saving, quick_with_menu: no consumer or the
-OSD service's own) are not in the menu slots.
+(`aspect_id` of `svc/svc_menu.c`). Power saving: 1 = On, 0 = Off (On is choice 0). Quick card (quick_with_menu) and Rocker
+direction (rocker) are the same number in both. Rocker direction and Power saving have no call of their own: the keys and the
+receiver service read the live value when they need it, so a value the store refuses (the log not read yet) is not shown
+either. A store value without a menu row on this board (input: no
+consumer) is not in the menu slots.
 
 ## A retired byte used again
 
@@ -95,10 +98,10 @@ kept its place and its record value 1, which now means "never chosen" and works 
 
 ## Keys kept for other owners (m3-4c)
 
-Rows 15-17 of `values.tsv` (vrr, freesync, rocker) are stored, loaded, range-checked and saved like every
-other value, but no consumer and no menu row of this branch reads them yet: the VRR work takes VRR and FreeSync (both Off until the panel's refresh limit is
-measured), the keys service takes Rocker direction (Normal = the board's own Up / Down sides from the board data,
-Reversed = the two swapped). None of the three has a consumer, so none has a menu row. Audio (row 14) has one in the
+Rows 15 and 16 of `values.tsv` (vrr, freesync) are stored, loaded, range-checked and saved like every
+other value, but no consumer reads them yet, so they have no menu row: the VRR work takes them (both Off until the panel's
+refresh limit is measured). Row 17 (rocker) has its consumer, the keys service (`../keys/README.md` "Rocker direction"), and
+its row. Audio (row 14) has one in the
 images with the audio output (`spec/audio/README.md` S10) and no menu row yet. Each owner adds its row to `spec/osd/menu.tsv` and its
 consumer the way "The menu and the store" above says; the store side needs no change. A record written before these rows (payload version 1, bytes
 14-17 0xFF) loads them as their defaults by SL.LOAD (0xFF is above every maximum), so the payload version stays 1.

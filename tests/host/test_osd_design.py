@@ -44,7 +44,8 @@ PANEL = 'lp097qx1'
 # settings with one card width, the highlight over the whole slider row and a small gap before the last rows; the
 # quick card did not change. Re-pinned on purpose (menu of PINNED) for the row LED of the first page (2026-12-23)
 # Re-pinned on purpose (menu and osd of PINNED; every other pin unchanged) for the icons of the first page (STYLE.md
-# "Icons") and the choice High of the row Transparency (2026-12-23)
+# "Icons") and the choice High of the row Transparency (2026-12-23). Re-pinned on purpose (osd and settings of PINNED;
+# every other pin unchanged) for the rows Quick card, Rocker direction and Power saving (2026-12-24)
 PINNED = {
     (0, 'menu'): 'c46e8cc2fd7eecac8f51ba20399bdeb9a5d95f1206e57ae2dae6feb48c916d87',
     (90, 'menu'): '156dfc7d7688be2eb0df15a61a3579fad45e7e09f8d3b9f737e284ce04d1991c',
@@ -54,14 +55,14 @@ PINNED = {
     (90, 'picture'): 'f455a7d38c31ad501d6c7cebcf72421e2f20a64b28c1b16d90035afed78766cd',
     (180, 'picture'): '51cb2648a7ef11806163592efea42d9195d27ba8181a8f198954d8243bdd86af',
     (270, 'picture'): '19cc2657759330a2e5e63719462bd3ce2c0d3c6ad420264010cac30e312da49a',
-    (0, 'osd'): '7d772f0a5322dec04eb49be7c4d864ce20f4cc44c8ae1ad7d1b6abf88fe5b015',
-    (90, 'osd'): '222d31a899fe86e14586d529af6ac6cf5e4cef7b7ea8be5de59a719645487565',
-    (180, 'osd'): 'e9ff07f3ee0bf550fa5a0150341ac150328419ca34663b38a02fe8483c3f62fb',
-    (270, 'osd'): '0ff7f0996014117a04b357b1e7e19bcde786fa488b333cb774eb7a87b84e5975',
-    (0, 'settings'): '1f93987cd37ccf3d4baa6d95f3ae074d2f99b0fc369731944622787582f65af3',
-    (90, 'settings'): 'cc210c952677c10297a51b1afdb07f31d5aedbf7e8a7e09f3258509d9911ca69',
-    (180, 'settings'): 'cb5757e21bd1c0af11509403e71eb087e83d40c448d85581d0110e36e368bf7b',
-    (270, 'settings'): 'baba3114d868fad8ae8e8cbd7d8dab87296173ac8b65b6c3bd207cf803e73192',
+    (0, 'osd'): 'b39aaf139d3962f137b79852d27d2ecf7e34b0abaccdefd7dd7ce2c3ab295b33',
+    (90, 'osd'): '5b9e7d83fdd1c0d475aa3d1699f771ee481cf9749fda87707c870a10787e7b23',
+    (180, 'osd'): 'b91588c8fe9a8ac4e54ed197992c44b40784ea99fb3a5950037f61491e2e460d',
+    (270, 'osd'): '9c6425e9b9b8c73842c1c91b5b154f9cd1e89396fb2c1d747275bb0729ac2fe4',
+    (0, 'settings'): '0b7d4a8980166525be288e97af07b1ff195f4b78d215a5ce24ed292a9b375e47',
+    (90, 'settings'): '75c4994b769afb8e809740b783fd8b55f535dcf02928b3b4eb68bb710686251c',
+    (180, 'settings'): '4ee0537cb095588252238fece2fa45df6b99ad397539188c103ac9552578dd74',
+    (270, 'settings'): '8a4f9f249d21278266a3d4b6ce9aa7eb948e1bb0d34076053791dfc3e50041ef',
     # the quick card (USER Amendment 8 / 9): pinned at its first generation; the emu2 OSD model must give the same
     (0, 'quick'): '463ed0a8e50120d776990448e2f6885dff8bc090c165cb250ca25b2b2eb71adb',
     (90, 'quick'): 'c1f94f207c90605d222cae741400860a47392b0b25a28addded426f8eb667fb1',
@@ -157,6 +158,17 @@ def test_too_small_panel_is_an_error():
     data = D.load_all()
     tiny = {'name': 'tiny', 'w': 320, 'h': 240, 'diag_in': 3.5, 'orient': 0, 'note': ''}
     expect_error(lambda: D.layout_pages(data, tiny, 0, 'A'), 'no cell mode fits')
+
+
+def test_shown_names():
+    """a choice in brackets is drawn like the others and no key chooses it; only behind the choices of an enum item"""
+    row = lambda c, kind='item', vkind='enum': [{'kind': kind, 'vkind': vkind, 'label': 'x', 'choices': c}]  # noqa: E731
+    r = D.shown_names(row('A|B|(C)'))[0]
+    assert (r['choices'], r['shown'], D.key_choices(r)) == ('A|B|C', 1, ['A', 'B'])
+    r = D.shown_names(row('A|B'))[0]
+    assert 'shown' not in r and D.key_choices(r) == ['A', 'B']
+    for bad in (row('A|(C)|B'), row('A|(C)'), row('A|B|(C)', 'line'), row('A|B|(C)', vkind='confirm')):
+        expect_error(lambda: D.shown_names(bad), 'names in brackets')
 
 
 def test_layout_error_paths():
@@ -636,6 +648,8 @@ def test_places():
                 assert lay['origin'][page] == table[lay['place'][page]]
                 for preset in D.PLACES:
                     hx, py = table[preset]
+                    # at 90 the card starts behind the part of its last band that is wider than the card
+                    py += (-scene.w % scene.ctx['tile_w']) * sc if orient == 90 else 0
                     x, y = D.panel_to_view(orient, hx * step, py, pw, ph, vw, vh)
                     vx, vy = D.place_view(preset, w, h, vw, vh, m)
                     assert m <= x <= vw - m - w and m <= y <= vh - m - h, (prof['name'], orient, page, preset)

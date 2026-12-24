@@ -94,21 +94,27 @@ static const struct menu_row CODE mr_osd[] = {
 	{ .kind = MENU_ROW_ENUM, .slot = 11u, .max = 3u, .step = 1u, .disabled = false },
 	/* Position */
 	{ .kind = MENU_ROW_ENUM, .slot = 12u, .max = 8u, .step = 1u, .disabled = false },
+	/* Quick card */
+	{ .kind = MENU_ROW_ENUM, .slot = 13u, .max = 1u, .step = 1u, .disabled = false },
 	/* Transparency */
-	{ .kind = MENU_ROW_ENUM, .slot = 13u, .max = 2u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 14u, .max = 2u, .step = 1u, .disabled = false },
 	/* Picture edit */
-	{ .kind = MENU_ROW_ENUM, .slot = 14u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 15u, .max = 1u, .step = 1u, .disabled = false },
 	/* Back */
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
 
 static const struct menu_row CODE mr_settings[] = {
 	/* Signal info */
-	{ .kind = MENU_ROW_ENUM, .slot = 15u, .max = 1u, .step = 1u, .disabled = false },
-	/* Scaler delay */
 	{ .kind = MENU_ROW_ENUM, .slot = 16u, .max = 1u, .step = 1u, .disabled = false },
+	/* Scaler delay */
+	{ .kind = MENU_ROW_ENUM, .slot = 17u, .max = 1u, .step = 1u, .disabled = false },
+	/* Rocker direction */
+	{ .kind = MENU_ROW_ENUM, .slot = 18u, .max = 1u, .step = 1u, .disabled = false },
+	/* Power saving */
+	{ .kind = MENU_ROW_ENUM, .slot = 19u, .max = 1u, .step = 1u, .disabled = false },
 	/* Reset all settings */
-	{ .kind = MENU_ROW_CONFIRM, .slot = 17u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_CONFIRM, .slot = 20u, .max = 1u, .step = 1u, .disabled = false },
 	/* Back */
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
@@ -197,10 +203,13 @@ const uint8_t CODE board_menu_init[] = {
 	0u,   /* led/Swap colours */
 	0u,   /* osd/Rotation */
 	5u,   /* osd/Position */
+	0u,   /* osd/Quick card */
 	0u,   /* osd/Transparency */
 	0u,   /* osd/Picture edit */
 	0u,   /* settings/Signal info */
 	0u,   /* settings/Scaler delay */
+	0u,   /* settings/Rocker direction */
+	0u,   /* settings/Power saving */
 	0u,   /* settings/Reset all settings */
 };
 
@@ -218,9 +227,12 @@ const uint8_t CODE board_menu_use[] = {
 	MENU_USE_LED_SWAP,       /* led/Swap colours */
 	MENU_USE_ORIENTATION,    /* osd/Rotation */
 	MENU_USE_OSD_POSITION,   /* osd/Position */
+	MENU_USE_QUICK_PLACE,    /* osd/Quick card */
 	MENU_USE_OSD_BLEND,      /* osd/Transparency */
 	MENU_USE_PICTURE_EDIT,   /* osd/Picture edit */
 	MENU_USE_SIGNAL_INFO,    /* settings/Signal info */
 	MENU_USE_SIGNAL_DELAY,   /* settings/Scaler delay */
+	MENU_USE_ROCKER,         /* settings/Rocker direction */
+	MENU_USE_POWER_SAVING,   /* settings/Power saving */
 	MENU_USE_SETTINGS_RESET, /* settings/Reset all settings */
 };

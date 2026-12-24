@@ -26,8 +26,8 @@ part itself is proven in the emulator only until the cable batch.
 - AUX on the SBU pins 7 / 8 (pin function 0x03 at reset).
 - Lane map by plug orientation in DPRX_LANE_MUX (pin assignment C: unflipped 0x4B, flipped 0xE1; E: 0xB4 / 0x1E), a
   P/N swap of physical lanes 0 and 2 (C) or 1 and 3 (E) in DPRX_LANE_POL and the lane of the link clock: values of the
-  factory board configuration, written by `chip_dp_lanes` at DP Configure; not yet
-  seen on the bench (OF-M4-09).
+  factory board configuration, written by `chip_dp_lanes` at DP Configure; right for
+  pin assignment C in both plug orientations, E not run (OF-M4-09).
 - No retimer, USB hub or external port controller; the CC / PD logic is on the chip.
 
 ## Register blocks (rows in spec/chip/rl6492/regs.tsv)
@@ -335,4 +335,5 @@ The training sequence above is the spec of that state machine.
 ## Open facts
 
 The M4 rows of `spec/open_facts.md` (OF-M4-*, OF-DP-*, OF-T*). Blocking the first firmware stage: OF-DP-1 (measure
-source code of D0), OF-DP-3 (interrupt route), OF-M4-09 (lane swap on the bench), OF-M4-01 (CC wiring, needs a cable).
+source code of D0), OF-DP-3 (interrupt route). Closed on the bench: OF-M4-09 (lane map and swap, pin assignment C),
+OF-M4-01 (CC wiring).

@@ -4,7 +4,8 @@
  * The MAC and the measure of the input look (spec/first.md "The MAC and the measure"): the decoder
  * of receiver page 71 set up as spec/seq/rx_mac_init.tsv has it, its outputs opened as in
  * spec/seq/rx_mac_verify.tsv, and the off-line measure of spec/seq/rx_measure.tsv left running on
- * them. It gives the size of the picture; no interrupt, no key register, nothing captured.
+ * them. It gives the size of the picture and keeps a list of the different ones it saw; no
+ * interrupt, no key register, nothing captured.
  */
 #include "chip_fields.h"
 #include "hal/reg.h"
@@ -14,6 +15,7 @@
 /* record numbers after those of loader/first_input.c */
 #define RM_T_SIZE 0x49u /* the size of the picture: goes on changing in the log */
 #define RM_T_SYNC 0x4Au /* syncs, packets, starts: goes on changing too */
+#define RM_T_LIST 0x4Du /* and 4E: the different pictures since the start, oldest first */
 
 /* bytes of the record 49, high byte first; counters of one byte stop at 255 */
 #define SZ_STATE    0u  /* RM_* bits */
@@ -31,13 +33,30 @@
 #define RM_RUNNING 0x04u /* the measure runs */
 
 /* bytes of the record 4A */
-#define SY_H_WIDTH 0u /* 2: H sync, one phase, in measure clocks */
-#define SY_V_WIDTH 2u /* 2: V sync, one phase, in lines */
-#define SY_DEPTH   4u /* HDMIRX_GCP_DEPTH */
-#define SY_PACKETS 5u /* HDMIRX_PKT_SEEN, since the look before */
-#define SY_ERRORS  6u /* looks with an error flag of the measure */
-#define SY_STARTS  7u /* times the MAC and the measure were set up */
-#define SY_N       8u
+#define SY_H_WIDTH  0u  /* 2: H sync, one phase, in measure clocks */
+#define SY_V_WIDTH  2u  /* 2: V sync, one phase, in lines */
+#define SY_DEPTH    4u  /* HDMIRX_GCP_DEPTH */
+#define SY_PACKETS  5u  /* HDMIRX_PKT_SEEN, since the look before */
+#define SY_ERRORS   6u  /* looks with an error flag of the measure */
+#define SY_STARTS   7u  /* times the MAC and the measure were set up */
+#define SY_PICTURES 8u  /* different pictures since the start, stops at LS_ROOM + 1 */
+#define SY_FLAGS    9u  /* every error flag since the start */
+#define SY_MISFIT   10u /* measures begun again since the capture found another size */
+#define SY_ANEW     11u /* set-ups of the MAC since that alone did not help */
+#define SY_ROW      12u /* the most looks with an error flag between two results */
+#define SY_RELOCK   13u /* locks of the PHY asked for since that did not help either */
+#define SY_N        14u
+
+/* one row of the records 4D and 4E, high byte first; all 0 = none */
+#define LS_CLOCK 0u  /* 2: count of the TMDS clock */
+#define LS_SIZE  2u  /* 8: as SZ_SIZE */
+#define LS_LINE  10u /* 2: as SZ_H_CLOCKS */
+#define LS_ROW_N 12u
+#define LS_ROOM  8u  /* rows */
+#define LS_HALF  48u /* one record holds half of the rows (CORE_TEST_SIZE) */
+#define LS_N     (2u * LS_HALF)
+#define LS_SAME  8u /* counts of 27 kHz that make no other clock */
+#define LS_TWICE 2u /* a size counts after so many equal results in a row */
 
 /* phases, one look each */
 #define RM_PH_IDLE 0u
@@ -47,14 +66,22 @@
 /* looks without a result until the last one counts as old; a frame of 20 Hz takes one */
 #define RM_OLD_LOOKS 4u
 
+/* how often in a row the measure is begun again before more is done; powers of 2 */
+#define RM_ANEW   4u  /* the MAC set up as well */
+#define RM_RELOCK 16u /* and the PHY locked anew */
+
 /* packet types of the two slots, AVI InfoFrame and General Control */
 #define RM_SLOT_AVI 0x82u
 #define RM_SLOT_GCP 0x03u
 
-/* spec/seq/rx_measure.tsv step 23: the half timeout flag is no error */
-#define RM_ERRORS                                                                        \
-	(MEAS_OFFLINE_ERRORS_VS_TIME_OUT_MASK | MEAS_OFFLINE_ERRORS_V_OVER_FLOW_A_MASK | \
-	 MEAS_OFFLINE_ERRORS_H_OVER_FLOW_A_MASK)
+/*
+ * spec/seq/rx_measure.tsv step 23: the half timeout flag is no error. The two overflows of the
+ * data enable's counters are: with one of them the size is wrong and stays so
+ */
+#define RM_ERRORS                                                                          \
+	(MEAS_OFFLINE_ERRORS_VS_TIME_OUT_MASK | MEAS_OFFLINE_ERRORS_V_OVER_FLOW_A_MASK |   \
+	 MEAS_OFFLINE_ERRORS_H_OVER_FLOW_A_MASK | MEAS_OFFLINE_ERRORS_V_OVER_FLOW_D_MASK | \
+	 MEAS_OFFLINE_ERRORS_H_OVER_FLOW_D_MASK)
 
 #define RM_OUT_ALL                                                                        \
 	(HDMIRX_OUT_EN_R_OUT_MASK | HDMIRX_OUT_EN_G_OUT_MASK | HDMIRX_OUT_EN_B_OUT_MASK | \
@@ -79,6 +106,18 @@ static uint8_t XDATA rm_phase;
 static uint8_t XDATA rm_old;    /* looks since the last result */
 static uint16_t XDATA rm_at;    /* place of the record 49's bytes in the log */
 static uint16_t XDATA rm_sy_at; /* the same of the record 4A */
+static uint16_t XDATA rm_ls_at; /* the same of the record 4D */
+static uint16_t XDATA rm_l2_at; /* the same of the record 4E */
+static uint8_t XDATA rm_list[LS_N];
+static uint8_t XDATA rm_equal; /* results with the same size in a row */
+static uint8_t XDATA rm_row;   /* looks with an error flag since the last result */
+static bool XDATA rm_relock;   /* the PHY has to be locked anew */
+
+static void rm_count(uint8_t at)
+{
+	if (rm_sync[at] != U8_MAX)
+		rm_sync[at]++;
+}
 
 /* the decoder: error handling, packet slots, HDMI or DVI by what comes, no watchdog on video */
 static void rm_mac_init(void)
@@ -150,6 +189,24 @@ static void rm_measure_set(void)
 		MEAS_OFFLINE_CTRL1_CONTINUOUS_MASK | MEAS_OFFLINE_CTRL1_START_MASK, 0u);
 }
 
+/* the measure from its set-up again for the @row-th time in a row, now and then with more */
+static void rm_again(uint8_t row)
+{
+	rm_size[SZ_STATE] &= RM_EVER | RM_NOW;
+	rm_measure_set();
+	rm_phase = RM_PH_STOP;
+	if ((row & (RM_ANEW - 1u)) == 0u) {
+		rm_count(SY_ANEW);
+		reg_upd(HDMIRX_OUT_EN_REG, RM_OUT_ALL, 0u);
+		rm_equal = 0u;
+		rm_phase = RM_PH_IDLE;
+	}
+	if ((row & (RM_RELOCK - 1u)) == 0u) {
+		rm_count(SY_RELOCK);
+		rm_relock = true;
+	}
+}
+
 static void rm_put(uint8_t XDATA *to, uint8_t hi, uint8_t lo)
 {
 	uint16_t v = U16(hi, lo) + 1u; /* every count is one less than it says */
@@ -182,33 +239,80 @@ static void rm_read(void)
 	       reg_rd(MEAS_OFFLINE_HSWIDTH_L_REG));
 	rm_put(&rm_sync[SY_V_WIDTH], reg_frd(MEAS_OFFLINE_VSWIDTH_M_VS_PULSE_A),
 	       reg_rd(MEAS_OFFLINE_VSWIDTH_L_REG));
-	if ((rm_size[SZ_STATE] & RM_EVER) != 0u) {
-		for (i = 0u; i < SZ_SIZE_N && old[i] == rm_size[SZ_SIZE + i]; i++)
-			;
-		if (i != SZ_SIZE_N && rm_size[SZ_MOVED] != U8_MAX)
+	for (i = 0u; i < SZ_SIZE_N && old[i] == rm_size[SZ_SIZE + i]; i++)
+		;
+	if (i != SZ_SIZE_N) {
+		rm_equal = 0u;
+		if ((rm_size[SZ_STATE] & RM_EVER) != 0u && rm_size[SZ_MOVED] != U8_MAX)
 			rm_size[SZ_MOVED]++;
 	}
+	if (rm_equal != LS_TWICE)
+		rm_equal++;
 	rm_size[SZ_STATE] |= RM_NOW | RM_EVER;
 	if (++rm_size[SZ_RESULTS + 1u] == 0u)
 		rm_size[SZ_RESULTS]++;
 	rm_old = 0u;
+	rm_row = 0u;
+}
+
+/* a row of the list: the clock, the size and the line of the last result */
+static void rm_list_put(uint8_t at, uint16_t clock)
+{
+	uint8_t i;
+
+	rm_list[at + LS_CLOCK] = HI8(clock);
+	rm_list[at + LS_CLOCK + 1u] = LO8(clock);
+	for (i = 0u; i < SZ_SIZE_N; i++)
+		rm_list[at + LS_SIZE + i] = rm_size[SZ_SIZE + i];
+	rm_list[at + LS_LINE] = rm_size[SZ_H_CLOCKS];
+	rm_list[at + LS_LINE + 1u] = rm_size[SZ_H_CLOCKS + 1u];
+}
+
+/* the picture into the list when it is another one than the last there */
+static void rm_list_add(uint16_t clock)
+{
+	uint8_t n = rm_sync[SY_PICTURES];
+	uint8_t at;
+	uint8_t i;
+
+	if (n > LS_ROOM)
+		return;
+	if (n != 0u) {
+		at = (n - 1u) * LS_ROW_N;
+		for (i = 0u; i < SZ_SIZE_N && rm_list[at + LS_SIZE + i] == rm_size[SZ_SIZE + i];
+		     i++)
+			;
+		if (i == SZ_SIZE_N && (uint16_t)(U16(rm_list[at], rm_list[at + 1u]) + LS_SAME -
+						 clock) <= 2u * LS_SAME)
+			return;
+	}
+	if (n < LS_ROOM)
+		rm_list_put(n * LS_ROW_N, clock);
+	rm_sync[SY_PICTURES]++;
+	for (i = 0u; i < LS_HALF; i++) {
+		first_core_log[rm_ls_at + i] = rm_list[i];
+		first_core_log[rm_l2_at + i] = rm_list[LS_HALF + i];
+	}
 }
 
 /* one look at the running measure */
-static void rm_look(void)
+static void rm_look(uint16_t clock)
 {
 	rm_size[SZ_ERRORS] = reg_rd(MEAS_OFFLINE_ERRORS_REG);
 	if (rm_old != RM_OLD_LOOKS)
 		rm_old++;
+	rm_sync[SY_FLAGS] |= rm_size[SZ_ERRORS];
 	if ((rm_size[SZ_ERRORS] & RM_ERRORS) != 0u) {
-		if (rm_sync[SY_ERRORS] != U8_MAX)
-			rm_sync[SY_ERRORS]++;
-		/* belief: it may stand still after an error, so from the start again */
-		rm_size[SZ_STATE] &= RM_EVER | RM_NOW;
-		rm_measure_set();
-		rm_phase = RM_PH_STOP;
+		rm_count(SY_ERRORS);
+		rm_row++; /* wraps, all the steps come again */
+		if (rm_row > rm_sync[SY_ROW])
+			rm_sync[SY_ROW] = rm_row;
+		/* it stays wrong until it is started anew */
+		rm_again(rm_row);
 	} else if (reg_frd(MEAS_OFFLINE_CTRL1_DONE) == 0u) { /* 0: a result is ready */
 		rm_read();
+		if (rm_equal == LS_TWICE)
+			rm_list_add(clock);
 	}
 	if (rm_old == RM_OLD_LOOKS)
 		rm_size[SZ_STATE] &= RM_EVER | RM_RUNNING;
@@ -225,12 +329,48 @@ void first_rxmac_start(void)
 		rm_size[i] = 0u;
 	for (i = 0u; i < SY_N; i++)
 		rm_sync[i] = 0u;
+	for (i = 0u; i < LS_N; i++)
+		rm_list[i] = 0u;
 	rm_phase = RM_PH_IDLE;
+	rm_equal = 0u;
+	rm_row = 0u;
+	rm_relock = false;
 	rm_at = first_input_rec(RM_T_SIZE, rm_size, SZ_N);
 	rm_sy_at = first_input_rec(RM_T_SYNC, rm_sync, SY_N);
+	rm_ls_at = first_input_rec(RM_T_LIST, rm_list, LS_HALF);
+	rm_l2_at = first_input_rec(RM_T_LIST + 1u, &rm_list[LS_HALF], LS_HALF);
 }
 
-void first_rxmac_pass(bool locked)
+bool first_rxmac_picture(void)
+{
+	return (rm_size[SZ_STATE] & RM_NOW) != 0u;
+}
+
+const uint8_t XDATA *first_rxmac_size(void)
+{
+	if ((rm_size[SZ_STATE] & RM_NOW) == 0u || rm_equal != LS_TWICE)
+		return 0;
+	return &rm_size[SZ_SIZE + 4u];
+}
+
+void first_rxmac_misfit(uint8_t row)
+{
+	if (rm_phase != RM_PH_RUN)
+		return;
+	rm_count(SY_MISFIT);
+	rm_equal = 0u;
+	rm_again(row);
+}
+
+bool first_rxmac_relock(void)
+{
+	bool now = rm_relock;
+
+	rm_relock = false;
+	return now;
+}
+
+void first_rxmac_pass(bool locked, uint16_t clock)
 {
 	uint8_t i;
 
@@ -242,6 +382,8 @@ void first_rxmac_pass(bool locked)
 				0u);
 		}
 		rm_phase = RM_PH_IDLE;
+		rm_equal = 0u;
+		rm_relock = false; /* a lock comes anyway */
 		rm_size[SZ_STATE] &= RM_EVER;
 	} else if (rm_phase == RM_PH_IDLE) {
 		rm_mac_init();
@@ -249,8 +391,7 @@ void first_rxmac_pass(bool locked)
 		rm_measure_set();
 		rm_old = 0u;
 		rm_phase = RM_PH_STOP;
-		if (rm_sync[SY_STARTS] != U8_MAX)
-			rm_sync[SY_STARTS]++;
+		rm_count(SY_STARTS);
 	} else if (rm_phase == RM_PH_STOP) {
 		reg_upd(MEAS_OFFLINE_CTRL1_REG,
 			MEAS_OFFLINE_CTRL1_CONTINUOUS_MASK | MEAS_OFFLINE_CTRL1_START_MASK,
@@ -258,7 +399,7 @@ void first_rxmac_pass(bool locked)
 		rm_size[SZ_STATE] |= RM_RUNNING;
 		rm_phase = RM_PH_RUN;
 	} else {
-		rm_look();
+		rm_look(clock);
 	}
 	for (i = 0u; i < SZ_N; i++)
 		first_core_log[rm_at + i] = rm_size[i];

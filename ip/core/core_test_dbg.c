@@ -279,36 +279,57 @@ static uint8_t test_page(void)
 	return CORE_TEST_PAGE_LEN;
 }
 
-/* Timer2's count, read again when its high byte stepped between the two reads */
+/* Timer2's count into @hi and @lo, read again when its high byte stepped between the two reads */
+#define T2_READ(hi, lo)                                                                      \
+	do {                                                                                 \
+		(hi) = TH2;                                                                  \
+		(lo) = TL2;                                                                  \
+		/* cppcheck-suppress knownConditionTrueFalse ; TH2 counts on between them */ \
+		if ((hi) != TH2) {                                                           \
+			(hi) = TH2;                                                          \
+			(lo) = TL2;                                                          \
+		}                                                                            \
+	} while (0)
+
 static uint16_t t2_now(void)
 {
-	uint8_t hi = TH2;
-	uint8_t lo = TL2;
+	uint8_t hi;
+	uint8_t lo;
 
-	/* cppcheck-suppress knownConditionTrueFalse ; TH2 counts on between the reads */
-	if (hi != TH2) {
-		hi = TH2;
-		lo = TL2;
-	}
+	T2_READ(hi, lo);
 	return U16(hi, lo);
 }
 
 /*
- * one run of T5 from result offset @o with TMOD tm_mod and CKCON tm_ck: the timer from 0 for
- * TM_WIN Timer2 counts, both overflow flags polled. Interrupts off for the run (shorter than one
- * Timer2 period: the tick comes late, none is lost). Returns E_OK, or E_RETRY_LIMIT when the poll
- * bound ended it.
+ * one run of T5 from result offset @o with TMOD tm_mod and CKCON tm_ck: the timer from 0 until TH2
+ * has made the steps of TM_WIN (the first step may come at once, and the one of a reload is shorter
+ * by RCAP2L), both overflow flags polled. A poll must end within one overflow period (1024 clocks
+ * in the 8-bit modes at /4), also when its code comes from the flash for the first time, or an
+ * overflow is lost: so the loop reads only TH2, and Timer2's whole count is read right after the
+ * start and right after the stop. An overflow at the very stop is lost too, its flag reads 0 and
+ * the low byte 00: so the run goes on while the low byte is TM_STOP_TL or
+ * more, and the stop comes well before the next overflow or some clocks after the last one.
+ * Interrupts off for the run (shorter than one Timer2 period: the tick comes late, none is lost).
+ * Returns E_OK, or E_RETRY_LIMIT when the poll bound ended it.
  */
 static uint8_t tm_run(uint8_t o)
 {
-	uint16_t rcap = U16(RCAP2H, RCAP2L);
-	uint16_t prev;
-	uint16_t cur;
-	uint16_t t2 = 0u;
-	uint16_t loops = 0u;
+	uint8_t run = SFR_TCON_TR0_MASK;
+	uint8_t wrap = (uint8_t)(0u - RCAP2H); /* steps of TH2 from the reload value to 0 */
+	uint8_t hi0;
+	uint8_t lo0;
+	uint8_t hi;
+	uint8_t lo;
 	uint8_t f0 = 0u;
 	uint8_t f1 = 0u;
+	uint16_t loops = 0u;
+	uint16_t t2;
 
+	if (tm_sel != 0u)
+		run = SFR_TCON_TR1_MASK;
+	else if ((tm_mod & CORE_TEST_TM_MODE_MASK) == CORE_TEST_TM_MODE_MASK)
+		/* Timer0 in mode 3: TR1 runs TH0, whose overflow sets TF1 */
+		run = (uint8_t)(SFR_TCON_TR0_MASK | SFR_TCON_TR1_MASK);
 	__critical {
 		TMOD = tm_mod;
 		CKCON = tm_ck;
@@ -318,17 +339,9 @@ static uint8_t tm_run(uint8_t o)
 		TL1 = 0u;
 		TCON &= SFR_TCON_TF0_KEEP;
 		TF1 = 0;
-		if (tm_sel != 0u) {
-			TR1 = 1;
-		} else {
-			TR0 = 1;
-			/* Timer0 in mode 3: TR1 runs TH0, whose overflow sets TF1 */
-			if ((tm_mod & CORE_TEST_TM_MODE_MASK) == CORE_TEST_TM_MODE_MASK)
-				TR1 = 1;
-		}
-		/* the Timer2 reads bracket the run: the first right after the start */
-		prev = t2_now();
-		while (t2 < CORE_TEST_TM_WIN_COUNT && loops < CORE_TEST_TM_LOOP_MAX) {
+		TCON |= run;
+		T2_READ(hi0, lo0);
+		do {
 			if (REG_VTEST(SFR_TCON_TF0, TCON) != 0u) {
 				TCON &= SFR_TCON_TF0_KEEP;
 				f0++;
@@ -337,20 +350,19 @@ static uint8_t tm_run(uint8_t o)
 				TF1 = 0;
 				f1++;
 			}
-			cur = t2_now();
-			t2 += (uint16_t)(cur - prev);
-			if (cur < prev) /* reloaded from RCAP2 on the way */
-				t2 -= rcap;
-			prev = cur;
 			loops++;
-		}
+			hi = TH2;
+			if (hi < hi0) /* reloaded from RCAP2 on the way */
+				hi += wrap;
+			hi -= hi0;
+			/* the low byte is read last: only a few clocks to the stop */
+		} while (loops < CORE_TEST_TM_LOOP_MAX &&
+			 (hi < HI8(CORE_TEST_TM_WIN_COUNT) ||
+			  (tm_sel != 0u ? TL1 : TL0) >= CORE_TEST_TM_STOP_TL));
 		TR0 = 0;
 		TR1 = 0;
-		/* an overflow after the last poll, and the Timer2 counts up to the stop */
-		cur = t2_now();
-		t2 += (uint16_t)(cur - prev);
-		if (cur < prev)
-			t2 -= rcap;
+		T2_READ(hi, lo);
+		/* an overflow after the last poll */
 		if (REG_VTEST(SFR_TCON_TF0, TCON) != 0u)
 			f0++;
 		if (TF1)
@@ -371,6 +383,9 @@ static uint8_t tm_run(uint8_t o)
 		CKCON = tm_ck0;
 		TMOD = tm_mod0;
 	}
+	t2 = (uint16_t)(U16(hi, lo) - U16(hi0, lo0));
+	if (U16(hi, lo) < U16(hi0, lo0)) /* reloaded from RCAP2 on the way */
+		t2 -= U16(RCAP2H, RCAP2L);
 	ct_res[o + CORE_TEST_TM_T2] = LO8(t2);
 	ct_res[o + CORE_TEST_TM_T2 + 1u] = HI8(t2);
 	ct_res[o + CORE_TEST_TM_LOOPS] = LO8(loops);

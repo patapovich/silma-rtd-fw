@@ -19,7 +19,7 @@
 # make compile-rl6432 [DEBUG=1 [LAB=1]]             svc/ and lib/ against chip/rl6432/ (compile check, gate chipcompile)
 # make seq                                           chip/<chip>/seq_tables.c and .h from spec/seq/tables.tsv
 # make rxphy                                         chip/$(CHIP)/rxphy_bands.c and .h from spec/video/band_rows.tsv
-# make coef                                          chip/$(CHIP)/scaler_coef.c and .h from spec/video/scaler_coef.tsv
+# make coef                                          chip/<chip>/scaler_coef.c and .h from spec/video/scaler_coef.tsv, every chip
 # make dither                                        ip/colour/dither_tables.c and .h from spec/colour/dither_tables.tsv
 # make curves                                        ip/colour/colour_curves.c and .h (+ host-test vectors) from spec/colour/curves.tsv
 # make matrices                                      ip/colour/colour_matrices.c and .h (+ host-test vectors) from spec/colour/matrices.tsv
@@ -573,12 +573,18 @@ FIRST_CSRCS := loader/first_main.c loader/first_ddc.c loader/first_int1.c kernel
 FIRST_ASRCS := kernel/vectors.s kernel/vec_timer1_off.s kernel/crt0.s kernel/tick.s hal/spin.s
 FIRST_WRITES := spec/first/writes.tsv
 ifeq ($(CORE),1)
-FIRST_CSRCS += loader/first_core.c ip/core/core_test_dbg.c kernel/isr_core_test_dbg.c hal/clk_pll.c
-FIRST_ASRCS += kernel/vec_core_test.s kernel/bankcall.s loader/first_bank.s
+FIRST_CSRCS += loader/first_core.c hal/clk_pll.c
+FIRST_ASRCS += kernel/bankcall.s loader/first_bank.s
 FIRST_WRITES += spec/first/writes_core.tsv
 ifeq ($(INPUT),1)
-FIRST_CSRCS += loader/first_input.c loader/first_rxphy.c loader/first_rxmac.c
+FIRST_ASRCS += kernel/vec_core_off.s
+FIRST_CSRCS += loader/first_input.c loader/first_rxphy.c loader/first_rxmac.c loader/first_rxirq.c loader/first_rxdrop.c \
+	loader/first_rxcap.c loader/first_dplan.c loader/first_display.c loader/first_scale.c chip/$(CHIP)/scaler_coef.c
 FIRST_WRITES += spec/first/writes_input.tsv
+else
+FIRST_CSRCS += ip/core/core_test_dbg.c kernel/isr_core_test_dbg.c
+FIRST_ASRCS += kernel/vec_core_test.s
+FIRST_WRITES += spec/first/writes_ctest.tsv
 endif
 ifeq ($(LOOK),1)
 FIRST_CSRCS += loader/first_look.c
@@ -599,7 +605,7 @@ else
 FIRST_ASRCS += kernel/vec_core_off.s
 endif
 FIRST_HDRS  := $(HDRS) loader/first_block.h loader/first_core.h loader/first_ddc.h loader/first_int1.h \
-	loader/first_look.h loader/first_link.h loader/first_colour.h loader/first_input.h
+	loader/first_look.h loader/first_link.h loader/first_colour.h loader/first_input.h loader/first_dplan.h
 FIRST_SPEC  := spec/first/debug_peek_allow.tsv spec/first/debug_poke_allow.tsv
 FIRST_BUILD_ID = $(shell $(PYTHON) tools/gen_build_id.py --tag board=$(BOARD) --tag first=1 --tag core=$(CORE) --tag look=$(LOOK) \
 	$(if $(filter 1,$(LINK)),--tag link=1) $(if $(filter 1,$(COLOUR)),--tag colour=1) $(if $(filter 1,$(HOLD)),--tag hold=$(WHITE_SECONDS)) \
@@ -701,8 +707,9 @@ $(GEN)/scaler_coef.ok: $(COEF_SPEC) tools/gen_coef.py $(CFG)
 	$(PYTHON) tools/gen_coef.py --check
 	@touch $@
 
+# for the chip of every board
 coef:
-	$(PYTHON) tools/gen_coef.py
+	$(foreach b,$(sort $(notdir $(wildcard board/*))),SILMA_BOARD=$(b) $(PYTHON) tools/gen_coef.py &&) true
 
 # the D-domain dither tables (design:dither): the committed ip/colour/dither_tables.c and .h must equal a fresh
 # generation from spec/colour/dither_tables.tsv (tools/gen_dither.py --check, whitespace ignored)
@@ -1095,6 +1102,7 @@ host-test-arena:
 			{ echo "host-test-arena: $$t FAIL with poison $$p ($(HT)/arena/$$t-$$p.log)"; exit 1; }; \
 	done; done; echo "PASS: host-test-arena ($(words $(ARENA_TESTS)) tests x poison 00 A5 FF)"
 
+host-test: $(HT)/test_first_dplan
 host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_led_pwm $(HT)/test_led_soft $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/libupd_sim.so $(HT)/test_svc_upd
 	$(HT)/test_dp_link
 	$(HT)/test_dp_sink
@@ -1111,6 +1119,7 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(HT)/test_rate_window
 	$(HT)/test_disp_plan
 	$(HT)/test_disp_plan_ref
+	$(HT)/test_first_dplan
 	$(HT)/test_disp_tune
 	$(HT)/test_measure_region
 	$(HT)/test_csc
@@ -1365,7 +1374,7 @@ $(HT)/test_dp_lane_dbg: $(HT)/test_dp_lane
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -DSILMA_DEBUG=1 -o $@ tests/host/test_dp_lane.c chip/$(CHIP)/seq_tables_dp.c
 
 # the DP input's stream attribute check: pixel clock from M / N against a 64-bit reference, format codes, refusals, link capacity edge
-$(HT)/test_dp_msa: tests/host/test_dp_msa.c lib/dp_msa.c lib/dp_msa.h lib/xcopy.c lib/video_timing.h lib/dpcd.h lib/mode_policy.h lib/policy_limits.h $(HTHDRS)
+$(HT)/test_dp_msa: tests/host/test_dp_msa.c lib/dp_msa.c lib/dp_msa.h lib/dp_clk.h lib/xcopy.c lib/video_timing.h lib/dpcd.h lib/mode_policy.h lib/policy_limits.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_dp_msa.c lib/dp_msa.c lib/xcopy.c
 
@@ -1527,6 +1536,13 @@ $(HT)/test_disp_plan_ref: $(ARENA_DEPS) tests/host/test_disp_plan_ref.c tests/ho
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_disp_plan_ref.c tests/host/ref/disp_plan_ref.c lib/disp_plan.c \
 		lib/xcopy.c lib/work_arena.c lib/long_div.c ip/dpll/dpll_fit.c $(ARENA_ON) $(ARENA_DP)
 
+# the display plan of the first image's input look against the policy and plan of the services
+$(HT)/test_first_dplan: $(ARENA_DEPS) tests/host/test_first_dplan.c loader/first_dplan.c loader/first_dplan.h lib/mode_policy.c \
+		$(POLICY_HDRS) lib/disp_plan.c lib/disp_plan.h lib/video_timing.h lib/xcopy.c lib/xcopy.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_first_dplan.c lib/mode_policy.c lib/disp_plan.c lib/xcopy.c lib/work_arena.c \
+		lib/long_div.c $(ARENA_ON) $(ARENA_MP) $(ARENA_DP) -lm
+
 $(HT)/test_seq: tests/host/test_seq.c lib/seq.c lib/seq.h chip/$(CHIP)/seq_tables.c chip/$(CHIP)/seq_tables.h \
 		hal/reg.h hal/delay.h $(HTHDRS)
 	@mkdir -p $(HT)
@@ -1552,7 +1568,8 @@ FAKE_IP := tests/host/fake_ip/fake_ip.c tests/host/fake_ip/fake_ip.h
 .PHONY: host-core
 host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/test_svc_hdmi_dp $(HT)/test_svc_disp $(HT)/test_svc_osd $(HT)/test_svc_osd_dbg \
 		$(HT)/test_svc_osd_dp \
-		$(HT)/test_int1_dbg $(HT)/test_int1_dbg_dp $(HT)/test_int1_peek
+		$(HT)/test_int1_dbg $(HT)/test_int1_dbg_dp $(HT)/test_int1_peek \
+		$(HT)/test_int1_dbg_upd
 	$(HT)/test_fake_ip
 	$(HT)/test_svc_hdmi
 	$(HT)/test_svc_hdmi_cec
@@ -1563,6 +1580,7 @@ host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/
 	$(HT)/test_svc_osd_dp
 	$(HT)/test_int1_dbg
 	$(HT)/test_int1_dbg_dp
+	$(HT)/test_int1_dbg_upd
 	$(HT)/test_int1_peek
 
 HOST_CORE_HDRS := $(wildcard lib/*.h svc/*.h ip/*/*.h kernel/k.h chip/chip.h chip/$(CHIP)/chip_cfg.h board/*/board.h) \
@@ -1804,6 +1822,11 @@ $(HT)/test_int1_dbg: tests/host/test_int1_dbg.c tests/host/int1_dbg_host.h kerne
 $(HT)/test_int1_dbg_dp: tests/host/test_int1_dbg.c tests/host/int1_dbg_host.h kernel/int1.h kernel/int1_dbg.h kernel/int1_dp.h kernel/dbg_cmd.h svc/svc.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -DSILMA_DP=1 -o $@ tests/host/test_int1_dbg.c
+
+# the same for an image with the updater (layout L1b): no bench studies, C5 41 and C5 49 refused
+$(HT)/test_int1_dbg_upd: tests/host/test_int1_dbg.c tests/host/int1_dbg_host.h kernel/int1.h kernel/int1_dbg.h kernel/dbg_cmd.h lib/study_image.h svc/svc.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -DSILMA_UPD=1 -o $@ tests/host/test_int1_dbg.c
 
 # the INT1 handler's peek allowlist check (kernel/int1_peek.h, BL-157): the last-hit entry first accepts exactly what
 # a full scan accepts (every entry boundary, burst length, step, gate set, last hit; a random command sequence)

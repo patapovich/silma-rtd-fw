@@ -257,7 +257,7 @@ STREAM_BANK = 2                    # code bank of the stream part below POOL_AT 
 PART_END = 1 << 16                 # the player's offsets inside one bank part are 16 bits
 # packed sections of a program or list from this size on (map images, the row changes of the lists) go behind the tiles of a pool bank
 # with room, the largest first; bank 2 keeps the rest and every table [bank 2 room, the player reads both alike]
-SPILL_MIN = 32
+SPILL_MIN = 16
 LOW_ROOM = 6528                    # and only until so much is free below POOL_AT: bank 7 has other tenants
 
 
@@ -486,11 +486,24 @@ def row_split(r, cell_h):
     return bool(r.get('fold') or (r['h'] > cell_h and (r.get('tiles') or any(c[0] == 't' for c in r['cells']))))
 
 
+def joined(prev, r, cell_h):
+    """at 90 / 270 the gap row @r and the rest of the text row @prev above it are one map row: the chip draws a row of
+    tiles wrong when the map row it walks right before it is lower than D.REMAP_TEXT_GAP lines. That is the row above
+    it at 90 and the row below it at 270, so of two low rows one is wrong at one of the two in either order"""
+    return prev is not None and row_split(prev, cell_h) and not (r.get('tiles') or r.get('fold') or
+                                                                 any(c[0] == 't' for c in r['cells']))
+
+
+def map_rows(rows, cell_h):
+    """map rows of the scene rows @rows at 90 / 270 (sram_rows)"""
+    return sum(2 if row_split(r, cell_h) else 0 if joined(p, r, cell_h) else 1 for p, r in zip([None] + rows, rows))
+
+
 def sram_rows(scene, orient, cell_h, row_max):
     """rows of the SRAM page (height, cells) for one orientation (page_hash.md v2 'Generator rules'):
     0: the scene rows, a row taller than the cell split into a cell-high row + a row of its blanks below (a cell
-    in a taller row draws a gap at mid height). 90 / 270 the same rows, and the chip's map remap
-    walks the map as a GRID: every row holds the same count of one-cell words, word c
+    in a taller row draws a gap at mid height). 90 / 270 the same rows but a gap row joined to
+    the rest above it (joined), and the chip's map remap walks the map as a GRID: every row holds the same count of one-cell words, word c
     of each row is the panel band c, a row is a panel column as wide as its height. So each row becomes
     ceil(card width / tile width) words: a tile in the column its left edge is nearest to (snapped to the tile
     lattice of the card's left edge, at most half a tile off), every other column a blank of one tile width in the
@@ -518,7 +531,7 @@ def sram_rows(scene, orient, cell_h, row_max):
         # heights of the cell-high row and the row below it: compact_fold gives its own
         return r.get('fold') or (cell_h, r['h'] - cell_h)
 
-    rows = []
+    rows, prev = [], None
     for r in scene.rows:
         cells = list(r['cells'])
         if orient == 180:
@@ -541,8 +554,14 @@ def sram_rows(scene, orient, cell_h, row_max):
                 if all(c[2] == 0 for c in low):
                     low = [('b', D.BLANK_MIN, 0)]
                 rows.append([(split(r)[0], cells), (split(r)[1], low)])
+            elif orient in (90, 270) and joined(prev, r, cell_h):
+                h, low = rows[-1][1]
+                if h + r['h'] > row_max or any(c[2] for c in low + cells):
+                    raise PageError('a gap row of %d lines does not join the rest of the row above it' % r['h'])
+                rows[-1][1] = (h + r['h'], low)
             else:
                 rows.append([(r['h'], cells)])
+        prev = r
     if orient == 180:
         return spacer(H - scene.y) + [x for part in rows[::-1] for x in part]
     flat = [x for part in rows for x in part]
@@ -961,6 +980,9 @@ def hide_scene(sc, label, digits_blank=False):
     return cur
 
 
+SHORT_SLACK = 4                    # a short card may sit margin / 4 further in than the margin (180 / 270)
+
+
 def card_short(data, lay, page, orient):
     """the card of @page without its rows of HIDE_ROWS (USER Amendment 13: one card height per shown row count,
     picked by the setting), None for a page without one. The hidden rows must be the card's last rows, so every row
@@ -988,14 +1010,16 @@ def card_short(data, lay, page, orient):
         raise PageError('%s: the short card is lower than its rounded corners' % page)
     short = copy.copy(sc)
     short.rows, short.h, short.windows = sc.rows[:hid[0]], sc.h - cut, wins
-    places, pos = box_places(data, lay, sc, orient, 0, short.h, lay['place'][page])
+    # the hidden rows cannot be folded here (window writes only): a low margin lets them push the card in a little
+    slack = max(data['position_step'], lay['margin'] // SHORT_SLACK)
+    places, pos = box_places(data, lay, sc, orient, 0, short.h, lay['place'][page], slack)
     return dict(scene=short, wins=wins, places=places, pos=pos)
 
 
-def box_places(data, lay, sc, orient, top, height, place):
+def box_places(data, lay, sc, orient, top, height, place, slack=None):
     """origins of the full map of scene @sc that put its box of rows @top .. @top + @height - 1 (the whole width) at
     every preset (D.PLACES order, card_short and card_compact): (places [(h, v)], viewer corner of the box at
-    preset @place)"""
+    preset @place). slack = how much further in than the margin the box may sit at @place, default a position step"""
     scale, (vw, vh), step = lay['mode'][2], lay['viewer'], data['position_step']
     # where the short card's box lies inside the turned full map: the origin is that much before the short place
     box = turn_window(dict(x0=0, y0=top, x1=sc.w - 1, y1=top + height - 1, corners=''), orient, sc.w, sc.h,
@@ -1014,8 +1038,8 @@ def box_places(data, lay, sc, orient, top, height, place):
         # at 180 / 270 the hidden rows lie before the short card: at a preset on that edge the full map would start
         # before the panel; the origin stops at 0 and the card sits that much more than the margin from the edge
         # [origin registers hold no negative value]. A compact card folds or cuts them (compact_fold, compact_cut); at its
-        # own preset no card may sit more than a position step off (376 px with the rows unfolded)
-        if p == place and max(-hx * step, dy - py) > step:
+        # own preset no card may sit more than @slack off (376 px with the rows unfolded)
+        if p == place and max(-hx * step, dy - py) > (slack or step):
             raise PageError('card at %d, %s: the origin would be %d, %d' % (orient, p, hx * step, py - dy))
         hx, v = max(hx, 0), max(py - dy, 0)
         places.append((hx, v))
@@ -1149,7 +1173,8 @@ def compact_cut(cur, label, top, height, cell_h):
         r.update(h=pad + r['h'] - cell_h, fold=(pad, r['h'] - cell_h))
     else:
         r['h'] = pad
-    out.walk = sum(2 if row_split(x, cell_h) else 1 for x in cur.rows[:r1]) + 1
+    # a gap row below the item is one map row with the item's rest (joined)
+    out.walk = map_rows(cur.rows[:r1], cell_h) + (0 if joined(cur.rows[r1 - 1], cur.rows[r1], cell_h) else 1)
     out.h = top + height
     out.y = out.h - (cur.h - cur.y)      # sram_rows: the same spacer rows behind the last row
     return out
@@ -1274,8 +1299,9 @@ def hide_rows(data, page, sc, orient, cell_h, index, image):
 # the choice in the same record (spec/keys/README.md "Settings reset at power-on")
 # setting rows (a value the menu changes, never unknown) and the fixed card texts: no dash value
 ENUM_SETTINGS = (('picture', 'Colour'), ('picture', 'Aspect'), ('picture', 'Sharpness'), ('osd', 'Rotation'),
-                 ('osd', 'Position'), ('osd', 'Transparency'), ('osd', 'Picture edit'), ('settings', 'Signal info'),
-                 ('settings', 'Scaler delay'), ('settings', 'Reset all settings'), ('nosig', 'Input')) + tuple(
+                 ('osd', 'Position'), ('osd', 'Quick card'), ('osd', 'Transparency'), ('osd', 'Picture edit'),
+                 ('settings', 'Signal info'), ('settings', 'Scaler delay'), ('settings', 'Rocker direction'),
+                 ('settings', 'Power saving'), ('settings', 'Reset all settings'), ('nosig', 'Input')) + tuple(
                      (D.LED_PAGE, n) for n in ('Preset', 'State', 'Colour', 'Style', 'Level', D.LED_SWAP)[:D.LEDS and D.LEDS + 4])
 ENUM_ROWS = (('details', 'Polarity'), ('system', 'Panel ID')) + ENUM_SETTINGS
 # rows an input variant (osd_design.INPUTS) adds to both: the DP build's details Input names the shown input, never

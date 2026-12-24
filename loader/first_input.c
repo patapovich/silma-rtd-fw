@@ -4,14 +4,16 @@
  * The input look (spec/first.md "The input look"): the receiver of the HDMI connector far enough
  * for a clock count and a lock of its PHY (loader/first_rxphy.c). A source looks for the
  * terminations before it sends anything; with them on the detector counts the TMDS clock against
- * the M2PLL; behind the lock loader/first_rxmac.c measures the picture. No interrupt and no key:
- * INT0 stays closed and the main loop looks. Its pins: the supply of power group A, without which
- * the analog part stays dead, and the panel held off.
+ * the M2PLL; behind the lock loader/first_rxmac.c measures the picture. The main loop looks at all
+ * of it; INT0 (loader/first_rxirq.c) only makes a look come at once. No key. Its pins: the supply
+ * of power group A, without which the analog part stays dead, the panel held off, and the hot plug
+ * let go some times (loader/first_rxdrop.c).
  */
 #include "board_pins.h"
 #include "chip_fields.h"
 #include "hal/clk.h"
 #include "hal/reg.h"
+#include "ip/hdmi_rx/clkdet.h"
 #include "kernel/k.h"
 #include "kernel/kshared.h"
 #include "loader/first_block.h"
@@ -36,10 +38,10 @@
  * spec/seq/rx_clkdet.tsv steps 7 to 10: the widest window in counts, 24 to 353 MHz. A count
  * outside it is no clock of a source
  */
-#define IN_WIN_LO    888u
-#define IN_WIN_HI    13096u
-#define IN_LOOK_MASK 0x3Fu /* a look every 64 ticks, many counts of 74 us apart */
-#define IN_REC_N     16u
+#define IN_WIN_LO  888u
+#define IN_WIN_HI  13096u
+#define IN_LOOK_MS 64u /* ticks between two looks, many counts of 74 us apart */
+#define IN_REC_N   16u
 /* a clock that runs gives the same count or the next one; a source that starts does not */
 #define IN_SETTLED 2u
 
@@ -73,10 +75,6 @@
 #define LK_BAND 0x04u /* a clock came that is outside the band */
 #define LK_DATA 0x08u /* locked, and the three lanes carried a picture since the look before */
 
-/* the band of loader/first_rxphy.c, 37.5 to 75 MHz, in counts of 26.984 kHz */
-#define LK_BAND_LO 1390u
-#define LK_BAND_HI 2779u
-
 #define LK_SEEN_RGB                                                      \
 	(HDMIRX_VIDEO_SEEN_B_SEEN_MASK | HDMIRX_VIDEO_SEEN_G_SEEN_MASK | \
 	 HDMIRX_VIDEO_SEEN_R_SEEN_MASK)
@@ -87,6 +85,7 @@ static uint8_t XDATA in_buf[IN_REC_N];
 static uint8_t XDATA in_probe; /* tries of the ready probe before this one held */
 static uint16_t XDATA in_from; /* tick at which the terminations came on */
 static uint16_t XDATA in_last; /* the count of the look before, 0 = no clock */
+static uint16_t XDATA in_look; /* tick of the look before */
 static uint16_t XDATA in_at;   /* place of the record 47's bytes in the log, 0 = none */
 static uint16_t XDATA lk_at;   /* the same of the record 48 */
 
@@ -228,6 +227,7 @@ void first_input_start(void)
 	in_detector_on();
 	reg_fwr_name(RXPHY_TERM_EN, RXPHY_TERM_EN_ALL_ON);
 	in_from = k_now16();
+	in_look = in_from;
 	in_found(1u);
 	in_port(1u, IN_OK);
 	for (i = 0u; i < IN_REC_N; i++) {
@@ -237,6 +237,10 @@ void first_input_start(void)
 	in_at = first_input_rec(IN_T_CLOCK, in_buf, IN_REC_N);
 	lk_at = first_input_rec(IN_T_LOCK, lk_buf, IN_REC_N);
 	first_rxmac_start();
+	first_rxirq_start();
+	first_rxdrop_start();
+	first_rxcap_start();
+	first_display_start();
 }
 
 static void in_put(uint8_t at, uint16_t v)
@@ -287,8 +291,10 @@ static bool lk_look(void)
 	ok = lk_lane(LK_CLOCK + 2u, FIRST_LANE_RED, clock) && ok;
 	ok = lk_lane(LK_CLOCK + 4u, FIRST_LANE_BLUE, clock) && ok;
 	ok = lk_lane(LK_CLOCK + 6u, FIRST_LANE_GREEN, clock) && ok;
-	lk_buf[LK_SEEN] = reg_rd(HDMIRX_VIDEO_SEEN_REG) & LK_SEEN_ALL;
-	reg_wr(HDMIRX_VIDEO_SEEN_REG, LK_SEEN_ALL);
+	lk_buf[LK_SEEN] = reg_rd(HDMIRX_VIDEO_SEEN_REG);
+	/* the bits below the flags are the decoder's CRC, which may be under way */
+	reg_wr(HDMIRX_VIDEO_SEEN_REG, lk_buf[LK_SEEN] | LK_SEEN_ALL);
+	lk_buf[LK_SEEN] &= LK_SEEN_ALL;
 	lk_buf[LK_STATUS] = reg_rd(HDMIRX_STATUS_REG);
 	lk_buf[LK_OFS] = reg_rd(RXPHY_OFS_L0_REG);
 	lk_buf[LK_OFS + 1u] = reg_rd(RXPHY_OFS_L1_REG);
@@ -308,14 +314,14 @@ static void lk_pass(uint16_t n, bool was)
 	uint8_t i;
 	bool held = (lk_buf[LK_STATE] & LK_NOW) != 0u;
 
-	if (n < LK_BAND_LO || n > LK_BAND_HI) {
+	if (n == 0u || n > FIRST_RXPHY_TOP) {
 		lk_buf[LK_STATE] &= LK_EVER | LK_BAND;
 		if (n != 0u)
 			lk_buf[LK_STATE] |= LK_BAND;
 	} else if (!was) {
 		return; /* one more look with the clock, then the lock */
-	} else if (!held || !lk_look()) {
-		first_rxphy_lock();
+	} else if (!held || first_rxmac_relock() || !lk_look()) {
+		first_rxphy_lock(n);
 		/* its pulse of the lane inputs stopped the detector's clock for a moment */
 		reg_clear(HDMIRX_DET_CTRL_UNSTABLE_FLAG);
 		if (lk_buf[LK_TRIES] != U8_MAX)
@@ -328,23 +334,36 @@ static void lk_pass(uint16_t n, bool was)
 		first_core_log[lk_at + i] = lk_buf[i];
 }
 
-void first_input_pass(uint16_t now)
+/* what the last look saw, FIRST_SEEN_* bits */
+static uint8_t in_seen(void)
+{
+	uint8_t seen = 0u;
+
+	if ((in_buf[CK_SEEN] & CK_SEEN_NOW) != 0u)
+		seen |= FIRST_SEEN_CLOCK;
+	if ((lk_buf[LK_STATE] & LK_NOW) != 0u)
+		seen |= FIRST_SEEN_LOCK;
+	if (first_rxmac_picture())
+		seen |= FIRST_SEEN_PICTURE;
+	return seen;
+}
+
+/* one look at the clock, the lock and the picture; INT0 is closed */
+static void in_look_all(uint16_t now)
 {
 	uint8_t i;
 	uint8_t tries;
 	uint16_t n;
-	bool was;
+	bool was = (in_buf[CK_SEEN] & CK_SEEN_NOW) != 0u;
 	bool settled;
 
-	if (in_at == 0u || (LO8(now) & IN_LOOK_MASK) != 0u)
-		return;
-	was = (in_buf[CK_SEEN] & CK_SEEN_NOW) != 0u;
 	in_buf[CK_IRQ] = reg_rd(HDMIRX_DET_STABLE_IRQ_REG);
 	in_buf[CK_CTRL] = reg_rd(HDMIRX_DET_CTRL_REG);
 	in_buf[CK_STATUS] = reg_rd(HDMIRX_CLK_STATUS_REG);
+	/* before the count: what happens after it is seen by the next look, or by INT0 at once */
+	reg_clear(HDMIRX_DET_CTRL_UNSTABLE_FLAG);
 	reg_fwr(HDMIRX_DET_STABLE_LATCH, 1u);
 	n = U16(reg_rd(HDMIRX_DET_COUNT_M_REG), reg_rd(HDMIRX_DET_COUNT_L_REG));
-	reg_clear(HDMIRX_DET_CTRL_UNSTABLE_FLAG);
 	in_put(CK_NOW, n);
 	in_put(CK_LOOKS, U16(in_buf[CK_LOOKS], in_buf[CK_LOOKS + 1u]) + 1u);
 	if ((in_buf[CK_IRQ] & HDMIRX_DET_STABLE_IRQ_NO_CLOCK_MASK) != 0u || n < IN_WIN_LO ||
@@ -365,5 +384,24 @@ void first_input_pass(uint16_t now)
 	tries = lk_buf[LK_TRIES];
 	lk_pass(n, was);
 	/* a lock made at this look: the MAC and the measure start afresh at the next */
-	first_rxmac_pass((lk_buf[LK_STATE] & LK_NOW) != 0u && lk_buf[LK_TRIES] == tries);
+	first_rxmac_pass((lk_buf[LK_STATE] & LK_NOW) != 0u && lk_buf[LK_TRIES] == tries, n);
+	first_rxcap_pass(n);
+	first_display_pass(n);
+	/* a count that is not settled yet waits for the next look */
+	if (settled)
+		first_rxirq_arm(CLKDET_WATCH_UNSTABLE);
+	else
+		first_rxirq_arm(in_last == 0u ? CLKDET_WATCH_STABLE : CLKDET_WATCH_NONE);
+}
+
+void first_input_pass(uint16_t now)
+{
+	if (in_at == 0u)
+		return;
+	if (first_rxirq_due() || (uint16_t)(now - in_look) >= IN_LOOK_MS) {
+		in_look = now;
+		first_rxirq_hold();
+		in_look_all(now);
+	}
+	first_rxdrop_pass(now, in_seen());
 }

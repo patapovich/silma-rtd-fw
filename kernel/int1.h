@@ -12,7 +12,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "audio_cfg.h" /* BOARD_AUDIO_OUT */
+#include "audio_cfg.h"       /* BOARD_AUDIO_OUT */
+#include "lib/study_image.h" /* SILMA_STUDY */
 
 #if SILMA_LAB
 #include "kernel/int1_lab.h"
@@ -31,21 +32,21 @@
 #define int1_dp_post(b) ((void)(b), false)
 #endif
 
-/* C5 49 (colour stage proof): DEBUG images but LAB and DP (their main area / bank 4 has no room) */
-#define INT1_COLOUR_IMAGE (!INT1_LAB_IMAGE && !SILMA_DP)
+/* C5 49 (colour stage proof): the images with the bench studies */
+#define INT1_COLOUR_IMAGE SILMA_STUDY
 /*
  * C5 48 (audio registers, spec/audio/README.md S8): DEBUG images of a board with an audio output,
  * but LAB (no room)
  */
 #define INT1_AUDIO_IMAGE (!INT1_LAB_IMAGE && BOARD_AUDIO_OUT)
-/* C5 45 (LED menu rows, spec/led_menu.md): as C5 49 (LAB and DP have no room) */
+/* C5 45 (LED menu rows, spec/led_menu.md): DEBUG images but LAB and DP (no room) */
 #define INT1_LED_IMAGE (!INT1_LAB_IMAGE && !SILMA_DP)
-/* C5 46 (infrared decoder, spec/ir/README.md): as C5 49 (LAB and DP have no room) */
+/* C5 46 (infrared decoder, spec/ir/README.md): as C5 45 */
 #define INT1_IR_IMAGE (!INT1_LAB_IMAGE && !SILMA_DP)
-/* C5 47 (HDMI CEC driver, spec/cec/README.md): as C5 49 (LAB and DP have no room) */
+/* C5 47 (HDMI CEC driver, spec/cec/README.md): as C5 45 */
 #define INT1_CEC_IMAGE (!INT1_LAB_IMAGE && !SILMA_DP)
-/* C5 41 (8051 core test, spec/core_test.md): DEBUG images but LAB (main area) and DP (XDATA) */
-#define INT1_CORE_IMAGE (!INT1_LAB_IMAGE && !SILMA_DP)
+/* C5 41 (8051 core test, spec/core_test.md): the images with the bench studies */
+#define INT1_CORE_IMAGE SILMA_STUDY
 
 /*
  * the eFuse dump C5 4C (BL-159): DEBUG builds; LAB builds not (their main area is full), DP builds

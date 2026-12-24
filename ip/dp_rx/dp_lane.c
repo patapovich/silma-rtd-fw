@@ -55,9 +55,9 @@
 #define BAND_TRY 4u
 #define BAND_MAX REG_FMAX(DPRX_VCO_BAND_LN0_BAND)
 
-/* DPRX_LANE_MUX: two bits per logical lane, lane 0 lowest (belief, OF-M4-09) */
-#define MAP_BITS 2u /* belief, OF-M4-09 */
-#define MAP_M    3u /* belief, OF-M4-09 */
+/* DPRX_LANE_MUX: two bits per logical lane, lane 0 lowest */
+#define MAP_BITS 2u
+#define MAP_M    3u
 
 static struct {
 	uint8_t act;                  /* active physical lanes, bit p = physical lane p */

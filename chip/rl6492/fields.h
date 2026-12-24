@@ -2551,64 +2551,132 @@
 #define SCALER_SD_V_FACTOR_EXT_RSV4_0_SHIFT     0
 #define SCALER_SD_V_FACTOR_EXT_RSV4_0_WIDTH     5
 
-/* ---- P00_26 (P00.26): page 00 0x0026 */
-#define P00_26_REG         0x0026u
-#define P00_26_NOKEEP_MASK 0x3Cu
-#define P00_26_NOWR_MASK   0x3Cu
-#define P00_26_W1C_MASK    0x00u
-#define P00_26_FIXED       0x00u
-/* P00.26.sd_main_fcoef_wr_en (RW bits 7:7): sd_main_fcoef_wr_en */
-#define P00_26_SD_MAIN_FCOEF_WR_EN_REG   P00_26_REG
-#define P00_26_SD_MAIN_FCOEF_WR_EN_MASK  0x80u
-#define P00_26_SD_MAIN_FCOEF_WR_EN_SHIFT 7
-#define P00_26_SD_MAIN_FCOEF_WR_EN_WIDTH 1
-#define P00_26_SD_MAIN_FCOEF_WR_EN_WR_OK 1
-#define P00_26_SD_MAIN_FCOEF_WR_EN_KEEP  0x43u
-#define P00_26_SD_MAIN_FCOEF_WR_EN_FIXED 0x00u
-/* P00.26.sd_wcoef_sel2 (RW bits 6:6): sd_wcoef_sel2 */
-#define P00_26_SD_WCOEF_SEL2_REG   P00_26_REG
-#define P00_26_SD_WCOEF_SEL2_MASK  0x40u
-#define P00_26_SD_WCOEF_SEL2_SHIFT 6
-#define P00_26_SD_WCOEF_SEL2_WIDTH 1
-#define P00_26_SD_WCOEF_SEL2_WR_OK 1
-#define P00_26_SD_WCOEF_SEL2_KEEP  0x83u
-#define P00_26_SD_WCOEF_SEL2_FIXED 0x00u
+/* ---- P00_26 (P00.26) SCALER_SD_COEF_CTRL: page 00 0x0026 */
+#define P00_26_REG                      0x0026u
+#define P00_26_NOKEEP_MASK              0x3Cu
+#define P00_26_NOWR_MASK                0x3Cu
+#define P00_26_W1C_MASK                 0x00u
+#define P00_26_FIXED                    0x00u
+#define SCALER_SD_COEF_CTRL_REG         0x0026u
+#define SCALER_SD_COEF_CTRL_NOKEEP_MASK 0x3Cu
+#define SCALER_SD_COEF_CTRL_NOWR_MASK   0x3Cu
+#define SCALER_SD_COEF_CTRL_W1C_MASK    0x00u
+#define SCALER_SD_COEF_CTRL_FIXED       0x00u
+/* P00.26.wr_en (RW bits 7:7): coefficient port write enable */
+#define P00_26_WR_EN_REG                P00_26_REG
+#define P00_26_WR_EN_MASK               0x80u
+#define P00_26_WR_EN_SHIFT              7
+#define P00_26_WR_EN_WIDTH              1
+#define P00_26_WR_EN_WR_OK              1
+#define P00_26_WR_EN_KEEP               0x43u
+#define P00_26_WR_EN_FIXED              0x00u
+#define P00_26_WR_EN_OFF                0x00u
+#define P00_26_WR_EN_ON                 0x80u
+#define SCALER_SD_COEF_CTRL_WR_EN_REG   P00_26_REG
+#define SCALER_SD_COEF_CTRL_WR_EN_MASK  0x80u
+#define SCALER_SD_COEF_CTRL_WR_EN_SHIFT 7
+#define SCALER_SD_COEF_CTRL_WR_EN_WIDTH 1
+#define SCALER_SD_COEF_CTRL_WR_EN_WR_OK 1
+#define SCALER_SD_COEF_CTRL_WR_EN_KEEP  0x43u
+#define SCALER_SD_COEF_CTRL_WR_EN_FIXED 0x00u
+#define SCALER_SD_COEF_CTRL_WR_EN_OFF   0x00u
+#define SCALER_SD_COEF_CTRL_WR_EN_ON    0x80u
+/*
+ * P00.26.wr_table2 (RW bits 6:6): table the port writes: 0 = horizontal (4 taps), 1 = vertical (2
+ * taps)
+ */
+#define P00_26_WR_TABLE2_REG                 P00_26_REG
+#define P00_26_WR_TABLE2_MASK                0x40u
+#define P00_26_WR_TABLE2_SHIFT               6
+#define P00_26_WR_TABLE2_WIDTH               1
+#define P00_26_WR_TABLE2_WR_OK               1
+#define P00_26_WR_TABLE2_KEEP                0x83u
+#define P00_26_WR_TABLE2_FIXED               0x00u
+#define P00_26_WR_TABLE2_TABLE1              0x00u
+#define P00_26_WR_TABLE2_TABLE2              0x40u
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_REG    P00_26_REG
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_MASK   0x40u
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_SHIFT  6
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_WIDTH  1
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_WR_OK  1
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_KEEP   0x83u
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_FIXED  0x00u
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_TABLE1 0x00u
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_TABLE2 0x40u
 /* P00.26.rsv5_2 (RSV bits 5:2): Reserved */
-#define P00_26_RSV5_2_REG   P00_26_REG
-#define P00_26_RSV5_2_MASK  0x3Cu
-#define P00_26_RSV5_2_SHIFT 2
-#define P00_26_RSV5_2_WIDTH 4
-/* P00.26.sd_drr_en (RW bits 1:1): sd_drr_en */
-#define P00_26_SD_DRR_EN_REG   P00_26_REG
-#define P00_26_SD_DRR_EN_MASK  0x02u
-#define P00_26_SD_DRR_EN_SHIFT 1
-#define P00_26_SD_DRR_EN_WIDTH 1
-#define P00_26_SD_DRR_EN_WR_OK 1
-#define P00_26_SD_DRR_EN_KEEP  0xC1u
-#define P00_26_SD_DRR_EN_FIXED 0x00u
-/* P00.26.sd_mask_lsb2bits_en (RW bits 0:0): sd_mask_lsb2bits_en */
-#define P00_26_SD_MASK_LSB2BITS_EN_REG   P00_26_REG
-#define P00_26_SD_MASK_LSB2BITS_EN_MASK  0x01u
-#define P00_26_SD_MASK_LSB2BITS_EN_SHIFT 0
-#define P00_26_SD_MASK_LSB2BITS_EN_WIDTH 1
-#define P00_26_SD_MASK_LSB2BITS_EN_WR_OK 1
-#define P00_26_SD_MASK_LSB2BITS_EN_KEEP  0xC2u
-#define P00_26_SD_MASK_LSB2BITS_EN_FIXED 0x00u
+#define P00_26_RSV5_2_REG                P00_26_REG
+#define P00_26_RSV5_2_MASK               0x3Cu
+#define P00_26_RSV5_2_SHIFT              2
+#define P00_26_RSV5_2_WIDTH              4
+#define SCALER_SD_COEF_CTRL_RSV5_2_REG   P00_26_REG
+#define SCALER_SD_COEF_CTRL_RSV5_2_MASK  0x3Cu
+#define SCALER_SD_COEF_CTRL_RSV5_2_SHIFT 2
+#define SCALER_SD_COEF_CTRL_RSV5_2_WIDTH 4
+/* P00.26.drr_en (RW bits 1:1): purpose unknown; the reference never sets it */
+#define P00_26_DRR_EN_REG                P00_26_REG
+#define P00_26_DRR_EN_MASK               0x02u
+#define P00_26_DRR_EN_SHIFT              1
+#define P00_26_DRR_EN_WIDTH              1
+#define P00_26_DRR_EN_WR_OK              1
+#define P00_26_DRR_EN_KEEP               0xC1u
+#define P00_26_DRR_EN_FIXED              0x00u
+#define P00_26_DRR_EN_OFF                0x00u
+#define P00_26_DRR_EN_ON                 0x02u
+#define SCALER_SD_COEF_CTRL_DRR_EN_REG   P00_26_REG
+#define SCALER_SD_COEF_CTRL_DRR_EN_MASK  0x02u
+#define SCALER_SD_COEF_CTRL_DRR_EN_SHIFT 1
+#define SCALER_SD_COEF_CTRL_DRR_EN_WIDTH 1
+#define SCALER_SD_COEF_CTRL_DRR_EN_WR_OK 1
+#define SCALER_SD_COEF_CTRL_DRR_EN_KEEP  0xC1u
+#define SCALER_SD_COEF_CTRL_DRR_EN_FIXED 0x00u
+#define SCALER_SD_COEF_CTRL_DRR_EN_OFF   0x00u
+#define SCALER_SD_COEF_CTRL_DRR_EN_ON    0x02u
+/* P00.26.mask_lsb_en (RW bits 0:0): the two low bits of the input data masked */
+#define P00_26_MASK_LSB_EN_REG                P00_26_REG
+#define P00_26_MASK_LSB_EN_MASK               0x01u
+#define P00_26_MASK_LSB_EN_SHIFT              0
+#define P00_26_MASK_LSB_EN_WIDTH              1
+#define P00_26_MASK_LSB_EN_WR_OK              1
+#define P00_26_MASK_LSB_EN_KEEP               0xC2u
+#define P00_26_MASK_LSB_EN_FIXED              0x00u
+#define P00_26_MASK_LSB_EN_OFF                0x00u
+#define P00_26_MASK_LSB_EN_ON                 0x01u
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_REG   P00_26_REG
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_MASK  0x01u
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_SHIFT 0
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_WIDTH 1
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_WR_OK 1
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_KEEP  0xC2u
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_FIXED 0x00u
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_OFF   0x00u
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_ON    0x01u
 
-/* ---- P00_27 (P00.27): page 00 0x0027 */
-#define P00_27_REG         0x0027u
-#define P00_27_NOKEEP_MASK 0x00u
-#define P00_27_NOWR_MASK   0x00u
-#define P00_27_W1C_MASK    0x00u
-#define P00_27_FIXED       0x00u
-/* P00.27.sd_filter_coef_wr (RW bits 7:0): sd_filter_coef_wr */
-#define P00_27_SD_FILTER_COEF_WR_REG   P00_27_REG
-#define P00_27_SD_FILTER_COEF_WR_MASK  0xFFu
-#define P00_27_SD_FILTER_COEF_WR_SHIFT 0
-#define P00_27_SD_FILTER_COEF_WR_WIDTH 8
-#define P00_27_SD_FILTER_COEF_WR_WR_OK 1
-#define P00_27_SD_FILTER_COEF_WR_KEEP  0x00u
-#define P00_27_SD_FILTER_COEF_WR_FIXED 0x00u
+/* ---- P00_27 (P00.27) SCALER_SD_COEF_DATA: page 00 0x0027 */
+#define P00_27_REG                      0x0027u
+#define P00_27_NOKEEP_MASK              0x00u
+#define P00_27_NOWR_MASK                0x00u
+#define P00_27_W1C_MASK                 0x00u
+#define P00_27_FIXED                    0x00u
+#define SCALER_SD_COEF_DATA_REG         0x0027u
+#define SCALER_SD_COEF_DATA_NOKEEP_MASK 0x00u
+#define SCALER_SD_COEF_DATA_NOWR_MASK   0x00u
+#define SCALER_SD_COEF_DATA_W1C_MASK    0x00u
+#define SCALER_SD_COEF_DATA_FIXED       0x00u
+/* P00.27.data (RW bits 7:0): coefficient byte (see the register row) */
+#define P00_27_DATA_REG                P00_27_REG
+#define P00_27_DATA_MASK               0xFFu
+#define P00_27_DATA_SHIFT              0
+#define P00_27_DATA_WIDTH              8
+#define P00_27_DATA_WR_OK              1
+#define P00_27_DATA_KEEP               0x00u
+#define P00_27_DATA_FIXED              0x00u
+#define SCALER_SD_COEF_DATA_DATA_REG   P00_27_REG
+#define SCALER_SD_COEF_DATA_DATA_MASK  0xFFu
+#define SCALER_SD_COEF_DATA_DATA_SHIFT 0
+#define SCALER_SD_COEF_DATA_DATA_WIDTH 8
+#define SCALER_SD_COEF_DATA_DATA_WR_OK 1
+#define SCALER_SD_COEF_DATA_DATA_KEEP  0x00u
+#define SCALER_SD_COEF_DATA_DATA_FIXED 0x00u
 
 /* ---- P00_28 (P00.28) DTG_CTRL: page 00 0x0028 */
 #define P00_28_REG           0x0028u

@@ -151,7 +151,7 @@ static void delay(uint8_t link_bw, struct dp_clk XDATA *c)
 
 bool dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, struct dp_clk XDATA *c)
 {
-	if (t->pixel_khz >= VCO_MAX_KHZ)
+	if (t->pixel_khz >= VCO_MAX_KHZ || t->h_total > DP_CLK_H_TOTAL_MAX)
 		return false;
 	w.pixel_khz = t->pixel_khz;
 	w.h_total = t->h_total;
@@ -164,11 +164,11 @@ bool dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, struct dp_
 	/* the made syncs need their widths before the active area */
 	w.blank = w.h_total;
 	w.blank -= t->h_active;
-	if (w.blank <= 2u * DP_CLK_H_START_LESS)
+	if (w.blank <= DP_CLK_H_BLANK_LESS)
 		return false;
 	w.blank = t->v_total;
 	w.blank -= t->v_active;
-	if (w.blank <= DP_CLK_V_LESS_SHORT + DP_CLK_V_SYNC)
+	if (w.blank < DP_CLK_V_BLANK_MIN)
 		return false;
 	w.v_less = DP_CLK_V_LESS(w.blank);
 	c->slow = (w.khz < KHZ16(SLOW_KHZ)) ? 1u : 0u;

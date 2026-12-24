@@ -1,13 +1,9 @@
 # What the core image (spec/first.md "The core image") writes besides the rows of writes.tsv, in the same form.
-# RI:MODULE:FUNCTION = MOVX through R0 or R1 in this function, looked at by hand.
 chip	target	values	reason
 -	PTR:loader_first_core:_fc_wr	-	one byte of each page F4 to FC, complemented and put back at once with the interrupts off: the end of the XRAM
 -	PTR:loader_first_core:_fc_keep	-	one record to the log, bounded by its size
 -	PTR:loader_first_core:_fc_xram	-	the result bytes of the pages, one each
 -	PTR:loader_first_core:_fc_refs	-	the page sums of bank 0, one word a page
--	PTR:ip_core_core_test_dbg:_id_inc	-	core test 8: one of its counters
--	PTR:ip_core_core_test_dbg:_test_idle	-	core test 8: its counters cleared
--	RI:ip_core_core_test_dbg:_test_page	-	core test 3: writes only after two reads showed that MPAGE gives the page; its two bytes are RAM
 -	MCU:0xFF6C	40 60	fast read of the code fetch, as in every full image
 -	P01:0x01E0	2F	M2PLL: M = 49
 -	P01:0x01E1	00	M2PLL: N = 2, output divider 1

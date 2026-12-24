@@ -9,7 +9,8 @@
  * start for KEY_RESET_HOLD_MS ask the store once, at the first sample of that time and not one
  * before; a release, another key, a late press or any hold while the board runs never does.
  * Key wake (spec/power/power.md KW1): one EV_KEY per debounced press in the dark, at its debounce,
- * and one per event on the lit display.
+ * and one per event on the lit display. Rocker direction (spec/keys/README.md): Reversed swaps the
+ * events of each direction pair, from the next event on, and no other event.
  */
 #include <stdio.h>
 
@@ -85,6 +86,14 @@ void svc_menu_key(uint8_t ev) BANKED
 	if (n_got < EV_LIST)
 		got[n_got] = ev;
 	n_got++;
+}
+
+static uint8_t rocker; /* the stored setting Rocker direction */
+
+uint8_t svc_set_get(uint8_t id) BANKED
+{
+	EXPECT(id == SV_ROCKER, "setting %u", id);
+	return rocker;
 }
 
 uint8_t svc_set_reset(void) BANKED
@@ -455,10 +464,58 @@ static void test_key_wake(void)
 	       "lit, held: %u posts for %u events (%u dark)", keys_lit, n_got, wakes_dark);
 }
 
+/* Reversed: each side gives the other one's events, held too; the centre and the rest stay */
+static void test_rocker(void)
+{
+	static const uint8_t swapped[KEV_COUNT] = {
+		[KEV_MENU] = KEV_MENU,  [KEV_UP] = KEV_DOWN,     [KEV_DOWN] = KEV_UP,
+		[KEV_LEFT] = KEV_RIGHT, [KEV_RIGHT] = KEV_LEFT,  [KEV_OK] = KEV_OK,
+		[KEV_BACK] = KEV_BACK,  [KEV_CLOSE] = KEV_CLOSE,
+	};
+	uint8_t normal[sizeof(keys)];
+	uint8_t i;
+	uint8_t n;
+
+	for (i = 0u; i < sizeof(keys); i++) {
+		fresh(true);
+		feed(keys[i], 10u);
+		feed(IDLE, SETTLE);
+		normal[i] = got[0];
+	}
+	EXPECT(normal[1] != normal[2], "the sides differ: %u", normal[1]);
+	rocker = 1u;
+	for (i = 0u; i < sizeof(keys); i++) {
+		fresh(true);
+		feed(keys[i], 10u);
+		feed(IDLE, SETTLE);
+		EXPECT(n_got == 1u && got[0] == swapped[normal[i]], "reversed, key %02X: %02X",
+		       keys[i], got[0]);
+	}
+	/* a side held over the change: its repeats go on, in the new direction */
+	fresh(true);
+	feed(SIDE_A, HOLD);
+	n = (uint8_t)n_got;
+	rocker = 0u;
+	feed(SIDE_A, HOLD);
+	EXPECT(n > 2u && got[n - 1u] == (swapped[normal[1]] | KEV_REPEAT) && n_got > n &&
+		       got[n] == (normal[1] | KEV_REPEAT),
+	       "held over the change: %02X then %02X", got[n - 1u], got[n]);
+	/* every event code, also those no key of this board gives */
+	rocker = 1u;
+	fresh(true);
+	for (i = KEV_MENU; i < KEV_POWER; i++)
+		act(i);
+	for (i = KEV_MENU; i < KEV_POWER; i++)
+		EXPECT(got[i - KEV_MENU] == swapped[i], "event %u: %u", i, got[i - KEV_MENU]);
+	rocker = 0u;
+	fresh(true);
+}
+
 int main(void)
 {
 	test_start();
 	test_lit();
+	test_rocker();
 	test_dark_to_lit();
 	test_bounce();
 	test_dark_press_over();

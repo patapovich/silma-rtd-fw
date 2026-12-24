@@ -170,8 +170,8 @@ uint8_t osd_menu_set_compact(uint8_t slot)
  * @slot: value slot of the row
  * @v: value (number: in the row's range; enum: choice index)
  *
- * The slot has no range of its own: a value outside the row's range is brought into it at the
- * next change of the row (osd_menu_step()), before the step.
+ * The slot has no range of its own: a value outside the row's range is brought into it by the
+ * next change of the row (osd_menu_step()).
  *
  * Context: main.
  * Return: E_OK, or E_ARG for a slot outside MENU_SLOTS.
@@ -350,9 +350,10 @@ static void menu_back(void)
 }
 
 /*
- * one step of the selected row's value; a number stops at its ends, an enum wraps. A value outside
- * the row's range (osd_menu_set_value()) is first brought to the nearest end, so it steps the same
- * way for both kinds.
+ * one step of the selected row's value; a number stops at its ends, an enum wraps. A number outside
+ * the row's range (osd_menu_set_value()) is first brought to the nearest end. An enum value above
+ * the last choice is a name that is only shown (spec/osd/menu.tsv, a choice in brackets): it stands
+ * after the last choice, so a step down goes to that one and a step up to the first.
  */
 static void menu_change_value(const struct menu_row CODE *d, bool up)
 {
@@ -361,13 +362,12 @@ static void menu_change_value(const struct menu_row CODE *d, bool up)
 	uint8_t step = 1u;
 
 	mn.held_steps = true;
-	if (d->kind == MENU_ROW_NUMBER)
-		lo = d->min;
-	if (v < lo)
-		v = lo;
-	else if (v > d->max)
-		v = d->max;
 	if (d->kind == MENU_ROW_NUMBER) {
+		lo = d->min;
+		if (v < lo)
+			v = lo;
+		else if (v > d->max)
+			v = d->max;
 		step = d->step;
 		/* fast steps of a held key (README rule 6); gen_keys keeps them in a byte */
 		if (mn.reps >= MENU_ACCEL_REPS && d->accel > 1u)
@@ -379,7 +379,7 @@ static void menu_change_value(const struct menu_row CODE *d, bool up)
 	} else if (up) {
 		v = v >= d->max ? 0u : (uint8_t)(v + 1u);
 	} else {
-		v = v ? (uint8_t)(v - 1u) : d->max;
+		v = v != 0u && v <= d->max ? (uint8_t)(v - 1u) : d->max;
 	}
 	mn.ch.old_val = mn.val[d->slot];
 	mn.ch.val = v;

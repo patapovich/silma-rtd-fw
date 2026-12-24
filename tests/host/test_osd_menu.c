@@ -837,13 +837,17 @@ static void check_synthetic(void)
 	EXPECT_EQ(osd_menu_value(0u), 0u); /* 0 1 2 0 */
 	EXPECT_EQ(osd_menu_step(KEV_LEFT), MENU_CH_VALUE);
 	EXPECT_EQ(osd_menu_value(0u), 2u);
-	/* out of range: brought to the nearest end first, the same way for both kinds */
+	/* above the last choice (a name only shown): up = the first choice, down = the last */
 	EXPECT_EQ(osd_menu_set_value(0u, 7u), E_OK);
 	osd_menu_step(KEV_RIGHT);
 	EXPECT_EQ(osd_menu_value(0u), 0u);
 	osd_menu_set_value(0u, 7u);
 	osd_menu_step(KEV_LEFT);
-	EXPECT_EQ(osd_menu_value(0u), 1u);
+	EXPECT_EQ(osd_menu_value(0u), 2u);
+	osd_menu_set_value(0u, 3u);
+	osd_menu_step(KEV_LEFT);
+	EXPECT_EQ(osd_menu_value(0u), 2u);
+	/* a number out of range: brought to the nearest end first */
 	osd_menu_step(KEV_DOWN);
 	osd_menu_set_value(1u, 200u);
 	EXPECT_EQ(osd_menu_step(KEV_RIGHT), MENU_CH_VALUE);

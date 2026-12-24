@@ -1010,7 +1010,7 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   so a gain and a black level never lose range to each other. The offset stage is on only while a black level is
   set. Codes are computed before the blank and written in it like every gain change. The first value set starts from the preset
   in use, so the picture does not jump. A colour temperature gives the gains of its point on the daylight locus from the
-  panel's typical data, by the rule of the presets. Saving and menu rows come later. Images: all but DEBUG DP. Pro.
+  panel's typical data, by the rule of the presets. The Colour row of the menu names them (`User`). Saving and menu rows come later. Images: all but DEBUG DP. Pro.
 - **Gamma** (`spec/colour/curves.tsv` gamma_choice_*, VCP 0x72, live only; `ip/colour/srgb.c`): the light law of the picture: Native (no
   table, the default), 2.0, 2.2, 2.4 or the sRGB decoding. Under every preset but sRGB one output gamma table on all channels
   takes code E to law(E) ^ (1 / 2.2), 2.2 being the panel's typical gamma, so 2.2 needs no table and equals Native. White and

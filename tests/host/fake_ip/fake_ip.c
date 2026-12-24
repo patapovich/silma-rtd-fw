@@ -3,6 +3,7 @@
 /* Fake block drivers: every verb records its call and returns a scripted value (fake_ip.h). */
 #include <stddef.h>
 #include <string.h>
+#include "lib/settings_values.h" /* SV_POWER_SAVING */
 #include "tests/host/fake_ip/fake_ip.h"
 
 #define FAKE_SCRIPTS    32u /* verbs with a script at one time */
@@ -49,6 +50,7 @@ void fake_reset(void)
 {
 	memset(&fake, 0, sizeof(fake));
 	fake_osd_sel = FAKE_SEL_NONE;
+	fake_power_saving = 1u;
 	fake_measure_read_fill = NULL;
 	fake_measure_active_fill = NULL;
 	fake_measure_watch_fill = NULL;
@@ -662,9 +664,16 @@ uint8_t osd_page_err(void)
 	return (uint8_t)rec(__func__, 0, 0);
 }
 
-/* fake settings store (svc/svc_set.c): the OSD hands its key changes to it, reads it back */
+/*
+ * fake settings store (svc/svc_set.c): the OSD hands its key changes to it, reads it back; the
+ * setting Power saving is On (its default) until a test changes it
+ */
+uint8_t fake_power_saving = 1u;
+
 uint8_t svc_set_get(uint8_t id) BANKED
 {
+	if (id == SV_POWER_SAVING)
+		return fake_power_saving;
 	return (uint8_t)rec(__func__, id, 0);
 }
 

@@ -25,9 +25,11 @@ design:idle: every build but DEBUG DP, = kernel/k.h K_IDLE_IMAGE), audio (the im
 lib/audio_image.h SILMA_AUDIO_PAGE; '!audio' names the others), aout (the images with the audio output, =
 lib/audio_image.h SILMA_AUDIO_OUT: debug without LAB, on a board that has one), dac / dout (the kind of the board's
 audio outputs, AUDIO of board/<board>/board.mk: the chip's DAC or digital lines), l1b (LAYOUT=l1b, the flash layout with the update loader
-in bank 0, spec/update/layout.md). l1b is not part of the KEY: a row that needs it is added to its configuration's
-lists under 'ifeq ($(LAYOUT),l1b)' (+=, after the layout l0 lists), so l1b may only appear as a plain literal of the
-variants column (no !l1b, no l1b in an area override): a layout adds modules and never moves or removes one.
+in bank 0, spec/update/layout.md), study (the images with the bench studies, = lib/study_image.h SILMA_STUDY: those of
+coretest, but in layout L1b none, where the image updater has their room; coretest follows it there). The layout is not
+part of the KEY: a list that differs in layout L1b follows the layout l0 lists under 'ifeq ($(LAYOUT),l1b)', what the
+layout takes out as a filter-out, what it adds as +=. l1b may only appear as a plain literal of the variants column (no
+!l1b, no l1b in an area override): study is the one condition by which a layout takes a module out or moves one.
 
 The build configurations (KEY): release, xtal, debug, debug-xtal, lab, lab-xtal, dp (DEBUG DP), dp-xtal,
 release-dp (DP=1 without DEBUG, spec/dp/README.md "Builds"), release-dp-xtal, and debug-dout / debug-none (DEBUG of a
@@ -49,7 +51,7 @@ KEYS = {   # key -> flags
     'debug-none': dict(debug=1, lab=0, dp=0, xtal=0, kind='none')}
 for _f in KEYS.values():
     _f['blpwm'] = int(_f['lab'] == 0 and _f['xtal'] == 0)   # = the Makefile's SILMA_BL_PWM, checked by mk/modules.mk
-    _f['coretest'] = int(_f['debug'] == 1 and _f['lab'] == 0 and _f['dp'] == 0)   # = CORE_TEST_IMAGE
+    _f['coretest'] = int(_f['debug'] == 1 and _f['lab'] == 0 and _f['dp'] == 0)   # = CORE_TEST_IMAGE of layout L0
     _f['idle'] = int(not (_f['debug'] == 1 and _f['dp'] == 1))   # = K_IDLE_IMAGE
     _k = _f.pop('kind', 'dac')   # AUDIO of board.mk
     _f['dac'], _f['dout'] = int(_k == 'dac'), int(_k == 'dout')
@@ -57,6 +59,7 @@ for _f in KEYS.values():
     _f['audio'] = int(_f['aout'] == 1 and _f['dp'] == 0)   # = SILMA_AUDIO_PAGE
 LITERALS = ('debug', 'lab', 'dp', 'xtal', 'blpwm', 'coretest', 'idle', 'audio', 'aout', 'dac', 'dout', 'l1b')
 LAYOUT_LITERAL = 'l1b'   # not a KEY flag: lists() takes it as an argument
+STUDY_LITERAL = 'study'   # not a KEY flag: lists() sets it, coretest without layout l1b (= SILMA_STUDY)
 CODE_BANKS = range(1, 8)   # code banks 1 ... 7 (docs/banking.md; bank 6 = the M3 bank, 7 = the growth bank)
 AREAS = ('main', 'hicode', 'hicode-code', 'hiconst') + tuple('bank%d' % n for n in CODE_BANKS)
 COLUMNS = ['path', 'area', 'variants', 'why']
@@ -72,8 +75,8 @@ def cond_parse(text, where):
     for w in text.split():
         neg = w.startswith('!')
         name = w[1:] if neg else w
-        if name not in LITERALS:
-            raise TableError('%s: unknown condition %r (known: %s)' % (where, w, ', '.join(LITERALS)))
+        if name not in LITERALS + (STUDY_LITERAL,):
+            raise TableError('%s: unknown condition %r (known: %s)' % (where, w, ', '.join(LITERALS + (STUDY_LITERAL,))))
         lits.append((name, neg))
     if not lits:
         raise TableError('%s: empty condition' % where)
@@ -97,7 +100,7 @@ def area_parse(text, where):
             raise TableError('%s: unknown area %r' % (where, a))
         lits = cond_parse(c, where)
         if any(n == LAYOUT_LITERAL for n, _ in lits):
-            raise TableError('%s: %s in an area override (a layout adds modules, it moves none)' % (where, LAYOUT_LITERAL))
+            raise TableError('%s: %s in an area override (name the condition study: what a layout moves)' % (where, LAYOUT_LITERAL))
         over.append((lits, a))
     return parts[0], over
 
@@ -128,14 +131,15 @@ def read_table(path):
             raise TableError('%s: an assembler file links in the main area only' % where)
         cond = None if var.strip() == 'all' else cond_parse(var, where)
         if cond and (LAYOUT_LITERAL, True) in cond:
-            raise TableError('%s: !%s (a layout adds modules, it removes none)' % (where, LAYOUT_LITERAL))
+            raise TableError('%s: !%s (name the condition study: what a layout removes)' % (where, LAYOUT_LITERAL))
         rows.append({'path': p, 'default': default, 'over': over, 'cond': cond, 'why': why})
     return rows
 
 
 def lists(rows, key, l1b=False):
-    """KEY -> {var: [paths]} (CSRCS / ASRCS in row order, the area lists); @l1b: with the rows of layout l1b"""
+    """KEY -> {var: [paths]} (CSRCS / ASRCS in row order, the area lists); @l1b: those of layout l1b"""
     fl = dict(KEYS[key], **{LAYOUT_LITERAL: int(bool(l1b))})
+    fl[STUDY_LITERAL] = fl['coretest'] = int(fl['coretest'] and not l1b)
     out = {v: [] for v in ('CSRCS', 'ASRCS') + AREA_VARS}
     for r in rows:
         if r['cond'] is not None and not cond_true(r['cond'], fl):
@@ -158,10 +162,11 @@ def lists(rows, key, l1b=False):
     return out
 
 
-def layout_adds(rows, key):
-    """{var: [paths]} the l1b rows add to KEY's lists (empty lists when none)"""
+def layout_changes(rows, key):
+    """{var: ([taken out], [added])}: what layout l1b changes in KEY's lists (empty when nothing)"""
     base, lay = lists(rows, key), lists(rows, key, True)
-    return {v: [p for p in lay[v] if p not in base[v]] for v in base}
+    return {v: ([p for p in base[v] if p not in lay[v]], [p for p in lay[v] if p not in base[v]])
+            for v in base if set(base[v]) != set(lay[v])}
 
 
 def mkpath(p):
@@ -189,14 +194,17 @@ def render(rows, spec_rel):
                 continue
             o.append('%s := \\' % v)
             o += ['\t%s%s' % (p, ' \\' if i + 1 < len(items) else '') for i, p in enumerate(items)]
-        add = layout_adds(rows, key)
-        if any(add.values()):
+        diff = layout_changes(rows, key)
+        if diff:
             o.append('ifeq ($(LAYOUT),%s)' % LAYOUT_LITERAL)
             for v in ('CSRCS', 'ASRCS') + AREA_VARS:
-                items = [mkpath(p) for p in add[v]]
-                if items:
+                out, new = ([mkpath(p) for p in ps] for ps in diff.get(v, ([], [])))
+                if out:
+                    o.append('%s := $(filter-out \\' % v)
+                    o += ['\t%s%s' % (p, ' \\' if i + 1 < len(out) else ',$(%s))' % v) for i, p in enumerate(out)]
+                if new:
                     o.append('%s += \\' % v)
-                    o += ['\t%s%s' % (p, ' \\' if i + 1 < len(items) else '') for i, p in enumerate(items)]
+                    o += ['\t%s%s' % (p, ' \\' if i + 1 < len(new) else '') for i, p in enumerate(new)]
             o.append('endif')
         o.append('MODULES_BL_PWM := %d' % KEYS[key]['blpwm'])
         o.append('endif')

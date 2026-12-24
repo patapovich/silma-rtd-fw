@@ -457,9 +457,9 @@ P00.28	00	0x0028		DTG_CTRL		7:0	-	0x20					display timing control			compile
 P00.2A.idx	00	0x002A		DTG_FMT_IDX	idx	7:0	RW	-					index of the display format port			compile		
 P00.2B.data	00	0x002B		DTG_FMT_DATA	data	7:0	RW	-					data of the display format port; same indexes as on the RL6492; the low byte of the H total, written last, loads the timing			compile		
 P00.2F.db	00	0x002F		DTG_FMT_DB	db	7:6	RW	0	OFF=0				display timing double buffer: enable, ready			compile		named values as in the RL6492 table, not tried on this die
-P00.44.sel	00	0x0044		DTG_LAST_LINE_H	sel	7	RW	0	DV_TOTAL=1				1: this register and the next show the measured V total			compile		with bit 7 set this register and the next read 5016 at 1550 lines a frame: what they count is not known
+P00.44.sel	00	0x0044		DTG_LAST_LINE_H	sel	7	RW	0	DV_TOTAL=1				1: this register and the next show the lines of a frame less one, 0: the clocks of its last line			compile		read 5016 at 1550 lines a frame once, not understood; right on the input look
 P00.44	00	0x0044		DTG_LAST_LINE_H		7:0	-	0x1F					select and high bits (4:0) of the last line measure			compile		
-P00.45.sel_meas	00	0x0045		DTG_LAST_LINE_L	sel_meas	7:0	RO	-					last line measure, low byte			compile		
+P00.45.sel_meas	00	0x0045		DTG_LAST_LINE_L	sel_meas	7:0	RO	-					low byte of the number bit 7 of P00.44 chooses			compile		
 P00.6A.byte	00	0x006A		COLOR_DDITHER	byte	7:0	RW	0	OFF=0				display dither control; 0 = off			compile		named values as in the RL6492 table, not tried on this die
 P00.6C.bgacc	00	0x006C		COLOR_OVERLAY_CTRL	bgacc	5	RW	0	OFF=0;ON=1				background colour port access; 0 sets its pointer to R			compile		named values as in the RL6492 table, not tried on this die
 P00.6D.data	00	0x006D		COLOR_BG_DATA	data	7:0	RW	0	LOW_ZERO=0				background colour port: R, G, B bits 9:2, then the low bits			compile		named values as in the RL6492 table, not tried on this die
@@ -985,6 +985,9 @@ P7A.29.ofs	7A	0x7A29		RXPHY_OFS_L1	ofs	5:0	RO	0x10								compile
 P7A.2A	7A	0x7A2A		RXPHY_OFS_L2		7:0	-	0x10					offset found for lane 2; analog clock recovery of lanes 3 and 2			compile		P1D.28 on RL6492, other bits
 P7A.2A.analog_cdr_l32	7A	0x7A2A		RXPHY_OFS_L2	analog_cdr_l32	7:6	RW	0								compile		P1D.28 on RL6492, other bits
 P7A.2A.ofs	7A	0x7A2A		RXPHY_OFS_L2	ofs	5:0	RO	0x10								compile		P1D.28 on RL6492, other bits
+P7A.2B	7A	0x7A2B		RXPHY_OFS_L3		7:0	-	0x10					offset found for lane 3; analog clock recovery of lanes 1 and 0			compile		P1D.29 on RL6492, other bits
+P7A.2B.analog_cdr_l10	7A	0x7A2B		RXPHY_OFS_L3	analog_cdr_l10	7:6	RW	0								compile		P1D.29 on RL6492, other bits
+P7A.2B.ofs	7A	0x7A2B		RXPHY_OFS_L3	ofs	5:0	RO	0x10								compile		P1D.29 on RL6492, other bits
 P7A.2C	7A	0x7A2C		RXPHY_FLD_CTRL0		7:0	-	0x8D					frequency lock detector: automatic, reference, adaptation by hand			compile		P1D.2E on RL6492, other bits
 P7A.2C.auto	7A	0x7A2C		RXPHY_FLD_CTRL0	auto	7	RW	1								compile		P1D.2E on RL6492, other bits
 P7A.2C.adapt_manual	7A	0x7A2C		RXPHY_FLD_CTRL0	adapt_manual	6	RW	0								compile		P1D.2E on RL6492, other bits
@@ -1013,6 +1016,15 @@ P7A.31	7A	0x7A31		RXPHY_CDR_LOOP		7:0	-	0x48					loop of the clock recovery: cha
 P7A.31.cp_small	7A	0x7A31		RXPHY_CDR_LOOP	cp_small	7	RW	0								compile		P1D.31 on RL6492
 P7A.31.loop_r	7A	0x7A31		RXPHY_CDR_LOOP	loop_r	6:4	RW	4								compile		P1D.31 on RL6492
 P7A.31.cp_current	7A	0x7A31		RXPHY_CDR_LOOP	cp_current	3:0	RW	8								compile		P1D.31 on RL6492
+P7A.32	7A	0x7A32		RXPHY_VCO_BAND_L0		7:0	-	0					VCO band of lane 0 by hand; low pass of the VCO			compile		not on RL6492
+P7A.32.lpf_en	7A	0x7A32		RXPHY_VCO_BAND_L0	lpf_en	7	RW	0								compile		not on RL6492
+P7A.32.band	7A	0x7A32		RXPHY_VCO_BAND_L0	band	6:0	RW	0								compile		not on RL6492
+P7A.33	7A	0x7A33		RXPHY_VCO_BAND_L1		7:0	-	0					VCO band of lane 1 by hand; frequency down			compile		not on RL6492
+P7A.33.freq_down	7A	0x7A33		RXPHY_VCO_BAND_L1	freq_down	7	RW	0								compile		not on RL6492
+P7A.33.band	7A	0x7A33		RXPHY_VCO_BAND_L1	band	6:0	RW	0								compile		not on RL6492
+P7A.34	7A	0x7A34		RXPHY_VCO_BAND_L2		7:0	-	0					VCO band of lane 2 by hand; frequency up			compile		not on RL6492
+P7A.34.freq_up	7A	0x7A34		RXPHY_VCO_BAND_L2	freq_up	7	RW	0								compile		not on RL6492
+P7A.34.band	7A	0x7A34		RXPHY_VCO_BAND_L2	band	6:0	RW	0								compile		not on RL6492
 P7A.35	7A	0x7A35		RXPHY_VCO_BAND_L3		7:0	-	0					VCO: wide temperature range; band of lane 3 by hand			compile		P1D.33 on RL6492
 P7A.35.wide_temp	7A	0x7A35		RXPHY_VCO_BAND_L3	wide_temp	7	RW	0								compile		P1D.33 on RL6492
 P7A.35.band	7A	0x7A35		RXPHY_VCO_BAND_L3	band	6:0	RW	0								compile		P1D.33 on RL6492
@@ -1550,6 +1562,15 @@ P71.CA[47].pvsef22	71	0x71CA	0x47	HDMIRX_P_PKT_VAR2	pvsef22	3:3	RW	1								comp
 P71.CA[47].pvsef21	71	0x71CA	0x47	HDMIRX_P_PKT_VAR2	pvsef21	2:2	RW	1								compile		P02.CA[47] on RL6492
 P71.CA[47].pvsef20	71	0x71CA	0x47	HDMIRX_P_PKT_VAR2	pvsef20	1:1	RW	1								compile		P02.CA[47] on RL6492
 P71.CA[47].pvsef19	71	0x71CA	0x47	HDMIRX_P_PKT_VAR2	pvsef19	0:0	RW	1								compile		P02.CA[47] on RL6492
+P71.CA[60]	71	0x71CA	0x60	HDMIRX_P_IRQ_CTRL		7:0	-	0					interrupts of the HDMI decoder: its pending flag and the enables of its sources			compile		P02.CA[60] on RL6492
+P71.CA[60].pending	71	0x71CA	0x60	HDMIRX_P_IRQ_CTRL	pending	7:7	W1C	0					comes up when a source stops, with every enable 0 too, and holds INT0; write 1 to clear			compile		P02.CA[60] on RL6492
+P71.CA[60].avmute	71	0x71CA	0x60	HDMIRX_P_IRQ_CTRL	avmute	6:6	RW	0					IRQ enable: AV mute			compile		P02.CA[60] on RL6492
+P71.CA[60].fifod	71	0x71CA	0x60	HDMIRX_P_IRQ_CTRL	fifod	5:5	RW	0					IRQ enable: depth of the audio FIFO			compile		P02.CA[60] on RL6492
+P71.CA[60].act	71	0x71CA	0x60	HDMIRX_P_IRQ_CTRL	act	4:4	RW	0					IRQ enable: audio clock tracking			compile		P02.CA[60] on RL6492
+P71.CA[60].apll	71	0x71CA	0x60	HDMIRX_P_IRQ_CTRL	apll	3:3	RW	0					IRQ enable: audio PLL			compile		P02.CA[60] on RL6492
+P71.CA[60].afifoo	71	0x71CA	0x60	HDMIRX_P_IRQ_CTRL	afifoo	2:2	RW	0					IRQ enable: audio FIFO overflow			compile		P02.CA[60] on RL6492
+P71.CA[60].afifou	71	0x71CA	0x60	HDMIRX_P_IRQ_CTRL	afifou	1:1	RW	0					IRQ enable: audio FIFO underflow			compile		P02.CA[60] on RL6492
+P71.CA[60].vc	71	0x71CA	0x60	HDMIRX_P_IRQ_CTRL	vc	0:0	RW	0					IRQ enable: video clock changed			compile		P02.CA[60] on RL6492
 P71.CA[80]	71	0x71CA	0x80	HDMIRX_P_DEEP_SET0		7:0	-	0x80					deep colour PLL mode and phase error counters			compile		P02.CA[80] on RL6492
 P71.CA[80].dpc_en	71	0x71CA	0x80	HDMIRX_P_DEEP_SET0	dpc_en	7:7	RW	1								compile		P02.CA[80] on RL6492
 P71.CA[80].phase_errcnt_in	71	0x71CA	0x80	HDMIRX_P_DEEP_SET0	phase_errcnt_in	6:4	RW	0								compile		P02.CA[80] on RL6492
@@ -1654,6 +1675,13 @@ P00.03.dena_start	00	0x0003		SYS_STATUS1	dena_start	4:4	W1C	0					display enable
 P00.03.iena_stop	00	0x0003		SYS_STATUS1	iena_stop	2:2	W1C	0					input enable stop event: the input active region ended (the blank of the capture side starts), write 1 to clear			compile		as on RL6492
 P00.03.iena_start	00	0x0003		SYS_STATUS1	iena_start	1:1	W1C	0					input enable start event, write 1 to clear (inferred)			compile		as on RL6492
 P00.03.ivs_start	00	0x0003		SYS_STATUS1	ivs_start	0:0	W1C	0					input VS start event, write 1 to clear			compile		as on RL6492
+P00.04	00	0x0004		SYS_IRQ_CTRL0		7:0	-	0					scaler interrupt controls: master enable (7), IHV (5), buffer (1), IEN start (0)			compile		as on RL6492
+P00.04.global_en	00	0x0004		SYS_IRQ_CTRL0	global_en	7:7	RW	0					master enable of the interrupts of the scaler class towards INT0			compile		as on RL6492
+P00.04.rsv6_6	00	0x0004		SYS_IRQ_CTRL0	Reserved	6:6	RSV	0								compile		as on RL6492
+P00.04.irq_ihv_en	00	0x0004		SYS_IRQ_CTRL0	irq_ihv_en	5:5	RW	0					IRQ enable: input H/V error			compile		as on RL6492
+P00.04.rsv4_2	00	0x0004		SYS_IRQ_CTRL0	Reserved	4:2	RSV	0								compile		as on RL6492
+P00.04.irq_buffer_en	00	0x0004		SYS_IRQ_CTRL0	irq_buffer_en	1:1	RW	0					IRQ enable: FIFO over/underflow			compile		as on RL6492
+P00.04.irq_iena_en	00	0x0004		SYS_IRQ_CTRL0	irq_iena_en	0:0	RW	0					IRQ enable: input enable start			compile		as on RL6492
 P00.10	00	0x0010		SCALER_CAP_INPUT_CTRL		7:0	-	0x0C					capture (VGIP) control: input select (3:2), digital mode (1), capture run (0), double buffer (5:4)			compile		as on RL6492
 P00.10.random_en	00	0x0010		SCALER_CAP_INPUT_CTRL	random_en	7:7	RW	0								compile		as on RL6492
 P00.10.vgiptst_en	00	0x0010		SCALER_CAP_INPUT_CTRL	vgiptst_en	6:6	RW	0								compile		as on RL6492
@@ -1743,3 +1771,201 @@ P00.82	00	0x0082		MEAS_AUTO_H_START_L		7:0	-	0					boundary search result: activ
 P00.82.hx_sta	00	0x0082		MEAS_AUTO_H_START_L	hx_sta	7:0	RO	0								compile		as on RL6492
 P00.83	00	0x0083		MEAS_AUTO_H_END_L		7:0	-	0					boundary search result: active H end bits 7:0			compile		as on RL6492
 P00.83.hx_end	00	0x0083		MEAS_AUTO_H_END_L	hx_end	7:0	RO	0								compile		as on RL6492
+P00.14	00	0x0014		SCALER_CAP_H_HI		7:0	-	0					capture H start bits 11:8 (3:0) and H width bits 11:8 (7:4); double-buffered			compile		as on RL6492
+P00.14.width_hi	00	0x0014		SCALER_CAP_H_HI	width_hi	7:4	RW4	0			unknown					compile		as on RL6492
+P00.14.start_hi	00	0x0014		SCALER_CAP_H_HI	start_hi	3:0	RW4	0			unknown					compile		as on RL6492
+P00.15	00	0x0015		SCALER_CAP_H_START		7:0	-	0					capture H start bits 7:0			compile		as on RL6492
+P00.15.start	00	0x0015		SCALER_CAP_H_START	start	7:0	RW4	0			unknown					compile		as on RL6492
+P00.16	00	0x0016		SCALER_CAP_H_WIDTH_TOP		7:0	-	0					capture H width bit 12 (0) and double-clock (3)			compile		as on RL6492
+P00.16.rsv7_4	00	0x0016		SCALER_CAP_H_WIDTH_TOP	Reserved	7:4	RSV	0								compile		as on RL6492
+P00.16.double_clk	00	0x0016		SCALER_CAP_H_WIDTH_TOP	double_clk	3:3	RW	0								compile		as on RL6492
+P00.16.rsv2_1	00	0x0016		SCALER_CAP_H_WIDTH_TOP	Reserved	2:1	RSV	0								compile		as on RL6492
+P00.16.width_top	00	0x0016		SCALER_CAP_H_WIDTH_TOP	width_top	0:0	RW4	0			unknown					compile		as on RL6492
+P00.17	00	0x0017		SCALER_CAP_H_WIDTH		7:0	-	0					capture H width bits 7:0			compile		as on RL6492
+P00.17.width	00	0x0017		SCALER_CAP_H_WIDTH	width	7:0	RW4	0			unknown					compile		as on RL6492
+P00.18	00	0x0018		SCALER_CAP_V_HI		7:0	-	0					capture V start bits 11:8 (3:0) and V length bits 11:8 (7:4)			compile		as on RL6492
+P00.18.height_hi	00	0x0018		SCALER_CAP_V_HI	height_hi	7:4	RW4	0			unknown					compile		as on RL6492
+P00.18.start_hi	00	0x0018		SCALER_CAP_V_HI	start_hi	3:0	RW4	0			unknown					compile		as on RL6492
+P00.19	00	0x0019		SCALER_CAP_V_START		7:0	-	0					capture V start bits 7:0			compile		as on RL6492
+P00.19.start	00	0x0019		SCALER_CAP_V_START	start	7:0	RW4	0			unknown					compile		as on RL6492
+P00.1B	00	0x001B		SCALER_CAP_V_HEIGHT		7:0	-	0					capture V length bits 7:0			compile		as on RL6492
+P00.1B.height	00	0x001B		SCALER_CAP_V_HEIGHT	height	7:0	RW4	0			unknown					compile		as on RL6492
+P36.00.point	36	0x3600		SCALER_ICRC_CTRL	point	7:6	RW	0	AFTER_CAPTURE=0;AFTER_IDITHER=1;BEFORE_FIFO=2				I CRC point: 0 right after the capture window (12-bit data), 1 after the input dither (12-bit data), 2 before the frame FIFO (10-bit data)			compile		as on RL6492
+P36.00.start	36	0x3600		SCALER_ICRC_CTRL	start	3	RW4	0	STOP=0;RUN=1		unknown		I CRC start: 1 runs (a new value every input V sync); double-buffered: the run starts at an input V sync rising edge, the read value is valid after the double-buffer trigger			compile		as on RL6492
+P36.01.crc	36	0x3601		SCALER_ICRC_0	crc	7:0	RO	0					I CRC bits 47:40; the 48-bit value is two 24-bit CRCs, bits 47:24 and 23:0, each with the CRC function X^23 + X^6 + X + 1			compile		as on RL6492
+P36.02.crc	36	0x3602		SCALER_ICRC_1	crc	7:0	RO	0					I CRC bits 39:32			compile		as on RL6492
+P36.03.crc	36	0x3603		SCALER_ICRC_2	crc	7:0	RO	0					I CRC bits 31:24			compile		as on RL6492
+P36.04.crc	36	0x3604		SCALER_ICRC_3	crc	7:0	RO	0					I CRC bits 23:16			compile		as on RL6492
+P36.05.crc	36	0x3605		SCALER_ICRC_4	crc	7:0	RO	0					I CRC bits 15:8			compile		as on RL6492
+P36.06.crc	36	0x3606		SCALER_ICRC_5	crc	7:0	RO	0					I CRC bits 7:0			compile		as on RL6492
+P71.A3	71	0x71A3		HDMIRX_CRC_DONE		7:0	-	0					CRC of the decoded picture: result flag			compile		P02.A3 on RL6492
+P71.A3.crc_done	71	0x71A3		HDMIRX_CRC_DONE	crc_done	7	RO	0					1: the result can be read			compile		P02.A3 on RL6492
+P71.A5	71	0x71A5		HDMIRX_CRC_OUT		7:0	-	0					CRC of the decoded picture, 48 bits: six reads, high byte first			compile		P02.A5 on RL6492
+P71.A5.crc	71	0x71A5		HDMIRX_CRC_OUT	crc	7:0	RO	0								compile		P02.A5 on RL6492
+P00.0C	00	0x000C		DTG_WDOG_CTRL		7:0	-	0					display watchdog: on input H/V errors, DVS timeout or buffer errors switch to free run with background			compile		as on RL6492
+P00.0C.dvs_timeout_flag	00	0x000C		DTG_WDOG_CTRL	dvs_timeout_flag	0:0	W1C	0	CLEAR=0x1				display VS timeout flag, write 1 to clear			compile		as on RL6492
+P00.3D	00	0x003D		DTG_SYNC_DELAY_FINE		7:0	-	0					IVS-to-DVS delay, fine part in input clocks (two 4-bit initial values)			compile		as on RL6492
+P00.3D.clk1	00	0x003D		DTG_SYNC_DELAY_FINE	clk1	7:4	RW4	0			unknown					compile		as on RL6492
+P00.3E	00	0x003E		DTG_SYNC_DELAY_LINE_HI		7:0	-	0					IVS-to-DVS delay in lines, bits 12:8			compile		as on RL6492
+P00.3E.lines_hi	00	0x003E		DTG_SYNC_DELAY_LINE_HI	lines_hi	4:0	RW4	0			unknown					compile		as on RL6492
+P00.3F	00	0x003F		DTG_SYNC_DELAY_16CLK_HI		7:0	-	0					IVS-to-DVS delay, 16-clock units, high bits			compile		as on RL6492
+P00.3F.clk16_1_hi	00	0x003F		DTG_SYNC_DELAY_16CLK_HI	clk16_1_hi	5:4	RW4	0			unknown					compile		as on RL6492
+P00.40	00	0x0040		DTG_SYNC_DELAY_LINE		7:0	-	0					IVS-to-DVS delay in lines, bits 7:0			compile		as on RL6492
+P00.40.lines	00	0x0040		DTG_SYNC_DELAY_LINE	lines	7:0	RW4	0			unknown					compile		as on RL6492
+P00.41	00	0x0041		DTG_SYNC_DELAY_16CLK		7:0	-	0					IVS-to-DVS delay fine tune (odd field), 16-clock units			compile		as on RL6492
+P00.41.clk16_1	00	0x0041		DTG_SYNC_DELAY_16CLK	clk16_1	7:0	RW4	0			unknown					compile		as on RL6492
+P00.42	00	0x0042		DTG_SYNC_DELAY_16CLK_2		7:0	-	0					IVS-to-DVS delay fine tune (even field)			compile		as on RL6492
+P00.42.clk16_2	00	0x0042		DTG_SYNC_DELAY_16CLK_2	clk16_2	7:0	RW4	0			unknown					compile		as on RL6492
+P00.43	00	0x0043		DTG_SYNC_CTRL		7:0	-	0					frame-sync fine tune: last-line measure mode, frame start source, line skip (3)			compile		as on RL6492
+P00.43.line_skip	00	0x0043		DTG_SYNC_CTRL	line_skip	3:3	RW	0	OFF=0x0;ON=0x1							compile		as on RL6492
+P30.40	30	0x3040		MEAS_REGION_IN_CTRL		7:0	-	0					input active-region counter: source (7:5), mode (4:3), result pop-up (1), start (0)			compile		as on RL6492
+P30.40.pop_up	30	0x3040		MEAS_REGION_IN_CTRL	pop_up	1:1	RW	0								compile		as on RL6492
+P30.40.start	30	0x3040		MEAS_REGION_IN_CTRL	start	0:0	RW	0	STOP=0x0;START=0x1							compile		as on RL6492
+P30.41	30	0x3041		MEAS_REGION_IN_STATUS		7:0	-	0					input active-region counter timeout/overflow flags			compile		as on RL6492
+P30.41.timeout	30	0x3041		MEAS_REGION_IN_STATUS	timeout	7:7	RO	0								compile		as on RL6492
+P30.41.overflow	30	0x3041		MEAS_REGION_IN_STATUS	overflow	6:6	RO	0								compile		as on RL6492
+P30.42	30	0x3042		MEAS_REGION_IN_COUNT_H		7:0	-	0					input active-region count (24 bits, H/M/L)			compile		as on RL6492
+P30.42.count	30	0x3042		MEAS_REGION_IN_COUNT_H	count	7:0	RO	0								compile		as on RL6492
+P30.43	30	0x3043		MEAS_REGION_IN_COUNT_M		7:0	-	0					input active-region count (24 bits, H/M/L)			compile		as on RL6492
+P30.43.count	30	0x3043		MEAS_REGION_IN_COUNT_M	count	7:0	RO	0								compile		as on RL6492
+P30.44	30	0x3044		MEAS_REGION_IN_COUNT_L		7:0	-	0					input active-region count (24 bits, H/M/L)			compile		as on RL6492
+P30.44.count	30	0x3044		MEAS_REGION_IN_COUNT_L	count	7:0	RO	0								compile		as on RL6492
+P30.45	30	0x3045		MEAS_REGION_DISP_CTRL		7:0	-	0					display active-region counter control			compile		as on RL6492
+P30.45.pop_up	30	0x3045		MEAS_REGION_DISP_CTRL	pop_up	1:1	RW	0								compile		as on RL6492
+P30.45.start	30	0x3045		MEAS_REGION_DISP_CTRL	start	0:0	RW	0	STOP=0x0;START=0x1							compile		as on RL6492
+P30.46	30	0x3046		MEAS_REGION_DISP_STATUS		7:0	-	0					display active-region counter flags			compile		as on RL6492
+P30.46.timeout	30	0x3046		MEAS_REGION_DISP_STATUS	timeout	7:7	RO	0								compile		as on RL6492
+P30.46.overflow	30	0x3046		MEAS_REGION_DISP_STATUS	overflow	6:6	RO	0								compile		as on RL6492
+P30.47	30	0x3047		MEAS_REGION_DISP_COUNT_H		7:0	-	0					display active-region count (24 bits)			compile		as on RL6492
+P30.47.count	30	0x3047		MEAS_REGION_DISP_COUNT_H	count	7:0	RO	0								compile		as on RL6492
+P30.48	30	0x3048		MEAS_REGION_DISP_COUNT_M		7:0	-	0					display active-region count (24 bits)			compile		as on RL6492
+P30.48.count	30	0x3048		MEAS_REGION_DISP_COUNT_M	count	7:0	RO	0								compile		as on RL6492
+P30.49	30	0x3049		MEAS_REGION_DISP_COUNT_L		7:0	-	0					display active-region count (24 bits)			compile		as on RL6492
+P30.49.count	30	0x3049		MEAS_REGION_DISP_COUNT_L	count	7:0	RO	0								compile		as on RL6492
+P00.28.frame_sync_en	00	0x0028		DTG_CTRL	frame_sync_en	3:3	RW	0	OFF=0;ON=1							compile		as on RL6492
+P00.44.sel_meas_value	00	0x0044		DTG_LAST_LINE_H	sel_meas_value	4:0	RO	x					high bits of the number bit 7 of P00.44 chooses			compile		as on RL6492
+P00.02	00	0x0002		SCALER_FAULT_STATUS		7:0	-	0x00					input-side status: IVS/IHS errors, input FIFO overflow/underflow (path 1)			compile		as on RL6492
+P00.02.rsv7_7	00	0x0002		SCALER_FAULT_STATUS	Reserved	7:7	RSV	0x00								compile		as on RL6492
+P00.02.input_vs_err	00	0x0002		SCALER_FAULT_STATUS	input_vs_err	6:6	W1C	0x00	CLEAR=0x1				input VS error flag, write 1 to clear			compile		as on RL6492
+P00.02.input_hs_err	00	0x0002		SCALER_FAULT_STATUS	input_hs_err	5:5	W1C	0x00	CLEAR=0x1				input HS error flag, write 1 to clear			compile		as on RL6492
+P00.02.rsv4_4	00	0x0002		SCALER_FAULT_STATUS	Reserved	4:4	RSV	0x00								compile		as on RL6492
+P00.02.rsv3_3	00	0x0002		SCALER_FAULT_STATUS	Reserved	3:3	RSV	0x00								compile		as on RL6492
+P00.02.rsv2_2	00	0x0002		SCALER_FAULT_STATUS	Reserved	2:2	RSV	0x00								compile		as on RL6492
+P00.02.fifo_overflow	00	0x0002		SCALER_FAULT_STATUS	fifo_overflow	1:1	W1C	0x00	CLEAR=0x1				line-buffer overflow flag, write 1 to clear			compile		as on RL6492
+P00.02.fifo_underflow	00	0x0002		SCALER_FAULT_STATUS	fifo_underflow	0:0	W1C	0x00	CLEAR=0x1				line-buffer underflow flag, write 1 to clear			compile		as on RL6492
+P00.30	00	0x0030		MEM_FIFO_WIN_IDX		7:0	-	0x00				fifo	FIFO window port index			compile		as on RL6492
+P00.30.rsv7_5	00	0x0030		MEM_FIFO_WIN_IDX	Reserved	7:5	RSV	0x00								compile		as on RL6492
+P00.30.idx	00	0x0030		MEM_FIFO_WIN_IDX	idx	4:0	RW	0x00								compile		as on RL6492
+P00.31	00	0x0031		MEM_FIFO_WIN_DATA		7:0	-	0x00				fifo	FIFO window port data: read width/length packed (index 0: width bits 11:8 in 7:4, length bits 11:8 in 3:0; 1: width low; 2: length low; 3: high bits)			compile		as on RL6492
+P00.31.data	00	0x0031		MEM_FIFO_WIN_DATA	data	7:0	RW	0x00								compile		as on RL6492
+P00.31[00]	00	0x0031	0x00	MEM_FIFO_WIN_HI		7:0	-	0x00								compile		as on RL6492
+P00.31[00].read_width_hi	00	0x0031	0x00	MEM_FIFO_WIN_HI	read_width_hi	7:4	RW4	0x00			unknown					compile		as on RL6492
+P00.31[00].write_len_hi	00	0x0031	0x00	MEM_FIFO_WIN_HI	write_len_hi	3:0	RW4	0x00			unknown					compile		as on RL6492
+P00.31[01]	00	0x0031	0x01	MEM_FIFO_READ_WIDTH		7:0	-	0x00								compile		as on RL6492
+P00.31[01].read_width	00	0x0031	0x01	MEM_FIFO_READ_WIDTH	read_width	7:0	RW4	0x00			unknown					compile		as on RL6492
+P00.31[02]	00	0x0031	0x02	MEM_FIFO_WRITE_LEN		7:0	-	0x00								compile		as on RL6492
+P00.31[02].write_len	00	0x0031	0x02	MEM_FIFO_WRITE_LEN	write_len	7:0	RW4	0x00			unknown					compile		as on RL6492
+P00.31[03]	00	0x0031	0x03	MEM_FIFO_WIN_TOP		7:0	-	0x00								compile		as on RL6492
+P00.31[03].rsv7_5	00	0x0031	0x03	MEM_FIFO_WIN_TOP	Reserved	7:5	RSV	0x00								compile		as on RL6492
+P00.31[03].read_width_top	00	0x0031	0x03	MEM_FIFO_WIN_TOP	read_width_top	4:4	RW4	0x00			unknown					compile		as on RL6492
+P00.31[03].rsv3_1	00	0x0031	0x03	MEM_FIFO_WIN_TOP	Reserved	3:1	RSV	0x00								compile		as on RL6492
+P00.31[03].write_len_top	00	0x0031	0x03	MEM_FIFO_WIN_TOP	write_len_top	0:0	RW4	0x00			unknown					compile		as on RL6492
+P00.32	00	0x0032		SCALER_SU_CTRL		7:0	-	0x00					scale-up control: main H/V scaling enables (1:0), odd-line controls, display SRAM busy (5)			compile		as on RL6492
+P00.32.odd_v_en	00	0x0032		SCALER_SU_CTRL	odd_v_en	7:7	RW4	0x00			unknown		video-mode compensation on (bob: the second field moved by the initial-phase offset; spec/video/interlace.md B2)			compile		as on RL6492
+P00.32.odd_v_inv	00	0x0032		SCALER_SU_CTRL	odd_v_inv	6:6	RW4	0x00			unknown		inverts the field signal of the video-mode compensation (sense, spec/video/interlace.md D4)			compile		as on RL6492
+P00.32.sram_busy	00	0x0032		SCALER_SU_CTRL	sram_busy	5:5	RO	0x00								compile		as on RL6492
+P00.32.spare	00	0x0032		SCALER_SU_CTRL	spare	4:2	RW	0x00								compile		as on RL6492
+P00.32.v_en	00	0x0032		SCALER_SU_CTRL	v_en	1:1	RW4	0x00	OFF=0x0;ON=0x1		unknown					compile		as on RL6492
+P00.32.h_en	00	0x0032		SCALER_SU_CTRL	h_en	0:0	RW4	0x00	OFF=0x0;ON=0x1		unknown					compile		as on RL6492
+P00.33	00	0x0033		SCALER_SU_IDX		7:0	-	0x00					scale factor port index			compile		as on RL6492
+P00.33.rsv7_5	00	0x0033		SCALER_SU_IDX	Reserved	7:5	RSV	0x00								compile		as on RL6492
+P00.33.idx	00	0x0033		SCALER_SU_IDX	idx	4:0	RW	0x00								compile		as on RL6492
+P00.34	00	0x0034		SCALER_SU_DATA		7:0	-	0x00					scale factor port data: H factor (00-02), V factor (03-05), filter initial phases (10, 11); factor = ((in << 20) - 1) / out			compile		as on RL6492
+P00.34.data	00	0x0034		SCALER_SU_DATA	data	7:0	RW	0x00								compile		as on RL6492
+P00.34[00]	00	0x0034	0x00	SCALER_SU_H_FACTOR_H		7:0	-	0x00								compile		as on RL6492
+P00.34[00].rsv7_4	00	0x0034	0x00	SCALER_SU_H_FACTOR_H	Reserved	7:4	RSV	0x00								compile		as on RL6492
+P00.34[00].factor	00	0x0034	0x00	SCALER_SU_H_FACTOR_H	factor	3:0	RW4	0x00			unknown					compile		as on RL6492
+P00.34[01]	00	0x0034	0x01	SCALER_SU_H_FACTOR_M		7:0	-	0x00								compile		as on RL6492
+P00.34[01].factor	00	0x0034	0x01	SCALER_SU_H_FACTOR_M	factor	7:0	RW4	0x00			unknown					compile		as on RL6492
+P00.34[02]	00	0x0034	0x02	SCALER_SU_H_FACTOR_L		7:0	-	0x00								compile		as on RL6492
+P00.34[02].factor	00	0x0034	0x02	SCALER_SU_H_FACTOR_L	factor	7:0	RW4	0x00			unknown					compile		as on RL6492
+P00.34[03]	00	0x0034	0x03	SCALER_SU_V_FACTOR_H		7:0	-	0x00								compile		as on RL6492
+P00.34[03].rsv7_4	00	0x0034	0x03	SCALER_SU_V_FACTOR_H	Reserved	7:4	RSV	0x00								compile		as on RL6492
+P00.34[03].factor	00	0x0034	0x03	SCALER_SU_V_FACTOR_H	factor	3:0	RW4	0x00			unknown					compile		as on RL6492
+P00.34[04]	00	0x0034	0x04	SCALER_SU_V_FACTOR_M		7:0	-	0x00								compile		as on RL6492
+P00.34[04].factor	00	0x0034	0x04	SCALER_SU_V_FACTOR_M	factor	7:0	RW4	0x00			unknown					compile		as on RL6492
+P00.34[05]	00	0x0034	0x05	SCALER_SU_V_FACTOR_L		7:0	-	0x00								compile		as on RL6492
+P00.34[05].factor	00	0x0034	0x05	SCALER_SU_V_FACTOR_L	factor	7:0	RW4	0x00			unknown					compile		as on RL6492
+P00.34[10]	00	0x0034	0x10	SCALER_SU_H_COEF_INIT		7:0	-	0xC4								compile		as on RL6492
+P00.34[10].init	00	0x0034	0x10	SCALER_SU_H_COEF_INIT	init	7:0	RW4	0xC4			unknown					compile		as on RL6492
+P00.34[11]	00	0x0034	0x11	SCALER_SU_V_COEF_INIT		7:0	-	0xC4								compile		as on RL6492
+P00.34[11].init	00	0x0034	0x11	SCALER_SU_V_COEF_INIT	init	7:0	RW4	0xC4			unknown					compile		as on RL6492
+P00.35	00	0x0035		SCALER_SU_COEF_CTRL		7:0	-	0x00					scale-up coefficient table control: write enable, table the port writes, table each axis reads; the load = 80 (table 1), C0 (table 2), 128 bytes each, then the read select			compile		as on RL6492
+P00.35.wr_en	00	0x0035		SCALER_SU_COEF_CTRL	wr_en	7:7	RW	0x00	OFF=0;ON=1				coefficient port write enable			compile		as on RL6492
+P00.35.wr_table2	00	0x0035		SCALER_SU_COEF_CTRL	wr_table2	6:6	RW	0x00	TABLE1=0;TABLE2=1				table the port writes: 1 = the second table			compile		as on RL6492
+P00.35.h_table2	00	0x0035		SCALER_SU_COEF_CTRL	h_table2	5:5	RW4	0x00	TABLE1=0;TABLE2=1		unknown		table the horizontal filter reads			compile		as on RL6492
+P00.35.v_table2	00	0x0035		SCALER_SU_COEF_CTRL	v_table2	4:4	RW4	0x00	TABLE1=0;TABLE2=1		unknown		table the vertical filter reads			compile		as on RL6492
+P00.35.spare	00	0x0035		SCALER_SU_COEF_CTRL	spare	3:0	RW	0x00					spare bits: a dummy, reserved to 0			compile		as on RL6492
+P00.36	00	0x0036		SCALER_SU_COEF_DATA		7:0	-	0x00					coefficient byte port of the scale-up filter: one table = 128 bytes = 64 words, low byte first, 12-bit two's complement, 4 taps x 16 phases tap-major (word = tap x 16 + phase), the 4 taps of a phase sum to 1024; phase p = an offset of p / 32 pixel, tap 2 is the centre (belief: format from the reference build's load, values not used)			compile		as on RL6492
+P00.36.data	00	0x0036		SCALER_SU_COEF_DATA	data	7:0	RW	0x00					coefficient byte (see the register row)			compile		as on RL6492
+P00.37	00	0x0037		SCALER_SU_FIXED_COEF		7:0	-	0x00					scale-up filter: fixed coefficients per axis			compile		as on RL6492
+P00.37.rsv7_6	00	0x0037		SCALER_SU_FIXED_COEF	Reserved	7:6	RSV	0x00								compile		as on RL6492
+P00.37.h_fixed	00	0x0037		SCALER_SU_FIXED_COEF	h_fixed	5:5	RW4	0x00	OFF=0x0;ON=0x1		unknown					compile		as on RL6492
+P00.37.v_fixed	00	0x0037		SCALER_SU_FIXED_COEF	v_fixed	4:4	RW4	0x00	OFF=0x0;ON=0x1		unknown					compile		as on RL6492
+P00.37.spare	00	0x0037		SCALER_SU_FIXED_COEF	spare	3:0	RW	0x00								compile		as on RL6492
+P05.B7	05	0x05B7		MEM_IN_LINES_HI		7:0	-	0x10					capture-side (IN1) line number bits 11:8 and buffer mode bits (frame mode 4, 3-buffer 7, block start select 6)			compile		as on RL6492
+P05.B7.triple_buf	05	0x05B7		MEM_IN_LINES_HI	triple_buf	7:7	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.B7.bank_start_sel	05	0x05B7		MEM_IN_LINES_HI	bank_start_sel	6:6	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.B7.field_inv	05	0x05B7		MEM_IN_LINES_HI	field_inv	5:5	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.B7.frame_mode	05	0x05B7		MEM_IN_LINES_HI	frame_mode	4:4	RW	0x01	LINE=0x0;FRAME=0x1				line-buffer mode of the capture memory: LINE = line buffer, FRAME = frame buffer			compile		as on RL6492
+P05.B7.lines_hi	05	0x05B7		MEM_IN_LINES_HI	lines_hi	3:0	RW	0x00								compile		as on RL6492
+P05.B8	05	0x05B8		MEM_IN_LINES		7:0	-	0x00					IN1 line number bits 7:0			compile		as on RL6492
+P05.B8.lines	05	0x05B8		MEM_IN_LINES	lines	7:0	RW	0x00								compile		as on RL6492
+P05.B9	05	0x05B9		MEM_IN_CTRL		7:0	-	0x82					IN1 capture control: capture enable (7), IVS reset (1)			compile		as on RL6492
+P05.B9.capture	05	0x05B9		MEM_IN_CTRL	capture	7:7	RW	0x01	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.B9.merge	05	0x05B9		MEM_IN_CTRL	merge	6:6	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.B9.dbuf	05	0x05B9		MEM_IN_CTRL	dbuf	5:5	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.B9.block_free	05	0x05B9		MEM_IN_CTRL	block_free	4:4	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.B9.single_buf	05	0x05B9		MEM_IN_CTRL	single_buf	3:3	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.B9.freeze	05	0x05B9		MEM_IN_CTRL	freeze	2:2	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.B9.vs_reset	05	0x05B9		MEM_IN_CTRL	vs_reset	1:1	RW	0x01	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.B9.rotate180	05	0x05B9		MEM_IN_CTRL	rotate180	0:0	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.BC	05	0x05BC		MEM_MAIN_READ_VSTART_HI		7:0	-	0x00					display-side (MN) pre-read V start bits 10:8			compile		as on RL6492
+P05.BC.rsv7_3	05	0x05BC		MEM_MAIN_READ_VSTART_HI	Reserved	7:3	RSV	0x00								compile		as on RL6492
+P05.BC.vstart_hi	05	0x05BC		MEM_MAIN_READ_VSTART_HI	vstart_hi	2:0	RW	0x00								compile		as on RL6492
+P05.BD	05	0x05BD		MEM_MAIN_READ_VSTART		7:0	-	0x02					MN pre-read V start bits 7:0			compile		as on RL6492
+P05.BD.vstart	05	0x05BD		MEM_MAIN_READ_VSTART	vstart	7:0	RW	0x02								compile		as on RL6492
+P05.BE	05	0x05BE		MEM_MAIN_PIXELS_HI		7:0	-	0x00					MN pixel number bits 11:8 (3:0)			compile		as on RL6492
+P05.BE.addr_toggle	05	0x05BE		MEM_MAIN_PIXELS_HI	addr_toggle	7:4	RW	0x00								compile		as on RL6492
+P05.BE.pixels_hi	05	0x05BE		MEM_MAIN_PIXELS_HI	pixels_hi	3:0	RW	0x00								compile		as on RL6492
+P05.BF	05	0x05BF		MEM_MAIN_PIXELS		7:0	-	0x00					MN pixel number bits 7:0			compile		as on RL6492
+P05.BF.pixels	05	0x05BF		MEM_MAIN_PIXELS	pixels	7:0	RW	0x00								compile		as on RL6492
+P05.CD	05	0x05CD		MEM_MAIN_LINES_HI		7:0	-	0x10					MN line number bits 11:8 and frame mode			compile		as on RL6492
+P05.CD.triple_buf	05	0x05CD		MEM_MAIN_LINES_HI	triple_buf	7:7	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.CD.rsv6_6	05	0x05CD		MEM_MAIN_LINES_HI	Reserved	6:6	RSV	0x00								compile		as on RL6492
+P05.CD.zero	05	0x05CD		MEM_MAIN_LINES_HI	zero	5:5	RO	0x00								compile		as on RL6492
+P05.CD.frame_mode	05	0x05CD		MEM_MAIN_LINES_HI	frame_mode	4:4	RW	0x01	LINE=0x0;FRAME=0x1				line-buffer mode of the main memory: LINE = line buffer, FRAME = frame buffer			compile		as on RL6492
+P05.CD.lines_hi	05	0x05CD		MEM_MAIN_LINES_HI	lines_hi	3:0	RW	0x00								compile		as on RL6492
+P05.CE	05	0x05CE		MEM_MAIN_LINES		7:0	-	0x00					MN line number bits 7:0			compile		as on RL6492
+P05.CE.lines	05	0x05CE		MEM_MAIN_LINES	lines	7:0	RW	0x00								compile		as on RL6492
+P05.CF	05	0x05CF		MEM_MAIN_CTRL		7:0	-	0x05					MN display control: display enable (0), source select (2:1)			compile		as on RL6492
+P05.CF.fmt_24_16	05	0x05CF		MEM_MAIN_CTRL	fmt_24_16	7:7	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.CF.dbuf	05	0x05CF		MEM_MAIN_CTRL	dbuf	6:6	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.CF.merge	05	0x05CF		MEM_MAIN_CTRL	merge	5:5	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.CF.block_free	05	0x05CF		MEM_MAIN_CTRL	block_free	4:4	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.CF.frc_style	05	0x05CF		MEM_MAIN_CTRL	frc_style	3:3	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.CF.source	05	0x05CF		MEM_MAIN_CTRL	source	2:1	RW	0x02								compile		as on RL6492
+P05.CF.display	05	0x05CF		MEM_MAIN_CTRL	display	0:0	RW	0x01	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.D0	05	0x05D0		MEM_MAIN_STATUS		7:0	-	0x00					MN status/commit: write-enable of the double-buffered settings (bit 4), 30/18-bit input formats (1, 0)			compile		as on RL6492
+P05.D0.block	05	0x05D0		MEM_MAIN_STATUS	block	7:6	RO	0x00								compile		as on RL6492
+P05.D0.rb_ext	05	0x05D0		MEM_MAIN_STATUS	rb_ext	5:5	RW	0x00								compile		as on RL6492
+P05.D0.dbuf_commit	05	0x05D0		MEM_MAIN_STATUS	dbuf_commit	4:4	RW	0x00	COMMIT=0x1							compile		as on RL6492
+P05.D0.rsv3_2	05	0x05D0		MEM_MAIN_STATUS	Reserved	3:2	RSV	0x00								compile		as on RL6492
+P05.D0.fmt_30	05	0x05D0		MEM_MAIN_STATUS	fmt_30	1:1	RW	0x00								compile		as on RL6492
+P05.D0.fmt_18	05	0x05D0		MEM_MAIN_STATUS	fmt_18	0:0	RW	0x00								compile		as on RL6492
+P05.F2	05	0x05F2		MEM_IN_TEST		7:0	-	0x00					IN1 test register			compile		comes up 01 on the RTD2556T, not 00 as on RL6492; 1 = no picture from the line buffer
+P05.F2.bist_reset	05	0x05F2		MEM_IN_TEST	bist_reset	7:7	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.F2.bist_clk	05	0x05F2		MEM_IN_TEST	bist_clk	6:6	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.F2.rsv5_2	05	0x05F2		MEM_IN_TEST	Reserved	5:2	RSV	0x00								compile		as on RL6492
+P05.F2.rotate_dbuf	05	0x05F2		MEM_IN_TEST	rotate_dbuf	1:1	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
+P05.F2.bus_debug	05	0x05F2		MEM_IN_TEST	bus_debug	0:0	RW	0x00	OFF=0x0;ON=0x1							compile		comes up 01 on the RTD2556T, not 00 as on RL6492; 1 = no picture from the line buffer

@@ -291,10 +291,19 @@
 /* test 5: TMOD bits of Timer0's half (spec/core_test.tsv tm_half) */
 #define CORE_TEST_TM_HALF 0x0Fu
 /*
- * test 5: the window of one run in Timer2 counts (MCU clock / 12; shorter than one Timer2
- * period, so the tick is late but not lost) (spec/core_test.tsv tm_win)
+ * test 5: the longest window of one run in Timer2 counts (MCU clock / 12); the run ends at
+ * the step of TH2 that makes its high byte, so it may be up to two steps shorter, or longer
+ * by the wait of tm_stop_tl (64 counts at /12 and a poll); below the shortest Timer2 period,
+ * 1194 counts on the start clock of an RL6432, so the tick is late but not lost
+ * (spec/core_test.tsv tm_win)
  */
 #define CORE_TEST_TM_WIN_COUNT 0x0400u
+/*
+ * test 5: a run is not stopped while the timer's low byte is this or more: an overflow at
+ * the very stop is lost; 64 counts are more than the way from the read of the low byte to
+ * the stop (spec/core_test.tsv tm_stop_tl)
+ */
+#define CORE_TEST_TM_STOP_TL 0xC0u
 /*
  * test 5: bound of the poll loop of one run (state EARLY, detail E_RETRY_LIMIT)
  * (spec/core_test.tsv tm_loop_max)
@@ -319,12 +328,12 @@
  */
 #define CORE_TEST_TM_RUN_LEN 8u
 /*
- * test 5 run offset: 2 bytes, low first: Timer2 counts of the run (at least TM_WIN)
+ * test 5 run offset: 2 bytes, low first: Timer2 counts of the run (about TM_WIN at the most)
  * (spec/core_test.tsv tm_t2)
  */
 #define CORE_TEST_TM_T2 0x00u
 /*
- * test 5 run offset: overflows of the timer (its own flag polled, interrupt off; at most 12
+ * test 5 run offset: overflows of the timer (its own flag polled, interrupt off; at most 13
  * in a window) (spec/core_test.tsv tm_ovf)
  */
 #define CORE_TEST_TM_OVF 0x02u
@@ -338,8 +347,9 @@
 /* test 5 run offset: TH of the timer at the end (from 0) (spec/core_test.tsv tm_th) */
 #define CORE_TEST_TM_TH 0x05u
 /*
- * test 5 run offset: 2 bytes, low first: poll loops of the run (an overflow comes no faster
- * than one loop: 256 counts in the 8-bit modes) (spec/core_test.tsv tm_loops)
+ * test 5 run offset: 2 bytes, low first: polls of the run (one poll must be shorter than an
+ * overflow period, 256 counts in the 8-bit modes, or an overflow is lost)
+ * (spec/core_test.tsv tm_loops)
  */
 #define CORE_TEST_TM_LOOPS 0x06u
 /* test 5: result bytes (two runs) (spec/core_test.tsv tm_len) */

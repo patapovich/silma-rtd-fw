@@ -7,8 +7,9 @@
  * records.
  */
 #include "lib/dp_msa.h"
-#include "lib/dpcd.h"  /* rate codes, DPCD_LANES_MAX */
-#include "lib/xcopy.h" /* XDATA_COPY */
+#include "lib/dp_clk.h" /* the limits of the made timing */
+#include "lib/dpcd.h"   /* rate codes, DPCD_LANES_MAX */
+#include "lib/xcopy.h"  /* XDATA_COPY */
 
 /* link symbol clock per unit of the rate code: code x 0.27 Gbit/s, 10 bits a symbol */
 #define KHZ_PER_BW 27000ul
@@ -275,6 +276,35 @@ static void bw_facts(uint8_t link_bw, uint8_t lanes)
 	sc.unit = POLICY_UNIT_KHZ;
 }
 
+/* the facts of a stream without a made timing (dp_clk_plan()), from the copied attributes */
+static void made_facts(void)
+{
+	if (sc.m.h_total > DP_CLK_H_TOTAL_MAX) {
+		sc.reason = POLICY_REASON_HT_COUNTER;
+		sc.unit = POLICY_UNIT_PX;
+		sc.q = sc.m.h_total;
+		sc.cap = DP_CLK_H_TOTAL_MAX;
+		return;
+	}
+	sc.room = sc.m.h_total - sc.m.h_active;
+	if (sc.room <= DP_CLK_H_BLANK_LESS) {
+		sc.reason = POLICY_REASON_NO_BLANK;
+		sc.unit = POLICY_UNIT_PX;
+		sc.q = sc.m.h_active;
+		if (sc.m.h_total > DP_CLK_H_BLANK_LESS)
+			sc.cap = sc.m.h_total - DP_CLK_H_BLANK_LESS - 1u;
+		return;
+	}
+	sc.room = sc.m.v_total - sc.m.v_active;
+	if (sc.room < DP_CLK_V_BLANK_MIN) {
+		sc.reason = POLICY_REASON_NO_BLANK;
+		sc.unit = POLICY_UNIT_LINES;
+		sc.q = sc.m.v_active;
+		if (sc.m.v_total > DP_CLK_V_BLANK_MIN)
+			sc.cap = sc.m.v_total - DP_CLK_V_BLANK_MIN;
+	}
+}
+
 uint8_t dp_msa_refusal(uint8_t why, const struct dp_msa XDATA *m, uint8_t link_bw, uint8_t lanes,
 		       struct mode_decision XDATA *d)
 {
@@ -288,6 +318,9 @@ uint8_t dp_msa_refusal(uint8_t why, const struct dp_msa XDATA *m, uint8_t link_b
 		XDATA_COPY(sc.m, *m);
 		sc.reason = POLICY_REASON_LINK_BW;
 		bw_facts(link_bw, lanes);
+	} else if (why == DP_MSA_MADE) {
+		XDATA_COPY(sc.m, *m);
+		made_facts();
 	}
 	d->reason = sc.reason;
 	d->unit = sc.unit;

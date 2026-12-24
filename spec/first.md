@@ -96,10 +96,13 @@ them itself, one group after the other, before its main loop:
 | run | 10 | M2PLL set up as in every full image, then the MCU on M2PLL / 4; the same sums again |
 | again | 20 | the tests 3, 5, 6, 7 and 8 on the RUN clock |
 
+The input look has the groups xram, banks, fetch and run only: its receiver and display code need the room, and the core test has its answers from
+the other images.
+
 After them the main loop sums one code page every 4 ms, in all banks in turn, and counts the pages whose sum is another
 one than at the start.
 
-- **Banks**: the image is one bank (code and constants below 0x6000). The packer lays a copy of it into the banks 1 to 7;
+- **Banks**: the image is one bank (code and constants below 0x6000, the input look below 0x7000). The packer lays a copy of it into the banks 1 to 7;
   a copy differs from bank 0 in the two bytes of `first_bank_mark` alone, B0 + bank and the complement of the bank's part,
   so every copy has the same sum. A call that lands in the wrong bank reads the wrong mark but does not crash.
 - **A group that kills the image**: the group under way is noted in RAM that a reset does not clear (D8F0). If the next
@@ -112,7 +115,7 @@ one than at the start.
   8 KB below changed with it), 22 = bank a (mark, shadow register inside and after, pages that differ, sum), 23 = fast
   read (FF6C before and after, pages that differ), 24 = RUN clock (P01 E5 before, at the switch and after; E0, E1, E4;
   FFED, FFE9, FFEE; pages that differ; polls of the settling loop; clock profile).
-- **Writes**: spec/first/writes_core.tsv, on top of writes.tsv. It writes no other pin than the first image.
+- **Writes**: spec/first/writes_core.tsv and, for the core test, writes_ctest.tsv, on top of writes.tsv. It writes no other pin than the first image.
 - **Hot plug**: comes after the tests, about 2.6 s after a restart.
 
 On the RTD2556T board every record came out as expected in six starts:
@@ -133,8 +136,8 @@ which panel a new board has before any image drives it: it switches the panel's 
 own data over AUX and switches the supply off. The backlight stays off, no main link lane is started, and nothing is
 written into the panel's DPCD.
 
-Right at the start, before anything else, the image puts the backlight enable and the panel's supply to off: a restart may
-find them on. The group "look" (bit 40, loader/first_look.c) runs once per start, after the group "again":
+Right at the start, before anything else, the image lets the backlight enable go and switches the panel's supply off: a restart may
+find them on. "Backlight off" in this file means this: P6.4 let go, as the factory firmware does it (spec/board/rtd2556t_97.md). The group "look" (bit 40, loader/first_look.c) runs once per start, after the group "again":
 
 | step | what | time | from |
 |---|---|---|---|
@@ -260,10 +263,14 @@ missing: the same CRC, but the panel not in sync and the FIFO flags 9C. With `HO
 ## The input look
 
 `make first BOARD=<board> INPUT=1` builds the core image with a step of its own into `build/first-input-<board>/`: it switches the terminations
-of the HDMI input on, counts the source's TMDS clock (loader/first_input.c), locks the receiver PHY to a clock of 37.5 to 75 MHz
-(loader/first_rxphy.c) and measures the size of the picture (loader/first_rxmac.c). It answers which receiver of the chip the connector is wired
-to, whether the source sees a display and sends, whether the three data lanes run at its clock, and what picture comes. It enables no interrupt, touches no key port and captures no picture; the panel stays without its
-supply. It is not built on the panel look and does not go together with it.
+of the HDMI input on, counts the source's TMDS clock (loader/first_input.c), locks the receiver PHY to a clock of 24 to 290 MHz
+(loader/first_rxphy.c), measures the size of the picture (loader/first_rxmac.c), captures it into the scaler (loader/first_rxcap.c) and runs the
+display timing of the panel in step with it (loader/first_display.c). It answers
+which receiver of the chip the connector is wired to, whether the source sees a display and sends, whether the three data lanes run at its clock,
+what picture comes, whether the scaler takes in every pixel of it, whether a display frame can last as long as an input frame, and how all of it
+comes back after a source went away. The only interrupt it
+opens is INT0 for the clock detector (loader/first_rxirq.c). It touches no key port and shows no picture: nothing is stored, and the panel stays
+without its supply. It is not built on the panel look and does not go together with it.
 
 The receiver is the one the board's factory firmware uses for this connector: MAC page 71, terminations and bias page 7A, a part of the clock
 recovery page 7B. The steps run after the core tests, only on the RUN clock:
@@ -277,27 +284,73 @@ recovery page 7B. The steps run after the core tests, only on the RUN clock:
 | 4 | receive function on (**P71.AC bit 6**), then the lane inputs (P71.A7) | |  |
 | 5 | detector: widest window, 4.7 ms to stable, both interrupts off, start | | spec/seq/rx_clkdet.tsv; divider and counting window (P71.E7 bit 6, P71.F6) from the second source |
 | 6 | terminations on, then the hot plug of the board | |  |
-| 7 | in the main loop a look every 64 ms: flags, latched count; a clock counts once two looks in a row gave the same count (within 2) | |  |
+| 7 | in the main loop a look every 64 ms, and at the tick after INT0: flags, latched count; a clock counts once two looks in a row gave the same count (within 2) | |  |
 | 8 | one look later the PHY lock below, again at every look that finds the lanes off the clock | some 35 ms |  |
 | 9 | behind every lock, in the looks after it, the MAC and the measure below | |  |
+| 9b | with two equal results of the measure the capture below, one step a look | some 0.5 s |  |
+| 9c | with the capture running the display side below, one step a look | some 0.5 s |  |
+| 9d | with the display side in step the picture on it, below | some 1.5 s |  |
+| 10 | with a picture for 2 s the hot plug let go for 0.5 s, six times in all | some 20 s |  |
 
 **The PHY lock** (registers of page 7A in spec/chip/rl6432/regs.tsv):
 
 | step | what | time |
 |---|---|---|
 | a | test output off, offset range 3, CMU watchdog off, clock buffer without hysteresis, digital part out of reset (P7B.00 = 07), ready signals of clock, equaliser and data by hand | |
-| b | CMU off, lane 2 as its reference path, lanes on one by one (P7A.1A F0, F1, F3, F7), loop, gains of the digital clock recovery, dividers of the band: P7A.2E = 31, 2F = 8F, 20 = 24, 21 bits 2:0 = 3, 44 bits 7:5 = 3; ready signals low, lanes through a reset (P7A.3A 00, F0) | |
+| b | CMU off, lane 2 as its reference path, lanes on one by one (P7A.1A F0, F1, F3, F7), loop, gains of the digital clock recovery, dividers of the band (below); ready signals low, lanes through a reset (P7A.3A 00, F0) | |
 | c | equaliser adaptation: modes, gains, limits (P7A.E0-FA), start values of the three lanes (P7A.A2-A9, B, C) loaded, all loops off | |
 | d | equaliser of a low rate, offset calibration once (P7A.24 bit 6: 1, 0, 1) | 2 ms |
 | e | frequency lock detector automatic, through a reset | 3 ms |
 | f | CMU on (P7A.1B bit 7), P7A.3A = FF | 2 ms |
-| g | clock out, equaliser on, loops 43 | 3 ms |
-| h | loops 03, data out; lane inputs off and on with the swaps of the board (P71.A7 = 6F), lane FIFO through a reset | 20 ms |
+| g | clock out, equaliser on, loops of the band | 3 ms |
+| h | the loops without bit 6, data out; lane inputs off and on with the swaps of the board (P71.A7 = 6F), lane FIFO through a reset | 20 ms |
+
+**The bands** (the factory firmware's set-up called for every clock from 25 to 340 MHz, its writes compared). Count = the highest count of
+the clock detector in the row, 26.984 kHz each:
+
+| clock | count | P7A.2E 2F 1F[5:4] 20 21[2:0] and 44[7:5] 5A-5C A1 A2 A5 E0 E7 22 23 (A1, A2, A5: of all three data lanes) |
+|---|---|---|
+| up to 37.5 MHz | 1390 | 1D DF 00 4C 04 20 00 84 00 B2 1F EE 60 |
+| up to 70 MHz | 2594 | 31 8F 00 24 03 20 43 86 00 B2 1F EE 60 |
+| up to 75 MHz | 2779 | 31 8F 00 24 03 20 43 8A 00 B2 1F EE 60 |
+| up to 100 MHz | 3705 | 7C F3 00 10 02 20 43 8A 00 B2 1F EE 60 |
+| up to 150 MHz | 5555 | 7C F3 00 10 02 20 C3 8C 0C F2 37 EE 60 |
+| up to 200 MHz | 7409 | F9 F3 01 10 01 0F C3 8C 0C F2 37 EE 60 |
+| up to 250 MHz | 9261 | F9 F3 01 10 01 0F DF 5C 0F F2 37 6E 60 |
+| up to 290 MHz | 10742 | F9 F3 01 10 01 0F DF 5C 0F F2 37 68 28 |
+
+P7A.A1 is the value while the lock is made. The factory firmware takes the gain 0F two counts before the edge at 150 MHz, we take it with the edge.
+Above 290 MHz it reads the equaliser back, and above 300 MHz it changes the decoder as well: not built, and the image does not try to lock there.
+
+**Above 200 MHz every data lane has its own VCO** (analog clock recovery). It waits for no status bit: the order and the times are all there is.
+Steps a, c and d are those of the table above with the values of the band; what is different:
+
+| step | what | time |
+|---|---|---|
+| b | analog clock recovery of the lanes 0 to 2 (P7A.2A bits 7:6 = 1, 2B bits 7:6 = 3; the clock lane keeps the other way), lane 2 not the reference path (P7A.1B bit 0 = 0, bit 5 = 1), P7A.1E = 43, P7A.31 = 55. Up to 200 MHz these are 0, 0, bit 0 = 1 and bit 5 = 0, 6E, 4C | |
+| e | frequency lock detector automatic, CMU on, lane 0 with the equaliser on (P7A.12 = 17), then the detector through a reset; at once the loops of the band, DF | 3 ms (the factory firmware 0.3 ms) |
+| f | the loops off for good; P7A.2C bit 4 = 1, P7A.12 = 15, high gain of the summing stage (P7A.1D bit 4); start value of the servo by the offset of the lane, loaded with 20 (P7A.AA); offset calibration again | 2 ms (0.13 ms) |
+| g | the bands the detector found (P7A.36-38) by hand into P7A.32-34, automatic off (P7A.2C = 15), twice the charge pump current (P7A.31 = 5A) | 1 ms (20 us) |
+| h | the loops closed by hand (P7A.2C = 75), 1 ms later the current back (P7A.31 = 55) | 1 ms each (70 us) |
+| i | data out (P7A.12 = 1D, P7A.11 bit 0); the lane inputs and the lane FIFO as in step h above | 20 ms |
+
+- P7A.0E, 10 and 3A stay as step b left them (02, 42, F0): the ready signals by hand and the last release of the lanes belong to the way of the CMU.
+- Start value of the servo (P7A.A3, B3, C3): 90; 88 for a lane whose offset (P7A.28-2A bits 4:0) is below 08, 98 above 18. The factory firmware looks at
+  P7A.27, 28 and 29 for the lanes 0 to 2, one register before the ones the register database names; we take the lane's own. The board's
+  offsets behind a calibration were 0E to 11 in every record, where both give 90.
+- The RL6492's way (spec/seq/rx_phy_lock.tsv, procedure F) also counts the VCO and tries the band beside; the factory firmware of this board does not.
+- A source of 209.25 MHz (2048x1536 at 60 Hz) locks this way: 133 counts on every lane, 2208 x 1580 measured. Above it nothing has been at the input.
 
 - **Locked** = the counter of P71.CA[28], [29] gives the same for the clock lane and the three data lanes: 373 at 74.25 MHz (within 2 counts). Without a clock on a lane the counter does not end. The decoder's own flags (P71.A4 bits 7:3) then
   tell that a picture comes.
+- **A count takes 1024 clocks of the lane**: 13.8 us at 74.25 MHz, 38 us at 27 MHz, 43 us at 24 MHz. It is asked for every 5 us, for 60 us at most
+  (spec/seq/rx_mac_verify.tsv step 13). Before build 34B2A68E the image gave up after some 14 to 15 us: at 65, 27 and 25.2 MHz the lanes were
+  right and the decoder saw the picture, but the count was not ready, so the image called them unlocked and began again.
+  Since then sources of 27.0, 40.0 and 65.0 MHz lock on the board, 1025, 692 and 426 counts on every data lane, and their pictures are measured
+  right. 25.2 MHz lies in the row of 27 MHz and has not been at the input again.
 - **Power group A feeds the analog part**: without P8.0 = 1 the clock is counted all the same, but the offsets P7A.28-2A read 00 (10 with
   it) and no lane ever gets a clock.
+
 **The MAC and the measure**, one step a look (the registers are those of the RL6492's page 02, here on page 71; has the same order):
 
 | look | what | from |
@@ -310,10 +363,99 @@ recovery page 7B. The steps run after the core tests, only on the RUN clock:
   registers keep the last one, so only P30.02 bit 7 = 0 tells of a new one.
 - **Time base**: the crystal, as P40.07 comes up (0D): 381 clocks for a line of 37.5 kHz. With P40.07 = 14 (M2PLL / 4) it is 2338 clocks.
   The two agree with the TMDS clock divided by the H total.
-- **Not in the image: the search for the active area** (rx_measure.tsv steps 35-49). It works on this chip with path 0 of P31.00 = **5** for page 71,
-  P00.10 = 0D and **P31.0C left as it comes up (70)**: with 00, the value of the RL6492's steps, the capture sees no V sync
-  (P00.03 bit 0). No clock of page 40 has to change for it.
-- **Other bands**: up to 150 MHz the factory firmware changes the five divider values of step b only. Not built, not tried.
+
+**The capture** (loader/first_rxcap.c), once the measure gave the same size twice; a picture that goes away or changes its size starts it over:
+
+| phase | what | until | from |
+|---|---|---|---|
+| search | double buffer of page 31 off, path 0 of P31.00 = **5** (receiver page 71), P00.10 = 0D, syncs neither turned nor delayed; the boundary search over the whole frame | three looks with an input V sync (P00.03 bit 0) | rx_measure.tsv steps 35-49 |
+| window | the area found must have the active size of the measure. H start = the start found + 1, V start = the start found; an H start above 10 goes into the H sync delay (at most 973), the register takes the rest less 2; then the CRC behind the window: P36.00 = 00, 08 | three looks with a V sync | spec/seq/disp_capture.tsv |
+| compare | the input CRC (P36.01-06); the decoder's CRC started (P71.A4 bit 0: 0, 1), awaited (P71.A3 bit 7) and read (P71.A5, six times); one look later the input CRC again. The same as before: the picture stood still, and the two CRCs are compared | for ever |  |
+
+- **The two CRCs are the same only when the window is right to the pixel.** The decoder's CRC covers the data enable of the source and knows nothing of
+  the window; one pixel or one line beside it, one less or none at all gives another value behind the window. So it needs no
+  known picture. On the board they were the same in 627 still pictures of 627, in four starts with six returns of the source each.
+  With known pictures the CRC is the reckoned one at 1280 x 720, 1920 x 1080 and 2048 x 1536. 000000 is a black picture or none.
+- **The measure can stay wrong** when the source starts a frame anew in the middle of another one: seen at 720 x 480 only, 478 active lines, H total 936
+  to 959, P30.03 bit 0 = 1 (overflow of the data enable's H counter), until the source went away. The boundary search found the
+  right area all the time, so the decoder's picture was right and the measure alone was not. The image did not take that flag for an error then. Now:
+
+| what is seen | what is done | from |
+|---|---|---|
+| a flag of P30.03 other than the half timeout (bit 6) | the measure stopped, set up and started again; the last size stays valid for four looks at the measure |  |
+| the search finds another size than the measure | the same, and the search again |  |
+| one of them for the 4th, 8th, ... time in a row | the MAC set up before it |  |
+| for the 16th, 32nd, ... time in a row | the PHY locked anew before that |  |
+
+  The record 4A tells which of these steps were taken. The first one was enough both times the flag came on the board; the others have
+  been needed in the emulator only.
+- **P31.0C stays as it comes up (70)**: with 00, the value of the RL6492's steps, the flags P00.03 stay 0. No clock of
+  page 40 has to change for it.
+- P00.10 bit 1 stays 0: with 1 the same window gives another CRC.
+- P71.A4 holds the flags of what the decoder saw and the start of its CRC. Who clears the flags writes the lower bits as read.
+
+**The display side** (loader/first_display.c, its plan loader/first_dplan.c). There is no memory between the input and the panel, only a line buffer. So
+a display frame has to last exactly as long as an input frame, and the panel's lines have to be read as fast as the input's active lines come. The
+whole panel shows the whole picture; an input of more than 2048 x 1536 pixels or a line rate out of the panel's range is refused.
+
+| quantity | rule | from |
+|---|---|---|
+| line rate | the input's x 1536 / active lines, 32 to 101.2 kHz | spec/video/disp_plan.tsv, for the lower end |
+| clocks of a line (DH) | the panel's own clock (205.21 MHz) / line rate, in steps of 4, 2160 to 2348 | spec/video/disp_plan.tsv |
+| lines of a frame (DV) | the nearest number for which the last line is DH - 150 clocks | spec/video/disp_plan.tsv |
+| display clock | DV x DH - 150 clocks in the time of an input frame | |
+| delay | from the input V sync to the display's: the line buffer has 2.5 lines when the first panel line is read, 3 when lines are made between them; when the display V sync would end after the capture begins, all display windows go some lines down instead | spec/seq/disp_sync_delay.tsv |
+| display PLL | crystal x (M + 2) / 4 / 2^p x (1 - offset / 32768); p so that the PLL runs at 142 MHz or more; M + 2 = the clock x 2^p x 16 / 15 rounded, so that the offset has room both ways; loop register 7A, from M = 2F on 7B, 3D 7C, 4B 7D |  |
+
+tests/host/test_first_dplan.c compares these numbers with the policy and the plan of the RL6492 images for twelve pictures, and the PLL with the
+values. The registers are those of the colour look; the ones it does not have:
+
+| phase | what | from |
+|---|---|---|
+| free running | PLL, timing, P00.28 = A3; the display CRC runs, the background is red, green and blue in turn, one a round | spec/seq/display_freerun.tsv |
+| a round, three looks | P30.40 and P30.45 = 00, 01; two looks later 03 in both: the length of the active part of an input frame (P30.42-44) and of a display frame (P30.47-49), in crystal clocks | spec/seq/meas_region.tsv |
+| correction | the display's length has to be the input's x (1535 DH + 2048) / display clocks of a frame x input clocks of a frame / ((active lines - 1) x H total + active pixels). The offset gets what is missing, free running until nothing is, later when it is off by more than one step | |
+| frame sync | P00.43 bit 3 = 1; delay in P00.3E, 40 (lines), P00.3F, 41 (16 clocks each, one less) and P00.3D (clocks); P00.0C = 00; then P00.28 = 2B, the background still forced | spec/seq/disp_fsync.tsv |
+| picture gone | P00.28 = 20, CRC and counters stopped, offset and PLL off | |
+
+- **P00.44 and 45 with bit 7 = 0 show the clocks of the last line**: in frame sync it is what the input leaves of the display frame. One step of the
+  offset (30.5 ppm) moves it by 122 clocks of 3.76 million, as reckoned. With bit 7 = 1 they show the lines of a frame less one.
+- **On the board** in step with seven modes from 720 x 480 to 2048 x 1536, 27.0 to 209.25 MHz, at 50 and 60 Hz, the last line within 2 clocks.
+- The link and the panel stay off: what the display side makes is known by its CRC and its flags only.
+
+**The picture** (loader/first_scale.c). The captured picture goes through the line buffer and the scale-up onto that timing, no memory in between. The
+registers are set while the background is still forced; after eight rounds right in a row, every colour twice, the picture takes its place. That the RTD2556T
+does this as the RL6492 does was seen at 1280 x 720; the other sizes, and that the picture shown is the right one, are belief until known
+pictures have been through it.
+
+| phase | what | from |
+|---|---|---|
+| scale-up, with the timing | P00.32 bits 1:0 = 0; port P00.33, 34: factor 2^20 x input / panel in 03 to 05 (height) and 00 to 02 (width), start of the filter 128 x (input + panel) / panel, low byte, in 11 and 10; an axis that does not scale has 0FFFFF and FF, and its bit in P00.37 (5 width, 4 height); the coefficients of chip/rl6432/scaler_coef.c twice, P00.35 = 80 and C0, then 10; P00.32 bit 0 = 1, bit 1 only when the height scales | spec/seq/disp_scale.tsv |
+| line buffer, with the timing | size of the captured picture in the port P00.30, 31 and in P05.B7, B8 (lines), BE, BF (pixels), CD, CE (lines shown); P05.BC, BD = 0; B9 = 82; CF = 05; F2 = 00; D0 = 10, which makes them apply; P00.22 bits 1:0 = 3 | spec/seq/disp_bypass.tsv |
+| shown | P00.28 = 0B: the same frame sync, the background no longer forced | spec/seq/disp_bypass.tsv |
+| a round | the first three bytes of the input CRC before and after; P00.02 bits 1:0 (overflow, underflow) and P00.03 bits 7:6 cleared before, read after; display CRC |  |
+
+- The scale-down stays as it comes up, off: no picture here is larger than the panel.
+- **P05.F2 comes up 01 on this die**, not 00 as on the RL6492. With bit 0 = 1 nothing of the picture reaches the display: an underflow in every frame at any
+  delay, and a display CRC that does not change when the capture is switched off. With 00 the flags are gone and the CRC follows the picture.
+- At 1280 x 720 the flags stay away with a delay of 14.9 to 16.6 input lines, below it is an underflow, above an overflow; the plan takes 15.9.
+- **How it is judged.** A picture whose input CRC is the same before and after a round stands still, and the same input CRC has to give the same display CRC
+  again. A picture of 2048 x 1536 goes through unchanged, so both CRCs are equal. A plain colour stays that colour, so its display CRC is
+  that of the colour look at every input size.
+
+**INT0** (loader/first_rxirq.c): the external line that shares it is switched off (MCU FFB8 = 00: it is held low on this board),
+P00.04 bit 7 lets the scaler's interrupts through. With a settled clock the detector's unstable interrupt is open (P71.E6 bit 1), without any count its
+stable one (P71.EF bit 7), in between none. The handler masks and acknowledges, and the main loop looks at the next tick.
+
+- **The decoder holds INT0 as well**: when the source stops, P71.CA[60] bit 7 comes up with every enable of that register 0, and INT0 stays asserted
+  until a 1 is written to it (the same on the RL6492). It is behind an index, so the main loop clears it at every look, before
+  INT0 opens again. Seen first as eight interrupts in a row without a source.
+- Eight interrupts of neither the detector nor the decoder switch INT0 off for good; the looks every 64 ms go on in any case.
+
+**The hot plug let go** (loader/first_rxdrop.c): P8.3 released for 500 ms, six times, each after 2 s of a picture. It tells how a source goes away and
+comes back without anybody at the cable. The terminations stay on.
+With a 74.25 MHz source the clock is settled about 0.1 s after the hot plug is back, the lock there 64 ms later, a picture after some 0.36 s; the lock
+takes two tries each time. The rows up to 75, 100, 150, 200 and 250 MHz of the table have met a source, the two below them too.
 
 - **Count**: TMDS clock / 26.984 kHz as on the RL6492, with divider and window as in step 5 or with neither of them.
 - **Two traps**: with P7B.30 bit 3 = 0 no clock reaches the MAC, although the terminations wake the source. P71.A7 keeps no
@@ -328,7 +470,28 @@ recovery page 7B. The steps run after the core tests, only on the RUN clock:
   lane (words, FFFF = none); P7A 28-2A; looks that lost the lock; 49 = the picture, which goes on changing: bit 0 a result at this look or shortly
   before, 1 ever, 2 the measure runs; P30.03; P30.04; results with another size than the one before; H total, V total, H active, V active, crystal
   clocks of a line, results (words); 4A = with it: H and V sync, one of their phases (words, crystal clocks and lines); P71.B4; P71.CC since the look
-  before; looks with an error flag; times the MAC was set up.
+  before; looks with an error flag; times the MAC was set up; different pictures since the start; every error flag since the start; measures begun again
+  since the capture found another size; set-ups of the MAC and locks of the PHY for a measure that stayed wrong stand in bytes 11 and 13, and byte 12 is
+  the most looks with an error flag between two results; 4B = INT0: bit 0 open, 1 it told of the detector
+  at least once, 2 given up; how often the clock left, how often it came, interrupts of neither detector nor decoder, sources INT0 did not tell of, FFB8,
+  times the decoder's flag was cleared; 4C = the
+  hot plug: 1 under way, 2 done; times let go; for each four words in ms, FFFF = never: from the release to the clock gone, from the hot plug shown again to
+  a settled clock, to the lock, to the first result; 4D and 4E = the first eight different pictures, a row each: count of the clock, H total,
+  V total, H active, V active, crystal clocks of a line (words). A picture counts after two equal results; 4F = the capture, which goes on changing: bit 0
+  the window set and the CRC running, 1 the last still picture had the same CRC twice, 2 one of them had; P00.03 bits 2:0 since the look before; H start,
+  V start, width and height found (words); the CRC behind the window, the decoder's CRC (6 bytes each, high byte first); still pictures with both the
+  same (word, wraps); still pictures with a difference; pictures that moved; searches begun; searches that found another size than the measure; phases
+  given up after a second without a V sync or a CRC of the decoder; 50 = the last eight different still pictures with both CRCs the same, oldest first, a
+  row each: the first three bytes of the CRC (the others are 0 with 8 bits a colour), how often in a row, count of the clock (word); 51 = the display
+  side, which goes on changing: bit 0 the timing runs, 1 in frame sync, 2 the last round was right, 3 one was, 4 the panel cannot show this picture;
+  P00.03; M; p (4 bits) and offset (12 bits); DH and DV (words); delay in whole lines, and the clocks beyond them (word); lines the windows lie lower;
+  length of the input's active part, of the display's, and what it has to be (3 bytes each); display CRC (3 bytes) and its colour (0 = the red background, then green and blue, 3 = the picture);
+  rounds in frame sync with length and colour right (word, wraps); rounds with a wrong length, with a wrong CRC of a colour; corrections; set-ups; the shortest and
+  the longest last line in frame sync (words, since the last set-up); rounds without a display V sync or a length; 52 = the picture on the display side, which
+  goes on changing: bit 0 scaler and line buffer set, 1 shown, 2 the last round stood still with the display CRC of the one before and without a flag, 3 one did;
+  P00.02 and P00.03 bits 7:6 of the last round; input CRC and display CRC (3 bytes each); still rounds with the same display CRC (word, wraps); still
+  rounds with another one for the same input CRC; rounds in which the input CRC changed; rounds with an overflow, with an underflow; times shown; 53 = the
+  last six different still pictures there, oldest first, a row each: input CRC and display CRC (3 bytes each), how often in a row.
 
 ## Status
 

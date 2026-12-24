@@ -9,13 +9,24 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#define SILMA_DEBUG 1 /* before every header: lib/study_image.h reads it */
+
 #include "port/compiler.h"
 #include "lib/records.h"
 #include "svc/svc.h"
 #include "tests/host/expect.h"
 
 #ifndef SILMA_DP
-#define SILMA_DP 0 /* the Makefile builds this test twice: without and with the DP build's part */
+#define SILMA_DP 0 /* the Makefile builds this test without and with the DP build's part */
+#endif
+
+/* C5 41 and C5 49: not in a DP image, nor in one with the image updater (third build, SILMA_UPD) */
+#ifdef SILMA_UPD
+#define HAS_STUDY false
+#define TEST_NAME "test_int1_dbg_upd"
+#else
+#define HAS_STUDY (!SILMA_DP)
+#define TEST_NAME (SILMA_DP ? "test_int1_dbg_dp" : "test_int1_dbg")
 #endif
 
 #define EXPECT_EQ(a, b) EXPECT((a) == (b), "%s == %s", #a, #b)
@@ -65,7 +76,6 @@ const uint8_t poke_tab[POKE_ENTRIES * POKE_ENTRY_SIZE] = {
 	0xFFu, 0xFFu, 0x00u, 0x00u, 0x00u, 0x00u
 };
 
-#define SILMA_DEBUG 1
 #include "kernel/int1.h"
 #include "tests/host/int1_dbg_host.h"
 
@@ -211,14 +221,14 @@ static void test_menu_key(void)
 /*
  * C5 49 o v (colour stage proof, design:colour): every operation up to COLOUR_MAX with its
  * argument count, a higher one refused, the one-byte form refused (no stray arguments), none in
- * safe mode; a DP image has no colour proof: every operation refused
+ * safe mode; an image without the bench studies refuses every operation
  */
 static void test_colour(void)
 {
 	uint8_t o;
 
 	for (o = DBG_COLOUR_OFF; o <= DBG_COLOUR_MAX; o++)
-		EXPECT(c5(DBG_CMD_COLOUR, o, 0x80u, DBG_CMD_COLOUR_NARGS) == !SILMA_DP,
+		EXPECT(c5(DBG_CMD_COLOUR, o, 0x80u, DBG_CMD_COLOUR_NARGS) == HAS_STUDY,
 		       "C5 49 %02X", o);
 	EXPECT(!c5(DBG_CMD_COLOUR, DBG_COLOUR_MAX + 1u, 0u, DBG_CMD_COLOUR_NARGS),
 	       "C5 49 above max refused");
@@ -331,8 +341,8 @@ static void test_ssc_sample(void)
 /*
  * C5 41 t a (8051 core test, BL-145): every t from 1 to CORE_T_MAX with any a up to CORE_A_MAX
  * reaches the debug service (main checks the test's own range); t = 0, t = 9 (stop mode), a
- * higher a, the one-byte and two-byte forms and safe mode are refused; a DP image has no core
- * test (no XDATA room): every form refused
+ * higher a, the one-byte and two-byte forms and safe mode are refused; an image without
+ * the bench studies refuses every form
  */
 static void test_core_test(void)
 {
@@ -340,8 +350,8 @@ static void test_core_test(void)
 
 	for (t = 1u; t <= DBG_CORE_T_MAX; t++)
 		EXPECT(c5(DBG_CMD_CORE_TEST, t, DBG_CORE_A_MAX, DBG_CMD_CORE_TEST_NARGS) ==
-			       !SILMA_DP,
-		       "C5 41 %02X 0C accepted (refused in DP images)", t);
+			       HAS_STUDY,
+		       "C5 41 %02X 0C accepted (refused without the studies)", t);
 	EXPECT(!c5(DBG_CMD_CORE_TEST, 0u, 0u, DBG_CMD_CORE_TEST_NARGS), "%s", "C5 41 00 refused");
 	EXPECT(!c5(DBG_CMD_CORE_TEST, DBG_CORE_T_MAX + 1u, 0u, DBG_CMD_CORE_TEST_NARGS), "%s",
 	       "C5 41 09 (stop mode) refused");
@@ -462,5 +472,5 @@ int main(void)
 	test_led_set();
 	test_ir_cmd();
 	test_cec_cmd();
-	return expect_summary(SILMA_DP ? "test_int1_dbg_dp" : "test_int1_dbg");
+	return expect_summary(TEST_NAME);
 }

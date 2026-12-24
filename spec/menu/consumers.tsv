@@ -20,8 +20,11 @@ led	Swap colours	led_swap	the store value led_swap, like Colour
 settings	Signal info	signal_info	svc_osd_card()
 settings	Scaler delay	signal_delay	svc_osd_card()
 osd	Position	osd_position	svc_osd_place() with the choice index = the preset number (spec/osd/STYLE.md "Position"): the menu moves at once, the cards that follow it at their next build
+osd	Quick card	quick_place	svc_osd_card_place(): the cards take the place at their next show
 osd	Transparency	osd_blend	svc_osd_blend(): the shown page changes at once
 osd	Picture edit	picture_edit	lib/osd_menu itself (osd_menu_set_compact())
+settings	Rocker direction	rocker	the keys service reads the store value rocker at every key event (svc/svc_keys.c)
+settings	Power saving	power_saving	the receiver service reads the store value power_saving when the no-signal time is over (svc/svc_hdmi_pwr.c, spec/power/power.md P2b)
 settings	Reset all settings	settings_reset	svc_set_reset() on the second OK (lib/osd_menu MENU_ROW_CONFIRM); no store row (an action, not a value); E_BUSY before the load = refused, the row stays asked
 audio	Audio	audio	the settings store hands the value to the audio output (svc_audio_values()): the served EDID and the output (spec/audio/README.md S10); the page is in the images with the audio output only (spec/osd/menu_audio.tsv)
 audio	Volume	audio_volume	the store value volume, applied while audio is On

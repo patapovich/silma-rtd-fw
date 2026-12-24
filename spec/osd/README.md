@@ -376,8 +376,17 @@ the OSD turns. Three hardware mechanisms and one software way exist.
     state, list: every D CRC read static, every list state the built page's CRC exactly (the `off` lists upload the
     list hint tiles again inside the cycle), the value-edit state repeatable.
     Release builds take 90 / 270 since.
-  - Open: the CCW glyph turn pixel by pixel (only CW is measured that way; the page proof checks it at probe
-    resolution); position origin.
+  - A row of tiles draws other pixels when the map row the remap walks right before it is low: with 10 to 15 lines the
+    row is wrong, with 16 and 17 right; the rows after it are right again. At 90 that is the row above it in the map,
+    at 270 the row below it. So the rest of a text row and the gap row under it are one map row at 90 and 270
+    (gen_osd_page.py `joined`; 17 + 12 lines are one row of 29): on the bench panel no text row has less than 17 lines
+    before it at either. As two rows one of the two orientations was wrong: with the gap row last Signal, Exit, Back
+    and the key hints at 90, with the gap row first the pages Menu and Settings at 270. The heights were shared out in
+    eight ways on page Picture at 90, the good ones give the D CRC computed from emu2's frame; the same writes at 270
+    changed nothing and say nothing about it. The emulator draws every split alike. With the
+    joined rows every row of every page but the LED page's and all cards at 90 and 270 are right on the board, 94 of
+    94 readings. Open: pages of other panels whose rows of text have a rest below 16 lines between them (13.3 inch
+    1920 x 1080: 10).
   - Windows are NOT turned by the hardware and are not clipped to the turned map plane [R2]:
     software moves each window box (`turn_window`). Window offset (0x3A32) = 11 at 90 / 270, 10 at 0 / 180 (reference build's
     0x0A is the 0-degree value).
@@ -394,15 +403,21 @@ the OSD turns. Three hardware mechanisms and one software way exist.
   and row height allow it); 2-bit / 4-bit cells stay 12 wide, so turned multi-bit text is cut into 12 x 18 tiles
   from a turned strip. Double size stays usable. 180 is plain software: glyphs turned 180, map reversed, windows
   mirrored - the same cells, no new limits.
-- Position origin: which corner of the turned plane the position registers address, and whether the window-offset
-  change (11 at 90 / 270) is enough, is OPEN (OF-OSD-ROTATE). Silma uses the rule of "Position" below until then.
+- Position origin: the position registers address the panel-frame top-left corner of the turned plane, with the
+  window offset 11 at 90 / 270 ("Position" below).
 
 ## Position
 
 The position registers (horizontal 0x3A06 bits 3:2 / 0x3A01 / 0x3A02 bits 7:6 in `position_step` units, vertical
 0x3A00 / 0x3A02 bits 5:3 in lines) take the panel-frame top-left corner of the turned card: the generator places
 the card in the viewer box (STYLE.md "Position", nine presets), turns that box to the panel frame
-(`osd_design.view_to_panel`) and writes its top-left corner. [until OF-OSD-ROTATE: same rule at 0 / 90 / 180 / 270; the bench frame CRC of OF-OSD-ROTATE decides whether 90 / 270 need another corner] Every page carries a
+(`osd_design.view_to_panel`) and writes its top-left corner. At 90 the vertical origin is less by the part of the last
+band that is wider than the card (`osd_design.band_rest`, "Rotation": the bands stack over whole tile widths, that part
+first), else the card stands that much too far to the viewer's left (6 px on the bench panel until 2026-12-24)
+[R5]. One rule holds at 0 / 90 / 180 / 270: at 0, 180 and 270 the menu at its
+nine places, two more pages in a corner and every card give the D CRC computed for that place, pixel for pixel; at 90
+the cards do, and the menu page differs from the computed picture by the same content at every one of the nine places,
+so its place is right too. Every page carries a
 place record (gen_osd_page.py `place_record`: a 9-byte preset map, byte = h index << 4 | v index, then 3 h + 3 v
 origins); `osd_page_move` writes only these registers, so a preset change moves the card with the
 same tiles, map and windows (the page hash stays, page_hash.md "Position beside the hash"). A shown page goes there as a
@@ -416,7 +431,7 @@ has reset value 1; Silma runs with `OSD_PORT_MISC` bit 7 = 0 [until OF-OSD-DBUF 
 ## Loaded names (BL-281)
 
 A page loads the tiles of every choice of an enum row, so that a change is map writes only. The picture page has no OSD
-memory for the five names of the row Colour, so the list page holds glyph slots for one name, and its tiles change with
+memory for the six names of the row Colour, so the list page holds glyph slots for one name, and its tiles change with
 the choice (tools/osd_design.py LOAD_CHOICES, tools/gen_osd_page.py load_row).
 
 - Page program: it uploads the name of the built choice (`OSD_PG_LOAD_BUILT`). When the menu wants another one, the last
@@ -435,6 +450,10 @@ the choice (tools/osd_design.py LOAD_CHOICES, tools/gen_osd_page.py load_row).
   On the bench a name gives the same page by every way in, at all four orientations.
 - A change while the list page stands (DDC/CI, or the setting "Picture edit" at Full): osd_page_choice() asks for a new
   build and svc_osd_choice hides the page and builds it again, as for a new orientation [a rare way in; a tile upload under a shown page would show half a name].
+- A choice in brackets at the end of the row's list (menu.tsv: `(User)`) is a name only: it is loaded and drawn like the
+  others, the menu table counts it out (tools/osd_design.py key_choices), so no key chooses it. The row shows it while the
+  value stands there: the user colours of DDC/CI (spec/ddcci/README.md "User colours"). From it UP goes to the first
+  choice, DOWN to the last (lib/osd_menu.c).
 - DEBUG DP images have no preset sRGB (ip/colour/srgb.h): svc/svc_menu.c refuses the choice and a key goes on to the next.
 
 ## Input rows in DP builds (M4)
