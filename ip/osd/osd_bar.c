@@ -68,7 +68,9 @@ static struct {
 	uint8_t alt;
 	uint8_t win;
 	uint8_t col;
-	uint8_t on; /* the last byte of the record */
+	uint8_t on;  /* the last byte of the record */
+	uint8_t row; /* pick_row(): the row looked for and the bar looked at (no registers to */
+	uint8_t i;   /* save round its calls: the key way through them is deep in the stack) */
 } XDATA bw;
 
 /* the count byte in front of a value table [tools/gen_osd_page.py value table] */
@@ -80,8 +82,10 @@ static struct {
 /* @n stream bytes from bw.at to @dst (bank 2, osd_tile_read), bw.at moves on */
 static void copy(uint8_t XDATA *dst, uint8_t n)
 {
-	(void)osd_tile_read(bw.at, dst, n);
-	bw.at += n;
+	uint16_t at = bw.at;
+
+	bw.at = at + n;
+	(void)osd_tile_read(at, dst, n);
 }
 
 /* bar @i into vr, br and bw; returns 0 when the page has no such bar */
@@ -103,13 +107,12 @@ static uint8_t pick(uint8_t i)
 /* pick() the bar of menu row @row; returns its index, OSD_PG_BARS = none */
 static uint8_t pick_row(uint8_t row)
 {
-	uint8_t i;
-
-	for (i = 0u; i < OSD_PG_BARS; i++) {
-		if (pick(i) != 0u && vr[OSD_PG_VAL_AT_ROW] == row)
+	bw.row = row;
+	for (bw.i = 0u; bw.i < OSD_PG_BARS; bw.i++) {
+		if (pick(bw.i) != 0u && vr[OSD_PG_VAL_AT_ROW] == bw.row)
 			break;
 	}
-	return i;
+	return bw.i;
 }
 
 /*

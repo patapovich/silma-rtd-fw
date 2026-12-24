@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Host test of the green LED's software PWM (hal/led_soft.c and hal/gpio.c compiled in; spec/led.md
- * "Green LED"): the slot work of the Timer2 handler (LED_SOFT_SLOT(), the handler's own text) for
- * every level over 100 periods (lit slots, two pin writes per period, the frequency floor), the
- * driver's refusals and its order (every write with the interrupts masked, never Timer2 alone,
- * the interrupts back as they were, a steady level stops the slots before its pin write), the
- * erase hook (the slots held and the pin dark, the period back after it) and the LED pin writer,
- * which leaves LED2 to the driver while the slots run.
+ * Host test of the green LED's software PWM (hal/led_soft.c and board/pcb800869/gpio.c compiled
+ * in; spec/led.md "Green LED"): the slot work of the Timer2 handler (LED_SOFT_SLOT(), the handler's
+ * own text) for every level over 100 periods (lit slots, two pin writes per period, the frequency
+ * floor), the driver's refusals and its order (every write with the interrupts masked, never Timer2
+ * alone, the interrupts back as they were, a steady level stops the slots before its pin write),
+ * the erase hook (the slots held and the pin dark, the period back after it) and the LED pin
+ * writer, which leaves LED2 to the driver while the slots run.
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -49,7 +49,7 @@ static void flush(void);
 #define REG8(a) (*fake_reg((uint16_t)(a)))
 uint8_t *fake_reg(uint16_t a);
 #include "hal/led_soft.c"
-#include "hal/gpio.c"
+#include "board/pcb800869/gpio.c"
 
 static void flush(void)
 {

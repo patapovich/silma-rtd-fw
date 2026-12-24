@@ -24,7 +24,7 @@
  *
  * The luma form: the table of the first conversion and the inverse matrix of the second, not while
  * it runs already. While the second conversion is off: its offsets and gains. Nothing in the
- * picture changes. Double buffer off, as below.
+ * picture changes.
  *
  * Context: main; BANKED: code bank 5.
  */
@@ -34,22 +34,23 @@ void colour_csc_prepare(uint8_t form) BANKED;
  * colour_csc_first() - the first conversion, on for the luma form
  * @form: COLOUR_CSC_* bits
  *
- * This block sits on the capture side: under a shown picture its change belongs into the blank of
- * the input, which ends before the display blank does (scaler_blank_enter(),
- *). colour_csc_set follows in the display blank. The enable is
- * double-buffered: with the display double buffer on it waits for its ready bit (OF-RANGE-DBUF),
- * so the caller writes with the double buffer off.
+ * This block sits on the capture side, and its enable written with the double buffer off acts some
+ * lines late: under a shown picture it shows one mixed frame at 60 Hz. So
+ * there both conversions are written with the double buffer on, where they wait, and
+ * scaler_double_buffer_ready() lets the chip take them together (OF-RANGE-DBUF). Without a picture
+ * the caller writes with the double buffer off.
  *
  * Context: main; BANKED: code bank 5.
  */
 void colour_csc_first(uint8_t form) BANKED;
 
 /**
- * colour_csc_set() - the second conversion, after colour_csc_prepare() and colour_csc_first()
+ * colour_csc_set() - the second conversion, after colour_csc_prepare()
  * @form: COLOUR_CSC_* bits
  *
- * One control byte; the offsets and gains before it only when it runs with other ones. Double
- * buffer off, as above.
+ * One control byte, which waits in the double buffer as a whole while that is on; the offsets and
+ * gains before it only when it runs with other ones. These act at once: under a picture they belong
+ * into the display blank.
  *
  * Context: main; BANKED: code bank 5.
  */

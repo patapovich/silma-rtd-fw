@@ -35,32 +35,55 @@ static const uint8_t CODE preset_cut[COLOUR_PRESETS][COLOUR_PRESET_CHANNELS] = {
 	COLOUR_PRESET_CUT_COOL,   PRESET_CUT_SRGB,
 };
 
-void colour_contrast(uint8_t setting, uint8_t preset) BANKED
+/* the port bytes; colour_contrast_prepare() sets the red one to 0 for the stage off: no code */
+static struct {
+	uint8_t r; /* bits 11:4 */
+	uint8_t g;
+	uint8_t b;
+	uint8_t lo_rg;
+	uint8_t lo_b;
+} IDATA gain; /* DEBUG DP images have no XDATA left */
+
+STATIC_ASSERT(CONTRAST_HI_MIN > 0, "a gain code never has a high byte 0");
+
+void colour_contrast_prepare(uint8_t setting, uint8_t preset) BANKED
 {
 	const uint8_t CODE *cut = preset_cut[preset];
-	uint8_t hi;
-	uint8_t lo;
 	uint16_t g; /* the gain code of a channel x 16: its two bytes hold the two port parts */
 
-	if (setting == CONTRAST_UNITY && preset == COLOUR_PRESET_NATIVE) {
+	gain.r = 0u;
+	if (setting == CONTRAST_UNITY && preset == COLOUR_PRESET_NATIVE)
+		return;
+	/* the code before the cut waits in the blue byte: no register is left for it */
+	gain.b = (uint8_t)(CONTRAST_HI_MIN + setting * CONTRAST_STEP_HI);
+	g = PRESET_GAIN(gain.b, *cut);
+	gain.r = HI8(g);
+	/* the low bits of red and green share a byte */
+	gain.lo_rg = LO8(g) & COLOR_GAIN_LO_RG_R_MASK;
+	cut++;
+	g = PRESET_GAIN(gain.b, *cut);
+	gain.g = HI8(g);
+	gain.lo_rg |= REG_VFROM(LO8(g), COLOR_GAIN_LO_RG_R_SHIFT);
+	cut++;
+	g = PRESET_GAIN(gain.b, *cut);
+	gain.b = HI8(g);
+	gain.lo_b = LO8(g) & COLOR_GAIN_LO_B_B_MASK;
+}
+
+void colour_contrast(void) BANKED
+{
+	if (gain.r == 0u) {
 		reg_fwr_name(COLOR_PROC_CTRL_CTS_ENABLE, COLOR_PROC_CTRL_CTS_ENABLE_OFF);
 		return;
 	}
-	hi = (uint8_t)(CONTRAST_HI_MIN + setting * CONTRAST_STEP_HI);
 	(void)(REG_CONST_CHECK(COLOR_GAIN_R_PORT_ADDR != COLOR_CB_DATA_REG) +
 	       REG_CONST_CHECK(COLOR_GAIN_LO_RG_PORT_ADDR != COLOR_CB_DATA_REG));
 	reg_wr(COLOR_CB_IDX_REG, COLOR_GAIN_R_INDEX); /* the index steps up per data byte */
-	/* the red code: its low bits wait for those of the green one */
-	g = PRESET_GAIN(hi, *cut);
-	reg_wr(COLOR_CB_DATA_REG, HI8(g));
-	lo = LO8(g) & COLOR_GAIN_LO_RG_R_MASK;
-	g = PRESET_GAIN(hi, *++cut);
-	reg_wr(COLOR_CB_DATA_REG, HI8(g));
-	lo |= REG_VFROM(LO8(g), COLOR_GAIN_LO_RG_R_SHIFT);
-	g = PRESET_GAIN(hi, *++cut);
-	reg_wr(COLOR_CB_DATA_REG, HI8(g));
+	reg_wr(COLOR_CB_DATA_REG, gain.r);
+	reg_wr(COLOR_CB_DATA_REG, gain.g);
+	reg_wr(COLOR_CB_DATA_REG, gain.b);
 	reg_wr(COLOR_CB_IDX_REG, COLOR_GAIN_LO_RG_INDEX);
-	reg_wr(COLOR_CB_DATA_REG, lo);
-	reg_wr(COLOR_CB_DATA_REG, LO8(g) & COLOR_GAIN_LO_B_B_MASK);
+	reg_wr(COLOR_CB_DATA_REG, gain.lo_rg);
+	reg_wr(COLOR_CB_DATA_REG, gain.lo_b);
 	reg_fwr_name(COLOR_PROC_CTRL_CTS_ENABLE, COLOR_PROC_CTRL_CTS_ENABLE_ON);
 }

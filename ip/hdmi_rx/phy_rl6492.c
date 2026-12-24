@@ -8,7 +8,7 @@
  * band (generated into chip/rl6492/rxphy_bands.c) as table parameters or direct writes. Rows below
  * RXPHY_ROW_ANALOG_FIRST lock on the CMU (digital CDR) path; rows from it (200.0 MHz, band_cols.tsv
  * path ANALOG) take the analog-CDR bytes of rxphy_analog over the row (the end state of the lock;
- * belief: read them at 209.32 MHz with lane-0 errors, until L16 / L2c). On that
+ * writes the same up to 335.8 MHz, locks up to 267.25 MHz). On that
  * path the lock runs procedure F of spec/seq/rx_phy_lock.tsv (VCO band fine tune, doubled charge
  * pump, loop close): without it the VCO stayed on the CMU-path band 0x40 and 209.25 MHz never
  * locked (E_CDR, data lanes 118-121 vs clock 133).
@@ -238,7 +238,7 @@ uint8_t hdmirx_phy_cdr_path(void)
 }
 
 /*
- * End state of the lock (band_rows.tsv column analog, belief until L16 / L2c): the analog-CDR
+ * End state of the lock (band_rows.tsv column analog): the analog-CDR
  * bytes over the row under their masks; the VCO band field stays (the lock's result)
  */
 static void rxphy_analog_over(void)

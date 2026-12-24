@@ -180,8 +180,10 @@ uint8_t in_dp_policy_in(struct policy_in XDATA *p, struct mode_decision XDATA *d
  * with a fixed place of the active area (lib/dp_clk.h; OF-DP-11), whatever
  * starts the attributes name. Coordinates as the HDMI receiver's measure gives them
  * (measure_active_read()): the H start as pixels from the sync's leading edge, the V start one line
- * before the first active line (CHIP_CAP_V_AUTO_LEAD, chip/rl6492/chip_cfg.h)
+ * before the first active line (CHIP_CAP_V_AUTO_LEAD, chip/rl6492/chip_cfg.h). The capture counts
+ * that line one less than the made V start says.
  */
+#define MADE_V_AT 1u
 bool in_dp_timing(struct video_timing XDATA *t, struct video_window XDATA *w)
 {
 	uint16_t v;
@@ -193,7 +195,7 @@ bool in_dp_timing(struct video_timing XDATA *t, struct video_window XDATA *w)
 	w->h_start = v;
 	w->h_end = v + t->h_active - 1u;
 	v = t->v_total - t->v_active;
-	v -= DP_CLK_V_LESS(v) + CHIP_CAP_V_AUTO_LEAD;
+	v -= DP_CLK_V_LESS(v) + CHIP_CAP_V_AUTO_LEAD + MADE_V_AT;
 	w->v_start = v;
 	w->v_end = v + t->v_active - 1u;
 	return true;

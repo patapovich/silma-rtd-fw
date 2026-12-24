@@ -17,6 +17,12 @@
 #include "svc/svc_hdmi_learn.h"
 #include "svc/svc_hdmi_lq.h"
 
+/* DEBUG images without LAB: the state is in the fixed XDATA (kernel/kshared.h); target only */
+#define LN_FIXED (SILMA_TARGET && SILMA_DEBUG && !SILMA_LAB)
+#if LN_FIXED
+#include "kernel/kshared.h" /* X_HDMI_LEARN */
+#endif
+
 /* phases of a search (order of design:cdr-learning) */
 #define LP_RETRIG 0u /* re-trigger of the current cell running */
 #define LP_SETTLE 1u /* settle wait after the re-trigger */
@@ -31,6 +37,12 @@ STATIC_ASSERT(HR2_SCORE_MAP + LEARN_CELLS <= HR2_SUSP_PHY_ERRS, "the score map f
 
 /* byte of an offset that is no learning field (the cleared HR2 value, hr_init) */
 #define LEARN_HR2_NONE 0u
+
+#if LN_FIXED
+#define LN_AT __at(X_HDMI_LEARN)
+#else
+#define LN_AT
+#endif
 
 static struct {
 	uint8_t phase;       /* LP_* */
@@ -49,7 +61,23 @@ static struct {
 	struct learn_window w;
 	uint16_t score[LEARN_CELLS];
 	struct learn_cache cache;
-} XDATA ln;
+} XDATA LN_AT ln;
+
+#if LN_FIXED
+STATIC_ASSERT(sizeof(ln) <= HDMI_LEARN_LEN, "kernel/kshared.h keeps the room");
+
+/* nothing at boot clears the fixed XDATA */
+static void learn_clear(void)
+{
+	uint8_t XDATA *p = (uint8_t XDATA *)&ln;
+	uint8_t i;
+
+	for (i = 0u; i < (uint8_t)sizeof(ln); i++)
+		p[i] = 0u;
+}
+#else
+#define learn_clear() ((void)0)
+#endif
 
 /**
  * svc_hdmi_learn_init() - empty the cache of learned cells
@@ -58,6 +86,7 @@ static struct {
  */
 void svc_hdmi_learn_init(void) BANKED
 {
+	learn_clear();
 	learn_cache_clear(&ln.cache);
 }
 

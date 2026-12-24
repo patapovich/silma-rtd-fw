@@ -53,7 +53,8 @@ state the code enters (`rx_go(RXS_...)`) has no arrow into it.
 - `RXS_MEASURE`: `RXM_START` -> `RXM_POLL` (until `RX_SAME_NEEDED` equal results) -> `RXM_WINDOW` (active window).
 - `RXS_SLEEP` (`spec/power/power.md` P9): `RXZ_OFF` (groups off for 500 ms) -> `RXZ_UP` (groups coming up, receiver
   init) -> `RXZ_LOOK` (at most 60 ms for a stable clock, then `RXS_PHY`; none: `RXZ_OFF` again). A group that does not
-  come up: asleep again until the next look.
+  come up: asleep again until the next look. The M2PLL is off in `RXZ_OFF` (P10) and starts before `RXZ_UP`; a PLL that
+  does not start: asleep again too.
 
 The check `tests/host/test_state_docs.py` also fails when a sub-step constant (`RXP_*`, `RXV_*`, `RXM_*`, `RXZ_*` of
 `svc/svc_hdmi.c`) is missing here.

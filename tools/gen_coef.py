@@ -4,7 +4,7 @@
 """gen_coef.py - Silma's own scale-up filter coefficients (design:scaler-coef).
 
 Reads the filter definition spec/video/scaler_coef.tsv (table format of the coefficient port P00.36 and the window)
-and writes chip/rl6492/scaler_coef.c and .h: one table of taps x phases weights in the port's byte order. Nothing
+and writes chip/<chip>/scaler_coef.c and .h: one table of taps x phases weights in the port's byte order. Nothing
 is copied from another firmware: the weights are computed here from the window.
 
   weight(x)  = sinc(x) * sinc(x / a) for |x| < a, else 0             (Lanczos window, a = lanczos_a)
@@ -26,7 +26,9 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CHIP = 'rl6492'
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import target  # noqa: E402
+CHIP = target.load(ROOT).chip
 PINNED_CF = '19.1.7'
 SPEC = os.path.join('spec', 'video', 'scaler_coef.tsv')
 NEED = ('taps', 'phases', 'phase_den', 'centre_tap', 'unit', 'word_bits', 'tables', 'lanczos_a')
@@ -85,7 +87,7 @@ def to_bytes(d, table):
 
 HDR_C = '// SPDX-License-Identifier: GPL-2.0-or-later\n/* Copyright (C) 2026 The Silma authors */\n'
 HDR_H = '/* SPDX-License-Identifier: GPL-2.0-or-later */\n/* Copyright (C) 2026 The Silma authors */\n'
-GUARD = 'SILMA_CHIP_RL6492_SCALER_COEF_H'
+GUARD = 'SILMA_CHIP_%s_SCALER_COEF_H' % CHIP.upper()
 
 
 def gen_h(d):
@@ -115,10 +117,10 @@ def gen_c(d, table):
             ' * weight(x) = sinc(x) sinc(x / %d), x = %d - tap - phase / %d, each phase sums to %d;\n'
             ' * word = tap x %d + phase, low byte first, %d-bit two\'s complement. Phase 0 = unit tap.\n'
             '%s */\n\n'
-            '#include "chip/rl6492/scaler_coef.h"\n\n'
+            '#include "chip/%s/scaler_coef.h"\n\n'
             'const uint8_t CODE scaler_coef_table[SCALER_COEF_TABLE_BYTES] = {\n%s\n};\n'
             % (d['lanczos_a'], d['centre_tap'], d['phase_den'], d['unit'], d['phases'], d['word_bits'],
-               weight_lines(d, table), '\n'.join(lines)))
+               weight_lines(d, table), CHIP, '\n'.join(lines)))
 
 
 def weight_lines(d, table):

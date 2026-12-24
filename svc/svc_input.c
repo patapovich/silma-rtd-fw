@@ -50,7 +50,7 @@
 #include "kernel/kshared.h"   /* k_in_req: the select asked by C5 40 or svc_input_select() */
 #include "lib/pd.h"           /* pd_sink_dp(): a DP partner is attached */
 #include "lib/xcopy.h"        /* XDATA_COPY */
-#include "menu_cfg.h"         /* MENU_VAL_INPUT_SEL_*: the DP menu's picture / Input choices */
+#include "menu_cfg.h"         /* MENU_VAL_INPUT_SEL_*: the DP menu's Input choices */
 
 /*
  * the menu's choice index is the select code (svc/svc_menu.c, spec/menu/consumers.tsv input_sel):
@@ -61,7 +61,7 @@ STATIC_ASSERT(MENU_VAL_INPUT_SEL_AUTO - SVC_INPUT_AUTO == 0u &&
 		      MENU_VAL_INPUT_SEL_USB_C - SVC_INPUT_DP == 0u,
 	      "menu Input choices are the select codes");
 /*
- * svc_input_named() gives the OSD's info / details Input choice index itself (svc/svc_osd_live.c,
+ * svc_input_named() gives the OSD's Input lines' choice index itself (svc/svc_osd_live.c,
  * svc/svc_osd.c; tools/gen_osd_page.py input_name_defs)
  */
 STATIC_ASSERT(SVC_NAMED_HDMI - OSD_PG_INPUT_HDMI == 0u && SVC_NAMED_DP - OSD_PG_INPUT_USB_C == 0u,
@@ -393,7 +393,7 @@ void svc_input_select(uint8_t sel) BANKED
  * svc_input_asked() - the input select the menu shows
  *
  * The request waiting for svc_input_pass() (svc_input_select() or C5 40), else the select in force:
- * the firmware menu's picture / Input value follows it, so a select asked from outside the menu
+ * the firmware menu's Input value follows it, so a select asked from outside the menu
  * moves the menu's value too (spec/osd/README.md "Input rows in DP builds").
  *
  * Context: main (the firmware menu's tick).
@@ -494,7 +494,7 @@ uint8_t svc_input_dp_retrain(void) BANKED
 }
 
 /**
- * svc_input_named() - the input the OSD's info / details Input lines name
+ * svc_input_named() - the input the OSD's Input lines name
  *
  * The shown input; with nothing shown the input the select points at, in auto the one shown last
  * (HDMI before any): never none, so the lines show no dash (spec/osd/README.md "Input rows in DP

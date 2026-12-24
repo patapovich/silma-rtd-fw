@@ -107,6 +107,7 @@ with tempfile.TemporaryDirectory() as d:
     check(refused(None, lambda x: board_spec.flash_map(ROOT, 'pcb800869', 'l2')), 'unknown layout refused')
     b = board_spec.boot(ROOT, 'rl6492')
     check((b['marker_addr'], b['marker_bytes'], b['code_limit']) == (0x7000, b'\x55\xaa', 0xFE00), 'boot.tsv %r' % b)
+    check(board_spec.xram_link(ROOT, 'rl6492') == (0xE800, 0xFCFF), 'linker XRAM window of the RL6492')
     check(board_spec.protected_hits(m, 0x5E000, 0x2000) == [(0x5F000, 0x1000, 'hdcp_key', 'refuse')]
           and board_spec.protected_hits(m, 0x5E000, 0x1000) == [], 'protected_hits edges')
     # bank_len (docs/banking.md "Bank 5"): a protected tail range shortens the bank, any other range leaves no room
@@ -147,6 +148,35 @@ with tempfile.TemporaryDirectory() as d:
         replace(r, BOOT, old, new)
         e = refused(r, lambda x: board_spec.boot(x, 'rl6492'))
         check(e is not None and word in e, 'boot.tsv mutation %s refused with %r: %s' % (what, word, e))
+    xmuts = [('window over the MCU registers', '\t0xFCFF\t', '\t0xFD00\t', 'MCU registers'),
+             ('window off a page', 'first\t0xE800', 'first\t0xE810', 'page'),
+             ('no last byte', 'xram_link_last', 'xram_end', 'xram_link_last')]
+    for i, (what, old, new, word) in enumerate(xmuts):
+        r = spec_copy(d, 'xmut%d' % i)
+        replace(r, BOOT, old, new)
+        e = refused(r, lambda x: board_spec.xram_link(x, 'rl6492'))
+        check(e is not None and word in e, 'boot.tsv mutation %s refused with %r: %s' % (what, word, e))
+    # the window of a chip whose table has no boot marker is still read
+    r = spec_copy(d, 'nomark')
+    replace(r, BOOT, 'marker_bytes\t', 'boot_marker\t')
+    check(refused(r, lambda x: board_spec.boot(x, 'rl6492')) and board_spec.xram_link(r, 'rl6492') == (0xE800, 0xFCFF),
+          'without a boot marker: boot() refuses, xram_link() reads')
+    # a chip that says so has none: boot() gives no marker; the row beside a marker, or with another word, is refused
+    r = spec_copy(d, 'saysnone')
+    p = os.path.join(r, BOOT)
+    with open(p) as fh:
+        rows = fh.readlines()
+    cols = next(ln for ln in rows if ln.startswith('key\t')).count('\t') + 1
+    none = '\t'.join(['boot_marker', 'none'] + ['x'] * (cols - 2)) + '\n'
+    with open(p, 'w') as fh:
+        fh.writelines([ln for ln in rows if not ln.startswith('marker_')] + [none])
+    b = board_spec.boot(r, 'rl6492')
+    check(b['marker_addr'] is None and b['marker_bytes'] == b'' and b['bank_size'] == 0x10000, 'boot_marker none')
+    with open(p, 'w') as fh:
+        fh.writelines(rows + [none])
+    e = refused(r, lambda x: board_spec.boot(x, 'rl6492'))
+    check(e is not None and 'boot_marker' in e, 'boot_marker none beside a marker refused: %s' % e)
+    check(board_spec.boot(ROOT, 'rl6432')['marker_addr'] is None, 'the RL6432 has no marker')
     r = spec_copy(d, 'nomap')
     os.remove(os.path.join(r, FMAP))
     e = refused(r, lambda x: board_spec.flash_map(x, 'pcb800869'))

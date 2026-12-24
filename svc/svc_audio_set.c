@@ -16,6 +16,21 @@
 #include "svc/svc.h"
 #include "svc/svc_audio.h"
 
+/*
+ * a DP image serves the same bytes to the USB-C input (ip/ddc/ddc_dp.c). Its source is told HPD low
+ * first; the high follows in a later pass of svc/svc_dp.c, so never before the copy is done, and a
+ * read that met the copy is made again after it
+ */
+#if SILMA_DP
+#define AUD_EDID_DP()            \
+	do {                     \
+		svc_dp_replug(); \
+		ddc_dp_edid();   \
+	} while (0)
+#else
+#define AUD_EDID_DP() ((void)0)
+#endif
+
 /* hot-plug low before it rises: as the receiver's start (svc/svc_hdmi.c RX_HPD_LOW_MS) */
 #define AUD_HPD_LOW_MS 200u /* over the 100 ms */
 
@@ -45,10 +60,14 @@ uint8_t svc_audio_edid_step(uint8_t see) BANKED
 	if (aud_set.want != aud_set.have && svc_set_writing() == 0u) {
 		if ((see & AUD_SEE_HPD) != 0u && aud_set.low == 0u) {
 			aud_set.low = 1u;
+			/* asked back before the copy: the line still stays low for its time */
+			aud_set.t_low = k_now16();
 			return AUD_DO_HPD_LOW | AUD_DO_STEP;
 		}
 		aud_set.have = aud_set.want;
-		(void)ddc_edid_features(aud_set.have);
+		/* cppcheck-suppress knownConditionTrueFalse ; the read-back can fail */
+		if (ddc_edid_features(aud_set.have) != 0u)
+			AUD_EDID_DP();
 		/* a change inside a pulse starts its low time again */
 		aud_set.t_low = k_now16();
 	} else if (aud_set.low != 0u && aud_set.want == aud_set.have &&

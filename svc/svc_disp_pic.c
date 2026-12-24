@@ -37,24 +37,24 @@ STATIC_ASSERT(!SHARP_OFF && !SHARP_SETTING_DEFAULT, "sharpness setting zero = of
 STATIC_ASSERT(!COLOUR_PRESET_NATIVE, "colour preset zero = native");
 
 /* pic.todo: what a shown picture still waits for (interface codes) */
-#define PIC_TODO_GAIN 0x01u /* the gain stage: Contrast, the colour preset */
-#define PIC_TODO_CSC  0x02u /* the conversions and the sharpness block: range, Sharpness */
+#define PIC_TODO_GAIN  0x01u /* the gain stage: Contrast, the colour preset */
+#define PIC_TODO_CSC   0x02u /* the conversions and the sharpness block: range, Sharpness */
+#define PIC_TODO_LATCH 0x04u /* the chip has to take the enables: the blank of a frame passes */
+
+/* two settings share a byte of the IDATA area, which is full */
+#define PIC_NIBBLE 4u
+STATIC_ASSERT(((RANGE_SETTING_MAX | DITHER_SETTING_MAX) >> PIC_NIBBLE) == 0u, "both fit a nibble");
 
 static struct {
-	uint8_t range;  /* RANGE_* */
-	uint8_t dither; /* DITHER_* */
-	uint8_t sharp;  /* SHARP_OFF or a step up to SHARP_SETTING_MAX */
+	uint8_t range : PIC_NIBBLE;  /* RANGE_* */
+	uint8_t dither : PIC_NIBBLE; /* DITHER_* */
+	uint8_t sharp;               /* SHARP_OFF or a step up to SHARP_SETTING_MAX */
 	uint8_t cts;    /* the Contrast setting minus CONTRAST_UNITY (mod 256): zero = default */
 	uint8_t colour; /* COLOUR_PRESET_* */
 	uint8_t seek;   /* passes left that look for the blank of a change */
 	uint8_t todo;   /* PIC_TODO_*: settings changed, not written yet */
+	uint8_t form;   /* the conversions as written last, COLOUR_CSC_* */
 } IDATA pic;            /* DEBUG DP images have no XDATA left */
-
-/* Contrast and colour preset to the gain stage: in the blank or while the background is forced */
-static void pic_contrast(void)
-{
-	colour_contrast((uint8_t)(pic.cts + CONTRAST_UNITY), pic.colour);
-}
 
 /* pic_expand() - the range setting says limited, or auto and the source sends limited range */
 static bool pic_expand(void)
@@ -72,18 +72,23 @@ static uint8_t pic_form(void)
 			 (pic.sharp != SHARP_OFF ? COLOUR_CSC_LUMA : 0u));
 }
 
+/* pic_seek() - the next pass looks for a blank, with the whole time again */
+static void pic_seek(void)
+{
+	pic.seek = CONTRAST_SEEK_PASSES;
+	k_post(SVC_SET, EV_SET_PICTURE);
+}
+
 /*
  * pic_change() - a setting of pic.todo changed: under a shown picture the write waits for the
- * vertical blank. Every byte of the gain port acts at the next pixel, and
- * the picture is wrong while only one of the two conversions runs. The newest values go there.
+ * vertical blank: every byte of the gain port acts at the next pixel. The
+ * newest values go there.
  * Without a picture the next show writes them.
  */
 static void pic_change(void)
 {
-	if (svc_disp_shown()) {
-		pic.seek = CONTRAST_SEEK_PASSES;
-		k_post(SVC_SET, EV_SET_PICTURE);
-	}
+	if (svc_disp_shown())
+		pic_seek();
 }
 
 uint8_t svc_disp_range_set(uint8_t id) BANKED
@@ -154,13 +159,57 @@ uint8_t svc_disp_colour_set(uint8_t id) BANKED
 }
 #endif
 
+/* pic_stages() - the prepared gain codes and the sRGB stages, the last writes of a change */
+static void pic_stages(void)
+{
+	if ((pic.todo & PIC_TODO_GAIN) != 0u) {
+		colour_contrast();
+		if (COLOUR_SRGB_IMAGE)
+			colour_srgb_set(pic.colour);
+	}
+}
+
 /*
- * pic_write() - the settings of pic.todo to the chip, in the blank while pic.seek counts
+ * pic_latch() - the conversions of @form under a shown picture
  *
- * The enables of the conversions and of the sharpness block are double-buffered: with the display
- * double buffer on a write waits for the ready bit (OF-RANGE-DBUF), so they
- * are written with it off, where they act by themselves. A plain helper: a BANKED function must
- * not end with a BANKED call (docs/banking.md).
+ * The enables wait in the double buffer until the ready bit is set, then the chip takes both
+ * between two frames. No blank is needed for these writes. The next change
+ * waits until a blank has passed.
+ */
+static void pic_latch(uint8_t form)
+{
+	scaler_double_buffer_ready(false);
+	colour_csc_prepare(form);
+	colour_csc_first(form);
+	colour_csc_set(form);
+	scaler_double_buffer_ready(true);
+	pic.form = form;
+	pic.todo |= PIC_TODO_LATCH;
+	pic_seek();
+}
+
+/* pic_write_now() - every setting at once: the background is forced, or no frames come */
+static void pic_write_now(uint8_t form)
+{
+	/* the enables act by themselves with the double buffer off (OF-RANGE-DBUF) */
+	scaler_double_buffer(false);
+	colour_csc_prepare(form);
+	colour_csc_first(form);
+	colour_csc_set(form);
+	colour_sharp(pic.sharp);
+	pic_stages();
+	pic.form = form;
+	pic.todo = 0u;
+	scaler_double_buffer(true); /* as in every shown picture */
+}
+
+/*
+ * pic_write() - the settings of pic.todo to the chip, under a shown picture while pic.seek counts
+ *
+ * The peaking works on luma, so it runs only while the luma form does: on after the chip took the
+ * conversions, off before. The peaking, the gains and a change of the offsets act at once and go in
+ * the display blank. A plain helper: a BANKED function must not end with a BANKED call
+ * (docs/banking.md).
  */
 static void pic_write(void)
 {
@@ -173,31 +222,42 @@ static void pic_write(void)
 			return;
 		}
 	}
-	if ((pic.todo & PIC_TODO_CSC) != 0u) {
-		scaler_double_buffer(false);
-		colour_csc_prepare(form); /* the long part, before the blank */
+	/* the long part, before the blank */
+	if ((pic.todo & PIC_TODO_GAIN) != 0u)
+		colour_contrast_prepare((uint8_t)(pic.cts + CONTRAST_UNITY), pic.colour);
+	if (pic.seek == 0u) {
+		pic_write_now(form);
+		return;
 	}
-	if (pic.seek != 0u && !scaler_blank_enter(PIC_EDGE_WAIT_MS)) {
+	if ((pic.todo & (PIC_TODO_CSC | PIC_TODO_LATCH)) == PIC_TODO_CSC &&
+	    (form & COLOUR_CSC_LUMA) != 0u && (pic.form & COLOUR_CSC_LUMA) == 0u) {
+		/* the offsets in use stay: a change of them follows in the blank */
+		pic_latch(pic.form != 0u ? (uint8_t)(pic.form | COLOUR_CSC_LUMA) : form);
+		return;
+	}
+	if (!scaler_blank_enter(PIC_EDGE_WAIT_MS)) {
 		pic.seek--;
 		k_post(SVC_SET, EV_SET_PICTURE);
-	} else {
-		if ((pic.todo & PIC_TODO_CSC) != 0u)
-			colour_csc_first(form); /* the capture side: its blank ends first */
-		if (pic.seek != 0u)
-			scaler_blank_show();
-		if ((pic.todo & PIC_TODO_CSC) != 0u) {
-			colour_csc_set(form);
-			colour_sharp(pic.sharp);
-		}
-		if ((pic.todo & PIC_TODO_GAIN) != 0u) {
-			pic_contrast();
-			if (COLOUR_SRGB_IMAGE)
-				colour_srgb_set(pic.colour);
-		}
-		scaler_blank_leave();
-		pic.todo = 0u;
+		return;
 	}
-	scaler_double_buffer(true); /* as in every shown picture */
+	if ((pic.todo & PIC_TODO_LATCH) != 0u) {
+		scaler_blank_leave();
+		pic.todo &= (uint8_t)(UINT8_MAX ^ PIC_TODO_LATCH);
+		if (pic.todo != 0u)
+			pic_seek();
+		return;
+	}
+	scaler_blank_show();
+	if ((pic.todo & PIC_TODO_CSC) != 0u) {
+		colour_sharp(pic.sharp);
+		if (form != 0u && pic.form != 0u)
+			colour_csc_set(form); /* its offsets; the enables wait */
+	}
+	pic_stages();
+	scaler_blank_leave();
+	pic.todo = 0u;
+	if (form != pic.form)
+		pic_latch(form);
 }
 
 void svc_disp_pic_show(void) BANKED

@@ -311,6 +311,12 @@ before it reaches one. The D CRC is the same with either select. So the HR block
 field: the tune result (fine_*) and the N.F code say the same, and this read is there for a doubtful mode. Not read
 at N60.
 
+## Key form test
+
+LAB builds let the bench load the HDCP 1.4 key memory with the public test keys of the standard and compare R0'
+(rows PO.HDCP.*, rule M1B.LAB.HDCP; steps and the reason: `../hdcp/README.md` "Form test"). The loads replace the
+board's keys in the chip's key memory only, until the next receiver init. Flash is not written.
+
 ## Safety summary
 
 | item | why it is safe |
@@ -322,6 +328,7 @@ at N60.
 | options | each bit skips a round-3 step or adds a factory step with the factory firmware's value; none touches a never-write register; the added clock selects (bits 2, 3) are not system, MCU, DDC, ISP or flash clocks and run only with the RUN clock; a record takes effect only at a `C5 03` boot and is invalidated at any other restart, so a bad option cannot loop (crash, watchdog reset or safe mode) |
 | cache meter | FDB3 only, values 00-03: it gates and clears counters, no cache setting changes; the trigger, CRC and interrupt bits stay 0 |
 | last-line select | P00_44 only, values 00 and 80: it selects what three read-back bytes show; no timing, clock or output bit |
+| key form test | five bytes of the content protection block, each under the mask of the values the key loader writes; no register of the block can be read; the KSV port and the slave address can not be poked; at worst HDCP does not authenticate until the next receiver init |
 | recovery | R1 unchanged: the LAB build writes nothing that the ISP slave 0x4A depends on; crash path, deliberate reset, safe mode and ISP halts behave as in the DEBUG build |
 
 ## Bench findings (2026-12-07)

@@ -27,8 +27,9 @@ ROOT = str(TOOLS.parent)
 sys.path.insert(0, str(TOOLS))
 from style import cfmt  # noqa: E402
 import board_spec  # noqa: E402
+import target  # noqa: E402
 
-BOARD = 'pcb800869'
+BOARD = target.board()
 SPEC = 'spec/board/%s_hdcp.tsv' % BOARD
 OUT_H = 'board/%s/hdcp_cfg.h' % BOARD
 KEYS = ('block_start', 'ksv_len', 'keys_len')
@@ -85,7 +86,7 @@ def render(rows):
            '#define BOARD_HDCP_CFG_H',
            '',
            '/*',
-           ' * flash address of the block (KSV first; belief until OF-HDCP-LOC). Layout L1b: the same',
+           ' * flash address of the block (KSV first). Layout L1b: the same',
            ' * offset in the key sector after the key move (spec/update/keys.md, UP.L1B.KEYS)',
            ' */',
            '#ifdef SILMA_LAYOUT_L1B',

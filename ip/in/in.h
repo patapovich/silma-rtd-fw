@@ -165,7 +165,8 @@ uint8_t in_dp_error(void);
  *
  * Context: any.
  *
- * Return: IN_MEAS_SRC_NONE: the code of the DP input is open (OF-DP-1, bench).
+ * Return: IN_MEAS_SRC_NONE: the off-line measure does not run on a DP stream, its attributes give
+ * the timing (OF-DP-1).
  */
 uint8_t in_dp_meas_src(void);
 
@@ -198,9 +199,9 @@ uint8_t in_dp_policy_in(struct policy_in XDATA *p, struct mode_decision XDATA *d
 
 /**
  * in_dp_timing() - the accepted stream's timing and capture window, what the display path takes
- * @t: the timing (totals, active sizes, sync widths, polarity, pixel clock; measure periods 0)
- * @w: the active window in capture coordinates, from the source's attributes (belief until the
- *     bench reads the auto-function on a DP stream, OF-DP-11)
+ * @t: the timing (totals, active sizes, sync widths, polarity, pixel clock; the measure periods
+ *     computed from them)
+ * @w: the active window in capture coordinates, from the source's attributes (OF-DP-11)
  *
  * Context: main.
  *

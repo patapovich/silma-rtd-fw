@@ -163,10 +163,35 @@ bool svc_panel_bl_lit(void);
  * Context: main context, kernel event loop.
  */
 void svc_clk_run(uint8_t ev);
+#ifndef SILMA_CLK_RUN
+#define SILMA_CLK_RUN 1 /* as hal/clk.h */
+#endif
+#if SILMA_DP || !SILMA_CLK_RUN
+#define svc_clk_sleep() ((void)0)
+#define svc_clk_wake()  true
+#else
+/**
+ * svc_clk_sleep() - block clocks and MCU on the crystal, M2PLL off (spec/power/power.md P10)
+ *
+ * Nothing when the MCU runs on the crystal already. The receiver's power groups are off and the
+ * panel is held off by the power saving.
+ * Context: main only (svc/svc_hdmi.c).
+ */
+void svc_clk_sleep(void) BANKED;
+
+/**
+ * svc_clk_wake() - M2PLL on, the MCU and the block clocks from it again (P10)
+ *
+ * About 1.3 ms of busy wait when the PLL was stopped, else nothing.
+ * Context: main only (svc/svc_hdmi.c, svc/svc_disp_sleep.c).
+ * Return: true = the RUN clock is there; false = abnormal PLL, still on the crystal (ERR_M2PLL).
+ */
+bool svc_clk_wake(void) BANKED;
+#endif
 /* debug commands: DEBUG builds link svc/svc_dbg.c; release has no debug service (no-op hook below)
  */
 #if SILMA_DEBUG
-void svc_dbg_run(uint8_t ev);
+void svc_dbg_run(uint8_t ev) BANKED;
 #endif
 /*
  * the 8051 core test C5 41 t a (BL-145, spec/core_test.md) inside svc_dbg_run() and its block setup
@@ -203,13 +228,16 @@ void svc_dbg_run(uint8_t ev);
 /*
  * the eFuse dump C5 4C t a (BL-159, spec/edp/efuse_dump.md) inside svc_dbg_run(): DEBUG builds
  * link ip/edp/edp_efuse_dbg.c; LAB builds (main area) and DP builds (XDATA) have no room, do not
- * link it and get an empty hook, as INT1 refuses C5 4C there (kernel/int1.h)
+ * link it and get an empty hook, as INT1 refuses C5 4C there (kernel/int1.h). The spread spectrum
+ * sampler C5 4E s (BL-178, ip/edp/edp_ssc_dbg.c) has the same builds and the same hook.
  */
 #if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
 #define svc_dbg_efuse(req, t, a)                    \
 	do {                                        \
 		if ((req) == DBG_CMD_EFUSE_DUMP)    \
 			edptx_efuse_dump((t), (a)); \
+		if ((req) == DBG_CMD_SSC_SAMPLE)    \
+			edptx_ssc_sample(t);        \
 	} while (0)
 #else
 #define svc_dbg_efuse(req, t, a) \
@@ -220,13 +248,13 @@ void svc_dbg_run(uint8_t ev);
 	} while (0)
 #endif
 /*
- * the audio debug command C5 48 o v (spec/audio/README.md S8) inside svc_dbg_run(): DEBUG builds
- * link svc/svc_audio_dbg.c; LAB and DP builds have no room, do not link it and get empty hooks, as
- * INT1 refuses C5 48 there (kernel/int1.h INT1_AUDIO_IMAGE)
+ * the audio debug command C5 48 o v (spec/audio/README.md S8) inside svc_dbg_run(): the images
+ * with the audio output (lib/audio_image.h) link svc/svc_audio_dbg.c; the others do not link it and
+ * get empty hooks, as INT1 refuses C5 48 there (kernel/int1.h INT1_AUDIO_IMAGE)
  */
-#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
-void svc_audio_dbg(uint8_t op, uint8_t v);
-void svc_audio_dbg_tick(void);
+#if SILMA_AUDIO_OUT
+void svc_audio_dbg(uint8_t op, uint8_t v) BANKED;
+void svc_audio_dbg_tick(void) BANKED;
 #else
 #define svc_audio_dbg(op, v) \
 	do {                 \
@@ -503,7 +531,7 @@ const struct panel_facts XDATA *svc_panel_facts(void) BANKED;
  * EV_OSD_RAMP (a brightness ramp: its start or a step), EV_OSD_PARK (svc_disp parked the picture
  * black: an input gap, a new plan)
  *
- * Builds the info page on the first show and keeps it in SRAM. Only the DEBUG command posts
+ * Builds the chosen page on the first show and keeps it in SRAM. Only the DEBUG command posts
  * EV_OSD_SHOW; EV_OSD_SIGNAL (svc_disp, a new lock or mode change) shows the signal card when the
  * setting "Signal info" is On (at boot OSD_CARD_DEFAULT, spec/osd/driver.tsv card_default_*);
  * EV_OSD_NOSIG (svc_hdmi, spec/power/power.md P2a) the no signal card, with the same setting;
@@ -545,7 +573,7 @@ uint8_t svc_osd_orient(uint8_t o) BANKED;
 uint8_t svc_osd_choice(uint8_t choice);
 
 /**
- * svc_osd_page() - choose the page of the OSD (info, or the picture page as a demo)
+ * svc_osd_page() - choose the page of the OSD (a menu page or a card)
  * @p: OSD_PG_PAGE_* of ip/osd/osd_tiles.h
  *
  * A built page set is built again: hidden at the next show; shown as a fade-through (the old page
@@ -662,7 +690,8 @@ void svc_osd_key(void);
  * svc_osd_blend() - blend of the panel-colour windows on (the default) or off (opaque OSD)
  * @on: true = the style's level (OSD_BLEND_LEVEL), false = level 0
  *
- * A built page switches at once (registers only), else the next build uses it.
+ * A built page switches at once (registers only), else the next build uses it. The caller saves the
+ * setting (svc_set_put(), as for svc_osd_place()).
  * Context: main context; BANKED: code bank 1.
  */
 void svc_osd_blend(bool on) BANKED;
@@ -690,15 +719,30 @@ void svc_osd_dbg_poke(uint8_t op, uint8_t a, uint8_t b) BANKED;
 #define SVC_OSD_POKE_FADE_MS 6u /* OSD_FADE_MS - OSD_WPTR */
 
 /**
+ * svc_osd_dbg_place() - debug: the OSD position preset, saved as the menu row Position saves it
+ * @p: see svc_osd_place()
+ *
+ * DEBUG builds only. Context: main context; BANKED: code bank 1.
+ */
+void svc_osd_dbg_place(uint8_t p) BANKED;
+
+/**
+ * svc_osd_dbg_blend() - debug: the blend, saved as the menu row Transparency saves it
+ * @on: see svc_osd_blend()
+ *
+ * DEBUG builds only. Context: main context; BANKED: code bank 1.
+ */
+void svc_osd_dbg_blend(bool on) BANKED;
+
+/**
  * svc_osd_place() - set the OSD position preset (spec/osd/STYLE.md "Position", Amendment 9)
  * @p: 0..OSD_PG_PLACES - 1 = top-left, top, top-right, left, centre, right, bottom-left, bottom,
  *     bottom-right in the viewer frame (they follow the orientation)
  *
- * A built menu page moves at once (position registers only, ip/osd osd_page_move); otherwise the
- * next build uses it. The quick card keeps its own preset unless OSD_PG_QUICK_WITH_MENU. No flash
- * write: the setting is a build default until the settings log exists. Context: main context;
- * BANKED: code bank 1.
- * Return: E_OK, E_ARG for a preset out of range (also kept in the service state).
+ * A shown menu page fades out, moves and fades in (position registers only, ip/osd osd_page_move),
+ * a hidden one moves at once; otherwise the next build uses it. The quick card keeps its own preset
+ * unless OSD_PG_QUICK_WITH_MENU. The caller saves the setting. Context: main context; BANKED: code
+ * bank 1. Return: E_OK, E_ARG for a preset out of range (also kept in the service state).
  */
 uint8_t svc_osd_place(uint8_t p) BANKED;
 
@@ -735,7 +779,7 @@ uint8_t svc_osd_quick_show(void) BANKED;
 void svc_osd_quick_end(void) BANKED;
 
 /**
- * svc_osd_bright() - the brightness value the quick card and the info page show
+ * svc_osd_bright() - the brightness value the quick card shows
  * @v: in the Brightness unit (spec/menu/values.tsv), brought to the nearest grid step
  *
  * A shown quick card shows it at once. The backlight follows through svc_bl_brightness().
@@ -744,7 +788,8 @@ void svc_osd_quick_end(void) BANKED;
 void svc_osd_bright(uint8_t v) BANKED;
 
 /**
- * svc_osd_card() - the settings "Signal info" and "Signal info: delay" (spec/osd/menu.tsv page osd)
+ * svc_osd_card() - the settings "Signal info" and "Signal info: delay" (spec/osd/menu.tsv page
+ * settings)
  * @on: the signal card shows after a new lock or mode change
  * @dly: the card has its scaler delay row
  *
@@ -768,6 +813,15 @@ void svc_menu_start(void) BANKED;
  * Context: main context (the keys service's sample); BANKED: code bank 1.
  */
 void svc_menu_key(uint8_t ev) BANKED;
+
+/**
+ * svc_menu_closed() - is the menu closed: neither a page nor the quick card is up
+ *
+ * The keys service asks it at every key sample (spec/keys/README.md "Press kinds": the press itself
+ * opens the menu, not the release). Return: 1 closed, else 0. Context: main context; BANKED: code
+ * bank 1.
+ */
+uint8_t svc_menu_closed(void) BANKED;
 
 /**
  * svc_menu_tick() - the menu's time at every key sample: idle close, quick card hide, and the
@@ -846,7 +900,7 @@ void svc_clk_set_holdoff(uint8_t on);
  * before the clock work; release starts the clock work at once
  */
 #if SILMA_DEBUG
-void svc_dbg_boot_holdoff(void);
+void svc_dbg_boot_holdoff(void) BANKED;
 /**
  * svc_colour_dbg() - debug: colour stage proof operation @op with @v (C5 49, design:colour)
  * @op: COLOUR_OFF .. COLOUR_MAX of spec/debug_cmds.tsv (DBG_COLOUR_*)
@@ -918,7 +972,7 @@ inline void svc_lab_blk_init(void)
 #define SVC_PATH_BACK 2u
 #define SVC_PATH_KEEP 3u
 /*
- * results of svc_input_named(): the input the OSD's info / details Input lines name, as the
+ * results of svc_input_named(): the input the OSD's Input lines name, as the
  * choice index of the DP stream's input names (svc/svc_input.c checks them against
  * OSD_PG_INPUT_*, tools/gen_osd_page.py input_name_defs)
  */
@@ -931,6 +985,7 @@ inline void svc_lab_blk_init(void)
 #if SILMA_DP
 void svc_dp_pass(void) BANKED;
 void svc_dp_rx_up(void) BANKED;
+void svc_dp_replug(void) BANKED; /* DEBUG images */
 uint8_t svc_dp_idle(void) BANKED;
 /*
  * 1 once a pass has seen nothing attached to the USB-C port until one sees a source, and while the
@@ -1126,9 +1181,9 @@ uint8_t svc_set_writing(void) BANKED;
 #endif
 
 /*
- * The LED menu rows (spec/led_menu.md "Pages and rows"), in the name order of their consumers in
- * spec/menu/consumers.tsv (svc/svc_menu.c: field = MENU_USE_<consumer> - MENU_USE_LED_NOSIGNAL).
- * A row's value is the menu's choice index: colour Green, Red, Both, Off (enum led_colour), level
+ * The LED fields (spec/led_menu.md "Page and rows"): three per state (the menu's rows Colour, Level
+ * and Style for the state in its row State; svc/svc_menu.c led_field()), the Preset and Swap.
+ * A field's value is the menu's choice index: colour Green, Red, Both, Off (enum led_colour), level
  * 100 / 50 / 25 / 20 % (enum led_level), style Steady, Breathing, Blink (enum led_style), Swap
  * Off, On, Preset enum led_preset.
  */
@@ -1158,7 +1213,7 @@ enum led_preset {
 };
 
 /*
- * svc_set_get() / svc_set_put() id SV_LED_MENU + enum led_menu_field: an LED menu row (no store
+ * svc_set_get() / svc_set_put() id SV_LED_MENU + enum led_menu_field: an LED field (no store
  * value of its own; the store indexes end below the record payload, lib/settings_log.h). Get: the
  * choice index; for LED_MF_PRESET the preset the three states match (an Off state matches
  * whatever its style and level), else LED_PRE_CUSTOM. Put (a key change, any source): a colour,

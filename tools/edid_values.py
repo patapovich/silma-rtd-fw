@@ -2,12 +2,12 @@
 # Copyright (C) 2026 The Silma authors
 """edid_values.py - the numbers of the board's EDID description and the EDID bytes they make (design:edid-caps).
 
-values() resolves every row of spec/board/pcb800869_edid.tsv to an integer (str: rows stay text). An expr: row is a
+values() resolves every row of spec/board/<board>_edid.tsv to an integer (str: rows stay text). An expr: row is a
 formula over
   - other rows of the same file (dtd.0.h_active) and macros of lib/edid_gen.h,
   - panel.NAME: a plain number of the panel profile spec/panel/<panel>.tsv, or an '#@ NAME: number' line of it,
   - limit.NAME: a row of the panel's mode policy limits spec/panel/<panel>_policy.tsv,
-so a new panel or a moved panel limit moves the EDID with it. <panel> is PANEL of board/pcb800869/board.mk, the panel
+so a new panel or a moved panel limit moves the EDID with it. <panel> is PANEL of board/<board>/board.mk, the panel
 the image is built for. Formulas are parsed with ast over a small grammar (+ - * | and the formula macros of
 lib/edid_gen.h, FUNCS here); no bare numbers: a number gets a row of its own.
 
@@ -22,8 +22,10 @@ import os
 import re
 import sys
 
-BOARD_SPEC = 'spec/board/pcb800869_edid.tsv'
-BOARD_MK = 'board/pcb800869/board.mk'
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import target  # noqa: E402
+
+BOARD_SPEC = 'spec/board/%s_edid.tsv' % target.board()
 BLOCK = 128                   # bytes of one EDID block
 DESC = 18                     # bytes of one descriptor
 NAME = re.compile(r'[A-Za-z_]\w*(?:\.\w+)*')
@@ -59,11 +61,8 @@ def value_column(path):
 
 def panel_files(root):
     """the profile and the policy limits of the panel the board is built with"""
-    with open(os.path.join(root, BOARD_MK)) as f:
-        m = re.search(r'^PANEL := (\w+)$', f.read(), re.M)
-    if not m:
-        die('%s: no PANEL' % BOARD_MK)
-    return 'spec/panel/%s.tsv' % m.group(1), 'spec/panel/%s_policy.tsv' % m.group(1)
+    panel = target.load(root).panel
+    return 'spec/panel/%s.tsv' % panel, 'spec/panel/%s_policy.tsv' % panel
 
 
 def plain_numbers(path):

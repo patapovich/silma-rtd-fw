@@ -29,6 +29,8 @@ bool svc_disp_sleep(void) BANKED
 
 void svc_disp_wake(void) BANKED
 {
+	/* a key wake: the RUN clock first, the panel's power-on needs it (power.md P10) */
+	(void)svc_clk_wake();
 	if (k_dclk_up || !dpll_wake())
 		return;
 	k_int1_off();

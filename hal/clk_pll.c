@@ -10,6 +10,9 @@
 #include "hal/clk.h"
 #include "hal/delay.h"
 
+/* minimum waits of spec/seq/clock_run.tsv steps 8 and 12 (belief there: factory timing) */
+#define PLL_UP_US     150u
+#define PLL_SETTLE_US 1000u
 /* watchdog set pulse >= 5 us (spec/seq/clock_run.tsv step 10) */
 #define WDSET_PULSE_US 10u
 
@@ -77,3 +80,47 @@ bool clk_pll_run(void)
 	EA = 1;
 	return true;
 }
+
+#if !SILMA_DP
+/**
+ * clk_pll_stop() - MCU back on the crystal, M2PLL off (spec/seq/clock_save.tsv steps 4-13)
+ *
+ * The tick in progress starts again at the crystal's reload: at the RUN count left in the timer
+ * it would last up to six ticks. No block may take its clock from the M2PLL any more.
+ *
+ * Context: main context, RUN profile (interrupts off for a few microseconds).
+ */
+void clk_pll_stop(void)
+{
+	EA = 0;
+	reg_wr_byte(CLK_MCU_SRC, CLK_MCU_SRC_PORT_PIN_REG_ON | CLK_MCU_SRC_FLASH_CLK_DIV_BY4 |
+					 CLK_MCU_SRC_MCU_CLK_SEL_XTAL);
+	reg_wr_byte(CLK_FLASH_CFG, CLK_FLASH_CFG_WDT_EN_3_ON | CLK_FLASH_CFG_FLASH_CLK_DIV2_BY1);
+	reg_wr_byte(CLK_MCU_SRC, CLK_MCU_SRC_PORT_PIN_REG_ON | CLK_MCU_SRC_FLASH_CLK_DIV_BY1 |
+					 CLK_MCU_SRC_MCU_CLK_SEL_XTAL);
+	RCAP2L = LO8(T2_RELOAD_XTAL);
+	RCAP2H = HI8(T2_RELOAD_XTAL);
+	TL2 = LO8(T2_RELOAD_XTAL);
+	TH2 = HI8(T2_RELOAD_XTAL);
+	EA = 1;
+	reg_upd(P01_E5_REG, P01_E5_PWDN_MASK, P01_E5_PWDN_DOWN);
+}
+
+/**
+ * clk_pll_resume() - M2PLL on again and the MCU clock from it (spec/seq/clock_save.tsv step 14)
+ *
+ * The steps of the boot (spec/seq/clock_run.tsv 2-22) in one call: about 1.3 ms of busy wait, so
+ * that a key wake finds the RUN clock in the same event (the panel's power-on needs it).
+ *
+ * Context: main context, crystal profile with its delay calibration.
+ * Return: true = RUN; false = the PLL is abnormal, the MCU stays on the crystal.
+ */
+bool clk_pll_resume(void)
+{
+	clk_pll_on();
+	hal_delay_us(PLL_UP_US);
+	clk_pll_wd_pulse();
+	hal_delay_us(PLL_SETTLE_US);
+	return clk_pll_run();
+}
+#endif

@@ -5,11 +5,11 @@ sequences is in `boot_order.md` (boot) and `../edp/README.md` (panel), with the 
 
 | area | files |
 |---|---|
-| boot (milestone M0) | `crt0`, `clock_xtal`, `gpio_safe`, `timer2`, `ddc_isp_edid`, `debug_slave`, `watchdog`, `iosc_trim`, `clock_run`, `reset_paths`, `boot_untouched` |
+| boot (milestone M0) | `crt0`, `clock_xtal`, `gpio_safe`, `timer2`, `ddc_isp_edid`, `debug_slave`, `watchdog`, `iosc_trim`, `clock_run`, `clock_save` (power saving), `reset_paths`, `boot_untouched` |
 | panel and eDP (M1a) | `display_power`, `sysclk_txoff`, `dptx_init`, `display_freerun`, `dptx_cmu`, `panel_on`, `link_training`, `video_on`, `backlight_on`, `link_monitor`, `panel_off`, `fault_paths`, `panel_untouched` |
 | HDMI receiver (M1b) | `rx_power`, `rx_phy_init`, `rx_clkdet`, `rx_mac_init`, `rx_phy_lock`, `rx_mac_verify`, `rx_measure`, `rx_irq_route`, `rx_mac_lq`, `rx_phy_errcnt`, `rx_pkt_watch`, `rx_phy_retrig`; DEBUG builds: `rx_audio`, `rx_audio_play` (spec/audio/README.md); LAB builds only: `rx_tmds_crc` (spec/video/lab_tmds_crc.md) |
 | backlight dimming (DEBUG builds) | `bl_pwm` |
-| audio output (DEBUG builds) | `audio_out` (spec/audio/README.md S3, S9) |
+| audio output (DEBUG builds) | `audio_out` (spec/audio/README.md S3, S9); DEBUG DP builds: `dprx_audio` (S11) |
 | picture path (M1b) | `disp_capture`, `disp_bypass`, `disp_scale`, `disp_sync_delay`, `disp_timing`, `dpll_plan`, `disp_fsync`, `edptx_stream`, `disp_stream_update`, `disp_glitch`, `meas_watch`, `meas_region`; blocks it leaves alone: `panel_untouched` steps 14-21 (step 16: the receiver's audio path; 17: HDCP key path; 18: SCDC block; 19: Type-C DP lane mapping; 20: analog input sampling PLL; 21: DP digital PHY control of the combo port) |
 
 In the text of the spec a sequence is named by its file (`panel_off` step 7 = step 7 of `panel_off.tsv`).

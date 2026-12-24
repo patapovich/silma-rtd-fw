@@ -52,7 +52,7 @@
 
 /*
  * lane counter input halved from 300.0 MHz (spec/seq/rx_mac_verify.tsv step 9;
- * belief: edge not on the bench)
+ * not at 299 MHz, halved at 301 MHz)
  */
 #define CHIP_TMDS_LANE_DIV_100KHZ 3000u
 /*
@@ -69,8 +69,7 @@
 
 /*
  * Off-line measure clock path (spec/seq/rx_measure.tsv): above this TMDS rate the off-line
- * measure takes its clock path halved (belief: the edge itself is not on the bench, N30
- * at 98.6 MHz is below it).
+ * measure takes its clock path halved (not at 329 MHz, halved at 331 MHz).
  */
 #define CHIP_MEAS_DIV2_100KHZ 3300u
 
@@ -121,12 +120,11 @@
  */
 #define CHIP_SD_FACTOR_ONE 0x100000UL
 /*
- * Scaled passes (spec/seq/disp_scale.tsv; belief: the scale-up ran on the bench at R44,
- * but the picture content is not checked). Scale-up factor = round(this x
- * line-buffer size / window size) (V and H).
+ * Scaled passes (spec/seq/disp_scale.tsv). Scale-up factor =
+ * round(this x line-buffer size / window size) (V and H).
  */
 #define CHIP_SU_FACTOR_ONE 0x100000UL
-/* scale-up initial phase = ((line buffer + window) x this / window) mod 256 (belief) */
+/* scale-up initial phase = ((line buffer + window) x this / window) mod 256 */
 #define CHIP_SU_PHASE_UNIT 128u
 /*
  * bob (spec/video/interlace.md B2; reference build the same, desk read 2026-12-16): an interlaced

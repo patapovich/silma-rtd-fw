@@ -775,17 +775,23 @@ static unsigned int ig_scale(uint8_t t, unsigned int i)
  * the output of the stage for a 12-bit input x in 1 / 2^COLOUR_IG_OUT_FRAC_BITS codes as the D CRC
  * shows it (interpolation on the common linear scale, the end node at input
  * COLOUR_IG_END_INPUT with its value as stored; rounded half up in the unit
- * of the left node, COLOUR_IG_UNIT_LEFT, then floored to the quarter view)
+ * of the left node, COLOUR_IG_UNIT_LEFT, then floored to the quarter view; an
+ * input over COLOUR_IG_STRETCH_FROM stands further on, the end node from 4092 on)
  */
 static unsigned int ig_outq(uint8_t t, unsigned int x)
 {
-	unsigned int i = x / COLOUR_IG_GRID_STEP;
-	unsigned int f = x % COLOUR_IG_GRID_STEP;
-	unsigned int s0 = ig_scale(t, i);
-	unsigned int s1 = ig_scale(t, i + 1u);
-	unsigned int unit = COLOUR_IG_GRID_STEP * COLOUR_IG_SCALE_FINE / s0;
-	unsigned int a16, b16, n;
+	unsigned int i, f, s0, s1, unit, a16, b16, n;
 
+	if (x > COLOUR_IG_STRETCH_FROM)
+		x += (x - COLOUR_IG_STRETCH_FROM + COLOUR_IG_STRETCH_DIV / 2u) /
+		     COLOUR_IG_STRETCH_DIV;
+	if (x >= COLOUR_IG_END_INPUT)
+		return colour_ig_node(t, COLOUR_IG_NODES - 1u) << COLOUR_IG_OUT_FRAC_BITS;
+	i = x / COLOUR_IG_GRID_STEP;
+	f = x % COLOUR_IG_GRID_STEP;
+	s0 = ig_scale(t, i);
+	s1 = ig_scale(t, i + 1u);
+	unit = COLOUR_IG_GRID_STEP * COLOUR_IG_SCALE_FINE / s0;
 	a16 = colour_ig_node(t, (uint8_t)i) * COLOUR_IG_SCALE_FINE / s0;
 	b16 = colour_ig_node(t, (uint8_t)(i + 1u)) * COLOUR_IG_SCALE_FINE / s1;
 	n = a16 * COLOUR_IG_GRID_STEP + (b16 - a16) * f;
@@ -844,6 +850,13 @@ static void test_input_gamma(void)
 	 * which sits in the last segment, half-way to the end node: (4064 + 0xFFC) / 2 = 4078
 	 */
 	CHECK(COLOUR_IG_END_INPUT == (COLOUR_IG_NODES - 1u) * COLOUR_IG_GRID_STEP);
+	/* over white: the stretched end of the last segment, 4092 on = the end node */
+	CHECK(ig_out(COLOUR_IG_IDENTITY, 4081u) == 4079u &&
+	      ig_out(COLOUR_IG_IDENTITY, 4082u) == 4081u);
+	CHECK(ig_out(COLOUR_IG_IDENTITY, 4084u) == 4082u &&
+	      ig_out(COLOUR_IG_IDENTITY, 4088u) == 4088u);
+	CHECK(ig_out(COLOUR_IG_IDENTITY, 4092u) == COLOUR_IG_END_VALUE);
+	CHECK(ig_out(COLOUR_IG_IDENTITY, 4095u) == COLOUR_IG_END_VALUE);
 	for (v = 0u; v < COLOUR_PIX8_MAX; v++) {
 		CHECK(ig_out(COLOUR_IG_IDENTITY, v * COLOUR_PIX8_SCALE) == v * COLOUR_PIX8_SCALE);
 		CHECK(ig_out(COLOUR_IG_RESCALED, v * COLOUR_PIX8_SCALE) == v * COLOUR_PIX8_SCALE);

@@ -67,12 +67,12 @@ if need cppcheck 'Cppcheck 2\.17\.1'; then
   CPPOPT=(--std=c11 --enable=warning,style,portability --check-level=exhaustive --inline-suppr
           --suppress=variableScope --error-exitcode=1 --quiet --template='{file}:{line}: {severity}:{id}: {message}')
   r=$(cppc cppcheck-fw "${CPPOPT[@]}" --library=tools/style/sdcc.cfg -D__SDCC=1 -DSILMA_CPPCHECK=1 \
-      -DSILMA_BUILD_ID=0x00000000u $DEFS -I. -I"$GEN" $CSRCS 2>&1)
+      -DSILMA_BUILD_ID=0x00000000u $DEFS -I. -I"$GEN" -I"board/$BOARD" $CSRCS 2>&1)
   [ $? -ne 0 ] || [ -n "$r" ] && { n4=$(echo "$r" | grep -c .); echo "$r" | sed 's/^/CPPCHECK     /' | head -40; rc=1; }
   grep -qx hit "$cc_st" && cc_hits=$((cc_hits + 1))
   HT=$(echo "$CF" | grep '^tests/host/.*\.c$')
-  r=$(cppc cppcheck-host "${CPPOPT[@]}" -DSILMA_CPPCHECK=1 -I. $HT lib/edid_gen.c lib/bootrec_calc.c panel/lp097qx1.c \
-      board/pcb800869/edid_cfg.c 2>&1)
+  r=$(cppc cppcheck-host "${CPPOPT[@]}" -DSILMA_CPPCHECK=1 -I. $HT lib/edid_gen.c lib/bootrec_calc.c "panel/$PANEL.c" \
+      "board/$BOARD/edid_cfg.c" 2>&1)
   [ $? -ne 0 ] || [ -n "$r" ] && { n4=$((n4 + $(echo "$r" | grep -c .))); echo "$r" | sed 's/^/CPPCHECK     /' | head -40; rc=1; }
   grep -qx hit "$cc_st" && cc_hits=$((cc_hits + 1))
 fi

@@ -113,16 +113,16 @@ def test_round():
     assert prof[0] == 0x42 and prof[12] == 31 - P.corner_profile(32)[0] == 5
 
 
-def test_bench_info_page():
+def test_bench_menu_page():
     data = D.load_all()
     tiles = D.read_tile_file(os.path.join(ROOT, 'spec', 'osd', 'tiles_%s_A.txt' % PANEL))
     panel = next(p for p in data['panels'] if p['name'] == PANEL)
     for o in D.ORIENTS:
-        d = P.build_page(data, panel, o, 'info', tiles)
-        assert d['mode'] == (24, 36, 1) and len(d['glyphs']) == 21 and d['rows'] == 4 and d['ncells'] == 27
+        d = P.build_page(data, panel, o, 'menu', tiles)
+        assert d['mode'] == (24, 36, 1) and len(d['glyphs']) == 56 and d['rows'] == 13 and d['ncells'] == 86
         assert d['sram_words'] <= int(data['style']['sram_words'])
         assert all(P.zr_unpack(P.zr_pack(g)) == g for g in d['glyphs'])
-        print('bench info %3d: %d tiles, map %d words, SRAM %d words, flash %d B raw / %d B zero-run' %
+        print('bench menu %3d: %d tiles, map %d words, SRAM %d words, flash %d B raw / %d B zero-run' %
               (o, len(d['glyphs']), d['map_words'], d['sram_words'], d['flash_raw'], d['flash_zr']))
     print('map rewrite of 16 cells (slider + number): %.0f us' % P.map_write_us(16))
 
@@ -137,6 +137,65 @@ def test_turn_packed():
         assert P.turn_packed(P.pack_tile_2bit(t, 24, 36), table) == P.pack_tile_2bit(P.turn_180(t), 24, 36), k
 
 
+def text_tiles(store, z):
+    """the packed tiles a text section (its packed bytes @z) puts into the OSD memory, from the letter and text records
+    alone, as ip/osd/osd_text.c reads them: a second reader of the records beside the generator's own check"""
+    raw, out = P.zr_unpack(z), []
+    assert len(raw) % 2 == 0 and all(raw[::2]), raw  # text 0 is never named: a zero run is one byte
+    for t, b in zip(raw[::2], raw[1::2]):
+        rec = store.texts[t]
+        for piece in range(b >> 3, (b >> 3) + (b & 7) + 1):
+            px, x = [[0] * 24 for _ in range(36)], -P.TEXT_LEAD
+            for g, dx in zip(rec[2::2], rec[3::2]):
+                x += dx
+                cols, rows, top, *bits = store.gdata[g]
+                assert len(rec) == 2 + 2 * rec[1] and len(bits) == 2 * cols * rows
+                for i, v in enumerate(bits):
+                    c, plane, y = i // (2 * rows), i // rows % 2, i % rows
+                    for k in range(8):
+                        col = x + 8 * c + k - 24 * piece
+                        if v >> 7 - k & 1 and 0 <= col < 24:
+                            px[rec[0] - top + y][col] |= 1 << plane
+            out.append(P.pack_tile_2bit(px, 24, 36))
+    return out
+
+
+def test_text_store():
+    # README "Text from single letters": in all three streams every text section gives the tiles of the tile file, no
+    # text tile is stored, and the letters and texts fit beside the first pool bank's part
+    for inputs in (None, 'dp', 'audio'):
+        data, (stream, progs, _db, npool) = stream_of(inputs)
+        store = stream.store
+        pool, n = store.pool, 0
+        assert len(pool) == npool and pool.stored < npool // 4, (pool.stored, npool)
+        assert len(store.texts) <= 256 and len(store.gdata) <= 256
+        lists = [p['secs'] for p in progs] + [e[k] for p in progs for e in p['edits'] for k in ('on', 'off')] + \
+            [lst for p in progs if p['load'] for lst in p['load']['lists']]
+        for raw in {raw for secs in lists for _s, _a, raw in secs if isinstance(raw, tuple) and raw[0] == 'text'}:
+            assert text_tiles(store, P.zr_pack(store.entries(raw[1]))) == P.tiles_of(pool, raw), (inputs, raw)
+            n += len(raw[1])
+        assert all(raw[2] <= pool.stored for secs in lists for _s, _a, raw in secs
+                   if isinstance(raw, tuple) and raw[0] == 'pool')
+        room = D.pool_rooms(banks=data['pool_banks'], inputs=inputs)[0]
+        assert store.size() + stream.parts[0][2] <= room, (inputs, store.size(), stream.parts, room)
+        print('%s: %d tiles from letters in %d texts, %d letters, %d B, %d B free in bank %d' % (
+            inputs, n, len(store.texts), len(store.gdata), store.size(), room - store.size() - stream.parts[0][2],
+            stream.parts[0][0]))
+
+
+def test_spill():
+    """large sections leave bank 2 for the first pool bank with room, the largest first, until LOW_ROOM is free"""
+    big = [[k] * 1 + list(range(1, 256)) * 2 + [k] * n for k, n in ((1, 90), (2, 60), (3, 30))]
+    progs = [dict(secs=[('sram', 0, b) for b in big] + [('sram', 0, [7] * 50)], edits=[], selects=[], load=None)]
+    size = [len(P.zr_pack(b)) for b in big]
+    assert min(size) >= P.SPILL_MIN and size == sorted(size, reverse=True), size
+    room = {3: (100, 100 + size[0] - 1), 4: (0, size[0] + size[2]), 7: (9, 5000)}
+    got = P.spill_secs(progs, room, P.POOL_AT)
+    assert [got[tuple(P.zr_pack(b))] for b in big] == [(4, 0), (3, 100), (4, size[0])], got
+    assert P.spill_secs(progs, room, P.POOL_AT - P.LOW_ROOM) == {}
+    assert len(P.spill_secs(progs, room, P.POOL_AT - P.LOW_ROOM + 1)) == 1
+
+
 def test_stream_pool():
     # every program's font runs give its set's tiles in glyph order; the 180 program turns the 0 set at upload
     data, (stream, progs, db, npool) = stream_of()
@@ -148,10 +207,13 @@ def test_stream_pool():
         font = {}
         for s in range(nsec):
             e = fields(P.SEC_FIELDS, d[P.DIR_HEAD + P.SEC_BYTES * s:P.DIR_HEAD + P.SEC_BYTES * (s + 1)])
-            if P.SINKS[e['sink']] in ('sram', 'sram_turn') and e['addr'] >= fb:
+            sink = P.SINKS[e['sink']]
+            if sink in ('sram', 'sram_turn', 'text', 'text_turn') and e['addr'] >= fb:
                 at = P.stream_at(stream, e['bank'], e['off'])
                 raw = P.zr_unpack(stream[at:at + e['len']])
-                assert P.SINKS[e['sink']] == ('sram_turn' if o == 180 else 'sram')
+                if sink.startswith('text'):
+                    raw = sum(text_tiles(stream.store, stream[at:at + e['len']]), [])
+                assert sink.endswith('_turn') == (o == 180), (oi, sink)
                 for k in range(0, len(raw), 216):
                     t = raw[k:k + 216]
                     font[e['addr'] + k // 3] = P.turn_packed(t) if o == 180 else t
@@ -290,13 +352,14 @@ def test_value_table():
 
 
 def play_list(stream, at, image, wins):
-    """a section list of the stream (count byte + SEC_FIELDS entries) played as the player plays it: bank 2 sections
-    unpacked into the SRAM image (sram) or the window-control words (winctrl, winctrl_b0 = byte 0 of a word)"""
+    """a section list of the stream (count byte + SEC_FIELDS entries) played as the player plays it: sections of
+    any bank's part unpacked into the SRAM image (sram) or the window-control words (winctrl, winctrl_b0 = byte 0 of a
+    word)"""
     W = P.WORD_BYTES
     for k in range(stream[at]):
         f = fields(P.SEC_FIELDS, stream[at + 1 + k * P.SEC_BYTES:][:P.SEC_BYTES])
-        assert f['bank'] == P.STREAM_BANK, f  # a select record uploads no tile
-        raw = P.zr_unpack(stream[f['off']:f['off'] + f['len']])
+        at_ = P.stream_at(stream, f['bank'], f['off'])
+        raw = P.zr_unpack(stream[at_:at_ + f['len']])
         sink = P.SINKS[f['sink']]
         if sink == 'sram':
             image[f['addr'] * W:f['addr'] * W + len(raw)] = raw
@@ -316,20 +379,24 @@ def test_select_table():
     # look gives the fresh image at that value, and the move back to B gives the built page again
     data, (stream, progs, db, npool) = stream_of()
     W = P.WORD_BYTES
-    menu = D.load_menu(data['menu_path'], 'picture', D.RELEASE_VERSION)
-    rows = D.read_table(os.path.join(ROOT, 'spec', 'menu', 'consumers.tsv'))
-    none = {r['label'] for r in rows if r['page'] == 'picture' and r['consumer'] == '-'}
-    assert none == set(), none
-    want_rows = [n for n, r in enumerate(menu) if r['kind'] == 'item' and r['state'] != 'disabled' and r['label'] not in none]
+    cons = D.read_table(os.path.join(ROOT, 'spec', 'menu', 'consumers.tsv'))
+    menus = {}
     panel = P.board_profile(data)
     nglyph = P.GLYPH_COUNT
     seen = 0
     for pi, prog in enumerate(progs):
         d = stream[pi * db:(pi + 1) * db]
         st = d[18] << 8 | d[19]
-        if prog['page'] != 'picture':
-            assert st == 0, (pi, prog['page'])
+        page = prog['page']
+        if page not in menus:
+            menus[page] = D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)
+        menu = menus[page]
+        if not any(r['state'] == 'selected' for r in menu):
+            assert st == 0, (pi, page)
             continue
+        none = {r['label'] for r in cons if r['page'] == page and r['consumer'] == '-'}
+        want_rows = [n for n, r in enumerate(menu)
+                     if r['kind'] == 'item' and r['state'] != 'disabled' and r['label'] not in none]
         o = D.ORIENTS[pi % len(D.ORIENTS)]
         built, n = stream[st], stream[st + 1]
         assert menu[built]['state'] == 'selected', built
@@ -363,7 +430,7 @@ def test_select_table():
         pill = P.G.WINDOW_BASE + P.G.WINDOW_WORDS * P.PILL_WINDOW
         for r in recs:
             label = menu[r['row']]['label']
-            lay, sx = P.page_layout(data, panel, o, 'picture', select={'picture': label})
+            lay, sx = P.page_layout(data, panel, o, page, select={page: label})
             rows = P.sram_rows(sx, o, prog['mode'][1], data['limits']['max_row_height'])
             image, wins = list(prog['image']), {}
             move(image, wins, built, r['row'])
@@ -619,7 +686,7 @@ def test_card_compact():
     W = P.WORD_BYTES
     picture = [n for n, r in enumerate(D.load_menu(data['menu_path'], 'picture', D.RELEASE_VERSION))
                if r.get('picture') == 'yes']
-    assert picture == [1, 2, 4, 5, 7], picture
+    assert picture == [1, 2, 3, 4, 5], picture
     seen = {}
     for pi, prog in enumerate(progs):
         comp = [e for e in prog['edits'] if e['row'] & P.COMPACT_ROW]
@@ -700,7 +767,7 @@ def test_card_compact():
                 lst = stream[f[key]:]
                 assert lst[0] == len(e[key]), (pi, key)
                 assert all(P.SINKS[lst[1 + k * P.SEC_BYTES]] in ('sram', 'winctrl', 'winctrl_b0') +
-                           (('sram_turn',) if load else ()) for k in range(lst[0])), (pi, key)
+                           (('sram_turn', 'text', 'text_turn') if load else ()) for k in range(lst[0])), (pi, key)
             seen[o] = seen.get(o, 0) + 1
     # every orientation: at 90 / 270 svc_osd plays the lists with the font library turned back (page_program)
     assert sorted(seen) == [0, 90, 180, 270] and set(seen.values()) == {len(picture)}, seen
@@ -733,14 +800,14 @@ def test_load_row():
             def upload(secs):
                 got = {}
                 for sink, a, b in secs:
-                    if a < prog['glyph_base'] or sink not in ('sram', 'sram_turn'):
+                    if a < prog['glyph_base'] or sink not in ('sram', 'sram_turn', 'text', 'text_turn'):
                         continue
-                    ts = pool[b[1]:b[2]] if isinstance(b, tuple) else \
+                    ts = P.tiles_of(pool, b) if isinstance(b, tuple) else \
                         [b[k:k + wpt * W] for k in range(0, len(b), wpt * W)]
-                    assert (sink == 'sram_turn') == (isinstance(b, tuple) and o == 180), (pi, sink)
+                    assert sink.endswith('_turn') == (isinstance(b, tuple) and o == 180), (pi, sink)
                     for k, t in enumerate(ts):
                         got[(a - prog['glyph_base']) // wpt + k] = \
-                            list(P.turn_packed(t) if sink == 'sram_turn' else t)
+                            list(P.turn_packed(t) if sink.endswith('_turn') else t)
                 return got
             page = upload(prog['secs'])
             turned = lambda k: list(P.turn_packed(pool[pidx[k]]) if o == 180 else pool[pidx[k]])  # noqa: E731
@@ -926,7 +993,7 @@ def test_fw_enum_rows_have_records():
             fw, _info = K.fw_pages(K.menu_pages(), K.consumers(), K.stream_pages())
             want = {(n, d['label']) for n, _t, r in fw for d in r
                     if d['kind'] == 'ENUM' and not d['disabled'] and not d.get('fw_off')}
-            assert ('picture', 'Orientation') in want, (inputs, want)
+            assert ('osd', 'Rotation') in want and ('osd', 'Position') in want, (inputs, want)
             data, (_stream, progs, _db, _npool) = stream_of(inputs)
             assert want <= set(P.enum_settings_of(data)), (inputs, want - set(P.enum_settings_of(data)))
             for page, label in want:
@@ -964,20 +1031,18 @@ def check_enum_table(data, stream, progs, db):
             # m4-23: a label choice record (gen_osd_page label_records: the label's forms, no dash, label_scene)
             lab = en.get('label_form', False)
             dash = not lab and (prog['page'], en['label']) not in P.enum_settings_of(data)
-            assert en['choices'][f['menu']] in ('H+ V+', 'not read yet', 'Keep', 'HDMI', 'Auto', '0°', 'Off', 'No signal',
-                                              'Refresh'), pi
+            row = [x for x in D.load_menu(data['menu_path'], prog['page'], D.RELEASE_VERSION)
+                   if x['label'] == en['label'] and x['kind'] != 'title'][0]
+            # built with the value of menu.tsv (a label record: the row's own label)
+            assert en['choices'][f['menu']] == (en['label'] if lab else row['value']), (pi, en['label'])
             assert (en['choices'][-1] is None) == dash, pi
             if lab:
                 # the DP signal card's input name, or the refused card's range label (design:refusal-card)
                 assert en['choices'] == ([f for f, _ in P.RANGE_FORMS] if prog['page'] == 'refused' else
                                          ['HDMI', 'USB-C']), (pi, en['choices'])
             elif not dash:
-                assert n == {'Aspect': 6, 'Orientation': 4, 'Sharpness': 5, 'Audio': 2, 'Mute': 2,
-                             'Input': 3 if prog['page'] == 'picture' else 2}[en['label']] and \
-                    None not in en['choices'], (pi, en['choices'])
+                assert en['choices'] == row['choices'].split('|') and n > 1, (pi, en['choices'])
             words = [stream[f['words'] + 2 * k] << 8 | stream[f['words'] + 2 * k + 1] for k in range(f['cells'])]
-            row = [x for x in D.load_menu(data['menu_path'], prog['page'], D.RELEASE_VERSION)
-                   if x['label'] == en['label'] and x['kind'] != 'title'][0]
             built = row['value']
 
             def scene_of(i, c):
@@ -1016,23 +1081,27 @@ def test_class_order():
 
 
 def test_dp_variant():
-    """the DP input variant (osd_design.INPUTS 'dp', spec/osd/menu_dp.tsv): the same rows in the same order as menu.tsv
-    (an overlay row replaces its row in place, so the row numbers of the firmware menu stay), its pool in banks 3, 4,
-    7 within each bank's room, every section inside its bank's part, info / details Input as enum records without a
+    """the DP input variant (osd_design.INPUTS 'dp', spec/osd/menu_dp.tsv): the rows of menu.tsv in the same order (an
+    overlay row replaces its row in place) and the input select on the first page above LED, its pool in banks 3, 4,
+    7 within each bank's room, every section inside its bank's part, details Input as enum records without a
     dash (HDMI | USB-C, built HDMI) walked like test_enum_table; an overlay row that is not one menu.tsv row fails"""
     base, data = D.load_all(), D.load_all(inputs='dp')
     assert data['pool_banks'] == (3, 4, 7) and base['pool_banks'] == D.POOL_BANKS
     for page in D.PAGES + D.LIVE_PAGES:
         rows = [(r['kind'], r['label']) for r in D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)]
+        if page == 'menu':
+            i = rows.index(('item', 'Input'))
+            assert rows[i + 1] == ('item', 'LED'), rows
+            rows = rows[:i] + rows[i + 1:]
         assert rows == [(r['kind'], r['label']) for r in D.load_menu(base['menu_path'], page, D.RELEASE_VERSION)]
-    pic = [r for r in D.load_menu(data['menu_path'], 'picture', D.RELEASE_VERSION) if r['label'] == 'Input'][0]
+    pic = [r for r in D.load_menu(data['menu_path'], 'menu', D.RELEASE_VERSION) if r['label'] == 'Input'][0]
     assert (pic['value'], pic['choices'], pic['state']) == ('Auto', 'Auto|HDMI|USB-C', 'normal')
     data, (stream, progs, db, npool) = stream_of('dp')
     rooms = D.pool_rooms(banks=data['pool_banks'])
     assert [b for b, _, _ in stream.parts] == [3, 4, 7]
-    # the last bank may be empty (its array then holds one 0xFF byte no section names)
+    # a bank may be empty (its array then holds one 0xFF byte no section names)
     assert all(0 <= n <= room for (_, _, n), room in zip(stream.parts, rooms)), (stream.parts, rooms)
-    assert all(n for _, _, n in stream.parts[:-1]), stream.parts
+    assert stream.parts[0][2] > 0, stream.parts
     parts = {bank: n for bank, _, n in stream.parts}
     fa = P.field_at(P.SEC_FIELDS)
     for i in range(len(progs)):
@@ -1043,8 +1112,8 @@ def test_dp_variant():
             n = e[fa['len']] << 8 | e[fa['len'] + 1]
             assert off + n <= (stream.low if bank == P.STREAM_BANK else parts[bank]), (i, k, bank, off, n)
     got = {(p['page'], en['label']): en['choices'] for p in progs for en in p['enums']}
-    assert got[('info', 'Input')] == got[('details', 'Input')] == ['HDMI', 'USB-C'], got
-    assert got[('picture', 'Input')] == ['Auto', 'HDMI', 'USB-C'], got  # the select: a setting, no dash
+    assert got[('details', 'Input')] == ['HDMI', 'USB-C'], got
+    assert got[('menu', 'Input')] == ['Auto', 'HDMI', 'USB-C'], got  # the select: a setting, no dash
     # m4-23: the signal card's label names the shown input (osd_design.label_choices), built HDMI, no dash
     assert got[('signal', 'HDMI')] == ['HDMI', 'USB-C'], got
     sig = [en for p in progs for en in p['enums'] if (p['page'], en['label']) == ('signal', 'HDMI')]
@@ -1054,7 +1123,7 @@ def test_dp_variant():
     with tempfile.TemporaryDirectory() as tmp:
         over = os.path.join(tmp, 'menu_dp.tsv')
         with open(data['menu_path'][1]) as f:
-            text = f.read().replace('picture\titem\tInput', 'picture\titem\tInputs')
+            text = f.read().replace('details\tline\tInput', 'details\tline\tInputs')
         with open(over, 'w') as f:
             f.write(text)
         try:
@@ -1067,16 +1136,16 @@ def test_dp_variant():
 
 def test_audio_variant():
     """the input variant of the images with the audio output (osd_design.INPUTS 'audio', spec/osd/menu_audio.tsv): the
-    menu.tsv rows of every page plus one page row above Exit, the page Audio after the setting pages (the page codes
+    menu.tsv rows of every page plus one page row above LED, the page Audio after the setting pages (the page codes
     before it stay), every select record and value of the page, the pool within each bank's room (bank 7 with the
     variant's own code reserve), and a `before` that names no row fails"""
     base, data = D.load_all(), D.load_all(inputs='audio')
     labels = lambda d, page: [(r['kind'], r['label']) for r in D.load_menu(d['menu_path'], page, D.RELEASE_VERSION)]
     for page in D.PAGES + D.LIVE_PAGES:
         rows, was = labels(data, page), labels(base, page)
-        if page == 'picture':
+        if page == 'menu':
             i = rows.index(('item', 'Audio'))
-            assert rows[i + 1] == ('item', 'Exit'), rows
+            assert rows[i + 1] == ('item', 'LED'), rows
             rows = rows[:i] + rows[i + 1:]
         assert rows == was, (page, rows, was)
     assert labels(data, 'audio') == [('title', 'Audio'), ('item', 'Audio'), ('item', 'Volume'), ('item', 'Mute'),
@@ -1086,7 +1155,7 @@ def test_audio_variant():
     data, (stream, progs, db, npool) = stream_of('audio')
     rooms = D.pool_rooms(banks=data['pool_banks'], inputs='audio')
     assert rooms[-1] < D.pool_rooms(banks=data['pool_banks'])[-1]
-    assert all(0 < n <= room for (_, _, n), room in zip(stream.parts, rooms)), (stream.parts, rooms)
+    assert all(0 <= n <= room for (_, _, n), room in zip(stream.parts, rooms)), (stream.parts, rooms)
     mine = [p for p in progs if p['page'] == 'audio']
     assert len(mine) == len(D.ORIENTS)
     for p in mine:
@@ -1101,9 +1170,9 @@ def test_audio_variant():
         over = os.path.join(tmp, 'menu_audio.tsv')
         with open(data['menu_path'][1]) as f:
             lines = f.read().split('\n')
-        at = [i for i, ln in enumerate(lines) if ln.startswith('picture\titem\tAudio')]
+        at = [i for i, ln in enumerate(lines) if ln.startswith('menu\titem\tAudio')]
         assert len(at) == 1, at
-        lines[at[0]] = lines[at[0]].replace('\tExit\t', '\tQuit\t')
+        lines[at[0]] = lines[at[0]].replace('\tLED\t', '\tQuit\t')
         with open(over, 'w') as f:
             f.write('\n'.join(lines))
         try:
@@ -1120,7 +1189,7 @@ def test_input_name_defs():
     one = P.input_name_defs(D.load_all())
     dp = P.input_name_defs(D.load_all(inputs='dp'))
     assert one[0] == dp[0] and '0xFFu' in one[0]
-    for name in ('INFO_INPUT', 'PICTURE_INPUT', 'DETAILS_INPUT'):
+    for name in ('MENU_INPUT', 'DETAILS_INPUT'):
         assert any(re.match(r'#define OSD_PG_ROW_%s\s+OSD_PG_ROW_ABSENT$' % name, ln) for ln in one), one
         assert not any('OSD_PG_ROW_%s ' % name in ln for ln in dp), dp
     assert not any('OSD_PG_INPUT_' in ln for ln in one), one

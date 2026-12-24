@@ -187,7 +187,7 @@ inline bool int1_dbg_cmd(uint8_t g)
 			/* C5 40 s: input select (DP builds, kernel/int1_dp.h) */
 			ok = 1u;
 		} else if (int1_efuse_test(b)) {
-			/* C5 4C t a: eFuse dump (DEBUG builds, kernel/int1_efuse.h) */
+			/* C5 4C t a, C5 4E s: eFuse dump, SSC sampler (kernel/int1_efuse.h) */
 			ok = 1u;
 		}
 		/* safe mode: only reset (03) and the record clears (06, 07) */

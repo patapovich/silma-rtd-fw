@@ -13,8 +13,15 @@
 #include "port/compiler.h"
 #include "lib/records.h" /* uint8_t, E_* codes */
 
-/* the builds that link the core test (svc/svc.h hooks, kernel/int1.h INT1_CORE_IMAGE) */
+/*
+ * the builds that link the core test (svc/svc.h hooks, kernel/int1.h INT1_CORE_IMAGE), and the core
+ * image of a new board, which runs it by itself (spec/first.md)
+ */
+#ifdef SILMA_FIRST_CORE
+#define CORE_TEST_IMAGE 1
+#else
 #define CORE_TEST_IMAGE (SILMA_DEBUG && !SILMA_LAB && !SILMA_DP)
+#endif
 
 #if CORE_TEST_IMAGE
 /**

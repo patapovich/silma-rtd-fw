@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * The time of a display enable stop on the time base of the backlight PWM (spec/backlight.md
- * "Frame lock"): DEBUG images with the PWM, not DP. HICODE.
+ * "Frame lock"): DEBUG images with the PWM, not DP. Code bank 7.
  */
 #include "chip_fields.h"
 #include "hal/reg.h"

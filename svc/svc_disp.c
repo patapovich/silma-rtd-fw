@@ -705,9 +705,15 @@ static void disp_on_avmute(void)
 	disp_hr_black(svc_in.avmute);
 }
 
-/* EV_IN_RESUME / EV_IN_SHOW: stored plan again, frame sync, clean frames (design:glitch-return) */
+/*
+ * EV_IN_RESUME / EV_IN_SHOW: stored plan again, frame sync, clean frames (design:glitch-return). A
+ * picture that a tune showed before the receiver's return (the park came in DS_HOLD) stays: its
+ * arm found the receiver outside RXS_LOCKED, so it is armed again here
+ */
 static void disp_on_resume(void)
 {
+	if (disp.state == DS_ACTIVE)
+		svc_input_armed();
 	if (disp.state != DS_GLITCH && disp.state != DS_QUIET)
 		return;
 	disp_hr_inc(HR_DISP_RETURNS);

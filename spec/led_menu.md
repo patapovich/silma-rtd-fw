@@ -70,59 +70,51 @@ pin, so a swapped unit keeps every choice.
 
 ## Boards with fewer LEDs (universal, board data)
 
-| board LEDs (`BOARD_LEDS` + LED data) | LED pages |
+| board LEDs (`BOARD_LEDS` + LED data) | LED page |
 |---|---|
-| 0 | hidden (as today, `tools/gen_keys.py` PAGE_NEEDS) |
-| 1 | colour rows show On, Off (On = the board's LED, whatever its colour); no Swap row; a stored Green / Red / Both lights the one LED; the style rows stay; the level rows only if the LED's pin can dim (PWM pin or tick slots) |
+| 0 | no page and no row LED on the first page (`tools/osd_design.py` board_rows) |
+| 1 | the row Colour shows On, Off (On = the board's LED, whatever its colour); no Swap row; a stored Green / Red / Both lights the one LED; Style stays; Level only if the LED's pin can dim (PWM pin or tick slots) |
 | 2 | every row |
 
-## Pages and rows (two pages: the OSD memory)
+## Page and rows
 
-One page with every row does not fit the OSD memory of the bench panel: every choice of an enum row has its tiles
-loaded with the page (`osd/STYLE.md` "Memory"), and the 11 rows need 152 tiles = 11115 words at the menu's text size
-(limit 10240 - 216 headroom = 10024), which would force the whole menu set down to the small 12 x 18 cell mode.
-Measured with `tools/osd_design.layout_pages` on the board profile (lp097qx1, key set rocker3), the menu set
-(info, picture, quick) plus the page, 24 x 36 cells, em 33, at 0 and 90 degrees (AUTO, bl-155e):
+One page `LED`, opened by the row LED of the first page (`osd/STYLE.md` "Page tree"). Its row State picks the state;
+the rows Colour, Style and Level under it belong to that state.
 
-| layout | page tiles | page words | room left of 10024 | new tiles in flash |
-|---|---|---|---|---|
-| one page "LED", 11 rows | 152 | 11115 | -1091 (does not fit) | - |
-| page "LED": Preset, Picture, Searching, No signal, Swap colours | 84 | 6132 | 3892 | 74 |
-| page "LED style": Picture / Searching / No signal style and level | 99 | 7253 | 2771 | 99 |
+| row (short) | choices | default |
+|---|---|---|
+| Preset | Factory, No signal, Picture, Off, Custom | Factory |
+| State | Picture, Searching, No signal | Picture (not stored) |
+| Colour | Green, Red, Both, Off | Green (No signal, Searching: Red) |
+| Style | Steady, Breathing, Blink | Steady |
+| Level | 100 %, 50 %, 25 %, 20 % | 100 % |
+| Swap colours (Swap) | Off, On | Off |
+| Back | | |
 
-two pages, in this order after the picture page:
-
-| page | row | label (short) | choices | default |
-|---|---|---|---|---|
-| LED | Preset | Preset | Factory, No signal only, Picture only, All off, Custom | Factory |
-| LED | Picture | Picture | Green, Red, Both, Off | Green |
-| LED | Searching | Searching | Green, Red, Both, Off | Red |
-| LED | No signal | No signal | Green, Red, Both, Off | Red |
-| LED | Swap colours | Swap | Off, On | Off |
-| LED style | Picture style | Pic. style | Steady, Breathing, Blink | Steady |
-| LED style | Picture level | Pic. level | 100 %, 50 %, 25 %, 20 % | 100 % |
-| LED style | Searching style | Search style | Steady, Breathing, Blink | Steady |
-| LED style | Searching level | Search level | 100 %, 50 %, 25 %, 20 % | 100 % |
-| LED style | No signal style | No sig. style | Steady, Breathing, Blink | Steady |
-| LED style | No signal level | No sig. level | 100 %, 50 %, 25 %, 20 % | 100 % |
-
-The pages are drawn by the OSD page stream once it has page programs for them and select records for their rows
-(open item OSD-MENU-DRAW, `keys/README.md` "Only what the OSD can draw"): until then the firmware menu table leaves
-them out like today's LED page, the values are reached by the store (load, DEBUG set) and the consumer code is
-host-tested. The flash cost of the 173 new tiles (24 x 36, 2-bit, zero-run packed in the pool banks) is checked by
-the stream build of that work (`tools/gen_osd_page.py --tiles`), not here.
+- One page and not a row per state and part (USER #510 leaves the menu's form to the design): every choice of
+  an enum row has its tiles loaded with the page (`osd/STYLE.md` "Memory"), and 11 rows need 11115 words of the bench
+  panel's OSD memory (limit 10240 - 216 headroom = 10024). The design before 2026-12-23 had two pages, `LED` and
+  `LED style`, with a row per state; a state's look was then spread over two pages.
+- State is the menu's own value: it is never stored, and the page always opens with Picture, so the same presses reach
+  the same row each time.
+- **The LEDs show the state picked**: while the page is open both LEDs have the look of the state in the row
+  State, whatever the monitor's own state is; a change of Colour, Style, Level, Preset or Swap shows at once. Without
+  it Searching and No signal would be chosen blind, because the menu is seen with a picture on. BACK, a close and the
+  idle close give every state its own look back. A cursor move does not start the style again. `svc/svc_menu.c`
+  led_page() gives the LED service the same look for all three states; the store never sees it.
+- The boot looks, SAFE and the DEBUG hold-off are not changed by it (they are not user states).
 
 ## Preset row (derived, not stored)
 
 | preset | Picture | Searching | No signal |
 |---|---|---|---|
 | Factory | Green, Steady, 100 % | Red, Steady, 100 % | Red, Steady, 100 % |
-| No signal only | Off | Red, Steady, 100 % | Red, Steady, 100 % |
-| Picture only | Green, Steady, 100 % | Off | Off |
-| All off | Off | Off | Off |
+| No signal | Off | Red, Steady, 100 % | Red, Steady, 100 % |
+| Picture | Green, Steady, 100 % | Off | Off |
+| Off | Off | Off | Off |
 | Custom | any other set | | |
 
-- 'No signal only' lights the LED whenever there is no picture: Searching is a no-signal state for the user too
+- 'No signal' lights the LED whenever there is no picture: Searching is a no-signal state for the user too
   (USER example "red only when there is no signal").
 - The row shows the preset the three states match (an Off state matches whatever its style and level are);
   otherwise Custom. It has no stored value: it is computed from the state values after the load and after every
@@ -193,6 +185,9 @@ from the old one; the next save writes the new form:
 
 ## Code plan (stage cut)
 
+The history of the parts; the two pages it names became one page on 2026-12-23 ("Page and rows"). The store fields
+(`enum led_menu_field`, three per state) and the DEBUG command `C5 45 o v` did not change with it.
+
 1. Code (bl-155f): `settings/values.tsv` rows 19-22 (18 went to the aspect row first) + reserved 12 / 13, migration in the settings load, host test
    of every old value; `osd/menu.tsv` the two pages (rows above, notes), `tools/gen_keys.py` page "ledstyle" needs
    and the one-LED rule (choices On | Off, no Swap row, level rows by the LED data), `menu/consumers.tsv`,
@@ -224,8 +219,10 @@ from the old one; the next save writes the new form:
    (pin levels, PWM0 duty and the slot bytes per state, LED models of part 1 / 2); bench gate on the merged main's
    DEBUG image: per state the PWM0 rows, P10.1E, FE0E / FE0F and the slot bytes read back over 0x35, and the
    picture CRC unchanged while an LED dims (left open by part 2). No photo, no eyes. The values are set with the
-   DEBUG command `C5 45 o v` (`debug_slave.md`): one row of the two LED pages as a key change, after the read arm.
-3. The two OSD pages: page programs + select records with OSD-MENU-DRAW (OSD owner), proven by the stream build.
+   DEBUG command `C5 45 o v` (`debug_slave.md`): one field of a state as a key change, after the read arm.
+3. The OSD page (BL-218): page program and select records of the page `led` in every page stream, the row State and
+   the preview in `svc/svc_menu.c`; `tests/host/test_svc_menu.c` test_led_rows / test_led_page,
+   `tests/host/test_osd_design.py` pins.
 
 ## Board result (part 3)
 
@@ -251,4 +248,4 @@ Not seen on the board: Searching on an input outside the mode list, and the key 
 | id | question | belief now | test |
 |---|---|---|---|
 | OF-LED-BREATHFLICK | Does the green breath's coarse step (two levels at 20 %) read as flicker rather than a fade | acceptable: 125 ms steps of a level the tick makes exactly; no eye test, the design says what it is | none planned (USER review point if wanted) |
-| OF-LED-PRESETUX | Is a skipped Custom choice (no custom set yet) clear enough without a message | yes: the press goes on to the next preset, like every refused choice (`osd/STYLE.md` "No silent choice") | menu UX review with the pages drawn |
+| OF-LED-PRESETUX | Is a skipped Custom choice (no custom set yet) clear enough without a message | yes: the press goes on to the next preset, like every refused choice (`osd/STYLE.md` "No silent choice") | menu UX review with the page drawn |

@@ -505,6 +505,41 @@ static void test_glitch(void)
 	EXPECT(posted(SVC_OSD, EV_OSD_PARK, mark), "a glitch: the OSD overlay on again");
 }
 
+/*
+ * A glitch that comes while the picture is in the retry HOLD parks nothing. The retry shows the
+ * picture while the receiver is still in RXS_GLITCH, where that EV_DISP_ARMED arms nothing
+ * (test_svc_hdmi.c test_arm_in_glitch()); the return arms the shown picture, without a park or a
+ * tune. The same for the return of a level-2 re-set.
+ */
+static void test_glitch_in_hold(void)
+{
+	static const uint8_t back[] = { EV_IN_RESUME, EV_IN_SHOW };
+	uint16_t mark;
+	uint8_t i;
+
+	for (i = 0u; i < ARRAY_SIZE(back); i++) {
+		boot_to_active();
+		disp_run(EV_IN_GLITCH);
+		disp_run(EV_IN_RESUME);
+		disp_run(EV_TIMER); /* no DVS in the return tune: HOLD E_DVS */
+		EXPECT_EQ(last("k_timer_start", 0)->arg[1], 500u);
+		mark = fake_calls();
+		disp_run(EV_IN_GLITCH);
+		EXPECT_EQ(fake_calls(), mark); /* black already: nothing to park */
+		fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+		disp_run(EV_TIMER); /* retry: tune */
+		disp_run(EV_TIMER); /* clean frames: shown */
+		EXPECT(svc_disp_shown(), "hold retry: shown before the receiver's return");
+		mark = fake_calls();
+		disp_run(back[i]);
+		EXPECT(posted(SVC_HDMI, EV_DISP_ARMED, mark), "return %u, shown: armed again", i);
+		EXPECT(svc_disp_shown(), "return %u: the picture stays", i);
+		EXPECT(fake_find("scaler_background", mark) < 0 &&
+			       fake_find("scaler_frame_sync", mark) < 0,
+		       "return %u: no park, no tune", i);
+	}
+}
+
 /* one EV_IN_AVMUTE of svc_hdmi: the source AV mute is now @on */
 static void avmute(bool on)
 {
@@ -676,35 +711,106 @@ static void expect_window(const struct policy_vector *v, uint16_t from)
 	EXPECT_EQ(at->arg[1], panel.v_start + v->win_y);
 }
 
-/*
- * the newest expansion write since @from: @on, written between a double-buffer off and the
- * double buffer on again
+/* the conversions and the Sharpness step the picture has: written last at a show, else by change()
  */
-static void expect_range(uint16_t from, bool on, const char *what)
-{
-	int w = fake_find("colour_csc_set", from);
-	int i = w;
-	const struct fake_call *off;
-	const struct fake_call *db_on;
+static uint8_t chip_form;
+static uint8_t chip_step;
 
-	while (i >= 0) { /* the newest write */
-		w = i;
-		i = fake_find("colour_csc_set", (uint16_t)(w + 1));
-	}
-	EXPECT(w >= 0, "%s: an expansion write", what);
-	if (w < 0)
+/*
+ * the newest conversion write since @from is that of a show: all enables with the double buffer
+ * off, the buffer on again after them
+ */
+static void expect_show(uint16_t from, uint8_t form, uint8_t step, const char *what)
+{
+	const struct fake_call *csc = last("colour_csc_set", from);
+	const struct fake_call *shp = last("colour_sharp", from);
+
+	EXPECT(csc && shp, "%s: conversion and sharpness writes", what);
+	if (!csc || !shp)
 		return;
-	EXPECT_EQ(fake_call_at((uint16_t)w)->arg[0], on ? COLOUR_CSC_EXPAND : 0u);
-	/* the newest buffer write before it (a change waits for the blank between the two) */
-	for (i = w - 1; i > 0; i--)
-		if (strcmp(fake_call_at((uint16_t)i)->verb, "scaler_double_buffer") == 0)
+	EXPECT_EQ(csc->arg[0], form);
+	EXPECT_EQ(shp->arg[0], step);
+	EXPECT(strcmp((csc - 3)->verb, "scaler_double_buffer") == 0 && (csc - 3)->arg[0] == 0u &&
+		       strcmp((csc - 2)->verb, "colour_csc_prepare") == 0 &&
+		       strcmp((csc - 1)->verb, "colour_csc_first") == 0 && shp == csc + 1,
+	       "%s: buffer off, tables, first and second conversion, sharpness", what);
+	EXPECT(last("scaler_double_buffer", from) > shp &&
+		       last("scaler_double_buffer", from)->arg[0] == 1u,
+	       "%s: the double buffer on again", what);
+	chip_form = form;
+	chip_step = step;
+}
+
+/*
+ * run_change() - run the passes of a change under a shown picture and follow what the chip does
+ *
+ * The enables go through the double buffer: written after ready(false), taken together after
+ * ready(true), for certain once a blank has passed. The peaking, the gains and the offsets of a
+ * running conversion act at once: in the display blank only. The peaking needs the luma form.
+ */
+static void run_change(uint16_t from, uint8_t form, uint8_t step, const char *what)
+{
+	bool blank = false;  /* between the display stop and the end of the writes */
+	bool gather = false; /* between ready(false) and ready(true) */
+	bool waits = false;  /* the chip has not taken @next for certain */
+	uint8_t next = chip_form;
+	uint8_t offsets = chip_form & COLOUR_CSC_EXPAND;
+	uint16_t i, n;
+
+	for (i = 0u; i < 12u; i++) {
+		n = fake_calls();
+		svc_disp_pic_sync();
+		if (fake_calls() == n)
 			break;
-	off = i >= 0 ? fake_call_at((uint16_t)i) : NULL;
-	EXPECT(off && strcmp(off->verb, "scaler_double_buffer") == 0 && off->arg[0] == 0u,
-	       "%s: written with the double buffer off", what);
-	i = fake_find("scaler_double_buffer", (uint16_t)(w + 1));
-	db_on = i >= 0 ? fake_call_at((uint16_t)i) : NULL;
-	EXPECT(db_on && db_on->arg[0] == 1u, "%s: the double buffer on again after it", what);
+	}
+	EXPECT(i < 12u, "%s: the passes end", what);
+	for (i = from; i < fake_calls(); i++) {
+		const struct fake_call *c = fake_call_at(i);
+
+		if (strcmp(c->verb, "scaler_blank_enter") == 0) {
+			if (waits)
+				chip_form = next;
+			waits = false;
+		} else if (strcmp(c->verb, "scaler_blank_show") == 0) {
+			blank = true;
+		} else if (strcmp(c->verb, "scaler_blank_leave") == 0) {
+			blank = false;
+		} else if (strcmp(c->verb, "scaler_double_buffer") == 0) {
+			EXPECT(false, "%s: the double buffer stays on", what);
+		} else if (strcmp(c->verb, "scaler_double_buffer_ready") == 0) {
+			EXPECT(gather == (c->arg[0] != 0u) && !waits && !blank,
+			       "%s: one group at a time", what);
+			gather = c->arg[0] == 0u;
+			waits = !gather;
+			if (waits && chip_step != SHARP_OFF)
+				EXPECT((next & COLOUR_CSC_LUMA) != 0u, "%s: peaking off first",
+				       what);
+		} else if (strcmp(c->verb, "colour_csc_prepare") == 0 ||
+			   strcmp(c->verb, "colour_csc_first") == 0) {
+			EXPECT(gather, "%s: %s waits in the double buffer", what, c->verb);
+			next = c->arg[0];
+		} else if (strcmp(c->verb, "colour_csc_set") == 0) {
+			EXPECT(gather || blank, "%s: the second conversion", what);
+			if (chip_form != 0u && c->arg[0] != 0u &&
+			    (c->arg[0] & COLOUR_CSC_EXPAND) != offsets)
+				EXPECT(blank, "%s: other offsets in the blank", what);
+			if (c->arg[0] != 0u)
+				offsets = c->arg[0] & COLOUR_CSC_EXPAND;
+		} else if (strcmp(c->verb, "colour_sharp") == 0) {
+			EXPECT(blank, "%s: the peaking in the blank", what);
+			chip_step = c->arg[0];
+			EXPECT(chip_step == SHARP_OFF ||
+				       (!waits && (chip_form & COLOUR_CSC_LUMA) != 0u),
+			       "%s: the peaking works on luma", what);
+		} else if (strcmp(c->verb, "colour_contrast") == 0) {
+			EXPECT(blank, "%s: the gains in the blank", what);
+		}
+	}
+	EXPECT(!waits && !gather && !blank, "%s: nothing left open", what);
+	EXPECT_EQ(chip_form, form);
+	EXPECT_EQ(chip_step, step);
+	if (form != 0u)
+		EXPECT_EQ(offsets, form & COLOUR_CSC_EXPAND);
 }
 
 /*
@@ -718,17 +824,15 @@ static void test_range(void)
 
 	svc_in.limited = false;
 	boot_to_active();
-	expect_range(0u, false, "auto, full-range source");
+	expect_show(0u, 0u, SHARP_OFF, "auto, full-range source");
 	mark = fake_calls();
 	EXPECT_EQ(svc_disp_range_set(RANGE_LIMITED), E_OK);
-	svc_disp_pic_sync();
-	expect_range(mark, true, "limited while shown");
+	run_change(mark, COLOUR_CSC_EXPAND, SHARP_OFF, "limited while shown");
 	mark = fake_calls();
 	EXPECT_EQ(svc_disp_range_set(RANGE_SETTING_MAX + 1u), E_ARG);
 	EXPECT_EQ(fake_calls(), mark);
 	EXPECT_EQ(svc_disp_range_set(RANGE_FULL), E_OK);
-	svc_disp_pic_sync();
-	expect_range(mark, false, "full while shown");
+	run_change(mark, 0u, SHARP_OFF, "full while shown");
 	/* out of the picture: stored, written at the next show (auto, a limited source now) */
 	disp_run(EV_IN_LOST);
 	mark = fake_calls();
@@ -741,37 +845,14 @@ static void test_range(void)
 	stream_ok();
 	disp_run(EV_TIMER);
 	EXPECT_EQ(last("scaler_background", mark)->arg[0], 0u); /* shown */
-	expect_range(mark, true, "auto, limited source at the show");
+	expect_show(mark, COLOUR_CSC_EXPAND, SHARP_OFF, "auto, limited source at the show");
 	mark = fake_calls();
 	EXPECT_EQ(svc_disp_range_set(RANGE_FULL), E_OK);
-	svc_disp_pic_sync();
-	expect_range(mark, false, "full over a limited source");
+	run_change(mark, 0u, SHARP_OFF, "full over a limited source");
+	mark = fake_calls();
 	EXPECT_EQ(svc_disp_range_set(RANGE_AUTO), E_OK);
-	svc_disp_pic_sync();
+	run_change(mark, COLOUR_CSC_EXPAND, SHARP_OFF, "auto again");
 	svc_in.limited = false;
-}
-
-/* the newest write of the sharpness pair since @from: conversions @form, then step @step */
-static void expect_sharp(uint16_t from, uint8_t form, uint8_t step, const char *what)
-{
-	const struct fake_call *csc = last("colour_csc_set", from);
-	const struct fake_call *shp = last("colour_sharp", from);
-	const struct fake_call *db = last("scaler_double_buffer", from);
-	const struct fake_call *off;
-
-	EXPECT(csc && shp && db, "%s: conversion, sharpness and double buffer writes", what);
-	if (!csc || !shp || !db)
-		return;
-	EXPECT_EQ(csc->arg[0], form);
-	EXPECT_EQ(shp->arg[0], step);
-	EXPECT(shp == csc + 1, "%s: the block straight after the conversions", what);
-	for (off = csc; off->arg[0] != 0u || strcmp(off->verb, "scaler_double_buffer") != 0;)
-		off--;
-	EXPECT(!(last("scaler_double_buffer", from) == off), "%s: buffer off before both", what);
-	/* tables and codes before the blank */
-	EXPECT(strcmp((off + 1)->verb, "colour_csc_prepare") == 0 && (off + 1)->arg[0] == form,
-	       "%s: the tables first", what);
-	EXPECT(db > shp && db->arg[0] == 1u, "%s: the double buffer on again", what);
 }
 
 /* the store's Contrast and Sharpness as svc/svc_set.c hands them over */
@@ -789,34 +870,25 @@ static void contrast_set(uint8_t v)
 	svc_disp_values(store_live);
 }
 
-/*
- * one pass of the seek that meets the blank: @verb straight after the display stop; before it,
- * straight after the input stop, only the first conversion, and only with the second one
- */
-static void sync_in_blank(uint16_t mark, const char *verb)
+/* one pass of the seek that meets the blank: the gains straight after the display stop */
+static void gain_in_blank(uint16_t mark)
 {
-	EXPECT(fake_find(verb, mark) < 0 && posted(SVC_SET, EV_SET_PICTURE, mark),
-	       "shown: the seek is posted, no %s yet", verb);
+	EXPECT(fake_find("colour_contrast", mark) < 0 && posted(SVC_SET, EV_SET_PICTURE, mark),
+	       "%s", "shown: the seek is posted, no gain yet");
 	svc_disp_pic_sync();
-	EXPECT(last(verb, mark) && last(verb, mark) == last("scaler_blank_show", mark) + 1,
-	       "%s straight after the display stop", verb);
-	if (strcmp(verb, "colour_csc_set") == 0) {
-		EXPECT(last("colour_csc_first", mark) == last("scaler_blank_enter", mark) + 1 &&
-			       last("colour_csc_first", mark) == last(verb, mark) - 2,
-		       "%s", "the first conversion between the input stop and the display stop");
-		EXPECT_EQ(last("colour_csc_first", mark)->arg[0], last(verb, mark)->arg[0]);
-	} else {
-		EXPECT(last(verb, mark) == last("scaler_blank_enter", mark) + 2,
-		       "%s: nothing in the input blank", verb);
-	}
-	EXPECT(last("scaler_blank_leave", mark) > last(verb, mark) &&
-		       last("scaler_blank_leave", mark) == last("scaler_double_buffer", mark) - 1,
-	       "%s: the blank left after the last write", verb);
+	EXPECT(last("colour_contrast", mark) &&
+		       last("colour_contrast", mark) == last("scaler_blank_show", mark) + 1 &&
+		       last("colour_contrast", mark) == last("scaler_blank_enter", mark) + 2,
+	       "%s", "the gains straight after the display stop");
+	EXPECT(last("colour_contrast_prepare", mark) < last("scaler_blank_enter", mark), "%s",
+	       "the codes computed before the blank");
+	EXPECT(last("scaler_blank_leave", mark) > last("colour_contrast", mark), "%s",
+	       "the blank left after the last write");
 }
 
 /*
- * design:colour "Sharpness": off at every show by default; a step while the picture shows is
- * written in the vertical blank, together with the range expansion in one conversion setting; out
+ * design:colour "Sharpness": off at every show by default; a step while the picture shows: the
+ * luma form through the double buffer, then the peaking in a blank, off the other way round; out
  * of the picture it waits for the next show
  */
 static void test_sharp(void)
@@ -825,30 +897,55 @@ static void test_sharp(void)
 
 	svc_in.limited = false;
 	boot_to_active();
-	expect_sharp(0u, 0u, SHARP_OFF, "default at the show");
+	expect_show(0u, 0u, SHARP_OFF, "default at the show");
 	mark = fake_calls();
 	sharp_set(2u);
-	sync_in_blank(mark, "colour_csc_set");
-	expect_sharp(mark, COLOUR_CSC_LUMA, 2u, "step 2 while shown");
+	EXPECT(posted(SVC_SET, EV_SET_PICTURE, mark) && fake_find("colour_csc_set", mark) < 0, "%s",
+	       "shown: the change is posted, nothing written yet");
+	run_change(mark, COLOUR_CSC_LUMA, 2u, "step 2 while shown");
+	/* step to step: the peaking only */
 	mark = fake_calls();
-	/* the range with the luma form on: both in one setting, the step kept */
+	sharp_set(1u);
+	run_change(mark, COLOUR_CSC_LUMA, 1u, "step 1");
+	EXPECT(fake_find("scaler_double_buffer_ready", mark) < 0, "%s", "step 1: no conversion");
+	/* the range with the luma form on: the step kept */
+	mark = fake_calls();
 	EXPECT_EQ(svc_disp_range_set(RANGE_LIMITED), E_OK);
-	sync_in_blank(mark, "colour_csc_set");
-	EXPECT_EQ(last("colour_csc_set", mark)->arg[0], COLOUR_CSC_LUMA | COLOUR_CSC_EXPAND);
-	EXPECT_EQ(last("colour_sharp", mark)->arg[0], 2u); /* the same step again */
+	run_change(mark, COLOUR_CSC_LUMA | COLOUR_CSC_EXPAND, 1u, "limited, step 1");
 	/* a sharpness change keeps the expansion that is on */
 	mark = fake_calls();
 	sharp_set(3u);
-	sync_in_blank(mark, "colour_csc_set");
-	expect_sharp(mark, COLOUR_CSC_LUMA | COLOUR_CSC_EXPAND, 3u, "step 3, limited");
+	run_change(mark, COLOUR_CSC_LUMA | COLOUR_CSC_EXPAND, 3u, "step 3, limited");
 	mark = fake_calls();
 	sharp_set(SHARP_OFF);
-	sync_in_blank(mark, "colour_csc_set");
-	expect_sharp(mark, COLOUR_CSC_EXPAND, SHARP_OFF, "off, limited");
+	run_change(mark, COLOUR_CSC_EXPAND, SHARP_OFF, "off, limited");
+	mark = fake_calls();
+	sharp_set(4u);
+	run_change(mark, COLOUR_CSC_LUMA | COLOUR_CSC_EXPAND, 4u, "step 4, limited");
+	/* both at once, each way */
+	mark = fake_calls();
+	EXPECT_EQ(svc_disp_range_set(RANGE_FULL), E_OK);
+	sharp_set(SHARP_OFF);
+	run_change(mark, 0u, SHARP_OFF, "full and off");
+	mark = fake_calls();
+	EXPECT_EQ(svc_disp_range_set(RANGE_LIMITED), E_OK);
+	run_change(mark, COLOUR_CSC_EXPAND, SHARP_OFF, "limited alone");
+	mark = fake_calls();
+	EXPECT_EQ(svc_disp_range_set(RANGE_FULL), E_OK);
+	sharp_set(2u);
+	run_change(mark, COLOUR_CSC_LUMA, 2u, "full and step 2");
+	/* a newer value while the enables wait */
+	mark = fake_calls();
+	sharp_set(SHARP_OFF);
+	svc_disp_pic_sync(); /* the peaking off, the conversions wait */
+	sharp_set(4u);
+	run_change(mark, COLOUR_CSC_LUMA, 4u, "off and on again at once");
+	EXPECT_EQ(svc_disp_range_set(RANGE_LIMITED), E_OK);
 	/* out of the picture: stored, written at the next show */
 	disp_run(EV_IN_LOST);
 	mark = fake_calls();
 	sharp_set(SHARP_SETTING_MAX);
+	sharp_set(3u);
 	EXPECT_EQ(fake_calls(), mark);
 	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
 	publish();
@@ -856,19 +953,21 @@ static void test_sharp(void)
 	stream_ok();
 	disp_run(EV_TIMER);
 	EXPECT_EQ(last("scaler_background", mark)->arg[0], 0u); /* shown */
-	EXPECT_EQ(last("colour_sharp", mark)->arg[0], SHARP_SETTING_MAX);
-	EXPECT_EQ(last("colour_csc_set", mark)->arg[0], COLOUR_CSC_LUMA | COLOUR_CSC_EXPAND);
-	EXPECT_EQ(svc_disp_range_set(RANGE_AUTO), E_OK);
-	svc_disp_pic_sync();
+	expect_show(mark, COLOUR_CSC_LUMA | COLOUR_CSC_EXPAND, 3u, "the next show");
+	/* no frames any more: everything at once when the search ends */
 	mark = fake_calls();
+	fake_script("scaler_blank_enter", (const uint16_t[]){ 1u }, 1u);
+	EXPECT_EQ(svc_disp_range_set(RANGE_AUTO), E_OK);
 	sharp_set(SHARP_OFF);
-	sync_in_blank(mark, "colour_csc_set");
-	expect_sharp(mark, 0u, SHARP_OFF, "off while shown");
+	while (!last("scaler_double_buffer", mark) && fake_calls() < mark + 400u)
+		svc_disp_pic_sync();
+	expect_show(mark, 0u, SHARP_OFF, "no frames");
+	fake_script("scaler_blank_enter", (const uint16_t[]){ 0u }, 1u);
 }
 
 /*
- * svc_disp_values() (the settings store): only a value that differs is written, Contrast and
- * Sharpness changed together go in one blank; out of the picture both wait for the next show
+ * svc_disp_values() (the settings store): only a value that differs is written; out of the picture
+ * the values wait for the next show
  */
 static void test_values(void)
 {
@@ -879,41 +978,39 @@ static void test_values(void)
 	live[SV_SHARPNESS] = SHARP_OFF;
 	svc_in.limited = false;
 	boot_to_active();
+	expect_show(0u, 0u, SHARP_OFF, "the show");
 	mark = fake_calls();
 	svc_disp_values(live);
 	EXPECT_EQ(fake_calls(), mark); /* the values in use */
 	live[SV_SHARPNESS] = 4u;
 	svc_disp_values(live);
-	sync_in_blank(mark, "colour_csc_set");
-	expect_sharp(mark, COLOUR_CSC_LUMA, 4u, "step 4 from the store");
+	run_change(mark, COLOUR_CSC_LUMA, 4u, "step 4 from the store");
 	EXPECT(fake_find("colour_contrast", mark) < 0, "%s", "no contrast write");
 	mark = fake_calls();
 	live[SV_CONTRAST] = 30u;
 	svc_disp_values(live);
-	sync_in_blank(mark, "colour_contrast");
+	gain_in_blank(mark);
 	EXPECT(fake_find("colour_sharp", mark) < 0 && fake_find("colour_csc_set", mark) < 0, "%s",
 	       "contrast alone: no sharpness write");
 	mark = fake_calls();
 	live[SV_CONTRAST] = 70u;
 	live[SV_SHARPNESS] = 1u;
 	svc_disp_values(live);
-	sync_in_blank(mark, "colour_csc_set");
-	expect_sharp(mark, COLOUR_CSC_LUMA, 1u, "both");
-	EXPECT(last("colour_contrast", mark) == last("colour_sharp", mark) + 1 &&
-		       last("colour_contrast", mark)->arg[0] == 70u,
+	run_change(mark, COLOUR_CSC_LUMA, 1u, "both");
+	EXPECT(last("colour_contrast", mark) == last("colour_sharp", mark) + 2 &&
+		       last("colour_contrast_prepare", mark)->arg[0] == 70u,
 	       "%s", "both in one blank");
 	mark = fake_calls();
 	svc_disp_pic_sync();
 	EXPECT_EQ(fake_calls(), mark); /* nothing waits any more */
-	/* no stop in this pass: the tables only, the buffer on again, the next pass */
+	/* no stop in this pass: nothing written, the next pass */
 	fake_script("scaler_blank_enter", (const uint16_t[]){ 1u, 0u }, 2u);
 	live[SV_SHARPNESS] = 2u;
 	svc_disp_values(live);
 	mark = fake_calls();
 	svc_disp_pic_sync();
 	EXPECT(fake_find("colour_csc_set", mark) < 0 && fake_find("colour_sharp", mark) < 0 &&
-		       posted(SVC_SET, EV_SET_PICTURE, mark) &&
-		       last("scaler_double_buffer", mark)->arg[0] == 1u,
+		       posted(SVC_SET, EV_SET_PICTURE, mark),
 	       "%s", "no stop: nothing written, the next pass");
 	/* the picture goes during the seek: the show writes both */
 	disp_run(EV_IN_LOST);
@@ -929,22 +1026,22 @@ static void test_values(void)
 	disp_run(EV_IN_TIMING);
 	stream_ok();
 	disp_run(EV_TIMER);
-	EXPECT_EQ(last("colour_sharp", mark)->arg[0], 2u);
-	EXPECT_EQ(last("colour_contrast", mark)->arg[0], CONTRAST_UNITY);
+	expect_show(mark, COLOUR_CSC_LUMA, 2u, "the show after the seek");
+	EXPECT_EQ(last("colour_contrast_prepare", mark)->arg[0], CONTRAST_UNITY);
 	mark = fake_calls();
 	svc_disp_pic_sync();
 	EXPECT_EQ(fake_calls(), mark); /* the show wrote all that waited */
 	live[SV_SHARPNESS] = SHARP_OFF;
 	svc_disp_values(live);
-	svc_disp_pic_sync();
+	run_change(mark, 0u, SHARP_OFF, "off again");
 }
 
 /* the newest contrast write since @from; -1 = none */
 static int contrast_at(uint16_t from)
 {
-	const struct fake_call *c = last("colour_contrast", from);
+	const struct fake_call *c = last("colour_contrast_prepare", from);
 
-	return c ? (int)c->arg[0] : -1;
+	return c && last("colour_contrast", from) > c ? (int)c->arg[0] : -1;
 }
 
 /*
@@ -1025,13 +1122,13 @@ static void test_colour_preset(void)
 	uint16_t mark;
 
 	boot_to_active();
-	EXPECT_EQ(last("colour_contrast", 0u)->arg[1], COLOUR_PRESET_NATIVE);
+	EXPECT_EQ(last("colour_contrast_prepare", 0u)->arg[1], COLOUR_PRESET_NATIVE);
 	mark = fake_calls();
 	store_live[SV_COLOUR] = COLOUR_PRESET_WARM;
 	svc_disp_values(store_live);
-	sync_in_blank(mark, "colour_contrast");
-	EXPECT(last("colour_contrast", mark)->arg[0] == CONTRAST_UNITY &&
-		       last("colour_contrast", mark)->arg[1] == COLOUR_PRESET_WARM,
+	gain_in_blank(mark);
+	EXPECT(last("colour_contrast_prepare", mark)->arg[0] == CONTRAST_UNITY &&
+		       last("colour_contrast_prepare", mark)->arg[1] == COLOUR_PRESET_WARM,
 	       "%s", "warm while shown, the contrast kept");
 	EXPECT(fake_find("colour_sharp", mark) < 0 && fake_find("colour_csc_set", mark) < 0, "%s",
 	       "the preset alone: no sharpness write");
@@ -1040,8 +1137,8 @@ static void test_colour_preset(void)
 	EXPECT_EQ(fake_calls(), mark); /* the preset in use */
 	contrast_set(40u);
 	svc_disp_pic_sync();
-	EXPECT(last("colour_contrast", mark)->arg[0] == 40u &&
-		       last("colour_contrast", mark)->arg[1] == COLOUR_PRESET_WARM,
+	EXPECT(last("colour_contrast_prepare", mark)->arg[0] == 40u &&
+		       last("colour_contrast_prepare", mark)->arg[1] == COLOUR_PRESET_WARM,
 	       "%s", "a contrast change keeps the preset");
 	EXPECT_EQ(sv_max[SV_COLOUR], COLOUR_PRESETS - 1); /* the store hands no other value over */
 	EXPECT_EQ(sv_default[SV_COLOUR], COLOUR_PRESET_NEUTRAL);
@@ -1056,8 +1153,8 @@ static void test_colour_preset(void)
 	disp_run(EV_IN_TIMING);
 	stream_ok();
 	disp_run(EV_TIMER);
-	EXPECT(last("colour_contrast", mark)->arg[0] == 40u &&
-		       last("colour_contrast", mark)->arg[1] == COLOUR_PRESET_COOL,
+	EXPECT(last("colour_contrast_prepare", mark)->arg[0] == 40u &&
+		       last("colour_contrast_prepare", mark)->arg[1] == COLOUR_PRESET_COOL,
 	       "%s", "the next show writes both");
 	store_live[SV_COLOUR] = COLOUR_PRESET_NATIVE;
 	contrast_set(CONTRAST_UNITY);
@@ -1093,7 +1190,7 @@ static void test_colour_srgb(void)
 		       last("colour_srgb_set", mark)->arg[0] == COLOUR_PRESET_SRGB &&
 		       last("scaler_blank_leave", mark) == last("colour_srgb_set", mark) + 1,
 	       "%s", "the stages and the gain in the blank");
-	EXPECT_EQ(last("colour_contrast", mark)->arg[1], COLOUR_PRESET_SRGB);
+	EXPECT_EQ(last("colour_contrast_prepare", mark)->arg[1], COLOUR_PRESET_SRGB);
 	/* no picture: the tables again, a part a pass, nothing else */
 	disp_run(EV_IN_LOST);
 	mark = fake_calls();
@@ -1126,7 +1223,7 @@ static void test_colour_srgb(void)
 	svc_disp_values(store_live);
 	svc_disp_pic_sync();
 	EXPECT(last("colour_srgb_set", mark)->arg[0] == COLOUR_PRESET_NEUTRAL &&
-		       last("colour_contrast", mark)->arg[1] == COLOUR_PRESET_NEUTRAL,
+		       last("colour_contrast_prepare", mark)->arg[1] == COLOUR_PRESET_NEUTRAL,
 	       "%s", "off in the blank with the gains of the next preset");
 	store_live[SV_COLOUR] = COLOUR_PRESET_NATIVE;
 	svc_disp_values(store_live);
@@ -1563,6 +1660,7 @@ int main(void)
 	test_stream_late_ok();
 	test_stream_refused_bringup();
 	test_glitch();
+	test_glitch_in_hold();
 	test_avmute_park();
 	test_rate_change();
 	test_mode_change();

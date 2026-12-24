@@ -25,8 +25,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from style import cfmt  # noqa: E402
+import target  # noqa: E402
 
-BOARD = 'pcb800869'
+BOARD = target.board()
 SPEC = 'spec/dp/pd_cfg.tsv'
 OUT_C = 'board/%s/pd_cfg.c' % BOARD
 OUT_H = 'board/%s/pd_cfg.h' % BOARD

@@ -26,6 +26,7 @@
 #include "chip_sfr.h"
 #include "chip_fields.h"
 #include "hal/reg.h"
+#include "ip/dbgslave/dbgslave_ch.h"
 #include "kernel/kshared.h"
 #include "dbg_tables.h" /* generated: peek_tab (and poke_tab in DEBUG builds) */
 
@@ -88,14 +89,14 @@ volatile __bit k_dbg_open;
 #define ST_INC16(off) ((++st_blk[(uint8_t)((off) + 1u)] == 0u) ? (void)(++st_blk[(off)]) : (void)0)
 
 #define REPLY_BEGIN() \
-	(reg_wr(DDC_CH1_CTRL2_REG, DDC1_CTRL2_HOLD), reg_set(DDC_DBG_BUF_CTRL_REG, IIC_BUF_REPLY))
+	(DBGSLAVE_CTRL2_WR(DDC1_CTRL2_HOLD), reg_set(DDC_DBG_BUF_CTRL_REG, IIC_BUF_REPLY))
 #define REPLY_PUT(v)                                                                 \
 	(((reg_rd(DDC_DBG_STATUS2_REG) & DDC_DBG_STATUS2_IIC_BUF_FULL_MASK) == 0u) ? \
 		 reg_wr(DDC_DBG_DATA_OUT_REG, (v)) :                                 \
 		 (void)0)
 #define REPLY_END()                                                        \
 	(reg_clr(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_DATA_BUF_WEN_MCU), \
-	 reg_wr(DDC_CH1_CTRL2_REG, DDC1_CTRL2_RUN))
+	 DBGSLAVE_CTRL2_WR(DDC1_CTRL2_RUN))
 /* error replies: nothing is read, so no SCL hold */
 #define REPLY_OPEN()  reg_set(DDC_DBG_BUF_CTRL_REG, IIC_BUF_REPLY)
 #define REPLY_CLOSE() reg_clr(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_DATA_BUF_WEN_MCU)

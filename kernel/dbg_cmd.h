@@ -32,7 +32,10 @@
 /* DEBUG: latch the watchdog counters */
 #define DBG_CMD_WDT_LATCH       0x08u
 #define DBG_CMD_WDT_LATCH_NARGS 1u
-/* DEBUG: OSD info page: OSD_OFF hide, OSD_ON show (built on the first show; spec/osd/) */
+/*
+ * DEBUG: OSD page: OSD_OFF hide, OSD_ON show the chosen one (OSD_PAGE; the first page of the menu
+ * at start) (built on the first show; spec/osd/)
+ */
 #define DBG_CMD_OSD       0x09u
 #define DBG_CMD_OSD_NARGS 2u
 /*
@@ -43,8 +46,10 @@
 #define DBG_CMD_OSD_ORIENT       0x0Au
 #define DBG_CMD_OSD_ORIENT_NARGS 2u
 /*
- * DEBUG: OSD page p: 0 info, 1 picture (demo of the settings page), 2 quick card, 3 details (Info:
- * Signal), 4 signal card, 5 system (Info: Panel & system); a built page is built again
+ * DEBUG: OSD page p = OSD_PG_PAGE_* of ip/osd/osd_tiles.h: 0 menu (the first page), 1 picture, 2
+ * quick card, 3 osd (Menu), 4 settings, 5 details (Signal), 6 signal card, 7 system (Panel &
+ * system); images with the audio output: 5 audio, the later ones one more; the service refuses a
+ * page the image does not hold; a built page is built again
  */
 #define DBG_CMD_OSD_PAGE       0x0Bu
 #define DBG_CMD_OSD_PAGE_NARGS 2u
@@ -222,10 +227,11 @@
 #define DBG_CMD_OSD_FADE_MS_NARGS 3u
 /*
  * DEBUG: firmware menu key event e = a logical event of lib/key_event.h (KEV_MENU 1 .. KEV_BACK 7,
- * MENU_KEY_MAX) handed on as the keys service hands a key (stands in for the board keys on the
- * bench): every press tells the receiver service (EV_KEY, spec/power/power.md KW1: a press in power
- * saving wakes the panel); only with the backlight on does the menu get the event (svc/svc_menu.c
- * svc_menu_key), a dark press gives no event like the board keys; DEBUG only, not in safe mode
+ * KEV_CLOSE 8, MENU_KEY_MAX) handed on as the keys service hands a key (stands in for the board
+ * keys on the bench): every press tells the receiver service (EV_KEY, spec/power/power.md KW1: a
+ * press in power saving wakes the panel); only with the backlight on does the menu get the event
+ * (svc/svc_menu.c svc_menu_key), a dark press gives no event like the board keys; DEBUG only, not
+ * in safe mode
  */
 #define DBG_CMD_MENU_KEY       0x1Fu
 #define DBG_CMD_MENU_KEY_NARGS 2u
@@ -243,8 +249,11 @@
  * (svc_dbg asserts it is the last svc_osd_edit() mode)
  */
 #define DBG_OSD_EDIT_MAX 0x02u
-/* DEBUG: OSD_PAGE argument: highest page code (Panel & system page) */
-#define DBG_OSD_PAGE_MAX 0x05u
+/*
+ * DEBUG: OSD_PAGE argument: highest page code (the Panel & system page of the images with the audio
+ * output)
+ */
+#define DBG_OSD_PAGE_MAX 0x08u
 /* DEBUG: OSD_PLACE argument: highest preset code (bottom-right) */
 #define DBG_OSD_PLACE_MAX 0x08u
 /* DEBUG: OSD_QUICK argument: one step down */
@@ -254,10 +263,10 @@
 /* DEBUG: OSD_ORIENT argument: highest orientation code (270 degrees) */
 #define DBG_OSD_ORIENT_MAX 0x03u
 /*
- * DEBUG: MENU_KEY argument: highest event code (KEV_BACK of lib/key_event.h; KEV_POWER is no menu
+ * DEBUG: MENU_KEY argument: highest event code (KEV_CLOSE of lib/key_event.h; KEV_POWER is no menu
  * event); 0 (KEV_NONE) is refused too
  */
-#define DBG_MENU_KEY_MAX 0x07u
+#define DBG_MENU_KEY_MAX 0x08u
 /* DEBUG: PNL_BL_DUTY argument: lowest value taken; the shortest ON time limits the duty above it */
 #define DBG_BL_DUTY_MIN 1u
 /* DEBUG: PNL_BL_DUTY argument: steady on, no PWM (the value after every boot) */
@@ -696,6 +705,22 @@
 /* DEBUG: EFUSE_DUMP address type 1 (the boot read's type); the INT1 handler refuses a higher one */
 #define DBG_EFUSE_TYPE1 0x01u
 /*
+ * DEBUG: spread spectrum sampler s: 64 reads of the one live N.F byte of source s, each stamped
+ * with Timer2's low byte, interrupts off for the run, into edptx_ssc_win (64 pairs, a status byte
+ * E_OK / E_ORDER without the display clock, the source, the Timer2 reload low byte, a sequence
+ * byte); reads registers only; DEBUG images only (LAB images refuse it: main area; DP images refuse
+ * it: XDATA); safe mode refused
+ */
+#define DBG_CMD_SSC_SAMPLE       0x4Eu
+#define DBG_CMD_SSC_SAMPLE_NARGS 2u
+/* DEBUG: SSC_SAMPLE source: the transmitter link clock, P38_D8 (F code bits 11:8) */
+#define DBG_SSC_TX 0x00u
+/*
+ * DEBUG: SSC_SAMPLE source: the display PLL, P01_DC (F code bits 19:16); the INT1 handler refuses a
+ * higher one
+ */
+#define DBG_SSC_DPLL 0x01u
+/*
  * DEBUG: audio registers of the HDMI receiver and the EDID with audio o v: AUDIO_DET the sample
  * rate detector off / on (v = 0 / 1), AUDIO_LOOK one look at the detector, N / CTS, channel status
  * and stream flags (v = 0 or 1, not used), AUDIO_STORE 16 bytes of the packet store from address v,
@@ -704,8 +729,9 @@
  * up (v = 0 / 1; up = volume 0), AUDIO_GEN the stream / the internal sine generator (v = 0 / 1),
  * AUDIO_VOL volume v = 0-100, bit 7 = mute, AUDIO_PEAK peak detector threshold v (0 = off),
  * AUDIO_SET the setting Audio v (spec/settings/values.tsv audio: 0 Off, 2 On) as a key change;
- * results in svc_audio_win (svc/svc_audio_dbg.c); the speaker amplifier stays muted; DEBUG images
- * only (LAB and DP images refuse it: no room); safe mode refused
+ * results in svc_audio_win (svc/svc_audio_dbg.c), in a DP image AUDIO_LOOK reads the receiver on
+ * the receive path; the speaker amplifier stays muted; DEBUG images only (LAB images refuse it: no
+ * room); safe mode refused
  */
 #define DBG_CMD_AUDIO       0x48u
 #define DBG_CMD_AUDIO_NARGS 3u
@@ -726,7 +752,7 @@
  * here on
  */
 #define DBG_AUDIO_VOL 0x06u
-/* DEBUG: AUDIO operation: peak detector threshold bits 23:16, 0 = off */
+/* DEBUG: AUDIO operation: peak detector threshold 1-127 of 128 (full scale), 0 = off */
 #define DBG_AUDIO_PEAK 0x07u
 /*
  * DEBUG: AUDIO operation: the stored setting Audio, a key change (refused before the read arm, rule
@@ -738,12 +764,12 @@
 /* DEBUG: AUDIO argument: on (the EDID feature bit EDID_FEAT_AUDIO) */
 #define DBG_AUDIO_ON 0x01u
 /*
- * DEBUG: LED menu row o takes choice v: o = enum led_menu_field of svc/svc.h (the rows of the two
- * LED pages in name order), v = the row's choice index; main calls svc_set_put() as a key change,
- * so the store, the Preset row and the LED service work as from the menu, and the store refuses a v
- * out of range, Custom without a custom set and any change before the read arm (rule SL.ARM);
- * without the write arm nothing is written to the flash; DEBUG images only (LAB and DP images
- * refuse it: no room); safe mode refused
+ * DEBUG: LED menu row o takes choice v: o = enum led_menu_field of svc/svc.h (the fields of the LED
+ * page, three per state, in name order), v = the field's choice index; main calls svc_set_put() as
+ * a key change, so the store, the Preset row and the LED service work as from the menu, and the
+ * store refuses a v out of range, Custom without a custom set and any change before the read arm
+ * (rule SL.ARM); without the write arm nothing is written to the flash; DEBUG images only (LAB and
+ * DP images refuse it: no room); safe mode refused
  */
 #define DBG_CMD_LED_SET       0x45u
 #define DBG_CMD_LED_SET_NARGS 3u
@@ -805,6 +831,6 @@
 #define DBG_CMD_TO_INPUT(c) ((c) >= DBG_CMD_INPUT_SEL && (c) <= DBG_CMD_INPUT_SEL)
 
 /* c is a command the INT1 handler posts to the efuse service (column svc) */
-#define DBG_CMD_TO_EFUSE(c) ((c) >= DBG_CMD_EFUSE_DUMP && (c) <= DBG_CMD_EFUSE_DUMP)
+#define DBG_CMD_TO_EFUSE(c) ((c) == DBG_CMD_EFUSE_DUMP || (c) == DBG_CMD_SSC_SAMPLE)
 
 #endif /* SILMA_KERNEL_DBG_CMD_H */

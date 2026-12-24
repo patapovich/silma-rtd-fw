@@ -14,6 +14,7 @@
 #include <stdio.h>
 
 #include "lib/key_timing.h"
+#include "lib/osd_menu.h"
 #include "svc/svc_keys.c"
 #include "tests/host/expect.h"
 
@@ -69,9 +70,9 @@ bool svc_panel_bl_lit(void)
 	return lit;
 }
 
-uint8_t osd_menu_state(void)
+uint8_t svc_menu_closed(void) BANKED
 {
-	return state;
+	return state == MENU_ST_CLOSED ? 1u : 0u;
 }
 
 void svc_menu_start(void) BANKED

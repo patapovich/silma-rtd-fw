@@ -96,6 +96,21 @@ static void audio_pll_off(void)
 }
 
 /**
+ * hdmirx_audio_clk_src() - the receiver whose samples steer the audio PLL (A2)
+ * @dp: 0 = the HDMI receiver, else the DP receiver
+ *
+ * Before the first call of hdmirx_audio_pll().
+ */
+void hdmirx_audio_clk_src(uint8_t dp)
+{
+	uint8_t v = REG_FIELDS_ON;
+
+	if (dp != 0u)
+		v = REG_FIELDS_OFF;
+	reg_upd(HDMIRX_AUDIO_SYNC_SEL_REG, HDMIRX_AUDIO_SYNC_SEL_AUD_HD_DP_SEL_MASK, v);
+}
+
+/**
  * hdmirx_audio_pll() - one step of the audio PLL start (A11)
  * @step: 0 = dividers, VCO range, power on; 1 to 3 = calibration steps, after the last one the
  *        output lines to the volume block; at least 2 ms between two
@@ -105,9 +120,6 @@ static void audio_pll_off(void)
 void hdmirx_audio_pll(uint8_t step)
 {
 	if (step == 0u) {
-		/* the audio PLL follows the HDMI input (A2) */
-		reg_upd(HDMIRX_AUDIO_SYNC_SEL_REG, HDMIRX_AUDIO_SYNC_SEL_AUD_HD_DP_SEL_MASK,
-			HDMIRX_AUDIO_SYNC_SEL_AUD_HD_DP_SEL_MASK);
 		audio_pll_off();
 		PORT_WR(HDMIRX_P_AUD_PLL_M, HDMIRX_P_AUD_PLL_M_REG_DPLL_M_VCO_378M);
 		PORT_UPD(HDMIRX_P_AUD_PLL_PWR, HDMIRX_P_AUD_PLL_PWR_REG_DPLL_O_MASK,
@@ -261,7 +273,11 @@ void hdmirx_audio_fifo_clear(void)
 	reg_wr_byte(HDMIRX_STATUS, HDMIRX_STATUS_AFIFOOF_CLEAR | HDMIRX_STATUS_AFIFOUF_CLEAR);
 }
 
-void audio_fifo_watch(uint8_t on)
+/**
+ * hdmirx_audio_watch() - arm or disarm the hardware mute on a FIFO fault (A9)
+ * @on: 0 = disarm; else clear the FIFO flags and arm
+ */
+void hdmirx_audio_watch(uint8_t on)
 {
 	if (on == 0u) {
 		PORT_UPD(HDMIRX_P_WDG0, FIFO_WATCHES, REG_FIELDS_OFF);

@@ -12,7 +12,7 @@
  * An address write restarts the byte walk, data writes fill the selected bytes in order 0, 1, 2,
  * then the word address steps [spec/osd/README.md "Ports"]. @wopt is
  * built from the named field values of OSD_PORT_WOPT (no reserved bits), so the whole byte is
- * written. A macro: ip/osd/osd.c (code bank 1) and ip/osd/osd_bar.c (code bank 5 / 6) both use
+ * written. A macro: ip/osd/osd.c (code bank 1) and ip/osd/osd_bar.c (code bank 5 / 6 / 7) both use
  * it.
  */
 #define OSD_PORT_AT(wopt, addr)                                                     \

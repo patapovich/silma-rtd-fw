@@ -7,7 +7,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 6	RMW	P02:0x02B0	0xC0	0x80	-	const	HDMIRX_LANE_FIFO = 0x80 (enable 1, reset 0): 3-channel deskew FIFO enable and reset	-	-	-	main	P02.B0	-	-
 7	RMW	P02:0x02A4	0xF8	0xE0	-	const	HDMIRX_VIDEO_SEEN = 0xE0 (b_seen 1, g_seen 1, r_seen 1, h_seen 0, v_seen 0): video detect: per-channel DE seen (bits 7:5), HS/VS seen (bits 4:3), all write-1-clear; CRC type/enable bits 2:0	-	-	-	main	P02.A4	-	-
 8	NOTE	-	-	-	-	const	verb hdmirx_mac_lane_count	the steps below up to the next verb note	-	-	main	-	-	-
-9	PORT	P02:0x02C9/0x02CA[28]	0x40	-	-	derived	HDMIRX_PORT_DATA[28] divider: 0 below 300.0 MHz, 1 above	rate chosen at run time	-	-	main	P02.CA[28].rmclk_div	band	-
+9	PORT	P02:0x02C9/0x02CA[28]	0x40	-	-	derived	HDMIRX_PORT_DATA[28] divider: 0 below 300.0 MHz, 1 above	rate chosen at run time; reference build writes bit 6 = 0 at 299 MHz and 1 at 301 MHz	-	-	main	P02.CA[28].rmclk_div	band	-
 10	PORT	P02:0x02C9/0x02CA[28]	0x38	0x00	-	const	HDMIRX_P_CLKMEAS_CTRL = 0x00 (audio_ncts_en 0, s1_code_msb 0, rm 0): 1024-cycle lane clock counter: restart strobe (bit 3), input divide-by-2 (bit 6), count bits 10:8 (2:0)	-	-	-	main	P02.CA[28]	-	-
 11	RMW	P02:0x02AD	0x70	-	-	derived	HDMIRX_CLKMEAS_CTRL lane source select: 3 clock lane, 0 red, 1 blue, 2 green; start bit 4	lane chosen by the caller	-	-	main	P02.AD	lane	-
 12	PORT	P02:0x02C9/0x02CA[28]	0x08	0x08	-	const	HDMIRX_P_CLKMEAS_CTRL.rm = 1: restart the 1024-cycle measurement; reads 1 while busy	-	-	-	main	P02.CA[28].rm	-	-
@@ -53,6 +53,6 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 48	PORT	P02:0x02C9/0x02CA[30]	0x08	0x08	-	const	HDMIRX_P_AVMUTE_CTRL.ve = 1: video clock output enable (cleared by the video watchdog)	-	-	-	main	P02.CA[30].ve	-	-
 49	PORT	P02:0x02C9/0x02CA[80]	0x80	0x80	-	const	HDMIRX_P_DEEP_SET0.dpc_en = 1	-	-	-	main	P02.CA[80].dpc_en	-	-
 50	RMW	P02:0x02A6	0x78	0x78	-	const	HDMIRX_OUT_EN = 0x78 (r_out 1, g_out 1, b_out 1, clk_out 1): TMDS receiver output enables towards the capture: R/G/B data and output clock	-	-	-	main	P02.A6	-	-
-51	RMW	P02:0x02A6	0x78	0x00	-	const	HDMIRX_OUT_EN = 0x00 (r_out 0, g_out 0, b_out 0, clk_out 0): TMDS receiver output enables towards the capture: R/G/B data and output clock	-	-	-	main	P02.A6	-	-
+51	RMW	P02:0x02A6	0x78	0x00	-	const	HDMIRX_OUT_EN = 0x00 (r_out 0, g_out 0, b_out 0, clk_out 0): TMDS receiver output enables towards the capture: R/G/B data and output clock	read 00 with the input lost and 78 with it back	-	-	main	P02.A6	-	-
 52	NOTE	-	-	-	-	const	verb hdmirx_mac_de_only	the steps below up to the next verb note	-	-	main	-	-	-
 53	RMW	P02:0x02A7	0x80	0x80	-	const	HDMIRX_INPUT_CTRL.de_only = 1: H / V sync towards the capture generated from DE, once the input is accepted and before the rx_measure measure; rx_mac_init #30 / rx_mac_verify #3 masks 0x1F / 0x0F never clear it	after hdmirx_mac_video_out (input accepted), before measure_start	-	-	main	P02.A7.de_only	-	-

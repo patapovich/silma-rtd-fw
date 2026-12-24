@@ -9,6 +9,8 @@
 #include "chip_fields.h"
 #include "hal/reg.h"
 #include "hal/delay.h"
+#include "hal/gpio.h"
+#include "ip/dbgslave/dbgslave_ch.h"
 #include "kernel/bootrec.h"
 #include "kernel/k.h"
 #include "kernel/kshared.h"
@@ -152,13 +154,14 @@ void k_reset_deliberate(void)
 	 * backlight off. Panel VCC is not written (rule M1A.RST.VCC): it goes off once, at the chip
 	 * reset or in the next crt0 (OF-VCCGLITCH)
 	 */
-	reg_wr_byte(SYS_PIN_BL_EN, SYS_PIN_BL_EN_PORT83_PIN_REG_HIGH);
+	gpio_backlight_off();
 	/*
 	 * SCL of the HDMI DDC released before anything else of the slave changes. Main
 	 * context never sees the hold set (the INT1 handler clears it before it returns, INT2 never
 	 * returns), so this write is a guarantee, not a repair; the gate checks the order
 	 * (NW-HOLD).
 	 */
+	DBGSLAVE_FREE_OTHERS(); /* nothing in an image with one channel */
 	reg_wr(DDC_CH1_CTRL2_REG, DDC_CH1_CTRL2_ISP_EN_ON | DDC_CH1_CTRL2_DDCCI_EN_ON);
 	/* debug slave interrupts off (rule R4) */
 	reg_wr_byte(DDC_DBG_IRQ_EN, REG_FIELDS_OFF);

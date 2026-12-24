@@ -17,7 +17,8 @@ tools/linkcheck.py refuses the image). Per area of the linker map (spec/build/me
            [areas] main_end (0x6FFF; the sector 0x7000 holds only the boot marker)
   hicode   the area HICODE against [areas] hicode_end (0xFDFF)
   bank1-7  the areas BANK1-BANK7 against [areas] bank<n>_end
-  xdata    the linker XRAM (XSEG, XISEG, PSEG) against 0xE800 + [xram] limit_bytes - 1
+  xdata    the linker XRAM (XSEG, XISEG, PSEG) against the smaller of [xram] limit_bytes and the chip's window
+           (--xram FIRST:LAST, default 0xE800:0xFCFF)
 
 For each: the last used byte, the last allowed byte and the free bytes between them. Status: FAIL when an area
 ends past its limit (the link itself fails then: tools/linkcheck.py, the linker's own IRAM and XRAM checks), WARN
@@ -47,6 +48,7 @@ try:
     import tomllib
 except ImportError:          # Python < 3.11
     tomllib = None
+XRAM_DEFAULT = '0xE800:0xFCFF'      # without --xram: the RL6492 window (spec/chip/rl6492/boot.tsv)
 
 AREAS = ('iram', 'idata', 'main', 'hicode', 'bank1', 'bank2', 'bank3', 'bank4', 'bank5', 'bank6', 'bank7', 'xdata')
 SHORT = {'iram': 'IRAM', 'idata': 'IDATA', 'main': 'main', 'hicode': 'HICODE', 'bank1': 'B1', 'bank2': 'B2', 'bank3': 'B3',
@@ -149,12 +151,14 @@ def num(v):
     return int(v, 0) if isinstance(v, str) else int(v)
 
 
-def limits(budget):
-    """area -> (first byte, last allowed byte) from budget.toml; banks only those the budget names"""
+def limits(budget, xram=None):
+    """area -> (first byte, last allowed byte) from budget.toml; banks only those the budget names; xram = FIRST:LAST,
+    the linker XRAM window of the chip"""
+    xf, xl = (int(x, 0) for x in (xram or XRAM_DEFAULT).split(':'))
     ar = budget['areas']
     lim = {'iram': (0, num(budget['data']['limit_end']) - 1), 'main': (0, num(ar['main_end'])),
            'hicode': (num(ar['hicode_start']), num(ar['hicode_end'])),
-           'xdata': (0xE800, 0xE800 + num(budget['xram']['limit_bytes']) - 1)}
+           'xdata': (xf, min(xl, xf + num(budget['xram']['limit_bytes']) - 1))}
     if 'idata' in budget:
         lim['idata'] = (num(budget['idata']['start']), 0xFF)
     for n in range(1, 8):
@@ -276,9 +280,9 @@ def main():
     budget_p, marg_p = opt('--budget'), opt('--margins')
     if not budget_p or not marg_p:
         sys.exit(__doc__)
-    lim = limits(tomllib.load(open(budget_p, 'rb')))
+    lim = limits(tomllib.load(open(budget_p, 'rb')), opt('--xram'))
     marg = margins(marg_p)
-    vals = {'--budget', '--margins', '--json', '--report', '--variant', '--line-variants', '--obj', '--threads', '--layout'}
+    vals = {'--budget', '--margins', '--json', '--report', '--variant', '--line-variants', '--obj', '--threads', '--layout', '--xram'}
     pos = [x for i, x in enumerate(argv) if not x.startswith('--') and (i == 0 or argv[i - 1] not in vals)]
     js, name = opt('--json'), 'silma'
     if '--summary' in argv:

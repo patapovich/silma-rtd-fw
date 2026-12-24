@@ -79,18 +79,36 @@
 #define MEASURE_RANGE_H_PULSE  0x04u
 #define MEASURE_RANGE_OVERFLOW 0x08u
 
-/* measure_input inputs of the capture front */
-#define MEASURE_INPUT_HDMI 3u /* the HDMI receiver, port D1 */
-#define MEASURE_INPUT_DP   2u /* the DP receiver, port D0 */
-
 /**
- * measure_input() - the receiver the capture front takes its pixels from (DP builds)
- * @input: MEASURE_INPUT_*
+ * measure_input_dp() - the capture front for the pixels of the DP receiver (DP builds)
  *
- * The DP input gets the whole front set up here, which stops a running capture; the HDMI input's
- * set-up is measure_start()'s, so only the select goes back. Context: main.
+ * Both receivers reach the scaler at one input: which of them feeds it is the
+ * receive path's select (ip/dp_rx/dp_rx.c). A running capture stops. Going back to HDMI needs no
+ * call: measure_start() sets the front up for it. Context: main.
  */
-void measure_input(uint8_t input) BANKED;
+void measure_input_dp(void) BANKED;
+/**
+ * measure_watch_dp() - stop the on-line measure and set it for a stream of the DP receiver
+ * @t: its timing, h_period and v_period in the measure's units
+ *
+ * The display watchdog, once armed, takes a V sync timeout of this measure for a lost input: a
+ * shown input must have it running (measure_watch_start() for HDMI). Context: main.
+ */
+void measure_watch_dp(const struct video_timing XDATA *t) BANKED;
+/**
+ * measure_watch_dp_go() - start the on-line measure set by measure_watch_dp()
+ *
+ * MEASURE_RESET_MS or more after it, with the stream's syncs at the capture. Context: main.
+ */
+void measure_watch_dp_go(void) BANKED;
+#if SILMA_DEBUG
+/**
+ * measure_window_dbg() - the search of the active area once, for the debug slave to read
+ *
+ * As measure_active_start(); the results stay in the registers. Context: main.
+ */
+void measure_window_dbg(void) BANKED;
+#endif
 
 void measure_start(uint8_t source);
 uint8_t measure_poll(void);

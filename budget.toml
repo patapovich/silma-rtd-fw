@@ -47,6 +47,9 @@ bank2_source = "AUTO osd tile data bank 2026-12-14"
 # (0x30000-0x36FFF holds the common-area copy)
 bank3_limit_bytes = 32768
 bank3_source = "auto-decisions.log 2026-12-14 08:57:36 AUTO osd bank 3"
+# the letters and texts of the OSD pages and the code that puts them together (ip/osd/osd_text.c, 1.4 KB) share bank 3
+# with the tile pool since 2026-12-23: the pool generator (tools/osd_design.py pool_rooms) keeps these bytes for the code
+bank3_code_reserve_bytes = 1536
 # Code bank 4 = the third OSD data bank (AUTO osd bank 4 2026-12-14, docs/banking.md "Bank 4"): the tail of the OSD tile
 # pool and its one reader function, area BANK4 0x48000-0x4FDFF (0x40000-0x46FFF holds the common-area copy)
 bank4_limit_bytes = 32768
@@ -72,11 +75,11 @@ bank7_source = "2026-12-20 (layout L1b growth bank, UP.L1B.MAP); layout L0 2026-
 
 # bank 7 is the last pool bank of both page streams (tools/osd_design.py INPUTS): tiles past banks 3 / 4 and the large
 # map images; the pool generator keeps these bytes of bank 7 for code [a DEBUG image's audio code is 6.4 KB
-# (2026-12-23), a DEBUG image of layout L1b has the updater there too]
-bank7_code_reserve_bytes = 14336
+# (2026-12-23), a DEBUG image of layout L1b has the updater there too, every image the keys service (2.2 KB)]
+bank7_code_reserve_bytes = 16640
 # the images with the audio output (tools/osd_design.py INPUTS 'audio', docs/banking.md "Bank 7") hold the audio code
-# there too: 18.8 KB in the DEBUG image of layout L1b with the updater and the pool's reader
-bank7_code_reserve_audio_bytes = 18880
+# there too: 21 KB in the DEBUG image of layout L1b with the updater, the keys service and the pool's reader
+bank7_code_reserve_audio_bytes = 21184
 
 [areas]
 # Bank 0 code areas (spec/image.md BM1; decision 2026-12-08). The main area (HOME, CSEG, CONST, ... from 0x0080)
@@ -114,7 +117,8 @@ bank7_start = 0x78000
 bank7_end = 0x7FDFF
 
 [xram]
-# SDCC linker XRAM E800-FCFF
+# SDCC linker XRAM of the RL6492, E800-FCFF; on a chip with a smaller window (xram_link rows of its boot.tsv) that
+# window is the limit
 limit_bytes = 5376
 
 [data]

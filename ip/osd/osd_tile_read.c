@@ -27,7 +27,7 @@ uint8_t osd_tile_read(uint16_t off, uint8_t XDATA *dst, uint8_t n) BANKED
 	return n;
 }
 
-void osd_tile_turn(uint8_t XDATA *tile) BANKED
+void osd_tile_turn(void) BANKED
 {
 	uint8_t XDATA *lo;
 	uint8_t XDATA *hi;
@@ -44,8 +44,8 @@ void osd_tile_turn(uint8_t XDATA *tile) BANKED
 	for (c = 0u; c < OSD_TILE_CHUNKS; c++) {
 		if ((uint8_t)(c ^ OSD_TILE_TURN_XOR) < c)
 			continue;
-		lo = tile + (uint16_t)c * OSD_TILE_CHUNK_BYTES;
-		hi = tile + (uint16_t)(c ^ OSD_TILE_TURN_XOR) * OSD_TILE_CHUNK_BYTES +
+		lo = osd_rd.tile + (uint16_t)c * OSD_TILE_CHUNK_BYTES;
+		hi = osd_rd.tile + (uint16_t)(c ^ OSD_TILE_TURN_XOR) * OSD_TILE_CHUNK_BYTES +
 		     OSD_TILE_CHUNK_BYTES - 1u;
 		for (n = 0u; n < OSD_TILE_CHUNK_BYTES; n++) {
 			b = osd_bit_rev[*lo];

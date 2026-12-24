@@ -46,6 +46,13 @@ STATIC_ASSERT(FLASH_ALLOW_0 - FLASH_IMAGE_BANKS_START >= FLASH_IMAGE_BANKS_SIZE 
 	      "no code bank is writable");
 STATIC_ASSERT(FLASH_ALLOW_0 % FLASH_SECTOR_BYTES == 0u && FLASH_ALLOW_1 % FLASH_SECTOR_BYTES == 0u,
 	      "allowed sectors are sector aligned");
+/* FL.HALF: the open window leaves the lower half protected: every sector written here is above it
+ */
+STATIC_ASSERT(FLASH_ALLOW_0 / FLASH_GUARD_END != 0u && FLASH_ALLOW_1 / FLASH_GUARD_END != 0u &&
+		      UPDL_STAGE_A_START / FLASH_GUARD_END != 0u &&
+		      UPDL_STAGE_B_START / FLASH_GUARD_END != 0u &&
+		      UPDL_LOG_START / FLASH_GUARD_END != 0u,
+	      "the write window reaches every allowed sector");
 
 /* FL.UPD: the update scope in sector numbers (one byte: 4 KB sectors of a 1 MB part) */
 /* 4 KB sectors: FLASH_SECTOR_BYTES = 1 << FL_SEC_SHIFT (asserted below) */
@@ -80,6 +87,7 @@ STATIC_ASSERT(UPDL_LOADER_START + UPDL_LOADER_SIZE <= UPDL_LIVE_START &&
 	      "bank 0 and the live slot lie below the update scope");
 STATIC_ASSERT(UPDL_LIVE_START - UPDL_HOME_BANK * UPDL_BANK == 0u,
 	      "the live header in the home bank");
+/* cppcheck-suppress integerOverflow ; the difference of two sector numbers (bytes) fits an int */
 STATIC_ASSERT(FL_OUT_UPD(FL_HDR) && FL_HDR - FL_SEC(UPDL_KEYS_START) != 0u &&
 		      FL_HDR - FL_SEC(UPDL_OLD_KEYS_START) != 0u &&
 		      FL_HDR - FL_SEC(FLASH_HDCP_KEYS_START) != 0u,

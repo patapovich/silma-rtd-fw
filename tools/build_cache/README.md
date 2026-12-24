@@ -203,10 +203,12 @@ and `-j2` then gains little (measured 2026-12-07 on a busy host: 0.8 to 1.3 time
 ## Gate self-test
 
 `tests/gates/selftest.sh` builds the unchanged tree first in each variant the cases use (all gates must pass), then
-runs the cases in parallel, each in its own copy of the tree with the full `make gates` (`SILMA_REUSE=0`, one make
-job per case). Modules the case does not change come from the cache; the changed module is compiled once and
-cached, so a second self-test run compiles nothing: the listing a case's gate reads is the compiler's own output
-for that fault, never a hand-edited one. Results are printed in the case order with the same lines as before.
+runs the cases in parallel, each in its own copy of that tree (with its build when the case edits only C or
+assembler files) with `make gates` and the one gate the case is about (`SILMA_GATES_ONLY`, `tools/gates/README.md`;
+`SILMA_REUSE=0`, one make job per case). Modules the case does not change come from the cache; the changed module is
+compiled once and cached, so a second self-test run compiles nothing: the listing a case's gate reads is the
+compiler's own output for that fault, never a hand-edited one. Results are printed in the case order with the same
+lines as before.
 `SELFTEST_KEEP=DIR` keeps each case's make output and gate reports (`DIR/NNN/`).
 
 ## Equivalence record (2026-12-07)

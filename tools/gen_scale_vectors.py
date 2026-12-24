@@ -17,9 +17,10 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import gen_policy_vectors as gpv  # noqa: E402  (the decisions, same grid reading)
+import target  # noqa: E402
 
 OUT = 'tests/host/scale_vectors.h'
-CHIP_CFG = 'chip/rl6492/chip_cfg.h'
+CHIP_CFG = 'chip/%s/chip_cfg.h' % target.load().chip
 # scale-down sizes the bench Pi 3 cannot send (design:scaler), then sizes whose passes the reference
 # build showed
 EXTRA = ((2560, 1440, 2048, 1152), (3840, 2160, 2048, 1152), (4096, 3072, 2048, 1536),

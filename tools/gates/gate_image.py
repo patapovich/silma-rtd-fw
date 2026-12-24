@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""gate_image.py LINK_DIR NAME BUDGET_TOML [--marker ADDR=HEX] [--debug 0|1] [--lab 0|1] [--variant NAME] [--layout l0|l1b] [--report OUT]
+"""gate_image.py LINK_DIR NAME BUDGET_TOML [--marker ADDR=HEX] [--xram FIRST:LAST] [--debug 0|1] [--lab 0|1]
+[--variant NAME] [--layout l0|l1b] [--report OUT]
 
 Linked-image gates of design:memory-map, design:build-gates on the linker outputs (NAME.map, NAME.noi, NAME.ihx):
   DATA      direct IRAM (register bank 0, DATA, bits, overlays) ends at or below budget [data] limit_end
             (0x80); IDATA variables (ISEG) lie in budget [idata] start..0xFF, above the stack (0x80 up to there)
-  XRAM      the linker XRAM starts at 0xE800 with the paged XDATA page (PSEG, the PDATA objects: at most 256 bytes
-            at 0xE800, inside page 0xE8, which crt0 gives MPAGE), XSEG right after it; PSEG + XSEG fit budget [xram]
+  XRAM      the linker XRAM starts at the chip's window (--xram, default 0xE800:0xFCFF) with the paged XDATA page
+            (PSEG, the PDATA objects: at most 256 bytes, inside the window's first page, which crt0 gives MPAGE),
+            XSEG right after it; PSEG + XSEG fit budget [xram] and the window
   XABS      absolute XDATA objects lie in D700-DFFF and are all defined in xram_abs; nothing is linked in
             the DDC RAM window E000-E7FF or anywhere else below 0xE800
   NOINIT    no initialised RAM data: GSINIT*, GSFINAL, XINIT and XISEG are empty (crt0 runs no initialisers)
@@ -52,6 +54,9 @@ except ImportError:          # Python < 3.11
 
 BANNED = re.compile(r'^(__?gptr\w*|_mem\w+|_str\w+|_printf\w*|_sprintf\w*|_puts|_malloc|_free|___fs\w+|___fl\w+|'
                     r'__sdcc_banked_\w+|_atof|_ato[il]|sdcc_atomic_\w+|___sdcc_atomic\w*)$')
+
+
+XRAM_DEFAULT = '0xE800:0xFCFF'      # without --xram: the RL6492 window (spec/chip/rl6492/boot.tsv)
 
 
 def areas(mapf):
@@ -195,22 +200,25 @@ def main():
                                                           'none' if istart is None else '0x%02X' % istart))
     info.append('DATA     IRAM used up to 0x%02X (limit 0x%02X); IDATA %d bytes' % (end, lim, isz))
 
-    # XRAM: the paged XDATA page (PSEG) first, at 0xE800 inside one page (crt0 sets MPAGE = 0xE8), XSEG after it
-    pa, ps = ar.get('PSEG', (0xE800, 0, ''))[:2]
-    if ps and pa != 0xE800:
-        errs.append('XRAM     PSEG (paged XDATA) at 0x%04X, expected 0xE800' % pa)
+    # XRAM: the paged XDATA page (PSEG) first, at the start of the chip's window, inside one page (crt0 gives
+    # MPAGE that page), XSEG after it
+    xf, xl = (int(x, 0) for x in (opt('--xram') or XRAM_DEFAULT).split(':'))
+    xlim = min(budget['xram']['limit_bytes'], xl + 1 - xf)
+    pa, ps = ar.get('PSEG', (xf, 0, ''))[:2]
+    if ps and pa != xf:
+        errs.append('XRAM     PSEG (paged XDATA) at 0x%04X, expected 0x%04X' % (pa, xf))
     if ps > 0x100:
         errs.append('XRAM     PSEG (paged XDATA) %d bytes, more than one 256-byte page' % ps)
-    xa, xs = ar.get('XSEG', (0xE800 + ps, 0, ''))[:2]
-    if xs and xa != 0xE800 + ps:
-        errs.append('XRAM     XSEG at 0x%04X, expected 0x%04X (0xE800 + PSEG %d bytes)' % (xa, 0xE800 + ps, ps))
+    xa, xs = ar.get('XSEG', (xf + ps, 0, ''))[:2]
+    if xs and xa != xf + ps:
+        errs.append('XRAM     XSEG at 0x%04X, expected 0x%04X (0x%04X + PSEG %d bytes)' % (xa, xf + ps, xf, ps))
     xt = ps + xs
-    if xt > budget['xram']['limit_bytes']:
-        errs.append('XRAM     PSEG + XSEG %d bytes, limit %d' % (xt, budget['xram']['limit_bytes']))
-    if xt > 0.85 * budget['xram']['limit_bytes']:
-        warns.append('XRAM     PSEG + XSEG %d bytes is above 85 %% of %d' % (xt, budget['xram']['limit_bytes']))
+    if xt > xlim:
+        errs.append('XRAM     PSEG + XSEG %d bytes, limit %d' % (xt, xlim))
+    if xt > 0.85 * xlim:
+        warns.append('XRAM     PSEG + XSEG %d bytes is above 85 %% of %d' % (xt, xlim))
     info.append('XRAM     PSEG 0x%04X + %d bytes, XSEG 0x%04X + %d bytes (limit %d)' % (
-        pa, ps, xa, xs, budget['xram']['limit_bytes']))
+        pa, ps, xa, xs, xlim))
 
     # XABS: absolute XDATA symbols (Silma uses __at only for SFRs and XDATA objects)
     n_abs = 0

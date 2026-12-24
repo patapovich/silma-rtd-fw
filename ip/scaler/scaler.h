@@ -200,11 +200,11 @@ bool scaler_den_stop_wait(uint8_t ms) BANKED;
  * stages of the display side after scaler_blank_show() (design:colour "Frame-synced writes").
  *
  * An interrupt that runs over the stop shows it late: the debug slave's handler can take longer
- * than the whole blank. So only a stop known to be at most about 50 us old counts; a later one ends
- * the wait like no stop at all. A true return comes with INT1 (the debug slave) masked: the caller
- * writes at once, then calls scaler_blank_leave(). The edges of the backlight PWM are not masked.
+ * than the whole blank. So only a stop known to be at most 26 us old counts; a later one ends the
+ * wait like no stop at all. A true return comes with INT1 (the debug slave) and the edges of the
+ * backlight PWM masked: the caller writes at once, then calls scaler_blank_leave().
  * Context: main context.
- * Return: true in the blank of the input, false when no fresh stop came in that time (INT1 not
+ * Return: true in the blank of the input, false when no fresh stop came in that time (nothing
  * masked).
  */
 bool scaler_blank_enter(uint8_t ms) BANKED;
@@ -212,12 +212,13 @@ bool scaler_blank_enter(uint8_t ms) BANKED;
 /**
  * scaler_blank_show() - after scaler_blank_enter(): wait until the display shows the last line
  *
- * Returns 0.26 ms after the input stop at the latest. Context: main context.
+ * Returns 0.26 ms after the input stop at the latest. Only the few writes of the blank go between
+ * this and scaler_blank_leave(). Context: main context.
  */
 void scaler_blank_show(void) BANKED;
 
 /**
- * scaler_blank_leave() - the writes after scaler_blank_enter() are done: INT1 on again
+ * scaler_blank_leave() - the writes after scaler_blank_enter() are done: the interrupts on again
  *
  * Also right after a search that found no stop. Context: main context.
  */
@@ -332,6 +333,16 @@ void scaler_background(bool forced) BANKED;
  * Context: main context.
  */
 void scaler_double_buffer(bool on) BANKED;
+
+/**
+ * scaler_double_buffer_ready() - the apply request of the double buffer, which stays on
+ * @ready: false before a group of double-buffered writes: they wait; true after them: the chip
+ *         takes all of them between two frames, the capture side and the display side together
+ * (OF-RANGE-DBUF)
+ *
+ * Context: main context, a shown picture (scaler_double_buffer(true) was the last call).
+ */
+void scaler_double_buffer_ready(bool ready) BANKED;
 
 /**
  * scaler_watchdog_arm() - clear every latched fault, then arm the display watchdog

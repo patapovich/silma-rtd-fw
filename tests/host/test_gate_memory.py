@@ -49,13 +49,13 @@ def check(name, ok, detail=''):
     fails += 0 if ok else 1
 
 
-def one(d, tag, changes, want_rc, want):
+def one(d, tag, changes, want_rc, want, more=()):
     a = dict(BASE)
     a.update(changes)
     m = os.path.join(d, tag, 'silma.map')
     mapfile(m, a)
     js = os.path.join(d, tag, 'm.json')
-    rc, out = gate(m, '--json', js, '--variant', tag)
+    rc, out = gate(m, '--json', js, '--variant', tag, *more)
     st = json.load(open(js))['areas'] if os.path.exists(js) else {}
     ok = rc == want_rc and all(st.get(k, {}).get(f) == v for k, f, v in want)
     check(tag, ok, 'rc %d\n%s\n%s' % (rc, out, json.dumps(st)))
@@ -89,6 +89,11 @@ with tempfile.TemporaryDirectory() as d:
         [('bank7', 'status', 'OK'), ('bank7', 'free', 0x7FDFF - 0x7ABFF)])
     one(d, 'bank7-over', {'BANK7': (0x78000, 0x7E01, 'REL,CON,CODE')}, 1, [('bank7', 'free', -1)])
     one(d, 'xdata-over', {'XSEG': (0xE800, 0x1501, 'REL,CON,XDATA')}, 1, [('xdata', 'status', 'FAIL')])
+    # a chip with a smaller linker window (--xram): the window is the limit, not the budget; a larger one is not
+    short, wide = ('--xram', '0xE800:0xF6FF'), ('--xram', '0xE800:0xFEFF')
+    one(d, 'xram-short', {'XSEG': (0xE800, 0x0F00, 'REL,CON,XDATA')}, 0, [('xdata', 'free', 0)], short)
+    one(d, 'xram-short-over', {'XSEG': (0xE800, 0x0F01, 'REL,CON,XDATA')}, 1, [('xdata', 'free', -1)], short)
+    one(d, 'xram-wide-over', {'XSEG': (0xE800, 0x1501, 'REL,CON,XDATA')}, 1, [('xdata', 'free', -1)], wide)
     one(d, 'bank2-zero-margin', {'BANK2': (0x28000, 0x7E00, 'REL,CON,CODE')}, 0,
         [('bank2', 'status', 'OK'), ('bank2', 'free', 0x2FDFF - 0x2FDFF)])
 

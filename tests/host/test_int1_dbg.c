@@ -306,6 +306,26 @@ static void test_efuse_dump(void)
 }
 
 /*
+ * C5 4E s (spread spectrum sampler, BL-178): both sources pass and reach the debug service; a
+ * higher source, a wrong count and safe mode are refused; a DP image refuses every form
+ */
+static void test_ssc_sample(void)
+{
+	EXPECT(c5(DBG_CMD_SSC_SAMPLE, DBG_SSC_TX, 0u, DBG_CMD_SSC_SAMPLE_NARGS) == !SILMA_DP, "%s",
+	       "C5 4E 00 accepted (refused in DP images)");
+	EXPECT(c5(DBG_CMD_SSC_SAMPLE, DBG_SSC_DPLL, 0u, DBG_CMD_SSC_SAMPLE_NARGS) == !SILMA_DP,
+	       "%s", "C5 4E 01 accepted (refused in DP images)");
+	EXPECT(!c5(DBG_CMD_SSC_SAMPLE, DBG_SSC_DPLL + 1u, 0u, DBG_CMD_SSC_SAMPLE_NARGS), "%s",
+	       "C5 4E 02 refused");
+	EXPECT(!c5(DBG_CMD_SSC_SAMPLE, 0u, 0u, 1u), "%s", "C5 4E without its argument refused");
+	EXPECT(!c5(DBG_CMD_SSC_SAMPLE, 0u, 0u, 3u), "%s", "C5 4E 00 00 refused");
+	k_safe = true;
+	EXPECT(!c5(DBG_CMD_SSC_SAMPLE, DBG_SSC_TX, 0u, DBG_CMD_SSC_SAMPLE_NARGS), "%s",
+	       "C5 4E in safe mode refused");
+	k_safe = false;
+}
+
+/*
  * C5 41 t a (8051 core test, BL-145): every t from 1 to CORE_T_MAX with any a up to CORE_A_MAX
  * reaches the debug service (main checks the test's own range); t = 0, t = 9 (stop mode), a
  * higher a, the one-byte and two-byte forms and safe mode are refused; a DP image has no core
@@ -335,20 +355,19 @@ static void test_core_test(void)
 /*
  * C5 48 o v (audio registers, EDID with audio, output, setting): the packet store takes any
  * address, volume, peak detector and setting any value, the other operations 0 or 1; an operation
- * above AUDIO_MAX, a wrong count and safe mode are refused; a DP image refuses every form
+ * above AUDIO_MAX, a wrong count and safe mode are refused. The same in a DP image
  */
 static void test_audio_cmd(void)
 {
 	uint8_t o;
 
 	for (o = 0u; o <= DBG_AUDIO_MAX; o++) {
-		EXPECT(c5(DBG_CMD_AUDIO, o, 0u, DBG_CMD_AUDIO_NARGS) == !SILMA_DP,
-		       "C5 48 %02X 00 accepted (refused in DP images)", o);
-		EXPECT(c5(DBG_CMD_AUDIO, o, DBG_AUDIO_ON, DBG_CMD_AUDIO_NARGS) == !SILMA_DP,
-		       "C5 48 %02X 01 accepted (refused in DP images)", o);
+		EXPECT(c5(DBG_CMD_AUDIO, o, 0u, DBG_CMD_AUDIO_NARGS), "C5 48 %02X 00 accepted", o);
+		EXPECT(c5(DBG_CMD_AUDIO, o, DBG_AUDIO_ON, DBG_CMD_AUDIO_NARGS),
+		       "C5 48 %02X 01 accepted", o);
 		EXPECT(c5(DBG_CMD_AUDIO, o, 0xF0u, DBG_CMD_AUDIO_NARGS) ==
-			       (!SILMA_DP && (o == DBG_AUDIO_STORE || o == DBG_AUDIO_VOL ||
-					      o == DBG_AUDIO_PEAK || o == DBG_AUDIO_SET)),
+			       (o == DBG_AUDIO_STORE || o == DBG_AUDIO_VOL || o == DBG_AUDIO_PEAK ||
+				o == DBG_AUDIO_SET),
 		       "C5 48 %02X F0: only packet store, volume, peak and setting take it", o);
 		EXPECT(!c5(DBG_CMD_AUDIO, o, 0u, 2u), "C5 48 %02X without v refused", o);
 	}
@@ -392,6 +411,7 @@ int main(void)
 	test_input_sel();
 	test_colour();
 	test_efuse_dump();
+	test_ssc_sample();
 	test_core_test();
 	test_audio_cmd();
 	test_led_set();

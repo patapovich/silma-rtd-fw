@@ -25,6 +25,20 @@ import textwrap
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from style import cfmt  # noqa: E402
+import target  # noqa: E402
+
+T = target.load(ROOT)
+PANEL_TSV = 'spec/panel/%s.tsv' % T.panel
+
+
+def panel_name():
+    """maker and type of the panel: the first item of the '#@ identity:' line of its table"""
+    with open(os.path.join(ROOT, PANEL_TSV)) as f:
+        m = re.search(r'^#@ identity: ([^,\n]+),', f.read(), re.M)
+    if not m:
+        sys.exit('gen_consts: %s has no line "#@ identity: <maker and type>, ..."' % PANEL_TSV)
+    return m.group(1)
+
 
 COMMENT_ONE_LINE = 90         # longest note on one comment line (column limit 100 of .clang-format)
 U32_TOP = 0xFFFF              # values above this get the UL suffix (SDCC int is 16 bits)
@@ -38,13 +52,13 @@ RANK = {ast.Add: 1, ast.Sub: 1, ast.Mult: 2, ast.Div: 2}   # C precedence: paren
 # (spec table, rows (regular expression over the row key), header, name prefix, unit suffix by key, guard,
 #  wide = every value UL (factors of 32-bit products; SDCC int is 16 bits), purpose)
 JOBS = [
-    ('spec/chip/rl6492/dpll_fit.tsv', r'dpll_icp_(mul_[abc]|div_[ab]|step|offset)|dpll_ipi_lim[123]',
-     'chip/rl6492/chip_dpll_fit.h', 'CHIP_', {'dpll_ipi_lim1': 'KHZ', 'dpll_ipi_lim2': 'KHZ', 'dpll_ipi_lim3': 'KHZ'},
-     'CHIP_RL6492_CHIP_DPLL_FIT_H', True,
+    ('spec/chip/%s/dpll_fit.tsv' % T.chip, r'dpll_icp_(mul_[abc]|div_[ab]|step|offset)|dpll_ipi_lim[123]',
+     'chip/%s/chip_dpll_fit.h' % T.chip, 'CHIP_', {'dpll_ipi_lim1': 'KHZ', 'dpll_ipi_lim2': 'KHZ', 'dpll_ipi_lim3': 'KHZ'},
+     'CHIP_%s_CHIP_DPLL_FIT_H' % T.chip.upper(), True,
      'Display PLL analog code fit of the chip (ip/dpll/dpll_fit.c uses it; the panel profile derives its\n'
      ' * free-run codes from the same names through chip: rows).'),
-    ('spec/chip/rl6492/learn_grid.tsv', r'learn_(icp|kp|le)_(lo|mid|hi)', 'chip/rl6492/chip_learn_grid.h', 'CHIP_', {},
-     'CHIP_RL6492_CHIP_LEARN_GRID_H', False,
+    ('spec/chip/%s/learn_grid.tsv' % T.chip, r'learn_(icp|kp|le)_(lo|mid|hi)', 'chip/%s/chip_learn_grid.h' % T.chip, 'CHIP_', {},
+     'CHIP_%s_CHIP_LEARN_GRID_H' % T.chip.upper(), False,
      'Knob values of the CDR / EQ learning grid of the chip receiver PHY (ip/hdmi_rx maps a grid cell to them,\n'
      ' * design:cdr-learning).'),
     ('spec/video/disp_timing.tsv', r'\w+', 'svc/disp_timing.h', '', {}, 'SVC_DISP_TIMING_H', False,
@@ -58,10 +72,10 @@ JOBS = [
      'Grid, score and cache choices of the CDR / EQ learning (lib/cdr_learn, design:cdr-learning).'),
     ('spec/video/policy_limits.tsv', r'\w+', 'lib/policy_limits.h', 'POLICY_', {}, 'LIB_POLICY_LIMITS_H', True,
      'Chip and scaler limits, decision ids and search rules of the line-buffer mode policy (lib/mode_policy).'),
-    ('spec/panel/lp097qx1_policy.tsv', r'\w+', 'panel/lp097qx1_policy.h', 'PANEL_POLICY_', {},
-     'PANEL_LP097QX1_POLICY_H', True,
-     'Mode policy limits of the LG LP097QX1 panel, one set per confidence tier (lib/mode_policy reads them\n'
-     ' * through board_panel.h of the board, design:panel-limits).'),
+    ('spec/panel/%s_policy.tsv' % T.panel, r'\w+', 'panel/%s_policy.h' % T.panel, 'PANEL_POLICY_', {},
+     'PANEL_%s_POLICY_H' % T.panel.upper(), True,
+     'Mode policy limits of the %s panel, one set per confidence tier (lib/mode_policy reads them\n'
+     ' * through board_panel.h of the board, design:panel-limits).' % panel_name()),
     ('spec/colour/dither.tsv', r'\w+', 'ip/colour/colour_dither.h', 'DITHER_', {}, 'IP_COLOUR_COLOUR_DITHER_H', False,
      'D-domain dither setting codes (ip/colour/dither.c, design:dither).'),
     ('spec/colour/range.tsv', r'\w+', 'ip/colour/colour_range.h', 'RANGE_', {}, 'IP_COLOUR_COLOUR_RANGE_H', True,
@@ -101,10 +115,10 @@ JOBS = [
     ('spec/update/protocol.tsv', r'\w+', 'lib/upd_proto.h', 'UPP_', {}, 'LIB_UPD_PROTO_H', False,
      'Firmware update protocol on DDC/CI: framing, VCP codes, commands, status offsets, states, errors\n'
      ' * (spec/update/protocol.md).'),
-    ('spec/board/pcb800869_update.tsv', r'\w+', 'board/pcb800869/upd_layout.h', 'UPDL_', {},
-     'BOARD_PCB800869_UPD_LAYOUT_H', True,
-     'Flash layout of the firmware update on PCB800869: loader, live slot, staging slots, boot record log\n'
-     ' * (spec/update/layout.md); the allow lists of the loader and the updater.'),
+    ('spec/board/%s_update.tsv' % T.board, r'\w+', 'board/%s/upd_layout.h' % T.board, 'UPDL_', {},
+     'BOARD_%s_UPD_LAYOUT_H' % T.board.upper(), True,
+     'Flash layout of the firmware update on %s: loader, live slot, staging slots, boot record log\n'
+     ' * (spec/update/layout.md); the allow lists of the loader and the updater.' % T.board.upper()),
 ]
 
 

@@ -18,7 +18,7 @@ X + 1), 'mov dpl/dph,A/Rn' and the 'add a,#lo(sym) / addc a,#hi(sym)' index patt
 track(func, syms) is the older view of the same walk with the one known DPTR / A value or None.
 cfg(func) gives the successor lists of the instructions (for path checks such as the SCL-hold rule).
 Knowledge is dropped at every label (a branch can arrive there), after every call and unconditional jump.
-syms: symbol -> address (from the .noi), used to resolve '#_sym' and '#(_sym + 0x0004)'.
+syms: symbol -> address (from the .noi and the listings), used to resolve '#_sym' and '#(_sym + 0x0004)'.
 """
 import os, re, glob
 
@@ -28,6 +28,8 @@ LABEL = re.compile(r'^([A-Za-z_][\w]*)::?(.*)$')
 LOCAL = re.compile(r'^(\d+\$):(.*)$')
 SRCL = re.compile(r'^;\s+(\S.*?\.[ch]):(\d+):\s?(.*)$')  # .h: inline hooks (kernel/int1_dbg.h)
 NUM = re.compile(r'^(0x[0-9A-Fa-f]+|\d+)$')
+RST_LABEL = re.compile(r'^([A-Za-z_][\w]*)::?\s*(?:;.*)?$')
+RST_EQUATE = re.compile(r'^([A-Za-z_][\w]*)\s*==?')
 
 
 class Ins:
@@ -107,8 +109,9 @@ def load_noi(path):
 
 
 def load_rst_syms(asm_dir):
-    """module -> {label: address} from the relocated listings (sdld -u) next to the assembly: module-local labels
-    (static variables, local functions) are not in the .noi"""
+    """module -> {symbol: address} from the relocated listings (sdld -u) next to the assembly: module-local labels
+    (static variables, local functions) and equates (static objects at a fixed address: '_x = 0xdc00') are not in
+    the .noi"""
     out = {}
     for p in sorted(glob.glob(os.path.join(asm_dir, '*.rst'))):
         mod = os.path.basename(p)[:-4]
@@ -116,10 +119,11 @@ def load_rst_syms(asm_dir):
         for ln in open(p, errors='replace'):
             if len(ln) < 41:
                 continue
-            a, text = ln[6:12].strip(), ln[40:].strip()
-            m = re.match(r'^([A-Za-z_][\w]*)::?\s*(?:;.*)?$', text)
-            if m and re.fullmatch(r'[0-9A-F]{6}', a):
-                d[m.group(1)] = int(a, 16) & 0xFFFF
+            text = ln[40:].strip()
+            for pat, a in ((RST_LABEL, ln[6:12]), (RST_EQUATE, ln[27:33])):     # each kind has its address column
+                m = pat.match(text)
+                if m and re.fullmatch(r'[0-9A-F]{6}', a):
+                    d[m.group(1)] = int(a, 16) & 0xFFFF
     return out
 
 

@@ -318,9 +318,9 @@ static const uint8_t CODE set_led_mf[LED_MF_COUNT] = {
  */
 static const uint8_t CODE set_led_pre[LED_PRE_CUSTOM * LED_STATES] = {
 	LED_COL_GREEN, LED_COL_RED, LED_COL_RED, /* Factory */
-	LED_COL_OFF,   LED_COL_RED, LED_COL_RED, /* No signal only */
-	LED_COL_GREEN, LED_COL_OFF, LED_COL_OFF, /* Picture only */
-	LED_COL_OFF,   LED_COL_OFF, LED_COL_OFF, /* All off */
+	LED_COL_OFF,   LED_COL_RED, LED_COL_RED, /* No signal */
+	LED_COL_GREEN, LED_COL_OFF, LED_COL_OFF, /* Picture */
+	LED_COL_OFF,   LED_COL_OFF, LED_COL_OFF, /* Off */
 };
 
 /* the last custom set of this power-on (live only, never saved) for the Preset row's Custom */
@@ -902,14 +902,31 @@ static uint8_t set_led_put(uint8_t f, uint8_t v)
 	return set_put_value(SV_LED_PICTURE + set_led_mf[f] / LED_PARTS, x, SV_SRC_KEY);
 }
 
+/*
+ * the brightness: the backlight follows a changed value. Told here, not in set_put_value(): the
+ * way to the PWM is the deepest of the firmware, and the LED rows' way to set_put_value() on top
+ * of it was the worst case of the stack (gate imgcheck G6)
+ */
+static uint8_t set_bright_put(uint8_t v, uint8_t src)
+{
+	uint8_t old = set_svc.live[SV_BRIGHTNESS];
+	uint8_t err = set_put_value(SV_BRIGHTNESS, v, src);
+
+	if (set_svc.live[SV_BRIGHTNESS] != old)
+		svc_bl_brightness(v);
+	return err;
+}
+
 uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src) BANKED
 {
 	if (id >= SV_LED_MENU && src <= SV_SRC_DDC)
 		return set_led_put((uint8_t)(id - SV_LED_MENU), v);
+	if (id == SV_BRIGHTNESS)
+		return set_bright_put(v, src);
 	return set_put_value(id, v, src);
 }
 
-/* svc_set_put() of a store value */
+/* svc_set_put() of a store value; the backlight is told by svc_set_put() */
 static uint8_t set_put_value(uint8_t id, uint8_t v, uint8_t src)
 {
 	if (id >= SV_COUNT || v < sv_min[id] || v > sv_max[id] || src > SV_SRC_DDC)
@@ -918,9 +935,7 @@ static uint8_t set_put_value(uint8_t id, uint8_t v, uint8_t src)
 		return E_BUSY; /* the log is not read yet: its values would replace this one */
 	if (set_svc.live[id] != v) {
 		set_svc.live[id] = v;
-		if (id == SV_BRIGHTNESS)
-			svc_bl_brightness(v);
-		else if (id == SV_CONTRAST || id == SV_COLOUR || id == SV_SHARPNESS)
+		if (id == SV_CONTRAST || id == SV_COLOUR || id == SV_SHARPNESS)
 			svc_disp_values(set_svc.live);
 		else if (id == SV_LED_PICTURE || id == SV_LED_SEARCH || id == SV_LED_NOSIGNAL ||
 			 id == SV_LED_SWAP)

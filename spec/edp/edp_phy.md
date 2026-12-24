@@ -175,7 +175,8 @@ Transmitter (link clock CMU, page 38):
 | P38_E1 bits 3:0 / P38_E2 = tbase (12 bits, a multiple of 4): modulation frequency = SSC timer clock / tbase. Reset 0x384 = 900 |
 | P38_E3 / P38_E4 = step (16 bits): N.F step of the triangle; with tbase it sets the depth. Reset 0x0012 |
 | P38_D8 bits 3:0 / P38_D9 = F, P38_DA bits 4:0 / P38_DB bits 7:4 = N: the N.F the CMU runs NOW (read only). With SSC off they equal P38_DD-DF (N.F = 90 / 0x497); with SSC on their minimum and maximum over many reads are the absolute check of the depth |
-| tbase = (f_xtal / 32 kHz + 2) rounded down to a multiple of 4 = 448 (0x1C0: E1 01, E2 C0). The SSC timer clock is open fact OF-EDP-SSCFREQ: on the crystal 448 gives 31.96 kHz (inside the 30-33 kHz DP range), on the 2 x crystal CMU reference 63.9 kHz (outside; tbase 896 = 0x380 then gives 31.96 kHz). The reset 900 gives 31.8 kHz only on a 2 x crystal clock: a hint, not a proof |
+| tbase = (f_xtal / 32 kHz + 2) rounded down to a multiple of 4 = 448 (0x1C0: E1 01, E2 C0). The SSC timer counts the crystal (next row): 448 gives 31.96 kHz, inside the 30-33 kHz DP range; the reset 900 would give 15.9 kHz |
+| MEASURED modulation frequency (sampler `C5 4E 00`): tbase 448 gave 32.03 and 32.02 kHz, tbase 896 (step 35) 16.02 kHz: the timer clock is the crystal, not the 2 x crystal CMU reference (that would be 63.9 kHz) |
 | 0.5 % down-spread at HBR: divider 94.2869 (N + 4 + F / 4096) x 0.995 = 93.8154 -> lowest N.F = 89 / 0xD0C; highest = 90 / 0x497 |
 | step: the vendor formula truncates in integer steps and gives 20 (0x0014) for HBR at tbase 448; the same formula without the truncation gives 23 (0x0017). Its unit cannot be derived, so the step is set from the formula and the depth MEASURED at P38_D8-DB |
 | MEASURED step unit: peak-to-peak spread = step x tbase / 16 F codes (F / 4096 of the divider). Step 23 at tbase 448 gave 627 +- 62 codes = 0.16 % (predicted 644), step 69 (0x0045) gave 1986 +- 130 codes = 0.51 % +- 0.03 (predicted 1932); with step 69 the spread runs from 90 / 0x497 down to 89 / 0xD04 (+- 0x20). So the 0.5 % step at HBR is 69, not the vendor formula's 20 / 23 |
@@ -189,7 +190,9 @@ Display PLL (page 01; the D domain and the stream clock, not the link symbols):
 |---|
 | P01_CA bit 7 = spread on, bit 3 = down-spread mode, bit 2 = automatic tbase, bit 1 = modulation rate select, bit 0 = automatic tbase done (read only) |
 | P01_CB = step (unit 2^8, scaled by the weight); P01_CC bits 7:5 = weight (000 = step / 8, each code doubles), bits 3:0 = tbase bits 11:8; P01_CD = tbase bits 7:0; P01_CE-CF = automatic tbase (read only); P01_DB-DE = the N.F the DPLL runs NOW, spread included (read only) |
-| f_ref = crystal if P01_D0 bit 4 = 1, else crystal / (P01_C9 + 2) = 7159 kHz (Silma leaves P01_C9 = 00); tbase = f_ref / 33 kHz rounded to a multiple of 4 = 216 (0x0D8, 33.1 kHz), manual (bit 2 = 0) |
+| f_ref = crystal if P01_D0 bit 4 = 1, else crystal / (P01_C9 + 2). Silma writes bit 4 = 1 at every plan (`seq/dpll_plan.tsv`), so f_ref = 14318 kHz; tbase = f_ref / 33 kHz rounded to a multiple of 4 = 432 (0x1B0, 33.1 kHz), manual (bit 2 = 0) |
+| MEASURED modulation frequency (sampler `C5 4E 01`, P01_D0 read back 0x38): tbase 432 gave 33.19 and 33.17 kHz, tbase 216 gave 66.4 kHz: f_ref is the whole crystal. The tests by poke of 2026-12-21 (next rows) ran at tbase 216, so at 66 kHz |
+| D CRC with the spread at 33.2 kHz: step 22 (0.5 % by the formula) reads 00 in all six bytes, 100 of 100, as step 43 at tbase 216 does; step 16 keeps the value from before, 100 of 100. After step 22 off, 18 of 100 reads were still not the value from before, after the other two none. The depth decides, not the modulation frequency |
 | step = ((NF28 >> 5) x 5 x range x 2 / 1000 + tbase / 2) / tbase, NF28 = P01_C0-C3 & 0x0FFFFFFF, range in 0.5 % units; weight = the smallest w with (step >> 8) < 2^w; P01_CB = step >> w, P01_CC = w << 5 \|  |
 | MEASURED (bench source mode, P01_C0-C3 = 61 C6 6C 84 / 85, N.F 28.4015): weight 0, tbase 216, step 32 gave 0.42 % +- 0.04 peak-to-peak, step 43 (the formula's value for 0.5 %) gave 0.50 % +- 0.05; the formula holds. Live N.F P01_DB-DE reads are torn like the transmitter's (depth from the digit shares) |
 | D CRC with the display PLL spread at step 43: the high half of the D CRC (bits 47:24) reads 00 00 00 in every read while the spread is on, the low half keeps its two dither values in most reads (11-13 other values in 200 reads); after off the exact values before come back. At step 32 (under a C5 10 background, where only the high half is non-zero) the D CRC stayed the same. Open fact OF-EDP-DPLLSSC: the display PLL spread is not a release candidate before it is explained |
@@ -200,7 +203,7 @@ minimum / maximum give 0.5 % +- 10 %; the modulation frequency 30-33 kHz (OF-EDP
 symbol error counts 0x210-0x217 unchanged, LIT kept over 60 s; for the display PLL also the D CRC unchanged; then
 the off path. The D CRC is taken before the transmitter, so it cannot see a transmitter-side fault.
 Done by poke: transmitter depth 0.51 % at step 69 and the link items pass; the modulation
-frequency is still open (OF-EDP-SSCFREQ: firmware sampler or a spectrum). The firmware path (`ssc` = 1) passes the
-same link items after boot, after retrainings and over 60 s; the release default stays 0 until
-the frequency is known. The display PLL depth matches its formula,
+frequency is 32.0 kHz (OF-EDP-SSCFREQ closed). The firmware path (`ssc` = 1) passes the
+same link items after boot, after retrainings and over 60 s; the release default stays 0
+(an EMI option, its benefit is not measured). The display PLL depth matches its formula,
 but its D CRC item fails (OF-EDP-DPLLSSC).

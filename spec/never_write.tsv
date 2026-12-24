@@ -24,7 +24,7 @@ R1.XTAL.GATE	P00:0x0001	0x80	none (never written in M0)	bit 7 never 1	gates the 
 R1.XTAL.EN	P80:0x800E	0x80	none (never written in M0)	bit 7 never 0	disables the crystal	static
 R1.CLKSTOP	MCU:0xFFF2	0xC0	none (never written in M0)	bits 7 and 6 never 1 until their scope is measured	stops crystal clocks of the I2C and PWM blocks; whether the DDC/IIC slave depends on it is unknown	static
 R1.T2STOP	MCU:0xFFF0	0x08	none (never written in M0)	bit 3 never 1	stops Timer2 (tick and watchdog kick)	static
-BANK	MCU:0xFFFF	0xFF	0x00	only 0x00 in M0-M2	single 64 KB image in bank 0	static
+BANK	MCU:0xFFFF	0xFF	0x00; another bank only in the code bank trampoline, sdcc_banked_call and sdcc_banked_ret (kernel/bankcall.s)	0x00 everywhere else (crt0)	the trampoline keeps the shadow of the mapped bank right (docs/banking.md): a switch anywhere else goes on at the same address of another bank	static
 EDID.NACK	MCU:0xFFE5	0x20	0x20, 0x00; 0x01 in dbgslave_edid_read()	bit 5 = 1 only during the EDID load; 0x01 clears the EDID read flag (spec/ddcci/README.md "EDID read")	the EDID must be served whenever it is complete	emulator
 EDID.RAM	XDATA:0xE000..0xE7FF	-	E180-E27F: only the EDID loader (boot) and, in DEBUG images, the loader of the EDID with audio (C5 48, ip/ddc/ddc_feat.c); E080-E17F: only ip/ddc/ddc_dp.c in DP images (boot)	no other code or linker section in this window	DDC RAM of the EDID slaves	static (linker map)
 VBUS	SFR:P3.7	0x80	0	0 in M0-M3	pin 23 switches Type-C VBUS sourcing; on only by the M4 power-delivery policy	static

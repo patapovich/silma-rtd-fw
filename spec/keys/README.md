@@ -39,6 +39,7 @@ Safe mode reads no keys.
 | LEFT, RIGHT | value down / up of the selected row without entering editing; RIGHT opens a page row; LEFT on a row without a value goes back one page |
 | OK | open the menu; open the selected page row; start / end editing of the selected value |
 | BACK | leave editing; else back one page; on the first page: close |
+| CLOSE | close the open menu from any depth; a closed menu and the quick card ignore it |
 | POWER | not a menu event (the caller's power service) |
 
 ## Press kinds (timing.tsv)
@@ -47,6 +48,9 @@ Safe mode reads no keys.
   held. A repeat key has no long event (the generator refuses both).
 - A key with a **long** event gives its short event at the release when it was held less than `long`, else its long
   event once when the hold reaches `long` (at once, not at the release); the release then gives nothing.
+- A key held on after its long event gives CLOSE once at `menu_close` (2 s after the press; USER U3 2026-12-16): out of the
+  whole menu from any page with one hold, the step back first. No key set needs a key for it. A press that gave its
+  short event early (closed menu, below) gives no CLOSE either.
 - While the menu is closed such a key gives its short event at the press (`key_event_early`, the menu
   came too late): the closed menu has no use for a held press, and waiting for the release cost the whole press. That
   press then gives nothing more, so holding it does not leave the menu it opened. The quick card keeps the release (a
@@ -73,22 +77,22 @@ the selected row is being changed). Rows: number items (range, step of `../menu/
 selected (the selection skips them, so no key reaches a disabled value). The selection wraps from the last
 selectable row to the first and back; an enum value wraps; a number value stops at its min / max.
 
-| state | MENU | OK | BACK | UP / DOWN | LEFT | RIGHT |
+| state | MENU, CLOSE | OK | BACK | UP / DOWN | LEFT | RIGHT |
 |---|---|---|---|---|---|---|
-| closed | open | open | - (quick card: hide it) | quick brightness (Quick adjust) | - | - |
-| list | close | page row: open it; number row: edit; enum row: next choice (wraps) | back one page (first page: close) | previous / next row | value row: value down; else back one page | value row: value up; page row: open it |
+| closed | MENU: open | open | - (quick card: hide it) | quick brightness (Quick adjust) | - | - |
+| list | close | page row: open it; number row: edit; enum row: next choice (wraps), of six choices and more: edit | back one page (first page: close) | previous / next row | value row: value down; else back one page | value row: value up; page row: open it |
 | edit | close | leave edit | leave edit | value up / down | value down | value up |
 
-OK on an enum row steps to the next choice and wraps (rule 7), so an enum never enters the edit state (except a
-picture enum with "Picture edit" Compact, "Compact edit" below).
+OK on an enum row steps to the next choice and wraps (rule 7), so an enum never enters the edit state, except a row with
+`MENU_CYCLE_MAX` (5) steps and more (Position) and a picture enum with "Picture edit" Compact ("Compact edit" below).
 
 A value change takes effect at once (STYLE.md: no animation, live value); leaving editing keeps the value (no cancel).
 A value outside its row's range (set from elsewhere) is brought to the nearest end before the step, for numbers and
 enums alike. Opening the closed menu always starts on the first page with its first selectable row (a fixed
 start is easier to learn than the place where the menu was closed; a board cannot change it yet). Page links may open
 at most 4 pages in a row (`MENU_DEPTH_MAX`) and may not form a cycle; `osd_menu_begin()` refuses other page sets.
-The first page is the list of pages (one page row per page of `menu.tsv`, in file order) until `menu.tsv` gets its own
-page-row kind.
+The first page is the first page of `menu.tsv`, `menu`: the list of pages ("Page row and Back row" below;
+`../osd/STYLE.md` "Page tree").
 
 ## Quick adjust (closed menu, USER Amendment 8, lib/osd_menu `MENU_ST_QUICK`)
 
@@ -106,7 +110,7 @@ keys are the same on every board, and LEFT / RIGHT stay free). The quick row is 
 ## Compact edit (USER Amendment 15, lib/osd_menu `MENU_CH_COMPACT`)
 
 An item that changes the picture (`picture` = yes in `../osd/menu.tsv`: Brightness, Contrast, Colour, Aspect, Sharpness; later
-gamma ...) is edited on the compact card while the setting "Picture edit" (OSD page, `Compact` | `Full`, default
+gamma ...) is edited on the compact card while the setting "Picture edit" (page Menu, `Compact` | `Full`, default
 Compact; `osd_menu_set_compact()` names its value slot) is Compact: the edit state starts as above and the change
 record carries `MENU_CH_COMPACT` with `osd_menu_compact()` true; the caller shows the selected row alone (label + slider +
 value, the quick card look) at the quick card place. The edit starts with OK on the row (a picture enum too: with
@@ -115,8 +119,9 @@ step lands on the compact card, so a set without OK, `buttons6`, edits picture v
 press of the rockers) leave the edit; the full page comes back with the same row selected (`MENU_CH_EDIT |
 MENU_CH_COMPACT`, `osd_menu_compact()` false). The idle time on the compact card does not close the menu: it ends the
 edit the same way, and the menu closes after a further idle time. MENU closes the menu (`MENU_CH_CLOSE |
-MENU_CH_COMPACT`). Every other value row (Orientation, OSD position, LED, the settings of the OSD page) edits in place,
-and with "Picture edit" Full every row does. `tests/host/test_osd_menu.c` `check_compact()` proves it for every key set.
+MENU_CH_COMPACT`). Every other value row (the pages Menu and Settings, LED) edits in place,
+and with "Picture edit" Full the picture rows do too, but for a second slider of a page (Contrast, `MENU_PIC_CARD`):
+the page program has the value-edit state of one row only, so that one keeps its card [an edit state on the page costs glyph slots and stream room]. `tests/host/test_osd_menu.c` `check_compact` proves it for every key set.
 
 ## Exit row
 
@@ -127,12 +132,11 @@ menu. It needs no consumer and has no edit state.
 
 ## Page row and Back row
 
-An `item` with vkind `page` opens the page its consumer place names: the page of the same name in lower case (row kind
-`MENU_ROW_PAGE`; no value, the value column holds an arrow). OK or RIGHT opens it on its first row. The last row of such
+An `item` with vkind `page` opens the page whose title is its label (tools/gen_keys.py refuses a label that is not the title
+of exactly one other page; row kind `MENU_ROW_PAGE`; no value, the value column holds an arrow). OK or RIGHT opens it on its first row. The last row of such
 a page is `Back`, an `item` without a value (vkind `none`, row kind `MENU_ROW_BACK`): OK or RIGHT go one page back to the
 row that opened the page, as BACK (the held press of the rockers) does; a held OK does nothing more there. On the first
-page of a menu it closes the menu. Today one page is reached so, the page Audio of the images with the audio
-output (`../osd/README.md` "Audio page").
+page of a menu it closes the menu. Every page but the first is reached so and has its Back row.
 
 ## Confirm row
 
@@ -141,18 +145,15 @@ An action that must not happen by one stray press is a `confirm` row: an `item` 
 value 0 = idle, 1 = asked. OK or RIGHT on it asks (0 -> 1, the row shows the asked text); OK or RIGHT again is the action
 (1 -> 0): the consumer acts on that change alone (`spec/menu/consumers.tsv`), and a refusal keeps the row asked. Any
 other key on the asked row (UP / DOWN, LEFT, BACK, MENU), and every close (the idle time too), puts it back to idle
-without a value change record: the drawer must show the idle text again then (a row move only re-draws the select
-look today, so the first drawing of a confirm row, OSD-MENU-DRAW, redraws the left row's value too). A refusal
+without a value change record: the drawer shows the idle text again then (`svc/svc_menu.c` react(): a move away from a
+confirm row draws the page's values; a page that opens draws them anyway). A refusal
 (E_BUSY before the settings load) keeps the row asked, so the next OK tries again. A held OK never confirms (two
 presses: the repeat is not used), and the row has no edit state. two presses on the same row, no extra page (a
 confirm page would cost a page of OSD memory) and no hold (holds are BACK on the rocker sets).
 
-The one confirm row today is "Reset all settings" on the OSD page (consumer `settings_reset`: `svc_set_reset()`,
-design:settings-reset). It is not on the picture page: there one more row does not fit the OSD memory at 90 degrees
-(an enum row: 10317 words over the 10024 limit) and a label-only row puts the DP stream's bank 2 part 221 bytes over
-its room (measured 2026-12-21), so it is drawn once the OSD page is (open item OSD-MENU-DRAW); the host tests
-prove its keys and consumer now (`tests/host/test_osd_menu.c` `check_confirm()`, `tests/host/test_svc_menu.c`
-`test_reset_row()`).
+The one confirm row today is "Reset all settings" on the page Settings (consumer `settings_reset`: `svc_set_reset()`,
+design:settings-reset). The host tests prove its keys, its text and its consumer (`tests/host/test_osd_menu.c`
+`check_confirm()`, `tests/host/test_svc_menu.c` `test_reset_row()`, `test_every_row()`).
 
 ## Fallback rules: navigation with the smallest key sets
 
@@ -183,7 +184,9 @@ and the same scripted task list with every set).
 7. **Enum rows** (every set with OK): OK steps an enum to its next choice and wraps; the
    choices are few (2-4), so a cycle is quicker than edit + UP / DOWN + OK and needs no choice list. A choice the
    row's consumer refuses is skipped, so every press shows a new choice (`../osd/STYLE.md` "No silent
-   choice").
+   choice"). A row of six choices and more (`max` of `MENU_CYCLE_MAX` 5 and up, lib/osd_menu.h; Position has nine) opens
+   the edit state with OK instead, and UP / DOWN step it: a choice missed by one press would cost a whole round.
+   A picture enum is on its compact card anyway.
 
 `tools/gen_keys.py` checks only that each set has some event of each kind (up, down, open, enter, leave); the host test
 is the real proof that a set can reach everything.
@@ -202,13 +205,13 @@ The bench board has a 2-way rocker with a centre press (USER, hand-held board): 
 | situation | UP / DOWN | PRESS | PRESS held (`long`) |
 |---|---|---|---|
 | closed | quick brightness at once, repeats while held; the quick card hides after `quick_hide` | open the menu (first page; the quick card goes) | hide the quick card |
-| list | previous / next row | page row: open; number row: edit; enum row: next choice; Exit: close | back one page; first page: close |
-| edit (number) | value up / down (held: repeats) | done (keeps the value) | done |
+| list | previous / next row | page row: open; number row, Position: edit; enum row: next choice; Back: back one page; Exit: close | back one page; first page: close; held on to `menu_close`: the menu closes |
+| edit | value up / down (held: repeats) | done (keeps the value) | done; held on to `menu_close`: the menu closes |
 | any open state, no key for `idle_close` | | | the menu closes |
 
 Hint lines (`hints.tsv`): list "{up}{down} choose   press select   hold press back", edit "{up}{down} change   press
-done"; the bench page shows the short forms "{up}{down} choose  press select" and "{up}{down} change  press done"
-(../osd/STYLE.md "Memory").
+done"; the menu pages show the short list form "{up}{down} choose  press select"
+(../osd/STYLE.md "Navigation and keys").
 
 ## Settings reset at power-on (`design:settings-reset`)
 
@@ -228,7 +231,7 @@ hold.
 
 The hold works only at power-on: on the running board it would meet the menu's own holds (a held BACK, an
 accelerating value), and a thumb resting on a key could reset the board. Settings at any other time: the menu row "Reset all settings"
-of the OSD page ("Confirm row" below). Both ways end in `svc_set_reset()`, which blinks the LEDs once when it takes
+of the page Settings ("Confirm row" above). Both ways end in `svc_set_reset()`, which blinks the LEDs once when it takes
 the reset (`../led_menu.md` "Reset blink") and posts `EV_OSD_RESET`: the "Settings reset" card.
 
 The "Settings reset" card is the no signal card in its second form, `Settings` and `Reset` in place of `Input` and
@@ -252,9 +255,9 @@ DEBUG image adds its hold-off before RUN, 2.1 s, and its store takes the reset o
 
 The keys service hands every logical event (POWER excepted: no consumer yet) and, at every sample, its time to the
 firmware menu `svc/svc_menu.c`, which runs `lib/osd_menu` over the board's generated table `board/<board>/menu_cfg.c`
-(code bank 1 with the keys and OSD services). The table is universal data: the pages of `menu.tsv`, the ranges of
-`../menu/values.tsv`, the board's key set only through the logical events, the board's LEDs through `PAGE_NEEDS`
-(`BOARD_LEDS`), the panel and chip only through the OSD page stream. Each change record goes to the OSD service:
+(code bank 1 with the OSD service; the keys service is in bank 7). The table is universal data: the pages of `menu.tsv`, the ranges of
+`../menu/values.tsv`, the board's key set only through the logical events, the board's LEDs through
+`tools/osd_design.py board_rows` (`BOARD_LEDS`: no LED page without LEDs), the panel and chip only through the OSD page stream. Each change record goes to the OSD service:
 open / page = `svc_osd_page()` + show; close = hide (an edit state is left first, so the next open builds no stale
 state); edit / compact = `svc_osd_edit()`; a value = `svc_osd_value()` of its row (OSD row = menu row + 1 on a page
 with a title); the quick card = `svc_osd_bright()` + `svc_osd_quick_show()`, and `svc_osd_quick_end()` when BACK or
@@ -264,28 +267,22 @@ USER Amendment 17); the menu's own redraws use `svc_osd_redraw_value()` / `svc_o
 alone, so the values of a page whose fade-in just began do not cut it short. UP / DOWN of the closed menu while
 another card is up (the signal card, or a hide still queued) change nothing: the quick card is refused, the value goes
 back and the menu stays closed (as before the menu: a value changes only with its card). Each changed value goes to its consumer (`../menu/consumers.tsv`):
-Brightness -> the quick card / info page value (`svc_osd_bright`; the backlight follows with `svc_bl`, M3),
-Orientation -> `svc_osd_orient`, Signal info / delay -> `svc_osd_card`, the rows of the two LED pages -> the settings
-store itself (`svc_set_put()` with the id `SV_LED_MENU` + the row; the store owns the derived Preset and every LED
-row follows a change, `../led_menu.md` "Pages and rows"; the pages are not drawn yet, so their slots take the store's
-values only),
+Brightness -> the quick card value (`svc_osd_bright`; the backlight follows with `svc_bl`, M3),
+Rotation -> `svc_osd_orient`, Position -> `svc_osd_place`, Transparency -> `svc_osd_blend`, Signal info / delay -> `svc_osd_card`, the rows of the LED page -> the settings
+store itself (`svc_set_put()` with the id `SV_LED_MENU` + the field of the state in the row State; the store owns the
+derived Preset and every LED row follows a change, `../led_menu.md` "Page and rows"), State -> the menu itself: the
+rows Colour, Style and Level show that state, and the LEDs too while the page is open,
 Picture edit -> `lib/osd_menu` itself; a refusal (E_ARG) puts the old value back. Start values = `menu.tsv`, but
-Signal info, Orientation and Picture edit start at the OSD service's build defaults; then the settings store's values
+Signal info, Rotation and Picture edit start at the OSD service's build defaults; then the settings store's values
 come in (`../settings/README.md` "The menu and the store"): a key change goes to the store through `values_put()`, the
 one hook, and the store's load or a DDC/CI change comes back through `svc_menu_values()`.
 
-**Only what the OSD can draw**: the OSD page stream holds pre-built page programs (info,
-picture, quick card, details, signal card, system, no signal card); the picture page has select records (../osd/README.md "Select
-records") for every row with a consumer and compact records for its picture values. `tools/gen_keys.py fw_pages` keeps
-in the firmware table only the pages that have a page program and, on them, only the rows the OSD can show selected
-(and that have a consumer, or are the Exit row); without a page program for the list of pages (page 0) the firmware menu is the first
-drawable page with a selectable row alone. Today (osd3 m3-rows) that is the picture page with Brightness, Aspect and
-Orientation (DP builds: Input too; the images with the audio output: the page row Audio with its page, `../osd/README.md`
-"Audio page") and Exit: PRESS opens it, PRESS edits Brightness and Aspect on the compact card, UP / DOWN
-change them, PRESS or a held PRESS leave the edit, PRESS on Orientation takes the next choice, a held PRESS closes,
-15 s idle closes. Every other value has its consumer wired and host-tested, and becomes reachable by data alone once the
-stream has a page program for the list of pages, the LED and OSD pages and select records (the pill and the value
-cells in the selected look per row; open item OSD-MENU-DRAW).
+**Only what the OSD can draw**: the OSD page stream holds pre-built page programs (the pages of
+`../osd/STYLE.md` "Page tree" and the cards). `tools/gen_keys.py fw_pages` keeps in the firmware table the first page and
+the pages its page rows open, and on them only the rows the OSD can show selected (select records, ../osd/README.md
+"Select records") and that have a consumer or need none (page row, Back, Exit). A page row to a page without a page program
+stops the build. A page no row opens is left out of the table; its values keep their slots and consumers, so the store's
+values reach them.
 
 ## Hint line
 

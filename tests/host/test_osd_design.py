@@ -39,23 +39,39 @@ PANEL = 'lp097qx1'
 # grid of the 90 / 270 remap in the host preview (gen_osd_page.placed_scene): the pages did not change, the preview
 # did not draw what the chip draws (the emu2 model gives these hashes from the firmware's SRAM). Re-pinned on purpose
 # (picture of PINNED, PINNED_EDIT, PINNED_EDIT_BOARD) for the Sharpness row in the place of Power saving (2026-12-22),
-# again for the Colour row's shown default Neutral (was Warm)
+# again for the Colour row's shown default Neutral (was Warm). Re-pinned on purpose (PINNED, PINNED_EDIT,
+# PINNED_EDIT_BOARD) for the page tree (STYLE.md "Page tree"): the first page `menu`, the pages picture, osd and
+# settings with one card width, the highlight over the whole slider row and a small gap before the last rows; the
+# quick card did not change. Re-pinned on purpose (menu of PINNED) for the row LED of the first page (2026-12-23)
 PINNED = {
-    (0, 'info'): '6fec0af6a36e36b383d8e18c44f602215adb19344265b823d6cf15b49068936a',
-    (180, 'info'): '671b207d71316581c0c1f3be6f67b17c4978957eb8a1ee2b0a293d3d1dfa0811',
-    (0, 'picture'): 'a3d185d7cb8e5331b67b98db483faf14db93514ab164bf66bd221c22c79172a7',
-    (180, 'picture'): 'f1710020ddd69d125f95cb4fc753f274c90e2ba8935947d4bf8d92a8794affd9',
-    (90, 'info'): '8ae58b4025821bc203d9106c05646370adf38bec7baf8ea4b4c5e9cee6ea2ece',
-    (270, 'info'): '6ae15ccdaa5679a0bffcbb53428a908a1d8c8eac42106cf3123db4fc5e829a85',
-    (90, 'picture'): 'd614fd2e9830aac6dbf7379afa6231404090c3fc5c86ae094974ccae97422f08',
-    (270, 'picture'): 'ca092d9002efbd8d419ff11e0b4d8644f86ec8fad454b4fbca684756c69a3b5e',
+    (0, 'menu'): 'f46f9234ceaef8376abd573a6a1f12dab769f6e4b74a76dbbac89e6f41544ac2',
+    (90, 'menu'): 'ada42917c17aceb8aad642d408e96bcef2be773cda15e5520470e9fe404d2b88',
+    (180, 'menu'): '77f0ca713836bd84f05478298777534384caa8e7fddfcc7887abbd77fbe4bb5d',
+    (270, 'menu'): '8d2a31adf44b125f01888cc18512428c10514767022c31f0b6211618bcf44e5c',
+    (0, 'picture'): '44cad81eb42cd7604bbae10d98ba6111293e61fffec3397fd3cfdd6ed5c9bded',
+    (90, 'picture'): 'f455a7d38c31ad501d6c7cebcf72421e2f20a64b28c1b16d90035afed78766cd',
+    (180, 'picture'): '51cb2648a7ef11806163592efea42d9195d27ba8181a8f198954d8243bdd86af',
+    (270, 'picture'): '19cc2657759330a2e5e63719462bd3ce2c0d3c6ad420264010cac30e312da49a',
+    (0, 'osd'): 'd871cab0c7ee8eea29847b699a593fb1526d92eab4484eb8e87c6baf0228e9d8',
+    (90, 'osd'): '4331b2140e545242f8639c4f258e624ec3fc46ce0c5c2ac190aef8e67864bd06',
+    (180, 'osd'): '3f51307299c8486e172ab1578850e650b01ccda03dff8b2b3b520ff35ffa3672',
+    (270, 'osd'): '1552afeac4dfcc49fa597df27a0991186975ab16a823e6cf5c10d48df7b64c76',
+    (0, 'settings'): '1f93987cd37ccf3d4baa6d95f3ae074d2f99b0fc369731944622787582f65af3',
+    (90, 'settings'): 'cc210c952677c10297a51b1afdb07f31d5aedbf7e8a7e09f3258509d9911ca69',
+    (180, 'settings'): 'cb5757e21bd1c0af11509403e71eb087e83d40c448d85581d0110e36e368bf7b',
+    (270, 'settings'): 'baba3114d868fad8ae8e8cbd7d8dab87296173ac8b65b6c3bd207cf803e73192',
     # the quick card (USER Amendment 8 / 9): pinned at its first generation; the emu2 OSD model must give the same
     (0, 'quick'): '463ed0a8e50120d776990448e2f6885dff8bc090c165cb250ca25b2b2eb71adb',
     (90, 'quick'): 'c1f94f207c90605d222cae741400860a47392b0b25a28addded426f8eb667fb1',
     (180, 'quick'): 'd924daf5839318420760b49f0a75711eef2fc394ee504fc4a3eeaead4717d001',
     (270, 'quick'): '40d245ff39eb9cc8709bc64ee3d3ef4e14234fb818cefcc1beec48decbabf011',
+    # the LED page (spec/led_menu.md): pinned at its first generation; the emu2 OSD model must give the same
+    (0, 'led'): '49769c3af31da97bc6e7f79f7b841db8b2e379ed63ccc92e29e0298293041067',
+    (90, 'led'): '09504e2d5b97748b2f734879963a0242199790789f9e35824f9af3a9f269d925',
+    (180, 'led'): 'f90f6ae5f053b2fa6903a9fb23d4107990cc4a96cd2e5400ab8980a77aa7228f',
+    (270, 'led'): '16cb216b2244992c3c410da311269728c6981ffdb25caaa30a5a5f48ad538680',
 }
-PINNED_EDIT = '4f64954c0192338cd3eef1d86ca14d3de0ac32eb39913913a93f48bf49e0aed3'  # picture page, orientation 0, key set rocker5, Brightness in value-edit state
+PINNED_EDIT = '53843ad930fd10d32695221aef2d0e63d549e02999ff26baf0ac2a9dd965d265'  # picture page, orientation 0, key set rocker5, Brightness in value-edit state
 # the bench board's own key set (spec/keys/boards.tsv: rocker3), Brightness in value-edit state,
 # orientation 0 and 180; re-pinned on purpose for the rocker3 hint lines (the buttons5 pins were E3.2 v2 equal at
 # 13e9807); the emu2 OSD model must give the same hashes from the DEBUG image's SRAM (E3.2 v2 rerun). Re-pinned on
@@ -66,10 +82,10 @@ PINNED_EDIT = '4f64954c0192338cd3eef1d86ca14d3de0ac32eb39913913a93f48bf49e0aed3'
 # PINNED_EDIT_BOARD) for the slider as a window (spec/osd/STYLE.md "Sliders"): the round thumb is a handle bar at the
 # exact fill end; the list pages (PINNED) did not change
 PINNED_EDIT_BOARD = {
-    0: 'b247d9ca4d66249fe1d54253b905d741dcf363e4bbdcc0d08ef31f1ba54cca9b',
-    90: '221b5b61def1b526e0ef15e0ddb0f55556934e5ce8fe64a57b86c832e2820572',
-    180: '777c8dd5def894f4a74d7a60e3dfcf33158ccc5973f17dd7faf493afd30f4c86',
-    270: '0311389e84aa728547d1e26971f13471338ed15dd3bb95b17a06f3c44b952e26',
+    0: 'ee579584652a8c6710661b97a84a0b3091a5800fbc067d6c6f9ad59103896fc4',
+    90: 'c3ebbb22a7a15596b9654371fd0ef395ab5654379c700b7b5720c3f2d646570a',
+    180: '7f26018f8e45c03642bf5425ef2859a77c53a438f12d63412bc4ebda4110425f',
+    270: 'a191af5bdb623a418432f663f2045b1b11806fbe369661e410c24b13e6003b48',
 }
 
 
@@ -595,6 +611,16 @@ def test_ofl_ships():
     assert 'third_party/inter/OFL.txt' in head and 'OFL-1.1' in head
     with open(os.path.join(ROOT, 'third_party', 'inter', 'README.md'), encoding='utf-8') as f:
         assert 'ships\n  `third_party/inter/OFL.txt`' in f.read()
+
+
+def test_ofl_letters():
+    """the letter files (tools/osd_mockup.py glyphs) name the licence like the tile files"""
+    names = [n for n in sorted(os.listdir(D.OSD)) if n.startswith('glyphs_') and n.endswith('.txt')]
+    assert names
+    for name in names:
+        with open(os.path.join(D.OSD, name), encoding='utf-8') as f:
+            text = f.read(1500)
+        assert 'third_party/inter/OFL.txt' in text and 'OFL-1.1' in text, name
 
 
 if __name__ == '__main__':

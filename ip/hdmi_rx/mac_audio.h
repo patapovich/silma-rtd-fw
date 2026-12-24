@@ -45,6 +45,7 @@ STATIC_ASSERT(sizeof(struct rxaud_state) == AUDIO_RX_LEN, "kernel/kshared.h keep
 extern struct rxaud_state XDATA __at(X_AUDIO_RX) rxaud;
 
 void hdmirx_audio_det_set(uint8_t on);
+void hdmirx_audio_clk_src(uint8_t dp);
 void hdmirx_audio_pll(uint8_t step);
 void hdmirx_audio_play_init(void);
 uint8_t hdmirx_audio_poll(void);
@@ -52,6 +53,7 @@ void hdmirx_audio_track(uint8_t on);
 void hdmirx_audio_steady(void);
 void hdmirx_audio_gate(uint8_t open);
 void hdmirx_audio_fifo_clear(void);
+void hdmirx_audio_watch(uint8_t on);
 void hdmirx_audio_gen(void);
 void hdmirx_audio_stop(void);
 

@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * OSD service (spec/osd/): the owner of ip/osd, it decides when. build() puts the block into its
- * off state before the first page. The first EV_OSD_SHOW plays the generated info page program of
+ * off state before the first page. The first EV_OSD_SHOW plays the generated page program of
  * the orientation (palette, corner profiles, rows, map and font, window; L6 steps of one pass
  * each), places it, sets the blend of the panel-colour windows, starts the engine and shows the
  * page after OSD_ENGINE_WAIT_MS; later shows and hides only switch the overlay mix. Only the DEBUG
@@ -154,6 +154,8 @@ enum osd_tb {
 };
 
 #define XF_NONE UINT8_MAX /* osd_svc.xon with no state change waiting */
+/* osd_svc.xon while the shown page goes to another place (svc_osd_place) */
+#define XF_PLACE (XF_NONE - 1u)
 
 /* 90 / 270: the page set turns the font library */
 #define TURNED() (osd_svc.orient & OSD_ORIENT_QUARTER)
@@ -712,21 +714,8 @@ static void quick_end(void)
  */
 static void live_show(void)
 {
-	if (osd_svc.page < OSD_PG_PAGE_DETAILS) {
-		/*
-		 * DP builds: the info page's input row names the shown input (svc_input_named()),
-		 * again every OSD_INFO_REFRESH_MS while shown (osd_page_value() writes the map only
-		 * when the choice changed); a one-input stream has no such row, the branch is
-		 * constant false there
-		 * [spec/osd/README.md "Input rows in DP builds"]
-		 */
-		if (OSD_ROW_HAS(OSD_PG_ROW_INFO_INPUT) && osd_svc.page == OSD_PG_PAGE_INFO) {
-			k_timer_start(TMR_OSD, OSD_INFO_REFRESH_MS);
-			if (osd_page_value(OSD_PG_ROW_INFO_INPUT, svc_input_named()) != E_OK)
-				osd_svc.err = E_ARG;
-		}
+	if (osd_svc.page < OSD_PG_PAGE_DETAILS)
 		return;
-	}
 	k_timer_start(TMR_OSD, osd_svc.card ? OSD_CARD_HIDE_MS : OSD_INFO_REFRESH_MS);
 	if (osd_svc.page == OSD_PG_PAGE_NOSIG) {
 		/* fixed texts: the card's form (No signal or reset), its hide time */
@@ -973,20 +962,42 @@ static void overlay_again(void)
 
 /*
  * EV_OSD_VALUES: the settings store changed from another side (DDC/CI) or was loaded at boot
- * (spec/settings/README.md SL.SOURCE): the card value, the position, the blend and the menu's
- * value slots follow it; the setters below hand the same values back to the store, which changes
- * nothing then
+ * (spec/settings/README.md SL.SOURCE): the card value and the menu's value slots follow it, the
+ * slots with their consumers
  */
 static void values_take(void)
 {
 	svc_osd_bright(svc_set_get(SV_BRIGHTNESS)); /* nearest card step, shown at once */
-	(void)svc_osd_place(svc_set_get(SV_OSD_POSITION));
-	/* constants as the argument: a compare result would cost an IRAM bit */
-	if (svc_set_get(SV_OSD_BLEND) != 0u)
-		svc_osd_blend(true);
-	else
-		svc_osd_blend(false);
-	svc_menu_values(); /* menu slots, orientation, signal card, LED rows (svc/svc_menu.c) */
+	/* menu slots, orientation, position, blend, signal card, LED rows (svc/svc_menu.c) */
+	svc_menu_values();
+}
+
+/* the end of a state change in phase EDIT: READY, the page at its place, the menu's row, the
+ * fade-in
+ */
+static void change_end(void)
+{
+	osd_svc.phase = OSD_PH_READY;
+	/* the card of two heights moves by its own height; the same place otherwise */
+	if (osd_page_move(page_place()) != E_OK)
+		osd_svc.err = E_ARG;
+	/*
+	 * the list drew the built selection: the menu's row follows as a cursor move in the next
+	 * steps, and a fade-through's fade-in waits for it (move_step); else the new state fades in
+	 * now, unless the page was hidden meanwhile
+	 */
+	if (move_due()) {
+		k_post(SVC_OSD, EV_OSD_STEP);
+		return;
+	}
+	if (osd_svc.xf) {
+		if (osd_svc.want)
+			fade_in();
+		else
+			osd_svc.xf = false;
+	}
+	if (osd_svc.lp != OSD_LP_IDLE)
+		k_post(SVC_OSD, EV_OSD_STEP); /* the live pass goes on */
 }
 
 /*
@@ -999,6 +1010,12 @@ static void change_step(void)
 	if (osd_svc.xon != XF_NONE) {
 		if (osd_svc.fade != OSD_FADE_NONE)
 			return; /* the fade-out runs: its end posts the step */
+		if (osd_svc.xon == XF_PLACE) {
+			/* the position registers only; the end below moves the page */
+			osd_svc.xon = XF_NONE;
+			change_end();
+			return;
+		}
 		if (TURNED() && osd_svc.tb == OSD_TB_NONE) {
 			turn_start(OSD_TB_BACK);
 			return;
@@ -1026,27 +1043,7 @@ static void change_step(void)
 		turn_start(OSD_TB_FWD);
 		return;
 	}
-	osd_svc.phase = OSD_PH_READY;
-	/* the card of two heights moves by its own height; the same place otherwise */
-	if (osd_page_move(page_place()) != E_OK)
-		osd_svc.err = E_ARG;
-	/*
-	 * the list drew the built selection: the menu's row follows as a cursor move in the next
-	 * steps, and a fade-through's fade-in waits for it (move_step); else the new state fades in
-	 * now, unless the page was hidden meanwhile
-	 */
-	if (move_due()) {
-		k_post(SVC_OSD, EV_OSD_STEP);
-		return;
-	}
-	if (osd_svc.xf) {
-		if (osd_svc.want)
-			fade_in();
-		else
-			osd_svc.xf = false;
-	}
-	if (osd_svc.lp != OSD_LP_IDLE)
-		k_post(SVC_OSD, EV_OSD_STEP); /* the live pass goes on */
+	change_end();
 }
 
 /*
@@ -1066,8 +1063,8 @@ void svc_osd_run(uint8_t ev) BANKED
 		osd_svc.phase = OSD_PH_COLD;
 		osd_svc.want = false;
 		osd_svc.orient = OSD_ORIENT_DEFAULT;
-		osd_svc.page = OSD_PG_PAGE_INFO;
-		osd_svc.menu_page = OSD_PG_PAGE_INFO;
+		osd_svc.page = OSD_PG_PAGE_MENU;
+		osd_svc.menu_page = OSD_PG_PAGE_MENU;
 		osd_svc.err = E_OK;
 		osd_svc.blend = true;
 		osd_svc.place = OSD_PG_PLACE_DEFAULT;
@@ -1160,8 +1157,7 @@ void svc_osd_run(uint8_t ev) BANKED
 	} else if (ev == EV_OSD_HIDE) {
 		quick_end();
 		if (osd_svc.phase == OSD_PH_READY &&
-		    (osd_svc.page >= OSD_PG_PAGE_DETAILS || osd_svc.card ||
-		     (OSD_ROW_HAS(OSD_PG_ROW_INFO_INPUT) && osd_svc.page == OSD_PG_PAGE_INFO)))
+		    (osd_svc.page >= OSD_PG_PAGE_DETAILS || osd_svc.card))
 			k_timer_stop(TMR_OSD);
 		osd_svc.card = false;
 		osd_svc.want = false;
@@ -1249,7 +1245,7 @@ void svc_osd_run(uint8_t ev) BANKED
 		osd_svc.want = false;
 		vanish(false);
 	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_READY && osd_svc.want) {
-		live_show(); /* the live page's refresh pass (DP builds: the info page's too) */
+		live_show(); /* the live page's refresh pass */
 	}
 }
 
@@ -1563,7 +1559,6 @@ void svc_osd_blend(bool on) BANKED
 {
 	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
 	osd_svc.blend = on;
-	(void)svc_set_put(SV_OSD_BLEND, on ? 1u : 0u, SV_SRC_KEY);
 	/*
 	 * not while the hardware turns the font library: osd_blend() writes window words through
 	 * the data port; the page's fade-in ends with the new blend
@@ -1573,7 +1568,7 @@ void svc_osd_blend(bool on) BANKED
 		blend();
 }
 
-#if SILMA_DEBUG /* the DEBUG commands C5 17-1B (svc/svc_dbg.c) only */
+#if SILMA_DEBUG /* the DEBUG commands (svc/svc_dbg.c) only */
 void svc_osd_sram_read(uint16_t word) BANKED
 {
 	if (osd_svc.phase == OSD_PH_READY) /* a built page, no build or edit in steps */
@@ -1587,6 +1582,27 @@ void svc_osd_dbg_poke(uint8_t op, uint8_t a, uint8_t b) BANKED
 	else if (osd_svc.phase == OSD_PH_READY) /* a built page, no build or edit in steps */
 		osd_dbg_poke(op, a, b);
 }
+
+/*
+ * C5 0F and the blend command save the setting as the menu rows do; a plain call, for a BANKED
+ * function must not end with a BANKED one (docs/banking.md)
+ */
+static void dbg_save(uint8_t row, uint8_t v)
+{
+	(void)svc_set_put(row, v, SV_SRC_KEY);
+}
+
+void svc_osd_dbg_place(uint8_t p) BANKED
+{
+	if (svc_osd_place(p) == E_OK)
+		dbg_save(SV_OSD_POSITION, p);
+}
+
+void svc_osd_dbg_blend(bool on) BANKED
+{
+	svc_osd_blend(on);
+	dbg_save(SV_OSD_BLEND, on ? 1u : 0u);
+}
 #endif
 
 uint8_t svc_osd_place(uint8_t p) BANKED
@@ -1596,9 +1612,24 @@ uint8_t svc_osd_place(uint8_t p) BANKED
 		osd_svc.err = E_ARG;
 		return E_ARG;
 	}
-	osd_svc.place = p;
-	(void)svc_set_put(SV_OSD_POSITION, p, SV_SRC_KEY);
 	osd_svc.err = E_OK;
+	/*
+	 * a shown page goes to its new place as a fade-through, so the card is never seen in two
+	 * places or cut in one frame (OF-OSD-DBUF is open); a card at its own place stays
+	 */
+	if (osd_svc.place != p && osd_svc.vis && osd_svc.phase == OSD_PH_READY &&
+	    osd_svc.pgx != OSD_PGX_OUT) {
+		osd_svc.place = p;
+		if (page_place() == p) {
+			osd_svc.phase = OSD_PH_EDIT;
+			osd_svc.xon = XF_PLACE;
+			osd_svc.xf = true;
+			vanish(false); /* the fade-out's end posts the step (change_step) */
+		}
+	}
+	osd_svc.place = p;
+	if (osd_svc.xon == XF_PLACE)
+		return E_OK; /* change_step() moves the page once the fade-out ended */
 	/* a placed page moves at once (position registers only); else the next build places it */
 	if (osd_svc.phase != OSD_PH_COLD && osd_svc.phase != OSD_PH_FONT)
 		osd_svc.err = osd_page_move(page_place());

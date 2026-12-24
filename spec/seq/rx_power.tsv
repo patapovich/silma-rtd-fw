@@ -42,3 +42,5 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 41	RMW	P6F:0x6F2A	0x30	0x00	-	const	PWR_RXPHY_ANALOG = 0x00 (dp_analog_power 0, dp_sig_detect 0)	-	-	-	main	P6F.2A	-	-
 42	RMW	P6F:0x6F29	0x20	0x00	-	const	PWR_RXPHY_GROUP.strong_en = 0	-	-	-	main	P6F.29.strong_en	-	-
 43	RMW	P6F:0x6F29	0x10	0x00	-	const	PWR_RXPHY_GROUP.weak_en = 0	-	-	-	main	P6F.29.weak_en	-	-
+44	RMW	P40:0x4006	0x1F	0x0D	-	const	CLK_SYNCPROC_DIV.div = 0x0d: sync processor clock from the crystal (bit 4 = 0), before the M2PLL stops	the value of the reference build in power saving; the way back is step 23	-	-	main	P40.06.div	-	-
+45	RMW	P40:0x4007	0x1F	0x04	-	const	CLK_MEAS_DIV.div = 0x04: measure clock from the crystal (bit 4 = 0)	as step 44; the way back is step 24	-	-	main	P40.07.div	-	-

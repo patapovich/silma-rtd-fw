@@ -8,7 +8,7 @@ row order, area overrides with the last matching condition winning, hicode / hic
 in ASRCS; refused: a second row of one file, an unknown area, an unknown condition, an override without COND: AREA,
 an assembler file outside the main area, a missing why, a wrong header, !l1b, l1b in an area override; layout l1b rows
 are only in the l1b lists and render as += under ifeq ($(LAYOUT),l1b) in their configurations' blocks; --check finds a
-stale mk file; every build configuration of the real table (both layouts) links its vectors first and puts no file in
+stale mk file; aout / dac / dout follow AUDIO of the board; every build configuration of the real table (both layouts) links its vectors first and puts no file in
 two areas."""
 import os, subprocess, sys, tempfile
 
@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory() as d:
         'on.s\tmain\tcoretest\tx\n',
         'off.s\tmain\t!coretest\tx\n'])))
     check('coretest: debug and debug-xtal only, !coretest every other build',
-          all(G.lists(ct, k)['ASRCS'] == ['kernel/vectors.s', 'on.s' if k in ('debug', 'debug-xtal') else 'off.s']
+          all(G.lists(ct, k)['ASRCS'] == ['kernel/vectors.s', 'on.s' if k in ('debug', 'debug-xtal', 'debug-dout', 'debug-none') else 'off.s']
               for k in G.KEYS), [(k, G.lists(ct, k)['ASRCS']) for k in G.KEYS])
     mk = G.render(rows, 'spec/build/t.tsv')
     check('render: placeholders and one block per configuration', '\tchip/$(CHIP)/f.c' in mk
@@ -109,6 +109,12 @@ with tempfile.TemporaryDirectory() as d:
     check('bank7 l1b row: BANK7_SRCS of the l1b lists only', G.lists(b7, 'debug', True)['BANK7_SRCS'] == ['w.c']
           and G.lists(b7, 'debug')['BANK7_SRCS'] == [] and 'BANK7_SRCS += \\\n\tw.c\n' in G.render(b7, 'spec/build/t.tsv'),
           G.lists(b7, 'debug', True))
+    au = G.read_table(table(d, 'kernel/vectors.s\tmain\tall\tfirst\ns.c\tbank7\taout\tx\na.c\tbank7\taout dac\tx\nd.c\tbank7\taout dout\tx\n'
+                                'm.c\tbank1\taudio\tx\nn.c\tbank1\t!dp !audio\tx\n'))
+    want = {'debug': ['s.c', 'a.c', 'm.c'], 'debug-dout': ['s.c', 'd.c', 'm.c'], 'debug-none': ['n.c'], 'dp': ['s.c', 'a.c'],
+            'lab': ['n.c'], 'release': ['n.c']}
+    check('audio rows by the kind of output', all(G.lists(au, k)['CSRCS'] == v for k, v in want.items()),
+          {k: G.lists(au, k)['CSRCS'] for k in want})
     check('second row refused', refused(d, 'a.c\tmain\tall\tx\na.c\tmain\tdebug\tx\n', 'second row'))
     check('unknown area refused', refused(d, 'a.c\tbank9\tall\tx\n', 'unknown area'))
     check('unknown condition refused', refused(d, 'a.c\tmain\tdebgu\tx\n', 'unknown condition'))

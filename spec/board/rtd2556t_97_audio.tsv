@@ -1,0 +1,7 @@
+# Audio description of the RTD2556T board (make audiocfg, design:audio). Its audio parts are not identified and it has a first image only:
+# none = no image has audio code. Not a statement that the board has no audio output.
+item	value	unit	meaning
+outputs	none	-	no audio output in an image
+speaker_amp	none	-	not identified
+amp_release	forbidden	-	nothing may be released
+edid_audio	none	-	the EDID never declares audio

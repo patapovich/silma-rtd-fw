@@ -91,6 +91,20 @@ void edp_sysclk_select(void)
 	reg_upd(CLK_SYS_SEL_REG, CLK_SYS_SEL_XTAL_MASK, CLK_SYS_SEL_XTAL_M2PLL);
 }
 
+#if !SILMA_DP
+/**
+ * edp_sysclk_xtal() - internal clock from the crystal, before the M2PLL stops
+ *
+ * See spec/seq/clock_save.tsv step 2; the panel must be off (rule M1A.SYSCLK).
+ *
+ * Context: main.
+ */
+void edp_sysclk_xtal(void)
+{
+	reg_upd(CLK_SYS_SEL_REG, CLK_SYS_SEL_XTAL_MASK, CLK_SYS_SEL_XTAL_XTAL);
+}
+#endif
+
 /**
  * edp_gdiclk_select() - GDI clock (DP Tx AUX clock) = M2PLL / 13
  *
@@ -111,7 +125,8 @@ void edp_gdiclk_select(void)
  *
  * See spec/seq/display_power.tsv steps 29-30 (R3.GDIWARM): read P80_06, then bit 4 = 0 (bits 7:5
  * and 3:0 kept), once per boot before M0 phase 08 powers the M2PLL down; a no-op unless a warm
- * restart kept bit 4 (rule M1A.GDICLK: its second writer).
+ * restart kept bit 4 (rule M1A.GDICLK: its second writer). Also before each M2PLL stop of the power
+ * saving (spec/seq/clock_save.tsv step 3).
  *
  * Return: the GDI clock byte as found before the write.
  * Context: main.

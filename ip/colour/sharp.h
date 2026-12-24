@@ -14,12 +14,14 @@
 
 /**
  * colour_sharp() - one step of the Sharpness setting
- * @step: SHARP_OFF: the block passes the picture: untouched while its enable is off, else the
- *        enable stays on with every part off (clearing it can freeze a colour lane);
+ * @step: SHARP_OFF: the block passes the picture: its enable on with every part off, so that
+ *        no change under a picture turns the block on or off;
  *        up to SHARP_SETTING_MAX: edge peaking alone with the gain of the step
  *
  * The gains first, the byte with the block enable last. The enable is double-buffered
- * (OF-RANGE-DBUF): the caller writes with the display double buffer off.
+ * (OF-RANGE-DBUF): a caller without a picture writes with the display double buffer off. Under a
+ * picture the enable stays on, and the peaking bits act at once: in the display blank, only while
+ * the luma form runs.
  *
  * Context: main; BANKED: code bank 5.
  */

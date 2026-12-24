@@ -9,7 +9,8 @@
  * (svc/svc_set.c, spec/settings/README.md SL.SOURCE: values_put() is its one hook; the store's
  * load and DDC/CI changes come back through svc_menu_values()). Drawing that the OSD
  * refuses while a page builds or a state change plays (E_ORDER) waits in draw and is tried again
- * at the next key sample. Code bank 1 (BANK1_SRCS) with its caller and the OSD service.
+ * at the next key sample. Code bank 1 (BANK1_SRCS) with the OSD service; its caller, the keys
+ * service, is in bank 7.
  */
 #include "menu_cfg.h"
 #include "ip/colour/colour_presets.h" /* COLOUR_PRESET_* */
@@ -70,27 +71,33 @@ STATIC_ASSERT(sizeof(aspect_id) == POLICY_ASPECT_COUNT, "the menu offers every a
 #define MENU_HAS(use) ((use) != MENU_USE_ABSENT)
 
 /*
- * The LED menu rows (spec/led_menu.md "Pages and rows"): their consumers sort next to each other
- * (spec/menu/consumers.tsv led_*), so a row's field of enum led_menu_field (svc/svc.h) is its
- * consumer minus the first. The store owns the values and the derived Preset: an LED row's store
- * row is SV_LED_MENU + field (svc/svc.h), the menu keeps the choice indexes and passes them on
- * unchanged (the same order, tests/host/test_svc_menu.c). A board without LEDs has no LED consumer.
- * A one-LED board (colour rows On | Off, no Swap row: tools/gen_keys.py) needs a choice map here
- * first: these checks stop its build.
+ * The LED page (spec/led_menu.md "Page and rows"): the store owns the values and the derived
+ * Preset, the menu keeps the choice indexes and passes them on unchanged (the same order,
+ * tests/host/test_svc_menu.c) as the LED fields SV_LED_MENU + enum led_menu_field (svc/svc.h). The
+ * row State is the menu's own: it picks the state whose Colour, Style and Level the page shows. A
+ * board without LEDs has no LED consumer. A one-LED board (Colour On | Off, no Swap row:
+ * tools/osd_design.py board_rows) needs a choice map here first: this check stops its build.
  */
-#define LED_USE0 MENU_USE_LED_NOSIGNAL
-STATIC_ASSERT(!MENU_HAS(LED_USE0) ||
-		      (MENU_USE_LED_NOSIGNAL_LEVEL - LED_USE0 == LED_MF_NOSIG_LEVEL &&
-		       MENU_USE_LED_NOSIGNAL_STYLE - LED_USE0 == LED_MF_NOSIG_STYLE &&
-		       MENU_USE_LED_PICTURE - LED_USE0 == LED_MF_PIC_COLOUR &&
-		       MENU_USE_LED_PICTURE_LEVEL - LED_USE0 == LED_MF_PIC_LEVEL &&
-		       MENU_USE_LED_PICTURE_STYLE - LED_USE0 == LED_MF_PIC_STYLE &&
-		       MENU_USE_LED_PRESET - LED_USE0 == LED_MF_PRESET &&
-		       MENU_USE_LED_SEARCH - LED_USE0 == LED_MF_SEARCH_COLOUR &&
-		       MENU_USE_LED_SEARCH_LEVEL - LED_USE0 == LED_MF_SEARCH_LEVEL &&
-		       MENU_USE_LED_SEARCH_STYLE - LED_USE0 == LED_MF_SEARCH_STYLE &&
-		       MENU_USE_LED_SWAP - LED_USE0 == LED_MF_SWAP),
-	      "the LED consumers in the order of enum led_menu_field");
+#define LED_ROWS MENU_HAS(MENU_USE_LED_STATE)
+/* the choice State has when the page opens: Picture (spec/osd/menu.tsv) */
+#define LED_STATE_FIRST 0u
+STATIC_ASSERT(!LED_ROWS || MENU_HAS(MENU_USE_LED_SWAP), "a one-LED menu needs a choice map");
+STATIC_ASSERT(LED_MF_PIC_LEVEL - LED_MF_PIC_COLOUR == LED_MF_NOSIG_LEVEL &&
+		      LED_MF_SEARCH_LEVEL - LED_MF_SEARCH_COLOUR == LED_MF_NOSIG_LEVEL &&
+		      LED_MF_PIC_STYLE - LED_MF_PIC_COLOUR == LED_MF_NOSIG_STYLE &&
+		      LED_MF_SEARCH_STYLE - LED_MF_SEARCH_COLOUR == LED_MF_NOSIG_STYLE &&
+		      LED_MF_NOSIG_COLOUR == 0,
+	      "the three fields of every state in one order");
+STATIC_ASSERT(SV_LED_SEARCH - SV_LED_PICTURE == 1u && SV_LED_NOSIGNAL - SV_LED_SEARCH == 1u,
+	      "the states' store values in the order of the row State");
+
+/* the first LED field of each choice of the row State (spec/osd/menu.tsv: Picture, Searching, ...)
+ */
+static const uint8_t CODE led_state_field[] = {
+	LED_MF_PIC_COLOUR,
+	LED_MF_SEARCH_COLOUR,
+	LED_MF_NOSIG_COLOUR,
+};
 
 /* L12: the one state of the service; the bench reads it by symbol (DEBUG images) */
 static struct {
@@ -102,7 +109,14 @@ static struct {
 	uint8_t steps; /* events that changed the menu (wraps): the bench's key proof */
 	uint8_t up;    /* svc_menu_start() ran: the store's values may come in */
 	uint8_t ev;    /* the key event of the last step (choice_put() steps it again) */
+	uint8_t led;   /* the LEDs show the state of the LED page's row State (led_page()) */
 	struct menu_change ch;
+	/*
+	 * svc_menu_values(): the slot it looks at and its value before. Here, not in registers it
+	 * would save round the consumer's call: a key change goes through it at its deepest
+	 */
+	uint8_t slot;
+	uint8_t old;
 } XDATA menu_svc;
 
 /* the OSD row number of menu row @r of the shown page (spec/osd/menu.tsv: title = row 0) */
@@ -131,15 +145,38 @@ static uint8_t value_of(uint8_t use, uint8_t dflt)
 	return s < BOARD_MENU_SLOTS ? osd_menu_value(s) : dflt;
 }
 
+/* the LED field of the consumer @use of an LED row, LED_MF_COUNT for another consumer */
+static uint8_t led_field(uint8_t use)
+{
+	if (use == MENU_USE_LED_PRESET)
+		return LED_MF_PRESET;
+	if (use == MENU_USE_LED_SWAP)
+		return LED_MF_SWAP;
+	if (use == MENU_USE_LED_COLOUR)
+		return led_state_field[value_of(MENU_USE_LED_STATE, LED_STATE_FIRST)];
+	if (use == MENU_USE_LED_LEVEL)
+		return (uint8_t)(led_state_field[value_of(MENU_USE_LED_STATE, LED_STATE_FIRST)] +
+				 LED_MF_NOSIG_LEVEL);
+	if (use == MENU_USE_LED_STYLE)
+		return (uint8_t)(led_state_field[value_of(MENU_USE_LED_STATE, LED_STATE_FIRST)] +
+				 LED_MF_NOSIG_STYLE);
+	return LED_MF_COUNT;
+}
+
 /*
  * the store row (spec/settings/values.tsv) of consumer @use, SV_LED_MENU + field for an LED row;
- * SV_NONE for a value the store does not keep (MENU_USE_NONE, and the DP builds' input select: a
- * request, not the store's input index)
+ * SV_NONE for a value the store does not keep (MENU_USE_NONE, the LED page's State, and the DP
+ * builds' input select: a request, not the store's input index)
  */
 static uint8_t store_row(uint8_t use)
 {
-	if (MENU_HAS(LED_USE0) && use >= LED_USE0 && use <= LED_USE0 + LED_MF_SWAP)
-		return (uint8_t)(SV_LED_MENU + (use - LED_USE0));
+	uint8_t f;
+
+	if (LED_ROWS) {
+		f = led_field(use);
+		if (f != LED_MF_COUNT)
+			return (uint8_t)(SV_LED_MENU + f);
+	}
 	if (use == MENU_USE_BRIGHTNESS)
 		return SV_BRIGHTNESS;
 	if (use == MENU_USE_CONTRAST)
@@ -164,6 +201,10 @@ static uint8_t store_row(uint8_t use)
 		return SV_SIGNAL_DELAY;
 	if (use == MENU_USE_PICTURE_EDIT)
 		return SV_PICTURE_EDIT;
+	if (use == MENU_USE_OSD_POSITION)
+		return SV_OSD_POSITION;
+	if (use == MENU_USE_OSD_BLEND)
+		return SV_OSD_BLEND;
 	if (use == MENU_USE_ASPECT)
 		return SV_ASPECT;
 	return SV_NONE;
@@ -172,7 +213,7 @@ static uint8_t store_row(uint8_t use)
 /*
  * menu value @v of consumer @use as the store keeps it: the two-state rows keep 1 = on / compact
  * (spec/settings/values.tsv), Aspect the setting id; Brightness and Contrast (per cent), Colour,
- * Orientation and Sharpness (the same choice order in spec/osd/menu.tsv and
+ * Orientation, Position and Sharpness (the same choice order in spec/osd/menu.tsv and
  * spec/settings/values.tsv), Volume and Mute keep the menu value itself, Audio keeps its own On
  */
 static uint8_t to_store(uint8_t use, uint8_t v)
@@ -183,6 +224,8 @@ static uint8_t to_store(uint8_t use, uint8_t v)
 		return v == MENU_VAL_SIGNAL_DELAY_ON ? STORE_ON : STORE_OFF;
 	if (use == MENU_USE_PICTURE_EDIT)
 		return v == MENU_VAL_PICTURE_EDIT_COMPACT ? STORE_ON : STORE_OFF;
+	if (use == MENU_USE_OSD_BLEND)
+		return v == MENU_VAL_OSD_BLEND_ON ? STORE_ON : STORE_OFF;
 	if (use == MENU_USE_ASPECT)
 		return aspect_id[v]; /* v: a choice of the row (lib/osd_menu keeps it in range) */
 	if (MENU_HAS(MENU_USE_AUDIO) && use == MENU_USE_AUDIO)
@@ -201,6 +244,8 @@ static uint8_t from_store(uint8_t use, uint8_t x)
 		return x == STORE_ON ? MENU_VAL_SIGNAL_DELAY_ON : MENU_VAL_SIGNAL_DELAY_OFF;
 	if (use == MENU_USE_PICTURE_EDIT)
 		return x == STORE_ON ? MENU_VAL_PICTURE_EDIT_COMPACT : MENU_VAL_PICTURE_EDIT_FULL;
+	if (use == MENU_USE_OSD_BLEND)
+		return x == STORE_ON ? MENU_VAL_OSD_BLEND_ON : MENU_VAL_OSD_BLEND_OFF;
 	if (use == MENU_USE_ASPECT) {
 		/* the store range-checks the id, so one choice has it */
 		for (v = MENU_VAL_ASPECT_FULL; v < MENU_VAL_ASPECT_SQUARE; v++)
@@ -226,7 +271,7 @@ static uint8_t values_apply(uint8_t s)
 	uint8_t v = osd_menu_value(s);
 
 	if (use == MENU_USE_BRIGHTNESS) {
-		/* the quick card and the info page show it, the backlight takes it */
+		/* the quick card shows it, the backlight takes it */
 		svc_osd_bright(v);
 		svc_bl_brightness(v);
 	} else if (use == MENU_USE_ORIENTATION) {
@@ -234,6 +279,15 @@ static uint8_t values_apply(uint8_t s)
 		menu_svc.omode = SVC_OSD_EDIT_OFF;
 		menu_svc.draw |= MENU_DRAW_VALUES | MENU_DRAW_EDIT;
 		return svc_osd_orient(v);
+	} else if (use == MENU_USE_OSD_POSITION) {
+		/* the choice index = the preset; the menu goes there now */
+		return svc_osd_place(v);
+	} else if (use == MENU_USE_OSD_BLEND) {
+		/* constant arguments, as below */
+		if (v == MENU_VAL_OSD_BLEND_ON)
+			svc_osd_blend(true);
+		else
+			svc_osd_blend(false);
 	} else if (use == MENU_USE_SIGNAL_INFO || use == MENU_USE_SIGNAL_DELAY) {
 		/* constant arguments: a computed bool would take an IRAM bit */
 		if (value_of(MENU_USE_SIGNAL_INFO, MENU_VAL_SIGNAL_INFO_OFF) ==
@@ -298,15 +352,24 @@ static uint8_t values_put(uint8_t s)
 	uint8_t row = store_row(use);
 	uint8_t err = values_apply(s);
 
-	if (err != E_OK || row == SV_NONE)
+	if (err != E_OK)
 		return err;
-	err = svc_set_put(row, to_store(use, osd_menu_value(s)), SV_SRC_KEY);
-	/* the audio rows: the store is their only consumer, so its refusal keeps the old value */
-	if (row < SV_LED_MENU)
-		return SVC_AUDIO_SETTING(row) ? err : E_OK;
+	if (row != SV_NONE) {
+		err = svc_set_put(row, to_store(use, osd_menu_value(s)), SV_SRC_KEY);
+		/*
+		 * the audio rows: the store is their only consumer, so its refusal keeps the old
+		 * value
+		 */
+		if (row < SV_LED_MENU)
+			return SVC_AUDIO_SETTING(row) ? err : E_OK;
+	} else if (!LED_ROWS || use != MENU_USE_LED_STATE) {
+		return err;
+	}
 	/*
 	 * an LED row: the store is its consumer (a refusal counts: Custom with no custom set), and
-	 * the other LED rows follow (a state row moves the Preset, a preset the state rows)
+	 * the other LED rows follow (a state row moves the Preset, a preset the state rows; State
+	 * brings the Colour, Style and Level of its state). One call for all of them: a second one
+	 * makes the deepest call chain 2 B longer (the stack bound, imgcheck G6)
 	 */
 	svc_menu_values();
 	return err;
@@ -408,7 +471,7 @@ static void draw_flush(void)
 	d = pg->rows;
 	for (r = 0u; r < pg->count; r++, d++) {
 		k = d->kind;
-		if (k != MENU_ROW_NUMBER && k != MENU_ROW_ENUM)
+		if (k != MENU_ROW_NUMBER && k != MENU_ROW_ENUM && k != MENU_ROW_CONFIRM)
 			continue;
 		/* the compact card hides the other rows' cells: their values wait for its end */
 		if (menu_svc.omode == SVC_OSD_EDIT_COMPACT && r != menu_svc.erow) {
@@ -445,6 +508,33 @@ static void select_show(void)
 {
 	if (osd_menu_state() != MENU_ST_CLOSED && osd_menu_state() != MENU_ST_QUICK)
 		drawn(svc_osd_select(osd_row(osd_menu_row())), 0u);
+}
+
+/*
+ * the LEDs show the state the row State names while the LED page is open, else the state the
+ * monitor is in (spec/led_menu.md "Page and rows"); the page opens with State at Picture. @bits:
+ * MENU_CH_* of the step: a cursor move leaves the LEDs alone (a style would start again).
+ */
+static void led_page(uint8_t bits)
+{
+	uint8_t s = slot_of(MENU_USE_LED_STATE);
+	uint8_t v;
+
+	if (osd_menu_state() == MENU_ST_LIST && osd_menu_page() == BOARD_MENU_PAGE_LED) {
+		if (bits & (MENU_CH_PAGE | MENU_CH_VALUE)) {
+			menu_svc.led = true;
+			v = svc_set_get((uint8_t)(SV_LED_PICTURE + osd_menu_value(s)));
+			svc_led_values(v, v, v, svc_set_get(SV_LED_SWAP));
+		}
+		return;
+	}
+	if (!menu_svc.led)
+		return;
+	menu_svc.led = false;
+	svc_led_values(svc_set_get(SV_LED_PICTURE), svc_set_get(SV_LED_SEARCH),
+		       svc_set_get(SV_LED_NOSIGNAL), svc_set_get(SV_LED_SWAP));
+	(void)osd_menu_set_value(s, LED_STATE_FIRST);
+	svc_menu_values();
 }
 
 /* one change record of lib/osd_menu to the consumers and the OSD */
@@ -498,10 +588,16 @@ static void react(void)
 		menu_svc.draw = MENU_DRAW_EDIT;
 		k_post(SVC_OSD, EV_OSD_HIDE);
 	} else if (c->bits & (MENU_CH_EDIT | MENU_CH_COMPACT | MENU_CH_ROW)) {
-		if (c->bits & MENU_CH_ROW)
+		if (c->bits & MENU_CH_ROW) {
 			select_show();
+			/* an asked confirm row left behind is idle again, without a value record */
+			if (board_menu_pages[c->page].rows[c->old_row].kind == MENU_ROW_CONFIRM)
+				menu_svc.draw |= MENU_DRAW_VALUES;
+		}
 		menu_svc.draw |= MENU_DRAW_EDIT;
 	}
+	if (LED_ROWS)
+		led_page(c->bits);
 	draw_flush();
 }
 
@@ -548,25 +644,25 @@ void svc_menu_values(void)
 	uint8_t s;
 	uint8_t use;
 	uint8_t row;
-	uint8_t old;
 
 	if (!menu_svc.up || menu_svc.err != E_OK)
 		return; /* svc_menu_start() takes the values itself */
-	for (s = 0u; s < BOARD_MENU_SLOTS; s++) {
+	for (menu_svc.slot = 0u; menu_svc.slot < BOARD_MENU_SLOTS; menu_svc.slot++) {
+		s = menu_svc.slot;
 		use = board_menu_use[s];
 		row = store_row(use);
 		if (row == SV_NONE)
 			continue;
-		old = osd_menu_value(s);
+		menu_svc.old = osd_menu_value(s);
 		(void)osd_menu_set_value(s, from_store(use, svc_set_get(row)));
-		if (osd_menu_value(s) == old)
+		if (osd_menu_value(menu_svc.slot) == menu_svc.old)
 			continue;
 		/*
 		 * never values_put(): a DDC/CI value is not saved (BLD.DDC). A refusal keeps the
 		 * menu's value while the store keeps its own; the next EV_OSD_VALUES tries again
 		 */
-		if (values_apply(s) != E_OK)
-			(void)osd_menu_set_value(s, old);
+		if (values_apply(menu_svc.slot) != E_OK)
+			(void)osd_menu_set_value(menu_svc.slot, menu_svc.old);
 		else
 			menu_svc.draw |= MENU_DRAW_VALUES; /* drawn at the next key sample */
 	}
@@ -590,12 +686,17 @@ void svc_menu_key(uint8_t ev) BANKED
 		react();
 }
 
+uint8_t svc_menu_closed(void) BANKED
+{
+	return osd_menu_state() == MENU_ST_CLOSED ? 1u : 0u;
+}
+
 void svc_menu_tick(uint16_t now_ms) BANKED
 {
 	if (menu_svc.err != E_OK)
 		return;
 	/*
-	 * DP builds: the picture / Input value follows the select asked or in force, also one asked
+	 * DP builds: the Input value follows the select asked or in force, also one asked
 	 * from outside the menu (C5 40); the shown page draws it with the next flush. A one-input
 	 * menu has no such slot, so this branch is constant false there (spec/osd/README.md "Input
 	 * rows in DP builds")

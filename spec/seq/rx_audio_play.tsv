@@ -1,7 +1,7 @@
 step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
-1	NOTE	block: the receiver side of playing HDMI audio (spec/audio/README.md A9-A13); writer ip/hdmi_rx/mac_audio_play.c	-	-	-	const	-	DEBUG images without LAB and DP, after C5 48 04 01 only (svc/svc_audio_run.c); the receiver has power and hdmirx_mac_init() has run	-	-	main	-	-	-
+1	NOTE	block: the receiver side of playing HDMI audio (spec/audio/README.md A9-A13); writer ip/hdmi_rx/mac_audio_play.c	-	-	-	const	-	DEBUG images without LAB, after Audio On or C5 48 04 01 (svc/svc_audio_run.c); the receiver has power and hdmirx_mac_init() has run	-	-	main	-	-	-
 2	NOTE	verb hdmirx_audio_pll: the audio PLL, one step each 10 ms	-	-	-	const	-	VCO = 27 MHz x 28 / 2 = 378 MHz	-	-	main	-	-	-
-3	RMW	P02:0x02AB	0x01	0x01	-	const	HDMIRX_AUDIO_SYNC_SEL.aud_hd_dp_sel = 1: the audio PLL follows the HDMI input	the other bits belong to rx_mac_init.tsv step 4	-	-	main	P02.AB.aud_hd_dp_sel	-	-
+3	RMW	P02:0x02AB	0x01	0x01	-	const	HDMIRX_AUDIO_SYNC_SEL.aud_hd_dp_sel = 1: the audio PLL follows the HDMI input	verb hdmirx_audio_clk_src(), a DP image with the DP receive path writes 0 (dprx_audio.tsv step 2); the other bits belong to rx_mac_init.tsv step 4	-	-	main	P02.AB.aud_hd_dp_sel	-	-
 4	PORT	P02:0x02C9/0x02CA[38]	0x87	0x80	-	const	HDMIRX_P_AUD_PLL_PWR: PLL off, calibration steps 0	-	-	-	main	P02.CA[38]	-	-
 5	PORT	P02:0x02C9/0x02CA[11]	0xFF	0x1A	-	const	HDMIRX_P_AUD_PLL_M = 0x1A: M = 28	-	-	-	main	P02.CA[11]	-	-
 6	PORT	P02:0x02C9/0x02CA[38]	0x30	0x00	-	const	HDMIRX_P_AUD_PLL_PWR.reg_dpll_o = 0	-	-	-	main	P02.CA[38].reg_dpll_o	-	-

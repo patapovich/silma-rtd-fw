@@ -23,11 +23,19 @@ rc=0
 GJ=${SILMA_JOBS:-1}
 CHIP=${CHIP:?}                  # the chip of the board (board/<board>/board.mk, Makefile passes it)
 BOARD=${BOARD:?}                # the board (Makefile passes it): its flash map names the HDCP key range
+PANEL=${PANEL:?}                # its panel (board.mk): the style gate checks the panel profile
+export BOARD PANEL
+XRAM_WINDOW=${XRAM_WINDOW:?}    # FIRST:LAST of the linker's XRAM (the chip's boot.tsv; the Makefile exports it)
 RC=$(mktemp -d "$B/.gates-rc.XXXXXX")
 trap 'kill $(jobs -p) 2>/dev/null; wait 2>/dev/null; rm -rf "$RC"' EXIT
 ORDER=()
+# SILMA_GATES_ONLY="NAME ...": the gate self-test's cases run the gate they are about and threads (other gates read its
+# threads.json); such a run always ends with status 1, so that no image comes from it
+ONLY=${SILMA_GATES_ONLY:-}
+only() { [ -z "$ONLY" ] || case " $ONLY threads " in *" $1 "*) ;; *) return 1 ;; esac; }
 run() {   # name cmd...: start a gate (at most GJ at a time), output in OUT/name.txt, status in RC/name
   local n=$1; shift
+  only "$n" || return 0
   while [ "$(jobs -rp | wc -l)" -ge "$GJ" ]; do wait -n; done
   ( t0=$(date +%s.%N); "$@" > "$OUT/$n.txt" 2>&1; echo $? > "$RC/$n.tmp"
     printf '%s\t%s\t%s\n' "$n" "$t0" "$(date +%s.%N)" > "$RC/$n.time"; mv "$RC/$n.tmp" "$RC/$n" ) &
@@ -41,14 +49,19 @@ run() {   # name cmd...: start a gate (at most GJ at a time), output in OUT/name
 GC_TID=
 srun() {
   local n=$1; shift
+  only "$n" || return 0
   local o=()
   while [ "$1" != -- ]; do o+=("$1"); shift; done
   shift
   [ -n "$GC_TID" ] || GC_TID=$($PY "$ROOT/tools/build_cache/gate_cache.py" tree-id "$ROOT")
-  run "$n" $PY "$ROOT/tools/build_cache/gate_cache.py" --name "$n" --root "$ROOT" --tree-id "$GC_TID" --python "${o[@]}" -- "$@"
+  run "$n" $PY "$ROOT/tools/build_cache/gate_cache.py" --name "$n" --root "$ROOT" --tree-id "$GC_TID" --python --env SILMA_BOARD "${o[@]}" -- "$@"
 }
-need() {   # name: wait until that gate has finished
-  until [ -e "$RC/$1" ]; do wait -n 2>/dev/null; done
+need() {   # name: wait until that gate has finished; stop when none runs any more and it left no result (build directory gone)
+  local w
+  until [ -e "$RC/$1" ]; do
+    wait -n 2>/dev/null; w=$?
+    [ $w -ne 127 ] || [ -e "$RC/$1" ] || { echo "run_gates: no result of gate $1 in $RC" >&2; exit 1; }
+  done
 }
 report() {   # name: the gate's line (and its findings when it failed)
   local n=$1 r
@@ -69,11 +82,13 @@ T0=$(date +%s.%N)
 rm -rf "$AST"; mkdir -p "$AST"
 for s in $CSRCS; do
   m=$(echo "${s%.c}" | tr / _)
-  $CC $CFLAGS -E "$s" > "$AST/$m.i" || { echo "preprocess $s failed"; exit 1; }
+  if only codebank || only ppwidth; then   # the readers of the preprocessed modules
+    $CC $CFLAGS -E "$s" > "$AST/$m.i" || { echo "preprocess $s failed"; exit 1; }
+  fi
   cp "$ASTC/$m.ast" "$AST/$m.ast" 2>/dev/null || { echo "no typed AST of $s from its compile ($ASTC/$m.ast)"; exit 1; }
 done
 # macro set of the whole configuration (every header) for gate_ppwidth
-{ for h in $(cd "$ROOT" && ls port/*.h chip/*.h chip/$CHIP/*.h hal/*.h kernel/*.h lib/*.h svc/*.h ip/*/*.h panel/*.h board/*/*.h 2>/dev/null); do
+{ for h in $(cd "$ROOT" && ls port/*.h chip/*.h chip/$CHIP/*.h hal/*.h kernel/*.h lib/*.h svc/*.h ip/*/*.h panel/*.h board/$BOARD/*.h 2>/dev/null); do
     echo "#include \"$h\""; done; } > "$AST/all_headers.c"
 $CC $CFLAGS -E -dM "$AST/all_headers.c" > "$OUT/macros.txt" 2>/dev/null
 # .rst listings next to the linker outputs (sp_gate reads them from one directory)
@@ -115,7 +130,7 @@ STARTUP=c2b790ffffe4f0
 if [ "${LAYOUT:-l0}" = l1b ]; then STARTUP=c2b790ffff7401f0; fi
 STARTUP=${STARTUP}90fffc741ff0a3e4f0a3f090100f7401f0
 run imgcheck    $PY "$G/imgcheck.py" --noi "$LNK/$NAME.noi" --ihx "$LNK/$NAME.ihx" --rst "$OBJ" --cinfo "$OUT/cinfo" \
-                    --xram 0xE800:0xFCFF --reset-label __crt0 --startup-prefix "$STARTUP" --boot-chain silma_main \
+                    --xram "$XRAM_WINDOW" --reset-label __crt0 --startup-prefix "$STARTUP" --boot-chain silma_main \
                     --stack-start 0x80 --prio "m0:5,8;blpwm:3,8" --stack-margin $((128 - STACK_LIMIT)) \
                     --idata-margin 16 \
                     --stack-report "$OUT/stack.txt" --out "$OUT/imgcheck_report.txt"
@@ -130,12 +145,12 @@ DPB=0; case " $CFLAGS " in *" -DSILMA_DP=1 "*) DPB=1;; esac
 # the boot marker reserve (spec/image.md BM1-BM3; BOOT_MARKER from the Makefile); the packed bytes, the sector list and
 # the write-order stage are checked after the pack (gate_bootmark.py). LAB: a LAB image only as a DEBUG image under its
 # own name, no LAB code in any other image (spec/edp/lab.md, build rules)
-run image       $PY "$G/gate_image.py" "$LNK" $NAME "$ROOT/budget.toml" --marker "${BOOT_MARKER:?}" \
+run image       $PY "$G/gate_image.py" "$LNK" $NAME "$ROOT/budget.toml" --marker "${BOOT_MARKER:?}" --xram "$XRAM_WINDOW" \
                     --debug $DBG --lab $LAB --variant "${VARIANT:-unknown}" --layout "${LAYOUT:-l0}" --report "$OUT/image_report.txt"
 # memory budget per area (spec/build/memory_margin.tsv): free bytes of IRAM, the main area, HICODE, banks 1-5 and the
 # linker XRAM; WARN below the area's margin, FAIL only past the limit (where the link itself fails); the IRAM table
 # (every IRAM symbol with size, kind, references, threads) into memory_report.txt / memory.json
-run memory      $PY "$G/gate_memory.py" "$LNK/$NAME.map" --budget "$ROOT/budget.toml" \
+run memory      $PY "$G/gate_memory.py" "$LNK/$NAME.map" --budget "$ROOT/budget.toml" --xram "$XRAM_WINDOW" \
                     --margins "$ROOT/spec/build/memory_margin.tsv" --variant "${VARIANT:-unknown}" --layout "${LAYOUT:-l0}" \
                     --json "$OUT/memory.json" --report "$OUT/memory_report.txt" --obj "$OBJ" --threads "$OUT/threads.json"
 # no HDCP key material (design:hdcp): nothing linked in the board's key range, no facsimile value in the image or the
@@ -147,9 +162,9 @@ run neverwrite  $PY "$G/gate_neverwrite.py" "$OBJ" "$GEN/nw_rules.json" "$LNK/$N
                     --allow "$G/neverwrite.allow" --seq "$GEN/seq_tables.json" --ast "$AST" --root "$ROOT"
 # the debug slave's peek and poke allowlists against the never-write rules and the linker XRAM window, and the
 # tables in the image (spec/debug_peek_allow.tsv, spec/debug_poke_allow.tsv; DEBUG DP: spec/dp/debug_peek_allow_dp.tsv)
-run dbgallow    $PY "$G/gate_dbgallow.py" "$GEN" "$OBJ" "$LNK" "$ROOT/spec" --debug $DBG --lab $LAB --dp $DPB \
-                    --xram 0xE800:0xFCFF --report "$OUT/dbgallow_report.txt"
-run speccov     $PY "$G/gate_speccov.py" "$ROOT/spec" "$OBJ" "$LNK/$NAME.noi" \
+run dbgallow    $PY "$G/gate_dbgallow.py" "$GEN" "$OBJ" "$LNK" "$ROOT/spec" --chip "$CHIP" --debug $DBG --lab $LAB --dp $DPB \
+                    --xram "$XRAM_WINDOW" --report "$OUT/dbgallow_report.txt"
+run speccov     $PY "$G/gate_speccov.py" "$ROOT/spec" "$OBJ" "$LNK/$NAME.noi" --chip "$CHIP" \
                     --sfr "$ROOT/chip/$CHIP/sfr.h" --seq "$GEN/seq_tables.json" --ast "$AST" --root "$ROOT"
 # register model (spec/chip/README.md): the committed generated headers equal a fresh generation; the writes of the
 # generated code against the access column
@@ -158,7 +173,7 @@ run gen         $PY "$ROOT/tools/gen_regs.py" --check
 run access      $PY "$G/gate_access.py" "$GEN/fields.json" "$OBJ" "$LNK/$NAME.noi" --report "$OUT/access_report.txt" --seq "$GEN/seq_tables.json" --ast "$AST" --root "$ROOT"
 # the service and library layers against the generated headers of a second chip: nothing of them may depend on this
 # chip's registers (spec/chip/README.md, "Second chip")
-run chipcompile "$G/gate_chipcompile.sh" "$CHIP" rl6432 "$B/chipcc" "$CSRCS"
+run chipcompile "$G/gate_chipcompile.sh" "$CHIP" "${CHIP2:?}" "$B/chipcc" "$CSRCS"
 # sequence tables (spec/seq/README.md): machine-readable rows, accesses only as steps, timing bounds in columns
 srun seqlint -- $PY "$G/gate_seqlint.py" "$ROOT/spec" --allow "$G/seqlint.allow"
 # 6. clean room and publication lint (private index from SILMA_CLEANROOM_INDEX when present)
@@ -178,5 +193,6 @@ wait
 { printf 'prologue\t%s\t%s\n' "$T0" "$T1"; cat "$RC"/*.time; printf 'all\t%s\t%s\n' "$T0" "$(date +%s.%N)"; } > "$OUT/time.tsv"
 for n in "${ORDER[@]}"; do report "$n"; done
 grep -h '^WARN' "$OUT/cleanroom.txt" "$OUT/image.txt" "$OUT/memory.txt" 2>/dev/null | sed 's/^/  /'
+if [ -n "$ONLY" ]; then echo "gates: only $ONLY ran (SILMA_GATES_ONLY, gate self-test): no image"; exit 1; fi
 [ $rc -eq 0 ] && echo "gates: all passed" || echo "gates: FAILED"
 exit $rc

@@ -31,6 +31,7 @@ import textwrap
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import osd_design  # noqa: E402
 from style import cfmt  # noqa: E402
 
 KEYSETS = 'spec/keys/keysets.tsv'
@@ -48,16 +49,9 @@ OUT_SETS = 'tests/host/key_sets.h'
 OUT_PAGES = 'tests/host/menu_pages.h'
 # the setting "Picture edit" (USER Amendment 15): its value slot is MENU_COMPACT_SLOT, choice 0 = Compact
 COMPACT_ITEM = ('osd', 'Picture edit')
+FIRST_PAGE = 'menu'  # the page the menu opens on (spec/osd/STYLE.md "Page tree")
 CARD_PAGES = ('quick', 'signal', 'nosig', 'refused')  # menu.tsv pages shown as a card, not in the menu (spec/osd/STYLE.md "Quick card")
 STATES = ('list', 'edit')
-# a page shown only when the board data define of board.h is not 0 (spec/board/<board>.md; the LED page on a board
-# without LEDs: USER Amendment 10)
-PAGE_NEEDS = {'led': 'BOARD_LEDS', 'ledstyle': 'BOARD_LEDS'}
-# the LED colour choices of a two-LED board and the one-LED rule (spec/led_menu.md "Boards with fewer LEDs"): with
-# BOARD_LEDS 1 a colour row offers On | Off (On = the board's LED) and the Swap row is left out
-LED_COLOURS = 'Green|Red|Both|Off'
-LED_ONE = ('On', 'Off')
-LED_SWAP_ROW = ('led', 'Swap colours')
 LICENCE = ['/* SPDX-License-Identifier: GPL-2.0-or-later */', '/* Copyright (C) 2026 The Silma authors */']
 
 
@@ -80,34 +74,36 @@ VARIANT_DIR = 'variant'
 
 def menu_overlay():
     """spec/osd/ overlay file of MENU_INPUTS (osd_design.INPUTS), None for the one-input menu"""
-    import osd_design  # noqa: E402 (tools/ is on the path)
     over = osd_design.INPUTS[MENU_INPUTS][0]
     return None if over is None else os.path.join(os.path.dirname(MENU), over)
 
 
-def menu_rows():
-    """menu.tsv rows, each overlay row of MENU_INPUTS in place of its menu.tsv row (osd_design.read_menu, the one
-    overlay rule of the OSD stream and the firmware menu)"""
-    over = menu_overlay()
-    if over is None:
-        return rows(MENU)
-    import osd_design  # noqa: E402
-    return osd_design.read_menu((os.path.join(ROOT, MENU), os.path.join(ROOT, over)))
+def menu_rows(leds=None):
+    """menu.tsv rows of a board with @leds LEDs (default: the board the tool works for), each overlay row of
+    MENU_INPUTS in place of its menu.tsv row (osd_design.read_menu, the one rule of the OSD stream and the firmware
+    menu for both)"""
+    over, base = menu_overlay(), os.path.join(ROOT, MENU)
+    return osd_design.read_menu(base if over is None else (base, os.path.join(ROOT, over)), leds)
 
 
-def other_pages(here):
-    """the menu pages that only another input variant has (osd_design.INPUTS, spec/osd/menu_audio.tsv): their rows of
-    values.tsv and consumers.tsv belong to that variant's menu, not to the one with the pages @here"""
+def other_items(here):
+    """(page, label) of the menu rows that only another input variant has (osd_design.INPUTS: the page Audio, the DP
+    builds' row Input): their rows of values.tsv and consumers.tsv belong to that variant's menu, not to the one with
+    the rows @here"""
     global MENU_INPUTS
-    import osd_design  # noqa: E402 (tools/ is on the path)
     keep, out = MENU_INPUTS, set()
     try:
         for name in osd_design.INPUTS:
             MENU_INPUTS = name
-            out |= {r['page'] for r in menu_rows()}
+            out |= {(r['page'], r['label']) for r in menu_rows()}
     finally:
         MENU_INPUTS = keep
     return out - set(here)
+
+
+def item_names():
+    """(page, label) of every row of the menu being made"""
+    return {(r['page'], r['label']) for r in menu_rows()}
 
 
 def menu_src():
@@ -317,41 +313,21 @@ def sets_h(sets, h):
     return '\n'.join(out)
 
 
-def board_define(board, name):
-    """the number of `#define name N` in board/<board>/board.h (board data)"""
-    m = re.search(r'^#define\s+%s\s+(\d+)u?\b' % name, open(os.path.join(ROOT, 'board', board, 'board.h')).read(), re.M)
-    return int(m.group(1)) if m else die('board/%s/board.h: no %s' % (board, name))
-
-
 def menu_board():
     """the board of tests/host/menu_pages.h: the first board of spec/keys/boards.tsv with a board directory"""
     return next(r['board'] for r in rows(BOARDS) if os.path.isdir(os.path.join(ROOT, 'board', r['board'])))
 
 
-def led_one(page, prows):
-    """the rows of LED page @page on a one-LED board: colour rows On | Off (a lit default = On), no Swap row"""
-    out = []
-    for r in prows:
-        if (page, r['label']) == LED_SWAP_ROW:
-            continue
-        if r['kind'] == 'item' and r['choices'] == LED_COLOURS:
-            r = dict(r, choices='|'.join(LED_ONE), value=LED_ONE[1] if r['value'] == 'Off' else LED_ONE[0])
-        out.append(r)
-    return out
-
-
-def menu_pages(data=None):
-    """pages of menu.tsv; page 0 = the list of pages (spec/keys/README.md, until menu.tsv has a page-row kind).
-    data: board data define -> value (PAGE_NEEDS), default from board.h of menu_board()"""
-    if data is None:
-        data = {d: board_define(menu_board(), d) for d in set(PAGE_NEEDS.values())}
+def menu_pages(leds=None):
+    """pages of menu.tsv in file order; page 0 = its page `menu`, the list of pages (spec/keys/README.md "Page row").
+    leds: the board's LEDs (menu_rows())"""
     ranges, items = {}, set()
     for r in rows(VALUES):
         if (r['page'], r['label']) in ranges:
             die('%s: duplicate row %s/%s' % (VALUES, r['page'], r['label']))
         ranges[(r['page'], r['label'])] = r
     pages, used = {}, set()
-    for r in menu_rows():
+    for r in menu_rows(leds):
         if r['kind'] in ('item', 'line') and r['label']:
             if (r['page'], r['label']) in items:
                 die('%s: duplicate item %s/%s' % (MENU, r['page'], r['label']))
@@ -373,19 +349,19 @@ def menu_pages(data=None):
                                             (rg['min'], rg['max'], rg['step'], rg['accel']) for g in menu_rg):
                 die('%s: %s/%s: range missing or not that of the menu row' % (VALUES, n, r['label']))
             used.add((n, r['label']))
-    for n, need in PAGE_NEEDS.items():
-        if n in pages and data[need] == 0:
-            del pages[n]
-        elif n in pages and data[need] == 1:
-            pages[n]['rows'] = led_one(n, pages[n]['rows'])
-    out_pages = [('menu', 'Menu', [dict(kind='PAGE', label=pages[n]['title'] or n, page=n, disabled=False)
-                                   for n in pages])]
-    slot = 0
+    if next(iter(pages)) != FIRST_PAGE:
+        die('%s: the first page is not %r' % (MENU, FIRST_PAGE))
+    titles = [p['title'] for p in pages.values()]
+    by_title = {p['title']: n for n, p in pages.items() if p['title']}
+    out_pages, slot = [], 0
     for n, p in pages.items():
         prow = []
         for r in p['rows']:
             d = dict(label=r['label'], disabled=r['state'] == 'disabled', picture=r.get('picture', '') == 'yes',
                      state=r['state'])
+            # a second slider of the page has no value-edit state of its own (tools/gen_osd_page.py edit_rows): its
+            # value is edited on the compact card whatever "Picture edit" says (lib/osd_menu MENU_PIC_CARD)
+            d['card'] = d['picture'] and r['vkind'] == 'number' and r['state'] != 'selected'
             if d['picture'] and (r['kind'] != 'item' or r['vkind'] not in ('number', 'enum')):
                 die('%s: %s/%s: picture flag on a row without a value' % (MENU, n, r['label']))
             if (n, r['label']) == COMPACT_ITEM:
@@ -422,16 +398,15 @@ def menu_pages(data=None):
                 # "Back row")
                 d['kind'] = r['label'].upper()
             elif r['vkind'] == 'page':
-                # opens the page of its label (spec/keys/README.md "Page row")
-                d.update(kind='PAGE', page=r['label'].lower())
-                if d['page'] not in pages or d['page'] == n:
-                    die('%s: %s/%s: no other page %r' % (MENU, n, r['label'], d['page']))
+                # opens the page with its label as the title (spec/keys/README.md "Page row")
+                d.update(kind='PAGE', page=by_title.get(r['label']))
+                if titles.count(r['label']) != 1 or d['page'] == n:
+                    die('%s: %s/%s: not one other page with that title' % (MENU, n, r['label']))
             else:
                 die('%s: %s/%s: item kind %s' % (MENU, n, r['label'], r['vkind']))
             prow.append(d)
         out_pages.append((n, p['title'] or n, prow))
-    away = other_pages(set(pages) | set(CARD_PAGES) | set(PAGE_NEEDS))
-    left = sorted(k for k in set(ranges) - used if k[0] not in away)
+    left = sorted(set(ranges) - used - other_items(item_names()))
     if left:
         die('%s: rows without a number item: %s' % (VALUES, left))
     return out_pages
@@ -452,7 +427,6 @@ def consumers():
 def stream_pages():
     """the pages of the OSD page stream of MENU_INPUTS in id order (tools/osd_design.py INPUTS pages + LIVE_PAGES =
     OSD_PG_PAGE_*)"""
-    import osd_design  # noqa: E402 (tools/ is on the path)
     return list(osd_design.INPUTS[MENU_INPUTS][2]) + list(osd_design.LIVE_PAGES)
 
 
@@ -463,45 +437,32 @@ def menu_card_rows():
 
 
 def fw_pages(pages, cons, on_osd):
-    """the firmware menu: the pages of menu_pages() that the OSD page stream draws (spec/keys/README.md "Menu in the
-    firmware"). A row is selectable only where the OSD can show it selected: a page with a `selected` row in
-    menu.tsv has a select record for every item that is not disabled (tools/gen_osd_page.py select_rows, the same
-    rule; BL-185 item 3), another page none. Without a page program for the list of pages (page 0) the menu is the
-    first drawable page with a selectable row and the pages its page rows open. Returns (pages, info)."""
+    """the firmware menu: the first page and the pages its page rows open (spec/keys/README.md "Menu in the firmware").
+    A row is selectable only where the OSD can show it selected: a page with a `selected` row in menu.tsv has a select
+    record for every item that is not disabled (tools/gen_osd_page.py select_rows, the same rule; BL-185 item 3). A page
+    no row opens is left out; its values keep their slots. Returns (pages, info)."""
     out = []
-    for pi, (name, t, prow) in enumerate(pages):
+    for name, t, prow in pages:
         rows_ = []
         sel = name in on_osd and any(d.get('state') == 'selected' for d in prow)
         for d in prow:
             d = dict(d)
-            if pi and d['kind'] != 'LINE' and (not sel or d.get('state') == 'disabled'):
+            if d['kind'] != 'LINE' and (not sel or d.get('state') == 'disabled'):
                 d['fw_off'] = True  # the OSD cannot show it selected (no select record)
             if 'slot' in d and cons.get((name, d['label'])) == '-':
                 d['fw_off'] = True
             rows_.append(d)
         out.append((name, t, rows_))
-    info = {'all': out, 'flat': False}
-    if 'menu' in on_osd:
-        info['note'] = 'the full page tree.'
-        return out, info
-    live = [p for p in out[1:] if p[0] in on_osd and any(d['kind'] != 'LINE' and not d['disabled'] and
-                                                         not d.get('fw_off') for d in p[2])]
-    if not live:
-        die('%s: no page the OSD draws has a selectable row' % MENU)
-    info['flat'] = True
-    reach = [live[0]]
+    reach = [out[0]]
     for name, _t, prow in reach:  # grows while it runs: the pages of the pages it opens too
+        if name not in on_osd:
+            die('%s: the menu opens the page %r, which the OSD does not draw' % (MENU, name))
         for d in prow:
-            if d['kind'] != 'PAGE' or d.get('fw_off') or d['page'] in names_of(reach):
-                continue
-            to = [p for p in live if p[0] == d['page']]
-            if not to:
-                die('%s: %s/%s opens the page %r, which the OSD does not draw' % (MENU, name, d['label'], d['page']))
-            reach += to
-    what = 'the page %s alone' % reach[0][0] if len(reach) == 1 else 'the page %s and the page%s it opens (%s)' % (
-        reach[0][0], 's' if len(reach) > 2 else '', ', '.join(names_of(reach[1:])))
-    info['note'] = ('no page program for the list of pages: the menu is %s, rows the OSD cannot show '
-                    'selected (no select record) are disabled.' % what)
+            if d['kind'] == 'PAGE' and not d.get('fw_off') and d['page'] not in names_of(reach):
+                reach += [p for p in out if p[0] == d['page']]
+    left = [n for n in names_of(out) if n not in names_of(reach)]
+    info = {'all': out, 'note': 'the first page and the pages it opens' +
+            ('; no row opens the page%s %s.' % ('s' if len(left) > 1 else '', ', '.join(left)) if left else '.')}
     return reach, info
 
 
@@ -512,13 +473,14 @@ def names_of(pages):
 
 def menu_cfg_files(board, pages, cons):
     """board/<board>/menu_cfg.[ch]: the firmware menu (svc/svc_menu.c); pages = menu_pages() of the board"""
-    # a consumer belongs to this menu only through a row its menu.tsv state leaves enabled: the one-input menu's
-    # disabled picture / Input keeps the DP build's input_sel out, so that menu's MENU_USE_* and board_menu_use stay
-    # as they were; a consumer without such a row is MENU_USE_ABSENT (svc/svc_menu.c tests it as a constant)
-    # (so is a consumer of a page only another input variant has: other_pages)
-    away = other_pages({p[0] for p in pages} | set(CARD_PAGES) | set(PAGE_NEEDS))
+    # a consumer belongs to this menu only through a row its menu.tsv state leaves enabled; a consumer without such a
+    # row is MENU_USE_ABSENT (svc/svc_menu.c tests it as a constant), so is the consumer of a row only another input
+    # variant has (other_items: the DP builds' Input, the page Audio)
+    away = other_items(item_names())
     off = {(name, d['label']) for name, _t, prow in pages for d in prow if 'slot' in d and d['disabled']}
-    off |= {k for k in cons if k[0] in away}
+    have = {(name, d['label']) for name, _t, prow in pages for d in prow}
+    # so is a consumer of the LED page on a board with fewer LEDs (osd_design.board_rows)
+    off |= {k for k in cons if k in away or (k[0] == osd_design.LED_PAGE and k not in have)}
     absent = sorted({c for c in cons.values() if c != '-'})
     cons = {k: '-' if k in off else u for k, u in cons.items()}
     uses = ['none'] + sorted({c for c in cons.values() if c != '-'})
@@ -527,20 +489,20 @@ def menu_cfg_files(board, pages, cons):
     on_osd = stream_pages()
     pages, why = fw_pages(pages, cons, on_osd)
     seen = set()
-    for name, _t, prow in why['all'][1:]:
+    for name, _t, prow in why['all']:
         for d in prow:
             if 'slot' in d:
                 if (name, d['label']) not in cons:
                     die('%s: no row for the item %s/%s' % (CONSUMERS, name, d['label']))
                 seen.add((name, d['label']))
-    gone = {k for k in set(cons) - seen if k[0] not in away and k[0] not in PAGE_NEEDS}
+    gone = {k for k in set(cons) - seen if k not in away and k[0] != osd_design.LED_PAGE}
     if gone:
         die('%s: rows without a value item: %s' % (CONSUMERS, sorted(gone)))
     quick = menu_card_rows()
     if len(quick) != 1:
         die('%s: one number row on the card pages needed (the quick card)' % MENU)
     qpos = [(pi, ri) for pi, (n, _t, prow) in enumerate(pages) for ri, d in enumerate(prow)
-            if (pi or why['flat']) and d['label'] == quick[0][1] and d['kind'] == 'NUMBER']
+            if d['label'] == quick[0][1] and d['kind'] == 'NUMBER']
     if len(qpos) != 1:
         die('%s: the quick card row %s needs one number row of that label' % (MENU, quick[0][1]))
     qrow = pages[qpos[0][0]][2][qpos[0][1]]
@@ -560,6 +522,8 @@ def menu_cfg_files(board, pages, cons):
     comp = [d for _, d in slots if d.get('compact')]
     hdr = LICENCE + head + ['#ifndef ' + guard, '#define ' + guard, '', '#include "lib/osd_menu.h"', '']
     hdr += ['#define BOARD_MENU_PAGE_%s %du' % (cname(n), i) for i, (n, _t, _p) in enumerate(pages)]
+    if osd_design.LED_PAGE not in names_of(pages):
+        hdr += ['/* a board without LEDs has no such page */', '#define BOARD_MENU_PAGE_%s 0xFFu' % cname(osd_design.LED_PAGE)]
     hdr += ['#define BOARD_MENU_PAGES %du' % len(pages), '/* value slots of the number and enum rows */',
             '#define BOARD_MENU_SLOTS %du' % nslot,
             '/* value slot of the setting "Picture edit" (choice 0 = Compact; osd_menu_set_compact()) */',
@@ -608,7 +572,7 @@ def menu_cfg_files(board, pages, cons):
                 f.append('.page = BOARD_MENU_PAGE_%s' % cname(d['page']))
             f.append('.disabled = %s' % ('true' if dis else 'false'))
             if d.get('picture'):
-                f.append('.pic_item = true')
+                f.append('.pic_item = ' + ('MENU_PIC_CARD' if d['card'] else 'MENU_PIC_ITEM'))
             c += ['\t/* %s */' % d['label'], '\t{ %s },' % ', '.join(f)]
         c += ['};', '']
     c += ['const struct menu_page CODE board_menu_pages[] = {']
@@ -630,7 +594,7 @@ def menu_cfg_files(board, pages, cons):
 
 def pages_h(pages):
     out = LICENCE + ['/*', ' * Generated by tools/gen_keys.py from %s and %s: do not edit (make keys).' % (MENU, VALUES),
-                     ' * The menu pages as lib/osd_menu rows for the host tests; page 0 lists the pages. Rows = the',
+                     ' * The menu pages as lib/osd_menu rows for the host tests; page 0 = the first page. Rows = the',
                      ' * item and line rows of a page in file order (title and hint are not rows).', ' */',
                      '#ifndef SILMA_TESTS_HOST_MENU_PAGES_H', '#define SILMA_TESTS_HOST_MENU_PAGES_H', '',
                      '#include "lib/osd_menu.h"', '', 'struct menu_row_info {', '\tconst char *label;',
@@ -659,7 +623,7 @@ def pages_h(pages):
                 f.append('.page = MENU_PAGE_%s' % cname(d['page']))
             f.append('.disabled = %s' % ('true' if d['disabled'] else 'false'))
             if d.get('picture'):
-                f.append('.pic_item = true')
+                f.append('.pic_item = ' + ('MENU_PIC_CARD' if d['card'] else 'MENU_PIC_ITEM'))
             out += ['\t/* %s */' % d['label'], '\t{ %s },' % ', '.join(f)]
             info.append('{ %s, %du }' % (cstr(d['label']), d.get('init', 0)))
         out += ['};', '', 'static const struct menu_row_info mp_%s_info[] = { %s };' % (name, ', '.join(info)), '']
@@ -676,16 +640,15 @@ def squash(t):
     return re.sub(r'\s+', '', t)
 
 
-def variant_menu_files(board, mdata):
+def variant_menu_files(board, leds):
     """the firmware menu of each input variant of the OSD stream (osd_design.INPUTS but None):
     VARIANT_DIR/<name>/board/<board>/menu_cfg.[ch], the board's menu with the variant's overlay rows"""
     global MENU_INPUTS
-    import osd_design  # noqa: E402 (tools/ is on the path)
     out = {}
     for name in sorted(n for n in osd_design.INPUTS if n):
         MENU_INPUTS = name
         try:
-            mh, mc = menu_cfg_files(board, menu_pages(mdata), consumers())
+            mh, mc = menu_cfg_files(board, menu_pages(leds), consumers())
         finally:
             MENU_INPUTS = None
         out['%s/%s/board/%s/menu_cfg.h' % (VARIANT_DIR, name, board)] = mh
@@ -709,11 +672,11 @@ def main():
                                  r['mirror'])
             files['board/%s/keys_cfg.h' % r['board']] = hdr
             files['board/%s/keys_cfg.c' % r['board']] = c
-            mdata = {d: board_define(r['board'], d) for d in set(PAGE_NEEDS.values())}
-            mh, mc = menu_cfg_files(r['board'], menu_pages(mdata), consumers())
+            leds = osd_design.board_leds(r['board'])
+            mh, mc = menu_cfg_files(r['board'], menu_pages(leds), consumers())
             files['board/%s/menu_cfg.h' % r['board']] = mh
             files['board/%s/menu_cfg.c' % r['board']] = mc
-            files.update(variant_menu_files(r['board'], mdata))
+            files.update(variant_menu_files(r['board'], leds))
     files = cfmt.format_generated(files, 'gen_keys')
     if a.check:
         for out, text in files.items():

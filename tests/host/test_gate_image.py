@@ -38,14 +38,15 @@ def area_map(areas):
     return '\n'.join(out)
 
 
-def run(addrs, areas=None, layout=None):
+def run(addrs, areas=None, layout=None, xram=None):
     """gate_image over a map of @areas (default empty) and an image that holds a byte at each of @addrs plus a small
     bank 0"""
     with tempfile.TemporaryDirectory() as d:
         open(os.path.join(d, 'img.map'), 'w').write(area_map(areas or {}))
         open(os.path.join(d, 'img.ihx'), 'w').write(ihx(list(range(0x0000, 0x0100)) + list(addrs)))
         p = subprocess.run([sys.executable, GATE, d, 'img', BUDGET, '--debug', '0', '--lab', '0',
-                            '--report', os.path.join(d, 'r.txt')] + (['--layout', layout] if layout else []),
+                            '--report', os.path.join(d, 'r.txt')] + (['--layout', layout] if layout else []) +
+                           (['--xram', xram] if xram else []),
                            capture_output=True, text=True)
         rep = open(os.path.join(d, 'r.txt')).read() if os.path.exists(os.path.join(d, 'r.txt')) else p.stderr
         return p.returncode, rep
@@ -109,5 +110,11 @@ check(rc == 1 and len(fails_of(rep, 'DATA')) == 1 and 'not inside budget [idata]
       'ISEG in the stack fails DATA: %r' % rep)
 rc, rep = run([], {'ISEG': (0xE8, 0x19, 'REL,CON')})
 check(rc == 1 and len(fails_of(rep, 'DATA')) == 1, 'ISEG past 0xFF fails DATA: %r' % rep)
+# XRAM: the chip's linker window (--xram)
+for xram, size, want in ((None, 0x1500, 0), (None, 0x1501, 1), ('0xE800:0xF6FF', 0xF00, 0), ('0xE800:0xF6FF', 0xF01, 1)):
+    rc, rep = run([], {'XSEG': (0xE800, size, 'REL,CON,XDATA')}, xram=xram)
+    check(rc == want and len(fails_of(rep, 'XRAM')) == want, 'XSEG of %d bytes in the window %s: %r' % (size, xram, rep))
+rc, rep = run([], {'XSEG': (0xE800, 0x10, 'REL,CON,XDATA')}, xram='0xE900:0xF6FF')
+check(rc == 1 and 'expected 0xE900' in rep, 'XSEG below the window fails XRAM: %r' % rep)
 print('test_gate_image: %s' % ('FAIL' if fails else 'PASS'))
 sys.exit(1 if fails else 0)

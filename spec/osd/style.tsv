@@ -15,6 +15,8 @@ pad_x_em	1.0	em inside the panel, left and right
 pad_y_em	0.8	em inside the panel, top and bottom
 label_value_gap_em	2.0	em, least gap between a label and its value
 card_min_em	14	em, least panel width
+menu_w_em	20	em, width of every page of the menu where the viewer has the room
+group_gap_em	0.35	em, extra space before a group of rows (the info pages of the first page, Back, Exit)
 title_gap_em	0.5	em, extra space under the title
 pill_pad_x_em	0.5	em, selection pill beyond the text
 pill_radius_em	0.45	em, wanted pill corner (nearest chip size 8 / 16 / 32 is used)

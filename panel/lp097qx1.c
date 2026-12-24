@@ -124,9 +124,8 @@ STATIC_ASSERT(PANEL_CMU_2 == 133ull, "PANEL_CMU_2: value of gen_panel");
 /* transmitter SSC period unit */
 #define PANEL_SSC_TBASE_UNIT 4ull
 /*
- * rdiv(xtal_khz, ssc_khz * ssc_tbase_unit) * ssc_tbase_unit: transmitter SSC period tbase on
- * a crystal timer clock (448; OF-EDP-SSCFREQ open: a 2 x crystal timer clock halves the
- * period)
+ * rdiv(xtal_khz, ssc_khz * ssc_tbase_unit) * ssc_tbase_unit: transmitter SSC period tbase
+ * (448): the timer counts the crystal, 32.0 kHz measured
  */
 #define PANEL_SSC_TBASE \
 	(PANEL_RDIV(PANEL_XTAL_KHZ, (PANEL_SSC_KHZ * PANEL_SSC_TBASE_UNIT)) * PANEL_SSC_TBASE_UNIT)

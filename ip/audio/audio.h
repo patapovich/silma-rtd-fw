@@ -12,19 +12,19 @@
 #include "port/compiler.h"
 #include "lib/records.h" /* bool */
 
-/* audio_dac_stage stages (DAC verb codes, spec/audio/README.md A16, O5) */
-#define AUD_DAC_OFF    0u /* depop with the drivers off, then all DAC power off */
-#define AUD_DAC_INIT   1u /* power, clock, common mode; outputs muted */
-#define AUD_DAC_CHARGE 2u /* outputs selected */
-#define AUD_DAC_DEPOP  3u /* output drivers on */
-#define AUD_DAC_NORMAL 4u /* normal mode: DAC ready */
+/* audio_out_stage stages (DAC verb codes, spec/audio/README.md A16, O5) */
+#define AUD_OUT_OFF    0u /* depop with the drivers off, then all DAC power off */
+#define AUD_OUT_INIT   1u /* power, clock, common mode; outputs muted */
+#define AUD_OUT_CHARGE 2u /* outputs selected */
+#define AUD_OUT_DEPOP  3u /* output drivers on */
+#define AUD_OUT_NORMAL 4u /* normal mode: DAC ready */
 
 /**
- * audio_dac_stage() - move the DAC to a stage (A16, O5)
+ * audio_out_stage() - move the DAC to a stage (A16, O5)
  * @stage: AUD_DAC_*
  */
-void audio_dac_stage(uint8_t stage);
-void audio_dac_range(uint8_t range);
+void audio_out_stage(uint8_t stage);
+void audio_out_range(uint8_t range);
 
 /**
  * audio_dvc_target() - set the 14-bit volume target and apply it (A14)

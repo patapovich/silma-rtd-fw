@@ -539,6 +539,19 @@ bool svc_disp_sleep(void)
 	return rec(__func__, 0, 0) != 0;
 }
 
+/* svc_clk_sleep.c has its own test (test_clk_sleep.c); a script holds what the start returns */
+#if !SILMA_DP
+void svc_clk_sleep(void)
+{
+	rec(__func__, 0, 0);
+}
+
+bool svc_clk_wake(void)
+{
+	return rec(__func__, 0, 0) == 0; /* a scripted 1 = the PLL is abnormal */
+}
+#endif
+
 void svc_disp_wake(void)
 {
 	rec(__func__, 0, 0);
@@ -793,6 +806,11 @@ void scaler_double_buffer(bool on)
 	rec(__func__, on, 0);
 }
 
+void scaler_double_buffer_ready(bool ready) BANKED
+{
+	rec(__func__, ready, 0);
+}
+
 void colour_csc_prepare(uint8_t form) BANKED
 {
 	rec(__func__, form, 0);
@@ -813,9 +831,14 @@ void colour_sharp(uint8_t step) BANKED
 	rec(__func__, step, 0);
 }
 
-void colour_contrast(uint8_t setting, uint8_t preset) BANKED
+void colour_contrast_prepare(uint8_t setting, uint8_t preset) BANKED
 {
 	rec(__func__, setting, preset);
+}
+
+void colour_contrast(void) BANKED
+{
+	rec(__func__, 0, 0);
 }
 
 bool colour_srgb_load(uint8_t preset, bool again) BANKED

@@ -7,35 +7,99 @@
 # with a made-up clean-room index and expect a pass (no false positives from plain words).
 #
 # Each case has its own copy of the tree; the cases run in parallel (SELFTEST_JOBS, default one per core) and their
-# results are printed in the case order, the same lines as when they ran one after another. Every case runs the full
-# 'make gates' of its tree; its modules come from the object cache (tools/build_cache/README.md): a module the case
-# does not change is the cached compile of the same source, the changed module is compiled once and then cached too,
-# so that a later self-test run compiles nothing. The unchanged tree is built first in each variant the cases use
-# (it must pass every gate: a gate that already fails would make its cases prove nothing).
+# results are printed in the case order, the same lines as when they ran one after another. The unchanged
+# tree is built first in each variant the cases use (it must pass every gate: a gate that already fails would make its
+# cases prove nothing). A case that edits only C or assembler files starts from a copy of that build, any other case from
+# the tree alone; it puts its fault in and runs the gate it is about
+# (SILMA_GATES_ONLY, tools/gates/run_gates.sh; such a run never makes an image). After the fault every module goes
+# through the object cache (tools/build_cache/README.md): a module the case does not change is the cached compile of
+# the same source, the changed module is compiled once and then cached too, so that a later self-test run compiles
+# nothing.
 # SELFTEST_KEEP=DIR keeps every case's make output and gate reports (DIR/NNN/).
+#
+# A part of the cases (the last line then says how many were left out; default: all of them):
+#   SELFTEST_GATES="neverwrite dbgallow"  the cases of these gates ('build' = the cases that expect the build to stop);
+#                                         the unchanged tree must pass these gates (not every gate). A name without
+#                                         a case is an error
+#   SELFTEST_CASES=ERE                    of them, the cases whose name matches
+# Without a build (seconds):
+#   SELFTEST_MODE=list                    one line per chosen case: gate, variant, checksum of its definition, name
+#   SELFTEST_MODE=edits                   only puts the faults in: fails for a case whose anchor is no longer in the
+#                                         tree (a change of the edited line; that case would prove nothing)
 set -u
 ROOT=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
 WORK=$(mktemp -d)
-trap 'kill $(jobs -p) 2>/dev/null; wait 2>/dev/null; rm -rf "$WORK"' EXIT
+BASE=$WORK/base                 # the unchanged tree with its builds
+set -m                          # each case is a process group of its own: when the self-test is stopped, its make, the
+                                # gates and what they started end with it, not only the shell around them
+stop_cases() { local p; for p in $(jobs -p); do kill -- "-$p" 2>/dev/null; done; wait 2>/dev/null; rm -rf "$WORK"; }
+trap stop_cases EXIT
 JOBS=${SELFTEST_JOBS:-$(nproc 2>/dev/null || echo 1)}
+MODE=${SELFTEST_MODE:-run}      # run | list | edits
+case $MODE in run|list|edits) ;; *) echo "selftest: SELFTEST_MODE $MODE is not run, list or edits" >&2; exit 2 ;; esac
+WANT_GATES=" $(echo "${SELFTEST_GATES:-}" | tr ',' ' ') "; WANT_CASES=${SELFTEST_CASES:-}
+PART=0; [ -z "${WANT_GATES// /}$WANT_CASES" ] || PART=1
 # every case makes its own gate run (never a stored build) with one make job (the cases are the parallel jobs)
 unset MAKEFLAGS MFLAGS MAKELEVEL
 export SILMA_REUSE=0 SILMA_JOBS=1
-# the style gate runs in the unchanged-tree builds and in its own cases (the other cases prove their own gate)
-export SILMA_STYLE_GATE=0
+# the same for the unchanged tree and the cases: another value is another build configuration, so that a case could not
+# start from the unchanged tree's build
+export SILMA_STYLE_GATE=1
 T=$'\t'
 pass=0; fail=0
 n=0; C=""; US=$'\x1f'
 CHECKS=(); NEXT=0
-copy_tree() {   # a new case: its own copy of the tree in $C/t
+left_out=0; SKIP=0; SEEN=" "      # SEEN: the gates that have a case
+chosen() {   # name gate: 0 when the case is one to run (SELFTEST_GATES, SELFTEST_CASES)
+  case $SEEN in *" $2 "*) ;; *) SEEN="$SEEN$2 " ;; esac
+  if [ -n "${WANT_GATES// /}" ]; then case $WANT_GATES in *" $2 "*) ;; *) return 1 ;; esac; fi
+  [ -z "$WANT_CASES" ] || [[ $1 =~ $WANT_CASES ]]
+}
+copy_tree() { EDITS=(); REGEN=0; }   # a new case: the edits up to its expect_* belong to it (start_case applies them)
+edit() { EDITS+=("$1" "$2" "$3" "$4"); }   # file mode(insert|replace) anchor text
+regen_modules() { REGEN=1; }   # after an edit of the module table (spec/build/modules.tsv) or its generator
+plain_copy() {   # from to: a tree without its build
+  mkdir -p "$2" && (cd "$1" && tar --exclude=./build --exclude=./.git -cf - .) | tar -C "$2" -xf -
+}
+sources_only() {   # the case edits only C and assembler files: make makes all that follows from them anew. A product of the
+  # Makefile, a tool or a spec table could stay from the unchanged tree and hide the fault: such a case builds from nothing
+  local i
+  [ $REGEN = 0 ] || return 1
+  for ((i = 0; i < ${#EDITS[@]}; i += 4)); do case ${EDITS[i]} in *.c|*.h|*.s) ;; *) return 1 ;; esac; done
+}
+start_case() {   # name gate variant: the case's own copy of the tree in $C/t with its edits; 1 when it is not chosen
+  local i e b
+  SKIP=0
+  if ! chosen "$1" "$2"; then SKIP=1; left_out=$((left_out + 1)); return 1; fi
   n=$((n + 1)); C="$WORK/c$(printf %03d $n)"; mkdir -p "$C/t"
-  (cd "$ROOT" && tar --exclude=./build --exclude=./.git -cf - .) | tar -C "$C/t" -xf -
+  echo "$1" > "$C/name"; echo "$2" > "$C/gate"
+  case $3 in *"DEBUG=1 LAB=1"*) echo lab ;; *DEBUG=1*) echo debug ;; *) echo release ;; esac > "$C/variant"
+  : > "$C/def"; define "$2" "${3//"$WORK"/}" $REGEN "${EDITS[@]}"
+  [ $MODE != list ] || return 0
+  if [ $MODE = run ]; then plain_copy "$BASE" "$C/t"; fi
+  if [ $MODE = run ] && sources_only; then   # the build of this variant, without the gates' reports and stamp
+    case $(cat "$C/variant") in lab) b=pcb800869-debug-lab ;; debug) b=pcb800869-debug ;; *) b=pcb800869 ;; esac
+    if [ -d "$BASE/build/$b" ]; then
+      mkdir -p "$C/t/build" && cp -a "$BASE/build/$b" "$C/t/build/" && rm -rf "$C/t/build/$b/gates"
+    fi
+  fi
+  for ((i = 0; i < ${#EDITS[@]}; i += 4)); do
+    e=("${EDITS[@]:i:4}")
+    # (without a build the edited files are enough)
+    [ -e "$C/t/${e[0]}" ] || { mkdir -p "$(dirname "$C/t/${e[0]}")"; cp "$ROOT/${e[0]}" "$C/t/${e[0]}"; }
+    apply_edit "${e[@]}"
+  done
+  if [ $REGEN = 1 ] && [ $MODE = run ]; then   # mk/modules.mk anew
+    (cd "$C/t" && python3 tools/gen_modules.py > "$C/gen_modules.txt" 2>&1) || echo "  (gen_modules failed in $C)"
+  fi
 }
+define() { printf '%s\x1f' "$@" >> "$C/def"; }   # the case's definition, for its checksum
 launch() {   # cmd...: run in the case's tree in the background, at most JOBS at a time; output $C/out.txt, status $C/rc
+  [ $MODE = run ] || return 0
   while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; flush; done
-  ( cd "$C/t" && "$@" > "$C/out.txt" 2>&1; echo $? > "$C/rc.tmp"; mv "$C/rc.tmp" "$C/rc" ) &
+  ( cd "$C/t" && "$@" > "$C/out.txt" 2>&1 < /dev/null; echo $? > "$C/rc.tmp"; mv "$C/rc.tmp" "$C/rc" ) &
 }
-edit() {    # file mode(insert|replace) anchor text; an anchor not in the file fails the case's checks (edit_failed)
+apply_edit() {   # file mode anchor text; an anchor not in the file fails the case's checks (edit_failed)
   python3 - "$C/t/$1" "$2" "$3" "$4" <<'PY' || printf '%s: %s\n' "$1" "$3" | head -1 >> "$C/edit_failed"
 import sys
 p, mode, anchor, ins = sys.argv[1:5]
@@ -45,25 +109,27 @@ s = s.replace(anchor, anchor + '\n' + ins if mode == 'insert' else ins, 1)
 open(p, 'w').write(s)
 PY
 }
-regen_modules() {   # after an edit of the module table (spec/build/modules.tsv) or its generator: mk/modules.mk anew
-  (cd "$C/t" && python3 tools/gen_modules.py > "$C/gen_modules.txt" 2>&1) || echo "  (gen_modules failed in $C)"
-}
 # the checks, registered in the case order and evaluated (printed) in that order once their case has finished
+add_check() { define "${1/"$C"/}"; CHECKS+=("$1"); }
 expect_gate() {   # name gate want(FAIL|PASS) envs
-  launch env ${4:-} make gates
-  CHECKS+=("gate$US$C$US$1$US$2$US$3")
+  start_case "$1" "$2" "${4:-}" || return 0
+  launch env ${4:-} SILMA_GATES_ONLY="$2" make gates
+  add_check "gate$US$C$US$1$US$2$US$3"
 }
 expect_lines() {   # name report pattern...: every pattern matches a line of the gate's report (path in the case tree)
+  [ $SKIP = 0 ] || return 0
   local name=$1 f=$2 IFS=$US; shift 2
-  CHECKS+=("lines$US$C$US$name$US$f$US$*")
+  add_check "lines$US$C$US$name$US$f$US$*"
 }
 expect_build() {   # name gate: 'make' (gates, pack, post-pack gate) must fail in that gate
-  launch make
-  CHECKS+=("build$US$C$US$1$US$2")
+  start_case "$1" "$2" "" || return 0
+  launch env SILMA_STYLE_GATE=0 make    # (the style gate has its own cases)
+  add_check "build$US$C$US$1$US$2"
 }
 expect_stop() {   # name text: make must stop before building, with TEXT in its message
+  start_case "$1" build "${*:3}" || return 0
   launch make "${@:3}"
-  CHECKS+=("stop$US$C$US$1$US$2")
+  add_check "stop$US$C$US$1$US$2"
 }
 check_gate() {   # case name gate want
   local C=$1 name=$2 gate=$3 want=$4
@@ -116,6 +182,23 @@ finish_case() {   # case dir: keep its output and gate reports (SELFTEST_KEEP=DI
   rm -rf "$c"
 }
 LASTC=""
+no_build() {   # SELFTEST_MODE list / edits: the cases without a build, in order
+  local c f
+  for f in "${CHECKS[@]}"; do
+    IFS=$US read -r -a c <<< "$f"
+    [ "${c[1]}" != "$LASTC" ] || continue
+    LASTC=${c[1]}
+    if [ $MODE = list ]; then
+      printf '%s\t%s\t%s\t%s\n' "$(cat "$LASTC/gate")" "$(cat "$LASTC/variant")" "$(sha256sum < "$LASTC/def" | cut -c1-16)" "$(cat "$LASTC/name")"
+    elif [ -s "$LASTC/edit_failed" ]; then
+      echo "  FAIL  $(cat "$LASTC/name"): the case's edit did not apply, anchor not found in $(head -1 "$LASTC/edit_failed")"
+      fail=$((fail + 1))
+    else
+      pass=$((pass + 1))
+    fi
+  done
+  NEXT=${#CHECKS[@]}; LASTC=""
+}
 flush() {   # print the results of the finished cases, in order; a case's directory goes once all its checks are done
   local f
   while [ $NEXT -lt ${#CHECKS[@]} ]; do
@@ -137,36 +220,55 @@ case_() {   # name gate file anchor insertion [ENV=value]: insert after the anch
 caser() {   # name gate file old new [ENV=value]: replace old by new, expect the gate to fail
   copy_tree; edit "$3" replace "$4" "$5"; expect_gate "$1" "$2" FAIL "${6:-}"
 }
-echo "gate self-test"
-# the unchanged tree in every variant the cases use: it must pass every gate (and it fills the object cache)
-copy_tree; U=$C; mkdir -p "$U/v"
-for v in "" "DEBUG=1" "DEBUG=1 LAB=1"; do
-  ( cd "$U/t" && SILMA_STYLE_GATE=1 make $v gates > "$U/v/${v:-release}.txt" 2>&1; echo $? > "$U/v/${v:-release}.rc" ) &
-  while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; done
-done
-wait
-for v in release "DEBUG=1" "DEBUG=1 LAB=1"; do
-  if [ "$(cat "$U/v/$v.rc")" != 0 ]; then
-    echo "  FAIL  unchanged tree ($v): make gates fails, the cases of this variant would prove nothing"
-    grep -E '^  \w+ +FAIL' "$U/v/$v.txt" | sed 's/^/        /'; tail -5 "$U/v/$v.txt" | sed 's/^/        /'
-    fail=$((fail + 1))
+if [ $PART = 1 ] && [ $MODE = run ]; then   # the chosen cases, their gates and variants; a gate name without a case is an error
+  CHOSEN=$(SELFTEST_MODE=list "$0") || { echo "$CHOSEN"; exit 2; }
+  GATES_HERE=$(cut -f1 <<< "$CHOSEN" | sort -u | grep -vx -e build -e bootmark | tr '\n' ' ')
+fi
+[ $MODE = list ] || echo "gate self-test"
+# the unchanged tree in every variant the cases use: it must pass every gate (and it fills the object cache); in a
+# run of a part of the cases it must pass their gates
+if [ $MODE = run ]; then
+  VARIANTS=("" "DEBUG=1" "DEBUG=1 LAB=1"); ONLY=""
+  if [ $PART = 1 ]; then
+    VARIANTS=(); ONLY=$GATES_HERE
+    for v in "release:" "debug:DEBUG=1" "lab:DEBUG=1 LAB=1"; do
+      cut -f2 <<< "$CHOSEN" | grep -qx "${v%%:*}" && VARIANTS+=("${v#*:}")
+    done
   fi
-done
-cat "$U"/v/release.txt "$U/v/DEBUG=1.txt" "$U/v/DEBUG=1 LAB=1.txt" > "$U/out.txt"
-finish_case "$U"
+  n=1; C="$WORK/c001"; mkdir -p "$C/t"; ln -s "$BASE/build" "$C/t/build"; U=$C; mkdir -p "$U/v"; plain_copy "$ROOT" "$BASE"
+  for v in "${VARIANTS[@]}"; do
+    ( cd "$BASE" && SILMA_GATES_ONLY="$ONLY" make $v gates > "$U/v/${v:-release}.txt" 2>&1 < /dev/null
+      echo $? > "$U/v/${v:-release}.rc" ) &
+    while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; done
+  done
+  wait
+  : > "$U/out.txt"
+  for v in "${VARIANTS[@]}"; do
+    v=${v:-release}; bad=0
+    if [ -z "$ONLY" ]; then [ "$(cat "$U/v/$v.rc")" = 0 ] || bad=1   # (a run of chosen gates never ends with 0)
+    else for g in $ONLY; do grep -qE "^  $g +PASS" "$U/v/$v.txt" || bad=1; done; fi
+    if [ $bad = 1 ]; then
+      echo "  FAIL  unchanged tree ($v): make gates fails, the cases of this variant would prove nothing"
+      grep -E '^  \w+ +FAIL' "$U/v/$v.txt" | sed 's/^/        /'; tail -5 "$U/v/$v.txt" | sed 's/^/        /'
+      fail=$((fail + 1))
+    fi
+    cat "$U/v/$v.txt" >> "$U/out.txt"
+  done
+  finish_case "$U"
+fi
 case_ "ISP enable cleared"      neverwrite kernel/wdt.c "${T}reg_wr_byte(MCU_IRQ_ROUTE, MCU_IRQ_ROUTE_WDT_IRQ_PRI_INT2 | MCU_IRQ_ROUTE_DDC_IRQ_PRI_INT1);" "${T}reg_wr(0xFF2Eu, 0x10u);"
-case_ "VBUS switched on"        neverwrite hal/gpio.c "${T}P3_7 = 0;" "${T}P3_7 = 1;"
-case_ "SPC_FNC written (CORE.WRS)" neverwrite hal/gpio.c "${T}P3_7 = 0;" "${T}SPC_FNC = 0x00u;"
-case_ "DPS stepped outside crt0 (inc / dec)" neverwrite hal/gpio.c "${T}P3_7 = 0;" "${T}DPS++;"
+case_ "VBUS switched on"        neverwrite board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}P3_7 = 1;"
+case_ "SPC_FNC written (CORE.WRS)" neverwrite board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}SPC_FNC = 0x00u;"
+case_ "DPS stepped outside crt0 (inc / dec)" neverwrite board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}DPS++;"
 caser "XDATA copy: DPS written after its EA window (NW-DPSWIN)" neverwrite kernel/xcopy.s "${T}mov${T}_EA,c${T}${T}${T}; end of the window: EA as before" "${T}mov${T}_EA,c${T}${T}${T}; end of the window: EA as before
 ${T}inc${T}_DPS
 ${T}dec${T}_DPS"
-case_ "MOVX @R0 outside the core test page routine (RI)" neverwrite hal/gpio.c "${T}P3_7 = 0;" "${T}*(volatile __pdata uint8_t *)0x80u = 0u;"
-expect_lines "  the constant page offset named" "build/pcb800869/gates/neverwrite.txt" "RI .*hal_gpio.*a constant page offset"
+case_ "MOVX @R0 outside the core test page routine (RI)" neverwrite board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}*(volatile __pdata uint8_t *)0x80u = 0u;"
+expect_lines "  the constant page offset named" "build/pcb800869/gates/neverwrite.txt" "RI .*board_pcb800869_gpio.*a constant page offset"
 case_ "MOVX @R0 in hand-written assembly (RI)" neverwrite kernel/crt0.s "${T}mov${T}0x92,#(s_PSEG >> 8)${T}; MPAGE: the paged XDATA page (PDATA), never changed after" "${T}movx${T}a,@r0"
 expect_lines "  the hand-written module named" "build/pcb800869/gates/neverwrite.txt" "RI .*kernel_crt0.*hand-written assembly"
-case_ "MPAGE written outside crt0 (NW-MPAGE)" neverwrite hal/gpio.c "${T}P3_7 = 0;" "${T}__asm__(\"mov${T}0x92,#0x00\");"
-expect_lines "  the MPAGE writer named" "build/pcb800869/gates/neverwrite.txt" "NW-MPAGE .*hal_gpio"
+case_ "MPAGE written outside crt0 (NW-MPAGE)" neverwrite board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}__asm__(\"mov${T}0x92,#0x00\");"
+expect_lines "  the MPAGE writer named" "build/pcb800869/gates/neverwrite.txt" "NW-MPAGE .*board_pcb800869_gpio"
 caser "crt0 without the MPAGE set (NW-MPAGE)" neverwrite kernel/crt0.s "${T}mov${T}0x92,#(s_PSEG >> 8)${T}; MPAGE: the paged XDATA page (PDATA), never changed after
 " ""
 expect_lines "  the missing MPAGE set named" "build/pcb800869/gates/neverwrite.txt" "NW-MPAGE .*crt0 must set MPAGE = 0xE8"
@@ -338,14 +440,25 @@ caser "private review id" stepref svc/svc_hdmi_learn.h "(design:cdr-learning," "
 caser "private stage label" stepref svc/svc_hdmi_learn.h "(design:cdr-learning," "(G.""learn,"
 caser "kernel-doc names another parameter" kdoc hal/delay.h " * @period: Timer2 counts" " * @counts: Timer2 counts"
 # an address-named macro reaches a service through a block header without any chip/ include or register call
-# (svc_led.c dropped its hal/gpio.h include in 8a3dea6d: the case brings it back itself)
-case_ "address name in a service" chipcompile svc/svc_led.c '#include "hal/led_soft.h"' '#include "hal/gpio.h"
+# (svc_led.c dropped its hal/gpio.h include in 8a3dea6d: the case brings it back itself). The case takes the name away
+# from the second chip itself: its register table grows, and a name it has too would prove nothing
+copy_tree; edit svc/svc_led.c replace '#include "hal/led_soft.h"' '#include "hal/led_soft.h"
+#include "hal/gpio.h"
 extern uint8_t XDATA silma_selftest[P9C_01_PAT_MASK];'
+edit chip/rl6432/fields.h replace "#define P9C_01_PAT_MASK " "#define P9C_01_PAT_GONE_MASK "
+expect_gate "address name in a service" chipcompile FAIL
+expect_lines "  service and name shown" "build/pcb800869/gates/chipcompile.txt" "svc/svc_led.c.*P9C_01_PAT_MASK"
 # never-write gate: DPTR arithmetic (SDCC writes 'dec dpl' for FF2E right after FF2F), unresolved writes beside
 # never-write registers, the SCL-hold path rules, P3.7 from the carry
 case_ "FF2E reached by dec dpl" neverwrite kernel/wdt.c "${T}reg_wr_byte(MCU_IRQ_ROUTE, MCU_IRQ_ROUTE_WDT_IRQ_PRI_INT2 | MCU_IRQ_ROUTE_DDC_IRQ_PRI_INT1);" "${T}reg_wr(0xFF2Fu, 0x00u);
 ${T}reg_wr(0xFF2Eu, 0x10u);"
 case_ "unresolved write beside never-write registers" neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_H, WDT_THR_H_THR_H_MAX | WDT_THR_H_MASK_H_NONE);" "${T}{ static volatile uint8_t XDATA * XDATA selftest_p; *selftest_p = 0x10u; }"
+# a static object at a fixed address: its name is only an equate of its module. In a function without another never-write
+# register, where an address the gate cannot follow is no finding
+case_ "static object at a never-write register" neverwrite kernel/sched.c "${T}max_pass = 0u;" "${T}{ static volatile uint8_t XDATA __at(0xFF6Fu) selftest_reg; selftest_reg = 0x80u; }"
+expect_lines "  the register named" "build/pcb800869/gates/neverwrite.txt" "NW-REFUSE .*_k_init.*0xFF6F"
+case_ "static array over never-write registers" neverwrite kernel/sched.c "${T}max_pass = 0u;" "${T}{ static volatile uint8_t XDATA __at(0xFF60u) selftest_regs[16]; selftest_regs[TL0 & 15u] = 0u; }"
+expect_lines "  the range named" "build/pcb800869/gates/neverwrite.txt" "NW-RANGE .*_k_init.*R1.FLASH"
 caser "crash path without the SCL release" neverwrite kernel/isr_int2_wdt.c "${T}reg_wr(DDC_CH1_CTRL2_REG, DDC_CH1_CTRL2_ISP_EN_ON | DDC_CH1_CTRL2_DDCCI_EN_ON);
 ${T}EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK); /* clear the INT2 request */" "${T}EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK);        /* clear the INT2 request */"
 caser "crash path writes before the release" neverwrite kernel/isr_int2_wdt.c "${T}reg_wr(DDC_CH1_CTRL2_REG, DDC_CH1_CTRL2_ISP_EN_ON | DDC_CH1_CTRL2_DDCCI_EN_ON);
@@ -453,11 +566,11 @@ copy_tree; edit tools/pack.py replace "    if hit:
         sys.exit('pack: the sector list would write the protected range(s) %s of board %s (%s);"
 edit spec/board/pcb800869_flash.tsv replace "protect${T}0xBC000${T}0x1000" "protect${T}0x03000${T}0x1000"
 expect_build "sector list over a protected range" bootmark
-caser "pin 79 (BL_EN) push-pull" neverwrite hal/gpio.c "${T}reg_wr_byte(SYS_PINFN_BL_EN, SYS_PINFN_BL_EN_FN_OPEN_DRAIN);" "${T}reg_wr(0x1033u, 0x01u);"
+caser "pin 79 (BL_EN) push-pull" neverwrite board/pcb800869/gpio.c "${T}reg_wr_byte(SYS_PINFN_BL_EN, SYS_PINFN_BL_EN_FN_OPEN_DRAIN);" "${T}reg_wr(0x1033u, 0x01u);"
 # the pin function page (design:pin-park): a pin without a row of its own, a pin with a role in another form
-case_ "pin without a never-write row written" neverwrite hal/gpio.c "${T}P3_7 = 0;" "${T}reg_wr(0x1006u, 0x01u);"
+case_ "pin without a never-write row written" neverwrite board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}reg_wr(0x1006u, 0x01u);"
 expect_lines "  the range rule named" "build/pcb800869/gates/neverwrite.txt" "NW-REFUSE .*0x1006 .*PIN.UNUSED"
-caser "pin 38 push-pull" neverwrite hal/gpio.c "${T}reg_wr_byte(SYS_PINFN_VCCK_OFF, SYS_PINFN_VCCK_OFF_FN_OPEN_DRAIN);" "${T}reg_wr(0x1017u, 0x01u);"
+caser "pin 38 push-pull" neverwrite board/pcb800869/gpio.c "${T}reg_wr_byte(SYS_PINFN_VCCK_OFF, SYS_PINFN_VCCK_OFF_FN_OPEN_DRAIN);" "${T}reg_wr(0x1017u, 0x01u);"
 expect_lines "  the pin's own rule named" "build/pcb800869/gates/neverwrite.txt" "NW-VALUE .*0x1017 .*PIN38"
 # M1a panel rules (spec/edp/never_write_panel.tsv): the backlight or panel VCC switched on outside their one writer,
 # FE21 = 0 without FE23 = 1 before it (an off path and M0 phase 02), a handler writing an eDP register, the efuse lock,
@@ -469,7 +582,7 @@ ${T}pnl_bl_pwm_stop();
 ${T}gpio_backlight_off();
 ${T}gpio_panel_vcc_off(); /* panel VCC off */" "${T}gpio_panel_vcc_off(); /* panel VCC off */"
 expect_lines "  the order rule named" "build/pcb800869/gates/neverwrite.txt" "NW-ORDER .*M1A.BL.FIRST"
-caser "phase 02 cuts VCC before the backlight" neverwrite hal/gpio.c "${T}reg_wr_byte(SYS_PIN_BL_EN, SYS_PIN_BL_EN_PORT83_PIN_REG_HIGH);" "${T}reg_wr(0xFE21u, 0x00u);
+caser "phase 02 cuts VCC before the backlight" neverwrite board/pcb800869/gpio.c "${T}reg_wr_byte(SYS_PIN_BL_EN, SYS_PIN_BL_EN_PORT83_PIN_REG_HIGH);" "${T}reg_wr(0xFE21u, 0x00u);
 ${T}reg_wr_byte(SYS_PIN_BL_EN, SYS_PIN_BL_EN_PORT83_PIN_REG_HIGH);"
 # (a register no step table writes: for R_ML_PAT, written by table a06_video_c, the generator refuses first, SEQ-ISR)
 caser "INT1 writes a DisplayPort TX register" neverwrite kernel/isr_exint1.c "${T}reg_wr(MCU_SCA_IND_ADDR_REG, s_sca_ind_addr_save);
@@ -498,16 +611,16 @@ regen_modules; expect_gate "backlight PWM linked into a crystal-clock image" ima
 expect_lines "  the image rule named" "build/pcb800869-debug-xtal/gates/image.txt" "BLPWM .*LAB or crystal-clock"
 # OF-VCCGLITCH (hardware review 2026-12-06): the reset paths never write panel VCC (M1A.RST.VCC); crt0 writes the panel
 # pins right after its snapshot, backlight first (M1A.CRT0.PINS, M1A.BL.FIRST)
-case_ "crash path writes panel VCC" neverwrite kernel/isr_int2_wdt.c "${T}reg_wr_byte(SYS_PIN_BL_EN, SYS_PIN_BL_EN_PORT83_PIN_REG_HIGH);" "${T}reg_wr(0xFE21u, 0x00u);"
+case_ "crash path writes panel VCC" neverwrite kernel/isr_int2_wdt.c "${T}gpio_backlight_off();" "${T}reg_wr(0xFE21u, 0x00u);"
 expect_lines "  the handler and reset-path rules named" "build/pcb800869/gates/neverwrite.txt" "NW-ISR .*M1A.ISR" \
   "NW-RSTVCC .*M1A.RST.VCC"
-case_ "deliberate reset writes panel VCC" neverwrite kernel/bootrec.c "${T}reg_wr_byte(SYS_PIN_BL_EN, SYS_PIN_BL_EN_PORT83_PIN_REG_HIGH);" "${T}reg_wr(0xFE21u, 0x00u);"
+case_ "deliberate reset writes panel VCC" neverwrite kernel/bootrec.c "${T}gpio_backlight_off();" "${T}reg_wr(0xFE21u, 0x00u);"
 expect_lines "  the reset-path rule named" "build/pcb800869/gates/neverwrite.txt" "NW-RSTVCC .*_k_reset_deliberate"
-caser "crt0 without the pin 78 function" neverwrite kernel/crt0.s "${T}mov${T}dptr,#0x1031${T}${T}; pin 78 push-pull
+caser "crt0 without the pin 78 function" neverwrite board/pcb800869/crt0_pins.s "${T}mov${T}dptr,#0x1031${T}${T}; pin 78 push-pull
 ${T}mov${T}a,#0x01
 ${T}movx${T}@dptr,a" ""
 expect_lines "  the crt0 rule named" "build/pcb800869/gates/neverwrite.txt" "NW-CRT0 .*0x1031 = 0x01 missing"
-caser "crt0 cuts VCC before the backlight" neverwrite kernel/crt0.s "${T}mov${T}dptr,#0xFE23${T}${T}; backlight enable released (off)
+caser "crt0 cuts VCC before the backlight" neverwrite board/pcb800869/crt0_pins.s "${T}mov${T}dptr,#0xFE23${T}${T}; backlight enable released (off)
 ${T}mov${T}a,#0x01
 ${T}movx${T}@dptr,a
 ${T}mov${T}dptr,#0xFE21${T}${T}; panel VCC latch off
@@ -533,7 +646,7 @@ expect_lines "  the dump's value proof named" "build/pcb800869-debug/gates/never
 case_ "efuse dump writes the unlock code" neverwrite ip/edp/edp_efuse_dbg.c "${T}reg_wr(SYS_EFUSE_ADDR_REG, addr);" "${T}reg_wr(0x24A0u, 0x06u);" DEBUG=1
 case_ "internal clock select outside the clock set-up" neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_upd(0x0022u, 0x04u, 0x00u);"
 caser "eDP lane pin with another function" neverwrite ip/edp/edp_clk.c "${T}reg_wr(SYS_PIN67_FN_REG, SYS_PIN67_FN_FN_EDP_LANE);" "${T}reg_wr(0x1029u, 0x01u);"
-case_ "VBUS from a computed bit" neverwrite hal/gpio.c "${T}P3_7 = 0;" "${T}P3_7 = (reg_rd(0xFE05u) & 0x01u) != 0u;"
+case_ "VBUS from a computed bit" neverwrite board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}P3_7 = (reg_rd(0xFE05u) & 0x01u) != 0u;"
 # round 3 (spec/edp/aux_cmu_findings.md): the GDI clock and the ADC bandgap only in their writers and only as the proven
 # read-modify-write with the rule's mask and value (rule kind rmw: M1A.GDICLK, M1A.ADCBG)
 case_ "GDI clock outside its two writers" neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_upd(0x8006u, 0x10u, 0x10u);"
@@ -564,6 +677,12 @@ case_ "LAB row on a DDC pin function" dbgallow spec/edp/debug_lab_write_allow.ts
 expect_lines "  page and never-write rules named" "$LBG/dbgallow.txt" "LW-PAGE .*0x1040" "LW-NW .*0x1040.*R1.PIN.DDC1_SCL"
 caser "LAB block left as poke scratch" dbgallow spec/edp/debug_poke_allow_lab.tsv "PO.NO.LABBLK${T}refuse${T}XDATA:0xD8C0..0xD8FF" "PO.NO.LABBLK${T}refuse${T}XDATA:0xD8C0..0xD8C0" "$LABENV"
 expect_lines "  the poke rule named" "$LBG/dbgallow.txt" "LW-POKE .*0xD8C1-0xD8FF"
+case_ "LAB poke row on the KSV port" dbgallow spec/edp/debug_poke_allow_lab.tsv "$TSVG" "$(row 20 P02:0x02C4 "any${T}GA")" "$LABENV"
+expect_lines "  the port rule named" "$LBG/dbgallow.txt" "PO-NW .*0x02C4.*M1B.HDCP.PORT"
+caser "LAB poke row over the other HDCP event flags" dbgallow spec/edp/debug_poke_allow_lab.tsv "P02:0x02A9${T}0x00, 0x10, 0x80, 0x90" "P02:0x02A9${T}any" "$LABENV"
+expect_lines "  the flags rule named" "$LBG/dbgallow.txt" "PO-NW .*0x02A9.*M1B.HDCP.FLAGS"
+case_ "key port poke row in a DEBUG build" dbgallow spec/debug_poke_allow.tsv "$TSVH" "$(row 21 P02:0x02C1 any)" "DEBUG=1"
+expect_lines "  the key rule named" "build/pcb800869-debug/gates/dbgallow.txt" "PO-NW .*0x02C1.*M1B.HDCP.KEY"
 caser "LAB image table differs from the generated one" dbgallow tools/gen_debug_tables.py "r['addr'] >> 8, r['addr'] & 0xFF, r['mask'], r['mode'], r['gate'], r['key']" "r['addr'] >> 8, r['addr'] & 0xFF, 0xFF, r['mode'], r['gate'], r['key']" "$LABENV"
 caser "LAB CDR row over the termination lane enables" dbgallow spec/video/lab_write_cdr.tsv "LW.1D.17${T}P1D:0x1D17${T}RXPHY_TERM_P0${T}0xF0" "LW.1D.17${T}P1D:0x1D17${T}RXPHY_TERM_P0${T}0xFF" "$LABENV"
 expect_lines "  the bit rule named" "$LBG/dbgallow.txt" "LC-BITS .*0x1D17"
@@ -584,7 +703,7 @@ STY="SILMA_STYLE_GATE=1"
 SG="build/pcb800869/gates/style.txt"
 caser "line indented with spaces" style kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "    reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "$STY"
 expect_lines "  clang-format named" "$SG" "CLANG-FORMAT .*kernel/wdt.c"
-caser "return value in parentheses" style hal/gpio.c "${T}return v;" "${T}return (v);" "$STY"
+caser "return value in parentheses" style board/pcb800869/gpio.c "${T}return v;" "${T}return (v);" "$STY"
 expect_lines "  checkpatch named" "$SG" "CHECKPATCH .*RETURN_PARENTHESES"
 case_ "array written past its end" style kernel/sched.c "static uint8_t PDATA mode;" "static uint8_t XDATA silma_selftest_arr[2];
 
@@ -610,8 +729,17 @@ case_ "protected 6-gram"        cleanroom kernel/sched.c "static uint8_t PDATA m
 printf '%s\n' register between address handler interrupt watchdog Timer EDID HDMI Realtek "$PROT" > "$WORK/idxw/identifiers.txt"
 : > "$WORK/idxw/ngrams6.txt"
 copy_tree; expect_gate "plain words in the index" cleanroom PASS "SILMA_CLEANROOM_INDEX=$WORK/idxw"
+if [ $MODE != run ]; then
+  no_build
+  for g in $WANT_GATES; do
+    case $SEEN in *" $g "*) ;; *) echo "selftest: no case for a gate '$g'" >&2; exit 2 ;; esac
+  done
+  [ ${#CHECKS[@]} -gt 0 ] || { echo "selftest: no case chosen" >&2; exit 2; }
+  [ $MODE = list ] || echo "gate self-test, edits only: $pass cases apply, $fail do not"
+  [ $fail -eq 0 ]; exit
+fi
 wait
 flush
 [ -z "$LASTC" ] || finish_case "$LASTC"
-echo "gate self-test: $pass passed, $fail failed"
+echo "gate self-test: $pass passed, $fail failed$([ $left_out = 0 ] || echo " ($left_out cases left out)")"
 [ $fail -eq 0 ]

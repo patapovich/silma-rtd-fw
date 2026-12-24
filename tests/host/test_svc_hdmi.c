@@ -1140,6 +1140,8 @@ static void rx_to_sleep(void)
 	}
 	EXPECT(fake_find("chip_pwr_down", 0u) >= 0, "%s",
 	       "P9: display clock stopped: the receiver's groups go off");
+	EXPECT(before("chip_pwr_down", "svc_clk_sleep"), "%s",
+	       "P10: the M2PLL stops after the groups that use it");
 	EXPECT(fake_find("hdmirx_clkdet_watch", (uint16_t)fake_find("chip_pwr_down", 0u)) == -1,
 	       "%s", "P9: no detector watch without the groups");
 	EXPECT(pending_ms() == T_SLEEP_MS, "%s", "P9: the next look");
@@ -1172,6 +1174,7 @@ static void rx_to_look(void)
 	svc_hdmi_run(EV_TIMER);
 	for (i = 0u; i < 4u && pending_ms() != T_SLEEP_LOOK_MS; i++)
 		svc_hdmi_run(EV_TIMER);
+	EXPECT(before("svc_clk_wake", "chip_pwr_up_step"), "%s", "P10: a look starts the M2PLL");
 	EXPECT(before("chip_pwr_up_step", "hdmirx_phy_init") &&
 		       before("hdmirx_phy_init", "hdmirx_mac_init") &&
 		       before("hdmirx_mac_init", "hdmirx_phy_term") &&
@@ -1194,6 +1197,7 @@ static void test_power_rx_sleep(void)
 	static const uint16_t none[] = { 0u };
 	static const uint16_t part[] = { 100u }; /* below the lowest band */
 	static const uint16_t fail[] = { STEP_FAIL };
+	static const uint16_t bad_pll[] = { 1u, 0u };
 	static const uint16_t no_lane[] = { T_LANE_COUNT, 0u };
 	static const uint16_t lane[] = { T_LANE_COUNT };
 	const uint16_t back[] = { count_for_rate() };
@@ -1219,6 +1223,13 @@ static void test_power_rx_sleep(void)
 	pump(EV_TIMER);
 	EXPECT(fake_find("chip_pwr_down", 0u) >= 0 && timer_ms_since(0u) == T_SLEEP_MS, "%s",
 	       "a part count: asleep again, not outside the bands");
+
+	fake_script("svc_clk_wake", bad_pll, 2u);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_find("chip_pwr_up_step", 0u) == -1 && pending_ms() == T_SLEEP_MS, "%s",
+	       "no RUN clock: no look, the next one tries again");
 
 	fake_script("chip_pwr_up_step", fail, 1u);
 	fake_forget();
@@ -1521,6 +1532,35 @@ static void test_meas_irq(void)
 	svc_hdmi_run(EV_MEAS);
 	EXPECT(fake_find("measure_watch_poll", mark) == -1, "EV_MEAS in RXS_GLITCH: no extra look");
 	EXPECT(watch_arg(mark) == 0, "EV_MEAS in RXS_GLITCH: the watch stays masked");
+}
+
+/*
+ * EV_DISP_ARMED in RXS_GLITCH (the display's hold retry showed the picture first) arms nothing, and
+ * the return alone does not either: a scaler fault then parks no picture. The EV_DISP_ARMED that
+ * svc_disp sends at the return of a shown picture (test_svc_disp.c test_glitch_in_hold()) arms it.
+ */
+static void test_arm_in_glitch(void)
+{
+	static const uint16_t fault[] = { 1u, 0u };
+	uint16_t mark;
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	look(1u, fill_bad);
+	mark = fake_calls();
+	svc_hdmi_run(EV_DISP_ARMED);
+	EXPECT(watch_arg(mark) == 0, "EV_DISP_ARMED in RXS_GLITCH: the watch stays masked");
+	look(1u, fill_timing);
+	EXPECT(posted(EV_IN_RESUME, mark), "a pop on the held timing: EV_IN_RESUME");
+	fake_script("scaler_faults", fault, 2u);
+	look(1u, fill_timing);
+	EXPECT(!posted(EV_IN_GLITCH, mark), "returned, not armed: a scaler fault is no trigger");
+	mark = fake_calls();
+	svc_hdmi_run(EV_DISP_ARMED);
+	EXPECT(watch_arg(mark) == 1, "EV_DISP_ARMED after the return: the watch armed");
+	fake_script("scaler_faults", fault, 2u);
+	look(1u, fill_timing);
+	EXPECT(posted(EV_IN_GLITCH, mark), "armed again: a scaler fault parks the picture");
 }
 
 /* one packet-watch look (PKT_WATCH_MS later) with the AV mute flag @mute of the source */
@@ -2664,6 +2704,7 @@ int main(void)
 	test_glitch();
 	test_range_before_arm();
 	test_meas_irq();
+	test_arm_in_glitch();
 	test_dvi_to_hdmi_no_loss();
 	test_avmute_kept();
 	test_escalate();

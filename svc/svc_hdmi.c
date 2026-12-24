@@ -255,6 +255,7 @@ static void rx_sleep(void)
 {
 	rx_watch_off();
 	chip_pwr_down(CHIP_PWR_HDMI_RX);
+	svc_clk_sleep(); /* P10 */
 	rx_go(RXS_SLEEP, RX_SLEEP_MS);
 }
 #else
@@ -540,6 +541,10 @@ static void rx_st_sleep(void)
 		return;
 	}
 	if (rx.step == RXZ_OFF) {
+		if (!svc_clk_wake()) { /* P10: no look without the RUN clock, the next one tries */
+			rx_wait_clock();
+			return;
+		}
 		if (HR_ON) { /* the detector without the groups, for the record */
 			hr_put16(HR_COUNT_NOW, hdmirx_clkdet_count());
 			hr_det_state(HR_DET_STATE);

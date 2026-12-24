@@ -30,9 +30,11 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import edid_values as ev  # noqa: E402
 import gen_consts  # noqa: E402
 from style import cfmt  # noqa: E402
+import target  # noqa: E402
 
+BOARD = target.board()
 SPEC = ev.BOARD_SPEC
-OUT = 'board/pcb800869/edid_cfg.c'
+OUT = 'board/%s/edid_cfg.c' % BOARD
 # the image's EDID table: the bytes of the spec byte image (spec/edid_m0.md: 'the bytes in the image equal
 # edid_m0.hex'), made here from the description; lib/edid_gen.c makes the same bytes on the host
 # (tests/host/test_edid_gen.c), so the image carries the table, not the generator (beta-2 space work: about 3 KB of
@@ -49,9 +51,9 @@ def bob_image():
 HEX_M0, HEX_BOB = 'spec/edid_m0.hex', 'spec/edid_bob.hex'
 SPEC_HEX = HEX_BOB if bob_image() else HEX_M0
 DOC = 'spec/edid_m0.md'       # states the SHA-256 of the bytes of HEX_M0
-OUT_BYTES = 'board/pcb800869/edid_bytes.c'
-OUT_FEAT = 'board/pcb800869/edid_feat.c'
-AUDIO_SPEC = 'spec/board/pcb800869_audio.tsv'   # row edid_audio: lpcm_2ch_<rates in kHz>_<bits>
+OUT_BYTES = 'board/%s/edid_bytes.c' % BOARD
+OUT_FEAT = 'board/%s/edid_feat.c' % BOARD
+AUDIO_SPEC = 'spec/board/%s_audio.tsv' % BOARD   # row edid_audio: lpcm_2ch_<rates in kHz>_<bits>
 # short audio descriptor of LPCM (rates and sample sizes are bit masks), block tags in bits 7:5
 SAD_RATE = {'32': 1, '44': 2, '48': 4, '88': 8, '96': 16, '176': 32, '192': 64}
 SAD_BITS = {'16': 1, '20': 2, '24': 4}
@@ -81,8 +83,8 @@ HEAD = [
     ' * byte in spec/edid_m0.md. The bytes lib/edid_gen.c makes from it must equal spec/edid_m0.hex (host',
     ' * test tests/host/test_edid_gen.c).',
     ' */',
-    '#include "board/pcb800869/board.h"',
-    '#include "board/pcb800869/board_panel.h"',
+    '#include "board/%s/board.h"' % BOARD,
+    '#include "board/%s/board_panel.h"' % BOARD,
     '',
 ]
 BYTES_HEAD = [
@@ -94,10 +96,12 @@ BYTES_HEAD = [
     ' * per byte in spec/edid_m0.md. lib/edid_gen.c makes the same bytes from the description',
     ' * of edid_cfg.c (host test tests/host/test_edid_gen.c); the image carries this table only.',
     ' */',
-    '#include "board/pcb800869/board.h"',
+    '#include "board/%s/board.h"' % BOARD,
     '',
 ]
 
+# the board's own name in the two headers above
+HEAD, BYTES_HEAD = ([x.replace('PCB800869', BOARD.upper()) for x in h] for h in (HEAD, BYTES_HEAD))
 FEAT_HEAD = [
     '// SPDX-License-Identifier: GPL-2.0-or-later',
     '/* Copyright (C) 2026 The Silma authors */',
@@ -106,7 +110,7 @@ FEAT_HEAD = [
     ' * (make edid). The audio blocks that ip/ddc/ddc_feat.c can add to the EDID table of edid_bytes.c',
     ' * (lib/edid_feat.h).',
     ' */',
-    '#include "board/pcb800869/board.h"',
+    '#include "board/%s/board.h"' % BOARD,
     '',
 ]
 

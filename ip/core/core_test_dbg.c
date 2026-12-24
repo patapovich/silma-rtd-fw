@@ -628,6 +628,13 @@ void core_test_idle_pass(void) BANKED
 	idle_once();
 }
 
+#ifdef SILMA_FIRST /* a first image writes no pin (spec/first.md): no test 10, no test 11 */
+#define CORE_TEST_LEDS 0
+#define test_led(a)    ((uint8_t)((a) & 0u))
+#define test_soft(a)   ((uint8_t)((a) & 0u))
+#else
+#define CORE_TEST_LEDS 1
+
 /* T10 counters (fixed XDATA: the DEBUG IRAM has no room for spills) */
 static uint16_t XDATA led_lit;
 static uint16_t XDATA led_edges;
@@ -774,6 +781,7 @@ static uint8_t test_soft(uint8_t a)
 	ct_put16(CORE_TEST_SOFT_MS, led_ms);
 	return CORE_TEST_SOFT_LEN;
 }
+#endif
 
 /*
  * a command while a T8 soak runs (spec/core_test.md "a new C5 41"): a = END ends it (state done,
@@ -833,9 +841,9 @@ void core_test_run(uint8_t t, uint8_t a) BANKED
 		n = test_prio(a);
 	} else if (t == CORE_TEST_T_IDLE && a != CORE_TEST_ID_END && a <= CORE_TEST_ID_SOAK) {
 		n = test_idle(a);
-	} else if (t == CORE_TEST_T_LED && a <= CORE_TEST_LED_A_MAX) {
+	} else if (CORE_TEST_LEDS && t == CORE_TEST_T_LED && a <= CORE_TEST_LED_A_MAX) {
 		n = test_led(a);
-	} else if (t == CORE_TEST_T_SOFT && a <= CORE_TEST_SOFT_A_MAX) {
+	} else if (CORE_TEST_LEDS && t == CORE_TEST_T_SOFT && a <= CORE_TEST_SOFT_A_MAX) {
 		n = test_soft(a);
 	} else { /* outside the test's range (T8 a = END with no soak), t = 9, or not in this build
 		  */

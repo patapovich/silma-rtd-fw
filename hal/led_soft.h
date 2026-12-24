@@ -28,10 +28,15 @@
 /*
  * the builds that link hal/led_soft.c: every build (spec/build/modules.tsv all; the board's
  * second LED has no PWM pin, spec/led_menu.md "Swap and the pins"). The Timer2 handler, the LED
- * pin writer hal/gpio.c and the erase callers test it as a constant, so a board without such an
- * LED (0 here, the module out of its list) carries no slot code
+ * pin writer gpio_leds() of the board and the erase callers test it as a constant, so a board
+ * without such an LED (0 here, the module out of its list) carries no slot code. A first image
+ * (spec/first.md) writes no pin at all
  */
+#ifdef SILMA_FIRST
+#define LED_SOFT_IMAGE 0
+#else
 #define LED_SOFT_IMAGE 1
+#endif
 
 /*
  * spec/led.md "Slots, levels and frequency": the longest period in slots of one tick
@@ -55,6 +60,7 @@
  * the slot work of one tick while k_led_p != 0 (kernel/isr_timer2.c; the host test runs the same
  * text): lit at slot 0, dark at slot n, no other write, no call
  */
+#if LED_SOFT_IMAGE
 #define LED_SOFT_SLOT()                                                             \
 	do {                                                                        \
 		if (k_led_s == 0u)                                                  \
@@ -64,6 +70,9 @@
 		if (++k_led_s == k_led_p)                                           \
 			k_led_s = 0u;                                               \
 	} while (0)
+#else
+#define LED_SOFT_SLOT() ((void)0)
+#endif
 
 #if LED_SOFT_IMAGE
 /**

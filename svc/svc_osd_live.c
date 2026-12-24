@@ -3,9 +3,7 @@
 /*
  * Live values of the OSD info pages (svc/svc_osd_live.h): the OSD service's refresh pass asks for
  * the value parts and then one composed row per EV_OSD_STEP and writes the rows through ip/osd
- * itself. Code bank 2 (BANK2_SRCS) with lib/info_calc and the panel facts it reads, moved out of
- * bank 1 with the OSD service's live rows (bank 1 kept under 1.5 KB free otherwise); main
- * context only.
+ * itself. Code bank 6 with the panel facts it reads (spec/build/modules.tsv); main context only.
  */
 #include <stddef.h> /* NULL */
 
@@ -17,6 +15,9 @@
 #include "lib/video_timing.h"
 #include "svc/svc.h"
 #include "svc/svc_osd_live.h"
+#if SILMA_TARGET && SILMA_DEBUG && SILMA_DP
+#include "kernel/kshared.h" /* X_OSD_LIVE */
+#endif
 
 /* a last-written code no digit code equals: the next refresh writes every cell */
 #define OSD_CODE_NONE OSD_PG_DIGIT_CODES
@@ -211,6 +212,13 @@ static const struct osd_live_run osd_live[] = {
 
 #define OSD_LIVE_RUNS ((uint8_t)ARRAY_LEN(osd_live))
 
+#if SILMA_TARGET && SILMA_DEBUG && SILMA_DP
+/* a DEBUG DP image has no room for the state in the linker area (kernel/kshared.h) */
+#define LV_AT __at(X_OSD_LIVE)
+#else
+#define LV_AT
+#endif
+
 /* L12: the one state of the live values; delay and v first (E3.2 harness reads them by offset) */
 static struct {
 	struct info_delay delay; /* scaler delay of the refresh */
@@ -236,7 +244,24 @@ static struct {
 	uint8_t rsrc; /* run_fill(): the run's source (enum osd_src), then its strip's next code */
 	struct osd_live_row out;                              /* the composed row */
 	uint8_t last[OSD_PG_DIGIT_ROWS * OSD_PG_DIGIT_CELLS]; /* codes written, per live row */
-} XDATA osd_lv;
+} XDATA LV_AT osd_lv;
+#if SILMA_TARGET && SILMA_DEBUG && SILMA_DP
+STATIC_ASSERT(sizeof(osd_lv) <= OSD_LIVE_LEN, "kernel/kshared.h keeps the room");
+#endif
+
+#if SILMA_DEBUG && SILMA_DP
+/* nothing at boot clears the fixed XDATA */
+static void live_clear(void)
+{
+	uint8_t XDATA *p = (uint8_t XDATA *)&osd_lv;
+	uint8_t i;
+
+	for (i = 0u; i < (uint8_t)sizeof(osd_lv); i++)
+		p[i] = 0u;
+}
+#else
+#define live_clear() ((void)0)
+#endif
 
 /*
  * The input values of the refresh into osd_lv.v in three live pass parts, each with its 32-bit
@@ -624,6 +649,7 @@ void svc_osd_live_reset(void) BANKED
 {
 	uint8_t i;
 
+	live_clear();
 	for (i = 0u; i < sizeof(osd_lv.last); i++)
 		osd_lv.last[i] = OSD_CODE_NONE;
 }

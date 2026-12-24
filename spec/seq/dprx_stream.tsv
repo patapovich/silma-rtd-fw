@@ -1,87 +1,92 @@
 step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
 1	NOTE	-	-	-	-	const	block: stream clock, made timing and video output of the DP receiver; writer ip/dp_rx/dp_stream.c	after a description is accepted (dprx_mac_msa.tsv step 31), numbers in lib/dp_clk. The receiver hands no pixels on without it: after a reset the R, G and B outputs are off, the stream clock PLL is down and the made timing stands	-	-	main	-	-	-
-2	NOTE	-	-	-	-	const	capture front	the front set-up of rx_measure.tsv steps 5-14, then path0_input = 2: the DP receiver D0 (HDMI D1 = 3). The factory chooses it by the input port; the off-line measure source of D0 is 11 (not used: the attributes give the timing)	-	-	main	-	-	-
-3	RMW	P31:0x3100	0xF0	0x20	-	const	scaler input = the DP receiver (writer ip/measure/measure.c, measure_input())	-	-	-	main	P31.00.path0_input	-	-
-4	RMW	PB5:0xB500	0x80	0x80	-	const	timing generator reset	-	-	-	main	PB5.00.dpf_reset	-	-
-5	RMW	PB5:0xB500	0x80	0x00	-	const	timing generator run	-	-	-	main	PB5.00.dpf_reset	-	-
-6	WAIT	-	-	-	90us	const	generator reset time	-	-	-	main	-	-	-
-7	W	PB5:0xB54D	-	-	-	derived	V active high	v_active from the attributes	-	-	main	PB5.4D	-	-
-8	W	PB5:0xB54E	-	-	-	derived	V active low	-	-	-	main	PB5.4E	-	-
-9	W	PB5:0xB545	-	-	-	derived	H active high	h_active	-	-	main	PB5.45	-	-
-10	W	PB5:0xB546	-	-	-	derived	H active low	-	-	-	main	PB5.46	-	-
-11	W	PB5:0xB541	-	-	-	derived	H total high	h_total	-	-	main	PB5.41	-	-
-12	W	PB5:0xB542	-	-	-	derived	H total low	-	-	-	main	PB5.42	-	-
-13	W	PB5:0xB543	-	-	-	derived	H start high	h_total - h_active - 8: a fixed place after the made H sync, not the source's start	-	-	main	PB5.43	-	-
-14	W	PB5:0xB544	-	-	-	derived	H start low	-	-	-	main	PB5.44	-	-
-15	W	PB5:0xB547	-	-	-	derived	H sync width high, positive	the source's width, at most 255 and at most the H start	-	-	main	PB5.47	-	-
-16	W	PB5:0xB548	-	-	-	derived	H sync width low	-	-	-	main	PB5.48	-	-
-17	W	PB5:0xB549	-	-	-	derived	V total high	v_total	-	-	main	PB5.49	-	-
-18	W	PB5:0xB54A	-	-	-	derived	V total low	-	-	-	main	PB5.4A	-	-
-19	W	PB5:0xB54B	-	-	-	derived	V start high	v_total - v_active - 4, or - 2 with less than 12 lines of blanking (lib/dp_clk.h DP_CLK_V_LESS)	-	-	main	PB5.4B	-	-
-20	W	PB5:0xB54C	-	-	-	derived	V start low	-	-	-	main	PB5.4C	-	-
-21	W	PB5:0xB54F	-	0x00	-	const	V sync width high, positive	-	-	-	main	PB5.4F	-	-
-22	W	PB5:0xB550	-	0x03	-	const	V sync width 3 lines	-	-	-	main	PB5.50	-	-
-23	W	PB5:0xB535	-	-	-	derived	V delay, odd field, high	delay from the source's vertical blank mark to the made V sync in half link clocks: (4 (or 2) x h_total + 8 + 2048 / bits per component) pixels x link clock / pixel clock / 2; bits 23:16 are 0	-	-	main	PB5.35	-	-
-24	W	PB5:0xB536	-	-	-	derived	V delay, odd field, middle	-	-	-	main	PB5.36	-	-
-25	W	PB5:0xB537	-	-	-	derived	V delay, odd field, low	-	-	-	main	PB5.37	-	-
-26	W	PB5:0xB532	-	-	-	derived	V delay, even field, high	-	-	-	main	PB5.32	-	-
-27	W	PB5:0xB533	-	-	-	derived	V delay, even field, middle	-	-	-	main	PB5.33	-	-
-28	W	PB5:0xB534	-	-	-	derived	V delay, even field, low	-	-	-	main	PB5.34	-	-
-29	W	PB5:0xB530	-	0x00	-	const	made timing off, V sync by the delay	frame_sync_mode 0, deonly_mode 0	-	-	main	PB5.30	-	-
-30	W	PB5:0xB520	-	0x01	-	const	RGB, 8 bits per component	-	-	-	main	PB5.20	-	-
-31	W	PB5:0xB5BD	-	-	-	derived	PLL down, first divider O	bit 7 = 1 and O: the pixel clock x 2^O x 2S lies in 270-600 MHz: O 0 without S from 270 MHz, O 1 without S from 135 MHz, below that O 1 and S = 1, 2, 4, 8, 16	-	-	main	PB5.BD	-	-
-32	RMW	PB5:0xB5A7	0x40	0x00	-	const	tracking off	-	-	-	main	PB5.A7.sclkg_vs_en	-	-
-33	W	PB5:0xB5BF	-	0x16	-	const	PLL watchdog and default VCO level	-	-	-	main	PB5.BF	-	-
-34	W	PB5:0xB5A3	-	-	-	derived	second divider S	see the first divider	-	-	main	PB5.A3	-	-
-35	W	PB5:0xB5A6	-	-	-	derived	clock offset low	(VCO / (M x 13.5 MHz) - 1) x 2^21	-	-	main	PB5.A6	-	-
-36	W	PB5:0xB5A5	-	-	-	derived	clock offset middle	-	-	-	main	PB5.A5	-	-
-37	W	PB5:0xB5A4	-	-	-	derived	clock offset high	-	-	-	main	PB5.A4	-	-
-38	W	PB5:0xB5B8	-	0x10	-	const	offset on, clock to the capture off	-	-	-	main	PB5.B8	-	-
-39	W	PB5:0xB5A0	-	0x50	-	const	PLL input = link clock, load	-	-	-	main	PB5.A0	-	-
-40	W	PB5:0xB5A1	-	-	-	derived	PLL M	M - 2; M = the smallest one with M x 14.85 MHz >= the VCO clock; bits 9:8 stay 0	-	-	main	PB5.A1	-	-
-41	W	PB5:0xB5A2	-	-	-	derived	PLL N	N - 2; N = the link rate code, so the reference is 13.5 MHz	-	-	main	PB5.A2	-	-
-42	W	PB5:0xB5A4	-	-	-	derived	clock offset high with its load bit	bit 7 = 1	-	-	main	PB5.A4	-	-
-43	W	PB5:0xB5A0	-	0x50	-	const	load	-	-	-	main	PB5.A0	-	-
-44	RMW	PB5:0xB5BD	0x80	0x00	-	const	PLL up	-	-	-	main	PB5.BD.reg_dpll_pwdn	-	-
-45	WAIT	-	-	-	2 ms	const	PLL start	-	-	-	main	-	-	-
-46	RMW	PB5:0xB5BD	0x04	0x04	-	const	calibration compare on	-	-	-	main	PB5.BD.reg_dpll_cmpen	-	-
-47	WAIT	-	-	-	2 ms	const	PLL calibration	-	-	-	main	-	-	-
-48	RMW	PB5:0xB5BD	0x08	0x08	-	const	calibration latched	-	-	-	main	PB5.BD.reg_dpll_callch	-	-
-49	WAIT	-	-	-	2 ms	const	PLL calibration	-	-	-	main	-	-	-
-50	RMW	PB5:0xB5BD	0x10	0x10	-	const	calibration used	-	-	-	main	PB5.BD.reg_dpll_calsw	-	-
-51	R	PB5:0xB5C0	-	-	-	const	calibrated VCO code (bits 5:4)	-	-	-	main	PB5.C0.reg_dpll_cal	-	-
-52	W	PB5:0xB5BE	-	-	-	derived	loop filter 3 / 3, charge pump code	0x78 + the code by M and the calibrated VCO code (lib/dp_clk dp_clk_pump())	-	-	main	PB5.BE	-	-
-53	W	PB5:0xB5B8	-	0x12	-	const	tracking region mode	-	-	-	main	PB5.B8	-	-
-54	W	PB5:0xB5B0	-	0x00	-	const	integral code high	-	-	-	main	PB5.B0	-	-
-55	W	PB5:0xB5B1	-	0x00	-	const	integral code middle	-	-	-	main	PB5.B1	-	-
-56	W	PB5:0xB5B2	-	0x04	-	const	integral code low: 4	-	-	-	main	PB5.B2	-	-
-57	W	PB5:0xB5B3	-	0x00	-	const	proportional code high	-	-	-	main	PB5.B3	-	-
-58	W	PB5:0xB5B4	-	0x7F	-	const	proportional code middle	-	-	-	main	PB5.B4	-	-
-59	W	PB5:0xB5B5	-	0xFF	-	const	proportional code low: 0x7FFF	-	-	-	main	PB5.B5	-	-
-60	RMW	PB5:0xB5A8	0xF0	-	-	derived	tracking at every (x + 1)th line	x = line rate / 33 kHz, at most 15	-	-	main	PB5.A8.sclkg_vs_perx_en	-	-
-61	W	PB5:0xB5A7	-	0x58	-	const	tracking by the H sync on	-	-	-	main	PB5.A7	-	-
-62	W	PB5:0xB5A0	-	0x50	-	const	load	-	-	-	main	PB5.A0	-	-
-63	W	PB5:0xB5B6	-	0x01	-	const	new look at the phase error	-	-	-	main	PB5.B6	-	-
-64	W	PB5:0xB5B7	-	-	-	derived	not-locked flag cleared, limit	0x80 + the limit: 0x3F from 50 MHz, 0x7F below	-	-	main	PB5.B7	-	-
-65	POLL	PB5:0xB5B7	0x80	0x00	50 ms	const	locked with the fast codes	one look 50 ms after each start of the two steps before this one, at most 10, then the description is read anew (the factory: a frame time each, 10 looks)	-	-	main	PB5.B7.sclkg_vs_nlock	-	-
-66	W	PB5:0xB5B0	-	0x00	-	const	integral code high	-	-	-	main	PB5.B0	-	-
-67	W	PB5:0xB5B1	-	0x00	-	const	integral code middle	-	-	-	main	PB5.B1	-	-
-68	W	PB5:0xB5B2	-	0x02	-	const	integral code low: 2	-	-	-	main	PB5.B2	-	-
-69	W	PB5:0xB5B3	-	0x00	-	const	proportional code high	-	-	-	main	PB5.B3	-	-
-70	W	PB5:0xB5B4	-	-	-	derived	proportional code middle	2 x offset / 31 - 2	-	-	main	PB5.B4	-	-
-71	W	PB5:0xB5B5	-	-	-	derived	proportional code low	-	-	-	main	PB5.B5	-	-
-72	W	PB5:0xB5C2	-	-	-	derived	half a line in 27 MHz clocks, high	h_total x 13.5 MHz / pixel clock, 12 bits	-	-	main	PB5.C2	-	-
-73	W	PB5:0xB5C3	-	-	-	derived	half a line in 27 MHz clocks, low	-	-	-	main	PB5.C3	-	-
-74	RMW	PB5:0xB5B9	0x80	0x80	-	const	made VB-ID	-	-	-	main	PB5.B9.manual_vbid_sel	-	-
-75	W	PB5:0xB5B8	-	0x14	-	const	new line tracking mode	-	-	-	main	PB5.B8	-	-
-76	W	PB5:0xB5B6	-	0x01	-	const	new look at the phase error	-	-	-	main	PB5.B6	-	-
-77	W	PB5:0xB5B7	-	0x9F	-	const	not-locked flag cleared, limit 0x1F	-	-	-	main	PB5.B7	-	-
-78	POLL	PB5:0xB5B7	0x80	0x00	50 ms	const	locked with the settled codes	as with the fast codes	-	-	main	PB5.B7.sclkg_vs_nlock	-	-
-79	RMW	PB5:0xB530	0x80	0x80	-	const	made timing on	-	-	-	main	PB5.30.disp_en	-	-
-80	WAIT	-	-	-	50 ms	const	the video FIFO fills	the factory waits for the source's next frame	-	-	main	-	-	-
-81	W	PB5:0xB521	-	0x15	-	const	video FIFO fault flags cleared	-	-	-	main	PB5.21	-	-
-82	POLL	PB5:0xB521	0x14	0x00	50 ms	const	no FIFO overflow or underflow in a frame	at most 10 looks, then the description is read anew; the factory changes the V delay after a fault	-	-	main	PB5.21	-	-
-83	RMW	PB5:0xB531	0x07	0x07	-	const	R, G and B out	-	-	-	main	PB5.31	-	-
-84	RMW	PB5:0xB5B8	0x40	0x40	-	const	pixel clock to the capture side on	-	-	-	main	PB5.B8.oclk_en	-	-
-85	NOTE	-	-	-	-	const	the description is the input's mode now	DPRX_MODE_OK: the input service gets the timing, the display path sets the capture window from the made syncs (lib/dp_clk.h)	-	-	main	-	-	-
-86	NOTE	-	-	-	-	const	output off	on a new description, a lost link or stream: R, G and B off, clock to the capture off, made timing off, PLL down, scaler input back to HDMI (3)	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	capture front	the front set-up of rx_measure.tsv steps 5-14, path0_input = 3 as for HDMI: both receivers reach the scaler at one input, P0B.00.hdmi chooses between them. The factory's code gives 3 for the port types of both and 2 for a type this board's port table does not hold; with 2 the capture took no pixels	-	-	main	-	-	-
+3	RMW	PB6:0xB638	0x30	0x00	-	const	video watchdog of the picture FIFO off	the factory does it at the start of the receiver	-	-	main	PB6.38	-	-
+4	RMW	P31:0x310C	0x10	0x10	-	const	clock gate of the format conversion open (writer ip/measure/measure.c, measure_input_dp())	the front's table closes it for HDMI; the factory leaves its reset value, 1	-	-	main	P31.0C.clk_gating_dptx	-	-
+5	RMW	PB5:0xB500	0x80	0x80	-	const	timing generator reset	-	-	-	main	PB5.00.dpf_reset	-	-
+6	RMW	PB5:0xB500	0x80	0x00	-	const	timing generator run	-	-	-	main	PB5.00.dpf_reset	-	-
+7	WAIT	-	-	-	90us	const	generator reset time	-	-	-	main	-	-	-
+8	W	PB5:0xB54D	-	-	-	derived	V active high	v_active from the attributes	-	-	main	PB5.4D	-	-
+9	W	PB5:0xB54E	-	-	-	derived	V active low	-	-	-	main	PB5.4E	-	-
+10	W	PB5:0xB545	-	-	-	derived	H active high	h_active	-	-	main	PB5.45	-	-
+11	W	PB5:0xB546	-	-	-	derived	H active low	-	-	-	main	PB5.46	-	-
+12	W	PB5:0xB541	-	-	-	derived	H total high	h_total	-	-	main	PB5.41	-	-
+13	W	PB5:0xB542	-	-	-	derived	H total low	-	-	-	main	PB5.42	-	-
+14	W	PB5:0xB543	-	-	-	derived	H start high	h_total - h_active - 8: a fixed place after the made H sync, not the source's start	-	-	main	PB5.43	-	-
+15	W	PB5:0xB544	-	-	-	derived	H start low	-	-	-	main	PB5.44	-	-
+16	W	PB5:0xB547	-	-	-	derived	H sync width high, positive	the source's width, at most 255 and at most the H start	-	-	main	PB5.47	-	-
+17	W	PB5:0xB548	-	-	-	derived	H sync width low	-	-	-	main	PB5.48	-	-
+18	W	PB5:0xB549	-	-	-	derived	V total high	v_total	-	-	main	PB5.49	-	-
+19	W	PB5:0xB54A	-	-	-	derived	V total low	-	-	-	main	PB5.4A	-	-
+20	W	PB5:0xB54B	-	-	-	derived	V start high	v_total - v_active - 4, or - 2 with less than 12 lines of blanking (lib/dp_clk.h DP_CLK_V_LESS)	-	-	main	PB5.4B	-	-
+21	W	PB5:0xB54C	-	-	-	derived	V start low	-	-	-	main	PB5.4C	-	-
+22	W	PB5:0xB54F	-	0x00	-	const	V sync width high, positive	-	-	-	main	PB5.4F	-	-
+23	W	PB5:0xB550	-	0x03	-	const	V sync width 3 lines	-	-	-	main	PB5.50	-	-
+24	W	PB5:0xB535	-	-	-	derived	V delay, odd field, high	delay from the source's vertical blank mark to the made V sync in half link clocks: (4 (or 2) x h_total + 8 + 2048 / bits per component) pixels x link clock / pixel clock / 2; bits 23:16 are 0	-	-	main	PB5.35	-	-
+25	W	PB5:0xB536	-	-	-	derived	V delay, odd field, middle	-	-	-	main	PB5.36	-	-
+26	W	PB5:0xB537	-	-	-	derived	V delay, odd field, low	-	-	-	main	PB5.37	-	-
+27	W	PB5:0xB532	-	-	-	derived	V delay, even field, high	-	-	-	main	PB5.32	-	-
+28	W	PB5:0xB533	-	-	-	derived	V delay, even field, middle	-	-	-	main	PB5.33	-	-
+29	W	PB5:0xB534	-	-	-	derived	V delay, even field, low	-	-	-	main	PB5.34	-	-
+30	RMW	PB5:0xB5F0	0x01	0x00	-	const	V sync by the delay, not at the first active line	-	-	-	main	PB5.F0.drr_mode	-	-
+31	W	PB5:0xB530	-	0x00	-	const	made timing off, V sync by the delay	frame_sync_mode 0, deonly_mode 0	-	-	main	PB5.30	-	-
+32	W	PB5:0xB520	-	0x01	-	const	RGB, 8 bits per component	-	-	-	main	PB5.20	-	-
+33	W	PB5:0xB5BD	-	-	-	derived	PLL down, first divider O	bit 7 = 1 and O: the pixel clock x 2^O x 2S lies in 270-600 MHz: O 0 without S from 270 MHz, O 1 without S from 135 MHz, below that O 1 and S = 1, 2, 4, 8, 16	-	-	main	PB5.BD	-	-
+34	RMW	PB5:0xB5A7	0x40	0x00	-	const	tracking off	-	-	-	main	PB5.A7.sclkg_vs_en	-	-
+35	W	PB5:0xB5BF	-	0x16	-	const	PLL watchdog and default VCO level	-	-	-	main	PB5.BF	-	-
+36	RMW	PB5:0xB5C1	0x02	0x00	-	const	a spare bit of the PLL	meaning open	-	-	main	PB5.C1.reg_dpll_reser	-	-
+37	W	PB5:0xB5A3	-	-	-	derived	second divider S	see the first divider	-	-	main	PB5.A3	-	-
+38	W	PB5:0xB5A6	-	-	-	derived	clock offset low	(VCO / (M x 13.5 MHz) - 1) x 2^21	-	-	main	PB5.A6	-	-
+39	W	PB5:0xB5A5	-	-	-	derived	clock offset middle	-	-	-	main	PB5.A5	-	-
+40	W	PB5:0xB5A4	-	-	-	derived	clock offset high	-	-	-	main	PB5.A4	-	-
+41	W	PB5:0xB5B8	-	0x10	-	const	offset on, clock to the capture off	-	-	-	main	PB5.B8	-	-
+42	W	PB5:0xB5A0	-	0x50	-	const	PLL input = link clock, load	-	-	-	main	PB5.A0	-	-
+43	W	PB5:0xB5A1	-	-	-	derived	PLL M	M - 2; M = the smallest one with M x 14.85 MHz >= the VCO clock; bits 9:8 stay 0	-	-	main	PB5.A1	-	-
+44	W	PB5:0xB5A2	-	-	-	derived	PLL N	N - 2; N = the link rate code, so the reference is 13.5 MHz	-	-	main	PB5.A2	-	-
+45	W	PB5:0xB5A4	-	-	-	derived	clock offset high with its load bit	bit 7 = 1	-	-	main	PB5.A4	-	-
+46	W	PB5:0xB5A0	-	0x50	-	const	load	-	-	-	main	PB5.A0	-	-
+47	RMW	PB5:0xB5BD	0x80	0x00	-	const	PLL up	-	-	-	main	PB5.BD.reg_dpll_pwdn	-	-
+48	WAIT	-	-	-	2 ms	const	PLL start	-	-	-	main	-	-	-
+49	RMW	PB5:0xB5BD	0x04	0x04	-	const	calibration compare on	-	-	-	main	PB5.BD.reg_dpll_cmpen	-	-
+50	WAIT	-	-	-	2 ms	const	PLL calibration	-	-	-	main	-	-	-
+51	RMW	PB5:0xB5BD	0x08	0x08	-	const	calibration latched	-	-	-	main	PB5.BD.reg_dpll_callch	-	-
+52	WAIT	-	-	-	2 ms	const	PLL calibration	-	-	-	main	-	-	-
+53	RMW	PB5:0xB5BD	0x10	0x10	-	const	calibration used	-	-	-	main	PB5.BD.reg_dpll_calsw	-	-
+54	R	PB5:0xB5C0	-	-	-	const	calibrated VCO code (bits 5:4)	-	-	-	main	PB5.C0.reg_dpll_cal	-	-
+55	W	PB5:0xB5BE	-	-	-	derived	loop filter 3 / 3, charge pump code	0x78 + the code by M and the calibrated VCO code (lib/dp_clk dp_clk_pump())	-	-	main	PB5.BE	-	-
+56	W	PB5:0xB5B8	-	0x12	-	const	tracking region mode	-	-	-	main	PB5.B8	-	-
+57	W	PB5:0xB5B0	-	0x00	-	const	integral code high	-	-	-	main	PB5.B0	-	-
+58	W	PB5:0xB5B1	-	0x00	-	const	integral code middle	-	-	-	main	PB5.B1	-	-
+59	W	PB5:0xB5B2	-	0x04	-	const	integral code low: 4	-	-	-	main	PB5.B2	-	-
+60	W	PB5:0xB5B3	-	0x00	-	const	proportional code high	-	-	-	main	PB5.B3	-	-
+61	W	PB5:0xB5B4	-	0x7F	-	const	proportional code middle	-	-	-	main	PB5.B4	-	-
+62	W	PB5:0xB5B5	-	0xFF	-	const	proportional code low: 0x7FFF	-	-	-	main	PB5.B5	-	-
+63	RMW	PB5:0xB5A8	0xF0	-	-	derived	tracking at every (x + 1)th line	x = line rate / 33 kHz, at most 15	-	-	main	PB5.A8.sclkg_vs_perx_en	-	-
+64	W	PB5:0xB5A7	-	0x58	-	const	tracking by the H sync on	-	-	-	main	PB5.A7	-	-
+65	W	PB5:0xB5A0	-	0x50	-	const	load	-	-	-	main	PB5.A0	-	-
+66	W	PB5:0xB5B6	-	0x01	-	const	new look at the phase error	-	-	-	main	PB5.B6	-	-
+67	W	PB5:0xB5B7	-	-	-	derived	not-locked flag cleared, limit	0x80 + the limit: 0x3F from 50 MHz, 0x7F below	-	-	main	PB5.B7	-	-
+68	POLL	PB5:0xB5B7	0x80	0x00	50 ms	const	locked with the fast codes	one look 50 ms after each start of the two steps before this one, at most 10, then the description is read anew (the factory: a frame time each, 10 looks)	-	-	main	PB5.B7.sclkg_vs_nlock	-	-
+69	W	PB5:0xB5B0	-	0x00	-	const	integral code high	-	-	-	main	PB5.B0	-	-
+70	W	PB5:0xB5B1	-	0x00	-	const	integral code middle	-	-	-	main	PB5.B1	-	-
+71	W	PB5:0xB5B2	-	0x02	-	const	integral code low: 2	-	-	-	main	PB5.B2	-	-
+72	W	PB5:0xB5B3	-	0x00	-	const	proportional code high	-	-	-	main	PB5.B3	-	-
+73	W	PB5:0xB5B4	-	-	-	derived	proportional code middle	2 x offset / 31 - 2	-	-	main	PB5.B4	-	-
+74	W	PB5:0xB5B5	-	-	-	derived	proportional code low	-	-	-	main	PB5.B5	-	-
+75	W	PB5:0xB5C2	-	-	-	derived	half a line in 27 MHz clocks, high	h_total x 13.5 MHz / pixel clock, 12 bits	-	-	main	PB5.C2	-	-
+76	W	PB5:0xB5C3	-	-	-	derived	half a line in 27 MHz clocks, low	-	-	-	main	PB5.C3	-	-
+77	RMW	PB5:0xB5B9	0x80	0x80	-	const	made VB-ID	-	-	-	main	PB5.B9.manual_vbid_sel	-	-
+78	W	PB5:0xB5C7	-	0x22	-	const	place of the made VB-ID	the reset value on this chip is the same	-	-	main	PB5.C7	-	-
+79	W	PB5:0xB5B8	-	0x14	-	const	new line tracking mode	-	-	-	main	PB5.B8	-	-
+80	W	PB5:0xB5B6	-	0x01	-	const	new look at the phase error	-	-	-	main	PB5.B6	-	-
+81	W	PB5:0xB5B7	-	0x9F	-	const	not-locked flag cleared, limit 0x1F	-	-	-	main	PB5.B7	-	-
+82	POLL	PB5:0xB5B7	0x80	0x00	50 ms	const	locked with the settled codes	as with the fast codes	-	-	main	PB5.B7.sclkg_vs_nlock	-	-
+83	RMW	PB5:0xB530	0x80	0x80	-	const	made timing on	-	-	-	main	PB5.30.disp_en	-	-
+84	WAIT	-	-	-	50 ms	const	the video FIFO fills	the factory waits for the source's next frame	-	-	main	-	-	-
+85	W	PB5:0xB521	-	0x15	-	const	video FIFO fault flags cleared	-	-	-	main	PB5.21	-	-
+86	POLL	PB5:0xB521	0x14	0x00	50 ms	const	no FIFO overflow or underflow in a frame	at most 10 looks, then the description is read anew; the factory changes the V delay after a fault	-	-	main	PB5.21	-	-
+87	RMW	PB5:0xB531	0x07	0x07	-	const	R, G and B out	-	-	-	main	PB5.31	-	-
+88	RMW	PB5:0xB5B8	0x40	0x40	-	const	pixel clock to the capture side on	-	-	-	main	PB5.B8.oclk_en	-	-
+89	RMW	P16:0x1602	0x21	0x21	-	const	on-line measure of the capture input runs (writer ip/measure/measure.c, measure_watch_dp(), measure_watch_dp_go())	the steps of meas_watch.tsv, its stop and time base with the front, 100 ms or more before this start. The display watchdog takes a V sync timeout of this measure for a lost input and goes to free run and background	-	-	main	P16.02	-	-
+90	NOTE	-	-	-	-	const	the description is the input's mode now	DPRX_MODE_OK: the input service gets the timing, the display path sets the capture window from the made syncs (lib/dp_clk.h)	-	-	main	-	-	-
+91	NOTE	-	-	-	-	const	output off	on a new description, a lost link or stream: R, G and B off, clock to the capture off, made timing off, PLL down, the HDMI input sets the capture front up for itself	-	-	main	-	-	-

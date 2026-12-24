@@ -31,6 +31,8 @@ ig_grid_step	32	-	12-bit input codes between two input gamma nodes
 ig_node_max	0xFFF	-	largest input gamma node value
 ig_end_value	0xFFC	-	stored value of the end node of the computed tables
 ig_end_input	4096	-	12-bit input position of the end node; the last segment runs from node 127 at 4064
+ig_stretch_from	4080	-	12-bit input code over which the input position is stretched
+ig_stretch_div	3	-	divisor of the stretch over ig_stretch_from
 ig_scale_fine	16	-	factor of the stored value over the 12-bit output for the nodes up to the low threshold
 ig_scale_mid	4	-	factor of the stored value over the 12-bit output for the nodes between the thresholds
 ig_out_frac_bits	2	-	fraction bits below the 12-bit code in the D CRC view of the input gamma output

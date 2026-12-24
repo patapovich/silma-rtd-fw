@@ -32,7 +32,8 @@ check(rules['R1.ISP.DDC1']['only_in'].get('0x19') == ['_isr_exint1'], 'SCL hold 
 check(set(rules['R1.RESET']['only_in'].get('0x46', [])) == {'_int2_crash', '_k_reset_deliberate'},
       'soft reset only in the reset paths')
 check(rules['R1.PIN.DDC1_SCL']['kind'] == 'refuse', 'DDC pin function never written')
-check(rules['BANK']['values'] == [0x00], 'code bank only 0')
+check(rules['BANK']['values'] == [0x00] and rules['BANK']['only_in'] == {'*': ['sdcc_banked_call', 'sdcc_banked_ret']},
+      'code bank only 0, any bank only in the trampoline')
 check(rules['WDT.CTRL']['values'] == [0xC7] and rules['WDT.CTRL']['only_in'].get('0x47') == ['__crt0'], 'watchdog values')
 
 
@@ -151,12 +152,13 @@ check(rule_at(0x24A1)['kind'] == 'one_of' and rule_at(0x24A1)['values'] == [] an
       rule_at(0x24A1)['only_in'] == {'0x1A': ['_edptx_efuse_read'], '0x00': ['_typec_trim', '_trim_start'],
                                        '0x10': ['_typec_trim', '_trim_start'], '*': ['_edptx_efuse_dump']},
       'P24_A1: 0x1A only in the boot read, 0x00 / 0x10 only for the USB-C trims, any address only in the DEBUG dump')
-check(set(rule_at(0x0022)['only_in']['*']) == {'_edp_sysclk_select', '_scaler_scaling'},
-      'M1A.SYSCLK: P0_22 only in sysclk_txoff and the scaler fifo clock field write (1:1 and scaled)')
+check(set(rule_at(0x0022)['only_in']['*']) == {'_edp_sysclk_select', '_edp_sysclk_xtal', '_scaler_scaling'},
+      'M1A.SYSCLK: P0_22 only in sysclk_txoff, the power saving (P10) and the scaler fifo clock field write (1:1 and scaled)')
 check(set(rule_at(0x0009)['only_in']['*']) == {'_pwr_group_up', '_pwr_group_release'}, 'P0_09 only in the group-A power-up')
 check(rule_at(0x3900)['only_in'] == {'0x01': ['_pwr_group_ready_probe'], '*': ['_edptx_phy_on']}, 'P39_00 writers')
 check(set(rule_at(0x9DA3)['only_in']['*']) == {'_aux_issue', '_edptx_aux_hpd_init'}, 'P9D_A3 writers')
-check(set(rule_at(0x01E0)['only_in']['*']) == {'_clk_pll_on', '_clk_pll_wd_pulse', '_clk_pll_run'}, 'M2PLL only in phase 08')
+check(set(rule_at(0x01E0)['only_in']['*']) == {'_clk_pll_on', '_clk_pll_wd_pulse', '_clk_pll_run', '_clk_pll_stop'},
+      'M2PLL only in phase 08 and the power saving')
 o = nw.get('order', [])
 check(len(o) == 1 and o[0]['key'] == 'M1A.BL.FIRST' and (o[0]['reg'], o[0]['value'], o[0]['after_reg'],
       o[0]['after_value']) == (0xFE21, 0x00, 0xFE23, 0x01), 'order rule: FE21 = 0 after FE23 = 1')
@@ -203,13 +205,14 @@ r = rule_at(0x6F27)
 check(r and r['key'] == 'M1A.OTHERGROUPS' and r['kind'] == 'funcs' and r['only_in'] == {'*': ['_chip_dp_pwr_up']},
       '0x6F27 only the USB-C group power of the DP build (M4.DPGRP)')
 check('_chip_dp_pwr_up' in rule_at(0x00F0)['only_in']['*'], 'P0_F0: the DP build writes the Type-C isolation bit')
-for a, m, v, rx, fn in ((0x4006, 0x1F, 0x1D, True, '_lab_hw_clk_restore'),
-                        (0x4007, 0x1F, 0x14, True, '_lab_hw_clk_restore'),
-                        (0x000B, 0x30, 0x00, False, '_lab_hw_auxps_iosc')):
+for a, m, v, save, fn in ((0x4006, 0x1F, 0x1D, 0x0D, '_lab_hw_clk_restore'),
+                          (0x4007, 0x1F, 0x14, 0x04, '_lab_hw_clk_restore'),
+                          (0x000B, 0x30, 0x00, None, '_lab_hw_auxps_iosc')):
     r = rule_at(a)
     want = {fn: [[m, v]]}
-    if rx:
+    if save is not None:
         want['_rx_release'] = [[m, v]]   # M1b rx_power receiver release, same mask and value
+        want['_chip_pwr_down'] = [[m, save]]   # power saving P10: the crystal
     else:
         want['_dprx_aux_init'] = [[m, v]]   # M4.AUXPS: the DP build's AUX set-up, same mask and value
     check(r and r['key'] == 'M1A.LABOPT' and r['kind'] == 'rmw' and r['only_in'] == want,

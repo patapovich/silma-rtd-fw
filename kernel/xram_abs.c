@@ -11,7 +11,7 @@
  */
 #include "kernel/k.h"
 #include "kernel/kshared.h"
-#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+#if SILMA_DEBUG && !SILMA_LAB
 #include "ip/hdmi_rx/mac_audio.h" /* struct rxaud_state */
 #include "svc/svc_audio.h"        /* struct audio_view */
 #endif
@@ -29,7 +29,7 @@ volatile uint8_t XDATA __at(X_STATUS_M1A) st_m1a[PL_SIZE];
 volatile uint8_t XDATA __at(X_AUX_REQ) aux_req[AR_SIZE];
 volatile uint8_t XDATA __at(X_GA_BC) ga_bc[3];
 volatile uint8_t XDATA __at(X_PANEL_SNAP) rec_psnap[CRT0_PANEL_SNAP_LEN];
-#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+#if SILMA_DEBUG && !SILMA_LAB
 uint8_t XDATA __at(X_AUDIO_DBG) svc_audio_win[AUDIO_DBG_LEN]; /* main context only */
 /* the audio output (svc/svc_audio_run.c), main context only; C5 48 04 01 sets it up */
 struct rxaud_state XDATA __at(X_AUDIO_RX) rxaud;

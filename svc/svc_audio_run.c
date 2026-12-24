@@ -6,9 +6,11 @@
  * and keeps a log of the service's states. Started and stopped by the setting Audio
  * (svc/svc_audio_set.c) or the debug command C5 48, so an image that gets neither leaves every
  * audio register at its boot value. The speaker amplifier stays muted (board/<board>/audio_out.c).
- * Main context, code bank 7; DEBUG images without LAB and DP.
+ * In a DP image the receive path says which receiver feeds the audio unit (A2): the verbs of both
+ * have one form. Main context, code bank 7; DEBUG images without LAB.
  */
 #include "ip/audio/audio.h"
+#include "ip/dp_rx/dp_audio.h"
 #include "ip/hdmi_rx/mac_audio.h"
 #include "kernel/k.h"
 #include "kernel/kshared.h"
@@ -43,6 +45,19 @@
 
 #define AUD_LOG_N 16u /* last states in the log, a power of two */
 
+/* run.src: 0 = the HDMI receiver, 1 = the DP receiver (dprx_audio_path()) */
+#define AUD_SRC_HDMI 0u
+
+/* the DP receiver plays; an image with one input has no other receiver */
+#if SILMA_DP
+#define AUD_DP_PLAYS (run.src != AUD_SRC_HDMI)
+#else
+#define AUD_DP_PLAYS 0
+#endif
+
+/* AUD_RX(hdmi, dp): the verb of the receiver that plays */
+#define AUD_RX(hdmi, dp) (AUD_DP_PLAYS ? (dp) : (hdmi))
+
 /* the bench reads this block (spec/audio/README.md "Run block"): the order is part of it */
 static struct {
 	uint8_t rx;       /* AUD_RX_*, 0-3 PLL steps */
@@ -62,6 +77,7 @@ static struct {
 	uint8_t log_st[AUD_LOG_N];
 	uint8_t log_t_h[AUD_LOG_N]; /* time of the state, ms */
 	uint8_t log_t_l[AUD_LOG_N];
+	uint8_t src; /* AUD_SRC_*: the receiver that plays */
 } XDATA __at(X_AUDIO_RUN) run;
 STATIC_ASSERT(sizeof(run) <= AUDIO_RUN_LEN, "kernel/kshared.h keeps the room of the run block");
 STATIC_ASSERT(PS_VCC_ON < PS_VIDEO && PS_VIDEO < PS_LIT && PS_LIT < PS_RETRAIN,
@@ -78,7 +94,7 @@ static void aud_count(uint8_t XDATA *n)
 /* DAC clock range and ramp window of a rate: only while nothing plays */
 static void aud_rate(uint8_t code)
 {
-	audio_dac_range(audio_play_range(code));
+	audio_out_range(audio_play_range(code));
 	audio_dvc_window(audio_play_window(code));
 }
 
@@ -88,9 +104,15 @@ static void aud_untrack(void)
 		run.track = AUD_TRACK_END;
 }
 
+/* the service arms and disarms the watchdog of the receiver that plays */
+void audio_fifo_watch(uint8_t on)
+{
+	AUD_RX(hdmirx_audio_watch(on), dprx_audio_watch(on));
+}
+
 static void aud_track_on(void)
 {
-	hdmirx_audio_track(1u);
+	AUD_RX(hdmirx_audio_track(1u), dprx_audio_track(1u));
 	run.t_track = aud_view.now_ms;
 	run.track = AUD_TRACK_NEW;
 }
@@ -111,16 +133,21 @@ static void aud_judge(void)
 /*
  * the output gate of the samples: closed for a stream that is not LPCM, and while nothing may play
  * as long as the gain in use is not 0: it is the last one, or full scale after a reset, and no ramp
- * runs without samples. Behind the closed gate the volume block takes the target 0 at once.
+ * runs without samples. Behind the closed gate the volume block takes the target 0 at once. A
+ * stream that turns out not to be LPCM is cut here, so the amplifier is muted before it (O4).
  */
 static void aud_out_gate(uint8_t raw)
 {
 	uint8_t old = run.gain != 0u ? 1u : 0u;
+	uint8_t open;
 
 	run.closed = raw;
 	if (old != 0u && svc_audio_state() <= AUD_ST_WAIT)
 		run.closed = 1u;
-	hdmirx_audio_gate(run.closed == 0u ? 1u : 0u);
+	open = run.closed == 0u ? 1u : 0u;
+	if (raw != 0u && svc_audio_state() == AUD_ST_PLAY)
+		board_amp_mute(true);
+	AUD_RX(hdmirx_audio_gate(open), dprx_audio_gate(open));
 	audio_dvc_direct(run.closed & old);
 }
 
@@ -128,7 +155,7 @@ static void aud_out_gate(uint8_t raw)
 static void aud_stream(void)
 {
 	if (run.track == AUD_TRACK_END && svc_audio_state() <= AUD_ST_WAIT) {
-		hdmirx_audio_track(0u);
+		AUD_RX(hdmirx_audio_track(0u), dprx_audio_track(0u));
 		run.track = AUD_TRACK_OFF;
 	}
 	if (rxaud.code != run.code) {
@@ -145,8 +172,9 @@ static void aud_stream(void)
 	if (run.track == AUD_TRACK_NEW) {
 		if ((uint16_t)(aud_view.now_ms - run.t_track) < AUD_TRACK_MS)
 			return;
-		hdmirx_audio_steady();
-		hdmirx_audio_fifo_clear(); /* flags of the start: the next poll shows new ones */
+		AUD_RX(hdmirx_audio_steady(), dprx_audio_steady());
+		/* flags of the start: the next poll shows new ones */
+		AUD_RX(hdmirx_audio_fifo_clear(), dprx_audio_fifo_clear());
 		run.track = AUD_TRACK_STEADY;
 	} else if (run.track == AUD_TRACK_STEADY) {
 		if ((rxaud.status & RXAUD_FIFO) != 0u) {
@@ -169,6 +197,21 @@ static void aud_restart(void)
 	run.sum = 0u;
 }
 
+/* the receiver's audio path and the audio PLL off */
+static void aud_rx_stop(void)
+{
+	AUD_RX((void)0, dprx_audio_stop());
+	hdmirx_audio_stop();
+}
+
+/* the receiver on the receive path becomes the one that plays; nothing plays now */
+static void aud_source(void)
+{
+	AUD_RX((void)0, dprx_audio_stop());
+	run.src = dprx_audio_path();
+	hdmirx_audio_clk_src(run.src);
+}
+
 static void aud_setup(void)
 {
 	run.gen = run.gen_want;
@@ -177,9 +220,21 @@ static void aud_setup(void)
 		hdmirx_audio_gen();
 	} else {
 		hdmirx_audio_play_init();
+		AUD_RX((void)0, dprx_audio_init());
 	}
 	aud_count(&run.restarts);
 	run.rx = AUD_RX_RUN;
+}
+
+/*
+ * one poll of the receiver that plays, 0 = its set-up is gone. The audio PLL sits in the HDMI
+ * receiver, whose set-up goes with its power: a DP stream asks for both.
+ */
+static uint8_t aud_poll(void)
+{
+	if (hdmirx_audio_poll() == 0u)
+		return 0u;
+	return AUD_RX(1u, dprx_audio_poll());
 }
 
 /* the receiver's side of a step; @power: AUD_SEE_RX = the receiver has power */
@@ -192,29 +247,40 @@ static void aud_receiver(uint8_t power)
 		 * source that goes on sending nor a look of the receiver service starts the PLL
 		 */
 		if (run.rx != AUD_RX_DARK && power != 0u)
-			hdmirx_audio_stop();
+			aud_rx_stop();
 		run.rx = AUD_RX_DARK;
 	} else if (power == 0u || run.rx == AUD_RX_DARK) {
 		aud_restart();
 	} else if (run.rx <= AUD_RX_PLL_TOP) {
 		/* the PLL goes off only after the ramp down */
 		if (run.rx != 0u || svc_audio_state() <= AUD_ST_WAIT) {
+			if (run.rx == 0u) {
+				/* an old gain may be left: nothing passes until the set-up */
+				AUD_RX(hdmirx_audio_gate(0u), dprx_audio_gate(0u));
+				aud_source();
+			}
 			hdmirx_audio_pll(run.rx);
 			run.rx++;
 		}
 	} else if (run.rx == AUD_RX_SETUP) {
 		aud_setup();
-	} else if (run.gen != run.gen_want) {
+	} else if (run.gen != run.gen_want || run.src != dprx_audio_path()) {
 		aud_restart();
 	} else if (run.gen != 0u) {
 		aud_out_gate(0u);
 		aud_view.stream_ok = 1u;
-	} else if (hdmirx_audio_poll() == 0u) {
+	} else if (aud_poll() == 0u) {
 		aud_restart();
 	} else {
 		aud_out_gate((rxaud.status & RXAUD_RAW) != 0u ? 1u : 0u);
 		aud_stream();
 	}
+	/*
+	 * the volume block is off behind a gate closed in this step and would take a target
+	 * without a ramp: the service may start one from the next step on
+	 */
+	if (run.closed != 0u)
+		aud_view.stream_ok = 0u;
 }
 
 static void aud_log(void)
@@ -259,7 +325,7 @@ uint8_t svc_audio_tick(uint8_t see) BANKED
 	if (aud_on == AUD_SW_STOP && svc_audio_state() == AUD_ST_OFF) {
 		audio_peak_set(0u);
 		if ((see & AUD_SEE_RX) != 0u)
-			hdmirx_audio_stop();
+			aud_rx_stop();
 		aud_on = AUD_SW_OFF;
 	}
 	if ((act & AUD_DO_STEP) != 0u || (aud_on != AUD_SW_OFF && run.rx != AUD_RX_DARK))
@@ -290,13 +356,14 @@ void svc_audio_out(uint8_t on) BANKED
 	if (aud_on == AUD_SW_OFF) {
 		aud_view.now_ms = k_now16();
 		run.gen = 0u;
+		run.src = AUD_SRC_HDMI;
 		run.faults = 0u;
 		run.peak = 0u;
 		run.restarts = 0u;
 		run.log_n = 0u;
 		aud_restart();
 		svc_audio_init();
-		audio_dac_stage(AUD_DAC_OFF); /* a warm restart may have left it up */
+		audio_out_stage(AUD_OUT_OFF); /* a warm restart may have left it up */
 		audio_dvc_init();
 		aud_rate(AUD_GEN_CODE); /* the window of the first ramp down */
 		k_timer_start(TMR_AUDIO, AUD_STEP_MS);
@@ -337,7 +404,7 @@ uint8_t svc_audio_gen(uint8_t on) BANKED
 
 /**
  * svc_audio_peak() - peak detector with a new threshold, its result cleared
- * @level: threshold bits 23:16; 0 = off
+ * @level: threshold in 1/128 of full scale; 0 = off
  *
  * Context: main; BANKED: code bank 7.
  * Return: 0 = the output is off, nothing done

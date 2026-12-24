@@ -30,8 +30,9 @@ BANK = 0x10000
 # flash size and JEDEC id: the 'SPI flash' row of spec/board/<board>.md, read by --board
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 import board_spec  # noqa: E402
+import target  # noqa: E402
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-FLASH_SIZE, FLASH_JEDEC = board_spec.flash(ROOT, os.environ.get('SILMA_BOARD', 'pcb800869'))
+FLASH_SIZE, FLASH_JEDEC = board_spec.flash(ROOT, target.board())
 SECTOR = 0x1000
 
 

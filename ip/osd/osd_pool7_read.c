@@ -9,15 +9,18 @@
 
 #include "ip/osd/osd_tiles.h"
 
-uint8_t osd_pool7_read(uint16_t off, uint8_t XDATA *dst, uint8_t n) BANKED
+uint8_t osd_pool7_read(void) BANKED
 {
+	const uint8_t CODE *src = &osd_tile_pool7[osd_rd.off];
+	uint8_t n = osd_rd.n;
 	uint8_t k;
 
-	if (off >= OSD_TILE_POOL7_BYTES)
+	/* the array of a bank without stream bytes holds one 0xFF byte no section names */
+	if (osd_rd.off >= OSD_TILE_POOL7_SIZE)
 		return 0;
-	if (n > OSD_TILE_POOL7_BYTES - off)
-		n = (uint8_t)(OSD_TILE_POOL7_BYTES - off);
+	if (n > OSD_TILE_POOL7_SIZE - osd_rd.off)
+		n = (uint8_t)(OSD_TILE_POOL7_SIZE - osd_rd.off);
 	for (k = 0; k < n; k++)
-		dst[k] = osd_tile_pool7[off + k];
+		osd_rd.buf[k] = src[k];
 	return n;
 }

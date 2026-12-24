@@ -1,9 +1,9 @@
-# Silma OSD pages of DP builds (make DEBUG=1 DP=1): rows that replace the menu.tsv row of the same page, kind and label
-# (README.md "Input rows in DP builds"); every other row, the row order and the columns are menu.tsv's. Read by
+# Silma OSD pages of DP builds (make DEBUG=1 DP=1): rows that replace the menu.tsv row of the same page, kind and label,
+# and the row Input of the first page, which menu.tsv does not have (column before: README.md "Input rows in DP builds",
+# "Audio page"); every other row, the row order and the other columns are menu.tsv's. Read by
 # tools/osd_design.py load_all(inputs='dp') for the DP variant of the generated page stream (tools/gen_osd_page.py
 # --tiles --inputs dp) and its tiles (tools/osd_mockup.py tiles lays out both input sets).
-page	kind	label	label_short	value	vkind	digits	unit	choices	state	picture	note
-info	line	Input		HDMI	enum			HDMI|USB-C	normal		the shown input (svc_input); never a dash: with nothing shown the input the select points at
-picture	item	Input		Auto	enum			Auto|HDMI|USB-C	normal		input select, consumer input_sel (spec/menu/consumers.tsv) = the C5 40 request
-details	line	Input		HDMI	enum			HDMI|USB-C	normal		the shown input like info / Input
-signal	line	HDMI		2048 × 1536 @ 30.00 Hz	live	4|4|3|2		HDMI|USB-C	normal		signal card: the label is the shown input, a choice HDMI|USB-C (a live line's choices = its label forms, tools/osd_design.py label_choices; README.md "Input rows in DP builds")
+page	kind	label	label_short	value	vkind	digits	unit	choices	state	picture	before	note
+menu	item	Input		Auto	enum			Auto|HDMI|USB-C	normal		LED	input select, consumer input_sel (spec/menu/consumers.tsv) = the C5 40 request
+details	line	Input		HDMI	enum			HDMI|USB-C	normal			the shown input
+signal	line	HDMI		2048 × 1536 @ 30.00 Hz	live	4|4|3|2		HDMI|USB-C	normal			signal card: the label is the shown input, a choice HDMI|USB-C (a live line's choices = its label forms, tools/osd_design.py label_choices; README.md "Input rows in DP builds")

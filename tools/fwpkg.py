@@ -31,6 +31,8 @@ import sys
 import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import target  # noqa: E402
 FORMAT_TSV = os.path.join('spec', 'update', 'format.tsv')
 LAYOUT_TSV = os.path.join('spec', 'board', '%s_update.tsv')
 MAP_LAYOUT = 'l1b'      # the board flash map the update layout belongs to (tools/board_spec.flash_map)
@@ -56,7 +58,7 @@ F = consts(FORMAT_TSV)
 _LAYOUTS = {}
 
 
-def layout(board='pcb800869', root=ROOT):
+def layout(board=target.board(), root=ROOT):
     """{name: int} of the board's update layout (read once per board and tree; a copy)"""
     key = (board, root)
     if key not in _LAYOUTS:
@@ -446,7 +448,7 @@ def main():
     a1.add_argument('out')
     a1.add_argument('--banks', required=True, help='build out/ directory with the bank files')
     a1.add_argument('--variant', default='release', choices=sorted(VARIANTS))
-    a1.add_argument('--board', default='pcb800869')
+    a1.add_argument('--board', default=target.board())
     a1.add_argument('--version', help='A.B.C.D (default: the built header\'s, else 0.0.0.0)')
     a1.add_argument('--build-id', help='hex, the first 4 bytes of the git commit (default: the built header\'s)')
     a1.add_argument('--settings', type=int, help='settings layout (default: the built header\'s, else 0)')
@@ -454,7 +456,7 @@ def main():
     a1.add_argument('--downgrade', action='store_true')
     a2 = sub.add_parser('info')
     a2.add_argument('pkg')
-    a2.add_argument('--board', default='pcb800869')
+    a2.add_argument('--board', default=target.board())
     a = ap.parse_args()
     if a.cmd == 'pack':
         lay = layout(a.board)

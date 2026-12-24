@@ -90,17 +90,43 @@ static uint16_t meas_word(uint8_t hi, uint8_t lo)
 	return (uint16_t)(((uint16_t)hi << 8) | lo);
 }
 
-#if SILMA_DP
-void measure_input(uint8_t input) BANKED
+/* a count of the off-line measure: the register value + 1 */
+static uint16_t meas_count(uint8_t hi, uint8_t lo)
 {
-	/* the codes are the field's values */
-	(void)REG_CONST_CHECK((SCALER_FMTCONV_IN_SEL_PATH0_INPUT_HDMI_D1 >>
-			       SCALER_FMTCONV_IN_SEL_PATH0_INPUT_SHIFT) != MEASURE_INPUT_HDMI);
-	(void)REG_CONST_CHECK((SCALER_FMTCONV_IN_SEL_PATH0_INPUT_DP_D0 >>
-			       SCALER_FMTCONV_IN_SEL_PATH0_INPUT_SHIFT) != MEASURE_INPUT_DP);
-	if (input == MEASURE_INPUT_DP)
-		(void)seq_play(seq_meas_front, &meas.seq);
-	reg_fwr_rt(SCALER_FMTCONV_IN_SEL_PATH0_INPUT, input);
+	return meas_word(hi, lo) + 1u;
+}
+
+/*
+ * The sync widths of @t are one phase as measured, H in measure clock counts. A negative sync
+ * measures its long phase (keys P30.0A-P30.0D: H 1863 of 1892 counts, V
+ * 1540 of 1545 lines): keep the pulse. H scaled to pixels by the long division (few quotient bits,
+ * lib/long_div.h).
+ */
+static void meas_h_pulse(struct video_timing XDATA *t)
+{
+	uint16_t n = t->h_period;
+
+	LDIV.d = n;
+	n = video_sync_pulse(t->h_sync, n);
+	LDIV.n = (uint32_t)n * t->h_total;
+	long_div_far();
+	n = (uint16_t)LDIV.q;
+	t->h_sync = n;
+}
+
+static void meas_v_pulse(struct video_timing XDATA *t)
+{
+	uint16_t n = video_sync_pulse(t->v_sync, t->v_total);
+
+	t->v_sync = n;
+}
+
+#if SILMA_DP
+void measure_input_dp(void) BANKED
+{
+	(void)seq_play(seq_meas_front, &meas.seq);
+	/* the clock gate the front's table closes: open for this receiver, as after a reset */
+	reg_fwr(SCALER_FMTCONV_FIFO_CTRL_CLK_GATING_DPTX, MEAS_ON);
 }
 #endif
 
@@ -188,54 +214,48 @@ uint8_t measure_poll(void)
  */
 void measure_read(struct video_timing XDATA *t)
 {
-	uint16_t h_period;
-	uint16_t h_phase;
-	uint16_t v_phase;
+	uint16_t n;
 
 	reg_fwr(MEAS_OFFLINE_CTRL1_POP, MEAS_ON); /* pop the result into the read registers */
-	t->polarity = MEAS_NONE;
-	if (reg_frd(MEAS_OFFLINE_POLARITY_HS_POLARITY_A) != MEAS_OFF) /* H sync polarity */
-		t->polarity |= VIDEO_HSYNC_POSITIVE;
-	if (reg_frd(MEAS_OFFLINE_POLARITY_VS_POLARITY_A) != MEAS_OFF)
-		t->polarity |= VIDEO_VSYNC_POSITIVE;
-	h_period = meas_word(reg_frd(MEAS_OFFLINE_HPERIOD_M_HS_PERIOD_A), /* H period */
-			     reg_rd(MEAS_OFFLINE_HPERIOD_L_REG)) +
-		   1u;
-	t->h_period = h_period;
-	t->v_total = meas_word(reg_frd(MEAS_OFFLINE_VPERIOD_M_VS_PERIOD_A), /* V period */
-			       reg_rd(MEAS_OFFLINE_VPERIOD_L_REG)) +
-		     1u;
-	t->v_period = t->v_total;
-	/* widths of one sync phase, H in measure clock counts; pulse below */
-	h_phase = meas_word(reg_frd(MEAS_OFFLINE_HSWIDTH_M_HS_PULSE_A),
-			    reg_rd(MEAS_OFFLINE_HSWIDTH_L_REG)) +
-		  1u;
-	v_phase = meas_word(reg_frd(MEAS_OFFLINE_VSWIDTH_M_VS_PULSE_A),
-			    reg_rd(MEAS_OFFLINE_VSWIDTH_L_REG)) +
-		  1u;
-	/* H total, digital path */
-	t->h_total = meas_word(reg_frd(MEAS_OFFLINE_HTOTAL_D_M_HS_PERIOD_D),
-			       reg_rd(MEAS_OFFLINE_HTOTAL_D_L_REG)) +
-		     1u;
-	/* V active, digital path */
-	t->v_active = meas_word(reg_frd(MEAS_OFFLINE_VACTIVE_D_M_VS_PERIOD_D),
-				reg_rd(MEAS_OFFLINE_VACTIVE_D_L_REG)) +
-		      1u;
-	/* H active, digital path */
-	t->h_active = meas_word(reg_frd(MEAS_OFFLINE_HACTIVE_D_M_HS_PULSE_D),
-				reg_rd(MEAS_OFFLINE_HACTIVE_D_L_REG)) +
-		      1u;
-	t->pixel_khz = 0u;
 	/*
-	 * a negative sync measures its long phase (keys P30.0A-P30.0D:
-	 * H 1863 of 1892 counts, V 1540 of 1545 lines): keep the pulse, H scaled to pixels by
-	 * the long division (few quotient bits, lib/long_div.h)
+	 * each value is complete in a variable before its store into @t: a store straight from the
+	 * call keeps the target's address in internal RAM meanwhile (2 bytes a line, for good)
 	 */
-	LDIV.n = (uint32_t)video_sync_pulse(h_phase, h_period) * t->h_total;
-	LDIV.d = h_period;
-	long_div_far();
-	t->h_sync = (uint16_t)LDIV.q;
-	t->v_sync = video_sync_pulse(v_phase, t->v_total); /* reporting only: not in the window */
+	n = MEAS_NONE;
+	if (reg_frd(MEAS_OFFLINE_POLARITY_HS_POLARITY_A) != MEAS_OFF) /* H sync polarity */
+		n |= VIDEO_HSYNC_POSITIVE;
+	if (reg_frd(MEAS_OFFLINE_POLARITY_VS_POLARITY_A) != MEAS_OFF)
+		n |= VIDEO_VSYNC_POSITIVE;
+	t->polarity = (uint8_t)n;
+	n = meas_count(reg_frd(MEAS_OFFLINE_HPERIOD_M_HS_PERIOD_A), /* H period */
+		       reg_rd(MEAS_OFFLINE_HPERIOD_L_REG));
+	t->h_period = n;
+	n = meas_count(reg_frd(MEAS_OFFLINE_VPERIOD_M_VS_PERIOD_A), /* V period */
+		       reg_rd(MEAS_OFFLINE_VPERIOD_L_REG));
+	t->v_total = n;
+	t->v_period = n;
+	/* widths of one sync phase, H in measure clock counts; pulses below */
+	n = meas_count(reg_frd(MEAS_OFFLINE_HSWIDTH_M_HS_PULSE_A),
+		       reg_rd(MEAS_OFFLINE_HSWIDTH_L_REG));
+	t->h_sync = n;
+	n = meas_count(reg_frd(MEAS_OFFLINE_VSWIDTH_M_VS_PULSE_A),
+		       reg_rd(MEAS_OFFLINE_VSWIDTH_L_REG));
+	t->v_sync = n;
+	/* H total, digital path */
+	n = meas_count(reg_frd(MEAS_OFFLINE_HTOTAL_D_M_HS_PERIOD_D),
+		       reg_rd(MEAS_OFFLINE_HTOTAL_D_L_REG));
+	t->h_total = n;
+	/* V active, digital path */
+	n = meas_count(reg_frd(MEAS_OFFLINE_VACTIVE_D_M_VS_PERIOD_D),
+		       reg_rd(MEAS_OFFLINE_VACTIVE_D_L_REG));
+	t->v_active = n;
+	/* H active, digital path */
+	n = meas_count(reg_frd(MEAS_OFFLINE_HACTIVE_D_M_HS_PULSE_D),
+		       reg_rd(MEAS_OFFLINE_HACTIVE_D_L_REG));
+	t->h_active = n;
+	t->pixel_khz = 0u;
+	meas_h_pulse(t);
+	meas_v_pulse(t); /* reporting only: not in the window */
 }
 
 /**
@@ -352,6 +372,26 @@ void measure_watch_start(const struct video_timing XDATA *t)
 	(void)seq_play(seq_meas_watch_delta, &meas.seq);      /* change tolerances */
 	meas.online_go = true;
 }
+
+#if SILMA_DP
+void measure_watch_dp(const struct video_timing XDATA *t) BANKED
+{
+	measure_watch_start(t);
+}
+
+void measure_watch_dp_go(void) BANKED
+{
+	(void)seq_play(seq_meas_watch_go, &meas.seq);
+	meas.online_go = false;
+}
+
+#if SILMA_DEBUG
+void measure_window_dbg(void) BANKED
+{
+	measure_active_start();
+}
+#endif
+#endif
 
 /**
  * measure_watch_poll() - look for the next result of the running off-line measure

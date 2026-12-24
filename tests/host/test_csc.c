@@ -74,7 +74,7 @@ static void test_on(void)
 	/* in the blank: the first control byte, a look at the codes, the second control byte */
 	EXPECT(log_n == 16u, "16 accesses, got %u", log_n);
 	EXPECT(log_addr[log_n - 1u] == COLOR_CSC_CTRL_REG, "the control byte last");
-	EXPECT(log_addr[log_n - 3u] == COLOR_YCC_CTRL_REG && reg_mem[COLOR_YCC_CTRL_REG] == 0x00u,
+	EXPECT(log_addr[log_n - 3u] == COLOR_YCC_CTRL_REG && reg_mem[COLOR_YCC_CTRL_REG] == 0x40u,
 	       "the first conversion off before it");
 	EXPECT(RANGE_GAIN == 1192u && RANGE_OFFSET == 0xF06Eu, "codes %lu %lX",
 	       (unsigned long)RANGE_GAIN, (unsigned long)RANGE_OFFSET);
@@ -94,7 +94,8 @@ static void test_off(void)
 	EXPECT(log_n == 2u && log_addr[0] == COLOR_YCC_CTRL_REG &&
 		       log_addr[1] == COLOR_CSC_CTRL_REG,
 	       "off writes the two control bytes only");
-	EXPECT(reg_mem[COLOR_YCC_CTRL_REG] == 0x00u, "first control %02X, want 00",
+	/* the shift would act before the enable that waits: it stays */
+	EXPECT(reg_mem[COLOR_YCC_CTRL_REG] == 0x40u, "first control %02X, want 40",
 	       reg_mem[COLOR_YCC_CTRL_REG]);
 	EXPECT(reg_mem[COLOR_CSC_CTRL_REG] == 0x00u, "control %02X, want 00",
 	       reg_mem[COLOR_CSC_CTRL_REG]);

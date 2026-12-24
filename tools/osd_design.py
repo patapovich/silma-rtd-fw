@@ -29,13 +29,34 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from osd_layout import LayoutError, read_table, load_limits  # noqa: E402
+import target  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OSD = os.path.join(ROOT, 'spec', 'osd')
 ORIENTS = (0, 90, 180, 270)
 VARIANTS = ('A',)  # STYLE.md "Variants": B (edge rail) and C (bottom bar) were dropped
-PAGES = ('info', 'picture', 'quick')  # quick = the brightness card of the closed menu (STYLE.md "Quick card")
-MENU_PAGES = ('info', 'picture', 'audio', 'details', 'system')  # pages placed by the "OSD position" setting
+
+
+def board_leds(board=None):
+    """BOARD_LEDS of board/<board>/board.h (board data, default: the board the tool works for)"""
+    path = os.path.join('board', board or target.board(), 'board.h')
+    with open(os.path.join(ROOT, path)) as f:
+        m = re.search(r'^#define\s+BOARD_LEDS\s+(\d+)u?\b', f.read(), re.M)
+    if not m:
+        raise LayoutError('%s: no BOARD_LEDS' % path)
+    return int(m.group(1))
+
+
+# the page of the status LEDs (spec/led_menu.md "Boards with fewer LEDs"): not on a board without LEDs (USER Amendment 10);
+# with one LED its colour row offers On | Off (On = the board's LED) and the Swap row is left out
+LED_PAGE = 'led'
+LED_COLOURS = 'Green|Red|Both|Off'
+LED_ONE = ('On', 'Off')
+LED_SWAP = 'Swap colours'
+LEDS = board_leds()
+# the menu set of the board; quick = the brightness card of the closed menu (STYLE.md "Quick card")
+PAGES = tuple(p for p in ('menu', 'picture', 'quick', LED_PAGE, 'osd', 'settings') if p != LED_PAGE or LEDS)
+MENU_PAGES = ('menu', 'picture', 'audio', LED_PAGE, 'osd', 'settings', 'details', 'system')  # pages placed by the "OSD position" setting
 # pages with live digit runs refreshed while shown (STYLE.md "Info values"): laid out as their own set, so the set
 # above (its cell mode, text size and pinned hashes) stays as it is; signal = the card of EV_OSD_SIGNAL at the quick
 # card place
@@ -186,14 +207,32 @@ def load_values(path):
     return {(r['page'], r['label']): (int(r['min']), int(r['max']), int(r['step'])) for r in read_table(path)}
 
 
-def read_menu(path):
-    """menu rows of @path: a menu.tsv path, or (menu.tsv path, overlay path) of an input variant (INPUTS): an overlay
+def board_rows(rows, leds):
+    """the menu @rows of a board with @leds LEDs (LED_PAGE above): none = no LED page and no row that opens it"""
+    if leds > 1:
+        return rows
+    title = [r['label'] for r in rows if (r['page'], r['kind']) == (LED_PAGE, 'title')]
+    if leds == 0:
+        return [r for r in rows if r['page'] != LED_PAGE and not (r['vkind'] == 'page' and r['label'] in title)]
+    out = []
+    for r in rows:
+        if (r['page'], r['label']) == (LED_PAGE, LED_SWAP):
+            continue
+        if r['page'] == LED_PAGE and r['choices'] == LED_COLOURS:
+            r = dict(r, choices='|'.join(LED_ONE), value=LED_ONE[1] if r['value'] == LED_ONE[1] else LED_ONE[0])
+        out.append(r)
+    return out
+
+
+def read_menu(path, leds=None):
+    """menu rows of the board (board_rows; @leds: default the board the tool works for) from @path: a menu.tsv path, or (menu.tsv path, overlay path) of an input variant (INPUTS): an overlay
     row replaces the menu.tsv row of the same page, kind and label in place (row order and numbers stay). A row that
     menu.tsv does not have names its place in the overlay's column `before`: the label of the row of its page it goes
     before; rows of a page that menu.tsv does not have follow the last page in file order (spec/osd/README.md "Audio
     page")"""
+    leds = LEDS if leds is None else leds
     if isinstance(path, str):
-        return label_forms(read_table(path))
+        return board_rows(label_forms(read_table(path)), leds)
     base, over = path
     rows = label_forms(read_table(base))
     key = [(r['page'], r['kind'], r['label']) for r in rows]
@@ -213,7 +252,7 @@ def read_menu(path):
         if 'label_forms' in rows[key.index(k)] and 'label_forms' not in r:
             raise LayoutError('%s: row %r drops the label forms of %s' % (over, k, base))
         rows[key.index(k)] = r
-    return rows
+    return board_rows(rows, leds)
 
 
 def label_forms(rows):
@@ -451,6 +490,45 @@ def fill_pos(k, steps, span):
     """the fill end of value lo + k in 0..steps, rounded half up in integers: rnd(k / span * steps) without a float,
     the rule of the player (ip/osd fill_pos)"""
     return (2 * k * steps + span) // (2 * span)
+
+
+# the Position row (STYLE.md "Position row"): its choices are PLACES and each is drawn as a picture two cells wide, the
+# screen's outline with the card in its place. A half shows the card's part in it, so the places share halves.
+PLACE_SIDES = 'LR'
+
+
+def place_keys(preset, em):
+    """tile keys ('p', side, card row, card column, em) of one place, left and right half; row and column - = this half
+    holds no part of the card"""
+    row, col = divmod(PLACES.index(preset), 3)
+    return [('p', side) + ((str(row), str(col)) if col in ((0, 1) if side == 'L' else (1, 2)) else ('-', '-')) + (em,)
+            for side in PLACE_SIDES]
+
+
+def place_tile(ctx, key):
+    """pixels (levels 0-3) of one half of a place picture: the outline level 2, the card level 3, centred on the middle
+    line of the text"""
+    side, row, col, _em = key[1:]
+    cw, ch = ctx['tile_w'], ctx['cell_h']
+    w = min(2 * cw - 2, 2 * rnd(ch * 0.525))
+    h = 2 * rnd(w * 0.34)
+    line = 2 if cw >= 20 else 1
+    x0, y0 = 2 * cw - w, ctx['mid'] - h // 2
+    pix = [[0] * (2 * cw) for _ in range(ch)]
+    for y in range(h):
+        for x in range(w):
+            edge = x < line or x >= w - line or y < line or y >= h - line
+            if edge and not (x in (0, w - 1) and y in (0, h - 1)):
+                pix[y0 + y][x0 + x] = 2
+    if row != '-':
+        gap = 2 * line
+        bw, bh = (w - 2 * gap) // 3, (h - 2 * gap) // 3
+        bx = (gap, (w - bw) // 2, w - gap - bw)[int(col)]
+        by = (gap, (h - bh) // 2, h - gap - bh)[int(row)]
+        for y in range(bh):
+            for x in range(bw):
+                pix[y0 + by + y][x0 + bx + x] = 3
+    return [r[:cw] if side == 'L' else r[cw:] for r in pix]
 
 
 def bar_px(k, width, span, cap):
@@ -793,19 +871,27 @@ def digit_choice(text):
     return len(text) == 1 and text in DIGITS
 
 
+def drawn_keys(text, em):
+    """tile keys of a choice that is no text strip: a digit, or a place picture; [] for a text"""
+    if text in PLACES:
+        return place_keys(text, em)
+    return [('d', text, em)] if digit_choice(text) else []
+
+
 def choice_seg(scene, x, text, role, em):
     """segment of one choice strip (or digit cell) with its right edge at x; its tiles stay loaded"""
-    if not digit_choice(text):
+    keys = drawn_keys(text, em)
+    if not keys:
         return scene.text(x, text, role, em, 'right')
-    key, tw = ('d', text, em), scene.ctx['tile_w']
-    scene.keys.add(key)
-    return (x - tw, tw, [('t', key, scene.ctx['ramps'][role])])
+    w = len(keys) * scene.ctx['tile_w']
+    scene.keys.update(keys)
+    return (x - w, w, [('t', key, scene.ctx['ramps'][role]) for key in keys])
 
 
-# enum rows whose choices are not all loaded [OSD memory; the five Colour names take 13 tiles more than the page
+# enum rows (page, label) whose choices are not all loaded [OSD memory; the five Colour names take 13 tiles more than the page
 # has room for]: the page holds the tiles of the shown name only, in the glyph slots of the widest one; the player loads
 # another name into the same slots, and the row's compact card has all of them (gen_osd_page.py load_row)
-LOAD_CHOICES = ('Colour',)
+LOAD_CHOICES = (('picture', 'Colour'),)
 
 
 # value kinds drawn as fixed choice strips, all loaded, but for LOAD_CHOICES: enum, and confirm (idle | asked, spec/keys/README.md
@@ -813,11 +899,32 @@ LOAD_CHOICES = ('Colour',)
 ENUM_KINDS = ('enum', 'confirm')
 
 
+def choice_width(ctx, text, em):
+    """width of one part of an enum choice in whole cells"""
+    keys = drawn_keys(text, em)
+    return len(keys) * ctx['tile_w'] if keys else part_width(ctx, ('s', text), em)
+
+
+def cycle_max():
+    """most choices of a row that OK steps through in the list; a longer one is edited (lib/osd_menu.h MENU_CYCLE_MAX)"""
+    with open(os.path.join(ROOT, 'lib', 'osd_menu.h'), encoding='utf-8') as f:
+        return int(re.search(r'#define MENU_CYCLE_MAX (\d+)u', f.read()).group(1))
+
+
+def edited_in_place(r):
+    """OK on row @r opens the value-edit state on the page: a number, or a choice row with more than cycle_max()
+    choices (spec/keys/README.md rule 7; a picture row uses its compact card)"""
+    if r['kind'] != 'item' or r['state'] == 'disabled':
+        return False
+    return r['vkind'] == 'number' or (r['vkind'] == 'enum' and r['picture'] != 'yes' and
+                                      len(r['choices'].split('|')) > cycle_max())
+
+
 def value_width(ctx, r, em, short=False):
     """Widest form of an item value: every enum choice, or the digit slots + text parts."""
     if r['vkind'] in ENUM_KINDS:
         opts = [o for o in r['choices'].split('|') if o]
-        return max(sum(part_width(ctx, ('s', t), em) for t in choice_parts(ctx, r['label'], o, em)) for o in opts) \
+        return max(sum(choice_width(ctx, t, em) for t in choice_parts(ctx, r['label'], o, em)) for o in opts) \
             if opts else 0
     if r['vkind'] == 'none':
         return 0
@@ -835,7 +942,7 @@ def place_value(scene, r, x_right, role, em):
         for o in r['choices'].split('|'):  # every choice stays loaded: a change needs no tile upload
             most = max(most, sum(len(choice_seg(scene, 4095, t, 'label', em)[2])
                                  for t in choice_parts(ctx, r['label'], o, em)))
-        if r['label'] in LOAD_CHOICES:
+        if (r['page'], r['label']) in LOAD_CHOICES:
             scene.load_keys |= scene.keys - loaded
             scene.keys = loaded
         segs, x = [], x_right
@@ -885,6 +992,11 @@ def item_roles(state, edit):
     return ('value' if edit else 'label'), 'value', 'slider'
 
 
+def starts_group(r):
+    """a small gap before this row (STYLE.md "Page tree"): the info pages of the first page, and Back / Exit"""
+    return (r['page'], r['label']) == ('menu', 'Signal') or (r['kind'] == 'item' and r['vkind'] == 'none')
+
+
 def list_scene(ctx, lines, variant, short):
     """Variant A (floating card, accent pill): title, items (range items with a slider), hint of the key set."""
     st, em, ch, tw, m = ctx['style'], ctx['em'], ctx['cell_h'], ctx['tile_w'], ctx['metrics']
@@ -906,7 +1018,10 @@ def list_scene(ctx, lines, variant, short):
     n_row = max(n_min, -(-rnd(st['slider_w_em'] * em) // tw))
     lw = max([text_width(m, t, em) for r in items for t in (label_choices(r) or [lab(r)])] + [0])
     vw = max([value_width(ctx, r, em) for r in items] + [0])
-    inner = max(lw + gap_lv + vw, rnd(st['card_min_em'] * em) - 2 * pad_x,
+    # the pages of the menu have one width, so the card does not jump at a page change (STYLE.md "Page tree")
+    menu_w = rnd(st['menu_w_em'] * em)
+    wide = lines[0]['page'] in MENU_PAGES and menu_w <= ctx['avail_w']
+    inner = max(lw + gap_lv + vw, (menu_w if wide else rnd(st['card_min_em'] * em)) - 2 * pad_x,
                 text_width(m, title['label'], em) if title else 0,
                 max([text_width(m, h, ctx['em_hint']) for h in hints.values()] + [0]))
     if nums:  # STYLE.md "Sliders": label | slider | number in one row when the viewer leaves room, else stacked
@@ -939,6 +1054,8 @@ def list_scene(ctx, lines, variant, short):
     for r in items:
         edit = ctx['edit'] and r['state'] == 'selected'
         lr, vr, sr = item_roles(r['state'], ctx['edit'])
+        if starts_group(r):
+            sc.spacer(rnd(st['group_gap_em'] * em))
         segs = place_label(sc, r, pad_x, lab(r), lr, em)
         first = len(sc.rows)
         if r['vkind'] != 'none':
@@ -963,7 +1080,7 @@ def list_scene(ctx, lines, variant, short):
                 sx = meta['x']
                 segs.append((sx, n * tw, cells))
                 sc.row(pitch, segs)
-                box = (sx - pill, y_pill, pad_x + inner + pill - 1, y_pill + pitch - 1)
+                box = (pad_x - pill, y_pill, pad_x + inner + pill - 1, y_pill + pitch - 1)
             else:
                 sc.row(pitch, segs)
                 sc.row(pitch, [(pad_x, n * tw, cells)])
@@ -1519,12 +1636,30 @@ def read_tile_file(path):
     return tiles
 
 
+def read_glyph_file(path):
+    """{(em, character): (left, top, rows)} of tools/osd_mockup.py glyphs: the letters of the text tiles; left = first
+    column from the pen position, top = first row above the baseline, rows of levels 0-3"""
+    out, rows = {}, None
+    for line in open(path, encoding='utf-8').read().splitlines():
+        if not line or line[0] == '#':
+            continue
+        if line.startswith('glyph\t'):
+            code, em, left, top = line.split('\t')[1:]
+            rows = []
+            out[(int(em), chr(int(code, 16)))] = (int(left), int(top), rows)
+        else:
+            rows.append([int(ch) for ch in line])
+    return out
+
+
 def eval_key(text):
     parts = text.split('\t')
     if parts[0] == 'd':
         return ('d', parts[1], int(parts[2]))
     if parts[0] == 'k':
         return ('k', parts[1]) + tuple(int(p) for p in parts[2:])
+    if parts[0] == 'p':
+        return ('p',) + tuple(parts[1:4]) + (int(parts[4]),)
     return ('s', parts[1], int(parts[2]), parts[3], int(parts[4]))
 
 

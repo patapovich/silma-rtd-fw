@@ -439,6 +439,9 @@ def main():
     if (bt['bank_size'], bt['sector_size']) != (BANK, SECTOR):
         sys.exit('pack: %s boot.tsv bank 0x%X / sector 0x%X: this packer lays 64 KB banks of 4 KB sectors' % (
             a.chip, bt['bank_size'], bt['sector_size']))
+    if bt['marker_addr'] is None:
+        sys.exit('pack: %s starts without a boot marker: only a first image is built for it (tools/first_pack.py); '
+                 'nothing written' % a.chip)
     smark = '0x%04X=%s' % (bt['marker_addr'], bt['marker_bytes'].hex().upper())
     if a.code_limit is not None and a.code_limit != bt['code_limit']:
         sys.exit('pack: --code-limit 0x%04X differs from %s boot.tsv 0x%04X; nothing written' % (

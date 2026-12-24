@@ -889,9 +889,9 @@ static uint8_t model_preset(uint8_t pic, uint8_t search, uint8_t nosig)
 {
 	static const uint8_t col[LED_PRE_CUSTOM][3] = {
 		{ LED_COL_GREEN, LED_COL_RED, LED_COL_RED }, /* Factory */
-		{ LED_COL_OFF, LED_COL_RED, LED_COL_RED },   /* No signal only */
-		{ LED_COL_GREEN, LED_COL_OFF, LED_COL_OFF }, /* Picture only */
-		{ LED_COL_OFF, LED_COL_OFF, LED_COL_OFF },   /* All off */
+		{ LED_COL_OFF, LED_COL_RED, LED_COL_RED },   /* No signal */
+		{ LED_COL_GREEN, LED_COL_OFF, LED_COL_OFF }, /* Picture */
+		{ LED_COL_OFF, LED_COL_OFF, LED_COL_OFF },   /* Off */
 	};
 	const uint8_t v[3] = { pic, search, nosig };
 	uint8_t p;
@@ -922,7 +922,7 @@ static bool led_states(uint8_t a, uint8_t b, uint8_t c)
 }
 
 /*
- * the LED menu rows (spec/led_menu.md "Pages and rows", store ids SV_LED_MENU + field): every part
+ * the LED fields (spec/led_menu.md "Page and rows", store ids SV_LED_MENU + field): every part
  * of every state and every choice, Swap, the derived Preset of every value triple against the spec
  * table, the presets from a custom set, Custom brings that set back (also a loaded one) and is
  * refused with none
@@ -1016,7 +1016,7 @@ static void test_led_menu(void)
 				  LED_V(LED_LV_100, LED_COL_OFF, LED_STY_STEADY),
 				  LED_V(LED_LV_100, LED_COL_OFF, LED_STY_STEADY)) &&
 		       led_menu_get(LED_MF_PRESET) == LED_PRE_OFF,
-	       "%s", "All off (each state keeps its style and level)");
+	       "%s", "Off (each state keeps its style and level)");
 	EXPECT(led_menu_put(LED_MF_PRESET, LED_PRE_CUSTOM) == E_OK &&
 		       led_states(cst[0], cst[1], cst[2]),
 	       "%s", "Custom: the custom set back, not a set in between");
@@ -1024,12 +1024,12 @@ static void test_led_menu(void)
 		       led_states(LED_V_FACTORY_PICTURE, cst[1],
 				  LED_V(LED_LV_25, LED_COL_OFF, LED_STY_STEADY)) &&
 		       led_menu_get(LED_MF_PRESET) == LED_PRE_PICTURE,
-	       "%s", "Picture only: the Off states keep style and level");
+	       "%s", "Picture: the Off states keep style and level");
 	EXPECT(led_menu_put(LED_MF_PRESET, LED_PRE_NOSIGNAL) == E_OK &&
 		       led_states(LED_V(LED_LV_100, LED_COL_OFF, LED_STY_STEADY),
 				  LED_V_FACTORY_SEARCH, LED_V_FACTORY_NOSIGNAL) &&
 		       led_menu_get(LED_MF_PRESET) == LED_PRE_NOSIGNAL,
-	       "%s", "No signal only");
+	       "%s", "No signal");
 	EXPECT(led_menu_put(LED_MF_PRESET, LED_PRE_COUNT) == E_ARG, "%s", "unknown preset");
 	/* a loaded custom set is the custom set of this power-on */
 	flash_fresh();

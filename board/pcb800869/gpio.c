@@ -84,18 +84,18 @@ uint8_t gpio_pin_levels(void)
 	uint8_t v = 0u;
 
 	if (reg_ftest(SYS_PIN_HDMI_5V_PORT45_PIN_REG) != 0u)
-		v |= 0x01u;
+		v |= GPIO_LV_5V;
 	if (reg_ftest(SYS_PIN_HDMI_HPD_PORT44_PIN_REG) != 0u)
-		v |= 0x02u;
+		v |= GPIO_LV_HPD;
 	if (reg_ftest(SYS_PIN_FLASH_WP_PORT42_PIN_REG) != 0u)
-		v |= 0x04u;
+		v |= GPIO_LV_WP;
 	if (reg_ftest(SYS_PIN_PANEL_VCC_PORT81_PIN_REG) != 0u)
-		v |= 0x08u;
+		v |= GPIO_LV_VCC;
 	if (reg_ftest(SYS_PIN_BL_EN_PORT83_PIN_REG) != 0u)
-		v |= 0x10u;
+		v |= GPIO_LV_BL;
 	if (reg_ftest(SYS_PIN_AMP_MUTE_PORT84_PIN_REG) != 0u)
-		v |= 0x20u;
+		v |= GPIO_LV_MUTE;
 	if (reg_ftest(SYS_PIN_PORT3_VBUS_SW) != 0u)
-		v |= 0x40u;
+		v |= GPIO_LV_VBUS;
 	return v;
 }

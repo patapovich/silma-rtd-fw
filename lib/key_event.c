@@ -13,12 +13,18 @@ static struct {
 	uint8_t key; /* index of the key being tracked */
 	/* bytes, not bools: a bool here costs the LAB image IRAM bits it does not have (OSEG) */
 	uint8_t held;      /* a key is tracked (pressed, and the press not finished) */
-	uint8_t done;      /* its press gave all it gives (long sent); wait for all keys up */
+	uint8_t done;      /* KE_*: what its press gave already */
 	uint8_t early;     /* a key with a long event gives its short event at the press */
 	uint8_t wait_up;   /* ignore keys until the mask is 0 (second key, or after begin) */
 	uint16_t press_ms; /* time of the press */
 	uint16_t next_ms;  /* repeat key: time of the next repeat */
 } PDATA ke;
+
+/* ke.done (interface codes) */
+#define KE_OPEN 0u /* it may give more */
+#define KE_DONE 1u /* it gave all it gives: wait for all keys up */
+#define KE_LONG 2u /* its long event: held on, KEV_CLOSE at KEY_MENU_CLOSE_MS is left */
+STATIC_ASSERT(KEY_MENU_CLOSE_MS > KEY_LONG_MS, "the menu closes after the step back");
 
 /**
  * key_event_begin() - start with a key set
@@ -38,7 +44,7 @@ uint8_t key_event_begin(const struct key_def CODE *set, uint8_t count)
 	ke.set = 0;
 	ke.count = 0u;
 	ke.held = 0u;
-	ke.done = 0u;
+	ke.done = KE_OPEN;
 	ke.early = 0u;
 	ke.wait_up = 1u;
 	if (!set || !count || count > KEY_SET_MAX)
@@ -79,13 +85,13 @@ static uint8_t key_press(uint8_t k, uint16_t now_ms)
 
 	ke.key = k;
 	ke.held = 1u;
-	ke.done = 0u;
+	ke.done = KE_OPEN;
 	ke.press_ms = now_ms;
 	ke.next_ms = now_ms + KEY_REPEAT_DELAY_MS;
 	if (d->long_ev != KEV_NONE && ke.early == 0u)
 		return KEV_NONE; /* short or long: known at the release or at the long time */
 	if (!d->repeat)
-		ke.done = 1u;
+		ke.done = KE_DONE;
 	return d->short_ev;
 }
 
@@ -94,8 +100,15 @@ static uint8_t key_hold_step(uint16_t now_ms)
 {
 	const struct key_def CODE *d = &ke.set[ke.key];
 
-	if (ke.done)
+	if (ke.done == KE_DONE)
 		return KEV_NONE;
+	if (ke.done == KE_LONG) {
+		/* held on after the step back: out of the whole menu, once */
+		if ((uint16_t)(now_ms - ke.press_ms) < KEY_MENU_CLOSE_MS)
+			return KEV_NONE;
+		ke.done = KE_DONE;
+		return KEV_CLOSE;
+	}
 	if (d->repeat) {
 		/* signed distance: the repeat time is reached once now - next is not negative */
 		if ((int16_t)(now_ms - ke.next_ms) < 0)
@@ -111,7 +124,7 @@ static uint8_t key_hold_step(uint16_t now_ms)
 	}
 	if ((uint16_t)(now_ms - ke.press_ms) < KEY_LONG_MS)
 		return KEV_NONE;
-	ke.done = 1u;
+	ke.done = KE_LONG;
 	return d->long_ev;
 }
 
@@ -137,7 +150,7 @@ uint8_t key_event_step(uint8_t pressed, uint16_t now_ms)
 		return KEV_NONE;
 	if (ke.held && !(pressed & key_bit(ke.key))) {
 		/* release of the tracked key: a key with a long event gives its short event now */
-		if (!ke.done && ke.set[ke.key].long_ev != KEV_NONE)
+		if (ke.done == KE_OPEN && ke.set[ke.key].long_ev != KEV_NONE)
 			ev = ke.set[ke.key].short_ev;
 		ke.held = 0u;
 		ke.wait_up = pressed;

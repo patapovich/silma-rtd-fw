@@ -38,7 +38,7 @@
 
 /*
  * B1 inputs (band_cols.tsv): band edges 22.0-43.5 MHz in kHz (MHz x 1000) and the FLD reference
- * count; fld_ref_count: reference count byte + 1 (0x1D + 1), belief
+ * count; fld_ref_count: bench 0x1D + 1; upper edge: reference build at 43.4 / 43.6 MHz
  */
 #define RXPHY_B1_F_LO_KHZ      22000ul
 #define RXPHY_B1_F_HI_KHZ      43500ul
@@ -46,7 +46,7 @@
 
 /*
  * B2 inputs (band_cols.tsv): band edges 43.5-87.5 MHz in kHz (MHz x 1000) and the FLD reference
- * count; fld_ref_count: bench 0x31 + 1
+ * count; fld_ref_count: bench 0x31 + 1; upper edge: reference build at 87.4 / 87.6 MHz
  */
 #define RXPHY_B2_F_LO_KHZ      43500ul
 #define RXPHY_B2_F_HI_KHZ      87500ul
@@ -62,7 +62,7 @@
 
 /*
  * B3K inputs (band_cols.tsv): band edges 150.0-175.0 MHz in kHz (MHz x 1000) and the FLD reference
- * count; rate values of B3; only the KP differs
+ * count; rate values of B3; only the KP differs; lower edge: reference build at 149.5 / 150.5 MHz
  */
 #define RXPHY_B3K_F_LO_KHZ      87500ul
 #define RXPHY_B3K_F_HI_KHZ      175000ul
@@ -70,7 +70,8 @@
 
 /*
  * B4 inputs (band_cols.tsv): band edges 175.0-200.0 MHz in kHz (MHz x 1000) and the FLD reference
- * count; rate_hi = 340.0 MHz, the HDMI 1.4 maximum TMDS clock; fld_ref_count: bench 0xF9 + 1
+ * count; rate_hi = 340.0 MHz, the HDMI 1.4 maximum TMDS clock; fld_ref_count: bench 0xF9 + 1; lower
+ * edge: reference build at 174.5 / 175.5 MHz
  */
 #define RXPHY_B4_F_LO_KHZ      175000ul
 #define RXPHY_B4_F_HI_KHZ      340000ul
@@ -78,7 +79,8 @@
 
 /*
  * B4A inputs (band_cols.tsv): band edges 200.0-225.0 MHz in kHz (MHz x 1000) and the FLD reference
- * count; the CDR path changes to analog from 200.0 MHz (column analog of band_rows.tsv)
+ * count; the CDR path changes to analog from 200.0 MHz (column analog of band_rows.tsv): reference
+ * build at 199.5 / 200.5 MHz
  */
 #define RXPHY_B4A_F_LO_KHZ      175000ul
 #define RXPHY_B4A_F_HI_KHZ      340000ul
@@ -86,7 +88,8 @@
 
 /*
  * B4AL inputs (band_cols.tsv): band edges 225.0-340.0 MHz in kHz (MHz x 1000) and the FLD reference
- * count; f_hi = 340.0 MHz, the HDMI 1.4 maximum TMDS clock
+ * count; f_hi = 340.0 MHz, the HDMI 1.4 maximum TMDS clock; lower edge (equaliser start 0x0C):
+ * reference build at 224.5 / 225.5 MHz; no bench lock above 267.25 MHz
  */
 #define RXPHY_B4AL_F_LO_KHZ      175000ul
 #define RXPHY_B4AL_F_HI_KHZ      340000ul
@@ -336,12 +339,20 @@
 #define RXPHY_VCO_BAND_BAND_AT_B3 0x40u
 /* P1D.35.cdr_div_delta in B3 */
 #define RXPHY_FLD_DIV_CTRL_CDR_DIV_DELTA_AT_B3 5u
+/* P1D.56.kp in B1 */
+#define RXPHY_KP_L0_KP_AT_B1 0x20u
+/* P1D.56.kp in B2 */
+#define RXPHY_KP_L0_KP_AT_B2 0x20u
 /* P1D.56.kp in B3 */
 #define RXPHY_KP_L0_KP_AT_B3 0x20u
 /* P1D.56.kp in B3K */
 #define RXPHY_KP_L0_KP_AT_B3K 0x14u
 /* P1D.56.kp in B4 */
 #define RXPHY_KP_L0_KP_AT_B4 0x14u
+/* P1D.56.kp in B4A */
+#define RXPHY_KP_L0_KP_AT_B4A 0x14u
+/* P1D.56.kp in B4AL */
+#define RXPHY_KP_L0_KP_AT_B4AL 0x14u
 /* P1D.5C.lpf_time in B3 */
 #define RXPHY_DCDR_TIMER0_LPF_TIME_AT_B3 4u
 /* P1D.5C.eq_time in B3 */
@@ -356,8 +367,12 @@
 #define RXPHY_DFE_L0_LE_INIT_LE_INIT_LANE0_AT_B2 6u
 /* P1D.A2.le_init_lane0 in B3 */
 #define RXPHY_DFE_L0_LE_INIT_LE_INIT_LANE0_AT_B3 9u
+/* P1D.A2.le_init_lane0 in B3K */
+#define RXPHY_DFE_L0_LE_INIT_LE_INIT_LANE0_AT_B3K 9u
 /* P1D.A2.le_init_lane0 in B4 */
 #define RXPHY_DFE_L0_LE_INIT_LE_INIT_LANE0_AT_B4 9u
+/* P1D.A2.le_init_lane0 in B4A */
+#define RXPHY_DFE_L0_LE_INIT_LE_INIT_LANE0_AT_B4A 9u
 /* P1D.A2.le_init_lane0 in B4AL */
 #define RXPHY_DFE_L0_LE_INIT_LE_INIT_LANE0_AT_B4AL 0x0Cu
 /* P1D.A4.init_rev2_lane0 in B3 */

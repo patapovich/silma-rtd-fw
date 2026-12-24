@@ -207,7 +207,7 @@ extern volatile uint8_t DATA k_cur_ev;
  */
 #define X_SET_CUT 0xDB60u
 /*
- * DEBUG builds (not LAB, not DP): the result window DB80-DBA5 of the audio command C5 48
+ * DEBUG builds (not LAB): the result window DB80-DBA5 of the audio command C5 48
  * (spec/audio/README.md "Debug window", svc/svc_audio_dbg.c); not cleared at boot
  */
 #define X_AUDIO_DBG   0xDB80u
@@ -237,6 +237,21 @@ extern volatile uint8_t DATA k_cur_ev;
  */
 #define X_BL_SYNC   0xDC90u
 #define BL_SYNC_LEN 149u /* bytes of struct bl_sync_log */
+/*
+ * DEBUG DP builds: the live values of the OSD info pages DC90-DD7F (svc/svc_osd_live.c), here
+ * because the linker area has no room; these images have neither the core test nor the frame lock
+ * log. Not cleared at boot: svc_osd_live_reset() clears it with every page it opens
+ */
+#define X_OSD_LIVE   0xDC90u
+#define OSD_LIVE_LEN 240u /* the room up to the state of the cell search */
+
+/*
+ * DEBUG builds (not LAB): the state of the cell search DD81-DDFF (svc/svc_hdmi_learn.c), behind the
+ * marker byte DD80 of core test 3, here because the linker area has no room beside the audio output
+ * (DEBUG DP) and the image updater (L1b); svc_hdmi_learn_init() clears it
+ */
+#define X_HDMI_LEARN   0xDD81u
+#define HDMI_LEARN_LEN 127u /* the room up to the LAB event ring */
 
 /* LAB builds: receiver event ring DE00-DEFF (svc/lab_ring.h, spec/video/lab_ring.tsv) */
 #define X_LAB_RING 0xDE00u
@@ -254,7 +269,7 @@ extern volatile uint8_t XDATA __at(X_STATUS_M1A) st_m1a[PL_SIZE];
 extern volatile uint8_t XDATA __at(X_AUX_REQ) aux_req[AR_SIZE];
 extern volatile uint8_t XDATA __at(X_GA_BC) ga_bc[3];
 extern volatile uint8_t XDATA __at(X_PANEL_SNAP) rec_psnap[CRT0_PANEL_SNAP_LEN];
-#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+#if SILMA_DEBUG && !SILMA_LAB
 extern uint8_t XDATA __at(X_AUDIO_DBG) svc_audio_win[AUDIO_DBG_LEN];
 #endif
 #if SILMA_LAB

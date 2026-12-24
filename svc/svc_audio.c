@@ -65,7 +65,7 @@ static void aud_dac_off(void)
 {
 	board_amp_mute(true);
 	audio_fifo_watch(0u);
-	audio_dac_stage(AUD_DAC_OFF);
+	audio_out_stage(AUD_OUT_OFF);
 	aud_enter(AUD_ST_OFF);
 }
 
@@ -92,21 +92,21 @@ static void aud_step_dac(void)
 	}
 	/* no switch: SDCC makes a jump table of it that gate_xbank cannot prove in a code bank */
 	if (aud_svc.state == AUD_ST_OFF) {
-		audio_dac_stage(AUD_DAC_INIT);
+		audio_out_stage(AUD_OUT_INIT);
 		aud_enter(AUD_ST_DAC_INIT);
 	} else if (aud_svc.state == AUD_ST_DAC_INIT) {
 		if (aud_after(AUD_DAC_CHARGE_MS)) {
-			audio_dac_stage(AUD_DAC_CHARGE);
+			audio_out_stage(AUD_OUT_CHARGE);
 			aud_enter(AUD_ST_DAC_CHG);
 		}
 	} else if (aud_svc.state == AUD_ST_DAC_CHG) {
 		if (aud_after(AUD_DAC_DEPOP_MS)) {
-			audio_dac_stage(AUD_DAC_DEPOP);
+			audio_out_stage(AUD_OUT_DEPOP);
 			aud_enter(AUD_ST_DAC_DEPOP);
 		}
 	} else if (aud_svc.state == AUD_ST_DAC_DEPOP) {
 		if (aud_after(AUD_DAC_NORMAL_MS)) {
-			audio_dac_stage(AUD_DAC_NORMAL);
+			audio_out_stage(AUD_OUT_NORMAL);
 			aud_enter(AUD_ST_WAIT);
 		}
 	} else { /* not a state: back to the safe state */

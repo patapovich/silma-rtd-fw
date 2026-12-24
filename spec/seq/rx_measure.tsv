@@ -9,11 +9,11 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 8	W	P31:0x31C0	-	0x00	-	const	SCALER_DBUF_CTRL = 0x00 (imd_db_en 0, imd_db_ready 0, i_db_trig_pnt 0, d_db_trig_pnt 0, p31c0_b3_rsv 0, i_db_iblock_sel_en 0, i_db_iblock_sel 0): I/D double-buffer trigger points and block select	-	-	-	main	P31.C0	-	-
 9	W	P00:0x0012	-	0x00	-	const	SCALER_CAP_DELAY_CTRL = 0x00 (hdly_one 0, hs_syncedge 0, vs_syncedge 0, idly_sel 0): capture delay controls (one-clock H delay, sync edges, delay select)	-	-	-	main	P00.12	-	-
 10	W	P00:0x0011	-	0x00	-	const	SCALER_CAP_SYNC_INV = 0x00 (safe_mode 0, vsync_en 0, field_hs_inv 0, odd_inv 0, vs_inv 0, hs_inv 0, ena_inv 0, iclk_inv 0): capture signal polarity inversions (HS, VS, ENA, clock, odd) and safe mode	-	-	-	main	P00.11	-	-
-11	NOTE	P00:0x0020	-	-	-	const	the scaler input control byte at 0x0020 is never written by Silma	the reference writes it; Silma leaves it at its reset value (belief: not needed for the off-line measure)	-	-	main	-	-	-
+11	NOTE	P00:0x0020	-	-	-	const	the scaler input control byte at 0x0020 is never written by Silma	reference build writes 05, then 01; Silma leaves the reset value and reads the source's sizes and line period exactly at four modes, so the off-line measure does not need it	-	-	main	-	-	-
 12	W	P00:0x001E	-	0x00	-	const	SCALER_CAP_HV_DELAY = 0x00 (auto_ihs_dly 0, auto_ivs_dly 0, hs_adjust_clk 0, ihs_dly 0, ivs_dly 0, ihs_dly 0): IHS/IVS delay high bits and auto-function delays	-	-	-	main	P00.1E	-	-
 13	W	P00:0x001D	-	0x00	-	const	SCALER_CAP_HS_DELAY = 0x00 (ihs_dly 0x0): IHS delay (pixels) bits 7:0	-	-	-	main	P00.1D	-	-
 14	W	P00:0x001C	-	0x00	-	const	SCALER_CAP_VS_DELAY = 0x00 (ivs_dly 0x0): IVS delay (lines) bits 7:0	-	-	-	main	P00.1C	-	-
-15	RMW	P30:0x3000	0x8F	-	-	derived	MEAS_OFFLINE_SOURCE: digital port D1 (0), the high-rate bit 7 set above 330.0 MHz	rate chosen at run time	-	-	main	P30.00	band	-
+15	RMW	P30:0x3000	0x8F	-	-	derived	MEAS_OFFLINE_SOURCE: digital port D1 (0), the high-rate bit 7 set above 330.0 MHz	rate chosen at run time; reference build writes bit 7 = 0 at 329 MHz and 1 at 331 MHz	-	-	main	P30.00	band	-
 16	RMW	P30:0x3001	0xD9	0xC0	-	const	MEAS_OFFLINE_CTRL0 = 0xC0 (time_clk_sel 3, meas_hs_den_swap 0, vsms_inv 0, power 0): off-line measure control 0: time clock select (7:6), power (0)	-	-	-	main	P30.01	-	-
 17	RMW	P30:0x3002	0x21	0x00	-	const	MEAS_OFFLINE_CTRL1 = 0x00 (continuous 0, start 0): off-line measure control 1: finished (7, R), pop-up (6), continuous (5), start (0)	-	-	-	main	P30.02	-	-
 18	WAIT	-	-	-	2 ms	const	measure reset time	kernel timer; the step returns 2 ms to the service	-	-	main	-	-	-
@@ -27,11 +27,11 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 26	R	P30:0x3004	0xC0	-	-	derived	MEAS_OFFLINE_POLARITY: off-line measure polarity results (analog 7:6, digital 3:2)	H sync polarity bit 6, V sync polarity bit 7	-	-	main	P30.04	-	-
 27	R	P30:0x3005	-	-	-	derived	MEAS_OFFLINE_HPERIOD_M: off-line measure result: H period (analog) bits 12:8	H period = 13-bit value + 1, in measure clocks	-	-	main	P30.05	-	-
 28	R	P30:0x3008	-	-	-	derived	MEAS_OFFLINE_VPERIOD_M: off-line measure result: V period bits 13:8 (lines)	V total = 14-bit value + 1, in lines	-	-	main	P30.08	-	-
-29	R	P30:0x300A	-	-	-	derived	MEAS_OFFLINE_HSWIDTH_M: off-line measure result: HS pulse bits 12:8	H sync width = 13-bit value + 1	-	-	main	P30.0A	-	-
-30	R	P30:0x300C	-	-	-	derived	MEAS_OFFLINE_VSWIDTH_M: off-line measure result: VS pulse bits 13:8	V sync width = 14-bit value + 1	-	-	main	P30.0C	-	-
+29	R	P30:0x300A	-	-	-	derived	MEAS_OFFLINE_HSWIDTH_M: off-line measure result: HS pulse bits 12:8	H sync width = 13-bit value + 1, measure clocks (a negative sync gives its long phase)	-	-	main	P30.0A	-	-
+30	R	P30:0x300C	-	-	-	derived	MEAS_OFFLINE_VSWIDTH_M: off-line measure result: VS pulse bits 13:8	V sync width = 14-bit value + 1, lines: 1540 of 1545 for a negative sync of 5 lines	-	-	main	P30.0C	-	-
 31	R	P30:0x300E	-	-	-	derived	MEAS_OFFLINE_HTOTAL_D_M: off-line measure result: H period (digital path, DE) bits 12:8	H total of the digital path = 13-bit value + 1, in pixels	-	-	main	P30.0E	-	-
-32	R	P30:0x3011	-	-	-	derived	MEAS_OFFLINE_VACTIVE_D_M: off-line measure result: V period (digital) bits 13:8	active height of the digital path = 14-bit value + 1 (belief: meaning)	-	-	main	P30.11	-	-
-33	R	P30:0x3013	-	-	-	derived	MEAS_OFFLINE_HACTIVE_D_M: off-line measure result: HS pulse (digital) bits 12:8	active width of the digital path = 13-bit value + 1 (belief: meaning)	-	-	main	P30.13	-	-
+32	R	P30:0x3011	-	-	-	derived	MEAS_OFFLINE_VACTIVE_D_M: off-line measure result: V period (digital) bits 13:8	active height of the digital path = 14-bit value + 1 (read as the source's 1536 and 600)	-	-	main	P30.11	-	-
+33	R	P30:0x3013	-	-	-	derived	MEAS_OFFLINE_HACTIVE_D_M: off-line measure result: HS pulse (digital) bits 12:8	active width of the digital path = 13-bit value + 1 (read as the source's 2048 and 800)	-	-	main	P30.13	-	-
 34	NOTE	-	-	-	-	const	verb measure_active	the steps below up to the next verb note	-	-	main	-	-	-
 35	RMW	P00:0x007D	0x01	0x00	-	const	MEAS_AUTO_CTRL1.now_af = 0	-	-	-	main	P00.7D.now_af	-	-
 36	W	P00:0x001E	-	-	-	derived	SCALER_CAP_HV_DELAY: delays 0 (bits 5:4 = 0) before the capture is set up	the other bits keep their copy	-	-	main	P00.1E	shadow	-

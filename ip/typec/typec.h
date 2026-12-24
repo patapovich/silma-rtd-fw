@@ -28,7 +28,7 @@
  *
  * Context: main.
  */
-void typec_setup(void);
+void typec_setup(void) BANKED;
 
 /**
  * typec_pass() - one main loop pass of the port
@@ -39,7 +39,7 @@ void typec_setup(void);
  *
  * Context: main.
  */
-void typec_pass(uint16_t now);
+void typec_pass(uint16_t now) BANKED;
 
 /**
  * typec_state() - the port state
@@ -48,6 +48,6 @@ void typec_pass(uint16_t now);
  *
  * Return: TYPEC_*.
  */
-uint8_t typec_state(void);
+uint8_t typec_state(void) BANKED;
 
 #endif /* SILMA_IP_TYPEC_H */

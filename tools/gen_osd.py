@@ -23,11 +23,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import osd_layout as L  # noqa: E402
 from style import cfmt  # noqa: E402
+import target  # noqa: E402
 
-CHIP = 'rl6492'
+TARGET = target.load(ROOT)
+CHIP = TARGET.chip
 OSD = os.path.join(ROOT, 'spec', 'osd')
-PANEL = os.path.join(ROOT, 'spec', 'panel', 'lp097qx1.tsv')
-BOARD_MK = os.path.join(ROOT, 'board', 'pcb800869', 'board.mk')
+PANEL = os.path.join(ROOT, 'spec', 'panel', TARGET.panel + '.tsv')
+BOARD_MK = os.path.join(ROOT, 'board', TARGET.board, 'board.mk')
 # panel orientation of the board description (OSD_ORIENT := 0..3 in board.mk = 0, 90, 180, 270 degrees; absent = 0).
 # Only the OSD turns. The build default stays 0 until the rotation facts are proven (OF-OSD-ROTATE); the DEBUG command
 # C5 0A switches to the other page programs at run time.

@@ -41,7 +41,10 @@ static void set_both(uint8_t setting, uint8_t preset)
 	memset(reg_mem, FILL, sizeof(reg_mem));
 	memset(port, FILL, sizeof(port));
 	port_n = 0u;
-	colour_contrast(setting, preset);
+	colour_contrast_prepare(setting, preset);
+	EXPECT(port_n == 0u && reg_mem[COLOR_PROC_CTRL_REG] == FILL, "%s",
+	       "prepare writes nothing");
+	colour_contrast();
 }
 
 static void set(uint8_t setting)

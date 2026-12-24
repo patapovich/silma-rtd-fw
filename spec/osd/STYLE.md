@@ -94,13 +94,13 @@ board's profile and fails when it is missing. The tile file header records the F
   (rocker5: pool banks, buttons3: bank 2, buttons5: value-edit slots; rocker3 and buttons6 build). Until the
   layout uses the stream's own checks, a change that grows the text or the records is proven by a stream build
   (`tools/gen_osd_page.py --tiles`; to try another key set, set it in spec/keys/boards.tsv in a scratch copy).
-- The bench page since the Aspect row (osd3 m3-rows 2026-12-19): the long forms need 144 tiles (DP 153), the page holds 136,
-  so it uses its short forms: `Sharp`, and the hint "{up}{down} choose press select" [the Exit row took the tiles of "hold back" and says the way out itself]. The row
-  Colour holds the tiles of its shown name only, the others load when they are wanted (README.md "Loaded names"). The Sharpness row (Off | 1 .. 4,
-  2026-12-22) took the place of Power saving, which has no consumer and waits on the OSD page [one row more does not fit]. Left over the headroom: one-input 800 words (11 tiles), DP 151 (2 tiles); the large map
-  images left the bank 2 part of the stream for bank 7 on 2026-12-23 (docs/banking.md "Bank 7"). A choice of one digit
-  (Sharpness 1 .. 4) is drawn with the digit cell of the number rows, centred in its cell, so it needs no tile of its
-  own.
+- The bench panel's pages since the page tree (2026-12-23): every page in its long forms at em 33. SRAM words of 10024
+  (10240 less the headroom), with `osd_design.layout_pages`: Silma 3908 (DP 5145, audio 4205), Picture 7547, Menu
+  6866, Settings 5420, Audio 4043, Signal 8514 (DP 8875), Panel & system 9281, refused card 5763. One long settings page had
+  needed short forms (`Sharp`, no "hold back" in the hint). The row
+  Colour holds the tiles of its shown name only, the others load when they are wanted (README.md "Loaded names"). A choice
+  of one digit (Sharpness 1 .. 4) is drawn with the digit cell of the number rows, centred in its cell, so it needs no tile
+  of its own.
 - Flash: every tile set the build ships (`osd_design.flash_sets`): the landscape set (0, and the chip-rotated 90 / 270
   when the portrait tiles are equal) and the portrait tiles not in it, each tile once (no turned set: the 180 page
   turns the upright tiles at upload), for every key set (a build ships the board's one; the worst counts). Raw `tiles x 72 x 3` bytes each in 24 x 36
@@ -116,8 +116,9 @@ board's profile and fails when it is missing. The tile file header records the F
 | line pitch | 1.6 em (at least the cell height, at most the chip row height 64, limits.tsv "row height") | row height = pitch: text in the cell, the rest is space |
 | panel padding | 1.0 em sides, 0.8 em top and bottom | split optically, see "Vertical metrics" |
 | label to value | at least 2 em | values right-aligned |
-| panel width | at least 14 em | width does not jump when values change |
+| panel width | at least 14 em; menu pages 20 em | width does not jump when values or pages change |
 | title gap | +0.5 em under the title | |
+| group gap | +0.35 em | above the information pages and above Back / Exit ("Page tree") |
 | hint | 0.4 em above, 0.85 x size, dim | short form on narrow panels |
 | margin to the panel edge | max(1.5 em, 3 % of the shorter side) | floating card |
 | corners | panel 0.75 em, pill 0.45 em, rounded to the chip sizes 8 / 16 / 32 | windows 0 and 5 |
@@ -235,14 +236,43 @@ ends the running fade at once, and the change itself still plays. A page change 
 ("Memory" above: one page's tiles fit), so its overlay stays off for the build too. Everything else has no
 animation: a value, a cursor move and the quick card's value change at once.
 
+## Page tree (U3 / U5, 2026-12-23; `menu.tsv`)
+
+The menu opens on the page `Silma`, a list of pages; no setting has two places and no page is deeper than two levels.
+
+| page | rows |
+|---|---|
+| Silma | Picture, Input (DP builds: Auto, HDMI, USB-C), Audio (images with the audio output), LED (boards with LEDs), Menu, Settings; Signal, Panel & system; Exit |
+| Picture | Brightness, Contrast, Colour, Sharpness, Aspect; Back |
+| Audio | Audio, Volume, Mute; Back |
+| LED | Preset, State, Colour, Style, Level, Swap colours; Back (`../led_menu.md` "Page and rows") |
+| Menu | Rotation, Position, Transparency, Picture edit; Back |
+| Settings | Signal info, Scaler delay, Reset all settings; Back |
+| Signal, Panel & system | read-only lines; Back |
+
+- A page row ends in a dim `›` at the value edge; it opens the page whose title is its label (`../keys/README.md` "Page row
+  and Back row"), so the name the user chose stands on top of the page that comes.
+- The last row of every page is the way out: `Exit` on the first page, `Back` on the others, also on the read-only pages,
+  which are built with it selected. BACK (the held press) does the same from any row, and a key held `menu_close`
+  (`../keys/timing.tsv`) closes the whole menu from any page.
+- A small gap (`style.tsv group_gap_em` 0.35) sets the information pages and the way out apart from the settings: the
+  eye finds the last row without a line or a second colour.
+- Every menu page is `menu_w_em` 20 em wide, whatever its rows, so the card does not jump from page to page; the quick
+  card and the signal cards keep their own width.
+- A page is built with the row that has a value-edit state selected (Brightness, Volume, Position), else with its first
+  row; the menu selects its own first row before the page shows (README.md "Select records").
+- Power saving comes back with its consumer.
+  [a row that does nothing is worse than a missing one]
+
 ## Navigation and keys
 
 The bench board PCB800869 has key set **rocker3** (a 2-way rocker with a centre press; `../keys/boards.tsv`
 is the build's source, and `tools/osd_design.py` takes the default key set of a board from it): UP / DOWN move, the
-press opens a page or edits a number, cycles an enum (rule 7), held = back one page / close; an idle menu closes after
+press opens a page or edits a number, cycles an enum (rule 7), held = back one page / close, held on = the whole menu
+closes; an idle menu closes after
 `idle_close` (`../keys/timing.tsv`). Its hint lines: "{up}{down} choose   press select   hold press back" (list),
-"{up}{down} change   press done" (edit); the bench page shows the
-short forms ("Memory" above). The bench pins and mockups use rocker3.
+"{up}{down} change   press done" (edit); the menu pages show the
+short list form (menu.tsv vkind `short`: the last row says the way out). The bench pins and mockups use rocker3.
 
 The menu sees only logical events (MENU, UP, DOWN, LEFT, RIGHT, OK, BACK, POWER); each board names its key set in
 `../keys/boards.tsv` (`../keys/keysets.tsv`: rocker5, rocker3, buttons3, buttons5, buttons6). The menu states and the
@@ -251,16 +281,16 @@ RIGHT, OK starts editing a value and UP / DOWN change it, OK or BACK leaves; wit
 BACK; with three buttons, + is UP, - is DOWN and the menu key is OK (held: BACK). Every key set reaches every page,
 row and value (proved by tests/host/test_osd_menu.c).
 
-No silent choice (osd3 track: the Orientation row did nothing on the release image): a press on an
+No silent choice (osd3 track: the row now called Rotation did nothing on the release image): a press on an
 enabled row always does something the user sees; the menu never offers a choice that is then refused. A value row
 opens its edit state; an enum row takes its next choice (rule 7), and a choice its consumer refuses in this build
-(Orientation 90 / 270 did so in release builds until 2026-12-18) is skipped in the direction of the press, so
+(Rotation 90 / 270 did so in release builds until 2026-12-18) is skipped in the direction of the press, so
 the cycle holds only the choices taken; when no other choice is taken the row keeps its value. [USER;
 svc/svc_menu.c choice_put; proof tests/host/test_svc_menu.c test_every_row: a press on every enabled row with 90 /
 270 refused]
 The row's text follows the choice taken: every enum row the firmware menu enables has a value record in its page
 program at every orientation (tools/gen_osd_page.py ENUM_SETTINGS), so the row never keeps its built text while the
-setting has moved on (Orientation said 0° at 90 / 180 / 270 until 2026-12-18). [USER; proof tests/host/
+setting has moved on (it said 0° at 90 / 180 / 270 until 2026-12-18). [USER; proof tests/host/
 test_gen_osd_page.py test_fw_enum_rows_have_records, test_svc_menu.c test_every_row]
 
 Hint line: generated from `../keys/hints.tsv` for the board's key set and the menu state (list / edit), never fixed
@@ -270,7 +300,7 @@ form is used when the long one does not fit the card or the memory.
 ## Sliders
 
 Every number item (Brightness, Contrast, later volume ...) shows a horizontal slider WITH its number; enum
-items (Colour, Input, Aspect, Orientation, Sharpness, Power saving) keep text values.
+items (Colour, Input, Aspect, Rotation, Sharpness ...) keep text values; Position shows a picture ("Position" below).
 
 - Track: dim (`track`), thickness 0.22 em made even, centred on the middle of the capital letters of the row. Fill:
   `fill` (the accent's lighter tint, 3:1 on the track) from the left end up to the value. No handle in the list
@@ -306,7 +336,8 @@ items (Colour, Input, Aspect, Orientation, Sharpness, Power saving) keep text va
 - Layout: label left, slider in the middle, number right, in one row when the card can be that wide on the viewer
   (label + 0.75 em + track + 0.75 em + number); else the slider takes its own row under the label, as wide as the
   card text area. `osd_design.list_scene` decides per page from the available width (viewer minus margins).
-- Selected row: the slider's track takes the card colour and the fill the text colour on the accent pill (text on
+- Selected row: the pill covers the whole row, slider and number included, on a page as on every other row. The slider's
+  track takes the card colour and the fill the text colour on the accent pill (text on
   accent 4.8:1, card on accent 3.5:1). An edited row has no pill: track and fill as in the normal state, the handle in
   the text colour ("Highlight only in the menu").
 - Value change: rewrites only the digit cells of that row that change, the bar window, and a round end when it fills
@@ -329,7 +360,7 @@ swap the panel's width and height (portrait page set, its own fit and memory che
 own), a clear blank in front of each row so it ends at the card edge, a row taller than the cell split into a clear
 row above + a cell-high row, windows mirrored with their corner bits swapped. The host test checks that this page
 renders exactly the turned picture. 90 / 270 use the chip's auto rotation (no double size). Build default: the board
-description (`OSD_ORIENT` in board.mk); the "Orientation" item of the picture page changes it at once. Both page sets
+description (`OSD_ORIENT` in board.mk); the row "Rotation" of the page Menu changes it at once. Both page sets
 must fit, otherwise the build fails. Every build takes all four (release since 2026-12-18: the value-edit state and the
 compact cards play in a font library turn cycle at 90 / 270, README.md "Rotation"), so the item cycles 0 / 90 / 180 /
 270, and its text shows the orientation taken (an enum value record, map words only: the four choices' tiles stay
@@ -337,7 +368,7 @@ loaded at every orientation).
 
 ## Position (a setting; default chosen by the main session)
 
-Setting "OSD position": one of nine presets relative to the VIEWER (`osd_design.PLACES`, setting value = index):
+Row "Position" of the page Menu: one of nine presets relative to the VIEWER (`osd_design.PLACES`, setting value = index):
 top-left, top, top-right, left, centre, right, bottom-left, bottom, bottom-right. No free pixel position: every
 preset is universal across panels. The card keeps the margin (`margin_em` / `margin_share`) from the edges it is
 anchored to and is centred on the other axis. Presets follow the orientation: the viewer box is placed first, then
@@ -346,7 +377,15 @@ take the panel-frame top-left corner of the turned card (spec/osd/README.md "Pos
 OF-OSD-ROTATE closes); the horizontal corner is rounded down to `position_step`, up when that would eat the left
 margin, so a card edge can be up to 3 px further in than the margin. Every preset x profile x orientation x page
 must fit (build error otherwise; the host test loops all). A change while the menu is open moves the card at once:
-position registers only (ip/osd `osd_page_move`), the same tiles, map and windows.
+position registers only (ip/osd `osd_page_move`), the same tiles, map and windows. The shown card fades out, moves with
+the overlay off and fades in at its new place (README.md "Position"), so no frame shows it cut or in two places.
+
+The row's value is a picture, not a name: a small screen outline with a filled mark at the preset's place (two cells wide
+and one row high, drawn by `osd_design.place_tile` in the row's own colours). Nine names would cost the tiles of nine
+words, and "bottom left" is slower to read than a mark in a corner. The picture is in the viewer frame, as the
+presets are. Nine choices are too many to step through with OK, so OK opens the row's edit state (`../keys/README.md`
+rule 7): the pill goes, the other labels dim, UP / DOWN step through the presets with the card moving at every step, OK
+or BACK end it.
 
 A compact card is a part of the picture page's plane. At 180 / 270 the rows below its item come first in that plane,
 and the origin registers hold no negative value. So at 180 those hidden rows are folded to 2 lines per map row
@@ -379,7 +418,7 @@ card keeps its own width for now: one width for all three (the signal card's) ne
 
 ## Info values (info view, signal card, scaler delay)
 
-The info page (menu item "Info", read-only) and the signal card show the rows of `info_fields.tsv`; values come from
+The pages Signal and Panel & system (read-only) and the signal card show the rows of `info_fields.tsv`; values come from
 the timing the receiver publishes, never from the EDID. While the page shows, only digit cells and short text strips
 change (map writes, no tile load), about twice a second. Formats (digits before / after the point, unit after one
 space; `×` between sizes, `/` between totals, `·` between two values of one row):

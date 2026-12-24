@@ -227,6 +227,8 @@ void dprx_aux_init(void) BANKED
 	 * port at every byte; without this bit the address stays, belief OF-DP-15)
 	 */
 	reg_fwr(DPRX_DPCD_CTRL_DPCD_ACCESS_PORT_AUTO_INC, FIELD_ON);
+	/* a bit of the lanes' FIFO the factory sets here, meaning open */
+	reg_fwr(DPRX_CHFIFO_CTRL_FIFO_OPT, FIELD_ON);
 	/* the EDID the AUX block serves as the I2C device 0x50 */
 	ddc_dp_edid();
 	dpcd_setup();

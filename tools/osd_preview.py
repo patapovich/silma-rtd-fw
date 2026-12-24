@@ -19,6 +19,7 @@ import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import osd_layout as L  # noqa: E402
+import target  # noqa: E402
 
 TRANSPARENT = 0xFF  # page_hash.md step 5 (pixel no window and no cell covers)
 HASH_VERSION = 'v1'
@@ -133,7 +134,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--page', default='info')
     ap.add_argument('--version', required=True)
-    ap.add_argument('--panel', default=os.path.join(root, 'spec', 'panel', 'lp097qx1.tsv'))
+    ap.add_argument('--panel', default=os.path.join(root, 'spec', 'panel', target.load(root).panel + '.tsv'))
     ap.add_argument('--tree', default=root)
     ap.add_argument('--png')
     ap.add_argument('--hash', action='store_true')

@@ -1,5 +1,5 @@
 step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
-1	NOTE	block: digital volume, DAC and outputs (spec/audio/README.md A13-A18, O1-O5); writers ip/audio/audio_dvc.c, ip/audio/audio_dac.c, board/pcb800869/audio_out.c	-	-	-	const	-	DEBUG images without LAB and DP, after C5 48 04 01 only; the order and the times are svc/svc_audio.c	-	-	main	-	-	-
+1	NOTE	block: digital volume, DAC and outputs (spec/audio/README.md A13-A18, O1-O5); writers ip/audio/audio_dvc.c, ip/audio/audio_dac.c, board/pcb800869/audio_out.c	-	-	-	const	-	DEBUG images without LAB, after Audio On or C5 48 04 01; the order and the times are svc/svc_audio.c	-	-	main	-	-	-
 2	NOTE	rule AUD.AMP: the amplifier mute	-	-	-	const	-	FE24 = 1 is the one value the audio code writes (board_amp_mute); amp_release = forbidden, spec/board/pcb800869_audio.tsv	-	-	main	-	-	-
 3	W	MCU:0xFE24	-	0x01	-	const	SYS_PIN_AMP_MUTE = 1: muted	first step of the start and of every mute	-	-	main	MFE.24	-	-
 4	NOTE	verb audio_dvc_target(0): before anything opens	-	-	-	const	-	the reset target is full scale	-	-	main	-	-	-
@@ -13,7 +13,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 12	NOTE	verb audio_dvc_direct(1): the gain in use = 0 at once	-	-	-	const	-	only while the receiver's output gate is closed and the gain read back is not 0: after a reset, or a ramp down whose samples stopped	-	-	main	-	-	-
 13	RMW	P08:0x08A0	0x80	0x00	-	const	AUDIO_DVC_CTRL.dvc_en = 0: no ramp	then audio_dvc_target(0)	-	-	main	P08.A0.dvc_en	-	-
 14	RMW	P08:0x08A0	0x80	0x80	-	const	AUDIO_DVC_CTRL.dvc_en = 1	audio_dvc_direct(0), once the gain read back is 0, before the gate opens	-	-	main	P08.A0.dvc_en	-	-
-15	NOTE	stage 1 (audio_dac_stage AUD_DAC_INIT)	-	-	-	const	-	with the panel powered	-	-	main	-	-	-
+15	NOTE	stage 1 (audio_out_stage AUD_OUT_INIT)	-	-	-	const	-	with the panel powered	-	-	main	-	-	-
 16	W	P10:0x102C	-	0x03	-	const	pin 71 = audio reference	-	-	-	main	P10.2C.fn	-	-
 17	W	P10:0x102D	-	0x03	-	const	pin 72 = audio speaker out L	-	-	-	main	P10.2D.fn	-	-
 18	W	P10:0x102E	-	0x03	-	const	pin 73 = audio speaker out R	-	-	-	main	P10.2E.fn	-	-
@@ -39,10 +39,10 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 38	RMW	P06:0x06C6	0x08	0x08	-	const	stage 4: AUDIO_LINE_OUT.reg_aout_norm = 1	-	-	-	main	P06.C6.reg_aout_norm	-	-
 39	RMW	P06:0x06C7	0x08	0x08	-	const	AUDIO_HP_OUT.reg_hp_norm = 1	-	-	-	main	P06.C7.reg_hp_norm	-	-
 40	RMW	P06:0x06C5	0x01	0x00	-	const	reg_vcm_ready = 0: the DAC is ready	-	-	-	main	P06.C5.reg_vcm_ready	-	-
-41	NOTE	for each rate, while nothing plays: audio_dac_range, audio_dvc_window	-	-	-	const	-	P06.D4 bits 7:6 = 0 up to 64 kHz, 1 up to 128 kHz, 2 above; P08.A3 bits 3:0 = 0; P08.A4 = the samples of 2 ms x 25 / 64: a full ramp (512 steps) ends in 400 ms at every rate, also in silence	-	-	main	-	-	-
+41	NOTE	for each rate, while nothing plays: audio_out_range, audio_dvc_window	-	-	-	const	-	P06.D4 bits 7:6 = 0 up to 64 kHz, 1 up to 128 kHz, 2 above; P08.A3 bits 3:0 = 0; P08.A4 = the samples of 2 ms x 25 / 64: a full ramp (512 steps) ends in 400 ms at every rate, also in silence	-	-	main	-	-	-
 42	NOTE	unmute	-	-	-	const	-	audio_fifo_watch(1), target = volume x 0x3FFF / 100 with its take-over, wait for P08.A9 bit 7 = 1 and the read-back = target; no amplifier release on this board	-	-	main	-	-	-
 43	NOTE	mute	-	-	-	const	-	board_amp_mute first, target 0, the same wait or 400 ms, audio_fifo_watch(0)	-	-	main	-	-	-
-44	NOTE	the way down (AUD_DAC_OFF), after a mute	-	-	-	const	-	C5 48 04 00, or the panel without power	-	-	main	-	-	-
+44	NOTE	the way down (AUD_OUT_OFF), after a mute	-	-	-	const	-	C5 48 04 00, or the panel without power	-	-	main	-	-	-
 45	RMW	P06:0x06C5	0x01	0x00	-	const	reg_vcm_ready = 0	-	-	-	main	P06.C5.reg_vcm_ready	-	-
 46	RMW	P06:0x06C6	0x08	0x00	-	const	reg_aout_norm = 0	-	-	-	main	P06.C6.reg_aout_norm	-	-
 47	RMW	P06:0x06C7	0x08	0x00	-	const	reg_hp_norm = 0	-	-	-	main	P06.C7.reg_hp_norm	-	-

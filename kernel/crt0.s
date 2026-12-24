@@ -26,16 +26,16 @@
 	; HOME_BANK: the image's home bank, 0 or 1 in layout L1b (build/<variant>/gen/layout.inc,
 	; made by the Makefile from LAYOUT; spec/update/layout.md)
 	.include	"layout.inc"
+	; the board's pins: four macros
+	.include	"crt0_pins.s"
 	.if	HOME_BANK
 	.globl	_k_pbank
 	.endif
 
 	.area	HOME	(CODE)
 __crt0:
-	; VBUS source switch off (SFR.P3.7, pin 23) before anything else: the latch only. After a
-	; chip reset or a power-on it is 1 and the pin an input that reads high; an ISP-halt
-	; restart keeps the pin an output and its latch 0 (BL-087)
-	clr	0xB7
+	; the board's pins that cannot wait for the bank control (board/<board>/crt0_pins.s)
+	board_pins_first
 	; code bank 0, the first XDATA write after reset; in layout L1b the home bank, which the
 	; loader's hand-over has mapped already (spec/update/boot.md UP.B.HAND): bank 0 is the
 	; loader there
@@ -56,12 +56,7 @@ __crt0:
 	movx	@dptr,a
 	inc	dptr			; FFFE
 	movx	@dptr,a
-	; pin 23 push-pull, driven 0 by the latch above: the VBUS switch is held off from here on
-	; instead of following the high input level until phase 02. As soon
-	; as the bank control above maps the scaler pages
-	mov	dptr,#0x100F
-	mov	a,#0x01
-	movx	@dptr,a
+	board_pins_mapped
 	; DDC1 control 2 as found (into the snapshot, R1), then released to 0x18: a warm
 	; reset may keep the SCL hold (bit 0) of a debug-slave reply that never ended (open fact
 	; OF-SOFRST)
@@ -129,16 +124,16 @@ __crt0:
 	inc	dptr			; D769
 	mov	a,r1
 	movx	@dptr,a
-	; (M1a) the panel pins as the reset left them, into D76A-D76C: FE21 (pin 78),
-	; P10_31 and P10_33 (pin 78 and pin 79 functions): open facts OF-VCCGLITCH, OF-SCALER-RESET.
-	; Reads only.
-	mov	dptr,#0xFE21
+	; (M1a) three pin registers of the board as the reset left them, into D76A-D76C, before
+	; anything below changes them: open facts OF-VCCGLITCH, OF-SCALER-RESET. Reads only.
+	.if	BOARD_SNAP
+	mov	dptr,#BOARD_SNAP_A
 	movx	a,@dptr
 	mov	r2,a
-	mov	dptr,#0x1031
+	mov	dptr,#BOARD_SNAP_B
 	movx	a,@dptr
 	mov	r3,a
-	mov	dptr,#0x1033
+	mov	dptr,#BOARD_SNAP_C
 	movx	a,@dptr
 	mov	r4,a
 	mov	dptr,#0xD76A
@@ -150,23 +145,9 @@ __crt0:
 	inc	dptr
 	mov	a,r4
 	movx	@dptr,a
-	; (rule M1A.CRT0.PINS, OF-VCCGLITCH): the panel pins safe a few microseconds
-	; after any reset. An ISP-halt restart keeps a lit panel's FE23 = 0, FE21 = 1 and both pin
-	; functions; a chip reset leaves FE21 = 1 and pin 78 an input on the board's pull. Latches
-	; first (backlight before VCC, rule M1A.BL.FIRST), then the functions: pin 79 open drain
-	; (released), pin 78 push-pull (driven 0). Phase 02 writes all four again.
-	mov	dptr,#0xFE23		; backlight enable released (off)
-	mov	a,#0x01
-	movx	@dptr,a
-	mov	dptr,#0xFE21		; panel VCC latch off
-	clr	a
-	movx	@dptr,a
-	mov	dptr,#0x1033		; pin 79 open drain
-	mov	a,#0x02
-	movx	@dptr,a
-	mov	dptr,#0x1031		; pin 78 push-pull
-	mov	a,#0x01
-	movx	@dptr,a
+	.endif
+	; (rule M1A.CRT0.PINS) the board's pins safe a few microseconds after any reset
+	board_pins_safe
 	; watchdog clear, N = 8 (within 500 ms of reset)
 	mov	dptr,#0xFFEA
 	mov	a,#0x47

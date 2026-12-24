@@ -9,7 +9,7 @@ kernel/isr_exint0.c	main	all	kernel: common area
 kernel/isr_exint1.c	main	all	kernel: common area
 kernel/isr_int2_wdt.c	main	all	kernel: common area
 hal/reg.c	main	all	hardware access layer: common area
-hal/gpio.c	main	all	hardware access layer: common area
+board/{BOARD}/gpio.c	main	all	board: the pins (interface hal/gpio.h), common area
 hal/clk.c	main	all	hardware access layer: common area
 hal/delay.c	main	all	hardware access layer: common area
 hal/clk_pll.c	main	!xtal	the RUN clock (SILMA_CLK_RUN=1); xtal images run on the crystal
@@ -17,32 +17,35 @@ hal/led_pwm.c	main	all	red LED hardware PWM0 (spec/led.md, BL-155 part 1; core t
 hal/led_soft.c	main	all	green LED software PWM on the kernel tick (spec/led.md "Green LED", BL-155 part 2; core test 11 is its bench proof, spec/core_test.md): every image, the LED service dims the green LED by it (spec/led_menu.md; hal/led_soft.h LED_SOFT_IMAGE). Hardware access layer: common area (the LED service, the bank-5 core test and the erase callers call it)
 hal/bl_pwm.c	main	blpwm	backlight PWM (spec/backlight.md "Release slice"): release and DEBUG images without LAB, RUN clock
 kernel/bl_pwm_run.c	main	blpwm	backlight PWM run part (spec/backlight.md), as hal/bl_pwm.c
-svc/svc_dbg.c	hicode | dp: main	debug	DEBUG only: debug slave commands and checks; main context only, called by the scheduler and init in the common area, reaches the banks through BANKED entries only: HICODE (code and constants) in DEBUG and LAB images (LAB: silma-colour2, LAB main area; DEBUG: main area relief, buildinfra4); DEBUG DP keeps it in the main area (DP HICODE ~0.8 KB free)
-svc/svc_panel_dbg.c	hicode | dp: main	debug	DEBUG only: the panel commands of the debug port (pnl_dbg_cmd, pnl_bl_pwm_cmd), called only by svc/svc_panel.c cmd_run (main context, common area): HICODE (main area relief, buildinfra4); DEBUG DP keeps it in the main area (DP HICODE ~0.8 KB free)
+svc/svc_dbg.c	bank7	debug	DEBUG only: debug slave commands and checks; two BANKED entries called by the scheduler and init in the common area, main context only, calls the common area and BANKED entries only: bank 7 (main area and HICODE relief, buildinfra BL-347; HICODE before, DEBUG DP main area)
+svc/svc_panel_dbg.c	hicode | dp: main	debug	DEBUG only: the panel commands of the debug port (pnl_dbg_cmd, pnl_bl_pwm_cmd), called only by svc/svc_panel.c cmd_run (main context, common area), calls the plain HICODE function svc_disp_background: HICODE (main area relief, buildinfra4); DEBUG DP main area (its HICODE holds the DP receiver and is the fuller of the two, buildinfra BL-347)
 ip/dbgslave/dbgslave_dbg.c	main	debug	DEBUG only: debug slave commands and checks
 kernel/wdt_dbg.c	main	debug	DEBUG only: debug slave commands and checks
-lib/rate_window.c	hicode | dp: main	debug	DEBUG: the HR2 glitch-rate window, called only by svc/svc_hdmi_hr.c (HICODE, main context): HICODE with its caller (main area relief, buildinfra4); DEBUG DP keeps it in the main area (DP HICODE ~0.8 KB free)
-svc/svc_bl_sync_dbg.c	hicode	debug !lab !dp	DEBUG backlight PWM lock to the display frames C5 4D (BL-187, spec/backlight.md "Frame lock"): two BANKED entries called by svc_panel_dbg and svc_dbg, main context only, calls the common area, HICODE and BANKED entries: HICODE (bank 6 until the linear-light colour tables and the slider bar windows filled it). Not in LAB (no PWM) nor DP images (XDATA), release never
-ip/scaler/scaler_edge_dbg.c	hicode	debug !lab !dp	DEBUG time of a display frame edge on the PWM time base (BL-187), called by svc/svc_bl_sync_dbg.c only: HICODE with it
-svc/svc_audio_dbg.c	hicode	debug !lab !dp	DEBUG audio command C5 48 (spec/audio/README.md S8), called by svc/svc_dbg.c, main context only: HICODE with its caller; DEBUG images without LAB and DP (LAB main area, DP XDATA and HICODE have no room; bank 7 when its caller can call a bank), release never
-ip/hdmi_rx/mac_audio.c	bank7	debug !lab !dp	audio side of the receiver MAC (spec/seq/rx_audio.tsv): entries BANKED for svc/svc_audio_dbg.c in HICODE, the port functions of the audio verbs in the bank; bank 7, the audio bank, release never
-ip/ddc/ddc_feat.c	bank5	debug !lab !dp	the served EDID with optional features (design:audio), one BANKED entry called by svc/svc_audio_set.c, main context only, calls the common area and lib/edid_feat.c: bank 5 (from bank 7 on 2026-12-23, its room holds the tile pool of the page Audio); DEBUG images without LAB and DP (LAB main area and DP XDATA have no room for the command), release never
-lib/edid_feat.c	bank5	debug !lab !dp	one byte of the EDID with a feature on, called by ip/ddc/ddc_feat.c (plain call, same bank): bank 5 with it, release never
-board/{BOARD}/edid_feat.c	bank5	debug !lab !dp	board: the generated audio blocks of the EDID (make edid), CODE constants read only by lib/edid_feat.c (MOVC reads the mapped bank): bank 5 with it, release never
-ip/hdmi_rx/mac_audio_play.c	bank7	debug !lab !dp	the receiver side of playing (spec/seq/rx_audio_play.tsv), called by svc/svc_audio.c and svc/svc_audio_run.c: bank 7 with them, release never
-svc/svc_audio_run.c	bank7	debug !lab !dp	the audio output of a DEBUG image (spec/audio/README.md S9), entries BANKED, called by svc/svc_audio_dbg.c in HICODE; bank 7, the audio bank, release never
-svc/svc_audio_set.c	bank5	debug !lab !dp	the audio settings and the served EDID (spec/audio/README.md S10): entries BANKED for svc/svc_set.c (bank 6), svc/svc_audio_dbg.c (HICODE) and svc/svc_audio_run.c (bank 7); calls the common area, ip/ddc/ddc_feat.c in the same bank and BANKED entries only: bank 5 with it, release never
-svc/svc_audio.c	bank7	debug !lab !dp	the audio service (spec/audio/README.md S3), called by svc/svc_audio_run.c: bank 7 with it, release never
-ip/audio/audio_dvc.c	bank7	debug !lab !dp	volume block and peak detector verbs (spec/seq/audio_out.tsv), called by the audio service: bank 7 with it, common-area calls only, release never
-ip/audio/audio_dac.c	bank7	debug !lab !dp	DAC verbs (spec/seq/audio_out.tsv), called by the audio service: bank 7 with it, common-area calls only, release never
-lib/audio_play.c	bank7	debug !lab !dp	audio math of a playing image, its rate table read only here: bank 7 with its callers, release never
-board/{BOARD}/audio_out.c	bank7	debug !lab !dp	board: audio pins and the amplifier mute, called by ip/audio/audio_dac.c and svc/svc_audio.c: bank 7 with them, release never
+lib/rate_window.c	bank7	debug	DEBUG: the HR2 glitch-rate window, BANKED entries called only by svc/svc_hdmi_hr.c (HICODE, main context), pure: bank 7 (main area and HICODE relief, buildinfra BL-347; HICODE before, DEBUG DP main area)
+svc/svc_bl_sync_dbg.c	bank7	debug !lab !dp	DEBUG backlight PWM lock to the display frames C5 4D (BL-187, spec/backlight.md "Frame lock"): two BANKED entries called by svc_panel_dbg and svc_dbg, main context only, calls the common area and BANKED entries: bank 7 (from HICODE, buildinfra BL-347). Not in LAB (no PWM) nor DP images (XDATA), release never
+ip/scaler/scaler_edge_dbg.c	bank7	debug !lab !dp	DEBUG time of a display frame edge on the PWM time base (BL-187), called by svc/svc_bl_sync_dbg.c only: bank 7 with it
+svc/svc_audio_dbg.c	hicode	aout	DEBUG audio command C5 48 (spec/audio/README.md S8), called by svc/svc_dbg.c, main context only: HICODE with its caller; DEBUG images without LAB (its main area has no room; bank 7 when its caller can call a bank), release never
+ip/hdmi_rx/mac_audio.c	bank7	aout	audio side of the receiver MAC (spec/seq/rx_audio.tsv): entries BANKED for svc/svc_audio_dbg.c in HICODE, the port functions of the audio verbs in the bank; bank 7, the audio bank, release never
+ip/ddc/ddc_feat.c	bank5	aout	the served EDID with optional features (design:audio), one BANKED entry called by svc/svc_audio_set.c, main context only, calls the common area and lib/edid_feat.c: bank 5 (from bank 7 on 2026-12-23, its room holds the tile pool of the page Audio); DEBUG images without LAB (its main area has no room for the command), release never
+lib/edid_feat.c	bank5	aout	one byte of the EDID with a feature on, called by ip/ddc/ddc_feat.c (plain call, same bank): bank 5 with it, release never
+board/{BOARD}/edid_feat.c	bank5	aout	board: the generated audio blocks of the EDID (make edid), CODE constants read only by lib/edid_feat.c (MOVC reads the mapped bank): bank 5 with it, release never
+ip/hdmi_rx/mac_audio_play.c	bank7	aout	the receiver side of playing (spec/seq/rx_audio_play.tsv), called by svc/svc_audio.c and svc/svc_audio_run.c: bank 7 with them, release never
+svc/svc_audio_run.c	bank7	aout	the audio output of a DEBUG image (spec/audio/README.md S9), entries BANKED, called by svc/svc_audio_dbg.c in HICODE; bank 7, the audio bank, release never
+svc/svc_audio_set.c	bank5	aout	the audio settings and the served EDID (spec/audio/README.md S10): entries BANKED for svc/svc_set.c (bank 6), svc/svc_audio_dbg.c (HICODE) and svc/svc_audio_run.c (bank 7); calls the common area, ip/ddc/ddc_feat.c in the same bank and BANKED entries only: bank 5 with it, release never
+svc/svc_audio.c	bank7	aout	the audio service (spec/audio/README.md S3), called by svc/svc_audio_run.c: bank 7 with it, release never
+ip/audio/audio_dvc.c	bank7	aout	volume block and peak detector verbs (spec/seq/audio_out.tsv), called by the audio service: bank 7 with it, common-area calls only, release never
+ip/audio/audio_dac.c	bank7	aout dac	DAC verbs (spec/seq/audio_out.tsv), called by the audio service: bank 7 with it, common-area calls only, release never
+ip/audio/audio_dout.c	bank7	aout dout	digital output verbs (spec/audio/README.md A17, S12), called by the audio service: bank 7 with it. Boards without the chip's DAC only: no such board exists, compile check (make AUDIO=dout)
+lib/audio_play.c	bank7	aout	audio math of a playing image, its rate table read only here: bank 7 with its callers, release never
+board/{BOARD}/audio_out.c	bank7	aout dac	board: audio pins and the amplifier mute, called by ip/audio/audio_dac.c and svc/svc_audio.c: bank 7 with them, release never
+tests/host/boards/audio_dout/audio_out.c	bank7	aout dout	compile check of a board with digital outputs (make AUDIO=dout): its audio pins and amplifier hook, in place of board/{BOARD}/audio_out.c
 svc/svc_colour_dbg.c	bank6	debug !lab !dp	colour stage proof command (design:colour): one BANKED entry called by svc_dbg, main context only, calls only the common area, its own bank and the scaler (BANKED, bank 5): bank 6 (DEBUG bank 5 had 275 B left after the sharpness op, silma-colour bank5-room; was bank 5 since silma-colour, bank 4 before). Not in LAB images (silma-colour2: LAB main area 31 B over) nor DP images (silma-colour: 1301 B, the DP OSD pool tail leaves bank 4 about 600 B and DP bank 5 is full); the colour proofs run on DEBUG images
 ip/colour/colour.c	bank6	debug !lab !dp	colour stage verbs called by svc/svc_colour_dbg.c in the same bank (bank 6) (design:colour), as svc/svc_colour_dbg.c; other builds compile it unlinked (UNLINKED_SRCS) until a user setting calls it
 ip/colour/colour_curves.c	bank6	debug !lab !dp	generated tone-map curves (make curves, spec/colour/curves.tsv, design:hdr): const data of ip/colour/colour.c colour_gamma_curve() in its bank (bank 6), as ip/colour/colour.c; other builds compile it unlinked (UNLINKED_SRCS)
 ip/colour/colour_matrices.c	bank6	debug !lab !dp	generated preset matrices (make matrices, spec/colour/matrices.tsv, design:colour "Preset matrices"): const data of ip/colour/colour.c colour_matrix_coef() / colour_matrix_scale() in its bank (bank 6), as ip/colour/colour.c; other builds compile it unlinked (UNLINKED_SRCS)
-ip/colour/shp_dbg.c	hicode	debug !lab !dp	DEBUG sharpness block settings (OF-COLOUR-SHP), two BANKED entries called by svc/svc_colour_dbg.c (bank 6), main context only, calls the BANKED ip/colour/csc.c: HICODE (banks 5 and 6 have no room left in DEBUG builds)
+ip/colour/shp_dbg.c	bank7	debug !lab !dp	DEBUG sharpness block settings (OF-COLOUR-SHP), two BANKED entries called by svc/svc_colour_dbg.c (bank 6), main context only, calls the BANKED ip/colour/csc.c: bank 7 (from HICODE, buildinfra BL-347; banks 5 and 6 have no room left in DEBUG builds)
 ip/edp/edp_efuse_dbg.c	bank5	debug !lab !dp	DEBUG eFuse dump C5 4C (BL-159, spec/edp/efuse_dump.md): DEBUG builds, bank 5, one BANKED entry, main context only, calls only the common area; LAB has no main-area room for the INT1 part, DP no XDATA room for the 18-byte window, release never
+ip/edp/edp_ssc_dbg.c	bank5	debug !lab !dp	DEBUG spread spectrum sampler C5 4E (BL-178, spec/edp/edp_phy.md "Spread spectrum"): DEBUG builds, bank 5, one BANKED entry, main context only, calls nothing; LAB has no main-area room for the INT1 part, DP no XDATA room for the 132-byte window, release never
 ip/core/core_test_dbg.c	bank5	debug !lab !dp	DEBUG 8051 core test C5 41 (BL-145, spec/core_test.md): DEBUG builds, bank 5, one BANKED entry, main context only, calls only its own static routines; LAB has no main-area room for the INT1 part, DP no XDATA room, release never
 ip/ddc/ddc.c	main	all	common area (M0 / M1a block, called from bank 0 or a handler)
 ip/dbgslave/dbgslave.c	main	all	common area (M0 / M1a block, called from bank 0 or a handler)
@@ -52,7 +55,11 @@ variant/dp/ip/osd/osd_tiles.c	bank2	dp	generated OSD tiles of the DP page stream
 variant/audio/ip/osd/osd_tiles.c	bank2	audio	generated OSD tiles of the page stream with the page Audio (make osd; spec/osd/README.md "Audio page"): bank 2
 ip/osd/osd_tiles.c	bank2	!dp !audio	generated packed OSD tiles (make osd): the OSD data bank 2 (docs/banking.md "Bank 2"); not DP builds, not the images with the audio output
 ip/osd/osd_tile_read.c	bank2	all	the one reader of the bank 2 tiles, BANKED
-ip/osd/osd_bar.c	bank5 | debug !dp: bank6	all	the slider bar and handle windows, BANKED, main context only, calls the common area and osd_tile_read (BANKED, bank 2) for the bar records of the stream: bank 5, DEBUG / LAB images without DP bank 6 (their bank 5 was too full with it while it held a tile pool part, until 2026-12-23; DP bank 6 has no room). Bank 1 is nearly full; it left bank 2 for the stream's room (BL-126 stage 4c)
+ip/osd/osd_bar.c	bank5 | lab: bank6 | debug !lab !dp: bank7	all	the slider bar and handle windows, BANKED, main context only, calls the common area and osd_tile_read (BANKED, bank 2) for the bar records of the stream: bank 5, LAB images bank 6 (LAB / DEBUG bank 5 was too full with it while it held a tile pool part, until 2026-12-23), DEBUG images bank 7 (from bank 6, which was full, buildinfra BL-355). Bank 1 is nearly full; it left bank 2 for the stream's room (BL-126 stage 4c)
+variant/dp/ip/osd/osd_letters.c	bank3	dp	generated letters and texts of the DP page stream: bank 3
+variant/audio/ip/osd/osd_letters.c	bank3	audio	generated letters and texts of the page stream with the page Audio: bank 3
+ip/osd/osd_letters.c	bank3	!dp !audio	generated letters and texts of the OSD pages (make osd): bank 3 (docs/banking.md "Bank 3"); not DP builds, not the images with the audio output
+ip/osd/osd_text.c	bank3	all	puts the tiles of a text together from its letters, BANKED, main context only: bank 3, the bank of the letters
 variant/dp/ip/osd/osd_pool.c	bank3	dp	generated OSD tile pool of the DP page stream: bank 3
 variant/audio/ip/osd/osd_pool.c	bank3	audio	generated OSD tile pool of the page stream with the page Audio: bank 3
 ip/osd/osd_pool.c	bank3	!dp !audio	generated OSD tile pool (make osd): bank 3 (docs/banking.md "Bank 3"); not DP builds, not the images with the audio output
@@ -67,12 +74,12 @@ ip/osd/osd_pool7.c	bank7	!dp !audio	generated OSD tile pool part past bank 4 and
 ip/osd/osd_pool7_read.c	bank7	all	the one reader of the bank 7 pool, BANKED
 svc/svc_osd.c	bank1	all	the OSD service, bank 1
 svc/svc_osd_live.c	bank6	all	live values of the OSD info pages, BANKED: bank 6 (from bank 2 with the slider bar windows 2026-12-19; it reads no stream bytes itself)
-ip/sar_adc/sar_adc.c	bank1	all	keys service, bank 1, called only from svc_keys in the same bank
-lib/key_scan.c	bank1	all	keys service, bank 1, called only from svc_keys in the same bank
-lib/key_event.c	bank1	all	keys service, bank 1, called only from svc_keys in the same bank
-board/{BOARD}/keys_cfg.c	bank1	all	generated key table (make keys), bank 1 with the keys service
-svc/svc_keys.c	bank1	all	the keys service (M3 2026-12-15): bank 1, entry svc_keys_run BANKED from the scheduler
-svc/svc_menu.c	bank1	all	the firmware menu, bank 1, called by svc_keys; calls the OSD service (bank 1) and the common area
+ip/sar_adc/sar_adc.c	bank7	all	keys service, bank 7, called only from svc_keys in the same bank
+lib/key_scan.c	bank7	all	keys service, bank 7, called only from svc_keys in the same bank
+lib/key_event.c	bank7	all	keys service, bank 7, called only from svc_keys in the same bank
+board/{BOARD}/keys_cfg.c	bank7	all	generated key table (make keys), bank 7 with the keys service
+svc/svc_keys.c	bank7	all	the keys service (M3 2026-12-15): entry svc_keys_run BANKED from the scheduler, main context only, calls the common area and BANKED entries (the menu in bank 1): bank 7 (from bank 1 2026-12-23, room for the menu pages)
+svc/svc_menu.c	bank1	all	the firmware menu, bank 1, BANKED entries called by svc_keys (bank 7); calls the OSD service (bank 1) and the common area
 lib/osd_menu.c	bank1	all	the firmware menu, bank 1
 variant/dp/board/{BOARD}/menu_cfg.c	bank1	dp	generated DP menu page table (make keys; spec/osd/README.md "Input rows in DP builds"), bank 1
 variant/audio/board/{BOARD}/menu_cfg.c	bank1	audio	generated menu page table with the page Audio (make keys; spec/osd/README.md "Audio page"), bank 1
@@ -92,7 +99,7 @@ svc/svc_clk.c	main	all	service of M0 / M1a: common area
 svc/svc_status.c	main	all	service of M0 / M1a: common area
 svc/svc_panel.c	main	all	panel service step machine and the helpers every panel module shares (pnl_go, pnl_divert, pnl_set_state, pnl_error, pnl_since, pnl_video_running, ...): called from code banks 1 / 4 / 5 and from HICODE, and banked code may call only the common area (docs/banking.md): common area. Not reached from any handler (threads.json, buildinfra6 2026-12-17)
 svc/svc_panel_lt.c	bank5	all	eDP link training steps (spec/seq/link_training.tsv), called only by the step machine of svc/svc_panel.c, main context only, calls the common area (edptx_training_begin BANKED: it reaches the HICODE sequencer): bank 5, every step BANKED (main area relief, buildinfra6). Its waits and AUX transfers run in the common area, so a step's timing does not depend on the bank call
-svc/svc_panel_power.c	main	all	panel power on / off steps: they call HICODE (svc_disp_error, not BANKED) and the LAB bank 5 option verbs; bank code cannot call plain HICODE functions (docs/banking.md), so the common area until those calls get BANKED entries. Not reached from any handler
+svc/svc_panel_power.c	main | debug !lab !dp: hicode	all	panel power on / off steps, called only by the step machine of svc/svc_panel.c (scheduler, main context): they call HICODE (svc_disp_error, not BANKED) and the LAB bank 5 option verbs; bank code cannot call plain HICODE functions (docs/banking.md), so bank 0: the common area, in DEBUG images without LAB and DP HICODE (their INT1 and Timer2 handlers fill the main area, buildinfra BL-347). Not reached from any handler
 svc/svc_panel_jobs.c	main	all	panel jobs (link monitor, retrain, AUX requests): call the HICODE display helpers svc_disp_running / _dvs_clear / _dvs_seen / _crc_read (not BANKED); bank code cannot call plain HICODE functions (docs/banking.md): common area. Not reached from any handler
 svc/svc_panel_psave.c	bank6 | !debug dp: bank1	all	M2 power-saving entry and wake, one BANKED entry, main context only, calls only the common area: bank 6 (from bank 1 2026-12-19, room for the menu page made ready and the no signal card); release DP bank 1 again (colour srgb: bank 6 needs the room for ip/colour/srgb.c)
 board/{BOARD}/edid_bytes.c	main	all	board: the generated EDID bytes (make edid; was board.mk BOARD_CSRCS)
@@ -142,11 +149,12 @@ ip/dpll/dpll_fit.c	bank6 | dp: bank2	all	DPLL charge pump / PI fit, pure 32-bit 
 panel/panel.c	hicode	all	panel verbs: HICODE (as svc/svc_disp_boot.c)
 svc/svc_hdmi_hr.c	hicode	debug	DEBUG: M1b module, HICODE
 svc/svc_disp_sleep.c	bank5	all	display path service, power saving part (spec/power/power.md P7, P8): the display clock stop and start, two BANKED entries called by svc_hdmi_pwr, main context only, calls BANKED entries: bank 5 beside ip/dpll/dpll_nf.c (HICODE of DEBUG DP and bank 0 of release DP are full)
+svc/svc_clk_sleep.c	bank5	!dp !xtal	clock service, power saving part (spec/power/power.md P10): block clocks and MCU on the crystal, M2PLL off while the receiver sleeps, two BANKED entries called by svc_hdmi (HICODE) and svc_disp_sleep, main context only, calls the common area only: bank 5 beside svc/svc_disp_sleep.c
 svc/svc_disp_dbg.c	hicode	debug	DEBUG: M1b module, HICODE
 kernel/now_ms_dbg.c	hicode	debug	DEBUG: M1b module, HICODE
 board/{BOARD}/hdmi.c	hicode	all	board hook of the HDMI receiver, HICODE with the M1b modules (was board.mk BOARD_M1B_SRCS)
 ip/dbgslave/dbgslave_ci.c	bank6	all	M3 (spec/settings/, spec/ddcci/, spec/flash/; old Makefile list M3_SRCS): code bank 6, every variant (banks 1-4 had no room for M3 after the OSD rotation, BANKS-m3-1); calls between M3 modules stay in bank 6, entries other banks call are BANKED, main context only
-lib/bl_duty.c	bank6	blpwm	backlight level math (spec/backlight.md BLD.CURVE, BLD.DARK), pure, one BANKED entry, called by hal/bl_pwm.c (main context only), calls nothing: bank 6 (room; 32-bit math, the DEBUG DP main area is nearly full)
+lib/bl_duty.c	bank6 | debug dp: bank7	blpwm	backlight level math (spec/backlight.md BLD.CURVE, BLD.DARK), pure, one BANKED entry, called by hal/bl_pwm.c (main context only), calls nothing: bank 6 (room; 32-bit math, the DEBUG DP main area is nearly full); DEBUG DP bank 7 (bank 6 there holds the settings and DDC/CI code of the audio output too)
 lib/settings_log.c	bank6	all	M3 (spec/settings/, spec/ddcci/, spec/flash/; old Makefile list M3_SRCS): code bank 6, every variant (banks 1-4 had no room for M3 after the OSD rotation, BANKS-m3-1); calls between M3 modules stay in bank 6, entries other banks call are BANKED, main context only
 lib/settings_values.c	bank6	all	M3 (spec/settings/, spec/ddcci/, spec/flash/; old Makefile list M3_SRCS): code bank 6, every variant (banks 1-4 had no room for M3 after the OSD rotation, BANKS-m3-1); calls between M3 modules stay in bank 6, entries other banks call are BANKED, main context only
 lib/mccs.c	bank6	all	M3 (spec/settings/, spec/ddcci/, spec/flash/; old Makefile list M3_SRCS): code bank 6, every variant (banks 1-4 had no room for M3 after the OSD rotation, BANKS-m3-1); calls between M3 modules stay in bank 6, entries other banks call are BANKED, main context only
@@ -164,6 +172,7 @@ chip/{CHIP}/seq_tables_dp.c	hicode	dp	DP builds (spec/dp/README.md): HICODE
 board/{BOARD}/dpcd_caps.c	hicode	dp	DP builds (spec/dp/README.md): HICODE
 chip/{CHIP}/chip_dp.c	hicode	dp	DP builds (spec/dp/README.md): HICODE
 ip/dp_rx/dp_rx.c	hicode	dp	DP builds (spec/dp/README.md): HICODE
+ip/dp_rx/dp_audio.c	bank7	debug dp	DEBUG DP builds: the audio side of the DP receiver (spec/seq/dprx_audio.tsv, BL-274), called by svc/svc_audio_run.c (plain calls, same bank), one BANKED entry for svc/svc_audio_dbg.c, main context only: bank 7 with its caller
 ip/dp_rx/dp_stream.c	bank7	dp	DP builds: the stream side of the DP receiver (attributes, stream clock, made timing, output), its entries BANKED, main context only, calls the common area and BANKED entries: bank 7 (BL-322: the DEBUG DP HICODE was full; the attribute reads were in ip/dp_rx/dp_rx.c)
 ip/dp_rx/dp_lane.c	hicode	dp	DP builds (spec/dp/README.md): HICODE with ip/dp_rx/dp_rx.c (plain calls) and the step player
 ip/dp_rx/dp_lane_dbg.c	bank4	debug dp	DEBUG DP builds: the symbol error counter of the lanes, one BANKED entry, main context only, registers only; out of HICODE 2026-12-22 for the P / N swap test of dp_lane.c
@@ -172,13 +181,13 @@ lib/dp_sink.c	bank5	dp	DP builds: pure, BANKED: bank 5 (m4-17: no room in the DE
 lib/dp_msa.c	bank6	dp	DP builds (spec/dp/README.md): the MSA math, its entry for ip/dp_rx/dp_rx.c BANKED, the rest called only by ip/dp_rx/in_dp.c (plain calls, same bank), main context only: bank 6 with it (DP space relief, buildinfra; was bank 5 since the DEBUG DP common area filled)
 lib/dp_clk.c	bank7	dp	DP builds: the numbers of the stream clock and the made timing, called only by ip/dp_rx/dp_stream.c (plain calls, same bank): bank 7 with it
 ip/ddc/ddc_dp.c	bank7	dp	DP builds: the EDID of the USB-C input into DDC RAM 0, one BANKED entry called once by ip/dp_rx/dp_rx.c, main context only, calls the common area: bank 7
-svc/svc_dp.c	bank6	dp	DP builds (spec/dp/README.md): the USB-C sink service, its entries BANKED (svc/svc.h), main context only; the only caller of the USB-C port and PD verbs below (plain calls, same bank): bank 6 with them (DP space relief, buildinfra, 22:57: DP bank 5 had 1082 B left in DEBUG DP; was bank 5 since the DEBUG DP common area filled)
+svc/svc_dp.c	bank6	dp	DP builds (spec/dp/README.md): the USB-C sink service, its entries BANKED (svc/svc.h), main context only; calls ip/dp_rx/in_dp.c plainly (same bank) and the USB-C port and PD verbs (BANKED, bank 7): bank 6 (DP space relief, buildinfra, 22:57: DP bank 5 had 1082 B left in DEBUG DP; was bank 5 since the DEBUG DP common area filled)
 svc/svc_input.c	bank6	dp	DP builds (spec/dp/README.md): the input service, its entries BANKED (svc/svc.h), main context only, calls ip/dp_rx/in_dp.c plainly: bank 6 with it (DP space relief, buildinfra, 22:57: DP bank 5 had 1082 B left in DEBUG DP; was bank 5 since the DEBUG DP common area filled)
-lib/pd.c	bank6	dp	DP builds (spec/dp/README.md): the PD sink policy, called only by ip/typec/typec.c (plain calls, same bank): bank 6 with svc/svc_dp.c (DP space relief, buildinfra; was bank 5)
-board/{BOARD}/pd_cfg.c	bank6	dp	DP builds (spec/dp/README.md): the PD sink profile, CODE constants read only by lib/pd.c (MOVC reads the mapped bank): bank 6 with it (DP space relief, buildinfra; was bank 5)
-ip/typec/typec_trim.c	bank6	dp	DP builds (spec/dp/README.md): the USB-C port's trims from the efuse, called only by ip/typec/typec.c (plain call, same bank), calls only the common area: bank 6 with it
-ip/typec/typec_pd.c	bank6	dp	DP builds (spec/dp/README.md): the PD message port, called only by ip/typec/typec.c (plain calls, same bank): bank 6 with svc/svc_dp.c (DP space relief, buildinfra; was bank 5)
-ip/typec/typec.c	bank6	dp	DP builds (spec/dp/README.md): the USB-C port state machine, called only by svc/svc_dp.c (plain calls, same bank): bank 6 with it (DP space relief, buildinfra; was bank 5)
+lib/pd.c	bank7	dp	DP builds (spec/dp/README.md): the PD sink policy, called by ip/typec/typec.c (same bank); the entries svc/svc_dp.c and svc/svc_input.c call are BANKED, main context only: bank 7 (bank 6 was full in release DP, buildinfra BL-355; bank 6 since the DP space relief 2026-12-18)
+board/{BOARD}/pd_cfg.c	bank7	dp	DP builds (spec/dp/README.md): the PD sink profile, CODE constants read only by lib/pd.c (MOVC reads the mapped bank): bank 7 with it
+ip/typec/typec_trim.c	bank7	dp	DP builds (spec/dp/README.md): the USB-C port's trims from the efuse, called only by ip/typec/typec.c (plain call, same bank), calls only the common area: bank 7 with it
+ip/typec/typec_pd.c	bank7	dp	DP builds (spec/dp/README.md): the PD message port, called only by ip/typec/typec.c (plain calls, same bank): bank 7 with it
+ip/typec/typec.c	bank7	dp	DP builds (spec/dp/README.md): the USB-C port state machine, its entries BANKED, called only by svc/svc_dp.c (bank 6), main context only: bank 7 with lib/pd.c
 svc/svc_lab.c	main	lab	LAB only (spec/edp/lab.md): main area of LAB images (docs/proofs/beta2-space.md)
 svc/svc_panel_lab.c	bank5	lab	LAB only (spec/edp/lab.md): bank 5 (silma-menu: LAB bank 1 was 4.2 KB over), BANKED entries, main context only
 ip/lab/lab_hw.c	bank5	lab	LAB only (spec/edp/lab.md): bank 5 (silma-menu: LAB bank 1 was 4.2 KB over), BANKED entries, main context only

@@ -12,6 +12,8 @@
 # make host-core                                     lib/ and the ready services on the host against tests/host/fake_ip/
 # make host-cov                                      host-test with gcc --coverage (no sanitizers) in build/host-cov:
 #                                                    coverage.tsv (lines / functions per file), uncovered.tsv
+# make first BOARD=rtd2556t_97                       the first image for a new board (spec/first.md): build/first-<board>/
+#                                                    CORE=1: with the core test, build/first-core-<board>/
 # make regs                                          chip/<chip>/fields.h and sfr.h from spec/chip/<chip>/regs.tsv,
 #                                                    every chip, and the register book docs/regbook/
 # make compile-rl6432 [DEBUG=1 [LAB=1]]             svc/ and lib/ against chip/rl6432/ (compile check, gate chipcompile)
@@ -26,7 +28,9 @@
 # make dpcd                                          board/$(BOARD)/dpcd_caps.c and .h from spec/dp/dpcd_caps.tsv
 # make pdcfg                                         board/$(BOARD)/pd_cfg.c and .h from spec/dp/pd_cfg.tsv
 # make hdcpcfg                                       board/$(BOARD)/hdcp_cfg.h from spec/board/$(BOARD)_hdcp.tsv
-# make panel                                         panel/lp097qx1.c from spec/panel/lp097qx1.tsv
+# make audiocfg                                      board/<board>/audio_cfg.h from spec/board/<board>_audio.tsv
+# make audio-configs                                 compile check: DEBUG links with digital audio outputs and with none
+# make panel                                         panel/$(PANEL).c from spec/panel/$(PANEL).tsv
 # make modules                                       mk/modules.mk (the module lists) from spec/build/modules.tsv
 #
 # make gates [FORCE_GATES=1]                         gates only (FORCE_GATES=1: run them even if nothing changed)
@@ -55,6 +59,8 @@
 # the SDCC installation.
 
 BOARD          ?= pcb800869
+# the board for the generators and gates (tools/target.py: board, and from its board.mk the chip and the panel)
+export SILMA_BOARD := $(BOARD)
 DEBUG          ?= 0
 LAB            ?= 0
 SILMA_LAB      ?= $(LAB)
@@ -95,6 +101,21 @@ endif
 ifeq ($(PANEL),)
 $(error board/$(BOARD)/board.mk does not set PANEL)
 endif
+# a board with only a first image yet (FIRST_ONLY := 1 in its board.mk): no EDID, DP or HDCP files, no pin table, so no
+# other target can work for it
+ifeq ($(FIRST_ONLY),1)
+ifneq ($(filter-out first,$(if $(MAKECMDGOALS),$(MAKECMDGOALS),all)),)
+$(error board $(BOARD) has a first image only: make first BOARD=$(BOARD) (spec/first.md))
+endif
+endif
+# the kind of audio output (AUDIO of board.mk: dac, dout, none; design:audio). AUDIO= on the command line builds the
+# compile-only description tests/host/boards/audio_<kind>/ in place of the board's own (own build folder, `make audio-configs`):
+# a check that the audio modules do not depend on this board's DAC, never an image for a board
+ifneq ($(filter-out dac dout none,$(AUDIO))$(words $(AUDIO)),1)
+$(error AUDIO must be dac, dout or none (board/$(BOARD)/board.mk))
+endif
+AUDIO_TRY := $(if $(filter command%,$(origin AUDIO)),$(filter-out dac,$(AUDIO)))
+AUDIO_DIR := $(if $(AUDIO_TRY),tests/host/boards/audio_$(AUDIO_TRY),board/$(BOARD))
 POLICY_HDRS := lib/mode_policy.h lib/policy_limits.h board/$(BOARD)/board_panel.h panel/$(PANEL)_policy.h
 
 # a LAB image is never a release image (spec/edp/lab.md, build rules)
@@ -128,7 +149,7 @@ ifneq ($(LAYOUT),l1b)
 $(error LOADER_BIN belongs to LAYOUT=l1b (bank 0 is the image in layout l0))
 endif
 endif
-VARIANT := $(BOARD)$(if $(filter 1,$(DEBUG)),-debug)$(if $(filter 1,$(SILMA_LAB)),-lab)$(if $(filter 1,$(SILMA_DP)),-dp)$(if $(filter 0,$(SILMA_CLK_RUN)),-xtal)$(if $(filter l1b,$(LAYOUT)),-l1b)
+VARIANT := $(BOARD)$(if $(filter 1,$(DEBUG)),-debug)$(if $(filter 1,$(SILMA_LAB)),-lab)$(if $(filter 1,$(SILMA_DP)),-dp)$(if $(filter 0,$(SILMA_CLK_RUN)),-xtal)$(if $(filter l1b,$(LAYOUT)),-l1b)$(addprefix -audio-,$(AUDIO_TRY))
 export VARIANT
 # backlight PWM (spec/backlight.md "Release slice"): release and DEBUG images without LAB and with
 # the RUN clock; no code of it in LAB and crystal-clock images
@@ -159,10 +180,10 @@ include mk/modules.mk
 # -Ivariant/dp/board/<board> first, so "ip/osd/osd_tiles.h" and "menu_cfg.h" name the variant's headers in every module.
 # Both streams' tile pools end in bank 7: ip/osd/osd_pool7.c (variant/dp/ip/osd/osd_pool7.c in DP builds) and its one
 # reader ip/osd/osd_pool7_read.c (BANK7_SRCS).
-# The images with the audio output (lib/audio_image.h SILMA_AUDIO_OUT: DEBUG without LAB and DP; the condition `audio` of
+# The images with the page Audio (lib/audio_image.h SILMA_AUDIO_PAGE: DEBUG without LAB and DP; the condition `audio` of
 # spec/build/modules.tsv) compile those of variant/audio/ in the same way: the menu with the page Audio
 # (spec/osd/menu_audio.tsv, spec/osd/README.md "Audio page").
-OSD_VARIANT    := $(if $(filter 1,$(SILMA_DP)),dp,$(if $(filter 1-0,$(DEBUG)-$(SILMA_LAB)),audio))
+OSD_VARIANT    := $(if $(filter 1,$(SILMA_DP)),dp,$(if $(filter 1-0,$(DEBUG)-$(SILMA_LAB)),$(if $(filter-out none,$(AUDIO)),audio)))
 OSD_VDIR       := $(if $(OSD_VARIANT),variant/$(OSD_VARIANT)/)
 HDRS  := $(wildcard port/*.h chip/*.h chip/$(CHIP)/*.h hal/*.h kernel/*.h lib/*.h svc/*.h ip/*/*.h panel/*.h board/$(BOARD)/*.h \
 	$(if $(OSD_VDIR),$(OSD_VDIR)ip/osd/*.h $(OSD_VDIR)board/$(BOARD)/*.h))
@@ -182,15 +203,15 @@ DBG_SPEC := spec/debug_peek_allow.tsv spec/debug_poke_allow.tsv spec/edp/debug_p
 	spec/edp/debug_poke_allow_panel.tsv $(if $(filter 1,$(SILMA_LAB)),spec/edp/debug_poke_allow_lab.tsv \
 	spec/edp/debug_lab_write_allow.tsv \
 	spec/video/lab_write_cdr.tsv) $(if $(filter 1-1,$(DEBUG)-$(SILMA_DP)),spec/dp/debug_peek_allow_dp.tsv)
-BUILD_ID := $(shell $(PYTHON) tools/gen_build_id.py --tag board=$(BOARD) --tag debug=$(DEBUG) \
+BUILD_ID := $(if $(filter 1,$(FIRST_ONLY)),0,$(shell $(PYTHON) tools/gen_build_id.py --tag board=$(BOARD) --tag debug=$(DEBUG) \
 	--tag clk_run=$(SILMA_CLK_RUN) $(if $(filter 1,$(SILMA_LAB)),--tag lab=1) $(if $(filter 1,$(SILMA_DP)),--tag dp=1) $(CSRCS) $(ASRCS) $(HDRS) $(NW_SPEC) \
-	$(DBG_SPEC) tools/gen_never_write.py tools/gen_debug_tables.py)
+	$(DBG_SPEC) tools/gen_never_write.py tools/gen_debug_tables.py))
 
 # IDATA (the area ISEG, cold variables) from 0xE8 to 0xFF, above the stack 0x80-0xE7: budget.toml [idata] start
 # (gate_memory checks the linked start against it); the C code sees it as SILMA_IDATA_LOC (svc/svc_status.c)
 IDATA_LOC := 0xE8
 CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm \
-	$(if $(OSD_VDIR),-I$(OSD_VDIR:/=) -I$(OSD_VDIR)board/$(BOARD)) -I. -I$(GEN) -Ichip/$(CHIP) -Iboard/$(BOARD) -DSILMA_DEBUG=$(DEBUG) -DSILMA_LAB=$(SILMA_LAB) -DSILMA_CLK_RUN=$(SILMA_CLK_RUN) \
+	$(if $(AUDIO_TRY),-I$(AUDIO_DIR)) $(if $(OSD_VDIR),-I$(OSD_VDIR:/=) -I$(OSD_VDIR)board/$(BOARD)) -I. -I$(GEN) -Ichip/$(CHIP) -Iboard/$(BOARD) -DSILMA_DEBUG=$(DEBUG) -DSILMA_LAB=$(SILMA_LAB) -DSILMA_CLK_RUN=$(SILMA_CLK_RUN) \
 	-DSILMA_BL_PWM=$(SILMA_BL_PWM) -DSILMA_DP=$(SILMA_DP) -DSILMA_BUILD_ID=$(BUILD_ID) \
 	-DSILMA_BOARD_$(BOARD)=1 -DSILMA_IDATA_LOC=$(IDATA_LOC)u $(if $(filter l1b,$(LAYOUT)),-DSILMA_LAYOUT_L1B=1) \
 	$(if $(filter svc/svc_upd.c,$(CSRCS)),-DSILMA_UPD=1)
@@ -209,7 +230,7 @@ endif
 # IRAM relief (design:memory-map; AUTO buildinfra IRAM 2026-12-17): the compiler keeps a temporary that
 # outlives a call or a register shortage in a direct-IRAM spill location (<function>_slocN; one set per function,
 # never shared between functions). An optimisation that keeps values in temporaries makes these modules need more of
-# them; turned off here (measured per module, direct IRAM / code bytes: seq -8 / +9, measure -3 / -25, glitch watch
+# them; turned off here (measured per module, direct IRAM / code bytes: seq -8 / +9, measure -3 / -25 (its other temporaries went with the C form of 2026-12-23), glitch watch
 # -2 / +39, scaler -4 / +121 (0 in DP builds), display plan -8 / +300, video timing -4 / +326; all main
 # context, none in the main area). Same C, same results; only the generated code differs
 NOINVARIANT_SRCS := lib/seq.c ip/scaler/scaler.c
@@ -238,7 +259,16 @@ ifeq ($(BOOT_MARKER),)
 $(error spec/chip/$(CHIP)/boot.tsv gives no boot marker (tools/board_spec.py marker $(CHIP)))
 endif
 export BOOT_MARKER
-# memory map (design:memory-map): code 0x0000-0xFDFF in bank 0, linker XRAM E800-FCFF, IRAM 256 (stack 0x80-0xFF)
+# the linker's XRAM window, a chip fact too (rows xram_link_first, xram_link_last of the same file); the gates take it
+# from XRAM_WINDOW (FIRST:LAST)
+XRAM_LINK := $(shell $(PYTHON) tools/board_spec.py xram $(CHIP))
+ifeq ($(XRAM_LINK),)
+$(error spec/chip/$(CHIP)/boot.tsv gives no XRAM window (tools/board_spec.py xram $(CHIP)))
+endif
+XRAM_LOC  := $(word 1,$(XRAM_LINK))
+XRAM_SIZE := $(word 2,$(XRAM_LINK))
+export XRAM_WINDOW := $(word 3,$(XRAM_LINK))
+# memory map (design:memory-map): code 0x0000-0xFDFF in bank 0, linker XRAM (RL6492: E800-FCFF), IRAM 256 (stack 0x80-0xFF)
 # Sector 0x07000-0x07FFF holds only the boot marker (decision 2026-12-06, spec/image.md BM1): the modules of
 # HICODE_SRCS are compiled into the code area HICODE, which the linker places at 0x8000 above that sector, so the main
 # area (HOME, CSEG, CONST from 0x0080) stays below 0x7000.
@@ -313,7 +343,7 @@ endif
 # (HOME, CSEG, CONST, GSINIT, ...) at 0x7000 or above, outside HICODE, fails (tools/linkcheck.py)
 MAIN_END    := 0x6FFF
 export MAIN_END
-LDFLAGS := -mmcs51 --model-large --code-loc 0x0080 --code-size 0xFD80 --xram-loc 0xE800 --xram-size 0x1500 \
+LDFLAGS := -mmcs51 --model-large --code-loc 0x0080 --code-size 0xFD80 --xram-loc $(XRAM_LOC) --xram-size $(XRAM_SIZE) \
 	--iram-size 256 --idata-loc $(IDATA_LOC) -Wl-u -Wl-j $(if $(HICODE_SRCS),'-Wl-a HICODE=$(HICODE_LOC)') $(if $(BANK1_SRCS),'-Wl-a BANK1=$(BANK1_LOC)') \
 	$(if $(BANK2_SRCS),'-Wl-a BANK2=$(BANK2_LOC)') \
 	$(if $(BANK3_SRCS),'-Wl-a BANK3=$(BANK3_LOC)') \
@@ -322,7 +352,7 @@ LDFLAGS := -mmcs51 --model-large --code-loc 0x0080 --code-size 0xFD80 --xram-loc
 	$(if $(BANK6_SRCS),'-Wl-a BANK6=$(BANK6_LOC)') \
 	$(if $(BANK7_SRCS),'-Wl-a BANK7=$(BANK7_LOC)')
 
-.PHONY: all seq rxphy coef dither curves matrices edid dpcd pdcfg hdcpcfg osd panel consts dbgcmds keys settings modules firmware firmware-build gates gates-build host-test host-test-arena sim-test gate-selftest clean cache-verify cache-clean \
+.PHONY: all seq rxphy coef dither curves matrices edid dpcd pdcfg hdcpcfg audiocfg audio-configs osd panel consts dbgcmds keys settings modules firmware firmware-build gates gates-build host-test host-test-arena sim-test gate-selftest clean cache-verify cache-clean \
 	cache-test tree-id format style regs
 .SECONDARY:
 
@@ -450,7 +480,7 @@ $(LDR_B)/%.rel: %.s Makefile
 	@mkdir -p $(dir $@)
 	$(AS) -plosgff $@ $<
 $(LDR_B)/loader.ihx: $(LDR_RELS)
-	$(CC) -mmcs51 --model-large --code-loc 0x0090 --code-size 0x6F70 --xram-loc 0xE800 --xram-size 0x1500 \
+	$(CC) -mmcs51 --model-large --code-loc 0x0090 --code-size 0x6F70 --xram-loc $(XRAM_LOC) --xram-size $(XRAM_SIZE) \
 		--iram-size 256 -Wl-u -o $@ $(LDR_RELS)
 $(LDR_B)/loader.bin: $(LDR_B)/loader.ihx tools/ldr_pack.py
 	$(PYTHON) tools/ldr_pack.py $< $@
@@ -473,17 +503,101 @@ $(KM_B)/up/km_main.rel $(KM_B)/down/km_main.rel: $(KM_B)/%/km_main.rel: loader/k
 	@mkdir -p $(dir $@)
 	$(CC) -c $(LDR_CFLAGS) -DSILMA_KM_$(if $(filter up,$*),UP,DOWN)=1 -o $@ $<
 $(KM_B)/km-%.ihx: $(KM_RELS) $(KM_B)/%/km_main.rel
-	$(CC) -mmcs51 --model-large --code-loc 0x0090 --code-size 0x6F70 --xram-loc 0xE800 --xram-size 0x1500 \
+	$(CC) -mmcs51 --model-large --code-loc 0x0090 --code-size 0x6F70 --xram-loc $(XRAM_LOC) --xram-size $(XRAM_SIZE) \
 		--iram-size 256 -Wl-u -o $@ $(KM_RELS) $(KM_B)/$*/km_main.rel
 $(KM_B)/km-%.bin: $(KM_B)/km-%.ihx tools/ldr_pack.py
 	$(PYTHON) tools/ldr_pack.py $< $@
 
-# compile check of the chip-neutral layers against the second chip (spec/chip/README.md, "Second chip"): no link, no
-# image; 'make gates' runs the same script as gate chipcompile
-.PHONY: compile-rl6432
-compile-rl6432: $(GEN)/dbg_tables.h $(CFG)
+# the first image for a new board (spec/first.md; BOARD=rtd2556t_97): start-up, watchdog, EDID and the debug slave 0x35, on
+# the crystal clock. A link of its own like the loader's: bank 0 alone, layout L0, no event kernel, no services, no
+# flash writes. The modules are the ones of every image, compiled with SILMA_FIRST. tools/gates/gate_first.py checks
+# every write against spec/first/writes.tsv before tools/first_pack.py makes the files to write. FIRST_B may name
+# another folder
+# CORE=1: the core image (spec/first.md "The core image"): the first image with the core test, the code banks and the RUN
+# clock, which it tests by itself at the start. For a board with a first image only: its copies in banks 1 to 7 would lie
+# on what another board keeps there
+CORE        ?= 0
+ifeq ($(CORE),1)
+ifneq ($(FIRST_ONLY),1)
+$(error CORE=1: only for a board that has a first image only (spec/first.md))
+endif
+FIRST_NAME  := first-core
+else
+FIRST_NAME  := first
+endif
+FIRST_B     ?= build/$(FIRST_NAME)-$(BOARD)
+FIRST_CSRCS := loader/first_main.c loader/first_ddc.c loader/first_int1.c kernel/bootrec.c lib/bootrec_calc.c kernel/wdt.c \
+	kernel/xram_abs.c kernel/isr_timer2.c kernel/isr_exint1.c kernel/isr_int2_wdt.c hal/clk.c hal/delay.c ip/ddc/ddc.c \
+	ip/dbgslave/dbgslave.c
+FIRST_ASRCS := kernel/vectors.s kernel/vec_timer1_off.s kernel/crt0.s kernel/tick.s hal/spin.s
+FIRST_WRITES := spec/first/writes.tsv
+ifeq ($(CORE),1)
+FIRST_CSRCS += loader/first_core.c ip/core/core_test_dbg.c kernel/isr_core_test_dbg.c hal/clk_pll.c
+FIRST_ASRCS += kernel/vec_core_test.s kernel/bankcall.s loader/first_bank.s
+FIRST_WRITES += spec/first/writes_core.tsv
+else
+FIRST_ASRCS += kernel/vec_core_off.s
+endif
+FIRST_HDRS  := $(HDRS) loader/first_block.h loader/first_core.h loader/first_ddc.h loader/first_int1.h
+FIRST_SPEC  := spec/first/debug_peek_allow.tsv spec/first/debug_poke_allow.tsv
+FIRST_BUILD_ID = $(shell $(PYTHON) tools/gen_build_id.py --tag board=$(BOARD) --tag first=1 --tag core=$(CORE) \
+	$(FIRST_CSRCS) $(FIRST_ASRCS) \
+	$(FIRST_HDRS) $(FIRST_SPEC) board/$(BOARD)/crt0_pins.s tools/gen_debug_tables.py tools/first_edid.py spec/edid_m0.hex)
+FIRST_CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -I$(FIRST_B)/gen -Ichip/$(CHIP) \
+	-Iboard/$(BOARD) -DSILMA_DEBUG=0 -DSILMA_LAB=0 -DSILMA_CLK_RUN=$(CORE) -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_FIRST=1 \
+	$(if $(filter 1,$(CORE)),-DSILMA_FIRST_CORE=1) \
+	-DSILMA_BOARD_$(BOARD)=1 -DSILMA_IDATA_LOC=$(IDATA_LOC)u
+firstobj     = $(FIRST_B)/obj/$(call modname,$(1)).rel
+FIRST_RELS  := $(foreach s,$(FIRST_ASRCS) $(FIRST_CSRCS),$(call firstobj,$(s))) $(FIRST_B)/obj/first_edid.rel
+FIRST_GEN   := $(FIRST_B)/gen/dbg_tables.h $(FIRST_B)/gen/layout.inc
+.PHONY: first first_id
+first: $(FIRST_B)/manifest.json
+# the build id as last compiled: a new id (an assembler source changed too) compiles the module that holds it again
+$(FIRST_B)/gen/build_id: first_id
+	@mkdir -p $(dir $@)
+	@echo $(FIRST_BUILD_ID) | cmp -s - $@ || echo $(FIRST_BUILD_ID) > $@
+$(foreach s,$(BUILD_ID_SRCS),$(call firstobj,$(s))): $(FIRST_B)/gen/build_id
+$(FIRST_B)/gen/dbg_tables.h: $(FIRST_SPEC) tools/gen_debug_tables.py tools/board_spec.py spec/chip/$(CHIP)/boot.tsv
+	@mkdir -p $(dir $@)
+	$(PYTHON) tools/gen_debug_tables.py spec/first $(dir $@)
+$(FIRST_B)/gen/layout.inc: Makefile
+	@mkdir -p $(dir $@)
+	printf '; made by the Makefile: a first image is bank 0 (spec/first.md)\nHOME_BANK = 0\n' > $@
+$(FIRST_B)/gen/first_edid.c: tools/first_edid.py spec/edid_m0.hex
+	@mkdir -p $(dir $@)
+	$(PYTHON) tools/first_edid.py $@ $(FIRST_B)/edid.hex
+$(FIRST_B)/obj/first_edid.rel: $(FIRST_B)/gen/first_edid.c $(FIRST_HDRS) Makefile
+	@mkdir -p $(dir $@)
+	$(CC) -c $(FIRST_CFLAGS) -o $@ $<
+define FIRST_CRULE
+$(call firstobj,$(1)): $(1) $(FIRST_HDRS) $(FIRST_GEN) Makefile
+	@mkdir -p $$(dir $$@)
+	$(CC) -c $(FIRST_CFLAGS) $(if $(filter $(1),$(BUILD_ID_SRCS)),-DSILMA_BUILD_ID=$$(FIRST_BUILD_ID)) -o $$@ $$<
+endef
+define FIRST_ARULE
+$(call firstobj,$(1)): $(1) $(FIRST_GEN) board/$(BOARD)/crt0_pins.s tools/asm_flatten.py Makefile
+	@mkdir -p $$(dir $$@)
+	$(PYTHON) tools/asm_flatten.py $(1) $$(@:.rel=.asm) board/$(BOARD)/crt0_pins.s
+	$(AS) -plosgffw -I$(FIRST_B)/gen $$@ $$(@:.rel=.asm)
+endef
+$(foreach s,$(FIRST_CSRCS),$(eval $(call FIRST_CRULE,$(s))))
+$(foreach s,$(FIRST_ASRCS),$(eval $(call FIRST_ARULE,$(s))))
+$(FIRST_B)/first.ihx: $(FIRST_RELS)
+	$(CC) -mmcs51 --model-large --code-loc 0x0080 --code-size 0x6F80 --xram-loc $(XRAM_LOC) --xram-size $(XRAM_SIZE) \
+		--iram-size 256 --idata-loc $(IDATA_LOC) -Wl-u -Wl-j -o $@ $(FIRST_RELS)
+$(FIRST_B)/manifest.json: $(FIRST_B)/first.ihx $(FIRST_WRITES) tools/gates/gate_first.py tools/first_pack.py
+	$(PYTHON) tools/gates/gate_first.py $(FIRST_B) $(CHIP) $(FIRST_WRITES)
+	$(PYTHON) tools/first_pack.py $(FIRST_B) $(BOARD) $(CHIP) $(FIRST_BUILD_ID) $(CORE)
+
+# compile check of the chip-neutral layers against a second chip (spec/chip/README.md, "Second chip"): no link, no
+# image; 'make gates' runs the same script as gate chipcompile. CHIP2 = the first chip of spec/chip/ that is not the
+# board's: rl6432 for a board with an RL6492
+CHIP2 := $(firstword $(filter-out $(CHIP),$(sort $(REGS_CHIPS))))
+export CHIP2
+.PHONY: compile-rl6432 compile-rl6492
+compile-rl6432 compile-rl6492: compile-%: $(GEN)/dbg_tables.h $(CFG)
 	SDCC_BIN=$(SDCC_BIN) CFLAGS='$(CFLAGS)' PYTHON=$(PYTHON) SILMA_JOBS=$(SILMA_JOBS) SILMA_CACHE_MODE=$(CACHE_MODE) \
-		SILMA_CACHE_DIR=$(SILMA_CACHE_DIR) tools/gates/gate_chipcompile.sh $(CHIP) rl6432 $(B)/chipcc '$(CSRCS)'
+		SILMA_CACHE_DIR=$(SILMA_CACHE_DIR) tools/gates/gate_chipcompile.sh $(CHIP) $* $(B)/chipcc '$(CSRCS)'
 
 # step tables (spec/seq/README.md, "Step tables"): every row as JSON for the gates and the spec player; a step
 # without a table form stops the build (gen_seq.py names the row and the rule); the committed chip/$(CHIP)/seq_tables.c
@@ -563,7 +677,7 @@ matrices:
 	$(PYTHON) tools/gen_colour_matrices.py
 
 # the board's EDID description (board/$(BOARD)/edid_cfg.c), its bytes (spec/edid_m0.hex, spec/edid_bob.hex) and the
-# image's EDID table (board/$(BOARD)/edid_bytes.c) are generated from spec/board/pcb800869_edid.tsv and the panel's
+# image's EDID table (board/$(BOARD)/edid_bytes.c) are generated from spec/board/$(BOARD)_edid.tsv and the panel's
 # profile and limits (design:edid-caps): the committed files must equal a fresh generation (--check, whitespace
 # ignored); test_edid_gen checks that lib/edid_gen.c makes the same bytes from the description. The image links the table only, not the generator (beta-2 space work: about 3 KB in every variant).
 # the byte image of the build: spec/edid_bob.hex in a bob image (POLICY_BOB 1, design:interlace), else edid_m0.hex
@@ -580,7 +694,6 @@ edid:
 
 # the DPCD capability table of the DP receiver (board/$(BOARD)/dpcd_caps.c and .h) from spec/dp/dpcd_caps.tsv: the
 # committed files must equal a fresh generation (--check, whitespace ignored) in every build; only the DP build links it.
-# The generator knows the board pcb800869 only (the one board with a USB-C DP input)
 $(GEN)/dpcd_caps.ok: spec/dp/dpcd_caps.tsv board/$(BOARD)/dpcd_caps.c board/$(BOARD)/dpcd_caps.h tools/gen_dpcd.py $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/gen_dpcd.py --check
@@ -609,6 +722,26 @@ $(GEN)/hdcp_cfg.ok: spec/board/$(BOARD)_hdcp.tsv spec/board/$(BOARD)_flash.tsv s
 hdcpcfg:
 	$(PYTHON) tools/gen_hdcp_cfg.py
 
+# the audio description of every board as a header (board/<board>/audio_cfg.h) from spec/board/<board>_audio.tsv, and the headers
+# of the compile-only descriptions tests/host/boards/audio_*/: committed files = fresh generation
+AUDIO_BOARDS := $(patsubst spec/board/%_audio.tsv,%,$(wildcard spec/board/*_audio.tsv))
+AUDIO_CFGS := $(AUDIO_BOARDS:%=board/%) $(wildcard tests/host/boards/audio_*)
+$(GEN)/audio_cfg.ok: $(AUDIO_BOARDS:%=spec/board/%_audio.tsv) $(AUDIO_BOARDS:%=board/%/board.mk) \
+		$(wildcard tests/host/boards/audio_*/audio.tsv) $(AUDIO_CFGS:%=%/audio_cfg.h) tools/gen_audio_cfg.py $(CFG)
+	@mkdir -p $(GEN)
+	$(PYTHON) tools/gen_audio_cfg.py --check
+	@touch $@
+
+audiocfg:
+	$(PYTHON) tools/gen_audio_cfg.py
+
+# compile check of the audio modules (design:audio): a DEBUG image links with the audio description tests/host/boards/audio_dout
+# (digital outputs, no DAC code) and tests/host/boards/audio_none (no audio code at all). Links only: no gates, no image files
+audio-configs:
+	for k in dout none; do $(MAKE) BOARD=$(BOARD) DEBUG=1 LAB=0 DP=0 LAYOUT=l0 AUDIO=$$k \
+		build/$(BOARD)-debug-audio-$$k/link/silma.ihx || exit 1; done
+	$(PYTHON) tools/gates/audio_configs.py build/$(BOARD)-debug-audio-dout/link/silma.map build/$(BOARD)-debug-audio-none/link/silma.map
+
 # the OSD font source spec/osd/font_12x18.txt (glyph bitmaps from the public-domain 9x18 console font) must equal a
 # fresh generation (tools/gen_osd_font_src.py --check)
 $(GEN)/osd_glyphs.ok: spec/osd/font_12x18.txt tools/gen_osd_font_src.py $(CFG)
@@ -621,24 +754,24 @@ $(GEN)/osd_glyphs.ok: spec/osd/font_12x18.txt tools/gen_osd_font_src.py $(CFG)
 # build of an input variant (OSD_VARIANT: dp, audio) checks the files of variant/<name>/ip/osd/ too (spec/osd/menu_dp.tsv,
 # menu_audio.tsv, spec/osd/README.md "Input rows in DP builds", "Audio page"; tests/host/test_gen_osd_page.py builds
 # those streams in every host test run)
-OSD_VARIANT_FILES := $(addprefix $(OSD_VDIR)ip/osd/,osd_tiles.h osd_tiles.c osd_pool.c osd_pool4.c osd_pool7.c)
+OSD_VARIANT_FILES := $(addprefix $(OSD_VDIR)ip/osd/,osd_tiles.h osd_tiles.c osd_letters.c osd_pool.c osd_pool4.c osd_pool7.c)
 OSD_SPEC := spec/osd/font_12x18.txt spec/osd/palette.tsv spec/osd/pages.tsv spec/osd/layout.tsv spec/osd/limits.tsv \
-	spec/osd/driver.tsv spec/panel/lp097qx1.tsv board/pcb800869/board.mk ip/osd/osd_tables.h \
+	spec/osd/driver.tsv spec/panel/$(PANEL).tsv board/$(BOARD)/board.mk ip/osd/osd_tables.h \
 	spec/osd/style.tsv spec/osd/style_palette.tsv spec/osd/menu.tsv spec/menu/consumers.tsv \
-	spec/osd/panel_profiles.tsv \
-	$(wildcard spec/osd/tiles_*.txt) ip/osd/osd_tiles.h ip/osd/osd_tiles.c ip/osd/osd_pool.c ip/osd/osd_pool4.c \
+	spec/osd/panel_profiles.tsv lib/osd_menu.h \
+	$(wildcard spec/osd/tiles_*.txt) $(wildcard spec/osd/glyphs_*.txt) ip/osd/osd_tiles.h ip/osd/osd_tiles.c ip/osd/osd_letters.c ip/osd/osd_pool.c ip/osd/osd_pool4.c \
 	ip/osd/osd_pool7.c \
 	$(if $(OSD_VARIANT),spec/osd/menu_$(OSD_VARIANT).tsv $(OSD_VARIANT_FILES))
 # The page check (a minute or more) goes through the check result cache (tools/build_cache/check_cache.py
 # --python): a pass is kept by the files the generator reads (this rule's inputs, OSD_PAGE_READS, .clang-format for
 # the pinned formatter); every run is traced, and a read outside them fails the build (CHECK-CACHE), so the lists
 # stay complete. The variants and the gate self-test's cases share one run per tree.
-OSD_PAGE_READS := budget.toml toolchain.lock spec/chip/rl6492/regs.tsv spec/keys/boards.tsv spec/keys/hints.tsv \
+OSD_PAGE_READS := budget.toml toolchain.lock $(REGS_SPEC) spec/keys/boards.tsv spec/keys/hints.tsv \
 	spec/menu/values.tsv spec/osd/char_cmd.tsv spec/osd/font_inter_metrics.tsv spec/osd/row_cmd.tsv \
-	spec/osd/window_fields.tsv
+	spec/osd/window_fields.tsv board/$(BOARD)/board.h
 OSD_PAGE_CHECK = SILMA_CACHE_MODE=$(CACHE_MODE) SILMA_CACHE_DIR=$(SILMA_CACHE_DIR) $(PYTHON) \
 	tools/build_cache/check_cache.py --python --name osd-page$(1) --input '$(filter-out $(CFG),$^) \
-	$(OSD_PAGE_READS) .clang-format' --exists .git --env 'SILMA_CLANG_FORMAT SILMA_FORMAT_HOST SILMA_FORMAT_SCRATCH' \
+	$(OSD_PAGE_READS) .clang-format' --exists .git --env 'SILMA_BOARD SILMA_CLANG_FORMAT SILMA_FORMAT_HOST SILMA_FORMAT_SCRATCH' \
 	--allow-exec 'clang-format clang-format-19 git ssh' -- $(PYTHON) tools/gen_osd_page.py --tiles $(2) --check
 $(GEN)/osd_tables.ok: $(OSD_SPEC) tools/gen_osd.py tools/gen_osd_page.py tools/osd_design.py tools/osd_layout.py \
 		tools/osd_preview.py tools/style/cfmt.py $(CFG)
@@ -654,10 +787,10 @@ osd:
 	$(PYTHON) tools/gen_osd_page.py --tiles --inputs dp
 	$(PYTHON) tools/gen_osd_page.py --tiles --inputs audio
 
-# the panel profile (panel/lp097qx1.c) is generated from spec/panel/lp097qx1.tsv: the committed file must equal a
+# the panel profile (panel/$(PANEL).c) is generated from spec/panel/$(PANEL).tsv: the committed file must equal a
 # fresh generation through the pinned formatter (--check, byte compare); tests/host/test_panel_profile computes its
 # derived values again; the formulas are C expressions with static checks (panel/panel_expr.h helpers)
-PANEL_SPEC := spec/panel/lp097qx1.tsv panel/lp097qx1.c panel/panel.h panel/panel_expr.h chip/$(CHIP)/fields.h \
+PANEL_SPEC := spec/panel/$(PANEL).tsv panel/$(PANEL).c panel/panel.h panel/panel_expr.h chip/$(CHIP)/fields.h \
 	chip/$(CHIP)/chip_dpll_fit.h
 $(GEN)/panel_cfg.ok: $(PANEL_SPEC) tools/gen_panel.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
@@ -668,10 +801,10 @@ panel:
 	$(PYTHON) tools/gen_panel.py
 
 # named constants of spec rows (tools/gen_consts.py JOBS): the committed headers must equal a fresh generation
-CONSTS_SPEC := spec/chip/rl6492/dpll_fit.tsv spec/chip/rl6492/learn_grid.tsv spec/video/disp_timing.tsv spec/video/hr_disp.tsv spec/video/hr_lq.tsv spec/video/hr_lab.tsv spec/video/hr2.tsv spec/video/lab_tcrc.tsv spec/video/lab_ring.tsv spec/video/rx_timing.tsv spec/video/lq_limits.tsv spec/video/learn_limits.tsv spec/video/policy_limits.tsv spec/video/avi_fields.tsv spec/colour/range.tsv spec/colour/luma.tsv spec/colour/sharp.tsv spec/colour/contrast.tsv spec/colour/dither.tsv spec/colour/pipe.tsv spec/power/pwr_timing.tsv spec/power/hr_pwr.tsv spec/core_test.tsv \
-	spec/panel/lp097qx1_policy.tsv spec/update/format.tsv spec/update/protocol.tsv spec/board/pcb800869_update.tsv \
-	chip/rl6492/chip_dpll_fit.h chip/rl6492/chip_learn_grid.h svc/disp_timing.h svc/hr_disp.h svc/hr_lq.h svc/hr_lab.h svc/hr2.h svc/lab_tcrc.h svc/lab_ring.h svc/rx_timing.h lib/lq_limits.h lib/learn_limits.h lib/policy_limits.h svc/avi_fields.h ip/colour/colour_range.h ip/colour/colour_luma.h ip/colour/colour_sharp.h ip/colour/colour_contrast.h ip/colour/colour_dither.h ip/colour/colour_pipe.h svc/pwr_timing.h svc/hr_pwr.h ip/core/core_test_blk.h \
-	panel/lp097qx1_policy.h lib/upd_fmt.h lib/upd_proto.h board/pcb800869/upd_layout.h
+CONSTS_SPEC := spec/chip/$(CHIP)/dpll_fit.tsv spec/chip/$(CHIP)/learn_grid.tsv spec/video/disp_timing.tsv spec/video/hr_disp.tsv spec/video/hr_lq.tsv spec/video/hr_lab.tsv spec/video/hr2.tsv spec/video/lab_tcrc.tsv spec/video/lab_ring.tsv spec/video/rx_timing.tsv spec/video/lq_limits.tsv spec/video/learn_limits.tsv spec/video/policy_limits.tsv spec/video/avi_fields.tsv spec/colour/range.tsv spec/colour/luma.tsv spec/colour/sharp.tsv spec/colour/contrast.tsv spec/colour/dither.tsv spec/colour/pipe.tsv spec/power/pwr_timing.tsv spec/power/hr_pwr.tsv spec/core_test.tsv \
+	spec/panel/$(PANEL).tsv spec/panel/$(PANEL)_policy.tsv spec/update/format.tsv spec/update/protocol.tsv spec/board/$(BOARD)_update.tsv \
+	chip/$(CHIP)/chip_dpll_fit.h chip/$(CHIP)/chip_learn_grid.h svc/disp_timing.h svc/hr_disp.h svc/hr_lq.h svc/hr_lab.h svc/hr2.h svc/lab_tcrc.h svc/lab_ring.h svc/rx_timing.h lib/lq_limits.h lib/learn_limits.h lib/policy_limits.h svc/avi_fields.h ip/colour/colour_range.h ip/colour/colour_luma.h ip/colour/colour_sharp.h ip/colour/colour_contrast.h ip/colour/colour_dither.h ip/colour/colour_pipe.h svc/pwr_timing.h svc/hr_pwr.h ip/core/core_test_blk.h \
+	panel/$(PANEL)_policy.h lib/upd_fmt.h lib/upd_proto.h board/$(BOARD)/upd_layout.h
 $(GEN)/consts.ok: $(CONSTS_SPEC) tools/gen_consts.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/gen_consts.py --check
@@ -738,7 +871,7 @@ $(B)/unlinked/unlinked.txt: $(UNLINKED_SRCS) $(HDRS) $(CFG) tools/unlinked_areas
 # the debug slave's peek and poke allowlists (kernel/isr_exint1.c); LAB builds also the LAB write table (svc/svc_lab.c),
 # DEBUG DP builds also the peek rows of the USB-C / DP receiver pages behind the gate TC (spec/dp/debug_peek_allow_dp.tsv).
 # One run makes both files (grouped target), before the modules that include the header
-$(GEN)/dbg_tables.h $(GEN)/dbg_tables.json &: $(DBG_SPEC) tools/gen_debug_tables.py $(CFG)
+$(GEN)/dbg_tables.h $(GEN)/dbg_tables.json &: $(DBG_SPEC) tools/gen_debug_tables.py tools/board_spec.py spec/chip/$(CHIP)/boot.tsv $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/gen_debug_tables.py spec $(GEN) $(if $(filter 1,$(SILMA_LAB)),--lab) \
 		$(if $(filter 1-1,$(DEBUG)-$(SILMA_DP)),--dp)
@@ -764,10 +897,12 @@ $(GEN)/layout.inc: Makefile $(CFG)
 	@mkdir -p $(GEN)
 	printf '; made by the Makefile from LAYOUT=$(LAYOUT) (spec/update/layout.md)\nHOME_BANK = $(HOME_BANK)\n' > $@
 
+# the assembler and the gates get the text with the board's macros written out (kernel/crt0.s includes the pins of the
+# reset entry, board/$(BOARD)/crt0_pins.s)
 define ARULE
-$(call objname,$(1)): $(1) Makefile $(CFG) $(GEN)/layout.inc
+$(call objname,$(1)): $(1) Makefile $(CFG) $(GEN)/layout.inc board/$(BOARD)/crt0_pins.s tools/asm_flatten.py
 	@mkdir -p $(OBJ)
-	cp $(1) $(OBJ)/$(subst /,_,$(basename $(1))).asm
+	$(PYTHON) tools/asm_flatten.py $(1) $(OBJ)/$(subst /,_,$(basename $(1))).asm board/$(BOARD)/crt0_pins.s
 	$(AS) -plosgffw -I$(GEN) $$@ $(OBJ)/$(subst /,_,$(basename $(1))).asm
 endef
 $(foreach s,$(ASRCS),$(eval $(call ARULE,$(s))))
@@ -797,11 +932,11 @@ ifeq ($(FORCE_GATES),1)
 .PHONY: $(GATES)/PASS
 endif
 $(GATES)/PASS: $(LNK)/silma.ihx $(GEN)/nw_rules.json $(GEN)/dbg_tables.json $(GEN)/fields.json $(GEN)/seq_tables.json \
-		$(GEN)/rxphy_bands.ok $(GEN)/scaler_coef.ok $(GEN)/dither_tables.ok $(GEN)/colour_curves.ok $(GEN)/colour_matrices.ok $(GEN)/edid_cfg.ok $(GEN)/dpcd_caps.ok $(GEN)/pd_cfg.ok $(GEN)/hdcp_cfg.ok $(GEN)/osd_glyphs.ok $(GEN)/osd_tables.ok $(GEN)/panel_cfg.ok \
+		$(GEN)/rxphy_bands.ok $(GEN)/scaler_coef.ok $(GEN)/dither_tables.ok $(GEN)/colour_curves.ok $(GEN)/colour_matrices.ok $(GEN)/edid_cfg.ok $(GEN)/dpcd_caps.ok $(GEN)/pd_cfg.ok $(GEN)/hdcp_cfg.ok $(GEN)/audio_cfg.ok $(GEN)/osd_glyphs.ok $(GEN)/osd_tables.ok $(GEN)/panel_cfg.ok \
 		$(GEN)/consts.ok $(GEN)/dbgcmds.ok $(GEN)/keys.ok $(GEN)/modules.ok $(B)/unlinked/unlinked.txt $(REPO_FILES) $(CFG) $(TREE)
 	@mkdir -p $(GATES)
 	rm -f $@
-	SDCC_BIN=$(SDCC_BIN) CHIP=$(CHIP) BOARD=$(BOARD) LAYOUT=$(LAYOUT) CFLAGS='$(CFLAGS)' PYTHON=$(PYTHON) SILMA_JOBS=$(SILMA_JOBS) \
+	SDCC_BIN=$(SDCC_BIN) CHIP=$(CHIP) BOARD=$(BOARD) PANEL=$(PANEL) LAYOUT=$(LAYOUT) CFLAGS='$(CFLAGS)' PYTHON=$(PYTHON) SILMA_JOBS=$(SILMA_JOBS) \
 		SILMA_CACHE_MODE=$(CACHE_MODE) SILMA_GATE_CACHE_MODE=$(GATE_CACHE_MODE) SILMA_CACHE_DIR=$(SILMA_CACHE_DIR) \
 		tools/gates/run_gates.sh $(B) \
 		'$(CSRCS)' '$(ASRCS)'
@@ -882,7 +1017,7 @@ host-test-arena:
 			{ echo "host-test-arena: $$t FAIL with poison $$p ($(HT)/arena/$$t-$$p.log)"; exit 1; }; \
 	done; done; echo "PASS: host-test-arena ($(words $(ARENA_TESTS)) tests x poison 00 A5 FF)"
 
-host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_led_pwm $(HT)/test_led_soft $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/libupd_sim.so $(HT)/test_svc_upd
+host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_led_pwm $(HT)/test_led_soft $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/libupd_sim.so $(HT)/test_svc_upd
 	$(HT)/test_dp_link
 	$(HT)/test_dp_sink
 	$(HT)/test_dp_msa
@@ -902,9 +1037,11 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(HT)/test_measure_region
 	$(HT)/test_csc
 	$(HT)/test_sharp
+	$(HT)/test_scaler_blank
 	$(HT)/test_contrast
 	$(HT)/test_dither
 	$(HT)/test_disp_sleep
+	$(HT)/test_clk_sleep
 	$(HT)/test_colour
 	$(HT)/test_svc_colour_dbg
 	$(HT)/test_shp
@@ -940,6 +1077,8 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(HT)/test_svc_audio
 	$(HT)/test_svc_audio_amp
 	$(HT)/test_svc_audio_run
+	$(HT)/test_svc_audio_run_dp
+	$(HT)/test_dp_audio
 	$(HT)/test_svc_keys
 	$(HT)/test_svc_menu
 	$(HT)/test_svc_menu_dp
@@ -966,10 +1105,14 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(PYTHON) tests/host/test_fwpkg.py
 	$(PYTHON) tests/host/test_update_layout.py
 	$(MAKE) -s $(HT)/libupd_sim.so $(HT)/upd/new.slmp && $(PYTHON) tests/host/test_silma_update.py $(HT)/libupd_sim.so $(HT)/upd
+	$(PYTHON) tests/host/test_target.py
+	$(PYTHON) tests/host/test_asm_flatten.py
+	$(PYTHON) tests/host/test_first.py $(SDCC_BIN)
 	$(PYTHON) tests/host/test_gen_regs.py
 	$(PYTHON) tests/host/test_gen_seq.py
 	$(PYTHON) tests/host/test_gen_dpcd.py
 	$(PYTHON) tests/host/test_gen_pd_cfg.py
+	$(PYTHON) tests/host/test_gen_audio_cfg.py
 	$(PYTHON) tests/host/test_osd_font_src.py
 	$(PYTHON) tests/host/test_osd_preview.py
 	$(PYTHON) tests/host/test_osd_font_aa.py
@@ -1043,11 +1186,11 @@ $(HT)/test_osd_menu: tests/host/test_osd_menu.c lib/osd_menu.c lib/osd_menu.h li
 
 # the OSD page program player against the generator's sections (zero runs, sinks, 180 turn, value changes)
 $(HT)/osd_player_expect.h: tests/host/gen_osd_player_expect.py tools/gen_osd_page.py tools/osd_design.py \
-		$(wildcard spec/osd/*.tsv) $(wildcard spec/osd/tiles_*.txt)
+		$(wildcard spec/osd/*.tsv) $(wildcard spec/osd/tiles_*.txt) $(wildcard spec/osd/glyphs_*.txt)
 	@mkdir -p $(HT)
 	$(PYTHON) tests/host/gen_osd_player_expect.py $@
 $(HT)/test_osd_player: tests/host/test_osd_player.c $(HT)/osd_player_expect.h ip/osd/osd.c ip/osd/osd.h \
-		ip/osd/osd_tiles.c ip/osd/osd_tiles.h ip/osd/osd_tile_read.c ip/osd/osd_bar.c ip/osd/osd_bar.h ip/osd/osd_port.h ip/osd/osd_pool.c ip/osd/osd_pool_read.c ip/osd/osd_pool4.c ip/osd/osd_pool4_read.c ip/osd/osd_pool7.c \
+		ip/osd/osd_tiles.c ip/osd/osd_tiles.h ip/osd/osd_tile_read.c ip/osd/osd_bar.c ip/osd/osd_bar.h ip/osd/osd_port.h ip/osd/osd_letters.c ip/osd/osd_text.c ip/osd/osd_text.h ip/osd/osd_pool.c ip/osd/osd_pool_read.c ip/osd/osd_pool4.c ip/osd/osd_pool4_read.c ip/osd/osd_pool7.c \
 		ip/osd/osd_pool7_read.c ip/osd/osd_tables.h hal/reg.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -I$(HT) -o $@ tests/host/test_osd_player.c
@@ -1190,6 +1333,12 @@ $(HT)/test_sharp: tests/host/test_sharp.c ip/colour/sharp.c ip/colour/sharp.h ip
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_sharp.c
 
+# the search for the vertical blank on a model of time (design:colour "Frame-synced writes")
+$(HT)/test_scaler_blank: tests/host/test_scaler_blank.c ip/scaler/scaler.c ip/scaler/scaler.h hal/reg.h hal/clk.h lib/disp_plan.h lib/work_arena.h \
+		chip/chip.h chip/$(CHIP)/chip_cfg.h chip/$(CHIP)/scaler_coef.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -o $@ tests/host/test_scaler_blank.c
+
 # the Contrast setting on a model of the gain port: every code, the stage bit last (design:colour "Contrast")
 $(HT)/test_contrast: tests/host/test_contrast.c ip/colour/contrast.c ip/colour/contrast.h ip/colour/colour_presets.h ip/colour/colour_contrast.h ip/colour/colour_pipe.h \
 		hal/reg.h chip/chip.h chip/$(CHIP)/chip_cfg.h $(HTHDRS)
@@ -1205,6 +1354,10 @@ $(HT)/test_dither: tests/host/test_dither.c ip/colour/dither.c ip/colour/dither.
 $(HT)/test_disp_sleep: tests/host/test_disp_sleep.c svc/svc_disp_sleep.c svc/svc.h svc/svc_panel_psave.h ip/dpll/dpll.h kernel/kshared.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_disp_sleep.c
+# the clock part of the power saving: block clocks, M2PLL and delay loops, in order
+$(HT)/test_clk_sleep: tests/host/test_clk_sleep.c svc/svc_clk_sleep.c svc/svc.h hal/clk.h hal/delay.h ip/edp/edp.h kernel/k.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_clk_sleep.c
 # the display colour stage verbs on a register model of the gamma table port and the gain / offset port
 $(HT)/test_colour: tests/host/test_colour.c ip/colour/colour.c ip/colour/colour.h ip/colour/colour_pipe.h hal/reg.h \
 		ip/colour/srgb.c ip/colour/srgb_matrix.c ip/colour/srgb.h ip/colour/colour_srgb.c ip/colour/colour_srgb.h ip/colour/colour_presets.h tests/host/colour_srgb_vectors.h \
@@ -1428,6 +1581,19 @@ $(HT)/test_svc_audio_run: tests/host/test_svc_audio_run.c svc/svc_audio_run.c sv
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_LAB=0 -DSILMA_DP=0 -DSILMA_BL_PWM=1 -o $@ tests/host/test_svc_audio_run.c
 
+# listed here, not in the long line of host-test: two branches that add a test each do not meet there
+host-test: $(HT)/test_svc_audio_run_dp $(HT)/test_dp_audio
+
+# the same as a DP image: each receiver on the receive path, and the path changing
+$(HT)/test_svc_audio_run_dp: $(HT)/test_svc_audio_run ip/dp_rx/dp_audio.h ip/ddc/ddc.h
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_LAB=0 -DSILMA_DP=1 -DSILMA_BL_PWM=1 -o $@ tests/host/test_svc_audio_run.c
+
+# the audio side of the DP receiver on a register model (spec/seq/dprx_audio.tsv)
+$(HT)/test_dp_audio: tests/host/test_dp_audio.c ip/dp_rx/dp_audio.c ip/dp_rx/dp_audio.h ip/hdmi_rx/mac_audio.h hal/reg.h \
+		chip/$(CHIP)/fields.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_LAB=0 -o $@ tests/host/test_dp_audio.c
+
 # the LED service with stub GPIO and timer (power-save pulse, SAFE blink, the store's LED values)
 $(HT)/test_svc_led: tests/host/test_svc_led.c svc/svc_led.c svc/svc.h kernel/k.h kernel/kshared.h hal/led_pwm.h hal/led_soft.h \
 		board/$(BOARD)/board.h lib/settings_values.h lib/settings_values.c $(HTHDRS)
@@ -1441,7 +1607,7 @@ $(HT)/test_led_pwm: tests/host/test_led_pwm.c hal/led_pwm.c hal/led_pwm.h hal/re
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_led_pwm.c
 
 # the green LED's software PWM against a register fake: slot work per level, driver order, erase hook
-$(HT)/test_led_soft: tests/host/test_led_soft.c hal/led_soft.c hal/led_soft.h hal/gpio.c hal/gpio.h hal/reg.h \
+$(HT)/test_led_soft: tests/host/test_led_soft.c hal/led_soft.c hal/led_soft.h board/$(BOARD)/gpio.c board/$(BOARD)/board_pins.h hal/gpio.h hal/reg.h \
 		chip/$(CHIP)/chip_fields.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -o $@ tests/host/test_led_soft.c
@@ -1577,7 +1743,7 @@ format-check:
 
 # the style gate alone, with this variant's flags and generated headers
 style: $(GEN)/dbg_tables.h $(CFG)
-	CFLAGS='$(CFLAGS)' tools/gates/gate_style.sh . $(GEN) '$(CSRCS)'
+	BOARD=$(BOARD) PANEL=$(PANEL) CFLAGS='$(CFLAGS)' tools/gates/gate_style.sh . $(GEN) '$(CSRCS)'
 
 # each gate must fail on a fault injected into a scratch copy of the tree
 gate-selftest:

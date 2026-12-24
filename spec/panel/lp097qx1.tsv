@@ -66,7 +66,7 @@ ssc_tbase_unit	4	transmitter SSC period unit
 ssc_permille	5	transmitter SSC depth, per mille of the link clock (down-spread)
 per_mille	1000	per mille in a whole
 ssc_step_div	16	transmitter SSC step unit
-ssc_tbase	expr:rdiv(xtal_khz, ssc_khz * ssc_tbase_unit) * ssc_tbase_unit	transmitter SSC period tbase on a crystal timer clock (448; OF-EDP-SSCFREQ open: a 2 x crystal timer clock halves the period)
+ssc_tbase	expr:rdiv(xtal_khz, ssc_khz * ssc_tbase_unit) * ssc_tbase_unit	transmitter SSC period tbase (448): the timer counts the crystal, 32.0 kHz measured
 ssc_nf	expr:(cmu_n + cmu_n_offset) * cmu_f_scale + cmu_f	link clock N.F in F codes (386199)
 ssc_step	expr:rdiv(ssc_nf * ssc_step_div * ssc_permille, per_mille * ssc_tbase)	transmitter SSC step per tbase tick (69)
 ssc_set.0	expr:b1(ssc_tbase)	P38_E1 = tbase[11:8]

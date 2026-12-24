@@ -23,6 +23,7 @@ uint8_t edp_gdiclk_xtal(void);
 void edptx_clk_on(void); /* P01_C8 bit 1 = 1 (the caller sets TX_UP); also at the panel power-on */
 void edptx_safe_off(void);    /* idle, SSC, LDO, bias and CMU off, lanes off, PHY reset */
 void edp_sysclk_select(void); /* internal clock = M2PLL / 13 (RUN clock only) */
+void edp_sysclk_xtal(void);   /* internal clock = the crystal (power saving) */
 /* GDI clock (DP Tx AUX clock) = M2PLL / 13 (RUN clock only) */
 void edp_gdiclk_select(void);
 void edptx_pins_init(void); /* P10_20..29 = 0x04, P10_36..38 = 0x03 */
@@ -56,7 +57,21 @@ uint8_t edptx_efuse_byte(void); /* the byte read (0 when the read did not finish
 #define EDPTX_EFUSE_WIN_LEN  (EDPTX_EFUSE_DATA_LEN + 2u) /* data, status, sequence */
 extern uint8_t XDATA edptx_efuse_win[EDPTX_EFUSE_WIN_LEN];
 void edptx_efuse_dump(uint8_t type1, uint8_t addr) BANKED; /* main only, DEBUG / DP */
-void edptx_aux_opts(void); /* AUX FIFO options, AUX interrupt enables off */
+/*
+ * DEBUG spread spectrum sampler (C5 4E, spec/edp/edp_phy.md "Spread spectrum", BL-178): DEBUG
+ * builds link ip/edp/edp_ssc_dbg.c (code bank 5); release, LAB and DP builds do not. edptx_ssc_win
+ * holds the pairs (register byte, Timer2 low byte), then the status (E_OK, or E_ORDER without the
+ * display clock), the source, the Timer2 reload low byte and a sequence byte stepped last.
+ */
+#define EDPTX_SSC_DATA_LEN 128u               /* 64 pairs, about two or more modulation periods */
+#define EDPTX_SSC_WIN_ST   EDPTX_SSC_DATA_LEN /* the status after the pairs */
+#define EDPTX_SSC_WIN_SRC  (EDPTX_SSC_DATA_LEN + 1u) /* the source sampled */
+#define EDPTX_SSC_WIN_RCAP (EDPTX_SSC_DATA_LEN + 2u) /* the Timer2 reload low byte */
+#define EDPTX_SSC_WIN_SEQ  (EDPTX_SSC_DATA_LEN + 3u) /* the sequence byte last */
+#define EDPTX_SSC_WIN_LEN  (EDPTX_SSC_DATA_LEN + 4u) /* pairs, status bytes, sequence */
+extern uint8_t XDATA edptx_ssc_win[EDPTX_SSC_WIN_LEN];
+void edptx_ssc_sample(uint8_t src) BANKED; /* main only, DEBUG */
+void edptx_aux_opts(void);                 /* AUX FIFO options, AUX interrupt enables off */
 /* ---- PHY on: spec/seq/panel_on.tsv */
 void edptx_phy_on(void);       /* PHY power, lanes and termination on */
 uint8_t edptx_phy_check(void); /* mask of the bytes that differ (0 = all as written) */

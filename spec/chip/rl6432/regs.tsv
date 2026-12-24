@@ -2,6 +2,8 @@ key	page	addr	port	name	field	bits	access	reset	values	write_value	apply	side_ef
 SFR.SP	SFR	0x81			SP	7:0	RW	0x07					stack pointer; the stack grows upwards		sfr:SP	compile		
 SFR.DPL	SFR	0x82			DPL	7:0	RW	0x00					data pointer low byte		sfr:DPL	compile		
 SFR.DPH	SFR	0x83			DPH	7:0	RW	0x00					data pointer high byte		sfr:DPH	compile		
+SFR.DPL1	SFR	0x84			DPL1	7:0	RW	0x00					second data pointer low byte (DPS.SEL = 1)			compile		
+SFR.DPH1	SFR	0x85			DPH1	7:0	RW	0x00					second data pointer high byte (DPS.SEL = 1)			compile		
 SFR.DPS.SEL	SFR	0x86			SEL	0	RW	0					data pointer select: 0 = DPTR, 1 = second data pointer		sfr:DPS	compile		
 SFR.PCON.IDL	SFR	0x87			IDL	0	RW	0					idle mode request		sfr:PCON	compile		
 SFR.PCON.STOP	SFR	0x87			STOP	1	RW	0					stop mode request (on this core left only by reset)			compile		
@@ -67,7 +69,17 @@ SFR.TL0	SFR	0x8A			TL0	7:0	RW	0x00					Timer0 count, low byte		sfr:TL0	compile
 SFR.TL1	SFR	0x8B			TL1	7:0	RW	0x00					Timer1 count, low byte		sfr:TL1	compile		
 SFR.TH0	SFR	0x8C			TH0	7:0	RW	0x00					Timer0 count, high byte		sfr:TH0	compile		
 SFR.TH1	SFR	0x8D			TH1	7:0	RW	0x00					Timer1 count, high byte		sfr:TH1	compile		
+SFR.MPAGE	SFR	0x92			MPAGE	7:0	RW	0x00					high address byte of MOVX @Ri on this core (not P2)			compile		
+SFR.SCON0	SFR	0x98			SCON0	7:0	RW	0x00					serial port 0 control			compile		
+SFR.SBUF0	SFR	0x99			SBUF0	7:0	RW	-					serial port 0 data buffer			compile		
+SFR.P2	SFR	0xA0			P2	7:0	RW	-					port 2 latch			compile		
+SFR.SCON1	SFR	0xC0			SCON1	7:0	RSV	0x00					serial port 1 control on the DS80C320; this core has no second serial port: the address reads 00 and ignores writes			compile		
+SFR.SBUF1	SFR	0xC1			SBUF1	7:0	RSV	0x00					serial port 1 data buffer on the DS80C320; this core has no second serial port: the address reads 00 and ignores writes			compile		
+SFR.TA	SFR	0xC7			TA	7:0	RSV	-					timed access register on the DS80C320			compile		
+XDATA.E080-E17F	XDATA	0xE080		DDC_RAM0	edid	7:0	RW	-					256-byte EDID the hardware serves at 0x50 on DDC0			compile		
 XDATA.E280-E37F	XDATA	0xE280		DDC_RAM1	edid	7:0	RW	-					256-byte EDID the hardware serves at 0x50 on DDC1 (the RL6492 has it at E180)			compile		
+XDATA.E480-E57F	XDATA	0xE480		DDC_RAM2	edid	7:0	RW	-					256-byte EDID the hardware serves at 0x50 on DDC2			compile		
+XDATA.E680-E77F	XDATA	0xE680		DDC_RAM3	edid	7:0	RW	-					256-byte EDID the hardware serves at 0x50 on DDC3			compile		
 MCU.FDA0.cache_en	MCU	0xFDA0		MCU_CACHE_EN	cache_en	0	RW	0	ON=1				instruction cache enable (read back = current state)			compile		named values as in the RL6492 table, not tried on this die
 MCU.FDA1.size_div	MCU	0xFDA1		MCU_CACHE_CFG	size_div	7:5	RW	0					cache size divider (0 = full size)			compile		
 MCU.FDA1.mcu_low_speed	MCU	0xFDA1		MCU_CACHE_CFG	mcu_low_speed	2	RW	0					1 = MCU clock slower than flash clock			compile		

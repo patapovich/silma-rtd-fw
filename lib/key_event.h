@@ -21,8 +21,9 @@
 #define KEV_RIGHT 5u
 #define KEV_OK    6u
 #define KEV_BACK  7u
-#define KEV_POWER 8u
-#define KEV_COUNT 9u /* one past the last event */
+#define KEV_CLOSE 8u /* closes the open menu, nothing else: a key held KEY_MENU_CLOSE_MS */
+#define KEV_POWER 9u
+#define KEV_COUNT 10u /* one past the last event */
 /*
  * flag bit of key_event_step: the event is a repeat of a held key, not its press; the
  * menu takes repeats only for row and value steps (spec/keys/README.md "Press kinds")

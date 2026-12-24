@@ -11,7 +11,7 @@
 #define SILMA_LIB_OSD_MENU_H
 
 #include "port/compiler.h"
-#include "lib/audio_image.h" /* SILMA_AUDIO_OUT */
+#include "lib/audio_image.h" /* SILMA_AUDIO_PAGE */
 #include "lib/records.h"     /* bool, E_* */
 
 /* row kinds (interface codes) */
@@ -30,20 +30,26 @@
 #define MENU_ROW_BACK 6u
 
 /*
- * limits of the state. Value slots: one byte each; 24 = the 23 value rows of the menu
- * pages (picture 7, the two LED pages 11, OSD 5; spec/led_menu.md) and one more, plus the three of
- * the page Audio in the images that have it (spec/osd/menu_audio.tsv). Back
+ * limits of the state. Value slots: one byte each; 19 = the 18 value rows of the menu
+ * pages (Picture 5, LED 6, Menu 4, Settings 3) and the input select of the DP builds
+ * (spec/osd/menu_dp.tsv), 21 = those 18 and the three of the page Audio in the images that have it
+ * (spec/osd/menu_audio.tsv). Back
  * stack depth: 4 pages (the list of pages, a page and two levels below it); osd_menu_begin()
  * refuses page links that go deeper. Pages: at most 16 (one bit each in the depth check of
  * osd_menu_begin()).
  */
-#if SILMA_AUDIO_OUT
-#define MENU_SLOTS 27u
+#if SILMA_AUDIO_PAGE
+#define MENU_SLOTS 21u
 #else
-#define MENU_SLOTS 24u
+#define MENU_SLOTS 19u
 #endif
 #define MENU_DEPTH_MAX 4u
 #define MENU_PAGES_MAX 16u
+/*
+ * (spec/keys/README.md rule 7): OK steps an enum row of at most this many choices; a longer
+ * one opens its edit state, where UP / DOWN step both ways. tools/osd_design.py reads it.
+ */
+#define MENU_CYCLE_MAX 5u
 /* no row selected (a page without selectable rows); a page has fewer rows than this */
 #define MENU_NO_ROW U8_MAX
 /* no value slot (osd_menu_set_compact: no "Picture edit" setting, edit in place) */
@@ -91,8 +97,12 @@ struct menu_row {
 	uint8_t page;  /* page row: index of the page it opens */
 	bool disabled; /* shown, never selected or changed */
 	/* the value changes the picture: its edit is the compact card (osd_menu_set_compact()) */
-	bool pic_item;
+	uint8_t pic_item; /* MENU_PIC_* */
 };
+
+/* struct menu_row pic_item (interface codes); 0 = the value does not change the picture */
+#define MENU_PIC_ITEM 1u /* edited on the compact card while "Picture edit" is Compact */
+#define MENU_PIC_CARD 2u /* always there: the page draws no value-edit state of the row */
 
 struct menu_page {
 	const struct menu_row CODE *rows;

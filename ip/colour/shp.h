@@ -8,7 +8,7 @@
  * as it came (OF-COLOUR-SHP). The Sharpness setting itself is ip/colour/sharp.h; a setting made
  * here lasts until the next show or change of that setting. A setting here that clears the block
  * enable can leave the green lane frozen until the enable is on again (OF-COLOUR-SHP-FREEZE).
- * DEBUG builds only (HICODE), not LAB, not DP.
+ * DEBUG builds only (code bank 7), not LAB, not DP.
  */
 #ifndef SILMA_IP_COLOUR_SHP_H
 #define SILMA_IP_COLOUR_SHP_H

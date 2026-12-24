@@ -11,7 +11,7 @@ fld_cdr_count	-	fld_ref_count * 2 ** (cmu_out_div_log2 + 1)	B1=480;B2=400;B3=500
 fld_cdr_div	P1D.37.div	(fld_cdr_count - 1) & 0xFF	B1=0xDF;B2=0x8F;B3=0xF3;B4=0xF3
 fld_cdr_div_hi	-	(fld_cdr_count - 1) >> 8	B1=1;B2=1;B3=1;B4=1
 # Rate values of the band rows, derived from the band edges of band_cols.tsv. expr: integer arithmetic (// = integer division, log2i = exact
-# log2) over the band_cols.tsv columns, the band edges in kHz (f_lo_khz / f_hi_khz = MHz x 1000) and the names above; expect: the values the trace / bench gave per band (B2 / B3 / B4, B1 belief); the generator
+# log2) over the band_cols.tsv columns, the band edges in kHz (f_lo_khz / f_hi_khz = MHz x 1000) and the names above; expect: the values the trace / bench gave per band (in all four); the generator
 # fails when a formula does not give them. field: the regs.tsv field the value goes into (band_rows.tsv cell @name), - = helper.
 # The generator emits every formula as a C macro of rxphy_bands.h (RXPHY_<NAME>(inputs)) with the per-band inputs as named constants;
 # table entries are expressions of them, and a STATIC_ASSERT per band and name holds each to the value computed here.

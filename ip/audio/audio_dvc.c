@@ -77,7 +77,7 @@ bool audio_dvc_done(uint16_t target)
 
 /**
  * audio_peak_set() - peak detector of both channels on with a new threshold, or off
- * @level: threshold bits 23:16; 0 = detector off
+ * @level: threshold in 1/128 of full scale (bit 7 has no effect); 0 = detector off
  *
  * Context: main.
  */

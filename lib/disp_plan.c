@@ -462,7 +462,7 @@ static void scale_down_axis(uint8_t a)
  * scale_up_axis() - scale-up of axis @a from the line buffer to the window
  * (spec/seq/disp_scale.tsv steps 18-25):
  * factor = round(one x line buffer / window), initial phase ((line buffer + window) x unit /
- * window) mod 256; both belief (ran on the bench at R44; content not checked).
+ * window) mod 256; both as the reference writes them.
  */
 static void scale_up_axis(uint8_t a)
 {

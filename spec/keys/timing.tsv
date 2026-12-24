@@ -1,5 +1,6 @@
 name	value	unit	meaning	user
 long	800	ms	a key with a long event held this long gives its long event at once (no wait for the release)	lib/key_event
+menu_close	2000	ms	a key with a long event still held this long after its press closes the open menu from any page (KEV_CLOSE); the step back at long came first	lib/key_event
 repeat_delay	500	ms	a repeat key held this long after its press gives its event again	lib/key_event
 repeat_period	125	ms	after the first repeat, a held repeat key gives its event again every this many ms	lib/key_event
 accel_after	1000	ms	a number key held this long (counted in repeats after repeat_delay, one per repeat_period) steps the row's accel steps per repeat	lib/osd_menu

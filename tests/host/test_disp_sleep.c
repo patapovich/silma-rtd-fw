@@ -36,6 +36,7 @@ static bool code_set;
 static uint8_t sleeps;
 static uint8_t wakes;
 static bool gate_at_call; /* k_dclk_up as the DPLL verb saw it */
+static uint8_t clk_wakes; /* RUN clock asked for, before the DPLL */
 
 bool pnl_psave_held(void)
 {
@@ -53,8 +54,15 @@ void dpll_sleep(void)
 	gate_at_call = k_dclk_up;
 }
 
+bool svc_clk_wake(void)
+{
+	clk_wakes++;
+	return true;
+}
+
 bool dpll_wake(void)
 {
+	EXPECT(clk_wakes == 1u, "%s", "start: the RUN clock comes first");
 	if (!code_set)
 		return false;
 	wakes++;
@@ -92,9 +100,11 @@ static void test_start(void)
 		k_dclk_up = (c & 1u) != 0u;
 		code_set = (c & 2u) != 0u;
 		wakes = 0u;
+		clk_wakes = 0u;
 		gate_at_call = true;
 		svc_disp_wake();
 		EXPECT(wakes == (c == 2u ? 1u : 0u), "start case %u: %u starts", c, wakes);
+		EXPECT(clk_wakes == 1u, "start case %u: the RUN clock", c);
 		EXPECT(k_dclk_up == (c != 0u), "start case %u: gate %u", c, k_dclk_up);
 		EXPECT(masked == 0u, "start case %u: INT1 on again", c);
 		if (c == 2u)

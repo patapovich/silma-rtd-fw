@@ -82,16 +82,16 @@ static void dac_power_off(void)
 		REG_FIELDS_OFF);
 }
 
-void audio_dac_stage(uint8_t stage)
+void audio_out_stage(uint8_t stage)
 {
 	switch (stage) {
-	case AUD_DAC_INIT:
+	case AUD_OUT_INIT:
 		dac_power_on();
 		break;
-	case AUD_DAC_CHARGE: /* both outputs selected: they are powered since INIT */
+	case AUD_OUT_CHARGE: /* both outputs selected: they are powered since INIT */
 		dac_vcm_on();
 		break;
-	case AUD_DAC_DEPOP: /* the output drivers on, still in pop suppression */
+	case AUD_OUT_DEPOP: /* the output drivers on, still in pop suppression */
 		dac_vcm_off();
 		reg_upd(AUDIO_LINE_OUT_REG,
 			AUDIO_LINE_OUT_REG_MUTE_AOUT_L_MASK | AUDIO_LINE_OUT_REG_MUTE_AOUT_R_MASK,
@@ -101,26 +101,26 @@ void audio_dac_stage(uint8_t stage)
 			REG_FIELDS_OFF);
 		dac_vcm_on();
 		break;
-	case AUD_DAC_NORMAL:
+	case AUD_OUT_NORMAL:
 		reg_upd(AUDIO_LINE_OUT_REG, AUDIO_LINE_OUT_REG_AOUT_NORM_MASK,
 			AUDIO_LINE_OUT_REG_AOUT_NORM_MASK);
 		reg_upd(AUDIO_HP_OUT_REG, AUDIO_HP_OUT_REG_HP_NORM_MASK,
 			AUDIO_HP_OUT_REG_HP_NORM_MASK);
 		dac_vcm_off();
 		break;
-	default: /* AUD_DAC_OFF */
+	default: /* AUD_OUT_OFF */
 		dac_power_off();
 		break;
 	}
 }
 
 /**
- * audio_dac_range() - DAC clock range of the sample rate
+ * audio_out_range() - DAC clock range of the sample rate
  * @range: AUDIO_RANGE_* of lib/audio_play.h
  *
  * Context: main.
  */
-void audio_dac_range(uint8_t range)
+void audio_out_range(uint8_t range)
 {
 	reg_fwr_rt(AUDIO_DA_CLK_DA_CLK_RATE, range);
 }

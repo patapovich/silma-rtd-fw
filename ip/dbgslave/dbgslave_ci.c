@@ -117,9 +117,8 @@ uint8_t dbgslave_ci_poll(void) BANKED
 
 	/*
 	 * overflow and underflow are cleared each pass and not used: a host that reads more than
-	 * the reply (common for DDC/CI hosts) raises one of them, and which bit is which is a
-	 * register book fact the emu2 model reads the other way (OF-DDCCI-BUF); a write longer than
-	 * the buffer is caught by its length byte (mccs_parse) or by the read loop below
+	 * the reply (common for DDC/CI hosts) raises the underflow; a write longer than the
+	 * buffer is caught by its length byte (mccs_parse) or by the read loop below
 	 */
 	reg_wr(DDC_DBG_STATUS2_REG, reg_rd(DDC_DBG_STATUS2_REG) & ST2_KEEP);
 	st = reg_rd(DDC_DBG_STATUS_REG);

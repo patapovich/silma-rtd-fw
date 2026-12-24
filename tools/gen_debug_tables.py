@@ -33,6 +33,12 @@ specified scaler pages, gates on the group-A pages) is gate dbgallow's, so a bad
 reports it."""
 import csv, json, os, re, sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import board_spec  # noqa: E402
+import target  # noqa: E402
+
+XRAM_LAST = board_spec.xram_link(target.ROOT, target.load().chip)[1]      # end of the RAM: the linker's window
+
 TARGET = re.compile(r'^(MCU|P[0-9A-F]{2}|XDATA):0x([0-9A-F]{4})(?:\.\.0x([0-9A-F]{4}))?$')
 COLS = ['key', 'kind', 'target', 'values', 'reason']
 COLS_GATE = ['key', 'kind', 'target', 'values', 'gate', 'reason']
@@ -87,8 +93,8 @@ def read_rows(path, poke, errs, gated=False):
                     errs.append('%s: %s is not on page %s' % (k, tgt.strip(), space))
                 if space == 'MCU' and first < 0xFD00:
                     errs.append('%s: MCU register below FD00' % k)
-                if space == 'XDATA' and not (0xD700 <= first and last <= 0xFCFF):
-                    errs.append('%s: XDATA rows are RAM D700-FCFF; registers are MCU: or Pxx:' % k)
+                if space == 'XDATA' and not (board_spec.XDATA_FIRST <= first and last <= XRAM_LAST):
+                    errs.append('%s: XDATA rows are RAM D700-%04X; registers are MCU: or Pxx:' % (k, XRAM_LAST))
                 spans.append((first, last))
             if not spans:
                 continue

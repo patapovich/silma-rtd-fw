@@ -346,7 +346,8 @@ M5a (run-time key load). The receiver block does the whole protocol in hardware
   service also answers a pending Aksv at every event (`hdcp_rx_aksv()`, a few ms apart, counted in
   `hdcp_st.late`), inside the source's 100 ms before R0'. The key stream runs with EA = 0, so no
   handler pushes a key byte onto the stack. Input loss clears key ready; a re-authentication on
-  the same link sets it again without a clear, as the reference does (bench check, OF-HDCP-READY).
+  the same link sets it again without a clear, as the reference does; each new Aksv then gets its
+  own R0'.
 - **Status only**: the export block `hdcp_st` says available / not available, the number of loads,
   the last authentication status bits and whether the frame counter moved (encryption); the
   kernel counter `k_hdcp_aksv` counts the Aksv interrupts. Never a KSV, An, Aksv, Ri or key byte,
@@ -808,17 +809,27 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   every byte acts at the next pixel (OF-COLOUR-CB-ORDER), so the codes of
   all channels and the stage enables go together in the blank, and the output gamma enable as well.
   **Two blanks**: the capture side runs the line buffer ahead of the display (2.5 lines at
-  N30), so its blank opens and ends that much earlier, and a stage there (the first conversion, P00.9C) written in the
-  display blank left the first pixels of the new frame in the old form. A picture change therefore waits for the input
-  enable stop (`scaler_blank_enter()`), writes the capture side, waits for the display enable stop
-  (`scaler_blank_show()`) and writes the rest. What the picture does not show yet (tables, codes of a stage that is
-  off) goes in before.
+  N30), so its blank opens and ends that much earlier. The seek takes the input enable stop (`scaler_blank_enter()`), then waits for
+  the display enable stop (`scaler_blank_show()`); the stages of the display side are written after it. What the picture
+  does not show yet (tables, codes of a stage that is off) goes in before.
+  **Conversions through the double buffer**: the enable of the first conversion (P00.9C) acts some
+  lines late when it is written with the double buffer off, so at 60 Hz a change showed one mixed frame nearly every time.
+  Under a shown picture both conversion bytes are therefore written with the double buffer on, where they wait, and the
+  ready bit lets the chip take them together between two frames; no blank is needed for that. The ready bit goes off
+  before the group and on after it (`scaler_double_buffer_ready()`), and the next change waits until a blank has passed.
+  The peaking, the gains and the offsets of a running conversion act at once: they go in the display blank, the peaking
+  on after the luma form is taken and off before it goes. Without a picture (the show) everything is written with the
+  double buffer off, as before.
   **The stop must be fresh**: the search polls a flag with interrupts on, and a handler that runs over the stop shows
   it late. The debug slave's handler takes up to 0.5 ms for one command (emulator), the blank is 0.19 ms at N30, so a
-  bench that reads all the time now and then pushed the last write into the picture. Only a stop at most 48 us old
-  counts, by the timer of the tick, a later one is left for the next frame; INT1 stays masked until
-  `scaler_blank_leave()`. The edges of the backlight PWM are never masked: they cost the writes at most one run of its
-  handler each (33 us in the emulator). A DEBUG image counts what the searches met (`scaler_blank_seen`).
+  bench that reads all the time now and then pushed the last write into the picture. Only a stop at most 26 us old
+  counts, by the timer of the tick, a later one is left for the next frame; INT1 and the edges of the backlight PWM
+  (`ET1`) stay masked from there until `scaler_blank_leave()`. At 60 Hz the two stops are 27 us apart, less than a run of
+  the PWM handler (33 us in the emulator), so one gap between two polls can hold both: the display flag is read before the
+  input flag and cleared only when it is from the frame before, and a stop under such a run is not taken. The writes must
+  end 97 us after the display stop, so the gain codes are computed before the blank. A PWM edge comes up to about 0.1 ms
+  late, once per change. A DEBUG
+  image counts what the searches met (`scaler_blank_seen`).
   Today this is the C5 49 path (svc/svc_colour_dbg.c, where a table load still turns an output gamma
   that is on off at once); the later colour service takes the same order for presets.
 - **Proofs**: no CRC point sits between the stages, so each stage is proven alone (the others off) by
@@ -935,14 +946,14 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   of 0 to 16 from a 3-line Sobel detector. Beside a straight vertical edge
   only two pixels on each side change; a horizontal edge is not sharpened. A one-code ramp passes.
   The Sharpness setting (`spec/colour/sharp.tsv`, stored setting `sharpness`, menu row Sharpness): Off (default) = no conversion for a
-  full-range source and the sharpness block a pass-through, an exact picture: its reset pair until a step has been
-  used, after that the factory pair, because clearing the block enable under a picture froze the green lane at one
-  level in 7 of 10 changes on the bench (OF-COLOUR-SHP-FREEZE); steps 1 .. 4 = the luma form plus the edge peaking at
-  gain 4, 8, 16, 32. `svc/svc_disp_pic.c` writes it at every show and, while the picture shows, in the vertical blank with
-  the way of the Contrast: the tables of the luma form go in before the blank, where the first conversion is off and the
-  second ignores its matrix (`colour_csc_prepare()`); the first conversion follows in the input blank, the second and the block in the display blank ("Frame-synced writes"), so
-  a change shows no mixed frame as a rule: 1 of 64 traced changes did, the first one after the start, cause
-  open (not seen on a panel). The settings store hands the value
+  full-range source and the sharpness block a pass-through, an exact picture: the factory pair (block on, every part off)
+  from the first show on, because clearing the block enable under a picture froze the green lane at one
+  level in 7 of 10 changes on the bench (OF-COLOUR-SHP-FREEZE) and turning it on there can spoil a frame
+  (OF-COLOUR-SHP-FIRST); steps 1 .. 4 = the luma form plus the edge peaking at
+  gain 4, 8, 16, 32. `svc/svc_disp_pic.c` writes it at every show and, while the picture shows, in two parts: the luma form
+  (its tables while the first conversion is off, `colour_csc_prepare()`, then both enables through the double buffer), and the
+  peaking in a display blank after it; off the other way round ("Frame-synced writes"; not seen on a
+  panel). The settings store hands the value
   over (`svc_disp_values()`) at its load, at a menu change and at a reset. The strength of the steps is a choice from the
   computed overshoot: nobody has looked at them (OF-COLOUR-SHP-STEPS). On the bench the edge peaking has no effect
   any more once the display pattern generator has been on, until the image restarts (OF-COLOUR-SHP-DPG). The generator
@@ -985,8 +996,8 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   three enables follow in the next display blank with the gain codes. The clean-frame wait before every show loads them again. Images: all but
   DEBUG DP, which has no room and shows Neutral. A linear-light chain keeps fewer steps near black than codes do; the
   latch of the output gamma (1/256 code) carries them. The board gives the computed values by command and by DDC/CI, after a
-  source loss too, and none of 192 traced changes showed a mixed frame; near full scale the last bits
-  differ (OF-COLOUR-IG-TOP).
+  source loss too, and none of 192 traced changes showed a mixed frame; that holds up to
+  full scale with the stretched top of the input gamma (`ig_stretch_from`).
 - **Calibration**: a host tool measures and computes; the values reach the board over DDC/CI as MCCS
   gains, black levels, preset and the table features (LUT size, block LUT), stored in the settings log.
 
@@ -1040,6 +1051,10 @@ eDP stream stay unchanged, so the panel link never notices. On resume: frame syn
 background still forced, one settle frame, the arm block with all write-1 clears, one clean input
 frame (up to 3 tries), re-arm the watchdogs, release the background. Budget: N_ok + 2 frames after
 the last bad frame. If no clean frame comes, the same-plan fast path runs, backlight still on.
+A glitch that comes while the display already holds black for such a retry parks nothing, and the
+retry may show the picture before the receiver has its N_ok frames. The glitch triggers cannot be
+armed then, so the display path arms them when the receiver's return comes. Without that the next
+glitch is seen only by the hardware watchdog and the 1 s monitor.
 
 ## rx-rules: safety rules of the HDMI receiver and display path
 
@@ -1095,6 +1110,10 @@ Seventeen rules every receiver or display change keeps. Comments cite one as `de
   (`spec/board/pcb800869_audio.tsv`): extractor x core x output (DAC, I2S, SPDIF, none) x amp control (mute pin,
   shutdown pin, I2C part, none) x jack detect. A board without audio rows links no audio code, lists no audio in
   its EDID and offers no audio controls.
+- `board.mk` names the kind of output (`AUDIO`: dac, dout, none) and the module table picks the files by it.
+  `make audio-configs` links a DEBUG image for a made-up board with I2S / SPDIF and for one without an output
+  (`tests/host/boards/audio_*/`) and reads the linker maps: no DAC code in the first, no audio code in the second. The
+  first board has no digital output, so that code has never run on a chip.
 - One service, `svc_audio`, decides when; it writes no register. It owns the DAC start timers (A16), the play
   gate (user mute off, DAC ready, samples arriving, picture active: O2) and the order: unmute ramps the volume
   up first and releases the amp last, mute holds the amp first and ramps down after (O3, O4). The amp is the
@@ -1157,8 +1176,9 @@ Seventeen rules every receiver or display change keeps. Comments cite one as `de
 - One byte per state holds its three choices in a dense code (every value of the range is valid), so
   the store's range check stays the whole check; the old two rows migrate once at the load.
 - The preset row is derived from the state values, never stored: a state change shows Custom at once.
-- Two OSD pages, not one: every choice of a row is loaded with its page, and one page with all rows
-  does not fit the OSD memory. Values and the measurement: `spec/led_menu.md`.
+- One OSD page with a row that picks the state, not a row per state and part: every choice of a row is
+  loaded with its page, and eleven rows do not fit the OSD memory. While the page is open the LEDs show
+  the state picked, so a look is never chosen blind. Values and the measurement: `spec/led_menu.md`.
 
 ## pin-park: pins the firmware does not use
 
@@ -1184,7 +1204,7 @@ Seventeen rules every receiver or display change keeps. Comments cite one as `de
   A DP build leaves it on until the USB-C port is proven without it (the two share the connector).
 - The HDCP 2.2 engine has its own group too, on when nothing writes it: it goes off at the same place. The receiver
   offers HDCP 1.4 only and the board holds no HDCP 2.2 key; the HDCP 1.4 block is part of the HDMI receiver
-  (page 02). A DP build leaves the group on: the DP receiver's page 0B holds HDCP 2.2 registers next to its
+  (page 02) and answers as before with the group off. A DP build leaves the group on: the DP receiver's page 0B holds HDCP 2.2 registers next to its
   own, and no DP picture is proven without the group.
 - The VGA converter, its PLL and the sync processor, the USB billboard PLL and PHY and the analog part of
   the retimer start switched off: no write. The bandgap of the VGA converter stays on: the AUX channel

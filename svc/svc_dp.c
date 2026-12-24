@@ -321,6 +321,27 @@ void svc_dp_rx_up(void) BANKED
 	svc_dp.rx_up = 1u;
 }
 
+#if SILMA_DEBUG
+/**
+ * svc_dp_replug() - tell the source HPD low, so that it reads the EDID again
+ *
+ * For a changed EDID (svc/svc_audio_set.c, DEBUG images). It drops a running picture: unlike
+ * dp_port() it does not spare a link that is up, the source trains again after the pulse. A later
+ * pass raises HPD, DP_HPD_LOW_MS after this. Before DP_RUN nobody raises it, and no source has read
+ * the EDID yet; a pulse that runs already does the same.
+ *
+ * Context: main.
+ */
+void svc_dp_replug(void) BANKED
+{
+	if (svc_dp.phase != DP_RUN || svc_dp.hpd_low != 0u)
+		return;
+	pd_sink_hpd(false, false);
+	svc_dp.hpd_low = 1u;
+	svc_dp.t_low = k_now16();
+}
+#endif
+
 /**
  * svc_dp_idle() - the DP link is trained and has brought no stream for DP_STREAM_MS
  *

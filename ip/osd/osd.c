@@ -10,6 +10,7 @@
 #include "ip/osd/osd_bar.h"
 #include "ip/osd/osd_port.h"
 #include "ip/osd/osd_tables.h"
+#include "ip/osd/osd_text.h"
 #include "ip/osd/osd_tiles.h"
 #include "hal/reg.h"
 #include "chip_fields.h"
@@ -64,6 +65,8 @@
  * buffer, not to the port [a byte no OSD_PG_SINK_* reaches, below SINK_NONE]
  */
 #define SINK_CAP 0xFEu
+/* bytes of an entry of the sinks TEXT: a text tile shares its step with no more than its entry */
+#define TEXT_ENTRY 2u /* (tools/gen_osd_page.py TextStore.entries) */
 /*
  * A cursor move made ready in the tile buffer (osd3 p4b): a block per row, the old row first: its
  * cell count (0 = no value record), the stream offset of its SRAM words and its cells in the look
@@ -106,25 +109,25 @@ STATIC_ASSERT(OSD_PG_SINK_SRAM_TURN < SINK_CAP && OSD_PG_SINK_REGS < SINK_CAP &&
 		      OSD_PG_SINK_LUT < SINK_CAP,
 	      "no stream sink is the read-ahead sink");
 
+/* L12: the work the other banks do for the player: reads and tiles (ip/osd/osd_tiles.h) */
+struct osd_rd XDATA osd_rd;
+
 /* L12: the one state of the block: the page program in progress */
 static struct {
-	uint8_t dir[OSD_PG_DIR_BYTES];  /* directory of the opened page program */
-	uint8_t buf[OSD_PG_READ_BYTES]; /* packed bytes from code bank 2 */
-	uint8_t bi;                     /* next byte of buf */
-	uint8_t bn;                     /* bytes in buf */
-	uint8_t orient;                 /* orientation of the opened program */
-	uint8_t rot;                    /* the OSD_ROT_CTRL value of osd_orientation() */
-	uint8_t sec;                    /* section being played */
-	uint8_t sink;                   /* its sink, OSD_PG_SINK_* */
-	uint8_t bank;                   /* code bank of its bytes, OSD_TILE_*_BANK */
-	uint8_t lit;                    /* literal bytes left of the current run */
-	uint16_t at;                    /* stream offset of the next packed byte */
-	uint16_t list;                  /* stream entries of the loaded list, 0 = none */
-	uint16_t end;                   /* stream end of the section */
-	uint16_t reg;                   /* next register / colour table byte of a counted sink */
-	uint16_t lim;                 /* end of that sink's window (register sink, colour table) */
-	uint8_t ti;                   /* bytes in tile (sink SRAM_TURN) */
-	uint8_t tile[OSD_TILE_BYTES]; /* one tile to turn by 180 degrees before it is written */
+	uint8_t dir[OSD_PG_DIR_BYTES]; /* directory of the opened page program */
+	uint8_t bi;                    /* next byte of osd_rd.buf */
+	uint8_t orient;                /* orientation of the opened program */
+	uint8_t rot;                   /* the OSD_ROT_CTRL value of osd_orientation() */
+	uint8_t sec;                   /* section being played */
+	uint8_t sink;                  /* its sink, OSD_PG_SINK_* */
+	uint8_t bank;                  /* code bank of its bytes, OSD_TILE_*_BANK */
+	uint8_t lit;                   /* literal bytes left of the current run */
+	uint16_t list;                 /* stream entries of the loaded list, 0 = none */
+	uint16_t end;                  /* stream end of the section */
+	uint16_t reg;                  /* next register / colour table byte of a counted sink */
+	uint16_t lim;                  /* end of that sink's window (register sink, colour table) */
+	uint8_t ti;   /* bytes in osd_rd.tile (sink SRAM_TURN), of a text entry (TEXT) */
+	uint8_t left; /* its tiles left, 0 = the next entry comes */
 	uint8_t vcur[OSD_PG_VALUE_ROWS]; /* value index shown per range item, OSD_PG_VAL_MENU */
 	uint8_t edit;                    /* menu row in value-edit state, EDIT_NONE, EDIT_BROKEN */
 	uint8_t walk;  /* map rows the 90 / 270 remap walks in that state, 0 = every row */
@@ -160,7 +163,7 @@ STATIC_ASSERT(OSD_PG_PLACE_REC <= (OSD_PG_SEC_MAX - 1u) * OSD_PG_SEC_BYTES,
 	      "a place record fits the section entries behind the first");
 
 /* the value record in use (value_rec), in the tile buffer (VAL_REC_AT) */
-#define VREC (&osd_st.tile[VAL_REC_AT])
+#define VREC (&osd_rd.tile[VAL_REC_AT])
 
 /* the data port at a word (ip/osd/osd_port.h), one copy of the code */
 static void port_at(uint8_t wopt, uint16_t addr)
@@ -351,16 +354,16 @@ void osd_visible(bool on)
  * A bank the stream does not use reads nothing (the section ends). Every
  * other read of the player is a bank 2 read (osd_tile_read).
  */
-static uint8_t sec_read(uint16_t off, uint8_t XDATA *dst, uint8_t n)
+static uint8_t sec_read(void)
 {
 	if (osd_st.bank == OSD_TILE_POOL7_BANK)
-		return osd_pool7_read(off, dst, n);
+		return osd_pool7_read();
 	if (osd_st.bank == OSD_TILE_POOL4_BANK)
-		return osd_pool4_read(off, dst, n);
+		return osd_pool4_read();
 	if (osd_st.bank == OSD_TILE_POOL_BANK)
-		return osd_pool_read(off, dst, n);
+		return osd_pool_read();
 	if (osd_st.bank == OSD_TILE_STREAM_BANK)
-		return osd_tile_read(off, dst, n);
+		return osd_tile_read(osd_rd.off, osd_rd.buf, osd_rd.n);
 	return 0u;
 }
 
@@ -377,7 +380,7 @@ static uint16_t dir16(uint8_t at)
  */
 static void cap_head(uint16_t addr)
 {
-	uint8_t XDATA *h = &osd_st.tile[MV_CAP_AT + osd_st.mn];
+	uint8_t XDATA *h = &osd_rd.tile[MV_CAP_AT + osd_st.mn];
 	uint8_t w = OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_WINCTRL;
 
 	if (osd_st.sink == OSD_PG_SINK_SRAM)
@@ -417,17 +420,19 @@ static void sec_begin(void)
 	addr = dir16((uint8_t)(e + OSD_PG_SEC_AT_ADDR));
 	osd_st.sink = osd_st.dir[e + OSD_PG_SEC_AT_SINK];
 	osd_st.bank = osd_st.dir[e + OSD_PG_SEC_AT_BANK];
-	osd_st.at = dir16((uint8_t)(e + OSD_PG_SEC_AT_OFF));
-	osd_st.end = osd_st.at + dir16((uint8_t)(e + OSD_PG_SEC_AT_LEN));
+	osd_rd.off = dir16((uint8_t)(e + OSD_PG_SEC_AT_OFF));
+	osd_st.end = osd_rd.off + dir16((uint8_t)(e + OSD_PG_SEC_AT_LEN));
 	osd_st.lit = 0u;
 	osd_st.bi = 0u;
-	osd_st.bn = 0u;
+	osd_rd.n = 0u;
 	osd_st.ti = 0u;
+	osd_st.left = 0u;
 	if (osd_st.mv == MV_ROWS) {
 		cap_head(addr); /* a cursor move reads its lists ahead: nothing to the port */
 		return;
 	}
-	if (osd_st.sink == OSD_PG_SINK_SRAM || osd_st.sink == OSD_PG_SINK_SRAM_TURN) {
+	if (osd_st.sink == OSD_PG_SINK_SRAM || osd_st.sink == OSD_PG_SINK_SRAM_TURN ||
+	    osd_st.sink == OSD_PG_SINK_TEXT || osd_st.sink == OSD_PG_SINK_TEXT_TURN) {
 		port_at(OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_SRAM, addr);
 	} else if (osd_st.sink == OSD_PG_SINK_WINCTRL) {
 		port_at(OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_WINCTRL, addr);
@@ -449,7 +454,7 @@ static void sec_begin(void)
 		/* only the generated register window (corner profiles), checked per byte too */
 		osd_st.reg = addr;
 		osd_st.lim = OSD_PG_REGS_FIRST + OSD_PG_REGS_BYTES;
-	} else if (osd_st.sink != OSD_PG_SINK_SRAM_TURN && osd_st.sink != OSD_PG_SINK_SRAM) {
+	} else {
 		/*
 		 * unknown sink, colour table start past the last entry or register target
 		 * outside the window: a corrupt stream writes nothing, osd_page_err() tells
@@ -464,7 +469,7 @@ static void sec_close(void)
 	if (osd_st.sink == OSD_PG_SINK_LUT)
 		reg_wr_byte(OSD_LUT_ADDR, OSD_LUT_ADDR_ACC_OFF);
 	else if (osd_st.sink == SINK_CAP) /* a section read ahead: its byte count into its head */
-		osd_st.tile[MV_CAP_AT + osd_st.mh + MV_CAP_AT_N] =
+		osd_rd.tile[MV_CAP_AT + osd_st.mh + MV_CAP_AT_N] =
 			(uint8_t)(osd_st.mn - osd_st.mh - OSD_PG_SELECT_CAP_HEAD);
 }
 
@@ -472,17 +477,27 @@ static void sink_put(uint8_t b)
 {
 	uint8_t k;
 
-	if (osd_st.sink == OSD_PG_SINK_SRAM_TURN) {
+	if (osd_st.sink == OSD_PG_SINK_TEXT || osd_st.sink == OSD_PG_SINK_TEXT_TURN) {
+		/* an entry: the text number, then its first tile and tiles - 1 (text_step) */
+		if (osd_st.ti == 0u) {
+			osd_rd.text = b;
+			osd_st.ti = 1u;
+		} else {
+			osd_rd.piece = (uint8_t)(b >> OSD_PG_TEXT_FIRST_SHIFT);
+			osd_st.left = (uint8_t)((b & OSD_PG_TEXT_RUN_MASK) + 1u);
+			osd_st.ti = 0u;
+		}
+	} else if (osd_st.sink == OSD_PG_SINK_SRAM_TURN) {
 		/*
 		 * the 180 page plays the upright tiles: each whole tile is turned in bank 2, then
 		 * written (no stored turned tile set; AUTO osd flash 2026-12-14)
 		 */
-		osd_st.tile[osd_st.ti] = b;
+		osd_rd.tile[osd_st.ti] = b;
 		osd_st.ti++;
 		if (osd_st.ti == OSD_TILE_BYTES) {
-			osd_tile_turn(osd_st.tile);
+			osd_tile_turn();
 			for (k = 0u; k < OSD_TILE_BYTES; k++)
-				reg_fwr_rt(OSD_PORT_DATA_DATA, osd_st.tile[k]);
+				reg_fwr_rt(OSD_PORT_DATA_DATA, osd_rd.tile[k]);
 			osd_st.ti = 0u;
 		}
 	} else if (osd_st.sink == OSD_PG_SINK_LUT || osd_st.sink == OSD_PG_SINK_REGS) {
@@ -503,7 +518,7 @@ static void sink_put(uint8_t b)
 	} else if (osd_st.sink == SINK_CAP) {
 		/* a byte of a cursor move's list into the tile buffer (sec_close counts) */
 		if (osd_st.mn < MV_CAP_ROOM) {
-			osd_st.tile[MV_CAP_AT + osd_st.mn] = b;
+			osd_rd.tile[MV_CAP_AT + osd_st.mn] = b;
 			osd_st.mn++;
 		} else {
 			osd_st.err = E_ARG;
@@ -511,22 +526,31 @@ static void sink_put(uint8_t b)
 	}
 }
 
-/* true when osd_st.buf holds a byte of the section; reads code bank 2 when empty */
+/* the next tile of the text entry, put together from its letters in code bank 3 */
+static void text_step(void)
+{
+	osd_text_tile(osd_st.sink == OSD_PG_SINK_TEXT_TURN);
+	osd_rd.piece++;
+	osd_st.left--;
+}
+
+/* true when osd_rd.buf holds a byte of the section; reads code bank 2 when empty */
 static bool fill(void)
 {
 	uint16_t n;
 
-	if (osd_st.bi != osd_st.bn)
+	if (osd_st.bi != osd_rd.n)
 		return true;
-	if (osd_st.at >= osd_st.end)
+	if (osd_rd.off >= osd_st.end)
 		return false;
-	n = osd_st.end - osd_st.at;
+	n = osd_st.end - osd_rd.off;
 	if (n > OSD_PG_READ_BYTES)
 		n = OSD_PG_READ_BYTES;
-	osd_st.bn = sec_read(osd_st.at, osd_st.buf, (uint8_t)n);
-	osd_st.at += osd_st.bn;
+	osd_rd.n = (uint8_t)n;
+	osd_rd.n = sec_read();
+	osd_rd.off += osd_rd.n;
 	osd_st.bi = 0u;
-	return osd_st.bn != 0u;
+	return osd_rd.n != 0u;
 }
 
 uint8_t osd_page_open(uint8_t page, uint8_t orient)
@@ -557,8 +581,8 @@ uint8_t osd_page_open(uint8_t page, uint8_t orient)
 	/* the row the program builds selected: the select table head (none: no table) */
 	osd_st.built = OSD_PG_SELECT_NONE;
 	at = dir16(OSD_PG_AT_SELECT);
-	if (at != 0u && osd_tile_read(at, osd_st.buf, OSD_PG_SELECT_HEAD) == OSD_PG_SELECT_HEAD)
-		osd_st.built = osd_st.buf[OSD_PG_SELECT_AT_BUILT];
+	if (at != 0u && osd_tile_read(at, osd_rd.buf, OSD_PG_SELECT_HEAD) == OSD_PG_SELECT_HEAD)
+		osd_st.built = osd_rd.buf[OSD_PG_SELECT_AT_BUILT];
 	osd_st.sel = osd_st.built;
 	osd_bars_open(dir16(OSD_PG_AT_VALUES));
 	if (osd_st.dir[OSD_PG_AT_NSEC] != 0u)
@@ -589,11 +613,11 @@ static bool list_load(uint16_t list)
 	 * the count stays in buf[0]; the last entry read into the directory's first entry: when it
 	 * reads, every entry before it does too (one stream, osd_tile_read)
 	 */
-	if (osd_tile_read(list, osd_st.buf, 1u) == 1u && osd_st.buf[0] <= OSD_PG_LIST_MAX &&
-	    (osd_st.buf[0] == 0u ||
-	     osd_tile_read(list + 1u + (uint16_t)(uint8_t)(osd_st.buf[0] - 1u) * OSD_PG_SEC_BYTES,
+	if (osd_tile_read(list, osd_rd.buf, 1u) == 1u && osd_rd.buf[0] <= OSD_PG_LIST_MAX &&
+	    (osd_rd.buf[0] == 0u ||
+	     osd_tile_read(list + 1u + (uint16_t)(uint8_t)(osd_rd.buf[0] - 1u) * OSD_PG_SEC_BYTES,
 			   &osd_st.dir[OSD_PG_DIR_HEAD], OSD_PG_SEC_BYTES) == OSD_PG_SEC_BYTES)) {
-		osd_st.dir[OSD_PG_AT_NSEC] = osd_st.buf[0];
+		osd_st.dir[OSD_PG_AT_NSEC] = osd_rd.buf[0];
 		osd_st.list = list + 1u;
 		return true;
 	}
@@ -622,11 +646,17 @@ bool osd_page_step(void)
 	/*
 	 * zero-run stream: c < OSD_TILE_ZR_RUN = c + 1 literals follow, else c - 0x7F zeros. The
 	 * output count is checked at the loop top, so a step ends at most one zero run (128 B)
-	 * past OSD_PG_STEP_BYTES; spec/osd/driver.tsv page_step_bytes counts that run.
+	 * past OSD_PG_STEP_BYTES; spec/osd/driver.tsv page_step_bytes counts that run. A tile
+	 * of a text is a step of its own (driver.tsv text_step_us).
 	 */
 	while (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC]) {
 		if (out >= OSD_PG_STEP_BYTES)
 			return false;
+		if (osd_st.left != 0u) {
+			if (out <= TEXT_ENTRY)
+				text_step();
+			return false;
+		}
 		if (!fill()) {
 			sec_close();
 			osd_st.sec++;
@@ -636,7 +666,7 @@ bool osd_page_step(void)
 				windows_blend();
 			continue;
 		}
-		c = osd_st.buf[osd_st.bi];
+		c = osd_rd.buf[osd_st.bi];
 		osd_st.bi++;
 		if (osd_st.lit != 0u) {
 			sink_put(c);
@@ -945,9 +975,9 @@ static uint8_t value_rec(uint8_t row)
 	uint8_t i;
 	uint8_t n;
 
-	if (at == 0u || osd_tile_read(at, osd_st.buf, 1u) != 1u)
+	if (at == 0u || osd_tile_read(at, osd_rd.buf, 1u) != 1u)
 		return OSD_PG_VALUE_ROWS;
-	n = osd_st.buf[0];
+	n = osd_rd.buf[0];
 	for (i = 0u; i < n && i < OSD_PG_VALUE_ROWS; i++) {
 		if (osd_tile_read(at + 1u + (uint16_t)i * OSD_PG_VALUE_REC, VREC,
 				  OSD_PG_VALUE_REC) != OSD_PG_VALUE_REC)
@@ -971,9 +1001,9 @@ static uint8_t value_rec(uint8_t row)
  */
 static void cells_put(uint8_t fi, uint8_t ti)
 {
-	uint8_t XDATA *old = &osd_st.tile[VAL_OLD_AT];
-	uint8_t XDATA *nw = &osd_st.tile[VAL_NEW_AT];
-	uint8_t XDATA *wd = &osd_st.tile[VAL_WORDS_AT];
+	uint8_t XDATA *old = &osd_rd.tile[VAL_OLD_AT];
+	uint8_t XDATA *nw = &osd_rd.tile[VAL_NEW_AT];
+	uint8_t XDATA *wd = &osd_rd.tile[VAL_WORDS_AT];
 	uint8_t n = VREC[OSD_PG_VAL_AT_CELLS];
 	uint8_t k = osd_bar_caps(VREC[OSD_PG_VAL_AT_ROW]);
 	uint8_t b;
@@ -1035,9 +1065,9 @@ static uint8_t load_start(void)
 	if (osd_st.want == osd_st.have)
 		return 0u;
 	at = U16(VREC[OSD_PG_VAL_AT_BAR], VREC[OSD_PG_VAL_AT_BAR + 1u]);
-	if (osd_tile_read(at + (uint8_t)(osd_st.want * OSD_PG_LOAD_AT_BYTES), osd_st.buf,
+	if (osd_tile_read(at + (uint8_t)(osd_st.want * OSD_PG_LOAD_AT_BYTES), osd_rd.buf,
 			  OSD_PG_LOAD_AT_BYTES) != OSD_PG_LOAD_AT_BYTES ||
-	    !list_load(U16(osd_st.buf[0], osd_st.buf[1])))
+	    !list_load(U16(osd_rd.buf[0], osd_rd.buf[1])))
 		return 0u;
 	osd_st.have = osd_st.want;
 	osd_st.sec = 0u;
@@ -1120,27 +1150,27 @@ static void bars_draw(void)
 		osd_bars_draw(osd_st.sel, osd_st.built, OSD_BARS_LIST);
 }
 
-/* digit path buffers in osd_st.tile: the cells' SRAM words, then the cell word of every code */
+/* digit path buffers in osd_rd.tile: the cells' SRAM words, then the cell word of every code */
 #define DIG_WORDS_AT 0u
 #define DIG_CODES_AT (OSD_PG_DIGIT_CELLS * OSD_PG_VAL_WORD_BYTES)
 STATIC_ASSERT(DIG_CODES_AT + OSD_PG_DIGIT_CODES * OSD_WORD_BYTES <= OSD_TILE_BYTES,
 	      "the digit words and codes fit the tile buffer");
 
-/* the digit record of live row @row of the opened program into osd_st.buf; false when none */
+/* the digit record of live row @row of the opened program into osd_rd.buf; false when none */
 static bool digit_rec(uint8_t row)
 {
 	uint16_t at = dir16(OSD_PG_AT_DIGITS);
 	uint8_t i;
 	uint8_t n;
 
-	if (at == 0u || osd_tile_read(at, osd_st.buf, 1u) != 1u)
+	if (at == 0u || osd_tile_read(at, osd_rd.buf, 1u) != 1u)
 		return false;
-	n = osd_st.buf[0];
+	n = osd_rd.buf[0];
 	for (i = 0u; i < n; i++) {
-		if (osd_tile_read(at + 1u + (uint16_t)i * OSD_PG_DIGIT_REC, osd_st.buf,
+		if (osd_tile_read(at + 1u + (uint16_t)i * OSD_PG_DIGIT_REC, osd_rd.buf,
 				  OSD_PG_DIGIT_REC) != OSD_PG_DIGIT_REC)
 			return false;
-		if (osd_st.buf[OSD_PG_DIG_AT_ROW] == row)
+		if (osd_rd.buf[OSD_PG_DIG_AT_ROW] == row)
 			return true;
 	}
 	return false;
@@ -1148,8 +1178,8 @@ static bool digit_rec(uint8_t row)
 
 uint8_t osd_page_digits(uint8_t row, const uint8_t XDATA *codes)
 {
-	uint8_t XDATA *wd = &osd_st.tile[DIG_WORDS_AT];
-	uint8_t XDATA *cw = &osd_st.tile[DIG_CODES_AT];
+	uint8_t XDATA *wd = &osd_rd.tile[DIG_WORDS_AT];
+	uint8_t XDATA *cw = &osd_rd.tile[DIG_CODES_AT];
 	uint8_t n;
 	uint8_t k;
 	uint8_t c;
@@ -1161,24 +1191,24 @@ uint8_t osd_page_digits(uint8_t row, const uint8_t XDATA *codes)
 		return E_ORDER;
 	if (!digit_rec(row))
 		return E_ARG;
-	n = osd_st.buf[OSD_PG_DIG_AT_CELLS];
+	n = osd_rd.buf[OSD_PG_DIG_AT_CELLS];
 	if (n > OSD_PG_DIGIT_CELLS)
 		return E_ARG;
-	nc = osd_st.buf[OSD_PG_DIG_AT_NCODES];
+	nc = osd_rd.buf[OSD_PG_DIG_AT_NCODES];
 	if (nc > OSD_PG_DIGIT_CODES)
 		return E_ARG;
 	nw = (uint8_t)(n * OSD_PG_VAL_WORD_BYTES);
 	nc = (uint8_t)(nc * OSD_WORD_BYTES);
-	if (osd_tile_read(U16(osd_st.buf[OSD_PG_DIG_AT_WORDS],
-			      osd_st.buf[OSD_PG_DIG_AT_WORDS + 1u]),
+	if (osd_tile_read(U16(osd_rd.buf[OSD_PG_DIG_AT_WORDS],
+			      osd_rd.buf[OSD_PG_DIG_AT_WORDS + 1u]),
 			  wd, nw) != nw ||
-	    osd_tile_read(U16(osd_st.buf[OSD_PG_DIG_AT_CODES],
-			      osd_st.buf[OSD_PG_DIG_AT_CODES + 1u]),
+	    osd_tile_read(U16(osd_rd.buf[OSD_PG_DIG_AT_CODES],
+			      osd_rd.buf[OSD_PG_DIG_AT_CODES + 1u]),
 			  cw, nc) != nc)
 		return E_ARG;
 	for (k = 0u; k < n; k++) {
 		c = codes[k];
-		if (c >= osd_st.buf[OSD_PG_DIG_AT_NCODES])
+		if (c >= osd_rd.buf[OSD_PG_DIG_AT_NCODES])
 			return E_ARG;
 		osd_cells_write(U16(wd[k * OSD_PG_VAL_WORD_BYTES],
 				    wd[k * OSD_PG_VAL_WORD_BYTES + 1u]),
@@ -1188,7 +1218,7 @@ uint8_t osd_page_digits(uint8_t row, const uint8_t XDATA *codes)
 }
 
 /*
- * the edit record of menu row @row of the opened program into osd_st.buf; false when the program
+ * the edit record of menu row @row of the opened program into osd_rd.buf; false when the program
  * has none for that row
  */
 static bool edit_rec(uint8_t row)
@@ -1197,14 +1227,14 @@ static bool edit_rec(uint8_t row)
 	uint8_t i;
 	uint8_t n;
 
-	if (at == 0u || osd_tile_read(at, osd_st.buf, 1u) != 1u)
+	if (at == 0u || osd_tile_read(at, osd_rd.buf, 1u) != 1u)
 		return false;
-	n = osd_st.buf[0];
+	n = osd_rd.buf[0];
 	for (i = 0u; i < n; i++) {
-		if (osd_tile_read(at + 1u + (uint16_t)i * OSD_PG_EDIT_REC, osd_st.buf,
+		if (osd_tile_read(at + 1u + (uint16_t)i * OSD_PG_EDIT_REC, osd_rd.buf,
 				  OSD_PG_EDIT_REC) != OSD_PG_EDIT_REC)
 			return false;
-		if (osd_st.buf[OSD_PG_EDIT_AT_ROW] == row)
+		if (osd_rd.buf[OSD_PG_EDIT_AT_ROW] == row)
 			return true;
 	}
 	return false;
@@ -1308,9 +1338,9 @@ uint8_t osd_page_edit(uint8_t row, bool on)
 		(void)edit_rec(row);
 	}
 	/* the section list of the state change replaces the program's sections (list_load) */
-	list = U16(osd_st.buf[at], osd_st.buf[at + 1u]);
-	place = U16(osd_st.buf[pat], osd_st.buf[pat + 1u]);
-	walk = on ? osd_st.buf[OSD_PG_EDIT_AT_WALK] : 0u;
+	list = U16(osd_rd.buf[at], osd_rd.buf[at + 1u]);
+	place = U16(osd_rd.buf[pat], osd_rd.buf[pat + 1u]);
+	walk = on ? osd_rd.buf[OSD_PG_EDIT_AT_WALK] : 0u;
 	if (!list_load(list))
 		return E_ARG;
 	osd_st.walk = walk; /* in force with the next osd_orientation(), after the list */
@@ -1333,7 +1363,7 @@ uint8_t osd_page_edit(uint8_t row, bool on)
 }
 
 /*
- * the select record of menu row @row into osd_st.buf; false when the opened program has none
+ * the select record of menu row @row into osd_rd.buf; false when the opened program has none
  * (no select table, or the row cannot be selected)
  */
 static bool select_rec(uint8_t row)
@@ -1342,14 +1372,14 @@ static bool select_rec(uint8_t row)
 	uint8_t i;
 	uint8_t n;
 
-	if (at == 0u || osd_tile_read(at, osd_st.buf, OSD_PG_SELECT_HEAD) != OSD_PG_SELECT_HEAD)
+	if (at == 0u || osd_tile_read(at, osd_rd.buf, OSD_PG_SELECT_HEAD) != OSD_PG_SELECT_HEAD)
 		return false;
-	n = osd_st.buf[OSD_PG_SELECT_AT_COUNT];
+	n = osd_rd.buf[OSD_PG_SELECT_AT_COUNT];
 	for (i = 0u; i < n; i++) {
 		if (osd_tile_read(at + OSD_PG_SELECT_HEAD + (uint16_t)i * OSD_PG_SELECT_REC,
-				  osd_st.buf, OSD_PG_SELECT_REC) != OSD_PG_SELECT_REC)
+				  osd_rd.buf, OSD_PG_SELECT_REC) != OSD_PG_SELECT_REC)
 			return false;
-		if (osd_st.buf[OSD_PG_SEL_AT_ROW] == row)
+		if (osd_rd.buf[OSD_PG_SEL_AT_ROW] == row)
 			return true;
 	}
 	return false;
@@ -1370,7 +1400,7 @@ static void list_finish(void)
  */
 static void move_row(uint8_t at, uint8_t row)
 {
-	uint8_t XDATA *r = &osd_st.tile[at];
+	uint8_t XDATA *r = &osd_rd.tile[at];
 	uint8_t i = value_rec(row);
 
 	r[MV_ROW_AT_N] = 0u;
@@ -1396,10 +1426,10 @@ uint8_t osd_page_select_prep(uint8_t row)
 		return E_OK;
 	if (!select_rec(row))
 		return E_ARG;
-	osd_st.mon = U16(osd_st.buf[OSD_PG_SEL_AT_ON], osd_st.buf[OSD_PG_SEL_AT_ON + 1u]);
+	osd_st.mon = U16(osd_rd.buf[OSD_PG_SEL_AT_ON], osd_rd.buf[OSD_PG_SEL_AT_ON + 1u]);
 	if (!select_rec(old))
 		return E_ARG;
-	osd_st.moff = U16(osd_st.buf[OSD_PG_SEL_AT_OFF], osd_st.buf[OSD_PG_SEL_AT_OFF + 1u]);
+	osd_st.moff = U16(osd_rd.buf[OSD_PG_SEL_AT_OFF], osd_rd.buf[OSD_PG_SEL_AT_OFF + 1u]);
 	osd_st.sel = row;
 	move_row(0u, old);
 	move_row(MV_ROW_BYTES, row);
@@ -1439,23 +1469,23 @@ uint8_t osd_page_select_lists(void)
 /* the cells of the row block at tile buffer offset @at to their SRAM words (as cells_put) */
 static void put_row(uint8_t at)
 {
-	const uint8_t XDATA *r = &osd_st.tile[at];
+	const uint8_t XDATA *r = &osd_rd.tile[at];
 	uint8_t n = r[MV_ROW_AT_N];
 	uint8_t k;
 
-	if (n == 0u || osd_tile_read(U16(r[MV_ROW_AT_WORDS], r[MV_ROW_AT_WORDS + 1u]), osd_st.buf,
+	if (n == 0u || osd_tile_read(U16(r[MV_ROW_AT_WORDS], r[MV_ROW_AT_WORDS + 1u]), osd_rd.buf,
 				     (uint8_t)(n * OSD_PG_VAL_WORD_BYTES)) !=
 			       (uint8_t)(n * OSD_PG_VAL_WORD_BYTES))
 		return;
 	for (k = 0u; k < n; k++)
-		osd_cells_write(U16(osd_st.buf[k * OSD_PG_VAL_WORD_BYTES],
-				    osd_st.buf[k * OSD_PG_VAL_WORD_BYTES + 1u]),
+		osd_cells_write(U16(osd_rd.buf[k * OSD_PG_VAL_WORD_BYTES],
+				    osd_rd.buf[k * OSD_PG_VAL_WORD_BYTES + 1u]),
 				&r[MV_ROW_AT_CELLS + k * OSD_WORD_BYTES], 1u);
 }
 
 void osd_page_select_put(void)
 {
-	const uint8_t XDATA *c = &osd_st.tile[MV_CAP_AT];
+	const uint8_t XDATA *c = &osd_rd.tile[MV_CAP_AT];
 	uint8_t i = 0u;
 	uint8_t n;
 

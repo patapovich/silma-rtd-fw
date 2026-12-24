@@ -31,9 +31,9 @@ struct rate_window {
  * @w: the window
  * @now_ms: tick time in ms
  *
- * Context: any (pure).
+ * Context: main (pure); BANKED: code bank 7.
  */
-void rate_window_begin(struct rate_window XDATA *w, uint32_t now_ms);
+void rate_window_begin(struct rate_window XDATA *w, uint32_t now_ms) BANKED;
 
 /**
  * rate_window_tick() - move the window to @now_ms and count the events in it
@@ -45,9 +45,9 @@ void rate_window_begin(struct rate_window XDATA *w, uint32_t now_ms);
  *
  * Return: events in the last LQ_RATE_WINDOW_S seconds (saturating at UINT8_MAX).
  *
- * Context: any (pure).
+ * Context: main (pure); BANKED: code bank 7.
  */
-uint8_t rate_window_tick(struct rate_window XDATA *w, uint32_t now_ms);
+uint8_t rate_window_tick(struct rate_window XDATA *w, uint32_t now_ms) BANKED;
 
 /**
  * rate_window_add() - count one event at @now_ms
@@ -56,8 +56,8 @@ uint8_t rate_window_tick(struct rate_window XDATA *w, uint32_t now_ms);
  *
  * Return: events in the last LQ_RATE_WINDOW_S seconds with this one (saturating at UINT8_MAX).
  *
- * Context: any (pure).
+ * Context: main (pure); BANKED: code bank 7.
  */
-uint8_t rate_window_add(struct rate_window XDATA *w, uint32_t now_ms);
+uint8_t rate_window_add(struct rate_window XDATA *w, uint32_t now_ms) BANKED;
 
 #endif /* SILMA_LIB_RATE_WINDOW_H */

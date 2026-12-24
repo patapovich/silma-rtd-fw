@@ -227,7 +227,7 @@ void pd_sink_vbus_back(uint16_t now);
  * Context: any (pure). An Attention goes out with the next pd_sink_poll() that may send, not before
  * the board's hold time after DP Configure (struct pd_cfg).
  */
-void pd_sink_hpd(bool high, bool irq);
+void pd_sink_hpd(bool high, bool irq) BANKED;
 
 /**
  * pd_sink_poll() - timers and queued Attention
@@ -268,7 +268,7 @@ uint8_t pd_sink_state(void);
  *
  * Return: PD_DP_*.
  */
-uint8_t pd_sink_dp(uint8_t XDATA *pin);
+uint8_t pd_sink_dp(uint8_t XDATA *pin) BANKED;
 
 /**
  * pd_sink_rev() - the specification revision in use
@@ -290,6 +290,6 @@ uint8_t pd_sink_rev(void);
  *
  * Return: 1 for high, 0 for low (also before any was told).
  */
-uint8_t pd_sink_hpd_told(void);
+uint8_t pd_sink_hpd_told(void) BANKED;
 
 #endif /* SILMA_LIB_PD_H */

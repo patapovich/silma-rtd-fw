@@ -13,6 +13,10 @@
  * log keeps the order. With svc/svc_audio_set.c: the setting Audio brings the EDID with audio (a
  * hot-plug pulse of 200 ms, none before the receiver raised the line, none while the store writes)
  * and the output at the stored volume and mute, and takes both away.
+ *
+ * test_svc_audio_run_dp is the same file as a DP image: every case runs with each receiver on the
+ * receive path, the verbs of the other one are not called, and a path that changes while audio
+ * plays mutes first, stops the DP receiver's audio and starts the new one with its clock source.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -61,17 +65,38 @@ static unsigned int loud_pll; /* PLL starts while the volume was open */
 static uint16_t ramp;         /* volume steps of the block in 10 ms */
 static uint16_t t_on;         /* the tracking began */
 
+static bool dp_path;   /* the receive path is the DP receiver's */
+static uint8_t clk_dp; /* the receiver that steers the audio PLL */
+static bool dp_set;    /* the DP receiver's set-up is in place */
+
+#if SILMA_DP
+uint8_t dprx_audio_path(void)
+{
+	return dp_path ? 1u : 0u;
+}
+#endif
+
 static bool audible(void)
 {
 	return dvc_live != 0u && gate_open && (gen || tracking);
 }
 
+void hdmirx_audio_clk_src(uint8_t dp)
+{
+	calls++;
+	EXPECT(!audible(), "the clock source changes while it plays");
+	EXPECT(!dp_set, "the DP receiver's audio still runs");
+	clk_dp = dp;
+}
+
 void hdmirx_audio_pll(uint8_t step)
 {
 	calls++;
+	EXPECT(clk_dp == (dp_path ? 1u : 0u) || step != 0u, "PLL started on the wrong source");
 	EXPECT(rx_power, "PLL step without power");
 	EXPECT(step == 0u || pll == (uint8_t)((1u << step) - 1u), "PLL step %u after %02X", step,
 	       pll);
+	EXPECT(!gate_open, "PLL step %u with the gate open", step);
 	pll = step == 0u ? 1u : (uint8_t)(pll | (1u << step));
 	rx_set = false;
 	if (step == 0u && audible())
@@ -110,52 +135,148 @@ uint8_t hdmirx_audio_poll(void)
 	return 1u;
 }
 
-void hdmirx_audio_track(uint8_t on)
+/* the verbs both receivers have */
+static void rx_track(uint8_t on)
 {
 	calls++;
 	tracking = on != 0u;
 	t_on = now;
 }
 
-void hdmirx_audio_steady(void)
+static void rx_steady(void)
 {
 	EXPECT(tracking, "steady code without tracking");
 	EXPECT((uint16_t)(now - t_on) >= 100u, "steady after %u ms", (uint16_t)(now - t_on));
 }
 
-void hdmirx_audio_gate(uint8_t open)
-{
-	gate_open = open != 0u;
-}
-
-void hdmirx_audio_fifo_clear(void)
-{
-	s_fifo = 0u;
-}
-
-void hdmirx_audio_stop(void)
-{
-	EXPECT(dac == AUD_DAC_OFF, "PLL off before the DAC");
-	pll = 0u;
-	gen = false;
-	tracking = false;
-	rx_set = false;
-}
-
-void audio_fifo_watch(uint8_t on)
+static void rx_watch(uint8_t on)
 {
 	watch = on != 0u;
 	if (watch)
 		s_fifo = 0u;
 }
 
-void audio_dac_stage(uint8_t stage)
+/* a verb of the receiver @dp: the one that was started, whatever the path says by now */
+#define EXPECT_RX(dp) EXPECT(clk_dp == (dp), "%s: receiver %u plays", __func__, clk_dp)
+
+void hdmirx_audio_track(uint8_t on)
+{
+	EXPECT_RX(0u);
+	rx_track(on);
+}
+
+void hdmirx_audio_steady(void)
+{
+	EXPECT_RX(0u);
+	rx_steady();
+}
+
+void hdmirx_audio_gate(uint8_t open)
+{
+	/* a start closes it first, before the clock source is written */
+	if (open != 0u || dp_set)
+		EXPECT_RX(0u);
+	gate_open = open != 0u;
+}
+
+void hdmirx_audio_fifo_clear(void)
+{
+	EXPECT_RX(0u);
+	s_fifo = 0u;
+}
+
+void hdmirx_audio_watch(uint8_t on)
+{
+	EXPECT_RX(0u);
+	rx_watch(on);
+}
+
+#if SILMA_DP
+void dprx_audio_init(void)
+{
+	EXPECT_RX(1u);
+	EXPECT(rx_set, "DP set-up before the HDMI receiver's");
+	dp_set = true;
+}
+
+uint8_t dprx_audio_poll(void)
+{
+	EXPECT_RX(1u);
+	return dp_set ? 1u : 0u;
+}
+
+void dprx_audio_track(uint8_t on)
+{
+	EXPECT_RX(1u);
+	rx_track(on);
+}
+
+void dprx_audio_steady(void)
+{
+	EXPECT_RX(1u);
+	rx_steady();
+}
+
+void dprx_audio_gate(uint8_t open)
+{
+	EXPECT_RX(1u);
+	gate_open = open != 0u;
+}
+
+void dprx_audio_fifo_clear(void)
+{
+	EXPECT_RX(1u);
+	s_fifo = 0u;
+}
+
+void dprx_audio_watch(uint8_t on)
+{
+	EXPECT_RX(1u);
+	rx_watch(on);
+}
+
+void dprx_audio_stop(void)
+{
+	EXPECT_RX(1u);
+	EXPECT(!audible(), "the DP receiver's audio stops while it plays");
+	dp_set = false;
+	tracking = false;
+	gate_open = false;
+}
+
+static unsigned int dp_edid_runs; /* copies for the USB-C input */
+
+static bool dp_low; /* the USB-C source was told HPD low for the copy */
+
+void svc_dp_replug(void)
+{
+	dp_low = true;
+}
+
+void ddc_dp_edid(void)
+{
+	EXPECT(dp_low, "the EDID of the USB-C input changes without a new read");
+	dp_low = false;
+	dp_edid_runs++;
+}
+#endif
+
+void hdmirx_audio_stop(void)
+{
+	EXPECT(dac == AUD_OUT_OFF, "PLL off before the DAC");
+	pll = 0u;
+	gen = false;
+	tracking = false;
+	rx_set = false;
+}
+
+void audio_out_stage(uint8_t stage)
 {
 	calls++;
 	dac = stage;
 }
 
-void audio_dac_range(uint8_t r)
+void audio_out_range(uint8_t r)
 {
 	EXPECT(!audible(), "clock range changed while it plays");
 	range = r;
@@ -322,6 +443,8 @@ static void fresh(void)
 	timer = 0u;
 	rx_power = true;
 	rx_set = false;
+	dp_set = false;
+	clk_dp = 0u;
 	source(3u, 96u, 0u);
 	s_fifo = 0u;
 	lit = 1u;
@@ -329,7 +452,7 @@ static void fresh(void)
 	dvc_set = 0x3FFFu; /* the reset state of the block: full scale */
 	dvc_live = 0x3FFFu;
 	direct = false;
-	dac = AUD_DAC_OFF;
+	dac = AUD_OUT_OFF;
 	pll = 0u;
 	range = U8_MAX;
 	window = 0u;
@@ -582,15 +705,33 @@ static void test_full_scale(void)
 	EXPECT_ST(AUD_ST_PLAY);
 }
 
+/* the mute goes away inside a ramp down that hits its time limit: up again from 0 and by a ramp */
+static void test_ramp_limit(void)
+{
+	up_and_play(50u);
+	ramp = 0u;
+	(void)svc_audio_vol(0x80u | 50u);
+	run_ms(300u);
+	EXPECT_ST(AUD_ST_RAMP_DOWN);
+	(void)svc_audio_vol(50u);
+	run_ms(200u);
+	EXPECT_ST(AUD_ST_RAMP_UP);
+	EXPECT(dvc_live == 0u && dvc_set == audio_vol_target(50u) && gate_open && !direct,
+	       "gain %u, target %u, gate %u, direct %u", dvc_live, dvc_set, gate_open, direct);
+	ramp = 2048u;
+	run_ms(200u);
+	EXPECT_ST(AUD_ST_PLAY);
+}
+
 static void test_down(void)
 {
 	up_and_play(100u);
 	svc_audio_out(0u);
 	EXPECT(svc_audio_vol(10u) == 0u, "volume on the way down");
 	run_ms(20u);
-	EXPECT(dac == AUD_DAC_NORMAL && pll != 0u, "cut off before the ramp");
+	EXPECT(dac == AUD_OUT_NORMAL && pll != 0u, "cut off before the ramp");
 	run_ms(300u);
-	EXPECT(dac == AUD_DAC_OFF && pll == 0u && timer == 0u && dvc_live == 0u, "not down: %u",
+	EXPECT(dac == AUD_OUT_OFF && pll == 0u && timer == 0u && dvc_live == 0u, "not down: %u",
 	       dac);
 	/* up again */
 	svc_audio_out(1u);
@@ -609,9 +750,9 @@ static void test_down(void)
 	EXPECT(run.gain == audio_vol_target(30u), "gain %u", run.gain);
 	/* a warm restart left the DAC up: off before the start */
 	fresh();
-	dac = AUD_DAC_NORMAL;
+	dac = AUD_OUT_NORMAL;
 	svc_audio_out(1u);
-	EXPECT(dac == AUD_DAC_OFF && window == 37u, "DAC %u, window %u", dac, window);
+	EXPECT(dac == AUD_OUT_OFF && window == 37u, "DAC %u, window %u", dac, window);
 }
 
 /* power saving: the PLL goes with the DAC, no register work until the panel has power again */
@@ -623,9 +764,9 @@ static void test_dark(void)
 	lit = 0u;
 	k_pnl_state = PS_HELD_OFF;
 	run_ms(20u);
-	EXPECT(dac == AUD_DAC_NORMAL && pll != 0u, "cut off before the ramp");
+	EXPECT(dac == AUD_OUT_NORMAL && pll != 0u, "cut off before the ramp");
 	run_ms(400u);
-	EXPECT(dac == AUD_DAC_OFF && pll == 0u && dvc_live == 0u, "dark: DAC %u, PLL %02X", dac,
+	EXPECT(dac == AUD_OUT_OFF && pll == 0u && dvc_live == 0u, "dark: DAC %u, PLL %02X", dac,
 	       pll);
 	/* the source goes on; the receiver's power goes and comes back for its looks */
 	n = calls;
@@ -642,7 +783,7 @@ static void test_dark(void)
 	svc_audio_out(1u);
 	EXPECT(svc_audio_vol(50u) == 1u, "volume refused");
 	run_ms(500u);
-	EXPECT(pll == 0u && dac == AUD_DAC_OFF && timer != 0u, "started in the dark: PLL %02X",
+	EXPECT(pll == 0u && dac == AUD_OUT_OFF && timer != 0u, "started in the dark: PLL %02X",
 	       pll);
 	k_pnl_state = PS_LIT;
 	lit = 1u;
@@ -655,7 +796,7 @@ static void test_dark(void)
 	k_pnl_state = PS_HELD_OFF;
 	lit = 0u;
 	run_ms(600u);
-	EXPECT(pll == 0u && dac == AUD_DAC_OFF, "PLL %02X left on", pll);
+	EXPECT(pll == 0u && dac == AUD_OUT_OFF, "PLL %02X left on", pll);
 }
 
 /* the store hands its values over (svc/svc_set.c values_out(), set_put_value()) */
@@ -696,7 +837,7 @@ static void test_setting(void)
 	EXPECT(run.gain == audio_vol_target(80u), "gain %u", run.gain);
 	setting(AUD_SET_ON, 80u, 1u);
 	run_ms(300u);
-	EXPECT(run.gain == 0u && dac == AUD_DAC_NORMAL, "muted: gain %u", run.gain);
+	EXPECT(run.gain == 0u && dac == AUD_OUT_NORMAL, "muted: gain %u", run.gain);
 	setting(AUD_SET_ON, 80u, 0u);
 	run_ms(300u);
 	EXPECT(run.gain == audio_vol_target(80u), "gain %u", run.gain);
@@ -707,7 +848,7 @@ static void test_setting(void)
 	run_ms(20u);
 	EXPECT(!hpd && edid == 0u && edid_runs == 2u, "Off: hot-plug %u, EDID %02X", hpd, edid);
 	run_ms(500u);
-	EXPECT(hpd && dac == AUD_DAC_OFF && pll == 0u && timer == 0u, "Off: DAC %u, timer %u", dac,
+	EXPECT(hpd && dac == AUD_OUT_OFF && pll == 0u && timer == 0u, "Off: DAC %u, timer %u", dac,
 	       timer);
 	/* on muted: comes up, stays at 0 */
 	setting(AUD_SET_ON, 30u, 1u);
@@ -751,11 +892,59 @@ static void test_edid(void)
 	/* the debug command without the output */
 	svc_audio_edid(EDID_FEAT_AUDIO);
 	run_ms(300u);
-	EXPECT(hpd && edid == EDID_FEAT_AUDIO && timer == 0u && dac == AUD_DAC_OFF,
+	EXPECT(hpd && edid == EDID_FEAT_AUDIO && timer == 0u && dac == AUD_OUT_OFF,
 	       "C5 48 03: EDID %02X, timer %u", edid, timer);
 }
 
-int main(void)
+#if SILMA_DP
+/* the receive path changes while audio plays, both ways, and the DP receiver is reset */
+static void test_path(void)
+{
+	uint8_t down = 0u;
+	uint8_t i;
+
+	dp_path = false;
+	dp_edid_runs = 0u;
+	up_and_play(50u);
+	EXPECT(run.src == 0u, "source %u", run.src);
+	for (i = 1u; i <= 2u; i++) {
+		dp_path = i == 1u;
+		run_ms(30u);
+		EXPECT(svc_audio_state() != AUD_ST_PLAY, "plays on after a path change");
+		run_ms(700u);
+		EXPECT_ST(AUD_ST_PLAY);
+		EXPECT(run.src == (dp_path ? 1u : 0u) && clk_dp == run.src, "source %u, clock %u",
+		       run.src, clk_dp);
+		EXPECT(dp_set == dp_path, "DP set-up %u", dp_set);
+		EXPECT(dac != AUD_OUT_OFF, "the DAC went down");
+		down++;
+	}
+	EXPECT(run.restarts == (uint8_t)(down + 1u), "%u set-ups", run.restarts);
+	EXPECT(loud_pll == 0u, "PLL restarted while it played");
+	/* a reset of the DP receiver takes the set-up with it */
+	dp_path = true;
+	run_ms(800u);
+	dp_set = false;
+	run_ms(800u);
+	EXPECT_ST(AUD_ST_PLAY);
+	EXPECT(dp_set, "no new set-up after a reset of the DP receiver");
+	/* the EDID of the USB-C input follows the HDMI input's */
+	svc_audio_edid(1u);
+	run_ms(300u);
+	EXPECT(edid == 1u && dp_edid_runs == edid_runs && edid_runs == 1u, "%u and %u EDID copies",
+	       edid_runs, dp_edid_runs);
+	svc_audio_out(0u);
+	run_ms(500u);
+	EXPECT(!dp_set && pll == 0u, "the DP receiver's audio runs on");
+	dp_path = false;
+}
+#else
+static void test_path(void)
+{
+}
+#endif
+
+static void test_all(void)
 {
 	test_idle();
 	test_setting();
@@ -766,7 +955,18 @@ int main(void)
 	test_stream();
 	test_generator();
 	test_full_scale();
+	test_ramp_limit();
 	test_down();
 	test_dark();
+}
+
+int main(void)
+{
+	test_all();
+#if SILMA_DP
+	dp_path = true;
+	test_all();
+#endif
+	test_path();
 	return expect_summary("test_svc_audio_run");
 }

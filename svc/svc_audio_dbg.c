@@ -5,10 +5,11 @@
  * receiver's audio registers for the bench, and the EDID with audio until the setting Audio
  * changes. AUDIO_OUT starts the audio output (svc/svc_audio_run.c), the operations above it set it,
  * AUDIO_SET changes the setting Audio as a key would; no operation releases the amplifier mute.
- * DEBUG images without LAB and DP only; the INT1 handler has refused an operation above AUDIO_MAX.
+ * DEBUG images without LAB only; the INT1 handler has refused an operation above AUDIO_MAX.
  */
 #include "board.h"
 #include "chip/chip.h"
+#include "ip/dp_rx/dp_audio.h"
 #include "ip/hdmi_rx/mac_audio.h"
 #include "kernel/dbg_cmd.h"
 #include "kernel/k.h"
@@ -44,6 +45,20 @@
 #define AUD_WIN_LEN   (AUD_WIN_STORE + RXAUD_STORE_LEN)
 STATIC_ASSERT(AUD_WIN_LEN == AUDIO_DBG_LEN, "svc_audio_win (kernel/xram_abs.c) holds the window");
 
+/*
+ * the look of the receiver on the receive path (A2): an image with one input has no other receiver
+ */
+#if SILMA_DP
+STATIC_ASSERT(DPRX_AUDIO_LOOK_LEN == RXAUD_LOOK_LEN, "both looks fill the same window bytes");
+static void aud_look(void)
+{
+	if (dprx_audio_look(&svc_audio_win[AUD_WIN_LOOK]) == 0u)
+		hdmirx_audio_read(&svc_audio_win[AUD_WIN_LOOK]);
+}
+#else
+#define aud_look() hdmirx_audio_read(&svc_audio_win[AUD_WIN_LOOK])
+#endif
+
 /* the operations of the output and the setting: they need no receiver power */
 static uint8_t aud_output(uint8_t op, uint8_t v)
 {
@@ -73,7 +88,7 @@ static uint8_t aud_run(uint8_t op, uint8_t v)
 		hdmirx_audio_detect(v);
 		break;
 	case DBG_AUDIO_LOOK:
-		hdmirx_audio_read(&svc_audio_win[AUD_WIN_LOOK]);
+		aud_look();
 		break;
 	case DBG_AUDIO_STORE:
 		hdmirx_audio_store(&svc_audio_win[AUD_WIN_STORE], v);
@@ -92,9 +107,9 @@ static uint8_t aud_run(uint8_t op, uint8_t v)
  * @op: DBG_AUDIO_* operation
  * @v: its argument
  *
- * Context: main (svc/svc_dbg.c), DEBUG images without LAB and DP.
+ * Context: main (svc/svc_dbg.c in code bank 7), DEBUG images without LAB; BANKED, in HICODE.
  */
-void svc_audio_dbg(uint8_t op, uint8_t v)
+void svc_audio_dbg(uint8_t op, uint8_t v) BANKED
 {
 	svc_audio_win[AUD_WIN_RES] = aud_run(op, v);
 	svc_audio_win[AUD_WIN_OP] = op;
@@ -104,10 +119,10 @@ void svc_audio_dbg(uint8_t op, uint8_t v)
 /**
  * svc_audio_dbg_tick() - EV_AUDIO: a step of the served EDID and of the audio output
  *
- * Context: main (svc/svc_dbg.c). The queries and the hot-plug line sit in HICODE, the EDID and the
- * output in code bank 7.
+ * Context: main (svc/svc_dbg.c in code bank 7); BANKED. The queries and the hot-plug line sit in
+ * HICODE, the EDID and the output in code bank 7.
  */
-void svc_audio_dbg_tick(void)
+void svc_audio_dbg_tick(void) BANKED
 {
 	uint8_t see = 0u;
 

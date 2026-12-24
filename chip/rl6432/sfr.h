@@ -69,7 +69,16 @@ __sbit __at(0xE8) EX2;
  * rule 7) and the dump routines of test 1. A file defines SILMA_SFR_CORE_TEST before it includes
  * this header.
  */
+__sfr __at(0x84) DPL1;
+__sfr __at(0x85) DPH1;
 __sfr __at(0x90) P1;
+__sfr __at(0x92) MPAGE;
+__sfr __at(0x98) SCON0;
+__sfr __at(0x99) SBUF0;
+__sfr __at(0xA0) P2;
+__sfr __at(0xC0) SCON1;
+__sfr __at(0xC1) SBUF1;
+__sfr __at(0xC7) TA;
 
 /*
  * one name per direct address 0x80-0xFF for the dump of test 1 (also the addresses no row names; a
@@ -215,8 +224,8 @@ static void sfr_dump_lo(void)
 	SFR_DUMP_DST[0x01] = CT_SFR_81; /* SP */
 	SFR_DUMP_DST[0x02] = CT_SFR_82; /* DPL */
 	SFR_DUMP_DST[0x03] = CT_SFR_83; /* DPH */
-	SFR_DUMP_DST[0x04] = CT_SFR_84; /* no row */
-	SFR_DUMP_DST[0x05] = CT_SFR_85; /* no row */
+	SFR_DUMP_DST[0x04] = CT_SFR_84; /* DPL1 */
+	SFR_DUMP_DST[0x05] = CT_SFR_85; /* DPH1 */
 	SFR_DUMP_DST[0x06] = CT_SFR_86; /* DPS */
 	SFR_DUMP_DST[0x07] = CT_SFR_87; /* PCON */
 	SFR_DUMP_DST[0x08] = CT_SFR_88; /* TCON */
@@ -229,21 +238,21 @@ static void sfr_dump_lo(void)
 	SFR_DUMP_DST[0x0F] = CT_SFR_8F; /* no row */
 	SFR_DUMP_DST[0x10] = CT_SFR_90; /* P1 */
 	SFR_DUMP_DST[0x11] = CT_SFR_91; /* EXIF */
-	SFR_DUMP_DST[0x12] = CT_SFR_92; /* no row */
+	SFR_DUMP_DST[0x12] = CT_SFR_92; /* MPAGE */
 	SFR_DUMP_DST[0x13] = CT_SFR_93; /* no row */
 	SFR_DUMP_DST[0x14] = CT_SFR_94; /* no row */
 	SFR_DUMP_DST[0x15] = CT_SFR_95; /* no row */
 	SFR_DUMP_DST[0x16] = CT_SFR_96; /* no row */
 	SFR_DUMP_DST[0x17] = CT_SFR_97; /* no row */
-	SFR_DUMP_DST[0x18] = CT_SFR_98; /* no row */
-	SFR_DUMP_DST[0x19] = CT_SFR_99; /* no row */
+	SFR_DUMP_DST[0x18] = CT_SFR_98; /* SCON0 */
+	SFR_DUMP_DST[0x19] = CT_SFR_99; /* SBUF0 */
 	SFR_DUMP_DST[0x1A] = CT_SFR_9A; /* no row */
 	SFR_DUMP_DST[0x1B] = CT_SFR_9B; /* no row */
 	SFR_DUMP_DST[0x1C] = CT_SFR_9C; /* no row */
 	SFR_DUMP_DST[0x1D] = CT_SFR_9D; /* no row */
 	SFR_DUMP_DST[0x1E] = CT_SFR_9E; /* no row */
 	SFR_DUMP_DST[0x1F] = CT_SFR_9F; /* no row */
-	SFR_DUMP_DST[0x20] = CT_SFR_A0; /* no row */
+	SFR_DUMP_DST[0x20] = CT_SFR_A0; /* P2 */
 	SFR_DUMP_DST[0x21] = CT_SFR_A1; /* no row */
 	SFR_DUMP_DST[0x22] = CT_SFR_A2; /* no row */
 	SFR_DUMP_DST[0x23] = CT_SFR_A3; /* no row */
@@ -284,14 +293,14 @@ static void sfr_dump_lo(void)
  */
 static void sfr_dump_hi(void)
 {
-	SFR_DUMP_DST[0x00] = CT_SFR_C0; /* no row */
-	SFR_DUMP_DST[0x01] = CT_SFR_C1; /* no row */
+	SFR_DUMP_DST[0x00] = CT_SFR_C0; /* SCON1 */
+	SFR_DUMP_DST[0x01] = CT_SFR_C1; /* SBUF1 */
 	SFR_DUMP_DST[0x02] = CT_SFR_C2; /* no row */
 	SFR_DUMP_DST[0x03] = CT_SFR_C3; /* no row */
 	SFR_DUMP_DST[0x04] = CT_SFR_C4; /* no row */
 	SFR_DUMP_DST[0x05] = CT_SFR_C5; /* no row */
 	SFR_DUMP_DST[0x06] = CT_SFR_C6; /* no row */
-	SFR_DUMP_DST[0x07] = CT_SFR_C7; /* no row */
+	SFR_DUMP_DST[0x07] = CT_SFR_C7; /* TA */
 	SFR_DUMP_DST[0x08] = CT_SFR_C8; /* T2CON */
 	SFR_DUMP_DST[0x09] = CT_SFR_C9; /* no row */
 	SFR_DUMP_DST[0x0A] = CT_SFR_CA; /* RCAP2L */
@@ -383,6 +392,26 @@ static void sfr_dump_hi(void)
 #define SFR_DPH_WR_OK 1
 #define SFR_DPH_KEEP  0x00u
 #define SFR_DPH_FIXED 0x00u
+
+/* ---- SFR_DPL1: SFR 0x84 */
+#define SFR_DPL1_ADDR 0x84u
+/* SFR.DPL1 (RW bits 7:0): second data pointer low byte (DPS.SEL = 1) */
+#define SFR_DPL1_MASK  0xFFu
+#define SFR_DPL1_SHIFT 0
+#define SFR_DPL1_WIDTH 8
+#define SFR_DPL1_WR_OK 1
+#define SFR_DPL1_KEEP  0x00u
+#define SFR_DPL1_FIXED 0x00u
+
+/* ---- SFR_DPH1: SFR 0x85 */
+#define SFR_DPH1_ADDR 0x85u
+/* SFR.DPH1 (RW bits 7:0): second data pointer high byte (DPS.SEL = 1) */
+#define SFR_DPH1_MASK  0xFFu
+#define SFR_DPH1_SHIFT 0
+#define SFR_DPH1_WIDTH 8
+#define SFR_DPH1_WR_OK 1
+#define SFR_DPH1_KEEP  0x00u
+#define SFR_DPH1_FIXED 0x00u
 
 /* ---- SFR_DPS: SFR 0x86 */
 #define SFR_DPS_ADDR 0x86u
@@ -614,6 +643,46 @@ static void sfr_dump_hi(void)
 #define SFR_EXIF_IE2_KEEP  0xEFu
 #define SFR_EXIF_IE2_FIXED 0x00u
 
+/* ---- SFR_MPAGE: SFR 0x92 */
+#define SFR_MPAGE_ADDR 0x92u
+/* SFR.MPAGE (RW bits 7:0): high address byte of MOVX @Ri on this core (not P2) */
+#define SFR_MPAGE_MASK  0xFFu
+#define SFR_MPAGE_SHIFT 0
+#define SFR_MPAGE_WIDTH 8
+#define SFR_MPAGE_WR_OK 1
+#define SFR_MPAGE_KEEP  0x00u
+#define SFR_MPAGE_FIXED 0x00u
+
+/* ---- SFR_SCON0: SFR 0x98 */
+#define SFR_SCON0_ADDR 0x98u
+/* SFR.SCON0 (RW bits 7:0): serial port 0 control */
+#define SFR_SCON0_MASK  0xFFu
+#define SFR_SCON0_SHIFT 0
+#define SFR_SCON0_WIDTH 8
+#define SFR_SCON0_WR_OK 1
+#define SFR_SCON0_KEEP  0x00u
+#define SFR_SCON0_FIXED 0x00u
+
+/* ---- SFR_SBUF0: SFR 0x99 */
+#define SFR_SBUF0_ADDR 0x99u
+/* SFR.SBUF0 (RW bits 7:0): serial port 0 data buffer */
+#define SFR_SBUF0_MASK  0xFFu
+#define SFR_SBUF0_SHIFT 0
+#define SFR_SBUF0_WIDTH 8
+#define SFR_SBUF0_WR_OK 1
+#define SFR_SBUF0_KEEP  0x00u
+#define SFR_SBUF0_FIXED 0x00u
+
+/* ---- SFR_P2: SFR 0xA0 */
+#define SFR_P2_ADDR 0xA0u
+/* SFR.P2 (RW bits 7:0): port 2 latch */
+#define SFR_P2_MASK  0xFFu
+#define SFR_P2_SHIFT 0
+#define SFR_P2_WIDTH 8
+#define SFR_P2_WR_OK 1
+#define SFR_P2_KEEP  0x00u
+#define SFR_P2_FIXED 0x00u
+
 /* ---- SFR_IE: SFR 0xA8 */
 #define SFR_IE_ADDR 0xA8u
 /* SFR.IE.EA (RW bit 7): global interrupt enable */
@@ -734,6 +803,33 @@ static void sfr_dump_hi(void)
 #define SFR_IP_PX0_WR_OK 1
 #define SFR_IP_PX0_KEEP  0xFEu
 #define SFR_IP_PX0_FIXED 0x00u
+
+/* ---- SFR_SCON1: SFR 0xC0 */
+#define SFR_SCON1_ADDR 0xC0u
+/*
+ * SFR.SCON1 (RSV bits 7:0): serial port 1 control on the DS80C320; this core has no second serial
+ * port: the address reads 00 and ignores writes
+ */
+#define SFR_SCON1_MASK  0xFFu
+#define SFR_SCON1_SHIFT 0
+#define SFR_SCON1_WIDTH 8
+
+/* ---- SFR_SBUF1: SFR 0xC1 */
+#define SFR_SBUF1_ADDR 0xC1u
+/*
+ * SFR.SBUF1 (RSV bits 7:0): serial port 1 data buffer on the DS80C320; this core has no second
+ * serial port: the address reads 00 and ignores writes
+ */
+#define SFR_SBUF1_MASK  0xFFu
+#define SFR_SBUF1_SHIFT 0
+#define SFR_SBUF1_WIDTH 8
+
+/* ---- SFR_TA: SFR 0xC7 */
+#define SFR_TA_ADDR 0xC7u
+/* SFR.TA (RSV bits 7:0): timed access register on the DS80C320 */
+#define SFR_TA_MASK  0xFFu
+#define SFR_TA_SHIFT 0
+#define SFR_TA_WIDTH 8
 
 /* ---- SFR_T2CON: SFR 0xC8 */
 #define SFR_T2CON_ADDR 0xC8u

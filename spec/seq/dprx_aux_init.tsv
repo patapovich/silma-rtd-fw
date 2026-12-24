@@ -46,6 +46,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 45	W	PB7:0xB7BE	-	0x02	-	const	DPCD address match 3: address bits 15:8	-	-	-	main	PB7.BE	-	-
 46	W	PB7:0xB7BF	-	0x10	-	const	DPCD address match 3: address bits 7:0	-	-	-	main	PB7.BF	-	-
 47	NOTE	-	-	-	-	const	interrupt route of the AUX block to the MCU: open (OF-DP-3); the factory firmware turns on the scaler interrupt master enable before the AUX set-up	-	-	-	main	-	-	-
+47a	RMW	P0B:0x0B10	0x08	0x08	-	const	a bit of the lane FIFO	meaning open; the factory sets it at the start of the receiver	-	-	main	P0B.10.fifo_opt	-	-
 48	COPY	XDATA 0xE080..0xE17F	-	DDC RAM 1 (E180-E27F), the name's last word "DP", checksum	-	derived	EDID of the USB-C input into DDC RAM 0	copied at the DP receiver's start-up, only when DDC1 serves its EDID (spec/seq/ddc_isp_edid.tsv step 20); read back and both checksums checked, on an error the EDID error bit is set and the NACK stays	-	-	main	-	-	-
 49	W	MCU:0xFF1E	-	0x03	-	derived	DDC RAM 0 served to the AUX block as 0x50	-	-	-	main	MCU.FF1E	-	-
 50	W	MCU:0xFFE4	-	0x00	-	const	DDC0 EDID NACK released	-	-	-	main	MCU.FFE4	-	-

@@ -207,7 +207,8 @@ check('lab_tab' not in hdr and not tabs.get('lab') and not tabs.get('lab_build')
 lpoke = [[f, l, m, g] for f, l, m, g in ltabs['poke']]
 lpoke_ok = lambda a, v, g=ALL: any(f <= a <= l and (v & (0xFF ^ m)) == 0 and (gg & (0xFF ^ g)) == 0
                                    for f, l, m, gg in lpoke)
-lab_only = lambda a: 0xD8C0 <= a <= 0xD8FF or 0xDB40 <= a <= 0xDB4F or 0xDE00 <= a <= 0xDEFF or a == 0xFDB3
+HDCP_LAB = {0x02C1: 0xFF, 0x02C0: 0x83, 0x02C2: 0xC8, 0x02A9: 0x90, 0x02AE: 0x03}
+lab_only = lambda a: 0xD8C0 <= a <= 0xD8FF or 0xDB40 <= a <= 0xDB4F or 0xDE00 <= a <= 0xDEFF or a == 0xFDB3 or a in HDCP_LAB
 check(ltabs['peek'] == tabs['peek'], 'LAB build: the peek table is unchanged')
 check(not any(lpoke_ok(a, 0x5A) for a in range(0xD8C0, 0xD900)), 'LAB build: no poke in the LAB block D8C0-D8FF')
 check(not any(lpoke_ok(a, 0x5A) for a in range(0xDB40, 0xDB50)), 'LAB build: no poke in the CRC block DB40-DB4F')
@@ -215,7 +216,20 @@ check(not any(lpoke_ok(a, 0x5A) for a in range(0xDE00, 0xDF00)), 'LAB build: no 
 check(all(lpoke_ok(a, 0x5A) for a in (0xD700, 0xD753, 0xD8BF, 0xDB50, 0xDBF8, 0xDDFF, 0xDF00, 0xDFFF)),
       'LAB build: pokes D700-D8BF (the options record D753 included), DB50-DDFF and DF00-DFFF still allowed')
 check(all(lpoke_ok(a, 0x5A) == poke_ok(a, 0x5A, ALL) for a in range(0x0000, 0x10000) if not lab_only(a)),
-      'LAB build: the poke set differs only in the LAB block, the CRC block, the event ring and FDB3')
+      'LAB build: the poke set differs only in the LAB block, the CRC block, the event ring, FDB3 and the key form test')
+# the key form test (PO.HDCP.*, rule M1B.LAB.HDCP, spec/hdcp/README.md "Form test"): five bytes of the content protection
+# block under their masks, behind GA, LAB builds only; never the KSV / slave address port; nothing of it can be read
+for a, m in HDCP_LAB.items():
+    check([v for v in range(0x100) if lpoke_ok(a, v, GA)] == [v for v in range(0x100) if v & ~m == 0],
+          'LAB build: 0x%04X pokes exactly under mask 0x%02X with GA' % (a, m))
+    check(not any(lpoke_ok(a, v, TX | DCLK) for v in range(0x100)), 'LAB build: 0x%04X needs GA' % a)
+    check(not any(poke_ok(a, v, ALL) for v in range(0x100)), 'DEBUG build: 0x%04X never poked' % a)
+check(not any(lpoke_ok(a, v) for a in range(0x0200, 0x0300) if a not in HDCP_LAB for v in (0x00, 0x01, 0x80, 0xFF)),
+      'LAB build: no other register of page 02 is a poke target (02C3 / 02C4: KSV, slave address)')
+check(not any(f <= a <= l for f, l, _ in ltabs['peek'] for a in range(0x02A9, 0x02C5)),
+      'LAB build: no peek of the content protection block')
+check({(a, m) for a, m, _ in nwj['lab_hdcp']['pokes']} == {(0x02C1, 0xFF), (0x02A9, 0x90)} and
+      {k for _, _, k in nwj['lab_hdcp']['pokes']} == {'M1B.HDCP.KEY', 'M1B.HDCP.FLAGS'}, 'rule M1B.LAB.HDCP: two registers')
 # the cache meter control FDB3 (PO.CACHEMETER, spec/edp/lab.md "Cache meter"): run and clear only, LAB builds only
 check([v for v in range(0x100) if lpoke_ok(0xFDB3, v, 0)] == [0x00, 0x01, 0x02, 0x03] and
       not any(poke_ok(0xFDB3, v, ALL) for v in range(0x100)), 'FDB3 poke 00-03 in LAB builds, none in DEBUG builds')

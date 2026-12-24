@@ -39,8 +39,8 @@ STATIC_ASSERT(DBG_OSD_OFF == SVC_OSD_EDIT_OFF && DBG_OSD_ON == SVC_OSD_EDIT_ON &
 	      "the OSD_EDIT arguments are the svc_osd_edit() modes");
 /* the INT1 handler passes every mode of svc_osd_edit() and refuses the rest */
 STATIC_ASSERT(SVC_OSD_EDIT_MODES - DBG_OSD_EDIT_MAX == 1u, "OSD_EDIT_MAX is the last mode");
-STATIC_ASSERT(DBG_MENU_KEY_MAX == KEV_BACK && KEV_MENU == 1u && KEV_POWER > KEV_BACK,
-	      "C5 1F takes the menu events KEV_MENU .. KEV_BACK");
+STATIC_ASSERT(DBG_MENU_KEY_MAX == KEV_CLOSE && KEV_MENU == 1u && KEV_POWER > KEV_CLOSE,
+	      "C5 1F takes the menu events KEV_MENU .. KEV_CLOSE");
 
 STATIC_ASSERT(LED_MF_COUNT - DBG_LED_SET_MAX == 1u, "C5 45 takes every LED menu row");
 
@@ -53,23 +53,17 @@ STATIC_ASSERT(LED_MF_COUNT - DBG_LED_SET_MAX == 1u, "C5 45 takes every LED menu 
  * bad image before the clock change. Also sets up the core test export block (C5 41,
  * spec/core_test.md) in the builds that link the core test.
  *
- * Context: main, once at boot before SVC_CLK gets EV_START.
+ * Context: main, once at boot before SVC_CLK gets EV_START; BANKED: code bank 7.
  */
-void svc_dbg_boot_holdoff(void)
+void svc_dbg_boot_holdoff(void) BANKED
 {
-	svc_clk_set_holdoff((bootrec_cause() == CAUSE_COLD) ? 1u : 0u);
+	/* a banked call is not the last statement of a BANKED function (docs/banking.md) */
 	svc_dbg_core_init(); /* the core test export block DC00-DC4F: cleared, tagged */
+	svc_clk_set_holdoff((bootrec_cause() == CAUSE_COLD) ? 1u : 0u);
 }
 
-/**
- * svc_dbg_run() - run a debug command the INT1 handler queued, or end a slave pause
- * @ev: EV_DBG_CMD (a command in k_dbg_req / k_dbg_arg), EV_TIMER (end of the C5 05 pause),
- * EV_BL_SYNC (a phase sample of the backlight PWM), EV_AUDIO (a step of the audio output) or
- * EV_COLOUR_SYNC (a colour stage write left for the display blank, BL-255)
- *
- * Context: main context (kernel/sched.c), DEBUG builds.
- */
-void svc_dbg_run(uint8_t ev)
+/* the body of svc_dbg_run(): plain, so a banked call may stand last in it (docs/banking.md) */
+static void dbg_run(uint8_t ev)
 {
 	uint8_t req;
 	uint8_t arg;
@@ -132,13 +126,13 @@ void svc_dbg_run(uint8_t ev)
 			(void)svc_disp_dither_set(arg);
 			break;
 		case DBG_CMD_OSD_PLACE:
-			(void)svc_osd_place(arg); /* the result stays in the OSD service state */
+			svc_osd_dbg_place(arg); /* the result stays in the OSD service state */
 			break;
 		case DBG_CMD_OSD_QUICK:
 			(void)svc_osd_quick(arg == DBG_OSD_QUICK_UP); /* result in the OSD state */
 			break;
 		case DBG_CMD_OSD_BLEND:
-			svc_osd_blend(arg == DBG_OSD_ON);
+			svc_osd_dbg_blend(arg == DBG_OSD_ON);
 			break;
 		case DBG_CMD_OSD_EDIT:
 			(void)svc_osd_edit(arg, arg2); /* result in the OSD state */
@@ -168,7 +162,7 @@ void svc_dbg_run(uint8_t ev)
 			if (!SILMA_LAB && !SILMA_DP)
 				svc_colour_dbg(arg, arg2);
 			break;
-		case DBG_CMD_AUDIO: /* receiver audio registers, EDID with audio (not LAB / DP) */
+		case DBG_CMD_AUDIO: /* receiver audio registers, EDID with audio (not LAB) */
 			svc_audio_dbg(arg, arg2);
 			break;
 		case DBG_CMD_LED_SET: /* an LED menu row as a key change (not LAB / DP) */
@@ -179,8 +173,7 @@ void svc_dbg_run(uint8_t ev)
 			(void)svc_osd_value(arg, arg2); /* the result stays in the OSD service state
 							 */
 			break;
-		default: /* C5 4C / C5 41 t a: eFuse dump, core test of DEBUG builds (svc.h hooks)
-			  */
+		default: /* C5 4C / 4E / 41: eFuse dump, SSC sampler, core test (svc.h hooks) */
 			svc_dbg_efuse(req, arg, arg2);
 			svc_dbg_core(req, arg, arg2);
 			break;
@@ -195,4 +188,17 @@ void svc_dbg_run(uint8_t ev)
 		if (!SILMA_LAB && !SILMA_DP)
 			svc_colour_sync();
 	}
+}
+
+/**
+ * svc_dbg_run() - run a debug command the INT1 handler queued, or end a slave pause
+ * @ev: EV_DBG_CMD (a command in k_dbg_req / k_dbg_arg), EV_TIMER (end of the C5 05 pause),
+ * EV_BL_SYNC (a phase sample of the backlight PWM), EV_AUDIO (a step of the audio output) or
+ * EV_COLOUR_SYNC (a colour stage write left for the display blank, BL-255)
+ *
+ * Context: main context (kernel/sched.c), DEBUG builds; BANKED: code bank 7.
+ */
+void svc_dbg_run(uint8_t ev) BANKED
+{
+	dbg_run(ev);
 }

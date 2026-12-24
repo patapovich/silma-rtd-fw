@@ -4,7 +4,7 @@
  * Host test of the 0x35 / 0x37 share of svc/svc_ddcci.c (spec/ddcci/README.md "Silma's share rule"
  * and "EDID read") over a fake slave and a 1 ms clock: the windows of an idle share, the EDID read
  * that opens CI for a host that tries for 3 ms only (ddcutil), the quiet time after it, and the
- * 0x35 traffic and open commands that put the switch off.
+ * 0x35 traffic and open commands that put the switch off, a host write that never ends.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -218,6 +218,59 @@ static void dbg_first(void)
 }
 
 /*
+ * a host write whose STOP does not come: polled every DBGSLAVE_CI_AGAIN_MS, it holds 0x37 past the
+ * window and to the quiet time plus the grace time, not longer; one that ends in time is served
+ */
+static void open_write(void)
+{
+	unsigned int i;
+
+	boot(0u);
+	run(20u);
+	edid = true;
+	run(12u);
+	EXPECT(ci, "%s", "the EDID read opens 0x37");
+	for (i = 0u; i < 480u; i++) {
+		polled = DBGSLAVE_CI_AGAIN;
+		ms1(false);
+	}
+	EXPECT(ci, "%s", "an open write is cut before the quiet time");
+	EXPECT(timer <= (int)DBGSLAVE_CI_AGAIN_MS, "an open write is polled again in %d ms", timer);
+	for (i = 0u; i < 60u; i++) {
+		if (ci)
+			polled = DBGSLAVE_CI_AGAIN;
+		ms1(false);
+	}
+	EXPECT(!ci, "%s", "a write that never ends keeps 0x37 past the grace time");
+	polled = 0u;
+	/* no EDID read: the first byte of a write in an idle window is enough to hold the turn */
+	boot(0u);
+	while (!ci)
+		ms1(false);
+	polled = DBGSLAVE_CI_AGAIN;
+	run(100u);
+	EXPECT(ci, "%s", "a write that began in the window is cut at its end");
+}
+
+/* the counters of the status block stop at their maximum, the mode clock at its cap */
+static void counters(void)
+{
+	unsigned int i;
+
+	boot(0u);
+	open35 = true;
+	ddcci.busy = UINT16_MAX - 1u;
+	run(70000u); /* longer than the 16-bit clock */
+	EXPECT(!ci && ddcci.busy == UINT16_MAX, "%u refused switches counted", ddcci.busy);
+	EXPECT(ddcci.ms <= DDCCI_MS_CAP, "the mode clock reads %u ms", ddcci.ms);
+	open35 = false;
+	ddcci.windows = UINT16_MAX;
+	for (i = 0u; i < 12u && !ci; i++)
+		ms1(false);
+	EXPECT(ci && ddcci.windows == UINT16_MAX, "%s", "the switch comes, its count stays");
+}
+
+/*
  * VCP 0x14 (spec/ddcci/vcp.tsv codes): the MCCS code of the stored preset and back; a code of no
  * preset changes nothing, also one that is a stored value or has the low byte of a code
  */
@@ -313,5 +366,7 @@ int main(void)
 	ddcutil();
 	request_after();
 	dbg_first();
+	open_write();
+	counters();
 	return expect_summary("svc_ddcci");
 }

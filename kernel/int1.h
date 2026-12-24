@@ -12,6 +12,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "audio_cfg.h" /* BOARD_AUDIO_OUT */
+
 #if SILMA_LAB
 #include "kernel/int1_lab.h"
 #define INT1_LAB_IMAGE 1 /* a LAB image: C5 49 (colour stage proof) is not in it */
@@ -31,8 +33,11 @@
 
 /* C5 49 (colour stage proof): DEBUG images but LAB and DP (their main area / bank 4 has no room) */
 #define INT1_COLOUR_IMAGE (!INT1_LAB_IMAGE && !SILMA_DP)
-/* C5 48 (audio registers, spec/audio/README.md S8): as C5 49 (LAB and DP have no room) */
-#define INT1_AUDIO_IMAGE (!INT1_LAB_IMAGE && !SILMA_DP)
+/*
+ * C5 48 (audio registers, spec/audio/README.md S8): DEBUG images of a board with an audio output,
+ * but LAB (no room)
+ */
+#define INT1_AUDIO_IMAGE (!INT1_LAB_IMAGE && BOARD_AUDIO_OUT)
 /* C5 45 (LED menu rows, spec/led_menu.md): as C5 49 (LAB and DP have no room) */
 #define INT1_LED_IMAGE (!INT1_LAB_IMAGE && !SILMA_DP)
 /* C5 41 (8051 core test, spec/core_test.md): DEBUG images but LAB (main area) and DP (XDATA) */

@@ -376,6 +376,34 @@ static void test_pulse(void)
 	EXPECT(n_hpd == 0u && svc_dp.hpd_low == 0u, "%s", "a trained link: no pulse");
 }
 
+#if SILMA_DEBUG
+/* a changed EDID (the setting Audio): a pulse also over a link that is up */
+static void test_replug(void)
+{
+	reset();
+	tc_st = TYPEC_ATTACHED;
+	svc_dp_replug();
+	EXPECT(n_hpd == 0u && svc_dp.hpd_low == 0u, "%s", "before the run phase: no pulse");
+	to_run();
+	lock_st = IN_ST_LOCKED;
+	svc_dp_replug();
+	EXPECT(n_hpd == 1u && hpd == 0u && svc_dp.hpd_low == 1u, "%s", "a trained link: HPD low");
+	now += DP_HPD_LOW_MS - 1u;
+	svc_dp_replug();
+	EXPECT(n_hpd == 1u, "%s", "the pulse that runs is enough");
+	svc_dp_pass();
+	EXPECT(n_hpd == 1u, "%s", "still low before DP_HPD_LOW_MS");
+	hpd_told = 0u;
+	now += 1u;
+	svc_dp_pass();
+	EXPECT(n_hpd == 2u && hpd == 1u && svc_dp.hpd_low == 0u, "%s", "then high by the pass");
+}
+#else
+static void test_replug(void)
+{
+}
+#endif
+
 static void test_path_and_verdict(void)
 {
 	reset();
@@ -577,6 +605,7 @@ int main(void)
 	test_start();
 	test_plug();
 	test_pulse();
+	test_replug();
 	test_path_and_verdict();
 	test_no_stream();
 	test_hold();

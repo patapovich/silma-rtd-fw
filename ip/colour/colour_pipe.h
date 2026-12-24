@@ -90,6 +90,13 @@
  */
 #define COLOUR_IG_END_INPUT 4096u
 /*
+ * 12-bit input code over which the input position is stretched (spec/colour/pipe.tsv
+ * ig_stretch_from)
+ */
+#define COLOUR_IG_STRETCH_FROM 4080u
+/* divisor of the stretch over ig_stretch_from (spec/colour/pipe.tsv ig_stretch_div) */
+#define COLOUR_IG_STRETCH_DIV 3u
+/*
  * factor of the stored value over the 12-bit output for the nodes up to the low threshold
  * (spec/colour/pipe.tsv ig_scale_fine)
  */

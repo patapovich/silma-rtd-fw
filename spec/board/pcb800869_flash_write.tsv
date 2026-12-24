@@ -13,8 +13,9 @@ region	settings_b	0xBC000	0x1000	settings	-
 param	sector_bytes	-	-	-	0x1000
 param	page_bytes	-	-	-	0x100
 param	piece_bytes	-	-	-	8
-param	unlock_sr1	-	-	-	0x00
+param	unlock_sr1	-	-	-	0x30
 param	unlock_sr2	-	-	-	0x18
+param	loader_unlock_sr1	-	-	-	0x00
 param	lock_sr1	-	-	-	0xFC
 param	lock_sr2	-	-	-	0x18
 param	erase_max_ms	-	-	-	300

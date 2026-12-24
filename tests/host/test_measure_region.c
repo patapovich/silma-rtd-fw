@@ -133,9 +133,48 @@ static void test_offline_flags(void)
 	EXPECT(offline_result(OFF_H_OVER) == MEASURE_ERROR, "off-line: H overflow refused");
 }
 
+/* a count into its register pair (high bits, low byte): the registers hold the count - 1 */
+static void put_count(uint16_t hi_at, uint16_t lo_at, uint16_t count)
+{
+	count--;
+	reg_mem[hi_at] = (uint8_t)(count >> 8);
+	reg_mem[lo_at] = (uint8_t)count;
+}
+
+/*
+ * measure_read on the 30 Hz numbers (2048 x 1536): both syncs
+ * negative, so the measured widths are the long phases (H 1863 of 1892 counts, V 1540 of 1545
+ * lines); the result has the pulses, H in pixels
+ */
+static void test_offline_read(void)
+{
+	struct video_timing t;
+
+	memset(reg_mem, 0, sizeof(reg_mem));
+	memset(&t, 0xA5, sizeof(t));
+	put_count(MEAS_OFFLINE_HPERIOD_M_REG, MEAS_OFFLINE_HPERIOD_L_REG, 1892u);
+	put_count(MEAS_OFFLINE_VPERIOD_M_REG, MEAS_OFFLINE_VPERIOD_L_REG, 1545u);
+	put_count(MEAS_OFFLINE_HSWIDTH_M_REG, MEAS_OFFLINE_HSWIDTH_L_REG, 1863u);
+	put_count(MEAS_OFFLINE_VSWIDTH_M_REG, MEAS_OFFLINE_VSWIDTH_L_REG, 1540u);
+	put_count(MEAS_OFFLINE_HTOTAL_D_M_REG, MEAS_OFFLINE_HTOTAL_D_L_REG, 2128u);
+	put_count(MEAS_OFFLINE_VACTIVE_D_M_REG, MEAS_OFFLINE_VACTIVE_D_L_REG, 1536u);
+	put_count(MEAS_OFFLINE_HACTIVE_D_M_REG, MEAS_OFFLINE_HACTIVE_D_L_REG, 2048u);
+	measure_read(&t);
+	EXPECT(t.h_total == 2128u && t.v_total == 1545u && t.h_active == 2048u &&
+		       t.v_active == 1536u,
+	       "off-line read: %u x %u of %u x %u", t.h_active, t.v_active, t.h_total, t.v_total);
+	EXPECT(t.h_period == 1892u && t.v_period == 1545u, "off-line read: periods %u, %u",
+	       t.h_period, t.v_period);
+	EXPECT(t.h_sync == 32u && t.v_sync == 5u, "off-line read: pulses %u px, %u lines", t.h_sync,
+	       t.v_sync);
+	EXPECT(t.polarity == 0u && t.pixel_khz == 0u, "off-line read: polarity %u, %lu kHz",
+	       t.polarity, (unsigned long)t.pixel_khz);
+}
+
 int main(void)
 {
 	test_offline_flags();
+	test_offline_read();
 	test_start();
 	test_read_ok();
 	test_read_timeout();

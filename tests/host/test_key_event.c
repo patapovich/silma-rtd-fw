@@ -58,8 +58,17 @@ static void test_short_long(void)
 	/* long: at the long time, while still held; nothing at the release */
 	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 3000u), KEV_NONE);
 	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 3000u + KEY_LONG_MS), KEV_BACK);
-	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 3000u + KEY_LONG_MS * 4u), KEV_NONE);
-	EXPECT_EQ(key_event_step(0u, 3000u + KEY_LONG_MS * 4u), KEV_NONE);
+	/* held on: the whole menu closes at its time, once */
+	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 3000u + KEY_MENU_CLOSE_MS - 1u), KEV_NONE);
+	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 3000u + KEY_MENU_CLOSE_MS), KEV_CLOSE);
+	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 3000u + KEY_MENU_CLOSE_MS * 2u), KEV_NONE);
+	EXPECT_EQ(key_event_step(0u, 3000u + KEY_MENU_CLOSE_MS * 2u), KEV_NONE);
+	/* let go between the two: the long event only, and the next press starts anew */
+	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 20000u), KEV_NONE);
+	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 20000u + KEY_LONG_MS), KEV_BACK);
+	EXPECT_EQ(key_event_step(0u, 20000u + KEY_MENU_CLOSE_MS), KEV_NONE);
+	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 23000u), KEV_NONE);
+	EXPECT_EQ(key_event_step(0u, 23100u), KEV_OK);
 	/* the release seen first at exactly the long time is a short press */
 	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 6000u), KEV_NONE);
 	EXPECT_EQ(key_event_step(0u, 6000u + KEY_LONG_MS), KEV_OK);
@@ -171,7 +180,8 @@ static void test_early(void)
 	 */
 	key_event_early(0u);
 	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 1000u + KEY_LONG_MS), KEV_NONE);
-	EXPECT_EQ(key_event_step(0u, 1000u + 2u * KEY_LONG_MS), KEV_NONE);
+	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 1000u + KEY_MENU_CLOSE_MS), KEV_NONE);
+	EXPECT_EQ(key_event_step(0u, 1000u + 2u * KEY_MENU_CLOSE_MS), KEV_NONE);
 	/* the next press: short at the release, long at its time, as ever */
 	EXPECT_EQ(key_event_step(ROCKER3_PRESS, 9000u), KEV_NONE);
 	EXPECT_EQ(key_event_step(0u, 9100u), KEV_OK);

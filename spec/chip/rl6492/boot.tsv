@@ -9,3 +9,5 @@ marker_addr	0x7000	bank 0 offset of the boot marker (spec/image.md BM1-BM6)
 marker_bytes	55AA	the two marker bytes; no other value is ever written (BM6)
 code_limit	0xFE00	no image byte at or above this bank offset; 0xFE00-0xFFFF stays 0xFF
 bank_switch	MCU.FFFF.PBANK_SWITCH	write-only in effect (spec/image.md BK7)
+xram_link_first	0xE800	first byte of the linker's XRAM window (SDCC variables), above the DDC RAM E000-E7FF
+xram_link_last	0xFCFF	last byte of the linker's XRAM window; the MCU registers start at FD00

@@ -9,7 +9,7 @@
 #define BOARD_HDCP_CFG_H
 
 /*
- * flash address of the block (KSV first; belief until OF-HDCP-LOC). Layout L1b: the same
+ * flash address of the block (KSV first). Layout L1b: the same
  * offset in the key sector after the key move (spec/update/keys.md, UP.L1B.KEYS)
  */
 #ifdef SILMA_LAYOUT_L1B

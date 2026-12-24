@@ -36,7 +36,7 @@ PANEL = 'spec/panel/lp097qx1.tsv'
 POLICY = 'spec/panel/lp097qx1_policy.tsv'
 EDID = 'spec/board/pcb800869_edid.tsv'
 VICS = 'spec/video/cta_vics.tsv'
-BOARD_MK = edid_values.BOARD_MK           # names the panel
+BOARD_MK = 'board/pcb800869/board.mk'     # names the panel
 MACROS = gen_edid.header_macros(open(os.path.join(ROOT, gen_edid.HEADER)).read())
 TIERS = ('verified', 'nominal', 'experimental')
 VIC_MASK = 0x7F              # CTA video data block: bit 7 = native flag

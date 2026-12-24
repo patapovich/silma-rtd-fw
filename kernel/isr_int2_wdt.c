@@ -13,6 +13,8 @@
 #include "chip_fields.h"
 #include "hal/reg.h"
 #include "hal/delay.h"
+#include "hal/gpio.h"
+#include "ip/dbgslave/dbgslave_ch.h"
 #include "kernel/kshared.h"
 #include "kernel/wdt.h"
 
@@ -49,6 +51,7 @@ void int2_crash(void)
 	 * it releases SCL itself before anything else (recovery rule R1: the ISP slave 0x4A shares
 	 * that bus). The gate checks that this is the first XDATA write (NW-HOLD).
 	 */
+	DBGSLAVE_FREE_OTHERS(); /* nothing in an image with one channel */
 	reg_wr(DDC_CH1_CTRL2_REG, DDC_CH1_CTRL2_ISP_EN_ON | DDC_CH1_CTRL2_DDCCI_EN_ON);
 	EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK); /* clear the INT2 request */
 	/*
@@ -58,7 +61,7 @@ void int2_crash(void)
 	 * about 5 ms later or in the next crt0; a FE21 = 0 here would let the reset switch it on
 	 * again before crt0 (OF-VCCGLITCH)
 	 */
-	reg_wr_byte(SYS_PIN_BL_EN, SYS_PIN_BL_EN_PORT83_PIN_REG_HIGH);
+	gpio_backlight_off();
 	/* clear the match flag, timer mode, interrupt off */
 	reg_wr_byte(WDT_TIMER_CFG, WDT_TIMER_CFG_OVF_FLAG_CLEAR | WDT_TIMER_CFG_TIMER_MODE_ON);
 	k_wdt_stop = 1;

@@ -17,7 +17,6 @@
 #include "lib/key_event.h"
 #include "lib/key_scan.h"
 #include "lib/key_timing.h"
-#include "lib/osd_menu.h"
 #include "svc/svc.h"
 
 STATIC_ASSERT(BOARD_KEY_ADC_LINE < SAR_ADC_LINES, "the key line is a SAR ADC line");
@@ -157,7 +156,7 @@ static void tick(void)
 	 * the closed menu has no use for a held press, so the press itself opens it, not the
 	 * release (spec/keys/README.md "Press kinds")
 	 */
-	key_event_early(osd_menu_state() == MENU_ST_CLOSED ? 1u : 0u);
+	key_event_early(svc_menu_closed());
 	ev = key_event_step(keys_svc.stable, k_now16());
 	if (ev != KEV_NONE)
 		act(ev);

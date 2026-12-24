@@ -209,7 +209,7 @@ uint8_t chip_pwr_error(void)
  *
  * The low-voltage switch of the PHY, the isolation of both groups, then the receiver group, the
  * analog PHY and the PHY group: the order and the end state of the reference build's power saving
- * (spec/seq/rx_power.tsv steps 34-43). The resets stay as they are, the next
+ * (spec/seq/rx_power.tsv steps 34-45). The resets stay as they are, the next
  * chip_pwr_up_step() sets them. The clock detector goes on without the groups; nothing else of
  * the receiver may be used until they are up again.
  * Context: main; not in DP builds, their own receiver uses the groups too.
@@ -234,6 +234,11 @@ void chip_pwr_down(uint8_t group)
 			reg_fval(PWR_RXPHY_ANALOG_DP_SIG_DETECT, PWR_OFF));
 	reg_fwr(PWR_RXPHY_GROUP_STRONG_EN, PWR_OFF);
 	reg_fwr(PWR_RXPHY_GROUP_WEAK_EN, PWR_OFF);
+	/* the receiver's clocks from the crystal: the M2PLL may stop */
+	reg_upd(CLK_SYNCPROC_DIV_REG, CLK_SYNCPROC_DIV_DIV_MASK,
+		reg_fval(CLK_SYNCPROC_DIV_DIV, CLK_SYNCPROC_DIV_DIV_XTAL));
+	reg_upd(CLK_MEAS_DIV_REG, CLK_MEAS_DIV_DIV_MASK,
+		reg_fval(CLK_MEAS_DIV_DIV, CLK_MEAS_DIV_DIV_XTAL));
 	chip_pwr.phase = PH_SWITCHES;
 }
 #endif

@@ -159,6 +159,20 @@ uint8_t svc_osd_orient(uint8_t o)
 	return orient_ret;
 }
 
+static uint8_t place_asked = 0xFFu; /* last svc_osd_place() preset */
+static uint8_t blend_asked = 0xFFu; /* last svc_osd_blend(): 1 = on */
+
+uint8_t svc_osd_place(uint8_t p)
+{
+	place_asked = p;
+	return p < OSD_PG_PLACES ? E_OK : E_ARG;
+}
+
+void svc_osd_blend(bool on)
+{
+	blend_asked = on ? 1u : 0u;
+}
+
 uint8_t svc_osd_choice(uint8_t choice)
 {
 	choice_asked = choice;
@@ -190,6 +204,18 @@ static uint8_t led_f[LED_MF_COUNT] = { [LED_MF_NOSIG_COLOUR] = LED_COL_RED,
 static unsigned int led_puts;
 static uint8_t led_put_f = 0xFFu, led_put_v;
 static uint8_t led_put_ret = E_OK;
+/* the last svc_led_values(): picture, searching, no signal, swap */
+static uint8_t led_v[4] = { 0xFFu, 0xFFu, 0xFFu, 0xFFu };
+static unsigned int led_calls;
+
+void svc_led_values(uint8_t pic, uint8_t search, uint8_t nosig, uint8_t swap)
+{
+	led_v[0] = pic;
+	led_v[1] = search;
+	led_v[2] = nosig;
+	led_v[3] = swap;
+	led_calls++;
+}
 
 static uint8_t led_put(uint8_t f, uint8_t v)
 {
@@ -245,31 +271,30 @@ uint8_t svc_set_reset(void)
 
 /* the menu's choice order is the store's (svc/svc_menu.c passes the index on) */
 #define SAME(a, b) ((a) == (b))
-STATIC_ASSERT(SAME(MENU_VAL_LED_PICTURE_GREEN, LED_COL_GREEN) &&
-		      SAME(MENU_VAL_LED_PICTURE_RED, LED_COL_RED) &&
-		      SAME(MENU_VAL_LED_PICTURE_BOTH, LED_COL_BOTH) &&
-		      SAME(MENU_VAL_LED_PICTURE_OFF, LED_COL_OFF) &&
-		      SAME(MENU_VAL_LED_SEARCH_OFF, LED_COL_OFF) &&
-		      SAME(MENU_VAL_LED_NOSIGNAL_OFF, LED_COL_OFF),
+STATIC_ASSERT(SAME(MENU_VAL_LED_COLOUR_GREEN, LED_COL_GREEN) &&
+		      SAME(MENU_VAL_LED_COLOUR_RED, LED_COL_RED) &&
+		      SAME(MENU_VAL_LED_COLOUR_BOTH, LED_COL_BOTH) &&
+		      SAME(MENU_VAL_LED_COLOUR_OFF, LED_COL_OFF),
 	      "colour choices");
-STATIC_ASSERT(SAME(MENU_VAL_LED_PICTURE_LEVEL_50, LED_LV_50) &&
-		      SAME(MENU_VAL_LED_PICTURE_LEVEL_25, LED_LV_25) &&
-		      SAME(MENU_VAL_LED_PICTURE_LEVEL_20, LED_LV_20) &&
-		      SAME(MENU_VAL_LED_NOSIGNAL_LEVEL_20, LED_LV_20) &&
-		      SAME(MENU_VAL_LED_SEARCH_LEVEL_20, LED_LV_20),
+STATIC_ASSERT(SAME(MENU_VAL_LED_LEVEL_100, LED_LV_100) && SAME(MENU_VAL_LED_LEVEL_50, LED_LV_50) &&
+		      SAME(MENU_VAL_LED_LEVEL_25, LED_LV_25) &&
+		      SAME(MENU_VAL_LED_LEVEL_20, LED_LV_20),
 	      "level choices");
-STATIC_ASSERT(SAME(MENU_VAL_LED_PICTURE_STYLE_BREATHING, LED_STY_BREATH) &&
-		      SAME(MENU_VAL_LED_PICTURE_STYLE_BLINK, LED_STY_BLINK) &&
-		      SAME(MENU_VAL_LED_SEARCH_STYLE_BLINK, LED_STY_BLINK) &&
-		      SAME(MENU_VAL_LED_NOSIGNAL_STYLE_BLINK, LED_STY_BLINK),
+STATIC_ASSERT(SAME(MENU_VAL_LED_STYLE_STEADY, LED_STY_STEADY) &&
+		      SAME(MENU_VAL_LED_STYLE_BREATHING, LED_STY_BREATH) &&
+		      SAME(MENU_VAL_LED_STYLE_BLINK, LED_STY_BLINK),
 	      "style choices");
 STATIC_ASSERT(SAME(MENU_VAL_LED_SWAP_ON, 1u) &&
 		      SAME(MENU_VAL_LED_PRESET_FACTORY, LED_PRE_FACTORY) &&
-		      SAME(MENU_VAL_LED_PRESET_NO_SIGNAL_ONLY, LED_PRE_NOSIGNAL) &&
-		      SAME(MENU_VAL_LED_PRESET_PICTURE_ONLY, LED_PRE_PICTURE) &&
-		      SAME(MENU_VAL_LED_PRESET_ALL_OFF, LED_PRE_OFF) &&
+		      SAME(MENU_VAL_LED_PRESET_NO_SIGNAL, LED_PRE_NOSIGNAL) &&
+		      SAME(MENU_VAL_LED_PRESET_PICTURE, LED_PRE_PICTURE) &&
+		      SAME(MENU_VAL_LED_PRESET_OFF, LED_PRE_OFF) &&
 		      SAME(MENU_VAL_LED_PRESET_CUSTOM, LED_PRE_CUSTOM),
 	      "swap and preset choices");
+STATIC_ASSERT(SAME(MENU_VAL_LED_STATE_PICTURE, LED_STATE_FIRST) &&
+		      SAME(SV_LED_PICTURE + MENU_VAL_LED_STATE_SEARCHING, SV_LED_SEARCH) &&
+		      SAME(SV_LED_PICTURE + MENU_VAL_LED_STATE_NO_SIGNAL, SV_LED_NOSIGNAL),
+	      "state choices");
 
 static uint8_t input_asked = 0xFFu; /* the last svc_input_select() (DP build) */
 
@@ -307,6 +332,25 @@ static void idle(uint16_t ms)
 		sample(KEV_NONE);
 }
 
+/* closed -> the menu page @p by its page row on the first page (each page has one there) */
+static void open_page(uint8_t p)
+{
+	uint8_t n;
+
+	sample(KEV_OK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	for (n = 0u; n < board_menu_pages[0].count; n++) {
+		if (board_menu_pages[0].rows[osd_menu_row()].kind == MENU_ROW_PAGE &&
+		    board_menu_pages[0].rows[osd_menu_row()].page == p)
+			break;
+		sample(KEV_DOWN);
+	}
+	sample(KEV_OK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_page() == p && page_asked == board_menu_osd_page[p],
+	       "page %u, not %u (OSD page %u)", osd_menu_page(), p, page_asked);
+}
+
 static uint8_t quick_slot(void)
 {
 	return board_menu_pages[BOARD_MENU_QUICK_PAGE].rows[BOARD_MENU_QUICK_ROW].slot;
@@ -332,6 +376,9 @@ static void test_start(void)
 							     MENU_VAL_PICTURE_EDIT_COMPACT :
 							     MENU_VAL_PICTURE_EDIT_FULL),
 			       "%s", "Picture edit starts at the OSD default");
+		else if (board_menu_use[s] == MENU_USE_OSD_POSITION)
+			EXPECT(osd_menu_value(s) == OSD_PG_PLACE_DEFAULT, "%s",
+			       "Position starts at the OSD default");
 		else
 			EXPECT(osd_menu_value(s) == board_menu_init[s], "slot %u start value", s);
 	}
@@ -411,16 +458,27 @@ static void test_open_edit_close(void)
 	unsigned int h = hides;
 	uint8_t v;
 
-	order_left = 2u; /* the page builds: two refused draws */
 	sample(KEV_OK);
 	EXPECT(osd_menu_state() == MENU_ST_LIST, "%s", "OK opens the menu");
 	EXPECT(page_asked == board_menu_osd_page[0], "OSD page %u", page_asked);
 	EXPECT(shows == s + 1u, "%s", "the page is shown");
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(menu_svc.draw == 0u, "draw left %u", menu_svc.draw);
+	EXPECT(osd_menu_row() != MENU_NO_ROW, "%s", "a row is selected");
+	sample(KEV_BACK);
+	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED && hides == h + 1u, "%s",
+	       "BACK on the first page closes");
+	h = hides;
+	sample(KEV_OK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	values = 0u;
+	order_left = 2u; /* the page builds: two refused draws */
+	sample(KEV_OK);  /* the first page row: Picture */
 	EXPECT(menu_svc.draw != 0u, "%s", "values wait for the built page");
 	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
 	EXPECT(menu_svc.draw == 0u, "draw left %u", menu_svc.draw);
 	EXPECT(values > 0u, "%s", "the values of the page went to the OSD");
-	EXPECT(osd_menu_row() != MENU_NO_ROW, "%s", "a row is selected");
 	/* OK on the quick row (Brightness, a picture item, "Picture edit" Compact): compact card */
 	EXPECT(osd_menu_page() == BOARD_MENU_QUICK_PAGE && osd_menu_row() == BOARD_MENU_QUICK_ROW,
 	       "%s", "the first selectable row is the quick row (Brightness)");
@@ -429,7 +487,8 @@ static void test_open_edit_close(void)
 	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
 	EXPECT(osd_menu_state() == MENU_ST_EDIT && osd_menu_compact(), "%s", "compact edit");
 	EXPECT(edit_mode_osd == SVC_OSD_EDIT_COMPACT &&
-		       edit_row == BOARD_MENU_QUICK_ROW + board_menu_osd_row0[0],
+		       edit_row ==
+			       BOARD_MENU_QUICK_ROW + board_menu_osd_row0[BOARD_MENU_QUICK_PAGE],
 	       "OSD edit row %u mode %u", edit_row, edit_mode_osd);
 	order_left = 1u; /* the state change still plays */
 	sample(KEV_UP);
@@ -452,8 +511,8 @@ static void test_open_edit_close(void)
 	EXPECT(edit_mode_osd == SVC_OSD_EDIT_OFF, "%s", "the OSD leaves the compact card");
 	sample(KEV_BACK);
 	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
-	EXPECT(osd_menu_state() == MENU_ST_CLOSED && hides == h + 1u, "%s",
-	       "BACK on the first page closes");
+	EXPECT(osd_menu_page() == 0u && osd_menu_state() == MENU_ST_LIST && hides == h, "%s",
+	       "BACK on a page goes to the first page");
 	/* closing from the compact card: the OSD leaves the card first, then hides */
 	sample(KEV_OK);
 	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
@@ -469,6 +528,20 @@ static void test_open_edit_close(void)
 	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "a further idle time closes");
 	EXPECT(hides == h + 1u && edit_mode_osd == SVC_OSD_EDIT_OFF && menu_svc.draw == 0u,
 	       "hides %u mode %u draw %u", hides - h, edit_mode_osd, menu_svc.draw);
+	/* the 2 s hold (KEV_CLOSE) from the compact card: the same way out */
+	open_page(BOARD_MENU_QUICK_PAGE);
+	sample(KEV_OK);
+	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(edit_mode_osd == SVC_OSD_EDIT_COMPACT, "%s", "compact a third time");
+	h = hides;
+	sample(KEV_CLOSE);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED && hides == h + 1u &&
+		       edit_mode_osd == SVC_OSD_EDIT_OFF && menu_svc.draw == 0u,
+	       "the 2 s hold: hides %u mode %u draw %u", hides - h, edit_mode_osd, menu_svc.draw);
+	sample(KEV_CLOSE);
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED && hides == h + 1u, "%s",
+	       "a closed menu takes no close");
 }
 
 /*
@@ -488,7 +561,7 @@ static void test_exit(void)
 	b = prebuilds;
 	sample(KEV_NONE);
 	EXPECT(prebuilds == b + 1u, "closed: the menu page is made ready");
-	EXPECT_EQ(prebuilt, OSD_PG_PAGE_PICTURE);
+	EXPECT_EQ(prebuilt, OSD_PG_PAGE_MENU);
 	sample(KEV_OK);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
 	b = prebuilds;
@@ -532,6 +605,7 @@ static void test_cursor(void)
 /* every consumer takes its slot's value; a refusal puts the old value back */
 static void test_consumers(void)
 {
+	unsigned int n_resets = resets;
 	uint8_t s;
 
 	for (s = 0u; s < BOARD_MENU_SLOTS; s++) {
@@ -543,6 +617,14 @@ static void test_consumers(void)
 			break;
 		case MENU_USE_ORIENTATION:
 			EXPECT(orient_asked == 1u, "%s", "orientation");
+			break;
+		case MENU_USE_OSD_POSITION:
+			EXPECT(place_asked == 1u, "position %u", place_asked);
+			break;
+		case MENU_USE_OSD_BLEND:
+			/* choice 1 = Off: opaque */
+			EXPECT(blend_asked == (MENU_VAL_OSD_BLEND_ON == 1u), "blend %u",
+			       blend_asked);
 			break;
 		case MENU_USE_SIGNAL_INFO:
 			/* choice 1 = Off */
@@ -556,7 +638,7 @@ static void test_consumers(void)
 			break;
 		case MENU_USE_SETTINGS_RESET:
 			/* 1 = asked: no reset yet */
-			EXPECT(resets == 0u, "%s", "asking resets nothing");
+			EXPECT(resets == n_resets, "%s", "asking resets nothing");
 			break;
 		case MENU_USE_INPUT_SEL:
 			/* choice 1 = HDMI: the select code itself */
@@ -867,6 +949,22 @@ static void test_store_keys(void)
 		orient_ret = E_OK;
 		key_put(s, MENU_VAL_ORIENTATION_0);
 	}
+	s = slot_of(MENU_USE_OSD_POSITION);
+	if (s < BOARD_MENU_SLOTS) {
+		key_put(s, 8u);
+		EXPECT(put_id == SV_OSD_POSITION && put_v == 8u && place_asked == 8u,
+		       "position %u %u", put_v, place_asked);
+		key_put(s, OSD_PG_PLACE_DEFAULT);
+	}
+	s = slot_of(MENU_USE_OSD_BLEND);
+	if (s < BOARD_MENU_SLOTS) {
+		key_put(s, MENU_VAL_OSD_BLEND_OFF);
+		EXPECT(put_id == SV_OSD_BLEND && put_v == STORE_OFF && blend_asked == 0u,
+		       "blend Off: %u", put_v);
+		key_put(s, MENU_VAL_OSD_BLEND_ON);
+		EXPECT(put_id == SV_OSD_BLEND && put_v == STORE_ON && blend_asked == 1u,
+		       "blend On: %u", put_v);
+	}
 	s = slot_of(MENU_USE_INPUT_SEL);
 	if (s < BOARD_MENU_SLOTS) {
 		key_put(s, SVC_INPUT_AUTO);
@@ -922,6 +1020,16 @@ static void test_store_values(void)
 	EXPECT(store_puts == 0u, "%s", "still nothing back to the store");
 	if (si < BOARD_MENU_SLOTS)
 		EXPECT(osd_menu_value(si) != si_old, "%s", "signal info from the store");
+	/* the position and the blend (DDC/CI, the load at boot): their consumers take them */
+	store[SV_OSD_POSITION] = 6u;
+	store[SV_OSD_BLEND] = STORE_OFF;
+	svc_menu_values();
+	EXPECT(place_asked == 6u && osd_menu_value(slot_of(MENU_USE_OSD_POSITION)) == 6u,
+	       "position from the store: %u", place_asked);
+	EXPECT(blend_asked == 0u &&
+		       osd_menu_value(slot_of(MENU_USE_OSD_BLEND)) == MENU_VAL_OSD_BLEND_OFF,
+	       "blend from the store: %u", blend_asked);
+	EXPECT(store_puts == 0u, "%s", "neither goes back to the store");
 	/* nothing changed: no consumer call */
 	bl_pct = 0xFFu;
 	orient_asked = 0xFFu;
@@ -939,50 +1047,83 @@ static void test_store_values(void)
 	}
 }
 
+/* the LED page's rows Colour, Style and Level show the store's fields of state @st (menu order) */
+static void led_rows_show(uint8_t st, const char *what)
+{
+	static const uint8_t first[] = { LED_MF_PIC_COLOUR, LED_MF_SEARCH_COLOUR,
+					 LED_MF_NOSIG_COLOUR };
+
+	EXPECT(osd_menu_value(slot_of(MENU_USE_LED_COLOUR)) == led_f[first[st]] &&
+		       osd_menu_value(slot_of(MENU_USE_LED_LEVEL)) == led_f[first[st] + 1u] &&
+		       osd_menu_value(slot_of(MENU_USE_LED_STYLE)) == led_f[first[st] + 2u],
+	       "%s: the rows of state %u", what, st);
+}
+
 /*
- * the LED rows (spec/led_menu.md "Pages and rows"): every LED slot shows the store's choice, a key
- * change goes to the store as id SV_LED_MENU + its field (no store row of its own), the other LED
- * rows follow (Preset after a colour, the colours after a preset) and are drawn; a refusal reaches
- * the caller; a store change comes in by svc_menu_values() without a put
+ * the LED page (spec/led_menu.md "Page and rows"): the start values are menu.tsv's defaults; State
+ * picks the three fields the rows Colour, Style and Level show and change, no store value of its
+ * own; a key change goes to the store as id SV_LED_MENU + its field, the other LED rows follow
+ * (Preset after a colour, the colours after a preset) and are drawn; a refusal reaches the caller;
+ * a store change comes in by svc_menu_values() without a put
  */
 static void test_led_rows(void)
 {
+	static const uint8_t colour[] = { LED_MF_PIC_COLOUR, LED_MF_SEARCH_COLOUR,
+					  LED_MF_NOSIG_COLOUR };
 	uint8_t s;
+	uint8_t st;
 	uint8_t n = 0u;
 	uint8_t sp = slot_of(MENU_USE_LED_PRESET);
-	uint8_t sc = slot_of(MENU_USE_LED_PICTURE);
+	uint8_t ss = slot_of(MENU_USE_LED_STATE);
+	uint8_t sc = slot_of(MENU_USE_LED_COLOUR);
+	uint8_t sl = slot_of(MENU_USE_LED_LEVEL);
+	uint8_t sy = slot_of(MENU_USE_LED_STYLE);
 
 	for (s = 0u; s < BOARD_MENU_SLOTS; s++) {
 		if (store_row(board_menu_use[s]) < SV_LED_MENU ||
 		    store_row(board_menu_use[s]) == SV_NONE)
 			continue;
 		n++;
-		EXPECT(store_row(board_menu_use[s]) - SV_LED_MENU ==
-				       board_menu_use[s] - MENU_USE_LED_NOSIGNAL &&
-			       osd_menu_value(s) ==
-				       led_f[store_row(board_menu_use[s]) - SV_LED_MENU] &&
+		EXPECT(osd_menu_value(s) == led_f[store_row(board_menu_use[s]) - SV_LED_MENU] &&
 			       osd_menu_value(s) == board_menu_init[s],
 		       "LED slot %u starts at the store's choice = menu.tsv default", s);
 	}
-	EXPECT(n == LED_MF_COUNT, "every LED row has a slot: %u", n);
-	EXPECT(slot_of(MENU_USE_LED_SWAP) - slot_of(MENU_USE_LED_PRESET) == 4u, "%s",
-	       "the LED page: Preset, three colours, Swap");
-	/* a colour row: its field, then the Preset follows */
-	store_puts = 0u;
-	menu_svc.draw = 0u;
-	(void)osd_menu_set_value(sc, LED_COL_OFF);
-	EXPECT(values_put(sc) == E_OK, "%s", "colour taken");
-	EXPECT(led_puts == 1u && led_put_f == LED_MF_PIC_COLOUR && led_put_v == LED_COL_OFF,
-	       "LED put (%u, %u)", led_put_f, led_put_v);
-	EXPECT(store_puts == 0u, "%s", "an LED row has no store row of its own");
-	EXPECT(osd_menu_value(sp) == LED_PRE_CUSTOM && (menu_svc.draw & MENU_DRAW_VALUES), "%s",
-	       "the Preset row follows and is drawn");
-	/* a preset: the colour rows follow */
+	EXPECT(n == 5u && store_row(MENU_USE_LED_STATE) == SV_NONE && osd_menu_value(ss) == 0u,
+	       "five stored LED rows and State: %u", n);
+	/* every state: its own fields in the rows, a change of each row to the field of that state
+	 */
+	led_f[LED_MF_SEARCH_STYLE] = LED_STY_BLINK;
+	led_f[LED_MF_NOSIG_LEVEL] = LED_LV_20;
+	for (st = 0u; st < ARRAY_LEN(colour); st++) {
+		led_puts = 0u;
+		menu_svc.draw = 0u;
+		(void)osd_menu_set_value(ss, st);
+		EXPECT(values_put(ss) == E_OK && led_puts == 0u, "state %u: no store put", st);
+		led_rows_show(st, "State changed");
+		(void)osd_menu_set_value(sl, LED_LV_25);
+		EXPECT(values_put(sl) == E_OK && led_put_f == colour[st] + 1u &&
+			       led_put_v == LED_LV_25,
+		       "level of state %u: (%u, %u)", st, led_put_f, led_put_v);
+		(void)osd_menu_set_value(sy, LED_STY_BREATH);
+		EXPECT(values_put(sy) == E_OK && led_put_f == colour[st] + 2u &&
+			       led_put_v == LED_STY_BREATH,
+		       "style of state %u: (%u, %u)", st, led_put_f, led_put_v);
+		(void)osd_menu_set_value(sc, LED_COL_BOTH);
+		store_puts = 0u;
+		EXPECT(values_put(sc) == E_OK && led_put_f == colour[st] &&
+			       led_put_v == LED_COL_BOTH && led_puts == 3u,
+		       "colour of state %u: (%u, %u)", st, led_put_f, led_put_v);
+		EXPECT(store_puts == 0u, "%s", "an LED row has no store row of its own");
+		EXPECT(osd_menu_value(sp) == LED_PRE_CUSTOM && (menu_svc.draw & MENU_DRAW_VALUES),
+		       "%s", "the Preset row follows and is drawn");
+		led_rows_show(st, "after the changes");
+	}
+	/* a preset: the rows of the state shown follow */
 	(void)osd_menu_set_value(sp, LED_PRE_OFF);
 	EXPECT(values_put(sp) == E_OK && led_put_f == LED_MF_PRESET, "%s", "preset taken");
-	EXPECT(osd_menu_value(slot_of(MENU_USE_LED_SEARCH)) == LED_PRE_OFF &&
-		       osd_menu_value(slot_of(MENU_USE_LED_NOSIGNAL)) == LED_PRE_OFF,
-	       "%s", "the state rows follow the preset");
+	EXPECT(osd_menu_value(sc) == led_f[LED_MF_NOSIG_COLOUR] &&
+		       led_f[LED_MF_NOSIG_COLOUR] == LED_COL_OFF,
+	       "%s", "the colour follows the preset");
 	/* refused (Custom with no custom set): the caller puts the old value back */
 	led_put_ret = E_ARG;
 	(void)osd_menu_set_value(sp, LED_PRE_CUSTOM);
@@ -1000,6 +1141,75 @@ static void test_led_rows(void)
 		       store_row(MENU_USE_ABSENT) == SV_NONE &&
 		       store_row(MENU_USE_LED_SWAP) == SV_LED_MENU + LED_MF_SWAP,
 	       "%s", "other consumers are no LED rows");
+	(void)osd_menu_set_value(ss, 0u);
+	svc_menu_values();
+}
+
+/* the LED service has the look of store value @id for every state */
+static bool led_look(uint8_t id)
+{
+	return led_v[0] == store[id] && led_v[1] == store[id] && led_v[2] == store[id] &&
+	       led_v[3] == store[SV_LED_SWAP];
+}
+
+/*
+ * the LEDs show the state of the row State while the LED page is open, every state its own look on
+ * every other page, after BACK, a close and the idle close; the page opens with State at Picture
+ * again; a cursor move does not start the style again
+ */
+static void test_led_page(void)
+{
+	uint8_t ss = slot_of(MENU_USE_LED_STATE);
+	uint8_t way;
+	uint8_t st;
+
+	store[SV_LED_PICTURE] = 0x11u;
+	store[SV_LED_SEARCH] = 0x05u;
+	store[SV_LED_NOSIGNAL] = 0x26u;
+	store[SV_LED_SWAP] = 1u;
+	for (way = 0u; way < 3u; way++) {
+		led_calls = 0u;
+		open_page(BOARD_MENU_PAGE_LED);
+		EXPECT(osd_menu_page() == BOARD_MENU_PAGE_LED && led_calls == 1u &&
+			       led_look(SV_LED_PICTURE) &&
+			       osd_menu_value(ss) == MENU_VAL_LED_STATE_PICTURE,
+		       "the page opens at Picture: %u calls, look %02X", led_calls, led_v[0]);
+		sample(KEV_DOWN);
+		EXPECT(led_calls == 1u, "%s", "a cursor move leaves the LEDs alone");
+		for (st = 1u; st < 3u; st++) {
+			led_puts = 0u;
+			sample(KEV_OK);
+			EXPECT(led_look((uint8_t)(SV_LED_PICTURE + st)) && led_puts == 0u &&
+				       osd_menu_value(ss) == st,
+			       "state %u shown: %02X", st, led_v[0]);
+			led_rows_show(st, "on the page");
+		}
+		/* a change of the state shown is seen at once */
+		sample(KEV_DOWN);
+		store[SV_LED_NOSIGNAL] = (uint8_t)(0x20u + way);
+		sample(KEV_OK);
+		EXPECT(led_puts == 1u && led_look(SV_LED_NOSIGNAL), "changed look: %02X", led_v[0]);
+		if (way == 0u)
+			sample(KEV_BACK);
+		else if (way == 1u)
+			sample(KEV_CLOSE);
+		else
+			idle(KEY_IDLE_CLOSE_MS + 5u * KEY_DEBOUNCE_PERIOD_MS);
+		EXPECT(led_v[0] == store[SV_LED_PICTURE] && led_v[1] == store[SV_LED_SEARCH] &&
+			       led_v[2] == store[SV_LED_NOSIGNAL] &&
+			       led_v[3] == store[SV_LED_SWAP] &&
+			       osd_menu_value(ss) == MENU_VAL_LED_STATE_PICTURE,
+		       "way %u out: every state its own look", way);
+		led_rows_show(0u, "after the page");
+		sample(KEV_CLOSE);
+		idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+		EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "closed");
+	}
+	led_calls = 0u;
+	open_page(BOARD_MENU_PAGE_PICTURE);
+	EXPECT(led_calls == 0u, "%s", "another page: the LED service hears nothing");
+	sample(KEV_CLOSE);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
 }
 
 /* the store's values come in before svc_menu_start() only through svc_menu_start() itself */
@@ -1024,8 +1234,11 @@ static void test_store_before_start(void)
  */
 #define TEST_ROWS 32u /* rows of one page this test keeps track of */
 
-static void test_every_row(void)
+static unsigned int pages_walked; /* bit p: walk_page() went over page p */
+
+static void walk_page(void)
 {
+	uint8_t page = osd_menu_page();
 	const struct menu_row CODE *d;
 	uint8_t seen[TEST_ROWS];
 	uint8_t rows = 0u;
@@ -1036,11 +1249,6 @@ static void test_every_row(void)
 	unsigned int e;
 
 	memset(seen, 0, sizeof(seen));
-	orient_refuse =
-		(uint8_t)((1u << MENU_VAL_ORIENTATION_90) | (1u << MENU_VAL_ORIENTATION_270));
-	sample(KEV_OK);
-	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
-	EXPECT(osd_menu_state() == MENU_ST_LIST, "%s", "OK opens the menu");
 	for (;;) {
 		r = osd_menu_row();
 		if (r == MENU_NO_ROW || r >= TEST_ROWS || seen[r])
@@ -1049,7 +1257,7 @@ static void test_every_row(void)
 		rows++;
 		d = &board_menu_pages[osd_menu_page()].rows[r];
 		EXPECT(!d->disabled, "row %u: the cursor stops on enabled rows only", r);
-		if (d->kind == MENU_ROW_ENUM && !d->pic_item) {
+		if (d->kind == MENU_ROW_ENUM && !d->pic_item && d->max < MENU_CYCLE_MAX) {
 			for (i = 0u; i <= d->max; i++) {
 				v = osd_menu_value(d->slot);
 				sample(KEV_OK);
@@ -1078,9 +1286,9 @@ static void test_every_row(void)
 				 * the value record of the page program is on this row: without
 				 * it the row keeps its built 0° (osd3 orient-label F3)
 				 */
-				EXPECT(osd_row(r) == OSD_PG_ROW_PICTURE_ORIENTATION,
+				EXPECT(osd_row(r) == OSD_PG_ROW_OSD_ROTATION,
 				       "row %u: OSD row %u, the record's %u", r, osd_row(r),
-				       OSD_PG_ROW_PICTURE_ORIENTATION);
+				       OSD_PG_ROW_OSD_ROTATION);
 				/* LEFT from 0 steps down: 270 refused, so 180 */
 				(void)osd_menu_set_value(d->slot, MENU_VAL_ORIENTATION_0);
 				sample(KEV_LEFT);
@@ -1105,18 +1313,52 @@ static void test_every_row(void)
 							  (1u << MENU_VAL_ORIENTATION_270));
 			}
 		} else if (d->kind == MENU_ROW_PAGE) {
-			/* a page row (Audio): OK opens its page, BACK is back on the row */
+			/* OK opens its page, every row there; BACK is back on the page row */
 			sample(KEV_OK);
 			idle(3u * KEY_DEBOUNCE_PERIOD_MS);
 			EXPECT(osd_menu_page() == d->page &&
 				       page_asked == board_menu_osd_page[d->page],
 			       "row %u: OK opens page %u (OSD page %u)", r, osd_menu_page(),
 			       page_asked);
+			walk_page();
 			sample(KEV_BACK);
 			idle(3u * KEY_DEBOUNCE_PERIOD_MS);
-			EXPECT(osd_menu_page() == 0u && osd_menu_row() == r &&
-				       page_asked == board_menu_osd_page[0],
+			EXPECT(osd_menu_page() == page && osd_menu_row() == r &&
+				       page_asked == board_menu_osd_page[page],
 			       "row %u: back on it (%u)", r, osd_menu_row());
+		} else if (d->kind == MENU_ROW_BACK) {
+			/* OK goes back like BACK; in again: on the first row, so UP is this one */
+			sample(KEV_OK);
+			idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+			EXPECT(osd_menu_page() == 0u && page_asked == board_menu_osd_page[0],
+			       "row %u: OK goes back (page %u)", r, osd_menu_page());
+			sample(KEV_OK);
+			idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+			EXPECT(osd_menu_page() == page, "row %u: in again (%u)", r,
+			       osd_menu_page());
+			sample(KEV_UP);
+			EXPECT(osd_menu_row() == r, "row %u: on it again (%u)", r, osd_menu_row());
+		} else if (d->kind == MENU_ROW_CONFIRM) {
+			/* OK asks and the row says so, the second OK acts and it is idle again */
+			e = resets;
+			for (i = 1u; i <= 2u; i++) {
+				sample(KEV_OK);
+				idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+				EXPECT(osd_menu_value(d->slot) == (i & 1u) &&
+					       osd_val[osd_row(r)] == (i & 1u) &&
+					       resets == e + i - 1u,
+				       "row %u: OK %u: shows %u, resets %u", r, i,
+				       osd_val[osd_row(r)], resets - e);
+			}
+			/* asked and left: idle again on the page too, nothing done */
+			sample(KEV_OK);
+			idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+			EXPECT(osd_val[osd_row(r)] == 1u, "row %u: asked again", r);
+			sample(KEV_DOWN);
+			idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+			EXPECT(osd_val[osd_row(r)] == 0u && resets == e + 1u,
+			       "row %u: left: shows %u", r, osd_val[osd_row(r)]);
+			sample(KEV_UP);
 		} else if (d->kind == MENU_ROW_EXIT) {
 			e = hides;
 			sample(KEV_OK);
@@ -1134,8 +1376,9 @@ static void test_every_row(void)
 			       "row %u: OK opens the edit state in the OSD (state %u, mode %u)", r,
 			       osd_menu_state(), edit_mode_osd);
 			/*
-			 * a picture enum (Aspect, Colour, Sharpness) on its compact card: UP steps
-			 * through every choice, each one at its consumer and on the card's row
+			 * a picture enum (Aspect, Colour, Sharpness) on its compact card, a long
+			 * enum (Position) on its page: UP steps through every choice, each one at
+			 * its consumer and on the row
 			 */
 			for (i = 0u; d->kind == MENU_ROW_ENUM && i <= d->max; i++) {
 				v = osd_menu_value(d->slot);
@@ -1146,9 +1389,16 @@ static void test_every_row(void)
 					       osd_val[osd_row(r)] == osd_menu_value(d->slot),
 				       "row %u: UP %u changes the choice shown (%u)", r, i,
 				       osd_menu_value(d->slot));
-				EXPECT(edit_mode_osd == SVC_OSD_EDIT_COMPACT, "row %u: %s", r,
-				       "on the compact card");
-				if (board_menu_use[d->slot] == MENU_USE_SHARPNESS)
+				EXPECT(edit_mode_osd == (d->pic_item ? SVC_OSD_EDIT_COMPACT :
+								       SVC_OSD_EDIT_ON),
+				       "row %u: edit mode %u", r, edit_mode_osd);
+				if (board_menu_use[d->slot] == MENU_USE_OSD_POSITION)
+					EXPECT(put_id == SV_OSD_POSITION &&
+						       put_v == osd_menu_value(d->slot) &&
+						       place_asked == put_v,
+					       "row %u: position %u to the store and the OSD", r,
+					       put_v);
+				else if (board_menu_use[d->slot] == MENU_USE_SHARPNESS)
 					EXPECT(put_id == SV_SHARPNESS &&
 						       put_v == osd_menu_value(d->slot),
 					       "row %u: sharpness %u to the store", r, put_v);
@@ -1176,8 +1426,21 @@ static void test_every_row(void)
 	k = 0u;
 	d = board_menu_pages[osd_menu_page()].rows;
 	for (r = 0u; r < board_menu_pages[osd_menu_page()].count; r++)
-		k = (uint8_t)(k + (d[r].disabled ? 0u : 1u));
-	EXPECT(rows == k, "every enabled row visited: %u of %u", rows, k);
+		k = (uint8_t)(k + (d[r].disabled || d[r].kind == MENU_ROW_LINE ? 0u : 1u));
+	EXPECT(rows == k, "page %u: every enabled row visited: %u of %u", page, rows, k);
+	pages_walked |= 1u << page;
+}
+
+static void test_every_row(void)
+{
+	orient_refuse =
+		(uint8_t)((1u << MENU_VAL_ORIENTATION_90) | (1u << MENU_VAL_ORIENTATION_270));
+	sample(KEV_OK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_LIST, "%s", "OK opens the menu");
+	walk_page();
+	EXPECT(pages_walked == (1u << BOARD_MENU_PAGES) - 1u, "pages walked %x of %u", pages_walked,
+	       BOARD_MENU_PAGES);
 	sample(KEV_MENU);
 	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
 	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "MENU closes");
@@ -1187,24 +1450,16 @@ static void test_every_row(void)
 
 /*
  * the page Audio (spec/osd/menu_audio.tsv; only the images with the audio output have it): the
- * page row above Exit opens it, every row goes to the store as a key change, the store's values
- * (DDC/CI) come back to the page, every Audio value but On shows Off, a refused put keeps the old
- * value, the Back row and a held press go back to the row that opened it, the idle time closes
+ * page row on the first page opens it, every row goes to the store as a key change, the store's
+ * values (DDC/CI) come back to the page, every Audio value but On shows Off, a refused put keeps
+ * the old value, the Back row and a held press go back to the row that opened it, the idle time
+ * closes
  */
-#if SILMA_AUDIO_OUT
+#if SILMA_AUDIO_PAGE
 static void audio_open(void)
 {
-	sample(KEV_OK);
-	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
-	sample(KEV_UP); /* Exit */
-	sample(KEV_UP); /* Audio */
-	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
-	EXPECT(board_menu_pages[0].rows[osd_menu_row()].kind == MENU_ROW_PAGE, "row %u",
-	       osd_menu_row());
-	sample(KEV_OK);
-	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
-	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_AUDIO && page_asked == OSD_PG_PAGE_AUDIO,
-	       "menu page %u, OSD page %u", osd_menu_page(), page_asked);
+	open_page(BOARD_MENU_PAGE_AUDIO);
+	EXPECT(page_asked == OSD_PG_PAGE_AUDIO, "OSD page %u", page_asked);
 }
 
 /* the last put was @id = @v as a key change, and the page's row @r shows menu value @m */
@@ -1322,7 +1577,7 @@ static void test_audio(void)
 {
 	EXPECT(slot_of(MENU_USE_AUDIO) == BOARD_MENU_SLOTS &&
 		       slot_of(MENU_USE_AUDIO_VOLUME) == BOARD_MENU_SLOTS &&
-		       slot_of(MENU_USE_AUDIO_MUTE) == BOARD_MENU_SLOTS && BOARD_MENU_PAGES == 1u,
+		       slot_of(MENU_USE_AUDIO_MUTE) == BOARD_MENU_SLOTS && BOARD_MENU_PAGES == 7u,
 	       "%s", "no audio rows");
 }
 #endif
@@ -1382,6 +1637,7 @@ int main(void)
 	test_open_edit_close();
 	test_exit();
 	test_cursor();
+	test_led_page();
 	test_every_row();
 	test_dark();
 	test_consumers();

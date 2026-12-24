@@ -178,15 +178,28 @@ void hal_delay_5us(uint8_t n)
 	(void)n;
 }
 
-/* ---- the capture front: its input, and how often it went over to the DP receiver */
-static uint8_t cap_input = MEASURE_INPUT_HDMI;
+/* ---- the capture front: how often it was set up for the DP receiver */
 static unsigned int n_cap_dp;
 
-void measure_input(uint8_t input)
+void measure_input_dp(void)
 {
-	if (input == MEASURE_INPUT_DP)
-		n_cap_dp++;
-	cap_input = input;
+	n_cap_dp++;
+}
+
+/* the on-line measure: 0 stopped, 1 set for the stream, 2 running */
+static uint8_t watch;
+static uint32_t watch_frame;
+
+void measure_watch_dp(const struct video_timing XDATA *t)
+{
+	watch = 1u;
+	watch_frame = (uint32_t)t->h_period * t->v_period;
+}
+
+void measure_watch_dp_go(void)
+{
+	if (watch == 1u)
+		watch = 2u;
 }
 
 /* ---- the rest of the image */
@@ -359,11 +372,16 @@ static void start(uint16_t t)
 	memset(&strm, 0, sizeof(strm));
 	track_locked = true;
 	fifo_faults = 0u;
-	cap_input = MEASURE_INPUT_HDMI;
 	n_cap_dp = 0u;
+	watch = 0u;
 	tc_st = TYPEC_ATTACHED;
 	memset(&svc_dp, 0, sizeof(svc_dp));
 	memset(regs, 0, sizeof(regs));
+	/* reset values nobody has read on this chip: the driver must set the fields it needs */
+	regs[DPRX_MADE_VBID_REG] = 0xFFu;
+	regs[DPRX_VIDEO_WD_REG] = 0xFFu;
+	regs[DPRX_GEN_MODE_REG] = 0xFFu;
+	regs[DPRX_SCLK_PLL_RSV_REG] = 0xFFu;
 	wr_flags = 0u;
 	flags_read = false;
 	clock_on = false;
@@ -833,8 +851,7 @@ static void test_stream_faults(void)
 	run(READS_MS * 3u);
 	EXPECT(m->gen == (uint8_t)(gen + 4u) && m->msa.misc0 == 0x40u, "%s",
 	       "another depth: one new description");
-	EXPECT(strm.step == STEP_DARK && cap_input == MEASURE_INPUT_HDMI, "%s",
-	       "10 bits: described for the policy, no picture made");
+	EXPECT(strm.step == STEP_DARK, "%s", "10 bits: described for the policy, no picture made");
 }
 
 /* the cable out: the lanes' alignment flag and the VB-ID stay as they were */
@@ -876,14 +893,24 @@ static void test_stream_way(void)
 	uint8_t gen;
 
 	(void)stream_up();
-	EXPECT((regs[DPRX_VIDEO_OUT_REG] & rgb) == rgb && cap_input == MEASURE_INPUT_DP &&
-		       n_cap_dp == 1u,
-	       "R, G and B out, scaler on the DP receiver once (%02X %u %u)",
-	       regs[DPRX_VIDEO_OUT_REG], cap_input, n_cap_dp);
+	EXPECT((regs[DPRX_VIDEO_OUT_REG] & rgb) == rgb && n_cap_dp == 1u,
+	       "R, G and B out, the capture front set up once (%02X %u)", regs[DPRX_VIDEO_OUT_REG],
+	       n_cap_dp);
+	/* the display watchdog takes a silent on-line measure for a lost input */
+	EXPECT(watch == 2u && watch_frame > CHIP_MEAS_CLK_KHZ * 1000u / 61u &&
+		       watch_frame < CHIP_MEAS_CLK_KHZ * 1000u / 59u,
+	       "on-line measure running, %u clocks a frame", (unsigned int)watch_frame);
 	EXPECT(regs[DPRX_SCLK_SDM_REG] == 0x54u && regs[DPRX_GEN_CTRL_REG] == 0x80u &&
 		       regs[DPRX_PIXGEN_CTRL_REG] == 0x01u,
 	       "clock to the capture, made timing on, RGB 8 (%02X %02X %02X)",
 	       regs[DPRX_SCLK_SDM_REG], regs[DPRX_GEN_CTRL_REG], regs[DPRX_PIXGEN_CTRL_REG]);
+	/* no register the factory sets is left to its reset value */
+	EXPECT(regs[DPRX_MADE_VBID_REG] == 0x22u && (regs[DPRX_VIDEO_WD_REG] & 0x30u) == 0u &&
+		       (regs[DPRX_GEN_MODE_REG] & 0x01u) == 0u &&
+		       (regs[DPRX_SCLK_PLL_RSV_REG] & 0x02u) == 0u,
+	       "made VB-ID %02X, watchdog %02X, V sync mode %02X, PLL %02X",
+	       regs[DPRX_MADE_VBID_REG], regs[DPRX_VIDEO_WD_REG], regs[DPRX_GEN_MODE_REG],
+	       regs[DPRX_SCLK_PLL_RSV_REG]);
 	EXPECT(PAIR(DPRX_GEN_HTOTAL) == 2200u && PAIR(DPRX_GEN_HWIDTH) == 1920u &&
 		       PAIR(DPRX_GEN_HSTART) == 272u && PAIR(DPRX_GEN_HSYNC) == 44u,
 	       "made line %u %u %u %u", PAIR(DPRX_GEN_HTOTAL), PAIR(DPRX_GEN_HWIDTH),
@@ -898,13 +925,13 @@ static void test_stream_way(void)
 	       "PLL %02X %02X %02X %02X", regs[DPRX_SCLK_PLL_M_REG], regs[DPRX_SCLK_PLL_N_REG],
 	       regs[DPRX_SCLK_PLL_DIVS_REG], regs[DPRX_SCLK_PLL_PWR_REG]);
 	EXPECT(in_dp_timing(&svc_in_dp.t, &w) && w.h_start == 272u && w.h_end == 2191u &&
-		       w.v_start == 40u && w.v_end == 1119u,
+		       w.v_start == 39u && w.v_end == 1118u,
 	       "capture window %u-%u %u-%u", w.h_start, w.h_end, w.v_start, w.v_end);
 
-	/* the stream ends: output off, the scaler's input back */
+	/* the stream ends: output and clock off */
 	regs[DPRX_VBID_REG] = DPRX_VBID_NO_VIDEO_MASK;
 	run(NO_VIDEO_MS + 1u);
-	EXPECT((regs[DPRX_VIDEO_OUT_REG] & rgb) == 0u && cap_input == MEASURE_INPUT_HDMI &&
+	EXPECT((regs[DPRX_VIDEO_OUT_REG] & rgb) == 0u &&
 		       (regs[DPRX_SCLK_PLL_PWR_REG] & DPRX_SCLK_PLL_PWR_REG_DPLL_PWDN_MASK) != 0u,
 	       "end: output and PLL off (%02X %02X)", regs[DPRX_VIDEO_OUT_REG],
 	       regs[DPRX_SCLK_PLL_PWR_REG]);

@@ -172,6 +172,56 @@ static void test_counting(void)
 	EXPECT_EQ(video_timing_counting(&t, 7309u, 6u), false);
 }
 
+/* the rule of design:measure in 64 bits: both ends of the tolerance, clocks below and above DIV2 */
+static bool ref_counting(const struct video_timing *t, uint16_t count, uint8_t tol_shift)
+{
+	uint64_t clock = (uint64_t)tmds_rate_100khz(count) * 100u;
+	uint64_t meas = CHIP_MEAS_CLK_KHZ;
+	uint64_t line;
+	uint64_t tol = clock >> tol_shift;
+
+	if (tmds_rate_100khz(count) >= CHIP_MEAS_DIV2_100KHZ)
+		meas >>= 1;
+	line = t->h_total * meas / t->h_period;
+	return line + tol >= clock && line <= clock + tol;
+}
+
+static void test_counting_edges(void)
+{
+	struct video_timing t = { 0u, 1545u, 1u, 1536u, 32u, 5u, 0u, 1545u, 0u, 0u };
+	unsigned int yes = 0u;
+	unsigned int no = 0u;
+	unsigned int bad = 0u;
+	unsigned int count;
+
+	for (count = 1500u; count < 45000u; count += 611u) {
+		for (t.h_total = 700u; t.h_total < 8192u; t.h_total += 97u) {
+			uint32_t clock = tmds_rate_100khz((uint16_t)count) * 100u;
+			uint32_t meas = CHIP_MEAS_CLK_KHZ;
+			uint32_t mid;
+			uint32_t p;
+
+			if (clock >= CHIP_MEAS_DIV2_100KHZ * 100u)
+				meas >>= 1;
+			mid = t.h_total * meas / clock; /* the period the clock asks for */
+			for (p = mid - mid / 32u; p <= mid + mid / 32u + 2u; p++) {
+				bool ref;
+
+				t.h_period = (uint16_t)p;
+				ref = ref_counting(&t, (uint16_t)count, 6u);
+				if (video_timing_counting(&t, (uint16_t)count, 6u) != ref)
+					bad++;
+				if (ref)
+					yes++;
+				else
+					no++;
+			}
+		}
+	}
+	EXPECT(bad == 0u, "%u of %u timings judged unlike the rule", bad, yes + no);
+	EXPECT(yes > 1000u && no > 1000u, "both sides met: %u count, %u do not", yes, no);
+}
+
 static void test_pop_vote(void)
 {
 	struct video_timing held = { 2128u, 1545u, 2048u, 1536u, 32u, 5u, 1892u, 1545u, 0u, 0u };
@@ -279,6 +329,7 @@ int main(void)
 	test_timing();
 	test_sync_width();
 	test_counting();
+	test_counting_edges();
 	test_pop_vote();
 	return expect_summary("test_tmds_rate");
 }

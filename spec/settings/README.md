@@ -60,23 +60,22 @@ for drawing and editing, and the two meet at two points only:
   one; no menu slot yet.
 - Sharpness and the colour preset: the store is their only consumer path (`svc_disp_values()`, spec/colour/sharp.tsv), so a DEBUG image shows a
   chosen step only after the read arm.
-- load or DDC/CI change: the store posts EV_OSD_VALUES; `svc_osd values_take()` takes the card value, position and
-  blend, then `svc_menu_values()` puts every store value into its slot; a changed slot goes to its consumer
-  (orientation, signal card) but never back to the store, so a DDC/CI value is not saved (BLD.DDC); a consumer's
-  refusal (release: Orientation 90 / 270) keeps the menu's value while the store keeps its own, and the next
+- load or DDC/CI change: the store posts EV_OSD_VALUES; `svc_osd values_take()` takes the card value,
+  then `svc_menu_values()` puts every store value into its slot; a changed slot goes to its consumer
+  (orientation, position, blend, signal card) but never back to the store, so a DDC/CI value is not saved (BLD.DDC); a consumer's
+  refusal keeps the menu's value while the store keeps its own, and the next
   EV_OSD_VALUES tries again; a shown page draws the new values at the next key sample. The menu also
   takes the store values once at `svc_menu_start()` (keys from RUN on; the store has its defaults or the load by then).
 
-Menu value vs store value: Brightness (per cent), Orientation and Sharpness are the same number (the
+Menu value vs store value: Brightness (per cent), Rotation (orientation), Position (osd_position) and Sharpness are the same number (the
 choice order of `spec/osd/menu.tsv` = the value order of `values.tsv`); the LED values (led_picture, led_search,
 led_nosignal: one byte of colour, style and level per state, `../led_menu.md` "Stored values") are split over the rows
-of the two LED pages: the menu passes a row's choice to the store as the id `SV_LED_MENU` + the row (`svc/svc.h`),
+of the LED page: the menu passes a row's choice to the store as the id `SV_LED_MENU` + the field (`svc/svc.h`),
 the store changes that part of the state's byte, works out the Preset row and writes a preset's three bytes, and the
-menu takes every LED row back from the store (the pages are not drawn yet: the load and the DEBUG set reach the
-values too); Signal info, Signal info: delay and Picture
-edit are two-state rows the store keeps as 1 = On / Compact, 0 = Off / Full (the menu's choice index differs for Signal
-info: On is choice 0). Aspect: the store keeps the setting id of `spec/video/aspect.md`, the menu shows another order
-(`aspect_id` of `svc/svc_menu.c`). Store values without a menu row on this board (contrast: applied by the display service, `spec/colour/contrast.tsv`, but its row is still disabled; colour: the same, `spec/colour/matrices.tsv`; input, power_saving, osd_position, quick_with_menu, osd_blend: no consumer or the
+menu takes every LED row back from the store (the row State is the menu's own, not stored); Signal info, Signal info: delay Picture
+edit and Transparency (osd_blend) are two-state rows the store keeps as 1 = On / Compact, 0 = Off / Full (the menu's choice
+index differs for Signal info and Transparency: On is choice 0). Aspect: the store keeps the setting id of `spec/video/aspect.md`, the menu shows another order
+(`aspect_id` of `svc/svc_menu.c`). Store values without a menu row on this board (input, power_saving, quick_with_menu: no consumer or the
 OSD service's own) are not in the menu slots.
 
 ## A retired byte used again

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""gen_regs.py [--chip rl6492] [--spec REGS.tsv] [--json OUT.json] [--check] [--out DIR]
+"""gen_regs.py [--chip CHIP] [--spec REGS.tsv] [--json OUT.json] [--check] [--out DIR]
 
-Without --chip, --check covers every chip of spec/chip/; the other forms take rl6492.
+Without --chip, --check covers every chip of spec/chip/; the other forms take the chip of the board (tools/target.py).
 
 Register model generator (spec/chip/README.md). Reads spec/chip/<chip>/regs.tsv (one row per field) and writes
 
@@ -25,6 +25,7 @@ import csv, glob, json, os, re, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from style import cfmt  # noqa: E402
+import target  # noqa: E402
 ACCESS = ('RW', 'RO', 'WO', 'W1C', 'RW4', 'RSV', '-')
 WRITABLE = ('RW', 'WO', 'RW4')
 NOKEEP = ('RO', 'RSV', 'W1C', 'WO')   # bits a field write does not read back: they get their write_value
@@ -455,7 +456,7 @@ def main():
         sys.exit(max([subprocess.call([sys.executable, os.path.abspath(__file__), "--chip", c] + a) for c in chips],
                      default=1))
     opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
-    chip = opt('--chip', 'rl6492')
+    chip = opt('--chip') or target.load(ROOT).chip
     outdir = opt('--out', os.path.join(ROOT, 'chip', chip))
     rows = load(chip, opt('--spec'))
     regs = registers(rows)

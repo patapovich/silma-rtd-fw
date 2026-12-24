@@ -5,12 +5,30 @@
  * spec/menu/values.tsv and spec/menu/consumers.tsv: do not edit (make keys). The firmware menu of
  * the board pcb800869 (svc/svc_menu.c).
  *
- * Only what the OSD page stream can draw (spec/keys/README.md "Menu in the firmware"): no page
- * program for the list of pages: the menu is the page picture and the page it opens (audio), rows
- * the OSD cannot show selected (no select record) are disabled.
+ * Only what the OSD page stream can draw (spec/keys/README.md "Menu in the firmware"): the first
+ * page and the pages it opens.
  */
 #include "board/pcb800869/menu_cfg.h"
 #include "ip/osd/osd_tiles.h"
+
+static const struct menu_row CODE mr_menu[] = {
+	/* Picture */
+	{ .kind = MENU_ROW_PAGE, .page = BOARD_MENU_PAGE_PICTURE, .disabled = false },
+	/* Audio */
+	{ .kind = MENU_ROW_PAGE, .page = BOARD_MENU_PAGE_AUDIO, .disabled = false },
+	/* LED */
+	{ .kind = MENU_ROW_PAGE, .page = BOARD_MENU_PAGE_LED, .disabled = false },
+	/* Menu */
+	{ .kind = MENU_ROW_PAGE, .page = BOARD_MENU_PAGE_OSD, .disabled = false },
+	/* Settings */
+	{ .kind = MENU_ROW_PAGE, .page = BOARD_MENU_PAGE_SETTINGS, .disabled = false },
+	/* Signal */
+	{ .kind = MENU_ROW_PAGE, .page = BOARD_MENU_PAGE_DETAILS, .disabled = false },
+	/* Panel & system */
+	{ .kind = MENU_ROW_PAGE, .page = BOARD_MENU_PAGE_SYSTEM, .disabled = false },
+	/* Exit */
+	{ .kind = MENU_ROW_EXIT, .disabled = false },
+};
 
 static const struct menu_row CODE mr_picture[] = {
 	/* Brightness */
@@ -21,7 +39,7 @@ static const struct menu_row CODE mr_picture[] = {
 	  .step = 1u,
 	  .accel = 5u,
 	  .disabled = false,
-	  .pic_item = true },
+	  .pic_item = MENU_PIC_ITEM },
 	/* Contrast */
 	{ .kind = MENU_ROW_NUMBER,
 	  .slot = 1u,
@@ -30,124 +48,207 @@ static const struct menu_row CODE mr_picture[] = {
 	  .step = 1u,
 	  .accel = 5u,
 	  .disabled = false,
-	  .pic_item = true },
-	/* Input */
-	{ .kind = MENU_ROW_ENUM, .slot = 2u, .max = 0u, .step = 1u, .disabled = true },
+	  .pic_item = MENU_PIC_CARD },
 	/* Colour */
+	{ .kind = MENU_ROW_ENUM,
+	  .slot = 2u,
+	  .max = 4u,
+	  .step = 1u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_ITEM },
+	/* Sharpness */
 	{ .kind = MENU_ROW_ENUM,
 	  .slot = 3u,
 	  .max = 4u,
 	  .step = 1u,
 	  .disabled = false,
-	  .pic_item = true },
+	  .pic_item = MENU_PIC_ITEM },
 	/* Aspect */
 	{ .kind = MENU_ROW_ENUM,
 	  .slot = 4u,
 	  .max = 5u,
 	  .step = 1u,
 	  .disabled = false,
-	  .pic_item = true },
-	/* Orientation */
-	{ .kind = MENU_ROW_ENUM, .slot = 5u, .max = 3u, .step = 1u, .disabled = false },
-	/* Sharpness */
-	{ .kind = MENU_ROW_ENUM,
-	  .slot = 6u,
-	  .max = 4u,
-	  .step = 1u,
-	  .disabled = false,
-	  .pic_item = true },
-	/* Audio */
-	{ .kind = MENU_ROW_PAGE, .page = BOARD_MENU_PAGE_AUDIO, .disabled = false },
-	/* Exit */
-	{ .kind = MENU_ROW_EXIT, .disabled = false },
+	  .pic_item = MENU_PIC_ITEM },
+	/* Back */
+	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
 
 static const struct menu_row CODE mr_audio[] = {
 	/* Audio */
-	{ .kind = MENU_ROW_ENUM, .slot = 23u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 18u, .max = 1u, .step = 1u, .disabled = false },
 	/* Volume */
 	{ .kind = MENU_ROW_NUMBER,
-	  .slot = 24u,
+	  .slot = 19u,
 	  .min = 0u,
 	  .max = 100u,
 	  .step = 1u,
 	  .accel = 5u,
 	  .disabled = false },
 	/* Mute */
-	{ .kind = MENU_ROW_ENUM, .slot = 25u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 20u, .max = 1u, .step = 1u, .disabled = false },
+	/* Back */
+	{ .kind = MENU_ROW_BACK, .disabled = false },
+};
+
+static const struct menu_row CODE mr_led[] = {
+	/* Preset */
+	{ .kind = MENU_ROW_ENUM, .slot = 5u, .max = 4u, .step = 1u, .disabled = false },
+	/* State */
+	{ .kind = MENU_ROW_ENUM, .slot = 6u, .max = 2u, .step = 1u, .disabled = false },
+	/* Colour */
+	{ .kind = MENU_ROW_ENUM, .slot = 7u, .max = 3u, .step = 1u, .disabled = false },
+	/* Style */
+	{ .kind = MENU_ROW_ENUM, .slot = 8u, .max = 2u, .step = 1u, .disabled = false },
+	/* Level */
+	{ .kind = MENU_ROW_ENUM, .slot = 9u, .max = 3u, .step = 1u, .disabled = false },
+	/* Swap colours */
+	{ .kind = MENU_ROW_ENUM, .slot = 10u, .max = 1u, .step = 1u, .disabled = false },
+	/* Back */
+	{ .kind = MENU_ROW_BACK, .disabled = false },
+};
+
+static const struct menu_row CODE mr_osd[] = {
+	/* Rotation */
+	{ .kind = MENU_ROW_ENUM, .slot = 11u, .max = 3u, .step = 1u, .disabled = false },
+	/* Position */
+	{ .kind = MENU_ROW_ENUM, .slot = 12u, .max = 8u, .step = 1u, .disabled = false },
+	/* Transparency */
+	{ .kind = MENU_ROW_ENUM, .slot = 13u, .max = 1u, .step = 1u, .disabled = false },
+	/* Picture edit */
+	{ .kind = MENU_ROW_ENUM, .slot = 14u, .max = 1u, .step = 1u, .disabled = false },
+	/* Back */
+	{ .kind = MENU_ROW_BACK, .disabled = false },
+};
+
+static const struct menu_row CODE mr_settings[] = {
+	/* Signal info */
+	{ .kind = MENU_ROW_ENUM, .slot = 15u, .max = 1u, .step = 1u, .disabled = false },
+	/* Scaler delay */
+	{ .kind = MENU_ROW_ENUM, .slot = 16u, .max = 1u, .step = 1u, .disabled = false },
+	/* Reset all settings */
+	{ .kind = MENU_ROW_CONFIRM, .slot = 17u, .max = 1u, .step = 1u, .disabled = false },
+	/* Back */
+	{ .kind = MENU_ROW_BACK, .disabled = false },
+};
+
+static const struct menu_row CODE mr_details[] = {
+	/* Input */
+	{ .kind = MENU_ROW_LINE, .disabled = false },
+	/* Resolution */
+	{ .kind = MENU_ROW_LINE, .disabled = false },
+	/* Refresh */
+	{ .kind = MENU_ROW_LINE, .disabled = false },
+	/* Pixel clock */
+	{ .kind = MENU_ROW_LINE, .disabled = false },
+	/* H frequency */
+	{ .kind = MENU_ROW_LINE, .disabled = false },
+	/* H / V total */
+	{ .kind = MENU_ROW_LINE, .disabled = false },
+	/* Polarity */
+	{ .kind = MENU_ROW_LINE, .disabled = false },
+	/* Scaler delay */
+	{ .kind = MENU_ROW_LINE, .disabled = false },
+	/* Back */
+	{ .kind = MENU_ROW_BACK, .disabled = false },
+};
+
+static const struct menu_row CODE mr_system[] = {
+	/* Panel */
+	{ .kind = MENU_ROW_LINE, .disabled = false },
+	/* Panel ID */
+	{ .kind = MENU_ROW_LINE, .disabled = false },
+	/* Native */
+	{ .kind = MENU_ROW_LINE, .disabled = false },
+	/* Link */
+	{ .kind = MENU_ROW_LINE, .disabled = false },
+	/* eDP */
+	{ .kind = MENU_ROW_LINE, .disabled = false },
+	/* Backlight */
+	{ .kind = MENU_ROW_LINE, .disabled = false },
+	/* Firmware */
+	{ .kind = MENU_ROW_LINE, .disabled = false },
 	/* Back */
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
 
 const struct menu_page CODE board_menu_pages[] = {
+	{ mr_menu, (uint8_t)ARRAY_LEN(mr_menu) },
 	{ mr_picture, (uint8_t)ARRAY_LEN(mr_picture) },
 	{ mr_audio, (uint8_t)ARRAY_LEN(mr_audio) },
+	{ mr_led, (uint8_t)ARRAY_LEN(mr_led) },
+	{ mr_osd, (uint8_t)ARRAY_LEN(mr_osd) },
+	{ mr_settings, (uint8_t)ARRAY_LEN(mr_settings) },
+	{ mr_details, (uint8_t)ARRAY_LEN(mr_details) },
+	{ mr_system, (uint8_t)ARRAY_LEN(mr_system) },
 };
 
 const uint8_t CODE board_menu_osd_page[] = {
-	OSD_PG_PAGE_PICTURE, /* picture */
-	OSD_PG_PAGE_AUDIO,   /* audio */
+	OSD_PG_PAGE_MENU,     /* menu */
+	OSD_PG_PAGE_PICTURE,  /* picture */
+	OSD_PG_PAGE_AUDIO,    /* audio */
+	OSD_PG_PAGE_LED,      /* led */
+	OSD_PG_PAGE_OSD,      /* osd */
+	OSD_PG_PAGE_SETTINGS, /* settings */
+	OSD_PG_PAGE_DETAILS,  /* details */
+	OSD_PG_PAGE_SYSTEM,   /* system */
 };
 
 const uint8_t CODE board_menu_osd_row0[] = {
+	1u, /* menu */
 	1u, /* picture */
 	1u, /* audio */
+	1u, /* led */
+	1u, /* osd */
+	1u, /* settings */
+	1u, /* details */
+	1u, /* system */
 };
 
 const uint8_t CODE board_menu_init[] = {
 	100u, /* picture/Brightness */
 	50u,  /* picture/Contrast */
-	0u,   /* picture/Input */
 	1u,   /* picture/Colour */
-	1u,   /* picture/Aspect */
-	0u,   /* picture/Orientation */
 	0u,   /* picture/Sharpness */
+	1u,   /* picture/Aspect */
 	0u,   /* led/Preset */
-	0u,   /* led/Picture */
-	1u,   /* led/Searching */
-	1u,   /* led/No signal */
+	0u,   /* led/State */
+	0u,   /* led/Colour */
+	0u,   /* led/Style */
+	0u,   /* led/Level */
 	0u,   /* led/Swap colours */
-	0u,   /* ledstyle/Picture style */
-	0u,   /* ledstyle/Picture level */
-	0u,   /* ledstyle/Searching style */
-	0u,   /* ledstyle/Searching level */
-	0u,   /* ledstyle/No signal style */
-	0u,   /* ledstyle/No signal level */
-	0u,   /* osd/Signal info */
-	0u,   /* osd/Signal info: delay */
+	0u,   /* osd/Rotation */
+	5u,   /* osd/Position */
+	0u,   /* osd/Transparency */
 	0u,   /* osd/Picture edit */
-	0u,   /* osd/Power saving */
-	0u,   /* osd/Reset all settings */
+	0u,   /* settings/Signal info */
+	0u,   /* settings/Scaler delay */
+	0u,   /* settings/Reset all settings */
 	0u,   /* audio/Audio */
 	50u,  /* audio/Volume */
 	0u,   /* audio/Mute */
 };
 
 const uint8_t CODE board_menu_use[] = {
-	MENU_USE_BRIGHTNESS,         /* picture/Brightness */
-	MENU_USE_CONTRAST,           /* picture/Contrast */
-	MENU_USE_NONE,               /* picture/Input */
-	MENU_USE_COLOUR,             /* picture/Colour */
-	MENU_USE_ASPECT,             /* picture/Aspect */
-	MENU_USE_ORIENTATION,        /* picture/Orientation */
-	MENU_USE_SHARPNESS,          /* picture/Sharpness */
-	MENU_USE_LED_PRESET,         /* led/Preset */
-	MENU_USE_LED_PICTURE,        /* led/Picture */
-	MENU_USE_LED_SEARCH,         /* led/Searching */
-	MENU_USE_LED_NOSIGNAL,       /* led/No signal */
-	MENU_USE_LED_SWAP,           /* led/Swap colours */
-	MENU_USE_LED_PICTURE_STYLE,  /* ledstyle/Picture style */
-	MENU_USE_LED_PICTURE_LEVEL,  /* ledstyle/Picture level */
-	MENU_USE_LED_SEARCH_STYLE,   /* ledstyle/Searching style */
-	MENU_USE_LED_SEARCH_LEVEL,   /* ledstyle/Searching level */
-	MENU_USE_LED_NOSIGNAL_STYLE, /* ledstyle/No signal style */
-	MENU_USE_LED_NOSIGNAL_LEVEL, /* ledstyle/No signal level */
-	MENU_USE_SIGNAL_INFO,        /* osd/Signal info */
-	MENU_USE_SIGNAL_DELAY,       /* osd/Signal info: delay */
-	MENU_USE_PICTURE_EDIT,       /* osd/Picture edit */
-	MENU_USE_NONE,               /* osd/Power saving */
-	MENU_USE_SETTINGS_RESET,     /* osd/Reset all settings */
-	MENU_USE_AUDIO,              /* audio/Audio */
-	MENU_USE_AUDIO_VOLUME,       /* audio/Volume */
-	MENU_USE_AUDIO_MUTE,         /* audio/Mute */
+	MENU_USE_BRIGHTNESS,     /* picture/Brightness */
+	MENU_USE_CONTRAST,       /* picture/Contrast */
+	MENU_USE_COLOUR,         /* picture/Colour */
+	MENU_USE_SHARPNESS,      /* picture/Sharpness */
+	MENU_USE_ASPECT,         /* picture/Aspect */
+	MENU_USE_LED_PRESET,     /* led/Preset */
+	MENU_USE_LED_STATE,      /* led/State */
+	MENU_USE_LED_COLOUR,     /* led/Colour */
+	MENU_USE_LED_STYLE,      /* led/Style */
+	MENU_USE_LED_LEVEL,      /* led/Level */
+	MENU_USE_LED_SWAP,       /* led/Swap colours */
+	MENU_USE_ORIENTATION,    /* osd/Rotation */
+	MENU_USE_OSD_POSITION,   /* osd/Position */
+	MENU_USE_OSD_BLEND,      /* osd/Transparency */
+	MENU_USE_PICTURE_EDIT,   /* osd/Picture edit */
+	MENU_USE_SIGNAL_INFO,    /* settings/Signal info */
+	MENU_USE_SIGNAL_DELAY,   /* settings/Scaler delay */
+	MENU_USE_SETTINGS_RESET, /* settings/Reset all settings */
+	MENU_USE_AUDIO,          /* audio/Audio */
+	MENU_USE_AUDIO_VOLUME,   /* audio/Volume */
+	MENU_USE_AUDIO_MUTE,     /* audio/Mute */
 };

@@ -146,10 +146,14 @@ void colour_csc_prepare(uint8_t form) BANKED
 
 void colour_csc_first(uint8_t form) BANKED
 {
-	uint8_t ctrl = REG_FIELDS_OFF;
+	/*
+	 * the shift acts at once, the enable may wait in the double buffer: the shift stays on, a
+	 * conversion that is off ignores it
+	 */
+	uint8_t ctrl = COLOR_YCC_CTRL_CB_CR_OUT_SHIFT_ADD_2048;
 
 	if ((form & COLOUR_CSC_LUMA) != 0u)
-		ctrl = COLOR_YCC_CTRL_CB_CR_OUT_SHIFT_ADD_2048 | COLOR_YCC_CTRL_RGB2YCC_EN_ON;
+		ctrl |= COLOR_YCC_CTRL_RGB2YCC_EN_ON;
 	reg_wr(COLOR_YCC_CTRL_REG, ctrl);
 }
 

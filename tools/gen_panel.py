@@ -11,8 +11,8 @@ unsigned long long math folded by the compiler) followed by a STATIC_ASSERT agai
 struct initializer built from those names only. Formulas are parsed with ast over a small grammar (no eval of file
 text); every intermediate is checked to stay in 0 .. 2^64 - 1, so the C expression is exact. The host test
 tests/host/test_panel_profile.c computes the derived values again. The member order, kinds and array sizes are read
-from struct panel_profile of panel/panel.h (no hand copy); reg: names are checked against chip/rl6492/fields.h, chip: names against
-chip/rl6492/chip_dpll_fit.h. The
+from struct panel_profile of panel/panel.h (no hand copy); reg: names are checked against chip/<chip>/fields.h, chip: names against
+chip/<chip>/chip_dpll_fit.h. The
 output goes through the pinned formatter (tools/style/cfmt.py); --check formats a fresh generation the same way and
 compares bytes (whitespace-only compare only when no formatter is reachable, with a note).
 """
@@ -27,11 +27,13 @@ import textwrap
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from style import cfmt  # noqa: E402
+import target  # noqa: E402
 
-SPEC = 'spec/panel/lp097qx1.tsv'
+TARGET = target.load(ROOT)
+SPEC = 'spec/panel/%s.tsv' % TARGET.panel
 HEADER = 'panel/panel.h'      # struct panel_profile: member order, kinds and array sizes are read from here
-FIELDS = 'chip/rl6492/fields.h'
-CHIPFIT = 'chip/rl6492/chip_dpll_fit.h'  # chip: rows (tools/gen_consts.py)
+FIELDS = 'chip/%s/fields.h' % TARGET.chip
+CHIPFIT = 'chip/%s/chip_dpll_fit.h' % TARGET.chip  # chip: rows (tools/gen_consts.py)
 CHIPDEFINE = re.compile(r'^#define\s+(CHIP_\w+)\s+(\d+)UL$', re.M)
 COMMENT_ONE_LINE = 90         # longest note on one comment line (column limit 100 of .clang-format)
 MEMBER = re.compile(r'^\s*(uint8_t|uint16_t)\s+(\w+)(?:\[([^\]]+)\])?;', re.M)

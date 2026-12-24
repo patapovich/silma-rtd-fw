@@ -10,22 +10,26 @@
 #define SILMA_CHIP_RL6432_CHIP_CFG_H
 
 /*
- * Clock inputs, all belief until a board of this die is measured: crystal 14318 kHz (the
- * board decides), M2PLL = crystal x 49 / 2 = 350791 kHz (
+ * Clock inputs, belief unless a tag follows: crystal 14318 kHz (the board decides),
+ * M2PLL = crystal x 49 / 2 = 350791 kHz (
  *@f578296), reference of the sync processor, the
- * TMDS detector and the AUX channel = M2PLL / 13 (the same two sources).
+ * TMDS detector and the AUX channel = M2PLL / 13 (the same two sources). MCU RUN clock = M2PLL / 4
+ * = 87697 kHz, the divider of the RL6492 images: the 1 ms tick is right on it, so M2PLL has this
+ * frequency.
  */
 #define CHIP_XTAL_KHZ     14318UL
 #define CHIP_M2PLL_MUL    49UL
 #define CHIP_M2PLL_PREDIV 2UL
+#define CHIP_MCU_RUN_DIV  4UL
 #define CHIP_TMDS_REF_DIV 13UL
 
 /* expressions of the inputs above (formula keys in the comments) */
-#define CHIP_M2PLL_KHZ (CHIP_XTAL_KHZ * CHIP_M2PLL_MUL / CHIP_M2PLL_PREDIV)
+#define CHIP_M2PLL_KHZ   (CHIP_XTAL_KHZ * CHIP_M2PLL_MUL / CHIP_M2PLL_PREDIV)
+#define CHIP_MCU_RUN_KHZ (CHIP_M2PLL_KHZ / CHIP_MCU_RUN_DIV)
 
 #ifdef SILMA_COMPILE_CHECK
 /*
- * Numbers of the RL6492 that say nothing about this die: MCU RUN clock, receiver bands, display PLL
+ * Numbers of the RL6492 that say nothing about this die: receiver bands, display PLL
  * (another divider form here), capture and scaler offsets. The names above are in both files with
  * the same text, so the compiler reports a difference.
  */

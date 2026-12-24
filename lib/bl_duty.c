@@ -20,6 +20,12 @@ static uint32_t XDATA big;
 static uint16_t XDATA share;
 static uint16_t XDATA base;     /* period at the set frequency */
 static uint16_t XDATA share_hz; /* frequency that gives the share with the shortest ON time */
+/*
+ * clear_of(): the frequency before the round and the rate looked at. Here, not in registers saved
+ * round the calls: the key way to a new level is among the deepest in the stack
+ */
+static uint16_t XDATA round_hz;
+static uint8_t XDATA rate;
 
 /* big / @by, rounded: the half is a bit of the quotient, no 32-bit sum of two variables */
 static uint16_t big_div(uint16_t by)
@@ -31,11 +37,13 @@ static uint16_t big_div(uint16_t by)
 	return (uint16_t)big;
 }
 
-/* a frequency within BL_BEAT_HZ of a multiple of @rate goes down to the next one that is not */
-static void clear_of(uint8_t rate)
+/* a frequency within BL_BEAT_HZ of a multiple of @hz goes down to the next one that is not */
+static void clear_of(uint8_t hz)
 {
-	uint8_t rest = (uint8_t)(D.hz % rate);
+	uint8_t rest;
 
+	rate = hz;
+	rest = (uint8_t)(D.hz % rate);
 	if (rest < BL_BEAT_HZ)
 		rest += BL_BEAT_HZ;
 	else if ((uint8_t)(rate - rest) < BL_BEAT_HZ)
@@ -51,14 +59,12 @@ static void clear_of(uint8_t rate)
  */
 static void clear_of_all(void)
 {
-	uint16_t old;
-
 	do {
-		old = D.hz;
+		round_hz = D.hz;
 		clear_of(BL_RATE_A_HZ);
 		clear_of(BL_RATE_B_HZ);
 		clear_of(BL_RATE_C_HZ);
-	} while (D.hz != old);
+	} while (D.hz != round_hz);
 }
 
 /*

@@ -641,8 +641,8 @@ bool hdmirx_mac_clock_present(void)
  *
  * The reference build timing measure step (key P02.AF.hs_inv / P02.AF.vs_inv) writes
  * both bits 0; the bit layout is belief (regs.tsv note: disputed). The service calls it before
- * measure_start() with RX_SYNC_INVERT_H / _V (0 / 0 until a negative-sync mode fails on
- * the bench); it is the only writer of the two bits, as reference build writes them only there.
+ * measure_start() with RX_SYNC_INVERT_H / _V (0 / 0, as reference build for every sign pair,
+ *); it is the only writer of the two bits, as reference build writes them only there.
  * Context: main.
  */
 void hdmirx_mac_sync_invert(bool h, bool v)

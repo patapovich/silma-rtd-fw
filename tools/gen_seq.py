@@ -48,8 +48,9 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import gen_never_write  # noqa: E402
 import gen_regs  # noqa: E402
 from style import cfmt  # noqa: E402
+import target  # noqa: E402
 
-CHIP = 'rl6492'
+CHIP = target.load(ROOT).chip
 TABLE_COLS = ('table', 'file', 'steps', 'note')
 
 # opcodes of the step stream: the numbers of lib/seq.h (the sequencer); seq_tables.c asserts them
@@ -490,11 +491,11 @@ SETS = (('tables.tsv', 'seq_tables', None), ('tables_dp.tsv', 'seq_tables_dp', '
 
 def render(tables, manifest='tables.tsv', stem='seq_tables'):
     # the opcode numbers come from the sequencer's header (lib/seq.h); the .c checks that they are OPS
-    guard = 'CHIP_RL6492_%s_H' % stem.upper()
+    guard = 'CHIP_%s_%s_H' % (CHIP.upper(), stem.upper())
     hdr = HDR % manifest
     h = [hdr, '#ifndef ' + guard, '#define ' + guard, '', '#include "lib/seq.h"', '']
     c = [hdr.replace('/* SPDX', '// SPDX', 1).replace(' */\n/* Copyright', '\n/* Copyright', 1),
-         '#include "%s.h"' % stem, '#include "chip/rl6492/fields.h"', '',
+         '#include "%s.h"' % stem, '#include "chip/%s/fields.h"' % CHIP, '',
          '/* the opcode numbers of tools/gen_seq.py must be the sequencer\'s (lib/seq.h) */']
     c += ['STATIC_ASSERT(SEQ_OP_%s == %du, "opcode %s of tools/gen_seq.py");' % (n, v, n) for n, v, _ in OPS]
     c.append('')

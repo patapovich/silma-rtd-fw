@@ -19,7 +19,7 @@ M1a read-modify-writes whose value the gate cannot follow), rmw (only in the nam
 read-modify-write of the same register with one of the function's (mask, value) pairs: the gate proves the pair
 from the generated code), and six that are not address
 rules: see (the key is checked by the rule it names), emulator (checked in the emulator only), order, isr, rstvcc
-and crt0 (path, handler, reset-path and crt0 rules, below), and labtable (M1A.LAB / M1B.LAB.CDR: the LAB write tables, checked by
+and crt0 (path, handler, reset-path and crt0 rules, below), and labtable (M1A.LAB / M1B.LAB.CDR / M1B.LAB.HDCP: the LAB write tables, checked by
 gate dbgallow from the 'lab' section of the output).
 The debug slave's peek and poke tables come from tools/gen_debug_tables.py (allowlists)."""
 import csv, json, os, re, sys
@@ -29,13 +29,15 @@ import csv, json, os, re, sys
 #          write at all), sfrbit (SFR bit, only cleared), xram_window (no constant-address write outside the
 #          named functions). Inside a range rule a single-register rule of its own wins (more specific).
 # M1a function names (svc/svc_panel*.c, ip/pwr/pwr_group.c, ip/edp/edp_*.c, ip/edp/aux.c, svc/svc_clk.c,
-# hal/gpio.c)
+# board/pcb800869/gpio.c)
 F_VCC_ON = ['_pnl_vcc_on']                  # FE21 = 1 (M1A.VCC.ON: only from state OFF with all conditions)
 F_BL_ON = ['_pnl_bl_on']                    # FE23 = 0 (M1A.BL.ON: only at the end of the backlight check window)
 F_BL_PWM = ['_bl_edge_at', '_bl_edge_now']  # FE23 = 0 (BLD.PIN: the edges of the DEBUG backlight PWM)
+F_BANKCALL = ['sdcc_banked_call', 'sdcc_banked_ret']   # the code bank trampoline (kernel/bankcall.s)
 F_HDCP_FLASH = ['_hdcp_flash_at', '_hdcp_flash_end']   # M5a: the HDCP key loader's read port (ip/hdcp/hdcp_rx.c)
 F_GA = ['_pwr_group_up', '_pwr_group_release']      # P0_09 read-modify-writes without bit 3 (M1A.XTALSEL, M1A.GAOFF)
-F_M2PLL = ['_clk_pll_on', '_clk_pll_wd_pulse', '_clk_pll_run']  # M0 phase 08, hal/clk_pll.c (M1a never writes P01_E0..E5)
+F_M2PLL = ['_clk_pll_on', '_clk_pll_wd_pulse', '_clk_pll_run',  # M0 phase 08, hal/clk_pll.c (M1a never writes P01_E0..E5)
+           '_clk_pll_stop']                                  # power saving (spec/power/power.md P10)
 F_EFUSE = ['_edptx_efuse_read']
 F_EFUSE_DUMP = ['_edptx_efuse_dump']        # DEBUG builds only (ip/edp/edp_efuse_dbg.c, C5 4C, BL-159b)
 # DP builds only (ip/typec/typec_trim.c, spec/seq/typec_trim.tsv): the read of the USB-C port's trims, its
@@ -94,7 +96,7 @@ RULES = {
     'R1.XTAL.EN':        (0x800E, 0x800E, 'refuse', [], {}),
     'R1.CLKSTOP':        (0xFFF2, 0xFFF2, 'refuse', [], {}),
     'R1.T2STOP':         (0xFFF0, 0xFFF0, 'refuse', [], {}),
-    'BANK':              (0xFFFF, 0xFFFF, 'one_of', [0x00], {}),
+    'BANK':              (0xFFFF, 0xFFFF, 'one_of', [0x00], {'*': F_BANKCALL}),
     'EDID.NACK':         (0xFFE5, 0xFFE5, 'one_of', [0x20, 0x00], {0x01: ['_dbgslave_edid_read']}),
     'EDID.RAM':          (0xE000, 0xE7FF, 'xram_window', [], {'*': ['_edid_copy_and_check', '_ddc_edid_features', '_ddc_dp_edid']}),
     'VBUS':              (0xB7, 0xB7, 'sfrbit', [0], {}),
@@ -147,7 +149,7 @@ RULES = {
                           (0x800B, 0x800B, 'funcs', [], {'*': F_HDCP22_OFF})],  # MG.HDCP22OFF: HDCP 2.2 group off
     'M1A.DISPTYPE':      (0x3900, 0x3900, 'one_of', [], {0x01: ['_pwr_group_ready_probe'], '*': ['_edptx_phy_on']}),
     # M1b: scaler_scaling (1:1 and scaled) writes only the FIFO clock field (bits 1:0, field write keeps bit 2), disp_bypass #52
-    'M1A.SYSCLK':        (0x0022, 0x0022, 'funcs', [], {'*': ['_edp_sysclk_select', '_scaler_scaling']}),
+    'M1A.SYSCLK':        (0x0022, 0x0022, 'funcs', [], {'*': ['_edp_sysclk_select', '_edp_sysclk_xtal', '_scaler_scaling']}),
     'M1A.M2PLL':         (0x01E0, 0x01E5, 'funcs', [], {'*': F_M2PLL}),
     'M1A.EFUSE.LOCK':    (0x24A0, 0x24A0, 'refuse', [], {}),
     # BL-159: proven by value, not only by the function: clock on, read (bits 7:5 = 010, program enable 0), clock off
@@ -183,13 +185,15 @@ RULES = {
     'BLD.ORDER':         ('blpwm', None),
     # round 3 (spec/edp/aux_cmu_findings.md); rmw: {function: [(mask, value), ...]}
     'M1A.GDICLK':        (0x8006, 0x8006, 'rmw', [], {'_edp_gdiclk_select': [(0x1F, 0x1D)],     # sysclk_txoff step 14a
-                                                      '_edp_gdiclk_xtal': [(0x10, 0x00)]}),     # display_power step 30
+                                                      '_edp_gdiclk_xtal': [(0x10, 0x00)]}),     # display_power step 30, clock_save step 3
     'M1A.ADCBG':         [(0x00C6, 0x00C6, 'rmw', [], {'_edp_adc_bandgap': [(0x18, 0x08)]}),  # sysclk_txoff step 20a
                           (0x00D4, 0x00D4, 'rmw', [], {'_edp_adc_bandgap': [(0x0A, 0x08)]})], # sysclk_txoff step 20b
     'M1A.LABOPT':        [(0x4006, 0x4006, 'rmw', [], {F_LABOPT[0]: [(0x1F, 0x1D)],           # option bit 2
-                                                      '_rx_release': [(0x1F, 0x1D)]}),         # M1b rx_power #23
+                                                      '_rx_release': [(0x1F, 0x1D)],           # M1b rx_power #23
+                                                      '_chip_pwr_down': [(0x1F, 0x0D)]}),      # rx_power #44
                           (0x4007, 0x4007, 'rmw', [], {F_LABOPT[0]: [(0x1F, 0x14)],
-                                                      '_rx_release': [(0x1F, 0x14)]}),         # M1b rx_power #24
+                                                      '_rx_release': [(0x1F, 0x14)],           # M1b rx_power #24
+                                                      '_chip_pwr_down': [(0x1F, 0x04)]}),      # rx_power #45
                           (0x000B, 0x000B, 'rmw', [], {F_LABOPT[1]: [(0x30, 0x00)],           # option bit 3
                                                       F_DP_AUX[0]: [(0x30, 0x00)]}),           # M4.AUXPS (DP build)
                           (0x1000, 0x1001, 'one_of', [], {0x00: [F_LABOPT[2]]})],                   # option bit 4
@@ -205,6 +209,8 @@ RULES = {
     'M1B.WDOG':          (0x000C, 0x000C, 'one_of', [0x00, 0x01, 0xAE], {}),
     # M1b gamma LAB CDR sweep table (spec/video/lab_write_cdr.tsv): checked by gate dbgallow (LAB_CDR below)
     'M1B.LAB.CDR':       ('labtable', None),
+    # the key form test (spec/hdcp/README.md): LAB poke rows on two never-write registers (LAB_HDCP below)
+    'M1B.LAB.HDCP':      ('labtable', None),
 }
 # M1A.LAB (spec/edp/lab.md "LAB write table", never_write_panel.tsv M1A.LAB): what gate dbgallow requires of every row of
 # spec/edp/debug_lab_write_allow.tsv, on top of "no never-write target": the pages, the gate per page, the registers
@@ -224,6 +230,11 @@ LAB = {'key': 'M1A.LAB',
 LAB_CDR = {'key': 'M1B.LAB.CDR', 'pages': ['1D', '02'], 'only': {'02': [[0x02B7, 0x02B7]]}, 'never': [],
            'bits': [[0x1D14, 0xFC], [0x1D17, 0x0F], [0x02B7, 0x1F]],
            'source': 'spec/video/never_write_video.tsv M1B.LAB.CDR; spec/video/lab_write_cdr.tsv'}
+# M1B.LAB.HDCP (never_write_video.tsv M1B.LAB.HDCP): the only never-write registers a poke row may name, in LAB builds
+# only: [address, value mask, the never-write rule it opens], each behind the gate
+LAB_HDCP = {'key': 'M1B.LAB.HDCP', 'gate': 'GA',
+            'pokes': [[0x02C1, 0xFF, 'M1B.HDCP.KEY'], [0x02A9, 0x90, 'M1B.HDCP.FLAGS']],
+            'source': 'spec/video/never_write_video.tsv M1B.LAB.HDCP; spec/edp/debug_poke_allow_lab.tsv'}
 # M1A.BL.FIRST: in every function, a write of FE21 = 0x00 comes after a write of FE23 = 0x01 on every path from the
 # function's entry, with no other FE23 write in between (spec/edp/safety.md: crt0, M0 phase 02, normal off and fault
 # off each write both in one function)
@@ -369,7 +380,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, 'nw_rules.json'), 'w') as fh:
         json.dump({'rules': static, 'hold': HOLD, 'order': ORDER, 'isr': ISR, 'blpwm': BLPWM, 'rstvcc': RSTVCC, 'crt0': CRT0,
-                   'lab': LAB, 'lab_cdr': LAB_CDR}, fh, indent=1)
+                   'lab': LAB, 'lab_cdr': LAB_CDR, 'lab_hdcp': LAB_HDCP}, fh, indent=1)
 
     print('gen_never_write: %d static rules' % len(static))
 

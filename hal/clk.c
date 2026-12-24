@@ -9,6 +9,13 @@
 #include "hal/reg.h"
 #include "hal/clk.h"
 
+/* a first image keeps the read mode of the reset, which is enough at the crystal (spec/first.md) */
+#ifdef SILMA_FIRST
+#define CODE_FETCH_FAST 0
+#else
+#define CODE_FETCH_FAST 1
+#endif
+
 /* Switch the MCU to the crystal profile, see spec/seq/clock_xtal.tsv */
 void clk_xtal_init(void)
 {
@@ -23,11 +30,13 @@ void clk_xtal_init(void)
 	/* cache reset off, common page off, full size */
 	reg_wr_byte(MCU_CACHE_CFG, REG_FIELDS_OFF);
 	reg_wr_byte(MCU_CACHE_EN, MCU_CACHE_EN_CACHE_EN_ON);
-	/* code fetch fast read */
-	reg_wr_byte(MCU_FLASH_READ, MCU_FLASH_READ_READ_MODE_FAST);
-	/* fast read, SO latched on the falling edge */
-	reg_wr_byte(MCU_FLASH_READ,
-		    MCU_FLASH_READ_READ_MODE_FAST | MCU_FLASH_READ_LATCH_SO_FALLING);
+	if (CODE_FETCH_FAST) {
+		/* code fetch fast read */
+		reg_wr_byte(MCU_FLASH_READ, MCU_FLASH_READ_READ_MODE_FAST);
+		/* fast read, SO latched on the falling edge */
+		reg_wr_byte(MCU_FLASH_READ,
+			    MCU_FLASH_READ_READ_MODE_FAST | MCU_FLASH_READ_LATCH_SO_FALLING);
+	}
 	CKCON = 0x00u; /* timers /12, MOVX 2 cycles */
 }
 
@@ -47,6 +56,7 @@ void timer2_start(void)
 	IE = SFR_IE_EA_MASK | SFR_IE_ET2_MASK; /* EA + Timer2 */
 }
 
+#ifndef SILMA_FIRST /* a first image stays on the crystal (spec/first.md) */
 /* ---- internal oscillator trim, spec/seq/iosc_trim.tsv */
 
 /*
@@ -231,3 +241,4 @@ uint8_t clk_iosc_finish(void)
 	reg_upd(CLK_IOSC_EMB_CTRL_REG, TRIM_CODE_BITS, code); /* apply the best code */
 	return code;
 }
+#endif

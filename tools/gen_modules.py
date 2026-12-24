@@ -21,15 +21,18 @@ DEBUG DP images), lab (LAB=1), dp (DP=1: DEBUG DP and release DP images), xtal (
 RUN clock; mk/modules.mk stops the build if the Makefile's SILMA_BL_PWM says otherwise), coretest (the 8051 core test,
 spec/core_test.md: debug without LAB and DP, = ip/core/core_test.h CORE_TEST_IMAGE; '!coretest' names the other
 builds, which a conjunction of the other literals cannot), idle (the main loop sleeps between its passes,
-design:idle: every build but DEBUG DP, = kernel/k.h K_IDLE_IMAGE), audio (the images with the audio output, =
-lib/audio_image.h SILMA_AUDIO_OUT; '!audio' names the others), l1b (LAYOUT=l1b, the flash layout with the update loader
+design:idle: every build but DEBUG DP, = kernel/k.h K_IDLE_IMAGE), audio (the images with the page Audio, =
+lib/audio_image.h SILMA_AUDIO_PAGE; '!audio' names the others), aout (the images with the audio output, =
+lib/audio_image.h SILMA_AUDIO_OUT: debug without LAB, on a board that has one), dac / dout (the kind of the board's
+audio outputs, AUDIO of board/<board>/board.mk: the chip's DAC or digital lines), l1b (LAYOUT=l1b, the flash layout with the update loader
 in bank 0, spec/update/layout.md). l1b is not part of the KEY: a row that needs it is added to its configuration's
 lists under 'ifeq ($(LAYOUT),l1b)' (+=, after the layout l0 lists), so l1b may only appear as a plain literal of the
 variants column (no !l1b, no l1b in an area override): a layout adds modules and never moves or removes one.
 
 The build configurations (KEY): release, xtal, debug, debug-xtal, lab, lab-xtal, dp (DEBUG DP), dp-xtal,
-release-dp (DP=1 without DEBUG, spec/dp/README.md "Builds"), release-dp-xtal; mk/modules.mk selects
-its block by MODULES_KEY, which it derives from DEBUG, SILMA_LAB, SILMA_DP and SILMA_CLK_RUN. --check: the committed
+release-dp (DP=1 without DEBUG, spec/dp/README.md "Builds"), release-dp-xtal, and debug-dout / debug-none (DEBUG of a
+board whose AUDIO is dout or none: only DEBUG images without LAB hold audio code); mk/modules.mk selects
+its block by MODULES_KEY, which it derives from DEBUG, SILMA_LAB, SILMA_DP, SILMA_CLK_RUN and AUDIO. --check: the committed
 mk/modules.mk equals a fresh generation (exit 1 otherwise). --print KEY: the lists of one configuration (--layout l1b:
 with the l1b rows).
 """
@@ -41,13 +44,18 @@ KEYS = {   # key -> flags
     'debug': dict(debug=1, lab=0, dp=0, xtal=0), 'debug-xtal': dict(debug=1, lab=0, dp=0, xtal=1),
     'lab': dict(debug=1, lab=1, dp=0, xtal=0), 'lab-xtal': dict(debug=1, lab=1, dp=0, xtal=1),
     'dp': dict(debug=1, lab=0, dp=1, xtal=0), 'dp-xtal': dict(debug=1, lab=0, dp=1, xtal=1),
-    'release-dp': dict(debug=0, lab=0, dp=1, xtal=0), 'release-dp-xtal': dict(debug=0, lab=0, dp=1, xtal=1)}
+    'release-dp': dict(debug=0, lab=0, dp=1, xtal=0), 'release-dp-xtal': dict(debug=0, lab=0, dp=1, xtal=1),
+    'debug-dout': dict(debug=1, lab=0, dp=0, xtal=0, kind='dout'),
+    'debug-none': dict(debug=1, lab=0, dp=0, xtal=0, kind='none')}
 for _f in KEYS.values():
     _f['blpwm'] = int(_f['lab'] == 0 and _f['xtal'] == 0)   # = the Makefile's SILMA_BL_PWM, checked by mk/modules.mk
     _f['coretest'] = int(_f['debug'] == 1 and _f['lab'] == 0 and _f['dp'] == 0)   # = CORE_TEST_IMAGE
     _f['idle'] = int(not (_f['debug'] == 1 and _f['dp'] == 1))   # = K_IDLE_IMAGE
-    _f['audio'] = int(_f['debug'] == 1 and _f['lab'] == 0 and _f['dp'] == 0)   # = SILMA_AUDIO_OUT
-LITERALS = ('debug', 'lab', 'dp', 'xtal', 'blpwm', 'coretest', 'idle', 'audio', 'l1b')
+    _k = _f.pop('kind', 'dac')   # AUDIO of board.mk
+    _f['dac'], _f['dout'] = int(_k == 'dac'), int(_k == 'dout')
+    _f['aout'] = int(_f['debug'] == 1 and _f['lab'] == 0 and _k != 'none')   # = SILMA_AUDIO_OUT
+    _f['audio'] = int(_f['aout'] == 1 and _f['dp'] == 0)   # = SILMA_AUDIO_PAGE
+LITERALS = ('debug', 'lab', 'dp', 'xtal', 'blpwm', 'coretest', 'idle', 'audio', 'aout', 'dac', 'dout', 'l1b')
 LAYOUT_LITERAL = 'l1b'   # not a KEY flag: lists() takes it as an argument
 CODE_BANKS = range(1, 8)   # code banks 1 ... 7 (docs/banking.md; bank 6 = the M3 bank, 7 = the growth bank)
 AREAS = ('main', 'hicode', 'hicode-code', 'hiconst') + tuple('bank%d' % n for n in CODE_BANKS)
@@ -169,7 +177,8 @@ def render(rows, spec_rel):
          'MODULES_KEY := $(if $(filter 1,$(DEBUG)),$(if $(filter 1,$(SILMA_LAB)),lab,$(if $(filter 1,$(SILMA_DP)),dp,'
          'debug)),$(if $(filter 1,$(SILMA_DP)),release-dp,release))',
          'MODULES_KEY := $(if $(filter 0,$(SILMA_CLK_RUN)),$(if $(filter release,$(MODULES_KEY)),xtal,'
-         '$(MODULES_KEY)-xtal),$(MODULES_KEY))']
+         '$(MODULES_KEY)-xtal),$(MODULES_KEY))',
+         'MODULES_KEY := $(MODULES_KEY)$(if $(filter 1-0,$(DEBUG)-$(SILMA_LAB)),$(addprefix -,$(filter-out dac,$(AUDIO))))']
     for key in KEYS:
         ls = lists(rows, key)
         o += ['', 'ifeq ($(MODULES_KEY),%s)' % key]

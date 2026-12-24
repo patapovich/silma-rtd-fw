@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Host test of the Sharpness steps (ip/colour/sharp.c, design:colour "Sharpness") on a register
- * array: off = the reset pair of the two control bytes and nothing else; steps 1 .. 4 = the edge
+ * array: off = the block on with every part off; steps 1 .. 4 = the edge
  * peaking alone with gain 4, 8, 16, 32 on both sides, the byte with the block enable last (the
  * settings of the bench reads).
  */
@@ -39,11 +39,12 @@ int main(void)
 	static const uint8_t gain[] = { 4u, 8u, 16u, 32u };
 	uint8_t s;
 
-	/* 5A: the enable is off, so nothing is written */
+	/* the first show turns the block on: a step later only turns a part on */
 	set(SHARP_OFF);
-	EXPECT(reg_mem[COLOR_SHP_CTRL0_REG] == 0x5Au && reg_mem[COLOR_SHP_CTRL1_REG] == 0x5Au,
-	       "off, never on: control %02X %02X, want no write", reg_mem[COLOR_SHP_CTRL0_REG],
+	EXPECT(reg_mem[COLOR_SHP_CTRL0_REG] == 0x80u && reg_mem[COLOR_SHP_CTRL1_REG] == 0x00u,
+	       "off, never on: control %02X %02X, want 80 00", reg_mem[COLOR_SHP_CTRL0_REG],
 	       reg_mem[COLOR_SHP_CTRL1_REG]);
+	EXPECT(last_addr == COLOR_SHP_CTRL0_REG, "off, never on: the enable byte last");
 	/* after a step the enable stays on, every part off */
 	set(SHARP_SETTING_MAX);
 	colour_sharp(SHARP_OFF);

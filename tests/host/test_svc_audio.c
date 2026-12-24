@@ -45,10 +45,10 @@ static void log_put(char c, unsigned int arg)
 						c, arg);
 }
 
-void audio_dac_stage(uint8_t stage)
+void audio_out_stage(uint8_t stage)
 {
 	log_put('D', stage);
-	if (stage == AUD_DAC_OFF) {
+	if (stage == AUD_OUT_OFF) {
 		/* the DAC goes down only muted and with the volume target 0 */
 		EXPECT(!amp_open && dvc_set == 0u, "DAC off with amp %u, target %u", amp_open,
 		       dvc_set);

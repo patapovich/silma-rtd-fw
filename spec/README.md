@@ -35,6 +35,7 @@ from these files only.
 | `backlight.md` | backlight dimming: board limits, requirements (BLD.*), open facts |
 | `update/` | firmware update from a PC: loader, flash layout, package, boot record log, protocol (`format.tsv`, `protocol.tsv`); `update/README.md` first |
 | `panel/` | one profile per panel model |
+| `first.md`, `first/` | the first image for a new board: what it does, its core test build, its peek ranges, every register it may write |
 
 ## Conventions
 

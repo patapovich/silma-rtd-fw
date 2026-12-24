@@ -6,11 +6,14 @@ flash(root, board)      -> (size in bytes, JEDEC id as upper-case hex) of the bo
 flash_map(root, board, layout='l0') -> dict: size, jedec, protect = [(start, size, reason, writer)]
                         (spec/board/<board>_flash.tsv; layout l1b: <board>_flash_l1b.tsv, the map after the key move of
                         spec/update/keys.md)
-boot(root, chip)        -> dict: the rows of spec/chip/<chip>/boot.tsv (numbers as int, marker_bytes as bytes)
+boot(root, chip)        -> dict: the rows of spec/chip/<chip>/boot.tsv (numbers as int, marker_bytes as bytes); a chip
+                        that starts without a boot marker says boot_marker = none: marker_addr None, marker_bytes b''
+xram_link(root, chip)   -> (first, last) of the linker's XRAM window: two rows of the same file, which a chip without a
+                        boot marker has too
 image_boards(root)      -> boards named on the 'Boards of this layout:' line of spec/image.md
 protected_hits(fmap, start, size) -> the protect rows the range [start, start + size) touches
 
-CLI: board_spec.py marker CHIP | code-limit CHIP | protect BOARD [--layout l0|l1b] [--root DIR]
+CLI: board_spec.py marker CHIP | code-limit CHIP | xram CHIP (first, size, first:last) | protect BOARD [--layout l0|l1b] [--root DIR]
 The flash map is a board fact (where this board keeps its HDCP key and its settings), the boot layout a chip fact
 (design:memory-map, spec/image.md). Both tables are checked here, so every reader gets the same refusals.
 """
@@ -22,7 +25,9 @@ import re
 FLASH_COLS = ['kind', 'start', 'size', 'jedec', 'reason', 'writer']
 REASONS = ('hdcp_key', 'settings', 'factory_other')
 WRITERS = ('refuse', 'allow')
-BOOT_KEYS = ('boot_bank', 'bank_size', 'sector_size', 'marker_addr', 'marker_bytes', 'code_limit', 'bank_switch')
+BOOT_KEYS = ('boot_bank', 'bank_size', 'sector_size', 'code_limit', 'bank_switch')
+MARKER_KEYS = ('marker_addr', 'marker_bytes')
+XDATA_FIRST, XDATA_REGS = 0xD700, 0xFD00     # XDATA RAM starts at D700, the MCU registers at FD00 (spec/image.md)
 REPO = str(pathlib.Path(__file__).resolve().parent.parent)
 
 
@@ -132,17 +137,42 @@ def bank_len(fmap, n, bank):
     return first - lo
 
 
-def boot(root, chip):
+def _boot_rows(root, chip):
     p = os.path.join(root, 'spec', 'chip', chip, 'boot.tsv')
-    _, rows = _rows(p, 'boot layout')
+    return p, _rows(p, 'boot layout')[1]
+
+
+def xram_link(root, chip):
+    p, rows = _boot_rows(root, chip)
+    v = {k: [r['value'] for r in rows if r['key'] == k] for k in ('xram_link_first', 'xram_link_last')}
+    if any(len(x) != 1 for x in v.values()):
+        raise SystemExit('board_spec: %s needs one row xram_link_first and one xram_link_last' % p)
+    first, last = (int(x[0], 0) for x in v.values())
+    if first & 0xFF or not XDATA_FIRST <= first < last < XDATA_REGS:
+        raise SystemExit('board_spec: %s: the linker XRAM window 0x%04X-0x%04X must start a 256-byte page and lie '
+                         'between 0x%04X and the MCU registers at 0x%04X' % (p, first, last, XDATA_FIRST, XDATA_REGS))
+    return first, last
+
+
+def boot(root, chip):
+    p, rows = _boot_rows(root, chip)
     keys = [r['key'] for r in rows]
     dup = sorted({k for k in keys if keys.count(k) > 1})
-    miss = [k for k in BOOT_KEYS if k not in keys]
+    out = {r['key']: r['value'] for r in rows}
+    marker = 'boot_marker' not in out
+    miss = [k for k in BOOT_KEYS + (MARKER_KEYS if marker else ()) if k not in keys]
     if dup or miss:
         raise SystemExit('board_spec: %s: keys given twice %s, keys missing %s' % (p, dup, miss))
-    out = {r['key']: r['value'] for r in rows}
-    for k in ('boot_bank', 'bank_size', 'sector_size', 'marker_addr', 'code_limit'):
+    if not marker and (out['boot_marker'] != 'none' or any(k in out for k in MARKER_KEYS)):
+        raise SystemExit('board_spec: %s: boot_marker is "none" (a chip that starts without one) or the row is missing '
+                         'and %s are there' % (p, ' and '.join(MARKER_KEYS)))
+    for k in ('boot_bank', 'bank_size', 'sector_size', 'code_limit') + (('marker_addr',) if marker else ()):
         out[k] = int(out[k], 0)
+    if not marker:
+        if out['code_limit'] > out['bank_size'] or out['bank_size'] % out['sector_size']:
+            raise SystemExit('board_spec: %s: code_limit at most bank_size, bank_size a whole number of sectors' % p)
+        out['marker_addr'], out['marker_bytes'] = None, b''
+        return out
     out['marker_bytes'] = bytes.fromhex(out['marker_bytes'])
     ma, ml, bank = out['marker_addr'], len(out['marker_bytes']), out['bank_size']
     if (ml != 2 or out['code_limit'] > bank or bank % out['sector_size'] or ma + ml > out['code_limit']
@@ -163,16 +193,19 @@ def image_boards(root):
 def cli():
     """Print one fact: the Makefile takes the boot marker from here."""
     parser = argparse.ArgumentParser(prog='board_spec.py')
-    parser.add_argument('what', choices=('marker', 'code-limit', 'protect'))
-    parser.add_argument('name', help='chip (marker, code-limit) or board (protect)')
+    parser.add_argument('what', choices=('marker', 'code-limit', 'xram', 'protect'))
+    parser.add_argument('name', help='chip (marker, code-limit, xram) or board (protect)')
     parser.add_argument('--root', default=REPO)
     parser.add_argument('--layout', default='l0', choices=sorted(LAYOUTS))
     a = parser.parse_args()
     if a.what == 'marker':
         b = boot(a.root, a.name)
-        print('0x%04X=%s' % (b['marker_addr'], b['marker_bytes'].hex().upper()))
+        print('none' if b['marker_addr'] is None else '0x%04X=%s' % (b['marker_addr'], b['marker_bytes'].hex().upper()))
     elif a.what == 'code-limit':
         print('0x%04X' % boot(a.root, a.name)['code_limit'])
+    elif a.what == 'xram':
+        first, last = xram_link(a.root, a.name)
+        print('0x%04X 0x%X 0x%04X:0x%04X' % (first, last + 1 - first, first, last))
     else:
         for s, n, reason, writer in flash_map(a.root, a.name, a.layout)['protect']:
             print('0x%05X\t0x%X\t%s\t%s' % (s, n, reason, writer))

@@ -350,9 +350,14 @@ static void menu_compact_end(void)
 	mn.ch.bits |= MENU_CH_COMPACT;
 }
 
-/* the setting is Compact and the row a picture value: its edit goes through the compact card */
+/*
+ * the edit of the row goes through the compact card: a picture value while the setting is Compact,
+ * and always one that has no value-edit state on its page
+ */
 static bool menu_compact_row(const struct menu_row CODE *d)
 {
+	if (d->pic_item == MENU_PIC_CARD)
+		return true;
 	if (d->pic_item && mn.compact_slot != MENU_NO_SLOT && !mn.val[mn.compact_slot])
 		return true;
 	return false;
@@ -456,7 +461,8 @@ static void menu_list_event(uint8_t ev)
 	/* a confirm row asked once and left (any key but OK / RIGHT): idle, no change record */
 	if (kind == MENU_ROW_CONFIRM && ev != KEV_OK && ev != KEV_RIGHT)
 		mn.val[d->slot] = 0u;
-	if (ev == KEV_MENU || (kind == MENU_ROW_EXIT && (ev == KEV_OK || ev == KEV_RIGHT))) {
+	if (ev == KEV_MENU || ev == KEV_CLOSE ||
+	    (kind == MENU_ROW_EXIT && (ev == KEV_OK || ev == KEV_RIGHT))) {
 		/* the Exit row: from any page (spec/keys/README.md "Exit row") */
 		menu_close_all();
 	} else if (ev == KEV_BACK || (kind == MENU_ROW_BACK && (ev == KEV_OK || ev == KEV_RIGHT))) {
@@ -478,8 +484,10 @@ static void menu_list_event(uint8_t ev)
 		 */
 		menu_change_value(d, true);
 		mn.held_steps = false;
-	} else if (kind == MENU_ROW_ENUM && ev == KEV_OK && !menu_compact_row(d)) {
-		/* OK cycles an enum (spec/keys/README.md rule 7) */
+	} else if (kind == MENU_ROW_ENUM && ev == KEV_OK && !menu_compact_row(d) &&
+		   (d->max < MENU_CYCLE_MAX || d->pic_item != 0u)) {
+		/* OK cycles a short enum (spec/keys/README.md rule 7), a long one is edited
+		 */
 		menu_change_value(d, true);
 	} else if ((kind == MENU_ROW_NUMBER || kind == MENU_ROW_ENUM) && ev == KEV_OK) {
 		menu_edit_begin(d);
@@ -500,7 +508,7 @@ static void menu_list_event(uint8_t ev)
 /* EDIT state: value steps, leave with OK or BACK */
 static void menu_edit_event(uint8_t ev)
 {
-	if (ev == KEV_MENU) {
+	if (ev == KEV_MENU || ev == KEV_CLOSE) {
 		menu_close_all();
 	} else if (ev == KEV_OK || ev == KEV_BACK) {
 		mn.state = MENU_ST_LIST;

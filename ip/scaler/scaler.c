@@ -243,12 +243,12 @@ bool scaler_den_stop_wait(uint8_t ms) BANKED
 	((uint8_t)((uint8_t)((hi) << (8u - BLANK_CLK_SHIFT)) | ((lo) >> BLANK_CLK_SHIFT)))
 #define BLANK_CLK_RELOAD BLANK_CLK(HI8(T2_RELOAD_RUN), LO8(T2_RELOAD_RUN))
 /*
- * the oldest stop scaler_blank_enter takes, in steps (48 us): longer than a run of the
- * PWM handler (up to 40 us in emu2 with the tick behind it). The writes ended at most 70 us after
- * the stop in emu2; the shortest blank is 9 lines at 60 Hz = 97 us [
- * spec/video/disp_plan.tsv]. Two PWM edges, one over the stop and one in the writes, could pass it
+ * the oldest stop scaler_blank_enter takes, in steps (26 us): shorter than a run of the
+ * PWM handler (33 us in emu2), so a stop under one is left for the next frame. The shortest blank
+ * is 9 lines at 60 Hz = 97 us [spec/video/disp_plan.tsv] and starts 27 us after the input
+ * stop; the writes take up to 28 us in emu2, a run of the tick handler may come between
  */
-#define BLANK_FRESH 11u
+#define BLANK_FRESH 6u
 /*
  * longest time from the input stop to the display stop, in steps (0.26 ms; at least 0.14 ms
  * over a reload): the two are the line buffer apart, a few lines (2.5 at N30 = 53 us [
@@ -291,42 +291,60 @@ static uint8_t XDATA blank_from; /* the clock before the stop that was taken */
 
 /* scratch of the functions below: DEBUG DP images have no XDATA left */
 static struct {
-	uint8_t hi;
 	uint8_t lo;
 	uint8_t before; /* a time before the newest look that saw no stop */
-	uint8_t t;
+	uint8_t t;      /* overwritten by blank_clock() */
 } IDATA blank;
 
 static uint8_t blank_clock(void)
 {
-	/* a carry between the reads, also one in an interrupt: again */
+	/* a carry between the reads, also one in an interrupt: again; blank.t: no byte of its own
+	 */
 	do {
-		blank.hi = TH2;
+		blank.t = TH2;
 		blank.lo = TL2;
-	} while (blank.hi != TH2);
-	return BLANK_CLK(blank.hi, blank.lo);
+	} while (blank.t != TH2);
+	return BLANK_CLK(blank.t, blank.lo);
+}
+
+static void blank_irqs_on(void)
+{
+	/* Timer1 runs only with the PWM edges (spec/seq/bl_pwm.tsv) */
+	if (TR1)
+		ET1 = 1;
+	k_int1_on();
 }
 
 bool scaler_blank_enter(uint8_t ms) BANKED
 {
+	bool shown; /* the display stop flag is set */
+
 	blank.t = blank_clock();
+	reg_clear(SYS_IRQ_CTRL1_TOTAL_STOP_IRQ);
 	reg_clear(SYS_STATUS1_IENA_STOP);
 	do {
 		blank.before = blank.t;
 		blank.t = blank_clock();
+		/*
+		 * The display stop comes 27 us after the input stop at 60 Hz, less than a run of
+		 * the PWM handler, so one gap between two polls can hold both. The display flag is
+		 * read first: set without the input flag, it is from the frame before
+		 */
+		shown = reg_ftest(SYS_IRQ_CTRL1_TOTAL_STOP_IRQ) != 0u;
 		if (reg_ftest(SYS_STATUS1_IENA_STOP) != 0u) {
 			k_int1_off(); /* first: a handler that ran up to here counts */
+			ET1 = 0;      /* a run of the PWM handler takes longer than the writes */
 			blank.t = blank_clock() - blank.before;
 			if (blank.t <= BLANK_FRESH) {
 				BLANK_TAKEN(blank.before, blank.t);
 				return true;
 			}
-			k_int1_on();
+			blank_irqs_on();
 			BLANK_LATE();
 			break; /* the next stop comes a frame later */
 		}
-		/* the display stop that scaler_blank_show() waits for comes after this one */
-		reg_clear(SYS_IRQ_CTRL1_TOTAL_STOP_IRQ);
+		if (shown)
+			reg_clear(SYS_IRQ_CTRL1_TOTAL_STOP_IRQ);
 	} while (pass_ms() < ms);
 	return false;
 }
@@ -341,7 +359,7 @@ void scaler_blank_show(void) BANKED
 void scaler_blank_leave(void) BANKED
 {
 	BLANK_LEFT();
-	k_int1_on();
+	blank_irqs_on();
 }
 
 /* the capture window, see spec/seq/disp_capture.tsv steps 4-15 */
@@ -558,8 +576,8 @@ static void coef_copy(void)
 }
 
 /*
- * coef_load() - both coefficient tables (spec/seq/disp_scale.tsv steps 27-31, belief: the
- * load format is known from the reference run only): port open for table 1,
+ * coef_load() - both coefficient tables (spec/seq/disp_scale.tsv steps 27-31; the load as
+ * the reference does it): port open for table 1,
  * the table, port to table 2, the table, then the port closed with H reading table 1 and V table 2.
  * The second bank at port index 0x20 is never used (design:scaler-coef).
  */
@@ -894,6 +912,15 @@ void scaler_double_buffer(bool on) BANKED
 	reg_wr(SCALER_DBUF_SEL_REG, REG_FIELDS_OFF);
 	if (on)
 		reg_wr(SCALER_DBUF_CTRL_REG, SCALER_DBUF_CTRL_IMD_DB_EN_ON);
+}
+
+void scaler_double_buffer_ready(bool ready) BANKED
+{
+	uint8_t v = SCALER_DBUF_CTRL_IMD_DB_EN_ON;
+
+	if (ready)
+		v |= SCALER_DBUF_CTRL_IMD_DB_READY_SET;
+	reg_wr(SCALER_DBUF_CTRL_REG, v);
 }
 
 void scaler_faults_clear(void) BANKED

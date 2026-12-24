@@ -23,6 +23,7 @@ volatile uint8_t *host_reg8(uint16_t a);
 #include "ip/osd/osd_pool_read.c"
 #include "ip/osd/osd_pool4_read.c"
 #include "ip/osd/osd_pool7_read.c"
+#include "ip/osd/osd_text.c"
 
 /*
  * the player's bank 2 reads, armed to come back one byte short for a read of one section entry
@@ -41,6 +42,7 @@ static uint8_t tile_read_cut(uint16_t off, uint8_t XDATA *dst, uint8_t n)
 #undef osd_tile_read
 #include "ip/osd/osd_tiles.c"
 #include "ip/osd/osd_pool.c"
+#include "ip/osd/osd_letters.c"
 #include "ip/osd/osd_pool4.c"
 #include "ip/osd/osd_pool7.c"
 #include "tests/host/expect.h"
@@ -626,8 +628,8 @@ static void refuse_sec(uint8_t sink, uint8_t to, uint16_t addr)
 	uint16_t at;
 
 	reset_model();
-	EXPECT(osd_page_open(OSD_PG_PAGE_INFO, OSD_ORIENT_0) == E_OK, "%s",
-	       "osd_page_open(OSD_PG_PAGE_INFO, OSD_ORIENT_0) == E_OK");
+	EXPECT(osd_page_open(OSD_PG_PAGE_MENU, OSD_ORIENT_0) == E_OK, "%s",
+	       "osd_page_open(OSD_PG_PAGE_MENU, OSD_ORIENT_0) == E_OK");
 	for (s = 0u; s < osd_st.dir[OSD_PG_AT_NSEC]; s++) {
 		at = (uint16_t)(OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES);
 		if (osd_st.dir[at + OSD_PG_SEC_AT_SINK] == sink) {
@@ -686,8 +688,8 @@ static void test_guards(void)
 	EXPECT(osd_page_value(1u, 40u) == E_ORDER, "%s", "osd_page_value(1u, 40u) == E_ORDER");
 	/* a register section aimed outside the corner profile window writes no register */
 	reset_model();
-	EXPECT(osd_page_open(OSD_PG_PAGE_INFO, OSD_ORIENT_0) == E_OK, "%s",
-	       "osd_page_open(OSD_PG_PAGE_INFO, OSD_ORIENT_0) == E_OK");
+	EXPECT(osd_page_open(OSD_PG_PAGE_MENU, OSD_ORIENT_0) == E_OK, "%s",
+	       "osd_page_open(OSD_PG_PAGE_MENU, OSD_ORIENT_0) == E_OK");
 	for (s = 0u; s < osd_st.dir[OSD_PG_AT_NSEC]; s++) {
 		at = (uint16_t)(OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES);
 		if (osd_st.dir[at + OSD_PG_SEC_AT_SINK] == OSD_PG_SINK_REGS) {
@@ -817,9 +819,14 @@ static void test_compact_look(void)
 		osd_orientation(exp_prog[x->prog].orient);
 		EXPECT(reg_mem[OSD_REMAP_ROWS_REG] == x->all, "list: row total %u of %u",
 		       reg_mem[OSD_REMAP_ROWS_REG], x->all);
+		/* as the menu opens it: from its own row selected (the unit's cells left that look)
+		 */
+		EXPECT(osd_page_select(x->row) == E_OK, "%s", "the card's row selected");
 		EXPECT(osd_page_edit((uint8_t)(x->row | OSD_PG_ROW_COMPACT), true) == E_OK, "%s",
 		       "compact card on again");
 		(void)play(&most);
+		EXPECT(crc32(sram, sizeof(sram)) == x->sram, "row %u: %s", x->row,
+		       "SRAM of the card from its row selected");
 		EXPECT(osd_page_open(exp_prog[x->prog].page, exp_prog[x->prog].orient) == E_OK,
 		       "%s", "open over a card");
 		osd_orientation(exp_prog[x->prog].orient);
@@ -886,6 +893,8 @@ static void test_select(void)
 
 	/* value-edit state up: no select; a compact card's lists show the built selection */
 	x = &exp_sel[0];
+	while (exp_prog[x->prog].page != OSD_PG_PAGE_PICTURE)
+		x++;
 	pr = &exp_prog[x->prog];
 	reset_model();
 	EXPECT(osd_page_open(pr->page, pr->orient) == E_OK, "%s", "open");
@@ -1001,12 +1010,12 @@ static void test_digits(void)
 		codes[k] = (uint8_t)((k * 3u + 1u) % OSD_PG_DIGIT_STRIP);
 	EXPECT(osd_page_digits(OSD_PG_ROW_DETAILS_RESOLUTION, codes) == E_OK, "%s",
 	       "digits of the resolution row");
-	n = osd_st.buf[OSD_PG_DIG_AT_CELLS];
+	n = osd_rd.buf[OSD_PG_DIG_AT_CELLS];
 	EXPECT(n == OSD_PG_SPAN_DETAILS_RESOLUTION, "%s", "the record's cells = the row's span");
 	for (k = 0u; k < n; k++) {
-		wa = U16(osd_st.tile[DIG_WORDS_AT + k * OSD_PG_VAL_WORD_BYTES],
-			 osd_st.tile[DIG_WORDS_AT + k * OSD_PG_VAL_WORD_BYTES + 1u]);
-		EXPECT(sram_word_is(wa, &osd_st.tile[DIG_CODES_AT + codes[k] * OSD_WORD_BYTES]),
+		wa = U16(osd_rd.tile[DIG_WORDS_AT + k * OSD_PG_VAL_WORD_BYTES],
+			 osd_rd.tile[DIG_WORDS_AT + k * OSD_PG_VAL_WORD_BYTES + 1u]);
+		EXPECT(sram_word_is(wa, &osd_rd.tile[DIG_CODES_AT + codes[k] * OSD_WORD_BYTES]),
 		       "cell %u: the SRAM word of its code", k);
 	}
 	EXPECT(outside == 0u, "%s", "outside == 0u");
@@ -1017,18 +1026,83 @@ static void test_digits(void)
 	       "a code past the digit table: E_ARG");
 }
 
+/* a page opened while a text entry of another program is half put: only the new page's tiles come
+ */
+static void test_text_cut(void)
+{
+	unsigned int cut = 0u;
+	unsigned long most;
+	uint8_t k;
+
+	reset_model();
+	EXPECT(osd_page_open(OSD_PG_PAGE_PICTURE, OSD_ORIENT_0) == E_OK, "%s", "open picture");
+	for (k = 0u; k < 100u && osd_st.left < 2u; k++)
+		(void)osd_page_step();
+	cut = osd_st.left;
+	EXPECT(cut >= 2u, "%s", "a text entry with tiles left");
+	EXPECT(osd_page_open(exp_prog[0].page, exp_prog[0].orient) == E_OK, "%s", "open");
+	memset(sram, 0, sizeof(sram));
+	(void)play(&most);
+	EXPECT(crc32(sram, sizeof(sram)) == exp_prog[0].sram, "%s", "the new page alone");
+}
+
+/* the pool readers end with their bank's part: fewer bytes at its end, none past it */
+static void test_pool_ends(void)
+{
+	osd_rd.n = OSD_PG_READ_BYTES;
+	osd_rd.off = OSD_TILE_POOL_SIZE - 1u;
+	EXPECT(osd_pool_read() == 1u && osd_rd.buf[0] == osd_tile_pool[OSD_TILE_POOL_SIZE - 1u],
+	       "%s", "bank 3: the last byte");
+	osd_rd.off = OSD_TILE_POOL_SIZE;
+	EXPECT(osd_pool_read() == 0u, "%s", "bank 3: past the part");
+	osd_rd.off = OSD_TILE_POOL4_SIZE - 1u;
+	EXPECT(osd_pool4_read() == 1u, "%s", "bank 4: the last byte");
+	osd_rd.off = OSD_TILE_POOL4_SIZE;
+	EXPECT(osd_pool4_read() == 0u, "%s", "bank 4: past the part");
+	osd_rd.off = OSD_TILE_POOL7_SIZE - 1u;
+	EXPECT(osd_pool7_read() == 1u, "%s", "bank 7: the last byte");
+	osd_rd.off = OSD_TILE_POOL7_SIZE;
+	EXPECT(osd_pool7_read() == 0u, "%s", "bank 7: past the part");
+}
+
+/* a text the stream does not have and a piece behind a text's last letter are clear tiles */
+static void test_text_clear(void)
+{
+	static const uint8_t none[OSD_TILE_BYTES];
+	uint8_t turn;
+
+	for (turn = 0u; turn < 2u; turn++) {
+		memset(osd_rd.tile, 0xA5, sizeof(osd_rd.tile));
+		osd_rd.text = OSD_TEXT_COUNT - 1u;
+		osd_rd.piece = 0u;
+		osd_text_tile(turn != 0u);
+		EXPECT(memcmp(osd_rd.tile, none, sizeof(none)) != 0, "%s",
+		       "a piece with a letter has ink");
+		osd_rd.piece = 31u;
+		osd_text_tile(turn != 0u);
+		EXPECT(memcmp(osd_rd.tile, none, sizeof(none)) == 0, "%s",
+		       "a piece behind the text");
+		memset(osd_rd.tile, 0xA5, sizeof(osd_rd.tile));
+		osd_rd.text = OSD_TEXT_COUNT;
+		osd_rd.piece = 0u;
+		osd_text_tile(turn != 0u);
+		EXPECT(memcmp(osd_rd.tile, none, sizeof(none)) == 0, "%s",
+		       "a text the stream lacks");
+	}
+}
+
 /*
- * the sections of every program name a code bank the stream uses, banks 4 and 7 among them (tile
- * pool past bank 3, past bank 4); a section entry with another bank byte reads nothing: the program
- * writes no data of it
+ * the sections of every program name a code bank the stream has bytes in (a pool bank without any
+ * is named by no section), the letters come through bank 2 sections; a
+ * section entry with another bank byte reads nothing: the program writes no data of it
  */
 static void test_banks(void)
 {
 	unsigned int i;
 	uint8_t s;
 	uint16_t at;
-	unsigned int pool4 = 0u;
-	unsigned int pool7 = 0u;
+	unsigned int pool = 0u;
+	unsigned int text = 0u;
 	unsigned long most;
 	unsigned long before;
 	uint8_t b;
@@ -1038,17 +1112,20 @@ static void test_banks(void)
 		for (s = 0u; s < osd_st.dir[OSD_PG_AT_NSEC]; s++) {
 			b = osd_st.dir[OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES + OSD_PG_SEC_AT_BANK];
 			EXPECT(b == OSD_TILE_STREAM_BANK || b == OSD_TILE_POOL_BANK ||
-				       b == OSD_TILE_POOL4_BANK || b == OSD_TILE_POOL7_BANK,
+				       (b != 0u &&
+					(b == OSD_TILE_POOL4_BANK || b == OSD_TILE_POOL7_BANK)),
 			       "program %u section %u: bank %u", i, s, b);
-			pool4 += b == OSD_TILE_POOL4_BANK;
-			pool7 += b == OSD_TILE_POOL7_BANK;
+			pool += b == OSD_TILE_POOL_BANK;
+			b = osd_st.dir[OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES + OSD_PG_SEC_AT_SINK];
+			text += b == OSD_PG_SINK_TEXT || b == OSD_PG_SINK_TEXT_TURN;
 		}
 		(void)play(&most);
 	}
-	EXPECT(pool4 > 0u, "%s", "some section reads the tile pool of bank 4");
-	EXPECT(pool7 > 0u, "%s", "some section reads the tile pool of bank 7");
+	EXPECT(pool > 0u, "%s", "some section reads the tile pool of bank 3");
+	EXPECT(text >= N_PROG, "%s", "every program puts text together from letters");
 	reset_model();
-	EXPECT(osd_page_open(OSD_PG_PAGE_INFO, OSD_ORIENT_0) == E_OK, "%s", "open info");
+	/* a page with no pill and no slider: the end of a program writes nothing of its own */
+	EXPECT(osd_page_open(OSD_PG_PAGE_SIGNAL, OSD_ORIENT_0) == E_OK, "%s", "open signal");
 	for (s = 0u; s < osd_st.dir[OSD_PG_AT_NSEC]; s++) {
 		at = (uint16_t)(OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES);
 		osd_st.dir[at + OSD_PG_SEC_AT_BANK] = 0xFFu;
@@ -1239,6 +1316,9 @@ int main(void)
 	test_select_split();
 	test_digits();
 	test_banks();
+	test_text_clear();
+	test_text_cut();
+	test_pool_ends();
 	test_pill_off();
 	test_empty_off();
 	test_colour_names();

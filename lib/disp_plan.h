@@ -130,7 +130,7 @@ struct mode_decision; /* lib/mode_policy.h */
  *
  * The capture is the decision's crop of the measured window, the display shows the window at its
  * place on the panel, and the frame-sync distance is the decision's Dt (the normal branch of
- * design:mode-policy; belief: the scale-up ran on the bench at R44, content not checked). Context:
+ * design:mode-policy; scale values as the reference's). Context:
  * main only (file scratch union); BANKED: code bank 1, called through the bank trampoline
  * (docs/banking.md), never from an ISR.
  *
@@ -189,7 +189,7 @@ bool disp_scale_bob(struct scale_pass XDATA *up) BANKED;
  *
  * Per axis the line buffer holds the smaller of input and window; the scale-down scales when the
  * input is larger, the scale-up when the window is larger, else the axis bypasses the pass
- * (spec/seq/disp_scale.tsv, belief: the scale-up ran on the bench at R44, the scale-down never).
+ * (spec/seq/disp_scale.tsv; values as the reference's).
  * Context: main only (file scratch union); BANKED: code bank 1, called through the bank trampoline
  * (docs/banking.md), never from an ISR.
  *

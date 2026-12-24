@@ -191,7 +191,7 @@ static void fsm_arm(void)
 			    TYPEC_CC_FSM_CTRL_W1C_MASK);
 }
 
-void typec_setup(void)
+void typec_setup(void) BANKED
 {
 	/*
 	 * spec/seq/typec_setup.tsv: the step table, then the chip's own trims over its fixed ones
@@ -207,7 +207,7 @@ void typec_setup(void)
 	tc.st = TYPEC_DETACHED;
 }
 
-uint8_t typec_state(void)
+uint8_t typec_state(void) BANKED
 {
 	return tc.st;
 }
@@ -562,7 +562,7 @@ static void detached_pass(void)
 	}
 }
 
-void typec_pass(uint16_t now)
+void typec_pass(uint16_t now) BANKED
 {
 	if (tc.st == TYPEC_OFF)
 		return;

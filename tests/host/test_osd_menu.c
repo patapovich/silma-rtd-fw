@@ -118,6 +118,12 @@ static bool has_value(const struct menu_row *d)
 	return d->kind == MENU_ROW_NUMBER || d->kind == MENU_ROW_ENUM;
 }
 
+/* an enum row OK steps through; one of more choices opens its edit state (rule 7) */
+static bool cycles(const struct menu_row *d)
+{
+	return d->kind == MENU_ROW_ENUM && (d->max < MENU_CYCLE_MAX || d->pic_item != 0u);
+}
+
 static uint8_t row_named(uint8_t p, const char *label);
 
 /* the quick adjust row: Brightness of the picture page (spec/keys/README.md "Quick adjust") */
@@ -204,17 +210,27 @@ static unsigned int back_out(void)
 }
 
 /*
- * one value step of the selected row d up or down, by the set's way: in place (LEFT / RIGHT), an
- * enum by OK cycles (down = max presses round), a number in the edit state
+ * one value step of the selected row d up or down, by the set's way: in place (LEFT / RIGHT), a
+ * short enum by OK cycles (down = max presses round), a number or a long enum in the edit state
  */
 static uint8_t step_value(const struct menu_row *d, bool up)
 {
 	uint8_t bits = 0u;
 	uint8_t i;
 
-	if (has(KEV_RIGHT) && has(KEV_LEFT))
-		return press(up ? KEV_RIGHT : KEV_LEFT);
-	if (d->kind == MENU_ROW_ENUM) {
+	if (has(KEV_RIGHT) && has(KEV_LEFT)) {
+		bits = press(up ? KEV_RIGHT : KEV_LEFT);
+		if (osd_menu_state() == MENU_ST_EDIT) {
+			/* a MENU_PIC_CARD row: the step opened its card; the record is the step's
+			 */
+			struct menu_change step = last;
+
+			press(has(KEV_OK) ? KEV_OK : KEV_BACK);
+			last = step;
+		}
+		return bits;
+	}
+	if (cycles(d)) {
 		for (i = 0u; i < (up ? 1u : d->max); i++)
 			bits |= press(KEV_OK);
 		EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
@@ -340,17 +356,17 @@ static uint8_t row_named(uint8_t p, const char *label)
 	return 0u;
 }
 
-/* set a value of the picture page to want by key presses only, then close */
-static void task_set(const char *label, uint8_t want)
+/* set a value of page p to want by key presses only, then close */
+static void task_set(uint8_t p, const char *label, uint8_t want)
 {
-	uint8_t r = row_named(MENU_PAGE_PICTURE, label);
-	uint8_t slot = row_def(MENU_PAGE_PICTURE, r)->slot;
+	uint8_t r = row_named(p, label);
+	uint8_t slot = row_def(p, r)->slot;
 	unsigned int n = 0u;
 
-	goto_page(MENU_PAGE_PICTURE);
+	goto_page(p);
 	select_row(r);
 	while (osd_menu_value(slot) != want && n++ < PRESS_LIMIT)
-		step_value(row_def(MENU_PAGE_PICTURE, r), osd_menu_value(slot) < want);
+		step_value(row_def(p, r), osd_menu_value(slot) < want);
 	EXPECT_EQ(osd_menu_value(slot), want);
 	back_out();
 }
@@ -362,10 +378,11 @@ static void check_tasks(const struct key_set *set, uint8_t *out)
 
 	start(set);
 	presses = 0u;
-	task_set("Brightness", 40u);
-	task_set("Aspect", 2u);      /* Zoom */
-	task_set("Orientation", 1u); /* 90 degrees */
-	goto_page(MENU_PAGE_INFO);
+	task_set(MENU_PAGE_PICTURE, "Brightness", 40u);
+	task_set(MENU_PAGE_PICTURE, "Aspect", 2u); /* Zoom */
+	task_set(MENU_PAGE_OSD, "Rotation", 1u);   /* 90 degrees */
+	task_set(MENU_PAGE_OSD, "Position", 2u);   /* top right */
+	goto_page(MENU_PAGE_DETAILS);
 	back_out();
 	for (s = 0u; s < MENU_SLOTS; s++)
 		out[s] = osd_menu_value(s);
@@ -483,8 +500,8 @@ static void check_held_nav(const struct key_set *set)
 	EXPECT_EQ(osd_menu_value(row_def(MENU_PAGE_PICTURE, first)->slot), v);
 	back_out();
 
-	goto_page(MENU_PAGE_INFO);
-	EXPECT_EQ(osd_menu_row(), MENU_NO_ROW);
+	goto_page(MENU_PAGE_DETAILS);
+	EXPECT_EQ(row_def(MENU_PAGE_DETAILS, osd_menu_row())->kind, MENU_ROW_BACK);
 	hold_key(key_of(KEV_LEFT, &lng), KEY_REPEAT_DELAY_MS + 3u * KEY_REPEAT_PERIOD_MS);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
 	EXPECT_EQ(osd_menu_page(), MENU_PAGE_MENU);
@@ -1186,6 +1203,12 @@ static void check_compact(const struct key_set *set)
 		if (!d->pic_item)
 			continue;
 		bits = compact_enter(MENU_PAGE_PICTURE, r);
+		if (d->pic_item == MENU_PIC_CARD) {
+			/* no value-edit state on its page: the card whatever the setting */
+			EXPECT_EQ(bits & MENU_CH_COMPACT, MENU_CH_COMPACT);
+			compact_left(press(done_ev()), MENU_PAGE_PICTURE, r);
+			continue;
+		}
 		EXPECT_EQ(bits & MENU_CH_COMPACT, 0u);
 		EXPECT(!osd_menu_compact(), "[%s] compact with Full", ks->name);
 		if (d->kind == MENU_ROW_NUMBER && has(KEV_OK)) {
@@ -1202,6 +1225,63 @@ static void check_compact(const struct key_set *set)
 	osd_menu_set_value(MENU_COMPACT_SLOT, 0u);
 	bits = compact_enter(MENU_PAGE_PICTURE, row_named(MENU_PAGE_PICTURE, "Brightness"));
 	EXPECT_EQ(bits & MENU_CH_COMPACT, 0u);
+}
+
+/*
+ * KEV_CLOSE (a key held KEY_MENU_CLOSE_MS): from every page, from an edit and from the compact card
+ * the whole menu closes, a value keeps; a closed menu and the quick card ignore it. Then the same
+ * by the board's key: one hold on a page of the second level steps back, then closes, once.
+ */
+static void check_close(const struct key_set *set)
+{
+	uint8_t p;
+	uint8_t k;
+	uint8_t v;
+	uint8_t slot = row_def(MENU_PAGE_OSD, row_named(MENU_PAGE_OSD, "Position"))->slot;
+	bool lng;
+
+	start(set);
+	EXPECT_EQ(osd_menu_set_compact(MENU_COMPACT_SLOT), E_OK);
+	EXPECT_EQ(osd_menu_step(KEV_CLOSE), 0u);
+	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
+	for (p = 0u; p < ARRAY_LEN(menu_pages); p++) {
+		goto_page(p);
+		EXPECT_EQ(osd_menu_step(KEV_CLOSE), MENU_CH_CLOSE);
+		EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
+	}
+	compact_enter(MENU_PAGE_PICTURE, row_named(MENU_PAGE_PICTURE, "Brightness"));
+	EXPECT(osd_menu_step(KEV_CLOSE) & MENU_CH_CLOSE, "[%s] the card stays up", ks->name);
+	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
+	if (has(KEV_OK)) {
+		/* the long enum: OK opens its edit state, UP / DOWN step it, the close keeps it */
+		v = osd_menu_value(slot);
+		EXPECT(compact_enter(MENU_PAGE_OSD, row_named(MENU_PAGE_OSD, "Position")) &
+			       MENU_CH_EDIT,
+		       "[%s] Position: no edit state", ks->name);
+		EXPECT_EQ(osd_menu_value(slot), v);
+		EXPECT_EQ(press(KEV_UP), MENU_CH_VALUE);
+		EXPECT(osd_menu_step(KEV_CLOSE) & MENU_CH_CLOSE, "[%s] still open", ks->name);
+		EXPECT_EQ(osd_menu_value(slot), v + 1u);
+	}
+	press(KEV_UP); /* closed: the quick card */
+	EXPECT_EQ(osd_menu_step(KEV_CLOSE), 0u);
+	EXPECT_EQ(osd_menu_state(), MENU_ST_QUICK);
+	press(KEV_BACK);
+	k = key_of(KEV_BACK, &lng);
+	if (!lng)
+		return; /* BACK is a key of its own: no hold */
+	goto_page(MENU_PAGE_DETAILS);
+	EXPECT_EQ(hold_key(k, KEY_LONG_MS + SAMPLE_MS), 1u);
+	EXPECT_EQ(osd_menu_page(), MENU_PAGE_MENU);
+	EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
+	back_out();
+	goto_page(MENU_PAGE_DETAILS);
+	EXPECT_EQ(hold_key(k, KEY_MENU_CLOSE_MS + SAMPLE_MS), 2u);
+	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
+	/* from the first page the step back closes; the hold gives nothing more */
+	open_menu();
+	hold_key(k, KEY_MENU_CLOSE_MS * 2u);
+	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
 }
 
 int main(void)
@@ -1228,6 +1308,7 @@ int main(void)
 		check_idle(&key_sets[i]);
 		check_quick(&key_sets[i]);
 		check_compact(&key_sets[i]);
+		check_close(&key_sets[i]);
 	}
 	check_rocker3();
 	check_synthetic();

@@ -441,11 +441,11 @@ P10.1F.fn	10	0x101F		SYS_PINFN_LED2	fn	7:0	RW	x	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2
 P10.31.fn	10	0x1031		SYS_PINFN_PANEL_VCC	fn	7:0	RW	x	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of package pin 78 (panel VCC (FE21)): 0x00 input, 0x01 output push-pull, 0x02 output open drain; other codes select alternate functions	M1A.PIN78		m0	W 0x01 (output push-pull), after the pin register has its safe value	value names from the M0 write bytes (evidence = the m0= tags of this row; of the reference boot), meaning belief
 P10.33.fn	10	0x1033		SYS_PINFN_BL_EN	fn	7:0	RW	x	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of package pin 79 (BL_EN (FE23)): 0x00 input, 0x01 output push-pull, 0x02 output open drain, 0x03 TCON1, 0x04-0x07 test bus outputs, 0x80 I2C SDA1	BL.PIN		m0	W 0x02 (output open drain), after FE23 = 1; never 0x01 (push-pull into the transistor base) or an alternate function (board/pcb800869.md, backlight enable)	value names from the M0 write bytes (evidence = the m0= tags of this row; of the reference boot), meaning belief
 P10.34.fn	10	0x1034		SYS_PINFN_AMP_MUTE	fn	7:0	RW	x	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of package pin 81 (amplifier mute (FE24)): 0x00 input, 0x01 output push-pull, 0x02 output open drain; other codes select alternate functions	M1A.AMP		m0	W 0x02 (output open drain), after the pin register has its safe value	value names from the M0 write bytes (evidence = the m0= tags of this row; of the reference boot), meaning belief
-P10.2C.fn	10	0x102C		SYS_PINFN_AUDIO_REF	fn	7:0	RW	0x00	INPUT=0;AUDIO=3				function of package pin 71 (audio DAC reference): 0x00 input, 0x03 audio			m5	W AUDIO before the DAC power, by the audio output only	block AUDIO, milestone MA
-P10.2D.fn	10	0x102D		SYS_PINFN_AUDIO_SPK_L	fn	7:0	RW	0x00	INPUT=0;AUDIO=3				function of package pin 72 (audio speaker out L): 0x00 input, 0x03 audio			m5	W AUDIO before the DAC power, by the audio output only	block AUDIO, milestone MA
-P10.2E.fn	10	0x102E		SYS_PINFN_AUDIO_SPK_R	fn	7:0	RW	0x00	INPUT=0;AUDIO=3				function of package pin 73 (audio speaker out R): 0x00 input, 0x03 audio			m5	W AUDIO before the DAC power, by the audio output only	block AUDIO, milestone MA
-P10.2F.fn	10	0x102F		SYS_PINFN_AUDIO_HP_L	fn	7:0	RW	0x00	INPUT=0;AUDIO=3				function of package pin 74 (audio headphone out L): 0x00 input, 0x03 audio			m5	W AUDIO before the DAC power, by the audio output only	block AUDIO, milestone MA
-P10.30.fn	10	0x1030		SYS_PINFN_AUDIO_HP_R	fn	7:0	RW	0x00	INPUT=0;AUDIO=3				function of package pin 75 (audio headphone out R): 0x00 input, 0x03 audio			m5	W AUDIO before the DAC power, by the audio output only	block AUDIO, milestone MA
+P10.2C.fn	10	0x102C		SYS_PINFN_AUDIO_REF	fn	7:0	RW	0x00	INPUT=0;AUDIO=3;I2S=4				function of package pin 71 (audio DAC reference): 0x00 input, 0x03 analog audio, 0x04 I2S			m5	W AUDIO before the DAC power, by the audio output only	block AUDIO, milestone MA
+P10.2D.fn	10	0x102D		SYS_PINFN_AUDIO_SPK_L	fn	7:0	RW	0x00	INPUT=0;AUDIO=3;I2S=4;SPDIF=5				function of package pin 72 (audio speaker out L): 0x00 input, 0x03 analog audio, 0x04 I2S, 0x05 SPDIF			m5	W AUDIO before the DAC power, by the audio output only	block AUDIO, milestone MA
+P10.2E.fn	10	0x102E		SYS_PINFN_AUDIO_SPK_R	fn	7:0	RW	0x00	INPUT=0;AUDIO=3;I2S=4;SPDIF=5				function of package pin 73 (audio speaker out R): 0x00 input, 0x03 analog audio, 0x04 I2S, 0x05 SPDIF			m5	W AUDIO before the DAC power, by the audio output only	block AUDIO, milestone MA
+P10.2F.fn	10	0x102F		SYS_PINFN_AUDIO_HP_L	fn	7:0	RW	0x00	INPUT=0;AUDIO=3;I2S=4;SPDIF=5				function of package pin 74 (audio headphone out L): 0x00 input, 0x03 analog audio, 0x04 I2S, 0x05 SPDIF			m5	W AUDIO before the DAC power, by the audio output only	block AUDIO, milestone MA
+P10.30.fn	10	0x1030		SYS_PINFN_AUDIO_HP_R	fn	7:0	RW	0x00	INPUT=0;AUDIO=3;I2S=4;SPDIF=5				function of package pin 75 (audio headphone out R): 0x00 input, 0x03 analog audio, 0x04 I2S, 0x05 SPDIF			m5	W AUDIO before the DAC power, by the audio output only	block AUDIO, milestone MA
 P10.3B.fn	10	0x103B		SYS_PINFN_KEY_ADC	fn	7:0	RW	x	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;SAR_ADC=3				function of package pin 87 (the key ladder, SAR ADC line 1 (FF0A)): 0x00 input, 0x01 output push-pull, 0x02 output open drain, 0x03 SAR ADC 1 input; other codes select alternate functions. Without 0x03 the converter never sees the pin: line 1 keeps its reset result F8 with any key pressed			m3	W 0x03 (SAR ADC 1) in gpio_safe_init, before the keys service starts the converter	added for the key reading 2026-12-16 (keys + LEDs work): Silma left it at the chip reset value 00 (read on the bench), reference build writes 03
 P10.40.fn	10	0x1040			fn	7:0	RW	0x00					function of package pin 99: 0x00 = DDC1 (HDMI DDC SCL)	R1.PIN.DDC1_SCL		m0,m1b	never written by Silma [never_write R1]	M1b: as spec (scaler.tsv)
 P10.41.fn	10	0x1041			fn	7:0	RW	0x00					function of package pin 100: 0x00 = DDC1 (HDMI DDC SDA)	R1.PIN.DDC1_SDA		m0,m1b	never written by Silma [never_write R1]	M1b: as spec (scaler.tsv)
@@ -703,7 +703,7 @@ P38.DA	38	0x38DA				7:0	-	0xFF					transmitter SSC live N code bits 8:4 (bits 4:
 P38.DA.n_ssc_hi	38	0x38DA			n_ssc_hi	4:0	RO	0x1F										block EDPTX (transmitter CMU spread spectrum, live read-back; BL-178); DEBUG peek only (row PK.P38)
 P38.DB	38	0x38DB				7:0	-	0xF0					transmitter SSC live N code bits 3:0 (bits 7:4, read only); bits 3:0 spare					block EDPTX (transmitter CMU spread spectrum, live read-back; BL-178); DEBUG peek only (row PK.P38)
 P38.DB.n_ssc_lo	38	0x38DB			n_ssc_lo	7:4	RO	0x0F										block EDPTX (transmitter CMU spread spectrum, live read-back; BL-178); DEBUG peek only (row PK.P38)
-P38.E1	38	0x38E1				7:0	-	0x03					transmitter SSC period tbase bits 11:8 (bits 3:0): modulation frequency = timer clock / tbase, tbase a multiple of 4; the reset 0x384 = 900 gives 31.8 kHz only on a 2 x crystal timer clock (open fact OF-EDP-SSCFREQ)					block EDPTX (transmitter CMU spread spectrum; Silma keeps SSC off, BL-178); DEBUG poke target (row PO.P38.SSC)
+P38.E1	38	0x38E1				7:0	-	0x03					transmitter SSC period tbase bits 11:8 (bits 3:0): modulation frequency = timer clock / tbase, tbase a multiple of 4; the timer clock is the crystal (32.0 kHz at 448, 16.0 kHz at 896)					block EDPTX (transmitter CMU spread spectrum; Silma keeps SSC off, BL-178); DEBUG poke target (row PO.P38.SSC)
 P38.E1.tbase_hi	38	0x38E1			tbase_hi	3:0	RW	0x03										block EDPTX (transmitter CMU spread spectrum; Silma keeps SSC off, BL-178); DEBUG poke target (row PO.P38.SSC)
 P38.E2	38	0x38E2				7:0	-	0x84					transmitter SSC period tbase bits 7:0					block EDPTX (transmitter CMU spread spectrum; Silma keeps SSC off, BL-178); DEBUG poke target (row PO.P38.SSC)
 P38.E2.tbase_lo	38	0x38E2			tbase_lo	7:0	RW	0x84										block EDPTX (transmitter CMU spread spectrum; Silma keeps SSC off, BL-178); DEBUG poke target (row PO.P38.SSC)
@@ -887,8 +887,8 @@ P00.D4.sog	00	0x00D4		VGA_SOG_CTRL	sog	3	RW	-	POR=0;ADC=1				SOG bias current so
 P00.D4.sog_low	00	0x00D4		VGA_SOG_CTRL	sog_low	1	RW	-	NORMAL=0;LOW=1				SOG low standby bias	M1A.ADCBG		m1a	RMW 10 in sysclk_txoff step 20b (rule M1A.ADCBG); other bits never written	split from P00.D4.sog 3,1 (bit 3 SOG bias current source: 1 from the ADC, 0 from POR; bit 1 SOG low standby bias)
 P00.0B.auxps	00	0x000B			auxps	5:4	RW	10	IOSC=0x0				clock of the DP-Rx AUX power-saving block: 00 internal oscillator, 01 crystal, 1x M2PLL bypass (the database calls it the DP RX AUX clock)	M1A.LABOPT		m1a,m1b,m4	LAB builds only, option bit 3: RMW 00	M1b: as spec (scaler_m1a.tsv); (RTD2797UPM) reset 0, the M1a spec 10b; M1b writes it as M1a; the cold probe C0 reads the reset
 P00.0B.scdc	00	0x000B			scdc	7	RW	0					HDMI 2.0 SCDC reference clock: 0 crystal, 1 internal oscillator	M1A.LABOPT		m1a,m1b	not written (M1b)	M1b: as spec (scaler_m1a.tsv)
-P40.06.div	40	0x4006		CLK_SYNCPROC_DIV	div	4:0	RW	0x0D	M2PLL_DIV13=0x1D				sync processor clock (also APLL, DDS, VGA auto): bit 4 select (0 crystal, 1 M2PLL / divider), bits 3:0 divider	M1A.LABOPT		m1a,m1b	LAB builds only, option bit 2: RMW mask 0x1F value 0x1D (power domain of page 40 not known: see lab.md)	M1b: as spec (scaler_m1a.tsv)
-P40.07.div	40	0x4007		CLK_MEAS_DIV	div	4:0	RW	0x0D	M2PLL_DIV4=0x14				clock of both measurement paths: bit 4 select, bits 3:0 divider	M1A.LABOPT		m1a,m1b	LAB builds only, option bit 2: RMW mask 0x1F value 0x14	M1b: as spec (scaler_m1a.tsv)
+P40.06.div	40	0x4006		CLK_SYNCPROC_DIV	div	4:0	RW	0x0D	XTAL=0x0D;M2PLL_DIV13=0x1D				sync processor clock (also APLL, DDS, VGA auto): bit 4 select (0 crystal, 1 M2PLL / divider), bits 3:0 divider	M1A.LABOPT		m1a,m1b	LAB builds only, option bit 2: RMW mask 0x1F value 0x1D (power domain of page 40 not known: see lab.md)	M1b: as spec (scaler_m1a.tsv)
+P40.07.div	40	0x4007		CLK_MEAS_DIV	div	4:0	RW	0x0D	XTAL=0x04;M2PLL_DIV4=0x14				clock of both measurement paths: bit 4 select, bits 3:0 divider	M1A.LABOPT		m1a,m1b	LAB builds only, option bit 2: RMW mask 0x1F value 0x14	M1b: as spec (scaler_m1a.tsv)
 P10.00.fn	10	0x1000			fn	7:0	RW	-	INPUT=0x00				pin 7 function (Type-C SBU2): 0x03 DP-Rx AUX0 P (what it reads after a chip reset), 0x00 input	M1A.LABOPT		m1a	LAB builds only, option bit 4: W 0x00	
 P10.01.fn	10	0x1001			fn	7:0	RW	-	INPUT=0x00				pin 8 function (Type-C SBU1): 0x03 DP-Rx AUX0 N (what it reads after a chip reset), 0x00 input	M1A.LABOPT		m1a	LAB builds only, option bit 4: W 0x00	
 P9C.7A.long	9C	0x9C7A		EDPTX_HPD_LONG_HI	long	7:0	RO	0					low time of the last HPD pulse, high byte (HPD timer counts)			m1a	read into status 0x5A (link_training step 2a)	
@@ -2468,6 +2468,9 @@ P07.FE.rsv3_2	07	0x07FE		COLOR_DPG_DELTA_LO	rsv3_2	3:2	RSV	0x00								m3		block
 P07.FE.pg_line_delta	07	0x07FE		COLOR_DPG_DELTA_LO	pg_line_delta	1:0	RW	0x00					line delta bits 1:0			m3	colour/patgen: ip/colour/colour.c colour_pg_*() (DEBUG C5 49 COLOUR_PG*)	block COLOR-DPG (colour/patgen, design:colour "Pattern generator")
 P07.FF	07	0x07FF		COLOR_DPG_RESET		7:0	-	0x00					display pattern generator: frames until the values start again			m3		block COLOR-DPG (colour/patgen, design:colour "Pattern generator")
 P07.FF.frame_num	07	0x07FF		COLOR_DPG_RESET	frame_num	7:0	RW	0x00	EVERY=0				the pattern starts again from the start values every frame_num + 1 frames (0: every frame, a still picture)			m3	colour/patgen: ip/colour/colour.c colour_pg_*() (DEBUG C5 49 COLOUR_PG*)	block COLOR-DPG (colour/patgen, design:colour "Pattern generator")
+P6F.00	6F	0x6F00		AUDIO_DIG_SRC		7:0	-	0x00					what feeds the digital audio outputs			m5		block AUDIO, milestone MA
+P6F.00.i2s	6F	0x6F00		AUDIO_DIG_SRC	i2s	6:4	RW	0x00	RX=0;LINE_IN=6				I2S lines: 0 = the audio of the receivers, 6 = line-in			m5	W RX by a board with digital outputs only (compile check)	block AUDIO, milestone MA
+P6F.00.spdif	6F	0x6F00		AUDIO_DIG_SRC	spdif	2:0	RW	0x00	RX=0;LINE_IN=6				SPDIF lines: 0 = the audio of the receivers, 6 = line-in			m5	W RX by a board with digital outputs only (compile check)	block AUDIO, milestone MA
 P6F.01	6F	0x6F01		AUDIO_DAC_SRC		7:0	-	0x00					what feeds the digital volume and the DAC			m5		block AUDIO, milestone MA
 P6F.01.src	6F	0x6F01		AUDIO_DAC_SRC	src	2:0	RW	0x00	RX=0;LINE_IN=6				0 = the audio of the receivers, 6 = line-in			m5	W RX	block AUDIO, milestone MA
 P08.A0	08	0x08A0		AUDIO_DVC_CTRL		7:0	-	0x8F					digital volume: on, ramp form and step			m5		block AUDIO, milestone MA
@@ -2505,13 +2508,13 @@ P08.C0.peak_ovfl_det_r_irq_en	08	0x08C0		AUDIO_PEAK_CTRL	peak_ovfl_det_r_irq_en	
 P08.C0.peak_ovfl_det_l	08	0x08C0		AUDIO_PEAK_CTRL	peak_ovfl_det_l	1:1	W1C	0x00					left above the threshold, latched			m5		block AUDIO, milestone MA
 P08.C0.peak_ovfl_det_r	08	0x08C0		AUDIO_PEAK_CTRL	peak_ovfl_det_r	0:0	W1C	0x00					right above the threshold, latched			m5		block AUDIO, milestone MA
 P08.C2	08	0x08C2		AUDIO_PEAK_TH_L2		7:0	-	0x20					peak detector threshold, left, bits 23:16			m5		block AUDIO, milestone MA
-P08.C2.ovf_th_l	08	0x08C2		AUDIO_PEAK_TH_L2	ovf_th_l	7:0	RW	0x20					threshold bits 23:16			m5		block AUDIO, milestone MA
+P08.C2.ovf_th_l	08	0x08C2		AUDIO_PEAK_TH_L2	ovf_th_l	7:0	RW	0x20					threshold bits 22:16, full scale = 128; bit 7 has no effect			m5		block AUDIO, milestone MA
 P08.C3	08	0x08C3		AUDIO_PEAK_TH_L1		7:0	-	0x00					peak detector threshold, left, bits 15:8			m5		block AUDIO, milestone MA
 P08.C3.ovf_th_l	08	0x08C3		AUDIO_PEAK_TH_L1	ovf_th_l	7:0	RW	0x00					threshold bits 15:8			m5		block AUDIO, milestone MA
 P08.C4	08	0x08C4		AUDIO_PEAK_TH_L0		7:0	-	0x00					peak detector threshold, left, bits 7:0			m5		block AUDIO, milestone MA
 P08.C4.ovf_th_l	08	0x08C4		AUDIO_PEAK_TH_L0	ovf_th_l	7:0	RW	0x00					threshold bits 7:0			m5		block AUDIO, milestone MA
 P08.C7	08	0x08C7		AUDIO_PEAK_TH_R2		7:0	-	0x20					peak detector threshold, right, bits 23:16			m5		block AUDIO, milestone MA
-P08.C7.ovf_th_r	08	0x08C7		AUDIO_PEAK_TH_R2	ovf_th_r	7:0	RW	0x20					threshold bits 23:16			m5		block AUDIO, milestone MA
+P08.C7.ovf_th_r	08	0x08C7		AUDIO_PEAK_TH_R2	ovf_th_r	7:0	RW	0x20					threshold bits 22:16, full scale = 128; bit 7 has no effect			m5		block AUDIO, milestone MA
 P08.C8	08	0x08C8		AUDIO_PEAK_TH_R1		7:0	-	0x00					peak detector threshold, right, bits 15:8			m5		block AUDIO, milestone MA
 P08.C8.ovf_th_r	08	0x08C8		AUDIO_PEAK_TH_R1	ovf_th_r	7:0	RW	0x00					threshold bits 15:8			m5		block AUDIO, milestone MA
 P08.C9	08	0x08C9		AUDIO_PEAK_TH_R0		7:0	-	0x00					peak detector threshold, right, bits 7:0			m5		block AUDIO, milestone MA
@@ -2621,7 +2624,7 @@ P14.A1.replace_matrix_en	14	0x14A1		COLOR_CSC_CTRL	replace_matrix_en	5:4	RW4	0x0
 P14.A1.rsv3_3	14	0x14A1		COLOR_CSC_CTRL	Reserved	3:3	RSV	0x00								m3	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
 P14.A1.cb_cr_clamp	14	0x14A1		COLOR_CSC_CTRL	cb_cr_clamp	2:2	RW4	0x00	OFF=0x0;ON=0x1		unknown		2048 taken off Cb and Cr before the matrix: they arrive with mid-scale = 0 (the shift P00.9C.cb_cr_out_shift adds)			m3		block COLOR-BYPASS, prio M1b-safe
 P14.A1.y_clamp	14	0x14A1		COLOR_CSC_CTRL	y_clamp	1:1	RW4	0x00	OFF=0x0;ON=0x1		unknown					m3		block COLOR-BYPASS, prio M1b-safe
-P14.A1.ycc2rgb_en	14	0x14A1		COLOR_CSC_CTRL	ycc2rgb_en	0:0	RW4	0x00	OFF=0x0;ON=0x1		unknown		conversion block on (double-buffered; belief: with the double buffer on it waits for P31.C0.imd_db_ready as P00.9C.rgb2ycc_en does)			m3	ip/colour/csc.c colour_csc_set(); colour/shp-yuv: ip/colour/shp_dbg.c colour_shp_set() (DEBUG C5 49 COLOUR_SHP paths)	block COLOR-BYPASS, prio M1b-safe
+P14.A1.ycc2rgb_en	14	0x14A1		COLOR_CSC_CTRL	ycc2rgb_en	0:0	RW4	0x00	OFF=0x0;ON=0x1		unknown		conversion block on (double-buffered: with the double buffer on it waits for P31.C0.imd_db_ready and is taken together with P00.9C.rgb2ycc_en)			m3	ip/colour/csc.c colour_csc_set(); colour/shp-yuv: ip/colour/shp_dbg.c colour_shp_set() (DEBUG C5 49 COLOUR_SHP paths)	block COLOR-BYPASS, prio M1b-safe
 P14.A2	14	0x14A2		COLOR_CSC_K11_HI		7:0	-	0x00					YCbCr to RGB coefficient K11, 13 fraction bits, size only (every channel from Y); high byte: bits 2:0 of the code in 7:5, its top bits from bit 11 up in the low bits			m1b	not used with RGB input (M2: YCbCr sources) | value: reset	block YCC2RGB, prio M1b-gen; reference build writes BT.601-style coefficients in video_on
 P14.A2.ycc2rgb_coef_k11_b7_5	14	0x14A2		COLOR_CSC_K11_HI	ycc2rgb_coef_k11	7:5	RW	0x00								m1b		block YCC2RGB, prio M1b-gen
 P14.A2.rsv4_4	14	0x14A2		COLOR_CSC_K11_HI	Reserved	4:4	RSV	0x00								m1b	keep (reserved/dummy)	block YCC2RGB, prio M1b-gen
@@ -3111,7 +3114,7 @@ P1D.FF.score	1D	0x1DFF		RXPHY_EYE_SCORE	score	7:0	RO	0x00					eye error count (b
 P30.00	30	0x3000		MEAS_OFFLINE_SOURCE		7:0	-	0x80					off-line measure source (3:0) and clock path divide (7)			m1b	W 0x00 (source 0 = the D1 TMDS path) | value: 0x00	block MEAS-OFFLINE, prio M1b; port code per die: D1 = 0 here, the RL6432 D3 path uses 3 (OpenBezel note); not in T2
 P30.00.clk_path_div2	30	0x3000		MEAS_OFFLINE_SOURCE	clk_path_div2	7:7	RW	0x01								m1b		block MEAS-OFFLINE, prio M1b; final layout differs (bit 7 exists in RL6432 / RL6410 only (6 of 12 sources); RL6193 / RL6369 reserved); the seq writes it only above 330 MHz (reference build timing measure step, no bench source); LAB writes 0x80 at N30 and checks that the off-line H period halves before any > 330 MHz mode relies on it
 P30.00.rsv6_4	30	0x3000		MEAS_OFFLINE_SOURCE	Reserved	6:4	RSV	0x00								m1b	keep (reserved/dummy)	block MEAS-OFFLINE, prio M1b
-P30.00.source	30	0x3000		MEAS_OFFLINE_SOURCE	source	3:0	RW	0x00	HDMI_D1=0;DP_D0=11							m1b		block MEAS-OFFLINE, prio M1b
+P30.00.source	30	0x3000		MEAS_OFFLINE_SOURCE	source	3:0	RW	0x00	HDMI_D1=0							m1b		block MEAS-OFFLINE, prio M1b
 P30.01	30	0x3001		MEAS_OFFLINE_CTRL0		7:0	-	0x00					off-line measure control 0: time clock select (7:6), power (0)			m1b	W 0xC0 | value: 0xC0	block MEAS-OFFLINE, prio M1b; layout vs RTD2525AR: agree
 P30.01.time_clk_sel	30	0x3001		MEAS_OFFLINE_CTRL0	time_clk_sel	7:6	RW	0x00								m1b		block MEAS-OFFLINE, prio M1b
 P30.01.time_clk_tst_mode	30	0x3001		MEAS_OFFLINE_CTRL0	time_clk_tst_mode	5:5	RW	0x00								m1b		block MEAS-OFFLINE, prio M1b
@@ -3241,8 +3244,8 @@ P30.48	30	0x3048		MEAS_REGION_DISP_COUNT_M		7:0	-	0x00					display active-region
 P30.48.count	30	0x3048		MEAS_REGION_DISP_COUNT_M	count	7:0	RO	0x00								m1b		block MEAS-OFFLINE, prio M1b
 P30.49	30	0x3049		MEAS_REGION_DISP_COUNT_L		7:0	-	0x00					display active-region count (24 bits)			m1b	R; equal to the input count within the frame-sync tolerance; moves +-1 LSB between sessions (P30.44 89 / 8A, P30.49 B5 / B6 / B7): compare with a tolerance, never exact	block MEAS-OFFLINE, prio M1b; r2: 0x2C4BB7
 P30.49.count	30	0x3049		MEAS_REGION_DISP_COUNT_L	count	7:0	RO	0x00								m1b		block MEAS-OFFLINE, prio M1b
-P31.00	31	0x3100		SCALER_FMTCONV_IN_SEL		7:0	-	0x30					format-conversion path-0 input select (7:4)			m1b	W 0x30 (3 = the D1 TMDS path) | value: 0x30	block FMT-CONV, prio M1b; port code per die: RL6432 D3 = 6 (OpenBezel note)
-P31.00.path0_input	31	0x3100		SCALER_FMTCONV_IN_SEL	path0_input	7:4	RW	0x03	HDMI_D1=3;DP_D0=2							m1b		block FMT-CONV, prio M1b
+P31.00	31	0x3100		SCALER_FMTCONV_IN_SEL		7:0	-	0x30					format-conversion path-0 input select (7:4)			m1b	W 0x30 (3 = the receive path, HDMI or DP by P0B.00.hdmi) | value: 0x30	block FMT-CONV, prio M1b; port code per die: RL6432 D3 = 6 (OpenBezel note)
+P31.00.path0_input	31	0x3100		SCALER_FMTCONV_IN_SEL	path0_input	7:4	RW	0x03	HDMI_D1=3							m1b		block FMT-CONV, prio M1b
 P31.00.rsv3_0	31	0x3100		SCALER_FMTCONV_IN_SEL	Reserved	3:0	RSV	0x00								m1b	keep (reserved/dummy)	block FMT-CONV, prio M1b; final layout differs (RTD2797UPM (RL6410): path-1 input select 3:0, RW, reset 4); M1b writes 0x30 whole as reference build (B60 30): path 1 input 0 either way; a cold read (PR4) shows whether the reset is 0x34
 P31.0C	31	0x310C		SCALER_FMTCONV_FIFO_CTRL		7:0	-	0x70					format-conversion CTS FIFO controls (force reset, VS reset, DPTX clock gating)			m1b	W 0x00 (clk_gating_dptx 0 as the ORA write; the reference build reads 0x10 = clk_gating_dptx 1; Silma's input CRC equals the reference with 0x00) | value: 0x00	block FMT-CONV, prio M1b; reset 0x70 per DB; Silma read-back of 0x00 not taken yet (spec/open_facts.md)
 P31.0C.Dummy_b7_7	31	0x310C		SCALER_FMTCONV_FIFO_CTRL	Dummy	7:7	RW	0x00								m1b	keep (reserved/dummy)	block FMT-CONV, prio M1b
@@ -3376,6 +3379,10 @@ PB5.21.vfifo_full	B5	0xB521		DPRX_PIXGEN_FIFO	vfifo_full	3:3	RO	0x00								m4		
 PB5.21.vfifo_ovfl	B5	0xB521		DPRX_PIXGEN_FIFO	vfifo_ovfl	2:2	W1C	0x00					overflow since the last clear			m4		block DP-STREAM, prio M4
 PB5.21.vfifo_udfl_pri	B5	0xB521		DPRX_PIXGEN_FIFO	vfifo_udfl_pri	1:1	W1C	0x00								m4		block DP-STREAM, prio M4
 PB5.21.vfifo_ovfl_pri	B5	0xB521		DPRX_PIXGEN_FIFO	vfifo_ovfl_pri	0:0	W1C	0x00								m4		block DP-STREAM, prio M4
+PB5.22	B5	0xB522		DPRX_PIXGEN_LEVEL_MAX		7:0	-	0x00					video FIFO of the DP stream: highest fill level			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.22.max_vf_water_level	B5	0xB522		DPRX_PIXGEN_LEVEL_MAX	max_vf_water_level	7:0	RO	0x00								m4		block DP-STREAM, prio M4
+PB5.23	B5	0xB523		DPRX_PIXGEN_LEVEL		7:0	-	0x00					video FIFO of the DP stream: fill level now			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.23.vf_water_level	B5	0xB523		DPRX_PIXGEN_LEVEL	vf_water_level	7:0	RO	0x00								m4		block DP-STREAM, prio M4
 PB5.30	B5	0xB530		DPRX_GEN_CTRL		7:0	-	0x30					timing generator of the DP stream towards the capture: enable, how H / V sync are made			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
 PB5.30.disp_en	B5	0xB530		DPRX_GEN_CTRL	disp_en	7:7	RW	0x00					1 = the made timing runs			m4		block DP-STREAM, prio M4
 PB5.30.disp_dbuf	B5	0xB530		DPRX_GEN_CTRL	disp_dbuf	6:6	RO	0x00								m4		block DP-STREAM, prio M4
@@ -3437,6 +3444,25 @@ PB5.4F.dpf_vsp	B5	0xB54F		DPRX_GEN_VSYNC_HI	dpf_vsp	7:7	RW	0x00								m4		block
 PB5.4F.dpf_vsw	B5	0xB54F		DPRX_GEN_VSYNC_HI	dpf_vsw	6:0	RW	0x00								m4		block DP-STREAM, prio M4
 PB5.50	B5	0xB550		DPRX_GEN_VSYNC_LO		7:0	-	0x04					bits 7:0			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
 PB5.50.dpf_vsw	B5	0xB550		DPRX_GEN_VSYNC_LO	dpf_vsw	7:0	RW	0x04								m4		block DP-STREAM, prio M4
+PB5.70	B5	0xB570		DPRX_OUT_CRC_CTRL		7:0	-	0x00					CRC over the pixels the DP receiver hands to the scaler			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.70.crc_start	B5	0xB570		DPRX_OUT_CRC_CTRL	crc_start	7:7	RW	0x00					1 starts it			m4		block DP-STREAM, prio M4
+PB5.70.crc_done	B5	0xB570		DPRX_OUT_CRC_CTRL	crc_done	6:6	RO	0x00					a result is in			m4		block DP-STREAM, prio M4
+PB5.70.crc_non_stable	B5	0xB570		DPRX_OUT_CRC_CTRL	crc_non_stable	5:5	RO	0x00					the frames gave different results			m4		block DP-STREAM, prio M4
+PB5.70.cr_cb_en	B5	0xB570		DPRX_OUT_CRC_CTRL	cr_cb_en	4:4	RW	0x00								m4		block DP-STREAM, prio M4
+PB5.70.cr_cb_switch	B5	0xB570		DPRX_OUT_CRC_CTRL	cr_cb_switch	3:3	RW	0x00								m4		block DP-STREAM, prio M4
+PB5.70.crc_rsv	B5	0xB570		DPRX_OUT_CRC_CTRL	crc_rsv	2:0	RW	0x00								m4		block DP-STREAM, prio M4
+PB5.71	B5	0xB571		DPRX_OUT_CRC_R_HI		7:0	-	0x00					CRC of red at the output of the DP receiver, bits 15:8			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.71.crc_r	B5	0xB571		DPRX_OUT_CRC_R_HI	crc_r	7:0	RO	0x00								m4		block DP-STREAM, prio M4
+PB5.72	B5	0xB572		DPRX_OUT_CRC_R_LO		7:0	-	0x00					CRC of red at the output of the DP receiver, bits 7:0			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.72.crc_r	B5	0xB572		DPRX_OUT_CRC_R_LO	crc_r	7:0	RO	0x00								m4		block DP-STREAM, prio M4
+PB5.73	B5	0xB573		DPRX_OUT_CRC_G_HI		7:0	-	0x00					CRC of green at the output of the DP receiver, bits 15:8			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.73.crc_g	B5	0xB573		DPRX_OUT_CRC_G_HI	crc_g	7:0	RO	0x00								m4		block DP-STREAM, prio M4
+PB5.74	B5	0xB574		DPRX_OUT_CRC_G_LO		7:0	-	0x00					CRC of green at the output of the DP receiver, bits 7:0			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.74.crc_g	B5	0xB574		DPRX_OUT_CRC_G_LO	crc_g	7:0	RO	0x00								m4		block DP-STREAM, prio M4
+PB5.75	B5	0xB575		DPRX_OUT_CRC_B_HI		7:0	-	0x00					CRC of blue at the output of the DP receiver, bits 15:8			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.75.crc_b	B5	0xB575		DPRX_OUT_CRC_B_HI	crc_b	7:0	RO	0x00								m4		block DP-STREAM, prio M4
+PB5.76	B5	0xB576		DPRX_OUT_CRC_B_LO		7:0	-	0x00					CRC of blue at the output of the DP receiver, bits 7:0			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.76.crc_b	B5	0xB576		DPRX_OUT_CRC_B_LO	crc_b	7:0	RO	0x00								m4		block DP-STREAM, prio M4
 PB5.A0	B5	0xB5A0		DPRX_SCLK_CTRL		7:0	-	0x40					stream clock generator (DP stream and HDMI deep colour share it): PLL input, double buffer load, PLL M bits 9:8			m4		block DEEP-COLOR-CLK, prio M1b-gen; layout vs RTD2525AR: differs
 PB5.A0.sclkg_pll_in_sel	B5	0xB5A0		DPRX_SCLK_CTRL	sclkg_pll_in_sel	7:6	RW	0x01								m4		block DEEP-COLOR-CLK, prio M1b-gen
 PB5.A0.sclkg_oclk_sel	B5	0xB5A0		DPRX_SCLK_CTRL	sclkg_oclk_sel	5:5	RW	0x00								m4		block DEEP-COLOR-CLK, prio M1b-gen
@@ -3541,11 +3567,30 @@ PB5.C0.reg_dpll_rloadm	B5	0xB5C0		DPRX_SCLK_PLL_CAL	reg_dpll_rloadm	3:3	RO	0x00	
 PB5.C0.reg_dpll_bpn	B5	0xB5C0		DPRX_SCLK_PLL_CAL	reg_dpll_bpn	2:2	RW4	0x00			unknown					m4		block DEEP-COLOR-CLK, prio M1b-gen
 PB5.C0.reg_dpll_bpphs	B5	0xB5C0		DPRX_SCLK_PLL_CAL	reg_dpll_bpphs	1:1	RW	0x00								m4		block DEEP-COLOR-CLK, prio M1b-gen
 PB5.C0.reg_dpll_vcorstb	B5	0xB5C0		DPRX_SCLK_PLL_CAL	reg_dpll_vcorstb	0:0	RW	0x00								m4		block DEEP-COLOR-CLK, prio M1b-gen
+PB5.C1	B5	0xB5C1		DPRX_SCLK_PLL_RSV		7:0	-	0x40					stream clock PLL: supply of the VCO, spare bits			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.C1.reg_dpll_fupdn	B5	0xB5C1		DPRX_SCLK_PLL_RSV	reg_dpll_fupdn	7:7	RO	0x00								m4		block DP-STREAM, prio M4
+PB5.C1.reg_dpll_reg	B5	0xB5C1		DPRX_SCLK_PLL_RSV	reg_dpll_reg	6:5	RW	0x02								m4		block DP-STREAM, prio M4
+PB5.C1.reg_dpll_reser	B5	0xB5C1		DPRX_SCLK_PLL_RSV	reg_dpll_reser	4:0	RW	0x00								m4		block DP-STREAM, prio M4
 PB5.C2	B5	0xB5C2		DPRX_SCLK_HALF_LINE_HI		7:0	-	0x03					half a line in 27 MHz clocks, bits 11:8 (new line tracking mode)			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
 PB5.C2.rsv7_4	B5	0xB5C2		DPRX_SCLK_HALF_LINE_HI	Reserved	7:4	RSV	0x00										block DP-STREAM, prio M4
 PB5.C2.half_bs_delay	B5	0xB5C2		DPRX_SCLK_HALF_LINE_HI	half_bs_delay	3:0	RW	0x03								m4		block DP-STREAM, prio M4
 PB5.C3	B5	0xB5C3		DPRX_SCLK_HALF_LINE_LO		7:0	-	0x84					the same, bits 7:0			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
 PB5.C3.half_bs_delay	B5	0xB5C3		DPRX_SCLK_HALF_LINE_LO	half_bs_delay	7:0	RW	0x84								m4		block DP-STREAM, prio M4
+PB5.C4	B5	0xB5C4		DPRX_SCLK_M_STEP		7:0	-	0x01					stream clock tracking: step of the PLL M code when it is moved			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.C4.m_adjust_value	B5	0xB5C4		DPRX_SCLK_M_STEP	m_adjust_value	7:0	RW	0x01								m4		block DP-STREAM, prio M4
+PB5.C5	B5	0xB5C5		DPRX_SCLK_M_CTRL		7:0	-	0x00					stream clock tracking: moving the PLL M code on, the moved code bits 9:8			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.C5.m_adjust_en	B5	0xB5C5		DPRX_SCLK_M_CTRL	m_adjust_en	7:7	RW	0x00								m4		block DP-STREAM, prio M4
+PB5.C5.m_code_db_sel	B5	0xB5C5		DPRX_SCLK_M_CTRL	m_code_db_sel	6:6	RW	0x00								m4		block DP-STREAM, prio M4
+PB5.C5.rsv5_2	B5	0xB5C5		DPRX_SCLK_M_CTRL	Reserved	5:2	RSV	0x00										block DP-STREAM, prio M4
+PB5.C5.adjust_m	B5	0xB5C5		DPRX_SCLK_M_CTRL	adjust_m	1:0	RO	0x00								m4		block DP-STREAM, prio M4
+PB5.C6	B5	0xB5C6		DPRX_SCLK_M_NOW		7:0	-	0x00					stream clock tracking: the moved PLL M code, bits 7:0			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.C6.adjust_m	B5	0xB5C6		DPRX_SCLK_M_NOW	adjust_m	7:0	RO	0x00								m4		block DP-STREAM, prio M4
+PB5.C7	B5	0xB5C7		DPRX_MADE_VBID		7:0	-	0x22					where the made VB-ID (DPRX_SCLK_VBID) starts and ends the blanking			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.C7.be_start_num	B5	0xB5C7		DPRX_MADE_VBID	be_start_num	7:4	RW	0x02					blanking end, first			m4		block DP-STREAM, prio M4
+PB5.C7.be_end_num	B5	0xB5C7		DPRX_MADE_VBID	be_end_num	3:0	RW	0x02					blanking end, last			m4		block DP-STREAM, prio M4
+PB5.F0	B5	0xB5F0		DPRX_GEN_MODE		7:0	-	0x00					timing generator: place of the made V sync against the first active line			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.F0.rsv0	B5	0xB5F0		DPRX_GEN_MODE	rsv0	7:1	RW	0x00								m4		block DP-STREAM, prio M4
+PB5.F0.drr_mode	B5	0xB5F0		DPRX_GEN_MODE	drr_mode	0:0	RW	0x00					1 = V sync right before the H sync of the first active line, 0 = by the delay			m4		block DP-STREAM, prio M4
 XDATA.E080-E17F	XDATA	0xE080		DDC_RAM0	edid	7:0	RW	-					256-byte EDID the DP receiver serves to the USB-C source over AUX, as the I2C device 0x50			m4	DP images: written only by ip/ddc/ddc_dp.c	block DDC0, prio M4
 XDATA.E180-E27F	XDATA	0xE180		DDC_RAM1	edid	7:0	RW	-					256-byte EDID the hardware serves at 0x50 on DDC1, also while the MCU is halted			m1b	written only by the EDID loader (M0 edid.c) | value: M1b EDID (see regs_m1b.md 8)	block DDC1-ISP, prio M1b-safe
 MCU.FE04	MCU	0xFE04		SYS_PIN_HDMI_HPD		7:0	-	0x01					pin 32 HPD drive (inverted by the board transistor): 0 = HPD high at the connector			m1b	W 1 (HPD low) until the EDID is loaded and the receiver is ready; then 0; one low pulse >= 200 ms on EDID change or after a receiver reset; whole-byte writes only | value: 0x00 in ACTIVE; pulse 1 for 200 ms	block HPD-5V, prio M1b; factory: asserted at boot, low pulse 648-848 ms; the Pi reaction to HPD low (OF-HPD) is not measured; fields from the M1a/M0 spec (RL6492); fields of the same bits not used: p44 [0:0] RW
@@ -3762,7 +3807,8 @@ P0B.0F.l0_l2_skew	0B	0x0B0F		DPRX_DESKEW_SKEW	l0_l2_skew	7:4	RO	0x00										bl
 P0B.0F.l1_l3_skew	0B	0x0B0F		DPRX_DESKEW_SKEW	l1_l3_skew	3:0	RO	0x00										block DP-LANE, prio M4 draft
 P0B.10	0B	0x0B10		DPRX_CHFIFO_CTRL		7:0	-	0x81					channel FIFO synchronisation control					block DP-LANE, prio M4 draft (spec/dp/README.md); field layout of RTD2797UPM, agreement 6/8
 P0B.10.enlarge_deskew	0B	0x0B10		DPRX_CHFIFO_CTRL	enlarge_deskew	7:7	RW	0x01										block DP-LANE, prio M4 draft
-P0B.10.rsv6_3	0B	0x0B10		DPRX_CHFIFO_CTRL	Dummy	6:3	RSV	0x00										block DP-LANE, prio M4 draft
+P0B.10.rsv6_4	0B	0x0B10		DPRX_CHFIFO_CTRL	Dummy	6:4	RSV	0x00										block DP-LANE, prio M4 draft
+P0B.10.fifo_opt	0B	0x0B10		DPRX_CHFIFO_CTRL	fifo_opt	3:3	RW	0x00					meaning open (a spare bit in the sibling chip); the factory sets it at the start of the receiver			m4		block DP-LANE, prio M4 draft
 P0B.10.fifo_w_block_en	0B	0x0B10		DPRX_CHFIFO_CTRL	fifo_w_block_en	2:2	RW	0x00										block DP-LANE, prio M4 draft
 P0B.10.fifo_r_block_en	0B	0x0B10		DPRX_CHFIFO_CTRL	fifo_r_block_en	1:1	RW	0x00										block DP-LANE, prio M4 draft
 P0B.10.ch_fifo_sync_en	0B	0x0B10		DPRX_CHFIFO_CTRL	ch_fifo_sync_en	0:0	RW	0x01										block DP-LANE, prio M4 draft
@@ -4580,7 +4626,7 @@ P7F.75.adc_pwr_src_off_sig_ufp	7F	0x7F75		TYPEC_VBUS_TO_UFP	adc_pwr_src_off_sig_
 PB6.00	B6	0xB600		DPRX_MSA_CTRL		7:0	-	0x0A					main stream attribute capture: new-value flags, automatic clear of M / N, error check, inner reset					block DP-SEC, prio M4 draft (spec/dp/README.md); field layout of RTD2797UPM, agreement 14/14
 PB6.00.strm_attr_popup	B6	0xB600		DPRX_MSA_CTRL	strm_attr_popup	7:7	WO	0x00	POPUP=1				write 1 = pop-up: the received stream attributes (B608-B619) are copied into their registers, which read 0 before the first pop-up			m4		block DP-SEC, prio M4 draft; the register database marks the bit read-only, its text and the factory firmware write 1
 PB6.00.mn_video_popup	B6	0xB600		DPRX_MSA_CTRL	mn_video_popup	6:6	WO	0x00	POPUP=1				write 1 = pop-up: the received video M / N (B61A-B61F) are copied into their registers, which read 0 before the first pop-up			m4		block DP-SEC, prio M4 draft; the register database marks the bit read-only, its text and the factory firmware write 1
-PB6.00.mn_audio_popup	B6	0xB600		DPRX_MSA_CTRL	mn_audio_popup	5:5	WO	0x00	POPUP=1				write 1 = pop-up of the received audio M / N (the factory writes it with the two above; no audio yet)					block DP-SEC, prio M4 draft; the register database marks the bit read-only, its text and the factory firmware write 1
+PB6.00.mn_audio_popup	B6	0xB600		DPRX_MSA_CTRL	mn_audio_popup	5:5	WO	0x00	POPUP=1				write 1 = pop-up of the received audio M / N (the factory writes it with the two above): Maud / Naud (B620-B625) are copied into their registers			m4		block DP-SEC, prio M4 draft; the register database marks the bit read-only, its text and the factory firmware write 1
 PB6.00.be_hit_vbid0	B6	0xB600		DPRX_MSA_CTRL	be_hit_vbid0	4:4	W1C	0x00										block DP-SEC, prio M4 draft
 PB6.00.auto_clr_mn_en	B6	0xB600		DPRX_MSA_CTRL	auto_clr_mn_en	3:3	RW	0x01										block DP-SEC, prio M4 draft
 PB6.00.popup_reset	B6	0xB600		DPRX_MSA_CTRL	popup_reset	2:2	RO	0x00										block DP-SEC, prio M4 draft
@@ -4654,6 +4700,37 @@ PB6.1E	B6	0xB61E		DPRX_MSA_NVID_MID		7:0	-	0x00					MSA stream clock N value as 
 PB6.1E.nvid	B6	0xB61E		DPRX_MSA_NVID_MID	nvid	7:0	RO	0x00								m4		block DP-SEC, prio M4 draft
 PB6.1F	B6	0xB61F		DPRX_MSA_NVID_LO		7:0	-	0x00					MSA stream clock N value as received, byte 2 of 3 (order: belief, lower address = high byte)			m4		block DP-SEC, prio M4 draft (spec/dp/README.md); field layout of RTD2797UPM, agreement 14/14
 PB6.1F.nvid	B6	0xB61F		DPRX_MSA_NVID_LO	nvid	7:0	RO	0x00								m4		block DP-SEC, prio M4 draft
+PB6.20	B6	0xB620		DPRX_MAUD_H		7:0	-	0x00					audio M of the stream, bits 23:16; the ratio M / N x link symbol clock / 512 is the sample rate			m5		block DP-AUDIO, milestone MA
+PB6.20.maud	B6	0xB620		DPRX_MAUD_H	maud	7:0	RO	0x00								m5		block DP-AUDIO, milestone MA
+PB6.21	B6	0xB621		DPRX_MAUD_M		7:0	-	0x00					audio M, bits 15:8; the ratio M / N x link symbol clock / 512 is the sample rate			m5		block DP-AUDIO, milestone MA
+PB6.21.maud	B6	0xB621		DPRX_MAUD_M	maud	7:0	RO	0x00								m5		block DP-AUDIO, milestone MA
+PB6.22	B6	0xB622		DPRX_MAUD_L		7:0	-	0x00					audio M, bits 7:0; the ratio M / N x link symbol clock / 512 is the sample rate			m5		block DP-AUDIO, milestone MA
+PB6.22.maud	B6	0xB622		DPRX_MAUD_L	maud	7:0	RO	0x00								m5		block DP-AUDIO, milestone MA
+PB6.23	B6	0xB623		DPRX_NAUD_H		7:0	-	0x00					audio N of the stream, bits 23:16; the ratio M / N x link symbol clock / 512 is the sample rate			m5		block DP-AUDIO, milestone MA
+PB6.23.naud	B6	0xB623		DPRX_NAUD_H	naud	7:0	RO	0x00								m5		block DP-AUDIO, milestone MA
+PB6.24	B6	0xB624		DPRX_NAUD_M		7:0	-	0x00					audio N, bits 15:8; the ratio M / N x link symbol clock / 512 is the sample rate			m5		block DP-AUDIO, milestone MA
+PB6.24.naud	B6	0xB624		DPRX_NAUD_M	naud	7:0	RO	0x00								m5		block DP-AUDIO, milestone MA
+PB6.25	B6	0xB625		DPRX_NAUD_L		7:0	-	0x00					audio N, bits 7:0; the ratio M / N x link symbol clock / 512 is the sample rate			m5		block DP-AUDIO, milestone MA
+PB6.25.naud	B6	0xB625		DPRX_NAUD_L	naud	7:0	RO	0x00								m5		block DP-AUDIO, milestone MA
+PB6.26	B6	0xB626		DPRX_AUD_CS4		7:0	-	0x00					IEC 60958 channel status byte 4 of the stream			m5		block DP-AUDIO, milestone MA
+PB6.26.aud_ch_status	B6	0xB626		DPRX_AUD_CS4	aud_ch_status	7:0	RO	0x00								m5		block DP-AUDIO, milestone MA
+PB6.27	B6	0xB627		DPRX_AUD_CS3		7:0	-	0x00					IEC 60958 channel status byte 3 of the stream			m5		block DP-AUDIO, milestone MA
+PB6.27.aud_ch_status	B6	0xB627		DPRX_AUD_CS3	aud_ch_status	7:0	RO	0x00								m5		block DP-AUDIO, milestone MA
+PB6.28	B6	0xB628		DPRX_AUD_CS2		7:0	-	0x00					IEC 60958 channel status byte 2 of the stream			m5		block DP-AUDIO, milestone MA
+PB6.28.aud_ch_status	B6	0xB628		DPRX_AUD_CS2	aud_ch_status	7:0	RO	0x00								m5		block DP-AUDIO, milestone MA
+PB6.29	B6	0xB629		DPRX_AUD_CS1		7:0	-	0x00					IEC 60958 channel status byte 1 of the stream			m5		block DP-AUDIO, milestone MA
+PB6.29.aud_ch_status	B6	0xB629		DPRX_AUD_CS1	aud_ch_status	7:0	RO	0x00								m5		block DP-AUDIO, milestone MA
+PB6.2A	B6	0xB62A		DPRX_AUD_CS0		7:0	-	0x00					IEC 60958 channel status byte 0 of the stream			m5		block DP-AUDIO, milestone MA
+PB6.2A.aud_ch_status	B6	0xB62A		DPRX_AUD_CS0	aud_ch_status	7:0	RO	0x00								m5		block DP-AUDIO, milestone MA
+PB6.2B	B6	0xB62B		DPRX_SDP_RS		7:0	-	0x00					error correction of the secondary data packets			m5		block DP-AUDIO, milestone MA
+PB6.2B.rs_dec_en	B6	0xB62B		DPRX_SDP_RS	rs_dec_en	7:7	RW	0x00					1 = decoder on			m5	W 1	block DP-AUDIO, milestone MA
+PB6.2B.rs_dec_err2_proc	B6	0xB62B		DPRX_SDP_RS	rs_dec_err2_proc	6:6	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.2B.code_nb_swap	B6	0xB62B		DPRX_SDP_RS	code_nb_swap	5:5	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.2B.code_reverse	B6	0xB62B		DPRX_SDP_RS	code_reverse	4:4	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.2B.rs_err1	B6	0xB62B		DPRX_SDP_RS	rs_err1	3:3	W1C	0x00					one error found			m5	W 1 at the set-up	block DP-AUDIO, milestone MA
+PB6.2B.rs_err2	B6	0xB62B		DPRX_SDP_RS	rs_err2	2:2	W1C	0x00					two errors found			m5	W 1 at the set-up	block DP-AUDIO, milestone MA
+PB6.2B.rs_err2_enh_mode	B6	0xB62B		DPRX_SDP_RS	rs_err2_enh_mode	1:1	RW	0x00					after one error the rest of the packet counts as bad			m5	W 1	block DP-AUDIO, milestone MA
+PB6.2B.rs_err2_mode	B6	0xB62B		DPRX_SDP_RS	rs_err2_mode	0:0	RW	0x00					after two errors the rest of the packet counts as bad			m5	W 1	block DP-AUDIO, milestone MA
 PB6.36	B6	0xB636		DPRX_SEC_STATUS		7:0	-	0x00					change flags: VB-ID bits, stream attributes, audio channel count, audio type, 3D stereo packet					block DP-SEC, prio M4 draft (spec/dp/README.md); field layout of RTD2797UPM, agreement 13/13
 PB6.36.vbid4_chg	B6	0xB636		DPRX_SEC_STATUS	vbid4_chg	7:7	RO	0x00										block DP-SEC, prio M4 draft
 PB6.36.vbid3_chg	B6	0xB636		DPRX_SEC_STATUS	vbid3_chg	6:6	RO	0x00										block DP-SEC, prio M4 draft
@@ -4663,6 +4740,24 @@ PB6.36.aud_ch_cnt_chg	B6	0xB636		DPRX_SEC_STATUS	aud_ch_cnt_chg	3:3	RO	0x00					
 PB6.36.atype_chg	B6	0xB636		DPRX_SEC_STATUS	atype_chg	2:2	RO	0x00										block DP-SEC, prio M4 draft
 PB6.36.vsc_3d_chg	B6	0xB636		DPRX_SEC_STATUS	vsc_3d_chg	1:1	RO	0x00										block DP-SEC, prio M4 draft
 PB6.36.rsv0_0	B6	0xB636		DPRX_SEC_STATUS	Reserved	0:0	RSV	0x00										block DP-SEC, prio M4 draft
+PB6.38	B6	0xB638		DPRX_VIDEO_WD		7:0	-	0x00					video watchdog: what switches the R, G and B outputs off by itself			m4		block DP-SEC, prio M4; field layout of RTD2797UPM
+PB6.38.vwd_by_mn_nlock_en	B6	0xB638		DPRX_VIDEO_WD	vwd_by_mn_nlock_en	7:7	RW	0x00								m4		block DP-SEC, prio M4
+PB6.38.vwd_by_vs_nlock_en	B6	0xB638		DPRX_VIDEO_WD	vwd_by_vs_nlock_en	6:6	RW	0x00								m4		block DP-SEC, prio M4
+PB6.38.vwd_by_vfifo_ovf_en	B6	0xB638		DPRX_VIDEO_WD	vwd_by_vfifo_ovf_en	5:5	RW	0x00					by a video FIFO overflow			m4		block DP-SEC, prio M4
+PB6.38.vwd_by_vfifo_udf_en	B6	0xB638		DPRX_VIDEO_WD	vwd_by_vfifo_udf_en	4:4	RW	0x00					by a video FIFO underflow			m4		block DP-SEC, prio M4
+PB6.38.vwd_by_strm_attr_chg_en	B6	0xB638		DPRX_VIDEO_WD	vwd_by_strm_attr_chg_en	3:3	RW	0x00								m4		block DP-SEC, prio M4
+PB6.38.vwd_by_decerr_en	B6	0xB638		DPRX_VIDEO_WD	vwd_by_decerr_en	2:2	RW	0x00								m4		block DP-SEC, prio M4
+PB6.38.vwd_by_vbid3_en	B6	0xB638		DPRX_VIDEO_WD	vwd_by_vbid3_en	1:1	RW	0x00								m4		block DP-SEC, prio M4
+PB6.38.vwd_by_vbid2_en	B6	0xB638		DPRX_VIDEO_WD	vwd_by_vbid2_en	0:0	RW	0x00								m4		block DP-SEC, prio M4
+PB6.39	B6	0xB639		DPRX_AUD_WDG		7:0	-	0x00					audio watchdogs: the output is muted by hardware when one fires			m5		block DP-AUDIO, milestone MA
+PB6.39.awd_by_abuf_ovf_en	B6	0xB639		DPRX_AUD_WDG	awd_by_abuf_ovf_en	7:7	RW	0x00					buffer overflow			m5	W 1 while audio plays	block DP-AUDIO, milestone MA
+PB6.39.awd_by_abuf_udf_en	B6	0xB639		DPRX_AUD_WDG	awd_by_abuf_udf_en	6:6	RW	0x00					buffer underflow			m5	W 1 while audio plays	block DP-AUDIO, milestone MA
+PB6.39.awd_by_strm_attr_chg_en	B6	0xB639		DPRX_AUD_WDG	awd_by_strm_attr_chg_en	5:5	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.39.rsv4_4	B6	0xB639		DPRX_AUD_WDG	Reserved	4:4	RSV	0x00								m5		block DP-AUDIO, milestone MA
+PB6.39.awd_by_vbid4_en	B6	0xB639		DPRX_AUD_WDG	awd_by_vbid4_en	3:3	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.39.awd_by_vbid3_en	B6	0xB639		DPRX_AUD_WDG	awd_by_vbid3_en	2:2	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.39.awd_by_vbid2_en	B6	0xB639		DPRX_AUD_WDG	awd_by_vbid2_en	1:1	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.39.awd_by_atype_en	B6	0xB639		DPRX_AUD_WDG	awd_by_atype_en	0:0	RW	0x00								m5		block DP-AUDIO, milestone MA
 PB6.3A	B6	0xB63A		DPRX_SEC_IRQ_EN0		7:0	-	0x00					interrupt enables of the stream side: decode error, packets, audio, AVI, M / N and sync tracking unlock, video FIFO overflow and underflow					block DP-SEC, prio M4 draft (spec/dp/README.md); field layout of RTD2797UPM, agreement 12/13
 PB6.3A.irq_by_decerr_en	B6	0xB63A		DPRX_SEC_IRQ_EN0	irq_by_decerr_en	7:7	RW	0x00										block DP-SEC, prio M4 draft
 PB6.3A.irq_by_mpg_en	B6	0xB63A		DPRX_SEC_IRQ_EN0	irq_by_mpg_en	6:6	RW	0x00										block DP-SEC, prio M4 draft
@@ -4681,6 +4776,151 @@ PB6.3B.irq_by_vbid2_en	B6	0xB63B		DPRX_SEC_IRQ_EN1	irq_by_vbid2_en	3:3	RW	0x00		
 PB6.3B.irq_by_abuf_ovf_en	B6	0xB63B		DPRX_SEC_IRQ_EN1	irq_by_abuf_ovf_en	2:2	RW	0x00										block DP-SEC, prio M4 draft
 PB6.3B.irq_by_abuf_udf_en	B6	0xB63B		DPRX_SEC_IRQ_EN1	irq_by_abuf_udf_en	1:1	RW	0x00										block DP-SEC, prio M4 draft
 PB6.3B.irq_by_atype_en	B6	0xB63B		DPRX_SEC_IRQ_EN1	irq_by_atype_en	0:0	RW	0x00										block DP-SEC, prio M4 draft
+PB6.50	B6	0xB650		DPRX_AUD_DET		7:0	-	0x83					sample rate detector: enable, counting window, groups			m5		block DP-AUDIO, milestone MA
+PB6.50.afreq_det	B6	0xB650		DPRX_AUD_DET	afreq_det	7:7	RW	0x01					1 = detector on (the reset state)			m5	W 0 for the set-up, then 1	block DP-AUDIO, milestone MA
+PB6.50.freq_change_int_en	B6	0xB650		DPRX_AUD_DET	freq_change_int_en	6:6	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.50.freq_change_int	B6	0xB650		DPRX_AUD_DET	freq_change_int	5:5	RO	0x00								m5		block DP-AUDIO, milestone MA
+PB6.50.aud_cnt_disable	B6	0xB650		DPRX_AUD_DET	aud_cnt_disable	4:4	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.50.aud_freq_time	B6	0xB650		DPRX_AUD_DET	aud_freq_time	3:2	RW	0x00	MS_1=0;MS_2=1;MS_3=2;MS_4=3				length of the counting window			m5	W MS_2	block DP-AUDIO, milestone MA
+PB6.50.auto_stop_trk_en	B6	0xB650		DPRX_AUD_DET	auto_stop_trk_en	1:1	RW	0x01								m5		block DP-AUDIO, milestone MA
+PB6.50.aud_441_48_same_en	B6	0xB650		DPRX_AUD_DET	aud_441_48_same_en	0:0	RW	0x01					1 = 44.1 and 48 kHz get one code			m5	W 0	block DP-AUDIO, milestone MA
+PB6.51	B6	0xB651		DPRX_AUD_XTAL_DIV		7:0	-	0xA9					divider of the 27 MHz reference to the 5 kHz step of the detector			m5		block DP-AUDIO, milestone MA
+PB6.51.aud_xclk_div	B6	0xB651		DPRX_AUD_XTAL_DIV	aud_xclk_div	7:0	RW	0xA9	XTAL_27M=0xA9							m5	W XTAL_27M	block DP-AUDIO, milestone MA
+PB6.52	B6	0xB652		DPRX_AUD_TH_H0		7:0	-	0x00					count limits, bits 11:8: no audio, group 1			m5		block DP-AUDIO, milestone MA
+PB6.52.aud_th_noaudio	B6	0xB652		DPRX_AUD_TH_H0	aud_th_noaudio	7:4	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.52.aud_th_group1	B6	0xB652		DPRX_AUD_TH_H0	aud_th_group1	3:0	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.53	B6	0xB653		DPRX_AUD_TH_H1		7:0	-	0x00					count limits, bits 11:8: group 2, group 3			m5		block DP-AUDIO, milestone MA
+PB6.53.aud_th_group2	B6	0xB653		DPRX_AUD_TH_H1	aud_th_group2	7:4	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.53.aud_th_group3	B6	0xB653		DPRX_AUD_TH_H1	aud_th_group3	3:0	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.54	B6	0xB654		DPRX_AUD_TH_NONE		7:0	-	0x14					count limit in the 2 ms window: 20 kHz			m5		block DP-AUDIO, milestone MA
+PB6.54.aud_th_noaudio	B6	0xB654		DPRX_AUD_TH_NONE	aud_th_noaudio	7:0	RW	0x14	WINDOW_2MS=0x28							m5	W WINDOW_2MS	block DP-AUDIO, milestone MA
+PB6.55	B6	0xB655		DPRX_AUD_TH_G1		7:0	-	0x26					count limit in the 2 ms window: 38 kHz			m5		block DP-AUDIO, milestone MA
+PB6.55.aud_th_group1	B6	0xB655		DPRX_AUD_TH_G1	aud_th_group1	7:0	RW	0x26	WINDOW_2MS=0x4C							m5	W WINDOW_2MS	block DP-AUDIO, milestone MA
+PB6.56	B6	0xB656		DPRX_AUD_TH_G2		7:0	-	0x2E					count limit in the 2 ms window: 46 kHz			m5		block DP-AUDIO, milestone MA
+PB6.56.aud_th_group2	B6	0xB656		DPRX_AUD_TH_G2	aud_th_group2	7:0	RW	0x2E	WINDOW_2MS=0x5C							m5	W WINDOW_2MS	block DP-AUDIO, milestone MA
+PB6.57	B6	0xB657		DPRX_AUD_TH_G3		7:0	-	0x38					count limit in the 2 ms window: 56 kHz			m5		block DP-AUDIO, milestone MA
+PB6.57.aud_th_group3	B6	0xB657		DPRX_AUD_TH_G3	aud_th_group3	7:0	RW	0x38	WINDOW_2MS=0x70							m5	W WINDOW_2MS	block DP-AUDIO, milestone MA
+PB6.58	B6	0xB658		DPRX_AUD_S_G1		7:0	-	0x30					coarse divider code of the audio clock, rate group 1			m5		block DP-AUDIO, milestone MA
+PB6.58.dpaud_s_code_man	B6	0xB658		DPRX_AUD_S_G1	dpaud_s_code_man	7:7	RW	0x00					1 = the code is set by hand			m5	W 0	block DP-AUDIO, milestone MA
+PB6.58.s_code_group1	B6	0xB658		DPRX_AUD_S_G1	s_code_group1	6:0	RW	0x30	PLAY=0x30							m5	W PLAY	block DP-AUDIO, milestone MA
+PB6.59	B6	0xB659		DPRX_AUD_S_G2		7:0	-	0x20					coarse divider code of the audio clock, rate group 2			m5		block DP-AUDIO, milestone MA
+PB6.59.rsv7_7	B6	0xB659		DPRX_AUD_S_G2	Reserved	7:7	RSV	0x00								m5		block DP-AUDIO, milestone MA
+PB6.59.s_code_group2	B6	0xB659		DPRX_AUD_S_G2	s_code_group2	6:0	RW	0x20	PLAY=0x20							m5	W PLAY	block DP-AUDIO, milestone MA
+PB6.5A	B6	0xB65A		DPRX_AUD_S_G3		7:0	-	0x20					coarse divider code of the audio clock, rate group 3			m5		block DP-AUDIO, milestone MA
+PB6.5A.rsv7_7	B6	0xB65A		DPRX_AUD_S_G3	Reserved	7:7	RSV	0x00								m5		block DP-AUDIO, milestone MA
+PB6.5A.s_code_group3	B6	0xB65A		DPRX_AUD_S_G3	s_code_group3	6:0	RW	0x20	PLAY=0x20							m5	W PLAY	block DP-AUDIO, milestone MA
+PB6.5B	B6	0xB65B		DPRX_AUD_D_G1_H		7:0	-	0x50					fine tuning code of the audio clock, rate group 1, bits 15:8			m5		block DP-AUDIO, milestone MA
+PB6.5B.d_code_preset_group1	B6	0xB65B		DPRX_AUD_D_G1_H	d_code_preset_group1	7:0	RW	0x50	PLAY=0x29							m5	W PLAY	block DP-AUDIO, milestone MA
+PB6.5C	B6	0xB65C		DPRX_AUD_D_G1_L		7:0	-	0xAC					fine tuning code of the audio clock, rate group 1, bits 7:0			m5		block DP-AUDIO, milestone MA
+PB6.5C.d_code_preset_group1	B6	0xB65C		DPRX_AUD_D_G1_L	d_code_preset_group1	7:0	RW	0xAC	PLAY=0xE0							m5	W PLAY	block DP-AUDIO, milestone MA
+PB6.5D	B6	0xB65D		DPRX_AUD_D_G2_H		7:0	-	0xF6					fine tuning code of the audio clock, rate group 2, bits 15:8			m5		block DP-AUDIO, milestone MA
+PB6.5D.d_code_preset_group2	B6	0xB65D		DPRX_AUD_D_G2_H	d_code_preset_group2	7:0	RW	0xF6	PLAY=0xD3							m5	W PLAY	block DP-AUDIO, milestone MA
+PB6.5E	B6	0xB65E		DPRX_AUD_D_G2_L		7:0	-	0xEC					fine tuning code of the audio clock, rate group 2, bits 7:0			m5		block DP-AUDIO, milestone MA
+PB6.5E.d_code_preset_group2	B6	0xB65E		DPRX_AUD_D_G2_L	d_code_preset_group2	7:0	RW	0xEC	PLAY=0x34							m5	W PLAY	block DP-AUDIO, milestone MA
+PB6.5F	B6	0xB65F		DPRX_AUD_D_G3_H		7:0	-	0x50					fine tuning code of the audio clock, rate group 3, bits 15:8			m5		block DP-AUDIO, milestone MA
+PB6.5F.d_code_preset_group3	B6	0xB65F		DPRX_AUD_D_G3_H	d_code_preset_group3	7:0	RW	0x50	PLAY=0x29							m5	W PLAY	block DP-AUDIO, milestone MA
+PB6.60	B6	0xB660		DPRX_AUD_D_G3_L		7:0	-	0xAC					fine tuning code of the audio clock, rate group 3, bits 7:0			m5		block DP-AUDIO, milestone MA
+PB6.60.d_code_preset_group3	B6	0xB660		DPRX_AUD_D_G3_L	d_code_preset_group3	7:0	RW	0xAC	PLAY=0xE0							m5	W PLAY	block DP-AUDIO, milestone MA
+PB6.61	B6	0xB661		DPRX_AUD_COUNT_H		7:0	-	0x00					result of the detector: rate code (spec/audio/README.md A4), count of the window bits 11:8			m5		block DP-AUDIO, milestone MA
+PB6.61.aud_freq_range	B6	0xB661		DPRX_AUD_COUNT_H	aud_freq_range	7:4	RO	0x00					rate code			m5	R	block DP-AUDIO, milestone MA
+PB6.61.aud_sp_cnt	B6	0xB661		DPRX_AUD_COUNT_H	aud_sp_cnt	3:0	RO	0x00					samples in the window, bits 11:8			m5	R	block DP-AUDIO, milestone MA
+PB6.62	B6	0xB662		DPRX_AUD_COUNT_L		7:0	-	0x00					samples in the window, bits 7:0			m5		block DP-AUDIO, milestone MA
+PB6.62.aud_sp_cnt	B6	0xB662		DPRX_AUD_COUNT_L	aud_sp_cnt	7:0	RO	0x00								m5		block DP-AUDIO, milestone MA
+PB6.70	B6	0xB670		DPRX_AUD_BUF		7:0	-	0x00					sample buffer: flags			m5		block DP-AUDIO, milestone MA
+PB6.70.aud_force_2channel	B6	0xB670		DPRX_AUD_BUF	aud_force_2channel	7:7	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.70.rsv6_6	B6	0xB670		DPRX_AUD_BUF	Reserved	6:6	RSV	0x00								m5		block DP-AUDIO, milestone MA
+PB6.70.buf_wptr_test	B6	0xB670		DPRX_AUD_BUF	buf_wptr_test	5:5	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.70.wl_clear	B6	0xB670		DPRX_AUD_BUF	wl_clear	4:4	WO	0x00								m5		block DP-AUDIO, milestone MA
+PB6.70.abuf_empty	B6	0xB670		DPRX_AUD_BUF	abuf_empty	3:3	W1C	0x00					buffer empty since the last clear (write 1 to clear)			m5	R, W 1 to clear	block DP-AUDIO, milestone MA
+PB6.70.abuf_full	B6	0xB670		DPRX_AUD_BUF	abuf_full	2:2	W1C	0x00					buffer full since the last clear (write 1 to clear)			m5	R, W 1 to clear	block DP-AUDIO, milestone MA
+PB6.70.abuf_udfl	B6	0xB670		DPRX_AUD_BUF	abuf_udfl	1:1	W1C	0x00					buffer underflow since the last clear (write 1 to clear)			m5	R, W 1 to clear	block DP-AUDIO, milestone MA
+PB6.70.abuf_ovfl	B6	0xB670		DPRX_AUD_BUF	abuf_ovfl	0:0	W1C	0x00					buffer overflow since the last clear (write 1 to clear)			m5	R, W 1 to clear	block DP-AUDIO, milestone MA
+PB6.74	B6	0xB674		DPRX_AUD_FSM		7:0	-	0x56					state machine of the sample buffer: enable, mute sources			m5		block DP-AUDIO, milestone MA
+PB6.74.aud_en	B6	0xB674		DPRX_AUD_FSM	aud_en	7:7	RW	0x00					1 = samples go through the buffer			m5	W 1 while the path runs	block DP-AUDIO, milestone MA
+PB6.74.aud_wait_empty_en	B6	0xB674		DPRX_AUD_FSM	aud_wait_empty_en	6:6	RW	0x01								m5		block DP-AUDIO, milestone MA
+PB6.74.aud_mute_sel	B6	0xB674		DPRX_AUD_FSM	aud_mute_sel	5:5	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.74.aud_fast_mute_en	B6	0xB674		DPRX_AUD_FSM	aud_fast_mute_en	4:4	RW	0x01								m5		block DP-AUDIO, milestone MA
+PB6.74.rsv3_3	B6	0xB674		DPRX_AUD_FSM	Reserved	3:3	RSV	0x00								m5		block DP-AUDIO, milestone MA
+PB6.74.lyo_chg_mute_en	B6	0xB674		DPRX_AUD_FSM	lyo_chg_mute_en	2:2	RW	0x01								m5		block DP-AUDIO, milestone MA
+PB6.74.vbid_aud_mute_en	B6	0xB674		DPRX_AUD_FSM	vbid_aud_mute_en	1:1	RW	0x01					1 = the hardware follows the audio mute bit of the VB-ID			m5	W 0: the service follows the bit	block DP-AUDIO, milestone MA
+PB6.74.audio_errc_en	B6	0xB674		DPRX_AUD_FSM	audio_errc_en	0:0	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.76	B6	0xB676		DPRX_AUD_DVC		7:0	-	0x8F					gain stage of the DP path: fade, step sizes			m5		block DP-AUDIO, milestone MA
+PB6.76.dpaud_fan_en	B6	0xB676		DPRX_AUD_DVC	dpaud_fan_en	7:7	RW	0x01								m5	W 1	block DP-AUDIO, milestone MA
+PB6.76.rsv6_5	B6	0xB676		DPRX_AUD_DVC	Reserved	6:5	RSV	0x00								m5		block DP-AUDIO, milestone MA
+PB6.76.dvc_value_mode	B6	0xB676		DPRX_AUD_DVC	dvc_value_mode	4:4	RW	0x00								m5	W 0	block DP-AUDIO, milestone MA
+PB6.76.dvc_down_db	B6	0xB676		DPRX_AUD_DVC	dvc_down_db	3:2	RW	0x03	STEP_EIGHTH=3				step down			m5	W STEP_EIGHTH	block DP-AUDIO, milestone MA
+PB6.76.dvc_up_db	B6	0xB676		DPRX_AUD_DVC	dvc_up_db	1:0	RW	0x03	STEP_EIGHTH=3				step up			m5	W STEP_EIGHTH	block DP-AUDIO, milestone MA
+PB6.77	B6	0xB677		DPRX_AUD_DVC_STEP		7:0	-	0x0A					gain stage: samples a step			m5		block DP-AUDIO, milestone MA
+PB6.77.dvc_va	B6	0xB677		DPRX_AUD_DVC_STEP	dvc_va	7:0	RW	0x0A	PLAY=1							m5	W PLAY	block DP-AUDIO, milestone MA
+PB6.78	B6	0xB678		DPRX_AUD_DVC_WIN_H		7:0	-	0x02					gain stage: zero-cross window, bits 11:8			m5		block DP-AUDIO, milestone MA
+PB6.78.rsv7_4	B6	0xB678		DPRX_AUD_DVC_WIN_H	Reserved	7:4	RSV	0x00								m5		block DP-AUDIO, milestone MA
+PB6.78.dvc_zc_win	B6	0xB678		DPRX_AUD_DVC_WIN_H	dvc_zc_win	3:0	RW	0x02								m5		block DP-AUDIO, milestone MA
+PB6.79	B6	0xB679		DPRX_AUD_DVC_WIN_L		7:0	-	0x52					gain stage: zero-cross window, bits 7:0			m5		block DP-AUDIO, milestone MA
+PB6.79.dvc_zc_win	B6	0xB679		DPRX_AUD_DVC_WIN_L	dvc_zc_win	7:0	RW	0x52	PLAY=0x25							m5	W PLAY	block DP-AUDIO, milestone MA
+PB6.7C	B6	0xB67C		DPRX_AUD_LOAD		7:0	-	0x00					load strobe of the fine tuning code			m5		block DP-AUDIO, milestone MA
+PB6.7C.aud_load_offset	B6	0xB67C		DPRX_AUD_LOAD	aud_load_offset	7:7	WO	0x00					1 = load the fine tuning code of the rate into the clock loop			m5	W 1	block DP-AUDIO, milestone MA
+PB6.7C.rsv6_2	B6	0xB67C		DPRX_AUD_LOAD	Reserved	6:2	RSV	0x00								m5		block DP-AUDIO, milestone MA
+PB6.7C.aud_stable_time	B6	0xB67C		DPRX_AUD_LOAD	aud_stable_time	1:0	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.80	B6	0xB680		DPRX_AUD_SDM		7:0	-	0x40					fractional part of the audio clock: enable, automatic code load			m5		block DP-AUDIO, milestone MA
+PB6.80.aud_sdm_en	B6	0xB680		DPRX_AUD_SDM	aud_sdm_en	7:7	RW	0x00					1 = on			m5	W 1	block DP-AUDIO, milestone MA
+PB6.80.d_code_auto_en	B6	0xB680		DPRX_AUD_SDM	d_code_auto_en	6:6	RW	0x01					1 = the detector picks the fine tuning code of the rate			m5	W 1	block DP-AUDIO, milestone MA
+PB6.80.aud_sdm_tst_en	B6	0xB680		DPRX_AUD_SDM	aud_sdm_tst_en	5:5	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.80.aud_sdm_tst_ph_up	B6	0xB680		DPRX_AUD_SDM	aud_sdm_tst_ph_up	4:4	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.80.aud_sdm_tst_amp	B6	0xB680		DPRX_AUD_SDM	aud_sdm_tst_amp	3:0	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.81	B6	0xB681		DPRX_AUD_BDRY		7:0	-	0x30					clock tracking by the buffer boundary			m5		block DP-AUDIO, milestone MA
+PB6.81.tr_bdry_en	B6	0xB681		DPRX_AUD_BDRY	tr_bdry_en	7:7	RW	0x00					1 = on			m5	W 1 with a rate that fits	block DP-AUDIO, milestone MA
+PB6.81.bdry_polar_inv	B6	0xB681		DPRX_AUD_BDRY	bdry_polar_inv	6:6	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.81.abuf_boundary	B6	0xB681		DPRX_AUD_BDRY	abuf_boundary	5:0	RW	0x30								m5		block DP-AUDIO, milestone MA
+PB6.83	B6	0xB683		DPRX_AUD_BDRY_I_H		7:0	-	0x00					boundary tracking: I code bits 15:8			m5		block DP-AUDIO, milestone MA
+PB6.83.i_code_bdry	B6	0xB683		DPRX_AUD_BDRY_I_H	i_code_bdry	7:0	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.84	B6	0xB684		DPRX_AUD_BDRY_I_L		7:0	-	0x00					boundary tracking: I code bits 7:0			m5		block DP-AUDIO, milestone MA
+PB6.84.i_code_bdry	B6	0xB684		DPRX_AUD_BDRY_I_L	i_code_bdry	7:0	RW	0x00	START=0x40;STEADY=0x02							m5	W START, STEADY after 100 ms	block DP-AUDIO, milestone MA
+PB6.85	B6	0xB685		DPRX_AUD_BDRY_P_H		7:0	-	0x00					boundary tracking: P code bits 15:8			m5		block DP-AUDIO, milestone MA
+PB6.85.p_code_bdry	B6	0xB685		DPRX_AUD_BDRY_P_H	p_code_bdry	7:0	RW	0x00	PLAY=0x7F							m5	W PLAY	block DP-AUDIO, milestone MA
+PB6.86	B6	0xB686		DPRX_AUD_BDRY_P_L		7:0	-	0x00					boundary tracking: P code bits 7:0			m5		block DP-AUDIO, milestone MA
+PB6.86.p_code_bdry	B6	0xB686		DPRX_AUD_BDRY_P_L	p_code_bdry	7:0	RW	0x00	PLAY=0xFF							m5	W PLAY	block DP-AUDIO, milestone MA
+PB6.92	B6	0xB692		DPRX_AUD_TRND		7:0	-	0x47					clock tracking by the trend of the buffer level			m5		block DP-AUDIO, milestone MA
+PB6.92.tr_trnd_en	B6	0xB692		DPRX_AUD_TRND	tr_trnd_en	7:7	RW	0x00					1 = on			m5	W 1 with a rate that fits	block DP-AUDIO, milestone MA
+PB6.92.dp_trnd_mode	B6	0xB692		DPRX_AUD_TRND	dp_trnd_mode	6:6	RW	0x01								m5		block DP-AUDIO, milestone MA
+PB6.92.dp_trnd_win_sel	B6	0xB692		DPRX_AUD_TRND	dp_trnd_win_sel	5:4	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.92.rsv3_3	B6	0xB692		DPRX_AUD_TRND	Reserved	3:3	RSV	0x00								m5		block DP-AUDIO, milestone MA
+PB6.92.trn_max_time	B6	0xB692		DPRX_AUD_TRND	trn_max_time	2:0	RW	0x07								m5		block DP-AUDIO, milestone MA
+PB6.99	B6	0xB699		DPRX_AUD_TRND_I_H		7:0	-	0x00					trend tracking: I code bits 15:8			m5		block DP-AUDIO, milestone MA
+PB6.99.i_code_trnd	B6	0xB699		DPRX_AUD_TRND_I_H	i_code_trnd	7:0	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.9A	B6	0xB69A		DPRX_AUD_TRND_I_L		7:0	-	0x00					trend tracking: I code bits 7:0			m5		block DP-AUDIO, milestone MA
+PB6.9A.i_code_trnd	B6	0xB69A		DPRX_AUD_TRND_I_L	i_code_trnd	7:0	RW	0x00	PLAY=0x02							m5	W PLAY	block DP-AUDIO, milestone MA
+PB6.9B	B6	0xB69B		DPRX_AUD_TRND_P_H		7:0	-	0x00					trend tracking: P code bits 15:8			m5		block DP-AUDIO, milestone MA
+PB6.9B.p_code_trnd	B6	0xB69B		DPRX_AUD_TRND_P_H	p_code_trnd	7:0	RW	0x00	PLAY=0x7F							m5	W PLAY	block DP-AUDIO, milestone MA
+PB6.9C	B6	0xB69C		DPRX_AUD_TRND_P_L		7:0	-	0x00					trend tracking: P code bits 7:0			m5		block DP-AUDIO, milestone MA
+PB6.9C.p_code_trnd	B6	0xB69C		DPRX_AUD_TRND_P_L	p_code_trnd	7:0	RW	0x00	PLAY=0xFF							m5	W PLAY	block DP-AUDIO, milestone MA
+PB6.A9	B6	0xB6A9		DPRX_AUD_SPDIF		7:0	-	0xC0					SPDIF lines of the DP path towards the audio unit			m5		block DP-AUDIO, milestone MA
+PB6.A9.cs_auto	B6	0xB6A9		DPRX_AUD_SPDIF	cs_auto	7:7	RW	0x01								m5		block DP-AUDIO, milestone MA
+PB6.A9.sp_st_en	B6	0xB6A9		DPRX_AUD_SPDIF	sp_st_en	6:6	RW	0x01								m5		block DP-AUDIO, milestone MA
+PB6.A9.validity_ctrl	B6	0xB6A9		DPRX_AUD_SPDIF	validity_ctrl	5:5	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.A9.rsv4_4	B6	0xB6A9		DPRX_AUD_SPDIF	Reserved	4:4	RSV	0x00								m5		block DP-AUDIO, milestone MA
+PB6.A9.dp_spdif_3_switch	B6	0xB6A9		DPRX_AUD_SPDIF	dp_spdif_3_switch	3:3	RW	0x00					line 3			m5	W 1	block DP-AUDIO, milestone MA
+PB6.A9.dp_spdif_2_switch	B6	0xB6A9		DPRX_AUD_SPDIF	dp_spdif_2_switch	2:2	RW	0x00					line 2			m5	W 1	block DP-AUDIO, milestone MA
+PB6.A9.dp_spdif_1_switch	B6	0xB6A9		DPRX_AUD_SPDIF	dp_spdif_1_switch	1:1	RW	0x00					line 1			m5	W 1	block DP-AUDIO, milestone MA
+PB6.A9.dp_spdif_0_switch	B6	0xB6A9		DPRX_AUD_SPDIF	dp_spdif_0_switch	0:0	RW	0x00					line 0			m5	W 1	block DP-AUDIO, milestone MA
+PB6.B0	B6	0xB6B0		DPRX_AUD_CTRL		7:0	-	0x00					audio of the stream: buffer enable, coding type			m5		block DP-AUDIO, milestone MA
+PB6.B0.abuf_en	B6	0xB6B0		DPRX_AUD_CTRL	abuf_en	7:7	RW	0x00					1 = the samples of the stream go to the buffer			m5	W 1	block DP-AUDIO, milestone MA
+PB6.B0.hbr_audio_mode	B6	0xB6B0		DPRX_AUD_CTRL	hbr_audio_mode	6:6	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.B0.atype_src	B6	0xB6B0		DPRX_AUD_CTRL	atype_src	5:5	RW	0x00					1 = the coding type comes from the packet header			m5	W 1	block DP-AUDIO, milestone MA
+PB6.B0.atype	B6	0xB6B0		DPRX_AUD_CTRL	atype	4:4	RO	0x00					coding type from the channel status: 1 = not LPCM			m5	R	block DP-AUDIO, milestone MA
+PB6.B0.dp_atype	B6	0xB6B0		DPRX_AUD_CTRL	dp_atype	3:0	RO	0x00					coding type of the packet header			m5	R	block DP-AUDIO, milestone MA
+PB6.B1	B6	0xB6B1		DPRX_AUD_ID		7:0	-	0x00					the audio packets with this ID play			m5		block DP-AUDIO, milestone MA
+PB6.B1.aud_pkt_id	B6	0xB6B1		DPRX_AUD_ID	aud_pkt_id	7:0	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.B3	B6	0xB6B3		DPRX_AUD_CH		7:0	-	0x03					channels that leave the DP path: its output gate			m5		block DP-AUDIO, milestone MA
+PB6.B3.aud_ch_en	B6	0xB6B3		DPRX_AUD_CH	aud_ch_en	7:0	RW	0x03	CLOSED=0;OPEN=0xFF				one bit a channel			m5	W OPEN only while LPCM may play	block DP-AUDIO, milestone MA
+PB6.B8	B6	0xB6B8		DPRX_AUD_I2S		7:0	-	0x00					I2S lines of the DP path towards the audio unit			m5		block DP-AUDIO, milestone MA
+PB6.B8.i2s_crc_en	B6	0xB6B8		DPRX_AUD_I2S	i2s_crc_en	7:7	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.B8.aud_i2s_crc_done	B6	0xB6B8		DPRX_AUD_I2S	aud_i2s_crc_done	6:6	RO	0x00								m5		block DP-AUDIO, milestone MA
+PB6.B8.rsv5_5	B6	0xB6B8		DPRX_AUD_I2S	Reserved	5:5	RSV	0x00								m5		block DP-AUDIO, milestone MA
+PB6.B8.i2s_sp_st_md	B6	0xB6B8		DPRX_AUD_I2S	i2s_sp_st_md	4:4	RW	0x00								m5		block DP-AUDIO, milestone MA
+PB6.B8.dp_i2s_3_switch	B6	0xB6B8		DPRX_AUD_I2S	dp_i2s_3_switch	3:3	RW	0x00					line 3			m5	W 1	block DP-AUDIO, milestone MA
+PB6.B8.dp_i2s_2_switch	B6	0xB6B8		DPRX_AUD_I2S	dp_i2s_2_switch	2:2	RW	0x00					line 2			m5	W 1	block DP-AUDIO, milestone MA
+PB6.B8.dp_i2s_1_switch	B6	0xB6B8		DPRX_AUD_I2S	dp_i2s_1_switch	1:1	RW	0x00					line 1			m5	W 1	block DP-AUDIO, milestone MA
+PB6.B8.dp_i2s_0_switch	B6	0xB6B8		DPRX_AUD_I2S	dp_i2s_0_switch	0:0	RW	0x00					line 0			m5	W 1	block DP-AUDIO, milestone MA
 PB7.60	B7	0xB760		DPRX_AUX_ANA_0		7:0	-	0x0D					AUX channel analog front end set-up 0 of 8: regulator, termination and calibration (field meaning partly open)			m4		block DP-AUX, prio M4 draft (spec/dp/README.md); field layout of RTD2797UPM, agreement 11/14
 PB7.60.rsv7_5	B7	0xB760		DPRX_AUX_ANA_0	Reserved	7:5	RSV	0x00	FACTORY_SETUP=1	1 both writes of the AUX set-up (0x20, 0x21) carry 1 in bits 7:5 (bit 5)						m4		block DP-AUX, prio M4 draft; BL-149 part B (silma2 bl-149c / bl-149d): the reference build reads 0x2D from 50 ms (7:5 = 1, it writes bit 5: 0x20 / 0x21), Silma 0x0D = the reset; bits 7 / 6 / 5 = enables of AUX channels 0 / 1 / 2 (7 / 6 only); lead for the M4 DP AUX set-up (Silma leaves bit 5 0); no A/B on this bench (no DP source)
 PB7.60.reg_aux_sers	B7	0xB760		DPRX_AUX_ANA_0	reg_aux_sers	4:2	RW	0x03								m4		block DP-AUX, prio M4 draft

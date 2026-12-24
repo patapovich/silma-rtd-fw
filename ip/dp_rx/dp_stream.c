@@ -9,14 +9,16 @@
 #include "ip/dp_rx/dp_rx.h"
 #include "ip/dp_rx/dp_stream.h"
 #include "ip/dp_rx/dp_lane.h" /* dp_lane_errors() */
+#include "chip/chip.h"
 #include "chip_fields.h"
 #include "hal/delay.h"
 #include "hal/reg.h"
-#include "ip/measure/measure.h" /* measure_input() */
+#include "ip/measure/measure.h" /* measure_input_dp(), measure_watch_dp() */
 #include "kernel/k.h"           /* k_now16() */
 #include "lib/dp_clk.h"
 #include "lib/dp_msa.h"
 #include "lib/dp_sink.h"
+#include "lib/long_div.h"
 
 /* a 1-bit field off or on */
 #define FIELD_OFF 0u
@@ -48,9 +50,20 @@ static void dbg_vbid(uint8_t vbid)
 	if (REG_VTEST(DPRX_VBID_NO_VIDEO, vbid) != 0u)
 		strm_dbg.no_video++;
 }
+
+/* the CRC over the pixels handed to the scaler and the place the capture sees them at, for the
+ * debug slave (spec/dp/README.md)
+ */
+static void dbg_out_crc(void)
+{
+	measure_window_dbg();
+	reg_fwr(DPRX_OUT_CRC_CTRL_CRC_START, FIELD_OFF);
+	reg_fwr(DPRX_OUT_CRC_CTRL_CRC_START, FIELD_ON);
+}
 #else
 #define dbg_lanes()    ((void)0)
 #define dbg_vbid(vbid) ((void)(vbid))
+#define dbg_out_crc()  ((void)0)
 #endif
 
 /*
@@ -257,7 +270,7 @@ static void out_rgb(uint8_t v)
 		v);
 }
 
-/* the output off; the scaler's input back to the HDMI receiver, whose measure expects it there */
+/* the output off */
 static void strm_off(void)
 {
 	if (strm.step == STEP_OFF)
@@ -267,7 +280,6 @@ static void strm_off(void)
 	reg_fwr(DPRX_SCLK_SDM_OCLK_EN, FIELD_OFF);
 	reg_fwr(DPRX_GEN_CTRL_DISP_EN, FIELD_OFF);
 	reg_fwr(DPRX_SCLK_PLL_PWR_REG_DPLL_PWDN, FIELD_ON);
-	measure_input(MEASURE_INPUT_HDMI);
 }
 
 static void strm_next(uint8_t step)
@@ -316,6 +328,7 @@ static void strm_timing(void)
 	reg_wr_byte(DPRX_GEN_VSDLY_EVEN_HI, REG_FIELDS_OFF);
 	reg_wr(DPRX_GEN_VSDLY_EVEN_MID_REG, HI8(strm_clk.vs_delay));
 	reg_wr(DPRX_GEN_VSDLY_EVEN_LO_REG, LO8(strm_clk.vs_delay));
+	reg_fwr(DPRX_GEN_MODE_DRR_MODE, FIELD_OFF);
 	reg_wr_byte(DPRX_GEN_CTRL, REG_FIELDS_OFF);
 	reg_wr_byte(DPRX_PIXGEN_CTRL, reg_fval(DPRX_PIXGEN_CTRL_COLORBIT, DEPTH_8));
 }
@@ -333,6 +346,8 @@ static void strm_timing(void)
 /* the factory's time after each step of the PLL's start, in ms */
 #define PLL_STEP_MS 2u
 #define US_PER_MS   1000u /* the unit */
+/* a spare bit of the PLL the factory clears, meaning open */
+#define PLL_SPARE 0x02u
 /* the PLL's codes hold N less 2; N = the link rate code */
 #define PLL_N_LESS 2u
 
@@ -354,6 +369,7 @@ static void strm_pll(void)
 		    reg_fval(DPRX_SCLK_PLL_WD_REG_DPLL_VCOMD, VCO_LEVEL) |
 			    reg_fval(DPRX_SCLK_PLL_WD_REG_DPLL_RESERVE, FIELD_ON) |
 			    reg_fval(DPRX_SCLK_PLL_WD_REG_DPLL_STOP, FIELD_ON));
+	reg_upd(DPRX_SCLK_PLL_RSV_REG, PLL_SPARE, REG_FIELDS_OFF);
 	reg_wr(DPRX_SCLK_PLL_DIVS_REG, strm_clk.div_s);
 	reg_wr(DPRX_SCLK_OFFS_LO_REG, strm_clk.offs_lo);
 	reg_wr(DPRX_SCLK_OFFS_MID_REG, strm_clk.offs_mid);
@@ -420,11 +436,16 @@ static void track_fast(void)
 	track_look(strm_clk.slow != 0u ? TRACK_LIMIT_SLOW : TRACK_LIMIT);
 }
 
+/* the made VB-ID's place, first and last count */
+#define MADE_VBID_AT 2u
+
 static void track_fine(void)
 {
 	track_codes(TRACK_I_FINE, strm_clk.track_p);
 	PUT16(DPRX_SCLK_HALF_LINE, strm_clk.half_line);
 	reg_fwr(DPRX_SCLK_VBID_MANUAL_VBID_SEL, FIELD_ON);
+	reg_wr_byte(DPRX_MADE_VBID, reg_fval(DPRX_MADE_VBID_BE_START_NUM, MADE_VBID_AT) |
+					    reg_fval(DPRX_MADE_VBID_BE_END_NUM, MADE_VBID_AT));
 	reg_wr_byte(DPRX_SCLK_SDM, reg_fval(DPRX_SCLK_SDM_SDM_EN, FIELD_ON) |
 					   reg_fval(DPRX_SCLK_SDM_HS_TRACKING_NEW_MODE, FIELD_ON));
 	track_look(TRACK_LIMIT_FINE);
@@ -463,7 +484,18 @@ static void strm_start(void)
 		return;
 	}
 	strm_next(STEP_FAST);
-	measure_input(MEASURE_INPUT_DP);
+	/* a FIFO fault is watched here (fifo_fault()): the chip does not switch the output off */
+	reg_upd(DPRX_VIDEO_WD_REG,
+		DPRX_VIDEO_WD_VWD_BY_VFIFO_OVF_EN_MASK | DPRX_VIDEO_WD_VWD_BY_VFIFO_UDF_EN_MASK,
+		REG_FIELDS_OFF);
+	measure_input_dp();
+	/* the periods as the HDMI input's measure gives them: measure clocks of a line, lines */
+	LDIV.n = (uint32_t)CHIP_MEAS_CLK_KHZ * dprx_mode.t.h_total;
+	LDIV.d = dprx_mode.t.pixel_khz;
+	long_div_far();
+	dprx_mode.t.h_period = (uint16_t)LDIV.q;
+	dprx_mode.t.v_period = dprx_mode.t.v_total;
+	measure_watch_dp(&dprx_mode.t);
 	strm_timing();
 	strm_pll();
 	track_fast();
@@ -512,6 +544,8 @@ static void strm_run(uint16_t tick)
 		if (!fifo_fault()) {
 			out_rgb(REG_FIELDS_ON);
 			reg_fwr(DPRX_SCLK_SDM_OCLK_EN, FIELD_ON);
+			measure_watch_dp_go();
+			dbg_out_crc();
 			strm_shown(STEP_ON);
 			return;
 		}

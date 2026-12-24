@@ -10,17 +10,9 @@
 #define SILMA_SVC_SVC_AUDIO_H
 
 #include "port/compiler.h"
+#include "audio_cfg.h" /* BOARD_AUDIO_AMP_RELEASE, AUD_DAC_*_MS, AUD_RAMP_DOWN_MAX_MS */
 #include "kernel/kshared.h"
 #include "lib/records.h" /* bool */
-
-/*
- * (spec/board/pcb800869_audio.tsv amp_release = forbidden): a board whose
- * description does not allow the amp release keeps the amp muted in every state; the board audio
- * generator will define it per board
- */
-#ifndef BOARD_AUDIO_AMP_RELEASE
-#define BOARD_AUDIO_AMP_RELEASE 0
-#endif
 
 /* svc_audio_state answers (interface codes) */
 #define AUD_ST_OFF       0u /* DAC powered down */
@@ -32,15 +24,6 @@
 #define AUD_ST_PLAY      6u /* playing (amp released only where the board allows it) */
 #define AUD_ST_RAMP_DOWN 7u /* amp muted, volume ramping down */
 
-/*
- * DAC start stage lengths, stock times 633 / 875 / 1387 / 1493 ms (spec/audio/README.md
- * A16; spec/board/pcb800869_audio.tsv dac_*_ms)
- */
-#define AUD_DAC_CHARGE_MS 100u
-#define AUD_DAC_DEPOP_MS  500u
-#define AUD_DAC_NORMAL_MS 100u
-/* belief: longest wait for the volume ramp down on a mute (O4; no trace holds a mute) */
-#define AUD_RAMP_DOWN_MAX_MS 400u
 /*
  * longest volume ramp up before the service gives up and mutes again (the mute ramp of
  * O4 is bounded by 400 ms); the amp stays muted meanwhile
@@ -77,7 +60,7 @@ extern struct audio_view XDATA __at(X_AUDIO_VIEW) aud_view;
  * audio_fifo_watch() - receiver verb: arm or disarm the FIFO watchdog (A9)
  * @on: 0 = disarm; else clear the FIFO flags and arm
  *
- * Context: main (ip/hdmi_rx/mac_audio_play.c).
+ * Context: main (svc/svc_audio_run.c hands it to the receiver that plays).
  */
 void audio_fifo_watch(uint8_t on);
 

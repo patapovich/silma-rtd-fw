@@ -33,6 +33,9 @@ meas_step_lines_max	92	16 B code lines, emu2: the most one page step without osd
 meas_last_lines_max	146	16 B code lines, emu2: the last page step (osd_page_place + step) at 180
 meas_step64_us	1856	us, emu2: worst page step at 64 B per step (picture page at 180, a step that completes a 180 tile, interrupts taken in the step included); under the 3058 us of page_step_bytes
 meas_last64_us	953	us, emu2: last page step at 64 B per step (osd_page_place + step, picture page at 180); under page_step_us
+text_step_us	2500	us, upper bound of a page step that puts one tile of a text together (osd_text_tile, a step of its own); under the 3058 us of page_step_bytes
+meas_text_step_cyc	48014	cycles, emu2: the slowest page step of the picture and system pages at 0 and 180 with the texts put together from letters (system page at 180), interrupts not counted
+meas_text_step_lines	94	16 B code lines, emu2: the most such a step touched
 boot_nonreset_writes	1	off-state writes before the first page (svc_osd build(), osd_setup; not at EV_START, which runs before the group-A ready check: emu2 E1a.3, 2026-12-14) whose value differs from the reset value
 digit_cell_cycles	395	cycles per digit cell of osd_page_digits: the cell's code lookup in bank 2 and its 3 port bytes
 digit_call_cycles	8834	cycles of one osd_page_digits besides its cells (row address, bank calls), from the slowest call measured

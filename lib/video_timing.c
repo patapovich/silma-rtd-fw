@@ -174,21 +174,28 @@ bool video_timing_counting(const struct video_timing XDATA *t, uint16_t count,
 			   uint8_t tol_shift) BANKED
 {
 	uint16_t rate_100khz = tmds_rate_100khz(count);
-	uint32_t clock_khz = rate_100khz * KHZ_PER_100KHZ;
-	uint32_t meas_khz = CHIP_MEAS_CLK_KHZ;
-	uint32_t line_khz;
-	uint32_t tol;
 
 	if (!t->h_period || t->v_period <= t->v_active || t->h_total <= t->h_active)
 		return false;
+	/*
+	 * the long division (lib/long_div.h); its operands also hold the 32-bit steps after it, so
+	 * the compiler needs no temporaries in internal RAM for them
+	 */
 	if (rate_100khz >= CHIP_MEAS_DIV2_100KHZ)
-		meas_khz >>= 1;
-	LDIV.n = (uint32_t)t->h_total * meas_khz; /* the long division (lib/long_div.h) */
+		LDIV.n = t->h_total * (CHIP_MEAS_CLK_KHZ >> 1);
+	else
+		LDIV.n = t->h_total * CHIP_MEAS_CLK_KHZ;
 	LDIV.d = t->h_period;
-	long_div_far();
-	line_khz = LDIV.q;
-	tol = clock_khz >> tol_shift;
-	return line_khz + tol >= clock_khz && line_khz <= clock_khz + tol;
+	long_div_far(); /* LDIV.q: H total x line rate, kHz */
+	LDIV.d = rate_100khz * KHZ_PER_100KHZ;
+	if (LDIV.q < LDIV.d)
+		LDIV.n = LDIV.d - LDIV.q;
+	else
+		LDIV.n = LDIV.q - LDIV.d;
+	LDIV.d >>= tol_shift;
+	if (LDIV.n > LDIV.d) /* further apart than the tolerance */
+		return false;
+	return true;
 }
 
 /**

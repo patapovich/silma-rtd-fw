@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""gate_dbgallow.py GEN_DIR OBJ_DIR LINK_DIR SPEC_DIR [--debug 0|1] [--lab 0|1] [--dp 0|1] [--xram FIRST:LAST]
-[--report OUT]
+"""gate_dbgallow.py GEN_DIR OBJ_DIR LINK_DIR SPEC_DIR --chip CHIP [--debug 0|1] [--lab 0|1] [--dp 0|1]
+[--xram FIRST:LAST] [--report OUT]
 
 The debug slave's allowlists (spec/debug_peek_allow.tsv, spec/debug_poke_allow.tsv, generated into
 GEN_DIR/dbg_tables.json by tools/gen_debug_tables.py) against the recovery rules, on every build. The checks do not
 trust the allowlists' own refuse rows:
   PO-NW     a poke-allowed address is the target of a rule of spec/never_write.tsv (GEN_DIR/nw_rules.json, any
-            kind, any value): never-write registers are never poke targets
+            kind, any value): never-write registers are never poke targets. One exception, in LAB builds only (--lab 1):
+            the registers of rule M1B.LAB.HDCP (nw_rules.json 'lab_hdcp'), each under its own value mask and behind
+            its gate, and only against the one never-write rule it names
   PO-XRAM   a poke-allowed address lies in the linker XRAM window (--xram): SDCC's large model keeps parameters and
             locals there (register addresses and values on their way to a write)
   PO-REG    a poke-allowed register (outside XDATA RAM D700-DFFF) that is not a register row of
-            spec/chip/rl6492/regs.tsv, or that comes from an allow row wider than one register
-  PK-RANGE  a peek-allowed address outside XDATA RAM (D700-DFFF, E800-FCFF), the MCU registers (FD00-FFFF) and the
-            scaler pages that spec/chip/rl6492/regs.tsv specifies (a read of a page whose power domain is off may stall
+            spec/chip/<chip>/regs.tsv, or that comes from an allow row wider than one register
+  PK-RANGE  a peek-allowed address outside XDATA RAM (D700-DFFF, --xram), the MCU registers (FD00-FFFF) and the
+            scaler pages that spec/chip/<chip>/regs.tsv specifies (a read of a page whose power domain is off may stall
             the bus cycle, open fact OF-VCCKOFF); this also refuses the DDC RAM window E000-E7FF
-  PK-GATE   a peek- or poke-allowed address on a page that no M0 row of the register table (spec/chip/rl6492/
+  PK-GATE   a peek- or poke-allowed address on a page that no M0 row of the register table (spec/chip/<chip>/
             regs.tsv, column use) specifies, without a gate (GA, TX or DCLK: spec/edp/debug_panel.md); the power-group controls P0_09, P0_F0
             and P0_F1 are always on (they switch group A) and need none, and neither do the clock and crystal
             controls P80_06, P80_0E, P80_0F (page 80 lies outside the power groups; row PK.P80.CLK, round 3)
@@ -40,7 +42,7 @@ image must be the generated one:
             a mask over a forbidden bit (LC-BITS)
   LW-PAGE   a row outside the pages 9C, 9D, 38, 55, or with another gate than its page's (TX for 9C/9D, GA for 38/55)
   LW-NW     a row on a never-write target (any rule of GEN_DIR/nw_rules.json, any kind)
-  LW-REG    a row that is not a register row of spec/chip/rl6492/regs.tsv
+  LW-REG    a row that is not a register row of spec/chip/<chip>/regs.tsv
   LW-ONLY   a row on page 9C outside the HPD block, on page 38 other than P38_D4, on page 55 other than P55_00/P55_73,
             or on a register the rule never allows (the AUX start and request ports, the AUX flags and interrupt
             enables, the HPD interrupt enables, P38_D5 with the CMU watchdog enable)
@@ -59,7 +61,6 @@ RAM_POKE = (0xD700, 0xDFFF)
 GATE_FREE = (0x0009, 0x00F0, 0x00F1,    # power-group controls: always on (spec/edp/power_domain.md)
              0x8006, 0x800E, 0x800F)    # clock and crystal controls, outside the power groups (PK.P80.CLK, round 3)
 LAB_BLOCK = (0xD8C0, 0xD8FF)
-RAM_PEEK = ((0xD700, 0xDFFF), (0xE800, 0xFCFF))
 XFR = (0xFD00, 0xFFFF)
 GATE_TC = 0x08                          # tools/gen_debug_tables.py GATES['TC'], kernel/isr_exint1.c GATE_TC
 TC_PAGES = (0x66, 0x7F, 0xB7, 0x1C, 0x0B, 0xB5)   # USB-C CC, VBUS ADC, DP AUX, D0 PHY digital, DP lane logic, DP stream (spec/dp/debug_peek_allow_dp.tsv)
@@ -81,7 +82,7 @@ def ihx_bytes(path):
     return mem
 
 
-def spec_regs(spec, chip='rl6492'):
+def spec_regs(spec, chip):
     """register addresses, scaler pages of the register table, and the pages no M0 row specifies (spec/chip/<chip>/
     regs.tsv, column use: a page only the M1a or M1b rows name is behind a power-group gate)"""
     xd, pages, m0pages = set(), set(), set()
@@ -131,7 +132,7 @@ def lab_cdr_check(tabs, nwj, nw, regs, errs, info):
             if nr['kind'] != 'sfrbit' and nr['first'] <= a <= nr['last']:
                 errs.append('LC-NW     %s: 0x%04X is a never-write target (%s, kind %s)' % (k, a, nr['key'], nr['kind']))
         if a not in regs:
-            errs.append('LC-REG    %s: 0x%04X is not a register row of spec/chip/rl6492/regs.tsv' % (k, a))
+            errs.append('LC-REG    %s: 0x%04X is not a register row of the chip\'s regs.tsv' % (k, a))
         if any(lo <= a <= hi for lo, hi in rule['never']):
             errs.append('LC-ONLY   %s: 0x%04X is a register no LAB CDR row may name' % (k, a))
         only = rule.get('only', {}).get('%02X' % (a >> 8))
@@ -153,10 +154,13 @@ def main():
     dp = opt('--dp', '0') == '1'
     xf, xl = (int(x, 0) for x in opt('--xram', '0xE800:0xFCFF').split(':'))
     report = opt('--report')
+    chip = opt('--chip')
+    if not chip:
+        sys.exit('gate_dbgallow: --chip CHIP names the register table spec/chip/<chip>/regs.tsv')
     tabs = json.load(open(os.path.join(gen, 'dbg_tables.json')))
     nwj = json.load(open(os.path.join(gen, 'nw_rules.json')))
     nw = nwj['rules']
-    regs, pages, gated_pages = spec_regs(spec)
+    regs, pages, gated_pages = spec_regs(spec, chip)
     errs, info = [], []
 
     poke, poke_gate = {}, {}
@@ -170,11 +174,21 @@ def main():
         for a in range(f, l + 1):
             peek_gate[a] = g
 
+    # M1B.LAB.HDCP: address -> (value mask, the never-write rule it opens), LAB builds only
+    lab_open, lab_gate = {}, None
+    if lab and nwj.get('lab_hdcp'):
+        lab_open = {a: (m, k) for a, m, k in nwj['lab_hdcp']['pokes']}
+        lab_gate = tabs['gates'][nwj['lab_hdcp']['gate']]
+
+    def opened(a, key):
+        m, k = lab_open.get(a, (0, None))
+        return k == key and poke[a] & ~m == 0 and poke_gate[a] == lab_gate
+
     # PO-NW: one line per never-write rule and address span it shares with the poke set
     for r in nw:
         if r['kind'] == 'sfrbit':
             continue
-        hit = [a for a in range(r['first'], r['last'] + 1) if a in poke]
+        hit = [a for a in range(r['first'], r['last'] + 1) if a in poke and not opened(a, r['key'])]
         for lo, hi in spans(hit):
             errs.append('PO-NW     poke allowed at %s, a never-write target (%s, kind %s)' % (fmt(lo, hi), r['key'], r['kind']))
     # PO-XRAM
@@ -184,7 +198,7 @@ def main():
     for lo, hi in spans(a for a in poke if not (RAM_POKE[0] <= a <= RAM_POKE[1]) and not (xf <= a <= xl)):
         for a in range(lo, hi + 1):
             if a not in regs:
-                errs.append('PO-REG    poke allowed at 0x%04X, which is not a register row of spec/chip/rl6492/regs.tsv' % a)
+                errs.append('PO-REG    poke allowed at 0x%04X, which is not a register row of the chip\'s regs.tsv' % a)
     for r in tabs['poke_rows']:
         if r['kind'] != 'allow' or RAM_POKE[0] <= r['first'] and r['last'] <= RAM_POKE[1]:
             continue
@@ -193,11 +207,11 @@ def main():
                 r['key'], fmt(r['first'], r['last'])))
     # PK-RANGE
     def peek_ok(a):
-        if any(lo <= a <= hi for lo, hi in RAM_PEEK) or XFR[0] <= a <= XFR[1]:
+        if any(lo <= a <= hi for lo, hi in (RAM_POKE, (xf, xl))) or XFR[0] <= a <= XFR[1]:
             return True
         return a < 0xD700 and (a >> 8) in pages
     for lo, hi in spans(a for a in peek if not peek_ok(a)):
-        errs.append('PK-RANGE  peek allowed at %s: not RAM, an MCU register or a scaler page of spec/chip/rl6492/regs.tsv' % fmt(lo, hi))
+        errs.append('PK-RANGE  peek allowed at %s: not RAM, an MCU register or a scaler page of the chip\'s regs.tsv' % fmt(lo, hi))
     # PK-GATE: group-A pages only behind a gate
     for what, gates in (('peek', peek_gate), ('poke', poke_gate)):
         bad = [a for a, g in gates.items() if a < 0xD700 and (a >> 8) in gated_pages and a not in GATE_FREE and g == 0]
@@ -222,7 +236,7 @@ def main():
     for lo, hi in spans(a for a in on_tc if not peek_gate[a] & GATE_TC):
         errs.append('PK-TC     peek at %s without the gate TC (USB-C / DP receiver page)' % fmt(lo, hi))
     for lo, hi in spans(a for a in on_tc if a not in regs):
-        errs.append('PK-TC     peek at %s: not a register row of spec/chip/rl6492/regs.tsv' % fmt(lo, hi))
+        errs.append('PK-TC     peek at %s: not a register row of the chip\'s regs.tsv' % fmt(lo, hi))
     if on_tc:
         info.append('TC pages: %d addresses in %d spans, all behind TC' % (len(on_tc), len(spans(on_tc))))
     # PK-REFUSE
@@ -265,7 +279,7 @@ def main():
                 if nr['kind'] != 'sfrbit' and nr['first'] <= a <= nr['last']:
                     errs.append('LW-NW     %s: 0x%04X is a never-write target (%s, kind %s)' % (k, a, nr['key'], nr['kind']))
             if a not in regs:
-                errs.append('LW-REG    %s: 0x%04X is not a register row of spec/chip/rl6492/regs.tsv' % (k, a))
+                errs.append('LW-REG    %s: 0x%04X is not a register row of the chip\'s regs.tsv' % (k, a))
             if pg in rule['only'] and not any(lo <= a <= hi for lo, hi in rule['only'][pg]):
                 errs.append('LW-ONLY   %s: 0x%04X is outside the registers page %s may name' % (k, a, pg))
             if any(lo <= a <= hi for lo, hi in rule['never']):

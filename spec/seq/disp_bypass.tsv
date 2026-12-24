@@ -27,7 +27,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 26	PORT	P00:0x0033/0x0034[10]	-	-	-	derived	SCALER_SU_H_COEF_INIT	value: HSU ? ((fifo_w + out_w) x 128 / out_w) & 0xFF : 0xFF; read FF at N30 1:1, matches 1:1; scale-up 800x600 reads B2, as the reference; at a non-exact ratio (1600x254) the port holds this formula, the rounding is Silma's own choice	-	-	main	P00.34[10]	-	-
 27	RMW	P00:0x0037	0x30	-	-	derived	SCALER_SU_FIXED_COEF: scale-up filter: fixed coefficients per axis	value: (!HSU) << 5 | (!VSU) << 4	-	-	main	P00.37	-	-
 28	RMW	P00:0x0032	0x03	-	-	derived	SCALER_SU_CTRL: scale-up control: main H/V scaling enables (1:0), odd-line controls, display SRAM busy (5)	value: 0x01 | VSU << 1	-	-	main	P00.32	-	-
-29	NOTE	-	-	-	-	const	scale filter coefficient tables: not loaded in beta-1	only needed when scaling; own coefficients come with the scaling milestone; at 1:1 the bypass ignores them	-	-	main	-	-	-
+29	NOTE	-	-	-	-	const	scale filter coefficient tables: not loaded in beta-1	only loaded when scaling (disp_scale steps 27-31). At 1:1 the bypass ignores them: reference build loads its own tables there, Silma none, and the picture CRC is the same	-	-	main	-	-	-
 30	PORT	P00:0x0030/0x0031[00]	-	-	-	derived	MEM_FIFO_WIN_HI	value: ((fifo_w >> 8) & 0xF) << 4 | (fifo_h >> 8) & 0xF	-	-	main	P00.31[00]	-	-
 31	PORT	P00:0x0030/0x0031[01]	-	-	-	derived	MEM_FIFO_READ_WIDTH	value: fifo_w & 0xFF	-	-	main	P00.31[01]	-	-
 32	PORT	P00:0x0030/0x0031[02]	-	-	-	derived	MEM_FIFO_WRITE_LEN	value: fifo_h & 0xFF	-	-	main	P00.31[02]	-	-

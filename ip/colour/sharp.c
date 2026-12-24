@@ -18,16 +18,14 @@ void colour_sharp(uint8_t step) BANKED
 
 	if (step == SHARP_OFF) {
 		/*
-		 * The enable is never cleared: doing so under a picture can leave the peaked lane
+		 * The block stays on: clearing its enable under a picture can leave the peaked lane
 		 * (green for RGB) at one held level until the block is on again
-		 *. On with every part off passes the picture unchanged, the
-		 * state of the factory firmware; a block that no step
-		 * turned on keeps its reset values.
+		 *, and turning it on under a picture can spoil one frame
+		 * (OF-COLOUR-SHP-FIRST). On with every part off passes the picture unchanged, the
+		 * state of the factory firmware.
 		 */
-		if (reg_ftest(COLOR_SHP_CTRL0_REG_SHARP_EN)) {
-			reg_wr(COLOR_SHP_CTRL1_REG, REG_FIELDS_OFF);
-			reg_wr_byte(COLOR_SHP_CTRL0, COLOR_SHP_CTRL0_REG_SHARP_EN_ON);
-		}
+		reg_wr(COLOR_SHP_CTRL1_REG, REG_FIELDS_OFF);
+		reg_wr_byte(COLOR_SHP_CTRL0, COLOR_SHP_CTRL0_REG_SHARP_EN_ON);
 		return;
 	}
 	/* the gain doubles from step to step */

@@ -545,7 +545,7 @@ uint8_t pd_sink_tx_done(bool ok, uint16_t now)
 	return PD_ACT_NONE;
 }
 
-void pd_sink_hpd(bool high, bool irq)
+void pd_sink_hpd(bool high, bool irq) BANKED
 {
 	pd.hpd = high;
 	if (high && irq)
@@ -616,7 +616,7 @@ uint8_t pd_sink_state(void)
 	return pd.st;
 }
 
-uint8_t pd_sink_dp(uint8_t XDATA *pin)
+uint8_t pd_sink_dp(uint8_t XDATA *pin) BANKED
 {
 	if (pin != 0)
 		*pin = pd.dp == PD_DP_CONFIGURED ? pd.pin : 0u;
@@ -628,7 +628,7 @@ uint8_t pd_sink_rev(void)
 	return pd.rev;
 }
 
-uint8_t pd_sink_hpd_told(void)
+uint8_t pd_sink_hpd_told(void) BANKED
 {
 	/* an Attention in flight: the source knows the level before it until its result */
 	if (pd.tx_wait && pd.att) {
