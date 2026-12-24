@@ -1,0 +1,175 @@
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_fake_ip tests/host/test_fake_ip.c tests/host/fake_ip/fake_ip.c \
+	lib/audio.c lib/audio_play.c lib/bl_duty.c lib/bootrec_calc.c lib/cdr_learn.c lib/cec_tv.c lib/crc32.c lib/disp_plan.c lib/disp_tune.c lib/dp_clk.c lib/dp_link.c lib/dp_msa.c lib/dp_sink.c lib/edid_feat.c lib/edid_gen.c lib/info_calc.c lib/ir_key.c lib/key_event.c lib/key_scan.c lib/link_quality.c lib/long_div.c lib/mccs.c lib/mccs_caps.c lib/mode_policy.c lib/osd_menu.c lib/panel_facts.c lib/pd.c lib/rate_window.c lib/settings_log.c lib/settings_values.c lib/tmds_rate.c lib/video_timing.c lib/work_arena.c lib/xcopy.c board/pcb800869/ir_cfg.c svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_hdmi_pwr.c svc/svc_disp.c svc/svc_disp_pic.c svc/svc_osd.c svc/svc_osd_live.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_hdmi tests/host/test_svc_hdmi.c tests/host/fake_ip/fake_ip.c \
+	lib/audio.c lib/audio_play.c lib/bl_duty.c lib/bootrec_calc.c lib/cdr_learn.c lib/cec_tv.c lib/crc32.c lib/disp_plan.c lib/disp_tune.c lib/dp_clk.c lib/dp_link.c lib/dp_msa.c lib/dp_sink.c lib/edid_feat.c lib/edid_gen.c lib/info_calc.c lib/ir_key.c lib/key_event.c lib/key_scan.c lib/link_quality.c lib/long_div.c lib/mccs.c lib/mccs_caps.c lib/mode_policy.c lib/osd_menu.c lib/panel_facts.c lib/pd.c lib/rate_window.c lib/settings_log.c lib/settings_values.c lib/tmds_rate.c lib/video_timing.c lib/work_arena.c lib/xcopy.c board/pcb800869/ir_cfg.c svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_hdmi_pwr.c svc/svc_disp.c svc/svc_disp_pic.c svc/svc_osd.c svc/svc_osd_live.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSVC_CEC_IMAGE=1 -Wmissing-prototypes -o build/host/test_svc_hdmi_cec tests/host/test_svc_hdmi.c \
+	tests/host/fake_ip/fake_ip.c lib/audio.c lib/audio_play.c lib/bl_duty.c lib/bootrec_calc.c lib/cdr_learn.c lib/cec_tv.c lib/crc32.c lib/disp_plan.c lib/disp_tune.c lib/dp_clk.c lib/dp_link.c lib/dp_msa.c lib/dp_sink.c lib/edid_feat.c lib/edid_gen.c lib/info_calc.c lib/ir_key.c lib/key_event.c lib/key_scan.c lib/link_quality.c lib/long_div.c lib/mccs.c lib/mccs_caps.c lib/mode_policy.c lib/osd_menu.c lib/panel_facts.c lib/pd.c lib/rate_window.c lib/settings_log.c lib/settings_values.c lib/tmds_rate.c lib/video_timing.c lib/work_arena.c lib/xcopy.c board/pcb800869/ir_cfg.c svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_hdmi_pwr.c svc/svc_disp.c svc/svc_disp_pic.c svc/svc_osd.c svc/svc_osd_live.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/arena/test_dp_clk tests/host/test_dp_clk.c lib/dp_clk.c lib/long_div.c lib/work_arena.c tests/host/work_arena_poison.c tests/host/work_arena_wrap_clk.c -Wl,--wrap=dp_clk_plan -lm
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/arena/test_mode_policy tests/host/test_mode_policy.c lib/mode_policy.c lib/xcopy.c lib/work_arena.c lib/long_div.c \
+	tests/host/work_arena_poison.c tests/host/work_arena_wrap_mp.c -Wl,--wrap=mode_policy_decide -Wl,--wrap=mode_policy_start
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/arena/test_edid_caps tests/host/test_edid_caps.c lib/edid_gen.c board/pcb800869/edid_cfg.c \
+	lib/mode_policy.c lib/xcopy.c lib/work_arena.c lib/long_div.c panel/lp097qx1.c -lm tests/host/work_arena_poison.c tests/host/work_arena_wrap_mp.c -Wl,--wrap=mode_policy_decide -Wl,--wrap=mode_policy_start
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/arena/test_disp_plan tests/host/test_disp_plan.c lib/disp_plan.c lib/xcopy.c lib/work_arena.c lib/long_div.c ip/dpll/dpll_fit.c \
+	lib/mode_policy.c tests/host/work_arena_poison.c tests/host/work_arena_wrap_mp.c -Wl,--wrap=mode_policy_decide -Wl,--wrap=mode_policy_start tests/host/work_arena_wrap_dp.c -Wl,--wrap=disp_dpll_nf -Wl,--wrap=disp_plan_1to1 -Wl,--wrap=disp_plan_scaled -Wl,--wrap=disp_sync_bob -Wl,--wrap=disp_scale_bob -Wl,--wrap=disp_scale_plan -Wl,--wrap=disp_fsync_ok -Wl,--wrap=disp_sync_delay -Wl,--wrap=disp_stream
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -Wmissing-prototypes -c -o build/host/svc_hdmi_dp.o svc/svc_hdmi.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -Wmissing-prototypes -c -o build/host/svc_hdmi_glitch_dp.o \
+	svc/svc_hdmi_glitch.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -Wmissing-prototypes -c -o build/host/svc_hdmi_pwr_dp.o svc/svc_hdmi_pwr.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -Wmissing-prototypes -c -o build/host/test_svc_hdmi_dp.o \
+	tests/host/test_svc_hdmi.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_disp tests/host/test_svc_disp.c tests/host/fake_ip/fake_ip.c \
+	lib/audio.c lib/audio_play.c lib/bl_duty.c lib/bootrec_calc.c lib/cdr_learn.c lib/cec_tv.c lib/crc32.c lib/disp_plan.c lib/disp_tune.c lib/dp_clk.c lib/dp_link.c lib/dp_msa.c lib/dp_sink.c lib/edid_feat.c lib/edid_gen.c lib/info_calc.c lib/ir_key.c lib/key_event.c lib/key_scan.c lib/link_quality.c lib/long_div.c lib/mccs.c lib/mccs_caps.c lib/mode_policy.c lib/osd_menu.c lib/panel_facts.c lib/pd.c lib/rate_window.c lib/settings_log.c lib/settings_values.c lib/tmds_rate.c lib/video_timing.c lib/work_arena.c lib/xcopy.c board/pcb800869/ir_cfg.c svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_hdmi_pwr.c svc/svc_disp.c svc/svc_disp_pic.c svc/svc_osd.c svc/svc_osd_live.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/arena/test_dpll_nf tests/host/test_dpll_nf.c lib/disp_plan.c lib/mode_policy.c lib/xcopy.c lib/work_arena.c lib/long_div.c \
+	ip/dpll/dpll_fit.c panel/lp097qx1.c -lm tests/host/work_arena_poison.c tests/host/work_arena_wrap_mp.c -Wl,--wrap=mode_policy_decide -Wl,--wrap=mode_policy_start tests/host/work_arena_wrap_dp.c -Wl,--wrap=disp_dpll_nf -Wl,--wrap=disp_plan_1to1 -Wl,--wrap=disp_plan_scaled -Wl,--wrap=disp_sync_bob -Wl,--wrap=disp_scale_bob -Wl,--wrap=disp_scale_plan -Wl,--wrap=disp_fsync_ok -Wl,--wrap=disp_sync_delay -Wl,--wrap=disp_stream
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_BL_PWM=1 -Wmissing-prototypes -c -o build/host/svc_osd_rel.o svc/svc_osd.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_hdmi_dp build/host/test_svc_hdmi_dp.o build/host/svc_hdmi_dp.o \
+	build/host/svc_hdmi_glitch_dp.o build/host/svc_hdmi_pwr_dp.o tests/host/fake_ip/fake_ip.c \
+	lib/audio.c lib/audio_play.c lib/bl_duty.c lib/bootrec_calc.c lib/cdr_learn.c lib/cec_tv.c lib/crc32.c lib/disp_plan.c lib/disp_tune.c lib/dp_clk.c lib/dp_link.c lib/dp_msa.c lib/dp_sink.c lib/edid_feat.c lib/edid_gen.c lib/info_calc.c lib/ir_key.c lib/key_event.c lib/key_scan.c lib/link_quality.c lib/long_div.c lib/mccs.c lib/mccs_caps.c lib/mode_policy.c lib/osd_menu.c lib/panel_facts.c lib/pd.c lib/rate_window.c lib/settings_log.c lib/settings_values.c lib/tmds_rate.c lib/video_timing.c lib/work_arena.c lib/xcopy.c board/pcb800869/ir_cfg.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_disp.c svc/svc_disp_pic.c svc/svc_osd.c svc/svc_osd_live.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_BL_PWM=1 -Wmissing-prototypes -c -o build/host/test_svc_osd_rel.o \
+	tests/host/test_svc_osd.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_osd build/host/test_svc_osd_rel.o build/host/svc_osd_rel.o \
+	tests/host/fake_ip/fake_ip.c lib/audio.c lib/audio_play.c lib/bl_duty.c lib/bootrec_calc.c lib/cdr_learn.c lib/cec_tv.c lib/crc32.c lib/disp_plan.c lib/disp_tune.c lib/dp_clk.c lib/dp_link.c lib/dp_msa.c lib/dp_sink.c lib/edid_feat.c lib/edid_gen.c lib/info_calc.c lib/ir_key.c lib/key_event.c lib/key_scan.c lib/link_quality.c lib/long_div.c lib/mccs.c lib/mccs_caps.c lib/mode_policy.c lib/osd_menu.c lib/panel_facts.c lib/pd.c lib/rate_window.c lib/settings_log.c lib/settings_values.c lib/tmds_rate.c lib/video_timing.c lib/work_arena.c lib/xcopy.c board/pcb800869/ir_cfg.c svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_hdmi_pwr.c svc/svc_disp.c svc/svc_disp_pic.c svc/svc_osd_live.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/arena/test_disp_plan_ref tests/host/test_disp_plan_ref.c tests/host/ref/disp_plan_ref.c lib/disp_plan.c \
+	lib/xcopy.c lib/work_arena.c lib/long_div.c ip/dpll/dpll_fit.c tests/host/work_arena_poison.c tests/host/work_arena_wrap_dp.c -Wl,--wrap=disp_dpll_nf -Wl,--wrap=disp_plan_1to1 -Wl,--wrap=disp_plan_scaled -Wl,--wrap=disp_sync_bob -Wl,--wrap=disp_scale_bob -Wl,--wrap=disp_scale_plan -Wl,--wrap=disp_fsync_ok -Wl,--wrap=disp_sync_delay -Wl,--wrap=disp_stream
+python3 tests/host/gen_upd_vectors.py build/host/arena/upd
+gen_upd_vectors: build/host/arena/upd: board2 26339 B, corrupt 26339 B, loader2 26339 B, new 26339 B, old 16245 B, stored 68132 B
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_LAYOUT_L1B=1 -DSILMA_UPD=1 -o build/host/arena/test_svc_upd tests/host/test_svc_upd.c lib/upd_flash.c lib/upd_pkg.c lib/upd_log.c lib/upd_rec.c lib/upd_ci.c lib/mccs.c lib/crc32.c lib/xcopy.c lib/work_arena.c \
+	tests/host/work_arena_poison.c tests/host/work_arena_wrap_upd.c -Wl,--wrap=upd_ci_start -Wl,--wrap=upd_ci_serve -Wl,--wrap=upd_ci_open -Wl,--wrap=upd_ci_abort -Wl,--wrap=upd_confirm
+PASS: host-test-arena (7 tests x poison 00 A5 FF)
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_BL_PWM=1 -Wmissing-prototypes -c -o build/host/svc_osd_dbg.o \
+	svc/svc_osd.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_BL_PWM=1 -Wmissing-prototypes -c -o build/host/test_svc_osd_dbg.o \
+	tests/host/test_svc_osd.c
+gcc -Ivariant/dp/board/pcb800869 -Ivariant/dp -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_DP=1 -DSILMA_BL_PWM=1 -Wmissing-prototypes -c -o build/host/svc_osd_dp.o svc/svc_osd.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_int1_dbg tests/host/test_int1_dbg.c
+gcc -Ivariant/dp/board/pcb800869 -Ivariant/dp -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_DP=1 -DSILMA_BL_PWM=1 -Wmissing-prototypes -c -o build/host/svc_osd_live_dp.o svc/svc_osd_live.c
+gcc -Ivariant/dp/board/pcb800869 -Ivariant/dp -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_DP=1 -DSILMA_BL_PWM=1 -Wmissing-prototypes -c -o build/host/test_svc_osd_dp.o tests/host/test_svc_osd.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -DSILMA_DP=1 -o build/host/test_int1_dbg_dp tests/host/test_int1_dbg.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_osd_dbg build/host/test_svc_osd_dbg.o build/host/svc_osd_dbg.o \
+	tests/host/fake_ip/fake_ip.c lib/audio.c lib/audio_play.c lib/bl_duty.c lib/bootrec_calc.c lib/cdr_learn.c lib/cec_tv.c lib/crc32.c lib/disp_plan.c lib/disp_tune.c lib/dp_clk.c lib/dp_link.c lib/dp_msa.c lib/dp_sink.c lib/edid_feat.c lib/edid_gen.c lib/info_calc.c lib/ir_key.c lib/key_event.c lib/key_scan.c lib/link_quality.c lib/long_div.c lib/mccs.c lib/mccs_caps.c lib/mode_policy.c lib/osd_menu.c lib/panel_facts.c lib/pd.c lib/rate_window.c lib/settings_log.c lib/settings_values.c lib/tmds_rate.c lib/video_timing.c lib/work_arena.c lib/xcopy.c board/pcb800869/ir_cfg.c svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_hdmi_pwr.c svc/svc_disp.c svc/svc_disp_pic.c svc/svc_osd_live.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_int1_peek tests/host/test_int1_peek.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_dp_link tests/host/test_dp_link.c tests/host/ref/dp_link_ref.c lib/dp_link.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_dp_sink tests/host/test_dp_sink.c lib/dp_sink.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_dp_msa tests/host/test_dp_msa.c lib/dp_msa.c lib/xcopy.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_osd_dp build/host/test_svc_osd_dp.o build/host/svc_osd_dp.o \
+	build/host/svc_osd_live_dp.o tests/host/fake_ip/fake_ip.c \
+	lib/audio.c lib/audio_play.c lib/bl_duty.c lib/bootrec_calc.c lib/cdr_learn.c lib/cec_tv.c lib/crc32.c lib/disp_plan.c lib/disp_tune.c lib/dp_clk.c lib/dp_link.c lib/dp_msa.c lib/dp_sink.c lib/edid_feat.c lib/edid_gen.c lib/info_calc.c lib/ir_key.c lib/key_event.c lib/key_scan.c lib/link_quality.c lib/long_div.c lib/mccs.c lib/mccs_caps.c lib/mode_policy.c lib/osd_menu.c lib/panel_facts.c lib/pd.c lib/rate_window.c lib/settings_log.c lib/settings_values.c lib/tmds_rate.c lib/video_timing.c lib/work_arena.c lib/xcopy.c board/pcb800869/ir_cfg.c svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_hdmi_pwr.c svc/svc_disp.c svc/svc_disp_pic.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_dp_clk tests/host/test_dp_clk.c lib/dp_clk.c lib/long_div.c lib/work_arena.c   -lm
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_pd tests/host/test_pd.c lib/pd.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_typec_pd tests/host/test_typec_pd.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -o build/host/test_typec_trim tests/host/test_typec_trim.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -o build/host/test_dp_lane tests/host/test_dp_lane.c chip/rl6492/seq_tables_dp.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -o build/host/test_typec tests/host/test_typec.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_tmds_rate tests/host/test_tmds_rate.c lib/tmds_rate.c lib/video_timing.c lib/xcopy.c \
+	lib/long_div.c lib/work_arena.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_link_quality tests/host/test_link_quality.c lib/link_quality.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_rate_window tests/host/test_rate_window.c lib/rate_window.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_disp_plan tests/host/test_disp_plan.c lib/disp_plan.c lib/xcopy.c lib/work_arena.c lib/long_div.c ip/dpll/dpll_fit.c \
+	lib/mode_policy.c   
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_disp_plan_ref tests/host/test_disp_plan_ref.c tests/host/ref/disp_plan_ref.c lib/disp_plan.c \
+	lib/xcopy.c lib/work_arena.c lib/long_div.c ip/dpll/dpll_fit.c  
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_disp_tune tests/host/test_disp_tune.c lib/disp_tune.c lib/long_div.c lib/work_arena.c -lm
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_measure_region tests/host/test_measure_region.c lib/video_timing.c lib/tmds_rate.c lib/xcopy.c \
+	lib/long_div.c lib/work_arena.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_csc tests/host/test_csc.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_sharp tests/host/test_sharp.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -o build/host/test_scaler_blank tests/host/test_scaler_blank.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_contrast tests/host/test_contrast.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_dpll_nf tests/host/test_dpll_nf.c lib/disp_plan.c lib/mode_policy.c lib/xcopy.c lib/work_arena.c lib/long_div.c \
+	ip/dpll/dpll_fit.c panel/lp097qx1.c -lm   
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_tmds_crc tests/host/test_tmds_crc.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_lab_ring tests/host/test_lab_ring.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_edid_gen tests/host/test_edid_gen.c lib/edid_gen.c board/pcb800869/edid_cfg.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_edid_caps tests/host/test_edid_caps.c lib/edid_gen.c board/pcb800869/edid_cfg.c \
+	lib/mode_policy.c lib/xcopy.c lib/work_arena.c lib/long_div.c panel/lp097qx1.c -lm  
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_bootrec tests/host/test_bootrec.c lib/bootrec_calc.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_panel_profile tests/host/test_panel_profile.c panel/lp097qx1.c -lm
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_seq tests/host/test_seq.c chip/rl6492/seq_tables.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -o build/host/test_seq_dp tests/host/test_seq.c chip/rl6492/seq_tables.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_mode_policy tests/host/test_mode_policy.c lib/mode_policy.c lib/xcopy.c lib/work_arena.c lib/long_div.c \
+	 
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_cdr_learn tests/host/test_cdr_learn.c lib/cdr_learn.c lib/xcopy.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_reg_split tests/host/test_reg_split.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_key_event tests/host/test_key_event.c lib/key_event.c board/pcb800869/keys_cfg.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_key_scan tests/host/test_key_scan.c lib/key_scan.c lib/key_event.c board/pcb800869/keys_cfg.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_osd_menu tests/host/test_osd_menu.c lib/osd_menu.c lib/key_event.c
+python3 tests/host/gen_osd_player_expect.py build/host/osd_player_expect.h
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_info_calc tests/host/test_info_calc.c lib/info_calc.c -lm
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_panel_facts tests/host/test_panel_facts.c lib/panel_facts.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_led tests/host/test_svc_led.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_led_pwm tests/host/test_led_pwm.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -o build/host/test_led_soft tests/host/test_led_soft.c
+gcc -Ivariant/dp/board/pcb800869 -Ivariant/dp -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -o build/host/test_svc_input tests/host/test_svc_input.c \
+	lib/xcopy.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -o build/host/test_svc_dp tests/host/test_svc_dp.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -DSILMA_DEBUG=1 -o build/host/test_svc_dp_dbg tests/host/test_svc_dp.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DP=1 -o build/host/test_dp_path tests/host/test_dp_path.c lib/dp_sink.c lib/dp_msa.c lib/dp_clk.c lib/xcopy.c lib/long_div.c lib/work_arena.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_edid_feat tests/host/test_edid_feat.c lib/edid_feat.c board/pcb800869/edid_bytes.c \
+	board/pcb800869/edid_feat.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_audio tests/host/test_audio.c lib/audio.c lib/audio_play.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_svc_audio tests/host/test_svc_audio.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DBOARD_AUDIO_AMP_RELEASE=1 -o build/host/test_svc_audio_amp tests/host/test_svc_audio.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=0 -DSILMA_DP=0 -DSILMA_BL_PWM=1 -o build/host/test_svc_audio_run tests/host/test_svc_audio_run.c
+build/host/test_fake_ip
+PASS: fake_ip (0 failures)
+build/host/test_svc_hdmi
+PASS: svc_hdmi (0 failures)
+build/host/test_svc_hdmi_cec
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -o build/host/test_hdcp_rx tests/host/test_hdcp_rx.c
+PASS: svc_hdmi (0 failures)
+build/host/test_svc_hdmi_dp
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_keys tests/host/test_svc_keys.c lib/key_scan.c lib/key_event.c \
+	board/pcb800869/keys_cfg.c
+gcc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined,address -fno-sanitize-recover=all -I. -Ichip/rl6492 -Iboard/pcb800869 -Wmissing-prototypes -o build/host/test_svc_menu tests/host/test_svc_menu.c lib/osd_menu.c \
+	board/pcb800869/menu_cfg.c
+PASS: svc_hdmi_dp (0 failures)
+build/host/test_svc_disp
+PASS: svc_disp (0 failures)
+build/host/test_svc_osd
+PASS: test_svc_osd (0 failures)
+build/host/test_svc_osd_dbg
+PASS: test_svc_osd (DEBUG) (0 failures)
+build/host/test_svc_osd_dp
+PASS: test_svc_osd (DEBUG DP) (0 failures)
+build/host/test_int1_dbg
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 00
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 01
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 02
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 03
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 04
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 05
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 06
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 07
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 08
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 09
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 0A
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 0B
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 0C
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 0D
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 0E
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 0F
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 10
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 11
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 12
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 13
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 14
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 15
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 16
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 17
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 18
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 19
+tests/host/test_int1_dbg.c:221: expectation failed: C5 49 1A
+tests/host/test_int1_dbg.c:342: expectation failed: C5 41 01 0C accepted (refused in DP images)
+tests/host/test_int1_dbg.c:342: expectation failed: C5 41 02 0C accepted (refused in DP images)
+tests/host/test_int1_dbg.c:342: expectation failed: C5 41 03 0C accepted (refused in DP images)
+tests/host/test_int1_dbg.c:342: expectation failed: C5 41 04 0C accepted (refused in DP images)
+tests/host/test_int1_dbg.c:342: expectation failed: C5 41 05 0C accepted (refused in DP images)
+tests/host/test_int1_dbg.c:342: expectation failed: C5 41 06 0C accepted (refused in DP images)
+tests/host/test_int1_dbg.c:342: expectation failed: C5 41 07 0C accepted (refused in DP images)
+tests/host/test_int1_dbg.c:342: expectation failed: C5 41 08 0C accepted (refused in DP images)
+tests/host/test_int1_dbg.c:342: expectation failed: C5 41 09 0C accepted (refused in DP images)
+tests/host/test_int1_dbg.c:342: expectation failed: C5 41 0A 0C accepted (refused in DP images)
+tests/host/test_int1_dbg.c:342: expectation failed: C5 41 0B 0C accepted (refused in DP images)
+FAIL: test_int1_dbg (38 failures)
+make: *** [Makefile:1564: host-core] Error 1
+make: *** Waiting for unfinished jobs....

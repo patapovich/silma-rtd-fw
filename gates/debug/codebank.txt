@@ -1,0 +1,3 @@
+UNRESOLVED step[bNone] -> curve_nodes[b6] arg 0 from colour_gamma_curve[b6] used=True @ ip/colour/colour.c:253
+UNRESOLVED step[bNone] -> curve_nodes[b6] arg 0 from colour_gamma_lin[b6] used=True @ ip/colour/colour.c:306
+# gate_codebank: 53 code-table arguments, 51 OK, 0 CHECK, 2 UNRESOLVED
