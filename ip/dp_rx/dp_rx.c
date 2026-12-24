@@ -8,14 +8,15 @@
  * confirms them); the lane logic's bit order is the spec rows'.
  */
 #include "ip/dp_rx/dp_rx.h"
+#include "ip/dp_rx/dp_caps.h"
 #include "ip/dp_rx/dp_lane.h"
 #include "ip/dp_rx/dp_stream.h"
 #include "ip/ddc/ddc.h" /* ddc_dp_edid() */
 #include "chip_fields.h"
-#include "dpcd_caps.h"     /* the board's capability stream */
 #include "seq_tables_dp.h" /* the chip's AUX step tables */
 #include "hal/delay.h"
 #include "hal/reg.h"
+#include "kernel/k.h" /* k_now16() */
 #include "lib/dp_sink.h"
 #include "lib/dpcd.h"
 #include "lib/seq.h"
@@ -30,15 +31,6 @@
 #define SET_PATTERN (DPCD_TRAINING_PATTERN_SET - DPCD_LINK_BW_SET)
 #define SET_DRIVE   (DPCD_TRAINING_LANE0_SET - DPCD_LINK_BW_SET)
 #define SET_LANES   (DPCD_LANE_COUNT_SET - DPCD_LINK_BW_SET)
-
-/*
- * a run head of the capability stream: the count, then the address bits 19:16, 15:8 and 7:0
- * (of tools/gen_dpcd.py, which writes the stream in this order)
- */
-#define RUN_HI   1u
-#define RUN_MID  2u
-#define RUN_LO   3u
-#define RUN_HEAD 4u
 
 /* field values: switches, the receive path select */
 #define FIELD_OFF 0u
@@ -59,7 +51,12 @@ static struct {
 	uint8_t wrote;  /* a training write since the last dprx_path_idle() */
 	uint8_t tuned;  /* the lanes are set up for the running pattern and drive, or trained */
 	uint8_t missed; /* passes in a row that saw a trained link without its lane alignment */
+	uint8_t again;  /* the second adaptation of a new link is due */
+	uint16_t t_end; /* k_now16() at the end of the training */
 } XDATA dprx;
+
+/* ms from the end of a training to the lanes' second adaptation */
+#define AGAIN_MS 30u
 
 #define DBG_CR_ONE   0x10u /* one answer of pattern 1 in the count byte */
 #define DBG_CR_SHIFT 4u    /* the clock's lanes in the lane byte, */
@@ -79,9 +76,6 @@ static struct {
 	 */
 	uint8_t tries[DBG_TRIES * DBG_TRY];
 } XDATA dp_dbg;
-
-/* DPCD 0x68028-0x68029 (HDCP capability and status) as found before the table's load */
-static uint8_t XDATA dp_hdcp[2];
 
 /* the next entry of the training record, for the link setting just written */
 static void dbg_new_try(void)
@@ -109,16 +103,9 @@ static void dbg_answer(uint8_t count, uint8_t lanes, uint8_t keep)
 	*p = (uint8_t)((uint8_t)(*p & keep) | lanes);
 }
 
-/* not every used lane is good: good = the lanes that are after the test of the other P / N swap */
-#define dbg_swap(good, used)                         \
-	do {                                         \
-		if ((good) != (used))                \
-			(good) = dp_lane_swap_try(); \
-	} while (0)
 #else
 #define dbg_new_try()                  ((void)0)
 #define dbg_answer(count, lanes, keep) ((void)(count), (void)(lanes), (void)(keep))
-#define dbg_swap(good, used)           ((void)(good), (void)(used))
 #endif
 
 /* step player context of the AUX tables */
@@ -145,20 +132,6 @@ static void dpcd_read(uint16_t a, uint8_t XDATA *buf, uint8_t n)
 		buf[i] = reg_rd(DPRX_DPCD_DATA_REG);
 }
 
-#if SILMA_DEBUG
-#define HDCP_CAPS_HI 0x06u   /* DP1.2 the HDCP capability cell 0x68028: address bits 19:16 */
-#define HDCP_CAPS_LO 0x8028u /* DP1.2 and bits 15:0; the status cell follows */
-/* what the two HDCP cells hold before the table's load */
-static void dbg_hdcp(void)
-{
-	dpcd_port_at(HDCP_CAPS_HI, HI8(HDCP_CAPS_LO), LO8(HDCP_CAPS_LO));
-	dp_hdcp[0] = reg_rd(DPRX_DPCD_DATA_REG);
-	dp_hdcp[1] = reg_rd(DPRX_DPCD_DATA_REG);
-}
-#else
-#define dbg_hdcp() ((void)0)
-#endif
-
 /* write n DPCD bytes to address a of the first 64 KiB */
 static void dpcd_write(uint16_t a, const uint8_t XDATA *buf, uint8_t n)
 {
@@ -169,34 +142,12 @@ static void dpcd_write(uint16_t a, const uint8_t XDATA *buf, uint8_t n)
 		reg_wr(DPRX_DPCD_DATA_REG, buf[i]);
 }
 
-/*
- * Load the board's DPCD capability stream (board/pcb800869/dpcd_caps.h): runs of a byte count, the
- * address bits 19:16, 15:8 and 7:0, then the bytes; a count of 0 ends it. The factory firmware
- * loads its own table at 394-399 ms of its boot, byte by byte; the values are Silma's
- * (spec/dp/dpcd_caps.tsv).
- */
-static void dpcd_load(void)
-{
-	const uint8_t CODE *s = board_dpcd_caps;
-	uint8_t n;
-
-	for (n = *s; n != 0u; n = *s) {
-		dpcd_port_at(s[RUN_HI], s[RUN_MID], s[RUN_LO]);
-		s += RUN_HEAD;
-		for (; n != 0u; n--) {
-			reg_wr(DPRX_DPCD_DATA_REG, *s);
-			s++;
-		}
-	}
-}
-
 /* the capability table into the DPCD memory, the training answer started from what it declares */
 static void dpcd_setup(void)
 {
 	uint8_t i;
 
-	dbg_hdcp();
-	dpcd_load();
+	dprx_caps_load();
 	dpcd_read(DPCD_RX_CAP_BASE, dprx.caps, (uint8_t)sizeof(dprx.caps));
 	dp_sink_begin(dprx.caps[DPCD_MAX_LINK_RATE],
 		      (uint8_t)(dprx.caps[DPCD_MAX_LANE_COUNT] & DPCD_MAX_LANE_COUNT_M));
@@ -327,6 +278,8 @@ static void take_writes(uint8_t flags)
 		/* a training the source gave up leaves no lanes to look at */
 		dprx.tuned = dp_sink_trained() ? 1u : 0u;
 		dprx.missed = 0u;
+		dprx.again = 1u;
+		dprx.t_end = k_now16();
 	}
 }
 
@@ -347,8 +300,7 @@ static uint8_t cr_lanes(uint8_t act, bool wait)
 }
 
 /*
- * the lanes whose pattern 2 / 3 check passes; DEBUG builds try the bad ones with P and N the other
- * way round (dp_lane_swap_try())
+ * the lanes whose pattern 2 / 3 check passes
  */
 static uint8_t eq_lanes(uint8_t act)
 {
@@ -360,7 +312,6 @@ static uint8_t eq_lanes(uint8_t act)
 	do {
 		v = dp_lane_eq_ok();
 	} while (v != act && --n != 0u);
-	dbg_swap(v, act);
 	return v;
 }
 
@@ -370,11 +321,22 @@ static uint8_t eq_lanes(uint8_t act)
  */
 #define LOST_PASSES 8u
 
-/* the lanes of a trained link: aligned, or not for fewer than LOST_PASSES passes */
+/*
+ * the lanes of a trained link: before their second adaptation not judged, then aligned, or not for
+ * fewer than LOST_PASSES passes
+ */
 static bool link_stands(void)
 {
 	if (dprx.tuned == 0u || dprx.held != 0u)
 		return false;
+	if (dprx.again != 0u) {
+		dprx.missed = 0u;
+		if ((uint16_t)(k_now16() - dprx.t_end) >= AGAIN_MS) {
+			dprx.again = 0u;
+			dp_lane_again();
+		}
+		return true;
+	}
 	if (dp_lane_aligned()) {
 		dprx.missed = 0u;
 		return true;
@@ -438,6 +400,22 @@ static void answer(bool wrote)
 #define NEXT_TRIES  200u /* see above */
 #define NEXT_US     5u   /* see above */
 
+/*
+ * A source that put the display in power down ended its link, before its lanes stop. Its next
+ * training may end sooner than the next pass comes, and the status bytes of this link would tell
+ * that training "done" (the source then stops, on lanes nobody set up). A laptop
+ * powers down for 8 ms or more before every training. The state is read once per
+ * pass: the write flag of DPCD 0x600 was never seen on the board.
+ */
+static void power_look(void)
+{
+	if (dp_sink_phase() != DP_SINK_END)
+		return;
+	dpcd_port_at(0u, HI8(DPCD_SET_POWER), LO8(DPCD_SET_POWER));
+	if ((reg_rd(DPRX_DPCD_DATA_REG) & DPCD_POWER_M) != DPCD_POWER_D0)
+		dprx.tuned = 0u;
+}
+
 /* take the raised write flags; returns whether a training write was among them */
 static bool writes_taken(void)
 {
@@ -489,6 +467,7 @@ void dprx_poll(void) BANKED
 	uint8_t n;
 	bool took = false;
 
+	power_look();
 	for (n = NEXT_WRITES; n != 0u && writes_taken(); n--) {
 		took = true;
 		if (dp_sink_lanes() == 0u || dp_sink_phase() == DP_SINK_END || dprx.held != 0u ||
@@ -536,9 +515,11 @@ uint8_t dprx_path_idle(void) BANKED
 	uint8_t wrote = dprx.wrote;
 
 	dprx.wrote = 0u;
-	if (wrote != 0u || dprx.taken == 0u || dprx.held != 0u)
-		return 0u;
-	return dp_sink_trained() ? 0u : 1u;
+	if (wrote != 0u)
+		return DPRX_WROTE;
+	if (dprx.taken == 0u || dprx.held != 0u || dp_sink_trained())
+		return DPRX_QUIET;
+	return DPRX_IDLE;
 }
 
 bool dprx_trained(void) BANKED

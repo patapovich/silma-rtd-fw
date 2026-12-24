@@ -11,13 +11,16 @@
 #include "ip/colour/colour_curves.h"
 #include "ip/colour/colour_matrices.h"
 #include "ip/colour/colour_pipe.h"
+#include "ip/colour/colour_srgb.h"
+#include "ip/colour/contrast.h"
 #include "ip/colour/shp.h"
 #include "ip/scaler/scaler.h"
 #include "kernel/dbg_cmd.h"
 #include "kernel/k.h"
 #include "svc/svc.h"
 
-STATIC_ASSERT(DBG_COLOUR_MAX - DBG_COLOUR_PRESET == 0u &&
+STATIC_ASSERT(DBG_COLOUR_MAX - DBG_COLOUR_GAMMA == 0u &&
+		      DBG_COLOUR_GAMMA - DBG_COLOUR_PRESET - 1u == 0u &&
 		      DBG_COLOUR_PRESET - DBG_COLOUR_CONTRAST - 1u == 0u &&
 		      DBG_COLOUR_CONTRAST - DBG_COLOUR_CB_BYTE - 1u == 0u &&
 		      DBG_COLOUR_CB_BYTE - DBG_COLOUR_CB_IDX - 1u == 0u &&
@@ -357,6 +360,15 @@ static void preset(uint8_t v)
 	(void)svc_disp_colour_set(v); /* E_ARG: a higher v, nothing done */
 }
 
+/* C5 49 COLOUR_GAMMA v: the gamma choice (svc/svc_disp_pic.c), a plain function as below */
+static void gamma_choice(uint8_t v)
+{
+	if (v >= COLOUR_GAMMA_CHOICES)
+		return;
+	colour_user_gamma = v;
+	svc_disp_user();
+}
+
 /*
  * C5 49 COLOUR_SHP / COLOUR_SHP_GAIN (OF-COLOUR-SHP): the sharpness block in HICODE;
  * COLOUR_SHARP: the Sharpness setting itself (svc/svc_disp_pic.c). Plain functions: a BANKED
@@ -489,6 +501,8 @@ void svc_colour_dbg(uint8_t op, uint8_t v) BANKED
 		contrast(v);
 	} else if (op == DBG_COLOUR_PRESET) {
 		preset(v);
+	} else if (op == DBG_COLOUR_GAMMA) {
+		gamma_choice(v);
 	} else if (op >= DBG_COLOUR_CB_IDX) {
 		/* OF-COLOUR-CB-ORDER: one byte of the gain / offset port, at once */
 		if (op == DBG_COLOUR_CB_IDX)

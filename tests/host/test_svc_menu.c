@@ -29,6 +29,7 @@
 #include "lib/key_timing.h"
 #include "svc/svc_menu.c"
 #include "lib/settings_values.c"
+#include "tests/host/osd_menu_check.h"
 
 #define EXPECT_EQ(a, b) EXPECT((a) == (b), "%s == %s", #a, #b)
 
@@ -160,7 +161,7 @@ uint8_t svc_osd_orient(uint8_t o)
 }
 
 static uint8_t place_asked = 0xFFu; /* last svc_osd_place() preset */
-static uint8_t blend_asked = 0xFFu; /* last svc_osd_blend(): 1 = on */
+static uint8_t blend_asked = 0xFFu; /* last svc_osd_blend(): SVC_OSD_BLEND_* */
 
 uint8_t svc_osd_place(uint8_t p)
 {
@@ -168,9 +169,9 @@ uint8_t svc_osd_place(uint8_t p)
 	return p < OSD_PG_PLACES ? E_OK : E_ARG;
 }
 
-void svc_osd_blend(bool on)
+void svc_osd_blend(uint8_t how)
 {
-	blend_asked = on ? 1u : 0u;
+	blend_asked = how;
 }
 
 uint8_t svc_osd_choice(uint8_t choice)
@@ -360,6 +361,8 @@ static void test_start(void)
 {
 	uint8_t s;
 
+	/* the firmware takes this image's page set as it is (tests/host/osd_menu_check.h) */
+	EXPECT_EQ(osd_menu_check(board_menu_pages, BOARD_MENU_PAGES), E_OK);
 	svc_menu_start();
 	EXPECT(menu_svc.err == E_OK, "start: %u", menu_svc.err);
 	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "starts closed");
@@ -622,9 +625,8 @@ static void test_consumers(void)
 			EXPECT(place_asked == 1u, "position %u", place_asked);
 			break;
 		case MENU_USE_OSD_BLEND:
-			/* choice 1 = Off: opaque */
-			EXPECT(blend_asked == (MENU_VAL_OSD_BLEND_ON == 1u), "blend %u",
-			       blend_asked);
+			/* choice 1 = Low */
+			EXPECT(blend_asked == SVC_OSD_BLEND_LOW, "blend %u", blend_asked);
 			break;
 		case MENU_USE_SIGNAL_INFO:
 			/* choice 1 = Off */
@@ -959,11 +961,14 @@ static void test_store_keys(void)
 	s = slot_of(MENU_USE_OSD_BLEND);
 	if (s < BOARD_MENU_SLOTS) {
 		key_put(s, MENU_VAL_OSD_BLEND_OFF);
-		EXPECT(put_id == SV_OSD_BLEND && put_v == STORE_OFF && blend_asked == 0u,
-		       "blend Off: %u", put_v);
-		key_put(s, MENU_VAL_OSD_BLEND_ON);
-		EXPECT(put_id == SV_OSD_BLEND && put_v == STORE_ON && blend_asked == 1u,
-		       "blend On: %u", put_v);
+		EXPECT(put_id == SV_OSD_BLEND && put_v == 0u && blend_asked == 0u, "blend Off: %u",
+		       put_v);
+		key_put(s, MENU_VAL_OSD_BLEND_LOW);
+		EXPECT(put_id == SV_OSD_BLEND && put_v == 2u && blend_asked == 2u, "blend Low: %u",
+		       put_v);
+		key_put(s, MENU_VAL_OSD_BLEND_HIGH);
+		EXPECT(put_id == SV_OSD_BLEND && put_v == 1u && blend_asked == 1u, "blend High: %u",
+		       put_v);
 	}
 	s = slot_of(MENU_USE_INPUT_SEL);
 	if (s < BOARD_MENU_SLOTS) {
@@ -1029,6 +1034,11 @@ static void test_store_values(void)
 	EXPECT(blend_asked == 0u &&
 		       osd_menu_value(slot_of(MENU_USE_OSD_BLEND)) == MENU_VAL_OSD_BLEND_OFF,
 	       "blend from the store: %u", blend_asked);
+	store[SV_OSD_BLEND] = 2u; /* Low */
+	svc_menu_values();
+	EXPECT(blend_asked == 2u &&
+		       osd_menu_value(slot_of(MENU_USE_OSD_BLEND)) == MENU_VAL_OSD_BLEND_LOW,
+	       "blend Low from the store: %u", blend_asked);
 	EXPECT(store_puts == 0u, "%s", "neither goes back to the store");
 	/* nothing changed: no consumer call */
 	bl_pct = 0xFFu;

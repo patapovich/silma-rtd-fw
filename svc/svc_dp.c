@@ -110,6 +110,30 @@
  */
 #define DP_HOLD_MS 1000u
 
+/*
+ * time without a training write after which the source's next training counts as a new one
+ * (svc_input_dp_quiet()). A laptop whose links were lost trained again every 230 ms
+ *, one whose picture was refused every 2.1 to 2.2 s: with a
+ * shorter time each of these took the receive path from a shown HDMI input.
+ */
+#define DP_QUIET_MS 5000u
+
+/*
+ * time the source keeps the display in power down (DPCD 0x600) that makes its next training
+ * a new one at once: a laptop that set another mode did so for 188 to 236 ms, one that only trained
+ * its link again for 8 to 9 ms
+ */
+#define DP_SLEEP_MS 50u
+
+/*
+ * time a source may train again and again without an accepted description before the input
+ * service hears it as lost: every try takes the receive path, so an HDMI input is neither measured
+ * nor shown meanwhile. It is told at the next try, so a link that stands is left alone. One lost
+ * link, or a source that goes down its list of rates and lane counts (3 to 5 tries in 25 to 40 ms
+ * on the emulator), is over far sooner.
+ */
+#define DP_TRY_MS 3000u
+
 /**
  * struct svc_dp_state - the DP receiver service
  * @phase: DP_*
@@ -127,6 +151,10 @@
  * @hold: a refused description or the loss of the fed one waits since @t_hold (DP_HOLD_MS)
  * @t_hold: tick of the first refusal or of the loss
  * @lost: a trained link was lost, its source not told yet (dp_path())
+ * @quiet: no training write for DP_QUIET_MS, or the display asleep for DP_SLEEP_MS
+ * @asleep: the last pass saw the display asleep (in_dp_awake()), first at @t_sleep
+ * @t_wrote: tick of the last pass with a training write
+ * @t_try: tick of the last pass with a quiet source or an accepted description (DP_TRY_MS)
  * @hpd_low: the source is told HPD low for a new training since @t_low
  * @t_low: tick of that HPD low
  * @t_path: tick of the last pass that did not see the receive path held by a silent source
@@ -154,6 +182,11 @@ static struct svc_dp_state {
 	uint8_t hold;
 	uint16_t t_hold;
 	uint8_t lost;
+	uint8_t quiet;
+	uint8_t asleep;
+	uint16_t t_sleep;
+	uint16_t t_wrote;
+	uint16_t t_try;
 } XDATA svc_dp;
 
 /*
@@ -263,9 +296,32 @@ static void dp_port(uint8_t st)
 static void dp_path(void)
 {
 	uint8_t lost = svc_dp.lost;
+	uint8_t idle = in_dp_path_idle();
 
 	svc_dp.lost = 0u;
-	if (in_dp_path_idle() == 0u) {
+	/* from the first pass that sees it: a late pass inside a short power down is no sleep */
+	if (in_dp_awake()) {
+		svc_dp.asleep = 0u;
+	} else if (svc_dp.asleep == 0u) {
+		svc_dp.asleep = 1u;
+		svc_dp.t_sleep = k_now16();
+	}
+	if (svc_dp.quiet != 0u || svc_dp.fed != 0u)
+		svc_dp.t_try = k_now16();
+	if (idle == IN_PATH_WROTE) {
+		svc_dp.t_wrote = k_now16();
+		svc_dp.quiet = 0u;
+		if ((uint16_t)(svc_dp.t_wrote - svc_dp.t_try) >= DP_TRY_MS) {
+			svc_dp.t_try = svc_dp.t_wrote;
+			svc_input_dp(EV_IN_LOST);
+		}
+	} else if ((uint16_t)(k_now16() - svc_dp.t_wrote) >= DP_QUIET_MS ||
+		   (svc_dp.asleep != 0u && (uint16_t)(k_now16() - svc_dp.t_sleep) >= DP_SLEEP_MS)) {
+		svc_dp.quiet = 1u;
+	}
+	if (svc_dp.quiet != 0u)
+		svc_input_dp_quiet();
+	if (idle != IN_PATH_IDLE) {
 		svc_dp.t_path = k_now16();
 		return;
 	}
@@ -402,6 +458,7 @@ void svc_dp_pass(void) BANKED
 			pd_sink_hpd(true, false);
 			/* a path decision before the replies needs no new training */
 			(void)svc_input_dp_retrain();
+			svc_dp.quiet = 1u; /* no training yet */
 			svc_dp.phase = DP_RUN;
 			/* the debug slave may read the receiver's pages from now on */
 			TC_GATE_OPEN();

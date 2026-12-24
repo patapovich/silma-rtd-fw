@@ -23,5 +23,11 @@
  * frames: nobody sees a torn one) (spec/colour/contrast.tsv seek_passes)
  */
 #define CONTRAST_SEEK_PASSES 50u
+/*
+ * video black level (VCP 0x6C, 0x6E, 0x70) that adds nothing; one value = one offset code =
+ * a quarter of an 8-bit level, so 0 = 32 levels down, 255 = 31.75 up
+ * (spec/colour/contrast.tsv black_zero)
+ */
+#define CONTRAST_BLACK_ZERO 128u
 
 #endif

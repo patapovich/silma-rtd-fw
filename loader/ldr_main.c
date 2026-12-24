@@ -2,9 +2,10 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * The loader's flow after crt0 (spec/update/boot.md "Boot flow of the loader"): the PLL clock for
- * the checks and the install (UP.B.CLOCK), the decision of lib/upd (install, count a try, fall
- * back), then back to the crystal and the hand-over to the home bank (UP.B.HAND), or RECOVER: the
- * loader waits with the watchdog kicked and the ISP slave answers (UP.ISP, UP.B.REC phase 1).
+ * the checks and the install (UP.B.CLOCK), the block protect (UP.L.BP), the decision of lib/upd
+ * (install, count a try, fall back), then back to the crystal and the hand-over to the home bank
+ * (UP.B.HAND), or RECOVER: the loader waits with the watchdog kicked and the ISP slave answers
+ * (UP.ISP, UP.B.REC phase 1).
  */
 #include "chip_sfr.h"
 #include "chip_fields.h"
@@ -74,12 +75,24 @@ static void clock_xtal(void)
 	reg_upd(P01_E5_REG, P01_E5_PWDN_MASK, P01_E5_PWDN_DOWN);
 }
 
+/*
+ * UP.L.BP: the volatile block protect at every boot (a plug cut leaves the part unprotected): the
+ * write window opened (bank 0 protected, the rest not) and closed again, which leaves the lock
+ * status on the whole part. A part that does not take it changes nothing: the boot goes on
+ */
+static void flash_lock(void)
+{
+	(void)ldr_fl_ready();
+	ldr_fl_close();
+}
+
 void ldr_main(void)
 {
 	uint8_t act;
 
 	ldr_fl_init();
 	clock_pll();
+	flash_lock();
 	act = upd_boot();
 	ldr_fl_close();
 	clock_xtal();

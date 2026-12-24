@@ -64,12 +64,13 @@ def test_window_record():
     assert raises(G.pack_window_record, 0, 0, 0, 0, 64)
     assert G.pack_window_box({'x0': 0, 'y0': 0, 'x1': 0x8F, 'y1': 0x8F, 'colour': 4}) == G.pack_window_record(0, 0, 0x90, 0x90, 4)
     # the panel colour's windows carry the blend bit (byte 11 bit 7), the others do not
-    level, card = G.style_blend()
+    levels, card = G.style_blend()
     byte, bit, _lo = G.WIN['blend']
     en_byte, en_bit, _lo = G.WIN['enable']
     on = 1 << en_bit
     assert byte == en_byte
-    assert level == min(G.BLEND_LEVEL_MAX, round((1 - 0.85) * G.BLEND_STEPS))  # style.tsv blend_opacity 0.85
+    # style.tsv blend_opacity 0.85 (Transparency High), blend_opacity_low 0.92 (Low)
+    assert levels == [round((1 - o) * G.BLEND_STEPS) for o in (0.85, 0.92)] == [38, 20]
     assert G.pack_window_record(0, 0, 0x90, 0x90, 4, 1)[byte] == on | 1 << bit
     box = {'x0': 0, 'y0': 0, 'x1': 0x8F, 'y1': 0x8F, 'colour': card}
     assert G.pack_window_box(box)[byte] == on | 1 << bit

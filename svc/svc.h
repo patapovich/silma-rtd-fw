@@ -173,9 +173,9 @@ void svc_clk_run(uint8_t ev);
 /**
  * svc_clk_sleep() - block clocks and MCU on the crystal, M2PLL off (spec/power/power.md P10)
  *
- * Nothing when the MCU runs on the crystal already. The receiver's power groups are off and the
- * panel is held off by the power saving.
- * Context: main only (svc/svc_hdmi.c).
+ * Nothing when the MCU runs on the crystal already or listens to HDMI CEC. The receiver's power
+ * groups are off and the panel is held off by the power saving. Context: main only
+ * (svc/svc_hdmi.c).
  */
 void svc_clk_sleep(void) BANKED;
 
@@ -428,6 +428,16 @@ uint8_t svc_disp_range_set(uint8_t id) BANKED;
  * commands C5 49 15 / 18 / 19 set. Context: main only.
  */
 void svc_disp_values(const uint8_t XDATA *live) BANKED;
+
+#if SILMA_COLOUR_USER
+/**
+ * svc_disp_user() - the user colours changed (ip/colour/contrast.h colour_user[])
+ *
+ * Written as a change of svc_disp_values(). Called by the DDC/CI service after the preset
+ * COLOUR_PRESET_USER went to the settings store. Context: main only.
+ */
+void svc_disp_user(void) BANKED;
+#endif
 
 #if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
 /**
@@ -687,14 +697,17 @@ uint8_t svc_osd_select(uint8_t row);
 void svc_osd_key(void);
 
 /**
- * svc_osd_blend() - blend of the panel-colour windows on (the default) or off (opaque OSD)
- * @on: true = the style's level (OSD_BLEND_LEVEL), false = level 0
+ * svc_osd_blend() - how much of the video shows through the panel-colour windows
+ * @how: SVC_OSD_BLEND_*, the stored value osd_blend; any other value = off
  *
  * A built page switches at once (registers only), else the next build uses it. The caller saves the
  * setting (svc_set_put(), as for svc_osd_place()).
  * Context: main context; BANKED: code bank 1.
  */
-void svc_osd_blend(bool on) BANKED;
+void svc_osd_blend(uint8_t how) BANKED;
+#define SVC_OSD_BLEND_OFF  0u /* spec/settings/values.tsv osd_blend, opaque */
+#define SVC_OSD_BLEND_HIGH 1u /* OSD_BLEND_LEVEL, the default */
+#define SVC_OSD_BLEND_LOW  2u /* OSD_BLEND_LEVEL_LOW */
 
 /**
  * svc_osd_sram_read() - debug: read OSD SRAM words from @word into the read-back buffer
@@ -728,11 +741,11 @@ void svc_osd_dbg_place(uint8_t p) BANKED;
 
 /**
  * svc_osd_dbg_blend() - debug: the blend, saved as the menu row Transparency saves it
- * @on: see svc_osd_blend()
+ * @how: see svc_osd_blend(); a value above SVC_OSD_BLEND_LOW is not saved
  *
  * DEBUG builds only. Context: main context; BANKED: code bank 1.
  */
-void svc_osd_dbg_blend(bool on) BANKED;
+void svc_osd_dbg_blend(uint8_t how) BANKED;
 
 /**
  * svc_osd_place() - set the OSD position preset (spec/osd/STYLE.md "Position", Amendment 9)
@@ -1008,6 +1021,7 @@ uint8_t svc_input_asked(void) BANKED;
 uint8_t svc_input_named(void) BANKED;
 void svc_input_pass(void) BANKED;
 void svc_input_dp_plug(void) BANKED;
+void svc_input_dp_quiet(void) BANKED;
 uint8_t svc_input_dp_retrain(void) BANKED;
 /* the HDMI receiver's power look asked by the input service (EV_IN_PWR) */
 #define svc_input_pwr_look(ev) ((ev) == EV_IN_PWR)
@@ -1131,11 +1145,10 @@ uint8_t svc_set_get(uint8_t id) BANKED;
  * @src: SV_SRC_KEY or SV_SRC_DDC
  *
  * The value takes effect at once (brightness: svc_bl_brightness(), LED settings:
- * svc_led_values(), audio: svc_audio_values()). A DDC/CI change tells the OSD
- * (EV_OSD_VALUES); a key change of a saved value starts the save debounce.
- * Also the LED menu rows (SV_LED_MENU below).
- * Return: E_OK, E_ARG for an unknown id, a value out of range or an unknown source, E_BUSY before
- * the load at boot ends (the log's values would replace this one).
+ * svc_led_values(), audio: svc_audio_values(), CEC: svc_cec_setting()). A DDC/CI change tells the
+ * OSD (EV_OSD_VALUES); a key change of a saved value starts the save debounce. Also the LED menu
+ * rows (SV_LED_MENU below). Return: E_OK, E_ARG for an unknown id, a value out of range or an
+ * unknown source, E_BUSY before the load at boot ends (the log's values would replace this one).
  * Context: main context; BANKED: code bank 6.
  */
 uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src) BANKED;
@@ -1214,14 +1227,14 @@ enum led_preset {
 
 /*
  * svc_set_get() / svc_set_put() id SV_LED_MENU + enum led_menu_field: an LED field (no store
- * value of its own; the store indexes end below the record payload, lib/settings_log.h). Get: the
+ * value of its own; the store indexes end below the values of a save, lib/settings_log.h). Get: the
  * choice index; for LED_MF_PRESET the preset the three states match (an Off state matches
  * whatever its style and level), else LED_PRE_CUSTOM. Put (a key change, any source): a colour,
  * style or level row changes its part of the state's value; a preset writes the three states (a
  * lit state Steady 100 %, an Off state keeps its style and level); Custom brings back the last
  * custom set of this power-on, E_ARG with none yet; a choice out of range is E_ARG.
  */
-#define SV_LED_MENU SLOG_PAYLOAD
+#define SV_LED_MENU SLOG_VALUES
 /*
  * Read-arm steps of the DEBUG hook (spec/settings/README.md DB65, rule SL.ARM; numbering):
  * 1 flash status read, 2 load, 3 the DDC/CI share of slave 0 starts (spec/ddcci/README.md "when

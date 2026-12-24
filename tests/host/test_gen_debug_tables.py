@@ -155,6 +155,9 @@ for a in (0xFE21, 0xFE23, 0xFE24, 0x1020, 0x1029, 0x1031, 0x1033, 0x1034, 0x1036
 check(all(poke_ok(a, v) for a in (0xD700, 0xD71F, 0xD800, 0xD8F8, 0xD8FF, 0xDB40, 0xDFFF) for v in (0x00, 0x5A, 0xFF)),
       'RAM D700-D8FF and DB40-DFFF, any value')
 check(not any(poke_ok(a, 0x5A, ALL) for a in range(0xD900, 0xDA00)), 'M3 state block D900-D9FF refused (PO.NO.M3)')
+check(not any(poke_ok(a, 0x5A, ALL) for a in range(0xDD81, 0xDE00)), 'cell search state refused (PO.NO.LEARN)')
+check(not any(poke_ok(a, 0x5A, ALL) for a in range(0xDD28, 0xDD78)), 'CEC frames refused (PO.NO.CECBUF)')
+check(all(poke_ok(a, 0x5A) for a in (0xDC90, 0xDD27, 0xDD80, 0xDE00, 0xDFFF)), 'the bytes around them stay poke scratch')
 check(not any(poke_ok(a, 0x5A, ALL) for a in range(0xDA00, 0xDB40)), 'HR / HR2 blocks DA00-DB3F refused (PO.NO.HR)')
 check(poke_ok(0xFE0E, 0x00) and poke_ok(0xFE0E, 0x01) and poke_ok(0xFE0F, 0x01), 'LED pins 0x00/0x01')
 check(not poke_ok(0xFE0E, 0x02) and not poke_ok(0xFE0F, 0x80), 'LED pins: other values refused')
@@ -202,7 +205,7 @@ check('lab_tab' not in hdr and not tabs.get('lab') and not tabs.get('lab_build')
 
 # ---- LAB builds (--lab, spec/edp/lab.md): the LAB block D8C0-D8FF and the TMDS CRC-48 export block DB40-DB4F
 # (PO.NO.TCRC, spec/video/lab_tmds_crc.md) and the event ring DE00-DEFF (PO.NO.RING, spec/video/lab_ring.tsv) are no
-# poke scratch, DB50-DDFF and DF00-DFFF still are; the peek table is the same; the
+# poke scratch, DB50-DD27 and DF00-DFFF still are; the peek table is the same; the
 # LAB write table (C5 23) as the INT1 first check and the service's second check apply it
 lpoke = [[f, l, m, g] for f, l, m, g in ltabs['poke']]
 lpoke_ok = lambda a, v, g=ALL: any(f <= a <= l and (v & (0xFF ^ m)) == 0 and (gg & (0xFF ^ g)) == 0
@@ -213,8 +216,8 @@ check(ltabs['peek'] == tabs['peek'], 'LAB build: the peek table is unchanged')
 check(not any(lpoke_ok(a, 0x5A) for a in range(0xD8C0, 0xD900)), 'LAB build: no poke in the LAB block D8C0-D8FF')
 check(not any(lpoke_ok(a, 0x5A) for a in range(0xDB40, 0xDB50)), 'LAB build: no poke in the CRC block DB40-DB4F')
 check(not any(lpoke_ok(a, 0x5A) for a in range(0xDE00, 0xDF00)), 'LAB build: no poke in the event ring DE00-DEFF')
-check(all(lpoke_ok(a, 0x5A) for a in (0xD700, 0xD753, 0xD8BF, 0xDB50, 0xDBF8, 0xDDFF, 0xDF00, 0xDFFF)),
-      'LAB build: pokes D700-D8BF (the options record D753 included), DB50-DDFF and DF00-DFFF still allowed')
+check(all(lpoke_ok(a, 0x5A) for a in (0xD700, 0xD753, 0xD8BF, 0xDB50, 0xDBF8, 0xDD80, 0xDF00, 0xDFFF)),
+      'LAB build: pokes D700-D8BF (the options record D753 included), DB50-DD27 and DF00-DFFF still allowed')
 check(all(lpoke_ok(a, 0x5A) == poke_ok(a, 0x5A, ALL) for a in range(0x0000, 0x10000) if not lab_only(a)),
       'LAB build: the poke set differs only in the LAB block, the CRC block, the event ring, FDB3 and the key form test')
 # the key form test (PO.HDCP.*, rule M1B.LAB.HDCP, spec/hdcp/README.md "Form test"): five bytes of the content protection
@@ -314,6 +317,24 @@ with tempfile.TemporaryDirectory() as d:
 check(dtabs['dp_build'] is True, '--dp: dp_build in the JSON')
 check([e for e in dtabs['peek'] if not e[2] & TC] == tabs['peek'], '--dp: every entry without TC as in the non-DP table')
 check(dtabs['poke'] == tabs['poke'], '--dp: the poke table unchanged')
+
+# ---- the images with the infrared decoder (--ir): its set-up and flags, never a code or sample port
+IR_PAGE = 0x23
+IR_PORTS = set(range(0x23B4, 0x23B8)) | {0x23C0} | set(range(0x23DC, 0x23E0))
+check(not any(a >> 8 == IR_PAGE for f, l, _ in tabs['peek'] for a in (f, l)), 'without --ir: nothing on page 23')
+with tempfile.TemporaryDirectory() as d:
+    gen = [sys.executable, os.path.join(ROOT, 'tools', 'gen_debug_tables.py'), os.path.join(ROOT, 'spec'), d, '--ir']
+    r = subprocess.run(gen, capture_output=True, text=True)
+    check(r.returncode == 0, 'gen_debug_tables.py --ir failed: ' + r.stderr)
+    itabs = json.load(open(os.path.join(d, 'dbg_tables.json')))
+    for other in ('--dp', '--lab'):
+        r = subprocess.run(gen + [other], capture_output=True, text=True)
+        check(r.returncode != 0, '--ir with %s refused' % other)
+ir_new = [e for e in itabs['peek'] if e not in tabs['peek']]
+check([e for e in itabs['peek'] if e in tabs['peek']] == tabs['peek'], '--ir: every other entry unchanged')
+check(ir_new and all(f >> 8 == IR_PAGE and l >> 8 == IR_PAGE and g for f, l, g in ir_new), '--ir: page 23 only, gated')
+check(not any(f <= p <= l for f, l, _ in ir_new for p in IR_PORTS), '--ir: no code or sample port')
+check(itabs['poke'] == tabs['poke'], '--ir: the poke table unchanged')
 
 
 def dread_ok(a, n=1, g=0):

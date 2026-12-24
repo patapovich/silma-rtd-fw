@@ -119,7 +119,7 @@ def test_bench_menu_page():
     panel = next(p for p in data['panels'] if p['name'] == PANEL)
     for o in D.ORIENTS:
         d = P.build_page(data, panel, o, 'menu', tiles)
-        assert d['mode'] == (24, 36, 1) and len(d['glyphs']) == 56 and d['rows'] == 13 and d['ncells'] == 86
+        assert d['mode'] == (24, 36, 1) and len(d['glyphs']) == 63 and d['rows'] == 13 and d['ncells'] == 100
         assert d['sram_words'] <= int(data['style']['sram_words'])
         assert all(P.zr_unpack(P.zr_pack(g)) == g for g in d['glyphs'])
         print('bench menu %3d: %d tiles, map %d words, SRAM %d words, flash %d B raw / %d B zero-run' %
@@ -1211,7 +1211,7 @@ def test_osd_live_table():
     # entry's page / row / span / slots / strip names of one run
     data, (_stream, progs, _db, _npool) = stream_of()
     want = [w for w in re.findall(r'#define OSD_PG_SLOTS_(\w+)', P.live_names(data, progs))
-            if not w.startswith('REFUSED_REFRESH_')]  # the range row: composed by refused_row(), not a table run
+            if not w.startswith('REFUSED_H_FREQUENCY_')]  # the range row: composed by refused_row(), not a table run
     src = open(os.path.join(ROOT, 'svc', 'svc_osd_live.c')).read()
     table = src[src.index('osd_live[] = {'):]
     table = table[:table.index('};')]

@@ -35,12 +35,14 @@ listings of the image:
 Exit 1 on any failure."""
 import argparse, glob, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from imgcheck import load_listings, CALLS, OPSYM, BANKED_CALL, BANKED_LOAD
+from imgcheck import load_listings, CALLS, BANKED_CALL, BANKED_LOAD
 import layout_view  # noqa: E402
 
 BANKED_RET = 'sdcc_banked_ret'
 BANKED_CALL_SYM = 'sdcc_banked_call'
 BANK_SHADOW = '_k_pbank'
+# every name in an operand, '#_table' (mov dptr,#_table) included
+OPSYM = re.compile(r'(?<![\w$.])([A-Za-z_][\w]*)')
 PBANK_SWITCH = 0xFFFF            # MCU.FFFF.PBANK_SWITCH
 BANK = 0x10000
 RESIDENT_MODULES = re.compile(r'^(kernel_|hal_|chip_)')

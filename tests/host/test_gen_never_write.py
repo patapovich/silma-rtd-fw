@@ -236,6 +236,11 @@ for p in pins:
             check(r['values'] == [] and r['only_in'] == {'0x03': ['_board_audio_pins']},
                   '0x%04X only 0x03 and only by board_audio_pins' % a)
             continue
+        # pin 22: the infrared decoder of a DEBUG image only
+        if r and r['key'] == 'PIN.IR':
+            check(r['values'] == [] and r['only_in'] == {'0x05': ['_board_ir_pin']},
+                  '0x%04X only 0x05 and only by board_ir_pin' % a)
+            continue
         check(r and (r['kind'] == 'refuse' or r['key'] == 'M1A.LABOPT'), '0x%04X: no writer, but not refused' % a)
     elif r and r['kind'] == 'one_of':
         v = {int(x, 16) for x in re.findall(r'0x[0-9A-F]{2}\b', p['silma'])}

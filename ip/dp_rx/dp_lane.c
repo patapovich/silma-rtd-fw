@@ -27,6 +27,7 @@
 #define CR_HBR_HALF_US 835u  /* 1670 in all */
 #define CR_RBR_HALF_US 1095u /* 2190 in all */
 #define EQ_HALF_US     1095u /* before and after the first tap's change */
+#define AGAIN_HALF_US  105u  /* the second adaptation's */
 #define SETTLE_US      30u   /* 28 there */
 #define CRC_US         140u  /* pattern CRC before its first read: 137 there */
 #define DESKEW_US      1000u /* with DESKEW_N the 3 ms of the wider deskew */
@@ -81,7 +82,8 @@ static void wait_steps(uint8_t n)
 	hal_spin((uint16_t)(hal_loops5 * n));
 }
 
-#define wait_long(us) wait_steps((uint8_t)((us) / HAL_DELAY_STEP_US + HAL_DELAY_US_CHECK(us)))
+#define STEPS(us)     ((uint8_t)((us) / HAL_DELAY_STEP_US + HAL_DELAY_US_CHECK(us)))
+#define wait_long(us) wait_steps(STEPS(us))
 
 /* the physical lanes of logical lanes 0 to lanes - 1 from the lane map */
 static void lanes_take(uint8_t rate, uint8_t lanes)
@@ -223,6 +225,30 @@ static void band_fit(uint8_t p)
 	band_set(p, ln.band);
 }
 
+/* full pump current, then the pump current of the link rate and the lane data on */
+static void pump_rate(void)
+{
+	(void)seq_play(seq_dp_lane_pump, &ln_seq);
+	if (ln.rate == DPCD_LINK_BW_5_4)
+		(void)seq_play(seq_dp_lane_cr_end_hbr2, &ln_seq);
+	else if (ln.rate == DPCD_LINK_BW_2_7)
+		(void)seq_play(seq_dp_lane_cr_end_hbr, &ln_seq);
+	else
+		(void)seq_play(seq_dp_lane_cr_end_rbr, &ln_seq);
+}
+
+/* the equalizers' lock search on data, @n wait steps before and after the first tap's change */
+static void eq_adapt(uint8_t n)
+{
+	if (ln.rate == DPCD_LINK_BW_5_4)
+		(void)seq_play(seq_dp_lane_eq_search_hbr2, &ln_seq);
+	else
+		(void)seq_play(seq_dp_lane_eq_search, &ln_seq);
+	wait_steps(n);
+	reg_fwr(DPRX_EQA_HOLD_TAP0_ALL, FIELD_ON);
+	wait_steps(n);
+}
+
 void dp_lane_cr(uint8_t rate, uint8_t lanes)
 {
 	uint8_t p;
@@ -254,13 +280,7 @@ void dp_lane_cr(uint8_t rate, uint8_t lanes)
 		wait_long(CR_RBR_HALF_US);
 	}
 	adapt_close();
-	(void)seq_play(seq_dp_lane_pump, &ln_seq);
-	if (rate == DPCD_LINK_BW_5_4)
-		(void)seq_play(seq_dp_lane_cr_end_hbr2, &ln_seq);
-	else if (rate == DPCD_LINK_BW_2_7)
-		(void)seq_play(seq_dp_lane_cr_end_hbr, &ln_seq);
-	else
-		(void)seq_play(seq_dp_lane_cr_end_rbr, &ln_seq);
+	pump_rate();
 	for (p = 0u; p < DPCD_LANES_MAX; p++) {
 		ln.aim[p] = 0u;
 		if ((ln.act & (uint8_t)(1u << p)) != 0u)
@@ -289,13 +309,7 @@ void dp_lane_eq(uint8_t rate, uint8_t lanes, uint8_t lane_set, uint8_t pattern_s
 	reg_wr(DPRX_VCO_START_LN1_REG, reg_rd(DPRX_BAND_FOUND_LN1_REG));
 	reg_wr(DPRX_VCO_START_LN2_REG, reg_rd(DPRX_BAND_FOUND_LN2_REG));
 	reg_wr(DPRX_VCO_START_LN3_REG, reg_rd(DPRX_BAND_FOUND_LN3_REG));
-	if (rate == DPCD_LINK_BW_5_4)
-		(void)seq_play(seq_dp_lane_eq_search_hbr2, &ln_seq);
-	else
-		(void)seq_play(seq_dp_lane_eq_search, &ln_seq);
-	wait_long(EQ_HALF_US);
-	reg_fwr(DPRX_EQA_HOLD_TAP0_ALL, FIELD_ON);
-	wait_long(EQ_HALF_US);
+	eq_adapt(STEPS(EQ_HALF_US));
 	adapt_close();
 	hal_delay_us(SETTLE_US);
 	reg_wr_byte(DPRX_LANE_INPUT,
@@ -305,14 +319,37 @@ void dp_lane_eq(uint8_t rate, uint8_t lanes, uint8_t lane_set, uint8_t pattern_s
 	for (p = 0u; p < DPCD_LANES_MAX; p++)
 		if ((ln.act & (uint8_t)(1u << p)) != 0u)
 			band_fit(p);
-	(void)seq_play(seq_dp_lane_eq_end, &ln_seq);
+	pump_rate();
 }
 
-void dp_lane_end(void)
+/* the lanes aligned to each other anew */
+static void deskew_start(void)
 {
 	reg_fwr(DPRX_DESKEW_DESKEW_2LCLK_EN, FIELD_OFF);
 	reg_fwr(DPRX_DESKEW_INTRA_DESKEW_EN, FIELD_OFF);
 	reg_fwr(DPRX_DESKEW_INTRA_DESKEW_EN, FIELD_ON);
+}
+
+void dp_lane_again(void)
+{
+	(void)seq_play(seq_dp_lane_eq_hold, &ln_seq);
+	(void)seq_play(seq_dp_lane_again, &ln_seq);
+	(void)seq_play(seq_dp_lane_adapt_off, &ln_seq);
+	(void)seq_play(seq_dp_lane_offset, &ln_seq);
+	eq_adapt(STEPS(AGAIN_HALF_US));
+	(void)seq_play(seq_dp_lane_adapt_off, &ln_seq);
+	(void)seq_play(seq_dp_lane_offset, &ln_seq);
+	offset_wait();
+	(void)seq_play(seq_dp_lane_close, &ln_seq);
+	pump_rate();
+	deskew_start();
+	reg_fwr(DPRX_PHY_CTRL_PHY_DIG_RESET, FIELD_ON);
+	reg_fwr(DPRX_PHY_CTRL_PHY_DIG_RESET, FIELD_OFF);
+}
+
+void dp_lane_end(void)
+{
+	deskew_start();
 	reg_fwr(DPRX_SCRAMBLE_SCRAMB_DIS, FIELD_OFF);
 }
 
@@ -366,30 +403,6 @@ uint8_t dp_lane_eq_ok(void)
 {
 	return logical(crc_check());
 }
-
-#if SILMA_DEBUG
-/* the P / N swap test of a DEBUG DP build, read from RAM (spec/dp/README.md "Lane errors") */
-static struct {
-	uint8_t pol;   /* DPRX_LANE_POL before the last test */
-	uint8_t tried; /* physical lanes that were ever tested */
-	uint8_t good;  /* those that passed with P and N the other way round */
-} XDATA dp_swap;
-
-uint8_t dp_lane_swap_try(void)
-{
-	uint8_t bad = (uint8_t)(crc_check() ^ REG_FMAX(DPRX_LANE_ON_CDR_ON)) & ln.act;
-
-	dp_swap.pol = reg_rd(DPRX_LANE_POL_REG);
-	dp_swap.tried |= bad;
-	reg_wr(DPRX_LANE_POL_REG, dp_swap.pol ^ reg_fval_rt(DPRX_LANE_POL_PN_SWAP, bad));
-	ln.band = crc_check();
-	bad &= ln.band;
-	dp_swap.good |= bad;
-	/* only a lane that is good now keeps the other polarity */
-	reg_wr(DPRX_LANE_POL_REG, dp_swap.pol ^ reg_fval_rt(DPRX_LANE_POL_PN_SWAP, bad));
-	return logical(ln.band);
-}
-#endif
 
 bool dp_lane_aligned(void)
 {

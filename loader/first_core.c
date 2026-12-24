@@ -17,6 +17,9 @@
 #include "kernel/k.h"
 #include "kernel/kshared.h"
 #include "loader/first_core.h"
+#include "loader/first_input.h"
+#include "loader/first_look.h"
+#include "loader/first_link.h"
 #include "loader/first_block.h"
 
 /* record numbers of the image's own steps, above every test of ip/core/core_test_dbg.c */
@@ -32,6 +35,7 @@
 #define FC_G_FETCH 0x08u
 #define FC_G_RUN   0x10u /* until the image ran FC_RUN_OK_MS on that clock */
 #define FC_G_AGAIN 0x20u /* some of the tests once more on the RUN clock */
+#define FC_G_LOOK  0x40u /* the panel look (loader/first_look.c) */
 
 /*
  * the group under way and the dead ones, in RAM that neither crt0 nor the linker touches. Valid
@@ -49,13 +53,24 @@ static volatile uint8_t XDATA __at(FC_CRUMB_AT) fc_crumb[FC_CR_LEN];
 static volatile uint8_t XDATA __at(X_CORE_TEST) fc_blk[CORE_TEST_SIZE];
 #define FC_RES(i) fc_blk[CORE_TEST_RES + (i)]
 
-/* room for every record of one start, about 1300 bytes */
+/*
+ * room for every record of one start, about 1300 bytes, 400 of the panel look, 400 of
+ * the link look, 280 of the input look
+ */
+#if FIRST_LINK_IMAGE
+#define FC_LOG_SIZE 2432u
+#elif FIRST_LOOK_IMAGE
+#define FC_LOG_SIZE 2048u
+#elif FIRST_INPUT_IMAGE
+#define FC_LOG_SIZE 1856u
+#else
 #define FC_LOG_SIZE 1600u
+#endif
 uint8_t XDATA first_core_log[FC_LOG_SIZE]; /* named in the manifest of the image */
 static uint16_t XDATA fc_log_n;
 
 /* the code pages every bank holds (tools/first_pack.py COPY_END) and their sums in bank 0 */
-#define FC_CODE_PAGES 0x40u
+#define FC_CODE_PAGES 0x60u
 #define FC_BANKS      8u /* 512 KB of code, as the RL6492 images */
 static uint16_t XDATA fc_ref[FC_CODE_PAGES];
 static uint16_t XDATA fc_sum;
@@ -169,6 +184,19 @@ static void fc_own(uint8_t t, uint8_t a, uint8_t n)
 	fc_blk[CORE_TEST_STATE] = CORE_TEST_ST_DONE;
 	fc_blk[CORE_TEST_N] = n;
 }
+
+#if FIRST_LOOK_IMAGE || FIRST_INPUT_IMAGE
+void first_core_rec(uint8_t t, uint8_t a, uint8_t detail, const uint8_t XDATA *res, uint8_t n)
+{
+	uint8_t i;
+
+	fc_own(t, a, n);
+	fc_blk[CORE_TEST_DETAIL] = detail;
+	for (i = 0u; i < n; i++)
+		FC_RES(i) = res[i];
+	fc_keep();
+}
+#endif
 
 /* ---- the groups */
 static void fc_core(void)
@@ -405,6 +433,14 @@ void first_core_tests(void)
 				fc_again();
 				fc_begin(FC_G_RUN);
 			}
+#if FIRST_LOOK_IMAGE
+			if (fc_begin(FC_G_LOOK)) {
+				first_look();
+				fc_begin(FC_G_RUN);
+			} else {
+				first_look_off();
+			}
+#endif
 		} else {
 			fc_end();
 		}

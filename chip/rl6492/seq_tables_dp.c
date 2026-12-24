@@ -330,6 +330,11 @@ SEQ_CODE const uint8_t seq_dp_lane_init[] = {
 	SEQ_W(DPRX_OFFSET_STEP_LN2, SEQ_FV(DPRX_OFFSET_STEP_LN2_STEP, 0xEFu)),
 	/* receive offset calibration of physical lane 3: step control, set once at the PHY */
 	SEQ_W(DPRX_OFFSET_STEP_LN3, SEQ_FV(DPRX_OFFSET_STEP_LN3_STEP, 0xEFu)),
+	/* lane receivers: supply regulators of the two lane pairs, first stage */
+	SEQ_W(DPRX_LANE_LDO,
+	      SEQ_FV(DPRX_LANE_LDO_PUMP_B, 1u) | SEQ_FV(DPRX_LANE_LDO_ON_B, 0u) |
+		      SEQ_FV(DPRX_LANE_LDO_REF_B, 0u) | SEQ_FV(DPRX_LANE_LDO_PUMP_A, 1u) |
+		      SEQ_FV(DPRX_LANE_LDO_ON_A, 1u) | SEQ_FV(DPRX_LANE_LDO_REF_A, 1u)),
 	/* receive offset calibration: by hand or by itself, run per physical lane */
 	SEQ_W(DPRX_OFFSET_CAL,
 	      SEQ_FV(DPRX_OFFSET_CAL_HAND_LN2, 0u) | SEQ_FV(DPRX_OFFSET_CAL_HAND_LN0, 0u) |
@@ -344,13 +349,13 @@ SEQ_CODE const uint8_t seq_dp_lane_init[] = {
 SEQ_CODE const uint8_t seq_dp_lane_cr_on[] = {
 	/* lane receivers: supply regulators of the two lane pairs */
 	SEQ_W(DPRX_LANE_LDO,
-	      SEQ_FV(DPRX_LANE_LDO_PUMP_B, 0u) | SEQ_FV(DPRX_LANE_LDO_ON_B, 1u) |
-		      SEQ_FV(DPRX_LANE_LDO_REF_B, 0u) | SEQ_FV(DPRX_LANE_LDO_PUMP_A, 0u) |
-		      SEQ_FV(DPRX_LANE_LDO_ON_A, 1u) | SEQ_FV(DPRX_LANE_LDO_REF_A, 0u)),
+	      SEQ_FV(DPRX_LANE_LDO_PUMP_B, 1u) | SEQ_FV(DPRX_LANE_LDO_ON_B, 1u) |
+		      SEQ_FV(DPRX_LANE_LDO_REF_B, 0u) | SEQ_FV(DPRX_LANE_LDO_PUMP_A, 1u) |
+		      SEQ_FV(DPRX_LANE_LDO_ON_A, 1u) | SEQ_FV(DPRX_LANE_LDO_REF_A, 1u)),
 	/* lane receivers: supply regulators of the two lane pairs */
 	SEQ_W(DPRX_LANE_LDO,
-	      SEQ_FV(DPRX_LANE_LDO_PUMP_B, 0u) | SEQ_FV(DPRX_LANE_LDO_ON_B, 1u) |
-		      SEQ_FV(DPRX_LANE_LDO_REF_B, 1u) | SEQ_FV(DPRX_LANE_LDO_PUMP_A, 0u) |
+	      SEQ_FV(DPRX_LANE_LDO_PUMP_B, 1u) | SEQ_FV(DPRX_LANE_LDO_ON_B, 1u) |
+		      SEQ_FV(DPRX_LANE_LDO_REF_B, 1u) | SEQ_FV(DPRX_LANE_LDO_PUMP_A, 1u) |
 		      SEQ_FV(DPRX_LANE_LDO_ON_A, 1u) | SEQ_FV(DPRX_LANE_LDO_REF_A, 1u)),
 	/* lane receivers: receiver on and clock recovery on per physical lane */
 	SEQ_W(DPRX_LANE_ON, SEQ_FV(DPRX_LANE_ON_RX_ON, 0u) | SEQ_FV(DPRX_LANE_ON_CDR_ON, 0u)),
@@ -489,6 +494,87 @@ SEQ_CODE const uint8_t seq_dp_lane_base[] = {
 	SEQ_W(DPRX_EQA_LOAD_LN2, SEQ_FV(DPRX_EQA_LOAD_LN2_LOAD, 0u)),
 	/* adaptive equalizer of physical lane 3: take the start values */
 	SEQ_W(DPRX_EQA_LOAD_LN3, SEQ_FV(DPRX_EQA_LOAD_LN3_LOAD, 0u)),
+	/* adaptive equalizer of all lanes: first tap threshold, run bit per physical lane */
+	SEQ_W(DPRX_EQA_RUN, SEQ_FV(DPRX_EQA_RUN_TAP0_LEVEL, 0xAu) | SEQ_FV(DPRX_EQA_RUN_RUN, 0u)),
+	/* adaptive equalizer of all lanes: first tap threshold, run bit per physical lane */
+	SEQ_W(DPRX_EQA_RUN, SEQ_FV(DPRX_EQA_RUN_TAP0_LEVEL, 0xAu) | SEQ_FV(DPRX_EQA_RUN_RUN, 0xFu)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/dprx_lanes.tsv steps 68-89, 106-107:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_dp_lane_again[] = {
+	/* lane receivers: input pair on and signal detector on per physical lane */
+	SEQ_W(DPRX_LANE_INPUT,
+	      SEQ_FV(DPRX_LANE_INPUT_INPUT_ON, 0xFu) | SEQ_FV(DPRX_LANE_INPUT_SIGDET_ON, 0u)),
+	/* adaptive equalizer of all lanes: update dividers */
+	SEQ_W(DPRX_EQA_DIV, SEQ_FV(DPRX_EQA_DIV_VTH_DIV, 3u) | SEQ_FV(DPRX_EQA_DIV_TAP_DIV, 0xAu)),
+	/* adaptive equalizer of physical lane 0: which loops adapt */
+	SEQ_W(DPRX_EQA_EN_LN0, SEQ_FV(DPRX_EQA_EN_LN0_LOOPS, 0u)),
+	/* adaptive equalizer of physical lane 1: which loops adapt */
+	SEQ_W(DPRX_EQA_EN_LN1, SEQ_FV(DPRX_EQA_EN_LN1_LOOPS, 0u)),
+	/* adaptive equalizer of physical lane 2: which loops adapt */
+	SEQ_W(DPRX_EQA_EN_LN2, SEQ_FV(DPRX_EQA_EN_LN2_LOOPS, 0u)),
+	/* adaptive equalizer of physical lane 3: which loops adapt */
+	SEQ_W(DPRX_EQA_EN_LN3, SEQ_FV(DPRX_EQA_EN_LN3_LOOPS, 0u)),
+	/* adaptive equalizer of physical lane 0: linear equalizer lowest and start step */
+	SEQ_W(DPRX_EQA_LIMIT_LN0,
+	      SEQ_FV(DPRX_EQA_LIMIT_LN0_LE_MIN, 8u) | SEQ_FV(DPRX_EQA_LIMIT_LN0_LE_START, 0u)),
+	/* adaptive equalizer of physical lane 1: linear equalizer lowest and start step */
+	SEQ_W(DPRX_EQA_LIMIT_LN1,
+	      SEQ_FV(DPRX_EQA_LIMIT_LN1_LE_MIN, 8u) | SEQ_FV(DPRX_EQA_LIMIT_LN1_LE_START, 0u)),
+	/* adaptive equalizer of physical lane 2: linear equalizer lowest and start step */
+	SEQ_W(DPRX_EQA_LIMIT_LN2,
+	      SEQ_FV(DPRX_EQA_LIMIT_LN2_LE_MIN, 8u) | SEQ_FV(DPRX_EQA_LIMIT_LN2_LE_START, 0u)),
+	/* adaptive equalizer of physical lane 3: linear equalizer lowest and start step */
+	SEQ_W(DPRX_EQA_LIMIT_LN3,
+	      SEQ_FV(DPRX_EQA_LIMIT_LN3_LE_MIN, 8u) | SEQ_FV(DPRX_EQA_LIMIT_LN3_LE_START, 0u)),
+	/* adaptive equalizer of physical lane 0: start values, top bits of the linear equalizer */
+	SEQ_W(DPRX_EQA_START1_LN0, SEQ_FV(DPRX_EQA_START1_LN0_LE_MIN_HI, 1u) |
+					   SEQ_FV(DPRX_EQA_START1_LN0_LE_START_HI, 1u) |
+					   SEQ_FV(DPRX_EQA_START1_LN0_SPARE5, 0u) |
+					   SEQ_FV(DPRX_EQA_START1_LN0_SERVO, 0x10u)),
+	/* adaptive equalizer of physical lane 1: start values, top bits of the linear equalizer */
+	SEQ_W(DPRX_EQA_START1_LN1, SEQ_FV(DPRX_EQA_START1_LN1_LE_MIN_HI, 1u) |
+					   SEQ_FV(DPRX_EQA_START1_LN1_LE_START_HI, 1u) |
+					   SEQ_FV(DPRX_EQA_START1_LN1_SPARE5, 0u) |
+					   SEQ_FV(DPRX_EQA_START1_LN1_SERVO, 0x10u)),
+	/* adaptive equalizer of physical lane 2: start values, top bits of the linear equalizer */
+	SEQ_W(DPRX_EQA_START1_LN2, SEQ_FV(DPRX_EQA_START1_LN2_LE_MIN_HI, 1u) |
+					   SEQ_FV(DPRX_EQA_START1_LN2_LE_START_HI, 1u) |
+					   SEQ_FV(DPRX_EQA_START1_LN2_SPARE5, 0u) |
+					   SEQ_FV(DPRX_EQA_START1_LN2_SERVO, 0x10u)),
+	/* adaptive equalizer of physical lane 3: start values, top bits of the linear equalizer */
+	SEQ_W(DPRX_EQA_START1_LN3, SEQ_FV(DPRX_EQA_START1_LN3_LE_MIN_HI, 1u) |
+					   SEQ_FV(DPRX_EQA_START1_LN3_LE_START_HI, 1u) |
+					   SEQ_FV(DPRX_EQA_START1_LN3_SPARE5, 0u) |
+					   SEQ_FV(DPRX_EQA_START1_LN3_SERVO, 0x10u)),
+	/* adaptive equalizer of physical lane 0: start value of feedback tap 0 */
+	SEQ_W(DPRX_EQA_TAP0_LN0,
+	      SEQ_FV(DPRX_EQA_TAP0_LN0_SPARE, 0u) | SEQ_FV(DPRX_EQA_TAP0_LN0_START, 0x15u)),
+	/* adaptive equalizer of physical lane 1: start value of feedback tap 0 */
+	SEQ_W(DPRX_EQA_TAP0_LN1,
+	      SEQ_FV(DPRX_EQA_TAP0_LN1_SPARE, 0u) | SEQ_FV(DPRX_EQA_TAP0_LN1_START, 0x15u)),
+	/* adaptive equalizer of physical lane 2: start value of feedback tap 0 */
+	SEQ_W(DPRX_EQA_TAP0_LN2,
+	      SEQ_FV(DPRX_EQA_TAP0_LN2_SPARE, 0u) | SEQ_FV(DPRX_EQA_TAP0_LN2_START, 0x15u)),
+	/* adaptive equalizer of physical lane 3: start value of feedback tap 0 */
+	SEQ_W(DPRX_EQA_TAP0_LN3,
+	      SEQ_FV(DPRX_EQA_TAP0_LN3_SPARE, 0u) | SEQ_FV(DPRX_EQA_TAP0_LN3_START, 0x15u)),
+	/* adaptive equalizer of physical lane 0: start value of feedback tap 1 */
+	SEQ_W(DPRX_EQA_TAP1_LN0,
+	      SEQ_FV(DPRX_EQA_TAP1_LN0_SPARE, 0u) | SEQ_FV(DPRX_EQA_TAP1_LN0_START, 0u)),
+	/* adaptive equalizer of physical lane 1: start value of feedback tap 1 */
+	SEQ_W(DPRX_EQA_TAP1_LN1,
+	      SEQ_FV(DPRX_EQA_TAP1_LN1_SPARE, 0u) | SEQ_FV(DPRX_EQA_TAP1_LN1_START, 0u)),
+	/* adaptive equalizer of physical lane 2: start value of feedback tap 1 */
+	SEQ_W(DPRX_EQA_TAP1_LN2,
+	      SEQ_FV(DPRX_EQA_TAP1_LN2_SPARE, 0u) | SEQ_FV(DPRX_EQA_TAP1_LN2_START, 0u)),
+	/* adaptive equalizer of physical lane 3: start value of feedback tap 1 */
+	SEQ_W(DPRX_EQA_TAP1_LN3,
+	      SEQ_FV(DPRX_EQA_TAP1_LN3_SPARE, 0u) | SEQ_FV(DPRX_EQA_TAP1_LN3_START, 0u)),
 	/* adaptive equalizer of all lanes: first tap threshold, run bit per physical lane */
 	SEQ_W(DPRX_EQA_RUN, SEQ_FV(DPRX_EQA_RUN_TAP0_LEVEL, 0xAu) | SEQ_FV(DPRX_EQA_RUN_RUN, 0u)),
 	/* adaptive equalizer of all lanes: first tap threshold, run bit per physical lane */
@@ -954,33 +1040,6 @@ SEQ_CODE const uint8_t seq_dp_lane_eq_search_hbr2[] = {
 	      SEQ_FV(DPRX_EQA_HOLD_SERVO_ALL, 0u) | SEQ_FV(DPRX_EQA_HOLD_TAP0_ALL, 0u)),
 	/* lock search of the clock recovery: run, on per physical lane */
 	SEQ_W(DPRX_FLD_CTRL, SEQ_FV(DPRX_FLD_CTRL_RUN, 1u) | SEQ_FV(DPRX_FLD_CTRL_ON, 0xFu)),
-	SEQ_END,
-};
-
-/*
- * Generated table, spec/seq/dprx_lanes.tsv steps 290-298:
- * one step macro of lib/seq.h per step, its meaning and the source of its value above it
- */
-SEQ_CODE const uint8_t seq_dp_lane_eq_end[] = {
-	/* settle */
-	SEQ_WAIT_US(30u),
-	/* clock recovery: charge pump current of physical lanes 0 and 1 */
-	SEQ_W(DPRX_PUMP_LN01, SEQ_FV(DPRX_PUMP_LN01_LN1, 0xFu) | SEQ_FV(DPRX_PUMP_LN01_LN0, 0xFu)),
-	/* clock recovery: charge pump current of physical lanes 2 and 3 */
-	SEQ_W(DPRX_PUMP_LN23, SEQ_FV(DPRX_PUMP_LN23_LN3, 0xFu) | SEQ_FV(DPRX_PUMP_LN23_LN2, 0xFu)),
-	/* clock recovery: charge pump on by hand per physical lane */
-	SEQ_W(DPRX_FLD_PUMP, SEQ_FV(DPRX_FLD_PUMP_ON, 0xFu)),
-	/* settle */
-	SEQ_WAIT_US(30u),
-	/* clock recovery: charge pump current of physical lanes 0 and 1 */
-	SEQ_W(DPRX_PUMP_LN01, SEQ_FV(DPRX_PUMP_LN01_LN1, 8u) | SEQ_FV(DPRX_PUMP_LN01_LN0, 8u)),
-	/* clock recovery: charge pump current of physical lanes 2 and 3 */
-	SEQ_W(DPRX_PUMP_LN23, SEQ_FV(DPRX_PUMP_LN23_LN3, 8u) | SEQ_FV(DPRX_PUMP_LN23_LN2, 8u)),
-	/* settle */
-	SEQ_WAIT_US(30u),
-	/* lane data passed on */
-	SEQ_W(DPRX_DATA_READY,
-	      SEQ_FV(DPRX_DATA_READY_HAND, 0xFu) | SEQ_FV(DPRX_DATA_READY_BYPASS, 0xFu)),
 	SEQ_END,
 };
 

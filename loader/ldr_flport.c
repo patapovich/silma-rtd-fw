@@ -96,8 +96,8 @@ static uint8_t fl_open(void)
 		return E_OK;
 	reg_wr_byte(SYS_PIN_FLASH_WP, SYS_PIN_FLASH_WP_PORT42_PIN_REG_HIGH);
 	win_open = true;
-	if (fl_wrsr(FLASH_LOADER_UNLOCK_SR1, FLASH_UNLOCK_SR2) != E_OK ||
-	    ((fl_rdsr(MCU_FLASH_OPCODE_OP_RDSR) ^ FLASH_LOADER_UNLOCK_SR1) & FL_SR1_CHECK) != 0u ||
+	if (fl_wrsr(LDR_FL_UNLOCK_SR1, FLASH_UNLOCK_SR2) != E_OK ||
+	    ((fl_rdsr(MCU_FLASH_OPCODE_OP_RDSR) ^ LDR_FL_UNLOCK_SR1) & FL_SR1_CHECK) != 0u ||
 	    ((fl_rdsr(MCU_FLASH_OPCODE_OP_RDSR2) ^ FLASH_UNLOCK_SR2) & FL_SR2_CHECK) != 0u) {
 		ldr_fl_close();
 		return E_FLASH;

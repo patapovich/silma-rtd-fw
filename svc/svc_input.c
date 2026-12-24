@@ -21,14 +21,16 @@
  * Receive path owner (ip/dp_rx link_take()): the DP input may take the path when it is selected,
  * or in auto unless the DP input was lost, refused or without a stream on its trained link
  * (svc/svc_dp.c DP_STREAM_MS) since its last accepted description and the
- * HDMI input is shown or its receiver works on a source (clock stable, EV_IN_STABLE, until its
- * loss restart or an input outside the mode list, svc_input_hdmi_idle()): such a DP source would
+ * HDMI input is shown or its receiver works on a source (locked and verified, its measure begins,
+ * svc_input_hdmi_path(), until its loss restart or an input outside the mode list,
+ * svc_input_hdmi_idle()): such a DP source would
  * train again at once and take the path back from the HDMI picture (the ping-pong of the m4-9c
- * review), or keep the path a refused training took from an HDMI source that is still being
- * locked or measured (the m4-9d review). That bar ends with an accepted DP description, a new
+ * review), or keep the path a refused training took from an HDMI source that waits to be measured
+ * (the m4-9d review). That bar ends with an accepted DP description, a new
  * USB-C plug-in (svc_input_dp_plug()) or another select; with no HDMI source the DP input may take
- * the path in spite of it. The HDMI clock detector is believed to count its port's clock whatever
- * the path select (OF-DP-12: a source on HDMI is seen while the path is DP). When the path becomes
+ * the path in spite of it. The HDMI receiver finds, locks and verifies a source while the path is
+ * DP, but its clock detector alone proves none: on the DP path it counts a clock of its own when
+ * no source is there. When the path becomes
  * the DP input's while its link is not up, svc_input_dp_retrain() tells the DP receiver to make its
  * source train again (a link that failed without the path does not come back by itself).
  *
@@ -101,6 +103,10 @@ STATIC_ASSERT(IN_PATH_HDMI == SVC_PATH_HDMI && IN_PATH_DP == SVC_PATH_DP &&
 #define SHOWN_HDMI 1u
 #define SHOWN_DP   2u
 
+/* the auto bar on the DP input, 0 = none */
+#define BAR_ON    1u /* its trainings do not take the receive path */
+#define BAR_QUIET 2u /* they do again; its source is asked for one when the HDMI input leaves */
+
 /*
  * the shown input's timing for the display path and the DP receiver's published one (svc/svc.h;
  * svc_in_hdmi is the HDMI receiver's, svc/svc_hdmi.c)
@@ -113,15 +119,15 @@ struct svc_in_timing XDATA svc_in_dp;
  * @shown: SHOWN_* (the input whose timing is in svc_in and whose events reach the display path)
  * @hdmi_has: the HDMI receiver has a published timing (EV_IN_TIMING / EV_IN_SHOW, no EV_IN_LOST
  *            since), shown or held
- * @hdmi_src: the HDMI receiver works on a source (EV_IN_STABLE or a timing since its last
- *            svc_input_hdmi_idle()): a barred DP input leaves the receive path to it
+ * @hdmi_src: the HDMI receiver works on a source (its measure began or a timing came since its
+ *            last svc_input_hdmi_idle()): a barred DP input leaves the receive path to it
  * @lost_due: the shown input went without another one to show (a DP loss, or a select that took
  *            the shown HDMI input away) and the HDMI receiver has not taken its tick yet
  * @t_lost: tick of that loss
  * @dp_wait: a selected DP input has DP_WAIT_MS from @t_lost (svc_input_nopic())
  * @sel: SVC_INPUT_* in force (a request waits in k_in_req until svc_input_pass() takes it)
  * @dp_has: the DP receiver has a published timing (shown or held)
- * @dp_bar: auto only: the DP input was lost or refused since its last accepted description
+ * @dp_bar: auto only: the DP input was lost or refused since its last accepted description (BAR_*)
  * @dp_held: the receive path is held for HDMI (as last told to the DP input)
  * @retrain: the path became the DP input's: its source should train again
  * @moved: the display feed moved (a new plan or another shown input) since the HDMI receiver's
@@ -166,7 +172,7 @@ static uint8_t dp_may(void)
 		return 1u;
 	if (inp.sel != SVC_INPUT_AUTO)
 		return 0u;
-	if (inp.dp_bar == 0u)
+	if (inp.dp_bar != BAR_ON)
 		return 1u;
 	return (inp.shown == SHOWN_HDMI || inp.hdmi_src != 0u) ? 0u : 1u;
 }
@@ -177,6 +183,14 @@ static void path_update(void)
 	uint8_t held;
 
 	held = (dp_may() != 0u) ? 0u : 1u;
+	if (inp.dp_bar == BAR_QUIET && inp.shown != SHOWN_HDMI && inp.hdmi_src == 0u) {
+		/*
+		 * the HDMI input left: the source whose link the bar cut trains again; the bar
+		 * itself is back, so an HDMI source that only changed its mode takes the path back
+		 */
+		inp.dp_bar = BAR_ON;
+		inp.retrain = 1u;
+	}
 	if (held == inp.dp_held)
 		return;
 	inp.dp_held = held;
@@ -246,7 +260,9 @@ static void dp_gone(void)
  *
  * Passed on while the HDMI input is shown (or nothing is and it may be, then it becomes shown with
  * a timing); held otherwise: a timing is kept and shown when the HDMI input may be shown again.
- * EV_IN_STABLE and a timing mark the HDMI source present (a barred DP input leaves the path).
+ * A timing marks the HDMI source present (a barred DP input leaves the path). EV_IN_STABLE does
+ * not: with the signal off it came again and again, and each one took the path from the DP source's
+ * training; svc_input_hdmi_path marks a source the receiver has verified.
  * A loss, a timing or a picture shown again ends the grace count of svc_input_hdmi_park().
  *
  * Context: main (the HDMI receiver service).
@@ -255,12 +271,10 @@ void svc_input_hdmi(uint8_t ev) BANKED
 {
 	if (ev == EV_IN_LOST || ev == EV_IN_TIMING || ev == EV_IN_SHOW)
 		inp.grace = GRACE_NONE; /* another picture: its DP time counts from its next look */
-	if (ev == EV_IN_STABLE || ev == EV_IN_TIMING || ev == EV_IN_SHOW) {
-		inp.hdmi_src = 1u;
-		path_update(); /* a barred DP input gives the path back for the lock and measure */
-	}
 	if (ev == EV_IN_TIMING || ev == EV_IN_SHOW) {
+		inp.hdmi_src = 1u;
 		inp.hdmi_has = 1u;
+		path_update(); /* a barred DP input leaves the path to it */
 		if (hdmi_may() == 0u)
 			return;
 		inp.shown = SHOWN_HDMI;
@@ -345,7 +359,7 @@ void svc_input_dp(uint8_t ev) BANKED
 	}
 	/* auto: its next training must not take the path from a shown HDMI input */
 	if (inp.sel == SVC_INPUT_AUTO)
-		inp.dp_bar = 1u;
+		inp.dp_bar = BAR_ON;
 	if (inp.shown == SHOWN_DP)
 		dp_gone();
 	else
@@ -433,13 +447,13 @@ void svc_input_pass(void) BANKED
 	/*
 	 * auto over a shown HDMI input (or, with nothing shown, an HDMI source still locking or
 	 * measuring) keeps it: a DP link up without the path (a trained link without a stream, or
-	 * a held description) must not take the path until it brings a new description, a plug-in
-	 * or the HDMI loss; a shown DP input stays shown
+	 * a held description) must not take the path until its source trains anew, or by a
+	 * plug-in or the HDMI loss; a shown DP input stays shown
 	 */
 	inp.dp_bar = 0u;
 	if (inp.sel == SVC_INPUT_AUTO &&
 	    (inp.shown == SHOWN_HDMI || (inp.shown == SHOWN_NONE && inp.hdmi_src != 0u)))
-		inp.dp_bar = 1u;
+		inp.dp_bar = BAR_ON;
 	if (inp.shown == SHOWN_DP && dp_may() == 0u) {
 		dp_gone();
 	} else if (inp.shown == SHOWN_HDMI && hdmi_may() == 0u) {
@@ -463,6 +477,14 @@ void svc_input_pass(void) BANKED
 	}
 }
 
+/* the bar off (@bar: 0 or BAR_QUIET); no training request: the source trains by itself */
+static void bar_end(uint8_t bar)
+{
+	inp.dp_bar = bar;
+	path_update();
+	inp.retrain = 0u;
+}
+
 /**
  * svc_input_dp_plug() - a new USB-C partner attached
  *
@@ -473,9 +495,26 @@ void svc_input_pass(void) BANKED
  */
 void svc_input_dp_plug(void) BANKED
 {
-	inp.dp_bar = 0u;
-	path_update();
-	inp.retrain = 0u;
+	bar_end(0u);
+}
+
+/**
+ * svc_input_dp_quiet() - the DP source has written nothing of a training for a while
+ *
+ * Ends the auto select's bar while it keeps the receive path from the DP input: the bar is there
+ * for a source that trains again and again, not for one that slept, changed its mode or was set up
+ * anew. The path stays the HDMI receiver's, given back first, so nothing
+ * changes until the source trains again, as one that trains for the first time, or the HDMI input
+ * leaves: then it is asked to (its link ended without a word when the bar took the path).
+ *
+ * Context: main (the DP receiver service).
+ */
+void svc_input_dp_quiet(void) BANKED
+{
+	if (inp.dp_bar != BAR_ON || inp.dp_held == 0u || inp.sel != SVC_INPUT_AUTO)
+		return;
+	in_dp_path_release();
+	bar_end(BAR_QUIET);
 }
 
 /**
@@ -632,6 +671,10 @@ uint8_t svc_input_hdmi_counts(void) BANKED
  * svc_input_hdmi_park()). A shown picture the receiver kept through the grace gets EV_DISP_ARMED
  * with the KEEP answer: its watch restart takes the arm away, and no display plan follows.
  *
+ * The receiver asks only for a source it has locked and verified (its measure, then the watch), so
+ * the first call marks the HDMI source present: a barred DP input gives the path back for the
+ * measure.
+ *
  * Context: main (the HDMI receiver service).
  *
  * Return: SVC_PATH_HDMI, SVC_PATH_DP, or once after the path was DP since the last call (also for
@@ -639,10 +682,15 @@ uint8_t svc_input_hdmi_counts(void) BANKED
  */
 uint8_t svc_input_hdmi_path(void) BANKED
 {
-	uint8_t p = in_dp_path_look();
+	uint8_t p;
 	uint8_t moved = inp.moved;
 	uint8_t grace = inp.grace;
 
+	if (inp.hdmi_src == 0u) {
+		inp.hdmi_src = 1u;
+		path_update();
+	}
+	p = in_dp_path_look();
 	if (p == IN_PATH_DP) {
 		if (grace == GRACE_NONE) {
 			inp.grace = GRACE_RUN;

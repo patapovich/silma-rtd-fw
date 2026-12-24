@@ -6,7 +6,7 @@
  * and its place in the PWM period, the phase, is logged: BL_SYNC_MEASURE leaves the PWM free,
  * BL_SYNC_LOCK sets the period so that a whole number of periods fits one frame and the phase
  * stays at SYNC_TARGET. The bench compares the two logs. DEBUG images with the PWM, not DP.
- * Code bank 7.
+ * Code bank 6.
  */
 #include "hal/bl_pwm.h"
 #include "ip/scaler/scaler.h"

@@ -18,6 +18,8 @@
 #include "lib/key_scan.h"
 #include "lib/key_timing.h"
 #include "svc/svc.h"
+#include "svc/svc_cec.h"
+#include "svc/svc_ir.h"
 
 STATIC_ASSERT(BOARD_KEY_ADC_LINE < SAR_ADC_LINES, "the key line is a SAR ADC line");
 
@@ -160,6 +162,10 @@ static void tick(void)
 	ev = key_event_step(keys_svc.stable, k_now16());
 	if (ev != KEV_NONE)
 		act(ev);
+	ev = svc_ir_tick(); /* the infrared remote (spec/ir/README.md) */
+	if (ev != KEV_NONE)
+		act(ev);
+	svc_cec_tick(); /* HDMI CEC (spec/cec/README.md) */
 	svc_menu_tick(k_now16());
 }
 

@@ -34,8 +34,9 @@ report (one row per symbol) and the JSON ('iram'); stdout gets one summary line.
 table from BUILD_DIR/gates/memory.json when it is there.
 
 --summary reads BUILD_DIR/link/silma.map (else BUILD_DIR/out/silma.map, else BUILD_DIR/silma.map) of each build
-directory (build/<board>[-debug][-lab][-dp][-xtal]), names the variant from the directory (release, debug, lab, dp =
-DEBUG DP, release-dp, xtal, debug-xtal, lab-xtal) or from a VARIANT=BUILD_DIR argument,
+directory (build/<board>[-debug][-lab][-dp][-xtal][-l1b][-audio-<name>]), names the variant from the directory
+(release, debug, lab, dp = DEBUG DP, release-dp, xtal, debug-xtal, lab-xtal, each with the directory's -l1b and
+-audio-<name>) or from a VARIANT=BUILD_DIR argument, reads a map as layout l1b when either name says so,
 prints one table line (free bytes per area, variants in the order of --line-variants, default release, debug, lab,
 dp, release-dp; w = WARN, ! = FAIL) and writes every variant to the JSON. A build directory without a map (the build
 stopped before the link) is listed as `nomap` and fails nothing here: the build failure is reported by the build.
@@ -252,13 +253,21 @@ def cell(d):
 
 
 def variant_of(dirname):
-    """build directory name (pcb800869-debug-lab-xtal) -> variant name (lab-xtal); dp = DEBUG DP, release-dp"""
-    parts = os.path.basename(os.path.normpath(dirname)).split('-')[1:]
+    """build directory name (pcb800869-debug-lab-xtal) -> variant name (lab-xtal); dp = DEBUG DP, release-dp; the
+    flash layout and a tried audio path stay in the name (pcb800869-debug-dp-l1b -> dp-l1b)"""
+    base, _, audio = os.path.basename(os.path.normpath(dirname)).partition('-audio-')
+    parts = base.split('-')[1:]
     lab, dp, xtal, debug = 'lab' in parts, 'dp' in parts, 'xtal' in parts, 'debug' in parts
     v = 'lab' if lab else ('dp' if debug else 'release-dp') if dp else 'debug' if debug else 'release'
     if xtal:
         v = 'xtal' if v == 'release' else v + '-xtal'
-    return v
+    return v + ('-l1b' if 'l1b' in parts else '') + ('-audio-' + audio if audio else '')
+
+
+def layout_of(variant, dirname):
+    """flash layout of a --summary build: l1b when the variant's or the build directory's name has it (Makefile VARIANT)"""
+    names = variant.split('-') + os.path.basename(os.path.normpath(dirname)).split('-')
+    return 'l1b' if 'l1b' in names else 'l0'
 
 
 def table_line(vs, order):
@@ -297,7 +306,7 @@ def main():
             if m is None:
                 vs[v] = {'dir': os.path.basename(os.path.normpath(d)), 'status': 'nomap', 'areas': {}}
                 continue
-            st = measure(m, lim, marg, 'l1b' if v.endswith('-l1b') else 'l0')
+            st = measure(m, lim, marg, layout_of(v, d))
             vs[v] = {'dir': os.path.basename(os.path.normpath(d)), 'map': m, 'status': worst(st), 'areas': st}
             try:
                 g = json.load(open(os.path.join(d, 'gates', 'memory.json')))

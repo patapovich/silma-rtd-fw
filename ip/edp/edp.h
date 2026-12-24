@@ -69,9 +69,8 @@ void edptx_efuse_dump(uint8_t type1, uint8_t addr) BANKED; /* main only, DEBUG /
 #define EDPTX_SSC_WIN_RCAP (EDPTX_SSC_DATA_LEN + 2u) /* the Timer2 reload low byte */
 #define EDPTX_SSC_WIN_SEQ  (EDPTX_SSC_DATA_LEN + 3u) /* the sequence byte last */
 #define EDPTX_SSC_WIN_LEN  (EDPTX_SSC_DATA_LEN + 4u) /* pairs, status bytes, sequence */
-extern uint8_t XDATA edptx_ssc_win[EDPTX_SSC_WIN_LEN];
-void edptx_ssc_sample(uint8_t src) BANKED; /* main only, DEBUG */
-void edptx_aux_opts(void);                 /* AUX FIFO options, AUX interrupt enables off */
+void edptx_ssc_sample(uint8_t src) BANKED;           /* main only, DEBUG */
+void edptx_aux_opts(void); /* AUX FIFO options, AUX interrupt enables off */
 /* ---- PHY on: spec/seq/panel_on.tsv */
 void edptx_phy_on(void);       /* PHY power, lanes and termination on */
 uint8_t edptx_phy_check(void); /* mask of the bytes that differ (0 = all as written) */

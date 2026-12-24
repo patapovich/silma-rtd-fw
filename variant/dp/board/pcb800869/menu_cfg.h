@@ -111,8 +111,9 @@
 #define MENU_VAL_OSD_POSITION_BOTTOM_LEFT  6u
 #define MENU_VAL_OSD_POSITION_BOTTOM       7u
 #define MENU_VAL_OSD_POSITION_BOTTOM_RIGHT 8u
-#define MENU_VAL_OSD_BLEND_ON              0u
-#define MENU_VAL_OSD_BLEND_OFF             1u
+#define MENU_VAL_OSD_BLEND_HIGH            0u
+#define MENU_VAL_OSD_BLEND_LOW             1u
+#define MENU_VAL_OSD_BLEND_OFF             2u
 #define MENU_VAL_PICTURE_EDIT_COMPACT      0u
 #define MENU_VAL_PICTURE_EDIT_FULL         1u
 #define MENU_VAL_SIGNAL_INFO_ON            0u

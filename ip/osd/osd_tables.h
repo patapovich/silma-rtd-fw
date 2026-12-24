@@ -30,6 +30,8 @@
  * video's weight in 256ths; the windows in style_palette.tsv 'card' carry the record blend bit
  */
 #define OSD_BLEND_LEVEL 38u
+/* the same of blend_opacity_low: Low of the setting Transparency (OSD_BLEND_LEVEL is High) */
+#define OSD_BLEND_LEVEL_LOW 20u
 
 /*
  * boot value of the setting "Signal info" (the signal card after a new lock or mode change), one

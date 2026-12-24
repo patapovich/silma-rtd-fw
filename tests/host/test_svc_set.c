@@ -8,11 +8,12 @@
  * DEBUG (-DSILMA_DEBUG=1: nothing on the flash before the bench's arms, SL.ARM, and the B3.2 hook).
  *
  * Rules (spec/settings/README.md): SL.LOAD (empty, factory, old 10-value and out-of-range
- * records), SL.FIRST, SL.SOURCE / BLD.DDC, SL.DEBOUNCE, SL.ORDER, SL.APPEND after a cut, SL.ERASE /
- * SL.SPARE (dark window, the wait), BLD.FLASH (the piece quiet window), SL.ONLY (no address outside
- * the two sectors), the fail / retry / SET_FAILS_MAX path, the stuck flash (SET_BUSY_MAX_MS), and
- * the calls to the other sides (svc_bl_brightness, svc_led_values, EV_OSD_VALUES), the migration
- * of the retired LED rows (spec/led_menu.md).
+ * records), SL.EXT (version 1 records, a save in two slots, a change between them), SL.FIRST,
+ * SL.SOURCE / BLD.DDC, SL.DEBOUNCE, SL.ORDER, SL.APPEND after a cut, SL.ERASE / SL.SPARE (dark
+ * window, the wait), BLD.FLASH (the piece quiet window), SL.ONLY (no address outside the two
+ * sectors), the fail / retry / SET_FAILS_MAX path, the stuck flash (SET_BUSY_MAX_MS), and the calls
+ * to the other sides (svc_bl_brightness, svc_led_values, EV_OSD_VALUES), the migration of the
+ * retired LED rows (spec/led_menu.md).
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -38,8 +39,10 @@
 
 #include "svc/svc_set.c"
 
+#define PIECES (2u * SLOG_PIECES) /* of a save: the extension and the record */
+
 /* the most EV_SET_STEP calls one drive runs before the test calls it stuck */
-#define STEPS_MAX 20000u
+#define STEPS_MAX 50000u
 /* the most TMR_SET events timers fires in a row */
 #define TIMERS_MAX 16u
 /* flash_busy polls a program or an erase stays busy in the fake */
@@ -329,6 +332,27 @@ void svc_audio_values(const uint8_t *live)
 }
 #endif
 
+#if SVC_CEC_IMAGE
+static uint8_t cec_set = 0xFFu; /* the last svc_cec_setting(); 0xFF = never called */
+static bool cec_calm = true;    /* svc_cec_quiet() */
+
+void svc_cec_setting(uint8_t on)
+{
+	cec_set = on;
+}
+
+bool svc_cec_quiet(void)
+{
+	return cec_calm;
+}
+
+#define CEC_GOT(v)   (cec_set == (v))
+#define CEC_FORGET() ((void)(cec_set = 0xFFu))
+#else
+#define CEC_GOT(v)   ((void)(v), true)
+#define CEC_FORGET() ((void)0)
+#endif
+
 void svc_disp_pic_sync(void)
 {
 	cts_syncs++;
@@ -445,12 +469,28 @@ static void put_header(uint8_t s, uint16_t erases)
 	memcpy(&fl[s][0], b, SLOG_SLOT_BYTES);
 }
 
+/* a record of payload version 1: the firmware before the extension */
 static void put_record(uint8_t s, uint8_t slot, uint16_t seq, const uint8_t *payload)
 {
 	uint8_t b[SLOG_SLOT_BYTES];
+	uint16_t c;
 
-	slog_record(b, seq, payload);
+	slog_record(b, SLOG_KIND_V, seq, payload, SLOG_PAYLOAD);
+	b[SLOG_R_VERSION] = 1u;
+	c = slog_crc16(b, SLOG_R_CRC);
+	b[SLOG_R_CRC] = (uint8_t)(c >> 8);
+	b[SLOG_R_CRC + 1u] = (uint8_t)c;
 	memcpy(&fl[s][(uint16_t)slot * SLOG_SLOT_BYTES], b, SLOG_SLOT_BYTES);
+}
+
+/* one slot of a save of the store defaults with HDMI CEC @cec */
+static void put_part(uint8_t s, uint8_t slot, uint8_t part, uint16_t seq, uint8_t cec)
+{
+	uint8_t v[SV_COUNT];
+
+	memcpy(v, sv_default, sizeof(v));
+	v[SV_CEC] = cec;
+	slog_record(&fl[s][(uint16_t)slot * SLOG_SLOT_BYTES], part, seq, v, SV_COUNT);
 }
 
 static uint8_t kind(uint8_t s, uint8_t slot)
@@ -466,14 +506,16 @@ static void flash_fresh(void)
 	put_header(1u, 1u);
 }
 
-/* the store defaults as a record payload (bytes past SV_COUNT 0xFF) */
+/* a save in slots @slot (its extension) and @slot + 1 */
+static bool saved_at(uint8_t s, uint8_t slot)
+{
+	return kind(s, slot) == SLOG_SLOT_EXT && kind(s, (uint8_t)(slot + 1u)) == SLOG_SLOT_RECORD;
+}
+
+/* the store defaults as a record payload */
 static void payload_defaults(uint8_t *p)
 {
-	uint8_t i;
-
-	memset(p, SLOG_ERASED, SLOG_PAYLOAD);
-	for (i = 0u; i < SV_COUNT; i++)
-		p[i] = sv_default[i];
+	memcpy(p, sv_default, SLOG_PAYLOAD);
 }
 
 static bool live_defaults(void)
@@ -585,18 +627,18 @@ static void test_key_save(void)
 	(void)svc_set_put(SV_ASPECT, 5u, SV_SRC_KEY);
 	EXPECT(tmr_starts == 4u && fl_progs == 0u, "%s", "every change starts the debounce again");
 	(void)timer();
-	EXPECT(fl_progs == SLOG_PIECES && kind(0u, 1u) == SLOG_SLOT_RECORD && set_svc.saves == 1u &&
+	EXPECT(fl_progs == PIECES && saved_at(0u, 1u) && set_svc.saves == 1u &&
 		       set_svc.err == E_OK && !set_svc.want,
-	       "%s", "one record in A slot 1 after the debounce");
+	       "%s", "one save in A slots 1 and 2 after the debounce");
 	slot_at = 0u;
-	for (i = 0u; i < SLOG_PIECES; i++) {
+	for (i = 0u; i < PIECES; i++) {
 		if (i > 0u && fl_log_at[i] <= fl_log_at[i - 1u])
 			slot_at = 1u;
 	}
 	EXPECT(slot_at == 0u, "%s", "SL.ORDER: pieces in address order");
-	EXPECT(fl_log_at[SLOG_PIECES - 1u] ==
-			       FLASH_SETTINGS_A_START + SLOG_SLOT_BYTES + SLOG_R_COMMIT &&
-		       fl_log_n[SLOG_PIECES - 1u] == 1u,
+	EXPECT(fl_log_at[PIECES - 1u] ==
+			       FLASH_SETTINGS_A_START + 2u * SLOG_SLOT_BYTES + SLOG_R_COMMIT &&
+		       fl_log_n[PIECES - 1u] == 1u,
 	       "%s", "SL.ORDER: the commit byte last, alone");
 	EXPECT(fl_bad == 0u && fl_erases == 0u && !fl_open, "%s", "no erase, window closed");
 	aspect_set = 0xFFu;
@@ -612,7 +654,7 @@ static void test_key_save(void)
 static void test_ddc_and_args(void)
 {
 	uint8_t live[SV_COUNT];
-	uint8_t img[SLOG_PAYLOAD];
+	uint8_t img[SV_COUNT];
 	uint16_t gen;
 
 	flash_fresh();
@@ -628,8 +670,13 @@ static void test_ddc_and_args(void)
 	EXPECT(col_set == sv_default[SV_COLOUR] && svc_set_put(SV_COLOUR, 3u, SV_SRC_DDC) == E_OK &&
 		       col_set == 3u,
 	       "%s", "colour preset: the default at the load, a DDC change handed over");
-	EXPECT(svc_set_put(SV_COLOUR, 5u, SV_SRC_DDC) == E_ARG && col_set == 3u, "%s",
-	       "colour preset above 4: refused");
+	EXPECT(svc_set_put(SV_COLOUR, 6u, SV_SRC_DDC) == E_ARG &&
+		       svc_set_put(SV_COLOUR, 5u, SV_SRC_KEY) == E_ARG && col_set == 3u && !tmr_due,
+	       "%s", "colour preset above 5, or 5 from a key: refused");
+	EXPECT(svc_set_put(SV_COLOUR, 5u, SV_SRC_DDC) == E_OK && col_set == 5u &&
+		       svc_set_get(SV_COLOUR) == 5u &&
+		       set_svc.img[SV_COLOUR] == sv_default[SV_COLOUR] && !tmr_due,
+	       "%s", "the user colours from DDC/CI: live, never in the saved image");
 	(void)svc_set_put(SV_COLOUR, sv_default[SV_COLOUR], SV_SRC_DDC);
 	osd_posts = 1u;
 	cts_calls = 0u;
@@ -701,11 +748,11 @@ static void test_old_record(void)
 	boot_armed();
 	EXPECT(svc_set_get(SV_SHARPNESS) == 0u && shp_set == 0u, "%s",
 	       "a record from before the Sharpness row (0xFF): off");
-	/* a key change of it: handed over, saved in the last payload byte, loaded again */
+	/* a key change of it: handed over, saved in the last byte of the record, loaded again */
 	EXPECT(svc_set_put(SV_SHARPNESS, 3u, SV_SRC_KEY) == E_OK && shp_set == 3u, "%s",
 	       "sharpness key change: handed over");
 	(void)timer();
-	EXPECT(fl[0][2u * SLOG_SLOT_BYTES + SLOG_R_PAYLOAD + SV_SHARPNESS] == 3u, "%s",
+	EXPECT(fl[0][3u * SLOG_SLOT_BYTES + SLOG_R_PAYLOAD + SV_SHARPNESS] == 3u, "%s",
 	       "sharpness saved");
 	shp_set = 0xFFu;
 	boot_armed();
@@ -799,8 +846,8 @@ static void test_led_migrate(void)
 	EXPECT(fl_progs != 0u && fl_bad == 0u, "%s", "a save after the load");
 	boot_armed();
 	EXPECT(svc_set_get(SV_LED_PICTURE) == LED_V(LED_LV_20, LED_COL_BOTH, LED_STY_BREATH) &&
-		       svc_set_get(SV_BRIGHTNESS) == 41u && set_svc.scan.payload[SV_VOLUME] == 1u &&
-		       set_svc.scan.payload[SV_AUDIO_MUTE] == 1u,
+		       svc_set_get(SV_BRIGHTNESS) == 41u && set_svc.img[SV_VOLUME] == 1u &&
+		       set_svc.img[SV_AUDIO_MUTE] == 1u,
 	       "%s", "the saved record holds them");
 	/* a record of the firmware between the two uses: 0xFF in both bytes */
 	flash_fresh();
@@ -1045,6 +1092,68 @@ static void test_led_menu(void)
 	       "%s", "Custom brings the loaded set back");
 }
 
+/*
+ * SL.EXT (HDMI CEC is the first value of the extension): a version 1 record gives the default, also
+ * with an extension of its number in front of it; the value is saved and handed over; an extension
+ * that is missing or not the record's gives the default, the record's own values stay
+ */
+static void test_ext(void)
+{
+	uint8_t p[SLOG_PAYLOAD];
+	uint8_t k;
+
+	EXPECT(sv_default[SV_CEC] == 1u && SV_CEC == SLOG_PAYLOAD, "%s", "CEC: value 24, On");
+	flash_fresh();
+	payload_defaults(p);
+	p[SV_BRIGHTNESS] = 35u;
+	put_part(0u, 1u, SLOG_KIND_EXT_V, 5u, 0u);
+	put_record(0u, 2u, 5u, p);
+	boot_armed();
+	EXPECT(svc_set_get(SV_CEC) == 1u && svc_set_get(SV_BRIGHTNESS) == 35u && fl_progs == 0u,
+	       "%s", "version 1: the default, the slot before it is not looked at");
+	EXPECT(svc_set_put(SV_CEC, 2u, SV_SRC_KEY) == E_ARG && !tmr_due, "%s", "2 refused");
+	counts_clear();
+	EXPECT(svc_set_put(SV_CEC, 0u, SV_SRC_KEY) == E_OK && CEC_GOT(0u), "%s",
+	       "Off by key: handed over");
+	(void)timer();
+	EXPECT(saved_at(0u, 3u) && fl[0][3u * SLOG_SLOT_BYTES + SLOG_R_PAYLOAD] == 0u &&
+		       fl[0][3u * SLOG_SLOT_BYTES + SLOG_R_PAYLOAD + 1u] == SLOG_ERASED &&
+		       fl[0][4u * SLOG_SLOT_BYTES + SLOG_R_VERSION] == SLOG_VERSION_V,
+	       "%s", "saved: the extension, then a version 2 record");
+	CEC_FORGET();
+	boot_armed();
+	EXPECT(svc_set_get(SV_CEC) == 0u && CEC_GOT(0u) && svc_set_get(SV_BRIGHTNESS) == 35u, "%s",
+	       "loaded and handed over");
+	EXPECT(svc_set_reset() == E_OK && svc_set_get(SV_CEC) == 1u && CEC_GOT(1u), "%s",
+	       "the reset gives On");
+	for (k = 0u; k < 5u; k++) {
+		flash_fresh();
+		put_part(0u, 2u, SLOG_KIND_V, 9u, 0u);
+		if (k == 0u)
+			put_part(0u, 1u, SLOG_KIND_EXT_V, 9u, 0u); /* its own */
+		else if (k == 1u)
+			put_part(0u, 1u, SLOG_KIND_EXT_V, 8u, 0u); /* of another save */
+		else if (k == 2u)
+			put_part(0u, 1u, SLOG_KIND_V, 8u, 0u);
+		else if (k == 3u)
+			put_part(0u, 1u, SLOG_KIND_V, 10u, 0u); /* the newest, behind the header */
+		boot_armed();
+		EXPECT(svc_set_get(SV_CEC) == (k == 0u ? 0u : 1u) && set_svc.loaded && fl_bad == 0u,
+		       "slot before the record, case %u: CEC %u", k, svc_set_get(SV_CEC));
+	}
+#if SVC_CEC_IMAGE
+	/* an erase waits while a CEC frame runs */
+	flash_factory();
+	cec_calm = false;
+	boot_armed();
+	EXPECT(fl_erases == 0u && fl_opens == 0u && tmr_due && tmr_ms == SET_RETRY_MS, "%s",
+	       "a frame on the line: no erase, asked again");
+	cec_calm = true;
+	timers();
+	EXPECT(fl_erases == 2u && kind(1u, 0u) == SLOG_SLOT_HEADER, "%s", "the line quiet: erased");
+#endif
+}
+
 /* SL.ORDER / SL.APPEND: a power cut after each program call of a save; the commit decides, and
  * the next save goes past the torn slot
  */
@@ -1053,32 +1162,40 @@ static void test_power_cut(void)
 	uint8_t p[SLOG_PAYLOAD];
 	unsigned int k;
 	unsigned int i;
+	uint8_t free_at;
 	bool past;
 
-	for (k = 1u; k <= SLOG_PIECES; k++) {
+	for (k = 1u; k <= PIECES; k++) {
 		flash_fresh();
 		payload_defaults(p);
 		p[SV_BRIGHTNESS] = 30u;
 		put_record(0u, 1u, 1u, p);
 		boot_armed();
 		(void)svc_set_put(SV_BRIGHTNESS, 60u, SV_SRC_KEY);
+		(void)svc_set_put(SV_CEC, 0u, SV_SRC_KEY);
 		fl_cut_after = k;
 		(void)timer();
 		EXPECT(fl_cut && fl_progs == k, "cut %u: %s", k,
 		       "the power went after that program");
 		boot_armed();
-		EXPECT(svc_set_get(SV_BRIGHTNESS) == (k == SLOG_PIECES ? 60u : 30u), "cut %u: %s",
-		       k, "only a committed record counts");
-		EXPECT(kind(0u, 2u) == (k == SLOG_PIECES ? SLOG_SLOT_RECORD : SLOG_SLOT_USED),
-		       "cut %u: %s", k, "slot 2: committed, or torn = used");
+		EXPECT(svc_set_get(SV_BRIGHTNESS) == (k == PIECES ? 60u : 30u) &&
+			       svc_set_get(SV_CEC) == (k == PIECES ? 0u : 1u),
+		       "cut %u: %s", k, "only a committed record counts, its extension with it");
+		EXPECT(kind(0u, 2u) == (k >= SLOG_PIECES ? SLOG_SLOT_EXT : SLOG_SLOT_USED) &&
+			       kind(0u, 3u) == (k == PIECES     ? SLOG_SLOT_RECORD :
+						k > SLOG_PIECES ? SLOG_SLOT_USED :
+								  SLOG_SLOT_FREE),
+		       "cut %u: %s", k, "slots 2 and 3: complete, or torn = used");
 		(void)svc_set_put(SV_BRIGHTNESS, 70u, SV_SRC_KEY);
 		(void)timer();
 		past = true;
+		free_at = k > SLOG_PIECES ? 4u : 3u;
 		for (i = 0u; i < fl_progs && i < FL_LOG_MAX; i++)
-			if (fl_log_at[i] < FLASH_SETTINGS_A_START + 3u * SLOG_SLOT_BYTES)
+			if (fl_log_at[i] <
+			    FLASH_SETTINGS_A_START + (uint32_t)free_at * SLOG_SLOT_BYTES)
 				past = false;
-		EXPECT(past && kind(0u, 3u) == SLOG_SLOT_RECORD, "cut %u: %s", k,
-		       "SL.APPEND: the next record in slot 3, slot 2 never programmed again");
+		EXPECT(past && saved_at(0u, free_at), "cut %u: %s", k,
+		       "SL.APPEND: the next save past the used slots, none programmed again");
 		boot_armed();
 		EXPECT(svc_set_get(SV_BRIGHTNESS) == 70u && fl_bad == 0u, "cut %u: %s", k,
 		       "the newer record loads");
@@ -1106,7 +1223,7 @@ static void test_dark_and_quiet(void)
 	       "short quiet window: the piece waits, nothing programmed");
 	quiet = BL_PWM_US(SET_PIECE_QUIET_US);
 	(void)steps(STEPS_MAX);
-	EXPECT(fl_progs == SLOG_PIECES && kind(0u, 1u) == SLOG_SLOT_RECORD, "%s",
+	EXPECT(fl_progs == PIECES && saved_at(0u, 1u), "%s",
 	       "the window is long enough: the record is written");
 
 	/* A: seq 1-127, B: seq 128-254 (the newest); both full */
@@ -1134,7 +1251,7 @@ static void test_dark_and_quiet(void)
 	quiet = BL_PWM_QUIET_ALL;
 	(void)timer();
 	EXPECT(fl_erases == 2u && fl_erased[0] == 0u && kind(0u, 0u) == SLOG_SLOT_HEADER &&
-		       kind(0u, 1u) == SLOG_SLOT_RECORD,
+		       saved_at(0u, 1u),
 	       "%s",
 	       "SL.ERASE: dark: A (not the newest's B) erased first, header, the record in A");
 	EXPECT(fl_erased[1] == 1u && kind(1u, 0u) == SLOG_SLOT_HEADER &&
@@ -1143,6 +1260,21 @@ static void test_dark_and_quiet(void)
 	       "SL.SPARE: B (no longer the newest's) erased after it, in the same dark window");
 	boot_armed();
 	EXPECT(svc_set_get(SV_BRIGHTNESS) == 78u && fl_bad == 0u, "%s", "the new record loads");
+}
+
+/* the debounce timer's event after its time, without the steps it posts */
+static void debounce_over(void)
+{
+	tmr_due = false;
+	now = (uint16_t)(now + SET_DEBOUNCE_MS);
+	svc_set_run(EV_TIMER);
+}
+
+/* the steps of a save up to the first byte of its record */
+static void into_record(void)
+{
+	while (step_due && !(set_svc.part == SET_W_RECORD && set_svc.phase == SET_PH_PIECE_WAIT))
+		(void)steps(1u);
 }
 
 /* a failed step: window closed, error kept, the log read again after SET_RETRY_MS; after
@@ -1161,7 +1293,7 @@ static void test_fail_retry(void)
 		       tmr_ms == SET_RETRY_MS && set_svc.fails == 1u,
 	       "%s", "verify fail: E_FLASH, window closed, rescan after the retry time");
 	(void)timer();
-	EXPECT(set_svc.err == E_OK && set_svc.fails == 0u && kind(0u, 2u) == SLOG_SLOT_RECORD &&
+	EXPECT(set_svc.err == E_OK && set_svc.fails == 0u && saved_at(0u, 2u) &&
 		       kind(0u, 1u) == SLOG_SLOT_USED,
 	       "%s", "retry: the record in the next slot (the failed one is used)");
 
@@ -1188,7 +1320,7 @@ static void test_fail_retry(void)
 	fl_polls = SET_BUSY_MAX_MS;
 	(void)timer();
 	fl_polls = FL_BUSY_POLLS;
-	EXPECT(set_svc.err == E_OK && set_svc.fails == 0u && fl_progs == SLOG_PIECES &&
+	EXPECT(set_svc.err == E_OK && set_svc.fails == 0u && fl_progs == PIECES &&
 		       set_svc.saves == 1u,
 	       "%s", "busy for SET_BUSY_MAX_MS: still a good save");
 	counts_clear();
@@ -1206,8 +1338,10 @@ static void test_fail_retry(void)
 }
 
 /*
- * SL.DEBOUNCE during a save: a change while a record is written is saved by its own debounce,
- * not by the write running; a debounce that ends during the write is picked up right after it
+ * SL.DEBOUNCE during a save: a change while the record is written is saved by its own debounce,
+ * not by the write running; a debounce that ends during the write is picked up right after it.
+ * SL.EXT: a change of a value of the record while the extension is written goes with this save; one
+ * of the extension leaves it without a record
  */
 static void test_change_mid_save(void)
 {
@@ -1217,25 +1351,25 @@ static void test_change_mid_save(void)
 	tmr_due = false;
 	now = (uint16_t)(now + SET_DEBOUNCE_MS);
 	svc_set_run(EV_TIMER);
-	(void)steps(2u);
-	EXPECT(set_svc.phase != SET_PH_IDLE && fl_progs == 1u, "%s", "a save of 50 runs");
+	into_record();
+	EXPECT(set_svc.phase != SET_PH_IDLE && set_svc.part == SET_W_RECORD, "%s",
+	       "a save of 50 runs");
 	(void)svc_set_put(SV_BRIGHTNESS, 51u, SV_SRC_KEY);
 	EXPECT(tmr_due && tmr_ms == SET_DEBOUNCE_MS && !set_svc.want, "%s",
 	       "a change mid-save: its own debounce");
 	(void)steps(STEPS_MAX);
-	EXPECT(fl_progs == SLOG_PIECES && kind(0u, 1u) == SLOG_SLOT_RECORD &&
-		       kind(0u, 2u) == SLOG_SLOT_FREE && !set_svc.want &&
-		       set_svc.gen != set_svc.gen_flash,
+	EXPECT(fl_progs == PIECES && saved_at(0u, 1u) && kind(0u, 3u) == SLOG_SLOT_FREE &&
+		       !set_svc.want && set_svc.gen != set_svc.gen_flash,
 	       "%s", "the running save ends with 50; 51 waits for its debounce");
 	(void)timer();
-	EXPECT(kind(0u, 2u) == SLOG_SLOT_RECORD && set_svc.gen == set_svc.gen_flash, "%s",
+	EXPECT(saved_at(0u, 3u) && set_svc.gen == set_svc.gen_flash, "%s",
 	       "51 saved after its debounce");
 
 	(void)svc_set_put(SV_BRIGHTNESS, 60u, SV_SRC_KEY);
 	tmr_due = false;
 	now = (uint16_t)(now + SET_DEBOUNCE_MS);
 	svc_set_run(EV_TIMER);
-	(void)steps(2u);
+	into_record();
 	(void)svc_set_put(SV_BRIGHTNESS, 61u, SV_SRC_KEY);
 	/*
 	 * the debounce of 61 ends while 60 is written (the event only: a clock jump of 2 s here
@@ -1246,11 +1380,40 @@ static void test_change_mid_save(void)
 	EXPECT(set_svc.want && set_svc.phase != SET_PH_IDLE, "%s",
 	       "a timer mid-save: the save is due, the write goes on");
 	(void)steps(STEPS_MAX);
-	EXPECT(kind(0u, 3u) == SLOG_SLOT_RECORD && kind(0u, 4u) == SLOG_SLOT_RECORD &&
-		       !set_svc.want && set_svc.gen == set_svc.gen_flash && !tmr_due,
+	EXPECT(saved_at(0u, 5u) && saved_at(0u, 7u) && !set_svc.want &&
+		       set_svc.gen == set_svc.gen_flash && !tmr_due,
 	       "%s", "61 written right after 60, nothing left due");
 	boot_armed();
 	EXPECT(svc_set_get(SV_BRIGHTNESS) == 61u && fl_bad == 0u, "%s", "the newest (61) loads");
+
+	/* a value of the record changes while the extension is written */
+	(void)svc_set_put(SV_BRIGHTNESS, 62u, SV_SRC_KEY);
+	debounce_over();
+	(void)steps(2u);
+	EXPECT(set_svc.part == SET_W_EXT, "%s", "the extension of 62 is written");
+	(void)svc_set_put(SV_BRIGHTNESS, 63u, SV_SRC_KEY);
+	(void)steps(STEPS_MAX);
+	EXPECT(saved_at(0u, 9u) && fl[0][10u * SLOG_SLOT_BYTES + SLOG_R_PAYLOAD] == 63u &&
+		       set_svc.gen == set_svc.gen_flash,
+	       "%s", "63 goes with it");
+	(void)timer();
+	EXPECT(kind(0u, 11u) == SLOG_SLOT_FREE && !set_svc.want && !tmr_due, "%s",
+	       "its debounce finds nothing to save");
+
+	/* a value of the extension changes while the extension is written */
+	(void)svc_set_put(SV_BRIGHTNESS, 64u, SV_SRC_KEY);
+	debounce_over();
+	(void)steps(2u);
+	(void)svc_set_put(SV_CEC, 0u, SV_SRC_KEY);
+	(void)steps(STEPS_MAX);
+	EXPECT(kind(0u, 11u) == SLOG_SLOT_EXT && kind(0u, 12u) == SLOG_SLOT_FREE && tmr_due &&
+		       !fl_open && set_svc.phase == SET_PH_IDLE && set_svc.gen != set_svc.gen_flash,
+	       "%s", "no record behind the old extension, the change waits for its debounce");
+	(void)timer();
+	EXPECT(saved_at(0u, 12u) && set_svc.gen == set_svc.gen_flash, "%s", "then one save");
+	boot_armed();
+	EXPECT(svc_set_get(SV_BRIGHTNESS) == 64u && svc_set_get(SV_CEC) == 0u && fl_bad == 0u, "%s",
+	       "both changes load");
 }
 
 /* FL.VERIFY of an erase: a sector that is not all 0xFF gets no header; the next try erases again */
@@ -1288,7 +1451,7 @@ static void test_reset(void)
 	(void)svc_set_put(SV_LED_SWAP, 1u, SV_SRC_KEY);
 	(void)svc_set_put(SV_ROCKER, 1u - sv_default[SV_ROCKER], SV_SRC_KEY);
 	(void)timer();
-	EXPECT(kind(0u, 1u) == SLOG_SLOT_RECORD && !live_defaults(), "%s", "changes saved");
+	EXPECT(saved_at(0u, 1u) && !live_defaults(), "%s", "changes saved");
 	counts_clear();
 	aspect_set = 0xFFu;
 	cts_set = 0xFFu;
@@ -1302,12 +1465,11 @@ static void test_reset(void)
 		       wink_posts == 1u && card_posts == 1u,
 	       "%s", "the defaults live and at every side, one blink, one card");
 	(void)steps(STEPS_MAX);
-	EXPECT(fl_progs == SLOG_PIECES && kind(0u, 2u) == SLOG_SLOT_RECORD && fl_erases == 0u &&
-		       fl_bad == 0u && set_svc.gen == set_svc.gen_flash && !set_svc.want &&
-		       !tmr_due,
+	EXPECT(fl_progs == PIECES && saved_at(0u, 3u) && fl_erases == 0u && fl_bad == 0u &&
+		       set_svc.gen == set_svc.gen_flash && !set_svc.want && !tmr_due,
 	       "%s", "saved at once, no debounce, one ordinary record");
 	payload_defaults(p);
-	EXPECT(memcmp(&fl[0][2u * SLOG_SLOT_BYTES + SLOG_R_PAYLOAD], p, SLOG_PAYLOAD) == 0, "%s",
+	EXPECT(memcmp(&fl[0][4u * SLOG_SLOT_BYTES + SLOG_R_PAYLOAD], p, SLOG_PAYLOAD) == 0, "%s",
 	       "the record holds the defaults");
 	counts_clear();
 	EXPECT(svc_set_put(SV_CONTRAST, 70u, SV_SRC_DDC) == E_OK && cts_set == 70u, "%s",
@@ -1316,7 +1478,7 @@ static void test_reset(void)
 	       "DDC brightness, not saved");
 	counts_clear();
 	EXPECT(svc_set_reset() == E_OK && fl_progs == 0u && !set_svc.want && osd_posts == 1u &&
-		       wink_posts == 1u && card_posts == 1u && kind(0u, 3u) == SLOG_SLOT_FREE,
+		       wink_posts == 1u && card_posts == 1u && kind(0u, 5u) == SLOG_SLOT_FREE,
 	       "%s", "the image already is the defaults: no record, still the blink and the card");
 	EXPECT(cts_set == 50u && bl_pct == sv_default[SV_BRIGHTNESS] && live_defaults(), "%s",
 	       "the DDC changes go back too");
@@ -1328,12 +1490,12 @@ static void test_reset(void)
 	tmr_due = false;
 	now = (uint16_t)(now + SET_DEBOUNCE_MS);
 	svc_set_run(EV_TIMER);
-	(void)steps(2u);
+	into_record();
 	EXPECT(set_svc.phase != SET_PH_IDLE, "%s", "a save of 30 runs");
 	EXPECT(svc_set_reset() == E_OK && live_defaults(), "%s", "reset mid-save");
 	(void)steps(STEPS_MAX);
-	EXPECT(kind(0u, 3u) == SLOG_SLOT_RECORD && kind(0u, 4u) == SLOG_SLOT_RECORD &&
-		       set_svc.gen == set_svc.gen_flash && !set_svc.want,
+	EXPECT(saved_at(0u, 5u) && saved_at(0u, 7u) && set_svc.gen == set_svc.gen_flash &&
+		       !set_svc.want,
 	       "%s", "30 written, then the defaults at once");
 	boot_armed();
 	EXPECT(live_defaults() && fl_bad == 0u, "%s", "the defaults (newest) load");
@@ -1392,7 +1554,7 @@ static void test_arm(void)
 	arm_write();
 	EXPECT(set_cut[CUT_ARM_WRITE] == CUT_ARM_TAKEN, "%s", "DB66 taken, reads 01");
 	timers();
-	EXPECT(fl_erases == 2u && kind(0u, 1u) == SLOG_SLOT_RECORD && fl_bad == 0u, "%s",
+	EXPECT(fl_erases == 2u && saved_at(0u, 1u) && fl_bad == 0u, "%s",
 	       "write arm: SL.FIRST erases, then the save");
 	boot();
 	EXPECT(!set_svc.loaded && set_cut[CUT_ARM_READ] == 0u && set_cut[CUT_ARM_WRITE] == 0u &&
@@ -1437,22 +1599,30 @@ static void test_hook(void)
 	       "%s", "taken: the image exported, the sides told, no debounce");
 	for (n = 0u; n < STEPS_MAX && step_due; n++) {
 		(void)steps(1u);
-		if (fl_progs < SLOG_PIECES && set_cut[CUT_BUSY] != 1u)
+		if (fl_progs < PIECES && set_cut[CUT_BUSY] != 1u)
 			busy_ok = false;
 	}
-	EXPECT(busy_ok && set_cut[CUT_BUSY] == 0u && fl_progs == SLOG_PIECES &&
-		       kind(0u, 1u) == SLOG_SLOT_RECORD,
-	       "%s", "busy 1 over the record write, 0 after the commit");
-	for (i = 1u; i < SLOG_PIECES; i++)
+	EXPECT(busy_ok && set_cut[CUT_BUSY] == 0u && fl_progs == PIECES && saved_at(0u, 1u), "%s",
+	       "busy 1 over the record write, 0 after the commit");
+	for (i = 1u; i < PIECES; i++)
 		if ((uint16_t)(fl_log_t[i] - fl_log_t[i - 1u]) < CUT_GAP_STEP_MS ||
 		    (uint16_t)(fl_log_t[i] - fl_log_t[i - 1u]) >= CUT_GAP_MS)
 			gap_ok = false;
 	EXPECT(gap_ok, "%s", "the poked pause (50 ms) before each piece, not the 300 ms default");
 	boot();
 	arm_read();
-	EXPECT(svc_set_get(SV_OSD_POSITION) == 3u &&
+	EXPECT(svc_set_get(SV_OSD_POSITION) == 3u && svc_set_get(SV_CEC) == 1u &&
 		       memcmp((const uint8_t *)&set_cut[CUT_BLOCK], p, SLOG_PAYLOAD) == 0,
 	       "%s", "next boot + read arm: the hook image loads and is exported");
+	arm_write();
+	set_cut[CUT_GAP] = 1u;
+	set_cut[CUT_TRIGGER] = 4u;
+	(void)svc_set_cut_poll();
+	(void)steps(STEPS_MAX);
+	boot();
+	arm_read();
+	EXPECT(svc_set_get(SV_OSD_POSITION) == 4u && svc_set_get(SV_CEC) == 0u, "%s",
+	       "an even trigger: HDMI CEC Off in its extension");
 }
 #endif
 
@@ -1465,6 +1635,7 @@ int main(void)
 	test_led_migrate();
 	test_audio();
 	test_led_menu();
+	test_ext();
 	test_power_cut();
 	test_dark_and_quiet();
 	test_fail_retry();

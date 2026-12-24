@@ -76,6 +76,12 @@ with tempfile.TemporaryDirectory() as d:
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(man['boot_marker']['written_by'] == 'packer' and man['code_bytes'] == 0x300 and man['code_top'] == '0x02FF',
           'manifest: marker written by the packer, code size without the marker')
+    # the argument limits of the debug commands: a DEBUG image names those of spec/debug_cmds.tsv, a release image none
+    want = {c[0]: int(c[2], 0) for c in (ln.split('\t') for ln in open(os.path.join(ROOT, 'spec', 'debug_cmds.tsv')))
+            if len(c) > 2 and c[1] == 'arg' and '_MAX' in c[0]}
+    rd, outd = pack(d, 'dbg', {0x0000: code}, extra=['--variant', 'debug=1'])
+    got = json.load(open(os.path.join(outd, 'manifest.json')))['dbg_args'] if rd.returncode == 0 else None
+    check(man['dbg_args'] == {} and 'OSD_PAGE_MAX' in want and got == want, 'manifest dbg_args: %r' % got)
     unm = open(os.path.join(out, 'free-bank0-unmarked.bin'), 'rb').read()
     check(unm[0x7000:0x7002] == b'\xff\xff' and unm[:0x7000] == b0[:0x7000] and unm[0x7002:] == b0[0x7002:],
           'unmarked stage = bank 0 with FF FF at the marker')

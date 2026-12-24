@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * DDC/CI request check and reply build (spec/ddcci/README.md "Messages"). Pure, no module state;
- * host test tests/host/test_mccs.c.
+ * host test tests/host/test_mccs.c. The capabilities reply: lib/mccs_caps.c.
  */
 #include "lib/mccs.h"
 
@@ -18,12 +18,9 @@
 #define REPLY_LEN_AT 1u /* length byte */
 #define REPLY_HEAD   2u /* bytes before the payload: 6E and the length byte */
 
-/* the pointers of mccs_parse() and mccs_reply_caps() (volatile: reloaded, never an IRAM spill) */
+/* the pointers of mccs_parse() (volatile: reloaded, never an IRAM spill) */
 static const uint8_t XDATA *volatile XDATA m_buf;
 static struct mccs_req XDATA *volatile XDATA m_req;
-static uint8_t XDATA *volatile XDATA m_out;
-static const char CODE *volatile XDATA m_caps;
-static uint16_t XDATA m_off;
 
 /* the payload length of a request opcode, 0 for an opcode Silma does not serve */
 static uint8_t req_len(uint8_t op)
@@ -164,49 +161,6 @@ uint8_t mccs_reply_vcp(uint8_t XDATA *out, uint8_t vcp, bool supported, uint8_t 
 	out[i++] = HI8(cur);
 	out[i++] = LO8(cur);
 	return reply_end(out, i);
-}
-
-/**
- * mccs_reply_caps() - build one capabilities reply fragment
- * @out: reply buffer of at least MCCS_CAPS_OVERHEAD + @chunk_max bytes
- * @offset: the string offset the host asked for (echoed)
- * @caps: the capabilities string (no terminating zero is sent)
- * @caps_len: its length in bytes
- * @chunk_max: string bytes per fragment at most (the slave buffer's room); above
- *             MCCS_CAPS_FRAGMENT_MAX it is limited to that
- *
- * Bytes: 6E 80|(3+k) E3 oh ol, k string bytes from @offset, cs. k is the rest of the string after
- * @offset, at most @chunk_max; at or past the end k = 0, which ends the string for the host
- * (DDC/CI 1.1).
- *
- * Context: main only; not reentrant (its pointers are static: m_out, m_caps).
- * Return: the reply size, MCCS_CAPS_OVERHEAD + k; 0 (no reply built) for @chunk_max 0, which would
- * end the string at every offset.
- */
-uint8_t mccs_reply_caps(uint8_t XDATA *out, uint16_t offset, const char CODE *caps,
-			uint16_t caps_len, uint8_t chunk_max)
-{
-	uint16_t rest = offset < caps_len ? (uint16_t)(caps_len - offset) : 0u;
-	uint8_t k = chunk_max > MCCS_CAPS_FRAGMENT_MAX ? MCCS_CAPS_FRAGMENT_MAX : chunk_max;
-	uint8_t i = 0u;
-	uint8_t j;
-
-	m_out = out; /* kept in XDATA: no SDCC spill bytes in IRAM */
-	m_caps = caps;
-	m_off = offset;
-
-	if (!k)
-		return 0u;
-	if (rest < k)
-		k = (uint8_t)rest;
-	m_out[i++] = MCCS_DISPLAY_ADDR;
-	m_out[i++] = MCCS_LEN_FLAG | (MCCS_CAPS_OVERHEAD - REPLY_HEAD - 1u + k);
-	m_out[i++] = MCCS_OP_CAPS_REPLY;
-	m_out[i++] = HI8(m_off);
-	m_out[i++] = LO8(m_off);
-	for (j = 0u; j < k; j++)
-		m_out[i++] = (uint8_t)m_caps[m_off + j];
-	return reply_end(m_out, i);
 }
 
 /**

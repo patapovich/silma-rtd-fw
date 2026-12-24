@@ -7,8 +7,10 @@
  * else in Silma may place an object below E800 (gate_image.py checks the map), but the static M3
  * service states: svc/svc_set.c (X_SET_SVC, X_SET_CUT) and svc/svc_ddcci.c (X_DDCCI_SVC), whose
  * types are private to those files; they clear their blocks at EV_START. The audio output of a
- * DEBUG image does the same: svc/svc_audio.c (X_AUDIO_SVC) and svc/svc_audio_run.c (X_AUDIO_RUN).
+ * DEBUG image does the same: svc/svc_audio.c (X_AUDIO_SVC) and svc/svc_audio_run.c (X_AUDIO_RUN),
+ * and so does the cell search: svc/svc_hdmi_learn.c (X_HDMI_LEARN).
  */
+#include "hal/cec_bit.h"
 #include "kernel/k.h"
 #include "kernel/kshared.h"
 #if SILMA_DEBUG && !SILMA_LAB
@@ -34,6 +36,14 @@ uint8_t XDATA __at(X_AUDIO_DBG) svc_audio_win[AUDIO_DBG_LEN]; /* main context on
 /* the audio output (svc/svc_audio_run.c), main context only; C5 48 04 01 sets it up */
 struct rxaud_state XDATA __at(X_AUDIO_RX) rxaud;
 struct audio_view XDATA __at(X_AUDIO_VIEW) aud_view;
+#endif
+#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+uint8_t XDATA __at(X_SSC_WIN) edptx_ssc_win[SSC_WIN_LEN]; /* main context only */
+#endif
+#if CEC_SOFT_IMAGE
+uint8_t XDATA __at(X_CEC_BUF) cec_b_buf[CEC_BUF_SIZE]; /* the frames of hal/cec_bit.h */
+STATIC_ASSERT(X_BL_SYNC + BL_SYNC_LEN <= X_CEC_BUF, "the frames lie behind the frame lock log");
+STATIC_ASSERT(X_CEC_BUF + CEC_BUF_SIZE <= X_HDMI_LEARN - 1u, "and before the marker byte DD80");
 #endif
 #if SILMA_BL_SYNC
 struct bl_sync_log XDATA __at(X_BL_SYNC) svc_bl_sync_log; /* main context only */

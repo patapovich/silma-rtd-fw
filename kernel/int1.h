@@ -40,6 +40,10 @@
 #define INT1_AUDIO_IMAGE (!INT1_LAB_IMAGE && BOARD_AUDIO_OUT)
 /* C5 45 (LED menu rows, spec/led_menu.md): as C5 49 (LAB and DP have no room) */
 #define INT1_LED_IMAGE (!INT1_LAB_IMAGE && !SILMA_DP)
+/* C5 46 (infrared decoder, spec/ir/README.md): as C5 49 (LAB and DP have no room) */
+#define INT1_IR_IMAGE (!INT1_LAB_IMAGE && !SILMA_DP)
+/* C5 47 (HDMI CEC driver, spec/cec/README.md): as C5 49 (LAB and DP have no room) */
+#define INT1_CEC_IMAGE (!INT1_LAB_IMAGE && !SILMA_DP)
 /* C5 41 (8051 core test, spec/core_test.md): DEBUG images but LAB (main area) and DP (XDATA) */
 #define INT1_CORE_IMAGE (!INT1_LAB_IMAGE && !SILMA_DP)
 

@@ -16,6 +16,8 @@ enum colour_preset {
 	COLOUR_PRESET_COOL,    /* daylight locus, 9300 K */
 	COLOUR_PRESET_SRGB,    /* sRGB in linear light (ip/colour/srgb.h), no gain cut */
 	COLOUR_PRESETS,
+	/* the gains and black levels of DDC/CI: live only, no stored value */
+	COLOUR_PRESET_USER = COLOUR_PRESETS
 };
 
 /* a channel keeps gain code x (this - cut) / this; the cuts in the order of the gain port, R G B */
@@ -25,6 +27,34 @@ enum colour_preset {
 #define COLOUR_PRESET_CUT_NEUTRAL { 0u, 3u, 12u }
 #define COLOUR_PRESET_CUT_WARM    { 0u, 26u, 62u }
 #define COLOUR_PRESET_CUT_COOL    { 40u, 21u, 0u }
+
+/*
+ * the colour temperature request (VCP 0x0C): value v = 3000 K + v x COLOUR_TEMP_INC; the cuts of
+ * the values COLOUR_TEMP_MIN .. COLOUR_TEMP_MAX (R G B, daylight locus), the value nearest to D65
+ * and the one nearest to the white of each preset
+ */
+#define COLOUR_TEMP_INC 100u
+#define COLOUR_TEMP_D65 35u
+#define COLOUR_TEMP_MIN 10u
+#define COLOUR_TEMP_MAX 70u
+#define COLOUR_TEMP_CUTS                                                            \
+	{ { 0u, 48u, 104u }, { 0u, 46u, 100u }, { 0u, 43u, 95u }, { 0u, 41u, 91u }, \
+	  { 0u, 39u, 86u },  { 0u, 36u, 82u },  { 0u, 34u, 78u }, { 0u, 32u, 74u }, \
+	  { 0u, 30u, 70u },  { 0u, 28u, 66u },  { 0u, 26u, 62u }, { 0u, 24u, 58u }, \
+	  { 0u, 22u, 54u },  { 0u, 21u, 50u },  { 0u, 19u, 47u }, { 0u, 17u, 43u }, \
+	  { 0u, 15u, 40u },  { 0u, 14u, 37u },  { 0u, 12u, 33u }, { 0u, 11u, 30u }, \
+	  { 0u, 9u, 27u },   { 0u, 8u, 24u },   { 0u, 7u, 21u },  { 0u, 5u, 18u },  \
+	  { 0u, 4u, 15u },   { 0u, 3u, 12u },   { 0u, 2u, 9u },   { 0u, 0u, 6u },   \
+	  { 1u, 0u, 5u },    { 2u, 0u, 3u },    { 3u, 0u, 2u },   { 4u, 0u, 0u },   \
+	  { 6u, 1u, 0u },    { 8u, 2u, 0u },    { 11u, 4u, 0u },  { 13u, 5u, 0u },  \
+	  { 15u, 6u, 0u },   { 17u, 7u, 0u },   { 19u, 8u, 0u },  { 20u, 9u, 0u },  \
+	  { 22u, 10u, 0u },  { 24u, 11u, 0u },  { 26u, 12u, 0u }, { 27u, 13u, 0u }, \
+	  { 29u, 14u, 0u },  { 30u, 15u, 0u },  { 32u, 16u, 0u }, { 33u, 17u, 0u }, \
+	  { 34u, 18u, 0u },  { 36u, 18u, 0u },  { 37u, 19u, 0u }, { 38u, 20u, 0u }, \
+	  { 39u, 21u, 0u },  { 40u, 21u, 0u },  { 42u, 22u, 0u }, { 43u, 23u, 0u }, \
+	  { 44u, 23u, 0u },  { 45u, 24u, 0u },  { 46u, 25u, 0u }, { 47u, 25u, 0u }, \
+	  { 48u, 26u, 0u } }
+#define COLOUR_PRESET_TEMPS { 40u, 35u, 20u, 63u, 35u }
 
 /*
  * the matrix of COLOUR_PRESET_SRGB (linear light, D65 kept) as the port of the matrix stage takes

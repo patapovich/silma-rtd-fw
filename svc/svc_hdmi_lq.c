@@ -2,9 +2,9 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Link-quality monitor of the HDMI input (design:link-watch, reference build link-quality steps):
- * one proxy sample every LQ_POLL_MS (the CH0 character-error update flag), one window every
- * LQ_WINDOW_MS (PHY lane error counts for the export only, MAC bit errors), the class and the
- * level-2 limiter of lib/link_quality. Level 1 runs here on a MARGINAL class
+ * one proxy sample every LQ_POLL_MS (the CH0 character-error update flag) and the MAC bit errors
+ * with it, one window every LQ_WINDOW_MS (their sums, PHY lane error counts for the export only),
+ * the class and the level-2 limiter of lib/link_quality. Level 1 runs here on a MARGINAL class
  * (design:readapt-timing); level 2 starts on the proxy criterion only. The receiver service feeds
  * it from its RXS_LOCKED look, so it never runs while the picture is parked, except the LAB sweep
  * park: counts only (svc_hdmi_lq_hold()). DEBUG: HR D0-DD (svc/hr_lq.h) and HR2 12-13, 17-18, 1B
@@ -41,6 +41,7 @@ static struct {
 	uint8_t ra_wait;     /* ms until the level-1 window may close */
 	uint16_t t_ra;       /* tick of the last level-1 step */
 	uint8_t polls;       /* proxy samples in the current window */
+	uint8_t lines;       /* bit-error line count of the last MAC sample (export) */
 	uint8_t stuck;       /* re-arms in a row after which the flag still read set */
 	uint16_t t_poll;     /* tick of the last proxy sample */
 	uint16_t secs;       /* monitored seconds (windows, wrapping), time base of the limiter */
@@ -78,6 +79,7 @@ void svc_hdmi_lq_start(uint16_t rate_100khz, bool link_up)
 	lq.polls = 0u;
 	lq.stuck = 0u;
 	lq.w.proxy = 0u;
+	lq.w.bed_errors = 0u;
 	lq.t_poll = k_now16();
 }
 
@@ -151,6 +153,17 @@ static void lq_proxy_sample(void)
 	}
 }
 
+/* one MAC bit-error sample (the last counting period) into the sum of the window, saturating */
+static void lq_bed_sample(void)
+{
+	uint8_t n = hdmirx_mac_bed_errors(&lq.lines);
+
+	if (n > UINT8_MAX - lq.w.bed_errors)
+		lq.w.bed_errors = UINT8_MAX;
+	else
+		lq.w.bed_errors += n;
+}
+
 /* level 1 (design:readapt-timing): one step of hdmirx_phy_readapt_step(), the next after its wait
  */
 static void lq_readapt(uint16_t now)
@@ -179,8 +192,8 @@ static uint16_t lq_lane_sum(void)
 }
 
 /**
- * svc_hdmi_lq_learn_poll() - one proxy sample into a learning score window (design:cdr-learning)
- * @w: window the sample counts into (polls, proxy)
+ * svc_hdmi_lq_learn_poll() - one sample into a learning score window (design:cdr-learning)
+ * @w: window the proxy sample counts into (polls, proxy); the MAC errors gather in the monitor
  *
  * The same sample and re-arm as the monitor's window (the monitor is stopped during the
  * search). Context: main, every LQ_POLL_MS of the window.
@@ -193,34 +206,31 @@ void svc_hdmi_lq_learn_poll(struct learn_window XDATA *w) BANKED
 	if (lq.w.proxy != seen)
 		w->proxy++;
 	w->polls++;
+	lq_bed_sample();
 }
 
 /**
- * svc_hdmi_lq_learn_drop() - read and drop the MAC error count (score window start)
+ * svc_hdmi_lq_learn_drop() - start the MAC error sum of a score window at 0
  *
- * The counter holds the last counting period (belief, spec P02.CA): this read
- * drops what the settle time counted. Context: main.
+ * A sample holds the last counting period only, so what the settle time counted never comes into
+ * the window. Context: main.
  */
 void svc_hdmi_lq_learn_drop(void) BANKED
 {
-	uint8_t lines; /* bit-error line count of the MAC read: not part of a score */
-
-	(void)hdmirx_mac_bed_errors(&lines);
+	lq.w.bed_errors = 0u;
 }
 
 /**
  * svc_hdmi_lq_learn_counts() - PHY error sum and MAC bit errors of a learning score window
  * @w: window out (phy_errors, bed_errors)
  *
- * The counts of the last counting period; the PHY sum is for the LAB C5 3C export only, the score
- * leaves it out. Context: main.
+ * The MAC errors are the sum of the window's samples; the PHY sum is for the LAB C5 3C export only,
+ * the score leaves it out. Context: main.
  */
 void svc_hdmi_lq_learn_counts(struct learn_window XDATA *w) BANKED
 {
-	uint8_t lines; /* bit-error line count of the MAC read: not part of a score */
-
 	w->phy_errors = lq_lane_sum();
-	w->bed_errors = hdmirx_mac_bed_errors(&lines);
+	w->bed_errors = lq.w.bed_errors;
 }
 
 /**
@@ -246,13 +256,13 @@ static void lq_window_next(void)
 {
 	lq.first = false;
 	lq.w.proxy = 0u;
+	lq.w.bed_errors = 0u;
 	lq.polls = 0u;
 }
 
 /* window end: counts read, class, limiter; DEBUG export of the window */
 static uint8_t lq_window_end(void)
 {
-	uint8_t lines;
 	uint8_t i;
 	uint8_t cls;
 	uint8_t act;
@@ -261,9 +271,8 @@ static uint8_t lq_window_end(void)
 	hdmirx_phy_errors(lq.lane);
 	for (i = 0u; i < HDMIRX_PHY_ERR_LANES; i++)
 		hr_put16(HR_LQ_PHY_ERR_L0 + i * HR_LQ_LANE_STEP, lq.lane[i]);
-	lq.w.bed_errors = hdmirx_mac_bed_errors(&lines);
 	hr_put8(HR_LQ_BED_ERRORS, lq.w.bed_errors);
-	hr_put8(HR_LQ_BED_LINES, lines);
+	hr_put8(HR_LQ_BED_LINES, lq.lines);
 	/* LAB sweep: the counts are the score source (L16), the class must not act */
 	if (lq.hold) {
 		lq_window_next();
@@ -340,6 +349,7 @@ uint8_t svc_hdmi_lq_feed(void)
 	/* a late look stretches the window a little (no catch-up bursts) */
 	lq.t_poll = now;
 	lq_proxy_sample();
+	lq_bed_sample();
 	if (++lq.polls < LQ_WINDOW_POLLS)
 		return LQ_ACT_NONE;
 	return lq_window_end();

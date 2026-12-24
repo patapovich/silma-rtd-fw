@@ -115,7 +115,8 @@ run maskwin     $PY "$G/gate_maskwin.py" "$OBJ" "$OUT/threads.json" "$LNK/$NAME.
                     --enable isr_exint0=EX0 --enable isr_exint1=EX1 --enable isr_int2_wdt=EX2 --high isr_timer2 --high isr_int2_wdt "${BLPWM[@]}" \
                     --never-clear main=ET2 --allow "$G/maskwin.allow" --report "$OUT/maskwin_report.txt" \
                     --seq "$GEN/seq_tables.json" --ast "$AST" --root "$ROOT"
-run codebank    $PY "$G/gate_codebank.py" "$AST" "$LNK/$NAME.noi" --idir "$AST" --bankarea 0x10000 --csv "$OUT/codebank.csv"
+run codebank    $PY "$G/gate_codebank.py" "$AST" "$LNK/$NAME.noi" --idir "$AST" --bankarea "$((MAIN_END + 1))" --rst "$OBJ" \
+                    --csv "$OUT/codebank.csv"
 run ppwidth     $PY "$G/gate_ppwidth.py" "$ROOT" "$AST" "$OUT/macros.txt" --csv "$OUT/ppwidth.csv"
 run pollloops   $PY "$G/scan_pollloops.py" "$AST" --csv "$OUT/pollloops.csv"      # report only (INFO)
 # 4. linked image: stack layout, vectors, crt0, stack bound, memory windows, budget. Stack bound (imgcheck G6): the
@@ -129,8 +130,9 @@ STACK_LIMIT=$($PY -c "import tomllib; print(tomllib.load(open('$ROOT/budget.toml
 STARTUP=c2b790ffffe4f0
 if [ "${LAYOUT:-l0}" = l1b ]; then STARTUP=c2b790ffff7401f0; fi
 STARTUP=${STARTUP}90fffc741ff0a3e4f0a3f090100f7401f0
+# (--vectors: every entry up to 0x63, the last one the core has, is a handler or a reti, spec/irq.tsv)
 run imgcheck    $PY "$G/imgcheck.py" --noi "$LNK/$NAME.noi" --ihx "$LNK/$NAME.ihx" --rst "$OBJ" --cinfo "$OUT/cinfo" \
-                    --xram "$XRAM_WINDOW" --reset-label __crt0 --startup-prefix "$STARTUP" --boot-chain silma_main \
+                    --xram "$XRAM_WINDOW" --reset-label __crt0 --vectors 13 --startup-prefix "$STARTUP" --boot-chain silma_main \
                     --stack-start 0x80 --prio "m0:5,8;blpwm:3,8" --stack-margin $((128 - STACK_LIMIT)) \
                     --idata-margin 16 \
                     --stack-report "$OUT/stack.txt" --out "$OUT/imgcheck_report.txt"

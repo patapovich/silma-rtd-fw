@@ -831,9 +831,11 @@ void colour_sharp(uint8_t step) BANKED
 	rec(__func__, step, 0);
 }
 
-void colour_contrast_prepare(uint8_t setting, uint8_t preset) BANKED
+uint8_t colour_user_gamma;
+
+void colour_contrast_prepare(uint8_t setting, uint8_t preset, uint8_t form) BANKED
 {
-	rec(__func__, setting, preset);
+	rec(__func__, setting, U16(form, preset));
 }
 
 void colour_contrast(void) BANKED
@@ -841,14 +843,14 @@ void colour_contrast(void) BANKED
 	rec(__func__, 0, 0);
 }
 
-bool colour_srgb_load(uint8_t preset, bool again) BANKED
+uint8_t colour_srgb_load(uint8_t form, bool again) BANKED
 {
-	return rec(__func__, preset, again) != 0u;
+	return (uint8_t)rec(__func__, form, again);
 }
 
-void colour_srgb_set(uint8_t preset) BANKED
+void colour_srgb_set(uint8_t form) BANKED
 {
-	rec(__func__, preset, 0);
+	rec(__func__, form, 0);
 }
 
 void colour_dither(bool on) BANKED

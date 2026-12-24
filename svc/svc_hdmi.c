@@ -272,11 +272,21 @@ static void rx_wait_clock(void)
 {
 	uint16_t ms = rx_nosig_left();
 
+	/* power.md C3: a source gone for the no-signal time ends the CEC standby, not the saving */
+	if (RX_STANDBY && rx_since(rxp.t_nosig) >= PWR_NOSIGNAL_MS)
+		rxp.st &= (uint8_t)~RXPW_STANDBY;
 	if (RX_CAN_SLEEP && (rxp.st & RXPW_DARK) != 0u) {
 		rx_sleep();
 		return;
 	}
 	(void)k_tmds_take();
+	if (RX_STANDBY) {
+		/* power.md C2: the clock is there, a look at it every RX_SLEEP_MS */
+		rx_watch(CLKDET_WATCH_NONE);
+		rx_go(RXS_WAIT_CLK, RX_SLEEP_MS);
+		rx.t_step = (uint16_t)(rx.t_step - RX_NOSIGNAL_MS);
+		return;
+	}
 	rx_watch(CLKDET_WATCH_STABLE);
 	if (ms > RX_NOSIGNAL_MS)
 		ms = RX_NOSIGNAL_MS;
@@ -916,6 +926,22 @@ static void rx_measure_fail(uint8_t result)
 }
 
 /*
+ * Pixel clock of the newest result = the count's interval middle, not the 100 kHz band rate
+ * (design:measure). The count is taken again: the one of the PHY lock may be of the change to the
+ * source's clock (3690 and 3695 for a clock of 3654), inside the tracking window
+ * but 1 % off for the plan. That one stays the middle of the window; a count outside the window is
+ * left to the loss path.
+ */
+static void rx_pixel_clock(void)
+{
+	uint16_t count = hdmirx_clkdet_count();
+
+	if (count < tmds_window_lo(rx.clk_count) || count > tmds_window_hi(rx.clk_count))
+		count = rx.clk_count;
+	rx.measured.pixel_khz = tmds_rate_khz(count);
+}
+
+/*
  * a result: equal to the last one counts, another one starts the count again. Exact equality
  * (video_timing_same()): the published timing is the plan's source, so a one-line V total jitter
  * restarts the count instead of entering the plan (HR 36 V total min
@@ -924,11 +950,11 @@ static void rx_measure_fail(uint8_t result)
 static void rx_measure_take(void)
 {
 	measure_read(&rx.measured);
-	/* pixel clock = the count's interval middle, not the 100 kHz band rate: design:measure */
-	rx.measured.pixel_khz = tmds_rate_khz(rx.clk_count);
+	rx_pixel_clock();
 	if (POLICY_BOB)
 		rx_field_check(); /* off: field_now stays NONE, the exact rule as before */
 	if (rx.same_count != 0u && rx_measure_same()) {
+		rx.reference.pixel_khz = rx.measured.pixel_khz; /* not compared: the newest */
 		rx.same_count++;
 	} else {
 		/*
@@ -1036,6 +1062,12 @@ static void rx_st_measure(void)
 			rx_wait(RX_STEP_POLL_MS);
 			return;
 		}
+	}
+	if (RX_STANDBY) {
+		/* power.md C2: the source sends video, nobody wants to see it */
+		rxp.t_nosig = k_now16();
+		rx_lost(E_OK);
+		return;
 	}
 	if (rx.step == RXM_START) {
 		/* digital port of the connector; the fast bit above the measure clock limit */
@@ -1356,6 +1388,28 @@ static void rx_lab_act(uint8_t act)
 	}
 }
 
+#if SVC_CEC_IMAGE
+/*
+ * EV_CEC, and EV_KEY after a CEC Standby (spec/power/power.md C1, C4, C5): asleep, the published
+ * timing goes like at a loss; awake, the receiver looks for the source at once
+ */
+static void rx_cec(uint8_t ev)
+{
+	if (ev == EV_CEC && svc_cec_sleep()) {
+		svc_hdmi_pwr_standby();
+		if (rx.state > RXS_WAIT_CLK && rx.state != RXS_SLEEP)
+			rx_lost(E_OK);
+		return;
+	}
+	if (!svc_hdmi_pwr_view() || rx.poll)
+		return;
+	if (rx.state == RXS_WAIT_CLK || (rx.state == RXS_SLEEP && rx.step == RXZ_OFF))
+		rx_wait(RX_NEXT_TICK_MS);
+}
+#else
+#define rx_cec(ev) ((void)(ev))
+#endif
+
 /*
  * The events outside the state steps: EV_START, EV_IRQ, EV_DISP_ARMED, EV_LAB. Then the bound of a
  * level-2 re-set (design:link-watch, LQ_QUIET_BOUND_MS): only EV_TIMER reaches it, and it must
@@ -1374,6 +1428,10 @@ static bool rx_on_event(uint8_t ev)
 	}
 	if (ev == EV_MEAS) {
 		rx_on_meas();
+		return true;
+	}
+	if (SVC_CEC_IMAGE && (ev == EV_CEC || (ev == EV_KEY && RX_STANDBY))) {
+		rx_cec(ev);
 		return true;
 	}
 	if (ev == EV_KEY) {

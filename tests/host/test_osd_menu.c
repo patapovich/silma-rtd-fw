@@ -19,6 +19,7 @@
 #include "tests/host/key_sets.h"
 #include "tests/host/menu_pages.h"
 #include "tests/host/expect.h"
+#include "tests/host/osd_menu_check.h"
 
 #define EXPECT_EQ(a, b)                                                                      \
 	do {                                                                                 \
@@ -141,6 +142,7 @@ static void start(const struct key_set *set)
 	now = 0u;
 	EXPECT_EQ(key_event_begin(ks->keys, ks->count), E_OK);
 	EXPECT_EQ(key_event_step(0u, now), KEV_NONE); /* all keys up once after the start */
+	EXPECT_EQ(osd_menu_check(menu_pages, (uint8_t)ARRAY_LEN(menu_pages)), E_OK);
 	EXPECT_EQ(osd_menu_begin(menu_pages, (uint8_t)ARRAY_LEN(menu_pages)), E_OK);
 	for (p = 0u; p < ARRAY_LEN(menu_pages); p++) {
 		for (r = 0u; r < menu_pages[p].count; r++) {
@@ -814,8 +816,8 @@ static void check_confirm(void)
 	EXPECT_EQ(osd_menu_tick((uint16_t)(1000u + KEY_IDLE_CLOSE_MS)), MENU_CH_CLOSE);
 	EXPECT_EQ(osd_menu_value(1u), 0u);
 	/* data: a confirm row has two values and a slot */
-	EXPECT_EQ(osd_menu_begin(max_pages, 1u), E_ARG);
-	EXPECT_EQ(osd_menu_begin(slot_pages, 1u), E_ARG);
+	EXPECT_EQ(osd_menu_check(max_pages, 1u), E_ARG);
+	EXPECT_EQ(osd_menu_check(slot_pages, 1u), E_ARG);
 }
 
 static const struct menu_row syn1[] = { { .kind = MENU_ROW_LINE } };
@@ -903,23 +905,27 @@ static void check_bad_pages(void)
 	static const struct menu_page many[MENU_PAGES_MAX + 1u] = { { syn1, 1u } };
 
 	ks = &key_sets[0];
-	EXPECT_EQ(osd_menu_begin(pages, 1u), E_ARG);
+	EXPECT_EQ(osd_menu_check(pages, 1u), E_ARG);
 	EXPECT_EQ(osd_menu_begin(pages, 0u), E_ARG);
+	EXPECT_EQ(osd_menu_check(pages, 0u), E_ARG);
 	EXPECT_EQ(osd_menu_begin(0, 1u), E_ARG);
-	EXPECT_EQ(osd_menu_begin(slot_pages, 1u), E_ARG);
-	EXPECT_EQ(osd_menu_begin(far, 1u), E_ARG); /* page index >= count */
-	EXPECT_EQ(osd_menu_begin(no_rows, 1u), E_ARG);
-	EXPECT_EQ(osd_menu_begin(too_many_rows, 1u), E_ARG);
+	EXPECT_EQ(osd_menu_check(0, 1u), E_ARG);
+	EXPECT_EQ(osd_menu_check(slot_pages, 1u), E_ARG);
+	EXPECT_EQ(osd_menu_check(far, 1u), E_ARG); /* page index >= count */
+	EXPECT_EQ(osd_menu_check(no_rows, 1u), E_ARG);
+	EXPECT_EQ(osd_menu_check(too_many_rows, 1u), E_ARG);
 	EXPECT_EQ(osd_menu_begin(many, (uint8_t)ARRAY_LEN(many)), E_ARG);
+	EXPECT_EQ(osd_menu_check(many, (uint8_t)ARRAY_LEN(many)), E_ARG);
+	EXPECT_EQ(osd_menu_check(many, MENU_PAGES_MAX), E_OK);
 	EXPECT_EQ(osd_menu_begin(many, MENU_PAGES_MAX), E_OK);
 	EXPECT_EQ(osd_menu_set_value(MENU_SLOTS, 0u), E_ARG);
 	EXPECT_EQ(osd_menu_value(MENU_SLOTS), 0u);
 	/* page links: MENU_DEPTH_MAX opens in a row are fine, one more or a cycle is refused */
-	EXPECT_EQ(osd_menu_begin(cycle, (uint8_t)ARRAY_LEN(cycle)), E_ARG);
-	EXPECT_EQ(osd_menu_begin(chain, (uint8_t)ARRAY_LEN(chain)), E_ARG);
+	EXPECT_EQ(osd_menu_check(cycle, (uint8_t)ARRAY_LEN(cycle)), E_ARG);
+	EXPECT_EQ(osd_menu_check(chain, (uint8_t)ARRAY_LEN(chain)), E_ARG);
 }
 
-/* MENU_DEPTH_MAX opens in a row: the deepest page set osd_menu_begin() takes */
+/* MENU_DEPTH_MAX opens in a row: the deepest page set that is allowed */
 static const struct menu_page deep[] = { { to1, 1u },
 					 { to2, 1u },
 					 { to3, 1u },
@@ -931,6 +937,7 @@ static void check_deepest(void)
 	uint8_t i;
 
 	ks = &key_sets[0];
+	EXPECT_EQ(osd_menu_check(deep, (uint8_t)ARRAY_LEN(deep)), E_OK);
 	EXPECT_EQ(osd_menu_begin(deep, (uint8_t)ARRAY_LEN(deep)), E_OK);
 	osd_menu_step(KEV_MENU);
 	for (i = 0u; i < MENU_DEPTH_MAX; i++)

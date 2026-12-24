@@ -1276,6 +1276,154 @@ static void test_power_rx_sleep(void)
 	pump_max = T_CARD_MS;
 }
 
+#if SVC_CEC_IMAGE
+struct cec_svc XDATA cec_svc; /* svc_cec_sleep(): what EV_CEC asks for */
+
+/* the wish of the other devices reaches the receiver */
+static void cec_says(uint8_t sleep)
+{
+	fake_forget();
+	seen = 0u;
+	cec_svc.sleep = sleep;
+	svc_hdmi_run(EV_CEC);
+}
+
+/* the timers run for @ms; true = the panel was asked to wake */
+static bool woken_within(int32_t ms)
+{
+	uint16_t steps;
+	int next;
+
+	for (steps = 0u; steps < T_MAX_EVENTS && ms > 0; steps++) {
+		if (posted_to(SVC_PANEL, EV_PNL_WAKE, 0u) ||
+		    posted_to(SVC_PANEL, EV_PNL_KEYWAKE, 0u))
+			return true;
+		next = pending_ms();
+		if (next < 0)
+			break;
+		fake_forget();
+		seen = 0u;
+		fake_now = (uint16_t)(fake_now + next);
+		ms -= next;
+		svc_hdmi_run(EV_TIMER);
+	}
+	return posted_to(SVC_PANEL, EV_PNL_WAKE, 0u) || posted_to(SVC_PANEL, EV_PNL_KEYWAKE, 0u);
+}
+
+/* a picture, then Standby; @dark: the panel is off and the receiver sleeps between its looks */
+static void to_standby(bool dark)
+{
+	static const uint16_t yes[] = { 1u };
+	uint8_t i;
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	cec_says(1u);
+	if (dark) {
+		fake_script("svc_disp_sleep", yes, 1u);
+		EXPECT(!woken_within(T_SLEEP_MS * 3), "%s", "test set-up: dark");
+		/* to the end of a look */
+		for (i = 0u; i < 100u && timer_ms_since(0u) != T_SLEEP_MS; i++)
+			EXPECT(!woken_within(1), "%s", "test set-up: dark");
+	}
+}
+
+/*
+ * spec/power/power.md C1-C5: a CEC Standby takes the picture away and saves at once; the source may
+ * go on sending. A source that goes and comes back, View On or a key wakes
+ */
+static void test_cec_standby(void)
+{
+	static const uint16_t gone[] = { 0u };
+	const uint16_t back[] = { count_for_rate() };
+	unsigned int dark;
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	cec_says(1u);
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_SAVE, 0u) && posted_to(SVC_LED, EV_LED_SAVE, 0u) &&
+		       posted_to(SVC_DISP, EV_IN_LOST, 0u) && !SVC_IN_HDMI.known,
+	       "%s", "C1: the picture goes, the panel and the LED save");
+	EXPECT(!posted_to(SVC_OSD, EV_OSD_NOSIG, 0u), "%s", "C1: no card");
+	EXPECT(pending_ms() == T_SLEEP_MS, "%s", "C2: the next look");
+	cec_says(1u);
+	EXPECT(fake_find("k_post", 0u) == -1, "%s", "a second Standby: nothing");
+
+	for (dark = 0u; dark < 2u; dark++) {
+		to_standby(dark != 0u);
+		EXPECT(!woken_within(T_KW_LONG_MS), "C2: the source sends on, no wake (dark %u)",
+		       dark);
+		EXPECT((rxp.st & RXPW_STANDBY) != 0u, "%s", "C2: still the CEC standby");
+
+		/* one look without the source: a mode change, not the end */
+		fake_script("hdmirx_clkdet_count", gone, 1u);
+		EXPECT(!woken_within(T_SLEEP_MS * 2), "%s", "C3: a short gap");
+		fake_script("hdmirx_clkdet_count", back, 1u);
+		EXPECT(!woken_within(T_NOSIG_MS * 3), "C3: the source again, no wake (dark %u)",
+		       dark);
+
+		fake_script("hdmirx_clkdet_count", gone, 1u);
+		EXPECT(!woken_within(T_NOSIG_MS + T_SLEEP_MS * 3), "%s", "C3: the source gone");
+		EXPECT((rxp.st & (RXPW_STANDBY | RXPW_SAVING)) == RXPW_SAVING, "%s",
+		       "C3: the ordinary power saving");
+		fake_script("hdmirx_clkdet_count", back, 1u);
+		EXPECT(woken_within(T_WAIT_CLK_MS + T_SLEEP_MS * 2), "C3: it is back: awake (%u)",
+		       dark);
+
+		/* C4, C5: View On, a key */
+		to_standby(dark != 0u);
+		cec_says(0u);
+		EXPECT(posted_to(SVC_PANEL, EV_PNL_WAKE, 0u) && pending_ms() == 1, "%s",
+		       "C4: View On wakes, the look comes at once");
+		(void)pump(EV_TIMER);
+		EXPECT(SVC_IN_HDMI.known && rxp.st == 0u, "C4: the picture is back (dark %u)",
+		       dark);
+		to_standby(dark != 0u);
+		fake_forget();
+		seen = 0u;
+		svc_hdmi_run(EV_KEY);
+		EXPECT(posted_to(SVC_PANEL, EV_PNL_WAKE, 0u) &&
+			       !posted_to(SVC_PANEL, EV_PNL_KEYWAKE, 0u) && pending_ms() == 1,
+		       "%s", "C5: a key wakes for the picture that is there");
+		(void)pump(EV_TIMER);
+		EXPECT(SVC_IN_HDMI.known && rxp.st == 0u, "C5: the picture is back (dark %u)",
+		       dark);
+	}
+}
+
+/* C4 without a signal: the panel on for keywake, the card once lit; awake: the time runs anew */
+static void test_cec_view(void)
+{
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+	struct kw_seen k = { -1, -1, -1, -1, 0u };
+	int32_t t = 0;
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	cec_says(0u);
+	EXPECT(fake_find("k_post", 0u) == -1 && SVC_IN_HDMI.known, "%s",
+	       "View On with a picture: nothing");
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	fake_now = (uint16_t)(fake_now + T_NOSIG_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_SAVE, 0u), "%s", "test set-up: power saving");
+	bl_lit = false;
+	cec_says(1u);
+	EXPECT(fake_find("k_post", 0u) == -1 && (rxp.st & RXPW_STANDBY) == 0u, "%s",
+	       "a Standby while saving: nothing");
+	cec_says(0u);
+	kw_run(&k, &t, T_KW_MS + T_KW_LOOK_MS, T_KW_LIT_MS);
+	EXPECT(k.wake == 0 && k.kwake < 0 && k.card >= T_KW_LIT_MS && k.cards == 1u,
+	       "awake at %ld, the card at %ld, once (%u)", (long)k.wake, (long)k.card, k.cards);
+	EXPECT(k.save >= T_KW_MS && k.save <= T_KW_MS + T_KW_LOOK_MS, "saving again at %ld",
+	       (long)k.save);
+	bl_lit = true;
+}
+#endif
+
 /*
  * spec/power/power.md KW1-KW7: a key in power saving wakes the panel without the boot backlight
  * hold (EV_PNL_KEYWAKE, not EV_PNL_WAKE), the card once the backlight is on (whatever the
@@ -2310,8 +2458,9 @@ static void test_lq_hold(void)
 	svc_hdmi_lq_hold();
 	for (w = 0u; w < LQ_BAD_WINDOWS + 1u; w++)
 		lq_window_of(bad, T_BAD_READS);
-	EXPECT(fake_count("hdmirx_mac_bed_errors") == LQ_BAD_WINDOWS + 1u,
-	       "hold: every window still reads the counts, got %u",
+	EXPECT(fake_count("hdmirx_mac_bed_errors") ==
+		       (LQ_BAD_WINDOWS + 1u) * (LQ_WINDOW_MS / LQ_POLL_MS),
+	       "hold: every poll still reads the counts, got %u",
 	       fake_count("hdmirx_mac_bed_errors"));
 	EXPECT(!posted(EV_IN_QUIET, 0u) && fake_find("hdmirx_phy_lock_begin", 0) == -1,
 	       "hold: bad windows take no level 2");
@@ -2410,6 +2559,49 @@ static void test_lq_level1(void)
 	EXPECT(fake_count("hdmirx_phy_readapt_step") == 5u, "stop again: nothing open");
 }
 
+/*
+ * MAC bit errors (design:link-watch): one sample with errors anywhere in a
+ * window keeps the class from CLEAN and starts level 1, never level 2; the sum starts again with
+ * every window; a learning cell is scored with the sum of its samples, without the settle's
+ */
+static void test_lq_bed(void)
+{
+	static const uint16_t clean[] = { 0u };
+	static const uint16_t bad[T_BAD_READS] = {
+		HDMIRX_CED_FLAG_CH0, 0u, HDMIRX_CED_FLAG_CH0, 0u, HDMIRX_CED_FLAG_CH0, 0u, 0u
+	};
+	static const uint16_t one[] = { 0u, 0u, 0u, 1u, 0u };
+	static const uint16_t always[] = { 1u };
+	uint16_t score = LEARN_WINDOW_MS / LQ_POLL_MS * LEARN_W_BED * (1000u / LEARN_WINDOW_MS);
+
+	lq_shown();
+	lq_clear_limiter();
+	fake_forget();
+	seen = 0u;
+	lq_window_of(clean, 1u);
+	EXPECT(fake_count("hdmirx_phy_readapt_step") == 0u, "no bit errors: CLEAN, no level 1");
+	fake_script("hdmirx_mac_bed_errors", one, 5u);
+	lq_window_of(clean, 1u);
+	EXPECT(fake_count("hdmirx_phy_readapt_step") == 1u,
+	       "one sample with an error inside the window: level 1, got %u",
+	       fake_count("hdmirx_phy_readapt_step"));
+	lq_clear_limiter();
+	fake_forget();
+	lq_window_of(clean, 1u);
+	EXPECT(fake_count("hdmirx_phy_readapt_step") == 0u, "the sum starts again: CLEAN again");
+	EXPECT(!posted(EV_IN_QUIET, 0u), "bit errors alone: no level 2");
+
+	lq_window_of(bad, T_BAD_READS);
+	fake_script("hdmirx_mac_bed_errors", always, 1u);
+	lq_window_of(bad, T_BAD_READS);
+	(void)pending_ms();
+	pump(EV_TIMER);
+	EXPECT(svc_hdmi_learn_hr2(HR2_LEARN_STATE) == HR2_LEARN_DONE, "search done");
+	EXPECT(svc_hdmi_learn_hr2(HR2_LEARN_SCORE) == learn_score_bits(score),
+	       "cell score: the errors of its samples, bits %u, want %u",
+	       svc_hdmi_learn_hr2(HR2_LEARN_SCORE), learn_score_bits(score));
+}
+
 /* a glitch right after a level-1 start: the adaptation window closes at the glitch entry */
 static void test_lq_level1_glitch(void)
 {
@@ -2491,6 +2683,44 @@ static void test_learn_hr2(void)
 	EXPECT(svc_hdmi_learn_hr2(HR2_SCORE_MAP + LEARN_CELLS) == 0u &&
 		       svc_hdmi_learn_hr2(HR2_BAD_POLARITY) == 0u,
 	       "no learning field: LEARN_HR2_NONE");
+}
+
+/*
+ * a lock on a count of the clock change (1 % off, inside the window) publishes
+ * the pixel clock of the settled count; a count outside the window does not replace the held one
+ */
+static void test_count_again(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	const uint16_t good = count_for_rate();
+	const uint16_t mix = (uint16_t)(good + good / 100u);
+	const uint16_t mixed[] = { mix, mix, good }; /* the lock, the first result, the others */
+	const uint16_t far[] = { good, (uint16_t)(good * 2u) };
+
+	fake_reset();
+	seen = 0u;
+	script_source(good);
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	fake_script("hdmirx_clkdet_count", mixed, 3u);
+	pump(EV_IRQ);
+	EXPECT(posted(EV_IN_TIMING, 0u), "clock change: the input is published");
+	EXPECT(SVC_IN_HDMI.t.pixel_khz == tmds_rate_khz(good),
+	       "clock change: pixel clock %lu, expected %lu",
+	       (unsigned long)SVC_IN_HDMI.t.pixel_khz, (unsigned long)tmds_rate_khz(good));
+	EXPECT(fake_call_at((uint16_t)fake_find("hdmirx_clkdet_window", 0))->arg[0] ==
+		       tmds_window_lo(mix),
+	       "clock change: the detector's window stays at the count of the lock");
+
+	fake_reset();
+	seen = 0u;
+	script_source(good);
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	fake_script("hdmirx_clkdet_count", far, 2u);
+	pump(EV_IRQ);
+	EXPECT(SVC_IN_HDMI.t.pixel_khz == tmds_rate_khz(good),
+	       "a count outside the window is not taken");
 }
 
 #if SILMA_DP
@@ -2725,6 +2955,7 @@ int main(void)
 	test_lq_hold();
 	test_lq_stuck();
 	test_lq_level1();
+	test_lq_bed();
 	test_lq_level1_glitch();
 	test_learn_hr2();
 	test_pic_aspect();
@@ -2733,7 +2964,12 @@ int main(void)
 	test_power_wake_early();
 	test_power_clock_stop();
 	test_power_rx_sleep();
+#if SVC_CEC_IMAGE
+	test_cec_standby();
+	test_cec_view();
+#endif
 	test_power_key_wake();
+	test_count_again();
 #if SILMA_DP
 	test_path_dp();
 	test_path_grace();

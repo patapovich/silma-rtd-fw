@@ -1528,8 +1528,8 @@ static void test_unsupp_card(void)
 	for (i = 0u; i < LIVE_STEPS; i++)
 		svc_osd_run(EV_OSD_STEP);
 	/* the pass writes the measured row and the range row, then the range row's label */
-	EXPECT_EQ(last_arg("osd_page_digits", 0), OSD_PG_ROW_REFUSED_REFRESH);
-	EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_REFUSED_REFRESH);
+	EXPECT_EQ(last_arg("osd_page_digits", 0), OSD_PG_ROW_REFUSED_H_FREQUENCY);
+	EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_REFUSED_H_FREQUENCY);
 	EXPECT_EQ(last_arg("osd_page_value", 1), OSD_PG_RANGE_REFRESH);
 	/* the input goes: the no signal card instead */
 	fake_forget();
@@ -1840,13 +1840,13 @@ static void test_live(void)
 }
 
 /*
- * the refused card's rows (design:refusal-card): the measured size and refresh, the range row's
+ * the refused card's rows (design:refusal-card): the measured size, the refresh, the range row's
  * digits, then its label as the one choice row
  */
 static void test_refused_rows(void)
 {
-	const uint8_t to = OSD_PG_STRIP_REFUSED_REFRESH_1;
-	const uint8_t ok = OSD_PG_STRIP_REFUSED_REFRESH_3;
+	const uint8_t to = OSD_PG_STRIP_REFUSED_H_FREQUENCY_1;
+	const uint8_t ok = OSD_PG_STRIP_REFUSED_H_FREQUENCY_3;
 	const uint8_t dot = OSD_PG_DIGIT_DOT;
 	/* 23.976 Hz rounds up, 75.004 Hz down */
 	const uint8_t hz[] = { 2, 3 + dot, 9, 8, to, 7, 5 + dot, 0, 0, ok, ok + 1u, ok + 2u };
@@ -1857,45 +1857,45 @@ static void test_refused_rows(void)
 	const uint8_t dash[] = { INFO_DIGIT_DASH };
 	/* 1920 x 1080 @ 100.02 Hz: 200040 kHz / (2000 x 1000) */
 	const uint8_t s_x = OSD_PG_STRIP_REFUSED_RESOLUTION_0;
-	const uint8_t s_at = OSD_PG_STRIP_REFUSED_RESOLUTION_1;
-	const uint8_t s_hz = OSD_PG_STRIP_REFUSED_RESOLUTION_3;
-	const uint8_t size[] = { 1,    9,         2, 0, s_x,     s_x + 1u, 1, 0,    8,        0,
-				 s_at, s_at + 1u, 1, 0, 0 + dot, 0,        2, s_hz, s_hz + 1u };
+	const uint8_t s_hz = OSD_PG_STRIP_REFUSED_REFRESH_1;
+	const uint8_t size[] = { 1, 9, 2, 0, s_x, s_x + 1u, 1, 0, 8, 0 };
+	const uint8_t rate[] = { 1, 0, 0 + dot, 0, 2, s_hz, s_hz + 1u };
 
 	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_RESOLUTION_0, 2u);
-	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_RESOLUTION_1, 2u);
-	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_RESOLUTION_3, 2u);
-	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_REFRESH_1, 1u);
-	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_REFRESH_3, 3u);
-	EXPECT(sizeof(most) <= OSD_PG_SPAN_REFUSED_REFRESH, "%s", "the widest range fits");
+	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_REFRESH_1, 2u);
+	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_H_FREQUENCY_1, 1u);
+	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_H_FREQUENCY_3, 3u);
+	EXPECT(sizeof(most) <= OSD_PG_SPAN_REFUSED_H_FREQUENCY, "%s", "the widest range fits");
 	svc_osd_live_reset();
 	set_timing(1920u, 1080u, 2000u, 1000u, 200040uL, 0u);
 	set_refusal(POLICY_REASON_F_MAX, POLICY_UNIT_MHZ, 23976uL, 75004uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
 	want_row(OSD_PG_ROW_REFUSED_RESOLUTION, OSD_PG_SPAN_REFUSED_RESOLUTION, size, sizeof(size));
-	want_row(OSD_PG_ROW_REFUSED_REFRESH, OSD_PG_SPAN_REFUSED_REFRESH, hz, sizeof(hz));
-	EXPECT(got_choice.row == OSD_PG_ROW_REFUSED_REFRESH &&
+	want_row(OSD_PG_ROW_REFUSED_REFRESH, OSD_PG_SPAN_REFUSED_REFRESH, rate, sizeof(rate));
+	want_row(OSD_PG_ROW_REFUSED_H_FREQUENCY, OSD_PG_SPAN_REFUSED_H_FREQUENCY, hz, sizeof(hz));
+	EXPECT(got_choice.row == OSD_PG_ROW_REFUSED_H_FREQUENCY &&
 		       got_choice.codes[0] == OSD_PG_RANGE_REFRESH,
 	       "%s", "label Refresh");
 	/* the same refusal again: no codes */
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
-	EXPECT_EQ(got[OSD_PG_ROW_REFUSED_REFRESH].n, 0u);
+	EXPECT_EQ(got[OSD_PG_ROW_REFUSED_H_FREQUENCY].n, 0u);
 	/* a floor alone: nothing after the "-" */
 	set_refusal(POLICY_REASON_HS_COUNTER, POLICY_UNIT_HZ, 15000uL, 0uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
-	want_row(OSD_PG_ROW_REFUSED_REFRESH, OSD_PG_SPAN_REFUSED_REFRESH, khz, sizeof(khz));
+	want_row(OSD_PG_ROW_REFUSED_H_FREQUENCY, OSD_PG_SPAN_REFUSED_H_FREQUENCY, khz, sizeof(khz));
 	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_LINE);
 	/* pixels and lines: whole numbers, from 0 */
 	set_refusal(POLICY_REASON_HT_COUNTER, POLICY_UNIT_PX, 0uL, 4095uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
-	want_row(OSD_PG_ROW_REFUSED_REFRESH, OSD_PG_SPAN_REFUSED_REFRESH, px, sizeof(px));
+	want_row(OSD_PG_ROW_REFUSED_H_FREQUENCY, OSD_PG_SPAN_REFUSED_H_FREQUENCY, px, sizeof(px));
 	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_TOTAL);
 	set_refusal(POLICY_REASON_VS_COUNTER, POLICY_UNIT_LINES, 0uL, 4095uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
 	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_TOTAL);
 	set_refusal(POLICY_REASON_CAPTURE, POLICY_UNIT_PX, 65535uL, 65535uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
-	want_row(OSD_PG_ROW_REFUSED_REFRESH, OSD_PG_SPAN_REFUSED_REFRESH, most, sizeof(most));
+	want_row(OSD_PG_ROW_REFUSED_H_FREQUENCY, OSD_PG_SPAN_REFUSED_H_FREQUENCY, most,
+		 sizeof(most));
 	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_SIZE);
 	set_refusal(POLICY_REASON_CAPTURE, POLICY_UNIT_LINES, 0uL, 4095uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
@@ -1903,7 +1903,8 @@ static void test_refused_rows(void)
 	/* no range to name: one dash, also for the band reason with its rate range */
 	set_refusal(POLICY_REASON_BAND, POLICY_UNIT_MHZ, 23000uL, 75004uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
-	want_row(OSD_PG_ROW_REFUSED_REFRESH, OSD_PG_SPAN_REFUSED_REFRESH, dash, sizeof(dash));
+	want_row(OSD_PG_ROW_REFUSED_H_FREQUENCY, OSD_PG_SPAN_REFUSED_H_FREQUENCY, dash,
+		 sizeof(dash));
 	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_TIMING);
 	set_refusal(POLICY_REASON_INTERLACE, POLICY_UNIT_NONE, 0uL, 0uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
@@ -2001,22 +2002,25 @@ static void test_blend(void)
 
 	start();
 	fake_forget();
-	svc_osd_blend(false);
+	svc_osd_blend(SVC_OSD_BLEND_OFF);
 	EXPECT(last("osd_blend") < 0, "%s", "no write before a build");
 	svc_osd_run(EV_OSD_SHOW);
 	settle();
 	EXPECT_EQ(last_arg("osd_blend", 0), 0u); /* the build took the setting: opaque */
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
 	fake_forget();
-	svc_osd_blend(true);
+	svc_osd_blend(SVC_OSD_BLEND_HIGH);
 	EXPECT_EQ(fake_count("osd_blend"), 1u);
 	EXPECT_EQ(last_arg("osd_blend", 0), OSD_BLEND_LEVEL);
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
+	svc_osd_blend(SVC_OSD_BLEND_LOW);
+	EXPECT_EQ(last_arg("osd_blend", 0), OSD_BLEND_LEVEL_LOW);
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
 	fake_forget();
-	svc_osd_blend(false);
+	svc_osd_blend(SVC_OSD_BLEND_OFF);
 	EXPECT_EQ(last_arg("osd_blend", 0), 0u);
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
-	svc_osd_blend(true);
+	svc_osd_blend(SVC_OSD_BLEND_HIGH);
 
 	/* a font library turn runs: no port write, the page's fade-in ends with the new blend */
 	start();
@@ -2026,14 +2030,14 @@ static void test_blend(void)
 	svc_osd_run(EV_TIMER);
 	EXPECT(last("osd_font_turn") >= 0, "%s", "the turn runs");
 	fake_forget();
-	svc_osd_blend(false);
+	svc_osd_blend(SVC_OSD_BLEND_OFF);
 	EXPECT(last("osd_blend") < 0, "%s", "no window words during the turn");
 	fake_script("osd_font_turn_busy", turned, 1u);
 	svc_osd_run(EV_TIMER);
 	fade_all();
 	EXPECT_EQ(last_arg("osd_blend", 0), 0u);
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
-	svc_osd_blend(true);
+	svc_osd_blend(SVC_OSD_BLEND_HIGH);
 }
 
 static const uint16_t zero[] = { 0u };

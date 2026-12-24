@@ -12,6 +12,7 @@
 #include "kernel/k.h"
 #include "kernel/kshared.h"
 #include "svc/svc.h"
+#include "svc/svc_cec.h"
 
 /*
  * the crystal profile's delay loops from the RUN profile's: 87698 / 14318 kHz = 6.1,
@@ -32,7 +33,7 @@ static void set_loops(uint16_t loops)
 
 void svc_clk_sleep(void) BANKED
 {
-	if (k_get_clock() != CLK_PROFILE_RUN)
+	if (k_get_clock() != CLK_PROFILE_RUN || svc_cec_listens())
 		return;
 	edp_sysclk_xtal();
 	(void)edp_gdiclk_xtal();

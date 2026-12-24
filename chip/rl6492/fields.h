@@ -18846,7 +18846,10 @@
 #define HDMIRX_P_BED_MODE_RSV7_6_MASK      0xC0u
 #define HDMIRX_P_BED_MODE_RSV7_6_SHIFT     6
 #define HDMIRX_P_BED_MODE_RSV7_6_WIDTH     2
-/* P02.CA[AF].bed_dbuf_rd_en (RW bits 5:5): counter read enable of the bit-error detection */
+/*
+ * P02.CA[AF].bed_dbuf_rd_en (RW bits 5:5): a write of 1 loads the results B1 and B6, which hold
+ * their value until the next one; the bit clears itself and reads 0 at once
+ */
 #define P02_CA_IAF_BED_DBUF_RD_EN_PORT_ADDR        P02_CA_IAF_PORT_ADDR
 #define P02_CA_IAF_BED_DBUF_RD_EN_INDEX            P02_CA_IAF_INDEX
 #define P02_CA_IAF_BED_DBUF_RD_EN_MASK             0x20u
@@ -18884,7 +18887,7 @@
 #define HDMIRX_P_BED_MODE_COEF_UPDATE_EN_WR_OK     1
 #define HDMIRX_P_BED_MODE_COEF_UPDATE_EN_KEEP      0x2Fu
 #define HDMIRX_P_BED_MODE_COEF_UPDATE_EN_FIXED     0x00u
-/* P02.CA[AF].bed_en (RW4 bits 3:3): bit-error detection on */
+/* P02.CA[AF].bed_en (RW4 bits 3:3): bit-error detection on; off sets both results to 0 */
 #define P02_CA_IAF_BED_EN_PORT_ADDR        P02_CA_IAF_PORT_ADDR
 #define P02_CA_IAF_BED_EN_INDEX            P02_CA_IAF_INDEX
 #define P02_CA_IAF_BED_EN_MASK             0x08u
@@ -18923,8 +18926,8 @@
 #define HDMIRX_P_BED_MODE_AF_DUMMY_BIT2_KEEP      0x3Bu
 #define HDMIRX_P_BED_MODE_AF_DUMMY_BIT2_FIXED     0x00u
 /*
- * P02.CA[AF].bed_cnt_type (RW bits 1:0): counted period type; ALL = video and data-island periods
- * (belief)
+ * P02.CA[AF].bed_cnt_type (RW bits 1:0): unit of the counting period: 0 input frames; the databases
+ * also list 1 lines, 2 absolute time (not tried)
  */
 #define P02_CA_IAF_BED_CNT_TYPE_PORT_ADDR        P02_CA_IAF_PORT_ADDR
 #define P02_CA_IAF_BED_CNT_TYPE_INDEX            P02_CA_IAF_INDEX
@@ -18934,7 +18937,7 @@
 #define P02_CA_IAF_BED_CNT_TYPE_WR_OK            1
 #define P02_CA_IAF_BED_CNT_TYPE_KEEP             0x3Cu
 #define P02_CA_IAF_BED_CNT_TYPE_FIXED            0x00u
-#define P02_CA_IAF_BED_CNT_TYPE_ALL              0x00u
+#define P02_CA_IAF_BED_CNT_TYPE_FRAME            0x00u
 #define HDMIRX_P_BED_MODE_BED_CNT_TYPE_PORT_ADDR P02_CA_IAF_PORT_ADDR
 #define HDMIRX_P_BED_MODE_BED_CNT_TYPE_INDEX     P02_CA_IAF_INDEX
 #define HDMIRX_P_BED_MODE_BED_CNT_TYPE_MASK      0x03u
@@ -18943,7 +18946,7 @@
 #define HDMIRX_P_BED_MODE_BED_CNT_TYPE_WR_OK     1
 #define HDMIRX_P_BED_MODE_BED_CNT_TYPE_KEEP      0x3Cu
 #define HDMIRX_P_BED_MODE_BED_CNT_TYPE_FIXED     0x00u
-#define HDMIRX_P_BED_MODE_BED_CNT_TYPE_ALL       0x00u
+#define HDMIRX_P_BED_MODE_BED_CNT_TYPE_FRAME     0x00u
 
 /* ---- P02_CA_IB1 (P02.CA[B1]) HDMIRX_P_BED_LINES: page 02 0x02CA index 0xB1 */
 #define P02_CA_IB1_PORT_ADDR           0x02CAu
@@ -18969,7 +18972,10 @@
 #define HDMIRX_P_BED_LINES_RSV7_6_MASK      0xC0u
 #define HDMIRX_P_BED_LINES_RSV7_6_SHIFT     6
 #define HDMIRX_P_BED_LINES_RSV7_6_WIDTH     2
-/* P02.CA[B1].acc_err_cnt (RO bits 5:0): error lines accumulated in one counting period */
+/*
+ * P02.CA[B1].acc_err_cnt (RO bits 5:0): lines of one counting period over the disparity limit of
+ * CA[B0], saturates at 3F
+ */
 #define P02_CA_IB1_ACC_ERR_CNT_PORT_ADDR         P02_CA_IB1_PORT_ADDR
 #define P02_CA_IB1_ACC_ERR_CNT_INDEX             P02_CA_IB1_INDEX
 #define P02_CA_IB1_ACC_ERR_CNT_MASK              0x3Fu
@@ -18994,7 +19000,10 @@
 #define HDMIRX_P_BED_CTRL_NOWR_MASK   0x00u
 #define HDMIRX_P_BED_CTRL_W1C_MASK    0x00u
 #define HDMIRX_P_BED_CTRL_FIXED       0x00u
-/* P02.CA[B5].bed_cnt_period (RW bits 7:6): bed_cnt_period */
+/*
+ * P02.CA[B5].bed_cnt_period (RW bits 7:6): length of the counting period: 1, 2, 4 or 8 frames with
+ * bed_cnt_type FRAME
+ */
 #define P02_CA_IB5_BED_CNT_PERIOD_PORT_ADDR        P02_CA_IB5_PORT_ADDR
 #define P02_CA_IB5_BED_CNT_PERIOD_INDEX            P02_CA_IB5_INDEX
 #define P02_CA_IB5_BED_CNT_PERIOD_MASK             0xC0u
@@ -19003,6 +19012,10 @@
 #define P02_CA_IB5_BED_CNT_PERIOD_WR_OK            1
 #define P02_CA_IB5_BED_CNT_PERIOD_KEEP             0x3Fu
 #define P02_CA_IB5_BED_CNT_PERIOD_FIXED            0x00u
+#define P02_CA_IB5_BED_CNT_PERIOD_X1               0x00u
+#define P02_CA_IB5_BED_CNT_PERIOD_X2               0x40u
+#define P02_CA_IB5_BED_CNT_PERIOD_X4               0x80u
+#define P02_CA_IB5_BED_CNT_PERIOD_X8               0xC0u
 #define HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_PORT_ADDR P02_CA_IB5_PORT_ADDR
 #define HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_INDEX     P02_CA_IB5_INDEX
 #define HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_MASK      0xC0u
@@ -19011,6 +19024,10 @@
 #define HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_WR_OK     1
 #define HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_KEEP      0x3Fu
 #define HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_FIXED     0x00u
+#define HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_X1        0x00u
+#define HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_X2        0x40u
+#define HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_X4        0x80u
+#define HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_X8        0xC0u
 /* P02.CA[B5].b5_dummy_bit54 (RW bits 5:4): b5_dummy_bit54 */
 #define P02_CA_IB5_B5_DUMMY_BIT54_PORT_ADDR        P02_CA_IB5_PORT_ADDR
 #define P02_CA_IB5_B5_DUMMY_BIT54_INDEX            P02_CA_IB5_INDEX
@@ -19059,7 +19076,10 @@
 #define HDMIRX_P_BED_COUNT_NOWR_MASK   0xFFu
 #define HDMIRX_P_BED_COUNT_W1C_MASK    0x00u
 #define HDMIRX_P_BED_COUNT_FIXED       0x00u
-/* P02.CA[B6].data_err_cnt (RO bits 7:0): errors counted in video and data-island periods */
+/*
+ * P02.CA[B6].data_err_cnt (RO bits 7:0): errors of one counting period in video and data-island
+ * periods, saturates at FF; 0 on a clean link
+ */
 #define P02_CA_IB6_DATA_ERR_CNT_PORT_ADDR         P02_CA_IB6_PORT_ADDR
 #define P02_CA_IB6_DATA_ERR_CNT_INDEX             P02_CA_IB6_INDEX
 #define P02_CA_IB6_DATA_ERR_CNT_MASK              0xFFu
@@ -27023,6 +27043,40 @@
 #define P10_0C_FN_WR_OK 1
 #define P10_0C_FN_KEEP  0x00u
 #define P10_0C_FN_FIXED 0x00u
+
+/* ---- P10_0E (P10.0E) SYS_PINFN_IR: page 10 0x100E */
+#define P10_0E_REG               0x100Eu
+#define P10_0E_NOKEEP_MASK       0x00u
+#define P10_0E_NOWR_MASK         0x00u
+#define P10_0E_W1C_MASK          0x00u
+#define P10_0E_FIXED             0x00u
+#define SYS_PINFN_IR_REG         0x100Eu
+#define SYS_PINFN_IR_NOKEEP_MASK 0x00u
+#define SYS_PINFN_IR_NOWR_MASK   0x00u
+#define SYS_PINFN_IR_W1C_MASK    0x00u
+#define SYS_PINFN_IR_FIXED       0x00u
+/*
+ * P10.0E.fn (RW bits 7:0): function of package pin 22: 0x00 input, 0x05 input of the infrared
+ * decoder
+ */
+#define P10_0E_FN_REG         P10_0E_REG
+#define P10_0E_FN_MASK        0xFFu
+#define P10_0E_FN_SHIFT       0
+#define P10_0E_FN_WIDTH       8
+#define P10_0E_FN_WR_OK       1
+#define P10_0E_FN_KEEP        0x00u
+#define P10_0E_FN_FIXED       0x00u
+#define P10_0E_FN_INPUT       0x00u
+#define P10_0E_FN_IR          0x05u
+#define SYS_PINFN_IR_FN_REG   P10_0E_REG
+#define SYS_PINFN_IR_FN_MASK  0xFFu
+#define SYS_PINFN_IR_FN_SHIFT 0
+#define SYS_PINFN_IR_FN_WIDTH 8
+#define SYS_PINFN_IR_FN_WR_OK 1
+#define SYS_PINFN_IR_FN_KEEP  0x00u
+#define SYS_PINFN_IR_FN_FIXED 0x00u
+#define SYS_PINFN_IR_FN_INPUT 0x00u
+#define SYS_PINFN_IR_FN_IR    0x05u
 
 /* ---- P10_0F (P10.0F) SYS_PINFN_VBUS_SW: page 10 0x100F */
 #define P10_0F_REG                    0x100Fu
@@ -40353,6 +40407,1619 @@
 #define RXPHY_EYE_SCORE_SCORE_MASK  0xFFu
 #define RXPHY_EYE_SCORE_SCORE_SHIFT 0
 #define RXPHY_EYE_SCORE_SCORE_WIDTH 8
+
+/* ---- P23_A0 (P23.A0) IR_BURST_MIN: page 23 0x23A0 */
+#define P23_A0_REG               0x23A0u
+#define P23_A0_NOKEEP_MASK       0x00u
+#define P23_A0_NOWR_MASK         0x00u
+#define P23_A0_W1C_MASK          0x00u
+#define P23_A0_FIXED             0x00u
+#define IR_BURST_MIN_REG         0x23A0u
+#define IR_BURST_MIN_NOKEEP_MASK 0x00u
+#define IR_BURST_MIN_NOWR_MASK   0x00u
+#define IR_BURST_MIN_W1C_MASK    0x00u
+#define IR_BURST_MIN_FIXED       0x00u
+/* P23.A0.len (RW bits 7:0): unit: 4 sample periods */
+#define P23_A0_LEN_REG         P23_A0_REG
+#define P23_A0_LEN_MASK        0xFFu
+#define P23_A0_LEN_SHIFT       0
+#define P23_A0_LEN_WIDTH       8
+#define P23_A0_LEN_WR_OK       1
+#define P23_A0_LEN_KEEP        0x00u
+#define P23_A0_LEN_FIXED       0x00u
+#define IR_BURST_MIN_LEN_REG   P23_A0_REG
+#define IR_BURST_MIN_LEN_MASK  0xFFu
+#define IR_BURST_MIN_LEN_SHIFT 0
+#define IR_BURST_MIN_LEN_WIDTH 8
+#define IR_BURST_MIN_LEN_WR_OK 1
+#define IR_BURST_MIN_LEN_KEEP  0x00u
+#define IR_BURST_MIN_LEN_FIXED 0x00u
+
+/* ---- P23_A1 (P23.A1) IR_MARK_MIN: page 23 0x23A1 */
+#define P23_A1_REG              0x23A1u
+#define P23_A1_NOKEEP_MASK      0x00u
+#define P23_A1_NOWR_MASK        0x00u
+#define P23_A1_W1C_MASK         0x00u
+#define P23_A1_FIXED            0x00u
+#define IR_MARK_MIN_REG         0x23A1u
+#define IR_MARK_MIN_NOKEEP_MASK 0x00u
+#define IR_MARK_MIN_NOWR_MASK   0x00u
+#define IR_MARK_MIN_W1C_MASK    0x00u
+#define IR_MARK_MIN_FIXED       0x00u
+/* P23.A1.len (RW bits 7:0): unit: 1 sample period */
+#define P23_A1_LEN_REG        P23_A1_REG
+#define P23_A1_LEN_MASK       0xFFu
+#define P23_A1_LEN_SHIFT      0
+#define P23_A1_LEN_WIDTH      8
+#define P23_A1_LEN_WR_OK      1
+#define P23_A1_LEN_KEEP       0x00u
+#define P23_A1_LEN_FIXED      0x00u
+#define IR_MARK_MIN_LEN_REG   P23_A1_REG
+#define IR_MARK_MIN_LEN_MASK  0xFFu
+#define IR_MARK_MIN_LEN_SHIFT 0
+#define IR_MARK_MIN_LEN_WIDTH 8
+#define IR_MARK_MIN_LEN_WR_OK 1
+#define IR_MARK_MIN_LEN_KEEP  0x00u
+#define IR_MARK_MIN_LEN_FIXED 0x00u
+
+/* ---- P23_A2 (P23.A2) IR_SPACE0_MIN: page 23 0x23A2 */
+#define P23_A2_REG                0x23A2u
+#define P23_A2_NOKEEP_MASK        0x00u
+#define P23_A2_NOWR_MASK          0x00u
+#define P23_A2_W1C_MASK           0x00u
+#define P23_A2_FIXED              0x00u
+#define IR_SPACE0_MIN_REG         0x23A2u
+#define IR_SPACE0_MIN_NOKEEP_MASK 0x00u
+#define IR_SPACE0_MIN_NOWR_MASK   0x00u
+#define IR_SPACE0_MIN_W1C_MASK    0x00u
+#define IR_SPACE0_MIN_FIXED       0x00u
+/* P23.A2.len (RW bits 7:0): unit: 1 sample period */
+#define P23_A2_LEN_REG          P23_A2_REG
+#define P23_A2_LEN_MASK         0xFFu
+#define P23_A2_LEN_SHIFT        0
+#define P23_A2_LEN_WIDTH        8
+#define P23_A2_LEN_WR_OK        1
+#define P23_A2_LEN_KEEP         0x00u
+#define P23_A2_LEN_FIXED        0x00u
+#define IR_SPACE0_MIN_LEN_REG   P23_A2_REG
+#define IR_SPACE0_MIN_LEN_MASK  0xFFu
+#define IR_SPACE0_MIN_LEN_SHIFT 0
+#define IR_SPACE0_MIN_LEN_WIDTH 8
+#define IR_SPACE0_MIN_LEN_WR_OK 1
+#define IR_SPACE0_MIN_LEN_KEEP  0x00u
+#define IR_SPACE0_MIN_LEN_FIXED 0x00u
+
+/* ---- P23_A3 (P23.A3) IR_SPACE1_MIN: page 23 0x23A3 */
+#define P23_A3_REG                0x23A3u
+#define P23_A3_NOKEEP_MASK        0x00u
+#define P23_A3_NOWR_MASK          0x00u
+#define P23_A3_W1C_MASK           0x00u
+#define P23_A3_FIXED              0x00u
+#define IR_SPACE1_MIN_REG         0x23A3u
+#define IR_SPACE1_MIN_NOKEEP_MASK 0x00u
+#define IR_SPACE1_MIN_NOWR_MASK   0x00u
+#define IR_SPACE1_MIN_W1C_MASK    0x00u
+#define IR_SPACE1_MIN_FIXED       0x00u
+/* P23.A3.len (RW bits 7:0): unit: 1 sample period */
+#define P23_A3_LEN_REG          P23_A3_REG
+#define P23_A3_LEN_MASK         0xFFu
+#define P23_A3_LEN_SHIFT        0
+#define P23_A3_LEN_WIDTH        8
+#define P23_A3_LEN_WR_OK        1
+#define P23_A3_LEN_KEEP         0x00u
+#define P23_A3_LEN_FIXED        0x00u
+#define IR_SPACE1_MIN_LEN_REG   P23_A3_REG
+#define IR_SPACE1_MIN_LEN_MASK  0xFFu
+#define IR_SPACE1_MIN_LEN_SHIFT 0
+#define IR_SPACE1_MIN_LEN_WIDTH 8
+#define IR_SPACE1_MIN_LEN_WR_OK 1
+#define IR_SPACE1_MIN_LEN_KEEP  0x00u
+#define IR_SPACE1_MIN_LEN_FIXED 0x00u
+
+/* ---- P23_A5 (P23.A5) IR_DEBOUNCE: page 23 0x23A5 */
+#define P23_A5_REG              0x23A5u
+#define P23_A5_NOKEEP_MASK      0x00u
+#define P23_A5_NOWR_MASK        0x00u
+#define P23_A5_W1C_MASK         0x00u
+#define P23_A5_FIXED            0x00u
+#define IR_DEBOUNCE_REG         0x23A5u
+#define IR_DEBOUNCE_NOKEEP_MASK 0x00u
+#define IR_DEBOUNCE_NOWR_MASK   0x00u
+#define IR_DEBOUNCE_W1C_MASK    0x00u
+#define IR_DEBOUNCE_FIXED       0x00u
+/* P23.A5.len (RW bits 7:0): unit: 1 sample period */
+#define P23_A5_LEN_REG        P23_A5_REG
+#define P23_A5_LEN_MASK       0xFFu
+#define P23_A5_LEN_SHIFT      0
+#define P23_A5_LEN_WIDTH      8
+#define P23_A5_LEN_WR_OK      1
+#define P23_A5_LEN_KEEP       0x00u
+#define P23_A5_LEN_FIXED      0x00u
+#define IR_DEBOUNCE_LEN_REG   P23_A5_REG
+#define IR_DEBOUNCE_LEN_MASK  0xFFu
+#define IR_DEBOUNCE_LEN_SHIFT 0
+#define IR_DEBOUNCE_LEN_WIDTH 8
+#define IR_DEBOUNCE_LEN_WR_OK 1
+#define IR_DEBOUNCE_LEN_KEEP  0x00u
+#define IR_DEBOUNCE_LEN_FIXED 0x00u
+
+/* ---- P23_A6 (P23.A6) IR_REPEAT_MIN: page 23 0x23A6 */
+#define P23_A6_REG                0x23A6u
+#define P23_A6_NOKEEP_MASK        0x00u
+#define P23_A6_NOWR_MASK          0x00u
+#define P23_A6_W1C_MASK           0x00u
+#define P23_A6_FIXED              0x00u
+#define IR_REPEAT_MIN_REG         0x23A6u
+#define IR_REPEAT_MIN_NOKEEP_MASK 0x00u
+#define IR_REPEAT_MIN_NOWR_MASK   0x00u
+#define IR_REPEAT_MIN_W1C_MASK    0x00u
+#define IR_REPEAT_MIN_FIXED       0x00u
+/* P23.A6.len (RW bits 7:0): unit: 4 sample periods */
+#define P23_A6_LEN_REG          P23_A6_REG
+#define P23_A6_LEN_MASK         0xFFu
+#define P23_A6_LEN_SHIFT        0
+#define P23_A6_LEN_WIDTH        8
+#define P23_A6_LEN_WR_OK        1
+#define P23_A6_LEN_KEEP         0x00u
+#define P23_A6_LEN_FIXED        0x00u
+#define IR_REPEAT_MIN_LEN_REG   P23_A6_REG
+#define IR_REPEAT_MIN_LEN_MASK  0xFFu
+#define IR_REPEAT_MIN_LEN_SHIFT 0
+#define IR_REPEAT_MIN_LEN_WIDTH 8
+#define IR_REPEAT_MIN_LEN_WR_OK 1
+#define IR_REPEAT_MIN_LEN_KEEP  0x00u
+#define IR_REPEAT_MIN_LEN_FIXED 0x00u
+
+/* ---- P23_A7 (P23.A7) IR_LEADER_MIN: page 23 0x23A7 */
+#define P23_A7_REG                0x23A7u
+#define P23_A7_NOKEEP_MASK        0x00u
+#define P23_A7_NOWR_MASK          0x00u
+#define P23_A7_W1C_MASK           0x00u
+#define P23_A7_FIXED              0x00u
+#define IR_LEADER_MIN_REG         0x23A7u
+#define IR_LEADER_MIN_NOKEEP_MASK 0x00u
+#define IR_LEADER_MIN_NOWR_MASK   0x00u
+#define IR_LEADER_MIN_W1C_MASK    0x00u
+#define IR_LEADER_MIN_FIXED       0x00u
+/* P23.A7.len (RW bits 7:0): unit: 4 sample periods */
+#define P23_A7_LEN_REG          P23_A7_REG
+#define P23_A7_LEN_MASK         0xFFu
+#define P23_A7_LEN_SHIFT        0
+#define P23_A7_LEN_WIDTH        8
+#define P23_A7_LEN_WR_OK        1
+#define P23_A7_LEN_KEEP         0x00u
+#define P23_A7_LEN_FIXED        0x00u
+#define IR_LEADER_MIN_LEN_REG   P23_A7_REG
+#define IR_LEADER_MIN_LEN_MASK  0xFFu
+#define IR_LEADER_MIN_LEN_SHIFT 0
+#define IR_LEADER_MIN_LEN_WIDTH 8
+#define IR_LEADER_MIN_LEN_WR_OK 1
+#define IR_LEADER_MIN_LEN_KEEP  0x00u
+#define IR_LEADER_MIN_LEN_FIXED 0x00u
+
+/* ---- P23_A8 (P23.A8) IR_IDLE_TIME: page 23 0x23A8 */
+#define P23_A8_REG               0x23A8u
+#define P23_A8_NOKEEP_MASK       0x00u
+#define P23_A8_NOWR_MASK         0x00u
+#define P23_A8_W1C_MASK          0x00u
+#define P23_A8_FIXED             0x00u
+#define IR_IDLE_TIME_REG         0x23A8u
+#define IR_IDLE_TIME_NOKEEP_MASK 0x00u
+#define IR_IDLE_TIME_NOWR_MASK   0x00u
+#define IR_IDLE_TIME_W1C_MASK    0x00u
+#define IR_IDLE_TIME_FIXED       0x00u
+/* P23.A8.len (RW bits 7:0): unit: 32 sample periods; 0xFF = no limit */
+#define P23_A8_LEN_REG         P23_A8_REG
+#define P23_A8_LEN_MASK        0xFFu
+#define P23_A8_LEN_SHIFT       0
+#define P23_A8_LEN_WIDTH       8
+#define P23_A8_LEN_WR_OK       1
+#define P23_A8_LEN_KEEP        0x00u
+#define P23_A8_LEN_FIXED       0x00u
+#define IR_IDLE_TIME_LEN_REG   P23_A8_REG
+#define IR_IDLE_TIME_LEN_MASK  0xFFu
+#define IR_IDLE_TIME_LEN_SHIFT 0
+#define IR_IDLE_TIME_LEN_WIDTH 8
+#define IR_IDLE_TIME_LEN_WR_OK 1
+#define IR_IDLE_TIME_LEN_KEEP  0x00u
+#define IR_IDLE_TIME_LEN_FIXED 0x00u
+
+/* ---- P23_A9 (P23.A9) IR_CMD_TIME: page 23 0x23A9 */
+#define P23_A9_REG              0x23A9u
+#define P23_A9_NOKEEP_MASK      0x00u
+#define P23_A9_NOWR_MASK        0x00u
+#define P23_A9_W1C_MASK         0x00u
+#define P23_A9_FIXED            0x00u
+#define IR_CMD_TIME_REG         0x23A9u
+#define IR_CMD_TIME_NOKEEP_MASK 0x00u
+#define IR_CMD_TIME_NOWR_MASK   0x00u
+#define IR_CMD_TIME_W1C_MASK    0x00u
+#define IR_CMD_TIME_FIXED       0x00u
+/* P23.A9.len (RW bits 7:0): unit: 32 sample periods */
+#define P23_A9_LEN_REG        P23_A9_REG
+#define P23_A9_LEN_MASK       0xFFu
+#define P23_A9_LEN_SHIFT      0
+#define P23_A9_LEN_WIDTH      8
+#define P23_A9_LEN_WR_OK      1
+#define P23_A9_LEN_KEEP       0x00u
+#define P23_A9_LEN_FIXED      0x00u
+#define IR_CMD_TIME_LEN_REG   P23_A9_REG
+#define IR_CMD_TIME_LEN_MASK  0xFFu
+#define IR_CMD_TIME_LEN_SHIFT 0
+#define IR_CMD_TIME_LEN_WIDTH 8
+#define IR_CMD_TIME_LEN_WR_OK 1
+#define IR_CMD_TIME_LEN_KEEP  0x00u
+#define IR_CMD_TIME_LEN_FIXED 0x00u
+
+/* ---- P23_AA (P23.AA) IR_SAMPLE_DIV_H: page 23 0x23AA */
+#define P23_AA_REG                  0x23AAu
+#define P23_AA_NOKEEP_MASK          0x00u
+#define P23_AA_NOWR_MASK            0x00u
+#define P23_AA_W1C_MASK             0x00u
+#define P23_AA_FIXED                0x00u
+#define IR_SAMPLE_DIV_H_REG         0x23AAu
+#define IR_SAMPLE_DIV_H_NOKEEP_MASK 0x00u
+#define IR_SAMPLE_DIV_H_NOWR_MASK   0x00u
+#define IR_SAMPLE_DIV_H_W1C_MASK    0x00u
+#define IR_SAMPLE_DIV_H_FIXED       0x00u
+/* P23.AA.div (RW bits 7:0): divider bits 15:8 */
+#define P23_AA_DIV_REG            P23_AA_REG
+#define P23_AA_DIV_MASK           0xFFu
+#define P23_AA_DIV_SHIFT          0
+#define P23_AA_DIV_WIDTH          8
+#define P23_AA_DIV_WR_OK          1
+#define P23_AA_DIV_KEEP           0x00u
+#define P23_AA_DIV_FIXED          0x00u
+#define IR_SAMPLE_DIV_H_DIV_REG   P23_AA_REG
+#define IR_SAMPLE_DIV_H_DIV_MASK  0xFFu
+#define IR_SAMPLE_DIV_H_DIV_SHIFT 0
+#define IR_SAMPLE_DIV_H_DIV_WIDTH 8
+#define IR_SAMPLE_DIV_H_DIV_WR_OK 1
+#define IR_SAMPLE_DIV_H_DIV_KEEP  0x00u
+#define IR_SAMPLE_DIV_H_DIV_FIXED 0x00u
+
+/* ---- P23_AB (P23.AB) IR_SAMPLE_DIV_L: page 23 0x23AB */
+#define P23_AB_REG                  0x23ABu
+#define P23_AB_NOKEEP_MASK          0x00u
+#define P23_AB_NOWR_MASK            0x00u
+#define P23_AB_W1C_MASK             0x00u
+#define P23_AB_FIXED                0x00u
+#define IR_SAMPLE_DIV_L_REG         0x23ABu
+#define IR_SAMPLE_DIV_L_NOKEEP_MASK 0x00u
+#define IR_SAMPLE_DIV_L_NOWR_MASK   0x00u
+#define IR_SAMPLE_DIV_L_W1C_MASK    0x00u
+#define IR_SAMPLE_DIV_L_FIXED       0x00u
+/* P23.AB.div (RW bits 7:0): divider bits 7:0; the sample rate must stay in 20 to 95 kHz */
+#define P23_AB_DIV_REG            P23_AB_REG
+#define P23_AB_DIV_MASK           0xFFu
+#define P23_AB_DIV_SHIFT          0
+#define P23_AB_DIV_WIDTH          8
+#define P23_AB_DIV_WR_OK          1
+#define P23_AB_DIV_KEEP           0x00u
+#define P23_AB_DIV_FIXED          0x00u
+#define IR_SAMPLE_DIV_L_DIV_REG   P23_AB_REG
+#define IR_SAMPLE_DIV_L_DIV_MASK  0xFFu
+#define IR_SAMPLE_DIV_L_DIV_SHIFT 0
+#define IR_SAMPLE_DIV_L_DIV_WIDTH 8
+#define IR_SAMPLE_DIV_L_DIV_WR_OK 1
+#define IR_SAMPLE_DIV_L_DIV_KEEP  0x00u
+#define IR_SAMPLE_DIV_L_DIV_FIXED 0x00u
+
+/* ---- P23_AE (P23.AE) IR_GAP_H: page 23 0x23AE */
+#define P23_AE_REG           0x23AEu
+#define P23_AE_NOKEEP_MASK   0x00u
+#define P23_AE_NOWR_MASK     0x00u
+#define P23_AE_W1C_MASK      0x00u
+#define P23_AE_FIXED         0x00u
+#define IR_GAP_H_REG         0x23AEu
+#define IR_GAP_H_NOKEEP_MASK 0x00u
+#define IR_GAP_H_NOWR_MASK   0x00u
+#define IR_GAP_H_W1C_MASK    0x00u
+#define IR_GAP_H_FIXED       0x00u
+/* P23.AE.len (RW bits 7:0): unit: 1 sample period, bits 15:8 */
+#define P23_AE_LEN_REG     P23_AE_REG
+#define P23_AE_LEN_MASK    0xFFu
+#define P23_AE_LEN_SHIFT   0
+#define P23_AE_LEN_WIDTH   8
+#define P23_AE_LEN_WR_OK   1
+#define P23_AE_LEN_KEEP    0x00u
+#define P23_AE_LEN_FIXED   0x00u
+#define IR_GAP_H_LEN_REG   P23_AE_REG
+#define IR_GAP_H_LEN_MASK  0xFFu
+#define IR_GAP_H_LEN_SHIFT 0
+#define IR_GAP_H_LEN_WIDTH 8
+#define IR_GAP_H_LEN_WR_OK 1
+#define IR_GAP_H_LEN_KEEP  0x00u
+#define IR_GAP_H_LEN_FIXED 0x00u
+
+/* ---- P23_AF (P23.AF) IR_GAP_L: page 23 0x23AF */
+#define P23_AF_REG           0x23AFu
+#define P23_AF_NOKEEP_MASK   0x00u
+#define P23_AF_NOWR_MASK     0x00u
+#define P23_AF_W1C_MASK      0x00u
+#define P23_AF_FIXED         0x00u
+#define IR_GAP_L_REG         0x23AFu
+#define IR_GAP_L_NOKEEP_MASK 0x00u
+#define IR_GAP_L_NOWR_MASK   0x00u
+#define IR_GAP_L_W1C_MASK    0x00u
+#define IR_GAP_L_FIXED       0x00u
+/* P23.AF.len (RW bits 7:0): bits 7:0 */
+#define P23_AF_LEN_REG     P23_AF_REG
+#define P23_AF_LEN_MASK    0xFFu
+#define P23_AF_LEN_SHIFT   0
+#define P23_AF_LEN_WIDTH   8
+#define P23_AF_LEN_WR_OK   1
+#define P23_AF_LEN_KEEP    0x00u
+#define P23_AF_LEN_FIXED   0x00u
+#define IR_GAP_L_LEN_REG   P23_AF_REG
+#define IR_GAP_L_LEN_MASK  0xFFu
+#define IR_GAP_L_LEN_SHIFT 0
+#define IR_GAP_L_LEN_WIDTH 8
+#define IR_GAP_L_LEN_WR_OK 1
+#define IR_GAP_L_LEN_KEEP  0x00u
+#define IR_GAP_L_LEN_FIXED 0x00u
+
+/* ---- P23_B0 (P23.B0) IR_RESET: page 23 0x23B0 */
+#define P23_B0_REG           0x23B0u
+#define P23_B0_NOKEEP_MASK   0x7Fu
+#define P23_B0_NOWR_MASK     0x7Fu
+#define P23_B0_W1C_MASK      0x00u
+#define P23_B0_FIXED         0x00u
+#define IR_RESET_REG         0x23B0u
+#define IR_RESET_NOKEEP_MASK 0x7Fu
+#define IR_RESET_NOWR_MASK   0x7Fu
+#define IR_RESET_W1C_MASK    0x00u
+#define IR_RESET_FIXED       0x00u
+/* P23.B0.sw_reset (RW bit 7): write 1 = reset of the decoder, clears itself */
+#define P23_B0_SW_RESET_REG     P23_B0_REG
+#define P23_B0_SW_RESET_MASK    0x80u
+#define P23_B0_SW_RESET_SHIFT   7
+#define P23_B0_SW_RESET_WIDTH   1
+#define P23_B0_SW_RESET_WR_OK   1
+#define P23_B0_SW_RESET_KEEP    0x00u
+#define P23_B0_SW_RESET_FIXED   0x00u
+#define P23_B0_SW_RESET_RESET   0x80u
+#define IR_RESET_SW_RESET_REG   P23_B0_REG
+#define IR_RESET_SW_RESET_MASK  0x80u
+#define IR_RESET_SW_RESET_SHIFT 7
+#define IR_RESET_SW_RESET_WIDTH 1
+#define IR_RESET_SW_RESET_WR_OK 1
+#define IR_RESET_SW_RESET_KEEP  0x00u
+#define IR_RESET_SW_RESET_FIXED 0x00u
+#define IR_RESET_SW_RESET_RESET 0x80u
+/* P23.B0.rsv6_0 (RSV bits 6:0): Reserved */
+#define P23_B0_RSV6_0_REG     P23_B0_REG
+#define P23_B0_RSV6_0_MASK    0x7Fu
+#define P23_B0_RSV6_0_SHIFT   0
+#define P23_B0_RSV6_0_WIDTH   7
+#define IR_RESET_RSV6_0_REG   P23_B0_REG
+#define IR_RESET_RSV6_0_MASK  0x7Fu
+#define IR_RESET_RSV6_0_SHIFT 0
+#define IR_RESET_RSV6_0_WIDTH 7
+
+/* ---- P23_B1 (P23.B1) IR_EXT_LEN: page 23 0x23B1 */
+#define P23_B1_REG             0x23B1u
+#define P23_B1_NOKEEP_MASK     0x40u
+#define P23_B1_NOWR_MASK       0x40u
+#define P23_B1_W1C_MASK        0x00u
+#define P23_B1_FIXED           0x00u
+#define IR_EXT_LEN_REG         0x23B1u
+#define IR_EXT_LEN_NOKEEP_MASK 0x40u
+#define IR_EXT_LEN_NOWR_MASK   0x40u
+#define IR_EXT_LEN_W1C_MASK    0x00u
+#define IR_EXT_LEN_FIXED       0x00u
+/* P23.B1.en (RW bit 7): 1 = the length comes from this register (48-bit codes) */
+#define P23_B1_EN_REG       P23_B1_REG
+#define P23_B1_EN_MASK      0x80u
+#define P23_B1_EN_SHIFT     7
+#define P23_B1_EN_WIDTH     1
+#define P23_B1_EN_WR_OK     1
+#define P23_B1_EN_KEEP      0x3Fu
+#define P23_B1_EN_FIXED     0x00u
+#define P23_B1_EN_OFF       0x00u
+#define P23_B1_EN_ON        0x80u
+#define IR_EXT_LEN_EN_REG   P23_B1_REG
+#define IR_EXT_LEN_EN_MASK  0x80u
+#define IR_EXT_LEN_EN_SHIFT 7
+#define IR_EXT_LEN_EN_WIDTH 1
+#define IR_EXT_LEN_EN_WR_OK 1
+#define IR_EXT_LEN_EN_KEEP  0x3Fu
+#define IR_EXT_LEN_EN_FIXED 0x00u
+#define IR_EXT_LEN_EN_OFF   0x00u
+#define IR_EXT_LEN_EN_ON    0x80u
+/* P23.B1.rsv6_6 (RSV bit 6): Reserved */
+#define P23_B1_RSV6_6_REG       P23_B1_REG
+#define P23_B1_RSV6_6_MASK      0x40u
+#define P23_B1_RSV6_6_SHIFT     6
+#define P23_B1_RSV6_6_WIDTH     1
+#define IR_EXT_LEN_RSV6_6_REG   P23_B1_REG
+#define IR_EXT_LEN_RSV6_6_MASK  0x40u
+#define IR_EXT_LEN_RSV6_6_SHIFT 6
+#define IR_EXT_LEN_RSV6_6_WIDTH 1
+/* P23.B1.bits (RW bits 5:0): bits of a code minus 1 */
+#define P23_B1_BITS_REG       P23_B1_REG
+#define P23_B1_BITS_MASK      0x3Fu
+#define P23_B1_BITS_SHIFT     0
+#define P23_B1_BITS_WIDTH     6
+#define P23_B1_BITS_WR_OK     1
+#define P23_B1_BITS_KEEP      0x80u
+#define P23_B1_BITS_FIXED     0x00u
+#define IR_EXT_LEN_BITS_REG   P23_B1_REG
+#define IR_EXT_LEN_BITS_MASK  0x3Fu
+#define IR_EXT_LEN_BITS_SHIFT 0
+#define IR_EXT_LEN_BITS_WIDTH 6
+#define IR_EXT_LEN_BITS_WR_OK 1
+#define IR_EXT_LEN_BITS_KEEP  0x80u
+#define IR_EXT_LEN_BITS_FIXED 0x00u
+
+/* ---- P23_B2 (P23.B2) IR_CTRL: page 23 0x23B2 */
+#define P23_B2_REG          0x23B2u
+#define P23_B2_NOKEEP_MASK  0x80u
+#define P23_B2_NOWR_MASK    0x80u
+#define P23_B2_W1C_MASK     0x00u
+#define P23_B2_FIXED        0x00u
+#define IR_CTRL_REG         0x23B2u
+#define IR_CTRL_NOKEEP_MASK 0x80u
+#define IR_CTRL_NOWR_MASK   0x80u
+#define IR_CTRL_W1C_MASK    0x00u
+#define IR_CTRL_FIXED       0x00u
+/* P23.B2.rsv7_7 (RSV bit 7): Reserved */
+#define P23_B2_RSV7_7_REG    P23_B2_REG
+#define P23_B2_RSV7_7_MASK   0x80u
+#define P23_B2_RSV7_7_SHIFT  7
+#define P23_B2_RSV7_7_WIDTH  1
+#define IR_CTRL_RSV7_7_REG   P23_B2_REG
+#define IR_CTRL_RSV7_7_MASK  0x80u
+#define IR_CTRL_RSV7_7_SHIFT 7
+#define IR_CTRL_RSV7_7_WIDTH 1
+/* P23.B2.raw_ov_ie (RW bit 6): interrupt: sample store overflow */
+#define P23_B2_RAW_OV_IE_REG    P23_B2_REG
+#define P23_B2_RAW_OV_IE_MASK   0x40u
+#define P23_B2_RAW_OV_IE_SHIFT  6
+#define P23_B2_RAW_OV_IE_WIDTH  1
+#define P23_B2_RAW_OV_IE_WR_OK  1
+#define P23_B2_RAW_OV_IE_KEEP   0x3Fu
+#define P23_B2_RAW_OV_IE_FIXED  0x00u
+#define IR_CTRL_RAW_OV_IE_REG   P23_B2_REG
+#define IR_CTRL_RAW_OV_IE_MASK  0x40u
+#define IR_CTRL_RAW_OV_IE_SHIFT 6
+#define IR_CTRL_RAW_OV_IE_WIDTH 1
+#define IR_CTRL_RAW_OV_IE_WR_OK 1
+#define IR_CTRL_RAW_OV_IE_KEEP  0x3Fu
+#define IR_CTRL_RAW_OV_IE_FIXED 0x00u
+/* P23.B2.raw_valid_ie (RW bit 5): interrupt: sample store at its threshold */
+#define P23_B2_RAW_VALID_IE_REG    P23_B2_REG
+#define P23_B2_RAW_VALID_IE_MASK   0x20u
+#define P23_B2_RAW_VALID_IE_SHIFT  5
+#define P23_B2_RAW_VALID_IE_WIDTH  1
+#define P23_B2_RAW_VALID_IE_WR_OK  1
+#define P23_B2_RAW_VALID_IE_KEEP   0x5Fu
+#define P23_B2_RAW_VALID_IE_FIXED  0x00u
+#define IR_CTRL_RAW_VALID_IE_REG   P23_B2_REG
+#define IR_CTRL_RAW_VALID_IE_MASK  0x20u
+#define IR_CTRL_RAW_VALID_IE_SHIFT 5
+#define IR_CTRL_RAW_VALID_IE_WIDTH 1
+#define IR_CTRL_RAW_VALID_IE_WR_OK 1
+#define IR_CTRL_RAW_VALID_IE_KEEP  0x5Fu
+#define IR_CTRL_RAW_VALID_IE_FIXED 0x00u
+/* P23.B2.raw_en (RW bit 4): 1 = store samples, do not decode (unit_en 0) */
+#define P23_B2_RAW_EN_REG    P23_B2_REG
+#define P23_B2_RAW_EN_MASK   0x10u
+#define P23_B2_RAW_EN_SHIFT  4
+#define P23_B2_RAW_EN_WIDTH  1
+#define P23_B2_RAW_EN_WR_OK  1
+#define P23_B2_RAW_EN_KEEP   0x6Fu
+#define P23_B2_RAW_EN_FIXED  0x00u
+#define IR_CTRL_RAW_EN_REG   P23_B2_REG
+#define IR_CTRL_RAW_EN_MASK  0x10u
+#define IR_CTRL_RAW_EN_SHIFT 4
+#define IR_CTRL_RAW_EN_WIDTH 1
+#define IR_CTRL_RAW_EN_WR_OK 1
+#define IR_CTRL_RAW_EN_KEEP  0x6Fu
+#define IR_CTRL_RAW_EN_FIXED 0x00u
+/* P23.B2.mark_adjust (RW bit 3): 1 = the burst length carries the bit */
+#define P23_B2_MARK_ADJUST_REG    P23_B2_REG
+#define P23_B2_MARK_ADJUST_MASK   0x08u
+#define P23_B2_MARK_ADJUST_SHIFT  3
+#define P23_B2_MARK_ADJUST_WIDTH  1
+#define P23_B2_MARK_ADJUST_WR_OK  1
+#define P23_B2_MARK_ADJUST_KEEP   0x77u
+#define P23_B2_MARK_ADJUST_FIXED  0x00u
+#define IR_CTRL_MARK_ADJUST_REG   P23_B2_REG
+#define IR_CTRL_MARK_ADJUST_MASK  0x08u
+#define IR_CTRL_MARK_ADJUST_SHIFT 3
+#define IR_CTRL_MARK_ADJUST_WIDTH 1
+#define IR_CTRL_MARK_ADJUST_WR_OK 1
+#define IR_CTRL_MARK_ADJUST_KEEP  0x77u
+#define IR_CTRL_MARK_ADJUST_FIXED 0x00u
+/* P23.B2.data_ie (RW bit 2): interrupt: a code was decoded */
+#define P23_B2_DATA_IE_REG    P23_B2_REG
+#define P23_B2_DATA_IE_MASK   0x04u
+#define P23_B2_DATA_IE_SHIFT  2
+#define P23_B2_DATA_IE_WIDTH  1
+#define P23_B2_DATA_IE_WR_OK  1
+#define P23_B2_DATA_IE_KEEP   0x7Bu
+#define P23_B2_DATA_IE_FIXED  0x00u
+#define IR_CTRL_DATA_IE_REG   P23_B2_REG
+#define IR_CTRL_DATA_IE_MASK  0x04u
+#define IR_CTRL_DATA_IE_SHIFT 2
+#define IR_CTRL_DATA_IE_WIDTH 1
+#define IR_CTRL_DATA_IE_WR_OK 1
+#define IR_CTRL_DATA_IE_KEEP  0x7Bu
+#define IR_CTRL_DATA_IE_FIXED 0x00u
+/* P23.B2.bit_order (RW bit 1): which bit of a code comes first */
+#define P23_B2_BIT_ORDER_REG        P23_B2_REG
+#define P23_B2_BIT_ORDER_MASK       0x02u
+#define P23_B2_BIT_ORDER_SHIFT      1
+#define P23_B2_BIT_ORDER_WIDTH      1
+#define P23_B2_BIT_ORDER_WR_OK      1
+#define P23_B2_BIT_ORDER_KEEP       0x7Du
+#define P23_B2_BIT_ORDER_FIXED      0x00u
+#define P23_B2_BIT_ORDER_LSB_FIRST  0x00u
+#define P23_B2_BIT_ORDER_MSB_FIRST  0x02u
+#define IR_CTRL_BIT_ORDER_REG       P23_B2_REG
+#define IR_CTRL_BIT_ORDER_MASK      0x02u
+#define IR_CTRL_BIT_ORDER_SHIFT     1
+#define IR_CTRL_BIT_ORDER_WIDTH     1
+#define IR_CTRL_BIT_ORDER_WR_OK     1
+#define IR_CTRL_BIT_ORDER_KEEP      0x7Du
+#define IR_CTRL_BIT_ORDER_FIXED     0x00u
+#define IR_CTRL_BIT_ORDER_LSB_FIRST 0x00u
+#define IR_CTRL_BIT_ORDER_MSB_FIRST 0x02u
+/* P23.B2.unit_en (RW bit 0): 1 = the decoder runs; set after every other register */
+#define P23_B2_UNIT_EN_REG    P23_B2_REG
+#define P23_B2_UNIT_EN_MASK   0x01u
+#define P23_B2_UNIT_EN_SHIFT  0
+#define P23_B2_UNIT_EN_WIDTH  1
+#define P23_B2_UNIT_EN_WR_OK  1
+#define P23_B2_UNIT_EN_KEEP   0x7Eu
+#define P23_B2_UNIT_EN_FIXED  0x00u
+#define P23_B2_UNIT_EN_OFF    0x00u
+#define P23_B2_UNIT_EN_ON     0x01u
+#define IR_CTRL_UNIT_EN_REG   P23_B2_REG
+#define IR_CTRL_UNIT_EN_MASK  0x01u
+#define IR_CTRL_UNIT_EN_SHIFT 0
+#define IR_CTRL_UNIT_EN_WIDTH 1
+#define IR_CTRL_UNIT_EN_WR_OK 1
+#define IR_CTRL_UNIT_EN_KEEP  0x7Eu
+#define IR_CTRL_UNIT_EN_FIXED 0x00u
+#define IR_CTRL_UNIT_EN_OFF   0x00u
+#define IR_CTRL_UNIT_EN_ON    0x01u
+
+/* ---- P23_B3 (P23.B3) IR_FORMAT: page 23 0x23B3 */
+#define P23_B3_REG            0x23B3u
+#define P23_B3_NOKEEP_MASK    0x00u
+#define P23_B3_NOWR_MASK      0x00u
+#define P23_B3_W1C_MASK       0x00u
+#define P23_B3_FIXED          0x00u
+#define IR_FORMAT_REG         0x23B3u
+#define IR_FORMAT_NOKEEP_MASK 0x00u
+#define IR_FORMAT_NOWR_MASK   0x00u
+#define IR_FORMAT_W1C_MASK    0x00u
+#define IR_FORMAT_FIXED       0x00u
+/* P23.B3.length_coded (RW bit 7): 1 = the length of the space carries the bit, 0 = the phase */
+#define P23_B3_LENGTH_CODED_REG      P23_B3_REG
+#define P23_B3_LENGTH_CODED_MASK     0x80u
+#define P23_B3_LENGTH_CODED_SHIFT    7
+#define P23_B3_LENGTH_CODED_WIDTH    1
+#define P23_B3_LENGTH_CODED_WR_OK    1
+#define P23_B3_LENGTH_CODED_KEEP     0x7Fu
+#define P23_B3_LENGTH_CODED_FIXED    0x00u
+#define P23_B3_LENGTH_CODED_OFF      0x00u
+#define P23_B3_LENGTH_CODED_ON       0x80u
+#define IR_FORMAT_LENGTH_CODED_REG   P23_B3_REG
+#define IR_FORMAT_LENGTH_CODED_MASK  0x80u
+#define IR_FORMAT_LENGTH_CODED_SHIFT 7
+#define IR_FORMAT_LENGTH_CODED_WIDTH 1
+#define IR_FORMAT_LENGTH_CODED_WR_OK 1
+#define IR_FORMAT_LENGTH_CODED_KEEP  0x7Fu
+#define IR_FORMAT_LENGTH_CODED_FIXED 0x00u
+#define IR_FORMAT_LENGTH_CODED_OFF   0x00u
+#define IR_FORMAT_LENGTH_CODED_ON    0x80u
+/* P23.B3.burst_en (RW bit 6): 1 = a code starts with a leading burst */
+#define P23_B3_BURST_EN_REG      P23_B3_REG
+#define P23_B3_BURST_EN_MASK     0x40u
+#define P23_B3_BURST_EN_SHIFT    6
+#define P23_B3_BURST_EN_WIDTH    1
+#define P23_B3_BURST_EN_WR_OK    1
+#define P23_B3_BURST_EN_KEEP     0xBFu
+#define P23_B3_BURST_EN_FIXED    0x00u
+#define P23_B3_BURST_EN_OFF      0x00u
+#define P23_B3_BURST_EN_ON       0x40u
+#define IR_FORMAT_BURST_EN_REG   P23_B3_REG
+#define IR_FORMAT_BURST_EN_MASK  0x40u
+#define IR_FORMAT_BURST_EN_SHIFT 6
+#define IR_FORMAT_BURST_EN_WIDTH 1
+#define IR_FORMAT_BURST_EN_WR_OK 1
+#define IR_FORMAT_BURST_EN_KEEP  0xBFu
+#define IR_FORMAT_BURST_EN_FIXED 0x00u
+#define IR_FORMAT_BURST_EN_OFF   0x00u
+#define IR_FORMAT_BURST_EN_ON    0x40u
+/* P23.B3.phase_inv (RW bit 5): phase coding: bit value inverted */
+#define P23_B3_PHASE_INV_REG      P23_B3_REG
+#define P23_B3_PHASE_INV_MASK     0x20u
+#define P23_B3_PHASE_INV_SHIFT    5
+#define P23_B3_PHASE_INV_WIDTH    1
+#define P23_B3_PHASE_INV_WR_OK    1
+#define P23_B3_PHASE_INV_KEEP     0xDFu
+#define P23_B3_PHASE_INV_FIXED    0x00u
+#define IR_FORMAT_PHASE_INV_REG   P23_B3_REG
+#define IR_FORMAT_PHASE_INV_MASK  0x20u
+#define IR_FORMAT_PHASE_INV_SHIFT 5
+#define IR_FORMAT_PHASE_INV_WIDTH 1
+#define IR_FORMAT_PHASE_INV_WR_OK 1
+#define IR_FORMAT_PHASE_INV_KEEP  0xDFu
+#define IR_FORMAT_PHASE_INV_FIXED 0x00u
+/* P23.B3.bits (RW bits 4:0): bits of a code minus 1; a shorter code is dropped */
+#define P23_B3_BITS_REG      P23_B3_REG
+#define P23_B3_BITS_MASK     0x1Fu
+#define P23_B3_BITS_SHIFT    0
+#define P23_B3_BITS_WIDTH    5
+#define P23_B3_BITS_WR_OK    1
+#define P23_B3_BITS_KEEP     0xE0u
+#define P23_B3_BITS_FIXED    0x00u
+#define IR_FORMAT_BITS_REG   P23_B3_REG
+#define IR_FORMAT_BITS_MASK  0x1Fu
+#define IR_FORMAT_BITS_SHIFT 0
+#define IR_FORMAT_BITS_WIDTH 5
+#define IR_FORMAT_BITS_WR_OK 1
+#define IR_FORMAT_BITS_KEEP  0xE0u
+#define IR_FORMAT_BITS_FIXED 0x00u
+
+/* ---- P23_B4 (P23.B4) IR_DATA0: page 23 0x23B4 */
+#define P23_B4_REG           0x23B4u
+#define P23_B4_NOKEEP_MASK   0xFFu
+#define P23_B4_NOWR_MASK     0xFFu
+#define P23_B4_W1C_MASK      0x00u
+#define P23_B4_FIXED         0x00u
+#define IR_DATA0_REG         0x23B4u
+#define IR_DATA0_NOKEEP_MASK 0xFFu
+#define IR_DATA0_NOWR_MASK   0xFFu
+#define IR_DATA0_W1C_MASK    0x00u
+#define IR_DATA0_FIXED       0x00u
+/*
+ * P23.B4.data (RO bits 7:0): ~command of an NEC code at bit order LSB_FIRST (the store holds two
+ * codes)
+ */
+#define P23_B4_DATA_REG     P23_B4_REG
+#define P23_B4_DATA_MASK    0xFFu
+#define P23_B4_DATA_SHIFT   0
+#define P23_B4_DATA_WIDTH   8
+#define IR_DATA0_DATA_REG   P23_B4_REG
+#define IR_DATA0_DATA_MASK  0xFFu
+#define IR_DATA0_DATA_SHIFT 0
+#define IR_DATA0_DATA_WIDTH 8
+
+/* ---- P23_B5 (P23.B5) IR_DATA1: page 23 0x23B5 */
+#define P23_B5_REG           0x23B5u
+#define P23_B5_NOKEEP_MASK   0xFFu
+#define P23_B5_NOWR_MASK     0xFFu
+#define P23_B5_W1C_MASK      0x00u
+#define P23_B5_FIXED         0x00u
+#define IR_DATA1_REG         0x23B5u
+#define IR_DATA1_NOKEEP_MASK 0xFFu
+#define IR_DATA1_NOWR_MASK   0xFFu
+#define IR_DATA1_W1C_MASK    0x00u
+#define IR_DATA1_FIXED       0x00u
+/*
+ * P23.B5.data (RO bits 7:0): command of an NEC code at bit order LSB_FIRST (the store holds two
+ * codes)
+ */
+#define P23_B5_DATA_REG     P23_B5_REG
+#define P23_B5_DATA_MASK    0xFFu
+#define P23_B5_DATA_SHIFT   0
+#define P23_B5_DATA_WIDTH   8
+#define IR_DATA1_DATA_REG   P23_B5_REG
+#define IR_DATA1_DATA_MASK  0xFFu
+#define IR_DATA1_DATA_SHIFT 0
+#define IR_DATA1_DATA_WIDTH 8
+
+/* ---- P23_B6 (P23.B6) IR_DATA2: page 23 0x23B6 */
+#define P23_B6_REG           0x23B6u
+#define P23_B6_NOKEEP_MASK   0xFFu
+#define P23_B6_NOWR_MASK     0xFFu
+#define P23_B6_W1C_MASK      0x00u
+#define P23_B6_FIXED         0x00u
+#define IR_DATA2_REG         0x23B6u
+#define IR_DATA2_NOKEEP_MASK 0xFFu
+#define IR_DATA2_NOWR_MASK   0xFFu
+#define IR_DATA2_W1C_MASK    0x00u
+#define IR_DATA2_FIXED       0x00u
+/*
+ * P23.B6.data (RO bits 7:0): ~address of an NEC code at bit order LSB_FIRST (the store holds two
+ * codes)
+ */
+#define P23_B6_DATA_REG     P23_B6_REG
+#define P23_B6_DATA_MASK    0xFFu
+#define P23_B6_DATA_SHIFT   0
+#define P23_B6_DATA_WIDTH   8
+#define IR_DATA2_DATA_REG   P23_B6_REG
+#define IR_DATA2_DATA_MASK  0xFFu
+#define IR_DATA2_DATA_SHIFT 0
+#define IR_DATA2_DATA_WIDTH 8
+
+/* ---- P23_B7 (P23.B7) IR_DATA3: page 23 0x23B7 */
+#define P23_B7_REG           0x23B7u
+#define P23_B7_NOKEEP_MASK   0xFFu
+#define P23_B7_NOWR_MASK     0xFFu
+#define P23_B7_W1C_MASK      0x00u
+#define P23_B7_FIXED         0x00u
+#define IR_DATA3_REG         0x23B7u
+#define IR_DATA3_NOKEEP_MASK 0xFFu
+#define IR_DATA3_NOWR_MASK   0xFFu
+#define IR_DATA3_W1C_MASK    0x00u
+#define IR_DATA3_FIXED       0x00u
+/*
+ * P23.B7.data (RO bits 7:0): address of an NEC code at bit order LSB_FIRST (the store holds two
+ * codes)
+ */
+#define P23_B7_DATA_REG     P23_B7_REG
+#define P23_B7_DATA_MASK    0xFFu
+#define P23_B7_DATA_SHIFT   0
+#define P23_B7_DATA_WIDTH   8
+#define IR_DATA3_DATA_REG   P23_B7_REG
+#define IR_DATA3_DATA_MASK  0xFFu
+#define IR_DATA3_DATA_SHIFT 0
+#define IR_DATA3_DATA_WIDTH 8
+
+/* ---- P23_BB (P23.BB) IR_STATUS: page 23 0x23BB */
+#define P23_BB_REG            0x23BBu
+#define P23_BB_NOKEEP_MASK    0xFFu
+#define P23_BB_NOWR_MASK      0x80u
+#define P23_BB_W1C_MASK       0x7Fu
+#define P23_BB_FIXED          0x00u
+#define P23_BB_ACKRB_OK       1
+#define IR_STATUS_REG         0x23BBu
+#define IR_STATUS_NOKEEP_MASK 0xFFu
+#define IR_STATUS_NOWR_MASK   0x80u
+#define IR_STATUS_W1C_MASK    0x7Fu
+#define IR_STATUS_FIXED       0x00u
+#define IR_STATUS_ACKRB_OK    1
+/* P23.BB.rsv7_7 (RSV bit 7): Reserved */
+#define P23_BB_RSV7_7_REG      P23_BB_REG
+#define P23_BB_RSV7_7_MASK     0x80u
+#define P23_BB_RSV7_7_SHIFT    7
+#define P23_BB_RSV7_7_WIDTH    1
+#define IR_STATUS_RSV7_7_REG   P23_BB_REG
+#define IR_STATUS_RSV7_7_MASK  0x80u
+#define IR_STATUS_RSV7_7_SHIFT 7
+#define IR_STATUS_RSV7_7_WIDTH 1
+/* P23.BB.rc6_leader_bad (W1C bit 6): the leader is not an RC6 one */
+#define P23_BB_RC6_LEADER_BAD_REG       P23_BB_REG
+#define P23_BB_RC6_LEADER_BAD_MASK      0x40u
+#define P23_BB_RC6_LEADER_BAD_SHIFT     6
+#define P23_BB_RC6_LEADER_BAD_WIDTH     1
+#define P23_BB_RC6_LEADER_BAD_W1C_OK    1
+#define P23_BB_RC6_LEADER_BAD_KEEP      0x00u
+#define P23_BB_RC6_LEADER_BAD_FIXED     0x00u
+#define P23_BB_RC6_LEADER_BAD_CLEAR     0x40u
+#define IR_STATUS_RC6_LEADER_BAD_REG    P23_BB_REG
+#define IR_STATUS_RC6_LEADER_BAD_MASK   0x40u
+#define IR_STATUS_RC6_LEADER_BAD_SHIFT  6
+#define IR_STATUS_RC6_LEADER_BAD_WIDTH  1
+#define IR_STATUS_RC6_LEADER_BAD_W1C_OK 1
+#define IR_STATUS_RC6_LEADER_BAD_KEEP   0x00u
+#define IR_STATUS_RC6_LEADER_BAD_FIXED  0x00u
+#define IR_STATUS_RC6_LEADER_BAD_CLEAR  0x40u
+/* P23.BB.toggle_after (W1C bit 5): the input went on after the last bit */
+#define P23_BB_TOGGLE_AFTER_REG       P23_BB_REG
+#define P23_BB_TOGGLE_AFTER_MASK      0x20u
+#define P23_BB_TOGGLE_AFTER_SHIFT     5
+#define P23_BB_TOGGLE_AFTER_WIDTH     1
+#define P23_BB_TOGGLE_AFTER_W1C_OK    1
+#define P23_BB_TOGGLE_AFTER_KEEP      0x00u
+#define P23_BB_TOGGLE_AFTER_FIXED     0x00u
+#define P23_BB_TOGGLE_AFTER_CLEAR     0x20u
+#define IR_STATUS_TOGGLE_AFTER_REG    P23_BB_REG
+#define IR_STATUS_TOGGLE_AFTER_MASK   0x20u
+#define IR_STATUS_TOGGLE_AFTER_SHIFT  5
+#define IR_STATUS_TOGGLE_AFTER_WIDTH  1
+#define IR_STATUS_TOGGLE_AFTER_W1C_OK 1
+#define IR_STATUS_TOGGLE_AFTER_KEEP   0x00u
+#define IR_STATUS_TOGGLE_AFTER_FIXED  0x00u
+#define IR_STATUS_TOGGLE_AFTER_CLEAR  0x20u
+/* P23.BB.too_long (W1C bit 4): a time over the longest the protocol takes */
+#define P23_BB_TOO_LONG_REG       P23_BB_REG
+#define P23_BB_TOO_LONG_MASK      0x10u
+#define P23_BB_TOO_LONG_SHIFT     4
+#define P23_BB_TOO_LONG_WIDTH     1
+#define P23_BB_TOO_LONG_W1C_OK    1
+#define P23_BB_TOO_LONG_KEEP      0x00u
+#define P23_BB_TOO_LONG_FIXED     0x00u
+#define P23_BB_TOO_LONG_CLEAR     0x10u
+#define IR_STATUS_TOO_LONG_REG    P23_BB_REG
+#define IR_STATUS_TOO_LONG_MASK   0x10u
+#define IR_STATUS_TOO_LONG_SHIFT  4
+#define IR_STATUS_TOO_LONG_WIDTH  1
+#define IR_STATUS_TOO_LONG_W1C_OK 1
+#define IR_STATUS_TOO_LONG_KEEP   0x00u
+#define IR_STATUS_TOO_LONG_FIXED  0x00u
+#define IR_STATUS_TOO_LONG_CLEAR  0x10u
+/* P23.BB.raw_ov (W1C bit 3): sample store overflow */
+#define P23_BB_RAW_OV_REG       P23_BB_REG
+#define P23_BB_RAW_OV_MASK      0x08u
+#define P23_BB_RAW_OV_SHIFT     3
+#define P23_BB_RAW_OV_WIDTH     1
+#define P23_BB_RAW_OV_W1C_OK    1
+#define P23_BB_RAW_OV_KEEP      0x00u
+#define P23_BB_RAW_OV_FIXED     0x00u
+#define P23_BB_RAW_OV_CLEAR     0x08u
+#define IR_STATUS_RAW_OV_REG    P23_BB_REG
+#define IR_STATUS_RAW_OV_MASK   0x08u
+#define IR_STATUS_RAW_OV_SHIFT  3
+#define IR_STATUS_RAW_OV_WIDTH  1
+#define IR_STATUS_RAW_OV_W1C_OK 1
+#define IR_STATUS_RAW_OV_KEEP   0x00u
+#define IR_STATUS_RAW_OV_FIXED  0x00u
+#define IR_STATUS_RAW_OV_CLEAR  0x08u
+/* P23.BB.raw_valid (W1C bit 2): sample store at its threshold */
+#define P23_BB_RAW_VALID_REG       P23_BB_REG
+#define P23_BB_RAW_VALID_MASK      0x04u
+#define P23_BB_RAW_VALID_SHIFT     2
+#define P23_BB_RAW_VALID_WIDTH     1
+#define P23_BB_RAW_VALID_W1C_OK    1
+#define P23_BB_RAW_VALID_KEEP      0x00u
+#define P23_BB_RAW_VALID_FIXED     0x00u
+#define P23_BB_RAW_VALID_CLEAR     0x04u
+#define IR_STATUS_RAW_VALID_REG    P23_BB_REG
+#define IR_STATUS_RAW_VALID_MASK   0x04u
+#define IR_STATUS_RAW_VALID_SHIFT  2
+#define IR_STATUS_RAW_VALID_WIDTH  1
+#define IR_STATUS_RAW_VALID_W1C_OK 1
+#define IR_STATUS_RAW_VALID_KEEP   0x00u
+#define IR_STATUS_RAW_VALID_FIXED  0x00u
+#define IR_STATUS_RAW_VALID_CLEAR  0x04u
+/* P23.BB.repeat (W1C bit 1): an NEC repeat code; the last code is in the store again */
+#define P23_BB_REPEAT_REG       P23_BB_REG
+#define P23_BB_REPEAT_MASK      0x02u
+#define P23_BB_REPEAT_SHIFT     1
+#define P23_BB_REPEAT_WIDTH     1
+#define P23_BB_REPEAT_W1C_OK    1
+#define P23_BB_REPEAT_KEEP      0x00u
+#define P23_BB_REPEAT_FIXED     0x00u
+#define P23_BB_REPEAT_CLEAR     0x02u
+#define IR_STATUS_REPEAT_REG    P23_BB_REG
+#define IR_STATUS_REPEAT_MASK   0x02u
+#define IR_STATUS_REPEAT_SHIFT  1
+#define IR_STATUS_REPEAT_WIDTH  1
+#define IR_STATUS_REPEAT_W1C_OK 1
+#define IR_STATUS_REPEAT_KEEP   0x00u
+#define IR_STATUS_REPEAT_FIXED  0x00u
+#define IR_STATUS_REPEAT_CLEAR  0x02u
+/* P23.BB.data_valid (W1C bit 0): a code is in the store */
+#define P23_BB_DATA_VALID_REG       P23_BB_REG
+#define P23_BB_DATA_VALID_MASK      0x01u
+#define P23_BB_DATA_VALID_SHIFT     0
+#define P23_BB_DATA_VALID_WIDTH     1
+#define P23_BB_DATA_VALID_W1C_OK    1
+#define P23_BB_DATA_VALID_KEEP      0x00u
+#define P23_BB_DATA_VALID_FIXED     0x00u
+#define P23_BB_DATA_VALID_CLEAR     0x01u
+#define IR_STATUS_DATA_VALID_REG    P23_BB_REG
+#define IR_STATUS_DATA_VALID_MASK   0x01u
+#define IR_STATUS_DATA_VALID_SHIFT  0
+#define IR_STATUS_DATA_VALID_WIDTH  1
+#define IR_STATUS_DATA_VALID_W1C_OK 1
+#define IR_STATUS_DATA_VALID_KEEP   0x00u
+#define IR_STATUS_DATA_VALID_FIXED  0x00u
+#define IR_STATUS_DATA_VALID_CLEAR  0x01u
+
+/* ---- P23_BC (P23.BC) IR_RAW_CTRL: page 23 0x23BC */
+#define P23_BC_REG              0x23BCu
+#define P23_BC_NOKEEP_MASK      0xFCu
+#define P23_BC_NOWR_MASK        0xFCu
+#define P23_BC_W1C_MASK         0x00u
+#define P23_BC_FIXED            0x00u
+#define IR_RAW_CTRL_REG         0x23BCu
+#define IR_RAW_CTRL_NOKEEP_MASK 0xFCu
+#define IR_RAW_CTRL_NOWR_MASK   0xFCu
+#define IR_RAW_CTRL_W1C_MASK    0x00u
+#define IR_RAW_CTRL_FIXED       0x00u
+/* P23.BC.rsv7_2 (RSV bits 7:2): Reserved */
+#define P23_BC_RSV7_2_REG        P23_BC_REG
+#define P23_BC_RSV7_2_MASK       0xFCu
+#define P23_BC_RSV7_2_SHIFT      2
+#define P23_BC_RSV7_2_WIDTH      6
+#define IR_RAW_CTRL_RSV7_2_REG   P23_BC_REG
+#define IR_RAW_CTRL_RSV7_2_MASK  0xFCu
+#define IR_RAW_CTRL_RSV7_2_SHIFT 2
+#define IR_RAW_CTRL_RSV7_2_WIDTH 6
+/* P23.BC.spare (RW bit 1): no function */
+#define P23_BC_SPARE_REG        P23_BC_REG
+#define P23_BC_SPARE_MASK       0x02u
+#define P23_BC_SPARE_SHIFT      1
+#define P23_BC_SPARE_WIDTH      1
+#define P23_BC_SPARE_WR_OK      1
+#define P23_BC_SPARE_KEEP       0x01u
+#define P23_BC_SPARE_FIXED      0x00u
+#define IR_RAW_CTRL_SPARE_REG   P23_BC_REG
+#define IR_RAW_CTRL_SPARE_MASK  0x02u
+#define IR_RAW_CTRL_SPARE_SHIFT 1
+#define IR_RAW_CTRL_SPARE_WIDTH 1
+#define IR_RAW_CTRL_SPARE_WR_OK 1
+#define IR_RAW_CTRL_SPARE_KEEP  0x01u
+#define IR_RAW_CTRL_SPARE_FIXED 0x00u
+/* P23.BC.stop (RW bit 0): write 1 = stop storing and empty the store; cleared at the next start */
+#define P23_BC_STOP_REG        P23_BC_REG
+#define P23_BC_STOP_MASK       0x01u
+#define P23_BC_STOP_SHIFT      0
+#define P23_BC_STOP_WIDTH      1
+#define P23_BC_STOP_WR_OK      1
+#define P23_BC_STOP_KEEP       0x02u
+#define P23_BC_STOP_FIXED      0x00u
+#define IR_RAW_CTRL_STOP_REG   P23_BC_REG
+#define IR_RAW_CTRL_STOP_MASK  0x01u
+#define IR_RAW_CTRL_STOP_SHIFT 0
+#define IR_RAW_CTRL_STOP_WIDTH 1
+#define IR_RAW_CTRL_STOP_WR_OK 1
+#define IR_RAW_CTRL_STOP_KEEP  0x02u
+#define IR_RAW_CTRL_STOP_FIXED 0x00u
+
+/* ---- P23_BD (P23.BD) IR_RAW_STOP_H: page 23 0x23BD */
+#define P23_BD_REG                0x23BDu
+#define P23_BD_NOKEEP_MASK        0x00u
+#define P23_BD_NOWR_MASK          0x00u
+#define P23_BD_W1C_MASK           0x00u
+#define P23_BD_FIXED              0x00u
+#define IR_RAW_STOP_H_REG         0x23BDu
+#define IR_RAW_STOP_H_NOKEEP_MASK 0x00u
+#define IR_RAW_STOP_H_NOWR_MASK   0x00u
+#define IR_RAW_STOP_H_W1C_MASK    0x00u
+#define IR_RAW_STOP_H_FIXED       0x00u
+/* P23.BD.len (RW bits 7:0): unit: 1 sample period */
+#define P23_BD_LEN_REG          P23_BD_REG
+#define P23_BD_LEN_MASK         0xFFu
+#define P23_BD_LEN_SHIFT        0
+#define P23_BD_LEN_WIDTH        8
+#define P23_BD_LEN_WR_OK        1
+#define P23_BD_LEN_KEEP         0x00u
+#define P23_BD_LEN_FIXED        0x00u
+#define IR_RAW_STOP_H_LEN_REG   P23_BD_REG
+#define IR_RAW_STOP_H_LEN_MASK  0xFFu
+#define IR_RAW_STOP_H_LEN_SHIFT 0
+#define IR_RAW_STOP_H_LEN_WIDTH 8
+#define IR_RAW_STOP_H_LEN_WR_OK 1
+#define IR_RAW_STOP_H_LEN_KEEP  0x00u
+#define IR_RAW_STOP_H_LEN_FIXED 0x00u
+
+/* ---- P23_BE (P23.BE) IR_RAW_STOP_L: page 23 0x23BE */
+#define P23_BE_REG                0x23BEu
+#define P23_BE_NOKEEP_MASK        0x00u
+#define P23_BE_NOWR_MASK          0x00u
+#define P23_BE_W1C_MASK           0x00u
+#define P23_BE_FIXED              0x00u
+#define IR_RAW_STOP_L_REG         0x23BEu
+#define IR_RAW_STOP_L_NOKEEP_MASK 0x00u
+#define IR_RAW_STOP_L_NOWR_MASK   0x00u
+#define IR_RAW_STOP_L_W1C_MASK    0x00u
+#define IR_RAW_STOP_L_FIXED       0x00u
+/* P23.BE.len (RW bits 7:0): len */
+#define P23_BE_LEN_REG          P23_BE_REG
+#define P23_BE_LEN_MASK         0xFFu
+#define P23_BE_LEN_SHIFT        0
+#define P23_BE_LEN_WIDTH        8
+#define P23_BE_LEN_WR_OK        1
+#define P23_BE_LEN_KEEP         0x00u
+#define P23_BE_LEN_FIXED        0x00u
+#define IR_RAW_STOP_L_LEN_REG   P23_BE_REG
+#define IR_RAW_STOP_L_LEN_MASK  0xFFu
+#define IR_RAW_STOP_L_LEN_SHIFT 0
+#define IR_RAW_STOP_L_LEN_WIDTH 8
+#define IR_RAW_STOP_L_LEN_WR_OK 1
+#define IR_RAW_STOP_L_LEN_KEEP  0x00u
+#define IR_RAW_STOP_L_LEN_FIXED 0x00u
+
+/* ---- P23_BF (P23.BF) IR_RAW_LEVEL: page 23 0x23BF */
+#define P23_BF_REG               0x23BFu
+#define P23_BF_NOKEEP_MASK       0x00u
+#define P23_BF_NOWR_MASK         0x00u
+#define P23_BF_W1C_MASK          0x00u
+#define P23_BF_FIXED             0x00u
+#define IR_RAW_LEVEL_REG         0x23BFu
+#define IR_RAW_LEVEL_NOKEEP_MASK 0x00u
+#define IR_RAW_LEVEL_NOWR_MASK   0x00u
+#define IR_RAW_LEVEL_W1C_MASK    0x00u
+#define IR_RAW_LEVEL_FIXED       0x00u
+/* P23.BF.bytes (RW bits 7:0): unit: 8 samples */
+#define P23_BF_BYTES_REG         P23_BF_REG
+#define P23_BF_BYTES_MASK        0xFFu
+#define P23_BF_BYTES_SHIFT       0
+#define P23_BF_BYTES_WIDTH       8
+#define P23_BF_BYTES_WR_OK       1
+#define P23_BF_BYTES_KEEP        0x00u
+#define P23_BF_BYTES_FIXED       0x00u
+#define IR_RAW_LEVEL_BYTES_REG   P23_BF_REG
+#define IR_RAW_LEVEL_BYTES_MASK  0xFFu
+#define IR_RAW_LEVEL_BYTES_SHIFT 0
+#define IR_RAW_LEVEL_BYTES_WIDTH 8
+#define IR_RAW_LEVEL_BYTES_WR_OK 1
+#define IR_RAW_LEVEL_BYTES_KEEP  0x00u
+#define IR_RAW_LEVEL_BYTES_FIXED 0x00u
+
+/* ---- P23_C0 (P23.C0) IR_RAW_DATA: page 23 0x23C0 */
+#define P23_C0_REG              0x23C0u
+#define P23_C0_NOKEEP_MASK      0xFFu
+#define P23_C0_NOWR_MASK        0xFFu
+#define P23_C0_W1C_MASK         0x00u
+#define P23_C0_FIXED            0x00u
+#define IR_RAW_DATA_REG         0x23C0u
+#define IR_RAW_DATA_NOKEEP_MASK 0xFFu
+#define IR_RAW_DATA_NOWR_MASK   0xFFu
+#define IR_RAW_DATA_W1C_MASK    0x00u
+#define IR_RAW_DATA_FIXED       0x00u
+/* P23.C0.data (RO bits 7:0): the store holds 128 bytes */
+#define P23_C0_DATA_REG        P23_C0_REG
+#define P23_C0_DATA_MASK       0xFFu
+#define P23_C0_DATA_SHIFT      0
+#define P23_C0_DATA_WIDTH      8
+#define IR_RAW_DATA_DATA_REG   P23_C0_REG
+#define IR_RAW_DATA_DATA_MASK  0xFFu
+#define IR_RAW_DATA_DATA_SHIFT 0
+#define IR_RAW_DATA_DATA_WIDTH 8
+
+/* ---- P23_C6 (P23.C6) IR_RAW_TIME_H: page 23 0x23C6 */
+#define P23_C6_REG                0x23C6u
+#define P23_C6_NOKEEP_MASK        0xFFu
+#define P23_C6_NOWR_MASK          0xFFu
+#define P23_C6_W1C_MASK           0x00u
+#define P23_C6_FIXED              0x00u
+#define IR_RAW_TIME_H_REG         0x23C6u
+#define IR_RAW_TIME_H_NOKEEP_MASK 0xFFu
+#define IR_RAW_TIME_H_NOWR_MASK   0xFFu
+#define IR_RAW_TIME_H_W1C_MASK    0x00u
+#define IR_RAW_TIME_H_FIXED       0x00u
+/* P23.C6.cnt (RO bits 7:0): cnt */
+#define P23_C6_CNT_REG          P23_C6_REG
+#define P23_C6_CNT_MASK         0xFFu
+#define P23_C6_CNT_SHIFT        0
+#define P23_C6_CNT_WIDTH        8
+#define IR_RAW_TIME_H_CNT_REG   P23_C6_REG
+#define IR_RAW_TIME_H_CNT_MASK  0xFFu
+#define IR_RAW_TIME_H_CNT_SHIFT 0
+#define IR_RAW_TIME_H_CNT_WIDTH 8
+
+/* ---- P23_C7 (P23.C7) IR_RAW_TIME_L: page 23 0x23C7 */
+#define P23_C7_REG                0x23C7u
+#define P23_C7_NOKEEP_MASK        0xFFu
+#define P23_C7_NOWR_MASK          0xFFu
+#define P23_C7_W1C_MASK           0x00u
+#define P23_C7_FIXED              0x00u
+#define IR_RAW_TIME_L_REG         0x23C7u
+#define IR_RAW_TIME_L_NOKEEP_MASK 0xFFu
+#define IR_RAW_TIME_L_NOWR_MASK   0xFFu
+#define IR_RAW_TIME_L_W1C_MASK    0x00u
+#define IR_RAW_TIME_L_FIXED       0x00u
+/* P23.C7.cnt (RO bits 7:0): cnt */
+#define P23_C7_CNT_REG          P23_C7_REG
+#define P23_C7_CNT_MASK         0xFFu
+#define P23_C7_CNT_SHIFT        0
+#define P23_C7_CNT_WIDTH        8
+#define IR_RAW_TIME_L_CNT_REG   P23_C7_REG
+#define IR_RAW_TIME_L_CNT_MASK  0xFFu
+#define IR_RAW_TIME_L_CNT_SHIFT 0
+#define IR_RAW_TIME_L_CNT_WIDTH 8
+
+/* ---- P23_CB (P23.CB) IR_RAW_FILL: page 23 0x23CB */
+#define P23_CB_REG              0x23CBu
+#define P23_CB_NOKEEP_MASK      0xFFu
+#define P23_CB_NOWR_MASK        0xFFu
+#define P23_CB_W1C_MASK         0x00u
+#define P23_CB_FIXED            0x00u
+#define IR_RAW_FILL_REG         0x23CBu
+#define IR_RAW_FILL_NOKEEP_MASK 0xFFu
+#define IR_RAW_FILL_NOWR_MASK   0xFFu
+#define IR_RAW_FILL_W1C_MASK    0x00u
+#define IR_RAW_FILL_FIXED       0x00u
+/* P23.CB.bytes (RO bits 7:0): bytes */
+#define P23_CB_BYTES_REG        P23_CB_REG
+#define P23_CB_BYTES_MASK       0xFFu
+#define P23_CB_BYTES_SHIFT      0
+#define P23_CB_BYTES_WIDTH      8
+#define IR_RAW_FILL_BYTES_REG   P23_CB_REG
+#define IR_RAW_FILL_BYTES_MASK  0xFFu
+#define IR_RAW_FILL_BYTES_SHIFT 0
+#define IR_RAW_FILL_BYTES_WIDTH 8
+
+/* ---- P23_CD (P23.CD) IR_RAW_DEBOUNCE: page 23 0x23CD */
+#define P23_CD_REG                  0x23CDu
+#define P23_CD_NOKEEP_MASK          0x00u
+#define P23_CD_NOWR_MASK            0x00u
+#define P23_CD_W1C_MASK             0x00u
+#define P23_CD_FIXED                0x00u
+#define IR_RAW_DEBOUNCE_REG         0x23CDu
+#define IR_RAW_DEBOUNCE_NOKEEP_MASK 0x00u
+#define IR_RAW_DEBOUNCE_NOWR_MASK   0x00u
+#define IR_RAW_DEBOUNCE_W1C_MASK    0x00u
+#define IR_RAW_DEBOUNCE_FIXED       0x00u
+/* P23.CD.len (RW bits 7:0): len */
+#define P23_CD_LEN_REG            P23_CD_REG
+#define P23_CD_LEN_MASK           0xFFu
+#define P23_CD_LEN_SHIFT          0
+#define P23_CD_LEN_WIDTH          8
+#define P23_CD_LEN_WR_OK          1
+#define P23_CD_LEN_KEEP           0x00u
+#define P23_CD_LEN_FIXED          0x00u
+#define IR_RAW_DEBOUNCE_LEN_REG   P23_CD_REG
+#define IR_RAW_DEBOUNCE_LEN_MASK  0xFFu
+#define IR_RAW_DEBOUNCE_LEN_SHIFT 0
+#define IR_RAW_DEBOUNCE_LEN_WIDTH 8
+#define IR_RAW_DEBOUNCE_LEN_WR_OK 1
+#define IR_RAW_DEBOUNCE_LEN_KEEP  0x00u
+#define IR_RAW_DEBOUNCE_LEN_FIXED 0x00u
+
+/* ---- P23_CE (P23.CE) IR_RAW_DEBDIV_H: page 23 0x23CE */
+#define P23_CE_REG                  0x23CEu
+#define P23_CE_NOKEEP_MASK          0x00u
+#define P23_CE_NOWR_MASK            0x00u
+#define P23_CE_W1C_MASK             0x00u
+#define P23_CE_FIXED                0x00u
+#define IR_RAW_DEBDIV_H_REG         0x23CEu
+#define IR_RAW_DEBDIV_H_NOKEEP_MASK 0x00u
+#define IR_RAW_DEBDIV_H_NOWR_MASK   0x00u
+#define IR_RAW_DEBDIV_H_W1C_MASK    0x00u
+#define IR_RAW_DEBDIV_H_FIXED       0x00u
+/* P23.CE.div (RW bits 7:0): div */
+#define P23_CE_DIV_REG            P23_CE_REG
+#define P23_CE_DIV_MASK           0xFFu
+#define P23_CE_DIV_SHIFT          0
+#define P23_CE_DIV_WIDTH          8
+#define P23_CE_DIV_WR_OK          1
+#define P23_CE_DIV_KEEP           0x00u
+#define P23_CE_DIV_FIXED          0x00u
+#define IR_RAW_DEBDIV_H_DIV_REG   P23_CE_REG
+#define IR_RAW_DEBDIV_H_DIV_MASK  0xFFu
+#define IR_RAW_DEBDIV_H_DIV_SHIFT 0
+#define IR_RAW_DEBDIV_H_DIV_WIDTH 8
+#define IR_RAW_DEBDIV_H_DIV_WR_OK 1
+#define IR_RAW_DEBDIV_H_DIV_KEEP  0x00u
+#define IR_RAW_DEBDIV_H_DIV_FIXED 0x00u
+
+/* ---- P23_CF (P23.CF) IR_RAW_DEBDIV_L: page 23 0x23CF */
+#define P23_CF_REG                  0x23CFu
+#define P23_CF_NOKEEP_MASK          0x00u
+#define P23_CF_NOWR_MASK            0x00u
+#define P23_CF_W1C_MASK             0x00u
+#define P23_CF_FIXED                0x00u
+#define IR_RAW_DEBDIV_L_REG         0x23CFu
+#define IR_RAW_DEBDIV_L_NOKEEP_MASK 0x00u
+#define IR_RAW_DEBDIV_L_NOWR_MASK   0x00u
+#define IR_RAW_DEBDIV_L_W1C_MASK    0x00u
+#define IR_RAW_DEBDIV_L_FIXED       0x00u
+/* P23.CF.div (RW bits 7:0): div */
+#define P23_CF_DIV_REG            P23_CF_REG
+#define P23_CF_DIV_MASK           0xFFu
+#define P23_CF_DIV_SHIFT          0
+#define P23_CF_DIV_WIDTH          8
+#define P23_CF_DIV_WR_OK          1
+#define P23_CF_DIV_KEEP           0x00u
+#define P23_CF_DIV_FIXED          0x00u
+#define IR_RAW_DEBDIV_L_DIV_REG   P23_CF_REG
+#define IR_RAW_DEBDIV_L_DIV_MASK  0xFFu
+#define IR_RAW_DEBDIV_L_DIV_SHIFT 0
+#define IR_RAW_DEBDIV_L_DIV_WIDTH 8
+#define IR_RAW_DEBDIV_L_DIV_WR_OK 1
+#define IR_RAW_DEBDIV_L_DIV_KEEP  0x00u
+#define IR_RAW_DEBDIV_L_DIV_FIXED 0x00u
+
+/* ---- P23_D0 (P23.D0) IR_BURST_MAX: page 23 0x23D0 */
+#define P23_D0_REG               0x23D0u
+#define P23_D0_NOKEEP_MASK       0x00u
+#define P23_D0_NOWR_MASK         0x00u
+#define P23_D0_W1C_MASK          0x00u
+#define P23_D0_FIXED             0x00u
+#define IR_BURST_MAX_REG         0x23D0u
+#define IR_BURST_MAX_NOKEEP_MASK 0x00u
+#define IR_BURST_MAX_NOWR_MASK   0x00u
+#define IR_BURST_MAX_W1C_MASK    0x00u
+#define IR_BURST_MAX_FIXED       0x00u
+/* P23.D0.len (RW bits 7:0): unit: 4 sample periods */
+#define P23_D0_LEN_REG         P23_D0_REG
+#define P23_D0_LEN_MASK        0xFFu
+#define P23_D0_LEN_SHIFT       0
+#define P23_D0_LEN_WIDTH       8
+#define P23_D0_LEN_WR_OK       1
+#define P23_D0_LEN_KEEP        0x00u
+#define P23_D0_LEN_FIXED       0x00u
+#define IR_BURST_MAX_LEN_REG   P23_D0_REG
+#define IR_BURST_MAX_LEN_MASK  0xFFu
+#define IR_BURST_MAX_LEN_SHIFT 0
+#define IR_BURST_MAX_LEN_WIDTH 8
+#define IR_BURST_MAX_LEN_WR_OK 1
+#define IR_BURST_MAX_LEN_KEEP  0x00u
+#define IR_BURST_MAX_LEN_FIXED 0x00u
+
+/* ---- P23_D1 (P23.D1) IR_MARK_MAX: page 23 0x23D1 */
+#define P23_D1_REG              0x23D1u
+#define P23_D1_NOKEEP_MASK      0x00u
+#define P23_D1_NOWR_MASK        0x00u
+#define P23_D1_W1C_MASK         0x00u
+#define P23_D1_FIXED            0x00u
+#define IR_MARK_MAX_REG         0x23D1u
+#define IR_MARK_MAX_NOKEEP_MASK 0x00u
+#define IR_MARK_MAX_NOWR_MASK   0x00u
+#define IR_MARK_MAX_W1C_MASK    0x00u
+#define IR_MARK_MAX_FIXED       0x00u
+/* P23.D1.len (RW bits 7:0): unit: 1 sample period */
+#define P23_D1_LEN_REG        P23_D1_REG
+#define P23_D1_LEN_MASK       0xFFu
+#define P23_D1_LEN_SHIFT      0
+#define P23_D1_LEN_WIDTH      8
+#define P23_D1_LEN_WR_OK      1
+#define P23_D1_LEN_KEEP       0x00u
+#define P23_D1_LEN_FIXED      0x00u
+#define IR_MARK_MAX_LEN_REG   P23_D1_REG
+#define IR_MARK_MAX_LEN_MASK  0xFFu
+#define IR_MARK_MAX_LEN_SHIFT 0
+#define IR_MARK_MAX_LEN_WIDTH 8
+#define IR_MARK_MAX_LEN_WR_OK 1
+#define IR_MARK_MAX_LEN_KEEP  0x00u
+#define IR_MARK_MAX_LEN_FIXED 0x00u
+
+/* ---- P23_D2 (P23.D2) IR_SPACE0_MAX: page 23 0x23D2 */
+#define P23_D2_REG                0x23D2u
+#define P23_D2_NOKEEP_MASK        0x00u
+#define P23_D2_NOWR_MASK          0x00u
+#define P23_D2_W1C_MASK           0x00u
+#define P23_D2_FIXED              0x00u
+#define IR_SPACE0_MAX_REG         0x23D2u
+#define IR_SPACE0_MAX_NOKEEP_MASK 0x00u
+#define IR_SPACE0_MAX_NOWR_MASK   0x00u
+#define IR_SPACE0_MAX_W1C_MASK    0x00u
+#define IR_SPACE0_MAX_FIXED       0x00u
+/* P23.D2.len (RW bits 7:0): unit: 1 sample period */
+#define P23_D2_LEN_REG          P23_D2_REG
+#define P23_D2_LEN_MASK         0xFFu
+#define P23_D2_LEN_SHIFT        0
+#define P23_D2_LEN_WIDTH        8
+#define P23_D2_LEN_WR_OK        1
+#define P23_D2_LEN_KEEP         0x00u
+#define P23_D2_LEN_FIXED        0x00u
+#define IR_SPACE0_MAX_LEN_REG   P23_D2_REG
+#define IR_SPACE0_MAX_LEN_MASK  0xFFu
+#define IR_SPACE0_MAX_LEN_SHIFT 0
+#define IR_SPACE0_MAX_LEN_WIDTH 8
+#define IR_SPACE0_MAX_LEN_WR_OK 1
+#define IR_SPACE0_MAX_LEN_KEEP  0x00u
+#define IR_SPACE0_MAX_LEN_FIXED 0x00u
+
+/* ---- P23_D3 (P23.D3) IR_SPACE1_MAX: page 23 0x23D3 */
+#define P23_D3_REG                0x23D3u
+#define P23_D3_NOKEEP_MASK        0x00u
+#define P23_D3_NOWR_MASK          0x00u
+#define P23_D3_W1C_MASK           0x00u
+#define P23_D3_FIXED              0x00u
+#define IR_SPACE1_MAX_REG         0x23D3u
+#define IR_SPACE1_MAX_NOKEEP_MASK 0x00u
+#define IR_SPACE1_MAX_NOWR_MASK   0x00u
+#define IR_SPACE1_MAX_W1C_MASK    0x00u
+#define IR_SPACE1_MAX_FIXED       0x00u
+/* P23.D3.len (RW bits 7:0): unit: 1 sample period */
+#define P23_D3_LEN_REG          P23_D3_REG
+#define P23_D3_LEN_MASK         0xFFu
+#define P23_D3_LEN_SHIFT        0
+#define P23_D3_LEN_WIDTH        8
+#define P23_D3_LEN_WR_OK        1
+#define P23_D3_LEN_KEEP         0x00u
+#define P23_D3_LEN_FIXED        0x00u
+#define IR_SPACE1_MAX_LEN_REG   P23_D3_REG
+#define IR_SPACE1_MAX_LEN_MASK  0xFFu
+#define IR_SPACE1_MAX_LEN_SHIFT 0
+#define IR_SPACE1_MAX_LEN_WIDTH 8
+#define IR_SPACE1_MAX_LEN_WR_OK 1
+#define IR_SPACE1_MAX_LEN_KEEP  0x00u
+#define IR_SPACE1_MAX_LEN_FIXED 0x00u
+
+/* ---- P23_D6 (P23.D6) IR_REPEAT_MAX: page 23 0x23D6 */
+#define P23_D6_REG                0x23D6u
+#define P23_D6_NOKEEP_MASK        0x00u
+#define P23_D6_NOWR_MASK          0x00u
+#define P23_D6_W1C_MASK           0x00u
+#define P23_D6_FIXED              0x00u
+#define IR_REPEAT_MAX_REG         0x23D6u
+#define IR_REPEAT_MAX_NOKEEP_MASK 0x00u
+#define IR_REPEAT_MAX_NOWR_MASK   0x00u
+#define IR_REPEAT_MAX_W1C_MASK    0x00u
+#define IR_REPEAT_MAX_FIXED       0x00u
+/* P23.D6.len (RW bits 7:0): unit: 4 sample periods */
+#define P23_D6_LEN_REG          P23_D6_REG
+#define P23_D6_LEN_MASK         0xFFu
+#define P23_D6_LEN_SHIFT        0
+#define P23_D6_LEN_WIDTH        8
+#define P23_D6_LEN_WR_OK        1
+#define P23_D6_LEN_KEEP         0x00u
+#define P23_D6_LEN_FIXED        0x00u
+#define IR_REPEAT_MAX_LEN_REG   P23_D6_REG
+#define IR_REPEAT_MAX_LEN_MASK  0xFFu
+#define IR_REPEAT_MAX_LEN_SHIFT 0
+#define IR_REPEAT_MAX_LEN_WIDTH 8
+#define IR_REPEAT_MAX_LEN_WR_OK 1
+#define IR_REPEAT_MAX_LEN_KEEP  0x00u
+#define IR_REPEAT_MAX_LEN_FIXED 0x00u
+
+/* ---- P23_D7 (P23.D7) IR_LEADER_MAX: page 23 0x23D7 */
+#define P23_D7_REG                0x23D7u
+#define P23_D7_NOKEEP_MASK        0x00u
+#define P23_D7_NOWR_MASK          0x00u
+#define P23_D7_W1C_MASK           0x00u
+#define P23_D7_FIXED              0x00u
+#define IR_LEADER_MAX_REG         0x23D7u
+#define IR_LEADER_MAX_NOKEEP_MASK 0x00u
+#define IR_LEADER_MAX_NOWR_MASK   0x00u
+#define IR_LEADER_MAX_W1C_MASK    0x00u
+#define IR_LEADER_MAX_FIXED       0x00u
+/* P23.D7.len (RW bits 7:0): unit: 4 sample periods */
+#define P23_D7_LEN_REG          P23_D7_REG
+#define P23_D7_LEN_MASK         0xFFu
+#define P23_D7_LEN_SHIFT        0
+#define P23_D7_LEN_WIDTH        8
+#define P23_D7_LEN_WR_OK        1
+#define P23_D7_LEN_KEEP         0x00u
+#define P23_D7_LEN_FIXED        0x00u
+#define IR_LEADER_MAX_LEN_REG   P23_D7_REG
+#define IR_LEADER_MAX_LEN_MASK  0xFFu
+#define IR_LEADER_MAX_LEN_SHIFT 0
+#define IR_LEADER_MAX_LEN_WIDTH 8
+#define IR_LEADER_MAX_LEN_WR_OK 1
+#define IR_LEADER_MAX_LEN_KEEP  0x00u
+#define IR_LEADER_MAX_LEN_FIXED 0x00u
+
+/* ---- P23_DA (P23.DA) IR_VARIANT: page 23 0x23DA */
+#define P23_DA_REG             0x23DAu
+#define P23_DA_NOKEEP_MASK     0xFCu
+#define P23_DA_NOWR_MASK       0xFCu
+#define P23_DA_W1C_MASK        0x00u
+#define P23_DA_FIXED           0x00u
+#define IR_VARIANT_REG         0x23DAu
+#define IR_VARIANT_NOKEEP_MASK 0xFCu
+#define IR_VARIANT_NOWR_MASK   0xFCu
+#define IR_VARIANT_W1C_MASK    0x00u
+#define IR_VARIANT_FIXED       0x00u
+/* P23.DA.rsv7_2 (RSV bits 7:2): Reserved */
+#define P23_DA_RSV7_2_REG       P23_DA_REG
+#define P23_DA_RSV7_2_MASK      0xFCu
+#define P23_DA_RSV7_2_SHIFT     2
+#define P23_DA_RSV7_2_WIDTH     6
+#define IR_VARIANT_RSV7_2_REG   P23_DA_REG
+#define IR_VARIANT_RSV7_2_MASK  0xFCu
+#define IR_VARIANT_RSV7_2_SHIFT 2
+#define IR_VARIANT_RSV7_2_WIDTH 6
+/* P23.DA.toshiba_en (RW bit 1): 1 = Toshiba form */
+#define P23_DA_TOSHIBA_EN_REG       P23_DA_REG
+#define P23_DA_TOSHIBA_EN_MASK      0x02u
+#define P23_DA_TOSHIBA_EN_SHIFT     1
+#define P23_DA_TOSHIBA_EN_WIDTH     1
+#define P23_DA_TOSHIBA_EN_WR_OK     1
+#define P23_DA_TOSHIBA_EN_KEEP      0x01u
+#define P23_DA_TOSHIBA_EN_FIXED     0x00u
+#define IR_VARIANT_TOSHIBA_EN_REG   P23_DA_REG
+#define IR_VARIANT_TOSHIBA_EN_MASK  0x02u
+#define IR_VARIANT_TOSHIBA_EN_SHIFT 1
+#define IR_VARIANT_TOSHIBA_EN_WIDTH 1
+#define IR_VARIANT_TOSHIBA_EN_WR_OK 1
+#define IR_VARIANT_TOSHIBA_EN_KEEP  0x01u
+#define IR_VARIANT_TOSHIBA_EN_FIXED 0x00u
+/* P23.DA.rc6_en (RW bit 0): 1 = RC6 form (the reference build uses it) */
+#define P23_DA_RC6_EN_REG       P23_DA_REG
+#define P23_DA_RC6_EN_MASK      0x01u
+#define P23_DA_RC6_EN_SHIFT     0
+#define P23_DA_RC6_EN_WIDTH     1
+#define P23_DA_RC6_EN_WR_OK     1
+#define P23_DA_RC6_EN_KEEP      0x02u
+#define P23_DA_RC6_EN_FIXED     0x00u
+#define P23_DA_RC6_EN_OFF       0x00u
+#define P23_DA_RC6_EN_ON        0x01u
+#define IR_VARIANT_RC6_EN_REG   P23_DA_REG
+#define IR_VARIANT_RC6_EN_MASK  0x01u
+#define IR_VARIANT_RC6_EN_SHIFT 0
+#define IR_VARIANT_RC6_EN_WIDTH 1
+#define IR_VARIANT_RC6_EN_WR_OK 1
+#define IR_VARIANT_RC6_EN_KEEP  0x02u
+#define IR_VARIANT_RC6_EN_FIXED 0x00u
+#define IR_VARIANT_RC6_EN_OFF   0x00u
+#define IR_VARIANT_RC6_EN_ON    0x01u
+
+/* ---- P23_DB (P23.DB) IR_RC6_TRAILER: page 23 0x23DB */
+#define P23_DB_REG                 0x23DBu
+#define P23_DB_NOKEEP_MASK         0x00u
+#define P23_DB_NOWR_MASK           0x00u
+#define P23_DB_W1C_MASK            0x00u
+#define P23_DB_FIXED               0x00u
+#define IR_RC6_TRAILER_REG         0x23DBu
+#define IR_RC6_TRAILER_NOKEEP_MASK 0x00u
+#define IR_RC6_TRAILER_NOWR_MASK   0x00u
+#define IR_RC6_TRAILER_W1C_MASK    0x00u
+#define IR_RC6_TRAILER_FIXED       0x00u
+/* P23.DB.len (RW bits 7:0): len */
+#define P23_DB_LEN_REG           P23_DB_REG
+#define P23_DB_LEN_MASK          0xFFu
+#define P23_DB_LEN_SHIFT         0
+#define P23_DB_LEN_WIDTH         8
+#define P23_DB_LEN_WR_OK         1
+#define P23_DB_LEN_KEEP          0x00u
+#define P23_DB_LEN_FIXED         0x00u
+#define P23_DB_LEN_NONE          0x00u
+#define IR_RC6_TRAILER_LEN_REG   P23_DB_REG
+#define IR_RC6_TRAILER_LEN_MASK  0xFFu
+#define IR_RC6_TRAILER_LEN_SHIFT 0
+#define IR_RC6_TRAILER_LEN_WIDTH 8
+#define IR_RC6_TRAILER_LEN_WR_OK 1
+#define IR_RC6_TRAILER_LEN_KEEP  0x00u
+#define IR_RC6_TRAILER_LEN_FIXED 0x00u
+#define IR_RC6_TRAILER_LEN_NONE  0x00u
+
+/* ---- P23_DC (P23.DC) IR_DATA_EXT0: page 23 0x23DC */
+#define P23_DC_REG               0x23DCu
+#define P23_DC_NOKEEP_MASK       0xFFu
+#define P23_DC_NOWR_MASK         0xFFu
+#define P23_DC_W1C_MASK          0x00u
+#define P23_DC_FIXED             0x00u
+#define IR_DATA_EXT0_REG         0x23DCu
+#define IR_DATA_EXT0_NOKEEP_MASK 0xFFu
+#define IR_DATA_EXT0_NOWR_MASK   0xFFu
+#define IR_DATA_EXT0_W1C_MASK    0x00u
+#define IR_DATA_EXT0_FIXED       0x00u
+/* P23.DC.data (RO bits 7:0): data */
+#define P23_DC_DATA_REG         P23_DC_REG
+#define P23_DC_DATA_MASK        0xFFu
+#define P23_DC_DATA_SHIFT       0
+#define P23_DC_DATA_WIDTH       8
+#define IR_DATA_EXT0_DATA_REG   P23_DC_REG
+#define IR_DATA_EXT0_DATA_MASK  0xFFu
+#define IR_DATA_EXT0_DATA_SHIFT 0
+#define IR_DATA_EXT0_DATA_WIDTH 8
+
+/* ---- P23_DD (P23.DD) IR_DATA_EXT1: page 23 0x23DD */
+#define P23_DD_REG               0x23DDu
+#define P23_DD_NOKEEP_MASK       0xFFu
+#define P23_DD_NOWR_MASK         0xFFu
+#define P23_DD_W1C_MASK          0x00u
+#define P23_DD_FIXED             0x00u
+#define IR_DATA_EXT1_REG         0x23DDu
+#define IR_DATA_EXT1_NOKEEP_MASK 0xFFu
+#define IR_DATA_EXT1_NOWR_MASK   0xFFu
+#define IR_DATA_EXT1_W1C_MASK    0x00u
+#define IR_DATA_EXT1_FIXED       0x00u
+/* P23.DD.data (RO bits 7:0): data */
+#define P23_DD_DATA_REG         P23_DD_REG
+#define P23_DD_DATA_MASK        0xFFu
+#define P23_DD_DATA_SHIFT       0
+#define P23_DD_DATA_WIDTH       8
+#define IR_DATA_EXT1_DATA_REG   P23_DD_REG
+#define IR_DATA_EXT1_DATA_MASK  0xFFu
+#define IR_DATA_EXT1_DATA_SHIFT 0
+#define IR_DATA_EXT1_DATA_WIDTH 8
+
+/* ---- P23_DE (P23.DE) IR_DATA_EXT2: page 23 0x23DE */
+#define P23_DE_REG               0x23DEu
+#define P23_DE_NOKEEP_MASK       0xFFu
+#define P23_DE_NOWR_MASK         0xFFu
+#define P23_DE_W1C_MASK          0x00u
+#define P23_DE_FIXED             0x00u
+#define IR_DATA_EXT2_REG         0x23DEu
+#define IR_DATA_EXT2_NOKEEP_MASK 0xFFu
+#define IR_DATA_EXT2_NOWR_MASK   0xFFu
+#define IR_DATA_EXT2_W1C_MASK    0x00u
+#define IR_DATA_EXT2_FIXED       0x00u
+/* P23.DE.data (RO bits 7:0): data */
+#define P23_DE_DATA_REG         P23_DE_REG
+#define P23_DE_DATA_MASK        0xFFu
+#define P23_DE_DATA_SHIFT       0
+#define P23_DE_DATA_WIDTH       8
+#define IR_DATA_EXT2_DATA_REG   P23_DE_REG
+#define IR_DATA_EXT2_DATA_MASK  0xFFu
+#define IR_DATA_EXT2_DATA_SHIFT 0
+#define IR_DATA_EXT2_DATA_WIDTH 8
+
+/* ---- P23_DF (P23.DF) IR_DATA_EXT3: page 23 0x23DF */
+#define P23_DF_REG               0x23DFu
+#define P23_DF_NOKEEP_MASK       0xFFu
+#define P23_DF_NOWR_MASK         0xFFu
+#define P23_DF_W1C_MASK          0x00u
+#define P23_DF_FIXED             0x00u
+#define IR_DATA_EXT3_REG         0x23DFu
+#define IR_DATA_EXT3_NOKEEP_MASK 0xFFu
+#define IR_DATA_EXT3_NOWR_MASK   0xFFu
+#define IR_DATA_EXT3_W1C_MASK    0x00u
+#define IR_DATA_EXT3_FIXED       0x00u
+/* P23.DF.data (RO bits 7:0): data */
+#define P23_DF_DATA_REG         P23_DF_REG
+#define P23_DF_DATA_MASK        0xFFu
+#define P23_DF_DATA_SHIFT       0
+#define P23_DF_DATA_WIDTH       8
+#define IR_DATA_EXT3_DATA_REG   P23_DF_REG
+#define IR_DATA_EXT3_DATA_MASK  0xFFu
+#define IR_DATA_EXT3_DATA_SHIFT 0
+#define IR_DATA_EXT3_DATA_WIDTH 8
+
+/* ---- P23_E2 (P23.E2) IR_RAW_DIV_H: page 23 0x23E2 */
+#define P23_E2_REG               0x23E2u
+#define P23_E2_NOKEEP_MASK       0x00u
+#define P23_E2_NOWR_MASK         0x00u
+#define P23_E2_W1C_MASK          0x00u
+#define P23_E2_FIXED             0x00u
+#define IR_RAW_DIV_H_REG         0x23E2u
+#define IR_RAW_DIV_H_NOKEEP_MASK 0x00u
+#define IR_RAW_DIV_H_NOWR_MASK   0x00u
+#define IR_RAW_DIV_H_W1C_MASK    0x00u
+#define IR_RAW_DIV_H_FIXED       0x00u
+/* P23.E2.div (RW bits 7:0): div */
+#define P23_E2_DIV_REG         P23_E2_REG
+#define P23_E2_DIV_MASK        0xFFu
+#define P23_E2_DIV_SHIFT       0
+#define P23_E2_DIV_WIDTH       8
+#define P23_E2_DIV_WR_OK       1
+#define P23_E2_DIV_KEEP        0x00u
+#define P23_E2_DIV_FIXED       0x00u
+#define IR_RAW_DIV_H_DIV_REG   P23_E2_REG
+#define IR_RAW_DIV_H_DIV_MASK  0xFFu
+#define IR_RAW_DIV_H_DIV_SHIFT 0
+#define IR_RAW_DIV_H_DIV_WIDTH 8
+#define IR_RAW_DIV_H_DIV_WR_OK 1
+#define IR_RAW_DIV_H_DIV_KEEP  0x00u
+#define IR_RAW_DIV_H_DIV_FIXED 0x00u
+
+/* ---- P23_E3 (P23.E3) IR_RAW_DIV_L: page 23 0x23E3 */
+#define P23_E3_REG               0x23E3u
+#define P23_E3_NOKEEP_MASK       0x00u
+#define P23_E3_NOWR_MASK         0x00u
+#define P23_E3_W1C_MASK          0x00u
+#define P23_E3_FIXED             0x00u
+#define IR_RAW_DIV_L_REG         0x23E3u
+#define IR_RAW_DIV_L_NOKEEP_MASK 0x00u
+#define IR_RAW_DIV_L_NOWR_MASK   0x00u
+#define IR_RAW_DIV_L_W1C_MASK    0x00u
+#define IR_RAW_DIV_L_FIXED       0x00u
+/* P23.E3.div (RW bits 7:0): div */
+#define P23_E3_DIV_REG         P23_E3_REG
+#define P23_E3_DIV_MASK        0xFFu
+#define P23_E3_DIV_SHIFT       0
+#define P23_E3_DIV_WIDTH       8
+#define P23_E3_DIV_WR_OK       1
+#define P23_E3_DIV_KEEP        0x00u
+#define P23_E3_DIV_FIXED       0x00u
+#define IR_RAW_DIV_L_DIV_REG   P23_E3_REG
+#define IR_RAW_DIV_L_DIV_MASK  0xFFu
+#define IR_RAW_DIV_L_DIV_SHIFT 0
+#define IR_RAW_DIV_L_DIV_WIDTH 8
+#define IR_RAW_DIV_L_DIV_WR_OK 1
+#define IR_RAW_DIV_L_DIV_KEEP  0x00u
+#define IR_RAW_DIV_L_DIV_FIXED 0x00u
+
+/* ---- P23_F0 (P23.F0) IR_CLK_GATE: page 23 0x23F0 */
+#define P23_F0_REG              0x23F0u
+#define P23_F0_NOKEEP_MASK      0xFEu
+#define P23_F0_NOWR_MASK        0xFEu
+#define P23_F0_W1C_MASK         0x00u
+#define P23_F0_FIXED            0x00u
+#define IR_CLK_GATE_REG         0x23F0u
+#define IR_CLK_GATE_NOKEEP_MASK 0xFEu
+#define IR_CLK_GATE_NOWR_MASK   0xFEu
+#define IR_CLK_GATE_W1C_MASK    0x00u
+#define IR_CLK_GATE_FIXED       0x00u
+/* P23.F0.rsv7_1 (RSV bits 7:1): Reserved */
+#define P23_F0_RSV7_1_REG        P23_F0_REG
+#define P23_F0_RSV7_1_MASK       0xFEu
+#define P23_F0_RSV7_1_SHIFT      1
+#define P23_F0_RSV7_1_WIDTH      7
+#define IR_CLK_GATE_RSV7_1_REG   P23_F0_REG
+#define IR_CLK_GATE_RSV7_1_MASK  0xFEu
+#define IR_CLK_GATE_RSV7_1_SHIFT 1
+#define IR_CLK_GATE_RSV7_1_WIDTH 7
+/* P23.F0.gate (RW bit 0): 1 = clock off */
+#define P23_F0_GATE_REG        P23_F0_REG
+#define P23_F0_GATE_MASK       0x01u
+#define P23_F0_GATE_SHIFT      0
+#define P23_F0_GATE_WIDTH      1
+#define P23_F0_GATE_WR_OK      1
+#define P23_F0_GATE_KEEP       0x00u
+#define P23_F0_GATE_FIXED      0x00u
+#define IR_CLK_GATE_GATE_REG   P23_F0_REG
+#define IR_CLK_GATE_GATE_MASK  0x01u
+#define IR_CLK_GATE_GATE_SHIFT 0
+#define IR_CLK_GATE_GATE_WIDTH 1
+#define IR_CLK_GATE_GATE_WR_OK 1
+#define IR_CLK_GATE_GATE_KEEP  0x00u
+#define IR_CLK_GATE_GATE_FIXED 0x00u
 
 /* ---- P24_A0 (P24.A0): page 24 0x24A0 */
 #define P24_A0_REG         0x24A0u

@@ -7,8 +7,9 @@
  * step, and with a random part of its bits changed; an erase step also with every byte but the
  * commit bytes risen). After each cut a new boot must load the newest
  * committed values, a dark window must make the log writable again and the next save must succeed
- * and load back. The model holds only the two sectors of the board table: a plan that touches any
- * other address fails the test (FL.ALLOW).
+ * and load back. The first record of the run is one of payload version 1, without an extension. The
+ * model holds only the two sectors of the board table: a plan that touches any other address fails
+ * the test (FL.ALLOW).
  */
 #include <setjmp.h>
 #include <stdint.h>
@@ -21,7 +22,7 @@
 #include "tests/host/expect.h"
 
 #define SECTOR     FLASH_SECTOR_BYTES
-#define SAVES      300u    /* more than two sector switches (2 x 127 records) */
+#define SAVES      150u    /* two sector switches (63 saves of two slots each) */
 #define ERASE_STEP 32u     /* bytes erased per model step */
 #define SEQ_SEED   0xFFF0u /* the first record of the fuzz run: the sequence numbers cross 0xFFFF */
 
@@ -38,10 +39,10 @@ static uint8_t (*fl)[SECTOR] = main_fl;
 /* ref_state: the payload of the last record whose commit byte reached 0x00 */
 static struct ref_state {
 	bool have;
-	uint8_t committed[SLOG_PAYLOAD];
+	uint8_t committed[SLOG_VALUES];
 	bool inflight;          /* a record slot is being written */
 	uint32_t inflight_addr; /* its commit byte */
-	uint8_t pending[SLOG_PAYLOAD];
+	uint8_t pending[SLOG_VALUES];
 } orc;
 
 static uint32_t rng = 0x1234567u;
@@ -73,7 +74,7 @@ static void ref_byte(uint32_t addr)
 	if (orc.inflight && addr == orc.inflight_addr && s >= 0 &&
 	    fl[s][addr - (s ? FLASH_ALLOW_1 : FLASH_ALLOW_0)] == SLOG_COMMIT_V) {
 		orc.have = true;
-		memcpy(orc.committed, orc.pending, SLOG_PAYLOAD);
+		memcpy(orc.committed, orc.pending, SLOG_VALUES);
 	}
 }
 
@@ -149,6 +150,25 @@ static void scan(struct slog_scan *s)
 	}
 }
 
+/* the values of the newest record: with its extension from version 2 on (SL.EXT), else 0xFF */
+static bool load(const struct slog_scan *s, uint8_t *v)
+{
+	uint8_t b[SLOG_SLOT_BYTES];
+	uint32_t at = base(s->sector) + (uint32_t)s->slot * SLOG_SLOT_BYTES;
+
+	if (!s->have)
+		return false;
+	memset(v, SLOG_ERASED, SLOG_VALUES);
+	nor_read(at, b, SLOG_SLOT_BYTES);
+	memcpy(v, &b[SLOG_R_PAYLOAD], SLOG_PAYLOAD);
+	if (s->version < SLOG_VERSION_V)
+		return true;
+	nor_read(at - SLOG_SLOT_BYTES, b, SLOG_SLOT_BYTES);
+	EXPECT(slog_ext_ok(b, s->seq), "record %u without its extension", s->seq);
+	memcpy(v + SLOG_PAYLOAD, &b[SLOG_R_PAYLOAD], SLOG_PAYLOAD);
+	return true;
+}
+
 /* SL.ORDER: pieces in order, each read back */
 static uint8_t write_slot(uint32_t at, const uint8_t *b)
 {
@@ -181,7 +201,7 @@ static uint8_t do_erase(const struct slog_plan *p)
 	return write_slot(base(p->sector), b);
 }
 
-static uint8_t save(const uint8_t *payload, bool dark)
+static uint8_t save(const uint8_t *values, bool dark)
 {
 	struct slog_scan s;
 	struct slog_plan p;
@@ -194,10 +214,15 @@ static uint8_t save(const uint8_t *payload, bool dark)
 				  &p)) {
 		case SLOG_OP_WRITE:
 			at = base(p.sector) + (uint32_t)p.slot * SLOG_SLOT_BYTES;
-			slog_record(b, p.seq, payload);
+			slog_record(b, SLOG_KIND_EXT_V, p.seq, values, SLOG_VALUES);
+			r = write_slot(at, b);
+			if (r != E_OK)
+				return r;
+			at += SLOG_SLOT_BYTES;
+			slog_record(b, SLOG_KIND_V, p.seq, values, SLOG_VALUES);
 			orc.inflight = true;
 			orc.inflight_addr = at + SLOG_R_COMMIT;
-			memcpy(orc.pending, payload, SLOG_PAYLOAD);
+			memcpy(orc.pending, values, SLOG_VALUES);
 			r = write_slot(at, b);
 			orc.inflight = false;
 			return r;
@@ -236,7 +261,7 @@ static void payload_of(unsigned int k, uint8_t *out)
 {
 	uint8_t i;
 
-	for (i = 0u; i < SLOG_PAYLOAD; i++)
+	for (i = 0u; i < SLOG_VALUES; i++)
 		out[i] = (uint8_t)(k * 7u + i * 13u + (k >> 8));
 }
 
@@ -244,14 +269,14 @@ static void payload_of(unsigned int k, uint8_t *out)
 static bool boot_loads(const char *where, unsigned long u)
 {
 	struct slog_scan s;
+	uint8_t v[SLOG_VALUES];
 
 	scan(&s);
-	if (orc.have != s.have || (s.have && memcmp(s.payload, orc.committed, SLOG_PAYLOAD))) {
+	if (orc.have != load(&s, v) || (s.have && memcmp(v, orc.committed, SLOG_VALUES))) {
 		EXPECT(0, "%s unit %lu: boot loads %s, the last committed record %s", where, u,
 		       s.have ? "a record" : "nothing", orc.have ? "exists" : "does not exist");
 		return false;
 	}
-	EXPECT(!s.have || s.version == SLOG_VERSION_V, "%s unit %lu: version", where, u);
 	return true;
 }
 
@@ -263,7 +288,7 @@ static bool boot_loads(const char *where, unsigned long u)
 static void cut_check(int sector, uint32_t off, int kind, uint8_t value)
 {
 	static struct ref_state keep;
-	uint8_t v, newp[SLOG_PAYLOAD], i;
+	uint8_t v, newp[SLOG_VALUES], got[SLOG_VALUES], i;
 	int variant;
 	struct slog_scan s;
 
@@ -294,7 +319,7 @@ static void cut_check(int sector, uint32_t off, int kind, uint8_t value)
 			payload_of(0xBEEFu + units, newp);
 			EXPECT(save(newp, true) == E_OK, "unit %lu: save after the cut", units);
 			scan(&s);
-			EXPECT(s.have && !memcmp(s.payload, newp, SLOG_PAYLOAD),
+			EXPECT(load(&s, got) && !memcmp(got, newp, SLOG_VALUES),
 			       "unit %lu: the save after the cut loads", units);
 		}
 		cuts_checked++;
@@ -340,19 +365,41 @@ static void test_golden(void)
 		0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
 		0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xED, 0xB4,
 	};
-	static const uint8_t rec[SLOG_SLOT_BYTES] = {
-		0x52, 0x01, 0x12, 0x34, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06,
-		0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11,
-		0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x6C, 0xEA, 0xFF, 0x00,
-	};
-	uint8_t b[SLOG_SLOT_BYTES], pl[SLOG_PAYLOAD], i;
+	static const uint8_t rec[SLOG_SLOT_BYTES] = { 0x52, 0x02, 0x12, 0x34, 0x00, 0x01, 0x02,
+						      0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09,
+						      0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10,
+						      0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
+						      0x53, 0x40, 0xFF, 0x00 };
+	static const uint8_t ext[SLOG_SLOT_BYTES] = { 0x58, 0x02, 0x12, 0x34, 0x18, 0x19, 0x1A,
+						      0x1B, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x21,
+						      0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0xFF,
+						      0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+						      0x40, 0xB2, 0xFF, 0x00 };
+	/* a record of the firmware before the extension */
+	static const uint8_t old[SLOG_SLOT_BYTES] = { 0x52, 0x01, 0x12, 0x34, 0x00, 0x01, 0x02,
+						      0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09,
+						      0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x10,
+						      0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
+						      0x6C, 0xEA, 0xFF, 0x00 };
+	uint8_t b[SLOG_SLOT_BYTES], pl[SLOG_VALUES], i;
 
-	for (i = 0u; i < SLOG_PAYLOAD; i++)
+	for (i = 0u; i < SLOG_VALUES; i++)
 		pl[i] = i;
 	slog_header(b, 1u);
 	EXPECT(!memcmp(b, hdr, sizeof(b)), "header bytes");
-	slog_record(b, 0x1234u, pl);
+	slog_record(b, SLOG_KIND_V, 0x1234u, pl, 40u);
 	EXPECT(!memcmp(b, rec, sizeof(b)), "record bytes");
+	slog_record(b, SLOG_KIND_EXT_V, 0x1234u, pl, 40u);
+	EXPECT(!memcmp(b, ext, sizeof(b)), "extension bytes, 0xFF past the last value");
+	EXPECT(slog_slot_kind(ext, 1u) == SLOG_SLOT_EXT, "extension at slot 1");
+	EXPECT(slog_slot_kind(ext, 0u) == SLOG_SLOT_USED, "extension at slot 0");
+	EXPECT(slog_slot_kind(old, 1u) == SLOG_SLOT_RECORD, "a version 1 record");
+	EXPECT(slog_ext_ok(ext, 0x1234u), "the extension of its record");
+	EXPECT(!slog_ext_ok(ext, 0x1235u) && !slog_ext_ok(ext, 0x1334u),
+	       "not the one of another record");
+	EXPECT(!slog_ext_ok(rec, 0x1234u) && !slog_ext_ok(hdr, 0x0100u), "no extension");
+	b[SLOG_R_COMMIT] = 0x80u;
+	EXPECT(!slog_ext_ok(b, 0x1234u), "an extension without its commit byte");
 	EXPECT(slog_slot_kind(hdr, 0u) == SLOG_SLOT_HEADER, "header at slot 0");
 	EXPECT(slog_slot_kind(hdr, 1u) == SLOG_SLOT_USED, "header at slot 1");
 	EXPECT(slog_slot_kind(rec, 1u) == SLOG_SLOT_RECORD, "record at slot 1");
@@ -378,13 +425,13 @@ static void test_defaults_table(void)
 	for (i = 0u; i < SV_COUNT; i++)
 		EXPECT(sv_default[i] >= sv_min[i] && sv_default[i] <= sv_max[i],
 		       "default of value %u in range", i);
-	EXPECT(SV_COUNT <= SLOG_PAYLOAD, "values fit the payload");
+	EXPECT(SV_COUNT <= SLOG_VALUES, "values fit a save");
 }
 
 /* no dark window: a save into a clean log works, a full log waits (SL.SPARE), never an erase */
 static void test_wait_without_dark(void)
 {
-	uint8_t p[SLOG_PAYLOAD];
+	uint8_t p[SLOG_VALUES];
 	unsigned int k, waited = 0u, ok = 0u;
 
 	checking = 1;
@@ -400,9 +447,9 @@ static void test_wait_without_dark(void)
 		else
 			waited++;
 	}
-	EXPECT(ok == 2u * (SLOG_SLOTS - 1u), "saves without a dark window: %u (want %u)", ok,
-	       2u * (SLOG_SLOTS - 1u));
-	EXPECT(waited == 6u, "waits once both sectors are full: %u", waited);
+	/* two slots a save, the last slot of a sector stays free */
+	EXPECT(ok == 126u, "saves without a dark window: %u (want 126)", ok);
+	EXPECT(waited == 134u, "waits once both sectors are full: %u", waited);
 	EXPECT(tidy() == E_OK, "dark window");
 	payload_of(999u, p);
 	EXPECT(save(p, false) == E_OK, "save after the dark window");
@@ -413,9 +460,10 @@ static void test_wait_without_dark(void)
 /* the main run with a cut check before every unit */
 static void test_power_cut_fuzz(void)
 {
-	uint8_t p[SLOG_PAYLOAD], seed[SLOG_SLOT_BYTES];
+	uint8_t p[SLOG_VALUES], seed[SLOG_SLOT_BYTES];
 	struct slog_scan s;
 	unsigned int k;
+	uint16_t c;
 	uint8_t r;
 
 	memset(&orc, 0, sizeof(orc));
@@ -424,14 +472,20 @@ static void test_power_cut_fuzz(void)
 	fl = main_fl;
 	EXPECT(boot_loads("first boot", 0u), "nothing to load before the first save");
 	EXPECT(tidy() == E_OK, "first dark window");
-	/* seed: a committed record, SEQ_SEED, slot 1 of sector A (no cut points here) */
+	/* seed: a version 1 record, SEQ_SEED, slot 1 of sector A (no cut points here) */
 	checking = 1;
 	payload_of(0u, p);
-	slog_record(seed, SEQ_SEED, p);
+	memset(&p[SLOG_PAYLOAD], SLOG_ERASED, SLOG_PAYLOAD);
+	slog_record(seed, SLOG_KIND_V, SEQ_SEED, p, SLOG_PAYLOAD);
+	seed[SLOG_R_VERSION] = 1u;
+	c = slog_crc16(seed, SLOG_R_CRC);
+	seed[SLOG_R_CRC] = (uint8_t)(c >> 8);
+	seed[SLOG_R_CRC + 1u] = (uint8_t)c;
 	EXPECT(write_slot(base(0u) + SLOG_SLOT_BYTES, seed) == E_OK, "seed record");
 	orc.have = true;
-	memcpy(orc.committed, p, SLOG_PAYLOAD);
+	memcpy(orc.committed, p, SLOG_VALUES);
 	checking = 0;
+	EXPECT(boot_loads("version 1", 0u), "the old record loads, its extension 0xFF");
 	for (k = 1u; k <= SAVES; k++) {
 		payload_of(k, p);
 		r = save(p, (k % 5u) != 0u);
@@ -451,7 +505,7 @@ static void test_power_cut_fuzz(void)
 	       cuts_checked);
 	EXPECT(erase_units > 0u && erase_units % (SECTOR / ERASE_STEP) == 0u,
 	       "every erase step was a cut point");
-	EXPECT(units > SAVES * (SLOG_SLOT_BYTES - 1u), "every byte was a cut point");
+	EXPECT(units > SAVES * 2u * (SLOG_SLOT_BYTES - 1u), "every byte was a cut point");
 	EXPECT(outside == 0u, "no access outside the settings sectors");
 }
 

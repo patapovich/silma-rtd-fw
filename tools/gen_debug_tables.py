@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""gen_debug_tables.py SPEC_DIR OUT_DIR [--lab] [--dp]
+"""gen_debug_tables.py SPEC_DIR OUT_DIR [--lab] [--dp] [--ir]
 
 Turns the debug slave's allowlists into the tables of its INT1 handler (kernel/isr_exint1.c):
   spec/debug_peek_allow.tsv + spec/edp/debug_peek_allow_panel.tsv  -> peek_tab: ranges a peek or burst may read
@@ -19,6 +19,8 @@ sweep. Without --lab none of these files is read and the header has no LAB part.
 --dp (DEBUG DP builds only, DEBUG=1 DP=1; spec/dp/README.md "Debug peek"): the peek rows of spec/dp/debug_peek_allow_dp.tsv
 join the peek rows: the USB-C and DP receiver pages 66, 7F, B7, 1C, 0B, B5 behind the gate TC (0x08, in force once the DP
 service has the USB-C group and the receive PHY group up). Without --dp the file is not read and no entry has TC.
+--ir (the images with the infrared decoder: DEBUG, not LAB, not DP; spec/ir/README.md): the peek rows of
+spec/ir/debug_peek_allow_ir.tsv join the peek rows; the other images keep their table as it is.
 
 A row is 'allow' or 'refuse'; the allowed set is the union of the allow rows minus every refuse row. The M1a files
 add a 'gate' column: '-' (always in force), 'GA', 'TX' or 'DCLK' (in force only while the panel service has that
@@ -290,9 +292,12 @@ def main():
     spec, out = args[0], args[1]
     lab = '--lab' in sys.argv
     dp = '--dp' in sys.argv
+    ir = '--ir' in sys.argv
     errs = []
     if lab and dp:
         errs.append('--lab with --dp: a DP build is never a LAB build (spec/dp/README.md)')
+    if ir and (lab or dp):
+        errs.append('--ir with --lab or --dp: these images have no infrared decoder (spec/ir/README.md)')
     peek_rows = read_rows(os.path.join(spec, 'debug_peek_allow.tsv'), False, errs) + \
         read_rows(os.path.join(spec, 'edp', 'debug_peek_allow_panel.tsv'), False, errs, gated=True)
     if dp:
@@ -300,6 +305,8 @@ def main():
         if not os.path.exists(p_dp):
             errs.append('--dp: %s is missing' % p_dp)
         peek_rows += read_rows(p_dp, False, errs, gated=True)
+    if ir:
+        peek_rows += read_rows(os.path.join(spec, 'ir', 'debug_peek_allow_ir.tsv'), False, errs, gated=True)
     poke_rows = read_rows(os.path.join(spec, 'debug_poke_allow.tsv'), True, errs) + \
         read_rows(os.path.join(spec, 'edp', 'debug_poke_allow_panel.tsv'), True, errs, gated=True)
     lab_rows, cdr_rows = [], []

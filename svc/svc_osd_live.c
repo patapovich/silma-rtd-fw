@@ -15,7 +15,10 @@
 #include "lib/video_timing.h"
 #include "svc/svc.h"
 #include "svc/svc_osd_live.h"
-#if SILMA_TARGET && SILMA_DEBUG && SILMA_DP
+
+/* DEBUG images without LAB: the state is in the fixed XDATA (kernel/kshared.h); target only */
+#define LV_FIXED (SILMA_TARGET && SILMA_DEBUG && !SILMA_LAB)
+#if LV_FIXED
 #include "kernel/kshared.h" /* X_OSD_LIVE */
 #endif
 
@@ -30,12 +33,13 @@
 #define OSD_CD_LABEL 2u
 /*
  * digit cells of one end of the range: an integer uses them all, a rate has two decimals, so the
- * dot follows the cell before the last two [spec/osd/menu.tsv refused / Refresh, 3|2]
+ * dot follows the cell before the last two [spec/osd/menu.tsv refused / H frequency, 3|2]
  */
-#define OSD_RANGE_CELLS (OSD_PG_SLOTS_REFUSED_REFRESH_0 + OSD_PG_SLOTS_REFUSED_REFRESH_1)
+#define OSD_RANGE_CELLS (OSD_PG_SLOTS_REFUSED_H_FREQUENCY_0 + OSD_PG_SLOTS_REFUSED_H_FREQUENCY_1)
 #define OSD_RANGE_HALF  (INFO_X10 / 2u) /* a rate end is rounded half up */
 STATIC_ASSERT(OSD_RANGE_CELLS <= INFO_SLOTS_MAX, "one digit run holds an end of the range");
-STATIC_ASSERT(OSD_PG_SLOTS_REFUSED_REFRESH_2 + OSD_PG_SLOTS_REFUSED_REFRESH_3 == OSD_RANGE_CELLS,
+STATIC_ASSERT(OSD_PG_SLOTS_REFUSED_H_FREQUENCY_2 + OSD_PG_SLOTS_REFUSED_H_FREQUENCY_3 ==
+		      OSD_RANGE_CELLS,
 	      "both ends of the range have the same cells");
 
 /*
@@ -162,12 +166,12 @@ static const struct osd_live_run osd_live[] = {
 	{ OSD_PG_PAGE_SIGNAL, OSD_PG_ROW_SIGNAL_HDMI, OSD_PG_SPAN_SIGNAL_HDMI, OSD_LIVE_RES,
 	  OSD_PG_SLOTS_SIGNAL_HDMI_1, OSD_SRC_V_ACTIVE, OSD_PG_STRIP_SIGNAL_HDMI_1,
 	  OSD_PG_NSTRIP_SIGNAL_HDMI_1 },
-	{ OSD_PG_PAGE_SIGNAL, OSD_PG_ROW_SIGNAL_HDMI, OSD_PG_SPAN_SIGNAL_HDMI, OSD_LIVE_RES,
-	  OSD_PG_SLOTS_SIGNAL_HDMI_2, OSD_SRC_HZ | OSD_SRC_DOT, OSD_PG_STRIP_SIGNAL_HDMI_2,
-	  OSD_PG_NSTRIP_SIGNAL_HDMI_2 },
-	{ OSD_PG_PAGE_SIGNAL, OSD_PG_ROW_SIGNAL_HDMI, OSD_PG_SPAN_SIGNAL_HDMI, OSD_LIVE_RES,
-	  OSD_PG_SLOTS_SIGNAL_HDMI_3, OSD_SRC_HZ_FRAC | OSD_SRC_PAD, OSD_PG_STRIP_SIGNAL_HDMI_3,
-	  OSD_PG_NSTRIP_SIGNAL_HDMI_3 },
+	{ OSD_PG_PAGE_SIGNAL, OSD_PG_ROW_SIGNAL_REFRESH, OSD_PG_SPAN_SIGNAL_REFRESH,
+	  OSD_LIVE_REFRESH, OSD_PG_SLOTS_SIGNAL_REFRESH_0, OSD_SRC_HZ | OSD_SRC_DOT,
+	  OSD_PG_STRIP_SIGNAL_REFRESH_0, OSD_PG_NSTRIP_SIGNAL_REFRESH_0 },
+	{ OSD_PG_PAGE_SIGNAL, OSD_PG_ROW_SIGNAL_REFRESH, OSD_PG_SPAN_SIGNAL_REFRESH,
+	  OSD_LIVE_REFRESH, OSD_PG_SLOTS_SIGNAL_REFRESH_1, OSD_SRC_HZ_FRAC | OSD_SRC_PAD,
+	  OSD_PG_STRIP_SIGNAL_REFRESH_1, OSD_PG_NSTRIP_SIGNAL_REFRESH_1 },
 	{ OSD_PG_PAGE_SIGNAL, OSD_PG_ROW_SIGNAL_SCALER_DELAY, OSD_PG_SPAN_SIGNAL_SCALER_DELAY,
 	  OSD_LIVE_DELAY, OSD_PG_SLOTS_SIGNAL_SCALER_DELAY_0, OSD_SRC_CARD_MS | OSD_SRC_DOT,
 	  OSD_PG_STRIP_SIGNAL_SCALER_DELAY_0, OSD_PG_NSTRIP_SIGNAL_SCALER_DELAY_0 },
@@ -202,18 +206,18 @@ static const struct osd_live_run osd_live[] = {
 	{ OSD_PG_PAGE_REFUSED, OSD_PG_ROW_REFUSED_RESOLUTION, OSD_PG_SPAN_REFUSED_RESOLUTION,
 	  OSD_LIVE_RES, OSD_PG_SLOTS_REFUSED_RESOLUTION_1, OSD_SRC_V_ACTIVE,
 	  OSD_PG_STRIP_REFUSED_RESOLUTION_1, OSD_PG_NSTRIP_REFUSED_RESOLUTION_1 },
-	{ OSD_PG_PAGE_REFUSED, OSD_PG_ROW_REFUSED_RESOLUTION, OSD_PG_SPAN_REFUSED_RESOLUTION,
-	  OSD_LIVE_RES, OSD_PG_SLOTS_REFUSED_RESOLUTION_2, OSD_SRC_HZ | OSD_SRC_DOT,
-	  OSD_PG_STRIP_REFUSED_RESOLUTION_2, OSD_PG_NSTRIP_REFUSED_RESOLUTION_2 },
-	{ OSD_PG_PAGE_REFUSED, OSD_PG_ROW_REFUSED_RESOLUTION, OSD_PG_SPAN_REFUSED_RESOLUTION,
-	  OSD_LIVE_RES, OSD_PG_SLOTS_REFUSED_RESOLUTION_3, OSD_SRC_HZ_FRAC | OSD_SRC_PAD,
-	  OSD_PG_STRIP_REFUSED_RESOLUTION_3, OSD_PG_NSTRIP_REFUSED_RESOLUTION_3 },
+	{ OSD_PG_PAGE_REFUSED, OSD_PG_ROW_REFUSED_REFRESH, OSD_PG_SPAN_REFUSED_REFRESH,
+	  OSD_LIVE_REFRESH, OSD_PG_SLOTS_REFUSED_REFRESH_0, OSD_SRC_HZ | OSD_SRC_DOT,
+	  OSD_PG_STRIP_REFUSED_REFRESH_0, OSD_PG_NSTRIP_REFUSED_REFRESH_0 },
+	{ OSD_PG_PAGE_REFUSED, OSD_PG_ROW_REFUSED_REFRESH, OSD_PG_SPAN_REFUSED_REFRESH,
+	  OSD_LIVE_REFRESH, OSD_PG_SLOTS_REFUSED_REFRESH_1, OSD_SRC_HZ_FRAC | OSD_SRC_PAD,
+	  OSD_PG_STRIP_REFUSED_REFRESH_1, OSD_PG_NSTRIP_REFUSED_REFRESH_1 },
 };
 
 #define OSD_LIVE_RUNS ((uint8_t)ARRAY_LEN(osd_live))
 
-#if SILMA_TARGET && SILMA_DEBUG && SILMA_DP
-/* a DEBUG DP image has no room for the state in the linker area (kernel/kshared.h) */
+#if LV_FIXED
+/* no room for the state in the linker area */
 #define LV_AT __at(X_OSD_LIVE)
 #else
 #define LV_AT
@@ -245,11 +249,11 @@ static struct {
 	struct osd_live_row out;                              /* the composed row */
 	uint8_t last[OSD_PG_DIGIT_ROWS * OSD_PG_DIGIT_CELLS]; /* codes written, per live row */
 } XDATA LV_AT osd_lv;
-#if SILMA_TARGET && SILMA_DEBUG && SILMA_DP
+#if LV_FIXED
 STATIC_ASSERT(sizeof(osd_lv) <= OSD_LIVE_LEN, "kernel/kshared.h keeps the room");
 #endif
 
-#if SILMA_DEBUG && SILMA_DP
+#if SILMA_DEBUG && !SILMA_LAB
 /* nothing at boot clears the fixed XDATA */
 static void live_clear(void)
 {
@@ -558,8 +562,8 @@ static void range_end(void)
 	osd_lv.rs = OSD_RANGE_CELLS;
 	(void)info_digits(osd_lv.val, OSD_RANGE_CELLS, 0u, &osd_lv.out.codes[osd_lv.out.n]);
 	run_trim();
-	if (osd_lv.rs > OSD_PG_SLOTS_REFUSED_REFRESH_1 && osd_lv.bright <= OSD_PG_RANGE_REFRESH)
-		osd_lv.out.codes[osd_lv.out.n - OSD_PG_SLOTS_REFUSED_REFRESH_1 - 1u] +=
+	if (osd_lv.rs > OSD_PG_SLOTS_REFUSED_H_FREQUENCY_1 && osd_lv.bright <= OSD_PG_RANGE_REFRESH)
+		osd_lv.out.codes[osd_lv.out.n - OSD_PG_SLOTS_REFUSED_H_FREQUENCY_1 - 1u] +=
 			OSD_PG_DIGIT_DOT;
 }
 
@@ -587,7 +591,7 @@ static const struct osd_live_row XDATA *refused_row(void)
 {
 	if (osd_lv.cd == OSD_CD_LABEL)
 		return NULL;
-	osd_lv.out.row = OSD_PG_ROW_REFUSED_REFRESH;
+	osd_lv.out.row = OSD_PG_ROW_REFUSED_H_FREQUENCY;
 	if (osd_lv.cd == OSD_CD_RANGE) {
 		osd_lv.cd = OSD_CD_LABEL;
 		osd_lv.out.choice = 1u;
@@ -597,23 +601,23 @@ static const struct osd_live_row XDATA *refused_row(void)
 	osd_lv.cd = OSD_CD_RANGE;
 	osd_lv.out.choice = 0u;
 	osd_lv.out.n = 0u;
-	osd_lv.out.blk = OSD_LIVE_REFRESH;
+	osd_lv.out.blk = OSD_LIVE_HFREQ;
 	if (osd_lv.bright == OSD_PG_RANGE_TIMING) {
 		osd_lv.out.codes[osd_lv.out.n++] = INFO_DIGIT_DASH;
 	} else {
 		osd_lv.val = osd_lv.v.lk;
 		range_end();
-		osd_lv.rs = OSD_PG_NSTRIP_REFUSED_REFRESH_1;
-		osd_lv.rsrc = OSD_PG_STRIP_REFUSED_REFRESH_1;
+		osd_lv.rs = OSD_PG_NSTRIP_REFUSED_H_FREQUENCY_1;
+		osd_lv.rsrc = OSD_PG_STRIP_REFUSED_H_FREQUENCY_1;
 		strip_put();
 		osd_lv.val = osd_lv.v.mhz;
 		if (osd_lv.val != 0u)
 			range_end();
-		osd_lv.rs = OSD_PG_NSTRIP_REFUSED_REFRESH_3;
-		osd_lv.rsrc = OSD_PG_STRIP_REFUSED_REFRESH_3;
+		osd_lv.rs = OSD_PG_NSTRIP_REFUSED_H_FREQUENCY_3;
+		osd_lv.rsrc = OSD_PG_STRIP_REFUSED_H_FREQUENCY_3;
 		strip_put();
 	}
-	osd_lv.rs = OSD_PG_SPAN_REFUSED_REFRESH;
+	osd_lv.rs = OSD_PG_SPAN_REFUSED_H_FREQUENCY;
 	row_align();
 	last_diff();
 	return &osd_lv.out;

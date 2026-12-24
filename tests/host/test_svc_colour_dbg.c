@@ -351,6 +351,16 @@ uint8_t svc_disp_colour_set(uint8_t v)
 	return E_OK;
 }
 
+uint8_t colour_user_gamma;
+
+void svc_disp_user(void)
+{
+	char w[16];
+
+	snprintf(w, sizeof(w), "user%u", colour_user_gamma);
+	put(w);
+}
+
 #define CHECK(c)  EXPECT(c, "%s", #c)
 #define LOG_IS(s) EXPECT(strcmp(log_buf, s) == 0, "log '%s', want '%s'", log_buf, s)
 
@@ -664,6 +674,13 @@ static void test_sharp(void)
 	clear();
 	svc_colour_dbg(DBG_COLOUR_PRESET, 2u);
 	LOG_IS("colour2 ");
+	clear();
+	svc_colour_dbg(DBG_COLOUR_GAMMA, 4u);
+	LOG_IS("user4 ");
+	clear();
+	svc_colour_dbg(DBG_COLOUR_GAMMA, 5u);
+	LOG_IS("");
+	CHECK(colour_user_gamma == 4u);
 }
 
 /* the gain / offset codes and enables, and the output gamma enable, in the blank */

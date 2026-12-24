@@ -16,6 +16,17 @@
 #include "chip_fields.h"
 #include "hal/reg.h"
 #include "ip/flash/flash_cmd.h"
+#include "flash_layout.h"
+
+/*
+ * SR1 of the open write window. The loader keeps bank 0 protected (UP.L.BP); the key move tool
+ * (make keymove sets SILMA_KEYMOVE) programs its progress sector in bank 0 (keys.md KM.ALLOW)
+ */
+#ifdef SILMA_KEYMOVE
+#define LDR_FL_UNLOCK_SR1 FLASH_KEYMOVE_UNLOCK_SR1
+#else
+#define LDR_FL_UNLOCK_SR1 FLASH_LOADER_UNLOCK_SR1
+#endif
 
 /*
  * the read port at the address @hi @mid @lo (port on, then the address: the factory order); each

@@ -232,9 +232,12 @@ OSD and the second input port come later. Reason: what the EDID offers and the b
 
 - Loss: the unstable-clock interrupt, the no-clock flag, failed clock or CDR checks and lane clock
   drift lead to loss. Faults with the clock stable are glitches, never loss.
-- Link quality is judged in 1 s windows from the MAC bit-error counters and a proxy: the
-  channel-0 character-error flag polled every 100 ms (0-10 per window). The PHY lane counters
-  are export only (below).
+- Link quality is judged in 1 s windows from two things sampled every 100 ms: the MAC bit-error
+  count, summed over the window, and a proxy, the channel-0 character-error flag (0-10 per
+  window). The PHY lane counters are export only (below).
+- The MAC count needs a load before every read; one sample covers two input frames. It sees
+  errors the proxy misses: on a link disturbed on purpose the count stayed high while the proxy
+  read 0.
 - Classes: BAD when the proxy is high in 2 windows in a row;
   CLEAN when all are low and the proxy stayed 0 for 5 s; INIT for the first 5 s after link-up or a
   suspension; else MARGINAL. Windows are suspended during glitches, learning and parks.
@@ -242,8 +245,9 @@ OSD and the second input port come later. Reason: what the EDID offers and the b
   shown. Level 2: park the picture, do a full PHY set (and the learning search), then show again;
   never a loss. MARGINAL runs level 1, at most once per 10 s; BAD runs level 2. A rate limiter
   bounds level-2 tries per 10 s and per minute; both limits re-arm after 5 s CLEAN.
-- The bit-error limit is a placeholder until a bench sweep sets it; the proxy threshold rests on
-  bench samples. Values: `spec/video/lq_limits.tsv` and `spec/video/rx_timing.tsv`.
+- Any counted bit error keeps the class from CLEAN, so it leads to level 1. A limit from which the
+  count alone means BAD is not set: the bench has no source whose link is weak by itself. The
+  proxy threshold rests on bench samples. Values: `spec/video/lq_limits.tsv` and `spec/video/rx_timing.tsv`.
 - The PHY lane error counters are exported but take no part in the class: on a clean picture they
   read a nonzero count in most windows that did not move with the extreme equaliser start and
   tap values.
@@ -666,9 +670,9 @@ See `docs/disp_states.md`.
 - Interlaced formats are refused by the policy unless the image is built with bob deinterlace
   (`design:interlace`, flag `bob` of `spec/video/policy_limits.tsv`); their VICs are listed only in such an image.
 - The 225 MHz TMDS limit is a choice (it covers every listed timing), not a measured receiver edge.
-- Open (before a release): the manufacturer id. New three-letter PNP ids are no longer issued (since
-  the end of 2024, VESA FAQ); a maker without one uses the reserved id "CID" together with an IEEE CID
-  or OUI in a product information data block of the CTA extension. `SMF` is a placeholder until then.
+- The manufacturer id is `SMF`, for good. It is not a registered id: new three-letter PNP ids are no
+  longer issued (since the end of 2024, VESA FAQ), and the image does not use the reserved id "CID"
+  with an IEEE number instead.
 - Open (later): the DP input has no EDID of its own yet; its
   description takes the same formulas with DP blocks in the place of the HDMI ones.
 
@@ -1000,6 +1004,26 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   full scale with the stretched top of the input gamma (`ig_stretch_from`).
 - **Calibration**: a host tool measures and computes; the values reach the board over DDC/CI as MCCS
   gains, black levels, preset and the table features (LUT size, block LUT), stored in the settings log.
+- **User colours** (VCP 0x16 / 0x18 / 0x1A, 0x6C / 0x6E / 0x70, 0x0C, 0x08; `svc/svc_vcp.c`, spec/ddcci/README.md "User colours"):
+  gains and black levels a host sets over DDC/CI, as a sixth preset that no record holds. The gains are cuts like those of the
+  presets, off the gain code after the Contrast; the black levels are offset codes behind the gain with one clamp after both,
+  so a gain and a black level never lose range to each other. The offset stage is on only while a black level is
+  set. Codes are computed before the blank and written in it like every gain change. The first value set starts from the preset
+  in use, so the picture does not jump. A colour temperature gives the gains of its point on the daylight locus from the
+  panel's typical data, by the rule of the presets. Saving and menu rows come later. Images: all but DEBUG DP. Pro.
+- **Gamma** (`spec/colour/curves.tsv` gamma_choice_*, VCP 0x72, live only; `ip/colour/srgb.c`): the light law of the picture: Native (no
+  table, the default), 2.0, 2.2, 2.4 or the sRGB decoding. Under every preset but sRGB one output gamma table on all channels
+  takes code E to law(E) ^ (1 / 2.2), 2.2 being the panel's typical gamma, so 2.2 needs no table and equals Native. White and
+  black keep their codes. The gain stage is before the table, which would bend the preset's gains too: each cut goes through a
+  computed map first (`colour_gamma_cuts()`), so white keeps the colour of the preset, the user colours or the temperature. For the power laws every
+  grey keeps it; the sRGB law is no power law, so dark greys drift toward the native white (blue light over red under Warm:
+  0.54 at white, 0.56 at level 128, 0.65 at level 32; under Neutral 0.90, 0.91, 0.93). The Contrast is a gain before the
+  table and is not corrected: a setting away from 50 changes the light by its gain to the chosen law.
+  Under the preset sRGB the choice replaces the decoding of its input gamma and the rest of the chain stays; Native and sRGB
+  are its own decoding there. The table SRAM has no second buffer, so a change between two tables takes two blanks: the stages off (for one to four
+  frames the panel's own gamma, in place of the preset sRGB the preset Neutral), the parts of the new tables, the stages
+  on. Every frame is of one kind. The first table goes on in one blank. Tables: 0.3 KB for the output gammas, 0.6 KB for the input gammas,
+  0.75 KB for the cut maps, in bank 7. Saving and a menu row come later. Images: all but DEBUG DP. Pro.
 
 ## hdr: HDR input on an SDR panel (Off by default)
 

@@ -15,10 +15,12 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 14	W	P02:0x020B	-	0xFC	-	const	HDMIRX_CED_ENABLE = 0xFC (err_det_en_ch0 1 ON, err_det_en_ch1 1 ON, err_det_en_ch2 1 ON, valid_ch0 1 ON, valid_ch1 1 ON, valid_ch2 1 ON, Dummy 0, err_cnt_sel 0): re-arm, counting on again	-	-	-	main	P02.0B	-	-
 15	NOTE	-	-	-	-	const	verb hdmirx_mac_ced_stop	reference build input loss step: on input loss	-	-	main	-	-	-
 16	W	P02:0x020B	-	0x00	-	const	HDMIRX_CED_ENABLE = 0x00 (err_det_en_ch0..2 0 OFF, valid_ch0..2 0 OFF): CED counting off	-	-	-	main	P02.0B	-	-
-17	NOTE	-	-	-	-	const	verb hdmirx_mac_bed_start	reference build link-quality step: at RX_ACTIVE entry; register meaning from the register database only: belief until read on the bench (LAB L2)	-	-	main	-	-	-
-18	PORT	P02:0x02C9/0x02CA[AF]	0x2B	0x28	-	const	HDMIRX_P_BED_MODE: bed_dbuf_rd_en 1 ON, bed_en 1 ON, bed_cnt_type 0 ALL (bit 2 kept)	-	-	-	main	P02.CA[AF]	-	-
-19	NOTE	-	-	-	-	const	verb hdmirx_mac_bed_errors	once per LQ_WINDOW_MS window; export (HR D0-DF) and a link-quality reason bit only (no threshold until LAB L2)	-	-	main	-	-	-
-20	R	P02:0x02C9/0x02CA[B6]	-	-	-	const	HDMIRX_P_BED_COUNT: errors of video and data-island periods	-	-	-	main	P02.CA[B6]	-	-
-21	R	P02:0x02C9/0x02CA[B1]	0x3F	-	-	const	HDMIRX_P_BED_LINES.acc_err_cnt: error lines of one counting period	-	-	-	main	P02.CA[B1].acc_err_cnt	-	-
-22	NOTE	-	-	-	-	const	verb hdmirx_mac_clock_present	part of the clock-stable gate of the glitch class (design:glitch): with the unstable interrupt and the detector window	-	-	main	-	-	-
-23	R	P02:0x02B6	0x80	-	-	const	HDMIRX_CLK_STATUS.no_clk_in = PRESENT: TMDS clock at the input	reads 0 with a clock (Silma at N30: P02.B6 70 in ACTIVE and after the relock) and 1 without one (P02.B6 F0 with the Pi output off)	-	-	main	P02.B6.no_clk_in	-	-
+17	NOTE	-	-	-	-	const	verb hdmirx_mac_bed_start	reference build link-quality step: at RX_ACTIVE entry	-	-	main	-	-	-
+18	PORT	P02:0x02C9/0x02CA[B5]	0xC0	0x40	-	const	HDMIRX_P_BED_CTRL.bed_cnt_period = 0x1 X2: a counting period of two input frames	the longest period that ends between two samples 100 ms apart also at 24 Hz (83 ms); bits 5:0 kept	-	-	main	P02.CA[B5].bed_cnt_period	-	-
+19	PORT	P02:0x02C9/0x02CA[AF]	0x0B	0x08	-	const	HDMIRX_P_BED_MODE: bed_en 1 ON, bed_cnt_type 0 FRAME (bit 2 kept)	-	-	-	main	P02.CA[AF]	-	-
+20	NOTE	-	-	-	-	const	verb hdmirx_mac_bed_errors	once per LQ_POLL_MS sample, summed over the LQ_WINDOW_MS window or the learning score window; link-quality reason bit, learning score and export (HR D8 / D9)	-	-	main	-	-	-
+21	PORT	P02:0x02C9/0x02CA[AF]	0x20	0x20	-	const	HDMIRX_P_BED_MODE.bed_dbuf_rd_en 1 ON: the results of the last counting period into B6 and B1	without this write both bytes keep their old value; the bit reads 0 at the next read, no wait	-	-	main	P02.CA[AF].bed_dbuf_rd_en	-	-
+22	R	P02:0x02C9/0x02CA[B6]	-	-	-	const	HDMIRX_P_BED_COUNT: errors of video and data-island periods	-	-	-	main	P02.CA[B6]	-	-
+23	R	P02:0x02C9/0x02CA[B1]	0x3F	-	-	const	HDMIRX_P_BED_LINES.acc_err_cnt: lines over the disparity limit in one counting period; export only (limit 0 at reset: a clean link reads 3F)	-	-	-	main	P02.CA[B1].acc_err_cnt	-	-
+24	NOTE	-	-	-	-	const	verb hdmirx_mac_clock_present	part of the clock-stable gate of the glitch class (design:glitch): with the unstable interrupt and the detector window	-	-	main	-	-	-
+25	R	P02:0x02B6	0x80	-	-	const	HDMIRX_CLK_STATUS.no_clk_in = PRESENT: TMDS clock at the input	reads 0 with a clock (Silma at N30: P02.B6 70 in ACTIVE and after the relock) and 1 without one (P02.B6 F0 with the Pi output off)	-	-	main	P02.B6.no_clk_in	-	-

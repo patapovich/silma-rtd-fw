@@ -35,7 +35,7 @@ led	hint	{keys}			short						key help
 osd	title	Menu									the menu itself: turn, place, look (STYLE.md "Page tree")
 osd	item	Rotation		0°	enum			0°|90°|180°|270°	normal		how the panel is mounted: turns the menu and the cards, never the picture; landscape, portrait left, landscape flipped, portrait right
 osd	item	Position		right	enum			top_left|top|top_right|left|centre|right|bottom_left|bottom|bottom_right	selected		place of the menu on the screen as the viewer sees it, drawn as a small screen with the card in it (STYLE.md "Position row"); choices = the presets of STYLE.md "Position" in the order of the store value osd_position; more than MENU_CYCLE_MAX choices: OK opens the edit state
-osd	item	Transparency		On	enum			On|Off	normal		the picture shines through the card (style.tsv blend_opacity); store osd_blend
+osd	item	Transparency		High	enum			High|Low|Off	normal		how much the picture shines through the card (style.tsv blend_opacity, blend_opacity_low, Off = opaque); store osd_blend
 osd	item	Picture edit		Compact	enum			Compact|Full	normal		value edit of a picture item: Compact = the one-row card at the quick card place (USER Amendment 15), Full = in place in the menu; build default, stored with the settings later
 osd	item	Back			none				normal		one page back, as a held press (spec/keys/README.md "Back row")
 osd	hint	{keys}			short						key help
@@ -64,9 +64,11 @@ system	line	eDP		1.4	live	1|1			normal		info_fields edp: DPCD eDP revision, dash
 system	line	Backlight		100 %	live	3			normal		info_fields backlight: Brightness setting (USER Amendment 13: own row)
 system	line	Firmware		{version}	text				normal		info_fields firmware
 system	item	Back			none				selected		one page back, as a held press (spec/keys/README.md "Back row")
-signal	line	HDMI		2048 × 1536 @ 30.00 Hz	live	4|4|3|2			normal		signal card (STYLE.md "Info values"): label = the input (DP builds: HDMI|USB-C, menu_dp.tsv); ~3 s after EV_OSD_SIGNAL at the quick card place; no title, no hint
+signal	line	HDMI		2048 × 1536	live	4|4			normal		signal card (STYLE.md "Info values"): label = the input (DP builds: HDMI|USB-C, menu_dp.tsv); ~3 s after EV_OSD_SIGNAL at the quick card place; no title, no hint
+signal	line	Refresh		30.00 Hz	live	3|2			normal		its refresh rate, in a row of its own so the card has the width of the other cards (STYLE.md "One width")
 signal	line	Scaler delay	Delay	0.05 ms (2 lines)	live	1|2|4			normal		only when "Scaler delay" of the page Settings is On
 nosig	line	Input|Settings		No signal	enum			No signal|Reset	normal		no signal card (STYLE.md "Info values"): at the quick card place, pwr_timing.tsv nosignal_card after the picture went, until a picture or the hide time of the signal card (the panel goes off in power saving before); no title, no hint. Label forms: one label per choice; the second form = the settings reset card (spec/keys/README.md "Settings reset at power-on")
 refused	line	Input		Unsupported	text				normal		refused card (STYLE.md "Refused card", design:refusal-card): a new lock or mode the mode policy refused, in the signal card's place and with its setting; no title, no hint; a page of its own, so the no signal card stays one row high
-refused	line	Resolution		2048 × 1536 @ 30.00 Hz	live	4|4|3|2			normal		the measured size and refresh, as the signal card shows them (info_fields resolution, refresh)
-refused	line	Refresh		23.00 - 75.00 OK	live	3|2|3|2		Timing|H frequency|Refresh|Resolution|H / V total	normal		the range the image takes, rounded like the measured refresh; label = what was refused, chosen by svc/svc_osd_live.c range_ends() in the order of OSD_PG_RANGE_* (Timing: no range to name, one dash); pixels and lines have no decimals, no upper limit leaves nothing after the "-"
+refused	line	Resolution		2048 × 1536	live	4|4			normal		the measured size, as the signal card shows it (info_fields resolution)
+refused	line	Refresh		30.00 Hz	live	3|2			normal		the measured refresh (info_fields refresh)
+refused	line	H frequency		23.00 - 75.00 OK	live	3|2|3|2		Timing|H frequency|Refresh|Resolution|H / V total	normal		the range the image takes, rounded like the measured refresh; the label shown = what was refused, chosen by svc/svc_osd_live.c range_ends() in the order of OSD_PG_RANGE_* (Timing: no range to name, one dash); pixels and lines have no decimals, no upper limit leaves nothing after the "-"

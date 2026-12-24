@@ -47,6 +47,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 46	W	P1C:0x1C30	-	0xEF	-	const	receive offset calibration of physical lane 1: step control, set once at the PHY set-up	-	-	-	main	P1C.30	-	-
 47	W	P1C:0x1C38	-	0xEF	-	const	receive offset calibration of physical lane 2: step control, set once at the PHY set-up	-	-	-	main	P1C.38	-	-
 48	W	P1C:0x1C40	-	0xEF	-	const	receive offset calibration of physical lane 3: step control, set once at the PHY set-up	-	-	-	main	P1C.40	-	-
+48a	W	P1A:0x1A30	-	0x47	-	const	lane receivers: supply regulators of the two lane pairs, first stage	the factory writes it with its port set-up, before the training	-	-	main	P1A.30	-	-
 49	W	P1C:0x1C26	-	0x10	-	const	receive offset calibration: by hand or by itself, run per physical lane	-	-	-	main	P1C.26	-	-
 50	NOTE	-	-	-	-	const	lane map, at DP Configure: plug orientation and pin assignment (the factory firmware writes it with every pattern 1 set-up)	-	-	-	main	-	-	-
 51	RMW	P0B:0x0B06	0xF0	-	-	derived	P / N swap per physical lane	pin assignment C: lanes 0 and 2 (0x50); E: lanes 1 and 3 (0xA0)	-	-	main	P0B.06.pn_swap	-	-
@@ -56,8 +57,8 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 55	RMW	P0B:0x0B05	0x10	0x10	-	const	comma alignment off	-	-	-	main	P0B.05.comma_dis	-	-
 56	RMW	P0B:0x0B07	0x20	0x20	-	const	descrambler off	-	-	-	main	P0B.07.scramb_dis	-	-
 57	RMW	P0B:0x0B01	0x04	0x00	-	const	enhanced framing off	-	-	-	main	P0B.01.enhance_mode	-	-
-58	W	P1A:0x1A30	-	0x22	-	const	lane receivers: supply regulators of the two lane pairs	-	-	-	main	P1A.30	-	-
-59	W	P1A:0x1A30	-	0x33	-	const	lane receivers: supply regulators of the two lane pairs	-	-	-	main	P1A.30	-	-
+58	W	P1A:0x1A30	-	0x67	-	const	lane receivers: supply regulators of the two lane pairs	-	-	-	main	P1A.30	-	-
+59	W	P1A:0x1A30	-	0x77	-	const	lane receivers: supply regulators of the two lane pairs	-	-	-	main	P1A.30	-	-
 60	W	P1A:0x1A22	-	0x00	-	const	lane receivers: receiver on and clock recovery on per physical lane	-	-	-	main	P1A.22	-	-
 61	LOOP	-	-	-	-	const	lanes on: the receivers of the active physical lanes (bits 7:4), then their clock recovery one lane at a time (bits 3:0)	4 lanes: F0, F1, F3, F7, FF; 2 lanes on CC1: 80, 88, C8, CC (the factory takes lane after lane there)	-	-	main	-	-	-
 62	W	P1A:0x1A22	-	-	-	derived	receiver and clock recovery of the active lanes	-	-	-	main	P1A.22	-	-
@@ -288,15 +289,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 287	WAIT	-	-	-	30 us	const	settle (factory 28 us)	-	-	-	main	-	-	-
 288	W	P1A:0x1A20	-	0xFF	-	const	signal detectors on	-	-	-	main	P1A.20	-	-
 289	CAL	-	-	-	-	calibrated	band correction of each active lane: count c1; band + 4, 30 us, count c2, band back; one band step is (c2 - c1) / 4 counts; the aim is four times the count of pattern 1; below the aim: band + (aim - c1) / step + 1, else band - (c1 - aim) / step; a step of 0 or no count keeps the band	Silma keeps the band too when the result leaves 0-255 or pattern 1 left no count	-	-	main	-	-	-
-290	WAIT	-	-	-	30 us	const	settle (factory 28 us)	-	-	-	main	-	-	-
-291	W	P1C:0x1C5D	-	0xFF	-	const	clock recovery: charge pump current of physical lanes 0 and 1	-	-	-	main	P1C.5D	-	-
-292	W	P1C:0x1C5E	-	0xFF	-	const	clock recovery: charge pump current of physical lanes 2 and 3	-	-	-	main	P1C.5E	-	-
-293	W	P1C:0x1C58	-	0x0F	-	const	clock recovery: charge pump on by hand per physical lane	-	-	-	main	P1C.58	-	-
-294	WAIT	-	-	-	30 us	const	settle (factory 28 us)	-	-	-	main	-	-	-
-295	W	P1C:0x1C5D	-	0x88	-	const	clock recovery: charge pump current of physical lanes 0 and 1	-	-	-	main	P1C.5D	-	-
-296	W	P1C:0x1C5E	-	0x88	-	const	clock recovery: charge pump current of physical lanes 2 and 3	-	-	-	main	P1C.5E	-	-
-297	WAIT	-	-	-	30 us	const	settle (factory 28 us)	-	-	-	main	-	-	-
-298	W	P1C:0x1C4D	-	0xFF	-	const	lane data passed on	-	-	-	main	P1C.4D	-	-
+290	CALL	-	-	-	-	const	loops closed at full pump current as after pattern 1 (table dp_lane_pump), then the pump current of the link rate and the lane data on (steps 234-245)	without the current of the rate (0x88 at every rate, the reference build) a link at HBR was lost about 60 ms after each training	-	-	main	-	-	-
 299	NOTE	-	-	-	-	const	pattern 2 / 3 answer: the pattern CRC with the select 1, then with the select 0, each the AND of 30 reads at HBR2 (6 at the lower rates) after 140 us; the flags are cleared (write 1) before and after each; a lane is good when either says so (0B12 bits 3:0, by physical lane)	-	-	-	main	-	-	-
 300	RMW	P0B:0x0B12	0xC0	0xC0	-	const	pattern CRC check on, select 1	-	-	-	main	P0B.12	-	-
 301	RMW	P0B:0x0B12	0xC0	0x80	-	const	pattern CRC check on, select 0	-	-	-	main	P0B.12	-	-
@@ -305,3 +298,10 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 304	RMW	P0B:0x0B0E	0xC0	0x00	-	const	inter-lane deskew off	-	-	-	main	P0B.0E	-	-
 305	RMW	P0B:0x0B0E	0xC0	0x40	-	const	inter-lane deskew on	-	-	-	main	P0B.0E	-	-
 306	RMW	P0B:0x0B07	0x20	0x00	-	const	descrambler on	-	-	-	main	P0B.07.scramb_dis	-	-
+307	WAIT	-	-	-	30 ms	const	the stream of the trained link runs; the lanes are not judged until the second adaptation is done	the factory sets a 30 ms timer at the end of the training	-	-	main	-	-	-
+308	CALL	-	-	-	-	const	second adaptation, on the stream: lane data held back (table dp_lane_eq_hold), the start values without a new load (table dp_lane_again), values held, offset calibration, then the lock search of pattern 2 / 3 (steps 263-282); the bands stay	-	-	-	main	-	-	-
+309	CALL	-	-	-	-	const	105 us, first tap adapts on every bit (step 284), 105 us, then the end of the adaptation as step 286 without the found bands, and step 290	-	-	-	main	-	-	-
+310	RMW	P0B:0x0B0E	0xC0	0x00	-	const	inter-lane deskew off	-	-	-	main	P0B.0E	-	-
+311	RMW	P0B:0x0B0E	0xC0	0x40	-	const	inter-lane deskew on: the alignment is found again	-	-	-	main	P0B.0E	-	-
+312	RMW	P0B:0x0B01	0x02	0x02	-	const	digital part of the lanes in reset	-	-	-	main	P0B.01.phy_dig_reset	-	-
+313	RMW	P0B:0x0B01	0x02	0x00	-	const	and out of it	-	-	-	main	P0B.01.phy_dig_reset	-	-

@@ -126,6 +126,9 @@ static void test_osd_ranges(void)
 	EXPECT(!c5(DBG_CMD_OSD_PAGE, DBG_OSD_PAGE_MAX + 1u, 0u, DBG_CMD_OSD_PAGE_NARGS),
 	       "C5 0B max+1");
 	EXPECT(c5(DBG_CMD_OSD_VALUE, 1u, 0x20u, DBG_CMD_OSD_VALUE_NARGS), "C5 0C r v");
+	EXPECT(c5(DBG_CMD_OSD_BLEND, DBG_OSD_BLEND_MAX, 0u, DBG_CMD_OSD_BLEND_NARGS), "C5 0D max");
+	EXPECT(!c5(DBG_CMD_OSD_BLEND, DBG_OSD_BLEND_MAX + 1u, 0u, DBG_CMD_OSD_BLEND_NARGS),
+	       "C5 0D max+1");
 	/* design:aspect: C5 42 a takes every setting id, nothing above, never as a 1-byte command
 	 */
 	EXPECT(c5(DBG_CMD_DISP_ASPECT, DBG_DISP_ASPECT_COUNT - 1u, 0u, DBG_CMD_DISP_ASPECT_NARGS),
@@ -381,6 +384,48 @@ static void test_audio_cmd(void)
 }
 
 /*
+ * C5 46 o v (infrared remote): every operation with any v (the service checks it); an operation
+ * above IR_MAX, a wrong count and safe mode are refused; a DP image refuses every form
+ */
+static void test_ir_cmd(void)
+{
+	uint8_t o;
+
+	for (o = 0u; o <= DBG_IR_MAX; o++) {
+		EXPECT(c5(DBG_CMD_IR, o, 0x18u, DBG_CMD_IR_NARGS) == !SILMA_DP,
+		       "C5 46 %02X 18 accepted (refused in DP images)", o);
+		EXPECT(!c5(DBG_CMD_IR, o, 0u, 2u), "C5 46 %02X without v refused", o);
+	}
+	EXPECT(!c5(DBG_CMD_IR, DBG_IR_MAX + 1u, 0u, DBG_CMD_IR_NARGS), "%s", "C5 46 05 refused");
+	EXPECT(!c5(DBG_CMD_IR, 0u, 0u, 1u), "%s", "C5 46 without arguments refused");
+	k_safe = true;
+	EXPECT(!c5(DBG_CMD_IR, DBG_IR_CODE, 0x18u, DBG_CMD_IR_NARGS), "%s",
+	       "C5 46 in safe mode refused");
+	k_safe = false;
+}
+
+/*
+ * C5 47 o v (HDMI CEC): operations 0 to CEC_MAX with any v (svc/svc_cec.c checks it); a higher
+ * operation, a wrong count and safe mode are refused; a DP image refuses every form
+ */
+static void test_cec_cmd(void)
+{
+	uint8_t o;
+
+	for (o = 0u; o <= DBG_CEC_MAX; o++) {
+		EXPECT(c5(DBG_CMD_CEC, o, 0xFFu, DBG_CMD_CEC_NARGS) == !SILMA_DP,
+		       "C5 47 %02X FF accepted (refused in DP images)", o);
+		EXPECT(!c5(DBG_CMD_CEC, o, 0u, 2u), "C5 47 %02X without v refused", o);
+	}
+	EXPECT(!c5(DBG_CMD_CEC, DBG_CEC_MAX + 1u, 0u, DBG_CMD_CEC_NARGS), "%s", "C5 47 06 refused");
+	EXPECT(!c5(DBG_CMD_CEC, 0u, 0u, 1u), "%s", "C5 47 without arguments refused");
+	k_safe = true;
+	EXPECT(!c5(DBG_CMD_CEC, DBG_CEC_SEND, 1u, DBG_CMD_CEC_NARGS), "%s",
+	       "C5 47 in safe mode refused");
+	k_safe = false;
+}
+
+/*
  * C5 45 o v (LED menu rows): every row with any choice (the store checks it); a row above
  * LED_SET_MAX, a wrong count and safe mode are refused; a DP image refuses every form
  */
@@ -415,5 +460,7 @@ int main(void)
 	test_core_test();
 	test_audio_cmd();
 	test_led_set();
+	test_ir_cmd();
+	test_cec_cmd();
 	return expect_summary(SILMA_DP ? "test_int1_dbg_dp" : "test_int1_dbg");
 }

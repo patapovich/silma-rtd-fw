@@ -17,9 +17,9 @@ CRASHREC_CLEAR	cmd	0x07	1	DEBUG	debug	clear the crash record
 WDT_LATCH	cmd	0x08	1	DEBUG	debug	latch the watchdog counters
 OSD	cmd	0x09	2	DEBUG	debug	OSD page: OSD_OFF hide, OSD_ON show the chosen one (OSD_PAGE; the first page of the menu at start) (built on the first show; spec/osd/)
 OSD_ORIENT	cmd	0x0A	2	DEBUG	debug	OSD panel orientation o = 0..3 (0, 90, 180, 270 degrees): the page program of that orientation (90 / 270 = the chip's auto rotation, open fact OF-OSD-ROTATE); a built page is built again
-OSD_PAGE	cmd	0x0B	2	DEBUG	debug	OSD page p = OSD_PG_PAGE_* of ip/osd/osd_tiles.h: 0 menu (the first page), 1 picture, 2 quick card, 3 osd (Menu), 4 settings, 5 details (Signal), 6 signal card, 7 system (Panel & system); images with the audio output: 5 audio, the later ones one more; the service refuses a page the image does not hold; a built page is built again
+OSD_PAGE	cmd	0x0B	2	DEBUG	debug	OSD page p = OSD_PG_PAGE_* of ip/osd/osd_tiles.h: 0 menu (the first page), 1 picture, 2 quick card, 3 led, 4 osd (Menu), 5 settings, 6 details (Signal), 7 signal card, 8 system (Panel & system); images with the audio output: 6 audio, the later ones one more; the service refuses a page the image does not hold; a built page is built again
 OSD_VALUE	cmd	0x0C	3	DEBUG	debug	OSD range item value: r = menu row (title 0; Brightness 1, Contrast 2), v = value on its step grid; only the changed map cells are written; errors (E_ORDER before the page is built, E_ARG) stay in the OSD service state
-OSD_BLEND	cmd	0x0D	2	DEBUG	debug	OSD blend of the panel-colour windows (style.tsv blend_opacity; text opaque): OSD_OFF opaque, OSD_ON blended (the default); a built page switches at once (registers only)
+OSD_BLEND	cmd	0x0D	2	DEBUG	debug	OSD blend of the panel-colour windows (text opaque), saved as the menu row saves it: the stored value osd_blend, 0 opaque, 1 style.tsv blend_opacity (the default), 2 blend_opacity_low; a built page switches at once (registers only)
 OSD_EDIT	cmd	0x0E	3	DEBUG	debug	OSD value-edit state: r = menu row of a range item (picture page: Brightness 1), e = OSD_OFF the list page, OSD_ON value-edit state (label colours, pill, the edit hint line), OSD_COMPACT the compact card of a picture item (Brightness 1, Contrast 2, Colour 4); played in bounded steps while shown; errors (E_ORDER before the page is built or during a change, E_ARG) stay in the OSD service state
 PNL_BG	cmd	0x10	4	DEBUG	panel	background colour r g b
 PNL_HOLD	cmd	0x11	2	DEBUG	panel	00 hold the panel off, 01 release
@@ -59,7 +59,8 @@ OSD_OFF	arg	0x00	-	DEBUG	-	OSD argument: hide the page
 OSD_ON	arg	0x01	-	DEBUG	-	OSD argument: show the page
 OSD_COMPACT	arg	0x02	-	DEBUG	-	OSD_EDIT argument: the compact card of a picture item (USER Amendment 15; window and map writes, the quick-card preset); OSD_OFF brings the full page back on the same row
 OSD_EDIT_MAX	arg	0x02	-	DEBUG	-	OSD_EDIT argument: highest mode code (OSD_COMPACT); the INT1 handler refuses a higher one (svc_dbg asserts it is the last svc_osd_edit() mode)
-OSD_PAGE_MAX	arg	0x08	-	DEBUG	-	OSD_PAGE argument: highest page code (the Panel & system page of the images with the audio output)
+OSD_PAGE_MAX	arg	0x09	-	DEBUG	-	OSD_PAGE argument: highest page code (the Panel & system page of the images with the audio output)
+OSD_BLEND_MAX	arg	0x02	-	DEBUG	-	OSD_BLEND argument: highest setting code (blend_opacity_low); the INT1 handler refuses a higher one (svc_dbg asserts it is SVC_OSD_BLEND_LOW)
 OSD_PLACE_MAX	arg	0x08	-	DEBUG	-	OSD_PLACE argument: highest preset code (bottom-right)
 OSD_QUICK_DOWN	arg	0x00	-	DEBUG	-	OSD_QUICK argument: one step down
 OSD_QUICK_UP	arg	0x01	-	DEBUG	-	OSD_QUICK argument: one step up
@@ -161,7 +162,8 @@ COLOUR_CB_IDX	arg	0x16	-	DEBUG	-	COLOUR argument: index v of the gain / offset b
 COLOUR_CB_BYTE	arg	0x17	-	DEBUG	-	COLOUR argument: byte v written to the gain / offset port at its index at once, in the frame; the index then steps up; the stage enables as they are
 COLOUR_CONTRAST	arg	0x18	-	DEBUG	-	COLOUR argument: the Contrast setting v (spec/colour/contrast.tsv: 0 .. 100, 50 the exact picture with the colour preset native), svc/svc_disp_pic.c svc_disp_contrast_set(): written in the next vertical blank while the picture shows and again at every show, not stored in the settings; a higher v: nothing done
 COLOUR_PRESET	arg	0x19	-	DEBUG	-	COLOUR argument: the colour preset v (ip/colour/colour_presets.h: 0 native, 1 neutral, 2 warm, 3 cool, 4 sRGB), svc/svc_disp_pic.c svc_disp_colour_set(): as COLOUR_CONTRAST, in the same gain stage, 4 in the linear-light chain (ip/colour/srgb.h); a higher v: nothing done
-COLOUR_MAX	arg	0x19	-	DEBUG	-	COLOUR argument: highest operation code (COLOUR_PRESET); the INT1 handler refuses a higher one
+COLOUR_GAMMA	arg	0x1A	-	DEBUG	-	COLOUR argument: the gamma choice v (ip/colour/colour_srgb.h: 0 native, 1 2.0, 2 2.2, 3 2.4, 4 sRGB), as VCP 0x72 sets it: written in the next vertical blanks while the picture shows and again at every show, not stored; a higher v: nothing done
+COLOUR_MAX	arg	0x1A	-	DEBUG	-	COLOUR argument: highest operation code (COLOUR_GAMMA); the INT1 handler refuses a higher one
 EFUSE_DUMP	cmd	0x4C	3	DEBUG	efuse	eFuse read-only dump t a: the efuse read of spec/seq/dptx_init.tsv steps 25-32 with address type t and start address a (any value), the 16 data bytes P24_A6..P24_B5 into edptx_efuse_win (16 bytes, a status byte E_OK / AUX_REPLY_TIMEOUT, a sequence byte; two bursts); never the program enable (rule M1A.EFUSE.PROG); DEBUG images only (LAB images refuse it: main area; DP images refuse it: XDATA); safe mode refused
 EFUSE_TYPE0	arg	0x00	-	DEBUG	-	EFUSE_DUMP address type 0
 EFUSE_TYPE1	arg	0x01	-	DEBUG	-	EFUSE_DUMP address type 1 (the boot read's type); the INT1 handler refuses a higher one
@@ -185,3 +187,21 @@ LED_SET_MAX	arg	0x0A	-	DEBUG	-	LED_SET argument: the highest row o (Swap colours
 CORE_TEST	cmd	0x41	3	DEBUG	debug	8051 core test t a: test t (1 dump, 2 masks, 3 MOVX @Ri page, 4 second data pointer, 5 timer rates, 6 MOVX stretch, 7 priorities, 8 idle, 10 red LED PWM0, 11 green LED software PWM) with argument a runs in the main loop and writes the export block DC00-DC4F (spec/core_test.tsv: sequence, state, detail, header, 64 result bytes); main refuses an a outside the test's range and a test not in this build (state 3, E_ARG); DEBUG images only (LAB images refuse it: main area; DP images refuse it: XDATA); safe mode refused
 CORE_T_MAX	arg	0x0B	-	DEBUG	-	CORE_TEST argument: highest test number t (11, the green LED software PWM); the INT1 handler refuses t = 0 and a higher t; t = 9 (stop mode, not in this design) is refused in main
 CORE_A_MAX	arg	0x0C	-	DEBUG	-	CORE_TEST argument: the largest a of any test (T2 safe list rows 0-12); the INT1 handler refuses a higher a, main checks the test's own range
+IR	cmd	0x46	3	DEBUG	debug	infrared remote o v: IR_POWER the decoder off / on (v = 0 / 1; off after every start), IR_CODE feeds command v of the board's remote, IR_REPEAT a repeat code, IR_BAD command v with a wrong inverse, IR_FOREIGN command v of another address; a fed code takes the way of a decoded one to the menu at the next key sample; results in ir_svc and ir_keys; DEBUG images only (LAB and DP images refuse it: no room); safe mode refused
+IR_POWER	arg	0x00	-	DEBUG	-	IR operation: decoder off / on
+IR_CODE	arg	0x01	-	DEBUG	-	IR operation: feed command v of the board's remote
+IR_REPEAT	arg	0x02	-	DEBUG	-	IR operation: feed a repeat code, v not used
+IR_BAD	arg	0x03	-	DEBUG	-	IR operation: feed command v with a wrong inverse
+IR_FOREIGN	arg	0x04	-	DEBUG	-	IR operation: feed command v of another address
+IR_MAX	arg	0x04	-	DEBUG	-	IR the highest operation; the INT1 handler refuses a higher one
+IR_ON	arg	0x01	-	DEBUG	-	IR argument of IR_POWER: on
+CEC	cmd	0x47	3	DEBUG	debug	HDMI CEC o v: CEC_POWER off / the driver alone / the display as a TV (v = 0 / 1 / 2; off after every start, the driver alone starts without an address), CEC_ADDRESS the logical address v (0-14, 15 = none), CEC_PUT one byte of the next frame, CEC_SEND sends the bytes put with v tries (1-6), CEC_FEED gives them to the TV as a received frame (v = 0), CEC_SETTING the stored setting HDMI CEC v (0 / 1, a key change; Off keeps CEC_POWER 2 from starting the TV); ADDRESS and SEND only with the driver alone, FEED only as a TV; results in cec_svc, cec_tv and cec_b_*; no pin of the board is driven (OF-CEC-PIN); DEBUG images only (LAB and DP images refuse it: no room); safe mode refused
+CEC_POWER	arg	0x00	-	DEBUG	-	CEC operation: off / the driver / the display as a TV
+CEC_ADDRESS	arg	0x01	-	DEBUG	-	CEC operation: logical address v
+CEC_PUT	arg	0x02	-	DEBUG	-	CEC operation: byte v goes behind the bytes put before
+CEC_SEND	arg	0x03	-	DEBUG	-	CEC operation: send the bytes put, v tries
+CEC_FEED	arg	0x04	-	DEBUG	-	CEC operation: the bytes put are a received frame
+CEC_SETTING	arg	0x05	-	DEBUG	-	CEC operation: the stored setting HDMI CEC, a key change (refused before the read arm, rule SL.ARM)
+CEC_MAX	arg	0x05	-	DEBUG	-	CEC the highest operation; the INT1 handler refuses a higher one
+CEC_ON	arg	0x01	-	DEBUG	-	CEC argument of CEC_POWER: the driver alone
+CEC_TV	arg	0x02	-	DEBUG	-	CEC argument of CEC_POWER: the display as a TV

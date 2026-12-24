@@ -206,9 +206,12 @@ void chip_dp_lanes(uint8_t cc1, uint8_t pin_e) BANKED
 	reg_wr(DPRX_LANE_MUX_REG, map);
 	/* the link clock comes from the physical lane of logical lane 0 */
 	reg_fwr_rt(DPRX_LINK_CLK_SEL_LANE, map);
+	/* four DP lanes, each with its termination */
 	reg_wr_byte(DPRX_COMBO_LANES,
 		    DPRX_COMBO_LANES_LANE3_DP_SEL_DP | DPRX_COMBO_LANES_LANE2_DP_SEL_DP |
-			    DPRX_COMBO_LANES_LANE1_DP_SEL_DP | DPRX_COMBO_LANES_LANE0_DP_SEL_DP);
+			    DPRX_COMBO_LANES_LANE1_DP_SEL_DP | DPRX_COMBO_LANES_LANE0_DP_SEL_DP |
+			    DPRX_COMBO_LANES_LANE3_Z0_EN_MASK | DPRX_COMBO_LANES_LANE2_Z0_EN_MASK |
+			    DPRX_COMBO_LANES_LANE1_Z0_EN_MASK | DPRX_COMBO_LANES_LANE0_Z0_EN_MASK);
 	reg_fwr_name(DPRX_COMBO_MODE_USB3_SEL, DPRX_COMBO_MODE_USB3_SEL_FOUR_LANE_DP);
 	if (cc1 != 0u)
 		reg_fwr_name(DPRX_COMBO_MODE_USB3_LANE_SEL, DPRX_COMBO_MODE_USB3_LANE_SEL_NORMAL);

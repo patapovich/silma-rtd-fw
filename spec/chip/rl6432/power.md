@@ -1,6 +1,7 @@
 # RL6432 power groups
 
-Desk facts for the second die; nothing here has run on hardware. Registers: `regs.tsv` of this directory, pages 00, 6F and
+Desk facts for the second die. Seen on hardware: that without the group A supply the ready probe fails 30 times out
+of 30 with nothing isolated (P00.F0 = 00), and that P01.DC and page 9D then read 00 whatever is written; the function registers of the port pins that the group feeds keep nothing either. Registers: `regs.tsv` of this directory, pages 00, 6F and
 C0. Sources: for the bits and their reset values, for the order and the waits,
 `@f578296` as a second source for group A.
 
@@ -29,9 +30,12 @@ die; it needs a file of its own.
 - A flag wait is at most 50 polls, 5 us apart. The switches of a group are touched only when the group was isolated.
 - **Ready probe**: `EDPTX_OUT_TYPE` (P39.00) keeps no value while group A is off; write 1 until it reads 1 (one
   source tries 20 times, the other 30, 1 ms apart), then wait 10 ms. The same probe as on the RL6492.
+- Group A feeds the analog part of the HDMI receiver on page 7A as well: without it the terminations and the clock count work, but the
+  offset calibration reads 00 and no lane locks.
 - After group A was off, the pin settings that lose their value with it have to be written again; which ones is not known.
 
 ## Open
 
-- Which port pin switches the group A supply, and whether a board has the switch at all, is a fact of the board.
+- Which port pin switches the group A supply, and whether a board has the switch at all, is a fact of the board. RTD2556T
+  board: P8.0, 1 = on (spec/board/rtd2556t_97.md).
 - The up order of the input ports and the times are one source's choice; which of them the die needs is not known.

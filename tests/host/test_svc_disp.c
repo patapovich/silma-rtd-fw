@@ -11,6 +11,9 @@
 #include "ip/colour/colour_contrast.h"
 #include "ip/colour/colour_presets.h"
 #include "ip/colour/colour_sharp.h"
+#include "ip/colour/colour_srgb.h"
+#include "ip/colour/contrast.h"
+#include "ip/colour/srgb.h"
 #include "ip/colour/csc.h"
 #include "ip/colour/colour_dither.h"
 #include "lib/disp_tune.h"
@@ -1140,7 +1143,21 @@ static void test_colour_preset(void)
 	EXPECT(last("colour_contrast_prepare", mark)->arg[0] == 40u &&
 		       last("colour_contrast_prepare", mark)->arg[1] == COLOUR_PRESET_WARM,
 	       "%s", "a contrast change keeps the preset");
-	EXPECT_EQ(sv_max[SV_COLOUR], COLOUR_PRESETS - 1); /* the store hands no other value over */
+	EXPECT_EQ(sv_max[SV_COLOUR], COLOUR_PRESETS - 1); /* a record holds no other value */
+	/* the user colours: new values under the same preset are written too */
+	mark = fake_calls();
+	store_live[SV_COLOUR] = COLOUR_PRESET_USER;
+	svc_disp_values(store_live);
+	gain_in_blank(mark);
+	EXPECT(last("colour_contrast_prepare", mark)->arg[1] == COLOUR_PRESET_USER &&
+		       last("colour_srgb_set", mark)->arg[0] == COLOUR_TABLES_NONE,
+	       "%s", "the user colours");
+	mark = fake_calls();
+	svc_disp_values(store_live);
+	EXPECT_EQ(fake_calls(), mark);
+	svc_disp_user();
+	gain_in_blank(mark);
+	EXPECT_EQ(last("colour_contrast_prepare", mark)->arg[1], COLOUR_PRESET_USER);
 	EXPECT_EQ(sv_default[SV_COLOUR], COLOUR_PRESET_NEUTRAL);
 	/* out of the picture: kept, written at the next show */
 	disp_run(EV_IN_LOST);
@@ -1170,7 +1187,7 @@ static void test_colour_srgb(void)
 	uint16_t mark;
 
 	boot_to_active();
-	EXPECT(last("colour_srgb_set", 0u)->arg[0] == COLOUR_PRESET_NATIVE &&
+	EXPECT(last("colour_srgb_set", 0u)->arg[0] == COLOUR_TABLES_NONE &&
 		       last("colour_srgb_load", 0u)->arg[1] == 0u,
 	       "%s", "a show with the native preset");
 	mark = fake_calls();
@@ -1187,10 +1204,11 @@ static void test_colour_srgb(void)
 	svc_disp_pic_sync();
 	EXPECT(last("colour_contrast", mark) == last("scaler_blank_show", mark) + 1 &&
 		       last("colour_srgb_set", mark) == last("colour_contrast", mark) + 1 &&
-		       last("colour_srgb_set", mark)->arg[0] == COLOUR_PRESET_SRGB &&
+		       last("colour_srgb_set", mark)->arg[0] == COLOUR_TABLES_CHAIN &&
 		       last("scaler_blank_leave", mark) == last("colour_srgb_set", mark) + 1,
 	       "%s", "the stages and the gain in the blank");
-	EXPECT_EQ(last("colour_contrast_prepare", mark)->arg[1], COLOUR_PRESET_SRGB);
+	EXPECT_EQ(last("colour_contrast_prepare", mark)->arg[1],
+		  U16(COLOUR_TABLES_CHAIN, COLOUR_PRESET_SRGB));
 	/* no picture: the tables again, a part a pass, nothing else */
 	disp_run(EV_IN_LOST);
 	mark = fake_calls();
@@ -1210,8 +1228,8 @@ static void test_colour_srgb(void)
 	disp_run(EV_IN_TIMING);
 	stream_ok();
 	disp_run(EV_TIMER);
-	EXPECT(last("colour_srgb_set", mark)->arg[0] == COLOUR_PRESET_SRGB &&
-		       last("colour_srgb_load", mark)->arg[0] == COLOUR_PRESET_SRGB &&
+	EXPECT(last("colour_srgb_set", mark)->arg[0] == COLOUR_TABLES_CHAIN &&
+		       last("colour_srgb_load", mark)->arg[0] == COLOUR_TABLES_CHAIN &&
 		       last("colour_srgb_load", mark)->arg[1] == 0u &&
 		       last("colour_srgb_load", mark) < last("colour_srgb_set", mark) &&
 		       last("colour_srgb_set", mark) < last("scaler_background", mark),
@@ -1222,9 +1240,104 @@ static void test_colour_srgb(void)
 	store_live[SV_COLOUR] = COLOUR_PRESET_NEUTRAL;
 	svc_disp_values(store_live);
 	svc_disp_pic_sync();
-	EXPECT(last("colour_srgb_set", mark)->arg[0] == COLOUR_PRESET_NEUTRAL &&
+	EXPECT(last("colour_srgb_set", mark)->arg[0] == COLOUR_TABLES_NONE &&
 		       last("colour_contrast_prepare", mark)->arg[1] == COLOUR_PRESET_NEUTRAL,
 	       "%s", "off in the blank with the gains of the next preset");
+	store_live[SV_COLOUR] = COLOUR_PRESET_NATIVE;
+	svc_disp_values(store_live);
+	svc_disp_pic_sync();
+}
+
+/* one gamma choice under a shown picture: the pass @load gives, then what goes in the blank */
+static void gamma_pass(uint16_t load, uint8_t form, uint8_t preset, uint8_t tables, bool more,
+		       const char *what)
+{
+	uint16_t mark = fake_calls();
+	int blank;
+
+	fake_script("colour_srgb_load", &load, 1u);
+	svc_disp_pic_sync();
+	EXPECT(last("colour_srgb_load", mark)->arg[0] == form, "%s", what);
+	blank = fake_find("scaler_blank_show", mark);
+	if (load == COLOUR_LOAD_MORE) {
+		EXPECT(blank < 0 && fake_find("colour_srgb_set", mark) < 0, "%s", what);
+	} else {
+		EXPECT(last("colour_contrast_prepare", mark)->arg[1] == U16(tables, preset) &&
+			       last("colour_srgb_set", mark)->arg[0] == tables && blank >= 0 &&
+			       fake_find("colour_srgb_set", mark) > blank,
+		       "%s", what);
+	}
+	EXPECT(posted(SVC_SET, EV_SET_PICTURE, mark) == more, "%s: the next pass", what);
+}
+
+/*
+ * design:colour "Gamma": other tables than those in use take two blanks: the stages off with the
+ * gains of the panel's own gamma, the parts, then on with the gains of the new table
+ */
+static void test_gamma_choice(void)
+{
+	static const uint8_t forms[COLOUR_GAMMA_CHOICES] = { COLOUR_TABLES_NONE, COLOUR_TABLES_LOW,
+							     COLOUR_TABLES_NONE, COLOUR_TABLES_HIGH,
+							     COLOUR_TABLES_SRGB };
+	static const uint8_t chain[COLOUR_GAMMA_CHOICES] = {
+		COLOUR_TABLES_CHAIN, COLOUR_TABLES_CHAIN_LOW, COLOUR_TABLES_CHAIN_MID,
+		COLOUR_TABLES_CHAIN_HIGH, COLOUR_TABLES_CHAIN
+	};
+	uint16_t mark;
+	uint8_t g;
+
+	boot_to_active();
+	store_live[SV_COLOUR] = COLOUR_PRESET_WARM;
+	svc_disp_values(store_live);
+	svc_disp_pic_sync();
+	for (g = 0u; g < COLOUR_GAMMA_CHOICES; g++) {
+		colour_user_gamma = g;
+		svc_disp_user();
+		if (forms[g] != COLOUR_TABLES_NONE)
+			gamma_pass(COLOUR_LOAD_MORE, forms[g], 0u, 0u, true, "a part");
+		gamma_pass(COLOUR_LOAD_READY, forms[g], COLOUR_PRESET_WARM, forms[g], false,
+			   "the table on with its gains");
+	}
+	/* sRGB law to 2.4: the table in use goes off first */
+	colour_user_gamma = COLOUR_GAMMA_HIGH;
+	svc_disp_user();
+	gamma_pass(COLOUR_LOAD_CLEAR, COLOUR_TABLES_HIGH, COLOUR_PRESET_WARM, COLOUR_TABLES_NONE,
+		   true, "off first");
+	gamma_pass(COLOUR_LOAD_MORE, COLOUR_TABLES_HIGH, 0u, 0u, true, "then a part");
+	gamma_pass(COLOUR_LOAD_READY, COLOUR_TABLES_HIGH, COLOUR_PRESET_WARM, COLOUR_TABLES_HIGH,
+		   false, "then on");
+	/* the preset sRGB with each law; its own white while its tables change */
+	store_live[SV_COLOUR] = COLOUR_PRESET_SRGB;
+	for (g = 0u; g < COLOUR_GAMMA_CHOICES; g++) {
+		colour_user_gamma = g;
+		svc_disp_values(store_live);
+		svc_disp_user();
+		gamma_pass(COLOUR_LOAD_CLEAR, chain[g], COLOUR_PRESET_NEUTRAL, COLOUR_TABLES_NONE,
+			   true, "the chain off");
+		gamma_pass(COLOUR_LOAD_READY, chain[g], COLOUR_PRESET_SRGB, chain[g], false,
+			   "the chain on");
+	}
+	/* no blank comes: the tables in use go off outside it, the rest is written at once */
+	colour_user_gamma = COLOUR_GAMMA_LOW;
+	svc_disp_user();
+	mark = fake_calls();
+	fake_script("scaler_blank_enter", (const uint16_t[]){ 1u }, 1u);
+	for (g = 0u; g < CONTRAST_SEEK_PASSES; g++)
+		svc_disp_pic_sync();
+	EXPECT(fake_find("colour_srgb_set", mark) < 0, "%s", "nothing before the seek ends");
+	mark = fake_calls();
+	fake_script("colour_srgb_load",
+		    (const uint16_t[]){ COLOUR_LOAD_CLEAR, COLOUR_LOAD_MORE, COLOUR_LOAD_READY },
+		    3u);
+	svc_disp_pic_sync();
+	EXPECT(fake_find("colour_srgb_set", mark) >= 0 &&
+		       fake_call_at((uint16_t)fake_find("colour_srgb_set", mark))->arg[0] ==
+			       COLOUR_TABLES_NONE &&
+		       last("colour_srgb_set", mark)->arg[0] == COLOUR_TABLES_CHAIN_LOW &&
+		       fake_find("scaler_blank_show", mark) < 0,
+	       "%s", "at once");
+	fake_script("scaler_blank_enter", (const uint16_t[]){ 0u }, 1u);
+	colour_user_gamma = COLOUR_GAMMA_NATIVE;
 	store_live[SV_COLOUR] = COLOUR_PRESET_NATIVE;
 	svc_disp_values(store_live);
 	svc_disp_pic_sync();
@@ -1671,6 +1784,7 @@ int main(void)
 	test_contrast();
 	test_colour_preset();
 	test_colour_srgb();
+	test_gamma_choice();
 	test_dither();
 	test_fine_tune();
 	test_plan_steps();

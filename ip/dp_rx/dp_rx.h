@@ -97,6 +97,11 @@ void dprx_path_hdmi(void) BANKED;
  */
 void dprx_path_hold(uint8_t held) BANKED;
 
+/* dprx_path_idle results */
+#define DPRX_QUIET 0u /* no training write */
+#define DPRX_IDLE  1u /* none, and the path is the DP input's without a link */
+#define DPRX_WROTE 2u /* the source trains */
+
 /* dprx_path_look results */
 #define DPRX_PATH_HDMI 0u /* HDMI, and it was HDMI at the last look too */
 #define DPRX_PATH_DP   1u /* the DP input's now */
@@ -112,12 +117,13 @@ void dprx_path_hold(uint8_t held) BANKED;
 uint8_t dprx_path_look(void) BANKED;
 
 /**
- * dprx_path_idle() - the path is the DP input's, but nothing trains on it
+ * dprx_path_idle() - the source's training writes, and a path they left behind
  *
  * Context: main, after each dprx_poll().
  *
- * Return: 1 when the path is DP without a trained link and the source wrote no link setting,
- *         pattern or drive level since the last call, else 0.
+ * Return: DPRX_WROTE when the source wrote a link setting, pattern or drive level since the last
+ *         call (also with the path held for HDMI); DPRX_IDLE when it did not and the path is DP
+ *         without a trained link; else DPRX_QUIET.
  */
 uint8_t dprx_path_idle(void) BANKED;
 

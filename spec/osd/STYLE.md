@@ -95,8 +95,8 @@ board's profile and fails when it is missing. The tile file header records the F
   layout uses the stream's own checks, a change that grows the text or the records is proven by a stream build
   (`tools/gen_osd_page.py --tiles`; to try another key set, set it in spec/keys/boards.tsv in a scratch copy).
 - The bench panel's pages since the page tree (2026-12-23): every page in its long forms at em 33. SRAM words of 10024
-  (10240 less the headroom), with `osd_design.layout_pages`: Silma 3908 (DP 5145, audio 4205), Picture 7547, Menu
-  6866, Settings 5420, Audio 4043, Signal 8514 (DP 8875), Panel & system 9281, refused card 5763. One long settings page had
+  (10240 less the headroom), with `osd_design.layout_pages`: Silma 4650 (DP 5961, audio 5021), Picture 7547, LED
+  9628, Menu 7227, Settings 5420, Audio 4043, Signal 8514 (DP 8875), Panel & system 9281, refused card 5627. One long settings page had
   needed short forms (`Sharp`, no "hold back" in the hint). The row
   Colour holds the tiles of its shown name only, the others load when they are wanted (README.md "Loaded names"). A choice
   of one digit (Sharpness 1 .. 4) is drawn with the digit cell of the number rows, centred in its cell, so it needs no tile
@@ -116,10 +116,13 @@ board's profile and fails when it is missing. The tile file header records the F
 | line pitch | 1.6 em (at least the cell height, at most the chip row height 64, limits.tsv "row height") | row height = pitch: text in the cell, the rest is space |
 | panel padding | 1.0 em sides, 0.8 em top and bottom | split optically, see "Vertical metrics" |
 | label to value | at least 2 em | values right-aligned |
-| panel width | at least 14 em; menu pages 20 em | width does not jump when values or pages change |
+| panel width | 20 em, pages and cards | "One width" |
 | title gap | +0.5 em under the title | |
 | group gap | +0.35 em | above the information pages and above Back / Exit ("Page tree") |
 | hint | 0.4 em above, 0.85 x size, dim | short form on narrow panels |
+| icon | one cell, 0.45 em before the label | first page only ("Icons") |
+| every gap between rows | at least 10 lines | a lower map row takes all text away at 90 / 270 |
+| a row above the cell height | cell height, or cell height + 10 and more | at 90 / 270 the lines below the cell are a map row of their own (as above) |
 | margin to the panel edge | max(1.5 em, 3 % of the shorter side) | floating card |
 | corners | panel 0.75 em, pill 0.45 em, rounded to the chip sizes 8 / 16 / 32 | windows 0 and 5 |
 
@@ -142,17 +145,17 @@ board's profile and fails when it is missing. The tile file header records the F
 | profile | cell | em | cap | baseline | cap middle (track, pill) | track lines | pitch | quick pad top / bottom | optical gap top / bottom |
 |---|---|---|---|---|---|---|---|---|---|
 | lp097qx1 (bench) | 24x36 | 33 | 24 | 27 | 15 | 11..18 | 53 | 37 / 15 | 40 / 41 |
-| p7_800x480 | 12x18 | 17 | 12 | 13 | 7 | 5..8 | 27 | 20 / 8 | 21 / 22 |
-| p101_1280x800 | 24x36 | 23 | 17 | 24 | 16 | 13..18 | 37 | 21 / 15 | 28 / 28 |
-| p133_1920x1080 | 24x36 | 27 | 20 | 25 | 15 | 12..17 | 43 | 28 / 16 | 33 / 34 |
-| p27_2560x1440 | 24x36 | 24 | 17 | 24 | 15 | 12..17 | 38 | 22 / 16 | 29 / 30 |
+| p7_800x480 | 12x18 | 17 | 12 | 13 | 7 | 5..8 | 28 | 24 / 10 | 25 / 25 |
+| p101_1280x800 | 24x36 | 23 | 17 | 24 | 16 | 13..18 | 36 | 20 / 16 | 27 / 28 |
+| p133_1920x1080 | 24x36 | 27 | 20 | 25 | 15 | 12..17 | 46 | 30 / 14 | 35 / 35 |
+| p27_2560x1440 | 24x36 | 24 | 17 | 24 | 15 | 12..17 | 36 | 21 / 17 | 28 / 29 |
 | p101_1200x1920 | 24x36 | 34 | 25 | 27 | 15 | 11..18 | 54 | 39 / 15 | 41 / 42 |
 | p315_3840x2160 | 24x36 | 33 | 24 | 27 | 15 | 11..18 | 53 | 37 / 15 | 40 / 41 |
 
 ## Colour
 
 One accent, neutral greys, no gradients, no borders, no bevels, no shadows (`style_palette.tsv`):
-card 14 17 1C (the panel, the one blended colour: about 85 % opaque, OF-OSD-ALPHA), text F4 F6 F9, dim A0 A8 B4
+card 14 17 1C (the panel, the one blended colour: 85 % opaque, "Transparency"), text F4 F6 F9, dim A0 A8 B4
 (values, hints), off 5C 64 70 (disabled), accent 25 63 EB (selection pill), fill 5A 8C F5 (slider fill: a lighter
 tint of the accent, base entry 7), track 34 3A 44.
 Anti-aliased levels: (clear, 1/3 mix, 2/3 mix, text colour), mixes in linear light over the window colour under the
@@ -183,12 +186,27 @@ there are no dim / off mixes over the accent in the palette, so a ramp of that p
   track 16.6:1. So the 16 hashed palette entries suffice (no palette extension, page hash stays v2). The handle
   (text colour) on the pill: 4.77:1. Host test `test_contrast_floors` checks all three and the impossibility.
 
+### Transparency (USER U5 2026-12-16; osd3 ux-look 2026-12-23)
+
+The row "Transparency" of the page Menu has three choices: High = `blend_opacity` 0.85 (the default, the look since
+2026-12-15), Low = `blend_opacity_low` 0.92, Off = opaque. The user picks on the own picture what no single number can
+give: more of the picture, or more contrast. Contrast over a white picture (the worst case; the blend mixes the card
+colour only, text and pill stay opaque):
+
+| Transparency | card over white | text | dim | pill on card | slider track on card |
+|---|---|---|---|---|---|
+| High | 36 39 3D | 10.7 | 4.8 | 2.2 | 1.0 |
+| Low | 26 29 2D | 13.5 | 6.1 | 2.8 | 1.3 |
+| Off | 14 17 1C | 16.6 | 7.5 | 3.5 | 1.6 |
+
+[from the level curve]
+
 ### Fallbacks if the bench says no
 
 - OF-OSD-TRANSP fails (entry 0 is not clear in text cells): text cells take the colour of the window under them
   (ramps start with the card colour, or the accent in the pill), and the corner rows of the card hold no text
   (padding is larger than the corner radius already), so the card still has round corners.
-- No blend (blend off, C5 0D 00): the card is opaque (opacity 1.0); nothing else changes.
+- No blend (Transparency Off, C5 0D 00): the card is opaque (opacity 1.0); nothing else changes.
 
 ## States
 
@@ -257,12 +275,47 @@ The menu opens on the page `Silma`, a list of pages; no setting has two places a
   (`../keys/timing.tsv`) closes the whole menu from any page.
 - A small gap (`style.tsv group_gap_em` 0.35) sets the information pages and the way out apart from the settings: the
   eye finds the last row without a line or a second colour.
-- Every menu page is `menu_w_em` 20 em wide, whatever its rows, so the card does not jump from page to page; the quick
-  card and the signal cards keep their own width.
+- Every menu page has the width of section "One width", so the card does not jump from page to page.
+- The rows of the first page have an icon ("Icons").
 - A page is built with the row that has a value-edit state selected (Brightness, Volume, Position), else with its first
   row; the menu selects its own first row before the page shows (README.md "Select records").
 - Power saving comes back with its consumer.
   [a row that does nothing is worse than a missing one]
+
+## One width (USER U9 2026-12-16; osd3 ux-look 2026-12-23)
+
+Every page of the menu and every card (quick, compact, signal, no signal, reset, refused) is `menu_w_em` 20 em wide, so
+nothing jumps when one takes the place of another; only the height follows the content. When a page of the set needs
+more, all pages of that set take its width (`osd_design.build_mode`, second pass). The menu pages and the live set
+(info pages, signal cards) are laid out apart, so on some panels the two differ by a cell or two; on the bench panel
+both are 666 px. A viewer narrower than 20 em gets the least width its rows need.
+
+The signal card therefore shows the resolution and the refresh in two rows, `HDMI` / `2048 × 1536` and `Refresh` /
+`59.94 Hz`: in one row they needed 786 px, and the menu at that width put labels and values too far apart.
+
+## Icons (osd3 ux-look 2026-12-23)
+
+Each row of the first page starts with an icon, so the list is found by shape before it is read. Rules:
+
+- Line drawings of one cell in one weight (`icon_pen_px` 2.5, about the stem of the letters), centred on the middle line of
+  the text, `icon_gap_em` before the label. Our own shapes, computed by `osd_design.icon_tile`; no font, no icon set.
+- Colour: the value colour (dim), the text colour on the pill. An icon never carries a meaning the label does not have.
+- Only the first page: the rows of the other pages are values, and a second column of drawings there would compete with
+  them. The titles, hints and the labels of the other pages keep their left edge.
+- A cell narrower than `icon_cell_min` 20 px gets no icons; the labels move back to the left edge.
+- A new row of the first page needs its icon (`osd_design.ICONS`; a missing one stops the build).
+
+| row | icon |
+|---|---|
+| Picture | framed picture with sun and hills |
+| Input | arrow into a box |
+| Audio | loudspeaker with two waves |
+| LED | light with eight rays |
+| Menu | three lines |
+| Settings | gear |
+| Signal | square wave |
+| Panel & system | screen on a foot |
+| Exit | cross |
 
 ## Navigation and keys
 
@@ -413,8 +466,7 @@ tile of its own); the OSD memory headroom and the bank 2 room are checked with i
 One box with the compact card (USER U9 (a) 2026-12-16, menu-ux REVIEW.md M11): the quick card is as wide as the
 picture page and the compact edit card is as high as the quick card, so going from the quick card to the compact edit
 of the same Brightness keeps the box (width, place, bottom edge; at 90 / 270 within one position step). The signal
-card keeps its own width for now: one width for all three (the signal card's) needs the picture page 48 px wider,
-71 B above the bank 2 room of the stream (2026-12-16, H6).
+cards have the same width ("One width").
 
 ## Info values (info view, signal card, scaler delay)
 
@@ -452,7 +504,7 @@ V sync that the firmware programs (`lib/info_calc` info_scaler_delay()), recompu
 response time and the source's delay are invisible to the firmware and are not included, so the time a person sees
 is longer than this value. On the signal card the delay is a setting ("Signal info: delay", default off).
 
-Signal card: resolution @ refresh and the input (`2048 × 1536 @ 59.94 Hz · HDMI`) for about 3 s after every new lock
+Signal card: input and resolution, refresh (`HDMI` / `2048 × 1536`, `Refresh` / `59.94 Hz`) for about 3 s after every new lock
 or mode change (not on a glitch or tune return of the same picture), setting "Signal info" On / Off (default On,
 USER Amendment 10; release builds booted it Off until 2026-12-19; spec/osd/driver.tsv card_default_release /
 card_default_debug), at the quick card's place. Vertical placement (USER
@@ -467,8 +519,8 @@ firmware (spec/power/power.md PWR.5V, PWR.CLK). An input outside the mode list i
 form. The same card's second form, `Settings` and `Reset`, answers a settings reset (spec/keys/README.md
 "Settings reset at power-on").
 
-Refused card (design:refusal-card): three rows, `Input` / `Unsupported`, `Resolution` / `2048 × 1536 @ 100.00 Hz` (as
-measured) and the range the image takes, `Refresh` / `23.00 - 75.00 OK`, after a new lock or mode the mode policy
+Refused card (design:refusal-card): four rows, `Input` / `Unsupported`, `Resolution` / `2048 × 1536` and `Refresh` /
+`100.00 Hz` (as measured), and the range the image takes, `Refresh` / `23.00 - 75.00 OK`, after a new lock or mode the mode policy
 refused; in the signal card's place and with its setting, not with the backlight off. The range row's label names what
 was refused: `Refresh` in Hz, `H frequency` in kHz, `Resolution` or `H / V total` in whole pixels and lines, or `Timing`
 with a dash when no range explains it. The range is written with `-`: the font has no en dash tile.

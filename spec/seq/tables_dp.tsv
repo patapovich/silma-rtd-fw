@@ -5,6 +5,7 @@ dp_lane_init	dprx_lanes	3-49	DP receiver lanes: PHY set-up of every DP Configure
 dp_lane_cr_on	dprx_lanes	58-60	DP receiver lanes, pattern 1: lane supply regulators on, every receiver off
 dp_lane_cr_hold	dprx_lanes	64-67	DP receiver lanes, pattern 1: lane data held back, common mode and analog option for the calibration
 dp_lane_base	dprx_lanes	68-107	DP receiver lanes, pattern 1 and pattern 2 / 3: signal detectors off, the adaptive equalizers loaded with their start values
+dp_lane_again	dprx_lanes	68-89,106-107	DP receiver lanes, on the stream of a trained link: signal detectors off, the equalizers' start values without a new load, for the second adaptation
 dp_lane_rate_rbr	dprx_lanes	108-140	DP receiver lanes, pattern 1: the values of link rate RBR
 dp_lane_rate_hbr	dprx_lanes	141-173	DP receiver lanes, pattern 1: the values of link rate HBR
 dp_lane_rate_hbr2	dprx_lanes	174-206	DP receiver lanes, pattern 1: the values of link rate HBR2
@@ -19,7 +20,6 @@ dp_lane_cr_end_hbr2	dprx_lanes	242-245	DP receiver lanes, pattern 1: pump curren
 dp_lane_eq_hold	dprx_lanes	259-260	DP receiver lanes, pattern 2 / 3: lane data held back
 dp_lane_eq_search	dprx_lanes	263-272	DP receiver lanes, pattern 2 / 3: lock search started, every equalizer loop adapts (RBR and HBR)
 dp_lane_eq_search_hbr2	dprx_lanes	273-282	DP receiver lanes, pattern 2 / 3: lock search started, every equalizer loop adapts (HBR2)
-dp_lane_eq_end	dprx_lanes	290-298	DP receiver lanes, pattern 2 / 3: loops closed at full pump current, then the working current, lane data on
 typec_setup	typec_setup	2-88,93-95,100,107,114,119-123	USB-C port set-up as a sink: block clocks, BMC timing, comparator trims, VBUS ADC, interrupt enables off, transmit set-up, VBUS thresholds (the flag clears are writes of W1C bits and stay C; the arm of the attach state machine 124-134 stays C: it clears flags between its writes)
 typec_attach	typec_attach	2-12	USB-C port attach as a sink: the connected CC pin (parameter slots cc_sel, cc_on), BMC line, packet kinds and expected header fields, message id counters and PD block out of reset (step 13 clears flags: C; 14-15 are too short for a table call, and step 15 depends on the revision)
 typec_detach	typec_detach	2-10	USB-C port detach: BMC off, PD block reset (its global resets released), message id resets held, both CC pins detected again, AUX pair pin pulls and P / N swap off

@@ -32,6 +32,17 @@ STATIC_ASSERT(UPDL_KEYS_START % UPDL_SECTOR == 0u, "the key place is sector alig
 STATIC_ASSERT(HDCP_KEY_BLOCK_START - UPDL_KEYS_START + HDCP_KEYS_LEN <= UPDL_SECTOR,
 	      "the image's key block lies in the L1b key sector");
 
+/*
+ * UP.L.BP: the open window protects bank 0 whole and nothing the loader writes (live slot, boot
+ * record log)
+ */
+STATIC_ASSERT(UPDL_LOADER_START + UPDL_LOADER_SIZE == FLASH_LOADER_GUARD_BYTES,
+	      "the loader's write window protects bank 0 alone");
+STATIC_ASSERT(UPDL_LOADER_START + UPDL_LOADER_SIZE <= UPDL_LIVE_START,
+	      "the live slot lies above the protected range");
+STATIC_ASSERT(UPDL_LOADER_START + UPDL_LOADER_SIZE <= UPDL_LOG_START,
+	      "the boot record log lies above the protected range");
+
 /* the sector of an address */
 #define SECTOR_OF(a) ((a) & ~(uint32_t)(UPDL_SECTOR - 1u))
 

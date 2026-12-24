@@ -502,7 +502,8 @@ polarity row show dashes after a loss or a select of an input with no source, in
 is gone (spec/osd/info_fields.tsv "No measured timing"). The other fields of svc_in keep their last values (the HDMI
 receiver's same-rate look at a level-2 return reads them). The Input line still names an input.
 
-Signal card label and menu value (m4-23, DP builds): the signal card's one text row has the input as its label. In
+Signal card label and menu value (m4-23, DP builds): the signal card's first text row, the resolution, has the
+input as its label. In
 menu_dp.tsv the row's choices column lists the label's forms `HDMI | USB-C` (tools/osd_design.py label_choices: the
 choices of a live line are label forms); osd_design place_label loads every form's tiles and pads the label with
 clear blanks of the tile width up to the widest form, and tools/gen_osd_page.py label_records writes one value record

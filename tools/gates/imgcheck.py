@@ -6,7 +6,7 @@
   G1 vector table: 0x0000 = ljmp <reset label> (--reset-label, default __sdcc_gsinit_startup); entry n at
      0x0003+8n = ljmp to the handler of vector n (--cinfo DIR: *.ci.json {"isr": {"function": n}}, written by
      tools/gates/threads.py from the vector table source);
-     unused entries below the highest vector = reti; handlers linked in common
+     unused entries below the highest vector, and all up to --vectors N entries, = reti; handlers linked in common
   G2 crt0: with --startup-prefix HEX the startup code must begin with exactly these bytes (Silma: clr P3.7 (VBUS switch off, BL-087), then the code
      bank register written 0 first, the bank control and pin 23 = the VBUS switch driven off); otherwise __sdcc_gsinit_startup starts (with --pbank XFR: after
      'mov dptr,#XFR / clr a / movx @dptr,a',
@@ -129,6 +129,7 @@ def main():
     ap.add_argument('--fixed', default='', help='LABEL@ADDR=HEXBYTES ...: a table that must be linked at ADDR (bank 0 '
                     'virtual address) with these bytes, e.g. _table@0x7000=55aa')
     ap.add_argument('--reset-label', default='__sdcc_gsinit_startup', help='G1: target of the reset vector')
+    ap.add_argument('--vectors', type=int, default=0, help='G1: entries of the vector table the image must fill')
     ap.add_argument('--startup-prefix', default='', help='G2: hex bytes the startup code must begin with')
     ap.add_argument('--stack-start', type=lambda x: int(x, 0), default=None,
                     help='G6: first stack byte when the startup code sets SP itself (default: __start__stack)')
@@ -191,7 +192,7 @@ def main():
     gs = gaddr.get(a.reset_label)
     if gs is None or ljmp_at(0) != gs:
         errs['G1'].append('0x0000 is not ljmp %s (%s)' % (a.reset_label, hex(gs) if gs is not None else 'undefined'))
-    for v in range(max(isr) + 1 if isr else 0):
+    for v in range(max(max(isr) + 1 if isr else 0, a.vectors)):
         ad = 3 + 8 * v
         if v in isr:
             t = gaddr.get('_' + isr[v])

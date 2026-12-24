@@ -10,6 +10,7 @@ compiler, both directions:
     marker sector; the two files differ (one direction each)
   * the link is the tool alone: its ldr_main, the bank 0 flash primitives, no lib/upd (no installer, no key guard,
     no upd_fl_key_byte), no banked call, internal RAM data within the loader's small budget
+  * the write window opens the whole part (P lies in bank 0; the loader's own window keeps bank 0 protected)
   * KM.CHIP on the compiler's output: in the byte functions (km_ksv_ones, km_same, km_move1) the byte variable never
     touches its memory home (SDCC keeps it in a register: no `mov dptr,#_km_<function>_v_...`), every XDATA write
     goes to a register or to the counters km_i / km_k / km_ones and the function's arguments, and no function call
@@ -24,6 +25,7 @@ HAND_AT = 0x0078
 HAND = bytes([0xF0] + [0x00] * 7)       # MOVX @DPTR,A + 7 x NOP (UP.B.HAND)
 P = 0xF000                              # keys.md KM.ALLOW: the progress sector, bank 0 offset
 DATA_MAX = 16                           # as test_loader.py: DSEG of a bank 0 link
+WINDOW_SR1 = ['00', 'fc']               # keys.md KM.ALLOW: open for P in bank 0, closed = the whole part locked
 BYTE_FNS = ('km_ksv_ones', 'km_same', 'km_move1')
 COUNTERS = ('_km_i', '_km_k', '_km_ones')          # offsets and the public KSV count
 fails = 0
@@ -95,6 +97,9 @@ def main():
         check(rc == 0, 'make keymove links (rc %d)%s' % (rc, '' if rc == 0 else ': ' + log[-400:]))
         if rc != 0:
             return
+        asm = open(os.path.join(km, 'loader', 'ldr_flport.asm')).read()
+        sr1 = re.findall(r'^\tmov\tdpl, ?#0x([0-9a-f]{2})\n\t[la]call\t_fl_wrsr$', asm, re.M)
+        check(sr1 == WINDOW_SR1, 'write window opens / closes with SR1 %s, want %s' % (sr1, WINDOW_SR1))
         imgs = {}
         for d in ('up', 'down'):
             img = open(os.path.join(km, 'km-%s.bin' % d), 'rb').read()

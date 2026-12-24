@@ -31,7 +31,7 @@ path is panel_on onwards, both as in M1a; the LED bytes are the factory state ta
 | P7 | svc_hdmi | a receiver look while SAVING (one every 2.5 s before P9; the No signal card closes first, so the stop comes about 6 s after the loss), the panel in HELD_OFF by the power saving and the OSD at rest (nothing shown, wanted, fading or building) | the display clock stops: the DPLL's LDO and the DPLL off (`../seq/dpll_plan.tsv` steps 20-22), DCLK_UP gate down. An open menu closes by its idle time first, so no OSD write meets a stopped clock |
 | P8 | svc_hdmi | every end of SAVING (P4, P4a, KW2, D1), before the panel is asked for its power-on | the DPLL on with the kept setting (`dpll_plan.tsv` steps 23-27, about 0.2 ms), gate up. A published timing is planned after it |
 | P9 | svc_hdmi | the clock wait begins while the display clock is stopped (P7), builds without the DP input | the receiver sleeps (RXS_SLEEP): its power groups off (`../seq/rx_power.tsv` steps 33-43, the end state of reference build in saving). The clock detector reported no returning source without them, so nothing but a look sees a source: every 500 ms, or at once at a key wake (KW2), the groups come up (10 ms) with the whole receiver init, a stable clock is waited for (60 ms at most), then the PHY lock and the lane check. No video: asleep again; video: P4a. A returning source is so seen up to 500 ms later than by an awake receiver. HPD, the EDID and the debug slave do not need the groups |
-| P10 | svc_hdmi | with P9, right after the groups are off | the block clocks and the MCU go to the crystal and the M2PLL off (`../seq/clock_save.tsv`), the order of reference build. The MCU then runs at 14.3 MHz instead of 87.7; the 1 ms tick and the key poll go on, and slaves 0x50, 0x37 and 0x35 still answer. The PLL starts before each look and, at a key wake, before P8 (1.3 ms). A PLL that does not start: no look, error bit M2PLL, again after 500 ms. The crystal stays on. Proven on the board |
+| P10 | svc_hdmi | with P9, right after the groups are off | the block clocks and the MCU go to the crystal and the M2PLL off (`../seq/clock_save.tsv`), the order of reference build. The MCU then runs at 14.3 MHz instead of 87.7; the 1 ms tick and the key poll go on, and slaves 0x50, 0x37 and 0x35 still answer. The PLL starts before each look and, at a key wake, before P8 (1.3 ms). A PLL that does not start: no look, error bit M2PLL, again after 500 ms. The crystal stays on. While the display listens to HDMI CEC (`../cec/README.md`, DEBUG images) nothing changes clock. Proven on the board |
 | P6 | svc_hdmi | EV_DISP_ARMED (picture on) | LED picture active (EV_LED_ACTIVE) |
 
 A start without a source is dark by these times: HPD on +0.28 s, the card's step +1.28 s, saving asked +2.58 s, panel
@@ -108,6 +108,20 @@ code bank 5).
 The LED keeps the no-signal look during a key wake (no EV_LED_* is posted; `spec/led_menu.md` "No signal"). A key
 press while the panel is still lit with saving asked (P3 not taken) is a normal key and keeps nothing on; a press
 while the panel is going dark after P3 wakes it like any press in saving (P5's "panel_off still running" case).
+
+## Standby and wake over CEC
+
+Images with HDMI CEC only (`../cec/README.md`; DEBUG images, off after every start). The CEC service posts EV_CEC to
+SVC_HDMI; the newest wish counts. A Standby is an order of the user: the display goes dark although the source may send on,
+and stays dark until somebody wants the picture again.
+
+| step | owner | when | action |
+|---|---|---|---|
+| C1 | svc_hdmi | EV_CEC, Standby, not saving yet | P2 at once and without the card: HR power state SAVING, EV_PNL_SAVE, EV_LED_SAVE; a published timing goes as at a loss (EV_IN_LOST: the picture is black before the panel goes off). Marked as a CEC standby. While saving already: nothing |
+| C2 | svc_hdmi | during a CEC standby | a look every 500 ms (P9's once the display clock stopped). Video on the lanes wakes nothing (no P4a, no measure): it only says that the source still sends |
+| C3 | svc_hdmi | a look without video, `nosignal` after the last one with video | the CEC standby is over, the power saving goes on: the source has gone, and its return wakes the display as always (P4a). So a source without CEC can still wake it, and a mode change or a short gap of the source that sent the Standby does not |
+| C4 | svc_hdmi | EV_CEC, wake, while saving | t_nosig = now, P4's wake with EV_PNL_WAKE (the backlight waits for the picture, or the boot hold), a look at once. Without a timing the panel stays on for `keywake` and shows the "No signal" card once it is lit (KW4, KW6): a source may ask for its picture seconds before it sends one. Awake: t_nosig = now, no more |
+| C5 | svc_hdmi | EV_KEY during a CEC standby | as C4, not KW2: a picture is probably there, so the light waits for it and no "No signal" card comes first |
 
 ## Bench (B2.2)
 

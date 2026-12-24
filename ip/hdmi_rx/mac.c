@@ -592,32 +592,37 @@ uint8_t hdmirx_mac_ced_flags(void)
 /**
  * hdmirx_mac_bed_start() - bit-error detect of video and data-island periods on
  *
- * See spec/seq/rx_mac_lq.tsv (reference build link-quality step). Register meaning from one source
- * only: belief until read on the bench (spec P02.CA[AF]); export and a reason bit only, no decision
- * rests on it.
+ * See spec/seq/rx_mac_lq.tsv (reference build link-quality step). The count runs over periods of
+ * two input frames, the longest that ends between two samples LQ_POLL_MS apart also at 24 Hz (a
+ * clean link reads 0, a disturbed one counts and follows the period length).
  *
  * Context: main, at RX_ACTIVE entry.
  */
 void hdmirx_mac_bed_start(void)
 {
+	PORT_UPD(HDMIRX_P_BED_CTRL, HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_MASK,
+		 HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_X2);
 	PORT_UPD(HDMIRX_P_BED_MODE,
-		 HDMIRX_P_BED_MODE_BED_DBUF_RD_EN_MASK | HDMIRX_P_BED_MODE_BED_EN_MASK |
-			 HDMIRX_P_BED_MODE_BED_CNT_TYPE_MASK,
-		 HDMIRX_P_BED_MODE_BED_DBUF_RD_EN_ON | HDMIRX_P_BED_MODE_BED_EN_ON |
-			 HDMIRX_P_BED_MODE_BED_CNT_TYPE_ALL);
+		 HDMIRX_P_BED_MODE_BED_EN_MASK | HDMIRX_P_BED_MODE_BED_CNT_TYPE_MASK,
+		 HDMIRX_P_BED_MODE_BED_EN_ON | HDMIRX_P_BED_MODE_BED_CNT_TYPE_FRAME);
 }
 
 /**
  * hdmirx_mac_bed_errors() - bit-error count and error lines of the last counting period
  * @lines: error lines out (HDMIRX_P_BED_LINES acc_err_cnt)
  *
- * See spec/seq/rx_mac_lq.tsv (belief, spec P02.CA[B6] / [B1]). Context: main, once per
- * LQ_WINDOW_MS. Return: the error count of video and data-island periods.
+ * See spec/seq/rx_mac_lq.tsv. Both result bytes hold their value until a write of the read enable
+ * loads them again; the bit clears itself before the next read of it, so nothing waits here
+ *. Context: main, once per LQ_POLL_MS. Return: the error count of video and
+ * data-island periods.
  */
 uint8_t hdmirx_mac_bed_errors(uint8_t XDATA *lines)
 {
-	uint8_t count = PORT_RD(HDMIRX_P_BED_COUNT);
+	uint8_t count;
 
+	PORT_UPD(HDMIRX_P_BED_MODE, HDMIRX_P_BED_MODE_BED_DBUF_RD_EN_MASK,
+		 HDMIRX_P_BED_MODE_BED_DBUF_RD_EN_ON);
+	count = PORT_RD(HDMIRX_P_BED_COUNT);
 	*lines = PORT_RD(HDMIRX_P_BED_LINES) & HDMIRX_P_BED_LINES_ACC_ERR_CNT_MASK;
 	return count;
 }

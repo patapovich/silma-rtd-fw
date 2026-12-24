@@ -14,6 +14,8 @@
 # part taken off the gain code, in 1 / mtx_cut_one. Computed from typical panel data, no meter reading.
 # The colour preset sRGB (4) is a matrix in linear light instead: sRGB primaries and D65 straight to the panel, divided by its
 # largest row sum; its curves are the srgb_* rows of curves.tsv.
+# The colour temperature request (VCP 0x0C, spec/ddcci/README.md "User colours") takes the same kind of cuts for the points of the
+# daylight locus mtx_temp_min .. mtx_temp_max, one row each mtx_temp_inc.
 name	value	unit	meaning
 mtx_bt709_rx	0.640	-	sRGB / BT.709 red primary, CIE 1931 x
 mtx_bt709_ry	0.330	-	sRGB / BT.709 red primary, CIE 1931 y
@@ -57,6 +59,10 @@ mtx_coef_tol	1	-	largest difference between a stored and an exact coefficient, c
 mtx_panel_gamma	2.2	-	panel gamma: a gain on signal codes is the linear-light gain to the power 1 / this
 mtx_warm_cct	5000	-	colour temperature of the preset Warm, K
 mtx_cool_cct	9300	-	colour temperature of the preset Cool, K
+mtx_temp_base	3000	-	colour temperature of the request value 0, K
+mtx_temp_inc	100	-	colour temperature increment of the request, K
+mtx_temp_min	4000	-	lowest colour temperature a request gives, a lower one is taken as this, K
+mtx_temp_max	10000	-	highest colour temperature of the request, K
 mtx_day_split	7000	-	highest colour temperature of the first x polynomial, K
 mtx_day_a3	-4607000000	-	x polynomial up to 7000 K: factor of 1 / T^3
 mtx_day_a2	2967800	-	x polynomial up to 7000 K: factor of 1 / T^2

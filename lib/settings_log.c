@@ -84,6 +84,14 @@ static void put16(uint8_t XDATA *b, uint8_t at, uint16_t v)
 	b[at + 1u] = (uint8_t)v;
 }
 
+static void slot_blank(uint8_t XDATA *b)
+{
+	uint8_t i;
+
+	for (i = 0u; i < SLOG_SLOT_BYTES; i++)
+		b[i] = SLOG_ERASED;
+}
+
 static bool slot_free(const uint8_t XDATA *b)
 {
 	uint8_t i;
@@ -101,8 +109,8 @@ static bool slot_free(const uint8_t XDATA *b)
  * @slot: its index in the sector (0 = header slot)
  *
  * Context: any.
- * Return: SLOG_SLOT_FREE, SLOG_SLOT_HEADER (slot 0 only), SLOG_SLOT_RECORD (slots 1 on, rule
- * SL.COMMIT) or SLOG_SLOT_USED.
+ * Return: SLOG_SLOT_FREE, SLOG_SLOT_HEADER (slot 0 only), SLOG_SLOT_RECORD or SLOG_SLOT_EXT (slots
+ * 1 on, rule SL.COMMIT) or SLOG_SLOT_USED.
  */
 uint8_t slog_slot_kind(const uint8_t XDATA *b, uint8_t slot)
 {
@@ -115,10 +123,31 @@ uint8_t slog_slot_kind(const uint8_t XDATA *b, uint8_t slot)
 			return SLOG_SLOT_HEADER;
 		return SLOG_SLOT_USED;
 	}
-	if (b[SLOG_R_KIND] == SLOG_KIND_V && b[SLOG_R_COMMIT] == SLOG_COMMIT_V &&
-	    get16(b, SLOG_R_CRC) == slog_crc16(b, SLOG_R_CRC))
+	if (b[SLOG_R_COMMIT] != SLOG_COMMIT_V || get16(b, SLOG_R_CRC) != slog_crc16(b, SLOG_R_CRC))
+		return SLOG_SLOT_USED;
+	if (b[SLOG_R_KIND] == SLOG_KIND_V)
 		return SLOG_SLOT_RECORD;
+	if (b[SLOG_R_KIND] == SLOG_KIND_EXT_V)
+		return SLOG_SLOT_EXT;
 	return SLOG_SLOT_USED;
+}
+
+/**
+ * slog_ext_ok() - is a slot the extension of a record (rule SL.EXT)
+ * @b: the bytes of the slot before the record
+ * @seq: the record's sequence number; the record has payload version 2 or later
+ *
+ * Context: any.
+ * Return: true when it is complete and has the record's number.
+ */
+bool slog_ext_ok(const uint8_t XDATA *b, uint16_t seq)
+{
+	/* any slot but 0: the slot before a record that has an extension is never the header */
+	if (slog_slot_kind(b, 1u) != SLOG_SLOT_EXT)
+		return false;
+	if (get16(b, SLOG_R_SEQ) != seq)
+		return false;
+	return true;
 }
 
 /**
@@ -155,7 +184,7 @@ void slog_scan_begin(struct slog_scan XDATA *s)
  */
 void slog_scan_slot(struct slog_scan XDATA *s, uint8_t sector, uint8_t slot, const uint8_t XDATA *b)
 {
-	uint8_t k, i;
+	uint8_t k;
 
 	scan_cur = s; /* kept in XDATA across the calls below: no SDCC spill bytes in IRAM */
 	if (sector >= SLOG_SECTORS || slot >= SLOG_SLOTS)
@@ -185,8 +214,6 @@ void slog_scan_slot(struct slog_scan XDATA *s, uint8_t sector, uint8_t slot, con
 	scan_cur->sector = sector;
 	scan_cur->slot = slot;
 	scan_cur->version = b[SLOG_R_VERSION];
-	for (i = 0u; i < SLOG_PAYLOAD; i++)
-		scan_cur->payload[i] = b[SLOG_R_PAYLOAD + i];
 }
 
 /* the sector has its header and nothing after it */
@@ -199,10 +226,10 @@ void slog_scan_slot(struct slog_scan XDATA *s, uint8_t sector, uint8_t slot, con
  *        edges now, rule SL.ERASE)
  * @p: the step
  *
- * With SLOG_WANT_SAVE: a write into the active sector's next free slot (SL.APPEND), else into slot
- * 1 of a clean other sector (SL.SWITCH), else an erase of the sector that does not hold the newest
- * record in a dark window, else SLOG_OP_WAIT. Without it, in a dark window: the erase that makes
- * the spare sector clean again (SL.SPARE, SL.FIRST), else nothing.
+ * With SLOG_WANT_SAVE: a write into the active sector's next two free slots (SL.APPEND), else into
+ * slots 1 and 2 of a clean other sector (SL.SWITCH), else an erase of the sector that does not hold
+ * the newest record in a dark window, else SLOG_OP_WAIT. Without it, in a dark window: the erase
+ * that makes the spare sector clean again (SL.SPARE, SL.FIRST), else nothing.
  *
  * Context: any.
  * Return: p->op.
@@ -232,7 +259,7 @@ uint8_t slog_plan(const struct slog_scan XDATA *s, uint8_t want, struct slog_pla
 			op = SLOG_OP_WAIT;
 		}
 	} else if ((want & SLOG_WANT_SAVE) != 0u) {
-		if (s->hdr_ok[act] && s->next[act] < SLOG_SLOTS) {
+		if (s->hdr_ok[act] && s->next[act] < SLOG_SLOTS - 1u) {
 			op = SLOG_OP_WRITE; /* SL.APPEND */
 			sec = act;
 			slot = s->next[act];
@@ -259,24 +286,33 @@ uint8_t slog_plan(const struct slog_scan XDATA *s, uint8_t want, struct slog_pla
 }
 
 /**
- * slog_record() - the bytes of a record slot
+ * slog_record() - the bytes of a record or extension slot
  * @b: SLOG_SLOT_BYTES bytes out, commit byte 0x00 included (the caller programs it last)
- * @seq: sequence number
- * @payload: SLOG_PAYLOAD value bytes
+ * @kind: SLOG_KIND_V: values 0-23, SLOG_KIND_EXT_V: values 24-47
+ * @seq: sequence number, the same one in both
+ * @values: all values of the save
+ * @count: how many there are, SLOG_PAYLOAD to SLOG_VALUES; the bytes of the others stay 0xFF
  *
  * Context: any.
  */
-void slog_record(uint8_t XDATA *b, uint16_t seq, const uint8_t XDATA *payload)
+void slog_record(uint8_t XDATA *b, uint8_t kind, uint16_t seq, const uint8_t XDATA *values,
+		 uint8_t count)
 {
 	uint8_t i;
 
-	b[SLOG_R_KIND] = SLOG_KIND_V;
+	slot_blank(b);
+	b[SLOG_R_KIND] = kind;
 	b[SLOG_R_VERSION] = SLOG_VERSION_V;
 	put16(b, SLOG_R_SEQ, seq);
-	for (i = 0u; i < SLOG_PAYLOAD; i++)
-		b[SLOG_R_PAYLOAD + i] = payload[i];
+	if (kind == SLOG_KIND_EXT_V) {
+		values += SLOG_PAYLOAD;
+		count -= SLOG_PAYLOAD;
+	} else {
+		count = SLOG_PAYLOAD;
+	}
+	for (i = 0u; i < count; i++)
+		b[SLOG_R_PAYLOAD + i] = values[i];
 	put16(b, SLOG_R_CRC, slog_crc16(b, SLOG_R_CRC));
-	b[SLOG_R_RESERVED] = SLOG_ERASED;
 	b[SLOG_R_COMMIT] = SLOG_COMMIT_V;
 }
 
@@ -289,10 +325,7 @@ void slog_record(uint8_t XDATA *b, uint16_t seq, const uint8_t XDATA *payload)
  */
 void slog_header(uint8_t XDATA *b, uint16_t erases)
 {
-	uint8_t i;
-
-	for (i = 0u; i < SLOG_SLOT_BYTES; i++)
-		b[i] = SLOG_ERASED;
+	slot_blank(b);
 	b[SLOG_H_MAGIC0] = SLOG_MAGIC0_V;
 	b[SLOG_H_MAGIC1] = SLOG_MAGIC1_V;
 	b[SLOG_H_FORMAT] = SLOG_FORMAT_V;

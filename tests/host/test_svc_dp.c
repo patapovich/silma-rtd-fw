@@ -67,7 +67,8 @@ static unsigned int n_irq, n_glitch;
 static uint8_t hpd; /* the level of the last pd_sink_hpd() */
 static uint8_t hpd_told;
 static uint8_t pd_dp = PD_DP_CONFIGURED;
-static uint8_t path_idle; /* in_dp_path_idle(): the path held by a silent source */
+static unsigned int n_quiet; /* svc_input_dp_quiet() calls */
+static uint8_t path_idle;    /* in_dp_path_idle(): the path held by a silent source */
 static unsigned int n_power, n_setup, n_answer, n_hpd, n_plug, n_release, n_timing, n_lost;
 
 uint16_t k_now16(void)
@@ -204,6 +205,11 @@ void svc_input_dp_plug(void)
 	n_plug++;
 }
 
+void svc_input_dp_quiet(void)
+{
+	n_quiet++;
+}
+
 uint8_t svc_input_dp_retrain(void)
 {
 	uint8_t r = retrain;
@@ -214,6 +220,7 @@ uint8_t svc_input_dp_retrain(void)
 
 static void reset(void)
 {
+	n_quiet = 0u;
 	memset(&svc_dp, 0, sizeof(svc_dp));
 	svc_dp_away = 0u;
 	now = 1000u;
@@ -600,6 +607,105 @@ static void test_link_lost(void)
 	       "a source that sleeps its display: none either");
 }
 
+/* the input service hears of a source that stopped training, on every pass until it writes again */
+static void test_quiet(void)
+{
+	reset();
+	to_run();
+	path_idle = IN_PATH_WROTE;
+	svc_dp_pass();
+	n_quiet = 0u;
+	path_idle = IN_PATH_QUIET;
+	now += DP_QUIET_MS - 1u;
+	svc_dp_pass();
+	EXPECT(n_quiet == 0u, "%s", "a source between two trainings is not quiet");
+	path_idle = IN_PATH_WROTE;
+	svc_dp_pass();
+	path_idle = IN_PATH_QUIET;
+	now += DP_QUIET_MS - 1u;
+	svc_dp_pass();
+	EXPECT(n_quiet == 0u, "%s", "a training write starts the time again");
+	now += 1u;
+	svc_dp_pass();
+	EXPECT(n_quiet == 1u, "%s", "quiet after DP_QUIET_MS");
+	now += 0x10000u - DP_QUIET_MS;
+	svc_dp_pass();
+	EXPECT(n_quiet == 2u, "%s", "still quiet when the tick has wrapped");
+	path_idle = IN_PATH_WROTE;
+	svc_dp_pass();
+	EXPECT(n_quiet == 2u, "%s", "a training write ends it");
+	path_idle = 0u;
+}
+
+/* a display put to sleep as for a new mode: quiet at once; a retry of the link sleeps shorter */
+static void test_quiet_sleep(void)
+{
+	reset();
+	to_run();
+	path_idle = IN_PATH_WROTE;
+	svc_dp_pass();
+	n_quiet = 0u;
+	path_idle = IN_PATH_QUIET;
+	now += 500u;
+	svc_dp_pass();
+	awake = false;
+	now += 2u * DP_SLEEP_MS;
+	svc_dp_pass();
+	EXPECT(n_quiet == 0u, "%s", "a late pass inside a retry's power down is no sleep");
+	now += DP_SLEEP_MS - 1u;
+	svc_dp_pass();
+	EXPECT(n_quiet == 0u, "%s", "a short sleep is a retry of the link");
+	awake = true;
+	svc_dp_pass();
+	path_idle = IN_PATH_WROTE;
+	svc_dp_pass();
+	path_idle = IN_PATH_QUIET;
+	awake = false;
+	svc_dp_pass();
+	now += DP_SLEEP_MS - 1u;
+	svc_dp_pass();
+	EXPECT(n_quiet == 0u, "%s", "being awake starts the time again");
+	now += 1u;
+	svc_dp_pass();
+	EXPECT(n_quiet == 1u, "%s", "quiet after DP_SLEEP_MS asleep");
+	awake = true;
+	svc_dp_pass();
+	EXPECT(n_quiet == 2u, "%s", "awake again: quiet until its training");
+	path_idle = IN_PATH_WROTE;
+	svc_dp_pass();
+	EXPECT(n_quiet == 2u, "%s", "its training ends it");
+	path_idle = 0u;
+}
+
+/* a source that trains again and again without a description is told as lost (DP_TRY_MS) */
+static void test_tries(void)
+{
+	unsigned int i;
+
+	reset();
+	to_run();
+	path_idle = IN_PATH_QUIET;
+	now += DP_QUIET_MS;
+	svc_dp_pass(); /* quiet: no try yet */
+	n_lost = 0u;
+	for (i = 0u; i < DP_TRY_MS / 250u - 1u; i++) { /* a training every 250 ms, every link lost
+							*/
+		path_idle = IN_PATH_WROTE;
+		lock_st = IN_ST_LOCKED;
+		svc_dp_pass();
+		path_idle = IN_PATH_QUIET;
+		lock_st = IN_ST_NONE;
+		now += 250u;
+		svc_dp_pass();
+	}
+	EXPECT(n_lost == 0u, "%s", "tries for less than DP_TRY_MS: not lost");
+	path_idle = IN_PATH_WROTE;
+	now += 250u;
+	svc_dp_pass();
+	EXPECT(n_lost == 1u, "%s", "tries for DP_TRY_MS: told as lost");
+	path_idle = 0u;
+}
+
 int main(void)
 {
 	test_start();
@@ -610,5 +716,8 @@ int main(void)
 	test_no_stream();
 	test_hold();
 	test_link_lost();
+	test_quiet();
+	test_quiet_sleep();
+	test_tries();
 	return expect_summary("test_svc_dp");
 }

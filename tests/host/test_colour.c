@@ -30,6 +30,7 @@
  * after every other register is written; the solid patch levels change one channel only.
  */
 #include <stdbool.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -1601,9 +1602,98 @@ static unsigned int srgb_load_all(void)
 {
 	unsigned int n = 0u;
 
-	while (colour_srgb_load(COLOUR_PRESET_SRGB, false))
+	while (colour_srgb_load(COLOUR_TABLES_CHAIN, false) == COLOUR_LOAD_MORE)
 		n++;
 	return n;
+}
+
+/* the light law of a gamma choice: 2.0, 2.4 (tables alone), sRGB; 2.0, 2.2, 2.4 (the chain) */
+static double law(double g, double e)
+{
+	if (g != 0.0)
+		return pow(e, g);
+	return e <= 0.04045 ? e / 12.92 : pow((e + 0.055) / 1.055, 2.4);
+}
+
+/* the tables of the gamma choices, against the law itself */
+static void test_gamma_choices(void)
+{
+	static const double alone[COLOUR_TABLES_ALONE] = { 2.0, 2.4, 0.0 };
+	uint8_t ch, f, i;
+	uint8_t cuts[3];
+	uint16_t k;
+	unsigned int n;
+	double want;
+
+	for (f = 0u; f < COLOUR_TABLES_ALONE; f++) {
+		model_reset();
+		srgb_at = SRGB_OFF;
+		n = 1u;
+		while (colour_srgb_load((uint8_t)(COLOUR_TABLES_LOW + f), false) ==
+		       COLOUR_LOAD_MORE)
+			n++;
+		settle();
+		CHECK(n == gamma_vec_parts[f] && gamma_bytes == TABLE_BYTES && outside == 0u);
+		CHECK(latch_ptr == 0u && ig_opens == 0u && mx_ptr == 0u);
+		CHECK(!colour_gamma_is_on());
+		for (ch = 0u; ch < CHANNELS; ch++)
+			CHECK(nodes_fnv(ch) == gamma_vec_fnv[f] &&
+			      node_at(ch, 512u) == gamma_vec_node512[f]);
+		for (k = 0u; k < COLOUR_GAMMA_NODES; k++) {
+			want = k >= 1020u ? 16320.0 :
+					    16320.0 * pow(law(alone[f], k / 1020.0), 1.0 / 2.2);
+			CHECK(fabs(node_at(COLOUR_RED, k) - want) <= 4.0);
+		}
+		CHECK(node_at(COLOUR_RED, 0u) == 0u && node_at(COLOUR_RED, 1020u) == 16320u);
+		colour_srgb_set(COLOUR_TABLES_CHAIN); /* not these tables */
+		CHECK(!colour_gamma_is_on());
+		colour_srgb_set((uint8_t)(COLOUR_TABLES_LOW + f));
+		settle();
+		CHECK(colour_gamma_is_on() && !colour_ig_is_on() && !colour_matrix_is_on());
+		/* in use: other tables are refused, nothing is written */
+		CHECK(colour_srgb_load(COLOUR_TABLES_CHAIN, false) == COLOUR_LOAD_CLEAR);
+		CHECK(gamma_bytes == TABLE_BYTES && colour_gamma_is_on());
+		colour_srgb_set(COLOUR_TABLES_NONE);
+		CHECK(!colour_gamma_is_on());
+		/* white behind the table: the cut in codes the preset asks for */
+		for (n = 0u; n < 256u; n++) {
+			cuts[0] = (uint8_t)n;
+			cuts[1] = 0u;
+			cuts[2] = (uint8_t)(255u - n);
+			colour_gamma_cuts(cuts, (uint8_t)(COLOUR_TABLES_LOW + f));
+			CHECK(cuts[1] == 0u);
+			/* the nearest gain step: half a step off at most; 255 is the last one */
+			want = 1.0 - n / 256.0;
+			CHECK(cuts[0] == 255u || pow(law(alone[f], 1.0 - (cuts[0] + 0.51) / 256.0),
+						     1.0 / 2.2) <= want);
+			CHECK(pow(law(alone[f], 1.0 - fmax(cuts[0] - 0.51, 0.0) / 256.0),
+				  1.0 / 2.2) >= want);
+		}
+	}
+	cuts[0] = 100u;
+	colour_gamma_cuts(cuts, COLOUR_TABLES_NONE);
+	colour_gamma_cuts(cuts, COLOUR_TABLES_CHAIN_LOW);
+	CHECK(cuts[0] == 100u);
+	/* the chain with another law: its input gamma, the same output gamma */
+	for (f = COLOUR_TABLES_CHAIN; f < COLOUR_TABLES_FORMS; f++) {
+		model_reset();
+		i = (uint8_t)(f - COLOUR_TABLES_CHAIN);
+		/* a part of another form is dropped */
+		CHECK(colour_srgb_load(COLOUR_TABLES_HIGH, false) == COLOUR_LOAD_MORE);
+		while (colour_srgb_load(f, false) == COLOUR_LOAD_MORE)
+			;
+		settle();
+		CHECK(bytes_fnv(ig_mem, SRGB_IG_STREAM) == srgb_vec_ig_fnv[i]);
+		CHECK(reg_mem[COLOR_IG_LO_R_REG] == srgb_ig[i][SRGB_IG_STREAM] &&
+		      reg_mem[COLOR_IG_HI_R_REG] == srgb_ig[i][SRGB_IG_STREAM + 1u]);
+		CHECK(nodes_fnv(COLOUR_GREEN) == SRGB_VEC_NODE_FNV);
+		colour_srgb_set(f);
+		settle();
+		CHECK(colour_gamma_is_on() && colour_ig_is_on() && colour_matrix_is_on());
+		colour_srgb_set(COLOUR_TABLES_NONE);
+		settle();
+		CHECK(!colour_gamma_is_on() && !colour_ig_is_on() && !colour_matrix_is_on());
+	}
 }
 
 static void test_srgb(void)
@@ -1618,7 +1708,7 @@ static void test_srgb(void)
 	ig_ctrl_last = reg_mem[COLOR_IG_CTRL_REG];
 	reg_mem[COLOR_PROC_CTRL_REG] = COLOR_PROC_CTRL_CTS_ENABLE_ON;
 	mx_ctrl_last = reg_mem[COLOR_PROC_CTRL_REG];
-	colour_srgb_set(COLOUR_PRESET_SRGB); /* nothing loaded: no stage may turn on */
+	colour_srgb_set(COLOUR_TABLES_CHAIN); /* nothing loaded: no stage may turn on */
 	settle();
 	CHECK(!colour_ig_is_on() && !colour_matrix_is_on() && !colour_gamma_is_on());
 	CHECK(srgb_load_all() == SRGB_VEC_PARTS - 1u);
@@ -1640,8 +1730,9 @@ static void test_srgb(void)
 	for (i = 8u; i < COLOUR_GAMMA_NODES - 1u; i++)
 		CHECK(node_at(COLOUR_RED, (uint16_t)(i + 1u)) >= node_at(COLOUR_RED, (uint16_t)i));
 	CHECK(ig_ptr == SRGB_IG_STREAM && ig_opens == 1u && ig_outside == 0u);
-	CHECK(bytes_fnv(ig_mem, SRGB_IG_STREAM) == SRGB_VEC_IG_FNV);
-	CHECK(reg_mem[COLOR_IG_LO_R_REG] == SRGB_IG_LO && reg_mem[COLOR_IG_HI_R_REG] == SRGB_IG_HI);
+	CHECK(bytes_fnv(ig_mem, SRGB_IG_STREAM) == srgb_vec_ig_fnv[0]);
+	CHECK(reg_mem[COLOR_IG_LO_R_REG] == srgb_ig[0][SRGB_IG_STREAM] &&
+	      reg_mem[COLOR_IG_HI_R_REG] == srgb_ig[0][SRGB_IG_STREAM + 1u]);
 	CHECK(reg_mem[COLOR_IG_CTRL_REG] == COLOR_IG_CTRL_PCM_MODE_MASK);
 	CHECK(mx_ptr == MX_BYTES && mx_outside == 0u && mx_apply_ptr == (int)MX_BYTES);
 	CHECK(mx_apply_prec == REG_VGET(P00_68_SRGB_PRECI, P00_68_SRGB_PRECI_S0_011));
@@ -1654,41 +1745,43 @@ static void test_srgb(void)
 		CHECK(mx_mem[i] == 0u);
 	CHECK(srgb_at == SRGB_LOADED && srgb_load_all() == 0u); /* in place: no second load */
 	CHECK(gamma_bytes == TABLE_BYTES && ig_opens == 1u);
-	colour_srgb_set(COLOUR_PRESET_SRGB);
+	colour_srgb_set(COLOUR_TABLES_CHAIN);
 	settle();
 	CHECK(colour_ig_is_on() && colour_matrix_is_on() && colour_gamma_is_on());
 	CHECK(REG_VGET(P01_C7_IGMA_CLKEN, ig_gate_at_on) == 1u);
 	CHECK(REG_VGET(P01_C7_SRGB_CLKEN, mx_clk_at_on) == 1u);
 	CHECK(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_CTS_ENABLE_MASK); /* the gain stage */
 	CHECK(srgb_load_all() == 0u && ig_opens == 1u);
-	colour_srgb_set(COLOUR_PRESET_COOL);
+	colour_srgb_set(COLOUR_TABLES_NONE);
 	settle();
 	CHECK(!colour_ig_is_on() && !colour_matrix_is_on() && !colour_gamma_is_on());
 	CHECK(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_CTS_ENABLE_MASK);
 	/* stages of the DEBUG command stay on: this chain did not turn them on */
 	colour_ig_on();
-	colour_srgb_set(COLOUR_PRESET_COOL);
+	colour_srgb_set(COLOUR_TABLES_NONE);
 	CHECK(colour_ig_is_on());
 	/* a matrix port that does not answer: the load ends, no stage turns on */
 	model_reset();
 	mx_stuck = true;
 	CHECK(srgb_load_all() == 0u && srgb_at == SRGB_OFF);
 	CHECK(mx_reads <= COLOUR_MATRIX_RESET_READS + 2u);
-	colour_srgb_set(COLOUR_PRESET_SRGB);
+	colour_srgb_set(COLOUR_TABLES_CHAIN);
 	settle();
 	CHECK(!colour_ig_is_on() && !colour_matrix_is_on() && !colour_gamma_is_on());
 	CHECK(mx_ptr == 0u);
 	/* the next show tries again, and turns stages off that were on before it */
 	mx_stuck = false;
-	CHECK(colour_srgb_load(COLOUR_PRESET_SRGB, true) && mx_ptr == MX_BYTES);
-	CHECK(colour_srgb_load(COLOUR_PRESET_SRGB, true) && ig_opens <= 2u); /* goes on */
-	colour_srgb_set(COLOUR_PRESET_SRGB); /* half loaded: no stage may turn on */
+	CHECK(colour_srgb_load(COLOUR_TABLES_CHAIN, true) == COLOUR_LOAD_MORE &&
+	      mx_ptr == MX_BYTES);
+	CHECK(colour_srgb_load(COLOUR_TABLES_CHAIN, true) == COLOUR_LOAD_MORE &&
+	      ig_opens <= 2u);                /* goes on */
+	colour_srgb_set(COLOUR_TABLES_CHAIN); /* half loaded: no stage may turn on */
 	settle();
 	CHECK(!colour_ig_is_on() && !colour_matrix_is_on() && !colour_gamma_is_on());
 	(void)srgb_load_all();
-	colour_srgb_set(COLOUR_PRESET_SRGB);
+	colour_srgb_set(COLOUR_TABLES_CHAIN);
 	CHECK(colour_matrix_is_on());
-	CHECK(!colour_srgb_load(COLOUR_PRESET_WARM, true));
+	CHECK(colour_srgb_load(COLOUR_TABLES_NONE, true) == COLOUR_LOAD_READY);
 	settle();
 	CHECK(!colour_ig_is_on() && !colour_matrix_is_on() && !colour_gamma_is_on());
 	CHECK(!(reg_mem[COLOR_IG_CTRL_REG] & COLOR_IG_CTRL_PCM_MODE_MASK));
@@ -1697,6 +1790,7 @@ static void test_srgb(void)
 int main(void)
 {
 	test_srgb();
+	test_gamma_choices();
 	test_fill_all_identity();
 	test_fill_one_channel_invert();
 	test_refusals();

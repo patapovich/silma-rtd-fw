@@ -114,7 +114,7 @@ static const struct menu_row CODE mr_osd[] = {
 	/* Position */
 	{ .kind = MENU_ROW_ENUM, .slot = 12u, .max = 8u, .step = 1u, .disabled = false },
 	/* Transparency */
-	{ .kind = MENU_ROW_ENUM, .slot = 13u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 13u, .max = 2u, .step = 1u, .disabled = false },
 	/* Picture edit */
 	{ .kind = MENU_ROW_ENUM, .slot = 14u, .max = 1u, .step = 1u, .disabled = false },
 	/* Back */

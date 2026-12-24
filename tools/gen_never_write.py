@@ -108,6 +108,7 @@ RULES = {
     # its own, here or among the M1A rules below
     'PIN.UNUSED':        (0x1000, 0x105D, 'refuse', [], {}),
     'PIN.AUDIO':         (0x102C, 0x1030, 'one_of', [], {0x03: ['_board_audio_pins']}),
+    'PIN.IR':            (0x100E, 0x100E, 'one_of', [], {0x05: ['_board_ir_pin']}),
     'VBUS.PIN':          (0x100F, 0x100F, 'one_of', [0x01], {}),
     'HPD.PIN':           (0x1014, 0x1014, 'one_of', [0x01], {}),
     '5V.PIN':            (0x1015, 0x1015, 'one_of', [0x00], {}),

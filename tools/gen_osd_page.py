@@ -558,9 +558,7 @@ def sram_rows(scene, orient, cell_h, row_max):
 
 # the row total of the 90 / 270 remap is one 8-bit register (spec/chip/<chip>/regs.tsv P3A.3E.remap_rows)
 REMAP_ROWS_MAX = 0xFF
-# one walked map row below this height takes every character of the page away, 10 and more draw right
-# [2, 3, 4, 6, 8, 9 against 10-14, 16, 17, 20 at 270]
-REMAP_ROW_MIN = 10
+REMAP_ROW_MIN = D.REMAP_ROW_MIN
 
 
 def grid_cells(cells, W, tw):
@@ -1303,7 +1301,7 @@ def enum_settings_of(data):
 INPUT_LABEL_ROWS = {'dp': {('signal', 'HDMI'): 'SIGNAL_INPUT'}}
 # label choice rows of every variant: the refused card's range row (design:refusal-card), its label the refused fact in
 # the order of OSD_PG_RANGE_* (range_names; svc/svc_osd_live.c picks it)
-REFUSED_RANGE = ('refused', 'Refresh')
+REFUSED_RANGE = ('refused', 'H frequency')
 RANGE_FORMS = (('Timing', 'TIMING'), ('H frequency', 'LINE'), ('Refresh', 'REFRESH'), ('Resolution', 'SIZE'),
                ('H / V total', 'TOTAL'))
 

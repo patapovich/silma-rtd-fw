@@ -68,9 +68,8 @@ inline bool int1_dbg_cmd(uint8_t g)
 		    b != DBG_CMD_OSD_PLACE && b != DBG_CMD_OSD_QUICK && b != DBG_CMD_OSD_SRAM_RD &&
 		    b != DBG_CMD_OSD_WPTR && b != DBG_CMD_OSD_WSTAGE && b != DBG_CMD_OSD_WPUT &&
 		    b != DBG_CMD_OSD_WREG && b != DBG_CMD_OSD_WLUT && b != DBG_CMD_OSD_WLEVEL &&
-		    b != DBG_CMD_OSD_FADE_MS && b != DBG_CMD_MENU_KEY && b != DBG_CMD_DISP_ASPECT &&
-		    b != DBG_CMD_RANGE && b != DBG_CMD_DITHER && b != DBG_CMD_COLOUR &&
-		    b != DBG_CMD_CORE_TEST && b != DBG_CMD_AUDIO && b != DBG_CMD_LED_SET) {
+		    b != DBG_CMD_OSD_FADE_MS && b != DBG_CMD_MENU_KEY && b < DBG_CMD_CORE_TEST) {
+			/* every debug service command from DBG_CMD_CORE_TEST on takes arguments */
 			ok = 1u;
 		} else if (d_n == DBG_CMD_OSD_NARGS && b == DBG_CMD_OSD && d_arg[1] <= DBG_OSD_ON &&
 			   !k_safe) {
@@ -88,8 +87,8 @@ inline bool int1_dbg_cmd(uint8_t g)
 			/* C5 0C r v: OSD range item value (svc/svc_osd.c checks row and value) */
 			ok = 1u;
 		} else if (d_n == DBG_CMD_OSD_BLEND_NARGS && b == DBG_CMD_OSD_BLEND &&
-			   d_arg[1] <= DBG_OSD_ON && !k_safe) {
-			/* C5 0D b: OSD panel colour blend off / on (svc/svc_osd.c) */
+			   d_arg[1] <= DBG_OSD_BLEND_MAX && !k_safe) {
+			/* C5 0D b: OSD panel colour blend, off / high / low (svc/svc_osd.c) */
 			ok = 1u;
 		} else if (d_n == DBG_CMD_OSD_EDIT_NARGS && b == DBG_CMD_OSD_EDIT &&
 			   d_arg[2] <= DBG_OSD_EDIT_MAX && !k_safe) {
@@ -149,6 +148,14 @@ inline bool int1_dbg_cmd(uint8_t g)
 		} else if (INT1_LED_IMAGE && d_n == DBG_CMD_LED_SET_NARGS && b == DBG_CMD_LED_SET &&
 			   d_arg[1] <= DBG_LED_SET_MAX && !k_safe) {
 			/* C5 45 o v: an LED menu row (svc/svc_set.c checks v) */
+			ok = 1u;
+		} else if (INT1_IR_IMAGE && d_n == DBG_CMD_IR_NARGS && b == DBG_CMD_IR &&
+			   d_arg[1] <= DBG_IR_MAX && !k_safe) {
+			/* C5 46 o v: infrared decoder, fed codes (svc/svc_ir.c checks v) */
+			ok = 1u;
+		} else if (INT1_CEC_IMAGE && d_n == DBG_CMD_CEC_NARGS && b == DBG_CMD_CEC &&
+			   d_arg[1] <= DBG_CEC_MAX && !k_safe) {
+			/* C5 47 o v: HDMI CEC driver (svc/svc_cec.c checks v) */
 			ok = 1u;
 		} else if (INT1_CORE_IMAGE && d_n == DBG_CMD_CORE_TEST_NARGS &&
 			   b == DBG_CMD_CORE_TEST && d_arg[1] != 0u && d_arg[1] <= DBG_CORE_T_MAX &&

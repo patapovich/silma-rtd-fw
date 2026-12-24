@@ -238,7 +238,7 @@
  * section's data (write option, word address, byte count): the player reads them before the move
  * and writes them after a display enable stop [select_cap, osd3 p4b]
  */
-#define OSD_PG_SELECT_CAP      108u
+#define OSD_PG_SELECT_CAP      121u
 #define OSD_PG_SELECT_CAP_HEAD 4u
 /* select record byte offsets [gen_osd_page.py SELECT_FIELDS] */
 #define OSD_PG_SEL_AT_ROW 0u
@@ -256,7 +256,7 @@
 #define OSD_PG_DIGIT_DOT   12u
 #define OSD_PG_DIGIT_STRIP 24u
 #define OSD_PG_DIGIT_ROWS  6u  /* most live rows of one page */
-#define OSD_PG_DIGIT_CELLS 19u /* most digit cells of one live row */
+#define OSD_PG_DIGIT_CELLS 14u /* most digit cells of one live row */
 /* digit record byte offsets [gen_osd_page.py DIGIT_FIELDS] */
 #define OSD_PG_DIG_AT_ROW    0u
 #define OSD_PG_DIG_AT_CELLS  1u
@@ -316,20 +316,22 @@
 #define OSD_PG_STRIP_DETAILS_SCALER_DELAY_2    27u
 #define OSD_PG_NSTRIP_DETAILS_SCALER_DELAY_2   4u
 #define OSD_PG_ROW_SIGNAL_HDMI                 0u
-#define OSD_PG_SPAN_SIGNAL_HDMI                19u
+#define OSD_PG_SPAN_SIGNAL_HDMI                10u
 #define OSD_PG_SLOTS_SIGNAL_HDMI_0             4u
 #define OSD_PG_STRIP_SIGNAL_HDMI_0             24u
 #define OSD_PG_NSTRIP_SIGNAL_HDMI_0            2u
 #define OSD_PG_SLOTS_SIGNAL_HDMI_1             4u
 #define OSD_PG_STRIP_SIGNAL_HDMI_1             26u
-#define OSD_PG_NSTRIP_SIGNAL_HDMI_1            2u
-#define OSD_PG_SLOTS_SIGNAL_HDMI_2             3u
-#define OSD_PG_STRIP_SIGNAL_HDMI_2             28u
-#define OSD_PG_NSTRIP_SIGNAL_HDMI_2            0u
-#define OSD_PG_SLOTS_SIGNAL_HDMI_3             2u
-#define OSD_PG_STRIP_SIGNAL_HDMI_3             28u
-#define OSD_PG_NSTRIP_SIGNAL_HDMI_3            2u
-#define OSD_PG_ROW_SIGNAL_SCALER_DELAY         1u
+#define OSD_PG_NSTRIP_SIGNAL_HDMI_1            0u
+#define OSD_PG_ROW_SIGNAL_REFRESH              1u
+#define OSD_PG_SPAN_SIGNAL_REFRESH             7u
+#define OSD_PG_SLOTS_SIGNAL_REFRESH_0          3u
+#define OSD_PG_STRIP_SIGNAL_REFRESH_0          24u
+#define OSD_PG_NSTRIP_SIGNAL_REFRESH_0         0u
+#define OSD_PG_SLOTS_SIGNAL_REFRESH_1          2u
+#define OSD_PG_STRIP_SIGNAL_REFRESH_1          24u
+#define OSD_PG_NSTRIP_SIGNAL_REFRESH_1         2u
+#define OSD_PG_ROW_SIGNAL_SCALER_DELAY         2u
 #define OSD_PG_SPAN_SIGNAL_SCALER_DELAY        14u
 #define OSD_PG_SLOTS_SIGNAL_SCALER_DELAY_0     1u
 #define OSD_PG_STRIP_SIGNAL_SCALER_DELAY_0     24u
@@ -365,33 +367,35 @@
 #define OSD_PG_STRIP_SYSTEM_BACKLIGHT_0        24u
 #define OSD_PG_NSTRIP_SYSTEM_BACKLIGHT_0       2u
 #define OSD_PG_ROW_REFUSED_RESOLUTION          1u
-#define OSD_PG_SPAN_REFUSED_RESOLUTION         19u
+#define OSD_PG_SPAN_REFUSED_RESOLUTION         10u
 #define OSD_PG_SLOTS_REFUSED_RESOLUTION_0      4u
 #define OSD_PG_STRIP_REFUSED_RESOLUTION_0      24u
 #define OSD_PG_NSTRIP_REFUSED_RESOLUTION_0     2u
 #define OSD_PG_SLOTS_REFUSED_RESOLUTION_1      4u
 #define OSD_PG_STRIP_REFUSED_RESOLUTION_1      26u
-#define OSD_PG_NSTRIP_REFUSED_RESOLUTION_1     2u
-#define OSD_PG_SLOTS_REFUSED_RESOLUTION_2      3u
-#define OSD_PG_STRIP_REFUSED_RESOLUTION_2      28u
-#define OSD_PG_NSTRIP_REFUSED_RESOLUTION_2     0u
-#define OSD_PG_SLOTS_REFUSED_RESOLUTION_3      2u
-#define OSD_PG_STRIP_REFUSED_RESOLUTION_3      28u
-#define OSD_PG_NSTRIP_REFUSED_RESOLUTION_3     2u
+#define OSD_PG_NSTRIP_REFUSED_RESOLUTION_1     0u
 #define OSD_PG_ROW_REFUSED_REFRESH             2u
-#define OSD_PG_SPAN_REFUSED_REFRESH            14u
+#define OSD_PG_SPAN_REFUSED_REFRESH            7u
 #define OSD_PG_SLOTS_REFUSED_REFRESH_0         3u
 #define OSD_PG_STRIP_REFUSED_REFRESH_0         24u
 #define OSD_PG_NSTRIP_REFUSED_REFRESH_0        0u
 #define OSD_PG_SLOTS_REFUSED_REFRESH_1         2u
 #define OSD_PG_STRIP_REFUSED_REFRESH_1         24u
-#define OSD_PG_NSTRIP_REFUSED_REFRESH_1        1u
-#define OSD_PG_SLOTS_REFUSED_REFRESH_2         3u
-#define OSD_PG_STRIP_REFUSED_REFRESH_2         25u
-#define OSD_PG_NSTRIP_REFUSED_REFRESH_2        0u
-#define OSD_PG_SLOTS_REFUSED_REFRESH_3         2u
-#define OSD_PG_STRIP_REFUSED_REFRESH_3         25u
-#define OSD_PG_NSTRIP_REFUSED_REFRESH_3        3u
+#define OSD_PG_NSTRIP_REFUSED_REFRESH_1        2u
+#define OSD_PG_ROW_REFUSED_H_FREQUENCY         3u
+#define OSD_PG_SPAN_REFUSED_H_FREQUENCY        14u
+#define OSD_PG_SLOTS_REFUSED_H_FREQUENCY_0     3u
+#define OSD_PG_STRIP_REFUSED_H_FREQUENCY_0     24u
+#define OSD_PG_NSTRIP_REFUSED_H_FREQUENCY_0    0u
+#define OSD_PG_SLOTS_REFUSED_H_FREQUENCY_1     2u
+#define OSD_PG_STRIP_REFUSED_H_FREQUENCY_1     24u
+#define OSD_PG_NSTRIP_REFUSED_H_FREQUENCY_1    1u
+#define OSD_PG_SLOTS_REFUSED_H_FREQUENCY_2     3u
+#define OSD_PG_STRIP_REFUSED_H_FREQUENCY_2     25u
+#define OSD_PG_NSTRIP_REFUSED_H_FREQUENCY_2    0u
+#define OSD_PG_SLOTS_REFUSED_H_FREQUENCY_3     2u
+#define OSD_PG_STRIP_REFUSED_H_FREQUENCY_3     25u
+#define OSD_PG_NSTRIP_REFUSED_H_FREQUENCY_3    3u
 #define OSD_PG_ROW_DETAILS_POLARITY            7u
 #define OSD_PG_POL_H_NEG                       2u
 #define OSD_PG_POL_V_NEG                       1u
@@ -441,7 +445,7 @@
 #define OSD_PG_TEXT_FIRST_SHIFT 3u
 #define OSD_PG_TEXT_RUN_MASK    0x07u
 /* distinct tiles of all pages, 2 bits per pixel, 24 x 36 [OF-OSD-MBITPACK OF-OSD-BIGCELL] */
-#define OSD_TILE_COUNT 498u
+#define OSD_TILE_COUNT 509u
 /* packed tile bytes, plane chunks (4 sub-glyphs x 2), turn pairing [pack_tile_2bit] */
 #define OSD_TILE_BYTES       216u
 #define OSD_TILE_CHUNKS      8u
@@ -450,9 +454,9 @@
 /* unpacked bytes per upload step [spec/osd/driver.tsv page_step_bytes] */
 #define OSD_PG_STEP_BYTES 64u
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
-#define OSD_PG_LEAST_BYTES 4812u
+#define OSD_PG_LEAST_BYTES 4815u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
-#define OSD_TILE_PACKED_BYTES 26849u
+#define OSD_TILE_PACKED_BYTES 27491u
 /*
  * the tile pool, whole tiles filled bank after bank, behind them in the last bank the large map
  * images of the programs (spill_secs): code bank OSD_TILE_POOL_BANK (osd_tile_pool,
@@ -463,11 +467,11 @@
  */
 #define OSD_TILE_STREAM_BANK 2u
 #define OSD_TILE_POOL_BANK   3u
-#define OSD_TILE_POOL_BYTES  18652u
-#define OSD_TILE_POOL_SIZE   18652u
+#define OSD_TILE_POOL_BYTES  18888u
+#define OSD_TILE_POOL_SIZE   18888u
 #define OSD_TILE_POOL4_BANK  4u
-#define OSD_TILE_POOL4_BYTES 9945u
-#define OSD_TILE_POOL4_SIZE  9945u
+#define OSD_TILE_POOL4_BYTES 11108u
+#define OSD_TILE_POOL4_SIZE  11108u
 #define OSD_TILE_POOL7_BANK  7u
 #define OSD_TILE_POOL7_BYTES 0u
 #define OSD_TILE_POOL7_SIZE  1u
@@ -563,10 +567,10 @@ uint8_t osd_pool7_read(void) BANKED;
  * and its first column, counted from the letter before (the first one from OSD_TEXT_LEAD columns
  * before the strip) [gen_osd_page.py TextStore]
  */
-#define OSD_GLYPH_COUNT 85u
-#define OSD_GLYPH_BYTES 9765u
-#define OSD_TEXT_COUNT  104u
-#define OSD_TEXT_BYTES  1484u
+#define OSD_GLYPH_COUNT 84u
+#define OSD_GLYPH_BYTES 9522u
+#define OSD_TEXT_COUNT  105u
+#define OSD_TEXT_BYTES  1498u
 #define OSD_TEXT_LEAD   8u
 /* record byte offsets, bytes before the columns / letters, bytes of a letter in a text record */
 #define OSD_GLYPH_AT_COLS 0u

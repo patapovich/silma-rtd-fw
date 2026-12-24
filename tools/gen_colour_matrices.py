@@ -256,6 +256,41 @@ def cuts(p, white):
     return c
 
 
+def temps(p):
+    """(value of the first row, the cuts of every colour temperature the request 0x0C gives)"""
+    base, inc, lo, hi = (int(p['mtx_temp_' + k]) for k in ('base', 'inc', 'min', 'max'))
+    if lo < 4000 or (lo - base) % inc or (hi - base) % inc or (hi - base) // inc > 0xFF:
+        die('the colour temperatures of the request do not fit their steps')
+    return (lo - base) // inc, [cuts(p, daylight(p, t)) for t in range(lo, hi + 1, inc)]
+
+
+def preset_temp(p, white):
+    """the request value whose white lies nearest to a preset's (CIE 1960 u, v)"""
+    def uv(c):
+        d = -2 * c[0] + 12 * c[1] + 3
+        return 4 * c[0] / d, 6 * c[1] / d
+    base, inc = int(p['mtx_temp_base']), int(p['mtx_temp_inc'])
+    u, v = uv(white)
+    near = min(range(int(p['mtx_temp_min']), int(p['mtx_temp_max']) + 1, inc),
+               key=lambda t: math.hypot(uv(daylight(p, t))[0] - u, uv(daylight(p, t))[1] - v))
+    return (near - base) // inc
+
+
+def gen_temps(p):
+    """the defines of the colour temperature request"""
+    first, rows_ = temps(p)
+    panel, d65 = (p['mtx_panel_wx'], p['mtx_panel_wy']), (p['mtx_d65_x'], p['mtx_d65_y'])
+    near = [preset_temp(p, w or (d65 if n == 'SRGB' else panel)) for n, w, _ in whites(p)]
+    return ('/*\n * the colour temperature request (VCP 0x0C): value v = %d K + v x COLOUR_TEMP_INC; the cuts of the\n'
+            ' * values COLOUR_TEMP_MIN .. COLOUR_TEMP_MAX (R G B, daylight locus), the value nearest to D65\n'
+            ' * and the one nearest to the white of each preset\n */\n'
+            '#define COLOUR_TEMP_INC %du\n#define COLOUR_TEMP_D65 %du\n#define COLOUR_TEMP_MIN %du\n#define COLOUR_TEMP_MAX %du\n'
+            '#define COLOUR_TEMP_CUTS { %s }\n#define COLOUR_PRESET_TEMPS { %s }' % (
+                p['mtx_temp_base'], p['mtx_temp_inc'], preset_temp(p, d65), first, first + len(rows_) - 1,
+                ', '.join('{ %s }' % ', '.join('%du' % v for v in r) for r in rows_),
+                ', '.join('%du' % v for v in near)))
+
+
 def gen_presets(p):
     names = '\n'.join('\tCOLOUR_PRESET_%s, /* %s */' % (n, c) for n, _, c in whites(p))
     vals = '\n'.join('#define COLOUR_PRESET_CUT_%s { %s }' % (n, ', '.join('%du' % v for v in cuts(p, w)))
@@ -276,9 +311,11 @@ def gen_presets(p):
             ' * channel (R, G, B) loses of its gain code. Computed from typical panel data.\n */\n'
             '#ifndef %s\n#define %s\n\n'
             '/* the values of the stored setting colour (spec/settings/values.tsv) */\n'
-            'enum colour_preset {\n%s\n\tCOLOUR_PRESETS,\n};\n\n'
-            '/* a channel keeps gain code x (this - cut) / this; the cuts in the order of the gain port, R G B */\n#define COLOUR_PRESET_CUT_ONE %du\n#define COLOUR_PRESET_CHANNELS 3u\n%s\n\n%s\n\n#endif /* %s */\n'
-            % (guard, guard, names, one, vals, mat, guard))
+            'enum colour_preset {\n%s\n\tCOLOUR_PRESETS,\n'
+            '\t/* the gains and black levels of DDC/CI: live only, no stored value */\n'
+            '\tCOLOUR_PRESET_USER = COLOUR_PRESETS\n};\n\n'
+            '/* a channel keeps gain code x (this - cut) / this; the cuts in the order of the gain port, R G B */\n#define COLOUR_PRESET_CUT_ONE %du\n#define COLOUR_PRESET_CHANNELS 3u\n%s\n\n%s\n\n%s\n\n#endif /* %s */\n'
+            % (guard, guard, names, one, vals, gen_temps(p), mat, guard))
 
 
 def gen_h(res):

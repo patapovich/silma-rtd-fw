@@ -6,4 +6,4 @@
 page	kind	label	label_short	value	vkind	digits	unit	choices	state	picture	before	note
 menu	item	Input		Auto	enum			Auto|HDMI|USB-C	normal		LED	input select, consumer input_sel (spec/menu/consumers.tsv) = the C5 40 request
 details	line	Input		HDMI	enum			HDMI|USB-C	normal			the shown input
-signal	line	HDMI		2048 × 1536 @ 30.00 Hz	live	4|4|3|2		HDMI|USB-C	normal			signal card: the label is the shown input, a choice HDMI|USB-C (a live line's choices = its label forms, tools/osd_design.py label_choices; README.md "Input rows in DP builds")
+signal	line	HDMI		2048 × 1536	live	4|4		HDMI|USB-C	normal			signal card: the label is the shown input, a choice HDMI|USB-C (a live line's choices = its label forms, tools/osd_design.py label_choices; README.md "Input rows in DP builds")

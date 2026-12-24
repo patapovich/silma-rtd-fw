@@ -99,7 +99,7 @@ them itself, one group after the other, before its main loop:
 After them the main loop sums one code page every 4 ms, in all banks in turn, and counts the pages whose sum is another
 one than at the start.
 
-- **Banks**: the image is one bank (code and constants below 0x4000). The packer lays a copy of it into the banks 1 to 7;
+- **Banks**: the image is one bank (code and constants below 0x6000). The packer lays a copy of it into the banks 1 to 7;
   a copy differs from bank 0 in the two bytes of `first_bank_mark` alone, B0 + bank and the complement of the bank's part,
   so every copy has the same sum. A call that lands in the wrong bank reads the wrong mark but does not crash.
 - **A group that kills the image**: the group under way is noted in RAM that a reset does not clear (D8F0). If the next
@@ -125,6 +125,210 @@ On the RTD2556T board every record came out as expected in six starts:
 | code banks | 0 to 7, each from its own 64 KB of the flash |
 | code fetch | FF6C = 60 works, on the crystal clock and on the RUN clock |
 | RUN clock | the setup of the RL6492 images works; the tick says 87.7 MHz |
+
+## The panel look
+
+`make first BOARD=<board> LOOK=1` builds the core image with one more group into `build/first-look-<board>/`. It answers
+which panel a new board has before any image drives it: it switches the panel's supply on for a moment, reads the panel's
+own data over AUX and switches the supply off. The backlight stays off, no main link lane is started, and nothing is
+written into the panel's DPCD.
+
+Right at the start, before anything else, the image puts the backlight enable and the panel's supply to off: a restart may
+find them on. The group "look" (bit 40, loader/first_look.c) runs once per start, after the group "again":
+
+| step | what | time | from |
+|---|---|---|---|
+| 1 | backlight enable and supply off, the level before the pin's function | |  |
+| 2 | on the RTD2556T board the supply of power group A on (P8.0 = 1), 10 ms; ready probe of the display side (spec/chip/rl6432/power.md); step 1 again, because the pins of the group keep no function before; clocks, AUX PHY, AUX and hot plug pins | |  |
+| 3 | wait with the supply off | 600 ms | T6 >= 500 ms |
+| 4 | supply on; time until the panel's hot plug rises | at most 500 ms | T2 <= 200 ms |
+| 5 | settle | 10 ms | T1 <= 10 ms |
+| 6 | DPCD 000-00F, asked again every 5 ms while nothing answers | until 1.5 s after step 4 |  |
+| 7 | DPCD 200-20F, then the EDID: its address pointer, 8 reads of 16 bytes (I2C over AUX) | |  |
+| 8 | supply off; time until the hot plug falls | at most 600 ms | |
+
+- The panel is not known when this image is made. The times are those of a data sheet for a 9.7 inch 2048x1536 panel
+  (spec/panel/lp097qx1.md), and none is shorter than what the board's factory firmware keeps.
+- The image has five requests, each with constant bytes, so the write gate sees all of them (spec/first/writes_look.tsv):
+  no native write is possible. The only byte that goes to the panel is the EDID's address pointer, 00.
+- **Records**, in the form of the core image: 31 = the display side (P00.F0, P01.DC, P80.06 as found, tries of the probe,
+  P01.DC, P80.06 after, P9D 60, 61, 62, 64, 66, 67 as found, 61 and A0 after, hot plug, level of P8.0), 32 = supply on (hot plug before
+  and after, ms until it rose, levels of P6.2 and P6.4), 33 = DPCD (a = 0: 000, 1: 200), 34 = EDID part a, 35 = supply off (ms it was on, ms until
+  the hot plug fell, its level, last reply, tries, P9D.AF), 36 = levels at P4.0-P9.7, bit 0 = Px.0 (a = 0: as found, 1: power group A on,
+  2: supply on), 37 = functions of P5.1-P7.0, registers 1019-1028 (a = 0: as the group came up, 1: supply on). Detail: 0 good, 1 refused, 2 busy, 3 silent, 4 short.
+- If the group dies, the next start switches the supply off first and does not run the group again.
+
+On the RTD2556T board a build that did not drive P8.0 found power group A off: 30 failed tries of the
+ready probe, AUX registers all 00. With P8.0 = 1 the probe is good at the first try and the AUX PHY reads its reset
+values. That build set the pins before the group had its supply, and the setting was lost: P6.2 stayed an input and the panel off. With
+the pins set again after the probe the panel answers: hot plug after 39 ms, DPCD and the whole EDID, supply on for 55 ms
+(spec/board/rtd2556t_97.md).
+
+## The link look
+
+`make first BOARD=<board> LINK=1` builds the panel look with one more step into `build/first-link-<board>/`: while the
+panel has its supply the image trains the main link, reads the panel's verdict and switches the transmitter off again
+(loader/first_link.c). It answers whether lane order, polarity, levels and link clock of a new board are right, before
+any picture. The backlight stays off and the link carries the training patterns and the idle pattern only.
+
+It comes between the steps 7 and 8 of the panel look, only when the panel answered there and its hot plug was seen to
+rise in step 4. Three settings are tried one after the other, each from a transmitter that is off:
+
+| a | link rate | spread | from |
+|---|---|---|---|
+| 0 | 1.62 Gb/s | down-spread as the factory firmware sets it |  |
+| 1 | 1.62 Gb/s | none | tells a fault of the spread from one of the lanes |
+| 2 | 2.7 Gb/s | none | the rate of the other board (spec/edp/link_training.md) |
+
+| step | what | time | from |
+|---|---|---|---|
+| 1 | once: not before 50 ms after the hot plug | 50 ms | T3 >= 50 ms |
+| 2 | link clock from off (spec/seq/dptx_cmu.tsv), N.F of the rate | 2 ms |  |
+| 3 | transmitter on: scrambler and eDP mode, common mode, bias current, pull-downs off, supplies, lanes, termination, lane delays | 10 ms |  |
+| 4 | the link clock's ready bit, its watchdog off | at most 20 ms |  |
+| 5 | DPCD 600, 100, 101, 10A, 107; lanes and levels of this board | 10 ms after 600 |  |
+| 6 | pattern 1 until every lane has clock recovery, pattern 2 until equalisation, symbol lock and alignment | at most 10 and 6 status reads, 1 ms apart | spec/edp/link_training.md |
+| 7 | patterns off, DPCD 10A = 03, idle pattern; status and symbol error counts, the counts again | 200 ms |  |
+| 8 | transmitter off, weak pull-downs on; status once more: the panel has to have lost the link | | LP097QX1 note 3 |
+
+- The transmitter keeps the levels of the factory firmware. What the panel asks for in DPCD 206-207 is sent back to it
+  in 103-106 and is in the record.
+- **Writes**: spec/first/writes_link.tsv, on top of the panel look's table. The panel look itself keeps its own guarantee:
+  its image has no native write. This one writes DPCD 100, 101, 102-106, 107, 10A and 600, each request with constant address bytes.
+- `first_look_off()` also puts the transmitter off, between the backlight and the supply, at the start and at the end.
+- **Records**: 38 = the transmitter as found (P38 80, 83-86, 88, 89, P55.02, P38.DD, P55 03, 0D, 56, 57, 73, P9C 10, A0), 39 = link
+  clock (P38.D4 at first, ms until ready, P38.D4, P38 DD-DF, P55 00, 73, P38 89, 8E), 3A = training (DPCD 200-207 of the last
+  read, status reads of pattern 1 and 2, levels sent, last request, its reply), 3B = idle pattern (DPCD 200-207, 210-217), 3C =
+  DPCD 100-10F, 3D = transmitter off (DPCD 200-207, P55 00, 73, P38 8E, 91, P55 26, 36, P38 D5, D4); a = the setting. Detail as in
+  the panel look, and 5 no clock recovery, 6 no equalisation, symbol lock or alignment. 3B and 3C only after a good training.
+
+On the RTD2556T board the panel trained in all three settings, in four starts of four: clock recovery and
+equalisation on four lanes at the first status read, at the lowest levels, and no symbol error in 200 ms of the idle pattern. With
+the transmitter off the panel goes back to what it says before a training. So lane order, polarity and link clock of the board
+are right (spec/board/rtd2556t_97.md).
+
+## The colour look
+
+`make first BOARD=<board> COLOUR=1` builds the link look with one more step into `build/first-colour-<board>/`: on the
+trained link the image starts the chip's own display clock and timing and sends plain colours to the panel for about a
+second (loader/first_colour.c). It answers whether display clock, display timing and stream are right, by the chip's own
+CRC and by what the panel says, still with the backlight off. No input is used.
+
+It trains the last setting of the link look alone (a = 2: 2.7 Gb/s, no spread) and comes after its step 7:
+
+| step | what | time | from |
+|---|---|---|---|
+| 1 | display PLL from the crystal: down, M + 2 = 61, N applied, divider 1, loop, up, watchdog set pulse, offset 1952 / 32768 down, applied | 30, 8, 2 and 75 ms | the waits |
+| 2 | display timing of the panel, running free; output = background colour, dither off; display CRC on | | spec/seq/display_freerun.tsv |
+| 3 | three display V syncs, or nothing of the steps 4 to 7 | at most 50 ms each |  |
+| 4 | framing of the main link on (P9C.C9 bit 0; the idle pattern does without it); stream: Mvid / Nvid, MSA, transfer unit, data a line; the transmitter counts Mvid by itself once, for the record | 45 ms | spec/seq/dptx_init.tsv step 24, spec/seq/video_on.tsv |
+| 5 | video instead of the idle pattern at a V sync | | spec/seq/video_on.tsv |
+| 6 | 30 frames against the tick | 0.5 s |  |
+| 7 | black, red, green, blue, white, black, each with two CRC reads three frames apart; the panel's status and symbol errors before and after | 0.6 s |  |
+| 8 | idle pattern, wait, display CRC, timing and PLL off; then the link look's step 8 | 45 ms | idle to supply off >= 40 ms |
+
+- **Display clock**: crystal x (M + 2) / 4 / 2^p x (1 - offset / 32768) (and the same formula with other numbers in
+  @f578296): 14.318 MHz x 61 / 4 x (1 - 1952 / 32768) = 205.343 MHz. This PLL is not the
+  one of the RL6492, so the DPLL steps of spec/seq/display_freerun.tsv do not apply here.
+- **CRC**: the same colours give known values on the RL6492: black 0, red 0D6BB3, green 510D6B, blue 99C8C5, then three
+  zero bytes. The CRC is linear, so white has to be C5AE1D. The same values here mean the same pixels in the same places.
+- **Writes**: spec/first/writes_colour.tsv, on top of the link look's tables, which keep their own guarantees: only this image has video.
+- The panel has its supply for about 1.8 s.
+- **`HOLD=1`** (`build/first-hold-<board>/`): after step 7 white stays on for 15 minutes (`WHITE_SECONDS` seconds), at every start. Once a second it reads the
+  panel's status and symbol errors, a display CRC and the FIFO flags and counts what is not right. Then the rest as above. While it runs, the EDID and the
+  debug slave answer as always.
+- **Records**: 3E = display clock (a = 0: as found, 1: set up): P01 BF, C0-C6, CA, D9, DA, P00.28, then for a = 0 P01 D7, DB, P00.10, P31.C0
+  and for a = 1 P9C.C9 as found and the counted Mvid, three bytes; 3F = frames (ms, frames, P00 44, 45 = measured lines, P00.28, P9C 01, A4); 40 = colour a (R, G, B, CRC
+  twice, P9C.A4); 41 = the panel at the start (a = 0) and the end (1) of the video (DPCD 200-207, 210-217); 42 = video off (DPCD 200-207, P9C.01,
+  P00.28, P01 C2, CA); 43 = white held (a = 0: after a fifteenth of the time, 1: at the end): seconds, then counts of the reads with a lane or the
+  alignment lost, not in sync, no answer, another CRC, no V sync, then all FIFO flags seen, reads with symbol errors for each lane, the first second with
+  a fault (0 = none), the last DPCD 204, 205. Detail as in the panel look; 3 in 3E, 3F and 40 = no display V sync. Without it there are no records 3F to 41.
+
+### The light look
+
+`make first BOARD=<board> LIGHT=1` (`build/first-light-<board>/`) is the only image that lights the backlight. After step 7 of the colour look, with
+white on: 200 ms of video, brightness PWM on P6.5 (PWM5, 240 Hz from the crystal, half duty as the factory firmware starts), 20 ms, enable
+P6.4 = 0. Then red, green, blue, white and black in turn, three seconds each, for ten minutes (`WHITE_SECONDS`), with the look of `HOLD=1` once a second but
+without the CRC. Then P6.4 = 1, 20 ms, PWM off, 200 ms, and the rest as above (T8, T9 >= 200 ms, T14, T15 >= 10 ms). The crash and watchdog paths
+release P6.4 too. The level of P6.4 does not tell whether the light is on: somebody has to look. Its writes: spec/first/writes_light.tsv, the only
+table with P6.4 = 0. Record 44 = P6.4's level, functions of P6.4 and P6.5, PWM5 divider, enable, clock, duty (a = 0: on, 1: off again); of 43 only a = 1.
+
+On the RTD2556T board the records of this step are as expected in four starts of four: display clock 205.35 MHz by the counted Mvid, 59.9 Hz by
+the tick, the five colours with the CRC of the RL6492, the panel in sync without a symbol error. The first build had the framing of step 4
+missing: the same CRC, but the panel not in sync and the FIFO flags 9C. With `HOLD=1` white stayed on for 900 s without a fault in any of the looks. P00 44, 45 do not show the lines of a frame on this die (5016): not judged.
+
+## The input look
+
+`make first BOARD=<board> INPUT=1` builds the core image with a step of its own into `build/first-input-<board>/`: it switches the terminations
+of the HDMI input on, counts the source's TMDS clock (loader/first_input.c), locks the receiver PHY to a clock of 37.5 to 75 MHz
+(loader/first_rxphy.c) and measures the size of the picture (loader/first_rxmac.c). It answers which receiver of the chip the connector is wired
+to, whether the source sees a display and sends, whether the three data lanes run at its clock, and what picture comes. It enables no interrupt, touches no key port and captures no picture; the panel stays without its
+supply. It is not built on the panel look and does not go together with it.
+
+The receiver is the one the board's factory firmware uses for this connector: MAC page 71, terminations and bias page 7A, a part of the clock
+recovery page 7B. The steps run after the core tests, only on the RUN clock:
+
+| step | what | time | from |
+|---|---|---|---|
+| 1 | records of the power groups and the receiver as found | | |
+| 1b | supply of power group A on (P8.0 = 1), ready probe (spec/chip/rl6432/power.md), then panel supply and backlight driven off | 10 ms |  |
+| 2 | detector reference M2PLL / 13 (P80.06), clock lane bias, power saving mode of the clock recovery: it gives the reference clock out, and without it there is none; detector clock on | 8 ms | @f578296 |
+| 3 | HDMI, not DisplayPort (P7A.17 bit 0 = 0, **P7B.30 bit 3 = 1**), common mode, termination code, clock lane receiver on | |  |
+| 4 | receive function on (**P71.AC bit 6**), then the lane inputs (P71.A7) | |  |
+| 5 | detector: widest window, 4.7 ms to stable, both interrupts off, start | | spec/seq/rx_clkdet.tsv; divider and counting window (P71.E7 bit 6, P71.F6) from the second source |
+| 6 | terminations on, then the hot plug of the board | |  |
+| 7 | in the main loop a look every 64 ms: flags, latched count; a clock counts once two looks in a row gave the same count (within 2) | |  |
+| 8 | one look later the PHY lock below, again at every look that finds the lanes off the clock | some 35 ms |  |
+| 9 | behind every lock, in the looks after it, the MAC and the measure below | |  |
+
+**The PHY lock** (registers of page 7A in spec/chip/rl6432/regs.tsv):
+
+| step | what | time |
+|---|---|---|
+| a | test output off, offset range 3, CMU watchdog off, clock buffer without hysteresis, digital part out of reset (P7B.00 = 07), ready signals of clock, equaliser and data by hand | |
+| b | CMU off, lane 2 as its reference path, lanes on one by one (P7A.1A F0, F1, F3, F7), loop, gains of the digital clock recovery, dividers of the band: P7A.2E = 31, 2F = 8F, 20 = 24, 21 bits 2:0 = 3, 44 bits 7:5 = 3; ready signals low, lanes through a reset (P7A.3A 00, F0) | |
+| c | equaliser adaptation: modes, gains, limits (P7A.E0-FA), start values of the three lanes (P7A.A2-A9, B, C) loaded, all loops off | |
+| d | equaliser of a low rate, offset calibration once (P7A.24 bit 6: 1, 0, 1) | 2 ms |
+| e | frequency lock detector automatic, through a reset | 3 ms |
+| f | CMU on (P7A.1B bit 7), P7A.3A = FF | 2 ms |
+| g | clock out, equaliser on, loops 43 | 3 ms |
+| h | loops 03, data out; lane inputs off and on with the swaps of the board (P71.A7 = 6F), lane FIFO through a reset | 20 ms |
+
+- **Locked** = the counter of P71.CA[28], [29] gives the same for the clock lane and the three data lanes: 373 at 74.25 MHz (within 2 counts). Without a clock on a lane the counter does not end. The decoder's own flags (P71.A4 bits 7:3) then
+  tell that a picture comes.
+- **Power group A feeds the analog part**: without P8.0 = 1 the clock is counted all the same, but the offsets P7A.28-2A read 00 (10 with
+  it) and no lane ever gets a clock.
+**The MAC and the measure**, one step a look (the registers are those of the RL6492's page 02, here on page 71; has the same order):
+
+| look | what | from |
+|---|---|---|
+| a | the decoder: outputs off, packet slots for the AVI InfoFrame and General Control, no watchdog on the video, no HDMI 2.0, HDMI or DVI by what comes, filter of the data enable; then data and clock out (P71.B9 = 0, port 30 bit 3, port 80 bit 7, P71.A6 bits 6:3); the off-line measure set up on source **2** and stopped | spec/seq/rx_mac_init.tsv, rx_mac_verify.tsv, rx_measure.tsv steps 15-17 |
+| b | the measure started, continuous | rx_measure.tsv step 19 |
+| c | at every look: error flags; with P30.02 bit 7 = 0 a new result is taken over (bit 6) and read. An error flag starts it again from its set-up | rx_measure.tsv steps 22-33 |
+
+- **Source of the measure** = 2 for receiver page 71 (the only one of the 16 that gives a result). Without a result the
+  registers keep the last one, so only P30.02 bit 7 = 0 tells of a new one.
+- **Time base**: the crystal, as P40.07 comes up (0D): 381 clocks for a line of 37.5 kHz. With P40.07 = 14 (M2PLL / 4) it is 2338 clocks.
+  The two agree with the TMDS clock divided by the H total.
+- **Not in the image: the search for the active area** (rx_measure.tsv steps 35-49). It works on this chip with path 0 of P31.00 = **5** for page 71,
+  P00.10 = 0D and **P31.0C left as it comes up (70)**: with 00, the value of the RL6492's steps, the capture sees no V sync
+  (P00.03 bit 0). No clock of page 40 has to change for it.
+- **Other bands**: up to 150 MHz the factory firmware changes the five divider values of step b only. Not built, not tried.
+
+- **Count**: TMDS clock / 26.984 kHz as on the RL6492, with divider and window as in step 5 or with neither of them.
+- **Two traps**: with P7B.30 bit 3 = 0 no clock reaches the MAC, although the terminations wake the source. P71.A7 keeps no
+  value while P71.AC bit 6 = 0. Both come up 0.
+- **Writes**: spec/first/writes_input.tsv, on top of the tables of the core image.
+- **Records**: 45 = power (a = 0: as found, 1: set up): P00 F0, F1, P6F 20-23, 26, P80.06, tries of the ready probe, P7A 28-2A; detail 2 = group A
+  did not come up; 46 = receiver (a the same): P7A 17-1B, P71 A7, AD, B6, E1,
+  E6, E7, P7B.30, P71 AC, EC, EF, F6, detail 1 = not on the RUN clock, nothing written; 47 = the clock, which goes on changing: bit 0 a clock now, bit 1
+  ever; P71 EF, E6, B6; ms from the terminations to the first clock; count now, lowest, highest; looks without a clock after one with it; looks that
+  found the unstable flag; looks (words high byte first); 48 = the lock, which goes on changing: bit 0 locked now, 1 ever, 2 a clock outside the band
+  came, 3 locked and the three lanes carry a picture; tries; P71.A4 bits 7:3 since the look before; P71.CB; counts of the clock, red, blue and green
+  lane (words, FFFF = none); P7A 28-2A; looks that lost the lock; 49 = the picture, which goes on changing: bit 0 a result at this look or shortly
+  before, 1 ever, 2 the measure runs; P30.03; P30.04; results with another size than the one before; H total, V total, H active, V active, crystal
+  clocks of a line, results (words); 4A = with it: H and V sync, one of their phases (words, crystal clocks and lines); P71.B4; P71.CC since the look
+  before; looks with an error flag; times the MAC was set up.
 
 ## Status
 

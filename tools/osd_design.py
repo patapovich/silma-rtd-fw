@@ -75,6 +75,9 @@ BLANK_MAX = 255  # limits.tsv blank cell width 1-255
 BLANK_MIN = 6
 # lowest row height drawn as given: a 1-line row draws another picture than the line it stands for; 2 lines match
 ROW_MIN_H = 2
+# at 90 / 270 one map row below this height takes every character of the page away, 10 and more draw right, so no gap
+# between rows is lower [2, 3, 4, 6, 8, 9 against 10-14, 16, 17, 20 at 270]
+REMAP_ROW_MIN = 10
 
 
 def gap_blanks(width, col=0):
@@ -529,6 +532,63 @@ def place_tile(ctx, key):
             for x in range(bw):
                 pix[y0 + by + y][x0 + bx + x] = 3
     return [r[:cw] if side == 'L' else r[cw:] for r in pix]
+
+
+# STYLE.md "Icons": the picture in front of every row of the first page, by the row's label
+ICONS = {'Picture': 'picture', 'Input': 'input', 'Audio': 'audio', 'LED': 'led', 'Menu': 'menu', 'Settings': 'gear',
+         'Signal': 'signal', 'Panel & system': 'panel', 'Exit': 'exit'}
+ICON_PAGE = 'menu'
+ICON_SAMPLES = 6  # sample points per pixel and axis of icon_tile
+
+
+def icon_on(name, x, y, t):
+    """is the point (x, y) (x, y in -1 .. 1, y down) ink of icon @name drawn with a pen of radius @t"""
+    def seg(*pts):
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            dx, dy = x1 - x0, y1 - y0
+            k = max(0, min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)))
+            if math.hypot(x - x0 - k * dx, y - y0 - k * dy) <= t:
+                return True
+        return False
+
+    def frame(w, h, cy=0.0, c=0.2):
+        qx, qy = abs(x) - w + c, abs(y - cy) - h + c
+        return abs(math.hypot(max(qx, 0), max(qy, 0)) + min(max(qx, qy), 0) - c) <= t
+
+    r, a = math.hypot(x, y), math.atan2(y, x)
+    if name == 'picture':  # a framed picture: sun and hills
+        return frame(.88, .72) or math.hypot(x + .4, y + .25) <= .17 or \
+            seg((-.7, .5), (-.15, .05), (.2, .35), (.42, .12), (.75, .45))
+    if name == 'input':  # an arrow into a box
+        return seg((-.9, 0), (.25, 0)) or seg((-.1, -.38), (.27, 0), (-.1, .38)) or \
+            (frame(.85, .8) and (x > .1 or (abs(y) > .7 and x > -.3)))
+    if name == 'audio':  # a loudspeaker and two waves
+        waves = any(abs(math.hypot(x + .1, y) - q) <= t for q in (.5, .92)) and abs(math.atan2(y, x + .1)) < .75
+        return waves or (-.75 <= x <= -.05 and abs(y) <= (.26 if x < -.45 else .26 + (x + .45) * 1.05))
+    if name == 'led':  # a light with eight rays
+        rays = [a - k * math.pi / 4 for k in range(8)]
+        return r <= .34 or (.62 <= r <= .95 and any(abs(math.sin(d)) * r <= t and math.cos(d) > 0 for d in rays))
+    if name == 'menu':  # three lines
+        return any(seg((-.75, v), (.75, v)) for v in (-.55, 0, .55))
+    if name == 'gear':
+        return .34 <= r <= (.92 if math.cos(8 * a) > 0 else .7)
+    if name == 'signal':  # a square wave
+        return seg((-.92, .5), (-.5, .5), (-.5, -.5), (0, -.5), (0, .5), (.5, .5), (.5, -.5), (.92, -.5))
+    if name == 'panel':  # a screen on its foot
+        return frame(.9, .6, -.18) or seg((-.4, .82), (.4, .82)) or seg((0, .45), (0, .8))
+    if name == 'exit':  # a cross
+        return seg((-.55, -.55), (.55, .55)) or seg((-.55, .55), (.55, -.55))
+    raise LayoutError('no icon %r (STYLE.md "Icons")' % name)
+
+
+def icon_tile(ctx, key):
+    """pixels (levels 0-3) of icon ('i', name, em): one cell, centred on the middle line of the text"""
+    cw, n = ctx['tile_w'], ICON_SAMPLES
+    half = cw / 2 - 1
+    pen = ctx['style']['icon_pen_px'] / 2 / half
+    at = [(i + .5) / n for i in range(n)]
+    return [[(3 * sum(icon_on(key[1], (px + i - cw / 2) / half, (py + j - ctx['mid'] - .5) / half, pen)
+                      for i in at for j in at) + n * n // 2) // (n * n) for px in range(cw)] for py in range(ctx['cell_h'])]
 
 
 def bar_px(k, width, span, cap):
@@ -997,12 +1057,21 @@ def starts_group(r):
     return (r['page'], r['label']) == ('menu', 'Signal') or (r['kind'] == 'item' and r['vkind'] == 'none')
 
 
+def remap_height(cell_h, h):
+    """a row height the 90 / 270 remap can draw: the remap gets a row above the cell height as two map rows, the cell
+    and the rest, so the rest is 0 or at least REMAP_ROW_MIN lines (the nearer of the two)"""
+    rest = h - cell_h
+    if rest >= REMAP_ROW_MIN or rest <= 0:
+        return h
+    return cell_h + (REMAP_ROW_MIN if 2 * rest >= REMAP_ROW_MIN else 0)
+
+
 def list_scene(ctx, lines, variant, short):
     """Variant A (floating card, accent pill): title, items (range items with a slider), hint of the key set."""
     st, em, ch, tw, m = ctx['style'], ctx['em'], ctx['cell_h'], ctx['tile_w'], ctx['metrics']
     sc = PageScene(ctx)
     pad_x, pad_y = rnd(st['pad_x_em'] * em), rnd(st['pad_y_em'] * em)
-    pitch = max(ch, min(ctx['row_max'], rnd(st['line_pitch_em'] * em)))
+    pitch = remap_height(ch, max(ch, min(ctx['row_max'], rnd(st['line_pitch_em'] * em))))
     gap_lv, gap_s = rnd(st['label_value_gap_em'] * em), rnd(st['slider_gap_em'] * em)
     pill = rnd(st['pill_pad_x_em'] * em)
     items = [r for r in lines if r['kind'] in ('item', 'line')]
@@ -1016,11 +1085,14 @@ def list_scene(ctx, lines, variant, short):
     # the track length does not follow the value step: the fill moves by pixels [style.tsv slider_cells_min]
     n_min = int(st['slider_cells_min']) if nums else 0
     n_row = max(n_min, -(-rnd(st['slider_w_em'] * em) // tw))
-    lw = max([text_width(m, t, em) for r in items for t in (label_choices(r) or [lab(r)])] + [0])
+    # STYLE.md "Icons": one cell in front of every label of the first page, where a cell is wide enough for a line drawing
+    icon = tw + rnd(st['icon_gap_em'] * em) if lines[0]['page'] == ICON_PAGE and tw >= st['icon_cell_min'] else 0
+    lw = icon + max([text_width(m, t, em) for r in items for t in (label_choices(r) or [lab(r)])] + [0])
     vw = max([value_width(ctx, r, em) for r in items] + [0])
-    # the pages of the menu have one width, so the card does not jump at a page change (STYLE.md "Page tree")
+    # every page of the menu and every card has one width, so nothing jumps when one takes the place of another
+    # (STYLE.md "One width")
     menu_w = rnd(st['menu_w_em'] * em)
-    wide = lines[0]['page'] in MENU_PAGES and menu_w <= ctx['avail_w']
+    wide = menu_w <= ctx['avail_w']
     inner = max(lw + gap_lv + vw, (menu_w if wide else rnd(st['card_min_em'] * em)) - 2 * pad_x,
                 text_width(m, title['label'], em) if title else 0,
                 max([text_width(m, h, ctx['em_hint']) for h in hints.values()] + [0]))
@@ -1031,10 +1103,8 @@ def list_scene(ctx, lines, variant, short):
         sc.inline = need <= ctx['avail_w'] - 2 * pad_x
         if sc.inline:
             inner = max(inner, need)
-    # STYLE.md "Quick card" (USER U9 2026-12-16): the quick card is as wide as the picture page, so the compact card of
-    # the same item (the picture page cut to its row) takes its place without a jump
-    if items and items[0]['page'] == 'quick' and 'picture_w' in ctx:
-        inner = max(inner, ctx['picture_w'] - 2 * pad_x)
+    # a page of the set needs more than that width: the others follow it (build_mode)
+    inner = max(inner, ctx['page_w'] - 2 * pad_x)
     inner = -(-inner // tw) * tw
     n_stack = inner // tw
     if nums and not sc.inline and n_stack < n_min:
@@ -1048,15 +1118,21 @@ def list_scene(ctx, lines, variant, short):
     # the card keeps its height (2 * pad_y around the rows); the split moves so both optical gaps are equal
     pad_top = max(0, min(2 * pad_y, (2 * pad_y + below - top_ink) // 2))
     pad_bot = 2 * pad_y - pad_top
+    if 0 < pad_bot < REMAP_ROW_MIN:  # small cells: both sides grow alike, the lower one is a map row of the remap
+        pad_top, pad_bot = pad_top + REMAP_ROW_MIN - pad_bot, REMAP_ROW_MIN
     sc.spacer(pad_top)
     if title:
-        sc.row(ch + rnd(st['title_gap_em'] * em), [sc.text(pad_x, title['label'], 'title', em)])
+        sc.row(remap_height(ch, ch + rnd(st['title_gap_em'] * em)), [sc.text(pad_x, title['label'], 'title', em)])
     for r in items:
         edit = ctx['edit'] and r['state'] == 'selected'
         lr, vr, sr = item_roles(r['state'], ctx['edit'])
         if starts_group(r):
-            sc.spacer(rnd(st['group_gap_em'] * em))
-        segs = place_label(sc, r, pad_x, lab(r), lr, em)
+            sc.spacer(max(REMAP_ROW_MIN, rnd(st['group_gap_em'] * em)))
+        segs = place_label(sc, r, pad_x + icon, lab(r), lr, em)
+        if icon:
+            key = ('i', ICONS[r['label']], em)
+            sc.keys.add(key)
+            segs.insert(0, (pad_x, tw, [('t', key, ctx['ramps']['value' if lr == 'label' else lr])]))
         first = len(sc.rows)
         if r['vkind'] != 'none':
             segs += place_value(sc, r, pad_x + inner, vr, em)
@@ -1105,7 +1181,7 @@ def list_scene(ctx, lines, variant, short):
                       corner_radius(st['pill_radius_em'] * em, box[3] - box[1] + 1), 'tl tr bl br')
     if hint:
         state = 'edit' if ctx['edit'] else 'list'
-        sc.spacer(rnd(st['hint_gap_em'] * em))
+        sc.spacer(max(REMAP_ROW_MIN, rnd(st['hint_gap_em'] * em)))
         before = set(sc.keys)
         seg = sc.text(pad_x, hints[state], 'hint', ctx['em_hint'])
         sc.hint_keys = sc.keys - before
@@ -1186,41 +1262,43 @@ def build_mode(data, menus, variant, mode, em, em_min, vw, vh, pages, keyset, ed
     ctx['track'] = track_geometry(ctx, chars)
     ctx['handle'] = handle_geometry(ctx)
     wpt = words_per_tile(cw, ch, int(st['tile_bits']))
-    scenes = {}
-    for p in pages:
-        sc, last = None, None
-        for short in (False, True):
-            try:
-                cand = list_scene(ctx, menus[p], variant, short)
-            except LayoutError as e:
-                last = e
+    scenes, ctx['page_w'] = {}, 0
+    for _ in range(2):  # STYLE.md "One width": the second pass widens the pages narrower than the widest one
+        for p in pages:
+            if p in scenes and scenes[p].w == ctx['page_w']:
                 continue
-            words = page_tiles(cand) * wpt + map_words(cand)
-            if cand.w * scale + 2 * margin > vw or cand.h * scale + 2 * margin > vh:
-                last = LayoutError('page %s %d x %d px (+ margin %d) does not fit the viewer %d x %d' %
-                                   (p, cand.w * scale, cand.h * scale, margin, vw, vh))
-            elif page_tiles(cand) > int(st['tiles_max']) or words > words_max:
-                last = LayoutError('page %s: %d tiles, OSD memory %d words above %d (limit %d - headroom %d; %d tiles)'
-                                   % (p, page_tiles(cand), words, words_max, int(st['sram_words']),
-                                      int(st['sram_headroom_words']), int(st['tiles_max'])))
-                if not mem_short:
+            sc, last = None, None
+            for short in (False, True):
+                try:
+                    cand = list_scene(ctx, menus[p], variant, short)
+                except LayoutError as e:
+                    last = e
+                    continue
+                words = page_tiles(cand) * wpt + map_words(cand)
+                if cand.w * scale + 2 * margin > vw or cand.h * scale + 2 * margin > vh:
+                    last = LayoutError('page %s %d x %d px (+ margin %d) does not fit the viewer %d x %d' %
+                                       (p, cand.w * scale, cand.h * scale, margin, vw, vh))
+                elif page_tiles(cand) > int(st['tiles_max']) or words > words_max:
+                    last = LayoutError('page %s: %d tiles, OSD memory %d words above %d (limit %d - headroom %d; %d tiles)'
+                                       % (p, page_tiles(cand), words, words_max, int(st['sram_words']),
+                                          int(st['sram_headroom_words']), int(st['tiles_max'])))
+                    if not mem_short:
+                        break
+                else:  # STYLE.md "Portrait and small panels": the short forms when the long ones do not fit
+                    sc = cand
+                    sc.short = short
                     break
-            else:  # STYLE.md "Portrait and small panels": the short forms when the long ones do not fit
-                sc = cand
-                sc.short = short
-                break
-        if sc is None:
-            raise last
-        if p == 'picture':
-            ctx['picture_w'] = sc.w  # PAGES order: picture before quick
-        if p == 'quick':
-            ctx['quick_h'] = sc.h  # the compact card's height (gen_osd_page.compact_scene)
-        for r in sc.rows:
-            if len(r['cells']) > lim['max_cols']:
-                raise LayoutError('page %s: a row has %d cells, chip limit %d' % (p, len(r['cells']), lim['max_cols']))
-        if len(sc.rows) > lim['max_rows']:
-            raise LayoutError('page %s: %d rows, chip limit %d' % (p, len(sc.rows), lim['max_rows']))
-        scenes[p] = sc
+            if sc is None:
+                raise last
+            if p == 'quick':
+                ctx['quick_h'] = sc.h  # the compact card's height (gen_osd_page.compact_scene)
+            for r in sc.rows:
+                if len(r['cells']) > lim['max_cols']:
+                    raise LayoutError('page %s: a row has %d cells, chip limit %d' % (p, len(r['cells']), lim['max_cols']))
+            if len(sc.rows) > lim['max_rows']:
+                raise LayoutError('page %s: %d rows, chip limit %d' % (p, len(sc.rows), lim['max_rows']))
+            scenes[p] = sc
+        ctx['page_w'] = max(sc.w for sc in scenes.values())
     keys = set()
     for sc in scenes.values():
         keys |= sc.keys | sc.alt_keys | sc.load_keys
@@ -1658,6 +1736,8 @@ def eval_key(text):
         return ('d', parts[1], int(parts[2]))
     if parts[0] == 'k':
         return ('k', parts[1]) + tuple(int(p) for p in parts[2:])
+    if parts[0] == 'i':
+        return ('i', parts[1], int(parts[2]))
     if parts[0] == 'p':
         return ('p',) + tuple(parts[1:4]) + (int(parts[4]),)
     return ('s', parts[1], int(parts[2]), parts[3], int(parts[4]))

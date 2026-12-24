@@ -62,8 +62,16 @@ static bool menu_selectable(const struct menu_row CODE *d)
 	return true;
 }
 
-/* a row is valid data: slot in range, a range that a step can walk, a page that exists */
-static bool menu_row_ok(const struct menu_row CODE *d, uint8_t count)
+/**
+ * osd_menu_row_ok() - a row is valid data: slot in range, a range that a step can walk, a page
+ * that exists
+ * @d: row
+ * @count: pages in the set
+ *
+ * Context: main.
+ * Return: true when it is.
+ */
+bool osd_menu_row_ok(const struct menu_row CODE *d, uint8_t count)
 {
 	if (menu_has_value(d) && d->slot >= MENU_SLOTS)
 		return false;
@@ -76,60 +84,6 @@ static bool menu_row_ok(const struct menu_row CODE *d, uint8_t count)
 	return true;
 }
 
-/* bit of page p in a page set (a table: no shift loop) */
-static const uint16_t CODE menu_page_bit[MENU_PAGES_MAX] = {
-	0x0001u, 0x0002u, 0x0004u, 0x0008u, 0x0010u, 0x0020u, 0x0040u, 0x0080u,
-	0x0100u, 0x0200u, 0x0400u, 0x0800u, 0x1000u, 0x2000u, 0x4000u, 0x8000u,
-};
-
-/* the pages that the n rows from d open (page rows of one page; menu_row_ok() checked them) */
-static uint16_t menu_links(const struct menu_row CODE *d, uint8_t n)
-{
-	uint16_t m = 0u;
-
-	for (; n; n--, d++) {
-		if (d->kind == MENU_ROW_PAGE)
-			m |= menu_page_bit[d->page];
-	}
-	return m;
-}
-
-/* the pages that the pages of set `level` open */
-static uint16_t menu_level_links(const struct menu_page CODE *pg, uint8_t count, uint16_t level)
-{
-	uint16_t next = 0u;
-	uint8_t p;
-
-	for (p = 0u; p < count; p++, pg++) {
-		if (level & menu_page_bit[p])
-			next |= menu_links(pg->rows, pg->count);
-	}
-	return next;
-}
-
-/* page links from page 0 never open more than MENU_DEPTH_MAX pages in a row (no cycle either) */
-static bool menu_depth_ok(const struct menu_page CODE *pages, uint8_t count)
-{
-	uint16_t level = 1u; /* pages reached with d opens, one bit per page; d = 0: page 0 */
-	uint8_t d;
-
-	for (d = 0u; d < MENU_DEPTH_MAX + 1u && level; d++)
-		level = menu_level_links(pages, count, level);
-	if (level)
-		return false;
-	return true;
-}
-
-/* the n rows from d are valid data */
-static bool menu_rows_ok(const struct menu_row CODE *d, uint8_t n, uint8_t count)
-{
-	for (; n; n--, d++) {
-		if (!menu_row_ok(d, count))
-			return false;
-	}
-	return true;
-}
-
 /**
  * osd_menu_begin() - start closed with a set of pages
  * @pages: pages; page 0 is the first page the menu opens on
@@ -138,14 +92,13 @@ static bool menu_rows_ok(const struct menu_row CODE *d, uint8_t n, uint8_t count
  * Every value slot starts at 0; the caller sets the live values with osd_menu_set_value().
  *
  * Context: main.
- * Return: E_OK, or E_ARG for no pages, too many pages, a page with no row table or MENU_NO_ROW or
- * more rows, a row with a bad slot, range, step or page index, or page links that open more than
- * MENU_DEPTH_MAX pages in a row (a cycle included).
+ * The pages are constant data: the host test checks every row and the page links
+ * (tests/host/osd_menu_check.h), this call does not, so its time does not grow with the pages.
+ *
+ * Return: E_OK, or E_ARG for no pages or too many pages.
  */
 uint8_t osd_menu_begin(const struct menu_page CODE *pages, uint8_t count)
 {
-	const struct menu_page CODE *pg;
-	uint8_t p;
 	uint8_t r;
 
 	mn.pages = 0;
@@ -163,15 +116,6 @@ uint8_t osd_menu_begin(const struct menu_page CODE *pages, uint8_t count)
 	for (r = 0u; r < MENU_SLOTS; r++)
 		mn.val[r] = 0u;
 	if (!pages || !count || count > MENU_PAGES_MAX)
-		return E_ARG;
-	pg = pages;
-	for (p = 0u; p < count; p++, pg++) {
-		if (pg->count >= MENU_NO_ROW || (pg->count && !pg->rows))
-			return E_ARG;
-		if (!menu_rows_ok(pg->rows, pg->count, count))
-			return E_ARG;
-	}
-	if (!menu_depth_ok(pages, count))
 		return E_ARG;
 	mn.pages = pages;
 	mn.count = count;
@@ -195,7 +139,7 @@ uint8_t osd_menu_set_quick(const struct menu_row CODE *row)
 	if (!row)
 		return E_OK;
 	if (!mn.pages || row->kind != MENU_ROW_NUMBER || row->disabled ||
-	    !menu_row_ok(row, mn.count))
+	    !osd_menu_row_ok(row, mn.count))
 		return E_ARG;
 	mn.quick = row;
 	return E_OK;
@@ -385,7 +329,7 @@ static void menu_close_all(void)
 /* open the page of a page row; the back stack keeps the page and row under it */
 static void menu_open_page(uint8_t page)
 {
-	/* osd_menu_begin() refused page links deeper than the stack: never true, kept as a guard */
+	/* no page set has links deeper than the stack (host test): never true, kept as a guard */
 	if (mn.depth >= MENU_DEPTH_MAX)
 		return;
 	mn.back_page[mn.depth] = mn.page;

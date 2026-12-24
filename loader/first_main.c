@@ -24,7 +24,9 @@
 #include "loader/first_block.h"
 #include "loader/first_core.h"
 #include "loader/first_ddc.h"
+#include "loader/first_input.h"
 #include "loader/first_int1.h"
+#include "loader/first_look.h"
 
 /* time on one channel; a host that asks again within five of these meets the slave */
 #define CH_STAY_MS 5u
@@ -125,6 +127,7 @@ void silma_main(void)
 	uint16_t last;
 	uint16_t now;
 
+	first_look_off();
 	status_init(bootrec_boot()); /* after crt0, which ran phase 01 */
 	timer2_start();              /* tick, EA on */
 	hal_delay_cal(T2_PERIOD(T2_RELOAD_XTAL));
@@ -137,8 +140,10 @@ void silma_main(void)
 	st_m1a[FI_INT0] = first_int0_look;
 	st_m1a[FI_WAY] = first_int1_way;
 	wdt_init();
-	if (st_blk[ST_MODE] != MODE_SAFE)
+	if (st_blk[ST_MODE] != MODE_SAFE) {
 		first_core_tests();
+		first_input_start();
+	}
 	gpio_hotplug_show(); /* the EDID is there and the image runs */
 
 	last = k_now16();
@@ -156,6 +161,7 @@ void silma_main(void)
 		st_m1a[FI_WAY] = first_int1_way;
 		ch_turn(now);
 		first_core_pass(now);
+		first_input_pass(now);
 		if ((uint16_t)(now - second_from) < SECOND_MS)
 			continue;
 		second_from += SECOND_MS;

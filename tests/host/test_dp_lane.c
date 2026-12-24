@@ -55,7 +55,6 @@ static uint8_t mem[0x10000];
 static int band_off;       /* the right band lies this far above the found one */
 static bool counts;        /* the clock counter works */
 static uint8_t crc_lanes;  /* physical lanes whose pattern CRC is good */
-static uint8_t crc_other;  /* physical lanes that are good with the other P / N swap only */
 static uint8_t crc_select; /* the select the CRC is good with: 0, 1, or 2 = both */
 static int crc_glitch;     /* this flag read (from 1) shows lane 0 bad */
 static int crc_reads;
@@ -85,9 +84,6 @@ static void clock_window(void)
 	mem[0x0B50] |= 0x40u;
 }
 
-/* the P / N swap of the start: physical lanes 0 and 2, as on the board with CC1 */
-#define POL 0x50u
-
 static uint8_t fake_rd(uint16_t a)
 {
 	uint8_t v = mem[a];
@@ -95,8 +91,7 @@ static uint8_t fake_rd(uint16_t a)
 	if (a == 0x0B12u) {
 		bool on = (v & 0x80u) != 0u && (crc_select == 2u || crc_select == ((v >> 6) & 1u));
 
-		v = (uint8_t)((v & 0xF0u) |
-			      (on ? crc_lanes ^ (crc_other & ((mem[0x0B06] ^ POL) >> 4)) : 0u));
+		v = (uint8_t)((v & 0xF0u) | (on ? crc_lanes : 0u));
 		if (++crc_reads == crc_glitch)
 			v &= 0xFEu;
 	}
@@ -169,7 +164,6 @@ static void start(uint8_t map)
 	memset(mem, 0, sizeof(mem));
 	(void)seq_run(seq_dp_lane_init, NULL, &ctx);
 	mem[0x0B03] = map;
-	mem[0x0B06] = POL;
 	for (p = 0u; p < 4u; p++) {
 		mem[0x1C47u + p] = 0xFFu; /* the calibration ends at once */
 		mem[0x1C75u + p] = (uint8_t)(FOUND + p);
@@ -177,7 +171,6 @@ static void start(uint8_t map)
 	band_off = 0;
 	counts = true;
 	crc_lanes = 0x0Fu;
-	crc_other = 0u;
 	crc_select = 2u;
 	crc_glitch = 0;
 	crc_reads = 0;
@@ -329,37 +322,6 @@ static void test_eq(void)
 	EXPECT((mem[0x0B12] & 0x80u) == 0u, "the CRC is off after the check");
 }
 
-#if SILMA_DEBUG
-/* DEBUG: a lane that fails the pattern keeps the other P / N swap only when it passes with it */
-static void test_swap(void)
-{
-	memset(&dp_swap, 0, sizeof(dp_swap));
-	start(0x4Bu); /* logical 0-3 = physical 3, 2, 0, 1 */
-	dp_lane_cr(HBR2, 4u);
-	dp_lane_eq(HBR2, 4u, 0x84u, 0x22u);
-	crc_lanes = 0x0Au;
-	EXPECT(dp_lane_eq_ok() == 0x09u, "physical 0 and 2 bad (%02X)", dp_lane_eq_ok());
-	EXPECT(dp_lane_swap_try() == 0x09u && (mem[0x0B06] & 0xF0u) == POL,
-	       "bad both ways: the swap as before (%02X)", mem[0x0B06]);
-	EXPECT(dp_swap.tried == 0x05u && dp_swap.good == 0u, "tried %02X, good %02X", dp_swap.tried,
-	       dp_swap.good);
-	crc_other = 0x01u;
-	EXPECT(dp_lane_swap_try() == 0x0Du && (mem[0x0B06] & 0xF0u) == 0x40u,
-	       "physical 0 good the other way: kept (%02X)", mem[0x0B06]);
-	EXPECT(dp_lane_eq_ok() == 0x0Du, "and good in the next check");
-	EXPECT(dp_swap.pol == POL && dp_swap.tried == 0x05u && dp_swap.good == 0x01u,
-	       "before %02X, tried %02X, good %02X", dp_swap.pol, dp_swap.tried, dp_swap.good);
-
-	/* one lane in use: the others are not touched */
-	start(0x4Bu);
-	dp_lane_cr(HBR2, 1u);
-	dp_lane_eq(HBR2, 1u, 1u, 0x22u);
-	crc_lanes = 0u;
-	EXPECT(dp_lane_swap_try() == 0u && (mem[0x0B06] & 0xF0u) == POL && dp_swap.tried == 0x0Du,
-	       "one lane: only physical 3 tried (%02X)", dp_swap.tried);
-}
-#endif
-
 static void test_end(void)
 {
 	start(0x4Bu);
@@ -380,15 +342,47 @@ static void test_end(void)
 	EXPECT(dp_lane_aligned(), "aligned with the wider deskew");
 }
 
+/* the pump current of the link rate stands after pattern 2 and after the second adaptation */
+static void test_again(uint8_t rate, uint8_t pump)
+{
+	uint8_t band;
+
+	start(0x4Bu);
+	band_off = 3;
+	dp_lane_cr(rate, 4u);
+	dp_lane_eq(rate, 4u, 4u, 0x22u);
+	EXPECT(mem[0x1C5D] == pump && mem[0x1C5E] == pump && mem[0x1C4D] == 0xFFu,
+	       "rate %02X, pattern 2: pump %02X %02X, data %02X", rate, mem[0x1C5D], mem[0x1C5E],
+	       mem[0x1C4D]);
+	EXPECT(mem[0x1A30] == 0x77u, "the lane regulators on (%02X)", mem[0x1A30]);
+	dp_lane_end();
+	band = mem[0x1C59];
+	mem[0x0B0E] |= 0x90u; /* aligned, with the wider deskew */
+	mem[0x1C5D] = 0u;
+	starts = 0;
+	spins = 0u;
+	dp_lane_again();
+	EXPECT(starts == 1 && start_rd(0x1C4Du) == 0x0Fu && start_rd(0x1A20u) == 0xF0u,
+	       "again: one lock search (%d), the lane data held back (%02X)", starts,
+	       start_rd(0x1C4Du));
+	EXPECT(spins >= 42u && spins < 140u, "again: %lu steps", spins);
+	EXPECT(mem[0x1C5D] == pump && mem[0x1C4D] == 0xFFu && mem[0x1A20] == 0xFFu,
+	       "again: pump %02X, data %02X", mem[0x1C5D], mem[0x1C4D]);
+	EXPECT(mem[0x1C59] == band && band != FOUND, "again: the corrected band stays (%02X, %02X)",
+	       mem[0x1C59], band);
+	EXPECT((mem[0x0B0E] & 0xC0u) == 0x40u && (mem[0x0B01] & 0x02u) == 0u,
+	       "again: deskew anew (%02X), out of reset (%02X)", mem[0x0B0E], mem[0x0B01]);
+}
+
 int main(void)
 {
 	test_matrix();
 	test_waits();
 	test_band();
 	test_eq();
-#if SILMA_DEBUG
-	test_swap();
-#endif
 	test_end();
+	test_again(RBR, 0xEEu);
+	test_again(HBR, 0xDDu);
+	test_again(HBR2, 0xCCu);
 	return expect_summary("test_dp_lane");
 }

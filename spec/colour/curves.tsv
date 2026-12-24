@@ -40,3 +40,7 @@ srgb_ofs	0.055	-	sRGB decoding: light = ((signal + this) / (1 + this)) ^ srgb_po
 srgb_power	2.4	-	sRGB decoding: exponent of the power law
 srgb_og_split1	40	-	node where the knots of the sRGB output curve go from 2 nodes apart to 4
 srgb_og_split2	136	-	node where the knots of the sRGB output curve go from 4 nodes apart to 16; from linear light 1.0 on the curve is flat
+gamma_choice_low	2.0	-	gamma choice 2.0 (design:colour "Gamma"): light = signal ^ this
+gamma_choice_mid	2.2	-	gamma choice 2.2
+gamma_choice_high	2.4	-	gamma choice 2.4
+gamma_part_words	432	words	most words of an output gamma table written in one part

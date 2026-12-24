@@ -52,6 +52,13 @@ uint16_t k_now16(void)
 	return now;
 }
 
+static unsigned int n_release; /* in_dp_path_release() calls */
+
+void in_dp_path_release(void)
+{
+	n_release++;
+}
+
 void in_dp_path_hold(uint8_t h)
 {
 	holds++;
@@ -142,6 +149,13 @@ static void hdmi_gone(void)
 {
 	svc_input_hdmi_idle();
 	svc_input_hdmi(EV_IN_LOST);
+}
+
+/* an HDMI source locked and verified: the receiver's measure asks for the path (rx_st_measure()) */
+static void hdmi_found(void)
+{
+	svc_input_hdmi(EV_IN_STABLE);
+	(void)svc_input_hdmi_path();
 }
 
 /* HDMI alone: every event as before, svc_in = the HDMI receiver's copy */
@@ -361,16 +375,54 @@ static void test_auto_bar(void)
 	svc_input_dp_plug();
 	EXPECT(hold_arg == 0u && svc_input_dp_retrain() == 0u, "%s",
 	       "a new plug ends the bar without a training request");
+	/* a source that stopped training may start anew: the path given back, then no longer held
+	 */
+	svc_input_dp(EV_IN_LOST);
+	clear();
+	n_release = 0u;
+	svc_input_dp_quiet();
+	EXPECT(n_release == 1u && hold_arg == 0u && inp.dp_bar == BAR_QUIET &&
+		       svc_input_dp_retrain() == 0u && inp.shown == SHOWN_HDMI && posts == 0u,
+	       "%s", "a quiet source: the bar ends, the HDMI picture stays, nothing asked");
+	clear();
+	svc_input_dp_quiet();
+	EXPECT(n_release == 1u && holds == 0u, "%s", "no bar: a quiet source changes nothing");
+	hdmi_gone();
+	EXPECT(svc_input_dp_retrain() == 1u && inp.dp_bar == BAR_ON && inp.dp_held == 0u, "%s",
+	       "HDMI lost after it: a training asked, as with the bar");
+	svc_input_hdmi(EV_IN_STABLE);
+	EXPECT(hold_arg == 0u, "%s", "an HDMI clock alone takes no path");
+	(void)svc_input_hdmi_path();
+	EXPECT(hold_arg == 1u, "%s", "HDMI only changed its mode: the path is its own again");
+	svc_input_dp_plug();
+	(void)svc_input_dp_retrain();
+	hdmi_timing(1920u);
+	hdmi_gone();
+	EXPECT(svc_input_dp_retrain() == 0u, "%s", "HDMI lost without a bar before: nothing asked");
+	/* the quiet source trains again and is refused: barred as at first */
+	hdmi_timing(1920u);
+	svc_input_dp(EV_IN_LOST);
+	svc_input_dp_quiet();
+	svc_input_dp(EV_IN_LOST);
+	EXPECT(inp.dp_bar == BAR_ON && hold_arg == 1u, "%s", "refused again: barred again");
+	reset();
+	svc_input_dp(EV_IN_LOST);
+	n_release = 0u;
+	svc_input_dp_quiet();
+	EXPECT(n_release == 0u && inp.dp_bar == 1u, "%s",
+	       "barred without an HDMI source: the DP input keeps its path");
 	/*
-	 * refused with nothing shown (its training took the path): an HDMI source's stable clock
-	 * takes it back for the lock and measure (m4-9d review probable 3)
+	 * refused with nothing shown (its training took the path): an HDMI source takes it back
+	 * for its measure (m4-9d review probable 3), not by its clock alone
 	 */
 	reset();
 	svc_input_dp(EV_IN_LOST);
 	EXPECT(holds == 0u, "%s", "nothing shown, no HDMI source: the path is left");
 	svc_input_hdmi(EV_IN_STABLE);
-	EXPECT(holds == 1u && hold_arg == 1u && posted(SVC_DISP, EV_IN_STABLE), "%s",
-	       "HDMI clock stable: path held for HDMI before its lock, STABLE passed on");
+	EXPECT(holds == 0u && posted(SVC_DISP, EV_IN_STABLE), "%s",
+	       "HDMI clock stable: the path is left, STABLE passed on");
+	(void)svc_input_hdmi_path();
+	EXPECT(holds == 1u && hold_arg == 1u, "%s", "HDMI verified: path held for its measure");
 	clear();
 	svc_input_dp(EV_IN_LOST);
 	EXPECT(posts == 0u && holds == 0u, "%s", "the DP source refused again: path stays held");
@@ -395,7 +447,7 @@ static void test_auto_bar(void)
 	       "%s", "HDMI gone: one LOST, path to the barred DP input, a training asked");
 	/* nothing shown: an HDMI source that never showed (outside the mode list) */
 	clear();
-	svc_input_hdmi(EV_IN_STABLE);
+	hdmi_found();
 	EXPECT(holds == 1u && hold_arg == 1u, "%s", "a second HDMI source: path held again");
 	clear();
 	svc_input_hdmi_idle();
@@ -427,8 +479,8 @@ static void test_auto_bar(void)
 	EXPECT(inp.dp_bar == 1u, "%s", "refused with nothing shown: barred");
 	svc_input_dp_plug();
 	clear();
-	svc_input_hdmi(EV_IN_STABLE);
-	EXPECT(holds == 0u, "%s", "a new DP plug (no bar): an HDMI clock does not take the path");
+	hdmi_found();
+	EXPECT(holds == 0u, "%s", "a new DP plug (no bar): an HDMI source does not take the path");
 	/* its link trained without a stream (svc/svc_dp.c DP_STREAM_MS) while HDMI waits to measure
 	 */
 	svc_input_dp(EV_IN_LOST);
@@ -446,7 +498,7 @@ static void test_auto_bar(void)
 	reset();
 	select_in(SVC_INPUT_HDMI);
 	dp_timing(1280u);
-	svc_input_hdmi(EV_IN_STABLE);
+	hdmi_found();
 	clear();
 	select_in(SVC_INPUT_AUTO);
 	EXPECT(inp.dp_bar == 1u && inp.shown == SHOWN_NONE && holds == 0u && posts == 0u, "%s",
@@ -571,7 +623,7 @@ static void test_nopic_dp_idle(void)
 {
 	reset();
 	select_in(SVC_INPUT_DP);
-	svc_input_hdmi(EV_IN_STABLE);
+	hdmi_found();
 	EXPECT(svc_input_nopic() == 0u, "%s", "an HDMI source waits, the link has its time");
 	dp_idle = 1u;
 	EXPECT(inp.dp_held == 0u && svc_input_nopic() == 1u, "%s",
@@ -585,10 +637,10 @@ static void test_nopic_dp_idle(void)
 	dp_idle = 1u;
 	select_in(SVC_INPUT_DP);
 	EXPECT(svc_input_nopic() == 0u, "%s", "no HDMI source: the select stays");
-	svc_input_hdmi(EV_IN_STABLE);
+	hdmi_found();
 	svc_input_hdmi_idle();
 	EXPECT(svc_input_nopic() == 0u, "%s", "the HDMI source gone: the select stays");
-	svc_input_hdmi(EV_IN_STABLE);
+	hdmi_found();
 	select_in(SVC_INPUT_HDMI);
 	EXPECT(svc_input_nopic() == 0u, "%s", "select HDMI: it measures, the select stays");
 
@@ -646,6 +698,39 @@ static void test_nopic_dp_wait(void)
 	/* the partner leaves: no wait */
 	pd_dp = 0u;
 	EXPECT(svc_input_nopic() == 1u, "%s", "no partner: auto is asked for");
+}
+
+/*
+ * the HDMI signal off: the clock detector reports a clock again and again, no
+ * lock is ever verified; the DP source asked to train keeps the path until its picture is there
+ */
+static void test_false_clock(void)
+{
+	unsigned int i;
+
+	reset();
+	hdmi_timing(1920u);
+	svc_input_dp(EV_IN_LOST);
+	svc_input_dp_quiet();
+	hdmi_gone();
+	EXPECT(svc_input_dp_retrain() == 1u && inp.dp_held == 0u, "%s",
+	       "HDMI off: the DP source is asked to train");
+	clear();
+	for (i = 0u; i < 20u; i++) {
+		svc_input_hdmi(EV_IN_STABLE);
+		hdmi_gone();
+	}
+	EXPECT(holds == 0u && svc_input_dp_retrain() == 0u && inp.shown == SHOWN_NONE, "%s",
+	       "clocks without a source: the path stays, nothing asked again");
+	dp_timing(1280u);
+	EXPECT(inp.shown == SHOWN_DP && inp.dp_bar == 0u, "%s", "the DP picture is shown");
+	/* select DP, its link without a stream: such a clock is no source that waits */
+	reset();
+	dp_idle = 1u;
+	select_in(SVC_INPUT_DP);
+	svc_input_hdmi(EV_IN_STABLE);
+	EXPECT(svc_input_nopic() == 0u, "%s", "an HDMI clock alone: the select stays");
+	dp_idle = 0u;
 }
 
 /* the input select: HDMI / DP only, back to auto, a bad value refused */
@@ -914,6 +999,7 @@ int main(void)
 	test_power_held();
 	test_nopic();
 	test_nopic_dp_wait();
+	test_false_clock();
 	test_nopic_dp_idle();
 	test_hdmi_path();
 	test_hdmi_path_grace();

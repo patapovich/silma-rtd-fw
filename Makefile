@@ -199,10 +199,13 @@ COBJS := $(foreach s,$(CSRCS),$(call objname,$(s)))
 OBJS  := $(AOBJS) $(COBJS)
 
 NW_SPEC  := spec/never_write.tsv spec/edp/never_write_panel.tsv spec/video/never_write_video.tsv
+# the images with the infrared decoder (spec/ir/README.md): DEBUG, not LAB, not DP
+IR_IMAGE := $(if $(filter 1,$(SILMA_LAB) $(SILMA_DP)),,$(filter 1,$(DEBUG)))
 DBG_SPEC := spec/debug_peek_allow.tsv spec/debug_poke_allow.tsv spec/edp/debug_peek_allow_panel.tsv \
 	spec/edp/debug_poke_allow_panel.tsv $(if $(filter 1,$(SILMA_LAB)),spec/edp/debug_poke_allow_lab.tsv \
 	spec/edp/debug_lab_write_allow.tsv \
-	spec/video/lab_write_cdr.tsv) $(if $(filter 1-1,$(DEBUG)-$(SILMA_DP)),spec/dp/debug_peek_allow_dp.tsv)
+	spec/video/lab_write_cdr.tsv) $(if $(filter 1-1,$(DEBUG)-$(SILMA_DP)),spec/dp/debug_peek_allow_dp.tsv) \
+	$(if $(IR_IMAGE),spec/ir/debug_peek_allow_ir.tsv)
 BUILD_ID := $(if $(filter 1,$(FIRST_ONLY)),0,$(shell $(PYTHON) tools/gen_build_id.py --tag board=$(BOARD) --tag debug=$(DEBUG) \
 	--tag clk_run=$(SILMA_CLK_RUN) $(if $(filter 1,$(SILMA_LAB)),--tag lab=1) $(if $(filter 1,$(SILMA_DP)),--tag dp=1) $(CSRCS) $(ASRCS) $(HDRS) $(NW_SPEC) \
 	$(DBG_SPEC) tools/gen_never_write.py tools/gen_debug_tables.py))
@@ -352,7 +355,7 @@ LDFLAGS := -mmcs51 --model-large --code-loc 0x0080 --code-size 0xFD80 --xram-loc
 	$(if $(BANK6_SRCS),'-Wl-a BANK6=$(BANK6_LOC)') \
 	$(if $(BANK7_SRCS),'-Wl-a BANK7=$(BANK7_LOC)')
 
-.PHONY: all seq rxphy coef dither curves matrices edid dpcd pdcfg hdcpcfg audiocfg audio-configs osd panel consts dbgcmds keys settings modules firmware firmware-build gates gates-build host-test host-test-arena sim-test gate-selftest clean cache-verify cache-clean \
+.PHONY: all seq rxphy coef dither curves matrices edid dpcd pdcfg hdcpcfg audiocfg audio-configs osd panel consts dbgcmds keys ir settings modules firmware firmware-build gates gates-build host-test host-test-arena sim-test gate-selftest clean cache-verify cache-clean \
 	cache-test tree-id format style regs
 .SECONDARY:
 
@@ -495,13 +498,13 @@ KM_RELS   := $(patsubst %.s,$(KM_B)/%.rel,$(LDR_ASRCS)) $(patsubst %.c,$(KM_B)/%
 keymove: $(KM_B)/km-up.bin $(KM_B)/km-down.bin
 $(KM_B)/%.rel: %.c $(HDRS) Makefile
 	@mkdir -p $(dir $@)
-	$(CC) -c $(LDR_CFLAGS) -o $@ $<
+	$(CC) -c $(LDR_CFLAGS) -DSILMA_KEYMOVE=1 -o $@ $<
 $(KM_B)/%.rel: %.s Makefile
 	@mkdir -p $(dir $@)
 	$(AS) -plosgff $@ $<
 $(KM_B)/up/km_main.rel $(KM_B)/down/km_main.rel: $(KM_B)/%/km_main.rel: loader/km_main.c $(HDRS) Makefile
 	@mkdir -p $(dir $@)
-	$(CC) -c $(LDR_CFLAGS) -DSILMA_KM_$(if $(filter up,$*),UP,DOWN)=1 -o $@ $<
+	$(CC) -c $(LDR_CFLAGS) -DSILMA_KEYMOVE=1 -DSILMA_KM_$(if $(filter up,$*),UP,DOWN)=1 -o $@ $<
 $(KM_B)/km-%.ihx: $(KM_RELS) $(KM_B)/%/km_main.rel
 	$(CC) -mmcs51 --model-large --code-loc 0x0090 --code-size 0x6F70 --xram-loc $(XRAM_LOC) --xram-size $(XRAM_SIZE) \
 		--iram-size 256 -Wl-u -o $@ $(KM_RELS) $(KM_B)/$*/km_main.rel
@@ -516,12 +519,50 @@ $(KM_B)/km-%.bin: $(KM_B)/km-%.ihx tools/ldr_pack.py
 # CORE=1: the core image (spec/first.md "The core image"): the first image with the core test, the code banks and the RUN
 # clock, which it tests by itself at the start. For a board with a first image only: its copies in banks 1 to 7 would lie
 # on what another board keeps there
+# LOOK=1: the panel look (spec/first.md "The panel look"): the core image that also switches the panel's supply on for a
+# moment and reads who the panel is
+# LINK=1: the link look (spec/first.md "The link look"): the panel look that also trains the main link, backlight off
+# COLOUR=1: the colour look (spec/first.md "The colour look"): the link look that also sends plain colours, backlight off
+# LIGHT=1: the colour look that then lights the backlight and shows five colours in turn for 10 minutes, once a start
+LIGHT       ?= 0
+ifeq ($(LIGHT),1)
+override COLOUR := 1
+WHITE_SECONDS ?= 600
+endif
+# HOLD=1: the colour look that then keeps white on for 15 minutes and counts what goes wrong, once a start
+HOLD        ?= 0
+# its seconds; the emulator takes a short one
+WHITE_SECONDS      ?= 900
+ifeq ($(HOLD),1)
+override COLOUR := 1
+endif
+COLOUR      ?= 0
+ifeq ($(COLOUR),1)
+override LINK := 1
+endif
+LINK        ?= 0
+ifeq ($(LINK),1)
+override LOOK := 1
+endif
+# INPUT=1: the input look (spec/first.md "The input look"): the core image that also terminates the HDMI input, counts
+# the clock of the source, locks the PHY and measures the picture, panel off. Not together with LOOK=1 and what is built on it
+INPUT       ?= 0
+ifeq ($(INPUT),1)
+override CORE := 1
+endif
+LOOK        ?= 0
+ifeq ($(LOOK),1)
+ifeq ($(INPUT),1)
+$(error INPUT=1: not together with LOOK=1 (spec/first.md))
+endif
+override CORE := 1
+endif
 CORE        ?= 0
 ifeq ($(CORE),1)
 ifneq ($(FIRST_ONLY),1)
 $(error CORE=1: only for a board that has a first image only (spec/first.md))
 endif
-FIRST_NAME  := first-core
+FIRST_NAME  := $(if $(filter 1,$(LIGHT)),first-light,$(if $(filter 1,$(HOLD)),first-hold,$(if $(filter 1,$(COLOUR)),first-colour,$(if $(filter 1,$(LINK)),first-link,$(if $(filter 1,$(LOOK)),first-look,$(if $(filter 1,$(INPUT)),first-input,first-core))))))
 else
 FIRST_NAME  := first
 endif
@@ -535,17 +576,42 @@ ifeq ($(CORE),1)
 FIRST_CSRCS += loader/first_core.c ip/core/core_test_dbg.c kernel/isr_core_test_dbg.c hal/clk_pll.c
 FIRST_ASRCS += kernel/vec_core_test.s kernel/bankcall.s loader/first_bank.s
 FIRST_WRITES += spec/first/writes_core.tsv
+ifeq ($(INPUT),1)
+FIRST_CSRCS += loader/first_input.c loader/first_rxphy.c loader/first_rxmac.c
+FIRST_WRITES += spec/first/writes_input.tsv
+endif
+ifeq ($(LOOK),1)
+FIRST_CSRCS += loader/first_look.c
+FIRST_WRITES += spec/first/writes_look.tsv
+ifeq ($(LINK),1)
+FIRST_CSRCS += loader/first_link.c
+FIRST_WRITES += spec/first/writes_link.tsv
+ifeq ($(COLOUR),1)
+FIRST_CSRCS += loader/first_colour.c
+FIRST_WRITES += spec/first/writes_colour.tsv
+ifeq ($(LIGHT),1)
+FIRST_WRITES += spec/first/writes_light.tsv
+endif
+endif
+endif
+endif
 else
 FIRST_ASRCS += kernel/vec_core_off.s
 endif
-FIRST_HDRS  := $(HDRS) loader/first_block.h loader/first_core.h loader/first_ddc.h loader/first_int1.h
+FIRST_HDRS  := $(HDRS) loader/first_block.h loader/first_core.h loader/first_ddc.h loader/first_int1.h \
+	loader/first_look.h loader/first_link.h loader/first_colour.h loader/first_input.h
 FIRST_SPEC  := spec/first/debug_peek_allow.tsv spec/first/debug_poke_allow.tsv
-FIRST_BUILD_ID = $(shell $(PYTHON) tools/gen_build_id.py --tag board=$(BOARD) --tag first=1 --tag core=$(CORE) \
+FIRST_BUILD_ID = $(shell $(PYTHON) tools/gen_build_id.py --tag board=$(BOARD) --tag first=1 --tag core=$(CORE) --tag look=$(LOOK) \
+	$(if $(filter 1,$(LINK)),--tag link=1) $(if $(filter 1,$(COLOUR)),--tag colour=1) $(if $(filter 1,$(HOLD)),--tag hold=$(WHITE_SECONDS)) \
+	$(if $(filter 1,$(LIGHT)),--tag light=$(WHITE_SECONDS)) $(if $(filter 1,$(INPUT)),--tag input=1) \
 	$(FIRST_CSRCS) $(FIRST_ASRCS) \
 	$(FIRST_HDRS) $(FIRST_SPEC) board/$(BOARD)/crt0_pins.s tools/gen_debug_tables.py tools/first_edid.py spec/edid_m0.hex)
 FIRST_CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -I$(FIRST_B)/gen -Ichip/$(CHIP) \
 	-Iboard/$(BOARD) -DSILMA_DEBUG=0 -DSILMA_LAB=0 -DSILMA_CLK_RUN=$(CORE) -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_FIRST=1 \
-	$(if $(filter 1,$(CORE)),-DSILMA_FIRST_CORE=1) \
+	$(if $(filter 1,$(CORE)),-DSILMA_FIRST_CORE=1) $(if $(filter 1,$(LOOK)),-DSILMA_FIRST_LOOK=1) \
+	$(if $(filter 1,$(LINK)),-DSILMA_FIRST_LINK=1) $(if $(filter 1,$(COLOUR)),-DSILMA_FIRST_COLOUR=1) \
+	$(if $(filter 1,$(HOLD)),-DSILMA_FIRST_HOLD=$(WHITE_SECONDS)u) $(if $(filter 1,$(LIGHT)),-DSILMA_FIRST_LIGHT=$(WHITE_SECONDS)u) \
+	$(if $(filter 1,$(INPUT)),-DSILMA_FIRST_INPUT=1) \
 	-DSILMA_BOARD_$(BOARD)=1 -DSILMA_IDATA_LOC=$(IDATA_LOC)u
 firstobj     = $(FIRST_B)/obj/$(call modname,$(1)).rel
 FIRST_RELS  := $(foreach s,$(FIRST_ASRCS) $(FIRST_CSRCS),$(call firstobj,$(s))) $(FIRST_B)/obj/first_edid.rel
@@ -587,7 +653,7 @@ $(FIRST_B)/first.ihx: $(FIRST_RELS)
 		--iram-size 256 --idata-loc $(IDATA_LOC) -Wl-u -Wl-j -o $@ $(FIRST_RELS)
 $(FIRST_B)/manifest.json: $(FIRST_B)/first.ihx $(FIRST_WRITES) tools/gates/gate_first.py tools/first_pack.py
 	$(PYTHON) tools/gates/gate_first.py $(FIRST_B) $(CHIP) $(FIRST_WRITES)
-	$(PYTHON) tools/first_pack.py $(FIRST_B) $(BOARD) $(CHIP) $(FIRST_BUILD_ID) $(CORE)
+	$(PYTHON) tools/first_pack.py $(FIRST_B) $(BOARD) $(CHIP) $(FIRST_BUILD_ID) $(if $(filter 1,$(LIGHT)),light,$(if $(filter 1,$(HOLD)),hold,$(if $(filter 1,$(COLOUR)),colour,$(if $(filter 1,$(LINK)),link,$(if $(filter 1,$(LOOK)),look,$(if $(filter 1,$(INPUT)),input,$(CORE)))))))
 
 # compile check of the chip-neutral layers against a second chip (spec/chip/README.md, "Second chip"): no link, no
 # image; 'make gates' runs the same script as gate chipcompile. CHIP2 = the first chip of spec/chip/ that is not the
@@ -801,9 +867,9 @@ panel:
 	$(PYTHON) tools/gen_panel.py
 
 # named constants of spec rows (tools/gen_consts.py JOBS): the committed headers must equal a fresh generation
-CONSTS_SPEC := spec/chip/$(CHIP)/dpll_fit.tsv spec/chip/$(CHIP)/learn_grid.tsv spec/video/disp_timing.tsv spec/video/hr_disp.tsv spec/video/hr_lq.tsv spec/video/hr_lab.tsv spec/video/hr2.tsv spec/video/lab_tcrc.tsv spec/video/lab_ring.tsv spec/video/rx_timing.tsv spec/video/lq_limits.tsv spec/video/learn_limits.tsv spec/video/policy_limits.tsv spec/video/avi_fields.tsv spec/colour/range.tsv spec/colour/luma.tsv spec/colour/sharp.tsv spec/colour/contrast.tsv spec/colour/dither.tsv spec/colour/pipe.tsv spec/power/pwr_timing.tsv spec/power/hr_pwr.tsv spec/core_test.tsv \
+CONSTS_SPEC := spec/chip/$(CHIP)/dpll_fit.tsv spec/chip/$(CHIP)/learn_grid.tsv spec/video/disp_timing.tsv spec/video/hr_disp.tsv spec/video/hr_lq.tsv spec/video/hr_lab.tsv spec/video/hr2.tsv spec/video/lab_tcrc.tsv spec/video/lab_ring.tsv spec/video/rx_timing.tsv spec/video/lq_limits.tsv spec/video/learn_limits.tsv spec/video/policy_limits.tsv spec/video/avi_fields.tsv spec/colour/range.tsv spec/colour/luma.tsv spec/colour/sharp.tsv spec/colour/contrast.tsv spec/colour/dither.tsv spec/colour/pipe.tsv spec/power/pwr_timing.tsv spec/power/hr_pwr.tsv spec/core_test.tsv spec/cec/timing.tsv spec/cec/messages.tsv \
 	spec/panel/$(PANEL).tsv spec/panel/$(PANEL)_policy.tsv spec/update/format.tsv spec/update/protocol.tsv spec/board/$(BOARD)_update.tsv \
-	chip/$(CHIP)/chip_dpll_fit.h chip/$(CHIP)/chip_learn_grid.h svc/disp_timing.h svc/hr_disp.h svc/hr_lq.h svc/hr_lab.h svc/hr2.h svc/lab_tcrc.h svc/lab_ring.h svc/rx_timing.h lib/lq_limits.h lib/learn_limits.h lib/policy_limits.h svc/avi_fields.h ip/colour/colour_range.h ip/colour/colour_luma.h ip/colour/colour_sharp.h ip/colour/colour_contrast.h ip/colour/colour_dither.h ip/colour/colour_pipe.h svc/pwr_timing.h svc/hr_pwr.h ip/core/core_test_blk.h \
+	chip/$(CHIP)/chip_dpll_fit.h chip/$(CHIP)/chip_learn_grid.h svc/disp_timing.h svc/hr_disp.h svc/hr_lq.h svc/hr_lab.h svc/hr2.h svc/lab_tcrc.h svc/lab_ring.h svc/rx_timing.h lib/lq_limits.h lib/learn_limits.h lib/policy_limits.h svc/avi_fields.h ip/colour/colour_range.h ip/colour/colour_luma.h ip/colour/colour_sharp.h ip/colour/colour_contrast.h ip/colour/colour_dither.h ip/colour/colour_pipe.h svc/pwr_timing.h svc/hr_pwr.h ip/core/core_test_blk.h hal/cec_timing.h lib/cec_words.h \
 	panel/$(PANEL)_policy.h lib/upd_fmt.h lib/upd_proto.h board/$(BOARD)/upd_layout.h
 $(GEN)/consts.ok: $(CONSTS_SPEC) tools/gen_consts.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
@@ -848,8 +914,20 @@ $(GEN)/keys.ok: $(KEYS_SPEC) tools/gen_keys.py tools/osd_design.py tools/style/c
 	$(PYTHON) tools/gen_keys.py --check
 	@touch $@
 
-keys:
+# every key set of the board: the rocker's here, the infrared remote's in ir
+keys: ir
 	$(PYTHON) tools/gen_keys.py
+
+# the infrared remote (spec/ir/README.md): the committed files must equal a fresh generation
+IR_SPEC := spec/ir/decoder.tsv spec/ir/nec.tsv spec/ir/remotes.tsv spec/ir/boards.tsv lib/key_event.h chip/$(CHIP)/chip_cfg.h ip/ir/ir_nec.h \
+	board/$(BOARD)/ir_cfg.h board/$(BOARD)/ir_cfg.c
+$(GEN)/ir.ok: $(IR_SPEC) tools/gen_ir.py tools/style/cfmt.py $(CFG)
+	@mkdir -p $(GEN)
+	$(PYTHON) tools/gen_ir.py --check
+	@touch $@
+
+ir:
+	$(PYTHON) tools/gen_ir.py
 
 # saved settings, the board's flash layout and the VCP list (spec/settings/, spec/ddcci/,
 # spec/board/<board>_flash_write.tsv checked against spec/board/<board>_flash.tsv)
@@ -869,12 +947,12 @@ $(B)/unlinked/unlinked.txt: $(UNLINKED_SRCS) $(HDRS) $(CFG) tools/unlinked_areas
 	@cat $@
 
 # the debug slave's peek and poke allowlists (kernel/isr_exint1.c); LAB builds also the LAB write table (svc/svc_lab.c),
-# DEBUG DP builds also the peek rows of the USB-C / DP receiver pages behind the gate TC (spec/dp/debug_peek_allow_dp.tsv).
-# One run makes both files (grouped target), before the modules that include the header
+# DEBUG DP builds also the peek rows of the USB-C / DP receiver pages behind the gate TC (spec/dp/debug_peek_allow_dp.tsv),
+# the images with the infrared decoder the peek row of its page. One run makes both files (grouped target), before the modules that include the header
 $(GEN)/dbg_tables.h $(GEN)/dbg_tables.json &: $(DBG_SPEC) tools/gen_debug_tables.py tools/board_spec.py spec/chip/$(CHIP)/boot.tsv $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/gen_debug_tables.py spec $(GEN) $(if $(filter 1,$(SILMA_LAB)),--lab) \
-		$(if $(filter 1-1,$(DEBUG)-$(SILMA_DP)),--dp)
+		$(if $(filter 1-1,$(DEBUG)-$(SILMA_DP)),--dp) $(if $(IR_IMAGE),--ir)
 
 $(OBJ)/%.rel: | $(GEN)/dbg_tables.h
 	@mkdir -p $(OBJ)
@@ -933,7 +1011,7 @@ ifeq ($(FORCE_GATES),1)
 endif
 $(GATES)/PASS: $(LNK)/silma.ihx $(GEN)/nw_rules.json $(GEN)/dbg_tables.json $(GEN)/fields.json $(GEN)/seq_tables.json \
 		$(GEN)/rxphy_bands.ok $(GEN)/scaler_coef.ok $(GEN)/dither_tables.ok $(GEN)/colour_curves.ok $(GEN)/colour_matrices.ok $(GEN)/edid_cfg.ok $(GEN)/dpcd_caps.ok $(GEN)/pd_cfg.ok $(GEN)/hdcp_cfg.ok $(GEN)/audio_cfg.ok $(GEN)/osd_glyphs.ok $(GEN)/osd_tables.ok $(GEN)/panel_cfg.ok \
-		$(GEN)/consts.ok $(GEN)/dbgcmds.ok $(GEN)/keys.ok $(GEN)/modules.ok $(B)/unlinked/unlinked.txt $(REPO_FILES) $(CFG) $(TREE)
+		$(GEN)/consts.ok $(GEN)/dbgcmds.ok $(GEN)/keys.ok $(GEN)/ir.ok $(GEN)/modules.ok $(B)/unlinked/unlinked.txt $(REPO_FILES) $(CFG) $(TREE)
 	@mkdir -p $(GATES)
 	rm -f $@
 	SDCC_BIN=$(SDCC_BIN) CHIP=$(CHIP) BOARD=$(BOARD) PANEL=$(PANEL) LAYOUT=$(LAYOUT) CFLAGS='$(CFLAGS)' PYTHON=$(PYTHON) SILMA_JOBS=$(SILMA_JOBS) \
@@ -952,7 +1030,7 @@ endif
 gates-build: $(GATES)/PASS
 
 # the packed outputs pass gate_bootmark.py (marker bytes, sector list, write-order stage image) or are all removed
-$(OUT)/manifest.json: $(GATES)/PASS tools/pack.py tools/gates/gate_bootmark.py tools/gates/gate_hdcpguard.py tools/board_spec.py \
+$(OUT)/manifest.json: $(GATES)/PASS tools/pack.py tools/dbg_cmds.py tools/gates/gate_bootmark.py tools/gates/gate_hdcpguard.py tools/board_spec.py \
 		spec/chip/$(CHIP)/boot.tsv spec/board/$(BOARD)_flash.tsv \
 		$(if $(filter l1b,$(LAYOUT)),spec/board/$(BOARD)_flash_l1b.tsv tools/fwpkg.py spec/update/format.tsv spec/board/$(BOARD)_update.tsv $(LOADER_BIN))
 	rm -rf $(CURDIR)/$(OUT)
@@ -1069,6 +1147,7 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(HT)/test_mccs
 	$(HT)/test_svc_ddcci
 	$(HT)/test_svc_ddcci_audio
+	$(HT)/test_svc_ddcci_dp
 	$(HT)/test_svc_led
 	$(HT)/test_led_pwm
 	$(HT)/test_led_soft
@@ -1080,6 +1159,9 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(HT)/test_svc_audio_run_dp
 	$(HT)/test_dp_audio
 	$(HT)/test_svc_keys
+	$(HT)/test_ir
+	$(HT)/test_cec
+	$(HT)/test_cec_tv
 	$(HT)/test_svc_menu
 	$(HT)/test_svc_menu_dp
 	$(HT)/test_svc_menu_dp_dbg
@@ -1109,6 +1191,7 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(PYTHON) tests/host/test_asm_flatten.py
 	$(PYTHON) tests/host/test_first.py $(SDCC_BIN)
 	$(PYTHON) tests/host/test_gen_regs.py
+	$(PYTHON) tests/host/test_gen_ir.py
 	$(PYTHON) tests/host/test_gen_seq.py
 	$(PYTHON) tests/host/test_gen_dpcd.py
 	$(PYTHON) tests/host/test_gen_pd_cfg.py
@@ -1146,21 +1229,27 @@ $(HT)/test_settings_log: tests/host/test_settings_log.c lib/settings_log.c lib/s
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_settings_log.c lib/settings_log.c lib/settings_values.c
 
 # DDC/CI request checks and reply bytes against ddcutil-style transcripts (spec/ddcci/README.md)
-$(HT)/test_mccs: tests/host/test_mccs.c lib/mccs.c lib/mccs.h lib/records.h lib/settings_values.h $(HTHDRS)
+$(HT)/test_mccs: tests/host/test_mccs.c lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/records.h lib/settings_values.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_mccs.c lib/mccs.c
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_mccs.c lib/mccs.c lib/mccs_caps.c
 
 # the 0x35 / 0x37 share of the DDC/CI service over a fake slave (spec/ddcci/README.md "Silma's share rule")
-$(HT)/test_svc_ddcci: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc.h svc/svc_upd.h ip/dbgslave/dbgslave_ci.h kernel/k.h \
-		lib/mccs.c lib/mccs.h lib/records.h lib/settings_values.h $(HTHDRS)
+$(HT)/test_svc_ddcci: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc_vcp.c svc/svc_vcp.h svc/svc.h svc/svc_upd.h ip/dbgslave/dbgslave_ci.h kernel/k.h \
+		ip/colour/contrast.h ip/colour/colour_contrast.h ip/colour/colour_presets.h lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/colour_image.h lib/records.h lib/settings_values.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/settings_values.c
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
 
 # the same in an image with the audio output: its VCP codes (spec/ddcci/vcp.tsv image = audio)
-$(HT)/test_svc_ddcci_audio: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc.h svc/svc_upd.h ip/dbgslave/dbgslave_ci.h kernel/k.h \
-		lib/mccs.c lib/mccs.h lib/records.h lib/settings_values.h lib/audio_image.h $(HTHDRS)
+$(HT)/test_svc_ddcci_audio: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc_vcp.c svc/svc_vcp.h svc/svc.h svc/svc_upd.h ip/dbgslave/dbgslave_ci.h kernel/k.h \
+		ip/colour/contrast.h ip/colour/colour_contrast.h ip/colour/colour_presets.h lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/colour_image.h lib/records.h lib/settings_values.h lib/audio_image.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/settings_values.c
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
+
+# the same in a DEBUG DP image: the audio codes without those of the user colours (lib/colour_image.h); listed here, not
+# in the long line of host-test
+host-test: $(HT)/test_svc_ddcci_dp
+$(HT)/test_svc_ddcci_dp: $(HT)/test_svc_ddcci_audio
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_DP=1 -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
 
 $(HT)/test_reg_split: tests/host/test_reg_split.c hal/reg.h chip/$(CHIP)/chip_fields.h $(HTHDRS)
 	@mkdir -p $(HT)
@@ -1180,7 +1269,7 @@ $(HT)/test_key_event: tests/host/test_key_event.c lib/key_event.c lib/key_event.
 
 # the menu state machine driven through the key events with every key set over the pages of spec/osd/menu.tsv
 $(HT)/test_osd_menu: tests/host/test_osd_menu.c lib/osd_menu.c lib/osd_menu.h lib/key_event.c lib/key_event.h \
-		lib/key_timing.h tests/host/key_sets.h tests/host/menu_pages.h lib/records.h $(HTHDRS)
+		lib/key_timing.h tests/host/key_sets.h tests/host/menu_pages.h tests/host/osd_menu_check.h lib/records.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_osd_menu.c lib/osd_menu.c lib/key_event.c
 
@@ -1340,7 +1429,7 @@ $(HT)/test_scaler_blank: tests/host/test_scaler_blank.c ip/scaler/scaler.c ip/sc
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -o $@ tests/host/test_scaler_blank.c
 
 # the Contrast setting on a model of the gain port: every code, the stage bit last (design:colour "Contrast")
-$(HT)/test_contrast: tests/host/test_contrast.c ip/colour/contrast.c ip/colour/contrast.h ip/colour/colour_presets.h ip/colour/colour_contrast.h ip/colour/colour_pipe.h \
+$(HT)/test_contrast: tests/host/test_contrast.c ip/colour/contrast.c ip/colour/contrast.h lib/colour_image.h ip/colour/colour_presets.h ip/colour/colour_contrast.h ip/colour/colour_pipe.h \
 		hal/reg.h chip/chip.h chip/$(CHIP)/chip_cfg.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_contrast.c
@@ -1355,7 +1444,7 @@ $(HT)/test_disp_sleep: tests/host/test_disp_sleep.c svc/svc_disp_sleep.c svc/svc
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_disp_sleep.c
 # the clock part of the power saving: block clocks, M2PLL and delay loops, in order
-$(HT)/test_clk_sleep: tests/host/test_clk_sleep.c svc/svc_clk_sleep.c svc/svc.h hal/clk.h hal/delay.h ip/edp/edp.h kernel/k.h $(HTHDRS)
+$(HT)/test_clk_sleep: tests/host/test_clk_sleep.c svc/svc_clk_sleep.c svc/svc.h svc/svc_cec.h ip/cec/cec.h hal/clk.h hal/delay.h ip/edp/edp.h kernel/k.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_clk_sleep.c
 # the display colour stage verbs on a register model of the gamma table port and the gain / offset port
@@ -1364,7 +1453,7 @@ $(HT)/test_colour: tests/host/test_colour.c ip/colour/colour.c ip/colour/colour.
 		ip/colour/colour_curves.c ip/colour/colour_curves.h tests/host/colour_curve_vectors.h tests/host/colour_ig_vectors.h \
 		ip/colour/colour_matrices.c ip/colour/colour_matrices.h tests/host/colour_matrix_vectors.h tests/host/colour_pg_vectors.h chip/chip.h chip/$(CHIP)/chip_cfg.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_colour.c
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_colour.c -lm
 # the C5 49 colour proof command: frame-synced matrix and input gamma enables (BL-255), fakes log the calls
 $(HT)/test_svc_colour_dbg: tests/host/test_svc_colour_dbg.c svc/svc_colour_dbg.c ip/colour/colour.h ip/colour/colour_pipe.h ip/colour/colour_matrices.h \
 		ip/colour/colour_curves.h ip/colour/shp.h ip/scaler/scaler.h kernel/k.h kernel/dbg_cmd.h svc/svc.h $(HTHDRS)
@@ -1457,15 +1546,16 @@ $(HT)/test_seq_dp: tests/host/test_seq.c lib/seq.c lib/seq.h chip/$(CHIP)/seq_ta
 # core lib/upd_*.c takes its flash primitives from the loader or the image that links it, and is tested by test_upd
 # and test_silma_update with a fake NOR part instead.
 HOST_CORE_SVC := svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_hdmi_pwr.c svc/svc_disp.c svc/svc_disp_pic.c svc/svc_osd.c svc/svc_osd_live.c
-HOST_CORE_SRCS := $(filter-out lib/seq.c lib/upd_%.c,$(sort $(wildcard lib/*.c))) $(HOST_CORE_SVC)
+HOST_CORE_SRCS := $(filter-out lib/seq.c lib/upd_%.c,$(sort $(wildcard lib/*.c))) board/$(BOARD)/ir_cfg.c $(HOST_CORE_SVC)
 FAKE_IP := tests/host/fake_ip/fake_ip.c tests/host/fake_ip/fake_ip.h
 
 .PHONY: host-core
-host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_dp $(HT)/test_svc_disp $(HT)/test_svc_osd $(HT)/test_svc_osd_dbg \
+host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/test_svc_hdmi_dp $(HT)/test_svc_disp $(HT)/test_svc_osd $(HT)/test_svc_osd_dbg \
 		$(HT)/test_svc_osd_dp \
 		$(HT)/test_int1_dbg $(HT)/test_int1_dbg_dp $(HT)/test_int1_peek
 	$(HT)/test_fake_ip
 	$(HT)/test_svc_hdmi
+	$(HT)/test_svc_hdmi_cec
 	$(HT)/test_svc_hdmi_dp
 	$(HT)/test_svc_disp
 	$(HT)/test_svc_osd
@@ -1487,6 +1577,12 @@ $(HT)/test_svc_hdmi: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS) $(H
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c tests/host/fake_ip/fake_ip.c \
 		$(HOST_CORE_SRCS)
+
+# the receiver with the HDMI CEC service of the DEBUG images (spec/power/power.md "Standby and wake over CEC")
+$(HT)/test_svc_hdmi_cec: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSVC_CEC_IMAGE=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
+		tests/host/fake_ip/fake_ip.c $(HOST_CORE_SRCS)
 
 # the receiver as the DP build has it (svc_hdmi.c, svc_hdmi_glitch.c and svc_hdmi_pwr.c with SILMA_DP, the input service as stubs in
 # the test): the look held while the DP input holds the receive path (spec/dp/README.md "Input select")
@@ -1614,7 +1710,7 @@ $(HT)/test_led_soft: tests/host/test_led_soft.c hal/led_soft.c hal/led_soft.h bo
 
 # the settings service over a fake flash engine: release (load at boot) and DEBUG (SL.ARM, B3.2 hook)
 SVC_SET_DEPS := tests/host/test_svc_set.c svc/svc_set.c svc/svc.h kernel/k.h ip/flash/flash.h \
-	hal/bl_pwm.h board/$(BOARD)/flash_layout.h lib/settings_log.c lib/settings_log.h \
+	hal/bl_pwm.h ip/colour/colour_presets.h board/$(BOARD)/flash_layout.h lib/settings_log.c lib/settings_log.h \
 	lib/settings_values.c lib/settings_values.h lib/records.h $(HTHDRS)
 SVC_SET_SRCS := tests/host/test_svc_set.c lib/settings_log.c lib/settings_values.c
 $(HT)/test_svc_set: $(SVC_SET_DEPS)
@@ -1649,7 +1745,28 @@ $(HT)/test_svc_keys: tests/host/test_svc_keys.c svc/svc_keys.c lib/key_scan.c li
 	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -o $@ tests/host/test_svc_keys.c lib/key_scan.c lib/key_event.c \
 		board/$(BOARD)/keys_cfg.c
 
-$(HT)/test_svc_menu: tests/host/test_svc_menu.c svc/svc_menu.c lib/osd_menu.c lib/osd_menu.h lib/key_event.h \
+# the infrared remote with a fake decoder (spec/ir/README.md)
+host-test: $(HT)/test_ir
+$(HT)/test_ir: tests/host/test_ir.c svc/svc_ir.c svc/svc_ir.h lib/ir_key.c lib/ir_key.h lib/key_event.h ip/ir/ir.h \
+		board/$(BOARD)/ir_cfg.c board/$(BOARD)/ir_cfg.h kernel/dbg_cmd.h svc/svc.h kernel/k.h lib/records.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -o $@ tests/host/test_ir.c svc/svc_ir.c lib/ir_key.c board/$(BOARD)/ir_cfg.c
+
+# the CEC driver on a simulated line (spec/cec/README.md)
+host-test: $(HT)/test_cec
+$(HT)/test_cec: tests/host/test_cec.c tests/host/cec_isr_host.h hal/cec_bit.h hal/cec_isr.h hal/cec_timing.h hal/clk.h ip/cec/cec.h ip/cec/cec_soft.c svc/svc_cec.c svc/svc_cec.h svc/svc_hdmi_pwr.h lib/cec_tv.c lib/cec_tv.h lib/cec_words.h lib/xcopy.c lib/xcopy.h \
+		board/$(BOARD)/cec_pin.h kernel/dbg_cmd.h kernel/k.h chip/$(CHIP)/chip_cfg.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -o $@ tests/host/test_cec.c svc/svc_cec.c lib/cec_tv.c lib/xcopy.c
+
+# the display's answers as a TV on the CEC bus (spec/cec/README.md)
+host-test: $(HT)/test_cec_tv
+$(HT)/test_cec_tv: tests/host/test_cec_tv.c lib/cec_tv.c lib/cec_tv.h lib/cec_words.h hal/cec_timing.h board/$(BOARD)/edid_bytes.c \
+		board/$(BOARD)/board.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_cec_tv.c lib/cec_tv.c board/$(BOARD)/edid_bytes.c
+
+$(HT)/test_svc_menu: tests/host/test_svc_menu.c tests/host/osd_menu_check.h svc/svc_menu.c lib/osd_menu.c lib/osd_menu.h lib/key_event.h \
 		lib/settings_values.c lib/settings_values.h \
 		lib/key_timing.h board/$(BOARD)/menu_cfg.c board/$(BOARD)/menu_cfg.h ip/osd/osd_tiles.h ip/osd/osd_tables.h \
 		svc/svc.h kernel/k.h lib/records.h $(HTHDRS)
@@ -1658,7 +1775,7 @@ $(HT)/test_svc_menu: tests/host/test_svc_menu.c svc/svc_menu.c lib/osd_menu.c li
 		board/$(BOARD)/menu_cfg.c
 
 # the same over the DP build's menu table and OSD header (variant/dp/: picture / Input -> input_sel)
-$(HT)/test_svc_menu_dp: tests/host/test_svc_menu.c svc/svc_menu.c lib/osd_menu.c lib/osd_menu.h lib/key_event.h \
+$(HT)/test_svc_menu_dp: tests/host/test_svc_menu.c tests/host/osd_menu_check.h svc/svc_menu.c lib/osd_menu.c lib/osd_menu.h lib/key_event.h \
 		lib/settings_values.c lib/settings_values.h \
 		lib/key_timing.h variant/dp/board/$(BOARD)/menu_cfg.c variant/dp/board/$(BOARD)/menu_cfg.h \
 		variant/dp/ip/osd/osd_tiles.h ip/osd/osd_tables.h svc/svc.h kernel/k.h lib/records.h $(HTHDRS)
@@ -1706,7 +1823,7 @@ $(HT)/test_svc_dp_dbg: tests/host/test_svc_dp.c svc/svc_dp.c svc/svc.h kernel/k.
 
 # the shared receive path under a silent DP source: the DP receiver service, its verbs, the receiver driver and the
 # training answer on a register model; a link setting alone or a source gone in a training gives the path back
-$(HT)/test_dp_path: tests/host/test_dp_path.c svc/svc_dp.c ip/dp_rx/in_dp.c ip/dp_rx/dp_rx.c ip/dp_rx/dp_rx.h ip/dp_rx/dp_lane.h lib/dp_sink.c \
+$(HT)/test_dp_path: tests/host/test_dp_path.c svc/svc_dp.c ip/dp_rx/in_dp.c ip/dp_rx/dp_rx.c ip/dp_rx/dp_rx.h ip/dp_rx/dp_caps.c ip/dp_rx/dp_caps.h ip/dp_rx/dp_lane.h lib/dp_sink.c \
 		ip/dp_rx/dp_stream.c ip/dp_rx/dp_stream.h ip/ddc/ddc_dp.c ip/ddc/ddc.h ip/measure/measure.h lib/dp_clk.c lib/dp_clk.h lib/long_div.c \
 		lib/dp_sink.h lib/dp_msa.c lib/dp_msa.h lib/dpcd.h lib/xcopy.c svc/svc.h kernel/k.h ip/in/in.h ip/typec/typec.h lib/pd.h \
 		lib/seq.h hal/reg.h chip/$(CHIP)/fields.h $(HTHDRS)

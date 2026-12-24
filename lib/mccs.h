@@ -72,6 +72,9 @@
 /* caps-chunk: string bytes of a capabilities reply that fits a slave buffer of buf bytes */
 #define MCCS_CAPS_CHUNK_FOR(buf) ((uint8_t)((buf) - MCCS_CAPS_OVERHEAD))
 
+/* DDC/CI 1.1: bytes of a reply its length byte does not count: 6E, the length byte, the checksum */
+#define MCCS_REPLY_EXTRA 3u
+
 /* reply sizes in bytes, the leading 6E included (DDC/CI 1.1) */
 #define MCCS_VCP_REPLY_SIZE    11u /* 6E 88 02 rc vc tp mh ml ch cl cs */
 #define MCCS_TIMING_REPLY_SIZE 9u  /* 6E 06 4E ss hh hl vh vl cs */
@@ -103,8 +106,7 @@ uint8_t mccs_parse(uint8_t sub, const uint8_t XDATA *buf, uint8_t n,
 uint16_t mccs_clamp(uint16_t value, uint16_t max);
 uint8_t mccs_reply_vcp(uint8_t XDATA *out, uint8_t vcp, bool supported, uint8_t type, uint16_t max,
 		       uint16_t cur);
-uint8_t mccs_reply_caps(uint8_t XDATA *out, uint16_t offset, const char CODE *caps,
-			uint16_t caps_len, uint8_t chunk_max);
+uint8_t mccs_reply_caps(uint8_t XDATA *out, uint16_t offset, uint8_t chunk_max) BANKED;
 uint8_t mccs_reply_timing(uint8_t XDATA *out, uint8_t status, uint16_t h_10hz, uint16_t v_centihz);
 uint16_t mccs_vfreq(volatile struct mccs_vf XDATA *w);
 uint8_t mccs_reply_null(uint8_t XDATA *out) MCCS_ENTRY;

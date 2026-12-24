@@ -10,6 +10,8 @@ its own (LDR_B) on the target compiler, and its packer tools/ldr_pack.py:
     0xFE00-0xFFFF erased, the hand-over bytes at 0x0078 (UP.B.HAND), the code below the marker sector
   * no banked call and no banked-call trampoline in the link (the loader has no code banking), internal RAM data
     within the loader's small budget (no spill growth of lib/upd: 0 B of the core)
+  * UP.L.BP: the write window opens with the status that protects bank 0 alone (24h, the loader_unlock_sr1 of the board
+    table), and ldr_main() opens and closes it after the PLL clock and before upd_boot()
   * ldr_pack.py refuses (nothing written) a byte linked in the marker sector, a byte at 0xFE00+, other hand-over
     bytes, a record type of a banked link, and a bad checksum
 """
@@ -23,6 +25,9 @@ HAND_AT = 0x0078
 HAND = bytes([0xF0] + [0x00] * 7)       # MOVX @DPTR,A + 7 x NOP (UP.B.HAND)
 TOP_FREE = 0xFE00
 DATA_MAX = 16                           # DSEG of the loader link (11 B today: register bank 0 and spills; core 0)
+WINDOW_SR1 = ['24', 'fc']               # open = bank 0 alone protected, closed = the whole part
+MAIN_CALLS = ['ldr_fl_init', 'clock_pll', 'flash_lock', 'upd_boot', 'ldr_fl_close', 'clock_xtal']
+LOCK_CALLS = ['ldr_fl_ready', 'ldr_fl_close']
 fails = 0
 
 
@@ -93,6 +98,15 @@ def main():
             m = re.search(r'^%s\s+\S+\s+([0-9A-F]+)\s*=\s*(\d+)\.\s*bytes' % seg, mp, re.M)
             n = int(m.group(2)) if m else 0
             check(n <= DATA_MAX, '%s %d B <= %d' % (seg, n, DATA_MAX))
+        # UP.L.BP on the compiler's output: the window's status, and the order of the calls of ldr_main()
+        asm = open(os.path.join(ldr, 'loader', 'ldr_flport.asm')).read()
+        sr1 = re.findall(r'^\tmov\tdpl, ?#0x([0-9a-f]{2})\n\t[la]call\t_fl_wrsr$', asm, re.M)
+        check(sr1 == WINDOW_SR1, 'write window opens / closes with SR1 %s, want %s' % (sr1, WINDOW_SR1))
+        asm = open(os.path.join(ldr, 'loader', 'ldr_main.asm')).read()
+        for fn, want in (('ldr_main', MAIN_CALLS), ('flash_lock', LOCK_CALLS)):
+            m = re.search(r'^_%s:\n(.*?)(?=^;-+\n;Allocation info|\Z)' % fn, asm, re.M | re.S)
+            got = re.findall(r'^\t(?:[la]call|ljmp)\t_(\w+)$', m.group(1), re.M) if m else []
+            check(got[:len(want)] == want, '%s calls %s' % (fn, ', '.join(got)))
         code = max(a for a in range(MARKER_AT) if img[a] != 0xFF)
         print('     loader code up to 0x%04X (%d B below the marker sector free)' % (code, MARKER_AT - 1 - code))
 

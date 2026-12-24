@@ -89,6 +89,11 @@
  * saving panel wakes, a key-woken one stays on (the next free SVC_HDMI bit)
  */
 #define EV_KEY 6u
+/*
+ * SVC_HDMI, posted by SVC_KEYS (svc/svc_cec.c, images with HDMI CEC): a source asks for its picture
+ * or sends the display to sleep; svc_cec_sleep says which (the next free SVC_HDMI bit)
+ */
+#define EV_CEC 7u
 /* SVC_DBG: seek the display blank for a colour stage write (BL-255; the next free bit) */
 #define EV_COLOUR_SYNC 4u
 /* SVC_DISP event bits (its own space; 0/1 = EV_START/EV_TIMER, so the first free is 2) */
@@ -202,6 +207,7 @@ STATIC_ASSERT(EV_IN_SHOW < EV_BITS, "an event bit number is above the pending ma
 STATIC_ASSERT(EV_LAB < EV_BITS, "an event bit number is above the pending mask width");
 STATIC_ASSERT(EV_IN_AVMUTE < EV_BITS, "an event bit number is above the pending mask width");
 STATIC_ASSERT(EV_PNL_VIDEO < EV_BITS, "an event bit number is above the pending mask width");
+STATIC_ASSERT(EV_CEC < EV_BITS, "an event bit number is above the pending mask width");
 STATIC_ASSERT(EV_JOB < EV_BITS, "an event bit number is above the pending mask width");
 STATIC_ASSERT(EV_PNL_WAKE < EV_BITS, "an event bit number is above the pending mask width");
 STATIC_ASSERT(EV_PNL_KEYWAKE < EV_BITS, "an event bit number is above the pending mask width");

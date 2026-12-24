@@ -50,7 +50,9 @@ Outputs in DIR:
                      banks, the settings and the board's HDCP data)
   NAME-writeplan.txt the write order of BM5 with the SHA-256 of the marker sector in each stage
                      (tools/flash/bm5_stages.py makes the three sector sets from a readback of the board)
-  manifest.json      build id, variant, sizes, SHA-256 of every output, toolchain lock
+  manifest.json      build id, variant, sizes, SHA-256 of every output, toolchain lock; dbg_args = the highest argument
+                     values the debug commands take (spec/debug_cmds.tsv rows *_MAX*; empty in a release image, which
+                     serves no command), so that a host tool knows them without the source tree
   OFL.txt            with a bank 2, 3 or 4 (the OSD tiles are Derived Font Software of Inter): the licence text
                      third_party/inter/OFL.txt next to the flash files (OFL condition 2, third_party/inter/README.md)
   --extra files      copied as they are (the linker's .noi and .map for the emulator and the bench tools);
@@ -86,6 +88,7 @@ import argparse, hashlib, json, os, pathlib, sys
 TOOLS = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(TOOLS)]
 import board_spec  # noqa: E402
+import dbg_cmds  # noqa: E402
 
 BANK = 0x10000
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -184,6 +187,12 @@ def write_extras(a, extras):
             rel = os.path.join(sub, os.path.basename(src))
             open(os.path.join(a.out, rel), 'wb').write(b)
             extras[rel] = sha(b)
+
+
+def dbg_args(a):
+    """manifest dbg_args: {NAME: value} of the argument limits of this source tree (tools/dbg_cmds.py)"""
+    v = dict(x.split('=', 1) for x in a.variant)
+    return {k: n for k, n in sorted(dbg_cmds.ARGS.items()) if '_MAX' in k} if v.get('debug') == '1' else {}
 
 
 def l1b_variant(a):
@@ -367,6 +376,7 @@ def pack_l1b(a, bt):
         'name': a.name,
         'build_id': a.build_id.rstrip('uU'),
         'variant': dict(v.split('=', 1) for v in a.variant),
+        'dbg_args': dbg_args(a),
         'layout': 'l1b',
         'home_bank': L1B_HOME,
         'code_bytes': code,
@@ -604,6 +614,7 @@ def main():
         'name': a.name,
         'build_id': a.build_id.rstrip('uU'),
         'variant': dict(v.split('=', 1) for v in a.variant),
+        'dbg_args': dbg_args(a),
         'code_bytes': len(code),
         'code_top': '0x%04X' % top,
         'code_limit': '0x%04X' % a.code_limit,

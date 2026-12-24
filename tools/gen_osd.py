@@ -199,7 +199,8 @@ BLEND_LEVEL_MAX = BLEND_STEPS - 1  # 8-bit level register
 
 @functools.lru_cache(maxsize=None)
 def style_blend():
-    """(level, palette entry) of the panel colour blend: style.tsv blend_opacity, style_palette.tsv entry 'card'.
+    """([level, level of the setting Low], palette entry) of the panel colour blend: style.tsv blend_opacity and
+    blend_opacity_low, style_palette.tsv entry 'card'.
     The level L is the video's weight in 256ths: out = osd + floor((video - osd) x L / 256), so L = 0 is the opaque
     OSD and 255 the most video there is [OF-OSD-ALPHA]:
     level = round((1 - opacity) x 256), half up, at most 255."""
@@ -209,11 +210,14 @@ def style_blend():
             lines = [ln.rstrip('\n').split('\t') for ln in f if ln.strip() and not ln.startswith('#')]
         head = lines[0]
         rows[path] = {r[head.index(key)]: dict(zip(head, r)) for r in lines[1:]}
-    opacity = float(rows[os.path.join(OSD, 'style.tsv')]['blend_opacity']['value'])
-    if not 0.0 <= opacity <= 1.0:
-        die('style.tsv blend_opacity %r outside 0..1' % opacity)
+    levels = []
+    for item in ('blend_opacity', 'blend_opacity_low'):
+        opacity = float(rows[os.path.join(OSD, 'style.tsv')][item]['value'])
+        if not 0.0 <= opacity <= 1.0:
+            die('style.tsv %s %r outside 0..1' % (item, opacity))
+        levels.append(min(BLEND_LEVEL_MAX, int((1.0 - opacity) * BLEND_STEPS + 0.5)))
     entry = int(rows[os.path.join(OSD, 'style_palette.tsv')]['card']['index'])
-    return min(BLEND_LEVEL_MAX, int((1.0 - opacity) * BLEND_STEPS + 0.5)), entry
+    return levels, entry
 
 
 def style_fade():
@@ -301,6 +305,8 @@ def gen_h(orient):
  * weight in 256ths; the windows in style_palette.tsv 'card' carry the record blend bit
  */
 #define OSD_BLEND_LEVEL %(level)du
+/* the same of blend_opacity_low: Low of the setting Transparency (OSD_BLEND_LEVEL is High) */
+#define OSD_BLEND_LEVEL_LOW %(level_low)du
 
 /*
  * boot value of the setting "Signal info" (the signal card after a new lock or mode change), one driver.tsv row
@@ -339,7 +345,8 @@ def gen_h(orient):
 #endif /* SILMA_IP_OSD_OSD_TABLES_H */
 ''' % dict(wb=WORD_BYTES, voff=drv['global_voff'], hoff=drv['global_hoff'], wvoff=drv['win_voff'],
            whoff=drv['win_hoff'], wait=drv['engine_wait_ms'], whoff_rot=drv['win_hoff_rot'],
-           turn_ms=drv['font_turn_poll_ms'], turns=drv['font_turn_polls'], orient=orient, level=level, entry=entry,
+           turn_ms=drv['font_turn_poll_ms'], turns=drv['font_turn_polls'], orient=orient, entry=entry,
+           level=level[0], level_low=level[1],
            lmax=BLEND_LEVEL_MAX, fstep=fade[0], fin_n=len(fade[1]), fout_n=len(fade[2]), fin=', '.join('%du' % v for v in fade[1]),
            fout=', '.join('%du' % v for v in fade[2]), xin=xfade[0], xout=xfade[1], eguard=drv['fade_edge_guard_ms'],
            ewait=drv['fade_edge_wait_ms'], eseek=drv['fade_seek_max_ms'], efree=drv['fade_freerun_us'],

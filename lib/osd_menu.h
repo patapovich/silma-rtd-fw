@@ -34,9 +34,9 @@
  * pages (Picture 5, LED 6, Menu 4, Settings 3) and the input select of the DP builds
  * (spec/osd/menu_dp.tsv), 21 = those 18 and the three of the page Audio in the images that have it
  * (spec/osd/menu_audio.tsv). Back
- * stack depth: 4 pages (the list of pages, a page and two levels below it); osd_menu_begin()
- * refuses page links that go deeper. Pages: at most 16 (one bit each in the depth check of
- * osd_menu_begin()).
+ * stack depth: 4 pages (the list of pages, a page and two levels below it); the host
+ * test refuses page links that go deeper (tests/host/osd_menu_check.h). Pages: at most 16 (one bit
+ * each in that check).
  */
 #if SILMA_AUDIO_PAGE
 #define MENU_SLOTS 21u
@@ -122,6 +122,7 @@ struct menu_change {
 	uint8_t step;
 };
 
+bool osd_menu_row_ok(const struct menu_row CODE *d, uint8_t count);
 uint8_t osd_menu_begin(const struct menu_page CODE *pages, uint8_t count);
 uint8_t osd_menu_set_quick(const struct menu_row CODE *row);
 uint8_t osd_menu_set_compact(uint8_t slot);

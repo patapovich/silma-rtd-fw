@@ -243,7 +243,11 @@ static void rxlab_lq_host(uint8_t n, bool locked)
 			return;
 		}
 		age = (uint16_t)(k_now16() - rx_lab.t_host);
+		svc_hdmi_lq_learn_drop();
+		svc_hdmi_lq_learn_poll(&rx_lab.rt[0]);
 		svc_hdmi_lq_learn_counts(&rx_lab.rt[0]);
+		svc_hdmi_lq_learn_drop();
+		svc_hdmi_lq_learn_poll(&rx_lab.rt[1]);
 		svc_hdmi_lq_learn_counts(&rx_lab.rt[1]);
 		rxlab_put16(HR_LAB_RT_PHY1, rx_lab.rt[0].phy_errors);
 		rxlab_put16(HR_LAB_RT_PHY2, rx_lab.rt[1].phy_errors);

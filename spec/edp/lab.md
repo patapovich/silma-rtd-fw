@@ -255,7 +255,7 @@ any option in effect, every written `C5 23` row and every `C5 22` with v 0-2 or 
 
 D8C0-D8FF holds the LAB block, so LAB builds refuse `3B` pokes there (row PO.NO.LABBLK of `debug_poke_allow_lab.tsv`,
 a file the table generator reads only for LAB builds and merges with the M0 and M1a poke rows); their poke scratch is
-DB50-DDFF and DF00-DFFF. Other builds keep D8C0-D8FF as poke scratch. The firmware takes no decision from the LAB
+DB50-DD27 and DF00-DFFF. Other builds keep D8C0-D8FF as poke scratch. The firmware takes no decision from the LAB
 block either way.
 
 ## Cache meter

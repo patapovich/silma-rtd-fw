@@ -47,8 +47,8 @@
 #define DBG_CMD_OSD_ORIENT_NARGS 2u
 /*
  * DEBUG: OSD page p = OSD_PG_PAGE_* of ip/osd/osd_tiles.h: 0 menu (the first page), 1 picture, 2
- * quick card, 3 osd (Menu), 4 settings, 5 details (Signal), 6 signal card, 7 system (Panel &
- * system); images with the audio output: 5 audio, the later ones one more; the service refuses a
+ * quick card, 3 led, 4 osd (Menu), 5 settings, 6 details (Signal), 7 signal card, 8 system (Panel &
+ * system); images with the audio output: 6 audio, the later ones one more; the service refuses a
  * page the image does not hold; a built page is built again
  */
 #define DBG_CMD_OSD_PAGE       0x0Bu
@@ -61,8 +61,9 @@
 #define DBG_CMD_OSD_VALUE       0x0Cu
 #define DBG_CMD_OSD_VALUE_NARGS 3u
 /*
- * DEBUG: OSD blend of the panel-colour windows (style.tsv blend_opacity; text opaque): OSD_OFF
- * opaque, OSD_ON blended (the default); a built page switches at once (registers only)
+ * DEBUG: OSD blend of the panel-colour windows (text opaque), saved as the menu row saves it: the
+ * stored value osd_blend, 0 opaque, 1 style.tsv blend_opacity (the default), 2 blend_opacity_low; a
+ * built page switches at once (registers only)
  */
 #define DBG_CMD_OSD_BLEND       0x0Du
 #define DBG_CMD_OSD_BLEND_NARGS 2u
@@ -253,7 +254,12 @@
  * DEBUG: OSD_PAGE argument: highest page code (the Panel & system page of the images with the audio
  * output)
  */
-#define DBG_OSD_PAGE_MAX 0x08u
+#define DBG_OSD_PAGE_MAX 0x09u
+/*
+ * DEBUG: OSD_BLEND argument: highest setting code (blend_opacity_low); the INT1 handler refuses a
+ * higher one (svc_dbg asserts it is SVC_OSD_BLEND_LOW)
+ */
+#define DBG_OSD_BLEND_MAX 0x02u
 /* DEBUG: OSD_PLACE argument: highest preset code (bottom-right) */
 #define DBG_OSD_PLACE_MAX 0x08u
 /* DEBUG: OSD_QUICK argument: one step down */
@@ -687,10 +693,16 @@
  */
 #define DBG_COLOUR_PRESET 0x19u
 /*
- * DEBUG: COLOUR argument: highest operation code (COLOUR_PRESET); the INT1 handler refuses a higher
+ * DEBUG: COLOUR argument: the gamma choice v (ip/colour/colour_srgb.h: 0 native, 1 2.0, 2 2.2, 3
+ * 2.4, 4 sRGB), as VCP 0x72 sets it: written in the next vertical blanks while the picture shows
+ * and again at every show, not stored; a higher v: nothing done
+ */
+#define DBG_COLOUR_GAMMA 0x1Au
+/*
+ * DEBUG: COLOUR argument: highest operation code (COLOUR_GAMMA); the INT1 handler refuses a higher
  * one
  */
-#define DBG_COLOUR_MAX 0x19u
+#define DBG_COLOUR_MAX 0x1Au
 /*
  * DEBUG: eFuse read-only dump t a: the efuse read of spec/seq/dptx_init.tsv steps 25-32 with
  * address type t and start address a (any value), the 16 data bytes P24_A6..P24_B5 into
@@ -797,6 +809,62 @@
  * refuses a higher a, main checks the test's own range
  */
 #define DBG_CORE_A_MAX 0x0Cu
+/*
+ * DEBUG: infrared remote o v: IR_POWER the decoder off / on (v = 0 / 1; off after every start),
+ * IR_CODE feeds command v of the board's remote, IR_REPEAT a repeat code, IR_BAD command v with a
+ * wrong inverse, IR_FOREIGN command v of another address; a fed code takes the way of a decoded one
+ * to the menu at the next key sample; results in ir_svc and ir_keys; DEBUG images only (LAB and DP
+ * images refuse it: no room); safe mode refused
+ */
+#define DBG_CMD_IR       0x46u
+#define DBG_CMD_IR_NARGS 3u
+/* DEBUG: IR operation: decoder off / on */
+#define DBG_IR_POWER 0x00u
+/* DEBUG: IR operation: feed command v of the board's remote */
+#define DBG_IR_CODE 0x01u
+/* DEBUG: IR operation: feed a repeat code, v not used */
+#define DBG_IR_REPEAT 0x02u
+/* DEBUG: IR operation: feed command v with a wrong inverse */
+#define DBG_IR_BAD 0x03u
+/* DEBUG: IR operation: feed command v of another address */
+#define DBG_IR_FOREIGN 0x04u
+/* DEBUG: IR the highest operation; the INT1 handler refuses a higher one */
+#define DBG_IR_MAX 0x04u
+/* DEBUG: IR argument of IR_POWER: on */
+#define DBG_IR_ON 0x01u
+/*
+ * DEBUG: HDMI CEC o v: CEC_POWER off / the driver alone / the display as a TV (v = 0 / 1 / 2; off
+ * after every start, the driver alone starts without an address), CEC_ADDRESS the logical address v
+ * (0-14, 15 = none), CEC_PUT one byte of the next frame, CEC_SEND sends the bytes put with v tries
+ * (1-6), CEC_FEED gives them to the TV as a received frame (v = 0), CEC_SETTING the stored setting
+ * HDMI CEC v (0 / 1, a key change; Off keeps CEC_POWER 2 from starting the TV); ADDRESS and SEND
+ * only with the driver alone, FEED only as a TV; results in cec_svc, cec_tv and cec_b_*; no pin of
+ * the board is driven (OF-CEC-PIN); DEBUG images only (LAB and DP images refuse it: no room); safe
+ * mode refused
+ */
+#define DBG_CMD_CEC       0x47u
+#define DBG_CMD_CEC_NARGS 3u
+/* DEBUG: CEC operation: off / the driver / the display as a TV */
+#define DBG_CEC_POWER 0x00u
+/* DEBUG: CEC operation: logical address v */
+#define DBG_CEC_ADDRESS 0x01u
+/* DEBUG: CEC operation: byte v goes behind the bytes put before */
+#define DBG_CEC_PUT 0x02u
+/* DEBUG: CEC operation: send the bytes put, v tries */
+#define DBG_CEC_SEND 0x03u
+/* DEBUG: CEC operation: the bytes put are a received frame */
+#define DBG_CEC_FEED 0x04u
+/*
+ * DEBUG: CEC operation: the stored setting HDMI CEC, a key change (refused before the read arm,
+ * rule SL.ARM)
+ */
+#define DBG_CEC_SETTING 0x05u
+/* DEBUG: CEC the highest operation; the INT1 handler refuses a higher one */
+#define DBG_CEC_MAX 0x05u
+/* DEBUG: CEC argument of CEC_POWER: the driver alone */
+#define DBG_CEC_ON 0x01u
+/* DEBUG: CEC argument of CEC_POWER: the display as a TV */
+#define DBG_CEC_TV 0x02u
 
 /* c is a command the INT1 handler posts to the debug service (column svc) */
 #define DBG_CMD_TO_DEBUG(c)                                                                        \
@@ -809,8 +877,9 @@
 	 (c) == DBG_CMD_OSD_WSTAGE || (c) == DBG_CMD_OSD_WPUT || (c) == DBG_CMD_OSD_WREG ||        \
 	 (c) == DBG_CMD_OSD_WLUT || (c) == DBG_CMD_OSD_WLEVEL || (c) == DBG_CMD_OSD_FADE_MS ||     \
 	 (c) == DBG_CMD_MENU_KEY || (c) == DBG_CMD_CORE_TEST || (c) == DBG_CMD_DISP_ASPECT ||      \
-	 (c) == DBG_CMD_LED_SET || (c) == DBG_CMD_AUDIO || (c) == DBG_CMD_COLOUR ||                \
-	 (c) == DBG_CMD_RANGE || (c) == DBG_CMD_DITHER)
+	 (c) == DBG_CMD_LED_SET || (c) == DBG_CMD_IR || (c) == DBG_CMD_CEC ||                      \
+	 (c) == DBG_CMD_AUDIO || (c) == DBG_CMD_COLOUR || (c) == DBG_CMD_RANGE ||                  \
+	 (c) == DBG_CMD_DITHER)
 
 /* c is a command the INT1 handler posts to the panel service (column svc) */
 #define DBG_CMD_TO_PANEL(c)                                                                  \

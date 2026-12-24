@@ -43,19 +43,21 @@ PANEL = 'lp097qx1'
 # PINNED_EDIT_BOARD) for the page tree (STYLE.md "Page tree"): the first page `menu`, the pages picture, osd and
 # settings with one card width, the highlight over the whole slider row and a small gap before the last rows; the
 # quick card did not change. Re-pinned on purpose (menu of PINNED) for the row LED of the first page (2026-12-23)
+# Re-pinned on purpose (menu and osd of PINNED; every other pin unchanged) for the icons of the first page (STYLE.md
+# "Icons") and the choice High of the row Transparency (2026-12-23)
 PINNED = {
-    (0, 'menu'): 'f46f9234ceaef8376abd573a6a1f12dab769f6e4b74a76dbbac89e6f41544ac2',
-    (90, 'menu'): 'ada42917c17aceb8aad642d408e96bcef2be773cda15e5520470e9fe404d2b88',
-    (180, 'menu'): '77f0ca713836bd84f05478298777534384caa8e7fddfcc7887abbd77fbe4bb5d',
-    (270, 'menu'): '8d2a31adf44b125f01888cc18512428c10514767022c31f0b6211618bcf44e5c',
+    (0, 'menu'): 'c46e8cc2fd7eecac8f51ba20399bdeb9a5d95f1206e57ae2dae6feb48c916d87',
+    (90, 'menu'): '156dfc7d7688be2eb0df15a61a3579fad45e7e09f8d3b9f737e284ce04d1991c',
+    (180, 'menu'): '8ab0dee433d2e68e6d6188f249c2374e8333a0a459d1bf1f380be68f736a712d',
+    (270, 'menu'): '75edea980be82b25704464f4950a9892c071f18ec0f284ddd543b30f8744a805',
     (0, 'picture'): '44cad81eb42cd7604bbae10d98ba6111293e61fffec3397fd3cfdd6ed5c9bded',
     (90, 'picture'): 'f455a7d38c31ad501d6c7cebcf72421e2f20a64b28c1b16d90035afed78766cd',
     (180, 'picture'): '51cb2648a7ef11806163592efea42d9195d27ba8181a8f198954d8243bdd86af',
     (270, 'picture'): '19cc2657759330a2e5e63719462bd3ce2c0d3c6ad420264010cac30e312da49a',
-    (0, 'osd'): 'd871cab0c7ee8eea29847b699a593fb1526d92eab4484eb8e87c6baf0228e9d8',
-    (90, 'osd'): '4331b2140e545242f8639c4f258e624ec3fc46ce0c5c2ac190aef8e67864bd06',
-    (180, 'osd'): '3f51307299c8486e172ab1578850e650b01ccda03dff8b2b3b520ff35ffa3672',
-    (270, 'osd'): '1552afeac4dfcc49fa597df27a0991186975ab16a823e6cf5c10d48df7b64c76',
+    (0, 'osd'): '7d772f0a5322dec04eb49be7c4d864ce20f4cc44c8ae1ad7d1b6abf88fe5b015',
+    (90, 'osd'): '222d31a899fe86e14586d529af6ac6cf5e4cef7b7ea8be5de59a719645487565',
+    (180, 'osd'): 'e9ff07f3ee0bf550fa5a0150341ac150328419ca34663b38a02fe8483c3f62fb',
+    (270, 'osd'): '0ff7f0996014117a04b357b1e7e19bcde786fa488b333cb774eb7a87b84e5975',
     (0, 'settings'): '1f93987cd37ccf3d4baa6d95f3ae074d2f99b0fc369731944622787582f65af3',
     (90, 'settings'): 'cc210c952677c10297a51b1afdb07f31d5aedbf7e8a7e09f3258509d9911ca69',
     (180, 'settings'): 'cb5757e21bd1c0af11509403e71eb087e83d40c448d85581d0110e36e368bf7b',
@@ -539,6 +541,49 @@ def test_bench_hashes():
         sc = D.layout_pages(data, prof, orient, 'A', edit=True)['scenes']['picture']  # board key set
         got = D.page_hash_v2(data['palette'], orient, P.panel_image(data, sc, t, orient))
         assert got == want, (orient, got)
+
+
+def test_one_width():
+    """STYLE.md "One width": all pages of a set are equally wide, on the bench panel the menu and every card, in every
+    input variant; the 90 / 270 remap can draw every map row of every profile (REMAP_ROW_MIN)"""
+    home = bench()[1]
+    assert [D.remap_height(36, h) for h in (36, 37, 40, 41, 45, 46, 50)] == [36, 36, 36, 46, 46, 46, 50]
+    for inputs in D.INPUTS:
+        data = D.load_all(inputs=inputs)
+        for prof in data['panels']:
+            for orient in (0, 90):
+                sets = [D.layout_pages(data, prof, orient, 'A', pages=p)['scenes'] for p in (data['pages'], D.LIVE_PAGES)]
+                widths = [{sc.w for sc in s.values()} for s in sets]
+                assert [len(w) for w in widths] == [1, 1], (inputs, prof['name'], orient, widths)
+                assert prof != home or widths[0] == widths[1], widths
+                for sc in [sc for s in sets for sc in s.values()] if orient else []:
+                    for o in (90, 270):  # raises PageError at a map row the remap cannot draw
+                        P.sram_rows(sc, o, sc.ctx['cell_h'], data['limits']['max_row_height'])
+
+
+def test_icons():
+    """STYLE.md "Icons": every row of the first page has one, no other page has any, none in a cell under icon_cell_min;
+    the committed tiles are what icon_tile draws, inside the cell, and no two are alike"""
+    seen, home = {}, bench()[1]
+    for inputs in D.INPUTS:
+        data = D.load_all(inputs=inputs)
+        for prof in data['panels']:
+            lay = D.layout_pages(data, prof, 0, 'A')
+            cw, ch = lay['mode'][:2]
+            rows = [r for r in D.load_menu(data['menu_path'], D.ICON_PAGE, '0') if r['kind'] == 'item']
+            want = {D.ICONS[r['label']] for r in rows} if cw >= data['style']['icon_cell_min'] else set()
+            for page, sc in lay['scenes'].items():
+                icons = {k[1] for k in sc.keys if k[0] == 'i'}
+                assert icons == (want if page == D.ICON_PAGE else set()), (inputs, prof['name'], page, icons)
+            if prof == home:
+                seen.update({k: D.icon_tile(lay['ctx'], k) for k in lay['keys'] if k[0] == 'i'})
+    t = tiles()
+    assert len(seen) == len(D.ICONS) and all(t[k] == pix for k, pix in seen.items())
+    assert len({str(pix) for pix in seen.values()}) == len(seen)
+    for key, pix in seen.items():
+        edge = pix[0] + pix[-1] + [r[0] for r in pix] + [r[-1] for r in pix]
+        assert max(edge) <= 1 and max(map(max, pix)) == 3, key
+    expect_error(lambda: D.icon_on('none', 0, 0, 1), 'no icon')
 
 
 def test_audio_page():

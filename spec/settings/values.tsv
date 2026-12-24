@@ -1,10 +1,11 @@
-# Saved settings (spec/settings/README.md): one row per value, index = byte of the record payload (0-23). A retired value keeps
+# Saved settings (spec/settings/README.md): one row per value, index = place in a save: 0-23 the record's payload
+# bytes, 24-47 those of its extension (rule SL.EXT). A retired value keeps
 # its row; its byte is reserved, or taken by ONE later value when the load can tell a record of the old form (README.md "A retired byte used again").
 # min / max / default in the value's own unit; save = yes: a change from
 # the OSD / keys is saved (SL.SOURCE), no: live only, retired: a value no longer kept (a reserved byte is written 0xFF; min /
 # max / default stay the old ones, read only by a migration at the load). ddc = the MCCS VCP code that reads / sets the same value (spec/ddcci/vcp.tsv), - = none.
 # tools/gen_settings.py makes lib/settings_values.h (index, range and default tables); a duplicate index of two kept values, a duplicate name, a
-# default outside min..max or an index above 23 is a build error.
+# default outside min..max or an index above 47 is a build error.
 index	name	min	max	default	save	ddc	unit	source
 0	brightness	0	100	100	yes	0x10	percent of the backlight range (0 = lowest steady duty, not off: BLD.CURVE)	(default 100 = steady on, the duty of every image before M3: spec/backlight.md; no PWM until a user change)
 1	contrast	0	100	50	yes	0x12	percent; 50 = unity gain (no change of the picture)	(applied by the display service in the gain stage, spec/colour/contrast.tsv, design:colour "Contrast")
@@ -14,7 +15,7 @@ index	name	min	max	default	save	ddc	unit	source
 5	power_saving	0	1	1	yes	-	1 = on (panel off without a signal), 0 = off	(as M2 today: on)
 6	osd_position	0	8	5	yes	-	preset 0..8 = top-left, top, top-right, left, centre, right, bottom-left, bottom, bottom-right	(spec/osd/style.tsv osd_position = right)
 7	quick_with_menu	0	1	0	yes	-	1 = the quick card follows osd_position	(spec/osd/style.tsv quick_with_menu)
-8	osd_blend	0	1	1	yes	-	1 = panel colour blended (style.tsv blend_opacity), 0 = opaque	(the DEBUG C5 0D default after boot)
+8	osd_blend	0	2	1	yes	-	how much the picture shines through the card: 1 = High (style.tsv blend_opacity), 2 = Low (blend_opacity_low), 0 = Off, opaque	(default High, as before the choice Low; firmware without Low takes a stored 2 as a value out of range: its default)
 9	picture_edit	0	1	1	yes	-	1 = compact card while a picture value is edited, 0 = full page	(USER Amendment 15 of the OSD handoff: Compact)
 10	signal_info	0	1	1	yes	-	1 = the signal card after a new lock or mode (spec/osd/menu.tsv "Signal info"), 0 = none	USER Amendment 10 (product default On). The OSD service boots with its per-build value (spec/osd/driver.tsv card_default_release / card_default_debug); the menu takes this value at the load (svc_menu_values())
 11	signal_delay	0	1	0	yes	-	1 = the scaler delay row on the signal card ("Signal info: delay"), 0 = no row	(spec/osd/menu.tsv default Off; the OSD service takes it with signal_info)
@@ -32,3 +33,4 @@ index	name	min	max	default	save	ddc	unit	source
 21	led_nosignal	0	47	4	yes	-	LED in power saving (no signal) and on a key wake without a source: the same encoding as led_picture	(LED menu: every choice per state); default Red, Steady, 100 % = the factory look (spec/led_menu.md "States the user sets")
 22	led_swap	0	1	0	yes	-	1 = On: red and green exchanged at the pins (a board or case wired the other way), 0 = Off	(swap red and green); default Off: (spec/led_menu.md "Swap and the pins")
 23	sharpness	0	4	0	yes	-	sharpness setting: 0 Off (exact picture), 1 .. 4 the steps of spec/colour/sharp.tsv	(left the choice to us: Off by default, choices 1.. 4); applied by the display service, spec/colour/sharp.tsv, design:colour "Sharpness"
+24	cec	0	1	1	yes	-	HDMI CEC: 1 = On: the display is a TV on the CEC line (spec/cec/README.md "The display as a TV"), 0 = Off: it does not listen and answers nothing. Works only in an image with the CEC driver, where the line is given to it (no board has it yet); the others only keep the value	(BL-350; default On: a display that does not wake for its source is the surprise, spec/cec/README.md)

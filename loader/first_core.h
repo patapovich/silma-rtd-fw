@@ -51,6 +51,18 @@ uint16_t first_bank_sum(uint8_t page, uint8_t bank);
  */
 uint16_t first_bank_code(uint8_t page) BANKED;
 
+/**
+ * first_core_rec() - one record of another part of the image
+ * @t: its number
+ * @a: its argument
+ * @detail: its result, 0 = good
+ * @res: XDATA bytes of the record
+ * @n: how many
+ *
+ * Context: boot, main context.
+ */
+void first_core_rec(uint8_t t, uint8_t a, uint8_t detail, const uint8_t XDATA *res, uint8_t n);
+
 /* the records of this start: t, a, state, detail, n, 8 header bytes, n result bytes each */
 extern uint8_t XDATA first_core_log[];
 

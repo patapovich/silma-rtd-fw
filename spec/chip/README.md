@@ -22,7 +22,8 @@ Chips: `rl6492/` (RTD2556VD, the PCB800869) and `rl6432/` (RTD2556T, compile che
   verb moves into a block's C file or the register gets its row here.
 - **It is the start of a port.** `rl6432/regs.tsv` holds, at that chip's addresses, the registers of the first level: core,
   watchdog, clocks, DDC channels with channel 3, debug slave, flash port, power groups, port pins, key ADC, and the eDP
-  transmitter with its AUX channel. Scaler, OSD, colour and the receivers are not in it. `rl6432/boot.tsv` has the memory
+  transmitter with its AUX channel, and of the HDMI input what a clock count, a lock of its PHY and the measure of the picture need. Scaler, OSD, colour and the rest of the
+  receivers are not in it. `rl6432/boot.tsv` has the memory
   map, `rl6432/power.md` the power groups and their order.
 
 What a row of `rl6432/regs.tsv` says and does not say:
@@ -99,6 +100,7 @@ chip's register map:
 | `TEST_` | test and debug logic |
 | `CEC_` | HDMI CEC |
 | `CBUS_` | MHL control bus |
+| `IR_` | infrared remote decoder |
 
 Rules: sub-part words follow the prefix (`EDPTX_CMU_CTRL`, `EDPTX_AUX_...`, `DTG_DPLL_...`, `HDMIRX_DET_...`,
 `SYS_PIN_...`). A name holds no die, page or address. The default prefix is the row's block; another prefix needs

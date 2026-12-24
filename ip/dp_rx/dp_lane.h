@@ -36,6 +36,15 @@ void dp_lane_eq(uint8_t rate, uint8_t lanes, uint8_t lane_set, uint8_t pattern_s
  */
 void dp_lane_end(void);
 
+/**
+ * dp_lane_again() - the lanes of a trained link adapted once more, on its stream
+ *
+ * For the link setting of the last training, about 30 ms after its end; the clock bands stay. The
+ * alignment is found anew. About 0.6 ms of busy wait. Without it a link at HBR is lost about 60 ms
+ * after its training.
+ */
+void dp_lane_again(void);
+
 #if SILMA_DEBUG
 /**
  * dp_lane_errors() - symbol errors of logical lane 0 since the last call (DEBUG builds)
@@ -45,18 +54,6 @@ void dp_lane_end(void);
  * Return: 8b/10b code and disparity errors, 15 bits.
  */
 uint16_t dp_lane_errors(void) BANKED;
-
-/**
- * dp_lane_swap_try() - the lanes that fail pattern 2 / 3 with P and N the other way round (DEBUG)
- *
- * On the board both lanes with the P / N swap on had a clock and no pattern 2 / 3 at HBR2
- * (OF-M4-09). An inverted lane looks just so: pattern 1 inverted is the same
- * pattern. A lane that passes with the other polarity keeps it until the next DP Configure; the
- * result stays in RAM (dp_swap). About 1 ms of busy wait. Release builds have no such test.
- *
- * Return: the lane mask of the lanes good now.
- */
-uint8_t dp_lane_swap_try(void);
 #endif
 
 /**

@@ -23,7 +23,7 @@
 #include "lib/osd_menu.h"
 #include "lib/policy_limits.h"
 #include "lib/records.h"
-#include "lib/settings_log.h" /* SLOG_PAYLOAD: SV_LED_MENU */
+#include "lib/settings_log.h" /* SLOG_VALUES: SV_LED_MENU */
 #include "lib/settings_values.h"
 #include "svc/svc.h"
 
@@ -212,9 +212,10 @@ static uint8_t store_row(uint8_t use)
 
 /*
  * menu value @v of consumer @use as the store keeps it: the two-state rows keep 1 = on / compact
- * (spec/settings/values.tsv), Aspect the setting id; Brightness and Contrast (per cent), Colour,
- * Orientation, Position and Sharpness (the same choice order in spec/osd/menu.tsv and
- * spec/settings/values.tsv), Volume and Mute keep the menu value itself, Audio keeps its own On
+ * (spec/settings/values.tsv), Aspect the setting id, Transparency SVC_OSD_BLEND_*; Brightness and
+ * Contrast (per cent), Colour, Orientation, Position and Sharpness (the same choice order in
+ * spec/osd/menu.tsv and spec/settings/values.tsv), Volume and Mute keep the menu value itself,
+ * Audio keeps its own On
  */
 static uint8_t to_store(uint8_t use, uint8_t v)
 {
@@ -225,7 +226,8 @@ static uint8_t to_store(uint8_t use, uint8_t v)
 	if (use == MENU_USE_PICTURE_EDIT)
 		return v == MENU_VAL_PICTURE_EDIT_COMPACT ? STORE_ON : STORE_OFF;
 	if (use == MENU_USE_OSD_BLEND)
-		return v == MENU_VAL_OSD_BLEND_ON ? STORE_ON : STORE_OFF;
+		/* choices High | Low | Off, the store has Off first */
+		return v == MENU_VAL_OSD_BLEND_OFF ? SVC_OSD_BLEND_OFF : (uint8_t)(v + 1u);
 	if (use == MENU_USE_ASPECT)
 		return aspect_id[v]; /* v: a choice of the row (lib/osd_menu keeps it in range) */
 	if (MENU_HAS(MENU_USE_AUDIO) && use == MENU_USE_AUDIO)
@@ -245,7 +247,7 @@ static uint8_t from_store(uint8_t use, uint8_t x)
 	if (use == MENU_USE_PICTURE_EDIT)
 		return x == STORE_ON ? MENU_VAL_PICTURE_EDIT_COMPACT : MENU_VAL_PICTURE_EDIT_FULL;
 	if (use == MENU_USE_OSD_BLEND)
-		return x == STORE_ON ? MENU_VAL_OSD_BLEND_ON : MENU_VAL_OSD_BLEND_OFF;
+		return x == SVC_OSD_BLEND_OFF ? MENU_VAL_OSD_BLEND_OFF : (uint8_t)(x - 1u);
 	if (use == MENU_USE_ASPECT) {
 		/* the store range-checks the id, so one choice has it */
 		for (v = MENU_VAL_ASPECT_FULL; v < MENU_VAL_ASPECT_SQUARE; v++)
@@ -283,11 +285,7 @@ static uint8_t values_apply(uint8_t s)
 		/* the choice index = the preset; the menu goes there now */
 		return svc_osd_place(v);
 	} else if (use == MENU_USE_OSD_BLEND) {
-		/* constant arguments, as below */
-		if (v == MENU_VAL_OSD_BLEND_ON)
-			svc_osd_blend(true);
-		else
-			svc_osd_blend(false);
+		svc_osd_blend(to_store(use, v));
 	} else if (use == MENU_USE_SIGNAL_INFO || use == MENU_USE_SIGNAL_DELAY) {
 		/* constant arguments: a computed bool would take an IRAM bit */
 		if (value_of(MENU_USE_SIGNAL_INFO, MENU_VAL_SIGNAL_INFO_OFF) ==

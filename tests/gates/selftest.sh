@@ -26,6 +26,7 @@
 #   SELFTEST_MODE=list                    one line per chosen case: gate, variant, checksum of its definition, name
 #   SELFTEST_MODE=edits                   only puts the faults in: fails for a case whose anchor is no longer in the
 #                                         tree (a change of the edited line; that case would prove nothing)
+# Every gate of tools/gates/run_gates.sh has at least one case; one without fails the whole self-test and the edits run.
 set -u
 ROOT=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
 WORK=$(mktemp -d)
@@ -199,6 +200,13 @@ no_build() {   # SELFTEST_MODE list / edits: the cases without a build, in order
   done
   NEXT=${#CHECKS[@]}; LASTC=""
 }
+every_gate() {   # a gate of run_gates.sh without a case fails the self-test (a run of a part of the cases does not look)
+  local g
+  [ $PART = 0 ] || return 0
+  for g in $(sed -nE 's/^s?run +([a-z_]+) .*/\1/p' "$ROOT/tools/gates/run_gates.sh"); do
+    case $SEEN in *" $g "*) ;; *) echo "  FAIL  gate $g: no case here plants a fault for it"; fail=$((fail + 1)) ;; esac
+  done
+}
 flush() {   # print the results of the finished cases, in order; a case's directory goes once all its checks are done
   local f
   while [ $NEXT -lt ${#CHECKS[@]} ]; do
@@ -246,7 +254,7 @@ if [ $MODE = run ]; then
   for v in "${VARIANTS[@]}"; do
     v=${v:-release}; bad=0
     if [ -z "$ONLY" ]; then [ "$(cat "$U/v/$v.rc")" = 0 ] || bad=1   # (a run of chosen gates never ends with 0)
-    else for g in $ONLY; do grep -qE "^  $g +PASS" "$U/v/$v.txt" || bad=1; done; fi
+    else for g in $ONLY; do grep -qE "^  $g +(PASS|INFO)" "$U/v/$v.txt" || bad=1; done; fi
     if [ $bad = 1 ]; then
       echo "  FAIL  unchanged tree ($v): make gates fails, the cases of this variant would prove nothing"
       grep -E '^  \w+ +FAIL' "$U/v/$v.txt" | sed 's/^/        /'; tail -5 "$U/v/$v.txt" | sed 's/^/        /'
@@ -474,10 +482,12 @@ ${T}EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK); /* clear the INT2 request */" 
 ${T}reg_wr(0xFF2Eu, 0x18u);
 ${T}EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK);        /* clear the INT2 request */"
 caser "INT1 returns with SCL held" neverwrite kernel/isr_exint1.c "${T}reg_wr(MCU_SCA_IND_ADDR_REG, s_sca_ind_addr_save);
+${T}CEC_ISR_SLIP();
 }" "${T}if (d_cmd == 0x77u) {
 ${T}${T}reg_wr(0xFF2Eu, 0x19u);
 ${T}}
 ${T}reg_wr(MCU_SCA_IND_ADDR_REG, s_sca_ind_addr_save);
+${T}CEC_ISR_SLIP();
 }"
 # coding rule 6 on the generated code: a 16-bit read of the handler's check-in age with nothing masked, a tick read
 # by a function that is not an audited re-reader, the main loop masking Timer2 (an MCU halt there would count as a
@@ -586,10 +596,12 @@ caser "phase 02 cuts VCC before the backlight" neverwrite board/pcb800869/gpio.c
 ${T}reg_wr_byte(SYS_PIN_BL_EN, SYS_PIN_BL_EN_PORT83_PIN_REG_HIGH);"
 # (a register no step table writes: for R_ML_PAT, written by table a06_video_c, the generator refuses first, SEQ-ISR)
 caser "INT1 writes a DisplayPort TX register" neverwrite kernel/isr_exint1.c "${T}reg_wr(MCU_SCA_IND_ADDR_REG, s_sca_ind_addr_save);
+${T}CEC_ISR_SLIP();
 }" "${T}if (d_cmd == 0x77u) {
 ${T}${T}reg_wr(0x9CB5u, 0x02u);
 ${T}}
 ${T}reg_wr(MCU_SCA_IND_ADDR_REG, s_sca_ind_addr_save);
+${T}CEC_ISR_SLIP();
 }"
 expect_lines "  the handler rule named" "build/pcb800869/gates/neverwrite.txt" "NW-ISR .*M1A.ISR"
 # backlight PWM (spec/backlight.md): FE23 is open to the Timer1 handler only, nothing else is open to it; the PWM stops
@@ -697,6 +709,141 @@ void lab_selftest(void)
 {
 }" "DEBUG=1"
 copy_tree; expect_stop "LAB=1 without DEBUG=1" "needs DEBUG=1" LAB=1 gates
+# typed AST gates (coding rules 2 to 10): a shift past the width of its operand, a caller with another view of a
+# function, two registers read in the other order than the line says (this SDCC reads from left to right, so an
+# assembler read in front, on the same line, stands in for the swap), a wait for a flag a handler writes without
+# volatile, a call-free polling loop (gate pollloops only reports)
+HA="static uint8_t PDATA mode;"
+case_ "shift past the width of its operand" narrow kernel/sched.c "$HA" "uint8_t silma_selftest_nw(uint8_t a);
+uint8_t silma_selftest_nw(uint8_t a)
+{
+${T}return (uint8_t)((a && mode) >> 1);
+}"
+expect_lines "  shift named" "build/pcb800869/gates/narrow.txt" "kernel/sched.c.*silma_selftest_nw.*RIGHT_SHIFT offset 1 of bit"
+copy_tree; edit kernel/sched.c insert "$HA" "extern void silma_selftest_proto(uint8_t v);
+void silma_selftest_caller(void) { silma_selftest_proto(1u); }"
+edit kernel/wdt.c insert '#include "kernel/wdt.h"' "uint16_t XDATA silma_selftest_v;
+void silma_selftest_proto(uint16_t v) { silma_selftest_v = v; }"
+expect_gate "caller sees another parameter type" proto FAIL
+expect_lines "  both views named" "build/pcb800869/gates/proto.txt" "silma_selftest_proto: def .*unsigned-int.*silma_selftest_caller sees .*unsigned-char"
+case_ "registers read in another order than the source" rdorder kernel/sched.c "$HA" "uint8_t silma_selftest_rd(void);
+uint8_t silma_selftest_rd(void)
+{
+${T}__asm__(\"mov dptr,#0xff2b\\nmovx a,@dptr\"); return (uint8_t)(reg_rd(0xFF2Au) + reg_rd(0xFF2Bu));
+}"
+expect_lines "  both orders named" "build/pcb800869/gates/rdorder.txt" "silma_selftest_rd .*source FF2A FF2B .*sdcc FF2B FF2A"
+copy_tree; edit kernel/sched.c insert "$HA" "uint8_t XDATA silma_selftest_flag;"
+edit kernel/sched.c insert "void k_set_mode(uint8_t m)
+{" "${T}while (!silma_selftest_flag)
+${T}${T};"
+edit kernel/isr_timer2.c insert '#include "kernel/wdt.h"' "extern uint8_t XDATA silma_selftest_flag;"
+edit kernel/isr_timer2.c insert "${T}EXF2 = 0;" "${T}silma_selftest_flag = 1u;"
+expect_gate "wait for a handler's flag that is not volatile" isrshared FAIL
+expect_lines "  flag and reader named" "build/pcb800869/gates/isrshared.txt" "LOOP-NOCALL +silma_selftest_flag .*k_set_mode.*isr writes: .*isr_timer2"
+copy_tree; edit kernel/sched.c insert "void k_set_mode(uint8_t m)
+{" "${T}while (!(reg_rd(0xFF2Bu) & 1u))
+${T}${T};"
+expect_gate "polling loop without a call" pollloops INFO
+expect_lines "  loop named" "build/pcb800869/gates/pollloops.txt" "^k_set_mode +regs FF2B +counter=False"
+# preprocessor arithmetic past 32 bits (gate ppwidth): true for SDCC, false for a C90 preprocessor
+case_ "condition that needs more than 32 bits" ppwidth kernel/sched.c "$HA" "#if (0x7FFFFFFF + 1) > 0
+#define SILMA_SELFTEST_WIDE 1
+#endif"
+expect_lines "  condition named" "build/pcb800869/gates/ppwidth.txt" "DIFF +kernel/sched.c:.*0x7FFFFFFF"
+# code banks (gates codebank and xbank, docs/banking.md): lib/disp_plan.c is in bank 1, chip.c in HICODE (bank 0),
+# kernel/sched.c in the common area
+B1A='#include "lib/xcopy.h"'; HIA='#include "lib/seq.h"'
+CBT="extern uint8_t silma_selftest_b1(const uint8_t CODE *t) BANKED;
+static const uint8_t CODE silma_selftest_tab[2] = { 1u, 2u };
+uint8_t silma_selftest_hi(void);
+uint8_t silma_selftest_hi(void) { return silma_selftest_b1(silma_selftest_tab); }"
+copy_tree; edit chip/rl6492/chip.c insert "$HIA" "$CBT"
+edit lib/disp_plan.c insert "$B1A" "uint8_t silma_selftest_b1(const uint8_t CODE *t) BANKED { return t[1]; }"
+expect_gate "bank 0 table read in bank 1" codebank FAIL
+expect_lines "  table and reader named" "build/pcb800869/gates/codebank.txt" "CHECK +silma_selftest_tab.b0. -> silma_selftest_b1.b1."
+copy_tree; edit chip/rl6492/chip.c insert "$HIA" "$CBT"
+edit lib/disp_plan.c insert "$B1A" "static const uint8_t CODE *volatile XDATA silma_selftest_ptr;
+uint8_t silma_selftest_b1(const uint8_t CODE *t) BANKED
+{
+${T}silma_selftest_ptr = t;
+${T}return *silma_selftest_ptr;
+}"
+expect_gate "bank 0 table read in bank 1 through a copy" codebank FAIL
+XG="build/pcb800869/gates/xbank.txt"
+copy_tree; edit chip/rl6492/chip.c insert "$HIA" "extern void silma_selftest_b1(void);
+void silma_selftest_hi(void) { silma_selftest_b1(); }"
+edit lib/disp_plan.c insert "$B1A" "void silma_selftest_b1(void) BANKED { }"
+expect_gate "banked function called directly" xbank FAIL
+expect_lines "  entry named" "$XG" "X1 ENTRY .*chip_rl6492_chip:_silma_selftest_hi .*_silma_selftest_b1 directly"
+copy_tree; edit kernel/sched.c insert "$HA" "extern void silma_selftest_plain(void) BANKED;
+void silma_selftest_caller(void) { silma_selftest_plain(); mode = 0u; }"
+edit kernel/wdt.c insert '#include "kernel/wdt.h"' "void silma_selftest_plain(void) { }"
+expect_gate "plain function called through the trampoline" xbank FAIL
+expect_lines "  function named" "$XG" "X2 LOAD .*_silma_selftest_plain, which is not banked"
+copy_tree; edit chip/rl6492/chip.c insert "$HIA" "extern const uint8_t CODE silma_selftest_t1[2];
+uint8_t silma_selftest_hi(void);
+uint8_t silma_selftest_hi(void) { return silma_selftest_t1[reg_rd(0xFF2Bu) & 1u]; }"
+edit lib/disp_plan.c insert "$B1A" "const uint8_t CODE silma_selftest_t1[2] = { 1u, 2u };"
+expect_gate "bank 1 table read by bank 0 code" xbank FAIL
+expect_lines "  table named" "$XG" "X3 BANK0 .*_silma_selftest_hi .*names the bank 1 label _silma_selftest_t1"
+copy_tree; edit lib/disp_plan.c insert "$B1A" "extern void silma_selftest_hi(void);
+void silma_selftest_b1(void) BANKED { silma_selftest_hi(); }"
+edit chip/rl6492/chip.c insert "$HIA" "void silma_selftest_hi(void) { }"
+expect_gate "bank 1 code calls bank 0 code directly" xbank FAIL
+expect_lines "  label named" "$XG" "X4 BANK1 .*_silma_selftest_b1 .*names the HICODE label _silma_selftest_hi"
+# (in the assembler handler: SDCC ends a C handler with a call in a library routine Silma does not link)
+copy_tree; edit kernel/isr_timer1.s insert "_bl_edge_at:" "${T}.globl${T}_silma_selftest_hi
+${T}lcall${T}_silma_selftest_hi"
+edit chip/rl6492/chip.c insert "$HIA" "void silma_selftest_hi(void) { }"
+expect_gate "handler calls code outside the common area" xbank FAIL
+expect_lines "  function named" "$XG" "X5 ISR .*_silma_selftest_hi .*outside the common area"
+copy_tree; edit spec/build/modules.tsv replace "kernel/wdt.c${T}main${T}" "kernel/wdt.c${T}bank1${T}"
+regen_modules; expect_gate "kernel module in a code bank" xbank FAIL
+expect_lines "  module named" "$XG" "X6 PLACE .*kernel_wdt:.* is linked in a code bank"
+case_ "bank register read" xbank kernel/sched.c "$HA" "uint8_t silma_selftest_bank(void);
+uint8_t silma_selftest_bank(void) { return reg_rd(0xFFFFu); }"
+expect_lines "  reader named" "$XG" "X7 BANKRD .*_silma_selftest_bank .*reads the bank register 0xFFFF"
+# the hardware stack (gate sp_gate) and the linked image (gate imgcheck): SP set outside crt0, a routine that reads
+# its caller's stack, a changed trampoline behind its allowlist line; an unused vector that does not return, crt0
+# without its first instruction (VBUS off), a call path deeper than the stack
+SPG="build/pcb800869/gates/sp_gate.txt"
+case_ "stack pointer set outside crt0" sp_gate board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}__asm__(\"mov sp,#0x90\");"
+expect_lines "  routine named" "$SPG" "FAIL UNCLASSIFIED: .*board_pcb800869_gpio.*mov sp,#0x90.*outside the startup code"
+case_ "routine reads its caller's stack" sp_gate board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}__asm__(\"mov r0,sp\\ndec r0\\ndec r0\\nmov a,@r0\");"
+expect_lines "  frame named" "$SPG" "FAIL FRAME-MISMATCH: .*passes 0 stack bytes, but board_pcb800869_gpio"
+caser "bank trampoline changed, allowlist line kept" sp_gate kernel/bankcall.s "${T}pop${T}acc${T}${T}${T}; the caller's bank" "${T}pop${T}acc${T}${T}${T}; the caller's bank
+${T}nop"
+expect_lines "  stale line named" "$SPG" "FAIL ALLOW-STALE: .*sdcc_banked_ret"
+IG="build/pcb800869/gates/imgcheck.txt"
+caser "unused vector does not return" imgcheck kernel/vectors.s "${T}reti${T}${T}${T}${T}; INT4" "${T}nop${T}${T}${T}${T}; INT4"
+expect_lines "  vector named" "$IG" "unused vector 10 at 0x0053 is not reti"
+caser "crt0 leaves the VBUS switch on" imgcheck board/pcb800869/crt0_pins.s "${T}clr${T}0xB7
+" "
+"
+expect_lines "  startup bytes named" "$IG" "startup at 0x[0-9A-F]*: .*expected c2 b7 90 ff ff"
+case_ "call path deeper than the stack" imgcheck kernel/sched.c "void k_set_mode(uint8_t m)
+{" "${T}__asm__(\"$(printf 'push acc\\n%.0s' {1..100})$(printf 'pop acc\\n%.0s' {1..100})\");"
+expect_lines "  stack bound named" "$IG" "worst-case stack [0-9]* B .*exceeds"
+# HDCP key guard (gate hdcpguard): a byte linked in the board's key range, a published facsimile KSV in the image, a
+# byte of the flash read port kept in XDATA by the key loader, a second reader of that port
+KG="build/pcb800869/gates/hdcpguard.txt"
+case_ "constant in the HDCP key range" hdcpguard kernel/sched.c "$HA" "const uint8_t CODE __at(0x5F000) silma_selftest_key[2] = { 0x12u, 0x34u };"
+expect_lines "  range named" "$KG" "K1 SECTOR .*2 bytes linked in the key range 0x5F000"
+case_ "facsimile KSV in the image" hdcpguard kernel/sched.c "$HA" "const uint8_t CODE silma_selftest_ksv[5] = { 0xB7u, 0x03u, 0x61u, 0xF7u, 0x14u };"
+expect_lines "  value named" "$KG" "K2 FACSIMILE .*silma.ihx: facsimile value"
+copy_tree; edit ip/hdcp/hdcp_rx.c replace "${T}uint8_t x = reg_rd(MCU_FLASH_PORT_DATA_REG);
+" "${T}static volatile uint8_t XDATA silma_selftest_kept;
+${T}uint8_t x = reg_rd(MCU_FLASH_PORT_DATA_REG);
+
+${T}silma_selftest_kept = x;"
+expect_gate "key loader keeps a byte of the read port" hdcpguard FAIL
+expect_lines "  function named" "$KG" "K4 STREAM .*_hdcp_next_ones: a read port byte written"
+case_ "second reader of the flash read port" hdcpguard kernel/sched.c "$HA" "uint8_t silma_selftest_port(void);
+uint8_t silma_selftest_port(void) { return reg_rd(0xFF7Bu); }"
+expect_lines "  module named" "$KG" "K5 READERS .*kernel_sched"
+# documentation (gate docs): a path, a link and a make target that do not exist
+case_ "documentation names what is not there" docs README.md "## Targets" "See \`svc/svc_selftest_gone.c\`, [there](docs/selftest_gone.md) and \`make selftest-gone\`."
+expect_lines "  path, link and target named" "build/pcb800869/gates/docs.txt" "DOC-PATH .*svc_selftest_gone" "DOC-LINK .*selftest_gone.md" "DOC-MAKE .*selftest-gone"
 # the coding style (gate style, CONTRIBUTING.md): a line indented with spaces (clang-format), a checkpatch error that
 # clang-format accepts, a cppcheck finding, the inline assembler of the INT2 entry without its clang-format fence
 STY="SILMA_STYLE_GATE=1"
@@ -735,11 +882,13 @@ if [ $MODE != run ]; then
     case $SEEN in *" $g "*) ;; *) echo "selftest: no case for a gate '$g'" >&2; exit 2 ;; esac
   done
   [ ${#CHECKS[@]} -gt 0 ] || { echo "selftest: no case chosen" >&2; exit 2; }
+  [ $MODE = list ] || every_gate
   [ $MODE = list ] || echo "gate self-test, edits only: $pass cases apply, $fail do not"
   [ $fail -eq 0 ]; exit
 fi
 wait
 flush
 [ -z "$LASTC" ] || finish_case "$LASTC"
+every_gate
 echo "gate self-test: $pass passed, $fail failed$([ $left_out = 0 ] || echo " ($left_out cases left out)")"
 [ $fail -eq 0 ]

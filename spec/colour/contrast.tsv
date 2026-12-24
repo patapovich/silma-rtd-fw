@@ -5,8 +5,11 @@
 # changes with the setting. 0 = 0.61, 100 = 1.39. Above unity the top of the input range clips to white: every 8-bit level
 # from 237 at setting 60, from 207 at 80, from 184 at 100 (the first level whose result is 4080 = 255 x 16 or more).
 # Read on the.
+# The black levels of the user colours (spec/ddcci/README.md "User colours") go to the offset stage after the gain:
+# out = clamp(((in x gain) >> 11) + (black - black_zero) x 4, 0, 4095).
 name	value	unit	meaning
 setting_max	100	-	highest setting
 unity	50	-	setting that adds no gain: with the colour preset Native the gain stage is off, the exact picture
 step_hi	1	-	change of the gain code's high byte (bits 11:4) for one per cent: 16 codes, 1/128 of the unity gain
 seek_passes	50	-	passes that look for the vertical blank before a changed setting is written at once (no frames: nobody sees a torn one)
+black_zero	128	-	video black level (VCP 0x6C, 0x6E, 0x70) that adds nothing; one value = one offset code = a quarter of an 8-bit level, so 0 = 32 levels down, 255 = 31.75 up

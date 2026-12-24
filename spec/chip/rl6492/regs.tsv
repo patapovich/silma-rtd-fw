@@ -431,6 +431,7 @@ P06.E0.reg_mux_aout_l	06	0x06E0		AUDIO_OUT_MUX	reg_mux_aout_l	7:6	RW	0x00							
 P06.E0.reg_mux_aout_r	06	0x06E0		AUDIO_OUT_MUX	reg_mux_aout_r	5:4	RW	0x00								m5		block AUDIO, milestone MA
 P06.E0.reg_mux_hpout_l	06	0x06E0		AUDIO_OUT_MUX	reg_mux_hpout_l	3:2	RW	0x00								m5		block AUDIO, milestone MA
 P06.E0.reg_mux_hpout_r	06	0x06E0		AUDIO_OUT_MUX	reg_mux_hpout_r	1:0	RW	0x00								m5		block AUDIO, milestone MA
+P10.0E.fn	10	0x100E		SYS_PINFN_IR	fn	7:0	RW	0x00	INPUT=0;IR=5				function of package pin 22: 0x00 input, 0x05 input of the infrared decoder			m3	W IR at the first start of the decoder only (rule PIN.IR); never another value	block IR
 P10.0F.fn	10	0x100F		SYS_PINFN_VBUS_SW	fn	7:0	RW	x	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of package pin 23 (P3.7, feeds VBUS out of the USB-C port): 0x00 input, 0x01 output push-pull, 0x02 output open drain; other codes select alternate functions			m0	W 0x01 (output push-pull), after the pin register has its safe value	value names from the M0 write bytes (evidence = the m0= tags of this row; of the reference boot), meaning belief
 P10.12.fn	10	0x1012		SYS_PINFN_FLASH_WP	fn	7:0	RW	x	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of package pin 29 (flash /WP (FE02)): 0x00 input, 0x01 output push-pull, 0x02 output open drain; other codes select alternate functions	R1.WP.PIN		m0	W 0x01 (output push-pull), after the pin register has its safe value	value names from the M0 write bytes (evidence = the m0= tags of this row; of the reference boot), meaning belief
 P10.14.fn	10	0x1014		SYS_PINFN_HDMI_HPD	fn	7:0	RW	x	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of package pin 32 (HDMI HPD drive (FE04)): 0x00 input, 0x01 output push-pull, 0x02 output open drain; other codes select alternate functions			m0,m1b	W 0x01 (output push-pull), after the pin register has its safe value	M1b: as spec (scaler.tsv); value names from the M0 write bytes (evidence = the m0= tags of this row; of the reference boot), meaning belief
@@ -2159,22 +2160,22 @@ P02.CA[AB].chg_gmt_cgsn_en	02	0x02CA	0xAB	HDMIRX_P_PKT_VAR4	chg_gmt_cgsn_en	7:7	
 P02.CA[AB].chg_gmt_psc_en	02	0x02CA	0xAB	HDMIRX_P_PKT_VAR4	chg_gmt_psc_en	6:6	RW	0x01								m1b	W 0 (reference build MAC init step) | value: 0	block HDMI-PORT, prio M1b-gen; RTD2525AR marks this enable R with reset 1; reference build writes 0: a writable enable is the reading that fits
 P02.CA[AB].chg_gmt_nocmt_en	02	0x02CA	0xAB	HDMIRX_P_PKT_VAR4	chg_gmt_nocmt_en	5:5	RW	0x01								m1b	W 0 (reference build MAC init step) | value: 0	block HDMI-PORT, prio M1b-gen; RTD2525AR marks this enable R with reset 1; reference build writes 0: a writable enable is the reading that fits
 P02.CA[AB].hdmi_caab_dummy_lsb	02	0x02CA	0xAB	HDMIRX_P_PKT_VAR4	hdmi_caab_dummy_lsb	4:0	RO	0x00								m1b	keep (reserved/dummy)	block HDMI-PORT, prio M1b-gen
-P02.CA[AF]	02	0x02CA	0xAF	HDMIRX_P_BED_MODE		7:0	-	0x00					MAC bit-error detection: enable, counter read enable, valid-period type			m1b	RMW at RX_ACTIVE entry (rx_mac_lq): detection on, counter read on, period type 0; belief until read on the bench	block HDMI-PORT, prio M1b; link quality (design:link-watch); never enabled by reference build: counting behaviour open (LAB L2)
+P02.CA[AF]	02	0x02CA	0xAF	HDMIRX_P_BED_MODE		7:0	-	0x00					MAC bit-error detection: enable, result load, period type			m1b	RMW at RX_ACTIVE entry (rx_mac_lq): detection on, period type 0 (input frames); bit 5 set before every read of the results	block HDMI-PORT, prio M1b; link quality (design:link-watch); never enabled by reference build; reads 48 on the bench with the detection on
 P02.CA[AF].rsv7_6	02	0x02CA	0xAF	HDMIRX_P_BED_MODE	Reserved	7:6	RSV	0x00								m1b	keep (reserved/dummy)	block HDMI-PORT, prio M1b; read-only reserved in 4 databases (RTD2537T, RTD2776B, RTD2796); no writer found in the reference sources (search)
-P02.CA[AF].bed_dbuf_rd_en	02	0x02CA	0xAF	HDMIRX_P_BED_MODE	bed_dbuf_rd_en	5:5	RW	0x00	OFF=0x0;ON=0x1				counter read enable of the bit-error detection			m1b		block HDMI-PORT, prio M1b
+P02.CA[AF].bed_dbuf_rd_en	02	0x02CA	0xAF	HDMIRX_P_BED_MODE	bed_dbuf_rd_en	5:5	RW	0x00	OFF=0x0;ON=0x1				a write of 1 loads the results B1 and B6, which hold their value until the next one; the bit clears itself and reads 0 at once			m1b		block HDMI-PORT, prio M1b
 P02.CA[AF].coef_update_en	02	0x02CA	0xAF	HDMIRX_P_BED_MODE	coef_update_en	4:4	RW4	0x00			unknown					m1b		block HDMI-PORT, prio M1b
-P02.CA[AF].bed_en	02	0x02CA	0xAF	HDMIRX_P_BED_MODE	bed_en	3:3	RW4	0x00	OFF=0x0;ON=0x1		unknown		bit-error detection on			m1b	W 1 at RX_ACTIVE entry (reference build link-quality step); the read-back reference build link-quality step shows the written copy only	block HDMI-PORT, prio M1b; regs G6: a read of a double-buffered field cannot show that the active copy changed; the proof is LAB L2 (counts move with an injected error / degraded cable); coef_update_en (bit 4, RW4) is the candidate commit L2 tries
+P02.CA[AF].bed_en	02	0x02CA	0xAF	HDMIRX_P_BED_MODE	bed_en	3:3	RW4	0x00	OFF=0x0;ON=0x1		unknown		bit-error detection on; off sets both results to 0			m1b	W 1 at RX_ACTIVE entry (reference build link-quality step)	block HDMI-PORT, prio M1b; no commit is needed: the counts move with the bit on, coef_update_en (bit 4, RW4) stays 0
 P02.CA[AF].af_dummy_bit2	02	0x02CA	0xAF	HDMIRX_P_BED_MODE	af_dummy_bit2	2:2	RW	0x00								m1b	keep (reserved/dummy)	block HDMI-PORT, prio M1b; a dummy bit (RW) in / RTD2776B, read-only reserved in / RTD2796
-P02.CA[AF].bed_cnt_type	02	0x02CA	0xAF	HDMIRX_P_BED_MODE	bed_cnt_type	1:0	RW	0x00	ALL=0x0				counted period type; ALL = video and data-island periods (belief)			m1b		block HDMI-PORT, prio M1b
-P02.CA[B1]	02	0x02CA	0xB1	HDMIRX_P_BED_LINES		7:0	-	0x00					MAC bit-error detect: error lines accumulated in one valid period			m1b	R every 1 s window in RX_ACTIVE (bits 5:0); export only	block HDMI-PORT, prio M1b; layout vs RTD2537T: agree
+P02.CA[AF].bed_cnt_type	02	0x02CA	0xAF	HDMIRX_P_BED_MODE	bed_cnt_type	1:0	RW	0x00	FRAME=0x0				unit of the counting period: 0 input frames; the databases also list 1 lines, 2 absolute time (not tried)			m1b		block HDMI-PORT, prio M1b
+P02.CA[B1]	02	0x02CA	0xB1	HDMIRX_P_BED_LINES		7:0	-	0x00					MAC bit-error detect: error lines accumulated in one valid period			m1b	R with B6 in RX_ACTIVE (bits 5:0); export only	block HDMI-PORT, prio M1b; layout vs RTD2537T: agree
 P02.CA[B1].rsv7_6	02	0x02CA	0xB1	HDMIRX_P_BED_LINES	Reserved	7:6	RSV	0x00								m1b	keep (reserved/dummy)	block HDMI-PORT, prio M1b; read-only reserved in 4 databases (RTD2537T, RTD2776B, RTD2796); the code reads bits 5:0 only
-P02.CA[B1].acc_err_cnt	02	0x02CA	0xB1	HDMIRX_P_BED_LINES	acc_err_cnt	5:0	RO	0x00					error lines accumulated in one counting period			m1b		block HDMI-PORT, prio M1b
+P02.CA[B1].acc_err_cnt	02	0x02CA	0xB1	HDMIRX_P_BED_LINES	acc_err_cnt	5:0	RO	0x00					lines of one counting period over the disparity limit of CA[B0], saturates at 3F			m1b		block HDMI-PORT, prio M1b; with the limit at its reset value 0 a clean link reads 3F: no use as a quality count
 P02.CA[B5]	02	0x02CA	0xB5	HDMIRX_P_BED_CTRL		7:0	-	0x00					bit-error-detect counter period (7:6) and RSV packet IRQ enables (3:0)			m1b	RMW bits 3:0 = 0 in RX_INIT (reference build interrupt-enable zeroing step): RSV packet IRQ enables off | value: bits 3:0 = 0	block HDMI-PORT, prio M1b-safe; explicit zero of an unused INT0-class enable in RX_INIT (reference build interrupt-enable zeroing phase; design:interrupts)
-P02.CA[B5].bed_cnt_period	02	0x02CA	0xB5	HDMIRX_P_BED_CTRL	bed_cnt_period	7:6	RW	0x00								m1b		block HDMI-PORT, prio M1b-safe
+P02.CA[B5].bed_cnt_period	02	0x02CA	0xB5	HDMIRX_P_BED_CTRL	bed_cnt_period	7:6	RW	0x00	X1=0x0;X2=0x1;X4=0x2;X8=0x3				length of the counting period: 1, 2, 4 or 8 frames with bed_cnt_type FRAME			m1b		block HDMI-PORT, prio M1b-safe; 0 and 3 tried on the bench (about 8 times the count), 1 and 2 from the databases
 P02.CA[B5].b5_dummy_bit54	02	0x02CA	0xB5	HDMIRX_P_BED_CTRL	b5_dummy_bit54	5:4	RW	0x00								m1b	keep (reserved/dummy)	block HDMI-PORT, prio M1b-safe
 P02.CA[B5].hmdi_rsvirq_en	02	0x02CA	0xB5	HDMIRX_P_BED_CTRL	hmdi_rsvirq_en	3:0	RW	0x00								m1b		block HDMI-PORT, prio M1b-safe
-P02.CA[B6]	02	0x02CA	0xB6	HDMIRX_P_BED_COUNT		7:0	-	0x00					MAC bit-error detect: errors counted in video and data-island periods			m1b	R every 1 s window in RX_ACTIVE; export and link-quality reason bit only	block HDMI-PORT, prio M1b; layout vs RTD2537T: agree
-P02.CA[B6].data_err_cnt	02	0x02CA	0xB6	HDMIRX_P_BED_COUNT	data_err_cnt	7:0	RO	0x00					errors counted in video and data-island periods			m1b		block HDMI-PORT, prio M1b
+P02.CA[B6]	02	0x02CA	0xB6	HDMIRX_P_BED_COUNT		7:0	-	0x00					MAC bit-error detect: errors counted in video and data-island periods			m1b	R every 100 ms in RX_ACTIVE after a load (AF bit 5), summed per 1 s window; link-quality reason bit and learning score	block HDMI-PORT, prio M1b; layout vs RTD2537T: agree
+P02.CA[B6].data_err_cnt	02	0x02CA	0xB6	HDMIRX_P_BED_COUNT	data_err_cnt	7:0	RO	0x00					errors of one counting period in video and data-island periods, saturates at FF; 0 on a clean link			m1b		block HDMI-PORT, prio M1b
 P02.CA[B8]	02	0x02CA	0xB8	HDMIRX_P_BED_IRQ		7:0	-	0x00					bit-error-detect flags (W1C 7:6), IRQ enables (5:4), watchdog enables (1:0)			m1b	RMW mask 0x33 = 0 in RX_INIT (reference build interrupt-enable zeroing step): bit-error-detect IRQ enables (5:4) and watchdog enables (1:0) off | value: bits 5:4, 1:0 = 0	block HDMI-PORT, prio M1b-safe; explicit zero of an unused INT0-class enable in RX_INIT (reference build interrupt-enable zeroing phase; design:interrupts)
 P02.CA[B8].data_err_irq_flag	02	0x02CA	0xB8	HDMIRX_P_BED_IRQ	data_err_irq_flag	7:7	W1C	0x00								m1b		block HDMI-PORT, prio M1b-safe
 P02.CA[B8].acc_err_irq_flag	02	0x02CA	0xB8	HDMIRX_P_BED_IRQ	acc_err_irq_flag	6:6	W1C	0x00								m1b		block HDMI-PORT, prio M1b-safe
@@ -3111,6 +3112,127 @@ P1D.FB.rsv7_4	1D	0x1DFB		RXPHY_DFE_DEBUG	Reserved	7:4	RSV	0x00									keep (res
 P1D.FB.debug_sel	1D	0x1DFB		RXPHY_DFE_DEBUG	debug_sel	3:0	RW	0x00					debug selection					block DFE-1D
 P1D.FF	1D	0x1DFF		RXPHY_EYE_SCORE		7:0	-	0x00					eye monitor score: count of eye errors (belief: only the oldest sibling register database documents it)				not used	block DFE-1D; reads 00 in a lock and with no signal; read by the bench peek only
 P1D.FF.score	1D	0x1DFF		RXPHY_EYE_SCORE	score	7:0	RO	0x00					eye error count (belief)					block DFE-1D
+P23.A0	23	0x23A0		IR_BURST_MIN		7:0	-	0x00					leading burst: shortest time taken			m3		block IR
+P23.A0.len	23	0x23A0		IR_BURST_MIN	len	7:0	RW	0x00					unit: 4 sample periods			m3	the window of the remote protocol (spec/ir/README.md "Windows")	block IR
+P23.A1	23	0x23A1		IR_MARK_MIN		7:0	-	0x00					burst of a bit: shortest time taken			m3		block IR
+P23.A1.len	23	0x23A1		IR_MARK_MIN	len	7:0	RW	0x00					unit: 1 sample period			m3	the window of the remote protocol (spec/ir/README.md "Windows")	block IR
+P23.A2	23	0x23A2		IR_SPACE0_MIN		7:0	-	0x00					space of a 0 bit: shortest time taken			m3		block IR
+P23.A2.len	23	0x23A2		IR_SPACE0_MIN	len	7:0	RW	0x00					unit: 1 sample period			m3	the window of the remote protocol (spec/ir/README.md "Windows")	block IR
+P23.A3	23	0x23A3		IR_SPACE1_MIN		7:0	-	0x00					space of a 1 bit: shortest time taken			m3		block IR
+P23.A3.len	23	0x23A3		IR_SPACE1_MIN	len	7:0	RW	0x00					unit: 1 sample period			m3	the window of the remote protocol (spec/ir/README.md "Windows")	block IR
+P23.A5	23	0x23A5		IR_DEBOUNCE		7:0	-	0x00					input filter: a level shorter than this many samples is ignored			m3		block IR
+P23.A5.len	23	0x23A5		IR_DEBOUNCE	len	7:0	RW	0x00					unit: 1 sample period			m3	the factory value 6	block IR
+P23.A6	23	0x23A6		IR_REPEAT_MIN		7:0	-	0x00					space after the leading burst of a repeat code: shortest time taken			m3		block IR
+P23.A6.len	23	0x23A6		IR_REPEAT_MIN	len	7:0	RW	0x00					unit: 4 sample periods			m3	the window of the remote protocol (spec/ir/README.md "Windows")	block IR
+P23.A7	23	0x23A7		IR_LEADER_MIN		7:0	-	0x00					space after the leading burst of a command: shortest time taken			m3		block IR
+P23.A7.len	23	0x23A7		IR_LEADER_MIN	len	7:0	RW	0x00					unit: 4 sample periods			m3	the window of the remote protocol (spec/ir/README.md "Windows")	block IR
+P23.A8	23	0x23A8		IR_IDLE_TIME		7:0	-	0xA3					time from the start of a code until the decoder forgets the command a repeat code repeats			m3		block IR
+P23.A8.len	23	0x23A8		IR_IDLE_TIME	len	7:0	RW	0xA3					unit: 32 sample periods; 0xFF = no limit			m3	W 0xFF as the factory: the key code ends a hold by its own time	block IR
+P23.A9	23	0x23A9		IR_CMD_TIME		7:0	-	0xA0					time from the start of a command in which no second command is taken			m3		block IR
+P23.A9.len	23	0x23A9		IR_CMD_TIME	len	7:0	RW	0xA0					unit: 32 sample periods			m3	the factory value 0x50 = 51 ms	block IR
+P23.AA	23	0x23AA		IR_SAMPLE_DIV_H		7:0	-	0x00					sample period in crystal clocks minus 1, high byte			m3		block IR
+P23.AA.div	23	0x23AA		IR_SAMPLE_DIV_H	div	7:0	RW	0x00					divider bits 15:8			m3	W 0x01	block IR
+P23.AB	23	0x23AB		IR_SAMPLE_DIV_L		7:0	-	0x06					sample period in crystal clocks minus 1, low byte			m3		block IR
+P23.AB.div	23	0x23AB		IR_SAMPLE_DIV_L	div	7:0	RW	0x06					divider bits 7:0; the sample rate must stay in 20 to 95 kHz			m3	W 0x1D: 286 clocks of 14.318 MHz = 19.97 us	block IR
+P23.AE	23	0x23AE		IR_GAP_H		7:0	-	0x03					shortest time between the end of a code and the first bit of the next, high byte			m3		block IR
+P23.AE.len	23	0x23AE		IR_GAP_H	len	7:0	RW	0x03					unit: 1 sample period, bits 15:8			m3	the factory value 0x0A00 = 51 ms	block IR
+P23.AF	23	0x23AF		IR_GAP_L		7:0	-	0x03					shortest time between two codes, low byte			m3		block IR
+P23.AF.len	23	0x23AF		IR_GAP_L	len	7:0	RW	0x03					bits 7:0			m3	the factory value	block IR
+P23.B0	23	0x23B0		IR_RESET		7:0	-	0x00					reset of the decoder			m3		block IR
+P23.B0.sw_reset	23	0x23B0		IR_RESET	sw_reset	7	RW	0x00	RESET=1			self-clearing	write 1 = reset of the decoder, clears itself			m3	W 1 after a code out of the windows, as the factory interrupt handler does	block IR
+P23.B0.rsv6_0	23	0x23B0		IR_RESET	Reserved	6:0	RSV	0x00								m3		block IR
+P23.B1	23	0x23B1		IR_EXT_LEN		7:0	-	0x00					codes longer than 32 bits			m3		block IR
+P23.B1.en	23	0x23B1		IR_EXT_LEN	en	7	RW	0x00	OFF=0;ON=1				1 = the length comes from this register (48-bit codes)			m3	W 0	block IR
+P23.B1.rsv6_6	23	0x23B1		IR_EXT_LEN	Reserved	6	RSV	0x00								m3		block IR
+P23.B1.bits	23	0x23B1		IR_EXT_LEN	bits	5:0	RW	0x00					bits of a code minus 1			m3	W 0	block IR
+P23.B2	23	0x23B2		IR_CTRL		7:0	-	0x00					decoder control			m3		block IR
+P23.B2.rsv7_7	23	0x23B2		IR_CTRL	Reserved	7	RSV	0x00								m3		block IR
+P23.B2.raw_ov_ie	23	0x23B2		IR_CTRL	raw_ov_ie	6	RW	0x00					interrupt: sample store overflow			m3		block IR
+P23.B2.raw_valid_ie	23	0x23B2		IR_CTRL	raw_valid_ie	5	RW	0x00					interrupt: sample store at its threshold			m3		block IR
+P23.B2.raw_en	23	0x23B2		IR_CTRL	raw_en	4	RW	0x00					1 = store samples, do not decode (unit_en 0)			m3		block IR
+P23.B2.mark_adjust	23	0x23B2		IR_CTRL	mark_adjust	3	RW	0x00					1 = the burst length carries the bit			m3		block IR
+P23.B2.data_ie	23	0x23B2		IR_CTRL	data_ie	2	RW	0x00					interrupt: a code was decoded			m3	stays 0: the key sample polls the flag (spec/ir/README.md "No interrupt")	block IR
+P23.B2.bit_order	23	0x23B2		IR_CTRL	bit_order	1	RW	0x00	LSB_FIRST=0;MSB_FIRST=1				which bit of a code comes first			m3	LSB_FIRST: the first received bit is bit 0 of IR_DATA3	block IR
+P23.B2.unit_en	23	0x23B2		IR_CTRL	unit_en	0	RW	0x00	OFF=0;ON=1				1 = the decoder runs; set after every other register			m3	W 1 last	block IR
+P23.B3	23	0x23B3		IR_FORMAT		7:0	-	0x00					form of a code			m3		block IR
+P23.B3.length_coded	23	0x23B3		IR_FORMAT	length_coded	7	RW	0x00	OFF=0;ON=1				1 = the length of the space carries the bit, 0 = the phase			m3	W 1	block IR
+P23.B3.burst_en	23	0x23B3		IR_FORMAT	burst_en	6	RW	0x00	OFF=0;ON=1				1 = a code starts with a leading burst			m3	W 1	block IR
+P23.B3.phase_inv	23	0x23B3		IR_FORMAT	phase_inv	5	RW	0x00					phase coding: bit value inverted			m3	W 0	block IR
+P23.B3.bits	23	0x23B3		IR_FORMAT	bits	4:0	RW	0x00					bits of a code minus 1; a shorter code is dropped			m3	W 31	block IR
+P23.B4	23	0x23B4		IR_DATA0		7:0	-	0x00					decoded code, fourth byte: the inverse of the command			m3		block IR
+P23.B4.data	23	0x23B4		IR_DATA0	data	7:0	RO	0x00					~command of an NEC code at bit order LSB_FIRST (the store holds two codes)			m3	R after data_valid	block IR
+P23.B5	23	0x23B5		IR_DATA1		7:0	-	0x00					decoded code, third byte: the command			m3		block IR
+P23.B5.data	23	0x23B5		IR_DATA1	data	7:0	RO	0x00					command of an NEC code at bit order LSB_FIRST (the store holds two codes)			m3	R after data_valid	block IR
+P23.B6	23	0x23B6		IR_DATA2		7:0	-	0x00					decoded code, second byte: the inverse of the address, or its high byte			m3		block IR
+P23.B6.data	23	0x23B6		IR_DATA2	data	7:0	RO	0x00					~address of an NEC code at bit order LSB_FIRST (the store holds two codes)			m3	R after data_valid	block IR
+P23.B7	23	0x23B7		IR_DATA3		7:0	-	0x00					decoded code, first byte: the address			m3		block IR
+P23.B7.data	23	0x23B7		IR_DATA3	data	7:0	RO	0x00					address of an NEC code at bit order LSB_FIRST (the store holds two codes)			m3	R after data_valid	block IR
+P23.BB	23	0x23BB		IR_STATUS		7:0	-	0x00					decoder flags, each cleared by writing 1			m3		block IR
+P23.BB.rsv7_7	23	0x23BB		IR_STATUS	Reserved	7	RSV	0x00								m3		block IR
+P23.BB.rc6_leader_bad	23	0x23BB		IR_STATUS	rc6_leader_bad	6	W1C	0x00					the leader is not an RC6 one			m3		block IR
+P23.BB.toggle_after	23	0x23BB		IR_STATUS	toggle_after	5	W1C	0x00					the input went on after the last bit			m3		block IR
+P23.BB.too_long	23	0x23BB		IR_STATUS	too_long	4	W1C	0x00					a time over the longest the protocol takes			m3		block IR
+P23.BB.raw_ov	23	0x23BB		IR_STATUS	raw_ov	3	W1C	0x00					sample store overflow			m3		block IR
+P23.BB.raw_valid	23	0x23BB		IR_STATUS	raw_valid	2	W1C	0x00					sample store at its threshold			m3		block IR
+P23.BB.repeat	23	0x23BB		IR_STATUS	repeat	1	W1C	0x00					an NEC repeat code; the last code is in the store again			m3	W 1 with data_valid	block IR
+P23.BB.data_valid	23	0x23BB		IR_STATUS	data_valid	0	W1C	0x00					a code is in the store			m3	polled at every key sample	block IR
+P23.BC	23	0x23BC		IR_RAW_CTRL		7:0	-	0x00					sample store control					block IR
+P23.BC.rsv7_2	23	0x23BC		IR_RAW_CTRL	Reserved	7:2	RSV	0x00										block IR
+P23.BC.spare	23	0x23BC		IR_RAW_CTRL	spare	1	RW	0x00					no function					block IR
+P23.BC.stop	23	0x23BC		IR_RAW_CTRL	stop	0	RW	0x00				self-clearing	write 1 = stop storing and empty the store; cleared at the next start					block IR
+P23.BD	23	0x23BD		IR_RAW_STOP_H		7:0	-	0x00					sample store: time after which it stops, high byte					block IR
+P23.BD.len	23	0x23BD		IR_RAW_STOP_H	len	7:0	RW	0x00					unit: 1 sample period					block IR
+P23.BE	23	0x23BE		IR_RAW_STOP_L		7:0	-	0x00					sample store: time after which it stops, low byte					block IR
+P23.BE.len	23	0x23BE		IR_RAW_STOP_L	len	7:0	RW	0x00										block IR
+P23.BF	23	0x23BF		IR_RAW_LEVEL		7:0	-	0x20					sample store: threshold of the valid flag					block IR
+P23.BF.bytes	23	0x23BF		IR_RAW_LEVEL	bytes	7:0	RW	0x20					unit: 8 samples					block IR
+P23.C0	23	0x23C0		IR_RAW_DATA		7:0	-	0x00					sample store: next 8 samples					block IR
+P23.C0.data	23	0x23C0		IR_RAW_DATA	data	7:0	RO	0x00				fifo	the store holds 128 bytes					block IR
+P23.C6	23	0x23C6		IR_RAW_TIME_H		7:0	-	0x00					sample store: sample counter, high byte					block IR
+P23.C6.cnt	23	0x23C6		IR_RAW_TIME_H	cnt	7:0	RO	0x00										block IR
+P23.C7	23	0x23C7		IR_RAW_TIME_L		7:0	-	0x00					sample store: sample counter, low byte					block IR
+P23.C7.cnt	23	0x23C7		IR_RAW_TIME_L	cnt	7:0	RO	0x00										block IR
+P23.CB	23	0x23CB		IR_RAW_FILL		7:0	-	0x00					sample store: bytes in it					block IR
+P23.CB.bytes	23	0x23CB		IR_RAW_FILL	bytes	7:0	RO	0x00										block IR
+P23.CD	23	0x23CD		IR_RAW_DEBOUNCE		7:0	-	0x03					sample store: input filter length					block IR
+P23.CD.len	23	0x23CD		IR_RAW_DEBOUNCE	len	7:0	RW	0x03										block IR
+P23.CE	23	0x23CE		IR_RAW_DEBDIV_H		7:0	-	0x00					sample store: input filter clock divider minus 1, high byte					block IR
+P23.CE.div	23	0x23CE		IR_RAW_DEBDIV_H	div	7:0	RW	0x00										block IR
+P23.CF	23	0x23CF		IR_RAW_DEBDIV_L		7:0	-	0x06					sample store: input filter clock divider minus 1, low byte					block IR
+P23.CF.div	23	0x23CF		IR_RAW_DEBDIV_L	div	7:0	RW	0x06										block IR
+P23.D0	23	0x23D0		IR_BURST_MAX		7:0	-	0xFF					leading burst: longest time taken			m3		block IR
+P23.D0.len	23	0x23D0		IR_BURST_MAX	len	7:0	RW	0xFF					unit: 4 sample periods			m3	the window of the remote protocol (spec/ir/README.md "Windows")	block IR
+P23.D1	23	0x23D1		IR_MARK_MAX		7:0	-	0xFF					burst of a bit: longest time taken			m3		block IR
+P23.D1.len	23	0x23D1		IR_MARK_MAX	len	7:0	RW	0xFF					unit: 1 sample period			m3	the window of the remote protocol (spec/ir/README.md "Windows")	block IR
+P23.D2	23	0x23D2		IR_SPACE0_MAX		7:0	-	0xFF					space of a 0 bit: longest time taken			m3		block IR
+P23.D2.len	23	0x23D2		IR_SPACE0_MAX	len	7:0	RW	0xFF					unit: 1 sample period			m3	the window of the remote protocol (spec/ir/README.md "Windows")	block IR
+P23.D3	23	0x23D3		IR_SPACE1_MAX		7:0	-	0xFF					space of a 1 bit: longest time taken			m3		block IR
+P23.D3.len	23	0x23D3		IR_SPACE1_MAX	len	7:0	RW	0xFF					unit: 1 sample period			m3	the window of the remote protocol (spec/ir/README.md "Windows")	block IR
+P23.D6	23	0x23D6		IR_REPEAT_MAX		7:0	-	0xFF					space after the leading burst of a repeat code: longest time taken			m3		block IR
+P23.D6.len	23	0x23D6		IR_REPEAT_MAX	len	7:0	RW	0xFF					unit: 4 sample periods			m3	the window of the remote protocol (spec/ir/README.md "Windows")	block IR
+P23.D7	23	0x23D7		IR_LEADER_MAX		7:0	-	0xFF					space after the leading burst of a command: longest time taken			m3		block IR
+P23.D7.len	23	0x23D7		IR_LEADER_MAX	len	7:0	RW	0xFF					unit: 4 sample periods			m3	the window of the remote protocol (spec/ir/README.md "Windows")	block IR
+P23.DA	23	0x23DA		IR_VARIANT		7:0	-	0x00					protocol variants			m3		block IR
+P23.DA.rsv7_2	23	0x23DA		IR_VARIANT	Reserved	7:2	RSV	0x00								m3		block IR
+P23.DA.toshiba_en	23	0x23DA		IR_VARIANT	toshiba_en	1	RW	0x00					1 = Toshiba form			m3	W 0	block IR
+P23.DA.rc6_en	23	0x23DA		IR_VARIANT	rc6_en	0	RW	0x00	OFF=0;ON=1				1 = RC6 form (the reference build uses it)			m3	W 0	block IR
+P23.DB	23	0x23DB		IR_RC6_TRAILER		7:0	-	0x00					RC6: length of the trailer bit			m3		block IR
+P23.DB.len	23	0x23DB		IR_RC6_TRAILER	len	7:0	RW	0x00	NONE=0							m3	W 0	block IR
+P23.DC	23	0x23DC		IR_DATA_EXT0		7:0	-	0x00					decoded code: the bits above 32, byte 0					block IR
+P23.DC.data	23	0x23DC		IR_DATA_EXT0	data	7:0	RO	0x00										block IR
+P23.DD	23	0x23DD		IR_DATA_EXT1		7:0	-	0x00					decoded code: the bits above 32, byte 1					block IR
+P23.DD.data	23	0x23DD		IR_DATA_EXT1	data	7:0	RO	0x00										block IR
+P23.DE	23	0x23DE		IR_DATA_EXT2		7:0	-	0x00					decoded code: the bits above 32, byte 2					block IR
+P23.DE.data	23	0x23DE		IR_DATA_EXT2	data	7:0	RO	0x00										block IR
+P23.DF	23	0x23DF		IR_DATA_EXT3		7:0	-	0x00					decoded code: the bits above 32, byte 3					block IR
+P23.DF.data	23	0x23DF		IR_DATA_EXT3	data	7:0	RO	0x00										block IR
+P23.E2	23	0x23E2		IR_RAW_DIV_H		7:0	-	0x00					sample store: sample clock divider minus 1, high byte					block IR
+P23.E2.div	23	0x23E2		IR_RAW_DIV_H	div	7:0	RW	0x00										block IR
+P23.E3	23	0x23E3		IR_RAW_DIV_L		7:0	-	0x06					sample store: sample clock divider minus 1, low byte					block IR
+P23.E3.div	23	0x23E3		IR_RAW_DIV_L	div	7:0	RW	0x06										block IR
+P23.F0	23	0x23F0		IR_CLK_GATE		7:0	-	0x00					clock of the block					block IR
+P23.F0.rsv7_1	23	0x23F0		IR_CLK_GATE	Reserved	7:1	RSV	0x00										block IR
+P23.F0.gate	23	0x23F0		IR_CLK_GATE	gate	0	RW	0x00					1 = clock off					block IR
 P30.00	30	0x3000		MEAS_OFFLINE_SOURCE		7:0	-	0x80					off-line measure source (3:0) and clock path divide (7)			m1b	W 0x00 (source 0 = the D1 TMDS path) | value: 0x00	block MEAS-OFFLINE, prio M1b; port code per die: D1 = 0 here, the RL6432 D3 path uses 3 (OpenBezel note); not in T2
 P30.00.clk_path_div2	30	0x3000		MEAS_OFFLINE_SOURCE	clk_path_div2	7:7	RW	0x01								m1b		block MEAS-OFFLINE, prio M1b; final layout differs (bit 7 exists in RL6432 / RL6410 only (6 of 12 sources); RL6193 / RL6369 reserved); the seq writes it only above 330 MHz (reference build timing measure step, no bench source); LAB writes 0x80 at N30 and checks that the off-line H period halves before any > 330 MHz mode relies on it
 P30.00.rsv6_4	30	0x3000		MEAS_OFFLINE_SOURCE	Reserved	6:4	RSV	0x00								m1b	keep (reserved/dummy)	block MEAS-OFFLINE, prio M1b
@@ -5200,7 +5322,7 @@ PB7.FB.dpcd_addr2_irq	B7	0xB7FB		DPRX_DPCD_MATCH_IRQ	dpcd_addr2_irq	3:3	RO	0x00	
 PB7.FB.dpcd_addr2_irq_en	B7	0xB7FB		DPRX_DPCD_MATCH_IRQ	dpcd_addr2_irq_en	2:2	RW	0x00								m4		block DP-AUX, prio M4 draft
 PB7.FB.dpcd_addr3_irq	B7	0xB7FB		DPRX_DPCD_MATCH_IRQ	dpcd_addr3_irq	1:1	RO	0x00								m4		block DP-AUX, prio M4 draft
 PB7.FB.dpcd_addr3_irq_en	B7	0xB7FB		DPRX_DPCD_MATCH_IRQ	dpcd_addr3_irq_en	0:0	RW	0x00								m4		block DP-AUX, prio M4 draft
-P1A.00	1A	0x1A00		DPRX_COMBO_LANES		7:0	-	0xF0					USB-C combo PHY lane function: DP receive or USB per lane (bits 7:4) and the DP receive termination per lane (bits 3:0). The factory boot writes 00 (USB lanes) at 634 ms and on a Type-C reset; the reference build writes F0 (four DP lanes) when the source configures DP Alt Mode (emu2 run of the reference build with a DP Alt partner, open fact OF-M4-09)			m4		block DP-PHY, prio M4 (m4-8g); field layout of RTD2172, agreement 1/1
+P1A.00	1A	0x1A00		DPRX_COMBO_LANES		7:0	-	0xF0					USB-C combo PHY lane function: DP receive or USB per lane (bits 7:4) and the DP receive termination per lane (bits 3:0). The factory boot writes 00 (USB lanes) at 634 ms and on a Type-C reset; the reference build writes F0 (four DP lanes) when the source configures DP Alt Mode (emu2 run of the reference build with a DP Alt partner, open fact OF-M4-09; the factory firmware and Silma write FF, with the terminations)			m4		block DP-PHY, prio M4 (m4-8g); field layout of RTD2172, agreement 1/1
 P1A.00.lane3_dp_sel	1A	0x1A00		DPRX_COMBO_LANES	lane3_dp_sel	7:7	RW	0x01	USB=0x0;DP=0x1				lane 3: DP receive (1) or USB transmit (0)			m4	written by chip_dp_lanes at DP Configure (whole byte)	block DP-PHY, prio M4 (m4-8g); field layout of RTD2172, agreement 1/1
 P1A.00.lane2_dp_sel	1A	0x1A00		DPRX_COMBO_LANES	lane2_dp_sel	6:6	RW	0x01	USB=0x0;DP=0x1				lane 2: DP receive (1) or USB receive (0)			m4	written by chip_dp_lanes at DP Configure (whole byte)	block DP-PHY, prio M4 (m4-8g); field layout of RTD2172, agreement 1/1
 P1A.00.lane1_dp_sel	1A	0x1A00		DPRX_COMBO_LANES	lane1_dp_sel	5:5	RW	0x01	USB=0x0;DP=0x1				lane 1: DP receive (1) or USB transmit (0)			m4	written by chip_dp_lanes at DP Configure (whole byte)	block DP-PHY, prio M4 (m4-8g); field layout of RTD2172, agreement 1/1

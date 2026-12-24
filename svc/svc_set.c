@@ -11,6 +11,7 @@
 #include "lib/records.h"
 #include "lib/settings_log.h"
 #include "lib/settings_values.h"
+#include "ip/colour/colour_presets.h" /* COLOUR_PRESET_USER */
 #include "ip/flash/flash.h"
 #include "hal/bl_pwm.h"
 #include "hal/led_soft.h"
@@ -18,6 +19,7 @@
 #include "kernel/k.h"
 #include "kernel/kshared.h"
 #include "svc/svc.h"
+#include "svc/svc_cec.h"
 
 /* SL.DEBOUNCE: key changes saved once the value stays still for 2 s (hand-off) */
 #define SET_DEBOUNCE_MS 2000u
@@ -40,7 +42,10 @@
 /* failed flash steps in a row after which saves stop until the next change */
 #define SET_FAILS_MAX 3u
 
-STATIC_ASSERT(SV_COUNT <= SLOG_PAYLOAD, "every value has its byte in the record");
+STATIC_ASSERT(SLOG_PAYLOAD + SLOG_PAYLOAD == SLOG_VALUES,
+	      "a save = an extension slot and a record slot");
+STATIC_ASSERT(SV_COUNT <= SLOG_VALUES, "every value has its byte in the save");
+STATIC_ASSERT(SV_COUNT > SLOG_PAYLOAD, "the extension holds a value");
 STATIC_ASSERT(EV_SET_PICTURE < EV_SET_STEP, "a save does not hold a changed Contrast back");
 STATIC_ASSERT(SLOG_SECTOR_BYTES == FLASH_SECTOR_BYTES, "the log's sector is the flash sector");
 STATIC_ASSERT(SLOG_PIECE_BYTES <= FLASH_PIECE_BYTES, "a log piece is a flash piece (FL.PIECE)");
@@ -49,10 +54,18 @@ STATIC_ASSERT(FLASH_SECTOR_BYTES % SET_CHECK_BYTES == 0u, "the erase check ends 
 enum set_phase {
 	SET_PH_IDLE,        /* nothing runs; EV_TIMER: debounce, retry or tidy check */
 	SET_PH_SCAN,        /* reading both sectors, SET_SCAN_SLOTS per call */
+	SET_PH_LOAD,        /* the newest record and its extension become the values */
 	SET_PH_PIECE,       /* the next program piece of the slot in buf */
 	SET_PH_PIECE_WAIT,  /* the piece programs; then its read-back */
 	SET_PH_ERASE_WAIT,  /* the sector erases */
 	SET_PH_ERASE_CHECK, /* the read-back of the erased sector */
+};
+
+/* what the slot being written is (set_svc.part), in the order of a save */
+enum set_part {
+	SET_W_EXT,    /* the extension of a save (SL.EXT) */
+	SET_W_RECORD, /* its record, in the next slot */
+	SET_W_HEADER, /* a sector header, after an erase */
 };
 
 /**
@@ -62,7 +75,7 @@ enum set_phase {
  * @loaded: the load at boot has ended
  * @want: a save is due (the debounce ended)
  * @load: the scan running is the load at boot
- * @header: the slot being written is a sector header (after an erase)
+ * @part: enum set_part: what the slot being written is
  * @gen: changes of the saved image
  * @gen_flash: @gen of the newest record in flash
  * @gen_write: @gen of the record being written
@@ -79,7 +92,7 @@ enum set_phase {
  * @saves: records written since boot
  * @waits: saves that waited for a dark window
  * @live: live values (SV_*)
- * @img: the saved image: the payload of the next record
+ * @img: the saved image: the values of the next save
  * @buf: the slot being written, or a slot read
  * @scan: what the last scan found (updated after each write)
  * @plan: the step being done
@@ -92,7 +105,7 @@ struct set_svc {
 	bool loaded;
 	bool want;
 	bool load;
-	bool header;
+	uint8_t part;
 	uint16_t gen;
 	uint16_t gen_flash;
 	uint16_t gen_write;
@@ -109,7 +122,7 @@ struct set_svc {
 	uint16_t saves;
 	uint16_t waits;
 	uint8_t live[SV_COUNT];
-	uint8_t img[SLOG_PAYLOAD];
+	uint8_t img[SV_COUNT];
 	uint8_t buf[SLOG_SLOT_BYTES];
 	struct slog_scan scan;
 	struct slog_plan plan;
@@ -128,8 +141,8 @@ STATIC_ASSERT(sizeof(struct set_svc) <= X_DDCCI_SVC - X_SET_SVC, "settings state
  * PO.RAM.FIXED). Byte 0 trigger (1-8: save defaults with OSD position = it), byte 1 busy (a record
  * write runs), byte 2 the pause before each piece in 50 ms units (0: 300 ms), bytes 3-4 the flash
  * status SR1 / SR2 read at the read arm (FL.BP.READ, OF-FL-BP), byte 5 the read arm, byte 6 the
- * write arm (SL.ARM), bytes 8-31 the saved image (the record payload). crt0 does not clear the
- * block: EV_START does.
+ * write arm (SL.ARM), bytes 8-31 the values 0-23 of the saved image (the record's; the others have
+ * no room here, the bench reads set_svc.img). crt0 does not clear the block: EV_START does.
  *
  * SL.ARM (m3-3 2026-12-15: the first M3 debug image erased settings sector A at its first
  * boot and 0x35 went silent): a DEBUG boot does nothing on the flash controller until the bench
@@ -199,7 +212,8 @@ static bool cut_hold(void)
 #define CUT_END()   (cut_slow = false)
 #define CUT_START() (set_svc.t0 = k_now16(), CUT_MARK(1u))
 /* the pause holds the record's pieces only (a sector roll's header goes at full speed) */
-#define CUT_WAIT() (cut_slow && !set_svc.header && (uint16_t)(k_now16() - set_svc.t0) < cut_gap)
+#define CUT_WAIT() \
+	(cut_slow && set_svc.part != SET_W_HEADER && (uint16_t)(k_now16() - set_svc.t0) < cut_gap)
 /* SL.ARM: the read arm loads (svc_set_cut_poll), not the boot */
 #define boot_load() ((void)0)
 #else
@@ -439,7 +453,40 @@ static void values_out(void)
 	(void)svc_disp_aspect_set(set_svc.live[SV_ASPECT]); /* E_ARG: never, sv_max = the last id */
 	svc_disp_values(set_svc.live);                      /* Contrast, colour, Sharpness */
 	svc_audio_values(set_svc.live);                     /* Audio, Volume, Audio mute */
+	svc_cec_setting(set_svc.live[SV_CEC]);
 	k_post(SVC_OSD, EV_OSD_VALUES);
+}
+
+/* the slot set_svc.sector / slot into buf */
+static void slot_read(void)
+{
+	flash_read(slot_addr(), set_svc.buf, SLOG_SLOT_BYTES);
+}
+
+/*
+ * the newest record's values into the image. SL.EXT: the values from 24 on are in the slot before
+ * it; a record of version 1 has none, and one whose extension does not match gives none: 0xFF,
+ * which the range check turns into the defaults
+ */
+static void load_image(void)
+{
+	uint8_t i;
+
+	set_svc.sector = set_svc.scan.sector;
+	set_svc.slot = set_svc.scan.slot;
+	slot_read();
+	for (i = 0u; i < SLOG_PAYLOAD; i++)
+		set_svc.img[i] = set_svc.buf[SLOG_R_PAYLOAD + i];
+	for (; i < SV_COUNT; i++)
+		set_svc.img[i] = SLOG_ERASED;
+	if (set_svc.scan.version < SLOG_VERSION_V)
+		return;
+	set_svc.slot--; /* slot 0, a header, when a version 2 record is in slot 1: no extension */
+	slot_read();
+	if (!slog_ext_ok(set_svc.buf, set_svc.scan.seq))
+		return;
+	for (i = SLOG_PAYLOAD; i < SV_COUNT; i++)
+		set_svc.img[i] = set_svc.buf[SLOG_R_PAYLOAD - SLOG_PAYLOAD + i];
 }
 
 /* the values of the image into the live store and to the other sides (SL.LOAD) */
@@ -448,8 +495,7 @@ static void load_apply(void)
 	uint8_t i;
 
 	if (set_svc.scan.have)
-		for (i = 0u; i < SLOG_PAYLOAD; i++)
-			set_svc.img[i] = set_svc.scan.payload[i];
+		load_image();
 	led_migrate();
 	for (i = 0u; i < SV_COUNT; i++) {
 		/* a byte keeps its meaning (led_migrate()); out of range = default */
@@ -471,8 +517,8 @@ static uint8_t img_defaults(void)
 	uint8_t v;
 	uint8_t changed = 0u;
 
-	for (i = 0u; i < SLOG_PAYLOAD; i++) {
-		v = i < SV_COUNT ? sv_default[i] : SLOG_ERASED;
+	for (i = 0u; i < SV_COUNT; i++) {
+		v = sv_default[i];
 		if (set_svc.img[i] != v)
 			changed = 1u;
 		set_svc.img[i] = v;
@@ -495,6 +541,20 @@ static void img_take(void)
 		plan_next();
 }
 
+/* the bytes of the slot @part of the save into buf, and its writing from the first piece on */
+static void part_start(uint8_t part)
+{
+	set_svc.part = part;
+	set_svc.piece = 0u;
+	set_svc.p_done = 0u;
+	if (part == SET_W_HEADER)
+		slog_header(set_svc.buf, set_svc.plan.erases);
+	else
+		slog_record(set_svc.buf, part == SET_W_EXT ? SLOG_KIND_EXT_V : SLOG_KIND_V,
+			    set_svc.plan.seq, set_svc.img, SV_COUNT);
+	step(SET_PH_PIECE);
+}
+
 static void write_start(uint8_t sector, uint8_t slot)
 {
 	uint8_t e = flash_open();
@@ -505,10 +565,8 @@ static void write_start(uint8_t sector, uint8_t slot)
 	}
 	set_svc.sector = sector;
 	set_svc.slot = slot;
-	set_svc.piece = 0u;
-	set_svc.p_done = 0u;
 	CUT_START();
-	step(SET_PH_PIECE);
+	part_start(SET_W_EXT);
 }
 
 /* the next step of the log: a save when one is due, else a tidy erase in a dark window */
@@ -534,15 +592,19 @@ static void plan_next(void)
 		/* cppcheck-suppress knownConditionTrueFalse ; false without SILMA_DEBUG */
 		if (cut_hold())
 			break;
-		set_svc.header = false;
 		set_svc.gen_write = set_svc.gen;
-		slog_record(set_svc.buf, set_svc.plan.seq, set_svc.img);
 		write_start(set_svc.plan.sector, set_svc.plan.slot);
 		break;
 	case SLOG_OP_ERASE:
 		/* cppcheck-suppress knownConditionTrueFalse ; false without SILMA_DEBUG */
 		if (cut_hold())
 			break;
+		if (!svc_cec_quiet()) { /* the core stands still in an erase: not with a CEC frame
+					 */
+			k_timer_start(TMR_SET, SET_RETRY_MS);
+			set_svc.phase = SET_PH_IDLE;
+			break;
+		}
 		e = flash_open();
 		if (e == E_OK) {
 			/* a dimmed green LED dark over the erase stall (spec/led.md "Green LED") */
@@ -572,23 +634,35 @@ static void plan_next(void)
 	}
 }
 
+static void scan_done(void)
+{
+	set_svc.phase = SET_PH_IDLE;
+	set_svc.rescan = false;
+	plan_next();
+}
+
+static void load_step(void)
+{
+	load_apply();
+	set_svc.gen_flash = set_svc.gen;
+	scan_done();
+}
+
 static void scan_step(void)
 {
 	uint8_t k;
 
 	for (k = 0u; k < SET_SCAN_SLOTS; k++) {
-		flash_read(slot_addr(), set_svc.buf, SLOG_SLOT_BYTES);
+		slot_read();
 		slog_scan_slot(&set_svc.scan, set_svc.sector, set_svc.slot, set_svc.buf);
 		if (++set_svc.slot == SLOG_SLOTS) {
 			set_svc.slot = 0u;
 			if (++set_svc.sector == SLOG_SECTORS) {
-				set_svc.phase = SET_PH_IDLE;
 				if (set_svc.load) {
-					load_apply();
-					set_svc.gen_flash = set_svc.gen;
+					step(SET_PH_LOAD); /* a call of its own: two more slots */
+					return;
 				}
-				set_svc.rescan = false;
-				plan_next();
+				scan_done();
 				return;
 			}
 		}
@@ -596,13 +670,46 @@ static void scan_step(void)
 	k_post(SVC_SET, EV_SET_STEP);
 }
 
-/* all pieces of the slot are in: a record counts as saved, a header asks for a new scan */
+/* the extension just written still has the values of the image */
+static bool ext_fits(void)
+{
+	uint8_t i;
+
+	for (i = SLOG_PAYLOAD; i < SV_COUNT; i++) {
+		if (set_svc.buf[SLOG_R_PAYLOAD - SLOG_PAYLOAD + i] != set_svc.img[i])
+			return false;
+	}
+	return true;
+}
+
+/*
+ * all pieces of the slot are in: after the extension comes its record, which makes the save count;
+ * a header asks for a new scan
+ */
 static void write_done(void)
 {
+	if (set_svc.part == SET_W_EXT) {
+		slog_scan_slot(&set_svc.scan, set_svc.sector, set_svc.slot, set_svc.buf);
+		if (ext_fits()) {
+			/* with the values as they are now: both slots hold one state (SL.EXT) */
+			set_svc.gen_write = set_svc.gen;
+			set_svc.slot++;
+			part_start(SET_W_RECORD);
+			return;
+		}
+		/* a value of it changed meanwhile: no record follows, the change has its own save
+		 */
+		flash_close();
+		CUT_MARK(0u);
+		CUT_END();
+		set_svc.phase = SET_PH_IDLE;
+		plan_next();
+		return;
+	}
 	flash_close();
 	set_svc.fails = 0u;
 	set_svc.err = E_OK;
-	if (set_svc.header) {
+	if (set_svc.part == SET_W_HEADER) {
 		scan_start(false);
 		return;
 	}
@@ -719,13 +826,9 @@ static void erase_step(void)
 		return;
 	}
 	/* erased and blank: its header in slot 0, the window still open (SL.HEADER) */
-	slog_header(set_svc.buf, set_svc.plan.erases);
-	set_svc.header = true;
 	set_svc.sector = set_svc.plan.sector;
 	set_svc.slot = 0u;
-	set_svc.piece = 0u;
-	set_svc.p_done = 0u;
-	step(SET_PH_PIECE);
+	part_start(SET_W_HEADER);
 }
 
 static void on_start(void)
@@ -735,8 +838,6 @@ static void on_start(void)
 	/* crt0 does not clear the state block (spec/settings/README.md "State block") */
 	for (i = 0u; i < sizeof(set_svc); i++)
 		((uint8_t XDATA *)&set_svc)[i] = 0u;
-	for (i = 0u; i < SLOG_PAYLOAD; i++)
-		set_svc.img[i] = SLOG_ERASED;
 	for (i = 0u; i < SV_COUNT; i++) {
 		set_svc.img[i] = sv_default[i];
 		set_svc.live[i] = sv_default[i];
@@ -778,6 +879,8 @@ void svc_set_run(uint8_t ev) BANKED
 	/* if chain: SDCC makes a switch an ljmp table, refused in a code bank (gate xbank X4) */
 	if (set_svc.phase == SET_PH_SCAN)
 		scan_step();
+	else if (set_svc.phase == SET_PH_LOAD)
+		load_step();
 	else if (set_svc.phase == SET_PH_PIECE)
 		piece_step();
 	else if (set_svc.phase == SET_PH_PIECE_WAIT)
@@ -929,7 +1032,11 @@ uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src) BANKED
 /* svc_set_put() of a store value; the backlight is told by svc_set_put() */
 static uint8_t set_put_value(uint8_t id, uint8_t v, uint8_t src)
 {
-	if (id >= SV_COUNT || v < sv_min[id] || v > sv_max[id] || src > SV_SRC_DDC)
+	if (id >= SV_COUNT || v < sv_min[id] || src > SV_SRC_DDC)
+		return E_ARG;
+	/* the user colours: a live value of DDC/CI only, no record holds it */
+	if (v > sv_max[id] &&
+	    !(SILMA_COLOUR_USER && id == SV_COLOUR && v == COLOUR_PRESET_USER && src == SV_SRC_DDC))
 		return E_ARG;
 	if (!set_svc.loaded)
 		return E_BUSY; /* the log is not read yet: its values would replace this one */
@@ -942,6 +1049,8 @@ static uint8_t set_put_value(uint8_t id, uint8_t v, uint8_t src)
 			led_out();
 		else if (SVC_AUDIO_SETTING(id))
 			svc_audio_values(set_svc.live);
+		else if (id == SV_CEC)
+			svc_cec_setting(v);
 		/* the OSD shows a change it did not make (a key change comes from the OSD itself)
 		 */
 		if (src != SV_SRC_KEY)
@@ -1017,9 +1126,13 @@ uint8_t svc_set_cut_poll(void) BANKED
 	if (!set_svc.loaded || set_svc.phase != SET_PH_IDLE)
 		return cut_read;
 	set_cut[CUT_TRIGGER] = 0u;
-	/* a known image: the defaults with OSD position k (the suite knows its bytes) */
+	/*
+	 * a known image: the defaults with OSD position k (the suite knows its bytes); HDMI CEC in
+	 * the extension is On for an odd k, so a load tells an extension of another save
+	 */
 	(void)img_defaults();
 	set_svc.img[SV_OSD_POSITION] = k;
+	set_svc.img[SV_CEC] = k & 1u;
 	cut_gap = set_cut[CUT_GAP]; /* one read of the poked byte */
 	cut_gap *= CUT_GAP_STEP_MS;
 	if (cut_gap == 0u)

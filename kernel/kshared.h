@@ -238,12 +238,17 @@ extern volatile uint8_t DATA k_cur_ev;
 #define X_BL_SYNC   0xDC90u
 #define BL_SYNC_LEN 149u /* bytes of struct bl_sync_log */
 /*
- * DEBUG DP builds: the live values of the OSD info pages DC90-DD7F (svc/svc_osd_live.c), here
- * because the linker area has no room; these images have neither the core test nor the frame lock
- * log. Not cleared at boot: svc_osd_live_reset() clears it with every page it opens
+ * DEBUG builds (not LAB): the live values of the OSD info pages (svc/svc_osd_live.c), here because
+ * the linker area has no room. DP builds DC90-DD7F: these images have neither the core test nor the
+ * frame lock log; the others DE00-DEEF. Not cleared at boot: svc_osd_live_reset() clears it with
+ * every page it opens
  */
-#define X_OSD_LIVE   0xDC90u
-#define OSD_LIVE_LEN 240u /* the room up to the state of the cell search */
+#if defined(SILMA_DP) && SILMA_DP
+#define X_OSD_LIVE 0xDC90u
+#else
+#define X_OSD_LIVE 0xDE00u
+#endif
+#define OSD_LIVE_LEN 240u /* the room up to the cell search (DP) */
 
 /*
  * DEBUG builds (not LAB): the state of the cell search DD81-DDFF (svc/svc_hdmi_learn.c), behind the
@@ -255,10 +260,26 @@ extern volatile uint8_t DATA k_cur_ev;
 
 /* LAB builds: receiver event ring DE00-DEFF (svc/lab_ring.h, spec/video/lab_ring.tsv) */
 #define X_LAB_RING 0xDE00u
+/*
+ * DEBUG builds (not LAB, not DP): the frames of the CEC bit engine DD28-DD77 (hal/cec_bit.h),
+ * between the frame lock log and the marker byte DD80 of core test 3; not cleared at boot, read
+ * only after a frame was written
+ */
+#define X_CEC_BUF 0xDD28u
+/*
+ * DEBUG builds (not LAB, not DP): the window of the spread spectrum sampler DF00-DF83 (C5 4E,
+ * ip/edp/edp_ssc_dbg.c), at a page start: a one-byte index never leaves the page. Not cleared at
+ * boot, valid after a sample. In layout L1b the linker area has no room for it beside the updater
+ */
+#define X_SSC_WIN   0xDF00u
+#define SSC_WIN_LEN 132u /* 64 pairs and 4 status bytes (ip/edp/edp.h) */
 /* LAB builds: options record D753-D755 (no-init; spec/edp/lab.md) */
 #define X_LAB_REC 0xD753u
 /* LAB builds: LAB block D8C0-D8FF (cleared at boot; spec/edp/lab.md) */
 #define X_LAB_BLK 0xD8C0u
+#if SILMA_DEBUG && !SILMA_LAB && !(defined(SILMA_DP) && SILMA_DP)
+extern uint8_t XDATA __at(X_SSC_WIN) edptx_ssc_win[SSC_WIN_LEN]; /* main context only */
+#endif
 extern volatile uint8_t XDATA __at(X_REC_BOOT) rec_boot[REC_SIZE];
 extern volatile uint8_t XDATA __at(X_REC_CRASH) rec_crash[REC_SIZE];
 extern volatile uint8_t XDATA __at(X_REC_BC_IDX) rec_bc_idx;

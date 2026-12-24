@@ -109,6 +109,10 @@ JOBS = [
      'Timing choices of the M2 power policy (svc_hdmi: no signal -> power saving, spec/power/power.md).'),
     ('spec/power/hr_pwr.tsv', r'\w+', 'svc/hr_pwr.h', 'HR_PWR_', {}, 'SVC_HR_PWR_H', False,
      'HR block offsets of the power-saving fields (debug-port contract; svc_hdmi writes them, spec/power/power.md).'),
+    ('spec/cec/timing.tsv', r'\w+', 'hal/cec_timing.h', 'CEC_', {}, 'HAL_CEC_TIMING_H', False,
+     'Times and limits of the CEC bit engine (hal/cec_isr.h, spec/cec/README.md).'),
+    ('spec/cec/messages.tsv', r'\w+', 'lib/cec_words.h', 'CEC_M_', {}, 'LIB_CEC_WORDS_H', False,
+     'CEC messages the display knows as a TV (lib/cec_tv.c, spec/cec/README.md "The display as a TV").'),
     ('spec/update/format.tsv', r'\w+', 'lib/upd_fmt.h', 'UPD_', {}, 'LIB_UPD_FMT_H', False,
      'Firmware update formats: image header, package, LZSS records, boot record log (spec/update/package.md,\n'
      ' * spec/update/boot.md).'),

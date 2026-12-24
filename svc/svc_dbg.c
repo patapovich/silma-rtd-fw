@@ -20,8 +20,10 @@
 #include "kernel/dbg_cmd.h"
 #include "kernel/wdt.h"
 #include "lib/key_event.h"
-#include "lib/settings_log.h" /* SV_LED_MENU: the ids after the payload */
+#include "lib/settings_log.h" /* SV_LED_MENU: the ids after the values */
 #include "svc/svc.h"
+#include "svc/svc_cec.h"
+#include "svc/svc_ir.h"
 #include "lib/policy_limits.h"       /* POLICY_ASPECT_COUNT */
 #include "ip/colour/colour_range.h"  /* RANGE_* setting codes */
 #include "ip/colour/colour_dither.h" /* DITHER_* setting codes */
@@ -39,6 +41,7 @@ STATIC_ASSERT(DBG_OSD_OFF == SVC_OSD_EDIT_OFF && DBG_OSD_ON == SVC_OSD_EDIT_ON &
 	      "the OSD_EDIT arguments are the svc_osd_edit() modes");
 /* the INT1 handler passes every mode of svc_osd_edit() and refuses the rest */
 STATIC_ASSERT(SVC_OSD_EDIT_MODES - DBG_OSD_EDIT_MAX == 1u, "OSD_EDIT_MAX is the last mode");
+STATIC_ASSERT(DBG_OSD_BLEND_MAX == SVC_OSD_BLEND_LOW, "C5 0D takes every stored blend");
 STATIC_ASSERT(DBG_MENU_KEY_MAX == KEV_CLOSE && KEV_MENU == 1u && KEV_POWER > KEV_CLOSE,
 	      "C5 1F takes the menu events KEV_MENU .. KEV_CLOSE");
 
@@ -132,7 +135,7 @@ static void dbg_run(uint8_t ev)
 			(void)svc_osd_quick(arg == DBG_OSD_QUICK_UP); /* result in the OSD state */
 			break;
 		case DBG_CMD_OSD_BLEND:
-			svc_osd_dbg_blend(arg == DBG_OSD_ON);
+			svc_osd_dbg_blend(arg);
 			break;
 		case DBG_CMD_OSD_EDIT:
 			(void)svc_osd_edit(arg, arg2); /* result in the OSD state */
@@ -164,6 +167,12 @@ static void dbg_run(uint8_t ev)
 			break;
 		case DBG_CMD_AUDIO: /* receiver audio registers, EDID with audio (not LAB) */
 			svc_audio_dbg(arg, arg2);
+			break;
+		case DBG_CMD_IR: /* infrared decoder, fed codes (not LAB / DP) */
+			svc_ir_dbg(arg, arg2);
+			break;
+		case DBG_CMD_CEC: /* HDMI CEC driver (not LAB / DP) */
+			svc_cec_dbg(arg, arg2);
 			break;
 		case DBG_CMD_LED_SET: /* an LED menu row as a key change (not LAB / DP) */
 			if (!SILMA_LAB && !SILMA_DP)

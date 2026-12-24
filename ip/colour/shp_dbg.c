@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * The display sharpness block for the DEBUG proof command (ip/colour/shp.h, OF-COLOUR-SHP): DEBUG
- * images, not LAB, not DP. Code bank 7.
+ * images, not LAB, not DP. Code bank 6.
  */
 #include "chip_fields.h"
 #include "hal/reg.h"

@@ -150,7 +150,7 @@ static void read_caps(uint8_t chunk_max, uint8_t want_k)
 		EXPECT_EQ(req.offset, offset);
 
 		out[MCCS_REPLY_MAX] = 0xA5u; /* guard */
-		n = mccs_reply_caps(out, req.offset, caps, CAPS_LEN, chunk_max);
+		n = mccs_reply_caps(out, req.offset, chunk_max);
 		EXPECT_EQ(out[MCCS_REPLY_MAX], 0xA5u);
 		EXPECT(n >= MCCS_CAPS_OVERHEAD && n <= MCCS_REPLY_MAX, "caps reply size %u", n);
 		check_reply(out, n);
@@ -191,9 +191,9 @@ static void test_caps(void)
 	read_caps(MCCS_CAPS_FRAGMENT_MAX + 8u, 32u); /* above the standard's fragment: 32 */
 	read_caps(1u, 1u);
 
-	EXPECT_EQ(mccs_reply_caps(out, 0x00FFu, caps, CAPS_LEN, 10u), sizeof(end_reply));
+	EXPECT_EQ(mccs_reply_caps(out, 0x00FFu, 10u), sizeof(end_reply));
 	EXPECT_BYTES(out, end_reply, sizeof(end_reply));
-	EXPECT_EQ(mccs_reply_caps(out, CAPS_LEN, caps, CAPS_LEN, 10u), MCCS_CAPS_OVERHEAD);
+	EXPECT_EQ(mccs_reply_caps(out, CAPS_LEN, 10u), MCCS_CAPS_OVERHEAD);
 	check_reply(out, MCCS_CAPS_OVERHEAD);
 }
 
@@ -308,12 +308,10 @@ static void test_dropped(void)
 /* review 2026-12-14: chunk_max 0 builds no reply (an empty fragment would end the string) */
 static void test_caps_zero_chunk(void)
 {
-	static const char CODE zcaps[] = "(prot(monitor))";
 	uint8_t out[MCCS_REPLY_MAX + 1u];
 
 	out[0] = 0xA5u;
-	EXPECT(mccs_reply_caps(out, 0u, zcaps, sizeof(zcaps) - 1u, 0u) == 0u,
-	       "chunk_max 0: no reply");
+	EXPECT(mccs_reply_caps(out, 0u, 0u) == 0u, "chunk_max 0: no reply");
 	EXPECT(out[0] == 0xA5u, "chunk_max 0: buffer untouched");
 }
 

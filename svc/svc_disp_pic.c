@@ -2,8 +2,8 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * The picture settings of the display path service: input RGB range (design:range), sharpness,
- * contrast and the colour preset (design:colour "Sharpness", "Contrast", "Colour presets") and
- * D-dither (design:dither).
+ * contrast, the colour preset and the gamma choice (design:colour "Sharpness", "Contrast", "Colour
+ * presets", "Gamma") and D-dither (design:dither).
  * svc/svc_disp.c writes them all at every show; one that changes while the picture shows is written
  * in the next vertical blank (the dither at once). Range and sharpness meet in the YCbCr
  * to RGB block (ip/colour/csc.h), so one place forms its setting. A part of svc_disp in its own
@@ -14,6 +14,7 @@
 #include "ip/colour/colour_presets.h"  /* COLOUR_PRESET_* */
 #include "ip/colour/colour_range.h"    /* RANGE_* settings */
 #include "ip/colour/colour_sharp.h"    /* SHARP_* settings */
+#include "ip/colour/colour_srgb.h"     /* COLOUR_GAMMA_*, COLOUR_TABLES_* */
 #include "ip/colour/contrast.h"
 #include "ip/colour/csc.h"
 #include "ip/colour/dither.h"
@@ -123,6 +124,14 @@ void svc_disp_values(const uint8_t XDATA *live) BANKED
 		pic_change();
 }
 
+#if SILMA_COLOUR_USER
+void svc_disp_user(void) BANKED
+{
+	pic.todo |= PIC_TODO_GAIN;
+	pic_change();
+}
+#endif
+
 #if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
 /* the images with C5 49 (svc/svc_colour_dbg.c) */
 uint8_t svc_disp_sharp_set(uint8_t id) BANKED
@@ -159,13 +168,33 @@ uint8_t svc_disp_colour_set(uint8_t id) BANKED
 }
 #endif
 
-/* pic_stages() - the prepared gain codes and the sRGB stages, the last writes of a change */
-static void pic_stages(void)
+#if COLOUR_SRGB_IMAGE
+STATIC_ASSERT(!COLOUR_GAMMA_NATIVE, "gamma choice zero = native");
+
+/* the tables of each gamma choice: under every preset but sRGB, then under sRGB */
+static const uint8_t CODE pic_forms[2][COLOUR_GAMMA_CHOICES] = {
+	{ COLOUR_TABLES_NONE, COLOUR_TABLES_LOW, COLOUR_TABLES_NONE, COLOUR_TABLES_HIGH,
+	  COLOUR_TABLES_SRGB },
+	{ COLOUR_TABLES_CHAIN, COLOUR_TABLES_CHAIN_LOW, COLOUR_TABLES_CHAIN_MID,
+	  COLOUR_TABLES_CHAIN_HIGH, COLOUR_TABLES_CHAIN },
+};
+
+/* pic_tables() - the tables the colour preset and the gamma choice ask for */
+static uint8_t pic_tables(void)
+{
+	return pic_forms[pic.colour == COLOUR_PRESET_SRGB][colour_user_gamma];
+}
+#else
+#define pic_tables() COLOUR_TABLES_NONE
+#endif
+
+/* pic_stages() - the prepared gain codes and the stages of @form, the last writes of a change */
+static void pic_stages(uint8_t form)
 {
 	if ((pic.todo & PIC_TODO_GAIN) != 0u) {
 		colour_contrast();
 		if (COLOUR_SRGB_IMAGE)
-			colour_srgb_set(pic.colour);
+			colour_srgb_set(form);
 	}
 }
 
@@ -189,7 +218,7 @@ static void pic_latch(uint8_t form)
 }
 
 /* pic_write_now() - every setting at once: the background is forced, or no frames come */
-static void pic_write_now(uint8_t form)
+static void pic_write_now(uint8_t form, uint8_t tables)
 {
 	/* the enables act by themselves with the double buffer off (OF-RANGE-DBUF) */
 	scaler_double_buffer(false);
@@ -197,7 +226,7 @@ static void pic_write_now(uint8_t form)
 	colour_csc_first(form);
 	colour_csc_set(form);
 	colour_sharp(pic.sharp);
-	pic_stages();
+	pic_stages(tables);
 	pic.form = form;
 	pic.todo = 0u;
 	scaler_double_buffer(true); /* as in every shown picture */
@@ -208,15 +237,37 @@ static void pic_write_now(uint8_t form)
  *
  * The peaking works on luma, so it runs only while the luma form does: on after the chip took the
  * conversions, off before. The peaking, the gains and a change of the offsets act at once and go in
- * the display blank. A plain helper: a BANKED function must not end with a BANKED call
- * (docs/banking.md).
+ * the display blank.
+ *
+ * Gamma tables have no second buffer. Under a shown picture other tables than those in use take two
+ * blanks: the stages off in the first (the panel's own gamma, sRGB as Neutral: the same white), the
+ * parts of the new ones, on in the second. No frame is mixed. A plain helper: a BANKED function
+ * must not end with a BANKED call (docs/banking.md).
  */
 static void pic_write(void)
 {
 	uint8_t form = pic_form();
+	uint8_t tables = pic_tables();
+	uint8_t colour = pic.colour;
+	uint8_t left = 0u; /* what stays in pic.todo */
+	uint8_t load;
 
-	/* sRGB tables: a pass for each part under a shown picture, then the search for the blank */
-	while (COLOUR_SRGB_IMAGE && colour_srgb_load(pic.colour, false)) {
+	/* tables: a pass for each part under a shown picture, then the search for the blank */
+	while (COLOUR_SRGB_IMAGE) {
+		load = colour_srgb_load(tables, false);
+		if (load == COLOUR_LOAD_READY)
+			break;
+		if (load == COLOUR_LOAD_CLEAR) {
+			if (pic.seek == 0u) {
+				colour_srgb_set(COLOUR_TABLES_NONE);
+				continue;
+			}
+			tables = COLOUR_TABLES_NONE;
+			if (colour == COLOUR_PRESET_SRGB)
+				colour = COLOUR_PRESET_NEUTRAL;
+			left = PIC_TODO_GAIN;
+			break;
+		}
 		if (pic.seek != 0u) {
 			k_post(SVC_SET, EV_SET_PICTURE);
 			return;
@@ -224,9 +275,9 @@ static void pic_write(void)
 	}
 	/* the long part, before the blank */
 	if ((pic.todo & PIC_TODO_GAIN) != 0u)
-		colour_contrast_prepare((uint8_t)(pic.cts + CONTRAST_UNITY), pic.colour);
+		colour_contrast_prepare((uint8_t)(pic.cts + CONTRAST_UNITY), colour, tables);
 	if (pic.seek == 0u) {
-		pic_write_now(form);
+		pic_write_now(form, tables);
 		return;
 	}
 	if ((pic.todo & (PIC_TODO_CSC | PIC_TODO_LATCH)) == PIC_TODO_CSC &&
@@ -253,9 +304,11 @@ static void pic_write(void)
 		if (form != 0u && pic.form != 0u)
 			colour_csc_set(form); /* its offsets; the enables wait */
 	}
-	pic_stages();
+	pic_stages(tables);
 	scaler_blank_leave();
-	pic.todo = 0u;
+	pic.todo = left;
+	if (left != 0u)
+		pic_seek(); /* the parts of the new tables */
 	if (form != pic.form)
 		pic_latch(form);
 }
@@ -273,7 +326,7 @@ void svc_disp_pic_sync(void) BANKED
 	if (svc_disp_shown()) {
 		if (pic.todo != 0u)
 			pic_write();
-	} else if (COLOUR_SRGB_IMAGE && colour_srgb_load(pic.colour, true)) {
+	} else if (COLOUR_SRGB_IMAGE && colour_srgb_load(pic_tables(), true) == COLOUR_LOAD_MORE) {
 		k_post(SVC_SET, EV_SET_PICTURE);
 	}
 }

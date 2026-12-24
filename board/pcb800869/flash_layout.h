@@ -40,14 +40,16 @@
  */
 #define FLASH_GUARD_END (FLASH_IMAGE_BANK7_START + FLASH_IMAGE_BANK7_SIZE)
 
-#define FLASH_ERASE_MAX_MS      300u
-#define FLASH_LOADER_UNLOCK_SR1 0x00u
-#define FLASH_LOCK_SR1          0xFCu
-#define FLASH_LOCK_SR2          0x18u
-#define FLASH_PAGE_BYTES        256u
-#define FLASH_PIECE_BYTES       8u
-#define FLASH_SECTOR_BYTES      4096u
-#define FLASH_UNLOCK_SR1        0x30u
-#define FLASH_UNLOCK_SR2        0x18u
+#define FLASH_ERASE_MAX_MS       300u
+#define FLASH_KEYMOVE_UNLOCK_SR1 0x00u
+#define FLASH_LOADER_GUARD_BYTES 65536u
+#define FLASH_LOADER_UNLOCK_SR1  0x24u
+#define FLASH_LOCK_SR1           0xFCu
+#define FLASH_LOCK_SR2           0x18u
+#define FLASH_PAGE_BYTES         256u
+#define FLASH_PIECE_BYTES        8u
+#define FLASH_SECTOR_BYTES       4096u
+#define FLASH_UNLOCK_SR1         0x30u
+#define FLASH_UNLOCK_SR2         0x18u
 
 #endif /* SILMA_BOARD_PCB800869_FLASH_LAYOUT_H */

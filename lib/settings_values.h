@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include "port/compiler.h"
 #include "lib/audio_image.h"
+#include "lib/colour_image.h"
 
 /*
  * (default 100 = steady on, the duty of every image before M3: spec/backlight.md; no PWM until
@@ -38,7 +39,10 @@
 #define SV_OSD_POSITION 6u
 /* (spec/osd/style.tsv quick_with_menu) */
 #define SV_QUICK_WITH_MENU 7u
-/* (the DEBUG C5 0D default after boot) */
+/*
+ * (default High, as before the choice Low; firmware without Low takes a stored 2 as a value out
+ * of range: its default)
+ */
 #define SV_OSD_BLEND 8u
 /* (USER Amendment 15 of the OSD handoff: Compact) */
 #define SV_PICTURE_EDIT 9u
@@ -107,9 +111,14 @@
  * spec/colour/sharp.tsv, design:colour "Sharpness"
  */
 #define SV_SHARPNESS 23u
+/*
+ * (BL-350; default On: a display that does not wake for its source is the surprise,
+ * spec/cec/README.md)
+ */
+#define SV_CEC 24u
 
 /* values in the store and the record (index 0 .. SV_COUNT - 1) */
-#define SV_COUNT 24u
+#define SV_COUNT 25u
 
 extern const uint8_t CODE sv_min[SV_COUNT];
 extern const uint8_t CODE sv_max[SV_COUNT];
@@ -118,31 +127,49 @@ extern const uint8_t CODE sv_default[SV_COUNT];
 extern const uint8_t CODE sv_saved[SV_COUNT];
 
 /* MCCS VCP codes (spec/ddcci/vcp.tsv) */
-#define VCP_LUMINANCE            0x10u /* luminance (brightness) */
-#define VCP_CONTRAST             0x12u /* contrast */
-#define VCP_COLOUR_PRESET        0x14u /* colour preset */
-#define VCP_AUDIO_SPEAKER_VOLUME 0x62u /* audio speaker volume */
-#define VCP_AUDIO_MUTE           0x8Du /* audio mute */
-#define VCP_POWER_MODE           0xD6u /* power mode */
-#define VCP_VCP_VERSION          0xDFu /* VCP version */
+#define VCP_RESTORE_COLOUR_DEFAULTS      0x08u /* restore colour defaults */
+#define VCP_COLOUR_TEMPERATURE_INCREMENT 0x0Bu /* colour temperature increment */
+#define VCP_COLOUR_TEMPERATURE_REQUEST   0x0Cu /* colour temperature request */
+#define VCP_LUMINANCE                    0x10u /* luminance (brightness) */
+#define VCP_CONTRAST                     0x12u /* contrast */
+#define VCP_COLOUR_PRESET                0x14u /* colour preset */
+#define VCP_VIDEO_GAIN_RED               0x16u /* video gain red */
+#define VCP_VIDEO_GAIN_GREEN             0x18u /* video gain green */
+#define VCP_VIDEO_GAIN_BLUE              0x1Au /* video gain blue */
+#define VCP_AUDIO_SPEAKER_VOLUME         0x62u /* audio speaker volume */
+#define VCP_VIDEO_BLACK_LEVEL_RED        0x6Cu /* video black level red */
+#define VCP_VIDEO_BLACK_LEVEL_GREEN      0x6Eu /* video black level green */
+#define VCP_VIDEO_BLACK_LEVEL_BLUE       0x70u /* video black level blue */
+#define VCP_GAMMA                        0x72u /* gamma */
+#define VCP_AUDIO_MUTE                   0x8Du /* audio mute */
+#define VCP_POWER_MODE                   0xD6u /* power mode */
+#define VCP_VCP_VERSION                  0xDFu /* VCP version */
 
-/*
- * the codes this image answers, and its MCCS 2.2 capabilities string: the opcodes of lib/mccs,
- * those codes
- */
+/* the codes of sv_vcp[] this image answers (those of the user colours: svc/svc_vcp.c) */
 #if SILMA_AUDIO_OUT
-#define VCP_COUNT 7u
-#define SV_CAPS \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(10 12 14(02 05 04 08 01) 62 8D(02 01) D6 DF)mccs_ver(2.2))"
+#define VCP_COUNT           7u
 #define SV_VCP_LISTED(code) ((code) == VCP_COLOUR_PRESET || (code) == VCP_AUDIO_MUTE)
 #define SV_VCP_CODE(code, v) \
 	((code) == VCP_COLOUR_PRESET ? sv_colour_preset_code[v] : sv_audio_mute_code[v])
 #else
-#define VCP_COUNT 5u
-#define SV_CAPS \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(10 12 14(02 05 04 08 01) D6 DF)mccs_ver(2.2))"
+#define VCP_COUNT            5u
 #define SV_VCP_LISTED(code)  ((code) == VCP_COLOUR_PRESET)
 #define SV_VCP_CODE(code, v) ((void)(code), sv_colour_preset_code[v])
+#endif
+
+/* the MCCS 2.2 capabilities string: the opcodes of lib/mccs, every code this image answers */
+#if SILMA_AUDIO_OUT && SILMA_COLOUR_USER
+#define SV_CAPS \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A 62 6C 6E 70 72 8D(02 01) D6 DF)mccs_ver(2.2))"
+#elif SILMA_AUDIO_OUT
+#define SV_CAPS \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(10 12 14(02 05 04 08 01) 62 8D(02 01) D6 DF)mccs_ver(2.2))"
+#elif SILMA_COLOUR_USER
+#define SV_CAPS \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A 6C 6E 70 72 D6 DF)mccs_ver(2.2))"
+#else
+#define SV_CAPS \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(10 12 14(02 05 04 08 01) D6 DF)mccs_ver(2.2))"
 #endif
 
 /**
@@ -150,7 +177,7 @@ extern const uint8_t CODE sv_saved[SV_COUNT];
  * @code: VCP code
  * @rw: Set VCP changes the value
  * @index: SV_* of the value, SV_NONE for a computed one
- * @max: maximum reported
+ * @max: maximum reported (a list: the last value)
  */
 #define SV_NONE 0xFFu
 struct sv_vcp {
@@ -163,7 +190,7 @@ struct sv_vcp {
 extern const struct sv_vcp CODE sv_vcp[VCP_COUNT];
 
 /* the MCCS code of each stored value 0 .. max of the codes with a list */
-extern const uint8_t CODE sv_colour_preset_code[5u];
+extern const uint8_t CODE sv_colour_preset_code[5u + SILMA_COLOUR_USER];
 #if SILMA_AUDIO_OUT
 extern const uint8_t CODE sv_audio_mute_code[2u];
 #endif

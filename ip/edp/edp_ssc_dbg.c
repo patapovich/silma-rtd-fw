@@ -15,7 +15,7 @@
 #include "kernel/dbg_cmd.h"
 #include "kernel/kshared.h"
 
-uint8_t XDATA edptx_ssc_win[EDPTX_SSC_WIN_LEN];
+STATIC_ASSERT(EDPTX_SSC_WIN_LEN == SSC_WIN_LEN, "kernel/kshared.h keeps the room");
 
 /* read register @reg into every pair of the window: the byte, then Timer2's low byte */
 #define SSC_FILL(reg)                                     \

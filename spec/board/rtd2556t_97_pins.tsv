@@ -27,18 +27,18 @@ fn_reg	level_reg	pin	reset	level	factory_fn	factory_set	factory_pic	board_net	si
 0x1016	0xFE06	P4.6	0x00	1	0x03	-	0	not identified	leave at reset, no write	-
 0x1017	0xFE07	P4.7	0x00	1	0x03	1	0	not identified	leave at reset, no write	one of four pins that the factory code switches as a group
 0x1018	0xFE08	P5.0	0x00	1	0x03	1	0	not identified	leave at reset, no write	one of four pins that the factory code switches as a group
-0x1019	0xFE09	P5.1	0x00	0	0x06	-	0	eDP AUX	leave at reset, no write	function code of the register table
-0x101A	0xFE0A	P5.2	0x00	0	0x06	-	0	eDP AUX	leave at reset, no write	as P5.1
-0x101B	0xFE0B	P5.3	0x00	0	0x03	-	1	eDP hot plug from the panel	leave at reset, no write	reads 1 under the factory firmware, 0 under our image: the panel gets no supply from us, as far as this pin tells
+0x1019	0xFE09	P5.1	0x00	0	0x06	-	0	eDP AUX	leave at reset, no write; panel look: its function	function code of the register table
+0x101A	0xFE0A	P5.2	0x00	0	0x06	-	0	eDP AUX	leave at reset, no write; panel look: its function	as P5.1
+0x101B	0xFE0B	P5.3	0x00	0	0x03	-	1	eDP hot plug from the panel	leave at reset, no write; panel look: its function	rises 39 ms after the panel's supply comes on, falls with it
 0x101C	0xFE0C	P5.4	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
 0x101D	0xFE0D	P5.5	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
 0x101E	0xFE0E	P5.6	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
 0x101F	0xFE0F	P5.7	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
 0x1020	0xFE10	P6.0	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
 0x1021	0xFE11	P6.1	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
-0x1022	0xFE12	P6.2	0x00	0	0x01	1	0	panel supply switch, 0 = on	not driven: needs the go for panel power	the last pin the factory code sets to 1 when it switches the panel off, the first it sets to 0 when it switches it on
+0x1022	0xFE12	P6.2	0x00	0	0x01	1	0	panel supply switch, 0 = on	not driven; panel look: on for under 2 s	the last pin the factory code sets to 1 when it switches the panel off, the first it sets to 0 when it switches it on
 0x1023	0xFE13	P6.3	0x00	0	0x02	1	1	not identified	leave at reset, no write	-
-0x1024	0xFE14	P6.4	0x00	0	0x02	1	0	backlight enable, 0 = on	not driven: needs the go for panel power	the factory code sets it to 1 before and to 0 after the panel supply
+0x1024	0xFE14	P6.4	0x00	0	0x02	1	0	backlight enable, 0 = on	not driven; panel look: kept off	the factory code sets it to 1 before and to 0 after the panel supply
 0x1025	0xFE15	P6.5	0x00	0	0x03	-	1	backlight brightness (PWM5)	not driven	PWM5 under the factory firmware; the level read is a snapshot of the PWM
 0x1026	0xFE16	P6.6	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
 0x1027	0xFE17	P6.7	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
@@ -50,7 +50,7 @@ fn_reg	level_reg	pin	reset	level	factory_fn	factory_set	factory_pic	board_net	si
 0x102D	0xFE1D	P7.5	0x00	1	0x00	-	1	not identified	leave at reset, no write	-
 0x102E	0xFE1E	P7.6	0x00	1	0x01	-	1	not identified	leave at reset, no write	-
 0x102F	0xFE1F	P7.7	0x00	1	0x01	1	1	not identified	leave at reset, no write	-
-0x1030	0xFE20	P8.0	0x00	0	0x01	1	1	a chip supply for power saving	never write it before its job is known	the factory code moves it together with the chip's power isolation
+0x1030	0xFE20	P8.0	0x00	0	0x01	1	1	supply of power group A of the chip, 1 = on	not driven; panel look: on	the factory code moves it together with the chip's power isolation
 0x1031	0xFE21	P8.1	0x00	1	0x02	1	1	not identified	leave at reset, no write	-
 0x1032	0xFE22	P8.2	0x00	1	0x01	0	0	not identified	leave at reset, no write	-
 0x1033	0xFE23	P8.3	0x00	0	0x02	0	0	hot plug of the HDMI input through an inverting transistor, 0 = the source sees a display	open drain, low: board_pins.h gpio_hotplug_show()	let go, the source sees no display; open drain, not push-pull

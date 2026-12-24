@@ -18,6 +18,7 @@
 #include "kernel/kshared.h"
 #include "svc/svc.h"
 #include "svc/svc_upd.h"
+#include "svc/svc_vcp.h"
 
 /*
  * poll period: a host waits at least 40 ms between a request and its read (DDC/CI 1.1), so
@@ -155,8 +156,15 @@ static uint8_t get_vcp(void)
 	uint8_t r = vcp_row(ddcci.req.vcp);
 	uint16_t cur = 0u;
 
-	if (r == VCP_COUNT)
-		return mccs_reply_vcp(ddcci.out, ddcci.req.vcp, false, MCCS_TYPE_SET, 0u, 0u);
+	if (SILMA_COLOUR_USER && ddcci.req.vcp == VCP_GAMMA)
+		return mccs_reply_vcp(ddcci.out, VCP_GAMMA, true, MCCS_TYPE_SET, 0u,
+				      svc_vcp_gamma_get());
+	if (r == VCP_COUNT) {
+		/* a code of the user colours: maximum and value; 0 = this image has no such code */
+		cur = svc_vcp_colour_get(ddcci.req.vcp, svc_set_get(SV_COLOUR));
+		return mccs_reply_vcp(ddcci.out, ddcci.req.vcp, svc_vcp_colour_known(cur),
+				      MCCS_TYPE_SET, HI8(cur), LO8(cur));
+	}
 	if (sv_vcp[r].index != SV_NONE)
 		cur = svc_set_get(sv_vcp[r].index);
 	if (SV_VCP_LISTED(sv_vcp[r].code))
@@ -168,13 +176,37 @@ static uint8_t get_vcp(void)
 	return mccs_reply_vcp(ddcci.out, ddcci.req.vcp, true, MCCS_TYPE_SET, sv_vcp[r].max, cur);
 }
 
+#if SILMA_COLOUR_USER
+/* a code of the user colours: the preset it leads to, then its values to the picture */
+static void set_colour(void)
+{
+	uint8_t v;
+
+	if (ddcci.req.vcp == VCP_GAMMA) {
+		if (svc_vcp_gamma_set(ddcci.req.value))
+			svc_disp_user();
+		return;
+	}
+	v = svc_vcp_colour_set(ddcci.req.vcp, (uint8_t)mccs_clamp(ddcci.req.value, U8_MAX),
+			       svc_set_get(SV_COLOUR));
+	if (v != SV_NONE && svc_set_put(SV_COLOUR, v, SV_SRC_DDC) == E_OK)
+		svc_disp_user();
+}
+#else
+#define set_colour() ((void)0)
+#endif
+
 static void set_vcp(void)
 {
 	uint8_t r = vcp_row(ddcci.req.vcp);
 	uint8_t v;
 
-	/* a read-only or unknown code: the Set is ignored (spec/ddcci/vcp.tsv) */
-	if (r == VCP_COUNT || sv_vcp[r].rw == 0u || sv_vcp[r].index == SV_NONE)
+	if (r == VCP_COUNT) {
+		set_colour();
+		return;
+	}
+	/* a read-only code: the Set is ignored (spec/ddcci/vcp.tsv) */
+	if (sv_vcp[r].rw == 0u || sv_vcp[r].index == SV_NONE)
 		return;
 	/* never louder than asked: a volume above the maximum is ignored (spec/ddcci/vcp.tsv) */
 	if (SILMA_AUDIO_OUT && sv_vcp[r].code == VCP_AUDIO_SPEAKER_VOLUME &&
@@ -217,7 +249,6 @@ static uint8_t timing(void)
 /* one finished host write: check it, then the reply or the change */
 static void serve(void)
 {
-	static const char CODE caps[] = SV_CAPS;
 	uint8_t len = 0u;
 
 	if (ddcci.n > DBGSLAVE_CI_DEPTH ||
@@ -243,7 +274,7 @@ static void serve(void)
 		len = timing();
 		break;
 	case MCCS_OP_CAPS:
-		len = mccs_reply_caps(ddcci.out, ddcci.req.offset, caps, sizeof(caps) - 1u,
+		len = mccs_reply_caps(ddcci.out, ddcci.req.offset,
 				      MCCS_CAPS_CHUNK_FOR(DBGSLAVE_CI_DEPTH));
 		break;
 	default:

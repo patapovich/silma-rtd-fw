@@ -6,16 +6,22 @@
  */
 #include "lib/settings_values.h"
 
-const uint8_t CODE sv_min[SV_COUNT] = { 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
+const uint8_t CODE sv_min[SV_COUNT] = { 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
 					0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u };
-const uint8_t CODE sv_max[SV_COUNT] = { 100u, 100u, 3u, 4u, 0u, 1u, 8u, 1u,  1u,  1u,  1u, 1u,
-					100u, 1u,   2u, 1u, 1u, 1u, 5u, 47u, 47u, 47u, 1u, 4u };
-const uint8_t CODE sv_default[SV_COUNT] = { 100u, 50u, 0u, 1u, 0u, 1u, 5u, 0u, 1u, 1u, 1u, 0u,
-					    50u,  0u,  0u, 0u, 0u, 0u, 1u, 0u, 4u, 4u, 0u, 0u };
-const uint8_t CODE sv_saved[SV_COUNT] = { 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u,
+const uint8_t CODE sv_max[SV_COUNT] = { 100u, 100u, 3u, 4u, 0u, 1u, 8u,  1u,  2u,  1u, 1u, 1u, 100u,
+					1u,   2u,   1u, 1u, 1u, 5u, 47u, 47u, 47u, 1u, 4u, 1u };
+const uint8_t CODE sv_default[SV_COUNT] = { 100u, 50u, 0u, 1u, 0u, 1u, 5u, 0u, 1u, 1u, 1u, 0u, 50u,
+					    0u,   0u,  0u, 0u, 0u, 1u, 0u, 4u, 4u, 0u, 0u, 1u };
+const uint8_t CODE sv_saved[SV_COUNT] = { 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u,
 					  1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u };
 
-const uint8_t CODE sv_colour_preset_code[5u] = { 0x02u, 0x05u, 0x04u, 0x08u, 0x01u };
+const uint8_t CODE sv_colour_preset_code[5u + SILMA_COLOUR_USER] = {
+	0x02u, 0x05u, 0x04u, 0x08u, 0x01u,
+#if SILMA_COLOUR_USER
+	0x0Bu,
+#endif
+};
+
 #if SILMA_AUDIO_OUT
 const uint8_t CODE sv_audio_mute_code[2u] = { 0x02u, 0x01u };
 #endif
@@ -23,7 +29,7 @@ const uint8_t CODE sv_audio_mute_code[2u] = { 0x02u, 0x01u };
 const struct sv_vcp CODE sv_vcp[VCP_COUNT] = {
 	{ VCP_LUMINANCE, 1u, SV_BRIGHTNESS, 100u },
 	{ VCP_CONTRAST, 1u, SV_CONTRAST, 100u },
-	{ VCP_COLOUR_PRESET, 1u, SV_COLOUR, 4u },
+	{ VCP_COLOUR_PRESET, 1u, SV_COLOUR, 4u + SILMA_COLOUR_USER },
 #if SILMA_AUDIO_OUT
 	{ VCP_AUDIO_SPEAKER_VOLUME, 1u, SV_VOLUME, 100u },
 	{ VCP_AUDIO_MUTE, 1u, SV_AUDIO_MUTE, 1u },

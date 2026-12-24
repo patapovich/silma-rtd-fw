@@ -102,13 +102,19 @@ void in_dp_path_hold(uint8_t held);
  */
 uint8_t in_dp_path_look(void);
 
+/* in_dp_path_idle results */
+#define IN_PATH_QUIET 0u /* no training write */
+#define IN_PATH_IDLE  1u /* none, and the path is the DP input's without a link */
+#define IN_PATH_WROTE 2u /* the source trains */
+
 /**
- * in_dp_path_idle() - the DP input holds the shared receive path, but nothing trains on it
+ * in_dp_path_idle() - the DP source's training writes, and a receive path they left behind
  *
  * Context: main, once after each in_dp_lock_step().
  *
- * Return: 1 when the path is the DP input's without a trained link and its source wrote nothing of
- *         a training since the last call, else 0.
+ * Return: IN_PATH_WROTE when the source wrote something of a training since the last call,
+ *         IN_PATH_IDLE when it did not and the path is the DP input's without a trained link, else
+ *         IN_PATH_QUIET.
  */
 uint8_t in_dp_path_idle(void);
 

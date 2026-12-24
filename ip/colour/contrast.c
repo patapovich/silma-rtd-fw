@@ -2,7 +2,8 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Contrast and the colour preset (ip/colour/contrast.h, design:colour "Contrast", "Colour
- * presets"): one gain code from the Contrast setting, less the part the preset takes off a channel.
+ * presets"): one gain code from the Contrast setting, less the part the preset takes off a channel;
+ * with the user colours the black levels in the offset stage behind it.
  */
 #include "chip_fields.h"
 #include "hal/reg.h"
@@ -35,25 +36,114 @@ static const uint8_t CODE preset_cut[COLOUR_PRESETS][COLOUR_PRESET_CHANNELS] = {
 	COLOUR_PRESET_CUT_COOL,   PRESET_CUT_SRGB,
 };
 
-/* the port bytes; colour_contrast_prepare() sets the red one to 0 for the stage off: no code */
+/* interface code in the free bits of the port byte lo_b: the stage off, no code */
+#define GAIN_OFF 0x01u
+
+/* the port bytes */
 static struct {
 	uint8_t r; /* bits 11:4 */
 	uint8_t g;
 	uint8_t b;
 	uint8_t lo_rg;
-	uint8_t lo_b;
-} IDATA gain; /* DEBUG DP images have no XDATA left */
+	uint8_t lo_b; /* or GAIN_OFF */
+} IDATA gain;         /* DEBUG DP images have no XDATA left */
 
-STATIC_ASSERT(CONTRAST_HI_MIN > 0, "a gain code never has a high byte 0");
+STATIC_ASSERT((COLOR_GAIN_LO_B_B_MASK & GAIN_OFF) == 0u, "no gain code looks like the stage off");
 
-void colour_contrast_prepare(uint8_t setting, uint8_t preset) BANKED
+#if SILMA_COLOUR_USER
+#define CUT_AREA XDATA
+
+uint8_t XDATA colour_user[COLOUR_USER_VALUES];
+uint8_t XDATA colour_user_gamma;
+
+static uint8_t XDATA cuts[COLOUR_PRESET_CHANNELS]; /* of the preset in use */
+
+/*
+ * the offset stage: its port bytes (R, G, B bits 9:2, then the low bits of all), whether a black
+ * level is set, and whether the stage was turned on before
+ */
+static struct {
+	uint8_t hi[COLOUR_PRESET_CHANNELS];
+	uint8_t lo;
+	uint8_t on;
+	uint8_t was;
+} XDATA ofs;
+
+/* the offset code of black level 0 (one value = one code): its low bits are 0 */
+#define OFS_MIN       (COLOUR_OFS_ZERO - CONTRAST_BLACK_ZERO)
+#define OFS_LO_MASK   ((1u << COLOUR_OFS_HI_SHIFT) - 1u)
+#define OFS_VALUE_MAX U8_MAX
+STATIC_ASSERT((OFS_MIN & OFS_LO_MASK) == 0u && OFS_MIN + OFS_VALUE_MAX <= COLOUR_OFS_MAX,
+	      "a black level gives its low bits unchanged and fits the code");
+STATIC_ASSERT(COLOR_OFS_LO_R_SHIFT - COLOR_OFS_LO_G_SHIFT == COLOUR_OFS_HI_SHIFT &&
+		      COLOR_OFS_LO_G_SHIFT - COLOR_OFS_LO_B_SHIFT == COLOUR_OFS_HI_SHIFT,
+	      "the low bits of the channels follow each other");
+
+/* the cuts of @preset; the offset bytes of the user colours, none for another preset */
+static const uint8_t XDATA *cuts_of(uint8_t preset)
 {
-	const uint8_t CODE *cut = preset_cut[preset];
+	uint8_t i;
+	uint8_t v;
+
+	ofs.on = 0u;
+	ofs.lo = 0u;
+	for (i = 0u; i < COLOUR_PRESET_CHANNELS; i++) {
+		if (preset != COLOUR_PRESET_USER) {
+			cuts[i] = preset_cut[preset][i];
+			continue;
+		}
+		cuts[i] = colour_user[i];
+		v = colour_user[COLOUR_USER_BLACK + i];
+		ofs.on |= v;
+		v ^= CONTRAST_BLACK_ZERO;
+		ofs.hi[i] =
+			(uint8_t)((OFS_MIN >> COLOUR_OFS_HI_SHIFT) + (v >> COLOUR_OFS_HI_SHIFT));
+		ofs.lo = (uint8_t)((ofs.lo << COLOUR_OFS_HI_SHIFT) | (v & OFS_LO_MASK));
+	}
+	ofs.lo <<= COLOR_OFS_LO_B_SHIFT;
+	return cuts;
+}
+
+/* the same white behind the table of @form */
+#define table_cuts(form) colour_gamma_cuts(cuts, form)
+
+/* the prepared black levels; nothing for a preset while the stage is off: the blank is short */
+static void ofs_write(void)
+{
+	uint8_t i;
+
+	if (ofs.on == 0u) {
+		if (ofs.was != 0u)
+			reg_fwr_name(COLOR_PROC_CTRL_BRI_ENABLE, COLOR_PROC_CTRL_BRI_ENABLE_OFF);
+		ofs.was = 0u;
+		return;
+	}
+	(void)(REG_CONST_CHECK(COLOR_OFS_R_PORT_ADDR != COLOR_CB_DATA_REG) +
+	       REG_CONST_CHECK(COLOR_OFS_LO_PORT_ADDR != COLOR_CB_DATA_REG));
+	reg_wr(COLOR_CB_IDX_REG, COLOR_OFS_R_INDEX);
+	for (i = 0u; i < COLOUR_PRESET_CHANNELS; i++)
+		reg_wr(COLOR_CB_DATA_REG, ofs.hi[i]);
+	reg_wr(COLOR_CB_IDX_REG, COLOR_OFS_LO_INDEX);
+	reg_wr(COLOR_CB_DATA_REG, ofs.lo);
+	reg_fwr_name(COLOR_PROC_CTRL_BRI_ENABLE, COLOR_PROC_CTRL_BRI_ENABLE_ON);
+	ofs.was = 1u;
+}
+#else
+#define CUT_AREA         CODE
+#define cuts_of(preset)  (preset_cut[preset])
+#define table_cuts(form) ((void)(form)) /* no tables in these images */
+#define ofs_write()      ((void)0)
+#endif
+
+void colour_contrast_prepare(uint8_t setting, uint8_t preset, uint8_t form) BANKED
+{
+	const uint8_t CUT_AREA *cut = cuts_of(preset);
 	uint16_t g; /* the gain code of a channel x 16: its two bytes hold the two port parts */
 
-	gain.r = 0u;
+	gain.lo_b = GAIN_OFF;
 	if (setting == CONTRAST_UNITY && preset == COLOUR_PRESET_NATIVE)
 		return;
+	table_cuts(form);
 	/* the code before the cut waits in the blue byte: no register is left for it */
 	gain.b = (uint8_t)(CONTRAST_HI_MIN + setting * CONTRAST_STEP_HI);
 	g = PRESET_GAIN(gain.b, *cut);
@@ -72,7 +162,8 @@ void colour_contrast_prepare(uint8_t setting, uint8_t preset) BANKED
 
 void colour_contrast(void) BANKED
 {
-	if (gain.r == 0u) {
+	ofs_write();
+	if (gain.lo_b == GAIN_OFF) {
 		reg_fwr_name(COLOR_PROC_CTRL_CTS_ENABLE, COLOR_PROC_CTRL_CTS_ENABLE_OFF);
 		return;
 	}

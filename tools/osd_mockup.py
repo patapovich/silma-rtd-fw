@@ -143,6 +143,8 @@ class TileSource:
             pix = D.slider_tile(self.ctx, key)
         elif key[0] == 'p':
             pix = D.place_tile(self.ctx, key)
+        elif key[0] == 'i':
+            pix = D.icon_tile(self.ctx, key)
         elif key[0] == 'd' and len(key[1]) == 2:
             # digit+dot cell ["30.00" without a dot cell, USER Amendment 13]: the digit's ink from x 0, the
             # dot's ink ending one pixel before the cell edge (both proportional widths do not fit one cell)
@@ -393,7 +395,7 @@ def write_tiles(profile, variant, out):
              '# every key set, list + edit state; written by tools/osd_mockup.py tiles; the host test renders the page',
              '# hash from them without FreeType. Text tiles: %s.' % versions(),
              '# Copyright (c) 2016 The Inter Project Authors. The text tiles are derived Font Software under the SIL',
-             '# Open Font License 1.1 (third_party/inter/OFL.txt); slider tiles: osd_design.slider_tile.',
+             '# Open Font License 1.1 (third_party/inter/OFL.txt); slider, place and icon tiles: osd_design.py.',
              '# SPDX-License-Identifier: OFL-1.1']
     seen = set()
     for lay in tile_layouts(profile, variant):

@@ -4,7 +4,8 @@
  * Host test of the clock part of the power saving (svc/svc_clk_sleep.c, spec/power/power.md P10):
  * the block clocks leave the M2PLL before it stops and return after it runs, the delay loops and
  * the status follow the profile, a second stop or start does nothing, a boot on the crystal is
- * left alone and an abnormal PLL keeps everything on the crystal until the next try.
+ * left alone, an abnormal PLL keeps everything on the crystal until the next try and a display that
+ * listens to HDMI CEC keeps the RUN clock.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -28,13 +29,15 @@ static void st_set_error(uint8_t e)
 	errors = (uint8_t)(errors | e);
 }
 
-#define __critical /* the target's keyword */
+#define __critical      /* the target's keyword */
+#define SVC_CEC_IMAGE 1 /* an image with the CEC service */
 #include "svc/svc_clk_sleep.c"
 #include "tests/host/expect.h"
 
 #define T_LOOPS_RUN 61u /* any count of the RUN calibration */
 
 volatile uint16_t hal_loops5;
+struct cec_svc cec_svc;
 static uint8_t profile;
 static bool pll_good;
 static char calls[16]; /* one letter per verb, in order */
@@ -142,10 +145,24 @@ static void test_crystal_boot(void)
 	EXPECT(svc_clk_wake() && calls[0] == '\0', "%s", "a boot on the crystal: nothing");
 }
 
+static void test_cec(void)
+{
+	start(CLK_PROFILE_RUN);
+	cec_svc.on = 1u;
+	svc_clk_sleep();
+	EXPECT(calls[0] == '\0' && profile == CLK_PROFILE_RUN, "%s", "CEC listens: RUN stays");
+	EXPECT(svc_clk_wake() && calls[0] == '\0', "%s", "CEC listens: nothing to start");
+	cec_svc.on = 0u;
+	svc_clk_sleep();
+	EXPECT(profile == CLK_PROFILE_XTAL, "%s", "CEC off: the crystal");
+	EXPECT(svc_clk_wake(), "%s", "and back");
+}
+
 int main(void)
 {
 	test_cycle();
 	test_bad_pll();
 	test_crystal_boot();
+	test_cec();
 	return expect_summary("test_clk_sleep");
 }

@@ -49,8 +49,42 @@ the signal). 04 (off) is for power saving, which the firmware does not have yet 
 service reports 01 until power saving exists and keeps the slave answering in it. VCP DF reports MCCS version 2.2 (0x0202).
 
 VCP 14 (select colour preset) is a list: the MCCS codes of the `vcp.tsv` column `codes` stand for the stored values, a
-Set of another code is ignored. A DEBUG image before the read arm answers the default (05) while the picture is still
+Set of another code is ignored; 0B = the user colours below, live only. A DEBUG image before the read arm answers the default (05) while the picture is still
 Native: the store has handed nothing over yet.
+
+### User colours
+
+`svc/svc_vcp.c`, in every image but DEBUG DP (`vcp.tsv` image = colour, `lib/colour_image.h`: no room there). Live only: no code
+here is saved, a boot starts with the stored preset and cleared user colours.
+
+| code | what it does |
+|---|---|
+| 16, 18, 1A | video gain R, G, B, 0.. 255: the channel keeps (v + 1) / 256 of its gain code after the Contrast, so 255 = the panel as it is; no gain above 1 |
+| 6C, 6E, 70 | video black level R, G, B, 0 .. 255, 128 = none (`spec/colour/contrast.tsv` black_zero): added behind the gain, a quarter of an 8-bit level a value |
+| 0C | colour temperature request, 3000 K + v x 100 K (0B, read-only, gives the 100), up to 70 = 10000 K: sets the three gains to the point of the daylight locus, computed from the typical panel (`spec/colour/matrices.tsv` mtx_temp_*, no meter reading). 0 .. 9 count as 10 = 4000 K, where the locus starts; the black levels stay |
+| 08 | any value but 0: colour preset back to Neutral, user colours cleared. Contrast, Brightness and Sharpness stay. Write-only: Get answers unsupported |
+| 14 = 0B | user 1: the user colours as they were left (at first the panel as it is) |
+
+- A Set of a gain, a black level or the temperature selects the user colours (14 reads 0B). Under another preset the
+  user colours first take that preset's gains, no black level and its temperature, so only the value set moves; a Get under a
+  preset answers these same values. The preset sRGB has its white in a matrix: the user colours start from it with all gains 255.
+- The menu has no name for the user colours: its Colour row keeps the preset shown before. Choosing another preset there leaves
+  the user colours (and is saved as always).
+- 0B is no stored value: the store takes it from DDC/CI only and never writes it into a record (SL.SOURCE).
+
+### Gamma
+
+VCP 72, in the images with the user colours, live only (`svc/svc_vcp.c`, design:colour "Gamma"). MCCS 2.2 puts the kind of the value in
+the low byte. Silma takes these values and ignores any other:
+
+| value | gamma |
+|---|---|
+| 6400, 7800, 8C00 | absolute (low byte 00), high byte = gamma x 100 - 100: 2.0, 2.2, 2.4 (`spec/colour/curves.tsv` gamma_choice_*) |
+| xx05 | no gamma correction: Native, the panel as it is; Get answers 0005 |
+| 0004 | relative to the display's own gamma, no change: Native |
+
+MCCS has no value for the sRGB law: Get answers 7800 while it is in use, and DDC/CI cannot set it (a menu row later; DEBUG images: C5 49 1A 04). The
+gamma goes with every colour preset and keeps it; VCP 08 sets it back to Native. The maximum in the reply is 0.
 
 VCP 62 (audio speaker volume) and 8D (audio mute, 01 mute, 02 unmute) set Volume and Audio mute of the store in the
 images with the audio output (`vcp.tsv` column image, `lib/audio_image.h`); they are heard only while the setting Audio

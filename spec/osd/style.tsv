@@ -15,7 +15,10 @@ pad_x_em	1.0	em inside the panel, left and right
 pad_y_em	0.8	em inside the panel, top and bottom
 label_value_gap_em	2.0	em, least gap between a label and its value
 card_min_em	14	em, least panel width
-menu_w_em	20	em, width of every page of the menu where the viewer has the room
+menu_w_em	20	em, width of every page of the menu and of every card where the viewer has the room (STYLE.md "One width")
+icon_gap_em	0.45	em between a row's icon and its label on the first page
+icon_pen_px	2.5	pixels, line width of an icon
+icon_cell_min	20	pixels, least cell width that gets icons (a 12 px cell shows none)
 group_gap_em	0.35	em, extra space before a group of rows (the info pages of the first page, Back, Exit)
 title_gap_em	0.5	em, extra space under the title
 pill_pad_x_em	0.5	em, selection pill beyond the text
@@ -39,6 +42,7 @@ fade_step_ms	8	time between two level steps of a fade (half a 60 Hz frame)
 xfade_out_ms	40	time of the fade-out of a fade-through (a value-edit or compact card state change: out, change with the overlay off, in; the page fade weights, ease-out)
 xfade_in_ms	40	time of the fade-in of a fade-through (ease-out)
 blend_opacity	0.85	opacity of the panel colour (its windows blend; text opaque)
+blend_opacity_low	0.92	opacity of the panel colour with the setting Transparency on Low
 contrast_text_min	4.5	least contrast ratio of text and value colours on their background (WCAG 2 luminance)
 contrast_ui_min	3.0	least contrast of the accent (pill) and the slider fill against the card
 contrast_fill_min	3.0	least contrast of the slider fill against its track (normal and selected rows)

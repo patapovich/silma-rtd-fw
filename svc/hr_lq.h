@@ -19,14 +19,15 @@
 /* 16-bit: as phy_err_l0, lane 3 (spec/video/hr_lq.tsv phy_err_l3) */
 #define HR_LQ_PHY_ERR_L3 0xD6u
 /*
- * 8-bit, saturating: MAC bit-error data errors of the last window (HDMIRX_P_BED_COUNT)
- * (spec/video/hr_lq.tsv bed_errors)
+ * 8-bit, saturating: MAC bit errors of the last window, the sum of its ten samples of one
+ * counting period each (HDMIRX_P_BED_COUNT); 0 on a clean link (spec/video/hr_lq.tsv
+ * bed_errors)
  */
 #define HR_LQ_BED_ERRORS 0xD8u
 /*
- * 8-bit, saturating: MAC bit-error lines of the last window (HDMIRX_P_BED_LINES); after a
- * LAB receiver reset (C5 30) it reads 63, the field maximum, with 0 bit errors in every
- * later sample: no error-line count in that state (spec/video/hr_lq.tsv bed_lines)
+ * MAC lines over the disparity limit in the last sampled counting period
+ * (HDMIRX_P_BED_LINES); 63, the field maximum, on a clean link too, because the limit is 0
+ * (spec/video/hr_lq.tsv bed_lines)
  */
 #define HR_LQ_BED_LINES 0xD9u
 /*

@@ -90,7 +90,8 @@ A value change takes effect at once (STYLE.md: no animation, live value); leavin
 A value outside its row's range (set from elsewhere) is brought to the nearest end before the step, for numbers and
 enums alike. Opening the closed menu always starts on the first page with its first selectable row (a fixed
 start is easier to learn than the place where the menu was closed; a board cannot change it yet). Page links may open
-at most 4 pages in a row (`MENU_DEPTH_MAX`) and may not form a cycle; `osd_menu_begin()` refuses other page sets.
+at most 4 pages in a row (`MENU_DEPTH_MAX`) and may not form a cycle; the host tests refuse other page sets
+(`tests/host/osd_menu_check.h`; the firmware takes its constant table as it is).
 The first page is the first page of `menu.tsv`, `menu`: the list of pages ("Page row and Back row" below;
 `../osd/STYLE.md` "Page tree").
 

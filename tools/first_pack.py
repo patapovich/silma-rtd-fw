@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""first_pack.py FIRST_DIR BOARD CHIP BUILD_ID [CORE] - the files of a first image from its link (spec/first.md)
+"""first_pack.py FIRST_DIR BOARD CHIP BUILD_ID [CORE | look | link] - the files of a first image from its link (spec/first.md)
 
 FIRST_DIR/first.ihx -> first-bank0.bin (64 KB, FF where nothing is linked), first-sectors.tsv (flash address, length,
 sha256 of every sector, in the order they are to be written) and manifest.json. The boot layout comes from
@@ -9,7 +9,8 @@ spec/chip/<chip>/boot.tsv. The last sector of the order is the one that lets the
   - a chip with a boot marker: the marker is written here, its sector goes last (spec/image.md BM5);
   - a chip without one: sector 0 with the reset vector goes last.
 CORE = 1: the core image. first-banks.bin holds the banks 1 to 7: each the first COPY_END bytes of bank 0 with its own mark
-(loader/first_bank.s), and nothing else. Their sectors come first in the order.
+(loader/first_bank.s), and nothing else. Their sectors come first in the order. look: the core image with the panel look.
+link: the panel look that also trains the link.
 Refused: a linked byte outside bank 0 or in the marker's sector or above it, no jump at the reset vector, a build id in the image that is not BUILD_ID.
 """
 import hashlib
@@ -25,7 +26,7 @@ import ldr_pack  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE_END = 0x7000            # every first image ends below the marker sector of the RL6492, on any chip
 OP_LJMP = 0x02
-COPY_END = 0x4000            # the core image ends below it; loader/first_core.c FC_CODE_PAGES are these pages
+COPY_END = 0x6000            # the core image ends below it; loader/first_core.c FC_CODE_PAGES are these pages
 BANKS = 8                    # loader/first_core.c FC_BANKS
 MARK = 0xB0                  # the mark of bank N is MARK + N and its complement, so every copy has the same sum
 
@@ -92,7 +93,13 @@ def main(argv):
         print(__doc__)
         return 2
     d, board, chip, build_id = argv[1:5]
-    core = argv[5:] == ['1']
+    hold = argv[5:] == ['hold']
+    light = argv[5:] == ['light']
+    colour = hold or light or argv[5:] == ['colour']
+    link = colour or argv[5:] == ['link']
+    look = link or argv[5:] == ['look']
+    inp = argv[5:] == ['input']
+    core = look or inp or argv[5:] == ['1']
     boot = board_spec.boot(ROOT, chip)
     size = boot['sector_size']
     img, order, n, top = pack(os.path.join(d, 'first.ihx'), boot)
@@ -130,6 +137,30 @@ def main(argv):
         man['banks'] = {'file': 'first-banks.bin', 'sha256': sha(more), 'first': '0x%05X' % len(img), 'copy_end': '0x%04X' % COPY_END}
         man['code_sum'] = '0x%04X' % (sum(img[:COPY_END]) & 0xFFFF)
         man['log'] = '0x%04X' % symbol(noi, '_first_core_log')
+    if look:
+        man['name'] = 'first-look-' + board
+        man['kind'] += '; switches the panel supply on for a moment, backlight off'
+        man['look'] = True
+    if link:
+        man['name'] = 'first-link-' + board
+        man['kind'] += '; trains the main link and switches it off again, no picture'
+        man['link'] = True
+    if colour:
+        man['name'] = 'first-colour-' + board
+        man['kind'] = man['kind'].replace('no picture', 'plain colours, no input')
+        man['colour'] = True
+    if hold:
+        man['name'] = 'first-hold-' + board
+        man['kind'] += ', then white for minutes at every start'
+        man['hold'] = True
+    if light:
+        man['name'] = 'first-light-' + board
+        man['kind'] = man['kind'].replace(', backlight off', '') + '; then the backlight on for minutes at every start'
+        man['light'] = True
+    if inp:
+        man['name'] = 'first-input-' + board
+        man['kind'] += '; terminates the HDMI input, counts its clock, locks its PHY and measures the picture, panel off'
+        man['input'] = True
     with open(os.path.join(d, 'manifest.json'), 'w') as fh:
         json.dump(man, fh, indent=1)
         fh.write('\n')

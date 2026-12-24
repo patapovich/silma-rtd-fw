@@ -10,4 +10,8 @@
 /* the EDID table the image serves (tools/first_edid.py, in the build folder) */
 extern const uint8_t CODE board_edid[EDID_SIZE];
 
+/* HDMI input: the lanes as the board wires them */
+#define BOARD_HDMI_SWAP_BR 1u /* 1 = blue and red lanes swapped */
+#define BOARD_HDMI_SWAP_PN 1u /* 1 = P and N of every lane swapped */
+
 #endif /* SILMA_BOARD_RTD2556T_97_H */

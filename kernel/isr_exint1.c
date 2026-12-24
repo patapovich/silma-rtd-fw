@@ -25,6 +25,7 @@
  */
 #include "chip_sfr.h"
 #include "chip_fields.h"
+#include "hal/cec_bit.h"
 #include "hal/reg.h"
 #include "ip/dbgslave/dbgslave_ch.h"
 #include "kernel/kshared.h"
@@ -370,4 +371,5 @@ void isr_exint1(void) __interrupt(VEC_INT1)
 		}
 	}
 	reg_wr(MCU_SCA_IND_ADDR_REG, s_sca_ind_addr_save);
+	CEC_ISR_SLIP();
 }

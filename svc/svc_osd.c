@@ -68,8 +68,8 @@ static struct {
 	uint8_t err;
 	uint8_t page;      /* OSD_PG_PAGE_* of the page set (info by default; picture as a demo) */
 	uint8_t menu_page; /* the page of svc_osd_page(); the signal card takes page for its time */
-	bool blend;        /* blend of the panel-colour windows (style v2), on by default */
-	uint8_t place;     /* OSD position preset of the menu pages, OSD_PG_PLACE_DEFAULT */
+	uint8_t blend; /* blend level of the panel-colour windows (svc_osd_blend()), 0 = opaque */
+	uint8_t place; /* OSD position preset of the menu pages, OSD_PG_PLACE_DEFAULT */
 	bool quick;    /* the quick card is up (svc_osd_quick); in READY TMR_OSD is its auto-hide */
 	uint8_t qv;    /* value index of the quick card's range item, OSD_PG_QUICK_MENU at start */
 	bool card;     /* the signal card is up; in READY TMR_OSD is its hide time */
@@ -241,16 +241,16 @@ STATIC_ASSERT(OSD_PG_PAGE_NOSIG > OSD_PG_PAGE_SYSTEM, "the live pages are the la
 STATIC_ASSERT(OSD_PG_PAGE_REFUSED > OSD_PG_PAGE_NOSIG, "the refused card is the last page");
 STATIC_ASSERT(OSD_LP_DELAY - OSD_LP_VALUES == OSD_LV_DELAY, "the value parts in pass order");
 
-/* the panel colour's blend: the style's level or opaque (spec/osd/style.tsv blend_opacity) */
+/* the panel colour's blend: the setting's level or opaque (spec/osd/style.tsv blend_opacity) */
 static void blend(void)
 {
-	osd_blend(osd_svc.blend ? OSD_BLEND_LEVEL : 0u, OSD_BLEND_CARD);
+	osd_blend(osd_svc.blend, OSD_BLEND_CARD);
 }
 
 /* the level a page ends a fade-in at (its blend), and starts a fade-out from */
 static uint8_t fade_end_level(void)
 {
-	return osd_svc.blend ? OSD_BLEND_LEVEL : 0u;
+	return osd_svc.blend;
 }
 
 /*
@@ -1066,7 +1066,7 @@ void svc_osd_run(uint8_t ev) BANKED
 		osd_svc.page = OSD_PG_PAGE_MENU;
 		osd_svc.menu_page = OSD_PG_PAGE_MENU;
 		osd_svc.err = E_OK;
-		osd_svc.blend = true;
+		osd_svc.blend = OSD_BLEND_LEVEL;
 		osd_svc.place = OSD_PG_PLACE_DEFAULT;
 		osd_svc.quick = false;
 		osd_svc.qv = OSD_PG_QUICK_MENU;
@@ -1555,10 +1555,14 @@ uint8_t svc_osd_choice(uint8_t choice)
 	return 1u;
 }
 
-void svc_osd_blend(bool on) BANKED
+void svc_osd_blend(uint8_t how) BANKED
 {
 	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
-	osd_svc.blend = on;
+	osd_svc.blend = 0u;
+	if (how == SVC_OSD_BLEND_HIGH)
+		osd_svc.blend = OSD_BLEND_LEVEL;
+	else if (how == SVC_OSD_BLEND_LOW)
+		osd_svc.blend = OSD_BLEND_LEVEL_LOW;
 	/*
 	 * not while the hardware turns the font library: osd_blend() writes window words through
 	 * the data port; the page's fade-in ends with the new blend
@@ -1598,10 +1602,10 @@ void svc_osd_dbg_place(uint8_t p) BANKED
 		dbg_save(SV_OSD_POSITION, p);
 }
 
-void svc_osd_dbg_blend(bool on) BANKED
+void svc_osd_dbg_blend(uint8_t how) BANKED
 {
-	svc_osd_blend(on);
-	dbg_save(SV_OSD_BLEND, on ? 1u : 0u);
+	svc_osd_blend(how);
+	dbg_save(SV_OSD_BLEND, how);
 }
 #endif
 

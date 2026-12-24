@@ -46,6 +46,7 @@ static void popup(void);
 /* the DP build's declarations of svc/svc.h (also for the style gate's cppcheck, which has no -D) */
 #define SILMA_DP 1
 #include "ip/dp_rx/dp_rx.c"
+#include "ip/dp_rx/dp_caps.c"
 #include "ip/dp_rx/dp_stream.c"
 #include "ip/dp_rx/in_dp.c"
 #include "ip/ddc/ddc_dp.c"
@@ -157,6 +158,14 @@ void dp_lane_end(void)
 {
 }
 
+static unsigned int n_again; /* second adaptations */
+static bool misaligned;      /* the alignment is not there */
+
+void dp_lane_again(void)
+{
+	n_again++;
+}
+
 uint8_t dp_lane_cr_ok(void)
 {
 	return lanes_locked();
@@ -170,7 +179,7 @@ uint8_t dp_lane_eq_ok(void)
 
 bool dp_lane_aligned(void)
 {
-	return lanes_locked() != 0u;
+	return lanes_locked() != 0u && !misaligned;
 }
 
 void hal_delay_5us(uint8_t n)
@@ -314,6 +323,10 @@ void svc_input_dp(uint8_t ev)
 }
 
 void svc_input_dp_plug(void)
+{
+}
+
+void svc_input_dp_quiet(void)
 {
 }
 
@@ -465,7 +478,7 @@ static void test_counts_from_write(void)
 	src_pattern(DPCD_TP_1);
 	run(DP_PATH_MS - 1u);
 	EXPECT(path_dp(), "%s", "a pattern: the time starts again");
-	for (i = 0u; i < 5u; i++) {
+	for (i = 0u; i < 4u; i++) { /* ends before DP_TRY_MS: no loss is told */
 		src_drive();
 		run(DP_PATH_MS - 1u);
 		EXPECT(path_dp(), "drive write %u: the time starts again", i);
@@ -562,6 +575,43 @@ static void test_goes_on(void)
 	back_in_time("refused setting after an accepted one");
 }
 
+static void src_power(uint8_t state)
+{
+	dpcd[DPCD_SET_POWER] = state;
+}
+
+/* a trained link ends when its source powers the display down, not when it writes normal power */
+static void test_sleep(void)
+{
+	const uint8_t *st = &dpcd[DPCD_LANE0_1_STATUS];
+
+	start(1000u);
+	src_link();
+	run(1u);
+	src_pattern(DPCD_TP_1);
+	run(2u);
+	src_pattern(DPCD_TP_2);
+	run(2u);
+	src_pattern(0u);
+	run(100u);
+	src_power(DPCD_POWER_D0);
+	run(2u);
+	EXPECT(in_dp_status() == IN_ST_LOCKED && st[0] == 0x77u && st[1] == 0x77u, "%s",
+	       "normal power written again: the link stands");
+	n_irq = 0u;
+	src_power(2u);
+	run(1u);
+	EXPECT(st[0] == 0u && st[1] == 0u && (st[2] & DPCD_LANES_ALIGNED) == 0u,
+	       "power down: no lane status left (%02X %02X %02X)", st[0], st[1], st[2]);
+	src_power(DPCD_POWER_D0);
+	run(9u);
+	EXPECT(in_dp_status() == IN_ST_NONE && n_irq == 0u, "%s",
+	       "the source knows: no HPD interrupt");
+	src_link();
+	run(1u);
+	train("trained again after the power down");
+}
+
 static void test_held(void)
 {
 	start(1000u);
@@ -623,6 +673,17 @@ static void test_lanes(void)
 	EXPECT(st[0] == 0x77u && st[2] == 0x81u && st[3] == 0x01u,
 	       "end: aligned, in sync (%02X %02X %02X)", st[0], st[2], st[3]);
 	EXPECT(n_replies == 0u, "AUX replies off in every set-up and check (%u)", n_replies);
+	/* the lanes are not judged before their second adaptation */
+	n_again = 0u;
+	misaligned = true;
+	run(AGAIN_MS - 5u);
+	EXPECT(n_again == 0u && st[2] == 0x81u,
+	       "not adapted again yet (%u), the link stands (%02X)", n_again, st[2]);
+	run(6u);
+	misaligned = false;
+	run(100u);
+	EXPECT(n_again == 1u && st[2] == 0x81u, "adapted again once (%u), the link stands (%02X)",
+	       n_again, st[2]);
 	EXPECT((regs[DPRX_AUX_MODE_REG] & DPRX_AUX_MODE_DP_AUX_AUTO_EN_MASK) != 0u, "%s",
 	       "AUX replies on after it");
 }
@@ -1009,5 +1070,6 @@ int main(void)
 	test_counts_from_write();
 	test_goes_on();
 	test_held();
+	test_sleep();
 	return expect_summary("test_dp_path");
 }

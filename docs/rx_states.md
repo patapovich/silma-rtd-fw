@@ -68,6 +68,13 @@ stateDiagram-v2
     RXP_LEARN --> [*]: picked or cached cell set: RXS_VERIFY; past the bound: RXS_LOST
 ```
 
+## Standby over CEC (DEBUG images, spec/power/power.md C1-C5)
+
+`EV_CEC` from the CEC service: a Standby leaves every state past `RXS_WAIT_CLK` by the loss path (`RXS_LOST`) and saves
+power at once. Until the source has been gone for `nosignal`, a wake over CEC or a key, `RXS_WAIT_CLK` and `RXS_SLEEP`
+look every 500 ms, and a source found there goes back to `RXS_LOST` at the start of `RXS_MEASURE`: nothing is measured or
+shown.
+
 ## Storm guard (design:rx-rules storm guard)
 
 INT0 is a level interrupt: the handler masks and acknowledges the detector and turns EX0 off; only the service turns it

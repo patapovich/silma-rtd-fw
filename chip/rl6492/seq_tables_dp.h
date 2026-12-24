@@ -34,6 +34,10 @@ extern SEQ_CODE const uint8_t seq_dp_lane_cr_hold[];
 #define SEQ_DP_LANE_BASE_NPARAMS 0u
 extern SEQ_CODE const uint8_t seq_dp_lane_base[];
 
+/* spec/seq/dprx_lanes.tsv steps 68-89, 106-107 */
+#define SEQ_DP_LANE_AGAIN_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_dp_lane_again[];
+
 /* spec/seq/dprx_lanes.tsv steps 108-140 */
 #define SEQ_DP_LANE_RATE_RBR_NPARAMS 0u
 extern SEQ_CODE const uint8_t seq_dp_lane_rate_rbr[];
@@ -89,10 +93,6 @@ extern SEQ_CODE const uint8_t seq_dp_lane_eq_search[];
 /* spec/seq/dprx_lanes.tsv steps 273-282 */
 #define SEQ_DP_LANE_EQ_SEARCH_HBR2_NPARAMS 0u
 extern SEQ_CODE const uint8_t seq_dp_lane_eq_search_hbr2[];
-
-/* spec/seq/dprx_lanes.tsv steps 290-298 */
-#define SEQ_DP_LANE_EQ_END_NPARAMS 0u
-extern SEQ_CODE const uint8_t seq_dp_lane_eq_end[];
 
 /* spec/seq/typec_setup.tsv steps 2-88, 93-95, 100, 107, 114, 119-123 */
 #define SEQ_TYPEC_SETUP_NPARAMS 0u

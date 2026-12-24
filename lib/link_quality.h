@@ -22,8 +22,7 @@
  * reason bits of the last window (the HR2 18 reason layout, spec/video/hr2.tsv reason;
  * its PHY bit 0x01 is never set: the lane counts are not a link-quality metric)
  */
-#define LQ_REASON_BED \
-	0x02u /* the MAC bit-error count was not 0 (belief block): the class is not CLEAN */
+#define LQ_REASON_BED   0x02u /* the MAC bit-error count was not 0: the class is not CLEAN */
 #define LQ_REASON_PROXY 0x04u /* the proxy reached LQ_BAD_PROXY_POLLS */
 
 /* lq_action answers (interface codes) */
@@ -42,7 +41,7 @@
 /* counts of one window */
 struct lq_sample {
 	uint8_t proxy;      /* polls with the CH0 CED-update flag set (0 .. polls per window) */
-	uint8_t bed_errors; /* MAC bit-error count */
+	uint8_t bed_errors; /* MAC bit errors, sum of the window's samples (saturated) */
 };
 
 /* class state (window part reset by lq_begin(); the limiter part survives it) */

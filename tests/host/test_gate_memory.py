@@ -7,7 +7,8 @@ are a WARN that passes; the IDATA area (ISEG from budget.toml [idata] start to 0
 when linked elsewhere; an area past its limit fails with the bytes over (the main area 23 B past 0x6FFF, HICODE
 ending at 0x10046, IRAM past 0x7F, XDATA past 0xFCFF); a bank the build does not have is `none`; --summary reads
 link/silma.map before out/silma.map, lists a build without a map as `nomap` without failing, names variants from
-the directory or from VARIANT=DIR, refuses two directories of one variant, and writes the table line and the JSON;
+the directory or from VARIANT=DIR, refuses two directories of one variant, takes a bare -l1b directory as a variant
+of its own on the L0 addresses (also under a name without l1b), and writes the table line and the JSON;
 a margin table without a row for an area is refused; the IRAM table (--obj, --threads) lists every IRAM symbol of
 the modules' assembler files (statics and compiler temporaries too) with size, kind, references and threads (banked
 code = main), and --summary carries it from BUILD_DIR/gates/memory.json."""
@@ -132,6 +133,28 @@ with tempfile.TemporaryDirectory() as d:
     v = json.load(open(js)).get('variants', {}) if os.path.exists(js) else {}
     check('summary: release DP and DEBUG DP are two variants', rc == 0 and sorted(v) == ['dp', 'release-dp']
           and out.startswith('memory free B [dp/release-dp]: '), out)
+
+    # layout l1b: a bare build directory is a variant of its own, its map read one bank down (layout_view.py), also
+    # under a name that does not say l1b; a tried audio path keeps its name too
+    up = {k: (a + 0x10000 if 'CODE' in fl and a >= 0x18000 else a, z, fl) for k, (a, z, fl) in good.items()}
+    up['HICODE'] = (0x18000,) + good['HICODE'][1:]
+    for nm in ('pcb800869-l1b', 'pcb800869-debug-dp-l1b', 'pcb800869-debug-l1b-audio-none'):
+        mapfile(os.path.join(b, nm, 'link', 'silma.map'), up)
+    mapfile(os.path.join(b, 'pcb800869-audio-none', 'link', 'silma.map'), good)
+    js = os.path.join(d, 'sum_l1b.json')
+    rc, out = gate('--summary', *[os.path.join(b, nm) for nm in (
+        'pcb800869', 'pcb800869-l1b', 'pcb800869-debug-dp', 'pcb800869-debug-dp-l1b', 'pcb800869-audio-none',
+        'pcb800869-debug-l1b-audio-none')], '--json', js)
+    v = json.load(open(js)).get('variants', {}) if os.path.exists(js) else {}
+    check('summary: bare l1b and audio directories are variants of their own', rc == 0 and sorted(v) == [
+        'debug-l1b-audio-none', 'dp', 'dp-l1b', 'release', 'release-audio-none', 'release-l1b'], out)
+    check('summary: a bare l1b directory has the free bytes of the same L0 link', len(v) == 6 and all(
+        x['areas'] == v['release']['areas'] for x in v.values()), json.dumps(v))
+    js = os.path.join(d, 'sum_l1b2.json')
+    rc, out = gate('--summary', 'mine=' + os.path.join(b, 'pcb800869-l1b'), '--json', js)
+    v2 = json.load(open(js)).get('variants', {}) if os.path.exists(js) else {}
+    check('summary: NAME=l1b directory is read as l1b', rc == 0 and bool(v) and v2.get('mine', {}).get('areas')
+          == v['release']['areas'], out)
 
     # the IRAM table: two made-up modules, a thread map with an ISR
     obj = os.path.join(d, 'obj')

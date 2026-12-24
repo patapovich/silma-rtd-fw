@@ -11,24 +11,47 @@
 #define SILMA_IP_COLOUR_CONTRAST_H
 
 #include "port/compiler.h"
+#include "lib/colour_image.h"
+#include "ip/colour/colour_presets.h"
+
+#if SILMA_COLOUR_USER
+/*
+ * The user colours (preset COLOUR_PRESET_USER, live only): what the red, green and blue channel
+ * lose of their gain code in 1 / COLOUR_PRESET_CUT_ONE, then their black levels XOR
+ * CONTRAST_BLACK_ZERO: the zero of the cleared memory is the picture of the preset Native. Written
+ * by svc/svc_vcp.c.
+ */
+/* index of the first black level */
+#define COLOUR_USER_BLACK COLOUR_PRESET_CHANNELS
+/* a cut and a black level of each channel */
+#define COLOUR_USER_VALUES (2u * COLOUR_PRESET_CHANNELS)
+extern uint8_t XDATA colour_user[COLOUR_USER_VALUES];
+/* the gamma choice, COLOUR_GAMMA_* of ip/colour/colour_srgb.h, live only; written as colour_user[]
+ */
+extern uint8_t XDATA colour_user_gamma;
+#endif
 
 /**
  * colour_contrast_prepare() - the gain codes of a Contrast setting and a colour preset
  * @setting: 0 .. CONTRAST_SETTING_MAX
- * @preset: below COLOUR_PRESETS; COLOUR_PRESET_NATIVE with @setting CONTRAST_UNITY:
- * the stage off, the picture passes exactly
+ * @preset: below COLOUR_PRESETS, or COLOUR_PRESET_USER in images with the user colours
+ * (colour_user[] as it is now); COLOUR_PRESET_NATIVE with @setting CONTRAST_UNITY:
+ * the stage off, the gain changes nothing
+ * @form: the tables behind the gain stage, COLOUR_TABLES_* (colour_gamma_cuts())
  *
  * Computed only, no register is written: before the blank, which is short at 60 Hz.
  *
  * Context: main; BANKED: code bank 5.
  */
-void colour_contrast_prepare(uint8_t setting, uint8_t preset) BANKED;
+void colour_contrast_prepare(uint8_t setting, uint8_t preset, uint8_t form) BANKED;
 
 /**
  * colour_contrast() - the prepared codes to the gain stage
  *
- * The codes of the three channels, then the stage bit. Every byte acts at the next pixel while the
- * stage is on: with a picture shown, call it in the vertical blank.
+ * The codes of the three channels, then the stage bit; the user colours write the offset stage of
+ * their black levels first, which every other preset turns off. Every byte acts at the next pixel
+ * while the stage is on: with a picture shown, call it in the vertical
+ * blank.
  *
  * Context: main; BANKED: code bank 5.
  */

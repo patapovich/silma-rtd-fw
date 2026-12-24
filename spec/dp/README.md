@@ -187,12 +187,28 @@ One input is shown at a time; the other one's events are held and its last accep
   receive path (`P0B.00.hdmi` = DP) and so the feed over a shown HDMI input. A DP input lost or refused is barred
   from the receive path while an HDMI input is shown (the held HDMI description is shown again at once), so its
   source cannot train again and take the path back, and a refused training does not keep it (no ping-pong). The
-  bar ends with an accepted DP description, a new USB-C plug-in or another select. With nothing shown the bar
-  holds as long as the HDMI receiver works on a source (from its stable clock to its loss restart or an input
-  outside the mode list): a refused or lost DP training that holds the path gives it back when an HDMI source
-  comes, so the HDMI lock and measure run on the HDMI path (also while a shown HDMI input measures again after a
-  timing change). With no HDMI source the barred DP input may take the path (and is told to train again). This
-  rests on the belief that the HDMI clock detector sees its port's clock while the path is DP (OF-DP-12).
+  bar ends with an accepted DP description, a new USB-C plug-in, another select, or when the source has written nothing
+  of a training for 5 s (`DP_QUIET_MS`): the bar is there for a source that trains again and again (a laptop
+  did it every 230 ms; one with a refused picture every 2.1 to 2.2 s, which a
+  time of 2 s took for a new one each time, so it took the path from the shown HDMI input again and again). A source
+  that slept or changed its mode comes back as a new one at once: it keeps the display in power down (DPCD 0x600) for
+  50 ms or more (`DP_SLEEP_MS`; 188 to 236 ms at a mode set, 8 to 9 ms at a retry). When
+  the HDMI input leaves after that, the source is asked to train, as when the bar itself ends so. Before, one lost link
+  kept a laptop out until its plug was pulled. With nothing shown the bar
+  holds as long as the HDMI receiver works on a source (from the start of its measure, so locked and verified, to
+  its loss restart or an input outside the mode list): a refused or lost DP training that holds the path gives it
+  back when an HDMI source comes, so the HDMI measure runs on the HDMI path (also while a shown HDMI input measures
+  again after a timing change). With no HDMI source the barred DP input may take the path (and is told to train
+  again). A stable clock alone takes no path: the HDMI receiver sees, locks and verifies a source while the path is
+  DP, but without a source its clock detector counts a clock of about 46 MHz on the DP path, again and again, and no
+  lane check ever passes on it. Before, each such clock took the path from the laptop's training
+  and the DP picture did not come back when the HDMI signal ended.
+  For the same reason the first count of a source that comes back while the path is DP can be one of the change
+  between the two clocks, up to 1 % off: the measure takes the count again with every result, or the
+  display clock is planned from it and HDMI stays black when it is shown.
+- A source that trains for 3 s (`DP_TRY_MS`: training writes without a pause of `DP_QUIET_MS`) and brings no
+  accepted description counts as a lost DP input at its next try: every try takes the receive path, so an HDMI
+  source was neither measured nor shown for as long as the links were lost. One lost first training is not told.
 - An accepted link setting (DPCD 0x100 / 0x101) takes the receive path. Without a trained link the path goes back to
   HDMI when the source ends its training or 500 ms after its last training write (link setting, pattern, drive level;
  `DP_PATH_MS`): a source that writes the setting alone, or goes away in the middle of a training, changes no
@@ -217,9 +233,10 @@ One input is shown at a time; the other one's events are held and its last accep
   trained link and those that read "no video", the symbol errors of logical lane 0 between two attribute reads
   (20 ms) and the lane alignment byte (bit 1 = it fell), and in `dp_dbg` (`ip/dp_rx/dp_rx.c`) for the last four link settings the source tried how many
   answers each training pattern got and which lanes were good in the last one. Nothing in the receiver reads it.
-  The same image tries every lane that fails pattern 2 / 3 once more with P and N the other way round; a lane that
-  passes so keeps it until the next DP Configure (`dp_swap` in `ip/dp_rx/dp_lane.c`: P0B.06 before the test, the
-  physical lanes tried, those that passed). It tells a wrong swap from a lane that is bad at the rate (OF-M4-09).
+- After pattern 2 / 3 the lanes keep the pump current of the link rate, and about 30 ms after the training they adapt
+  once more on the stream (`dp_lane_again()`, `spec/seq/dprx_lanes.tsv` steps 290 and 307-313), as the factory firmware
+  does; until then the link is not judged. Without the two a link at HBR was lost 60 ms after every training.
+  Not taken over: the lane count field 0 between pattern 2 / 3 and the end (no effect seen alone).
 - A stream whose sizes, M or N read 0 has no description yet (`spec/seq/dprx_mac_msa.tsv` step 31a): it counts as a
   link without a stream, not as a refusal. A refused description and the loss of a shown one reach the input service
   only when they have stood for 1 s (`DP_HOLD_MS`, the time the factory firmware gives a stream,
@@ -235,6 +252,11 @@ One input is shown at a time; the other one's events are held and its last accep
   (not when it wrote power down to DPCD 0x600: a display put to sleep loses its lanes too); before,
   the path went to HDMI at once, which cut off a source that still sent its stream and did not know. Whether short
   alignment drops exist on the board is not known (OF-DP-16).
+- A source that writes power down to DPCD 0x600 ends its link in that pass and the lane status bytes (0x202-0x204) are
+  cleared. A source that trains again reads them 100 us after its pattern write; when no pass came between, it read
+  the "done" of the link before, ended its training on it and stood without a picture until its next mode set.
+  A laptop powers down 8 ms or more before each training. A source that trains again
+  without a power down can still read the old bytes.
 - `HDMI`: the receive path stays HDMI (`in_dp_path_hold(1)`); a DP link setting is answered without the path
   (OF-DP-12). `DP`: HDMI events are held, a DP loss shows nothing (LOST, searching LED).
 - Power saving follows the shown input (`spec/power/power.md` "Two inputs" D1-D4): an HDMI input that may not be
@@ -277,8 +299,8 @@ One input is shown at a time; the other one's events are held and its last accep
   again). The path state comes from the DP receiver (`in_dp_path_look()`: DP now, HDMI, or HDMI again after DP
   since the last look) through the input service, which adds whether the feed moved (`svc_input_hdmi_path()`); the
   grace is the input service's too (`svc_input_hdmi_park()`, asked before a park: the HDMI receiver's own code
-  stays as small as before, its common code area is full in DEBUG DP). Limits (belief): the verify state and the
-  PHY lock read the HDMI MAC / PHY and do not wait (OF-DP-12); whether the capture keeps the HDMI picture through a
+  stays as small as before, its common code area is full in DEBUG DP). Limits: the verify state and the
+  PHY lock read the HDMI MAC / PHY and do not wait (both pass while the path is DP); whether the capture keeps the HDMI picture through a
   DP time up to 42 ms (two frames at 60 Hz) is OF-DP-12 too (bench); a level-2 re-set whose measure waits past its
   bound is the stale-input loss. Builds without the DP receiver: the path is always HDMI (constant, nothing changes
   in the HDMI images).

@@ -15,7 +15,9 @@ param	page_bytes	-	-	-	0x100
 param	piece_bytes	-	-	-	8
 param	unlock_sr1	-	-	-	0x30
 param	unlock_sr2	-	-	-	0x18
-param	loader_unlock_sr1	-	-	-	0x00
+param	loader_unlock_sr1	-	-	-	0x24
+param	loader_guard_bytes	-	-	-	0x10000
+param	keymove_unlock_sr1	-	-	-	0x00
 param	lock_sr1	-	-	-	0xFC
 param	lock_sr2	-	-	-	0x18
 param	erase_max_ms	-	-	-	300
