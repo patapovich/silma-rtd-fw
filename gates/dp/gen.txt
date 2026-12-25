@@ -1,0 +1,2 @@
+# gate_gen: rl6432: 2709 rows, 2242 fields, 951 registers; 0 stale generated file(s)
+# gate_gen: rl6492: 5605 rows, 4312 fields, 1689 registers; 0 stale generated file(s)

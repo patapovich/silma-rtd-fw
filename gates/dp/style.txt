@@ -1,0 +1,2 @@
+CPPCHECK     ip/ddc/ddc_dp.c:54: warning:arrayIndexOutOfBoundsCond: Either the condition 'n<sizeof(dp_diff)' is redundant or the array 'dp_diff[18]' is accessed at index 18, which is out of bounds.
+# gate_style: 588 C files + 1 generated, 21 asm files: clang-format 0, asmfmt 0, checkpatch 0 (589 files, 0 findings, 1105 dropped (inline assembler, tools/style/checkpatch.filter)), cppcheck 1 (0 of 2 runs from the cache)
