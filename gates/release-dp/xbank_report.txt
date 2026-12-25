@@ -1,0 +1,3 @@
+gate_xbank: PASS
+INFO banked functions: 299 (_bl_duty_level, _chip_dp_lanes, _chip_dp_pwr_up, _chip_dp_rx_ready, _chip_typec_attach, _chip_typec_detach, _chip_typec_setup, _colour_contrast, _colour_contrast_prepare, _colour_csc_first, _colour_csc_prepare, _colour_csc_set)
+INFO bank 1 / 2 / 3 / 4 / 5 / 6 functions: 303 / 9 / 17 / 86 / 249 / 248; reached from banked code: 1256; reached from 5 handlers: 18, all checked

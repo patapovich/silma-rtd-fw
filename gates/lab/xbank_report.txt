@@ -1,0 +1,3 @@
+gate_xbank: PASS
+INFO banked functions: 281 (_aux_lab_noretry, _colour_contrast, _colour_contrast_prepare, _colour_csc_first, _colour_csc_prepare, _colour_csc_set, _colour_dither, _colour_gamma_cuts, _colour_sathue_forget, _colour_sathue_load, _colour_sathue_plan, _colour_sathue_prepare)
+INFO bank 1 / 2 / 3 / 4 / 5 / 6 functions: 280 / 8 / 17 / 71 / 232 / 180; reached from banked code: 969; reached from 4 handlers: 6, all checked
