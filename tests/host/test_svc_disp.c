@@ -744,6 +744,52 @@ static void test_osd_shift(void)
 }
 
 /*
+ * design:aspect, 1:1 of an input larger than the panel on both axes: the middle of it, not scaled
+ * (the plan of the input's own size refused it: a black panel without a card)
+ */
+static void test_cut_1to1(void)
+{
+	static const struct {
+		uint16_t w, h, h_total, v_total;
+		uint32_t khz;
+	} big[] = { { 2560u, 1600u, 2720u, 1637u, 213500u },
+		    { 3840u, 1600u, 4000u, 1619u, 194250u },
+		    { 2560u, 1536u, 2720u, 1573u, 205500u } };
+	const struct fake_call *cap;
+	const struct fake_call *act;
+	size_t i;
+
+	for (i = 0u; i < ARRAY_SIZE(big); i++) {
+		boot_to_active();
+		EXPECT_EQ(svc_disp_aspect_set(POLICY_ASPECT_NATIVE), E_OK);
+		disp_run(EV_IN_LOST);
+		fake_reset();
+		publish();
+		svc_in.t.h_total = big[i].h_total;
+		svc_in.t.v_total = big[i].v_total;
+		svc_in.t.h_active = big[i].w;
+		svc_in.t.v_active = big[i].h;
+		svc_in.t.pixel_khz = big[i].khz;
+		svc_in.w.h_end = T_H_START + big[i].w - 1u;
+		svc_in.w.v_end = T_V_START + big[i].h - 1u;
+		disp_run(EV_IN_TIMING);
+		stream_ok();
+		cap = last("scaler_capture_window", 0);
+		act = last("scaler_display_act", 0);
+		EXPECT(cap && act, "%u x %u at 1:1: a plan", big[i].w, big[i].h);
+		if (!cap || !act)
+			continue;
+		EXPECT(bypass_since(0), "%u x %u at 1:1: not scaled", big[i].w, big[i].h);
+		EXPECT_EQ(act->arg[0], panel.h_active);
+		EXPECT_EQ(act->arg[1], panel.v_active);
+		/* the first captured line is that of the crop, as with a whole picture */
+		EXPECT_EQ(cap->arg[0] + cap->arg[1],
+			  T_V_START + (big[i].h - panel.v_active) / 2u + 1u);
+		EXPECT_EQ(svc_disp_aspect_set(POLICY_ASPECT_DEFAULT), E_OK);
+	}
+}
+
+/*
  * design:refusal-card: a refused input in the dark (power-on, or it woke the panel): the card waits
  * for the backlight; a loss ends the wait, and an input its receiver cannot measure
  * (svc_disp_oor_card()) never takes the place of a refusal that is there
@@ -2067,6 +2113,7 @@ int main(void)
 	test_rate_change();
 	test_mode_change();
 	test_aspect();
+	test_cut_1to1();
 	test_range();
 	test_deep();
 	test_values();

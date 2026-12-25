@@ -59,7 +59,18 @@ typedef uint8_t bool8_t;
 
 #define ARRAY_LEN(a) (sizeof(a) / sizeof((a)[0]))
 
-/* Compile-time assertion (C11 _Static_assert is available in both compilers). */
+/*
+ * Compile-time assertion, at file scope. SDCC gives a failed _Static_assert only as warning 215 and
+ * makes the object all the same, so there the array of negative size is what stops the build; the
+ * keyword on its own would not and is refused.
+ */
+#ifdef __SDCC
+#define STATIC_ASSERT(cond, msg)   \
+	_Static_assert(cond, msg); \
+	typedef char silma_static_assert[(cond) ? 1 : -1]
+#pragma GCC poison _Static_assert
+#else
 #define STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
+#endif
 
 #endif /* SILMA_PORT_COMPILER_H */

@@ -164,6 +164,7 @@ void pnl_vcc_off(void)
 	pnl_bl_pwm_stop();
 	gpio_backlight_off();
 	gpio_panel_vcc_off(); /* panel VCC off */
+	pnl_bl_pwm_end();
 	pnl.vcc = 0u;
 	pnl.t6_ref = k_now16();
 	st_tick(PL_T_VCC_OFF);
@@ -499,6 +500,7 @@ static void video_on_step(void)
 			break;
 		}
 		edptx_send_video(); /* arbiter end count and video pattern */
+		pnl_bl_pwm_ready();
 		pnl.video_t = k_now16();
 		pnl.retraining = 0u;
 		pnl_set_state(PS_VIDEO);

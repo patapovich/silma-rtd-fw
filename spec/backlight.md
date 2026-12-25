@@ -26,7 +26,7 @@ not have; Silma does not copy them.
 
 | key | requirement | reason |
 |---|---|---|
-| BLD.METHOD | The board spec names the dimming method: `soft-pwm` on an enable pin (this board), `hw-pwm` channel + pin, or `dpcd` (eDP panel backlight registers). One backlight service serves all three; this board uses `soft-pwm` on pin 79 | other boards route a scaler PWM (e.g. adapters with a PWM input); broad support |
+| BLD.METHOD | The board spec names the dimming method: `soft-pwm` on an enable pin (this board), `hw-pwm` channel + pin, or `dpcd` (eDP panel backlight registers). One backlight service serves all three; this board uses `soft-pwm` on pin 79, `rtd2556t_97` `hw-pwm` with PWM5 on P6.5 ("Hardware PWM" below) | other boards route a scaler PWM (e.g. adapters with a PWM input); broad support |
 | BLD.PIN | `soft-pwm` keeps pin 79 at function 0x02 (open drain) and writes only FE23; the phase lives in RAM, never read back from FE23 (a released pin reads 0) | rule BL.PIN |
 | BLD.FREQ | One fixed frequency wherever it can make the light (no per-duty frequency table). Target 1-2 kHz; the value is set from OF-BL-JITTER and OF-BL-MINPULSE. Only the dark end goes below it: BLD.DARK | constant flicker spectrum; the table was a jitter workaround |
 | BLD.DARK | Light below the shortest ON pulse at the set frequency is made with that ON pulse and a longer period, down to 318 Hz at 0 % ("Dark end" below). Never a shorter ON pulse, never a dimmed picture. No frequency of the dark end within 3.5 Hz of a multiple of 24, 25 or 30 Hz | 75 us ON is the limit, and 13.6 % light is too much for a dark room; a slow beat against the frames shows as a moving band |
@@ -247,7 +247,42 @@ only while the PWM runs:
 - ISP halt: the MCU cannot act, the pin keeps the phase it was in. The restart runs crt0, which releases the pin
   first, as in M1a.
 
-## Best quality: hardware PWM (board mod, optional)
+## Hardware PWM (BLD.METHOD `hw-pwm`, BL-484)
+
+For a board whose backlight has a brightness input beside its enable: a PWM of the chip makes the brightness, the enable only
+switches the light. First board: `rtd2556t_97`, PWM5 on P6.5, enable P6.4 (`board/rtd2556t_97.md`). `hal/bl_hw.c` stands in place of
+`hal/bl_pwm.c` and the Timer1 handler (module table condition `hwpwm`), with the same functions, so brightness, curve and ramp
+(BLD.DDC, BLD.CURVE, BLD.RAMP) are the same code on both boards.
+
+**The PWM block** (FF3A-FF54) is the same on the RL6492 and the RL6432: six channels, PWM0 to PWM5, with shared registers. `hal/pwm.h`
+has the steps on one channel; the red LED's driver (PWM0, `led.md`) and the backlight's are both made of them, and each changes its
+own bits only. FF3A (the clock sources) also holds a watchdog enable and is never written: every channel runs from the crystal, so
+power saving does not change its frequency. A duty is written low byte first; the high byte loads both, and a running channel takes it at the
+end of its period (BLD.EDGE).
+
+**What the board gives** (`board/<board>/board_pins.h`, `BOARD_BL_PWM_*`; the never-write table of the board opens these registers and no
+others): the channel and the pair it shares registers with, the second divider, which level is dark, the shortest light, and the pin.
+
+| choice on `rtd2556t_97` | value | reason |
+|---|---|---|
+| frequency | 233.0 Hz: crystal / 15 / 4096 | the factory firmware's is 240 Hz, a multiple of 24, 30 and 60. As a free-running PWM (BLD.SYNC) it has to stay away from those (BLD.DARK): 233 Hz is 7 Hz from the nearest multiple of 24, 25 or 30 |
+| resolution | 4096 counts a period | BLD.RES |
+| level | the pin high = dark; the duty is the dark part | the factory's duty runs against its brightness value; not yet seen by eye. Full light is a duty of 0, a pin that never moves |
+| 0 % | 98 counts = 103 us of light, 2.4 % | the darkest share of the first board (BLD.DARK); what the driver of this backlight can do with less is not known |
+
+Light of a level = 98 counts + level x (4096 - 98), so 100 % is full light without a step before it. The debug command `C5 13` sets a raw
+duty in per cent, not below the 98 counts; `C5 14`, `C5 15` and `C5 4D` belong to the software PWM and are refused.
+
+**Order.** The PWM is on its pin from the first frame of the video, 200 ms before the enable (T8; T14 asks for 10 ms), with the
+brightness set. It leaves the pin once the panel's supply is off, more than 200 ms after the enable (T15: 10 ms). While the link is
+trained again it goes on. A crash, the watchdog and a reset switch the enable off; the reset makes the pin an input.
+BLD.ORDER's stop before every backlight-off write has nothing to stop here: no interrupt writes a pin. For the same reason a flash write
+needs no window (BLD.FLASH, `bl_pwm_quiet()`).
+
+**A dark image**: `make trial DARK=1` leaves the enable alone and does all the rest, the PWM included. It is for work that halts or restarts the
+board often: a halted MCU cannot switch the light off before the supply.
+
+## Best quality: hardware PWM on PCB800869 (board mod, optional)
 
 A wire from pin 80 (PWM0 capable) to the adapter's "PWM" test pad (net C, boost EN) gives a scaler hardware PWM:
 no interrupt, no blink during flash writes, higher frequency limited only by the boost IC. Net C has a 1 kOhm pull-up

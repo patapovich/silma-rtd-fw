@@ -40758,6 +40758,36 @@
 #define MCU_PWM_DIV1_PWM0_DIV1_KEEP  0xFCu
 #define MCU_PWM_DIV1_PWM0_DIV1_FIXED 0x00u
 
+/* ---- MCU_FF3C (MCU.FF3C) MCU_PWM45_DIV1: MCU 0xFF3C */
+#define MCU_FF3C_REG               0xFF3Cu
+#define MCU_FF3C_NOKEEP_MASK       0x00u
+#define MCU_FF3C_NOWR_MASK         0x00u
+#define MCU_FF3C_W1C_MASK          0x00u
+#define MCU_FF3C_FIXED             0x00u
+#define MCU_PWM45_DIV1_REG         0xFF3Cu
+#define MCU_PWM45_DIV1_NOKEEP_MASK 0x00u
+#define MCU_PWM45_DIV1_NOWR_MASK   0x00u
+#define MCU_PWM45_DIV1_W1C_MASK    0x00u
+#define MCU_PWM45_DIV1_FIXED       0x00u
+/*
+ * MCU.FF3C.pwm5_div1 (RW bits 3:2): PWM5 first divider: the source clock divided by 2 to the power
+ * of the value (1, 2, 4 or 8)
+ */
+#define MCU_FF3C_PWM5_DIV1_REG         MCU_FF3C_REG
+#define MCU_FF3C_PWM5_DIV1_MASK        0x0Cu
+#define MCU_FF3C_PWM5_DIV1_SHIFT       2
+#define MCU_FF3C_PWM5_DIV1_WIDTH       2
+#define MCU_FF3C_PWM5_DIV1_WR_OK       1
+#define MCU_FF3C_PWM5_DIV1_KEEP        0xF3u
+#define MCU_FF3C_PWM5_DIV1_FIXED       0x00u
+#define MCU_PWM45_DIV1_PWM5_DIV1_REG   MCU_FF3C_REG
+#define MCU_PWM45_DIV1_PWM5_DIV1_MASK  0x0Cu
+#define MCU_PWM45_DIV1_PWM5_DIV1_SHIFT 2
+#define MCU_PWM45_DIV1_PWM5_DIV1_WIDTH 2
+#define MCU_PWM45_DIV1_PWM5_DIV1_WR_OK 1
+#define MCU_PWM45_DIV1_PWM5_DIV1_KEEP  0xF3u
+#define MCU_PWM45_DIV1_PWM5_DIV1_FIXED 0x00u
+
 /* ---- MCU_FF3D (MCU.FF3D) MCU_PWM01_DIV2_HI: MCU 0xFF3D */
 #define MCU_FF3D_REG                  0xFF3Du
 #define MCU_FF3D_NOKEEP_MASK          0x00u
@@ -40884,6 +40914,28 @@
 #define MCU_PWM_OUT_LEVEL_W1C_MASK    0x00u
 #define MCU_PWM_OUT_LEVEL_FIXED       0x00u
 /*
+ * MCU.FF46.pwm5_active_low (RW bit 5): PWM5 output level during the duty part of the period: 0
+ * high, 1 low
+ */
+#define MCU_FF46_PWM5_ACTIVE_LOW_REG            MCU_FF46_REG
+#define MCU_FF46_PWM5_ACTIVE_LOW_MASK           0x20u
+#define MCU_FF46_PWM5_ACTIVE_LOW_SHIFT          5
+#define MCU_FF46_PWM5_ACTIVE_LOW_WIDTH          1
+#define MCU_FF46_PWM5_ACTIVE_LOW_WR_OK          1
+#define MCU_FF46_PWM5_ACTIVE_LOW_KEEP           0xDFu
+#define MCU_FF46_PWM5_ACTIVE_LOW_FIXED          0x00u
+#define MCU_FF46_PWM5_ACTIVE_LOW_HIGH           0x00u
+#define MCU_FF46_PWM5_ACTIVE_LOW_LOW            0x20u
+#define MCU_PWM_OUT_LEVEL_PWM5_ACTIVE_LOW_REG   MCU_FF46_REG
+#define MCU_PWM_OUT_LEVEL_PWM5_ACTIVE_LOW_MASK  0x20u
+#define MCU_PWM_OUT_LEVEL_PWM5_ACTIVE_LOW_SHIFT 5
+#define MCU_PWM_OUT_LEVEL_PWM5_ACTIVE_LOW_WIDTH 1
+#define MCU_PWM_OUT_LEVEL_PWM5_ACTIVE_LOW_WR_OK 1
+#define MCU_PWM_OUT_LEVEL_PWM5_ACTIVE_LOW_KEEP  0xDFu
+#define MCU_PWM_OUT_LEVEL_PWM5_ACTIVE_LOW_FIXED 0x00u
+#define MCU_PWM_OUT_LEVEL_PWM5_ACTIVE_LOW_HIGH  0x00u
+#define MCU_PWM_OUT_LEVEL_PWM5_ACTIVE_LOW_LOW   0x20u
+/*
  * MCU.FF46.pwm0_active_low (RW bit 0): PWM0 output level during the duty part of the period: 0
  * high, 1 low
  */
@@ -40917,6 +40969,25 @@
 #define MCU_PWM_FRAME_RESET_NOWR_MASK   0x00u
 #define MCU_PWM_FRAME_RESET_W1C_MASK    0x00u
 #define MCU_PWM_FRAME_RESET_FIXED       0x00u
+/* MCU.FF47.pwm5_frame_rst (RW bit 5): restart the PWM5 period at every display V sync */
+#define MCU_FF47_PWM5_FRAME_RST_REG              MCU_FF47_REG
+#define MCU_FF47_PWM5_FRAME_RST_MASK             0x20u
+#define MCU_FF47_PWM5_FRAME_RST_SHIFT            5
+#define MCU_FF47_PWM5_FRAME_RST_WIDTH            1
+#define MCU_FF47_PWM5_FRAME_RST_WR_OK            1
+#define MCU_FF47_PWM5_FRAME_RST_KEEP             0xDFu
+#define MCU_FF47_PWM5_FRAME_RST_FIXED            0x00u
+#define MCU_FF47_PWM5_FRAME_RST_OFF              0x00u
+#define MCU_FF47_PWM5_FRAME_RST_ON               0x20u
+#define MCU_PWM_FRAME_RESET_PWM5_FRAME_RST_REG   MCU_FF47_REG
+#define MCU_PWM_FRAME_RESET_PWM5_FRAME_RST_MASK  0x20u
+#define MCU_PWM_FRAME_RESET_PWM5_FRAME_RST_SHIFT 5
+#define MCU_PWM_FRAME_RESET_PWM5_FRAME_RST_WIDTH 1
+#define MCU_PWM_FRAME_RESET_PWM5_FRAME_RST_WR_OK 1
+#define MCU_PWM_FRAME_RESET_PWM5_FRAME_RST_KEEP  0xDFu
+#define MCU_PWM_FRAME_RESET_PWM5_FRAME_RST_FIXED 0x00u
+#define MCU_PWM_FRAME_RESET_PWM5_FRAME_RST_OFF   0x00u
+#define MCU_PWM_FRAME_RESET_PWM5_FRAME_RST_ON    0x20u
 /* MCU.FF47.pwm0_frame_rst (RW bit 0): restart the PWM0 period at every display V sync */
 #define MCU_FF47_PWM0_FRAME_RST_REG              MCU_FF47_REG
 #define MCU_FF47_PWM0_FRAME_RST_MASK             0x01u
@@ -41042,6 +41113,28 @@
 #define MCU_PWM_CLK_STAGE_NOWR_MASK   0x00u
 #define MCU_PWM_CLK_STAGE_W1C_MASK    0x00u
 #define MCU_PWM_CLK_STAGE_FIXED       0x00u
+/*
+ * MCU.FF49.pwm5_gate (RW bit 7): 1: the PWM5 output gates the reference PWM (FF3C bits 6:4), 0:
+ * PWM5 as itself
+ */
+#define MCU_FF49_PWM5_GATE_REG            MCU_FF49_REG
+#define MCU_FF49_PWM5_GATE_MASK           0x80u
+#define MCU_FF49_PWM5_GATE_SHIFT          7
+#define MCU_FF49_PWM5_GATE_WIDTH          1
+#define MCU_FF49_PWM5_GATE_WR_OK          1
+#define MCU_FF49_PWM5_GATE_KEEP           0x7Fu
+#define MCU_FF49_PWM5_GATE_FIXED          0x00u
+#define MCU_FF49_PWM5_GATE_OFF            0x00u
+#define MCU_FF49_PWM5_GATE_ON             0x80u
+#define MCU_PWM_CLK_STAGE_PWM5_GATE_REG   MCU_FF49_REG
+#define MCU_PWM_CLK_STAGE_PWM5_GATE_MASK  0x80u
+#define MCU_PWM_CLK_STAGE_PWM5_GATE_SHIFT 7
+#define MCU_PWM_CLK_STAGE_PWM5_GATE_WIDTH 1
+#define MCU_PWM_CLK_STAGE_PWM5_GATE_WR_OK 1
+#define MCU_PWM_CLK_STAGE_PWM5_GATE_KEEP  0x7Fu
+#define MCU_PWM_CLK_STAGE_PWM5_GATE_FIXED 0x00u
+#define MCU_PWM_CLK_STAGE_PWM5_GATE_OFF   0x00u
+#define MCU_PWM_CLK_STAGE_PWM5_GATE_ON    0x80u
 /*
  * MCU.FF49.pwm5_stage2 (RW bit 5): PWM5 counter clock: 0 after the first divider only, 1 after both
  * dividers
@@ -41175,6 +41268,36 @@
 #define MCU_PWM5_DUTY_HI_PWM5_DUTY_HI_KEEP  0x00u
 #define MCU_PWM5_DUTY_HI_PWM5_DUTY_HI_FIXED 0x00u
 
+/* ---- MCU_FF52 (MCU.FF52) MCU_PWM45_DUTY_LO: MCU 0xFF52 */
+#define MCU_FF52_REG                  0xFF52u
+#define MCU_FF52_NOKEEP_MASK          0x00u
+#define MCU_FF52_NOWR_MASK            0x00u
+#define MCU_FF52_W1C_MASK             0x00u
+#define MCU_FF52_FIXED                0x00u
+#define MCU_PWM45_DUTY_LO_REG         0xFF52u
+#define MCU_PWM45_DUTY_LO_NOKEEP_MASK 0x00u
+#define MCU_PWM45_DUTY_LO_NOWR_MASK   0x00u
+#define MCU_PWM45_DUTY_LO_W1C_MASK    0x00u
+#define MCU_PWM45_DUTY_LO_FIXED       0x00u
+/*
+ * MCU.FF52.pwm5_duty_lo (RW bits 7:4): PWM5 duty bits 3:0 (12-bit mode only); with FF48 bit 7 = 0
+ * the write of FF51 loads all 12 bits, so this byte goes first
+ */
+#define MCU_FF52_PWM5_DUTY_LO_REG            MCU_FF52_REG
+#define MCU_FF52_PWM5_DUTY_LO_MASK           0xF0u
+#define MCU_FF52_PWM5_DUTY_LO_SHIFT          4
+#define MCU_FF52_PWM5_DUTY_LO_WIDTH          4
+#define MCU_FF52_PWM5_DUTY_LO_WR_OK          1
+#define MCU_FF52_PWM5_DUTY_LO_KEEP           0x0Fu
+#define MCU_FF52_PWM5_DUTY_LO_FIXED          0x00u
+#define MCU_PWM45_DUTY_LO_PWM5_DUTY_LO_REG   MCU_FF52_REG
+#define MCU_PWM45_DUTY_LO_PWM5_DUTY_LO_MASK  0xF0u
+#define MCU_PWM45_DUTY_LO_PWM5_DUTY_LO_SHIFT 4
+#define MCU_PWM45_DUTY_LO_PWM5_DUTY_LO_WIDTH 4
+#define MCU_PWM45_DUTY_LO_PWM5_DUTY_LO_WR_OK 1
+#define MCU_PWM45_DUTY_LO_PWM5_DUTY_LO_KEEP  0x0Fu
+#define MCU_PWM45_DUTY_LO_PWM5_DUTY_LO_FIXED 0x00u
+
 /* ---- MCU_FF53 (MCU.FF53) MCU_PWM_DUTY_WIDTH: MCU 0xFF53 */
 #define MCU_FF53_REG                   0xFF53u
 #define MCU_FF53_NOKEEP_MASK           0x00u
@@ -41230,6 +41353,40 @@
 #define MCU_PWM_DUTY_WIDTH_PWM0_DUTY_8BIT_FIXED  0x00u
 #define MCU_PWM_DUTY_WIDTH_PWM0_DUTY_8BIT_BITS12 0x00u
 #define MCU_PWM_DUTY_WIDTH_PWM0_DUTY_8BIT_BITS8  0x01u
+
+/* ---- MCU_FF54 (MCU.FF54) MCU_PWM_COUNT_MODE: MCU 0xFF54 */
+#define MCU_FF54_REG                   0xFF54u
+#define MCU_FF54_NOKEEP_MASK           0x00u
+#define MCU_FF54_NOWR_MASK             0x00u
+#define MCU_FF54_W1C_MASK              0x00u
+#define MCU_FF54_FIXED                 0x00u
+#define MCU_PWM_COUNT_MODE_REG         0xFF54u
+#define MCU_PWM_COUNT_MODE_NOKEEP_MASK 0x00u
+#define MCU_PWM_COUNT_MODE_NOWR_MASK   0x00u
+#define MCU_PWM_COUNT_MODE_W1C_MASK    0x00u
+#define MCU_PWM_COUNT_MODE_FIXED       0x00u
+/*
+ * MCU.FF54.pwm5_count_mode (RW bit 5): PWM5 mode: 0 a duty of a period of 256 or 4096 counts, 1 the
+ * period is a count of its own
+ */
+#define MCU_FF54_PWM5_COUNT_MODE_REG             MCU_FF54_REG
+#define MCU_FF54_PWM5_COUNT_MODE_MASK            0x20u
+#define MCU_FF54_PWM5_COUNT_MODE_SHIFT           5
+#define MCU_FF54_PWM5_COUNT_MODE_WIDTH           1
+#define MCU_FF54_PWM5_COUNT_MODE_WR_OK           1
+#define MCU_FF54_PWM5_COUNT_MODE_KEEP            0xDFu
+#define MCU_FF54_PWM5_COUNT_MODE_FIXED           0x00u
+#define MCU_FF54_PWM5_COUNT_MODE_DUTY            0x00u
+#define MCU_FF54_PWM5_COUNT_MODE_TOTAL           0x20u
+#define MCU_PWM_COUNT_MODE_PWM5_COUNT_MODE_REG   MCU_FF54_REG
+#define MCU_PWM_COUNT_MODE_PWM5_COUNT_MODE_MASK  0x20u
+#define MCU_PWM_COUNT_MODE_PWM5_COUNT_MODE_SHIFT 5
+#define MCU_PWM_COUNT_MODE_PWM5_COUNT_MODE_WIDTH 1
+#define MCU_PWM_COUNT_MODE_PWM5_COUNT_MODE_WR_OK 1
+#define MCU_PWM_COUNT_MODE_PWM5_COUNT_MODE_KEEP  0xDFu
+#define MCU_PWM_COUNT_MODE_PWM5_COUNT_MODE_FIXED 0x00u
+#define MCU_PWM_COUNT_MODE_PWM5_COUNT_MODE_DUTY  0x00u
+#define MCU_PWM_COUNT_MODE_PWM5_COUNT_MODE_TOTAL 0x20u
 
 /* ---- MCU_FF60 (MCU.FF60) MCU_FLASH_CMD: MCU 0xFF60 */
 #define MCU_FF60_REG              0xFF60u

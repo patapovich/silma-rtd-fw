@@ -18,7 +18,8 @@ Columns of the table:
   why       the reason or key (spec, decision, the old Makefile list), free text
 COND is a conjunction of space-separated literals, each optionally negated with '!': debug (DEBUG=1: debug, LAB and
 DEBUG DP images), lab (LAB=1), dp (DP=1: DEBUG DP and release DP images), xtal (SILMA_CLK_RUN=0), blpwm (the backlight PWM, spec/backlight.md: no LAB,
-RUN clock; mk/modules.mk stops the build if the Makefile's SILMA_BL_PWM says otherwise), coretest (the 8051 core test,
+RUN clock; mk/modules.mk stops the build if the Makefile's SILMA_BL_PWM says otherwise), hwpwm (blpwm by a PWM of the
+chip, BLD.METHOD: hal/bl_hw.c), softpwm (blpwm by the Timer1 handler: hal/bl_pwm.c), coretest (the 8051 core test,
 spec/core_test.md: debug without LAB and DP, = ip/core/core_test.h CORE_TEST_IMAGE; '!coretest' names the other
 builds, which a conjunction of the other literals cannot), idle (the main loop sleeps between its passes,
 design:idle: every build but DEBUG DP, = kernel/k.h K_IDLE_IMAGE), audio (aout
@@ -54,6 +55,7 @@ KEYS = {   # key -> flags
     'debug-linein': dict(debug=1, lab=0, dp=0, xtal=0, kind='linein'),
     'debug-none': dict(debug=1, lab=0, dp=0, xtal=0, kind='none')}
 CHIPS = ('rl6432',)   # chips with other modules than the first one: a literal and two configurations each, without audio
+HW_PWM = ('rl6432',)   # chips whose one board dims by a PWM of the chip (spec/backlight.md BLD.METHOD hw-pwm)
 for _c in CHIPS:
     KEYS[_c + '-release'] = dict(debug=0, lab=0, dp=0, xtal=0, kind='none', chip=_c)
     KEYS[_c + '-debug-none'] = dict(debug=1, lab=0, dp=0, xtal=0, kind='none', chip=_c)
@@ -62,13 +64,15 @@ for _f in KEYS.values():
     _f['extras'] = int(_chip is None)   # = SILMA_EXTRAS, which the Makefile passes from MODULES_EXTRAS
     _f.update((_c, int(_c == _chip)) for _c in CHIPS)
     _f['blpwm'] = int(_f['lab'] == 0 and _f['xtal'] == 0)   # = the Makefile's SILMA_BL_PWM, checked by mk/modules.mk
+    _f['hwpwm'] = int(_f['blpwm'] == 1 and _chip in HW_PWM)   # = SILMA_BL_HW, which the Makefile passes from hal/bl_hw.c
+    _f['softpwm'] = int(_f['blpwm'] == 1 and _f['hwpwm'] == 0)
     _f['coretest'] = int((_f['debug'], _f['lab'], _f['dp'], _f['extras']) == (1, 0, 0, 1))   # = CORE_TEST_IMAGE of layout L0
     _f['idle'] = int(not (_f['debug'] == 1 and _f['dp'] == 1))   # = K_IDLE_IMAGE
     _k = _f.pop('kind', 'dac')   # AUDIO of board.mk
     _f['dac'], _f['dout'], _f['linein'] = int(_k in ('dac', 'linein')), int(_k == 'dout'), int(_k == 'linein')
     _f['aout'] = int(_f['lab'] == 0 and _k != 'none')   # = SILMA_AUDIO_OUT
     _f['audio'] = int(_f['aout'] == 1 and _f['dp'] == 0)   # the page stream variant/audio/
-LITERALS = ('debug', 'lab', 'dp', 'xtal', 'blpwm', 'coretest', 'idle', 'audio', 'aout', 'dac', 'dout', 'linein',
+LITERALS = ('debug', 'lab', 'dp', 'xtal', 'blpwm', 'softpwm', 'hwpwm', 'coretest', 'idle', 'audio', 'aout', 'dac', 'dout', 'linein',
             'l1b', 'extras') + CHIPS
 LAYOUT_LITERAL = 'l1b'   # not a KEY flag: lists() takes it as an argument
 STUDY_LITERAL = 'study'   # not a KEY flag: lists() sets it, coretest without layout l1b (= SILMA_STUDY)

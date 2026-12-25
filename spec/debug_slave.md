@@ -68,7 +68,7 @@ indirect port FFF4/FFF5. Which addresses it reads and writes is set by two allow
 | background colour | `C5 10 r g b` | none | DEBUG | M1a: background colour of the free-running display; refused while the DPLL is down (DCLK_UP = 0) |
 | panel off / on | `C5 11 00`, `C5 11 01` | none | DEBUG | M1a: panel power-off and hold / release the hold and clear FAULT; per panel state as `edp/debug_panel.md` |
 | retrain | `C5 12` | none | DEBUG | M1a: link training now, as a link loss; only in VIDEO or LIT |
-| backlight duty | `C5 13 d` | none | DEBUG, not LAB | backlight duty d = 1-100 per cent (`backlight.md`); 100 = steady on, the value after every boot; taken in every panel state, in force while LIT |
+| backlight duty | `C5 13 d` | none | DEBUG, not LAB | backlight duty d = 1-100 per cent (`backlight.md`); 100 = steady on, the value after every boot; taken in every panel state, in force while LIT. A board dimmed by a PWM of the chip (`backlight.md` "Hardware PWM") has this command and none of the next three |
 | backlight PWM frequency | `C5 14 hi lo` | none | DEBUG, not LAB | 1000-2400 Hz in steps of 1 Hz (`backlight.md`); 1815 after every boot |
 | backlight frame lock | `C5 4D m` | none | DEBUG, not LAB, not DP | m = 00 free-running PWM, 01 the same with its phase against the display frames logged, 02 locked to the display frames and logged (`backlight.md` "Frame lock"); 00 after every boot |
 | backlight pulse limits | `C5 15 on off` | none | DEBUG, not LAB | shortest ON and OFF time in us, each 20-255 (`backlight.md`); 75 and 41 after every boot |
@@ -200,6 +200,7 @@ All multi-byte fields are big-endian (most significant byte at the lowest addres
 Offsets 0x32-0x3F belong to the DEBUG backlight PWM (`backlight.md`, BLD.OBS); release and LAB images keep them 0.
 The Timer1 handler writes 0x38-0x3D and interrupts a burst read: read such a field twice and take equal values.
 0x33-0x37, 0x3E and 0x3F are 0 until the first backlight on or the first PWM command.
+With a PWM of the chip (`backlight.md` "Hardware PWM") 0x36 counts light in 1/4096 of a period and 0x38-0x3F stay 0.
 
 ## M1a blocks (XDATA D840-D8BF, cleared at boot)
 

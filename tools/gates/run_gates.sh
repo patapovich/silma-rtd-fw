@@ -123,7 +123,8 @@ run isrshared   $PY "$G/gate_isrshared.py" "$AST" "$OUT/threads.json" --csv "$OU
 # audited tick re-reads (maskwin.allow); the main loop never masks Timer2 (spec/watchdog.md, halt evidence)
 # (priorities and enable bits as spec/irq.tsv: Timer2 and INT2 high, INT0 and INT1 low; Timer1 of the backlight PWM
 # high. While the PWM runs Timer2 is low: it then interrupts less than checked here)
-BLPWM=(); case " $CFLAGS " in *" -DSILMA_BL_PWM=1 "*) BLPWM=(--enable isr_timer1=ET1 --high isr_timer1);; esac
+# (SILMA_BL_HW=1: a PWM of the chip dims the light, hal/bl_hw.c, and there is no Timer1 handler)
+BLPWM=(); case " $CFLAGS " in *" -DSILMA_BL_HW=1 "*) ;; *" -DSILMA_BL_PWM=1 "*) BLPWM=(--enable isr_timer1=ET1 --high isr_timer1);; esac
 run maskwin     $PY "$G/gate_maskwin.py" "$OBJ" "$OUT/threads.json" "$LNK/$NAME.noi" --enable isr_timer2=ET2 \
                     --enable isr_exint0=EX0 --enable isr_exint1=EX1 --enable isr_int2_wdt=EX2 --high isr_timer2 --high isr_int2_wdt "${BLPWM[@]}" \
                     --never-clear main=ET2 --allow "$G/maskwin.allow" --report "$OUT/maskwin_report.txt" \

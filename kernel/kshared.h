@@ -22,6 +22,9 @@
 #define SILMA_BL_PWM \
 	0 /* backlight PWM (spec/backlight.md): DEBUG without LAB, set by the Makefile */
 #endif
+#ifndef SILMA_BL_HW
+#define SILMA_BL_HW 0 /* 1: by a PWM of the chip, not by Timer1 (hal/bl_hw.c) */
+#endif
 
 /*
  * ---- Timer2 handler -> main. Read only by k_now16 and k_now32, without masking Timer2: byte 2
@@ -118,7 +121,7 @@ extern volatile __bit k_pnl_stale;  /* GA_DOWN with E_GA_STALE: C5 11 01 closes 
 /* panel state (PS_* in lib/records.h) for the C5 refusals */
 extern volatile uint8_t DATA k_pnl_state;
 
-#if SILMA_BL_PWM
+#if SILMA_BL_PWM && !SILMA_BL_HW
 /*
  * ---- main <-> Timer1 handler: the backlight PWM (hal/bl_pwm.c, kernel/bl_pwm_run.c). Phase
  * lengths and edge times are counts of Timer0, which runs free while the PWM runs
@@ -371,7 +374,7 @@ void isr_exint1(void) __interrupt(VEC_INT1);
  */
 void isr_timer2(void) __interrupt(VEC_TIMER2);
 
-#if SILMA_BL_PWM
+#if SILMA_BL_PWM && !SILMA_BL_HW
 /* the Timer1 handler isr_timer1() and the pin loops are assembler: kernel/isr_timer1.s */
 void bl_pwm_run(void);
 

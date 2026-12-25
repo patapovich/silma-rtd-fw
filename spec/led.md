@@ -50,7 +50,8 @@ mode (FF48 bit 7) and the output clock (FFF2 bit 0) have the recipe's value at r
 FF3A is never written (watchdog enable 2, bit 6, keeps its value), R1.CLKSTOP stays as it is. Test 10 of the core
 test reads every PWM0 register back on the board, so the reset values are checked where they matter. The driver
 writes FF3D bits 3:0, FF3E, FF49 bit 0, FF46 bit 0, FF4C bits 3:0, FF4A, FF48 bit 0 and the pin function P10.1E,
-each a read-modify-write of its own bits where the byte holds other channels' bits.
+each a read-modify-write of its own bits where the byte holds other channels' bits. The steps on the block are those of
+`hal/pwm.h`, shared with the backlight's driver (`backlight.md` "Hardware PWM").
 
 ## Rule changes
 

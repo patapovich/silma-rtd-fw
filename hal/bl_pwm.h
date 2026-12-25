@@ -5,6 +5,10 @@
  * handler kernel/bl_pwm_run.c toggle BL_EN at one free-running frequency, a lower one at the dark
  * end of the brightness (BLD.DARK, lib/bl_duty.h); Timer0 is the time base. Release and DEBUG
  * images without LAB and with the RUN clock (SILMA_BL_PWM=1, set by the Makefile).
+ *
+ * A board with a brightness input beside the enable (BLD.METHOD hw-pwm) has the same functions from
+ * hal/bl_hw.c, on a PWM of the chip (SILMA_BL_HW=1): of the notes below, those on Timer1, on the
+ * pulse limits and on a frequency that changes are the software PWM's only.
  */
 #ifndef SILMA_HAL_BL_PWM_H
 #define SILMA_HAL_BL_PWM_H
@@ -156,10 +160,27 @@ uint16_t bl_pwm_count(void);
 uint16_t bl_pwm_phase(uint16_t at);
 #endif
 
+#if defined(SILMA_BL_HW) && SILMA_BL_HW
+/**
+ * bl_pwm_ready() - set the PWM up for the brightness set before and put it on its pin
+ *
+ * Nothing when it is there already. Context: main context, panel VCC on, at least 10 ms before the
+ * backlight's enable (panel time T14).
+ */
+void bl_pwm_ready(void);
+
+/**
+ * bl_pwm_end() - let go of the pin and stop the PWM
+ *
+ * Context: main context, the backlight's enable off for at least 10 ms (panel time T15).
+ */
+void bl_pwm_end(void);
+#endif
+
 /* bl_pwm_quiet() without a running PWM: no edge to keep away from */
 #define BL_PWM_QUIET_ALL 0xFFFFu
 
-#if SILMA_BL_PWM
+#if SILMA_BL_PWM && !(defined(SILMA_BL_HW) && SILMA_BL_HW)
 /**
  * bl_pwm_quiet() - counts until the next Timer1 interrupt of the PWM (an edge, or the lead before
  * one)

@@ -14,11 +14,12 @@
 
 /*
  * the DEBUG lock of the backlight PWM to the display frames (C5 4D, spec/backlight.md "Frame lock")
- * is in this image: needs the PWM; DP images and a chip with a small XDATA (lib/extras_image.h)
- * have no XDATA for its log
+ * is in this image: needs the PWM of Timer1; DP images and a chip with a small XDATA
+ * (lib/extras_image.h) have no XDATA for its log
  */
 #if defined(SILMA_DEBUG) && SILMA_DEBUG && defined(SILMA_BL_PWM) && SILMA_BL_PWM && \
-	!(defined(SILMA_DP) && SILMA_DP) && !defined(SILMA_NO_EXTRAS)
+	!(defined(SILMA_DP) && SILMA_DP) && !defined(SILMA_NO_EXTRAS) &&            \
+	!(defined(SILMA_BL_HW) && SILMA_BL_HW)
 #define SILMA_BL_SYNC 1
 #else
 #define SILMA_BL_SYNC 0

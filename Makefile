@@ -231,7 +231,8 @@ DBG_SPEC := $(wildcard spec/chip/$(CHIP)/debug/*.tsv spec/chip/$(CHIP)/debug/edp
 	$(if $(IR_IMAGE),spec/ir/debug_peek_allow_ir.tsv)
 # (a first image has an id of its own, FIRST_BUILD_ID)
 BUILD_ID := $(if $(filter 1-,$(FIRST_ONLY)-$(filter link trial trial-board,$(MAKECMDGOALS))),0,$(shell $(PYTHON) tools/gen_build_id.py --tag board=$(BOARD) --tag debug=$(DEBUG) \
-	--tag clk_run=$(SILMA_CLK_RUN) $(if $(filter 1,$(SILMA_LAB)),--tag lab=1) $(if $(filter 1,$(SILMA_DP)),--tag dp=1) $(CSRCS) $(ASRCS) $(HDRS) $(NW_SPEC) \
+	--tag clk_run=$(SILMA_CLK_RUN) $(if $(filter 1,$(SILMA_LAB)),--tag lab=1) $(if $(filter 1,$(SILMA_DP)),--tag dp=1) \
+	$(if $(filter 1,$(DARK)),--tag dark=1) $(CSRCS) $(ASRCS) $(HDRS) $(NW_SPEC) \
 	$(DBG_SPEC) tools/gen_never_write.py tools/gen_debug_tables.py))
 
 # IDATA (the area ISEG, cold variables) from 0xE8 to 0xFF, above the stack 0x80-0xE7: budget.toml [idata] start
@@ -243,8 +244,11 @@ CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm \
 	-DSILMA_BOARD_$(BOARD)=1 -DSILMA_IDATA_LOC=$(IDATA_LOC)u $(if $(filter l1b,$(LAYOUT)),-DSILMA_LAYOUT_L1B=1) \
 	$(if $(filter svc/svc_upd.c,$(CSRCS)),-DSILMA_UPD=1) \
 	$(if $(filter 1-0,$(DEBUG)-$(MODULES_EXTRAS)),-DSILMA_NO_EXTRAS=1) $(if $(filter hal/led_soft.c,$(CSRCS)),,-DSILMA_NO_LEDS=1) \
+	$(if $(filter hal/bl_hw.c,$(CSRCS)),-DSILMA_BL_HW=1) $(if $(filter 1,$(DARK)),-DBOARD_LIGHT_DARK=1) \
 	$(if $(filter 1,$(FIRST_ONLY)),-DSILMA_STANDIN=1 -Iboard/$(STANDIN))
 # SILMA_NO_EXTRAS: a DEBUG build whose module list has no bench studies (condition extras of spec/build/modules.tsv);
+# SILMA_BL_HW: the backlight by a PWM of the chip (condition hwpwm, spec/backlight.md BLD.METHOD); BOARD_LIGHT_DARK: make
+# trial DARK=1, everything but the backlight's enable (board_pins.h)
 # SILMA_NO_LEDS: a module list without the LED drivers; SILMA_STANDIN: the goals link and trial of a FIRST_ONLY board
 # SILMA_UPD: the build links the image's updater (svc/svc_upd.c: module table rows l1b, spec/update/protocol.md
 # UP.T.IMAGE); without it the DDC/CI service and the flash engine compile no part of it
@@ -1060,7 +1064,8 @@ $(GEN)/layout.inc: Makefile $(CFG)
 
 # the assembler and the gates get the text with the board's macros written out (kernel/crt0.s includes the pins of the
 # reset entry, board/$(BOARD)/crt0_pins.s, kernel/isr_timer1.s the backlight pin, bl_pin.s)
-ASM_PINS := board/$(BOARD)/crt0_pins.s board/$(BOARD)/bl_pin.s
+# (a board dimmed by a PWM of the chip, hal/bl_hw.c, has no bl_pin.s)
+ASM_PINS := board/$(BOARD)/crt0_pins.s $(wildcard board/$(BOARD)/bl_pin.s)
 define ARULE
 $(call objname,$(1)): $(1) Makefile $(CFG) $(GEN)/layout.inc $(ASM_PINS) tools/asm_flatten.py
 	@mkdir -p $(OBJ)
@@ -1135,7 +1140,8 @@ $(B)/trial/trial.json: $(GATES)/PASS tools/pack.py tools/board_spec.py tools/gat
 	rm -rf $(CURDIR)/$(B)/trial
 	@mkdir -p $(@D)
 	$(PYTHON) tools/pack.py --trial --ihx $(LNK)/silma.ihx --out $(@D) --name silma-$(VARIANT) --build-id $(BUILD_ID) \
-		--variant board=$(BOARD) --variant debug=$(DEBUG) --variant clk_run=$(SILMA_CLK_RUN) --chip $(CHIP) --board $(BOARD) \
+		--variant board=$(BOARD) --variant debug=$(DEBUG) --variant clk_run=$(SILMA_CLK_RUN) \
+		$(if $(filter 1,$(DARK)),--variant dark=1) --chip $(CHIP) --board $(BOARD) \
 		--common-end $(MAIN_END) --lock toolchain.lock --stand-in $(sort $(STANDIN_FILES)) --skipped $(GATES)/skipped.tsv \
 		--extra $(LNK)/silma.noi --extra $(LNK)/silma.map
 	$(PYTHON) tools/gates/gate_hdcpguard.py . --board $(BOARD) --out $(@D) --report $(GATES)/hdcpguard_out.txt \
@@ -1216,7 +1222,7 @@ host-test-arena:
 	done; done; echo "PASS: host-test-arena ($(words $(ARENA_TESTS)) tests x poison 00 A5 FF)"
 
 host-test: $(HT)/test_first_dplan $(HT)/test_dpll_mn $(HT)/test_disp_tune_mn
-host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_led_pwm $(HT)/test_led_soft $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/libupd_sim.so $(HT)/test_svc_upd
+host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_led_pwm $(HT)/test_bl_hw $(HT)/test_led_soft $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/libupd_sim.so $(HT)/test_svc_upd
 	$(HT)/test_dp_link
 	$(HT)/test_dp_sink
 	$(HT)/test_dp_msa
@@ -1274,6 +1280,7 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(HT)/test_svc_ddcci_dp
 	$(HT)/test_svc_led
 	$(HT)/test_led_pwm
+	$(HT)/test_bl_hw
 	$(HT)/test_led_soft
 	$(HT)/test_edid_feat
 	$(HT)/test_audio
@@ -1869,10 +1876,16 @@ $(HT)/test_svc_led: tests/host/test_svc_led.c svc/svc_led.c svc/svc.h kernel/k.h
 	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -o $@ tests/host/test_svc_led.c
 
 # the red LED's PWM0 driver against a register fake: duty per level, write order, other bits kept
-$(HT)/test_led_pwm: tests/host/test_led_pwm.c hal/led_pwm.c hal/led_pwm.h hal/reg.h chip/$(CHIP)/chip_fields.h \
+$(HT)/test_led_pwm: tests/host/test_led_pwm.c hal/led_pwm.c hal/led_pwm.h hal/pwm.h hal/reg.h chip/$(CHIP)/chip_fields.h \
 		$(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_led_pwm.c
+
+# the backlight by a PWM of the chip against a register fake, with the chip and the pins of the board that has it
+$(HT)/test_bl_hw: tests/host/test_bl_hw.c hal/bl_hw.c hal/bl_pwm.h hal/pwm.h hal/gpio.h hal/reg.h lib/bl_duty.h \
+		board/rtd2556t_97/board_pins.h chip/rl6432/chip_fields.h chip/rl6432/chip_cfg.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) -Ichip/rl6432 -Iboard/rtd2556t_97 $(HOSTCFLAGS) -DSILMA_BL_PWM=1 -DSILMA_BL_HW=1 -o $@ tests/host/test_bl_hw.c
 
 # the green LED's software PWM against a register fake: slot work per level, driver order, erase hook
 $(HT)/test_led_soft: tests/host/test_led_soft.c hal/led_soft.c hal/led_soft.h board/$(BOARD)/gpio.c board/$(BOARD)/board_pins.h hal/gpio.h hal/reg.h \

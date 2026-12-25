@@ -328,6 +328,11 @@ expect_stop "W1C field through the generic write" "P9D_B1_DONE_WR_OK" gates
 copy_tree; edit kernel/sched.c insert "static uint8_t PDATA mode;" "$FLD
 void silma_selftest_range(void) { reg_fwr(P9D_F5_INT_EN, 2u); }"
 expect_stop "constant outside its field" "incomplete type" gates
+# a failed STATIC_ASSERT (port/compiler.h): for SDCC alone it is only a warning; the bare keyword is refused
+copy_tree; edit kernel/sched.c insert "static uint8_t PDATA mode;" "STATIC_ASSERT(sizeof(mode) == 2u, \"planted\");"
+expect_stop "failed STATIC_ASSERT" "Size of array 'silma_static_assert' is negative" gates
+copy_tree; edit kernel/sched.c insert "static uint8_t PDATA mode;" "_Static_assert(sizeof(mode) == 1u, \"bare\");"
+expect_stop "_Static_assert without the macro" "poisoned \"_Static_assert\"" gates
 case_ "main reaches handler code" threads kernel/init.c "${T}k_post(SVC_STATUS, EV_START);" "${T}if (k_cur_ev == 0xEEu) { extern void int2_crash(void); int2_crash(); }"
 case_ "initialised RAM data"    image kernel/sched.c "static uint8_t PDATA mode;" "uint8_t XDATA silma_selftest_init = 5u;"
 # per-variant milestone budget and the TEMPORARY waiver rows of budget.toml: the release image

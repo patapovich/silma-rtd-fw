@@ -205,7 +205,8 @@ static void disp_refused_card(void)
  * the end of the decision (err: E_OK or E_POLICY), then its plan; false = no plan (the reason in
  * disp.err, a policy refusal is E_POLICY with the policy reason in the HR plan field). The
  * receiver stays ACTIVE either way (class policy-OOR). The 1:1 path gets disp_plan_1to1(), every
- * other path disp_plan_scaled() (window, Dt of the decision). At N30 the decision is 1:1 with DH
+ * other path disp_plan_scaled() (window, Dt of the decision); so does the 1:1 path when it shows
+ * the middle of a larger input, with the Dt of a bypass. At N30 the decision is 1:1 with DH
  * 2348 (verified tier, design:dh-rule: spec/video/disp_plan.tsv dh_policy), the DH the beta-2
  * B1b.3 CRC was taken with.
  */
@@ -218,10 +219,14 @@ static bool disp_plan_in(uint8_t err)
 	 */
 	if (err == E_POLICY)
 		disp_refused_card();
-	if (err == E_OK && disp.dec.path == POLICY_PATH_1TO1)
+	if (err == E_OK && disp.dec.path == POLICY_PATH_1TO1 &&
+	    disp.in.t.h_active == disp.geom.width && disp.in.t.v_active == disp.geom.height) {
 		err = disp_plan_1to1(&disp.in.t, &disp.in.w, &disp.geom, disp.dec.dh, &disp.plan);
-	else if (err == E_OK)
+	} else if (err == E_OK) {
 		err = disp_plan_scaled(&disp.in.t, &disp.in.w, &disp.geom, &disp.dec, &disp.plan);
+		if (disp.dec.path == POLICY_PATH_1TO1)
+			disp.plan.dt = CHIP_SYNC_DT_BYPASS;
+	}
 	/*
 	 * the 30-bit line buffer holds fewer lines, so a height scale-up starts sooner
 	 * (spec/video/disp_plan.tsv sync_dt_up_30)
@@ -241,13 +246,14 @@ static bool disp_plan_in(uint8_t err)
  * capture window of the plan; V start + V delay stays the measured start + 1 line
  * (first 6 / 1, final 4 / 3); the measure
  * gives the start one line before the auto-function start, so the sum is that start (key
- * disp_plan.cap_v_auto_lead, 6 + 1 = 7). A start
+ * disp_plan.cap_v_auto_lead, 6 + 1 = 7). The lines the decision cuts off
+ * at the top count into it, or the captured part would begin a line early. A start
  * above the plan's V start gives delay 0, never a negative one (key
  * P00.1C: -4 became 508 lines and the picture wrapped by a third of the frame)
  */
 static void disp_capture(void)
 {
-	uint16_t v_first = disp.in.w.v_start + 1u;
+	uint16_t v_first = disp.in.w.v_start + disp.dec.cap_y + 1u;
 
 	disp.cap.h_start = disp.plan.cap_h_start;
 	disp.cap.h_delay = disp.plan.cap_h_delay;

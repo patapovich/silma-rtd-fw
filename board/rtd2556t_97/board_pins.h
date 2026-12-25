@@ -7,9 +7,10 @@
  * (make first LIGHT=1) switches the backlight on; a reset makes both pins inputs, and the panel has
  * no supply then.
  *
- * The full firmware switches the panel's supply (svc/svc_panel.c, with the times of
- * panel/lp097qx1_rl6432.c) and keeps the backlight off (BOARD_LIGHT_DARK): the brightness PWM of
- * this board has no driver yet. The never-write table of the board refuses the light's value.
+ * The full firmware switches the panel's supply and the backlight's enable (svc/svc_panel.c, with
+ * the times of panel/lp097qx1_rl6432.c); the brightness is PWM5 on P6.5 (hal/bl_hw.c). An image
+ * made with DARK=1 (BOARD_LIGHT_DARK) does all of it but the enable: a bench can stop and restart
+ * it at any time without taking the supply from a lit backlight.
  */
 #ifndef SILMA_BOARD_RTD2556T_97_BOARD_PINS_H
 #define SILMA_BOARD_RTD2556T_97_BOARD_PINS_H
@@ -17,8 +18,26 @@
 #include "chip_fields.h"
 #include "hal/reg.h"
 
-#ifndef SILMA_FIRST
-#define BOARD_LIGHT_DARK 1 /* gpio_backlight_on() writes nothing */
+/*
+ * The brightness of the full firmware (hal/bl_hw.c): PWM5 on P6.5, the enable is P6.4. The pin
+ * high is dark: the duty register of the factory firmware runs against its brightness value
+ *, and a board of the same chip and pins is at full light with a duty of 0
+ * (@f578296)
+ */
+#define BOARD_BL_PWM_CH      PWM5 /* channel, and the two that share its registers (hal/pwm.h) */
+#define BOARD_BL_PWM_PAIR    PWM45
+#define BOARD_BL_PWM_PLAIN() pwm5_plain()
+#define BOARD_BL_PWM_DARK()  pwm_level_high(BOARD_BL_PWM_CH)
+/*
+ * spec/backlight.md "Hardware PWM": the crystal / 15 / 4096 = 233 Hz, the nearest to the
+ * 240 Hz of the factory firmware that is no multiple of a frame rate (7 Hz off, BLD.DARK)
+ */
+#define BOARD_BL_PWM_DIV2 14u
+/* the same: 98 of 4096 counts = 103 us, 2.4 % of full light, as the first board at 0 % */
+#define BOARD_BL_PWM_ON_MIN 98u
+
+#ifndef BOARD_LIGHT_DARK
+#define BOARD_LIGHT_DARK 0 /* 1: an image that leaves the light off (make trial DARK=1) */
 #endif
 
 #if defined(SILMA_FIRST_LIGHT) || !defined(SILMA_FIRST)
@@ -127,14 +146,36 @@ inline void gpio_panel_vcc_off(void)
 	reg_wr(P10_22_REG, P10_22_FN_PUSH_PULL);
 }
 
-#ifdef BOARD_LIGHT_DARK
+#ifndef SILMA_FIRST
 /**
- * gpio_backlight_on() - STAND-IN: nothing, the backlight stays off (BOARD_LIGHT_DARK)
+ * gpio_backlight_on() - the backlight on (P6.4 = 0); nothing in an image made with DARK=1
  *
- * Context: main context.
+ * Context: main context, video in sync for 200 ms and the brightness PWM running.
  */
 inline void gpio_backlight_on(void)
 {
+	if (!BOARD_LIGHT_DARK)
+		reg_wr(MCU_FE14_REG, MCU_FE14_LEVEL_LOW);
+}
+
+/**
+ * gpio_bl_pwm_pin() - the brightness PWM on its pin (P6.5 = PWM5, push-pull)
+ *
+ * Context: main context, the PWM set up and running.
+ */
+inline void gpio_bl_pwm_pin(void)
+{
+	reg_wr(P10_25_REG, P10_25_FN_PWM5);
+}
+
+/**
+ * gpio_bl_pwm_release() - P6.5 an input again, as a reset leaves it
+ *
+ * Context: main context, the backlight's enable off for 10 ms.
+ */
+inline void gpio_bl_pwm_release(void)
+{
+	reg_wr(P10_25_REG, P10_25_FN_INPUT);
 }
 #endif
 

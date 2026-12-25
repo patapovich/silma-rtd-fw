@@ -4305,8 +4305,7 @@ CSRCS := \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
-	hal/bl_pwm.c \
-	kernel/bl_pwm_run.c \
+	hal/bl_hw.c \
 	ip/ddc/ddc.c \
 	ip/dbgslave/dbgslave.c \
 	ip/pwr/pwr_group_rl6432.c \
@@ -4391,7 +4390,6 @@ CSRCS := \
 	svc/svc_clk_sleep.c \
 	board/$(BOARD)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
-	lib/bl_duty.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
 	lib/mccs.c \
@@ -4402,8 +4400,7 @@ CSRCS := \
 	ip/flash/flash.c
 ASRCS := \
 	kernel/vectors.s \
-	kernel/vec_timer1.s \
-	kernel/isr_timer1.s \
+	kernel/vec_timer1_off.s \
 	kernel/vec_core_off.s \
 	kernel/crt0.s \
 	hal/spin.s \
@@ -4490,7 +4487,6 @@ BANK6_SRCS := \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
 	ip/dbgslave/dbgslave_ci.c \
-	lib/bl_duty.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
 	lib/mccs.c \
@@ -4546,8 +4542,7 @@ CSRCS := \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
-	hal/bl_pwm.c \
-	kernel/bl_pwm_run.c \
+	hal/bl_hw.c \
 	svc/svc_dbg.c \
 	svc/svc_panel_dbg.c \
 	ip/dbgslave/dbgslave_dbg.c \
@@ -4640,7 +4635,6 @@ CSRCS := \
 	kernel/now_ms_dbg.c \
 	board/$(BOARD)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
-	lib/bl_duty.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
 	lib/mccs.c \
@@ -4651,8 +4645,7 @@ CSRCS := \
 	ip/flash/flash.c
 ASRCS := \
 	kernel/vectors.s \
-	kernel/vec_timer1.s \
-	kernel/isr_timer1.s \
+	kernel/vec_timer1_off.s \
 	kernel/vec_core_off.s \
 	kernel/crt0.s \
 	hal/spin.s \
@@ -4753,7 +4746,6 @@ BANK6_SRCS := \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
 	ip/dbgslave/dbgslave_ci.c \
-	lib/bl_duty.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
 	lib/mccs.c \

@@ -60,7 +60,23 @@
 #define int1_efuse_post(b) ((void)(b), false)
 #endif
 
-#if SILMA_BL_PWM
+#if SILMA_BL_PWM && SILMA_BL_HW
+#include "kernel/dbg_cmd.h"
+
+/**
+ * int1_bl_pwm_test() - check the duty command of a backlight dimmed by a PWM of the chip
+ * @b: the command code
+ *
+ * C5 13 d alone: frequency and level are the board's (hal/bl_hw.c). Uses the arguments the handler
+ * collected (d_n, d_arg). Context: INT1 handler only; plain C99 inline as int1_dbg_cmd(). Return:
+ * true when the command can be posted.
+ */
+inline bool int1_bl_pwm_test(uint8_t b)
+{
+	return b == DBG_CMD_PNL_BL_DUTY && d_n == DBG_CMD_PNL_BL_DUTY_NARGS &&
+	       d_arg[1] >= DBG_BL_DUTY_MIN && d_arg[1] <= DBG_BL_DUTY_FULL;
+}
+#elif SILMA_BL_PWM
 #include "kernel/dbg_cmd.h"
 
 /**

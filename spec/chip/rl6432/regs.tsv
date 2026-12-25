@@ -323,23 +323,29 @@ MCU.FF2E.DDC1.force_scl_l	MCU	0xFF2E		DDC_CH1_CTRL2	DDC1.force_scl_l	0	RW	0	ON=1
 MCU.FF2E	MCU	0xFF2E				7:0	-	-					DDC1 control 2: ISP enable (3), DDC/CI path (4), segment (2), write-stop IRQ (5), SCL hold (0)			compile		
 MCU.FF3A.wdt_en_2	MCU	0xFF3A			wdt_en_2	6	RW	1	OFF=0;ON=1				watchdog enable 2 of 3; on at power-up			compile		
 MCU.FF3B.pwm0_div1	MCU	0xFF3B		MCU_PWM_DIV1	pwm0_div1	1:0	RW	0					PWM0 first divider: the source clock divided by 2 to the power of the value (1, 2, 4 or 8)			compile		
+MCU.FF3C.pwm5_div1	MCU	0xFF3C		MCU_PWM45_DIV1	pwm5_div1	3:2	RW	0					PWM5 first divider: the source clock divided by 2 to the power of the value (1, 2, 4 or 8)			compile		written by hal/bl_hw.c (spec/backlight.md)
 MCU.FF3D.pwm0_div2_hi	MCU	0xFF3D		MCU_PWM01_DIV2_HI	pwm0_div2_hi	3:0	RW	0					PWM0 second divider, bits 11:8: the clock after the first divider is divided by value + 1			compile		
 MCU.FF3E.pwm0_div2_lo	MCU	0xFF3E		MCU_PWM0_DIV2_LO	pwm0_div2_lo	7:0	RW	0					PWM0 second divider, bits 7:0			compile		
 MCU.FF43.pwm5_div2_hi	MCU	0xFF43		MCU_PWM45_DIV2_HI	pwm5_div2_hi	3:0	RW	0					PWM5 second divider, bits 11:8: the clock after the first divider is divided by value + 1			compile		
 MCU.FF45.pwm5_div2_lo	MCU	0xFF45		MCU_PWM5_DIV2_LO	pwm5_div2_lo	7:0	RW	0					PWM5 second divider, bits 7:0			compile		
+MCU.FF46.pwm5_active_low	MCU	0xFF46		MCU_PWM_OUT_LEVEL	pwm5_active_low	5	RW	0	HIGH=0;LOW=1				PWM5 output level during the duty part of the period: 0 high, 1 low			compile		written by hal/bl_hw.c (spec/backlight.md)
 MCU.FF46.pwm0_active_low	MCU	0xFF46		MCU_PWM_OUT_LEVEL	pwm0_active_low	0	RW	0	HIGH=0;LOW=1				PWM0 output level during the duty part of the period: 0 high, 1 low			compile		named values as in the RL6492 table, not tried on this die
+MCU.FF47.pwm5_frame_rst	MCU	0xFF47		MCU_PWM_FRAME_RESET	pwm5_frame_rst	5	RW	0	OFF=0;ON=1				restart the PWM5 period at every display V sync			compile		written by hal/bl_hw.c (spec/backlight.md)
 MCU.FF47.pwm0_frame_rst	MCU	0xFF47		MCU_PWM_FRAME_RESET	pwm0_frame_rst	0	RW	0	OFF=0;ON=1				restart the PWM0 period at every display V sync			compile		named values as in the RL6492 table, not tried on this die
 MCU.FF48.width_dbuf	MCU	0xFF48		MCU_PWM_ENABLE	width_dbuf	7	RW	0	OFF=0;ON=1				duty load mode of all channels: 0 a new duty takes effect when its high byte is written, 1 only after the load strobe (FF46 bit 7)			compile		named values as in the RL6492 table, not tried on this die
 MCU.FF48.low_nibble_off	MCU	0xFF48		MCU_PWM_ENABLE	low_nibble_off	6	RW	0	OFF=0;ON=1				1 forces the low duty nibbles (FF4C, FF4F, FF52) of all channels to 0			compile		named values as in the RL6492 table, not tried on this die
 MCU.FF48.pwm5_en	MCU	0xFF48		MCU_PWM_ENABLE	pwm5_en	5	RW	0	OFF=0;ON=1				PWM5 output enable			compile		named values as in the RL6492 table, not tried on this die
 MCU.FF48.pwm0_en	MCU	0xFF48		MCU_PWM_ENABLE	pwm0_en	0	RW	0	OFF=0;ON=1				PWM0 output enable			compile		named values as in the RL6492 table, not tried on this die
+MCU.FF49.pwm5_gate	MCU	0xFF49		MCU_PWM_CLK_STAGE	pwm5_gate	7	RW	0	OFF=0;ON=1				1: the PWM5 output gates the reference PWM (FF3C bits 6:4), 0: PWM5 as itself			compile		written by hal/bl_hw.c (spec/backlight.md)
 MCU.FF49.pwm5_stage2	MCU	0xFF49		MCU_PWM_CLK_STAGE	pwm5_stage2	5	RW	0	DIV1=0;DIV2=1				PWM5 counter clock: 0 after the first divider only, 1 after both dividers			compile		named values as in the RL6492 table, not tried on this die
 MCU.FF49.pwm0_stage2	MCU	0xFF49		MCU_PWM_CLK_STAGE	pwm0_stage2	0	RW	0	DIV1=0;DIV2=1				PWM0 counter clock: 0 after the first divider only, 1 after both dividers			compile		named values as in the RL6492 table, not tried on this die
 MCU.FF4A.pwm0_duty_hi	MCU	0xFF4A		MCU_PWM0_DUTY_HI	pwm0_duty_hi	7:0	RW	0					PWM0 duty: bits 11:4 of the 12-bit duty, or the whole duty in 8-bit mode (FF53 bit 0). With FF48 bit 7 = 0 the write of this byte loads the new duty, so FF4C goes first			compile		
 MCU.FF4C.pwm0_duty_lo	MCU	0xFF4C		MCU_PWM01_DUTY_LO	pwm0_duty_lo	3:0	RW	0					PWM0 duty bits 3:0 (12-bit mode only)			compile		
 MCU.FF51.pwm5_duty_hi	MCU	0xFF51		MCU_PWM5_DUTY_HI	pwm5_duty_hi	7:0	RW	0					PWM5 duty: bits 11:4 of the 12-bit duty, or the whole duty in 8-bit mode (FF53 bit 5)			compile		
+MCU.FF52.pwm5_duty_lo	MCU	0xFF52		MCU_PWM45_DUTY_LO	pwm5_duty_lo	7:4	RW	0					PWM5 duty bits 3:0 (12-bit mode only); with FF48 bit 7 = 0 the write of FF51 loads all 12 bits, so this byte goes first			compile		written by hal/bl_hw.c (spec/backlight.md)
 MCU.FF53.pwm5_duty_8bit	MCU	0xFF53		MCU_PWM_DUTY_WIDTH	pwm5_duty_8bit	5	RW	0	BITS12=0;BITS8=1				PWM5 duty width: 0 12 bits (a period of 4096 counts), 1 8 bits (FF51 only, a period of 256 counts)			compile		named values as in the RL6492 table, not tried on this die
 MCU.FF53.pwm0_duty_8bit	MCU	0xFF53		MCU_PWM_DUTY_WIDTH	pwm0_duty_8bit	0	RW	0	BITS12=0;BITS8=1				PWM0 duty width: 0 12 bits (a period of 4096 counts), 1 8 bits (FF4A only, a period of 256 counts: 16 times the frequency)			compile		named values as in the RL6492 table, not tried on this die
+MCU.FF54.pwm5_count_mode	MCU	0xFF54		MCU_PWM_COUNT_MODE	pwm5_count_mode	5	RW	0	DUTY=0;TOTAL=1				PWM5 mode: 0 a duty of a period of 256 or 4096 counts, 1 the period is a count of its own			compile		written by hal/bl_hw.c (spec/backlight.md)
 MCU.FF60.type	MCU	0xFF60		MCU_FLASH_CMD	type	7:5	RW	0	WRITE=1;READ=2;WREN_WRITE=3;EWSR_WRITE=4;ERASE=5				common instruction type: 1 opcode only, 2 opcode then read, 3 WREN pre-opcode then opcode and bytes, 4 EWSR pre-opcode then opcode and bytes, 5 erase: opcode and address			compile		named values as in the RL6492 table, not tried on this die
 MCU.FF60.wr_num	MCU	0xFF60		MCU_FLASH_CMD	wr_num	4:3	RW	0					bytes sent from FF64-FF66 after the opcode (0-3)			compile		
 MCU.FF60.rd_num	MCU	0xFF60		MCU_FLASH_CMD	rd_num	2:1	RW	0					bytes read into FF67-FF69 (0-3)			compile		

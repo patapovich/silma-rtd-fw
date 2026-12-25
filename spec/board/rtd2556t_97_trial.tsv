@@ -13,6 +13,5 @@ stand-in	board/pcb800869/menu_cfg.c	entries of the menu: it draws, and what is s
 stand-in	board/pcb800869/menu_cfg.h	as menu_cfg.c
 stand-in	board/pcb800869/pd_cfg.h	names for USB-C, which only an image with a DP input links
 stand-in	board/pcb800869/upd_layout.h	places of the update service: names only, no image for this board has the updater (SILMA_UPD)
-stand-in	board/rtd2556t_97/board_pins.h	keeps the backlight off (BOARD_LIGHT_DARK); the never-write table refuses the value
 free	0x2F000	last sector of bank 2
 free	0x5F000	last sector of bank 5

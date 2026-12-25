@@ -38,8 +38,8 @@ fn_reg	level_reg	pin	reset	level	factory_fn	factory_set	factory_pic	board_net	si
 0x1021	0xFE11	P6.1	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
 0x1022	0xFE12	P6.2	0x00	0	0x01	1	0	panel supply switch, 0 = on	not driven; panel look: on for under 2 s	the last pin the factory code sets to 1 when it switches the panel off, the first it sets to 0 when it switches it on
 0x1023	0xFE13	P6.3	0x00	0	0x02	1	1	not identified	leave at reset, no write	-
-0x1024	0xFE14	P6.4	0x00	0	0x02	1	0	backlight enable, 0 = on	let go (open drain, 1) by the panel look and every image built on it and by the input look; driven to 0 by the light look only; never driven high	the factory code sets it to 1 before and to 0 after the panel supply; reads 0 let go as well as driven
-0x1025	0xFE15	P6.5	0x00	0	0x03	-	1	backlight brightness (PWM5)	not driven; light look: PWM5, half duty	PWM5 under the factory firmware, on at its duty with the backlight off too; the level read is a snapshot of the PWM
+0x1024	0xFE14	P6.4	0x00	0	0x02	1	0	backlight enable, 0 = on	let go (open drain, 1) by the panel look and every image built on it and by the input look; driven to 0 by the light look and by the panel service of the full firmware; never driven high	the factory code sets it to 1 before and to 0 after the panel supply; reads 0 let go as well as driven
+0x1025	0xFE15	P6.5	0x00	0	0x03	-	1	backlight brightness (PWM5)	not driven; light look: PWM5, half duty; full firmware: PWM5 at the brightness set while the panel is on	PWM5 under the factory firmware, on at its duty with the backlight off too; the level read is a snapshot of the PWM
 0x1026	0xFE16	P6.6	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
 0x1027	0xFE17	P6.7	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
 0x1028	0xFE18	P7.0	0x00	0	0x01	-	1	not identified	leave at reset, no write	-

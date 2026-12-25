@@ -330,8 +330,9 @@ BOARDS = {
                             (0x101B, 0x101B, 'one_of', [], {0x03: ['_edptx_pins_init']})],
         'M1A.DISPTYPE':    (0x3900, 0x3900, 'one_of', [],
                             {0x01: ['_pwr_group_ready_probe'], '*': ['_edptx_phy_on', '_edptx_aux_hpd_init']}),
-        'BL':              (0xFE14, 0xFE14, 'one_of', [0x01], {}),
+        'BL':              (0xFE14, 0xFE14, 'one_of', [0x01], {0x00: F_BL_ON}),
         'BL.PIN':          (0x1024, 0x1024, 'one_of', [0x02], {}),
+        'BL.PWM.PIN':      (0x1025, 0x1025, 'one_of', [], {0x03: ['_bl_pwm_ready'], 0x00: ['_bl_pwm_end']}),
         'HPD.PIN':         (0x1033, 0x1033, 'one_of', [0x02], {}),
         'M1A.PIN78':       (0x1022, 0x1022, 'one_of', [0x01], {}),
         'M1A.XTALSEL':     (0x0009, 0x0009, 'funcs', [], {'*': F_GA}),
@@ -339,7 +340,21 @@ BOARDS = {
         'M1A.OTHERGROUPS': [(0x00F1, 0x00F1, 'refuse', [], {}), (0x6F20, 0x6F2F, 'refuse', [], {})],
         'M1A.EFUSE.PROG':  (0x24A3, 0x24A3, 'refuse', [], {}),
         'M1A.EFUSE.ADDR':  [(0x24A1, 0x24A2, 'refuse', [], {}), (0x24A4, 0x24B5, 'refuse', [], {})],
-        'M1A.PWM':         (0xFF3A, 0xFF53, 'refuse', [], {}),
+        # hal/bl_hw.c: PWM5 alone (hal/pwm.h); FF3A holds a watchdog enable as well
+        'M1A.PWM':         [(0xFF3A, 0xFF3B, 'refuse', [], {}),
+                            (0xFF3C, 0xFF3C, 'rmw', [], {'_bl_pwm_ready': [(0x0C, 0x00)]}),   # first divider
+                            (0xFF3D, 0xFF42, 'refuse', [], {}),
+                            (0xFF43, 0xFF43, 'rmw', [], {'_bl_pwm_ready': [(0x0F, 0x00)]}),   # second divider 11:8
+                            (0xFF44, 0xFF44, 'refuse', [], {}),
+                            (0xFF45, 0xFF45, 'one_of', [], {0x0E: ['_bl_pwm_ready']}),        # second divider 7:0
+                            (0xFF46, 0xFF46, 'rmw', [], {'_bl_pwm_ready': [(0x20, 0x00)]}),   # level HIGH
+                            (0xFF47, 0xFF47, 'rmw', [], {'_bl_pwm_ready': [(0x20, 0x00)]}),   # no frame restart
+                            (0xFF48, 0xFF48, 'rmw', [], {'_bl_pwm_ready': [(0xC0, 0x00), (0x20, 0x20)],   # duty load, enable
+                                                         '_bl_pwm_end': [(0x20, 0x00)]}),
+                            (0xFF49, 0xFF49, 'rmw', [], {'_bl_pwm_ready': [(0x80, 0x00), (0x20, 0x20)]}),   # no gate, both dividers
+                            (0xFF4A, 0xFF50, 'refuse', [], {}),
+                            (0xFF51, 0xFF52, 'funcs', [], {'*': ['_bl_hw_duty']}),            # duty 11:4, 3:0 (rmw)
+                            (0xFF53, 0xFF54, 'rmw', [], {'_bl_pwm_ready': [(0x20, 0x00)]})],  # 12 bits, duty mode
         'M1A.LABOPT':      [(0x4006, 0x4006, 'rmw', [], {'_chip_pwr_up_step': [(0x1F, 0x1D)], '_chip_pwr_down': [(0x1F, 0x0D)]}),
                             (0x4007, 0x4007, 'rmw', [], {'_chip_pwr_up_step': [(0x1F, 0x14)], '_chip_pwr_down': [(0x1F, 0x0D)]}),
                             (0x000B, 0x000B, 'refuse', [], {})],

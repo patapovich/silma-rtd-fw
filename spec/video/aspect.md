@@ -44,7 +44,10 @@ Horizontal sizes are free. So:
   whole panel (grade "reshaped", same window as Full). With the tall-blank 1080p60 timing of the EDID (V total 1500)
   the 2048 x 1152 letter box is exact.
 - 1:1 is exact only when the source V total reaches the DV floor (native 2048 x 1536; 1920 x 1080 with V total
-  1560). Otherwise the smallest window in the band with the aspect kept is shown (grade "resized").
+  1560). Otherwise the smallest window in the band with the aspect kept is shown (grade "resized"). Of a source larger
+  than the panel the middle is shown, 2560 x 1600 cut to the pixel on both boards (on the RTD2556T,
+ on the RTD2556VD). A cut picture that is scaled too (3840 x 2160, 1536 x 2048) begins at the right
+  line and pixel as well.
 - Integer is exact where N x lines is in the band: 640 x 480 and 720 x 480 (3x), 320 x 240 (6x), 1024 x 768 (2x).
 
 ## Grades (as the policy reports them, lib/mode_policy GRADE_*)

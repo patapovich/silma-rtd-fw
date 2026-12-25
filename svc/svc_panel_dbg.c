@@ -24,7 +24,15 @@
 #include "svc/svc_cmu.h"
 #include "svc/svc_panel_int.h"
 
-#if SILMA_BL_PWM
+#if SILMA_BL_PWM && SILMA_BL_HW
+bool pnl_bl_pwm_cmd(uint8_t code)
+{
+	if (code != DBG_CMD_PNL_BL_DUTY)
+		return false;
+	bl_pwm_set(pnl.cmd_arg0, pnl.bl_lit);
+	return true;
+}
+#elif SILMA_BL_PWM
 STATIC_ASSERT(DBG_BL_PULSE_MIN_US == BL_PWM_FLOOR_US, "command and PWM have one pulse floor");
 
 bool pnl_bl_pwm_cmd(uint8_t code)

@@ -875,6 +875,50 @@ inline bool pnl_bl_pwm_cmd(uint8_t code)
 }
 #endif
 
+/*
+ * a board dimmed by a PWM of the chip (hal/bl_hw.c) has it on its pin before the backlight goes on
+ * and after it is off (panel times T14, T15); a PWM on the enable pin itself has no such time
+ */
+#if SILMA_BL_HW
+/**
+ * pnl_bl_pwm_ready() - the brightness PWM on its pin; the backlight goes on 200 ms later
+ *
+ * Context: main loop, valid video started.
+ */
+inline void pnl_bl_pwm_ready(void)
+{
+	bl_pwm_ready();
+}
+
+/**
+ * pnl_bl_pwm_end() - the brightness PWM off its pin
+ *
+ * Context: main loop, backlight and panel VCC off.
+ */
+inline void pnl_bl_pwm_end(void)
+{
+	bl_pwm_end();
+}
+#else
+/**
+ * pnl_bl_pwm_ready() - no brightness PWM beside the backlight's enable
+ *
+ * Context: main loop.
+ */
+inline void pnl_bl_pwm_ready(void)
+{
+}
+
+/**
+ * pnl_bl_pwm_end() - no brightness PWM beside the backlight's enable
+ *
+ * Context: main loop.
+ */
+inline void pnl_bl_pwm_end(void)
+{
+}
+#endif
+
 /* DEBUG hook: the panel commands of the debug port (svc/svc_panel_dbg.c in DEBUG builds) */
 #if SILMA_DEBUG
 /**
