@@ -20,6 +20,7 @@
 #include "loader/first_input.h"
 #include "loader/first_look.h"
 #include "loader/first_link.h"
+#include "loader/first_show.h"
 #include "loader/first_block.h"
 
 /* record numbers of the image's own steps, above every test of ip/core/core_test_dbg.c */
@@ -55,9 +56,11 @@ static volatile uint8_t XDATA __at(X_CORE_TEST) fc_blk[CORE_TEST_SIZE];
 
 /*
  * room for every record of one start, about 1300 bytes, 400 of the panel look, 400 of
- * the link look; the input look has no core test and 800 bytes in all
+ * the link look; the input look has no core test and 800 bytes in all, the show look 700 more
  */
-#if FIRST_LINK_IMAGE
+#if FIRST_SHOW_IMAGE
+#define FC_LOG_SIZE 1664u
+#elif FIRST_LINK_IMAGE
 #define FC_LOG_SIZE 2432u
 #elif FIRST_LOOK_IMAGE
 #define FC_LOG_SIZE 2048u
@@ -70,7 +73,9 @@ uint8_t XDATA first_core_log[FC_LOG_SIZE]; /* named in the manifest of the image
 static uint16_t XDATA fc_log_n;
 
 /* the code pages every bank holds (tools/first_pack.py copy_end()) and their sums in bank 0 */
-#if FIRST_INPUT_IMAGE
+#if FIRST_SHOW_IMAGE
+#define FC_CODE_PAGES 0xA0u
+#elif FIRST_INPUT_IMAGE
 #define FC_CODE_PAGES 0x70u
 #else
 #define FC_CODE_PAGES 0x60u
@@ -448,9 +453,9 @@ void first_core_tests(void)
 				fc_begin(FC_G_RUN);
 			}
 #endif
-#if FIRST_LOOK_IMAGE
+#if FIRST_LOOK_IMAGE && !FIRST_SHOW_IMAGE
 			if (fc_begin(FC_G_LOOK)) {
-				first_look();
+				(void)first_look();
 				fc_begin(FC_G_RUN);
 			} else {
 				first_look_off();
@@ -463,6 +468,18 @@ void first_core_tests(void)
 	fc_run_from = k_now16();
 	st_m1a[FI_CORE_DONE] = 1u;
 }
+
+#if FIRST_SHOW_IMAGE
+bool first_core_look_begin(void)
+{
+	return fc_begin(FC_G_LOOK);
+}
+
+void first_core_look_end(void)
+{
+	fc_begin(FC_G_RUN); /* first_core_pass() ends it when its time is over */
+}
+#endif
 
 void first_core_pass(uint16_t now)
 {

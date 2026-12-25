@@ -9,6 +9,7 @@
 #define SILMA_KERNEL_KSHARED_H
 
 #include "port/compiler.h"
+#include "lib/extras_image.h" /* SILMA_EXTRAS */
 #include "lib/records.h"
 
 #ifndef SILMA_LAB
@@ -213,10 +214,10 @@ extern volatile uint8_t DATA k_cur_ev;
 #define X_AUDIO_DBG   0xDB80u
 #define AUDIO_DBG_LEN 38u /* 3 + a look + the packet store bytes (svc/svc_audio_dbg.c) */
 /*
- * the audio output of the same builds, DBA6-DBFF, behind the window (the linker area of a DEBUG L1b
- * image has no room): the last poll of the receiver (ip/hdmi_rx/mac_audio.h), what the service sees
- * and its state (svc/svc_audio.h), the run state with its log (svc/svc_audio_run.c). Not cleared at
- * boot: C5 48 04 01 sets it up, nothing reads it before
+ * the audio output (lib/audio_image.h), DBA6-DBFF, behind the window (the linker area of a DEBUG
+ * L1b image has no room): the last poll of the receiver (ip/hdmi_rx/mac_audio.h), what the service
+ * sees and its state (svc/svc_audio.h), the run state with its log (svc/svc_audio_run.c). Not
+ * cleared at boot: the start of the output sets it up, nothing reads it before
  */
 #define X_AUDIO_RX     0xDBA6u
 #define AUDIO_RX_LEN   4u /* bytes of struct rxaud_state */
@@ -273,11 +274,16 @@ extern volatile uint8_t DATA k_cur_ev;
  */
 #define X_SSC_WIN   0xDF00u
 #define SSC_WIN_LEN 132u /* 64 pairs and 4 status bytes (ip/edp/edp.h) */
+/*
+ * RL6432, whose linker window has no room for it: the work arena (lib/work_arena.h) DBC0-DD7F,
+ * kernel/work_arena_abs.s. It lies over the audio output, the core test, the frame lock log and
+ * the CEC frames above, which no image of that chip has
+ */
 /* LAB builds: options record D753-D755 (no-init; spec/edp/lab.md) */
 #define X_LAB_REC 0xD753u
 /* LAB builds: LAB block D8C0-D8FF (cleared at boot; spec/edp/lab.md) */
 #define X_LAB_BLK 0xD8C0u
-#if SILMA_DEBUG && !SILMA_LAB && !(defined(SILMA_DP) && SILMA_DP)
+#if SILMA_EXTRAS
 extern uint8_t XDATA __at(X_SSC_WIN) edptx_ssc_win[SSC_WIN_LEN]; /* main context only */
 #endif
 extern volatile uint8_t XDATA __at(X_REC_BOOT) rec_boot[REC_SIZE];

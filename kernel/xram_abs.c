@@ -6,14 +6,14 @@
  * their LAB block D8C0-D8FF in kernel/init.c, the M3 services their state block D900-D9FF). Nothing
  * else in Silma may place an object below E800 (gate_image.py checks the map), but the static M3
  * service states: svc/svc_set.c (X_SET_SVC, X_SET_CUT) and svc/svc_ddcci.c (X_DDCCI_SVC), whose
- * types are private to those files; they clear their blocks at EV_START. The audio output of a
- * DEBUG image does the same: svc/svc_audio.c (X_AUDIO_SVC) and svc/svc_audio_run.c (X_AUDIO_RUN),
+ * types are private to those files; they clear their blocks at EV_START. The audio output does
+ * the same: svc/svc_audio.c (X_AUDIO_SVC) and svc/svc_audio_run.c (X_AUDIO_RUN),
  * and so does the cell search: svc/svc_hdmi_learn.c (X_HDMI_LEARN).
  */
 #include "hal/cec_bit.h"
 #include "kernel/k.h"
 #include "kernel/kshared.h"
-#if SILMA_DEBUG && !SILMA_LAB
+#if SILMA_AUDIO_OUT
 #include "ip/hdmi_rx/mac_audio.h" /* struct rxaud_state */
 #include "svc/svc_audio.h"        /* struct audio_view */
 #endif
@@ -33,11 +33,13 @@ volatile uint8_t XDATA __at(X_GA_BC) ga_bc[3];
 volatile uint8_t XDATA __at(X_PANEL_SNAP) rec_psnap[CRT0_PANEL_SNAP_LEN];
 #if SILMA_DEBUG && !SILMA_LAB
 uint8_t XDATA __at(X_AUDIO_DBG) svc_audio_win[AUDIO_DBG_LEN]; /* main context only */
-/* the audio output (svc/svc_audio_run.c), main context only; C5 48 04 01 sets it up */
+#endif
+#if SILMA_AUDIO_OUT
+/* the audio output (svc/svc_audio_run.c), main context only; its start sets it up */
 struct rxaud_state XDATA __at(X_AUDIO_RX) rxaud;
 struct audio_view XDATA __at(X_AUDIO_VIEW) aud_view;
 #endif
-#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+#if SILMA_EXTRAS
 uint8_t XDATA __at(X_SSC_WIN) edptx_ssc_win[SSC_WIN_LEN]; /* main context only */
 #endif
 #if CEC_SOFT_IMAGE

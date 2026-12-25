@@ -31,3 +31,16 @@ void board_hdmi_hpd(bool asserted)
 	else
 		reg_wr_byte(SYS_PIN_HDMI_HPD, HPD_PIN_LOW);
 }
+
+/**
+ * board_hdmi_hpd_up() - the hot-plug line is raised
+ *
+ * From the level on the pin, which this board drives push-pull (hal/gpio.c).
+ *
+ * Context: main.
+ * Return: true = board_hdmi_hpd(true) was the last call, false = low, as after a reset.
+ */
+bool board_hdmi_hpd_up(void)
+{
+	return reg_rd(SYS_PIN_HDMI_HPD_REG) == HPD_PIN_ASSERTED;
+}

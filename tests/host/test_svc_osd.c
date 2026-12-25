@@ -1951,6 +1951,16 @@ static void test_refused_rows(void)
 	set_refusal(POLICY_REASON_INTERLACE, POLICY_UNIT_NONE, 0uL, 0uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
 	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_TIMING);
+#if SILMA_DP
+	set_refusal(POLICY_REASON_CAPTURE, POLICY_UNIT_LINES, 0uL, 4095uL);
+	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
+	/* a DP link too slow for the stream: a clock, for which the card has no label */
+	set_refusal(POLICY_REASON_LINK_BW, POLICY_UNIT_KHZ, 0uL, 54000uL);
+	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
+	want_row(OSD_PG_ROW_REFUSED_H_FREQUENCY, OSD_PG_SPAN_REFUSED_H_FREQUENCY, dash,
+		 sizeof(dash));
+	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_TIMING);
+#endif
 	set_refusal(POLICY_REASON_F_MIN, POLICY_UNIT_MHZ, 23000uL, 75000uL);
 }
 

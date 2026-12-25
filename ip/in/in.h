@@ -198,8 +198,8 @@ uint8_t in_dp_gen(void);
  *
  * Context: main.
  *
- * Return: E_OK, E_VIDEO (no stream), E_POLICY (description refused), E_FMT_CS (not RGB) or
- * E_FMT_DEPTH (not 8 bits per component).
+ * Return: E_OK, E_VIDEO (no stream), E_POLICY (description refused) or E_FMT_CS (not RGB; RGB
+ * is taken at any depth).
  */
 uint8_t in_dp_policy_in(struct policy_in XDATA *p, struct mode_decision XDATA *d);
 
@@ -215,6 +215,26 @@ uint8_t in_dp_policy_in(struct policy_in XDATA *p, struct mode_decision XDATA *d
  * none or a refused one.
  */
 bool in_dp_timing(struct video_timing XDATA *t, struct video_window XDATA *w);
+
+/**
+ * in_dp_refused() - the timing a refused stream describes, for the refused card
+ * @t: the timing as in_dp_timing() gives it, without measure periods
+ *
+ * Context: main.
+ *
+ * Return: true with @t written for a stream refused although its description is one consistent
+ * frame (the link too slow, no timing made for it); false (nothing written) for any other.
+ */
+bool in_dp_refused(struct video_timing XDATA *t);
+
+/**
+ * in_dp_limited() - the stream's attributes name the limited range (design:range)
+ *
+ * Context: main.
+ *
+ * Return: true for an accepted stream of limited-range RGB (16-235), else false.
+ */
+bool in_dp_limited(void);
 #endif /* SILMA_DP */
 
 #endif /* SILMA_IP_IN_H */

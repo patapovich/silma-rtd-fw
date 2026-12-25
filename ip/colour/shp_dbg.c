@@ -162,8 +162,8 @@ void colour_shp_set(uint8_t s) BANKED
 
 	if (s == COLOUR_SHP_CLK_ON || s == COLOUR_SHP_CLK_OFF) {
 		/* the factory firmware opens the gate; it resets closed */
-		reg_upd(P01_C7_SHPNR_CLKEN_REG, P01_C7_SHPNR_CLKEN_MASK,
-			s == COLOUR_SHP_CLK_ON ? P01_C7_SHPNR_CLKEN_MASK : REG_FIELDS_OFF);
+		reg_upd(CLK_DCLK_GATE1_SHPNR_CLKEN_REG, CLK_DCLK_GATE1_SHPNR_CLKEN_MASK,
+			s == COLOUR_SHP_CLK_ON ? CLK_DCLK_GATE1_SHPNR_CLKEN_MASK : REG_FIELDS_OFF);
 		return;
 	}
 	if (s >= COLOUR_SHP_SETTINGS)

@@ -47,6 +47,8 @@
 #define DISP_MON_MS 1000u
 /* a failed tune in HOLD is tried again after this long (return well inside B1b.5's 3 s) */
 #define DISP_RETRY_MS 500u
+/* a refused card that waits for the backlight looks for it this often */
+#define DISP_CARD_LOOK_MS 100u
 /*
  * (spec/seq/meas_region.tsv step 7): input frames the region counts run before their
  * pop (the factory firmware pops two input frames after the display count start)
@@ -70,8 +72,9 @@ static struct {
 	struct disp_tune_in fine; /* counts and geometry of the fine tune */
 	/* frame-sync delay written, input clocks, 0 = none (info page); DS_PLAN: still to write */
 	uint32_t sync_clocks;
-	bool card_due;     /* a new lock or mode (EV_IN_TIMING): the next show posts the card */
-	uint16_t frame_ms; /* one input frame, ms, rounded up */
+	/* a new lock or mode (EV_IN_TIMING): the next show, or its refusal, posts the card */
+	bool card_due;
+	uint16_t frame_ms;             /* one input frame, ms, rounded up */
 	struct svc_in_timing in;       /* timing of the plan */
 	struct policy_in pol_in;       /* svc_in as the policy sees it */
 	struct policy_panel pol_panel; /* panel geometry of the policy */
@@ -176,6 +179,23 @@ static void disp_plan_begin(void)
 }
 
 /*
+ * the refused card of a new lock or mode (design:refusal-card), once the backlight is on: a source
+ * at power-on or one that woke the panel is refused in the dark, where nobody would see the card
+ *. The hold has no other timer; a loss ends the wait (disp_on_timer)
+ */
+static void disp_refused_card(void)
+{
+	if (!disp.card_due)
+		return;
+	if (!svc_panel_bl_lit()) {
+		k_timer_start(TMR_DISP, DISP_CARD_LOOK_MS);
+		return;
+	}
+	disp.card_due = false;
+	k_post(SVC_OSD, EV_OSD_UNSUPP);
+}
+
+/*
  * the end of the decision (err: E_OK or E_POLICY), then its plan; false = no plan (the reason in
  * disp.err, a policy refusal is E_POLICY with the policy reason in the HR plan field). The
  * receiver stays ACTIVE either way (class policy-OOR). The 1:1 path gets disp_plan_1to1(), every
@@ -190,11 +210,8 @@ static bool disp_plan_in(uint8_t err)
 	 * a new lock or mode the mode policy refused: the card that says so (design:refusal-card);
 	 * a plan the scaled path refuses later (disp_plan_scaled) posts no card
 	 */
-	if (err == E_POLICY) {
-		if (disp.card_due)
-			k_post(SVC_OSD, EV_OSD_UNSUPP);
-		disp.card_due = false;
-	}
+	if (err == E_POLICY)
+		disp_refused_card();
 	if (err == E_OK && disp.dec.path == POLICY_PATH_1TO1)
 		err = disp_plan_1to1(&disp.in.t, &disp.in.w, &disp.geom, disp.dec.dh, &disp.plan);
 	else if (err == E_OK)
@@ -565,6 +582,8 @@ static void disp_return(void)
 	disp_retune();
 }
 
+static void disp_on_lost(void);
+
 /*
  * EV_IN_TIMING: the same timing at the same line rate (and the same AVI picture aspect,
  * design:aspect) returns without a DPLL or stream write (fast path); another one is a stream
@@ -574,6 +593,17 @@ static void disp_return(void)
  */
 static void disp_on_timing(void)
 {
+	/*
+	 * the DP receiver refused the input: black, and the card with its reason, no plan. Asked
+	 * first: the timing may be the held one, now on a link too slow for it
+	 */
+	if (svc_input_refused(&disp.dec) != 0u) {
+		disp_on_lost();
+		disp.planned = false;
+		disp.aspect_due = false;
+		(void)disp_plan_in(E_POLICY);
+		return;
+	}
 	/* planned read where used, not kept: a bool local took internal RAM (DEBUG LAB link) */
 	if (disp.state == DS_HOLD && disp.planned && !disp.aspect_due &&
 	    disp.in.pic_aspect == svc_in.pic_aspect &&
@@ -753,6 +783,8 @@ static void disp_on_timer(void)
 		disp_monitor();
 	else if (disp.state == DS_HOLD && disp.err != E_OK && disp.planned) /* disp_hold_retry() */
 		disp_retune();
+	else if (disp.state == DS_HOLD && disp.err == E_POLICY)
+		disp_refused_card();
 }
 
 /*
@@ -841,6 +873,17 @@ uint32_t svc_disp_sync_clocks(void) BANKED
 const struct mode_decision XDATA *svc_disp_refusal(void) BANKED
 {
 	return &disp.dec;
+}
+
+bool svc_disp_oor_card(void) BANKED
+{
+	/* an input the display path refused has its own card and facts (DP builds) */
+	if (disp.err != E_OK || !svc_panel_bl_lit())
+		return false;
+	disp.dec.reason = POLICY_REASON_BAND;
+	disp.dec.unit = POLICY_UNIT_NONE;
+	k_post(SVC_OSD, EV_OSD_UNSUPP);
+	return true;
 }
 
 /**

@@ -316,3 +316,16 @@ void hdmirx_audio_gen(void)
 	audio_clk_take();
 	audio_gate(REG_FIELDS_OFF);
 }
+
+#if BOARD_AUDIO_LINE_IN
+/**
+ * hdmirx_audio_linein() - the 48 kHz clock of the generator without its samples (S13)
+ *
+ * The line-in converter runs on it. The way back is that of hdmirx_audio_gen().
+ */
+void hdmirx_audio_linein(void)
+{
+	hdmirx_audio_gen();
+	PORT_UPD(HDMIRX_P_AUD_FIFO_CTRL, FIFO_CTRL_ALL, REG_FIELDS_OFF);
+}
+#endif

@@ -13,6 +13,10 @@
 #ifndef BOARD_AUDIO_AMP_RELEASE /* a host test may ask for the other one */
 #define BOARD_AUDIO_AMP_RELEASE 1
 #endif
+/* 1 = linein among the inputs: the chip's line-in converter (ip/audio/audio_linein.c) */
+#ifndef BOARD_AUDIO_LINE_IN /* a host test may ask for the other one */
+#define BOARD_AUDIO_LINE_IN 0
+#endif
 /* rows dac_*_ms: lengths of the output start stages in ms; 0 = the output has no such stage */
 #define AUD_DAC_CHARGE_MS 0u
 #define AUD_DAC_DEPOP_MS  0u

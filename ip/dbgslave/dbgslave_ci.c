@@ -110,6 +110,19 @@ bool dbgslave_edid_read(void) BANKED
 	return (reg_rd(DDC_CH1_EDID_IRQ_REG) & DDC_CH1_EDID_IRQ_RD_ST_MASK) == 0u;
 }
 
+bool dbgslave_bus_seen(void) BANKED
+{
+	uint8_t st = reg_rd(DDC_CH1_EDID_IRQ_REG);
+
+	/* as in dbgslave_edid_read(): the write below would end a NACK that phase 04 left on */
+	if ((st & DDC_CH1_EDID_IRQ_SCL_IRQ_ST_MASK) == 0u ||
+	    (st & DDC_CH1_EDID_IRQ_FORCE_NACK_MASK) != 0u)
+		return false;
+	/* write 1 to clear; a 0 leaves the EDID read flag as it is */
+	reg_wr_byte(DDC_CH1_EDID_IRQ, DDC_CH1_EDID_IRQ_SCL_IRQ_ST_MASK);
+	return true;
+}
+
 uint8_t dbgslave_ci_poll(void) BANKED
 {
 	uint8_t st;

@@ -21,7 +21,7 @@
 	.globl	_k_pass_tick
 	.globl	_k_raw
 	.globl	_k_tick
-	PEND_LEN	= 24		; bytes of k_pending (kernel/k.h K_PENDING_BYTES)
+	PEND_LEN	= 26		; bytes of k_pending (kernel/k.h K_PENDING_BYTES)
 	PCON_IDL	= 0x01		; SFR.PCON.IDL
 	_PCON	= 0x0087		; SFR.PCON
 	_EA	= 0x00af		; IE.EA

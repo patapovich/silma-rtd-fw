@@ -10,16 +10,12 @@
 #define SILMA_SVC_SVC_CEC_H
 
 #include "ip/cec/cec.h"
+#include "lib/extras_image.h" /* SILMA_EXTRAS */
 #include "port/compiler.h"
 
 /* 1 = this image has the service (a host test sets it itself) */
 #ifndef SVC_CEC_IMAGE
-#if defined(SILMA_DEBUG) && SILMA_DEBUG && !(defined(SILMA_LAB) && SILMA_LAB) && \
-	!(defined(SILMA_DP) && SILMA_DP)
-#define SVC_CEC_IMAGE 1
-#else
-#define SVC_CEC_IMAGE 0
-#endif
+#define SVC_CEC_IMAGE SILMA_EXTRAS
 #endif
 
 #if SVC_CEC_IMAGE

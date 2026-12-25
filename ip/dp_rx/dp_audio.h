@@ -4,7 +4,7 @@
  * Audio side of the DP receiver (spec/seq/dprx_audio.tsv, spec/audio/README.md A20-A24): sample
  * rate detector, sample buffer, clock tracking and output gate, the counterparts of the
  * hdmirx_audio_*() verbs (ip/hdmi_rx/mac_audio.h), with the result in the same rxaud. The audio
- * PLL is the shared one (hdmirx_audio_pll()). DEBUG DP images only. Main context, code bank 7:
+ * PLL is the shared one (hdmirx_audio_pll()). DP images only. Main context, code bank 7:
  * plain calls inside the bank, one BANKED entry for the debug command in HICODE.
  */
 #ifndef SILMA_IP_DP_RX_DP_AUDIO_H

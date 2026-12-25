@@ -66,6 +66,14 @@ void timer2_start(void)
 #define IOSC_TARGET                                                             \
 	((CLK_IOSC_CNT_H_TARGET_H_T28M << CLK_IOSC_TRIM_CTRL1_TARGET_L_WIDTH) | \
 	 CLK_IOSC_TRIM_CTRL1_TARGET_L_T28M)
+/* the oscillator divider 1; the RL6432 has none (reserved bits, 0 at reset) */
+#ifdef CLK_IOSC_TRIM_CTRL0_DIV_MASK
+#define IOSC_DIV_MASK CLK_IOSC_TRIM_CTRL0_DIV_MASK
+#define IOSC_DIV_1    CLK_IOSC_TRIM_CTRL0_DIV_DIV1
+#else
+#define IOSC_DIV_MASK 0u
+#define IOSC_DIV_1    0u
+#endif
 /* largest step index: every fine and coarse bit set (from the field widths) */
 #define IOSC_K_MAX                                                                        \
 	((REG_FMAX(CLK_IOSC_EMB_CTRL_CODE_COARSE) << CLK_IOSC_EMB_CTRL_CODE_FINE_WIDTH) | \
@@ -141,9 +149,9 @@ void clk_iosc_auto_start(void)
 	/* window 1000, settle 15x1024, step wait 4x1024, div 1 (4 fields: reg_upd) */
 	reg_upd(CLK_IOSC_TRIM_CTRL0_REG,
 		CLK_IOSC_TRIM_CTRL0_TRIM_RES_MASK | CLK_IOSC_TRIM_CTRL0_WCNT_1MS_MASK |
-			CLK_IOSC_TRIM_CTRL0_WCNT_MASK | CLK_IOSC_TRIM_CTRL0_DIV_MASK,
+			CLK_IOSC_TRIM_CTRL0_WCNT_MASK | IOSC_DIV_MASK,
 		CLK_IOSC_TRIM_CTRL0_TRIM_RES_WIN_1000 | CLK_IOSC_TRIM_CTRL0_WCNT_1MS_WAIT_15K |
-			CLK_IOSC_TRIM_CTRL0_WCNT_WAIT_4K | CLK_IOSC_TRIM_CTRL0_DIV_DIV1);
+			CLK_IOSC_TRIM_CTRL0_WCNT_WAIT_4K | IOSC_DIV_1);
 	reg_wr(CLK_IOSC_TRIM_CTRL1_REG, CLK_IOSC_TRIM_CTRL1_TARGET_L_T28M);
 	/* target bits 11:8: 1956 counts */
 	reg_fwr_name(CLK_IOSC_CNT_H_TARGET_H, CLK_IOSC_CNT_H_TARGET_H_T28M);

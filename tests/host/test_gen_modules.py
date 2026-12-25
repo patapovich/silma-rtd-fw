@@ -77,8 +77,23 @@ with tempfile.TemporaryDirectory() as d:
         'on.s\tmain\tcoretest\tx\n',
         'off.s\tmain\t!coretest\tx\n'])))
     check('coretest: debug and debug-xtal only, !coretest every other build',
-          all(G.lists(ct, k)['ASRCS'] == ['kernel/vectors.s', 'on.s' if k in ('debug', 'debug-xtal', 'debug-dout', 'debug-none') else 'off.s']
+          all(G.lists(ct, k)['ASRCS'] == ['kernel/vectors.s', 'on.s' if k in ('debug', 'debug-xtal', 'debug-dout', 'debug-linein', 'debug-none') else 'off.s']
               for k in G.KEYS), [(k, G.lists(ct, k)['ASRCS']) for k in G.KEYS])
+    ch = G.read_table(table(d, ''.join([
+        'kernel/vectors.s\tmain\tall\tfirst\n',
+        'one.c\tmain\t!rl6432\tx\n',
+        'two.c\tmain\trl6432\tx\n',
+        'bench.c\tmain\tdebug extras !lab !dp\tx\n'])))
+    check('a second chip: its own modules, no bench extras; the first chip as before',
+          [G.lists(ch, k)['CSRCS'] for k in ('release', 'debug', 'lab', 'rl6432-release', 'rl6432-debug-none')]
+          == [['one.c'], ['one.c', 'bench.c'], ['one.c'], ['two.c'], ['two.c']], [(k, G.lists(ch, k)['CSRCS']) for k in G.KEYS])
+    cmk = os.path.join(d, 'chip.mk')
+    open(cmk, 'w').write(G.render(ch, 'spec/build/t.tsv') + '\n$(info $(sort $(CSRCS)) $(MODULES_EXTRAS))\nall: ;\n')
+    for args, want in ((('CHIP=rl6492', 'AUDIO=dac'), 'bench.c one.c 1'), (('CHIP=rl6432', 'AUDIO=none'), 'two.c 0')):
+        p = subprocess.run(['make', '-s', '--no-print-directory', '-f', cmk, 'DEBUG=1', 'SILMA_LAB=0', 'SILMA_DP=0', 'SILMA_CLK_RUN=1',
+                            'SILMA_BL_PWM=1', 'LAYOUT=l0', *args], capture_output=True, text=True,
+                           env={k: v for k, v in os.environ.items() if k not in ('MAKEFLAGS', 'MFLAGS', 'MAKELEVEL')})
+        check('a second chip: make picks the lists by %s' % args[0], p.stdout.strip() == want, (p.stdout, p.stderr))
     mk = G.render(rows, 'spec/build/t.tsv')
     check('render: placeholders and one block per configuration', '\tchip/$(CHIP)/f.c' in mk
           and all('ifeq ($(MODULES_KEY),%s)' % k in mk for k in G.KEYS), mk[:300])
@@ -109,7 +124,7 @@ with tempfile.TemporaryDirectory() as d:
         'u.c\tbank7\tl1b !dp !lab\tx\n'])))
     s0, s1 = G.lists(st, 'debug'), G.lists(st, 'debug', True)
     check('study: DEBUG without LAB and DP, in layout l0 only', [k for k in G.KEYS if 's.c' in G.lists(st, k)['CSRCS']]
-          == ['debug', 'debug-xtal', 'debug-dout', 'debug-none'] and not any('s.c' in G.lists(st, k, True)['CSRCS'] for k in G.KEYS))
+          == ['debug', 'debug-xtal', 'debug-dout', 'debug-linein', 'debug-none'] and not any('s.c' in G.lists(st, k, True)['CSRCS'] for k in G.KEYS))
     check('study: a layout removes and moves modules', s0['CSRCS'] == ['s.c', 'm.c', 'k.c'] and s0['BANK7_SRCS'] == ['m.c']
           and s1['CSRCS'] == ['m.c', 'k.c', 'u.c'] and s1['BANK6_SRCS'] == ['m.c'] and s1['BANK7_SRCS'] == ['u.c']
           and s1['ASRCS'] == ['kernel/vectors.s', 'off.s'], (s0, s1))
@@ -134,10 +149,10 @@ with tempfile.TemporaryDirectory() as d:
     check('bank7 l1b row: BANK7_SRCS of the l1b lists only', G.lists(b7, 'debug', True)['BANK7_SRCS'] == ['w.c']
           and G.lists(b7, 'debug')['BANK7_SRCS'] == [] and 'BANK7_SRCS += \\\n\tw.c\n' in G.render(b7, 'spec/build/t.tsv'),
           G.lists(b7, 'debug', True))
-    au = G.read_table(table(d, 'kernel/vectors.s\tmain\tall\tfirst\ns.c\tbank7\taout\tx\na.c\tbank7\taout dac\tx\nd.c\tbank7\taout dout\tx\n'
+    au = G.read_table(table(d, 'kernel/vectors.s\tmain\tall\tfirst\ns.c\tbank7\taout\tx\na.c\tbank7\taout dac\tx\nd.c\tbank7\taout dout\tx\nl.c\tbank7\tlinein\tx\n'
                                 'm.c\tbank1\taudio\tx\nn.c\tbank1\t!dp !audio\tx\n'))
-    want = {'debug': ['s.c', 'a.c', 'm.c'], 'debug-dout': ['s.c', 'd.c', 'm.c'], 'debug-none': ['n.c'], 'dp': ['s.c', 'a.c'],
-            'lab': ['n.c'], 'release': ['n.c']}
+    want = {'debug': ['s.c', 'a.c', 'm.c'], 'debug-dout': ['s.c', 'd.c', 'm.c'], 'debug-linein': ['s.c', 'a.c', 'l.c', 'm.c'], 'debug-none': ['n.c'], 'dp': ['s.c', 'a.c'],
+            'lab': ['n.c'], 'release': ['s.c', 'a.c', 'm.c'], 'release-dp': ['s.c', 'a.c']}
     check('audio rows by the kind of output', all(G.lists(au, k)['CSRCS'] == v for k, v in want.items()),
           {k: G.lists(au, k)['CSRCS'] for k in want})
     check('second row refused', refused(d, 'a.c\tmain\tall\tx\na.c\tmain\tdebug\tx\n', 'second row'))

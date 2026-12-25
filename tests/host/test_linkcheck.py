@@ -60,6 +60,11 @@ CASES = [
     ('BANK7 in flash bank 8', 0, [('BANK7', 0x88000, 0x7E00, 'REL,CON,CODE')], ('--bank7', '0x88000:0x8FDFF')),
     ('BANK7 past 0x8FDFF', 1, [('BANK7', 0x8FD00, 0x101, 'REL,CON,CODE')], ('--bank7', '0x88000:0x8FDFF')),
     ('BANK7 in flash bank 7', 1, [('BANK7', 0x78000, 0x10, 'REL,CON,CODE')], ('--bank7', '0x88000:0x8FDFF')),
+    # the chip's XRAM window (the RL6432's, without 0x in the Makefile's variable or with it)
+    ('XSEG to the end of the window', 0, [('XSEG', 0xE800, 0xF00, 'REL,CON,XDATA')], ('--xram', 'E800:F6FF')),
+    ('XSEG past the window', 1, [('XSEG', 0xE800, 0xF01, 'REL,CON,XDATA')], ('--xram', '0xE800:0xF6FF')),
+    ('PSEG below the window', 1, [('PSEG', 0xE700, 0x20, 'REL,CON,PAG,XDATA')], ('--xram', '0xE800:0xF6FF')),
+    ('an absolute XDATA area', 0, [('XABS', 0xD700, 0x20, 'ABS,CON,XDATA')], ('--xram', '0xE800:0xF6FF')),
 ]
 with tempfile.TemporaryDirectory() as d:
     for what, want, areas, *extra in CASES:

@@ -165,7 +165,8 @@ P38_D5 bit 6 = 0 (down-spread) and bit 5 = 1 (bits 4:3 keep their reset 0: first
 below). A retraining keeps a running spread; every power-down path turns it off. The profile derives
 `ssc_set` from the link clock N.F (`spec/panel/lp097qx1.tsv` rows ssc_*): tbase = crystal / 32 kHz rounded to a
 multiple of 4 = 448, step = N.F x 16 x 0.5 % / tbase rounded = 69 at HBR (the measured unit below), bytes 01 C0 00 45
-(host test test_panel_profile). The display PLL spread has no code (OF-EDP-DPLLSSC first).
+(host test test_panel_profile). The display PLL spread has no code; if
+it gets any, it is centre spread (OF-EDP-DPLLSSC, closed).
 
 Transmitter (link clock CMU, page 38):
 
@@ -195,8 +196,11 @@ Display PLL (page 01; the D domain and the stream clock, not the link symbols):
 | D CRC with the spread at 33.2 kHz: step 22 (0.5 % by the formula) reads 00 in all six bytes, 100 of 100, as step 43 at tbase 216 does; step 16 keeps the value from before, 100 of 100. After step 22 off, 18 of 100 reads were still not the value from before, after the other two none. The depth decides, not the modulation frequency |
 | step = ((NF28 >> 5) x 5 x range x 2 / 1000 + tbase / 2) / tbase, NF28 = P01_C0-C3 & 0x0FFFFFFF, range in 0.5 % units; weight = the smallest w with (step >> 8) < 2^w; P01_CB = step >> w, P01_CC = w << 5 \|  |
 | MEASURED (bench source mode, P01_C0-C3 = 61 C6 6C 84 / 85, N.F 28.4015): weight 0, tbase 216, step 32 gave 0.42 % +- 0.04 peak-to-peak, step 43 (the formula's value for 0.5 %) gave 0.50 % +- 0.05; the formula holds. Live N.F P01_DB-DE reads are torn like the transmitter's (depth from the digit shares) |
-| D CRC with the display PLL spread at step 43: the high half of the D CRC (bits 47:24) reads 00 00 00 in every read while the spread is on, the low half keeps its two dither values in most reads (11-13 other values in 200 reads); after off the exact values before come back. At step 32 (under a C5 10 background, where only the high half is non-zero) the D CRC stayed the same. Open fact OF-EDP-DPLLSSC: the display PLL spread is not a release candidate before it is explained |
-| A display PLL spread moves the stream clock while Mvid stays fixed (`display_timing.md`): the transmitter's stream FIFO must absorb it. Down-spread only lowers the clock, so the panel line-rate limit stays on the safe side |
+| D CRC with the display PLL spread at step 43: the high half of the D CRC (bits 47:24) reads 00 00 00 in every read while the spread is on, the low half keeps its two dither values in most reads (11-13 other values in 200 reads); after off the exact values before come back. At step 32 (under a C5 10 background, where only the high half is non-zero) the D CRC stayed the same. Explained by the next rows: the picture was black, the low half is the D-dither over black |
+| WHY the D CRC reads 0: the picture is black. The CRC starts from 0 at each frame, so a black frame with the dither off gives 0. A down-spread lowers the MEAN display clock by half its depth, and frame sync does not make up for it: P00_44-46 count 1541 display lines per input frame in place of 1544 (computed: 3.9 lines fewer at 0.5 %). The display falls behind the input during the picture, the line buffer runs over (P00_02 bit 1, seen at steps 19, 20, 21 and 22 on every try), and the firmware parks the picture and tries again for as long as the spread is on; 0.3-0.6 s after the spread goes off the picture is set up again |
+| Down-spread at step 16 (1542 lines per input frame) is on the edge: the D CRC kept its value on 2026-12-23, but on 2026-12-24 it read three other, non-zero values with no fault flag at all: a damaged picture that nothing reports. Which pixels were wrong was not looked at. So a clean fault byte does not prove a down-spread |
+| Centre spread (P01_CA = 0x80: bit 7 on, bit 3 = 0) with the same step and tbase has the same measured depth and frequency but keeps the mean clock: 1544 lines per input frame, no fault, no glitch, and the D CRC equal to the picture's computed value in every read, at step 22 (0.5 %, 60 s) and at step 44 (1.0 %). Link status 77 77 01 01, symbol error counts 0. Measured at 2048x1536 30 Hz 1:1 only |
+| A display PLL spread moves the stream clock while Mvid stays fixed (`display_timing.md`): the transmitter's stream FIFO must absorb it. Down-spread only lowers the clock, so the panel line-rate limit stays on the safe side, but it cannot be used with frame sync (rows above); centre spread raises the clock by half its depth at the peak, which the line-rate limit must allow for |
 
 Proof before any release option (bench, DEBUG image, transmitter first, display PLL second): with SSC on, the live N.F
 minimum / maximum give 0.5 % +- 10 %; the modulation frequency 30-33 kHz (OF-EDP-SSCFREQ); DPCD 0x202-0x205 and the
@@ -206,4 +210,4 @@ Done by poke: transmitter depth 0.51 % at step 69 and the link items pass; the m
 frequency is 32.0 kHz (OF-EDP-SSCFREQ closed). The firmware path (`ssc` = 1) passes the
 same link items after boot, after retrainings and over 60 s; the release default stays 0
 (an EMI option, its benefit is not measured). The display PLL depth matches its formula,
-but its D CRC item fails (OF-EDP-DPLLSSC).
+its D CRC item fails with down-spread and passes with centre spread (OF-EDP-DPLLSSC closed).

@@ -33,13 +33,16 @@
 ; that is due for longer is made when Timer1 has run 256 counts: 12 us late, or at once when later
 ; than that.
 
+; the board's pin
+	.include	"bl_pin.s"
+
 	.area	CSEG	(CODE)
 ; void bl_edge_at(void): the edge at the Timer0 time k_bl_t.edge (its low byte comes first).
 _bl_edge_at:
 	mov	dptr,#(_k_bl_t + 6)
 	movx	a,@dptr
 	xch	a,b
-	mov	dptr,#0xFE23		; backlight enable: 0 = on, 1 = released = off
+	mov	dptr,#BOARD_BL_PIN	; backlight enable: 0 = on, 1 = released = off
 	jb	_k_bl_to_off,00013$
 00011$:
 	mov	a,0x8A			; TL0

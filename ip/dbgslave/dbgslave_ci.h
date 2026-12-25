@@ -74,6 +74,17 @@ extern uint8_t XDATA dbgslave_ci_buf[DBGSLAVE_CI_DEPTH];
 bool dbgslave_edid_read(void) BANKED;
 
 /**
+ * dbgslave_bus_seen() - did a host clock the HDMI DDC since the last call?
+ *
+ * The chip's SCL activity flag (FFE5 bit 2), cleared here when it is set; no interrupt is used. It
+ * comes up for a transfer to any address, also one the chip does not acknowledge, so in mode CI it
+ * shows a 0x35 host that tries (spec/ddcci/README.md "No 0x35 host"). While the EDID is NACKed the
+ * flag is left alone, as in dbgslave_edid_read().
+ * Return: true when SCL moved. Context: main context; BANKED: code bank 6.
+ */
+bool dbgslave_bus_seen(void) BANKED;
+
+/**
  * dbgslave_ci_poll() - take a finished host write into dbgslave_ci_sub and dbgslave_ci_buf
  *
  * Return: the bytes in dbgslave_ci_buf, 0 when nothing happened since the last poll,

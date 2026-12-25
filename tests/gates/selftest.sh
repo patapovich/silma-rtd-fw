@@ -546,7 +546,7 @@ caser "image table without the gate bytes" dbgallow tools/gen_debug_tables.py \
 # the boot marker (spec/image.md BM1-BM3): the reserve not linked, code or data linked over 0x7000, the packer
 # leaving the bytes 0xFF
 # (the module lists live in the module table: its row out, mk/modules.mk generated again)
-copy_tree; edit spec/build/modules.tsv replace "kernel/bootmark.s${T}main${T}all${T}kernel assembler, main area
+copy_tree; edit spec/build/modules.tsv replace "kernel/bootmark.s${T}main${T}!rl6432${T}kernel assembler, main area; the RL6432 starts without a boot marker (spec/chip/rl6432/boot.tsv)
 " ""
 regen_modules; expect_gate "boot marker reserve not linked" image FAIL
 case_ "constant linked over the boot marker" image kernel/sched.c "static uint8_t PDATA mode;" "const uint8_t CODE __at(0x7000) silma_selftest_over[2] = { 0x12u, 0x34u };"

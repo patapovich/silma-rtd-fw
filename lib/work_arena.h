@@ -48,6 +48,10 @@ union work_arena {
 	const void *align_ptr;
 };
 
+/*
+ * lib/work_arena.c in the linker's window; kernel/work_arena_abs.s at a fixed address on a chip
+ * whose window is too small (spec/build/modules.tsv)
+ */
 extern union work_arena XDATA work_arena;
 
 /* WORK_ARENA(type): the arena as the user's work struct (constant address, direct XDATA access) */

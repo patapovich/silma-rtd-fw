@@ -10,6 +10,9 @@
 #include <string.h>
 
 #include "loader/first_dplan.c"
+#include "loader/first_dstream.c"
+
+struct first_stream XDATA first_stream; /* loader/first_stream.c, which writes registers */
 
 #include "lib/disp_plan.h"
 #include "lib/mode_policy.h"
@@ -230,6 +233,55 @@ static void test_refused(void)
 	}
 }
 
+/* the stream of a plan against the one the services put on such a link, and that of the colour look
+ */
+static void test_stream(void)
+{
+	static struct disp_plan ref;
+	static struct dp_link link = { 0x0Au, 4u, 8u, 32u }; /* 2.7 Gb/s, 4 lanes, 8 bits, TU 32 */
+	static struct dp_stream want;
+	unsigned int i, tu;
+
+	for (i = 0; i < MODES; i++) {
+		const char *n = modes[i].name;
+
+		from_mode(i);
+		EXPECT(first_dplan_make(), "%s: refused", n);
+		first_dstream_make();
+		memset(&ref, 0, sizeof(ref));
+		ref.dh_total = plan.dh;
+		ref.dv_total = plan.dv;
+		ref.dclk_hz = (uint32_t)lround(pll_hz());
+		disp_stream(&ref, &link, &want);
+		tu = want.tu_int * 8u + want.tu_frac;
+		EXPECT(first_stream.h_total == want.h_total && first_stream.v_total == want.v_total,
+		       "%s: totals %u x %u", n, first_stream.h_total, first_stream.v_total);
+		EXPECT(first_stream.v_start == DPLAN_V_START + plan.shift, "%s: V start %u", n,
+		       first_stream.v_start);
+		/* the library counts in kHz with a link clock of 270 MHz: one of 25000 */
+		EXPECT(first_stream.mvid + 1u >= want.mvid && first_stream.mvid <= want.mvid + 1u,
+		       "%s: Mvid %u, %lu", n, first_stream.mvid, (unsigned long)want.mvid);
+		EXPECT(first_stream.tu == tu, "%s: fill %u, %u", n, first_stream.tu, tu);
+	}
+	/* loader/first_colour.c: CO_MVID and CO_TU for 205.343 MHz */
+	plan.m = 0x3Bu;
+	plan.div = 0u;
+	plan.offset = 1952u;
+	first_dstream_make();
+	EXPECT(first_stream.mvid == 24921u && first_stream.tu == 146u, "Mvid %u, fill %u",
+	       first_stream.mvid, first_stream.tu);
+	/* the divider halves it, and the largest M does not run over */
+	plan.div = 1u;
+	first_dstream_make();
+	EXPECT(first_stream.mvid == 12461u, "Mvid %u with the divider", first_stream.mvid);
+	plan.m = 0x4Bu;
+	plan.div = 0u;
+	plan.offset = 0u;
+	first_dstream_make();
+	EXPECT(first_stream.mvid == 33451u && first_stream.tu == 196u,
+	       "Mvid %u, fill %u at the top", first_stream.mvid, first_stream.tu);
+}
+
 /* any size a source may send: a plan stays in the panel's range, no sum runs over */
 static void test_sweep(void)
 {
@@ -266,6 +318,7 @@ int main(void)
 	test_pll();
 	test_trim();
 	test_refused();
+	test_stream();
 	test_sweep();
 	return expect_summary("test_first_dplan");
 }

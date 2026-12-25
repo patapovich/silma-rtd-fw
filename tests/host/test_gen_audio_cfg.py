@@ -5,7 +5,7 @@
 tools/gates/audio_configs.py (what the compile-only audio builds may link): the committed headers are fresh; the first board has a
 DAC and an amplifier no image releases; refused descriptions: an unknown output, two kinds, a missing amplifier row,
 a DAC without its times, times without a DAC, an EDID with audio and no output, a release without an output, a row
-twice, a board.mk that names another kind."""
+twice, a board.mk that names another kind, an unknown input, an output without an input, a line-in without the DAC."""
 import os
 import shutil
 import sys
@@ -16,9 +16,9 @@ sys.path[:0] = [os.path.join(ROOT, 'tools'), os.path.join(ROOT, 'tools', 'gates'
 import audio_configs as J  # noqa: E402
 import gen_audio_cfg as G  # noqa: E402
 
-DAC = {'outputs': 'dac_speaker,dac_headphone', 'speaker_amp': 'x', 'amp_release': 'forbidden', 'dac_charge_ms': '100',
+DAC = {'inputs': 'hdmi0', 'outputs': 'dac_speaker,dac_headphone', 'speaker_amp': 'x', 'amp_release': 'forbidden', 'dac_charge_ms': '100',
        'dac_depop_ms': '500', 'dac_normal_ms': '100', 'mute_ramp_max_ms': '400', 'edid_audio': 'lpcm'}
-DOUT = {'outputs': 'i2s,spdif', 'speaker_amp': 'none', 'amp_release': 'allowed', 'mute_ramp_max_ms': '400',
+DOUT = {'inputs': 'hdmi0', 'outputs': 'i2s,spdif', 'speaker_amp': 'none', 'amp_release': 'allowed', 'mute_ramp_max_ms': '400',
         'edid_audio': 'lpcm'}
 NONE = {'outputs': 'none', 'amp_release': 'forbidden', 'edid_audio': 'none'}
 fails = 0
@@ -46,18 +46,25 @@ files = G.generate(ROOT)
 for rel, text in files.items():
     with open(os.path.join(ROOT, rel)) as f:
         check('%s is fresh' % rel, ''.join(f.read().split()) == ''.join(text.split()))
-check('four descriptions: two boards, digital outputs, none', len(files) == 4, list(files))
+check('five descriptions: two boards, digital outputs, line-in, none', len(files) == 5, list(files))
 check('the board with a first image only: no audio code', '#define BOARD_AUDIO_OUT 0' in files['board/rtd2556t_97/audio_cfg.h'], list(files))
 board = files['board/pcb800869/audio_cfg.h']
 check('the first board: an output, no amplifier release', '#define BOARD_AUDIO_OUT 1' in board
       and '#define BOARD_AUDIO_AMP_RELEASE 0' in board, board)
 
+check('the first board: no line-in', '#define BOARD_AUDIO_LINE_IN 0' in board, board)
+check('the line-in description', '#define BOARD_AUDIO_LINE_IN 1' in files['tests/host/boards/audio_linein/audio_cfg.h'])
+LINEIN = dict(DAC, inputs='hdmi0,linein')
+check('line-in', G.config(LINEIN, 't') == {'kind': 'linein', 'release': 0, 'times': [100, 500, 100], 'ramp': 400}, G.config(LINEIN, 't'))
 check('DAC', G.config(DAC, 't') == {'kind': 'dac', 'release': 0, 'times': [100, 500, 100], 'ramp': 400}, G.config(DAC, 't'))
 check('digital outputs have no DAC times', G.config(DOUT, 't') == {'kind': 'dout', 'release': 1, 'times': [0, 0, 0], 'ramp': 400})
 check('no output', G.config(NONE, 't') == {'kind': 'none', 'release': 0, 'times': [0, 0, 0], 'ramp': 0})
 for name, want, rows in (
         ('unknown output', 'known:', dict(DAC, outputs='hdmi_arc')),
         ('empty outputs', 'known:', dict(DAC, outputs='')),
+        ('unknown input', 'known:', dict(DAC, inputs='vga')),
+        ('output without an input', 'inputs', without(DAC, 'inputs')),
+        ('line-in without the DAC', 'without the DAC', dict(DOUT, inputs='hdmi0,linein')),
         ('two kinds', 'two kinds', dict(DAC, outputs='dac_speaker,i2s')),
         ('none beside an output', 'two kinds', dict(DAC, outputs='dac_speaker,none')),
         ('output without an amplifier row', 'speaker_amp', without(DAC, 'speaker_amp')),
@@ -89,10 +96,14 @@ with tempfile.TemporaryDirectory() as d:
 good = ({'ip_audio_audio_dout', 'svc_svc_audio'},
         {'svc_audio_step', 'svc_audio_tick', 'audio_out_stage', 'audio_dvc_target', 'board_amp_mute'})
 empty = (set(), set())
-check('judge: the two right builds', J.judge(good, empty) == [], J.judge(good, empty))
-check('judge: the DAC module beside digital outputs', len(J.judge((good[0] | {'ip_audio_audio_dac'}, good[1]), empty)) == 1)
-check('judge: no digital module, no service', len(J.judge(empty, empty)) == 6, J.judge(empty, empty))
-check('judge: an audio function left without an output', len(J.judge(good, (set(), {'svc_audio_values'}))) == 1)
+linein = ({'ip_audio_audio_dac', 'ip_audio_audio_linein'},
+          {'svc_audio_tick', 'audio_linein', 'board_linein_pins', 'board_amp_mute'})
+check('judge: the three right builds', J.judge(good, empty, linein) == [], J.judge(good, empty, linein))
+check('judge: the DAC module beside digital outputs', len(J.judge((good[0] | {'ip_audio_audio_dac'}, good[1]), empty, linein)) == 1)
+check('judge: no digital module, no service', len(J.judge(empty, empty, linein)) == 6, J.judge(empty, empty, linein))
+check('judge: an audio function left without an output', len(J.judge(good, (set(), {'svc_audio_values'}), linein)) == 1)
+check('judge: the line-in module beside digital outputs', len(J.judge((good[0] | {'ip_audio_audio_linein'}, good[1]), empty, linein)) == 1)
+check('judge: the line-in build without its module and symbols', len(J.judge(good, empty, good)) == 4, J.judge(good, empty, good))
 with tempfile.TemporaryDirectory() as d:
     p = os.path.join(d, 'silma.map')
     with open(p, 'w') as f:

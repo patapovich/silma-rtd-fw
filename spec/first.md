@@ -102,7 +102,7 @@ the other images.
 After them the main loop sums one code page every 4 ms, in all banks in turn, and counts the pages whose sum is another
 one than at the start.
 
-- **Banks**: the image is one bank (code and constants below 0x6000, the input look below 0x7000). The packer lays a copy of it into the banks 1 to 7;
+- **Banks**: the image is one bank (code and constants below 0x6000, the input look below 0x7000, the show look below 0xA000). The packer lays a copy of it into the banks 1 to 7;
   a copy differs from bank 0 in the two bytes of `first_bank_mark` alone, B0 + bank and the complement of the bank's part,
   so every copy has the same sum. A call that lands in the wrong bank reads the wrong mark but does not crash.
 - **A group that kills the image**: the group under way is noted in RAM that a reset does not clear (D8F0). If the next
@@ -235,7 +235,8 @@ It trains the last setting of the link look alone (a = 2: 2.7 Gb/s, no spread) a
   one of the RL6492, so the DPLL steps of spec/seq/display_freerun.tsv do not apply here.
 - **CRC**: the same colours give known values on the RL6492: black 0, red 0D6BB3, green 510D6B, blue 99C8C5, then three
   zero bytes. The CRC is linear, so white has to be C5AE1D. The same values here mean the same pixels in the same places.
-- **Writes**: spec/first/writes_colour.tsv, on top of the link look's tables, which keep their own guarantees: only this image has video.
+- **Writes**: spec/first/writes_colour.tsv and writes_stream.tsv, on top of the link look's tables, which keep their own guarantees: they have no video. The stream
+  itself is loader/first_stream.c, which the show look has as well.
 - The panel has its supply for about 1.8 s.
 - **`HOLD=1`** (`build/first-hold-<board>/`): after step 7 white stays on for 15 minutes (`WHITE_SECONDS` seconds), at every start. Once a second it reads the
   panel's status and symbol errors, a display CRC and the FIFO flags and counts what is not right. Then the rest as above. While it runs, the EDID and the
@@ -249,7 +250,8 @@ It trains the last setting of the link look alone (a = 2: 2.7 Gb/s, no spread) a
 
 ### The light look
 
-`make first BOARD=<board> LIGHT=1` (`build/first-light-<board>/`) is the only image that lights the backlight. After step 7 of the colour look, with
+`LIGHT=1` is the only switch that lights the backlight (loader/first_light.c): with plain colours, here, or with the picture of the input ("The show look with
+the backlight"). `make first BOARD=<board> LIGHT=1` builds `build/first-light-<board>/`. After step 7 of the colour look, with
 white on: 200 ms of video, brightness PWM on P6.5 (PWM5, 240 Hz from the crystal, half duty as the factory firmware starts), 20 ms, enable
 P6.4 = 0. Then red, green, blue, white and black in turn, three seconds each, for ten minutes (`WHITE_SECONDS`), with the look of `HOLD=1` once a second but
 without the CRC. Then P6.4 = 1, 20 ms, PWM off, 200 ms, and the rest as above (T8, T9 >= 200 ms, T14, T15 >= 10 ms). The crash and watchdog paths
@@ -384,6 +386,8 @@ Steps a, c and d are those of the table above with the values of the band; what 
 |---|---|---|
 | a flag of P30.03 other than the half timeout (bit 6) | the measure stopped, set up and started again; the last size stays valid for four looks at the measure |  |
 | the search finds another size than the measure | the same, and the search again |  |
+| a result with another sync polarity (P30.04 bits 7:6) and the same size | the capture stopped and the active area searched again |  |
+| four still pictures in a row with another CRC than the decoder's | the active area searched again, once; the next time after the two have been the same |  |
 | one of them for the 4th, 8th, ... time in a row | the MAC set up before it |  |
 | for the 16th, 32nd, ... time in a row | the PHY locked anew before that |  |
 
@@ -425,22 +429,41 @@ values. The registers are those of the colour look; the ones it does not have:
 
 **The picture** (loader/first_scale.c). The captured picture goes through the line buffer and the scale-up onto that timing, no memory in between. The
 registers are set while the background is still forced; after eight rounds right in a row, every colour twice, the picture takes its place. That the RTD2556T
-does this as the RL6492 does was seen at 1280 x 720; the other sizes, and that the picture shown is the right one, are belief until known
-pictures have been through it.
+does this as the RL6492 does was seen at 1280 x 720, and then with known pictures at 2048 x 1536, 1920 x 1080, 1280 x 720 and 720 x 480: every
+display CRC that can be reckoned was right. Those are the unscaled pictures and plain colours; that the scaler's sums are right at an edge
+inside a scaled picture is belief, they are only the same every time.
 
 | phase | what | from |
 |---|---|---|
-| scale-up, with the timing | P00.32 bits 1:0 = 0; port P00.33, 34: factor 2^20 x input / panel in 03 to 05 (height) and 00 to 02 (width), start of the filter 128 x (input + panel) / panel, low byte, in 11 and 10; an axis that does not scale has 0FFFFF and FF, and its bit in P00.37 (5 width, 4 height); the coefficients of chip/rl6432/scaler_coef.c twice, P00.35 = 80 and C0, then 10; P00.32 bit 0 = 1, bit 1 only when the height scales | spec/seq/disp_scale.tsv |
-| line buffer, with the timing | size of the captured picture in the port P00.30, 31 and in P05.B7, B8 (lines), BE, BF (pixels), CD, CE (lines shown); P05.BC, BD = 0; B9 = 82; CF = 05; F2 = 00; D0 = 10, which makes them apply; P00.22 bits 1:0 = 3 | spec/seq/disp_bypass.tsv |
+| scale-up, with the timing | P00.32 bits 1:0 = 0; port P00.33, 34: 0 in every entry 00 to 1F, then factor 2^20 x input / panel in 03 to 05 (height) and 00 to 02 (width), start of the filter 128 x (input + panel) / panel, low byte, in 11 and 10; an axis that does not scale has 0FFFFF and FF, and its bit in P00.37 (5 width, 4 height); the coefficients of chip/rl6432/scaler_coef.c twice, P00.35 = 80 and C0, then 10; P00.32 bit 0 = 1, bit 1 only when the height scales | spec/seq/disp_scale.tsv |
+| line buffer, with the timing | size of the captured picture in the port P00.30, 31 and in P05.B7, B8 (lines), BE, BF (pixels), CD, CE (lines shown); P05.BC, BD = 0; B9 = 82; CF = 05; D0 = 10, which makes them apply. Before all that P00.22 bits 1:0 = 3 and F2 = 80, F2 = 00 after the port | spec/seq/disp_bypass.tsv; F2 = 80 and the order |
 | shown | P00.28 = 0B: the same frame sync, the background no longer forced | spec/seq/disp_bypass.tsv |
 | a round | the first three bytes of the input CRC before and after; P00.02 bits 1:0 (overflow, underflow) and P00.03 bits 7:6 cleared before, read after; display CRC |  |
 
 - The scale-down stays as it comes up, off: no picture here is larger than the panel.
 - **P05.F2 comes up 01 on this die**, not 00 as on the RL6492. With bit 0 = 1 nothing of the picture reaches the display: an underflow in every frame at any
   delay, and a display CRC that does not change when the capture is switched off. With 00 the flags are gone and the CRC follows the picture.
+- **Two things come up in any state, another one from start to start**, and either makes the picture black or frozen although the panel's link and
+  every CRC of the input are right. The self-test of the line buffer can hold what it gives out at 0, without a flag; one pulse of P05.F2 bit 7 frees it. The
+  entries 06 to 0F and 12 to 18 of the scale-up port, which no sequence here writes, can hold any value; then there is an overflow and an underflow in
+  every frame and a picture that stays the same with the capture off. All entries 00 to 1F are cleared before the factors. A picture has to be compared over
+  several starts: one start cannot tell a wrong register that comes up by chance.
+- The field bits P00.32 bits 7:6 and P00.13 come up in any state too and are cleared. Bit 7 of P00.32 set without bit 6 gives a picture another display CRC; the other
+  combinations, and P00.13 = 80, gave the same one.
+- **The colour stages** (loader/first_stages.c) lie between the captured picture and the display CRC, and on this die their switches come up in any state too. One
+  start with known pictures had a wrong green, steady and without a flag, 123456 shown as 12FF56: the second sharpness, P14.C0, had come up E0 (bit 7 = on) with a filter of chance in C1 to FF. In a good
+  start that filter and E0 written by hand changed the display CRC of a still picture, 60 (bit 7 off) gave the old one back, E0 the wrong one again, and with
+  three known pictures it gave exactly the CRCs of the wrong start.
+  So the switch of every stage is written off with the scaler, before the picture is shown: P00.62, 67, 9C, entry 0C of the port P00.60, 61, P07.C7, CC, D0,
+  E0, F0, P09.B0, D0, P14.A1, C0, P25.A0 = 00, P11.A1 = 02, P12.A0 = 70, P09.A1 = 20, P34.00 = 28 (the values after a reset). Their tables and
+  filters stay as they come up. The port P00.98, 99 of the digital filter is not written: every entry read 00 in the start that was read.
+- **Open**: three earlier starts in 135 gave a picture another display CRC than the other starts did, steady and without a flag. That it was the same switch is
+  belief, page 14 was not read in them. What the first had in P00.13, P00.32, P05.B4, C9 and CA, set by hand in a good start, changed nothing. P05.E4, which
+  spec/seq/disp_bypass.tsv sets to 0, is left as it comes up here (6A); written 0 by hand it changed nothing.
 - At 1280 x 720 the flags stay away with a delay of 14.9 to 16.6 input lines, below it is an underflow, above an overflow; the plan takes 15.9.
 - **How it is judged.** A picture whose input CRC is the same before and after a round stands still, and the same input CRC has to give the same display CRC
-  again. A picture of 2048 x 1536 goes through unchanged, so both CRCs are equal. A plain colour stays that colour, so its display CRC is
+  again. A picture of 2048 x 1536 goes through unchanged, so both CRCs have to be equal; when they are not, the round is not right and bit 4 of the
+  record 52 stays set. With another size the image cannot tell. A plain colour stays that colour, so its display CRC is
   that of the colour look at every input size.
 
 **INT0** (loader/first_rxirq.c): the external line that shares it is switched off (MCU FFB8 = 00: it is held low on this board),
@@ -460,7 +483,7 @@ takes two tries each time. The rows up to 75, 100, 150, 200 and 250 MHz of the t
 - **Count**: TMDS clock / 26.984 kHz as on the RL6492, with divider and window as in step 5 or with neither of them.
 - **Two traps**: with P7B.30 bit 3 = 0 no clock reaches the MAC, although the terminations wake the source. P71.A7 keeps no
   value while P71.AC bit 6 = 0. Both come up 0.
-- **Writes**: spec/first/writes_input.tsv, on top of the tables of the core image.
+- **Writes**: spec/first/writes_input.tsv and, for the hot plug let go, writes_drop.tsv, on top of the tables of the core image.
 - **Records**: 45 = power (a = 0: as found, 1: set up): P00 F0, F1, P6F 20-23, 26, P80.06, tries of the ready probe, P7A 28-2A; detail 2 = group A
   did not come up; 46 = receiver (a the same): P7A 17-1B, P71 A7, AD, B6, E1,
   E6, E7, P7B.30, P71 AC, EC, EF, F6, detail 1 = not on the RUN clock, nothing written; 47 = the clock, which goes on changing: bit 0 a clock now, bit 1
@@ -488,10 +511,72 @@ takes two tries each time. The rows up to 75, 100, 150, 200 and 250 MHz of the t
   length of the input's active part, of the display's, and what it has to be (3 bytes each); display CRC (3 bytes) and its colour (0 = the red background, then green and blue, 3 = the picture);
   rounds in frame sync with length and colour right (word, wraps); rounds with a wrong length, with a wrong CRC of a colour; corrections; set-ups; the shortest and
   the longest last line in frame sync (words, since the last set-up); rounds without a display V sync or a length; 52 = the picture on the display side, which
-  goes on changing: bit 0 scaler and line buffer set, 1 shown, 2 the last round stood still with the display CRC of the one before and without a flag, 3 one did;
+  goes on changing: bit 0 scaler and line buffer set, 1 shown, 2 the last round stood still with the display CRC of the one before and without a flag, 3 one did, 4 a
+  still picture of the panel's size had another display CRC than input CRC;
   P00.02 and P00.03 bits 7:6 of the last round; input CRC and display CRC (3 bytes each); still rounds with the same display CRC (word, wraps); still
   rounds with another one for the same input CRC; rounds in which the input CRC changed; rounds with an overflow, with an underflow; times shown; 53 = the
-  last six different still pictures there, oldest first, a row each: input CRC and display CRC (3 bytes each), how often in a row.
+  last six different still pictures there, oldest first, a row each: input CRC and display CRC (3 bytes each), how often in a row; 55 = the switches of
+  the colour stages as they came up: P00.9C, P11.A1, P25.A0, P12.A0, P14 A1, C0, P07 C7, CC, D0, E0, P09 A1, B0, D0, P00 62, 67, P34.00, P07.F0, P00.61 at entry 0C.
+
+## The show look
+
+`make first BOARD=<board> SHOW=1` builds the input look with panel and link into `build/first-show-<board>/`: the picture of the HDMI input goes on to the
+panel (loader/first_show.c). It answers whether the panel holds the link while the display timing follows the source, for minutes, at 50 and
+60 Hz, and over a change of the mode. The backlight stays off without `LIGHT=1`. It does not go together with the colour look.
+
+| step | what | time | from |
+|---|---|---|---|
+| 1 | the input look, all of it but the hot plug let go: the source stays | | |
+| 2 | at the first look with the picture in place of the background (P00.28 = 0B): panel supply, EDID and one training, as in the panel look and the link look with the setting a = 2 alone; supply and transmitter then stay on. Once a start, whatever comes of it | under 4 s, the main loop waits |  |
+| 3 | at a later look with the picture there: framing, M / N, MSA and transfer unit for the display timing that runs, then video at a V sync | some 50 ms | spec/seq/video_on.tsv, as in the colour look |
+| 4 | once a second DPCD 200 to 207 and the symbol error counts 210 to 217, and the flags of the transmitter's FIFOs | |  |
+| 5 | the source gone: the display timing of before goes on, running free, with black instead of the picture; the panel keeps its frames | |  |
+| 6 | the next picture, also one of the same mode: idle pattern, wait, then the display side off and set up anew, and step 3 again | 45 ms | 40 ms of idle before the supply goes; the clock is treated the same |
+
+- **Seen**: 1280 x 720 at 50 Hz held for 15 minutes in one start, 876 looks without a fault, 4690 rounds of the display timing right. At 60 Hz
+  2048 x 1536 (209.25 MHz) held for ten minutes, 1920 x 1080, 1280 x 720 and 720 x 480 for five each, all in one start, with changes of the mode with the
+  panel on: no lane lost and no symbol error, every display CRC of five patterns a mode the reckoned one or, for
+  scaled bars and checkers, the one of earlier starts.
+- **A display frame begun anew in the middle raises the transmitter's FIFO flags** (P9C.A4 = E0). Done by hand with the MCU halted, by an edge of the V sync at any
+  place of the frame or by going from free running to frame sync, it was so ten times of ten; after a clear the flags stayed away. An edge of the V sync some
+  lines from its place raised none. So the flags are the mark of a source that begins its frame anew, not of a link that goes wrong. The looks with E0
+  after new patterns at 720 x 480, and the one with an overflow and an underflow, fit that: the generator starts its timing again with every new pattern. That
+  those were the same is an inference.
+- **One still picture whose input CRC is not the decoder's** (record 4F) comes in some starts with a menu screen as the source, in the first seconds, never in 270 s of
+  watching later and never in 20 starts with a pattern generator. It is taken for the source's, which sets its transmitter up again at the
+  hot plug; the picture itself was not seen.
+- **The capture counts from the leading edge of the syncs.** A source that turned the polarity of its syncs some 5 s after it had begun a mode left the window 32 pixels,
+  the width of the H sync, and one line beside the picture, with the same size, and the image showed it so. In two other changes with such a turn the measure
+  stumbled and the area was searched again by chance. Now a turn of the polarity is a reason by itself (table under "The capture"): right on the board in eight
+  reads with such turns. A search that meets the turn half way is known from the emulator only.
+- **The stream follows the plan** (loader/first_dstream.c): Mvid = (M + 2) x (32768 - offset) x 7 / 528 / 2^p with Nvid 32768 and a link clock of 270 MHz; valid symbols
+  of a transfer unit in eighths = Mvid x 3 / 512; H and V total and the V start of the plan. tests/host/test_first_dplan.c compares them with lib/disp_plan.c for
+  twelve pictures. A correction of the offset in frame sync does not touch them: one step is 0.7 of an Mvid.
+- **A link that goes wrong is counted, not mended**: it is not trained again before the next start.
+- The core tests of the panel come last here, so a start of this build that died in step 2 leaves the panel off in the next one (bit 5 of the record).
+- **Room**: code and copies go up to 0xA000 (tools/first_pack.py `END_SHOW`), so only for a chip without a boot marker. 86 sectors.
+- **Writes**: the tables of the input look without writes_drop.tsv, those of the panel look and the link look, writes_stream.tsv, writes_show.tsv. No table lets the
+  backlight on; `LIGHT=1` adds writes_light.tsv.
+- **Records**: those of the input look but 4C, those of the panel look and the link look (a = 2) but the ones of the switching off, and 54 = the link, which goes on
+  changing: bit 0 the panel was started, 1 supply on and link trained, 2 the frames are on it, 3 the last look found nothing wrong, 4 one did, 5 left
+  off; detail of the last look as in the panel look; DPCD 202 to 205; Mvid, and Mvid as the transmitter counted it (words); symbols of a transfer unit in
+  eighths; times the frames were put on; looks (word, wraps); looks with a lane or the alignment lost, not in sync, without an answer, with a FIFO flag; those
+  flags; looks with symbol errors for each lane; the first and the last look with any of these (words, 0 = none). The first look after the frames came on
+  clears the counts and is not judged.
+
+### The show look with the backlight
+
+`make first BOARD=<board> SHOW=1 LIGHT=1` (`build/first-show-light-<board>/`) is the show look for somebody to look at. The backlight comes on, as in the light
+look, at the first look at the link that finds nothing wrong, two seconds after the frames came on, and goes off after ten minutes (`WHITE_SECONDS`).
+
+- **Every new picture has a time of its own**, also one of the same mode: a source that starts again or changes its mode brings the light back (nobody has to
+  restart the board to see it). A picture that only changes what it shows does not.
+- **Off before the frames go** (step 6): P6.4 released, 20 ms, PWM off, 200 ms of frames, then the idle pattern (T9 >= 200 ms). The main loop waits for
+  it. A source that is gone leaves the light on for the rest of its time, with the black frames of step 5.
+- A look that finds something wrong does not switch the light off, but there is no light on a link that was never right.
+- Do not halt or restart the board while the light is on: supply and light then go off together.
+- **Records**: 54 has bit 6 = the light is on, and three bytes more: times it was switched on, looks since the last time, one a second (word). 44 as in the light
+  look, one for the first time on and one for the first time off.
 
 ## Status
 
@@ -525,8 +610,8 @@ first-sectors.tsv lists the 16 sectors of bank 0 in the order they are to be wri
 the sector of the boot marker on a chip that has one (spec/image.md BM5), sector 0 with the reset vector on a chip without
 (row boot_marker = none of spec/chip/rl6432/boot.tsv). Every other sector of the flash stays as it is.
 
-The core image has a second file, first-banks.bin: the flash from 0x10000 to 0x7FFFF. Its first-sectors.tsv has 28 sectors
-of the copies first, then the 16 of bank 0; manifest.json also names the sum of a copy (`code_sum`).
+The core image has a second file, first-banks.bin: the flash from 0x10000 to 0x7FFFF. Its first-sectors.tsv has the sectors
+of the copies first (42, the input look 49, the show look 70), then the 16 of bank 0; manifest.json also names the sum of a copy (`code_sum`).
 
 ## Checks before the first write
 

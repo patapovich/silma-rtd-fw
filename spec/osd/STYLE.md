@@ -527,7 +527,8 @@ form. The same card's second form, `Settings` and `Reset`, answers a settings re
 
 Refused card (design:refusal-card): four rows, `Input` / `Unsupported`, `Resolution` / `2048 × 1536` and `Refresh` /
 `100.00 Hz` (as measured), and the range the image takes, `Refresh` / `23.00 - 75.00 OK`, after a new lock or mode the mode policy
-refused; in the signal card's place and with its setting, not with the backlight off. The range row's label names what
+refused; in the signal card's place and with its setting; with the backlight off it waits for the light. An input outside the
+mode list, which is not measured, has dashes for the size and the rate. The range row's label names what
 was refused: `Refresh` in Hz, `H frequency` in kHz, `Resolution` or `H / V total` in whole pixels and lines, or `Timing`
 with a dash when no range explains it. The range is written with `-`: the font has no en dash tile.
 

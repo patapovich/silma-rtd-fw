@@ -30,7 +30,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 29	W	PB5:0xB534	-	-	-	derived	V delay, even field, low	-	-	-	main	PB5.34	-	-
 30	RMW	PB5:0xB5F0	0x01	0x00	-	const	V sync by the delay, not at the first active line	-	-	-	main	PB5.F0.drr_mode	-	-
 31	W	PB5:0xB530	-	0x00	-	const	made timing off, V sync by the delay	frame_sync_mode 0, deonly_mode 0	-	-	main	PB5.30	-	-
-32	W	PB5:0xB520	-	0x01	-	const	RGB, 8 bits per component	-	-	-	main	PB5.20	-	-
+32	W	PB5:0xB520	-	-	-	derived	RGB, colour depth	the depth code of the attributes, MISC0 bits 7:5: 0-4 = 6, 8, 10, 12, 16 bits per component	-	-	main	PB5.20	-	-
 33	W	PB5:0xB5BD	-	-	-	derived	PLL down, first divider O	bit 7 = 1 and O: the pixel clock x 2^O x 2S lies in 270-600 MHz: O 0 without S from 270 MHz, O 1 without S from 135 MHz, below that O 1 and S = 1, 2, 4, 8, 16	-	-	main	PB5.BD	-	-
 34	RMW	PB5:0xB5A7	0x40	0x00	-	const	tracking off	-	-	-	main	PB5.A7.sclkg_vs_en	-	-
 35	W	PB5:0xB5BF	-	0x16	-	const	PLL watchdog and default VCO level	-	-	-	main	PB5.BF	-	-

@@ -24,7 +24,6 @@ rl6432	P71:0x71EF	-	detector: stable flag cleared, its interrupt
 rl6432	P71:0x71F6	01	detector: counting window
 rl6432	MCU:0xFE20	01	P8.0 = 1: supply of power group A on; without it the analog part of the receiver is dead
 rl6432	P00:0x0004	-	interrupts of the scaler class towards INT0 (bit 7, the rest as read)
-rl6432	MCU:0xFE23	01	P8.3 released: the source sees no display, half a second long
 rl6432	P10:0x1030	01	P8.0 drives (push-pull)
 rl6432	P39:0x3900	-	ready probe of group A: transmitter type 1, then 0 again (one field, the rest as read)
 rl6432	MCU:0xFE14	01	P6.4 = 1: backlight enable released
@@ -114,14 +113,13 @@ rl6432	PTR:loader_first_rxmac:_rm_put	-	one word of the records 49 and 4A in the
 rl6432	PTR:loader_first_rxmac:_first_rxmac_pass	-	the records 49 and 4A in the log, at the place where first_core_rec() put them
 rl6432	PTR:loader_first_rxmac:_rm_list_add	-	the records 4D and 4E in the log, at the place where first_core_rec() put it
 rl6432	PTR:loader_first_rxirq:_first_rxirq_arm	-	the record 4B in the log, at the place where first_core_rec() put it
-rl6432	PTR:loader_first_rxdrop:_dr_note	-	one time of the record 4C in its own buffer
-rl6432	PTR:loader_first_rxdrop:_dr_phase_to	-	the record 4C in the log, at the place where first_core_rec() put it
 rl6432	PTR:loader_first_input:_in_look_all	-	the record 47 in the log, at the place where first_core_rec() put it
 rl6432	P00:0x0002	03	overflow and underflow of the line buffer cleared
 rl6432	P00:0x0003	07 08 C0	flags of the input V sync and the input active area cleared, that of the display V sync, and the second pair of the line buffer
 rl6432	P00:0x0010	-	capture: input, running or not
 rl6432	P00:0x0011	00	capture: no inversion of a sync
 rl6432	P00:0x0012	00	capture: no delay of a clock
+rl6432	P00:0x0013	00	capture: no fields, nothing of the field signal turned round
 rl6432	P00:0x0014..0x0019,0x001B	-	capture window: the area the search found
 rl6432	P00:0x001C	00	capture: no V sync delay
 rl6432	P00:0x001D,0x001E	-	capture: H sync delay
@@ -146,7 +144,7 @@ rl6432	P00:0x000C	00	display watchdog off
 rl6432	P00:0x0022	-	line buffer clock from the memory PLL (bits 1:0, the rest as read)
 rl6432	P00:0x0028	20 A3 2B 0B	display timing: its reset value, running free, started by the input's V sync, the background colour forced in all three; then the picture
 rl6432	P00:0x0030,0x0031	-	line buffer window port: index and size of the captured picture
-rl6432	P00:0x0032	-	scale-up of the width and the height off, on (bits 1:0, the rest as read)
+rl6432	P00:0x0032	-	scale-up off with everything else of it, then on for the width and the height (bits 1:0, the rest as read)
 rl6432	P00:0x0033,0x0034	-	scale-up port: index, factors and filter start
 rl6432	P00:0x0035	-	scale-up coefficients: write tables 1 and 2, then use them
 rl6432	P00:0x0036	-	scale-up coefficients: chip/rl6432/scaler_coef.c
@@ -178,7 +176,18 @@ rl6432	P05:0x05BE,0x05BF	-	line buffer: pixels of the captured picture
 rl6432	P05:0x05CD,0x05CE	-	line buffer: lines shown
 rl6432	P05:0x05CF	05	line buffer: display on, from the capture
 rl6432	P05:0x05D0	10	line buffer: the settings apply; 24 bits a pixel
-rl6432	P05:0x05F2	00	line buffer: its test mode off, it comes up on
+rl6432	P05:0x05F2	00 80	line buffer: its self-test held in reset, then its test mode off, it comes up on
+rl6432	P00:0x0060	0C	colour stages: the entry with the switch of the window
+rl6432	P00:0x0061	00	colour stages: no window, no border of it
+rl6432	P00:0x0062,0x0067,0x009C	00	colour stages: matrix, gain and offset, output gamma, RGB to YCbCr off
+rl6432	P07:0x07C7,0x07CC,0x07D0,0x07E0,0x07F0	00	colour stages: contrast by the picture, single colours, backlight gain, pattern generator off
+rl6432	P09:0x09A1	20	colour stages: input gamma off
+rl6432	P09:0x09B0,0x09D0	00	colour stages: the two other gamma tables off
+rl6432	P11:0x11A1	02	colour stages: edge steepening of the input side off
+rl6432	P12:0x12A0	70	colour stages: sharpness off
+rl6432	P14:0x14A1,0x14C0	00	colour stages: YCbCr to RGB off, the second sharpness off (it made the green wrong)
+rl6432	P25:0x25A0	00	colour stages: ringing filter off
+rl6432	P34:0x3400	28	colour stages: uniformity correction off
 rl6432	P30:0x3040,0x3045	00 01 03	length of the active part of a frame, input and display: stopped, started, result taken over
 rl6432	P36:0x362C	00 08	display CRC off, on
 rl6432	PTR:loader_first_display:_first_display_pass	-	the record 51 in the log, at the place where first_core_rec() put it

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
 """linkcheck.py MAP --main-end ADDR --hicode LO:HI [--bank1 LO:HI] [--bank2 LO:HI] [--bank3 LO:HI] [--bank4 LO:HI]
-    [--bank5 LO:HI] [--bank6 LO:HI] [--bank7 LO:HI]
+    [--bank5 LO:HI] [--bank6 LO:HI] [--bank7 LO:HI] [--xram LO:HI]
 
 Link-time layout limit (spec/image.md BM1, B1): every relocatable code area of the linker map (flags REL and CODE:
 HOME, CSEG, CONST, GSINIT, GSFINAL, XINIT, ...) except HICODE ends at or below --main-end (0x6FFF: sector 0x07000
@@ -12,7 +12,8 @@ the --bank2 range (0x28000-0x2FDFF: bank 2, 0x8000-0xFDFF), the second OSD data 
 range (0x38000-0x3FDFF: bank 3, 0x8000-0xFDFF), the third OSD data bank area BANK4 inside the --bank4 range
 (0x48000-0x4FDFF: bank 4, 0x8000-0xFDFF), the bank 5 area BANK5 inside the --bank5 range (0x58000-0x5EFFF: bank 5,
 0x8000-0xEFFF; it ends below the board's HDCP key sector 0x5F000, docs/banking.md "Bank 5") and the M3 bank area BANK6
-inside the --bank6 range (0x68000-0x6FDFF: bank 6, 0x8000-0xFDFF). The Makefile runs it right after the
+inside the --bank6 range (0x68000-0x6FDFF: bank 6, 0x8000-0xFDFF). --xram: every XDATA area the linker places lies in
+the chip's XRAM window (hexadecimal, the Makefile's XRAM_WINDOW). The Makefile runs it right after the
 link and removes the linked image when it fails, so a main area past 0x6FFF is a link error on every variant.
 Exit 1 on any area outside its range.
 """
@@ -56,6 +57,14 @@ def check(path, main_end, hi_lo, hi_hi, b1_lo=None, b1_hi=None, b2_lo=None, b2_h
     return errs
 
 
+def check_xram(path, lo, hi):
+    """every area the linker places in XDATA (REL) ends inside the window lo..hi. The linker says so too, but a banked
+    link also gets its 'Insufficient ROM' message, which the Makefile tolerates, and the driver's status is the same"""
+    return ['area %s at 0x%04X-0x%04X lies outside the XRAM window 0x%04X-0x%04X' % (name, a, a + s - 1, lo, hi)
+            for name, (a, s, fl) in sorted(areas(path).items())
+            if s and 'REL' in fl and 'XDATA' in fl and (a < lo or a + s - 1 > hi)]
+
+
 def main():
     a = sys.argv[1:]
     opt = lambda k: a[a.index(k) + 1]
@@ -68,6 +77,8 @@ def main():
     b6 = [int(x, 0) for x in opt('--bank6').split(':')] if '--bank6' in a else [None, None]
     b7 = [int(x, 0) for x in opt('--bank7').split(':')] if '--bank7' in a else [None, None]
     errs = check(a[0], int(opt('--main-end'), 0), lo, hi, *(b1 + b2 + b3 + b4 + b5 + b6 + b7))
+    if '--xram' in a:
+        errs += check_xram(a[0], *(int(x, 16) for x in opt('--xram').split(':')))
     for e in errs:
         print('linkcheck: ' + e)
     sys.exit(1 if errs else 0)

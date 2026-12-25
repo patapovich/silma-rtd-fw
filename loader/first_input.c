@@ -241,6 +241,7 @@ void first_input_start(void)
 	first_rxdrop_start();
 	first_rxcap_start();
 	first_display_start();
+	first_show_start();
 }
 
 static void in_put(uint8_t at, uint16_t v)
@@ -387,6 +388,7 @@ static void in_look_all(uint16_t now)
 	first_rxmac_pass((lk_buf[LK_STATE] & LK_NOW) != 0u && lk_buf[LK_TRIES] == tries, n);
 	first_rxcap_pass(n);
 	first_display_pass(n);
+	first_show_pass(first_scale_on());
 	/* a count that is not settled yet waits for the next look */
 	if (settled)
 		first_rxirq_arm(CLKDET_WATCH_UNSTABLE);

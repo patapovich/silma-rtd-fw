@@ -1552,13 +1552,13 @@ static void test_every_row(void)
 }
 
 /*
- * the page Audio (spec/osd/menu_audio.tsv; only the images with the audio output have it): the
+ * the page Audio (spec/osd/menu_audio.tsv; every menu but the one of LAB images has it): the
  * page row on the first page opens it, every row goes to the store as a key change, the store's
  * values (DDC/CI) come back to the page, every Audio value but On shows Off, a refused put keeps
  * the old value, the Back row and a held press go back to the row that opened it, the idle time
  * closes
  */
-#if SILMA_AUDIO_PAGE
+#ifdef BOARD_MENU_PAGE_AUDIO
 static void audio_open(void)
 {
 	open_page(BOARD_MENU_PAGE_AUDIO);

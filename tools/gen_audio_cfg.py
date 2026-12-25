@@ -5,14 +5,15 @@
 
 Reads spec/board/<board>_audio.tsv (columns item and value) of every board that has one and writes
 board/<board>/audio_cfg.h: which kind of output the board has, whether an image may release the speaker amplifier, the
-times of the output stages. The compile-only descriptions tests/host/boards/audio_*/audio.tsv (make AUDIO=dout,
-AUDIO=none) get their header in the same way, beside them.
+times of the output stages, whether it has a line-in. The compile-only descriptions tests/host/boards/audio_*/audio.tsv
+(make AUDIO=dout, AUDIO=linein, AUDIO=none) get their header in the same way, beside them.
 
-Kinds: outputs dac_speaker / dac_headphone = `dac` (the chip's DAC), i2s / spdif = `dout` (digital lines), none = `none`.
-A board has one kind; the module table picks the files by it (tools/gen_modules.py aout, dac, dout), so AUDIO of
+Kinds: outputs dac_speaker / dac_headphone = `dac` (the chip's DAC), the same with linein among the inputs = `linein`
+(the DAC and the chip's line-in converter), i2s / spdif = `dout` (digital lines), none = `none`.
+A board has one kind; the module table picks the files by it (tools/gen_modules.py aout, dac, linein, dout), so AUDIO of
 board/<board>/board.mk must name the same kind.
 
-Checks: no item twice, known outputs of one kind; a board with an output has a row speaker_amp and a
+Checks: no item twice, known inputs, a line-in only with the DAC, known outputs of one kind; a board with an output has a row speaker_amp and a
 row amp_release (allowed / forbidden: nothing is assumed about an amplifier); the DAC times are there for a DAC and
 for nothing else; an EDID with audio exactly when there is an output. The output goes through the pinned formatter;
 --check compares the committed files with a fresh generation, whitespace ignored.
@@ -29,6 +30,7 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from style import cfmt  # noqa: E402
 
 KIND = {'dac_speaker': 'dac', 'dac_headphone': 'dac', 'i2s': 'dout', 'spdif': 'dout', 'none': 'none'}
+INPUTS = ('hdmi0', 'typec0', 'linein')
 DAC_TIMES = ('dac_charge_ms', 'dac_depop_ms', 'dac_normal_ms')
 RELEASE = {'forbidden': 0, 'allowed': 1}
 TIME_MAX = 10000      # ms: far below the wrap of the service's 16-bit time
@@ -68,6 +70,14 @@ def config(rows, name):
     if len(kinds) != 1:
         raise SpecError('%s: outputs of two kinds (%s): one image drives one kind' % (name, ', '.join(kinds)))
     kind = kinds[0]
+    ins = [i for i in rows.get('inputs', '').split(',') if i]
+    bad = [i for i in ins if i not in INPUTS]
+    if bad or (not ins and kind != 'none'):
+        raise SpecError('%s: inputs %r (known: %s)' % (name, rows.get('inputs'), ', '.join(INPUTS)))
+    if 'linein' in ins:
+        if kind != 'dac':
+            raise SpecError('%s: linein without the DAC: no module plays it' % name)
+        kind = 'linein'
     if kind != 'none' and 'speaker_amp' not in rows:
         raise SpecError('%s: an output without a row speaker_amp (say none when there is no amplifier)' % name)
     if rows.get('amp_release') not in RELEASE:
@@ -77,7 +87,7 @@ def config(rows, name):
         raise SpecError('%s: amp_release allowed without an output' % name)
     if (rows.get('edid_audio', 'none') != 'none') != (kind != 'none'):
         raise SpecError('%s: edid_audio must be none exactly when outputs is none' % name)
-    if kind == 'dac':
+    if kind in ('dac', 'linein'):
         times = [ms(rows, k, name) for k in DAC_TIMES]
     else:
         extra = [k for k in DAC_TIMES if k in rows]
@@ -104,6 +114,10 @@ def render(c, spec):
         out += ['/* 1 = an image may release the speaker amplifier (row amp_release) */',
                 '#ifndef BOARD_AUDIO_AMP_RELEASE /* a host test may ask for the other one */',
                 '#define BOARD_AUDIO_AMP_RELEASE %d' % c['release'],
+                '#endif',
+                '/* 1 = linein among the inputs: the chip\'s line-in converter (ip/audio/audio_linein.c) */',
+                '#ifndef BOARD_AUDIO_LINE_IN /* a host test may ask for the other one */',
+                '#define BOARD_AUDIO_LINE_IN %d' % (c['kind'] == 'linein'),
                 '#endif',
                 '/* rows dac_*_ms: lengths of the output start stages in ms; 0 = the output has no such stage */',
                 '#define AUD_DAC_CHARGE_MS %du' % c['times'][0],

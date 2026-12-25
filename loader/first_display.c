@@ -6,7 +6,8 @@
  * started by the V sync of the input. The active parts of an input frame and of a display frame
  * are measured with one clock, and the display clock is corrected until both frames last the same.
  * What the display makes is first a plain colour of its own, whose CRC is known (spec/first.md
- * "The colour look"), then the picture (loader/first_scale.c). No panel, no link, no interrupt.
+ * "The colour look"), then the picture (loader/first_scale.c). No interrupt. Panel and link are the
+ * show look's (loader/first_show.c); all it asks of this file is a warning before the clock goes.
  */
 #include "chip_fields.h"
 #include "hal/reg.h"
@@ -271,23 +272,60 @@ static void di_sync(void)
 	di_put(DI_HIGH, 0u);
 }
 
-/* the next colour as the background */
-static void di_next_colour(void)
+/* the background: a primary, place in di_colour, or with DI_COLOURS black */
+static void di_background(uint8_t lit)
 {
 	uint8_t i;
 
-	di_shown++;
-	if (di_shown >= DI_COLOURS)
-		di_shown = 0u;
 	reg_upd(COLOR_OVERLAY_CTRL_REG, COLOR_OVERLAY_CTRL_BGACC_MASK,
 		COLOR_OVERLAY_CTRL_BGACC_OFF);
 	reg_upd(COLOR_OVERLAY_CTRL_REG, COLOR_OVERLAY_CTRL_BGACC_MASK, COLOR_OVERLAY_CTRL_BGACC_ON);
 	for (i = 0u; i < DI_COLOURS; i++)
-		reg_wr(COLOR_BG_DATA_REG, i == di_shown ? U8_MAX : 0u);
+		reg_wr(COLOR_BG_DATA_REG, i == lit ? U8_MAX : 0u);
 	reg_wr(COLOR_BG_DATA_REG, COLOR_BG_DATA_DATA_LOW_ZERO);
 	reg_upd(COLOR_OVERLAY_CTRL_REG, COLOR_OVERLAY_CTRL_BGACC_MASK,
 		COLOR_OVERLAY_CTRL_BGACC_OFF);
 }
+
+/* the next colour as the background */
+static void di_next_colour(void)
+{
+	di_shown++;
+	if (di_shown >= DI_COLOURS)
+		di_shown = 0u;
+	di_background(di_shown);
+}
+
+#if FIRST_SHOW_IMAGE
+/*
+ * the picture is gone: a panel that gets frames goes on getting them, black and with the timing of
+ * before, now running free
+ */
+static void di_lost(void)
+{
+	if (!first_show_video()) {
+		di_off();
+		return;
+	}
+	di_background(DI_COLOURS);
+	reg_wr(DTG_CTRL_REG, DTG_CTRL_FORCE_EN_ON | DTG_CTRL_FORCE_BG_EN_ON | DTG_CTRL_DOUT_EN_ON |
+				     DTG_CTRL_DTIME_EN_ON);
+	first_scale_off();
+	di_rec[DI_STATE] &= DI_EVER | DI_FREE;
+	di_phase_to(DI_PH_IDLE);
+}
+
+/* the panel off the frames before their clock goes, then the display side as it comes up */
+static void di_clear(void)
+{
+	first_show_idle();
+	if ((di_rec[DI_STATE] & DI_FREE) != 0u)
+		di_off();
+}
+#else
+#define di_lost()  di_off()
+#define di_clear() ((void)0)
+#endif
 
 /* a round: a colour or the picture, both lengths from the 0 to 1 edge of their start bits */
 static void di_round(void)
@@ -413,19 +451,26 @@ static void di_show(void)
 	di_rec[DI_SHIFT] = LO8(first_dplan.shift);
 }
 
+/* a picture has come: its plan, and the display clock for it */
+static void di_begin(void)
+{
+	if (!first_dplan_make()) {
+		di_rec[DI_STATE] |= DI_REFUSED;
+		di_phase_to(DI_PH_REFUSED);
+		return;
+	}
+	di_clear();
+	di_count(DI_STARTS);
+	di_pll_begin();
+	di_phase_to(DI_PH_PLL);
+}
+
 static void di_step(void)
 {
 	di_looks++;
 	switch (di_phase) {
 	case DI_PH_IDLE:
-		if (!first_dplan_make()) {
-			di_rec[DI_STATE] |= DI_REFUSED;
-			di_phase_to(DI_PH_REFUSED);
-			break;
-		}
-		di_count(DI_STARTS);
-		di_pll_begin();
-		di_phase_to(DI_PH_PLL);
+		di_begin();
 		break;
 	case DI_PH_PLL:
 		di_pll_run();
@@ -473,7 +518,7 @@ void first_display_pass(uint16_t clock)
 	if (di_picture(clock))
 		di_step();
 	else if (di_phase != DI_PH_IDLE)
-		di_off();
+		di_lost();
 	di_rec[DI_FLAGS] = reg_rd(SYS_STATUS1_REG);
 	for (i = 0u; i < DI_N; i++)
 		first_core_log[di_at + i] = di_rec[i];

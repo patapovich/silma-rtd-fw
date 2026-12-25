@@ -147,7 +147,7 @@ static void model_reset(void)
 	/* the reset value 0x20 */
 	reg_mem[COLOR_IG_CTRL_REG] = COLOR_IG_CTRL_PCM_MODE_MASK;
 	ig_ctrl_last = reg_mem[COLOR_IG_CTRL_REG];
-	reg_mem[P01_C7_REG] = 0u;
+	reg_mem[CLK_DCLK_GATE1_REG] = 0u;
 	memset(mx_mem, 0xA5, sizeof(mx_mem));
 	mx_ptr = 0u;
 	mx_resets = 0u;
@@ -271,7 +271,7 @@ static void ig_access(void)
 			ig_outside++;
 	}
 	if ((c & COLOR_IG_CTRL_IG_ENABLE_MASK) && !(ig_ctrl_last & COLOR_IG_CTRL_IG_ENABLE_MASK))
-		ig_gate_at_on = reg_mem[P01_C7_REG];
+		ig_gate_at_on = reg_mem[CLK_DCLK_GATE1_REG];
 	if ((c & COLOR_IG_CTRL_IG_ACCESS_PORT_MASK) &&
 	    !(ig_ctrl_last & COLOR_IG_CTRL_IG_ACCESS_PORT_MASK)) {
 		ig_ptr = 0u;
@@ -308,7 +308,7 @@ static void mx_access(void)
 	}
 	if ((c & COLOR_PROC_CTRL_SRGB_ENABLE_MASK) &&
 	    !(mx_ctrl_last & COLOR_PROC_CTRL_SRGB_ENABLE_MASK))
-		mx_clk_at_on = reg_mem[P01_C7_REG];
+		mx_clk_at_on = reg_mem[CLK_DCLK_GATE1_REG];
 	mx_ctrl_last = c;
 }
 
@@ -839,10 +839,10 @@ static void test_input_gamma(void)
 		colour_ig_on();
 		CHECK(reg_mem[COLOR_IG_CTRL_REG] ==
 		      (COLOR_IG_CTRL_PCM_MODE_MASK | COLOR_IG_CTRL_IG_ENABLE_ON));
-		CHECK(reg_mem[P01_C7_REG] == P01_C7_IGMA_CLKEN_MASK);
+		CHECK(reg_mem[CLK_DCLK_GATE1_REG] == CLK_DCLK_GATE1_IGMA_CLKEN_MASK);
 		settle();
 		/* the clock gate was open when the stage turned on */
-		CHECK(ig_gate_at_on == P01_C7_IGMA_CLKEN_MASK);
+		CHECK(ig_gate_at_on == CLK_DCLK_GATE1_IGMA_CLKEN_MASK);
 		colour_ig_off();
 		CHECK(reg_mem[COLOR_IG_CTRL_REG] == COLOR_IG_CTRL_PCM_MODE_MASK);
 	}
@@ -1340,7 +1340,8 @@ static void test_matrix_split(void)
 	CHECK(mx_apply_ptr < 0);
 	CHECK(!(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_SRGB_ENABLE_MASK));
 	CHECK(reg_mem[P00_68_REG] == P00_68_SRGB_PRECI_S0_011);
-	CHECK(REG_VGET(P01_C7_SRGB_CLKEN, reg_mem[P01_C7_REG]) == 1u); /* the clock with the load */
+	/* the clock with the load */
+	CHECK(REG_VGET(CLK_DCLK_GATE1_SRGB_CLKEN, reg_mem[CLK_DCLK_GATE1_REG]) == 1u);
 	colour_matrix_commit(t);
 	settle();
 	CHECK(mx_apply_ptr == (int)MX_BYTES && mx_outside == 0u);
@@ -1392,7 +1393,8 @@ static void test_matrix(void)
 		       (COLOR_PROC_CTRL_CTS_ENABLE_MASK | COLOR_PROC_CTRL_BRI_ENABLE_MASK)) ==
 		      (COLOR_PROC_CTRL_CTS_ENABLE_ON | COLOR_PROC_CTRL_BRI_ENABLE_ON));
 		CHECK(!(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_SRGB_COEF_WR_ENABLE_MASK));
-		CHECK(REG_VGET(P01_C7_SRGB_CLKEN, mx_clk_at_on) == 1u); /* the clock first */
+		/* the clock first */
+		CHECK(REG_VGET(CLK_DCLK_GATE1_SRGB_CLKEN, mx_clk_at_on) == 1u);
 		colour_matrix_off();
 		CHECK(!(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_SRGB_ENABLE_MASK));
 		CHECK(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_CTS_ENABLE_MASK);
@@ -1748,8 +1750,8 @@ static void test_srgb(void)
 	colour_srgb_set(COLOUR_TABLES_CHAIN);
 	settle();
 	CHECK(colour_ig_is_on() && colour_matrix_is_on() && colour_gamma_is_on());
-	CHECK(REG_VGET(P01_C7_IGMA_CLKEN, ig_gate_at_on) == 1u);
-	CHECK(REG_VGET(P01_C7_SRGB_CLKEN, mx_clk_at_on) == 1u);
+	CHECK(REG_VGET(CLK_DCLK_GATE1_IGMA_CLKEN, ig_gate_at_on) == 1u);
+	CHECK(REG_VGET(CLK_DCLK_GATE1_SRGB_CLKEN, mx_clk_at_on) == 1u);
 	CHECK(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_CTS_ENABLE_MASK); /* the gain stage */
 	CHECK(srgb_load_all() == 0u && ig_opens == 1u);
 	colour_srgb_set(COLOUR_TABLES_NONE);

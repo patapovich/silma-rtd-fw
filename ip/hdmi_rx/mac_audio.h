@@ -55,6 +55,7 @@ void hdmirx_audio_gate(uint8_t open);
 void hdmirx_audio_fifo_clear(void);
 void hdmirx_audio_watch(uint8_t on);
 void hdmirx_audio_gen(void);
+void hdmirx_audio_linein(void);
 void hdmirx_audio_stop(void);
 
 #endif /* SILMA_IP_HDMI_RX_MAC_AUDIO_H */

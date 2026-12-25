@@ -1,7 +1,7 @@
-# Silma OSD pages of the images with the page Audio (lib/audio_image.h SILMA_AUDIO_PAGE: DEBUG without LAB and DP): the rows they add
+# Silma OSD pages of the images with the page Audio (lib/audio_image.h SILMA_AUDIO_OUT: every image but LAB): the rows they add
 # to menu.tsv (README.md "Audio page"). before: the row of the same page a new row goes before; the rows of a page
 # that menu.tsv does not have stand in file order. The other columns are menu.tsv's; vkind page = the row opens the page
-# whose title is its label. Read by tools/osd_design.py load_all(inputs='audio') for the audio variant of the generated
+# whose title is its label. Read by tools/osd_design.py load_all(inputs='audio', 'dp') for the audio and DP variants of the generated
 # page stream (tools/gen_osd_page.py --tiles --inputs audio) and by tools/gen_keys.py for its firmware menu.
 page	kind	label	label_short	value	vkind	digits	unit	choices	state	picture	before	note
 menu	item	Audio		›	page				normal		LED	opens the page Audio (spec/keys/README.md "Page row")

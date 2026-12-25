@@ -80,16 +80,19 @@ struct dp_clk {
  * dp_clk_plan() - the numbers of a stream
  * @t: the stream's timing: totals, active sizes, pixel clock
  * @link_bw: the DPCD 0x100 rate code of the trained link
+ * @depth: the colour depth code of the attributes, MISC0 bits 7:5 (0-4 = 6, 8, 10, 12, 16 bits per
+ *         component; no other code): only the V sync's delay depends on it
  * @c: the result, filled only when the stream can be made
  *
- * 8 bits per component. Uses the shared division operands (lib/long_div.h).
+ * Uses the shared division operands (lib/long_div.h).
  *
  * Context: main.
  *
  * Return: true, or false for a line above DP_CLK_H_TOTAL_MAX, a blanking too short for the made
  * syncs or a pixel clock outside the PLL's range (8.5 to 600 MHz).
  */
-bool dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, struct dp_clk XDATA *c);
+bool dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, uint8_t depth,
+		 struct dp_clk XDATA *c);
 
 /**
  * dp_clk_pump() - the PLL's charge pump code

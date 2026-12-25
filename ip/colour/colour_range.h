@@ -9,8 +9,8 @@
 
 /*
  * setting: limited when the source says so (AVI Q1:Q0), else by the video format (CTA-861
- * VIC: VIC 0 and 1 full, every other VIC limited); DVI and DP inputs full
- * (spec/colour/range.tsv auto)
+ * VIC: VIC 0 and 1 full, every other VIC limited), on a DP input by the range bit of its
+ * stream attributes; DVI inputs full (spec/colour/range.tsv auto)
  */
 #define RANGE_AUTO 0UL
 /* setting: always expand 16-235 to 0-255 (spec/colour/range.tsv limited) */

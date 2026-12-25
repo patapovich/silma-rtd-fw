@@ -7,6 +7,7 @@
 #include "port/compiler.h"
 #include "kernel/k.h"          /* SILMA_BL_SYNC */
 #include "ip/core/core_test.h" /* CORE_TEST_IMAGE, core_test_run(): the svc_dbg_core() hooks */
+#include "lib/extras_image.h"  /* SILMA_EXTRAS */
 #include "lib/study_image.h"   /* SILMA_STUDY */
 #include "lib/video_timing.h"  /* struct svc_in_timing */
 #include "lib/disp_plan.h"     /* struct svc_disp_stream */
@@ -232,7 +233,7 @@ void svc_dbg_run(uint8_t ev) BANKED;
  * link it and get an empty hook, as INT1 refuses C5 4C there (kernel/int1.h). The spread spectrum
  * sampler C5 4E s (BL-178, ip/edp/edp_ssc_dbg.c) has the same builds and the same hook.
  */
-#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+#if SILMA_EXTRAS
 #define svc_dbg_efuse(req, t, a)                    \
 	do {                                        \
 		if ((req) == DBG_CMD_EFUSE_DUMP)    \
@@ -249,21 +250,17 @@ void svc_dbg_run(uint8_t ev) BANKED;
 	} while (0)
 #endif
 /*
- * the audio debug command C5 48 o v (spec/audio/README.md S8) inside svc_dbg_run(): the images
- * with the audio output (lib/audio_image.h) link svc/svc_audio_dbg.c; the others do not link it and
- * get empty hooks, as INT1 refuses C5 48 there (kernel/int1.h INT1_AUDIO_IMAGE)
+ * the audio debug command C5 48 o v (spec/audio/README.md S8) inside svc_dbg_run(): the DEBUG
+ * images with the audio output (lib/audio_image.h) link svc/svc_audio_dbg.c; the others get an
+ * empty hook, as INT1 refuses C5 48 there (kernel/int1.h INT1_AUDIO_IMAGE)
  */
-#if SILMA_AUDIO_OUT
+#if SILMA_DEBUG && SILMA_AUDIO_OUT
 void svc_audio_dbg(uint8_t op, uint8_t v) BANKED;
-void svc_audio_dbg_tick(void) BANKED;
 #else
 #define svc_audio_dbg(op, v) \
 	do {                 \
 		(void)(op);  \
 		(void)(v);   \
-	} while (0)
-#define svc_audio_dbg_tick() \
-	do {                 \
 	} while (0)
 #endif
 /**
@@ -297,7 +294,8 @@ void svc_hdmi_run(uint8_t ev);
  * @pic_aspect: picture aspect field of the AVI infoframe as read (POLICY_PIC_*: M1:M0 of CTA-861 in
  *              bits 5:4; POLICY_PIC_NONE without an AVI, on a DVI or DP input; design:aspect)
  * @limited: the source sends limited-range RGB (16-235): the AVI Q1:Q0 field, else the default of
- *           the video format (CTA-861: every VIC but 0 and 1); false on a DVI or DP input
+ *           the video format (CTA-861: every VIC but 0 and 1); false on a DVI input; on DP the
+ *           range bit of the stream attributes
  *           (design:range; svc_disp expands it when the range setting is auto)
  * @known: the record holds a published timing: set with it, cleared with the EV_IN_LOST that ends
  *         it (a loss, a re-measure, an input outside the mode list; in a DP build also no input
@@ -517,12 +515,24 @@ uint32_t svc_disp_sync_clocks(void) BANKED;
 struct mode_decision;
 
 /**
- * svc_disp_refusal() - the mode policy's last decision, for the refused card (design:refusal-card)
+ * svc_disp_refusal() - the last decision of the mode policy, or the DP receiver's own refusal in
+ * its place, for the refused card (design:refusal-card)
  *
  * Return: the decision; after a refusal its reason, unit, lim_lo and lim_hi are the refusal facts
  * (design:refusal-facts), valid until the next decision. Context: main context.
  */
 const struct mode_decision XDATA *svc_disp_refusal(void) BANKED;
+
+/**
+ * svc_disp_oor_card() - ask for the refused card of an input its receiver cannot measure
+ *
+ * For the HDMI receiver's RXS_OOR (rate or format outside the mode list): no timing and no range to
+ * name, so the card's range row says `Timing` and a dash (design:refusal-card).
+ *
+ * Return: true = asked for; false = not now (the backlight is off, or the display path holds
+ * another refusal or fault), ask again. Context: main context.
+ */
+bool svc_disp_oor_card(void) BANKED;
 
 struct panel_facts;
 
@@ -1010,8 +1020,10 @@ inline void svc_lab_blk_init(void)
 #if SILMA_DP
 void svc_dp_pass(void) BANKED;
 void svc_dp_rx_up(void) BANKED;
-void svc_dp_replug(void) BANKED; /* DEBUG images */
+void svc_dp_replug(void) BANKED; /* images with the audio output */
 uint8_t svc_dp_idle(void) BANKED;
+struct mode_decision;
+void svc_dp_refusal(struct mode_decision XDATA *d) BANKED;
 /*
  * 1 once a pass has seen nothing attached to the USB-C port until one sees a source, and while the
  * DP input stays off: no DP source waits for an answer (the kernel's idle, design:idle). Written by
@@ -1021,6 +1033,8 @@ extern uint8_t XDATA svc_dp_away;
 void svc_input_hdmi(uint8_t ev) BANKED;
 void svc_input_hdmi_idle(void) BANKED;
 void svc_input_dp(uint8_t ev) BANKED;
+uint8_t svc_input_dp_refused(void) BANKED;
+uint8_t svc_input_refused(struct mode_decision XDATA *d) BANKED;
 uint8_t svc_input_glitch_old(void) BANKED;
 void svc_input_armed(void) BANKED;
 uint8_t svc_input_nosig(uint16_t XDATA *t_nosig) BANKED;
@@ -1055,6 +1069,12 @@ uint8_t svc_input_dp_retrain(void) BANKED;
  * constant, so the display service's test of it compiles to nothing)
  */
 #define svc_input_glitch_old()   0u
+
+/*
+ * svc_input_refused() - build without the DP receiver: the mode policy alone refuses an input
+ * (compiles to nothing)
+ */
+#define svc_input_refused(d)     ((void)(d), 0u)
 
 /*
  * svc_input_nosig() - build without the DP receiver: never a DP input shown, the no-signal origin
@@ -1199,9 +1219,19 @@ void svc_audio_values(const uint8_t XDATA *live) BANKED;
  * Return: 1 = yes, 0 = idle (a save may still wait for its time)
  */
 uint8_t svc_set_writing(void) BANKED;
+
+/**
+ * svc_audio_ev() - audio service: one step of the served EDID and of the audio output
+ * @ev: the kernel event (EV_TIMER, started by the setting Audio or C5 48)
+ *
+ * Context: main context, kernel event loop; BANKED: HICODE, where the display and receiver
+ * queries and the hot-plug verb are.
+ */
+void svc_audio_ev(uint8_t ev) BANKED;
 #define SVC_AUDIO_SETTING(id) ((id) == SV_VOLUME || (id) == SV_AUDIO_MUTE || (id) == SV_AUDIO)
 #else
 #define svc_audio_values(live) ((void)(live))
+#define svc_audio_ev(ev)       ((void)(ev))
 #define SVC_AUDIO_SETTING(id)  0
 #endif
 

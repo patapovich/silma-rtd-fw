@@ -49,6 +49,21 @@ static void pwr_wake(void)
 	} else {
 		hr_put8(HR_PWR_STATE, HR_PWR_AWAKE);
 		k_post(SVC_PANEL, EV_PNL_WAKE);
+		k_post(SVC_LED, EV_RUN); /* searching until the picture (P4): it may be refused */
+	}
+}
+
+/* a timing or a shown input ends the saving (P4) or the key wake (KW7) */
+static void pwr_end(void)
+{
+	uint8_t st = rxp.st;
+
+	rxp.st = 0u; /* a later loss shows its own card */
+	if (st & RXPW_SAVING) {
+		pwr_wake();
+	} else if (st & RXPW_KEYED) {
+		hr_put8(HR_PWR_STATE, HR_PWR_AWAKE);
+		k_post(SVC_LED, EV_RUN); /* the key wake kept the no-signal look */
 	}
 }
 
@@ -91,11 +106,7 @@ uint16_t svc_hdmi_pwr_left(void) BANKED
 bool svc_hdmi_pwr_look(void) BANKED
 {
 	if (svc_input_nosig(&rxp.t_nosig) != 0u) {
-		if (rxp.st & RXPW_SAVING) {
-			rxp.st = 0u;
-			pwr_wake();
-		}
-		rxp.st = 0u; /* a later loss shows its own card; KW7 */
+		pwr_end();
 		return true;
 	}
 	if (((rxp.st & RXPW_SAVING) != 0u || pwr_since() >= PWR_NOSIGNAL_MS) &&
@@ -155,16 +166,16 @@ void svc_hdmi_pwr_step(void) BANKED
 }
 
 /**
- * svc_hdmi_pwr_wake() - a published timing or video at the measure start while saving
+ * svc_hdmi_pwr_wake() - a published timing, or video at the measure start while saving
  *
- * spec/power/power.md P4, P4a: the panel's power-on.
+ * spec/power/power.md P4, P4a: the panel's power-on while saving; KW7: the end of a key wake. The
+ * LED searches until the picture is on.
  *
  * Context: main (svc_hdmi).
  */
 void svc_hdmi_pwr_wake(void) BANKED
 {
-	rxp.st = 0u; /* the card may come again (P4a) */
-	pwr_wake();
+	pwr_end(); /* the card may come again (P4a) */
 }
 
 /**

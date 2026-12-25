@@ -396,13 +396,15 @@ def main():
         w('};\n\n/* clang-format on */\n#if SILMA_DEBUG\n')
         com('poke: a inside an entry whose gate bits are all set and no bit of v outside its mask; first (hi, lo), '
             'last (hi, lo), mask, gate')
-        w('#define POKE_ENTRY_SIZE 6u\n#define POKE_ENTRIES    %du\n' % len(po))
+        w('#define POKE_ENTRY_SIZE 6u\n#define POKE_ENTRIES    %du\n' % max(len(po), 1))
         com('One row per entry.')
         w('/* clang-format off */\n')
         w('static const uint8_t CODE poke_tab[POKE_ENTRIES * POKE_ENTRY_SIZE] = {\n')
         for f, l, m, g in po:
             w('\t0x%02Xu, 0x%02Xu, 0x%02Xu, 0x%02Xu, 0x%02Xu, 0x%02Xu,   /* %04X-%04X mask %02X %s */\n' % (
                 f >> 8, f & 0xFF, l >> 8, l & 0xFF, m, g, f, l, m, gname(g)))
+        if not po:   # C has no empty table: an entry that holds no address (first above last)
+            w('\t0xFFu, 0xFFu, 0x00u, 0x00u, 0x00u, 0x00u,   /* no poke allowed */\n')
         w('};\n\n/* clang-format on */\n#endif\n#endif\n')
         if lab:
             w('\n#if SILMA_LAB\n')

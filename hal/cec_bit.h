@@ -10,20 +10,11 @@
 
 #include "hal/cec_timing.h"
 #include "kernel/kshared.h"
+#include "lib/extras_image.h"
 #include "port/compiler.h"
 
-#ifndef SILMA_DEBUG
-#define SILMA_DEBUG 0 /* DEBUG build: set by the Makefile */
-#endif
-#ifndef SILMA_LAB
-#define SILMA_LAB 0 /* LAB build: set by the Makefile */
-#endif
-#ifndef SILMA_DP
-#define SILMA_DP 0 /* DP build: set by the Makefile */
-#endif
-
-/* the images with the engine: DEBUG, not LAB (main area), not DP (XDATA) */
-#define CEC_SOFT_IMAGE (SILMA_DEBUG && !SILMA_LAB && !SILMA_DP)
+/* the images with the engine: DEBUG, not LAB (main area), not DP and not a small XDATA */
+#define CEC_SOFT_IMAGE SILMA_EXTRAS
 
 #if CEC_SOFT_IMAGE
 

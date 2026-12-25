@@ -26,8 +26,8 @@
 
 /**
  * struct dprx_mode - the DP input's mode as the source describes it
- * @t: the timing (DPRX_MODE_OK only): totals, active sizes, sync widths, polarity and the pixel
- *     clock from M / N; the measure periods are 0
+ * @t: the timing (DPRX_MODE_OK; DPRX_MODE_BAD with @why DP_MSA_BW or DP_MSA_MADE): totals, active
+ * sizes, sync widths, polarity and the pixel clock from M / N; the measure periods are 0
  * @msa: the attributes as received (DPRX_MODE_BAD and DPRX_MODE_OK)
  * @vbid: the interlace bit of the VB-ID, 1 when every read that agreed on the attributes saw it
  * @link_bw: the trained link's rate code (DPCD 0x100)

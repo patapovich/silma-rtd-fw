@@ -7,9 +7,13 @@ Step tables for the sequencer from the sequence files (spec/seq/README.md, "Step
 
 spec/seq/tables.tsv names the tables of every image; spec/seq/tables_dp.tsv those of the DP receiver, linked only by
 the DP build (make DP=1, chip/<chip>/seq_tables_dp.c and .h; --with dp puts them into the JSON for that build's
-gates). A table is a run of steps of one sequence file. Every step of a table must
-have a table form; a step that has none is REFUSED: the generator stops with an error that names the file, the
-step and the rule, and the step stays C. Rules (one id each, quoted in the error):
+gates). The rows name the registers of one chip, that of target.py's first board. Another chip has a manifest of its
+own, spec/seq/tables_<chip>.tsv, with the tables its images use; every step is carried over by the functional name of
+its register (carry() below) and refused when the register or a field is not the same there.
+
+A table is a run of steps of one sequence file. Every step of a table must have a table form; a step that has none is
+REFUSED: the generator stops with an error that names the file, the step and the rule, and the step stays C. Rules
+(one id each, quoted in the error):
 
   SEQ-OP       the op has no table form (only W, RMW, POLL, WAIT and NOTE do; NOTE adds no step)
   SEQ-CORE     SFR, SFRBIT or CAL step: core registers and procedures stay C
@@ -30,14 +34,16 @@ step and the rule, and the step stays C. Rules (one id each, quoted in the error
   SEQ-ISR      an interrupt handler also writes the register
   SEQ-WAIT     a wait or poll timeout that is not a number of us or ms, or a poll without an error code
   SEQ-VALUE    a mask or value that is not one byte
+  SEQ-CARRY    another chip: the register has no row there, or its bits under the mask are other fields
 
 Outputs: chip/<chip>/seq_tables.c and .h (committed, D-R4; --check compares them with a fresh generation and
 fails when they are stale) and, with --json, every table row for the gates (S2.1c) and the spec player.
 """
 import argparse
-import hashlib
+import collections
 import csv
 import glob
+import hashlib
 import json
 import os
 import re
@@ -51,6 +57,7 @@ from style import cfmt  # noqa: E402
 import target  # noqa: E402
 
 CHIP = target.load(ROOT).chip
+Chip = collections.namedtuple('Chip', 'name regs nw isr')     # what step_of() asks about a chip
 TABLE_COLS = ('table', 'file', 'steps', 'note')
 
 # opcodes of the step stream: the numbers of lib/seq.h (the sequencer); seq_tables.c asserts them
@@ -91,13 +98,13 @@ def hexbyte(s, what):
     return int(s, 16)
 
 
-def isr_written(root):
+def isr_written(root, chip):
     """addresses written by interrupt code (kernel/isr_*.c, kernel/tick.s). The debug slave's poke path
     (DEBUG builds) is not counted: a poke is a manual bench write, as for the C code today"""
     names = {}
     # register names of the generated header: <NAME>_REG 0xNNNNu, and the aliases <NAME>_REG <OTHER>_REG
     alias = {}
-    for h in glob.glob(os.path.join(root, 'chip', CHIP, 'fields.h')):
+    for h in glob.glob(os.path.join(root, 'chip', chip, 'fields.h')):
         for m in re.finditer(r'#define\s+(\w+_REG)\s+(?:0x([0-9A-Fa-f]{4})u?\b|(\w+_REG)\b)', open(h).read()):
             if m.group(2):
                 names[m.group(1)] = int(m.group(2), 16)
@@ -184,8 +191,55 @@ def wait_us(s):
     return int(n) * (1000 if u == 'ms' else 1)
 
 
-def step_of(f, r, regs, nw, isr):
+def bit_fields(rows):
+    """register rows -> per bit 7:0 the fields that own it (a register may name its bits twice): (last part of the
+    key, lowest bit, access); every reserved field is the same one"""
+    out = [set() for _ in range(8)]
+    for x in rows:
+        if x['_field']:
+            lo = (x['_mask'] & -x['_mask']).bit_length() - 1
+            for b in range(8):
+                if x['_mask'] >> b & 1:
+                    out[b].add(('-', 0, 'RSV') if x['access'] == 'RSV' else (x['key'].split('.')[-1], lo, x['access']))
+    return out
+
+
+def carry(r, home, here):
+    """a row written for the chip home -> the same step on the chip here; raises Refused. The register is the one of
+    the same functional name there, without a name the one at the same key; every bit the step touches has to belong
+    to a field of the same name, place and access. A whole-byte write also goes to a register whose byte one of the two
+    tables leaves undivided, if it writes 0 to the bits reserved there. The value is home's: nothing says that it was
+    tried on the other chip"""
+    if r['op'] not in ('W', 'RMW', 'POLL'):
+        return r
+    akey = '.'.join(r['key'].split('.')[:2])
+    rows = [x for x in home.regs if '.'.join(x['key'].split('.')[:2]) == akey]
+    name = next((x['name'] for x in rows if x['name']), '')
+    there = [x for x in here.regs if (x['name'] == name if name else '.'.join(x['key'].split('.')[:2]) == akey)]
+    if not there:
+        raise Refused('SEQ-CARRY  %s (%s) has no row in spec/chip/%s/regs.tsv' % (name or 'register', akey, here.name))
+    mask = 0xFF if r['op'] == 'W' else hexbyte(r['mask'], 'mask')
+    a, b = bit_fields(rows), bit_fields(there)
+    bad = [i for i in range(7, -1, -1) if mask >> i & 1 and a[i] != b[i] and not a[i] & b[i]]
+    if bad and r['op'] == 'W' and any(len(set().union(*x)) == 1 and all(x) for x in (a, b)):
+        val = r['value'].strip()     # undivided on one side
+        zero = re.fullmatch(r'0x[0-9A-Fa-f]{1,2}', val) and int(val, 16)
+        bad = [i for i in bad if ('-', 0, 'RSV') in b[i] and (zero is None or zero >> i & 1)]
+    if bad:
+        n = bad[0]
+        raise Refused('SEQ-CARRY  %s bit %d is %s on %s, %s on %s' % (name or akey, n, sorted(a[n]), home.name,
+                                                                      sorted(b[n]), here.name))
+    key = '.'.join(there[0]['key'].split('.')[:2])
+    tail = r['key'].split('.')[2:]
+    if tail and not any(x['key'] == '.'.join([key] + tail) for x in there):
+        tail = []
+    addr = there[0]['_addr']
+    return dict(r, key='.'.join([key] + tail), target='%s:0x%04X' % (key.split('.')[0], addr))
+
+
+def step_of(f, r, chip):
     """one spec row -> (op, address, operand bytes, json row); raises Refused"""
+    regs, nw, isr = chip.regs, chip.nw, chip.isr
     op = r['op']
     if op == 'NOTE':
         return None
@@ -229,10 +283,10 @@ def step_of(f, r, regs, nw, isr):
     key = row['key']
     at = [x for x in regs if x['_addr'] == addr]
     if not at:
-        raise Refused('SEQ-KEY    0x%04X has no row in spec/chip/%s/regs.tsv' % (addr, CHIP))
+        raise Refused('SEQ-KEY    0x%04X has no row in spec/chip/%s/regs.tsv' % (addr, chip.name))
     named = [x for x in regs if x['key'] == key or x['key'].startswith(key + '.')]
     if key in ('', '-') or not named:
-        raise Refused('SEQ-KEY    key %r is not in spec/chip/%s/regs.tsv' % (key, CHIP))
+        raise Refused('SEQ-KEY    key %r is not in spec/chip/%s/regs.tsv' % (key, chip.name))
     if any(x['_addr'] != addr for x in named):
         raise Refused('SEQ-KEY    key %s is at 0x%04X, target is 0x%04X' % (key, named[0]['_addr'], addr))
     mask = 0xFF
@@ -290,12 +344,23 @@ def select(rows, spec_steps, where):
     return out
 
 
-def generate(spec, manifest='tables.tsv'):
-    root = os.path.dirname(os.path.abspath(spec))
-    regs = gen_regs.load(CHIP, os.path.join(spec, 'chip', CHIP, 'regs.tsv'))
+def load_chip(spec, name):
+    regs = gen_regs.load(name, os.path.join(spec, 'chip', name, 'regs.tsv'))
     for x in regs:
         x['_addr'] = int(x['addr'], 16) if re.fullmatch(r'0x[0-9A-Fa-f]{4}', x['addr']) and x['page'] != 'SFR' else -1
-    nw, isr = nw_ranges(spec), isr_written(root)
+    return Chip(name, regs, nw_ranges(spec), isr_written(os.path.dirname(os.path.abspath(spec)), name))
+
+
+def own_manifest(spec):
+    """the manifest of a chip the rows are not written for, or None"""
+    m = 'tables_%s.tsv' % CHIP
+    return m if os.path.exists(os.path.join(spec, 'seq', m)) else None
+
+
+def generate(spec, manifest='tables.tsv'):
+    here = load_chip(spec, CHIP)
+    home = load_chip(spec, target.load(ROOT, target.FIRST_BOARD).chip) if manifest == own_manifest(spec) else None
+    regs = here.regs
     man = os.path.join(spec, 'seq', manifest)
     tables, errs = [], []
     trows = list(csv.DictReader(open(man, newline=''), delimiter='\t'))
@@ -311,7 +376,10 @@ def generate(spec, manifest='tables.tsv'):
         steps, slots = [], []
         for r in select(rows, t['steps'], 'table ' + t['table']):
             try:
-                s = step_of(t['file'], r, regs, nw, isr)
+                if home:
+                    step_of(t['file'], r, home)     # what the first chip refuses is refused here too
+                    r = carry(r, home, here)
+                s = step_of(t['file'], r, here)
             except Refused as e:
                 errs.append('spec/seq/%s.tsv step %s (table %s): REFUSED %s' % (t['file'], r['step'], t['table'], e))
                 continue
@@ -321,6 +389,8 @@ def generate(spec, manifest='tables.tsv'):
             s.update(file=t['file'], what=r.get('name', ''), words=reg_words(s, regs) if 'addr' in s else '')
             if 'slot' in s and s['slot'] not in slots:
                 slots.append(s['slot'])
+            if home:
+                s.pop('evidence', None)     # it was seen on the first chip, not on this one
             steps.append(s)
         tables.append({'table': t['table'], 'file': t['file'], 'range': t['steps'], 'steps': steps,
                        'params': slots})
@@ -522,6 +592,12 @@ def render(tables, manifest='tables.tsv', stem='seq_tables'):
     return '\n'.join(h) + '\n', '\n'.join(c).rstrip('\n') + '\n'
 
 
+def table_sets(spec):
+    """SETS of the chip: one with a manifest of its own has that set only (no DP receiver)"""
+    m = own_manifest(spec)
+    return ((m, 'seq_tables', None),) if m else SETS
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--spec', default=os.path.join(ROOT, 'spec'))
@@ -532,7 +608,7 @@ def main():
                     help='the JSON also carries the tables of this switched set (the build links them)')
     a = ap.parse_args()
     files, tables, seen, linked = {}, [], set(), []
-    for manifest, stem, switch in SETS:
+    for manifest, stem, switch in table_sets(a.spec):
         ts = generate(a.spec, manifest)
         dup = sorted({t['table'] for t in ts} & seen)
         if dup:

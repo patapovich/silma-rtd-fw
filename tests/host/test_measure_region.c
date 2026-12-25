@@ -21,12 +21,15 @@ static uint8_t reg_mem[0x10000];
 
 #include "ip/measure/measure.c"
 
+/* the table played last */
+static const uint8_t *last_table;
+
 uint8_t seq_run(const uint8_t SEQ_CODE *table, const uint8_t XDATA *params,
 		struct seq_ctx XDATA *ctx)
 {
-	(void)table;
 	(void)params;
 	(void)ctx;
+	last_table = table;
 	return SEQ_DONE;
 }
 
@@ -40,17 +43,19 @@ void hdmirx_mac_sync_invert(bool h, bool v)
 	(void)v;
 }
 
-#define IN_CTRL    0x3040u
-#define IN_FLAGS   0x3041u
-#define DISP_CTRL  0x3045u
-#define DISP_FLAGS 0x3046u
-#define TIMEOUT    0x80u
-#define OVERFLOW   0x40u
-#define UNTOUCHED  0xA5A5A5A5ul
-#define OFF_FLAGS  0x3003u
-#define OFF_HALF   0x40u
-#define OFF_V_OVER 0x20u
-#define OFF_H_OVER 0x10u
+#define IN_CTRL      0x3040u
+#define IN_FLAGS     0x3041u
+#define DISP_CTRL    0x3045u
+#define DISP_FLAGS   0x3046u
+#define TIMEOUT      0x80u
+#define OVERFLOW     0x40u
+#define UNTOUCHED    0xA5A5A5A5ul
+#define OFF_FLAGS    0x3003u
+#define OFF_HALF     0x40u
+#define OFF_V_OVER   0x20u
+#define OFF_H_OVER   0x10u
+#define OFF_V_OVER_D 0x02u
+#define OFF_H_OVER_D 0x01u
 
 static uint32_t count_in;
 static uint32_t count_disp;
@@ -131,6 +136,30 @@ static void test_offline_flags(void)
 	EXPECT(offline_result(TIMEOUT | OFF_HALF) == MEASURE_ERROR, "off-line: both refused");
 	EXPECT(offline_result(OFF_V_OVER) == MEASURE_ERROR, "off-line: V overflow refused");
 	EXPECT(offline_result(OFF_H_OVER) == MEASURE_ERROR, "off-line: H overflow refused");
+	EXPECT(offline_result(OFF_V_OVER_D) == MEASURE_ERROR, "off-line: digital V overflow");
+	EXPECT(offline_result(OFF_H_OVER_D) == MEASURE_ERROR, "off-line: digital H overflow");
+}
+
+/*
+ * The watch of a shown picture: a good result keeps the measure running; one with an error flag
+ * stops it and the next look starts it again (a digital overflow stays until the stop)
+ */
+static void test_watch_restart(void)
+{
+	struct video_timing t;
+
+	memset(reg_mem, 0, sizeof(reg_mem));
+	meas.online_go = false;
+	meas.phase = MEAS_PH_RESULT;
+	last_table = NULL;
+	EXPECT(measure_watch_poll(&t) == MEASURE_WATCH_POP, "watch: a good result is a pop");
+	EXPECT(!last_table && meas.phase == MEAS_PH_SYNC, "watch: the measure runs on");
+	reg_mem[OFF_FLAGS] = OFF_H_OVER_D;
+	meas.phase = MEAS_PH_RESULT;
+	EXPECT(measure_watch_poll(&t) == MEASURE_WATCH_ERROR, "watch: overflow is a bad pop");
+	EXPECT(last_table == seq_meas_stop, "watch: the measure stopped with it");
+	EXPECT(measure_watch_poll(&t) == MEASURE_WATCH_NONE, "watch: no result at the restart");
+	EXPECT(last_table == seq_meas_go && meas.phase == MEAS_PH_SYNC, "watch: started again");
 }
 
 /* a count into its register pair (high bits, low byte): the registers hold the count - 1 */
@@ -174,6 +203,7 @@ static void test_offline_read(void)
 int main(void)
 {
 	test_offline_flags();
+	test_watch_restart();
 	test_offline_read();
 	test_start();
 	test_read_ok();

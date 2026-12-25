@@ -152,6 +152,22 @@ static void expect_fail(const struct dp_msa *m, uint8_t bw, uint8_t lanes, uint8
 	EXPECT(memcmp(&t, &before, sizeof(t)) == 0, "%s: record changed", what);
 }
 
+/* the link too slow: refused, and the record holds the frame with its pixel clock @khz */
+static void expect_slow(const struct dp_msa *m, uint8_t bw, uint8_t lanes, uint32_t khz,
+			const char *what)
+{
+	struct video_timing t;
+
+	memset(&t, FILL, sizeof(t));
+	EXPECT(dp_msa_check(m, bw, lanes, &t) == DP_MSA_BW, "%s: refused", what);
+	EXPECT(t.h_total == m->h_total && t.v_total == m->v_total && t.h_active == m->h_active &&
+		       t.v_active == m->v_active && t.polarity == m->polarity,
+	       "%s: the record has the frame", what);
+	/* M is a whole number: up to 3 kHz below the clock it was made from */
+	EXPECT(t.pixel_khz <= khz && t.pixel_khz + 3u >= khz, "%s: %lu kHz, want %lu", what,
+	       (unsigned long)t.pixel_khz, (unsigned long)khz);
+}
+
 static void refusals(void)
 {
 	struct dp_msa m;
@@ -189,13 +205,13 @@ static void refusals(void)
 	expect_fail(&m, DPCD_LINK_BW_5_4, 4u, DP_MSA_FMT, "format code 3");
 	mode_1080p(&m);
 	m.mvid = 32u * N_ASYNC;
-	expect_fail(&m, DPCD_LINK_BW_5_4, 4u, DP_MSA_BW, "M / N 32");
+	expect_slow(&m, DPCD_LINK_BW_5_4, 4u, 0u, "M / N 32");
 	/* 1080p60 RGB 8 bits = 3564 Mbit/s: not on RBR x 1 (1296) nor HBR x 1 (2160) */
 	mode_1080p(&m);
 	m.mvid = mvid_of(148500u, DPCD_LINK_BW_1_62, N_ASYNC);
-	expect_fail(&m, DPCD_LINK_BW_1_62, 1u, DP_MSA_BW, "1080p60 RBR x1");
+	expect_slow(&m, DPCD_LINK_BW_1_62, 1u, 148500u, "1080p60 RBR x1");
 	m.mvid = mvid_of(148500u, DPCD_LINK_BW_2_7, N_ASYNC);
-	expect_fail(&m, DPCD_LINK_BW_2_7, 1u, DP_MSA_BW, "1080p60 HBR x1");
+	expect_slow(&m, DPCD_LINK_BW_2_7, 1u, 148500u, "1080p60 HBR x1");
 }
 
 /* other zero fields, axis equality, rate and lane codes, wide formats, M / N bits */
@@ -240,7 +256,7 @@ static void edges(void)
 	m.mvid = mvid_of(148500u, DPCD_LINK_BW_2_7, N_ASYNC);
 	EXPECT(dp_msa_check(&m, DPCD_LINK_BW_2_7, 2u, &t) == DP_MSA_OK, "1080p60 HBR x2");
 	m.misc0 = 0x82u;
-	expect_fail(&m, DPCD_LINK_BW_2_7, 2u, DP_MSA_BW, "1080p60 4:2:2 16 bits HBR x2");
+	expect_slow(&m, DPCD_LINK_BW_2_7, 2u, 148500u, "1080p60 4:2:2 16 bits HBR x2");
 	/* 640x480 at 25.175 MHz on one and two RBR lanes */
 	mode_1080p(&m);
 	m.mvid = mvid_of(25175u, DPCD_LINK_BW_1_62, N_ASYNC);
@@ -277,7 +293,7 @@ static void capacity_edge(void)
 			       "rate %02x x%u at %lu kHz", bws[k], lane_counts[l],
 			       (unsigned long)cap);
 			m.mvid = cap + 1u;
-			expect_fail(&m, bws[k], lane_counts[l], DP_MSA_BW,
+			expect_slow(&m, bws[k], lane_counts[l], cap + 1u,
 				    "1 kHz over the capacity");
 		}
 	}

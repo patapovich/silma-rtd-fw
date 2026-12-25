@@ -7,6 +7,9 @@
 #ifndef SILMA_FIRST_CORE_H
 #define SILMA_FIRST_CORE_H
 
+#include <stdbool.h>
+#include <stdint.h>
+
 #include "port/compiler.h"
 
 #ifdef SILMA_FIRST_CORE
@@ -62,6 +65,22 @@ uint16_t first_bank_code(uint8_t page) BANKED;
  * Context: boot, main context.
  */
 void first_core_rec(uint8_t t, uint8_t a, uint8_t detail, const uint8_t XDATA *res, uint8_t n);
+
+/**
+ * first_core_look_begin() - the panel look is under way, as the group of tests it is in the other
+ * images: a start that dies in it leaves it out the next time
+ *
+ * Return: false when an earlier start of this build died there: leave the panel off.
+ * Context: main context, the show look only, after first_core_tests().
+ */
+bool first_core_look_begin(void);
+
+/**
+ * first_core_look_end() - it came to its end
+ *
+ * Context: main context, after first_core_look_begin().
+ */
+void first_core_look_end(void);
 
 /* the records of this start: t, a, state, detail, n, 8 header bytes, n result bytes each */
 extern uint8_t XDATA first_core_log[];

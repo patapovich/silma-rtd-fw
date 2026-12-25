@@ -43,6 +43,14 @@
 
 static const uint16_t one[] = { 1u };
 
+/* the backlight as svc_panel_bl_lit() gives it (the fake's weak one says lit) */
+static bool bl_lit = true;
+
+bool svc_panel_bl_lit(void)
+{
+	return bl_lit;
+}
+
 /*
  * svc_disp_run(), then the decision steps the service posts to itself (EV_DISP_PLAN, one per
  * kernel pass on the chip) until none is pending
@@ -684,6 +692,44 @@ static void test_mode_change(void)
 	EXPECT(bypass_since(mark), "N30 again: 1:1 bypass");
 	EXPECT(!posted(SVC_OSD, EV_OSD_UNSUPP, mark), "N30 again: no unsupported card");
 	EXPECT_EQ(last("scaler_display_timing", mark)->arg[0], grid_mode("N30")->dh);
+}
+
+/*
+ * design:refusal-card: a refused input in the dark (power-on, or it woke the panel): the card waits
+ * for the backlight; a loss ends the wait, and an input its receiver cannot measure
+ * (svc_disp_oor_card()) never takes the place of a refusal that is there
+ */
+static void test_refused_dark(void)
+{
+	uint16_t mark;
+
+	fake_reset();
+	disp_run(EV_START);
+	bl_lit = false;
+	EXPECT(!svc_disp_oor_card(), "no card in the dark");
+	publish_mode(grid_mode("R50"));
+	disp_run(EV_IN_TIMING);
+	disp_run(EV_TIMER);
+	EXPECT(!posted(SVC_OSD, EV_OSD_UNSUPP, 0u), "dark: no card yet");
+	EXPECT(last("k_timer_start", 0u)->arg[0] == TMR_DISP, "dark: it looks again");
+	bl_lit = true;
+	EXPECT(!svc_disp_oor_card(), "the refusal's own facts stay");
+	mark = fake_calls();
+	disp_run(EV_TIMER);
+	EXPECT(posted(SVC_OSD, EV_OSD_UNSUPP, mark), "lit: the card");
+	mark = fake_calls();
+	disp_run(EV_TIMER);
+	EXPECT(fake_calls() == mark, "one card, no more looks");
+
+	bl_lit = false;
+	disp_run(EV_IN_LOST);
+	disp_run(EV_IN_TIMING);
+	disp_run(EV_IN_LOST);
+	bl_lit = true;
+	mark = fake_calls();
+	disp_run(EV_TIMER);
+	EXPECT(fake_calls() == mark, "the input went in the dark: no card");
+	EXPECT(svc_disp_oor_card() && posted(SVC_OSD, EV_OSD_UNSUPP, mark), "OOR, lit: its card");
 }
 
 /* the reference decision of aspect-grid mode @id at setting @aspect (tests/host/aspect_grid.tsv) */
@@ -1755,12 +1801,80 @@ static void test_plan_steps(void)
 	disp_run(EV_DISP_ASPECT);
 }
 
+#if SILMA_DP
+/* the input service of the DP build as far as the display service asks it */
+static uint8_t in_refused; /* svc_input_refused() answer */
+
+uint8_t svc_input_refused(struct mode_decision XDATA *d)
+{
+	if (in_refused != 0u) {
+		memset(d, 0, sizeof(*d));
+		d->reason = POLICY_REASON_HT_COUNTER;
+		d->unit = POLICY_UNIT_PX;
+		d->lim_hi = 4095u;
+	}
+	return in_refused;
+}
+
+uint8_t svc_input_glitch_old(void)
+{
+	return 0u;
+}
+
+void svc_input_armed(void)
+{
+	k_post(SVC_HDMI, EV_DISP_ARMED);
+}
+
+/* a timing its receiver refused: black, the refused card, no plan, even for the held timing */
+static void test_receiver_refused(void)
+{
+	uint16_t from;
+
+	boot_to_active();
+	from = fake_calls();
+	in_refused = 1u;
+	disp_run(EV_IN_TIMING); /* the same timing, now on a link too slow for it */
+	EXPECT(!svc_disp_shown() && last("scaler_frame_sync", from) &&
+		       last("scaler_frame_sync", from)->arg[0] == 0u,
+	       "%s", "refused: the picture goes black");
+	EXPECT(posted(SVC_OSD, EV_OSD_UNSUPP, from) && !posted(SVC_OSD, EV_OSD_SIGNAL, from), "%s",
+	       "refused: its card");
+	EXPECT(!posted(SVC_PANEL, EV_DISP_STREAM, from) && !posted(SVC_DISP, EV_DISP_PLAN, from),
+	       "%s", "refused: no plan, no stream");
+	EXPECT(svc_disp_refusal()->reason == POLICY_REASON_HT_COUNTER &&
+		       svc_disp_refusal()->lim_hi == 4095u,
+	       "%s", "the card's facts are the receiver's");
+	from = fake_calls();
+	disp_run(EV_TIMER);
+	EXPECT(fake_calls() == from, "%s", "nothing is tried again by itself");
+	(void)svc_disp_aspect_set(POLICY_ASPECT_NATIVE);
+	disp_run(EV_DISP_ASPECT);
+	EXPECT(!posted(SVC_OSD, EV_OSD_UNSUPP, from) && !posted(SVC_PANEL, EV_DISP_STREAM, from),
+	       "%s", "a new aspect: still refused, no second card");
+	(void)svc_disp_aspect_set(POLICY_ASPECT_DEFAULT);
+	in_refused = 0u;
+	from = fake_calls();
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	disp_run(EV_TIMER);
+	EXPECT(svc_disp_shown() && posted(SVC_OSD, EV_OSD_SIGNAL, from), "%s",
+	       "the same timing accepted: planned anew and shown");
+}
+#else
+static void test_receiver_refused(void)
+{
+}
+#endif
+
 int main(void)
 {
 	/* design:aspect: no EV_START reaches the service at boot, the cleared memory is the default
 	 */
 	EXPECT_EQ(svc_disp_aspect(), POLICY_ASPECT_DEFAULT);
 	test_loss_and_return();
+	test_refused_dark();
 	test_return_faults_cleared();
 	test_lost_in_stream();
 	test_return_vtotal_new_plan();
@@ -1788,5 +1902,6 @@ int main(void)
 	test_dither();
 	test_fine_tune();
 	test_plan_steps();
+	test_receiver_refused();
 	return expect_summary("svc_disp");
 }

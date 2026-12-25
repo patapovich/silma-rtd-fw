@@ -1,5 +1,5 @@
 step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
-1	NOTE	block: digital volume, DAC and outputs (spec/audio/README.md A13-A18, O1-O5); writers ip/audio/audio_dvc.c, ip/audio/audio_dac.c, board/pcb800869/audio_out.c	-	-	-	const	-	DEBUG images without LAB, after Audio On or C5 48 04 01; the order and the times are svc/svc_audio.c	-	-	main	-	-	-
+1	NOTE	block: digital volume, DAC and outputs (spec/audio/README.md A13-A18, O1-O5); writers ip/audio/audio_dvc.c, ip/audio/audio_dac.c, board/pcb800869/audio_out.c	-	-	-	const	-	every image but LAB, after Audio On or C5 48 04 01; the order and the times are svc/svc_audio.c	-	-	main	-	-	-
 2	NOTE	rule AUD.AMP: the amplifier mute	-	-	-	const	-	FE24 = 1 is the one value the audio code writes (board_amp_mute); amp_release = forbidden, spec/board/pcb800869_audio.tsv	-	-	main	-	-	-
 3	W	MCU:0xFE24	-	0x01	-	const	SYS_PIN_AMP_MUTE = 1: muted	first step of the start and of every mute	-	-	main	MFE.24	-	-
 4	NOTE	verb audio_dvc_target(0): before anything opens	-	-	-	const	-	the reset target is full scale	-	-	main	-	-	-

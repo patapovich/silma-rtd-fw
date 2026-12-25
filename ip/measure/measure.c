@@ -28,21 +28,25 @@
 
 /*
  * The error flags of the off-line measure (
- * spec/seq/rx_measure.tsv) (V sync timeout, analog V / H overflow) must all read 0. The half
- * timeout flag is no error: the frame is longer than half the measure timeout (computed: 47.8 ms,
- * 20.9 Hz) and the counts are valid. Taken as an error it kept a 20 Hz input
- * in an endless measure, with no picture and no card.
+ * spec/seq/rx_measure.tsv) (V sync timeout, V / H overflow) must all read 0. The digital overflows
+ * tell of a data enable cut short: H total and active height then stay wrong, the same in every
+ * result, until the measure is stopped (seen on an RTD2556T;
+ * belief: the RL6492 does the same).
+ * The half timeout flag is no error: the frame is longer than half the measure timeout (computed:
+ * 47.8 ms, 20.9 Hz) and the counts are valid. Taken as an error it kept a
+ * 20 Hz input in an endless measure, with no picture and no card.
  */
-#define MEAS_ERRORS                                                                      \
-	(MEAS_OFFLINE_ERRORS_VS_TIME_OUT_MASK | MEAS_OFFLINE_ERRORS_V_OVER_FLOW_A_MASK | \
-	 MEAS_OFFLINE_ERRORS_H_OVER_FLOW_A_MASK)
+#define MEAS_ERRORS                                                                        \
+	(MEAS_OFFLINE_ERRORS_VS_TIME_OUT_MASK | MEAS_OFFLINE_ERRORS_V_OVER_FLOW_A_MASK |   \
+	 MEAS_OFFLINE_ERRORS_H_OVER_FLOW_A_MASK | MEAS_OFFLINE_ERRORS_V_OVER_FLOW_D_MASK | \
+	 MEAS_OFFLINE_ERRORS_H_OVER_FLOW_D_MASK)
 
 /* unit conversion of the measure clock to clocks per 0.1 Hz of V rate */
 #define MEAS_DHZ_PER_KHZ 10000UL /* unit 0.1 Hz, 1 kHz = 10000 of it */
 
 /* phases of measure_poll (numbering) */
 #define MEAS_PH_IDLE   0u
-#define MEAS_PH_RESET  1u /* stopped by measure_start(), MEASURE_RESET_MS not yet over */
+#define MEAS_PH_RESET  1u /* stopped, MEASURE_RESET_MS not yet over */
 #define MEAS_PH_SYNC   2u /* started, counting input V syncs */
 #define MEAS_PH_RESULT 3u /* waiting for the result bit */
 
@@ -132,7 +136,7 @@ void measure_input_dp(void) BANKED
 
 /**
  * measure_start() - set up the capture input front and stop the off-line measure
- * @source: MEASURE_SRC_HDMI_D1, or'ed with MEASURE_SRC_FAST above CHIP_MEAS_DIV2_100KHZ
+ * @source: MEASURE_SRC_HDMI, or'ed with MEASURE_SRC_FAST above CHIP_MEAS_DIV2_100KHZ
  *
  * See spec/seq/rx_measure.tsv (the sync inversion is a MAC write: the service calls
  * hdmirx_mac_sync_invert() just before). The measure starts with the first measure_poll(),
@@ -142,7 +146,6 @@ void measure_input_dp(void) BANKED
 void measure_start(uint8_t source)
 {
 	(void)REG_CONST_CHECK(MEASURE_SRC_PORT != MEAS_OFFLINE_SOURCE_SOURCE_MASK);
-	(void)REG_CONST_CHECK(MEASURE_SRC_HDMI_D1 != MEAS_OFFLINE_SOURCE_SOURCE_HDMI_D1);
 	(void)seq_play(seq_meas_front, &meas.seq); /* capture input front */
 	/* clock path halved for a fast input (key P30.00) */
 	if (source & MEASURE_SRC_FAST)
@@ -399,8 +402,10 @@ void measure_window_dbg(void) BANKED
  *
  * design:measure, reference build run-time monitor step (timing-change check): the continuous
  * off-line measure of measure_start() keeps giving results while the picture is shown; each result
- * is a pop. A pop with an error flag is a bad pop: the watch goes on with the next one (belief: the
- * flags are read-only and follow the next result, key P30.03). The service judges the pops
+ * is a pop. A pop with an error flag is a bad pop. The measure is stopped with it and the next call
+ * starts it again: a digital overflow stays in every result until then (MEAS_ERRORS), and without
+ * the restart the picture is black until the service gives up the glitch (GLITCH_ESCALATE_MS). So
+ * the next call comes MEASURE_RESET_MS or more after a bad pop. The service judges the pops
  * (video_timing_counting(), POP_AGREE). Context: main, after measure_start().
  *
  * Return: MEASURE_WATCH_POP, MEASURE_WATCH_NONE (no new result), MEASURE_WATCH_ERROR (a bad pop)
@@ -431,8 +436,8 @@ uint8_t measure_watch_poll(struct video_timing XDATA *t)
 		measure_read(t);
 		return MEASURE_WATCH_POP;
 	}
-	meas_vsync_arm(); /* the measure runs on: wait for the next result */
-	meas.phase = MEAS_PH_SYNC;
+	(void)seq_play(seq_meas_stop, &meas.seq); /* the next call starts it again */
+	meas.phase = MEAS_PH_RESET;
 	return MEASURE_WATCH_ERROR;
 }
 

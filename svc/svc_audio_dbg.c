@@ -5,7 +5,8 @@
  * receiver's audio registers for the bench, and the EDID with audio until the setting Audio
  * changes. AUDIO_OUT starts the audio output (svc/svc_audio_run.c), the operations above it set it,
  * AUDIO_SET changes the setting Audio as a key would; no operation releases the amplifier mute.
- * DEBUG images without LAB only; the INT1 handler has refused an operation above AUDIO_MAX.
+ * DEBUG images without LAB only (the steps run in every image with the output: svc/svc_audio_ev.c);
+ * the INT1 handler has refused an operation above AUDIO_MAX.
  */
 #include "board.h"
 #include "chip/chip.h"
@@ -18,7 +19,6 @@
 #include "lib/settings_values.h"
 #include "svc/svc.h"
 #include "svc/svc_audio.h"
-#include "svc/svc_hdmi_hr.h"
 
 /* result codes of the window */
 #define AUD_RES_DONE 1u
@@ -27,9 +27,6 @@
  * setting: nothing done
  */
 #define AUD_RES_NOT_NOW 2u
-
-/* the receiver service has raised the hot-plug line after its init (HR block, svc/svc_hdmi_hr.h) */
-#define HR_FLAGS_NOW (*(volatile uint8_t XDATA *)(X_HDMI_HR + HR_FLAGS))
 
 /*
  * the window the bench reads (its address from the image symbols; spec/audio/README.md
@@ -94,7 +91,7 @@ static uint8_t aud_run(uint8_t op, uint8_t v)
 		hdmirx_audio_store(&svc_audio_win[AUD_WIN_STORE], v);
 		break;
 	default: /* DBG_AUDIO_EDID: the source reads the new bytes after the hot-plug pulse */
-		if ((HR_FLAGS_NOW & HRF_HPD) == 0u)
+		if (!board_hdmi_hpd_up())
 			return AUD_RES_NOT_NOW;
 		svc_audio_edid(v);
 		break;
@@ -114,27 +111,4 @@ void svc_audio_dbg(uint8_t op, uint8_t v) BANKED
 	svc_audio_win[AUD_WIN_RES] = aud_run(op, v);
 	svc_audio_win[AUD_WIN_OP] = op;
 	svc_audio_win[AUD_WIN_SEQ]++;
-}
-
-/**
- * svc_audio_dbg_tick() - EV_AUDIO: a step of the served EDID and of the audio output
- *
- * Context: main (svc/svc_dbg.c in code bank 7); BANKED. The queries and the hot-plug line sit in
- * HICODE, the EDID and the output in code bank 7.
- */
-void svc_audio_dbg_tick(void) BANKED
-{
-	uint8_t see = 0u;
-
-	if (svc_disp_running() && svc_panel_bl_lit())
-		see |= AUD_SEE_PICTURE;
-	if (chip_pwr_is_up(CHIP_PWR_HDMI_RX))
-		see |= AUD_SEE_RX;
-	if ((HR_FLAGS_NOW & HRF_HPD) != 0u)
-		see |= AUD_SEE_HPD;
-	see = svc_audio_tick(see);
-	if ((see & AUD_DO_HPD_LOW) != 0u)
-		board_hdmi_hpd(false);
-	else if ((see & AUD_DO_HPD_HIGH) != 0u)
-		board_hdmi_hpd(true);
 }

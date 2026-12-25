@@ -35,6 +35,8 @@
 #define SC_ON    0x02u /* the picture is on the display side, not the background */
 #define SC_RIGHT 0x04u /* the last round was still, as the one before, and without a flag */
 #define SC_EVER  0x08u /* one was */
+#define SC_BENT  0x10u /* a still picture that is not scaled came out with another CRC; stays */
+#define SC_KEEP  (SC_EVER | SC_BENT)
 
 /* one row of the record 53, all 0 = none */
 #define SL_IN    0u /* 3: input CRC */
@@ -115,8 +117,12 @@ static void sc_table(uint8_t select)
 static void sc_scale(uint16_t w, uint16_t h)
 {
 	uint8_t fixed = 0u;
+	uint8_t i;
 
-	reg_upd(SCALER_SU_CTRL_REG, SCALER_SU_CTRL_V_EN_MASK | SCALER_SU_CTRL_H_EN_MASK, 0u);
+	reg_wr(SCALER_SU_CTRL_REG, 0u); /* no fields either: bits 7:6 come up in any state */
+	/* the entries without a use here come up with any value */
+	for (i = 0u; i <= SCALER_SU_IDX_IDX_MASK; i++)
+		sc_up(i, 0u);
 	sc_axis(SC_X_V_FACTOR, SC_X_V_INIT, h, DPLAN_HEIGHT);
 	sc_axis(SC_X_H_FACTOR, SC_X_H_INIT, w, DPLAN_WIDTH);
 	if (w == DPLAN_WIDTH)
@@ -143,11 +149,15 @@ static void sc_window(uint8_t index, uint8_t v)
 /* the line buffer holds the picture as it is captured (spec/seq/disp_bypass.tsv steps 30 to 52) */
 static void sc_buffer(uint16_t w, uint16_t h)
 {
+	reg_fwr_name(CLK_SYS_SEL_FIFO, CLK_SYS_SEL_FIFO_MASK); /* 3: M2PLL */
+	/* its self-test comes up in any state and can hold the picture black */
+	reg_wr(MEM_IN_TEST_REG, MEM_IN_TEST_BIST_RESET_ON);
 	sc_window(SC_X_WIN_HI, REG_VPUT(MEM_FIFO_WIN_HI_READ_WIDTH_HI, w >> SC_LO) |
 				       REG_VPUT(MEM_FIFO_WIN_HI_WRITE_LEN_HI, h >> SC_LO));
 	sc_window(SC_X_WIN_WIDTH, LO8(w));
 	sc_window(SC_X_WIN_HEIGHT, LO8(h));
 	sc_window(SC_X_WIN_TOP, 0u); /* no picture here has 4096 pixels or lines */
+	reg_wr(MEM_IN_TEST_REG, 0u); /* it comes up on: no picture */
 	reg_wr(MEM_MAIN_READ_VSTART_HI_REG, 0u);
 	reg_wr(MEM_MAIN_READ_VSTART_REG, 0u);
 	reg_wr(MEM_MAIN_PIXELS_HI_REG, REG_VPUT(MEM_MAIN_PIXELS_HI_PIXELS_HI, w >> SC_LO));
@@ -162,21 +172,20 @@ static void sc_buffer(uint16_t w, uint16_t h)
 	reg_wr(MEM_IN_CTRL_REG, MEM_IN_CTRL_CAPTURE_ON | MEM_IN_CTRL_VS_RESET_ON);
 	reg_wr(MEM_MAIN_CTRL_REG,
 	       reg_fval(MEM_MAIN_CTRL_SOURCE, SC_SOURCE_CAPTURE) | MEM_MAIN_CTRL_DISPLAY_ON);
-	reg_wr(MEM_IN_TEST_REG, 0u); /* it comes up on: no picture */
 	reg_wr(MEM_MAIN_STATUS_REG, MEM_MAIN_STATUS_DBUF_COMMIT_COMMIT);
-	reg_fwr_name(CLK_SYS_SEL_FIFO, CLK_SYS_SEL_FIFO_MASK); /* 3: M2PLL */
 }
 
 void first_scale_set(void)
 {
+	first_stages_off();
 	sc_scale(first_dplan_in.width, first_dplan_in.height);
 	sc_buffer(first_dplan_in.width, first_dplan_in.height);
-	sc_rec[SC_STATE] = (sc_rec[SC_STATE] & SC_EVER) | SC_SET;
+	sc_rec[SC_STATE] = (sc_rec[SC_STATE] & SC_KEEP) | SC_SET;
 }
 
 void first_scale_off(void)
 {
-	sc_rec[SC_STATE] &= SC_EVER;
+	sc_rec[SC_STATE] &= SC_KEEP;
 }
 
 bool first_scale_on(void)
@@ -234,6 +243,20 @@ static bool sc_list_add(void)
 	return false;
 }
 
+/* a picture of the panel's own size goes through as it is: both CRCs have to be the same */
+static bool sc_bent(void)
+{
+	uint8_t i;
+
+	if (first_dplan_in.width != DPLAN_WIDTH || first_dplan_in.height != DPLAN_HEIGHT)
+		return false;
+	for (i = 0u; i < SC_CRC_N; i++) {
+		if (sc_rec[SC_OUT + i] != sc_rec[SC_IN + i])
+			return true;
+	}
+	return false;
+}
+
 void first_scale_judge(const uint8_t XDATA *crc)
 {
 	uint8_t XDATA now[SC_CRC_N];
@@ -265,7 +288,9 @@ void first_scale_judge(const uint8_t XDATA *crc)
 	sc_rec[SC_SAME + 1u] = i;
 	if (i == 0u)
 		sc_rec[SC_SAME]++;
-	if ((sc_rec[SC_FIFO] & SC_FIFO_FLAGS) == 0u && sc_rec[SC_FIFO2] == 0u)
+	if (sc_bent())
+		sc_rec[SC_STATE] |= SC_BENT;
+	else if ((sc_rec[SC_FIFO] & SC_FIFO_FLAGS) == 0u && sc_rec[SC_FIFO2] == 0u)
 		sc_rec[SC_STATE] |= SC_RIGHT | SC_EVER;
 }
 
@@ -279,6 +304,7 @@ void first_scale_start(void)
 		sc_list[i] = 0u;
 	sc_at = first_input_rec(SC_T_PICTURE, sc_rec, SC_N);
 	sc_ls_at = first_input_rec(SC_T_LIST, sc_list, SL_N);
+	first_stages_start();
 }
 
 void first_scale_log(void)

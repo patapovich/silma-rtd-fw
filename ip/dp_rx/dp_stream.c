@@ -289,8 +289,6 @@ static void strm_next(uint8_t step)
 	strm.t_look = k_now16();
 }
 
-/* fields of the pixel generator: 8 bits per component, RGB (0) */
-#define DEPTH_8 1u
 /* a pulse of the timing generator's reset, then the time the factory gives it */
 #define GEN_RESET_US 90u
 
@@ -331,7 +329,8 @@ static void strm_timing(void)
 	reg_wr(DPRX_GEN_VSDLY_EVEN_LO_REG, LO8(strm_clk.vs_delay));
 	reg_fwr(DPRX_GEN_MODE_DRR_MODE, FIELD_OFF);
 	reg_wr_byte(DPRX_GEN_CTRL, REG_FIELDS_OFF);
-	reg_wr_byte(DPRX_PIXGEN_CTRL, reg_fval(DPRX_PIXGEN_CTRL_COLORBIT, DEPTH_8));
+	/* RGB (0); the generator's depth code is the attributes' */
+	reg_wr(DPRX_PIXGEN_CTRL_REG, dprx_mode.msa.misc0 >> DP_MSA_MISC0_DEPTH_SHIFT);
 }
 
 /* PLL input = the link clock; every write of the byte loads the PLL's codes */
@@ -476,10 +475,10 @@ static void strm_shown(uint8_t step)
 	dprx_mode.gen++;
 }
 
-/* RGB, 8 bits a component: the one format the receiver hands on */
-static bool strm_rgb8(void)
+/* RGB, of any depth: the one format the receiver hands on */
+static bool strm_rgb(void)
 {
-	return (dprx_mode.msa.misc0 & DP_MSA_MISC0_FMT_M) == DP_MSA_MISC0_RGB8;
+	return (dprx_mode.msa.misc0 & DP_MSA_MISC0_FMT_M) == 0u;
 }
 
 /*
@@ -492,8 +491,9 @@ static uint8_t strm_check(void)
 	uint8_t why =
 		dp_msa_check(&dprx_mode.msa, dprx_mode.link_bw, dprx_mode.lanes, &dprx_mode.t);
 
-	if (why == DP_MSA_OK && strm_rgb8() &&
-	    !dp_clk_plan(&dprx_mode.t, dprx_mode.link_bw, &strm_clk))
+	if (why == DP_MSA_OK && strm_rgb() &&
+	    !dp_clk_plan(&dprx_mode.t, dprx_mode.link_bw,
+			 dprx_mode.msa.misc0 >> DP_MSA_MISC0_DEPTH_SHIFT, &strm_clk))
 		return DP_MSA_MADE;
 	return why;
 }
@@ -501,7 +501,7 @@ static uint8_t strm_check(void)
 /* the set-up of the description just accepted (dprx_mode.t), up to the first look */
 static void strm_start(void)
 {
-	if (!strm_rgb8()) {
+	if (!strm_rgb()) {
 		strm_shown(STEP_DARK);
 		return;
 	}

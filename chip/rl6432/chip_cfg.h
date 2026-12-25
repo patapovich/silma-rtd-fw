@@ -3,8 +3,9 @@
 /*
  * RL6432 constants that pure library code needs (no register, no address). Desk facts: none was
  * measured on this die (spec/chip/README.md, "Second chip"). Only what a source gives stands here.
- * The compile check borrows the rest from the RL6492; every other build stops at the name it
- * misses.
+ * The compile check and the link of a board that has only a first image (make link, stand-ins for
+ * the blocks of this die) borrow the rest from the RL6492; every build that makes an image stops at
+ * the name it misses.
  */
 #ifndef SILMA_CHIP_RL6432_CHIP_CFG_H
 #define SILMA_CHIP_RL6432_CHIP_CFG_H
@@ -27,7 +28,7 @@
 #define CHIP_M2PLL_KHZ   (CHIP_XTAL_KHZ * CHIP_M2PLL_MUL / CHIP_M2PLL_PREDIV)
 #define CHIP_MCU_RUN_KHZ (CHIP_M2PLL_KHZ / CHIP_MCU_RUN_DIV)
 
-#ifdef SILMA_COMPILE_CHECK
+#if defined(SILMA_COMPILE_CHECK) || defined(SILMA_STANDIN)
 /*
  * Numbers of the RL6492 that say nothing about this die: receiver bands, display PLL
  * (another divider form here), capture and scaler offsets. The names above are in both files with

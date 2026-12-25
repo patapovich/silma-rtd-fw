@@ -40,6 +40,15 @@ static bool ci;        /* the slave answers at 0x37 */
 static bool edid;      /* the chip's EDID read flag */
 static bool open35;    /* a 0x35 command is open: the switch is refused */
 static uint8_t polled; /* the next return of dbgslave_ci_poll() */
+static bool scl;       /* the chip's SCL activity flag of the DDC */
+
+bool dbgslave_bus_seen(void)
+{
+	bool was = scl;
+
+	scl = false;
+	return was;
+}
 
 uint16_t k_now16(void)
 {
@@ -128,10 +137,11 @@ void svc_disp_user(void)
 }
 #endif
 
-/* one millisecond; @traffic: a 0x35 transfer in it */
+/* one millisecond; @traffic: a 0x35 transfer in it, answered or not */
 static void ms1(bool traffic)
 {
 	now++;
+	scl |= traffic;
 	if (traffic && !ci)
 		st_blk[ST_INT1 + 1u]++;
 	if (--timer == 0)
@@ -151,7 +161,26 @@ static void boot(uint16_t at)
 	edid = false;
 	open35 = false;
 	polled = 0u;
+	scl = false;
 	svc_ddcci_run(EV_START);
+}
+
+/*
+ * a 0x35 host with a try every @step ms, until the slave answers it: the ms it took, 1001 = the
+ * bench client has given up
+ */
+static unsigned int client35(unsigned int step)
+{
+	unsigned int t;
+
+	for (t = 0u; t <= 1000u; t++) {
+		bool hit = !ci;
+
+		ms1(t % step == 0u);
+		if (hit && t % step == 0u)
+			return t;
+	}
+	return t;
 }
 
 /* a 0x35 transfer, then the share with a 0x35 host in sight */
@@ -175,35 +204,26 @@ static void idle_share(void)
 	EXPECT(in_ci >= 480u && in_ci <= 560u, "an idle share is in CI %u of 2000 ms", in_ci);
 }
 
-/* no 0x35 host in sight: 0x37 answers nearly always, 0x35 gets a look long enough to be met */
+/* no 0x35 host in sight and none that knocks: 0x37 always answers */
 static void no_bench(void)
 {
 	unsigned int i;
 	unsigned int in_ci = 0u;
-	unsigned int look = 0u;
-	unsigned int gap = 0u;
-	unsigned int gap_max = 0u;
 
 	boot(0xFFF0u);
 	run(50u);
 	EXPECT(ci, "%s", "0x37 answers 50 ms after a boot");
-	for (i = 0u; i < 20000u; i++) {
-		ms1(false);
+	for (i = 0u; i < 100000u; i++) {
+		/* one transfer to another address a second (HDCP), then one every 30 ms */
+		ms1(i < 50000u ? i % 1000u == 7u : i % 30u == 0u);
+		/* and a DDC/CI request now and then: its first clocks may come before its flag */
+		if (i % 1709u == 0u)
+			scl = true;
+		if (i % 1709u == 5u)
+			polled = DBGSLAVE_CI_READ;
 		in_ci += ci ? 1u : 0u;
-		if (ci) {
-			gap++;
-			EXPECT(look == 0u || look >= 25u, "a 0x35 look of %u ms", look);
-			look = 0u;
-		} else {
-			look++;
-			gap = 0u;
-		}
-		if (gap > gap_max)
-			gap_max = gap;
 	}
-	EXPECT(in_ci >= 19000u, "0x37 answers %u of 20000 ms", in_ci);
-	/* the bench client tries a NACKed transfer again for 1000 ms */
-	EXPECT(gap_max <= 900u, "0x35 is silent for %u ms", gap_max);
+	EXPECT(in_ci == 100000u, "0x37 answers %u of 100000 ms", in_ci);
 	/*
 	 * a write still open at any poll of a turn, a late one too, is served and has the quiet
 	 * time (bl-358 2026-12-24: a request past 500 ms of the turn was cut)
@@ -222,17 +242,18 @@ static void no_bench(void)
 	}
 	/* the end of a DDC/CI write cut by the switch enters INT1 once: no 0x35 host */
 	boot(0u);
-	while (!ci)
-		ms1(false);
-	while (ci)
-		ms1(false);
+	run(1000u);
+	for (i = 0u; ci && i < 1000u; i++)
+		ms1(i % 10u == 0u);
+	EXPECT(!ci, "%s", "a knock opens a look");
 	ms1(true);
 	run(60u);
 	EXPECT(ci && ddcci.bench == 0u, "%s", "one INT1 entry at the switch is no 0x35 host");
 	/* one 0x35 transfer in a look brings the 0x35 host's times back, for about 10 s */
-	while (ci)
-		ms1(false);
-	run(12u);
+	run(1000u);
+	for (i = 0u; ci && i < 1000u; i++)
+		ms1(i % 10u == 0u);
+	run(16u);
 	ms1(true);
 	run(100u);
 	EXPECT(!ci, "%s", "0x35 loses the slave 100 ms after its transfer");
@@ -248,7 +269,66 @@ static void no_bench(void)
 		ms1(false);
 		in_ci += ci ? 1u : 0u;
 	}
-	EXPECT(in_ci >= 4700u, "0x37 answers %u of 5000 ms after the 0x35 host left", in_ci);
+	EXPECT(in_ci == 5000u, "0x37 answers %u of 5000 ms after the 0x35 host left", in_ci);
+}
+
+/* the knock of a 0x35 host (rule "No 0x35 host"): how long it waits, and who else gets a look */
+static void knock(void)
+{
+	unsigned int i;
+	unsigned int t;
+	unsigned int max = 0u;
+	unsigned int in_ci = 0u;
+
+	/* after silence, at every phase, with tries 2 to 15 ms apart */
+	for (i = 0u; i < 28u * 14u; i++) {
+		boot((uint16_t)(0xFC00u + i));
+		run(1000u + i / 14u);
+		t = client35(2u + i % 14u);
+		if (t > max)
+			max = t;
+	}
+	EXPECT(max <= 75u, "a 0x35 host waits %u ms", max);
+	/* right after a DDC/CI request: the quiet time, not longer */
+	for (i = 0u; i < 600u; i++) {
+		boot(0u);
+		run(1000u);
+		polled = DBGSLAVE_CI_READ;
+		run(1u + i);
+		t = client35(10u);
+		EXPECT(t + i <= 500u + 75u + (i > 500u ? i - 500u : 0u),
+		       "a 0x35 host %u ms after a request waits %u ms", i, t);
+		EXPECT(t + i >= 490u, "a 0x35 host %u ms after a request cuts its quiet time", i);
+	}
+	/* a host at another address that never stops: 0x37 has the slave as with a fixed look */
+	boot(0u);
+	run(1000u);
+	for (i = 0u; i < 20000u; i++) {
+		scl = true;
+		ms1(false);
+		in_ci += ci ? 1u : 0u;
+	}
+	EXPECT(in_ci >= 19000u && in_ci < 20000u, "other traffic: 0x37 answers %u of 20000 ms",
+	       in_ci);
+	/* and a 0x35 host beside it is answered within the bench client's time */
+	for (i = 0u; i < 900u; i++) {
+		boot(0u);
+		for (t = 0u; t < 1500u + i; t++) {
+			scl = true;
+			ms1(false);
+		}
+		t = client35(10u);
+		EXPECT(t <= 900u, "a 0x35 host beside other traffic waits %u ms", t);
+	}
+	/* a write whose STOP never comes: 0x35 is not locked out */
+	boot(0u);
+	run(1000u);
+	for (i = 0u; ci && i < 1000u; i++) {
+		polled = DBGSLAVE_CI_AGAIN;
+		ms1(false);
+	}
+	polled = 0u;
+	EXPECT(!ci && i <= 540u, "a write that never ends keeps 0x37 for %u ms", i);
 }
 
 /* ddcutil: one EDID read, then 3 ms of tries, at every phase of the idle share */
@@ -281,7 +361,7 @@ static void ddcutil(void)
 /* a request in the EDID turn moves the quiet time, as in every CI turn */
 static void request_after(void)
 {
-	boot(0u);
+	boot_bench(0u);
 	run(20u);
 	edid = true;
 	run(300u);
@@ -629,6 +709,7 @@ int main(void)
 	audio_codes();
 	idle_share();
 	no_bench();
+	knock();
 	ddcutil();
 	request_after();
 	dbg_first();

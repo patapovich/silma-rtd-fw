@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""first_pack.py FIRST_DIR BOARD CHIP BUILD_ID [CORE | look | link] - the files of a first image from its link (spec/first.md)
+"""first_pack.py FIRST_DIR BOARD CHIP BUILD_ID [CORE | look | link | input | show | show-light ...] - the files of a first image from its link (spec/first.md)
 
 FIRST_DIR/first.ihx -> first-bank0.bin (64 KB, FF where nothing is linked), first-sectors.tsv (flash address, length,
 sha256 of every sector, in the order they are to be written) and manifest.json. The boot layout comes from
@@ -10,7 +10,7 @@ spec/chip/<chip>/boot.tsv. The last sector of the order is the one that lets the
   - a chip without one: sector 0 with the reset vector goes last.
 CORE = 1: the core image. first-banks.bin holds the banks 1 to 7: each the first COPY_END bytes of bank 0 with its own mark
 (loader/first_bank.s), and nothing else. Their sectors come first in the order. look: the core image with the panel look.
-link: the panel look that also trains the link.
+link: the panel look that also trains the link. show: the input look with panel and link, whose code and copies go up to END_SHOW.
 Refused: a linked byte outside bank 0 or in the marker's sector or above it, no jump at the reset vector, a build id in the image that is not BUILD_ID.
 """
 import hashlib
@@ -28,6 +28,7 @@ CODE_END = 0x7000            # every first image ends below the marker sector of
 OP_LJMP = 0x02
 COPY_END = 0x6000            # the core image ends below it; loader/first_core.c FC_CODE_PAGES are these pages
 COPY_END_INPUT = 0x7000      # the same for the input look, which has more code and no core test
+END_SHOW = 0xA000            # the show look ends below it, code and copies: only for a chip without a boot marker
 BANKS = 8                    # loader/first_core.c FC_BANKS
 MARK = 0xB0                  # the mark of bank N is MARK + N and its complement, so every copy has the same sum
 
@@ -36,21 +37,26 @@ def sha(b):
     return hashlib.sha256(bytes(b)).hexdigest()
 
 
-def pack(ihx, boot):
+def code_end(show):
+    """where the code of bank 0 has to end; the Makefile links with the same number (FIRST_END)"""
+    return END_SHOW if show else CODE_END
+
+
+def pack(ihx, boot, limit=CODE_END):
     """-> (the bank, the sector addresses in write order, the number of linked bytes, the highest linked address)"""
     img, used = ldr_pack.read_ihx(ihx)
     top = max((a for a in range(len(used)) if used[a]), default=-1)
     if boot['bank_size'] != len(img) or boot['boot_bank'] != 0:
         raise SystemExit('first_pack: the chip does not start from one 64 KB bank 0')
-    if top >= CODE_END:
-        raise SystemExit('first_pack: a linked byte at 0x%04X, the image ends below 0x%04X' % (top, CODE_END))
+    if top >= limit:
+        raise SystemExit('first_pack: a linked byte at 0x%04X, the image ends below 0x%04X' % (top, limit))
     if not used[0] or img[0] != OP_LJMP:
         raise SystemExit('first_pack: no jump at the reset vector')
     size = boot['sector_size']
     last = 0
     if boot['marker_addr'] is not None:
         at, mark = boot['marker_addr'], boot['marker_bytes']
-        if at < CODE_END:
+        if at < limit:
             raise SystemExit('first_pack: the boot marker at 0x%04X is inside the code area' % at)
         img[at:at + len(mark)] = mark
         last = at - at % size
@@ -72,8 +78,8 @@ def id_in(img, noi):
     return int.from_bytes(bytes(img[at:at + 4]), 'big')
 
 
-def copy_end(inp):
-    return COPY_END_INPUT if inp else COPY_END
+def copy_end(inp, show=False):
+    return END_SHOW if show else COPY_END_INPUT if inp else COPY_END
 
 
 def copies(img, top, at, boot, end=COPY_END):
@@ -99,16 +105,18 @@ def main(argv):
         return 2
     d, board, chip, build_id = argv[1:5]
     hold = argv[5:] == ['hold']
+    lit = argv[5:] == ['show-light']
     light = argv[5:] == ['light']
     colour = hold or light or argv[5:] == ['colour']
-    link = colour or argv[5:] == ['link']
+    show = lit or argv[5:] == ['show']
+    link = colour or show or argv[5:] == ['link']
     look = link or argv[5:] == ['look']
-    inp = argv[5:] == ['input']
+    inp = show or argv[5:] == ['input']
     core = look or inp or argv[5:] == ['1']
     boot = board_spec.boot(ROOT, chip)
     size = boot['sector_size']
-    end = copy_end(inp)
-    img, order, n, top = pack(os.path.join(d, 'first.ihx'), boot)
+    end = copy_end(inp, show)
+    img, order, n, top = pack(os.path.join(d, 'first.ihx'), boot, code_end(show))
     noi = os.path.join(d, 'first.noi')
     held = id_in(img, noi)
     if held != int(build_id.rstrip('uU'), 16):
@@ -167,6 +175,15 @@ def main(argv):
         man['name'] = 'first-input-' + board
         man['kind'] += '; terminates the HDMI input, counts its clock, locks its PHY and measures the picture, panel off'
         man['input'] = True
+    if show:
+        man['name'] = 'first-show-' + board
+        man['kind'] = ('core image (spec/first.md): the show look, eight code banks and the RUN clock; the picture of the HDMI input on '
+                       'the panel, panel supply and link on, backlight off')
+        man['show'] = True
+    if lit:
+        man['name'] = 'first-show-light-' + board
+        man['kind'] = man['kind'].replace(', backlight off', ', the backlight on for minutes from every new picture on')
+        man['light'] = True
     with open(os.path.join(d, 'manifest.json'), 'w') as fh:
         json.dump(man, fh, indent=1)
         fh.write('\n')

@@ -36,9 +36,10 @@
 #define SLOW_KHZ 50000ul
 /*
  * The made V sync comes DP_CLK_V_LESS() lines, 8 pixels and the video FIFO's fill after the
- * source's blank mark; the fill is 2048 pixel bits of a component, 256 pixels at 8 bits
+ * source's blank mark; the fill is 2048 bits of a component in whole pixels, 256 at 8 bits
  */
-#define FILL_PIXELS 256u
+#define FILL(depth) (2048u / (depth))
+static const uint16_t CODE fill[] = { FILL(6u), FILL(8u), FILL(10u), FILL(12u), FILL(16u) };
 /* half link clocks in a pixel: rate code x 13.5 MHz / pixel clock, halved to fit 32 bits */
 #define HALF_REF_KHZ (REF_KHZ / 2u)
 
@@ -136,11 +137,12 @@ static void line(struct dp_clk XDATA *c)
 }
 
 /* the delay of the made V sync */
-static void delay(uint8_t link_bw, struct dp_clk XDATA *c)
+static void delay(uint8_t link_bw, uint8_t depth, struct dp_clk XDATA *c)
 {
 	w.div.n = w.h_total;
 	w.div.n *= w.v_less;
-	w.div.n += DP_CLK_H_START_LESS + FILL_PIXELS;
+	w.div.n += DP_CLK_H_START_LESS;
+	w.div.n += fill[depth];
 	w.div.n *= link_bw;
 	w.div.n *= HALF_REF_KHZ;
 	w.div.d = w.pixel_khz;
@@ -149,7 +151,8 @@ static void delay(uint8_t link_bw, struct dp_clk XDATA *c)
 	c->vs_delay = (uint16_t)w.div.q;
 }
 
-bool dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, struct dp_clk XDATA *c)
+bool dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, uint8_t depth,
+		 struct dp_clk XDATA *c)
 {
 	if (t->pixel_khz >= VCO_MAX_KHZ || t->h_total > DP_CLK_H_TOTAL_MAX)
 		return false;
@@ -175,7 +178,7 @@ bool dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, struct dp_
 	dividers(c);
 	pll(c);
 	line(c);
-	delay(link_bw, c);
+	delay(link_bw, depth, c);
 	return true;
 }
 

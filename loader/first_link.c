@@ -14,6 +14,7 @@
 #include "loader/first_look.h"
 #include "loader/first_link.h"
 #include "loader/first_colour.h"
+#include "loader/first_show.h"
 
 /* record numbers after those of loader/first_look.c; a = the setting, LK_**/
 #define LK_T_FOUND 0x38u /* the transmitter as the reset left it, a = 0 */
@@ -29,9 +30,9 @@
 #define LK_HBR     2u /* 2.7 Gb/s, no spread, as the other board drives such a panel */
 #define LK_N       3u
 /*
- * the first setting: a colour look needs one trained link, the last one's (loader/first_colour.c)
+ * the first setting: a colour look and a show look need one trained link, the last one's
  */
-#if FIRST_COLOUR_IMAGE
+#if FIRST_COLOUR_IMAGE || FIRST_SHOW_IMAGE
 #define LK_FIRST LK_HBR
 #else
 #define LK_FIRST LK_RBR_SSC
@@ -557,7 +558,7 @@ static void lk_off_rec(uint8_t a)
 	first_core_rec(LK_T_OFF, a, r, first_link_seen, 16u);
 }
 
-void first_link(uint16_t hpd)
+bool first_link(uint16_t hpd)
 {
 	uint8_t a;
 	uint8_t i;
@@ -582,9 +583,14 @@ void first_link(uint16_t hpd)
 			lk_idle();
 			first_look_wait(LK_SETTLE_MS);
 			lk_hold(a);
+#if FIRST_SHOW_IMAGE
+			return true; /* the frames of the display side come next */
+#else
 			first_colour();
+#endif
 		}
 		first_link_off();
 		lk_off_rec(a);
 	}
+	return false;
 }

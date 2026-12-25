@@ -96,12 +96,12 @@ static void test_enable_pairs(void)
 static void expect_clock(uint8_t s, uint8_t before, uint8_t after)
 {
 	clear();
-	reg_mem[P01_C7_REG] = before;
+	reg_mem[CLK_DCLK_GATE1_REG] = before;
 	reg_mem[COLOR_SHP_CTRL0_REG] = 0x5Au;
 	reg_mem[COLOR_SHP_CTRL1_REG] = 0xA5u;
 	colour_shp_set(s);
-	EXPECT(reg_mem[P01_C7_REG] == after, "clock setting %u: gate byte %02X, want %02X", s,
-	       reg_mem[P01_C7_REG], after);
+	EXPECT(reg_mem[CLK_DCLK_GATE1_REG] == after, "clock setting %u: gate byte %02X, want %02X",
+	       s, reg_mem[CLK_DCLK_GATE1_REG], after);
 	CHECK(reg_mem[COLOR_SHP_CTRL0_REG] == 0x5Au && reg_mem[COLOR_SHP_CTRL1_REG] == 0xA5u);
 	CHECK(last_at[COLOR_SHP_CTRL0_REG] == 0u && last_at[COLOR_SHP_CTRL1_REG] == 0u);
 }
@@ -123,13 +123,13 @@ static void expect_debug(uint8_t s, uint8_t want)
 	reg_mem[COLOR_SHP_DEBUG0_REG] = 0x5Au;
 	reg_mem[COLOR_SHP_CTRL0_REG] = 0xF0u;
 	reg_mem[COLOR_SHP_CTRL1_REG] = 0x6Cu;
-	reg_mem[P01_C7_REG] = 0xFFu;
+	reg_mem[CLK_DCLK_GATE1_REG] = 0xFFu;
 	colour_shp_set(s);
 	EXPECT(reg_mem[COLOR_SHP_DEBUG0_REG] == want, "debug setting %u: byte %02X, want %02X", s,
 	       reg_mem[COLOR_SHP_DEBUG0_REG], want);
 	EXPECT(calls == 1u, "debug setting %u: %lu accesses, want 1", s, calls);
 	CHECK(reg_mem[COLOR_SHP_CTRL0_REG] == 0xF0u && reg_mem[COLOR_SHP_CTRL1_REG] == 0x6Cu);
-	CHECK(reg_mem[P01_C7_REG] == 0xFFu);
+	CHECK(reg_mem[CLK_DCLK_GATE1_REG] == 0xFFu);
 }
 
 static void test_debug(void)

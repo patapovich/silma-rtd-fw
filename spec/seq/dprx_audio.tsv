@@ -1,5 +1,5 @@
 step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
-1	NOTE	block: the receiver side of playing DP audio (spec/audio/README.md A20-A24); writer ip/dp_rx/dp_audio.c	-	-	-	const	-	DEBUG DP images, after C5 48 04 01 or Audio On; the receive path is DP; the audio PLL steps are those of rx_audio_play.tsv with the clock source of step 2 here	-	-	main	-	-	-
+1	NOTE	block: the receiver side of playing DP audio (spec/audio/README.md A20-A24); writer ip/dp_rx/dp_audio.c	-	-	-	const	-	DP images, after C5 48 04 01 or Audio On; the receive path is DP; the audio PLL steps are those of rx_audio_play.tsv with the clock source of step 2 here	-	-	main	-	-	-
 2	RMW	P02:0x02AB	0x01	0x00	-	const	HDMIRX_AUDIO_SYNC_SEL.aud_hd_dp_sel = 0: the audio PLL follows the DP input	writer hdmirx_audio_clk_src(), before step 0 of hdmirx_audio_pll()	-	-	main	P02.AB.aud_hd_dp_sel	-	-
 3	NOTE	verb dprx_audio_init: the audio path, after hdmirx_audio_play_init()	-	-	-	const	-	the reference sets both receivers up at every boot (A21)	-	-	main	-	-	-
 4	RMW	PB6:0xB674	0x82	0x00	-	const	DPRX_AUD_FSM: sample buffer stopped, no hardware mute by the VB-ID	the service follows the bit (O4)	-	-	main	PB6.74	-	-

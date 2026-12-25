@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Host test of the audio output of a DEBUG image: svc/svc_audio_run.c with the real service
+ * Host test of the audio output of an image: svc/svc_audio_run.c with the real service
  * (svc/svc_audio.c) and the real math (lib/audio_play.c), over a fake receiver, volume block and
  * DAC. Proves: nothing happens before C5 48 04 01; the order of the start (amp muted, volume 0, PLL
  * steps before the set-up); a stream plays only with a rate that fits its count, 100 ms after the
@@ -17,6 +17,10 @@
  * test_svc_audio_run_dp is the same file as a DP image: every case runs with each receiver on the
  * receive path, the verbs of the other one are not called, and a path that changes while audio
  * plays mutes first, stops the DP receiver's audio and starts the new one with its clock source.
+ *
+ * test_svc_audio_run_linein is the same file for a board with a line-in: it plays like the
+ * generator, starts and ends behind a volume of 0 and is off whenever something else plays, in
+ * power saving and with the output off.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -261,6 +265,25 @@ void ddc_dp_edid(void)
 }
 #endif
 
+#if BOARD_AUDIO_LINE_IN
+static bool linein, line_clk;
+
+void audio_linein(uint8_t on)
+{
+	EXPECT(!audible() && dvc_set == 0u, "line-in %u with the volume open", on);
+	EXPECT(on == 0u || dac != AUD_OUT_OFF, "line-in before the DAC has power");
+	linein = on != 0u;
+	line_clk = false;
+}
+
+void hdmirx_audio_linein(void)
+{
+	EXPECT(linein, "the clock before the converter");
+	hdmirx_audio_gen();
+	line_clk = true;
+}
+#endif
+
 void hdmirx_audio_stop(void)
 {
 	EXPECT(dac == AUD_OUT_OFF, "PLL off before the DAC");
@@ -377,7 +400,7 @@ uint8_t svc_set_writing(void)
 	return writing;
 }
 
-/* the caller's side (svc/svc_audio_dbg.c): it drives the hot-plug line */
+/* the caller's side (svc/svc_audio_ev.c): it drives the hot-plug line */
 static void tick(uint8_t seen)
 {
 	uint8_t act = svc_audio_tick(seen);
@@ -944,6 +967,50 @@ static void test_path(void)
 }
 #endif
 
+/* the line-in (spec/audio/README.md S13): the generator's way, its converter off otherwise */
+#if BOARD_AUDIO_LINE_IN
+static void test_linein(void)
+{
+	up_and_play(50u);
+	EXPECT(!linein, "line-in on beside a stream");
+	EXPECT(svc_audio_gen(AUD_GEN_LINE_IN) == 1u, "line-in refused");
+	source(0u, 0u, 0u); /* no source is needed */
+	run_ms(400u);
+	EXPECT(linein && line_clk && loud_pll == 0u, "line-in %u, clock %u, %u loud starts", linein,
+	       line_clk, loud_pll);
+	EXPECT_ST(AUD_ST_PLAY);
+	(void)svc_audio_gen(1u);
+	run_ms(400u);
+	EXPECT(!linein && gen, "line-in beside the generator");
+	EXPECT_ST(AUD_ST_PLAY);
+	(void)svc_audio_gen(AUD_GEN_LINE_IN);
+	run_ms(400u);
+	EXPECT_ST(AUD_ST_PLAY);
+	k_pnl_state = PS_OFF;
+	run_ms(600u);
+	EXPECT(!linein && dac == AUD_OUT_OFF, "line-in on in power saving");
+	k_pnl_state = PS_LIT;
+	run_ms(1300u);
+	EXPECT(linein && line_clk, "line-in gone after power saving");
+	EXPECT_ST(AUD_ST_PLAY);
+	(void)svc_audio_gen(0u);
+	source(3u, 96u, 0u);
+	run_ms(800u);
+	EXPECT(!linein && !gen, "line-in on beside a stream");
+	EXPECT_ST(AUD_ST_PLAY);
+	(void)svc_audio_gen(AUD_GEN_LINE_IN);
+	run_ms(400u);
+	EXPECT_ST(AUD_ST_PLAY);
+	svc_audio_out(0u);
+	run_ms(600u);
+	EXPECT(!linein && pll == 0u, "line-in on with the output off");
+}
+#else
+static void test_linein(void)
+{
+}
+#endif
+
 static void test_all(void)
 {
 	test_idle();
@@ -958,6 +1025,7 @@ static void test_all(void)
 	test_ramp_limit();
 	test_down();
 	test_dark();
+	test_linein();
 }
 
 int main(void)

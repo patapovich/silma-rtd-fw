@@ -42,18 +42,24 @@
 /*
  * (spec/ddcci/README.md "No 0x35 host"): the times above need a 0x35 host in sight. Without
  * a 0x35 transfer for DDCCI_BENCH_TURNS windows (about 10 s), and in a release image from the boot
- * on, 0x37 has the slave and 0x35 a look of DDCCI_LOOK_MS after every DDCCI_ALONE_MS: a desktop
- * host makes one try, or all its tries within a few ms, and reads no EDID first. The bench client
- * tries for 1 s in 10 ms steps
+ * on, 0x37 has the slave: a desktop host makes one try, or all its tries within a few ms, and reads
+ * no EDID first. 0x35 gets a look of DDCCI_LOOK_MS when a host knocks: SCL moved for
+ * DDCCI_KNOCK_TICKS polls, never still for more than DDCCI_KNOCK_GAP of them, with no transfer at
+ * 0x37 and no EDID read. The bench client's tries, 10 ms apart, are a knock after 40-50 ms; one
+ * transfer to another address (HDCP, SCDC) is none. A look that no 0x35 host used is followed by
+ * DDCCI_ALONE_MS at 0x37, whatever else the bus carries
  */
 #define DDCCI_ALONE_MS    800u
 #define DDCCI_LOOK_MS     30u
+#define DDCCI_KNOCK_TICKS 8u
+#define DDCCI_KNOCK_GAP   4u
 #define DDCCI_BENCH_TURNS 50u
+STATIC_ASSERT(DDCCI_KNOCK_TICKS - 1u > DDCCI_KNOCK_GAP, "one transfer is no knock");
 /*
  * INT1 entries in the first two ticks of a DBG turn are no 0x35 host: the switch may have
  * cut a DDC/CI write, and its STOP comes then
  */
-#define DDCCI_CUT_MS (2u * DDCCI_POLL_MS)
+#define DDCCI_CUT_TICKS 2u
 STATIC_ASSERT(DDCCI_PROBE_MS > DDCCI_WINDOW_MS, "a probe period holds its window");
 /*
  * a write still open at the quiet time gets this long to send its STOP (a 16-byte write
@@ -96,8 +102,12 @@ STATIC_ASSERT(MCCS_REPLY_MAX >= MCCS_NULL_REPLY_SIZE, "the reply buffer takes th
  * @st: timing report scratch: status
  * @h: line rate (10 Hz)
  * @v: frame rate (0.01 Hz)
- * @vf: the frame rate inputs and scratch of mccs_vfreq() (vf.tot = h_total x v_total)
- * @p32: pixel rate product
+ * @vf: the frame rate inputs and scratch of mccs_vfreq() (vf.tot = h_total x v_total); after it
+ *      vf.num is the pixel rate product of the line rate
+ * @knock: CI: polls since a host began to clock the DDC with no transfer at 0x37; 0 = none
+ * @still: CI: polls since SCL moved last
+ * @turn: DBG: ticks of this turn, at most DDCCI_CUT_TICKS + 1
+ * @unused: the last look brought no 0x35 host: the next one waits for DDCCI_ALONE_MS
  *
  * XDATA scratch fields, no locals: the DEBUG LAB link has no overlay RAM left.
  */
@@ -121,7 +131,10 @@ struct ddcci_svc {
 	uint16_t h;
 	uint16_t v;
 	struct mccs_vf vf;
-	uint32_t p32;
+	uint8_t knock;
+	uint8_t still;
+	uint8_t turn;
+	uint8_t unused;
 };
 
 /* fixed XDATA X_DDCCI_SVC (spec/settings/README.md "State block"): EV_START clears it first */
@@ -253,9 +266,9 @@ static uint8_t timing(void)
 	} else {
 		ddcci.vf.num = svc_in.t.pixel_khz;
 		ddcci.v = mccs_vfreq(&ddcci.vf);
-		ddcci.p32 = svc_in.t.pixel_khz;
-		ddcci.p32 *= MCCS_HZ10_PER_KHZ;
-		ddcci.h = (uint16_t)(ddcci.p32 / svc_in.t.h_total);
+		ddcci.vf.num = svc_in.t.pixel_khz;
+		ddcci.vf.num *= MCCS_HZ10_PER_KHZ;
+		ddcci.h = (uint16_t)(ddcci.vf.num / svc_in.t.h_total);
 		if ((svc_in.t.polarity & VIDEO_HSYNC_POSITIVE) != 0u)
 			ddcci.st |= MCCS_TIMING_HSYNC_POS;
 		if ((svc_in.t.polarity & VIDEO_VSYNC_POSITIVE) != 0u)
@@ -316,10 +329,13 @@ static void serve(void)
  */
 static void dbg_turn(void)
 {
+	if (ddcci.turn <= DDCCI_CUT_TICKS)
+		ddcci.turn++;
 	ddcci.i1 = st_blk[ST_INT1 + 1u];
 	if (ddcci.i1 != ddcci.int1) {
 		ddcci.int1 = ddcci.i1; /* 0x35 traffic in the last tick */
-		if (ddcci.ms >= DDCCI_CUT_MS)
+		ddcci.unused = 0u;
+		if (ddcci.turn > DDCCI_CUT_TICKS)
 			ddcci.bench = DDCCI_BENCH_TURNS;
 		clock_zero();
 		return;
@@ -336,16 +352,39 @@ static void dbg_turn(void)
 		ddcci.bench--;
 	ddcci.mode = SHARE_CI;
 	ddcci.held = ddcci.edid;
+	if (ddcci.edid != 0u)
+		ddcci.unused = 0u;
 	ddcci.edid = 0u;
+	ddcci.knock = 0u;
 	clock_zero();
 	if (ddcci.windows != UINT16_MAX)
 		ddcci.windows++;
 }
 
 /*
- * CI turn: serve the host; back to DBG at the window's end when no host talked, else at the quiet
- * time after the last host write or read (a write still open does not reset the clock, so a host
- * that never sends its STOP cannot keep 0x35 silent)
+ * does a host knock that gets no answer at 0x37? The tries of a 0x35 host move SCL again and again
+ * (rule "No 0x35 host"); a transfer at 0x37 or an EDID read starts the count anew: the poll may
+ * have seen its first clocks before its flag
+ */
+static void knock_poll(void)
+{
+	if (dbgslave_bus_seen())
+		ddcci.still = 0u;
+	else if (ddcci.knock != 0u)
+		ddcci.still++;
+	else
+		return;
+	if (ddcci.n != 0u || ddcci.still > DDCCI_KNOCK_GAP)
+		ddcci.knock = 0u;
+	else if (ddcci.knock < DDCCI_KNOCK_TICKS)
+		ddcci.knock++;
+}
+
+/*
+ * CI turn: serve the host. With a 0x35 host in sight back to DBG at the window's end when no host
+ * talked, else at the quiet time after the last host write or read; without one only for a knock,
+ * not inside the quiet time. A write still open does not reset the clock, so a host that never
+ * sends its STOP cannot keep 0x35 silent
  */
 static void ci_turn(void)
 {
@@ -365,23 +404,35 @@ static void ci_turn(void)
 	if (ddcci.edid != 0u) {
 		ddcci.edid = 0u;
 		ddcci.held = 1u;
+		ddcci.knock = 0u;
 		clock_zero();
 		return;
 	}
+	knock_poll();
 	if (ddcci.held != 0u) {
 		if (ddcci.ms < DDCCI_QUIET_MS)
 			return;
 		/* a write open at the quiet time: its STOP has the grace time */
 		if (ddcci.n == DBGSLAVE_CI_AGAIN && ddcci.ms < DDCCI_QUIET_MS + DDCCI_GRACE_MS)
 			return;
-	} else if (ddcci.ms < (ddcci.bench != 0u ? DDCCI_WINDOW_MS : DDCCI_ALONE_MS)) {
+	} else if (ddcci.bench != 0u && ddcci.ms < DDCCI_WINDOW_MS) {
 		return;
+	}
+	if (ddcci.bench == 0u && ddcci.n != DBGSLAVE_CI_AGAIN) {
+		/* no 0x35 host in sight: 0x37 keeps the slave until one knocks */
+		ddcci.held = 0u;
+		if (ddcci.ms >= DDCCI_ALONE_MS)
+			ddcci.unused = 0u;
+		if (ddcci.knock < DDCCI_KNOCK_TICKS || ddcci.still != 0u || ddcci.unused != 0u)
+			return;
 	}
 	/* an armed update session keeps 0x37 until it closes (its quiet time: svc_upd_tick()) */
 	if (svc_upd_hold())
 		return;
 	dbgslave_to_dbg();
 	ddcci.mode = SHARE_DBG;
+	ddcci.turn = 0u;
+	ddcci.unused = 1u;
 	clock_zero();
 }
 

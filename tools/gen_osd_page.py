@@ -1307,8 +1307,9 @@ ENUM_ROWS = (('details', 'Polarity'), ('system', 'Panel ID')) + ENUM_SETTINGS
 # rows an input variant (osd_design.INPUTS) adds to both: the DP build's details Input names the shown input, never
 # a dash, and its menu / Input is the input select (Auto | HDMI | USB-C, a setting the menu changes; spec/osd/
 # README.md "Input rows in DP builds")
-INPUT_ENUM_ROWS = {'dp': (('menu', 'Input'), ('details', 'Input')),
-                   'audio': (('audio', 'Audio'), ('audio', 'Mute'))}
+AUDIO_ENUM_ROWS = (('audio', 'Audio'), ('audio', 'Mute'))
+DP_ENUM_ROWS = (('menu', 'Input'), ('details', 'Input'))
+INPUT_ENUM_ROWS = {'dp': DP_ENUM_ROWS + AUDIO_ENUM_ROWS, 'audio': AUDIO_ENUM_ROWS}
 
 
 def enum_rows_of(data):
@@ -1576,7 +1577,7 @@ def input_name_defs(data):
     mine = enum_rows_of(data)
     out = ['#define %-33s 0xFFu /* a row of another input variant only */' % 'OSD_PG_ROW_ABSENT']
     seen = []
-    for rows in (INPUT_ENUM_ROWS['dp'],):  # the rows code tests; no code asks for the rows of the page Audio
+    for rows in (DP_ENUM_ROWS,):  # the rows code tests; no code asks for the rows of the page Audio
         for page, label in rows:
             name = enum_row_name(page, label)
             if (page, label) not in mine and name not in seen:

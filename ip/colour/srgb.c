@@ -134,7 +134,8 @@ uint8_t colour_srgb_load(uint8_t form, bool again) BANKED
 				return COLOUR_LOAD_READY; /* no stage turns on: native */
 			srgb_ig_load();
 			/* the clocks of both stages */
-			reg_set(P01_C7_REG, P01_C7_IGMA_CLKEN_MASK | P01_C7_SRGB_CLKEN_MASK);
+			reg_set(CLK_DCLK_GATE1_REG,
+				CLK_DCLK_GATE1_IGMA_CLKEN_MASK | CLK_DCLK_GATE1_SRGB_CLKEN_MASK);
 		}
 		srgb_at = SRGB_FIRST;
 	}

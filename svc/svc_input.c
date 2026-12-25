@@ -137,6 +137,7 @@ struct svc_in_timing XDATA svc_in_dp;
  *           shown picture)
  * @last_dp: the input shown last was the DP input (0: the HDMI input, or none shown yet)
  * @dp_glitch: the DP input's EV_IN_GLITCH is posted, not taken yet (svc_input_glitch_old())
+ * @dp_ref: the DP receiver refused the description in svc_in_dp (svc_input_dp_refused())
  */
 static struct svc_input_state {
 	uint8_t shown;
@@ -155,14 +156,15 @@ static struct svc_input_state {
 	uint16_t t_grace;
 	uint8_t last_dp;
 	uint8_t dp_glitch;
+	uint8_t dp_ref;
 } XDATA inp;
 
-/* the HDMI input may be shown */
+/* the HDMI input may be shown; in auto a refused card of the DP input gives way to a picture */
 static uint8_t hdmi_may(void)
 {
 	if (inp.sel == SVC_INPUT_HDMI)
 		return 1u;
-	return (inp.sel == SVC_INPUT_AUTO && inp.shown != SHOWN_DP) ? 1u : 0u;
+	return (inp.sel == SVC_INPUT_AUTO && (inp.shown != SHOWN_DP || inp.dp_ref != 0u)) ? 1u : 0u;
 }
 
 /* the DP input may be shown and hold the receive path */
@@ -343,6 +345,7 @@ void svc_input_hdmi_idle(void) BANKED
 void svc_input_dp(uint8_t ev) BANKED
 {
 	if (ev == EV_IN_TIMING) {
+		inp.dp_ref = 0u;
 		inp.dp_has = 1u;
 		inp.dp_bar = 0u;
 		if (dp_may() != 0u)
@@ -357,6 +360,7 @@ void svc_input_dp(uint8_t ev) BANKED
 		}
 		return;
 	}
+	inp.dp_ref = 0u;
 	/* auto: its next training must not take the path from a shown HDMI input */
 	if (inp.sel == SVC_INPUT_AUTO)
 		inp.dp_bar = BAR_ON;
@@ -364,6 +368,49 @@ void svc_input_dp(uint8_t ev) BANKED
 		dp_gone();
 	else
 		path_update();
+}
+
+/**
+ * svc_input_dp_refused() - the DP receiver refused its stream's description
+ *
+ * svc_in_dp holds the timing (@known false: none to name) and svc_dp_refusal() the reason. With the
+ * DP input selected, or in auto without an HDMI source, it is shown like an input the mode policy
+ * refuses: the refused card, and the link stays. In auto it is barred at once, so an HDMI source
+ * that comes takes the path and is shown in its place. With an HDMI source, or HDMI selected, it is
+ * a loss (EV_IN_LOST).
+ *
+ * Context: main (the DP receiver service).
+ *
+ * Return: 1 when the refused description is shown, 0 when it was taken as a loss.
+ */
+uint8_t svc_input_dp_refused(void) BANKED
+{
+	if (inp.sel == SVC_INPUT_AUTO)
+		inp.dp_bar = BAR_ON;
+	if (dp_may() == 0u) {
+		svc_input_dp(EV_IN_LOST);
+		return 0u;
+	}
+	inp.dp_has = 1u;
+	inp.dp_ref = 1u;
+	show_dp();
+	return 1u;
+}
+
+/**
+ * svc_input_refused() - the shown input was refused by its receiver, not by the mode policy
+ * @d: the reason and its facts, written on 1 only
+ *
+ * Context: main (the display service, before it plans svc_in).
+ *
+ * Return: 1 for a shown DP description the DP receiver refused (no plan can be made), else 0.
+ */
+uint8_t svc_input_refused(struct mode_decision XDATA *d) BANKED
+{
+	if (inp.shown != SHOWN_DP || inp.dp_ref == 0u)
+		return 0u;
+	svc_dp_refusal(d);
+	return 1u;
 }
 
 /**
@@ -448,11 +495,12 @@ void svc_input_pass(void) BANKED
 	 * auto over a shown HDMI input (or, with nothing shown, an HDMI source still locking or
 	 * measuring) keeps it: a DP link up without the path (a trained link without a stream, or
 	 * a held description) must not take the path until its source trains anew, or by a
-	 * plug-in or the HDMI loss; a shown DP input stays shown
+	 * plug-in or the HDMI loss; a shown DP input stays shown, but a refused one only without an
+	 * HDMI source (svc_input_dp_refused())
 	 */
 	inp.dp_bar = 0u;
-	if (inp.sel == SVC_INPUT_AUTO &&
-	    (inp.shown == SHOWN_HDMI || (inp.shown == SHOWN_NONE && inp.hdmi_src != 0u)))
+	if (inp.sel == SVC_INPUT_AUTO && (inp.shown == SHOWN_HDMI || inp.dp_ref != 0u ||
+					  (inp.shown == SHOWN_NONE && inp.hdmi_src != 0u)))
 		inp.dp_bar = BAR_ON;
 	if (inp.shown == SHOWN_DP && dp_may() == 0u) {
 		dp_gone();

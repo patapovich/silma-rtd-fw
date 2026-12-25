@@ -316,6 +316,17 @@ void svc_input_pass(void)
 {
 }
 
+static uint8_t ref_shown;  /* svc_input_dp_refused() answer: the refused card is shown */
+static unsigned int n_ref; /* its calls */
+
+uint8_t svc_input_dp_refused(void)
+{
+	n_ref++;
+	if (ref_shown == 0u)
+		svc_input_dp(EV_IN_LOST); /* as the input service with an HDMI source */
+	return ref_shown;
+}
+
 void svc_input_dp(uint8_t ev)
 {
 	if (ev == EV_IN_LOST)
@@ -802,6 +813,8 @@ static uint8_t stream_up(void)
 
 static void test_stream_faults(void)
 {
+	struct policy_in XDATA p;
+	struct mode_decision XDATA d;
 	const struct dprx_mode XDATA *m = &dprx_mode;
 	uint32_t khz;
 	uint8_t gen;
@@ -908,11 +921,31 @@ static void test_stream_faults(void)
 	run(READS_MS * 3u);
 	EXPECT(m->state == DPRX_MODE_OK && m->gen == (uint8_t)(gen + 2u),
 	       "junk in the odd field's total: no new picture (gen %u, was %u)", m->gen, gen);
-	msa_src[0] = 0x40u; /* MISC0: 10 bits per component */
+	/* another colour depth is a new picture with the generator's code of it */
+	for (i = 0u; i < 5u; i++) {
+		gen = m->gen;
+		msa_src[0] = (uint8_t)(((i + 2u) % 5u) << 5u); /* MISC0: 10, 12, 16, 6, 8 bits */
+		run(READS_MS * 2u + SETUP_MS);
+		EXPECT(m->gen == (uint8_t)(gen + 2u) && m->state == DPRX_MODE_OK &&
+			       strm.step == STEP_ON &&
+			       regs[DPRX_PIXGEN_CTRL_REG] == (i + 2u) % 5u &&
+			       in_dp_policy_in(&p, &d) == E_OK,
+		       "MISC0 %02X: one new picture (gen %u, was %u, step %u, code %02X)",
+		       msa_src[0], m->gen, gen, strm.step, regs[DPRX_PIXGEN_CTRL_REG]);
+	}
+	/* the range bit: a new picture that names the limited range */
+	EXPECT(!in_dp_limited(), "%s", "full range without the bit");
+	msa_src[0] = 0x28u;
+	run(READS_MS * 2u + SETUP_MS);
+	EXPECT(m->state == DPRX_MODE_OK && strm.step == STEP_ON && in_dp_limited(), "%s",
+	       "limited range: a picture, and told");
+	/* YCbCr 4:4:4: described for the policy, no picture made */
+	gen = m->gen;
+	msa_src[0] = 0x24u;
 	run(READS_MS * 3u);
-	EXPECT(m->gen == (uint8_t)(gen + 4u) && m->msa.misc0 == 0x40u, "%s",
-	       "another depth: one new description");
-	EXPECT(strm.step == STEP_DARK, "%s", "10 bits: described for the policy, no picture made");
+	EXPECT(m->gen == (uint8_t)(gen + 2u) && strm.step == STEP_DARK &&
+		       in_dp_policy_in(&p, &d) == E_FMT_CS,
+	       "YCbCr: refused by its format (gen %u, was %u, step %u)", m->gen, gen, strm.step);
 }
 
 /* blankings at the edge of the made timing, and a line longer than it has */
@@ -920,8 +953,10 @@ static void test_stream_edges(void)
 {
 	struct policy_in XDATA p;
 	struct mode_decision XDATA d;
+	struct video_timing XDATA t;
 
 	(void)stream_up();
+	EXPECT(!in_dp_refused(&t), "%s", "an accepted stream is no refused one");
 	/* 4 blank lines: a sync of 1 line, the frame 2 lines after its start */
 	src_word(DPRX_MSA_VSTART_HI_REG, 3u);
 	src_word(DPRX_MSA_VSYNC_HI_REG, 1u);
@@ -944,6 +979,22 @@ static void test_stream_edges(void)
 		       d.reason == POLICY_REASON_HT_COUNTER && d.meas == 4400u,
 	       "4400 pixels a line: refused with its reason (state %u, %u)", dprx_mode.state,
 	       d.reason);
+	EXPECT(in_dp_refused(&t) && t.h_total == 4400u && t.h_active == 1920u &&
+		       t.v_total == 1125u && in_dp_status() == IN_ST_VIDEO && path_dp(),
+	       "%s", "its timing for the card, the link and the path stay");
+	n_ref = 0u;
+	n_lost = 0u;
+	ref_shown = 1u;
+	run(DP_HOLD_MS * 3u);
+	EXPECT(n_ref == 1u && n_lost == 0u && in_dp_status() == IN_ST_VIDEO && path_dp() &&
+		       svc_in_dp.known && svc_in_dp.t.h_total == 4400u,
+	       "%s", "told as refused once, the link stands for the card");
+	ref_shown = 0u;
+	src_word(DPRX_MSA_HSTART_HI_REG, 4000u); /* start + active above the total */
+	run(READS_MS * 2u + SETUP_MS);
+	EXPECT(dprx_mode.state == DPRX_MODE_BAD && dprx_mode.why == DP_MSA_H && !in_dp_refused(&t),
+	       "a frame that does not add up has no timing (why %u)", dprx_mode.why);
+	src_word(DPRX_MSA_HSTART_HI_REG, 192u);
 	src_word(DPRX_MSA_HTOTAL_HI_REG, 2200u);
 	run(READS_MS * 2u + SETUP_MS);
 	EXPECT(dprx_mode.state == DPRX_MODE_OK && strm.step == STEP_ON, "%s", "1080p60 again");

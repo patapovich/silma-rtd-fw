@@ -5,7 +5,7 @@
  * counts the TMDS clock of the source, and with a clock of 24 to 290 MHz the lock of the receiver
  * PHY and the size of the picture, the capture, and a display timing in step with it
  * (spec/first.md "The input look"; make first INPUT=1). It shows nothing: the panel stays without
- * its supply.
+ * its supply, but for the show look (loader/first_show.h).
  */
 #ifndef SILMA_FIRST_INPUT_H
 #define SILMA_FIRST_INPUT_H
@@ -14,6 +14,7 @@
 #include <stdint.h>
 
 #include "port/compiler.h"
+#include "loader/first_show.h"
 
 #ifdef SILMA_FIRST_INPUT
 #define FIRST_INPUT_IMAGE 1
@@ -194,6 +195,17 @@ void first_scale_judge(const uint8_t XDATA *crc);
  */
 void first_scale_log(void);
 
+/* ---- loader/first_stages.c: for loader/first_scale.c only, main context */
+/**
+ * first_stages_start() - record 55: the switches of the colour stages as they came up
+ */
+void first_stages_start(void);
+
+/**
+ * first_stages_off() - every colour stage out of the way of the picture
+ */
+void first_stages_off(void);
+
 /* ---- loader/first_rxirq.c */
 /**
  * first_rxirq_start() - INT0 for the scaler's interrupts alone, still closed; record 4B
@@ -230,6 +242,18 @@ void first_rxirq_arm(uint8_t what);
 #define FIRST_SEEN_LOCK    0x02u
 #define FIRST_SEEN_PICTURE 0x04u
 
+#if FIRST_SHOW_IMAGE
+/* the show look keeps its source */
+inline void first_rxdrop_start(void)
+{
+}
+
+inline void first_rxdrop_pass(uint16_t now, uint8_t seen)
+{
+	(void)now;
+	(void)seen;
+}
+#else
 /**
  * first_rxdrop_start() - the record 4C, nothing let go yet
  *
@@ -246,6 +270,7 @@ void first_rxdrop_start(void);
  * Context: main loop, once a tick, after the look.
  */
 void first_rxdrop_pass(uint16_t now, uint8_t seen);
+#endif
 
 /* ---- loader/first_rxphy.c */
 /* the lanes of first_rxphy_count, as HDMIRX_CLKMEAS_CTRL.clkv_meas_sel names them */

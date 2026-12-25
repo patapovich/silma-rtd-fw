@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""test_first.py SDCC_BIN - the first image (spec/first.md): it builds for each board, and its checks see faults
+"""test_first.py SDCC_BIN [PART ...] - the first image (spec/first.md): it builds for each board, and its checks see faults
+
+PART: full-link, first, core, look, link, colour, hold, light, input, show, show-light; none = all of them. Each has its own folder, so they
+may run side by side.
 
   * make first for the RL6492 board and for the RL6432 board: bank 0, sector order, EDID, peek table
   * tools/gates/gate_first.py stops on a made-up write in each way the image could go wrong
@@ -11,8 +14,13 @@
   * make first LINK=1: the link look: a table of its own, the only DPCD addresses it can write, no picture, no backlight
   * make first COLOUR=1: the colour look: timing and stream are those of spec/seq, no backlight, video ends before the display side
   * make first HOLD=1: the colour look that keeps white on for minutes
-  * make first LIGHT=1: the only image with the backlight on
+  * make first LIGHT=1: the only image with the backlight on, with SHOW=1 for the picture of the input
+  * make first INPUT=1: the input look: the receiver, the capture and the display side, the panel off
+  * make first SHOW=1: the show look: both together, the panel for a picture only, no backlight, code up to 0xA000
+  * make link: the full firmware of the board with a first image only links, its XDATA fits the chip and it names no pin of the
+    first board
 """
+import glob
 import json
 import os
 import re
@@ -26,10 +34,13 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import board_spec  # noqa: E402
 import first_edid  # noqa: E402
 import first_pack  # noqa: E402
+import linkcheck  # noqa: E402
 
 GATE = os.path.join(ROOT, 'tools', 'gates', 'gate_first.py')
 BANK = 0x10000
 SECTOR = 0x1000
+ARENA = 448   # WORK_ARENA_BYTES of lib/work_arena.h
+T_PINS = {0xFE12, 0xFE14, 0xFE23}   # panel supply, backlight enable, hot plug: spec/board/rtd2556t_97_pins.tsv
 BOARDS = (('pcb800869', 'rl6492', 0x7000), ('rtd2556t_97', 'rl6432', 0x0000))
 fails = 0
 
@@ -249,6 +260,19 @@ def seq_rows(name, op):
     return [(r[2], int(r[4], 16)) for r in rows if r[1] == op]
 
 
+def function(asm, name):
+    """its code up to the next function: a call at its end is a jump behind the mark genEndFunction"""
+    return re.split(r'\n_\w+:\n', asm.split('\n_%s:' % name)[1])[0]
+
+
+def idle_wait(name, asm):
+    """first_stream_idle(): the idle pattern, then the time the panel wants with it"""
+    m = re.search(r'^#define ST_IDLE_MS\s+(\d+)u', open(os.path.join(ROOT, 'loader', 'first_stream.c')).read(), re.M)
+    body = function(asm, 'first_stream_idle')
+    check(m is not None and int(m.group(1)) >= 40 and body.index('#0x9c01') < body.index('_first_look_wait')
+          and '#0x%04x' % int(m.group(1)) in body, name + ': the idle pattern for at least 40 ms')
+
+
 def colour_look(tmp, sdcc_bin):
     """the colour look: its numbers against the sequences of the other board, its writes, the order at the end"""
     out = os.path.join(tmp, 'colour')
@@ -258,25 +282,33 @@ def colour_look(tmp, sdcc_bin):
         return
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(all(man.get(k) is True for k in ('look', 'link', 'colour')) and man['name'] == 'first-colour-rtd2556t_97', 'colour: the manifest says so')
-    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_ctest', '_look', '_link', '_colour')]
+    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_ctest', '_look', '_link', '_stream', '_colour')]
     rc, log = gate(out, 'rl6432', *tables)
     check(rc == 0, 'colour: the gate passes with its tables')
-    rc, log = gate(out, 'rl6432', *tables[:-1])
-    check(rc == 1 and all(x in log for x in ('0x0028', '0x01BF', '0x9CB7')), 'colour: the gate stops without its table')
+    rc, log = gate(out, 'rl6432', *tables[:-2])
+    check(rc == 1 and all(x in log for x in ('0x0028', '0x01BF', '0x9CB7')), 'colour: the gate stops without its tables')
     src = open(os.path.join(out, 'obj', 'loader_first_colour.asm')).read()
+    stream = open(os.path.join(out, 'obj', 'loader_first_stream.asm')).read()
     body = re.search(r'^_co_dtg:\n((?:\s*\.db[^\n]*\n)+)', src, re.M).group(1)
     got = [int(v, 16) for v in re.findall(r'#0x([0-9a-f]{2})', body)]
     got = list(zip(got[::2], got[1::2]))
     want = {int(re.search(r'\[(\w+)\]$', t).group(1), 16): v for t, v in seq_rows('display_freerun.tsv', 'PORT')}
     check(len(got) == len(want) and dict(got) == want and got[-1][0] == 1, 'colour: the display timing of the sequence, H total low last')
     rows = {}
-    for ln in open(tables[5]):
+    for ln in list(open(tables[5])) + list(open(tables[6])):
         f = ln.split('\t')
         if f[0] == 'rl6432' and re.match(r'^[0-9A-F]{2}$', f[2]):
             rows[f[1]] = int(f[2], 16)
-    check(src.count('#0x9cc9') >= 2 and src.index('#0x9cc9') < src.index('#0x9ca9'), 'colour: the framing of the main link on before the stream')
+    check(stream.count('#0x9cc9') >= 2 and stream.index('#0x9cc9') < stream.index('#0x9ca9'), 'colour: the framing of the main link on before the stream')
+    text = open(os.path.join(ROOT, 'loader', 'first_colour.c')).read()
+    num = lambda n: int(re.search(r'^#define CO_%s +(\d+)u' % n, text, re.M).group(1))                                 # noqa: E731
+    # the rows that go with the timing have no value in the table: these are the numbers the colour look puts there
+    for at, v in ((0x9CAA, num('MVID')), (0x9CB7, num('H_TOTAL')), (0x9CBF, num('V_TOTAL')), (0x9CC1, num('V_START'))):
+        rows['P9C:0x%04X' % at], rows['P9C:0x%04X' % (at + 1)] = v >> 8, v & 0xFF
+    rows['P9C:0x9CCD'], rows['P9C:0x9CCE'] = num('TU') >> 3, num('TU') & 7
     video = [(t, v) for t, v in seq_rows('video_on.tsv', 'W') if t in rows]
-    check(len(video) >= 30 and all(rows[t] == v for t, v in video), 'colour: %d stream registers as in the sequence' % len(video))
+    left = {t for t, _ in seq_rows('video_on.tsv', 'W')} - set(rows)
+    check(left == {'P9C:0x9CB6', 'P9C:0x9CF3'} and all(rows[t] == v for t, v in video), 'colour: %d stream registers as in the sequence' % len(video))
     d = os.path.join(tmp, 'colour-fault')
     shutil.copytree(out, d)
     bad, n = re.subn(r'(mov\tdptr,#)0x006a(\n)', r'\g<1>0xfe14\2', src)
@@ -284,14 +316,13 @@ def colour_look(tmp, sdcc_bin):
     rc, log = gate(d, 'rl6432', *tables)
     check(n > 0 and rc == 1 and '0xFE14' in log, 'colour: the gate stops on the backlight')
     shutil.rmtree(d)
-    text = open(os.path.join(ROOT, 'loader', 'first_colour.c')).read()
-    check('#0xfe1' not in src and '#0x102' not in src and text.count('PAT_PAT_VIDEO') == 1, 'colour: no pin in its code, video in one place')
+    text += open(os.path.join(ROOT, 'loader', 'first_stream.c')).read()
+    check(not re.search('#0xfe1|#0x102', src + stream) and text.count('PAT_PAT_VIDEO') == 1, 'colour: no pin in its code, video in one place')
     off = src.split('\n_co_off:')[1].split(';	genEndFunction')[0]
-    order = [m.group(0) for m in re.finditer(r'#0x9c01|_first_look_wait\b(?!_)|#0x0028|#0x01c2', off)]
+    order = [m.group(0) for m in re.finditer(r'_first_stream_idle|#0x0028|#0x01c2', off)]
     order = [x for i, x in enumerate(order) if i == 0 or x != order[i - 1]]
-    check(order[:4] == ['#0x9c01', '_first_look_wait', '#0x0028', '#0x01c2'], 'colour: idle pattern, wait, then timing and clock off')
-    m = re.search(r'^#define CO_IDLE_MS\s+(\d+)u', text, re.M)
-    check(m is not None and int(m.group(1)) >= 40, 'colour: the idle pattern for at least 40 ms')
+    check(order[:3] == ['_first_stream_idle', '#0x0028', '#0x01c2'], 'colour: idle pattern, then timing and clock off')
+    idle_wait('colour', stream)
     m = re.search(r'^XSEG\s+([0-9A-F]+)\s+([0-9A-F]+) =', open(os.path.join(out, 'first.map')).read(), re.M)
     check(int(m.group(1), 16) + int(m.group(2), 16) <= 0xF400, 'colour: the variables end below the pages the XRAM test tries')
 
@@ -305,10 +336,47 @@ def hold(tmp, sdcc_bin):
         return
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(man.get('hold') is True and man.get('colour') is True and man['name'] == 'first-hold-rtd2556t_97', 'hold: the manifest says so')
-    rc, log = gate(out, 'rl6432', *[os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_ctest', '_look', '_link', '_colour')])
+    rc, log = gate(out, 'rl6432', *[os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_ctest', '_look', '_link', '_stream', '_colour')])
     check(rc == 0, 'hold: the gate passes with the tables of the colour look')
     m = re.search(r'^XSEG\s+([0-9A-F]+)\s+([0-9A-F]+) =', open(os.path.join(out, 'first.map')).read(), re.M)
     check(int(m.group(1), 16) + int(m.group(2), 16) <= 0xF400, 'hold: the variables end below the pages the XRAM test tries')
+
+
+def light_code(name, obj):
+    """the backlight in the code of an image that has it"""
+    on = [f for f, t in obj.items() if re.search(r'mov\tdptr,#0xfe14\n(?:;[^\n]*\n)*\tclr\ta\n(?:;[^\n]*\n)*\tmovx|mov\tdptr,#0xfe14\n(?:;[^\n]*\n)*\tmov\ta,#0x00', t)]
+    check(on == ['loader_first_light.asm'], '%s: the backlight comes on in one module (%s)' % (name, on))
+    code = obj['loader_first_light.asm']
+    a, b = (code.split('\n_%s:' % f)[1].split(';	genEndFunction')[0] for f in ('first_light_on', 'first_light_off'))
+    check(a.index('#0xff48') < a.index('#0x1025') < a.index('#0xfe14') and b.index('#0xfe14') < b.index('#0x1025'), '%s: brightness first, the enable last; off the other way' % name)
+    check(all('#0xfe14' in obj[f] for f in ('kernel_isr_int2_wdt.asm', 'kernel_bootrec.asm')), '%s: the watchdog and the crash path release it' % name)
+
+
+def show_light(tmp, sdcc_bin):
+    """the show look with the backlight: its own table on top, the light off before the idle pattern, only after a right look at the link"""
+    out = os.path.join(tmp, 'show-light')
+    rc, log = build(sdcc_bin, 'rtd2556t_97', out, 'SHOW=1', 'LIGHT=1')
+    check(rc == 0, 'make first SHOW=1 LIGHT=1 (rc %d)%s' % (rc, '' if rc == 0 else ': ' + log[-600:]))
+    if rc:
+        return
+    man = json.load(open(os.path.join(out, 'manifest.json')))
+    check(man.get('light') is True and man.get('show') is True and 'colour' not in man and man['name'] == 'first-show-light-rtd2556t_97'
+          and 'backlight off' not in man['kind'], 'show-light: the manifest says so')
+    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_input', '_look', '_link', '_stream', '_show', '_light')]
+    check(gate(out, 'rl6432', *tables)[0] == 0, 'show-light: the gate passes with its tables')
+    rc, log = gate(out, 'rl6432', *tables[:-1])
+    check(rc == 1 and '0xFE14' in log and '0xFF51' in log, 'show-light: the gate stops without the table of the light')
+    obj = {f: open(os.path.join(out, 'obj', f)).read() for f in os.listdir(os.path.join(out, 'obj')) if f.endswith('.asm')}
+    light_code('show-light', obj)
+    idle = function(obj['loader_first_show.asm'], 'first_show_idle')
+    off = function(obj['loader_first_show.asm'], 'sh_light_off')
+    check('_first_light_off' in off and re.search(r'(?:call|jmp)\t_first_stream_idle\n', idle) is not None
+          and idle.index('_sh_light_off') < idle.index('_first_stream_idle'), 'show-light: the light goes before the frames')
+    who = sorted(f for f in ('first_show_pass', 'first_show_idle', 'first_show_start', 'sh_video', 'sh_look', 'sh_light')
+                 if re.search(r'(?:call|jmp)\t_first_light_on\n', function(obj['loader_first_show.asm'], f)))
+    check(who == ['sh_light'], 'show-light: the light comes on in one place (%s)' % who)
+    m = re.search(r'^XSEG\s+([0-9A-F]+)\s+([0-9A-F]+) =', open(os.path.join(out, 'first.map')).read(), re.M)
+    check(int(m.group(1), 16) + int(m.group(2), 16) <= 0xF400, 'show-light: the variables end below the pages of the status block')
 
 
 def light(tmp, sdcc_bin):
@@ -320,18 +388,13 @@ def light(tmp, sdcc_bin):
         return
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(man.get('light') is True and man['name'] == 'first-light-rtd2556t_97' and 'backlight off' not in man['kind'], 'light: the manifest says so')
-    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_ctest', '_look', '_link', '_colour', '_light')]
+    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_ctest', '_look', '_link', '_stream', '_colour', '_light')]
     check(gate(out, 'rl6432', *tables)[0] == 0, 'light: the gate passes with its table')
     rc, log = gate(out, 'rl6432', *tables[:-1])
     check(rc == 1 and '0xFE14' in log and '0xFF51' in log, 'light: the gate stops without its table')
     obj = {f: open(os.path.join(out, 'obj', f)).read() for f in os.listdir(os.path.join(out, 'obj')) if f.endswith('.asm')}
-    on = [f for f, t in obj.items() if re.search(r'mov\tdptr,#0xfe14\n(?:;[^\n]*\n)*\tclr\ta\n(?:;[^\n]*\n)*\tmovx|mov\tdptr,#0xfe14\n(?:;[^\n]*\n)*\tmov\ta,#0x00', t)]
-    check(on == ['loader_first_colour.asm'], 'light: the backlight comes on in one module (%s)' % on)
-    code = obj['loader_first_colour.asm']
-    a, b = (code.split('\n_%s:' % f)[1].split(';	genEndFunction')[0] for f in ('co_light_on', 'co_light_off'))
-    check(a.index('#0xff48') < a.index('#0x1025') < a.index('#0xfe14') and b.index('#0xfe14') < b.index('#0x1025'), 'light: brightness first, the enable last; off the other way')
-    check(all('#0xfe14' in obj[f] for f in ('kernel_isr_int2_wdt.asm', 'kernel_bootrec.asm')), 'light: the watchdog and the crash path release it')
-    m = re.search(r'^XSEG\s+([0-9A-F]+)\s+([0-9A-F]+) =', open(os.path.join(out, 'first.map')).read(), re.M)
+    light_code('light', obj)
+    m =re.search(r'^XSEG\s+([0-9A-F]+)\s+([0-9A-F]+) =', open(os.path.join(out, 'first.map')).read(), re.M)
     check(int(m.group(1), 16) + int(m.group(2), 16) <= 0xF400, 'light: the variables end below the pages the XRAM test tries')
 
 
@@ -347,14 +410,14 @@ def input_look(tmp, sdcc_bin):
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(man.get('input') is True and 'look' not in man and man['name'] == 'first-input-rtd2556t_97', 'input: the manifest says so')
     text = open(os.path.join(ROOT, 'loader', 'first_core.c')).read()
-    pages = re.search(r'^#if FIRST_INPUT_IMAGE\n#define FC_CODE_PAGES (0x[0-9A-F]+)u', text, re.M)
+    pages = re.search(r'^#elif FIRST_INPUT_IMAGE\n#define FC_CODE_PAGES (0x[0-9A-F]+)u', text, re.M)
     banks = open(os.path.join(out, 'first-banks.bin'), 'rb').read()
     n = int(man['banks']['copy_end'], 16)
     check(pages is not None and int(pages.group(1), 16) << 8 == n == first_pack.COPY_END_INPUT and int(man['code_top'], 16) < n
           and sum(banks[:n]) & 0xFFFF == int(man['code_sum'], 16), 'input: the firmware and the packer agree on the longer copies')
-    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_input')]
-    check(gate(out, 'rl6432', *tables)[0] == 0, 'input: the gate passes with its table')
-    rc, log = gate(out, 'rl6432', *tables[:-1])
+    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_input', '_drop')]
+    check(gate(out, 'rl6432', *tables)[0] == 0, 'input: the gate passes with its tables')
+    rc, log = gate(out, 'rl6432', *tables[:-2])
     check(rc == 1 and all(x in log for x in ('0x7A18', '0x71E6', '0x8006', '0x71A6', '0x3002', '0x3600', '0x0014', '0x01BF', '0x3040')), 'input: the gate stops without its table')
     src = open(os.path.join(out, 'obj', 'loader_first_input.asm')).read()
     phy = open(os.path.join(out, 'obj', 'loader_first_rxphy.asm')).read()
@@ -382,7 +445,22 @@ def input_look(tmp, sdcc_bin):
           and {m for m in own if m[:2] != '05'} == {'0002', '0003', '0022', '0028', '0030', '0031', '0032', '0033', '0034', '0035', '0036', '0037', '3601', '3602', '3603'},
           'input: the picture touches the scale-up, the line buffer, their flags and P00.28 (%s)' % sorted(own))
     part = lambda f: scale.split('\n_%s:' % f)[1].split(';	genEndFunction')[0]                                      # noqa: E731
+    stages = open(os.path.join(out, 'obj', 'loader_first_stages.asm')).read()
+    both = [re.findall(r'mov\tdptr,#0x([0-9a-f]{4})', stages.split('\n_first_stages_%s:' % f)[1].split(';	genEndFunction')[0]) for f in ('start', 'off')]
+    want = '009c 11a1 25a0 12a0 14a1 14c0 07c7 07cc 07d0 07e0 09a1 09b0 09d0 0062 0067 3400 07f0 0060 0061'.split()
+    check(sorted(set(both[0])) == sorted(set(both[1])) == sorted(want), 'input: every switch of a colour stage is read once a start and written, no other register (%s)' % both)
+    check(re.search(r'[al]call\t_first_stages_off', part('first_scale_set')) and part('first_scale_set').index('_first_stages_off') < part('first_scale_set').index('_sc_scale')
+          and 'jmp\t_first_stages_start' in scale.split('\n_first_scale_start:')[1].split('\n_')[0], 'input: the colour stages are out of the way before the scaler is set')
+    check(re.search(r'#define SC_BENT +0x10u', open(os.path.join(ROOT, 'loader', 'first_scale.c')).read()) and '_sc_bent' in part('first_scale_judge'), "input: a picture of the panel's size that comes out changed is noticed")
     check(part('sc_buffer').index('#0x05cf') < part('sc_buffer').index('#0x05d0'), 'input: the line buffer applies its settings when all are there')
+    buf = part('sc_buffer')
+    check(buf.count('#0x05f2') == 2 and buf.index('#0x0022') < buf.index('#0x05f2') < buf.index('_sc_window') and buf.rindex('_sc_window') < buf.rindex('#0x05f2') < buf.index('#0x05bc'),
+          "input: the line buffer's self-test is held in reset, its clock on, and over before the settings")
+    check(part('sc_scale').index('#0x0032') < part('sc_scale').index('_sc_up') < part('sc_scale').index('_sc_axis'), 'input: every entry of the scale-up port is cleared, the scale-up off, before the factors')
+    c_of = lambda f: open(os.path.join(ROOT, 'loader', f)).read()                                                       # noqa: E731
+    check('reg_wr(SCALER_SU_CTRL_REG, 0u);' in c_of('first_scale.c').split('static void sc_scale(')[1].split('sc_up(')[0]
+          and 'reg_wr(SCALER_CAP_ODD_CTRL_REG, 0u);' in c_of('first_rxcap.c').split('static void cp_search(')[1].split('SCALER_CAP_INPUT_CTRL_REG')[0],
+          'input: the field bits of the scale-up and of the capture are cleared, not kept as they come up')
     check([f for f in re.findall(r'\n_(\w+):\n', scale) if '#0x0028' in part(f)] == ['first_scale_show'] and '_first_scale_show' in body('di_judge')
           and all('_first_scale_show' not in body(f) for f in ('di_step', 'di_round', 'di_timing', 'di_sync')), 'input: the picture only after a round that was right')
     check(re.search(r'^#define DI_BEFORE +8u', open(os.path.join(ROOT, 'loader', 'first_display.c')).read(), re.M) is not None, 'input: eight rounds before it, as spec/first.md says')
@@ -392,7 +470,7 @@ def input_look(tmp, sdcc_bin):
     pins = {m for m in regs if m[:2] in ('10', '39', 'fe')}
     check(pins == {'1022', '1024', '1030', '1033', '3900', 'fe12', 'fe14', 'fe20', 'fe23'}, 'input: no other pin than group A, the panel off and the hot plug (%s)' % sorted(pins))
     check(not regs & {'71%02x' % i for i in range(0xC0, 0xC9)}, 'input: no key register')
-    rows = dict(ln.split('\t')[1:3] for ln in open(tables[2]) if ln.startswith('rl6432'))
+    rows = dict(ln.split('\t')[1:3] for t in tables[2:] for ln in open(t) if ln.startswith('rl6432'))
     check(rows['MCU:0xFE12'] == rows['MCU:0xFE14'] == '01' and rows['MCU:0xFE23'] == '01', 'input: the table lets the panel and the backlight be written off only')
     order = [phy.index('lcall\t_' + f) if 'lcall\t_' + f in phy else phy.index('acall\t_' + f) for f in ('rp_common', 'rp_rate', 'rp_adapt', 'rp_offset', 'rp_run_analog', 'rp_run')]
     check(order == sorted(order), 'input: the parts of the PHY lock in their order')
@@ -428,6 +506,57 @@ def input_look(tmp, sdcc_bin):
     check(r.returncode != 0 and 'not together' in r.stderr, 'input: not together with the panel look')
 
 
+def show_look(tmp, sdcc_bin):
+    """the show look: the input look with panel and link, code up to 0xA000 in every bank; the panel for a picture only, no backlight, no
+    hot plug let go, the idle pattern before the display clock goes"""
+    out = os.path.join(tmp, 'show')
+    rc, log = build(sdcc_bin, 'rtd2556t_97', out, 'SHOW=1')
+    check(rc == 0, 'make first SHOW=1 (rc %d)%s' % (rc, '' if rc == 0 else ': ' + log[-600:]))
+    if rc:
+        return
+    man = json.load(open(os.path.join(out, 'manifest.json')))
+    check(all(man.get(k) is True for k in ('show', 'input', 'look', 'link')) and 'colour' not in man and man['name'] == 'first-show-rtd2556t_97'
+          and 'backlight off' in man['kind'], 'show: the manifest says so')
+    text = open(os.path.join(ROOT, 'loader', 'first_core.c')).read()
+    pages = re.search(r'^#if FIRST_SHOW_IMAGE\n#define FC_CODE_PAGES (0x[0-9A-F]+)u', text, re.M)
+    end = re.search(r'^FIRST_END +:= (0xA000)$', open(os.path.join(ROOT, 'Makefile')).read(), re.M)
+    n = int(man['banks']['copy_end'], 16)
+    banks = open(os.path.join(out, 'first-banks.bin'), 'rb').read()
+    rows = [ln.split('\t') for ln in open(os.path.join(out, 'first-sectors.tsv')) if ln[0] != '#']
+    order = [int(r[0], 16) for r in rows]
+    copies = [b * BANK + s for b in range(1, first_pack.BANKS) for s in range(0, n, SECTOR)]
+    check(pages is not None and end is not None and int(pages.group(1), 16) << 8 == int(end.group(1), 16) == n == first_pack.END_SHOW == first_pack.code_end(True)
+          and 0x7000 <= int(man['code_top'], 16) < n, 'show: firmware, link and packer agree on the end of the code')
+    check(sorted(order) == sorted(copies + list(range(0, BANK, SECTOR))) and order[-1] == 0, 'show: %d sectors, sector 0 last' % len(order))
+    check(all(sum(banks[b * BANK:b * BANK + n]) & 0xFFFF == int(man['code_sum'], 16) and set(banks[b * BANK + n:(b + 1) * BANK]) == {0xFF}
+              for b in range(first_pack.BANKS - 1)), 'show: every copy has the sum of the manifest, nothing above it')
+    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_core', '_input', '_look', '_link', '_stream', '_show')]
+    check(gate(out, 'rl6432', *tables)[0] == 0, 'show: the gate passes with its tables')
+    rc, log = gate(out, 'rl6432', *[t for t in tables if not t.endswith('_stream.tsv')])
+    check(rc == 1 and '0x9CB7' in log, 'show: the gate stops without the table of the stream')
+    asm = {f[:-4]: open(os.path.join(out, 'obj', f)).read() for f in os.listdir(os.path.join(out, 'obj')) if f.endswith('.asm')}
+    body = lambda m, f: function(asm[m], f)                          # noqa: E731
+    lit =r'mov\tdptr,#0xfe14\n(?:;[^\n]*\n)*\t(?:clr\ta|mov\ta,#0x(?!01)[0-9a-f]{2})\n'
+    check(any('#0xfe14' in t for t in asm.values()) and not any(re.search(lit, t) for t in asm.values()), 'show: the backlight enable is never written on')
+    check('loader_first_rxdrop' not in asm and 'loader_first_colour' not in asm and not any('\tlcall\t_gpio_hotplug_hide' in t for t in asm.values()),
+          'show: no hot plug let go, no colour look')
+    check(asm['loader_first_main'].count('#0xfe23') == 1 and not any('#0xfe23' in t for f, t in asm.items() if f != 'loader_first_main'), 'show: the hot plug pin in one place')
+    start = [f for f, t in asm.items() if re.search(r'(?:call|jmp)\t_first_look\n', t)]
+    check(start == ['loader_first_show'], 'show: the panel is started in one place (%s)' % start)
+    text = open(os.path.join(ROOT, 'loader', 'first_show.c')).read().split('void first_show_pass(bool picture)')[1]
+    check(re.search(r'else if \(picture\) \{.*sh_panel\(\);.*sh_video\(\);\n\t\}', text, re.S) is not None and text.count('sh_panel') == 1, 'show: panel and frames only with a picture')
+    clear = body('loader_first_display', 'di_begin')
+    clear = clear if '_first_show_idle' in clear else body('loader_first_display', 'di_clear')
+    check('_first_show_idle' in clear and clear.index('_first_show_idle') < clear.index('_di_off'), 'show: the idle pattern before the display side goes off')
+    calls = {f for f in re.findall(r'\n_(di_\w+|first_display_\w+):\n', asm['loader_first_display']) if re.search(r'(?:call|jmp)\t_di_off\n', body('loader_first_display', f))}
+    check(calls and calls <= {'di_begin', 'di_clear', 'di_lost'},'show: the display side goes off in no other place (%s)' % sorted(calls))
+    idle_wait('show', asm['loader_first_stream'])
+    m = re.search(r'^XSEG\s+([0-9A-F]+)\s+([0-9A-F]+) =', open(os.path.join(out, 'first.map')).read(), re.M)
+    check(int(m.group(1), 16) + int(m.group(2), 16) <= 0xF400, 'show: the variables end below the pages of the status block')
+    r = subprocess.run(['make', '-s', '-C', ROOT, 'first', 'BOARD=rtd2556t_97', 'SHOW=1', 'COLOUR=1'], capture_output=True, text=True)
+    check(r.returncode != 0 and 'not together' in r.stderr, 'show: not together with the colour look')
+
+
 def ihx(path, chunks):
     with open(path, 'w') as fh:
         for addr, data in chunks:
@@ -455,43 +584,78 @@ def pack_faults(tmp):
     p = os.path.join(tmp, 'x.ihx')
     boot = board_spec.boot(ROOT, 'rl6432')
     jump = (0, b'\x02\x00\x80')
-    for what, chunks, bad in (('a plain link', [jump, (0x80, b'\x80\xFE')], False),
-                              ('a byte at 0x7000', [jump, (0x7000, b'\x00')], True),
-                              ('no jump at the reset vector', [(0x80, b'\x80\xFE')], True)):
+    marked = board_spec.boot(ROOT, 'rl6492')
+    for what, chunks, bt, show, bad in (('a plain link', [jump, (0x80, b'\x80\xFE')], boot, False, False),
+                                        ('a byte at 0x7000', [jump, (0x7000, b'\x00')], boot, False, True),
+                                        ('a byte at 0x7000 of the show look', [jump, (0x7000, b'\x00')], boot, True, False),
+                                        ('a byte at 0xA000 of the show look', [jump, (0xA000, b'\x00')], boot, True, True),
+                                        ('a show look for a chip with a boot marker', [jump, (0x80, b'\x80\xFE')], marked, True, True),
+                                        ('no jump at the reset vector', [(0x80, b'\x80\xFE')], boot, False, True)):
         ihx(p, chunks)
         try:
-            first_pack.pack(p, boot)
+            first_pack.pack(p, bt, first_pack.code_end(show))
             refused = False
         except SystemExit:
             refused = True
         check(refused == bad, 'first_pack %s %s' % ('refuses' if bad else 'takes', what))
 
 
+def first(tmp, sdcc_bin):
+    """the plain first image of each board, the gate and the packer with faults"""
+    for board, chip, last in BOARDS:
+        out = os.path.join(tmp, board)
+        rc, log = build(sdcc_bin, board, out)
+        check(rc == 0, 'make first BOARD=%s (rc %d)%s' % (board, rc, '' if rc == 0 else ': ' + log[-600:]))
+        if rc == 0:
+            look(board, chip, last, out)
+    if not fails:
+        gate_faults(tmp, os.path.join(tmp, 'rtd2556t_97'))
+        hot_plug(os.path.join(tmp, 'rtd2556t_97'))
+        id_fault(tmp, os.path.join(tmp, 'rtd2556t_97'))
+    pack_faults(tmp)
+    r = subprocess.run(['make', '-s', '-C', ROOT, 'BOARD=rtd2556t_97'], capture_output=True, text=True)
+    check(r.returncode != 0 and 'a first image only' in r.stderr, 'a full image for the board without its files is refused')
+
+
+def full_link(tmp, sdcc_bin):
+    """make link: the full firmware of the board that has a first image only, release and DEBUG"""
+    window = board_spec.xram_link(ROOT, 'rl6432')
+    for debug in '01':
+        what = 'make link BOARD=rtd2556t_97 DEBUG=' + debug
+        b = os.path.join(ROOT, 'build', 'rtd2556t_97' + ('-debug' if debug == '1' else ''))
+        r = subprocess.run(['make', '-s', '-C', ROOT, 'link', 'BOARD=rtd2556t_97', 'DEBUG=' + debug, 'SDCC_BIN=' + sdcc_bin],
+                           capture_output=True, text=True)
+        check(r.returncode == 0, '%s (rc %d)%s' % (what, r.returncode, '' if r.returncode == 0 else ': ' + r.stderr[-600:]))
+        if r.returncode:
+            continue
+        xdata = [a for n, a in linkcheck.areas(os.path.join(b, 'link', 'silma.map')).items()
+                 if a[1] and 'REL' in a[2] and 'XDATA' in a[2]]
+        check(xdata and all(window[0] <= a and a + s - 1 <= window[1] for a, s, _ in xdata), what + ': XDATA inside the window')
+        with open(os.path.join(b, 'link', 'silma.noi')) as fh:
+            syms = {ln.split()[1]: int(ln.split()[2], 0) for ln in fh if ln.startswith('DEF ')}
+        arena = syms.get('_work_arena', 0)
+        inside = [n for n, a in syms.items() if n != '_work_arena' and arena <= a < arena + ARENA and n.startswith('_')]
+        check(0 < arena < window[0] and not inside, what + ': the work arena below the window, alone at its place %s' % inside)
+        check('_silma_boot_marker' not in syms, what + ': no boot marker')
+        pins = set()
+        for path in glob.glob(os.path.join(b, 'obj', '*.lst')):
+            with open(path, errors='replace') as fh:
+                pins |= {int(m, 16) for m in re.findall(r'\bmov\s+dptr,#0x(FE[0-4][0-9A-F])\b', fh.read(), re.I)}
+        check(pins == T_PINS, what + ': no port pin but this board\'s: %s' % sorted(map(hex, pins ^ T_PINS)))
+        check(not os.path.exists(os.path.join(b, 'out')), what + ': no packed image')
+
+
+PARTS = {'full-link': full_link, 'first': first, 'core': core, 'look': panel_look, 'link': link_look, 'colour': colour_look, 'hold': hold, 'light': light,
+         'input': input_look, 'show': show_look, 'show-light': show_light}
+
+
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) < 2 or set(sys.argv[2:]) - set(PARTS):
         sys.exit(__doc__)
     tmp = tempfile.mkdtemp(prefix='test_first_')
     try:
-        for board, chip, last in BOARDS:
-            out = os.path.join(tmp, board)
-            rc, log = build(sys.argv[1], board, out)
-            check(rc == 0, 'make first BOARD=%s (rc %d)%s' % (board, rc, '' if rc == 0 else ': ' + log[-600:]))
-            if rc == 0:
-                look(board, chip, last, out)
-        if not fails:
-            gate_faults(tmp, os.path.join(tmp, 'rtd2556t_97'))
-            hot_plug(os.path.join(tmp, 'rtd2556t_97'))
-            id_fault(tmp, os.path.join(tmp, 'rtd2556t_97'))
-        pack_faults(tmp)
-        core(tmp, sys.argv[1])
-        panel_look(tmp, sys.argv[1])
-        link_look(tmp, sys.argv[1])
-        colour_look(tmp, sys.argv[1])
-        hold(tmp, sys.argv[1])
-        light(tmp, sys.argv[1])
-        input_look(tmp, sys.argv[1])
-        r = subprocess.run(['make', '-s', '-C', ROOT, 'BOARD=rtd2556t_97'], capture_output=True, text=True)
-        check(r.returncode != 0 and 'a first image only' in r.stderr, 'a full image for the board without its files is refused')
+        for name in sys.argv[2:] or PARTS:
+            PARTS[name](tmp, sys.argv[1])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

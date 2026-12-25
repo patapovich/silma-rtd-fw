@@ -78,9 +78,11 @@
  * RXS_SLEEP: groups off between two looks, and the longest wait of a look for a stable clock
  * (a returning source is seen at most RX_SLEEP_MS later than by an awake receiver)
  */
-#define RX_SLEEP_MS  500u
-#define RX_LOOK_MS   60u
-#define RX_SETTLE_MS 2u /* after the PHY lock, before the lane check (design) */
+#define RX_SLEEP_MS 500u
+#define RX_LOOK_MS  60u
+/* RXS_OOR looks at the clock and for the lit backlight (the card's delay) this often */
+#define RX_OOR_LOOK_MS 100u
+#define RX_SETTLE_MS   2u /* after the PHY lock, before the lane check (design) */
 /*
  * analog-CDR path, data lanes off the clock lane
  * (9 of 20 relocks at 209.25 MHz failed
@@ -107,8 +109,8 @@
 #define RX_KHZ_PER_100KHZ 100u /* unit change: TMDS rate in 100 kHz -> pixel clock in kHz */
 
 /*
- * sub-steps (rx.step) of RXS_PHY, RXS_VERIFY, RXS_MEASURE and RXS_SLEEP; rx_go() starts each at 0
- * (numbering)
+ * sub-steps (rx.step) of RXS_PHY, RXS_VERIFY, RXS_MEASURE, RXS_SLEEP and RXS_OOR; rx_go() starts
+ * each at 0 (numbering)
  */
 #define RX_STEP_FIRST 0u
 #define RXP_BEGIN     0u
@@ -124,6 +126,8 @@
 #define RXZ_OFF       0u
 #define RXZ_UP        1u
 #define RXZ_LOOK      2u
+#define RXO_CARD      0u
+#define RXO_STAY      1u
 
 static struct {
 	uint8_t state;      /* RXS_* */
@@ -384,9 +388,19 @@ static void rx_lost(uint8_t err)
 	rx_wait_clock();
 }
 
-/* RXS_OOR: the input is outside M1b; stays until the clock leaves its window */
+/*
+ * RXS_OOR: the input is outside M1b; stays until its clock is gone or leaves the window
+ * (rx_st_oor()). It is a signal that cannot be shown, so it wakes a saving panel and ends a key
+ * wake like a measured one (spec/power/power.md P4b): the refused card says why it is black
+ */
 static void rx_oor(uint8_t err)
 {
+	if (RX_STANDBY) {
+		/* power.md C2: the source sends, nobody wants to see it */
+		rxp.t_nosig = k_now16();
+		rx_lost(err);
+		return;
+	}
 	rx.err = err;
 	rx.quiet = false;
 	svc_hdmi_lq_stop();
@@ -394,14 +408,14 @@ static void rx_oor(uint8_t err)
 	svc_hdmi_tcrc_drop();
 	svc_hdmi_lab_settled();
 	rx_input_gone();
+	if (svc_input_hdmi_counts())
+		rx_wake_early();
 	hdmirx_mac_video_out(false);
 	svc_input_hdmi_idle(); /* DP build: not showable, the receive path is not needed */
 	svc_input_hdmi(EV_IN_LOST);
 	hdmirx_clkdet_window(tmds_window_lo(rx.clk_count), tmds_window_hi(rx.clk_count));
 	rx_watch(CLKDET_WATCH_UNSTABLE);
-	rx_go(RXS_OOR, RX_POLL_MS);
-	if (!rx.poll)
-		k_timer_stop(TMR_HDMI);
+	rx_go(RXS_OOR, rx.poll ? RX_POLL_MS : RX_OOR_LOOK_MS);
 }
 
 /*
@@ -599,24 +613,6 @@ static void rx_sleep_irq(uint8_t irq)
 }
 #endif
 
-/* RXS_OOR in the storm guard: the count must stay inside its window */
-static void rx_st_watch_poll(void)
-{
-	uint16_t count;
-
-	if (!rx.poll)
-		return;
-	count = hdmirx_clkdet_count();
-	if (count != 0u &&
-	    (count < tmds_window_lo(rx.clk_count) || count > tmds_window_hi(rx.clk_count))) {
-		rx_lost(E_OK);
-		return;
-	}
-	rx_arm();
-	if (rx.poll)
-		rx_wait(RX_POLL_MS);
-}
-
 /* count -> rate -> band -> lock_begin; the lock steps follow (INTERFACES L6) */
 static void rx_phy_begin(void)
 {
@@ -775,10 +771,29 @@ static void rx_video_on(void)
 	rx_go(RXS_MEASURE, RX_NEXT_TICK_MS);
 }
 
-/* AVI: RGB only; general control packet: 8 bpc or none (M1b, design state table) */
-static void rx_verify_packets(void)
+/*
+ * AVI: RGB only; general control packet: 8 bpc or none (M1b, design state table). E_OK, the refusal
+ * or E_PKT (no AVI since the last detection restart)
+ */
+static uint8_t rx_format(void)
 {
 	uint8_t bpc;
+
+	if (!hdmirx_mac_avi(rx.avi))
+		return E_PKT;
+	hr_avi(rx.avi);
+	bpc = hdmirx_mac_colour_depth();
+	hr_put8(HR_BPC, bpc);
+	if ((rx.avi[AVI_COLOUR_BYTE] & AVI_COLOUR_MASK) != AVI_COLOUR_RGB)
+		return E_FMT_CS;
+	if (bpc != HDMIRX_BPC_UNKNOWN && bpc != HDMIRX_BPC_8)
+		return E_FMT_DEPTH;
+	return E_OK;
+}
+
+static void rx_verify_packets(void)
+{
+	uint8_t err;
 
 	if (rx.signal != HDMIRX_SIGNAL_HDMI) {
 		/* DVI: no AVI: no repetition, no picture aspect (not the last HDMI source's) */
@@ -787,21 +802,19 @@ static void rx_verify_packets(void)
 		rx_video_on(); /* DVI: RGB 8 bpc by definition */
 		return;
 	}
-	if (!hdmirx_mac_avi(rx.avi)) {
+	err = rx_format();
+	if (err == E_PKT) {
 		if (rx_since(rx.t_step) >= RX_PKT_MS)
 			rx_lost(E_PKT);
 		else
 			rx_wait(RX_STEP_POLL_MS);
 		return;
 	}
-	hr_avi(rx.avi);
-	bpc = hdmirx_mac_colour_depth();
-	hr_put8(HR_BPC, bpc);
-	if ((rx.avi[AVI_COLOUR_BYTE] & AVI_COLOUR_MASK) != AVI_COLOUR_RGB) {
+	if (err == E_FMT_CS) {
 		rx_oor(E_FMT_CS); /* reference format scan: YCbCr input is format-OOR in M1b */
 		return;
 	}
-	if (bpc != HDMIRX_BPC_UNKNOWN && bpc != HDMIRX_BPC_8) {
+	if (err == E_FMT_DEPTH) {
 		rx_oor(E_FMT_DEPTH); /* reference format scan: deep colour is format-OOR in M1b */
 		return;
 	}
@@ -992,6 +1005,9 @@ static void rx_measure_take(void)
 	rx_wait(RX_STEP_POLL_MS);
 }
 
+STATIC_ASSERT(RX_POLL_MS >= MEASURE_RESET_MS && RX_STEP_POLL_MS >= MEASURE_RESET_MS,
+	      "a bad pop stops the measure, the next look starts it again");
+
 /* period of the RXS_LOCKED / RXS_GLITCH look: the storm guard poll is the shorter one */
 static uint16_t rx_watch_ms(void)
 {
@@ -1044,11 +1060,8 @@ static void rx_publish(void)
 	SVC_IN_HDMI.known = true;
 	svc_input_hdmi(rx.link_up ? EV_IN_TIMING : EV_IN_SHOW);
 	rx.have_input = true;
-	if (svc_input_hdmi_counts()) { /* DP build: a held timing wakes nothing (D3) */
-		if (rxp.st & RXPW_SAVING)
-			svc_hdmi_pwr_wake();
-		rxp.st = 0u; /* KW7 */
-	}
+	if (svc_input_hdmi_counts()) /* DP build: a held timing wakes nothing (D3) */
+		svc_hdmi_pwr_wake(); /* P4, KW7 */
 	rx.quiet = false;
 	svc_hdmi_lab_settled();
 	measure_watch_start(&rx.reference);
@@ -1082,7 +1095,7 @@ static void rx_st_measure(void)
 	}
 	if (rx.step == RXM_START) {
 		/* digital port of the connector; the fast bit above the measure clock limit */
-		src = MEASURE_SRC_HDMI_D1;
+		src = MEASURE_SRC_HDMI;
 		if (rx.rate_100khz >= CHIP_MEAS_DIV2_100KHZ)
 			src |= MEASURE_SRC_FAST;
 		/* the sync invert bits before the measure, as reference build does */
@@ -1127,7 +1140,8 @@ static void rx_st_measure(void)
 
 /*
  * Timing change or escalation: black (EV_IN_LOST) and a new measure on the locked link; @state
- * RXS_VERIFY after a packet trigger (f): the format is verified again first (design:glitch).
+ * RXS_VERIFY after a packet trigger (f) or a new pixel format in RXS_OOR: the format is verified
+ * again first (design:glitch).
  */
 static void rx_remeasure(uint8_t state)
 {
@@ -1140,6 +1154,42 @@ static void rx_remeasure(uint8_t state)
 	rx_input_gone();
 	svc_input_hdmi(EV_IN_LOST);
 	rx_go(state, RX_NEXT_TICK_MS);
+}
+
+/*
+ * RXS_OOR: the count must stay inside its window and the clock must run: a source switched off can
+ * leave its count in the detector without an interrupt, and the panel would stay
+ * on for it. The lane counter is asked twice before the input counts as lost. While the input is
+ * there the no-signal time does not run, and the refused card is asked for until it is taken.
+ * A source can change its pixel format on the same clock (BL-455): an AVI and a colour depth the
+ * verify takes, or the HDMI flag gone (DVI: RGB), have the format verified again on the locked link
+ */
+static void rx_st_oor(void)
+{
+	uint16_t count = hdmirx_clkdet_count();
+
+	if (count != 0u &&
+	    (count < tmds_window_lo(rx.clk_count) || count > tmds_window_hi(rx.clk_count))) {
+		rx_lost(E_OK);
+		return;
+	}
+	if (!rx_clock_live(rx.clk_count) && !rx_clock_live(rx.clk_count)) {
+		rx_lost(E_OK);
+		return;
+	}
+	if ((rx.err == E_FMT_CS || rx.err == E_FMT_DEPTH) &&
+	    (!hdmirx_mac_hdmi_flag() || rx_format() == E_OK)) {
+		rx_remeasure(RXS_VERIFY);
+		return;
+	}
+	if (svc_input_hdmi_counts()) {
+		rxp.t_nosig = k_now16();
+		if (rx.step == RXO_CARD && svc_disp_oor_card())
+			rx.step = RXO_STAY;
+	}
+	if (rx.poll)
+		rx_arm();
+	rx_wait(rx.poll ? RX_POLL_MS : RX_OOR_LOOK_MS);
 }
 
 /*
@@ -1532,7 +1582,7 @@ void svc_hdmi_run(uint8_t ev)
 		rx_st_locked();
 		break;
 	default: /* RXS_OOR */
-		rx_st_watch_poll();
+		rx_st_oor();
 		break;
 	}
 }

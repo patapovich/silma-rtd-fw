@@ -1120,8 +1120,8 @@ void svc_osd_run(uint8_t ev) BANKED
 		 * the menu row (spec/keys/README.md "Settings reset at power-on"). EV_OSD_KEYWAKE
 		 * (svc_hdmi, spec/power/power.md KW4): the no signal card whatever the setting, it
 		 * answers the press that woke the panel. EV_OSD_UNSUPP (svc_disp, a new lock or
-		 * mode change the mode policy refused): the refused card with the setting On, not
-		 * with the backlight off (design:refusal-card).
+		 * mode change the mode policy refused): the refused card with the setting On; it is
+		 * posted once the backlight is on (design:refusal-card).
 		 */
 		uint8_t p = OSD_PG_PAGE_NOSIG;
 

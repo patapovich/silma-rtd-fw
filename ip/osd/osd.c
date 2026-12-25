@@ -824,6 +824,14 @@ uint8_t osd_font_turn_busy(void)
 #if SILMA_DEBUG /* the DEBUG commands C5 17-1B (svc/svc_dbg.c) only */
 uint8_t XDATA osd_sram_rd[OSD_SRAM_RD_SEQ + 1u];
 
+#ifdef OSD_PORT_MISC_RD_SEL_REG
+#define SRAM_RD_SEL_ON()  reg_fwr_name(OSD_PORT_MISC_RD_SEL, OSD_PORT_MISC_RD_SEL_ON)
+#define SRAM_RD_SEL_OFF() reg_fwr_name(OSD_PORT_MISC_RD_SEL, OSD_PORT_MISC_RD_SEL_OFF)
+#else /* a chip without the read select: its port reads as it is */
+#define SRAM_RD_SEL_ON()  ((void)0)
+#define SRAM_RD_SEL_OFF() ((void)0)
+#endif
+
 void osd_sram_read(uint16_t word)
 {
 	uint8_t i;
@@ -845,11 +853,11 @@ void osd_sram_read(uint16_t word)
 		tgt = OSD_PORT_WOPT_TARGET_SRAM;
 	if (mode == OSD_SRAM_RD_MODE_STOPPED)
 		reg_fwr_name(OSD_POS_EN_RUN, OSD_POS_EN_RUN_OFF);
-	reg_fwr_name(OSD_PORT_MISC_RD_SEL, OSD_PORT_MISC_RD_SEL_ON);
+	SRAM_RD_SEL_ON();
 	port_at(OSD_PORT_WOPT_BYTESEL_ALL | tgt, word);
 	for (i = 0u; i < OSD_SRAM_RD_SEQ; i++)
 		osd_sram_rd[i] = reg_frd(OSD_PORT_DATA_DATA);
-	reg_fwr_name(OSD_PORT_MISC_RD_SEL, OSD_PORT_MISC_RD_SEL_OFF);
+	SRAM_RD_SEL_OFF();
 	port_park();
 	if (mode == OSD_SRAM_RD_MODE_STOPPED)
 		reg_fwr_name(OSD_POS_EN_RUN, OSD_POS_EN_RUN_ON);

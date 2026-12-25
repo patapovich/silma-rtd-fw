@@ -23,9 +23,11 @@
  * input itself accepts is published in svc_in_dp with EV_IN_TIMING to the input service
  * (svc/svc_input.c, the one owner of the display feed), which shows it; the display path makes
  * the same policy decision (a refusal there shows like the HDMI input's, design:refusal-facts).
- * A description the input refuses (attributes, pixel format) and the loss of the stream post
- * EV_IN_LOST, as the HDMI receiver's out-of-range and loss do, once they have stood for DP_HOLD_MS
- * (a shown picture parks at once, EV_IN_GLITCH). The input service decides whether a
+ * A pixel format the input does not take and the loss of the stream post EV_IN_LOST, as the HDMI
+ * receiver's out-of-range and loss do, once they have stood for DP_HOLD_MS (a shown picture parks
+ * at once, EV_IN_GLITCH). Attributes the input refuses are told after the same time with their
+ * reason (svc_input_dp_refused(), svc_dp_refusal()): the input service shows the refused card and
+ * the link stays, or takes them as a loss. The input service decides whether a
  * training takes the receive path (in_dp_path_hold(), its input select); when the source ends its
  * training without a link the path goes back to the HDMI receiver (in_dp_path_release()), so a new
  * HDMI source can be measured; so it does when a source that took the path writes nothing of a
@@ -52,6 +54,7 @@
 #include "lib/policy_limits.h" /* POLICY_PIC_NONE, POLICY_ASPECT_DEFAULT */
 #include "lib/pd.h"            /* pd_sink_hpd(): the HPD level told to the source */
 #include "lib/records.h"       /* MODE_RUN, E_OK */
+#include "lib/xcopy.h"         /* XDATA_COPY */
 #include "panel/panel.h"       /* panel: the geometry of the policy */
 #if SILMA_DEBUG
 #include "kernel/kirq.h"    /* k_int1_off(): every gate bit write with INT1 masked */
@@ -142,12 +145,13 @@
  * @status: IN_ST_* of the last pass
  * @gen: in_dp_gen() of the description @verdict belongs to
  * @verdict: E_OK (a plan in @dec), E_POLICY (@dec.reason and its facts), E_VIDEO (no stream),
- *           E_FMT_CS / E_FMT_DEPTH (pixel format the capture path does not take)
+ *           E_FMT_CS (pixel format the capture path does not take)
  * @info: the pixel facts of the description (valid at IN_ST_VIDEO)
  * @in: the policy's input of the description (valid when the input gave it)
  * @pan: the panel geometry the decision used
  * @dec: the policy's decision (the plan fields only with @verdict E_OK)
- * @fed: the input service has the DP input's timing (svc_in_dp, EV_IN_TIMING, no EV_IN_LOST since)
+ * @fed: the input service has the DP input's timing (svc_in_dp, EV_IN_TIMING or a refused one it
+ *       shows, no EV_IN_LOST since)
  * @hold: a refused description or the loss of the fed one waits since @t_hold (DP_HOLD_MS)
  * @t_hold: tick of the first refusal or of the loss
  * @lost: a trained link was lost, its source not told yet (dp_path())
@@ -197,6 +201,17 @@ uint8_t XDATA svc_dp_away;
 
 static void dp_unfeed(void);
 
+/* the facts of svc_in_dp a DP stream leaves open, and the source's signs of its timing */
+static void dp_facts(void)
+{
+	svc_in_dp.pixel_rep = 1u;                      /* DP sends the transported size */
+	svc_in_dp.pic_aspect = POLICY_PIC_NONE;        /* the stream attributes carry no aspect */
+	svc_in_dp.avmute = false;                      /* no AV mute on the DP input */
+	svc_in_dp.src_polarity = svc_in_dp.t.polarity; /* the stream attributes' signs */
+	svc_dp.fed = 1u;
+	svc_dp.hold = 0u;
+}
+
 /* the DP input's accepted description to the input service (svc/svc.h svc_in_dp) */
 static void dp_feed(void)
 {
@@ -204,13 +219,9 @@ static void dp_feed(void)
 		dp_unfeed(); /* not reached: called for an accepted description only */
 		return;
 	}
-	svc_in_dp.pixel_rep = 1u;                      /* DP sends the transported size */
-	svc_in_dp.pic_aspect = POLICY_PIC_NONE;        /* the stream attributes carry no aspect */
-	svc_in_dp.avmute = false;                      /* no AV mute on the DP input */
-	svc_in_dp.src_polarity = svc_in_dp.t.polarity; /* the stream attributes' signs */
+	svc_in_dp.limited = in_dp_limited();
 	svc_in_dp.known = true;
-	svc_dp.fed = 1u;
-	svc_dp.hold = 0u;
+	dp_facts();
 	svc_input_dp(EV_IN_TIMING);
 }
 
@@ -225,6 +236,20 @@ static void dp_unfeed(void)
 	svc_dp.fed = 0u;
 	svc_in_dp.known = false;
 	svc_input_dp(EV_IN_LOST);
+}
+
+/*
+ * the input service hears of a refused description: its timing where it has one (else the card
+ * shows dashes), the reason by svc_dp_refusal(). Not shown: the input service took it as a loss
+ */
+static void dp_refuse(void)
+{
+	svc_in_dp.known = in_dp_refused(&svc_in_dp.t);
+	dp_facts();
+	if (svc_input_dp_refused() != 0u)
+		return;
+	svc_dp.fed = 0u;
+	svc_in_dp.known = false;
 }
 
 /* a refusal or a loss begins to stand; a shown picture parks black meanwhile */
@@ -246,7 +271,10 @@ static void dp_hold(void)
 	if (svc_dp_away == 0u && (uint16_t)(k_now16() - svc_dp.t_hold) < DP_HOLD_MS)
 		return;
 	svc_dp.hold = 0u;
-	dp_unfeed();
+	if (svc_dp.verdict == E_POLICY && svc_dp_away == 0u)
+		dp_refuse();
+	else
+		dp_unfeed();
 }
 
 /*
@@ -377,11 +405,11 @@ void svc_dp_rx_up(void) BANKED
 	svc_dp.rx_up = 1u;
 }
 
-#if SILMA_DEBUG
+#if SILMA_AUDIO_OUT
 /**
  * svc_dp_replug() - tell the source HPD low, so that it reads the EDID again
  *
- * For a changed EDID (svc/svc_audio_set.c, DEBUG images). It drops a running picture: unlike
+ * For a changed EDID (svc/svc_audio_set.c). It drops a running picture: unlike
  * dp_port() it does not spare a link that is up, the source trains again after the pulse. A later
  * pass raises HPD, DP_HPD_LOW_MS after this. Before DP_RUN nobody raises it, and no source has read
  * the EDID yet; a pulse that runs already does the same.
@@ -408,6 +436,18 @@ void svc_dp_replug(void) BANKED
 uint8_t svc_dp_idle(void) BANKED
 {
 	return svc_dp.idle;
+}
+
+/**
+ * svc_dp_refusal() - why the DP receiver refused the description it told last
+ * @d: the reason and the facts of the refusal (design:refusal-facts) with no path; the rest of the
+ *     decision is not meant
+ *
+ * Context: main (the input service, while its shown input is a refused DP description).
+ */
+void svc_dp_refusal(struct mode_decision XDATA *d) BANKED
+{
+	XDATA_COPY(*d, svc_dp.dec);
 }
 
 /**

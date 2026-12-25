@@ -73,9 +73,8 @@ VARIANT_DIR = 'variant'
 
 
 def menu_overlay():
-    """spec/osd/ overlay file of MENU_INPUTS (osd_design.INPUTS), None for the one-input menu"""
-    over = osd_design.INPUTS[MENU_INPUTS][0]
-    return None if over is None else os.path.join(os.path.dirname(MENU), over)
+    """spec/osd/ overlay files of MENU_INPUTS (osd_design.INPUTS), () for the one-input menu"""
+    return tuple(os.path.join(os.path.dirname(MENU), f) for f in osd_design.INPUTS[MENU_INPUTS][0])
 
 
 def menu_rows(leds=None):
@@ -83,7 +82,7 @@ def menu_rows(leds=None):
     MENU_INPUTS in place of its menu.tsv row (osd_design.read_menu, the one rule of the OSD stream and the firmware
     menu for both)"""
     over, base = menu_overlay(), os.path.join(ROOT, MENU)
-    return osd_design.read_menu(base if over is None else (base, os.path.join(ROOT, over)), leds)
+    return osd_design.read_menu((base,) + tuple(os.path.join(ROOT, f) for f in over) if over else base, leds)
 
 
 def other_items(here):
@@ -109,7 +108,7 @@ def item_names():
 def menu_src():
     """the menu source file(s) named in a generated file"""
     over = menu_overlay()
-    return MENU if over is None else '%s with the overlay %s' % (MENU, over)
+    return MENU if not over else '%s with the overlay %s' % (MENU, ' and '.join(over))
 
 
 def cname(s):

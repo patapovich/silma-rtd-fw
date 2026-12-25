@@ -83,6 +83,10 @@
 	 MEAS_OFFLINE_ERRORS_H_OVER_FLOW_A_MASK | MEAS_OFFLINE_ERRORS_V_OVER_FLOW_D_MASK | \
 	 MEAS_OFFLINE_ERRORS_H_OVER_FLOW_D_MASK)
 
+/* the signs of the syncs in MEAS_OFFLINE_POLARITY, those of the capture's side */
+#define RM_POLARITY \
+	(MEAS_OFFLINE_POLARITY_VS_POLARITY_A_MASK | MEAS_OFFLINE_POLARITY_HS_POLARITY_A_MASK)
+
 #define RM_OUT_ALL                                                                        \
 	(HDMIRX_OUT_EN_R_OUT_MASK | HDMIRX_OUT_EN_G_OUT_MASK | HDMIRX_OUT_EN_B_OUT_MASK | \
 	 HDMIRX_OUT_EN_CLK_OUT_MASK)
@@ -224,7 +228,14 @@ static void rm_read(void)
 	for (i = 0u; i < SZ_SIZE_N; i++)
 		old[i] = rm_size[SZ_SIZE + i];
 	reg_fwr(MEAS_OFFLINE_CTRL1_POP, 1u);
+	i = rm_size[SZ_POLARITY];
 	rm_size[SZ_POLARITY] = reg_rd(MEAS_OFFLINE_POLARITY_REG);
+	/*
+	 * the capture counts from the leading edge of the syncs: with another polarity its window
+	 * lies elsewhere, though the size is the same
+	 */
+	if (((i ^ rm_size[SZ_POLARITY]) & RM_POLARITY) != 0u)
+		rm_equal = 0u;
 	rm_put(&rm_size[SZ_SIZE], reg_frd(MEAS_OFFLINE_HTOTAL_D_M_HS_PERIOD_D),
 	       reg_rd(MEAS_OFFLINE_HTOTAL_D_L_REG));
 	rm_put(&rm_size[SZ_SIZE + 2u], reg_frd(MEAS_OFFLINE_VPERIOD_M_VS_PERIOD_A),

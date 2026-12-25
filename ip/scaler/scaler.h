@@ -12,8 +12,9 @@
 #define SILMA_IP_SCALER_H
 
 #include "port/compiler.h"
-#include "kernel/k.h"    /* SILMA_BL_SYNC */
-#include "lib/records.h" /* bool */
+#include "kernel/k.h"         /* SILMA_BL_SYNC */
+#include "lib/extras_image.h" /* SILMA_EXTRAS */
+#include "lib/records.h"      /* bool */
 #include "lib/scale.h"
 
 /*
@@ -224,7 +225,7 @@ void scaler_blank_show(void) BANKED;
  */
 void scaler_blank_leave(void) BANKED;
 
-#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+#if SILMA_EXTRAS
 /*
  * debug: what the searches since the boot met, read over the debug slave. Times in steps of 32
  * Timer2 counts (4.4 us), counted from before the last look that saw no stop: upper bounds

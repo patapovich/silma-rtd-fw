@@ -24,7 +24,7 @@ static const uint8_t CODE tmr_owner[TMR_COUNT] = {
 	, SVC_DBG
 #endif
 #if SILMA_AUDIO_OUT
-	, SVC_DBG
+	, SVC_AUDIO
 #endif
 };
 
@@ -38,7 +38,7 @@ static const uint8_t CODE tmr_event[TMR_COUNT] = {
 	, EV_BL_SYNC
 #endif
 #if SILMA_AUDIO_OUT
-	, EV_AUDIO
+	, EV_TIMER
 #endif
 };
 
@@ -276,6 +276,9 @@ static void dispatch(uint8_t svc, uint8_t ev)
 		break;
 	case SVC_DDCCI:
 		svc_ddcci_run(ev);
+		break;
+	case SVC_AUDIO:
+		svc_audio_ev(ev);
 		break;
 	default:
 		break;

@@ -27,9 +27,11 @@
 /* not a result of dp_msa_check(): dp_clk_plan() makes no timing for the stream (lib/dp_clk.h) */
 #define DP_MSA_MADE 7u
 
-/* MISC0 without its clock bit and the colorimetry bits; its value for RGB, 8 bits a component */
-#define DP_MSA_MISC0_FMT_M 0xE6u /* depth 7:5, component format 2:1 */
-#define DP_MSA_MISC0_RGB8  0x20u /* depth code 1, format 0 */
+/* the component format bits of MISC0, 0 = RGB, and the place of its depth code (bits 7:5) */
+#define DP_MSA_MISC0_FMT_M       0x06u
+#define DP_MSA_MISC0_DEPTH_SHIFT 5u
+/* its dynamic range bit: 1 = the CEA range (RGB 16-235 at 8 bits), 0 = the full range */
+#define DP_MSA_MISC0_CEA_M 0x08u
 
 /*
  * dp_msa_comp results: how the pixels' components are sent (MISC0 bits 2:1, MISC1 bit
@@ -128,8 +130,9 @@ uint8_t dp_msa_comp(uint8_t misc0, uint8_t misc1);
  * @m: the attributes as received
  * @link_bw: the DPCD 0x100 rate code of the trained link
  * @lanes: the trained lane count
- * @t: the timing record, filled only when the result is DP_MSA_OK (the measure periods 0: the
- *     attributes carry no measure count)
+ * @t: the timing record, filled when the result is DP_MSA_OK or DP_MSA_BW: a frame the link cannot
+ *     carry is still described (its pixel clock 0 when M / N fits no link). The measure periods
+ *     are 0: the attributes carry no measure count
  *
  * The absolute check of a received mode: every size is not 0, start + active fits in the total
  * and the sync in the start on both axes, the colour format is a defined one, and the stream's

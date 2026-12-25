@@ -232,7 +232,7 @@ def board_rows(rows, leds):
 
 
 def read_menu(path, leds=None):
-    """menu rows of the board (board_rows; @leds: default the board the tool works for) from @path: a menu.tsv path, or (menu.tsv path, overlay path) of an input variant (INPUTS): an overlay
+    """menu rows of the board (board_rows; @leds: default the board the tool works for) from @path: a menu.tsv path, or (menu.tsv path, overlay path, ...) of an input variant (INPUTS): an overlay
     row replaces the menu.tsv row of the same page, kind and label in place (row order and numbers stay). A row that
     menu.tsv does not have names its place in the overlay's column `before`: the label of the row of its page it goes
     before; rows of a page that menu.tsv does not have follow the last page in file order (spec/osd/README.md "Audio
@@ -240,11 +240,11 @@ def read_menu(path, leds=None):
     leds = LEDS if leds is None else leds
     if isinstance(path, str):
         return board_rows(shown_names(label_forms(read_table(path))), leds)
-    base, over = path
+    base, overs = path[0], path[1:]
     rows = shown_names(label_forms(read_table(base)))
     key = [(r['page'], r['kind'], r['label']) for r in rows]
     base_key = list(key)
-    for r in shown_names(label_forms(read_table(over))):
+    for over, r in [(o, r) for o in overs for r in shown_names(label_forms(read_table(o)))]:
         k = (r['page'], r['kind'], r['label'])
         before = r.pop('before', '')
         if before or r['page'] not in {p for p, _, _ in base_key}:
@@ -316,15 +316,15 @@ def load_menu(path, page, version, panel=None):
     return lines
 
 
-# input variants of the page stream (spec/osd/README.md "Input rows in DP builds"): name -> menu overlay file of
-# spec/osd/ (read_menu) and the code banks of its tile pool. None = the one-input menu of every other build. Both
+# input variants of the page stream (spec/osd/README.md "Input rows in DP builds"): name -> menu overlay files of
+# spec/osd/ (read_menu) and the code banks of its tile pool. None = the one-input menu without the page Audio (LAB). Both
 # pools fill banks 3, 4 and then the growth bank 7, which also holds the large map images of the stream (gen_osd_page.py
 # spill_secs) [bank 5 was the last one until 2026-12-23; the DP code needed that bank, and bank 2 had no room
 # for the records of the Contrast and Colour rows; bank 7 keeps budget.toml bank7_code_reserve_bytes for code]
 # The third entry: the menu set's pages of the stream (PAGES; the live pages follow). 'audio' = the images with the audio
-# output (lib/audio_image.h): the one-input menu with a row that opens the page Audio (README.md "Audio page")
-INPUTS = {None: (None, (3, 4, 7), PAGES), 'audio': ('menu_audio.tsv', (3, 4, 7), PAGES + ('audio',)),
-          'dp': ('menu_dp.tsv', (3, 4, 7), PAGES)}
+# output and one input; the DP menu has the same rows (lib/audio_image.h; README.md "Audio page")
+INPUTS = {None: ((), (3, 4, 7), PAGES), 'audio': (('menu_audio.tsv',), (3, 4, 7), PAGES + ('audio',)),
+          'dp': (('menu_dp.tsv', 'menu_audio.tsv'), (3, 4, 7), PAGES + ('audio',))}
 
 
 def load_all(tree=ROOT, inputs=None):
@@ -332,7 +332,7 @@ def load_all(tree=ROOT, inputs=None):
     if inputs not in INPUTS:
         raise LayoutError('input variant %r: only %s' % (inputs, ', '.join(str(k) for k in INPUTS)))
     osd = os.path.join(tree, 'spec', 'osd')
-    over, banks, pages = INPUTS[inputs]
+    overs, banks, pages = INPUTS[inputs]
     style = load_numbers(os.path.join(osd, 'style.tsv'))
     lim = {r['item']: r['value'] for r in read_table(os.path.join(osd, 'limits.tsv'))}
     style['sram_words'] = int(lim['SRAM size'])  # single source: limits.tsv
@@ -350,8 +350,8 @@ def load_all(tree=ROOT, inputs=None):
         'limits': load_limits(os.path.join(osd, 'limits.tsv')),
         'metrics': load_font_metrics(os.path.join(osd, 'font_inter_metrics.tsv')),
         'panels': load_panels(os.path.join(osd, 'panel_profiles.tsv')),
-        'menu_path': os.path.join(osd, 'menu.tsv') if over is None else (os.path.join(osd, 'menu.tsv'),
-                                                                          os.path.join(osd, over)),
+        'menu_path': os.path.join(osd, 'menu.tsv') if not overs else tuple(
+            os.path.join(osd, f) for f in ('menu.tsv',) + overs),
         'inputs': inputs,
         'pool_banks': banks,
         'pages': pages,

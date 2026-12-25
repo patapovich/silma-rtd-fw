@@ -4,7 +4,7 @@
  * Audio service (design:audio, spec/audio/README.md O1-O5, S2-S3): the DAC start timers, the play
  * gate and the mute / unmute order. It writes no register: the blocks give the verbs
  * (ip/audio/audio.h, audio_fifo_watch() below), the board the amp hook. svc/svc_audio_run.c runs
- * it in DEBUG images; tests/host/test_svc_audio.c runs it with fake verbs.
+ * it in the images with the output; tests/host/test_svc_audio.c runs it with fake verbs.
  */
 #ifndef SILMA_SVC_SVC_AUDIO_H
 #define SILMA_SVC_SVC_AUDIO_H
@@ -70,8 +70,10 @@ void audio_fifo_watch(uint8_t on);
  */
 void board_amp_mute(bool mute);
 
-/* the output of a DEBUG image (svc/svc_audio_run.c), called by svc/svc_audio_dbg.c in HICODE */
-#define AUD_VOL_MUTE    0x80u /* svc_audio_vol argument bit: user mute */
+/* the output (svc/svc_audio_run.c), called by svc/svc_audio_ev.c and svc/svc_audio_dbg.c */
+#define AUD_VOL_MUTE 0x80u /* svc_audio_vol argument bit: user mute */
+/* svc_audio_gen argument: the line-in (S13), on a board that has one */
+#define AUD_GEN_LINE_IN 2u
 #define AUD_SEE_PICTURE 0x01u /* svc_audio_tick bit: the panel shows a picture */
 #define AUD_SEE_RX      0x02u /* svc_audio_tick bit: the receiver has power */
 /* svc_audio_tick bit: the receiver service has raised the hot-plug line after its init */

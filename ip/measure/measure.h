@@ -12,23 +12,24 @@
 #define SILMA_IP_MEASURE_MEASURE_H
 
 #include "port/compiler.h"
+#include "chip_fields.h" /* the receiver's input number of this chip */
 #include "lib/records.h" /* bool */
 #include "lib/video_timing.h"
 
 /*
- * measure_start() source byte: the input port in bits 3:0 (MEASURE_SRC_HDMI_D1 = digital port D1),
- * MEASURE_SRC_FAST or'ed in when the TMDS rate is above CHIP_MEAS_DIV2_100KHZ
- * (spec/seq/rx_measure.tsv). bits 3:0 are the off-line source field (measure.c pins
- * MEASURE_SRC_PORT and MEASURE_SRC_HDMI_D1 to fields.h); bit 7 is a software flag, never written as
- * such.
+ * measure_start() source byte: the input port in bits 3:0 (MEASURE_SRC_HDMI = the port of the HDMI
+ * receiver, another number on each chip), MEASURE_SRC_FAST or'ed in when the TMDS rate is above
+ * CHIP_MEAS_DIV2_100KHZ (spec/seq/rx_measure.tsv). bits 3:0 are the off-line source field
+ * (measure.c pins MEASURE_SRC_PORT to fields.h); bit 7 is a software flag, never written as such.
  */
-#define MEASURE_SRC_HDMI_D1 0x00u
-#define MEASURE_SRC_PORT    0x0Fu
-#define MEASURE_SRC_FAST    0x80u
+#define MEASURE_SRC_HDMI MEAS_OFFLINE_SOURCE_SOURCE_HDMI_RX
+#define MEASURE_SRC_PORT 0x0Fu
+#define MEASURE_SRC_FAST 0x80u
 
 /*
- * measure reset time between measure_start and the first measure_poll (
- * no failed measure at 24-50 Hz; the hardware minimum is not measured)
+ * measure reset time between measure_start() and the first measure_poll(), and after a bad pop of
+ * measure_watch_poll (no failed measure at 24-50 Hz; the hardware minimum is
+ * not measured)
  */
 #define MEASURE_RESET_MS 2u
 

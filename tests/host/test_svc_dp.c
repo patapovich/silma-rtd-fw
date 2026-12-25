@@ -63,6 +63,10 @@ static uint8_t gen;
 static uint8_t policy_verdict = E_OK;
 static uint8_t retrain; /* svc_input_dp_retrain() answers 1 once */
 static bool awake = true;
+static bool limited;       /* in_dp_limited(): the range the stream names */
+static bool ref_known;     /* in_dp_refused(): the refused stream has a timing */
+static uint8_t ref_shown;  /* svc_input_dp_refused() answer: the refused card is shown */
+static unsigned int n_ref; /* its calls */
 static unsigned int n_irq, n_glitch;
 static uint8_t hpd; /* the level of the last pd_sink_hpd() */
 static uint8_t hpd_told;
@@ -131,7 +135,10 @@ bool in_dp_info(struct in_info XDATA *i)
 uint8_t in_dp_policy_in(struct policy_in XDATA *p, struct mode_decision XDATA *d)
 {
 	memset(p, 0, sizeof(*p));
-	memset(d, 0, sizeof(*d));
+	if (policy_verdict != E_VIDEO)
+		memset(d, 0, sizeof(*d));
+	if (policy_verdict == E_POLICY)
+		d->reason = POLICY_REASON_HT_COUNTER;
 	return policy_verdict;
 }
 
@@ -140,6 +147,26 @@ bool in_dp_timing(struct video_timing XDATA *t, struct video_window XDATA *w)
 	memset(t, 0, sizeof(*t));
 	memset(w, 0, sizeof(*w));
 	return true;
+}
+
+bool in_dp_refused(struct video_timing XDATA *t)
+{
+	if (ref_known)
+		t->h_total = 4400u;
+	return ref_known;
+}
+
+uint8_t svc_input_dp_refused(void)
+{
+	n_ref++;
+	if (ref_shown == 0u)
+		n_lost++; /* the input service takes it as EV_IN_LOST */
+	return ref_shown;
+}
+
+bool in_dp_limited(void)
+{
+	return limited;
 }
 
 uint8_t mode_policy_decide(const struct policy_in XDATA *in, uint8_t aspect,
@@ -247,6 +274,9 @@ static void reset(void)
 	n_irq = 0u;
 	n_glitch = 0u;
 	awake = true;
+	ref_known = false;
+	ref_shown = 0u;
+	n_ref = 0u;
 }
 
 /* boot to DP_RUN: port set up, HDMI receiver init done, replies on, HPD high told */
@@ -441,9 +471,12 @@ static void test_path_and_verdict(void)
 
 	lock_st = IN_ST_VIDEO;
 	gen++;
+	limited = true;
 	svc_dp_pass();
 	EXPECT(n_timing == 1u && n_lost == 0u && svc_dp.fed == 1u, "%s",
 	       "accepted description: EV_IN_TIMING");
+	EXPECT(svc_in_dp.limited, "%s", "the stream's limited range is published");
+	limited = false;
 	svc_dp_pass();
 	EXPECT(n_timing == 1u, "%s", "same description: nothing new");
 	policy_verdict = E_VIDEO;
@@ -572,6 +605,72 @@ static void test_hold(void)
 	tc_st = TYPEC_DETACHED;
 	pass_ms(1u);
 	EXPECT(n_lost == 2u, "%s", "the cable out ends the wait at once");
+}
+
+/* a refused description the input service shows stays told until it goes or changes */
+static void test_refused(void)
+{
+	struct mode_decision XDATA d;
+
+	reset();
+	tc_st = TYPEC_ATTACHED;
+	policy_verdict = E_VIDEO;
+	to_run();
+	n_release = 0u;
+	ref_known = true;
+	ref_shown = 1u;
+	lock_st = IN_ST_VIDEO;
+	policy_verdict = E_POLICY;
+	gen++;
+	pass_ms(DP_HOLD_MS - 1u);
+	EXPECT(n_ref == 0u, "%s", "refused: not told before DP_HOLD_MS");
+	pass_ms(2u);
+	EXPECT(n_ref == 1u && n_lost == 0u && n_timing == 0u && svc_dp.fed == 1u, "%s",
+	       "told as refused, no loss");
+	EXPECT(svc_in_dp.known && svc_in_dp.t.h_total == 4400u && !svc_in_dp.avmute &&
+		       svc_in_dp.pixel_rep == 1u,
+	       "%s", "its timing is published");
+	memset(&d, 0, sizeof(d));
+	svc_dp_refusal(&d);
+	EXPECT(d.reason == POLICY_REASON_HT_COUNTER, "refusal: reason %u", d.reason);
+	pass_ms(DP_STREAM_MS * 2u);
+	EXPECT(n_ref == 1u && n_lost == 0u && n_glitch == 0u && n_release == 0u, "%s",
+	       "it stands: told once, the path stays");
+
+	policy_verdict = E_VIDEO; /* the source sets another mode */
+	gen++;
+	pass_ms(DP_HOLD_MS / 2u);
+	EXPECT(n_glitch == 1u && n_lost == 0u, "%s", "gone: a loss begins to stand");
+	svc_dp_refusal(&d);
+	EXPECT(d.reason == POLICY_REASON_HT_COUNTER, "%s", "the reason stays meanwhile");
+	policy_verdict = E_OK;
+	gen++;
+	pass_ms(DP_HOLD_MS * 2u);
+	EXPECT(n_timing == 1u && n_lost == 0u && n_ref == 1u, "%s", "the next mode is accepted");
+
+	ref_known = false;
+	policy_verdict = E_POLICY;
+	gen++;
+	pass_ms(DP_HOLD_MS + 1u);
+	EXPECT(n_ref == 2u && !svc_in_dp.known && svc_dp.fed == 1u, "%s",
+	       "refused without a timing: told, none published");
+	policy_verdict = E_VIDEO;
+	lock_st = IN_ST_NONE;
+	gen++;
+	pass_ms(DP_HOLD_MS + 1u);
+	EXPECT(n_lost == 1u && svc_dp.fed == 0u, "%s", "the source left: a loss");
+
+	/* the cable out while a refusal waits: a loss, no card */
+	lock_st = IN_ST_VIDEO;
+	policy_verdict = E_OK;
+	gen++;
+	pass_ms(1u);
+	policy_verdict = E_POLICY;
+	gen++;
+	pass_ms(2u);
+	tc_st = TYPEC_DETACHED;
+	pass_ms(1u);
+	EXPECT(n_ref == 2u && n_lost == 2u, "%s", "the cable out: no card");
 }
 
 /* a lost link keeps the path for DP_PATH_MS and its source gets one HPD interrupt */
@@ -715,6 +814,7 @@ int main(void)
 	test_path_and_verdict();
 	test_no_stream();
 	test_hold();
+	test_refused();
 	test_link_lost();
 	test_quiet();
 	test_quiet_sleep();

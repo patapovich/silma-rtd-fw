@@ -2,8 +2,8 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Host test of lib/dp_clk: the register values the factory firmware's own routines give for five
- * modes and three link rates, a sweep of the whole clock range against the
- * PLL's formula in doubles, and the refusals.
+ * modes, three link rates and the five colour depths, a sweep of the whole
+ * clock range against the PLL's formula in doubles, and the refusals.
  */
 #include <math.h>
 #include <stdint.h>
@@ -19,6 +19,8 @@
 #define RBR  6u
 #define HBR  10u
 #define HBR2 20u
+/* the depth code of 8 bits per component */
+#define CODE_8 1u
 /* the factory rounds the clock and its quotients: up to 13 ppm (28 steps of the offset) off */
 #define OFFS_TOL  32
 #define P_TOL     2
@@ -69,13 +71,23 @@ static void set(uint32_t khz, uint16_t ht, uint16_t vt, uint16_t ha, uint16_t va
 	t.v_active = va;
 }
 
+/* the V delay by colour depth code: bits per component, 2048x1536 and 1080p60 on HBR */
+static const struct {
+	uint8_t depth;
+	uint16_t n30, f60;
+} depths[] = {
+	{ 6, 0x2F6E, 0x207C },  { 8, 0x2EF9, 0x202F },  { 10, 0x2EB2, 0x1FFF },
+	{ 12, 0x2E83, 0x1FE1 }, { 16, 0x2E4A, 0x1FBA },
+};
+
 static void factory_values(void)
 {
 	const struct golden *g;
+	unsigned int i;
 
 	for (g = golden; g < golden + ARRAY_SIZE(golden); g++) {
 		set(g->khz, g->ht, g->vt, g->ha, g->va);
-		EXPECT(dp_clk_plan(&t, g->rate, &c), "%s: refused", g->name);
+		EXPECT(dp_clk_plan(&t, g->rate, CODE_8, &c), "%s: refused", g->name);
 		EXPECT(labs((long)offs() - (long)g->offs) <= OFFS_TOL, "%s: offset %lX, not %lX",
 		       g->name, (unsigned long)offs(), (unsigned long)g->offs);
 		EXPECT(c.pll_m == g->m && c.div_o == g->o && c.div_s == g->s,
@@ -88,6 +100,18 @@ static void factory_values(void)
 		       g->name, c.half_line, g->half);
 		EXPECT(abs(c.vs_delay - g->delay) <= DELAY_TOL, "%s: V delay %04X, not %04X",
 		       g->name, c.vs_delay, g->delay);
+	}
+	for (i = 0u; i < ARRAY_SIZE(depths); i++) {
+		set(98550, 2128, 1560, 2048, 1536);
+		EXPECT(dp_clk_plan(&t, HBR, (uint8_t)i, &c) &&
+			       abs(c.vs_delay - depths[i].n30) <= DELAY_TOL,
+		       "2048x1536, %u bits: V delay %04X, not %04X", depths[i].depth, c.vs_delay,
+		       depths[i].n30);
+		set(148500, 2200, 1125, 1920, 1080);
+		EXPECT(dp_clk_plan(&t, HBR, (uint8_t)i, &c) &&
+			       abs(c.vs_delay - depths[i].f60) <= DELAY_TOL,
+		       "1080p60, %u bits: V delay %04X, not %04X", depths[i].depth, c.vs_delay,
+		       depths[i].f60);
 	}
 	/* charge pump: the factory's codes for the M of N30, 640x480 and 1440p60, no gain step */
 	EXPECT(dp_clk_pump(0x19, 0) == 1u && dp_clk_pump(0x1A, 1) == 2u &&
@@ -107,7 +131,7 @@ static void sweep(void)
 
 	for (khz = 8500u; khz < 600000u; khz += 37u) {
 		set(khz, 2200, 1125, 1920, 1080);
-		if (!dp_clk_plan(&t, HBR, &c)) {
+		if (!dp_clk_plan(&t, HBR, CODE_8, &c)) {
 			EXPECT(0, "%lu kHz refused", (unsigned long)khz);
 			return;
 		}
@@ -128,21 +152,21 @@ static void refusals(void)
 	unsigned int start;
 
 	set(8000, 800, 525, 640, 480);
-	EXPECT(!dp_clk_plan(&t, RBR, &c), "%s", "8 MHz: below the PLL");
+	EXPECT(!dp_clk_plan(&t, RBR, CODE_8, &c), "%s", "8 MHz: below the PLL");
 	set(600000, 4000, 2222, 3840, 2160);
-	EXPECT(!dp_clk_plan(&t, HBR2, &c), "%s", "600 MHz: above the PLL");
+	EXPECT(!dp_clk_plan(&t, HBR2, CODE_8, &c), "%s", "600 MHz: above the PLL");
 	set(148500, 1936, 1125, 1920, 1080);
-	EXPECT(!dp_clk_plan(&t, HBR, &c), "%s", "16 pixels of blanking");
+	EXPECT(!dp_clk_plan(&t, HBR, CODE_8, &c), "%s", "16 pixels of blanking");
 	set(148500, 2200, 1083, 1920, 1080);
-	EXPECT(!dp_clk_plan(&t, HBR, &c), "%s", "3 lines of blanking");
+	EXPECT(!dp_clk_plan(&t, HBR, CODE_8, &c), "%s", "3 lines of blanking");
 	set(148500, 4096, 1125, 1920, 1080);
-	EXPECT(!dp_clk_plan(&t, HBR, &c), "%s", "4096 pixels a line");
+	EXPECT(!dp_clk_plan(&t, HBR, CODE_8, &c), "%s", "4096 pixels a line");
 	set(148500, 4095, 1125, 1920, 1080);
-	EXPECT(dp_clk_plan(&t, HBR, &c), "%s", "4095 pixels a line");
+	EXPECT(dp_clk_plan(&t, HBR, CODE_8, &c), "%s", "4095 pixels a line");
 	/* 4 to 6 lines: a made sync that ends before the made start */
 	for (blank = 4u; blank <= 6u; blank++) {
 		set(148500, 2200, 1080u + blank, 1920, 1080);
-		EXPECT(dp_clk_plan(&t, HBR, &c), "%u lines of blanking", blank);
+		EXPECT(dp_clk_plan(&t, HBR, CODE_8, &c), "%u lines of blanking", blank);
 		start = blank - DP_CLK_V_LESS(blank);
 		EXPECT(DP_CLK_V_SYNC_LINES(start) == blank - 3u, "%u lines of blanking: sync %u",
 		       blank, DP_CLK_V_SYNC_LINES(start));
@@ -150,10 +174,10 @@ static void refusals(void)
 	/* N30: 9 lines of blanking, the made V sync 2 lines after its start: 2 x 2128 + 264 pixels
 	 */
 	set(98550, 2128, 1545, 2048, 1536);
-	EXPECT(dp_clk_plan(&t, RBR, &c), "%s", "N30: refused");
+	EXPECT(dp_clk_plan(&t, RBR, CODE_8, &c), "%s", "N30: refused");
 	EXPECT(c.vs_delay == 0x0E83u, "N30: V delay %04X", c.vs_delay);
 	set(8500, 4095, 65535, 1920, 1080);
-	EXPECT(dp_clk_plan(&t, HBR2, &c) && c.half_line == 0xFFFu && c.every == 0u, "%s",
+	EXPECT(dp_clk_plan(&t, HBR2, CODE_8, &c) && c.half_line == 0xFFFu && c.every == 0u, "%s",
 	       "the longest line: the half line stays in its 12 bits");
 }
 

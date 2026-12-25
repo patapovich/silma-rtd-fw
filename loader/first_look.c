@@ -367,7 +367,7 @@ static uint8_t look_ask(uint16_t on)
 	return FL_OK;
 }
 
-void first_look(void)
+bool first_look(void)
 {
 	uint16_t on;
 	uint16_t rise;
@@ -395,8 +395,8 @@ void first_look(void)
 	 * the link look: training, then the transmitter is off again. Its earliest time counts from
 	 * the hot plug, so not without a rise that was seen
 	 */
-	if (r == FL_OK && rise != 0u && rise != FL_NONE)
-		first_link((uint16_t)(on + rise));
+	if (r == FL_OK && rise != 0u && rise != FL_NONE && first_link((uint16_t)(on + rise)))
+		return true;
 	/* the time the panel had its supply, then off */
 	look_ms(0u, k_now16() - on);
 	gpio_panel_vcc_off();
@@ -406,4 +406,5 @@ void first_look(void)
 	first_look_buf[6] = look_tries;
 	first_look_buf[7] = reg_rd(EDPTX_AUX_RETRY_N_REG);
 	first_core_rec(FL_T_OFF, 0u, r, first_look_buf, 8u);
+	return false;
 }

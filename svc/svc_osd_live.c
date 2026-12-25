@@ -290,6 +290,16 @@ STATIC_ASSERT(OSD_PG_RANGE_SIZE == POLICY_UNIT_PX, "pixels: the size");
 STATIC_ASSERT(POLICY_UNIT_LINES > OSD_PG_RANGE_SIZE, "lines: the size too");
 
 /*
+ * a link too slow for the stream (a pixel clock, kHz) is the DP receiver's refusal alone: the card
+ * has no label for a clock
+ */
+#if SILMA_DP
+#define RANGE_CLOCK 1u
+#else
+#define RANGE_CLOCK 0u
+#endif
+
+/*
  * part two of the refused card (design:refusal-card): its range row's label (OSD_PG_RANGE_*) in
  * bright, the lowest value the image takes in v.lk, the highest in v.mhz (the card has no row of
  * those three). Pixels and lines as they are, a rate in hundredths of kHz or Hz, rounded half up
@@ -305,7 +315,7 @@ static void range_ends(void)
 	if (d->reason == POLICY_REASON_HT_COUNTER || d->reason == POLICY_REASON_VS_COUNTER)
 		osd_lv.bright = OSD_PG_RANGE_TOTAL;
 	/* the value can lie inside the range: the timing does not fit, no range to name */
-	if (d->reason == POLICY_REASON_BAND)
+	if (d->reason == POLICY_REASON_BAND || (RANGE_CLOCK && d->unit == POLICY_UNIT_KHZ))
 		osd_lv.bright = OSD_PG_RANGE_TIMING;
 	osd_lv.v.lk = (uint16_t)d->lim_lo;
 	osd_lv.v.mhz = (uint16_t)d->lim_hi;

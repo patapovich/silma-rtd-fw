@@ -15,7 +15,7 @@
  */
 void ddc_isp_edid_init(void);
 
-/* DEBUG images without LAB (ip/ddc/ddc_feat.c, code bank 5) */
+/* the images with the audio output (ip/ddc/ddc_feat.c, code bank 5) */
 uint8_t ddc_edid_features(uint8_t feat) BANKED;
 
 /**

@@ -94,6 +94,11 @@ uint8_t svc_dp_idle(void)
 	return dp_idle;
 }
 
+void svc_dp_refusal(struct mode_decision XDATA *d)
+{
+	d->reason = POLICY_REASON_HT_COUNTER;
+}
+
 static void clear(void)
 {
 	posts = 0u;
@@ -799,6 +804,110 @@ static void test_select(void)
 	EXPECT(svc_in.t.h_active == 1280u, "%s", "svc_in = DP copy");
 }
 
+/* the DP receiver's refusal told, its timing published before */
+static uint8_t dp_refused(uint16_t h_active)
+{
+	svc_in_dp.t.h_active = h_active;
+	svc_in_dp.known = true;
+	return svc_input_dp_refused();
+}
+
+/* a description the DP receiver refused: shown for the refused card, or a loss */
+static void test_refused(void)
+{
+	struct mode_decision XDATA d;
+	uint16_t t = 0u;
+
+	/* auto, no HDMI source: shown, the path stays, no power saving */
+	reset();
+	memset(&d, 0, sizeof(d));
+	EXPECT(dp_refused(3840u) == 1u && inp.shown == SHOWN_DP && posted(SVC_DISP, EV_IN_TIMING) &&
+		       !posted(SVC_DISP, EV_IN_LOST) && holds == 0u,
+	       "%s", "auto, nothing else: shown, the path untouched");
+	EXPECT(svc_input_refused(&d) == 1u && d.reason == POLICY_REASON_HT_COUNTER, "%s",
+	       "the display service gets the reason");
+	now = 700u;
+	EXPECT(svc_in.known && svc_in.t.h_active == 3840u && svc_input_nosig(&t) == 1u &&
+		       t == 700u && svc_input_named() == SVC_NAMED_DP,
+	       "%s", "its timing in svc_in, no saving, named USB-C");
+	EXPECT(svc_input_dp_retrain() == 0u, "%s", "no new training asked");
+	/* an HDMI source comes: the path at its verify, the picture at its timing */
+	clear();
+	hdmi_found();
+	EXPECT(holds == 1u && hold_arg == 1u && inp.shown == SHOWN_DP, "%s",
+	       "HDMI source verified: the path to HDMI, the card stays");
+	svc_input_dp(EV_IN_GLITCH); /* the link ended */
+	EXPECT(svc_input_hdmi_counts() == 1u, "%s", "the HDMI input may be shown");
+	clear();
+	hdmi_timing(1920u);
+	EXPECT(inp.shown == SHOWN_HDMI && posted(SVC_DISP, EV_IN_TIMING) &&
+		       svc_in.t.h_active == 1920u && svc_input_refused(&d) == 0u,
+	       "%s", "the HDMI picture in place of the card, planned as ever");
+	clear();
+	svc_input_dp(EV_IN_LOST);
+	EXPECT(posts == 0u && inp.shown == SHOWN_HDMI && inp.dp_ref == 0u && hold_arg == 1u, "%s",
+	       "the DP loss after it changes nothing, DP barred");
+
+	/* auto with an HDMI source, shown or not measured yet: a loss as before */
+	clear();
+	EXPECT(dp_refused(3840u) == 0u && posts == 0u && inp.shown == SHOWN_HDMI &&
+		       inp.dp_has == 0u && inp.dp_bar == BAR_ON,
+	       "%s", "HDMI shown: barred, no card");
+	reset();
+	path_look = IN_PATH_DP;
+	hdmi_found();
+	clear();
+	EXPECT(dp_refused(3840u) == 0u && inp.shown == SHOWN_NONE && hold_arg == 1u, "%s",
+	       "an HDMI source waits: barred, the path to it");
+	path_look = IN_PATH_HDMI;
+
+	/* an accepted description after a refused one */
+	reset();
+	(void)dp_refused(3840u);
+	clear();
+	dp_timing(1280u);
+	EXPECT(inp.shown == SHOWN_DP && svc_input_refused(&d) == 0u && inp.dp_bar == 0u &&
+		       posted(SVC_DISP, EV_IN_TIMING),
+	       "%s", "accepted: planned, no bar");
+	(void)dp_refused(3840u);
+	svc_input_dp(EV_IN_LOST);
+	EXPECT(inp.shown == SHOWN_NONE && posted(SVC_DISP, EV_IN_LOST) &&
+		       svc_input_refused(&d) == 0u && !svc_in.known,
+	       "%s", "the refused stream gone: nothing shown");
+
+	/* DP selected with an HDMI picture held: the card stays; auto then goes to HDMI */
+	reset();
+	hdmi_timing(1920u);
+	select_in(SVC_INPUT_DP);
+	clear();
+	EXPECT(dp_refused(3840u) == 1u && inp.shown == SHOWN_DP && inp.dp_bar == 0u &&
+		       svc_input_hdmi_counts() == 0u && holds == 0u,
+	       "%s", "DP selected: shown over a held HDMI picture");
+	hdmi_timing(1920u);
+	EXPECT(inp.shown == SHOWN_DP, "%s", "DP selected: an HDMI timing is held");
+	clear();
+	select_in(SVC_INPUT_AUTO);
+	EXPECT(inp.shown == SHOWN_HDMI && svc_in.t.h_active == 1920u && hold_arg == 1u &&
+		       inp.dp_bar == BAR_ON,
+	       "%s", "auto: the HDMI picture in place of the card");
+	/* the same without an HDMI source: the card stays, and one that comes is shown */
+	reset();
+	select_in(SVC_INPUT_DP);
+	(void)dp_refused(3840u);
+	clear();
+	select_in(SVC_INPUT_AUTO);
+	EXPECT(posts == 0u && inp.shown == SHOWN_DP && holds == 0u, "%s", "auto: the card stays");
+	hdmi_found();
+	hdmi_timing(1920u);
+	EXPECT(inp.shown == SHOWN_HDMI, "%s", "an HDMI source after it is shown");
+	/* HDMI selected: never shown */
+	reset();
+	select_in(SVC_INPUT_HDMI);
+	clear();
+	EXPECT(dp_refused(3840u) == 0u && inp.shown == SHOWN_NONE && inp.dp_has == 0u, "%s",
+	       "HDMI selected: a loss");
+}
+
 /*
  * the HDMI receiver's path look is the DP receiver's (spec/dp/README.md "Input select"); back on
  * HDMI it is KEEP when the HDMI input stayed shown without a new plan, else BACK
@@ -996,6 +1105,7 @@ int main(void)
 	test_held_hdmi_lost();
 	test_auto_bar();
 	test_select();
+	test_refused();
 	test_power_held();
 	test_nopic();
 	test_nopic_dp_wait();

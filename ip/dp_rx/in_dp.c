@@ -30,8 +30,6 @@
 #error "DPRX_PATH_* and IN_PATH_* differ"
 #endif
 
-/* the capture path takes 8 bits per component, as from the HDMI receiver (OF-DP-10) */
-#define DEPTH_CAPTURE 8u
 /* no pixel repetition on DP: the attributes give the transported size */
 #define PIXEL_REP_NONE 1u
 
@@ -143,13 +141,11 @@ uint8_t in_dp_gen(void)
 	return dprx_mode.gen;
 }
 
-/* the receiver's checks of an accepted stream: E_OK, E_FMT_CS or E_FMT_DEPTH */
+/* the receiver's check of an accepted stream: RGB of any depth (OF-DP-10); E_OK or E_FMT_CS */
 static uint8_t rec_format(void)
 {
 	if (dp_msa_comp(dprx_mode.msa.misc0, dprx_mode.msa.misc1) != DP_MSA_COMP_RGB)
 		return E_FMT_CS;
-	if (dp_msa_depth(dprx_mode.msa.misc0) != DEPTH_CAPTURE)
-		return E_FMT_DEPTH;
 	return E_OK;
 }
 
@@ -199,4 +195,18 @@ bool in_dp_timing(struct video_timing XDATA *t, struct video_window XDATA *w)
 	w->v_start = v;
 	w->v_end = v + t->v_active - 1u;
 	return true;
+}
+
+bool in_dp_refused(struct video_timing XDATA *t)
+{
+	if (dprx_mode.state != DPRX_MODE_BAD ||
+	    (dprx_mode.why != DP_MSA_BW && dprx_mode.why != DP_MSA_MADE))
+		return false;
+	XDATA_COPY(*t, dprx_mode.t);
+	return true;
+}
+
+bool in_dp_limited(void)
+{
+	return dprx_mode.state == DPRX_MODE_OK && (dprx_mode.msa.misc0 & DP_MSA_MISC0_CEA_M) != 0u;
 }

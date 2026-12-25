@@ -26,13 +26,13 @@
 #endif
 
 /*
- * the builds that link hal/led_soft.c: every build (spec/build/modules.tsv all; the board's
- * second LED has no PWM pin, spec/led_menu.md "Swap and the pins"). The Timer2 handler, the LED
- * pin writer gpio_leds() of the board and the erase callers test it as a constant, so a board
- * without such an LED (0 here, the module out of its list) carries no slot code. A first image
- * (spec/first.md) writes no pin at all
+ * the builds that link hal/led_soft.c (spec/build/modules.tsv; the board's second LED has no PWM
+ * pin, spec/led_menu.md "Swap and the pins"). The Timer2 handler, the LED pin writer gpio_leds()
+ * of the board and the erase callers test it as a constant, so a board without such an LED (its
+ * module list lacks the driver: SILMA_NO_LEDS) carries no slot code. A first image (spec/first.md)
+ * writes no pin at all
  */
-#ifdef SILMA_FIRST
+#if defined(SILMA_FIRST) || defined(SILMA_NO_LEDS)
 #define LED_SOFT_IMAGE 0
 #else
 #define LED_SOFT_IMAGE 1
@@ -111,6 +111,7 @@ void led_soft_erase_end(void);
  * the images without the software PWM: no slot work to stop around an erase (macros, not empty
  * inline functions, which SDCC emits in every file that includes this header)
  */
+#define led_soft_set(n, p)     ((void)(n), (void)(p))
 #define led_soft_erase_begin() ((void)0)
 #define led_soft_erase_end()   ((void)0)
 #endif

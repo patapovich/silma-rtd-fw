@@ -8,7 +8,7 @@ board/<board>/board.mk), so no generator or gate holds one of the three names it
 section 6). tests/host/test_target.py runs the generators on a tree whose board, chip and panel have other names.
 
 board()      -> name of the board
-load(root)   -> Target(board, chip, panel)
+load(root)   -> Target(board, chip, panel); load(root, b) -> that of board b
 """
 import collections
 import os
@@ -28,8 +28,8 @@ def board():
     return b
 
 
-def load(root=ROOT):
-    b = board()
+def load(root=ROOT, b=None):
+    b = b or board()
     path = os.path.join('board', b, 'board.mk')
     try:
         with open(os.path.join(root, path)) as f:

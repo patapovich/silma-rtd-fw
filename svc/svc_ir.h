@@ -8,11 +8,11 @@
 #ifndef SILMA_SVC_SVC_IR_H
 #define SILMA_SVC_SVC_IR_H
 
+#include "lib/extras_image.h" /* SILMA_EXTRAS */
 #include "lib/key_event.h"
 #include "port/compiler.h"
 
-#if defined(SILMA_DEBUG) && SILMA_DEBUG && !(defined(SILMA_LAB) && SILMA_LAB) && \
-	!(defined(SILMA_DP) && SILMA_DP)
+#if SILMA_EXTRAS
 /**
  * struct ir_svc - the state of the service, read by the bench (cleared at boot)
  * @on:      1 = the decoder runs

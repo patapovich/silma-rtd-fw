@@ -258,7 +258,7 @@ bool scaler_den_stop_wait(uint8_t ms) BANKED
 STATIC_ASSERT((T2_PERIOD(T2_RELOAD_RUN) >> BLANK_CLK_SHIFT) < UINT8_MAX, "a tick fits the byte");
 STATIC_ASSERT(BLANK_CLK_RELOAD > BLANK_FRESH, "a short gap over a reload is not fresh");
 
-#if SILMA_DEBUG && !SILMA_LAB && !SILMA_DP
+#if SILMA_EXTRAS
 struct scaler_blank_seen XDATA scaler_blank_seen;
 static uint8_t XDATA blank_from; /* the clock before the stop that was taken */
 #define BLANK_LATE()                                     \

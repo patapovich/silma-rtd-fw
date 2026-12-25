@@ -25,6 +25,7 @@
 #include "hal/reg.h"
 #include "lib/records.h"
 #include "flash_layout.h"
+#include "flash_pin.h"
 #include "ip/flash/flash.h"
 #include "ip/flash/flash_cmd.h"
 #include "upd_layout.h"
@@ -170,7 +171,7 @@ uint8_t flash_open(void) BANKED
 	if (win_open)
 		return E_ORDER;
 	/* /WP high: the status register takes a write (SRP0 = 1 on this board) */
-	reg_wr_byte(SYS_PIN_FLASH_WP, SYS_PIN_FLASH_WP_PORT42_PIN_REG_HIGH);
+	flash_wp_open();
 	win_open = true;
 	if (flash_wrsr(FLASH_UNLOCK_SR1, FLASH_UNLOCK_SR2) != E_OK ||
 	    ((flash_rdsr(MCU_FLASH_OPCODE_OP_RDSR) ^ FLASH_UNLOCK_SR1) & FL_SR1_CHECK) != 0u ||
@@ -187,7 +188,7 @@ void flash_close(void) BANKED
 	(void)flash_wrsr(FLASH_LOCK_SR1, FLASH_LOCK_SR2);
 	(void)flash_cmd(FL_C_WRITE, MCU_FLASH_OPCODE_OP_WRDI, true);
 	(void)flash_rdsr(MCU_FLASH_OPCODE_OP_RDSR); /* FF60 back to a read type */
-	reg_wr_byte(SYS_PIN_FLASH_WP, SYS_PIN_FLASH_WP_PORT42_PIN_REG_LOW);
+	flash_wp_close();
 	win_open = false;
 }
 

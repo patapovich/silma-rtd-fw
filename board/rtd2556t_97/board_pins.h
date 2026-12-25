@@ -13,7 +13,7 @@
 #include "chip_fields.h"
 #include "hal/reg.h"
 
-#ifdef SILMA_FIRST_LIGHT
+#if defined(SILMA_FIRST_LIGHT) || !defined(SILMA_FIRST)
 #define BOARD_LIGHTS 1 /* the image switches the backlight on */
 #else
 #define BOARD_LIGHTS 0
@@ -46,7 +46,7 @@ inline void gpio_hotplug_show(void)
 	reg_wr(P10_33_REG, P10_33_FN_OPEN_DRAIN);
 }
 
-#ifdef SILMA_FIRST_INPUT
+#if defined(SILMA_FIRST_INPUT) || !defined(SILMA_FIRST)
 /**
  * gpio_hotplug_hide() - the HDMI source sees no display (P8.3 released, the line goes low)
  *
@@ -112,5 +112,17 @@ inline void gpio_panel_vcc_on(void)
 {
 	reg_wr(MCU_FE12_REG, MCU_FE12_LEVEL_LOW);
 }
+
+#ifndef SILMA_FIRST
+/**
+ * gpio_backlight_on() - the backlight on (P6.4 = 0, open drain, active low)
+ *
+ * Context: main context, video in sync for 200 ms and the brightness PWM running.
+ */
+inline void gpio_backlight_on(void)
+{
+	reg_wr(MCU_FE14_REG, MCU_FE14_LEVEL_LOW);
+}
+#endif
 
 #endif /* SILMA_BOARD_RTD2556T_97_BOARD_PINS_H */

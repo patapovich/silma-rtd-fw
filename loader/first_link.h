@@ -9,6 +9,9 @@
 #ifndef SILMA_FIRST_LINK_H
 #define SILMA_FIRST_LINK_H
 
+#include <stdbool.h>
+#include <stdint.h>
+
 #include "port/compiler.h"
 #include "loader/first_look.h"
 
@@ -38,10 +41,12 @@ void first_link_off(void);
  * first_link() - train the link once per setting, records 38 to 3D of the log, transmitter off
  * @hpd: the tick at which the panel's hot plug rose
  *
- * Context: boot, main context, the panel's supply on and its AUX answering. Under 1.2 seconds; with
+ * Return: true when the link was left trained, on the idle pattern: the show look only
+ * (loader/first_show.h).
+ * Context: main context, the panel's supply on and its AUX answering. Under 1.2 seconds; with
  * the colour look (loader/first_colour.h) under 2.5 seconds.
  */
-void first_link(uint16_t hpd);
+bool first_link(uint16_t hpd);
 
 /**
  * first_link_request() - command, address, length and data of a request of this file
@@ -68,9 +73,10 @@ inline void first_link_off(void)
 {
 }
 
-inline void first_link(uint16_t hpd)
+inline bool first_link(uint16_t hpd)
 {
 	(void)hpd;
+	return false;
 }
 #endif
 

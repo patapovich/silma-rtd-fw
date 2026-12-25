@@ -389,18 +389,18 @@ uint16_t first_rxphy_count(uint8_t lane)
 		REG_VPUT(HDMIRX_CLKMEAS_CTRL_CLKV_MEAS_SEL, lane) |
 			HDMIRX_CLKMEAS_CTRL_CLKC_MEAS_SEL_MASK);
 	reg_wr(HDMIRX_PORT_ADDR_REG, HDMIRX_P_CLKMEAS_CTRL_INDEX);
-	reg_wr(HDMIRX_P_CLKMEAS_CTRL_PORT_ADDR, HDMIRX_P_CLKMEAS_CTRL_RUN_MASK);
+	reg_wr(HDMIRX_P_CLKMEAS_CTRL_PORT_ADDR, HDMIRX_P_CLKMEAS_CTRL_RM_MASK);
 	i = RP_COUNT_TRIES;
 	for (;;) {
 		v = reg_rd(HDMIRX_P_CLKMEAS_CTRL_PORT_ADDR);
-		if ((v & HDMIRX_P_CLKMEAS_CTRL_RUN_MASK) == 0u || --i == 0u)
+		if ((v & HDMIRX_P_CLKMEAS_CTRL_RM_MASK) == 0u || --i == 0u)
 			break;
 		hal_delay_us(RP_COUNT_US);
 	}
 	reg_wr(HDMIRX_PORT_ADDR_REG, HDMIRX_P_CLKMEAS_L_INDEX);
 	if (i == 0u)
 		return RP_COUNT_BAD;
-	return U16(v & HDMIRX_P_CLKMEAS_CTRL_COUNT_MASK, reg_rd(HDMIRX_P_CLKMEAS_L_PORT_ADDR));
+	return U16(v & HDMIRX_P_CLKMEAS_CTRL_NT_MASK, reg_rd(HDMIRX_P_CLKMEAS_L_PORT_ADDR));
 }
 
 bool first_rxphy_same(uint16_t clock, uint16_t lane)

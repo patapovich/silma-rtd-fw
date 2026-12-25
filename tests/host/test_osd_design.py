@@ -599,11 +599,16 @@ def test_icons():
 
 
 def test_audio_page():
-    """the page Audio of the input variant 'audio' (spec/osd/menu_audio.tsv): fits the bench panel at every orientation
+    """the page Audio of the input variants 'audio' and 'dp' (spec/osd/menu_audio.tsv): fits the bench panel at every orientation
     and edit state with the headroom, every volume has its tiles loaded, a change writes map cells only; the hint kind
-    `short` keeps the short line; no other variant has the page"""
-    data, prof = D.load_all(inputs='audio'), bench()[1]
-    assert 'audio' in data['pages'] and 'audio' not in D.load_all()['pages'] + D.load_all(inputs='dp')['pages']
+    `short` keeps the short line; the menu without an overlay has no such page"""
+    assert 'audio' not in D.load_all()['pages']
+    for inputs in ('audio', 'dp'):
+        audio_page(D.load_all(inputs=inputs), bench()[1], inputs)
+
+
+def audio_page(data, prof, inputs):
+    assert 'audio' in data['pages']
     variant, head = data['style']['default_variant'], data['style']['sram_headroom_words']
     base = D.load_menu(data['menu_path'], 'audio', D.RELEASE_VERSION)
     lo, hi, step = data['values'][('audio', 'Volume')]
@@ -619,7 +624,7 @@ def test_audio_page():
     ctx = lay['ctx']
     hint = next(r for r in base if r['kind'] == 'hint')
     assert hint['vkind'] == 'short' and D.hint_text(ctx, 'list', True) != D.hint_text(ctx, 'list', False)
-    print('audio page: fits, %d words free at the least headroom %d' % (lay['sram']['free'], head))
+    print('audio page (%s): fits, %d words free at the least headroom %d' % (inputs, lay['sram']['free'], head))
 
 
 def test_places():

@@ -54,8 +54,57 @@ GOOD = [
 ]
 
 
+# the same rows for a board with the other chip (its manifest tables_<chip>.tsv): (step, op, target, mask, value, key),
+# then the rule that refuses it (a str) or the address and value it has to carry over to
+OTHER = ('rtd2556t_97', 'rl6432')
+CARRY = [
+    ('40', 'W', 'P02:0x02BA', '-', '0x05', 'P02.BA', (0x71BA, 5)),           # the receiver has another page there
+    ('41', 'RMW', 'P9D:0x9DA0', '0x01', '0x01', 'P9D.A0.en', (0x9DA0, 1)),   # same place
+    ('42', 'W', 'P9C:0x9CB6', '-', '0x80', 'P9C.B6', (0x9CB6, 0x80)),        # one field here, three there
+    ('43', 'W', 'P9C:0x9CB6', '-', '0x08', 'P9C.B6', 'SEQ-CARRY'),           # ... and a reserved bit
+    ('44', 'RMW', 'P02:0x0238', '0x01', '0x00', 'P02.38', 'SEQ-CARRY'),      # no such register
+    ('45', 'RMW', 'P00:0x0093', '0x20', '0x20', 'P00.93', 'SEQ-CARRY'),      # reserved there
+    ('46', 'W', 'P9C:0x9C71', '-', '0xFE', 'P9C.71', 'SEQ-ACCESS'),          # refused on the first chip already
+]
+
+
 def row(c):
     return '\t'.join(c[:7] + ('t', '-') + c[7:13])
+
+
+def carried(tmp):
+    """the rows of CARRY on the other chip -> list of what is wrong"""
+    board, chip = OTHER
+    bad = []
+    shutil.copytree(os.path.join(ROOT, 'chip', chip), os.path.join(tmp, 'chip', chip))
+    with open(os.path.join(tmp, 'spec', 'seq', 'zz_carry.tsv'), 'w') as f:
+        f.write('\t'.join(HDR) + '\n')
+        for s, op, target, mask, value, key, _ in CARRY:
+            f.write(row((s, op, target, mask, value, '-', 'const', '-', '-', 'main', key, '-', '-')) + '\n')
+    man = os.path.join(tmp, 'spec', 'seq', 'tables_%s.tsv' % chip)
+    env = dict(os.environ, SILMA_BOARD=board)
+    js = os.path.join(tmp, 'carry.json')
+    cmd = [sys.executable, os.path.join(ROOT, 'tools', 'gen_seq.py'), '--spec', os.path.join(tmp, 'spec'), '--out',
+           os.path.join(tmp, 'chip', chip), '--json', js]
+    for good in (False, True):
+        rows = [c for c in CARRY if isinstance(c[-1], tuple) == good]
+        with open(man, 'w') as f:
+            f.write('table\tfile\tsteps\tnote\n' + ''.join('c%s\tzz_carry\t%s\tcase\n' % (c[0], c[0]) for c in rows))
+        p = subprocess.run(cmd, capture_output=True, text=True, env=env)
+        if (p.returncode == 0) != good:
+            bad.append('%s: %s run ended with %d: %s' % (chip, 'accepted' if good else 'refusal', p.returncode, p.stderr))
+            continue
+        for c in rows:
+            if good:
+                s = next(t for t in json.load(open(js))['tables'] if t['table'] == 'c' + c[0])['steps'][0]
+                if (s['addr'], s['value']) != c[-1] or s.get('evidence'):
+                    bad.append('%s step %s: want 0x%04X = %d without evidence; got %s' % ((chip, c[0]) + c[-1] + (s,)))
+            elif 'step %s (table c%s): REFUSED %s' % (c[0], c[0], c[-1]) not in p.stderr:
+                bad.append('%s step %s: want %s, got %s' % (chip, c[0], c[-1], p.stderr))
+    p = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gen_seq.py'), '--check'], capture_output=True, text=True, env=env)
+    if p.returncode:
+        bad.append('the committed tables of %s (make seq): %s' % (chip, p.stdout + p.stderr))
+    return bad
 
 
 def main():
@@ -95,6 +144,10 @@ def main():
                 bad.append('accepted run: ops %s params %s' % (ops, t['params']))
             subprocess.run(cmd + ['--check'], check=True, capture_output=True)
             print('ok accepted steps %s' % ' '.join(ops))
+        wrong = carried(tmp)
+        if not wrong:
+            print('ok %d steps on the other chip, its own tables fresh' % len(CARRY))
+        bad += wrong
         if bad:
             print('FAIL test_gen_seq:\n  ' + '\n  '.join(bad))
             return 1

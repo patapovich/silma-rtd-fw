@@ -60,6 +60,7 @@
  */
 #define CP_V_LOOKS 3u
 #define CP_GIVE_UP 16u /* looks in one phase, 1 s */
+#define CP_ASTRAY  4u  /* differences in a row until the area is searched anew */
 
 /* spec/seq/disp_capture.tsv step 3: smallest start, longest H sync delay before it, register */
 #define CP_H_START_MIN 10u
@@ -82,6 +83,7 @@ static uint8_t XDATA cp_phase;
 static uint8_t XDATA cp_looks;  /* looks of this phase that count */
 static uint8_t XDATA cp_waited; /* all looks of this phase */
 static uint8_t XDATA cp_row;    /* searches in a row that found another size, wraps */
+static uint8_t XDATA cp_astray; /* still pictures with a difference in a row, stops at 255 */
 static uint16_t XDATA cp_at;    /* place of the record 4F's bytes in the log */
 static uint16_t XDATA cp_ls_at; /* the same of the record 50 */
 
@@ -117,6 +119,7 @@ static void cp_search(void)
 	reg_fwr_name(SCALER_FMTCONV_IN_SEL_PATH0_INPUT, SCALER_FMTCONV_IN_SEL_PATH0_INPUT_HDMI_D2);
 	reg_wr(SCALER_CAP_SYNC_INV_REG, 0u);
 	reg_wr(SCALER_CAP_DELAY_CTRL_REG, 0u);
+	reg_wr(SCALER_CAP_ODD_CTRL_REG, 0u); /* no fields; it can come up set */
 	reg_wr(SCALER_CAP_HS_DELAY_REG, 0u);
 	reg_wr(SCALER_CAP_VS_DELAY_REG, 0u);
 	reg_fwr(MEAS_AUTO_CTRL1_NOW_AF, 0u);
@@ -247,7 +250,11 @@ static void cp_list_add(uint16_t clock)
 		first_core_log[cp_ls_at + i] = cp_list[i];
 }
 
-/* the input CRC read again: the same as before the decoder's, then the picture stood still */
+/*
+ * the input CRC read again: the same as before the decoder's, then the picture stood still. A
+ * window beside the picture stays so when nothing else tells of the change: after
+ * some differences in a row one more search, and no other before the two have been the same
+ */
 static void cp_compare(uint16_t clock)
 {
 	uint8_t i;
@@ -264,8 +271,13 @@ static void cp_compare(uint16_t clock)
 	if (i != CP_CRC_N) {
 		cp_rec[CP_STATE] &= CP_RUNNING | CP_EVER;
 		cp_count(CP_OTHER);
+		if (cp_astray != U8_MAX)
+			cp_astray++;
+		if (cp_astray == CP_ASTRAY)
+			cp_stop();
 		return;
 	}
+	cp_astray = 0u;
 	cp_rec[CP_STATE] |= CP_EQUAL | CP_EVER;
 	cp_put(CP_SAME, cp_get(CP_SAME) + 1u);
 	cp_list_add(clock);
@@ -317,8 +329,8 @@ static void cp_look(const uint8_t XDATA *size, uint16_t clock)
 		cp_phase_to(CP_PH_SECOND);
 		break;
 	case CP_PH_SECOND:
-		cp_compare(clock);
 		cp_phase_to(CP_PH_FIRST);
+		cp_compare(clock); /* may stop the capture */
 		break;
 	default:
 		break;
@@ -334,6 +346,7 @@ void first_rxcap_start(void)
 	for (i = 0u; i < CL_N; i++)
 		cp_list[i] = 0u;
 	cp_row = 0u;
+	cp_astray = 0u;
 	cp_phase_to(CP_PH_IDLE);
 	cp_at = first_input_rec(CP_T_CAPTURE, cp_rec, CP_N);
 	cp_ls_at = first_input_rec(CP_T_LIST, cp_list, CL_N);

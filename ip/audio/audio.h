@@ -55,4 +55,14 @@ void audio_dvc_direct(uint8_t on);
 void audio_peak_set(uint8_t level);
 uint8_t audio_peak_flags(void);
 
+/* a board with a line-in only (BOARD_AUDIO_LINE_IN): ip/audio/audio_linein.c, the board's pins */
+void audio_linein(uint8_t on);
+
+/**
+ * board_linein_pins() - board hook: give the two pins of the line-in to its converter
+ *
+ * Context: main, before the converter gets its power.
+ */
+void board_linein_pins(void);
+
 #endif /* SILMA_IP_AUDIO_AUDIO_H */

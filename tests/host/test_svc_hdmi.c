@@ -16,10 +16,12 @@
 #include "kernel/k.h"
 #include "lib/cdr_learn.h"
 #include "lib/lq_limits.h"
+#include "lib/mode_policy.h"   /* struct mode_decision */
 #include "lib/policy_limits.h" /* POLICY_BOB, POLICY_PIC_* */
 #include "lib/tmds_rate.h"
 #include "lib/video_timing.h"
 #include "svc/hr2.h"
+#include "svc/pwr_timing.h"
 #include "svc/rx_timing.h"
 #include "svc/avi_fields.h"
 #include "svc/svc.h"
@@ -167,17 +169,19 @@ static int pending_ms(void)
 /* PWR_NOSIGNAL_CARD_MS (nosignal_card): no signal this long -> the OSD's no signal card */
 #define T_CARD_MS 1000
 /* spec/power/pwr_timing.tsv keywake; the key-wake test's times (ms) */
-#define T_KW_MS      15000
-#define T_KW_LIT_MS  450   /* the backlight after the key (emu2 wake: lit ~+420 ms) */
-#define T_KW_LOOK_MS 21    /* RX_KEY_LOOK_MS and one tick */
-#define T_KW_KEY2_MS 5000  /* the second key */
-#define T_KW_LONG_MS 70000 /* saving longer than the 16-bit tick wraps */
+#define T_KW_MS           15000
+#define T_KW_LIT_MS       450   /* the backlight after the key (emu2 wake: lit ~+420 ms) */
+#define T_KW_LOOK_MS      21    /* RX_KEY_LOOK_MS and one tick */
+#define T_KW_KEY2_MS      5000  /* the second key */
+#define T_KW_LONG_MS      70000 /* saving longer than the 16-bit tick wraps */
+#define T_RATE_OOR_100KHZ 3500u /* 350 MHz: above the top band row (review L1 refusal) */
 
 /*
  * deliver one event, then fire the timer as long as the service keeps one running and is not
  * waiting for the clock (its WAIT_CLK timer restarts the detector each T_WAIT_CLK_MS)
  */
 static int pump_max = T_CARD_MS; /* a wait this long ends pump() */
+#define T_OOR_LOOK_MS 100        /* RX_OOR_LOOK_MS of svc/svc_hdmi.c: the look of RXS_OOR */
 
 static unsigned int pump(uint8_t ev)
 {
@@ -364,8 +368,7 @@ static void test_normal_path(void)
 		       before("hdmirx_mac_de_only", "measure_start"),
 	       "de_only after video out, before the measure");
 	i = fake_find("measure_start", 0);
-	EXPECT(i >= 0 && (fake_call_at((uint16_t)i)->arg[0] & MEASURE_SRC_PORT) ==
-				 MEASURE_SRC_HDMI_D1,
+	EXPECT(i >= 0 && (fake_call_at((uint16_t)i)->arg[0] & MEASURE_SRC_PORT) == MEASURE_SRC_HDMI,
 	       "measure on port D1");
 	EXPECT(invert_before_each_measure() == 1, "sync invert bits set before the measure");
 	EXPECT(fake_count("measure_read") == 3u, "three equal measures, got %u",
@@ -930,6 +933,8 @@ static void test_power(void)
 	fake_script("k_tmds_take", stable, 2u);
 	pump(EV_IRQ);
 	EXPECT(posted_to(SVC_PANEL, EV_PNL_WAKE, mark), "a stable clock wakes the panel");
+	EXPECT(posted_to(SVC_LED, EV_RUN, mark) && !posted_to(SVC_LED, EV_LED_ACTIVE, mark), "%s",
+	       "P4: LED searching until the picture is on (it may be refused)");
 	EXPECT(fake_find("hdmirx_phy_lock_begin", mark) >= 0, "wake: the PHY lock goes on");
 	EXPECT(fake_find("measure_watch_start", mark) >= 0, "wake: locked again");
 
@@ -1100,6 +1105,8 @@ struct kw_seen {
 	uint16_t cards;
 };
 
+static uint16_t kw_led; /* looks of kw_run() that posted EV_RUN to the LED */
+
 static void kw_run(struct kw_seen *k, int32_t *t, int32_t span, int32_t lit_at)
 {
 	int32_t end = *t + span;
@@ -1112,6 +1119,8 @@ static void kw_run(struct kw_seen *k, int32_t *t, int32_t span, int32_t lit_at)
 			if (k->card < 0)
 				k->card = *t;
 		}
+		if (first_post(SVC_LED, EV_RUN, 0u) >= 0)
+			kw_led++;
 		if (k->save < 0 && first_post(SVC_PANEL, EV_PNL_SAVE, 0u) >= 0)
 			k->save = *t;
 		if (k->wake < 0 && first_post(SVC_PANEL, EV_PNL_WAKE, 0u) >= 0)
@@ -1500,6 +1509,7 @@ static void test_power_key_wake(void)
 	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
 	static const uint16_t gone[] = { 0u };
 	const uint16_t back[] = { count_for_rate() };
+	const uint16_t oor[] = { count_of(T_RATE_OOR_100KHZ) };
 	struct kw_seen k = { -1, -1, -1, -1, 0u };
 	int32_t t = 0;
 	int32_t lit_at = T_KW_LIT_MS;
@@ -1526,6 +1536,7 @@ static void test_power_key_wake(void)
 	t = 0;
 	svc_hdmi_run(EV_KEY);
 	k = (struct kw_seen){ -1, -1, -1, -1, 0u };
+	kw_led = 0u;
 	kw_run(&k, &t, T_KW_KEY2_MS, lit_at);
 	EXPECT(k.kwake == 0 && k.wake < 0, "key wake: EV_PNL_KEYWAKE at once (%ld), no WAKE (%ld)",
 	       (long)k.kwake, (long)k.wake);
@@ -1533,6 +1544,7 @@ static void test_power_key_wake(void)
 	       "the card %ld ms after the key, the backlight at %ld", (long)k.card, (long)lit_at);
 	EXPECT(k.cards == 1u && k.save < 0, "one card (%u), no saving before the next key (%ld)",
 	       k.cards, (long)k.save);
+	EXPECT(kw_led == 0u, "the LED keeps the no-signal look (%u posts)", kw_led);
 
 	fake_forget();
 	seen = 0u;
@@ -1554,6 +1566,7 @@ static void test_power_key_wake(void)
 	pump(EV_IRQ);
 	EXPECT(fake_find("measure_watch_start", 0u) >= 0, "%s", "key wake, then a picture");
 	EXPECT(first_post(SVC_PANEL, EV_PNL_WAKE, 0u) < 0, "%s", "the picture wakes nothing more");
+	EXPECT(posted_to(SVC_LED, EV_RUN, 0u), "%s", "KW7: LED searching until the picture is on");
 	svc_hdmi_run(EV_DISP_ARMED);
 	fake_script("hdmirx_clkdet_count", gone, 1u);
 	fake_script("k_tmds_take", unstable, 2u);
@@ -1563,6 +1576,19 @@ static void test_power_key_wake(void)
 	svc_hdmi_run(EV_TIMER);
 	EXPECT(first_post(SVC_PANEL, EV_PNL_SAVE, 0u) >= 0, "%s",
 	       "the loss after the picture saves after nosignal, not keywake");
+
+	/* KW7: an input outside the mode list (RXS_OOR) during a key wake */
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_KEY);
+	EXPECT(!posted_to(SVC_LED, EV_RUN, 0u), "%s", "the key alone: the LED stays");
+	fake_script("hdmirx_clkdet_count", oor, 1u);
+	fake_script("k_tmds_take", stable, 2u);
+	pump_max = T_OOR_LOOK_MS;
+	pump(EV_IRQ);
+	pump_max = T_CARD_MS;
+	EXPECT(fake_st[ST_RX_ERR] == E_RATE && posted_to(SVC_LED, EV_RUN, 0u), "%s",
+	       "KW7: LED searching at an input outside the mode list");
 	bl_lit = true;
 }
 
@@ -2331,29 +2357,10 @@ static void test_cdr_relock_bound(void)
 }
 
 /* QUAL test gaps (M1b close review logic.md gap 4, qual/RESULT.md): RXS_OOR and the stale count */
-#define T_RATE_OOR_100KHZ 3500u /* 350 MHz: above the top band row (review L1 refusal) */
 #define T_COUNT_WAIT_MS   20u   /* RX_COUNT_WAIT_MS of svc/svc_hdmi.c */
+#define T_AVI_YCBCR444    0x40u /* AVI data byte 1: YCbCr 4:4:4 */
 #define T_STALE_STEPS_MAX 40u   /* timer steps the stale-count test allows */
 #define T_RA_WAIT_MS      3u    /* a scripted level-1 step wait */
-
-/* the newest TMR_HDMI call after the mark is a stop (the state waits for an interrupt only) */
-static bool timer_stopped_since(uint16_t mark)
-{
-	bool stopped = false;
-	uint16_t i;
-
-	for (i = mark; i < fake_calls() && i < FAKE_LOG_MAX; i++) {
-		const struct fake_call *c = fake_call_at(i);
-
-		if (c->arg[0] != TMR_HDMI)
-			continue;
-		if (strcmp(c->verb, "k_timer_stop") == 0)
-			stopped = true;
-		else if (strcmp(c->verb, "k_timer_start") == 0)
-			stopped = false;
-	}
-	return stopped;
-}
 
 /* argument 0 of the newest call of a verb after the mark, -1 when there is none */
 static int last_arg0(const char *verb, uint16_t mark)
@@ -2378,15 +2385,17 @@ static uint16_t oor_source(void)
 	script_source(count);
 	pump(EV_START);
 	fake_script("k_tmds_take", stable, 2u);
+	pump_max = T_OOR_LOOK_MS; /* RXS_OOR looks again and again */
 	pump(EV_IRQ);
+	pump_max = T_CARD_MS;
 	return count;
 }
 
 /*
  * rx_oor(E_RATE) (gap 4): a rate outside every band row stays out of M1b: video off, EV_IN_LOST,
- * the tracking window of the count and an unstable watch, no timer; the detector is not restarted.
- * A count inside the window is a false alarm; a count outside it is the loss, and the next stable
- * clock in a band row locks.
+ * the tracking window of the count and an unstable watch, a slow look; the detector is not
+ * restarted. A count inside the window is a false alarm; a count outside it is the loss, and the
+ * next stable clock in a band row locks.
  */
 static void test_oor_rate(void)
 {
@@ -2410,15 +2419,15 @@ static void test_oor_rate(void)
 	EXPECT(last_arg0("hdmirx_clkdet_watch", 0u) == CLKDET_WATCH_UNSTABLE,
 	       "OOR: unstable watch");
 	EXPECT(fake_count("hdmirx_clkdet_init") == 1u, "OOR: the detector is not restarted");
-	EXPECT(timer_stopped_since(0u), "OOR: no timer, the interrupt wakes it");
+	EXPECT(timer_ms_since(0u) == T_OOR_LOOK_MS, "OOR: a look every %d ms, got %d",
+	       T_OOR_LOOK_MS, timer_ms_since(0u));
 
-	/* without the storm guard the RXS_OOR timer step does nothing */
+	/* the look of a source that is there changes nothing but asks for the card */
 	mark = fake_calls();
-	fake_now = (uint16_t)(fake_now + T_STORM_POLL_MS);
+	fake_now = (uint16_t)(fake_now + T_OOR_LOOK_MS);
 	svc_hdmi_run(EV_TIMER);
-	EXPECT(fake_find("hdmirx_clkdet_count", mark) == -1 &&
-		       fake_find("k_timer_start", mark) == -1,
-	       "OOR: a stray timer event reads nothing, starts nothing");
+	EXPECT(fake_find("hdmirx_clkdet_init", mark) == -1 && timer_ms_since(mark) == T_OOR_LOOK_MS,
+	       "%s", "OOR: the source is there: stays, next look");
 
 	mark = fake_calls();
 	fake_script("k_tmds_take", unstable, 2u);
@@ -2441,6 +2450,173 @@ static void test_oor_rate(void)
 	i = fake_find("hdmirx_phy_lock_begin", mark);
 	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == tmds_band(T_RATE_100KHZ),
 	       "OOR left: the band of the new rate locks");
+}
+
+/* one look of RXS_OOR; the state is kept */
+static uint16_t oor_look(void)
+{
+	uint16_t mark = fake_calls();
+
+	fake_now = (uint16_t)(fake_now + T_OOR_LOOK_MS);
+	svc_hdmi_run(EV_TIMER);
+	return mark;
+}
+
+/*
+ * power.md P4b, design:refusal-card: RXS_OOR shows the refused card once the backlight is on, one
+ * time; the panel stays on while the source is there, a source that went with its count left in the
+ * detector is a loss: the No signal card, then the saving, and the same input
+ * wakes the panel again
+ */
+static void test_oor_card(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t once[] = { 0u, T_LANE_COUNT };
+	static const uint16_t dead[] = { 0u };
+	static const uint16_t live[] = { T_LANE_COUNT };
+	uint16_t mark;
+	uint8_t n;
+
+	(void)oor_source();
+	svc_disp_run(EV_START);
+	bl_lit = false;
+	mark = oor_look();
+	EXPECT(!posted_to(SVC_OSD, EV_OSD_UNSUPP, mark), "%s", "OOR in the dark: no card yet");
+	bl_lit = true;
+	mark = oor_look();
+	EXPECT(posted_to(SVC_OSD, EV_OSD_UNSUPP, mark), "%s", "OOR, lit: the refused card");
+	EXPECT(svc_disp_refusal()->unit == POLICY_UNIT_NONE &&
+		       svc_disp_refusal()->reason == POLICY_REASON_BAND,
+	       "%s", "OOR: no range on the card");
+	fake_forget();
+	seen = 0u;
+	for (n = 0u; n < 2u * (PWR_NOSIGNAL_MS / T_OOR_LOOK_MS); n++) {
+		(void)oor_look();
+		EXPECT(!posted_to(SVC_OSD, EV_OSD_UNSUPP, 0u) &&
+			       !posted_to(SVC_PANEL, EV_PNL_SAVE, 0u),
+		       "%s", "OOR: one card, the panel stays on");
+		fake_forget();
+	}
+	fake_script("hdmirx_mac_lane_count", once, 2u);
+	mark = oor_look();
+	EXPECT(fake_find("hdmirx_clkdet_init", mark) == -1, "%s", "OOR: one count of 0 is no loss");
+	fake_script("hdmirx_mac_lane_count", dead, 1u);
+	mark = oor_look();
+	EXPECT(fake_find("hdmirx_clkdet_init", mark) >= 0, "%s", "OOR, the clock gone: a loss");
+	mark = fake_calls();
+	pump_max = PWR_NOSIGNAL_MS + 1;
+	fake_now = (uint16_t)(fake_now + T_CARD_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(posted_to(SVC_OSD, EV_OSD_NOSIG, mark) && !posted_to(SVC_PANEL, EV_PNL_SAVE, mark),
+	       "%s", "then the No signal card, the full time after the input");
+	fake_now = (uint16_t)(fake_now + PWR_NOSIGNAL_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_SAVE, mark), "%s", "then the power saving");
+
+	bl_lit = false;
+	fake_script("hdmirx_mac_lane_count", live, 1u);
+	mark = fake_calls();
+	fake_script("k_tmds_take", stable, 2u);
+	pump_max = T_OOR_LOOK_MS;
+	pump(EV_IRQ);
+	pump_max = T_CARD_MS;
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_WAKE, mark) && posted_to(SVC_LED, EV_RUN, mark), "%s",
+	       "OOR while saving: the panel wakes, LED searching (P4b)");
+	bl_lit = true;
+	mark = oor_look();
+	EXPECT(posted_to(SVC_OSD, EV_OSD_UNSUPP, mark), "%s", "and the card comes with the light");
+}
+
+/* the AVI of a source in YCbCr 4:4:4 (CTA-861 data byte 1, bits 6:5) */
+static void fill_ycbcr(uint8_t XDATA *pb5)
+{
+	pb5[AVI_COLOUR_BYTE] = T_AVI_YCBCR444;
+}
+
+/* RXS_OOR by a format: the panel lit, the card shown; returns the mark of the source's change */
+static uint16_t format_oor(uint8_t err)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t up[] = { 1u };
+	uint16_t mark;
+
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	fake_script("hdmirx_mac_hdmi_flag", up, 1u);
+	pump_max = T_OOR_LOOK_MS;
+	pump(EV_IRQ);
+	EXPECT(fake_st[ST_RX_ERR] == err, "format OOR: state trail %u, got %u", err,
+	       fake_st[ST_RX_ERR]);
+	(void)oor_look();
+	mark = oor_look();
+	EXPECT(fake_find("hdmirx_mac_detect_restart", mark) == -1 &&
+		       timer_ms_since(mark) == T_OOR_LOOK_MS,
+	       "%s", "format OOR: the same format stays refused, next look");
+	return fake_calls();
+}
+
+/* the next look verifies the format again on the locked link, and the timing is published */
+static void format_taken(uint16_t mark, const char *what)
+{
+	fake_now = (uint16_t)(fake_now + T_OOR_LOOK_MS);
+	pump_max = T_CARD_MS;
+	pump(EV_TIMER);
+	EXPECT(fake_find("hdmirx_mac_detect_restart", mark) >= 0, "%s: verified again", what);
+	EXPECT(fake_find("hdmirx_phy_lock_begin", mark) == -1 &&
+		       fake_find("hdmirx_clkdet_init", mark) == -1,
+	       "%s: the link stays locked", what);
+	EXPECT(last_arg0("hdmirx_mac_video_out", mark) == 1, "%s: video out on", what);
+	EXPECT(posted(EV_IN_TIMING, mark), "%s: the timing is published", what);
+}
+
+/*
+ * power.md P4b: a source refused for its pixel format or colour depth changes to RGB 8 bit, or to
+ * DVI, on the same clock: no clock event comes, the look of RXS_OOR finds it
+ */
+static void test_oor_format(void)
+{
+	static const uint16_t bpc8[] = { HDMIRX_BPC_8 };
+	static const uint16_t bpc10[] = { HDMIRX_BPC_10 };
+	static const uint16_t dvi[] = { HDMIRX_SIGNAL_DVI };
+	static const uint16_t down[] = { 0u };
+	uint16_t mark;
+
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_avi_fill = fill_ycbcr;
+	(void)format_oor(E_FMT_CS);
+	/* RGB, but in deep colour: still refused */
+	fake_avi_fill = NULL;
+	fake_script("hdmirx_mac_colour_depth", bpc10, 1u);
+	mark = oor_look();
+	EXPECT(fake_find("hdmirx_mac_detect_restart", mark) == -1, "%s", "RGB 10 bit: refused");
+	fake_script("hdmirx_mac_colour_depth", bpc8, 1u);
+	format_taken(fake_calls(), "YCbCr to RGB");
+
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("hdmirx_mac_colour_depth", bpc10, 1u);
+	mark = format_oor(E_FMT_DEPTH);
+	fake_script("hdmirx_mac_colour_depth", bpc8, 1u);
+	format_taken(mark, "10 bit to 8 bit");
+
+	/* DVI sends no AVI: the packet memory keeps the old one */
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_avi_fill = fill_ycbcr;
+	mark = format_oor(E_FMT_CS);
+	fake_script("hdmirx_mac_hdmi_flag", down, 1u);
+	fake_script("hdmirx_mac_signal", dvi, 1u);
+	format_taken(mark, "YCbCr to DVI");
+	fake_avi_fill = NULL;
+
+	/* a rate without a band row has no format to look at */
+	(void)oor_source();
+	mark = oor_look();
+	EXPECT(fake_find("hdmirx_mac_avi", mark) == -1, "%s", "rate OOR: no AVI read");
 }
 
 /*
@@ -3073,6 +3249,8 @@ int main(void)
 	test_oor_rate();
 	test_rx_stale();
 	test_oor_storm();
+	test_oor_card();
+	test_oor_format();
 	test_lq_hold();
 	test_lq_stuck();
 	test_lq_level1();

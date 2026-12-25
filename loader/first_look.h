@@ -9,6 +9,9 @@
 #ifndef SILMA_FIRST_LOOK_H
 #define SILMA_FIRST_LOOK_H
 
+#include <stdbool.h>
+#include <stdint.h>
+
 #include "port/compiler.h"
 
 #ifdef SILMA_FIRST_LOOK
@@ -28,9 +31,11 @@ void first_look_off(void);
 /**
  * first_look() - supply on, the panel's DPCD and EDID, supply off: records 31 to 37 of the log
  *
- * Context: boot, main context, M2PLL running (the AUX clock comes from it). Under 4 seconds.
+ * Return: true when supply and trained link were left on: the show look only
+ * (loader/first_show.h).
+ * Context: main context, M2PLL running (the AUX clock comes from it). Under 4 seconds.
  */
-void first_look(void);
+bool first_look(void);
 
 /* results of first_look_aux(), the detail of a record */
 #define FL_OK     0u

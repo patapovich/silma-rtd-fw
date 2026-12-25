@@ -494,7 +494,7 @@ Build (m4-22b): a DP build (`make DEBUG=1 DP=1`) compiles variant/dp/ip/osd/osd_
 osd_pool7.c in place of ip/osd/'s and puts -Ivariant/dp first, so every module that includes "ip/osd/osd_tiles.h"
 (player, OSD service, live rows, menu) is sized by the DP header; the player reads the bank 7 part through
 ip/osd/osd_pool7_read.c in every build (docs/banking.md "Bank 7"). tools/gen_keys.py writes the DP firmware menu
-variant/dp/board/<board>/menu_cfg.[ch] (menu.tsv + menu_dp.tsv: menu / Input enum Auto|HDMI|USB-C, start Auto);
+variant/dp/board/<board>/menu_cfg.[ch] (menu.tsv + menu_dp.tsv + menu_audio.tsv: menu / Input enum Auto|HDMI|USB-C, start Auto);
 -Ivariant/dp/board/<board> makes it the DP build's "menu_cfg.h".
 
 Consumer (m4-22c): the DP stream has a value record for menu / Input (tools/gen_osd_page.py INPUT_ENUM_ROWS: an
@@ -544,9 +544,8 @@ file (test_svc_osd, test_svc_osd_dbg) that none of them exists. The DP stream's 
 
 ## Audio page
 
-The DEBUG images without LAB and DP (`lib/audio_image.h` SILMA_AUDIO_PAGE) have a page Audio behind the row `Audio` of the
-first page, above Menu [a page of its own, as every group of settings]. A DEBUG DP image has the audio output without
-the page (its OSD memory is full):
+The images with the audio output (`lib/audio_image.h` SILMA_AUDIO_OUT: every image but LAB) have a page Audio behind the row
+`Audio` of the first page, above LED [a page of its own, as every group of settings]:
 
 | row | values | setting (`../settings/values.tsv`) |
 |---|---|---|
@@ -563,8 +562,8 @@ On the bench each state of the page has its own D CRC and the keys move the EDID
 The rows are an overlay like the DP rows: `menu_audio.tsv` over `menu.tsv` (tools/osd_design.py INPUTS 'audio'). A row
 that menu.tsv does not have names in the column `before` the row it goes before; rows of a page that menu.tsv does not
 have make a new page, which the stream puts after the setting pages. The generated files are in variant/audio/ (tiles,
-pool parts, menu table) and spec/build/modules.tsv takes them under the condition `audio`; the release, LAB and DP
-images keep their own streams byte for byte. The page's hint is the short line at every size (vkind `short`): the long
+pool parts, menu table) and spec/build/modules.tsv takes them under the condition `audio` (one input); the DP stream of
+variant/dp/ has the same rows after those of `menu_dp.tsv`. A LAB image has no such page. The page's hint is the short line at every size (vkind `short`): the long
 one took 5 KB of the tile pool. Fit (tools/gen_osd_page.py 2026-12-23): the pages leave 501 words of the
 OSD memory free (headroom 216); stream 87277 bytes, bank 2 part 433 bytes below POOL_AT (before the texts became letters, "Text from single letters"); bank 7 has a code reserve
 of its own (budget.toml `bank7_code_reserve_audio_bytes`), for the DEBUG image of layout L1b holds the updater and the

@@ -21,7 +21,7 @@ new.
 | hold limit | at most 1 ms at the XTAL clock, 0.2 ms at the RUN clock (recovery rule R2 allows 10 ms) |
 | buffer | one 16-byte data buffer for both directions: a reply holds at most 16 bytes (bench: a 16-byte reply reads correctly; more bytes read after it are not 0xFF, so the buffer may be deeper) |
 | MCU halted | while the ISP host holds the MCU halted, nothing serves 0x35: never send 0x35 commands then. At the release the chip restarts the MCU (new boot about 6 ms later); until the new boot connects the slave, a reply read returns the command's own argument bytes; the first correct reply comes about 24 ms after the release |
-| MCU stopped by step trace | the write `6F 5A 81` at the ISP slave stops the MCU with its timers and the watchdog; clearing bit 0 of 21A0 lets it go on in the same boot. While it stands nothing serves 0x35: the same rule as for an ISP halt |
+| MCU stopped by step trace | the write `6F 5A 81` at the ISP slave stops the MCU with its timers and the watchdog; clearing bit 0 of 21A0 lets it go on in the same boot. While it stands nothing serves 0x35: the same rule as for an ISP halt. Release images behave the same |
 
 ## Commands
 

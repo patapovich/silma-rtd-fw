@@ -191,8 +191,6 @@ static void dbg_run(uint8_t ev)
 		dbgslave_connect(); /* end of the pause (rule R4): connect 1-5, the address last */
 	} else if (ev == EV_BL_SYNC) {
 		svc_bl_sync_tick();
-	} else if (ev == EV_AUDIO) {
-		svc_audio_dbg_tick();
 	} else if (ev == EV_COLOUR_SYNC) {
 		if (SILMA_STUDY)
 			svc_colour_sync();
@@ -202,7 +200,7 @@ static void dbg_run(uint8_t ev)
 /**
  * svc_dbg_run() - run a debug command the INT1 handler queued, or end a slave pause
  * @ev: EV_DBG_CMD (a command in k_dbg_req / k_dbg_arg), EV_TIMER (end of the C5 05 pause),
- * EV_BL_SYNC (a phase sample of the backlight PWM), EV_AUDIO (a step of the audio output) or
+ * EV_BL_SYNC (a phase sample of the backlight PWM) or
  * EV_COLOUR_SYNC (a colour stage write left for the display blank, BL-255)
  *
  * Context: main context (kernel/sched.c), DEBUG builds; BANKED: code bank 7.

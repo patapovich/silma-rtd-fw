@@ -22,12 +22,6 @@
 #define FIRST_HOLD_IMAGE 0
 #endif
 
-#ifdef SILMA_FIRST_LIGHT
-#define FIRST_LIGHT_IMAGE 1
-#else
-#define FIRST_LIGHT_IMAGE 0
-#endif
-
 #if FIRST_COLOUR_IMAGE
 /**
  * first_colour() - display clock and timing, video on the trained link, records 3E to 42 of the

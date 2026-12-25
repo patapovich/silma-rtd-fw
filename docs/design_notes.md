@@ -489,7 +489,7 @@ See `docs/disp_states.md`.
   out (black is grey 16, white is 235). The setting (`spec/colour/range.tsv`): Auto (default), Limited, Full.
 - Auto follows the source: the AVI InfoFrame Q1:Q0 field when it says limited or full, else the default of the video
   format: VIC 0 (an IT timing) and VIC 1 (640x480) full, every other VIC limited. A DVI input (no AVI) is full; a DP
-  input is full until its stream attributes are read (open: MSA dynamic range bit, `OF-RANGE-DP`). Silma's EDID has
+  input follows the range bit of its stream attributes (MISC0 bit 3, `in_dp_limited()`). Silma's EDID has
   no video capability block, so a source may not send a non-zero Q (CTA-861): with today's EDID Auto mostly means
   "by the VIC". Any AVI byte change is already a format glitch (`design:glitch`), so a new Q or VIC is published.
 - The expansion runs in the colour space conversion block of the display domain with the identity matrix plus one
@@ -561,8 +561,15 @@ See `docs/disp_states.md`.
   `Unsupported`, the measured size and refresh, and the range the image takes. It takes the signal
   card's place: the display service posts it where a shown picture would post the signal card, once
   per new timing, never for a re-decision of the same timing. Same rules as the signal card: setting
-  "Signal info" On, at the quick card place for the card time, never over a shown menu page; and,
-  as the no signal card, not with the backlight off (nobody would see it).
+  "Signal info" On, at the quick card place for the card time, never over a shown menu page. With
+  the backlight off nobody would see it, so it waits: the display service looks for the lit
+  backlight every 100 ms while the refused input is there. So a refused input at boot
+  (after the boot hold, `design:boot-hold`) and one that wakes the panel from power saving, over
+  HDMI or DP, show the card too (before: none; the wait is proven on the
+  emulator only).
+- An HDMI input that comes to no measure (RXS_OOR: pixel format, colour depth, a TMDS rate without a
+  band row) shows the same card: no size and no rate (dashes), and `Timing` with a dash. The
+  receiver service asks for it once the backlight is on (`spec/power/power.md` P4b).
 - The range row reads `Refresh  23.00 - 75.00 OK`: its label names what was refused, its value is
   the lowest and the highest value the image takes (`design:refusal-facts`). The label follows the
   unit of the facts: `Refresh` (Hz), `H frequency` (kHz), `Resolution` (pixels or lines), and
@@ -572,11 +579,12 @@ See `docs/disp_states.md`.
   measured value can lie inside the range, so a range would read as a contradiction.
 - A rate is rounded half up to two decimals like the measured refresh, so an input at a limit and
   the limit show the same digits. No upper limit leaves nothing after the `-`; no lower limit is 0.
+- An input its own receiver refuses (the DP receiver: a line too long, a link too slow) shows the same card in
+  DP builds; a refusal in pixel clock has no label on it and shows `Timing` and a dash (`spec/dp/README.md`
+  "Input select").
 - the card is a page of its own, not more forms of the no signal line, which would need
   rows that hide. Its labels are words the info pages have already, so the only new tiles are
   `Timing`, `-` and `OK`. The word is "Unsupported", not "Not supported", for the tile pool too.
-- Open: a refused input at boot keeps the backlight held until the boot hold ends
-  (`design:boot-hold`), after the card time; the card then is not seen.
 
 ## input-verbs: one verb set for every input kind
 
@@ -589,9 +597,11 @@ See `docs/disp_states.md`.
 - The DP input (`ip/dp_rx/in_dp.c`, DP builds) is the first kind behind the verbs. The HDMI
   receiver moves behind them with the input service split (first DP picture, M4 beta-1), so the
   HDMI images stay byte for byte as they are until then.
-- Pixel formats: the capture path takes RGB at 8 bits per component today, so the DP input gives
-  the HDMI receiver's codes for anything else (`E_FMT_CS`, `E_FMT_DEPTH`) with the facts as sent
-  (until the DP colour path is set up, open fact OF-DP-10).
+- Pixel formats: the DP input takes RGB at 6, 8, 10, 12 and 16 bits per component; the receiver
+  hands the scaler the high bits of a component in the same place at every depth. YCbCr gives the
+  HDMI receiver's code (`E_FMT_CS`) with the facts as sent, until the shared colour conversion is
+  there (open fact OF-DP-10). The line buffer keeps the eight high bits,
+  so 10 and 12 bits show the 8-bit picture; Silma's EDID therefore names no depth.
 - The DP service decides each new description once (the record's change count) and keeps the
   verdict for the debug port; the display path takes it with the input service split.
 
@@ -1134,9 +1144,9 @@ Seventeen rules every receiver or display change keeps. Comments cite one as `de
   (`spec/board/pcb800869_audio.tsv`): extractor x core x output (DAC, I2S, SPDIF, none) x amp control (mute pin,
   shutdown pin, I2C part, none) x jack detect. A board without audio rows links no audio code, lists no audio in
   its EDID and offers no audio controls.
-- `board.mk` names the kind of output (`AUDIO`: dac, dout, none) and the module table picks the files by it.
+- `board.mk` names the kind of audio (`AUDIO`: dac, linein = the DAC and a line-in, dout, none) and the module table picks the files by it.
   `make audio-configs` links a DEBUG image for a made-up board with I2S / SPDIF and for one without an output
-  (`tests/host/boards/audio_*/`) and reads the linker maps: no DAC code in the first, no audio code in the second. The
+  (`tests/host/boards/audio_*/`) and reads the linker maps: no DAC code in the first, no audio code in the second; a third has the line-in converter. The
   first board has no digital output, so that code has never run on a chip.
 - One service, `svc_audio`, decides when; it writes no register. It owns the DAC start timers (A16), the play
   gate (user mute off, DAC ready, samples arriving, picture active: O2) and the order: unmute ramps the volume
@@ -1156,7 +1166,7 @@ Seventeen rules every receiver or display change keeps. Comments cite one as `de
   modules; then the receiver verbs with a DEBUG port read (C5 48) and an EDID with audio in a DEBUG image
   (rate code, count, N / CTS against the derived values, FIFO flags quiet); then the DAC start and the play
   gate with the amp still muted (DEBUG images, C5 48 04 01), measured at the jack with the line-in card; the DP
-  extractor with M4.
+  extractor with M4; then every image but LAB, with the setting Audio Off by default.
 - The output runs in code bank 7 with its state in fixed XDATA behind the debug window: the linker XDATA of a
   DEBUG L1b image has a few bytes left, and the large model never shares parameters or locals. So the service reads
   one view object instead of taking parameters.

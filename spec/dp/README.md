@@ -243,6 +243,14 @@ One input is shown at a time; the other one's events are held and its last accep
   ) without an accepted description; a cable pulled out ends the wait at once. A shown DP picture
   parks black at the start of the wait and is planned again when the description comes back. Before, the first
   description of a laptop (read as 0) barred the DP input for good in `auto` with an HDMI source.
+- A description the DP receiver refuses itself (a line above 4095 pixels, a link too slow, a blanking too short) is shown like
+  an input the mode policy refuses, over HDMI or DP: the refused card with its reason (`design:refusal-card`), the link and the
+  receive path stay, the panel stays on. That is with select `DP`, and in `auto` while the HDMI receiver works on no source. In
+  `auto` such an input is barred at once: an HDMI source that comes gets the path when it is verified and is shown in place of the
+  card. With an HDMI source there already the refusal counts as a loss, as above. The card shows the source's own size and rate
+  when its description is one consistent frame, else dashes. A link that is too slow has no range on the card (`Timing` and a
+  dash): the card has no label for a pixel clock. Before, every such refusal was told as a loss after 1 s, so nothing named the
+  reason, and with select `DP` as well no card came. A colour format the receiver does not take is still a loss, as over HDMI.
 - A trained link ends only when the lane alignment is missing for 8 passes in a row (`LOST_PASSES`), so one bad
   read does not end it. The flag alone does not show a pulled cable: it and the VB-ID keep their last values with the
   lanes gone (a laptop's link stood as trained for 72 s with the cable out, the display on a dead DP

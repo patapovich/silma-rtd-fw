@@ -460,7 +460,26 @@ P00.2F.db	00	0x002F		DTG_FMT_DB	db	7:6	RW	0	OFF=0				display timing double buffe
 P00.44.sel	00	0x0044		DTG_LAST_LINE_H	sel	7	RW	0	DV_TOTAL=1				1: this register and the next show the lines of a frame less one, 0: the clocks of its last line			compile		read 5016 at 1550 lines a frame once, not understood; right on the input look
 P00.44	00	0x0044		DTG_LAST_LINE_H		7:0	-	0x1F					select and high bits (4:0) of the last line measure			compile		
 P00.45.sel_meas	00	0x0045		DTG_LAST_LINE_L	sel_meas	7:0	RO	-					low byte of the number bit 7 of P00.44 chooses			compile		
-P00.6A.byte	00	0x006A		COLOR_DDITHER	byte	7:0	RW	0	OFF=0				display dither control; 0 = off			compile		named values as in the RL6492 table, not tried on this die
+P00.6A.byte	00	0x006A		COLOR_DDITHER	byte	7:0	RW	0	OFF=0;PORT=0x10;ON=0x30;TABLE_SEQ=0x40;TABLE_DITHER=0x80;TABLE_TEMPORAL=0xC0				display dither control; 0 = off			compile		named values as in the RL6492 table, not tried on this die
+P00.60.idx	00	0x0060		COLOR_WINDOW_IDX	idx	7:0	RW	0					index of the port of the window that takes colour stages in or out			compile		entry 0C only is used
+P00.61.data	00	0x0061		COLOR_WINDOW_DATA	data	7:0	RW	0	OFF=0				data of that port; entry 0C bit 0 = window on, with its border			compile		00 in the starts read
+P00.62.byte	00	0x0062		COLOR_PROC_CTRL	byte	7:0	RW	0	OFF=0				colour matrix, gain and offset; 0 = all off			compile		as on RL6492
+P00.67.byte	00	0x0067		COLOR_GAMMA_CTRL	byte	7:0	RW	0	OFF=0				output gamma; 0 = off, its table port closed			compile		as on RL6492
+P00.9C.byte	00	0x009C		COLOR_YCC_CTRL	byte	7:0	RW	0	OFF=0				RGB to YCbCr conversion; 0 = off			compile		as on RL6492
+P07.C7.byte	07	0x07C7		COLOR_DCC_CTRL	byte	7:0	RW	0	OFF=0				contrast that follows the picture; bit 7 = on			compile		00 in every start read
+P07.CC.byte	07	0x07CC		COLOR_SCM_CTRL	byte	7:0	RW	0	OFF=0				blocks of the same stage for single colours, one bit each			compile		came up 40 in 3 starts of 100 on the RTD2556T, 00 in the others
+P07.D0.byte	07	0x07D0		COLOR_ICM_CTRL	byte	7:0	RW	0	OFF=0				hue and saturation of single colours; bit 7 = on			compile		00 in every start read
+P07.E0.byte	07	0x07E0		COLOR_IAPS_CTRL	byte	7:0	RW	0	OFF=0				gain that goes with a dimmed backlight; bit 0 = on			compile		00 in every start read
+P07.F0.byte	07	0x07F0		COLOR_DPG_R_CTRL	byte	7:0	RW	0	OFF=0				display pattern generator; bit 7 = on			compile		as on RL6492
+P09.A1.byte	09	0x09A1		COLOR_IG_CTRL	byte	7:0	RW	0x20	OFF=0x20				input gamma; bit 6 = on			compile		as on RL6492; bit 5 is on after a reset and does nothing alone
+P09.B0.byte	09	0x09B0		COLOR_G3D_CTRL	byte	7:0	RW	0	OFF=0				colour cube; bit 7 = on			compile		not on RL6492
+P09.D0.byte	09	0x09D0		COLOR_RGBG_CTRL	byte	7:0	RW	0	OFF=0				gamma on the input side; bit 0 = on			compile		not on RL6492
+P11.A1.byte	11	0x11A1		COLOR_DLTI_CTRL	byte	7:0	RW	2	OFF=2				edge steepening on the input side; bit 0 = on			compile		as on RL6492
+P12.A0.byte	12	0x12A0		COLOR_SHP_CTRL0	byte	7:0	RW	0x70	OFF=0x70				sharpness; bit 7 = on			compile		as on RL6492
+P14.A1.byte	14	0x14A1		COLOR_CSC_CTRL	byte	7:0	RW	0	OFF=0				YCbCr to RGB conversion; 0 = off			compile		as on RL6492
+P14.C0.byte	14	0x14C0		COLOR_LSR_CTRL	byte	7:0	RW	0	OFF=0				a second sharpness, on the green lane with RGB; bit 7 = on			compile		comes up in any state on the RTD2556T (E0, 40 seen), and so do its thresholds and filter C1 to FF
+P25.A0.byte	25	0x25A0		COLOR_RINGING_CTRL	byte	7:0	RW	0	OFF=0				filter against the ringing of the scale-up; bit 7 = on			compile		not on RL6492
+P34.00.byte	34	0x3400		COLOR_UNIFORM_CTRL	byte	7:0	RW	0x28	OFF=0x28				correction of the panel's uniformity; bits 7 and 0 = on			compile		not on RL6492
 P00.6C.bgacc	00	0x006C		COLOR_OVERLAY_CTRL	bgacc	5	RW	0	OFF=0;ON=1				background colour port access; 0 sets its pointer to R			compile		named values as in the RL6492 table, not tried on this die
 P00.6D.data	00	0x006D		COLOR_BG_DATA	data	7:0	RW	0	LOW_ZERO=0				background colour port: R, G, B bits 9:2, then the low bits			compile		named values as in the RL6492 table, not tried on this die
 P00.C6.bg	00	0x00C6		VGA_ADC_POWER	bg	3	RW	0	OFF=0;ON=1				ADC bandgap/MBIAS power on			compile		named values as in the RL6492 table, not tried on this die
@@ -774,7 +793,7 @@ P71.A7	71	0x71A7		HDMIRX_INPUT_CTRL		7:0	-	0					TMDS front-end control: DE-only
 P71.A7.de_only	71	0x71A7		HDMIRX_INPUT_CTRL	de_only	7	RW	0					derive HS/VS from DE			compile		P02.A7 on RL6492
 P71.A7.swap_br	71	0x71A7		HDMIRX_INPUT_CTRL	swap_br	6	RW	0					swap the blue and red channels (board option)			compile		P02.A7 on RL6492
 P71.A7.swap_pn	71	0x71A7		HDMIRX_INPUT_CTRL	swap_pn	5	RW	0					swap P and N (board option)			compile		P02.A7 on RL6492
-P71.A7.auto_input	71	0x71A7		HDMIRX_INPUT_CTRL	auto_input	4	RW	0					lane enables by the automatic mode			compile		P02.A7 on RL6492
+P71.A7.iccaf	71	0x71A7		HDMIRX_INPUT_CTRL	iccaf	4	RW	0					lane enables by the automatic mode			compile		P02.A7 on RL6492
 P71.A7.lanes	71	0x71A7		HDMIRX_INPUT_CTRL	lanes	3:0	RW	0	ALL_ON=0xF				manual lane enables: clock, red, green, blue (bit 3..0)			compile		P02.A7 on RL6492
 P71.AC	71	0x71AC		HDMIRX_DDC_FILTER		7:0	-	0xA0					HDCP DDC debounce, HDMI/DVI function enable, debounce level			compile		P02.AC on RL6492
 P71.AC.ddcdbnc	71	0x71AC		HDMIRX_DDC_FILTER	ddcdbnc	7	RW	1					HDCP DDC debounce			compile		P02.AC on RL6492
@@ -783,8 +802,8 @@ P71.AC.dbnc_level	71	0x71AC		HDMIRX_DDC_FILTER	dbnc_level	5	RW	1					debounce le
 P71.AC.spare4_0	71	0x71AC		HDMIRX_DDC_FILTER	Reserved	4:0	RSV	0								compile		P02.AC on RL6492
 P71.AD	71	0x71AD		HDMIRX_CLKMEAS_CTRL		7:0	-	0x30					clock measure and DVI/HDMI auto switching, global power-down (bit 1)			compile		P02.AD on RL6492
 P71.AD.pll_div2_en	71	0x71AD		HDMIRX_CLKMEAS_CTRL	pll_div2_en	7	RW	0					output clock divide by 2			compile		P02.AD on RL6492
-P71.AD.clkv_meas_sel	71	0x71AD		HDMIRX_CLKMEAS_CTRL	clkv_meas_sel	6:5	RW	1					which lane the 1024-cycle counter measures			compile		P02.AD on RL6492
-P71.AD.clkc_meas_sel	71	0x71AD		HDMIRX_CLKMEAS_CTRL	clkc_meas_sel	4	RW	1					lane counter start			compile		P02.AD on RL6492
+P71.AD.clkv_meas_sel	71	0x71AD		HDMIRX_CLKMEAS_CTRL	clkv_meas_sel	6:5	RW	1	RED=0;BLUE=1;GREEN=2;CLOCK=3				which lane the 1024-cycle counter measures			compile		P02.AD on RL6492
+P71.AD.clkc_meas_sel	71	0x71AD		HDMIRX_CLKMEAS_CTRL	clkc_meas_sel	4	RW	1	START=1				lane counter start			compile		P02.AD on RL6492
 P71.AD.pkt_clear_dvi	71	0x71AD		HDMIRX_CLKMEAS_CTRL	pkt_clear_dvi	3	RW	0					clear packet data in DVI mode			compile		P02.AD on RL6492
 P71.AD.auto_mode	71	0x71AD		HDMIRX_CLKMEAS_CTRL	auto_mode	2	RW	0					fall back to DVI when no HDMI packets come in auto mode			compile		P02.AD on RL6492
 P71.AD.power_down	71	0x71AD		HDMIRX_CLKMEAS_CTRL	power_down	1	RW	0					HDMI MAC global power-down			compile		P02.AD on RL6492
@@ -803,11 +822,11 @@ P71.C9	71	0x71C9		HDMIRX_PORT_ADDR		7:0	-	0					index of the register behind HDM
 P71.C9.index	71	0x71C9		HDMIRX_PORT_ADDR	index	7:0	RW	0								compile		P02.C9 on RL6492
 P71.CA[28]	71	0x71CA	0x28	HDMIRX_P_CLKMEAS_CTRL		7:0	-	0					count of the clock of a lane against 1024 of another clock: start, bits 10:8			compile		P02.CA[28] on RL6492
 P71.CA[28].rsv7_7	71	0x71CA	0x28	HDMIRX_P_CLKMEAS_CTRL	Reserved	7	RSV	0								compile		P02.CA[28] on RL6492
-P71.CA[28].clk_div	71	0x71CA	0x28	HDMIRX_P_CLKMEAS_CTRL	clk_div	6	RW	0								compile		P02.CA[28] on RL6492
+P71.CA[28].rmclk_div	71	0x71CA	0x28	HDMIRX_P_CLKMEAS_CTRL	rmclk_div	6	RW	0	BELOW_300M=0;FROM_300M=1							compile		P02.CA[28] on RL6492
 P71.CA[28].audio_ncts_en	71	0x71CA	0x28	HDMIRX_P_CLKMEAS_CTRL	audio_ncts_en	5	RW4	0			unknown					compile		P02.CA[28] on RL6492
 P71.CA[28].s1_code_msb	71	0x71CA	0x28	HDMIRX_P_CLKMEAS_CTRL	s1_code_msb	4	RW4	0			unknown					compile		P02.CA[28] on RL6492
-P71.CA[28].run	71	0x71CA	0x28	HDMIRX_P_CLKMEAS_CTRL	run	3	RW	0								compile		P02.CA[28] on RL6492
-P71.CA[28].count	71	0x71CA	0x28	HDMIRX_P_CLKMEAS_CTRL	count	2:0	RO	0								compile		P02.CA[28] on RL6492
+P71.CA[28].rm	71	0x71CA	0x28	HDMIRX_P_CLKMEAS_CTRL	rm	3	RW	0								compile		P02.CA[28] on RL6492
+P71.CA[28].nt	71	0x71CA	0x28	HDMIRX_P_CLKMEAS_CTRL	nt	2:0	RO	0								compile		P02.CA[28] on RL6492
 P71.CA[29]	71	0x71CA	0x29	HDMIRX_P_CLKMEAS_L		7:0	-	0					count of the clock of a lane, bits 7:0			compile		P02.CA[29] on RL6492
 P71.CA[29].count	71	0x71CA	0x29	HDMIRX_P_CLKMEAS_L	count	7:0	RO	0								compile		P02.CA[29] on RL6492
 P71.CB	71	0x71CB		HDMIRX_STATUS		7:0	-	0					state of the HDMI decoder			compile		P02.CB on RL6492
@@ -847,9 +866,9 @@ P71.EB	71	0x71EB		HDMIRX_DET_WINDOW_LO_L		7:0	-	0xF6					lower bound of the dete
 P71.EB.lo	71	0x71EB		HDMIRX_DET_WINDOW_LO_L	lo	7:0	RW	0xF6					lower bound of the detector window, bits 7:0			compile		P02.EB on RL6492
 P71.EC	71	0x71EC		HDMIRX_DET_STABLE		7:0	-	0x0A					stable time of the detector and latch of its count			compile		P02.EC on RL6492
 P71.EC.latch	71	0x71EC		HDMIRX_DET_STABLE	latch	7	WO	0					copy the count into the result registers			compile		P02.EC on RL6492
-P71.EC.time	71	0x71EC		HDMIRX_DET_STABLE	time	6:0	RW	0x0A	RX_4MS7=0x3F				windows the count has to stay inside before it is stable			compile		P02.EC on RL6492
+P71.EC.time	71	0x71EC		HDMIRX_DET_STABLE	time	6:0	RW	0x0A	RX_4MS7=0x3F;VCO_3=0x02				windows the count has to stay inside before it is stable			compile		P02.EC on RL6492
 P71.ED	71	0x71ED		HDMIRX_DET_COUNT_M		7:0	-	0					latched count of the detector, bits 15:8			compile		P02.ED on RL6492, 7 bits there
-P71.ED.result	71	0x71ED		HDMIRX_DET_COUNT_M	result	7:0	RO	0					count bits 15:8; the second source uses 14:8			compile		P02.ED on RL6492, 7 bits there
+P71.ED.count	71	0x71ED		HDMIRX_DET_COUNT_M	count	7:0	RO	0					count bits 15:8; the second source uses 14:8			compile		P02.ED on RL6492, 7 bits there
 P71.EE	71	0x71EE		HDMIRX_DET_COUNT_L		7:0	-	0					latched count of the detector, bits 7:0			compile		P02.EE on RL6492
 P71.EE.count	71	0x71EE		HDMIRX_DET_COUNT_L	count	7:0	RO	0					count bits 7:0			compile		P02.EE on RL6492
 P71.EF	71	0x71EF		HDMIRX_DET_STABLE_IRQ		7:0	-	-					frequency stable IRQ enable, stable flag (W1C), no-clock status, error threshold			compile		P02.EF on RL6492; port D2 (a second receiver port has the block at page 72)
@@ -1579,7 +1598,7 @@ P71.CA[80].phase_clr_sel	71	0x71CA	0x80	HDMIRX_P_DEEP_SET0	phase_clr_sel	0:0	RW	
 P30.00	30	0x3000		MEAS_OFFLINE_SOURCE		7:0	-	0x80					off-line measure source (3:0) and clock path divide (7)			compile		as on RL6492
 P30.00.clk_path_div2	30	0x3000		MEAS_OFFLINE_SOURCE	clk_path_div2	7:7	RW	1								compile		as on RL6492
 P30.00.rsv6_4	30	0x3000		MEAS_OFFLINE_SOURCE	Reserved	6:4	RSV	0								compile		as on RL6492
-P30.00.source	30	0x3000		MEAS_OFFLINE_SOURCE	source	3:0	RW	0	HDMI_D2=2;HDMI_D3=3							compile		as on RL6492
+P30.00.source	30	0x3000		MEAS_OFFLINE_SOURCE	source	3:0	RW	0	HDMI_RX=2;HDMI_D2=2;HDMI_D3=3							compile		as on RL6492
 P30.01	30	0x3001		MEAS_OFFLINE_CTRL0		7:0	-	0					off-line measure control 0: time clock select (7:6), power (0)			compile		as on RL6492
 P30.01.time_clk_sel	30	0x3001		MEAS_OFFLINE_CTRL0	time_clk_sel	7:6	RW	0								compile		as on RL6492
 P30.01.time_clk_tst_mode	30	0x3001		MEAS_OFFLINE_CTRL0	time_clk_tst_mode	5:5	RW	0								compile		as on RL6492
@@ -1771,6 +1790,14 @@ P00.82	00	0x0082		MEAS_AUTO_H_START_L		7:0	-	0					boundary search result: activ
 P00.82.hx_sta	00	0x0082		MEAS_AUTO_H_START_L	hx_sta	7:0	RO	0								compile		as on RL6492
 P00.83	00	0x0083		MEAS_AUTO_H_END_L		7:0	-	0					boundary search result: active H end bits 7:0			compile		as on RL6492
 P00.83.hx_end	00	0x0083		MEAS_AUTO_H_END_L	hx_end	7:0	RO	0								compile		as on RL6492
+P00.13	00	0x0013		SCALER_CAP_ODD_CTRL		7:0	-	0					odd-field controls and 4:4:4 enable			compile		as on RL6492; bit 7 came up 1 in one start of 56 on the RTD2556T
+P00.13.odd_delay_inv	00	0x0013		SCALER_CAP_ODD_CTRL	odd_delay_inv	7:7	RW	0								compile		as on RL6492; came up 1 in one start of 56 on the RTD2556T; the display CRC of a progressive picture is the same with it
+P00.13.odd_delay_en	00	0x0013		SCALER_CAP_ODD_CTRL	odd_delay_en	6:6	RW	0								compile		as on RL6492
+P00.13.safe_odd_inv	00	0x0013		SCALER_CAP_ODD_CTRL	safe_odd_inv	5:5	RW	0								compile		as on RL6492
+P00.13.force_toggle	00	0x0013		SCALER_CAP_ODD_CTRL	force_toggle	4:4	RW	0								compile		as on RL6492
+P00.13.fmt_444	00	0x0013		SCALER_CAP_ODD_CTRL	fmt_444	3:3	RW	0								compile		as on RL6492
+P00.13.rsv2_1	00	0x0013		SCALER_CAP_ODD_CTRL	Reserved	2:1	RSV	0								compile		as on RL6492
+P00.13.odd_detect	00	0x0013		SCALER_CAP_ODD_CTRL	odd_detect	0:0	RW	0								compile		as on RL6492
 P00.14	00	0x0014		SCALER_CAP_H_HI		7:0	-	0					capture H start bits 11:8 (3:0) and H width bits 11:8 (7:4); double-buffered			compile		as on RL6492
 P00.14.width_hi	00	0x0014		SCALER_CAP_H_HI	width_hi	7:4	RW4	0			unknown					compile		as on RL6492
 P00.14.start_hi	00	0x0014		SCALER_CAP_H_HI	start_hi	3:0	RW4	0			unknown					compile		as on RL6492
@@ -1853,6 +1880,138 @@ P00.02.rsv3_3	00	0x0002		SCALER_FAULT_STATUS	Reserved	3:3	RSV	0x00								compil
 P00.02.rsv2_2	00	0x0002		SCALER_FAULT_STATUS	Reserved	2:2	RSV	0x00								compile		as on RL6492
 P00.02.fifo_overflow	00	0x0002		SCALER_FAULT_STATUS	fifo_overflow	1:1	W1C	0x00	CLEAR=0x1				line-buffer overflow flag, write 1 to clear			compile		as on RL6492
 P00.02.fifo_underflow	00	0x0002		SCALER_FAULT_STATUS	fifo_underflow	0:0	W1C	0x00	CLEAR=0x1				line-buffer underflow flag, write 1 to clear			compile		as on RL6492
+P00.05	00	0x0005		SYS_IRQ_CTRL1		7:0	-	0					display total start/stop IRQ enables (5, 3) and flags (4, 2; W1C)			compile		as on RL6492, not tried on this die
+P00.05.rsv7	00	0x0005		SYS_IRQ_CTRL1	rsv7	7	RSV	0					reserved on this die (a frame stop interrupt enable on the RL6492)			compile		as on RL6492, not tried on this die
+P00.05.rsv6	00	0x0005		SYS_IRQ_CTRL1	rsv6	6	RSV	0					reserved on this die (a frame stop flag on the RL6492)			compile		as on RL6492, not tried on this die
+P00.05.total_stop_irq_en	00	0x0005		SYS_IRQ_CTRL1	total_stop_irq_en	5	RW	0								compile		as on RL6492, not tried on this die
+P00.05.total_stop_irq	00	0x0005		SYS_IRQ_CTRL1	total_stop_irq	4	W1C	0					display enable stop event: the display active region ended (the vertical blank starts), write 1 to clear; a flag also with its interrupt enable (bit 5) 0			compile		as on RL6492, not tried on this die
+P00.05.total_start_irq_en	00	0x0005		SYS_IRQ_CTRL1	total_start_irq_en	3	RW	0								compile		as on RL6492, not tried on this die
+P00.05.total_start_irq	00	0x0005		SYS_IRQ_CTRL1	total_start_irq	2	W1C	0								compile		as on RL6492, not tried on this die
+P00.05.rsv1_0	00	0x0005		SYS_IRQ_CTRL1	Reserved	1:0	RSV	0								compile		as on RL6492, not tried on this die
+P00.0C.input_sync_err	00	0x000C		DTG_WDOG_CTRL	input_sync_err	7	RW	0	OFF=0x0;ON=0x1				watchdog on input H/V error			compile		as on RL6492, named values too, not tried on this die
+P00.0C.rsv6_6	00	0x000C		DTG_WDOG_CTRL	Reserved	6	RSV	0								compile		as on RL6492, not tried on this die
+P00.0C.dvs_timeout	00	0x000C		DTG_WDOG_CTRL	dvs_timeout	5	RW	0	OFF=0x0;ON=0x1				watchdog on display VS timeout			compile		as on RL6492, named values too, not tried on this die
+P00.0C.rsv4_4	00	0x000C		DTG_WDOG_CTRL	Reserved	4	RSV	0								compile		as on RL6492, not tried on this die
+P00.0C.fifo_err	00	0x000C		DTG_WDOG_CTRL	fifo_err	3	RW	0	OFF=0x0;ON=0x1				watchdog on FIFO buffer error			compile		as on RL6492, named values too, not tried on this die
+P00.0C.free_run	00	0x000C		DTG_WDOG_CTRL	free_run	2	RW	0	OFF=0x0;ON=0x1				on a watchdog event switch the display timing to free run			compile		as on RL6492, named values too, not tried on this die
+P00.0C.background	00	0x000C		DTG_WDOG_CTRL	background	1	RW	0	OFF=0x0;ON=0x1				on a watchdog event force the background colour			compile		as on RL6492, named values too, not tried on this die
+P00.1A	00	0x001A		SCALER_CAP_V_STATUS		7:0	-	0					field toggle status (R) and field VS LSBs			compile		as on RL6492, not tried on this die
+P00.1A.rsv7_6	00	0x001A		SCALER_CAP_V_STATUS	Reserved	7:6	RSV	0								compile		as on RL6492, not tried on this die
+P00.1A.field_toggle	00	0x001A		SCALER_CAP_V_STATUS	field_toggle	5	W1C	0	CLEAR=1				a field toggle (odd / even) happened since the last clear; write 1 to clear. Latched: read without a clear it stays 1 after any toggle, also on a progressive input (spec/video/interlace.md D1)			compile		as on RL6492, named values too, not tried on this die
+P00.1A.field_vs_lsb	00	0x001A		SCALER_CAP_V_STATUS	field_vs_lsb	4:3	RO	0								compile		as on RL6492, not tried on this die
+P00.1A.rsv2_0	00	0x001A		SCALER_CAP_V_STATUS	Reserved	2:0	RSV	0								compile		as on RL6492, not tried on this die
+P00.23	00	0x0023		SCALER_SD_CTRL		7:0	-	0x80					scale-down control: H/V scale-down enables, window disable, VS compensation			compile		as on RL6492, not tried on this die
+P00.23.out_vs_comp_off	00	0x0023		SCALER_SD_CTRL	out_vs_comp_off	7	RW4	1			unknown					compile		as on RL6492, not tried on this die
+P00.23.spare	00	0x0023		SCALER_SD_CTRL	spare	6:5	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.23.out_win_off	00	0x0023		SCALER_SD_CTRL	out_win_off	4	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.23.h_nonlinear	00	0x0023		SCALER_SD_CTRL	h_nonlinear	3	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.23.v_comp	00	0x0023		SCALER_SD_CTRL	v_comp	2	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.23.h_en	00	0x0023		SCALER_SD_CTRL	h_en	1	RW4	0	OFF=0x0;ON=0x1		unknown					compile		as on RL6492, named values too, not tried on this die
+P00.23.v_en	00	0x0023		SCALER_SD_CTRL	v_en	0	RW4	0	OFF=0x0;ON=0x1		unknown					compile		as on RL6492, named values too, not tried on this die
+P00.24	00	0x0024		SCALER_SD_IDX		7:0	-	0					scale-down port index			compile		as on RL6492, not tried on this die
+P00.24.rsv7_7	00	0x0024		SCALER_SD_IDX	Reserved	7	RSV	0								compile		as on RL6492, not tried on this die
+P00.24.idx	00	0x0024		SCALER_SD_IDX	idx	6:0	RW	0								compile		as on RL6492, not tried on this die
+P00.25	00	0x0025		SCALER_SD_DATA		7:0	-	0					scale-down port data (factors, initial phases, window size)			compile		as on RL6492, not tried on this die
+P00.25.data	00	0x0025		SCALER_SD_DATA	data	7:0	RW	0								compile		as on RL6492, not tried on this die
+P00.25[00]	00	0x0025	0x00	SCALER_SD_V_INIT		7:0	-	0					scale-down port entry (initial phase / factor / output size)			compile		as on RL6492, not tried on this die
+P00.25[00].rsv7_7	00	0x0025	0x00	SCALER_SD_V_INIT	Reserved	7	RSV	0								compile		as on RL6492, not tried on this die
+P00.25[00].init	00	0x0025	0x00	SCALER_SD_V_INIT	init	6:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.25[01]	00	0x0025	0x01	SCALER_SD_V_FACTOR_H		7:0	-	0					scale-down port entry (initial phase / factor / output size)			compile		as on RL6492, not tried on this die
+P00.25[01].rsv7_5	00	0x0025	0x01	SCALER_SD_V_FACTOR_H	Reserved	7:5	RSV	0								compile		as on RL6492, not tried on this die
+P00.25[01].factor	00	0x0025	0x01	SCALER_SD_V_FACTOR_H	factor	4:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.25[02]	00	0x0025	0x02	SCALER_SD_V_FACTOR_M		7:0	-	0					scale-down port entry (initial phase / factor / output size)			compile		as on RL6492, not tried on this die
+P00.25[02].factor	00	0x0025	0x02	SCALER_SD_V_FACTOR_M	factor	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.25[03]	00	0x0025	0x03	SCALER_SD_V_FACTOR_L		7:0	-	0					scale-down port entry (initial phase / factor / output size)			compile		as on RL6492, not tried on this die
+P00.25[03].factor	00	0x0025	0x03	SCALER_SD_V_FACTOR_L	factor	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.25[04]	00	0x0025	0x04	SCALER_SD_H_INIT		7:0	-	0					scale-down port entry (initial phase / factor / output size)			compile		as on RL6492, not tried on this die
+P00.25[04].init	00	0x0025	0x04	SCALER_SD_H_INIT	init	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.25[05]	00	0x0025	0x05	SCALER_SD_H_FACTOR_H		7:0	-	0					scale-down port entry (initial phase / factor / output size)			compile		as on RL6492, not tried on this die
+P00.25[05].factor	00	0x0025	0x05	SCALER_SD_H_FACTOR_H	factor	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.25[06]	00	0x0025	0x06	SCALER_SD_H_FACTOR_M		7:0	-	0					scale-down port entry (initial phase / factor / output size)			compile		as on RL6492, not tried on this die
+P00.25[06].factor	00	0x0025	0x06	SCALER_SD_H_FACTOR_M	factor	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.25[07]	00	0x0025	0x07	SCALER_SD_H_FACTOR_L		7:0	-	0					scale-down port entry (initial phase / factor / output size)			compile		as on RL6492, not tried on this die
+P00.25[07].factor	00	0x0025	0x07	SCALER_SD_H_FACTOR_L	factor	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.25[36]	00	0x0025	0x36	SCALER_SD_OUT_WIDTH_H		7:0	-	0					scale-down port entry (initial phase / factor / output size)			compile		as on RL6492, not tried on this die
+P00.25[36].rsv7_5	00	0x0025	0x36	SCALER_SD_OUT_WIDTH_H	Reserved	7:5	RSV	0								compile		as on RL6492, not tried on this die
+P00.25[36].width	00	0x0025	0x36	SCALER_SD_OUT_WIDTH_H	width	4:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.25[37]	00	0x0025	0x37	SCALER_SD_OUT_WIDTH_L		7:0	-	0					scale-down port entry (initial phase / factor / output size)			compile		as on RL6492, not tried on this die
+P00.25[37].width	00	0x0025	0x37	SCALER_SD_OUT_WIDTH_L	width	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.25[38]	00	0x0025	0x38	SCALER_SD_OUT_HEIGHT_H		7:0	-	0					scale-down port entry (initial phase / factor / output size)			compile		as on RL6492, not tried on this die
+P00.25[38].rsv7_4	00	0x0025	0x38	SCALER_SD_OUT_HEIGHT_H	Reserved	7:4	RSV	0								compile		as on RL6492, not tried on this die
+P00.25[38].height	00	0x0025	0x38	SCALER_SD_OUT_HEIGHT_H	height	3:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.25[39]	00	0x0025	0x39	SCALER_SD_OUT_HEIGHT_L		7:0	-	0					scale-down port entry (initial phase / factor / output size)			compile		as on RL6492, not tried on this die
+P00.25[39].height	00	0x0025	0x39	SCALER_SD_OUT_HEIGHT_L	height	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.25[42]	00	0x0025	0x42	SCALER_SD_V_FACTOR_EXT		7:0	-	0					scale-down port entry (initial phase / factor / output size)			compile		as on RL6492, not tried on this die
+P00.25[42].factor_ext	00	0x0025	0x42	SCALER_SD_V_FACTOR_EXT	factor_ext	7:5	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.25[42].rsv4_0	00	0x0025	0x42	SCALER_SD_V_FACTOR_EXT	Reserved	4:0	RSV	0								compile		as on RL6492, not tried on this die
+P00.2B[00]	00	0x002B	0x00	DTG_DH_TOTAL_HI		7:0	-	0					display H total - 4, bits 12:8 (DB widths differ: RTD2775TM 4:0, RTD2525AR 3:0)			compile		as on RL6492, not tried on this die
+P00.2B[00].Dummy	00	0x002B	0x00	DTG_DH_TOTAL_HI	Dummy	7:5	RW	0					spare			compile		as on RL6492, not tried on this die
+P00.2B[00].total	00	0x002B	0x00	DTG_DH_TOTAL_HI	total	4:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[01]	00	0x002B	0x01	DTG_DH_TOTAL		7:0	-	0					display H total - 4, bits 7:0			compile		as on RL6492, not tried on this die
+P00.2B[01].total	00	0x002B	0x01	DTG_DH_TOTAL	total	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[02]	00	0x002B	0x02	DTG_DH_SYNC_END		7:0	-	0					display H sync end			compile		as on RL6492, not tried on this die
+P00.2B[02].sync_end	00	0x002B	0x02	DTG_DH_SYNC_END	sync_end	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[03]	00	0x002B	0x03	DTG_DH_BG_START_HI		7:0	-	0					display H background start, high bits			compile		as on RL6492, not tried on this die
+P00.2B[03].rsv7_5	00	0x002B	0x03	DTG_DH_BG_START_HI	Reserved	7:5	RSV	0								compile		as on RL6492, not tried on this die
+P00.2B[03].start	00	0x002B	0x03	DTG_DH_BG_START_HI	start	4:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[04]	00	0x002B	0x04	DTG_DH_BG_START		7:0	-	0					display H background start, low			compile		as on RL6492, not tried on this die
+P00.2B[04].start	00	0x002B	0x04	DTG_DH_BG_START	start	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[05]	00	0x002B	0x05	DTG_DH_ACT_START_HI		7:0	-	0					display H active start, high bits			compile		as on RL6492, not tried on this die
+P00.2B[05].rsv7_5	00	0x002B	0x05	DTG_DH_ACT_START_HI	Reserved	7:5	RSV	0								compile		as on RL6492, not tried on this die
+P00.2B[05].start	00	0x002B	0x05	DTG_DH_ACT_START_HI	start	4:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[06]	00	0x002B	0x06	DTG_DH_ACT_START		7:0	-	0					display H active start, low			compile		as on RL6492, not tried on this die
+P00.2B[06].start	00	0x002B	0x06	DTG_DH_ACT_START	start	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[07]	00	0x002B	0x07	DTG_DH_ACT_END_HI		7:0	-	0					display H active end, high bits			compile		as on RL6492, not tried on this die
+P00.2B[07].rsv7_5	00	0x002B	0x07	DTG_DH_ACT_END_HI	Reserved	7:5	RSV	0								compile		as on RL6492, not tried on this die
+P00.2B[07].end	00	0x002B	0x07	DTG_DH_ACT_END_HI	end	4:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[08]	00	0x002B	0x08	DTG_DH_ACT_END		7:0	-	0					display H active end, low			compile		as on RL6492, not tried on this die
+P00.2B[08].end	00	0x002B	0x08	DTG_DH_ACT_END	end	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[09]	00	0x002B	0x09	DTG_DH_BG_END_HI		7:0	-	0					display H background end, high bits			compile		as on RL6492, not tried on this die
+P00.2B[09].rsv7_5	00	0x002B	0x09	DTG_DH_BG_END_HI	Reserved	7:5	RSV	0								compile		as on RL6492, not tried on this die
+P00.2B[09].end	00	0x002B	0x09	DTG_DH_BG_END_HI	end	4:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[0A]	00	0x002B	0x0A	DTG_DH_BG_END		7:0	-	0					display H background end, low			compile		as on RL6492, not tried on this die
+P00.2B[0A].end	00	0x002B	0x0A	DTG_DH_BG_END	end	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[0B]	00	0x002B	0x0B	DTG_DV_TOTAL_HI		7:0	-	0					watchdog DV total, high bits			compile		as on RL6492, not tried on this die
+P00.2B[0B].rsv7_6	00	0x002B	0x0B	DTG_DV_TOTAL_HI	Reserved	7:6	RSV	0								compile		as on RL6492, not tried on this die
+P00.2B[0B].total	00	0x002B	0x0B	DTG_DV_TOTAL_HI	total	5:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[0C]	00	0x002B	0x0C	DTG_DV_TOTAL		7:0	-	0					watchdog DV total, low			compile		as on RL6492, not tried on this die
+P00.2B[0C].total	00	0x002B	0x0C	DTG_DV_TOTAL	total	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[0D]	00	0x002B	0x0D	DTG_DV_SYNC_END		7:0	-	0					display V sync end			compile		as on RL6492, not tried on this die
+P00.2B[0D].sync_end	00	0x002B	0x0D	DTG_DV_SYNC_END	sync_end	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[0E]	00	0x002B	0x0E	DTG_DV_BG_START_HI		7:0	-	0					display V background start, high			compile		as on RL6492, not tried on this die
+P00.2B[0E].rsv7_5	00	0x002B	0x0E	DTG_DV_BG_START_HI	Reserved	7:5	RSV	0								compile		as on RL6492, not tried on this die
+P00.2B[0E].start	00	0x002B	0x0E	DTG_DV_BG_START_HI	start	4:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[0F]	00	0x002B	0x0F	DTG_DV_BG_START		7:0	-	0					display V background start, low			compile		as on RL6492, not tried on this die
+P00.2B[0F].start	00	0x002B	0x0F	DTG_DV_BG_START	start	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[10]	00	0x002B	0x10	DTG_DV_ACT_START_HI		7:0	-	0					display V active start, high			compile		as on RL6492, not tried on this die
+P00.2B[10].rsv7_5	00	0x002B	0x10	DTG_DV_ACT_START_HI	Reserved	7:5	RSV	0								compile		as on RL6492, not tried on this die
+P00.2B[10].start	00	0x002B	0x10	DTG_DV_ACT_START_HI	start	4:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[11]	00	0x002B	0x11	DTG_DV_ACT_START		7:0	-	0					display V active start, low			compile		as on RL6492, not tried on this die
+P00.2B[11].start	00	0x002B	0x11	DTG_DV_ACT_START	start	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[12]	00	0x002B	0x12	DTG_DV_ACT_END_HI		7:0	-	0					display V active end, high			compile		as on RL6492, not tried on this die
+P00.2B[12].rsv7_5	00	0x002B	0x12	DTG_DV_ACT_END_HI	Reserved	7:5	RSV	0								compile		as on RL6492, not tried on this die
+P00.2B[12].end	00	0x002B	0x12	DTG_DV_ACT_END_HI	end	4:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[13]	00	0x002B	0x13	DTG_DV_ACT_END		7:0	-	0					display V active end, low			compile		as on RL6492, not tried on this die
+P00.2B[13].end	00	0x002B	0x13	DTG_DV_ACT_END	end	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[14]	00	0x002B	0x14	DTG_DV_BG_END_HI		7:0	-	0					display V background end, high			compile		as on RL6492, not tried on this die
+P00.2B[14].rsv7_5	00	0x002B	0x14	DTG_DV_BG_END_HI	Reserved	7:5	RSV	0								compile		as on RL6492, not tried on this die
+P00.2B[14].end	00	0x002B	0x14	DTG_DV_BG_END_HI	end	4:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[15]	00	0x002B	0x15	DTG_DV_BG_END		7:0	-	0					display V background end, low			compile		as on RL6492, not tried on this die
+P00.2B[15].end	00	0x002B	0x15	DTG_DV_BG_END	end	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[25]	00	0x002B	0x25	DTG_FRAME_RATE_CTRL		7:0	-	0					M/N frame-rate control: frame-sync enable bit 7 for M/N (frame rate conversion) mode			compile		as on RL6492, not tried on this die
+P00.2B[25].rate_sync	00	0x002B	0x25	DTG_FRAME_RATE_CTRL	rate_sync	7	RW	0	OFF=0x0;ON=0x1							compile		as on RL6492, named values too, not tried on this die
+P00.2B[25].dbuf_sel	00	0x002B	0x25	DTG_FRAME_RATE_CTRL	dbuf_sel	6	RW	0								compile		as on RL6492, not tried on this die
+P00.2B[25].Dummy	00	0x002B	0x25	DTG_FRAME_RATE_CTRL	Dummy	5:0	RW	0								compile		as on RL6492, not tried on this die
+P00.2B[30]	00	0x002B	0x30	DTG_FREE_RUN_DV_TOTAL_HI		7:0	-	0					fixed DV total bits 12:8 used in frame sync			compile		as on RL6492, not tried on this die
+P00.2B[30].rsv7_6	00	0x002B	0x30	DTG_FREE_RUN_DV_TOTAL_HI	Reserved	7:6	RSV	0								compile		as on RL6492, not tried on this die
+P00.2B[30].total	00	0x002B	0x30	DTG_FREE_RUN_DV_TOTAL_HI	total	5:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[31]	00	0x002B	0x31	DTG_FREE_RUN_DV_TOTAL		7:0	-	0					fixed DV total bits 7:0			compile		as on RL6492, not tried on this die
+P00.2B[31].total	00	0x002B	0x31	DTG_FREE_RUN_DV_TOTAL	total	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[32]	00	0x002B	0x32	DTG_FIXED_LAST_LINE_HI		7:0	-	0					fixed last line bits 12:8			compile		as on RL6492, not tried on this die
+P00.2B[32].rsv7_5	00	0x002B	0x32	DTG_FIXED_LAST_LINE_HI	Reserved	7:5	RSV	0								compile		as on RL6492, not tried on this die
+P00.2B[32].length	00	0x002B	0x32	DTG_FIXED_LAST_LINE_HI	length	4:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.2B[33]	00	0x002B	0x33	DTG_FIXED_LAST_LINE		7:0	-	0					fixed last line bits 7:0			compile		as on RL6492, not tried on this die
+P00.2B[33].length	00	0x002B	0x33	DTG_FIXED_LAST_LINE	length	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
 P00.30	00	0x0030		MEM_FIFO_WIN_IDX		7:0	-	0x00				fifo	FIFO window port index			compile		as on RL6492
 P00.30.rsv7_5	00	0x0030		MEM_FIFO_WIN_IDX	Reserved	7:5	RSV	0x00								compile		as on RL6492
 P00.30.idx	00	0x0030		MEM_FIFO_WIN_IDX	idx	4:0	RW	0x00								compile		as on RL6492
@@ -1913,6 +2072,105 @@ P00.37.rsv7_6	00	0x0037		SCALER_SU_FIXED_COEF	Reserved	7:6	RSV	0x00								compi
 P00.37.h_fixed	00	0x0037		SCALER_SU_FIXED_COEF	h_fixed	5:5	RW4	0x00	OFF=0x0;ON=0x1		unknown					compile		as on RL6492
 P00.37.v_fixed	00	0x0037		SCALER_SU_FIXED_COEF	v_fixed	4:4	RW4	0x00	OFF=0x0;ON=0x1		unknown					compile		as on RL6492
 P00.37.spare	00	0x0037		SCALER_SU_FIXED_COEF	spare	3:0	RW	0x00								compile		as on RL6492
+P00.3D.clk2	00	0x003D		DTG_SYNC_DELAY_FINE	clk2	3:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.3F.rsv7_6	00	0x003F		DTG_SYNC_DELAY_16CLK_HI	Reserved	7:6	RSV	0								compile		as on RL6492, not tried on this die
+P00.3F.rsv3_2	00	0x003F		DTG_SYNC_DELAY_16CLK_HI	Reserved	3:2	RSV	0								compile		as on RL6492, not tried on this die
+P00.3F.clk16_2_hi	00	0x003F		DTG_SYNC_DELAY_16CLK_HI	clk16_2_hi	1:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.43.last_line_by_field	00	0x0043		DTG_SYNC_CTRL	last_line_by_field	7	RW	0								compile		as on RL6492, not tried on this die
+P00.43.last_line_field_sel	00	0x0043		DTG_SYNC_CTRL	last_line_field_sel	6	RW	0								compile		as on RL6492, not tried on this die
+P00.43.measure_current	00	0x0043		DTG_SYNC_CTRL	measure_current	5	RW	0								compile		as on RL6492, not tried on this die
+P00.43.frame_start_src	00	0x0043		DTG_SYNC_CTRL	frame_start_src	4	RW	0								compile		as on RL6492, not tried on this die
+P00.43.spare	00	0x0043		DTG_SYNC_CTRL	spare	2	RW	0								compile		as on RL6492, not tried on this die
+P00.43.odd_tune_en	00	0x0043		DTG_SYNC_CTRL	odd_tune_en	1	RW	0					interlaced frame-sync fine tune: the first delay serves one field, the second delay (P00.42, P00.3F 1:0, P00.3D 3:0) the other (spec/video/interlace.md B3)			compile		as on RL6492, not tried on this die
+P00.43.odd_tune_inv	00	0x0043		DTG_SYNC_CTRL	odd_tune_inv	0	RW	0					inverts the field signal of the interlaced frame-sync fine tune			compile		as on RL6492, not tried on this die
+P00.62	00	0x0062		COLOR_PROC_CTRL		7:0	-	0					sRGB / brightness / contrast control			compile		as on RL6492, not tried on this die
+P00.62.srgb_wr_ready	00	0x0062		COLOR_PROC_CTRL	srgb_wr_ready	7	RW4	0	IDLE=0;APPLY=1		unknown		colour matrix apply flag: 1 takes the values written to P00.63 at the next frame start (at once while the input gamma is on); reads 0 once taken (belief)			compile		as on RL6492, named values too, not tried on this die
+P00.62.srgb_port_reset	00	0x0062		COLOR_PROC_CTRL	srgb_port_reset	6	RW	0					1 puts the P00.63 port pointer on the first byte; clears itself			compile		as on RL6492, not tried on this die
+P00.62.srgb_coef_wr_enable	00	0x0062		COLOR_PROC_CTRL	srgb_coef_wr_enable	5:3	RW	0	AUTO=0;R_COEF=1;G_COEF=2;B_COEF=3;R_OFS=4;G_OFS=5;B_OFS=6				colour matrix port write mode: AUTO one stream through the 9 coefficients and 3 offsets, the others one row or one offset			compile		as on RL6492, named values too, not tried on this die
+P00.62.srgb_enable	00	0x0062		COLOR_PROC_CTRL	srgb_enable	2	RW	0	OFF=0;ON=1				colour matrix stage on (needs P01.C7 srgb_clken)			compile		as on RL6492, named values too, not tried on this die
+P00.62.cts_enable	00	0x0062		COLOR_PROC_CTRL	cts_enable	1	RW	0	OFF=0;ON=1				contrast (gain) stage on: each channel times its 12-bit gain code (0x800 = unity)			compile		as on RL6492, named values too, not tried on this die
+P00.62.bri_enable	00	0x0062		COLOR_PROC_CTRL	bri_enable	0	RW	0	OFF=0;ON=1				brightness (offset) stage on: each channel plus its 10-bit offset code (0x200 = no offset)			compile		as on RL6492, named values too, not tried on this die
+P00.63	00	0x0063		COLOR_MATRIX_DATA		7:0	-	0xFF				fifo	colour matrix data port: 9 coefficients (RR RG RB, GR GG GB, BR BG BB), then the R, G, B offsets, 2 bytes each, high byte first; P00.62 srgb_port_reset puts it on the first byte			compile		as on RL6492, not tried on this die
+P00.63.data	00	0x0063		COLOR_MATRIX_DATA	data	7:0	WO	-				fifo	next matrix byte (24 per load, spec/colour/pipe.tsv matrix_*)			compile		as on RL6492, not tried on this die
+P00.64	00	0x0064		COLOR_CB_IDX		7:0	-	0					contrast / brightness coefficient port index; it steps up by one after each data access			compile		as on RL6492, not tried on this die
+P00.64.index	00	0x0064		COLOR_CB_IDX	index	7:0	RW	0					index of the next coefficient byte of P00.65			compile		as on RL6492, not tried on this die
+P00.65	00	0x0065		COLOR_CB_DATA		7:0	-	0				indexed-data	contrast / brightness coefficient data port (index in P00.64)			compile		as on RL6492, not tried on this die
+P00.65.data	00	0x0065		COLOR_CB_DATA	data	7:0	RW	0				indexed-data	coefficient byte at the index of P00.64; the index then steps up by one			compile		as on RL6492, not tried on this die
+P00.65[00]	00	0x0065	0x00	COLOR_OFS_R		7:0	-	0x80				indexed-data	offset code of red, bits 9:2 (whole-frame set)			compile		as on RL6492, not tried on this die
+P00.65[00].hi	00	0x0065	0x00	COLOR_OFS_R	hi	7:0	RW	0x80				indexed-data	offset code of red, bits 9:2			compile		as on RL6492, not tried on this die
+P00.65[03]	00	0x0065	0x03	COLOR_GAIN_R		7:0	-	0x80				indexed-data	gain code of red, bits 11:4 (whole-frame set)			compile		as on RL6492, not tried on this die
+P00.65[03].hi	00	0x0065	0x03	COLOR_GAIN_R	hi	7:0	RW	0x80				indexed-data	gain code of red, bits 11:4			compile		as on RL6492, not tried on this die
+P00.65[20]	00	0x0065	0x20	COLOR_OFS_LO		7:0	-	0				indexed-data	low bits of the whole-frame set			compile		as on RL6492, not tried on this die
+P00.65[20].r	00	0x0065	0x20	COLOR_OFS_LO	r	7:6	RW	0				indexed-data	offset code of red, bits 1:0			compile		as on RL6492, not tried on this die
+P00.65[20].g	00	0x0065	0x20	COLOR_OFS_LO	g	5:4	RW	0				indexed-data	offset code of green, bits 1:0			compile		as on RL6492, not tried on this die
+P00.65[20].b	00	0x0065	0x20	COLOR_OFS_LO	b	3:2	RW	0				indexed-data	offset code of blue, bits 1:0			compile		as on RL6492, not tried on this die
+P00.65[20].rsv1_0	00	0x0065	0x20	COLOR_OFS_LO	Reserved	1:0	RSV	0				indexed-data	reserved			compile		as on RL6492, not tried on this die
+P00.65[21]	00	0x0065	0x21	COLOR_GAIN_LO_RG		7:0	-	0				indexed-data	low bits of the whole-frame set			compile		as on RL6492, not tried on this die
+P00.65[21].r	00	0x0065	0x21	COLOR_GAIN_LO_RG	r	7:4	RW	0				indexed-data	gain code of red, bits 3:0			compile		as on RL6492, not tried on this die
+P00.65[21].g	00	0x0065	0x21	COLOR_GAIN_LO_RG	g	3:0	RW	0				indexed-data	gain code of green, bits 3:0			compile		as on RL6492, not tried on this die
+P00.65[22]	00	0x0065	0x22	COLOR_GAIN_LO_B		7:0	-	0				indexed-data	low bits of the whole-frame set			compile		as on RL6492, not tried on this die
+P00.65[22].b	00	0x0065	0x22	COLOR_GAIN_LO_B	b	7:4	RW	0				indexed-data	gain code of blue, bits 3:0			compile		as on RL6492, not tried on this die
+P00.65[22].rsv3_0	00	0x0065	0x22	COLOR_GAIN_LO_B	Reserved	3:0	RSV	0				indexed-data	reserved			compile		as on RL6492, not tried on this die
+P00.66	00	0x0066		COLOR_GAMMA_DATA		7:0	-	0xFF				fifo	output gamma table data port (address mode: start address bytes)			compile		as on RL6492, not tried on this die
+P00.66.data	00	0x0066		COLOR_GAMMA_DATA	data	7:0	WO	-				fifo	next table byte: per channel 1025 nodes, 2 bytes each, high byte first, then 2 pad bytes			compile		as on RL6492, not tried on this die
+P00.67	00	0x0067		COLOR_GAMMA_CTRL		7:0	-	0					output gamma control			compile		as on RL6492, not tried on this die
+P00.67.gamma_access_port	00	0x0067		COLOR_GAMMA_CTRL	gamma_access_port	7	RW	0	OFF=0;ON=1				gamma table access: 1 opens the data port (P00.66) and resets its address			compile		as on RL6492, named values too, not tried on this die
+P00.67.gamma_enable	00	0x0067		COLOR_GAMMA_CTRL	gamma_enable	6	RW	0	OFF=0;ON=1				output gamma stage on (the table maps each channel); the table is written only while it is off			compile		as on RL6492, named values too, not tried on this die
+P00.67.gamma_channel_ctrl	00	0x0067		COLOR_GAMMA_CTRL	gamma_channel_ctrl	5:4	RW	0	RED=0;GREEN=1;BLUE=2;ALL=3				channel the data port writes: red, green, blue or all three at once			compile		as on RL6492, named values too, not tried on this die
+P00.67.gamma_port_add_enable	00	0x0067		COLOR_GAMMA_CTRL	gamma_port_add_enable	3	RW	0	DATA=0;ADDRESS=1				1: the data port takes the start address (high byte, low byte) instead of table data			compile		as on RL6492, named values too, not tried on this die
+P00.67.gamma_sram_latch_sel	00	0x0067		COLOR_GAMMA_CTRL	gamma_sram_latch_sel	2	RW	0	SRAM=0;LATCH=1				table port target: 0 the table SRAM, 1 the latch of the PCM form			compile		as on RL6492, named values too, not tried on this die
+P00.67.rsv1_0	00	0x0067		COLOR_GAMMA_CTRL	Reserved	1:0	RSV	0								compile		as on RL6492, not tried on this die
+P00.68	00	0x0068				7:0	-	0x60					gamma BIST / D-dither control			compile		as on RL6492, not tried on this die
+P00.68.rsv7_7	00	0x0068			Reserved	7	RSV	0								compile		as on RL6492, not tried on this die
+P00.68.srgb_preci	00	0x0068			srgb_preci	6:5	RW	3	S0_11=0;S1_10=1;S2_9=2;S0_011=3				colour matrix coefficient scale: the 12-bit code shifted left by 1, 2, 3 or 0 bits (register text: s0.11, s1.10, s2.9, s0.011)			compile		as on RL6492, named values too, not tried on this die
+P00.68.rsv4_3	00	0x0068			Reserved	4:3	RSV	0								compile		as on RL6492, not tried on this die
+P00.68.Dummy	00	0x0068			Dummy	2:0	RW	0								compile		as on RL6492, not tried on this die
+P00.69	00	0x0069		COLOR_DDITHER_DATA		7:0	-	0					D-dither data port: the next byte of the table that P00.6A bits 7:6 select, or the port register that P00.6B indexes (access 00); a table pointer steps on with every write			compile		as on RL6492, not tried on this die
+P00.69.data	00	0x0069		COLOR_DDITHER_DATA	data	7:0	RW	0					D-dither data port: the next byte of the table that P00.6A bits 7:6 select, or the port register that P00.6B indexes (access 00); a table pointer steps on with every write			compile		as on RL6492, not tried on this die
+P00.69[00]	00	0x0069	0x00	COLOR_DDITHER_SET0		7:0	-	0					D-dither port register 00: bit 7 test mode (the ten low bits of the sum go out instead of the ten high ones), bits 6:4 frames a sequence step is kept (0..4 = 1, 2, 4, 8, 16), bits 2:0 super pixel size, columns x rows (0..6 = 2x2, 2x4, 4x2, 4x4, 4x8, 8x4, 8x8)			compile		as on RL6492, not tried on this die
+P00.69[00].byte	00	0x0069	0x00	COLOR_DDITHER_SET0	byte	7:0	RW	0	SP4X8=0x04				D-dither port register 00: bit 7 test mode (the ten low bits of the sum go out instead of the ten high ones), bits 6:4 frames a sequence step is kept (0..4 = 1, 2, 4, 8, 16), bits 2:0 super pixel size, columns x rows (0..6 = 2x2, 2x4, 4x2, 4x4, 4x8, 8x4, 8x8)			compile		as on RL6492, named values too, not tried on this die
+P00.69[01]	00	0x0069	0x01	COLOR_DDITHER_SET1		7:0	-	0					D-dither port register 01: bit 7 frame counter reset, bit 5 which table bit is the sign (0 bit 3, 1 bit 5), bit 4 four table groups, bits 1:0 which low bits of the sample index the LSB table			compile		as on RL6492, not tried on this die
+P00.69[01].byte	00	0x0069	0x01	COLOR_DDITHER_SET1	byte	7:0	RW	0	FRAME_RESET=0x80				D-dither port register 01: bit 7 frame counter reset, bit 5 which table bit is the sign (0 bit 3, 1 bit 5), bit 4 four table groups, bits 1:0 which low bits of the sample index the LSB table			compile		as on RL6492, named values too, not tried on this die
+P00.69[02]	00	0x0069	0x02	COLOR_DDITHER_SET2		7:0	-	0					D-dither port register 02: bits 7:5 corner table shared / inverted / order of the inverted ones, bit 3 the four sequence sets in series, bit 2 one of the four sets per step			compile		as on RL6492, not tried on this die
+P00.69[02].byte	00	0x0069	0x02	COLOR_DDITHER_SET2	byte	7:0	RW	0	OFF=0x00				D-dither port register 02: bits 7:5 corner table shared / inverted / order of the inverted ones, bit 3 the four sequence sets in series, bit 2 one of the four sets per step			compile		as on RL6492, named values too, not tried on this die
+P00.69[03]	00	0x0069	0x03	COLOR_DDITHER_SET3		7:0	-	0					D-dither port register 03: bit 0 6-bit panel function (18-bit panels only)			compile		as on RL6492, not tried on this die
+P00.69[03].byte	00	0x0069	0x03	COLOR_DDITHER_SET3	byte	7:0	RW	0	OFF=0x00				D-dither port register 03: bit 0 6-bit panel function (18-bit panels only)			compile		as on RL6492, named values too, not tried on this die
+P00.69[0D]	00	0x0069	0x0D	COLOR_DDITHER_SETD		7:0	-	0					D-dither port register 0D: corner table (bit 7 on, bit 6 per frame, bit 5 start at zero), bit 3 the channels share their sequences, bit 1 inverted sequences too, bit 0 their order			compile		as on RL6492, not tried on this die
+P00.69[0D].byte	00	0x0069	0x0D	COLOR_DDITHER_SETD	byte	7:0	RW	0	OFF=0x00				D-dither port register 0D: corner table (bit 7 on, bit 6 per frame, bit 5 start at zero), bit 3 the channels share their sequences, bit 1 inverted sequences too, bit 0 their order			compile		as on RL6492, named values too, not tried on this die
+P00.6B.byte	00	0x006B		COLOR_DDITHER_IDX	byte	7:0	RW	0					D-dither port register index for the data port (P00.6A access 00)			compile		as on RL6492, not tried on this die
+P00.6C.	00	0x006C		COLOR_OVERLAY_CTRL		7:0	-	0					background / overlay colour port control			compile		as on RL6492, not tried on this die
+P00.6C.osd_en	00	0x006C		COLOR_OVERLAY_CTRL	osd_en	0	RW	0	OFF=0;ON=1				1 mixes the OSD plane into the display output; 0 hides it at once (the OSD SRAM and settings stay)			compile		as on RL6492, named values too, not tried on this die
+P00.6C.osd_level_hi	00	0x006C		COLOR_OVERLAY_CTRL	osd_level_hi	4:2	RW	0					OSD transparency level bits 7:5 (bits 4:0 are in 0x008F bits 7:3)			compile		as on RL6492, not tried on this die
+P00.6E.acc	00	0x006E		OSD_LUT_ADDR	acc	7	RW	0	OFF=0;ON=1				1 opens the OSD colour table for writes through OSD_LUT_DATA; write 0 when done			compile		as on RL6492, named values too, not tried on this die
+P00.6E.index	00	0x006E		OSD_LUT_ADDR	index	5:0	RW	0					OSD colour table entry (0-63) the next three data writes fill			compile		as on RL6492, not tried on this die
+P00.6F.data	00	0x006F		OSD_LUT_DATA	data	7:0	WO	-				indexed-data	colour table data: R, G, B of the entry chosen in OSD_LUT_ADDR, three writes per entry			compile		as on RL6492, not tried on this die
+P00.8F.level_lo	00	0x008F		OSD_LEVEL_LO	level_lo	7:3	RW	0					OSD transparency level bits 4:0 (bits 7:5 are COLOR_OVERLAY_CTRL.osd_level_hi); bits 2:0 reserved			compile		as on RL6492, not tried on this die
+P00.90.addr_hi	00	0x0090		OSD_PORT_ADDR_HI	addr_hi	6:0	RW	0					OSD port address bits 14:8 (3-byte words in SRAM, register index in the window-control space)			compile		as on RL6492, not tried on this die
+P00.91.addr_lo	00	0x0091		OSD_PORT_ADDR_LO	addr_lo	7:0	RW	0					OSD port address bits 7:0			compile		as on RL6492, not tried on this die
+P00.92.data	00	0x0092		OSD_PORT_DATA	data	7:0	RW	0				indexed-data	OSD port data: each write stores one selected byte of the addressed word; after the last selected byte of a word the address moves to the next word			compile		as on RL6492, not tried on this die
+P00.93.dbuf	00	0x0093		OSD_PORT_MISC	dbuf	7	RW	1	OFF=0;ON=1				1 = OSD position writes wait for the frame double buffer			compile		as on RL6492, named values too, not tried on this die
+P00.93.rsv6_0	00	0x0093		OSD_PORT_MISC	rsv6_0	6:0	RSV	0					reserved on this die (bit 5 selects what a port read returns on the RL6492)			compile		as on RL6492, named values too, not tried on this die
+P00.94.bytesel	00	0x0094		OSD_PORT_WOPT	bytesel	7:5	RW	0	B0=1;B1=2;B2=4;ALL=7				which bytes of a 3-byte word the data port writes: bit 5 byte 0, bit 6 byte 1, bit 7 byte 2; ALL writes byte 0, 1, 2 in that order			compile		as on RL6492, named values too, not tried on this die
+P00.94.target	00	0x0094		OSD_PORT_WOPT	target	3:2	RW	0	WINCTRL=0;SRAM=2;T1=1;T3=3				what the port address points into: 0 = window-control registers, 2 = OSD SRAM			compile		as on RL6492, named values too, not tried on this die
+P00.9C	00	0x009C		COLOR_YCC_CTRL		7:0	-	0					RGB to YCbCr conversion control			compile		as on RL6492, not tried on this die
+P00.9C.y_out_shift	00	0x009C		COLOR_YCC_CTRL	y_out_shift	7	RW	0								compile		as on RL6492, not tried on this die
+P00.9C.cb_cr_out_shift	00	0x009C		COLOR_YCC_CTRL	cb_cr_out_shift	6:5	RW	0	OFF=0x0;ADD_2048=0x2				added to Cb and Cr after the conversion: ADD_2048 = half of the 12-bit range, so a grey has mid-scale Cb and Cr			compile		as on RL6492, named values too, not tried on this die
+P00.9C.rsv4_4	00	0x009C		COLOR_YCC_CTRL	Reserved	4	RSV	0								compile		as on RL6492, not tried on this die
+P00.9C.rgb2ycc_coef_access	00	0x009C		COLOR_YCC_CTRL	rgb2ycc_coef_access	3	RW	0	OFF=0x0;ON=0x1				coefficient port open: the data port takes the table bytes from its first one (closing the port resets its address)			compile		as on RL6492, named values too, not tried on this die
+P00.9C.r_b_in_clamp	00	0x009C		COLOR_YCC_CTRL	r_b_in_clamp	2	RW	0								compile		as on RL6492, not tried on this die
+P00.9C.g_in_clamp	00	0x009C		COLOR_YCC_CTRL	g_in_clamp	1	RW	0								compile		as on RL6492, not tried on this die
+P00.9C.rgb2ycc_en	00	0x009C		COLOR_YCC_CTRL	rgb2ycc_en	0	RW4	0	OFF=0x0;ON=0x1		P31.C0.imd_db_ready		conversion on; double-buffered: with the double buffer on (P31.C0.imd_db_en) a write waits for the ready bit, with it off it acts by itself; the conversion replaces the captured picture with its result			compile		as on RL6492, named values too, not tried on this die
+P00.9D	00	0x009D		COLOR_YCC_COEF_DATA		7:0	-	0					coefficient byte port of the RGB to YCbCr conversion, 23 bytes from the port opening: the high and the middle byte of each of the 9 coefficients (output row Y, Cb, Cr by input column R, G, B, row-major), then 5 bytes with the 3 low bits of the coefficients; a coefficient is 19 bits two's complement with 13 fraction bits (1.0 = 0x2000: high byte 0x04, middle byte 0, low bits 0)			compile		as on RL6492, not tried on this die
+P00.9D.data	00	0x009D		COLOR_YCC_COEF_DATA	data	7:0	RW	0	ZERO=0x00;ONE_HIGH=0x04				coefficient byte (see the register row): ONE_HIGH = the high byte of the coefficient 1.0 (its middle and low bits 0); the display side gets 8 bits of each result, the rest cut off			compile		as on RL6492, named values too, not tried on this die
+P01.DB.	01	0x01DB				7:0	-	0xFF					display clock gates, first byte			compile		P01.C7 on RL6492, not tried on this die
+P01.DB.lsr_clken	01	0x01DB			lsr_clken	7	RW	1								compile		P01.C7 on RL6492, not tried on this die
+P01.DB.shpnr_clken	01	0x01DB			shpnr_clken	6	RW	1								compile		P01.C7 on RL6492, not tried on this die
+P01.DB.dcc_clken	01	0x01DB			dcc_clken	5	RW	1								compile		P01.C7 on RL6492, not tried on this die
+P01.DB.icm_clken	01	0x01DB			icm_clken	4	RW	1								compile		P01.C7 on RL6492, not tried on this die
+P01.DB.gma3d_clken	01	0x01DB			gma3d_clken	3	RW	1								compile		P01.C7 on RL6492, not tried on this die
+P01.DB.igma_clken	01	0x01DB			igma_clken	2	RW	1								compile		P01.C7 on RL6492, not tried on this die
+P01.DB.srgb_clken	01	0x01DB			srgb_clken	1	RW	1								compile		P01.C7 on RL6492, not tried on this die
+P01.DB.uni_clken	01	0x01DB			uni_clken	0	RW	1					clock of the panel uniformity block			compile		P01.C7 on RL6492, not tried on this die
 P05.B7	05	0x05B7		MEM_IN_LINES_HI		7:0	-	0x10					capture-side (IN1) line number bits 11:8 and buffer mode bits (frame mode 4, 3-buffer 7, block start select 6)			compile		as on RL6492
 P05.B7.triple_buf	05	0x05B7		MEM_IN_LINES_HI	triple_buf	7:7	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
 P05.B7.bank_start_sel	05	0x05B7		MEM_IN_LINES_HI	bank_start_sel	6:6	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
@@ -1963,9 +2221,486 @@ P05.D0.dbuf_commit	05	0x05D0		MEM_MAIN_STATUS	dbuf_commit	4:4	RW	0x00	COMMIT=0x1
 P05.D0.rsv3_2	05	0x05D0		MEM_MAIN_STATUS	Reserved	3:2	RSV	0x00								compile		as on RL6492
 P05.D0.fmt_30	05	0x05D0		MEM_MAIN_STATUS	fmt_30	1:1	RW	0x00								compile		as on RL6492
 P05.D0.fmt_18	05	0x05D0		MEM_MAIN_STATUS	fmt_18	0:0	RW	0x00								compile		as on RL6492
+P05.E4	05	0x05E4		MEM_IN_ONE_FRAME		7:0	-	0					IN1 one-frame / DHF control			compile		as on RL6492, not tried on this die
+P05.E4.one_frame	05	0x05E4		MEM_IN_ONE_FRAME	one_frame	7	RW	0	OFF=0x0;ON=0x1							compile		as on RL6492, named values too, not tried on this die
+P05.E4.one_frame_mode	05	0x05E4		MEM_IN_ONE_FRAME	one_frame_mode	6	RW	0	OFF=0x0;ON=0x1							compile		as on RL6492, named values too, not tried on this die
+P05.E4.rsv5_4	05	0x05E4		MEM_IN_ONE_FRAME	Reserved	5:4	RSV	0								compile		as on RL6492, not tried on this die
+P05.E4.dhf_len	05	0x05E4		MEM_IN_ONE_FRAME	dhf_len	3:0	RW	0								compile		as on RL6492, not tried on this die
 P05.F2	05	0x05F2		MEM_IN_TEST		7:0	-	0x00					IN1 test register			compile		comes up 01 on the RTD2556T, not 00 as on RL6492; 1 = no picture from the line buffer
 P05.F2.bist_reset	05	0x05F2		MEM_IN_TEST	bist_reset	7:7	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
 P05.F2.bist_clk	05	0x05F2		MEM_IN_TEST	bist_clk	6:6	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
 P05.F2.rsv5_2	05	0x05F2		MEM_IN_TEST	Reserved	5:2	RSV	0x00								compile		as on RL6492
 P05.F2.rotate_dbuf	05	0x05F2		MEM_IN_TEST	rotate_dbuf	1:1	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
 P05.F2.bus_debug	05	0x05F2		MEM_IN_TEST	bus_debug	0:0	RW	0x00	OFF=0x0;ON=0x1							compile		comes up 01 on the RTD2556T, not 00 as on RL6492; 1 = no picture from the line buffer
+P07.F0	07	0x07F0		COLOR_DPG_R_CTRL		7:0	-	0					display pattern generator: enable, mode and the red channel control			compile		as on RL6492, not tried on this die
+P07.F0.pg_enable	07	0x07F0		COLOR_DPG_R_CTRL	pg_enable	7	RW	0	OFF=0;ON=1				the whole display pattern generator on: its picture replaces the display path input of all three channels			compile		as on RL6492, named values too, not tried on this die
+P07.F0.pg_mode	07	0x07F0		COLOR_DPG_R_CTRL	pg_mode	6	RW	0	PATTERN=0;RANDOM=1				0 the start / step / delta pattern, 1 the pseudo-random generator (the formula: COLOR_DPG_CTRL0 random_formula)			compile		as on RL6492, named values too, not tried on this die
+P07.F0.pg_rout_inv_en	07	0x07F0		COLOR_DPG_R_CTRL	pg_rout_inv_en	5	RW	0	OFF=0;ON=1				R output inverted (all bits)			compile		as on RL6492, named values too, not tried on this die
+P07.F0.pg_r_clamp_en	07	0x07F0		COLOR_DPG_R_CTRL	pg_r_clamp_en	4	RW	0	OFF=0;ON=1				R adder result clamped at 0xFFF instead of wrapping			compile		as on RL6492, named values too, not tried on this die
+P07.F0.line_r_tog_en	07	0x07F0		COLOR_DPG_R_CTRL	line_r_tog_en	3	RW	0	OFF=0;ON=1				R value toggles every line step			compile		as on RL6492, named values too, not tried on this die
+P07.F0.line_r_inc_en	07	0x07F0		COLOR_DPG_R_CTRL	line_r_inc_en	2	RW	0	OFF=0;ON=1				R value grows by the line delta every line step			compile		as on RL6492, named values too, not tried on this die
+P07.F0.pixel_r_tog_en	07	0x07F0		COLOR_DPG_R_CTRL	pixel_r_tog_en	1	RW	0	OFF=0;ON=1				R value toggles every pixel step			compile		as on RL6492, named values too, not tried on this die
+P07.F0.pixel_r_inc_en	07	0x07F0		COLOR_DPG_R_CTRL	pixel_r_inc_en	0	RW	0	OFF=0;ON=1				R value grows by the pixel delta every pixel step			compile		as on RL6492, named values too, not tried on this die
+P07.F1	07	0x07F1		COLOR_DPG_G_CTRL		7:0	-	0					display pattern generator: green channel control			compile		as on RL6492, not tried on this die
+P07.F1.dummy	07	0x07F1		COLOR_DPG_G_CTRL	dummy	7	RW	0					spare bit			compile		as on RL6492, not tried on this die
+P07.F1.rsv6_6	07	0x07F1		COLOR_DPG_G_CTRL	rsv6_6	6	RSV	0								compile		as on RL6492, not tried on this die
+P07.F1.pg_gout_inv_en	07	0x07F1		COLOR_DPG_G_CTRL	pg_gout_inv_en	5	RW	0	OFF=0;ON=1				G output inverted (all bits)			compile		as on RL6492, named values too, not tried on this die
+P07.F1.pg_g_clamp_en	07	0x07F1		COLOR_DPG_G_CTRL	pg_g_clamp_en	4	RW	0	OFF=0;ON=1				G adder result clamped at 0xFFF instead of wrapping			compile		as on RL6492, named values too, not tried on this die
+P07.F1.line_g_tog_en	07	0x07F1		COLOR_DPG_G_CTRL	line_g_tog_en	3	RW	0	OFF=0;ON=1				G value toggles every line step			compile		as on RL6492, named values too, not tried on this die
+P07.F1.line_g_inc_en	07	0x07F1		COLOR_DPG_G_CTRL	line_g_inc_en	2	RW	0	OFF=0;ON=1				G value grows by the line delta every line step			compile		as on RL6492, named values too, not tried on this die
+P07.F1.pixel_g_tog_en	07	0x07F1		COLOR_DPG_G_CTRL	pixel_g_tog_en	1	RW	0	OFF=0;ON=1				G value toggles every pixel step			compile		as on RL6492, named values too, not tried on this die
+P07.F1.pixel_g_inc_en	07	0x07F1		COLOR_DPG_G_CTRL	pixel_g_inc_en	0	RW	0	OFF=0;ON=1				G value grows by the pixel delta every pixel step			compile		as on RL6492, named values too, not tried on this die
+P07.F2	07	0x07F2		COLOR_DPG_B_CTRL		7:0	-	0					display pattern generator: blue channel control			compile		as on RL6492, not tried on this die
+P07.F2.dummy	07	0x07F2		COLOR_DPG_B_CTRL	dummy	7	RW	0					spare bit			compile		as on RL6492, not tried on this die
+P07.F2.rsv6_6	07	0x07F2		COLOR_DPG_B_CTRL	rsv6_6	6	RSV	0								compile		as on RL6492, not tried on this die
+P07.F2.pg_bout_inv_en	07	0x07F2		COLOR_DPG_B_CTRL	pg_bout_inv_en	5	RW	0	OFF=0;ON=1				B output inverted (all bits)			compile		as on RL6492, named values too, not tried on this die
+P07.F2.pg_b_clamp_en	07	0x07F2		COLOR_DPG_B_CTRL	pg_b_clamp_en	4	RW	0	OFF=0;ON=1				B adder result clamped at 0xFFF instead of wrapping			compile		as on RL6492, named values too, not tried on this die
+P07.F2.line_b_tog_en	07	0x07F2		COLOR_DPG_B_CTRL	line_b_tog_en	3	RW	0	OFF=0;ON=1				B value toggles every line step			compile		as on RL6492, named values too, not tried on this die
+P07.F2.line_b_inc_en	07	0x07F2		COLOR_DPG_B_CTRL	line_b_inc_en	2	RW	0	OFF=0;ON=1				B value grows by the line delta every line step			compile		as on RL6492, named values too, not tried on this die
+P07.F2.pixel_b_tog_en	07	0x07F2		COLOR_DPG_B_CTRL	pixel_b_tog_en	1	RW	0	OFF=0;ON=1				B value toggles every pixel step			compile		as on RL6492, named values too, not tried on this die
+P07.F2.pixel_b_inc_en	07	0x07F2		COLOR_DPG_B_CTRL	pixel_b_inc_en	0	RW	0	OFF=0;ON=1				B value grows by the pixel delta every pixel step			compile		as on RL6492, named values too, not tried on this die
+P07.F3	07	0x07F3		COLOR_DPG_R_INIT		7:0	-	0					display pattern generator: R start value bits 11:4			compile		as on RL6492, not tried on this die
+P07.F3.pg_r_init	07	0x07F3		COLOR_DPG_R_INIT	pg_r_init	7:0	RW	0					R start value bits 11:4 (bits 3:2 in COLOR_DPG_INIT_MID, 1:0 in COLOR_DPG_INIT_LO)			compile		as on RL6492, not tried on this die
+P07.F4	07	0x07F4		COLOR_DPG_G_INIT		7:0	-	0					display pattern generator: G start value bits 11:4			compile		as on RL6492, not tried on this die
+P07.F4.pg_g_init	07	0x07F4		COLOR_DPG_G_INIT	pg_g_init	7:0	RW	0					G start value bits 11:4 (bits 3:2 in COLOR_DPG_INIT_MID, 1:0 in COLOR_DPG_INIT_LO)			compile		as on RL6492, not tried on this die
+P07.F5	07	0x07F5		COLOR_DPG_B_INIT		7:0	-	0					display pattern generator: B start value bits 11:4			compile		as on RL6492, not tried on this die
+P07.F5.pg_b_init	07	0x07F5		COLOR_DPG_B_INIT	pg_b_init	7:0	RW	0					B start value bits 11:4 (bits 3:2 in COLOR_DPG_INIT_MID, 1:0 in COLOR_DPG_INIT_LO)			compile		as on RL6492, not tried on this die
+P07.F6	07	0x07F6		COLOR_DPG_PDELTA		7:0	-	0					display pattern generator: pixel delta bits 9:2			compile		as on RL6492, not tried on this die
+P07.F6.pg_pixel_delta	07	0x07F6		COLOR_DPG_PDELTA	pg_pixel_delta	7:0	RW	0					pixel delta bits 9:2 (bits 11:10 in COLOR_DPG_HI_BITS, 1:0 in COLOR_DPG_DELTA_LO)			compile		as on RL6492, not tried on this die
+P07.F7	07	0x07F7		COLOR_DPG_LDELTA		7:0	-	0					display pattern generator: line delta bits 9:2			compile		as on RL6492, not tried on this die
+P07.F7.pg_line_delta	07	0x07F7		COLOR_DPG_LDELTA	pg_line_delta	7:0	RW	0					line delta bits 9:2 (bits 11:10 in COLOR_DPG_HI_BITS, 1:0 in COLOR_DPG_DELTA_LO)			compile		as on RL6492, not tried on this die
+P07.F8	07	0x07F8		COLOR_DPG_PSTEP		7:0	-	1					display pattern generator: pixel step bits 10:3			compile		as on RL6492, not tried on this die
+P07.F8.pixel_step	07	0x07F8		COLOR_DPG_PSTEP	pixel_step	7:0	RW	1					pixel step bits 10:3: the whole pixels of the step (the step is a count in eighths of a pixel, bits 2:0 the fraction; never 0)			compile		as on RL6492, not tried on this die
+P07.F9	07	0x07F9		COLOR_DPG_LSTEP		7:0	-	1					display pattern generator: line step bits 10:3			compile		as on RL6492, not tried on this die
+P07.F9.line_step	07	0x07F9		COLOR_DPG_LSTEP	line_step	7:0	RW	1					line step bits 10:3: the whole lines of the step (eighths of a line, bits 2:0 the fraction; never 0)			compile		as on RL6492, not tried on this die
+P07.FA	07	0x07FA		COLOR_DPG_HI_BITS		7:0	-	0					display pattern generator: delta high bits and step fraction bits			compile		as on RL6492, not tried on this die
+P07.FA.pg_pixel_delta	07	0x07FA		COLOR_DPG_HI_BITS	pg_pixel_delta	7:6	RW	0					pixel delta bits 11:10			compile		as on RL6492, not tried on this die
+P07.FA.pixel_step	07	0x07FA		COLOR_DPG_HI_BITS	pixel_step	5:4	RW	0					pixel step bits 2:1 (fraction)			compile		as on RL6492, not tried on this die
+P07.FA.pg_line_delta	07	0x07FA		COLOR_DPG_HI_BITS	pg_line_delta	3:2	RW	0					line delta bits 11:10			compile		as on RL6492, not tried on this die
+P07.FA.line_step	07	0x07FA		COLOR_DPG_HI_BITS	line_step	1:0	RW	0					line step bits 2:1 (fraction)			compile		as on RL6492, not tried on this die
+P07.FB	07	0x07FB		COLOR_DPG_CTRL0		7:0	-	0					display pattern generator: random form and step fraction bit 0			compile		as on RL6492, not tried on this die
+P07.FB.rsv7_7	07	0x07FB		COLOR_DPG_CTRL0	rsv7_7	7	RSV	0								compile		as on RL6492, not tried on this die
+P07.FB.random_formula	07	0x07FB		COLOR_DPG_CTRL0	random_formula	6	RW	0	GREY=0;COLOUR=1				random generator: 0 the same value on all three channels, 1 each channel its own			compile		as on RL6492, named values too, not tried on this die
+P07.FB.rsv5_2	07	0x07FB		COLOR_DPG_CTRL0	rsv5_2	5:2	RSV	0								compile		as on RL6492, not tried on this die
+P07.FB.pixel_step	07	0x07FB		COLOR_DPG_CTRL0	pixel_step	1	RW	0					pixel step bit 0 (fraction)			compile		as on RL6492, not tried on this die
+P07.FB.line_step	07	0x07FB		COLOR_DPG_CTRL0	line_step	0	RW	0					line step bit 0 (fraction)			compile		as on RL6492, not tried on this die
+P07.FC	07	0x07FC		COLOR_DPG_INIT_MID		7:0	-	0x15					display pattern generator: step bit 11 and start value bits 3:2			compile		as on RL6492, not tried on this die
+P07.FC.pixel_step	07	0x07FC		COLOR_DPG_INIT_MID	pixel_step	7	RW	0					pixel step bit 11			compile		as on RL6492, not tried on this die
+P07.FC.line_step	07	0x07FC		COLOR_DPG_INIT_MID	line_step	6	RW	0					line step bit 11			compile		as on RL6492, not tried on this die
+P07.FC.pg_r_init	07	0x07FC		COLOR_DPG_INIT_MID	pg_r_init	5:4	RW	1					red start value bits 3:2			compile		as on RL6492, not tried on this die
+P07.FC.pg_g_init	07	0x07FC		COLOR_DPG_INIT_MID	pg_g_init	3:2	RW	1					green start value bits 3:2			compile		as on RL6492, not tried on this die
+P07.FC.pg_b_init	07	0x07FC		COLOR_DPG_INIT_MID	pg_b_init	1:0	RW	1					blue start value bits 3:2			compile		as on RL6492, not tried on this die
+P07.FD	07	0x07FD		COLOR_DPG_INIT_LO		7:0	-	0					display pattern generator: value width and start value bits 1:0			compile		as on RL6492, not tried on this die
+P07.FD.bit_num	07	0x07FD		COLOR_DPG_INIT_LO	bit_num	7	RW	0	BITS10=0;BITS12=1				value width: 1 twelve bits, 0 ten bits with start and delta bits 1:0 a fraction (kept 0 then)			compile		as on RL6492, named values too, not tried on this die
+P07.FD.seed_change	07	0x07FD		COLOR_DPG_INIT_LO	seed_change	6	RW	0	OFF=0;ON=1				random generator: the seed changes with R = G = B			compile		as on RL6492, named values too, not tried on this die
+P07.FD.pg_r_init	07	0x07FD		COLOR_DPG_INIT_LO	pg_r_init	5:4	RW	0					red start value bits 1:0			compile		as on RL6492, not tried on this die
+P07.FD.pg_g_init	07	0x07FD		COLOR_DPG_INIT_LO	pg_g_init	3:2	RW	0					green start value bits 1:0			compile		as on RL6492, not tried on this die
+P07.FD.pg_b_init	07	0x07FD		COLOR_DPG_INIT_LO	pg_b_init	1:0	RW	0					blue start value bits 1:0			compile		as on RL6492, not tried on this die
+P07.FE	07	0x07FE		COLOR_DPG_DELTA_LO		7:0	-	0					display pattern generator: delta bits 1:0			compile		as on RL6492, not tried on this die
+P07.FE.rsv7_6	07	0x07FE		COLOR_DPG_DELTA_LO	rsv7_6	7:6	RSV	0								compile		as on RL6492, not tried on this die
+P07.FE.pg_pixel_delta	07	0x07FE		COLOR_DPG_DELTA_LO	pg_pixel_delta	5:4	RW	0					pixel delta bits 1:0			compile		as on RL6492, not tried on this die
+P07.FE.rsv3_2	07	0x07FE		COLOR_DPG_DELTA_LO	rsv3_2	3:2	RSV	0								compile		as on RL6492, not tried on this die
+P07.FE.pg_line_delta	07	0x07FE		COLOR_DPG_DELTA_LO	pg_line_delta	1:0	RW	0					line delta bits 1:0			compile		as on RL6492, not tried on this die
+P07.FF	07	0x07FF		COLOR_DPG_RESET		7:0	-	0					display pattern generator: frames until the values start again			compile		as on RL6492, not tried on this die
+P07.FF.frame_num	07	0x07FF		COLOR_DPG_RESET	frame_num	7:0	RW	0	EVERY=0				the pattern starts again from the start values every frame_num + 1 frames (0: every frame, a still picture)			compile		as on RL6492, named values too, not tried on this die
+P09.A0	09	0x09A0		COLOR_IG_DATA		7:0	-	0xFF				fifo	input gamma table data port: the table bytes while P09.A1 holds the port open			compile		as on RL6492, not tried on this die
+P09.A0.data	09	0x09A0		COLOR_IG_DATA	data	7:0	WO	-				fifo	next table byte: 130 nodes of 12 bits packed two to three bytes (195 bytes), first node first			compile		as on RL6492, not tried on this die
+P09.A1	09	0x09A1		COLOR_IG_CTRL		7:0	-	0x20					input gamma control: table port, stage on, PCM mode, channel and table mode			compile		as on RL6492, not tried on this die
+P09.A1.ig_access_port	09	0x09A1		COLOR_IG_CTRL	ig_access_port	7	RW	0	OFF=0;ON=1				table access: 1 opens the data port P09.A0 at the first node			compile		as on RL6492, named values too, not tried on this die
+P09.A1.ig_enable	09	0x09A1		COLOR_IG_CTRL	ig_enable	6	RW	0	OFF=0;ON=1				input gamma stage on (0 = the stage passes its input unchanged)			compile		as on RL6492, named values too, not tried on this die
+P09.A1.pcm_mode	09	0x09A1		COLOR_IG_CTRL	pcm_mode	5	RW	1	OFF=0;ON=1				PCM chain mode			compile		as on RL6492, named values too, not tried on this die
+P09.A1.rsv4_3	09	0x09A1		COLOR_IG_CTRL	Reserved	4:3	RSV	0								compile		as on RL6492, not tried on this die
+P09.A1.ig_channel_ctrl	09	0x09A1		COLOR_IG_CTRL	ig_channel_ctrl	2:1	RSV	0	RED=0				reserved on this die: one table and one threshold pair serve all channels; the shared code writes 0			compile		as on RL6492, named values too, not tried on this die
+P09.A1.ig_mode_sel	09	0x09A1		COLOR_IG_CTRL	ig_mode_sel	0	RSV	0	ONE=0				reserved on this die: one table and one threshold pair serve all channels; the shared code writes 0			compile		as on RL6492, named values too, not tried on this die
+P09.A2	09	0x09A2		COLOR_IG_LO_R		7:0	-	0x23					last node index of the x16 output division, red (all channels in the one-table mode)			compile		as on RL6492, not tried on this die
+P09.A2.index	09	0x09A2		COLOR_IG_LO_R	index	7:0	RW	0x23					last node index of the x16 output division, red (all channels in the one-table mode); the nodes after it up to the other threshold (or the end) use the next coarser scale			compile		as on RL6492, not tried on this die
+P09.A3	09	0x09A3		COLOR_IG_HI_R		7:0	-	0x44					last node index of the x4 output division, red (all channels in the one-table mode)			compile		as on RL6492, not tried on this die
+P09.A3.index	09	0x09A3		COLOR_IG_HI_R	index	7:0	RW	0x44					last node index of the x4 output division, red (all channels in the one-table mode); the nodes after it up to the other threshold (or the end) use the next coarser scale			compile		as on RL6492, not tried on this die
+P12.A0	12	0x12A0		COLOR_SHP_CTRL0		7:0	-	0x70					sharpness control 0			compile		as on RL6492, not tried on this die
+P12.A0.reg_sharp_en	12	0x12A0		COLOR_SHP_CTRL0	reg_sharp_en	7	RW4	0	OFF=0;ON=1		P31.C0.imd_db_ready		sharpness block on; double-buffered: with the double buffer on (P31.C0.imd_db_en) a write waits for the ready bit, with it off it acts by itself			compile		as on RL6492, named values too, not tried on this die
+P12.A0.reg_edge_peaking_en	12	0x12A0		COLOR_SHP_CTRL0	reg_edge_peaking_en	6	RW	1	OFF=0;ON=1							compile		as on RL6492, named values too, not tried on this die
+P12.A0.reg_texpeaking_en	12	0x12A0		COLOR_SHP_CTRL0	reg_texpeaking_en	5	RW	1	OFF=0;ON=1							compile		as on RL6492, named values too, not tried on this die
+P12.A0.reg_vertical_peaking_en	12	0x12A0		COLOR_SHP_CTRL0	reg_vertical_peaking_en	4	RW	1	OFF=0;ON=1							compile		as on RL6492, named values too, not tried on this die
+P12.A0.reg_dvs_dlyline_enable	12	0x12A0		COLOR_SHP_CTRL0	reg_dvs_dlyline_enable	3	RW	0	OFF=0;ON=1							compile		as on RL6492, named values too, not tried on this die
+P12.A0.reg_hor_wtsum_en	12	0x12A0		COLOR_SHP_CTRL0	reg_hor_wtsum_en	2	RW	0	OFF=0;ON=1							compile		as on RL6492, named values too, not tried on this die
+P12.A0.reg_skipir_en	12	0x12A0		COLOR_SHP_CTRL0	reg_skipir_en	1	RW	0	OFF=0;ON=1							compile		as on RL6492, named values too, not tried on this die
+P12.A0.reg_cds_en	12	0x12A0		COLOR_SHP_CTRL0	reg_cds_en	0	RW	0	OFF=0;ON=1							compile		as on RL6492, named values too, not tried on this die
+P12.A1	12	0x12A1		COLOR_SHP_CTRL1		7:0	-	0x6C					sharpness control 1			compile		as on RL6492, not tried on this die
+P12.A1.reg_thinline_en	12	0x12A1		COLOR_SHP_CTRL1	reg_thinline_en	7	RW	0	OFF=0;ON=1							compile		as on RL6492, named values too, not tried on this die
+P12.A1.reg_ver_tex_en	12	0x12A1		COLOR_SHP_CTRL1	reg_ver_tex_en	6	RW	1	OFF=0;ON=1							compile		as on RL6492, named values too, not tried on this die
+P12.A1.reg_hor_tex_en	12	0x12A1		COLOR_SHP_CTRL1	reg_hor_tex_en	5	RW	1	OFF=0;ON=1							compile		as on RL6492, named values too, not tried on this die
+P12.A1.reg_ver_wtsum_en	12	0x12A1		COLOR_SHP_CTRL1	reg_ver_wtsum_en	4	RW	0	OFF=0;ON=1							compile		as on RL6492, named values too, not tried on this die
+P12.A1.reg_hor_emf_en	12	0x12A1		COLOR_SHP_CTRL1	reg_hor_emf_en	3	RW	1	OFF=0;ON=1							compile		as on RL6492, named values too, not tried on this die
+P12.A1.reg_ver_emf_en	12	0x12A1		COLOR_SHP_CTRL1	reg_ver_emf_en	2	RW	1	OFF=0;ON=1							compile		as on RL6492, named values too, not tried on this die
+P12.A1.reg_ecs_en	12	0x12A1		COLOR_SHP_CTRL1	reg_ecs_en	1	RW	0	OFF=0;ON=1							compile		as on RL6492, named values too, not tried on this die
+P12.A1.reg_mf_blend_en	12	0x12A1		COLOR_SHP_CTRL1	reg_mf_blend_en	0	RW	0	OFF=0;ON=1							compile		as on RL6492, named values too, not tried on this die
+P12.A3	12	0x12A3		COLOR_SHP_DEBUG0		7:0	-	0					sharpness debug views: the block shows one of its inner signals in place of the picture			compile		as on RL6492, not tried on this die
+P12.A3.reg_debug_sharp	12	0x12A3		COLOR_SHP_DEBUG0	reg_debug_sharp	7	RW	0	OFF=0;ON=1				debug view of the sharpness detail level (two other debug views of the block take precedence over it)			compile		as on RL6492, named values too, not tried on this die
+P12.A3.reg_sharp_d2sft	12	0x12A3		COLOR_SHP_DEBUG0	reg_sharp_d2sft	6:4	RW	0					right shift of the detail level in that debug view, 0 (weak) .. 7 (strong)			compile		as on RL6492, not tried on this die
+P12.A3.rsv3	12	0x12A3		COLOR_SHP_DEBUG0	Reserved	3	RSV	0					reserved			compile		as on RL6492, not tried on this die
+P12.A3.reg_sharp_hor_debug	12	0x12A3		COLOR_SHP_DEBUG0	reg_sharp_hor_debug	2:0	RW	0	DISABLE=0;EDGE=1;TEX=2;PK_EDGE=3;PK_TEX=4;PKOUT=5				horizontal debug view: 0 off (the picture), 1 the edge detection, 2 the texture detection, 3 the edge peaking, 4 the texture peaking, 5 the horizontal peaking output after the edge / texture blend; 6 and 7 reserved			compile		as on RL6492, named values too, not tried on this die
+P12.B1	12	0x12B1		COLOR_SHP_EDGE_GAIN_POS		7:0	-	0xDC					edge peaking gain, positive side			compile		as on RL6492, not tried on this die
+P12.B1.reg_edge_gain_pos	12	0x12B1		COLOR_SHP_EDGE_GAIN_POS	reg_edge_gain_pos	7:0	RW	0xDC					edge peaking gain for a positive detail (the overshoot side), in 64ths; 0 adds nothing			compile		as on RL6492, not tried on this die
+P12.B2	12	0x12B2		COLOR_SHP_EDGE_GAIN_NEG		7:0	-	0xF0					edge peaking gain, negative side			compile		as on RL6492, not tried on this die
+P12.B2.reg_edge_gain_neg	12	0x12B2		COLOR_SHP_EDGE_GAIN_NEG	reg_edge_gain_neg	7:0	RW	0xF0					edge peaking gain for a negative detail (the undershoot side), in 64ths; 0 adds nothing			compile		as on RL6492, not tried on this die
+P12.D2	12	0x12D2		COLOR_SHP_TEX_GAIN_POS		7:0	-	0xA0					texture peaking gain, positive side			compile		as on RL6492, not tried on this die
+P12.D2.reg_tex_gain_pos	12	0x12D2		COLOR_SHP_TEX_GAIN_POS	reg_tex_gain_pos	7:0	RW	0xA0					texture peaking gain for a positive detail, in 64ths; 0 adds nothing			compile		as on RL6492, not tried on this die
+P12.D3	12	0x12D3		COLOR_SHP_TEX_GAIN_NEG		7:0	-	0xF0					texture peaking gain, negative side			compile		as on RL6492, not tried on this die
+P12.D3.reg_tex_gain_neg	12	0x12D3		COLOR_SHP_TEX_GAIN_NEG	reg_tex_gain_neg	7:0	RW	0xF0					texture peaking gain for a negative detail, in 64ths; 0 adds nothing			compile		as on RL6492, not tried on this die
+P12.DF	12	0x12DF		COLOR_SHP_VER_GAIN_POS		7:0	-	0x78					vertical peaking gain, positive side			compile		as on RL6492, not tried on this die
+P12.DF.reg_ver_gain_pos	12	0x12DF		COLOR_SHP_VER_GAIN_POS	reg_ver_gain_pos	7:0	RW	0x78					vertical peaking gain for a positive detail, in 64ths; 0 adds nothing			compile		as on RL6492, not tried on this die
+P12.E0	12	0x12E0		COLOR_SHP_VER_GAIN_NEG		7:0	-	0x8C					vertical peaking gain, negative side			compile		as on RL6492, not tried on this die
+P12.E0.reg_ver_gain_neg	12	0x12E0		COLOR_SHP_VER_GAIN_NEG	reg_ver_gain_neg	7:0	RW	0x8C					vertical peaking gain for a negative detail, in 64ths; 0 adds nothing			compile		as on RL6492, not tried on this die
+P14.A1	14	0x14A1		COLOR_CSC_CTRL		7:0	-	0					YCbCr to RGB conversion control (RGB input: off)			compile		as on RL6492, not tried on this die
+P14.A1.Dummy	14	0x14A1		COLOR_CSC_CTRL	Dummy	7:6	RW	0								compile		as on RL6492, not tried on this die
+P14.A1.replace_matrix_en	14	0x14A1		COLOR_CSC_CTRL	replace_matrix_en	5:4	RW4	0	OFF=0x0;IDENTITY=0x1		unknown		matrix replaced by the identity (R = R, G = G, B = B): with the offsets and gains the limited -> full expansion of RGB input (spec/colour/range.tsv)			compile		as on RL6492, named values too, not tried on this die
+P14.A1.rsv3_3	14	0x14A1		COLOR_CSC_CTRL	Reserved	3	RSV	0								compile		as on RL6492, not tried on this die
+P14.A1.cb_cr_clamp	14	0x14A1		COLOR_CSC_CTRL	cb_cr_clamp	2	RW4	0	OFF=0x0;ON=0x1		unknown		2048 taken off Cb and Cr before the matrix: they arrive with mid-scale = 0 (the shift P00.9C.cb_cr_out_shift adds)			compile		as on RL6492, named values too, not tried on this die
+P14.A1.y_clamp	14	0x14A1		COLOR_CSC_CTRL	y_clamp	1	RW4	0	OFF=0x0;ON=0x1		unknown					compile		as on RL6492, named values too, not tried on this die
+P14.A1.ycc2rgb_en	14	0x14A1		COLOR_CSC_CTRL	ycc2rgb_en	0	RW4	0	OFF=0x0;ON=0x1		unknown		conversion block on (double-buffered: with the double buffer on it waits for P31.C0.imd_db_ready and is taken together with P00.9C.rgb2ycc_en)			compile		as on RL6492, named values too, not tried on this die
+P14.A2	14	0x14A2		COLOR_CSC_K11_HI		7:0	-	0					YCbCr to RGB coefficient K11, 13 fraction bits, size only (every channel from Y); high byte: bits 2:0 of the code in 7:5, its top bits from bit 11 up in the low bits			compile		as on RL6492, not tried on this die
+P14.A2.ycc2rgb_coef_k11_b7_5	14	0x14A2		COLOR_CSC_K11_HI	ycc2rgb_coef_k11	7:5	RW	0								compile		as on RL6492, not tried on this die
+P14.A2.rsv4_4	14	0x14A2		COLOR_CSC_K11_HI	Reserved	4	RSV	0								compile		as on RL6492, not tried on this die
+P14.A2.ycc2rgb_coef_k11_b3_0	14	0x14A2		COLOR_CSC_K11_HI	ycc2rgb_coef_k11	3:0	RW	0								compile		as on RL6492, not tried on this die
+P14.A4	14	0x14A4		COLOR_CSC_K13_HI		7:0	-	0					YCbCr to RGB coefficient K13, 13 fraction bits, size only (red from Cr); high byte: bits 2:0 of the code in 7:5, its top bits from bit 11 up in the low bits			compile		as on RL6492, not tried on this die
+P14.A4.ycc2rgb_coef_k13_b7_5	14	0x14A4		COLOR_CSC_K13_HI	ycc2rgb_coef_k13	7:5	RW	0								compile		as on RL6492, not tried on this die
+P14.A4.rsv4_4	14	0x14A4		COLOR_CSC_K13_HI	Reserved	4	RSV	0								compile		as on RL6492, not tried on this die
+P14.A4.ycc2rgb_coef_k13_b3_0	14	0x14A4		COLOR_CSC_K13_HI	ycc2rgb_coef_k13	3:0	RW	0								compile		as on RL6492, not tried on this die
+P14.A6	14	0x14A6		COLOR_CSC_K22_HI		7:0	-	0					YCbCr to RGB coefficient K22, 13 fraction bits, size only (green from Cb, subtracted); high byte: bits 2:0 of the code in 7:5, its top bits from bit 11 up in the low bits			compile		as on RL6492, not tried on this die
+P14.A6.ycc2rgb_coef_k22_b7_5	14	0x14A6		COLOR_CSC_K22_HI	ycc2rgb_coef_k22	7:5	RW	0								compile		as on RL6492, not tried on this die
+P14.A6.rsv4_2	14	0x14A6		COLOR_CSC_K22_HI	Reserved	4:2	RSV	0								compile		as on RL6492, not tried on this die
+P14.A6.ycc2rgb_coef_k22_b1_0	14	0x14A6		COLOR_CSC_K22_HI	ycc2rgb_coef_k22	1:0	RW	0								compile		as on RL6492, not tried on this die
+P14.A8	14	0x14A8		COLOR_CSC_K23_HI		7:0	-	0					YCbCr to RGB coefficient K23, 13 fraction bits, size only (green from Cr, subtracted); high byte: bits 2:0 of the code in 7:5, its top bits from bit 11 up in the low bits			compile		as on RL6492, not tried on this die
+P14.A8.ycc2rgb_coef_k23_b7_5	14	0x14A8		COLOR_CSC_K23_HI	ycc2rgb_coef_k23	7:5	RW	0								compile		as on RL6492, not tried on this die
+P14.A8.rsv4_2	14	0x14A8		COLOR_CSC_K23_HI	Reserved	4:2	RSV	0								compile		as on RL6492, not tried on this die
+P14.A8.ycc2rgb_coef_k23_b1_0	14	0x14A8		COLOR_CSC_K23_HI	ycc2rgb_coef_k23	1:0	RW	0								compile		as on RL6492, not tried on this die
+P14.AA	14	0x14AA		COLOR_CSC_K32_HI		7:0	-	0					YCbCr to RGB coefficient K32, 13 fraction bits, size only (blue from Cb); high byte: bits 2:0 of the code in 7:5, its top bits from bit 11 up in the low bits			compile		as on RL6492, not tried on this die
+P14.AA.ycc2rgb_coef_k32_b7_5	14	0x14AA		COLOR_CSC_K32_HI	ycc2rgb_coef_k32	7:5	RW	0								compile		as on RL6492, not tried on this die
+P14.AA.rsv4_4	14	0x14AA		COLOR_CSC_K32_HI	Reserved	4	RSV	0								compile		as on RL6492, not tried on this die
+P14.AA.ycc2rgb_coef_k32_b3_0	14	0x14AA		COLOR_CSC_K32_HI	ycc2rgb_coef_k32	3:0	RW	0								compile		as on RL6492, not tried on this die
+P14.AB	14	0x14AB		COLOR_CSC_K32_LO		7:0	-	0					YCbCr to RGB coefficient K32, 13 fraction bits, size only (blue from Cb); low byte: bits 10:3 of the code			compile		as on RL6492, not tried on this die
+P14.AB.ycc2rgb_coef_k32	14	0x14AB		COLOR_CSC_K32_LO	ycc2rgb_coef_k32	7:0	RW	0								compile		as on RL6492, not tried on this die
+P14.AC	14	0x14AC		COLOR_CSC_R_OFS_HI		7:0	-	0					YCbCr to RGB coefficient / offset / gain byte			compile		as on RL6492, not tried on this die
+P14.AC.ycc2rgb_r_offset	14	0x14AC		COLOR_CSC_R_OFS_HI	ycc2rgb_r_offset	7:0	RW	0								compile		as on RL6492, not tried on this die
+P14.AD	14	0x14AD		COLOR_CSC_R_OFS_LO		7:0	-	0					YCbCr to RGB coefficient / offset / gain byte			compile		as on RL6492, not tried on this die
+P14.AD.ycc2rgb_r_offset	14	0x14AD		COLOR_CSC_R_OFS_LO	ycc2rgb_r_offset	7:0	RW	0								compile		as on RL6492, not tried on this die
+P14.AE	14	0x14AE		COLOR_CSC_G_OFS_HI		7:0	-	0					YCbCr to RGB coefficient / offset / gain byte			compile		as on RL6492, not tried on this die
+P14.AE.ycc2rgb_g_offset	14	0x14AE		COLOR_CSC_G_OFS_HI	ycc2rgb_g_offset	7:0	RW	0								compile		as on RL6492, not tried on this die
+P14.AF	14	0x14AF		COLOR_CSC_G_OFS_LO		7:0	-	0					YCbCr to RGB coefficient / offset / gain byte			compile		as on RL6492, not tried on this die
+P14.AF.ycc2rgb_g_offset	14	0x14AF		COLOR_CSC_G_OFS_LO	ycc2rgb_g_offset	7:0	RW	0								compile		as on RL6492, not tried on this die
+P14.B0	14	0x14B0		COLOR_CSC_B_OFS_HI		7:0	-	0					YCbCr to RGB coefficient / offset / gain byte			compile		as on RL6492, not tried on this die
+P14.B0.ycc2rgb_b_offset	14	0x14B0		COLOR_CSC_B_OFS_HI	ycc2rgb_b_offset	7:0	RW	0								compile		as on RL6492, not tried on this die
+P14.B1	14	0x14B1		COLOR_CSC_B_OFS_LO		7:0	-	0					YCbCr to RGB coefficient / offset / gain byte			compile		as on RL6492, not tried on this die
+P14.B1.ycc2rgb_b_offset	14	0x14B1		COLOR_CSC_B_OFS_LO	ycc2rgb_b_offset	7:0	RW	0								compile		as on RL6492, not tried on this die
+P14.B2	14	0x14B2		COLOR_CSC_R_GAIN_HI		7:0	-	2					YCbCr to RGB coefficient / offset / gain byte			compile		as on RL6492, not tried on this die
+P14.B2.ycc2rgb_r_gain_b7_7	14	0x14B2		COLOR_CSC_R_GAIN_HI	ycc2rgb_r_gain	7	RW	0								compile		as on RL6492, not tried on this die
+P14.B2.rsv6_2	14	0x14B2		COLOR_CSC_R_GAIN_HI	Reserved	6:2	RSV	0								compile		as on RL6492, not tried on this die
+P14.B2.ycc2rgb_r_gain_b1_0	14	0x14B2		COLOR_CSC_R_GAIN_HI	ycc2rgb_r_gain	1:0	RW	2								compile		as on RL6492, not tried on this die
+P14.B3	14	0x14B3		COLOR_CSC_R_GAIN_LO		7:0	-	0					YCbCr to RGB coefficient / offset / gain byte			compile		as on RL6492, not tried on this die
+P14.B3.ycc2rgb_r_gain	14	0x14B3		COLOR_CSC_R_GAIN_LO	ycc2rgb_r_gain	7:0	RW	0								compile		as on RL6492, not tried on this die
+P14.B4	14	0x14B4		COLOR_CSC_G_GAIN_HI		7:0	-	2					YCbCr to RGB coefficient / offset / gain byte			compile		as on RL6492, not tried on this die
+P14.B4.ycc2rgb_g_gain_b7_7	14	0x14B4		COLOR_CSC_G_GAIN_HI	ycc2rgb_g_gain	7	RW	0								compile		as on RL6492, not tried on this die
+P14.B4.rsv6_2	14	0x14B4		COLOR_CSC_G_GAIN_HI	Reserved	6:2	RSV	0								compile		as on RL6492, not tried on this die
+P14.B4.ycc2rgb_g_gain_b1_0	14	0x14B4		COLOR_CSC_G_GAIN_HI	ycc2rgb_g_gain	1:0	RW	2								compile		as on RL6492, not tried on this die
+P14.B5	14	0x14B5		COLOR_CSC_G_GAIN_LO		7:0	-	0					YCbCr to RGB coefficient / offset / gain byte			compile		as on RL6492, not tried on this die
+P14.B5.ycc2rgb_g_gain	14	0x14B5		COLOR_CSC_G_GAIN_LO	ycc2rgb_g_gain	7:0	RW	0								compile		as on RL6492, not tried on this die
+P14.B6	14	0x14B6		COLOR_CSC_B_GAIN_HI		7:0	-	2					YCbCr to RGB coefficient / offset / gain byte			compile		as on RL6492, not tried on this die
+P14.B6.ycc2rgb_b_gain_b7_7	14	0x14B6		COLOR_CSC_B_GAIN_HI	ycc2rgb_b_gain	7	RW	0								compile		as on RL6492, not tried on this die
+P14.B6.rsv6_2	14	0x14B6		COLOR_CSC_B_GAIN_HI	Reserved	6:2	RSV	0								compile		as on RL6492, not tried on this die
+P14.B6.ycc2rgb_b_gain_b1_0	14	0x14B6		COLOR_CSC_B_GAIN_HI	ycc2rgb_b_gain	1:0	RW	2								compile		as on RL6492, not tried on this die
+P14.B7	14	0x14B7		COLOR_CSC_B_GAIN_LO		7:0	-	0					YCbCr to RGB coefficient / offset / gain byte			compile		as on RL6492, not tried on this die
+P14.B7.ycc2rgb_b_gain	14	0x14B7		COLOR_CSC_B_GAIN_LO	ycc2rgb_b_gain	7:0	RW	0								compile		as on RL6492, not tried on this die
+P16.01	16	0x1601		MEAS_ONLINE_CLK		7:0	-	0					online measure control 0: time clock select (7:6), sync inversions			compile		as on RL6492, not tried on this die
+P16.01.time_clk	16	0x1601		MEAS_ONLINE_CLK	time_clk	7:6	RW	0	FROM_104HZ=0x0;BELOW_104HZ=0x1;BELOW_52HZ=0x2;BELOW_26HZ=0x3							compile		as on RL6492, named values too, not tried on this die
+P16.01.time_clk_test	16	0x1601		MEAS_ONLINE_CLK	time_clk_test	5	RW	0								compile		as on RL6492, not tried on this die
+P16.01.hs_den_swap	16	0x1601		MEAS_ONLINE_CLK	hs_den_swap	4	RW	0								compile		as on RL6492, not tried on this die
+P16.01.vs_inv	16	0x1601		MEAS_ONLINE_CLK	vs_inv	3	RW	0								compile		as on RL6492, not tried on this die
+P16.01.hs_inv	16	0x1601		MEAS_ONLINE_CLK	hs_inv	2	RW	0								compile		as on RL6492, not tried on this die
+P16.01.rsv1_0	16	0x1601		MEAS_ONLINE_CLK	Reserved	1:0	RSV	0								compile		as on RL6492, not tried on this die
+P16.02	16	0x1602		MEAS_ONLINE_CTRL		7:0	-	0					online measure control 1: one frame finished (7, R), pop-up (6), continuous (5), start (0)			compile		as on RL6492, not tried on this die
+P16.02.frame_done	16	0x1602		MEAS_ONLINE_CTRL	frame_done	7	RO	0								compile		as on RL6492, not tried on this die
+P16.02.pop_up	16	0x1602		MEAS_ONLINE_CTRL	pop_up	6	RW	0								compile		as on RL6492, not tried on this die
+P16.02.continuous	16	0x1602		MEAS_ONLINE_CTRL	continuous	5	RW	0	OFF=0x0;ON=0x1							compile		as on RL6492, named values too, not tried on this die
+P16.02.rsv4_1	16	0x1602		MEAS_ONLINE_CTRL	Reserved	4:1	RSV	0								compile		as on RL6492, not tried on this die
+P16.02.start	16	0x1602		MEAS_ONLINE_CTRL	start	0	RW	0	STOP=0x0;START=0x1							compile		as on RL6492, named values too, not tried on this die
+P16.03	16	0x1603		MEAS_ONLINE_STATUS		7:0	-	0					online measure error flags (VS timeout, H/V overflow)			compile		as on RL6492, not tried on this die
+P16.03.vs_timeout	16	0x1603		MEAS_ONLINE_STATUS	vs_timeout	7	W1C	0	CLEAR=0x1							compile		as on RL6492, named values too, not tried on this die
+P16.03.timeout_half	16	0x1603		MEAS_ONLINE_STATUS	timeout_half	6	RO	0								compile		as on RL6492, not tried on this die
+P16.03.v_overflow_a	16	0x1603		MEAS_ONLINE_STATUS	v_overflow_a	5	W1C	0	CLEAR=0x1							compile		as on RL6492, named values too, not tried on this die
+P16.03.h_overflow_a	16	0x1603		MEAS_ONLINE_STATUS	h_overflow_a	4	W1C	0	CLEAR=0x1							compile		as on RL6492, named values too, not tried on this die
+P16.03.rsv3_2	16	0x1603		MEAS_ONLINE_STATUS	Reserved	3:2	RSV	0								compile		as on RL6492, not tried on this die
+P16.03.v_overflow_d	16	0x1603		MEAS_ONLINE_STATUS	v_overflow_d	1	W1C	0	CLEAR=0x1							compile		as on RL6492, named values too, not tried on this die
+P16.03.h_overflow_d	16	0x1603		MEAS_ONLINE_STATUS	h_overflow_d	0	W1C	0	CLEAR=0x1							compile		as on RL6492, named values too, not tried on this die
+P16.15	16	0x1615		MEAS_ONLINE_DELTA		7:0	-	0					online measure change tolerances (H delta, V delta, HS pulse delta)			compile		as on RL6492, not tried on this die
+P16.15.hs_delta	16	0x1615		MEAS_ONLINE_DELTA	hs_delta	7:5	RW	0	WATCH=0x5				change tolerance of the on-line watch; WATCH = the setting of the reference and the 60 Hz bench			compile		as on RL6492, named values too, not tried on this die
+P16.15.vs_delta	16	0x1615		MEAS_ONLINE_DELTA	vs_delta	4:3	RW	0	WATCH=0x3				change tolerance of the on-line watch; WATCH = the setting of the reference and the 60 Hz bench			compile		as on RL6492, named values too, not tried on this die
+P16.15.hs_pulse_delta	16	0x1615		MEAS_ONLINE_DELTA	hs_pulse_delta	2:0	RW	0	WATCH=0x5				change tolerance of the on-line watch; WATCH = the setting of the reference and the 60 Hz bench			compile		as on RL6492, named values too, not tried on this die
+P16.16	16	0x1616		MEAS_ONLINE_IRQ_RANGE		7:0	-	0					online measure over-range flags (6:4) and their IRQ enables (2:0)			compile		as on RL6492, not tried on this die
+P16.16.rsv7_7	16	0x1616		MEAS_ONLINE_IRQ_RANGE	Reserved	7	RSV	0								compile		as on RL6492, not tried on this die
+P16.16.hs_over_range	16	0x1616		MEAS_ONLINE_IRQ_RANGE	hs_over_range	6	W1C	0	CLEAR=0x1				on-line HS period over range flag, write 1 to clear			compile		as on RL6492, named values too, not tried on this die
+P16.16.vs_over_range	16	0x1616		MEAS_ONLINE_IRQ_RANGE	vs_over_range	5	W1C	0	CLEAR=0x1				on-line VS period over range flag, write 1 to clear			compile		as on RL6492, named values too, not tried on this die
+P16.16.hs_pulse_ovr	16	0x1616		MEAS_ONLINE_IRQ_RANGE	hs_pulse_ovr	4	W1C	0	CLEAR=0x1				on-line HS pulse over range flag, write 1 to clear			compile		as on RL6492, named values too, not tried on this die
+P16.16.rsv3_3	16	0x1616		MEAS_ONLINE_IRQ_RANGE	Reserved	3	RSV	0								compile		as on RL6492, not tried on this die
+P16.16.hs_ovr_irq_en	16	0x1616		MEAS_ONLINE_IRQ_RANGE	hs_ovr_irq_en	2	RW	0	OFF=0x0;ON=0x1				interrupt on hs_over_range			compile		as on RL6492, named values too, not tried on this die
+P16.16.vs_ovr_irq_en	16	0x1616		MEAS_ONLINE_IRQ_RANGE	vs_ovr_irq_en	1	RW	0	OFF=0x0;ON=0x1				interrupt on vs_over_range			compile		as on RL6492, named values too, not tried on this die
+P16.16.hs_pulse_ovr_irq_en	16	0x1616		MEAS_ONLINE_IRQ_RANGE	hs_pulse_ovr_irq_en	0	RW	0	OFF=0x0;ON=0x1				interrupt on hs_pulse_ovr			compile		as on RL6492, named values too, not tried on this die
+P16.17	16	0x1617		MEAS_ONLINE_WDOG_RANGE		7:0	-	0					online measure over-range -> display watchdog enables			compile		as on RL6492, not tried on this die
+P16.17.rsv7_3	16	0x1617		MEAS_ONLINE_WDOG_RANGE	Reserved	7:3	RSV	0								compile		as on RL6492, not tried on this die
+P16.17.hs_range	16	0x1617		MEAS_ONLINE_WDOG_RANGE	hs_range	2	RW	0	OFF=0x0;ON=0x1							compile		as on RL6492, named values too, not tried on this die
+P16.17.vs_range	16	0x1617		MEAS_ONLINE_WDOG_RANGE	vs_range	1	RW	0	OFF=0x0;ON=0x1							compile		as on RL6492, named values too, not tried on this die
+P16.17.hs_pulse_range	16	0x1617		MEAS_ONLINE_WDOG_RANGE	hs_pulse_range	0	RW	0	OFF=0x0;ON=0x1							compile		as on RL6492, named values too, not tried on this die
+P16.18	16	0x1618		MEAS_ONLINE_WDOG_OVF		7:0	-	0					online measure overflow -> display watchdog enables			compile		as on RL6492, not tried on this die
+P16.18.rsv7_6	16	0x1618		MEAS_ONLINE_WDOG_OVF	Reserved	7:6	RSV	0								compile		as on RL6492, not tried on this die
+P16.18.vs_ovf_a	16	0x1618		MEAS_ONLINE_WDOG_OVF	vs_ovf_a	5	RW	0	OFF=0x0;ON=0x1							compile		as on RL6492, named values too, not tried on this die
+P16.18.hs_ovf_a	16	0x1618		MEAS_ONLINE_WDOG_OVF	hs_ovf_a	4	RW	0	OFF=0x0;ON=0x1							compile		as on RL6492, named values too, not tried on this die
+P16.18.rsv3_2	16	0x1618		MEAS_ONLINE_WDOG_OVF	Reserved	3:2	RSV	0								compile		as on RL6492, not tried on this die
+P16.18.vs_ovf_d	16	0x1618		MEAS_ONLINE_WDOG_OVF	vs_ovf_d	1	RW	0	OFF=0x0;ON=0x1							compile		as on RL6492, named values too, not tried on this die
+P16.18.hs_ovf_d	16	0x1618		MEAS_ONLINE_WDOG_OVF	hs_ovf_d	0	RW	0	OFF=0x0;ON=0x1							compile		as on RL6492, named values too, not tried on this die
+P16.19	16	0x1619		MEAS_ONLINE_IRQ_OVF		7:0	-	0					online measure overflow IRQ enables			compile		as on RL6492, not tried on this die
+P16.19.rsv7_6	16	0x1619		MEAS_ONLINE_IRQ_OVF	Reserved	7:6	RSV	0								compile		as on RL6492, not tried on this die
+P16.19.vs_overflow_a_irq_en	16	0x1619		MEAS_ONLINE_IRQ_OVF	vs_overflow_a_irq_en	5	RW	0								compile		as on RL6492, not tried on this die
+P16.19.hs_overflow_a_irq_en	16	0x1619		MEAS_ONLINE_IRQ_OVF	hs_overflow_a_irq_en	4	RW	0								compile		as on RL6492, not tried on this die
+P16.19.rsv3_2	16	0x1619		MEAS_ONLINE_IRQ_OVF	Reserved	3:2	RSV	0								compile		as on RL6492, not tried on this die
+P16.19.vs_overflow_d_irq_en	16	0x1619		MEAS_ONLINE_IRQ_OVF	vs_overflow_d_irq_en	1	RW	0								compile		as on RL6492, not tried on this die
+P16.19.hs_overflow_d_irq_en	16	0x1619		MEAS_ONLINE_IRQ_OVF	hs_overflow_d_irq_en	0	RW	0								compile		as on RL6492, not tried on this die
+P16.1C	16	0x161C		MEAS_VS_TIMEOUT_CTRL		7:0	-	0					VS timeout watchdog enable (7) and IRQ enable (3)			compile		as on RL6492, not tried on this die
+P16.1C.vs_time_out_wd_en	16	0x161C		MEAS_VS_TIMEOUT_CTRL	vs_time_out_wd_en	7	RW	0	OFF=0;ON=1							compile		as on RL6492, named values too, not tried on this die
+P16.1C.Dummy_b6_4	16	0x161C		MEAS_VS_TIMEOUT_CTRL	Dummy	6:4	RW	0								compile		as on RL6492, not tried on this die
+P16.1C.vs_time_out_irq_en	16	0x161C		MEAS_VS_TIMEOUT_CTRL	vs_time_out_irq_en	3	RW	0	OFF=0x0;ON=0x1				interrupt on the V sync timeout			compile		as on RL6492, named values too, not tried on this die
+P16.1C.Dummy_b2_0	16	0x161C		MEAS_VS_TIMEOUT_CTRL	Dummy	2:0	RW	0								compile		as on RL6492, not tried on this die
+P31.0C	31	0x310C		SCALER_FMTCONV_FIFO_CTRL		7:0	-	0x70					format-conversion CTS FIFO controls (force reset, VS reset, DPTX clock gating)			compile		as on RL6492, not tried on this die
+P31.0C.Dummy_b7_7	31	0x310C		SCALER_FMTCONV_FIFO_CTRL	Dummy	7	RW	0								compile		as on RL6492, not tried on this die
+P31.0C.fc_en_force_rst_n	31	0x310C		SCALER_FMTCONV_FIFO_CTRL	fc_en_force_rst_n	6	RW	1								compile		as on RL6492, not tried on this die
+P31.0C.fc_en_vs_rst	31	0x310C		SCALER_FMTCONV_FIFO_CTRL	fc_en_vs_rst	5	RW	1								compile		as on RL6492, not tried on this die
+P31.0C.clk_gating_dptx	31	0x310C		SCALER_FMTCONV_FIFO_CTRL	clk_gating_dptx	4	RW	1								compile		as on RL6492, not tried on this die
+P31.0C.Dummy_b3_0	31	0x310C		SCALER_FMTCONV_FIFO_CTRL	Dummy	3:0	RW	0								compile		as on RL6492, not tried on this die
+P31.C1	31	0x31C1		SCALER_DBUF_SEL		7:0	-	0					D double-buffer block select			compile		as on RL6492, not tried on this die
+P31.C1.iden_check	31	0x31C1		SCALER_DBUF_SEL	iden_check	7:6	RW	0								compile		as on RL6492, not tried on this die
+P31.C1.in_block_sel_en	31	0x31C1		SCALER_DBUF_SEL	in_block_sel_en	5	RW	0								compile		as on RL6492, not tried on this die
+P31.C1.in_block_sel	31	0x31C1		SCALER_DBUF_SEL	in_block_sel	4:3	RW	0								compile		as on RL6492, not tried on this die
+P31.C1.disp_block_sel_en	31	0x31C1		SCALER_DBUF_SEL	disp_block_sel_en	2	RW	0								compile		as on RL6492, not tried on this die
+P31.C1.disp_block_sel	31	0x31C1		SCALER_DBUF_SEL	disp_block_sel	1:0	RW	0								compile		as on RL6492, not tried on this die
+P36.40.start	36	0x3640		SCALER_MCRC_CTRL	start	3	RW4	0	STOP=0;RUN=1		unknown		M CRC start: 1 runs (frame memory side, a new value every display V sync); double-buffered: the run starts at a display V sync rising edge, the read value is valid after the double-buffer trigger			compile		as on RL6492, named values too, not tried on this die
+P36.41.crc	36	0x3641		SCALER_MCRC_0	crc	7:0	RO	0					M CRC bits 47:40; the 48-bit value is two 24-bit CRCs, bits 47:24 and 23:0, each with the CRC function X^23 + X^6 + X + 1			compile		as on RL6492, not tried on this die
+P3A.00.vpos_hi	3A	0x3A00		OSD_POS_V	vpos_hi	7:0	RW4	0			unknown		OSD vertical start bits 10:3, in display lines			compile		as on RL6492, not tried on this die
+P3A.01.hpos_mid	3A	0x3A01		OSD_POS_H	hpos_mid	7:0	RW4	0			unknown		OSD horizontal start bits 9:2 (unit: OSD_POS_STEP)			compile		as on RL6492, not tried on this die
+P3A.02.hpos_lo	3A	0x3A02		OSD_POS_EN	hpos_lo	7:6	RW4	0			unknown		OSD horizontal start bits 1:0			compile		as on RL6492, not tried on this die
+P3A.02.vpos_lo	3A	0x3A02		OSD_POS_EN	vpos_lo	5:3	RW4	0			unknown		OSD vertical start bits 2:0			compile		as on RL6492, not tried on this die
+P3A.02.run	3A	0x3A02		OSD_POS_EN	run	0	RW4	0	OFF=0;ON=1		unknown		1 starts the OSD engine (SRAM fetch and drawing); after 0 -> 1 wait two frames before the overlay is turned on			compile		as on RL6492, named values too, not tried on this die
+P3A.06.step	3A	0x3A06		OSD_POS_STEP	step	4	RW	0	PX4=0;PX1=1				unit of the horizontal start: 0 = 4 pixels, 1 = 1 pixel			compile		as on RL6492, named values too, not tried on this die
+P3A.06.hpos_top	3A	0x3A06		OSD_POS_STEP	hpos_top	3:2	RW4	0			unknown		OSD horizontal start bits 11:10			compile		as on RL6492, not tried on this die
+P3A.08.win2_over	3A	0x3A08		OSD_BLEND_SEL	win2_over	7	RW	0	OFF=0;ON=1				window 2 is drawn over the characters (1) or under them (0); among the windows over the characters the higher number is on top			compile		as on RL6492, named values too, not tried on this die
+P3A.08.win9_over	3A	0x3A08		OSD_BLEND_SEL	win9_over	6	RW	0	OFF=0;ON=1				window 9 is drawn over the characters (1) or under them (0); among the windows over the characters the higher number is on top			compile		as on RL6492, named values too, not tried on this die
+P3A.08.win8_over	3A	0x3A08		OSD_BLEND_SEL	win8_over	5	RW	0	OFF=0;ON=1				window 8 is drawn over the characters (1) or under them (0); among the windows over the characters the higher number is on top			compile		as on RL6492, named values too, not tried on this die
+P3A.08.onecol_wide	3A	0x3A08		OSD_BLEND_SEL	onecol_wide	4	RW	0	NARROW=0;WIDE=1				colour match width of the one-colour blend (OSD_VSTART.onecol_on): 0 = a cell colour matches on bits 3:0 (onecol_lo) only, 1 = on bits 5:4 (onecol_hi) too; not an enable (at palette entries 0-15 it changes nothing)			compile		as on RL6492, named values too, not tried on this die
+P3A.08.onecol_hi	3A	0x3A08		OSD_BLEND_SEL	onecol_hi	3:2	RW	0					palette entry blended by one-colour blending, bits 5:4 (bits 3:0 in OSD_VSTART.onecol_lo)			compile		as on RL6492, not tried on this die
+P3A.09.onecol_on	3A	0x3A09		OSD_VSTART	onecol_on	7	RW	0	OFF=0;ON=1				1 = only the one palette entry onecol_hi : onecol_lo blends (blending type 2; the match width is OSD_BLEND_SEL.onecol_wide); other entries stay opaque			compile		as on RL6492, named values too, not tried on this die
+P3A.09.win7_fn	3A	0x3A09		OSD_VSTART	win7_fn	6:5	RW	0	OFF=0;BLEND3=1;REGION_SHOW=2;REGION_CLEAR=3				window-7 special function: 0 off, 1 blending type 3, 2 mask region appears, 3 mask region transparent (0x3A07 bit 3 chooses what the mask covers)			compile		as on RL6492, named values too, not tried on this die
+P3A.09.vstart_sel	3A	0x3A09		OSD_VSTART	vstart_sel	4	RW	0	DVS=0;DEN=1				vertical start reference: 0 = display vertical sync, 1 = display enable start			compile		as on RL6492, named values too, not tried on this die
+P3A.09.onecol_lo	3A	0x3A09		OSD_VSTART	onecol_lo	3:0	RW	0					palette entry blended by one-colour blending, bits 3:0			compile		as on RL6492, not tried on this die
+P3A.0A.trans_type	3A	0x3A0A		OSD_SIZE_BLEND	trans_type	3:2	RW	0	NONE=0;WINDOW=1;ALL=2;WINDOW_CHARBG=3				which OSD parts the transparency level applies to: none, windows only, everything, windows and character backgrounds			compile		as on RL6492, named values too, not tried on this die
+P3A.0A.dbl_w	3A	0x3A0A		OSD_SIZE_BLEND	dbl_w	1	RW	0	OFF=0;ON=1				1 = whole OSD drawn at double width			compile		as on RL6492, named values too, not tried on this die
+P3A.0A.dbl_h	3A	0x3A0A		OSD_SIZE_BLEND	dbl_h	0	RW	0	OFF=0;ON=1				1 = whole OSD drawn at double height			compile		as on RL6492, named values too, not tried on this die
+P3A.0B.font_rot	3A	0x3A0B		OSD_ROTATE	font_rot	7:6	RW	0	R0=0;R180=1;R270=2;R90=3				rotation applied to glyphs while they are written (font load)			compile		as on RL6492, named values too, not tried on this die
+P3A.0B.load_rot	3A	0x3A0B		OSD_ROTATE	load_rot	2	RW	0	OFF=0;ON=1				1 = the font-load rotation of font_rot is active			compile		as on RL6492, named values too, not tried on this die
+P3A.0B.map_rot	3A	0x3A0B		OSD_ROTATE	map_rot	0	RW	0	OFF=0;ON=1				1 = the character map is drawn rotated (90 or 270 degrees only); alone, without P3A.41.auto_rot, it changes nothing			compile		as on RL6492, named values too, not tried on this die
+P3A.0C.map_base_lo	3A	0x3A0C		OSD_MAP_BASE_LO	map_base_lo	7:0	RW	0					character map base bits 7:0 (SRAM word address)			compile		as on RL6492, not tried on this die
+P3A.0D.map_base_hi	3A	0x3A0D		OSD_BASES	map_base_hi	7:4	RW	0					character map base bits 11:8			compile		as on RL6492, not tried on this die
+P3A.0D.font_base_lo	3A	0x3A0D		OSD_BASES	font_base_lo	3:0	RW	0					font base bits 3:0 (SRAM word address)			compile		as on RL6492, not tried on this die
+P3A.0E.font_base_mid	3A	0x3A0E		OSD_FONT_BASE	font_base_mid	7:0	RW	0					font base bits 11:4			compile		as on RL6492, not tried on this die
+P3A.17.font_base_top	3A	0x3A17		OSD_FONT_LOAD	font_base_top	4:3	RW	0					font base bits 13:12			compile		as on RL6492, not tried on this die
+P3A.17.raw_decode	3A	0x3A17		OSD_FONT_LOAD	raw_decode	1	RW	0	OFF=0;ON=1				1 = data port bytes pass the font decoder as uncompressed glyph data			compile		as on RL6492, named values too, not tried on this die
+P3A.17.decomp	3A	0x3A17		OSD_FONT_LOAD	decomp	0	RW	0	OFF=0;ON=1				1 = data port bytes are a compressed glyph stream that the hardware decoder expands (code table in OSD_VLC rows); 0 = plain writes			compile		as on RL6492, named values too, not tried on this die
+P3A.18.vwin_align	3A	0x3A18		OSD_FONT_MODE	vwin_align	4	RW	1	OFF=0;ON=1				font and window vertical alignment			compile		as on RL6492, named values too, not tried on this die
+P3A.18.two_maps	3A	0x3A18		OSD_FONT_MODE	two_maps	3	RW	0	OFF=0;ON=1				1 = two character maps (A and B) with their own row bases; 0 = one map			compile		as on RL6492, named values too, not tried on this die
+P3A.19.row_base	3A	0x3A19		OSD_ROW_BASE	row_base	7:0	RW	0					row command base of map A (SRAM word address); one-map mode reads row commands from word 0			compile		as on RL6492, not tried on this die
+P3A.1B.mapa_base_hi	3A	0x3A1B		OSD_MAP2_BASE_HI	mapa_base_hi	7:4	RW	0					map A character base bits 11:8 for two-map mode			compile		as on RL6492, not tried on this die
+P3A.1C.mapa_base_lo	3A	0x3A1C		OSD_MAP2_BASE_LO	mapa_base_lo	7:0	RW	0					map A character base bits 7:0 for two-map mode			compile		as on RL6492, not tried on this die
+P3A.2C.voff	3A	0x3A2C		OSD_GLOBAL_VOFF	voff	7:0	RW4	0			unknown		fixed vertical alignment offset of the OSD against the display timing			compile		as on RL6492, not tried on this die
+P3A.2F.hoff	3A	0x3A2F		OSD_GLOBAL_HOFF	hoff	7:0	RW4	0			unknown		fixed horizontal alignment offset of the OSD			compile		as on RL6492, not tried on this die
+P3A.32.win_voff	3A	0x3A32		OSD_WIN_OFFSET	win_voff	7:4	RW	0					window vertical offset against the characters			compile		as on RL6492, not tried on this die
+P3A.32.win_hoff	3A	0x3A32		OSD_WIN_OFFSET	win_hoff	3:0	RW	0					window horizontal offset against the characters			compile		as on RL6492, not tried on this die
+P3A.3E.remap_rows	3A	0x3A3E		OSD_REMAP_ROWS	remap_rows	7:0	RW	0			unknown		row total for the rotation remap = the map's row count (0 = no row walked: an empty card)			compile		as on RL6492, not tried on this die
+P3A.3F.mapa_rows	3A	0x3A3F		OSD_REMAP_MAPA	mapa_rows	7:0	RW	0			unknown		map A row total for the rotation remap; with one map it changes nothing, the walk takes its rows from 0x3A3E			compile		as on RL6492, not tried on this die
+P3A.40.mapb_rows	3A	0x3A40		OSD_REMAP_MAPB	mapb_rows	7:0	RW	0	NONE=0		unknown		map B row total for the rotation remap; NONE = one map (no map B walk)			compile		as on RL6492, named values too, not tried on this die
+P3A.41.mapa_remap	3A	0x3A41		OSD_ROT_CTRL	mapa_remap	2	RW4	0	OFF=0;ON=1		unknown		map A character remap for rotation			compile		as on RL6492, named values too, not tried on this die
+P3A.41.mapb_remap	3A	0x3A41		OSD_ROT_CTRL	mapb_remap	1	RW4	0	OFF=0;ON=1		unknown		map B character remap for rotation; the auto rotation writes 1 with it			compile		as on RL6492, named values too, not tried on this die
+P3A.41.auto_rot	3A	0x3A41		OSD_ROT_CTRL	auto_rot	0	RW4	0	OFF=0;ON=1		unknown		1 = auto rotation: the map plane is drawn turned by rot_dir (90 / 270 only), together with P3A.0B.map_rot			compile		as on RL6492, named values too, not tried on this die
+P3A.41.font_back	3A	0x3A41		OSD_ROT_CTRL	font_back	3	RW4	0	OFF=0;ON=1		unknown		1 = turn the whole font library in SRAM by rot_dir (a 24 x 36 glyph becomes its 36 x 24 turn); runs only with the OSD engine on, reads 1 until done			compile		as on RL6492, named values too, not tried on this die
+P3A.41.rot_dir	3A	0x3A41		OSD_ROT_CTRL	rot_dir	5:4	RW4	0	CCW=0;CW=1		unknown		direction of the auto rotation, the map remap and the font library turn: 1 = clockwise (map row 0 at the panel right, word 0 at the top), 0 = counter-clockwise (row 0 at the left, word 0 at the bottom)			compile		as on RL6492, named values too, not tried on this die
+P3A.43.big_cell	3A	0x3A43		OSD_CELL_MODE	big_cell	6	RW	0	OFF=0;ON=1				1 = 24 x 36 cells for the whole OSD (0 = 12 x 18)			compile		as on RL6492, named values too, not tried on this die
+P3A.60.cut	3A	0x3A60		OSD_ROUND_PROF8	cut	7:0	RW	0					corner profile of size 8: 3-bit value per corner line (cuts 7 - value pixels), two per byte, low nibble first (0x3A60-0x3A63)			compile		as on RL6492, not tried on this die
+P71.0B	71	0x710B		HDMIRX_CED_ENABLE		7:0	-	0					character error detection (CED) enables and per-channel valid flags			compile		P02.0B on RL6492, not tried on this die
+P71.0B.err_det_en_ch0	71	0x710B		HDMIRX_CED_ENABLE	err_det_en_ch0	7	RW	0	OFF=0x0;ON=0x1				character error detection of channel 0 on			compile		P02.0B on RL6492, named values too, not tried on this die
+P71.0B.err_det_en_ch1	71	0x710B		HDMIRX_CED_ENABLE	err_det_en_ch1	6	RW	0	OFF=0x0;ON=0x1				character error detection of channel 1 on			compile		P02.0B on RL6492, named values too, not tried on this die
+P71.0B.err_det_en_ch2	71	0x710B		HDMIRX_CED_ENABLE	err_det_en_ch2	5	RW	0	OFF=0x0;ON=0x1				character error detection of channel 2 on			compile		P02.0B on RL6492, named values too, not tried on this die
+P71.0B.valid_ch0	71	0x710B		HDMIRX_CED_ENABLE	valid_ch0	4	RW	0	OFF=0x0;ON=0x1				channel 0 counted as valid by the error detection			compile		P02.0B on RL6492, named values too, not tried on this die
+P71.0B.valid_ch1	71	0x710B		HDMIRX_CED_ENABLE	valid_ch1	3	RW	0	OFF=0x0;ON=0x1				channel 1 counted as valid by the error detection			compile		P02.0B on RL6492, named values too, not tried on this die
+P71.0B.valid_ch2	71	0x710B		HDMIRX_CED_ENABLE	valid_ch2	2	RW	0	OFF=0x0;ON=0x1				channel 2 counted as valid by the error detection			compile		P02.0B on RL6492, named values too, not tried on this die
+P71.0B.Dummy	71	0x710B		HDMIRX_CED_ENABLE	Dummy	1	RW	0								compile		P02.0B on RL6492, not tried on this die
+P71.0B.err_cnt_sel	71	0x710B		HDMIRX_CED_ENABLE	err_cnt_sel	0	RW	0								compile		P02.0B on RL6492, not tried on this die
+P71.14	71	0x7114		HDMIRX_CED_CH2		7:0	-	0x40					CED 1 kHz divisor high bits and error-count bound high nibble			compile		P02.14 on RL6492, not tried on this die
+P71.14.err_clk_1k_div	71	0x7114		HDMIRX_CED_CH2	err_clk_1k_div	7:6	RW	1	LQ_PROXY=0x1				error-count time base divider; LQ_PROXY = the set-up of the link quality proxy			compile		P02.14 on RL6492, named values too, not tried on this die
+P71.14.ced_update_ie_ch2	71	0x7114		HDMIRX_CED_CH2	ced_update_ie_ch2	5	RW	0	OFF=0x0;ON=0x1				interrupt on the channel 2 update flag			compile		P02.14 on RL6492, named values too, not tried on this die
+P71.14.ced_update_ch2	71	0x7114		HDMIRX_CED_CH2	ced_update_ch2	4	RO	0								compile		P02.14 on RL6492, not tried on this die
+P71.14.err_cnt_bound	71	0x7114		HDMIRX_CED_CH2	err_cnt_bound	3:0	RW	0					error-count threshold for the lock flag, bits 11:8 = pixel clock in MHz, high part			compile		P02.14 on RL6492, not tried on this die
+P71.15	71	0x7115		HDMIRX_CED_BOUND_L		7:0	-	0					character error detection: lock bound, low byte			compile		P02.15 on RL6492, not tried on this die
+P71.15.err_cnt_bound	71	0x7115		HDMIRX_CED_BOUND_L	err_cnt_bound	7:0	RW	0					error-count threshold for the lock flag, bits 7:0 = pixel clock in MHz			compile		P02.15 on RL6492, not tried on this die
+P71.16	71	0x7116		HDMIRX_CED_CH1		7:0	-	0								compile		P02.16 on RL6492, not tried on this die
+P71.16.ced_update_ie_ch1	71	0x7116		HDMIRX_CED_CH1	ced_update_ie_ch1	7	RW	0	OFF=0x0;ON=0x1				interrupt on the channel 1 update flag			compile		P02.16 on RL6492, named values too, not tried on this die
+P71.16.ced_update_ch1	71	0x7116		HDMIRX_CED_CH1	ced_update_ch1	6	RO	0								compile		P02.16 on RL6492, not tried on this die
+P71.16.err_cnt_bound_pre	71	0x7116		HDMIRX_CED_CH1	err_cnt_bound_pre	5:0	RW	0								compile		P02.16 on RL6492, not tried on this die
+P71.17.	71	0x7117		HDMIRX_CED_CH0		7:0	-	0					CED update and lock flags per channel; bits 2:0 lock-transition flags			compile		P02.17 on RL6492, not tried on this die
+P71.17.ced_update_ie_ch0	71	0x7117		HDMIRX_CED_CH0	ced_update_ie_ch0	7	RW	0	OFF=0x0;ON=0x1				IRQ enable: CED update channel 0			compile		P02.17 on RL6492, named values too, not tried on this die
+P71.17.ced_update_ch0	71	0x7117		HDMIRX_CED_CH0	ced_update_ch0	6	RO	0								compile		P02.17 on RL6492, not tried on this die
+P71.17.lock_ch2	71	0x7117		HDMIRX_CED_CH0	lock_ch2	5	RO	0					channel 2 locked (character errors below the bound)			compile		P02.17 on RL6492, not tried on this die
+P71.17.lock_ch1	71	0x7117		HDMIRX_CED_CH0	lock_ch1	4	RO	0					channel 1 locked			compile		P02.17 on RL6492, not tried on this die
+P71.17.lock_ch0	71	0x7117		HDMIRX_CED_CH0	lock_ch0	3	RO	0					channel 0 locked			compile		P02.17 on RL6492, not tried on this die
+P71.17.lock_tra_ch2	71	0x7117		HDMIRX_CED_CH0	lock_tra_ch2	2	W1C	0								compile		P02.17 on RL6492, not tried on this die
+P71.17.lock_tra_ch1	71	0x7117		HDMIRX_CED_CH0	lock_tra_ch1	1	W1C	0								compile		P02.17 on RL6492, not tried on this die
+P71.17.lock_tra_ch0	71	0x7117		HDMIRX_CED_CH0	lock_tra_ch0	0	W1C	0								compile		P02.17 on RL6492, not tried on this die
+P71.18	71	0x7118		HDMIRX_CED_CTRL		7:0	-	0x60					CED update threshold and lock-transition IRQ enables			compile		P02.18 on RL6492, not tried on this die
+P71.18.ced_update_num	71	0x7118		HDMIRX_CED_CTRL	ced_update_num	7:5	RW	3	LQ_PROXY=0x3				update count of the character error flags; LQ_PROXY = the set-up of the link quality proxy			compile		P02.18 on RL6492, named values too, not tried on this die
+P71.18.err_update_once	71	0x7118		HDMIRX_CED_CTRL	err_update_once	4	RW	0								compile		P02.18 on RL6492, not tried on this die
+P71.18.err_clk_1s_sel	71	0x7118		HDMIRX_CED_CTRL	err_clk_1s_sel	3	RW	0								compile		P02.18 on RL6492, not tried on this die
+P71.18.lock_ie_ch2	71	0x7118		HDMIRX_CED_CTRL	lock_ie_ch2	2	RW	0	OFF=0x0;ON=0x1				IRQ enable: channel 2 lock transition			compile		P02.18 on RL6492, named values too, not tried on this die
+P71.18.lock_ie_ch1	71	0x7118		HDMIRX_CED_CTRL	lock_ie_ch1	1	RW	0	OFF=0x0;ON=0x1				IRQ enable: channel 1 lock transition			compile		P02.18 on RL6492, named values too, not tried on this die
+P71.18.lock_ie_ch0	71	0x7118		HDMIRX_CED_CTRL	lock_ie_ch0	0	RW	0	OFF=0x0;ON=0x1				IRQ enable: channel 0 lock transition			compile		P02.18 on RL6492, named values too, not tried on this die
+P71.19	71	0x7119		HDMIRX_SCDC_SLAVE		7:0	-	0xD4					SCDC slave (HDMI 2.0 status/control channel on the HDMI DDC): enable and 7-bit address			compile		P02.19 on RL6492, not tried on this die
+P71.19.en	71	0x7119		HDMIRX_SCDC_SLAVE	en	7	RW	1					SCDC slave on the HDMI DDC			compile		P02.19 on RL6492, not tried on this die
+P71.19.scdc_slv_addr	71	0x7119		HDMIRX_SCDC_SLAVE	scdc_slv_addr	6:0	RW	0x54					SCDC slave address (7-bit)			compile		P02.19 on RL6492, not tried on this die
+P71.A7.ecc	71	0x71A7		HDMIRX_INPUT_CTRL	ecc	3	RW	0					clock channel enable			compile		P02.A7 on RL6492, not tried on this die
+P71.A7.erip	71	0x71A7		HDMIRX_INPUT_CTRL	erip	2	RW	0					red data channel enable			compile		P02.A7 on RL6492, not tried on this die
+P71.A7.egip	71	0x71A7		HDMIRX_INPUT_CTRL	egip	1	RW	0					green data channel enable			compile		P02.A7 on RL6492, not tried on this die
+P71.A7.ebip	71	0x71A7		HDMIRX_INPUT_CTRL	ebip	0	RW	0					blue data channel enable			compile		P02.A7 on RL6492, not tried on this die
+P71.A9	71	0x71A9		HDCP_RX_FLAGS		7:0	-	0					HDCP 1.x DDC event flags (W1C), key SRAM access mode, slave-hit IRQ enable, TMDS watchdog			compile		P02.A9 on RL6492, not tried on this die
+P71.A9.wr_aksv_flag	71	0x71A9		HDCP_RX_FLAGS	wr_aksv_flag	7	W1C	0	CLEAR=1							compile		P02.A9 on RL6492, named values too, not tried on this die
+P71.A9.rd_ri_flag	71	0x71A9		HDCP_RX_FLAGS	rd_ri_flag	6	W1C	0								compile		P02.A9 on RL6492, not tried on this die
+P71.A9.rd_bksv_flag	71	0x71A9		HDCP_RX_FLAGS	rd_bksv_flag	5	W1C	0								compile		P02.A9 on RL6492, not tried on this die
+P71.A9.hdcp_key_access_mode	71	0x71A9		HDCP_RX_FLAGS	hdcp_key_access_mode	4	RW4	0	AUTO=1		unknown					compile		P02.A9 on RL6492, named values too, not tried on this die
+P71.A9.hdcp_key_access_right	71	0x71A9		HDCP_RX_FLAGS	hdcp_key_access_right	3	RO	0								compile		P02.A9 on RL6492, not tried on this die
+P71.A9.hit_i2c_slave_flag	71	0x71A9		HDCP_RX_FLAGS	hit_i2c_slave_flag	2	W1C	0								compile		P02.A9 on RL6492, not tried on this die
+P71.A9.hit_i2c_slave	71	0x71A9		HDCP_RX_FLAGS	hit_i2c_slave	1	RW	0					IRQ enable: HDCP slave address hit on the DDC			compile		P02.A9 on RL6492, not tried on this die
+P71.A9.tmds_wd	71	0x71A9		HDCP_RX_FLAGS	tmds_wd	0	RW	0					TMDS watchdog that can stop the display PLL on input errors			compile		P02.A9 on RL6492, not tried on this die
+P71.AA	71	0x71AA		HDCP_RX_IRQ_EN		7:0	-	2					HDCP IRQ enables (AKSV, Ri, BKSV) and HDCP key BIST			compile		P02.AA on RL6492, not tried on this die
+P71.AA.hdcp_key_bist_clk_en	71	0x71AA		HDCP_RX_IRQ_EN	hdcp_key_bist_clk_en	7	RW	0								compile		P02.AA on RL6492, not tried on this die
+P71.AA.hdcp_csb_en	71	0x71AA		HDCP_RX_IRQ_EN	hdcp_csb_en	6	RW	0								compile		P02.AA on RL6492, not tried on this die
+P71.AA.hdcp_enc_en	71	0x71AA		HDCP_RX_IRQ_EN	hdcp_enc_en	5	RO	0								compile		P02.AA on RL6492, not tried on this die
+P71.AA.irq_aksv_en	71	0x71AA		HDCP_RX_IRQ_EN	irq_aksv_en	4	RW	0	ON=1				IRQ enable: source wrote AKSV			compile		P02.AA on RL6492, named values too, not tried on this die
+P71.AA.irq_ri_en	71	0x71AA		HDCP_RX_IRQ_EN	irq_ri_en	3	RW	0								compile		P02.AA on RL6492, not tried on this die
+P71.AA.irq_bksv_en	71	0x71AA		HDCP_RX_IRQ_EN	irq_bksv_en	2	RW	0								compile		P02.AA on RL6492, not tried on this die
+P71.AA.hdcp_cbus_feedback_en	71	0x71AA		HDCP_RX_IRQ_EN	hdcp_cbus_feedback_en	1	RW	1								compile		P02.AA on RL6492, not tried on this die
+P71.AA.hdcp_key_bist_rst_n	71	0x71AA		HDCP_RX_IRQ_EN	hdcp_key_bist_rst_n	0	RW	0								compile		P02.AA on RL6492, not tried on this die
+P71.AE	71	0x71AE		HDCP_RX_KEY_CTRL		7:0	-	0					HDCP key memory arbiter / BIST and the key-ready flag of the HDCP 1.4 receiver			compile		P02.AE on RL6492, not tried on this die
+P71.AE.avmute_flag	71	0x71AE		HDCP_RX_KEY_CTRL	avmute_flag	7	RW	0					ignore AVMUTE			compile		P02.AE on RL6492, not tried on this die
+P71.AE.sram_arbiter_mode_sel	71	0x71AE		HDCP_RX_KEY_CTRL	sram_arbiter_mode_sel	6	RW4	0			unknown		HDMI / DP key memory arbiter mode			compile		P02.AE on RL6492, not tried on this die
+P71.AE.hdcp_bist_en	71	0x71AE		HDCP_RX_KEY_CTRL	hdcp_bist_en	5	RW	0					key memory BIST			compile		P02.AE on RL6492, not tried on this die
+P71.AE.drf_hdcp_bist_en	71	0x71AE		HDCP_RX_KEY_CTRL	drf_hdcp_bist_en	4	RW	0					key memory data-retention BIST			compile		P02.AE on RL6492, not tried on this die
+P71.AE.hdcp_drf_test_resume	71	0x71AE		HDCP_RX_KEY_CTRL	hdcp_drf_test_resume	3	RW	0					data-retention test resume			compile		P02.AE on RL6492, not tried on this die
+P71.AE.hdcp_drf_start_pause	71	0x71AE		HDCP_RX_KEY_CTRL	hdcp_drf_start_pause	2	RO	0					data-retention test pause			compile		P02.AE on RL6492, not tried on this die
+P71.AE.hdcp_key_rdy	71	0x71AE		HDCP_RX_KEY_CTRL	hdcp_key_rdy	1	RW	0	ON=1				key ready: set after the source wrote Aksv; the hardware computes Km / R0 (H8)			compile		P02.AE on RL6492, named values too, not tried on this die
+P71.AE.authst_mode_sel	71	0x71AE		HDCP_RX_KEY_CTRL	authst_mode_sel	0	RW	0	ON=1				authentication mode select: 1 during and after the key load (H7)			compile		P02.AE on RL6492, named values too, not tried on this die
+P71.AF	71	0x71AF		HDMIRX_MODE_CTRL		7:0	-	0					DVI encryption mode (OESS) selection			compile		P02.AF on RL6492, not tried on this die
+P71.AF.af_dummy_bit7	71	0x71AF		HDMIRX_MODE_CTRL	af_dummy_bit7	7	RO	0								compile		P02.AF on RL6492, not tried on this die
+P71.AF.arbiter_state	71	0x71AF		HDMIRX_MODE_CTRL	arbiter_state	6:5	RO	0								compile		P02.AF on RL6492, not tried on this die
+P71.AF.arbiter_priority_sel	71	0x71AF		HDMIRX_MODE_CTRL	arbiter_priority_sel	4	RW4	0			unknown					compile		P02.AF on RL6492, not tried on this die
+P71.AF.vs_inv	71	0x71AF		HDMIRX_MODE_CTRL	vs_inv	3	RW	0								compile		P02.AF on RL6492, not tried on this die
+P71.AF.hs_inv	71	0x71AF		HDMIRX_MODE_CTRL	hs_inv	2	RW	0								compile		P02.AF on RL6492, not tried on this die
+P71.AF.af_dummy_bit1	71	0x71AF		HDMIRX_MODE_CTRL	af_dummy_bit1	1	RW	0								compile		P02.AF on RL6492, not tried on this die
+P71.AF.dvi	71	0x71AF		HDMIRX_MODE_CTRL	dvi	0	RW	0								compile		P02.AF on RL6492, not tried on this die
+P71.BA	71	0x71BA		HDMIRX_PORCH_R_H		7:0	-	0					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			compile		P02.BA on RL6492, not tried on this die
+P71.BA.tmds_rout_h	71	0x71BA		HDMIRX_PORCH_R_H	tmds_rout_h	7:0	RW	0								compile		P02.BA on RL6492, not tried on this die
+P71.BB	71	0x71BB		HDMIRX_PORCH_R_L		7:0	-	0					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			compile		P02.BB on RL6492, not tried on this die
+P71.BB.tmds_rout_l	71	0x71BB		HDMIRX_PORCH_R_L	tmds_rout_l	7:0	RW	0								compile		P02.BB on RL6492, not tried on this die
+P71.BC	71	0x71BC		HDMIRX_PORCH_G_H		7:0	-	0					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			compile		P02.BC on RL6492, not tried on this die
+P71.BC.tmds_gout_h	71	0x71BC		HDMIRX_PORCH_G_H	tmds_gout_h	7:0	RW	0								compile		P02.BC on RL6492, not tried on this die
+P71.BD	71	0x71BD		HDMIRX_PORCH_G_L		7:0	-	0					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			compile		P02.BD on RL6492, not tried on this die
+P71.BD.tmds_gout_l	71	0x71BD		HDMIRX_PORCH_G_L	tmds_gout_l	7:0	RW	0								compile		P02.BD on RL6492, not tried on this die
+P71.BE	71	0x71BE		HDMIRX_PORCH_B_H		7:0	-	0					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			compile		P02.BE on RL6492, not tried on this die
+P71.BE.tmds_bout_h	71	0x71BE		HDMIRX_PORCH_B_H	tmds_bout_h	7:0	RW	0								compile		P02.BE on RL6492, not tried on this die
+P71.BF	71	0x71BF		HDMIRX_PORCH_B_L		7:0	-	0					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			compile		P02.BF on RL6492, not tried on this die
+P71.BF.tmds_bout_l	71	0x71BF		HDMIRX_PORCH_B_L	tmds_bout_l	7:0	RW	0								compile		P02.BF on RL6492, not tried on this die
+P71.C0	71	0x71C0		HDCP_RX_CTRL		7:0	-	0x80					HDCP control; bits 6:5 report the input HSYNC/VSYNC polarity			compile		P02.C0 on RL6492, not tried on this die
+P71.C0.ac_mod	71	0x71C0		HDCP_RX_CTRL	ac_mod	7	RW	1	ON=1							compile		P02.C0 on RL6492, named values too, not tried on this die
+P71.C0.ihsp	71	0x71C0		HDCP_RX_CTRL	ihsp	6	RO	0					input HSYNC polarity seen by the HDCP block			compile		P02.C0 on RL6492, not tried on this die
+P71.C0.ivsp	71	0x71C0		HDCP_RX_CTRL	ivsp	5	RO	0					input VSYNC polarity seen by the HDCP block			compile		P02.C0 on RL6492, not tried on this die
+P71.C0.invvs	71	0x71C0		HDCP_RX_CTRL	invvs	4	RW	0								compile		P02.C0 on RL6492, not tried on this die
+P71.C0.ivspm	71	0x71C0		HDCP_RX_CTRL	ivspm	3	RW	0								compile		P02.C0 on RL6492, not tried on this die
+P71.C0.maddf	71	0x71C0		HDCP_RX_CTRL	maddf	2	RW	0								compile		P02.C0 on RL6492, not tried on this die
+P71.C0.dkapde	71	0x71C0		HDCP_RX_CTRL	dkapde	1	RW4	0	ON=1		unknown					compile		P02.C0 on RL6492, named values too, not tried on this die
+P71.C0.enable	71	0x71C0		HDCP_RX_CTRL	enable	0	RW	0	ON=1				HDCP 1.x decryption enable			compile		P02.C0 on RL6492, named values too, not tried on this die
+P71.C8	71	0x71C8		HDMIRX_PORT_AUTOINC		7:0	-	0					HDMI port address auto increment			compile		P02.C8 on RL6492, not tried on this die
+P71.C8.c8_dummy_msb	71	0x71C8		HDMIRX_PORT_AUTOINC	c8_dummy_msb	7:1	RO	0								compile		P02.C8 on RL6492, not tried on this die
+P71.C8.aaif	71	0x71C8		HDMIRX_PORT_AUTOINC	aaif	0	RW	0								compile		P02.C8 on RL6492, not tried on this die
+P71.CA	71	0x71CA		HDMIRX_PORT_DATA		7:0	-	0x30					HDMI port data			compile		P02.CA on RL6492, not tried on this die
+P71.CA.hdmi_data_port	71	0x71CA		HDMIRX_PORT_DATA	hdmi_data_port	7:0	RW	0x30								compile		P02.CA on RL6492, not tried on this die
+P71.CA[50]	71	0x71CA	0x50	HDMIRX_P_VIDEO_CTRL		7:0	-	0					video control: even/odd flags (W1C), info-frame reference, down-sample control			compile		P02.CA[50] on RL6492, not tried on this die
+P71.CA[50].eoi	71	0x71CA	0x50	HDMIRX_P_VIDEO_CTRL	eoi	7	RW	0								compile		P02.CA[50] on RL6492, not tried on this die
+P71.CA[50].eot	71	0x71CA	0x50	HDMIRX_P_VIDEO_CTRL	eot	6	W1C	0								compile		P02.CA[50] on RL6492, not tried on this die
+P71.CA[50].se	71	0x71CA	0x50	HDMIRX_P_VIDEO_CTRL	se	5	W1C	0								compile		P02.CA[50] on RL6492, not tried on this die
+P71.CA[50].rs	71	0x71CA	0x50	HDMIRX_P_VIDEO_CTRL	rs	4	RW	0								compile		P02.CA[50] on RL6492, not tried on this die
+P71.CA[50].dsc	71	0x71CA	0x50	HDMIRX_P_VIDEO_CTRL	dsc	3:0	RW4	0			unknown					compile		P02.CA[50] on RL6492, not tried on this die
+P71.CA[51]	71	0x71CA	0x51	HDMIRX_P_CSC_AUTO		7:0	-	0x44					colour space / pixel repetition automation and HDMI/DVI change IRQ enable			compile		P02.CA[51] on RL6492, not tried on this die
+P71.CA[51].hdirq	71	0x71CA	0x51	HDMIRX_P_CSC_AUTO	hdirq	7	RW	0					IRQ enable: HDMI/DVI change			compile		P02.CA[51] on RL6492, not tried on this die
+P71.CA[51].csam	71	0x71CA	0x51	HDMIRX_P_CSC_AUTO	csam	6	RW	1								compile		P02.CA[51] on RL6492, not tried on this die
+P71.CA[51].csc	71	0x71CA	0x51	HDMIRX_P_CSC_AUTO	csc	5:3	RW4	0			unknown					compile		P02.CA[51] on RL6492, not tried on this die
+P71.CA[51].prdsam	71	0x71CA	0x51	HDMIRX_P_CSC_AUTO	prdsam	2	RW	1								compile		P02.CA[51] on RL6492, not tried on this die
+P71.CA[51].pucnr	71	0x71CA	0x51	HDMIRX_P_CSC_AUTO	pucnr	1	WO	-					1 = take the last complete CTS / N pair into P02.CA[52]-[56]; without it they read 0			compile		P02.CA[51] on RL6492, not tried on this die
+P71.CA[51].pucsr	71	0x71CA	0x51	HDMIRX_P_CSC_AUTO	pucsr	0	WO	-					1 = take the last complete channel status into P02.CA[57]-[5B]			compile		P02.CA[51] on RL6492, not tried on this die
+P71.CA[8A]	71	0x71CA	0x8A	HDMIRX_P_AUDIO_DET		7:0	-	0					HDMI audio path (audio PLL, sample clock tracking, FIFO, outputs)			compile		P02.CA[8A] on RL6492, not tried on this die
+P71.CA[8A].audio_freq_detect	71	0x71CA	0x8A	HDMIRX_P_AUDIO_DET	audio_freq_detect	7	RW4	0			unknown					compile		P02.CA[8A] on RL6492, not tried on this die
+P71.CA[8A].auto_load_scode	71	0x71CA	0x8A	HDMIRX_P_AUDIO_DET	auto_load_scode	6	RW	0								compile		P02.CA[8A] on RL6492, not tried on this die
+P71.CA[8A].awd_by_freqchange	71	0x71CA	0x8A	HDMIRX_P_AUDIO_DET	awd_by_freqchange	5	RW	0								compile		P02.CA[8A] on RL6492, not tried on this die
+P71.CA[8A].awd_by_noaudio	71	0x71CA	0x8A	HDMIRX_P_AUDIO_DET	awd_by_noaudio	4	RW	0								compile		P02.CA[8A] on RL6492, not tried on this die
+P71.CA[8A].irq_by_freqchange	71	0x71CA	0x8A	HDMIRX_P_AUDIO_DET	irq_by_freqchange	3	RW	0								compile		P02.CA[8A] on RL6492, not tried on this die
+P71.CA[8A].irq_by_noaudio	71	0x71CA	0x8A	HDMIRX_P_AUDIO_DET	irq_by_noaudio	2	RW	0								compile		P02.CA[8A] on RL6492, not tried on this die
+P71.CA[8A].freqchange	71	0x71CA	0x8A	HDMIRX_P_AUDIO_DET	freqchange	1	W1C	0								compile		P02.CA[8A] on RL6492, not tried on this die
+P71.CA[8A].noaudio	71	0x71CA	0x8A	HDMIRX_P_AUDIO_DET	noaudio	0	W1C	0								compile		P02.CA[8A] on RL6492, not tried on this die
+P71.CA[A9]	71	0x71CA	0xA9	HDMIRX_P_PKT_VAR_FLAGS		7:0	-	0					packet variation status / enables of gamut-metadata and AVI sub-fields			compile		P02.CA[A9] on RL6492, not tried on this die
+P71.CA[A9].chg_gmt_cgsn	71	0x71CA	0xA9	HDMIRX_P_PKT_VAR_FLAGS	chg_gmt_cgsn	7	RO	0								compile		P02.CA[A9] on RL6492, not tried on this die
+P71.CA[A9].chg_gmt_psc	71	0x71CA	0xA9	HDMIRX_P_PKT_VAR_FLAGS	chg_gmt_psc	6	RO	0								compile		P02.CA[A9] on RL6492, not tried on this die
+P71.CA[A9].chg_gmt_nocmt	71	0x71CA	0xA9	HDMIRX_P_PKT_VAR_FLAGS	chg_gmt_nocmt	5	RO	0								compile		P02.CA[A9] on RL6492, not tried on this die
+P71.CA[A9].hdmi_caa9_dummy_lsb	71	0x71CA	0xA9	HDMIRX_P_PKT_VAR_FLAGS	hdmi_caa9_dummy_lsb	4:0	RO	0								compile		P02.CA[A9] on RL6492, not tried on this die
+P71.CA[AA]	71	0x71CA	0xAA	HDMIRX_P_PKT_VAR3		7:0	-	0xFF					packet variation status / enables of gamut-metadata and AVI sub-fields			compile		P02.CA[AA] on RL6492, not tried on this die
+P71.CA[AA].chg_avi_enc_en	71	0x71CA	0xAA	HDMIRX_P_PKT_VAR3	chg_avi_enc_en	7	RW	1								compile		P02.CA[AA] on RL6492, not tried on this die
+P71.CA[AA].chg_avi_itc_en	71	0x71CA	0xAA	HDMIRX_P_PKT_VAR3	chg_avi_itc_en	6	RW	1								compile		P02.CA[AA] on RL6492, not tried on this die
+P71.CA[AA].chg_avi_q_en	71	0x71CA	0xAA	HDMIRX_P_PKT_VAR3	chg_avi_q_en	5	RW	1								compile		P02.CA[AA] on RL6492, not tried on this die
+P71.CA[AA].chg_vsc_video_en	71	0x71CA	0xAA	HDMIRX_P_PKT_VAR3	chg_vsc_video_en	4	RW	1								compile		P02.CA[AA] on RL6492, not tried on this die
+P71.CA[AA].chg_vsc_vic_en	71	0x71CA	0xAA	HDMIRX_P_PKT_VAR3	chg_vsc_vic_en	3	RW	1								compile		P02.CA[AA] on RL6492, not tried on this die
+P71.CA[AA].chg_gmt_gmt_en	71	0x71CA	0xAA	HDMIRX_P_PKT_VAR3	chg_gmt_gmt_en	2	RW	1								compile		P02.CA[AA] on RL6492, not tried on this die
+P71.CA[AA].chg_gmt_gbd_en	71	0x71CA	0xAA	HDMIRX_P_PKT_VAR3	chg_gmt_gbd_en	1	RW	1								compile		P02.CA[AA] on RL6492, not tried on this die
+P71.CA[AA].chg_gmt_nexf_en	71	0x71CA	0xAA	HDMIRX_P_PKT_VAR3	chg_gmt_nexf_en	0	RW	1								compile		P02.CA[AA] on RL6492, not tried on this die
+P71.CA[AB]	71	0x71CA	0xAB	HDMIRX_P_PKT_VAR4		7:0	-	0xE0					packet variation status / enables of gamut-metadata and AVI sub-fields			compile		P02.CA[AB] on RL6492, not tried on this die
+P71.CA[AB].chg_gmt_cgsn_en	71	0x71CA	0xAB	HDMIRX_P_PKT_VAR4	chg_gmt_cgsn_en	7	RW	1								compile		P02.CA[AB] on RL6492, not tried on this die
+P71.CA[AB].chg_gmt_psc_en	71	0x71CA	0xAB	HDMIRX_P_PKT_VAR4	chg_gmt_psc_en	6	RW	1								compile		P02.CA[AB] on RL6492, not tried on this die
+P71.CA[AB].chg_gmt_nocmt_en	71	0x71CA	0xAB	HDMIRX_P_PKT_VAR4	chg_gmt_nocmt_en	5	RW	1								compile		P02.CA[AB] on RL6492, not tried on this die
+P71.CA[AB].hdmi_caab_dummy_lsb	71	0x71CA	0xAB	HDMIRX_P_PKT_VAR4	hdmi_caab_dummy_lsb	4:0	RO	0								compile		P02.CA[AB] on RL6492, not tried on this die
+P71.CA[AF]	71	0x71CA	0xAF	HDMIRX_P_BED_MODE		7:0	-	0					MAC bit-error detection: enable, result load, period type			compile		P02.CA[AF] on RL6492, not tried on this die
+P71.CA[AF].rsv7_6	71	0x71CA	0xAF	HDMIRX_P_BED_MODE	Reserved	7:6	RSV	0								compile		P02.CA[AF] on RL6492, not tried on this die
+P71.CA[AF].bed_dbuf_rd_en	71	0x71CA	0xAF	HDMIRX_P_BED_MODE	bed_dbuf_rd_en	5	RW	0	OFF=0x0;ON=0x1				a write of 1 loads the results B1 and B6, which hold their value until the next one; the bit clears itself and reads 0 at once			compile		P02.CA[AF] on RL6492, named values too, not tried on this die
+P71.CA[AF].coef_update_en	71	0x71CA	0xAF	HDMIRX_P_BED_MODE	coef_update_en	4	RW4	0			unknown					compile		P02.CA[AF] on RL6492, not tried on this die
+P71.CA[AF].bed_en	71	0x71CA	0xAF	HDMIRX_P_BED_MODE	bed_en	3	RW4	0	OFF=0x0;ON=0x1		unknown		bit-error detection on; off sets both results to 0			compile		P02.CA[AF] on RL6492, named values too, not tried on this die
+P71.CA[AF].af_dummy_bit2	71	0x71CA	0xAF	HDMIRX_P_BED_MODE	af_dummy_bit2	2	RW	0								compile		P02.CA[AF] on RL6492, not tried on this die
+P71.CA[AF].bed_cnt_type	71	0x71CA	0xAF	HDMIRX_P_BED_MODE	bed_cnt_type	1:0	RW	0	FRAME=0x0				unit of the counting period: 0 input frames; the databases also list 1 lines, 2 absolute time (not tried)			compile		P02.CA[AF] on RL6492, named values too, not tried on this die
+P71.CA[B1]	71	0x71CA	0xB1	HDMIRX_P_BED_LINES		7:0	-	0					MAC bit-error detect: error lines accumulated in one valid period			compile		P02.CA[B1] on RL6492, not tried on this die
+P71.CA[B1].rsv7_6	71	0x71CA	0xB1	HDMIRX_P_BED_LINES	Reserved	7:6	RSV	0								compile		P02.CA[B1] on RL6492, not tried on this die
+P71.CA[B1].acc_err_cnt	71	0x71CA	0xB1	HDMIRX_P_BED_LINES	acc_err_cnt	5:0	RO	0					lines of one counting period over the disparity limit of CA[B0], saturates at 3F			compile		P02.CA[B1] on RL6492, not tried on this die
+P71.CA[B5]	71	0x71CA	0xB5	HDMIRX_P_BED_CTRL		7:0	-	0					bit-error-detect counter period (7:6) and RSV packet IRQ enables (3:0)			compile		P02.CA[B5] on RL6492, not tried on this die
+P71.CA[B5].bed_cnt_period	71	0x71CA	0xB5	HDMIRX_P_BED_CTRL	bed_cnt_period	7:6	RW	0	X1=0x0;X2=0x1;X4=0x2;X8=0x3				length of the counting period: 1, 2, 4 or 8 frames with bed_cnt_type FRAME			compile		P02.CA[B5] on RL6492, named values too, not tried on this die
+P71.CA[B5].b5_dummy_bit54	71	0x71CA	0xB5	HDMIRX_P_BED_CTRL	b5_dummy_bit54	5:4	RW	0								compile		P02.CA[B5] on RL6492, not tried on this die
+P71.CA[B5].hmdi_rsvirq_en	71	0x71CA	0xB5	HDMIRX_P_BED_CTRL	hmdi_rsvirq_en	3:0	RW	0								compile		P02.CA[B5] on RL6492, not tried on this die
+P71.CA[B6]	71	0x71CA	0xB6	HDMIRX_P_BED_COUNT		7:0	-	0					MAC bit-error detect: errors counted in video and data-island periods			compile		P02.CA[B6] on RL6492, not tried on this die
+P71.CA[B6].data_err_cnt	71	0x71CA	0xB6	HDMIRX_P_BED_COUNT	data_err_cnt	7:0	RO	0					errors of one counting period in video and data-island periods, saturates at FF; 0 on a clean link			compile		P02.CA[B6] on RL6492, not tried on this die
+P71.CA[B8]	71	0x71CA	0xB8	HDMIRX_P_BED_IRQ		7:0	-	0					bit-error-detect flags (W1C 7:6), IRQ enables (5:4), watchdog enables (1:0)			compile		P02.CA[B8] on RL6492, not tried on this die
+P71.CA[B8].data_err_irq_flag	71	0x71CA	0xB8	HDMIRX_P_BED_IRQ	data_err_irq_flag	7	W1C	0								compile		P02.CA[B8] on RL6492, not tried on this die
+P71.CA[B8].acc_err_irq_flag	71	0x71CA	0xB8	HDMIRX_P_BED_IRQ	acc_err_irq_flag	6	W1C	0								compile		P02.CA[B8] on RL6492, not tried on this die
+P71.CA[B8].data_err_irq_en	71	0x71CA	0xB8	HDMIRX_P_BED_IRQ	data_err_irq_en	5	RW	0								compile		P02.CA[B8] on RL6492, not tried on this die
+P71.CA[B8].acc_err_irq_en	71	0x71CA	0xB8	HDMIRX_P_BED_IRQ	acc_err_irq_en	4	RW	0								compile		P02.CA[B8] on RL6492, not tried on this die
+P71.CA[B8].b8_dummy_bit32	71	0x71CA	0xB8	HDMIRX_P_BED_IRQ	b8_dummy_bit32	3:2	RW	0								compile		P02.CA[B8] on RL6492, not tried on this die
+P71.CA[B8].data_err_wd_en	71	0x71CA	0xB8	HDMIRX_P_BED_IRQ	data_err_wd_en	1	RW	0								compile		P02.CA[B8] on RL6492, not tried on this die
+P71.CA[B8].acc_err_wd_en	71	0x71CA	0xB8	HDMIRX_P_BED_IRQ	acc_err_wd_en	0	RW	0								compile		P02.CA[B8] on RL6492, not tried on this die
+P71.CD	71	0x71CD		HDMIRX_PKT_ADDR		7:0	-	0					packet storage SRAM address (InfoFrame bytes)			compile		P02.CD on RL6492, not tried on this die
+P71.CD.apss	71	0x71CD		HDMIRX_PKT_ADDR	apss	7:0	RW	0								compile		P02.CD on RL6492, not tried on this die
+P71.CE	71	0x71CE		HDMIRX_PKT_DATA		7:0	-	0					packet storage SRAM data			compile		P02.CE on RL6492, not tried on this die
+P71.CE.dpss	71	0x71CE		HDMIRX_PKT_DATA	dpss	7:0	RO	0								compile		P02.CE on RL6492, not tried on this die
+P71.CE[04].byte	71	0x71CE	0x04	HDMIRX_AVI_BYTE1	byte	7:0	RO	-					AVI InfoFrame data byte 1: colour format Y (bits 6:5: 0 RGB, 1 YCbCr 4:2:2, 2 YCbCr 4:4:4, 3 YCbCr 4:2:0), scan info (bits 1:0)			compile		P02.CE[04] on RL6492, not tried on this die

@@ -31,7 +31,8 @@ stateDiagram-v2
     RXS_GLITCH --> RXS_LOST: clock out of the window
     RXS_LOCKED --> RXS_GLITCH: the receive path DP with the picture shown (DP builds)
     RXS_GLITCH --> RXS_LOCKED: the receive path HDMI again after DP, the feed moved (DP builds)
-    RXS_OOR --> RXS_LOST: clock changed
+    RXS_OOR --> RXS_LOST: clock changed or gone
+    RXS_OOR --> RXS_VERIFY: colour format or depth now taken, or DVI, on the same clock
     RXS_LOST --> RXS_WAIT_CLK: video off, detector restarted
     RXS_LOST --> RXS_SLEEP: the same in power saving with the display clock stopped (not in DP builds)
     RXS_WAIT_CLK --> RXS_SLEEP: no clock, power saving with the display clock stopped (not in DP builds)
@@ -43,7 +44,7 @@ state the code enters (`rx_go(RXS_...)`) has no arrow into it.
 
 ## Sub-steps
 
-`RXS_PHY`, `RXS_VERIFY`, `RXS_MEASURE` and `RXS_SLEEP` run in sub-steps (`rx.step`, reset by every state change):
+`RXS_PHY`, `RXS_VERIFY`, `RXS_MEASURE`, `RXS_SLEEP` and `RXS_OOR` run in sub-steps (`rx.step`, reset by every state change):
 
 - `RXS_PHY`: `RXP_BEGIN` (count -> rate -> band, lock begin) -> `RXP_LOCK` (PHY lock steps until done or failed)
   -> `RXP_LEARN` (CDR / EQ learning, design:cdr-learning: the grid search under a level-2 park, the cached cell of this rate
@@ -55,8 +56,11 @@ state the code enters (`rx_go(RXS_...)`) has no arrow into it.
   init) -> `RXZ_LOOK` (at most 60 ms for a stable clock, then `RXS_PHY`; none: `RXZ_OFF` again). A group that does not
   come up: asleep again until the next look. The M2PLL is off in `RXZ_OFF` (P10) and starts before `RXZ_UP`; a PLL that
   does not start: asleep again too.
+- `RXS_OOR` (`spec/power/power.md` P4b), a look every 100 ms: `RXO_CARD` (the refused card is asked for once the
+  backlight is on) -> `RXO_STAY` (it was; the clock is still watched). After a refused colour format or depth each look
+  reads the AVI and the depth again; `RXS_VERIFY` follows when they are taken.
 
-The check `tests/host/test_state_docs.py` also fails when a sub-step constant (`RXP_*`, `RXV_*`, `RXM_*`, `RXZ_*` of
+The check `tests/host/test_state_docs.py` also fails when a sub-step constant (`RXP_*`, `RXV_*`, `RXM_*`, `RXZ_*`, `RXO_*` of
 `svc/svc_hdmi.c`) is missing here.
 
 ```mermaid
@@ -98,10 +102,12 @@ that wait for the detector go on with the polling period at once (`rx_watch_agai
 In `RXS_LOCKED` the service looks at the on-line measure every `RX_STEP_POLL_MS` (storm guard: `RX_POLL_MS`). With the
 detector count inside its window, a pop that does not count, no pop for `MEASURE_WAIT_MS`, a pop on another timing, a
 new on-line range flag or (after svc_disp's `EV_DISP_ARMED`) a scaler fault or a display watchdog trip enters
-`RXS_GLITCH` and posts `EV_IN_GLITCH`: svc_disp parks the picture black, nothing of the link is written. N_ok pops on
-the held timing (`GLITCH_NOK_FAST_FRAMES` at `GLITCH_NOK_EDGE_HZ` or more, else `GLITCH_NOK_SLOW_FRAMES`) post
-`EV_IN_RESUME`. `GLITCH_ESCALATE_MS` without that return, or `POP_AGREE` agreeing pops on another timing, post
-`EV_IN_LOST` and measure again (`RXS_MEASURE`) on the locked link; a count out of the window is the loss path.
+`RXS_GLITCH` and posts `EV_IN_GLITCH`: svc_disp parks the picture black, nothing of the link is written. A pop with an
+error flag (P30.03) also stops the off-line measure and the next look starts it again, because a digital overflow stays
+in every result until then (`measure_watch_poll()`). N_ok pops on the held timing (`GLITCH_NOK_FAST_FRAMES` at
+`GLITCH_NOK_EDGE_HZ` or more, else `GLITCH_NOK_SLOW_FRAMES`) post `EV_IN_RESUME`. `GLITCH_ESCALATE_MS` without that
+return, or `POP_AGREE` agreeing pops on another timing, post `EV_IN_LOST` and measure again (`RXS_MEASURE`) on the
+locked link; a count out of the window is the loss path.
 
 ## Receive path away (DP builds, spec/dp/README.md "Input select")
 

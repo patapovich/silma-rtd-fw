@@ -10,14 +10,14 @@ right after the SETB EA (the core takes no interrupt between the two). ucsim sto
 
 An image without k_idle (DEBUG DP, kernel/k.h K_IDLE_IMAGE) passes with a note.
 """
-import re, sys
+import os, re, sys
 
 import ucsim_bank
 from ucsim_tick import noi_addr
 
 MARK = 0xD8F0       # unused XDATA byte: marker between the cases
 SP0 = 0x90          # stack pointer before the pushed return address
-PEND = 24           # bytes of k_pending
+K_H = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'kernel', 'k.h')
 IDL = [0x43, 0x87, 0x01]    # ORL PCON,#01
 SETB_EA = [0xD2, 0xAF]
 EA_ONLY = 0x80      # IE: EA = 1, every source off
@@ -25,6 +25,15 @@ EA_ONLY = 0x80      # IE: EA = 1, every source off
 
 def fill(kind, addr, vals):
     return 'set memory %s 0x%x %s\n' % (kind, addr, ' '.join('0x%02x' % v for v in vals))
+
+
+def pending_bytes():
+    """the size of k_pending: two bytes for each service of kernel/k.h, not a number of this test"""
+    with open(K_H) as f:
+        n = re.search(r'^#define SVC_COUNT\s+(\d+)u$', f.read(), re.M)
+    if n is None:
+        sys.exit('ucsim_idle: no plain number SVC_COUNT in kernel/k.h')
+    return 2 * int(n.group(1))
 
 
 def main():
@@ -45,15 +54,16 @@ def main():
         print('FAIL: ucsim_idle: no SETB EA with ORL PCON,#01 right after it in k_idle')
         return 1
     stop = func + at
+    pend_n = pending_bytes()
     # name, pending byte set (index or None), raw bits, tick low byte minus the pass's, idles?
     cases = [('nothing waits', None, 0, 0, True)]
-    cases += [('pending byte %d' % i, i, 0, 0, False) for i in range(PEND)]
+    cases += [('pending byte %d' % i, i, 0, 0, False) for i in range(pend_n)]
     cases += [('raw bit %d' % b, None, 1 << b, 0, False) for b in range(8)]
     cases += [('tick + %d' % d, None, 0, d, False) for d in (1, 128, 255)]
     c = 'break 0x0000\nbreak 0x%04x\n' % stop
     for k, (_n, pend, raw, dt, _w) in enumerate(cases):
         c += fill('xram', MARK, [k])
-        c += fill('xram', sym['_k_pending'], [0x10 if i == pend else 0 for i in range(PEND)])
+        c += fill('xram', sym['_k_pending'], [0x10 if i == pend else 0 for i in range(pend_n)])
         c += fill('xram', sym['_k_pass_tick'], [0xF0, 0x12])
         c += fill('iram', sym['_k_tick'], [0x00, 0x01, 0x12, (0xF0 + dt) & 0xFF])
         c += fill('iram', sym['_k_raw'], [raw]) + fill('sfr', 0xA8, [EA_ONLY])

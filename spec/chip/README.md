@@ -22,15 +22,19 @@ Chips: `rl6492/` (RTD2556VD, the PCB800869) and `rl6432/` (RTD2556T, compile che
   verb moves into a block's C file or the register gets its row here.
 - **It is the start of a port.** `rl6432/regs.tsv` holds, at that chip's addresses, the registers of the first level: core,
   watchdog, clocks, DDC channels with channel 3, debug slave, flash port, power groups, port pins, key ADC, and the eDP
-  transmitter with its AUX channel, and of the HDMI input what a clock count, a lock of its PHY and the measure of the picture need. Scaler, OSD, colour and the rest of the
-  receivers are not in it. `rl6432/boot.tsv` has the memory
-  map, `rl6432/power.md` the power groups and their order.
+  transmitter with its AUX channel. For the full firmware it also has the scaler, the OSD, the colour stages, the HDMI
+  receiver, the picture measure and the transmitter clock, each register under the name the shared code uses. Not in it:
+  audio, HDCP, the role of a pin, the display PLL under its shared names, and the eFuse (page 24, left out on purpose: no
+  code for this chip can name it). `rl6432/boot.tsv` has the memory map, `rl6432/power.md` the power groups and their order.
 
 What a row of `rl6432/regs.tsv` says and does not say:
 
 - The layout and the reset values come from the register databases (`own-die-db`, or `same-name-same-address` on pages 9C and
   9D, which the database of the die lacks). A field name shared with the RL6492 table is there only where the bits agree.
 - Named values are those Silma uses on the RL6492. None was tried on this die.
+- The HDMI receiver rows are those of page 71, the receiver of digital port D2; a row that says "not tried on this die" is
+  layout only. Where the two chips differ the row says so (gate byte `CLK_DCLK_GATE1` at 0x01DB, no read select at the OSD
+  port, one input gamma table, an 8-bit lane count).
 - A port pin has no role name, only its port number: the role is a fact of a board. The four exceptions (`SYS_PIN_PANEL_VCC`,
   `SYS_PIN_BL_EN`, `SYS_PIN58_FN`, `SYS_PIN83_FN`) are names that shared headers ask for.
 

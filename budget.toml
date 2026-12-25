@@ -77,9 +77,10 @@ bank7_source = "2026-12-20 (layout L1b growth bank, UP.L1B.MAP); layout L0 2026-
 # map images; the pool generator keeps these bytes of bank 7 for code [a DEBUG image's audio code is 6.4 KB
 # (2026-12-23), a DEBUG image of layout L1b has the updater there too, every image the keys service (2.2 KB)]
 bank7_code_reserve_bytes = 16640
-# the images with the audio output (tools/osd_design.py INPUTS 'audio', docs/banking.md "Bank 7") hold the audio code
-# there too: 21 KB in the DEBUG image of layout L1b with the updater, the keys service and the pool's reader
-bank7_code_reserve_audio_bytes = 21184
+# the one-input images with the audio output (tools/osd_design.py INPUTS 'audio', docs/banking.md "Bank 7") hold the audio code
+# there too: 28.2 KB in the DEBUG image of layout L1b with the updater, the keys service and the pool's reader (measured
+# 2026-12-24), and the area's margin of 512 bytes
+bank7_code_reserve_audio_bytes = 28850
 
 [areas]
 # Bank 0 code areas (spec/image.md BM1; decision 2026-12-08). The main area (HOME, CSEG, CONST, ... from 0x0080)

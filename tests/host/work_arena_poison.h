@@ -80,9 +80,9 @@ uint8_t __real_upd_confirm(uint32_t id);
 uint8_t __wrap_upd_confirm(uint32_t id);
 
 /* lib/dp_clk.c */
-bool __real_dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw,
+bool __real_dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, uint8_t depth,
 			struct dp_clk XDATA *c);
-bool __wrap_dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw,
+bool __wrap_dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, uint8_t depth,
 			struct dp_clk XDATA *c);
 
 #endif /* SILMA_TESTS_HOST_WORK_ARENA_POISON_H */

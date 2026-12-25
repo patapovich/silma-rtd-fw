@@ -738,12 +738,13 @@
  * and stream flags (v = 0 or 1, not used), AUDIO_STORE 16 bytes of the packet store from address v,
  * AUDIO_EDID the served EDID without / with the audio blocks (v = 0 / 1) and a hot-plug low pulse
  * of 200 ms, until the setting Audio changes or the next restart, AUDIO_OUT the audio output down /
- * up (v = 0 / 1; up = volume 0), AUDIO_GEN the stream / the internal sine generator (v = 0 / 1),
- * AUDIO_VOL volume v = 0-100, bit 7 = mute, AUDIO_PEAK peak detector threshold v (0 = off),
- * AUDIO_SET the setting Audio v (spec/settings/values.tsv audio: 0 Off, 2 On) as a key change;
- * results in svc_audio_win (svc/svc_audio_dbg.c), in a DP image AUDIO_LOOK reads the receiver on
- * the receive path; the speaker amplifier stays muted; DEBUG images only (LAB images refuse it: no
- * room); safe mode refused
+ * up (v = 0 / 1; up = volume 0), AUDIO_GEN the stream / the internal sine generator (v = 0 / 1; v =
+ * 2 the line-in on a board that has one, spec/audio/README.md S13), AUDIO_VOL volume v = 0-100, bit
+ * 7 = mute, AUDIO_PEAK peak detector threshold v (0 = off), AUDIO_SET the setting Audio v
+ * (spec/settings/values.tsv audio: 0 Off, 2 On) as a key change; results in svc_audio_win
+ * (svc/svc_audio_dbg.c), in a DP image AUDIO_LOOK reads the receiver on the receive path; the
+ * speaker amplifier stays muted; DEBUG images only (LAB images refuse it: no room); safe mode
+ * refused
  */
 #define DBG_CMD_AUDIO       0x48u
 #define DBG_CMD_AUDIO_NARGS 3u

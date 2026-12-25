@@ -1185,8 +1185,9 @@ def test_class_order():
 
 
 def test_dp_variant():
-    """the DP input variant (osd_design.INPUTS 'dp', spec/osd/menu_dp.tsv): the rows of menu.tsv in the same order (an
-    overlay row replaces its row in place) and the input select on the first page above LED, its pool in banks 3, 4,
+    """the DP input variant (osd_design.INPUTS 'dp', spec/osd/menu_dp.tsv, menu_audio.tsv): the rows of menu.tsv in the
+    same order (an overlay row replaces its row in place), the input select and the page row Audio on the first page above
+    LED, its pool in banks 3, 4,
     7 within each bank's room, every section inside its bank's part, details Input as enum records without a
     dash (HDMI | USB-C, built HDMI) walked like test_enum_table; an overlay row that is not one menu.tsv row fails"""
     base, data = D.load_all(), D.load_all(inputs='dp')
@@ -1195,11 +1196,14 @@ def test_dp_variant():
         rows = [(r['kind'], r['label']) for r in D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)]
         if page == 'menu':
             i = rows.index(('item', 'Input'))
-            assert rows[i + 1] == ('item', 'LED'), rows
-            rows = rows[:i] + rows[i + 1:]
+            assert rows[i + 1:i + 3] == [('item', 'Audio'), ('item', 'LED')], rows
+            rows = rows[:i] + rows[i + 2:]
         assert rows == [(r['kind'], r['label']) for r in D.load_menu(base['menu_path'], page, D.RELEASE_VERSION)]
     pic = [r for r in D.load_menu(data['menu_path'], 'menu', D.RELEASE_VERSION) if r['label'] == 'Input'][0]
     assert (pic['value'], pic['choices'], pic['state']) == ('Auto', 'Auto|HDMI|USB-C', 'normal')
+    # the page Audio is the one of the other images
+    assert D.load_menu(data['menu_path'], 'audio', D.RELEASE_VERSION) == D.load_menu(
+        D.load_all(inputs='audio')['menu_path'], 'audio', D.RELEASE_VERSION)
     data, (stream, progs, db, npool) = stream_of('dp')
     rooms = D.pool_rooms(banks=data['pool_banks'])
     assert [b for b, _, _ in stream.parts] == [3, 4, 7]
@@ -1239,7 +1243,7 @@ def test_dp_variant():
 
 
 def test_audio_variant():
-    """the input variant of the images with the audio output (osd_design.INPUTS 'audio', spec/osd/menu_audio.tsv): the
+    """the input variant of the one-input images with the audio output (osd_design.INPUTS 'audio', spec/osd/menu_audio.tsv): the
     menu.tsv rows of every page plus one page row above LED, the page Audio after the setting pages (the page codes
     before it stay), every select record and value of the page, the pool within each bank's room (bank 7 with the
     variant's own code reserve), and a `before` that names no row fails"""

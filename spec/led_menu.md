@@ -11,7 +11,7 @@ the design; the code stage follows it (section "Code plan").
 | state | when (`power/power.md`) | factory look (PCB800869) | default (the factory look) |
 |---|---|---|---|
 | Picture | the picture is on (EV_LED_ACTIVE, `board/pcb800869.md` "M2 states" picture active) | green steady | Green, Steady, 100 % |
-| Searching | the published timing went away or never came, before power saving (P1, D2; M0 RUN), also an input outside the mode list (RXS_OOR: panel on, "not supported" card) | red steady | Red, Steady, 100 % |
+| Searching | the published timing went away or never came, before power saving (P1, D2; M0 RUN), also an input the display refuses or one outside the mode list (RXS_OOR), and the time from the wake of the power saving by a source to the picture (`power/power.md` P4, KW7) | red steady | Red, Steady, 100 % |
 | No signal | power saving after `nosignal` (P2, EV_LED_SAVE), and a key wake without a source (BL-164: the LED keeps the no-signal look while the panel is awake) | red steady | Red, Steady, 100 % |
 
 Not user states: BOOT (both dark), the DEBUG hold-off (both lit) and SAFE (red blinks every 500 ms) keep

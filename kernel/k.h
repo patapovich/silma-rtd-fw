@@ -14,10 +14,11 @@
 
 /*
  * the DEBUG lock of the backlight PWM to the display frames (C5 4D, spec/backlight.md "Frame lock")
- * is in this image: needs the PWM; DP images have no XDATA for its log
+ * is in this image: needs the PWM; DP images and a chip with a small XDATA (lib/extras_image.h)
+ * have no XDATA for its log
  */
 #if defined(SILMA_DEBUG) && SILMA_DEBUG && defined(SILMA_BL_PWM) && SILMA_BL_PWM && \
-	!(defined(SILMA_DP) && SILMA_DP)
+	!(defined(SILMA_DP) && SILMA_DP) && !defined(SILMA_NO_EXTRAS)
 #define SILMA_BL_SYNC 1
 #else
 #define SILMA_BL_SYNC 0
@@ -49,7 +50,9 @@
 #define SVC_KEYS   9u  /* M3: key reading (svc/svc_keys.c) */
 #define SVC_SET    10u /* M3: settings store and log (svc/svc_set.c) */
 #define SVC_DDCCI  11u /* M3: DDC/CI by turns with 0x35 on slave 0 (svc/svc_ddcci.c) */
-#define SVC_COUNT  12u
+#define SVC_AUDIO  12u /* MA: audio output (svc/svc_audio_ev.c); not linked in LAB */
+/* the same in every image: kernel/idle.s has the size of k_pending as a number */
+#define SVC_COUNT  13u
 #define SVC_KERNEL 0xFFu /* k_cur_svc while no service runs */
 
 /* ---- events: bit numbers 0..7 per service */
@@ -59,7 +62,6 @@
 #define EV_DBG_CMD 2u /* SVC_DBG: a debug command from INT1 */
 #define EV_SAFE    3u /* SVC_LED: safe mode */
 #define EV_BL_SYNC 3u /* SVC_DBG: TMR_BL_SYNC, the next phase sample of the backlight PWM */
-#define EV_AUDIO   5u /* SVC_DBG: TMR_AUDIO, the next step of the audio output */
 #define EV_HOLDOFF 4u /* SVC_LED: DEBUG cold-boot hold-off */
 #define EV_STABLE  3u /* SVC_BOOT: 30 s in RUN */
 #define EV_PERIOD  2u /* SVC_STATUS: periodic work */
@@ -186,8 +188,8 @@
  */
 #define EV_OSD_KEYWAKE 12u
 /*
- * posted by SVC_DISP: the mode policy refused a new lock or mode, the no signal card in its
- * unsupported form (design:refusal-card; the next free SVC_OSD bit)
+ * posted by SVC_DISP with the backlight on: the mode policy or the receiver refused a new lock or
+ * mode, the refused card (design:refusal-card; the next free SVC_OSD bit)
  */
 #define EV_OSD_UNSUPP 13u
 /*
@@ -240,7 +242,7 @@ STATIC_ASSERT(EV_OSD_UNSUPP < EV_BITS, "an event bit number is above the pending
 #if SILMA_BL_SYNC
 #define TMR_BL_SYNC 16u /* SVC_DBG (event EV_BL_SYNC): the display edge of a phase sample */
 #endif
-/* SVC_DBG (event EV_AUDIO): the step of the audio output, the last timer where it is linked */
+/* SVC_AUDIO: the step of the audio output, the last timer where it is linked */
 #define TMR_AUDIO (16u + SILMA_BL_SYNC)
 #define TMR_COUNT (16u + SILMA_BL_SYNC + SILMA_AUDIO_OUT)
 #endif
@@ -294,7 +296,7 @@ extern uint16_t XDATA k_pass_tick;
  */
 extern uint16_t XDATA k_pending[SVC_COUNT];
 /* the size of k_pending (PEND_LEN of kernel/idle.s) */
-#define K_PENDING_BYTES 24u
+#define K_PENDING_BYTES 26u
 /**
  * k_idle() - sleep until the next interrupt when the pass has left nothing to do (design:idle)
  *

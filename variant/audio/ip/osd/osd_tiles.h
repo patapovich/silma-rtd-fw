@@ -462,7 +462,7 @@
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 4815u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
-#define OSD_TILE_PACKED_BYTES 28652u
+#define OSD_TILE_PACKED_BYTES 30538u
 /*
  * the tile pool, whole tiles filled bank after bank, behind them in the last bank the large map
  * images of the programs (spill_secs): code bank OSD_TILE_POOL_BANK (osd_tile_pool,
@@ -479,8 +479,8 @@
 #define OSD_TILE_POOL4_BYTES 11616u
 #define OSD_TILE_POOL4_SIZE  11616u
 #define OSD_TILE_POOL7_BANK  7u
-#define OSD_TILE_POOL7_BYTES 5132u
-#define OSD_TILE_POOL7_SIZE  5132u
+#define OSD_TILE_POOL7_BYTES 3246u
+#define OSD_TILE_POOL7_SIZE  3246u
 /* zero-run control byte: c >= this = c - 0x7F zeros, else c + 1 literals [zr_pack] */
 #define OSD_TILE_ZR_RUN 0x80u
 

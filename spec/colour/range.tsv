@@ -4,7 +4,7 @@
 # channel, 12-bit in and out (a sibling register text). The values below are computed, not taken from another firmware:
 # (`table 0xF06E 1192` lists all 256 levels).
 name	value	unit	meaning
-auto	0	-	setting: limited when the source says so (AVI Q1:Q0), else by the video format (CTA-861 VIC: VIC 0 and 1 full, every other VIC limited); DVI and DP inputs full
+auto	0	-	setting: limited when the source says so (AVI Q1:Q0), else by the video format (CTA-861 VIC: VIC 0 and 1 full, every other VIC limited), on a DP input by the range bit of its stream attributes; DVI inputs full
 limited	1	-	setting: always expand 16-235 to 0-255
 full	2	-	setting: never expand
 setting_max	2	-	highest setting code

@@ -31,6 +31,11 @@
 #define LED_PWM_DIM25 25u
 #define LED_PWM_DIM50 50u
 
+#ifdef SILMA_NO_LEDS
+/* a board whose module list lacks the drivers (spec/build/modules.tsv): nothing to write */
+#define led_pwm_on(duty) ((void)(duty))
+#define led_pwm_off(lit) ((void)(lit))
+#else
 /**
  * led_pwm_on() - drive the red LED by PWM0 with a duty
  * @duty: lit counts of the 4096-count period, below LED_PWM_PERIOD
@@ -52,5 +57,6 @@ void led_pwm_on(uint16_t duty);
  * Context: main context.
  */
 void led_pwm_off(uint8_t lit);
+#endif
 
 #endif /* SILMA_HAL_LED_PWM_H */

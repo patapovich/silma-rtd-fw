@@ -17,7 +17,7 @@
 # make regs                                          chip/<chip>/fields.h and sfr.h from spec/chip/<chip>/regs.tsv,
 #                                                    every chip, and the register book docs/regbook/
 # make compile-rl6432 [DEBUG=1 [LAB=1]]             svc/ and lib/ against chip/rl6432/ (compile check, gate chipcompile)
-# make seq                                           chip/<chip>/seq_tables.c and .h from spec/seq/tables.tsv
+# make seq                                           chip/<chip>/seq_tables.c and .h from spec/seq/tables*.tsv, every chip
 # make rxphy                                         chip/$(CHIP)/rxphy_bands.c and .h from spec/video/band_rows.tsv
 # make coef                                          chip/<chip>/scaler_coef.c and .h from spec/video/scaler_coef.tsv, every chip
 # make dither                                        ip/colour/dither_tables.c and .h from spec/colour/dither_tables.tsv
@@ -29,7 +29,7 @@
 # make pdcfg                                         board/$(BOARD)/pd_cfg.c and .h from spec/dp/pd_cfg.tsv
 # make hdcpcfg                                       board/$(BOARD)/hdcp_cfg.h from spec/board/$(BOARD)_hdcp.tsv
 # make audiocfg                                      board/<board>/audio_cfg.h from spec/board/<board>_audio.tsv
-# make audio-configs                                 compile check: DEBUG links with digital audio outputs and with none
+# make audio-configs                                 compile check: DEBUG links with digital audio outputs, with a line-in and with no output
 # make panel                                         panel/$(PANEL).c from spec/panel/$(PANEL).tsv
 # make modules                                       mk/modules.mk (the module lists) from spec/build/modules.tsv
 #
@@ -102,17 +102,22 @@ ifeq ($(PANEL),)
 $(error board/$(BOARD)/board.mk does not set PANEL)
 endif
 # a board with only a first image yet (FIRST_ONLY := 1 in its board.mk): no EDID, DP or HDCP files, no pin table, so no
-# other target can work for it
+# other target can work for it. The goal link is the exception: it compiles and links the full module list and stops
+# there (no gate, no packed image). A file the board does not have yet comes from the board STANDIN names, and the
+# blocks of a die without a driver yet are stand-ins that report a fault (docs/porting-guide.md)
 ifeq ($(FIRST_ONLY),1)
-ifneq ($(filter-out first,$(if $(MAKECMDGOALS),$(MAKECMDGOALS),all)),)
+ifneq ($(filter-out first link,$(if $(MAKECMDGOALS),$(MAKECMDGOALS),all)),)
 $(error board $(BOARD) has a first image only: make first BOARD=$(BOARD) (spec/first.md))
 endif
+ifeq ($(STANDIN),)
+$(error board/$(BOARD)/board.mk does not set STANDIN (the board whose files a link takes for the missing ones))
 endif
-# the kind of audio output (AUDIO of board.mk: dac, dout, none; design:audio). AUDIO= on the command line builds the
+endif
+# the kind of audio output (AUDIO of board.mk: dac, linein, dout, none; design:audio). AUDIO= on the command line builds the
 # compile-only description tests/host/boards/audio_<kind>/ in place of the board's own (own build folder, `make audio-configs`):
 # a check that the audio modules do not depend on this board's DAC, never an image for a board
-ifneq ($(filter-out dac dout none,$(AUDIO))$(words $(AUDIO)),1)
-$(error AUDIO must be dac, dout or none (board/$(BOARD)/board.mk))
+ifneq ($(filter-out dac linein dout none,$(AUDIO))$(words $(AUDIO)),1)
+$(error AUDIO must be dac, linein, dout or none (board/$(BOARD)/board.mk))
 endif
 AUDIO_TRY := $(if $(filter command%,$(origin AUDIO)),$(filter-out dac,$(AUDIO)))
 AUDIO_DIR := $(if $(AUDIO_TRY),tests/host/boards/audio_$(AUDIO_TRY),board/$(BOARD))
@@ -174,16 +179,21 @@ AS      := $(SDCC_BIN)/sdas8051
 # equals a fresh generation)
 MODULES_MK := $(wildcard mk/modules.mk)
 include mk/modules.mk
+# goal link of a FIRST_ONLY board: the sources of the board that do not exist yet are those of the board STANDIN
+ifeq ($(FIRST_ONLY),1)
+standin = $(foreach s,$(1),$(if $(wildcard $(s)),$(s),$(patsubst board/$(BOARD)/%,board/$(STANDIN)/%,$(s))))
+$(foreach l,CSRCS HICODE_SRCS HICONST_SRCS $(foreach n,1 2 3 4 5 6 7,BANK$(n)_SRCS),$(eval $(l) := $$(call standin,$$($(l)))))
+endif
 # The OSD page stream and the firmware menu of the build's input variant (spec/osd/README.md "Input rows in DP
 # builds"): DP builds compile the generated files of variant/dp/ (tools/gen_osd_page.py --tiles --inputs dp,
 # tools/gen_keys.py) in place of those of ip/osd/ and board/<board>/, and CFLAGS puts -Ivariant/dp and
 # -Ivariant/dp/board/<board> first, so "ip/osd/osd_tiles.h" and "menu_cfg.h" name the variant's headers in every module.
 # Both streams' tile pools end in bank 7: ip/osd/osd_pool7.c (variant/dp/ip/osd/osd_pool7.c in DP builds) and its one
 # reader ip/osd/osd_pool7_read.c (BANK7_SRCS).
-# The images with the page Audio (lib/audio_image.h SILMA_AUDIO_PAGE: DEBUG without LAB and DP; the condition `audio` of
+# The images with the page Audio (lib/audio_image.h SILMA_AUDIO_OUT) with one input (the condition `audio` of
 # spec/build/modules.tsv) compile those of variant/audio/ in the same way: the menu with the page Audio
 # (spec/osd/menu_audio.tsv, spec/osd/README.md "Audio page").
-OSD_VARIANT    := $(if $(filter 1,$(SILMA_DP)),dp,$(if $(filter 1-0,$(DEBUG)-$(SILMA_LAB)),$(if $(filter-out none,$(AUDIO)),audio)))
+OSD_VARIANT    := $(if $(filter 1,$(SILMA_DP)),dp,$(if $(filter 1,$(SILMA_LAB)),,$(if $(filter-out none,$(AUDIO)),audio)))
 OSD_VDIR       := $(if $(OSD_VARIANT),variant/$(OSD_VARIANT)/)
 HDRS  := $(wildcard port/*.h chip/*.h chip/$(CHIP)/*.h hal/*.h kernel/*.h lib/*.h svc/*.h ip/*/*.h panel/*.h board/$(BOARD)/*.h \
 	$(if $(OSD_VDIR),$(OSD_VDIR)ip/osd/*.h $(OSD_VDIR)board/$(BOARD)/*.h))
@@ -199,9 +209,11 @@ COBJS := $(foreach s,$(CSRCS),$(call objname,$(s)))
 OBJS  := $(AOBJS) $(COBJS)
 
 NW_SPEC  := spec/never_write.tsv spec/edp/never_write_panel.tsv spec/video/never_write_video.tsv
-# the images with the infrared decoder (spec/ir/README.md): DEBUG, not LAB, not DP
-IR_IMAGE := $(if $(filter 1,$(SILMA_LAB) $(SILMA_DP)),,$(filter 1,$(DEBUG)))
-DBG_SPEC := spec/debug_peek_allow.tsv spec/debug_poke_allow.tsv spec/edp/debug_peek_allow_panel.tsv \
+# the images with the infrared decoder (spec/ir/README.md): DEBUG with the bench studies, not LAB, not DP
+IR_IMAGE := $(if $(filter 1,$(SILMA_LAB) $(SILMA_DP))$(filter 0,$(MODULES_EXTRAS)),,$(filter 1,$(DEBUG)))
+# the debug slave's allowlists are a chip's: the goal link of a FIRST_ONLY board takes those of its first image
+DBG_DIR  := $(if $(filter 1,$(FIRST_ONLY)),spec/first,spec)
+DBG_SPEC := $(if $(filter 1,$(FIRST_ONLY)),$(wildcard spec/first/debug_*_allow.tsv)) spec/debug_peek_allow.tsv spec/debug_poke_allow.tsv spec/edp/debug_peek_allow_panel.tsv \
 	spec/edp/debug_poke_allow_panel.tsv $(if $(filter 1,$(SILMA_LAB)),spec/edp/debug_poke_allow_lab.tsv \
 	spec/edp/debug_lab_write_allow.tsv \
 	spec/video/lab_write_cdr.tsv) $(if $(filter 1-1,$(DEBUG)-$(SILMA_DP)),spec/dp/debug_peek_allow_dp.tsv) \
@@ -217,7 +229,11 @@ CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm \
 	$(if $(AUDIO_TRY),-I$(AUDIO_DIR)) $(if $(OSD_VDIR),-I$(OSD_VDIR:/=) -I$(OSD_VDIR)board/$(BOARD)) -I. -I$(GEN) -Ichip/$(CHIP) -Iboard/$(BOARD) -DSILMA_DEBUG=$(DEBUG) -DSILMA_LAB=$(SILMA_LAB) -DSILMA_CLK_RUN=$(SILMA_CLK_RUN) \
 	-DSILMA_BL_PWM=$(SILMA_BL_PWM) -DSILMA_DP=$(SILMA_DP) -DSILMA_BUILD_ID=$(BUILD_ID) \
 	-DSILMA_BOARD_$(BOARD)=1 -DSILMA_IDATA_LOC=$(IDATA_LOC)u $(if $(filter l1b,$(LAYOUT)),-DSILMA_LAYOUT_L1B=1) \
-	$(if $(filter svc/svc_upd.c,$(CSRCS)),-DSILMA_UPD=1)
+	$(if $(filter svc/svc_upd.c,$(CSRCS)),-DSILMA_UPD=1) \
+	$(if $(filter 1-0,$(DEBUG)-$(MODULES_EXTRAS)),-DSILMA_NO_EXTRAS=1) $(if $(filter hal/led_soft.c,$(CSRCS)),,-DSILMA_NO_LEDS=1) \
+	$(if $(filter 1,$(FIRST_ONLY)),-DSILMA_STANDIN=1 -Iboard/$(STANDIN))
+# SILMA_NO_EXTRAS: a DEBUG build whose module list has no bench studies (condition extras of spec/build/modules.tsv);
+# SILMA_NO_LEDS: a module list without the LED drivers; SILMA_STANDIN: the goal link of a FIRST_ONLY board
 # SILMA_UPD: the build links the image's updater (svc/svc_upd.c: module table rows l1b, spec/update/protocol.md
 # UP.T.IMAGE); without it the DDC/CI service and the flash engine compile no part of it
 # The build id changes with every source change. Only the modules of BUILD_ID_SRCS get it: the others' compile
@@ -523,10 +539,13 @@ $(KM_B)/km-%.bin: $(KM_B)/km-%.ihx tools/ldr_pack.py
 # moment and reads who the panel is
 # LINK=1: the link look (spec/first.md "The link look"): the panel look that also trains the main link, backlight off
 # COLOUR=1: the colour look (spec/first.md "The colour look"): the link look that also sends plain colours, backlight off
-# LIGHT=1: the colour look that then lights the backlight and shows five colours in turn for 10 minutes, once a start
+# LIGHT=1: the colour look that then lights the backlight and shows five colours in turn for 10 minutes, once a start; with
+# SHOW=1 the show look with the backlight on for 10 minutes from every new picture on
 LIGHT       ?= 0
 ifeq ($(LIGHT),1)
+ifneq ($(filter 1,$(SHOW)),1)
 override COLOUR := 1
+endif
 WHITE_SECONDS ?= 600
 endif
 # HOLD=1: the colour look that then keeps white on for 15 minutes and counts what goes wrong, once a start
@@ -540,6 +559,16 @@ COLOUR      ?= 0
 ifeq ($(COLOUR),1)
 override LINK := 1
 endif
+# SHOW=1: the show look (spec/first.md "The show look"): the input look whose picture also goes to the panel, on the link
+# of the link look; panel supply on, backlight off without LIGHT=1. Its code goes up to FIRST_END, in every bank
+SHOW        ?= 0
+ifeq ($(SHOW),1)
+ifneq ($(filter 1,$(COLOUR)),)
+$(error SHOW=1: not together with COLOUR=1 (spec/first.md))
+endif
+override LINK := 1
+override INPUT := 1
+endif
 LINK        ?= 0
 ifeq ($(LINK),1)
 override LOOK := 1
@@ -552,7 +581,7 @@ override CORE := 1
 endif
 LOOK        ?= 0
 ifeq ($(LOOK),1)
-ifeq ($(INPUT),1)
+ifeq ($(INPUT)$(SHOW),10)
 $(error INPUT=1: not together with LOOK=1 (spec/first.md))
 endif
 override CORE := 1
@@ -562,8 +591,11 @@ ifeq ($(CORE),1)
 ifneq ($(FIRST_ONLY),1)
 $(error CORE=1: only for a board that has a first image only (spec/first.md))
 endif
-FIRST_NAME  := $(if $(filter 1,$(LIGHT)),first-light,$(if $(filter 1,$(HOLD)),first-hold,$(if $(filter 1,$(COLOUR)),first-colour,$(if $(filter 1,$(LINK)),first-link,$(if $(filter 1,$(LOOK)),first-look,$(if $(filter 1,$(INPUT)),first-input,first-core))))))
+# the kind of the image for tools/first_pack.py: the last switch that is on
+FIRST_KIND  := $(if $(filter 1,$(SHOW)),show$(if $(filter 1,$(LIGHT)),-light),$(if $(filter 1,$(LIGHT)),light,$(if $(filter 1,$(HOLD)),hold,$(if $(filter 1,$(COLOUR)),colour,$(if $(filter 1,$(LINK)),link,$(if $(filter 1,$(LOOK)),look,$(if $(filter 1,$(INPUT)),input,core)))))))
+FIRST_NAME  := first-$(FIRST_KIND)
 else
+FIRST_KIND  := 0
 FIRST_NAME  := first
 endif
 FIRST_B     ?= build/$(FIRST_NAME)-$(BOARD)
@@ -572,15 +604,26 @@ FIRST_CSRCS := loader/first_main.c loader/first_ddc.c loader/first_int1.c kernel
 	ip/dbgslave/dbgslave.c
 FIRST_ASRCS := kernel/vectors.s kernel/vec_timer1_off.s kernel/crt0.s kernel/tick.s hal/spin.s
 FIRST_WRITES := spec/first/writes.tsv
+# where the code has to end: tools/first_pack.py code_end()
+FIRST_END   := 0x7000
 ifeq ($(CORE),1)
 FIRST_CSRCS += loader/first_core.c hal/clk_pll.c
 FIRST_ASRCS += kernel/bankcall.s loader/first_bank.s
 FIRST_WRITES += spec/first/writes_core.tsv
 ifeq ($(INPUT),1)
 FIRST_ASRCS += kernel/vec_core_off.s
-FIRST_CSRCS += loader/first_input.c loader/first_rxphy.c loader/first_rxmac.c loader/first_rxirq.c loader/first_rxdrop.c \
-	loader/first_rxcap.c loader/first_dplan.c loader/first_display.c loader/first_scale.c chip/$(CHIP)/scaler_coef.c
+FIRST_CSRCS += loader/first_input.c loader/first_rxphy.c loader/first_rxmac.c loader/first_rxirq.c \
+	loader/first_rxcap.c loader/first_dplan.c loader/first_display.c loader/first_scale.c loader/first_stages.c \
+	chip/$(CHIP)/scaler_coef.c
 FIRST_WRITES += spec/first/writes_input.tsv
+ifeq ($(SHOW),1)
+FIRST_CSRCS += loader/first_show.c loader/first_dstream.c loader/first_stream.c
+FIRST_WRITES += spec/first/writes_stream.tsv spec/first/writes_show.tsv
+FIRST_END   := 0xA000
+else
+FIRST_CSRCS += loader/first_rxdrop.c
+FIRST_WRITES += spec/first/writes_drop.tsv
+endif
 else
 FIRST_CSRCS += ip/core/core_test_dbg.c kernel/isr_core_test_dbg.c
 FIRST_ASRCS += kernel/vec_core_test.s
@@ -593,11 +636,12 @@ ifeq ($(LINK),1)
 FIRST_CSRCS += loader/first_link.c
 FIRST_WRITES += spec/first/writes_link.tsv
 ifeq ($(COLOUR),1)
-FIRST_CSRCS += loader/first_colour.c
-FIRST_WRITES += spec/first/writes_colour.tsv
-ifeq ($(LIGHT),1)
-FIRST_WRITES += spec/first/writes_light.tsv
+FIRST_CSRCS += loader/first_colour.c loader/first_stream.c
+FIRST_WRITES += spec/first/writes_stream.tsv spec/first/writes_colour.tsv
 endif
+ifeq ($(LIGHT),1)
+FIRST_CSRCS += loader/first_light.c
+FIRST_WRITES += spec/first/writes_light.tsv
 endif
 endif
 endif
@@ -605,11 +649,13 @@ else
 FIRST_ASRCS += kernel/vec_core_off.s
 endif
 FIRST_HDRS  := $(HDRS) loader/first_block.h loader/first_core.h loader/first_ddc.h loader/first_int1.h \
-	loader/first_look.h loader/first_link.h loader/first_colour.h loader/first_input.h loader/first_dplan.h
+	loader/first_look.h loader/first_link.h loader/first_colour.h loader/first_input.h loader/first_dplan.h \
+	loader/first_stream.h loader/first_show.h loader/first_light.h
 FIRST_SPEC  := spec/first/debug_peek_allow.tsv spec/first/debug_poke_allow.tsv
 FIRST_BUILD_ID = $(shell $(PYTHON) tools/gen_build_id.py --tag board=$(BOARD) --tag first=1 --tag core=$(CORE) --tag look=$(LOOK) \
 	$(if $(filter 1,$(LINK)),--tag link=1) $(if $(filter 1,$(COLOUR)),--tag colour=1) $(if $(filter 1,$(HOLD)),--tag hold=$(WHITE_SECONDS)) \
 	$(if $(filter 1,$(LIGHT)),--tag light=$(WHITE_SECONDS)) $(if $(filter 1,$(INPUT)),--tag input=1) \
+	$(if $(filter 1,$(SHOW)),--tag show=1) \
 	$(FIRST_CSRCS) $(FIRST_ASRCS) \
 	$(FIRST_HDRS) $(FIRST_SPEC) board/$(BOARD)/crt0_pins.s tools/gen_debug_tables.py tools/first_edid.py spec/edid_m0.hex)
 FIRST_CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -I$(FIRST_B)/gen -Ichip/$(CHIP) \
@@ -617,7 +663,7 @@ FIRST_CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -
 	$(if $(filter 1,$(CORE)),-DSILMA_FIRST_CORE=1) $(if $(filter 1,$(LOOK)),-DSILMA_FIRST_LOOK=1) \
 	$(if $(filter 1,$(LINK)),-DSILMA_FIRST_LINK=1) $(if $(filter 1,$(COLOUR)),-DSILMA_FIRST_COLOUR=1) \
 	$(if $(filter 1,$(HOLD)),-DSILMA_FIRST_HOLD=$(WHITE_SECONDS)u) $(if $(filter 1,$(LIGHT)),-DSILMA_FIRST_LIGHT=$(WHITE_SECONDS)u) \
-	$(if $(filter 1,$(INPUT)),-DSILMA_FIRST_INPUT=1) \
+	$(if $(filter 1,$(INPUT)),-DSILMA_FIRST_INPUT=1) $(if $(filter 1,$(SHOW)),-DSILMA_FIRST_SHOW=1) \
 	-DSILMA_BOARD_$(BOARD)=1 -DSILMA_IDATA_LOC=$(IDATA_LOC)u
 firstobj     = $(FIRST_B)/obj/$(call modname,$(1)).rel
 FIRST_RELS  := $(foreach s,$(FIRST_ASRCS) $(FIRST_CSRCS),$(call firstobj,$(s))) $(FIRST_B)/obj/first_edid.rel
@@ -655,11 +701,11 @@ endef
 $(foreach s,$(FIRST_CSRCS),$(eval $(call FIRST_CRULE,$(s))))
 $(foreach s,$(FIRST_ASRCS),$(eval $(call FIRST_ARULE,$(s))))
 $(FIRST_B)/first.ihx: $(FIRST_RELS)
-	$(CC) -mmcs51 --model-large --code-loc 0x0080 --code-size 0x6F80 --xram-loc $(XRAM_LOC) --xram-size $(XRAM_SIZE) \
-		--iram-size 256 --idata-loc $(IDATA_LOC) -Wl-u -Wl-j -o $@ $(FIRST_RELS)
+	$(CC) -mmcs51 --model-large --code-loc 0x0080 --code-size $$(( $(FIRST_END) - 0x80 )) --xram-loc $(XRAM_LOC) \
+		--xram-size $(XRAM_SIZE) --iram-size 256 --idata-loc $(IDATA_LOC) -Wl-u -Wl-j -o $@ $(FIRST_RELS)
 $(FIRST_B)/manifest.json: $(FIRST_B)/first.ihx $(FIRST_WRITES) tools/gates/gate_first.py tools/first_pack.py
 	$(PYTHON) tools/gates/gate_first.py $(FIRST_B) $(CHIP) $(FIRST_WRITES)
-	$(PYTHON) tools/first_pack.py $(FIRST_B) $(BOARD) $(CHIP) $(FIRST_BUILD_ID) $(if $(filter 1,$(LIGHT)),light,$(if $(filter 1,$(HOLD)),hold,$(if $(filter 1,$(COLOUR)),colour,$(if $(filter 1,$(LINK)),link,$(if $(filter 1,$(LOOK)),look,$(if $(filter 1,$(INPUT)),input,$(CORE)))))))
+	$(PYTHON) tools/first_pack.py $(FIRST_B) $(BOARD) $(CHIP) $(FIRST_BUILD_ID) $(FIRST_KIND:core=1)
 
 # compile check of the chip-neutral layers against a second chip (spec/chip/README.md, "Second chip"): no link, no
 # image; 'make gates' runs the same script as gate chipcompile. CHIP2 = the first chip of spec/chip/ that is not the
@@ -683,7 +729,7 @@ $(GEN)/seq_tables.json: $(SEQ_SPEC) tools/gen_seq.py tools/gen_never_write.py to
 	$(PYTHON) tools/gen_seq.py --check --json $@ $(if $(filter 1,$(SILMA_DP)),--with dp)
 
 seq:
-	$(PYTHON) tools/gen_seq.py
+	$(foreach b,$(sort $(notdir $(wildcard board/*))),SILMA_BOARD=$(b) $(PYTHON) tools/gen_seq.py &&) true
 
 # band rows of the receiver PHY lock (chip table, INTERFACES L8): the committed chip/$(CHIP)/rxphy_bands.c and .h must
 # equal a fresh generation from spec/video/band_rows.tsv, band_cols.tsv, band_derive.tsv and regs.tsv (--check,
@@ -809,11 +855,12 @@ audiocfg:
 	$(PYTHON) tools/gen_audio_cfg.py
 
 # compile check of the audio modules (design:audio): a DEBUG image links with the audio description tests/host/boards/audio_dout
-# (digital outputs, no DAC code) and tests/host/boards/audio_none (no audio code at all). Links only: no gates, no image files
+# (digital outputs, no DAC code), audio_linein (the DAC and the line-in converter) and audio_none (no audio code at all). Links only: no gates, no image files
 audio-configs:
-	for k in dout none; do $(MAKE) BOARD=$(BOARD) DEBUG=1 LAB=0 DP=0 LAYOUT=l0 AUDIO=$$k \
+	for k in dout linein none; do $(MAKE) BOARD=$(BOARD) DEBUG=1 LAB=0 DP=0 LAYOUT=l0 AUDIO=$$k \
 		build/$(BOARD)-debug-audio-$$k/link/silma.ihx || exit 1; done
-	$(PYTHON) tools/gates/audio_configs.py build/$(BOARD)-debug-audio-dout/link/silma.map build/$(BOARD)-debug-audio-none/link/silma.map
+	$(PYTHON) tools/gates/audio_configs.py build/$(BOARD)-debug-audio-dout/link/silma.map build/$(BOARD)-debug-audio-none/link/silma.map \
+		build/$(BOARD)-debug-audio-linein/link/silma.map
 
 # the OSD font source spec/osd/font_12x18.txt (glyph bitmaps from the public-domain 9x18 console font) must equal a
 # fresh generation (tools/gen_osd_font_src.py --check)
@@ -834,7 +881,7 @@ OSD_SPEC := spec/osd/font_12x18.txt spec/osd/palette.tsv spec/osd/pages.tsv spec
 	spec/osd/panel_profiles.tsv lib/osd_menu.h \
 	$(wildcard spec/osd/tiles_*.txt) $(wildcard spec/osd/glyphs_*.txt) ip/osd/osd_tiles.h ip/osd/osd_tiles.c ip/osd/osd_letters.c ip/osd/osd_pool.c ip/osd/osd_pool4.c \
 	ip/osd/osd_pool7.c \
-	$(if $(OSD_VARIANT),spec/osd/menu_$(OSD_VARIANT).tsv $(OSD_VARIANT_FILES))
+	$(if $(OSD_VARIANT),spec/osd/menu_$(OSD_VARIANT).tsv spec/osd/menu_audio.tsv $(OSD_VARIANT_FILES))
 # The page check (a minute or more) goes through the check result cache (tools/build_cache/check_cache.py
 # --python): a pass is kept by the files the generator reads (this rule's inputs, OSD_PAGE_READS, .clang-format for
 # the pinned formatter); every run is traced, and a read outside them fails the build (CHECK-CACHE), so the lists
@@ -958,7 +1005,7 @@ $(B)/unlinked/unlinked.txt: $(UNLINKED_SRCS) $(HDRS) $(CFG) tools/unlinked_areas
 # the images with the infrared decoder the peek row of its page. One run makes both files (grouped target), before the modules that include the header
 $(GEN)/dbg_tables.h $(GEN)/dbg_tables.json &: $(DBG_SPEC) tools/gen_debug_tables.py tools/board_spec.py spec/chip/$(CHIP)/boot.tsv $(CFG)
 	@mkdir -p $(GEN)
-	$(PYTHON) tools/gen_debug_tables.py spec $(GEN) $(if $(filter 1,$(SILMA_LAB)),--lab) \
+	$(PYTHON) tools/gen_debug_tables.py $(DBG_DIR) $(GEN) $(if $(filter 1,$(SILMA_LAB)),--lab) \
 		$(if $(filter 1-1,$(DEBUG)-$(SILMA_DP)),--dp) $(if $(IR_IMAGE),--ir)
 
 $(OBJ)/%.rel: | $(GEN)/dbg_tables.h
@@ -983,11 +1030,12 @@ $(GEN)/layout.inc: Makefile $(CFG)
 	printf '; made by the Makefile from LAYOUT=$(LAYOUT) (spec/update/layout.md)\nHOME_BANK = $(HOME_BANK)\n' > $@
 
 # the assembler and the gates get the text with the board's macros written out (kernel/crt0.s includes the pins of the
-# reset entry, board/$(BOARD)/crt0_pins.s)
+# reset entry, board/$(BOARD)/crt0_pins.s, kernel/isr_timer1.s the backlight pin, bl_pin.s)
+ASM_PINS := board/$(BOARD)/crt0_pins.s board/$(BOARD)/bl_pin.s
 define ARULE
-$(call objname,$(1)): $(1) Makefile $(CFG) $(GEN)/layout.inc board/$(BOARD)/crt0_pins.s tools/asm_flatten.py
+$(call objname,$(1)): $(1) Makefile $(CFG) $(GEN)/layout.inc $(ASM_PINS) tools/asm_flatten.py
 	@mkdir -p $(OBJ)
-	$(PYTHON) tools/asm_flatten.py $(1) $(OBJ)/$(subst /,_,$(basename $(1))).asm board/$(BOARD)/crt0_pins.s
+	$(PYTHON) tools/asm_flatten.py $(1) $(OBJ)/$(subst /,_,$(basename $(1))).asm $(ASM_PINS)
 	$(AS) -plosgffw -I$(GEN) $$@ $(OBJ)/$(subst /,_,$(basename $(1))).asm
 endef
 $(foreach s,$(ASRCS),$(eval $(call ARULE,$(s))))
@@ -1006,11 +1054,15 @@ endef
 $(LNK)/silma.ihx: $(OBJS) tools/linkcheck.py $(CFG)
 	@mkdir -p $(LNK)
 	$(if $(BANK1_SRCS)$(BANK2_SRCS)$(BANK3_SRCS)$(BANK4_SRCS)$(BANK5_SRCS)$(BANK6_SRCS)$(BANK7_SRCS),$(BANKED_LINK),$(CC) $(LDFLAGS) -o $@ $(OBJS))
-	$(PYTHON) tools/linkcheck.py $(LNK)/silma.map --main-end $(MAIN_END) --hicode $(HICODE_LOC):$(HICODE_END) \
+	$(PYTHON) tools/linkcheck.py $(LNK)/silma.map --main-end $(MAIN_END) --xram $(XRAM_WINDOW) --hicode $(HICODE_LOC):$(HICODE_END) \
 		--bank1 $(BANK1_LOC):$(BANK1_END) --bank2 $(BANK2_LOC):$(BANK2_END) \
 		--bank3 $(BANK3_LOC):$(BANK3_END) --bank4 $(BANK4_LOC):$(BANK4_END) --bank5 $(BANK5_LOC):$(BANK5_END) \
 		--bank6 $(BANK6_LOC):$(BANK6_END) $(if $(BANK7_SRCS),--bank7 $(BANK7_LOC):$(BANK7_END)) || \
 		{ rm -f $@; exit 1; }
+
+# compile and link only: no gate runs and nothing is packed, so no file a board takes comes out of it
+.PHONY: link
+link: $(LNK)/silma.ihx
 
 # gates (tools/gates/run_gates.sh) must pass before the image is packed
 ifeq ($(FORCE_GATES),1)
@@ -1166,6 +1218,8 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(HT)/test_svc_audio_amp
 	$(HT)/test_svc_audio_run
 	$(HT)/test_svc_audio_run_dp
+	$(HT)/test_svc_audio_run_linein
+	$(HT)/test_audio_linein
 	$(HT)/test_dp_audio
 	$(HT)/test_svc_keys
 	$(HT)/test_ir
@@ -1242,17 +1296,18 @@ $(HT)/test_mccs: tests/host/test_mccs.c lib/mccs.c lib/mccs_caps.c lib/mccs.h li
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_mccs.c lib/mccs.c lib/mccs_caps.c
 
-# the 0x35 / 0x37 share of the DDC/CI service over a fake slave (spec/ddcci/README.md "Silma's share rule")
+# the 0x35 / 0x37 share of the DDC/CI service over a fake slave (spec/ddcci/README.md "Silma's share rule"), in an
+# image without the audio output (LAB)
 $(HT)/test_svc_ddcci: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc_vcp.c svc/svc_vcp.h svc/svc.h svc/svc_upd.h ip/dbgslave/dbgslave_ci.h kernel/k.h \
 		ip/colour/contrast.h ip/colour/colour_contrast.h ip/colour/colour_presets.h lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/colour_image.h lib/records.h lib/settings_values.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_LAB=1 -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
 
 # the same in an image with the audio output: its VCP codes (spec/ddcci/vcp.tsv image = audio)
 $(HT)/test_svc_ddcci_audio: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc_vcp.c svc/svc_vcp.h svc/svc.h svc/svc_upd.h ip/dbgslave/dbgslave_ci.h kernel/k.h \
 		ip/colour/contrast.h ip/colour/colour_contrast.h ip/colour/colour_presets.h lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/colour_image.h lib/records.h lib/settings_values.h lib/audio_image.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
 
 # the same in a DEBUG DP image: the audio codes without those of the user colours (lib/colour_image.h); listed here, not
 # in the long line of host-test
@@ -1414,10 +1469,10 @@ $(HT)/test_tmds_rate: tests/host/test_tmds_rate.c lib/tmds_rate.c lib/tmds_rate.
 
 $(HT)/test_measure_region: tests/host/test_measure_region.c ip/measure/measure.c ip/measure/measure.h \
 		lib/video_timing.c lib/video_timing.h lib/long_div.c lib/long_div.h lib/seq.h hal/reg.h chip/chip.h \
-		chip/$(CHIP)/chip_cfg.h $(HTHDRS)
+		chip/$(CHIP)/chip_cfg.h chip/$(CHIP)/seq_tables.c $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_measure_region.c lib/video_timing.c lib/tmds_rate.c lib/xcopy.c \
-		lib/long_div.c lib/work_arena.c
+		lib/long_div.c lib/work_arena.c chip/$(CHIP)/seq_tables.c
 
 # the range expansion verb on a register array: the codes and the write order (design:range)
 $(HT)/test_csc: tests/host/test_csc.c ip/colour/csc.c ip/colour/csc.h ip/colour/colour_range.h ip/colour/colour_luma.h hal/reg.h \
@@ -1538,7 +1593,7 @@ $(HT)/test_disp_plan_ref: $(ARENA_DEPS) tests/host/test_disp_plan_ref.c tests/ho
 
 # the display plan of the first image's input look against the policy and plan of the services
 $(HT)/test_first_dplan: $(ARENA_DEPS) tests/host/test_first_dplan.c loader/first_dplan.c loader/first_dplan.h lib/mode_policy.c \
-		$(POLICY_HDRS) lib/disp_plan.c lib/disp_plan.h lib/video_timing.h lib/xcopy.c lib/xcopy.h $(HTHDRS)
+		loader/first_dstream.c loader/first_stream.h $(POLICY_HDRS) lib/disp_plan.c lib/disp_plan.h lib/video_timing.h lib/xcopy.c lib/xcopy.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_first_dplan.c lib/mode_policy.c lib/disp_plan.c lib/xcopy.c lib/work_arena.c \
 		lib/long_div.c $(ARENA_ON) $(ARENA_MP) $(ARENA_DP) -lm
@@ -1566,7 +1621,7 @@ HOST_CORE_SRCS := $(filter-out lib/seq.c lib/upd_%.c,$(sort $(wildcard lib/*.c))
 FAKE_IP := tests/host/fake_ip/fake_ip.c tests/host/fake_ip/fake_ip.h
 
 .PHONY: host-core
-host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/test_svc_hdmi_dp $(HT)/test_svc_disp $(HT)/test_svc_osd $(HT)/test_svc_osd_dbg \
+host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/test_svc_hdmi_dp $(HT)/test_svc_disp $(HT)/test_svc_disp_dp $(HT)/test_svc_osd $(HT)/test_svc_osd_dbg \
 		$(HT)/test_svc_osd_dp \
 		$(HT)/test_int1_dbg $(HT)/test_int1_dbg_dp $(HT)/test_int1_peek \
 		$(HT)/test_int1_dbg_upd
@@ -1575,6 +1630,7 @@ host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/
 	$(HT)/test_svc_hdmi_cec
 	$(HT)/test_svc_hdmi_dp
 	$(HT)/test_svc_disp
+	$(HT)/test_svc_disp_dp
 	$(HT)/test_svc_osd
 	$(HT)/test_svc_osd_dbg
 	$(HT)/test_svc_osd_dp
@@ -1620,6 +1676,15 @@ $(HT)/test_svc_disp: tests/host/test_svc_disp.c $(FAKE_IP) $(HOST_CORE_SRCS) $(H
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -o $@ tests/host/test_svc_disp.c tests/host/fake_ip/fake_ip.c \
 		$(HOST_CORE_SRCS)
+
+# the display service as the DP build has it, the input service as stubs in the test: a timing its receiver refused
+$(HT)/test_svc_disp_dp: tests/host/test_svc_disp.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -Wmissing-prototypes -c -o $(HT)/svc_disp_dp.o svc/svc_disp.c
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -Wmissing-prototypes -c -o $(HT)/test_svc_disp_dp.o \
+		tests/host/test_svc_disp.c
+	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -o $@ $(HT)/test_svc_disp_dp.o $(HT)/svc_disp_dp.o \
+		tests/host/fake_ip/fake_ip.c $(filter-out svc/svc_disp.c,$(HOST_CORE_SRCS))
 
 # the OSD service with the backlight PWM (SILMA_BL_PWM=1, every image but LAB): the steps of a brightness ramp at its
 # frame edges (spec/backlight.md BLD.RAMP); only svc_osd.c and the test see it, svc_bl_frame() is a stub in the test
@@ -1688,7 +1753,7 @@ $(HT)/test_svc_audio_amp: tests/host/test_svc_audio.c svc/svc_audio.c svc/svc_au
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DBOARD_AUDIO_AMP_RELEASE=1 -o $@ tests/host/test_svc_audio.c
 
-# the audio output of a DEBUG image: its step with the real service and math over a fake receiver, volume block and DAC
+# the audio output: its step with the real service and math over a fake receiver, volume block and DAC
 $(HT)/test_svc_audio_run: tests/host/test_svc_audio_run.c svc/svc_audio_run.c svc/svc_audio_set.c svc/svc_audio.c svc/svc_audio.h \
 		svc/svc.h lib/edid_feat.h lib/settings_values.h \
 		lib/audio_play.c lib/audio_play.h ip/audio/audio.h ip/hdmi_rx/mac_audio.h $(HTHDRS)
@@ -1701,6 +1766,18 @@ host-test: $(HT)/test_svc_audio_run_dp $(HT)/test_dp_audio
 # the same as a DP image: each receiver on the receive path, and the path changing
 $(HT)/test_svc_audio_run_dp: $(HT)/test_svc_audio_run ip/dp_rx/dp_audio.h ip/ddc/ddc.h
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_LAB=0 -DSILMA_DP=1 -DSILMA_BL_PWM=1 -o $@ tests/host/test_svc_audio_run.c
+
+# the same for a board with a line-in, and the verb of its converter on a register model (spec/seq/audio_linein.tsv)
+host-test: $(HT)/test_svc_audio_run_linein $(HT)/test_audio_linein
+
+$(HT)/test_svc_audio_run_linein: $(HT)/test_svc_audio_run
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_LAB=0 -DSILMA_DP=0 -DSILMA_BL_PWM=1 -DBOARD_AUDIO_LINE_IN=1 -o $@ \
+		tests/host/test_svc_audio_run.c
+
+$(HT)/test_audio_linein: tests/host/test_audio_linein.c ip/audio/audio_linein.c ip/audio/audio_dvc.c \
+		tests/host/boards/audio_linein/audio_linein_pins.c ip/audio/audio.h hal/reg.h chip/$(CHIP)/fields.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_LAB=0 -o $@ tests/host/test_audio_linein.c
 
 # the audio side of the DP receiver on a register model (spec/seq/dprx_audio.tsv)
 $(HT)/test_dp_audio: tests/host/test_dp_audio.c ip/dp_rx/dp_audio.c ip/dp_rx/dp_audio.h ip/hdmi_rx/mac_audio.h hal/reg.h \
@@ -1807,7 +1884,7 @@ $(HT)/test_svc_menu_dp_dbg: $(HT)/test_svc_menu_dp
 		-Wmissing-prototypes -o $@ tests/host/test_svc_menu.c lib/osd_menu.c \
 		variant/dp/board/$(BOARD)/menu_cfg.c
 
-# the images with the audio output (DEBUG): the menu with the page Audio (variant/audio/)
+# the images with the audio output and one input: the menu with the page Audio (variant/audio/)
 $(HT)/test_svc_menu_audio: $(HT)/test_svc_menu variant/audio/board/$(BOARD)/menu_cfg.c \
 		variant/audio/board/$(BOARD)/menu_cfg.h variant/audio/ip/osd/osd_tiles.h svc/svc_audio.h lib/audio_image.h
 	$(HOSTCC) -Ivariant/audio -Ivariant/audio/board/$(BOARD) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_LAB=0 -DSILMA_DP=0 \
@@ -1836,13 +1913,13 @@ $(HT)/test_int1_peek: tests/host/test_int1_peek.c tests/host/int1_peek_host.h ke
 
 # the DP build's DP receiver service with stub verbs, port, PD sink and input service: run-mode rule, replies after the
 # HDMI receiver's init, plug edge, HPD pulse of a new training (high once the low was told), path release, verdicts
-$(HT)/test_svc_dp: tests/host/test_svc_dp.c svc/svc_dp.c svc/svc.h kernel/k.h ip/in/in.h ip/typec/typec.h lib/pd.h $(HTHDRS)
+$(HT)/test_svc_dp: tests/host/test_svc_dp.c svc/svc_dp.c lib/xcopy.c svc/svc.h kernel/k.h ip/in/in.h ip/typec/typec.h lib/pd.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -o $@ tests/host/test_svc_dp.c
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -o $@ tests/host/test_svc_dp.c lib/xcopy.c
 # the same in the DEBUG DP build: the debug slave's peek gate TC opens with the run phase, never before
-$(HT)/test_svc_dp_dbg: tests/host/test_svc_dp.c svc/svc_dp.c svc/svc.h kernel/k.h ip/in/in.h ip/typec/typec.h lib/pd.h $(HTHDRS)
+$(HT)/test_svc_dp_dbg: tests/host/test_svc_dp.c svc/svc_dp.c lib/xcopy.c svc/svc.h kernel/k.h ip/in/in.h ip/typec/typec.h lib/pd.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -DSILMA_DEBUG=1 -o $@ tests/host/test_svc_dp.c
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -DSILMA_DEBUG=1 -o $@ tests/host/test_svc_dp.c lib/xcopy.c
 
 # the shared receive path under a silent DP source: the DP receiver service, its verbs, the receiver driver and the
 # training answer on a register model; a link setting alone or a source gone in a training gives the path back

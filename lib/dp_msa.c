@@ -25,10 +25,9 @@
 #define RATIO_MAX (DPCD_LANES_MAX * BITS_PER_SYMBOL)
 
 /* MISC0 bits 7:5 colour depth, bits 2:1 component format; MISC1 bit 7 one component */
-#define MISC0_DEPTH_SHIFT 5u
-#define MISC0_FMT_SHIFT   1u
-#define MISC0_FMT_M       0x03u
-#define MISC1_Y_ONLY      0x80u
+#define MISC0_FMT_SHIFT 1u
+#define MISC0_FMT_M     0x03u
+#define MISC1_Y_ONLY    0x80u
 /* the reserved component format code of MISC0 */
 #define FMT_RESERVED 3u
 /*
@@ -124,7 +123,7 @@ uint32_t dp_msa_pixel_khz(uint8_t link_bw, uint32_t mvid, uint32_t nvid)
 
 uint8_t dp_msa_depth(uint8_t misc0)
 {
-	uint8_t depth = (uint8_t)(misc0 >> MISC0_DEPTH_SHIFT);
+	uint8_t depth = (uint8_t)(misc0 >> DP_MSA_MISC0_DEPTH_SHIFT);
 
 	if (depth > DEPTH_CODE_16)
 		return 0u;
@@ -243,6 +242,8 @@ uint8_t dp_msa_check(const struct dp_msa XDATA *m, uint8_t link_bw, uint8_t lane
 	/* M and N are in sc.b and sc.c since zero_check() */
 	pixel_khz(link_bw);
 	sc.khz = sc.q;
+	record_fill();
+	XDATA_COPY(*t, sc.t);
 	if (sc.khz == 0u)
 		return DP_MSA_BW;
 	sc.need = sc.khz * res;
@@ -250,8 +251,6 @@ uint8_t dp_msa_check(const struct dp_msa XDATA *m, uint8_t link_bw, uint8_t lane
 	sc.cap *= (uint8_t)(lanes * BITS_PER_SYMBOL);
 	if (sc.need > sc.cap)
 		return DP_MSA_BW;
-	record_fill();
-	XDATA_COPY(*t, sc.t);
 	return DP_MSA_OK;
 }
 

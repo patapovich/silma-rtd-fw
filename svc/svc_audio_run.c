@@ -7,7 +7,7 @@
  * (svc/svc_audio_set.c) or the debug command C5 48, so an image that gets neither leaves every
  * audio register at its boot value. The speaker amplifier stays muted (board/<board>/audio_out.c).
  * In a DP image the receive path says which receiver feeds the audio unit (A2): the verbs of both
- * have one form. Main context, code bank 7; DEBUG images without LAB.
+ * have one form. Main context, code bank 7; every image but LAB (lib/audio_image.h).
  */
 #include "ip/audio/audio.h"
 #include "ip/dp_rx/dp_audio.h"
@@ -61,7 +61,7 @@
 /* the bench reads this block (spec/audio/README.md "Run block"): the order is part of it */
 static struct {
 	uint8_t rx;       /* AUD_RX_*, 0-3 PLL steps */
-	uint8_t gen;      /* 1 = the generator plays */
+	uint8_t gen;      /* 1 = the generator plays, AUD_GEN_LINE_IN = the line-in */
 	uint8_t gen_want; /* asked by C5 48; taken while nothing plays */
 	uint8_t code;     /* rate code of the last poll */
 	uint8_t track;    /* AUD_TRACK_* */
@@ -82,6 +82,22 @@ static struct {
 STATIC_ASSERT(sizeof(run) <= AUDIO_RUN_LEN, "kernel/kshared.h keeps the room of the run block");
 STATIC_ASSERT(PS_VCC_ON < PS_VIDEO && PS_VIDEO < PS_LIT && PS_LIT < PS_RETRAIN,
 	      "the panel states between its power and a retrain are one range");
+
+#if BOARD_AUDIO_LINE_IN
+#define aud_linein_off()  audio_linein(0u)
+#define aud_linein_pick() audio_linein(run.gen == AUD_GEN_LINE_IN ? 1u : 0u)
+#define aud_own_clock()                         \
+	do {                                    \
+		if (run.gen == AUD_GEN_LINE_IN) \
+			hdmirx_audio_linein();  \
+		else                            \
+			hdmirx_audio_gen();     \
+	} while (0)
+#else /* no line-in: the generator is the one source beside the receivers */
+#define aud_linein_off()  ((void)0)
+#define aud_linein_pick() ((void)0)
+#define aud_own_clock()   hdmirx_audio_gen()
+#endif
 
 static uint8_t XDATA aud_on; /* AUD_SW_*; in the linker area: cleared at boot */
 
@@ -215,9 +231,10 @@ static void aud_source(void)
 static void aud_setup(void)
 {
 	run.gen = run.gen_want;
+	aud_linein_pick();
 	if (run.gen != 0u) {
 		aud_rate(AUD_GEN_CODE); /* before its clock runs */
-		hdmirx_audio_gen();
+		aud_own_clock();
 	} else {
 		hdmirx_audio_play_init();
 		AUD_RX((void)0, dprx_audio_init());
@@ -246,8 +263,11 @@ static void aud_receiver(uint8_t power)
 		 * power saving (O5): nothing plays before the panel has power again, so neither a
 		 * source that goes on sending nor a look of the receiver service starts the PLL
 		 */
-		if (run.rx != AUD_RX_DARK && power != 0u)
-			aud_rx_stop();
+		if (run.rx != AUD_RX_DARK) {
+			if (power != 0u)
+				aud_rx_stop();
+			aud_linein_off();
+		}
 		run.rx = AUD_RX_DARK;
 	} else if (power == 0u || run.rx == AUD_RX_DARK) {
 		aud_restart();
@@ -299,9 +319,9 @@ static void aud_log(void)
 
 /**
  * svc_audio_tick() - one step of the served EDID and of the audio output
- * @see: AUD_SEE_* bits: what the caller in HICODE sees
+ * @see: AUD_SEE_* bits: what svc/svc_audio_ev.c sees
  *
- * Context: main (EV_AUDIO of the debug service); BANKED: code bank 7.
+ * Context: main (svc/svc_audio_ev.c); BANKED: code bank 7.
  * Return: AUD_DO_HPD_LOW, AUD_DO_HPD_HIGH: what the caller drives; the other bits mean nothing
  */
 uint8_t svc_audio_tick(uint8_t see) BANKED
@@ -326,6 +346,7 @@ uint8_t svc_audio_tick(uint8_t see) BANKED
 		audio_peak_set(0u);
 		if ((see & AUD_SEE_RX) != 0u)
 			aud_rx_stop();
+		aud_linein_off();
 		aud_on = AUD_SW_OFF;
 	}
 	if ((act & AUD_DO_STEP) != 0u || (aud_on != AUD_SW_OFF && run.rx != AUD_RX_DARK))

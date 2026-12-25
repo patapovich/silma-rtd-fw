@@ -11,11 +11,12 @@
 #include "hal/reg.h"
 #include "kernel/k.h"
 #include "kernel/kshared.h"
-#include "board_pins.h"
 #include "loader/first_core.h"
 #include "loader/first_look.h"
 #include "loader/first_link.h"
 #include "loader/first_colour.h"
+#include "loader/first_light.h"
+#include "loader/first_stream.h"
 
 /* record numbers after those of loader/first_link.c */
 #define CO_T_CLOCK  0x3Eu /* display PLL and display side, a = 0: found, 1: set up */
@@ -27,24 +28,18 @@
 	0x43u /* HOLD=1: white held, a = 0: a first count, 1: at the end \
 	       */
 
-#define CO_T_LIGHT 0x44u /* LIGHT=1: the backlight's pins and PWM, a = 0: on, 1: off again */
-
-/* the backlight (LIGHT=1) */
-#define LI_PWM_N    0xE8u /* 14.318 MHz / 233 / 256 = 240 Hz, four times the frame rate */
-#define LI_DUTY     0x7Fu /* half, what the factory firmware starts with */
-#define LI_PWM_MS   20u   /* T14, T15 >= 10 ms: PWM around the enable */
-#define LI_VIDEO_MS 200u  /* T8, T9 >= 200 ms: video around the enable */
-#define LI_STEP_S   3u    /* seconds a colour */
-#define LI_COLOURS  5u    /* red, green, blue, white, black: the places 1 to 5 of co_colour */
+/* with the backlight on (LIGHT=1, loader/first_light.c) */
+#define LI_STEP_S  3u /* seconds a colour */
+#define LI_COLOURS 5u /* red, green, blue, white, black: the places 1 to 5 of co_colour */
 
 /* the panel's timing (spec/panel/lp097qx1.tsv) */
-#define CO_H_ACTIVE 2048u
+#define CO_H_ACTIVE STREAM_H_ACTIVE
 #define CO_H_TOTAL  2208u
-#define CO_H_SYNC   4u
-#define CO_H_START  48u
-#define CO_V_ACTIVE 1536u
+#define CO_H_SYNC   STREAM_H_SYNC
+#define CO_H_START  STREAM_H_START
+#define CO_V_ACTIVE STREAM_V_ACTIVE
 #define CO_V_TOTAL  1550u
-#define CO_V_SYNC   2u
+#define CO_V_SYNC   STREAM_V_SYNC
 #define CO_V_START  6u
 /* what the display timing registers want (spec/seq/display_freerun.tsv steps 4-32) */
 #define CO_H_END  (CO_H_START + CO_H_ACTIVE)
@@ -69,22 +64,13 @@
 #define DPLL_SETTLE_MS 75u
 
 /* the stream at 2.7 Gb/s on four lanes (spec/seq/video_on.tsv steps 5-42) */
-#define CO_MVID_M  0x61u /* 205.343 MHz / 270 MHz x 32768 = 24921 */
-#define CO_MVID_L  0x59u /* 205.343 MHz / 270 MHz x 32768 = 24921 */
-#define CO_NVID_M  0x80u /* spec/seq/video_on.tsv step 9 */
-#define CO_MISC0   0x20u /* RGB, 8 bits a colour */
-#define CO_TU_SIZE 0x20u /* spec/seq/video_on.tsv step 38 */
-#define CO_TU_INT  0x12u /* spec/seq/video_on.tsv step 39 */
-#define CO_TU_FRAC 0x02u /* spec/seq/video_on.tsv step 40 */
-#define CO_VDATA   1536u /* spec/seq/video_on.tsv step 41 */
+#define CO_MVID 24921u /* 205.343 MHz / 270 MHz x 32768 */
+#define CO_TU   146u   /* spec/seq/video_on.tsv steps 39, 40: 18 and 2 / 8 */
 
 #define CO_FRAME_MS 50u /* no display V sync for this long = none at all */
 #define CO_LOCK_N   3u  /* frames before a new setting counts */
 #define CO_FRAMES   30u /* half a second, so 1 ms of the tick is 0.2 percent */
 #define CO_CRC_MS   2u  /* spec/seq/display_freerun.tsv: the result is there after the V sync */
-#define CO_MVID_MS  5u  /* many times the 121 us of 32768 link clocks */
-#define CO_HDLY_MS  45u /* spec/seq/video_on.tsv step 44 */
-#define CO_IDLE_MS  45u /* spec/panel/lp097qx1.tsv t_vcc_after_idle >= 40 ms */
 #define CO_CRC_LEN  6u  /* P36.2D-32 */
 #define CO_COLOURS  6u
 #define CO_RGB      3u
@@ -263,83 +249,19 @@ static void co_timing(void)
 	       SCALER_DCRC_CTRL_POINT_AFTER_DDITHER | SCALER_DCRC_CTRL_START_RUN);
 }
 
-/* the display clock against the link clock, counted by the transmitter: Mvid for Nvid 8000 */
-static void co_mvid(void)
-{
-	reg_upd(EDPTX_MN_CTRL_REG, EDPTX_MN_CTRL_HWCNT_MASK, EDPTX_MN_CTRL_HWCNT_HW_COUNT);
-	first_look_wait(CO_MVID_MS);
-	co_rec[13] = reg_rd(EDPTX_MVID_HW_H_REG);
-	co_rec[14] = reg_rd(EDPTX_MVID_HW_M_REG);
-	co_rec[15] = reg_rd(EDPTX_MVID_HW_L_REG);
-	reg_upd(EDPTX_MN_CTRL_REG, EDPTX_MN_CTRL_HWCNT_MASK, EDPTX_MN_CTRL_HWCNT_FIRMWARE);
-}
-
-/*
- * the stream (spec/seq/video_on.tsv steps 2-43), before it the framing of the main link
- * (spec/seq/dptx_init.tsv step 24): the idle pattern does without it, a picture does not
- */
+/* the stream of this timing; what it found and counted goes into the record of the display side */
 static void co_stream(void)
 {
-	co_rec[12] = reg_rd(P9C_C9_REG); /* as found */
-	reg_upd(P9C_C9_REG, P9C_C9_ARB_MASK, REG_FIELDS_ON);
-	reg_upd(EDPTX_TOP_REG, EDPTX_TOP_FB_MASK, EDPTX_TOP_FB_SINGLE);
-	reg_upd(EDPTX_CTSFIFO_REG, EDPTX_CTSFIFO_CTS_MASK, EDPTX_CTSFIFO_CTS_RESET);
-	reg_upd(EDPTX_CTSFIFO_REG, EDPTX_CTSFIFO_CTS_MASK, EDPTX_CTSFIFO_CTS_RUN);
-	reg_wr(EDPTX_NVID_H_REG, 0u);
-	reg_wr(EDPTX_NVID_M_REG, CO_NVID_M);
-	reg_wr(EDPTX_NVID_L_REG, 0u);
-	co_mvid();
-	reg_wr(EDPTX_MVID_H_REG, 0u);
-	reg_wr(EDPTX_MVID_M_REG, CO_MVID_M);
-	reg_wr(EDPTX_MVID_L_REG, CO_MVID_L);
-	reg_upd(EDPTX_MSA_CTRL_REG, EDPTX_MSA_CTRL_WHEN_MASK, EDPTX_MSA_CTRL_WHEN_AT_TRIGGER);
-	reg_upd(EDPTX_MN_CTRL_REG, EDPTX_MN_CTRL_HWCNT_MASK | EDPTX_MN_CTRL_DB_MASK,
-		EDPTX_MN_CTRL_HWCNT_FIRMWARE | EDPTX_MN_CTRL_DB_LOAD);
-	reg_upd(P9C_F3_REG, P9C_F3_MNAUTO_MASK, REG_FIELDS_OFF);
-	reg_upd(P9C_A1_REG, P9C_A1_MSA_RST_MASK, REG_FIELDS_ON);
-	reg_upd(P9C_A1_REG, P9C_A1_MSA_RST_MASK, REG_FIELDS_OFF);
-	reg_wr(EDPTX_MSA_HTOTAL_H_REG, CO_H_TOTAL >> 8);
-	reg_wr(EDPTX_MSA_HTOTAL_L_REG, CO_H_TOTAL & 0xFFu);
-	reg_wr(EDPTX_MSA_HSTART_H_REG, CO_H_START >> 8);
-	reg_wr(EDPTX_MSA_HSTART_L_REG, CO_H_START & 0xFFu);
-	reg_wr(EDPTX_MSA_HWIDTH_H_REG, CO_H_ACTIVE >> 8);
-	reg_wr(EDPTX_MSA_HWIDTH_L_REG, CO_H_ACTIVE & 0xFFu);
-	reg_wr(EDPTX_MSA_HSYNC_H_REG, CO_H_SYNC >> 8);
-	reg_wr(EDPTX_MSA_HSYNC_L_REG, CO_H_SYNC & 0xFFu);
-	reg_wr(EDPTX_MSA_VTOTAL_H_REG, CO_V_TOTAL >> 8);
-	reg_wr(EDPTX_MSA_VTOTAL_L_REG, CO_V_TOTAL & 0xFFu);
-	reg_wr(EDPTX_MSA_VSTART_H_REG, CO_V_START >> 8);
-	reg_wr(EDPTX_MSA_VSTART_L_REG, CO_V_START & 0xFFu);
-	reg_wr(EDPTX_MSA_VHEIGHT_H_REG, CO_V_ACTIVE >> 8);
-	reg_wr(EDPTX_MSA_VHEIGHT_L_REG, CO_V_ACTIVE & 0xFFu);
-	reg_wr(EDPTX_MSA_VSYNC_H_REG, CO_V_SYNC >> 8);
-	reg_wr(EDPTX_MSA_VSYNC_L_REG, CO_V_SYNC & 0xFFu);
-	reg_upd(EDPTX_MSA_MISC0_REG, EDPTX_MSA_MISC0_MISC0_MASK, CO_MISC0);
-	reg_upd(P9C_B6_REG, P9C_B6_Y_ONLY_MASK | P9C_B6_STEREO_MASK | P9C_B6_VTOTAL_EVEN_MASK,
-		REG_FIELDS_OFF);
-	reg_upd(EDPTX_MSA_CTRL_REG, EDPTX_MSA_CTRL_MSA_MASK | EDPTX_MSA_CTRL_WHEN_MASK,
-		EDPTX_MSA_CTRL_MSA_LOAD | EDPTX_MSA_CTRL_WHEN_AT_TRIGGER);
-	reg_upd(EDPTX_LFIFO_WL_REG, EDPTX_LFIFO_WL_HDLY_MASK, EDPTX_LFIFO_WL_HDLY_OFF);
-	reg_upd(P9C_A1_REG, P9C_A1_PIXGEN_RST_MASK, REG_FIELDS_ON);
-	reg_upd(P9C_A1_REG, P9C_A1_PIXGEN_RST_MASK, REG_FIELDS_OFF);
-	reg_wr(EDPTX_TU_SIZE_REG, CO_TU_SIZE);
-	reg_wr(EDPTX_TU_INT_REG, CO_TU_INT);
-	reg_wr(EDPTX_TU_FRAC_REG, CO_TU_FRAC);
-	reg_wr(EDPTX_VDATA_H_REG, CO_VDATA >> 8);
-	reg_wr(EDPTX_VDATA_L_REG, CO_VDATA & 0xFFu);
-	reg_upd(EDPTX_LFIFO_WL_REG, EDPTX_LFIFO_WL_HDLY_MASK, EDPTX_LFIFO_WL_HDLY_ON);
-	first_look_wait(CO_HDLY_MS);
-}
+	uint8_t i;
 
-/* video instead of the idle pattern (spec/seq/video_on.tsv steps 45-49) */
-static void co_video(void)
-{
-	reg_wr(EDPTX_ARB_SEC_H_REG, EDPTX_ARB_SEC_H_SEC_END_16);
-	reg_wr(EDPTX_ARB_SEC_L_REG, EDPTX_ARB_SEC_L_SEC_END_16);
-	reg_wr(EDPTX_PG_FIFO_REG,
-	       EDPTX_PG_FIFO_ERR_CLEAR_ALL | EDPTX_PG_FIFO_WL_CLEAR | EDPTX_PG_FIFO_RSV0_MASK);
-	reg_upd(EDPTX_ML_PAT_REG, EDPTX_ML_PAT_PAT_MASK, EDPTX_ML_PAT_PAT_VIDEO);
-	reg_upd(EDPTX_ML_PAT_REG, EDPTX_ML_PAT_CHG_MASK, EDPTX_ML_PAT_CHG_VSYNC);
+	first_stream.h_total = CO_H_TOTAL;
+	first_stream.v_total = CO_V_TOTAL;
+	first_stream.v_start = CO_V_START;
+	first_stream.mvid = CO_MVID;
+	first_stream.tu = CO_TU;
+	first_stream_set();
+	for (i = 0u; i < sizeof(first_stream_seen); i++)
+		co_rec[12u + i] = first_stream_seen[i];
 }
 
 /* the refresh rate by the tick, from one V sync to another */
@@ -391,19 +313,6 @@ static void co_sink(uint8_t a)
 }
 
 #if FIRST_LIGHT_IMAGE
-static void co_light_rec(uint8_t a)
-{
-	co_rec[0] = reg_rd(MCU_FE14_REG);
-	co_rec[1] = reg_rd(P10_24_REG);
-	co_rec[2] = reg_rd(P10_25_REG);
-	co_rec[3] = reg_rd(MCU_PWM45_DIV2_HI_REG);
-	co_rec[4] = reg_rd(MCU_PWM5_DIV2_LO_REG);
-	co_rec[5] = reg_rd(MCU_PWM_ENABLE_REG);
-	co_rec[6] = reg_rd(MCU_PWM_CLK_STAGE_REG);
-	co_rec[7] = reg_rd(MCU_PWM5_DUTY_HI_REG);
-	first_core_rec(CO_T_LIGHT, a, FL_OK, co_rec, 8u);
-}
-
 static uint8_t XDATA li_step;
 static uint8_t XDATA li_colour;
 
@@ -418,34 +327,19 @@ static void co_next(void)
 	co_set_colour(li_colour);
 }
 
-/* brightness first, the enable last */
 static void co_light_on(void)
 {
-	first_look_wait(LI_VIDEO_MS);
-	reg_upd(MCU_PWM45_DIV2_HI_REG, MCU_PWM45_DIV2_HI_PWM5_DIV2_HI_MASK, REG_FIELDS_OFF);
-	reg_wr(MCU_PWM5_DIV2_LO_REG, LI_PWM_N);
-	reg_upd(MCU_PWM_CLK_STAGE_REG, MCU_PWM_CLK_STAGE_PWM5_STAGE2_MASK,
-		MCU_PWM_CLK_STAGE_PWM5_STAGE2_DIV2);
-	reg_upd(MCU_PWM_DUTY_WIDTH_REG, MCU_PWM_DUTY_WIDTH_PWM5_DUTY_8BIT_MASK,
-		MCU_PWM_DUTY_WIDTH_PWM5_DUTY_8BIT_BITS8);
-	reg_wr(MCU_PWM5_DUTY_HI_REG, LI_DUTY);
-	reg_upd(MCU_PWM_ENABLE_REG, MCU_PWM_ENABLE_PWM5_EN_MASK, MCU_PWM_ENABLE_PWM5_EN_ON);
-	reg_wr(P10_25_REG, P10_25_FN_PWM5);
-	first_look_wait(LI_PWM_MS);
+	first_look_wait(FIRST_LIGHT_VIDEO_MS);
 	li_step = 0u;
 	li_colour = CO_WHITE;
-	gpio_panel_bl_on();
-	co_light_rec(0u);
+	first_light_on();
+	first_light_rec(0u);
 }
 
 static void co_light_off(void)
 {
-	gpio_panel_bl_off();
-	first_look_wait(LI_PWM_MS);
-	reg_wr(P10_25_REG, P10_25_FN_INPUT); /* as found */
-	reg_upd(MCU_PWM_ENABLE_REG, MCU_PWM_ENABLE_PWM5_EN_MASK, MCU_PWM_ENABLE_PWM5_EN_OFF);
-	first_look_wait(LI_VIDEO_MS);
-	co_light_rec(1u);
+	first_light_off();
+	first_light_rec(1u);
 }
 #else
 #define co_next()      ((void)0)
@@ -543,9 +437,7 @@ static void co_off(void)
 	uint8_t i;
 	uint8_t r;
 
-	reg_upd(EDPTX_ML_PAT_REG, EDPTX_ML_PAT_PAT_MASK | EDPTX_ML_PAT_CHG_MASK,
-		EDPTX_ML_PAT_PAT_IDLE | EDPTX_ML_PAT_CHG_VSYNC);
-	first_look_wait(CO_IDLE_MS);
+	first_stream_idle();
 	r = first_link_state();
 	for (i = 0u; i < 8u; i++) /* 200-207 */
 		co_rec[i] = first_link_seen[i];
@@ -572,7 +464,7 @@ void first_colour(void)
 		co_stream();
 		co_rec_pll();
 		first_core_rec(CO_T_CLOCK, 1u, FL_OK, co_rec, 16u);
-		co_video();
+		first_stream_video();
 		(void)co_frames(CO_LOCK_N);
 		co_sink(0u);
 		co_measure();
