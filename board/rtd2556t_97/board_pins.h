@@ -6,6 +6,10 @@
  * chip's power group A, the panel's supply and the enable of its backlight. Only the light look
  * (make first LIGHT=1) switches the backlight on; a reset makes both pins inputs, and the panel has
  * no supply then.
+ *
+ * The full firmware keeps the panel dark (BOARD_PANEL_DARK): it has no transmitter and no times of
+ * the panel yet, so nothing in it writes the value that switches the supply or the backlight on.
+ * The never-write table of the board refuses both values (BL-446 opens them).
  */
 #ifndef SILMA_BOARD_RTD2556T_97_BOARD_PINS_H
 #define SILMA_BOARD_RTD2556T_97_BOARD_PINS_H
@@ -13,8 +17,12 @@
 #include "chip_fields.h"
 #include "hal/reg.h"
 
+#ifndef SILMA_FIRST
+#define BOARD_PANEL_DARK 1 /* gpio_panel_vcc_on() and gpio_backlight_on() write nothing */
+#endif
+
 #if defined(SILMA_FIRST_LIGHT) || !defined(SILMA_FIRST)
-#define BOARD_LIGHTS 1 /* the image switches the backlight on */
+#define BOARD_LIGHTS 1 /* the crash paths switch the backlight off */
 #else
 #define BOARD_LIGHTS 0
 #endif
@@ -69,6 +77,22 @@ inline void gpio_group_a_on(void)
 	reg_wr(P10_30_REG, P10_30_FN_PUSH_PULL);
 }
 
+#ifdef BOARD_PANEL_DARK
+/**
+ * gpio_panel_pins() - the functions of the panel's two pins again, their levels stay as they are
+ *
+ * Power group A feeds the function registers: written before its supply they keep nothing
+ *.
+ *
+ * Context: main context, after a passed ready probe of the group.
+ */
+inline void gpio_panel_pins(void)
+{
+	reg_wr(P10_24_REG, P10_24_FN_OPEN_DRAIN);
+	reg_wr(P10_22_REG, P10_22_FN_PUSH_PULL);
+}
+#endif
+
 /**
  * gpio_panel_bl_off() - the backlight enable released (P6.4 = 1, open drain, active low)
  *
@@ -103,6 +127,25 @@ inline void gpio_panel_vcc_off(void)
 	reg_wr(P10_22_REG, P10_22_FN_PUSH_PULL);
 }
 
+#ifdef BOARD_PANEL_DARK
+/**
+ * gpio_panel_vcc_on() - STAND-IN: nothing, the panel's supply stays off (BOARD_PANEL_DARK)
+ *
+ * Context: main context.
+ */
+inline void gpio_panel_vcc_on(void)
+{
+}
+
+/**
+ * gpio_backlight_on() - STAND-IN: nothing, the backlight stays off (BOARD_PANEL_DARK)
+ *
+ * Context: main context.
+ */
+inline void gpio_backlight_on(void)
+{
+}
+#else
 /**
  * gpio_panel_vcc_on() - the panel's supply on (P6.2 = 0)
  *
@@ -111,17 +154,6 @@ inline void gpio_panel_vcc_off(void)
 inline void gpio_panel_vcc_on(void)
 {
 	reg_wr(MCU_FE12_REG, MCU_FE12_LEVEL_LOW);
-}
-
-#ifndef SILMA_FIRST
-/**
- * gpio_backlight_on() - the backlight on (P6.4 = 0, open drain, active low)
- *
- * Context: main context, video in sync for 200 ms and the brightness PWM running.
- */
-inline void gpio_backlight_on(void)
-{
-	reg_wr(MCU_FE14_REG, MCU_FE14_LEVEL_LOW);
 }
 #endif
 

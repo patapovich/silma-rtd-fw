@@ -170,6 +170,8 @@ uint8_t flash_open(void) BANKED
 {
 	if (win_open)
 		return E_ORDER;
+	if (BOARD_FLASH_LOCKED) /* no erase and no program without an open window */
+		return E_FLASH;
 	/* /WP high: the status register takes a write (SRP0 = 1 on this board) */
 	flash_wp_open();
 	win_open = true;
@@ -184,6 +186,8 @@ uint8_t flash_open(void) BANKED
 
 void flash_close(void) BANKED
 {
+	if (BOARD_FLASH_LOCKED) /* never open: no command either */
+		return;
 	/* every step even after a failed one: the lock value, no write enable, /WP low */
 	(void)flash_wrsr(FLASH_LOCK_SR1, FLASH_LOCK_SR2);
 	(void)flash_cmd(FL_C_WRITE, MCU_FLASH_OPCODE_OP_WRDI, true);

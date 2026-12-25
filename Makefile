@@ -14,6 +14,10 @@
 #                                                    coverage.tsv (lines / functions per file), uncovered.tsv
 # make first BOARD=rtd2556t_97                       the first image for a new board (spec/first.md): build/first-<board>/
 #                                                    CORE=1: with the core test, build/first-core-<board>/
+# make link|trial BOARD=rtd2556t_97 [DEBUG=1]        the full firmware for such a board: compiled and linked; trial: also
+#                                                    the gates and one file for the emulator, build/<variant>/trial/
+# make trial-board BOARD=rtd2556t_97 [DEBUG=1]       the same image for the board itself, build/<variant>/trial-board/, if
+#                                                    spec/board/<board>_trial.tsv allows every stand-in
 # make regs                                          chip/<chip>/fields.h and sfr.h from spec/chip/<chip>/regs.tsv,
 #                                                    every chip, and the register book docs/regbook/
 # make compile-rl6432 [DEBUG=1 [LAB=1]]             svc/ and lib/ against chip/rl6432/ (compile check, gate chipcompile)
@@ -101,17 +105,21 @@ endif
 ifeq ($(PANEL),)
 $(error board/$(BOARD)/board.mk does not set PANEL)
 endif
-# a board with only a first image yet (FIRST_ONLY := 1 in its board.mk): no EDID, DP or HDCP files, no pin table, so no
-# other target can work for it. The goal link is the exception: it compiles and links the full module list and stops
-# there (no gate, no packed image). A file the board does not have yet comes from the board STANDIN names, and the
-# blocks of a die without a driver yet are stand-ins that report a fault (docs/porting-guide.md)
+# a board with only a first image yet (FIRST_ONLY := 1 in its board.mk): no DP or HDCP files and no driver for every block, so
+# there is no normal image of the full firmware for it. Three goals build that firmware: link compiles and links the full
+# module list and stops there, trial also runs the gates and makes one file for the emulator, with nothing in it that a
+# writer takes, and trial-board makes the writer's files from that one, if the board's trial table allows every stand-in. A
+# file the board does not have yet comes from the board STANDIN names, and the blocks of a die without a driver yet are
+# stand-ins that report a fault (docs/porting-guide.md, "The trial image")
 ifeq ($(FIRST_ONLY),1)
-ifneq ($(filter-out first link,$(if $(MAKECMDGOALS),$(MAKECMDGOALS),all)),)
-$(error board $(BOARD) has a first image only: make first BOARD=$(BOARD) (spec/first.md))
+ifneq ($(filter-out first link trial trial-board,$(if $(MAKECMDGOALS),$(MAKECMDGOALS),all)),)
+$(error board $(BOARD) has a first image only: make first BOARD=$(BOARD) (spec/first.md); the full firmware for the emulator: make trial BOARD=$(BOARD))
 endif
 ifeq ($(STANDIN),)
 $(error board/$(BOARD)/board.mk does not set STANDIN (the board whose files a link takes for the missing ones))
 endif
+else ifneq ($(filter trial trial-board,$(MAKECMDGOALS)),)
+$(error make trial is for a board with FIRST_ONLY := 1 in its board.mk: board $(BOARD) has real images)
 endif
 # the kind of audio output (AUDIO of board.mk: dac, linein, dout, none; design:audio). AUDIO= on the command line builds the
 # compile-only description tests/host/boards/audio_<kind>/ in place of the board's own (own build folder, `make audio-configs`):
@@ -179,10 +187,12 @@ AS      := $(SDCC_BIN)/sdas8051
 # equals a fresh generation)
 MODULES_MK := $(wildcard mk/modules.mk)
 include mk/modules.mk
-# goal link of a FIRST_ONLY board: the sources of the board that do not exist yet are those of the board STANDIN
+# goals link and trial of a FIRST_ONLY board: the sources and headers of the board that do not exist yet are those of the
+# board STANDIN
 ifeq ($(FIRST_ONLY),1)
 standin = $(foreach s,$(1),$(if $(wildcard $(s)),$(s),$(patsubst board/$(BOARD)/%,board/$(STANDIN)/%,$(s))))
 $(foreach l,CSRCS HICODE_SRCS HICONST_SRCS $(foreach n,1 2 3 4 5 6 7,BANK$(n)_SRCS),$(eval $(l) := $$(call standin,$$($(l)))))
+STANDIN_HDRS := $(foreach h,$(wildcard board/$(STANDIN)/*.h),$(if $(wildcard board/$(BOARD)/$(notdir $(h))),,$(h)))
 endif
 # The OSD page stream and the firmware menu of the build's input variant (spec/osd/README.md "Input rows in DP
 # builds"): DP builds compile the generated files of variant/dp/ (tools/gen_osd_page.py --tiles --inputs dp,
@@ -196,7 +206,7 @@ endif
 OSD_VARIANT    := $(if $(filter 1,$(SILMA_DP)),dp,$(if $(filter 1,$(SILMA_LAB)),,$(if $(filter-out none,$(AUDIO)),audio)))
 OSD_VDIR       := $(if $(OSD_VARIANT),variant/$(OSD_VARIANT)/)
 HDRS  := $(wildcard port/*.h chip/*.h chip/$(CHIP)/*.h hal/*.h kernel/*.h lib/*.h svc/*.h ip/*/*.h panel/*.h board/$(BOARD)/*.h \
-	$(if $(OSD_VDIR),$(OSD_VDIR)ip/osd/*.h $(OSD_VDIR)board/$(BOARD)/*.h))
+	$(if $(OSD_VDIR),$(OSD_VDIR)ip/osd/*.h $(OSD_VDIR)board/$(BOARD)/*.h)) $(STANDIN_HDRS)
 # every file of the repository (the clean-room gate reads all of them, the spec gates read spec/): the gate stamp
 # depends on these, so a change anywhere re-runs the gates
 REPO_FILES := $(wildcard $(shell ({ test -e .git && git ls-files -co --exclude-standard 2>/dev/null; } || \
@@ -208,17 +218,19 @@ AOBJS := $(foreach s,$(ASRCS),$(call objname,$(s)))
 COBJS := $(foreach s,$(CSRCS),$(call objname,$(s)))
 OBJS  := $(AOBJS) $(COBJS)
 
-NW_SPEC  := spec/never_write.tsv spec/edp/never_write_panel.tsv spec/video/never_write_video.tsv
+NW_SPEC  := spec/never_write.tsv spec/edp/never_write_panel.tsv spec/video/never_write_video.tsv \
+	$(wildcard spec/board/$(BOARD)_never_write.tsv)
 # the images with the infrared decoder (spec/ir/README.md): DEBUG with the bench studies, not LAB, not DP
 IR_IMAGE := $(if $(filter 1,$(SILMA_LAB) $(SILMA_DP))$(filter 0,$(MODULES_EXTRAS)),,$(filter 1,$(DEBUG)))
-# the debug slave's allowlists are a chip's: the goal link of a FIRST_ONLY board takes those of its first image
-DBG_DIR  := $(if $(filter 1,$(FIRST_ONLY)),spec/first,spec)
-DBG_SPEC := $(if $(filter 1,$(FIRST_ONLY)),$(wildcard spec/first/debug_*_allow.tsv)) spec/debug_peek_allow.tsv spec/debug_poke_allow.tsv spec/edp/debug_peek_allow_panel.tsv \
+# the debug slave's allowlists are a chip's: another chip than the first has its own in spec/chip/<chip>/debug/
+DBG_DIR  := $(if $(wildcard spec/chip/$(CHIP)/debug),spec/chip/$(CHIP)/debug,spec)
+DBG_SPEC := $(wildcard spec/chip/$(CHIP)/debug/*.tsv spec/chip/$(CHIP)/debug/edp/*.tsv) spec/debug_peek_allow.tsv spec/debug_poke_allow.tsv spec/edp/debug_peek_allow_panel.tsv \
 	spec/edp/debug_poke_allow_panel.tsv $(if $(filter 1,$(SILMA_LAB)),spec/edp/debug_poke_allow_lab.tsv \
 	spec/edp/debug_lab_write_allow.tsv \
 	spec/video/lab_write_cdr.tsv) $(if $(filter 1-1,$(DEBUG)-$(SILMA_DP)),spec/dp/debug_peek_allow_dp.tsv) \
 	$(if $(IR_IMAGE),spec/ir/debug_peek_allow_ir.tsv)
-BUILD_ID := $(if $(filter 1,$(FIRST_ONLY)),0,$(shell $(PYTHON) tools/gen_build_id.py --tag board=$(BOARD) --tag debug=$(DEBUG) \
+# (a first image has an id of its own, FIRST_BUILD_ID)
+BUILD_ID := $(if $(filter 1-,$(FIRST_ONLY)-$(filter link trial trial-board,$(MAKECMDGOALS))),0,$(shell $(PYTHON) tools/gen_build_id.py --tag board=$(BOARD) --tag debug=$(DEBUG) \
 	--tag clk_run=$(SILMA_CLK_RUN) $(if $(filter 1,$(SILMA_LAB)),--tag lab=1) $(if $(filter 1,$(SILMA_DP)),--tag dp=1) $(CSRCS) $(ASRCS) $(HDRS) $(NW_SPEC) \
 	$(DBG_SPEC) tools/gen_never_write.py tools/gen_debug_tables.py))
 
@@ -233,7 +245,7 @@ CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm \
 	$(if $(filter 1-0,$(DEBUG)-$(MODULES_EXTRAS)),-DSILMA_NO_EXTRAS=1) $(if $(filter hal/led_soft.c,$(CSRCS)),,-DSILMA_NO_LEDS=1) \
 	$(if $(filter 1,$(FIRST_ONLY)),-DSILMA_STANDIN=1 -Iboard/$(STANDIN))
 # SILMA_NO_EXTRAS: a DEBUG build whose module list has no bench studies (condition extras of spec/build/modules.tsv);
-# SILMA_NO_LEDS: a module list without the LED drivers; SILMA_STANDIN: the goal link of a FIRST_ONLY board
+# SILMA_NO_LEDS: a module list without the LED drivers; SILMA_STANDIN: the goals link and trial of a FIRST_ONLY board
 # SILMA_UPD: the build links the image's updater (svc/svc_upd.c: module table rows l1b, spec/update/protocol.md
 # UP.T.IMAGE); without it the DDC/CI service and the flash engine compile no part of it
 # The build id changes with every source change. Only the modules of BUILD_ID_SRCS get it: the others' compile
@@ -722,8 +734,7 @@ compile-rl6432 compile-rl6492: compile-%: $(GEN)/dbg_tables.h $(CFG)
 # and .h must equal a fresh generation (--check). The sequencer lib/seq.c is linked (appended after the kernel, HAL
 # and interrupt modules), the tables right after it (linked whole since their first caller, dptx_init)
 SEQ_SPEC := $(wildcard spec/seq/*.tsv) $(REGS_SPEC) $(NW_SPEC) chip/$(CHIP)/fields.h $(wildcard kernel/isr_*.c) \
-	kernel/tick.s chip/$(CHIP)/seq_tables.c chip/$(CHIP)/seq_tables.h chip/$(CHIP)/seq_tables_dp.c \
-	chip/$(CHIP)/seq_tables_dp.h
+	kernel/tick.s chip/$(CHIP)/seq_tables.c chip/$(CHIP)/seq_tables.h $(wildcard chip/$(CHIP)/seq_tables_dp.[ch])
 $(GEN)/seq_tables.json: $(SEQ_SPEC) tools/gen_seq.py tools/gen_never_write.py tools/gen_regs.py $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/gen_seq.py --check --json $@ $(if $(filter 1,$(SILMA_DP)),--with dp)
@@ -808,8 +819,15 @@ $(GEN)/edid_cfg.ok: $(EDID_SPEC) tools/gen_edid.py tools/edid_values.py tools/ge
 	$(PYTHON) tools/gen_edid.py --check
 	@touch $@
 
+# a board without an EDID description yet: the table of the first board with a product code and a name of its own
+$(GEN)/own_edid.ok: tools/first_edid.py spec/edid_m0.hex board/$(BOARD)/edid_bytes.c $(CFG)
+	@mkdir -p $(GEN)
+	$(PYTHON) tools/first_edid.py --full --check
+	@touch $@
+
 edid:
 	$(PYTHON) tools/gen_edid.py
+	$(PYTHON) tools/first_edid.py --full
 
 # the DPCD capability table of the DP receiver (board/$(BOARD)/dpcd_caps.c and .h) from spec/dp/dpcd_caps.tsv: the
 # committed files must equal a fresh generation (--check, whitespace ignored) in every build; only the DP build links it.
@@ -1068,12 +1086,17 @@ link: $(LNK)/silma.ihx
 ifeq ($(FORCE_GATES),1)
 .PHONY: $(GATES)/PASS
 endif
+# the checks that a committed generated file equals a fresh generation; BOARD_OK: those whose files a FIRST_ONLY board or its
+# chip does not have yet (the build of the board it borrows them from checks them)
+BOARD_OK := rxphy_bands edid_cfg dpcd_caps pd_cfg hdcp_cfg osd_tables panel_cfg consts keys ir
+GEN_OK   := scaler_coef dither_tables colour_curves colour_matrices audio_cfg osd_glyphs dbgcmds modules \
+	$(if $(filter 1,$(FIRST_ONLY)),own_edid,$(BOARD_OK))
 $(GATES)/PASS: $(LNK)/silma.ihx $(GEN)/nw_rules.json $(GEN)/dbg_tables.json $(GEN)/fields.json $(GEN)/seq_tables.json \
-		$(GEN)/rxphy_bands.ok $(GEN)/scaler_coef.ok $(GEN)/dither_tables.ok $(GEN)/colour_curves.ok $(GEN)/colour_matrices.ok $(GEN)/edid_cfg.ok $(GEN)/dpcd_caps.ok $(GEN)/pd_cfg.ok $(GEN)/hdcp_cfg.ok $(GEN)/audio_cfg.ok $(GEN)/osd_glyphs.ok $(GEN)/osd_tables.ok $(GEN)/panel_cfg.ok \
-		$(GEN)/consts.ok $(GEN)/dbgcmds.ok $(GEN)/keys.ok $(GEN)/ir.ok $(GEN)/modules.ok $(B)/unlinked/unlinked.txt $(REPO_FILES) $(CFG) $(TREE)
+		$(GEN_OK:%=$(GEN)/%.ok) $(B)/unlinked/unlinked.txt $(REPO_FILES) $(CFG) $(TREE)
 	@mkdir -p $(GATES)
 	rm -f $@
 	SDCC_BIN=$(SDCC_BIN) CHIP=$(CHIP) BOARD=$(BOARD) PANEL=$(PANEL) LAYOUT=$(LAYOUT) CFLAGS='$(CFLAGS)' PYTHON=$(PYTHON) SILMA_JOBS=$(SILMA_JOBS) \
+		STANDIN=$(STANDIN) CRT0_FIRST=$(CRT0_FIRST) CRT0_MAPPED=$(CRT0_MAPPED) \
 		SILMA_CACHE_MODE=$(CACHE_MODE) SILMA_GATE_CACHE_MODE=$(GATE_CACHE_MODE) SILMA_CACHE_DIR=$(SILMA_CACHE_DIR) \
 		tools/gates/run_gates.sh $(B) \
 		'$(CSRCS)' '$(ASRCS)'
@@ -1088,6 +1111,33 @@ gates: gates-build
 endif
 gates-build: $(GATES)/PASS
 
+# what of a build is borrowed or a stand-in; the packer takes such a build only as a trial image (tools/pack.py)
+STANDIN_FILES = $(shell grep -lE 'STAND-IN|SILMA_STANDIN' $(CSRCS) $(ASRCS) $(HDRS)) $(STANDIN_HDRS) \
+	$(if $(STANDIN),$(filter board/$(STANDIN)/%,$(CSRCS) $(ASRCS)))
+
+# the full firmware of a FIRST_ONLY board after its gates, as one file for the emulator (docs/porting-guide.md, "The trial
+# image"): no bank file, no sector list and no manifest, so no writer takes it
+.PHONY: trial
+trial: $(B)/trial/trial.json
+$(B)/trial/trial.json: $(GATES)/PASS tools/pack.py tools/board_spec.py tools/gates/gate_hdcpguard.py \
+		spec/chip/$(CHIP)/boot.tsv spec/board/$(BOARD)_flash.tsv
+	rm -rf $(CURDIR)/$(B)/trial
+	@mkdir -p $(@D)
+	$(PYTHON) tools/pack.py --trial --ihx $(LNK)/silma.ihx --out $(@D) --name silma-$(VARIANT) --build-id $(BUILD_ID) \
+		--variant board=$(BOARD) --variant debug=$(DEBUG) --variant clk_run=$(SILMA_CLK_RUN) --chip $(CHIP) --board $(BOARD) \
+		--common-end $(MAIN_END) --lock toolchain.lock --stand-in $(sort $(STANDIN_FILES)) --skipped $(GATES)/skipped.tsv \
+		--extra $(LNK)/silma.noi --extra $(LNK)/silma.map
+	$(PYTHON) tools/gates/gate_hdcpguard.py . --board $(BOARD) --out $(@D) --report $(GATES)/hdcpguard_out.txt \
+		|| { rm -rf $(CURDIR)/$(B)/trial; exit 1; }
+
+# the same image for the board itself, in the files of a first image: only what spec/board/$(BOARD)_trial.tsv allows
+.PHONY: trial-board
+trial-board: $(B)/trial-board/manifest.json
+$(B)/trial-board/manifest.json: $(B)/trial/trial.json tools/trial_board.py tools/first_pack.py tools/first_edid.py \
+		tools/board_spec.py spec/edid_m0.hex $(wildcard spec/board/$(BOARD)_trial.tsv)
+	rm -rf $(CURDIR)/$(B)/trial-board
+	$(PYTHON) tools/trial_board.py $(B)/trial $(@D)
+
 # the packed outputs pass gate_bootmark.py (marker bytes, sector list, write-order stage image) or are all removed
 $(OUT)/manifest.json: $(GATES)/PASS tools/pack.py tools/dbg_cmds.py tools/gates/gate_bootmark.py tools/gates/gate_hdcpguard.py tools/board_spec.py \
 		spec/chip/$(CHIP)/boot.tsv spec/board/$(BOARD)_flash.tsv \
@@ -1096,7 +1146,7 @@ $(OUT)/manifest.json: $(GATES)/PASS tools/pack.py tools/dbg_cmds.py tools/gates/
 	@mkdir -p $(OUT)
 	$(PYTHON) tools/pack.py --ihx $(LNK)/silma.ihx --out $(OUT) --name silma-$(VARIANT) --build-id $(BUILD_ID) \
 		--variant board=$(BOARD) --variant debug=$(DEBUG) --variant lab=$(SILMA_LAB) --variant clk_run=$(SILMA_CLK_RUN) \
-		$(if $(filter 1,$(SILMA_DP)),--variant dp=1) \
+		$(if $(filter 1,$(SILMA_DP)),--variant dp=1) --stand-in $(sort $(STANDIN_FILES)) \
 		--chip $(CHIP) --board $(BOARD) --marker $(BOOT_MARKER) --common-end $(MAIN_END) --lock toolchain.lock \
 		--extra $(LNK)/silma.noi --extra $(LNK)/silma.map --extra-dir rst $(OBJ)/*.rst \
 		$(if $(filter l1b,$(LAYOUT)),--layout l1b $(if $(LOADER_BIN),--loader $(LOADER_BIN)))
@@ -1244,6 +1294,8 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(PYTHON) tests/host/test_gen_debug_tables.py
 	$(PYTHON) tests/host/test_pack_bootmark.py
 	$(PYTHON) tests/host/test_pack_l1b.py
+	$(PYTHON) tests/host/test_pack_trial.py
+	$(PYTHON) tests/host/test_trial_board.py
 	$(PYTHON) tests/host/test_loader.py $(SDCC_BIN)
 	$(PYTHON) tests/host/test_keymove.py $(SDCC_BIN)
 	$(PYTHON) tests/host/test_flash_map.py
@@ -1725,11 +1777,11 @@ $(HT)/test_svc_osd_dp: tests/host/test_svc_osd.c $(FAKE_IP) $(HOST_CORE_SRCS) $(
 
 # the DEBUG part of the INT1 handler (kernel/int1_dbg.h): C5 argument ranges, its shared state as host variables
 # the DP build's input service with a stub kernel: one shown input, held HDMI events, DP loss -> HDMI / LOST
-$(HT)/test_svc_input: tests/host/test_svc_input.c svc/svc_input.c lib/xcopy.c svc/svc.h kernel/k.h ip/in/in.h \
+$(HT)/test_svc_input: tests/host/test_svc_input.c svc/svc_input.c lib/xcopy.c lib/tmds_rate.c svc/svc.h kernel/k.h ip/in/in.h \
 		variant/dp/board/$(BOARD)/menu_cfg.h variant/dp/ip/osd/osd_tiles.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) -Ivariant/dp/board/$(BOARD) -Ivariant/dp $(HOSTCFLAGS) -DSILMA_DP=1 -o $@ tests/host/test_svc_input.c \
-		lib/xcopy.c
+		lib/xcopy.c lib/tmds_rate.c lib/long_div.c lib/work_arena.c
 
 # the EDID with its optional features (lib/edid_feat): the board's table and audio blocks as a sink reads them
 $(HT)/test_edid_feat: tests/host/test_edid_feat.c lib/edid_feat.c lib/edid_feat.h board/$(BOARD)/edid_bytes.c \

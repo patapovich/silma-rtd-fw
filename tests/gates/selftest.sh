@@ -29,7 +29,8 @@
 # Every gate of tools/gates/run_gates.sh has at least one case; one without fails the whole self-test and the edits run.
 set -u
 ROOT=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
-WORK=$(mktemp -d)
+# several GB with all the cases at once: on the disk (/var/tmp), not in a /tmp that is often a small file system in memory
+WORK=$(mktemp -d -p "${TMPDIR:-/var/tmp}" silma-selftest.XXXXXX) || exit 2
 BASE=$WORK/base                 # the unchanged tree with its builds
 set -m                          # each case is a process group of its own: when the self-test is stopped, its make, the
                                 # gates and what they started end with it, not only the shell around them
@@ -577,6 +578,9 @@ copy_tree; edit tools/pack.py replace "    if hit:
 edit spec/board/pcb800869_flash.tsv replace "protect${T}0xBC000${T}0x1000" "protect${T}0x03000${T}0x1000"
 expect_build "sector list over a protected range" bootmark
 caser "pin 79 (BL_EN) push-pull" neverwrite board/pcb800869/gpio.c "${T}reg_wr_byte(SYS_PINFN_BL_EN, SYS_PINFN_BL_EN_FN_OPEN_DRAIN);" "${T}reg_wr(0x1033u, 0x01u);"
+# a write behind a label in hand-written assembly: the Timer1 handler's level of the backlight enable
+caser "backlight handler writes another level" neverwrite board/pcb800869/bl_pin.s "BOARD_BL_ON${T}= 0x00" "BOARD_BL_ON${T}= 0x02"
+expect_lines "  the handler's write named" "build/pcb800869/gates/neverwrite.txt" "NW-VALUE .*_bl_edge_at .*0x02 written to 0xFE23"
 # the pin function page (design:pin-park): a pin without a row of its own, a pin with a role in another form
 case_ "pin without a never-write row written" neverwrite board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}reg_wr(0x1006u, 0x01u);"
 expect_lines "  the range rule named" "build/pcb800869/gates/neverwrite.txt" "NW-REFUSE .*0x1006 .*PIN.UNUSED"

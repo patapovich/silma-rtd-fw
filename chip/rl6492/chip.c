@@ -291,14 +291,15 @@ void chip_hdmi_irq_route(void)
  * design:events step E1 (spec/irq.tsv rows "scaler input H / V error", "on-line measure
  * over-range"): the three over-range pairs of the on-line measure (MEAS_ONLINE_IRQ_RANGE enables
  * 2:0 beside their write-1-to-clear flags 6:4: field writes, which write the flags 0, so none is
- * cleared here) and the input H / V sync errors (SYS_IRQ_CTRL0.irq_ihv_en, flags
- * SCALER_FAULT_STATUS 6:5). A flag already latched is not armed: the glitch look has seen it (its
- * baseline), and an enable beside it would raise INT0 again at once; the display arm block clears
- * the flags. So each source comes at most once per clear. The INT0 handler masks the on-line
- * measure's enables (chip_irq.h), so the read-modify-writes here run with the interrupts masked
- * (rule L9); the page-00 enable is masked here only (no handler writes page 00): the receiver
- * service calls this with false before INT0 is on again after an on-line watch entry.
- * Context: main.
+ * cleared here), the input H / V sync errors (SYS_IRQ_CTRL0.irq_ihv_en, flags
+ * SCALER_FAULT_STATUS 6:5) and the line buffer over / underflow (SYS_IRQ_CTRL0.irq_buffer_en, flags
+ * 1:0; the underflow is what a source that goes off sets). A flag already
+ * latched is not armed: the glitch look has seen it (its baseline), and an enable beside it would
+ * raise INT0 again at once; the display arm block clears the flags. So each source comes at most
+ * once per clear. The INT0 handler masks the on-line measure's enables (chip_irq.h), so the
+ * read-modify-writes here run with the interrupts masked (rule L9); the page-00 enables are masked
+ * here only (no handler writes page 00): the receiver service calls this with false before INT0 is
+ * on again after an on-line watch entry. Context: main.
  */
 void chip_hdmi_irq_watch(bool on)
 {
@@ -320,5 +321,10 @@ void chip_hdmi_irq_watch(bool on)
 			reg_fwr(SYS_IRQ_CTRL0_IRQ_IHV_EN, true);
 		else
 			reg_fwr(SYS_IRQ_CTRL0_IRQ_IHV_EN, false);
+		if (on && !reg_ftest(SCALER_FAULT_STATUS_FIFO_OVERFLOW) &&
+		    !reg_ftest(SCALER_FAULT_STATUS_FIFO_UNDERFLOW))
+			reg_fwr(SYS_IRQ_CTRL0_IRQ_BUFFER_EN, true);
+		else
+			reg_fwr(SYS_IRQ_CTRL0_IRQ_BUFFER_EN, false);
 	}
 }

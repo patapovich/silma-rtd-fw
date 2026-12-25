@@ -29,8 +29,8 @@
  */
 #define LAB_TCRC_WAIT 0x05u
 /*
- * P02_A2 read after the result (bit 1 crc_nonstable: the stream changed while the CRC ran)
- * (spec/video/lab_tcrc.tsv a2)
+ * P02_A2 read after the result (bit 1 crc_nonstable: the result before differed from the one
+ * before that) (spec/video/lab_tcrc.tsv a2)
  */
 #define LAB_TCRC_A2 0x06u
 /* P02_A4 read after the stop (bits 2:0 = crcts, crcc 0) (spec/video/lab_tcrc.tsv a4) */

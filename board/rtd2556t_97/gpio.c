@@ -2,10 +2,11 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Pins of the RTD2556T 9.7 inch board (hal/gpio.h): only those a first image has driven
- * (spec/board/rtd2556t_97.md). The LEDs, the +5 V detect and the levels of the status byte wait for
- * the first run of the full firmware on the board (BL-445).
+ * (spec/board/rtd2556t_97.md). No LED and no +5 V detect of the HDMI input is identified.
  */
+#include "chip_fields.h"
 #include "hal/gpio.h"
+#include "hal/reg.h"
 
 void gpio_safe_init(void)
 {
@@ -20,7 +21,20 @@ void gpio_leds(uint8_t led2, uint8_t led1)
 	(void)led1;
 }
 
+/*
+ * What the image drives, not what the pins show: the port registers read back their latches here
+ * (SYS_PORT_READ_SRC stays at its reset), because P6.2, P6.4 and P8.3 read 0 at the pin whatever
+ * they are let go to. All three are active low.
+ */
 uint8_t gpio_pin_levels(void)
 {
-	return 0u;
+	uint8_t v = 0u;
+
+	if (reg_ftest(MCU_FE23_PORT83_PIN_REG) != 0u)
+		v |= GPIO_LV_HPD;
+	if (reg_ftest(MCU_FE12_LEVEL) != 0u)
+		v |= GPIO_LV_VCC;
+	if (reg_ftest(MCU_FE14_LEVEL) != 0u)
+		v |= GPIO_LV_BL;
+	return v;
 }

@@ -235,6 +235,15 @@ bool in_dp_refused(struct video_timing XDATA *t);
  * Return: true for an accepted stream of limited-range RGB (16-235), else false.
  */
 bool in_dp_limited(void);
+
+/**
+ * in_dp_deep() - the stream has more than 8 bits a component
+ *
+ * Context: main.
+ *
+ * Return: true for an accepted stream of 10, 12 or 16 bits a component, else false.
+ */
+bool in_dp_deep(void);
 #endif /* SILMA_DP */
 
 #endif /* SILMA_IP_IN_H */

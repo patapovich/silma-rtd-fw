@@ -8,6 +8,8 @@
 #ifndef SILMA_BOARD_PCB800869_FLASH_PIN_H
 #define SILMA_BOARD_PCB800869_FLASH_PIN_H
 
+#define BOARD_FLASH_LOCKED 0 /* the firmware keeps its settings in the flash */
+
 #include "chip_fields.h"
 #include "hal/reg.h"
 

@@ -18,7 +18,7 @@ may run side by side.
   * make first INPUT=1: the input look: the receiver, the capture and the display side, the panel off
   * make first SHOW=1: the show look: both together, the panel for a picture only, no backlight, code up to 0xA000
   * make link: the full firmware of the board with a first image only links, its XDATA fits the chip and it names no pin of the
-    first board
+    first board; make trial: it passes the gates that read this board's facts (never-write rules, start, memory, coverage)
 """
 import glob
 import json
@@ -40,7 +40,8 @@ GATE = os.path.join(ROOT, 'tools', 'gates', 'gate_first.py')
 BANK = 0x10000
 SECTOR = 0x1000
 ARENA = 448   # WORK_ARENA_BYTES of lib/work_arena.h
-T_PINS = {0xFE12, 0xFE14, 0xFE23}   # panel supply, backlight enable, hot plug: spec/board/rtd2556t_97_pins.tsv
+T_PINS = {0xFE12, 0xFE14, 0xFE20, 0xFE23}   # panel supply, backlight enable, group A supply, hot plug: spec/board/rtd2556t_97_pins.tsv
+T_GATES = ('neverwrite', 'imgcheck', 'image', 'access', 'speccov', 'maskwin', 'memory', 'hdcpguard', 'dbgallow', 'sp_gate', 'xbank')
 BOARDS = (('pcb800869', 'rl6492', 0x7000), ('rtd2556t_97', 'rl6432', 0x0000))
 fails = 0
 
@@ -643,6 +644,17 @@ def full_link(tmp, sdcc_bin):
                 pins |= {int(m, 16) for m in re.findall(r'\bmov\s+dptr,#0x(FE[0-4][0-9A-F])\b', fh.read(), re.I)}
         check(pins == T_PINS, what + ': no port pin but this board\'s: %s' % sorted(map(hex, pins ^ T_PINS)))
         check(not os.path.exists(os.path.join(b, 'out')), what + ': no packed image')
+        trial_gates(debug, sdcc_bin)
+
+
+def trial_gates(debug, sdcc_bin):
+    """make trial: the gates that read this board's own facts (the source gates run with every build of the first board)"""
+    what = 'make trial BOARD=rtd2556t_97 DEBUG=' + debug
+    r = subprocess.run(['make', '-s', '-C', ROOT, 'trial', 'BOARD=rtd2556t_97', 'DEBUG=' + debug, 'SDCC_BIN=' + sdcc_bin],
+                       capture_output=True, text=True, env=dict(os.environ, SILMA_GATES_ONLY=' '.join(T_GATES)))
+    res = dict(re.findall(r'^  (\w+) +(PASS|FAIL) ', r.stdout, re.M))
+    check(set(res) == {'threads', *T_GATES} and set(res.values()) == {'PASS'}, '%s: gates %s%s' % (
+        what, res, '' if 'FAIL' not in r.stdout else '\n' + r.stdout[-3000:]))
 
 
 PARTS = {'full-link': full_link, 'first': first, 'core': core, 'look': panel_look, 'link': link_look, 'colour': colour_look, 'hold': hold, 'light': light,

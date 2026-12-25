@@ -14,6 +14,7 @@
  * EV_DISP_STREAM; it answers EV_PNL_STREAM_OK. EV_DISP_SHOW tells it the picture is on. No
  * interrupt part: the display watchdog acts in hardware, the monitor polls it.
  */
+#include "chip/chip.h"
 #include "ip/colour/srgb.h"
 #include "ip/dpll/dpll.h"
 #include "ip/measure/measure.h"
@@ -216,6 +217,12 @@ static bool disp_plan_in(uint8_t err)
 		err = disp_plan_1to1(&disp.in.t, &disp.in.w, &disp.geom, disp.dec.dh, &disp.plan);
 	else if (err == E_OK)
 		err = disp_plan_scaled(&disp.in.t, &disp.in.w, &disp.geom, &disp.dec, &disp.plan);
+	/*
+	 * the 30-bit line buffer holds fewer lines, so a height scale-up starts sooner
+	 * (spec/video/disp_plan.tsv sync_dt_up_30)
+	 */
+	if (SVC_IN_DEEP(disp.in) && disp.plan.win_h > disp.plan.height)
+		disp.plan.dt = CHIP_SYNC_DT_UP_30;
 	if (err != E_OK) {
 		disp_go(DS_HOLD, err);
 		return false;
@@ -417,6 +424,7 @@ static uint8_t disp_scaling(void)
 		if (!disp_scale_bob(&disp.up))
 			return E_POLICY; /* the policy never plans a field without V scale-up */
 	}
+	SCALER_DEEP_SET(SVC_IN_DEEP(disp.in));
 	scaler_scaling(&disp.down, &disp.up);
 	if (POLICY_BOB)
 		scaler_field(disp_field_mode());
@@ -586,10 +594,10 @@ static void disp_on_lost(void);
 
 /*
  * EV_IN_TIMING: the same timing at the same line rate (and the same AVI picture aspect,
- * design:aspect) returns without a DPLL or stream write (fast path); another one is a stream
- * update: new plan, DPLL in place, stream, no link training (design:boot-fast-path, design:rx-rules
- * state never-write). N30 and N60 differ only in the line rate, so
- * video_timing_same() alone took the fast path on a rate change
+ * design:aspect, and the same line-buffer format) returns without a DPLL or stream write (fast
+ * path); another one is a stream update: new plan, DPLL in place, stream, no link training
+ * (design:boot-fast-path, design:rx-rules state never-write). N30 and N60 differ
+ * only in the line rate, so video_timing_same() alone took the fast path on a rate change
  */
 static void disp_on_timing(void)
 {
@@ -607,6 +615,7 @@ static void disp_on_timing(void)
 	/* planned read where used, not kept: a bool local took internal RAM (DEBUG LAB link) */
 	if (disp.state == DS_HOLD && disp.planned && !disp.aspect_due &&
 	    disp.in.pic_aspect == svc_in.pic_aspect &&
+	    SVC_IN_DEEP(disp.in) == SVC_IN_DEEP(svc_in) &&
 	    video_timing_same_rate(&svc_in.t, &disp.in.t)) {
 		disp_return();
 		return;

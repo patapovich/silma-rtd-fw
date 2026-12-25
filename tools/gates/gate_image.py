@@ -34,7 +34,8 @@ Linked-image gates of design:memory-map, design:build-gates on the linker output
             the marker bytes (tools/pack.py writes them; gate_bootmark.py checks the packed bank 0); no relocatable
             code area reaches into the marker's 4 KB sector at all and the linked image holds no byte in that
             sector but the marker, absolute areas included (decision 2026-12-06, refactor B1: the sector holds only
-            the marker; code that does not fit below it goes to the area HICODE above it)
+            the marker; code that does not fit below it goes to the area HICODE above it). --marker none (a chip that
+            starts without one): the reserve symbol is not linked and address 0 holds a jump
   BLPWM     (spec/backlight.md "Release slice") the backlight PWM (isr_timer1, bl_pwm_*) in a LAB image or a
             crystal-clock image (--variant ending in -xtal)
   LAB       (spec/edp/lab.md, build rules; rules M1A.LABOPT, M1A.LAB) a LAB image (--lab 1) that is not a DEBUG
@@ -56,7 +57,8 @@ BANNED = re.compile(r'^(__?gptr\w*|_mem\w+|_str\w+|_printf\w*|_sprintf\w*|_puts|
                     r'__sdcc_banked_\w+|_atof|_ato[il]|sdcc_atomic_\w+|___sdcc_atomic\w*)$')
 
 
-XRAM_DEFAULT = '0xE800:0xFCFF'      # without --xram: the RL6492 window (spec/chip/rl6492/boot.tsv)
+LJMP = 0x02                         # opcode of the reset vector's jump
+XRAM_DEFAULT = '0xE800:0xFCFF'     # without --xram: the RL6492 window (spec/chip/rl6492/boot.tsv)
 
 
 def areas(mapf):
@@ -273,7 +275,13 @@ def main():
     # BOOTMARK
     mem = {layout_view.logical(x, layout): v for x, v in ihx_mem(os.path.join(link, name + '.ihx')).items()}
     mk = set()
-    if marker:
+    if marker == 'none':
+        if '_silma_boot_marker' in noi_defs(os.path.join(link, name + '.noi')):
+            errs.append('BOOTMARK the reserve symbol _silma_boot_marker is linked for a chip without a boot marker')
+        if mem.get(0) != LJMP:
+            errs.append('BOOTMARK no jump at address 0: a chip without a boot marker runs what bank 0 starts with')
+        info.append('BOOTMARK none: the chip starts at address 0 of bank 0')
+    elif marker:
         maddr, mb = int(marker.split('=')[0], 0), bytes.fromhex(marker.split('=')[1])
         mk = set(range(maddr, maddr + len(mb)))
         lo, hi = maddr, maddr + len(mb)

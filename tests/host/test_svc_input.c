@@ -80,6 +80,19 @@ uint8_t in_dp_path_look(void)
 	return path_look;
 }
 
+static uint16_t det_count; /* hdmirx_clkdet_count() answer */
+static uint8_t det_inits;
+
+uint16_t hdmirx_clkdet_count(void)
+{
+	return det_count;
+}
+
+void hdmirx_clkdet_init(void)
+{
+	det_inits++;
+}
+
 static uint8_t dp_status = IN_ST_NONE; /* in_dp_status() answer */
 
 uint8_t in_dp_status(void)
@@ -152,7 +165,7 @@ static void dp_timing(uint16_t h_active)
 /* the HDMI source leaves: the receiver's loss restart (svc/svc_hdmi.c rx_lost()) */
 static void hdmi_gone(void)
 {
-	svc_input_hdmi_idle();
+	svc_input_hdmi_idle(E_OK);
 	svc_input_hdmi(EV_IN_LOST);
 }
 
@@ -443,7 +456,7 @@ static void test_auto_bar(void)
 	EXPECT(inp.shown == SHOWN_HDMI && holds == 0u, "%s", "HDMI shown again, no path change");
 	/* the HDMI source leaves (loss restart): idle, then LOST; the path goes to the DP input */
 	clear();
-	svc_input_hdmi_idle();
+	svc_input_hdmi_idle(E_OK);
 	EXPECT(holds == 0u && posts == 0u, "%s",
 	       "idle with HDMI shown: the LOST that follows decides");
 	svc_input_hdmi(EV_IN_LOST);
@@ -455,7 +468,7 @@ static void test_auto_bar(void)
 	hdmi_found();
 	EXPECT(holds == 1u && hold_arg == 1u, "%s", "a second HDMI source: path held again");
 	clear();
-	svc_input_hdmi_idle();
+	svc_input_hdmi_idle(E_OK);
 	svc_input_hdmi(EV_IN_LOST);
 	EXPECT(holds == 1u && hold_arg == 0u && posts == 0u && svc_input_dp_retrain() == 1u, "%s",
 	       "HDMI outside the mode list: path back to DP, nothing posted");
@@ -470,7 +483,7 @@ static void test_auto_bar(void)
 	EXPECT(inp.shown == SHOWN_NONE && holds == 0u && posted(SVC_DISP, EV_IN_LOST), "%s",
 	       "barred auto, HDMI re-measure: the held DP description waits");
 	clear();
-	svc_input_hdmi_idle();
+	svc_input_hdmi_idle(E_OK);
 	EXPECT(inp.shown == SHOWN_DP && posted(SVC_DISP, EV_IN_TIMING) && hold_arg == 0u &&
 		       svc_in.t.h_active == 1280u,
 	       "%s", "HDMI gone with nothing shown: the held DP description shown, path to DP");
@@ -643,7 +656,7 @@ static void test_nopic_dp_idle(void)
 	select_in(SVC_INPUT_DP);
 	EXPECT(svc_input_nopic() == 0u, "%s", "no HDMI source: the select stays");
 	hdmi_found();
-	svc_input_hdmi_idle();
+	svc_input_hdmi_idle(E_OK);
 	EXPECT(svc_input_nopic() == 0u, "%s", "the HDMI source gone: the select stays");
 	hdmi_found();
 	select_in(SVC_INPUT_HDMI);
@@ -1095,6 +1108,62 @@ static void test_asked(void)
 	       "refused: the select stays");
 }
 
+/*
+ * A clock without data on the DP input's path is the path's own after three tries
+ * in a row; another loss reason or the path back ends that
+ */
+static void test_free_clock(void)
+{
+	uint8_t n;
+
+	reset();
+	path_look = IN_PATH_DP;
+	EXPECT(svc_input_hdmi_free() == 0u, "%s", "no try yet: a clock is taken");
+	for (n = 0u; n < FREE_TRIES; n++) {
+		EXPECT(svc_input_hdmi_free() == 0u, "%s", "too few tries: a clock is taken");
+		svc_input_hdmi_idle(E_VIDEO);
+	}
+	EXPECT(svc_input_hdmi_free() == 1u, "%s", "three clocks without data: the path's own");
+	path_look = IN_PATH_HDMI;
+	EXPECT(svc_input_hdmi_free() == 0u, "%s", "the path is HDMI: a clock is a source's");
+	path_look = IN_PATH_DP;
+	for (n = 0u; n < UINT8_MAX; n++)
+		svc_input_hdmi_idle(E_VIDEO);
+	EXPECT(svc_input_hdmi_free() == 1u, "%s", "the count of the tries does not wrap");
+	svc_input_hdmi_idle(E_OK);
+	EXPECT(svc_input_hdmi_free() == 0u, "%s", "another loss: the tries count from 0");
+	svc_input_hdmi_idle(E_CDR);
+	svc_input_hdmi_idle(E_VIDEO);
+	EXPECT(svc_input_hdmi_free() == 0u, "%s", "two tries after it: a clock is taken");
+	svc_input_hdmi_idle(E_CDR);
+	EXPECT(svc_input_hdmi_free() == 1u, "%s", "lanes off the clock count too");
+	(void)svc_input_hdmi_path();
+	EXPECT(svc_input_hdmi_free() == 0u, "%s", "a verified source: the tries count from 0");
+	path_look = IN_PATH_HDMI;
+	for (n = 0u; n < FREE_TRIES; n++)
+		svc_input_hdmi_idle(E_CDR);
+	path_look = IN_PATH_DP;
+	EXPECT(svc_input_hdmi_free() == 0u, "%s", "losses on the HDMI path do not count");
+	for (n = 0u; n < FREE_TRIES; n++)
+		svc_input_hdmi_idle(E_CDR);
+
+	/* the counts the path's own clock, then the bench's HDMI source */
+	det_inits = 0u;
+	det_count = 1713u;
+	EXPECT(svc_input_hdmi_still(1707u) == 1u && det_inits == 0u, "%s", "the same clock");
+	det_count = 3654u;
+	EXPECT(svc_input_hdmi_still(1707u) == 0u && det_inits == 1u && svc_input_hdmi_free() == 0u,
+	       "%s", "another clock: the detector starts again, the tries count from 0");
+	for (n = 0u; n < FREE_TRIES; n++)
+		svc_input_hdmi_idle(E_CDR);
+	det_count = 1707u;
+	path_look = IN_PATH_HDMI;
+	EXPECT(svc_input_hdmi_still(1707u) == 0u && det_inits == 2u, "%s", "the path is back");
+	path_look = IN_PATH_DP;
+	EXPECT(svc_input_hdmi_free() == 0u, "%s", "and DP again: the tries count from 0");
+	path_look = IN_PATH_HDMI;
+}
+
 int main(void)
 {
 	test_hdmi_alone();
@@ -1110,6 +1179,7 @@ int main(void)
 	test_nopic();
 	test_nopic_dp_wait();
 	test_false_clock();
+	test_free_clock();
 	test_nopic_dp_idle();
 	test_hdmi_path();
 	test_hdmi_path_grace();

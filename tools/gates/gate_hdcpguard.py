@@ -300,7 +300,7 @@ def main():
     a = cli.parse_args()
     errs = []
     ranges = key_ranges(a.root, a.board, a.layout)
-    if not ranges:
+    if not ranges and not board_spec.flash_map(a.root, a.board, a.layout)['nokey']:
         errs.append('K1 SECTOR    spec/board/%s_flash.tsv names no hdcp_key range' % a.board)
     k1_k2_images(errs, ranges, a.ihx, a.out)
     k2_k3_repo(errs, a.root, tracked(a.root))

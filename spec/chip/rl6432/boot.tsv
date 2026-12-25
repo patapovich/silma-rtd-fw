@@ -1,6 +1,6 @@
 # RL6432 boot and memory facts (chip facts). The form of spec/chip/rl6492/boot.tsv. This die starts without a boot
 # marker: the row boot_marker = none stands for the two marker rows of that file (tools/board_spec.py boot()). The only
-# image built for this chip is the first image (spec/first.md).
+# image built for a board with this chip is the first image (spec/first.md); the full firmware is a trial image for the emulator.
 key	value	note
 boot_bank	0	flash offset 0 runs after reset: no header, no checksum, the reset vector is code 0x0000
 bank_size	0x10000	code bank N = flash N * bank_size + code address

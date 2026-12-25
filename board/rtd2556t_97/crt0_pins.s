@@ -14,8 +14,9 @@
 	.macro	board_pins_safe
 	.endm
 
-; no pin register to keep
+; no pin register to keep. The three addresses are read by nothing (BOARD_SNAP = 0); they name the
+; record itself, because the gates read the lines that the assembler skips too
 	BOARD_SNAP	= 0x00
-	BOARD_SNAP_A	= 0x0000
-	BOARD_SNAP_B	= 0x0000
-	BOARD_SNAP_C	= 0x0000
+	BOARD_SNAP_A	= 0xD76A
+	BOARD_SNAP_B	= 0xD76B
+	BOARD_SNAP_C	= 0xD76C

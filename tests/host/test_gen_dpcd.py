@@ -46,7 +46,7 @@ got = decode(stream_of(open(os.path.join(ROOT, gen_dpcd.OUT_C)).read()))
 check(got == spec, 'committed stream = spec rows (%d vs %d bytes, differ at %s)'
       % (len(got), len(spec), sorted(set(got.items()) ^ set(spec.items()))[:4]))
 # the declared link; pattern 3 belongs to HBR2
-check(spec.get(0x00001) == 0x0A and spec.get(0x00002) == 0x84, 'HBR x4 without pattern 3 declared')
+check(spec.get(0x00001) == 0x14 and spec.get(0x00002) == 0xC4, 'HBR2 x4 with pattern 3 declared')
 check(spec.get(0x00001) != 0x14 or spec.get(0x00002, 0) & 0x40, 'an HBR2 receiver declares pattern 3')
 # DP 1.2: a sink declares OUI support (0x007 bit 7) and has its OUI, a device id of six ASCII characters (the rest
 # 0x00), the hardware revision and the firmware revision at 0x400-0x40B

@@ -1,7 +1,7 @@
 dpcd	value	name	meaning	note
 0x00000	0x12	DPCD_REV	DPCD revision 1.2	DP 1.2 class receiver: the lane logic names training patterns 1-3 only, no pattern 4 and no 8.1 Gbit/s rate (spec/dp/README.md)
-0x00001	0x0A	MAX_LINK_RATE	2.7 Gbit/s per lane (HBR)	the factory firmware's offer on this board, whose laptop picture is the only one seen; at HBR2 a laptop's 4 and 2 lane trainings failed in the equalizer on Silma (OF-M4-09). 4 lanes carry 8.64 Gbit/s, more than the panel's native mode needs (4.73). The chip itself reaches HBR2: back to 0x14 with 0x00002 = 0xC4 when its lanes are proven
-0x00002	0x84	MAX_LANE_COUNT	4 lanes, no training pattern 3 (bit 6 = 0), enhanced framing (bit 7)	pattern 3 is mandatory only for an HBR2 receiver (DPCD 0x002 bit 6); without the bit the source uses pattern 2, as with the factory firmware. The factory lowers the lane count to 2 at 647 ms (0x84 before), the reference build sets bit 6, both belief: the cells follow the access port rule of OF-DP-15 (the emulators, which move the address on every data access, showed 0x84 for both). 0xC4 belongs to 0x14 at 0x00001 (OF-DP-8)
+0x00001	0x14	MAX_LINK_RATE	5.4 Gbit/s per lane (HBR2)	the chip's limit on this input, right on the board with 4, 2 and 1 lanes. 0x0A (HBR), the factory firmware's offer, from 2026-12-22 to 2026-12-25: before the pump current of the rate and the second adaptation a laptop's 4 and 2 lane trainings failed at HBR2. Two lanes (pin assignment D) carry the panel's native mode (4.73 Gbit/s) only at HBR2
+0x00002	0xC4	MAX_LANE_COUNT	4 lanes, training pattern 3 (bit 6), enhanced framing (bit 7)	pattern 3 is mandatory for an HBR2 receiver (DPCD 0x002 bit 6); a source then uses it at the lower rates too. With USB-C pin assignment D the receiver writes 2 lanes here and at 0x02202 (dprx_lanes_offer). The factory lowers the lane count to 2 at 647 ms (0x84 before), the reference build sets bit 6, both belief: the cells follow the access port rule of OF-DP-15 (the emulators, which move the address on every data access, showed 0x84 for both)
 0x00003	0x01	MAX_DOWNSPREAD	0.5 % down-spread accepted; bit 6 (no AUX handshake training) 0	same as both; the factory 0x82 read earlier from the trace is its 647 ms lane-count write to 0x002, which the trace's emulator placed one address later (OF-DP-15, belief); the reference build's 0x01 is taken (OF-M4-10 decided)
 0x00004	0x01	NORP	two receiver ports (main stream and its associated audio port)	same as both
 0x00005	0x00	DOWN_STREAM_PORT_PRESENT	no downstream port (a sink, no branch)
@@ -33,8 +33,8 @@ dpcd	value	name	meaning	note
 0x0040B	0x03	SINK_SW_REV_MINOR	firmware revision, minor: version 0.3	as at 0x0040A
 0x00600	0x01	SET_POWER	normal power at start	the source writes it; 0x02 = power down raises the 0x600 write interrupt
 0x02200	0x12	EXT_DPCD_REV	copy of 0x00000	0x0000E bit 7 = 0, so a source does not read 0x2200-0x220F; the copy keeps a source that reads it anyway on the same values (the factory and reference blocks claim revision 1.4 there and copy the rest from 0x000-0x00F: OF-M4-10 decided)
-0x02201	0x0A	EXT_MAX_LINK_RATE	copy of 0x00001
-0x02202	0x84	EXT_MAX_LANE_COUNT	copy of 0x00002	the others as at 0x00002 (OF-DP-15, belief)
+0x02201	0x14	EXT_MAX_LINK_RATE	copy of 0x00001
+0x02202	0xC4	EXT_MAX_LANE_COUNT	copy of 0x00002	the others as at 0x00002 (OF-DP-15, belief)
 0x02203	0x01	EXT_MAX_DOWNSPREAD	copy of 0x00003	the factory as at 0x00003 (OF-DP-15, belief)
 0x02204	0x01	EXT_NORP	copy of 0x00004
 0x02205	0x00	EXT_DOWN_STREAM_PORT_PRESENT	copy of 0x00005

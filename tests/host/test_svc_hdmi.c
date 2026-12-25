@@ -76,8 +76,27 @@ void svc_input_hdmi(uint8_t ev)
 	k_post(SVC_DISP, ev);
 }
 
-void svc_input_hdmi_idle(void)
+static uint8_t t_free; /* svc_input_hdmi_free() answer: 1 = the DP path's own clock */
+static uint8_t t_idle_err;
+
+void svc_input_hdmi_idle(uint8_t err)
 {
+	t_idle_err = err;
+	if (err != E_VIDEO)
+		t_free = 0u;
+}
+
+uint8_t svc_input_hdmi_free(void)
+{
+	return t_free;
+}
+
+static uint16_t t_held; /* the count svc_input_hdmi_still() was asked for */
+
+uint8_t svc_input_hdmi_still(uint16_t held)
+{
+	t_held = held;
+	return t_free;
 }
 
 static uint8_t t_shown; /* svc_input_nosig() answer: 1 = an input is shown */
@@ -162,6 +181,7 @@ static int pending_ms(void)
 /* RX_REARM_MAX and RX_POLL_MS of svc/svc_hdmi.c */
 #define T_STORM_REARMS  50u /* design:rx-rules storm guard: re-arms before the service polls */
 #define T_STORM_POLL_MS 2
+#define T_FREE_POLL_MS  100 /* RX_FREE_POLL_MS of svc/svc_hdmi.c */
 /* PWR_NOSIGNAL_MS (spec/power/pwr_timing.tsv nosignal): no signal this long -> power saving */
 #define T_NOSIG_MS      2300
 #define T_SLEEP_MS      500 /* RX_SLEEP_MS and RX_LOOK_MS of svc/svc_hdmi.c */
@@ -1296,6 +1316,14 @@ static void test_power_rx_sleep(void)
 	EXPECT(fake_find("chip_pwr_down", 0u) >= 0 && timer_ms_since(0u) == T_SLEEP_MS, "%s",
 	       "a part count: asleep again, not outside the bands");
 
+	fake_script("hdmirx_clkdet_count", back, 1u);
+	fake_script("hdmirx_mac_lane_count", none, 1u);
+	rx_to_look();
+	pump(EV_TIMER);
+	EXPECT(fake_find("hdmirx_phy_lock_begin", 0u) == -1 &&
+		       fake_find("chip_pwr_down", 0u) >= 0 && timer_ms_since(0u) == T_SLEEP_MS,
+	       "%s", "a kept count, the clock lane still: no lock tried, asleep again");
+
 	fake_script("svc_clk_wake", bad_pll, 2u);
 	fake_forget();
 	seen = 0u;
@@ -1331,6 +1359,7 @@ static void test_power_rx_sleep(void)
 	rx_to_sleep();
 	rx_to_look();
 	fake_script("hdmirx_clkdet_count", back, 1u);
+	fake_script("hdmirx_mac_lane_count", lane, 1u);
 	pump(EV_TIMER);
 	EXPECT(posted_to(SVC_PANEL, EV_PNL_WAKE, 0u), "%s",
 	       "a count in a band without the interrupt: awake too");
@@ -3125,6 +3154,87 @@ static void test_path_dp(void)
 	t_path = SVC_PATH_HDMI;
 }
 
+/* a lock without data: RXS_VERIFY ends with E_VIDEO, the input service answers @free then */
+static void lose_no_data(uint8_t free)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t none[] = { 0u };
+
+	t_free = 0u;
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	pump(EV_START);
+	fake_script("hdmirx_mac_sync_seen", none, 1u);
+	fake_script("k_tmds_take", stable, 2u);
+	t_free = free;
+	t_idle_err = E_OK;
+	svc_hdmi_run(EV_IRQ);
+	fake_script("k_tmds_take", none, 1u);
+	while (t_idle_err == E_OK && fake_calls() < FAKE_LOG_MAX) {
+		int ms = pending_ms();
+
+		if (ms < 0)
+			break;
+		fake_now = (uint16_t)(fake_now + ms);
+		svc_hdmi_run(EV_TIMER);
+	}
+	EXPECT(t_idle_err == E_VIDEO, "no data: the loss names it");
+}
+
+/* one timer of the clock wait after @ms */
+static void free_step(uint16_t ms)
+{
+	fake_forget();
+	seen = 0u;
+	fake_now = (uint16_t)(fake_now + ms);
+	svc_hdmi_run(EV_TIMER);
+}
+
+/*
+ * The DP path's own clock (svc_input_hdmi_free): no stable watch, a look at the
+ * count only; the end of svc_input_hdmi_still() is a new wait, the same clock is tried again after
+ * RX_NOSIGNAL_MS
+ */
+static void test_free_clock(void)
+{
+	uint8_t n;
+	int i;
+
+	lose_no_data(0u);
+	i = fake_find("hdmirx_clkdet_watch", (uint16_t)fake_find("hdmirx_mac_sync_seen", 0u));
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == CLKDET_WATCH_STABLE,
+	       "a source's clock: the stable watch as before");
+
+	lose_no_data(1u);
+	i = fake_find("hdmirx_clkdet_watch", (uint16_t)fake_find("hdmirx_mac_sync_seen", 0u));
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == CLKDET_WATCH_NONE,
+	       "the path's own clock: no stable watch");
+	EXPECT(pending_ms() == T_FREE_POLL_MS, "the path's own clock: the count is polled");
+	for (n = 1u; n < T_WAIT_CLK_MS / T_FREE_POLL_MS; n++) {
+		free_step(T_FREE_POLL_MS);
+		EXPECT(t_held == count_for_rate() && fake_find("hdmirx_clkdet_watch", 0u) == -1 &&
+			       fake_find("hdmirx_phy_lock_begin", 0u) == -1 &&
+			       timer_ms_since(0u) == T_FREE_POLL_MS,
+		       "look %u: the clock is left alone", n);
+	}
+	svc_hdmi_run(EV_IRQ);
+	i = fake_find("hdmirx_clkdet_watch", 0u);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == CLKDET_WATCH_NONE,
+	       "a stale interrupt: still no stable watch");
+	free_step(T_FREE_POLL_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_find("hdmirx_phy_lock_begin", 0u) >= 0, "after 2.5 s: one more try");
+
+	lose_no_data(1u);
+	t_free = 0u; /* another count, or the path is back */
+	free_step(T_FREE_POLL_MS);
+	i = fake_find("hdmirx_clkdet_watch", 0u);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == CLKDET_WATCH_STABLE,
+	       "it is over: a new wait with the stable watch");
+	t_free = 0u;
+}
+
 /*
  * spec/dp/README.md "Input select" grace: while the input service refuses the park
  * (svc_input_hdmi_park() 0) a shown picture stays at the DP path and the look waits; back on HDMI
@@ -3272,6 +3382,7 @@ int main(void)
 	test_power_saving_off();
 #if SILMA_DP
 	test_path_dp();
+	test_free_clock();
 	test_path_grace();
 	test_power_barred();
 #endif

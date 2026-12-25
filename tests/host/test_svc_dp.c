@@ -64,6 +64,7 @@ static uint8_t policy_verdict = E_OK;
 static uint8_t retrain; /* svc_input_dp_retrain() answers 1 once */
 static bool awake = true;
 static bool limited;       /* in_dp_limited(): the range the stream names */
+static bool deep;          /* in_dp_deep(): more than 8 bits a component */
 static bool ref_known;     /* in_dp_refused(): the refused stream has a timing */
 static uint8_t ref_shown;  /* svc_input_dp_refused() answer: the refused card is shown */
 static unsigned int n_ref; /* its calls */
@@ -167,6 +168,11 @@ uint8_t svc_input_dp_refused(void)
 bool in_dp_limited(void)
 {
 	return limited;
+}
+
+bool in_dp_deep(void)
+{
+	return deep;
 }
 
 uint8_t mode_policy_decide(const struct policy_in XDATA *in, uint8_t aspect,
@@ -472,11 +478,14 @@ static void test_path_and_verdict(void)
 	lock_st = IN_ST_VIDEO;
 	gen++;
 	limited = true;
+	deep = true;
 	svc_dp_pass();
 	EXPECT(n_timing == 1u && n_lost == 0u && svc_dp.fed == 1u, "%s",
 	       "accepted description: EV_IN_TIMING");
 	EXPECT(svc_in_dp.limited, "%s", "the stream's limited range is published");
+	EXPECT(svc_in_dp.deep, "%s", "the stream's depth is published");
 	limited = false;
+	deep = false;
 	svc_dp_pass();
 	EXPECT(n_timing == 1u, "%s", "same description: nothing new");
 	policy_verdict = E_VIDEO;

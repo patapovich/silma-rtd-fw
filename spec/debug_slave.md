@@ -19,7 +19,7 @@ new.
 | host wait | at least 1 ms between the command STOP and the reply read (the bench reader waits 10 ms) |
 | SCL hold | the handler first checks the arguments and the address range against the peek allowlist (`debug_peek_allow.tsv`) without the hold. Only an accepted read command sets FF2E bit 0; it clears it after the reply is loaded, on every path before it returns, so a reply read that starts during the read is stretched, never answered with stale bytes. A refused or malformed read command gets its error reply without the hold: nothing is read, so nothing can stall with SCL held. A reply read that starts during the checks can see the previous buffer content; the host waits at least 1 ms. Every reset path releases the hold first (`seq/reset_paths.tsv`) |
 | hold limit | at most 1 ms at the XTAL clock, 0.2 ms at the RUN clock (recovery rule R2 allows 10 ms) |
-| buffer | one 16-byte data buffer for both directions: a reply holds at most 16 bytes (bench: a 16-byte reply reads correctly; more bytes read after it are not 0xFF, so the buffer may be deeper) |
+| buffer | one 16-byte data buffer for both directions: a reply holds at most 16 bytes here. The buffer takes more: a 27-byte reply reads right, and 32 bytes can be written before it is full |
 | MCU halted | while the ISP host holds the MCU halted, nothing serves 0x35: never send 0x35 commands then. At the release the chip restarts the MCU (new boot about 6 ms later); until the new boot connects the slave, a reply read returns the command's own argument bytes; the first correct reply comes about 24 ms after the release |
 | MCU stopped by step trace | the write `6F 5A 81` at the ISP slave stops the MCU with its timers and the watchdog; clearing bit 0 of 21A0 lets it go on in the same boot. While it stands nothing serves 0x35: the same rule as for an ISP halt. Release images behave the same |
 
@@ -33,7 +33,7 @@ indirect port FFF4/FFF5. Which addresses it reads and writes is set by two allow
 |---|---|---|---|---|
 | peek | `3A lo hi` | 1 byte | release, DEBUG | read XDATA (hi << 8 \| lo); an address outside the peek allowlist or an argument count other than 2: reply 0xFF without the SCL hold, refused counter + 1 |
 | burst | `BB hi lo n inc sum` | `BB n d0 .. d(n-1) cs` | release, DEBUG | n bytes from (hi << 8 \| lo); inc = 1: address + 1 per byte, inc = 0: the same address n times; sum = (hi + lo + n + inc) & 0xFF; cs = (d0 + .. + d(n-1)) & 0xFF |
-| burst errors | - | `BB E1` | | n = 0 or n > 13 (13 = the 16-byte buffer, until open fact OF-IICBUF is measured), an argument count other than 5, inc not 0 or 1 |
+| burst errors | - | `BB E1` | | n = 0 or n > 13 (13 = a reply of 16 bytes), an argument count other than 5, inc not 0 or 1 |
 | | - | `BB E2` | | sum mismatch |
 | | - | `BB E3` | | refused: the range a..a+n-1 does not lie inside one range of the peek allowlist (a range that wraps past FFFF never does); new in v1. Error replies (`E1`, `E2`, `E3`) are loaded without the SCL hold |
 | poke | `3B lo hi v` | none | DEBUG | write v to XDATA (hi << 8 \| lo) only if the poke allowlist (`debug_poke_allow.tsv`) allows that address and value; every other poke is refused and counted. Release builds refuse every poke |
@@ -78,9 +78,13 @@ indirect port FFF4/FFF5. Which addresses it reads and writes is set by two allow
 | LAB CMU restart | `C5 22 v` | none | LAB | restart the CMU lock poll in one of five variants (v 3 reads only); v 0-2 and 4 only with panel VCC off (HELD_OFF or FAULT, with GA_UP = 1); the watchdog ends off and the next bring-up reprograms the CMU |
 | LAB write | `C5 23 lo hi v` | none | LAB | deferred write of an eDP transmitter register listed in `edp/debug_lab_write_allow.tsv`, made by the panel service in LAB_PARK or HELD_OFF |
 
-- A burst reply has n + 3 bytes and must fit the 16-byte buffer: n <= 13 (the bench reader's default chunk). Larger
-  n are refused with `BB E1` until open fact OF-IICBUF is measured; the handler also stops loading at buffer full.
-  (review finding F6)
+- A burst reply has n + 3 bytes, at most 16: n <= 13 (the bench reader's default chunk). Larger n are refused with
+  `BB E1`; the handler also stops loading at buffer full. (review finding F6)
+- Why 13 and not 24, which the buffer takes (2026-12-25): the reads run with the Timer2 interrupt masked, 4.7 us
+  a byte. In the emulator that is 56 us for n = 13 and 108 us for n = 24 (SCL held 68 and 120 us). The bit engine of the
+  CEC line (`cec/README.md`, DEBUG images) takes a step every 100 us and loses one when it waits longer; on the board
+  its longest wait with n = 13 is already 89 us. The gain would be about a quarter of the bus
+  time per byte, for long reads by a bench host only.
 - The allowlist check of a burst is one pass over the generated table: the whole range a..e must lie inside one
   entry. It runs before the SCL hold, so the hold covers only the reads and the reply load. (review
   finding F3; review 2026-12-06)

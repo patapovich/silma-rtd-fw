@@ -63,7 +63,7 @@ for (f, expr), r in zip(committed, spec_rows):
         revs['PD_REV_' + v.replace('.', '')] if f == 'rev' else int(v, 0)
     check(number(expr) == want, '%s: committed %s = spec %s' % (f, expr, v))
 pins = number(dict(committed)['pins'])
-check(pins & bits['C'] and not pins & bits['D'], 'four lanes offered (C), no USB 3 pin assignment (D): the board')
+check(pins == bits['C'] | bits['D'] | bits['E'], 'four lanes (C, E) and two lanes beside USB 3 (D) offered')
 
 GOOD = {'snk_ma': '500', 'vid': '0x0000', 'pid': '0x0000', 'bcd': '0x0000', 'hpd_ms': '135', 'ama': '0x09',
         'rev': '2.0', 'pins': 'C E'}

@@ -32,5 +32,5 @@ const struct pd_cfg CODE board_pd_cfg = {
 	/* highest specification revision the port speaks (2.0 or 3.0), lowered to the source's */
 	.rev = PD_REV_20,
 	/* UFP_D pin assignments the receptacle offers in its DP mode answer */
-	.pins = PD_PIN_C | PD_PIN_E,
+	.pins = PD_PIN_C | PD_PIN_D | PD_PIN_E,
 };

@@ -96,8 +96,8 @@ uint8_t edptx_pattern(void);    /* P9C_01 */
 uint8_t edptx_fifo_flags(void); /* P9C_A4 */
 void edptx_fifo_clear(void);    /* P9C_A4: all flags */
 /* ---- M1b handover (ip/edp/edp_stream.c) */
-struct dp_stream;                                       /* lib/disp_plan.h */
-void edptx_set_stream(const struct dp_stream XDATA *s); /* MSA totals, Mvid, TU */
+struct dp_stream;                                              /* lib/disp_plan.h */
+void edptx_set_stream(const struct dp_stream XDATA *s) BANKED; /* MSA totals, Mvid, TU */
 /* ---- power-down: spec/seq/panel_off.tsv, spec/seq/fault_paths.tsv */
 void edptx_send_idle(void); /* idle pattern, change at V sync */
 void edptx_port_off(void);  /* SSC, LDO, bias and port A, pull-down, CMU */

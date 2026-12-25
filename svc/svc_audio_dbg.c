@@ -8,8 +8,6 @@
  * DEBUG images without LAB only (the steps run in every image with the output: svc/svc_audio_ev.c);
  * the INT1 handler has refused an operation above AUDIO_MAX.
  */
-#include "board.h"
-#include "chip/chip.h"
 #include "ip/dp_rx/dp_audio.h"
 #include "ip/hdmi_rx/mac_audio.h"
 #include "kernel/dbg_cmd.h"
@@ -76,9 +74,12 @@ static uint8_t aud_output(uint8_t op, uint8_t v)
 
 static uint8_t aud_run(uint8_t op, uint8_t v)
 {
+	uint8_t see;
+
 	if (op >= DBG_AUDIO_OUT)
 		return aud_output(op, v);
-	if (!chip_pwr_is_up(CHIP_PWR_HDMI_RX))
+	see = svc_audio_see_input();
+	if ((see & AUD_SEE_RX) == 0u)
 		return AUD_RES_NOT_NOW;
 	switch (op) {
 	case DBG_AUDIO_DET:
@@ -91,7 +92,7 @@ static uint8_t aud_run(uint8_t op, uint8_t v)
 		hdmirx_audio_store(&svc_audio_win[AUD_WIN_STORE], v);
 		break;
 	default: /* DBG_AUDIO_EDID: the source reads the new bytes after the hot-plug pulse */
-		if (!board_hdmi_hpd_up())
+		if ((see & AUD_SEE_HPD) == 0u)
 			return AUD_RES_NOT_NOW;
 		svc_audio_edid(v);
 		break;
@@ -104,7 +105,7 @@ static uint8_t aud_run(uint8_t op, uint8_t v)
  * @op: DBG_AUDIO_* operation
  * @v: its argument
  *
- * Context: main (svc/svc_dbg.c in code bank 7), DEBUG images without LAB; BANKED, in HICODE.
+ * Context: main (svc/svc_dbg.c in code bank 7), DEBUG images without LAB; BANKED, in the same bank.
  */
 void svc_audio_dbg(uint8_t op, uint8_t v) BANKED
 {

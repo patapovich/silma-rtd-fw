@@ -9,6 +9,12 @@
 #include "chip_fields.h"
 #include "hal/reg.h"
 #include "ip/dbgslave/dbgslave.h"
+#include "board.h"
+
+/* the external interrupt lines; the DDC interrupts reach the core with them off
+ */
+#define INT1_LINE (BOARD_EXT_INT_LINES != 0u ? MCU_EXT_INT1_CTRL_EN_ON : REG_FIELDS_OFF)
+#define INT0_LINE (BOARD_EXT_INT_LINES != 0u ? MCU_EXT_INT0_CTRL_EN_ON : REG_FIELDS_OFF)
 
 /*
  * Park first with the park order of every path (FF28, FF23 = 0x7F, FF22), configure with the
@@ -40,9 +46,9 @@ void dbgslave_init(void)
 	reg_wr_byte(DDC_DBG_CH_CTRL, REG_FIELDS_OFF); /* channel control off */
 	/* STOP_I, SUB_I */
 	reg_wr(DDC_DBG_IRQ_EN_REG, DDC_DBG_IRQ_EN_STOPI_EN_ON | DDC_DBG_IRQ_EN_SUBI_EN_ON);
-	/* INT1 / INT0 lines on, low active, level */
-	reg_wr_byte(MCU_EXT_INT1_CTRL, MCU_EXT_INT1_CTRL_EN_ON);
-	reg_wr_byte(MCU_EXT_INT0_CTRL, MCU_EXT_INT0_CTRL_EN_ON);
+	/* INT1 / INT0 lines low active, level; on, unless the board holds them low */
+	reg_wr_byte(MCU_EXT_INT1_CTRL, INT1_LINE);
+	reg_wr_byte(MCU_EXT_INT0_CTRL, INT0_LINE);
 	/* DDC class -> INT1, watchdog -> INT2 */
 	reg_wr_byte(MCU_IRQ_ROUTE, MCU_IRQ_ROUTE_DDC_IRQ_PRI_INT1 | MCU_IRQ_ROUTE_WDT_IRQ_PRI_INT2);
 	IE = SFR_IE_EA_MASK | SFR_IE_ET2_MASK | SFR_IE_EX1_MASK; /* EA + Timer2 + INT1 */

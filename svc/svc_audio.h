@@ -84,6 +84,7 @@ void board_amp_mute(bool mute);
 #define AUD_DO_STEP     0x04u /* svc_audio_edid_step only: another step is due */
 #define AUD_STEP_MS     10u   /* over the 2 ms of the PLL steps and of the count window */
 uint8_t svc_audio_tick(uint8_t see) BANKED;
+uint8_t svc_audio_see_input(void) BANKED; /* DEBUG without LAB: svc/svc_audio_ev.c */
 void svc_audio_out(uint8_t on) BANKED;
 uint8_t svc_audio_vol(uint8_t v) BANKED;
 uint8_t svc_audio_gen(uint8_t on) BANKED;

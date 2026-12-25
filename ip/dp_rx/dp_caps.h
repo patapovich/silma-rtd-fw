@@ -17,4 +17,13 @@
  */
 void dprx_caps_load(void) BANKED;
 
+/**
+ * dprx_lanes_offer() - the lane count of the capabilities by the lanes the port has connected
+ *
+ * Two with USB-C pin assignment D (two DP lanes terminated, chip_dp_lanes()), else the four of the
+ * board. For every DP Configure, and after a load of the capabilities. The training answer goes
+ * on taking four lanes: the source fails on the two that are not there and goes down.
+ */
+void dprx_lanes_offer(void) BANKED;
+
 #endif /* SILMA_IP_DP_CAPS_H */

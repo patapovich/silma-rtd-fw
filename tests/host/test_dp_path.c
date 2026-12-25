@@ -932,6 +932,8 @@ static void test_stream_faults(void)
 			       in_dp_policy_in(&p, &d) == E_OK,
 		       "MISC0 %02X: one new picture (gen %u, was %u, step %u, code %02X)",
 		       msa_src[0], m->gen, gen, strm.step, regs[DPRX_PIXGEN_CTRL_REG]);
+		/* 10, 12 and 16 bits: the line buffer keeps ten */
+		EXPECT(in_dp_deep() == (i < 3u), "MISC0 %02X: deep", msa_src[0]);
 	}
 	/* the range bit: a new picture that names the limited range */
 	EXPECT(!in_dp_limited(), "%s", "full range without the bit");
@@ -1143,8 +1145,30 @@ static void test_edid(void)
 	EXPECT(memcmp(&regs[DDC_RAM0_REG + NAME_AT], "DP\n  ", 5) == 0, "%s", "the name's end");
 }
 
+/* @byte: the combo PHY's lane byte, @lanes: the lane count the capabilities then say */
+static void lane_offer(uint8_t byte, uint8_t lanes)
+{
+	regs[DPRX_COMBO_LANES_REG] = byte;
+	dpcd[0x0002] = 0xC1u;
+	dpcd[0x2202] = 0x84u;
+	dprx_lanes_offer();
+	EXPECT(dpcd[0x0002] == (0xC0u | lanes) && dpcd[0x2202] == (0x80u | lanes),
+	       "lane byte %02X: %02X %02X", byte, dpcd[0x0002], dpcd[0x2202]);
+}
+
+/* the lane count of the capabilities follows the lanes that chip_dp_lanes() terminated */
+static void test_lane_offer(void)
+{
+	lane_offer(0xFFu, 4u); /* pin assignments C and E */
+	lane_offer(0xFCu, 2u); /* D on CC1 */
+	lane_offer(0xF3u, 2u); /* D on CC2 */
+	lane_offer(0xF0u, 4u); /* the reset value, before any DP Configure */
+	regs[DPRX_COMBO_LANES_REG] = 0u;
+}
+
 int main(void)
 {
+	test_lane_offer();
 	test_stream_popup();
 	test_stream_faults();
 	test_stream_edges();

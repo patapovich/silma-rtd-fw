@@ -24,9 +24,10 @@
  * changes (H / V start, width, sync widths, Nvid, TU size) keep their boot values (video set-up
  * of ip/edp/edp_video.c).
  *
- * Context: main; the display path holds the background forced while this runs.
+ * Context: main; the display path holds the background forced while this runs. BANKED: code bank 6
+ * in the DP builds (spec/build/modules.tsv), HICODE in the others.
  */
-void edptx_set_stream(const struct dp_stream XDATA *s)
+void edptx_set_stream(const struct dp_stream XDATA *s) BANKED
 {
 	reg_wr16be(EDPTX_MSA_HTOTAL_H_REG, s->h_total);
 	reg_wr16be(EDPTX_MSA_VTOTAL_H_REG, s->v_total);

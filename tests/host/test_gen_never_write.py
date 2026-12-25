@@ -277,5 +277,58 @@ with tempfile.TemporaryDirectory() as d:
                         os.path.join(d, 'out')], capture_output=True, text=True)
     check(r.returncode != 0 and 'M1A.LABOPT: the row has fewer columns' in r.stderr,
           'a spec row with a lost tab is refused: ' + r.stderr[-200:])
+# another board: its table over the first one's, no pin of the first board left, nothing about a pin forgotten
+OWN = os.path.join('board', 'rtd2556t_97_never_write.tsv')
+
+
+def own_board(d, change=lambda text: text):
+    """gen_never_write.py for rtd2556t_97 on a copy of the tables, its own one changed by change()"""
+    spec = os.path.join(d, 'spec')
+    for rel in ('never_write.tsv', 'edp/never_write_panel.tsv', 'video/never_write_video.tsv', OWN):
+        os.makedirs(os.path.dirname(os.path.join(spec, rel)), exist_ok=True)
+        with open(os.path.join(ROOT, 'spec', rel)) as f:
+            text = f.read()
+        with open(os.path.join(spec, rel), 'w') as f:
+            f.write(change(text) if rel == OWN else text)
+    p = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gen_never_write.py'), spec, os.path.join(d, 'out')],
+                       capture_output=True, text=True, env=dict(os.environ, SILMA_BOARD='rtd2556t_97'))
+    if p.returncode:
+        return p.stderr, None
+    with open(os.path.join(d, 'out', 'nw_rules.json')) as f:
+        return p.stderr, json.load(f)
+
+
+def without(key):
+    return lambda text: ''.join(ln for ln in text.splitlines(True) if not ln.startswith(key + '\t'))
+
+
+with tempfile.TemporaryDirectory() as d:
+    err, nw = own_board(d)
+check(nw is not None, 'the rules of rtd2556t_97: ' + err)
+if nw:
+    for a, key, kind, vals in ((0xFE12, 'PANEL', 'one_of', [0x01]), (0xFE14, 'BL', 'one_of', [0x01]),
+                               (0x1024, 'BL.PIN', 'one_of', [0x02]), (0x1033, 'HPD.PIN', 'one_of', [0x02]),
+                               (0xFE19, 'R1.WP', 'refuse', []), (0xFE20, 'GA.SUPPLY', 'one_of', []),
+                               (0xFE21, 'PORT.UNUSED', 'refuse', []), (0x1031, 'PIN.UNUSED', 'refuse', []),
+                               (0x100A, 'R1.PIN.DDC1_SCL', 'refuse', []), (0xFE87, 'R1.IIC1.ADDR', 'one_of', [0x3C]),
+                               (0x00F0, 'M1A.GAOFF', 'rmw', []), (0x00F1, 'M1A.OTHERGROUPS', 'refuse', [])):
+        r = rule_at(a)
+        check(r and (r['key'], r['kind'], r['values']) == (key, kind, vals), 'rtd2556t_97 0x%04X: %s %s %s, not %r' % (
+            a, key, kind, vals, r))
+    check(rule_at(0xFE23)['only_in'] == {'0x00': ['_board_hdmi_hpd'], '0x01': ['_board_hdmi_hpd']}, 'the hot plug of rtd2556t_97')
+    check(not rule_at(0xFE12)['only_in'] and not rule_at(0xFE14)['only_in'], 'no function of rtd2556t_97 switches the panel on')
+    check(rule_at(0xFE20)['only_in'] == rule_at(0x1030)['only_in'] == {'0x01': ['_pwr_group_up']}, 'the group A supply of rtd2556t_97')
+    check((nw['order'][0]['reg'], nw['order'][0]['value'], nw['order'][0]['after_reg']) == (0xFE12, 0x01, 0xFE14) and
+          nw['blpwm']['reg'] == 0xFE14 and nw['rstvcc']['reg'] == 0xFE12 and nw['crt0'] is None,
+          'the path rules of rtd2556t_97 name its own pins')
+    check([0xFE00, 0xFE48] in nw['isr']['ranges'] and ['_int2_crash', 0xFE14, 0x01] in nw['isr']['except'] and
+          not any(e[1] == 0xFE23 for e in nw['isr']['except']), 'the handler rule of rtd2556t_97')
+for what, change, word in (('no row for a pin rule', without('LED1.PIN'), 'LED1.PIN'),
+                           ('no row for the new port', without('R1.ISP.DDC3'), 'R1.ISP.DDC3'),
+                           ('a value the rule does not take', lambda t: t.replace('0xFF\t0x02\tonly 0x02 (open drain)\tP6.4', '0xFF\t0x01\tonly 0x01\tP6.4'), 'BL.PIN'),
+                           ('"not on this board" in the table only', lambda t: t.replace('0xFF\t0x01\tonly 0x01 (push-pull)', '0xFF\tnot on this board\t-'), 'M1A.PIN78')):
+    with tempfile.TemporaryDirectory() as d:
+        err, nw = own_board(d, change)
+        check(nw is None and word in err, 'rtd2556t_97, %s: refused with %r: %s' % (what, word, err[-300:]))
 print('%s: test_gen_never_write (%d failures)' % ('FAIL' if fails else 'PASS', fails))
 sys.exit(1 if fails else 0)

@@ -32,6 +32,8 @@
 
 /* no pixel repetition on DP: the attributes give the transported size */
 #define PIXEL_REP_NONE 1u
+/* bits a component the line buffer keeps in its 24-bit format */
+#define DEPTH_PLAIN 8u
 
 /* the stream carries a description, accepted or refused */
 static bool rec_video(void)
@@ -209,4 +211,9 @@ bool in_dp_refused(struct video_timing XDATA *t)
 bool in_dp_limited(void)
 {
 	return dprx_mode.state == DPRX_MODE_OK && (dprx_mode.msa.misc0 & DP_MSA_MISC0_CEA_M) != 0u;
+}
+
+bool in_dp_deep(void)
+{
+	return dprx_mode.state == DPRX_MODE_OK && dp_msa_depth(dprx_mode.msa.misc0) > DEPTH_PLAIN;
 }

@@ -50,8 +50,8 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 48a	W	P1A:0x1A30	-	0x47	-	const	lane receivers: supply regulators of the two lane pairs, first stage	the factory writes it with its port set-up, before the training	-	-	main	P1A.30	-	-
 49	W	P1C:0x1C26	-	0x10	-	const	receive offset calibration: by hand or by itself, run per physical lane	-	-	-	main	P1C.26	-	-
 50	NOTE	-	-	-	-	const	lane map, at DP Configure: plug orientation and pin assignment (the factory firmware writes it with every pattern 1 set-up)	-	-	-	main	-	-	-
-51	RMW	P0B:0x0B06	0xF0	-	-	derived	P / N swap per physical lane	pin assignment C: lanes 0 and 2 (0x50); E: lanes 1 and 3 (0xA0)	-	-	main	P0B.06.pn_swap	-	-
-52	W	P0B:0x0B03	-	-	-	derived	physical lane of each logical lane	pin assignment C: CC1 0x4B, CC2 0xE1; E: CC1 0xB4, CC2 0x1E	-	-	main	P0B.03.lane_mux_sel	-	-
+51	RMW	P0B:0x0B06	0xF0	-	-	derived	P / N swap per physical lane	pin assignment C and D: lanes 0 and 2 (0x50); E: lanes 1 and 3 (0xA0)	-	-	main	P0B.06.pn_swap	-	-
+52	W	P0B:0x0B03	-	-	-	derived	physical lane of each logical lane	pin assignment C and D: CC1 0x4B, CC2 0xE1; E: CC1 0xB4, CC2 0x1E	-	-	main	P0B.03.lane_mux_sel	-	-
 53	RMW	P0B:0x0B96	0x03	-	-	derived	link clock from the physical lane of logical lane 0	bits 1:0 of the lane map	-	-	main	P0B.96.lane	-	-
 54	NOTE	-	-	-	-	const	pattern 1 set-up: on a write of 0x102 = pattern 1 or of 0x103-0x106 in that phase, only when the source drives at swing level 1 or more (DPCD 0x103 bits 1:0); at level 0 the answer is "no clock" with a request for level 2, below	-	-	-	main	-	-	-
 55	RMW	P0B:0x0B05	0x10	0x10	-	const	comma alignment off	-	-	-	main	P0B.05.comma_dis	-	-

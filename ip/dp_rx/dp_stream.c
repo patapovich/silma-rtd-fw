@@ -321,10 +321,10 @@ static void strm_timing(void)
 	PUT16(DPRX_GEN_VSTART, v);
 	v = DP_CLK_V_SYNC_LINES(v);
 	PUT16(DPRX_GEN_VSYNC, v);
-	reg_wr_byte(DPRX_GEN_VSDLY_ODD_HI, REG_FIELDS_OFF);
+	reg_wr(DPRX_GEN_VSDLY_ODD_HI_REG, strm_clk.vs_delay_hi);
 	reg_wr(DPRX_GEN_VSDLY_ODD_MID_REG, HI8(strm_clk.vs_delay));
 	reg_wr(DPRX_GEN_VSDLY_ODD_LO_REG, LO8(strm_clk.vs_delay));
-	reg_wr_byte(DPRX_GEN_VSDLY_EVEN_HI, REG_FIELDS_OFF);
+	reg_wr(DPRX_GEN_VSDLY_EVEN_HI_REG, strm_clk.vs_delay_hi);
 	reg_wr(DPRX_GEN_VSDLY_EVEN_MID_REG, HI8(strm_clk.vs_delay));
 	reg_wr(DPRX_GEN_VSDLY_EVEN_LO_REG, LO8(strm_clk.vs_delay));
 	reg_fwr(DPRX_GEN_MODE_DRR_MODE, FIELD_OFF);

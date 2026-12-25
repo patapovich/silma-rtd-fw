@@ -5,3 +5,6 @@
 ; P6.4, open drain, 0 = on, 1 = released = off (board_pins.h). Not FE23 as on the first board: that
 ; is the hot plug of the HDMI input here.
 	BOARD_BL_PIN	= 0xFE14
+; what the handler writes for "on": 1 as well, so the light stays off (BOARD_PANEL_DARK of
+; board_pins.h, BL-446)
+	BOARD_BL_ON	= 0x01

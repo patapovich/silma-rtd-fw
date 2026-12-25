@@ -745,7 +745,6 @@ ASRCS := \
 	kernel/bankcall.s
 HICODE_SRCS := \
 	svc/svc_panel_dbg.c \
-	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
 	svc/svc_panel_power.c \
 	lib/seq.c \
@@ -770,7 +769,6 @@ HICODE_SRCS := \
 	board/$(BOARD)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_panel_dbg.c \
-	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
 	svc/svc_panel_power.c \
 	chip/$(CHIP)/seq_tables.c \
@@ -866,6 +864,7 @@ BANK6_SRCS := \
 BANK7_SRCS := \
 	svc/svc_dbg.c \
 	lib/rate_window.c \
+	svc/svc_audio_dbg.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -1130,7 +1129,6 @@ ASRCS := \
 	kernel/bankcall.s
 HICODE_SRCS := \
 	svc/svc_panel_dbg.c \
-	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
 	svc/svc_panel_power.c \
 	lib/seq.c \
@@ -1155,7 +1153,6 @@ HICODE_SRCS := \
 	board/$(BOARD)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_panel_dbg.c \
-	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
 	svc/svc_panel_power.c \
 	chip/$(CHIP)/seq_tables.c \
@@ -1249,6 +1246,7 @@ BANK6_SRCS := \
 BANK7_SRCS := \
 	svc/svc_dbg.c \
 	lib/rate_window.c \
+	svc/svc_audio_dbg.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -2065,7 +2063,6 @@ ASRCS := \
 	kernel/bootmark.s \
 	kernel/bankcall.s
 HICODE_SRCS := \
-	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
 	lib/seq.c \
 	chip/$(CHIP)/chip.c \
@@ -2078,7 +2075,6 @@ HICODE_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
-	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
 	svc/svc_hdmi_hr.c \
@@ -2090,7 +2086,6 @@ HICODE_SRCS := \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 HICONST_SRCS := \
-	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
 	chip/$(CHIP)/seq_tables.c \
 	chip/$(CHIP)/chip.c \
@@ -2103,7 +2098,6 @@ HICONST_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
-	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
 	svc/svc_hdmi_hr.c \
@@ -2170,6 +2164,7 @@ BANK6_SRCS := \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
 	lib/panel_facts.c \
+	ip/edp/edp_stream.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -2184,6 +2179,7 @@ BANK6_SRCS := \
 BANK7_SRCS := \
 	svc/svc_dbg.c \
 	lib/rate_window.c \
+	svc/svc_audio_dbg.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -2389,7 +2385,6 @@ ASRCS := \
 	kernel/bootmark.s \
 	kernel/bankcall.s
 HICODE_SRCS := \
-	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
 	lib/seq.c \
 	chip/$(CHIP)/chip.c \
@@ -2402,7 +2397,6 @@ HICODE_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
-	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
 	svc/svc_hdmi_hr.c \
@@ -2414,7 +2408,6 @@ HICODE_SRCS := \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 HICONST_SRCS := \
-	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
 	chip/$(CHIP)/seq_tables.c \
 	chip/$(CHIP)/chip.c \
@@ -2427,7 +2420,6 @@ HICONST_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
-	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
 	svc/svc_hdmi_hr.c \
@@ -2494,6 +2486,7 @@ BANK6_SRCS := \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
 	lib/panel_facts.c \
+	ip/edp/edp_stream.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -2508,6 +2501,7 @@ BANK6_SRCS := \
 BANK7_SRCS := \
 	svc/svc_dbg.c \
 	lib/rate_window.c \
+	svc/svc_audio_dbg.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -2719,7 +2713,6 @@ HICODE_SRCS := \
 	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
-	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
 	board/$(BOARD)/hdmi.c \
@@ -2739,7 +2732,6 @@ HICONST_SRCS := \
 	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
-	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
 	board/$(BOARD)/hdmi.c \
@@ -2803,6 +2795,7 @@ BANK6_SRCS := \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	lib/panel_facts.c \
+	ip/edp/edp_stream.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -3022,7 +3015,6 @@ HICODE_SRCS := \
 	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
-	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
 	board/$(BOARD)/hdmi.c \
@@ -3042,7 +3034,6 @@ HICONST_SRCS := \
 	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
-	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
 	board/$(BOARD)/hdmi.c \
@@ -3106,6 +3097,7 @@ BANK6_SRCS := \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	lib/panel_facts.c \
+	ip/edp/edp_stream.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -3328,7 +3320,6 @@ ASRCS := \
 	kernel/bankcall.s
 HICODE_SRCS := \
 	svc/svc_panel_dbg.c \
-	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
 	svc/svc_panel_power.c \
 	lib/seq.c \
@@ -3353,7 +3344,6 @@ HICODE_SRCS := \
 	board/$(BOARD)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_panel_dbg.c \
-	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
 	svc/svc_panel_power.c \
 	chip/$(CHIP)/seq_tables.c \
@@ -3449,6 +3439,7 @@ BANK6_SRCS := \
 BANK7_SRCS := \
 	svc/svc_dbg.c \
 	lib/rate_window.c \
+	svc/svc_audio_dbg.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -3721,7 +3712,6 @@ ASRCS := \
 	kernel/bankcall.s
 HICODE_SRCS := \
 	svc/svc_panel_dbg.c \
-	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
 	svc/svc_panel_power.c \
 	lib/seq.c \
@@ -3746,7 +3736,6 @@ HICODE_SRCS := \
 	board/$(BOARD)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_panel_dbg.c \
-	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
 	svc/svc_panel_power.c \
 	chip/$(CHIP)/seq_tables.c \
@@ -3842,6 +3831,7 @@ BANK6_SRCS := \
 BANK7_SRCS := \
 	svc/svc_dbg.c \
 	lib/rate_window.c \
+	svc/svc_audio_dbg.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \

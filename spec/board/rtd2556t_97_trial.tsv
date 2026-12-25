@@ -1,0 +1,27 @@
+# What of a trial image may run on this board (docs/porting-guide.md, "The trial image"). kind stand-in: a file that stands
+# in for one of the board or the chip; free: a sector no trial image fills, so a writer can tell the board by what its own
+# firmware has there. tools/trial_board.py refuses a build with a stand-in that has no row here, so a file borrowed later
+# stops at the packer until somebody has said why it does no harm. The rows are design choices.
+kind	what	reason
+stand-in	board/pcb800869/cec_pin.h	the CEC line's pin: its function register is refused by the never-write table (PIN.UNUSED), so the block stays off the pins
+stand-in	board/pcb800869/dpcd_caps.h	names of a table that only an image with a DP input links
+stand-in	board/pcb800869/flash_layout.h	places of the settings in the flash: read only, because flash_open() refuses (BOARD_FLASH_LOCKED); what stands there has no header of ours
+stand-in	board/pcb800869/hdcp_cfg.h	HDCP answers wait for the receiver, whose power-up fails here (chip/rl6432/chip.c)
+stand-in	board/pcb800869/ir_cfg.h	the remote's pin: its function register is refused by the never-write table (PIN.UNUSED)
+stand-in	board/pcb800869/keys_cfg.c	windows of the key voltages: only compared with what the converter reads
+stand-in	board/pcb800869/keys_cfg.h	the converter's channels: inputs, nothing is driven
+stand-in	board/pcb800869/menu_cfg.c	entries of the menu, which has no picture to stand on
+stand-in	board/pcb800869/menu_cfg.h	as menu_cfg.c
+stand-in	board/pcb800869/pd_cfg.h	names for USB-C, which only an image with a DP input links
+stand-in	board/pcb800869/upd_layout.h	places of the update service: read only, as flash_layout.h
+stand-in	board/rtd2556t_97/board_pins.h	keeps the panel's supply and the backlight off (BOARD_PANEL_DARK); the never-write table refuses both values
+stand-in	chip/rl6432/chip.c	the receiver's power-up fails and INT0 stays off
+stand-in	chip/rl6432/chip_cfg.h	numbers of receiver and transmitter, neither of which starts
+stand-in	chip/rl6432/chip_irq.h	names of interrupt sources that nothing routes
+stand-in	chip/rl6432/chip_seq.h	empty step tables
+stand-in	ip/dpll/dpll_mn.c	writes nothing and reports no lock
+stand-in	ip/edp/edp_tx_rl6432.c	writes nothing and finds every byte of the PHY wrong, so the panel service ends in its fault state
+stand-in	ip/hdmi_rx/phy_rl6432.c	writes nothing; the receiver never gets that far
+stand-in	panel/panel_rl6432.c	times of zero: harmless only while the panel's supply stays off
+free	0x2F000	last sector of bank 2
+free	0x5F000	last sector of bank 5

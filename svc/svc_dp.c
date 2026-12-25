@@ -220,6 +220,7 @@ static void dp_feed(void)
 		return;
 	}
 	svc_in_dp.limited = in_dp_limited();
+	svc_in_dp.deep = in_dp_deep();
 	svc_in_dp.known = true;
 	dp_facts();
 	svc_input_dp(EV_IN_TIMING);

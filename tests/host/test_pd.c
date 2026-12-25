@@ -30,7 +30,7 @@ static const struct pd_cfg cfg = {
 	.hpd_ms = 0u,
 	.ama = 0u,
 	.rev = PD_REV_30,
-	.pins = PD_PIN_C | PD_PIN_E,
+	.pins = PD_PIN_C | PD_PIN_D | PD_PIN_E,
 };
 
 /* as the board's: revision 2.0, the adapter object, the hold time */
@@ -44,7 +44,7 @@ static const struct pd_cfg cfg20 = {
 	.hpd_ms = HOLD_MS,
 	.ama = AMA,
 	.rev = PD_REV_20,
-	.pins = PD_PIN_C | PD_PIN_E,
+	.pins = PD_PIN_C | PD_PIN_D | PD_PIN_E,
 };
 
 static uint8_t rx(uint16_t hdr, uint32_t o0, uint32_t o1)
@@ -92,6 +92,7 @@ static void sent(void)
 #define DFP_D_CONN    0x00000001ul
 #define CONFIG_PIN_C  0x00000406ul
 #define CONFIG_PIN_D  0x00000806ul
+#define CONFIG_PIN_A  0x00000106ul
 #define CONFIG_USB    0x00000000ul
 
 /* contract: caps -> Request -> Accept -> power ready; returns the next source id */
@@ -180,8 +181,8 @@ static void replay(void)
 	       "SVIDs %08lX", (unsigned long)out()->obj[1]);
 	sent();
 	EXPECT(rx(VDM1(5u), MODES_REQ, 0u) == PD_ACT_SEND, "Discover Modes");
-	/* UFP_D, DP signalling, receptacle, UFP_D pins C + E */
-	EXPECT(out()->obj[0] == 0xFF018043ul && out()->obj[1] == 0x00140045ul, "mode %08lX",
+	/* UFP_D, DP signalling, receptacle, UFP_D pins C + D + E */
+	EXPECT(out()->obj[0] == 0xFF018043ul && out()->obj[1] == 0x001C0045ul, "mode %08lX",
 	       (unsigned long)out()->obj[1]);
 	sent();
 	EXPECT(rx(VDM2(6u), STATUS_REQ, DFP_D_CONN) == PD_ACT_SEND, "status before enter");
@@ -404,7 +405,7 @@ static void sink20(void)
 	       "identity in 2.0: VDM version 1.0, the adapter object");
 	sent();
 	ask(0x196Fu, 0xFF00A002ul, 0u, 0x244Fu, 0xFF008042ul, 0xFF010000ul);
-	ask(0x1B6Fu, 0xFF01A003ul, 0u, 0x264Fu, 0xFF018043ul, 0x00140045ul);
+	ask(0x1B6Fu, 0xFF01A003ul, 0u, 0x264Fu, 0xFF018043ul, 0x001C0045ul);
 	ask(0x1D6Fu, 0xFF01A104ul, 0u, 0x184Fu, 0xFF018144ul, 0u);
 	ask(0x2F6Fu, 0xFF01A110ul, DFP_D_CONN, 0x2A4Fu, 0xFF018150ul, 0x0000000Aul);
 	EXPECT(pd_sink_hpd_told() == 0u, "HPD low in the DP Status answer");
@@ -490,14 +491,19 @@ static void refusals(void)
 	EXPECT(rx(VDM1(id), ENTER_REQ, 0u) == PD_ACT_SEND, "enter");
 	sent();
 	id = (id + 1u) & PD_HDR_ID_M;
-	EXPECT(rx(VDM2(id), CONFIG_REQ, CONFIG_PIN_D) == PD_ACT_SEND &&
+	EXPECT(rx(VDM2(id), CONFIG_REQ, CONFIG_PIN_A) == PD_ACT_SEND &&
 		       out()->obj[0] == 0xFF018191ul && pd_sink_dp(0) == PD_DP_ENTERED,
-	       "pin D not offered -> NAK");
+	       "pin A not offered -> NAK");
 	sent();
 	id = (id + 1u) & PD_HDR_ID_M;
 	EXPECT(rx(VDM2(id), CONFIG_REQ, 0x00000C06ul) == PD_ACT_SEND &&
 		       out()->obj[0] == 0xFF018191ul,
 	       "two pins -> NAK");
+	sent();
+	id = (id + 1u) & PD_HDR_ID_M;
+	EXPECT(rx(VDM2(id), CONFIG_REQ, CONFIG_PIN_D) == PD_ACT_SEND &&
+		       out()->obj[0] == 0xFF018151ul && pd_sink_dp(0) == PD_DP_CONFIGURED,
+	       "pin D");
 	sent();
 	id = (id + 1u) & PD_HDR_ID_M;
 	EXPECT(rx(VDM2(id), CONFIG_REQ, 0x00001006ul) == PD_ACT_SEND &&

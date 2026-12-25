@@ -182,6 +182,17 @@ with tempfile.TemporaryDirectory() as d:
     e = refused(r, lambda x: board_spec.flash_map(x, 'pcb800869'))
     check(e is not None and 'no flash map' in e, 'board without a flash map refused: %s' % e)
 
+    # a board that keeps no range for a key says so in a nokey row: needed without an hdcp_key range, refused beside one
+    check(not m['nokey'] and board_spec.flash_map(ROOT, 'rtd2556t_97')['nokey'], 'nokey: only the board that says so')
+    nokey = '\t'.join(['nokey', '-', '-', '-', 'hdcp_key', '-', 'x'][:len(board_spec.FLASH_COLS)]) + '\n'
+    for i, (what, new, word) in enumerate((('nokey beside a key range', nokey, 'beside'),
+                                           ('nokey with a range', nokey.replace('-', '0x1000', 1), 'nokey row'),
+                                           ('two nokey rows', nokey + nokey, 'nokey row'))):
+        r = spec_copy(d, 'nokey%d' % i)
+        replace(r, FMAP, 'protect\t0xBC000', new + 'protect\t0xBC000')
+        e = refused(r, lambda x: board_spec.flash_map(x, 'pcb800869'))
+        check(e is not None and word in e, '%s refused with %r: %s' % (what, word, e))
+
     # 3. pack + gate on the real spec
     p, out = pack(d, 'ok')
     check(p.returncode == 0, 'pack --chip --board: ' + p.stderr)

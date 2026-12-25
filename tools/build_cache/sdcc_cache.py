@@ -99,6 +99,19 @@ def stem_files(out_rel):
     return res
 
 
+def cut_outputs(out_rel):
+    """the text outputs that are empty or end inside a line: SDCC exits 0 also when the disk was full"""
+    res = []
+    for e in OBJ_EXTS:
+        try:
+            with open(out_rel[:-len('rel')] + e, 'rb') as fh:
+                if not fh.read().endswith(b'\n'):
+                    res.append(e)
+        except OSError:
+            pass                                 # a missing one: main() names it and stores nothing
+    return res
+
+
 def compile_(cmd, ast):
     """run SDCC; stdout to the AST file (through a temporary name), stderr captured. (rc, stderr bytes)"""
     if ast:
@@ -112,6 +125,15 @@ def compile_(cmd, ast):
             os.unlink(tmp)
     else:
         p = subprocess.run(cmd, stderr=subprocess.PIPE)
+    out_rel = cmd[cmd.index('-o') + 1]
+    cut = cut_outputs(out_rel) if p.returncode == 0 else []
+    if cut:
+        try:
+            os.unlink(out_rel)                   # make must not take it for a finished object
+        except OSError:
+            pass
+        return 1, p.stderr + ('sdcc_cache: %s: the compiler reported no error but its output is cut short (%s): is the '
+                              'disk full?\n' % (cmd[-1], ' '.join(cut))).encode()
     return p.returncode, p.stderr
 
 

@@ -56,6 +56,9 @@ extern const struct edid_feat CODE board_edid_audio;
 #define BOARD_HDMI_SWAP_BR 0u /* 1 = blue and red lanes swapped */
 #define BOARD_HDMI_SWAP_PN 0u /* 1 = P and N of every lane swapped */
 
+/* the external lines INT0 and INT1 of the chip: 1 = left on, quiet on this board */
+#define BOARD_EXT_INT_LINES 1u
+
 void board_hdmi_hpd(bool asserted);
 bool board_hdmi_hpd_up(void);
 void board_audio_pins(void);

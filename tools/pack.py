@@ -82,7 +82,14 @@ spec/board/BOARD_flash_l1b.tsv (the HDCP key sector after the key move), every b
   NAME-writeplan.txt the image header sector 0x17000 erased first and written last (a cut leaves no valid header over a
                      mixed image: the loader starts nothing, UP.B.DEC), with --loader the marker sector 0x07000 last of all
   --base             both key places (L0 0x5F000 and the L1b one) are 0xFF in the 1 MB image
-  manifest.json      also 'layout', 'home_bank', 'image_header' (address, size, id = its CRC, rows) and 'loader'"""
+  manifest.json      also 'layout', 'home_bank', 'image_header' (address, size, id = its CRC, rows) and 'loader'
+
+Trial image (--trial; docs/porting-guide.md "The trial image"): the full firmware of a board that borrows files from another
+board or has blocks without a driver. --stand-in FILES names them; with any, only a trial image is packed. The same checks
+as in layout L0, a chip without a boot marker included, but nothing that a writer takes: no bank file, no sector list, no
+write plan, no manifest.json.
+  NAME-emulator.bin  the 1 MB flash image for the emulator
+  trial.json         build id, variant, SHA-256, the stand-ins, the gates that were skipped with their reasons (--skipped)"""
 import argparse, hashlib, json, os, pathlib, sys
 
 TOOLS = pathlib.Path(__file__).resolve().parent
@@ -419,6 +426,39 @@ def pack_l1b(a, bt):
         ', loader as bank 0 (marker %s)' % mb.hex().upper() if loader is not None else ', no loader'))
 
 
+def write_trial(a, img, banks, top):
+    """--trial: the emulator's flash image, trial.json and the extras, nothing else"""
+    os.makedirs(a.out, exist_ok=True)
+    f = a.name + '-emulator.bin'
+    with open(os.path.join(a.out, f), 'wb') as fh:
+        fh.write(img)
+    extras, licences, skipped = {}, {}, {}
+    write_extras(a, extras)
+    if {2, 3, 4} & set(banks):                  # the OSD tiles: their licence goes with them, as in an image (OFL-1.1)
+        with open(OFL, 'rb') as fh:
+            b = fh.read()
+        with open(os.path.join(a.out, os.path.basename(OFL)), 'wb') as fh:
+            fh.write(b)
+        licences[os.path.basename(OFL)] = {'sha256': sha(b), 'covers': 'bank2 to bank4 OSD tiles (Inter, OFL-1.1)'}
+    if a.skipped:
+        with open(a.skipped, encoding='utf-8') as fh:
+            skipped = dict(ln.rstrip('\n').split('\t', 1) for ln in fh)
+    lock = []
+    if a.lock:
+        with open(a.lock, encoding='utf-8') as fh:
+            lock = fh.read().strip().splitlines()
+    with open(os.path.join(a.out, 'trial.json'), 'w', encoding='utf-8') as fh:
+        json.dump({'name': a.name, 'note': 'for the emulator only: never write it to a board',
+                   'build_id': a.build_id.rstrip('uU'), 'variant': dict(v.split('=', 1) for v in a.variant),
+                   'dbg_args': dbg_args(a), 'chip': a.chip, 'board': a.board, 'code_top': '0x%04X' % top,
+                   'banks': [0] + sorted(banks), 'emulator': {'file': f, 'sha256': sha(bytes(img))},
+                   'stand_ins': sorted(a.stand_in), 'gates_skipped': skipped, 'extras': extras, 'licences': licences,
+                   'toolchain_lock': lock}, fh, indent=1)
+        fh.write('\n')
+    print('pack: %s: trial image for the emulator, banks %s, %d stand-in files, %d gates skipped' % (
+        a.name, ' '.join(map(str, [0] + sorted(banks))), len(a.stand_in), len(skipped)))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--ihx', required=True)
@@ -442,17 +482,31 @@ def main():
     ap.add_argument('--loader', help='l1b: the loader bank (64 KB) to add as bank 0')
     ap.add_argument('--image-version', default='0.0.0.0', help='l1b image header: major.minor.patch.build')
     ap.add_argument('--settings-layout', type=int, default=0, help='l1b image header: settings record layout')
+    ap.add_argument('--trial', action='store_true', help='a trial image: one file for the emulator, nothing for a writer')
+    ap.add_argument('--stand-in', nargs='*', default=[], help='files of the build that stand in for ones of the board or '
+                    'the chip: with any, only --trial packs')
+    ap.add_argument('--skipped', help='--trial: the gates run_gates.sh skipped (NAME<tab>reason lines), for trial.json')
     a = ap.parse_args()
+    if a.stand_in and not a.trial:
+        sys.exit('pack: the build holds %d stand-in file(s) (%s): only a trial image for the emulator is packed from it '
+                 '(--trial); nothing written' % (len(a.stand_in), ', '.join(sorted(a.stand_in)[:4])))
+    if a.trial and (a.layout != 'l0' or a.base):
+        sys.exit('pack: a trial image has layout l0 and no base image; nothing written')
     if a.layout == 'l0' and a.loader:
         sys.exit('pack: --loader belongs to --layout l1b (bank 0 is the image in layout L0); nothing written')
     bt = board_spec.boot(a.spec_root, a.chip)
     if (bt['bank_size'], bt['sector_size']) != (BANK, SECTOR):
         sys.exit('pack: %s boot.tsv bank 0x%X / sector 0x%X: this packer lays 64 KB banks of 4 KB sectors' % (
             a.chip, bt['bank_size'], bt['sector_size']))
-    if bt['marker_addr'] is None:
-        sys.exit('pack: %s starts without a boot marker: only a first image is built for it (tools/first_pack.py); '
-                 'nothing written' % a.chip)
-    smark = '0x%04X=%s' % (bt['marker_addr'], bt['marker_bytes'].hex().upper())
+    if bt['marker_addr'] is None and not a.trial:
+        # the write order of BM5 stands on the marker; the order for a chip without one is not written yet
+        sys.exit('pack: %s starts without a boot marker: only a first image (tools/first_pack.py) and a trial image '
+                 '(--trial) are built for it; nothing written' % a.chip)
+    smark = None if bt['marker_addr'] is None else '0x%04X=%s' % (bt['marker_addr'], bt['marker_bytes'].hex().upper())
+    if smark is None and a.marker not in (None, 'none'):
+        sys.exit('pack: --marker %s, but %s starts without one; nothing written' % (a.marker, a.chip))
+    if smark is None:
+        a.marker = None
     if a.code_limit is not None and a.code_limit != bt['code_limit']:
         sys.exit('pack: --code-limit 0x%04X differs from %s boot.tsv 0x%04X; nothing written' % (
             a.code_limit, a.chip, bt['code_limit']))
@@ -543,6 +597,8 @@ def main():
         sys.exit('pack: the sector list would write the protected range(s) %s of board %s (%s); nothing written' % (
             ', '.join('0x%05X+0x%X %s' % (h[0], h[1], h[2]) for h in hit), a.board,
             'spec/board/%s_flash.tsv' % a.board))
+    if a.trial:
+        return write_trial(a, img, banks, top)
 
     os.makedirs(a.out, exist_ok=True)
     p_bank0 = os.path.join(a.out, a.name + '-bank0.bin')

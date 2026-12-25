@@ -36,6 +36,17 @@ extern const uint8_t CODE board_edid[EDID_SIZE];
 #define BOARD_HDMI_SWAP_BR 1u /* 1 = blue and red lanes swapped */
 #define BOARD_HDMI_SWAP_PN 1u /* 1 = P and N of every lane swapped */
 
+/*
+ * the external lines INT0 and INT1 of the chip: something on this board holds both low all the
+ * time, and with a line on the INT1 handler never lets the main loop run. 0 =
+ * off. A first image leaves them on and looks for itself (loader/first_int1.c)
+ */
+#ifdef SILMA_FIRST
+#define BOARD_EXT_INT_LINES 1u
+#else
+#define BOARD_EXT_INT_LINES 0u
+#endif
+
 void board_hdmi_hpd(bool asserted);
 bool board_hdmi_hpd_up(void);
 

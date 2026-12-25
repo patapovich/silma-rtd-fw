@@ -306,6 +306,9 @@ void svc_hdmi_run(uint8_t ev);
  *                (hdmirx_mac_sync_signs()), on DP the stream attributes (= @t's); only the OSD
  *                polarity row reads it, the receivers compare @t
  *
+ * @deep: DP builds: the source sends more than 8 bits a component: the line buffer then keeps ten
+ *        (SVC_IN_DEEP(); the HDMI receiver refuses deep colour, so its copy stays false)
+ *
  * Written by svc_hdmi, before it posts EV_IN_TIMING (@t, @w, @pixel_rep, @field, @pic_aspect,
  * @limited, @known, @src_polarity) or EV_IN_AVMUTE (@avmute) to SVC_DISP, @known also at
  * EV_IN_LOST. In a DP build the receivers write their own copies (svc_in_hdmi, svc_in_dp:
@@ -323,6 +326,9 @@ struct svc_in_timing {
 	bool limited;
 	bool known;
 	uint8_t src_polarity;
+#if SILMA_DP
+	bool deep;
+#endif
 };
 
 /* struct svc_in_timing.field (interface codes; 0 = the zeroed record is progressive) */
@@ -339,8 +345,11 @@ extern struct svc_in_timing XDATA svc_in_hdmi;
 extern struct svc_in_timing XDATA svc_in_dp;
 /* the HDMI receiver's published timing (svc_hdmi, svc_hdmi_glitch) */
 #define SVC_IN_HDMI svc_in_hdmi
+/* more than 8 bits a component in the struct svc_in_timing @in */
+#define SVC_IN_DEEP(in) ((in).deep)
 #else
-#define SVC_IN_HDMI svc_in
+#define SVC_IN_HDMI     svc_in
+#define SVC_IN_DEEP(in) ((void)sizeof(in), false)
 #endif
 
 /**
@@ -1031,7 +1040,9 @@ void svc_dp_refusal(struct mode_decision XDATA *d) BANKED;
  */
 extern uint8_t XDATA svc_dp_away;
 void svc_input_hdmi(uint8_t ev) BANKED;
-void svc_input_hdmi_idle(void) BANKED;
+void svc_input_hdmi_idle(uint8_t err) BANKED;
+uint8_t svc_input_hdmi_free(void) BANKED;
+uint8_t svc_input_hdmi_still(uint16_t held) BANKED;
 void svc_input_dp(uint8_t ev) BANKED;
 uint8_t svc_input_dp_refused(void) BANKED;
 uint8_t svc_input_refused(struct mode_decision XDATA *d) BANKED;
@@ -1056,76 +1067,82 @@ uint8_t svc_input_dp_retrain(void) BANKED;
  * svc_input_hdmi() - build without the DP receiver: the HDMI receiver's event goes to the display
  * path directly
  */
-#define svc_input_hdmi(ev)       k_post(SVC_DISP, (ev))
+#define svc_input_hdmi(ev)         k_post(SVC_DISP, (ev))
 
 /* svc_input_hdmi_idle() - build without the DP receiver: no receive path to give (nothing) */
-#define svc_input_hdmi_idle()    ((void)0)
+#define svc_input_hdmi_idle(err)   ((void)(err))
+
+/* svc_input_hdmi_free() - build without the DP receiver: the path has no clock of its own */
+#define svc_input_hdmi_free()      0u
+
+/* svc_input_hdmi_still() - build without the DP receiver: never asked (no such clock) */
+#define svc_input_hdmi_still(held) ((void)(held), 0u)
 
 /* svc_input_armed() - build without the DP receiver: EV_DISP_ARMED to the HDMI receiver */
-#define svc_input_armed()        k_post(SVC_HDMI, EV_DISP_ARMED)
+#define svc_input_armed()          k_post(SVC_HDMI, EV_DISP_ARMED)
 
 /*
  * svc_input_glitch_old() - build without the DP receiver: every glitch is the HDMI receiver's (a
  * constant, so the display service's test of it compiles to nothing)
  */
-#define svc_input_glitch_old()   0u
+#define svc_input_glitch_old()     0u
 
 /*
  * svc_input_refused() - build without the DP receiver: the mode policy alone refuses an input
  * (compiles to nothing)
  */
-#define svc_input_refused(d)     ((void)(d), 0u)
+#define svc_input_refused(d)       ((void)(d), 0u)
 
 /*
  * svc_input_nosig() - build without the DP receiver: never a DP input shown, the no-signal origin
  * untouched (a constant, so the HDMI receiver's test of it compiles to nothing)
  */
-#define svc_input_nosig(t_nosig) ((void)(t_nosig), 0u)
+#define svc_input_nosig(t_nosig)   ((void)(t_nosig), 0u)
 
 /* svc_input_nopic() - build without the DP receiver: no select to leave (compiles to nothing) */
-#define svc_input_nopic()        0u
+#define svc_input_nopic()          0u
 
 /*
  * svc_input_hdmi_counts() - build without the DP receiver: the HDMI input is the only one, always
  * counted (a constant, so the HDMI receiver's tests of it compile to nothing)
  */
-#define svc_input_hdmi_counts()  1u
+#define svc_input_hdmi_counts()    1u
 
 /*
  * svc_input_hdmi_path() - build without the DP receiver: the receive path is always the HDMI
  * receiver's (a constant, so the HDMI receiver's tests of it compile to nothing)
  */
-#define svc_input_hdmi_path()    SVC_PATH_HDMI
+#define svc_input_hdmi_path()      SVC_PATH_HDMI
 
 /* svc_input_hdmi_park() - build without the DP receiver: never asked (the path is never DP) */
-#define svc_input_hdmi_park()    1u
+#define svc_input_hdmi_park()      1u
 
 /* svc_input_pwr_look() - build without the DP receiver: never asked (compiles to nothing) */
-#define svc_input_pwr_look(ev)   ((void)(ev), 0u)
+#define svc_input_pwr_look(ev)     ((void)(ev), 0u)
 
 /*
  * svc_input_select() - build without the DP receiver: one input, nothing to select (the menu's
  * call is a constant-false branch there: MENU_USE_INPUT_SEL = MENU_USE_ABSENT)
  */
-#define svc_input_select(sel)    ((void)(sel))
+#define svc_input_select(sel)      ((void)(sel))
 
 /*
  * svc_input_asked() - build without the DP receiver: auto, the one input (the menu's sync is a
  * constant-false branch there: MENU_USE_INPUT_SEL = MENU_USE_ABSENT)
  */
-#define svc_input_asked()        SVC_INPUT_AUTO
+#define svc_input_asked()          SVC_INPUT_AUTO
 
 /*
  * svc_input_named() - build without the DP receiver: the one input (the OSD's input lines are
  * constant-false branches there: OSD_PG_ROW_*_INPUT = OSD_PG_ROW_ABSENT)
  */
-#define svc_input_named()        SVC_NAMED_HDMI
+#define svc_input_named()          SVC_NAMED_HDMI
 
 /*
  * svc_dp_away - build without the DP receiver: never a DP source that waits (a constant, so the
  * kernel's test of it compiles to nothing)
  */
-#define svc_dp_away              1u
+#define svc_dp_away                1u
 
 /**
  * svc_dp_pass() - build without the DP receiver: nothing to do

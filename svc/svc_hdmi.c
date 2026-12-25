@@ -83,6 +83,8 @@
 /* RXS_OOR looks at the clock and for the lit backlight (the card's delay) this often */
 #define RX_OOR_LOOK_MS 100u
 #define RX_SETTLE_MS   2u /* after the PHY lock, before the lane check (design) */
+/* DP builds: period of the count look at a clock of the receive path's own */
+#define RX_FREE_POLL_MS 100u
 /*
  * analog-CDR path, data lanes off the clock lane
  * (9 of 20 relocks at 209.25 MHz failed
@@ -109,10 +111,11 @@
 #define RX_KHZ_PER_100KHZ 100u /* unit change: TMDS rate in 100 kHz -> pixel clock in kHz */
 
 /*
- * sub-steps (rx.step) of RXS_PHY, RXS_VERIFY, RXS_MEASURE, RXS_SLEEP and RXS_OOR; rx_go() starts
- * each at 0 (numbering)
+ * sub-steps (rx.step) of RXS_WAIT_CLK, RXS_PHY, RXS_VERIFY, RXS_MEASURE, RXS_SLEEP and RXS_OOR;
+ * rx_go starts each at 0 (numbering)
  */
 #define RX_STEP_FIRST 0u
+#define RXC_FREE      1u /* DP builds: the receive path's own clock is left alone */
 #define RXP_BEGIN     0u
 #define RXP_LOCK      1u
 #define RXP_LEARN     2u
@@ -131,7 +134,7 @@
 
 static struct {
 	uint8_t state;      /* RXS_* */
-	uint8_t step;       /* sub-step of the state: RXP_*, RXV_*, RXM_* */
+	uint8_t step;       /* sub-step of the state: RXC_*, RXP_*, RXV_*, RXM_* */
 	uint8_t err;        /* last E_* (HR byte 05) */
 	uint8_t tries;      /* power tries in a row; above RX_TRIES: slow retry looks left */
 	uint8_t same_count; /* measures in a row equal to the reference */
@@ -268,6 +271,16 @@ static void rx_sleep(void)
 #define rx_sleep_irq(irq) ((void)(irq))
 #endif
 
+/* in RXS_WAIT_CLK: the hold of svc_input_hdmi_free(); a constant 0 without the DP receiver */
+#if SILMA_DP
+#define RX_ON_FREE (rx.step == RXC_FREE)
+#else
+#define RX_ON_FREE false
+#endif
+
+/* the detector watch of RXS_WAIT_CLK */
+#define RX_WAIT_WATCH (RX_ON_FREE ? CLKDET_WATCH_NONE : CLKDET_WATCH_STABLE)
+
 /*
  * detector armed for "count stable"; the wait ends at the next no-signal step (rx_power_save). In
  * power saving with the display clock stopped the receiver sleeps instead.
@@ -289,6 +302,12 @@ static void rx_wait_clock(void)
 		rx_watch(CLKDET_WATCH_NONE);
 		rx_go(RXS_WAIT_CLK, RX_SLEEP_MS);
 		rx.t_step = (uint16_t)(rx.t_step - RX_NOSIGNAL_MS);
+		return;
+	}
+	if (svc_input_hdmi_free()) {
+		rx_watch(CLKDET_WATCH_NONE); /* its interrupt would come again and again */
+		rx_go(RXS_WAIT_CLK, RX_FREE_POLL_MS);
+		rx.step = RXC_FREE;
 		return;
 	}
 	rx_watch(CLKDET_WATCH_STABLE);
@@ -381,7 +400,7 @@ static void rx_lost(uint8_t err)
 	hr_time(HR_T_LOSS);
 	hdmirx_mac_video_out(false);
 	hdcp_rx_lost(); /* key ready off: the next Aksv computes afresh (spec/hdcp/README.md H9) */
-	svc_input_hdmi_idle(); /* DP build: a barred DP input may have the receive path again */
+	svc_input_hdmi_idle(err); /* DP build: a barred DP input may have the receive path again */
 	svc_input_hdmi(EV_IN_LOST);
 	rx_input_gone();
 	hdmirx_clkdet_init(); /* also the loss restart (INTERFACES section 5) */
@@ -411,7 +430,7 @@ static void rx_oor(uint8_t err)
 	if (svc_input_hdmi_counts())
 		rx_wake_early();
 	hdmirx_mac_video_out(false);
-	svc_input_hdmi_idle(); /* DP build: not showable, the receive path is not needed */
+	svc_input_hdmi_idle(err); /* DP build: not showable, the receive path is not needed */
 	svc_input_hdmi(EV_IN_LOST);
 	hdmirx_clkdet_window(tmds_window_lo(rx.clk_count), tmds_window_hi(rx.clk_count));
 	rx_watch(CLKDET_WATCH_UNSTABLE);
@@ -504,8 +523,9 @@ static void rx_clock_stable(void)
 }
 
 /*
- * RXS_WAIT_CLK without the interrupt: the detector keeps the count of a clock that is gone, at
- * every latch and over its restart; the clock lane's own counter reads 0 then
+ * A clock without the interrupt: the detector keeps the count of a clock that is gone, at every
+ * latch, over its restart and over the power-off of the receiver's groups; the
+ * clock lane's own counter reads 0 without a clock (read with the groups on)
  */
 static bool rx_clock_live(uint16_t count)
 {
@@ -513,11 +533,27 @@ static bool rx_clock_live(uint16_t count)
 	       hdmirx_mac_lane_count(HDMIRX_LANE_CLOCK, tmds_rate_100khz(count)) != 0u;
 }
 
+/* the same for a count that must also be inside a band row */
+static bool rx_clock_in_band(uint16_t count)
+{
+	return tmds_band(tmds_rate_100khz(count)) != TMDS_BAND_NONE && rx_clock_live(count);
+}
+
 static void rx_st_wait_clk(void)
 {
 	uint16_t count;
 	uint16_t ms;
 
+	/* a DP build's hold of a clock without data; after RX_NOSIGNAL_MS it is tried as below */
+	if (RX_ON_FREE && rx_since(rx.t_step) < RX_NOSIGNAL_MS) {
+		if (svc_input_hdmi_still(rx.clk_count)) {
+			rx_power_save();
+			rx_wait(RX_FREE_POLL_MS);
+		} else {
+			rx_wait_clock();
+		}
+		return;
+	}
 	if (rx.poll && rx_clock_live(hdmirx_clkdet_count())) {
 		rx_clock_stable();
 		return;
@@ -544,7 +580,7 @@ static void rx_st_wait_clk(void)
 	count = hdmirx_clkdet_count();
 	hr_put16(HR_COUNT_NOW, count);
 	hr_det_state(HR_DET_STATE);
-	if (tmds_band(tmds_rate_100khz(count)) != TMDS_BAND_NONE && rx_clock_live(count)) {
+	if (rx_clock_in_band(count)) {
 		hr_inc8(HR_POLL_LOCKS);
 		hdmirx_clkdet_watch(CLKDET_WATCH_NONE);
 		rx_clock_stable();
@@ -558,10 +594,9 @@ static void rx_st_wait_clk(void)
 #if RX_CAN_SLEEP
 /*
  * RXS_SLEEP: every RX_SLEEP_MS (or at a key wake) the groups come up for one look: the receiver's
- * init, then a stable clock within RX_LOOK_MS (else a count inside a band row, without the clock
- * lane question of RXS_WAIT_CLK; the first count alone may be a part of one), then the PHY lock and
- * the lane check. HPD stays high. A look that finds no video ends in rx_wait_clock(), which sleeps
- * again
+ * init, then a stable clock within RX_LOOK_MS (else a live count inside a band row, as in
+ * RXS_WAIT_CLK; the first count alone may be a part of one), then the PHY lock and the lane check.
+ * HPD stays high. A look that finds no video ends in rx_wait_clock(), which sleeps again
  */
 static void rx_st_sleep(void)
 {
@@ -569,7 +604,7 @@ static void rx_st_sleep(void)
 
 	if (rx.step == RXZ_LOOK) {
 		rx_watch_off();
-		if (tmds_band(tmds_rate_100khz(hdmirx_clkdet_count())) != TMDS_BAND_NONE)
+		if (rx_clock_in_band(hdmirx_clkdet_count()))
 			rx_clock_stable();
 		else
 			rx_wait_clock();
@@ -1390,7 +1425,7 @@ static void rx_on_irq(void)
 	else if ((irq & CLKDET_IRQ_STABLE) != 0u && rx.state == RXS_WAIT_CLK)
 		rx_clock_stable();
 	else if (rx.state == RXS_WAIT_CLK)
-		rx_watch_again(CLKDET_WATCH_STABLE); /* stale: the watch of the state again */
+		rx_watch_again(RX_WAIT_WATCH); /* stale: the watch of the state again */
 	else if (rx.state > RXS_PHY)
 		rx_watch_again(CLKDET_WATCH_UNSTABLE);
 }
@@ -1407,7 +1442,7 @@ static void rx_on_meas(void)
 	hr_inc8(HR_MEAS_IRQS);
 	chip_hdmi_irq_watch(false); /* the page-00 enable: the handler may not write it */
 	if (rx.state == RXS_WAIT_CLK)
-		rx_watch_again(CLKDET_WATCH_STABLE);
+		rx_watch_again(RX_WAIT_WATCH);
 	else if (rx.state > RXS_PHY)
 		rx_watch_again(CLKDET_WATCH_UNSTABLE);
 	if (rx.state == RXS_LOCKED && svc_hdmi_glitch_is_shown())

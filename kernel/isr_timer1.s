@@ -33,7 +33,7 @@
 ; that is due for longer is made when Timer1 has run 256 counts: 12 us late, or at once when later
 ; than that.
 
-; the board's pin
+; the board's pin and the level that switches the light on
 	.include	"bl_pin.s"
 
 	.area	CSEG	(CODE)
@@ -56,7 +56,7 @@ _bl_edge_at:
 00021$:
 	mov	a,#0x01
 	jc	00012$
-	mov	a,#0x00
+	mov	a,#BOARD_BL_ON
 00012$:
 	movx	@dptr,a
 	jc	00011$
@@ -71,7 +71,7 @@ _bl_edge_at:
 	jz	00022$
 	clr	c
 00022$:
-	mov	a,#0x00
+	mov	a,#BOARD_BL_ON
 	jc	00014$
 	mov	a,#0x01
 00014$:

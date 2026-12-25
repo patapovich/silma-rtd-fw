@@ -8,6 +8,7 @@ Turns the debug slave's allowlists into the tables of its INT1 handler (kernel/i
                                                                     (release and DEBUG builds)
   spec/debug_poke_allow.tsv + spec/edp/debug_poke_allow_panel.tsv  -> poke_tab: ranges and value masks the DEBUG poke
                                                                     may write
+SPEC_DIR is spec/, or spec/chip/<chip>/debug/ for a chip with lists of its own, or spec/first/ for a first image.
 Outputs OUT_DIR/dbg_tables.h (the C tables) and OUT_DIR/dbg_tables.json (the same sets, for gate dbgallow and the
 host test).
 --lab (LAB builds only, SILMA_LAB=1; spec/edp/lab.md): the poke rows of spec/edp/debug_poke_allow_lab.tsv join the

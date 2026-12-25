@@ -186,6 +186,14 @@
 #define CHIP_SYNC_DT_PER_LINE 1000ul
 /* disp_plan.sync_dt_bypass (2484) */
 #define CHIP_SYNC_DT_BYPASS (CHIP_SYNC_REF_LATENCY * CHIP_SYNC_DT_PER_LINE / CHIP_SYNC_REF_IH_TOTAL)
+/*
+ * (spec/video/disp_plan.tsv sync_dt_up_30): Dt of a height scale-up with 30 bits a pixel in
+ * the line buffer. The buffer holds 65536 / (bits a pixel) pixels beside the scaler's two lines, so
+ * the longest Dt shrinks with the format: the factory allows 2.19 to 3.27 lines for 1920x1080 at 24
+ * bits and 2.19 to 2.98 at 30. The 3 lines of the 24-bit plan are past that end
+ * and show black; 2.65 lies inside the window of all 13 sizes looked at.
+ */
+#define CHIP_SYNC_DT_UP_30 2650u
 /* the display V start keeps at least 2 input lines before the input start */
 #define CHIP_SYNC_MIN_LINES 2u
 

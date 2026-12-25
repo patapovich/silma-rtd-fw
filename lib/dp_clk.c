@@ -149,6 +149,7 @@ static void delay(uint8_t link_bw, uint8_t depth, struct dp_clk XDATA *c)
 	w.div.d >>= 1u;
 	long_div_far();
 	c->vs_delay = (uint16_t)w.div.q;
+	c->vs_delay_hi = HI8_24(w.div.q);
 }
 
 bool dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, uint8_t depth,

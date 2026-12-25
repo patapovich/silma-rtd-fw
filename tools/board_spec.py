@@ -5,7 +5,7 @@
 flash(root, board)      -> (size in bytes, JEDEC id as upper-case hex) of the board's flash part
 flash_map(root, board, layout='l0') -> dict: size, jedec, protect = [(start, size, reason, writer)]
                         (spec/board/<board>_flash.tsv; layout l1b: <board>_flash_l1b.tsv, the map after the key move of
-                        spec/update/keys.md)
+                        spec/update/keys.md), nokey = the map says in a nokey row that no range is kept for a key
 boot(root, chip)        -> dict: the rows of spec/chip/<chip>/boot.tsv (numbers as int, marker_bytes as bytes); a chip
                         that starts without a boot marker says boot_marker = none: marker_addr None, marker_bytes b''
 xram_link(root, chip)   -> (first, last) of the linker's XRAM window: two rows of the same file, which a chip without a
@@ -84,7 +84,7 @@ def flash_map(root, board, layout='l0'):
         raise SystemExit('board_spec: %s flash row: start 0, jedec 6 hex digits, reason "part" and writer "-"' % p)
     protect = []
     for r in rows:
-        if r['kind'] == 'flash':
+        if r['kind'] in ('flash', 'nokey'):
             continue
         if r['kind'] != 'protect':
             raise SystemExit('board_spec: %s: unknown kind %r' % (p, r['kind']))
@@ -102,14 +102,20 @@ def flash_map(root, board, layout='l0'):
     for a, b in zip(protect, protect[1:]):
         if b[0] < a[0] + a[1]:
             raise SystemExit('board_spec: %s protect rows 0x%05X and 0x%05X overlap' % (p, a[0], b[0]))
-    if not any(x[2] == 'hdcp_key' for x in protect):
+    keys = any(x[2] == 'hdcp_key' for x in protect)
+    nokey = [(r['start'], r['size'], r['jedec'], r['reason'], r['writer']) for r in rows if r['kind'] == 'nokey']
+    if nokey not in ([], [('-', '-', '-', 'hdcp_key', '-')]):
+        raise SystemExit('board_spec: %s: one nokey row at most, reason hdcp_key, start, size, jedec and writer "-"' % p)
+    if keys and nokey:
+        raise SystemExit('board_spec: %s has a nokey row beside an hdcp_key range' % p)
+    if not keys and not nokey:
         raise SystemExit('board_spec: %s names no hdcp_key range: where the board keeps its HDCP key must be known '
-                         'before any image is packed for it (key in the code or an EEPROM: say so in a row note)' % p)
+                         'before any image is packed for it (no range to keep: say so in a nokey row)' % p)
     md = _md_flash(root, board)
     if md != (size, jedec):
         raise SystemExit('board_spec: %s flash %d bytes JEDEC %s, but spec/board/%s.md says %d bytes JEDEC %s' % (
             p, size, jedec, board, md[0], md[1]))
-    return {'size': size, 'jedec': jedec, 'protect': protect}
+    return {'size': size, 'jedec': jedec, 'protect': protect, 'nokey': bool(nokey)}
 
 
 def flash(root, board):

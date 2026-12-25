@@ -45,14 +45,16 @@
  * No timer, no event of its own: the receivers call it in main context.
  */
 #include "svc/svc.h"
-#include "ip/in/in.h"         /* in_dp_path_hold(), in_dp_path_look(), in_dp_status() */
-#include "ip/osd/osd_tiles.h" /* OSD_PG_INPUT_*: the info / details Input choices */
-#include "kernel/dbg_cmd.h"   /* DBG_INPUT_*: the C5 40 argument codes */
-#include "kernel/k.h"         /* k_post(), k_now16() */
-#include "kernel/kshared.h"   /* k_in_req: the select asked by C5 40 or svc_input_select() */
-#include "lib/pd.h"           /* pd_sink_dp(): a DP partner is attached */
-#include "lib/xcopy.h"        /* XDATA_COPY */
-#include "menu_cfg.h"         /* MENU_VAL_INPUT_SEL_*: the DP menu's Input choices */
+#include "ip/hdmi_rx/clkdet.h" /* the clock detector verbs */
+#include "ip/in/in.h"          /* in_dp_path_hold(), in_dp_path_look(), in_dp_status() */
+#include "ip/osd/osd_tiles.h"  /* OSD_PG_INPUT_*: the info / details Input choices */
+#include "kernel/dbg_cmd.h"    /* DBG_INPUT_*: the C5 40 argument codes */
+#include "kernel/k.h"          /* k_post(), k_now16() */
+#include "kernel/kshared.h"    /* k_in_req: the select asked by C5 40 or svc_input_select() */
+#include "lib/pd.h"            /* pd_sink_dp(): a DP partner is attached */
+#include "lib/tmds_rate.h"     /* the detector's tracking window */
+#include "lib/xcopy.h"         /* XDATA_COPY */
+#include "menu_cfg.h"          /* MENU_VAL_INPUT_SEL_*: the DP menu's Input choices */
 
 /*
  * the menu's choice index is the select code (svc/svc_menu.c, spec/menu/consumers.tsv input_sel):
@@ -91,6 +93,13 @@ STATIC_ASSERT(IN_PATH_HDMI == SVC_PATH_HDMI && IN_PATH_DP == SVC_PATH_DP &&
  * its mode takes longer than the no-signal time
  */
 #define DP_WAIT_MS 10000u
+
+/*
+ * tries of the HDMI receiver in a row that found a clock and no data before a clock on the
+ * DP input's path counts as the path's own (svc_input_hdmi_free()): a source that switches its
+ * clock on before its data gets more than one
+ */
+#define FREE_TRIES 3u
 
 /* struct svc_input_state.grace */
 #define GRACE_NONE   0u /* the HDMI receiver's last path look saw the path HDMI */
@@ -138,6 +147,8 @@ struct svc_in_timing XDATA svc_in_dp;
  * @last_dp: the input shown last was the DP input (0: the HDMI input, or none shown yet)
  * @dp_glitch: the DP input's EV_IN_GLITCH is posted, not taken yet (svc_input_glitch_old())
  * @dp_ref: the DP receiver refused the description in svc_in_dp (svc_input_dp_refused())
+ * @no_data: tries of the HDMI receiver in a row that ended on the DP path with a clock and no data
+ *           (E_VIDEO, E_CDR), up to FREE_TRIES; 0 again with a verified source
  */
 static struct svc_input_state {
 	uint8_t shown;
@@ -157,6 +168,7 @@ static struct svc_input_state {
 	uint8_t last_dp;
 	uint8_t dp_glitch;
 	uint8_t dp_ref;
+	uint8_t no_data;
 } XDATA inp;
 
 /* the HDMI input may be shown; in auto a refused card of the DP input gives way to a picture */
@@ -310,6 +322,9 @@ void svc_input_hdmi(uint8_t ev) BANKED
 
 /**
  * svc_input_hdmi_idle() - the HDMI receiver has no source to lock or show
+ * @err: why its input went: E_VIDEO and E_CDR (a locked clock without data, or with data lanes off
+ *       that clock) on the DP path count for svc_input_hdmi_free(), anything else starts that
+ *       count again
  *
  * Its loss restart (back to the clock wait) or an input outside the mode list, told before the
  * EV_IN_LOST of the same step: a barred DP input may have the receive path again (with a shown
@@ -317,8 +332,12 @@ void svc_input_hdmi(uint8_t ev) BANKED
  *
  * Context: main (the HDMI receiver service).
  */
-void svc_input_hdmi_idle(void) BANKED
+void svc_input_hdmi_idle(uint8_t err) BANKED
 {
+	if ((err != E_VIDEO && err != E_CDR) || in_dp_path_look() != IN_PATH_DP)
+		inp.no_data = 0u;
+	else if (inp.no_data < FREE_TRIES)
+		inp.no_data++;
 	inp.hdmi_src = 0u;
 	if (inp.shown == SHOWN_HDMI)
 		return;
@@ -326,6 +345,46 @@ void svc_input_hdmi_idle(void) BANKED
 		show_dp(); /* a held DP description (an HDMI select before auto) */
 	else
 		path_update();
+}
+
+/**
+ * svc_input_hdmi_free() - the clock the HDMI receiver finds is the receive path's own
+ *
+ * While the DP input holds the path and no HDMI source sends, the clock detector counts a stable
+ * clock of about 46 MHz. It locks, but fails the lane check or, beside a DP
+ * picture, never brings data: FREE_TRIES such tries in a row on the DP path say so.
+ *
+ * Context: main (the HDMI receiver service, in its clock wait: the path look taken here is lost to
+ * svc_input_hdmi_path(), which starts a new measure anyway).
+ *
+ * Return: 1 while that holds, else 0.
+ */
+uint8_t svc_input_hdmi_free(void) BANKED
+{
+	return (inp.no_data >= FREE_TRIES && in_dp_path_look() == IN_PATH_DP) ? 1u : 0u;
+}
+
+/**
+ * svc_input_hdmi_still() - the receive path's own clock is still the one the detector counts
+ * @held: the count of the last try without data
+ *
+ * Another count or the path back on HDMI ends it: the tries count from 0 and the detector starts
+ * again, for a new clock wait.
+ *
+ * Context: main (the HDMI receiver service, while it leaves that clock alone).
+ *
+ * Return: 1 while it is, else 0.
+ */
+uint8_t svc_input_hdmi_still(uint16_t held) BANKED
+{
+	uint16_t count = hdmirx_clkdet_count();
+
+	if (count >= tmds_window_lo(held) && count <= tmds_window_hi(held) &&
+	    svc_input_hdmi_free() != 0u)
+		return 1u;
+	inp.no_data = 0u;
+	hdmirx_clkdet_init();
+	return 0u;
 }
 
 /**
@@ -734,6 +793,7 @@ uint8_t svc_input_hdmi_path(void) BANKED
 	uint8_t moved = inp.moved;
 	uint8_t grace = inp.grace;
 
+	inp.no_data = 0u;
 	if (inp.hdmi_src == 0u) {
 		inp.hdmi_src = 1u;
 		path_update();

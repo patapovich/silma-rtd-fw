@@ -132,18 +132,19 @@ def nw_ranges(spec):
     (mask, value) pairs of an rmw rule, else empty"""
     rules = gen_never_write.build(spec) if hasattr(gen_never_write, 'build') else None
     if rules is None:
-        tmp = os.path.join(os.environ.get('TMPDIR', '/tmp'), 'gen_seq_nw_%d' % os.getpid())
-        os.makedirs(tmp, exist_ok=True)
-        old = sys.argv
-        sys.argv = ['gen_never_write.py', spec, tmp]
-        try:
-            import contextlib
-            import io
-            with contextlib.redirect_stdout(io.StringIO()):
-                gen_never_write.main()
-        finally:
-            sys.argv = old
-        rules = json.load(open(os.path.join(tmp, 'nw_rules.json')))
+        import contextlib
+        import io
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix='gen_seq_nw_') as tmp:
+            old = sys.argv
+            sys.argv = ['gen_never_write.py', spec, tmp]
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    gen_never_write.main()
+            finally:
+                sys.argv = old
+            with open(os.path.join(tmp, 'nw_rules.json')) as fh:
+                rules = json.load(fh)
     out = []
 
     def walk(x, sect, key):

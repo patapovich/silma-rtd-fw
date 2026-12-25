@@ -115,9 +115,23 @@ void scaler_capture_window(const struct scaler_capture XDATA *c) BANKED;
  * off on every axis = the 1:1 picture (spec/seq/disp_bypass.tsv steps 3-52, scale-up
  * all-ones factor, fixed coefficients). When the scale-up scales an axis, Silma's own coefficient
  * tables are loaded first (chip scaler_coef, about 256 port writes). Context: main only, at the
- * display set-up (picture black).
+ * display set-up (picture black). The line buffer keeps 8 bits a component, ten with SCALER_DEEP.
  */
 void scaler_scaling(const struct scale_pass XDATA *down, const struct scale_pass XDATA *up) BANKED;
+
+/*
+ * DP builds: written by svc_disp before scaler_scaling(), true = the line buffer keeps ten bits a
+ * component. It then holds a fifth fewer pixels, so a height scale-up needs the shorter
+ * CHIP_SYNC_DT_UP_30 (chip_cfg.h). Main context only.
+ */
+#if SILMA_DP
+extern bool XDATA scaler_deep;
+#define SCALER_DEEP         scaler_deep
+#define SCALER_DEEP_SET(on) (scaler_deep = (on))
+#else
+#define SCALER_DEEP         false
+#define SCALER_DEEP_SET(on) ((void)(on))
+#endif
 
 /**
  * scaler_background_colour() - set the background colour

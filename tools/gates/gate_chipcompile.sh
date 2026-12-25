@@ -8,7 +8,9 @@
 # compiled with the flags of the build but the generated headers of chip/TO instead of chip/FROM. No link, no image.
 # A service or library module that names a register, an address or a constant only chip/FROM has, directly or through
 # a header, does not compile. Exit 1 with the compiler's lines on any error.
+# A trial image (STANDIN set by the Makefile) is itself built for the second chip: nothing to check, "# SKIP: ...".
 set -u
+if [ -n "${STANDIN:-}" ]; then echo "# SKIP: this build is itself the compile for a second chip; on a board: nothing is left unseen"; exit 0; fi
 FROM=$1; TO=$2; OUT=$3; SRCS=$4
 ROOT=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
 PY=${PYTHON:-python3}

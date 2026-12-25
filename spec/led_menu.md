@@ -241,7 +241,8 @@ compared with a second model of this file:
 | Store | without the write arm the settings sectors stay byte-identical; with it one record for the changed set and one for the factory set, and the set is back on the pins after a restart |
 | Picture while an LED dims | the display CRC of the ramp is the computed value in all 16 reads with a dimmed, blinking or breathing LED (`led.md` part 2 left this open) |
 
-Not seen on the board: Searching on an input outside the mode list, and the key wake with a dimmed No signal look.
+Seen later on the board, with the refusal poked and a good source: Searching on an input the mode policy refuses and on one
+outside the mode list, also when it wakes the panel from power saving or comes during a key wake; a key wake keeps the No signal look, dimmed levels too.
 
 ## Open facts
 

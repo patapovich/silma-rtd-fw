@@ -159,27 +159,37 @@ void chip_typec_attach(uint8_t cc1) BANKED
 #define SWAP_C    0x05u /* physical lanes 0 and 2 */
 #define SWAP_E    0x0Au /* physical lanes 1 and 3 */
 
+/* the combo PHY's lane byte: every pair receives, the DP lanes with their termination on */
+#define LANES_RX                                                               \
+	(DPRX_COMBO_LANES_LANE3_DP_SEL_DP | DPRX_COMBO_LANES_LANE2_DP_SEL_DP | \
+	 DPRX_COMBO_LANES_LANE1_DP_SEL_DP | DPRX_COMBO_LANES_LANE0_DP_SEL_DP)
+#define TERM_32 (DPRX_COMBO_LANES_LANE3_Z0_EN_MASK | DPRX_COMBO_LANES_LANE2_Z0_EN_MASK)
+#define TERM_10 (DPRX_COMBO_LANES_LANE1_Z0_EN_MASK | DPRX_COMBO_LANES_LANE0_Z0_EN_MASK)
+
 /**
- * chip_dp_lanes() - the USB-C combo PHY's lanes for DP Alt Mode with four DP lanes (DP build)
+ * chip_dp_lanes() - the USB-C combo PHY's lanes for DP Alt Mode (DP build)
  * @cc1: the connection is on CC1 (else CC2: the plug is flipped)
- * @pin_e: pin assignment E (else C)
+ * @pin: the pin assignment, CHIP_DP_PIN_*
  *
  * The lane receivers' set-up of every DP Configure (spec/seq/dprx_lanes.tsv, its first table; a
  * training builds on it), then the lane map for this orientation and pin assignment: which
  * physical lane carries each logical one, the lanes whose P and N the board swaps, and the lane
  * that gives the link clock.
  *
- * All four lanes DP receive with their termination on, as in the factory firmware
+ * With C and E all four lanes DP receive with their termination on, as in the factory firmware
  *, four DP lanes (no USB3 beside them) and the orientation bit of the
  * connected pin: the last two are what the reference build writes when the source configures
  * DP Alt Mode, pin assignment C (emu2 run of the reference build with a DP Alt
  * partner; the boot default is). The mode byte is changed bit by bit, as the
  * factory firmware does: its receive sample setting, bits 3:0, keeps the chip's reset
  * value 0F. Pin assignment E takes the same bytes
- * (the two differ in lane map and polarity only). The board's port
- * description offers C and E only (spec/dp/pd_cfg.tsv): pin assignment D, two DP lanes beside
- * USB3, would need other bytes and is never configured. The lanes lock with
+ * (the two differ in lane map and polarity only). The lanes lock with
  * them in both orientations, pin assignment C (E was not run).
+ *
+ * Pin assignment D is C with logical lanes 0 and 1 only, on the same pins (physical lanes
+ * 3 and 2 on CC1, 1 and 0 on CC2); the source's USB 3 is on the other two pairs. The board has
+ * no USB 3 behind the port, so the PHY stays in its four lane mode and those two pairs
+ * receive without a termination: the source finds no USB 3 device there and nothing drives them.
  *
  * At the same moment the AUX pair on the SBU contacts follows the plug: AUX+ and AUX- change
  * contacts when it is turned over, and pin assignment E has them the other way round than C. The
@@ -192,12 +202,12 @@ void chip_typec_attach(uint8_t cc1) BANKED
  *. The detach table and every attach turn the swap and the pulls off
  * again. Context: main.
  */
-void chip_dp_lanes(uint8_t cc1, uint8_t pin_e) BANKED
+void chip_dp_lanes(uint8_t cc1, uint8_t pin) BANKED
 {
 	uint8_t map;
 
 	(void)seq_play(seq_dp_lane_init, &typec_seq);
-	if (pin_e != 0u) {
+	if (pin == CHIP_DP_PIN_E) {
 		map = (cc1 != 0u) ? MAP_E_CC1 : MAP_E_CC2;
 		reg_fwr(DPRX_LANE_POL_PN_SWAP, SWAP_E);
 	} else {
@@ -207,22 +217,23 @@ void chip_dp_lanes(uint8_t cc1, uint8_t pin_e) BANKED
 	reg_wr(DPRX_LANE_MUX_REG, map);
 	/* the link clock comes from the physical lane of logical lane 0 */
 	reg_fwr_rt(DPRX_LINK_CLK_SEL_LANE, map);
-	/* four DP lanes, each with its termination */
-	reg_wr_byte(DPRX_COMBO_LANES,
-		    DPRX_COMBO_LANES_LANE3_DP_SEL_DP | DPRX_COMBO_LANES_LANE2_DP_SEL_DP |
-			    DPRX_COMBO_LANES_LANE1_DP_SEL_DP | DPRX_COMBO_LANES_LANE0_DP_SEL_DP |
-			    DPRX_COMBO_LANES_LANE3_Z0_EN_MASK | DPRX_COMBO_LANES_LANE2_Z0_EN_MASK |
-			    DPRX_COMBO_LANES_LANE1_Z0_EN_MASK | DPRX_COMBO_LANES_LANE0_Z0_EN_MASK);
+	/* the DP lanes, each with its termination */
+	if (pin != CHIP_DP_PIN_D)
+		reg_wr_byte(DPRX_COMBO_LANES, LANES_RX | TERM_32 | TERM_10);
+	else if (cc1 != 0u)
+		reg_wr_byte(DPRX_COMBO_LANES, LANES_RX | TERM_32);
+	else
+		reg_wr_byte(DPRX_COMBO_LANES, LANES_RX | TERM_10);
 	reg_fwr_name(DPRX_COMBO_MODE_USB3_SEL, DPRX_COMBO_MODE_USB3_SEL_FOUR_LANE_DP);
 	if (cc1 != 0u)
 		reg_fwr_name(DPRX_COMBO_MODE_USB3_LANE_SEL, DPRX_COMBO_MODE_USB3_LANE_SEL_NORMAL);
 	else
 		reg_fwr_name(DPRX_COMBO_MODE_USB3_LANE_SEL, DPRX_COMBO_MODE_USB3_LANE_SEL_FLIPPED);
 	/*
-	 * AUX+ and AUX- on their own contacts: C on CC1, E on CC2. The argument is turned over for
-	 * E in place: a variable of its own takes the DP image's last byte of XDATA.
+	 * AUX+ and AUX- on their own contacts: C and D on CC1, E on CC2. The argument is turned
+	 * over for E in place: a variable of its own takes the DP image's last byte of XDATA.
 	 */
-	if (pin_e != 0u)
+	if (pin == CHIP_DP_PIN_E)
 		cc1 = (cc1 != 0u) ? 0u : 1u;
 	if (cc1 != 0u) {
 		reg_wr_byte(SYS_PINPULL_1, SYS_PINPULL_1_AUX_A_PULL2);

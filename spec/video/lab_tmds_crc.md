@@ -4,7 +4,7 @@ An input-side picture check that does not depend on the capture window: the rece
 the decoded TMDS stream (register database: P02_A2-A5). The factory firmware never arms it (
 P02_A2 / P02_A3 = 00, P02_A4 bits 2:0 = 0 on reference build). No source names the polynomial or the coverage; the bench
 (section "Bench result") found that at t = 0 the value equals the page-36 I / M CRC of the same
-frame (active video only), so t = 0 is an absolute check; t = 1-3 stay relative only (PARTIAL by the bench rules).
+frame (active video only), so t = 0 is an absolute check; t = 1-3 add nothing (section "The four selections").
 
 LAB builds only (SILMA_LAB=1): release and plain DEBUG builds link none of it, and no peek or poke row reaches page 02
 in any build. The firmware owns every access: it arms, waits, reads the six-read output port and copies the result
@@ -38,7 +38,7 @@ svc/svc_hdmi_tcrc_lab.c (main area) and ip/hdmi_rx/tmds_crc_lab.c (HICODE), both
 | 0x03 | 1 | state: 0 idle, 2 running, 3 done, 4 no done flag in time, 5 not available (receiver not locked), 6 dropped (loss or re-search), 7 refused in main (one already running) |
 | 0x04 | 1 | t of the last command |
 | 0x05 | 1 | wait to the done flag, ms, in steps of the 5 ms look (0xFF above the 150 ms bound and when none; 0 before the first command) |
-| 0x06 | 1 | P02_A2 read after the result (bit 1 = crc_nonstable: the stream changed while the CRC ran) |
+| 0x06 | 1 | P02_A2 read after the result (bit 1 = crc_nonstable: the result before differed from the one before that) |
 | 0x07 | 1 | P02_A4 read after rx_tmds_crc_stop (bits 2:0 = crcts, crcc 0) |
 | 0x08 | 6 | CRC-48, MSB first (the six port reads in order); 00 when state is not 3 |
 | 0x0E | 2 | done count: results since boot, 16-bit big-endian (wraps) |
@@ -61,9 +61,25 @@ of the same frame (fbpatA c013d7000000, fbpatB 6b0a2f000000, the reference build
 at t = 0 the receiver CRC covers the active video only, with the page-36 polynomial. Every repeat was equal (also
 after a source off / on). t = 1: one 24-bit value twice (21eef1 21eef1); t = 2 and t = 3: the same 48-bit value
 (07cb73c7d8a4). The done flag came 39-70 ms after the start (one to two input frames at 30 Hz). P02_A4 after the
-stop = F8 | t << 1 (bits 7:3 read 1). crc_nonstable read 1 in 6 of 18 equal results: not a picture-change flag.
+stop = F8 | t << 1 (bits 7:3 read 1). crc_nonstable read 1 in 6 of 18 equal results (explained in the next section).
 No source: state 5, no CRC.
 
-## Open
+## The four selections (bl-295)
 
-OF-TMDSCRC (`spec/open_facts.md`): what crcts 1-3 select, what crc_nonstable means. Low priority.
+Twelve pictures at N30, every t twice. With P = the 24-bit input CRC of the picture (page 36) all 48 pairs of picture
+and t follow one rule:
+
+| t | first three bytes | last three bytes |
+|---|---|---|
+| 0 | P | 000000 |
+| 1 | 21eef1 | 21eef1 |
+| 2, 3 | P xor c7d8a4 | c7d8a4 |
+
+So t = 2 and 3 are as absolute as t = 0. c7d8a4 is what 21eef1 becomes when the CRC runs over 2048 x 1536 black
+pixels from it (computed), so t = 2 / 3 look like the same CRC over the picture started at 21eef1 and not at 0
+(inferred; the constant is then another one at another picture size). t = 1 does not depend on the picture and checks
+nothing of it. No reason to use another t than 0. Not known: what makes 21eef1, how t = 2 and 3 differ, other modes.
+
+crc_nonstable (P02_A2 bit 1) as the command reads it, after result k, is 1 when result k-1 differed from result k-2,
+with 000000000000 before the first: 96 of 96 results here and 18 of 18. So it does compare
+results, one result late. The value of the CRC itself says the same without the delay.

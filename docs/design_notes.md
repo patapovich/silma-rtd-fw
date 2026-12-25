@@ -565,8 +565,8 @@ See `docs/disp_states.md`.
   the backlight off nobody would see it, so it waits: the display service looks for the lit
   backlight every 100 ms while the refused input is there. So a refused input at boot
   (after the boot hold, `design:boot-hold`) and one that wakes the panel from power saving, over
-  HDMI or DP, show the card too (before: none; the wait is proven on the
-  emulator only).
+  HDMI or DP, show the card too (before: none). On the
+  board over HDMI; over DP the wait is proven by host tests only.
 - An HDMI input that comes to no measure (RXS_OOR: pixel format, colour depth, a TMDS rate without a
   band row) shows the same card: no size and no rate (dashes), and `Timing` with a dash. The
   receiver service asks for it once the backlight is on (`spec/power/power.md` P4b).
@@ -600,8 +600,11 @@ See `docs/disp_states.md`.
 - Pixel formats: the DP input takes RGB at 6, 8, 10, 12 and 16 bits per component; the receiver
   hands the scaler the high bits of a component in the same place at every depth. YCbCr gives the
   HDMI receiver's code (`E_FMT_CS`) with the facts as sent, until the shared colour conversion is
-  there (open fact OF-DP-10). The line buffer keeps the eight high bits,
-  so 10 and 12 bits show the 8-bit picture; Silma's EDID therefore names no depth.
+  there (open fact OF-DP-10). The line buffer keeps eight bits a component of an 8-bit source and
+  ten of a deeper one; the dither brings the two more to the 8-bit panel. At 30
+  bits a pixel the buffer holds a fifth fewer pixels, so a height scale-up then starts the display
+  2.65 input lines after the capture instead of 3. Silma's EDID names no depth
+  yet.
 - The DP service decides each new description once (the record's change count) and keeps the
   verdict for the debug port; the display path takes it with the input service split.
 
@@ -631,8 +634,8 @@ See `docs/disp_states.md`.
   firmwares: the first try with a laptop changes as little as it can against the answer that is
   known to work; its USB 3 speed is not true for this board). Differences that stay, each because
   the standard or the board asks for it: no chip maker's vendor id (it is assigned to somebody
-  else), no "USB device" and "USB communication" (no USB behind the port), no pin assignment D and
-  no preference for it (no USB 3 path), 500 mA. Whether laptops take that is open (OF-PD-1).
+  else), no "USB device" and "USB communication" (no USB behind the port), pin assignment D
+  offered but not preferred (two DP lanes for docks; no USB 3 path behind the other two pairs), 500 mA. Whether laptops take that is open (OF-PD-1).
 
 ## panel-limits: the panel's limits are the panel's description
 

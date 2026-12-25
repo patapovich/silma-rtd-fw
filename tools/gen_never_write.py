@@ -21,8 +21,13 @@ from the generated code), and six that are not address
 rules: see (the key is checked by the rule it names), emulator (checked in the emulator only), order, isr, rstvcc
 and crt0 (path, handler, reset-path and crt0 rules, below), and labtable (M1A.LAB / M1B.LAB.CDR / M1B.LAB.HDCP: the LAB write tables, checked by
 gate dbgallow from the 'lab' section of the output).
+The rules of pins are facts of the first board. Another board (SILMA_BOARD) has a table of its own over them:
+spec/board/<board>_never_write.tsv, its interpretation in BOARDS.
 The debug slave's peek and poke tables come from tools/gen_debug_tables.py (allowlists)."""
 import csv, json, os, re, sys
+
+sys.path[:0] = [os.path.dirname(os.path.abspath(__file__))]
+import target  # noqa: E402
 
 # key: (first, last, static kind, values, values allowed only in the named functions)
 #   kinds: one_of (value in values; '*' in the last field = any value, only in the named functions), refuse (no
@@ -286,13 +291,93 @@ HOLD = {'key': 'R1.ISP.DDC1', 'reg': 0xFF2E, 'mask': 0x01, 'release': 0x18,
         'source': 'spec/never_write.tsv R1.ISP.DDC1, R1.RESET; spec/seq/reset_paths.tsv'}
 
 
+# ---- another board (spec/board/<board>_never_write.tsv, the columns of spec/never_write.tsv): its rows stand in place of
+# those with the same key and its rules here in place of RULES; ABSENT = the first board's rule says nothing about it
+# (spec column allowed = 'not on this board'). Every rule on a pin register is a fact of one board, so a table that
+# leaves one of the first board's is refused (PIN_REGS; PIN.UNUSED, the refusal of them all, is any board's).
+ABSENT = ('absent', None)
+PIN_REGS = ((0xFE00, 0xFE48), (0x1000, 0x105D), (0xB7, 0xB7))
+ANY_BOARD = ('PIN.UNUSED', 'PORT.UNUSED')
+
+
+def pins_of(vcc, vcc_off, bl, crt0):
+    """the rules with a path in them (ORDER, ISR, BLPWM, RSTVCC, CRT0) for a board whose panel supply is register vcc, off
+    with the value vcc_off, and whose backlight enable is register bl, 1 = off as on the first board"""
+    ranges = [r for r in ISR['ranges'] if not any(f <= r[0] <= last for f, last in PIN_REGS)]
+    return {'order': [dict(ORDER[0], reg=vcc, value=vcc_off, after_reg=bl)],
+            'isr': dict(ISR, ranges=[list(r) for r in PIN_REGS[:2]] + ranges, **{
+                'except': [[fn, bl, v] for fn, _reg, v in ISR['except']]}),
+            'blpwm': dict(BLPWM, reg=bl), 'rstvcc': dict(RSTVCC, reg=vcc), 'crt0': crt0}
+
+
+# P0_09 of the RL6432: isolation and reset of group A, only towards 0 = connected and running
+GA_BITS = {'_pwr_group_up': [(0x02, 0x00)], '_pwr_group_release': [(0x01, 0x00)]}
+BOARDS = {
+    'rtd2556t_97': (dict({k: ABSENT for k in (
+        'VBUS', 'PIN.AUDIO', 'PIN.IR', 'VBUS.PIN', '5V.PIN', 'PIN38', 'LED1.PIN', 'LED2.PIN', 'KEY.PIN', 'HPDSENSE', 'AUXPULL',
+        'M1A.CRT0.PINS', 'M1A.EDPPINS', 'M1A.AMP')}, **{
+        'PORT.UNUSED':     (0xFE00, 0xFE48, 'refuse', [], {}),
+        'R1.ISP.DDC3':     (0xFE6F, 0xFE6F, 'one_of', [0x18], {}),
+        'R1.PIN.DDC1_SCL': (0x100A, 0x100A, 'refuse', [], {}),
+        'R1.PIN.DDC1_SDA': (0x100B, 0x100B, 'refuse', [], {}),
+        'R1.IIC1.ADDR':    (0xFE87, 0xFE87, 'one_of', [0x3C], {}),
+        'R1.WP':           (0xFE19, 0xFE19, 'refuse', [], {}),
+        'R1.WP.PIN':       (0x1029, 0x1029, 'refuse', [], {}),
+        'GA.SUPPLY':       (0xFE20, 0xFE20, 'one_of', [], {0x01: ['_pwr_group_up']}),
+        'GA.SUPPLY.PIN':   (0x1030, 0x1030, 'one_of', [], {0x01: ['_pwr_group_up']}),
+        'PANEL':           (0xFE12, 0xFE12, 'one_of', [0x01], {}),
+        'BL':              (0xFE14, 0xFE14, 'one_of', [0x01], {}),
+        'BL.PIN':          (0x1024, 0x1024, 'one_of', [0x02], {}),
+        'HPD.PIN':         (0x1033, 0x1033, 'one_of', [0x02], {}),
+        'M1A.PIN78':       (0x1022, 0x1022, 'one_of', [0x01], {}),
+        'M1A.XTALSEL':     (0x0009, 0x0009, 'funcs', [], {'*': F_GA}),
+        'M1A.GAOFF':       [(0x0009, 0x0009, 'rmw', [], GA_BITS), (0x00F0, 0x00F0, 'rmw', [], {'_pwr_group_up': [(0x10, 0x00)]})],
+        'M1A.OTHERGROUPS': [(0x00F1, 0x00F1, 'refuse', [], {}), (0x6F20, 0x6F2F, 'refuse', [], {})],
+        'M1A.EFUSE.PROG':  (0x24A3, 0x24A3, 'refuse', [], {}),
+        'M1A.EFUSE.ADDR':  [(0x24A1, 0x24A2, 'refuse', [], {}), (0x24A4, 0x24B5, 'refuse', [], {})],
+        'M1A.PWM':         (0xFF3A, 0xFF53, 'refuse', [], {}),
+        'M1A.LABOPT':      [(0x4006, 0x4007, 'refuse', [], {}), (0x000B, 0x000B, 'refuse', [], {})],
+        'M1B.HPD':         (0xFE23, 0xFE23, 'one_of', [], {0x00: ['_board_hdmi_hpd'], 0x01: ['_board_hdmi_hpd']}),
+    }), pins_of(vcc=0xFE12, vcc_off=0x01, bl=0xFE14, crt0=None)),
+}
+
+
 def tuples(rule):
-    """the address rules of one key (a list), or [] for see / emulator / order / isr / rstvcc / crt0"""
+    """the address rules of one key (a list), or [] for see / emulator / order / isr / rstvcc / crt0 / absent"""
     if isinstance(rule, list):
         return rule
-    if rule[0] in ('see', 'emulator', 'order', 'isr', 'rstvcc', 'crt0', 'labtable', 'blpwm'):
+    if rule[0] in ('see', 'emulator', 'order', 'isr', 'rstvcc', 'crt0', 'labtable', 'blpwm', 'absent'):
         return []
     return [rule]
+
+
+def board_rows(spec, board, rows, errs):
+    """-> (rows, rules, path rules, name of the table) of the board: the first board's, or those with the board's own
+    table over them"""
+    paths = {'order': ORDER, 'isr': ISR, 'blpwm': BLPWM, 'rstvcc': RSTVCC, 'crt0': CRT0}
+    path = os.path.join(spec, 'board', board + '_never_write.tsv')
+    if board == target.FIRST_BOARD:
+        return rows, RULES, paths, None
+    if board not in BOARDS or not os.path.exists(path):
+        # a board whose files are those of the first one under another name (tests/host/test_target.py)
+        if board not in BOARDS and not os.path.exists(path):
+            return rows, RULES, paths, None
+        sys.exit('gen_never_write: board %s: its table %s and its rules (BOARDS) go together' % (board, path))
+    with open(path, encoding='utf-8') as fh:
+        own = {r['key']: r for r in csv.DictReader(fh, delimiter='\t')}
+    ours, paths = BOARDS[board]
+    for k in sorted(set(own) ^ set(ours)):
+        errs.append('%s: in %s' % (k, 'the rules of the board only' if k in ours else 'the table of the board only'))
+    for k, r in own.items():
+        if k in ours and (ours[k] == ABSENT) != (r['allowed'] == 'not on this board'):
+            errs.append('%s: "not on this board" stands in only one of the table and the rules' % k)
+    for k, rule in RULES.items():
+        if k not in ours and k not in ANY_BOARD:
+            for t in tuples(rule):
+                if any(t[0] <= last and first <= t[1] for first, last in PIN_REGS):
+                    errs.append('%s: 0x%04X is a pin of the first board, the table of board %s has no row for it' % (k, t[0], board))
+    return ([own.get(r['key'], r) for r in rows] + [r for k, r in own.items() if k not in RULES], dict(RULES, **ours), paths,
+            'spec/board/%s_never_write.tsv' % board)
 
 
 def main():
@@ -302,11 +387,13 @@ def main():
         if os.path.exists(extra):
             rows += list(csv.DictReader(open(extra), delimiter='\t'))
     errs = []
+    board = target.board()
+    rows, rules, paths, own_table = board_rows(spec, board, rows, errs)
     keys = [r['key'] for r in rows]
     for k in keys:
-        if k not in RULES:
+        if k not in rules:
             errs.append('spec key %s has no rule in gen_never_write.py' % k)
-    for k in RULES:
+    for k in rules:
         if k not in keys:
             errs.append('rule %s is not in spec/never_write.tsv' % k)
     for r in rows:
@@ -314,11 +401,11 @@ def main():
         if None in r or None in r.values():
             # a lost or extra tab shifts every later column (csv fills missing fields with None, extras under None)
             errs.append('%s: the row has %s columns than its table header' % (k, 'more' if None in r else 'fewer'))
-        if k not in RULES:
+        if k not in rules:
             continue
-        rule = RULES[k]
+        rule = rules[k]
         if not isinstance(rule, list) and rule[0] == 'see':
-            if rule[1] not in RULES:
+            if rule[1] not in rules:
                 errs.append('%s: checked by rule %s, which does not exist' % (k, rule[1]))
             continue
         tl = tuples(rule)
@@ -365,8 +452,9 @@ def main():
         sys.exit(1)
 
     static = []
-    for k, rule in RULES.items():
-        src = 'spec/edp/never_write_panel.tsv' if k.startswith('M1A.') else 'spec/never_write.tsv'
+    for k, rule in rules.items():
+        src = own_table if own_table and k in BOARDS[board][0] else \
+            'spec/edp/never_write_panel.tsv' if k.startswith('M1A.') else 'spec/never_write.tsv'
         for first, last, kind, vals, only_in in tuples(rule):
             if kind == 'rmw':
                 oi = {fn: [[m_, v_] for m_, v_ in pairs] for fn, pairs in only_in.items()}
@@ -380,8 +468,8 @@ def main():
     # FF6C has its own rule inside the R1.FLASH range: the more specific rule wins in the gate
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, 'nw_rules.json'), 'w') as fh:
-        json.dump({'rules': static, 'hold': HOLD, 'order': ORDER, 'isr': ISR, 'blpwm': BLPWM, 'rstvcc': RSTVCC, 'crt0': CRT0,
-                   'lab': LAB, 'lab_cdr': LAB_CDR, 'lab_hdcp': LAB_HDCP}, fh, indent=1)
+        json.dump({'rules': static, 'hold': HOLD, 'order': paths['order'], 'isr': paths['isr'], 'blpwm': paths['blpwm'],
+                   'rstvcc': paths['rstvcc'], 'crt0': paths['crt0'], 'lab': LAB, 'lab_cdr': LAB_CDR, 'lab_hdcp': LAB_HDCP}, fh, indent=1)
 
     print('gen_never_write: %d static rules' % len(static))
 

@@ -11,7 +11,7 @@ seq	0x02	-	8-bit: + 1 for every C5 3D the receiver service took (also the ones i
 state	0x03	-	ST_* code of the last command
 t	0x04	-	crcts of the last command taken
 wait	0x05	-	ms from the start to the done flag, saturating at WAIT_NONE; WAIT_NONE also when no done flag came; 0 before the first command (state ST_IDLE)
-a2	0x06	-	P02_A2 read after the result (bit 1 crc_nonstable: the stream changed while the CRC ran)
+a2	0x06	-	P02_A2 read after the result (bit 1 crc_nonstable: the result before differed from the one before that)
 a4	0x07	-	P02_A4 read after the stop (bits 2:0 = crcts, crcc 0)
 crc	0x08	-	CRC_LEN bytes: the CRC-48, MSB first (the six port reads in order); 00 when the state is not ST_DONE
 crc_len	6	-	bytes of the CRC field

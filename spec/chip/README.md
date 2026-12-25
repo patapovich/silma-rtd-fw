@@ -25,7 +25,9 @@ Chips: `rl6492/` (RTD2556VD, the PCB800869) and `rl6432/` (RTD2556T, compile che
   transmitter with its AUX channel. For the full firmware it also has the scaler, the OSD, the colour stages, the HDMI
   receiver, the picture measure and the transmitter clock, each register under the name the shared code uses. Not in it:
   audio, HDCP, the role of a pin, the display PLL under its shared names, and the eFuse (page 24, left out on purpose: no
-  code for this chip can name it). `rl6432/boot.tsv` has the memory map, `rl6432/power.md` the power groups and their order.
+  code for this chip can name it). `rl6432/boot.tsv` has the memory map, `rl6432/power.md` the power groups and their order,
+  and `rl6432/debug/` what the debug slave of the full firmware may read and, in a DEBUG image, poke (the first images have the
+  shorter lists of `spec/first/`).
 
 What a row of `rl6432/regs.tsv` says and does not say:
 

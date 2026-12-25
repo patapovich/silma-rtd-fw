@@ -13,6 +13,7 @@ The object cache (tools/build_cache/sdcc_cache.py) against the real compiler, in
   6  --mode force: compiles, compares with the entry (equal), no lookup
   7  --mode force with an entry whose stored listing was changed: exit 3 (MISMATCH), entry replaced
   8  the build reuse tree id: equal for two copies, different after an edit
+  9  a compiler that exits 0 with an empty or a cut object (a full disk): an error, no object, nothing stored
 Exit 1 on any failure."""
 import json, os, shutil, subprocess, sys, tempfile
 
@@ -41,9 +42,9 @@ def check(cond, what):
         fails += 1
 
 
-def run(tree, store, mode='on', defs='-DX=1'):
+def run(tree, store, mode='on', defs='-DX=1', extra=()):
     cmd = [sys.executable, os.path.join(TOOLS, 'sdcc_cache.py'), '--store', store, '--mode', mode,
-           '--ast', 'out/m.ast', '--record', 'out/m.json', '--',
+           '--ast', 'out/m.ast', '--record', 'out/m.json', *extra, '--',
            os.path.join(SDCC, 'sdcc'), '-c', '-mmcs51', '--model-large', '--fverbose-asm', '-I.', defs,
            '--dump-ast', '-o', 'out/m.rel', 'm.c']
     p = subprocess.run(cmd, cwd=tree, capture_output=True, text=True)
@@ -117,6 +118,19 @@ def main():
         check(C.git_tree_id(s1) == C.git_tree_id(s2), '8 tree id: two copies equal (build/ left out)')
         open(os.path.join(s2, 'hdr.h'), 'a').write('\n')
         check(C.git_tree_id(s1) != C.git_tree_id(s2), '8 tree id: differs after an edit')
+        real, SDCC = SDCC, os.path.join(w, 'bin')
+        os.makedirs(SDCC)
+        for size in (0, 40):
+            with open(os.path.join(SDCC, 'sdcc'), 'w') as fh:
+                fh.write('#!/bin/sh\n"%s/sdcc" "$@" || exit\n' % os.path.abspath(real) +
+                         'case " $* " in *" -c "*) truncate -s %d out/m.rel ;; esac\n' % size)
+            os.chmod(os.path.join(SDCC, 'sdcc'), 0o755)
+            for mode in ('on', 'force', 'off'):
+                new = os.path.join(w, 'store9')
+                rc, r, txt = run(t1, new, mode=mode, extra=['--toolchain-id', 'cut'])
+                kept = [x for x in (os.path.join(t1, 'out', 'm.rel'), os.path.join(new, 'obj')) if os.path.exists(x)]
+                check(rc == 1 and 'cut short (rel)' in txt and not kept,
+                      '9 object of %d bytes, --mode %s: refused' % (size, mode))
     finally:
         shutil.rmtree(w, ignore_errors=True)
     print('build cache test: %s' % ('passed' if not fails else '%d failed' % fails))

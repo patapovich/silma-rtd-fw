@@ -6,13 +6,13 @@
  * (ip/hdmi_rx/clkdet.h, spec/seq/rx_clkdet.tsv, stable and unstable watch); M5a adds the HDCP 1.4
  * Aksv interrupt (ip/hdcp/hdcp_irq.h: acknowledged and answered here, counted); the event path's
  * step E1 adds the on-line timing watch (chip_irq.h: the over-range flags of the on-line measure
- * and the input H / V sync errors, masked here, posted as K_RAW_MEAS; design:events); every other
- * INT0-class enable stays 0 (spec/seq/rx_irq_route.tsv). INT0 is level triggered (TCON.IT0 =
- * 0): the handler masks and acknowledges what it finds through the interrupt-safe macros of the
- * block (rule L9), notes it for the main loop and leaves EX0 = 0 in every case, so a source it
- * cannot name never repeats the interrupt. The receiver service re-arms in main
- * (hdmirx_clkdet_watch, then EX0 = 1). Rules as INT1: no calls, no runtime helpers, no generic
- * pointers, DPS untouched, FFF4 saved and restored.
+ * and the scaler's input H / V sync errors and line buffer faults, masked here, posted as
+ * K_RAW_MEAS; design:events); every other INT0-class enable stays 0 (spec/seq/rx_irq_route.tsv).
+ * INT0 is level triggered (TCON.IT0 = 0): the handler masks and acknowledges what it finds through
+ * the interrupt-safe macros of the block (rule L9), notes it for the main loop and leaves EX0 = 0
+ * in every case, so a source it cannot name never repeats the interrupt. The receiver service
+ * re-arms in main (hdmirx_clkdet_watch, then EX0 = 1). Rules as INT1: no calls, no runtime helpers,
+ * no generic pointers, DPS untouched, FFF4 saved and restored.
  */
 #include "chip_sfr.h"
 #include "chip_fields.h"

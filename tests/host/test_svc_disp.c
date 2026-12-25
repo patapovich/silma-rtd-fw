@@ -1862,7 +1862,66 @@ static void test_receiver_refused(void)
 	EXPECT(svc_disp_shown() && posted(SVC_OSD, EV_OSD_SIGNAL, from), "%s",
 	       "the same timing accepted: planned anew and shown");
 }
+
+bool XDATA scaler_deep; /* ip/scaler/scaler.h: the line buffer keeps ten bits */
+
+/* the sync delay of the mode @v with @deep, planned from a lost input */
+static uint32_t deep_delay(const struct policy_vector *v, bool deep)
+{
+	disp_run(EV_IN_LOST);
+	publish_mode(v);
+	svc_in.deep = deep;
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	EXPECT(scaler_deep == deep, "%s: line buffer format", v->id);
+	return svc_disp_sync_clocks();
+}
+
+/*
+ * more than 8 bits a component (spec/video/disp_plan.tsv sync_dt_up_30): the 30-bit line buffer,
+ * planned anew also at the held timing; a height scale-up takes the shorter Dt, 1:1 its own
+ */
+static void test_deep(void)
+{
+	const struct policy_vector *up = NULL;
+	uint32_t plain;
+	uint32_t deep;
+	uint16_t from;
+	size_t i;
+
+	boot_to_active();
+	plain = svc_disp_sync_clocks();
+	EXPECT(!scaler_deep, "%s", "8 bits: 24-bit line buffer");
+	disp_run(EV_IN_LOST);
+	svc_in.deep = true;
+	from = fake_calls();
+	disp_run(EV_IN_TIMING);
+	EXPECT(posted(SVC_PANEL, EV_DISP_STREAM, from), "%s", "held timing, deeper: a new plan");
+	stream_ok();
+	EXPECT(scaler_deep && svc_disp_sync_clocks() == plain, "%s", "1:1: 30 bits, the same Dt");
+	disp_run(EV_IN_LOST);
+	from = fake_calls();
+	disp_run(EV_IN_TIMING);
+	EXPECT(!posted(SVC_PANEL, EV_DISP_STREAM, from), "%s", "same depth: the fast return");
+	for (i = 0u; i < ARRAY_SIZE(policy_vectors) && !up; i++)
+		if (policy_vectors[i].aspect == POLICY_ASPECT_AUTO &&
+		    policy_vectors[i].ret == E_OK && policy_vectors[i].h_active == 1920u &&
+		    policy_vectors[i].v_active == 1080u)
+			up = &policy_vectors[i];
+	EXPECT(up, "%s", "a 1920x1080 row");
+	if (!up)
+		return;
+	plain = deep_delay(up, false);
+	deep = deep_delay(up, true);
+	EXPECT(plain - deep == up->h_total * (3000u - CHIP_SYNC_DT_UP_30) / 1000u,
+	       "%s: 0.35 lines less (%u, %u)", up->id, plain, deep);
+	EXPECT(deep_delay(up, false) == plain, "%s", "back at 8 bits: as before");
+}
 #else
+static void test_deep(void)
+{
+}
+
 static void test_receiver_refused(void)
 {
 }
@@ -1893,6 +1952,7 @@ int main(void)
 	test_mode_change();
 	test_aspect();
 	test_range();
+	test_deep();
 	test_values();
 	test_sharp();
 	test_contrast();

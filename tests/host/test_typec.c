@@ -116,6 +116,7 @@ static struct {
 	int lanes;     /* chip_dp_lanes() calls */
 	int lanes_cc1; /* its orientation argument */
 	int lanes_e;   /* its pin assignment argument */
+	int offer;     /* dprx_lanes_offer() calls */
 	uint8_t pin;   /* the configured pin assignment */
 	bool rx_wait;  /* the receive PHY's power group is not up yet */
 } f;
@@ -260,11 +261,19 @@ bool chip_dp_rx_ready(void)
 	return !f.rx_wait;
 }
 
-void chip_dp_lanes(uint8_t cc1, uint8_t pin_e) BANKED
+void chip_dp_lanes(uint8_t cc1, uint8_t pin) BANKED
 {
 	f.lanes++;
 	f.lanes_cc1 = cc1;
-	f.lanes_e = pin_e;
+	f.lanes_e = pin;
+}
+
+/* it reads what chip_dp_lanes() wrote, so it comes after it */
+void dprx_lanes_offer(void) BANKED
+{
+	f.offer++;
+	EXPECT(f.offer == f.lanes, "the lane count is offered after the lanes are set: %d, %d",
+	       f.offer, f.lanes);
 }
 
 /* register addresses of the port (the P66 / P7F rows of the spec) */
@@ -776,6 +785,7 @@ static void test_lanes(void)
 	EXPECT(typec_state() == TYPEC_DETACHED, "lanes: starts detached");
 	f.dp = PD_DP_OFF;
 	f.lanes = 0;
+	f.offer = 0;
 	attach_cc2();
 	pass();
 	EXPECT(f.lanes == 0, "lanes: nothing configured, nothing written");
@@ -789,7 +799,7 @@ static void test_lanes(void)
 	EXPECT(f.lanes == 0, "lanes: the receive PHY is not powered yet, nothing written");
 	f.rx_wait = false;
 	pass();
-	EXPECT(f.lanes == 1 && f.lanes_cc1 == 0 && f.lanes_e == 0,
+	EXPECT(f.lanes == 1 && f.lanes_cc1 == 0 && f.lanes_e == CHIP_DP_PIN_C && f.offer == 1,
 	       "lanes: configured on CC2, the flipped setting, pin assignment C");
 	pass();
 	pass();
@@ -799,14 +809,14 @@ static void test_lanes(void)
 	f.dp = PD_DP_CONFIGURED;
 	f.pin = PD_PIN_E;
 	pass();
-	EXPECT(f.lanes == 2 && f.lanes_e == 1,
+	EXPECT(f.lanes == 2 && f.lanes_e == CHIP_DP_PIN_E,
 	       "lanes: a new configuration writes them again, pin assignment E");
 	/* a second DP Configure with another assignment, the mode configured all the time */
-	f.pin = PD_PIN_C;
+	f.pin = PD_PIN_D;
 	pass();
 	pass();
-	EXPECT(f.lanes == 3 && f.lanes_e == 0,
-	       "lanes: another pin assignment while configured writes them once more");
+	EXPECT(f.lanes == 3 && f.lanes_e == CHIP_DP_PIN_D && f.offer == 3,
+	       "lanes: another pin assignment while configured writes them once more, D");
 	/* the source's hard reset while configured: the mode ends, VBUS goes and comes back */
 	f.hr_rx = true;
 	f.dp = PD_DP_OFF;

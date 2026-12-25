@@ -2,13 +2,15 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * The board's DPCD capability table into the DP receiver's DPCD memory (DP build only). Once per
- * receiver set-up, called by ip/dp_rx/dp_rx.c; in a code bank with the table, because the area of
- * the receiver is full (spec/build/modules.tsv).
+ * receiver set-up, called by ip/dp_rx/dp_rx.c, and the lane count again at a DP Configure
+ * (ip/typec/typec.c); in a code bank with the table, because the area of the receiver is full
+ * (spec/build/modules.tsv).
  */
 #include "ip/dp_rx/dp_caps.h"
 #include "chip_fields.h"
 #include "dpcd_caps.h" /* the board's capability stream */
 #include "hal/reg.h"
+#include "lib/dpcd.h"
 
 /*
  * a run head of the capability stream: the count, then the address bits 19:16, 15:8 and 7:0
@@ -66,4 +68,29 @@ void dprx_caps_load(void) BANKED
 			s++;
 		}
 	}
+}
+
+/* DPCD 0x2200-0x220F: the copy of the capabilities at 0x0000 (spec/dp/dpcd_caps.tsv) */
+#define CAPS_COPY_MID 0x22u /* DP1.2 the copy's address bits 15:8 */
+#define LANES_PIN_D   2u
+
+/* the lane count field of a capability block, its flag bits stay */
+static void lanes_cell(uint8_t mid, uint8_t lanes)
+{
+	caps_port_at(0u, mid, DPCD_MAX_LANE_COUNT);
+	lanes |= (uint8_t)(reg_rd(DPRX_DPCD_DATA_REG) & (uint8_t)~DPCD_MAX_LANE_COUNT_M);
+	caps_port_at(0u, mid, DPCD_MAX_LANE_COUNT);
+	reg_wr(DPRX_DPCD_DATA_REG, lanes);
+}
+
+void dprx_lanes_offer(void) BANKED
+{
+	uint8_t lanes = DPCD_LANES_MAX;
+
+	/* one of the outer lanes terminated and the other not: two lanes (chip_dp_lanes()) */
+	if ((reg_ftest(DPRX_COMBO_LANES_LANE3_Z0_EN) != 0u) !=
+	    (reg_ftest(DPRX_COMBO_LANES_LANE0_Z0_EN) != 0u))
+		lanes = LANES_PIN_D;
+	lanes_cell(0u, lanes);
+	lanes_cell(CAPS_COPY_MID, lanes);
 }

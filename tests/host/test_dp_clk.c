@@ -176,6 +176,10 @@ static void refusals(void)
 	set(98550, 2128, 1545, 2048, 1536);
 	EXPECT(dp_clk_plan(&t, RBR, CODE_8, &c), "%s", "N30: refused");
 	EXPECT(c.vs_delay == 0x0E83u, "N30: V delay %04X", c.vs_delay);
+	/* 1440x288p50 at HBR2: (4 x 1728 + 264) pixels in half link clocks need the third byte */
+	set(27000, 1728, 312, 1440, 288);
+	EXPECT(dp_clk_plan(&t, HBR2, CODE_8, &c) && c.vs_delay_hi == 1u && c.vs_delay == 0x1850u,
+	       "1440x288 at HBR2: V delay %02X%04X", c.vs_delay_hi, c.vs_delay);
 	set(8500, 4095, 65535, 1920, 1080);
 	EXPECT(dp_clk_plan(&t, HBR2, CODE_8, &c) && c.half_line == 0xFFFu && c.every == 0u, "%s",
 	       "the longest line: the half line stays in its 12 bits");

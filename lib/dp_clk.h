@@ -50,7 +50,9 @@
 
 /**
  * struct dp_clk - the numbers of one stream
- * @vs_delay: from the source's vertical blank mark to the made V sync, in half link clocks
+ * @vs_delay: from the source's vertical blank mark to the made V sync, in half link clocks,
+ *            bits 15:0
+ * @vs_delay_hi: bits 23:16 of it: a slow line at HBR2 needs them
  * @half_line: half a line in 27 MHz clocks (12 bits)
  * @track_p: proportional code of the settled tracking
  * @offs_hi: fine offset of the clock, bits 18:16: clock x (1 + offset / 2^21)
@@ -74,6 +76,7 @@ struct dp_clk {
 	uint8_t div_s;
 	uint8_t every;
 	uint8_t slow;
+	uint8_t vs_delay_hi;
 };
 
 /**

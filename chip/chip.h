@@ -41,10 +41,13 @@ void chip_typec_setup(void) BANKED;
 void chip_typec_attach(uint8_t cc1) BANKED;
 void chip_typec_detach(void) BANKED;
 /*
- * the USB-C combo PHY's lanes for four DP lanes, by the plug orientation (cc1 != 0: on CC1) and the
- * pin assignment (pin_e != 0: E, else C)
+ * the USB-C combo PHY's DP lanes, by the plug orientation (cc1 != 0: on CC1) and the pin assignment
+ * (CHIP_DP_PIN_*, codes of this interface)
  */
-void chip_dp_lanes(uint8_t cc1, uint8_t pin_e) BANKED;
+#define CHIP_DP_PIN_C 0u /* four DP lanes */
+#define CHIP_DP_PIN_E 1u /* four DP lanes, the other lane order and AUX */
+#define CHIP_DP_PIN_D 2u /* the first two lanes of C; the other two pairs are USB 3 */
+void chip_dp_lanes(uint8_t cc1, uint8_t pin) BANKED;
 #endif
 
 #endif /* SILMA_CHIP_CHIP_H */

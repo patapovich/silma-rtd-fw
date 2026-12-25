@@ -27,7 +27,9 @@ part itself is proven in the emulator only until the cable batch.
 - Lane map by plug orientation in DPRX_LANE_MUX (pin assignment C: unflipped 0x4B, flipped 0xE1; E: 0xB4 / 0x1E), a
   P/N swap of physical lanes 0 and 2 (C) or 1 and 3 (E) in DPRX_LANE_POL and the lane of the link clock: values of the
   factory board configuration, written by `chip_dp_lanes` at DP Configure; right for
-  pin assignment C in both plug orientations, E not run (OF-M4-09).
+  pin assignment C in both plug orientations, E not run (OF-M4-09). Pin assignment D takes the map of C
+  and terminates logical lanes 0 and 1 only: DPRX_COMBO_LANES = 0xFC on CC1, 0xF3 on CC2 (the picture on CC1:
+  ).
 - No retimer, USB hub or external port controller; the CC / PD logic is on the chip.
 
 ## Register blocks (rows in spec/chip/rl6492/regs.tsv)
@@ -115,12 +117,12 @@ Own values, compared cell by cell with the factory firmware and the reference bu
 the emulators read with the access port rule of OF-DP-15 (the address moves only with the auto-increment bit set;
 belief until the bench): both set single bits with a read and a write at one port address, which the emulators
 placed one address later. Differences and why:
-- 0x001 = 0x0A (HBR) and 0x002 = 0x84 (4 lanes, no training pattern 3) since 2026-12-22, before 0x14 (HBR2) and
-  0xC4. The factory firmware offers HBR on this board, with 2 lanes (0x82) from 647 ms of its boot (
-  belief), and a laptop shows its picture with it; with HBR2 offered the same laptop's trainings with 4 and 2 lanes
-  failed on Silma and the one lane left had bursts of errors. 4 lanes at HBR carry 8.64 Gbit/s, the
-  panel's native mode needs 4.73. The chip reaches HBR2: offered again, with pattern 3 (mandatory for an
-  HBR2 receiver), when the lanes are proven at HBR2 (OF-M4-09, OF-DP-8).
+- 0x001 = 0x14 (HBR2) and 0x002 = 0xC4 (4 lanes, training pattern 3), the limits of the chip on this input;
+  pattern 3 is mandatory for an HBR2 receiver and a source then trains with it at every rate. HBR2 on 4, 2
+  and 1 lanes, HBR and RBR stand with it on the board. From 2026-12-22 to 2026-12-25 Silma offered HBR
+  without pattern 3 (0x0A, 0x84): with HBR2 a laptop's trainings with 4 and 2 lanes had failed, before
+  the pump current of the rate and the second adaptation. The factory firmware offers HBR on this
+  board, with 2 lanes (0x82) from 647 ms of its boot (belief).
 - 0x003 = 0x01 as both (belief: the factory 0x82 read before OF-DP-15 was the 0x002 write above).
 - 0x007 = 0x80 as both: OUI and device identification, which DP 1.2 makes mandatory for a sink (user decision
   2026-12-17).
@@ -149,14 +151,15 @@ DP Configure to HPD high, the highest specification revision, the UFP_D pin assi
 `board_pd_cfg`, code bank 5 with `lib/pd.c` in the DP build); every build checks that the committed files are fresh,
 only the DP build links them; host test `tests/host/test_gen_pd_cfg.py`. Own values: 500 mA (the
 reference build's request), vendor id 0 (none assigned, OF-PD-1), revision 2.0, adapter object 0x09 and 135 ms (the
-factory firmware's answers to a 3.0 laptop in the emulator, design note pd-sink), pins C and E (the reference build's mode answer;
-no D: the board has no USB 3 path).
+factory firmware's answers to a 3.0 laptop in the emulator, design note pd-sink), pins C, D and E. The
+reference build's mode answer has C and E; D gives two DP lanes for docks and laptops that keep USB 3 on the other two pairs, which
+stay without a termination here (the board has no USB 3 path). With D the lane count offered at 0x002 and 0x2202 is 2
+(`dprx_lanes_offer`); right on the board with the plug on CC1.
 
 ## Link-training matrix (exit E4.1)
 
-RBR, HBR and HBR2 with 1, 2 and 4 lanes, training patterns 1 to 3 (HBR2 and pattern 3 are not offered to a source since
-2026-12-22, see 0x001 above; their set-ups stay; nine trainings in emu2 against the DP source
-model). Training pattern 4 and HBR3 are not applicable: the lane logic of this chip names patterns 1-3 only and the
+RBR, HBR and HBR2 with 1, 2 and 4 lanes, training patterns 1 to 3 (nine trainings in emu2 against the DP source
+model; on the board every rate and lane count but RBR and HBR with 1 lane, with patterns 1 and 3). Training pattern 4 and HBR3 are not applicable: the lane logic of this chip names patterns 1-3 only and the
 input's top rate is HBR2 (a DP 1.2 class receiver).
 
 The lanes are set up after every training write, 2 to 7 ms with the AUX replies off (the source gets DEFER and asks
@@ -200,9 +203,17 @@ One input is shown at a time; the other one's events are held and its last accep
   back when an HDMI source comes, so the HDMI measure runs on the HDMI path (also while a shown HDMI input measures
   again after a timing change). With no HDMI source the barred DP input may take the path (and is told to train
   again). A stable clock alone takes no path: the HDMI receiver sees, locks and verifies a source while the path is
-  DP, but without a source its clock detector counts a clock of about 46 MHz on the DP path, again and again, and no
-  lane check ever passes on it. Before, each such clock took the path from the laptop's training
-  and the DP picture did not come back when the HDMI signal ended.
+  DP, but without a source its clock detector counts a clock of about 46 MHz on the DP path, again and again: the lane
+  check fails on it, or beside a DP picture passes and no data follows. Before, each such clock took
+  the path from the laptop's training and the DP picture did not come back when the HDMI signal ended.
+  After three such tries in a row on the DP path (`FREE_TRIES`; a source may switch its clock on before its
+  data) the receiver leaves that clock alone: no stable watch, only a look at the count every 100 ms (
+  `RX_FREE_POLL_MS`). A count outside the window of the failed one, or the path back on HDMI, is a new wait; the same
+  clock gets one more try every 2.5 s while the clock lane counter sees it, so a real source near 46 MHz, or one that
+  sends its data late, is found then. A verified source, or a loss on the HDMI path, starts the count of tries again.
+  Before, the receiver went round about 7 times a second beside a DP picture and about 35 times a second on the DP
+  path without a link, there up to the storm guard. Beside a DP picture it is one try every 2.5 s now, and HDMI came
+  back at once with its signal; without a link it was not seen on the board yet.
   For the same reason the first count of a source that comes back while the path is DP can be one of the change
   between the two clocks, up to 1 % off: the measure takes the count again with every result, or the
   display clock is planned from it and HDMI stays black when it is shown.

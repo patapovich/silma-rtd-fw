@@ -17,6 +17,7 @@
 #include "chip/chip.h" /* the USB-C port step tables */
 #include "hal/reg.h"
 #include "lib/pd.h"
+#include "ip/dp_rx/dp_caps.h" /* dprx_lanes_offer() */
 #include "ip/typec/typec_pd.h"
 #include "ip/typec/typec_trim.h"
 #include "pd_cfg.h" /* the board's port description, board_pd_cfg */
@@ -495,8 +496,15 @@ static void lanes_pass(void)
 	}
 	if (tc.lanes == tc.pin || !chip_dp_rx_ready())
 		return;
-	chip_dp_lanes(pin_cc1(), (tc.pin == PD_PIN_E) ? 1u : 0u);
 	tc.lanes = tc.pin;
+	if (tc.pin == PD_PIN_E)
+		chip_dp_lanes(pin_cc1(), CHIP_DP_PIN_E);
+	else if (tc.pin == PD_PIN_D)
+		chip_dp_lanes(pin_cc1(), CHIP_DP_PIN_D);
+	else
+		chip_dp_lanes(pin_cc1(), CHIP_DP_PIN_C);
+	/* the source reads the lane count once it is told HPD high */
+	dprx_lanes_offer();
 }
 
 /*

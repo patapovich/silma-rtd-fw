@@ -2,9 +2,10 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Glue of the RL6432 (chip/chip.h). STAND-IN: the power groups of the HDMI receiver stay off, their
- * power-up fails, and no scaler interrupt is routed. The orders are known from the first images
- * (loader/first_rxmac.c and loader/first_rxirq.c, spec/first.md); they move here when the full
- * firmware first runs on that chip (BL-445) and its receiver is made (BL-447).
+ * power-up fails, and no scaler interrupt is routed. The receiver service goes no further then, so
+ * INT0 stays off: with the groups up it would be on before anything routes its sources. The orders
+ * are known from the first images (loader/first_rxmac.c and loader/first_rxirq.c, spec/first.md);
+ * they move here together, with the receiver of this chip (BL-447).
  */
 #include "chip/chip.h"
 

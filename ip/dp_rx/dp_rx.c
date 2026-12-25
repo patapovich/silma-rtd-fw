@@ -151,6 +151,8 @@ static void dpcd_setup(void)
 	dpcd_read(DPCD_RX_CAP_BASE, dprx.caps, (uint8_t)sizeof(dprx.caps));
 	dp_sink_begin(dprx.caps[DPCD_MAX_LINK_RATE],
 		      (uint8_t)(dprx.caps[DPCD_MAX_LANE_COUNT] & DPCD_MAX_LANE_COUNT_M));
+	/* the load wrote the board's four lanes, whatever the port has connected */
+	dprx_lanes_offer();
 	for (i = 0u; i < DPCD_LT_STATUS_LEN; i++)
 		dprx.status[i] = 0u;
 	/* the memory too: it may keep the bytes of an earlier life over a warm restart */

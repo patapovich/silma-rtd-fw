@@ -17,6 +17,7 @@ to them. This module gives every table row to the gates as a write of the functi
 
 Every gate that takes --seq runs the table check; without it the seq_run allowlist entry is not valid.
 """
+import glob
 import hashlib
 import json
 import os
@@ -24,6 +25,7 @@ import re
 
 SEQ_RUN = 'seq_run'
 TABLE_SYM = re.compile(r'^_?seq_(\w+)$')
+EMPTY = re.compile(r'^SEQ_CODE const uint8_t seq_(\w+)\[\] = \{ SEQ_OP_END \};$', re.M)
 
 
 def sha256(path):
@@ -49,8 +51,17 @@ def load(path, root):
     return data, errs
 
 
+def empty(root):
+    """the tables that a stand-in of ip/ defines with nothing but the end mark: such a table writes nothing, so a call
+    with it needs no row (a chip without a driver yet, docs/porting-guide.md)"""
+    out = set()
+    for p in glob.glob(os.path.join(root, 'ip', '*', '*.c')):
+        with open(p, encoding='utf-8') as fh:
+            out |= set(EMPTY.findall(fh.read()))
+    return out
+
+
 def callers(ast_dir, tables):
-    import glob
     import sdccast
     out, errs = {}, []
     for p in sorted(glob.glob(os.path.join(ast_dir, '*.ast'))):
@@ -118,7 +129,7 @@ def check(argv):
     if data is None:
         return [], errs, True
     tables = {t['table'] for t in data.get('tables', [])}
-    calls, cerrs = callers(ast_dir, tables) if ast_dir else ({}, [])
+    calls, cerrs = callers(ast_dir, tables | empty(root)) if ast_dir else ({}, [])
     for r in sites(data, calls):
         if r.get('max_gap_us', '-') not in ('-', '', None) or r.get('atomic_group', '-') not in ('-', '', None):
             errs.append('SEQ-TIMING  %s: atomic_group %s / max_gap_us %s (a table gives no bound between steps)' % (

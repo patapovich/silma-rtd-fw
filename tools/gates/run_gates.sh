@@ -33,6 +33,12 @@ ORDER=()
 # threads.json); such a run always ends with status 1, so that no image comes from it
 ONLY=${SILMA_GATES_ONLY:-}
 only() { [ -z "$ONLY" ] || case " $ONLY threads " in *" $1 "*) ;; *) return 1 ;; esac; }
+# A gate that cannot judge a chip yet passes with the line "# SKIP: reason". Only a trial image (make trial of a FIRST_ONLY
+# board: STANDIN names the board it borrows files from) may have such gates, in every other build they fail; trial.json
+# names them. A reason that ends with "; on a board: why it does no harm" lets the image run on a board without the gate
+# (tools/trial_board.py); without these words it is for the emulator only
+SKIPPED=0
+: > "$OUT/skipped.tsv"
 run() {   # name cmd...: start a gate (at most GJ at a time), output in OUT/name.txt, status in RC/name
   local n=$1; shift
   only "$n" || return 0
@@ -64,8 +70,15 @@ need() {   # name: wait until that gate has finished; stop when none runs any mo
   done
 }
 report() {   # name: the gate's line (and its findings when it failed)
-  local n=$1 r
+  local n=$1 r why
   r=$(cat "$RC/$n")
+  why=$(sed -n 's/^# SKIP: //p' "$OUT/$n.txt" | head -n 1)
+  if [ -n "$why" ]; then
+    SKIPPED=$((SKIPPED + 1))
+    printf '%s\t%s\n' "$n" "$why" >> "$OUT/skipped.tsv"
+    if [ -z "${STANDIN:-}" ]; then r=1; fi
+    if [ "$r" -eq 0 ]; then printf '  %-12s %-4s %s\n' "$n" SKIP "$why"; return; fi
+  fi
   if [ "$n" = pollloops ]; then
     printf '  %-12s %-4s %s\n' pollloops INFO "$(grep '^# ' "$OUT/pollloops.txt" | tail -1 | cut -c3-140)"
     return
@@ -124,12 +137,13 @@ run pollloops   $PY "$G/scan_pollloops.py" "$AST" --csv "$OUT/pollloops.csv"    
 run sp_gate     $PY "$G/sp_gate.py" --link "$LNK" --name $NAME --startup crt0 --allow "$G/sp_gate.allow" \
                     --out "$OUT/sp_gate_report.txt"
 STACK_LIMIT=$($PY -c "import tomllib; print(tomllib.load(open('$ROOT/budget.toml','rb'))['stack']['limit_bytes'])")
-# crt0's first bytes: clr P3.7, then the code bank register FFFF = the home bank (spec/update/layout.md UP.R.CRT0:
-# 0 in layout l0, 1 in l1b, where the link gates read the build on its L0 addresses, tools/gates/layout_view.py),
-# FFFC-FFFE = 1F 00 00, then pin 23 push-pull (100F = 01): the VBUS switch is driven off (seq crt0 steps 0-4a)
-STARTUP=c2b790ffffe4f0
-if [ "${LAYOUT:-l0}" = l1b ]; then STARTUP=c2b790ffff7401f0; fi
-STARTUP=${STARTUP}90fffc741ff0a3e4f0a3f090100f7401f0
+# crt0's first bytes: the board's first pins (CRT0_FIRST of board.mk; the first board: clr P3.7), then the code bank
+# register FFFF = the home bank (spec/update/layout.md UP.R.CRT0: 0 in layout l0, 1 in l1b, where the link gates read the
+# build on its L0 addresses, tools/gates/layout_view.py), FFFC-FFFE = 1F 00 00, then the pins that need the pages mapped
+# (CRT0_MAPPED; the first board: pin 23 push-pull, 100F = 01: the VBUS switch is driven off) (seq crt0 steps 0-4a)
+STARTUP=90ffffe4f0
+if [ "${LAYOUT:-l0}" = l1b ]; then STARTUP=90ffff7401f0; fi
+STARTUP=${CRT0_FIRST:-}${STARTUP}90fffc741ff0a3e4f0a3f0${CRT0_MAPPED:-}
 # (--vectors: every entry up to 0x63, the last one the core has, is a handler or a reti, spec/irq.tsv)
 run imgcheck    $PY "$G/imgcheck.py" --noi "$LNK/$NAME.noi" --ihx "$LNK/$NAME.ihx" --rst "$OBJ" --cinfo "$OUT/cinfo" \
                     --xram "$XRAM_WINDOW" --reset-label __crt0 --vectors 13 --startup-prefix "$STARTUP" --boot-chain silma_main \
@@ -196,5 +210,5 @@ wait
 for n in "${ORDER[@]}"; do report "$n"; done
 grep -h '^WARN' "$OUT/cleanroom.txt" "$OUT/image.txt" "$OUT/memory.txt" 2>/dev/null | sed 's/^/  /'
 if [ -n "$ONLY" ]; then echo "gates: only $ONLY ran (SILMA_GATES_ONLY, gate self-test): no image"; exit 1; fi
-[ $rc -eq 0 ] && echo "gates: all passed" || echo "gates: FAILED"
+[ $rc -eq 0 ] && echo "gates: all passed$([ $SKIPPED -eq 0 ] || echo " but $SKIPPED skipped: a trial image only")" || echo "gates: FAILED"
 exit $rc

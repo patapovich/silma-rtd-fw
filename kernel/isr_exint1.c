@@ -71,7 +71,7 @@
 #else
 #define GATE_TC_TAKE() ((void)0)
 #endif
-/* reply n + 3 <= 16 bytes, the IIC buffer depth (until OF-IICBUF is measured) */
+/* reply n + 3 <= 16 bytes (the IIC buffer takes more) */
 #define BURST_MAX       13u
 #define BURST_E_PARAM   0xE1u
 #define BURST_E_SUM     0xE2u

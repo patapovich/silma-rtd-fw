@@ -69,7 +69,7 @@ void hdmirx_audio_det_set(uint8_t on)
 }
 
 /**
- * hdmirx_audio_detect() - hdmirx_audio_det_set() for the debug command in HICODE
+ * hdmirx_audio_detect() - hdmirx_audio_det_set() for the debug command
  * @on: 0 = off, else on
  *
  * Context: main; BANKED: code bank 7.

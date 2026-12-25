@@ -86,6 +86,10 @@ static struct {
 	struct sync_bob bob;
 } XDATA scaler;
 
+#if SILMA_DP
+bool XDATA scaler_deep;
+#endif
+
 static void dport(const uint8_t CODE *p, uint8_t n)
 {
 	uint8_t i;
@@ -668,6 +672,9 @@ static void mem_geometry(uint16_t w, uint16_t h)
 	reg_fwr_name(MEM_MAIN_CTRL_FMT_24_16, MEM_MAIN_CTRL_FMT_24_16_OFF);
 	reg_upd(MEM_MAIN_STATUS_REG, MEM_MAIN_STATUS_FMT_30_MASK | MEM_MAIN_STATUS_FMT_18_MASK,
 		REG_FIELDS_OFF);
+	/* 30 bits a pixel (ten bits reach the dither) */
+	if (SCALER_DEEP)
+		reg_upd(MEM_MAIN_STATUS_REG, MEM_MAIN_STATUS_FMT_30_MASK, REG_FIELDS_ON);
 	reg_fwr_name(MEM_MAIN_STATUS_DBUF_COMMIT, MEM_MAIN_STATUS_DBUF_COMMIT_COMMIT);
 	/*
 	 *, (same value as the reference build),

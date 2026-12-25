@@ -360,6 +360,10 @@ MCU.FF7A.addr	MCU	0xFF7A		MCU_FLASH_PORT_ADDR_LO	addr	7:0	RW	0xFF					read port 
 MCU.FF7B.flash_port_data	MCU	0xFF7B		MCU_FLASH_PORT_DATA	flash_port_data	7:0	RW	0				fifo	flash port: data port (a read starts a flash access; a write programs that byte at the port address, the controller sending the FF63 pre-opcode while the FF60 type is 4 and the FF6D opcode; the address moves on)			compile		
 MCU.FF7C.flash_port_en	MCU	0xFF7C		MCU_FLASH_PORT_CTRL	flash_port_en	0	RW	0	ON=1				flash read port enable: 1 while the port reads			compile		named values as in the RL6492 table, not tried on this die
 MCU.FF7C.b1	MCU	0xFF7C		MCU_FLASH_PORT_CTRL	b1	1	RW	1	ON=1				the port address moves on after an access			compile		named values as in the RL6492 table, not tried on this die
+MCU.FFAA.WATCHDOG_CNT2_VALUE	MCU	0xFFAA			WATCHDOG_CNT2_VALUE	7:0	RO	0					latched counter 2 bits 7:0			compile		read in crt0 into the boot record
+MCU.FFAB.WATCHDOG_CNT23_VALUE	MCU	0xFFAB			WATCHDOG_CNT23_VALUE	7:0	RO	0					latched counter 3 bits 4:0 (7:3) and counter 2 bits 10:8 (2:0)			compile		read in crt0 into the boot record
+MCU.FFAC.WATCHDOG_CNT3_VALUE	MCU	0xFFAC			WATCHDOG_CNT3_VALUE	7:0	RO	0					latched counter 3 bits 11:5 (6:0)			compile		read in crt0 into the boot record
+MCU.FFAD.WATCHDOG_CNT1_VALUE	MCU	0xFFAD			WATCHDOG_CNT1_VALUE	7:0	RO	0					latched counter 1 (2:0)			compile		read in crt0 into the boot record
 MCU.FFAE.WATCHDOG_TIMER_THRESHOLD	MCU	0xFFAE		WDT_THR_L	WATCHDOG_TIMER_THRESHOLD	7:0	RW	0	MAX=0xFF				threshold bits 7:0, compared with counter 3			compile		named values as in the RL6492 table, not tried on this die
 MCU.FFAF.WATCHDOG_TIMER_THRESHOLD_MASK	MCU	0xFFAF		WDT_THR_MASK_L	WATCHDOG_TIMER_THRESHOLD_MASK	7:0	RW	0	NONE=0				threshold mask bits 7:0 (1 = ignore the bit)			compile		named values as in the RL6492 table, not tried on this die
 MCU.FFB0.thr_h	MCU	0xFFB0		WDT_THR_H	thr_h	7:4	RW	0	MAX=0xF				threshold bits 11:8			compile		named values as in the RL6492 table, not tried on this die

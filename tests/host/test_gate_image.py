@@ -38,15 +38,19 @@ def area_map(areas):
     return '\n'.join(out)
 
 
-def run(addrs, areas=None, layout=None, xram=None):
+def run(addrs, areas=None, layout=None, xram=None, marker=None, first=0x00, noi=''):
     """gate_image over a map of @areas (default empty) and an image that holds a byte at each of @addrs plus a small
-    bank 0"""
+    bank 0, whose first byte is @first"""
     with tempfile.TemporaryDirectory() as d:
         open(os.path.join(d, 'img.map'), 'w').write(area_map(areas or {}))
-        open(os.path.join(d, 'img.ihx'), 'w').write(ihx(list(range(0x0000, 0x0100)) + list(addrs)))
+        with open(os.path.join(d, 'img.noi'), 'w') as fh:
+            fh.write(noi)
+        rec = bytes([1, 0, 0, 0, first])
+        with open(os.path.join(d, 'img.ihx'), 'w') as fh:
+            fh.write(':%s%02X\n' % (rec.hex().upper(), -sum(rec) & 0xFF) + ihx(list(range(0x0001, 0x0100)) + list(addrs)))
         p = subprocess.run([sys.executable, GATE, d, 'img', BUDGET, '--debug', '0', '--lab', '0',
                             '--report', os.path.join(d, 'r.txt')] + (['--layout', layout] if layout else []) +
-                           (['--xram', xram] if xram else []),
+                           (['--xram', xram] if xram else []) + (['--marker', marker] if marker else []),
                            capture_output=True, text=True)
         rep = open(os.path.join(d, 'r.txt')).read() if os.path.exists(os.path.join(d, 'r.txt')) else p.stderr
         return p.returncode, rep
@@ -116,5 +120,12 @@ for xram, size, want in ((None, 0x1500, 0), (None, 0x1501, 1), ('0xE800:0xF6FF',
     check(rc == want and len(fails_of(rep, 'XRAM')) == want, 'XSEG of %d bytes in the window %s: %r' % (size, xram, rep))
 rc, rep = run([], {'XSEG': (0xE800, 0x10, 'REL,CON,XDATA')}, xram='0xE900:0xF6FF')
 check(rc == 1 and 'expected 0xE900' in rep, 'XSEG below the window fails XRAM: %r' % rep)
+# a chip that starts without a boot marker: address 0 holds a jump and nothing reserves the marker's place
+rc, rep = run([], marker='none', first=0x02)
+check(rc == 0 and 'INFO BOOTMARK none' in rep, 'no marker, a jump at 0 passes: %r' % rep)
+rc, rep = run([], marker='none', first=0x00)
+check(rc == 1 and 'no jump at address 0' in rep, 'no marker and no jump at 0 fails: %r' % rep)
+rc, rep = run([], marker='none', first=0x02, noi='DEF _silma_boot_marker 0x7000\n')
+check(rc == 1 and '_silma_boot_marker is linked' in rep, 'the reserve symbol without a marker fails: %r' % rep)
 print('test_gate_image: %s' % ('FAIL' if fails else 'PASS'))
 sys.exit(1 if fails else 0)

@@ -41,7 +41,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 40	RMW	P05:0x05CD	0x0F	-	-	derived	MEM_MAIN_LINES_HI.lines_hi	value: fifo_h >> 8	-	-	main	P05.CD.lines_hi	-	-
 41	W	P05:0x05CE	-	-	-	derived	MEM_MAIN_LINES: MN line number bits 7:0	value: fifo_h & 0xFF	-	-	main	P05.CE	-	-
 42	RMW	P05:0x05CF	0x80	0x00	-	const	MEM_MAIN_CTRL.fmt_24_16 = 0	-	-	-	main	P05.CF.fmt_24_16	-	-
-43	RMW	P05:0x05D0	0x03	0x00	-	const	MEM_MAIN_STATUS = 0x00 (fmt_30 0, fmt_18 0): MN status/commit: write-enable of the double-buffered settings (bit 4), 30/18-bit input formats (1, 0)	-	-	-	main	P05.D0	-	-
+43	RMW	P05:0x05D0	0x03	0x00	-	const	MEM_MAIN_STATUS = 0x00 (fmt_30 0, fmt_18 0; fmt_30 1 in a DP build for a source of more than 8 bits a component): MN status/commit: write-enable of the double-buffered settings (bit 4), 30/18-bit input formats (1, 0)	-	-	-	main	P05.D0	-	-
 44	RMW	P05:0x05D0	0x10	0x10	-	const	MEM_MAIN_STATUS.dbuf_commit = 1 COMMIT	-	-	-	main	P05.D0.dbuf_commit	-	-
 45	RMW	P05:0x05B7	0x40	0x40	-	const	MEM_IN_LINES_HI.bank_start_sel = 1	frame_mode stays FRAME (reset); the reference start-up value LINE latched a FIFO fault in every return tune	-	-	main	P05.B7	-	-
 46	W	P05:0x05B9	-	0x82	-	const	MEM_IN_CTRL = 0x82 (capture 1 ON, merge 0, dbuf 0, block_free 0, single_buf 0, freeze 0, vs_reset 1, rotate180 0): IN1 capture control: capture enable (7), IVS reset (1)	-	-	-	main	P05.B9	-	-

@@ -54,7 +54,8 @@ Recovery rule R1 and the M0 safe state on the generated code (coding rules 7, 11
                in an image with PDATA objects, crt0 does not set it to the PSEG page before its first call
   ISR-FFF4     an interrupt handler that returns (RETI) does not save and restore FFF4
 DPTR arithmetic is followed (asmscan.track2): 'inc/dec dpl', 'inc dptr', register copies and the index
-pattern 'add a,#lo(sym) / addc a,#hi(sym)' give the exact address or a set of possible addresses.
+pattern 'add a,#lo(sym) / addc a,#hi(sym)' give the exact address or a set of possible addresses. In hand-written
+assembly numbers are also followed over labels (flow_writes), so a write behind a branch counts with every value it can have.
 """
 import json, os, re, sys, collections
 
@@ -269,6 +270,57 @@ def solve_fn(f, entry, join, transfer):
                 before[t] = new
                 work.append(t)
     return before
+
+
+# instructions that leave A and DPTR as they are, whatever their operands
+FLOW_KEEPS = {'label', 'push', 'nop', 'jz', 'jnz', 'jc', 'jnc', 'jb', 'jnb', 'sjmp', 'ljmp', 'ajmp', 'cjne'}
+FLOW_DEST = {'mov', 'setb', 'clr', 'cpl', 'inc', 'dec', 'anl', 'orl', 'xrl', 'djnz', 'pop', 'jbc', 'xch'}    # change operand 1
+FLOW_DPTR = {'dptr'} | {x.lower() for x in asmscan.DPTR_PARTS}
+
+
+def flow_writes(f, syms):
+    """{instruction index: (address, value set or None)} of the MOVX @DPTR,A of a hand-written function whose DPTR is one
+    number on every path to it. asmscan.track2 forgets everything at a label, so it does not see a write behind a
+    branch, as in kernel/isr_timer1.s: 'mov dptr,#PIN', then one of two values, a label and the write."""
+    def num(x, mask=0xFFFF):
+        v = asmscan.value(x, syms)
+        return None if v is None else frozenset([v & mask])
+
+    def tr(k, st):
+        i = f.ins[k]
+        op, args = i.op, i.args
+        d = args[0].lower() if args else ''
+        dptr, a = st
+        if op in FLOW_KEEPS or (op == 'movx' and d == '@dptr'):
+            return st
+        if op == 'mov' and d == 'dptr':
+            return num(args[1]), a
+        if op == 'mov' and d in ('a', 'acc'):
+            return dptr, num(args[1], 0xFF)
+        if op == 'clr' and d == 'a':
+            return dptr, frozenset([0])
+        if op == 'movx' or op in A_CHANGERS and d == 'a' and op != 'xch':
+            return dptr, None
+        if op not in FLOW_DEST:
+            return None, None
+        ops = [x.lower() for x in args] if op == 'xch' else [d]
+        if any(x in FLOW_DPTR for x in ops):
+            dptr = None
+        # a bit of A by name or by number (E0-E7) as well as A itself
+        if any(x == 'a' or x.startswith('acc') or re.match(r'0x0*e[0-7]$', x) for x in ops):
+            a = None
+        return dptr, a
+
+    def join(x, y):
+        return tuple(None if p is None or q is None else p | q for p, q in zip(x, y))
+    out = {}
+    before = solve_fn(f, (None, None), join, tr)
+    for k, i in enumerate(f.ins):
+        if i.op == 'movx' and [x.lower() for x in i.args] == ['@dptr', 'a'] and before[k] is not None:
+            dptr, a = before[k]
+            if dptr is not None and len(dptr) == 1:
+                out[k] = (min(dptr), a)
+    return out
 
 
 def dps_window_check(funcs, errs):
@@ -492,7 +544,9 @@ def main():
         wr_seq = []             # (instruction index, address, values) of the known-address writes
         rd_seq = []             # (instruction index, address) of the known-address reads
         rmw_checks = []         # (instruction index, address, rule, location) of the writes of 'rmw' rules
-        for ev, i, t, v in asmscan.track2(f, dict(syms, **rst.get(f.module, {}))):
+        names = dict(syms, **rst.get(f.module, {}))
+        flow = flow_writes(f, names) if f.module in hand_asm else {}
+        for ev, i, t, v in asmscan.track2(f, names):
             loc = '%s (%s.asm:%d%s)' % (where, f.module, i.line, ' ' + i.src if i.src else '')
             if ev == 'ri':
                 if (f.module, f.name) in RI_OWNERS:
@@ -527,6 +581,9 @@ def main():
             # ev == 'wr'
             k = idx[id(i)]
             kinds[k] = 'w'
+            if t.ranges is None and k in flow:
+                at, v = flow[k]
+                t = asmscan.Target({at >> 8}, {at & 0xFF})
             if t.ranges is None:
                 computed[where] += 1
                 unresolved.append((i, loc))
