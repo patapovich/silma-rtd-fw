@@ -19,8 +19,8 @@ part itself is proven in the emulator only until the cable batch.
 
 ## Board (spec/board/pcb800869.md, section "USB-C DP input")
 
-- Input D0 = a DisplayPort receiver behind the "USB-C video" receptacle (DP Alt Mode), EDID in DDC RAM 0: `ip/ddc/ddc_dp.c` copies the HDMI input's there with the name "Silma DP", and the AUX block serves it as the I2C
-  device 0x50. Before that a source's EDID requests got a NACK.
+- Input D0 = a DisplayPort receiver behind the "USB-C video" receptacle (DP Alt Mode), EDID in DDC RAM 0: `ip/ddc/ddc_dp.c` copies the HDMI input's there with the name "Silma DP" as EDID 1.4 with ten bits a component
+  (`spec/edid_m0.md`, "The copy of the USB-C input"), and the AUX block serves it as the I2C device 0x50. Before that a source's EDID requests got a NACK.
 - Up to 4 lanes; the chip's limit on this input is 5.4 Gbit/s per lane (HBR2).
 - No HPD pin: hot-plug and IRQ_HPD go to the source as USB-C attention messages (M4 USB-C stage).
 - AUX on the SBU pins 7 / 8 (pin function 0x03 at reset).

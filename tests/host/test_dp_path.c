@@ -50,6 +50,7 @@ static void popup(void);
 #include "ip/dp_rx/dp_stream.c"
 #include "ip/dp_rx/in_dp.c"
 #include "ip/ddc/ddc_dp.c"
+#include "board.h" /* board_edid */
 #include "svc/svc_dp.c"
 
 static volatile uint8_t *model(uint16_t a)
@@ -1109,40 +1110,125 @@ static void test_stream_way(void)
 	EXPECT(strm.step == STEP_ON, "FIFO well: the picture (step %u)", strm.step);
 }
 
-/* the EDID of the USB-C input: the HDMI one with its name changed, both checksums right */
-static void test_edid(void)
+/*
+ * the copy of the EDID in DDC RAM 1, byte by byte: the board's as 1.4, with ten bits and its own
+ * name;
+ * @cut: where the HDMI block of @len bytes starts, which the copy leaves out
+ */
+static void edid_copy(const char *what, unsigned int cut, unsigned int len)
 {
+	const uint8_t *in = &regs[DDC_RAM1_REG];
+	const uint8_t *out = &regs[DDC_RAM0_REG];
+	uint8_t sum = 0u;
+	uint8_t want;
+	unsigned int i;
+
+	regs[DDC_CH0_EDID_IRQ_REG] = 0xFFu;
+	regs[DDC_CH0_EDID_EN_REG] = 0u;
+	ddc_dp_edid();
+	EXPECT(regs[DDC_CH0_EDID_EN_REG] == 0x03u && regs[DDC_CH0_EDID_IRQ_REG] == 0u,
+	       "%s: served, no NACK (%02X %02X)", what, regs[DDC_CH0_EDID_EN_REG],
+	       regs[DDC_CH0_EDID_IRQ_REG]);
+	for (i = 0u; i < 256u; i++) {
+		want = in[i];
+		switch (i) {
+		case 0x13: /* 1.4 */
+			want = 4u;
+			break;
+		case 0x14: /* digital, 10 bits (bits 6:4 = 3), DisplayPort (bits 3:0 = 5) */
+			want = 0x80u | 3u << 4 | 5u;
+			break;
+		case 0x18: /* bits 4:3 of 1.4: RGB 4:4:4 only; the input refuses YCbCr */
+			want &= (uint8_t)~0x18u;
+			break;
+		case 0x64: /* range limits only: 1.4 has no 0 here without feature bit 0 */
+			want = 1u;
+			break;
+		case 0x7F: /* the checksums of the new bytes */
+		case 0xFF:
+			want = (uint8_t)(0u - sum);
+			break;
+		case 0x82: /* the detailed timings follow the last data block */
+			want = (uint8_t)(in[i] - len);
+			break;
+		default:
+			if (i >= 0x77u && i < 0x7Cu)
+				want = (uint8_t)"DP\n  "[i - 0x77u];
+			else if (i >= cut)
+				want = i + len < 0xFFu ? in[i + len] : 0u;
+			break;
+		}
+		EXPECT(out[i] == want, "%s: byte %02X: %02X, not %02X", what, i, out[i], want);
+		sum += out[i];
+		if ((i & 0x7Fu) == 0x7Fu)
+			EXPECT(sum == 0u, "%s: block %u: checksum", what, i >> 7);
+	}
+	EXPECT((out[0x18] & 1u) == 0u, "%s: not a continuous frequency display", what);
+}
+
+/* the extension's checksum after a change of the bytes in DDC RAM 1 */
+static void edid_sum(void)
+{
+	uint8_t *in = &regs[DDC_RAM1_REG];
 	uint8_t sum = 0u;
 	unsigned int i;
 
+	for (i = 0x80u; i < 0xFFu; i++)
+		sum += in[i];
+	in[0xFF] = (uint8_t)(0u - sum);
+}
+
+static void test_edid(void)
+{
+	static const uint8_t vrr[] = { 0x68u, 0x1Au, 0u, 0u, 1u, 1u, 48u, 65u, 0u };
+	uint8_t *in = &regs[DDC_RAM1_REG];
+	unsigned int i;
+
 	start(1000u);
-	for (i = 0u; i < 256u; i++)
-		regs[DDC_RAM1_REG + i] = (uint8_t)(i * 7u);
-	for (i = 0u; i < 256u; i++) {
-		if ((i & 0x7Fu) == 0x7Fu) {
-			regs[DDC_RAM1_REG + i] = (uint8_t)(0u - sum);
-			sum = 0u;
-		} else {
-			sum += regs[DDC_RAM1_REG + i];
-		}
-	}
-	regs[DDC_CH0_EDID_IRQ_REG] = 0xFFu;
+	memcpy(in, board_edid, sizeof(board_edid));
 	ddc_dp_edid();
 	EXPECT(regs[DDC_CH0_EDID_EN_REG] == 0u && regs[DDC_RAM0_REG] == 0u, "%s",
 	       "the HDMI EDID not served: none here");
 	regs[DDC_CH1_EDID_EN_REG] = DDC_CH1_EDID_EN_DDC_EN_MASK;
+	/* the places in ip/ddc/ddc_dp.c are the board's: its range limits, its name, its HDMI block
+	 */
+	EXPECT(memcmp(&in[0x5A], "\0\0\0\xFD\0", 5) == 0 && in[0x64] == 0u, "%s",
+	       "descriptor 3: range limits");
+	EXPECT(memcmp(&in[0x6C], "\0\0\0\xFC\0Silma HDMI\n", 16) == 0, "%s",
+	       "descriptor 4: the name");
+	EXPECT(memcmp(&in[0x91], "\x67\x03\x0C\0", 4) == 0 && in[0x82] == 0x19u, "%s",
+	       "the HDMI block, then the timings");
+	edid_copy("as built", 0x91u, 8u);
+
+	/* audio on: its blocks stand in front of the HDMI block */
+	for (i = 0u; i < 256u; i++)
+		in[i] = edid_feat_byte(board_edid, &board_edid_audio, (uint8_t)i);
+	edid_sum();
+	EXPECT(in[0x99] == 0x67u && in[0x82] == 0x21u, "%s", "audio: the HDMI block has moved");
+	edid_copy("audio", 0x99u, 8u);
+
+	/* a second vendor block behind it (design:vrr) stays */
+	memcpy(in, board_edid, sizeof(board_edid));
+	memmove(&in[0x99 + sizeof(vrr)], &in[0x99], 0xFFu - 0x99u - sizeof(vrr));
+	memcpy(&in[0x99], vrr, sizeof(vrr));
+	in[0x82] += (uint8_t)sizeof(vrr);
+	edid_sum();
+	edid_copy("vrr", 0x91u, 8u);
+
+	/* no vendor block: the extension as it is; the timings' own bytes are no block */
+	memcpy(in, board_edid, sizeof(board_edid));
+	memmove(&in[0x91], &in[0x99], 0xFFu - 0x99u);
+	memset(&in[0xF7], 0, 8u);
+	in[0x82] = 0x11u;
+	in[0x91] = 0x67u;
+	edid_sum();
+	edid_copy("no block", 0xFFu, 0u);
+
+	/* damaged bytes, no vendor block and lengths past the end: the search ends */
+	memset(in, 0x1F, 256u);
+	in[0x82] = 0x7Fu;
 	ddc_dp_edid();
-	EXPECT(regs[DDC_CH0_EDID_EN_REG] == 0x03u && regs[DDC_CH0_EDID_IRQ_REG] == 0u,
-	       "served, no NACK (%02X %02X)", regs[DDC_CH0_EDID_EN_REG],
-	       regs[DDC_CH0_EDID_IRQ_REG]);
-	for (i = 0u; i < 256u; i++) {
-		sum += regs[DDC_RAM0_REG + i];
-		if ((i & 0x7Fu) == 0x7Fu)
-			EXPECT(sum == 0u, "block %u: checksum", i >> 7);
-		if (i < NAME_AT || i > 0x7Fu)
-			EXPECT(regs[DDC_RAM0_REG + i] == regs[DDC_RAM1_REG + i], "byte %02X", i);
-	}
-	EXPECT(memcmp(&regs[DDC_RAM0_REG + NAME_AT], "DP\n  ", 5) == 0, "%s", "the name's end");
+	EXPECT(regs[DDC_RAM0_REG + 0x13u] == 4u, "%s", "damaged: the copy ends");
 }
 
 /* @byte: the combo PHY's lane byte, @lanes: the lane count the capabilities then say */

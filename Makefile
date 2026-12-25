@@ -22,7 +22,7 @@
 #                                                    every chip, and the register book docs/regbook/
 # make compile-rl6432 [DEBUG=1 [LAB=1]]             svc/ and lib/ against chip/rl6432/ (compile check, gate chipcompile)
 # make seq                                           chip/<chip>/seq_tables.c and .h from spec/seq/tables*.tsv, every chip
-# make rxphy                                         chip/$(CHIP)/rxphy_bands.c and .h from spec/video/band_rows.tsv
+# make rxphy                                         chip/$(CHIP)/rxphy_bands.c and .h from spec/video/band_rows.tsv, chip/rl6432/rxphy_rows.c and .h
 # make coef                                          chip/<chip>/scaler_coef.c and .h from spec/video/scaler_coef.tsv, every chip
 # make dither                                        ip/colour/dither_tables.c and .h from spec/colour/dither_tables.tsv
 # make curves                                        ip/colour/colour_curves.c and .h (+ host-test vectors) from spec/colour/curves.tsv
@@ -752,8 +752,17 @@ $(GEN)/rxphy_bands.ok: $(RXPHY_SPEC) tools/gen_rxphy.py $(CFG)
 	$(PYTHON) tools/gen_rxphy.py --check
 	@touch $@
 
+# the rows of the lock of the RL6432, whose lock is step tables with slots (tools/gen_rxrows.py)
+RXROWS_SPEC := $(wildcard spec/chip/$(CHIP)/rxphy_rows.tsv) $(wildcard chip/$(CHIP)/rxphy_rows.[ch]) $(REGS_SPEC) \
+	chip/$(CHIP)/chip_cfg.h chip/$(CHIP)/seq_tables.h
+$(GEN)/rxphy_rows.ok: $(RXROWS_SPEC) tools/gen_rxrows.py tools/style/cfmt.py $(CFG)
+	@mkdir -p $(GEN)
+	$(PYTHON) tools/gen_rxrows.py --check
+	@touch $@
+
 rxphy:
 	$(PYTHON) tools/gen_rxphy.py
+	SILMA_BOARD=rtd2556t_97 $(PYTHON) tools/gen_rxrows.py
 
 # Silma's own scale-up filter coefficients (design:scaler-coef): the committed chip/$(CHIP)/scaler_coef.c and .h must equal a
 # fresh generation from the filter definition spec/video/scaler_coef.tsv (tools/gen_coef.py: windowed sinc, phase 0 =
@@ -928,8 +937,10 @@ osd:
 # the panel profile (panel/$(PANEL).c) is generated from spec/panel/$(PANEL).tsv: the committed file must equal a
 # fresh generation through the pinned formatter (--check, byte compare); tests/host/test_panel_profile computes its
 # derived values again; the formulas are C expressions with static checks (panel/panel_expr.h helpers)
-PANEL_SPEC := spec/panel/$(PANEL).tsv panel/$(PANEL).c panel/panel.h panel/panel_expr.h chip/$(CHIP)/fields.h \
-	chip/$(CHIP)/chip_dpll_fit.h
+# a table with the chip's name has the rows that chip replaces (spec/panel/lp097qx1_rl6432.tsv)
+PANEL_TSV := $(firstword $(wildcard spec/panel/$(PANEL)_$(CHIP).tsv) spec/panel/$(PANEL).tsv)
+PANEL_SPEC := $(PANEL_TSV) spec/panel/$(PANEL).tsv $(PANEL_TSV:spec/panel/%.tsv=panel/%.c) panel/panel.h \
+	panel/panel_expr.h chip/$(CHIP)/fields.h $(wildcard chip/$(CHIP)/chip_dpll_fit.h)
 $(GEN)/panel_cfg.ok: $(PANEL_SPEC) tools/gen_panel.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/gen_panel.py --check
@@ -1090,7 +1101,7 @@ endif
 # chip does not have yet (the build of the board it borrows them from checks them)
 BOARD_OK := rxphy_bands edid_cfg dpcd_caps pd_cfg hdcp_cfg osd_tables panel_cfg consts keys ir
 GEN_OK   := scaler_coef dither_tables colour_curves colour_matrices audio_cfg osd_glyphs dbgcmds modules \
-	$(if $(filter 1,$(FIRST_ONLY)),own_edid,$(BOARD_OK))
+	$(if $(filter 1,$(FIRST_ONLY)),own_edid rxphy_rows,$(BOARD_OK))
 $(GATES)/PASS: $(LNK)/silma.ihx $(GEN)/nw_rules.json $(GEN)/dbg_tables.json $(GEN)/fields.json $(GEN)/seq_tables.json \
 		$(GEN_OK:%=$(GEN)/%.ok) $(B)/unlinked/unlinked.txt $(REPO_FILES) $(CFG) $(TREE)
 	@mkdir -p $(GATES)
@@ -1204,7 +1215,7 @@ host-test-arena:
 			{ echo "host-test-arena: $$t FAIL with poison $$p ($(HT)/arena/$$t-$$p.log)"; exit 1; }; \
 	done; done; echo "PASS: host-test-arena ($(words $(ARENA_TESTS)) tests x poison 00 A5 FF)"
 
-host-test: $(HT)/test_first_dplan
+host-test: $(HT)/test_first_dplan $(HT)/test_dpll_mn
 host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_led_pwm $(HT)/test_led_soft $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/libupd_sim.so $(HT)/test_svc_upd
 	$(HT)/test_dp_link
 	$(HT)/test_dp_sink
@@ -1235,6 +1246,7 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(HT)/test_svc_colour_dbg
 	$(HT)/test_shp
 	$(HT)/test_dpll_nf
+	$(HT)/test_dpll_mn
 	$(HT)/test_tmds_crc
 	$(HT)/test_lab_ring
 	$(HT)/test_edid_gen $(EDID_HEX) $(HT)/edid_generated.bin
@@ -1588,6 +1600,12 @@ $(HT)/test_dpll_nf: $(ARENA_DEPS) tests/host/test_dpll_nf.c ip/dpll/dpll_nf.c ip
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_dpll_nf.c lib/disp_plan.c lib/mode_policy.c lib/xcopy.c lib/work_arena.c lib/long_div.c \
 		ip/dpll/dpll_fit.c panel/$(PANEL).c -lm $(ARENA_ON) $(ARENA_MP) $(ARENA_DP)
+
+# the display PLL verbs of the RL6432, with that chip's registers whatever board is built
+$(HT)/test_dpll_mn: tests/host/test_dpll_mn.c ip/dpll/dpll_mn.c ip/dpll/dpll.h loader/first_dplan.c loader/first_dplan.h \
+		hal/reg.h chip/rl6432/fields.h chip/rl6432/chip_fields.h lib/records.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) -Ichip/rl6432 $(HOSTCFLAGS) -o $@ tests/host/test_dpll_mn.c -lm
 
 $(HT)/test_tmds_crc: tests/host/test_tmds_crc.c ip/hdmi_rx/tmds_crc_lab.c ip/hdmi_rx/tmds_crc.h \
 		svc/svc_hdmi_tcrc_lab.c svc/lab_tcrc.h svc/svc_hdmi_lab.h kernel/dbg_cmd.h kernel/kshared.h kernel/k.h hal/reg.h \
@@ -1976,11 +1994,12 @@ $(HT)/test_svc_dp_dbg: tests/host/test_svc_dp.c svc/svc_dp.c lib/xcopy.c svc/svc
 # the shared receive path under a silent DP source: the DP receiver service, its verbs, the receiver driver and the
 # training answer on a register model; a link setting alone or a source gone in a training gives the path back
 $(HT)/test_dp_path: tests/host/test_dp_path.c svc/svc_dp.c ip/dp_rx/in_dp.c ip/dp_rx/dp_rx.c ip/dp_rx/dp_rx.h ip/dp_rx/dp_caps.c ip/dp_rx/dp_caps.h ip/dp_rx/dp_lane.h lib/dp_sink.c \
-		ip/dp_rx/dp_stream.c ip/dp_rx/dp_stream.h ip/ddc/ddc_dp.c ip/ddc/ddc.h ip/measure/measure.h lib/dp_clk.c lib/dp_clk.h lib/long_div.c \
+		ip/dp_rx/dp_stream.c ip/dp_rx/dp_stream.h ip/ddc/ddc_dp.c ip/ddc/ddc.h board/$(BOARD)/edid_bytes.c board/$(BOARD)/edid_feat.c lib/edid_feat.c lib/edid_feat.h board/$(BOARD)/board.h ip/measure/measure.h lib/dp_clk.c lib/dp_clk.h lib/long_div.c \
 		lib/dp_sink.h lib/dp_msa.c lib/dp_msa.h lib/dpcd.h lib/xcopy.c svc/svc.h kernel/k.h ip/in/in.h ip/typec/typec.h lib/pd.h \
 		lib/seq.h hal/reg.h chip/$(CHIP)/fields.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -o $@ tests/host/test_dp_path.c lib/dp_sink.c lib/dp_msa.c lib/dp_clk.c lib/xcopy.c lib/long_div.c lib/work_arena.c
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -o $@ tests/host/test_dp_path.c lib/dp_sink.c lib/dp_msa.c lib/dp_clk.c lib/xcopy.c lib/long_div.c lib/work_arena.c board/$(BOARD)/edid_bytes.c \
+		board/$(BOARD)/edid_feat.c lib/edid_feat.c
 
 # the HDCP 1.4 key loader on a register model with a synthetic block (no device key, no facsimile key): KSV rule,
 # reference order, 320 bytes in flash order, reads only inside the block, Aksv acknowledge, loss, status poll

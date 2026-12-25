@@ -33,9 +33,9 @@ v_sync	2	V sync width, lines
 frame_rate_hz	60	free-run frame rate, Hz
 hz_per_khz	1000	Hz in a kHz
 dclk_freerun_khz	expr:h_total * v_total * frame_rate_hz // hz_per_khz	free-run DCLK, kHz (205344)
-dclk_khz.0	expr:b2(dclk_freerun_khz)	DCLK kHz, byte 2
-dclk_khz.1	expr:b1(dclk_freerun_khz)	DCLK kHz, byte 1
-dclk_khz.2	expr:b0(dclk_freerun_khz)	DCLK kHz, byte 0
+freerun_khz.0	expr:b2(dclk_freerun_khz)	DCLK kHz, byte 2
+freerun_khz.1	expr:b1(dclk_freerun_khz)	DCLK kHz, byte 1
+freerun_khz.2	expr:b0(dclk_freerun_khz)	DCLK kHz, byte 0
 bpc	8	bits per colour
 link_rate	0x0A	DPCD LINK_BW_SET link rate code: 2.7 Gb/s
 lanes	4	lanes

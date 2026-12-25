@@ -193,6 +193,17 @@ void scaler_dvs_clear(void) BANKED;
 bool scaler_dvs_seen(void) BANKED;
 
 /**
+ * scaler_frame_seen() - tell whether a display V sync came since the last call, and clear it
+ *
+ * Its own flag (spec/seq/disp_fsync.tsv, verb scaler_frame_seen): the event of scaler_dvs_clear()
+ * belongs to the panel's checks too. A flag that stays 1 after its clear does not count. Call it
+ * at least once a frame to count frames; the first call only clears what came before.
+ * Context: main context.
+ * Return: true when a display frame began.
+ */
+bool scaler_frame_seen(void) BANKED;
+
+/**
  * scaler_den_stop_wait() - busy-wait for the next end of the display active region
  * @ms: the wait ends at the latest @ms kernel ticks after the start of the main-loop pass
  *      (k_pass_tick; between @ms - 1 and @ms real ms). Called later than that, it looks once

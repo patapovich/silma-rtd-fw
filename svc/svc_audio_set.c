@@ -17,8 +17,8 @@
 #include "svc/svc_audio.h"
 
 /*
- * a DP image serves the same bytes to the USB-C input (ip/ddc/ddc_dp.c). Its source is told HPD low
- * first; the high follows in a later pass of svc/svc_dp.c, so never before the copy is done, and a
+ * a DP image serves a copy to the USB-C input (ip/ddc/ddc_dp.c). Its source is told HPD low first;
+ * the high follows in a later pass of svc/svc_dp.c, so never before the copy is done, and a
  * read that met the copy is made again after it
  */
 #if SILMA_DP

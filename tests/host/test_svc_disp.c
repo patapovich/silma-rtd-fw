@@ -55,9 +55,17 @@ bool svc_panel_bl_lit(void)
  * svc_disp_run(), then the decision steps the service posts to itself (EV_DISP_PLAN, one per
  * kernel pass on the chip) until none is pending
  */
+/*
+ * an EV_TIMER here comes after the longest frame wait of a tune (three frames of 20 Hz), so one
+ * ends it without frame starts; test_tune_frames() plays the starts
+ */
+#define PAST_FRAMES_MS 160u
+
 static void disp_run(uint8_t ev)
 {
 	fake_plan_due = false;
+	if (ev == EV_TIMER)
+		fake_now = (uint16_t)(fake_now + PAST_FRAMES_MS);
 	svc_disp_run(ev);
 	while (fake_plan_due) {
 		fake_plan_due = false;
@@ -1566,6 +1574,74 @@ static void fine_counts(double ppm)
  * with the plan's geometry (a field of the wrong plan value changes them); once per DPLL code: a
  * return after a loss and a glitch return run no counts, a refused read keeps the code
  */
+/* one tick of the frame wait: did it end (the clean frames were judged)? */
+static bool tune_tick(uint16_t mark)
+{
+	fake_now++;
+	svc_disp_run(EV_TIMER);
+	return fake_find("scaler_faults", mark) >= 0;
+}
+
+/* ticks until the clean-frame wait of a glitch return ends, with the frame starts of @seen */
+static uint16_t tune_ticks(const uint16_t *seen, uint8_t len)
+{
+	uint16_t mark;
+	uint16_t n = 0u;
+
+	boot_to_active(); /* and an empty call log: a wait logs two calls a tick */
+	disp_run(EV_IN_GLITCH);
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	fake_script("scaler_frame_seen", seen, len);
+	mark = fake_calls();
+	disp_run(EV_IN_RESUME);
+	EXPECT(fake_find("scaler_frame_seen", mark) > fake_find("scaler_faults_clear", mark), "%s",
+	       "the wait begins after the faults are cleared");
+	do
+		n++;
+	while (!tune_tick(mark) && n < 1000u);
+	EXPECT_EQ(last("scaler_background", mark)->arg[0], 0u);
+	return n;
+}
+
+/*
+ * the frame wait of a tune: two frame periods when two frame starts came in them; a start before
+ * the wait does not count. With less it ends after three frames by the clock.
+ * N30: 1000 x 2128 x 1545 / 98633 kHz = 33.4 ms -> 34 ms
+ */
+static void test_tune_frames(void)
+{
+	/* the first look is the one at the start of the wait */
+	EXPECT_EQ(tune_ticks((const uint16_t[]){ 0u, 1u, 0u, 1u, 0u }, 5u), 34u * 2u + 1u);
+	EXPECT_EQ(tune_ticks((const uint16_t[]){ 1u, 1u, 0u }, 3u), 34u * 3u + 1u);
+	EXPECT_EQ(tune_ticks((const uint16_t[]){ 0u }, 1u), 34u * 3u + 1u);
+}
+
+/* the panel's CRC copy cleared the DVS event in the wait: the counted frame starts show the picture
+ */
+static void test_tune_dvs_taken(void)
+{
+	uint16_t mark;
+	uint16_t n = 0u;
+
+	boot_to_active();
+	disp_run(EV_IN_GLITCH);
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 0u }, 2u);
+	fake_script("scaler_frame_seen", (const uint16_t[]){ 0u, 1u, 0u, 1u, 0u }, 5u);
+	mark = fake_calls();
+	disp_run(EV_IN_RESUME);
+	while (!tune_tick(mark) && n < 1000u)
+		n++;
+	EXPECT_EQ(svc_disp_shown(), true);
+
+	/* no frame start counted and no DVS event: not shown */
+	disp_run(EV_IN_GLITCH);
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 0u }, 2u);
+	fake_script("scaler_frame_seen", (const uint16_t[]){ 0u }, 1u);
+	disp_run(EV_IN_RESUME);
+	disp_run(EV_TIMER);
+	EXPECT_EQ(svc_disp_shown(), false);
+}
+
 static void test_fine_tune(void)
 {
 	struct disp_tune_in in;
@@ -1584,8 +1660,7 @@ static void test_fine_tune(void)
 	EXPECT(fake_find("measure_region_start", 0) > fake_find("scaler_frame_sync", 0),
 	       "counts start after frame sync on");
 	EXPECT(fake_find("scaler_faults_clear", 0) < 0, "no clean-frame wait during the counts");
-	/* N30: 1000 x 2128 x 1545 / 98633 kHz = 33.4 ms -> 34 ms; 2 frames + 1 of slack */
-	EXPECT_EQ(last("k_timer_start", 0)->arg[1], 34u * 3u);
+	EXPECT_EQ(last("k_timer_start", 0)->arg[1], 0u); /* the frame starts are polled */
 	mark = fake_calls();
 	disp_run(EV_TIMER);
 	memset(&in, 0, sizeof(in));
@@ -1960,6 +2035,8 @@ int main(void)
 	test_colour_srgb();
 	test_gamma_choice();
 	test_dither();
+	test_tune_frames();
+	test_tune_dvs_taken();
 	test_fine_tune();
 	test_plan_steps();
 	test_receiver_refused();

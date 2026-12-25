@@ -487,6 +487,93 @@
 #define SYS_IRQ_CTRL1_RSV1_0_SHIFT 0
 #define SYS_IRQ_CTRL1_RSV1_0_WIDTH 2
 
+/* ---- P00_08 (P00.08) SYS_IRQ_CTRL2: page 00 0x0008 */
+#define P00_08_REG                0x0008u
+#define P00_08_NOKEEP_MASK        0x5Fu
+#define P00_08_NOWR_MASK          0x0Fu
+#define P00_08_W1C_MASK           0x50u
+#define P00_08_FIXED              0x00u
+#define P00_08_ACKRB_OK           1
+#define SYS_IRQ_CTRL2_REG         0x0008u
+#define SYS_IRQ_CTRL2_NOKEEP_MASK 0x5Fu
+#define SYS_IRQ_CTRL2_NOWR_MASK   0x0Fu
+#define SYS_IRQ_CTRL2_W1C_MASK    0x50u
+#define SYS_IRQ_CTRL2_FIXED       0x00u
+#define SYS_IRQ_CTRL2_ACKRB_OK    1
+/* P00.08.ivs_irq_en (RW bit 7): interrupt on the input V sync */
+#define P00_08_IVS_IRQ_EN_REG          P00_08_REG
+#define P00_08_IVS_IRQ_EN_MASK         0x80u
+#define P00_08_IVS_IRQ_EN_SHIFT        7
+#define P00_08_IVS_IRQ_EN_WIDTH        1
+#define P00_08_IVS_IRQ_EN_WR_OK        1
+#define P00_08_IVS_IRQ_EN_KEEP         0x20u
+#define P00_08_IVS_IRQ_EN_FIXED        0x00u
+#define SYS_IRQ_CTRL2_IVS_IRQ_EN_REG   P00_08_REG
+#define SYS_IRQ_CTRL2_IVS_IRQ_EN_MASK  0x80u
+#define SYS_IRQ_CTRL2_IVS_IRQ_EN_SHIFT 7
+#define SYS_IRQ_CTRL2_IVS_IRQ_EN_WIDTH 1
+#define SYS_IRQ_CTRL2_IVS_IRQ_EN_WR_OK 1
+#define SYS_IRQ_CTRL2_IVS_IRQ_EN_KEEP  0x20u
+#define SYS_IRQ_CTRL2_IVS_IRQ_EN_FIXED 0x00u
+/* P00.08.ivs_irq (W1C bit 6): input V sync flag, latches without the enable */
+#define P00_08_IVS_IRQ_REG           P00_08_REG
+#define P00_08_IVS_IRQ_MASK          0x40u
+#define P00_08_IVS_IRQ_SHIFT         6
+#define P00_08_IVS_IRQ_WIDTH         1
+#define P00_08_IVS_IRQ_W1C_OK        1
+#define P00_08_IVS_IRQ_KEEP          0xA0u
+#define P00_08_IVS_IRQ_FIXED         0x00u
+#define P00_08_IVS_IRQ_CLEAR         0x40u
+#define SYS_IRQ_CTRL2_IVS_IRQ_REG    P00_08_REG
+#define SYS_IRQ_CTRL2_IVS_IRQ_MASK   0x40u
+#define SYS_IRQ_CTRL2_IVS_IRQ_SHIFT  6
+#define SYS_IRQ_CTRL2_IVS_IRQ_WIDTH  1
+#define SYS_IRQ_CTRL2_IVS_IRQ_W1C_OK 1
+#define SYS_IRQ_CTRL2_IVS_IRQ_KEEP   0xA0u
+#define SYS_IRQ_CTRL2_IVS_IRQ_FIXED  0x00u
+#define SYS_IRQ_CTRL2_IVS_IRQ_CLEAR  0x40u
+/* P00.08.dvs_irq_en (RW bit 5): interrupt on the display V sync */
+#define P00_08_DVS_IRQ_EN_REG          P00_08_REG
+#define P00_08_DVS_IRQ_EN_MASK         0x20u
+#define P00_08_DVS_IRQ_EN_SHIFT        5
+#define P00_08_DVS_IRQ_EN_WIDTH        1
+#define P00_08_DVS_IRQ_EN_WR_OK        1
+#define P00_08_DVS_IRQ_EN_KEEP         0x80u
+#define P00_08_DVS_IRQ_EN_FIXED        0x00u
+#define SYS_IRQ_CTRL2_DVS_IRQ_EN_REG   P00_08_REG
+#define SYS_IRQ_CTRL2_DVS_IRQ_EN_MASK  0x20u
+#define SYS_IRQ_CTRL2_DVS_IRQ_EN_SHIFT 5
+#define SYS_IRQ_CTRL2_DVS_IRQ_EN_WIDTH 1
+#define SYS_IRQ_CTRL2_DVS_IRQ_EN_WR_OK 1
+#define SYS_IRQ_CTRL2_DVS_IRQ_EN_KEEP  0x80u
+#define SYS_IRQ_CTRL2_DVS_IRQ_EN_FIXED 0x00u
+/* P00.08.dvs_irq (W1C bit 4): display V sync flag, latches without the enable */
+#define P00_08_DVS_IRQ_REG           P00_08_REG
+#define P00_08_DVS_IRQ_MASK          0x10u
+#define P00_08_DVS_IRQ_SHIFT         4
+#define P00_08_DVS_IRQ_WIDTH         1
+#define P00_08_DVS_IRQ_W1C_OK        1
+#define P00_08_DVS_IRQ_KEEP          0xA0u
+#define P00_08_DVS_IRQ_FIXED         0x00u
+#define P00_08_DVS_IRQ_CLEAR         0x10u
+#define SYS_IRQ_CTRL2_DVS_IRQ_REG    P00_08_REG
+#define SYS_IRQ_CTRL2_DVS_IRQ_MASK   0x10u
+#define SYS_IRQ_CTRL2_DVS_IRQ_SHIFT  4
+#define SYS_IRQ_CTRL2_DVS_IRQ_WIDTH  1
+#define SYS_IRQ_CTRL2_DVS_IRQ_W1C_OK 1
+#define SYS_IRQ_CTRL2_DVS_IRQ_KEEP   0xA0u
+#define SYS_IRQ_CTRL2_DVS_IRQ_FIXED  0x00u
+#define SYS_IRQ_CTRL2_DVS_IRQ_CLEAR  0x10u
+/* P00.08.rsv3_0 (RSV bits 3:0): Reserved */
+#define P00_08_RSV3_0_REG          P00_08_REG
+#define P00_08_RSV3_0_MASK         0x0Fu
+#define P00_08_RSV3_0_SHIFT        0
+#define P00_08_RSV3_0_WIDTH        4
+#define SYS_IRQ_CTRL2_RSV3_0_REG   P00_08_REG
+#define SYS_IRQ_CTRL2_RSV3_0_MASK  0x0Fu
+#define SYS_IRQ_CTRL2_RSV3_0_SHIFT 0
+#define SYS_IRQ_CTRL2_RSV3_0_WIDTH 4
+
 /* ---- P00_09 (P00.09) PWR_GA_CTRL: page 00 0x0009 */
 #define P00_09_REG              0x0009u
 #define P00_09_NOKEEP_MASK      0xF4u
@@ -7668,20 +7755,22 @@
 #define DTG_DPLL_LOOP_W1C_MASK    0x00u
 #define DTG_DPLL_LOOP_FIXED       0x00u
 /* P01.C1.loop (RW bits 7:0): display PLL loop: resistor 7:5, capacitor 4:3, charge pump 2:0 */
-#define P01_C1_LOOP_REG          P01_C1_REG
-#define P01_C1_LOOP_MASK         0xFFu
-#define P01_C1_LOOP_SHIFT        0
-#define P01_C1_LOOP_WIDTH        8
-#define P01_C1_LOOP_WR_OK        1
-#define P01_C1_LOOP_KEEP         0x00u
-#define P01_C1_LOOP_FIXED        0x00u
-#define DTG_DPLL_LOOP_LOOP_REG   P01_C1_REG
-#define DTG_DPLL_LOOP_LOOP_MASK  0xFFu
-#define DTG_DPLL_LOOP_LOOP_SHIFT 0
-#define DTG_DPLL_LOOP_LOOP_WIDTH 8
-#define DTG_DPLL_LOOP_LOOP_WR_OK 1
-#define DTG_DPLL_LOOP_LOOP_KEEP  0x00u
-#define DTG_DPLL_LOOP_LOOP_FIXED 0x00u
+#define P01_C1_LOOP_REG           P01_C1_REG
+#define P01_C1_LOOP_MASK          0xFFu
+#define P01_C1_LOOP_SHIFT         0
+#define P01_C1_LOOP_WIDTH         8
+#define P01_C1_LOOP_WR_OK         1
+#define P01_C1_LOOP_KEEP          0x00u
+#define P01_C1_LOOP_FIXED         0x00u
+#define P01_C1_LOOP_PUMP_2        0x7Au
+#define DTG_DPLL_LOOP_LOOP_REG    P01_C1_REG
+#define DTG_DPLL_LOOP_LOOP_MASK   0xFFu
+#define DTG_DPLL_LOOP_LOOP_SHIFT  0
+#define DTG_DPLL_LOOP_LOOP_WIDTH  8
+#define DTG_DPLL_LOOP_LOOP_WR_OK  1
+#define DTG_DPLL_LOOP_LOOP_KEEP   0x00u
+#define DTG_DPLL_LOOP_LOOP_FIXED  0x00u
+#define DTG_DPLL_LOOP_LOOP_PUMP_2 0x7Au
 
 /* ---- P01_C2 (P01.C2) DTG_DPLL_PWR: page 01 0x01C2 */
 #define P01_C2_REG               0x01C2u
@@ -7754,20 +7843,22 @@
 #define DTG_DPLL_CAL_W1C_MASK    0x00u
 #define DTG_DPLL_CAL_FIXED       0x00u
 /* P01.C3.cal (RW bits 7:2): VCO default mode 7:6, calibration bypass 5, calibration 4:2 */
-#define P01_C3_CAL_REG         P01_C3_REG
-#define P01_C3_CAL_MASK        0xFCu
-#define P01_C3_CAL_SHIFT       2
-#define P01_C3_CAL_WIDTH       6
-#define P01_C3_CAL_WR_OK       1
-#define P01_C3_CAL_KEEP        0x03u
-#define P01_C3_CAL_FIXED       0x00u
-#define DTG_DPLL_CAL_CAL_REG   P01_C3_REG
-#define DTG_DPLL_CAL_CAL_MASK  0xFCu
-#define DTG_DPLL_CAL_CAL_SHIFT 2
-#define DTG_DPLL_CAL_CAL_WIDTH 6
-#define DTG_DPLL_CAL_CAL_WR_OK 1
-#define DTG_DPLL_CAL_CAL_KEEP  0x03u
-#define DTG_DPLL_CAL_CAL_FIXED 0x00u
+#define P01_C3_CAL_REG                P01_C3_REG
+#define P01_C3_CAL_MASK               0xFCu
+#define P01_C3_CAL_SHIFT              2
+#define P01_C3_CAL_WIDTH              6
+#define P01_C3_CAL_WR_OK              1
+#define P01_C3_CAL_KEEP               0x03u
+#define P01_C3_CAL_FIXED              0x00u
+#define P01_C3_CAL_MODE2_BYPASS       0xA0u
+#define DTG_DPLL_CAL_CAL_REG          P01_C3_REG
+#define DTG_DPLL_CAL_CAL_MASK         0xFCu
+#define DTG_DPLL_CAL_CAL_SHIFT        2
+#define DTG_DPLL_CAL_CAL_WIDTH        6
+#define DTG_DPLL_CAL_CAL_WR_OK        1
+#define DTG_DPLL_CAL_CAL_KEEP         0x03u
+#define DTG_DPLL_CAL_CAL_FIXED        0x00u
+#define DTG_DPLL_CAL_CAL_MODE2_BYPASS 0xA0u
 
 /* ---- P01_C4 (P01.C4) DTG_DPLL_OFFSET_H: page 01 0x01C4 */
 #define P01_C4_REG                    0x01C4u
@@ -17591,6 +17682,7 @@
 #define P38_80_SWAP_WR_OK       1
 #define P38_80_SWAP_KEEP        0xF0u
 #define P38_80_SWAP_FIXED       0x00u
+#define P38_80_SWAP_NONE        0x00u
 #define P38_80_SWAP_ALL         0x0Fu
 #define EDPTX_PNSWAP_SWAP_REG   P38_80_REG
 #define EDPTX_PNSWAP_SWAP_MASK  0x0Fu
@@ -17599,6 +17691,7 @@
 #define EDPTX_PNSWAP_SWAP_WR_OK 1
 #define EDPTX_PNSWAP_SWAP_KEEP  0xF0u
 #define EDPTX_PNSWAP_SWAP_FIXED 0x00u
+#define EDPTX_PNSWAP_SWAP_NONE  0x00u
 #define EDPTX_PNSWAP_SWAP_ALL   0x0Fu
 
 /* ---- P38_83 (P38.83) EDPTX_LANESEL32: page 38 0x3883 */
@@ -17620,6 +17713,7 @@
 #define P38_83_SEL_WR_OK          1
 #define P38_83_SEL_KEEP           0xCFu
 #define P38_83_SEL_FIXED          0x00u
+#define P38_83_SEL_LANE2          0x20u
 #define P38_83_SEL_LANE3          0x30u
 #define EDPTX_LANESEL32_SEL_REG   P38_83_REG
 #define EDPTX_LANESEL32_SEL_MASK  0x30u
@@ -17628,6 +17722,7 @@
 #define EDPTX_LANESEL32_SEL_WR_OK 1
 #define EDPTX_LANESEL32_SEL_KEEP  0xCFu
 #define EDPTX_LANESEL32_SEL_FIXED 0x00u
+#define EDPTX_LANESEL32_SEL_LANE2 0x20u
 #define EDPTX_LANESEL32_SEL_LANE3 0x30u
 /* P38.83.sel_l2 (RW bits 1:0): source lane of lane 2 */
 #define P38_83_SEL_L2_REG            P38_83_REG
@@ -17638,6 +17733,7 @@
 #define P38_83_SEL_L2_KEEP           0xFCu
 #define P38_83_SEL_L2_FIXED          0x00u
 #define P38_83_SEL_L2_LANE2          0x02u
+#define P38_83_SEL_L2_LANE3          0x03u
 #define EDPTX_LANESEL32_SEL_L2_REG   P38_83_REG
 #define EDPTX_LANESEL32_SEL_L2_MASK  0x03u
 #define EDPTX_LANESEL32_SEL_L2_SHIFT 0
@@ -17646,6 +17742,7 @@
 #define EDPTX_LANESEL32_SEL_L2_KEEP  0xFCu
 #define EDPTX_LANESEL32_SEL_L2_FIXED 0x00u
 #define EDPTX_LANESEL32_SEL_L2_LANE2 0x02u
+#define EDPTX_LANESEL32_SEL_L2_LANE3 0x03u
 
 /* ---- P38_84 (P38.84) EDPTX_LANESEL10: page 38 0x3884 */
 #define P38_84_REG                  0x3884u
@@ -17666,6 +17763,7 @@
 #define P38_84_SEL_WR_OK          1
 #define P38_84_SEL_KEEP           0xCFu
 #define P38_84_SEL_FIXED          0x00u
+#define P38_84_SEL_LANE0          0x00u
 #define P38_84_SEL_LANE1          0x10u
 #define EDPTX_LANESEL10_SEL_REG   P38_84_REG
 #define EDPTX_LANESEL10_SEL_MASK  0x30u
@@ -17674,6 +17772,7 @@
 #define EDPTX_LANESEL10_SEL_WR_OK 1
 #define EDPTX_LANESEL10_SEL_KEEP  0xCFu
 #define EDPTX_LANESEL10_SEL_FIXED 0x00u
+#define EDPTX_LANESEL10_SEL_LANE0 0x00u
 #define EDPTX_LANESEL10_SEL_LANE1 0x10u
 /* P38.84.sel_l0 (RW bits 1:0): source lane of lane 0 */
 #define P38_84_SEL_L0_REG            P38_84_REG
@@ -17684,6 +17783,7 @@
 #define P38_84_SEL_L0_KEEP           0xFCu
 #define P38_84_SEL_L0_FIXED          0x00u
 #define P38_84_SEL_L0_LANE0          0x00u
+#define P38_84_SEL_L0_LANE1          0x01u
 #define EDPTX_LANESEL10_SEL_L0_REG   P38_84_REG
 #define EDPTX_LANESEL10_SEL_L0_MASK  0x03u
 #define EDPTX_LANESEL10_SEL_L0_SHIFT 0
@@ -17692,6 +17792,7 @@
 #define EDPTX_LANESEL10_SEL_L0_KEEP  0xFCu
 #define EDPTX_LANESEL10_SEL_L0_FIXED 0x00u
 #define EDPTX_LANESEL10_SEL_L0_LANE0 0x00u
+#define EDPTX_LANESEL10_SEL_L0_LANE1 0x01u
 
 /* ---- P38_85 (P38.85) EDPTX_BIST0: page 38 0x3885 */
 #define P38_85_REG              0x3885u
@@ -17750,6 +17851,7 @@
 #define P38_85_LANE0_SKEW_WR_OK      1
 #define P38_85_LANE0_SKEW_KEEP       0xC7u
 #define P38_85_LANE0_SKEW_FIXED      0x00u
+#define P38_85_LANE0_SKEW_NONE       0x00u
 #define EDPTX_BIST0_LANE0_SKEW_REG   P38_85_REG
 #define EDPTX_BIST0_LANE0_SKEW_MASK  0x38u
 #define EDPTX_BIST0_LANE0_SKEW_SHIFT 3
@@ -17757,6 +17859,7 @@
 #define EDPTX_BIST0_LANE0_SKEW_WR_OK 1
 #define EDPTX_BIST0_LANE0_SKEW_KEEP  0xC7u
 #define EDPTX_BIST0_LANE0_SKEW_FIXED 0x00u
+#define EDPTX_BIST0_LANE0_SKEW_NONE  0x00u
 /* P38.85.lane1_skew (RW bits 2:0): lane 1 delay */
 #define P38_85_LANE1_SKEW_REG        P38_85_REG
 #define P38_85_LANE1_SKEW_MASK       0x07u
@@ -17765,6 +17868,7 @@
 #define P38_85_LANE1_SKEW_WR_OK      1
 #define P38_85_LANE1_SKEW_KEEP       0xF8u
 #define P38_85_LANE1_SKEW_FIXED      0x00u
+#define P38_85_LANE1_SKEW_BOARD      0x02u
 #define EDPTX_BIST0_LANE1_SKEW_REG   P38_85_REG
 #define EDPTX_BIST0_LANE1_SKEW_MASK  0x07u
 #define EDPTX_BIST0_LANE1_SKEW_SHIFT 0
@@ -17772,6 +17876,7 @@
 #define EDPTX_BIST0_LANE1_SKEW_WR_OK 1
 #define EDPTX_BIST0_LANE1_SKEW_KEEP  0xF8u
 #define EDPTX_BIST0_LANE1_SKEW_FIXED 0x00u
+#define EDPTX_BIST0_LANE1_SKEW_BOARD 0x02u
 
 /* ---- P38_86 (P38.86): page 38 0x3886 */
 #define P38_86_REG         0x3886u
@@ -17787,6 +17892,7 @@
 #define P38_86_SKEW_WR_OK 1
 #define P38_86_SKEW_KEEP  0x03u
 #define P38_86_SKEW_FIXED 0x00u
+#define P38_86_SKEW_BOARD 0x98u
 
 /* ---- P38_88 (P38.88) EDPTX_BIST1: page 38 0x3888 */
 #define P38_88_REG              0x3888u
@@ -19629,6 +19735,7 @@
 #define P40_06_DIV_WR_OK                 1
 #define P40_06_DIV_KEEP                  0x00u
 #define P40_06_DIV_FIXED                 0x00u
+#define P40_06_DIV_XTAL                  0x0Du
 #define P40_06_DIV_M2PLL_DIV13           0x1Du
 #define CLK_SYNCPROC_DIV_DIV_REG         P40_06_REG
 #define CLK_SYNCPROC_DIV_DIV_MASK        0x1Fu
@@ -19637,6 +19744,7 @@
 #define CLK_SYNCPROC_DIV_DIV_WR_OK       1
 #define CLK_SYNCPROC_DIV_DIV_KEEP        0x00u
 #define CLK_SYNCPROC_DIV_DIV_FIXED       0x00u
+#define CLK_SYNCPROC_DIV_DIV_XTAL        0x0Du
 #define CLK_SYNCPROC_DIV_DIV_M2PLL_DIV13 0x1Du
 
 /* ---- P40_07 (P40.07) CLK_MEAS_DIV: page 40 0x4007 */
@@ -19667,6 +19775,7 @@
 #define P40_07_DIV_WR_OK            1
 #define P40_07_DIV_KEEP             0x00u
 #define P40_07_DIV_FIXED            0x00u
+#define P40_07_DIV_XTAL             0x0Du
 #define P40_07_DIV_M2PLL_DIV4       0x14u
 #define CLK_MEAS_DIV_DIV_REG        P40_07_REG
 #define CLK_MEAS_DIV_DIV_MASK       0x1Fu
@@ -19675,6 +19784,7 @@
 #define CLK_MEAS_DIV_DIV_WR_OK      1
 #define CLK_MEAS_DIV_DIV_KEEP       0x00u
 #define CLK_MEAS_DIV_DIV_FIXED      0x00u
+#define CLK_MEAS_DIV_DIV_XTAL       0x0Du
 #define CLK_MEAS_DIV_DIV_M2PLL_DIV4 0x14u
 
 /* ---- P55_00 (P55.00) EDPTX_PAD_PWR: page 55 0x5500 */
@@ -19779,6 +19889,7 @@
 #define P55_01_VCM_WR_OK 1
 #define P55_01_VCM_KEEP  0xE0u
 #define P55_01_VCM_FIXED 0x00u
+#define P55_01_VCM_V_1V0 0x02u
 
 /* ---- P55_02 (P55.02): page 55 0x5502 */
 #define P55_02_REG         0x5502u
@@ -19794,6 +19905,7 @@
 #define P55_02_ISEL_WR_OK 1
 #define P55_02_ISEL_KEEP  0xF0u
 #define P55_02_ISEL_FIXED 0x00u
+#define P55_02_ISEL_BOARD 0x0Fu
 
 /* ---- P55_03 (P55.03): page 55 0x5503 */
 #define P55_03_REG         0x5503u
@@ -20155,6 +20267,7 @@
 #define P55_61_Z0_WR_OK 1
 #define P55_61_Z0_KEEP  0xF0u
 #define P55_61_Z0_FIXED 0x00u
+#define P55_61_Z0_ALL   0x0Fu
 
 /* ---- P55_62 (P55.62) EDPTX_Z0A: page 55 0x5562 */
 #define P55_62_REG            0x5562u
@@ -34932,6 +35045,7 @@
 #define P9D_61_BYTE_WR_OK 1
 #define P9D_61_BYTE_KEEP  0x00u
 #define P9D_61_BYTE_FIXED 0x00u
+#define P9D_61_BYTE_BOARD 0xC8u
 
 /* ---- P9D_62 (P9D.62): page 9D 0x9D62 */
 #define P9D_62_REG         0x9D62u
@@ -34950,6 +35064,7 @@
 #define P9D_62_BYTE_WR_OK 1
 #define P9D_62_BYTE_KEEP  0x00u
 #define P9D_62_BYTE_FIXED 0x00u
+#define P9D_62_BYTE_BOARD 0xC8u
 
 /* ---- P9D_64 (P9D.64): page 9D 0x9D64 */
 #define P9D_64_REG         0x9D64u
@@ -34986,6 +35101,7 @@
 #define P9D_66_BYTE_WR_OK 1
 #define P9D_66_BYTE_KEEP  0xE0u
 #define P9D_66_BYTE_FIXED 0x00u
+#define P9D_66_BYTE_BOARD 0x08u
 
 /* ---- P9D_67 (P9D.67): page 9D 0x9D67 */
 #define P9D_67_REG         0x9D67u
@@ -35001,6 +35117,7 @@
 #define P9D_67_BYTE_WR_OK 1
 #define P9D_67_BYTE_KEEP  0x00u
 #define P9D_67_BYTE_FIXED 0x00u
+#define P9D_67_BYTE_BOARD 0x88u
 
 /* ---- P9D_A0 (P9D.A0) EDPTX_AUX_EN: page 9D 0x9DA0 */
 #define P9D_A0_REG               0x9DA0u
@@ -35047,6 +35164,7 @@
 #define P9D_A1_TO_WR_OK 1
 #define P9D_A1_TO_KEEP  0x00u
 #define P9D_A1_TO_FIXED 0x00u
+#define P9D_A1_TO_REPLY 0x95u
 
 /* ---- P9D_A2 (P9D.A2) EDPTX_AUX_FSM: page 9D 0x9DA2 */
 #define P9D_A2_REG                0x9DA2u
@@ -35475,20 +35593,22 @@
 #define EDPTX_AUX_RETRY_N_W1C_MASK    0x00u
 #define EDPTX_AUX_RETRY_N_FIXED       0x00u
 /* P9D.AF.num (RW bits 3:0): hardware retry limit (0 = forever) */
-#define P9D_AF_NUM_REG              P9D_AF_REG
-#define P9D_AF_NUM_MASK             0x0Fu
-#define P9D_AF_NUM_SHIFT            0
-#define P9D_AF_NUM_WIDTH            4
-#define P9D_AF_NUM_WR_OK            1
-#define P9D_AF_NUM_KEEP             0xC0u
-#define P9D_AF_NUM_FIXED            0x00u
-#define EDPTX_AUX_RETRY_N_NUM_REG   P9D_AF_REG
-#define EDPTX_AUX_RETRY_N_NUM_MASK  0x0Fu
-#define EDPTX_AUX_RETRY_N_NUM_SHIFT 0
-#define EDPTX_AUX_RETRY_N_NUM_WIDTH 4
-#define EDPTX_AUX_RETRY_N_NUM_WR_OK 1
-#define EDPTX_AUX_RETRY_N_NUM_KEEP  0xC0u
-#define EDPTX_AUX_RETRY_N_NUM_FIXED 0x00u
+#define P9D_AF_NUM_REG                 P9D_AF_REG
+#define P9D_AF_NUM_MASK                0x0Fu
+#define P9D_AF_NUM_SHIFT               0
+#define P9D_AF_NUM_WIDTH               4
+#define P9D_AF_NUM_WR_OK               1
+#define P9D_AF_NUM_KEEP                0xC0u
+#define P9D_AF_NUM_FIXED               0x00u
+#define P9D_AF_NUM_RETRY_10            0x0Au
+#define EDPTX_AUX_RETRY_N_NUM_REG      P9D_AF_REG
+#define EDPTX_AUX_RETRY_N_NUM_MASK     0x0Fu
+#define EDPTX_AUX_RETRY_N_NUM_SHIFT    0
+#define EDPTX_AUX_RETRY_N_NUM_WIDTH    4
+#define EDPTX_AUX_RETRY_N_NUM_WR_OK    1
+#define EDPTX_AUX_RETRY_N_NUM_KEEP     0xC0u
+#define EDPTX_AUX_RETRY_N_NUM_FIXED    0x00u
+#define EDPTX_AUX_RETRY_N_NUM_RETRY_10 0x0Au
 /*
  * P9D.AF.state (RO bits 5:4): bit 5 retrying, bit 4 retry counter reached the limit (retry locked);
  * cleared when the transaction ends

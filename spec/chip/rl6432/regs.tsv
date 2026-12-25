@@ -511,12 +511,12 @@ P01.C0.o	01	0x01C0		DTG_DPLL_N	o	5:4	RW	1	DIV1=0				display PLL output divider: 
 P01.C0.n	01	0x01C0		DTG_DPLL_N	n	3:0	RW	0	N2=0				display PLL input divider N - 2; writing it applies M and N			compile		not the display PLL of the RL6492, which has another divider
 P01.C0.rsv7	01	0x01C0		DTG_DPLL_N	rsv7	7	RW	0					spare			compile		not the display PLL of the RL6492, which has another divider
 P01.C0.bpn	01	0x01C0		DTG_DPLL_N	bpn	6	RW	0					input divider bypass			compile		not the display PLL of the RL6492, which has another divider
-P01.C1.loop	01	0x01C1		DTG_DPLL_LOOP	loop	7:0	RW	0x7B					display PLL loop: resistor 7:5, capacitor 4:3, charge pump 2:0			compile		not the display PLL of the RL6492, which has another divider
+P01.C1.loop	01	0x01C1		DTG_DPLL_LOOP	loop	7:0	RW	0x7B	PUMP_2=0x7A				display PLL loop: resistor 7:5, capacitor 4:3, charge pump 2:0			compile		not the display PLL of the RL6492, which has another divider
 P01.C2	01	0x01C2		DTG_DPLL_PWR		7:0	-	0x09					display PLL watchdog and power			compile		not the display PLL of the RL6492, which has another divider
 P01.C2.wdo	01	0x01C2		DTG_DPLL_PWR	wdo	7	RO	0					display PLL watchdog: 1 = abnormal			compile		not the display PLL of the RL6492, which has another divider
 P01.C2.wdset	01	0x01C2		DTG_DPLL_PWR	wdset	5	RW	0	IDLE=0;SET=1				watchdog set, pulsed after power on			compile		not the display PLL of the RL6492, which has another divider
 P01.C2.pwdn	01	0x01C2		DTG_DPLL_PWR	pwdn	0	RW	1	UP=0;DOWN=1				display PLL power down			compile		not the display PLL of the RL6492, which has another divider
-P01.C3.cal	01	0x01C3		DTG_DPLL_CAL	cal	7:2	RW	0x30					VCO default mode 7:6, calibration bypass 5, calibration 4:2			compile		not the display PLL of the RL6492, which has another divider
+P01.C3.cal	01	0x01C3		DTG_DPLL_CAL	cal	7:2	RW	0x30	MODE2_BYPASS=0x28				VCO default mode 7:6, calibration bypass 5, calibration 4:2			compile		not the display PLL of the RL6492, which has another divider
 P01.C4.up_down	01	0x01C4		DTG_DPLL_OFFSET_H	up_down	4	RW	1	UP=0;DOWN=1				sign of the frequency offset			compile		not the display PLL of the RL6492, which has another divider
 P01.C4.offset	01	0x01C4		DTG_DPLL_OFFSET_H	offset	3:0	RW	0			P01.C6.ready		frequency offset bits 11:8, in 1/32768 of the display PLL clock			compile		not the display PLL of the RL6492, which has another divider
 P01.C4	01	0x01C4		DTG_DPLL_OFFSET_H		7:0	-	0x10					frequency offset, sign and high bits			compile		not the display PLL of the RL6492, which has another divider
@@ -674,16 +674,16 @@ P36.2F.crc	36	0x362F		SCALER_DCRC_2	crc	7:0	RO	0					display CRC, byte 2 of 6			
 P36.30.crc	36	0x3630		SCALER_DCRC_3	crc	7:0	RO	0					display CRC, byte 3 of 6			compile		
 P36.31.crc	36	0x3631		SCALER_DCRC_4	crc	7:0	RO	0					display CRC, byte 4 of 6			compile		
 P36.32.crc	36	0x3632		SCALER_DCRC_5	crc	7:0	RO	0					display CRC, byte 5 of 6			compile		
-P38.80.swap	38	0x3880		EDPTX_PNSWAP	swap	3:0	RW	0	ALL=0xF				P/N swap per lane			compile		named values as in the RL6492 table, not tried on this die
-P38.83.sel	38	0x3883		EDPTX_LANESEL32	sel	5:4	RW	3	LANE3=3				source lane of lane 3			compile		named values as in the RL6492 table, not tried on this die
-P38.83.sel_l2	38	0x3883		EDPTX_LANESEL32	sel_l2	1:0	RW	2	LANE2=2				source lane of lane 2			compile		named values as in the RL6492 table, not tried on this die
-P38.84.sel	38	0x3884		EDPTX_LANESEL10	sel	5:4	RW	1	LANE1=1				source lane of lane 1			compile		named values as in the RL6492 table, not tried on this die
-P38.84.sel_l0	38	0x3884		EDPTX_LANESEL10	sel_l0	1:0	RW	0	LANE0=0				source lane of lane 0			compile		named values as in the RL6492 table, not tried on this die
+P38.80.swap	38	0x3880		EDPTX_PNSWAP	swap	3:0	RW	0	NONE=0;ALL=0xF				P/N swap per lane			compile		named values as in the RL6492 table, not tried on this die
+P38.83.sel	38	0x3883		EDPTX_LANESEL32	sel	5:4	RW	3	LANE2=2;LANE3=3				source lane of lane 3			compile		named values as in the RL6492 table, not tried on this die
+P38.83.sel_l2	38	0x3883		EDPTX_LANESEL32	sel_l2	1:0	RW	2	LANE2=2;LANE3=3				source lane of lane 2			compile		named values as in the RL6492 table, not tried on this die
+P38.84.sel	38	0x3884		EDPTX_LANESEL10	sel	5:4	RW	1	LANE0=0;LANE1=1				source lane of lane 1			compile		named values as in the RL6492 table, not tried on this die
+P38.84.sel_l0	38	0x3884		EDPTX_LANESEL10	sel_l0	1:0	RW	0	LANE0=0;LANE1=1				source lane of lane 0			compile		named values as in the RL6492 table, not tried on this die
 P38.85.bist_repeat	38	0x3885		EDPTX_BIST0	bist_repeat	7	RW	0	OFF=0;ON=1				repeat the BIST pattern			compile		named values as in the RL6492 table, not tried on this die
 P38.85.train_pat	38	0x3885		EDPTX_BIST0	train_pat	6	RW	0	PRBS=0;TRAIN=1				send a training pattern (0: PRBS)			compile		named values as in the RL6492 table, not tried on this die
-P38.85.lane0_skew	38	0x3885		EDPTX_BIST0	lane0_skew	5:3	RW	0					lane 0 delay			compile		
-P38.85.lane1_skew	38	0x3885		EDPTX_BIST0	lane1_skew	2:0	RW	0					lane 1 delay			compile		
-P38.86.skew	38	0x3886			skew	7:2	RW	0					lane 2 and lane 3 delay			compile		
+P38.85.lane0_skew	38	0x3885		EDPTX_BIST0	lane0_skew	5:3	RW	0	NONE=0				lane 0 delay			compile		
+P38.85.lane1_skew	38	0x3885		EDPTX_BIST0	lane1_skew	2:0	RW	0	BOARD=2				lane 1 delay			compile		
+P38.86.skew	38	0x3886			skew	7:2	RW	0	BOARD=0x26				lane 2 and lane 3 delay			compile		
 P38.88.tp_sel	38	0x3888		EDPTX_BIST1	tp_sel	5	RW	0	TP2=0;TP1=1				training pattern 1 (1) or 2 (0)			compile		named values as in the RL6492 table, not tried on this die
 P38.88.seed	38	0x3888		EDPTX_BIST1	seed	4	RW	1	SEED_FFFE=0;SEED_FFFF=1				scrambler seed 0xFFFF (1) or 0xFFFE (0)			compile		named values as in the RL6492 table, not tried on this die
 P38.88.bist_mode	38	0x3888		EDPTX_BIST1	bist_mode	3:2	RW	0	OFF=0				BIST mode			compile		named values as in the RL6492 table, not tried on this die
@@ -717,8 +717,8 @@ P55.00.bias_en	55	0x5500		EDPTX_PAD_PWR	bias_en	7	RW	0	OFF=0;ON=1				bias genera
 P55.00.porta_pwr	55	0x5500		EDPTX_PAD_PWR	porta_pwr	6	RW	0	OFF=0;ON=1				port A power			compile		named values as in the RL6492 table, not tried on this die
 P55.00.portb_pwr	55	0x5500		EDPTX_PAD_PWR	portb_pwr	5	RW	0	OFF=0;ON=1				port B power			compile		named values as in the RL6492 table, not tried on this die
 P55.00.cmu_pwr	55	0x5500		EDPTX_PAD_PWR	cmu_pwr	3	RW	0	OFF=0;ON=1				CMU power			compile		named values as in the RL6492 table, not tried on this die
-P55.01.vcm	55	0x5501			vcm	4:0	RW	0xC					transmitter common-mode voltage select			compile		
-P55.02.isel	55	0x5502			isel	3:0	RW	5					transmitter bias current select of both ports			compile		0x5502 read 97 before any write, so bits 3:0 come up as 7 on this die, not 5
+P55.01.vcm	55	0x5501			vcm	4:0	RW	0xC	V_1V0=2				transmitter common-mode voltage select			compile		
+P55.02.isel	55	0x5502			isel	3:0	RW	5	BOARD=0xF				transmitter bias current select of both ports			compile		0x5502 read 97 before any write, so bits 3:0 come up as 7 on this die, not 5
 P55.03.kvco	55	0x5503			kvco	2:1	RW	3					bit 2 large Kvco, bit 1 VCO (1) / CCO (0)			compile		
 P55.0D.lpf_r	55	0x550D			lpf_r	7:5	RW	7					loop filter resistor			compile		
 P55.0D.lpf_c	55	0x550D			lpf_c	4	RW	0					loop filter capacitor			compile		
@@ -737,7 +737,7 @@ P55.57.byte	55	0x5557			byte	7:0	RW	0xAA					lane current selects A0, A1			compi
 P55.58.byte	55	0x5558			byte	7:0	RW	0xAA					lane current selects B3, B4			compile		
 P55.5D.duty	55	0x555D			duty	7:3	RW	0x1F					clock duty selects			compile		
 P55.5D.out_range	55	0x555D			out_range	1:0	RW	0	RANGE_1G5_3G=0				output range (0: 1.5-3 GHz)			compile		named values as in the RL6492 table, not tried on this die
-P55.61.z0	55	0x5561			z0	3:0	RW	0					lane termination select bits			compile		
+P55.61.z0	55	0x5561			z0	3:0	RW	0	ALL=0xF				lane termination select bits			compile		
 P55.62.z0	55	0x5562		EDPTX_Z0A	z0	7:0	RW	0	TERM_NOMINAL=0x88				lane termination A0/A1			compile		named values as in the RL6492 table, not tried on this die
 P55.63.z0	55	0x5563		EDPTX_Z0B	z0	7:0	RW	0	TERM_NOMINAL=0x88				lane termination B3/B4			compile		named values as in the RL6492 table, not tried on this die
 P55.70.pi	55	0x5570			pi	3:0	RW	0xB					bit 3 bypass PI, bits 2:0 PI current			compile		
@@ -1399,13 +1399,13 @@ P9C.F3.mnauto	9C	0x9CF3			mnauto	0	RW	0					M/N code generation: 0 firmware valu
 P9D.60.se_r	9D	0x9D60			se_r	4:2	RW	3					AUX single-ended resistor select			compile		
 P9D.60.cmp_win	9D	0x9D60			cmp_win	1:0	RW	1					AUX comparator window			compile		
 P9D.60.rsv7_5	9D	0x9D60			rsv7_5	7:5	RSV	0					reserved			compile		
-P9D.61.byte	9D	0x9D61			byte	7:0	RW	0x88					bits 7:4 AUX swing (LDO) level, bits 3:0 receive P-side 50 Ohm trim			compile		
-P9D.62.byte	9D	0x9D62			byte	7:0	RW	0xC8					bit 5 single-ended mode, bits 4:3 receive threshold (01 = 50 mV), bit 1 AUX power saving mode, bit 0 receive P-side large termination			compile		
+P9D.61.byte	9D	0x9D61			byte	7:0	RW	0x88	BOARD=0xC8				bits 7:4 AUX swing (LDO) level, bits 3:0 receive P-side 50 Ohm trim			compile		
+P9D.62.byte	9D	0x9D62			byte	7:0	RW	0xC8	BOARD=0xC8				bit 5 single-ended mode, bits 4:3 receive threshold (01 = 50 mV), bit 1 AUX power saving mode, bit 0 receive P-side large termination			compile		
 P9D.64.byte	9D	0x9D64			byte	7:0	RW	0xAA					bits 7:6 common-mode buffer bias current select; bit 1 single-ended bias switch; bit 0 DDA select			compile		
-P9D.66.byte	9D	0x9D66			byte	4:0	RW	8					bit 4 receive N-side large termination, bits 3:0 receive N-side 50 Ohm trim			compile		
-P9D.67.byte	9D	0x9D67			byte	7:0	RW	0x88					transmit P-side (7:4) and N-side (3:0) 50 Ohm trim			compile		
+P9D.66.byte	9D	0x9D66			byte	4:0	RW	8	BOARD=8				bit 4 receive N-side large termination, bits 3:0 receive N-side 50 Ohm trim			compile		
+P9D.67.byte	9D	0x9D67			byte	7:0	RW	0x88	BOARD=0x88				transmit P-side (7:4) and N-side (3:0) 50 Ohm trim			compile		
 P9D.A0.en	9D	0x9DA0		EDPTX_AUX_EN	en	0	RW	1	OFF=0;ON=1				AUX channel enable			compile		named values as in the RL6492 table, not tried on this die
-P9D.A1.to	9D	0x9DA1			to	7:0	RW	0x94					bit 7 timeout enable, bits 6:0 timeout count			compile		
+P9D.A1.to	9D	0x9DA1			to	7:0	RW	0x94	REPLY=0x95				bit 7 timeout enable, bits 6:0 timeout count			compile		
 P9D.A2.fsm	9D	0x9DA2		EDPTX_AUX_FSM	fsm	4,3:0	RO	-					bit 4 AUX state machine busy, bits 3:0 its state			compile		
 P9D.A3.ctl.addronly	9D	0x9DA3		EDPTX_AUX_TRAN	ctl.addronly	7	RW	0	OFF=0				address-only transaction (I2C-over-AUX)			compile		named values as in the RL6492 table, not tried on this die
 P9D.A3.ctl.alpm	9D	0x9DA3		EDPTX_AUX_TRAN	ctl.alpm	6	RW	0	OFF=0				ALPM wake (eDP 1.4)			compile		named values as in the RL6492 table, not tried on this die
@@ -1424,7 +1424,7 @@ P9D.AA.rd	9D	0x9DAA		EDPTX_AUX_RDATA	rd	7:0	RO	-					reply data FIFO (a read tak
 P9D.AB.rst	9D	0x9DAB		EDPTX_AUX_FIFO	rst	1:0	WO	-	RESET=3				FIFO resets (write 11)			compile		named values as in the RL6492 table, not tried on this die
 P9D.AB.opt	9D	0x9DAB		EDPTX_AUX_FIFO	opt	4:2	RW	0					bit 4 I2C request length after a short read, bit 3 hardware retry of a short native read, bit 2 wait 400 us before a retry			compile		
 P9D.AE.ptr	9D	0x9DAE		EDPTX_AUX_RX_COUNT	ptr	4:0	RO	0					reply bytes received			compile		
-P9D.AF.num	9D	0x9DAF		EDPTX_AUX_RETRY_N	num	3:0	RW	7					hardware retry limit (0 = forever)			compile		
+P9D.AF.num	9D	0x9DAF		EDPTX_AUX_RETRY_N	num	3:0	RW	7	RETRY_10=10				hardware retry limit (0 = forever)			compile		
 P9D.AF.state	9D	0x9DAF		EDPTX_AUX_RETRY_N	state	5:4	RO	0					bit 5 retrying, bit 4 retry counter reached the limit (retry locked); cleared when the transaction ends			compile		
 P9D.B0.en	9D	0x9DB0		EDPTX_AUX_RETRY	en	7	RW	1	OFF=0;ON=1				hardware retry enable			compile		named values as in the RL6492 table, not tried on this die
 P9D.B0.on_defer	9D	0x9DB0		EDPTX_AUX_RETRY	on_defer	6	RW	1	OFF=0;ON=1				retry on DEFER			compile		named values as in the RL6492 table, not tried on this die
@@ -1686,10 +1686,10 @@ P31.C0.i_db_iblock_sel_en	31	0x31C0		SCALER_DBUF_CTRL	i_db_iblock_sel_en	2:2	RW	
 P31.C0.i_db_iblock_sel	31	0x31C0		SCALER_DBUF_CTRL	i_db_iblock_sel	1:0	RW	0								compile		as on RL6492
 P40.06	40	0x4006		CLK_SYNCPROC_DIV		7:0	-	0x0D								compile		as on RL6492
 P40.06.rsv7_5	40	0x4006		CLK_SYNCPROC_DIV	Reserved	7:5	RSV	0								compile		as on RL6492
-P40.06.div	40	0x4006		CLK_SYNCPROC_DIV	div	4:0	RW	0x0D	M2PLL_DIV13=0x1D				sync processor clock (also APLL, DDS, VGA auto): bit 4 select (0 crystal, 1 M2PLL / divider), bits 3:0 divider			compile		as on RL6492
+P40.06.div	40	0x4006		CLK_SYNCPROC_DIV	div	4:0	RW	0x0D	XTAL=0x0D;M2PLL_DIV13=0x1D				sync processor clock (also APLL, DDS, VGA auto): bit 4 select (0 crystal, 1 M2PLL / divider), bits 3:0 divider			compile		as on RL6492
 P40.07	40	0x4007		CLK_MEAS_DIV		7:0	-	0x0D								compile		as on RL6492
 P40.07.rsv7_5	40	0x4007		CLK_MEAS_DIV	Reserved	7:5	RSV	0								compile		as on RL6492
-P40.07.div	40	0x4007		CLK_MEAS_DIV	div	4:0	RW	0x0D	M2PLL_DIV4=0x14				clock of both measurement paths: bit 4 select, bits 3:0 divider			compile		as on RL6492
+P40.07.div	40	0x4007		CLK_MEAS_DIV	div	4:0	RW	0x0D	XTAL=0x0D;M2PLL_DIV4=0x14				clock of both measurement paths: bit 4 select, bits 3:0 divider			compile		as on RL6492
 P00.03	00	0x0003		SYS_STATUS1		7:0	-	0								compile		as on RL6492
 P00.03.buffer_ovf2	00	0x0003		SYS_STATUS1	buffer_ovf2	7:7	W1C	0					line-buffer overflow (second flag), write 1 to clear (inferred)			compile		as on RL6492
 P00.03.buffer_udf2	00	0x0003		SYS_STATUS1	buffer_udf2	6:6	W1C	0					line-buffer underflow (second flag), write 1 to clear (inferred)			compile		as on RL6492
@@ -1892,6 +1892,12 @@ P00.05.total_stop_irq	00	0x0005		SYS_IRQ_CTRL1	total_stop_irq	4	W1C	0					displa
 P00.05.total_start_irq_en	00	0x0005		SYS_IRQ_CTRL1	total_start_irq_en	3	RW	0								compile		as on RL6492, not tried on this die
 P00.05.total_start_irq	00	0x0005		SYS_IRQ_CTRL1	total_start_irq	2	W1C	0								compile		as on RL6492, not tried on this die
 P00.05.rsv1_0	00	0x0005		SYS_IRQ_CTRL1	Reserved	1:0	RSV	0								compile		as on RL6492, not tried on this die
+P00.08	00	0x0008		SYS_IRQ_CTRL2		7:0	-	0					input and display V sync interrupt enables (7, 5) and flags (6, 4; W1C)			compile		as on RL6492, not tried on this die
+P00.08.ivs_irq_en	00	0x0008		SYS_IRQ_CTRL2	ivs_irq_en	7	RW	0					interrupt on the input V sync			compile		as on RL6492, not tried on this die
+P00.08.ivs_irq	00	0x0008		SYS_IRQ_CTRL2	ivs_irq	6	W1C	0					input V sync flag, latches without the enable			compile		as on RL6492, not tried on this die
+P00.08.dvs_irq_en	00	0x0008		SYS_IRQ_CTRL2	dvs_irq_en	5	RW	0					interrupt on the display V sync			compile		as on RL6492, not tried on this die
+P00.08.dvs_irq	00	0x0008		SYS_IRQ_CTRL2	dvs_irq	4	W1C	0					display V sync flag, latches without the enable			compile		as on RL6492, not tried on this die
+P00.08.rsv3_0	00	0x0008		SYS_IRQ_CTRL2	Reserved	3:0	RSV	0								compile		as on RL6492, not tried on this die
 P00.0C.input_sync_err	00	0x000C		DTG_WDOG_CTRL	input_sync_err	7	RW	0	OFF=0x0;ON=0x1				watchdog on input H/V error			compile		as on RL6492, named values too, not tried on this die
 P00.0C.rsv6_6	00	0x000C		DTG_WDOG_CTRL	Reserved	6	RSV	0								compile		as on RL6492, not tried on this die
 P00.0C.dvs_timeout	00	0x000C		DTG_WDOG_CTRL	dvs_timeout	5	RW	0	OFF=0x0;ON=0x1				watchdog on display VS timeout			compile		as on RL6492, named values too, not tried on this die

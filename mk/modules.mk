@@ -4348,25 +4348,22 @@ CSRCS := \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
 	board/$(BOARD)/edid_bytes.c \
-	panel/panel_rl6432.c \
+	panel/$(PANEL)_rl6432.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
 	lib/disp_tune.c \
 	lib/video_timing.c \
-	lib/link_quality.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/clkdet.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
 	ip/hdmi_rx/mac.c \
 	ip/hdcp/hdcp_none.c \
 	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_rows.c \
 	chip/$(CHIP)/scaler_coef.c \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_glitch.c \
-	svc/svc_hdmi_lq.c \
-	svc/svc_hdmi_learn.c \
-	lib/cdr_learn.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp.c \
 	svc/svc_disp_boot.c \
@@ -4422,9 +4419,9 @@ HICODE_SRCS := \
 	ip/hdmi_rx/mac.c \
 	ip/hdcp/hdcp_none.c \
 	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_rows.c \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_glitch.c \
-	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
@@ -4437,9 +4434,9 @@ HICONST_SRCS := \
 	ip/hdmi_rx/mac.c \
 	ip/hdcp/hdcp_none.c \
 	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_rows.c \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_glitch.c \
-	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
@@ -4474,9 +4471,6 @@ BANK5_SRCS := \
 	svc/svc_panel_lt.c \
 	lib/tmds_rate.c \
 	lib/video_timing.c \
-	lib/link_quality.c \
-	svc/svc_hdmi_learn.c \
-	lib/cdr_learn.c \
 	svc/svc_hdmi_pwr.c \
 	lib/info_calc.c \
 	ip/scaler/scaler.c \
@@ -4600,25 +4594,22 @@ CSRCS := \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
 	board/$(BOARD)/edid_bytes.c \
-	panel/panel_rl6432.c \
+	panel/$(PANEL)_rl6432.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
 	lib/disp_tune.c \
 	lib/video_timing.c \
-	lib/link_quality.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/clkdet.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
 	ip/hdmi_rx/mac.c \
 	ip/hdcp/hdcp_none.c \
 	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_rows.c \
 	chip/$(CHIP)/scaler_coef.c \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_glitch.c \
-	svc/svc_hdmi_lq.c \
-	svc/svc_hdmi_learn.c \
-	lib/cdr_learn.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp.c \
 	svc/svc_disp_boot.c \
@@ -4680,9 +4671,9 @@ HICODE_SRCS := \
 	ip/hdmi_rx/mac.c \
 	ip/hdcp/hdcp_none.c \
 	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_rows.c \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_glitch.c \
-	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
@@ -4702,9 +4693,9 @@ HICONST_SRCS := \
 	ip/hdmi_rx/mac.c \
 	ip/hdcp/hdcp_none.c \
 	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_rows.c \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_glitch.c \
-	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
@@ -4742,9 +4733,6 @@ BANK5_SRCS := \
 	svc/svc_bl.c \
 	svc/svc_panel_lt.c \
 	lib/video_timing.c \
-	lib/link_quality.c \
-	svc/svc_hdmi_learn.c \
-	lib/cdr_learn.c \
 	lib/info_calc.c \
 	ip/scaler/scaler.c \
 	svc/svc_disp_pic.c \

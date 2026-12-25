@@ -20,6 +20,146 @@ STATIC_ASSERT(SEQ_OP_WAIT_MS == 7u, "opcode WAIT_MS of tools/gen_seq.py");
 STATIC_ASSERT(SEQ_OP_WAIT_MSP == 8u, "opcode WAIT_MSP of tools/gen_seq.py");
 
 /*
+ * Generated table, spec/seq/dptx_init.tsv steps 13-20:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_aux_hpd[] = {
+	/* AUX on */
+	SEQ_RMW(EDPTX_AUX_EN, EDPTX_AUX_EN_EN_MASK, SEQ_FN(EDPTX_AUX_EN_EN, EDPTX_AUX_EN_EN_ON)),
+	/* HPD timers: 0.5 ms timer bits 11:8 = 1, 1 ms timer bits 11:8 = 0xD */
+	SEQ_W(P9C_73, SEQ_FV(P9C_73_T1, 0x1Du)),
+	/* HPD 0.5 ms timer bits 7:0 */
+	SEQ_W(P9C_74, SEQ_FV(P9C_74_BYTE, 0xA5u)),
+	/* HPD 1 ms timer bits 7:0 */
+	SEQ_W(P9C_75, SEQ_FV(P9C_75_BYTE, 0x2Cu)),
+	/* HPD 10 ms timer high byte */
+	SEQ_W(P9C_78, SEQ_FV(P9C_78_BYTE, 0xC5u)),
+	/* HPD 10 ms timer low byte */
+	SEQ_W(P9C_79, SEQ_FV(P9C_79_BYTE, 0xBDu)),
+	/* HPD detection off */
+	SEQ_RMW(EDPTX_HPD_CTRL, EDPTX_HPD_CTRL_EN_MASK | EDPTX_HPD_CTRL_DIV_MASK,
+		SEQ_FV(EDPTX_HPD_CTRL_EN, 0u) | SEQ_FV(EDPTX_HPD_CTRL_DIV, 5u)),
+	/* HPD detection on */
+	SEQ_RMW(EDPTX_HPD_CTRL, EDPTX_HPD_CTRL_EN_MASK, SEQ_FV(EDPTX_HPD_CTRL_EN, 1u)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/dptx_init.tsv steps 22-24:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_hpd_on[] = {
+	/* HPD interrupts off */
+	SEQ_W(P9C_72, SEQ_FV(P9C_72_EN, 0u)),
+	/* small FIFO: 10-bit output per lane */
+	SEQ_RMW(P9C_10, P9C_10_RUN_MASK, SEQ_FV(P9C_10_RUN, 1u)),
+	/* arbiter stuffing and framing on */
+	SEQ_RMW(P9C_C9, P9C_C9_ARB_MASK, SEQ_FV(P9C_C9_ARB, 1u)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/dptx_init.tsv steps 34-35:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_aux_end[] = {
+	/* AUX FIFO options: no read-fail auto retry, no forced request interval, I2C length */
+	SEQ_RMW(EDPTX_AUX_FIFO, EDPTX_AUX_FIFO_OPT_MASK, SEQ_FV(EDPTX_AUX_FIFO_OPT, 0u)),
+	/* AUX interrupt enables off */
+	SEQ_W(P9D_B2, SEQ_FV(P9D_B2_EN, 0u)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/tx_off_rl6432.tsv steps 1-6:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_tx_off[] = {
+	/* transmitter SSC off */
+	SEQ_RMW(EDPTX_CMU_CTRL, EDPTX_CMU_CTRL_SSC_EN_MASK,
+		SEQ_FN(EDPTX_CMU_CTRL_SSC_EN, EDPTX_CMU_CTRL_SSC_EN_OFF)),
+	/* transmitter LDO off */
+	SEQ_RMW(EDPTX_CMU_MODE, EDPTX_CMU_MODE_LDO_EN_MASK, SEQ_FV(EDPTX_CMU_MODE_LDO_EN, 0u)),
+	/* bias, port A and port B power off */
+	SEQ_RMW(EDPTX_PAD_PWR,
+		EDPTX_PAD_PWR_BIAS_EN_MASK | EDPTX_PAD_PWR_PORTA_PWR_MASK |
+			EDPTX_PAD_PWR_PORTB_PWR_MASK,
+		SEQ_FN(EDPTX_PAD_PWR_BIAS_EN, EDPTX_PAD_PWR_BIAS_EN_OFF) |
+			SEQ_FN(EDPTX_PAD_PWR_PORTA_PWR, EDPTX_PAD_PWR_PORTA_PWR_OFF) |
+			SEQ_FN(EDPTX_PAD_PWR_PORTB_PWR, EDPTX_PAD_PWR_PORTB_PWR_OFF)),
+	/* port A weak pull-down on */
+	SEQ_RMW(EDPTX_PAD_PDA, EDPTX_PAD_PDA_PD_WEAK_MASK,
+		SEQ_FN(EDPTX_PAD_PDA_PD_WEAK, EDPTX_PAD_PDA_PD_WEAK_ON)),
+	/* port B weak pull-down on, strong off */
+	SEQ_RMW(EDPTX_PAD_PDB, EDPTX_PAD_PDB_PD_MASK, SEQ_FV(EDPTX_PAD_PDB_PD, 2u)),
+	/* CMU off */
+	SEQ_RMW(EDPTX_PAD_PWR, EDPTX_PAD_PWR_CMU_PWR_MASK,
+		SEQ_FN(EDPTX_PAD_PWR_CMU_PWR, EDPTX_PAD_PWR_CMU_PWR_OFF)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/dptx_cmu.tsv steps 2-13:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_tx_cmu_cfg[] = {
+	/* CMU in DP mode, crystal reference */
+	SEQ_RMW(EDPTX_CMU_MODE, EDPTX_CMU_MODE_REF_SEL_MASK | EDPTX_CMU_MODE_DP_MODE_MASK,
+		SEQ_FN(EDPTX_CMU_MODE_REF_SEL, EDPTX_CMU_MODE_REF_SEL_XTAL) |
+			SEQ_FN(EDPTX_CMU_MODE_DP_MODE, EDPTX_CMU_MODE_DP_MODE_ON)),
+	/* N.F from the hardware path */
+	SEQ_RMW(P38_D6, P38_D6_MAN_MASK, SEQ_FV(P38_D6_MAN, 0u)),
+	/* down-spread mode, SSC off */
+	SEQ_RMW(EDPTX_CMU_CTRL, EDPTX_CMU_CTRL_SPREAD_MASK | EDPTX_CMU_CTRL_SSC_EN_MASK,
+		SEQ_FN(EDPTX_CMU_CTRL_SPREAD, EDPTX_CMU_CTRL_SPREAD_DOWN) |
+			SEQ_FN(EDPTX_CMU_CTRL_SSC_EN, EDPTX_CMU_CTRL_SSC_EN_OFF)),
+	/* CMU feedback and pre-divider /1 */
+	SEQ_RMW(P55_72, P55_72_DIV_MASK, SEQ_FV(P55_72_DIV, 0u)),
+	/* CMU LDO voltages 2.0 V */
+	SEQ_RMW(P55_0E, P55_0E_LDO_MASK, SEQ_FV(P55_0E_LDO, 0x3Fu)),
+	/* clock read duty 4/6 */
+	SEQ_RMW(P55_5D, P55_5D_DUTY_MASK, SEQ_FV(P55_5D_DUTY, 0x1Fu)),
+	/* large Kvco, CCO */
+	SEQ_RMW(P55_03, P55_03_KVCO_MASK, SEQ_FV(P55_03_KVCO, 2u)),
+	/* loop filter capacitor 4 pF */
+	SEQ_RMW(P55_0D, P55_0D_LPF_C_MASK, SEQ_FV(P55_0D_LPF_C, 1u)),
+	/* 2nd-order loop filter */
+	SEQ_RMW(P55_0F, P55_0F_R2_MASK, SEQ_FV(P55_0F_R2, 1u)),
+	/* use the PI, PI current 3 */
+	SEQ_RMW(P55_70, P55_70_PI_MASK, SEQ_FV(P55_70_PI, 3u)),
+	/* output range 1.5-3 GHz, /1 */
+	SEQ_RMW(P55_5D, P55_5D_OUT_RANGE_MASK,
+		SEQ_FN(P55_5D_OUT_RANGE, P55_5D_OUT_RANGE_RANGE_1G5_3G)),
+	/* loop filter 17 kOhm, charge pump 1110 */
+	SEQ_RMW(P55_0D, P55_0D_LPF_R_MASK | P55_0D_CP_MASK,
+		SEQ_FV(P55_0D_LPF_R, 7u) | SEQ_FV(P55_0D_CP, 0xEu)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/link_training.tsv steps 21-26:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_lt_bist[] = {
+	/* BIST mode for training patterns */
+	SEQ_RMW(EDPTX_BIST1, EDPTX_BIST1_BIST_MODE_MASK, SEQ_FV(EDPTX_BIST1_BIST_MODE, 1u)),
+	/* scrambling off, enhancement off */
+	SEQ_RMW(EDPTX_SCR, EDPTX_SCR_ENH_MODE_MASK | EDPTX_SCR_SCR_DIS_MASK,
+		SEQ_FN(EDPTX_SCR_ENH_MODE, EDPTX_SCR_ENH_MODE_OFF) |
+			SEQ_FN(EDPTX_SCR_SCR_DIS, EDPTX_SCR_SCR_DIS_YES)),
+	/* MAC 4 lanes */
+	SEQ_RMW(EDPTX_MAC_CTRL, EDPTX_MAC_CTRL_LANES_MASK,
+		SEQ_FN(EDPTX_MAC_CTRL_LANES, EDPTX_MAC_CTRL_LANES_LANES_4)),
+	/* digital PHY 4 lanes */
+	SEQ_RMW(P9C_00, P9C_00_LANES_MASK, SEQ_FV(P9C_00_LANES, 0xFu)),
+	/* small FIFO reset */
+	SEQ_RMW(P9C_10, P9C_10_RUN_MASK, SEQ_FV(P9C_10_RUN, 0u)),
+	/* small FIFO run */
+	SEQ_RMW(P9C_10, P9C_10_RUN_MASK, SEQ_FV(P9C_10_RUN, 1u)),
+	SEQ_END,
+};
+
+/*
  * Generated table, spec/seq/video_on.tsv steps 11-15:
  * one step macro of lib/seq.h per step, its meaning and the source of its value above it
  */
@@ -59,6 +199,678 @@ SEQ_CODE const uint8_t seq_video_pixgen[] = {
 	SEQ_RMW(P9C_A1, P9C_A1_PIXGEN_RST_MASK, SEQ_FV(P9C_A1_PIXGEN_RST, 1u)),
 	/* pixel generator run */
 	SEQ_RMW(P9C_A1, P9C_A1_PIXGEN_RST_MASK, SEQ_FV(P9C_A1_PIXGEN_RST, 0u)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/rx_phy_rl6432.tsv steps 3-11:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_rx_phy_init[] = {
+	/* port in HDMI mode */
+	SEQ_RMW(RXPHY_BIAS_CTRL, RXPHY_BIAS_CTRL_DP_MODE_MASK,
+		SEQ_FN(RXPHY_BIAS_CTRL_DP_MODE, RXPHY_BIAS_CTRL_DP_MODE_HDMI)),
+	/* HDMI mode of the clock recovery */
+	SEQ_RMW(RXPHY_CDR_MODE, RXPHY_CDR_MODE_HDMI_MASK, SEQ_FV(RXPHY_CDR_MODE_HDMI, 1u)),
+	/* common mode voltage of HDMI */
+	SEQ_RMW(RXPHY_BIAS_CTRL, RXPHY_BIAS_CTRL_VCOM_MASK,
+		SEQ_FN(RXPHY_BIAS_CTRL_VCOM, RXPHY_BIAS_CTRL_VCOM_HDMI)),
+	/* termination level by hand */
+	SEQ_RMW(RXPHY_TERM_CM, RXPHY_TERM_CM_LEVEL_MANUAL_MASK,
+		SEQ_FV(RXPHY_TERM_CM_LEVEL_MANUAL, 1u)),
+	/* termination level */
+	SEQ_RMW(RXPHY_TERM, RXPHY_TERM_LEVEL_MASK, SEQ_FN(RXPHY_TERM_LEVEL, RXPHY_TERM_LEVEL_HDMI)),
+	/* common mode level of the terminations */
+	SEQ_RMW(RXPHY_TERM_CM, RXPHY_TERM_CM_CM_LEVEL_MASK,
+		SEQ_FN(RXPHY_TERM_CM_CM_LEVEL, RXPHY_TERM_CM_CM_LEVEL_HDMI)),
+	/* P and N pairs on, no MHL */
+	SEQ_RMW(RXPHY_BIAS_CTRL,
+		RXPHY_BIAS_CTRL_P_PAIR_EN_MASK | RXPHY_BIAS_CTRL_N_PAIR_EN_MASK |
+			RXPHY_BIAS_CTRL_MHL_MODE_MASK,
+		SEQ_FV(RXPHY_BIAS_CTRL_P_PAIR_EN, 1u) | SEQ_FV(RXPHY_BIAS_CTRL_N_PAIR_EN, 1u) |
+			SEQ_FV(RXPHY_BIAS_CTRL_MHL_MODE, 0u)),
+	/* MHL amplifier off */
+	SEQ_RMW(RXPHY_CMU_CTRL, RXPHY_CMU_CTRL_MHL_AMP_EN_MASK,
+		SEQ_FV(RXPHY_CMU_CTRL_MHL_AMP_EN, 0u)),
+	/* receiver of the clock lane alone, no clock recovery */
+	SEQ_W(RXPHY_LANE_EN, SEQ_FN(RXPHY_LANE_EN_RX_EN, RXPHY_LANE_EN_RX_EN_CLOCK_ONLY) |
+				     SEQ_FV(RXPHY_LANE_EN_CDR_EN, 0u)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/rx_phy_rl6432.tsv steps 13-28, 32-40:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_rx_way_cmu[] = {
+	/* test output driven */
+	SEQ_RMW(RXPHY_CMU_TEST, RXPHY_CMU_TEST_TEST_HIZ_MASK, SEQ_FV(RXPHY_CMU_TEST_TEST_HIZ, 0u)),
+	/* range of the offset calibration */
+	SEQ_RMW(RXPHY_OFS_RANGE, RXPHY_OFS_RANGE_RANGE_MASK, SEQ_FV(RXPHY_OFS_RANGE_RANGE, 3u)),
+	/* CMU watchdog off */
+	SEQ_RMW(RXPHY_CMU_WDG, RXPHY_CMU_WDG_EN_MASK, SEQ_FV(RXPHY_CMU_WDG_EN, 0u)),
+	/* adaptation time of the frequency lock detector */
+	SEQ_RMW(RXPHY_FLD_CTRL1, RXPHY_FLD_CTRL1_ADAPT_TIME_MASK,
+		SEQ_FV(RXPHY_FLD_CTRL1_ADAPT_TIME, 2u)),
+	/* no hybrid */
+	SEQ_RMW(RXPHY_OFS_L3_ADJ, RXPHY_OFS_L3_ADJ_HYBRID_MASK,
+		SEQ_FV(RXPHY_OFS_L3_ADJ_HYBRID, 0u)),
+	/* clock buffer without hysteresis */
+	SEQ_RMW(RXPHY_CMU_CTRL, RXPHY_CMU_CTRL_CK_BUF_SEL_MASK,
+		SEQ_FV(RXPHY_CMU_CTRL_CK_BUF_SEL, 0u)),
+	/* offset calibration idle */
+	SEQ_RMW(RXPHY_OFSCAL,
+		RXPHY_OFSCAL_BACK_EN_MASK | RXPHY_OFSCAL_EN_MASK | RXPHY_OFSCAL_AUTO_MASK,
+		SEQ_FV(RXPHY_OFSCAL_BACK_EN, 1u) | SEQ_FV(RXPHY_OFSCAL_EN, 0u) |
+			SEQ_FV(RXPHY_OFSCAL_AUTO, 0u)),
+	/* digital part out of reset */
+	SEQ_RMW(RXPHY_LANE_RESET, RXPHY_LANE_RESET_RST_N_MASK,
+		SEQ_FN(RXPHY_LANE_RESET_RST_N, RXPHY_LANE_RESET_RST_N_ALL_ON)),
+	/* clock ready by hand */
+	SEQ_RMW(RXPHY_READY_CLK, RXPHY_READY_CLK_CLK_READY_MANUAL_MASK,
+		SEQ_FV(RXPHY_READY_CLK_CLK_READY_MANUAL, 1u)),
+	/* equaliser ready by hand */
+	SEQ_RMW(RXPHY_READY_EQ, RXPHY_READY_EQ_MANUAL_MASK, SEQ_FV(RXPHY_READY_EQ_MANUAL, 1u)),
+	/* data ready by hand */
+	SEQ_RMW(RXPHY_READY_DATA, RXPHY_READY_DATA_MANUAL_MASK,
+		SEQ_FV(RXPHY_READY_DATA_MANUAL, 1u)),
+	/* no analog clock recovery, lanes 3 and 2 */
+	SEQ_RMW(RXPHY_OFS_L2, RXPHY_OFS_L2_ANALOG_CDR_L32_MASK,
+		SEQ_FV(RXPHY_OFS_L2_ANALOG_CDR_L32, 0u)),
+	/* no analog clock recovery, lanes 1 and 0 */
+	SEQ_RMW(RXPHY_OFS_L3, RXPHY_OFS_L3_ANALOG_CDR_L10_MASK,
+		SEQ_FV(RXPHY_OFS_L3_ANALOG_CDR_L10, 0u)),
+	/* lane 2 as reference path */
+	SEQ_RMW(RXPHY_CMU_CTRL, RXPHY_CMU_CTRL_LANE2_REF_MASK,
+		SEQ_FV(RXPHY_CMU_CTRL_LANE2_REF, 1u)),
+	/* reference from the clock lane */
+	SEQ_RMW(RXPHY_CMU_CTRL, RXPHY_CMU_CTRL_SPARE6_MASK | RXPHY_CMU_CTRL_REF_SEL_MASK,
+		SEQ_FV(RXPHY_CMU_CTRL_SPARE6, 0u) | SEQ_FV(RXPHY_CMU_CTRL_REF_SEL, 0u)),
+	/* CMU off */
+	SEQ_RMW(RXPHY_CMU_CTRL, RXPHY_CMU_CTRL_ON_MASK, SEQ_FV(RXPHY_CMU_CTRL_ON, 0u)),
+	/* lanes: receivers on */
+	SEQ_W(RXPHY_LANE_EN, SEQ_FV(RXPHY_LANE_EN_RX_EN, 0xFu) | SEQ_FV(RXPHY_LANE_EN_CDR_EN, 0u)),
+	/* lanes: clock recovery of lane 0 on */
+	SEQ_W(RXPHY_LANE_EN, SEQ_FV(RXPHY_LANE_EN_RX_EN, 0xFu) | SEQ_FV(RXPHY_LANE_EN_CDR_EN, 1u)),
+	/* lanes: of lane 1 */
+	SEQ_W(RXPHY_LANE_EN, SEQ_FV(RXPHY_LANE_EN_RX_EN, 0xFu) | SEQ_FV(RXPHY_LANE_EN_CDR_EN, 3u)),
+	/* lanes: of lane 2 */
+	SEQ_W(RXPHY_LANE_EN, SEQ_FV(RXPHY_LANE_EN_RX_EN, 0xFu) | SEQ_FV(RXPHY_LANE_EN_CDR_EN, 7u)),
+	/* VCO gain */
+	SEQ_RMW(RXPHY_FLD_VCO, RXPHY_FLD_VCO_KVCO_MASK, SEQ_FV(RXPHY_FLD_VCO_KVCO, 1u)),
+	/* pulse divided by 3 */
+	SEQ_RMW(RXPHY_FLD_CTRL1, RXPHY_FLD_CTRL1_PULSE_DIV3_MASK,
+		SEQ_FV(RXPHY_FLD_CTRL1_PULSE_DIV3, 1u)),
+	/* usual reference of the frequency lock detector */
+	SEQ_RMW(RXPHY_ANALOG_SPARE, RXPHY_ANALOG_SPARE_FLD_REF_ALT_MASK,
+		SEQ_FV(RXPHY_ANALOG_SPARE_FLD_REF_ALT, 0u)),
+	/* charge pump and resistor of the CMU */
+	SEQ_RMW(RXPHY_CMU_CP,
+		RXPHY_CMU_CP_CP_SEL_MASK | RXPHY_CMU_CP_LARGE_R_MASK | RXPHY_CMU_CP_RS_SEL_MASK,
+		SEQ_FV(RXPHY_CMU_CP_CP_SEL, 2u) | SEQ_FV(RXPHY_CMU_CP_LARGE_R, 1u) |
+			SEQ_FV(RXPHY_CMU_CP_RS_SEL, 6u)),
+	/* loop of the clock recovery */
+	SEQ_W(RXPHY_CDR_LOOP, SEQ_FV(RXPHY_CDR_LOOP_CP_SMALL, 0u) |
+				      SEQ_FV(RXPHY_CDR_LOOP_LOOP_R, 4u) |
+				      SEQ_FV(RXPHY_CDR_LOOP_CP_CURRENT, 0xCu)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/rx_phy_rl6432.tsv steps 13-23, 29-38, 41-42:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_rx_way_ana[] = {
+	/* test output driven */
+	SEQ_RMW(RXPHY_CMU_TEST, RXPHY_CMU_TEST_TEST_HIZ_MASK, SEQ_FV(RXPHY_CMU_TEST_TEST_HIZ, 0u)),
+	/* range of the offset calibration */
+	SEQ_RMW(RXPHY_OFS_RANGE, RXPHY_OFS_RANGE_RANGE_MASK, SEQ_FV(RXPHY_OFS_RANGE_RANGE, 3u)),
+	/* CMU watchdog off */
+	SEQ_RMW(RXPHY_CMU_WDG, RXPHY_CMU_WDG_EN_MASK, SEQ_FV(RXPHY_CMU_WDG_EN, 0u)),
+	/* adaptation time of the frequency lock detector */
+	SEQ_RMW(RXPHY_FLD_CTRL1, RXPHY_FLD_CTRL1_ADAPT_TIME_MASK,
+		SEQ_FV(RXPHY_FLD_CTRL1_ADAPT_TIME, 2u)),
+	/* no hybrid */
+	SEQ_RMW(RXPHY_OFS_L3_ADJ, RXPHY_OFS_L3_ADJ_HYBRID_MASK,
+		SEQ_FV(RXPHY_OFS_L3_ADJ_HYBRID, 0u)),
+	/* clock buffer without hysteresis */
+	SEQ_RMW(RXPHY_CMU_CTRL, RXPHY_CMU_CTRL_CK_BUF_SEL_MASK,
+		SEQ_FV(RXPHY_CMU_CTRL_CK_BUF_SEL, 0u)),
+	/* offset calibration idle */
+	SEQ_RMW(RXPHY_OFSCAL,
+		RXPHY_OFSCAL_BACK_EN_MASK | RXPHY_OFSCAL_EN_MASK | RXPHY_OFSCAL_AUTO_MASK,
+		SEQ_FV(RXPHY_OFSCAL_BACK_EN, 1u) | SEQ_FV(RXPHY_OFSCAL_EN, 0u) |
+			SEQ_FV(RXPHY_OFSCAL_AUTO, 0u)),
+	/* digital part out of reset */
+	SEQ_RMW(RXPHY_LANE_RESET, RXPHY_LANE_RESET_RST_N_MASK,
+		SEQ_FN(RXPHY_LANE_RESET_RST_N, RXPHY_LANE_RESET_RST_N_ALL_ON)),
+	/* clock ready by hand */
+	SEQ_RMW(RXPHY_READY_CLK, RXPHY_READY_CLK_CLK_READY_MANUAL_MASK,
+		SEQ_FV(RXPHY_READY_CLK_CLK_READY_MANUAL, 1u)),
+	/* equaliser ready by hand */
+	SEQ_RMW(RXPHY_READY_EQ, RXPHY_READY_EQ_MANUAL_MASK, SEQ_FV(RXPHY_READY_EQ_MANUAL, 1u)),
+	/* data ready by hand */
+	SEQ_RMW(RXPHY_READY_DATA, RXPHY_READY_DATA_MANUAL_MASK,
+		SEQ_FV(RXPHY_READY_DATA_MANUAL, 1u)),
+	/* analog clock recovery of lane 2, not of the clock lane */
+	SEQ_RMW(RXPHY_OFS_L2, RXPHY_OFS_L2_ANALOG_CDR_L32_MASK,
+		SEQ_FV(RXPHY_OFS_L2_ANALOG_CDR_L32, 1u)),
+	/* analog clock recovery of the lanes 1 and 0 */
+	SEQ_RMW(RXPHY_OFS_L3, RXPHY_OFS_L3_ANALOG_CDR_L10_MASK,
+		SEQ_FV(RXPHY_OFS_L3_ANALOG_CDR_L10, 3u)),
+	/* CMU off, lane 2 not the reference path */
+	SEQ_RMW(RXPHY_CMU_CTRL,
+		RXPHY_CMU_CTRL_ON_MASK | RXPHY_CMU_CTRL_SPARE6_MASK | RXPHY_CMU_CTRL_REF_SEL_MASK |
+			RXPHY_CMU_CTRL_LANE2_REF_MASK,
+		SEQ_FV(RXPHY_CMU_CTRL_ON, 0u) | SEQ_FV(RXPHY_CMU_CTRL_SPARE6, 0u) |
+			SEQ_FV(RXPHY_CMU_CTRL_REF_SEL, 1u) | SEQ_FV(RXPHY_CMU_CTRL_LANE2_REF, 0u)),
+	/* lanes: receivers on */
+	SEQ_W(RXPHY_LANE_EN, SEQ_FV(RXPHY_LANE_EN_RX_EN, 0xFu) | SEQ_FV(RXPHY_LANE_EN_CDR_EN, 0u)),
+	/* lanes: clock recovery of lane 0 on */
+	SEQ_W(RXPHY_LANE_EN, SEQ_FV(RXPHY_LANE_EN_RX_EN, 0xFu) | SEQ_FV(RXPHY_LANE_EN_CDR_EN, 1u)),
+	/* lanes: of lane 1 */
+	SEQ_W(RXPHY_LANE_EN, SEQ_FV(RXPHY_LANE_EN_RX_EN, 0xFu) | SEQ_FV(RXPHY_LANE_EN_CDR_EN, 3u)),
+	/* lanes: of lane 2 */
+	SEQ_W(RXPHY_LANE_EN, SEQ_FV(RXPHY_LANE_EN_RX_EN, 0xFu) | SEQ_FV(RXPHY_LANE_EN_CDR_EN, 7u)),
+	/* VCO gain */
+	SEQ_RMW(RXPHY_FLD_VCO, RXPHY_FLD_VCO_KVCO_MASK, SEQ_FV(RXPHY_FLD_VCO_KVCO, 1u)),
+	/* pulse divided by 3 */
+	SEQ_RMW(RXPHY_FLD_CTRL1, RXPHY_FLD_CTRL1_PULSE_DIV3_MASK,
+		SEQ_FV(RXPHY_FLD_CTRL1_PULSE_DIV3, 1u)),
+	/* usual reference of the frequency lock detector */
+	SEQ_RMW(RXPHY_ANALOG_SPARE, RXPHY_ANALOG_SPARE_FLD_REF_ALT_MASK,
+		SEQ_FV(RXPHY_ANALOG_SPARE_FLD_REF_ALT, 0u)),
+	/* charge pump and resistor of the CMU */
+	SEQ_RMW(RXPHY_CMU_CP,
+		RXPHY_CMU_CP_CP_SEL_MASK | RXPHY_CMU_CP_LARGE_R_MASK | RXPHY_CMU_CP_RS_SEL_MASK,
+		SEQ_FV(RXPHY_CMU_CP_CP_SEL, 0u) | SEQ_FV(RXPHY_CMU_CP_LARGE_R, 0u) |
+			SEQ_FV(RXPHY_CMU_CP_RS_SEL, 3u)),
+	/* loop of the clock recovery */
+	SEQ_W(RXPHY_CDR_LOOP, SEQ_FV(RXPHY_CDR_LOOP_CP_SMALL, 0u) |
+				      SEQ_FV(RXPHY_CDR_LOOP_LOOP_R, 5u) |
+				      SEQ_FV(RXPHY_CDR_LOOP_CP_CURRENT, 5u)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/rx_phy_rl6432.tsv steps 43-125:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_rx_lock[] = {
+	/* no differential gain */
+	SEQ_RMW(RXPHY_KD_KI_L3,
+		RXPHY_KD_KI_L3_KD_L0_MASK | RXPHY_KD_KI_L3_KD_L1_MASK | RXPHY_KD_KI_L3_KD_L2_MASK |
+			RXPHY_KD_KI_L3_KD_L3_MASK,
+		SEQ_FV(RXPHY_KD_KI_L3_KD_L0, 0u) | SEQ_FV(RXPHY_KD_KI_L3_KD_L1, 0u) |
+			SEQ_FV(RXPHY_KD_KI_L3_KD_L2, 0u) | SEQ_FV(RXPHY_KD_KI_L3_KD_L3, 0u)),
+	/* no integral gain, lane 0 */
+	SEQ_RMW(RXPHY_KI_L0, RXPHY_KI_L0_KI_MASK, SEQ_FV(RXPHY_KI_L0_KI, 0u)),
+	/* no integral gain, lane 1 */
+	SEQ_RMW(RXPHY_KI_L1, RXPHY_KI_L1_KI_MASK, SEQ_FV(RXPHY_KI_L1_KI, 0u)),
+	/* no integral gain, lane 2 */
+	SEQ_RMW(RXPHY_KI_L2, RXPHY_KI_L2_KI_MASK, SEQ_FV(RXPHY_KI_L2_KI, 0u)),
+	/* proportional gain, lane 0 */
+	SEQ_WP(RXPHY_KP_L0, SEQ_RX_LOCK_P_KP),
+	/* proportional gain, lane 1 */
+	SEQ_WP(RXPHY_KP_L1, SEQ_RX_LOCK_P_KP),
+	/* proportional gain, lane 2 */
+	SEQ_WP(RXPHY_KP_L2, SEQ_RX_LOCK_P_KP),
+	/* high bits of the two dividers */
+	SEQ_RMW(RXPHY_FLD_CTRL1, RXPHY_FLD_CTRL1_REF_DIV_HI_MASK | RXPHY_FLD_CTRL1_CDR_DIV_HI_MASK,
+		SEQ_FV(RXPHY_FLD_CTRL1_REF_DIV_HI, 0u) | SEQ_FV(RXPHY_FLD_CTRL1_CDR_DIV_HI, 1u)),
+	/* reference divider of the frequency lock detector */
+	SEQ_WP(RXPHY_FLD_REF_DIV, SEQ_RX_LOCK_P_REF_DIV),
+	/* its divider of the recovered clock */
+	SEQ_WP(RXPHY_FLD_CDR_DIV, SEQ_RX_LOCK_P_CDR_DIV),
+	/* predivider of the CMU */
+	SEQ_RMWP(RXPHY_CMU_PREDIV, RXPHY_CMU_PREDIV_PREDIV_SEL_MASK, SEQ_RX_LOCK_P_PREDIV),
+	/* divider N of the CMU */
+	SEQ_WP(RXPHY_CMU_DIVN, SEQ_RX_LOCK_P_DIVN),
+	/* output divider */
+	SEQ_RMWP(RXPHY_TAP_RATE, RXPHY_TAP_RATE_RATE_DIV_MASK, SEQ_RX_LOCK_P_RATE_DIV),
+	/* rate of the digital clock recovery */
+	SEQ_RMWP(RXPHY_RATE_SEL, RXPHY_RATE_SEL_RATE_MASK, SEQ_RX_LOCK_P_RATE_SEL),
+	/* clock out low */
+	SEQ_RMW(RXPHY_READY_CLK, RXPHY_READY_CLK_CLK_OUT_MANUAL_MASK,
+		SEQ_FV(RXPHY_READY_CLK_CLK_OUT_MANUAL, 0u)),
+	/* equaliser ready low */
+	SEQ_RMW(RXPHY_READY_EQ, RXPHY_READY_EQ_MANUAL_EN_MASK,
+		SEQ_FV(RXPHY_READY_EQ_MANUAL_EN, 0u)),
+	/* data ready low */
+	SEQ_RMW(RXPHY_READY_DATA, RXPHY_READY_DATA_MANUAL_EN_MASK,
+		SEQ_FV(RXPHY_READY_DATA_MANUAL_EN, 0u)),
+	/* lane 0 by hand, equaliser and data off, no lane watchdog */
+	SEQ_W(RXPHY_CDR_PATH, SEQ_FV(RXPHY_CDR_PATH_LANE_WDG, 0u) |
+				      SEQ_FV(RXPHY_CDR_PATH_DATA_OUT_L0, 0u) |
+				      SEQ_FV(RXPHY_CDR_PATH_DATA_MANUAL_L0, 1u) |
+				      SEQ_FV(RXPHY_CDR_PATH_EQ_OUT_L0, 0u) |
+				      SEQ_FV(RXPHY_CDR_PATH_EQ_MANUAL_L0, 1u)),
+	/* all lanes in reset */
+	SEQ_W(RXPHY_RESET,
+	      SEQ_FV(RXPHY_RESET_RST_N_L3, 0u) | SEQ_FV(RXPHY_RESET_RST_N_L2, 0u) |
+		      SEQ_FV(RXPHY_RESET_RST_N_L1, 0u) | SEQ_FV(RXPHY_RESET_RST_N_L0, 0u) |
+		      SEQ_FV(RXPHY_RESET_CDR_RST_N_L3, 0u) | SEQ_FV(RXPHY_RESET_CDR_RST_N_L2, 0u) |
+		      SEQ_FV(RXPHY_RESET_CDR_RST_N_L1, 0u) | SEQ_FV(RXPHY_RESET_CDR_RST_N_L0, 0u)),
+	/* lanes out of reset, their clock recovery not yet */
+	SEQ_W(RXPHY_RESET,
+	      SEQ_FV(RXPHY_RESET_RST_N_L3, 1u) | SEQ_FV(RXPHY_RESET_RST_N_L2, 1u) |
+		      SEQ_FV(RXPHY_RESET_RST_N_L1, 1u) | SEQ_FV(RXPHY_RESET_RST_N_L0, 1u) |
+		      SEQ_FV(RXPHY_RESET_CDR_RST_N_L3, 0u) | SEQ_FV(RXPHY_RESET_CDR_RST_N_L2, 0u) |
+		      SEQ_FV(RXPHY_RESET_CDR_RST_N_L1, 0u) | SEQ_FV(RXPHY_RESET_CDR_RST_N_L0, 0u)),
+	/* timer and gain step on, run length check off, lane 0 */
+	SEQ_RMW(RXPHY_DFE_L0_CTRL,
+		RXPHY_DFE_L0_CTRL_TIMER_EN_MASK | RXPHY_DFE_L0_CTRL_GAIN_STEP_MASK |
+			RXPHY_DFE_L0_CTRL_RUN_EN_MASK | RXPHY_DFE_L0_CTRL_RUN_BLANK_MASK,
+		SEQ_FV(RXPHY_DFE_L0_CTRL_TIMER_EN, 1u) | SEQ_FV(RXPHY_DFE_L0_CTRL_GAIN_STEP, 2u) |
+			SEQ_FV(RXPHY_DFE_L0_CTRL_RUN_EN, 0u) |
+			SEQ_FV(RXPHY_DFE_L0_CTRL_RUN_BLANK, 0u)),
+	/* timer and gain step on, run length check off, lane 1 */
+	SEQ_RMW(RXPHY_DFE_L1_CTRL,
+		RXPHY_DFE_L1_CTRL_TIMER_EN_MASK | RXPHY_DFE_L1_CTRL_GAIN_STEP_MASK |
+			RXPHY_DFE_L1_CTRL_RUN_EN_MASK | RXPHY_DFE_L1_CTRL_RUN_BLANK_MASK,
+		SEQ_FV(RXPHY_DFE_L1_CTRL_TIMER_EN, 1u) | SEQ_FV(RXPHY_DFE_L1_CTRL_GAIN_STEP, 2u) |
+			SEQ_FV(RXPHY_DFE_L1_CTRL_RUN_EN, 0u) |
+			SEQ_FV(RXPHY_DFE_L1_CTRL_RUN_BLANK, 0u)),
+	/* timer and gain step on, run length check off, lane 2 */
+	SEQ_RMW(RXPHY_DFE_L2_CTRL,
+		RXPHY_DFE_L2_CTRL_TIMER_EN_MASK | RXPHY_DFE_L2_CTRL_GAIN_STEP_MASK |
+			RXPHY_DFE_L2_CTRL_RUN_EN_MASK | RXPHY_DFE_L2_CTRL_RUN_BLANK_MASK,
+		SEQ_FV(RXPHY_DFE_L2_CTRL_TIMER_EN, 1u) | SEQ_FV(RXPHY_DFE_L2_CTRL_GAIN_STEP, 2u) |
+			SEQ_FV(RXPHY_DFE_L2_CTRL_RUN_EN, 0u) |
+			SEQ_FV(RXPHY_DFE_L2_CTRL_RUN_BLANK, 0u)),
+	/* mode of the adaptation */
+	SEQ_WP(RXPHY_DFE_MODE, SEQ_RX_LOCK_P_MODE),
+	/* delays */
+	SEQ_W(RXPHY_DFE_DELAYS, SEQ_FV(RXPHY_DFE_DELAYS_TAP24_DELAY, 0u) |
+					SEQ_FV(RXPHY_DFE_DELAYS_LE_DELAY, 0u) |
+					SEQ_FV(RXPHY_DFE_DELAYS_SERVO_DELAY, 1u)),
+	/* gains of the taps 0 and 1 */
+	SEQ_W(RXPHY_DFE_GAIN0, SEQ_FV(RXPHY_DFE_GAIN0_TAP0, 2u) | SEQ_FV(RXPHY_DFE_GAIN0_TAP1, 1u) |
+				       SEQ_FV(RXPHY_DFE_GAIN0_SERVO_TRANS, 0u) |
+				       SEQ_FV(RXPHY_DFE_GAIN0_LAST_NOTRANS, 0u)),
+	/* gains of the taps 2 and 3 */
+	SEQ_W(RXPHY_DFE_GAIN1, SEQ_FV(RXPHY_DFE_GAIN1_TAP2, 1u) | SEQ_FV(RXPHY_DFE_GAIN1_TAP3, 1u) |
+				       SEQ_FV(RXPHY_DFE_GAIN1_TAP1_TRANS, 1u) |
+				       SEQ_FV(RXPHY_DFE_GAIN1_TAP0_TRANS, 0u)),
+	/* gains of tap 4 and the servo */
+	SEQ_W(RXPHY_DFE_GAIN2, SEQ_FV(RXPHY_DFE_GAIN2_TAP4, 1u) |
+				       SEQ_FV(RXPHY_DFE_GAIN2_SERVO, 2u) |
+				       SEQ_FV(RXPHY_DFE_GAIN2_RUN_SEL, 0u)),
+	/* gains of the linear equaliser */
+	SEQ_W(RXPHY_DFE_GAIN3, SEQ_FV(RXPHY_DFE_GAIN3_LE1, 2u) | SEQ_FV(RXPHY_DFE_GAIN3_LE2, 6u) |
+				       SEQ_FV(RXPHY_DFE_GAIN3_LE2_SIGN, 0u) |
+				       SEQ_FV(RXPHY_DFE_GAIN3_SPARE0, 0u)),
+	/* gain of the linear equaliser before the taps */
+	SEQ_W(RXPHY_DFE_LE_PRE,
+	      SEQ_FV(RXPHY_DFE_LE_PRE_LE_SIGN, 0u) | SEQ_FV(RXPHY_DFE_LE_PRE_LE_GAIN, 6u)),
+	/* limits: threshold, tap 0 */
+	SEQ_W(RXPHY_DFE_LIMIT0,
+	      SEQ_FV(RXPHY_DFE_LIMIT0_VTH_LOW, 1u) | SEQ_FV(RXPHY_DFE_LIMIT0_TAP0_MAX, 0x15u)),
+	/* limit: tap 1 */
+	SEQ_WP(RXPHY_DFE_LIMIT1, SEQ_RX_LOCK_P_TAP1_LIMIT),
+	/* limits: tap 2 */
+	SEQ_W(RXPHY_DFE_LIMIT2,
+	      SEQ_FV(RXPHY_DFE_LIMIT2_TAP2_MAX, 0xAu) | SEQ_FV(RXPHY_DFE_LIMIT2_TAP2_MIN_HI, 1u)),
+	/* limits: tap 2, tap 3 */
+	SEQ_W(RXPHY_DFE_LIMIT3, SEQ_FV(RXPHY_DFE_LIMIT3_TAP2_MIN_LO, 2u) |
+					SEQ_FV(RXPHY_DFE_LIMIT3_SPARE5, 0u) |
+					SEQ_FV(RXPHY_DFE_LIMIT3_TAP3_MAX, 0u)),
+	/* limits: tap 3, tap 4 */
+	SEQ_W(RXPHY_DFE_LIMIT4,
+	      SEQ_FV(RXPHY_DFE_LIMIT4_TAP3_MIN, 3u) | SEQ_FV(RXPHY_DFE_LIMIT4_TAP4_MAX_HI, 0u)),
+	/* limits: tap 4 */
+	SEQ_W(RXPHY_DFE_LIMIT5, SEQ_FV(RXPHY_DFE_LIMIT5_TAP4_MAX_LO, 0u) |
+					SEQ_FV(RXPHY_DFE_LIMIT5_SPARE5, 0u) |
+					SEQ_FV(RXPHY_DFE_LIMIT5_TAP4_MIN, 3u)),
+	/* low threshold of tap 0 */
+	SEQ_RMW(RXPHY_DFE_RESET, RXPHY_DFE_RESET_TAP0_LOW_MASK,
+		SEQ_FV(RXPHY_DFE_RESET_TAP0_LOW, 0xAu)),
+	/* limits of the threshold */
+	SEQ_W(RXPHY_DFE_VTH_LIMIT,
+	      SEQ_FV(RXPHY_DFE_VTH_LIMIT_VTH_MAX, 6u) | SEQ_FV(RXPHY_DFE_VTH_LIMIT_VTH_MIN, 0u)),
+	/* dividers of the servo and the threshold */
+	SEQ_W(RXPHY_DFE_DIV0,
+	      SEQ_FV(RXPHY_DFE_DIV0_SERVO, 0x28u) | SEQ_FV(RXPHY_DFE_DIV0_VTH_HI, 3u)),
+	/* dividers of the threshold and the taps */
+	SEQ_W(RXPHY_DFE_DIV1, SEQ_FV(RXPHY_DFE_DIV1_VTH_LO, 3u) | SEQ_FV(RXPHY_DFE_DIV1_TAP, 0xAu)),
+	/* servo and tap 0 also without a transition */
+	SEQ_W(RXPHY_DFE_TRANS,
+	      SEQ_FV(RXPHY_DFE_TRANS_SERVO_NOTRANS, 1u) | SEQ_FV(RXPHY_DFE_TRANS_TAP0_NOTRANS, 1u)),
+	/* no blanking, lane 0 */
+	SEQ_W(RXPHY_DFE_L0_BLANK,
+	      SEQ_FV(RXPHY_DFE_L0_BLANK_INVERSE, 0u) | SEQ_FV(RXPHY_DFE_L0_BLANK_EN, 0u)),
+	/* no blanking, lane 1 */
+	SEQ_W(RXPHY_DFE_L1_BLANK,
+	      SEQ_FV(RXPHY_DFE_L1_BLANK_INVERSE, 0u) | SEQ_FV(RXPHY_DFE_L1_BLANK_EN, 0u)),
+	/* no blanking, lane 2 */
+	SEQ_W(RXPHY_DFE_L2_BLANK,
+	      SEQ_FV(RXPHY_DFE_L2_BLANK_INVERSE, 0u) | SEQ_FV(RXPHY_DFE_L2_BLANK_EN, 0u)),
+	/* start value of the linear equaliser, lane 0 */
+	SEQ_WP(RXPHY_DFE_L0_LE_INIT, SEQ_RX_LOCK_P_LE_INIT),
+	/* start value of the linear equaliser, lane 1 */
+	SEQ_WP(RXPHY_DFE_L1_LE_INIT, SEQ_RX_LOCK_P_LE_INIT),
+	/* start value of the linear equaliser, lane 2 */
+	SEQ_WP(RXPHY_DFE_L2_LE_INIT, SEQ_RX_LOCK_P_LE_INIT),
+	/* start value of tap 1, lane 0 */
+	SEQ_WP(RXPHY_DFE_L0_INIT3, SEQ_RX_LOCK_P_TAP1_INIT),
+	/* start value of tap 1, lane 1 */
+	SEQ_WP(RXPHY_DFE_L1_INIT3, SEQ_RX_LOCK_P_TAP1_INIT),
+	/* start value of tap 1, lane 2 */
+	SEQ_WP(RXPHY_DFE_L2_INIT3, SEQ_RX_LOCK_P_TAP1_INIT),
+	/* start value of the servo, lane 0 */
+	SEQ_W(RXPHY_DFE_L0_INIT1, SEQ_FV(RXPHY_DFE_L0_INIT1_LE_MIN_HI, 1u) |
+					  SEQ_FV(RXPHY_DFE_L0_INIT1_LE_INIT_HI, 0u) |
+					  SEQ_FV(RXPHY_DFE_L0_INIT1_SPARE5, 0u) |
+					  SEQ_FV(RXPHY_DFE_L0_INIT1_SERVO_INIT, 0x10u)),
+	/* start value of the servo, lane 1 */
+	SEQ_W(RXPHY_DFE_L1_INIT1, SEQ_FV(RXPHY_DFE_L1_INIT1_LE_MIN_HI, 1u) |
+					  SEQ_FV(RXPHY_DFE_L1_INIT1_LE_INIT_HI, 0u) |
+					  SEQ_FV(RXPHY_DFE_L1_INIT1_SPARE5, 0u) |
+					  SEQ_FV(RXPHY_DFE_L1_INIT1_SERVO_INIT, 0x10u)),
+	/* start value of the servo, lane 2 */
+	SEQ_W(RXPHY_DFE_L2_INIT1, SEQ_FV(RXPHY_DFE_L2_INIT1_LE_MIN_HI, 1u) |
+					  SEQ_FV(RXPHY_DFE_L2_INIT1_LE_INIT_HI, 0u) |
+					  SEQ_FV(RXPHY_DFE_L2_INIT1_SPARE5, 0u) |
+					  SEQ_FV(RXPHY_DFE_L2_INIT1_SERVO_INIT, 0x10u)),
+	/* start value of tap 0, lane 0 */
+	SEQ_W(RXPHY_DFE_L0_INIT2,
+	      SEQ_FV(RXPHY_DFE_L0_INIT2_SPARE7_5, 0u) | SEQ_FV(RXPHY_DFE_L0_INIT2_TAP0_INIT, 0xFu)),
+	/* start value of tap 0, lane 1 */
+	SEQ_W(RXPHY_DFE_L1_INIT2,
+	      SEQ_FV(RXPHY_DFE_L1_INIT2_SPARE7_5, 0u) | SEQ_FV(RXPHY_DFE_L1_INIT2_TAP0_INIT, 0xFu)),
+	/* start value of tap 0, lane 2 */
+	SEQ_W(RXPHY_DFE_L2_INIT2,
+	      SEQ_FV(RXPHY_DFE_L2_INIT2_SPARE7_5, 0u) | SEQ_FV(RXPHY_DFE_L2_INIT2_TAP0_INIT, 0xFu)),
+	/* start value of tap 2, lane 0 */
+	SEQ_W(RXPHY_DFE_L0_INIT4,
+	      SEQ_FV(RXPHY_DFE_L0_INIT4_SPARE7_6, 0u) | SEQ_FV(RXPHY_DFE_L0_INIT4_TAP2_INIT, 0u)),
+	/* start value of tap 2, lane 1 */
+	SEQ_W(RXPHY_DFE_L1_INIT4,
+	      SEQ_FV(RXPHY_DFE_L1_INIT4_SPARE7_6, 0u) | SEQ_FV(RXPHY_DFE_L1_INIT4_TAP2_INIT, 0u)),
+	/* start value of tap 2, lane 2 */
+	SEQ_W(RXPHY_DFE_L2_INIT4,
+	      SEQ_FV(RXPHY_DFE_L2_INIT4_SPARE7_6, 0u) | SEQ_FV(RXPHY_DFE_L2_INIT4_TAP2_INIT, 0u)),
+	/* start value of tap 3, lane 0 */
+	SEQ_W(RXPHY_DFE_L0_INIT5,
+	      SEQ_FV(RXPHY_DFE_L0_INIT5_SPARE7_6, 0u) | SEQ_FV(RXPHY_DFE_L0_INIT5_TAP3_INIT, 0u)),
+	/* start value of tap 3, lane 1 */
+	SEQ_W(RXPHY_DFE_L1_INIT5,
+	      SEQ_FV(RXPHY_DFE_L1_INIT5_SPARE7_6, 0u) | SEQ_FV(RXPHY_DFE_L1_INIT5_TAP3_INIT, 0u)),
+	/* start value of tap 3, lane 2 */
+	SEQ_W(RXPHY_DFE_L2_INIT5,
+	      SEQ_FV(RXPHY_DFE_L2_INIT5_SPARE7_6, 0u) | SEQ_FV(RXPHY_DFE_L2_INIT5_TAP3_INIT, 0u)),
+	/* start value of tap 4, lane 0 */
+	SEQ_W(RXPHY_DFE_L0_INIT6,
+	      SEQ_FV(RXPHY_DFE_L0_INIT6_SPARE7_6, 0u) | SEQ_FV(RXPHY_DFE_L0_INIT6_TAP4_INIT, 0u)),
+	/* start value of tap 4, lane 1 */
+	SEQ_W(RXPHY_DFE_L1_INIT6,
+	      SEQ_FV(RXPHY_DFE_L1_INIT6_SPARE7_6, 0u) | SEQ_FV(RXPHY_DFE_L1_INIT6_TAP4_INIT, 0u)),
+	/* start value of tap 4, lane 2 */
+	SEQ_W(RXPHY_DFE_L2_INIT6,
+	      SEQ_FV(RXPHY_DFE_L2_INIT6_SPARE7_6, 0u) | SEQ_FV(RXPHY_DFE_L2_INIT6_TAP4_INIT, 0u)),
+	/* start value of the threshold, lane 0 */
+	SEQ_W(RXPHY_DFE_L0_INIT7,
+	      SEQ_FV(RXPHY_DFE_L0_INIT7_SPARE7_4, 0u) | SEQ_FV(RXPHY_DFE_L0_INIT7_VTH_INIT, 4u)),
+	/* start value of the threshold, lane 1 */
+	SEQ_W(RXPHY_DFE_L1_INIT7,
+	      SEQ_FV(RXPHY_DFE_L1_INIT7_SPARE7_4, 0u) | SEQ_FV(RXPHY_DFE_L1_INIT7_VTH_INIT, 4u)),
+	/* start value of the threshold, lane 2 */
+	SEQ_W(RXPHY_DFE_L2_INIT7,
+	      SEQ_FV(RXPHY_DFE_L2_INIT7_SPARE7_4, 0u) | SEQ_FV(RXPHY_DFE_L2_INIT7_VTH_INIT, 4u)),
+	/* start values loaded, lane 0 */
+	SEQ_W(RXPHY_DFE_L0_LOAD, SEQ_FV(RXPHY_DFE_L0_LOAD_LOAD, 0xFFu)),
+	/* start values loaded, lane 1 */
+	SEQ_W(RXPHY_DFE_L1_LOAD, SEQ_FV(RXPHY_DFE_L1_LOAD_LOAD, 0xFFu)),
+	/* start values loaded, lane 2 */
+	SEQ_W(RXPHY_DFE_L2_LOAD, SEQ_FV(RXPHY_DFE_L2_LOAD_LOAD, 0xFFu)),
+	/* load off, lane 0 */
+	SEQ_W(RXPHY_DFE_L0_LOAD, SEQ_FV(RXPHY_DFE_L0_LOAD_LOAD, 0u)),
+	/* load off, lane 1 */
+	SEQ_W(RXPHY_DFE_L1_LOAD, SEQ_FV(RXPHY_DFE_L1_LOAD_LOAD, 0u)),
+	/* load off, lane 2 */
+	SEQ_W(RXPHY_DFE_L2_LOAD, SEQ_FV(RXPHY_DFE_L2_LOAD_LOAD, 0u)),
+	/* adaptation in reset */
+	SEQ_RMW(RXPHY_DFE_RESET,
+		RXPHY_DFE_RESET_RST_N_L3_MASK | RXPHY_DFE_RESET_RST_N_L2_MASK |
+			RXPHY_DFE_RESET_RST_N_L1_MASK | RXPHY_DFE_RESET_RST_N_L0_MASK,
+		SEQ_FV(RXPHY_DFE_RESET_RST_N_L3, 0u) | SEQ_FV(RXPHY_DFE_RESET_RST_N_L2, 0u) |
+			SEQ_FV(RXPHY_DFE_RESET_RST_N_L1, 0u) |
+			SEQ_FV(RXPHY_DFE_RESET_RST_N_L0, 0u)),
+	/* adaptation out of reset */
+	SEQ_RMW(RXPHY_DFE_RESET,
+		RXPHY_DFE_RESET_RST_N_L3_MASK | RXPHY_DFE_RESET_RST_N_L2_MASK |
+			RXPHY_DFE_RESET_RST_N_L1_MASK | RXPHY_DFE_RESET_RST_N_L0_MASK,
+		SEQ_FV(RXPHY_DFE_RESET_RST_N_L3, 1u) | SEQ_FV(RXPHY_DFE_RESET_RST_N_L2, 1u) |
+			SEQ_FV(RXPHY_DFE_RESET_RST_N_L1, 1u) |
+			SEQ_FV(RXPHY_DFE_RESET_RST_N_L0, 1u)),
+	/* all loops off, lane 0 */
+	SEQ_W(RXPHY_DFE_L0_ADAPT, SEQ_FV(RXPHY_DFE_L0_ADAPT_EN, 0u)),
+	/* all loops off, lane 1 */
+	SEQ_W(RXPHY_DFE_L1_ADAPT, SEQ_FV(RXPHY_DFE_L1_ADAPT_EN, 0u)),
+	/* all loops off, lane 2 */
+	SEQ_W(RXPHY_DFE_L2_ADAPT, SEQ_FV(RXPHY_DFE_L2_ADAPT_EN, 0u)),
+	/* taps on */
+	SEQ_RMW(RXPHY_TAP_RATE, RXPHY_TAP_RATE_TAP_EN_MASK, SEQ_FV(RXPHY_TAP_RATE_TAP_EN, 0x1Fu)),
+	/* delay and boost of the linear equaliser */
+	SEQ_WP(RXPHY_DFE_DELAY, SEQ_RX_LOCK_P_DELAY),
+	/* its load and current */
+	SEQ_WP(RXPHY_LE_LOAD, SEQ_RX_LOCK_P_LOAD),
+	/* usual gain of the summing stage */
+	SEQ_RMW(RXPHY_BIAS_BOOST, RXPHY_BIAS_BOOST_SUM_HIGH_GAIN_MASK,
+		SEQ_FV(RXPHY_BIAS_BOOST_SUM_HIGH_GAIN, 0u)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/rx_phy_rl6432.tsv steps 126-129:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_rx_ofscal[] = {
+	/* offset calibration automatic */
+	SEQ_RMW(RXPHY_OFSCAL, RXPHY_OFSCAL_AUTO_MASK, SEQ_FV(RXPHY_OFSCAL_AUTO, 1u)),
+	/* offset calibration on */
+	SEQ_RMW(RXPHY_OFSCAL, RXPHY_OFSCAL_EN_MASK, SEQ_FV(RXPHY_OFSCAL_EN, 1u)),
+	/* off */
+	SEQ_RMW(RXPHY_OFSCAL, RXPHY_OFSCAL_EN_MASK, SEQ_FV(RXPHY_OFSCAL_EN, 0u)),
+	/* on again: it runs once */
+	SEQ_RMW(RXPHY_OFSCAL, RXPHY_OFSCAL_EN_MASK, SEQ_FV(RXPHY_OFSCAL_EN, 1u)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/rx_phy_rl6432.tsv steps 131-133, 136-137:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_rx_fld[] = {
+	/* frequency lock detector automatic, charge pump step on */
+	SEQ_RMW(RXPHY_FLD_CTRL0,
+		RXPHY_FLD_CTRL0_AUTO_MASK | RXPHY_FLD_CTRL0_ADAPT_MANUAL_MASK |
+			RXPHY_FLD_CTRL0_CP_MANUAL_MASK | RXPHY_FLD_CTRL0_ADAPT_EQ_OFF_MASK |
+			RXPHY_FLD_CTRL0_XTAL_EN_MASK | RXPHY_FLD_CTRL0_CP_ADJ_EN_MASK,
+		SEQ_FV(RXPHY_FLD_CTRL0_AUTO, 1u) | SEQ_FV(RXPHY_FLD_CTRL0_ADAPT_MANUAL, 0u) |
+			SEQ_FV(RXPHY_FLD_CTRL0_CP_MANUAL, 0u) |
+			SEQ_FV(RXPHY_FLD_CTRL0_ADAPT_EQ_OFF, 0u) |
+			SEQ_FV(RXPHY_FLD_CTRL0_XTAL_EN, 0u) |
+			SEQ_FV(RXPHY_FLD_CTRL0_CP_ADJ_EN, 1u)),
+	/* wide temperature range */
+	SEQ_RMW(RXPHY_VCO_BAND_L3, RXPHY_VCO_BAND_L3_WIDE_TEMP_MASK,
+		SEQ_FV(RXPHY_VCO_BAND_L3_WIDE_TEMP, 1u)),
+	/* common mode of the VCO */
+	SEQ_RMW(RXPHY_FLD_VCO, RXPHY_FLD_VCO_VCM_MASK, SEQ_FV(RXPHY_FLD_VCO_VCM, 3u)),
+	/* frequency lock detector in reset */
+	SEQ_RMW(RXPHY_FLD_CTRL1, RXPHY_FLD_CTRL1_RST_N_MASK, SEQ_FV(RXPHY_FLD_CTRL1_RST_N, 0u)),
+	/* and out of it: it finds the band of the VCO */
+	SEQ_RMW(RXPHY_FLD_CTRL1, RXPHY_FLD_CTRL1_RST_N_MASK, SEQ_FV(RXPHY_FLD_CTRL1_RST_N, 1u)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/rx_phy_rl6432.tsv steps 131-137:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_rx_fld_ana[] = {
+	/* frequency lock detector automatic, charge pump step on */
+	SEQ_RMW(RXPHY_FLD_CTRL0,
+		RXPHY_FLD_CTRL0_AUTO_MASK | RXPHY_FLD_CTRL0_ADAPT_MANUAL_MASK |
+			RXPHY_FLD_CTRL0_CP_MANUAL_MASK | RXPHY_FLD_CTRL0_ADAPT_EQ_OFF_MASK |
+			RXPHY_FLD_CTRL0_XTAL_EN_MASK | RXPHY_FLD_CTRL0_CP_ADJ_EN_MASK,
+		SEQ_FV(RXPHY_FLD_CTRL0_AUTO, 1u) | SEQ_FV(RXPHY_FLD_CTRL0_ADAPT_MANUAL, 0u) |
+			SEQ_FV(RXPHY_FLD_CTRL0_CP_MANUAL, 0u) |
+			SEQ_FV(RXPHY_FLD_CTRL0_ADAPT_EQ_OFF, 0u) |
+			SEQ_FV(RXPHY_FLD_CTRL0_XTAL_EN, 0u) |
+			SEQ_FV(RXPHY_FLD_CTRL0_CP_ADJ_EN, 1u)),
+	/* wide temperature range */
+	SEQ_RMW(RXPHY_VCO_BAND_L3, RXPHY_VCO_BAND_L3_WIDE_TEMP_MASK,
+		SEQ_FV(RXPHY_VCO_BAND_L3_WIDE_TEMP, 1u)),
+	/* common mode of the VCO */
+	SEQ_RMW(RXPHY_FLD_VCO, RXPHY_FLD_VCO_VCM_MASK, SEQ_FV(RXPHY_FLD_VCO_VCM, 3u)),
+	/* CMU on */
+	SEQ_RMW(RXPHY_CMU_CTRL, RXPHY_CMU_CTRL_ON_MASK, SEQ_FV(RXPHY_CMU_CTRL_ON, 1u)),
+	/* lane 0: watchdog and equaliser on */
+	SEQ_RMW(RXPHY_CDR_PATH, RXPHY_CDR_PATH_LANE_WDG_MASK | RXPHY_CDR_PATH_EQ_OUT_L0_MASK,
+		SEQ_FV(RXPHY_CDR_PATH_LANE_WDG, 1u) | SEQ_FV(RXPHY_CDR_PATH_EQ_OUT_L0, 1u)),
+	/* frequency lock detector in reset */
+	SEQ_RMW(RXPHY_FLD_CTRL1, RXPHY_FLD_CTRL1_RST_N_MASK, SEQ_FV(RXPHY_FLD_CTRL1_RST_N, 0u)),
+	/* and out of it: it finds the band of the VCO */
+	SEQ_RMW(RXPHY_FLD_CTRL1, RXPHY_FLD_CTRL1_RST_N_MASK, SEQ_FV(RXPHY_FLD_CTRL1_RST_N, 1u)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/rx_phy_rl6432.tsv steps 138-139:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_rx_cmu_on[] = {
+	/* CMU on */
+	SEQ_RMW(RXPHY_CMU_CTRL, RXPHY_CMU_CTRL_ON_MASK, SEQ_FV(RXPHY_CMU_CTRL_ON, 1u)),
+	/* clock recovery of the lanes out of reset */
+	SEQ_W(RXPHY_RESET,
+	      SEQ_FV(RXPHY_RESET_RST_N_L3, 1u) | SEQ_FV(RXPHY_RESET_RST_N_L2, 1u) |
+		      SEQ_FV(RXPHY_RESET_RST_N_L1, 1u) | SEQ_FV(RXPHY_RESET_RST_N_L0, 1u) |
+		      SEQ_FV(RXPHY_RESET_CDR_RST_N_L3, 1u) | SEQ_FV(RXPHY_RESET_CDR_RST_N_L2, 1u) |
+		      SEQ_FV(RXPHY_RESET_CDR_RST_N_L1, 1u) | SEQ_FV(RXPHY_RESET_CDR_RST_N_L0, 1u)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/rx_phy_rl6432.tsv steps 140-141:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_rx_eq_on[] = {
+	/* clock out */
+	SEQ_RMW(RXPHY_READY_CLK, RXPHY_READY_CLK_CLK_OUT_MANUAL_MASK,
+		SEQ_FV(RXPHY_READY_CLK_CLK_OUT_MANUAL, 1u)),
+	/* equaliser ready */
+	SEQ_RMW(RXPHY_READY_EQ, RXPHY_READY_EQ_MANUAL_EN_MASK,
+		SEQ_FV(RXPHY_READY_EQ_MANUAL_EN, 1u)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/rx_phy_rl6432.tsv steps 142-144:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_rx_adapt[] = {
+	/* loops of the adaptation, lane 0 */
+	SEQ_WP(RXPHY_DFE_L0_ADAPT, SEQ_RX_ADAPT_P_ADAPT),
+	/* loops of the adaptation, lane 1 */
+	SEQ_WP(RXPHY_DFE_L1_ADAPT, SEQ_RX_ADAPT_P_ADAPT),
+	/* loops of the adaptation, lane 2 */
+	SEQ_WP(RXPHY_DFE_L2_ADAPT, SEQ_RX_ADAPT_P_ADAPT),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/rx_phy_rl6432.tsv steps 145-147:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_rx_ana_open[] = {
+	/* the detector leaves the equaliser alone */
+	SEQ_RMW(RXPHY_FLD_CTRL0, RXPHY_FLD_CTRL0_ADAPT_EQ_OFF_MASK,
+		SEQ_FV(RXPHY_FLD_CTRL0_ADAPT_EQ_OFF, 1u)),
+	/* lane 0: equaliser off */
+	SEQ_RMW(RXPHY_CDR_PATH, RXPHY_CDR_PATH_EQ_OUT_L0_MASK,
+		SEQ_FV(RXPHY_CDR_PATH_EQ_OUT_L0, 0u)),
+	/* high gain of the summing stage */
+	SEQ_RMW(RXPHY_BIAS_BOOST, RXPHY_BIAS_BOOST_SUM_HIGH_GAIN_MASK,
+		SEQ_FV(RXPHY_BIAS_BOOST_SUM_HIGH_GAIN, 1u)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/rx_phy_rl6432.tsv steps 148-156:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_rx_ana_servo[] = {
+	/* start value of the servo, lane 0 */
+	SEQ_WP(RXPHY_DFE_L0_INIT1, SEQ_RX_ANA_SERVO_P_SERVO_L0),
+	/* start value of the servo, lane 1 */
+	SEQ_WP(RXPHY_DFE_L1_INIT1, SEQ_RX_ANA_SERVO_P_SERVO_L1),
+	/* start value of the servo, lane 2 */
+	SEQ_WP(RXPHY_DFE_L2_INIT1, SEQ_RX_ANA_SERVO_P_SERVO_L2),
+	/* start value of the servo loaded, lane 0 */
+	SEQ_W(RXPHY_DFE_L0_LOAD, SEQ_FV(RXPHY_DFE_L0_LOAD_LOAD, 0x20u)),
+	/* start value of the servo loaded, lane 1 */
+	SEQ_W(RXPHY_DFE_L1_LOAD, SEQ_FV(RXPHY_DFE_L1_LOAD_LOAD, 0x20u)),
+	/* start value of the servo loaded, lane 2 */
+	SEQ_W(RXPHY_DFE_L2_LOAD, SEQ_FV(RXPHY_DFE_L2_LOAD_LOAD, 0x20u)),
+	/* load off, lane 0 */
+	SEQ_W(RXPHY_DFE_L0_LOAD, SEQ_FV(RXPHY_DFE_L0_LOAD_LOAD, 0u)),
+	/* load off, lane 1 */
+	SEQ_W(RXPHY_DFE_L1_LOAD, SEQ_FV(RXPHY_DFE_L1_LOAD_LOAD, 0u)),
+	/* load off, lane 2 */
+	SEQ_W(RXPHY_DFE_L2_LOAD, SEQ_FV(RXPHY_DFE_L2_LOAD_LOAD, 0u)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/rx_phy_rl6432.tsv steps 157-158:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_rx_ana_wide[] = {
+	/* frequency lock detector by hand */
+	SEQ_RMW(RXPHY_FLD_CTRL0, RXPHY_FLD_CTRL0_AUTO_MASK, SEQ_FV(RXPHY_FLD_CTRL0_AUTO, 0u)),
+	/* twice the charge pump current */
+	SEQ_W(RXPHY_CDR_LOOP, SEQ_FV(RXPHY_CDR_LOOP_CP_SMALL, 0u) |
+				      SEQ_FV(RXPHY_CDR_LOOP_LOOP_R, 5u) |
+				      SEQ_FV(RXPHY_CDR_LOOP_CP_CURRENT, 0xAu)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/rx_phy_rl6432.tsv step 159:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_rx_ana_close[] = {
+	/* loops closed by hand */
+	SEQ_RMW(RXPHY_FLD_CTRL0, RXPHY_FLD_CTRL0_ADAPT_MANUAL_MASK | RXPHY_FLD_CTRL0_CP_MANUAL_MASK,
+		SEQ_FV(RXPHY_FLD_CTRL0_ADAPT_MANUAL, 1u) | SEQ_FV(RXPHY_FLD_CTRL0_CP_MANUAL, 1u)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/rx_phy_rl6432.tsv step 160:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_rx_ana_loop[] = {
+	/* the usual current again */
+	SEQ_W(RXPHY_CDR_LOOP, SEQ_FV(RXPHY_CDR_LOOP_CP_SMALL, 0u) |
+				      SEQ_FV(RXPHY_CDR_LOOP_LOOP_R, 5u) |
+				      SEQ_FV(RXPHY_CDR_LOOP_CP_CURRENT, 5u)),
+	SEQ_END,
+};
+
+/*
+ * Generated table, spec/seq/rx_phy_rl6432.tsv steps 161-162:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_rx_data_on[] = {
+	/* data out */
+	SEQ_RMW(RXPHY_CDR_PATH, RXPHY_CDR_PATH_DATA_OUT_L0_MASK,
+		SEQ_FV(RXPHY_CDR_PATH_DATA_OUT_L0, 1u)),
+	/* data ready */
+	SEQ_RMW(RXPHY_READY_DATA, RXPHY_READY_DATA_MANUAL_EN_MASK,
+		SEQ_FV(RXPHY_READY_DATA_MANUAL_EN, 1u)),
 	SEQ_END,
 };
 
@@ -145,29 +957,23 @@ SEQ_CODE const uint8_t seq_rx_porch[] = {
 };
 
 /*
- * Generated table, spec/seq/rx_measure.tsv steps 5-14:
+ * Generated table, spec/seq/rx_front_rl6432.tsv steps 2-9:
  * one step macro of lib/seq.h per step, its meaning and the source of its value above it
  */
 SEQ_CODE const uint8_t seq_meas_front[] = {
-	/* SCALER_FMTCONV_IN_SEL = 0x30 */
-	SEQ_W(SCALER_FMTCONV_IN_SEL, SEQ_FV(SCALER_FMTCONV_IN_SEL_PATH0_INPUT, 3u)),
-	/* SCALER_FMTCONV_FIFO_CTRL = 0x00 */
-	SEQ_W(SCALER_FMTCONV_FIFO_CTRL,
-	      SEQ_FV(SCALER_FMTCONV_FIFO_CTRL_DUMMY_B7_7, 0u) |
-		      SEQ_FV(SCALER_FMTCONV_FIFO_CTRL_FC_EN_FORCE_RST_N, 0u) |
-		      SEQ_FV(SCALER_FMTCONV_FIFO_CTRL_FC_EN_VS_RST, 0u) |
-		      SEQ_FV(SCALER_FMTCONV_FIFO_CTRL_CLK_GATING_DPTX, 0u) |
-		      SEQ_FV(SCALER_FMTCONV_FIFO_CTRL_DUMMY_B3_0, 0u)),
-	/* SCALER_CAP_INPUT_CTRL = 0x0C */
-	SEQ_W(SCALER_CAP_INPUT_CTRL, SEQ_FV(SCALER_CAP_INPUT_CTRL_BYTE, 0xCu)),
-	/* SCALER_DBUF_CTRL = 0x00 */
+	/* SCALER_FMTCONV_IN_SEL: format-conversion input 5, the HDMI receiver of page 71 */
+	SEQ_W(SCALER_FMTCONV_IN_SEL,
+	      SEQ_FN(SCALER_FMTCONV_IN_SEL_PATH0_INPUT, SCALER_FMTCONV_IN_SEL_PATH0_INPUT_HDMI_D2)),
+	/* SCALER_CAP_INPUT_CTRL: capture input 3, digital mode off, capture running */
+	SEQ_W(SCALER_CAP_INPUT_CTRL, SEQ_FV(SCALER_CAP_INPUT_CTRL_BYTE, 0xDu)),
+	/* SCALER_DBUF_CTRL: no double buffer triggers */
 	SEQ_W(SCALER_DBUF_CTRL, SEQ_FV(SCALER_DBUF_CTRL_BYTE, 0u)),
-	/* SCALER_CAP_DELAY_CTRL = 0x00 */
+	/* SCALER_CAP_DELAY_CTRL: no delay */
 	SEQ_W(SCALER_CAP_DELAY_CTRL, SEQ_FV(SCALER_CAP_DELAY_CTRL_HDLY_ONE, 0u) |
 					     SEQ_FV(SCALER_CAP_DELAY_CTRL_HS_SYNCEDGE, 0u) |
 					     SEQ_FV(SCALER_CAP_DELAY_CTRL_VS_SYNCEDGE, 0u) |
 					     SEQ_FV(SCALER_CAP_DELAY_CTRL_IDLY_SEL, 0u)),
-	/* SCALER_CAP_SYNC_INV = 0x00 */
+	/* SCALER_CAP_SYNC_INV: no signal inverted */
 	SEQ_W(SCALER_CAP_SYNC_INV, SEQ_FV(SCALER_CAP_SYNC_INV_SAFE_MODE, 0u) |
 					   SEQ_FV(SCALER_CAP_SYNC_INV_VSYNC_EN, 0u) |
 					   SEQ_FV(SCALER_CAP_SYNC_INV_FIELD_HS_INV, 0u) |
@@ -176,16 +982,16 @@ SEQ_CODE const uint8_t seq_meas_front[] = {
 					   SEQ_FV(SCALER_CAP_SYNC_INV_HS_INV, 0u) |
 					   SEQ_FV(SCALER_CAP_SYNC_INV_ENA_INV, 0u) |
 					   SEQ_FV(SCALER_CAP_SYNC_INV_ICLK_INV, 0u)),
-	/* SCALER_CAP_HV_DELAY = 0x00 */
+	/* SCALER_CAP_HV_DELAY: no delay, high bits */
 	SEQ_W(SCALER_CAP_HV_DELAY, SEQ_FV(SCALER_CAP_HV_DELAY_AUTO_IHS_DLY, 0u) |
 					   SEQ_FV(SCALER_CAP_HV_DELAY_AUTO_IVS_DLY, 0u) |
 					   SEQ_FV(SCALER_CAP_HV_DELAY_HS_ADJUST_CLK, 0u) |
 					   SEQ_FV(SCALER_CAP_HV_DELAY_IHS_DLY_B9, 0u) |
 					   SEQ_FV(SCALER_CAP_HV_DELAY_IVS_DLY, 0u) |
 					   SEQ_FV(SCALER_CAP_HV_DELAY_IHS_DLY_B8, 0u)),
-	/* SCALER_CAP_HS_DELAY = 0x00 */
+	/* SCALER_CAP_HS_DELAY: no delay */
 	SEQ_W(SCALER_CAP_HS_DELAY, SEQ_FV(SCALER_CAP_HS_DELAY_IHS_DLY, 0u)),
-	/* SCALER_CAP_VS_DELAY = 0x00 */
+	/* SCALER_CAP_VS_DELAY: no delay */
 	SEQ_W(SCALER_CAP_VS_DELAY, SEQ_FV(SCALER_CAP_VS_DELAY_IVS_DLY, 0u)),
 	SEQ_END,
 };

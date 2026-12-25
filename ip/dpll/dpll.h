@@ -2,7 +2,9 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Display PLL (the display clock DCLK). One variant per chip family: dpll_nf.c = N.F feedback code
- * (RL6492). Owner: svc_disp; the only writer of the DTG_DPLL_* registers. Main context only.
+ * (RL6492), dpll_mn.c = M / N divider and a downward offset (RL6432: a "code" is 32768 - offset, a
+ * trim step one part in 32768, and dpll_sleep() leaves the clock on). Owner: svc_disp; the only
+ * writer of the DTG_DPLL_* registers. Main context only.
  */
 #ifndef SILMA_IP_DPLL_H
 #define SILMA_IP_DPLL_H
@@ -29,6 +31,8 @@ void dpll_power(bool on) BANKED;
  * spec/seq/dpll_plan.tsv steps 3-12: post divider and N.F code of the clock
  * (disp_dpll_nf), the analog fields that differ (post divider, charge pump, PI current from
  * disp_dpll_analog; in place, the DPLL stays powered), code bytes, apply, spread off.
+ * A chip with CHIP_DPLL_STEPS starts its PLL anew and returns the waits between the steps: call
+ * again after that many ms, with the same clock, until STEP_DONE.
  * Context: main context, after dpll_power(true).
  * Return: STEP_DONE, or STEP_FAIL (DPLL off or clock out of range; nothing written, the code of
  * dpll_code() and dpll_trim() unchanged).

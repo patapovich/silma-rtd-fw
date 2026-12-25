@@ -9,7 +9,9 @@ documents) and writes panel/<panel>.c: one named constant per value with its mea
 derived value as its formula in C (a macro of the named inputs and the helpers of panel/panel_expr.h, exact
 unsigned long long math folded by the compiler) followed by a STATIC_ASSERT against the value computed here, and the
 struct initializer built from those names only. Formulas are parsed with ast over a small grammar (no eval of file
-text); every intermediate is checked to stay in 0 .. 2^64 - 1, so the C expression is exact. The host test
+text); every intermediate is checked to stay in 0 .. 2^64 - 1, so the C expression is exact. A panel on a second chip:
+spec/panel/<panel>_<chip>.tsv with '#@ base: <panel>.tsv' has only the rows that differ (value '-' leaves one out), its
+output is panel/<panel>_<chip>.c. The host test
 tests/host/test_panel_profile.c computes the derived values again. The member order, kinds and array sizes are read
 from struct panel_profile of panel/panel.h (no hand copy); reg: names are checked against chip/<chip>/fields.h, chip: names against
 chip/<chip>/chip_dpll_fit.h. The
@@ -31,6 +33,8 @@ import target  # noqa: E402
 
 TARGET = target.load(ROOT)
 SPEC = 'spec/panel/%s.tsv' % TARGET.panel
+if os.path.exists(os.path.join(ROOT, 'spec/panel/%s_%s.tsv' % (TARGET.panel, TARGET.chip))):
+    SPEC = 'spec/panel/%s_%s.tsv' % (TARGET.panel, TARGET.chip)      # this chip drives the panel with values of its own
 HEADER = 'panel/panel.h'      # struct panel_profile: member order, kinds and array sizes are read from here
 FIELDS = 'chip/%s/fields.h' % TARGET.chip
 CHIPFIT = 'chip/%s/chip_dpll_fit.h' % TARGET.chip  # chip: rows (tools/gen_consts.py)
@@ -117,13 +121,16 @@ def parse(text, where):
 
 def read_spec(path):
     """(rows by path in file order, meta lines)"""
-    rows, meta = {}, {}
+    rows, meta, base = {}, {}, None
     with open(path) as f:
         lines = f.read().splitlines()
     for ln in lines:
         m = META.match(ln)
         if m:
             meta[m.group(1)] = m.group(2)
+    if 'base' in meta:            # the same panel on another chip
+        base, base_meta = read_spec(os.path.join(os.path.dirname(path), meta['base']))
+        meta = dict(base_meta, **meta)
     for r in csv.DictReader((ln for ln in lines if not ln.startswith('#')), delimiter='\t'):
         p = r['path']
         if p in rows:
@@ -134,7 +141,18 @@ def read_spec(path):
     for k in ('identity', 'formulas'):
         if k not in meta:
             die('%s: no "#@ %s:" header line' % (path, k))
-    return rows, meta
+    return over(path, base, rows), meta
+
+
+def over(path, base, rows):
+    """the base's rows with those of this file in their place; a value '-' leaves the row out"""
+    if base is None:
+        return rows
+    new = [p for p in rows if p not in base]
+    if new:
+        die('%s: the base has no row %s to replace' % (path, ', '.join(new)))
+    merged = dict(base, **rows)
+    return {p: r for p, r in merged.items() if r['value'] != '-'}
 
 
 def macros(text):
@@ -249,7 +267,9 @@ def gen(spec, header_text, fields_text):
     rows, meta = read_spec(spec)
     hmac = macros(header_text)
     fmac = macros(fields_text)
-    fmac.update({m.group(1): int(m.group(2)) for m in CHIPDEFINE.finditer(read(os.path.join(ROOT, CHIPFIT)))})
+    fit = any(r['value'].startswith('chip:') for r in rows.values())
+    if fit:
+        fmac.update({m.group(1): int(m.group(2)) for m in CHIPDEFINE.finditer(read(os.path.join(ROOT, CHIPFIT)))})
     g = Gen(rows, hmac, fmac)
     body = []
     for m, typ, n in layout(header_text, hmac):
@@ -273,7 +293,7 @@ def gen(spec, header_text, fields_text):
         'generator value.' % (meta['identity'], meta['formulas']),
         COMMENT_ONE_LINE)] + [
         ' */',
-        '#include "chip_dpll_fit.h"',
+    ] + ['#include "chip_dpll_fit.h"'] * fit + [
         '#include "chip_fields.h"',
         '#include "panel/panel.h"',
         '#include "panel/panel_expr.h"',

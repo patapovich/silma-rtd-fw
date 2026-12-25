@@ -20,6 +20,9 @@
 
 static struct {
 	uint8_t err; /* E_* of the last boot clock step (E_OK = none), read by svc_disp_error() */
+#if CHIP_DPLL_STEPS
+	bool busy; /* the PLL waits between two steps */
+#endif
 } boot;
 
 /* the DCLK_UP gate bit of the INT1 handler, written with INT1 masked */
@@ -35,6 +38,33 @@ static void gate_dclk(bool up)
  * 34-47); the black background and the display CRC restart follow in svc_disp_run(): ip/scaler
  * is BANKED, and a BANKED function must not end with a BANKED call (docs/banking.md)
  */
+#if CHIP_DPLL_STEPS
+/* a call that comes while the PLL waits makes its next step (disp_boot_busy()) */
+void disp_boot_clock(void) BANKED
+{
+	uint8_t ms;
+
+	if (!boot.busy) {
+		gate_dclk(false);
+		dpll_power(false);
+		dpll_power(true);
+		boot.err = E_OK;
+	}
+	ms = dpll_set_khz_step(panel_dclk_khz());
+	boot.busy = ms != STEP_DONE && ms != STEP_FAIL;
+	if (boot.busy)
+		k_timer_start(TMR_DISP, ms);
+	else if (ms == STEP_DONE)
+		gate_dclk(true);
+	else
+		boot.err = E_ARG; /* the PLL cannot make the clock: the panel faults */
+}
+
+bool disp_boot_busy(void) BANKED
+{
+	return boot.busy;
+}
+#else
 void disp_boot_clock(void) BANKED
 {
 	gate_dclk(false);
@@ -46,6 +76,7 @@ void disp_boot_clock(void) BANKED
 	else
 		boot.err = E_ARG; /* no N.F code for the clock: gate stays down, the panel faults */
 }
+#endif
 
 /*
  * Queries of the panel service (kernel-doc at the prototypes in svc/svc.h). Thin on purpose: the

@@ -9,12 +9,13 @@ fresh generation (`make regs` regenerates them).
 The same table as pages to read, one per hardware block, is the register book `docs/regbook/rl6492/README.md`
 (`tools/gen_regbook.py`, written by `make regs` too; gate `docs` fails when it is stale).
 
-Chips: `rl6492/` (RTD2556VD, the PCB800869) and `rl6432/` (RTD2556T, compile check only, next section). The
+Chips: `rl6492/` (RTD2556VD, the PCB800869) and `rl6432/` (RTD2556T, trial images only, next section). The
 `rl6492` table holds the fields the code uses and the fields the M1b draft needs.
 
 ## Second chip (compile check)
 
-`rl6432/` is no supported chip: no image is built for it and nothing in it was seen on hardware. It serves two things.
+`rl6432/` is no supported chip yet: a board with it gets the first image and the trial image only (docs/porting-guide.md,
+section 5). Its table serves two things.
 
 - **The layer rule has a compiler behind it.** Gate `chipcompile` (`tools/gates/gate_chipcompile.sh`, alone: `make
   compile-rl6432`) compiles every `svc/` and `lib/` module of a build against `chip/rl6432/`. An address-named macro
@@ -33,7 +34,7 @@ What a row of `rl6432/regs.tsv` says and does not say:
 
 - The layout and the reset values come from the register databases (`own-die-db`, or `same-name-same-address` on pages 9C and
   9D, which the database of the die lacks). A field name shared with the RL6492 table is there only where the bits agree.
-- Named values are those Silma uses on the RL6492. None was tried on this die.
+- Named values are those Silma uses on the RL6492, unless the row's evidence names a bench run of this die.
 - The HDMI receiver rows are those of page 71, the receiver of digital port D2; a row that says "not tried on this die" is
   layout only. Where the two chips differ the row says so (gate byte `CLK_DCLK_GATE1` at 0x01DB, no read select at the OSD
   port, one input gamma table, an 8-bit lane count).

@@ -70,6 +70,13 @@ RTOS, and no work moves into a handler. The plan, the budgets and the stages are
 - Priorities: signal or lock loss first, then the frame tick, then the user interface. The order
   comes from the service table order and the bit numbers (kernel note above), not from a second
   scheduler.
+- Frame waits: the display service waits two frame periods by the clock and wants two display frame starts
+  in them (P00:0x0008 bit 4, polled once a tick; it latches without its interrupt enable), so frames
+  really came and one ran whole. With fewer starts the wait takes one frame of slack more and the older
+  DVS event (P00:0x0003 bit 3) decides; that one alone is no proof, as the panel's CRC copy clears it
+  too. The V sync interrupts stay off:
+  a tick is short against a frame, and no user of a frame edge gains from them (docs/event_path.md
+  section 14).
 - Idle between the passes with the 1 ms tick running: design:idle.
 - Idle without a tick in power saving (planned): the 1 ms tick slowed or stopped and the core in PCON IDLE;
   the wake comes from the key ADC threshold, the TMDS clock detector or a DDC / EDID interrupt
@@ -383,8 +390,8 @@ A display service owns the path from capture to the panel stream. Its states: th
 plan (mode policy on the measured timing, or out of range); set-up (park, capture, scaler, FIFO,
 frame-sync delay, display totals, DPLL in place, with the eDP stream told at once); stream (wait for
 the panel's answer, then frame sync); tune (frame sync on; once per plan the DPLL fine tune by
-region counts, below: the counts start, 2 input frames and one of slack later they are read and
-the trim is written; then clean frames are waited for; a fast-path or glitch return runs no
+region counts, below: the counts start, two frames later they are read and
+the trim is written; then clean frames are waited for (both waits: design:events "Frame waits"); a fast-path or glitch return runs no
 counts); active (arm the
 watchdogs, release the background); hold (loss: free run at the last display clock); glitch and
 quiet parks; out of range. The receiver and display services talk only through events.
@@ -603,8 +610,8 @@ See `docs/disp_states.md`.
   there (open fact OF-DP-10). The line buffer keeps eight bits a component of an 8-bit source and
   ten of a deeper one; the dither brings the two more to the 8-bit panel. At 30
   bits a pixel the buffer holds a fifth fewer pixels, so a height scale-up then starts the display
-  2.65 input lines after the capture instead of 3. Silma's EDID names no depth
-  yet.
+  2.65 input lines after the capture instead of 3. The EDID of the USB-C input
+  names ten bits (EDID 1.4, `spec/edid_m0.md`); the HDMI input's names no deep colour.
 - The DP service decides each new description once (the record's change count) and keeps the
   verdict for the debug port; the display path takes it with the input service split.
 
@@ -686,8 +693,8 @@ See `docs/disp_states.md`.
 - The manufacturer id is `SMF`, for good. It is not a registered id: new three-letter PNP ids are no
   longer issued (since the end of 2024, VESA FAQ), and the image does not use the reserved id "CID"
   with an IEEE number instead.
-- Open (later): the DP input has no EDID of its own yet; its
-  description takes the same formulas with DP blocks in the place of the HDMI ones.
+- The USB-C input serves the same bytes as EDID 1.4 with ten bits a component (`spec/edid_m0.md`,
+  "The copy of the USB-C input") and without the HDMI block of the extension.
 
 ## interlace: bob deinterlace on the line buffer
 

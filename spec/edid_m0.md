@@ -57,6 +57,30 @@ EDID.
 | E1-FE | 00 ... | padding | zero (30 bytes) |
 | FF | F7 | checksum | sum of bytes 0x80-0xFF = 0 mod 256 |
 
+## The copy of the USB-C input (DP images)
+
+`ip/ddc/ddc_dp.c` writes the bytes above to DDC RAM 0 with nine bytes of the base block and its checksum changed, and
+without the HDMI block of the extension. EDID 1.3 has no field for the depth, so the copy is EDID 1.4. Two more bytes
+change because 1.4 gives their old value another meaning.
+
+| offset | HDMI | USB-C | why |
+|---|---|---|---|
+| 13 | 03 | 04 | revision 1.4 |
+| 14 | 80 | B5 | digital, 10 bits a component, DisplayPort. The input also takes 12 and 16 bits, but the line buffer keeps ten |
+| 18 | 0E | 06 | bits 4:3 are the display's colour type in 1.3 (01 = RGB) and the encodings a digital input takes in 1.4 (01 = RGB and YCbCr 4:4:4, 00 = RGB only); the DP input refuses YCbCr (OF-DP-10) |
+| 64 | 00 | 01 | range limits only; 1.4 allows 00 (default GTF) only with feature bit 0 (continuous frequency) set |
+| 77-7B | "HDMI" 0A | "DP" 0A 20 20 | name "Silma DP" |
+| 7F | 95 | B4 | checksum |
+| 82 | 19 | 11 | detailed timings start at 0x80 + 0x11, 8 bytes earlier |
+| 91-98 | HDMI block | left out | it describes an HDMI link (physical address, TMDS limit) and belongs to EDID 1.3; a laptop takes the same modes and sound without it |
+| 91-D8 | (99-E0) | the four DTDs | the same bytes, moved down by 8; D9-FE are padding |
+| FF | F7 | B2 | checksum |
+
+SHA-256 of the 256 bytes: `ee1982d705b400243880b4608ed3d0f759baf1308d2e536b33e7699e136d63e7`.
+With audio on, the audio and speaker blocks (`lib/edid_feat.h`) stand in front of the HDMI block, so the code looks for
+the first vendor block instead of a fixed place; a later vendor block (`design:vrr`) stays.
+tests/host/test_dp_path.c makes the copy from the board's bytes, without and with audio, and checks every byte of it.
+
 ## Tall-blank timing not listed: 1280x720 (design:aspect, 2026-12-16)
 A 1280x720@60.00 detailed timing with a tall blank (99.00 MHz, H total 1650 (110, 40, 220) as CTA 720p, V total
 1000 = 750 x 4 / 3 (5, 5, 270), H +, V +) gives Keep aspect and Zoom the exact 2048x1152 letter box at y 192 with

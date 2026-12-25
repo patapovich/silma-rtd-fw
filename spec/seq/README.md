@@ -76,7 +76,10 @@ tables another chip's images use, and the generator carries every step over by t
 (without a name: by its key). Name, place and access of each field under the mask have to be the same in both
 `regs.tsv` files; otherwise the step is refused (`SEQ-CARRY`) and has to leave the table's `steps`, with the reason in
 its `note`. A value carried over is a belief on the new chip, whatever proved it on the first one: the generated comment
-says. `tables_rl6432.tsv` is the example.
+says. `tables_rl6432.tsv` is the example. A sequence that differs has a file of its own with the chip's name,
+`tx_off_rl6432.tsv`, its rows written with the keys of that chip: nothing is carried over, so its values keep their
+evidence. The receiver PHY of the RL6432 is `rx_phy_rl6432.tsv` (its slots get the values of
+`spec/chip/rl6432/rxphy_rows.tsv`), its capture front `rx_front_rl6432.tsv`.
 
 Step stream: one opcode byte, then its operands; `END` closes a table. `W` and `RMW` with a number, `WP` and `RMWP`
 with a parameter slot, `POLL` (mask, value, timeout in us, error code), `WAIT_US` (busy wait, at most 50 us),

@@ -27,19 +27,19 @@ SEQ_CODE const uint8_t seq_aux_phy[] = {
 	/* AUX off */
 	SEQ_RMW(EDPTX_AUX_EN, EDPTX_AUX_EN_EN_MASK, SEQ_FN(EDPTX_AUX_EN_EN, EDPTX_AUX_EN_EN_OFF)),
 	/* AUX swing level 0xE */
-	SEQ_W(P9D_61, SEQ_FV(P9D_61_BYTE, 0xE3u)),
+	SEQ_W(P9D_61, SEQ_FN(P9D_61_BYTE, P9D_61_BYTE_BOARD)),
 	/* AUX transmitter setting */
 	SEQ_W(P9D_60, SEQ_FV(P9D_60_BYTE, 0x20u)),
 	/* single-ended off, receive threshold 50 mV, receive P-side large termination on */
-	SEQ_W(P9D_62, SEQ_FV(P9D_62_BYTE, 9u)),
+	SEQ_W(P9D_62, SEQ_FN(P9D_62_BYTE, P9D_62_BYTE_BOARD)),
 	/* receive N-side large termination on, N-side trim 3 */
-	SEQ_W(P9D_66, SEQ_FV(P9D_66_BYTE, 0x13u)),
+	SEQ_W(P9D_66, SEQ_FN(P9D_66_BYTE, P9D_66_BYTE_BOARD)),
 	/* transmit P/N 50 Ohm trim 8/8 */
-	SEQ_W(P9D_67, SEQ_FV(P9D_67_BYTE, 0x88u)),
+	SEQ_W(P9D_67, SEQ_FN(P9D_67_BYTE, P9D_67_BYTE_BOARD)),
 	/* AUX common-mode buffer bias current select 11 */
 	SEQ_W(P9D_64, SEQ_FV(P9D_64_BYTE, 0xC0u)),
 	/* AUX reply timeout on, count 21 */
-	SEQ_W(P9D_A1, SEQ_FV(P9D_A1_TO, 0x95u)),
+	SEQ_W(P9D_A1, SEQ_FN(P9D_A1_TO, P9D_A1_TO_REPLY)),
 	/* AUX hardware retry limit 10 */
 	SEQ_W(EDPTX_AUX_RETRY_N, SEQ_FV(EDPTX_AUX_RETRY_N_NUM, 0xAu)),
 	/* sync-end pattern error handling off */
@@ -232,7 +232,7 @@ SEQ_CODE const uint8_t seq_tx_phy_on[] = {
 	SEQ_RMW(EDPTX_BIST1, EDPTX_BIST1_SEED_MASK | EDPTX_BIST1_IF8_MASK,
 		SEQ_FN(EDPTX_BIST1_SEED, EDPTX_BIST1_SEED_SEED_FFFF) | SEQ_FV(EDPTX_BIST1_IF8, 1u)),
 	/* transmitter common-mode voltage 1.000 V */
-	SEQ_RMW(P55_01, P55_01_VCM_MASK, SEQ_FV(P55_01_VCM, 2u)),
+	SEQ_RMW(P55_01, P55_01_VCM_MASK, SEQ_FN(P55_01_VCM, P55_01_VCM_V_1V0)),
 	/* lane current selects A0/A1 */
 	SEQ_W(P55_57, SEQ_FV(P55_57_BYTE, 0x44u)),
 	/* lane current selects B3/B4 */
@@ -261,7 +261,7 @@ SEQ_CODE const uint8_t seq_tx_phy_on[] = {
 	/* lanes 0-3 on */
 	SEQ_W(EDPTX_LANES, SEQ_FN(EDPTX_LANES_LANES, EDPTX_LANES_LANES_ALL)),
 	/* lane termination select */
-	SEQ_RMW(P55_61, P55_61_Z0_MASK, SEQ_FV(P55_61_Z0, 0xFu)),
+	SEQ_RMW(P55_61, P55_61_Z0_MASK, SEQ_FN(P55_61_Z0, P55_61_Z0_ALL)),
 	/* lane termination A0/A1 */
 	SEQ_W(EDPTX_Z0A, SEQ_FN(EDPTX_Z0A_Z0, EDPTX_Z0A_Z0_TERM_NOMINAL)),
 	/* lane termination B3/B4 */
@@ -270,7 +270,7 @@ SEQ_CODE const uint8_t seq_tx_phy_on[] = {
 	SEQ_RMW(EDPTX_BIST0, EDPTX_BIST0_LANE0_SKEW_MASK | EDPTX_BIST0_LANE1_SKEW_MASK,
 		SEQ_FV(EDPTX_BIST0_LANE0_SKEW, 0u) | SEQ_FV(EDPTX_BIST0_LANE1_SKEW, 2u)),
 	/* lane 2 delay 4, lane 3 delay 6 */
-	SEQ_RMW(P38_86, P38_86_SKEW_MASK, SEQ_FV(P38_86_SKEW, 0x26u)),
+	SEQ_RMW(P38_86, P38_86_SKEW_MASK, SEQ_FN(P38_86_SKEW, P38_86_SKEW_BOARD)),
 	SEQ_END,
 };
 

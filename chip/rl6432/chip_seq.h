@@ -9,10 +9,4 @@
 
 #include "seq_tables.h"
 
-/*
- * STAND-IN: the transmitter's off steps (table tx_off of the RL6492), empty in
- * ip/edp/edp_tx_rl6432.c until the transmitter of this chip is made (BL-446)
- */
-extern SEQ_CODE const uint8_t seq_tx_off[];
-
 #endif

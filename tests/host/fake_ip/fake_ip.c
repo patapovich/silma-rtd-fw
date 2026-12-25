@@ -902,6 +902,11 @@ bool scaler_dvs_seen(void)
 	return rec(__func__, 0, 0) != 0;
 }
 
+bool scaler_frame_seen(void)
+{
+	return rec(__func__, 0, 0) != 0;
+}
+
 /*
  * scripted 1 = no display enable stop in the wait (fake_now moves by @ms); the default 0 = seen
  * after FAKE_DEN_WAIT_MS (the guard of a well-timed wait)

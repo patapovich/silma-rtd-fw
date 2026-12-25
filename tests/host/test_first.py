@@ -634,8 +634,10 @@ def full_link(tmp, sdcc_bin):
         check(xdata and all(window[0] <= a and a + s - 1 <= window[1] for a, s, _ in xdata), what + ': XDATA inside the window')
         with open(os.path.join(b, 'link', 'silma.noi')) as fh:
             syms = {ln.split()[1]: int(ln.split()[2], 0) for ln in fh if ln.startswith('DEF ')}
-        arena = syms.get('_work_arena', 0)
-        inside = [n for n, a in syms.items() if n != '_work_arena' and arena <= a < arena + ARENA and n.startswith('_')]
+        with open(os.path.join(b, 'link', 'silma.map')) as fh:       # its data names only: a code address may be the same number
+            data = {m[2]: int(m[1], 16) for m in (re.match(r'D:\s+([0-9A-F]{8})\s+(\S+)', ln) for ln in fh) if m}
+        arena = data.get('_work_arena', 0)
+        inside = [n for n, a in data.items() if n != '_work_arena' and arena <= a < arena + ARENA and n.startswith('_')]
         check(0 < arena < window[0] and not inside, what + ': the work arena below the window, alone at its place %s' % inside)
         check('_silma_boot_marker' not in syms, what + ': no boot marker')
         pins = set()

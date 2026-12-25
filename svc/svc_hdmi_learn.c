@@ -17,6 +17,8 @@
 #include "svc/svc_hdmi_learn.h"
 #include "svc/svc_hdmi_lq.h"
 
+#if CHIP_RX_LINK_QUALITY
+
 /* DEBUG images without LAB: the state is in the fixed XDATA (kernel/kshared.h); target only */
 #define LN_FIXED (SILMA_TARGET && SILMA_DEBUG && !SILMA_LAB)
 #if LN_FIXED
@@ -276,3 +278,5 @@ uint8_t svc_hdmi_learn_hr2(uint8_t off) BANKED
 		return LEARN_HR2_NONE;
 	}
 }
+
+#endif /* CHIP_RX_LINK_QUALITY */

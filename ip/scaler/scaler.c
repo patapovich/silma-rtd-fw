@@ -207,6 +207,14 @@ bool scaler_dvs_seen(void) BANKED
 	return (reg_rd(SYS_STATUS1_REG) & SYS_STATUS1_DVS_MASK) != 0u;
 }
 
+bool scaler_frame_seen(void) BANKED
+{
+	if (reg_ftest(SYS_IRQ_CTRL2_DVS_IRQ) == 0u)
+		return false;
+	reg_clear(SYS_IRQ_CTRL2_DVS_IRQ); /* the interrupt enables of the register stay 0 */
+	return reg_ftest(SYS_IRQ_CTRL2_DVS_IRQ) == 0u;
+}
+
 /* pass_ms() - the age of this pass (kernel/sched.c; a pass is far shorter than 256 ms) */
 static uint8_t pass_ms(void)
 {

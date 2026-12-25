@@ -33,7 +33,7 @@
 #define PANEL_DPLL_NF4_IDX 2u /* DTG_DPLL_NF4: F[7:0] */
 #define PANEL_DPLL_NF1_IDX 3u /* DTG_DPLL_NF1_APPLY_MASK | DTG_DPLL_NF1_NHI_MASK */
 #define PANEL_DPLL_NF_LEN  4u
-/* gen_panel keys dclk_khz.0-2 (spec/panel/lp097qx1.tsv): 24 bits hold the DCLK in kHz */
+/* gen_panel keys freerun_khz.0-2 (spec/panel/lp097qx1.tsv): 24 bits hold the DCLK in kHz */
 #define PANEL_DCLK_BYTES  3u
 #define PANEL_DPORT_B_LEN 9u  /* after P0_28 (spec/seq/display_freerun.tsv steps 24-32) */
 #define PANEL_MSA_LEN     16u /* P9C_B7..P9C_C6 (spec/seq/video_on.tsv steps 16-31) */
@@ -56,8 +56,8 @@ struct panel_profile {
 	uint16_t v_active;
 	uint16_t v_start;
 	uint16_t v_sync;
-	uint8_t dclk_khz[PANEL_DCLK_BYTES]; /* free-run DCLK in kHz, big-endian (205344) */
-	uint8_t bpc;                        /* bits per colour */
+	uint8_t freerun_khz[PANEL_DCLK_BYTES]; /* free-run DCLK in kHz, big-endian (205344) */
+	uint8_t bpc;                           /* bits per colour */
 	/* ---- link */
 	uint8_t link_rate; /* DPCD 0x100 code */
 	uint8_t lanes;
@@ -94,7 +94,7 @@ extern const struct panel_profile CODE panel;
  * panel_dclk_khz() - free-run display clock of the profile
  *
  * Context: any.
- * Return: panel.dclk_khz as one number, in kHz.
+ * Return: panel.freerun_khz as one number, in kHz.
  */
 uint32_t panel_dclk_khz(void);
 

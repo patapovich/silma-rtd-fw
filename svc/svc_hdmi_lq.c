@@ -22,6 +22,8 @@
 #include "svc/hr2.h"
 #include "svc/svc_hdmi_lq.h"
 
+#if CHIP_RX_LINK_QUALITY
+
 /* proxy samples per window */
 #define LQ_WINDOW_POLLS (LQ_WINDOW_MS / LQ_POLL_MS)
 /* unit change, TMDS rate in 100 kHz steps -> MHz (the CED bound counts MHz) */
@@ -354,3 +356,5 @@ uint8_t svc_hdmi_lq_feed(void)
 		return LQ_ACT_NONE;
 	return lq_window_end();
 }
+
+#endif /* CHIP_RX_LINK_QUALITY */

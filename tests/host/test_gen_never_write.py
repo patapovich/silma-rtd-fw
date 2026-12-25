@@ -316,7 +316,11 @@ if nw:
         check(r and (r['key'], r['kind'], r['values']) == (key, kind, vals), 'rtd2556t_97 0x%04X: %s %s %s, not %r' % (
             a, key, kind, vals, r))
     check(rule_at(0xFE23)['only_in'] == {'0x00': ['_board_hdmi_hpd'], '0x01': ['_board_hdmi_hpd']}, 'the hot plug of rtd2556t_97')
-    check(not rule_at(0xFE12)['only_in'] and not rule_at(0xFE14)['only_in'], 'no function of rtd2556t_97 switches the panel on')
+    check(not rule_at(0xFE14)['only_in'], 'no function of rtd2556t_97 switches the backlight on')
+    check(rule_at(0xFE12)['only_in'] == {'0x00': ['_pnl_vcc_on']}, 'one function of rtd2556t_97 switches the panel on')
+    for a in (0x1019, 0x101A, 0x101B):
+        check(rule_at(a)['key'] == 'M1A.EDPPINS' and not rule_at(a)['values'] and
+              rule_at(a)['only_in'] == {'0x03' if a == 0x101B else '0x06': ['_edptx_pins_init']}, 'the panel pin 0x%04X of rtd2556t_97' % a)
     check(rule_at(0xFE20)['only_in'] == rule_at(0x1030)['only_in'] == {'0x01': ['_pwr_group_up']}, 'the group A supply of rtd2556t_97')
     check((nw['order'][0]['reg'], nw['order'][0]['value'], nw['order'][0]['after_reg']) == (0xFE12, 0x01, 0xFE14) and
           nw['blpwm']['reg'] == 0xFE14 and nw['rstvcc']['reg'] == 0xFE12 and nw['crt0'] is None,

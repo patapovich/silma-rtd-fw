@@ -4,8 +4,9 @@
 # BOARD=rtd2556t_97, spec/first.md): it needs no pin and no panel fact. make link and make trial BOARD=rtd2556t_97 build
 # the full firmware for it, for the emulator only (docs/porting-guide.md, "The trial image").
 CHIP := rl6432
-# placeholder: the board's own EDID says 2048x1536, the panel behind it is not identified. A first image reads no file of
-# the panel
+# the panel tells itself over AUX as an APP C116 "097L1JY12A": its DPCD and its timing are those of this profile
+# (spec/board/rtd2556t_97.md). What differs on this chip and board is in spec/panel/lp097qx1_rl6432.tsv. A first image reads
+# no file of the panel
 PANEL := lp097qx1
 FIRST_ONLY := 1
 # make link and make trial take the files this board does not have yet from here (keys, menu, EDID, flash places): never for

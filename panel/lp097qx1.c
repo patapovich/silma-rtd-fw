@@ -51,14 +51,14 @@
 	(((PANEL_H_TOTAL * PANEL_V_TOTAL) * PANEL_FRAME_RATE_HZ) / PANEL_HZ_PER_KHZ)
 STATIC_ASSERT(PANEL_DCLK_FREERUN_KHZ == 205344ull, "PANEL_DCLK_FREERUN_KHZ: value of gen_panel");
 /* b2(dclk_freerun_khz): DCLK kHz, byte 2 */
-#define PANEL_DCLK_KHZ_0 PANEL_B2(PANEL_DCLK_FREERUN_KHZ)
-STATIC_ASSERT(PANEL_DCLK_KHZ_0 == 3ull, "PANEL_DCLK_KHZ_0: value of gen_panel");
+#define PANEL_FREERUN_KHZ_0 PANEL_B2(PANEL_DCLK_FREERUN_KHZ)
+STATIC_ASSERT(PANEL_FREERUN_KHZ_0 == 3ull, "PANEL_FREERUN_KHZ_0: value of gen_panel");
 /* b1(dclk_freerun_khz): DCLK kHz, byte 1 */
-#define PANEL_DCLK_KHZ_1 PANEL_B1(PANEL_DCLK_FREERUN_KHZ)
-STATIC_ASSERT(PANEL_DCLK_KHZ_1 == 34ull, "PANEL_DCLK_KHZ_1: value of gen_panel");
+#define PANEL_FREERUN_KHZ_1 PANEL_B1(PANEL_DCLK_FREERUN_KHZ)
+STATIC_ASSERT(PANEL_FREERUN_KHZ_1 == 34ull, "PANEL_FREERUN_KHZ_1: value of gen_panel");
 /* b0(dclk_freerun_khz): DCLK kHz, byte 0 */
-#define PANEL_DCLK_KHZ_2 PANEL_B0(PANEL_DCLK_FREERUN_KHZ)
-STATIC_ASSERT(PANEL_DCLK_KHZ_2 == 32ull, "PANEL_DCLK_KHZ_2: value of gen_panel");
+#define PANEL_FREERUN_KHZ_2 PANEL_B0(PANEL_DCLK_FREERUN_KHZ)
+STATIC_ASSERT(PANEL_FREERUN_KHZ_2 == 32ull, "PANEL_FREERUN_KHZ_2: value of gen_panel");
 /* bits per colour */
 #define PANEL_BPC 8ull
 /* DPCD LINK_BW_SET link rate code: 2.7 Gb/s */
@@ -506,7 +506,7 @@ const struct panel_profile CODE panel = {
 	.v_active = PANEL_V_ACTIVE,
 	.v_start = PANEL_V_START,
 	.v_sync = PANEL_V_SYNC,
-	.dclk_khz = { PANEL_DCLK_KHZ_0, PANEL_DCLK_KHZ_1, PANEL_DCLK_KHZ_2 },
+	.freerun_khz = { PANEL_FREERUN_KHZ_0, PANEL_FREERUN_KHZ_1, PANEL_FREERUN_KHZ_2 },
 	.bpc = PANEL_BPC,
 	.link_rate = PANEL_LINK_RATE,
 	.lanes = PANEL_LANES,

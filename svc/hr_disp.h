@@ -10,7 +10,10 @@
 #define HR_DISP_STATE 0x04u
 /* last E_* of the display path (spec/video/hr_disp.tsv error) */
 #define HR_DISP_ERROR 0x06u
-/* 8-bit: losses while a plan ran (spec/video/hr_disp.tsv losses) */
+/*
+ * 8-bit: losses that ended a picture or its set-up; one that comes in the hold (after a
+ * failed return) is not counted (spec/video/hr_disp.tsv losses)
+ */
 #define HR_DISP_LOSSES 0x60u
 /* 8-bit: returns of the same plan (fast path) (spec/video/hr_disp.tsv returns) */
 #define HR_DISP_RETURNS 0x61u
@@ -113,7 +116,10 @@
 #define HR_DISP_CRC_M 0x8Fu
 /* 32-bit times B0-BB: first picture (spec/video/hr_disp.tsv t_show) */
 #define HR_DISP_T_SHOW 0xB0u
-/* newest loss (spec/video/hr_disp.tsv t_loss) */
+/*
+ * newest loss that losses counted: with losses unchanged it is an older one, no start for a
+ * black time (spec/video/hr_disp.tsv t_loss)
+ */
 #define HR_DISP_T_LOSS 0xB4u
 /* newest return (spec/video/hr_disp.tsv t_back) */
 #define HR_DISP_T_BACK 0xB8u

@@ -303,8 +303,9 @@ void svc_hdmi_run(uint8_t ev);
  *         that comes back with them); the OSD info rows show dashes without it
  *         (spec/osd/info_fields.tsv "No measured timing")
  * @src_polarity: the source's sync signs (VIDEO_*SYNC_POSITIVE): the HDMI MAC's stream view
- *                (hdmirx_mac_sync_signs()), on DP the stream attributes (= @t's); only the OSD
- *                polarity row reads it, the receivers compare @t
+ *                (hdmirx_mac_sync_signs()), read again at every good look at a locked input
+ *                without an event, on DP the stream attributes (= @t's); only the OSD polarity
+ *                row reads it, the receivers compare @t
  *
  * @deep: DP builds: the source sends more than 8 bits a component: the line buffer then keeps ten
  *        (SVC_IN_DEEP(); the HDMI receiver refuses deep colour, so its copy stays false)

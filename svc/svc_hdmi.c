@@ -688,6 +688,7 @@ static void rx_phy_locked(void)
 STATIC_ASSERT(LEARN_SEARCH_BOUND_MS <= LQ_QUIET_BOUND_MS, "the search bound fits the quiet bound");
 
 /* RXP_LEARN: the search or the cached cell (svc_hdmi_learn.c); past its bound the input is lost */
+#if CHIP_RX_LINK_QUALITY
 static void rx_phy_learn(void)
 {
 	uint8_t result = svc_hdmi_learn_step();
@@ -704,6 +705,9 @@ static void rx_phy_learn(void)
 	rx.t_quiet = k_now16();
 	rx_phy_locked();
 }
+#else
+#define rx_phy_learn() rx_lost(E_RX_STALE) /* never reached: no search begins on this chip */
+#endif
 
 static void rx_st_phy(void)
 {
@@ -1298,6 +1302,28 @@ static uint8_t rx_lq_look(void)
 }
 
 /*
+ * A look at a locked input that found nothing: a source can turn the signs of its syncs long after
+ * the mode change, and a glitch that heals by itself publishes nothing, so the
+ * published signs follow it here. In a DP build the shown record is a copy
+ */
+#if SILMA_DP
+#define RX_SHOW_SIGNS()                                                 \
+	do {                                                            \
+		if (svc_input_hdmi_counts())                            \
+			svc_in.src_polarity = SVC_IN_HDMI.src_polarity; \
+	} while (0)
+#else
+#define RX_SHOW_SIGNS() ((void)0)
+#endif
+
+static void rx_good_look(void)
+{
+	SVC_IN_HDMI.src_polarity = hdmirx_mac_sync_signs();
+	RX_SHOW_SIGNS();
+	rx_wait(rx_watch_ms());
+}
+
+/*
  * RXS_LOCKED and RXS_GLITCH: the count must stay inside its window (else the loss path); the
  * glitch triggers count only with the clock stable (design:glitch). Agreeing pops on another
  * timing measure again at once, from either state.
@@ -1371,7 +1397,7 @@ static void rx_st_locked(void)
 	else if (svc_hdmi_glitch_is_shown() && rx_lq_look() == LQ_ACT_LEVEL2)
 		rx_quiet();
 	else
-		rx_wait(rx_watch_ms());
+		rx_good_look();
 }
 
 /*

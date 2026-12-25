@@ -9,7 +9,8 @@ spec/seq/tables.tsv names the tables of every image; spec/seq/tables_dp.tsv thos
 the DP build (make DP=1, chip/<chip>/seq_tables_dp.c and .h; --with dp puts them into the JSON for that build's
 gates). The rows name the registers of one chip, that of target.py's first board. Another chip has a manifest of its
 own, spec/seq/tables_<chip>.tsv, with the tables its images use; every step is carried over by the functional name of
-its register (carry() below) and refused when the register or a field is not the same there.
+its register (carry() below) and refused when the register or a field is not the same there. A sequence file whose name
+ends with _<chip> is written with the keys of that chip and is not carried.
 
 A table is a run of steps of one sequence file. Every step of a table must have a table form; a step that has none is
 REFUSED: the generator stops with an error that names the file, the step and the rule, and the step stays C. Rules
@@ -375,9 +376,10 @@ def generate(spec, manifest='tables.tsv'):
             die('%s: table %s: no file spec/seq/%s.tsv' % (man, t['table'], t['file']))
         rows = list(csv.DictReader(open(path, newline=''), delimiter='\t'))
         steps, slots = [], []
+        carried = home and not t['file'].endswith('_' + CHIP)     # a file with the chip's name has that chip's keys
         for r in select(rows, t['steps'], 'table ' + t['table']):
             try:
-                if home:
+                if carried:
                     step_of(t['file'], r, home)     # what the first chip refuses is refused here too
                     r = carry(r, home, here)
                 s = step_of(t['file'], r, here)
@@ -390,7 +392,7 @@ def generate(spec, manifest='tables.tsv'):
             s.update(file=t['file'], what=r.get('name', ''), words=reg_words(s, regs) if 'addr' in s else '')
             if 'slot' in s and s['slot'] not in slots:
                 slots.append(s['slot'])
-            if home:
+            if carried:
                 s.pop('evidence', None)     # it was seen on the first chip, not on this one
             steps.append(s)
         tables.append({'table': t['table'], 'file': t['file'], 'range': t['steps'], 'steps': steps,

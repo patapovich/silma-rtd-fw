@@ -36,3 +36,6 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 35	NOTE	-	-	-	-	const	verb scaler_background	the steps below up to the next verb note	-	-	main	-	-	-
 36	RMW	P00:0x0028	0x20	0x00	-	const	DTG_CTRL.force_bg_en = 0 OFF	-	-	-	main	P00.28.force_bg_en	-	-
 37	NOTE	-	-	-	-	const	colour pipeline bypassed: RGB 8 bpc input needs no colour block	every colour block stays at its reset / M1a state; the only colour write is the dither off of scaler_display_init; YCbCr input comes later	-	-	main	-	-	-
+38	NOTE	-	-	-	-	const	verb scaler_frame_seen	the steps below up to the next verb note; one call: a flag that is up is cleared, read back and counts when it reads 0; user: the frame wait of svc/svc_disp.c (design:events "Frame waits")	-	-	main	-	-	-
+39	CHECK	P00:0x0008	0x10	0x10	-	const	SYS_IRQ_CTRL2.dvs_irq = 1: a display V sync came since the last clear	latches without its interrupt enable	-	-	main	P00.08.dvs_irq	-	-
+40	W	P00:0x0008	0x10	0x10	-	const	SYS_IRQ_CTRL2.dvs_irq = 1 CLEAR (the enables ivs_irq_en and dvs_irq_en stay 0)	write 1 to clear; its own flag, so the display V sync event of SYS_STATUS1 stays for the panel's checks (spec/seq/backlight_on.tsv, link_monitor.tsv)	-	-	main	P00.08.dvs_irq	-	-

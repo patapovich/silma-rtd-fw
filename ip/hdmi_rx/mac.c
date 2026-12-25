@@ -30,9 +30,8 @@
 #define PKT_TYPE_AVI 0x82u /* CTA-861: AVI InfoFrame */
 #define PKT_TYPE_GCP 0x03u /* HDMI 1.4b: general control packet */
 
-/* the 1024-cycle lane counter is polled every 5 us, at most 45 us (9 x 5 us) */
-#define LANE_POLL_US    5u /* lane counter poll period (with the tries: >= 45 us) */
-#define LANE_POLL_TRIES 9u
+/* the 1024-cycle lane counter is polled every 5 us, CHIP_TMDS_LANE_TRIES times at most */
+#define LANE_POLL_US 5u
 
 /* the TMDS data lanes, the clock lane and the lane enables of HDMIRX_INPUT_CTRL */
 #define INPUT_LANES                                                                               \
@@ -254,8 +253,8 @@ void hdmirx_mac_input_restart(void)
  * @rate_100khz: TMDS clock (tmds_rate_100khz()); from CHIP_TMDS_LANE_DIV_100KHZ the counter
  *               input is halved
  *
- * See spec/seq/rx_mac_verify.tsv. Divider, lane select and start, poll every 5 us for at
- * most 45 us, 11-bit count.
+ * See spec/seq/rx_mac_verify.tsv. Divider, lane select and start, poll every 5 us,
+ * CHIP_TMDS_LANE_TRIES times at most, 11-bit count.
  *
  * Context: main.
  * Return: the count, 0 when the counter did not finish.
@@ -279,7 +278,7 @@ uint16_t hdmirx_mac_lane_count(uint8_t lane, uint16_t rate_100khz)
 	/* restart the measurement; the bit reads 0 when the count is ready */
 	PORT_UPD(HDMIRX_P_CLKMEAS_CTRL, HDMIRX_P_CLKMEAS_CTRL_RM_MASK,
 		 reg_fval(HDMIRX_P_CLKMEAS_CTRL_RM, MAC_ON));
-	for (n = 0u; n < LANE_POLL_TRIES; n++) {
+	for (n = 0u; n < CHIP_TMDS_LANE_TRIES; n++) {
 		hal_delay_us(LANE_POLL_US);
 		if (!(PORT_RD(HDMIRX_P_CLKMEAS_CTRL) & HDMIRX_P_CLKMEAS_CTRL_RM_MASK))
 			return ((uint16_t)(PORT_RD(HDMIRX_P_CLKMEAS_CTRL) &

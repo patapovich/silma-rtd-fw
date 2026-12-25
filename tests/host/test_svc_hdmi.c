@@ -1776,6 +1776,26 @@ static void test_glitch(void)
 }
 
 /*
+ * the source turns its signs 13 s after the mode change, on a timing that stays: the
+ * next good look has them, without a loss or a new publish
+ */
+static void test_src_polarity_turns(void)
+{
+	static const uint16_t turned[] = { VIDEO_VSYNC_POSITIVE };
+	uint16_t mark;
+
+	bring_up();
+	EXPECT(svc_in.src_polarity == 0u, "the signs at the publish: %u", svc_in.src_polarity);
+	mark = fake_calls();
+	fake_script("hdmirx_mac_sync_signs", turned, 1u);
+	look(1u, fill_timing);
+	EXPECT(svc_in.src_polarity == VIDEO_VSYNC_POSITIVE, "turned signs: %u at the next look",
+	       svc_in.src_polarity);
+	EXPECT(!posted(EV_IN_LOST, mark) && !posted(EV_IN_TIMING, mark),
+	       "turned signs: no loss, no new timing");
+}
+
+/*
  * an on-line range bit before EV_DISP_ARMED is set-up history (svc_disp's
  * tune judges it); it becomes the baseline, and only a new bit after the arm is the range trigger
  */
@@ -3339,6 +3359,7 @@ int main(void)
 	test_storm();
 	test_held_count();
 	test_glitch();
+	test_src_polarity_turns();
 	test_range_before_arm();
 	test_meas_irq();
 	test_arm_in_glitch();

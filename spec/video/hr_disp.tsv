@@ -3,7 +3,7 @@
 name	value	unit	meaning
 state	0x04	-	DS_*
 error	0x06	-	last E_* of the display path
-losses	0x60	-	8-bit: losses while a plan ran
+losses	0x60	-	8-bit: losses that ended a picture or its set-up; one that comes in the hold (after a failed return) is not counted
 returns	0x61	-	8-bit: returns of the same plan (fast path)
 trips	0x62	-	8-bit: display watchdog trips seen by the monitor
 tunes	0x63	-	8-bit: clean-frame waits of the handovers
@@ -35,7 +35,7 @@ crc_seq	0x88	-	CRC copy sequence: odd while the copy is written, even when whole
 crc_i	0x89	-	6 bytes 89-8E: input CRC (right after the capture), high byte first
 crc_m	0x8F	-	6 bytes 8F-94: memory CRC, high byte first
 t_show	0xB0	-	32-bit times B0-BB: first picture
-t_loss	0xB4	-	newest loss
+t_loss	0xB4	-	newest loss that losses counted: with losses unchanged it is an older one, no start for a black time
 t_back	0xB8	-	newest return
 win_x	0xBC	-	16-bit: picture window H start on the panel
 win_y	0xBE	-	16-bit: picture window V start on the panel

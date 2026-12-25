@@ -1,10 +1,32 @@
 table	file	steps	note
+aux_hpd	dptx_init	13-20	AUX on, HPD timers and detection. Not carried: 2-11, the AUX PHY of this board has other values (ip/edp/edp_tx_rl6432.c)
+hpd_on	dptx_init	22-24	no HPD interrupt, small FIFO, arbiter framing: without step 24 the panel gets no frames
+aux_end	dptx_init	34-35	AUX FIFO options, AUX interrupts off
+tx_off	tx_off_rl6432	1-6	this chip's own steps: port B goes off with port A
+tx_cmu_cfg	dptx_cmu	2-13	link clock settings, the same as in the first images
+lt_bist	link_training	21-26	pattern generator for the training, the same as in the first images
 video_msa	video_on	11-15	buffer triggers, firmware M/N mode, MSA block reset
 video_pixgen	video_on	33-37	MSA trigger, H delay off, pixel generator reset
+rx_phy_init	rx_phy_rl6432	3-11	receiver PHY of this chip: HDMI mode, terminations off
+rx_way_cmu	rx_phy_rl6432	13-28,32-40	lock up to 200 MHz: the CMU makes the clock
+rx_way_ana	rx_phy_rl6432	13-23,29-38,41-42	lock above 200 MHz: a VCO on every data lane
+rx_lock	rx_phy_rl6432	43-125	rate, dividers, equaliser; the slots are the row of the clock (spec/chip/rl6432/rxphy_rows.tsv)
+rx_ofscal	rx_phy_rl6432	126-129	offset calibration once
+rx_fld	rx_phy_rl6432	131-133,136-137	frequency lock detector started
+rx_fld_ana	rx_phy_rl6432	131-137	the same with the CMU and the equaliser on before it
+rx_cmu_on	rx_phy_rl6432	138-139	CMU on, clock recovery out of reset
+rx_eq_on	rx_phy_rl6432	140-141	clock out, equaliser on
+rx_adapt	rx_phy_rl6432	142-144	loops of the adaptation
+rx_ana_open	rx_phy_rl6432	145-147	analog way: loops off for good
+rx_ana_servo	rx_phy_rl6432	148-156	analog way: start value of the servo
+rx_ana_wide	rx_phy_rl6432	157-158	analog way: detector off, wide locking range
+rx_ana_close	rx_phy_rl6432	159	analog way: loops closed on the data
+rx_ana_loop	rx_phy_rl6432	160	analog way: usual loop
+rx_data_on	rx_phy_rl6432	161-162	data out
 rx_hdmi14	rx_mac_init	23,25,27,29-30	HDMI 1.4 only. Not on this chip: 24 (no SCDC block), 26 (no pin choice for the hot plug sense). Not written: 28, the path switch between HDMI and DP; the first image gets its picture without it
 rx_irq_off	rx_mac_init	36-39,43	interrupt enables of the MAC off, HDCP decryption off. Not on this chip: 40-42 (SCDC and hot plug interrupts)
 rx_porch	rx_mac_verify	40-46	porch colour black
-meas_front	rx_measure	5-14	capture input front
+meas_front	rx_front_rl6432	2-9	capture input front of this chip
 meas_stop	rx_measure	16-17	off-line measure stopped
 meas_go	rx_measure	19	continuous measure started
 meas_win_h	rx_measure	37-41	boundary search H window

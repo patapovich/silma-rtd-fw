@@ -7,6 +7,7 @@
 #ifndef SILMA_SVC_SVC_DISP_INT_H
 #define SILMA_SVC_SVC_DISP_INT_H
 
+#include "chip/chip.h" /* CHIP_DPLL_STEPS */
 #include "port/compiler.h"
 #include "lib/records.h" /* bool */
 
@@ -31,6 +32,18 @@
  * Context: main context, EV_DISP_BOOT_CLOCK of the panel boot; svc_disp_error() tells a failure.
  */
 void disp_boot_clock(void) BANKED;
+
+#if CHIP_DPLL_STEPS
+/**
+ * disp_boot_busy() - true while the PLL waits between two steps of disp_boot_clock()
+ *
+ * TMR_DISP runs then; its event asks for EV_DISP_BOOT_CLOCK again, and the panel service gets its
+ * answer after the last step. Context: main context.
+ */
+bool disp_boot_busy(void) BANKED;
+#else
+#define disp_boot_busy() false
+#endif
 
 /**
  * svc_disp_pic_show() - write the picture settings (range, sharpness, contrast, dither) for a show

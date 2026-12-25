@@ -9,6 +9,7 @@
  * EX0 = 0 and restores EX0 afterwards (design:rx-rules storm guard; they are never sequence-table
  * rows). No module state: the registers hold it.
  */
+#include "chip/chip.h"
 #include "chip_fields.h"
 #include "chip_sfr.h"
 #include "hal/reg.h"
@@ -63,6 +64,11 @@ void hdmirx_clkdet_init(void) BANKED
 	/* count the TMDS clock */
 	reg_fwr_name(HDMIRX_DET_CTRL_SOURCE, HDMIRX_DET_CTRL_SOURCE_TMDS_CLK);
 	EX0 = ex0;
+#if CHIP_TMDS_DET_RANGE
+	/* counting window and divider that together give the unit CHIP_TMDS_COUNT_HZ */
+	reg_wr_byte(HDMIRX_DET_RANGE, HDMIRX_DET_RANGE_REF_COUNT_RX_DEFAULT);
+	reg_fwr(HDMIRX_DET_TOLERANCE_CLK_DIV, CLKDET_ON);
+#endif
 	reg_fwr(HDMIRX_DET_TOLERANCE_TOLERANCE, HDMIRX_DET_TOLERANCE_TOLERANCE_RX_DEFAULT);
 	hdmirx_clkdet_window(CLKDET_WINDOW_WIDEST_LO, CLKDET_WINDOW_WIDEST_HI);
 	reg_wr_byte(HDMIRX_DET_STABLE, HDMIRX_DET_STABLE_TIME_RX_4MS7); /* 4.7 ms to stable */

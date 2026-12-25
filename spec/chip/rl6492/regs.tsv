@@ -717,7 +717,7 @@ P38.85.bist_repeat	38	0x3885		EDPTX_BIST0	bist_repeat	7	RW	0	OFF=0;ON=1				repea
 P38.85.train_pat	38	0x3885		EDPTX_BIST0	train_pat	6	RW	0	PRBS=0;TRAIN=1				send a training pattern (0: PRBS)			m1a	skew 0x02; bits 7:6 during training	
 P38.85.lane0_skew	38	0x3885		EDPTX_BIST0	lane0_skew	5:3	RW	0					lane 0 delay			m1a	skew 0x02; bits 7:6 during training	
 P38.85.lane1_skew	38	0x3885		EDPTX_BIST0	lane1_skew	2:0	RW	0					lane 1 delay			m1a	skew 0x02; bits 7:6 during training	
-P38.86.skew	38	0x3886			skew	7:2	RW	0					lane 2 and lane 3 delay			m1a	0x98	
+P38.86.skew	38	0x3886			skew	7:2	RW	0	BOARD=0x26				lane 2 and lane 3 delay			m1a	0x98	
 P38.88.tp_sel	38	0x3888		EDPTX_BIST1	tp_sel	5	RW	0	TP2=0;TP1=1				training pattern 1 (1) or 2 (0)			m1a	link_training.md	
 P38.88.seed	38	0x3888		EDPTX_BIST1	seed	4	RW	1	SEED_FFFE=0;SEED_FFFF=1				scrambler seed 0xFFFF (1) or 0xFFFE (0)			m1a	link_training.md	
 P38.88.bist_mode	38	0x3888		EDPTX_BIST1	bist_mode	3:2	RW	0	OFF=0				BIST mode			m1a	link_training.md	
@@ -756,7 +756,7 @@ P55.00.bias_en	55	0x5500		EDPTX_PAD_PWR	bias_en	7	RW	0	OFF=0;ON=1				bias genera
 P55.00.porta_pwr	55	0x5500		EDPTX_PAD_PWR	porta_pwr	6	RW	0	OFF=0;ON=1				port A power			m1a	pads 0x60 (display_power), PHY on 0xE8, off 0x20	value names from the meaning of this row and the M1a write bytes of spec/seq/display_power.tsv, access as the row states
 P55.00.portb_pwr	55	0x5500		EDPTX_PAD_PWR	portb_pwr	5	RW	0	OFF=0;ON=1				port B power			m1a	pads 0x60 (display_power), PHY on 0xE8, off 0x20	value names from the meaning of this row and the M1a write bytes of spec/seq/display_power.tsv, access as the row states
 P55.00.cmu_pwr	55	0x5500		EDPTX_PAD_PWR	cmu_pwr	3	RW	0	OFF=0;ON=1				CMU power			m1a	pads 0x60 (display_power), PHY on 0xE8, off 0x20	value names from the meaning of this row and the M1a write bytes of spec/seq/display_power.tsv, access as the row states
-P55.01.vcm	55	0x5501			vcm	4:0	RW	0x0C					transmitter common-mode voltage select			m1a	0x02 (1.000 V)	
+P55.01.vcm	55	0x5501			vcm	4:0	RW	0x0C	V_1V0=2				transmitter common-mode voltage select			m1a	0x02 (1.000 V)	
 P55.03.kvco	55	0x5503			kvco	2:1	RW	1,1					bit 2 large Kvco, bit 1 VCO (1) / CCO (0)			m1a	RMW 10	
 P55.0C.drv	55	0x550C		EDPTX_DRIVE	drv	7:0	RW	-					transmitter drive current (all lanes)			m1a	drive from the efuse (0xC0 nominal)	
 P55.0D.lpf_r	55	0x550D			lpf_r	7:5	RW	0x7					loop filter resistor			m1a	RMW to 0xFE	
@@ -776,7 +776,7 @@ P55.57.byte	55	0x5557			byte	7:0	RW	0xAA					lane current selects A0, A1			m1a	W
 P55.58.byte	55	0x5558			byte	7:0	RW	0xAA					lane current selects B3, B4			m1a	W 0x44	
 P55.5D.duty	55	0x555D			duty	7:3	RW	0x1F					clock duty selects			m1a	RMW F8 / 00	
 P55.5D.out_range	55	0x555D			out_range	1:0	RW	0	RANGE_1G5_3G=0				output range (0: 1.5-3 GHz)			m1a	RMW F8 / 00	
-P55.61.z0	55	0x5561			z0	3:0	RW	0					lane termination select bits			m1a	0xF	
+P55.61.z0	55	0x5561			z0	3:0	RW	0	ALL=0xF				lane termination select bits			m1a	0xF	
 P55.62.z0	55	0x5562		EDPTX_Z0A	z0	7:0	RW	0	TERM_NOMINAL=0x88				lane termination A0/A1			m1a	0x88	
 P55.63.z0	55	0x5563		EDPTX_Z0B	z0	7:0	RW	0	TERM_NOMINAL=0x88				lane termination B3/B4			m1a	0x88	
 P55.70.pi	55	0x5570			pi	3:0	RW	0xB					bit 3 bypass PI, bits 2:0 PI current			m1a	RMW 0x3	
@@ -821,7 +821,7 @@ P9C.D5.sec	9C	0x9CD5		EDPTX_ARB_SEC_L	sec	7:0	RW	-	END_16=0x10				arbiter second
 P9C.D7.cts	9C	0x9CD7		EDPTX_CTSFIFO	cts	2	RW	-	RESET=0;RUN=1				CTS FIFO run (pulsed to reset)			m1a	0 then 1	
 P9C.D9.fb	9C	0x9CD9		EDPTX_TOP	fb	3:2	RW	-	SINGLE=0				front-back mode, swap			m1a	00	
 P9D.A0.en	9D	0x9DA0		EDPTX_AUX_EN	en	0	RW	1	OFF=0;ON=1				AUX channel enable			m1a	0 during set-up, then 1	
-P9D.A1.to	9D	0x9DA1			to	7:0	RW	0x94					bit 7 timeout enable, bits 6:0 timeout count			m1a	W 0x95	
+P9D.A1.to	9D	0x9DA1			to	7:0	RW	0x94	REPLY=0x95				bit 7 timeout enable, bits 6:0 timeout count			m1a	W 0x95	
 P9D.A3.ctl.addronly	9D	0x9DA3		EDPTX_AUX_TRAN	ctl.addronly	7	RW	-	OFF=0				address-only transaction (I2C-over-AUX)	M1A.AUXCTL		m1a	bits 7:6 = 0 and bit 5 = 1 (RMW mask 0xE0 value 0x20) in dptx_init and at every transaction start; bit 0 0->1 per transaction (rule M1A.AUXCTL). 0x21 is never written: the 0x21 of the factory firmware trace is the emulator keeping the start bit	split from P9D.A3.ctl (bits 7,6,5,0, access RW): bit 7 address-only transaction (I2C-over-AUX), bit 6 ALPM wake (eDP 1.4), bit 5 firmware handle mode, bit 0 start: write 0 then 1; the hardware clears it when the transaction ends
 P9D.A3.ctl.alpm	9D	0x9DA3		EDPTX_AUX_TRAN	ctl.alpm	6	RW	-	OFF=0				ALPM wake (eDP 1.4)	M1A.AUXCTL		m1a	bits 7:6 = 0 and bit 5 = 1 (RMW mask 0xE0 value 0x20) in dptx_init and at every transaction start; bit 0 0->1 per transaction (rule M1A.AUXCTL). 0x21 is never written: the 0x21 of the factory firmware trace is the emulator keeping the start bit	split from P9D.A3.ctl (bits 7,6,5,0, access RW): bit 7 address-only transaction (I2C-over-AUX), bit 6 ALPM wake (eDP 1.4), bit 5 firmware handle mode, bit 0 start: write 0 then 1; the hardware clears it when the transaction ends
 P9D.A3.ctl.fwmode	9D	0x9DA3		EDPTX_AUX_TRAN	ctl.fwmode	5	RW	-	ON=1				firmware handle mode	M1A.AUXCTL		m1a	bits 7:6 = 0 and bit 5 = 1 (RMW mask 0xE0 value 0x20) in dptx_init and at every transaction start; bit 0 0->1 per transaction (rule M1A.AUXCTL). 0x21 is never written: the 0x21 of the factory firmware trace is the emulator keeping the start bit	split from P9D.A3.ctl (bits 7,6,5,0, access RW): bit 7 address-only transaction (I2C-over-AUX), bit 6 ALPM wake (eDP 1.4), bit 5 firmware handle mode, bit 0 start: write 0 then 1; the hardware clears it when the transaction ends
@@ -879,11 +879,11 @@ P9C.CE.rsv7_3	9C	0x9CCE			Reserved	7:3	RSV	0x00					reserved; write 0			m1a	writ
 P9C.D4.sec	9C	0x9CD4		EDPTX_ARB_SEC_H	sec	6:0	RW	0x7F	END_16=0				arbiter secondary end count, bits 14:8 (secondary packets only below it; must be smaller than the H blank in link clocks)			m1a	W 0x00	
 P9C.F3.mnauto	9C	0x9CF3			mnauto	0	RW	0					M/N code generation: 0 firmware value, 1 hardware count (independent of the MSA path)			m1a	W 0x00 (firmware Mvid)	
 P9D.60.byte	9D	0x9D60			byte	7:0	RW	0x0D					AUX transmitter setting; field layout on RL6492 not known (RTD2797UPM: bits 4:2 single-ended R select, bits 1:0 comparator window, bit 5 reserved)			m1a	W 0x20 in dptx_init (trace value)	
-P9D.61.byte	9D	0x9D61			byte	7:0	RW	0x88					bits 7:4 AUX swing (LDO) level, bits 3:0 receive P-side 50 Ohm trim			m1a	W 0xE3 in dptx_init	
-P9D.62.byte	9D	0x9D62			byte	7:0	RW	0xC8					bit 5 single-ended mode, bits 4:3 receive threshold (01 = 50 mV), bit 1 AUX power saving mode, bit 0 receive P-side large termination			m1a	W 0x09 in dptx_init	
+P9D.61.byte	9D	0x9D61			byte	7:0	RW	0x88	BOARD=0xE3				bits 7:4 AUX swing (LDO) level, bits 3:0 receive P-side 50 Ohm trim			m1a	W 0xE3 in dptx_init	
+P9D.62.byte	9D	0x9D62			byte	7:0	RW	0xC8	BOARD=9				bit 5 single-ended mode, bits 4:3 receive threshold (01 = 50 mV), bit 1 AUX power saving mode, bit 0 receive P-side large termination			m1a	W 0x09 in dptx_init	
 P9D.64.byte	9D	0x9D64			byte	7:0	RW	0xAA					bits 7:6 common-mode buffer bias current select; bit 1 single-ended bias switch; bit 0 DDA select			m1a	W 0xC0 in dptx_init	
-P9D.66.byte	9D	0x9D66			byte	4:0	RW	0x08					bit 4 receive N-side large termination, bits 3:0 receive N-side 50 Ohm trim			m1a	W 0x13 in dptx_init	
-P9D.67.byte	9D	0x9D67			byte	7:0	RW	0x88					transmit P-side (7:4) and N-side (3:0) 50 Ohm trim			m1a	W 0x88 in dptx_init	
+P9D.66.byte	9D	0x9D66			byte	4:0	RW	0x08	BOARD=0x13				bit 4 receive N-side large termination, bits 3:0 receive N-side 50 Ohm trim			m1a	W 0x13 in dptx_init	
+P9D.67.byte	9D	0x9D67			byte	7:0	RW	0x88	BOARD=0x88				transmit P-side (7:4) and N-side (3:0) 50 Ohm trim			m1a	W 0x88 in dptx_init	
 P9D.A5.addr	9D	0x9DA5		EDPTX_AUX_ADDR_M	addr	7:0	RW	0x00					AUX request address bits 15:8 (RTD2797UPM marks it read only; the factory firmware and the reference build write it)			m1a	W per transaction (aux.md)	
 P9D.A6.addr	9D	0x9DA6		EDPTX_AUX_ADDR_L	addr	7:0	RW	0x00					AUX request address bits 7:0 (as P9D_A5)			m1a	W per transaction (aux.md)	
 P36.2E.crc	36	0x362E		SCALER_DCRC_1	crc	7:0	RO	0x00					D CRC bits 39:32			m1a	read by the bench only (0x35 burst)	
@@ -980,11 +980,11 @@ P00.05.total_stop_irq	00	0x0005		SYS_IRQ_CTRL1	total_stop_irq	4:4	W1C	0x00					d
 P00.05.total_start_irq_en	00	0x0005		SYS_IRQ_CTRL1	total_start_irq_en	3:3	RW	0x00								m1b		block IRQ-STAT, prio M1b-safe
 P00.05.total_start_irq	00	0x0005		SYS_IRQ_CTRL1	total_start_irq	2:2	W1C	0x00								m1b		block IRQ-STAT, prio M1b-safe
 P00.05.rsv1_0	00	0x0005		SYS_IRQ_CTRL1	Reserved	1:0	RSV	0x00								m1b	keep (reserved/dummy)	block IRQ-STAT, prio M1b-safe
-P00.08	00	0x0008		SYS_IRQ_CTRL2		7:0	-	0x00					input and display V sync interrupt enables (7, 5) and flags (6, 4; W1C)			m1b	not written	added for the open facts sweep (BL-295)
+P00.08	00	0x0008		SYS_IRQ_CTRL2		7:0	-	0x00					input and display V sync interrupt enables (7, 5) and flags (6, 4; W1C)			m1b	polled by the frame wait of the display set-up (scaler_frame_seen(), spec/seq/disp_fsync.tsv); the enables stay 0	added for the open facts sweep (BL-295)
 P00.08.ivs_irq_en	00	0x0008		SYS_IRQ_CTRL2	ivs_irq_en	7:7	RW	0x00	OFF=0x0;ON=0x1				interrupt on the input V sync			m1b	not written	added for the open facts sweep (BL-295)
 P00.08.ivs_irq	00	0x0008		SYS_IRQ_CTRL2	ivs_irq	6:6	W1C	0x00	CLEAR=0x1				input V sync flag, latches at every input V sync without the enable; stays after a write of 0, a write of 1 clears it			m1b	not written	added for the open facts sweep (BL-295)
 P00.08.dvs_irq_en	00	0x0008		SYS_IRQ_CTRL2	dvs_irq_en	5:5	RW	0x00	OFF=0x0;ON=0x1				interrupt on the display V sync			m1b	not written	added for the open facts sweep (BL-295)
-P00.08.dvs_irq	00	0x0008		SYS_IRQ_CTRL2	dvs_irq	4:4	W1C	0x00	CLEAR=0x1				display V sync flag, latches at every display V sync without the enable (also with no source); stays after a write of 0, a write of 1 clears it			m1b	not written	added for the open facts sweep (BL-295)
+P00.08.dvs_irq	00	0x0008		SYS_IRQ_CTRL2	dvs_irq	4:4	W1C	0x00	CLEAR=0x1				display V sync flag, latches at every display V sync without the enable (also with no source); stays after a write of 0, a write of 1 clears it			m1b	polled by the frame wait of the display set-up (scaler_frame_seen(), spec/seq/disp_fsync.tsv); the enables stay 0	added for the open facts sweep (BL-295)
 P00.08.rsv3_0	00	0x0008		SYS_IRQ_CTRL2	Reserved	3:0	RSV	0x00								m1b	keep (reserved/dummy)	added for the open facts sweep (BL-295)
 P00.09	00	0x0009		PWR_GA_CTRL		7:0	-	0x00					group A power control (spec/edp/power_domain.md)	M1A.GAOFF,M1A.XTALSEL		m1b	never written by M1b (group A belongs to display_power, M1A.GAOFF / M1A.XTALSEL); read in the RX_PWR check only | value: 0xF0 (board)	block POWER-GRP, prio M1b-safe; layout vs RTD2525AR: differs; fields from the M1a/M0 spec (RL6492); fields of the same bits not used: Reserved [7:7] R, Reserved [6:6] R, Reserved [5:5] R, Reserved [4:4] R, xtal_clk_sel [3:3] RW, ga_pwrcut_iso_ctrl [1:1] RW, ga_pwrcut_soft_rst [0:0] RW
 P00.09.rsv2_2	00	0x0009		PWR_GA_CTRL	Reserved	2:2	RSV	0x00						M1A.GAOFF,M1A.XTALSEL		m1b	keep (reserved/dummy)	block POWER-GRP, prio M1b-safe; bits the RL6492 spec does not describe: layout (other die), not settled on RL6492

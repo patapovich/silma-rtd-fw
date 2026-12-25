@@ -17,8 +17,8 @@
 
 static uint32_t dclk_khz(void)
 {
-	return ((uint32_t)panel.dclk_khz[0] << 16) | ((uint32_t)panel.dclk_khz[1] << 8) |
-	       panel.dclk_khz[2];
+	return ((uint32_t)panel.freerun_khz[0] << 16) | ((uint32_t)panel.freerun_khz[1] << 8) |
+	       panel.freerun_khz[2];
 }
 
 static void check_dport(void)

@@ -7,9 +7,9 @@
  * (make first LIGHT=1) switches the backlight on; a reset makes both pins inputs, and the panel has
  * no supply then.
  *
- * The full firmware keeps the panel dark (BOARD_PANEL_DARK): it has no transmitter and no times of
- * the panel yet, so nothing in it writes the value that switches the supply or the backlight on.
- * The never-write table of the board refuses both values (BL-446 opens them).
+ * The full firmware switches the panel's supply (svc/svc_panel.c, with the times of
+ * panel/lp097qx1_rl6432.c) and keeps the backlight off (BOARD_LIGHT_DARK): the brightness PWM of
+ * this board has no driver yet. The never-write table of the board refuses the light's value.
  */
 #ifndef SILMA_BOARD_RTD2556T_97_BOARD_PINS_H
 #define SILMA_BOARD_RTD2556T_97_BOARD_PINS_H
@@ -18,7 +18,7 @@
 #include "hal/reg.h"
 
 #ifndef SILMA_FIRST
-#define BOARD_PANEL_DARK 1 /* gpio_panel_vcc_on() and gpio_backlight_on() write nothing */
+#define BOARD_LIGHT_DARK 1 /* gpio_backlight_on() writes nothing */
 #endif
 
 #if defined(SILMA_FIRST_LIGHT) || !defined(SILMA_FIRST)
@@ -77,7 +77,7 @@ inline void gpio_group_a_on(void)
 	reg_wr(P10_30_REG, P10_30_FN_PUSH_PULL);
 }
 
-#ifdef BOARD_PANEL_DARK
+#ifndef SILMA_FIRST
 /**
  * gpio_panel_pins() - the functions of the panel's two pins again, their levels stay as they are
  *
@@ -127,25 +127,17 @@ inline void gpio_panel_vcc_off(void)
 	reg_wr(P10_22_REG, P10_22_FN_PUSH_PULL);
 }
 
-#ifdef BOARD_PANEL_DARK
+#ifdef BOARD_LIGHT_DARK
 /**
- * gpio_panel_vcc_on() - STAND-IN: nothing, the panel's supply stays off (BOARD_PANEL_DARK)
- *
- * Context: main context.
- */
-inline void gpio_panel_vcc_on(void)
-{
-}
-
-/**
- * gpio_backlight_on() - STAND-IN: nothing, the backlight stays off (BOARD_PANEL_DARK)
+ * gpio_backlight_on() - STAND-IN: nothing, the backlight stays off (BOARD_LIGHT_DARK)
  *
  * Context: main context.
  */
 inline void gpio_backlight_on(void)
 {
 }
-#else
+#endif
+
 /**
  * gpio_panel_vcc_on() - the panel's supply on (P6.2 = 0)
  *
@@ -155,6 +147,5 @@ inline void gpio_panel_vcc_on(void)
 {
 	reg_wr(MCU_FE12_REG, MCU_FE12_LEVEL_LOW);
 }
-#endif
 
 #endif /* SILMA_BOARD_RTD2556T_97_BOARD_PINS_H */

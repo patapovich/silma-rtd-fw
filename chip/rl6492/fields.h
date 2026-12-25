@@ -45671,6 +45671,7 @@
 #define P38_86_SKEW_WR_OK 1
 #define P38_86_SKEW_KEEP  0x03u
 #define P38_86_SKEW_FIXED 0x00u
+#define P38_86_SKEW_BOARD 0x98u
 
 /* ---- P38_88 (P38.88) EDPTX_BIST1: page 38 0x3888 */
 #define P38_88_REG              0x3888u
@@ -47733,6 +47734,7 @@
 #define P55_01_VCM_WR_OK 1
 #define P55_01_VCM_KEEP  0xE0u
 #define P55_01_VCM_FIXED 0x00u
+#define P55_01_VCM_V_1V0 0x02u
 
 /* ---- P55_03 (P55.03): page 55 0x5503 */
 #define P55_03_REG         0x5503u
@@ -48121,6 +48123,7 @@
 #define P55_61_Z0_WR_OK 1
 #define P55_61_Z0_KEEP  0xF0u
 #define P55_61_Z0_FIXED 0x00u
+#define P55_61_Z0_ALL   0x0Fu
 
 /* ---- P55_62 (P55.62) EDPTX_Z0A: page 55 0x5562 */
 #define P55_62_REG            0x5562u
@@ -60869,6 +60872,7 @@
 #define P9D_61_BYTE_WR_OK 1
 #define P9D_61_BYTE_KEEP  0x00u
 #define P9D_61_BYTE_FIXED 0x00u
+#define P9D_61_BYTE_BOARD 0xE3u
 
 /* ---- P9D_62 (P9D.62): page 9D 0x9D62 */
 #define P9D_62_REG         0x9D62u
@@ -60887,6 +60891,7 @@
 #define P9D_62_BYTE_WR_OK 1
 #define P9D_62_BYTE_KEEP  0x00u
 #define P9D_62_BYTE_FIXED 0x00u
+#define P9D_62_BYTE_BOARD 0x09u
 
 /* ---- P9D_63 (P9D.63): page 9D 0x9D63 */
 #define P9D_63_REG         0x9D63u
@@ -60959,6 +60964,7 @@
 #define P9D_66_BYTE_WR_OK 1
 #define P9D_66_BYTE_KEEP  0xE0u
 #define P9D_66_BYTE_FIXED 0x00u
+#define P9D_66_BYTE_BOARD 0x13u
 
 /* ---- P9D_67 (P9D.67): page 9D 0x9D67 */
 #define P9D_67_REG         0x9D67u
@@ -60974,6 +60980,7 @@
 #define P9D_67_BYTE_WR_OK 1
 #define P9D_67_BYTE_KEEP  0x00u
 #define P9D_67_BYTE_FIXED 0x00u
+#define P9D_67_BYTE_BOARD 0x88u
 
 /* ---- P9D_A0 (P9D.A0) EDPTX_AUX_EN: page 9D 0x9DA0 */
 #define P9D_A0_REG               0x9DA0u
@@ -61020,6 +61027,7 @@
 #define P9D_A1_TO_WR_OK 1
 #define P9D_A1_TO_KEEP  0x00u
 #define P9D_A1_TO_FIXED 0x00u
+#define P9D_A1_TO_REPLY 0x95u
 
 /* ---- P9D_A2 (P9D.A2) EDPTX_AUX_FSM: page 9D 0x9DA2 */
 #define P9D_A2_REG                0x9DA2u

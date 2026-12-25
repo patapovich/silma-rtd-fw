@@ -315,7 +315,7 @@ GA_BITS = {'_pwr_group_up': [(0x02, 0x00)], '_pwr_group_release': [(0x01, 0x00)]
 BOARDS = {
     'rtd2556t_97': (dict({k: ABSENT for k in (
         'VBUS', 'PIN.AUDIO', 'PIN.IR', 'VBUS.PIN', '5V.PIN', 'PIN38', 'LED1.PIN', 'LED2.PIN', 'KEY.PIN', 'HPDSENSE', 'AUXPULL',
-        'M1A.CRT0.PINS', 'M1A.EDPPINS', 'M1A.AMP')}, **{
+        'M1A.CRT0.PINS', 'M1A.AMP')}, **{
         'PORT.UNUSED':     (0xFE00, 0xFE48, 'refuse', [], {}),
         'R1.ISP.DDC3':     (0xFE6F, 0xFE6F, 'one_of', [0x18], {}),
         'R1.PIN.DDC1_SCL': (0x100A, 0x100A, 'refuse', [], {}),
@@ -325,7 +325,11 @@ BOARDS = {
         'R1.WP.PIN':       (0x1029, 0x1029, 'refuse', [], {}),
         'GA.SUPPLY':       (0xFE20, 0xFE20, 'one_of', [], {0x01: ['_pwr_group_up']}),
         'GA.SUPPLY.PIN':   (0x1030, 0x1030, 'one_of', [], {0x01: ['_pwr_group_up']}),
-        'PANEL':           (0xFE12, 0xFE12, 'one_of', [0x01], {}),
+        'PANEL':           (0xFE12, 0xFE12, 'one_of', [0x01], {0x00: F_VCC_ON}),
+        'M1A.EDPPINS':     [(0x1019, 0x101A, 'one_of', [], {0x06: ['_edptx_pins_init']}),
+                            (0x101B, 0x101B, 'one_of', [], {0x03: ['_edptx_pins_init']})],
+        'M1A.DISPTYPE':    (0x3900, 0x3900, 'one_of', [],
+                            {0x01: ['_pwr_group_ready_probe'], '*': ['_edptx_phy_on', '_edptx_aux_hpd_init']}),
         'BL':              (0xFE14, 0xFE14, 'one_of', [0x01], {}),
         'BL.PIN':          (0x1024, 0x1024, 'one_of', [0x02], {}),
         'HPD.PIN':         (0x1033, 0x1033, 'one_of', [0x02], {}),
@@ -336,7 +340,13 @@ BOARDS = {
         'M1A.EFUSE.PROG':  (0x24A3, 0x24A3, 'refuse', [], {}),
         'M1A.EFUSE.ADDR':  [(0x24A1, 0x24A2, 'refuse', [], {}), (0x24A4, 0x24B5, 'refuse', [], {})],
         'M1A.PWM':         (0xFF3A, 0xFF53, 'refuse', [], {}),
-        'M1A.LABOPT':      [(0x4006, 0x4007, 'refuse', [], {}), (0x000B, 0x000B, 'refuse', [], {})],
+        'M1A.LABOPT':      [(0x4006, 0x4006, 'rmw', [], {'_chip_pwr_up_step': [(0x1F, 0x1D)], '_chip_pwr_down': [(0x1F, 0x0D)]}),
+                            (0x4007, 0x4007, 'rmw', [], {'_chip_pwr_up_step': [(0x1F, 0x14)], '_chip_pwr_down': [(0x1F, 0x0D)]}),
+                            (0x000B, 0x000B, 'refuse', [], {})],
+        'M1B.HDCP.KEY':    (0x71C1, 0x71C1, 'refuse', [], {}),
+        'M1B.HDCP.PORT':   (0x71C3, 0x71C4, 'refuse', [], {}),
+        'M1B.SCDC.ADDR':   (0x7119, 0x7119, 'rmw', [], {F_RX_MAC[0]: [(0x80, 0x00)]}),
+        'M1B.HDCP.FLAGS':  (0x71A9, 0x71A9, 'one_of', [], {0xE4: F_RX_MAC, 0x90: ['_isr_exint0']}),
         'M1B.HPD':         (0xFE23, 0xFE23, 'one_of', [], {0x00: ['_board_hdmi_hpd'], 0x01: ['_board_hdmi_hpd']}),
     }), pins_of(vcc=0xFE12, vcc_off=0x01, bl=0xFE14, crt0=None)),
 }

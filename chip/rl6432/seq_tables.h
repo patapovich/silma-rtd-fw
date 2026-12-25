@@ -10,6 +10,30 @@
 
 #include "lib/seq.h"
 
+/* spec/seq/dptx_init.tsv steps 13-20 */
+#define SEQ_AUX_HPD_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_aux_hpd[];
+
+/* spec/seq/dptx_init.tsv steps 22-24 */
+#define SEQ_HPD_ON_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_hpd_on[];
+
+/* spec/seq/dptx_init.tsv steps 34-35 */
+#define SEQ_AUX_END_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_aux_end[];
+
+/* spec/seq/tx_off_rl6432.tsv steps 1-6 */
+#define SEQ_TX_OFF_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_tx_off[];
+
+/* spec/seq/dptx_cmu.tsv steps 2-13 */
+#define SEQ_TX_CMU_CFG_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_tx_cmu_cfg[];
+
+/* spec/seq/link_training.tsv steps 21-26 */
+#define SEQ_LT_BIST_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_lt_bist[];
+
 /* spec/seq/video_on.tsv steps 11-15 */
 #define SEQ_VIDEO_MSA_NPARAMS 0u
 extern SEQ_CODE const uint8_t seq_video_msa[];
@@ -17,6 +41,87 @@ extern SEQ_CODE const uint8_t seq_video_msa[];
 /* spec/seq/video_on.tsv steps 33-37 */
 #define SEQ_VIDEO_PIXGEN_NPARAMS 0u
 extern SEQ_CODE const uint8_t seq_video_pixgen[];
+
+/* spec/seq/rx_phy_rl6432.tsv steps 3-11 */
+#define SEQ_RX_PHY_INIT_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_rx_phy_init[];
+
+/* spec/seq/rx_phy_rl6432.tsv steps 13-28, 32-40 */
+#define SEQ_RX_WAY_CMU_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_rx_way_cmu[];
+
+/* spec/seq/rx_phy_rl6432.tsv steps 13-23, 29-38, 41-42 */
+#define SEQ_RX_WAY_ANA_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_rx_way_ana[];
+
+/* spec/seq/rx_phy_rl6432.tsv steps 43-125 */
+#define SEQ_RX_LOCK_P_KP         0u
+#define SEQ_RX_LOCK_P_REF_DIV    1u
+#define SEQ_RX_LOCK_P_CDR_DIV    2u
+#define SEQ_RX_LOCK_P_PREDIV     3u
+#define SEQ_RX_LOCK_P_DIVN       4u
+#define SEQ_RX_LOCK_P_RATE_DIV   5u
+#define SEQ_RX_LOCK_P_RATE_SEL   6u
+#define SEQ_RX_LOCK_P_MODE       7u
+#define SEQ_RX_LOCK_P_TAP1_LIMIT 8u
+#define SEQ_RX_LOCK_P_LE_INIT    9u
+#define SEQ_RX_LOCK_P_TAP1_INIT  10u
+#define SEQ_RX_LOCK_P_DELAY      11u
+#define SEQ_RX_LOCK_P_LOAD       12u
+#define SEQ_RX_LOCK_NPARAMS      13u
+extern SEQ_CODE const uint8_t seq_rx_lock[];
+
+/* spec/seq/rx_phy_rl6432.tsv steps 126-129 */
+#define SEQ_RX_OFSCAL_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_rx_ofscal[];
+
+/* spec/seq/rx_phy_rl6432.tsv steps 131-133, 136-137 */
+#define SEQ_RX_FLD_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_rx_fld[];
+
+/* spec/seq/rx_phy_rl6432.tsv steps 131-137 */
+#define SEQ_RX_FLD_ANA_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_rx_fld_ana[];
+
+/* spec/seq/rx_phy_rl6432.tsv steps 138-139 */
+#define SEQ_RX_CMU_ON_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_rx_cmu_on[];
+
+/* spec/seq/rx_phy_rl6432.tsv steps 140-141 */
+#define SEQ_RX_EQ_ON_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_rx_eq_on[];
+
+/* spec/seq/rx_phy_rl6432.tsv steps 142-144 */
+#define SEQ_RX_ADAPT_P_ADAPT 0u
+#define SEQ_RX_ADAPT_NPARAMS 1u
+extern SEQ_CODE const uint8_t seq_rx_adapt[];
+
+/* spec/seq/rx_phy_rl6432.tsv steps 145-147 */
+#define SEQ_RX_ANA_OPEN_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_rx_ana_open[];
+
+/* spec/seq/rx_phy_rl6432.tsv steps 148-156 */
+#define SEQ_RX_ANA_SERVO_P_SERVO_L0 0u
+#define SEQ_RX_ANA_SERVO_P_SERVO_L1 1u
+#define SEQ_RX_ANA_SERVO_P_SERVO_L2 2u
+#define SEQ_RX_ANA_SERVO_NPARAMS    3u
+extern SEQ_CODE const uint8_t seq_rx_ana_servo[];
+
+/* spec/seq/rx_phy_rl6432.tsv steps 157-158 */
+#define SEQ_RX_ANA_WIDE_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_rx_ana_wide[];
+
+/* spec/seq/rx_phy_rl6432.tsv step 159 */
+#define SEQ_RX_ANA_CLOSE_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_rx_ana_close[];
+
+/* spec/seq/rx_phy_rl6432.tsv step 160 */
+#define SEQ_RX_ANA_LOOP_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_rx_ana_loop[];
+
+/* spec/seq/rx_phy_rl6432.tsv steps 161-162 */
+#define SEQ_RX_DATA_ON_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_rx_data_on[];
 
 /* spec/seq/rx_mac_init.tsv steps 23, 25, 27, 29-30 */
 #define SEQ_RX_HDMI14_NPARAMS 0u
@@ -30,7 +135,7 @@ extern SEQ_CODE const uint8_t seq_rx_irq_off[];
 #define SEQ_RX_PORCH_NPARAMS 0u
 extern SEQ_CODE const uint8_t seq_rx_porch[];
 
-/* spec/seq/rx_measure.tsv steps 5-14 */
+/* spec/seq/rx_front_rl6432.tsv steps 2-9 */
 #define SEQ_MEAS_FRONT_NPARAMS 0u
 extern SEQ_CODE const uint8_t seq_meas_front[];
 

@@ -3,7 +3,9 @@
 /*
  * The EDID of the USB-C input (DP build only): the DP receiver's AUX block serves DDC RAM 0 to the
  * source as the I2C device 0x50 (spec/seq/ddc_isp_edid.tsv). The bytes are
- * the HDMI input's, which boot has checked in DDC RAM 1, with the name of the input changed. Code
+ * the HDMI input's, which boot has checked in DDC RAM 1, with three things changed: the name of the
+ * input, EDID 1.4 instead of 1.3, which has a field for the ten bits a component the input takes,
+ * and no HDMI block in the CTA extension (spec/edid_m0.md, "The copy of the USB-C input"). Code
  * bank 7; with ip/ddc/ddc.c the only writer of DDC RAM.
  */
 #include "ip/ddc/ddc.h"
@@ -11,12 +13,41 @@
 #include "hal/reg.h"
 #include "kernel/k.h" /* st_set_error() */
 #include "kernel/kshared.h"
+#include "lib/edid_feat.h" /* places in the extension */
 
 #define DDC0_EDID_RAM (&REG8(DDC_RAM0_REG))
 #define DDC1_EDID_RAM (&REG8(DDC_RAM1_REG))
 
 #define EDID_BLOCK    0x80u /* bytes of a block, the last one its checksum */
 #define EDID_BASE_SUM (EDID_BLOCK - 1u)
+
+/* the data blocks start here; the first byte of each has its tag and its length */
+#define CTA_DATA_AT    0x84u
+#define CTA_TAG_MASK   0xE0u
+#define CTA_TAG_VENDOR 0x60u /* the first one is the HDMI block (lib/edid_gen.c) */
+#define CTA_LEN_MASK   0x1Fu
+
+/* structure 1.4: places in the base block and the values there */
+#define REVISION_AT   0x13u
+#define REVISION_1_4  0x04u
+#define INPUT_AT      0x14u
+#define INPUT_DP_10   0xB5u /* digital, 10 bits a component, DisplayPort */
+#define FEATURES_AT   0x18u
+#define FEATURES_RGB  0x06u /* bits 4:3 = 0, RGB only: the 01 of 1.3 adds YCbCr 4:4:4 in 1.4 */
+#define RANGE_KIND_AT 0x64u /* descriptor 3 of the board's EDID, its byte 10 */
+#define RANGE_ONLY    0x01u /* limits only: 0 is the default GTF, which 1.4 ties to feature bit 0 */
+
+/* what 1.4 changes, in rising order of the places */
+static const struct {
+	uint8_t at;
+	uint8_t v;
+} CODE edid_1_4[] = {
+	{ REVISION_AT, REVISION_1_4 },
+	{ INPUT_AT, INPUT_DP_10 },
+	{ FEATURES_AT, FEATURES_RGB },
+	{ RANGE_KIND_AT, RANGE_ONLY },
+};
+
 /* the last word of the monitor name "Silma HDMI" */
 #define NAME_AT 0x77u /* its place in the board's EDID (spec/edid_m0.md, descriptor 4) */
 static const uint8_t CODE name_dp[] = { 'D', 'P', '\n', ' ', ' ' };
@@ -24,17 +55,44 @@ static const uint8_t CODE name_dp[] = { 'D', 'P', '\n', ' ', ' ' };
 void ddc_dp_edid(void) BANKED
 {
 	uint8_t i = 0u;
+	uint8_t from = 0u; /* the place of byte i in DDC RAM 1 */
 	uint8_t sum = 0u;
+	uint8_t n = 0u;
+	uint8_t cut = CTA_DATA_AT; /* where the HDMI block starts */
+	uint8_t len = 0u;          /* its bytes, 0 = there is none */
 	uint8_t v;
 
 	/* a boot copy that failed left the HDMI EDID not served (ip/ddc/ddc.c): none here either */
 	if (reg_ftest(DDC_CH1_EDID_EN_DDC_EN) == 0u)
 		return;
+	/*
+	 * the audio blocks, when they are on, stand in front of it: its place moves. The lower
+	 * limit ends the search in damaged bytes, where cut can pass 0xFF and start again at 0
+	 */
+	v = (uint8_t)(EDID_CTA_AT + DDC1_EDID_RAM[EDID_CTA_DTD_AT]);
+	while (cut < v && cut >= CTA_DATA_AT) {
+		len = (uint8_t)((DDC1_EDID_RAM[cut] & CTA_LEN_MASK) + 1u);
+		if ((DDC1_EDID_RAM[cut] & CTA_TAG_MASK) == CTA_TAG_VENDOR)
+			break;
+		cut += len;
+		len = 0u;
+	}
 	do {
-		v = DDC1_EDID_RAM[i];
+		/* what follows the block moves down over it, zeros come in at the end */
+		if (i == cut)
+			from += len;
+		v = 0u;
+		if (from != EDID_CTA_SUM_AT)
+			v = DDC1_EDID_RAM[from++];
+		if (i == EDID_CTA_DTD_AT)
+			v -= len;
 		if ((uint8_t)(i - NAME_AT) < sizeof(name_dp))
 			v = name_dp[(uint8_t)(i - NAME_AT)];
-		if (i == EDID_BASE_SUM)
+		if (n < ARRAY_LEN(edid_1_4) && edid_1_4[n].at == i) {
+			v = edid_1_4[n].v;
+			n++;
+		}
+		if (i == EDID_BASE_SUM || i == EDID_CTA_SUM_AT)
 			v = (uint8_t)(0u - sum);
 		sum += v;
 		DDC0_EDID_RAM[i] = v;

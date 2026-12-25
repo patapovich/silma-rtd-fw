@@ -55,6 +55,9 @@
  * pop (the factory firmware pops two input frames after the display count start)
  */
 #define DISP_FINE_FRAMES 2u
+/* display frame starts in a frame wait: one whole display frame lies between two */
+#define DISP_TUNE_STARTS 2u
+STATIC_ASSERT(DISP_FINE_FRAMES == DISP_CLEAN_FRAMES, "one frame count serves both waits");
 
 STATIC_ASSERT(LAB_RING_EV_DISP + DS_QUIET < LAB_RING_SAT8, "every display state is a ring kind");
 
@@ -76,6 +79,8 @@ static struct {
 	/* a new lock or mode (EV_IN_TIMING): the next show, or its refusal, posts the card */
 	bool card_due;
 	uint16_t frame_ms;             /* one input frame, ms, rounded up */
+	uint8_t starts;                /* DS_TUNE: display frame starts still to come */
+	uint16_t t_wait;               /* DS_TUNE: tick at the start of the frame wait */
 	struct svc_in_timing in;       /* timing of the plan */
 	struct policy_in pol_in;       /* svc_in as the policy sees it */
 	struct policy_panel pol_panel; /* panel geometry of the policy */
@@ -295,6 +300,38 @@ static void disp_hold_retry(uint8_t err)
 	k_timer_start(TMR_DISP, DISP_RETRY_MS);
 }
 
+/*
+ * the frame wait of DS_TUNE: two frame periods with two display frame starts in them (design:events
+ * "Frame waits"); the flag of a start before the wait is cleared here
+ */
+static void disp_frames_start(void)
+{
+	(void)scaler_frame_seen();
+	disp.starts = DISP_TUNE_STARTS;
+	disp.t_wait = k_now16();
+	k_timer_start(TMR_DISP, 0u);
+}
+
+/*
+ * EV_TIMER in DS_TUNE, every tick: true when the frame wait is over; without the frame starts it
+ * ends after one more frame by the clock
+ */
+static bool disp_frames_over(void)
+{
+	uint8_t frames = DISP_CLEAN_FRAMES;
+
+	if (disp.starts != 0u) {
+		if (scaler_frame_seen())
+			disp.starts--;
+		if (disp.starts != 0u)
+			frames = DISP_CLEAN_FRAMES + DISP_SLACK_FRAMES;
+	}
+	if ((uint16_t)(k_now16() - disp.t_wait) > disp.frame_ms * frames)
+		return true;
+	k_timer_start(TMR_DISP, 0u);
+	return false;
+}
+
 /* the clean-frame wait of DS_TUNE: flags cleared, clean frames waited for */
 static void disp_clean_wait(void)
 {
@@ -304,7 +341,7 @@ static void disp_clean_wait(void)
 		disp_hold_retry(E_DVS);
 		return;
 	}
-	k_timer_start(TMR_DISP, disp.frame_ms * (DISP_CLEAN_FRAMES + DISP_SLACK_FRAMES));
+	disp_frames_start();
 	if (COLOUR_SRGB_IMAGE)
 		k_post(SVC_SET, EV_SET_PICTURE); /* time for the tables of the preset sRGB */
 }
@@ -320,7 +357,7 @@ static void disp_tune(void)
 	scaler_frame_sync(true);
 	if (disp.fine_due) {
 		measure_region_start();
-		k_timer_start(TMR_DISP, disp.frame_ms * (DISP_FINE_FRAMES + DISP_SLACK_FRAMES));
+		disp_frames_start();
 		return;
 	}
 	disp_clean_wait();
@@ -514,7 +551,7 @@ static void disp_show(void)
 }
 
 /*
- * EV_TIMER in DS_TUNE: the frames are over; a DVS seen and no fault = clean. A glitch return
+ * EV_TIMER in DS_TUNE: the frames are over; a frame seen and no fault = clean. A glitch return
  * clears the faults again while tries are left (design:glitch-return, reference build glitch
  * ride-through step), then the hold retry runs the same-plan fast path
  */
@@ -529,7 +566,8 @@ static void disp_tune_end(void)
 	}
 	faults = scaler_faults();
 	disp_hr_faults(faults);
-	if (!scaler_dvs_seen()) {
+	/* the panel's CRC copy clears the DVS event too: counted frame starts are enough */
+	if (disp.starts != 0u && !scaler_dvs_seen()) {
 		disp_hold_retry(E_DVS);
 	} else if (faults != SCALER_FAULT_NONE && disp.tries) {
 		disp.tries--;
@@ -601,6 +639,11 @@ static void disp_on_lost(void);
  */
 static void disp_on_timing(void)
 {
+	if (!CHIP_PICTURE_PATH) { /* no plan on this chip yet: the free-run frames stay */
+		disp.planned = false;
+		disp_go(DS_HOLD, E_PLAN_DPLL);
+		return;
+	}
 	/*
 	 * the DP receiver refused the input: black, and the card with its reason, no plan. Asked
 	 * first: the timing may be the held one, now on a link too slow for it
@@ -786,7 +829,7 @@ static void disp_on_timer(void)
 {
 	if (disp.state == DS_STREAM)
 		disp_stream_end();
-	else if (disp.state == DS_TUNE)
+	else if (disp.state == DS_TUNE && disp_frames_over())
 		disp_tune_end();
 	else if (disp.state == DS_ACTIVE)
 		disp_monitor();
@@ -920,6 +963,8 @@ void svc_disp_run(uint8_t ev) BANKED
 		break;
 	case EV_DISP_BOOT_CLOCK:
 		disp_boot_clock(); /* the DPLL off and on at the panel clock */
+		if (disp_boot_busy())
+			break; /* the timer brings the next step */
 		/* then the black background and the display CRC restart */
 		scaler_background_colour(DISP_BOOT_BG, DISP_BOOT_BG, DISP_BOOT_BG);
 		(void)scaler_crc_start(SCALER_CRC_DISPLAY);
@@ -938,7 +983,10 @@ void svc_disp_run(uint8_t ev) BANKED
 		disp_on_plan();
 		break;
 	case EV_TIMER:
-		disp_on_timer();
+		if (disp_boot_busy())
+			k_post(SVC_DISP, EV_DISP_BOOT_CLOCK);
+		else
+			disp_on_timer();
 		break;
 	default: /* EV_IN_*: the receiver events */
 		disp_on_input(ev);
