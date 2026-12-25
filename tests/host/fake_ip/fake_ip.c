@@ -846,7 +846,7 @@ void colour_sharp(uint8_t step) BANKED
 	rec(__func__, step, 0);
 }
 
-uint8_t colour_user_gamma;
+uint8_t colour_user[COLOUR_USER_VALUES];
 
 void colour_contrast_prepare(uint8_t setting, uint8_t preset, uint8_t form) BANKED
 {
@@ -866,6 +866,36 @@ uint8_t colour_srgb_load(uint8_t form, bool again) BANKED
 void colour_srgb_set(uint8_t form) BANKED
 {
 	rec(__func__, form, 0);
+}
+
+bool colour_sathue_plan(uint8_t form, bool shown) BANKED
+{
+	return rec(__func__, form, shown) != 0u;
+}
+
+void colour_sathue_skip(void) BANKED
+{
+	rec(__func__, 0, 0);
+}
+
+uint8_t colour_sathue_prepare(void) BANKED
+{
+	return (uint8_t)rec(__func__, 0, 0);
+}
+
+void colour_sathue_load(void) BANKED
+{
+	rec(__func__, 0, 0);
+}
+
+void colour_sathue_set(void) BANKED
+{
+	rec(__func__, 0, 0);
+}
+
+void colour_sathue_forget(void) BANKED
+{
+	rec(__func__, 0, 0);
 }
 
 void colour_dither(bool on) BANKED

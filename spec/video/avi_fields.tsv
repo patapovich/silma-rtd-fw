@@ -1,5 +1,5 @@
 # AVI InfoFrame fields the receiver service reads (CTA-861 AVI InfoFrame, data bytes 1-5 as ip/hdmi_rx reads them,
-# index 0 = data byte 1). svc/avi_fields.h is generated from it (tools/gen_consts.py); svc/svc_hdmi.c uses them.
+# index 0 = data byte 1). svc/avi_fields.h is generated from it (tools/gen_consts.py); svc/svc_hdmi.c and svc/svc_hdmi_glitch.c use them.
 name	value	unit	meaning
 colour_byte	0	-	index of the byte with the colour format field in the bytes read
 colour_mask	0x60	-	colour format field (Y2 bit 7 stays 0 for RGB, 4:2:2 and 4:4:4)

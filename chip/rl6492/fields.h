@@ -22263,7 +22263,7 @@
 #define AUDIO_AD_PWR_NOWR_MASK   0x00u
 #define AUDIO_AD_PWR_W1C_MASK    0x00u
 #define AUDIO_AD_PWR_FIXED       0x00u
-/* P06.B0.reg_pow_adc (RW bits 7:7): converter */
+/* P06.B0.reg_pow_adc (RW bits 7:7): converter; without power its output keeps a constant value */
 #define P06_B0_REG_POW_ADC_REG         P06_B0_REG
 #define P06_B0_REG_POW_ADC_MASK        0x80u
 #define P06_B0_REG_POW_ADC_SHIFT       7
@@ -22466,7 +22466,10 @@
 #define AUDIO_AD_FE_GAIN_RSV_7_MASK  0x80u
 #define AUDIO_AD_FE_GAIN_RSV_7_SHIFT 7
 #define AUDIO_AD_FE_GAIN_RSV_7_WIDTH 1
-/* P06.B3.reg_afe_vol_l (RW bits 6:4): left; 7 = -5 dB */
+/*
+ * P06.B3.reg_afe_vol_l (RW bits 6:4): left; 7 = -5 dB; no effect on the offset or the noise of the
+ * converter with open inputs
+ */
 #define P06_B3_REG_AFE_VOL_L_REG             P06_B3_REG
 #define P06_B3_REG_AFE_VOL_L_MASK            0x70u
 #define P06_B3_REG_AFE_VOL_L_SHIFT           4
@@ -22492,7 +22495,10 @@
 #define AUDIO_AD_FE_GAIN_RSV_3_MASK  0x08u
 #define AUDIO_AD_FE_GAIN_RSV_3_SHIFT 3
 #define AUDIO_AD_FE_GAIN_RSV_3_WIDTH 1
-/* P06.B3.reg_afe_vol_r (RW bits 2:0): right; 7 = -5 dB */
+/*
+ * P06.B3.reg_afe_vol_r (RW bits 2:0): right; 7 = -5 dB; no effect on the offset or the noise of the
+ * converter with open inputs
+ */
 #define P06_B3_REG_AFE_VOL_R_REG             P06_B3_REG
 #define P06_B3_REG_AFE_VOL_R_MASK            0x07u
 #define P06_B3_REG_AFE_VOL_R_SHIFT           0
@@ -22521,7 +22527,7 @@
 #define AUDIO_AD_CTRL_NOWR_MASK   0x00u
 #define AUDIO_AD_CTRL_W1C_MASK    0x00u
 #define AUDIO_AD_CTRL_FIXED       0x00u
-/* P06.B4.adda_lp_en (RW bits 7:7): digital loop-back */
+/* P06.B4.adda_lp_en (RW bits 7:7): digital loop-back; no effect seen beside a playing line-in */
 #define P06_B4_ADDA_LP_EN_REG          P06_B4_REG
 #define P06_B4_ADDA_LP_EN_MASK         0x80u
 #define P06_B4_ADDA_LP_EN_SHIFT        7
@@ -22536,7 +22542,7 @@
 #define AUDIO_AD_CTRL_ADDA_LP_EN_WR_OK 1
 #define AUDIO_AD_CTRL_ADDA_LP_EN_KEEP  0x7Fu
 #define AUDIO_AD_CTRL_ADDA_LP_EN_FIXED 0x00u
-/* P06.B4.ad_hpf_en (RW bits 6:6): high-pass filter */
+/* P06.B4.ad_hpf_en (RW bits 6:6): high-pass filter: 0 lets the offset of the converter through */
 #define P06_B4_AD_HPF_EN_REG          P06_B4_REG
 #define P06_B4_AD_HPF_EN_MASK         0x40u
 #define P06_B4_AD_HPF_EN_SHIFT        6
@@ -22551,7 +22557,10 @@
 #define AUDIO_AD_CTRL_AD_HPF_EN_WR_OK 1
 #define AUDIO_AD_CTRL_AD_HPF_EN_KEEP  0xBFu
 #define AUDIO_AD_CTRL_AD_HPF_EN_FIXED 0x00u
-/* P06.B4.ad_lr_mux (RW bits 5:4): L / R swap */
+/*
+ * P06.B4.ad_lr_mux (RW bits 5:4): channels: 0 = as they are, 1 = swapped, 2 = both the left one, 3
+ * = both the right one
+ */
 #define P06_B4_AD_LR_MUX_REG          P06_B4_REG
 #define P06_B4_AD_LR_MUX_MASK         0x30u
 #define P06_B4_AD_LR_MUX_SHIFT        4
@@ -22610,7 +22619,9 @@
 #define AUDIO_AD_MUTE_NOWR_MASK   0x00u
 #define AUDIO_AD_MUTE_W1C_MASK    0x00u
 #define AUDIO_AD_MUTE_FIXED       0x00u
-/* P06.B5.ad_mute_l (RW bits 7:7): 1 = left muted */
+/*
+ * P06.B5.ad_mute_l (RW bits 7:7): 1 = left muted; in use from the next write of P06.B6 bit 7 = 1 on
+ */
 #define P06_B5_AD_MUTE_L_REG          P06_B5_REG
 #define P06_B5_AD_MUTE_L_MASK         0x80u
 #define P06_B5_AD_MUTE_L_SHIFT        7
@@ -22625,7 +22636,10 @@
 #define AUDIO_AD_MUTE_AD_MUTE_L_WR_OK 1
 #define AUDIO_AD_MUTE_AD_MUTE_L_KEEP  0x7Fu
 #define AUDIO_AD_MUTE_AD_MUTE_L_FIXED 0x00u
-/* P06.B5.ad_mute_r (RW bits 6:6): 1 = right muted */
+/*
+ * P06.B5.ad_mute_r (RW bits 6:6): 1 = right muted; in use from the next write of P06.B6 bit 7 = 1
+ * on
+ */
 #define P06_B5_AD_MUTE_R_REG          P06_B5_REG
 #define P06_B5_AD_MUTE_R_MASK         0x40u
 #define P06_B5_AD_MUTE_R_SHIFT        6
@@ -22655,7 +22669,7 @@
 #define AUDIO_AD_MUTE_AD_COMP_GAIN_WR_OK 1
 #define AUDIO_AD_MUTE_AD_COMP_GAIN_KEEP  0xCFu
 #define AUDIO_AD_MUTE_AD_COMP_GAIN_FIXED 0x00u
-/* P06.B5.ad_boost_gain_l (RW bits 3:2): digital boost, left */
+/* P06.B5.ad_boost_gain_l (RW bits 3:2): digital boost, left; no effect seen */
 #define P06_B5_AD_BOOST_GAIN_L_REG          P06_B5_REG
 #define P06_B5_AD_BOOST_GAIN_L_MASK         0x0Cu
 #define P06_B5_AD_BOOST_GAIN_L_SHIFT        2
@@ -22670,7 +22684,7 @@
 #define AUDIO_AD_MUTE_AD_BOOST_GAIN_L_WR_OK 1
 #define AUDIO_AD_MUTE_AD_BOOST_GAIN_L_KEEP  0xF3u
 #define AUDIO_AD_MUTE_AD_BOOST_GAIN_L_FIXED 0x00u
-/* P06.B5.ad_boost_gain_r (RW bits 1:0): digital boost, right */
+/* P06.B5.ad_boost_gain_r (RW bits 1:0): digital boost, right; no effect seen */
 #define P06_B5_AD_BOOST_GAIN_R_REG          P06_B5_REG
 #define P06_B5_AD_BOOST_GAIN_R_MASK         0x03u
 #define P06_B5_AD_BOOST_GAIN_R_SHIFT        0
@@ -22697,7 +22711,10 @@
 #define AUDIO_AD_GAIN_L_NOWR_MASK   0x00u
 #define AUDIO_AD_GAIN_L_W1C_MASK    0x00u
 #define AUDIO_AD_GAIN_L_FIXED       0x00u
-/* P06.B6.ad_gain_db (RW bits 7:7): write 1 = both gains take effect */
+/*
+ * P06.B6.ad_gain_db (RW bits 7:7): write 1 = both gains and both mutes of P06.B5 take effect, reads
+ * 0
+ */
 #define P06_B6_AD_GAIN_DB_REG            P06_B6_REG
 #define P06_B6_AD_GAIN_DB_MASK           0x80u
 #define P06_B6_AD_GAIN_DB_SHIFT          7
@@ -22727,7 +22744,7 @@
 #define AUDIO_AD_GAIN_L_DUMMY_06B6_6_WR_OK 1
 #define AUDIO_AD_GAIN_L_DUMMY_06B6_6_KEEP  0xBFu
 #define AUDIO_AD_GAIN_L_DUMMY_06B6_6_FIXED 0x00u
-/* P06.B6.ad_gain_l (RW bits 5:0): gain code, 0x17 = 0 dB */
+/* P06.B6.ad_gain_l (RW bits 5:0): gain code, 0.75 dB a step, 0x17 = 0 dB */
 #define P06_B6_AD_GAIN_L_REG            P06_B6_REG
 #define P06_B6_AD_GAIN_L_MASK           0x3Fu
 #define P06_B6_AD_GAIN_L_SHIFT          0
@@ -22771,7 +22788,7 @@
 #define AUDIO_AD_GAIN_R_DUMMY_06B7_6_WR_OK 1
 #define AUDIO_AD_GAIN_R_DUMMY_06B7_6_KEEP  0x3Fu
 #define AUDIO_AD_GAIN_R_DUMMY_06B7_6_FIXED 0x00u
-/* P06.B7.ad_gain_r (RW bits 5:0): gain code, 0x17 = 0 dB */
+/* P06.B7.ad_gain_r (RW bits 5:0): gain code, 0.75 dB a step, 0x17 = 0 dB */
 #define P06_B7_AD_GAIN_R_REG            P06_B7_REG
 #define P06_B7_AD_GAIN_R_MASK           0x3Fu
 #define P06_B7_AD_GAIN_R_SHIFT          0
@@ -23505,7 +23522,10 @@
 #define AUDIO_DA_MUTE_DUMMY_06D1_5_WR_OK 1
 #define AUDIO_DA_MUTE_DUMMY_06D1_5_KEEP  0xCFu
 #define AUDIO_DA_MUTE_DUMMY_06D1_5_FIXED 0x00u
-/* P06.D1.dac_pcm_insel (RW bits 3:3): sample source: 0 = digital volume block, 1 = line-in */
+/*
+ * P06.D1.dac_pcm_insel (RW bits 3:3): sample source: 0 = digital volume block, 1 = line-in; the
+ * peak detector follows it
+ */
 #define P06_D1_DAC_PCM_INSEL_REG          P06_D1_REG
 #define P06_D1_DAC_PCM_INSEL_MASK         0x08u
 #define P06_D1_DAC_PCM_INSEL_SHIFT        3
@@ -28724,6 +28744,41 @@
 #define SYS_PINFN_PANEL_VCC_FN_INPUT      0x00u
 #define SYS_PINFN_PANEL_VCC_FN_PUSH_PULL  0x01u
 #define SYS_PINFN_PANEL_VCC_FN_OPEN_DRAIN 0x02u
+
+/* ---- P10_32 (P10.32) SYS_PINFN_BL_PWM: page 10 0x1032 */
+#define P10_32_REG                   0x1032u
+#define P10_32_NOKEEP_MASK           0x00u
+#define P10_32_NOWR_MASK             0x00u
+#define P10_32_W1C_MASK              0x00u
+#define P10_32_FIXED                 0x00u
+#define SYS_PINFN_BL_PWM_REG         0x1032u
+#define SYS_PINFN_BL_PWM_NOKEEP_MASK 0x00u
+#define SYS_PINFN_BL_PWM_NOWR_MASK   0x00u
+#define SYS_PINFN_BL_PWM_W1C_MASK    0x00u
+#define SYS_PINFN_BL_PWM_FIXED       0x00u
+/*
+ * P10.32.fn (RW bits 7:0): function of package pin 80 (FE22): 0x00 input, 0x01 output push-pull,
+ * 0x02 output open drain, 0x03 PWM0 output push-pull, 0x04 PWM0 output open drain; other codes
+ * select alternate functions
+ */
+#define P10_32_FN_REG                       P10_32_REG
+#define P10_32_FN_MASK                      0xFFu
+#define P10_32_FN_SHIFT                     0
+#define P10_32_FN_WIDTH                     8
+#define P10_32_FN_WR_OK                     1
+#define P10_32_FN_KEEP                      0x00u
+#define P10_32_FN_FIXED                     0x00u
+#define P10_32_FN_INPUT                     0x00u
+#define P10_32_FN_PWM0_OPEN_DRAIN           0x04u
+#define SYS_PINFN_BL_PWM_FN_REG             P10_32_REG
+#define SYS_PINFN_BL_PWM_FN_MASK            0xFFu
+#define SYS_PINFN_BL_PWM_FN_SHIFT           0
+#define SYS_PINFN_BL_PWM_FN_WIDTH           8
+#define SYS_PINFN_BL_PWM_FN_WR_OK           1
+#define SYS_PINFN_BL_PWM_FN_KEEP            0x00u
+#define SYS_PINFN_BL_PWM_FN_FIXED           0x00u
+#define SYS_PINFN_BL_PWM_FN_INPUT           0x00u
+#define SYS_PINFN_BL_PWM_FN_PWM0_OPEN_DRAIN 0x04u
 
 /* ---- P10_33 (P10.33) SYS_PINFN_BL_EN: page 10 0x1033 */
 #define P10_33_REG                  0x1033u
@@ -73372,6 +73427,41 @@
 #define SYS_PIN_PANEL_VCC_PANELVCC_M1A_KEEP  0xFEu
 #define SYS_PIN_PANEL_VCC_PANELVCC_M1A_FIXED 0x00u
 
+/* ---- MCU_FE22 (MCU.FE22) SYS_PIN_BL_PWM: MCU 0xFE22 */
+#define MCU_FE22_REG               0xFE22u
+#define MCU_FE22_NOKEEP_MASK       0x00u
+#define MCU_FE22_NOWR_MASK         0x00u
+#define MCU_FE22_W1C_MASK          0x00u
+#define MCU_FE22_FIXED             0x00u
+#define SYS_PIN_BL_PWM_REG         0xFE22u
+#define SYS_PIN_BL_PWM_NOKEEP_MASK 0x00u
+#define SYS_PIN_BL_PWM_NOWR_MASK   0x00u
+#define SYS_PIN_BL_PWM_W1C_MASK    0x00u
+#define SYS_PIN_BL_PWM_FIXED       0x00u
+/*
+ * MCU.FE22.PORT82_PIN_REG (RW bit 0): level of pin 80, no net on the board (the PWM of the
+ * backlight with the board mod, spec/backlight.md). Read returns the pin level while the port read
+ * source (FE60) is 1
+ */
+#define MCU_FE22_PORT82_PIN_REG_REG         MCU_FE22_REG
+#define MCU_FE22_PORT82_PIN_REG_MASK        0x01u
+#define MCU_FE22_PORT82_PIN_REG_SHIFT       0
+#define MCU_FE22_PORT82_PIN_REG_WIDTH       1
+#define MCU_FE22_PORT82_PIN_REG_WR_OK       1
+#define MCU_FE22_PORT82_PIN_REG_KEEP        0xFEu
+#define MCU_FE22_PORT82_PIN_REG_FIXED       0x00u
+#define MCU_FE22_PORT82_PIN_REG_LOW         0x00u
+#define MCU_FE22_PORT82_PIN_REG_HIGH        0x01u
+#define SYS_PIN_BL_PWM_PORT82_PIN_REG_REG   MCU_FE22_REG
+#define SYS_PIN_BL_PWM_PORT82_PIN_REG_MASK  0x01u
+#define SYS_PIN_BL_PWM_PORT82_PIN_REG_SHIFT 0
+#define SYS_PIN_BL_PWM_PORT82_PIN_REG_WIDTH 1
+#define SYS_PIN_BL_PWM_PORT82_PIN_REG_WR_OK 1
+#define SYS_PIN_BL_PWM_PORT82_PIN_REG_KEEP  0xFEu
+#define SYS_PIN_BL_PWM_PORT82_PIN_REG_FIXED 0x00u
+#define SYS_PIN_BL_PWM_PORT82_PIN_REG_LOW   0x00u
+#define SYS_PIN_BL_PWM_PORT82_PIN_REG_HIGH  0x01u
+
 /* ---- MCU_FE23 (MCU.FE23) SYS_PIN_BL_EN: MCU 0xFE23 */
 #define MCU_FE23_REG              0xFE23u
 #define MCU_FE23_NOKEEP_MASK      0x00u
@@ -76963,6 +77053,28 @@
 #define MCU_PWM_OUT_LEVEL_NOWR_MASK   0x00u
 #define MCU_PWM_OUT_LEVEL_W1C_MASK    0x00u
 #define MCU_PWM_OUT_LEVEL_FIXED       0x00u
+/*
+ * MCU.FF46.duty_load (RW bit 7): load strobe of the double buffered duties (FF48 bit 7 = 1): 1
+ * loads the written duties, then clears itself
+ */
+#define MCU_FF46_DUTY_LOAD_REG            MCU_FF46_REG
+#define MCU_FF46_DUTY_LOAD_MASK           0x80u
+#define MCU_FF46_DUTY_LOAD_SHIFT          7
+#define MCU_FF46_DUTY_LOAD_WIDTH          1
+#define MCU_FF46_DUTY_LOAD_WR_OK          1
+#define MCU_FF46_DUTY_LOAD_KEEP           0x7Fu
+#define MCU_FF46_DUTY_LOAD_FIXED          0x00u
+#define MCU_FF46_DUTY_LOAD_IDLE           0x00u
+#define MCU_FF46_DUTY_LOAD_LOAD           0x80u
+#define MCU_PWM_OUT_LEVEL_DUTY_LOAD_REG   MCU_FF46_REG
+#define MCU_PWM_OUT_LEVEL_DUTY_LOAD_MASK  0x80u
+#define MCU_PWM_OUT_LEVEL_DUTY_LOAD_SHIFT 7
+#define MCU_PWM_OUT_LEVEL_DUTY_LOAD_WIDTH 1
+#define MCU_PWM_OUT_LEVEL_DUTY_LOAD_WR_OK 1
+#define MCU_PWM_OUT_LEVEL_DUTY_LOAD_KEEP  0x7Fu
+#define MCU_PWM_OUT_LEVEL_DUTY_LOAD_FIXED 0x00u
+#define MCU_PWM_OUT_LEVEL_DUTY_LOAD_IDLE  0x00u
+#define MCU_PWM_OUT_LEVEL_DUTY_LOAD_LOAD  0x80u
 /*
  * MCU.FF46.pwm0_active_low (RW bit 0): PWM0 output level during the duty part of the period: 0
  * high, 1 low

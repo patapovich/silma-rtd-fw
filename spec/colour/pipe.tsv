@@ -87,7 +87,7 @@ matrix_round_half_up	1	-	1: the matrix sum is rounded half up (the gain stage tr
 matrix_frac_bits	0	-	fraction bits below the 12-bit code in the matrix stage result with the input gamma off
 matrix_ig_count_bits	12	-	bits of the count of steps of the matrix result with the input gamma in the path (the step a power of four)
 matrix_ig_min_step	256	-	finest step of the matrix result with the input gamma in the path, as a fraction of a 12-bit code (1 / this)
-matrix_ig_prod_step	512	-	step each matrix product is cut to with the input gamma in the path, as a fraction of a 12-bit code (1 / this)
+matrix_ig_prod_step	512	-	step each matrix product is cut to, as a fraction of a 12-bit code (1 / this)
 matrix_og_in_step	256	-	finest step of the output gamma input taken from the matrix with the input gamma on, as a fraction of a 12-bit code (1 / this)
 matrix_out_max	0xFFF	-	largest matrix stage result (12-bit code)
 matrix_ofs_mask	0x1FFF	-	bits of an offset word that hold the offset

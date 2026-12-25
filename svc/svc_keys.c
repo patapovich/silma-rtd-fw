@@ -5,7 +5,7 @@
  * board's AD key ladder every KEY_DEBOUNCE_PERIOD_MS, debounces it per position (lib/key_scan),
  * turns the stable mask into logical events (lib/key_event), counts them and hands them to the
  * firmware menu (svc/svc_menu.c: menu pages, quick brightness card), with the sample time at every
- * sample (idle close, card hide). POWER is counted only (no power key consumer yet). The counters
+ * sample (idle close, card hide). POWER switches the display off (svc/power_key.h). The counters
  * are the bench's idle proof (no phantom keys). While the backlight is off no press becomes an
  * event (spec/power/power.md "Keys on a dark display"); in power saving such a press wakes the
  * panel (key wake, KW1). A board's reset keys held at power-on reset
@@ -18,11 +18,15 @@
 #include "lib/key_scan.h"
 #include "lib/key_timing.h"
 #include "lib/settings_values.h"
+#include "svc/power_key.h"
 #include "svc/svc.h"
 #include "svc/svc_cec.h"
 #include "svc/svc_ir.h"
 
 STATIC_ASSERT(BOARD_KEY_ADC_LINE < SAR_ADC_LINES, "the key line is a SAR ADC line");
+#ifdef BOARD_KEY_ADC_LINE2
+STATIC_ASSERT(BOARD_KEY_ADC_LINE2 < SAR_ADC_LINES, "the second key line is a SAR ADC line");
+#endif
 
 /*
  * (BL-164, no extra state byte): keys_svc.dark in the dark once a press told the receiver
@@ -35,7 +39,7 @@ STATIC_ASSERT(KEYS_DARK_TOLD <= U8_MAX, "the told mark fits keys_svc.dark");
 /* L12: the one state of the service; the bench reads it by symbol (DEBUG images) */
 static struct {
 	uint8_t err;                 /* E_* of the start (a bad board table) */
-	uint8_t sample;              /* last ADC sample of the key line */
+	uint8_t sample;              /* last ADC sample; two lines: KEY_SCAN_CODE() */
 	uint8_t stable;              /* debounced pressed mask */
 	uint8_t last_ev;             /* last KEV_* given, with KEV_REPEAT */
 	uint8_t dark;                /* keys are dropped for this many lit idle samples more */
@@ -45,7 +49,25 @@ static struct {
 	uint8_t reset;               /* enum key_reset_state of the settings reset hold */
 	uint8_t reset_err;           /* svc_set_reset()'s last answer, E_OK once taken */
 	uint16_t reset_t0;           /* k_now16() of the first sample, then of the hold's start */
+#if SVC_POWER_KEY
+	uint8_t off_held; /* the POWER press that switched the display off is not over (OF1) */
+#endif
 } XDATA keys_svc;
+
+#if SVC_POWER_KEY
+#define OFF_HELD_SET() (keys_svc.off_held = 1u)
+/* the held POWER press that switched the display off counts as told: it wakes nothing (OF1) */
+static void off_held_step(void)
+{
+	if (keys_svc.stable == 0u)
+		keys_svc.off_held = 0u;
+	else if (keys_svc.off_held != 0u)
+		keys_svc.dark = KEYS_DARK_TOLD;
+}
+#else
+#define OFF_HELD_SET()  ((void)0)
+#define off_held_step() ((void)0)
+#endif
 
 /* the settings reset hold at power-on (spec/keys/README.md "Settings reset at power-on") */
 enum key_reset_state {
@@ -118,6 +140,11 @@ static void act(uint8_t ev)
 	keys_svc.last_ev = ev;
 	if (keys_svc.ev_count[code] != U8_MAX)
 		keys_svc.ev_count[code]++;
+	if (SVC_POWER_KEY && code == KEV_POWER) {
+		OFF_HELD_SET();
+		svc_power_key_off();
+		return;
+	}
 	k_post(SVC_HDMI, EV_KEY); /* a key-woken panel stays on (spec/power/power.md KW1, KW5) */
 	if (code != KEV_POWER)
 		svc_menu_key(ev);
@@ -129,12 +156,14 @@ static void act(uint8_t ev)
  * The dark time ends once the lit display has seen the key line idle for a whole release debounce:
  * a press that began in the dark gives nothing, also one not yet debounced or bouncing when the
  * light came. A debounced press in the dark tells the receiver service, which owns the power
- * state: in power saving it wakes the panel (spec/power/power.md KW1), else nothing.
+ * state: in power saving it wakes the panel (spec/power/power.md KW1), else nothing. The POWER
+ * press that switched the display off is no press in the dark, however long it is held (OF1).
  *
  * Context: main, after key_scan_step().
  */
 static void dark_step(void)
 {
+	off_held_step();
 	if (!svc_panel_bl_lit()) {
 		if (keys_svc.stable == 0u) {
 			keys_svc.dark = BOARD_KEY_IDLE_SAMPLES;
@@ -151,6 +180,29 @@ static void dark_step(void)
 		key_event_drop();
 }
 
+#ifdef BOARD_KEY_ADC_LINE2
+/**
+ * read_lines() - one sample of a board with its keys on two lines (spec/keys/README.md "Keys on two
+ * lines")
+ *
+ * One position at a time, as on one line: the second line counts while the first is idle.
+ *
+ * Context: main.
+ * Return: KEY_SCAN_CODE() of the line that is not idle, the second line's with both idle.
+ */
+static uint8_t read_lines(void)
+{
+	uint8_t v = sar_adc_read(BOARD_KEY_ADC_LINE);
+
+	if (v < BOARD_KEY_ADC_IDLE)
+		return KEY_SCAN_CODE(BOARD_KEY_ADC_LINE, v);
+	v = sar_adc_read(BOARD_KEY_ADC_LINE2);
+	return KEY_SCAN_CODE(BOARD_KEY_ADC_LINE2, v);
+}
+#else
+#define read_lines() sar_adc_read(BOARD_KEY_ADC_LINE)
+#endif
+
 /**
  * tick() - one key sample: re-arm the period, read, debounce, give the event
  *
@@ -162,7 +214,7 @@ static void tick(void)
 
 	k_timer_start(TMR_KEYS, KEY_DEBOUNCE_PERIOD_MS);
 	keys_svc.ticks++;
-	keys_svc.sample = sar_adc_read(BOARD_KEY_ADC_LINE);
+	keys_svc.sample = read_lines();
 	keys_svc.stable = key_scan_step(keys_svc.sample);
 	if (key_scan_in_window())
 		keys_svc.in_window++;

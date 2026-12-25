@@ -46,7 +46,7 @@ trig_other_timing	0x04	-	trigger code: one counting pop on another timing, fewer
 trig_range	0x05	-	trigger code: a new on-line over-range flag bit
 trig_scaler_fault	0x06	-	trigger code: a scaler fault flag after the picture was shown
 trig_watchdog	0x07	-	trigger code: the display watchdog tripped after the picture was shown
-trig_format	0x08	-	trigger code: the AVI format (colour space, VIC or pixel repetition) changed while the clock was stable
+trig_format	0x08	-	trigger code: the AVI format (colour format, picture aspect, RGB range or pixel repetition) changed while the clock was stable
 trig_packet	0x09	-	trigger code: the AVI or GCP packet stopped arriving or changed while the clock was stable
 bad_h_period	0x20	-	16-bit: H period of the pop at the last glitch entry (measure clock counts)
 bad_h_total	0x22	-	16-bit: H total of the pop at the last glitch entry

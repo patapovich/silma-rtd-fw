@@ -17,6 +17,8 @@
 
 #include "svc/svc_colour_dbg.c"
 
+#define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
+
 struct svc_in_timing svc_in;
 
 static char log_buf[512]; /* the calls, one word each, in order */
@@ -324,40 +326,34 @@ void colour_shp_gain(uint8_t v)
 	(void)v;
 }
 
-uint8_t svc_disp_sharp_set(uint8_t id)
+static uint8_t store[SV_COUNT]; /* the settings store */
+static bool store_busy;         /* the log is not read yet */
+
+uint8_t svc_set_get(uint8_t id)
+{
+	return id < SV_COUNT ? store[id] : 0u;
+}
+
+uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src)
 {
 	char w[16];
 
-	snprintf(w, sizeof(w), "sharp%u", id);
+	if (id >= SV_COUNT || (id == SV_COLOUR && v > 5u) || (id == SV_GAMMA && v > 4u) ||
+	    (id >= SV_SATURATION && v > 100u))
+		return E_ARG;
+	if (store_busy)
+		return E_BUSY;
+	store[id] = v;
+	snprintf(w, sizeof(w), "%s%u=%u", src == SV_SRC_KEY ? "key" : "ddc", id, v);
 	put(w);
 	return E_OK;
 }
 
-uint8_t svc_disp_contrast_set(uint8_t v)
+void svc_disp_setting(uint8_t id, uint8_t v)
 {
 	char w[16];
 
-	snprintf(w, sizeof(w), "contrast%u", v);
-	put(w);
-	return E_OK;
-}
-
-uint8_t svc_disp_colour_set(uint8_t v)
-{
-	char w[16];
-
-	snprintf(w, sizeof(w), "colour%u", v);
-	put(w);
-	return E_OK;
-}
-
-uint8_t colour_user_gamma;
-
-void svc_disp_user(void)
-{
-	char w[16];
-
-	snprintf(w, sizeof(w), "user%u", colour_user_gamma);
+	snprintf(w, sizeof(w), "disp%u=%u", id, v);
 	put(w);
 }
 
@@ -660,27 +656,46 @@ static void test_hdr_lin(void)
 }
 
 /*
- * C5 49 COLOUR_SHARP, COLOUR_CONTRAST, COLOUR_PRESET: the setting to the display service, no
- * register write
+ * the settings, C5 49 COLOUR_SHARP and COLOUR_CONTRAST .. COLOUR_HUE: to the store as DDC/CI sets
+ * them, before the load to the display service alone; COLOUR_SAVE: as a key. No register write
  */
-static void test_sharp(void)
+static void test_store_values(void)
 {
+	static const struct {
+		uint8_t op, id, v, bad;
+	} c[] = {
+		{ DBG_COLOUR_SHARP, SV_SHARPNESS, 2u, 0u },
+		{ DBG_COLOUR_CONTRAST, SV_CONTRAST, 70u, 0u },
+		{ DBG_COLOUR_PRESET, SV_COLOUR, 5u, 6u },
+		{ DBG_COLOUR_GAMMA, SV_GAMMA, 4u, 5u },
+		{ DBG_COLOUR_SAT, SV_SATURATION, 75u, 101u },
+		{ DBG_COLOUR_HUE, SV_HUE, 0u, 101u },
+	};
+	char want[32];
+	uint8_t i;
+
+	for (i = 0u; i < 2u * ARRAY_SIZE(c); i++) {
+		uint8_t k = i / 2u;
+
+		store_busy = (i & 1u) != 0u;
+		clear();
+		svc_colour_dbg(c[k].op, c[k].v);
+		snprintf(want, sizeof(want), "%s%u=%u ", store_busy ? "disp" : "ddc", c[k].id,
+			 c[k].v);
+		LOG_IS(want);
+		clear();
+		if (c[k].bad != 0u)
+			svc_colour_dbg(c[k].op, c[k].bad);
+		LOG_IS("");
+	}
+	store_busy = false;
 	clear();
-	svc_colour_dbg(DBG_COLOUR_SHARP, 2u);
-	LOG_IS("sharp2 ");
+	svc_colour_dbg(DBG_COLOUR_SAVE, SV_SATURATION);
+	snprintf(want, sizeof(want), "key%u=75 ", SV_SATURATION);
+	LOG_IS(want);
 	clear();
-	svc_colour_dbg(DBG_COLOUR_CONTRAST, 70u);
-	LOG_IS("contrast70 ");
-	clear();
-	svc_colour_dbg(DBG_COLOUR_PRESET, 2u);
-	LOG_IS("colour2 ");
-	clear();
-	svc_colour_dbg(DBG_COLOUR_GAMMA, 4u);
-	LOG_IS("user4 ");
-	clear();
-	svc_colour_dbg(DBG_COLOUR_GAMMA, 5u);
+	svc_colour_dbg(DBG_COLOUR_SAVE, SV_COUNT);
 	LOG_IS("");
-	CHECK(colour_user_gamma == 4u);
 }
 
 /* the gain / offset codes and enables, and the output gamma enable, in the blank */
@@ -741,7 +756,7 @@ int main(void)
 	test_flush();
 	test_hdr();
 	test_hdr_lin();
-	test_sharp();
+	test_store_values();
 	test_gain_offset();
 	return expect_summary("test_svc_colour_dbg");
 }

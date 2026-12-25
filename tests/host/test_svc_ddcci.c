@@ -107,6 +107,7 @@ uint8_t svc_set_cut_poll(void)
 static uint8_t store[SV_COUNT]; /* the settings store */
 static bool store_busy;         /* the log is not read yet */
 static unsigned int set_puts;
+static unsigned int user_writes; /* values the store took from the user colours on */
 
 uint8_t svc_set_get(uint8_t index)
 {
@@ -119,23 +120,15 @@ uint8_t svc_set_put(uint8_t index, uint8_t value, uint8_t src)
 	set_puts++;
 	if (store_busy)
 		return E_BUSY;
-	if (value > sv_max[index] && !(SILMA_COLOUR_USER && index == SV_COLOUR && value == 5u))
+	if (value > sv_max[index] || value < sv_min[index])
 		return E_ARG;
-	store[index] = value;
+	user_writes += index >= SV_COLOUR_TEMP;
+	if (SV_IS_USER(index))
+		svc_vcp_user(store, index, value); /* as svc/svc_set.c */
+	else
+		store[index] = value;
 	return E_OK;
 }
-
-#if SILMA_COLOUR_USER
-uint8_t colour_user[COLOUR_USER_VALUES];
-uint8_t colour_user_gamma;
-static unsigned int user_writes;
-
-void svc_disp_user(void)
-{
-	EXPECT(store[SV_COLOUR] == 5u || store[SV_COLOUR] == 1u, "preset %u", store[SV_COLOUR]);
-	user_writes++;
-}
-#endif
 
 /* one millisecond; @traffic: a 0x35 transfer in it, answered or not */
 static void ms1(bool traffic)
@@ -497,6 +490,31 @@ static void colour_preset(void)
 }
 
 /*
+ * VCP 0x60 (spec/ddcci/vcp.tsv image = hdmi): an image with HDMI as its one input lists it and
+ * answers 11, whatever a host sets; an image with the DP receiver answers unsupported
+ */
+static void input_code(void)
+{
+	static const char caps[] = SV_CAPS;
+	unsigned int v;
+
+	boot(0u);
+	EXPECT(!!strstr(caps, " 60(11) ") == (SILMA_HDMI_ONLY != 0), "capabilities %s", caps);
+	for (v = 0u; v <= 0x111u; v++) {
+		set_puts = 0u;
+		ddcci.req.vcp = 0x60u;
+		ddcci.req.value = (uint16_t)v;
+		set_vcp();
+		/* the store refuses what is above its maximum; only 11 is a value it holds */
+		EXPECT(store[SV_INPUT] == 0u, "Set 0x60 %u: input %u", v, store[SV_INPUT]);
+		(void)get_vcp();
+		EXPECT(ddcci.out[4] == 0x60u && ddcci.out[3] == (SILMA_HDMI_ONLY ? 0u : 1u) &&
+			       ddcci.out[8] == 0u && ddcci.out[9] == (SILMA_HDMI_ONLY ? 0x11u : 0u),
+		       "Get 0x60 after %u: rc %u, %02X", v, ddcci.out[3], ddcci.out[9]);
+	}
+}
+
+/*
  * VCP 0x62 and 0x8D (spec/ddcci/vcp.tsv image = audio): an image with the audio output reads and
  * sets Volume and Audio mute and lists the codes; another image answers unsupported, ignores a Set
  * and does not list them. A volume above 100 is never taken as 100
@@ -586,7 +604,7 @@ static void user_colours(void)
 	unsigned int i, max, p;
 
 	store_busy = false;
-	store[SV_COLOUR] = 1u;
+	memcpy(store, sv_default, sizeof(store));
 #if SILMA_COLOUR_USER
 	/* gains of the presets: 255 less the part the preset takes (test_contrast.c) */
 	static const uint8_t gain[5][3] = {
@@ -604,7 +622,7 @@ static void user_colours(void)
 		store[SV_COLOUR] = (uint8_t)p;
 		for (i = 0u; i < 6u; i++)
 			EXPECT(get(code[i], &max) == (i < 3u ? (int)gain[p][i] : 128) &&
-				       max == 255u,
+				       max == (i < 3u ? 255u : 254u),
 			       "preset %u code %02X: %u of %u", p, code[i], ddcci.out[9], max);
 		EXPECT(get(0x0Cu, &max) == temp[p] && max == 70u, "preset %u: temperature %u", p,
 		       ddcci.out[9]);
@@ -626,11 +644,9 @@ static void user_colours(void)
 	for (i = 0u; i < 6u; i++)
 		for (p = 0u; p <= 300u; p++) {
 			set(code[i], (uint16_t)p);
-			EXPECT(get(code[i], &max) == (p > 255u ? 255 : (int)p),
+			EXPECT(get(code[i], &max) == (p > max ? (int)max : (int)p) &&
+				       store[SV_GAIN_RED + i] == ddcci.out[9],
 			       "code %02X value %u: %u", code[i], p, ddcci.out[9]);
-			EXPECT(colour_user[i] == (uint8_t)(i < 3u ? 255u - ddcci.out[9] :
-								    ddcci.out[9] ^ 128u),
-			       "code %02X value %u: byte %02X", code[i], p, colour_user[i]);
 		}
 	/* the temperature: the gains follow, the black levels stay; 3000 to 3900 K count as 4000 K
 	 */
@@ -643,25 +659,42 @@ static void user_colours(void)
 		       "temperature %u: %u", p, ddcci.out[9]);
 		for (i = 0u; i < 4u; i++)
 			if (want == at[i])
-				EXPECT(!memcmp(colour_user, cut[i], 3u),
-				       "temperature %u: cuts %u %u %u", p, colour_user[0],
-				       colour_user[1], colour_user[2]);
+				EXPECT(store[SV_GAIN_RED] == 255u - cut[i][0] &&
+					       store[SV_GAIN_GREEN] == 255u - cut[i][1] &&
+					       store[SV_GAIN_BLUE] == 255u - cut[i][2],
+				       "temperature %u: gains %u %u %u", p, store[SV_GAIN_RED],
+				       store[SV_GAIN_GREEN], store[SV_GAIN_BLUE]);
 	}
 	/* the gamma: exact MCCS values only, whatever the preset, which stays */
 	p = store[SV_COLOUR];
 	EXPECT(get(0x72u, &max) == 0x0005 && max == 0u, "%s", "native: no gamma correction");
 	for (i = 0u; i < 11u; i++) {
-		colour_user_gamma = 4u;
+		store[SV_GAMMA] = 4u;
 		EXPECT(get(0x72u, &max) == 0x7800, "%s", "the sRGB law reads as 2.2");
 		user_writes = 0u;
 		set(0x72u, gamma_case[i][0]);
-		EXPECT(colour_user_gamma == gamma_case[i][1] &&
+		EXPECT(store[SV_GAMMA] == gamma_case[i][1] &&
 			       user_writes == (gamma_case[i][1] != 4u) && store[SV_COLOUR] == p,
-		       "gamma %04X: choice %u, %u writes", gamma_case[i][0], colour_user_gamma,
+		       "gamma %04X: choice %u, %u writes", gamma_case[i][0], store[SV_GAMMA],
 		       user_writes);
 		if (gamma_case[i][1] != 4u && gamma_case[i][1] != 0u)
 			EXPECT(get(0x72u, &max) == gamma_case[i][0], "%s", "reads back");
 	}
+	/* saturation and hue: 0 .. 100, 50 at first, whatever the preset, which stays */
+	for (i = 0x8Au; i <= 0x90u; i += 6u) {
+		unsigned int v, want;
+
+		EXPECT(get((uint8_t)i, &max) == 50 && max == 100u, "%02X: the middle", i);
+		for (v = 0u; v < 300u; v += 25u) {
+			want = v > 100u ? 100u : v;
+			user_writes = 0u;
+			set((uint8_t)i, (uint16_t)v);
+			EXPECT(get((uint8_t)i, &max) == (int)want && user_writes == 1u &&
+				       store[SV_COLOUR] == p,
+			       "%02X = %u", i, v);
+		}
+	}
+	EXPECT(store[SV_SATURATION] == 100u && store[SV_HUE] == 100u, "%s", "both set");
 	/* another preset and back by 0x14: the user colours are kept */
 	set(0x14u, 0x08u);
 	EXPECT(get(0x16u, &max) == 215, "%s", "Cool shows its own gains");
@@ -669,9 +702,12 @@ static void user_colours(void)
 	EXPECT(get(0x0Cu, &max) == 70 && get(0x6Eu, &max) == 140, "%s", "0B: the kept values");
 	set(0x08u, 0u);
 	EXPECT(store[SV_COLOUR] == 5u, "%s", "restore with 0: nothing");
-	colour_user_gamma = 3u;
+	store[SV_GAMMA] = 3u;
+	store[SV_INPUT_RANGE] = 2u;
 	set(0x08u, 1u);
-	EXPECT(colour_user_gamma == 0u, "%s", "restore: the gamma too");
+	EXPECT(store[SV_INPUT_RANGE] == 2u, "%s", "restore: the input range is no colour value");
+	store[SV_INPUT_RANGE] = sv_default[SV_INPUT_RANGE];
+	EXPECT(!memcmp(store, sv_default, sizeof(store)), "%s", "restore: every other default");
 	EXPECT(store[SV_COLOUR] == sv_default[SV_COLOUR] && get(0x6Eu, &max) == 128, "%s",
 	       "restore: the default preset");
 	set(0x14u, 0x0Bu);
@@ -706,6 +742,7 @@ int main(void)
 {
 	colour_preset();
 	user_colours();
+	input_code();
 	audio_codes();
 	idle_share();
 	no_bench();

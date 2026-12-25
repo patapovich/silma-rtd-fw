@@ -26,7 +26,7 @@ not have; Silma does not copy them.
 
 | key | requirement | reason |
 |---|---|---|
-| BLD.METHOD | The board spec names the dimming method: `soft-pwm` on an enable pin (this board), `hw-pwm` channel + pin, or `dpcd` (eDP panel backlight registers). One backlight service serves all three; this board uses `soft-pwm` on pin 79, `rtd2556t_97` `hw-pwm` with PWM5 on P6.5 ("Hardware PWM" below) | other boards route a scaler PWM (e.g. adapters with a PWM input); broad support |
+| BLD.METHOD | The board spec names the dimming method: `soft-pwm` on an enable pin (this board), `hw-pwm` channel + pin, or `dpcd` (eDP panel backlight registers). One backlight service serves all three; this board uses `soft-pwm` on pin 79, `rtd2556t_97` `hw-pwm` with PWM5 on P6.5 ("Hardware PWM" below). The method is BACKLIGHT of `board/<board>/board.mk`; `make BACKLIGHT=hw-pwm` builds PCB800869 for the board mod below, in a build folder of its own | other boards route a scaler PWM (e.g. adapters with a PWM input); broad support |
 | BLD.PIN | `soft-pwm` keeps pin 79 at function 0x02 (open drain) and writes only FE23; the phase lives in RAM, never read back from FE23 (a released pin reads 0) | rule BL.PIN |
 | BLD.FREQ | One fixed frequency wherever it can make the light (no per-duty frequency table). Target 1-2 kHz; the value is set from OF-BL-JITTER and OF-BL-MINPULSE. Only the dark end goes below it: BLD.DARK | constant flicker spectrum; the table was a jitter workaround |
 | BLD.DARK | Light below the shortest ON pulse at the set frequency is made with that ON pulse and a longer period, down to 318 Hz at 0 % ("Dark end" below). Never a shorter ON pulse, never a dimmed picture. No frequency of the dark end within 3.5 Hz of a multiple of 24, 25 or 30 Hz | 75 us ON is the limit, and 13.6 % light is too much for a dark room; a slow beat against the frames shows as a moving band |
@@ -273,6 +273,14 @@ others): the channel and the pair it shares registers with, the second divider, 
 Light of a level = 98 counts + level x (4096 - 98), so 100 % is full light without a step before it. The debug command `C5 13` sets a raw
 duty in per cent, not below the 98 counts; `C5 14`, `C5 15` and `C5 4D` belong to the software PWM and are refused.
 
+| choice on `pcb800869` with `BACKLIGHT=hw-pwm` (BL-170) | value | reason |
+|---|---|---|
+| channel and pin | PWM0 on pin 80, open drain (P10.32 = 0x04) | the only PWM that reaches pin 80. Never push-pull (0x03): the net behind the wire has a pull-up to 5 V |
+| frequency | 317.8 Hz: crystal / 11 / 4096 | the software PWM's at 0 %, away from the frames (BLD.DARK) and seen steady with the shortest pulse |
+| level | the pin low = dark; the duty is the dark part | the wire pulls the enable input of the boost converter low. Full light is a duty of 0: the pin never pulls |
+| 0 % | 98 counts = 75.3 us of light, 2.4 % | the shortest steady pulse, 75 us |
+| red LED | the slots of the green LED (`led.md` "Red LED without PWM0") | one PWM0: pin 45 and pin 80 would show the same signal |
+
 **Order.** The PWM is on its pin from the first frame of the video, 200 ms before the enable (T8; T14 asks for 10 ms), with the
 brightness set. It leaves the pin once the panel's supply is off, more than 200 ms after the enable (T15: 10 ms). While the link is
 trained again it goes on. A crash, the watchdog and a reset switch the enable off; the reset makes the pin an input.
@@ -282,12 +290,28 @@ needs no window (BLD.FLASH, `bl_pwm_quiet()`).
 **A dark image**: `make trial DARK=1` leaves the enable alone and does all the rest, the PWM included. It is for work that halts or restarts the
 board often: a halted MCU cannot switch the light off before the supply.
 
-## Best quality: hardware PWM on PCB800869 (board mod, optional)
+## Board mod: hardware PWM on PCB800869 (optional)
 
-A wire from pin 80 (PWM0 capable) to the adapter's "PWM" test pad (net C, boost EN) gives a scaler hardware PWM:
-no interrupt, no blink during flash writes, higher frequency limited only by the boost IC. Net C has a 1 kOhm pull-up
-to 5 V (R2): pin 80 must be open drain, or R2 changed. Hands-on, not planned; the `hw-pwm` method of BLD.METHOD
-covers it when someone does the mod. Not measured: the PWM0 pin path on pin 80 and the boost IC's EN limit.
+A wire from pin 80 (PWM0) to the adapter's "PWM" test pad (net C, the enable input of the boost converter) and an image built with
+`BACKLIGHT=hw-pwm`: no interrupt, no blink during flash writes. No default image has it, and nothing is changed on the bench board. BL_EN
+(pin 79) goes on switching the light: it reaches net C through R2 (1 kOhm), so the light is on only with BL_EN high and pin 80 not
+pulling, and every path that ends in BL_EN off (BLD.SAFE) stays as it is.
+
+Without the wire such an image is at full light at every brightness.
+
+1. Power off, all cables out. Check that R4 is bridged (then BL_EN reaches R2; "What the board allows").
+2. Power on with a default image and measure net C against ground with the light on. Pin 80 is not known to stand 5 V: at more than
+   3.6 V stop, and change R2 for a divider or put a small n-channel transistor between (then the level turns: not this image).
+3. Power off. Solder a thin wire from pin 80 to the "PWM" pad, as short as it goes; check for shorts to pins 79 and 81.
+4. Power on with the default image still in: the light has to be as before, because pin 80 is an input there.
+5. Write the image of `make BACKLIGHT=hw-pwm`. At 100 % the light is as before; then 50 %, 10 % and 0 %.
+
+Board result on the unmodified board: pin 80 carries PWM0 at 318 Hz with the light asked for within 0.0011 at seven duties, is a
+steady 1 as an input, and goes back to one with the panel off. The red LED has its levels from the slots. The double buffer and the restart at a
+frame work as the tables say; both stay off: at a frame rate that is no divider of 318 Hz the last period of each frame is cut short.
+
+Not measured, because only the wire can show it: the light of an image with this method, the level pin 80 pulls net C down to, the shortest
+pulse and the highest frequency of the boost converter's enable input, and how pin 80 stands the level of net C.
 
 ## Open facts (M3, not tested yet)
 
@@ -298,7 +322,7 @@ covers it when someone does the mod. Not measured: the PWM0 pin path on pin 80 a
 | OF-BL-BEAT | Does the free-running PWM beat visibly against the refresh | not at 1815 Hz (9 Hz or more from every usual multiple) nor at the dark end (3.5 Hz or more, BLD.DARK); at 1800 Hz possibly | a person compares 1800 and 1815 Hz at 30 and 60 Hz, flat grey and a dark picture, duty 50 % and the lowest, and brightness 0, 10, 20 and 30 % for a minute each; on a DEBUG image also `C5 4D 01` (free) against `C5 4D 02` (locked) |
 | OF-BL-USB | Why the factory-style dimming flickers on USB power (fine on 12 V): VBUS sag from the boost inrush at each EN-on? | inrush per period; a fixed, frame-locked frequency may or may not help | VBUS ripple at the board input with PWM at 50 %, USB vs 12 V |
 | OF-BL-TCON1 | Can TCON1 on pin 79 make a usable PWM | no, by desk check: a TCON output is one rectangle per frame, set by its first and last line and its first and last pixel in the D domain (public register reference of a sister scaler, RTD2668), so it pulses once per frame (60 Hz: visible flicker) or once per line inside the V window (about 1545 x 60 = 92.7 kHz: far beyond what the boost EN follows). The base resistor of pin 79 matters only for this path and is not measured. Closed unless a TCON mode with a kHz-range repeat is found | none planned |
-| OF-BL-PIN80 | Does PWM0 reach pin 80 with a pin-function write, and in which drive mode | believed yes (factory pin-share options). Read so far: pin 80 is 1 as an input under Silma, panel on and off, so nothing on the board pulls it low; a wire to the adapter would see a weak 1 until the firmware drives the pin | with the hw-pwm mod only |
+| OF-BL-PIN80 | Does PWM0 reach pin 80 with a pin-function write, and in which drive mode | answered yes, as open drain with 0x1032 = 0x04: the pin has the duty of PWM0, and a 1 of its own while it does not pull. As an input it is 1 too, panel on and off, so a wire to the adapter sees a weak 1 until the firmware drives the pin | the pin read by the MCU; the light needs the wire |
 
 ### OF-BL-JITTER (2026-12-12)
 

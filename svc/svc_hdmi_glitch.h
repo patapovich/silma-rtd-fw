@@ -25,7 +25,8 @@
 #define GLITCH_ESCALATE 2u /* GLITCH_ESCALATE_MS without that return: measure the timing again */
 #define GLITCH_REVERIFY 3u /* the same after a packet trigger (f): verify the format again */
 
-void svc_hdmi_glitch_watch(uint8_t signal, const uint8_t XDATA *avi);
+bool svc_hdmi_avi_limited(const uint8_t XDATA *avi);
+void svc_hdmi_glitch_watch(uint8_t signal);
 void svc_hdmi_glitch_shown(bool shown);
 void svc_hdmi_glitch_unmute(void);
 bool svc_hdmi_glitch_is_shown(void);

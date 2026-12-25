@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * The tables of the display colour stages (spec/colour/curves.tsv, spec/colour/matrices.tsv):
+ * The tables of the display colour stages (spec/colour/curves.tsv):
  * - the colour preset sRGB in linear light (design:colour "Colour presets"): input gamma (code to
- *   light: sRGB, or the law of a gamma choice), 3x3 matrix (sRGB primaries and D65 to the panel),
- *   output gamma (light to the panel code);
+ *   light: sRGB, or the law of a gamma choice), output gamma (light to the panel code); the matrix
+ *   between them is in ip/colour/sathue.c;
  * - a gamma choice under every other preset (design:colour "Gamma"): the output gamma alone.
  * One set at a time, COLOUR_TABLES_* of ip/colour/colour_srgb.h. Owner: svc/svc_disp_pic.c; the
  * only writer of these stages but the DEBUG proof command (ip/colour/colour.h). Display power
@@ -68,12 +68,5 @@ void colour_srgb_set(uint8_t form) BANKED;
  * Context: main; BANKED.
  */
 void colour_gamma_cuts(uint8_t XDATA *cuts, uint8_t form) BANKED;
-
-/**
- * colour_srgb_matrix() - the matrix values, for colour_srgb_load() only; the stage stays off
- *
- * Context: main; BANKED. Return: false when the port does not answer.
- */
-bool colour_srgb_matrix(void) BANKED;
 
 #endif /* SILMA_IP_COLOUR_SRGB_H */

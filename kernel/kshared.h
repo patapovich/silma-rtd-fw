@@ -53,6 +53,8 @@ extern volatile uint16_t DATA k_age; /* ms since the last check-in */
 extern volatile uint8_t XDATA k_led_p; /* period in slots (ticks), 0 = no software PWM */
 extern volatile uint8_t XDATA k_led_n; /* lit slots: the pin is lit at slot 0, dark at slot n */
 extern volatile uint8_t XDATA k_led_s; /* the slot of the next tick, 0 .. p - 1 */
+/* the pins of the slots, LED_SOFT_PIN_*; defined in the images of LED_SOFT_RED only */
+extern volatile uint8_t XDATA k_led_pins;
 
 /* ---- raw events: handlers set bits (ORL direct, atomic), the kernel takes them with EA masked */
 extern volatile uint8_t DATA k_raw;

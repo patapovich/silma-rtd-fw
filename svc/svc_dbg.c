@@ -21,6 +21,8 @@
 #include "kernel/wdt.h"
 #include "lib/key_event.h"
 #include "lib/settings_log.h" /* SV_LED_MENU: the ids after the values */
+#include "lib/settings_values.h"
+#include "svc/power_key.h"
 #include "svc/svc.h"
 #include "svc/svc_cec.h"
 #include "svc/svc_ir.h"
@@ -42,8 +44,8 @@ STATIC_ASSERT(DBG_OSD_OFF == SVC_OSD_EDIT_OFF && DBG_OSD_ON == SVC_OSD_EDIT_ON &
 /* the INT1 handler passes every mode of svc_osd_edit() and refuses the rest */
 STATIC_ASSERT(SVC_OSD_EDIT_MODES - DBG_OSD_EDIT_MAX == 1u, "OSD_EDIT_MAX is the last mode");
 STATIC_ASSERT(DBG_OSD_BLEND_MAX == SVC_OSD_BLEND_LOW, "C5 0D takes every stored blend");
-STATIC_ASSERT(DBG_MENU_KEY_MAX == KEV_CLOSE && KEV_MENU == 1u && KEV_POWER > KEV_CLOSE,
-	      "C5 1F takes the menu events KEV_MENU .. KEV_CLOSE");
+STATIC_ASSERT(DBG_MENU_KEY_MAX == KEV_POWER && KEV_MENU == 1u && DBG_MENU_KEY_MAX + 1u == KEV_COUNT,
+	      "C5 1F takes every event KEV_MENU .. KEV_POWER");
 
 STATIC_ASSERT(LED_MF_COUNT - DBG_LED_SET_MAX == 1u, "C5 45 takes every LED menu row");
 
@@ -123,7 +125,9 @@ static void dbg_run(uint8_t ev)
 			(void)svc_disp_aspect_set(arg);
 			break;
 		case DBG_CMD_RANGE: /* the INT1 handler took only a setting code */
-			(void)svc_disp_range_set(arg);
+			/* the live setting; before the store is loaded the display alone */
+			if (svc_set_put(SV_INPUT_RANGE, arg, SV_SRC_DDC) != E_OK)
+				(void)svc_disp_range_set(arg);
 			break;
 		case DBG_CMD_DITHER: /* the INT1 handler took only a setting code */
 			(void)svc_disp_dither_set(arg);
@@ -157,8 +161,12 @@ static void dbg_run(uint8_t ev)
 			 * the bench stands in for the board keys, as svc_keys does: a press tells
 			 * the receiver (spec/power/power.md KW1), a dark press gives no event
 			 */
+			if (SVC_POWER_KEY && arg == KEV_POWER && svc_panel_bl_lit()) {
+				svc_power_key_off();
+				break;
+			}
 			k_post(SVC_HDMI, EV_KEY);
-			if (svc_panel_bl_lit())
+			if (arg != KEV_POWER && svc_panel_bl_lit())
 				svc_menu_key(arg);
 			break;
 		case DBG_CMD_COLOUR: /* colour stage proof (design:colour), study images */

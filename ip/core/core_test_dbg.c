@@ -676,6 +676,28 @@ static void ct_put16(uint8_t o, uint16_t v)
 	ct_res[(uint8_t)(o + 1u)] = HI8(v);
 }
 
+#if LED_SOFT_RED
+/*
+ * T10 with the backlight on PWM0: the red LED at level @a by the slots, which have OFF, ON, DIM25
+ * and DIM50. Return: E_OK, or E_ARG for the others, which change nothing
+ */
+static uint8_t led_slots(uint8_t a)
+{
+	uint8_t p = 0u;
+
+	if (a == CORE_TEST_LED_DIM25)
+		p = LED_SOFT_P25;
+	else if (a == CORE_TEST_LED_DIM50)
+		p = LED_SOFT_P50;
+	else if (a != CORE_TEST_LED_OFF && a != CORE_TEST_LED_ON)
+		return E_ARG;
+	led_soft_pins(LED_SOFT_PIN_RED);
+	return led_soft_set((a == CORE_TEST_LED_OFF) ? 0u : LED_SOFT_N1, p);
+}
+#else
+#define led_slots(a) ((uint8_t)((a) & 0u))
+#endif
+
 /*
  * T10 a = level (spec/core_test.md test 10): the LED driver sets the red LED, the PWM0 registers
  * are read back, then LED_N reads of the pin 45 level (FE0E reads the pin: port read source of M0)
@@ -689,10 +711,17 @@ static uint8_t test_led(uint8_t a)
 	uint8_t was;
 	uint8_t now;
 
-	if (a == CORE_TEST_LED_OFF || a == CORE_TEST_LED_ON)
+	if (LED_SOFT_RED) {
+		ct_detail = led_slots(a);
+		if (ct_detail != E_OK) {
+			ct_state = CORE_TEST_ST_REFUSED;
+			return 0u;
+		}
+	} else if (a == CORE_TEST_LED_OFF || a == CORE_TEST_LED_ON) {
 		led_pwm_off(a == CORE_TEST_LED_ON ? 1u : 0u);
-	else
+	} else {
 		led_pwm_on(led_duty(a));
+	}
 	ct_blk[CORE_TEST_LED_FF3A] = reg_rd(MCU_FF3A_REG);
 	ct_blk[CORE_TEST_LED_FF3B] = reg_rd(MCU_PWM_DIV1_REG);
 	ct_blk[CORE_TEST_LED_FF3D] = reg_rd(MCU_PWM01_DIV2_HI_REG);
@@ -763,6 +792,7 @@ static uint8_t test_soft(uint8_t a)
 
 	if (p == 0u && a == CORE_TEST_SOFT_OFF)
 		lit = 0u;
+	led_soft_pins(LED_SOFT_PIN_GREEN);
 	ct_detail = led_soft_set(lit, p);
 	if (ct_detail != E_OK) {
 		ct_state = CORE_TEST_ST_REFUSED;

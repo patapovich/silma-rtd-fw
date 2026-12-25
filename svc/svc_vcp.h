@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * The VCP codes of the user colours (spec/ddcci/README.md "User colours"): the interface between
- * the DDC/CI service (svc/svc_ddcci.c, code bank 6) and svc/svc_vcp.c (code bank 7). An image
- * without the user colours (lib/colour_image.h) answers none of them.
+ * The user colours in the settings store and the codes of VCP 0x72 (spec/ddcci/README.md "User
+ * colours", "Gamma"): the interface between svc/svc_set.c, svc/svc_ddcci.c (code bank 6) and
+ * svc/svc_vcp.c (code bank 7). An image without the user colours (lib/colour_image.h) has none.
  */
 #ifndef SILMA_SVC_SVC_VCP_H
 #define SILMA_SVC_SVC_VCP_H
@@ -11,62 +11,57 @@
 #include <stdint.h>
 #include "port/compiler.h"
 #include "lib/colour_image.h"
-#include "lib/records.h" /* bool */
+#include "lib/settings_values.h"
+
+/* the values of the user colours in the store: the temperature, the gains, the black levels */
+#define SV_IS_USER(id) (SILMA_COLOUR_USER && (id) >= SV_COLOUR_TEMP && (id) <= SV_BLACK_BLUE)
 
 #if SILMA_COLOUR_USER
 /**
- * svc_vcp_colour_get() - Get VCP of a code of the user colours
- * @vcp: the VCP code
- * @preset: the live colour preset (SV_COLOUR), COLOUR_PRESET_USER included: the values of another
- *          preset are those it has in the gain stage
+ * svc_vcp_preset() - what a colour preset has for a value of the user colours
+ * @id: SV_COLOUR_TEMP .. SV_BLACK_BLUE
+ * @preset: a preset below COLOUR_PRESETS
  *
  * Context: main context; BANKED: code bank 7.
- * Return: the maximum in the high byte (never 0) and the value in the low byte; 0 for another code
- * and for a write-only one.
+ * Return: the value in the unit of the store.
  */
-uint16_t svc_vcp_colour_get(uint8_t vcp, uint8_t preset) BANKED;
+uint8_t svc_vcp_preset(uint8_t id, uint8_t preset) BANKED;
 
 /**
- * svc_vcp_colour_set() - Set VCP of a code of the user colours
- * @vcp: the VCP code
- * @v: the new value, a value above 255 as 255
- * @preset: the live colour preset: a gain or black level set under another preset than the user
- *          colours starts from the values of that preset
+ * svc_vcp_user() - one value of the user colours changes
+ * @live: the live values of the store by SV_* index
+ * @id: SV_COLOUR_TEMP .. SV_BLACK_BLUE
+ * @v: the new value, in its range of spec/settings/values.tsv
  *
- * Changes colour_user[] (ip/colour/contrast.h) only: the caller hands the preset to the settings
- * store and, when it took it, calls svc_disp_user().
+ * Under a preset the user colours first take what it has in the gain stage, so the picture moves
+ * by the one value; then the preset is COLOUR_PRESET_USER. A colour temperature sets the gains.
  *
  * Context: main context; BANKED: code bank 7.
- * Return: the preset to set; SV_NONE for another code, a read-only one and a restore with value 0.
  */
-uint8_t svc_vcp_colour_set(uint8_t vcp, uint8_t v, uint8_t preset) BANKED;
+void svc_vcp_user(uint8_t XDATA *live, uint8_t id, uint8_t v) BANKED;
 
 /**
- * svc_vcp_gamma_get() - Get VCP 0x72, the gamma choice in use
+ * svc_vcp_gamma_get() - Get VCP 0x72
+ * @choice: the gamma choice in use, SV_GAMMA
  *
  * Context: main context; BANKED: code bank 7.
  * Return: the value, spec/ddcci/README.md "Gamma"; the choice sRGB has no MCCS value and answers
  * that of 2.2, the nearest power law.
  */
-uint16_t svc_vcp_gamma_get(void) BANKED;
+uint16_t svc_vcp_gamma_get(uint8_t choice) BANKED;
 
 /**
- * svc_vcp_gamma_set() - Set VCP 0x72
+ * svc_vcp_gamma_choice() - the choice a Set VCP 0x72 asks for
  * @v: the value, spec/ddcci/README.md "Gamma"
  *
- * Changes colour_user_gamma (ip/colour/contrast.h) only: the caller calls svc_disp_user().
- *
  * Context: main context; BANKED: code bank 7.
- * Return: false for a value that is no choice, nothing changed then.
+ * Return: a value of SV_GAMMA, SV_NONE for one that is no choice.
  */
-bool svc_vcp_gamma_set(uint16_t v) BANKED;
-
-/* whether svc_vcp_colour_get() knew the code, from its return value */
-#define svc_vcp_colour_known(cur) ((cur) != 0u)
+uint8_t svc_vcp_gamma_choice(uint16_t v) BANKED;
 #else
-#define svc_vcp_colour_get(vcp, preset) ((void)(vcp), (void)(preset), (uint16_t)0u)
-#define svc_vcp_colour_known(cur)       ((void)(cur), false)
-#define svc_vcp_gamma_get()             0u
+#define svc_vcp_preset(id, preset) ((void)(id), (void)(preset), (uint8_t)0u)
+#define svc_vcp_user(live, id, v)  ((void)(live), (void)(id), (void)(v))
+#define svc_vcp_gamma_get(choice)  ((void)(choice), (uint16_t)0u)
 #endif
 
 #endif /* SILMA_SVC_SVC_VCP_H */

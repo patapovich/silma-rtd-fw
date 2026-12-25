@@ -441,70 +441,38 @@ uint8_t svc_disp_aspect(void) BANKED;
  * @id: RANGE_AUTO, RANGE_LIMITED or RANGE_FULL of ip/colour/colour_range.h
  *
  * Stores the setting; while the picture shows the expansion follows in the next vertical blank,
- * else at the next show. Called by the debug command C5 4A now, by the menu and the settings store
- * later. Context: main only.
+ * else at the next show. Called by the debug command C5 4A before the store is loaded. Context:
+ * main only.
  *
  * Return: E_OK; E_ARG when @id is not a setting (the setting is unchanged).
  */
 uint8_t svc_disp_range_set(uint8_t id) BANKED;
 
 /**
- * svc_disp_values() - Contrast, the colour preset and Sharpness from the settings store
- *                     (design:colour, spec/colour/contrast.tsv, matrices.tsv, sharp.tsv)
+ * svc_disp_values() - the picture's values from the settings store: Contrast, the colour preset,
+ *                     Sharpness, the input range, the user colours, saturation, hue and gamma
+ *                     (design:colour, design:range)
  * @live: the live values of the store by SV_* index, each in its range of
  *        spec/settings/values.tsv
  *
- * Keeps the three settings; one that differs from the kept one is written in the next vertical
+ * Keeps the settings; one that differs from the kept one is written in the next vertical
  * blank while the picture shows, else at the next show. A Contrast above unity clips the brightest
  * input levels to white. Before the first call the preset is Native, the exact picture. A Sharpness
  * step puts the picture through YCbCr with 8 bits per lane (colours move by up to 2.8 codes, greys
- * do not). Called by the settings store (menu, DDC/CI, load, reset); it ends a value the debug
- * commands C5 49 15 / 18 / 19 set. Context: main only.
+ * do not). Called by the settings store (menu, DDC/CI, load, reset); it ends what
+ * svc_disp_range_set() and svc_disp_setting() set. Context: main only.
  */
 void svc_disp_values(const uint8_t XDATA *live) BANKED;
 
-#if SILMA_COLOUR_USER
-/**
- * svc_disp_user() - the user colours changed (ip/colour/contrast.h colour_user[])
- *
- * Written as a change of svc_disp_values(). Called by the DDC/CI service after the preset
- * COLOUR_PRESET_USER went to the settings store. Context: main only.
- */
-void svc_disp_user(void) BANKED;
-#endif
-
 #if SILMA_STUDY
 /**
- * svc_disp_sharp_set() - debug: the Sharpness setting alone (C5 49 15), not stored
- * @id: SHARP_OFF (the default) or up to SHARP_SETTING_MAX of ip/colour/colour_sharp.h
+ * svc_disp_setting() - debug: one setting of svc_disp_values() alone, before the store is loaded
+ * @id: SV_CONTRAST, SV_COLOUR, SV_SHARPNESS or SV_GAIN_RED .. SV_GAMMA
+ * @v: its value, in its range of spec/settings/values.tsv
  *
- * As svc_disp_values(), also for the setting in use. Context: main only.
- *
- * Return: E_OK; E_ARG when @id is not a setting (the setting is unchanged).
+ * For the C5 49 settings of a DEBUG image without the read arm (SL.ARM). Context: main only.
  */
-uint8_t svc_disp_sharp_set(uint8_t id) BANKED;
-
-/**
- * svc_disp_contrast_set() - debug: the Contrast setting alone (C5 49 18), not stored
- * @v: 0 .. CONTRAST_SETTING_MAX per cent, CONTRAST_UNITY (the default) = the exact picture with
- *     the colour preset Native
- *
- * As svc_disp_values(). Context: main only.
- *
- * Return: E_OK; E_ARG when @v is above the maximum (the setting is unchanged).
- */
-uint8_t svc_disp_contrast_set(uint8_t v) BANKED;
-
-/**
- * svc_disp_colour_set() - debug: the colour preset alone (C5 49 19), not stored
- * @id: COLOUR_PRESET_NATIVE (the exact picture at Contrast 50) or another value of
- *      ip/colour/colour_presets.h
- *
- * As svc_disp_values(), also for the preset in use. Context: main only.
- *
- * Return: E_OK; E_ARG when @id is not a preset (the setting is unchanged).
- */
-uint8_t svc_disp_colour_set(uint8_t id) BANKED;
+void svc_disp_setting(uint8_t id, uint8_t v) BANKED;
 #endif
 
 /**

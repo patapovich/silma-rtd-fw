@@ -202,10 +202,10 @@ def slider_ramp(palette, track, fill):
 
 
 def load_keys(tree):
-    """spec/keys: hint lines per (key set, state), the key set of each board."""
+    """spec/keys: hint lines per (key set, state), the key set of each board the OSD is made for (column menu)."""
     kd = os.path.join(tree, 'spec', 'keys')
     hints = {(r['keyset'], r['state']): (r['text'], r['text_short']) for r in read_table(os.path.join(kd, 'hints.tsv'))}
-    boards = {r['board']: r['keyset'] for r in read_table(os.path.join(kd, 'boards.tsv'))}
+    boards = {r['board']: r['keyset'] for r in read_table(os.path.join(kd, 'boards.tsv')) if r['menu'] == 'own'}
     return {'hints': hints, 'boards': boards, 'sets': sorted({k for k, _ in hints})}
 
 
@@ -356,7 +356,7 @@ def load_all(tree=ROOT, inputs=None):
         'pool_banks': banks,
         'pages': pages,
         'keys': keys,
-        # the board's key set: the only board of spec/keys/boards.tsv; a build with more boards passes keyset=
+        # the board's key set: the only board of spec/keys/boards.tsv with a menu of its own; a build with more boards passes keyset=
         'keyset': next(iter(keys['boards'].values())) if len(keys['boards']) == 1 else None,
         'values': load_values(os.path.join(tree, 'spec', 'menu', 'values.tsv')),
         'hint_chars': chars,

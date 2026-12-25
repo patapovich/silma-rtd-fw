@@ -12,8 +12,9 @@ of tools/board_spec.py) and writes:
                                  no longer kept) that no kept value took are reserved bytes: range, default and
                                  record byte the erased flash byte 0xFF, not saved; a retired row also gives
                                  SV_RETIRED_<NAME> and SV_RETIRED_<NAME>_MAX (its old range, for a migration)); the
-                                 VCP rows of image = audio only in images with the audio output, image = colour in none
-                                 (svc/svc_vcp.c serves them)
+                                 VCP rows of image = audio only in images with the audio output, image = hdmi only in
+                                 images whose one input is HDMI, image = colour only in images with the user
+                                 colours (their codes without a value of values.tsv have no row)
   board/<board>/flash_layout.h   FLASH_* region starts and sizes, the allow list of the flash engine (FL.ALLOW, the
                                  regions with write = settings, table order = sector A, B) and the part numbers
 Build errors: a duplicate index of two kept or two retired values, a duplicate name, an index above the values of a save (48), a default outside min..max, a VCP
@@ -23,6 +24,7 @@ region. --check compares the committed files with a fresh generation through the
 """
 import argparse
 import csv
+import itertools
 import os
 import re
 import sys
@@ -105,16 +107,17 @@ def vcps(vals):
         if code in seen:
             die('%s: duplicate VCP code 0x%02X' % (VCP, code))
         seen.add(code)
-        if r['image'] not in ('all', 'audio', 'colour'):
-            die('%s: 0x%02X: image must be all, audio or colour' % (VCP, code))
-        audio, colour = r['image'] == 'audio', r['image'] == 'colour'
+        if r['image'] not in ('all', 'audio', 'hdmi', 'colour'):
+            die('%s: 0x%02X: image must be all, audio, hdmi or colour' % (VCP, code))
+        audio, hdmi, colour = (r['image'] == k for k in ('audio', 'hdmi', 'colour'))
         if r['access'] not in (('rw', 'ro', 'wo') if colour else ('rw', 'ro')):
             die('%s: 0x%02X: access must be rw or ro (wo: image colour only)' % (VCP, code))
-        if colour:
-            # served by svc/svc_vcp.c, no row of the code table
-            if r['setting'] in by_name or r['codes'] != '-':
-                die('%s: 0x%02X: a code of image colour has no stored setting and no list' % (VCP, code))
-            out.append(dict(code=code, name=r['name'], codes=[], audio=False, colour=True, live=None, index=None))
+        if colour and r['codes'] != '-':
+            die('%s: 0x%02X: a code of image colour has no list' % (VCP, code))
+        if colour and r['setting'] not in by_name:
+            # code of its own in svc/svc_ddcci.c and svc/svc_vcp.c, no row of the code table
+            out.append(dict(code=code, name=r['name'], codes=[], audio=False, hdmi=False, colour=True, row=False, live=None,
+                            index=None))
             continue
         if r['setting'] in by_name:
             i, v = by_name[r['setting']]
@@ -126,16 +129,16 @@ def vcps(vals):
             live = [int(c[1:], 16) for c in words if c.startswith('+')]
             codes = [int(c, 16) for c in words if not c.startswith('+')]
             if len(live) > 1 or set(live) & set(codes) or (live and (not codes or not words[-1].startswith('+'))):
-                die('%s: 0x%02X: one live-only code, the last of a list' % (VCP, code))
+                die('%s: 0x%02X: one code for the images of the kind colour, the last of a list' % (VCP, code))
             if codes and (len(codes) != v['hi'] + 1 or len(set(codes)) != len(codes)):
                 die('%s: 0x%02X: one own code for each value 0..%d' % (VCP, code, v['hi']))
             out.append(dict(code=code, rw=r['access'] == 'rw', index=i, mx=v['hi'], name=r['name'], codes=codes,
-                            audio=audio, colour=False, live=live[0] if live else None))
+                            audio=audio, hdmi=hdmi, colour=colour, row=True, live=live[0] if live else None))
         else:
             if r['access'] == 'rw':
                 die('%s: 0x%02X: a rw code needs a setting of values.tsv' % (VCP, code))
             out.append(dict(code=code, rw=False, index=None, mx=num(r['max']), name=r['name'], codes=[],
-                            audio=audio, colour=False, live=None))
+                            audio=audio, hdmi=hdmi, colour=False, row=True, live=None))
     for i, v in vals.items():
         if v['ddc'] is not None and v['ddc'] not in [x['code'] for x in out]:
             die('%s: %s: VCP 0x%02X not in %s' % (VALUES, v['name'], v['ddc'], VCP))
@@ -152,11 +155,16 @@ def comment(text, width=96):
     return ['/*'] + [' * ' + ln for ln in textwrap.wrap(text, width - 3)] + [' */']
 
 
-def caps(vcp, audio, colour):
-    """the capabilities string of an image with / without the audio output and the user colours"""
+def of_image(vcp, audio, hdmi, colour):
+    """the codes an image answers: with / without the audio output, HDMI as the one input, the user colours"""
+    return [v for v in vcp if (audio or not v['audio']) and (hdmi or not v['hdmi']) and (colour or not v['colour'])]
+
+
+def caps(vcp, audio, hdmi, colour):
+    """the capabilities string of such an image"""
     codes = ' '.join('%02X' % v['code'] + ('(%s)' % ' '.join(
         '%02X' % c for c in v['codes'] + ([v['live']] if colour and v['live'] is not None else [])) if v['codes'] else '')
-                     for v in vcp if (audio or not v['audio']) and (colour or not v['colour']))
+                     for v in of_image(vcp, audio, hdmi, colour))
     return '(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(%s)mccs_ver(2.2))' % codes
 
 
@@ -169,8 +177,8 @@ def codes_name(v):
 
 
 def codes_len(v, n):
-    """a count or maximum of a code, one more in the images with its live-only value"""
-    return '%du' % n if v['live'] is None else '%du + SILMA_COLOUR_USER' % n
+    """a count or maximum of a code, one more in the images with the user colours for a value only they have"""
+    return '%du' % n if v is None or v['live'] is None else '%du + SILMA_COLOUR_USER' % n
 
 
 def code_macros(vcp):
@@ -186,7 +194,19 @@ def code_macros(vcp):
 
 def guard(v, lines):
     """the lines of a VCP row, compiled only in the images that answer it"""
-    return ['#if SILMA_AUDIO_OUT'] + lines + ['#endif'] if v['audio'] else lines
+    test = next((t for k, t in (('audio', 'SILMA_AUDIO_OUT'), ('hdmi', 'SILMA_HDMI_ONLY'), ('colour', 'SILMA_COLOUR_USER'))
+                 if v[k]), None)
+    return ['#if ' + test] + lines + ['#endif'] if test else lines
+
+
+def by_image(names, lines):
+    """the lines of lines(yes / no for each name) for every combination of the image kinds `names`"""
+    out = []
+    for i, on in enumerate(itertools.product((True, False), repeat=len(names))):
+        test = ' && '.join('%s%s' % ('' if x else '!', n) for n, x in zip(names, on))
+        out += [('#elif ' if i else '#if ') + test] + lines(*on)
+    out[max(i for i, ln in enumerate(out) if ln.startswith('#elif '))] = '#else'
+    return out + ['#endif']
 
 
 def cname(s):
@@ -200,7 +220,7 @@ def values_h(vals, retired, vcp):
                      ' * lib/settings_values.c (code bank 6: only bank 6 code reads them).', ' */',
                      '#ifndef SILMA_LIB_SETTINGS_VALUES_H', '#define SILMA_LIB_SETTINGS_VALUES_H', '',
                      '#include <stdint.h>', '#include "port/compiler.h"',
-                     '#include "lib/audio_image.h"', '#include "lib/colour_image.h"', '']
+                     '#include "lib/audio_image.h"', '#include "lib/colour_image.h"', '#include "lib/input_image.h"', '']
     for i in range(n):
         if i in retired:
             out += comment(retired[i]['src'])
@@ -216,16 +236,16 @@ def values_h(vals, retired, vcp):
     out += ['', '/* MCCS VCP codes (spec/ddcci/vcp.tsv) */']
     for v in vcp:
         out.append('#define VCP_%s 0x%02Xu /* %s */' % (vcp_name(v), v['code'], v['name']))
-    table = [v for v in vcp if not v['colour']]
-    plain = [v for v in table if not v['audio']]
-    out += ['', '/* the codes of sv_vcp[] this image answers (those of the user colours: svc/svc_vcp.c) */',
-            '#if SILMA_AUDIO_OUT', '#define VCP_COUNT %du' % len(table)]
-    out += code_macros(table) + ['#else', '#define VCP_COUNT %du' % len(plain)] + code_macros(plain) + ['#endif']
+    out += ['', '/* the codes of sv_vcp[] this image answers */']
+    user = sum(1 for v in vcp if v['colour'] and v['row'])
+
+    def table(audio, hdmi):
+        t = of_image(vcp, audio, hdmi, False)
+        return ['#define VCP_COUNT (%du + %du * SILMA_COLOUR_USER)' % (len(t), user)] + code_macros(t)
+    out += by_image(('SILMA_AUDIO_OUT', 'SILMA_HDMI_ONLY'), table)
     out += ['', '/* the MCCS 2.2 capabilities string: the opcodes of lib/mccs, every code this image answers */']
-    for test, audio, colour in (('#if SILMA_AUDIO_OUT && SILMA_COLOUR_USER', True, True), ('#elif SILMA_AUDIO_OUT', True, False),
-                                ('#elif SILMA_COLOUR_USER', False, True), ('#else', False, False)):
-        out += [test, '#define SV_CAPS "%s"' % caps(vcp, audio, colour)]
-    out += ['#endif']
+    out += by_image(('SILMA_AUDIO_OUT', 'SILMA_HDMI_ONLY', 'SILMA_COLOUR_USER'),
+                    lambda *on: ['#define SV_CAPS "%s"' % caps(vcp, *on)])
     out += ['', '/**', ' * struct sv_vcp - one VCP code', ' * @code: VCP code', ' * @rw: Set VCP changes the value',
             ' * @index: SV_* of the value, SV_NONE for a computed one', ' * @max: maximum reported (a list: the last value)', ' */',
             '#define SV_NONE 0xFFu', 'struct sv_vcp {', '\tuint8_t code;', '\tuint8_t rw;', '\tuint8_t index;',
@@ -243,9 +263,10 @@ def values_c(vals, retired, vcp):
     n = max(list(vals) + list(retired)) + 1
     out = ['// SPDX-License-Identifier: GPL-2.0-or-later', LICENCE[1]] + ['/*', ' * Tables of lib/settings_values.h. Generated by tools/gen_settings.py: do not edit',
                      ' * (make settings).', ' */', '#include "lib/settings_values.h"', '']
+    extra = {v['index']: v for v in vcp if v['live'] is not None}
     cols = (('sv_min', 'lo'), ('sv_max', 'hi'), ('sv_default', 'd'))
     for arr, k in cols:
-        cells = ', '.join('%du' % (vals[i][k] if i in vals else RESERVED)
+        cells = ', '.join(codes_len(extra.get(i) if k == 'hi' else None, vals[i][k] if i in vals else RESERVED)
                           for i in range(n))
         out.append('const uint8_t CODE %s[SV_COUNT] = { %s };' % (arr, cells))
     cells = ', '.join('%du' % (1 if i in vals and vals[i]['save'] else 0) for i in range(n))
@@ -260,12 +281,25 @@ def values_c(vals, retired, vcp):
                        '#if SILMA_COLOUR_USER', '\t0x%02Xu,' % v['live'], '#endif', '};', '']
             out += guard(v, row)
     out += ['', 'const struct sv_vcp CODE sv_vcp[VCP_COUNT] = {']
-    for v in (x for x in vcp if not x['colour']):
+    for v in (x for x in vcp if x['row']):
         out += guard(v, ['\t{ VCP_%s, %du, %s, %s },' % (
             vcp_name(v), 1 if v['rw'] else 0,
             'SV_NONE' if v['index'] is None else 'SV_' + cname(vals[v['index']]['name']), codes_len(v, v['mx']))])
     out += ['};', '']
-    return '\n'.join(out).replace('\n#endif\n#if SILMA_AUDIO_OUT\n', '\n')
+    return '\n'.join(one_guard('\n'.join(out).split('\n')))
+
+
+def one_guard(lines):
+    """an #endif followed by the same #if again: both left out"""
+    out, test = [], None
+    for ln in lines:
+        if ln.startswith('#if '):
+            if out and out[-1] == '#endif' and ln == test:
+                out.pop()
+                continue
+            test = ln
+        out.append(ln)
+    return out
 
 
 def protected_end(path, name, sr1, sr2):

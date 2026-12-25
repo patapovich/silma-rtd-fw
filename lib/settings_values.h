@@ -12,6 +12,7 @@
 #include "port/compiler.h"
 #include "lib/audio_image.h"
 #include "lib/colour_image.h"
+#include "lib/input_image.h"
 
 /*
  * (default 100 = steady on, the duty of every image before M3: spec/backlight.md; no PWM until
@@ -116,9 +117,31 @@
  * spec/cec/README.md)
  */
 #define SV_CEC 24u
+/* (default Auto); applied by the display service, design:range */
+#define SV_INPUT_RANGE 25u
+/* (default 6500 K, the preset Neutral); spec/ddcci/README.md "User colours" */
+#define SV_COLOUR_TEMP 26u
+/* spec/ddcci/README.md "User colours" */
+#define SV_GAIN_RED 27u
+/* as gain_red */
+#define SV_GAIN_GREEN 28u
+/* as gain_red */
+#define SV_GAIN_BLUE 29u
+/* spec/ddcci/README.md "User colours" */
+#define SV_BLACK_RED 30u
+/* as black_red */
+#define SV_BLACK_GREEN 31u
+/* as black_red */
+#define SV_BLACK_BLUE 32u
+/* design:colour "Saturation and hue" */
+#define SV_SATURATION 33u
+/* design:colour "Saturation and hue" */
+#define SV_HUE 34u
+/* (default Native); design:colour "Gamma" */
+#define SV_GAMMA 35u
 
 /* values in the store and the record (index 0 .. SV_COUNT - 1) */
-#define SV_COUNT 25u
+#define SV_COUNT 36u
 
 extern const uint8_t CODE sv_min[SV_COUNT];
 extern const uint8_t CODE sv_max[SV_COUNT];
@@ -136,37 +159,65 @@ extern const uint8_t CODE sv_saved[SV_COUNT];
 #define VCP_VIDEO_GAIN_RED               0x16u /* video gain red */
 #define VCP_VIDEO_GAIN_GREEN             0x18u /* video gain green */
 #define VCP_VIDEO_GAIN_BLUE              0x1Au /* video gain blue */
+#define VCP_INPUT_SOURCE                 0x60u /* input source */
 #define VCP_AUDIO_SPEAKER_VOLUME         0x62u /* audio speaker volume */
 #define VCP_VIDEO_BLACK_LEVEL_RED        0x6Cu /* video black level red */
 #define VCP_VIDEO_BLACK_LEVEL_GREEN      0x6Eu /* video black level green */
 #define VCP_VIDEO_BLACK_LEVEL_BLUE       0x70u /* video black level blue */
 #define VCP_GAMMA                        0x72u /* gamma */
+#define VCP_COLOUR_SATURATION            0x8Au /* colour saturation */
 #define VCP_AUDIO_MUTE                   0x8Du /* audio mute */
+#define VCP_HUE                          0x90u /* hue */
 #define VCP_POWER_MODE                   0xD6u /* power mode */
 #define VCP_VCP_VERSION                  0xDFu /* VCP version */
 
-/* the codes of sv_vcp[] this image answers (those of the user colours: svc/svc_vcp.c) */
-#if SILMA_AUDIO_OUT
-#define VCP_COUNT           7u
+/* the codes of sv_vcp[] this image answers */
+#if SILMA_AUDIO_OUT && SILMA_HDMI_ONLY
+#define VCP_COUNT (8u + 9u * SILMA_COLOUR_USER)
+#define SV_VCP_LISTED(code) \
+	((code) == VCP_COLOUR_PRESET || (code) == VCP_INPUT_SOURCE || (code) == VCP_AUDIO_MUTE)
+#define SV_VCP_CODE(code, v)                                      \
+	((code) == VCP_COLOUR_PRESET ? sv_colour_preset_code[v] : \
+	 (code) == VCP_INPUT_SOURCE  ? sv_input_source_code[v] :  \
+				       sv_audio_mute_code[v])
+#elif SILMA_AUDIO_OUT && !SILMA_HDMI_ONLY
+#define VCP_COUNT           (7u + 9u * SILMA_COLOUR_USER)
 #define SV_VCP_LISTED(code) ((code) == VCP_COLOUR_PRESET || (code) == VCP_AUDIO_MUTE)
 #define SV_VCP_CODE(code, v) \
 	((code) == VCP_COLOUR_PRESET ? sv_colour_preset_code[v] : sv_audio_mute_code[v])
+#elif !SILMA_AUDIO_OUT && SILMA_HDMI_ONLY
+#define VCP_COUNT           (6u + 9u * SILMA_COLOUR_USER)
+#define SV_VCP_LISTED(code) ((code) == VCP_COLOUR_PRESET || (code) == VCP_INPUT_SOURCE)
+#define SV_VCP_CODE(code, v) \
+	((code) == VCP_COLOUR_PRESET ? sv_colour_preset_code[v] : sv_input_source_code[v])
 #else
-#define VCP_COUNT            5u
+#define VCP_COUNT            (5u + 9u * SILMA_COLOUR_USER)
 #define SV_VCP_LISTED(code)  ((code) == VCP_COLOUR_PRESET)
 #define SV_VCP_CODE(code, v) ((void)(code), sv_colour_preset_code[v])
 #endif
 
 /* the MCCS 2.2 capabilities string: the opcodes of lib/mccs, every code this image answers */
-#if SILMA_AUDIO_OUT && SILMA_COLOUR_USER
+#if SILMA_AUDIO_OUT && SILMA_HDMI_ONLY && SILMA_COLOUR_USER
 #define SV_CAPS \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A 62 6C 6E 70 72 8D(02 01) D6 DF)mccs_ver(2.2))"
-#elif SILMA_AUDIO_OUT
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A 60(11) 62 6C 6E 70 72 8A 8D(02 01) 90 D6 DF)mccs_ver(2.2))"
+#elif SILMA_AUDIO_OUT && SILMA_HDMI_ONLY && !SILMA_COLOUR_USER
+#define SV_CAPS \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(10 12 14(02 05 04 08 01) 60(11) 62 8D(02 01) D6 DF)mccs_ver(2.2))"
+#elif SILMA_AUDIO_OUT && !SILMA_HDMI_ONLY && SILMA_COLOUR_USER
+#define SV_CAPS \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A 62 6C 6E 70 72 8A 8D(02 01) 90 D6 DF)mccs_ver(2.2))"
+#elif SILMA_AUDIO_OUT && !SILMA_HDMI_ONLY && !SILMA_COLOUR_USER
 #define SV_CAPS \
 	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(10 12 14(02 05 04 08 01) 62 8D(02 01) D6 DF)mccs_ver(2.2))"
-#elif SILMA_COLOUR_USER
+#elif !SILMA_AUDIO_OUT && SILMA_HDMI_ONLY && SILMA_COLOUR_USER
 #define SV_CAPS \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A 6C 6E 70 72 D6 DF)mccs_ver(2.2))"
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A 60(11) 6C 6E 70 72 8A 90 D6 DF)mccs_ver(2.2))"
+#elif !SILMA_AUDIO_OUT && SILMA_HDMI_ONLY && !SILMA_COLOUR_USER
+#define SV_CAPS \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(10 12 14(02 05 04 08 01) 60(11) D6 DF)mccs_ver(2.2))"
+#elif !SILMA_AUDIO_OUT && !SILMA_HDMI_ONLY && SILMA_COLOUR_USER
+#define SV_CAPS \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A 6C 6E 70 72 8A 90 D6 DF)mccs_ver(2.2))"
 #else
 #define SV_CAPS \
 	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(10 12 14(02 05 04 08 01) D6 DF)mccs_ver(2.2))"
@@ -191,6 +242,9 @@ extern const struct sv_vcp CODE sv_vcp[VCP_COUNT];
 
 /* the MCCS code of each stored value 0 .. max of the codes with a list */
 extern const uint8_t CODE sv_colour_preset_code[5u + SILMA_COLOUR_USER];
+#if SILMA_HDMI_ONLY
+extern const uint8_t CODE sv_input_source_code[1u];
+#endif
 #if SILMA_AUDIO_OUT
 extern const uint8_t CODE sv_audio_mute_code[2u];
 #endif

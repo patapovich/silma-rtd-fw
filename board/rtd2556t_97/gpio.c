@@ -13,6 +13,13 @@ void gpio_safe_init(void)
 	/* backlight off before the supply (rule M1A.BL.FIRST) */
 	gpio_panel_bl_off();
 	gpio_panel_vcc_off();
+	/*
+	 * the two key lines to the converter (P3.4 = line 0, P3.5 = line 1, as the factory firmware
+	 * sets them): at their reset function a line keeps its reset result F8 whatever
+	 * is pressed, as on the first board
+	 */
+	reg_wr(P10_0C_REG, P10_0C_FN_KEY_ADC);
+	reg_wr(P10_0D_REG, P10_0D_FN_KEY_ADC);
 }
 
 void gpio_leds(uint8_t led2, uint8_t led1)

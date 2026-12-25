@@ -43,7 +43,8 @@ volatile uint8_t *host_reg8(uint16_t a);
 #include "ip/colour/colour_matrices.c"
 #include "ip/colour/colour_srgb.c"
 #include "ip/colour/srgb.c"
-#include "ip/colour/srgb_matrix.c"
+#include "ip/colour/sathue.c"
+#include "lib/work_arena.c"
 #include "tests/host/colour_curve_vectors.h"
 #include "tests/host/colour_matrix_vectors.h"
 #include "tests/host/colour_ig_vectors.h"
@@ -1301,22 +1302,26 @@ static const struct {
 
 /*
  * the bench reading of the stage (spec/colour/pipe.tsv matrix_*): one
- * channel row of the 12-bit inputs x through the loaded stream: x + the sum c x 2^s / 4096
- * rounded half up + the offset (13-bit two's complement whole codes), clamped to 0 .. 4095
+ * channel row of the 12-bit inputs x through the loaded stream: x + the sum c x 2^s / 4096, each
+ * product cut to 1 / COLOUR_MATRIX_IG_PROD_STEP, rounded half up + the
+ * offset (13-bit two's complement whole codes), clamped to 0 .. 4095
  */
 static long mx_out(const uint8_t *b, uint8_t prec, uint8_t row, const long *x)
 {
 	static const uint8_t shift[4] = { 1u, 2u, 3u, 0u };
-	long sum = 0, y, d;
+	const long cut = 4096L / COLOUR_MATRIX_IG_PROD_STEP;
+	long sum = 0, y, d, c;
 	uint16_t raw, w;
 	uint8_t j, k;
 
 	for (j = 0u; j < CHANNELS; j++) {
 		k = (uint8_t)(2u * (3u * row + j));
 		raw = (uint16_t)(((b[k] & 1u) << 11) | (b[k + 1u] << 3) | (b[k] >> 5));
-		sum += (long)((raw & 0x800u) ? (int)raw - 4096 : (int)raw) * x[j];
+		c = (raw & 0x800u) ? (long)raw - 4096 : (long)raw;
+		c *= x[j] * (1L << shift[prec]);
+		sum += c >= 0 ? c / cut * cut : -((-c + cut - 1) / cut * cut);
 	}
-	sum = sum * (1L << shift[prec]) + 2048;
+	sum += 2048;
 	d = sum >= 0 ? sum / 4096 : -((-sum + 4095) / 4096); /* floor */
 	w = (uint16_t)(((b[18u + 2u * row] << 8) | b[19u + 2u * row]) & 0x1FFFu);
 	y = x[row] + d + ((w & 0x1000u) ? (long)w - 0x2000 : (long)w);
@@ -1599,6 +1604,45 @@ static void test_pattern_level(void)
 static const int srgb_want[9] = { 370, -252, -118, 28, -197, 70, -9, 113, -510 };
 
 /* the colour preset sRGB (ip/colour/srgb.c): the load with the stages off, then the enables */
+/* ip/colour/contrast.c is not in this test: its white, set by hand */
+uint8_t XDATA colour_user[COLOUR_USER_VALUES];
+struct colour_white XDATA colour_white;
+
+/* the matrix stage for @form with a picture shown, up to the state that is no MORE; the work arena
+ * holds rubbish before
+ */
+static uint8_t matrix_prepare(uint8_t form, uint8_t poison)
+{
+	uint8_t s, n = 0u;
+
+	if (colour_sathue_plan(form, true)) {
+		/* other tables: a picture without the matrix first, whose gains have the white */
+		CHECK(colour_matrix_is_on() && colour_white.in_matrix == 0u);
+		CHECK(colour_sathue_prepare() == COLOUR_MATRIX_READY);
+		colour_sathue_set();
+		settle();
+		CHECK(!colour_matrix_is_on());
+		CHECK(!colour_sathue_plan(form, true));
+	}
+	do {
+		memset(&work_arena, poison, sizeof(work_arena));
+		s = colour_sathue_prepare();
+		(void)colour_sathue_plan(form, true);
+	} while (s == COLOUR_MATRIX_MORE && ++n < 4u);
+	CHECK(n == 0u || n == 1u || n == 3u);
+	settle();
+	return s;
+}
+
+/* the stages of a form on or off, as svc/svc_disp_pic.c does */
+static void stages_set(uint8_t form)
+{
+	CHECK(matrix_prepare(form, 0xA5u) == COLOUR_MATRIX_READY);
+	colour_srgb_set(form);
+	colour_sathue_set();
+	settle();
+}
+
 /* every part of the sRGB load; the count of calls that left more to do */
 static unsigned int srgb_load_all(void)
 {
@@ -1689,11 +1733,9 @@ static void test_gamma_choices(void)
 		CHECK(reg_mem[COLOR_IG_LO_R_REG] == srgb_ig[i][SRGB_IG_STREAM] &&
 		      reg_mem[COLOR_IG_HI_R_REG] == srgb_ig[i][SRGB_IG_STREAM + 1u]);
 		CHECK(nodes_fnv(COLOUR_GREEN) == SRGB_VEC_NODE_FNV);
-		colour_srgb_set(f);
-		settle();
+		stages_set(f);
 		CHECK(colour_gamma_is_on() && colour_ig_is_on() && colour_matrix_is_on());
-		colour_srgb_set(COLOUR_TABLES_NONE);
-		settle();
+		stages_set(COLOUR_TABLES_NONE);
 		CHECK(!colour_gamma_is_on() && !colour_ig_is_on() && !colour_matrix_is_on());
 	}
 }
@@ -1736,6 +1778,8 @@ static void test_srgb(void)
 	CHECK(reg_mem[COLOR_IG_LO_R_REG] == srgb_ig[0][SRGB_IG_STREAM] &&
 	      reg_mem[COLOR_IG_HI_R_REG] == srgb_ig[0][SRGB_IG_STREAM + 1u]);
 	CHECK(reg_mem[COLOR_IG_CTRL_REG] == COLOR_IG_CTRL_PCM_MODE_MASK);
+	CHECK(mx_ptr == 0u && matrix_prepare(COLOUR_TABLES_CHAIN, 0u) == COLOUR_MATRIX_READY);
+	CHECK(!colour_matrix_is_on());
 	CHECK(mx_ptr == MX_BYTES && mx_outside == 0u && mx_apply_ptr == (int)MX_BYTES);
 	CHECK(mx_apply_prec == REG_VGET(P00_68_SRGB_PRECI, P00_68_SRGB_PRECI_S0_011));
 	for (i = 0u; i < 9u; i++) {
@@ -1747,52 +1791,125 @@ static void test_srgb(void)
 		CHECK(mx_mem[i] == 0u);
 	CHECK(srgb_at == SRGB_LOADED && srgb_load_all() == 0u); /* in place: no second load */
 	CHECK(gamma_bytes == TABLE_BYTES && ig_opens == 1u);
-	colour_srgb_set(COLOUR_TABLES_CHAIN);
-	settle();
+	stages_set(COLOUR_TABLES_CHAIN);
+	CHECK(mx_resets == 1u);
 	CHECK(colour_ig_is_on() && colour_matrix_is_on() && colour_gamma_is_on());
 	CHECK(REG_VGET(CLK_DCLK_GATE1_IGMA_CLKEN, ig_gate_at_on) == 1u);
 	CHECK(REG_VGET(CLK_DCLK_GATE1_SRGB_CLKEN, mx_clk_at_on) == 1u);
 	CHECK(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_CTS_ENABLE_MASK); /* the gain stage */
 	CHECK(srgb_load_all() == 0u && ig_opens == 1u);
-	colour_srgb_set(COLOUR_TABLES_NONE);
-	settle();
+	stages_set(COLOUR_TABLES_NONE);
 	CHECK(!colour_ig_is_on() && !colour_matrix_is_on() && !colour_gamma_is_on());
 	CHECK(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_CTS_ENABLE_MASK);
 	/* stages of the DEBUG command stay on: this chain did not turn them on */
 	colour_ig_on();
 	colour_srgb_set(COLOUR_TABLES_NONE);
 	CHECK(colour_ig_is_on());
-	/* a matrix port that does not answer: the load ends, no stage turns on */
+	/* a matrix port that does not answer: the matrix stage stays off, the calls end */
 	model_reset();
 	mx_stuck = true;
-	CHECK(srgb_load_all() == 0u && srgb_at == SRGB_OFF);
-	CHECK(mx_reads <= COLOUR_MATRIX_RESET_READS + 2u);
-	colour_srgb_set(COLOUR_TABLES_CHAIN);
-	settle();
-	CHECK(!colour_ig_is_on() && !colour_matrix_is_on() && !colour_gamma_is_on());
-	CHECK(mx_ptr == 0u);
+	stages_set(COLOUR_TABLES_CHAIN);
+	CHECK(!colour_matrix_is_on() && mx_ptr == 0u);
+	CHECK(mx_reads <= COLOUR_MATRIX_RESET_READS + 4u);
+	stages_set(COLOUR_TABLES_CHAIN);
+	CHECK(!colour_matrix_is_on());
 	/* the next show tries again, and turns stages off that were on before it */
 	mx_stuck = false;
-	CHECK(colour_srgb_load(COLOUR_TABLES_CHAIN, true) == COLOUR_LOAD_MORE &&
-	      mx_ptr == MX_BYTES);
+	colour_sathue_forget();
+	CHECK(colour_srgb_load(COLOUR_TABLES_CHAIN, true) == COLOUR_LOAD_MORE);
 	CHECK(colour_srgb_load(COLOUR_TABLES_CHAIN, true) == COLOUR_LOAD_MORE &&
 	      ig_opens <= 2u);                /* goes on */
 	colour_srgb_set(COLOUR_TABLES_CHAIN); /* half loaded: no stage may turn on */
 	settle();
-	CHECK(!colour_ig_is_on() && !colour_matrix_is_on() && !colour_gamma_is_on());
+	CHECK(!colour_ig_is_on() && !colour_gamma_is_on());
 	(void)srgb_load_all();
-	colour_srgb_set(COLOUR_TABLES_CHAIN);
-	CHECK(colour_matrix_is_on());
+	stages_set(COLOUR_TABLES_CHAIN);
+	CHECK(colour_matrix_is_on() && mx_ptr == MX_BYTES && colour_ig_is_on());
 	CHECK(colour_srgb_load(COLOUR_TABLES_NONE, true) == COLOUR_LOAD_READY);
+	colour_sathue_forget();
 	settle();
 	CHECK(!colour_ig_is_on() && !colour_matrix_is_on() && !colour_gamma_is_on());
 	CHECK(!(reg_mem[COLOR_IG_CTRL_REG] & COLOR_IG_CTRL_PCM_MODE_MASK));
+}
+
+/* one saturation / hue vector: the settings, the white, the form, then the port against its bytes
+ */
+static void one_turn(uint8_t n, uint8_t poison)
+{
+	uint8_t i, form = mtx_vec_turn[n].chain ? COLOUR_TABLES_CHAIN : COLOUR_TABLES_NONE;
+	uint8_t s;
+
+	colour_user[COLOUR_USER_SAT] = mtx_vec_turn[n].sat ^ COLOUR_SATHUE_OFF;
+	colour_user[COLOUR_USER_HUE] = mtx_vec_turn[n].hue ^ COLOUR_SATHUE_OFF;
+	for (i = 0u; i < CHANNELS; i++) {
+		colour_white.cut[i] = mtx_vec_turn[n].cut[i];
+		colour_white.black[i] = (uint8_t)mtx_vec_turn[n].black[i];
+	}
+	s = matrix_prepare(form, poison);
+	if (colour_matrix_is_on()) {
+		/* the values in use: nothing is written before the blank */
+		CHECK(s == COLOUR_MATRIX_BLANK && mx_resets == n);
+		CHECK(matrix_prepare(form, poison) == COLOUR_MATRIX_BLANK);
+		colour_sathue_load();
+		CHECK(matrix_prepare(form, poison) == COLOUR_MATRIX_READY);
+	}
+	CHECK(mx_resets == n + 1u);
+	colour_sathue_set();
+	settle();
+	CHECK(colour_matrix_is_on() && mx_outside == 0u && mx_apply_ptr == (int)MX_BYTES);
+	CHECK(mx_apply_prec == REG_VGET(P00_68_SRGB_PRECI, P00_68_SRGB_PRECI_S0_11));
+	for (i = 0u; i < MX_BYTES; i++)
+		EXPECT(mx_mem[i] == mtx_vec_turn[n].bytes[i], "turn %u byte %u: %02X, want %02X", n,
+		       i, mx_mem[i], mtx_vec_turn[n].bytes[i]);
+	CHECK(REG_VGET(CLK_DCLK_GATE1_SRGB_CLKEN, mx_clk_at_on) == 1u);
+	CHECK(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_CTS_ENABLE_MASK);
+}
+
+/* saturation and hue (design:colour "Saturation and hue"): the generator's port bytes, any arena */
+static void test_sathue(void)
+{
+	static const uint8_t poison[3] = { 0x00u, 0xA5u, 0xFFu };
+	uint8_t p, n;
+
+	CHECK(sizeof(mx.port) == MTX_VEC_BYTES);
+	for (p = 0u; p < ARRAY_SIZE(poison); p++) {
+		model_reset();
+		reg_mem[COLOR_PROC_CTRL_REG] = COLOR_PROC_CTRL_CTS_ENABLE_ON;
+		mx_ctrl_last = reg_mem[COLOR_PROC_CTRL_REG];
+		memset(&mx, 0, sizeof(mx));
+		for (n = 0u; n < MTX_VEC_TURNS; n++)
+			one_turn(n, poison[p]);
+		/* the unchanged picture: off, no values needed; on again: they are loaded again */
+		colour_user[COLOUR_USER_SAT] = 0u;
+		colour_user[COLOUR_USER_HUE] = 0u;
+		CHECK(matrix_prepare(COLOUR_TABLES_NONE, 0u) == COLOUR_MATRIX_READY);
+		CHECK(colour_matrix_is_on());
+		stages_set(COLOUR_TABLES_NONE);
+		CHECK(!colour_matrix_is_on() && mx_resets == MTX_VEC_TURNS);
+		colour_user[COLOUR_USER_HUE] = 1u;
+		CHECK(matrix_prepare(COLOUR_TABLES_NONE, 0u) == COLOUR_MATRIX_READY);
+		CHECK(!colour_matrix_is_on() && mx_resets == MTX_VEC_TURNS + 1u);
+		stages_set(COLOUR_TABLES_NONE);
+		CHECK(colour_matrix_is_on() && mx_resets == MTX_VEC_TURNS + 1u);
+		colour_sathue_forget();
+		CHECK(!colour_matrix_is_on());
+		stages_set(COLOUR_TABLES_NONE);
+		CHECK(colour_matrix_is_on() && mx_resets == MTX_VEC_TURNS + 2u);
+		colour_user[COLOUR_USER_HUE] = 0u;
+		stages_set(COLOUR_TABLES_NONE);
+		/* a stage of the DEBUG command stays on */
+		CHECK(colour_matrix_fill(COLOUR_MATRIX_HALF) == 1u);
+		stages_set(COLOUR_TABLES_NONE);
+		CHECK(colour_matrix_is_on());
+	}
+	memset(&colour_white, 0, sizeof(colour_white));
 }
 
 int main(void)
 {
 	test_srgb();
 	test_gamma_choices();
+	test_sathue();
 	test_fill_all_identity();
 	test_fill_one_channel_invert();
 	test_refusals();

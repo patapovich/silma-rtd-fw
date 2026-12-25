@@ -12,6 +12,7 @@
 #define SILMA_HAL_LED_PWM_H
 
 #include "port/compiler.h"
+#include "hal/led_soft.h" /* LED_SOFT_RED */
 
 /* spec/led.md: a 12-bit duty (FF53 at reset: BITS12), a period of 4096 counts */
 #define LED_PWM_PERIOD 4096u
@@ -31,8 +32,11 @@
 #define LED_PWM_DIM25 25u
 #define LED_PWM_DIM50 50u
 
-#ifdef SILMA_NO_LEDS
-/* a board whose module list lacks the drivers (spec/build/modules.tsv): nothing to write */
+#if defined(SILMA_NO_LEDS) || LED_SOFT_RED
+/*
+ * a board whose module list lacks the drivers (spec/build/modules.tsv), or an image with the
+ * backlight on PWM0, whose red LED takes the slots of hal/led_soft.h: nothing to write
+ */
 #define led_pwm_on(duty) ((void)(duty))
 #define led_pwm_off(lit) ((void)(lit))
 #else

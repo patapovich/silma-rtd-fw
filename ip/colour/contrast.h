@@ -16,19 +16,36 @@
 
 #if SILMA_COLOUR_USER
 /*
- * The user colours (preset COLOUR_PRESET_USER, live only): what the red, green and blue channel
- * lose of their gain code in 1 / COLOUR_PRESET_CUT_ONE, then their black levels XOR
- * CONTRAST_BLACK_ZERO: the zero of the cleared memory is the picture of the preset Native. Written
- * by svc/svc_vcp.c.
+ * The colour values the settings store hands over (spec/settings/values.tsv gain_red .. gamma),
+ * each XOR its default: the zero of the cleared memory is the unchanged picture. The user colours
+ * (preset COLOUR_PRESET_USER) are the first six: what the red, green and blue channel lose of
+ * their gain code in 1 / COLOUR_PRESET_CUT_ONE, then their black levels XOR CONTRAST_BLACK_ZERO.
+ * Saturation, hue (XOR COLOUR_SATHUE_OFF, ip/colour/sathue.h) and the gamma choice (COLOUR_GAMMA_*
+ * of ip/colour/colour_srgb.h) go with every preset. Written by svc/svc_disp_pic.c.
  */
 /* index of the first black level */
 #define COLOUR_USER_BLACK COLOUR_PRESET_CHANNELS
-/* a cut and a black level of each channel */
-#define COLOUR_USER_VALUES (2u * COLOUR_PRESET_CHANNELS)
+/* a cut and a black level of each channel, then the values of every preset */
+#define COLOUR_USER_SAT    (2u * COLOUR_PRESET_CHANNELS)
+#define COLOUR_USER_HUE    (COLOUR_USER_SAT + 1u)
+#define COLOUR_USER_GAMMA  (COLOUR_USER_HUE + 1u)
+#define COLOUR_USER_VALUES (COLOUR_USER_GAMMA + 1u)
 extern uint8_t XDATA colour_user[COLOUR_USER_VALUES];
-/* the gamma choice, COLOUR_GAMMA_* of ip/colour/colour_srgb.h, live only; written as colour_user[]
+
+/**
+ * struct colour_white - what colour_contrast_prepare() found last, for the stage behind the gains
+ * @cut: what each channel loses of its gain code, as colour_user[]
+ * @black: the black levels, as colour_user[]; 0 = none
+ * @in_matrix: the matrix has both (written by colour_sathue_plan()): neither is in the gain and
+ * offset stages
  */
-extern uint8_t XDATA colour_user_gamma;
+struct colour_white {
+	uint8_t cut[COLOUR_PRESET_CHANNELS];
+	uint8_t black[COLOUR_PRESET_CHANNELS];
+	uint8_t in_matrix;
+};
+
+extern struct colour_white XDATA colour_white;
 #endif
 
 /**

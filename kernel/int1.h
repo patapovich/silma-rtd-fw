@@ -40,6 +40,12 @@
  * but LAB (no room)
  */
 #define INT1_AUDIO_IMAGE (!INT1_LAB_IMAGE && BOARD_AUDIO_OUT)
+/* C5 48 05 02 (line-in): a board without an audio output says nothing about its inputs */
+#if BOARD_AUDIO_OUT
+#define INT1_LINE_IN BOARD_AUDIO_LINE_IN
+#else
+#define INT1_LINE_IN 0
+#endif
 /* C5 45 (LED menu rows, spec/led_menu.md): DEBUG images but LAB and DP (no room) */
 #define INT1_LED_IMAGE (!INT1_LAB_IMAGE && !SILMA_DP)
 /* C5 46 (infrared decoder, spec/ir/README.md): the images with the bench's extra parts */

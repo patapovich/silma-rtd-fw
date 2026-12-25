@@ -877,7 +877,7 @@ static void test_colour(void)
 
 	EXPECT(s < BOARD_MENU_SLOTS && board_menu_init[s] == sv_default[SV_COLOUR] &&
 		       sv_default[SV_COLOUR] == MENU_VAL_COLOUR_NEUTRAL &&
-		       sv_max[SV_COLOUR] == MENU_VAL_COLOUR_SRGB,
+		       sv_max[SV_COLOUR] == MENU_VAL_COLOUR_SRGB + SILMA_COLOUR_USER,
 	       "%s", "in every menu, Neutral by default, every preset");
 	EXPECT(OSD_PG_LOAD_COUNT - COLOUR_PRESET_USER == 1u &&
 		       OSD_PG_LOAD_BUILT - MENU_VAL_COLOUR_NEUTRAL == 0u &&

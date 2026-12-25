@@ -97,6 +97,11 @@
  * or sends the display to sleep; svc_cec_sleep says which (the next free SVC_HDMI bit)
  */
 #define EV_CEC 7u
+/*
+ * SVC_HDMI, posted by SVC_KEYS on a board with a POWER key (svc/power_key.h): the display off until
+ * a key (spec/power/power.md OF1; the next free SVC_HDMI bit)
+ */
+#define EV_POWER_KEY 8u
 /* SVC_DBG: seek the display blank for a colour stage write (BL-255; the next free bit) */
 #define EV_COLOUR_SYNC 4u
 /* SVC_DISP event bits (its own space; 0/1 = EV_START/EV_TIMER, so the first free is 2) */

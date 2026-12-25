@@ -54,9 +54,8 @@ STATIC_ASSERT((COLOR_GAIN_LO_B_B_MASK & GAIN_OFF) == 0u, "no gain code looks lik
 #define CUT_AREA XDATA
 
 uint8_t XDATA colour_user[COLOUR_USER_VALUES];
-uint8_t XDATA colour_user_gamma;
 
-static uint8_t XDATA cuts[COLOUR_PRESET_CHANNELS]; /* of the preset in use */
+struct colour_white XDATA colour_white; /* of the preset in use */
 
 /*
  * the offset stage: its port bytes (R, G, B bits 9:2, then the low bits of all), whether a black
@@ -89,11 +88,13 @@ static const uint8_t XDATA *cuts_of(uint8_t preset)
 	ofs.lo = 0u;
 	for (i = 0u; i < COLOUR_PRESET_CHANNELS; i++) {
 		if (preset != COLOUR_PRESET_USER) {
-			cuts[i] = preset_cut[preset][i];
+			colour_white.cut[i] = preset_cut[preset][i];
+			colour_white.black[i] = 0u;
 			continue;
 		}
-		cuts[i] = colour_user[i];
+		colour_white.cut[i] = colour_user[i];
 		v = colour_user[COLOUR_USER_BLACK + i];
+		colour_white.black[i] = v;
 		ofs.on |= v;
 		v ^= CONTRAST_BLACK_ZERO;
 		ofs.hi[i] =
@@ -101,11 +102,24 @@ static const uint8_t XDATA *cuts_of(uint8_t preset)
 		ofs.lo = (uint8_t)((ofs.lo << COLOUR_OFS_HI_SHIFT) | (v & OFS_LO_MASK));
 	}
 	ofs.lo <<= COLOR_OFS_LO_B_SHIFT;
-	return cuts;
+	return colour_white.cut;
 }
 
 /* the same white behind the table of @form */
-#define table_cuts(form) colour_gamma_cuts(cuts, form)
+#define table_cuts(form) colour_gamma_cuts(colour_white.cut, form)
+
+/* the white and the black levels are in the matrix: the Contrast alone is left for the gains */
+static bool gain_alone(void)
+{
+	if (colour_white.in_matrix == 0u)
+		return false;
+	ofs.on = 0u;
+	gain.r = gain.b;
+	gain.g = gain.b;
+	gain.lo_rg = 0u;
+	gain.lo_b = 0u;
+	return true;
+}
 
 /* the prepared black levels; nothing for a preset while the stage is off: the blank is short */
 static void ofs_write(void)
@@ -132,6 +146,7 @@ static void ofs_write(void)
 #define CUT_AREA         CODE
 #define cuts_of(preset)  (preset_cut[preset])
 #define table_cuts(form) ((void)(form)) /* no tables in these images */
+#define gain_alone()     false
 #define ofs_write()      ((void)0)
 #endif
 
@@ -146,6 +161,8 @@ void colour_contrast_prepare(uint8_t setting, uint8_t preset, uint8_t form) BANK
 	table_cuts(form);
 	/* the code before the cut waits in the blue byte: no register is left for it */
 	gain.b = (uint8_t)(CONTRAST_HI_MIN + setting * CONTRAST_STEP_HI);
+	if (gain_alone())
+		return;
 	g = PRESET_GAIN(gain.b, *cut);
 	gain.r = HI8(g);
 	/* the low bits of red and green share a byte */

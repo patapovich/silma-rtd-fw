@@ -11,15 +11,17 @@
 #include "ip/colour/colour_curves.h"
 #include "ip/colour/colour_matrices.h"
 #include "ip/colour/colour_pipe.h"
-#include "ip/colour/colour_srgb.h"
-#include "ip/colour/contrast.h"
 #include "ip/colour/shp.h"
 #include "ip/scaler/scaler.h"
 #include "kernel/dbg_cmd.h"
 #include "kernel/k.h"
+#include "lib/settings_values.h"
 #include "svc/svc.h"
 
-STATIC_ASSERT(DBG_COLOUR_MAX - DBG_COLOUR_GAMMA == 0u &&
+STATIC_ASSERT(DBG_COLOUR_MAX - DBG_COLOUR_SAVE == 0u &&
+		      DBG_COLOUR_SAVE - DBG_COLOUR_HUE - 1u == 0u &&
+		      DBG_COLOUR_HUE - DBG_COLOUR_SAT - 1u == 0u &&
+		      DBG_COLOUR_SAT - DBG_COLOUR_GAMMA - 1u == 0u &&
 		      DBG_COLOUR_GAMMA - DBG_COLOUR_PRESET - 1u == 0u &&
 		      DBG_COLOUR_PRESET - DBG_COLOUR_CONTRAST - 1u == 0u &&
 		      DBG_COLOUR_CONTRAST - DBG_COLOUR_CB_BYTE - 1u == 0u &&
@@ -354,19 +356,21 @@ static void background(uint8_t v)
 	scaler_background(v != 0u || svc_in.avmute);
 }
 
-/* C5 49 COLOUR_PRESET v: the colour preset (svc/svc_disp_pic.c), a plain function as below */
-static void preset(uint8_t v)
+/*
+ * a setting of the picture: the live value of the store as DDC/CI sets it, not saved; before the
+ * store is loaded (SL.ARM) the display service alone. A value out of range: nothing done. A plain
+ * function as below
+ */
+static void setting(uint8_t id, uint8_t v)
 {
-	(void)svc_disp_colour_set(v); /* E_ARG: a higher v, nothing done */
+	if (svc_set_put(id, v, SV_SRC_DDC) == E_BUSY)
+		svc_disp_setting(id, v);
 }
 
-/* C5 49 COLOUR_GAMMA v: the gamma choice (svc/svc_disp_pic.c), a plain function as below */
-static void gamma_choice(uint8_t v)
+/* C5 49 COLOUR_SAVE v: the live value v (SV_*) as a key change: it is saved. A plain function */
+static void save(uint8_t v)
 {
-	if (v >= COLOUR_GAMMA_CHOICES)
-		return;
-	colour_user_gamma = v;
-	svc_disp_user();
+	(void)svc_set_put(v, svc_set_get(v), SV_SRC_KEY);
 }
 
 /*
@@ -381,13 +385,7 @@ static void sharpness(uint8_t op, uint8_t v)
 	else if (op == DBG_COLOUR_SHP_GAIN)
 		colour_shp_gain(v);
 	else
-		(void)svc_disp_sharp_set(v); /* E_ARG: a higher v, nothing done */
-}
-
-/* C5 49 COLOUR_CONTRAST v: the Contrast setting (svc/svc_disp_pic.c), a plain function as above */
-static void contrast(uint8_t v)
-{
-	(void)svc_disp_contrast_set(v); /* E_ARG: a higher v, nothing done */
+		setting(SV_SHARPNESS, v);
 }
 
 /*
@@ -498,11 +496,17 @@ void svc_colour_dbg(uint8_t op, uint8_t v) BANKED
 		else
 			(void)colour_pg_fill((uint8_t)(v - 1u));
 	} else if (op == DBG_COLOUR_CONTRAST) {
-		contrast(v);
+		setting(SV_CONTRAST, v);
 	} else if (op == DBG_COLOUR_PRESET) {
-		preset(v);
+		setting(SV_COLOUR, v);
 	} else if (op == DBG_COLOUR_GAMMA) {
-		gamma_choice(v);
+		setting(SV_GAMMA, v);
+	} else if (op == DBG_COLOUR_SAT) {
+		setting(SV_SATURATION, v);
+	} else if (op == DBG_COLOUR_HUE) {
+		setting(SV_HUE, v);
+	} else if (op == DBG_COLOUR_SAVE) {
+		save(v);
 	} else if (op >= DBG_COLOUR_CB_IDX) {
 		/* OF-COLOUR-CB-ORDER: one byte of the gain / offset port, at once */
 		if (op == DBG_COLOUR_CB_IDX)

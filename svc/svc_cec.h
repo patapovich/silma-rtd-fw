@@ -100,6 +100,7 @@ bool svc_cec_quiet(void) BANKED;
 #define svc_cec_setting(on) ((void)(on))
 #define svc_cec_quiet()     true
 #define svc_cec_listens()   false
+#define svc_cec_sleep()     false
 #endif
 
 #endif /* SILMA_SVC_SVC_CEC_H */

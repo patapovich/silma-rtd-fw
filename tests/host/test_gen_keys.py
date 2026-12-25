@@ -84,7 +84,7 @@ def test_ladder_mirror():
     lad1 = K.ladder(board, ks, 'yes')
     line, idle, plain = lad0
     mirr = lad1[2]
-    assert (line, idle) == (1, 4)
+    assert (tuple(line), idle) == ((1, None, None), 4)
     keys = {w[4]: names[w[2]] for w in plain}
     assert keys == {'centre': 'press', 'side_a': 'up', 'side_b': 'down'}, keys
     keys_m = {w[4]: names[w[2]] for w in mirr}
@@ -104,6 +104,41 @@ def test_ladder_mirror():
         pass
     else:
         raise AssertionError('mirror maybe accepted')
+
+
+def test_two_lines():
+    # spec/keys/README.md "Keys on two lines": the windows are codes line << 5 | sample >> 3, so the same sample on the two
+    # lines gives two keys; one line keeps plain samples and has no second line in its header
+    ks = K.keysets()['buttons5']
+    names = [k[0] for k in ks]
+    line, idle, wins = K.ladder('rtd2556t_97', ks, 'no')
+    assert (tuple(line), idle) == ((0, 1, 0xE8), 4), (line, idle)
+    got = {w[4]: (w[0], w[1], names[w[2]]) for w in wins}
+    assert got == {'exit': (0x00, 0x01, 'exit'), 'menu': (0x08, 0x0B, 'menu'), 'plus': (0x10, 0x12, 'up'),
+                   'minus': (0x19, 0x1B, 'down'), 'power': (0x39, 0x3B, 'power')}, got
+    with open(os.path.join(ROOT, 'lib', 'key_scan.h')) as f:
+        assert '((line) << 5) | (uint8_t)((sample) >> 3)' in f.read()
+    for board, second in (('rtd2556t_97', True), (K.menu_board(), False)):
+        with open(os.path.join(ROOT, 'board', board, 'keys_cfg.h')) as f:
+            text = f.read()
+        assert ('#define BOARD_KEY_ADC_LINE2 1u' in text) == ('#define BOARD_KEY_ADC_IDLE ' in text) == second, board
+        assert ('#define BOARD_KEY_POWER 1u' in text) == second, board
+    # svc/power_key.h: a POWER key in the set that the ladder has no window for is none
+    assert K.power_key(ks, wins) and not K.power_key(ks, [w for w in wins if w[4] != 'power'])
+    # bad tables: a third line, no lowest idle sample, one inside a code, a window up to the idle samples
+    real = K.rows
+    for pos, col, val in (('power', 'line', 'ADC1x'), ('idle', 'lo', '-'), ('idle', 'lo', '0xEC'), ('minus', 'hi', '0xE8'),
+                          ('exit', 'line', 'ADC2'), ('idle', 'line', 'ADC3')):
+        K.rows = lambda path, pos=pos, col=col, val=val: [
+            dict(r, **{col: val}) if path == K.LADDER and (r['board'], r['position']) == ('rtd2556t_97', pos) else r
+            for r in real(path)]
+        try:
+            K.ladder('rtd2556t_97', ks, 'no')
+        except SystemExit:
+            continue
+        finally:
+            K.rows = real
+        raise AssertionError('ladder accepted %s %s = %s' % (pos, col, val))
 
 
 def test_reset_mask():
@@ -250,6 +285,7 @@ def main():
     test_fw_pages()
     test_pages_h_compact_row()
     test_ladder_mirror()
+    test_two_lines()
     test_reset_mask()
     test_audio_menu()
     test_confirm_row()

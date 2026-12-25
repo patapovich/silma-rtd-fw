@@ -51,8 +51,8 @@ F_EFUSE_TYPEC = ['_typec_trim', '_trim_start']
 F_AUXPULL = ['_trim_bmc']                   # DP builds only: the AUX pull resistor trim out of that read's window
 F_AUXCTL = ['_aux_issue', '_edptx_aux_hpd_init']
 F_CHIP_PWR = ['_rx_switches_on', '_rx_release', '_chip_pwr_down']   # M1b receiver power groups (chip/rl6492/chip.c)
-F_U3_OFF = ['_u3_group_off']              # builds without DP: the USB3 retimer group off (chip.c, amendment MG.U3OFF)
-F_HDCP22_OFF = ['_hdcp22_group_off']      # builds without DP: the HDCP 2.2 group off (chip.c, amendment MG.HDCP22OFF)
+F_U3_OFF = ['_u3_group_off']              # the USB3 retimer group off (chip.c, amendment MG.U3OFF)
+F_HDCP22_OFF = ['_hdcp22_group_off']      # the HDCP 2.2 group off (chip.c, amendment MG.HDCP22OFF)
 F_RX_MAC = ['_hdmirx_mac_init']           # M1b receiver MAC init (ip/hdmi_rx/mac.c)
 # M4, DP build only (make DP=1): the USB-C group power of seq dprx_power (chip/rl6492/chip_dp.c, amendment
 # M4.DPGRP) and the AUX power-saving clock of seq dprx_aux_init (ip/dp_rx/dp_rx.c, amendment M4.AUXPS)
@@ -170,21 +170,32 @@ RULES = {
                           (0x24A4, 0x24B5, 'refuse', [], {})],
     'M1A.AUXCTL':        (0x9DA3, 0x9DA3, 'funcs', [], {'*': F_AUXCTL}),
     'M1A.DPCDW':         ('emulator', None),
-    # BL-155: the red LED's PWM0 (spec/led.md, hal/led_pwm.c); every other PWM register and pin 80's function never
-    'M1A.PWM':           [(0xFF3A, 0xFF3C, 'refuse', [], {}),
-                          (0xFF3D, 0xFF3D, 'rmw', [], {'_led_pwm_on': [(0x0F, 0x00)]}),   # divider bits 11:8
-                          (0xFF3E, 0xFF3E, 'one_of', [], {0x02: ['_led_pwm_on']}),        # divider bits 7:0
+    # one driver of PWM0 in an image: the red LED's (BL-155, spec/led.md, hal/led_pwm.c) or, with BACKLIGHT=hw-pwm, the
+    # backlight's (BL-170, spec/backlight.md, hal/bl_hw.c), which also has pin 80, open drain only
+    'M1A.PWM':           [(0xFF3A, 0xFF3A, 'refuse', [], {}),
+                          (0xFF3B, 0xFF3B, 'rmw', [], {'_bl_pwm_ready': [(0x03, 0x00)]}),  # no first divider
+                          (0xFF3C, 0xFF3C, 'refuse', [], {}),
+                          (0xFF3D, 0xFF3D, 'rmw', [], {'_led_pwm_on': [(0x0F, 0x00)],      # divider bits 11:8
+                                                       '_bl_pwm_ready': [(0x0F, 0x00)]}),
+                          (0xFF3E, 0xFF3E, 'one_of', [], {0x02: ['_led_pwm_on'],           # divider bits 7:0
+                                                          0x0A: ['_bl_pwm_ready']}),
                           (0xFF3F, 0xFF45, 'refuse', [], {}),
-                          (0xFF46, 0xFF46, 'rmw', [], {'_led_pwm_on': [(0x01, 0x01)]}),   # level LOW
-                          (0xFF47, 0xFF47, 'refuse', [], {}),
-                          (0xFF48, 0xFF48, 'rmw', [], {'_led_pwm_on': [(0x01, 0x01)],     # enable
-                                                       '_led_pwm_off': [(0x01, 0x00)]}),
-                          (0xFF49, 0xFF49, 'rmw', [], {'_led_pwm_on': [(0x01, 0x01)]}),   # both dividers
-                          (0xFF4A, 0xFF4A, 'funcs', [], {'*': F_LED_PWM}),               # duty bits 11:4
+                          (0xFF46, 0xFF46, 'rmw', [], {'_led_pwm_on': [(0x01, 0x01)],      # level LOW
+                                                       '_bl_pwm_ready': [(0x01, 0x01)]}),
+                          (0xFF47, 0xFF47, 'rmw', [], {'_bl_pwm_ready': [(0x01, 0x00)]}),  # no frame restart
+                          (0xFF48, 0xFF48, 'rmw', [], {'_led_pwm_on': [(0x01, 0x01)],      # enable
+                                                       '_led_pwm_off': [(0x01, 0x00)],
+                                                       '_bl_pwm_ready': [(0xC0, 0x00), (0x01, 0x01)],  # and duty load
+                                                       '_bl_pwm_end': [(0x01, 0x00)]}),
+                          (0xFF49, 0xFF49, 'rmw', [], {'_led_pwm_on': [(0x01, 0x01)],      # both dividers
+                                                       '_bl_pwm_ready': [(0x01, 0x01)]}),
+                          (0xFF4A, 0xFF4A, 'funcs', [], {'*': F_LED_PWM + ['_bl_hw_duty']}),   # duty bits 11:4
                           (0xFF4B, 0xFF4B, 'refuse', [], {}),
-                          (0xFF4C, 0xFF4C, 'funcs', [], {'*': F_LED_PWM}),               # duty bits 3:0 (rmw)
-                          (0xFF4D, 0xFF53, 'refuse', [], {}),
-                          (0x1032, 0x1032, 'refuse', [], {})],                             # pin 80 function
+                          (0xFF4C, 0xFF4C, 'funcs', [], {'*': F_LED_PWM + ['_bl_hw_duty']}),   # duty bits 3:0 (rmw)
+                          (0xFF4D, 0xFF52, 'refuse', [], {}),
+                          (0xFF53, 0xFF53, 'rmw', [], {'_bl_pwm_ready': [(0x01, 0x00)]}),  # 12 bits
+                          (0x1032, 0x1032, 'one_of', [], {0x04: ['_bl_pwm_ready'],         # pin 80: PWM0 open drain
+                                                          0x00: ['_bl_pwm_end']})],
     'M1A.ISR':           ('isr', None),
     # the backlight PWM of DEBUG images (spec/backlight.md)
     'BLD.PIN':           ('see', 'BL'),
@@ -314,7 +325,7 @@ def pins_of(vcc, vcc_off, bl, crt0):
 GA_BITS = {'_pwr_group_up': [(0x02, 0x00)], '_pwr_group_release': [(0x01, 0x00)]}
 BOARDS = {
     'rtd2556t_97': (dict({k: ABSENT for k in (
-        'VBUS', 'PIN.AUDIO', 'PIN.IR', 'VBUS.PIN', '5V.PIN', 'PIN38', 'LED1.PIN', 'LED2.PIN', 'KEY.PIN', 'HPDSENSE', 'AUXPULL',
+        'VBUS', 'PIN.AUDIO', 'PIN.IR', 'VBUS.PIN', '5V.PIN', 'PIN38', 'LED1.PIN', 'LED2.PIN', 'HPDSENSE', 'AUXPULL',
         'M1A.CRT0.PINS', 'M1A.AMP')}, **{
         'PORT.UNUSED':     (0xFE00, 0xFE48, 'refuse', [], {}),
         'R1.ISP.DDC3':     (0xFE6F, 0xFE6F, 'one_of', [0x18], {}),
@@ -334,6 +345,7 @@ BOARDS = {
         'BL.PIN':          (0x1024, 0x1024, 'one_of', [0x02], {}),
         'BL.PWM.PIN':      (0x1025, 0x1025, 'one_of', [], {0x03: ['_bl_pwm_ready'], 0x00: ['_bl_pwm_end']}),
         'HPD.PIN':         (0x1033, 0x1033, 'one_of', [0x02], {}),
+        'KEY.PIN':         (0x100C, 0x100D, 'one_of', [0x03], {}),
         'M1A.PIN78':       (0x1022, 0x1022, 'one_of', [0x01], {}),
         'M1A.XTALSEL':     (0x0009, 0x0009, 'funcs', [], {'*': F_GA}),
         'M1A.GAOFF':       [(0x0009, 0x0009, 'rmw', [], GA_BITS), (0x00F0, 0x00F0, 'rmw', [], {'_pwr_group_up': [(0x10, 0x00)]})],

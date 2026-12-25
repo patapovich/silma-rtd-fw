@@ -14,3 +14,5 @@ FIRST_ONLY := 1
 STANDIN := pcb800869
 # no audio in any image: the audio parts of this board are not identified
 AUDIO := none
+# the backlight dims by a PWM of the chip (spec/backlight.md BLD.METHOD): PWM5 on P6.5, beside the enable P6.4
+BACKLIGHT := hw-pwm

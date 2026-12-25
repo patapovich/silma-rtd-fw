@@ -77,23 +77,31 @@ with tempfile.TemporaryDirectory() as d:
         'on.s\tmain\tcoretest\tx\n',
         'off.s\tmain\t!coretest\tx\n'])))
     check('coretest: debug and debug-xtal only, !coretest every other build',
-          all(G.lists(ct, k)['ASRCS'] == ['kernel/vectors.s', 'on.s' if k in ('debug', 'debug-xtal', 'debug-dout', 'debug-linein', 'debug-none') else 'off.s']
+          all(G.lists(ct, k)['ASRCS'] == ['kernel/vectors.s', 'on.s' if k in ('debug', 'debug-xtal', 'debug-dout', 'debug-linein', 'debug-none', 'debug-hwpwm') else 'off.s']
               for k in G.KEYS), [(k, G.lists(ct, k)['ASRCS']) for k in G.KEYS])
     ch = G.read_table(table(d, ''.join([
         'kernel/vectors.s\tmain\tall\tfirst\n',
         'one.c\tmain\t!rl6432\tx\n',
         'two.c\tmain\trl6432\tx\n',
         'bench.c\tmain\tdebug extras !lab !dp\tx\n'])))
+    bl = G.read_table(table(d, ''.join([
+        'kernel/vectors.s\tmain\tall\tfirst\n',
+        'soft.c\tmain\tblpwm softpwm\tx\n',
+        'hw.c\tmain\thwpwm\tx\n',
+        'red.c\tmain\t!rl6432 !hwpwm\tx\n'])))
+    check('the backlight by the board or the build: one method in an image, the red LED PWM not beside the backlight on it',
+          [G.lists(bl, k)['CSRCS'] for k in ('release', 'release-hwpwm', 'dp-hwpwm', 'lab', 'rl6432-release-hwpwm')]
+          == [['soft.c', 'red.c'], ['hw.c'], ['hw.c'], ['red.c'], ['hw.c']], [(k, G.lists(bl, k)['CSRCS']) for k in G.KEYS])
     check('a second chip: its own modules, no bench extras; the first chip as before',
-          [G.lists(ch, k)['CSRCS'] for k in ('release', 'debug', 'lab', 'rl6432-release', 'rl6432-debug-none')]
+          [G.lists(ch, k)['CSRCS'] for k in ('release', 'debug', 'lab', 'rl6432-release-hwpwm', 'rl6432-debug-none-hwpwm')]
           == [['one.c'], ['one.c', 'bench.c'], ['one.c'], ['two.c'], ['two.c']], [(k, G.lists(ch, k)['CSRCS']) for k in G.KEYS])
     cmk = os.path.join(d, 'chip.mk')
     open(cmk, 'w').write(G.render(ch, 'spec/build/t.tsv') + '\n$(info $(sort $(CSRCS)) $(MODULES_EXTRAS))\nall: ;\n')
-    for args, want in ((('CHIP=rl6492', 'AUDIO=dac'), 'bench.c one.c 1'), (('CHIP=rl6432', 'AUDIO=none'), 'two.c 0')):
+    for args, want in ((('CHIP=rl6492', 'AUDIO=dac', 'BACKLIGHT=soft-pwm'), 'bench.c one.c 1'), (('CHIP=rl6432', 'AUDIO=none', 'BACKLIGHT=hw-pwm'), 'two.c 0')):
         p = subprocess.run(['make', '-s', '--no-print-directory', '-f', cmk, 'DEBUG=1', 'SILMA_LAB=0', 'SILMA_DP=0', 'SILMA_CLK_RUN=1',
                             'SILMA_BL_PWM=1', 'LAYOUT=l0', *args], capture_output=True, text=True,
                            env={k: v for k, v in os.environ.items() if k not in ('MAKEFLAGS', 'MFLAGS', 'MAKELEVEL')})
-        check('a second chip: make picks the lists by %s' % args[0], p.stdout.strip() == want, (p.stdout, p.stderr))
+        check('make picks the lists by %s' % ' '.join(args), p.stdout.strip() == want, (p.stdout, p.stderr))
     mk = G.render(rows, 'spec/build/t.tsv')
     check('render: placeholders and one block per configuration', '\tchip/$(CHIP)/f.c' in mk
           and all('ifeq ($(MODULES_KEY),%s)' % k in mk for k in G.KEYS), mk[:300])
@@ -124,7 +132,7 @@ with tempfile.TemporaryDirectory() as d:
         'u.c\tbank7\tl1b !dp !lab\tx\n'])))
     s0, s1 = G.lists(st, 'debug'), G.lists(st, 'debug', True)
     check('study: DEBUG without LAB and DP, in layout l0 only', [k for k in G.KEYS if 's.c' in G.lists(st, k)['CSRCS']]
-          == ['debug', 'debug-xtal', 'debug-dout', 'debug-linein', 'debug-none'] and not any('s.c' in G.lists(st, k, True)['CSRCS'] for k in G.KEYS))
+          == ['debug', 'debug-xtal', 'debug-dout', 'debug-linein', 'debug-none', 'debug-hwpwm'] and not any('s.c' in G.lists(st, k, True)['CSRCS'] for k in G.KEYS))
     check('study: a layout removes and moves modules', s0['CSRCS'] == ['s.c', 'm.c', 'k.c'] and s0['BANK7_SRCS'] == ['m.c']
           and s1['CSRCS'] == ['m.c', 'k.c', 'u.c'] and s1['BANK6_SRCS'] == ['m.c'] and s1['BANK7_SRCS'] == ['u.c']
           and s1['ASRCS'] == ['kernel/vectors.s', 'off.s'], (s0, s1))
@@ -134,7 +142,7 @@ with tempfile.TemporaryDirectory() as d:
                          '$(info $(v)=$(sort $($(v)))))\nall: ;\n')
     for lay, want in (('l0', s0), ('l1b', s1)):
         p = subprocess.run(['make', '-s', '--no-print-directory', '-f', smk, 'DEBUG=1', 'SILMA_LAB=0', 'SILMA_DP=0', 'SILMA_CLK_RUN=1',
-                            'SILMA_BL_PWM=1', 'AUDIO=dac', 'LAYOUT=' + lay], capture_output=True, text=True,
+                            'SILMA_BL_PWM=1', 'BACKLIGHT=soft-pwm', 'AUDIO=dac', 'LAYOUT=' + lay], capture_output=True, text=True,
                            env={k: v for k, v in os.environ.items() if k not in ('MAKEFLAGS', 'MFLAGS', 'MAKELEVEL')})
         got = dict(ln.split('=', 1) for ln in p.stdout.splitlines() if '=' in ln)
         check('study: make reads the lists of layout %s' % lay, got == {v: ' '.join(sorted(want[v])) for v in got}

@@ -141,7 +141,9 @@ inline bool int1_dbg_cmd(uint8_t g)
 		} else if (INT1_AUDIO_IMAGE && d_n == DBG_CMD_AUDIO_NARGS && b == DBG_CMD_AUDIO &&
 			   d_arg[1] <= DBG_AUDIO_MAX &&
 			   (d_arg[1] == DBG_AUDIO_STORE || d_arg[1] >= DBG_AUDIO_VOL ||
-			    d_arg[2] <= DBG_AUDIO_ON) &&
+			    d_arg[2] <= DBG_AUDIO_ON ||
+			    (INT1_LINE_IN && d_arg[1] == DBG_AUDIO_GEN &&
+			     d_arg[2] == DBG_AUDIO_LINE_IN)) &&
 			   !k_safe) {
 			/* C5 48 o v: audio registers, EDID, output (svc/svc_audio_dbg.c) */
 			ok = 1u;

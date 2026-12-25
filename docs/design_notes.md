@@ -276,6 +276,9 @@ Silma treats them as their own class: ride through, backlight on, about 0.1 s bl
   or a format/infoframe change, always with the clock stable. The link class does not gate it.
   The over-range flag, the scaler faults and the watchdog count only after the display path armed
   them; before that the display path's own tune judges them.
+  An AVI InfoFrame counts as changed when it says another colour format, picture aspect, RGB range
+  (`design:range`) or pixel repetition: what the receiver publishes from it. Another VIC with the
+  same range, the content type or the colorimetry changes nothing on the panel and parks nothing.
 - Action: park the picture at the last display clock; no PHY, HPD, DPLL, scaler or stream change.
 - Return: after N_ok good frames that match the stored plan (2 at 48 Hz input or more, 1 below).
   The on-line measure starts again with it: a source silent past the measure's V sync timeout
@@ -501,7 +504,7 @@ See `docs/disp_states.md`.
   format: VIC 0 (an IT timing) and VIC 1 (640x480) full, every other VIC limited. A DVI input (no AVI) is full; a DP
   input follows the range bit of its stream attributes (MISC0 bit 3, `in_dp_limited()`). Silma's EDID has
   no video capability block, so a source may not send a non-zero Q (CTA-861): with today's EDID Auto mostly means
-  "by the VIC". Any AVI byte change is already a format glitch (`design:glitch`), so a new Q or VIC is published.
+  "by the VIC". A new Q or VIC that means the other range is a format glitch (`design:glitch`), so it is published.
 - The expansion runs in the colour space conversion block of the display domain with the identity matrix plus one
   offset and one gain per channel (`ip/colour/csc.c`): out = (in - 16 + bias) x 255 / 219 in 12-bit steps, clamped.
   The bias (half an 8-bit step before the gain) makes the eight high bits the panel takes round to nearest: all 256
@@ -516,8 +519,8 @@ See `docs/disp_states.md`.
   stays off (reset state) for a full-range input without a Sharpness step, so a full-range picture is bit-identical
   to before. A Sharpness step uses the same block for its inverse matrix; `colour_csc_set()` writes both jobs.
 - YCbCr input stays out of range for now (`design:hdmi14-receiver`); the same block with a real matrix is its later
-  path. The user row of the menu and the stored key come with the settings store (the debug command `C5 4A` sets it
-  now).
+  path. The setting is `input_range` of the settings store (saved like any value); the menu row comes later, and the debug command `C5 4A` sets
+  the live value.
 
 ## dither: the D-domain dither on for a shown picture
 
@@ -906,7 +909,7 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   colour preset's gain acts before the gamut matrix. With all three on, the output gamma input of
   the matrix result selects the latch of the PCM form. With the input gamma
   in the path the matrix is finer (OF-COLOUR-IGFRAC closed): it multiplies the
-  input gamma value as it is, cuts each product to 1/512 code and rounds the sum half up to a 12-bit count of a power-of-four
+  input gamma value as it is, cuts each product to 1/512 code (with the input gamma off as well) and rounds the sum half up to a 12-bit count of a power-of-four
   step, never finer than 1/256 code (1 code from 1024, 1/4 from 256, 1/16 from 64, 1/64 from 16),
   so dark codes keep sub-code detail; the D CRC shows a quarter code of it. The output gamma takes
   that result as it is (matrix_og_in_step): the latch at 1/256 code, the SRAM
@@ -1028,13 +1031,14 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
 - **Calibration**: a host tool measures and computes; the values reach the board over DDC/CI as MCCS
   gains, black levels, preset and the table features (LUT size, block LUT), stored in the settings log.
 - **User colours** (VCP 0x16 / 0x18 / 0x1A, 0x6C / 0x6E / 0x70, 0x0C, 0x08; `svc/svc_vcp.c`, spec/ddcci/README.md "User colours"):
-  gains and black levels a host sets over DDC/CI, as a sixth preset that no record holds. The gains are cuts like those of the
+  gains and black levels a host sets over DDC/CI, as a sixth preset (value 5 of `colour`). The gains are cuts like those of the
   presets, off the gain code after the Contrast; the black levels are offset codes behind the gain with one clamp after both,
   so a gain and a black level never lose range to each other. The offset stage is on only while a black level is
   set. Codes are computed before the blank and written in it like every gain change. The first value set starts from the preset
   in use, so the picture does not jump. A colour temperature gives the gains of its point on the daylight locus from the
-  panel's typical data, by the rule of the presets. The Colour row of the menu names them (`User`). Saving and menu rows come later. Images: all but DEBUG DP. Pro.
-- **Gamma** (`spec/colour/curves.tsv` gamma_choice_*, VCP 0x72, live only; `ip/colour/srgb.c`): the light law of the picture: Native (no
+  panel's typical data, by the rule of the presets. The Colour row of the menu names them (`User`). They are values of the settings store: a key change of one, or the choice
+  of the user colours by a key, saves them all as they are (spec/settings/README.md "Colour values"). Menu rows come later. Images: all but DEBUG DP. Pro.
+- **Gamma** (`spec/colour/curves.tsv` gamma_choice_*, VCP 0x72; `ip/colour/srgb.c`): the light law of the picture: Native (no
   table, the default), 2.0, 2.2, 2.4 or the sRGB decoding. Under every preset but sRGB one output gamma table on all channels
   takes code E to law(E) ^ (1 / 2.2), 2.2 being the panel's typical gamma, so 2.2 needs no table and equals Native. White and
   black keep their codes. The gain stage is before the table, which would bend the preset's gains too: each cut goes through a
@@ -1046,7 +1050,20 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   are its own decoding there. The table SRAM has no second buffer, so a change between two tables takes two blanks: the stages off (for one to four
   frames the panel's own gamma, in place of the preset sRGB the preset Neutral), the parts of the new tables, the stages
   on. Every frame is of one kind. The first table goes on in one blank. Tables: 0.3 KB for the output gammas, 0.6 KB for the input gammas,
-  0.75 KB for the cut maps, in bank 7. Saving and a menu row come later. Images: all but DEBUG DP. Pro.
+  0.75 KB for the cut maps, in bank 7. The store saves it like any value (key change only); a menu row comes later. Images: all but DEBUG DP. Pro.
+- **Saturation and hue** (`spec/colour/matrices.tsv` mtx_sh_*, VCP 0x8A and 0x90; `ip/colour/sathue.c`): settings 0 .. 100 that go with every
+  colour preset, the user colours, the gamma choice and the Contrast. 50 / 50 = the matrix stage off, the picture unchanged.
+  Saturation 0 is a grey picture, 100 is 1.5 times the chroma; a hue step is 0.6 degrees, 30 at each end. The matrix is
+  M = L + s cos h (I - L) + s sin h K, L the BT.709 luma in every row, K a quarter turn of the colour differences; every row
+  sums to 1, so greys stay. While the stage is on, the gains D of the white and the black levels o are in it too (D M, offsets o)
+  and the gain stage has the Contrast alone: a new preset is then new values of one stage, in one frame. With the white in the gains
+  the two had to change together, and the board showed frames with the new matrix and the old gains. The diagonal is formed from
+  the other two codes of the row, so a grey is within one code of 4095 of the picture at 50 / 50. With Contrast above 50 the white of a
+  preset stays in highlights that clip; at 50 / 50, with the gains, they go towards the panel's own white. Under the preset sRGB the
+  turn is in linear light, in one matrix with that of the preset. The codes are formed in the firmware in passes of their own, a
+  row in each; new values of a running stage go in a blank of their own. Other tables around the stage (a gamma choice, sRGB)
+  take a picture without both first. Above 50 saturated colours clip, which is what the setting asks for. The numbers are
+  computed: no meter, and nobody has looked at the panel. Images: all but DEBUG DP. The store saves both like any value; menu rows come later. Pro (settled pictures, and 224 changes without a mixed frame).
 
 ## hdr: HDR input on an SDR panel (Off by default)
 
@@ -1248,11 +1265,11 @@ Seventeen rules every receiver or display change keeps. Comments cite one as `de
   Its two switch flags read 0 once it is off; the firmware does not wait for them. Isolation goes on
   before the switches go off, so the dead block drives nothing into the running ones.
 - The USB3 retimer has its own group and the chip starts with it on: it goes off once the receiver is up.
-  A DP build leaves it on until the USB-C port is proven without it (the two share the connector).
+  The DP input over USB-C, which shares the connector, works without it.
 - The HDCP 2.2 engine has its own group too, on when nothing writes it: it goes off at the same place. The receiver
   offers HDCP 1.4 only and the board holds no HDCP 2.2 key; the HDCP 1.4 block is part of the HDMI receiver
-  (page 02) and answers as before with the group off. A DP build leaves the group on: the DP receiver's page 0B holds HDCP 2.2 registers next to its
-  own, and no DP picture is proven without the group.
+  (page 02) and answers as before with the group off. The DP receiver's page 0B holds HDCP 2.2 registers next to
+  its own; its link and its picture are the same without the group.
 - The VGA converter, its PLL and the sync processor, the USB billboard PLL and PHY and the analog part of
   the retimer start switched off: no write. The bandgap of the VGA converter stays on: the AUX channel
   is believed to need it (rule M1A.ADCBG).

@@ -5,7 +5,7 @@
  * orders are those of ip/colour/colour.c, proven there one by one (
  *) and as a chain
  *; here with the tables of one curve, in every image with room. The matrix is
- * in ip/colour/srgb_matrix.c.
+ * in ip/colour/sathue.c.
  */
 #include "chip_fields.h"
 #include "hal/reg.h"
@@ -106,12 +106,11 @@ static void srgb_og_part(void)
 	srgb_at = at;
 }
 
-/* the three stages off, PCM mode too as the latch is left filled; the tables forgotten */
+/* the two stages off, PCM mode too as the latch is left filled; the tables forgotten */
 static void srgb_off(void)
 {
 	if (srgb_at != SRGB_OFF) {
 		reg_wr(COLOR_GAMMA_CTRL_REG, COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL_ALL);
-		reg_clr(COLOR_PROC_CTRL_REG, COLOR_PROC_CTRL_SRGB_ENABLE_MASK);
 		reg_wr(COLOR_IG_CTRL_REG, COLOR_IG_CTRL_IG_ENABLE_OFF);
 	}
 	srgb_at = SRGB_OFF;
@@ -130,12 +129,8 @@ uint8_t colour_srgb_load(uint8_t form, bool again) BANKED
 	if (srgb_at == SRGB_OFF) {
 		srgb_form = form;
 		if (form >= COLOUR_TABLES_CHAIN) {
-			if (!colour_srgb_matrix())
-				return COLOUR_LOAD_READY; /* no stage turns on: native */
 			srgb_ig_load();
-			/* the clocks of both stages */
-			reg_set(CLK_DCLK_GATE1_REG,
-				CLK_DCLK_GATE1_IGMA_CLKEN_MASK | CLK_DCLK_GATE1_SRGB_CLKEN_MASK);
+			reg_set(CLK_DCLK_GATE1_REG, CLK_DCLK_GATE1_IGMA_CLKEN_MASK);
 		}
 		srgb_at = SRGB_FIRST;
 	}
@@ -151,10 +146,8 @@ void colour_srgb_set(uint8_t form) BANKED
 	}
 	if (srgb_at != SRGB_LOADED || form != srgb_form)
 		return;
-	if (form >= COLOUR_TABLES_CHAIN) {
+	if (form >= COLOUR_TABLES_CHAIN)
 		reg_wr(COLOR_IG_CTRL_REG, COLOR_IG_CTRL_PCM_MODE_ON | COLOR_IG_CTRL_IG_ENABLE_ON);
-		reg_set(COLOR_PROC_CTRL_REG, COLOR_PROC_CTRL_SRGB_ENABLE_ON);
-	}
 	reg_wr(COLOR_GAMMA_CTRL_REG,
 	       COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL_ALL | COLOR_GAMMA_CTRL_GAMMA_ENABLE_ON);
 	srgb_at = SRGB_ON;

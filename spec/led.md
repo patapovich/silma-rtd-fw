@@ -13,7 +13,7 @@ PWM is part 2.
 | LED1 (red) sits on package pin 45 and LED2 on pin 46, both lit by a low pin (`board/pcb800869.md`) |
 | Pin 45 can carry the PWM0 output: pin function 0x05 (push-pull) or 0x06 (open drain) of P10.1E. Pin 80 is the only other PWM0 pin (`backlight.md`) |
 | Pin 46 has no PWM function; its alternates are a timing-controller output (TCON2) and test outputs. A timing-controller output is one rectangle per frame and stops with the display timing (`backlight.md` OF-BL-TCON1), so it cannot dim an LED without flicker nor in power saving |
-| The chip has one PWM0 channel. If a board ever routes the backlight to PWM0 (pin 80, the `hw-pwm` method of `backlight.md` BLD.METHOD), the red LED falls back to a software PWM like LED2 |
+| The chip has one PWM0 channel. With the backlight on PWM0 (pin 80, `BACKLIGHT=hw-pwm`, `backlight.md` "Board mod") the red LED falls back to a software PWM like LED2: "Red LED without PWM0" below |
 | The reference boot sets up PWM0 (8-bit duty, enable on) but keeps pin 45 a GPIO, so its PWM0 never reaches a pin; it writes the byte 0x01 to FF3A, which also turns watchdog enable 2 off |
 
 ## PWM0 register recipe (rows of `chip/rl6492/regs.tsv`)
@@ -57,7 +57,7 @@ each a read-modify-write of its own bits where the byte holds other channels' bi
 
 | rule | before | part 1 code |
 |---|---|---|
-| M1A.PWM (`edp/never_write_panel.tsv`, gate table `tools/gen_never_write.py`) | FF3A-FF53 never written: no PWM output reaches the backlight adapter | written only by led_pwm_on / led_pwm_off and only in the PWM0 fields above (the gate proves the read-modify-write masks); every other PWM register and pin 80's function P10:0x1032 never, so PWM0 can reach pin 45 only and the backlight reason holds |
+| M1A.PWM (`edp/never_write_panel.tsv`, gate table `tools/gen_never_write.py`) | FF3A-FF53 never written: no PWM output reaches the backlight adapter | written only by led_pwm_on / led_pwm_off and only in the PWM0 fields above (the gate proves the read-modify-write masks); every other PWM register and pin 80's function P10:0x1032 never, so PWM0 can reach pin 45 only and the backlight reason holds. BL-170: in an image with the backlight on PWM0 its driver (`hal/bl_hw.c`) has these fields and pin 80 instead, open drain only; an image links one of the two drivers |
 | R1.CLKSTOP (`never_write.tsv`) | FFF2 never written, bits 7:6 never 1 | unchanged: bit 0 is RUN at reset |
 | debug poke allowlist | the PWM block is refused | unchanged: the proof is core test 10, not a poke |
 
@@ -190,6 +190,22 @@ them.
   writer `gpio_leds()` and the erase callers test LED_SOFT_IMAGE as a constant, so a board without a second LED on a
   pin without PWM carries no slot code and no bytes.
 - The levels of the core test: 50 / 25 / 20 % = periods 2 / 4 / 5 with one lit slot (LED_SOFT_P50 / P25 / P20).
+
+### Red LED without PWM0 (`BACKLIGHT=hw-pwm`, BL-170)
+
+The chip has one PWM0. In an image whose backlight uses it (`backlight.md` "Hardware PWM") `hal/led_pwm.c` is not linked and the slots light both
+LEDs (`LED_SOFT_RED` in `hal/led_soft.h`):
+
+- One period and one count for both, on the pins `led_soft_pins()` names (`k_led_pins`). The LED service never asks for two different lights at
+  once: a state has one level, and the colour says which pins show it.
+- Levels 100 / 50 / 25 / 20 % as on the green LED, exact on both. The breath of the red LED has the steps of the green one (9 at 100 %)
+  in place of 4096 duties: visibly coarser. That is the price of the mod.
+- An erase darkens both. `gpio_leds()` leaves both pins to the slots while they run.
+- Core test 10 sets the red LED by the slots: levels 0, 2, 3 and 4 (off, 25 %, 50 %, on); the others end refused with E_ARG.
+
+On the board: lit time 0 / 0.252 / 0.504 / 1 at levels 0 / 2 / 3 / 4, pin 45 a GPIO all the time.
+
+Default images are built without it, byte for byte as before.
 
 ### Proof plan (code stage)
 

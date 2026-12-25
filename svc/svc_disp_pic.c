@@ -2,8 +2,8 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * The picture settings of the display path service: input RGB range (design:range), sharpness,
- * contrast, the colour preset and the gamma choice (design:colour "Sharpness", "Contrast", "Colour
- * presets", "Gamma") and D-dither (design:dither).
+ * contrast, the colour preset, the gamma choice, saturation and hue (design:colour "Sharpness",
+ * "Contrast", "Colour presets", "Gamma", "Saturation and hue") and D-dither (design:dither).
  * svc/svc_disp.c writes them all at every show; one that changes while the picture shows is written
  * in the next vertical blank (the dither at once). Range and sharpness meet in the YCbCr
  * to RGB block (ip/colour/csc.h), so one place forms its setting. A part of svc_disp in its own
@@ -18,6 +18,7 @@
 #include "ip/colour/contrast.h"
 #include "ip/colour/csc.h"
 #include "ip/colour/dither.h"
+#include "ip/colour/sathue.h"
 #include "ip/colour/sharp.h"
 #include "ip/colour/srgb.h"
 #include "ip/scaler/scaler.h"
@@ -102,6 +103,45 @@ uint8_t svc_disp_range_set(uint8_t id) BANKED
 	return E_OK;
 }
 
+#if SILMA_COLOUR_USER
+STATIC_ASSERT(SV_BLACK_RED - SV_GAIN_RED == COLOUR_USER_BLACK &&
+		      SV_SATURATION - SV_GAIN_RED == COLOUR_USER_SAT &&
+		      SV_HUE - SV_GAIN_RED == COLOUR_USER_HUE &&
+		      SV_GAMMA - SV_GAIN_RED == COLOUR_USER_GAMMA,
+	      "colour_user[] in the order of the store");
+
+/* the store value whose byte of colour_user[] is 0: the default of each */
+static const uint8_t CODE user_zero[COLOUR_USER_VALUES] = {
+	U8_MAX,
+	U8_MAX,
+	U8_MAX,
+	CONTRAST_BLACK_ZERO,
+	CONTRAST_BLACK_ZERO,
+	CONTRAST_BLACK_ZERO,
+	COLOUR_SATHUE_OFF,
+	COLOUR_SATHUE_OFF,
+	COLOUR_GAMMA_NATIVE,
+};
+
+/* the user colours, saturation, hue and gamma of the store */
+static void user_take(const uint8_t XDATA *live)
+{
+	uint8_t i;
+	uint8_t v;
+
+	live += SV_GAIN_RED;
+	for (i = 0u; i < COLOUR_USER_VALUES; i++) {
+		v = *live++ ^ user_zero[i];
+		if (v != colour_user[i]) {
+			colour_user[i] = v;
+			pic.todo |= PIC_TODO_GAIN;
+		}
+	}
+}
+#else
+#define user_take(live) ((void)(live))
+#endif
+
 void svc_disp_values(const uint8_t XDATA *live) BANKED
 {
 	uint8_t v = (uint8_t)(live[SV_CONTRAST] - CONTRAST_UNITY);
@@ -120,51 +160,38 @@ void svc_disp_values(const uint8_t XDATA *live) BANKED
 		pic.sharp = v;
 		pic.todo |= PIC_TODO_CSC;
 	}
+	v = live[SV_INPUT_RANGE];
+	if (v != pic.range) {
+		pic.range = v;
+		pic.todo |= PIC_TODO_CSC;
+	}
+	user_take(live);
 	if (pic.todo != 0u)
 		pic_change();
 }
 
-#if SILMA_COLOUR_USER
-void svc_disp_user(void) BANKED
-{
-	pic.todo |= PIC_TODO_GAIN;
-	pic_change();
-}
-#endif
-
 #if SILMA_STUDY
 /* the images with C5 49 (svc/svc_colour_dbg.c) */
-uint8_t svc_disp_sharp_set(uint8_t id) BANKED
+void svc_disp_setting(uint8_t id, uint8_t v) BANKED
 {
-	if (id > SHARP_SETTING_MAX)
-		return E_ARG;
-	pic.sharp = id;
-	pic.todo |= PIC_TODO_CSC;
-	pic_change();
-	return E_OK;
-}
+	uint8_t todo = PIC_TODO_GAIN;
 
-uint8_t svc_disp_contrast_set(uint8_t v) BANKED
-{
-	if (v > CONTRAST_SETTING_MAX)
-		return E_ARG;
-	v -= CONTRAST_UNITY;
-	if (v == pic.cts)
-		return E_OK;
-	pic.cts = v;
-	pic.todo |= PIC_TODO_GAIN;
+	if (id == SV_CONTRAST) {
+		v -= CONTRAST_UNITY;
+		if (v == pic.cts)
+			return;
+		pic.cts = v;
+	} else if (id == SV_COLOUR) {
+		pic.colour = v;
+	} else if (id == SV_SHARPNESS) {
+		pic.sharp = v;
+		todo = PIC_TODO_CSC;
+	} else {
+		id -= SV_GAIN_RED;
+		colour_user[id] = v ^ user_zero[id];
+	}
+	pic.todo |= todo;
 	pic_change();
-	return E_OK;
-}
-
-uint8_t svc_disp_colour_set(uint8_t id) BANKED
-{
-	if (id >= COLOUR_PRESETS)
-		return E_ARG;
-	pic.colour = id;
-	pic.todo |= PIC_TODO_GAIN;
-	pic_change();
-	return E_OK;
 }
 #endif
 
@@ -182,7 +209,7 @@ static const uint8_t CODE pic_forms[2][COLOUR_GAMMA_CHOICES] = {
 /* pic_tables() - the tables the colour preset and the gamma choice ask for */
 static uint8_t pic_tables(void)
 {
-	return pic_forms[pic.colour == COLOUR_PRESET_SRGB][colour_user_gamma];
+	return pic_forms[pic.colour == COLOUR_PRESET_SRGB][colour_user[COLOUR_USER_GAMMA]];
 }
 #else
 #define pic_tables() COLOUR_TABLES_NONE
@@ -195,6 +222,7 @@ static void pic_stages(uint8_t form)
 		colour_contrast();
 		if (COLOUR_SRGB_IMAGE)
 			colour_srgb_set(form);
+		colour_sathue_set();
 	}
 }
 
@@ -241,42 +269,67 @@ static void pic_write_now(uint8_t form, uint8_t tables)
  *
  * Gamma tables have no second buffer. Under a shown picture other tables than those in use take two
  * blanks: the stages off in the first (the panel's own gamma, sRGB as Neutral: the same white), the
- * parts of the new ones, on in the second. No frame is mixed. A plain helper: a BANKED function
- * must not end with a BANKED call (docs/banking.md).
+ * parts of the new ones, on in the second. No frame is mixed. The matrix goes off and on with them.
+ *
+ * New values of the matrix in use go in a blank of their own: the white of a preset is in them, and
+ * the rest of the change does not depend on when the main loop finds the next blank. A plain
+ * helper: a BANKED function must not end with a BANKED call (docs/banking.md).
  */
 static void pic_write(void)
 {
 	uint8_t form = pic_form();
 	uint8_t tables = pic_tables();
 	uint8_t colour = pic.colour;
-	uint8_t left = 0u; /* what stays in pic.todo */
+	bool plain = false; /* a picture without the tables and the matrix, then the new ones */
 	uint8_t load;
+	uint8_t matrix = COLOUR_MATRIX_READY;
 
-	/* tables: a pass for each part under a shown picture, then the search for the blank */
-	while (COLOUR_SRGB_IMAGE) {
-		load = colour_srgb_load(tables, false);
-		if (load == COLOUR_LOAD_READY)
-			break;
-		if (load == COLOUR_LOAD_CLEAR) {
-			if (pic.seek == 0u) {
-				colour_srgb_set(COLOUR_TABLES_NONE);
-				continue;
-			}
+	do {
+		/* the matrix has the white too: other tables take a picture without both */
+		if ((pic.todo & PIC_TODO_GAIN) != 0u &&
+		    colour_sathue_plan(tables, pic.seek != 0u)) {
+			plain = true;
 			tables = COLOUR_TABLES_NONE;
-			if (colour == COLOUR_PRESET_SRGB)
-				colour = COLOUR_PRESET_NEUTRAL;
-			left = PIC_TODO_GAIN;
-			break;
 		}
-		if (pic.seek != 0u) {
+		/* tables: a pass for each part under a shown picture, then the blank */
+		while (COLOUR_SRGB_IMAGE) {
+			load = colour_srgb_load(tables, false);
+			if (load == COLOUR_LOAD_READY)
+				break;
+			if (load == COLOUR_LOAD_CLEAR) {
+				if (pic.seek == 0u) {
+					colour_srgb_set(COLOUR_TABLES_NONE);
+					continue;
+				}
+				colour_sathue_skip();
+				plain = true;
+				tables = COLOUR_TABLES_NONE;
+				break;
+			}
+			if (pic.seek != 0u) {
+				k_post(SVC_SET, EV_SET_PICTURE);
+				return;
+			}
+		}
+		if (plain && colour == COLOUR_PRESET_SRGB)
+			colour = COLOUR_PRESET_NEUTRAL;
+		/* the long part, before the blank */
+		if ((pic.todo & PIC_TODO_GAIN) != 0u) {
+			colour_contrast_prepare((uint8_t)(pic.cts + CONTRAST_UNITY), colour,
+						tables);
+			matrix = colour_sathue_prepare();
+		}
+		/* cppcheck-suppress knownConditionTrueFalse ; DEBUG DP: no matrix */
+		if (matrix == COLOUR_MATRIX_MORE && pic.seek != 0u) {
 			k_post(SVC_SET, EV_SET_PICTURE);
 			return;
 		}
-	}
-	/* the long part, before the blank */
-	if ((pic.todo & PIC_TODO_GAIN) != 0u)
-		colour_contrast_prepare((uint8_t)(pic.cts + CONTRAST_UNITY), colour, tables);
+		/* cppcheck-suppress knownConditionTrueFalse ; DEBUG DP: no matrix */
+	} while (matrix == COLOUR_MATRIX_MORE);
 	if (pic.seek == 0u) {
+		/* cppcheck-suppress knownConditionTrueFalse ; DEBUG DP: no matrix */
+		if (matrix == COLOUR_MATRIX_BLANK)
+			colour_sathue_load();
 		pic_write_now(form, tables);
 		return;
 	}
@@ -299,6 +352,13 @@ static void pic_write(void)
 		return;
 	}
 	scaler_blank_show();
+	/* cppcheck-suppress knownConditionTrueFalse ; DEBUG DP: no matrix */
+	if (matrix == COLOUR_MATRIX_BLANK) {
+		colour_sathue_load();
+		scaler_blank_leave();
+		pic_seek();
+		return;
+	}
 	if ((pic.todo & PIC_TODO_CSC) != 0u) {
 		colour_sharp(pic.sharp);
 		if (form != 0u && pic.form != 0u)
@@ -306,8 +366,8 @@ static void pic_write(void)
 	}
 	pic_stages(tables);
 	scaler_blank_leave();
-	pic.todo = left;
-	if (left != 0u)
+	pic.todo = plain ? PIC_TODO_GAIN : 0u;
+	if (plain)
 		pic_seek(); /* the parts of the new tables */
 	if (form != pic.form)
 		pic_latch(form);
@@ -317,6 +377,7 @@ void svc_disp_pic_show(void) BANKED
 {
 	colour_dither(pic.dither == DITHER_ON);
 	pic.seek = 0u; /* the background is still forced: no blank needed */
+	colour_sathue_forget();
 	pic.todo = PIC_TODO_GAIN | PIC_TODO_CSC;
 	pic_write();
 }

@@ -328,8 +328,8 @@
  */
 #define COLOUR_MATRIX_IG_MIN_STEP 256u
 /*
- * step each matrix product is cut to with the input gamma in the path, as a fraction of a
- * 12-bit code (1 / this) (spec/colour/pipe.tsv matrix_ig_prod_step)
+ * step each matrix product is cut to, as a fraction of a 12-bit code (1 / this)
+ * (spec/colour/pipe.tsv matrix_ig_prod_step)
  */
 #define COLOUR_MATRIX_IG_PROD_STEP 512u
 /*

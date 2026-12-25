@@ -119,11 +119,26 @@ and stays dark until somebody wants the picture again.
 
 | step | owner | when | action |
 |---|---|---|---|
-| C1 | svc_hdmi | EV_CEC, Standby, not saving yet | P2 at once and without the card: HR power state SAVING, EV_PNL_SAVE, EV_LED_SAVE; a published timing goes as at a loss (EV_IN_LOST: the picture is black before the panel goes off). Marked as a CEC standby. While saving already: nothing |
+| C1 | svc_hdmi | EV_CEC, Standby, not saving yet | P2 at once and without the card: HR power state SAVING, EV_PNL_SAVE, EV_LED_SAVE; a published timing goes as at a loss (EV_IN_LOST: the picture is black before the panel goes off). Marked as a CEC standby. The setting Power saving Off (P2b) does not count here: it is about a missing signal, not about an order. While saving already: nothing |
 | C2 | svc_hdmi | during a CEC standby | a look every 500 ms (P9's once the display clock stopped). Video on the lanes wakes nothing (no P4a, no measure): it only says that the source still sends |
 | C3 | svc_hdmi | a look without video, `nosignal` after the last one with video | the CEC standby is over, the power saving goes on: the source has gone, and its return wakes the display as always (P4a). So a source without CEC can still wake it, and a mode change or a short gap of the source that sent the Standby does not |
 | C4 | svc_hdmi | EV_CEC, wake, while saving | t_nosig = now, P4's wake with EV_PNL_WAKE (the backlight waits for the picture, or the boot hold), a look at once. Without a timing the panel stays on for `keywake` and shows the "No signal" card once it is lit (KW4, KW6): a source may ask for its picture seconds before it sends one. Awake: t_nosig = now, no more |
 | C5 | svc_hdmi | EV_KEY during a CEC standby | as C4, not KW2: a picture is probably there, so the light waits for it and no "No signal" card comes first |
+
+## Off and on by the POWER key
+
+A board with a POWER key only (`../keys/boards.tsv`; `svc/power_key.h`, images without the DP input). One press switches the
+display off, the next one on, as under the factory firmware of that board. It is the Standby above with
+another end: whoever pressed POWER wants it dark, so no source wakes it.
+
+| step | owner | when | action |
+|---|---|---|---|
+| OF1 | svc_keys, svc_hdmi | POWER pressed while the backlight is on | an open menu closes (KEV_CLOSE), EV_POWER_KEY to SVC_HDMI in place of EV_KEY: C1, also with the setting Power saving Off, and marked as an off by the key. While saving already (asked, the panel still lit): the mark alone. The press itself is no press in the dark (KW1), however long it is held: only a new one after its release wakes |
+| OF2 | svc_hdmi | off by the key | C2's look every 500 ms; C3 does not hold: a source that goes and comes back, or another one, wakes nothing |
+| OF3 | svc_keys, svc_hdmi | a press of any key in the dark (KW1; all five, as in power saving) | C5: the picture comes back, without a source the "No signal" card, and saving again after `keywake`, then as an ordinary saving that a source ends |
+
+The off is not stored: after a power cut the display starts on. POWER in an ordinary power saving is a key wake
+(KW2), as every key. Over DDC/CI the power mode reads 04 (power saving) in all of these. Bench without a finger: `C5 1F 09`.
 
 ## Bench (B2.2)
 

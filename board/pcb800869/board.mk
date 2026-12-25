@@ -8,6 +8,10 @@ PANEL := lp097qx1
 # the kind of the board's audio outputs: dac (the chip's DAC), dout (I2S / SPDIF) or none; picks the audio modules
 # (tools/gen_modules.py) and must fit spec/board/pcb800869_audio.tsv (tools/gen_audio_cfg.py)
 AUDIO := dac
+# how the backlight dims (spec/backlight.md BLD.METHOD): soft-pwm = the enable pin 79 by Timer1, the board as it is made;
+# hw-pwm = PWM0 of the chip on pin 80, only for a board with the wire of spec/backlight.md "Board mod" (without the wire such an
+# image is at full light always): make BACKLIGHT=hw-pwm, images in a build folder of their own
+BACKLIGHT := soft-pwm
 # the code bytes of the macros board_pins_first and board_pins_mapped (crt0_pins.s): the gate imgcheck wants them at the
 # start of every image, the VBUS switch off as the first instruction (a board whose macros are empty sets neither)
 CRT0_FIRST := c2b7

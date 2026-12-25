@@ -265,7 +265,7 @@ MCU.FF20	MCU	0xFF20				7:0	-	-					DDC0 control 2			compile
 MCU.FF22.ch_sel	MCU	0xFF22		DDC_DBG_CH_SEL	ch_sel	2:0	RW	0	ADC=0;DDC0=1;DDC1=2;DDC2=3;DDC3=4;PARK=0				channel of the IIC slave whose events reach its flags and interrupts: 0 VGA DDC, 1 DDC0, 2 DDC1, 3 DDC2, 4 DDC3, 5-7 reserved; whether it keeps the slave off the other channels is not tried on this die			compile		named values as in the RL6492 table, not tried on this die
 MCU.FF22	MCU	0xFF22				7:0	-	-					IIC slave (debug / DDC/CI) channel select			compile		
 MCU.FF22.Dummy	MCU	0xFF22		DDC_DBG_CH_SEL	Dummy	7:3	RW	0								compile		
-MCU.FF23.iic_addr	MCU	0xFF23		DDC_DBG_ADDR	iic_addr	7:1	RW	0x37	DEBUG=0x35;PARK=0x7F;DDCCI=0x37				IIC slave 7-bit address (register byte = address << 1)			compile		named values as in the RL6492 table, not tried on this die
+MCU.FF23.iic_addr	MCU	0xFF23		DDC_DBG_ADDR	iic_addr	7:1	RW	0x37	DEBUG=0x35;PARK=0x7F;DDCCI=0x37				IIC slave 7-bit address (register byte = address << 1)			compile		named values as in the RL6492 table; DEBUG and DDCCI tried by turns
 MCU.FF23	MCU	0xFF23				7:0	-	-					IIC slave address			compile		
 MCU.FF23.Dummy	MCU	0xFF23		DDC_DBG_ADDR	Dummy	0:0	RW	0								compile		
 MCU.FF24.IIC_SUB_IN	MCU	0xFF24		DDC_DBG_SUB_IN	IIC_SUB_IN	7:0	RO	0					first byte of the last host write (the command byte)			compile		
@@ -400,7 +400,7 @@ MCU.FFE4.DDC0.rd_st	MCU	0xFFE4		DDC_CH0_EDID_IRQ	DDC0.rd_st	0	W1C	0					EDID-rea
 MCU.FFE5.DDC1.force_nack	MCU	0xFFE5		DDC_CH1_EDID_IRQ	DDC1.force_nack	5	RW	0	ON=1				force NACK of the EDID slave address			compile		named values as in the RL6492 table, not tried on this die
 MCU.FFE5.DDC1.force_ack	MCU	0xFFE5		DDC_CH1_EDID_IRQ	DDC1.force_ack	4	RW	0					force ACK (SDA 0)			compile		
 MCU.FFE5.DDC1.scl_irq_en	MCU	0xFFE5		DDC_CH1_EDID_IRQ	DDC1.scl_irq_en	3	RW	0					SCL-toggle interrupt enable			compile		
-MCU.FFE5.DDC1.scl_irq_st	MCU	0xFFE5		DDC_CH1_EDID_IRQ	DDC1.scl_irq_st	2	W1C	-					SCL-toggle status; write 1 to clear			compile		
+MCU.FFE5.DDC1.scl_irq_st	MCU	0xFFE5		DDC_CH1_EDID_IRQ	DDC1.scl_irq_st	2	W1C	-					SCL-toggle status; write 1 to clear			compile		the flag comes with a host's clocks on DDC1 and clears by a 1
 MCU.FFE5.DDC1.rd_irq_en	MCU	0xFFE5		DDC_CH1_EDID_IRQ	DDC1.rd_irq_en	1	RW	0					EDID-read interrupt enable			compile		
 MCU.FFE5.DDC1.rd_st	MCU	0xFFE5		DDC_CH1_EDID_IRQ	DDC1.rd_st	0	W1C	0					EDID-read status; write 1 to clear			compile		
 MCU.FFE5	MCU	0xFFE5		DDC_CH1_EDID_IRQ		7:0	-	-					DDC1 EDID slave: force NACK (5), SCL-activity IRQ enable/status (3/2), EDID-read IRQ enable/status (1/0)			compile		
@@ -2104,8 +2104,8 @@ P00.62.srgb_wr_ready	00	0x0062		COLOR_PROC_CTRL	srgb_wr_ready	7	RW4	0	IDLE=0;APP
 P00.62.srgb_port_reset	00	0x0062		COLOR_PROC_CTRL	srgb_port_reset	6	RW	0					1 puts the P00.63 port pointer on the first byte; clears itself			compile		as on RL6492, not tried on this die
 P00.62.srgb_coef_wr_enable	00	0x0062		COLOR_PROC_CTRL	srgb_coef_wr_enable	5:3	RW	0	AUTO=0;R_COEF=1;G_COEF=2;B_COEF=3;R_OFS=4;G_OFS=5;B_OFS=6				colour matrix port write mode: AUTO one stream through the 9 coefficients and 3 offsets, the others one row or one offset			compile		as on RL6492, named values too, not tried on this die
 P00.62.srgb_enable	00	0x0062		COLOR_PROC_CTRL	srgb_enable	2	RW	0	OFF=0;ON=1				colour matrix stage on (needs P01.C7 srgb_clken)			compile		as on RL6492, named values too, not tried on this die
-P00.62.cts_enable	00	0x0062		COLOR_PROC_CTRL	cts_enable	1	RW	0	OFF=0;ON=1				contrast (gain) stage on: each channel times its 12-bit gain code (0x800 = unity)			compile		as on RL6492, named values too, not tried on this die
-P00.62.bri_enable	00	0x0062		COLOR_PROC_CTRL	bri_enable	0	RW	0	OFF=0;ON=1				brightness (offset) stage on: each channel plus its 10-bit offset code (0x200 = no offset)			compile		as on RL6492, named values too, not tried on this die
+P00.62.cts_enable	00	0x0062		COLOR_PROC_CTRL	cts_enable	1	RW	0	OFF=0;ON=1				contrast (gain) stage on: each channel times its 12-bit gain code (0x800 = unity)			compile		as on RL6492, named values too
+P00.62.bri_enable	00	0x0062		COLOR_PROC_CTRL	bri_enable	0	RW	0	OFF=0;ON=1				brightness (offset) stage on: each channel plus its 10-bit offset code (0x200 = no offset)			compile		as on RL6492, named values too
 P00.63	00	0x0063		COLOR_MATRIX_DATA		7:0	-	0xFF				fifo	colour matrix data port: 9 coefficients (RR RG RB, GR GG GB, BR BG BB), then the R, G, B offsets, 2 bytes each, high byte first; P00.62 srgb_port_reset puts it on the first byte			compile		as on RL6492, not tried on this die
 P00.63.data	00	0x0063		COLOR_MATRIX_DATA	data	7:0	WO	-				fifo	next matrix byte (24 per load, spec/colour/pipe.tsv matrix_*)			compile		as on RL6492, not tried on this die
 P00.64	00	0x0064		COLOR_CB_IDX		7:0	-	0					contrast / brightness coefficient port index; it steps up by one after each data access			compile		as on RL6492, not tried on this die
@@ -2113,7 +2113,7 @@ P00.64.index	00	0x0064		COLOR_CB_IDX	index	7:0	RW	0					index of the next coeffi
 P00.65	00	0x0065		COLOR_CB_DATA		7:0	-	0				indexed-data	contrast / brightness coefficient data port (index in P00.64)			compile		as on RL6492, not tried on this die
 P00.65.data	00	0x0065		COLOR_CB_DATA	data	7:0	RW	0				indexed-data	coefficient byte at the index of P00.64; the index then steps up by one			compile		as on RL6492, not tried on this die
 P00.65[00]	00	0x0065	0x00	COLOR_OFS_R		7:0	-	0x80				indexed-data	offset code of red, bits 9:2 (whole-frame set)			compile		as on RL6492, not tried on this die
-P00.65[00].hi	00	0x0065	0x00	COLOR_OFS_R	hi	7:0	RW	0x80				indexed-data	offset code of red, bits 9:2			compile		as on RL6492, not tried on this die
+P00.65[00].hi	00	0x0065	0x00	COLOR_OFS_R	hi	7:0	RW	0x80				indexed-data	offset code of red, bits 9:2			compile		as on RL6492
 P00.65[03]	00	0x0065	0x03	COLOR_GAIN_R		7:0	-	0x80				indexed-data	gain code of red, bits 11:4 (whole-frame set)			compile		as on RL6492, not tried on this die
 P00.65[03].hi	00	0x0065	0x03	COLOR_GAIN_R	hi	7:0	RW	0x80				indexed-data	gain code of red, bits 11:4			compile		as on RL6492, not tried on this die
 P00.65[20]	00	0x0065	0x20	COLOR_OFS_LO		7:0	-	0				indexed-data	low bits of the whole-frame set			compile		as on RL6492, not tried on this die

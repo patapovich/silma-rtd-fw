@@ -40,7 +40,7 @@ Safe mode reads no keys.
 | OK | open the menu; open the selected page row; start / end editing of the selected value |
 | BACK | leave editing; else back one page; on the first page: close |
 | CLOSE | close the open menu from any depth; a closed menu and the quick card ignore it |
-| POWER | not a menu event (the caller's power service) |
+| POWER | not a menu event: the display off (`../power/power.md` "Off and on by the POWER key") |
 
 ## Press kinds (timing.tsv)
 
@@ -224,6 +224,34 @@ Hint lines (`hints.tsv`): list "{up}{down} choose   press select   hold press ba
 done"; the menu pages show the short list form "{up}{down} choose  press select"
 (../osd/STYLE.md "Navigation and keys").
 
+## Keys on two lines
+
+A board can have its keys on two ADC lines (`adc_ladder.tsv`: rows of two lines; the idle row names the first one and, in its
+column lo, the lowest sample that is idle). The keys service then reads the first line, and the second one only while the
+first is idle, so one position at a time counts, as on one line. The debounce sees one number for both, `KEY_SCAN_CODE()` of
+`lib/key_scan.h`: the line number over the 5-bit value of the sample. The generator writes the windows in the same codes. A
+board with one line keeps plain samples, and nothing of this is in its image. Proof: tests/host/test_svc_keys_lines.c.
+
+## The RTD2556T board: buttons5
+
+Five separate buttons, the same as under the factory firmware. Which line and which sample belong to which
+button, and what each does, is read from the factory firmware's code: it takes a sample at once, without a debounce of
+its own; ours needs 4 equal ones. No button has been pressed under this firmware yet.
+
+| button | line, pin | sample | closed | list | edit |
+|---|---|---|---|---|---|
+| MENU | ADC0, P3.4 | 48 or 50 | open the menu | page row: open; number row, Position: edit; enum row: next choice; held: close | done; held: close |
+| plus | ADC0, P3.4 | 88 | brightness up | previous row | value up |
+| minus | ADC0, P3.4 | D0 | brightness down | next row | value down |
+| EXIT | ADC0, P3.4 | 00 | hide the quick card | back one page; first page: close | done |
+| POWER | ADC1, P3.5 | D0 | display off; the next press: on | the same, the menu closes | the same |
+
+- No button = F0 and up on both lines (F8).
+- POWER switches the display off and on (`../power/power.md` "Off and on by the POWER key"); in the dark it wakes as every key.
+- Settings reset at power-on: hold MENU.
+- The hint line on the page is still that of the first board ("press select"): the OSD page stream is made for one board
+  (`boards.tsv` column menu).
+
 ## Settings reset at power-on (`design:settings-reset`)
 
 A board names the keys of its reset hold in `boards.tsv` column `reset`: physical keys of its key set joined by `+`
@@ -264,7 +292,7 @@ DEBUG image adds its hold-off before RUN, 2.1 s, and its store takes the reset o
 
 ## Menu in the firmware (svc/svc_menu.c)
 
-The keys service hands every logical event (POWER excepted: no consumer yet) and, at every sample, its time to the
+The keys service hands every logical event (for POWER a CLOSE) and, at every sample, its time to the
 firmware menu `svc/svc_menu.c`, which runs `lib/osd_menu` over the board's generated table `board/<board>/menu_cfg.c`
 (code bank 1 with the OSD service; the keys service is in bank 7). The table is universal data: the pages of `menu.tsv`, the ranges of
 `../menu/values.tsv`, the board's key set only through the logical events, the board's LEDs through

@@ -34,6 +34,7 @@
 # make hdcpcfg                                       board/$(BOARD)/hdcp_cfg.h from spec/board/$(BOARD)_hdcp.tsv
 # make audiocfg                                      board/<board>/audio_cfg.h from spec/board/<board>_audio.tsv
 # make audio-configs                                 compile check: DEBUG links with digital audio outputs, with a line-in and with no output
+#                                                    and the images with the backlight on a PWM of the chip (BACKLIGHT=hw-pwm)
 # make panel                                         panel/$(PANEL).c from spec/panel/$(PANEL).tsv
 # make modules                                       mk/modules.mk (the module lists) from spec/build/modules.tsv
 #
@@ -129,6 +130,12 @@ $(error AUDIO must be dac, linein, dout or none (board/$(BOARD)/board.mk))
 endif
 AUDIO_TRY := $(if $(filter command%,$(origin AUDIO)),$(filter-out dac,$(AUDIO)))
 AUDIO_DIR := $(if $(AUDIO_TRY),tests/host/boards/audio_$(AUDIO_TRY),board/$(BOARD))
+# how the backlight dims (BACKLIGHT of board.mk: soft-pwm, hw-pwm; spec/backlight.md BLD.METHOD). BACKLIGHT= on the command line
+# builds the board with the other method in a build folder of its own: for a board changed for it
+ifneq ($(filter-out soft-pwm hw-pwm,$(BACKLIGHT))$(words $(BACKLIGHT)),1)
+$(error BACKLIGHT must be soft-pwm or hw-pwm (board/$(BOARD)/board.mk))
+endif
+BL_TRY := $(if $(filter command%,$(origin BACKLIGHT)),$(filter-out soft-pwm,$(BACKLIGHT)))
 POLICY_HDRS := lib/mode_policy.h lib/policy_limits.h board/$(BOARD)/board_panel.h panel/$(PANEL)_policy.h
 
 # a LAB image is never a release image (spec/edp/lab.md, build rules)
@@ -162,7 +169,7 @@ ifneq ($(LAYOUT),l1b)
 $(error LOADER_BIN belongs to LAYOUT=l1b (bank 0 is the image in layout l0))
 endif
 endif
-VARIANT := $(BOARD)$(if $(filter 1,$(DEBUG)),-debug)$(if $(filter 1,$(SILMA_LAB)),-lab)$(if $(filter 1,$(SILMA_DP)),-dp)$(if $(filter 0,$(SILMA_CLK_RUN)),-xtal)$(if $(filter l1b,$(LAYOUT)),-l1b)$(addprefix -audio-,$(AUDIO_TRY))
+VARIANT := $(BOARD)$(if $(filter 1,$(DEBUG)),-debug)$(if $(filter 1,$(SILMA_LAB)),-lab)$(if $(filter 1,$(SILMA_DP)),-dp)$(if $(filter 0,$(SILMA_CLK_RUN)),-xtal)$(if $(filter l1b,$(LAYOUT)),-l1b)$(addprefix -audio-,$(AUDIO_TRY))$(addprefix -,$(BL_TRY))
 export VARIANT
 # backlight PWM (spec/backlight.md "Release slice"): release and DEBUG images without LAB and with
 # the RUN clock; no code of it in LAB and crystal-clock images
@@ -244,11 +251,11 @@ CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm \
 	-DSILMA_BOARD_$(BOARD)=1 -DSILMA_IDATA_LOC=$(IDATA_LOC)u $(if $(filter l1b,$(LAYOUT)),-DSILMA_LAYOUT_L1B=1) \
 	$(if $(filter svc/svc_upd.c,$(CSRCS)),-DSILMA_UPD=1) \
 	$(if $(filter 1-0,$(DEBUG)-$(MODULES_EXTRAS)),-DSILMA_NO_EXTRAS=1) $(if $(filter hal/led_soft.c,$(CSRCS)),,-DSILMA_NO_LEDS=1) \
-	$(if $(filter hal/bl_hw.c,$(CSRCS)),-DSILMA_BL_HW=1) $(if $(filter 1,$(DARK)),-DBOARD_LIGHT_DARK=1) \
+	$(if $(filter hal/bl_hw.c,$(CSRCS)),-DSILMA_BL_HW=1 $(if $(filter hal/led_soft.c,$(CSRCS)),-DSILMA_LED1_SOFT=1)) $(if $(filter 1,$(DARK)),-DBOARD_LIGHT_DARK=1) \
 	$(if $(filter 1,$(FIRST_ONLY)),-DSILMA_STANDIN=1 -Iboard/$(STANDIN))
 # SILMA_NO_EXTRAS: a DEBUG build whose module list has no bench studies (condition extras of spec/build/modules.tsv);
 # SILMA_BL_HW: the backlight by a PWM of the chip (condition hwpwm, spec/backlight.md BLD.METHOD); BOARD_LIGHT_DARK: make
-# trial DARK=1, everything but the backlight's enable (board_pins.h)
+# trial DARK=1, everything but the backlight's enable (board_pins.h); SILMA_LED1_SOFT: the backlight has the PWM of the red LED
 # SILMA_NO_LEDS: a module list without the LED drivers; SILMA_STANDIN: the goals link and trial of a FIRST_ONLY board
 # SILMA_UPD: the build links the image's updater (svc/svc_upd.c: module table rows l1b, spec/update/protocol.md
 # UP.T.IMAGE); without it the DDC/CI service and the flash engine compile no part of it
@@ -809,7 +816,7 @@ curves:
 # ip/colour/colour_matrices.c and .h, ip/colour/colour_presets.h and the host-test vectors tests/host/colour_matrix_vectors.h must equal a fresh
 # computation from spec/colour/matrices.tsv and the matrix format of spec/colour/pipe.tsv
 # (tools/gen_colour_matrices.py --check)
-MATRICES_SPEC := spec/colour/matrices.tsv spec/colour/pipe.tsv ip/colour/colour_matrices.c ip/colour/colour_matrices.h \
+MATRICES_SPEC := spec/colour/matrices.tsv spec/colour/luma.tsv spec/colour/pipe.tsv ip/colour/colour_matrices.c ip/colour/colour_matrices.h \
 	ip/colour/colour_presets.h tests/host/colour_matrix_vectors.h
 $(GEN)/colour_matrices.ok: $(MATRICES_SPEC) tools/gen_colour_matrices.py $(CFG)
 	@mkdir -p $(GEN)
@@ -892,6 +899,8 @@ audio-configs:
 		build/$(BOARD)-debug-audio-$$k/link/silma.ihx || exit 1; done
 	$(PYTHON) tools/gates/audio_configs.py build/$(BOARD)-debug-audio-dout/link/silma.map build/$(BOARD)-debug-audio-none/link/silma.map \
 		build/$(BOARD)-debug-audio-linein/link/silma.map
+	$(MAKE) BOARD=$(BOARD) DEBUG=0 LAB=0 DP=0 LAYOUT=l0 BACKLIGHT=hw-pwm build/$(BOARD)-hw-pwm/link/silma.ihx
+	$(MAKE) BOARD=$(BOARD) DEBUG=1 LAB=0 DP=0 LAYOUT=l0 BACKLIGHT=hw-pwm build/$(BOARD)-debug-hw-pwm/link/silma.ihx
 
 # the OSD font source spec/osd/font_12x18.txt (glyph bitmaps from the public-domain 9x18 console font) must equal a
 # fresh generation (tools/gen_osd_font_src.py --check)
@@ -995,7 +1004,8 @@ KEYS_SPEC := spec/keys/keysets.tsv spec/keys/timing.tsv spec/keys/hints.tsv spec
 	spec/menu/values.tsv spec/menu/consumers.tsv lib/key_event.h lib/key_timing.h tests/host/key_sets.h \
 	tests/host/menu_pages.h board/$(BOARD)/keys_cfg.h board/$(BOARD)/keys_cfg.c board/$(BOARD)/menu_cfg.h \
 	board/$(BOARD)/menu_cfg.c spec/osd/menu_dp.tsv variant/dp/board/$(BOARD)/menu_cfg.h variant/dp/board/$(BOARD)/menu_cfg.c \
-	spec/osd/menu_audio.tsv variant/audio/board/$(BOARD)/menu_cfg.h variant/audio/board/$(BOARD)/menu_cfg.c
+	spec/osd/menu_audio.tsv variant/audio/board/$(BOARD)/menu_cfg.h variant/audio/board/$(BOARD)/menu_cfg.c \
+	spec/keys/adc_ladder.tsv board/rtd2556t_97/keys_cfg.h board/rtd2556t_97/keys_cfg.c
 $(GEN)/keys.ok: $(KEYS_SPEC) tools/gen_keys.py tools/osd_design.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/gen_keys.py --check
@@ -1163,7 +1173,7 @@ $(OUT)/manifest.json: $(GATES)/PASS tools/pack.py tools/dbg_cmds.py tools/gates/
 	@mkdir -p $(OUT)
 	$(PYTHON) tools/pack.py --ihx $(LNK)/silma.ihx --out $(OUT) --name silma-$(VARIANT) --build-id $(BUILD_ID) \
 		--variant board=$(BOARD) --variant debug=$(DEBUG) --variant lab=$(SILMA_LAB) --variant clk_run=$(SILMA_CLK_RUN) \
-		$(if $(filter 1,$(SILMA_DP)),--variant dp=1) --stand-in $(sort $(STANDIN_FILES)) \
+		$(if $(filter 1,$(SILMA_DP)),--variant dp=1) $(if $(BL_TRY),--variant backlight=$(BL_TRY)) --stand-in $(sort $(STANDIN_FILES)) \
 		--chip $(CHIP) --board $(BOARD) --marker $(BOOT_MARKER) --common-end $(MAIN_END) --lock toolchain.lock \
 		--extra $(LNK)/silma.noi --extra $(LNK)/silma.map --extra-dir rst $(OBJ)/*.rst \
 		$(if $(filter l1b,$(LAYOUT)),--layout l1b $(if $(LOADER_BIN),--loader $(LOADER_BIN)))
@@ -1222,7 +1232,7 @@ host-test-arena:
 	done; done; echo "PASS: host-test-arena ($(words $(ARENA_TESTS)) tests x poison 00 A5 FF)"
 
 host-test: $(HT)/test_first_dplan $(HT)/test_dpll_mn $(HT)/test_disp_tune_mn
-host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_led_pwm $(HT)/test_bl_hw $(HT)/test_led_soft $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/libupd_sim.so $(HT)/test_svc_upd
+host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_svc_led_red $(HT)/test_led_pwm $(HT)/test_bl_hw $(HT)/test_bl_hw_pin80 $(HT)/test_led_soft $(HT)/test_led_soft_red $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/libupd_sim.so $(HT)/test_svc_upd
 	$(HT)/test_dp_link
 	$(HT)/test_dp_sink
 	$(HT)/test_dp_msa
@@ -1279,9 +1289,12 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(HT)/test_svc_ddcci_audio
 	$(HT)/test_svc_ddcci_dp
 	$(HT)/test_svc_led
+	$(HT)/test_svc_led_red
 	$(HT)/test_led_pwm
 	$(HT)/test_bl_hw
+	$(HT)/test_bl_hw_pin80
 	$(HT)/test_led_soft
+	$(HT)/test_led_soft_red
 	$(HT)/test_edid_feat
 	$(HT)/test_audio
 	$(HT)/test_svc_audio
@@ -1292,6 +1305,7 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(HT)/test_audio_linein
 	$(HT)/test_dp_audio
 	$(HT)/test_svc_keys
+	$(HT)/test_svc_keys_lines
 	$(HT)/test_ir
 	$(HT)/test_cec
 	$(HT)/test_cec_tv
@@ -1371,13 +1385,13 @@ $(HT)/test_mccs: tests/host/test_mccs.c lib/mccs.c lib/mccs_caps.c lib/mccs.h li
 # the 0x35 / 0x37 share of the DDC/CI service over a fake slave (spec/ddcci/README.md "Silma's share rule"), in an
 # image without the audio output (LAB)
 $(HT)/test_svc_ddcci: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc_vcp.c svc/svc_vcp.h svc/svc.h svc/svc_upd.h ip/dbgslave/dbgslave_ci.h kernel/k.h \
-		ip/colour/contrast.h ip/colour/colour_contrast.h ip/colour/colour_presets.h lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/colour_image.h lib/records.h lib/settings_values.h $(HTHDRS)
+		ip/colour/contrast.h ip/colour/colour_contrast.h ip/colour/colour_presets.h lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/colour_image.h lib/input_image.h lib/records.h lib/settings_values.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_LAB=1 -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
 
 # the same in an image with the audio output: its VCP codes (spec/ddcci/vcp.tsv image = audio)
 $(HT)/test_svc_ddcci_audio: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc_vcp.c svc/svc_vcp.h svc/svc.h svc/svc_upd.h ip/dbgslave/dbgslave_ci.h kernel/k.h \
-		ip/colour/contrast.h ip/colour/colour_contrast.h ip/colour/colour_presets.h lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/colour_image.h lib/records.h lib/settings_values.h lib/audio_image.h $(HTHDRS)
+		ip/colour/contrast.h ip/colour/colour_contrast.h ip/colour/colour_presets.h lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/colour_image.h lib/input_image.h lib/records.h lib/settings_values.h lib/audio_image.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
 
@@ -1585,14 +1599,14 @@ $(HT)/test_clk_sleep: tests/host/test_clk_sleep.c svc/svc_clk_sleep.c svc/svc.h 
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_clk_sleep.c
 # the display colour stage verbs on a register model of the gamma table port and the gain / offset port
 $(HT)/test_colour: tests/host/test_colour.c ip/colour/colour.c ip/colour/colour.h ip/colour/colour_pipe.h hal/reg.h \
-		ip/colour/srgb.c ip/colour/srgb_matrix.c ip/colour/srgb.h ip/colour/colour_srgb.c ip/colour/colour_srgb.h ip/colour/colour_presets.h tests/host/colour_srgb_vectors.h \
+		ip/colour/srgb.c ip/colour/sathue.c ip/colour/sathue.h ip/colour/contrast.h lib/work_arena.c lib/work_arena.h ip/colour/srgb.h ip/colour/colour_srgb.c ip/colour/colour_srgb.h ip/colour/colour_presets.h tests/host/colour_srgb_vectors.h \
 		ip/colour/colour_curves.c ip/colour/colour_curves.h tests/host/colour_curve_vectors.h tests/host/colour_ig_vectors.h \
 		ip/colour/colour_matrices.c ip/colour/colour_matrices.h tests/host/colour_matrix_vectors.h tests/host/colour_pg_vectors.h chip/chip.h chip/$(CHIP)/chip_cfg.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_colour.c -lm
 # the C5 49 colour proof command: frame-synced matrix and input gamma enables (BL-255), fakes log the calls
 $(HT)/test_svc_colour_dbg: tests/host/test_svc_colour_dbg.c svc/svc_colour_dbg.c ip/colour/colour.h ip/colour/colour_pipe.h ip/colour/colour_matrices.h \
-		ip/colour/colour_curves.h ip/colour/shp.h ip/scaler/scaler.h kernel/k.h kernel/dbg_cmd.h svc/svc.h $(HTHDRS)
+		ip/colour/colour_curves.h ip/colour/shp.h ip/scaler/scaler.h kernel/k.h kernel/dbg_cmd.h svc/svc.h lib/settings_values.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -o $@ tests/host/test_svc_colour_dbg.c
 # the display sharpness block settings on a register array that logs the access order (OF-COLOUR-SHP)
@@ -1705,13 +1719,14 @@ HOST_CORE_SRCS := $(filter-out lib/seq.c lib/upd_%.c,$(sort $(wildcard lib/*.c))
 FAKE_IP := tests/host/fake_ip/fake_ip.c tests/host/fake_ip/fake_ip.h
 
 .PHONY: host-core
-host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/test_svc_hdmi_dp $(HT)/test_svc_disp $(HT)/test_svc_disp_dp $(HT)/test_svc_osd $(HT)/test_svc_osd_dbg \
+host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/test_svc_hdmi_key $(HT)/test_svc_hdmi_dp $(HT)/test_svc_disp $(HT)/test_svc_disp_dp $(HT)/test_svc_osd $(HT)/test_svc_osd_dbg \
 		$(HT)/test_svc_osd_dp \
 		$(HT)/test_int1_dbg $(HT)/test_int1_dbg_dp $(HT)/test_int1_peek \
-		$(HT)/test_int1_dbg_upd
+		$(HT)/test_int1_dbg_upd $(HT)/test_int1_dbg_linein
 	$(HT)/test_fake_ip
 	$(HT)/test_svc_hdmi
 	$(HT)/test_svc_hdmi_cec
+	$(HT)/test_svc_hdmi_key
 	$(HT)/test_svc_hdmi_dp
 	$(HT)/test_svc_disp
 	$(HT)/test_svc_disp_dp
@@ -1721,6 +1736,7 @@ host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/
 	$(HT)/test_int1_dbg
 	$(HT)/test_int1_dbg_dp
 	$(HT)/test_int1_dbg_upd
+	$(HT)/test_int1_dbg_linein
 	$(HT)/test_int1_peek
 
 HOST_CORE_HDRS := $(wildcard lib/*.h svc/*.h ip/*/*.h kernel/k.h chip/chip.h chip/$(CHIP)/chip_cfg.h board/*/board.h) \
@@ -1740,6 +1756,12 @@ $(HT)/test_svc_hdmi: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS) $(H
 $(HT)/test_svc_hdmi_cec: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSVC_CEC_IMAGE=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
+		tests/host/fake_ip/fake_ip.c $(HOST_CORE_SRCS)
+
+# the receiver on a board with a POWER key (spec/power/power.md "Off and on by the POWER key")
+$(HT)/test_svc_hdmi_key: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSVC_POWER_KEY=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
 		tests/host/fake_ip/fake_ip.c $(HOST_CORE_SRCS)
 
 # the receiver as the DP build has it (svc_hdmi.c, svc_hdmi_glitch.c and svc_hdmi_pwr.c with SILMA_DP, the input service as stubs in
@@ -1875,6 +1897,12 @@ $(HT)/test_svc_led: tests/host/test_svc_led.c svc/svc_led.c svc/svc.h kernel/k.h
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -o $@ tests/host/test_svc_led.c
 
+# the same with the backlight on the red LED's PWM (BACKLIGHT=hw-pwm): the red LED by the slots too
+$(HT)/test_svc_led_red: tests/host/test_svc_led.c svc/svc_led.c svc/svc.h kernel/k.h kernel/kshared.h hal/led_pwm.h hal/led_soft.h \
+		board/$(BOARD)/board.h lib/settings_values.h lib/settings_values.c $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -DSILMA_LED1_SOFT=1 -o $@ tests/host/test_svc_led.c
+
 # the red LED's PWM0 driver against a register fake: duty per level, write order, other bits kept
 $(HT)/test_led_pwm: tests/host/test_led_pwm.c hal/led_pwm.c hal/led_pwm.h hal/pwm.h hal/reg.h chip/$(CHIP)/chip_fields.h \
 		$(HTHDRS)
@@ -1887,14 +1915,25 @@ $(HT)/test_bl_hw: tests/host/test_bl_hw.c hal/bl_hw.c hal/bl_pwm.h hal/pwm.h hal
 	@mkdir -p $(HT)
 	$(HOSTCC) -Ichip/rl6432 -Iboard/rtd2556t_97 $(HOSTCFLAGS) -DSILMA_BL_PWM=1 -DSILMA_BL_HW=1 -o $@ tests/host/test_bl_hw.c
 
+# the same with the pins of this board and BACKLIGHT=hw-pwm: PWM0 on pin 80, open drain
+$(HT)/test_bl_hw_pin80: tests/host/test_bl_hw.c hal/bl_hw.c hal/bl_pwm.h hal/pwm.h hal/gpio.h hal/reg.h lib/bl_duty.h \
+		board/pcb800869/board_pins.h chip/rl6492/chip_fields.h chip/rl6492/chip_cfg.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) -Ichip/rl6492 -Iboard/pcb800869 $(HOSTCFLAGS) -DSILMA_BOARD_pcb800869=1 -DSILMA_BL_PWM=1 -DSILMA_BL_HW=1 -o $@ tests/host/test_bl_hw.c
+
 # the green LED's software PWM against a register fake: slot work per level, driver order, erase hook
 $(HT)/test_led_soft: tests/host/test_led_soft.c hal/led_soft.c hal/led_soft.h board/$(BOARD)/gpio.c board/$(BOARD)/board_pins.h hal/gpio.h hal/reg.h \
 		chip/$(CHIP)/chip_fields.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -o $@ tests/host/test_led_soft.c
 
+$(HT)/test_led_soft_red: tests/host/test_led_soft.c hal/led_soft.c hal/led_soft.h board/$(BOARD)/gpio.c board/$(BOARD)/board_pins.h hal/gpio.h hal/reg.h \
+		chip/$(CHIP)/chip_fields.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_LED1_SOFT=1 -o $@ tests/host/test_led_soft.c
+
 # the settings service over a fake flash engine: release (load at boot) and DEBUG (SL.ARM, B3.2 hook)
-SVC_SET_DEPS := tests/host/test_svc_set.c svc/svc_set.c svc/svc.h kernel/k.h ip/flash/flash.h \
+SVC_SET_DEPS := tests/host/test_svc_set.c svc/svc_set.c svc/svc_vcp.c svc/svc_vcp.h svc/svc.h kernel/k.h ip/flash/flash.h \
 	hal/bl_pwm.h ip/colour/colour_presets.h board/$(BOARD)/flash_layout.h lib/settings_log.c lib/settings_log.h \
 	lib/settings_values.c lib/settings_values.h lib/records.h $(HTHDRS)
 SVC_SET_SRCS := tests/host/test_svc_set.c lib/settings_log.c lib/settings_values.c
@@ -1929,6 +1968,12 @@ $(HT)/test_svc_keys: tests/host/test_svc_keys.c svc/svc_keys.c lib/key_scan.c li
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -o $@ tests/host/test_svc_keys.c lib/key_scan.c lib/key_event.c \
 		board/$(BOARD)/keys_cfg.c
+
+# the same on the board with its keys on two ADC lines (spec/keys/README.md "Keys on two lines")
+host-test: $(HT)/test_svc_keys_lines
+$(HT)/test_svc_keys_lines: tests/host/test_svc_keys_lines.c board/rtd2556t_97/keys_cfg.c board/rtd2556t_97/keys_cfg.h $(HT)/test_svc_keys
+	$(HOSTCC) -Iboard/rtd2556t_97 $(HOSTCFLAGS) -Wmissing-prototypes -o $@ tests/host/test_svc_keys_lines.c lib/key_scan.c \
+		lib/key_event.c board/rtd2556t_97/keys_cfg.c
 
 # the infrared remote with a fake decoder (spec/ir/README.md)
 host-test: $(HT)/test_ir
@@ -1994,6 +2039,11 @@ $(HT)/test_int1_dbg_dp: tests/host/test_int1_dbg.c tests/host/int1_dbg_host.h ke
 $(HT)/test_int1_dbg_upd: tests/host/test_int1_dbg.c tests/host/int1_dbg_host.h kernel/int1.h kernel/int1_dbg.h kernel/dbg_cmd.h lib/study_image.h svc/svc.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -DSILMA_UPD=1 -o $@ tests/host/test_int1_dbg.c
+
+# the same for a board with a line-in: C5 48 05 02 picks it (spec/audio/README.md S13)
+$(HT)/test_int1_dbg_linein: tests/host/test_int1_dbg.c tests/host/int1_dbg_host.h kernel/int1.h kernel/int1_dbg.h kernel/dbg_cmd.h svc/svc.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -DBOARD_AUDIO_LINE_IN=1 -o $@ tests/host/test_int1_dbg.c
 
 # the INT1 handler's peek allowlist check (kernel/int1_peek.h, BL-157): the last-hit entry first accepts exactly what
 # a full scan accepts (every entry boundary, burst length, step, gate set, last hit; a random command sequence)

@@ -15,6 +15,7 @@
 #include "lib/disp_plan.h" /* HZ_PER_KHZ */
 #include "lib/video_timing.h"
 #include "svc/svc.h"
+#include "svc/avi_fields.h"
 #include "svc/rx_timing.h"
 #include "svc/svc_hdmi_hr.h"
 #include "svc/hr2.h"
@@ -34,7 +35,6 @@ static struct {
 	uint8_t pkt_trig;   /* HR2_TRIG_FORMAT / _PACKET of the last look, 0 = clean */
 	uint8_t mute_clear; /* looks in a row with the AV mute clear while SVC_IN_HDMI.avmute */
 	uint8_t mute_count; /* AV mute entries since boot (HR2 DB3E, saturating) */
-	const uint8_t XDATA *avi; /* the receiver's accepted AVI bytes (rx.avi), not a copy */
 	uint8_t avi_now[HDMIRX_AVI_BYTES]; /* AVI bytes of the newest look */
 } XDATA gl;
 
@@ -43,17 +43,15 @@ static struct {
  *
  * @signal: HDMIRX_SIGNAL_* of the input (HDMI: the packet watch runs; DVI has no packets, its
  *	    look reads the HDMI flag only)
- * @avi: AVI bytes 1-5 accepted in RXS_VERIFY (the format the packet watch compares with); the
- *	 caller's own state, kept by reference: it changes only in the next RXS_VERIFY, which
- *	 ends with a new call here
  *
+ * The packet watch compares with the AVI facts in SVC_IN_HDMI: published before this call.
  * The range flags seen now are the baseline: only a new bit counts as a trigger (design:glitch).
  * An AV mute of the source stays on over a new measure (SVC_IN_HDMI.avmute, the mode change of an
  * HDMI source runs inside its mute); a DVI input sends no packets, no look could end it.
  *
  * Context: main (svc_hdmi, after measure_watch_start() of the published timing).
  */
-void svc_hdmi_glitch_watch(uint8_t signal, const uint8_t XDATA *avi)
+void svc_hdmi_glitch_watch(uint8_t signal)
 {
 	gl.vote.agree = 0u;
 	gl.t_pop = k_now16();
@@ -62,7 +60,6 @@ void svc_hdmi_glitch_watch(uint8_t signal, const uint8_t XDATA *avi)
 	gl.hdmi = signal == HDMIRX_SIGNAL_HDMI;
 	gl.pkt_seen = 0u;
 	gl.pkt_trig = 0u;
-	gl.avi = avi;
 	if (!gl.hdmi)
 		svc_hdmi_glitch_unmute();
 }
@@ -120,16 +117,51 @@ static void glitch_avmute(uint8_t bits)
 	}
 }
 
-/* AVI bytes 1-5 of this window differ from the accepted ones (no AVI in the window: false) */
+STATIC_ASSERT(AVI_VIC_IT == 0u && AVI_VIC_VGA == 1u, "the VICs up to VGA are the full range ones");
+
+/**
+ * svc_hdmi_avi_limited() - the RGB range an HDMI source sends (design:range)
+ * @avi: AVI bytes 1-5
+ *
+ * The AVI Q1:Q0 field when it says limited or full, else the default of the video format
+ * (VIC 0 = an IT timing and VIC 1 = 640x480 are full, every other VIC limited).
+ *
+ * Return: true = limited range (16-235).
+ *
+ * Context: main (svc_hdmi).
+ */
+bool svc_hdmi_avi_limited(const uint8_t XDATA *avi)
+{
+	uint8_t q = (uint8_t)(avi[AVI_QUANT_BYTE] & AVI_QUANT_MASK);
+
+	if (q == AVI_QUANT_LIMITED)
+		return true;
+	/* plain returns: a computed bool takes one of the 128 bits of the internal RAM */
+	if (q == AVI_QUANT_FULL || avi[AVI_VIC_BYTE] <= AVI_VIC_VGA)
+		return false;
+	return true;
+}
+
+/*
+ * The AVI of this window says something else about the picture than what is published from the
+ * accepted one (no AVI in the window: false); RXS_VERIFY takes RGB only. A source may write its VIC
+ * late or change the content type or the colorimetry while the picture stays
+ * as it is: no reason for black.
+ */
 static bool glitch_avi_changed(void)
 {
-	uint8_t i;
-
 	if (!hdmirx_mac_avi(gl.avi_now))
 		return false;
-	for (i = 0u; i < HDMIRX_AVI_BYTES; i++) {
-		if (gl.avi_now[i] != gl.avi[i])
+	if ((gl.avi_now[AVI_COLOUR_BYTE] & AVI_COLOUR_MASK) != AVI_COLOUR_RGB ||
+	    (gl.avi_now[AVI_PIC_BYTE] & AVI_PIC_MASK) != SVC_IN_HDMI.pic_aspect ||
+	    (uint8_t)((gl.avi_now[AVI_REPEAT_BYTE] & AVI_REPEAT_MASK) + 1u) !=
+		    SVC_IN_HDMI.pixel_rep)
+		return true;
+	if (svc_hdmi_avi_limited(gl.avi_now)) {
+		if (!SVC_IN_HDMI.limited)
 			return true;
+	} else if (SVC_IN_HDMI.limited) {
+		return true;
 	}
 	return false;
 }

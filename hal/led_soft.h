@@ -39,6 +39,20 @@
 #endif
 
 /*
+ * the backlight has the PWM of the red LED (BACKLIGHT=hw-pwm on PWM0, spec/led.md "Red LED without
+ * PWM0"): both LEDs take the slots, at one light, on the pins led_soft_pins() names
+ */
+#if LED_SOFT_IMAGE && defined(SILMA_LED1_SOFT)
+#define LED_SOFT_RED 1
+#else
+#define LED_SOFT_RED 0
+#endif
+
+/* the LEDs that led_soft_pins names */
+#define LED_SOFT_PIN_RED   0x01u
+#define LED_SOFT_PIN_GREEN 0x02u
+
+/*
  * spec/led.md "Slots, levels and frequency": the longest period in slots of one tick
  * (1.00012 ms at the RUN clock) that keeps the 200 Hz floor of BL-155: 5 slots = 199.98 Hz
  */
@@ -56,22 +70,57 @@
 /* spec/led.md: the lit slots of every level */
 #define LED_SOFT_N1 1u
 
+/* the lit and the dark part of a period: the pins of the driver and of the slots */
+#if LED_SOFT_RED
+#define led_soft_pin(pin, reg, low, high) \
+	reg_wr(reg, (uint8_t)((k_led_pins & (pin)) != 0u ? (low) : (high)))
+#define led_soft_lit()                                                                            \
+	do {                                                                                      \
+		led_soft_pin(LED_SOFT_PIN_RED, SYS_PIN_LED1_REG, SYS_PIN_LED1_PORT56_PIN_REG_LOW, \
+			     SYS_PIN_LED1_PORT56_PIN_REG_HIGH);                                   \
+		led_soft_pin(LED_SOFT_PIN_GREEN, SYS_PIN_LED2_REG,                                \
+			     SYS_PIN_LED2_PORT57_PIN_REG_LOW, SYS_PIN_LED2_PORT57_PIN_REG_HIGH);  \
+	} while (0)
+#define led_soft_dark()                                                     \
+	do {                                                                \
+		reg_wr(SYS_PIN_LED1_REG, SYS_PIN_LED1_PORT56_PIN_REG_HIGH); \
+		reg_wr(SYS_PIN_LED2_REG, SYS_PIN_LED2_PORT57_PIN_REG_HIGH); \
+	} while (0)
+#else
+#define led_soft_lit()  reg_wr(SYS_PIN_LED2_REG, SYS_PIN_LED2_PORT57_PIN_REG_LOW)
+#define led_soft_dark() reg_wr(SYS_PIN_LED2_REG, SYS_PIN_LED2_PORT57_PIN_REG_HIGH)
+#endif
+
 /*
  * the slot work of one tick while k_led_p != 0 (kernel/isr_timer2.c; the host test runs the same
  * text): lit at slot 0, dark at slot n, no other write, no call
  */
 #if LED_SOFT_IMAGE
-#define LED_SOFT_SLOT()                                                             \
-	do {                                                                        \
-		if (k_led_s == 0u)                                                  \
-			reg_wr(SYS_PIN_LED2_REG, SYS_PIN_LED2_PORT57_PIN_REG_LOW);  \
-		else if (k_led_s == k_led_n)                                        \
-			reg_wr(SYS_PIN_LED2_REG, SYS_PIN_LED2_PORT57_PIN_REG_HIGH); \
-		if (++k_led_s == k_led_p)                                           \
-			k_led_s = 0u;                                               \
+#define LED_SOFT_SLOT()                      \
+	do {                                 \
+		if (k_led_s == 0u)           \
+			led_soft_lit();      \
+		else if (k_led_s == k_led_n) \
+			led_soft_dark();     \
+		if (++k_led_s == k_led_p)    \
+			k_led_s = 0u;        \
 	} while (0)
 #else
 #define LED_SOFT_SLOT() ((void)0)
+#endif
+
+/**
+ * led_soft_pins() - the LEDs the next led_soft_set() lights; the others are dark from then on
+ * @pins: LED_SOFT_PIN_RED, LED_SOFT_PIN_GREEN, both or 0
+ *
+ * Only where the red LED has no PWM of its own (LED_SOFT_RED); else the driver has the green one
+ * alone. A tick between the two calls can show the light before on the new pins, for one slot.
+ * Context: main only.
+ */
+#if LED_SOFT_RED
+#define led_soft_pins(pins) ((void)(k_led_pins = (uint8_t)(pins)))
+#else
+#define led_soft_pins(pins) ((void)(pins))
 #endif
 
 #if LED_SOFT_IMAGE

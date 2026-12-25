@@ -10,8 +10,8 @@ index	name	min	max	default	save	ddc	unit	source
 0	brightness	0	100	100	yes	0x10	percent of the backlight range (0 = lowest steady duty, not off: BLD.CURVE)	(default 100 = steady on, the duty of every image before M3: spec/backlight.md; no PWM until a user change)
 1	contrast	0	100	50	yes	0x12	percent; 50 = unity gain (no change of the picture)	(applied by the display service in the gain stage, spec/colour/contrast.tsv, design:colour "Contrast")
 2	orientation	0	3	0	yes	-	0, 90, 180, 270 degrees (enum osd_orient)	(Amendment 3 of the OSD handoff: orientation is a setting)
-3	colour	0	4	1	yes	0x14	preset: 0 Native (the panel as it is, the exact picture), 1 Neutral 6500 K, 2 Warm 5000 K, 3 Cool 9300 K, 4 sRGB (spec/colour/matrices.tsv; a DEBUG DP image shows Neutral for it)	(default Neutral 6500 K); applied by the display service in the gain stage, design:colour "Colour presets". Before 2026-12-22 the value 1 was called Warm, but no picture followed it and nothing could change it: a record written then reads as Neutral
-4	input	0	0	0	yes	-	input index of the board (pcb800869: 0 = HDMI, the only enabled input)	(one input on this board; Type-C is M4)
+3	colour	0	4	1	yes	0x14	preset: 0 Native (the panel as it is, the exact picture), 1 Neutral 6500 K, 2 Warm 5000 K, 3 Cool 9300 K, 4 sRGB (spec/colour/matrices.tsv; a DEBUG DP image shows Neutral for it); 5 the user colours (rows 26-32), only in the images that have them: the + code of spec/ddcci/vcp.tsv	(default Neutral 6500 K); applied by the display service in the gain stage, design:colour "Colour presets". Before 2026-12-22 the value 1 was called Warm, but no picture followed it and nothing could change it: a record written then reads as Neutral
+4	input	0	0	0	yes	0x60	input index of the board (pcb800869: 0 = HDMI, the only enabled input)	(one input on this board; Type-C is M4)
 5	power_saving	0	1	1	yes	-	1 = on (panel off without a signal), 0 = off	(as M2 today: on)
 6	osd_position	0	8	5	yes	-	preset 0..8 = top-left, top, top-right, left, centre, right, bottom-left, bottom, bottom-right	(spec/osd/style.tsv osd_position = right)
 7	quick_with_menu	0	1	0	yes	-	1 = the quick card follows osd_position	(spec/osd/style.tsv quick_with_menu)
@@ -34,3 +34,14 @@ index	name	min	max	default	save	ddc	unit	source
 22	led_swap	0	1	0	yes	-	1 = On: red and green exchanged at the pins (a board or case wired the other way), 0 = Off	(swap red and green); default Off: (spec/led_menu.md "Swap and the pins")
 23	sharpness	0	4	0	yes	-	sharpness setting: 0 Off (exact picture), 1 .. 4 the steps of spec/colour/sharp.tsv	(left the choice to us: Off by default, choices 1.. 4); applied by the display service, spec/colour/sharp.tsv, design:colour "Sharpness"
 24	cec	0	1	1	yes	-	HDMI CEC: 1 = On: the display is a TV on the CEC line (spec/cec/README.md "The display as a TV"), 0 = Off: it does not listen and answers nothing. Works only in an image with the CEC driver, where the line is given to it (no board has it yet); the others only keep the value	(BL-350; default On: a display that does not wake for its source is the surprise, spec/cec/README.md)
+25	input_range	0	2	0	yes	-	input RGB range: 0 Auto (by the source's InfoFrame), 1 Limited (16-235 is expanded), 2 Full (never expanded) (RANGE_* of spec/colour/range.tsv)	(default Auto); applied by the display service, design:range
+26	colour_temp	10	70	35	yes	0x0C	colour temperature the user colours were set from, 3000 K + v x 100 K (spec/colour/matrices.tsv mtx_temp_*); a change sets the three gains; from here to hue only the images with the user colours apply the values (lib/colour_image.h), the others keep them	(default 6500 K, the preset Neutral); spec/ddcci/README.md "User colours"
+27	gain_red	0	255	255	yes	0x16	user colours: the red channel keeps (v + 1) / 256; 255 = the panel as it is, and what a byte that was never saved reads	spec/ddcci/README.md "User colours"
+28	gain_green	0	255	255	yes	0x18	user colours: as gain_red, green	as gain_red
+29	gain_blue	0	255	255	yes	0x1A	user colours: as gain_red, blue	as gain_red
+30	black_red	0	254	128	yes	0x6C	user colours: black level of red, 128 = none, a quarter of an 8-bit level a step (spec/colour/contrast.tsv black_zero); 255 is no value: a byte that was never saved reads so	spec/ddcci/README.md "User colours"
+31	black_green	0	254	128	yes	0x6E	user colours: as black_red, green	as black_red
+32	black_blue	0	254	128	yes	0x70	user colours: as black_red, blue	as black_red
+33	saturation	0	100	50	yes	0x8A	50 = the picture unchanged, 0 = grey, 100 = 1.5 times the chroma; with every colour preset	design:colour "Saturation and hue"
+34	hue	0	100	50	yes	0x90	50 = the picture unchanged, 0.6 degrees a step; with every colour preset	design:colour "Saturation and hue"
+35	gamma	0	4	0	yes	-	gamma choice: 0 Native, 1 2.0, 2 2.2, 3 2.4, 4 sRGB (enum colour_gamma_choice of ip/colour/colour_srgb.h); VCP 0x72 sets and reads it by codes of its own (spec/ddcci/README.md "Gamma")	(default Native); design:colour "Gamma"

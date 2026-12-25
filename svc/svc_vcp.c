@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * The user colours over DDC/CI (spec/ddcci/README.md "User colours", design:colour "User
- * colours"): VCP 0x16 / 0x18 / 0x1A gains, 0x6C / 0x6E / 0x70 black levels, 0x0B / 0x0C colour
- * temperature request, 0x72 gamma, 0x08 colour defaults. Live only: nothing is saved. Main context
- * only; BANKED entries called by svc/svc_ddcci.c, calls nothing. Code bank 7.
+ * The user colours (spec/ddcci/README.md "User colours", design:colour "User colours"): how a gain,
+ * a black level and a colour temperature change the values of the settings store, what a colour
+ * preset answers for them, and the codes of VCP 0x72. It keeps no value itself. Main context only;
+ * BANKED entries called by svc/svc_set.c and svc/svc_ddcci.c, calls nothing. Code bank 7.
  */
 #include "ip/colour/colour_contrast.h"
 #include "ip/colour/colour_presets.h"
@@ -27,91 +27,39 @@ static const uint8_t CODE seed_cut[COLOUR_PRESETS][COLOUR_PRESET_CHANNELS] = {
 	COLOUR_PRESET_CUT_COOL,   COLOUR_PRESET_CUT_NATIVE,
 };
 
-/* the codes of colour_user[], in its order */
-static const uint8_t CODE user_code[COLOUR_USER_VALUES] = {
-	VCP_VIDEO_GAIN_RED,        VCP_VIDEO_GAIN_GREEN,        VCP_VIDEO_GAIN_BLUE,
-	VCP_VIDEO_BLACK_LEVEL_RED, VCP_VIDEO_BLACK_LEVEL_GREEN, VCP_VIDEO_BLACK_LEVEL_BLUE,
-};
+STATIC_ASSERT(SV_GAIN_BLUE - SV_GAIN_RED + 1u == COLOUR_PRESET_CHANNELS &&
+		      SV_BLACK_BLUE - SV_BLACK_RED + 1u == COLOUR_PRESET_CHANNELS,
+	      "red, green and blue follow each other in the store");
 
-/* the last colour temperature request of the user colours, XOR COLOUR_TEMP_D65 */
-static uint8_t XDATA user_temp;
-
-/* the index of a code in colour_user[], COLOUR_USER_VALUES for another code */
-static uint8_t user_index(uint8_t vcp)
+uint8_t svc_vcp_preset(uint8_t id, uint8_t preset) BANKED
 {
-	uint8_t i;
-
-	for (i = 0u; i < COLOUR_USER_VALUES; i++)
-		if (user_code[i] == vcp)
-			break;
-	return i;
+	if (id == SV_COLOUR_TEMP)
+		return preset_temp[preset];
+	if (id >= SV_BLACK_RED)
+		return CONTRAST_BLACK_ZERO;
+	return (uint8_t)(U8_MAX - seed_cut[preset][id - SV_GAIN_RED]);
 }
 
-/* the value of a code from its byte of colour_user[], and back */
-static uint8_t user_swap(uint8_t i, uint8_t x)
-{
-	return i < COLOUR_USER_BLACK ? (uint8_t)(U8_MAX - x) : (uint8_t)(x ^ CONTRAST_BLACK_ZERO);
-}
-
-uint16_t svc_vcp_colour_get(uint8_t vcp, uint8_t preset) BANKED
+void svc_vcp_user(uint8_t XDATA *live, uint8_t id, uint8_t v) BANKED
 {
 	uint8_t i;
-	uint8_t x = 0u;
+	uint8_t preset = live[SV_COLOUR];
 
-	if (vcp == VCP_COLOUR_TEMPERATURE_INCREMENT)
-		return U16(COLOUR_TEMP_INC, COLOUR_TEMP_INC);
-	if (vcp == VCP_COLOUR_TEMPERATURE_REQUEST) {
-		x = preset < COLOUR_PRESETS ? preset_temp[preset] :
-					      (uint8_t)(user_temp ^ COLOUR_TEMP_D65);
-		return U16(COLOUR_TEMP_MAX, x);
-	}
-	i = user_index(vcp);
-	if (i == COLOUR_USER_VALUES)
-		return 0u;
-	if (preset >= COLOUR_PRESETS)
-		x = colour_user[i];
-	else if (i < COLOUR_USER_BLACK)
-		x = seed_cut[preset][i];
-	return U16(U8_MAX, user_swap(i, x));
-}
-
-uint8_t svc_vcp_colour_set(uint8_t vcp, uint8_t v, uint8_t preset) BANKED
-{
-	uint8_t i;
-	uint8_t at = user_index(vcp);
-
-	if (vcp == VCP_RESTORE_COLOUR_DEFAULTS) {
-		if (v == 0u)
-			return SV_NONE;
-		for (i = 0u; i < COLOUR_USER_VALUES; i++)
-			colour_user[i] = 0u;
-		user_temp = 0u;
-		colour_user_gamma = COLOUR_GAMMA_NATIVE;
-		return COLOUR_PRESET_NEUTRAL;
-	}
-	if (at == COLOUR_USER_VALUES && vcp != VCP_COLOUR_TEMPERATURE_REQUEST)
-		return SV_NONE;
 	if (preset < COLOUR_PRESETS) {
 		/* the first change moves one value, not the whole picture */
 		for (i = 0u; i < COLOUR_PRESET_CHANNELS; i++) {
-			colour_user[i] = seed_cut[preset][i];
-			colour_user[COLOUR_USER_BLACK + i] = 0u;
+			live[SV_GAIN_RED + i] = (uint8_t)(U8_MAX - seed_cut[preset][i]);
+			live[SV_BLACK_RED + i] = CONTRAST_BLACK_ZERO;
 		}
-		user_temp = preset_temp[preset] ^ COLOUR_TEMP_D65;
+		live[SV_COLOUR_TEMP] = preset_temp[preset];
+		live[SV_COLOUR] = COLOUR_PRESET_USER;
 	}
-	if (at != COLOUR_USER_VALUES) {
-		colour_user[at] = user_swap(at, v);
-		return COLOUR_PRESET_USER;
-	}
-	if (v > COLOUR_TEMP_MAX)
-		v = COLOUR_TEMP_MAX;
-	if (v < COLOUR_TEMP_MIN)
-		v = COLOUR_TEMP_MIN;
-	user_temp = v ^ COLOUR_TEMP_D65;
+	live[id] = v;
+	if (id != SV_COLOUR_TEMP)
+		return;
 	v -= COLOUR_TEMP_MIN;
 	for (i = 0u; i < COLOUR_PRESET_CHANNELS; i++)
-		colour_user[i] = temp_cut[v][i];
-	return COLOUR_PRESET_USER;
+		live[SV_GAIN_RED + i] = (uint8_t)(U8_MAX - temp_cut[v][i]);
 }
 
 /*
@@ -130,30 +78,25 @@ static const uint8_t CODE gamma_abs[COLOUR_GAMMA_SRGB] = {
 	COLOUR_GAMMA_MID_VCP,
 };
 
-uint16_t svc_vcp_gamma_get(void) BANKED
+uint16_t svc_vcp_gamma_get(uint8_t choice) BANKED
 {
-	if (colour_user_gamma == COLOUR_GAMMA_NATIVE)
+	if (choice == COLOUR_GAMMA_NATIVE)
 		return GAMMA_DISABLED;
-	return U16(gamma_abs[colour_user_gamma - COLOUR_GAMMA_LOW], GAMMA_ABSOLUTE);
+	return U16(gamma_abs[choice - COLOUR_GAMMA_LOW], GAMMA_ABSOLUTE);
 }
 
-bool svc_vcp_gamma_set(uint16_t v) BANKED
+uint8_t svc_vcp_gamma_choice(uint16_t v) BANKED
 {
 	uint8_t i;
 
-	if (LO8(v) == GAMMA_DISABLED || v == GAMMA_RELATIVE) {
-		colour_user_gamma = COLOUR_GAMMA_NATIVE;
-		return true;
-	}
+	if (LO8(v) == GAMMA_DISABLED || v == GAMMA_RELATIVE)
+		return COLOUR_GAMMA_NATIVE;
 	if (LO8(v) != GAMMA_ABSOLUTE)
-		return false;
-	for (i = COLOUR_GAMMA_LOW; i < COLOUR_GAMMA_SRGB; i++) {
-		if (gamma_abs[i - COLOUR_GAMMA_LOW] == HI8(v)) {
-			colour_user_gamma = i;
-			return true;
-		}
-	}
-	return false;
+		return SV_NONE;
+	for (i = COLOUR_GAMMA_LOW; i < COLOUR_GAMMA_SRGB; i++)
+		if (gamma_abs[i - COLOUR_GAMMA_LOW] == HI8(v))
+			return i;
+	return SV_NONE;
 }
 
 #endif /* SILMA_COLOUR_USER */

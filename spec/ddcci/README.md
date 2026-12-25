@@ -50,18 +50,19 @@ the signal). 04 (off) is for power saving, which the firmware does not have yet 
 service reports 01 until power saving exists and keeps the slave answering in it. VCP DF reports MCCS version 2.2 (0x0202).
 
 VCP 14 (select colour preset) is a list: the MCCS codes of the `vcp.tsv` column `codes` stand for the stored values, a
-Set of another code is ignored; 0B = the user colours below, live only. A DEBUG image before the read arm answers the default (05) while the picture is still
+Set of another code is ignored; 0B = the user colours below. A DEBUG image before the read arm answers the default (05) while the picture is still
 Native: the store has handed nothing over yet.
 
 ### User colours
 
-`svc/svc_vcp.c`, in every image but DEBUG DP (`vcp.tsv` image = colour, `lib/colour_image.h`: no room there). Live only: no code
-here is saved, a boot starts with the stored preset and cleared user colours.
+`svc/svc_vcp.c`, in every image but DEBUG DP (`vcp.tsv` image = colour, `lib/colour_image.h`: no room there). The values are
+rows of the settings store (`spec/settings/values.tsv` colour_temp .. gamma). As every DDC/CI value they are live only: a boot starts with what the
+menu saved (`spec/settings/README.md` "Colour values").
 
 | code | what it does |
 |---|---|
 | 16, 18, 1A | video gain R, G, B, 0.. 255: the channel keeps (v + 1) / 256 of its gain code after the Contrast, so 255 = the panel as it is; no gain above 1 |
-| 6C, 6E, 70 | video black level R, G, B, 0 .. 255, 128 = none (`spec/colour/contrast.tsv` black_zero): added behind the gain, a quarter of an 8-bit level a value |
+| 6C, 6E, 70 | video black level R, G, B, 0 .. 254 (a Set of 255 gives 254: that byte means "never saved" in a record), 128 = none (`spec/colour/contrast.tsv` black_zero): added behind the gain, a quarter of an 8-bit level a value |
 | 0C | colour temperature request, 3000 K + v x 100 K (0B, read-only, gives the 100), up to 70 = 10000 K: sets the three gains to the point of the daylight locus, computed from the typical panel (`spec/colour/matrices.tsv` mtx_temp_*, no meter reading). 0 .. 9 count as 10 = 4000 K, where the locus starts; the black levels stay |
 | 08 | any value but 0: colour preset back to Neutral, user colours cleared. Contrast, Brightness and Sharpness stay. Write-only: Get answers unsupported |
 | 14 = 0B | user 1: the user colours as they were left (at first the panel as it is) |
@@ -71,11 +72,11 @@ here is saved, a boot starts with the stored preset and cleared user colours.
   preset answers these same values. The preset sRGB has its white in a matrix: the user colours start from it with all gains 255.
 - The menu shows them as `User` in its Colour row (`spec/osd/menu.tsv`, a name in brackets: shown, never chosen). A key on that
   row goes to the presets; the chosen one leaves the user colours (and is saved as always).
-- 0B is no stored value: the store takes it from DDC/CI only and never writes it into a record (SL.SOURCE).
+- 0B is the stored value 5 of Colour. An image without the user colours, and older firmware, reads a record with it as Neutral.
 
 ### Gamma
 
-VCP 72, in the images with the user colours, live only (`svc/svc_vcp.c`, design:colour "Gamma"). MCCS 2.2 puts the kind of the value in
+VCP 72, in the images with the user colours, not saved by DDC/CI as above (`svc/svc_vcp.c`, design:colour "Gamma"). MCCS 2.2 puts the kind of the value in
 the low byte. Silma takes these values and ignores any other:
 
 | value | gamma |
@@ -87,9 +88,22 @@ the low byte. Silma takes these values and ignores any other:
 MCCS has no value for the sRGB law: Get answers 7800 while it is in use, and DDC/CI cannot set it (a menu row later; DEBUG images: C5 49 1A 04). The
 gamma goes with every colour preset and keeps it; VCP 08 sets it back to Native. The maximum in the reply is 0.
 
+### Saturation and hue
+
+VCP 8A (colour saturation) and 90 (hue), 0.. 100, 50 = the picture unchanged, in the images with the user colours, not saved by DDC/CI
+as above (design:colour "Saturation and hue"). They go with every colour preset and keep it; a value above 100 is taken as 100; VCP 08
+sets both back to 50. Saturation 0 is a grey picture, 100 is 1.5 times the chroma; hue 0 and 100 are a turn of 30 degrees each way.
+
 VCP 62 (audio speaker volume) and 8D (audio mute, 01 mute, 02 unmute) set Volume and Audio mute of the store in the
 images with the audio output (`vcp.tsv` column image, `lib/audio_image.h`); they are heard only while the setting Audio
 is On (`spec/audio/README.md` S10), and Audio itself has no code. Other images answer unsupported and do not list them.
+
+### Input
+
+VCP 60 (input source) is a list with one code in the images whose one input is HDMI (`vcp.tsv` image = hdmi, `lib/input_image.h`): Get answers 11
+(HDMI 1), a Set of 11 changes nothing and any other is ignored. It tells a host's input list what is there. An image with the DP receiver has two
+inputs and a select of its own (`spec/dp/README.md` "Input select"): it answers unsupported and does not list the code (no work there yet).
+On the RTD2556T board, whose chip is another one with the same slave block, the messages, the values and the share work as written here.
 
 ## Desktop hosts
 

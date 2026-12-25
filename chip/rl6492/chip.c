@@ -5,13 +5,12 @@
  * HDMI input: the PHY group (lane receivers, CDR) and the receiver group (MAC). Each comes up
  * resets on -> weak switch -> flag -> strong switch -> flag; then a supply settle time, the
  * isolation released, the resets released and an end check. Then the clock dividers of the sync
- * processor and of the measure block, which the receiver blocks need, and in a build without the DP
- * input the USB3 retimer and HDCP 2.2 groups, which nothing uses, go off (the last steps of that
- * table). Registers written here are only written here (never-write rules M1A.OTHERGROUPS,
- * M1A.LABOPT). The display group (CHIP_PWR_DISPLAY) is still brought up by ip/pwr/pwr_group.c in
- * the M1a path. Also the scaler interrupt routing of the receiver (spec/seq/rx_irq_route.tsv):
- * which scaler sources reach INT0 (spec/video/owners.tsv: the receiver interrupt routing belongs to
- * this glue).
+ * processor and of the measure block, which the receiver blocks need, and the USB3 retimer and HDCP
+ * 2.2 groups, which nothing uses, go off (the last steps of that table). Registers written here are
+ * only written here (never-write rules M1A.OTHERGROUPS, M1A.LABOPT). The display group
+ * (CHIP_PWR_DISPLAY) is still brought up by ip/pwr/pwr_group.c in the M1a path. Also the scaler
+ * interrupt routing of the receiver (spec/seq/rx_irq_route.tsv): which scaler sources reach INT0
+ * (spec/video/owners.tsv: the receiver interrupt routing belongs to this glue).
  */
 #include "chip/chip.h"
 #include "chip/rl6492/fields.h"
@@ -95,11 +94,6 @@ static bool rx_groups_up(void)
 	       reg_frd(PWR_ISO_CTRL1_HDMIRX_ISO) == PWR_ON;
 }
 
-#if SILMA_DP
-/* a DP build keeps both groups: its USB-C port is not proven without them */
-#define u3_group_off()     ((void)0)
-#define hdcp22_group_off() ((void)0)
-#else
 /*
  * switch the USB3 retimer group off: the chip starts with it on and the board
  * has no USB3 data path (design:unused-blocks). Isolation first, then the strong and the weak
@@ -124,7 +118,6 @@ static void hdcp22_group_off(void)
 	reg_fwr(PWR_HDCP22_GROUP_STRONG_EN, PWR_OFF);
 	reg_fwr(PWR_HDCP22_GROUP_WEAK_EN, PWR_OFF);
 }
-#endif
 
 /* isolation off, resets off, end check, clock dividers, unused groups off; true = up */
 static bool rx_release(void)
@@ -162,8 +155,8 @@ static bool rx_release(void)
  * @group: CHIP_PWR_HDMI_RX (CHIP_PWR_DISPLAY stays with the M1a path: STEP_FAIL, E_PWR)
  *
  * First call: resets and switches with their flags (polls of at most 250 us each), then a wait of
- * T_PWR_SETTLE_MS. Second call: isolation and resets released, end check, clock dividers, then
- * (builds without the DP input) the unused USB3 retimer and HDCP 2.2 groups off.
+ * T_PWR_SETTLE_MS. Second call: isolation and resets released, end check, clock dividers, then the
+ * unused USB3 retimer and HDCP 2.2 groups off.
  * Context: main.
  * Return: STEP_DONE, T_PWR_SETTLE_MS (call again after that many ms) or STEP_FAIL with
  * chip_pwr_error() = E_PWR_FLAG (a switch flag did not rise) or E_PWR (end check).

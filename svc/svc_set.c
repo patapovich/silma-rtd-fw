@@ -11,7 +11,7 @@
 #include "lib/records.h"
 #include "lib/settings_log.h"
 #include "lib/settings_values.h"
-#include "ip/colour/colour_presets.h" /* COLOUR_PRESET_USER */
+#include "ip/colour/colour_presets.h" /* COLOUR_PRESET_USER, COLOUR_PRESETS */
 #include "ip/flash/flash.h"
 #include "hal/bl_pwm.h"
 #include "hal/led_soft.h"
@@ -20,6 +20,7 @@
 #include "kernel/kshared.h"
 #include "svc/svc.h"
 #include "svc/svc_cec.h"
+#include "svc/svc_vcp.h"
 
 /* SL.DEBOUNCE: key changes saved once the value stays still for 2 s (hand-off) */
 #define SET_DEBOUNCE_MS 2000u
@@ -451,7 +452,7 @@ static void values_out(void)
 	svc_bl_brightness(set_svc.live[SV_BRIGHTNESS]);
 	led_out();
 	(void)svc_disp_aspect_set(set_svc.live[SV_ASPECT]); /* E_ARG: never, sv_max = the last id */
-	svc_disp_values(set_svc.live);                      /* Contrast, colour, Sharpness */
+	svc_disp_values(set_svc.live);                      /* the picture's values */
 	svc_audio_values(set_svc.live);                     /* Audio, Volume, Audio mute */
 	svc_cec_setting(set_svc.live[SV_CEC]);
 	k_post(SVC_OSD, EV_OSD_VALUES);
@@ -1029,20 +1030,50 @@ uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src) BANKED
 	return set_put_value(id, v, src);
 }
 
+STATIC_ASSERT(SV_COUNT - 1u == SV_GAMMA, "the values from the input range on are the picture's");
+
+/* the live value @id into the saved image; 1 when that changed it (as img_defaults()) */
+static uint8_t img_one(uint8_t id)
+{
+	if (set_svc.img[id] == set_svc.live[id])
+		return 0u;
+	set_svc.img[id] = set_svc.live[id];
+	return 1u;
+}
+
+/*
+ * img_one() for a key change. The user colours are one picture: a key change of one of them, or
+ * the choice of them as the preset, saves them all as they are now, what DDC/CI set among them
+ */
+static uint8_t img_put(uint8_t id)
+{
+	uint8_t i;
+	uint8_t changed = img_one(id);
+
+	if (!SV_IS_USER(id) && (id != SV_COLOUR || set_svc.live[SV_COLOUR] < COLOUR_PRESETS))
+		return changed;
+	changed |= img_one(SV_COLOUR);
+	for (i = SV_COLOUR_TEMP; i <= SV_BLACK_BLUE; i++)
+		changed |= img_one(i);
+	return changed;
+}
+
 /* svc_set_put() of a store value; the backlight is told by svc_set_put() */
 static uint8_t set_put_value(uint8_t id, uint8_t v, uint8_t src)
 {
-	if (id >= SV_COUNT || v < sv_min[id] || src > SV_SRC_DDC)
-		return E_ARG;
-	/* the user colours: a live value of DDC/CI only, no record holds it */
-	if (v > sv_max[id] &&
-	    !(SILMA_COLOUR_USER && id == SV_COLOUR && v == COLOUR_PRESET_USER && src == SV_SRC_DDC))
+	if (id >= SV_COUNT || v < sv_min[id] || v > sv_max[id] || src > SV_SRC_DDC)
 		return E_ARG;
 	if (!set_svc.loaded)
 		return E_BUSY; /* the log is not read yet: its values would replace this one */
-	if (set_svc.live[id] != v) {
-		set_svc.live[id] = v;
-		if (id == SV_CONTRAST || id == SV_COLOUR || id == SV_SHARPNESS)
+	/* a user colour under a colour preset is a change whatever the value */
+	if (set_svc.live[id] != v ||
+	    (SV_IS_USER(id) && set_svc.live[SV_COLOUR] != COLOUR_PRESET_USER)) {
+		if (SV_IS_USER(id))
+			svc_vcp_user(set_svc.live, id, v);
+		else
+			set_svc.live[id] = v;
+		if (id == SV_CONTRAST || id == SV_COLOUR || id == SV_SHARPNESS ||
+		    id >= SV_INPUT_RANGE)
 			svc_disp_values(set_svc.live);
 		else if (id == SV_LED_PICTURE || id == SV_LED_SEARCH || id == SV_LED_NOSIGNAL ||
 			 id == SV_LED_SWAP)
@@ -1057,8 +1088,7 @@ static uint8_t set_put_value(uint8_t id, uint8_t v, uint8_t src)
 			k_post(SVC_OSD, EV_OSD_VALUES);
 	}
 	/* BLD.DDC: only a key change is saved; the debounce starts again with every change */
-	if (src == SV_SRC_KEY && sv_saved[id] != 0u && set_svc.img[id] != v) {
-		set_svc.img[id] = v;
+	if (src == SV_SRC_KEY && sv_saved[id] != 0u && img_put(id) != 0u) {
 		cut_export();
 		set_svc.gen++;
 		set_svc.fails = 0u;

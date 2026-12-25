@@ -84,19 +84,25 @@ STATIC_ASSERT(PS_VCC_ON < PS_VIDEO && PS_VIDEO < PS_LIT && PS_LIT < PS_RETRAIN,
 	      "the panel states between its power and a retrain are one range");
 
 #if BOARD_AUDIO_LINE_IN
-#define aud_linein_off()  audio_linein(0u)
-#define aud_linein_pick() audio_linein(run.gen == AUD_GEN_LINE_IN ? 1u : 0u)
-#define aud_own_clock()                         \
+#define aud_linein_off() audio_linein(0u)
+#define aud_linein_not()                        \
 	do {                                    \
-		if (run.gen == AUD_GEN_LINE_IN) \
-			hdmirx_audio_linein();  \
-		else                            \
-			hdmirx_audio_gen();     \
+		if (run.gen != AUD_GEN_LINE_IN) \
+			audio_linein(0u);       \
+	} while (0)
+#define aud_own_clock()                           \
+	do {                                      \
+		if (run.gen == AUD_GEN_LINE_IN) { \
+			hdmirx_audio_linein();    \
+			audio_linein(1u);         \
+		} else {                          \
+			hdmirx_audio_gen();       \
+		}                                 \
 	} while (0)
 #else /* no line-in: the generator is the one source beside the receivers */
-#define aud_linein_off()  ((void)0)
-#define aud_linein_pick() ((void)0)
-#define aud_own_clock()   hdmirx_audio_gen()
+#define aud_linein_off() ((void)0)
+#define aud_linein_not() ((void)0)
+#define aud_own_clock()  hdmirx_audio_gen()
 #endif
 
 static uint8_t XDATA aud_on; /* AUD_SW_*; in the linker area: cleared at boot */
@@ -231,7 +237,7 @@ static void aud_source(void)
 static void aud_setup(void)
 {
 	run.gen = run.gen_want;
-	aud_linein_pick();
+	aud_linein_not();
 	if (run.gen != 0u) {
 		aud_rate(AUD_GEN_CODE); /* before its clock runs */
 		aud_own_clock();

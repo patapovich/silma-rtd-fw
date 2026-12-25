@@ -24,6 +24,7 @@
 #include "ip/colour/contrast.h"
 #include "ip/colour/csc.h"
 #include "ip/colour/dither.h"
+#include "ip/colour/sathue.h"
 #include "ip/colour/sharp.h"
 #include "ip/colour/srgb.h"
 #include "ip/hdcp/hdcp_rx.h"
@@ -40,7 +41,7 @@
 #include "svc/svc.h"
 #include "kernel/k.h"
 
-#define FAKE_LOG_MAX 640u /* calls kept per test; later calls are counted, not kept */
+#define FAKE_LOG_MAX 1024u /* calls kept per test; later calls are counted, not kept */
 
 /**
  * struct fake_call - one recorded call of a fake verb

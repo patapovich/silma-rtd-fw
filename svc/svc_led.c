@@ -4,7 +4,8 @@
  * LED service: M0 and M2 LED states (spec/board/pcb800869.md, "M0 states", "M2 states"), M3: the
  * LED settings of the settings store, a colour, style and level per user state and Swap
  * (spec/led_menu.md, spec/settings/values.tsv led_picture / led_search / led_nosignal / led_swap).
- * The red LED dims by PWM0 (hal/led_pwm.h), the green one by the tick slots (hal/led_soft.h).
+ * The red LED dims by PWM0 (hal/led_pwm.h), the green one by the tick slots (hal/led_soft.h); with
+ * the backlight on PWM0 (LED_SOFT_RED) both take the slots.
  */
 #include "hal/led_pwm.h"
 #include "hal/led_soft.h"
@@ -125,7 +126,8 @@ static uint16_t led_div(uint16_t x, uint8_t d)
  * The light is the level x (k / 16)^2 (spec/led_menu.md "Style timing"). Red (PWM0, 4096 counts):
  * the duty rounded to the nearest count; 0 = the steady dark pin, the whole period = the steady
  * lit pin. Green (tick slots, periods 2 .. 5 for the 200 Hz floor): the largest slot fraction
- * n / p not above the light; 0 = steady dark, p / p = steady lit.
+ * n / p not above the light; 0 = steady dark, p / p = steady lit. Without a PWM for red
+ * (LED_SOFT_RED) that fraction is the light of both pins.
  */
 static void led_light(uint8_t c, uint8_t den, uint8_t k)
 {
@@ -137,15 +139,17 @@ static void led_light(uint8_t c, uint8_t den, uint8_t k)
 	if (led_svc.swap != 0u && c < LED_COL_BOTH)
 		c = (uint8_t)(c ^ 1u);
 	led_svc.k2 = (uint16_t)k * k;
-	duty = led_div(led_svc.k2 * LED_DUTY_UNIT + den / LED_ROUND_DIV, den);
-	if (!BOARD_LED1_FOR(c))
-		duty = 0u;
-	if (duty == 0u)
-		led_pwm_off(0u);
-	else if (duty >= LED_PWM_PERIOD)
-		led_pwm_off(1u);
-	else
-		led_pwm_on(duty);
+	if (!LED_SOFT_RED) {
+		duty = led_div(led_svc.k2 * LED_DUTY_UNIT + den / LED_ROUND_DIV, den);
+		if (!BOARD_LED1_FOR(c))
+			duty = 0u;
+		if (duty == 0u)
+			led_pwm_off(0u);
+		else if (duty >= LED_PWM_PERIOD)
+			led_pwm_off(1u);
+		else
+			led_pwm_on(duty);
+	}
 	/*
 	 * green: the best fraction so far, k2, k2 x p and the limit in XDATA, byte products (n, p
 	 * <= 5): no DATA spill, the IRAM of the DEBUG and LAB images is nearly full. n = k2 x p /
@@ -153,7 +157,7 @@ static void led_light(uint8_t c, uint8_t den, uint8_t k)
 	 */
 	led_svc.gn = 0u;
 	led_svc.gp = 1u;
-	if (!BOARD_LED2_FOR(c))
+	if (!BOARD_LED2_FOR(c) && !(LED_SOFT_RED && BOARD_LED1_FOR(c)))
 		led_svc.k2 = 0u;
 	led_svc.lim = (uint16_t)den << LED_K2_SHIFT;
 	led_svc.kp = led_svc.k2 * LED_SOFT_P_MIN;
@@ -177,6 +181,8 @@ static void led_light(uint8_t c, uint8_t den, uint8_t k)
 	}
 	if (led_svc.gn == 0u)
 		led_svc.gp = 0u; /* steady dark */
+	led_soft_pins((BOARD_LED1_FOR(c) ? LED_SOFT_PIN_RED : 0u) |
+		      (BOARD_LED2_FOR(c) ? LED_SOFT_PIN_GREEN : 0u));
 	(void)led_soft_set(led_svc.gn, led_svc.gp);
 }
 

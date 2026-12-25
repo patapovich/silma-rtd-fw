@@ -20,7 +20,7 @@ HPD.PIN	P10:0x1033	0xFF	0x02	only 0x02 (open drain)	P8.3 is the hot plug of the 
 PIN38	-	-	not on this board	-	a pin of the first board	-
 LED1.PIN	-	-	not on this board	-	no LED is identified	-
 LED2.PIN	-	-	not on this board	-	no LED is identified	-
-KEY.PIN	-	-	not on this board	-	the key inputs P3.4 and P3.5 are read by no image yet	-
+KEY.PIN	P10:0x100C, P10:0x100D	0xFF	0x03	only 0x03 (key converter)	P3.4 and P3.5 are the two key lines: an input function, and with another one no key press is seen	static
 HPDSENSE	-	-	not on this board	-	a register of the first chip	-
 AUXPULL	-	-	not on this board	-	a register of the first chip	-
 M1A.CRT0.PINS	-	-	not on this board	-	crt0 writes no pin here: a reset makes P6.2 and P6.4 inputs, and the panel has no supply then	-

@@ -7,11 +7,9 @@
  */
 #include "lib/settings_log.h"
 
-/* CRC-16/CCITT-FALSE (spec/settings/README.md "Layout") */
-#define SLOG_CRC_INIT 0xFFFFu
-#define SLOG_CRC_POLY 0x1021u
-#define SLOG_CRC_TOP  0x8000u
-#define SLOG_BITS     8u /* bits per byte */
+/* CRC-16/CCITT-FALSE (spec/settings/README.md "Layout"): polynomial 0x1021 */
+#define SLOG_CRC_INIT 0xFFu /* both bytes */
+#define SLOG_BITS     8u    /* bits per byte */
 
 /* serial-number arithmetic (SL.NEWEST): a is newer than b when a - b is in 1..SLOG_HALF - 1 */
 #define SLOG_HALF 0x8000u
@@ -24,24 +22,27 @@
  * @p: bytes
  * @n: count
  *
+ * A byte at a time, without a table: the boot reads the whole log on the crystal clock, where the
+ * bit loop took 3.4 ms a slot (spec/settings/README.md "Load time"). with x = the CRC's
+ * high byte ^ the data byte and x ^= x >> 4, eight steps of the polynomial x^16 + x^12 + x^5 + 1
+ * are CRC << 8 ^ x << 12 ^ x << 5 ^ x; host test against the bit loop from every state.
+ *
  * Context: any.
  * Return: the CRC (check value of "123456789": 0x29B1).
  */
 uint16_t slog_crc16(const uint8_t XDATA *p, uint8_t n)
 {
-	uint16_t c = SLOG_CRC_INIT;
-	uint8_t i, b;
+	uint8_t hi = SLOG_CRC_INIT;
+	uint8_t lo = SLOG_CRC_INIT;
+	uint8_t x;
 
-	for (i = 0u; i < n; i++) {
-		c ^= (uint16_t)((uint16_t)p[i] << SLOG_BITS);
-		for (b = 0u; b < SLOG_BITS; b++) {
-			if (c & SLOG_CRC_TOP)
-				c = (uint16_t)((uint16_t)(c << 1u) ^ SLOG_CRC_POLY);
-			else
-				c = (uint16_t)(c << 1u);
-		}
+	while (n-- != 0u) {
+		x = hi ^ *p++;
+		x ^= (uint8_t)(x >> 4u);
+		hi = (uint8_t)(lo ^ (uint8_t)(x << 4u) ^ (uint8_t)(x >> 3u));
+		lo = (uint8_t)((uint8_t)(x << 5u) ^ x);
 	}
-	return c;
+	return (uint16_t)((uint16_t)hi << SLOG_BITS) | lo;
 }
 
 /**

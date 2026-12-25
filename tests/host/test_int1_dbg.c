@@ -199,7 +199,7 @@ static void test_osd_pokes(void)
 	}
 }
 
-/* C5 1F e: the menu key events KEV_MENU .. KEV_BACK pass, KEV_NONE, KEV_POWER and safe mode not */
+/* C5 1F e: the key events KEV_MENU .. KEV_POWER pass, KEV_NONE and safe mode not */
 static void test_menu_key(void)
 {
 	uint8_t e;
@@ -211,7 +211,7 @@ static void test_menu_key(void)
 	}
 	EXPECT(!c5(DBG_CMD_MENU_KEY, 0u, 0u, DBG_CMD_MENU_KEY_NARGS), "%s", "C5 1F 00 refused");
 	EXPECT(!c5(DBG_CMD_MENU_KEY, DBG_MENU_KEY_MAX + 1u, 0u, DBG_CMD_MENU_KEY_NARGS), "%s",
-	       "C5 1F 08 (POWER) refused");
+	       "C5 1F above the last event refused");
 	EXPECT(!c5(DBG_CMD_MENU_KEY, 1u, 0u, 1u), "%s", "C5 1F without its argument refused");
 	k_safe = true;
 	EXPECT(!c5(DBG_CMD_MENU_KEY, 1u, 0u, DBG_CMD_MENU_KEY_NARGS), "%s", "C5 1F in safe mode");
@@ -368,7 +368,8 @@ static void test_core_test(void)
 /*
  * C5 48 o v (audio registers, EDID with audio, output, setting): the packet store takes any
  * address, volume, peak detector and setting any value, the other operations 0 or 1; an operation
- * above AUDIO_MAX, a wrong count and safe mode are refused. The same in a DP image
+ * above AUDIO_MAX, a wrong count and safe mode are refused. The generator operation takes the
+ * line-in as well, on a board that has one. The same in a DP image
  */
 static void test_audio_cmd(void)
 {
@@ -384,6 +385,14 @@ static void test_audio_cmd(void)
 		       "C5 48 %02X F0: only packet store, volume, peak and setting take it", o);
 		EXPECT(!c5(DBG_CMD_AUDIO, o, 0u, 2u), "C5 48 %02X without v refused", o);
 	}
+	for (o = 0u; o < DBG_AUDIO_STORE; o++)
+		EXPECT(!c5(DBG_CMD_AUDIO, o, DBG_AUDIO_LINE_IN, DBG_CMD_AUDIO_NARGS),
+		       "C5 48 %02X 02 refused", o);
+	EXPECT(c5(DBG_CMD_AUDIO, DBG_AUDIO_GEN, DBG_AUDIO_LINE_IN, DBG_CMD_AUDIO_NARGS) ==
+		       (INT1_LINE_IN != 0),
+	       "%s", "C5 48 05 02: the line-in of a board that has one");
+	EXPECT(!c5(DBG_CMD_AUDIO, DBG_AUDIO_GEN, DBG_AUDIO_LINE_IN + 1u, DBG_CMD_AUDIO_NARGS), "%s",
+	       "C5 48 05 03 refused");
 	EXPECT(!c5(DBG_CMD_AUDIO, DBG_AUDIO_MAX + 1u, 0u, DBG_CMD_AUDIO_NARGS), "%s",
 	       "C5 48 09 refused");
 	EXPECT(!c5(DBG_CMD_AUDIO, 0u, 0u, 1u), "%s", "C5 48 without arguments refused");

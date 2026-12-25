@@ -16,7 +16,7 @@ enum colour_preset {
 	COLOUR_PRESET_COOL,    /* daylight locus, 9300 K */
 	COLOUR_PRESET_SRGB,    /* sRGB in linear light (ip/colour/srgb.h), no gain cut */
 	COLOUR_PRESETS,
-	/* the gains and black levels of DDC/CI: live only, no stored value */
+	/* the gains and black levels of DDC/CI: the store rows gain_red .. */
 	COLOUR_PRESET_USER = COLOUR_PRESETS
 };
 
@@ -67,5 +67,39 @@ enum colour_preset {
 	{ 0x40u, 0x2Eu, 0x81u, 0xE0u, 0x41u, 0xF1u, 0x80u, 0x03u, 0x61u, 0xE7u, 0xC0u, 0x08u, \
 	  0xE1u, 0xFEu, 0x20u, 0x0Eu, 0x41u, 0xC0u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u }
 #define COLOUR_PRESET_SRGB_SCALE P00_68_SRGB_PRECI_S0_011
+
+/*
+ * saturation and hue (design:colour "Saturation and hue"): the settings 0 .. COLOUR_SATHUE_MAX, no
+ * change at COLOUR_SATHUE_OFF; the matrices L (luma in every row), I and K (a quarter turn of the
+ * colour differences) on signal codes, then behind the matrix of COLOUR_PRESET_SRGB; the sine and
+ * half of 1 - cosine of each hue step from the middle; all in 1 / COLOUR_SATHUE_ONE
+ */
+#define COLOUR_SATHUE_OFF   50u
+#define COLOUR_SATHUE_MAX   100u
+#define COLOUR_SATHUE_ONE   2048u
+#define COLOUR_SATHUE_SCALE P00_68_SRGB_PRECI_S0_11
+#define COLOUR_SATHUE_BASE                                                                      \
+	{                                                                                       \
+		{ { { 435, 1465, 148 }, { 435, 1465, 148 }, { 435, 1465, 148 } },               \
+		  { { 2048, 0, 0 }, { 0, 2048, 0 }, { 0, 0, 2048 } },                           \
+		  { { -370, -1243, 1613 }, { 302, 195, -497 }, { -1900, 1726, 174 } } },        \
+		{                                                                               \
+			{ { 435, 1465, 148 }, { 425, 1429, 144 }, { 392, 1320, 133 } },         \
+				{ { 2233, -126, -59 }, { 14, 1950, 35 }, { -5, 57, 1793 } },    \
+			{                                                                       \
+				{ -367, -1417, 1784 }, { 252, 207, -459 }, { -1654, 1519, 135 } \
+			}                                                                       \
+		}                                                                               \
+	}
+#define COLOUR_SATHUE_SINE                                                               \
+	{ 0u,   21u,  43u,  64u,  86u,  107u, 129u, 150u, 171u, 193u, 214u,  235u, 257u, \
+	  278u, 299u, 320u, 342u, 363u, 384u, 405u, 426u, 447u, 468u, 489u,  509u, 530u, \
+	  551u, 571u, 592u, 612u, 633u, 653u, 674u, 694u, 714u, 734u, 754u,  774u, 794u, \
+	  813u, 833u, 853u, 872u, 891u, 911u, 930u, 949u, 968u, 987u, 1005u, 1024u }
+#define COLOUR_SATHUE_DROP                                                        \
+	{ 0u,  0u,  0u,  1u,  1u,   1u,   2u,   3u,   4u,   5u,   6u,   7u,  8u,  \
+	  9u,  11u, 13u, 14u, 16u,  18u,  20u,  22u,  25u,  27u,  30u,  32u, 35u, \
+	  38u, 41u, 44u, 47u, 50u,  53u,  57u,  61u,  64u,  68u,  72u,  76u, 80u, \
+	  84u, 89u, 93u, 97u, 102u, 107u, 112u, 117u, 122u, 127u, 132u, 137u }
 
 #endif /* SILMA_IP_COLOUR_COLOUR_PRESETS_H */

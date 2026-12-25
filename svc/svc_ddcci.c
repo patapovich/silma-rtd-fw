@@ -13,6 +13,7 @@
 #include "lib/records.h"
 #include "lib/mccs.h"
 #include "lib/settings_values.h"
+#include "ip/colour/colour_presets.h" /* COLOUR_TEMP_INC, COLOUR_PRESETS */
 #include "ip/dbgslave/dbgslave_ci.h"
 #include "kernel/k.h"
 #include "kernel/kshared.h"
@@ -189,15 +190,17 @@ static uint8_t get_vcp(void)
 
 	if (SILMA_COLOUR_USER && ddcci.req.vcp == VCP_GAMMA)
 		return mccs_reply_vcp(ddcci.out, VCP_GAMMA, true, MCCS_TYPE_SET, 0u,
-				      svc_vcp_gamma_get());
-	if (r == VCP_COUNT) {
-		/* a code of the user colours: maximum and value; 0 = this image has no such code */
-		cur = svc_vcp_colour_get(ddcci.req.vcp, svc_set_get(SV_COLOUR));
-		return mccs_reply_vcp(ddcci.out, ddcci.req.vcp, svc_vcp_colour_known(cur),
-				      MCCS_TYPE_SET, HI8(cur), LO8(cur));
-	}
+				      svc_vcp_gamma_get(svc_set_get(SV_GAMMA)));
+	if (SILMA_COLOUR_USER && ddcci.req.vcp == VCP_COLOUR_TEMPERATURE_INCREMENT)
+		return mccs_reply_vcp(ddcci.out, VCP_COLOUR_TEMPERATURE_INCREMENT, true,
+				      MCCS_TYPE_SET, COLOUR_TEMP_INC, COLOUR_TEMP_INC);
+	if (r == VCP_COUNT) /* this image has no such code */
+		return mccs_reply_vcp(ddcci.out, ddcci.req.vcp, false, MCCS_TYPE_SET, 0u, 0u);
 	if (sv_vcp[r].index != SV_NONE)
 		cur = svc_set_get(sv_vcp[r].index);
+	/* under a preset the user colours answer what it has */
+	if (SV_IS_USER(sv_vcp[r].index) && svc_set_get(SV_COLOUR) < COLOUR_PRESETS)
+		cur = svc_vcp_preset(sv_vcp[r].index, svc_set_get(SV_COLOUR));
 	if (SV_VCP_LISTED(sv_vcp[r].code))
 		cur = SV_VCP_CODE(sv_vcp[r].code, cur); /* the stored value is in its range */
 	else if (sv_vcp[r].code == VCP_POWER_MODE)
@@ -208,20 +211,23 @@ static uint8_t get_vcp(void)
 }
 
 #if SILMA_COLOUR_USER
-/* a code of the user colours: the preset it leads to, then its values to the picture */
+/*
+ * the colour codes without a row: the gamma, and the restore: the defaults of all colour values,
+ * then the default preset (each default makes the user colours the preset)
+ */
 static void set_colour(void)
 {
-	uint8_t v;
+	uint8_t i;
 
 	if (ddcci.req.vcp == VCP_GAMMA) {
-		if (svc_vcp_gamma_set(ddcci.req.value))
-			svc_disp_user();
-		return;
+		i = svc_vcp_gamma_choice(ddcci.req.value);
+		if (i != SV_NONE)
+			(void)svc_set_put(SV_GAMMA, i, SV_SRC_DDC);
+	} else if (ddcci.req.vcp == VCP_RESTORE_COLOUR_DEFAULTS && ddcci.req.value != 0u) {
+		for (i = SV_COLOUR_TEMP; i <= SV_GAMMA; i++)
+			(void)svc_set_put(i, sv_default[i], SV_SRC_DDC);
+		(void)svc_set_put(SV_COLOUR, sv_default[SV_COLOUR], SV_SRC_DDC);
 	}
-	v = svc_vcp_colour_set(ddcci.req.vcp, (uint8_t)mccs_clamp(ddcci.req.value, U8_MAX),
-			       svc_set_get(SV_COLOUR));
-	if (v != SV_NONE && svc_set_put(SV_COLOUR, v, SV_SRC_DDC) == E_OK)
-		svc_disp_user();
 }
 #else
 #define set_colour() ((void)0)
@@ -244,6 +250,8 @@ static void set_vcp(void)
 	    ddcci.req.value > vcp_max(r))
 		return;
 	v = (uint8_t)mccs_clamp(ddcci.req.value, vcp_max(r));
+	if (v < sv_min[sv_vcp[r].index])
+		v = sv_min[sv_vcp[r].index];
 	if (SV_VCP_LISTED(sv_vcp[r].code)) {
 		/* a code of the list; any other: past the maximum, svc_set_put() refuses it */
 		for (v = 0u; v <= vcp_max(r); v++)

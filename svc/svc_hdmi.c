@@ -289,8 +289,11 @@ static void rx_wait_clock(void)
 {
 	uint16_t ms = rx_nosig_left();
 
-	/* power.md C3: a source gone for the no-signal time ends the CEC standby, not the saving */
-	if (RX_STANDBY && rx_since(rxp.t_nosig) >= PWR_NOSIGNAL_MS)
+	/*
+	 * power.md C3: a source gone for the no-signal time ends the CEC standby, not the saving;
+	 * OF2: nor does it end an off by the POWER key
+	 */
+	if (RX_STANDBY && !RX_KEY_OFF && rx_since(rxp.t_nosig) >= PWR_NOSIGNAL_MS)
 		rxp.st &= (uint8_t)~RXPW_STANDBY;
 	if (RX_CAN_SLEEP && (rxp.st & RXPW_DARK) != 0u) {
 		rx_sleep();
@@ -1057,25 +1060,6 @@ static uint16_t rx_watch_ms(void)
 STATIC_ASSERT(AVI_PIC_4_3 == POLICY_PIC_4_3 && AVI_PIC_16_9 == POLICY_PIC_16_9,
 	      "picture aspect ids are the AVI M1:M0 values");
 
-/*
- * design:range: the RGB range the source sends: the AVI Q1:Q0 field when it says limited or
- * full, else the default of the video format (VIC 0 = an IT timing and VIC 1 =
- * 640x480 are full, every other VIC limited); a DVI input sends no AVI and is full
- */
-static bool rx_limited(void)
-{
-	uint8_t q;
-
-	if (rx.signal != HDMIRX_SIGNAL_HDMI)
-		return false;
-	q = (uint8_t)(rx.avi[AVI_QUANT_BYTE] & AVI_QUANT_MASK);
-	if (q == AVI_QUANT_LIMITED)
-		return true;
-	if (q == AVI_QUANT_FULL)
-		return false;
-	return rx.avi[AVI_VIC_BYTE] != AVI_VIC_IT && rx.avi[AVI_VIC_BYTE] != AVI_VIC_VGA;
-}
-
 /* the measured timing, the AVI facts and the event that publish an input to the display */
 static void rx_publish(void)
 {
@@ -1094,7 +1078,10 @@ static void rx_publish(void)
 	SVC_IN_HDMI.pixel_rep = (uint8_t)((rx.avi[AVI_REPEAT_BYTE] & AVI_REPEAT_MASK) + 1u);
 	SVC_IN_HDMI.field = rx.field;
 	SVC_IN_HDMI.pic_aspect = (uint8_t)(rx.avi[AVI_PIC_BYTE] & AVI_PIC_MASK);
-	SVC_IN_HDMI.limited = rx_limited();
+	/* design:range: a DVI input sends no AVI and is full */
+	SVC_IN_HDMI.limited = false;
+	if (rx.signal == HDMIRX_SIGNAL_HDMI)
+		SVC_IN_HDMI.limited = svc_hdmi_avi_limited(rx.avi);
 	SVC_IN_HDMI.src_polarity = hdmirx_mac_sync_signs(); /* the source's: t has DE-made */
 	SVC_IN_HDMI.known = true;
 	svc_input_hdmi(rx.link_up ? EV_IN_TIMING : EV_IN_SHOW);
@@ -1104,7 +1091,7 @@ static void rx_publish(void)
 	rx.quiet = false;
 	svc_hdmi_lab_settled();
 	measure_watch_start(&rx.reference);
-	svc_hdmi_glitch_watch(rx.signal, rx.avi);
+	svc_hdmi_glitch_watch(rx.signal);
 	rx_go(RXS_LOCKED, rx_watch_ms());
 }
 
@@ -1384,7 +1371,7 @@ static void rx_st_locked(void)
 	}
 	if (vote != SVC_PATH_HDMI) {
 		measure_watch_start(&rx.reference);
-		svc_hdmi_glitch_watch(rx.signal, rx.avi);
+		svc_hdmi_glitch_watch(rx.signal);
 		if (vote == SVC_PATH_KEEP && rx.state == RXS_GLITCH) {
 			rx_go(RXS_GLITCH, rx_watch_ms()); /* the escalation time from now */
 			return;
@@ -1518,15 +1505,18 @@ static void rx_lab_act(uint8_t act)
 	}
 }
 
-#if SVC_CEC_IMAGE
+#if SVC_STANDBY_IMAGE
 /*
- * EV_CEC, and EV_KEY after a CEC Standby (spec/power/power.md C1, C4, C5): asleep, the published
- * timing goes like at a loss; awake, the receiver looks for the source at once
+ * EV_CEC, EV_POWER_KEY, and EV_KEY after a Standby (spec/power/power.md C1, C4, C5, OF1, OF3):
+ * asleep, the published timing goes like at a loss; awake, the receiver looks for the source at
+ * once
  */
-static void rx_cec(uint8_t ev)
+static void rx_standby(uint8_t ev)
 {
-	if (ev == EV_CEC && svc_cec_sleep()) {
+	if (ev == EV_POWER_KEY || (ev == EV_CEC && svc_cec_sleep())) {
 		svc_hdmi_pwr_standby();
+		if (SVC_POWER_KEY && ev == EV_POWER_KEY)
+			rxp.st |= RXPW_STANDBY | RXPW_KEYOFF; /* also when it saves already */
 		if (rx.state > RXS_WAIT_CLK && rx.state != RXS_SLEEP)
 			rx_lost(E_OK);
 		return;
@@ -1537,7 +1527,7 @@ static void rx_cec(uint8_t ev)
 		rx_wait(RX_NEXT_TICK_MS);
 }
 #else
-#define rx_cec(ev) ((void)(ev))
+#define rx_standby(ev) ((void)(ev))
 #endif
 
 /*
@@ -1560,8 +1550,9 @@ static bool rx_on_event(uint8_t ev)
 		rx_on_meas();
 		return true;
 	}
-	if (SVC_CEC_IMAGE && (ev == EV_CEC || (ev == EV_KEY && RX_STANDBY))) {
-		rx_cec(ev);
+	if ((SVC_CEC_IMAGE && ev == EV_CEC) || (SVC_POWER_KEY && ev == EV_POWER_KEY) ||
+	    (ev == EV_KEY && RX_STANDBY)) {
+		rx_standby(ev);
 		return true;
 	}
 	if (ev == EV_KEY) {

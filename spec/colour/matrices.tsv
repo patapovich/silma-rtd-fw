@@ -14,6 +14,7 @@
 # part taken off the gain code, in 1 / mtx_cut_one. Computed from typical panel data, no meter reading.
 # The colour preset sRGB (4) is a matrix in linear light instead: sRGB primaries and D65 straight to the panel, divided by its
 # largest row sum; its curves are the srgb_* rows of curves.tsv.
+# Saturation and hue (VCP 0x8A, 0x90) turn the colours about the luma of BT.709 (luma.tsv kr, kb) in the same stage: the mtx_sh_* rows.
 # The colour temperature request (VCP 0x0C, spec/ddcci/README.md "User colours") takes the same kind of cuts for the points of the
 # daylight locus mtx_temp_min .. mtx_temp_max, one row each mtx_temp_inc.
 name	value	unit	meaning
@@ -76,3 +77,7 @@ mtx_day_y2	-3.000	-	y polynomial: factor of x^2
 mtx_day_y1	2.870	-	y polynomial: factor of x
 mtx_day_y0	-0.275	-	y polynomial: constant
 mtx_cut_one	256	-	a preset takes cut / this off the gain code of a channel
+mtx_sh_max	100	-	largest saturation and hue setting
+mtx_sh_off	50	-	saturation and hue setting that changes nothing: the matrix stage off
+mtx_sh_sat_max	1.5	-	chroma factor of the largest saturation setting; 0 gives a grey picture
+mtx_sh_hue_max	30	-	turn of the hue at the ends of the setting, degrees

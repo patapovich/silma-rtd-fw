@@ -73,10 +73,14 @@ void gpio_safe_init(void)
 
 void gpio_leds(uint8_t led2, uint8_t led1)
 {
-	/* while the software PWM runs, LED2 is its driver's (spec/led.md "Green LED") */
+	/*
+	 * while the software PWM runs, LED2 is its driver's (spec/led.md "Green LED"), and LED1 too
+	 * where the backlight has the PWM of the red LED
+	 */
 	if (!LED_SOFT_IMAGE || k_led_p == 0u)
 		reg_wr(SYS_PIN_LED2_REG, reg_fval_rt(SYS_PIN_LED2_PORT57_PIN_REG, led2));
-	reg_wr(SYS_PIN_LED1_REG, reg_fval_rt(SYS_PIN_LED1_PORT56_PIN_REG, led1));
+	if (!LED_SOFT_RED || k_led_p == 0u)
+		reg_wr(SYS_PIN_LED1_REG, reg_fval_rt(SYS_PIN_LED1_PORT56_PIN_REG, led1));
 }
 
 uint8_t gpio_pin_levels(void)

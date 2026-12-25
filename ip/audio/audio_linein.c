@@ -4,15 +4,19 @@
  * Line-in converter of the chip (spec/seq/audio_linein.tsv, spec/audio/README.md S13), for a board
  * whose description lists linein among its inputs. The samples go through the volume block to the
  * DAC, so the mute and volume order of svc/svc_audio.c stays; the audio PLL at the 48 kHz clock is
- * the receiver's side (hdmirx_audio_linein()). No board has it: a compile check (make
- * AUDIO=linein), never run on a chip.
+ * the receiver's side (hdmirx_audio_linein()). No board has it: make AUDIO=linein is a compile
+ * check, and an image with it ran on PCB800869 with open inputs.
  */
 #include "board.h"
 #include "chip_fields.h"
 #include "hal/reg.h"
 #include "ip/audio/audio.h"
 
-/* power, offset cancellation and gains; the converter's own mute opens last */
+/*
+ * Power, offset cancellation, the converter's own mute, gains. The mute bits and the gain codes
+ * take effect with ad_gain_db only: written before the mute is off, it leaves every sample at 0
+ *.
+ */
 static void linein_start(void)
 {
 	board_linein_pins();
@@ -32,20 +36,21 @@ static void linein_start(void)
 		AUDIO_AD_FE_GAIN_REG_AFE_VOL_L_MASK | AUDIO_AD_FE_GAIN_REG_AFE_VOL_R_MASK,
 		AUDIO_AD_FE_GAIN_REG_AFE_VOL_L_M5DB | AUDIO_AD_FE_GAIN_REG_AFE_VOL_R_M5DB);
 	reg_upd(AUDIO_AD_PWR_REG, AUDIO_AD_PWR_INBUF_BYPASS_MASK, AUDIO_AD_PWR_INBUF_BYPASS_MASK);
+	reg_wr(AUDIO_AD_MUTE_REG, REG_FIELDS_OFF);
 	reg_upd(AUDIO_AD_GAIN_L_REG, AUDIO_AD_GAIN_L_AD_GAIN_L_MASK,
 		AUDIO_AD_GAIN_L_AD_GAIN_L_UNITY);
 	reg_upd(AUDIO_AD_GAIN_R_REG, AUDIO_AD_GAIN_R_AD_GAIN_R_MASK,
 		AUDIO_AD_GAIN_R_AD_GAIN_R_UNITY);
 	reg_upd(AUDIO_AD_GAIN_L_REG, AUDIO_AD_GAIN_L_AD_GAIN_DB_MASK,
 		AUDIO_AD_GAIN_L_AD_GAIN_DB_MASK);
-	reg_wr(AUDIO_AD_MUTE_REG, REG_FIELDS_OFF);
 }
 
 /**
  * audio_linein() - the volume block and the DAC play the line-in, or the receivers again
  * @on: 0 = the receivers, converter muted and without power; else the line-in
  *
- * See spec/seq/audio_linein.tsv. The caller has the volume at 0 and the DAC powered.
+ * See spec/seq/audio_linein.tsv. The caller has the volume at 0, the DAC powered and, for the
+ * line-in, its clock running (hdmirx_audio_linein()).
  *
  * Context: main.
  */

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Software PWM of the green LED (spec/led.md "Green LED", design:led-soft-pwm): the bytes the
+ * Software PWM of the green LED (spec/led.md "Green LED", design:led-soft-pwm), and of the red one
+ * where the backlight has its PWM0 (LED_SOFT_RED): the bytes the
  * Timer2 handler counts and the only main context writer of them. Each change runs with all
  * interrupts masked for a few instructions (design:interrupts: a register the handler and main
  * both write), never with Timer2 alone masked: the main loop never clears ET2 (spec/watchdog.md
@@ -21,6 +22,9 @@ STATIC_ASSERT(LED_SOFT_P10 > LED_SOFT_P_MAX, "the 10 % level is below the floor"
 volatile uint8_t XDATA k_led_p;
 volatile uint8_t XDATA k_led_n;
 volatile uint8_t XDATA k_led_s;
+#if LED_SOFT_RED
+volatile uint8_t XDATA k_led_pins;
+#endif
 
 /* the period held by led_soft_erase_begin(), set back by led_soft_erase_end() */
 static uint8_t XDATA led_soft_held;
@@ -40,9 +44,9 @@ uint8_t led_soft_set(uint8_t n, uint8_t p)
 	k_led_n = n;
 	k_led_s = LED_SOFT_S1;
 	if (p == 0u && n == 0u)
-		reg_wr(SYS_PIN_LED2_REG, SYS_PIN_LED2_PORT57_PIN_REG_HIGH);
+		led_soft_dark();
 	else
-		reg_wr(SYS_PIN_LED2_REG, SYS_PIN_LED2_PORT57_PIN_REG_LOW);
+		led_soft_lit();
 	EA = led_soft_ea;
 	return E_OK;
 }
@@ -54,7 +58,7 @@ void led_soft_erase_begin(void)
 	led_soft_held = k_led_p;
 	if (k_led_p != 0u) {
 		k_led_p = 0u; /* the slots hold: a pin the handler leaves alone */
-		reg_wr(SYS_PIN_LED2_REG, SYS_PIN_LED2_PORT57_PIN_REG_HIGH);
+		led_soft_dark();
 	}
 	EA = led_soft_ea;
 }

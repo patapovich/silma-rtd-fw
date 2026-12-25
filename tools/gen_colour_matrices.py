@@ -22,7 +22,10 @@ white: D65 or a point of the CIE daylight locus), divided by the largest, to the
 the part each channel loses, 1 - g in 1 / mtx_cut_one, to the nearest step.
 The colour preset sRGB is a matrix behind the input gamma, in linear light: N(panel)^-1 N(sRGB, D65), all of it divided by
 its largest row sum, so white comes out as the light of D65 on the panel with the strongest channel full. No Bradford
-adaptation and no gains: the white is exact at every grey. Its port bytes and scale go to colour_presets.h (ip/colour/srgb.c).
+adaptation and no gains: the white is exact at every grey. Its port bytes and scale go to colour_presets.h (ip/colour/sathue.c).
+Saturation s and hue h turn the picture by M = L + s cos h (I - L) + s sin h K: L = the BT.709 luma (spec/colour/luma.tsv)
+in every row, K = a quarter turn of (Cb, Cr). colour_presets.h holds L, I, K, the same behind the matrix of the preset sRGB,
+and the sine and cosine of every hue step; ip/colour/sathue.c forms the codes of a setting, sathue() here does the same.
 --check compares the committed files with a fresh generation (whitespace ignored). --show prints each matrix, its
 codes and the port bytes.
 """
@@ -41,6 +44,7 @@ import cfmt  # noqa: E402
 
 SPEC = os.path.join('spec', 'colour', 'matrices.tsv')
 PIPE = os.path.join('spec', 'colour', 'pipe.tsv')
+LUMA = os.path.join('spec', 'colour', 'luma.tsv')
 HDR_C = '// SPDX-License-Identifier: GPL-2.0-or-later\n/* Copyright (C) 2026 The Silma authors */\n'
 HDR_H = '/* SPDX-License-Identifier: GPL-2.0-or-later */\n/* Copyright (C) 2026 The Silma authors */\n'
 GUARD = 'SILMA_IP_COLOUR_COLOUR_MATRICES_H'
@@ -190,12 +194,13 @@ def port_bytes(p, c):
 
 
 def stage(p, c, one, rgb):
-    """the stage on a 12-bit pixel: sum rounded half up once, clamp, no offset"""
-    top = int(p['matrix_out_max'])
+    """the stage on a 12-bit pixel: each product cut to 1 / matrix_ig_prod_step code
+    , the sum rounded half up once, clamp, no offset"""
+    top, cut = int(p['matrix_out_max']), int(p['matrix_ig_prod_step'])
     out = []
     for i in range(3):
-        s = sum(c[i][j] * rgb[j] for j in range(3))
-        out.append(max(0, min(top, rgb[i] + (2 * s + one) // (2 * one))))
+        s = sum(c[i][j] * rgb[j] * cut // one for j in range(3))
+        out.append(max(0, min(top, rgb[i] + (2 * s + cut) // (2 * cut))))
     return out
 
 
@@ -291,6 +296,79 @@ def gen_temps(p):
                 ', '.join('%du' % v for v in near)))
 
 
+def luma(p):
+    """(L, K): the BT.709 luma in every row; a quarter turn of the colour differences as RGB to RGB"""
+    env = {r[0]: r[1] for r in rows(LUMA)[0]}
+    kr, kb = (float(env[k]) / float(env['scale']) for k in ('kr', 'kb'))
+    kg, r_cr, b_cb = 1 - kr - kb, 2 * (1 - kr), 2 * (1 - kb)
+    ycc = [[kr, kg, kb], [-kr / b_cb, -kg / b_cb, .5], [.5, -kg / r_cr, -kb / r_cr]]
+    rgb = [[1, 0, r_cr], [1, -kb * b_cb / kg, -kr * r_cr / kg], [1, b_cb, 0]]
+    return [ycc[0]] * 3, mmul(rgb, mmul([[0, 0, 0], [0, 0, -1], [0, 1, 0]], ycc))
+
+
+def sathue_tables(p):
+    """(the parts L, I, K on signal codes and behind the sRGB matrix, as codes; the sine and 1 - cosine of every hue
+    step), all in 1 / mtx_one_s0_11"""
+    if (p['mtx_sh_off'], p['mtx_sh_max'], p['mtx_sh_sat_max']) != (50, 100, 1.5):
+        die('ip/colour/sathue.c takes the settings 0 .. 50 .. 100 as saturation 0 .. 1 .. 1.5')
+    one = p['mtx_one_s0_11']
+    lum, turn = luma(p)
+    unit = [[float(i == j) for j in range(3)] for i in range(3)]
+
+    def codes(m):
+        return [[int(math.floor(v * one + 0.5)) for v in r] for r in m]
+    full = srgb(p)[0]
+    base = [[codes(m) for m in (lum, unit, turn)], [codes(mmul(full, m)) for m in (lum, unit, turn)]]
+    if any(sum(r) != one for r in base[0][0]) or any(sum(r) for r in base[0][2]):
+        die('saturation and hue: a rounded row does not keep a grey')
+    steps = [math.radians(p['mtx_sh_hue_max']) * k / p['mtx_sh_off'] for k in range(int(p['mtx_sh_off']) + 1)]
+    sine = [int(math.floor(math.sin(a) * one + 0.5)) for a in steps]
+    drop = [int(math.floor((1 - math.cos(a)) * one / 2 + 0.5)) for a in steps]
+    if max(drop) > 0xFF:
+        die('saturation and hue: 1 - cosine does not fit a byte')
+    return base, sine, drop
+
+
+def sathue(p, sat, hue, cut=(0, 0, 0), black=(0, 0, 0), chain=False):
+    """the port bytes of a setting as ip/colour/sathue.c forms them: @cut the gain cuts of the white, @black the black
+    levels less their zero (both in this matrix), @chain behind the input gamma with the matrix of the preset sRGB"""
+    base, sine, drop = sathue_tables(p)
+    lo, hi = int(p['mtx_code_min']), int(p['mtx_code_max'])
+    s, h = (sat * 2 if sat <= 50 else sat + 50), abs(hue - 50)
+    a, b = (s * (2048 - 2 * drop[h]) + 50) // 100, (s * sine[h] + 50) // 100
+    if hue < 50:
+        b = -b
+    m, d, o = base[chain], [256 - c for c in cut], [[0] * 3 for _ in range(3)]
+    for i in range(3):
+        for j in range(3):
+            v = ((2048 - a) * m[0][i][j] + a * m[1][i][j] + b * m[2][i][j] + 1024) >> 11
+            v = v - 2048 * (i == j) if chain else (v * d[i] + 128) >> 8
+            o[i][j] = max(lo, min(hi, v))
+        if not chain:
+            o[i][i] = max(lo, min(hi, 8 * d[i] - 2048 - sum(o[i][j] for j in range(3) if j != i)))
+    out = port_bytes(p, o)[:18]
+    for i in range(3):
+        w = (black[i] << 2) & int(p['matrix_ofs_mask'])
+        out += [w >> 8, w & 0xFF]
+    return out
+
+
+def gen_sathue(p):
+    """the defines of saturation and hue"""
+    base, sine, drop = sathue_tables(p)
+    parts = ', '.join('{ %s }' % ', '.join('{ %s }' % ', '.join('{ %s }' % ', '.join('%d' % v for v in r) for r in m)
+                                          for m in f) for f in base)
+    return ('/*\n * saturation and hue (design:colour "Saturation and hue"): the settings 0 .. COLOUR_SATHUE_MAX, no change\n'
+            ' * at COLOUR_SATHUE_OFF; the matrices L (luma in every row), I and K (a quarter turn of the colour\n'
+            ' * differences) on signal codes, then behind the matrix of COLOUR_PRESET_SRGB; the sine and half of\n'
+            ' * 1 - cosine of each hue step from the middle; all in 1 / COLOUR_SATHUE_ONE\n */\n'
+            '#define COLOUR_SATHUE_OFF %du\n#define COLOUR_SATHUE_MAX %du\n#define COLOUR_SATHUE_ONE %du\n'
+            '#define COLOUR_SATHUE_SCALE P00_68_SRGB_PRECI_S0_11\n'
+            '#define COLOUR_SATHUE_BASE { %s }\n#define COLOUR_SATHUE_SINE { %s }\n#define COLOUR_SATHUE_DROP { %s }' % (
+                p['mtx_sh_off'], p['mtx_sh_max'], p['mtx_one_s0_11'], parts,
+                ', '.join('%du' % v for v in sine), ', '.join('%du' % v for v in drop)))
+
+
 def gen_presets(p):
     names = '\n'.join('\tCOLOUR_PRESET_%s, /* %s */' % (n, c) for n, _, c in whites(p))
     vals = '\n'.join('#define COLOUR_PRESET_CUT_%s { %s }' % (n, ', '.join('%du' % v for v in cuts(p, w)))
@@ -312,10 +390,10 @@ def gen_presets(p):
             '#ifndef %s\n#define %s\n\n'
             '/* the values of the stored setting colour (spec/settings/values.tsv) */\n'
             'enum colour_preset {\n%s\n\tCOLOUR_PRESETS,\n'
-            '\t/* the gains and black levels of DDC/CI: live only, no stored value */\n'
+            '\t/* the gains and black levels of DDC/CI: the store rows gain_red .. */\n'
             '\tCOLOUR_PRESET_USER = COLOUR_PRESETS\n};\n\n'
-            '/* a channel keeps gain code x (this - cut) / this; the cuts in the order of the gain port, R G B */\n#define COLOUR_PRESET_CUT_ONE %du\n#define COLOUR_PRESET_CHANNELS 3u\n%s\n\n%s\n\n%s\n\n#endif /* %s */\n'
-            % (guard, guard, names, one, vals, gen_temps(p), mat, guard))
+            '/* a channel keeps gain code x (this - cut) / this; the cuts in the order of the gain port, R G B */\n#define COLOUR_PRESET_CUT_ONE %du\n#define COLOUR_PRESET_CHANNELS 3u\n%s\n\n%s\n\n%s\n\n%s\n\n#endif /* %s */\n'
+            % (guard, guard, names, one, vals, gen_temps(p), mat, gen_sathue(p), guard))
 
 
 def gen_h(res):
@@ -363,6 +441,25 @@ PIXELS = ((4080, 0, 0), (0, 4080, 0), (0, 0, 4080), (4080, 4080, 0), (0, 4080, 4
           (2048, 2048, 2048), (3000, 1200, 400), (400, 1600, 3600))
 
 
+# settings of the saturation / hue vectors: saturation, hue, cuts, black levels less their zero, behind the sRGB matrix
+TURNS = ((50, 75, (0, 0, 0), (0, 0, 0), False), (0, 50, (0, 0, 0), (0, 0, 0), False), (100, 50, (0, 0, 0), (0, 0, 0), False),
+         (75, 25, (0, 26, 62), (0, 0, 0), False), (100, 100, (40, 21, 0), (0, 0, 0), False),
+         (0, 0, (0, 48, 104), (10, -20, 127), False), (100, 50, (0, 48, 104), (-128, 5, 0), False),
+         (100, 0, (255, 0, 128), (127, -128, 1), False), (51, 50, (0, 255, 0), (0, 0, 0), False),
+         (75, 50, (0, 0, 0), (0, 0, 0), True), (0, 50, (0, 0, 0), (0, 0, 0), True),
+         (100, 100, (0, 0, 0), (0, 0, 0), True), (49, 0, (0, 0, 0), (0, 0, 0), True))
+
+
+def gen_turns(p):
+    return ('/*\n * saturation and hue: the settings, the cuts, the black levels less their zero, whether behind the sRGB\n'
+            ' * matrix, then the 24 port bytes\n */\n'
+            '#define MTX_VEC_TURNS %du\n\nstatic const struct {\n\tuint8_t sat;\n\tuint8_t hue;\n\tuint8_t cut[3];\n'
+            '\tint8_t black[3];\n\tuint8_t chain;\n\tuint8_t bytes[MTX_VEC_BYTES];\n} mtx_vec_turn[MTX_VEC_TURNS] = {\n%s\n};\n\n' % (
+                len(TURNS), ',\n'.join('\t{ %du, %du, { %s }, { %s }, %du, { %s }, }' % (
+                    s, h, ', '.join('%du' % v for v in c), ', '.join('%d' % v for v in b), ch,
+                    ', '.join('0x%02Xu' % v for v in sathue(p, s, h, c, b, ch))) for s, h, c, b, ch in TURNS)))
+
+
 def gen_vec(p, res):
     byts = ',\n'.join('\t{ %s }' % ', '.join('0x%02Xu' % b for b in port_bytes(p, r[7])) for r in res)
     outs = ',\n'.join('\t{ %s }' % ', '.join('{ %s }' % ', '.join('%du' % v for v in stage(p, r[7], r[6], px))
@@ -376,9 +473,9 @@ def gen_vec(p, res):
             '#define MTX_VEC_PRESETS %du\n#define MTX_VEC_BYTES 24u\n#define MTX_VEC_PIXELS %du\n\n'
             'static const uint8_t mtx_vec_bytes[MTX_VEC_PRESETS][MTX_VEC_BYTES] = {\n%s\n};\n\n'
             'static const uint16_t mtx_vec_pixel[MTX_VEC_PIXELS][3] = { %s };\n\n'
-            'static const uint16_t mtx_vec_out[MTX_VEC_PRESETS][MTX_VEC_PIXELS][3] = {\n%s\n};\n\n'
+            'static const uint16_t mtx_vec_out[MTX_VEC_PRESETS][MTX_VEC_PIXELS][3] = {\n%s\n};\n\n%s'
             '#endif /* SILMA_TESTS_HOST_COLOUR_MATRIX_VECTORS_H */\n'
-            % (len(res), len(PIXELS), byts, pix, outs))
+            % (len(res), len(PIXELS), byts, pix, outs, gen_turns(p)))
 
 
 def squash(t):

@@ -9,7 +9,8 @@
  * Breathing 32 steps of 125 ms from the top of the breath; the fixed looks (BOOT, HOLDOFF, SAFE)
  * keep their colours and Swap; a value change shows at once without a posted event; a steady look
  * starts no timer and ignores a timer left by the look before; the store's ranges and defaults
- * (spec/settings/values.tsv) match the encoding.
+ * (spec/settings/values.tsv) match the encoding. Built with SILMA_LED1_SOFT too (BACKLIGHT=hw-pwm,
+ * spec/led.md "Red LED without PWM0"): the red LED then has the slot fraction of the green one.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -25,6 +26,8 @@
 #define SILMA_KERNEL_KSHARED_H
 extern volatile uint8_t XDATA st_blk[ST_SIZE];
 volatile uint8_t XDATA st_blk[ST_SIZE];
+/* the pins of the slots, used where the red LED takes them too (hal/led_soft.h) */
+volatile uint8_t XDATA k_led_pins;
 
 #include "svc/svc_led.c"
 #include "lib/settings_values.c" /* the store's ranges and defaults (generated) */
@@ -54,6 +57,7 @@ void k_timer_start(uint8_t id, uint16_t ms)
 	tmr_starts++;
 }
 
+#if !LED_SOFT_RED
 void led_pwm_on(uint16_t duty)
 {
 	if (duty == 0u || duty >= LED_PWM_PERIOD)
@@ -67,6 +71,15 @@ void led_pwm_off(uint8_t lit)
 	red = lit ? RED_LIT : 0u;
 	pin_calls++;
 }
+#endif
+
+/* the red pin of a slot fraction as the PWM0 duty of the same light */
+static uint16_t red_slots(uint8_t n, uint8_t p)
+{
+	if (p == 0u)
+		return n != 0u ? RED_LIT : 0u;
+	return (uint16_t)((unsigned int)LED_PWM_PERIOD * n / p);
+}
 
 uint8_t led_soft_set(uint8_t n, uint8_t p)
 {
@@ -77,6 +90,13 @@ uint8_t led_soft_set(uint8_t n, uint8_t p)
 	}
 	grn_n = n;
 	grn_p = p;
+#if LED_SOFT_RED
+	red = (k_led_pins & LED_SOFT_PIN_RED) ? red_slots(n, p) : 0u;
+	if (!(k_led_pins & LED_SOFT_PIN_GREEN)) {
+		grn_n = 0u;
+		grn_p = 0u;
+	}
+#endif
 	pin_calls++;
 	return E_OK;
 }
@@ -141,13 +161,19 @@ static int pins_are(uint8_t c, uint8_t swap, uint8_t lv, uint8_t k)
 {
 	int r_lit, g_lit;
 	uint8_t wn, wp;
+	uint16_t wr;
 
 	if (swap && c < LED_COL_BOTH)
 		c = (uint8_t)(c ^ 1u);
 	r_lit = c == LED_COL_RED || c == LED_COL_BOTH;
 	g_lit = c == LED_COL_GREEN || c == LED_COL_BOTH;
+	wr = red_want(r_lit, dens[lv], k);
+	if (LED_SOFT_RED) {
+		grn_want(r_lit, dens[lv], k, &wn, &wp);
+		wr = red_slots(wn, wp);
+	}
 	grn_want(g_lit, dens[lv], k, &wn, &wp);
-	return red == red_want(r_lit, dens[lv], k) && grn_n == wn && grn_p == wp;
+	return red == wr && grn_n == wn && grn_p == wp;
 }
 
 static const uint8_t ev_of[LED_U_COUNT] = { EV_LED_ACTIVE, EV_RUN, EV_LED_SAVE };

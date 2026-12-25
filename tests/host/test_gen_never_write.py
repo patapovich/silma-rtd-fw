@@ -137,7 +137,7 @@ for a in (0x1036, 0x1038):
     r = rule_at(a)
     check(r['key'] == 'M1A.EDPPINS' and r['only_in'] == {'0x03': ['_edptx_pins_init']}, 'P10_%02X only 0x03' % (a & 0xFF))
 for a, k in ((0x24A0, 'M1A.EFUSE.LOCK'), (0x24A4, 'M1A.EFUSE.ADDR'), (0x24B5, 'M1A.EFUSE.ADDR'),
-             (0xFF3A, 'M1A.PWM'), (0xFF53, 'M1A.PWM')):
+             (0xFF3A, 'M1A.PWM'), (0xFF3C, 'M1A.PWM'), (0xFF52, 'M1A.PWM')):
     r = rule_at(a)
     check(r and r['key'] == k and r['kind'] == 'refuse', '0x%04X never written (%s)' % (a, k))
 # the boot read, the DEBUG dump C5 4C (BL-159b) and the USB-C port's trims (spec/seq/typec_trim.tsv)
@@ -248,6 +248,10 @@ for p in pins:
               'the pin table names (%s)' % (a, p['silma']))
 check(rule_at(0x0FFF) is None and rule_at(0x105E) is None, 'PIN.UNUSED ends with the pin function registers')
 check(rule_at(0x101E)['only_in'] == {'0x05': ['_led_pwm_on']}, 'pin 45: PWM0 only in the LED PWM start')
+r = rule_at(0x1032)
+check(r['key'] == 'M1A.PWM' and r['kind'] == 'one_of' and r['values'] == [] and
+      r['only_in'] == {'0x04': ['_bl_pwm_ready'], '0x00': ['_bl_pwm_end']},
+      'pin 80: PWM0 open drain and input only, by the backlight driver only, never push-pull (BL-170)')
 check(rule_at(0x1045)['kind'] == 'rmw' and rule_at(0x1045)['only_in'] == {'_hdmirx_mac_init': [[0x01, 0x00]]},
       'P10_45: bit 0 = 0 only, in the receiver MAC init')
 check(rule_at(0x1046)['kind'] == 'funcs' and rule_at(0x1046)['only_in'] == {'*': ['_trim_bmc']},
@@ -310,7 +314,8 @@ if nw:
                                (0x1024, 'BL.PIN', 'one_of', [0x02]), (0x1033, 'HPD.PIN', 'one_of', [0x02]),
                                (0xFE19, 'R1.WP', 'one_of', []), (0x1029, 'R1.WP.PIN', 'one_of', []), (0xFE20, 'GA.SUPPLY', 'one_of', []),
                                (0xFE21, 'PORT.UNUSED', 'refuse', []), (0x1031, 'PIN.UNUSED', 'refuse', []),
-                               (0x100A, 'R1.PIN.DDC1_SCL', 'refuse', []), (0xFE87, 'R1.IIC1.ADDR', 'one_of', [0x3C]),
+                               (0x100A, 'R1.PIN.DDC1_SCL', 'refuse', []), (0x100C, 'KEY.PIN', 'one_of', [0x03]),
+                               (0x100D, 'KEY.PIN', 'one_of', [0x03]), (0x100E, 'PIN.UNUSED', 'refuse', []), (0xFE87, 'R1.IIC1.ADDR', 'one_of', [0x3C]),
                                (0x00F0, 'M1A.GAOFF', 'rmw', []), (0x00F1, 'M1A.OTHERGROUPS', 'refuse', []),
                                (0x1025, 'BL.PWM.PIN', 'one_of', []), (0xFF3A, 'M1A.PWM', 'refuse', []), (0xFF3B, 'M1A.PWM', 'refuse', []),
                                (0xFF3D, 'M1A.PWM', 'refuse', []), (0xFF44, 'M1A.PWM', 'refuse', []), (0xFF45, 'M1A.PWM', 'one_of', []),

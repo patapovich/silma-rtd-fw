@@ -75,11 +75,26 @@
 	reg_upd(MCU_PWM_ENABLE_REG, PWM_FLD(PWM_ENABLE_, ch, _EN_MASK), \
 		PWM_FLD(PWM_ENABLE_, ch, _EN_OFF))
 
+/*
+ * PWM0 as the steps above take it, whatever the block held before: no first divider, 12 bits, no
+ * restart at a frame, a duty in force by the write of its high byte. hal/led_pwm.c leaves these at
+ * their reset values (spec/led.md)
+ */
+#define pwm0_plain()                                                                  \
+	(reg_upd(MCU_PWM_DIV1_REG, MCU_PWM_DIV1_PWM0_DIV1_MASK, REG_FIELDS_OFF),      \
+	 reg_upd(MCU_PWM_DUTY_WIDTH_REG, MCU_PWM_DUTY_WIDTH_PWM0_DUTY_8BIT_MASK,      \
+		 MCU_PWM_DUTY_WIDTH_PWM0_DUTY_8BIT_BITS12),                           \
+	 reg_upd(MCU_PWM_FRAME_RESET_REG, MCU_PWM_FRAME_RESET_PWM0_FRAME_RST_MASK,    \
+		 MCU_PWM_FRAME_RESET_PWM0_FRAME_RST_OFF),                             \
+	 reg_upd(MCU_PWM_ENABLE_REG,                                                  \
+		 MCU_PWM_ENABLE_WIDTH_DBUF_MASK | MCU_PWM_ENABLE_LOW_NIBBLE_OFF_MASK, \
+		 REG_FIELDS_OFF))
+
 #ifdef MCU_PWM_COUNT_MODE_REG
 /*
  * PWM5 as the steps above take it, whatever the block held before: no first divider, 12 bits, no
  * restart at a frame, a duty and not a count, its output not a gate of another channel, a duty in
- * force by the write of its high byte. (PWM0 has all of it at reset: spec/led.md.)
+ * force by the write of its high byte
  */
 #define pwm5_plain()                                                                  \
 	(reg_upd(MCU_PWM45_DIV1_REG, MCU_PWM45_DIV1_PWM5_DIV1_MASK, REG_FIELDS_OFF),  \

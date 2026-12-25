@@ -9,7 +9,7 @@
 MODULES_KEY := $(if $(filter 1,$(DEBUG)),$(if $(filter 1,$(SILMA_LAB)),lab,$(if $(filter 1,$(SILMA_DP)),dp,debug)),$(if $(filter 1,$(SILMA_DP)),release-dp,release))
 MODULES_KEY := $(if $(filter 0,$(SILMA_CLK_RUN)),$(if $(filter release,$(MODULES_KEY)),xtal,$(MODULES_KEY)-xtal),$(MODULES_KEY))
 MODULES_KEY := $(MODULES_KEY)$(if $(filter 1-0,$(DEBUG)-$(SILMA_LAB)),$(addprefix -,$(filter-out dac,$(AUDIO))))
-MODULES_KEY := $(addsuffix -,$(filter rl6432,$(CHIP)))$(MODULES_KEY)
+MODULES_KEY := $(addsuffix -,$(filter rl6432,$(CHIP)))$(MODULES_KEY)$(if $(filter 1-hw-pwm,$(SILMA_BL_PWM)-$(BACKLIGHT)),-hwpwm)
 
 ifeq ($(MODULES_KEY),release)
 CSRCS := \
@@ -125,7 +125,7 @@ CSRCS := \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/srgb.c \
-	ip/colour/srgb_matrix.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
@@ -233,7 +233,6 @@ BANK5_SRCS := \
 	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
-	ip/colour/srgb_matrix.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
@@ -270,6 +269,7 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
 	lib/mccs_caps.c
@@ -405,7 +405,7 @@ CSRCS := \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/srgb.c \
-	ip/colour/srgb_matrix.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
@@ -510,7 +510,6 @@ BANK5_SRCS := \
 	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
-	ip/colour/srgb_matrix.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
@@ -545,6 +544,7 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
 	lib/mccs_caps.c
@@ -707,7 +707,7 @@ CSRCS := \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/srgb.c \
-	ip/colour/srgb_matrix.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
@@ -834,7 +834,6 @@ BANK5_SRCS := \
 	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
-	ip/colour/srgb_matrix.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
@@ -847,7 +846,6 @@ BANK6_SRCS := \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
-	ip/colour/shp_dbg.c \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
@@ -881,6 +879,7 @@ BANK7_SRCS := \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
+	ip/colour/shp_dbg.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -890,6 +889,7 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
 	lib/mccs_caps.c
@@ -922,8 +922,7 @@ BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
-	ip/colour/colour_matrices.c \
-	ip/colour/shp_dbg.c,$(BANK6_SRCS))
+	ip/colour/colour_matrices.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
@@ -934,6 +933,7 @@ BANK6_SRCS += \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c
 BANK7_SRCS := $(filter-out \
 	svc/svc_ir.c \
@@ -944,8 +944,10 @@ BANK7_SRCS := $(filter-out \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
+	ip/colour/shp_dbg.c \
 	ip/osd/osd_bar.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
 	svc/svc_upd.c \
@@ -1094,7 +1096,7 @@ CSRCS := \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/srgb.c \
-	ip/colour/srgb_matrix.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
@@ -1218,7 +1220,6 @@ BANK5_SRCS := \
 	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
-	ip/colour/srgb_matrix.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
@@ -1230,7 +1231,6 @@ BANK6_SRCS := \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
-	ip/colour/shp_dbg.c \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
@@ -1263,6 +1263,7 @@ BANK7_SRCS := \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
+	ip/colour/shp_dbg.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -1272,6 +1273,7 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
 	lib/mccs_caps.c
@@ -1304,8 +1306,7 @@ BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
-	ip/colour/colour_matrices.c \
-	ip/colour/shp_dbg.c,$(BANK6_SRCS))
+	ip/colour/colour_matrices.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
@@ -1316,6 +1317,7 @@ BANK6_SRCS += \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c
 BANK7_SRCS := $(filter-out \
 	svc/svc_ir.c \
@@ -1326,8 +1328,10 @@ BANK7_SRCS := $(filter-out \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
+	ip/colour/shp_dbg.c \
 	ip/osd/osd_bar.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
 	svc/svc_upd.c \
@@ -1445,7 +1449,7 @@ CSRCS := \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/srgb.c \
-	ip/colour/srgb_matrix.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
@@ -1570,7 +1574,6 @@ BANK5_SRCS := \
 	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
-	ip/colour/srgb_matrix.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
@@ -1609,6 +1612,7 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
 	lib/mccs_caps.c
@@ -1719,7 +1723,7 @@ CSRCS := \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/srgb.c \
-	ip/colour/srgb_matrix.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
@@ -1843,7 +1847,6 @@ BANK5_SRCS := \
 	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
-	ip/colour/srgb_matrix.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
@@ -1881,6 +1884,7 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
 	lib/mccs_caps.c
@@ -2008,7 +2012,7 @@ CSRCS := \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/srgb.c \
-	ip/colour/srgb_matrix.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
@@ -2150,7 +2154,6 @@ BANK5_SRCS := \
 	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
-	ip/colour/srgb_matrix.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
@@ -2196,6 +2199,7 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	lib/bl_duty.c \
 	svc/svc_vcp.c \
@@ -2332,7 +2336,7 @@ CSRCS := \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/srgb.c \
-	ip/colour/srgb_matrix.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
@@ -2472,7 +2476,6 @@ BANK5_SRCS := \
 	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
-	ip/colour/srgb_matrix.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
@@ -2518,6 +2521,7 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
 	lib/mccs_caps.c \
@@ -2650,7 +2654,7 @@ CSRCS := \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/srgb.c \
-	ip/colour/srgb_matrix.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
@@ -2782,7 +2786,6 @@ BANK5_SRCS := \
 	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
-	ip/colour/srgb_matrix.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
@@ -2796,6 +2799,7 @@ BANK6_SRCS := \
 	svc/svc_osd_live.c \
 	lib/panel_facts.c \
 	ip/edp/edp_stream.c \
+	ip/colour/sathue.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -2954,7 +2958,7 @@ CSRCS := \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/srgb.c \
-	ip/colour/srgb_matrix.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
@@ -3084,7 +3088,6 @@ BANK5_SRCS := \
 	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
-	ip/colour/srgb_matrix.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
@@ -3098,6 +3101,7 @@ BANK6_SRCS := \
 	svc/svc_osd_live.c \
 	lib/panel_facts.c \
 	ip/edp/edp_stream.c \
+	ip/colour/sathue.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -3282,7 +3286,7 @@ CSRCS := \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/srgb.c \
-	ip/colour/srgb_matrix.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
@@ -3409,7 +3413,6 @@ BANK5_SRCS := \
 	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
-	ip/colour/srgb_matrix.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
@@ -3422,7 +3425,6 @@ BANK6_SRCS := \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
-	ip/colour/shp_dbg.c \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
@@ -3456,6 +3458,7 @@ BANK7_SRCS := \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
+	ip/colour/shp_dbg.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -3465,6 +3468,7 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
 	lib/mccs_caps.c
@@ -3497,8 +3501,7 @@ BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
-	ip/colour/colour_matrices.c \
-	ip/colour/shp_dbg.c,$(BANK6_SRCS))
+	ip/colour/colour_matrices.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
@@ -3509,6 +3512,7 @@ BANK6_SRCS += \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c
 BANK7_SRCS := $(filter-out \
 	svc/svc_ir.c \
@@ -3519,8 +3523,10 @@ BANK7_SRCS := $(filter-out \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
+	ip/colour/shp_dbg.c \
 	ip/osd/osd_bar.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
 	svc/svc_upd.c \
@@ -3674,7 +3680,7 @@ CSRCS := \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/srgb.c \
-	ip/colour/srgb_matrix.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
@@ -3801,7 +3807,6 @@ BANK5_SRCS := \
 	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
-	ip/colour/srgb_matrix.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
@@ -3814,7 +3819,6 @@ BANK6_SRCS := \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
-	ip/colour/shp_dbg.c \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
@@ -3850,6 +3854,7 @@ BANK7_SRCS := \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
+	ip/colour/shp_dbg.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -3859,6 +3864,7 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
 	lib/mccs_caps.c
@@ -3891,8 +3897,7 @@ BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
-	ip/colour/colour_matrices.c \
-	ip/colour/shp_dbg.c,$(BANK6_SRCS))
+	ip/colour/colour_matrices.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
@@ -3903,6 +3908,7 @@ BANK6_SRCS += \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c
 BANK7_SRCS := $(filter-out \
 	svc/svc_ir.c \
@@ -3913,8 +3919,10 @@ BANK7_SRCS := $(filter-out \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
+	ip/colour/shp_dbg.c \
 	ip/osd/osd_bar.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
 	svc/svc_upd.c \
@@ -4052,7 +4060,7 @@ CSRCS := \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/srgb.c \
-	ip/colour/srgb_matrix.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
@@ -4173,7 +4181,6 @@ BANK5_SRCS := \
 	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
-	ip/colour/srgb_matrix.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
@@ -4186,7 +4193,6 @@ BANK6_SRCS := \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
-	ip/colour/shp_dbg.c \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
@@ -4211,6 +4217,7 @@ BANK7_SRCS := \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
+	ip/colour/shp_dbg.c \
 	ip/osd/osd_bar.c \
 	ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -4220,6 +4227,7 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
 	lib/mccs_caps.c
@@ -4252,8 +4260,7 @@ BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
-	ip/colour/colour_matrices.c \
-	ip/colour/shp_dbg.c,$(BANK6_SRCS))
+	ip/colour/colour_matrices.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
@@ -4264,6 +4271,7 @@ BANK6_SRCS += \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c
 BANK7_SRCS := $(filter-out \
 	svc/svc_ir.c \
@@ -4274,8 +4282,10 @@ BANK7_SRCS := $(filter-out \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
+	ip/colour/shp_dbg.c \
 	ip/osd/osd_bar.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
 	svc/svc_upd.c \
@@ -4289,7 +4299,1296 @@ MODULES_BL_PWM := 1
 MODULES_EXTRAS := 1
 endif
 
-ifeq ($(MODULES_KEY),rl6432-release)
+ifeq ($(MODULES_KEY),release-hwpwm)
+CSRCS := \
+	kernel/init.c \
+	kernel/sched.c \
+	kernel/bootrec.c \
+	kernel/wdt.c \
+	kernel/xram_abs.c \
+	kernel/isr_timer2.c \
+	kernel/isr_exint0.c \
+	kernel/isr_exint1.c \
+	kernel/isr_int2_wdt.c \
+	hal/reg.c \
+	board/$(BOARD)/gpio.c \
+	hal/clk.c \
+	hal/delay.c \
+	hal/clk_pll.c \
+	hal/led_soft.c \
+	hal/bl_hw.c \
+	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	board/$(BOARD)/edid_feat.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio_set.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	board/$(BOARD)/audio_out.c \
+	ip/ddc/ddc.c \
+	ip/dbgslave/dbgslave.c \
+	ip/pwr/pwr_group.c \
+	ip/osd/osd.c \
+	variant/audio/ip/osd/osd_tiles.c \
+	ip/osd/osd_tile_read.c \
+	ip/osd/osd_bar.c \
+	variant/audio/ip/osd/osd_letters.c \
+	ip/osd/osd_text.c \
+	variant/audio/ip/osd/osd_pool.c \
+	ip/osd/osd_pool_read.c \
+	variant/audio/ip/osd/osd_pool4.c \
+	ip/osd/osd_pool4_read.c \
+	variant/audio/ip/osd/osd_pool7.c \
+	ip/osd/osd_pool7_read.c \
+	svc/svc_osd.c \
+	svc/svc_osd_live.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	board/$(BOARD)/keys_cfg.c \
+	svc/svc_keys.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/audio/board/$(BOARD)/menu_cfg.c \
+	svc/svc_bl.c \
+	ip/edp/edp_clk.c \
+	ip/edp/edp_phy.c \
+	ip/edp/edp_lt.c \
+	ip/edp/edp_video.c \
+	ip/edp/aux.c \
+	lib/bootrec_calc.c \
+	lib/dp_link.c \
+	lib/work_arena.c \
+	svc/svc_boot.c \
+	svc/svc_led.c \
+	svc/svc_clk.c \
+	svc/svc_status.c \
+	svc/svc_panel.c \
+	svc/svc_panel_lt.c \
+	svc/svc_panel_power.c \
+	svc/svc_panel_jobs.c \
+	svc/svc_panel_psave.c \
+	board/$(BOARD)/edid_bytes.c \
+	panel/$(PANEL).c \
+	lib/seq.c \
+	chip/$(CHIP)/seq_tables.c \
+	lib/tmds_rate.c \
+	lib/disp_tune.c \
+	lib/video_timing.c \
+	lib/link_quality.c \
+	chip/$(CHIP)/chip.c \
+	ip/hdmi_rx/clkdet.c \
+	ip/hdmi_rx/phy_$(CHIP).c \
+	ip/hdmi_rx/mac.c \
+	ip/hdcp/hdcp_rx.c \
+	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_bands.c \
+	chip/$(CHIP)/scaler_coef.c \
+	svc/svc_hdmi.c \
+	svc/svc_hdmi_glitch.c \
+	svc/svc_hdmi_lq.c \
+	svc/svc_hdmi_learn.c \
+	lib/cdr_learn.c \
+	svc/svc_hdmi_pwr.c \
+	svc/svc_disp.c \
+	svc/svc_disp_boot.c \
+	lib/disp_plan.c \
+	lib/info_calc.c \
+	lib/panel_facts.c \
+	svc/svc_panel_facts.c \
+	lib/long_div.c \
+	lib/mode_policy.c \
+	ip/edp/edp_stream.c \
+	svc/svc_panel_stream.c \
+	ip/scaler/scaler.c \
+	svc/svc_disp_pic.c \
+	ip/colour/csc.c \
+	ip/colour/sharp.c \
+	ip/colour/contrast.c \
+	ip/colour/srgb.c \
+	ip/colour/sathue.c \
+	ip/colour/colour_srgb.c \
+	ip/colour/dither.c \
+	ip/colour/dither_tables.c \
+	ip/dpll/dpll_nf.c \
+	ip/dpll/dpll_fit.c \
+	panel/panel.c \
+	svc/svc_disp_sleep.c \
+	svc/svc_clk_sleep.c \
+	board/$(BOARD)/hdmi.c \
+	ip/dbgslave/dbgslave_ci.c \
+	lib/settings_log.c \
+	lib/settings_values.c \
+	lib/mccs.c \
+	svc/svc_set.c \
+	svc/svc_vcp.c \
+	lib/mccs_caps.c \
+	svc/svc_ddcci.c \
+	ip/flash/flash.c
+ASRCS := \
+	kernel/vectors.s \
+	kernel/vec_timer1_off.s \
+	kernel/vec_core_off.s \
+	kernel/crt0.s \
+	hal/spin.s \
+	kernel/tick.s \
+	kernel/idle.s \
+	kernel/xcopy.s \
+	kernel/bootmark.s \
+	kernel/bankcall.s
+HICODE_SRCS := \
+	svc/svc_audio_ev.c \
+	lib/seq.c \
+	chip/$(CHIP)/chip.c \
+	ip/hdmi_rx/phy_$(CHIP).c \
+	ip/hdmi_rx/mac.c \
+	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_bands.c \
+	svc/svc_hdmi.c \
+	svc/svc_hdmi_glitch.c \
+	svc/svc_hdmi_lq.c \
+	svc/svc_disp_boot.c \
+	ip/edp/edp_stream.c \
+	svc/svc_panel_stream.c \
+	panel/panel.c \
+	board/$(BOARD)/hdmi.c
+HICONST_SRCS := \
+	svc/svc_audio_ev.c \
+	chip/$(CHIP)/seq_tables.c \
+	chip/$(CHIP)/chip.c \
+	ip/hdmi_rx/phy_$(CHIP).c \
+	ip/hdmi_rx/mac.c \
+	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_bands.c \
+	svc/svc_hdmi.c \
+	svc/svc_hdmi_glitch.c \
+	svc/svc_hdmi_lq.c \
+	svc/svc_disp_boot.c \
+	ip/edp/edp_stream.c \
+	svc/svc_panel_stream.c \
+	panel/panel.c \
+	board/$(BOARD)/hdmi.c
+BANK1_SRCS := \
+	ip/osd/osd.c \
+	svc/svc_osd.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/audio/board/$(BOARD)/menu_cfg.c \
+	ip/hdcp/hdcp_rx.c \
+	svc/svc_disp.c \
+	lib/disp_plan.c
+BANK2_SRCS := \
+	variant/audio/ip/osd/osd_tiles.c \
+	ip/osd/osd_tile_read.c
+BANK3_SRCS := \
+	variant/audio/ip/osd/osd_letters.c \
+	ip/osd/osd_text.c \
+	variant/audio/ip/osd/osd_pool.c \
+	ip/osd/osd_pool_read.c
+BANK4_SRCS := \
+	variant/audio/ip/osd/osd_pool4.c \
+	ip/osd/osd_pool4_read.c \
+	lib/disp_tune.c \
+	svc/svc_panel_facts.c \
+	lib/long_div.c \
+	lib/mode_policy.c
+BANK5_SRCS := \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	board/$(BOARD)/edid_feat.c \
+	svc/svc_audio_set.c \
+	ip/osd/osd_bar.c \
+	svc/svc_bl.c \
+	svc/svc_panel_lt.c \
+	lib/tmds_rate.c \
+	lib/video_timing.c \
+	lib/link_quality.c \
+	svc/svc_hdmi_learn.c \
+	lib/cdr_learn.c \
+	svc/svc_hdmi_pwr.c \
+	lib/info_calc.c \
+	ip/scaler/scaler.c \
+	svc/svc_disp_pic.c \
+	ip/colour/csc.c \
+	ip/colour/sharp.c \
+	ip/colour/contrast.c \
+	ip/colour/dither.c \
+	ip/colour/dither_tables.c \
+	ip/dpll/dpll_nf.c \
+	svc/svc_disp_sleep.c \
+	svc/svc_clk_sleep.c
+BANK6_SRCS := \
+	svc/svc_osd_live.c \
+	svc/svc_panel_psave.c \
+	ip/hdmi_rx/clkdet.c \
+	lib/panel_facts.c \
+	ip/dpll/dpll_fit.c \
+	ip/dbgslave/dbgslave_ci.c \
+	lib/settings_log.c \
+	lib/settings_values.c \
+	lib/mccs.c \
+	svc/svc_set.c \
+	svc/svc_ddcci.c \
+	ip/flash/flash.c
+BANK7_SRCS := \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	board/$(BOARD)/audio_out.c \
+	variant/audio/ip/osd/osd_pool7.c \
+	ip/osd/osd_pool7_read.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	board/$(BOARD)/keys_cfg.c \
+	svc/svc_keys.c \
+	ip/colour/srgb.c \
+	ip/colour/sathue.c \
+	ip/colour/colour_srgb.c \
+	svc/svc_vcp.c \
+	lib/mccs_caps.c
+ifeq ($(LAYOUT),l1b)
+CSRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c \
+	lib/crc32.c
+BANK7_SRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c
+endif
+MODULES_BL_PWM := 1
+MODULES_EXTRAS := 1
+endif
+
+ifeq ($(MODULES_KEY),debug-hwpwm)
+CSRCS := \
+	kernel/init.c \
+	kernel/sched.c \
+	kernel/bootrec.c \
+	kernel/wdt.c \
+	kernel/xram_abs.c \
+	kernel/isr_timer2.c \
+	kernel/isr_exint0.c \
+	kernel/isr_exint1.c \
+	kernel/isr_int2_wdt.c \
+	hal/reg.c \
+	board/$(BOARD)/gpio.c \
+	hal/clk.c \
+	hal/delay.c \
+	hal/clk_pll.c \
+	hal/led_soft.c \
+	hal/bl_hw.c \
+	svc/svc_dbg.c \
+	svc/svc_panel_dbg.c \
+	ip/dbgslave/dbgslave_dbg.c \
+	kernel/wdt_dbg.c \
+	lib/rate_window.c \
+	svc/svc_bl_sync_dbg.c \
+	ip/scaler/scaler_edge_dbg.c \
+	svc/svc_audio_dbg.c \
+	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	board/$(BOARD)/edid_feat.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio_set.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	board/$(BOARD)/audio_out.c \
+	svc/svc_ir.c \
+	ip/ir/ir.c \
+	lib/ir_key.c \
+	board/$(BOARD)/ir_in.c \
+	board/$(BOARD)/ir_cfg.c \
+	svc/svc_cec.c \
+	lib/cec_tv.c \
+	ip/cec/cec_soft.c \
+	svc/svc_colour_dbg.c \
+	ip/colour/colour.c \
+	ip/colour/colour_curves.c \
+	ip/colour/colour_matrices.c \
+	ip/colour/shp_dbg.c \
+	ip/edp/edp_efuse_dbg.c \
+	ip/edp/edp_ssc_dbg.c \
+	ip/core/core_test_dbg.c \
+	ip/ddc/ddc.c \
+	ip/dbgslave/dbgslave.c \
+	ip/pwr/pwr_group.c \
+	ip/osd/osd.c \
+	variant/audio/ip/osd/osd_tiles.c \
+	ip/osd/osd_tile_read.c \
+	ip/osd/osd_bar.c \
+	variant/audio/ip/osd/osd_letters.c \
+	ip/osd/osd_text.c \
+	variant/audio/ip/osd/osd_pool.c \
+	ip/osd/osd_pool_read.c \
+	variant/audio/ip/osd/osd_pool4.c \
+	ip/osd/osd_pool4_read.c \
+	variant/audio/ip/osd/osd_pool7.c \
+	ip/osd/osd_pool7_read.c \
+	svc/svc_osd.c \
+	svc/svc_osd_live.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	board/$(BOARD)/keys_cfg.c \
+	svc/svc_keys.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/audio/board/$(BOARD)/menu_cfg.c \
+	svc/svc_bl.c \
+	ip/edp/edp_clk.c \
+	ip/edp/edp_phy.c \
+	ip/edp/edp_lt.c \
+	ip/edp/edp_video.c \
+	ip/edp/aux.c \
+	lib/bootrec_calc.c \
+	lib/dp_link.c \
+	lib/work_arena.c \
+	svc/svc_boot.c \
+	svc/svc_led.c \
+	svc/svc_clk.c \
+	svc/svc_status.c \
+	svc/svc_panel.c \
+	svc/svc_panel_lt.c \
+	svc/svc_panel_power.c \
+	svc/svc_panel_jobs.c \
+	svc/svc_panel_psave.c \
+	board/$(BOARD)/edid_bytes.c \
+	panel/$(PANEL).c \
+	lib/seq.c \
+	chip/$(CHIP)/seq_tables.c \
+	lib/tmds_rate.c \
+	lib/disp_tune.c \
+	lib/video_timing.c \
+	lib/link_quality.c \
+	chip/$(CHIP)/chip.c \
+	ip/hdmi_rx/clkdet.c \
+	ip/hdmi_rx/phy_$(CHIP).c \
+	ip/hdmi_rx/mac.c \
+	ip/hdcp/hdcp_rx.c \
+	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_bands.c \
+	chip/$(CHIP)/scaler_coef.c \
+	svc/svc_hdmi.c \
+	svc/svc_hdmi_glitch.c \
+	svc/svc_hdmi_lq.c \
+	svc/svc_hdmi_learn.c \
+	lib/cdr_learn.c \
+	svc/svc_hdmi_pwr.c \
+	svc/svc_disp.c \
+	svc/svc_disp_boot.c \
+	lib/disp_plan.c \
+	lib/info_calc.c \
+	lib/panel_facts.c \
+	svc/svc_panel_facts.c \
+	lib/long_div.c \
+	lib/mode_policy.c \
+	ip/edp/edp_stream.c \
+	svc/svc_panel_stream.c \
+	ip/scaler/scaler.c \
+	svc/svc_disp_pic.c \
+	ip/colour/csc.c \
+	ip/colour/sharp.c \
+	ip/colour/contrast.c \
+	ip/colour/srgb.c \
+	ip/colour/sathue.c \
+	ip/colour/colour_srgb.c \
+	ip/colour/dither.c \
+	ip/colour/dither_tables.c \
+	ip/dpll/dpll_nf.c \
+	ip/dpll/dpll_fit.c \
+	panel/panel.c \
+	svc/svc_hdmi_hr.c \
+	svc/svc_disp_sleep.c \
+	svc/svc_clk_sleep.c \
+	svc/svc_disp_dbg.c \
+	kernel/now_ms_dbg.c \
+	board/$(BOARD)/hdmi.c \
+	ip/dbgslave/dbgslave_ci.c \
+	lib/settings_log.c \
+	lib/settings_values.c \
+	lib/mccs.c \
+	svc/svc_set.c \
+	svc/svc_vcp.c \
+	lib/mccs_caps.c \
+	svc/svc_ddcci.c \
+	ip/flash/flash.c \
+	kernel/isr_core_test_dbg.c
+ASRCS := \
+	kernel/vectors.s \
+	kernel/vec_timer1_off.s \
+	kernel/vec_core_test.s \
+	kernel/crt0.s \
+	hal/spin.s \
+	kernel/tick.s \
+	kernel/idle.s \
+	kernel/xcopy.s \
+	kernel/bootmark.s \
+	kernel/bankcall.s
+HICODE_SRCS := \
+	svc/svc_panel_dbg.c \
+	svc/svc_audio_ev.c \
+	svc/svc_panel_power.c \
+	lib/seq.c \
+	lib/tmds_rate.c \
+	chip/$(CHIP)/chip.c \
+	ip/hdmi_rx/phy_$(CHIP).c \
+	ip/hdmi_rx/mac.c \
+	ip/hdcp/hdcp_rx.c \
+	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_bands.c \
+	svc/svc_hdmi.c \
+	svc/svc_hdmi_glitch.c \
+	svc/svc_hdmi_lq.c \
+	svc/svc_hdmi_pwr.c \
+	svc/svc_disp_boot.c \
+	ip/edp/edp_stream.c \
+	svc/svc_panel_stream.c \
+	panel/panel.c \
+	svc/svc_hdmi_hr.c \
+	svc/svc_disp_dbg.c \
+	kernel/now_ms_dbg.c \
+	board/$(BOARD)/hdmi.c
+HICONST_SRCS := \
+	svc/svc_panel_dbg.c \
+	svc/svc_audio_ev.c \
+	svc/svc_panel_power.c \
+	chip/$(CHIP)/seq_tables.c \
+	lib/tmds_rate.c \
+	chip/$(CHIP)/chip.c \
+	ip/hdmi_rx/phy_$(CHIP).c \
+	ip/hdmi_rx/mac.c \
+	ip/hdcp/hdcp_rx.c \
+	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_bands.c \
+	svc/svc_hdmi.c \
+	svc/svc_hdmi_glitch.c \
+	svc/svc_hdmi_lq.c \
+	svc/svc_hdmi_pwr.c \
+	svc/svc_disp_boot.c \
+	ip/edp/edp_stream.c \
+	svc/svc_panel_stream.c \
+	panel/panel.c \
+	svc/svc_hdmi_hr.c \
+	svc/svc_disp_dbg.c \
+	kernel/now_ms_dbg.c \
+	board/$(BOARD)/hdmi.c
+BANK1_SRCS := \
+	ip/osd/osd.c \
+	svc/svc_osd.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/audio/board/$(BOARD)/menu_cfg.c \
+	svc/svc_disp.c \
+	lib/disp_plan.c
+BANK2_SRCS := \
+	variant/audio/ip/osd/osd_tiles.c \
+	ip/osd/osd_tile_read.c
+BANK3_SRCS := \
+	variant/audio/ip/osd/osd_letters.c \
+	ip/osd/osd_text.c \
+	variant/audio/ip/osd/osd_pool.c \
+	ip/osd/osd_pool_read.c
+BANK4_SRCS := \
+	variant/audio/ip/osd/osd_pool4.c \
+	ip/osd/osd_pool4_read.c \
+	lib/disp_tune.c \
+	svc/svc_panel_facts.c \
+	lib/long_div.c \
+	lib/mode_policy.c
+BANK5_SRCS := \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	board/$(BOARD)/edid_feat.c \
+	svc/svc_audio_set.c \
+	ip/edp/edp_efuse_dbg.c \
+	ip/edp/edp_ssc_dbg.c \
+	ip/core/core_test_dbg.c \
+	svc/svc_bl.c \
+	svc/svc_panel_lt.c \
+	lib/video_timing.c \
+	lib/link_quality.c \
+	svc/svc_hdmi_learn.c \
+	lib/cdr_learn.c \
+	lib/info_calc.c \
+	ip/scaler/scaler.c \
+	svc/svc_disp_pic.c \
+	ip/colour/csc.c \
+	ip/colour/sharp.c \
+	ip/colour/contrast.c \
+	ip/colour/dither.c \
+	ip/colour/dither_tables.c \
+	ip/dpll/dpll_nf.c \
+	svc/svc_disp_sleep.c \
+	svc/svc_clk_sleep.c
+BANK6_SRCS := \
+	svc/svc_bl_sync_dbg.c \
+	ip/scaler/scaler_edge_dbg.c \
+	svc/svc_colour_dbg.c \
+	ip/colour/colour.c \
+	ip/colour/colour_curves.c \
+	ip/colour/colour_matrices.c \
+	svc/svc_osd_live.c \
+	svc/svc_panel_psave.c \
+	ip/hdmi_rx/clkdet.c \
+	lib/panel_facts.c \
+	ip/dpll/dpll_fit.c \
+	ip/dbgslave/dbgslave_ci.c \
+	lib/settings_log.c \
+	lib/settings_values.c \
+	lib/mccs.c \
+	svc/svc_set.c \
+	svc/svc_ddcci.c \
+	ip/flash/flash.c
+BANK7_SRCS := \
+	svc/svc_dbg.c \
+	lib/rate_window.c \
+	svc/svc_audio_dbg.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	board/$(BOARD)/audio_out.c \
+	svc/svc_ir.c \
+	ip/ir/ir.c \
+	lib/ir_key.c \
+	board/$(BOARD)/ir_in.c \
+	board/$(BOARD)/ir_cfg.c \
+	svc/svc_cec.c \
+	lib/cec_tv.c \
+	ip/cec/cec_soft.c \
+	ip/colour/shp_dbg.c \
+	ip/osd/osd_bar.c \
+	variant/audio/ip/osd/osd_pool7.c \
+	ip/osd/osd_pool7_read.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	board/$(BOARD)/keys_cfg.c \
+	svc/svc_keys.c \
+	ip/colour/srgb.c \
+	ip/colour/sathue.c \
+	ip/colour/colour_srgb.c \
+	svc/svc_vcp.c \
+	lib/mccs_caps.c
+ifeq ($(LAYOUT),l1b)
+CSRCS := $(filter-out \
+	svc/svc_colour_dbg.c \
+	ip/colour/colour.c \
+	ip/colour/colour_curves.c \
+	ip/colour/colour_matrices.c \
+	ip/colour/shp_dbg.c \
+	ip/core/core_test_dbg.c \
+	kernel/isr_core_test_dbg.c,$(CSRCS))
+CSRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c \
+	lib/crc32.c
+ASRCS := $(filter-out \
+	kernel/vec_core_test.s,$(ASRCS))
+ASRCS += \
+	kernel/vec_core_off.s
+BANK5_SRCS := $(filter-out \
+	ip/core/core_test_dbg.c,$(BANK5_SRCS))
+BANK5_SRCS += \
+	ip/osd/osd_bar.c
+BANK6_SRCS := $(filter-out \
+	svc/svc_colour_dbg.c \
+	ip/colour/colour.c \
+	ip/colour/colour_curves.c \
+	ip/colour/colour_matrices.c,$(BANK6_SRCS))
+BANK6_SRCS += \
+	svc/svc_ir.c \
+	ip/ir/ir.c \
+	lib/ir_key.c \
+	board/$(BOARD)/ir_in.c \
+	board/$(BOARD)/ir_cfg.c \
+	svc/svc_cec.c \
+	lib/cec_tv.c \
+	ip/cec/cec_soft.c \
+	ip/colour/srgb.c \
+	ip/colour/sathue.c \
+	ip/colour/colour_srgb.c
+BANK7_SRCS := $(filter-out \
+	svc/svc_ir.c \
+	ip/ir/ir.c \
+	lib/ir_key.c \
+	board/$(BOARD)/ir_in.c \
+	board/$(BOARD)/ir_cfg.c \
+	svc/svc_cec.c \
+	lib/cec_tv.c \
+	ip/cec/cec_soft.c \
+	ip/colour/shp_dbg.c \
+	ip/osd/osd_bar.c \
+	ip/colour/srgb.c \
+	ip/colour/sathue.c \
+	ip/colour/colour_srgb.c,$(BANK7_SRCS))
+BANK7_SRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c
+endif
+MODULES_BL_PWM := 1
+MODULES_EXTRAS := 1
+endif
+
+ifeq ($(MODULES_KEY),dp-hwpwm)
+CSRCS := \
+	kernel/init.c \
+	kernel/sched.c \
+	kernel/bootrec.c \
+	kernel/wdt.c \
+	kernel/xram_abs.c \
+	kernel/isr_timer2.c \
+	kernel/isr_exint0.c \
+	kernel/isr_exint1.c \
+	kernel/isr_int2_wdt.c \
+	hal/reg.c \
+	board/$(BOARD)/gpio.c \
+	hal/clk.c \
+	hal/delay.c \
+	hal/clk_pll.c \
+	hal/led_soft.c \
+	hal/bl_hw.c \
+	svc/svc_dbg.c \
+	svc/svc_panel_dbg.c \
+	ip/dbgslave/dbgslave_dbg.c \
+	kernel/wdt_dbg.c \
+	lib/rate_window.c \
+	svc/svc_audio_dbg.c \
+	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	board/$(BOARD)/edid_feat.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio_set.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	board/$(BOARD)/audio_out.c \
+	ip/ddc/ddc.c \
+	ip/dbgslave/dbgslave.c \
+	ip/pwr/pwr_group.c \
+	ip/osd/osd.c \
+	variant/dp/ip/osd/osd_tiles.c \
+	ip/osd/osd_tile_read.c \
+	ip/osd/osd_bar.c \
+	variant/dp/ip/osd/osd_letters.c \
+	ip/osd/osd_text.c \
+	variant/dp/ip/osd/osd_pool.c \
+	ip/osd/osd_pool_read.c \
+	variant/dp/ip/osd/osd_pool4.c \
+	ip/osd/osd_pool4_read.c \
+	variant/dp/ip/osd/osd_pool7.c \
+	ip/osd/osd_pool7_read.c \
+	svc/svc_osd.c \
+	svc/svc_osd_live.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	board/$(BOARD)/keys_cfg.c \
+	svc/svc_keys.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/dp/board/$(BOARD)/menu_cfg.c \
+	svc/svc_bl.c \
+	ip/edp/edp_clk.c \
+	ip/edp/edp_phy.c \
+	ip/edp/edp_lt.c \
+	ip/edp/edp_video.c \
+	ip/edp/aux.c \
+	lib/bootrec_calc.c \
+	lib/dp_link.c \
+	lib/work_arena.c \
+	svc/svc_boot.c \
+	svc/svc_led.c \
+	svc/svc_clk.c \
+	svc/svc_status.c \
+	svc/svc_panel.c \
+	svc/svc_panel_lt.c \
+	svc/svc_panel_power.c \
+	svc/svc_panel_jobs.c \
+	svc/svc_panel_psave.c \
+	board/$(BOARD)/edid_bytes.c \
+	panel/$(PANEL).c \
+	lib/seq.c \
+	chip/$(CHIP)/seq_tables.c \
+	lib/tmds_rate.c \
+	lib/disp_tune.c \
+	lib/video_timing.c \
+	lib/link_quality.c \
+	chip/$(CHIP)/chip.c \
+	ip/hdmi_rx/clkdet.c \
+	ip/hdmi_rx/phy_$(CHIP).c \
+	ip/hdmi_rx/mac.c \
+	ip/hdcp/hdcp_rx.c \
+	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_bands.c \
+	chip/$(CHIP)/scaler_coef.c \
+	svc/svc_hdmi.c \
+	svc/svc_hdmi_glitch.c \
+	svc/svc_hdmi_lq.c \
+	svc/svc_hdmi_learn.c \
+	lib/cdr_learn.c \
+	svc/svc_hdmi_pwr.c \
+	svc/svc_disp.c \
+	svc/svc_disp_boot.c \
+	lib/disp_plan.c \
+	lib/info_calc.c \
+	lib/panel_facts.c \
+	svc/svc_panel_facts.c \
+	lib/long_div.c \
+	lib/mode_policy.c \
+	ip/edp/edp_stream.c \
+	svc/svc_panel_stream.c \
+	ip/scaler/scaler.c \
+	svc/svc_disp_pic.c \
+	ip/colour/csc.c \
+	ip/colour/sharp.c \
+	ip/colour/contrast.c \
+	ip/colour/srgb.c \
+	ip/colour/sathue.c \
+	ip/colour/colour_srgb.c \
+	ip/colour/dither.c \
+	ip/colour/dither_tables.c \
+	ip/dpll/dpll_nf.c \
+	ip/dpll/dpll_fit.c \
+	panel/panel.c \
+	svc/svc_hdmi_hr.c \
+	svc/svc_disp_sleep.c \
+	svc/svc_disp_dbg.c \
+	kernel/now_ms_dbg.c \
+	board/$(BOARD)/hdmi.c \
+	ip/dbgslave/dbgslave_ci.c \
+	lib/settings_log.c \
+	lib/settings_values.c \
+	lib/mccs.c \
+	svc/svc_set.c \
+	svc/svc_vcp.c \
+	lib/mccs_caps.c \
+	svc/svc_ddcci.c \
+	ip/flash/flash.c \
+	chip/$(CHIP)/seq_tables_dp.c \
+	board/$(BOARD)/dpcd_caps.c \
+	ip/dp_rx/dp_caps.c \
+	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_rx.c \
+	ip/dp_rx/dp_audio.c \
+	ip/dp_rx/dp_stream.c \
+	ip/dp_rx/dp_lane.c \
+	ip/dp_rx/dp_lane_dbg.c \
+	ip/dp_rx/in_dp.c \
+	lib/dp_sink.c \
+	lib/dp_msa.c \
+	lib/dp_clk.c \
+	ip/ddc/ddc_dp.c \
+	svc/svc_dp.c \
+	svc/svc_input.c \
+	lib/pd.c \
+	board/$(BOARD)/pd_cfg.c \
+	ip/typec/typec_trim.c \
+	ip/typec/typec_pd.c \
+	ip/typec/typec.c
+ASRCS := \
+	kernel/vectors.s \
+	kernel/vec_timer1_off.s \
+	kernel/vec_core_off.s \
+	kernel/crt0.s \
+	hal/spin.s \
+	kernel/tick.s \
+	kernel/xcopy.s \
+	kernel/bootmark.s \
+	kernel/bankcall.s
+HICODE_SRCS := \
+	svc/svc_audio_ev.c \
+	lib/seq.c \
+	chip/$(CHIP)/chip.c \
+	ip/hdmi_rx/phy_$(CHIP).c \
+	ip/hdmi_rx/mac.c \
+	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_bands.c \
+	svc/svc_hdmi.c \
+	svc/svc_hdmi_glitch.c \
+	svc/svc_hdmi_lq.c \
+	svc/svc_hdmi_pwr.c \
+	svc/svc_disp_boot.c \
+	svc/svc_panel_stream.c \
+	panel/panel.c \
+	svc/svc_hdmi_hr.c \
+	svc/svc_disp_dbg.c \
+	kernel/now_ms_dbg.c \
+	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/seq_tables_dp.c \
+	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_rx.c \
+	ip/dp_rx/dp_lane.c
+HICONST_SRCS := \
+	svc/svc_audio_ev.c \
+	chip/$(CHIP)/seq_tables.c \
+	chip/$(CHIP)/chip.c \
+	ip/hdmi_rx/phy_$(CHIP).c \
+	ip/hdmi_rx/mac.c \
+	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_bands.c \
+	svc/svc_hdmi.c \
+	svc/svc_hdmi_glitch.c \
+	svc/svc_hdmi_lq.c \
+	svc/svc_hdmi_pwr.c \
+	svc/svc_disp_boot.c \
+	svc/svc_panel_stream.c \
+	panel/panel.c \
+	svc/svc_hdmi_hr.c \
+	svc/svc_disp_dbg.c \
+	kernel/now_ms_dbg.c \
+	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/seq_tables_dp.c \
+	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_rx.c \
+	ip/dp_rx/dp_lane.c
+BANK1_SRCS := \
+	ip/osd/osd.c \
+	svc/svc_osd.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/dp/board/$(BOARD)/menu_cfg.c \
+	svc/svc_disp.c \
+	lib/disp_plan.c
+BANK2_SRCS := \
+	variant/dp/ip/osd/osd_tiles.c \
+	ip/osd/osd_tile_read.c \
+	ip/dpll/dpll_fit.c
+BANK3_SRCS := \
+	variant/dp/ip/osd/osd_letters.c \
+	ip/osd/osd_text.c \
+	variant/dp/ip/osd/osd_pool.c \
+	ip/osd/osd_pool_read.c
+BANK4_SRCS := \
+	variant/dp/ip/osd/osd_pool4.c \
+	ip/osd/osd_pool4_read.c \
+	lib/disp_tune.c \
+	svc/svc_panel_facts.c \
+	lib/long_div.c \
+	lib/mode_policy.c \
+	ip/dp_rx/dp_lane_dbg.c
+BANK5_SRCS := \
+	ip/osd/osd_bar.c \
+	svc/svc_bl.c \
+	svc/svc_panel_lt.c \
+	lib/tmds_rate.c \
+	lib/video_timing.c \
+	lib/link_quality.c \
+	ip/hdmi_rx/clkdet.c \
+	ip/hdcp/hdcp_rx.c \
+	svc/svc_hdmi_learn.c \
+	lib/cdr_learn.c \
+	lib/info_calc.c \
+	ip/scaler/scaler.c \
+	svc/svc_disp_pic.c \
+	ip/colour/csc.c \
+	ip/colour/sharp.c \
+	ip/colour/contrast.c \
+	ip/colour/dither.c \
+	ip/colour/dither_tables.c \
+	ip/dpll/dpll_nf.c \
+	svc/svc_disp_sleep.c \
+	lib/dp_sink.c
+BANK6_SRCS := \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	board/$(BOARD)/edid_feat.c \
+	svc/svc_audio_set.c \
+	svc/svc_osd_live.c \
+	svc/svc_panel_psave.c \
+	lib/panel_facts.c \
+	ip/edp/edp_stream.c \
+	ip/dbgslave/dbgslave_ci.c \
+	lib/settings_log.c \
+	lib/settings_values.c \
+	lib/mccs.c \
+	svc/svc_set.c \
+	svc/svc_ddcci.c \
+	ip/flash/flash.c \
+	ip/dp_rx/in_dp.c \
+	lib/dp_msa.c \
+	svc/svc_dp.c \
+	svc/svc_input.c
+BANK7_SRCS := \
+	svc/svc_dbg.c \
+	lib/rate_window.c \
+	svc/svc_audio_dbg.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	board/$(BOARD)/audio_out.c \
+	variant/dp/ip/osd/osd_pool7.c \
+	ip/osd/osd_pool7_read.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	board/$(BOARD)/keys_cfg.c \
+	svc/svc_keys.c \
+	ip/colour/srgb.c \
+	ip/colour/sathue.c \
+	ip/colour/colour_srgb.c \
+	svc/svc_vcp.c \
+	lib/mccs_caps.c \
+	board/$(BOARD)/dpcd_caps.c \
+	ip/dp_rx/dp_caps.c \
+	ip/dp_rx/dp_audio.c \
+	ip/dp_rx/dp_stream.c \
+	lib/dp_clk.c \
+	ip/ddc/ddc_dp.c \
+	lib/pd.c \
+	board/$(BOARD)/pd_cfg.c \
+	ip/typec/typec_trim.c \
+	ip/typec/typec_pd.c \
+	ip/typec/typec.c
+MODULES_BL_PWM := 1
+MODULES_EXTRAS := 1
+endif
+
+ifeq ($(MODULES_KEY),release-dp-hwpwm)
+CSRCS := \
+	kernel/init.c \
+	kernel/sched.c \
+	kernel/bootrec.c \
+	kernel/wdt.c \
+	kernel/xram_abs.c \
+	kernel/isr_timer2.c \
+	kernel/isr_exint0.c \
+	kernel/isr_exint1.c \
+	kernel/isr_int2_wdt.c \
+	hal/reg.c \
+	board/$(BOARD)/gpio.c \
+	hal/clk.c \
+	hal/delay.c \
+	hal/clk_pll.c \
+	hal/led_soft.c \
+	hal/bl_hw.c \
+	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	board/$(BOARD)/edid_feat.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio_set.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	board/$(BOARD)/audio_out.c \
+	ip/ddc/ddc.c \
+	ip/dbgslave/dbgslave.c \
+	ip/pwr/pwr_group.c \
+	ip/osd/osd.c \
+	variant/dp/ip/osd/osd_tiles.c \
+	ip/osd/osd_tile_read.c \
+	ip/osd/osd_bar.c \
+	variant/dp/ip/osd/osd_letters.c \
+	ip/osd/osd_text.c \
+	variant/dp/ip/osd/osd_pool.c \
+	ip/osd/osd_pool_read.c \
+	variant/dp/ip/osd/osd_pool4.c \
+	ip/osd/osd_pool4_read.c \
+	variant/dp/ip/osd/osd_pool7.c \
+	ip/osd/osd_pool7_read.c \
+	svc/svc_osd.c \
+	svc/svc_osd_live.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	board/$(BOARD)/keys_cfg.c \
+	svc/svc_keys.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/dp/board/$(BOARD)/menu_cfg.c \
+	svc/svc_bl.c \
+	ip/edp/edp_clk.c \
+	ip/edp/edp_phy.c \
+	ip/edp/edp_lt.c \
+	ip/edp/edp_video.c \
+	ip/edp/aux.c \
+	lib/bootrec_calc.c \
+	lib/dp_link.c \
+	lib/work_arena.c \
+	svc/svc_boot.c \
+	svc/svc_led.c \
+	svc/svc_clk.c \
+	svc/svc_status.c \
+	svc/svc_panel.c \
+	svc/svc_panel_lt.c \
+	svc/svc_panel_power.c \
+	svc/svc_panel_jobs.c \
+	svc/svc_panel_psave.c \
+	board/$(BOARD)/edid_bytes.c \
+	panel/$(PANEL).c \
+	lib/seq.c \
+	chip/$(CHIP)/seq_tables.c \
+	lib/tmds_rate.c \
+	lib/disp_tune.c \
+	lib/video_timing.c \
+	lib/link_quality.c \
+	chip/$(CHIP)/chip.c \
+	ip/hdmi_rx/clkdet.c \
+	ip/hdmi_rx/phy_$(CHIP).c \
+	ip/hdmi_rx/mac.c \
+	ip/hdcp/hdcp_rx.c \
+	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_bands.c \
+	chip/$(CHIP)/scaler_coef.c \
+	svc/svc_hdmi.c \
+	svc/svc_hdmi_glitch.c \
+	svc/svc_hdmi_lq.c \
+	svc/svc_hdmi_learn.c \
+	lib/cdr_learn.c \
+	svc/svc_hdmi_pwr.c \
+	svc/svc_disp.c \
+	svc/svc_disp_boot.c \
+	lib/disp_plan.c \
+	lib/info_calc.c \
+	lib/panel_facts.c \
+	svc/svc_panel_facts.c \
+	lib/long_div.c \
+	lib/mode_policy.c \
+	ip/edp/edp_stream.c \
+	svc/svc_panel_stream.c \
+	ip/scaler/scaler.c \
+	svc/svc_disp_pic.c \
+	ip/colour/csc.c \
+	ip/colour/sharp.c \
+	ip/colour/contrast.c \
+	ip/colour/srgb.c \
+	ip/colour/sathue.c \
+	ip/colour/colour_srgb.c \
+	ip/colour/dither.c \
+	ip/colour/dither_tables.c \
+	ip/dpll/dpll_nf.c \
+	ip/dpll/dpll_fit.c \
+	panel/panel.c \
+	svc/svc_disp_sleep.c \
+	board/$(BOARD)/hdmi.c \
+	ip/dbgslave/dbgslave_ci.c \
+	lib/settings_log.c \
+	lib/settings_values.c \
+	lib/mccs.c \
+	svc/svc_set.c \
+	svc/svc_vcp.c \
+	lib/mccs_caps.c \
+	svc/svc_ddcci.c \
+	ip/flash/flash.c \
+	chip/$(CHIP)/seq_tables_dp.c \
+	board/$(BOARD)/dpcd_caps.c \
+	ip/dp_rx/dp_caps.c \
+	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_rx.c \
+	ip/dp_rx/dp_audio.c \
+	ip/dp_rx/dp_stream.c \
+	ip/dp_rx/dp_lane.c \
+	ip/dp_rx/in_dp.c \
+	lib/dp_sink.c \
+	lib/dp_msa.c \
+	lib/dp_clk.c \
+	ip/ddc/ddc_dp.c \
+	svc/svc_dp.c \
+	svc/svc_input.c \
+	lib/pd.c \
+	board/$(BOARD)/pd_cfg.c \
+	ip/typec/typec_trim.c \
+	ip/typec/typec_pd.c \
+	ip/typec/typec.c
+ASRCS := \
+	kernel/vectors.s \
+	kernel/vec_timer1_off.s \
+	kernel/vec_core_off.s \
+	kernel/crt0.s \
+	hal/spin.s \
+	kernel/tick.s \
+	kernel/idle.s \
+	kernel/xcopy.s \
+	kernel/bootmark.s \
+	kernel/bankcall.s
+HICODE_SRCS := \
+	svc/svc_audio_ev.c \
+	lib/seq.c \
+	chip/$(CHIP)/chip.c \
+	ip/hdmi_rx/phy_$(CHIP).c \
+	ip/hdmi_rx/mac.c \
+	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_bands.c \
+	svc/svc_hdmi.c \
+	svc/svc_hdmi_glitch.c \
+	svc/svc_hdmi_lq.c \
+	svc/svc_disp_boot.c \
+	svc/svc_panel_stream.c \
+	panel/panel.c \
+	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/seq_tables_dp.c \
+	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_rx.c \
+	ip/dp_rx/dp_lane.c
+HICONST_SRCS := \
+	svc/svc_audio_ev.c \
+	chip/$(CHIP)/seq_tables.c \
+	chip/$(CHIP)/chip.c \
+	ip/hdmi_rx/phy_$(CHIP).c \
+	ip/hdmi_rx/mac.c \
+	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_bands.c \
+	svc/svc_hdmi.c \
+	svc/svc_hdmi_glitch.c \
+	svc/svc_hdmi_lq.c \
+	svc/svc_disp_boot.c \
+	svc/svc_panel_stream.c \
+	panel/panel.c \
+	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/seq_tables_dp.c \
+	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_rx.c \
+	ip/dp_rx/dp_lane.c
+BANK1_SRCS := \
+	ip/osd/osd.c \
+	svc/svc_osd.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/dp/board/$(BOARD)/menu_cfg.c \
+	svc/svc_panel_psave.c \
+	ip/hdcp/hdcp_rx.c \
+	svc/svc_disp.c \
+	lib/disp_plan.c
+BANK2_SRCS := \
+	variant/dp/ip/osd/osd_tiles.c \
+	ip/osd/osd_tile_read.c \
+	ip/dpll/dpll_fit.c
+BANK3_SRCS := \
+	variant/dp/ip/osd/osd_letters.c \
+	ip/osd/osd_text.c \
+	variant/dp/ip/osd/osd_pool.c \
+	ip/osd/osd_pool_read.c
+BANK4_SRCS := \
+	variant/dp/ip/osd/osd_pool4.c \
+	ip/osd/osd_pool4_read.c \
+	lib/disp_tune.c \
+	svc/svc_panel_facts.c \
+	lib/long_div.c \
+	lib/mode_policy.c
+BANK5_SRCS := \
+	ip/osd/osd_bar.c \
+	svc/svc_bl.c \
+	svc/svc_panel_lt.c \
+	lib/tmds_rate.c \
+	lib/video_timing.c \
+	lib/link_quality.c \
+	ip/hdmi_rx/clkdet.c \
+	svc/svc_hdmi_learn.c \
+	lib/cdr_learn.c \
+	svc/svc_hdmi_pwr.c \
+	lib/info_calc.c \
+	ip/scaler/scaler.c \
+	svc/svc_disp_pic.c \
+	ip/colour/csc.c \
+	ip/colour/sharp.c \
+	ip/colour/contrast.c \
+	ip/colour/dither.c \
+	ip/colour/dither_tables.c \
+	ip/dpll/dpll_nf.c \
+	svc/svc_disp_sleep.c \
+	lib/dp_sink.c
+BANK6_SRCS := \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	board/$(BOARD)/edid_feat.c \
+	svc/svc_audio_set.c \
+	svc/svc_osd_live.c \
+	lib/panel_facts.c \
+	ip/edp/edp_stream.c \
+	ip/colour/sathue.c \
+	ip/dbgslave/dbgslave_ci.c \
+	lib/settings_log.c \
+	lib/settings_values.c \
+	lib/mccs.c \
+	svc/svc_set.c \
+	svc/svc_ddcci.c \
+	ip/flash/flash.c \
+	ip/dp_rx/in_dp.c \
+	lib/dp_msa.c \
+	svc/svc_dp.c \
+	svc/svc_input.c
+BANK7_SRCS := \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	board/$(BOARD)/audio_out.c \
+	variant/dp/ip/osd/osd_pool7.c \
+	ip/osd/osd_pool7_read.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	board/$(BOARD)/keys_cfg.c \
+	svc/svc_keys.c \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c \
+	svc/svc_vcp.c \
+	lib/mccs_caps.c \
+	board/$(BOARD)/dpcd_caps.c \
+	ip/dp_rx/dp_caps.c \
+	ip/dp_rx/dp_audio.c \
+	ip/dp_rx/dp_stream.c \
+	lib/dp_clk.c \
+	ip/ddc/ddc_dp.c \
+	lib/pd.c \
+	board/$(BOARD)/pd_cfg.c \
+	ip/typec/typec_trim.c \
+	ip/typec/typec_pd.c \
+	ip/typec/typec.c
+MODULES_BL_PWM := 1
+MODULES_EXTRAS := 1
+endif
+
+ifeq ($(MODULES_KEY),rl6432-release-hwpwm)
 CSRCS := \
 	kernel/init.c \
 	kernel/sched.c \
@@ -4380,7 +5679,7 @@ CSRCS := \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/srgb.c \
-	ip/colour/srgb_matrix.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
@@ -4475,7 +5774,6 @@ BANK5_SRCS := \
 	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
-	ip/colour/srgb_matrix.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_mn.c \
@@ -4502,6 +5800,7 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
 	lib/mccs_caps.c
@@ -4526,7 +5825,7 @@ MODULES_BL_PWM := 1
 MODULES_EXTRAS := 0
 endif
 
-ifeq ($(MODULES_KEY),rl6432-debug-none)
+ifeq ($(MODULES_KEY),rl6432-debug-none-hwpwm)
 CSRCS := \
 	kernel/init.c \
 	kernel/sched.c \
@@ -4622,7 +5921,7 @@ CSRCS := \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/srgb.c \
-	ip/colour/srgb_matrix.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
@@ -4732,7 +6031,6 @@ BANK5_SRCS := \
 	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
-	ip/colour/srgb_matrix.c \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_mn.c \
@@ -4744,6 +6042,7 @@ BANK6_SRCS := \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
 	ip/colour/srgb.c \
+	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -4785,7 +6084,7 @@ MODULES_BL_PWM := 1
 MODULES_EXTRAS := 0
 endif
 
-ifeq ($(filter $(MODULES_KEY),release xtal debug debug-xtal lab lab-xtal dp dp-xtal release-dp release-dp-xtal debug-dout debug-linein debug-none rl6432-release rl6432-debug-none),)
+ifeq ($(filter $(MODULES_KEY),release xtal debug debug-xtal lab lab-xtal dp dp-xtal release-dp release-dp-xtal debug-dout debug-linein debug-none release-hwpwm debug-hwpwm dp-hwpwm release-dp-hwpwm rl6432-release-hwpwm rl6432-debug-none-hwpwm),)
 $(error mk/modules.mk: no module lists for the build configuration $(MODULES_KEY))
 endif
 ifneq ($(SILMA_BL_PWM),$(MODULES_BL_PWM))

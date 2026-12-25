@@ -272,13 +272,14 @@ void audio_linein(uint8_t on)
 {
 	EXPECT(!audible() && dvc_set == 0u, "line-in %u with the volume open", on);
 	EXPECT(on == 0u || dac != AUD_OUT_OFF, "line-in before the DAC has power");
+	EXPECT(on == 0u || (line_clk && pll != 0u), "the converter before its clock");
 	linein = on != 0u;
-	line_clk = false;
+	if (on == 0u)
+		line_clk = false;
 }
 
 void hdmirx_audio_linein(void)
 {
-	EXPECT(linein, "the clock before the converter");
 	hdmirx_audio_gen();
 	line_clk = true;
 }

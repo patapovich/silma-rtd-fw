@@ -148,7 +148,7 @@ void svc_hdmi_pwr_step(void) BANKED
 	}
 	if (pwr_since() < PWR_NOSIGNAL_MS)
 		return;
-	if (svc_set_get(SV_POWER_SAVING) == 0u) {
+	if (!RX_STANDBY && svc_set_get(SV_POWER_SAVING) == 0u) { /* a Standby is an order: C1 */
 		/* P2b; a start without a source is still dark here: the card waits for the light */
 		rxp.st = RXPW_KEYED;
 		if (svc_panel_bl_lit())
@@ -203,28 +203,27 @@ bool svc_hdmi_pwr_key(void) BANKED
 	return true;
 }
 
-#if SVC_CEC_IMAGE
+#if SVC_STANDBY_IMAGE
 /**
- * svc_hdmi_pwr_standby() - a CEC Standby (spec/power/power.md C1)
+ * svc_hdmi_pwr_standby() - a CEC Standby or the POWER key (spec/power/power.md C1, OF1)
  *
- * Power saving now, whatever the source sends: the same step as at the end of the no-signal time.
- * While saving already: nothing.
+ * Power saving now, whatever the source sends and the setting Power saving says: the same step as
+ * at the end of the no-signal time. While saving already: nothing.
  *
- * Context: main (svc_hdmi, EV_CEC).
+ * Context: main (svc_hdmi, EV_CEC, EV_POWER_KEY).
  */
 void svc_hdmi_pwr_standby(void) BANKED
 {
 	if (rxp.st & RXPW_SAVING)
 		return;
-	rxp.st = RXPW_CARDED; /* no card */
+	rxp.st = RXPW_CARDED | RXPW_STANDBY; /* no card */
 	rxp.t_nosig = (uint16_t)(k_now16() - PWR_NOSIGNAL_MS);
 	svc_hdmi_pwr_step();
 	rxp.t_nosig = k_now16();
-	rxp.st |= RXPW_STANDBY;
 }
 
 /**
- * svc_hdmi_pwr_view() - a source asks for its picture, or a key after a Standby (power.md C4, C5)
+ * svc_hdmi_pwr_view() - a source asks for its picture, or a key after a Standby (C4, C5, OF3)
  *
  * While saving: the panel's power-on as for a source (P4: the backlight waits for the picture, or
  * the boot hold), the panel then stays on for keywake without a timing, the card once it is lit.

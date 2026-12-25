@@ -19,7 +19,7 @@ Columns of the table:
 COND is a conjunction of space-separated literals, each optionally negated with '!': debug (DEBUG=1: debug, LAB and
 DEBUG DP images), lab (LAB=1), dp (DP=1: DEBUG DP and release DP images), xtal (SILMA_CLK_RUN=0), blpwm (the backlight PWM, spec/backlight.md: no LAB,
 RUN clock; mk/modules.mk stops the build if the Makefile's SILMA_BL_PWM says otherwise), hwpwm (blpwm by a PWM of the
-chip, BLD.METHOD: hal/bl_hw.c), softpwm (blpwm by the Timer1 handler: hal/bl_pwm.c), coretest (the 8051 core test,
+chip, BLD.METHOD: hal/bl_hw.c; the board's BACKLIGHT is hw-pwm), softpwm (blpwm by the Timer1 handler: hal/bl_pwm.c), coretest (the 8051 core test,
 spec/core_test.md: debug without LAB and DP, = ip/core/core_test.h CORE_TEST_IMAGE; '!coretest' names the other
 builds, which a conjunction of the other literals cannot), idle (the main loop sleeps between its passes,
 design:idle: every build but DEBUG DP, = kernel/k.h K_IDLE_IMAGE), audio (aout
@@ -36,9 +36,11 @@ layout takes out as a filter-out, what it adds as +=. l1b may only appear as a p
 
 The build configurations (KEY): release, xtal, debug, debug-xtal, lab, lab-xtal, dp (DEBUG DP), dp-xtal,
 release-dp (DP=1 without DEBUG, spec/dp/README.md "Builds"), release-dp-xtal, and debug-dout / debug-linein / debug-none (DEBUG
-of a board whose AUDIO is dout, linein or none, compile checks: make audio-configs), and rl6432-release /
-rl6432-debug-none (a board with the RL6432, no audio); mk/modules.mk selects its block by MODULES_KEY, which it derives
-from DEBUG, SILMA_LAB, SILMA_DP, SILMA_CLK_RUN, AUDIO and CHIP. --check: the committed
+of a board whose AUDIO is dout, linein or none, compile checks: make audio-configs); release-hwpwm, debug-hwpwm, dp-hwpwm
+and release-dp-hwpwm (BACKLIGHT = hw-pwm, the backlight by a PWM of the chip; LAB and crystal images have no backlight
+PWM, so the choice changes nothing there), and rl6432-release-hwpwm / rl6432-debug-none-hwpwm (a board with the RL6432, no
+audio); mk/modules.mk selects its block by MODULES_KEY, which it derives from DEBUG, SILMA_LAB, SILMA_DP, SILMA_CLK_RUN,
+AUDIO, CHIP and BACKLIGHT. --check: the committed
 mk/modules.mk equals a fresh generation (exit 1 otherwise). --print KEY: the lists of one configuration (--layout l1b:
 with the l1b rows).
 """
@@ -55,16 +57,18 @@ KEYS = {   # key -> flags
     'debug-linein': dict(debug=1, lab=0, dp=0, xtal=0, kind='linein'),
     'debug-none': dict(debug=1, lab=0, dp=0, xtal=0, kind='none')}
 CHIPS = ('rl6432',)   # chips with other modules than the first one: a literal and two configurations each, without audio
-HW_PWM = ('rl6432',)   # chips whose one board dims by a PWM of the chip (spec/backlight.md BLD.METHOD hw-pwm)
+HW = '-hwpwm'   # end of the KEY with BACKLIGHT = hw-pwm (board.mk or the command line; spec/backlight.md BLD.METHOD)
+for _k in ('release', 'debug', 'dp', 'release-dp'):   # the images with the backlight PWM of a board that has the choice
+    KEYS[_k + HW] = dict(KEYS[_k])
 for _c in CHIPS:
-    KEYS[_c + '-release'] = dict(debug=0, lab=0, dp=0, xtal=0, kind='none', chip=_c)
-    KEYS[_c + '-debug-none'] = dict(debug=1, lab=0, dp=0, xtal=0, kind='none', chip=_c)
-for _f in KEYS.values():
+    KEYS[_c + '-release' + HW] = dict(debug=0, lab=0, dp=0, xtal=0, kind='none', chip=_c)
+    KEYS[_c + '-debug-none' + HW] = dict(debug=1, lab=0, dp=0, xtal=0, kind='none', chip=_c)
+for _key, _f in KEYS.items():
     _chip = _f.pop('chip', None)
     _f['extras'] = int(_chip is None)   # = SILMA_EXTRAS, which the Makefile passes from MODULES_EXTRAS
     _f.update((_c, int(_c == _chip)) for _c in CHIPS)
     _f['blpwm'] = int(_f['lab'] == 0 and _f['xtal'] == 0)   # = the Makefile's SILMA_BL_PWM, checked by mk/modules.mk
-    _f['hwpwm'] = int(_f['blpwm'] == 1 and _chip in HW_PWM)   # = SILMA_BL_HW, which the Makefile passes from hal/bl_hw.c
+    _f['hwpwm'] = int(_f['blpwm'] == 1 and _key.endswith(HW))   # = SILMA_BL_HW, which the Makefile passes from hal/bl_hw.c
     _f['softpwm'] = int(_f['blpwm'] == 1 and _f['hwpwm'] == 0)
     _f['coretest'] = int((_f['debug'], _f['lab'], _f['dp'], _f['extras']) == (1, 0, 0, 1))   # = CORE_TEST_IMAGE of layout L0
     _f['idle'] = int(not (_f['debug'] == 1 and _f['dp'] == 1))   # = K_IDLE_IMAGE
@@ -200,7 +204,8 @@ def render(rows, spec_rel):
          'MODULES_KEY := $(if $(filter 0,$(SILMA_CLK_RUN)),$(if $(filter release,$(MODULES_KEY)),xtal,'
          '$(MODULES_KEY)-xtal),$(MODULES_KEY))',
          'MODULES_KEY := $(MODULES_KEY)$(if $(filter 1-0,$(DEBUG)-$(SILMA_LAB)),$(addprefix -,$(filter-out dac,$(AUDIO))))',
-         'MODULES_KEY := $(addsuffix -,$(filter %s,$(CHIP)))$(MODULES_KEY)' % ' '.join(CHIPS)]
+         'MODULES_KEY := $(addsuffix -,$(filter %s,$(CHIP)))$(MODULES_KEY)$(if $(filter 1-hw-pwm,$(SILMA_BL_PWM)-$(BACKLIGHT)),%s)'
+         % (' '.join(CHIPS), HW)]
     for key in KEYS:
         ls = lists(rows, key)
         o += ['', 'ifeq ($(MODULES_KEY),%s)' % key]

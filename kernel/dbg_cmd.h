@@ -228,11 +228,12 @@
 #define DBG_CMD_OSD_FADE_MS_NARGS 3u
 /*
  * DEBUG: firmware menu key event e = a logical event of lib/key_event.h (KEV_MENU 1 .. KEV_BACK 7,
- * KEV_CLOSE 8, MENU_KEY_MAX) handed on as the keys service hands a key (stands in for the board
- * keys on the bench): every press tells the receiver service (EV_KEY, spec/power/power.md KW1: a
- * press in power saving wakes the panel); only with the backlight on does the menu get the event
- * (svc/svc_menu.c svc_menu_key), a dark press gives no event like the board keys; DEBUG only, not
- * in safe mode
+ * KEV_CLOSE 8, KEV_POWER 9) handed on as the keys service hands a key (stands in for the board keys
+ * on the bench): every press tells the receiver service (EV_KEY, spec/power/power.md KW1: a press
+ * in power saving wakes the panel); only with the backlight on does the menu get the event
+ * (svc/svc_menu.c svc_menu_key), a dark press gives no event like the board keys; POWER on a lit
+ * display switches it off on a board with that key (svc/power_key.h) and never reaches the menu;
+ * DEBUG only, not in safe mode
  */
 #define DBG_CMD_MENU_KEY       0x1Fu
 #define DBG_CMD_MENU_KEY_NARGS 2u
@@ -269,10 +270,10 @@
 /* DEBUG: OSD_ORIENT argument: highest orientation code (270 degrees) */
 #define DBG_OSD_ORIENT_MAX 0x03u
 /*
- * DEBUG: MENU_KEY argument: highest event code (KEV_CLOSE of lib/key_event.h; KEV_POWER is no menu
- * event); 0 (KEV_NONE) is refused too
+ * DEBUG: MENU_KEY argument: highest event code (KEV_POWER of lib/key_event.h); 0 (KEV_NONE) is
+ * refused too
  */
-#define DBG_MENU_KEY_MAX 0x08u
+#define DBG_MENU_KEY_MAX 0x09u
 /* DEBUG: PNL_BL_DUTY argument: lowest value taken; the shortest ON time limits the duty above it */
 #define DBG_BL_DUTY_MIN 1u
 /* DEBUG: PNL_BL_DUTY argument: steady on, no PWM (the value after every boot) */
@@ -360,9 +361,10 @@
 #define DBG_DISP_ASPECT_COUNT 6u
 /*
  * DEBUG: input RGB range setting m = RANGE_AUTO, RANGE_LIMITED or RANGE_FULL
- * (spec/colour/range.tsv), svc/svc_disp_pic.c svc_disp_range_set(): taken at the next main loop
- * pass, written to the display path in the next vertical blank while the picture shows, else at the
- * next show; m above RANGE_MAX and safe mode: refused
+ * (spec/colour/range.tsv), the live value input_range of the store, not saved, before the store is
+ * loaded svc/svc_disp_pic.c svc_disp_range_set(): taken at the next main loop pass, written to the
+ * display path in the next vertical blank while the picture shows, else at the next show; m above
+ * RANGE_MAX and safe mode: refused
  */
 #define DBG_CMD_RANGE       0x4Au
 #define DBG_CMD_RANGE_NARGS 2u
@@ -664,9 +666,9 @@
 #define DBG_COLOUR_HDR_LIN 0x14u
 /*
  * DEBUG: COLOUR argument: the Sharpness setting v (spec/colour/sharp.tsv: 0 off, 1 .. 4 the steps),
- * svc/svc_disp_pic.c svc_disp_sharp_set(): written in the next vertical blank while the picture
- * shows and again at every show, not stored in the settings (a change of the stored Contrast or
- * Sharpness ends it); a higher v: nothing done
+ * the live value of the store as DDC/CI sets it, never saved by itself (COLOUR_SAVE); before the
+ * store is loaded (SL.ARM) svc/svc_disp_pic.c svc_disp_setting(): written in the next vertical
+ * blank while the picture shows and again at every show; a higher v: nothing done
  */
 #define DBG_COLOUR_SHARP 0x15u
 /*
@@ -681,28 +683,41 @@
 #define DBG_COLOUR_CB_BYTE 0x17u
 /*
  * DEBUG: COLOUR argument: the Contrast setting v (spec/colour/contrast.tsv: 0 .. 100, 50 the exact
- * picture with the colour preset native), svc/svc_disp_pic.c svc_disp_contrast_set(): written in
- * the next vertical blank while the picture shows and again at every show, not stored in the
- * settings; a higher v: nothing done
+ * picture with the colour preset native), as COLOUR_SHARP; a higher v: nothing done
  */
 #define DBG_COLOUR_CONTRAST 0x18u
 /*
  * DEBUG: COLOUR argument: the colour preset v (ip/colour/colour_presets.h: 0 native, 1 neutral, 2
- * warm, 3 cool, 4 sRGB), svc/svc_disp_pic.c svc_disp_colour_set(): as COLOUR_CONTRAST, in the same
- * gain stage, 4 in the linear-light chain (ip/colour/srgb.h); a higher v: nothing done
+ * warm, 3 cool, 4 sRGB, 5 the user colours), as COLOUR_SHARP, in the same gain stage, 4 in the
+ * linear-light chain (ip/colour/srgb.h); a higher v: nothing done
  */
 #define DBG_COLOUR_PRESET 0x19u
 /*
  * DEBUG: COLOUR argument: the gamma choice v (ip/colour/colour_srgb.h: 0 native, 1 2.0, 2 2.2, 3
- * 2.4, 4 sRGB), as VCP 0x72 sets it: written in the next vertical blanks while the picture shows
- * and again at every show, not stored; a higher v: nothing done
+ * 2.4, 4 sRGB), as VCP 0x72 sets it, as COLOUR_SHARP; a higher v: nothing done
  */
 #define DBG_COLOUR_GAMMA 0x1Au
 /*
- * DEBUG: COLOUR argument: highest operation code (COLOUR_GAMMA); the INT1 handler refuses a higher
+ * DEBUG: COLOUR argument: the saturation v (0 .. 100, 50 unchanged), as VCP 0x8A sets it, as
+ * COLOUR_SHARP; a higher v: nothing done
+ */
+#define DBG_COLOUR_SAT 0x1Bu
+/*
+ * DEBUG: COLOUR argument: the hue v (0 .. 100, 50 unchanged), as VCP 0x90 sets it, as COLOUR_SHARP;
+ * a higher v: nothing done
+ */
+#define DBG_COLOUR_HUE 0x1Cu
+/*
+ * DEBUG: COLOUR argument: the live value of setting v (the index of spec/settings/values.tsv) as if
+ * a key had set it: saved after the debounce (once the write arm is taken), one of the user colours
+ * with all of them; an unknown v: nothing done
+ */
+#define DBG_COLOUR_SAVE 0x1Du
+/*
+ * DEBUG: COLOUR argument: highest operation code (COLOUR_SAVE); the INT1 handler refuses a higher
  * one
  */
-#define DBG_COLOUR_MAX 0x1Au
+#define DBG_COLOUR_MAX 0x1Du
 /*
  * DEBUG: eFuse read-only dump t a: the efuse read of spec/seq/dptx_init.tsv steps 25-32 with
  * address type t and start address a (any value), the 16 data bytes P24_A6..P24_B5 into
@@ -776,6 +791,11 @@
 #define DBG_AUDIO_MAX 0x08u
 /* DEBUG: AUDIO argument: on (the EDID feature bit EDID_FEAT_AUDIO) */
 #define DBG_AUDIO_ON 0x01u
+/*
+ * DEBUG: AUDIO_GEN argument: the line-in; the INT1 handler takes it in an image of a board with a
+ * line-in only (spec/audio/README.md S13)
+ */
+#define DBG_AUDIO_LINE_IN 0x02u
 /*
  * DEBUG: LED menu row o takes choice v: o = enum led_menu_field of svc/svc.h (the fields of the LED
  * page, three per state, in name order), v = the field's choice index; main calls svc_set_put() as

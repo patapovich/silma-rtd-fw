@@ -14,8 +14,8 @@ fn_reg	level_reg	pin	reset	level	factory_fn	factory_set	factory_pic	board_net	si
 0x1009	SFR 0xB0	P3.1	0x03	0	0x03	-	0	not identified	leave at reset, no write	-
 0x100A	SFR 0xB0	P3.2	0x00	1	0x00	-	1	HDMI connector DDC SCL / SDA pair (DDC1)	keep the reset function	the debug slave answers here
 0x100B	SFR 0xB0	P3.3	0x00	1	-	-	1	HDMI connector DDC SCL / SDA pair (DDC1)	keep the reset function	as P3.2
-0x100C	SFR 0xB0	P3.4	0x00	1	0x03	-	0	key ADC input	leave at reset, no write	function code of the register table
-0x100D	SFR 0xB0	P3.5	0x00	1	0x03	-	0	key ADC input	leave at reset, no write	function code of the register table
+0x100C	SFR 0xB0	P3.4	0x00	1	0x03	-	0	key line 0: MENU, plus, minus, EXIT	0x03, key converter (gpio_safe_init)	spec/keys/adc_ladder.tsv
+0x100D	SFR 0xB0	P3.5	0x00	1	0x03	-	0	key line 1: POWER	0x03, key converter (gpio_safe_init)	spec/keys/adc_ladder.tsv
 0x100E	SFR 0xB0	P3.6	0x00	1	0x01	-	1	not identified	leave at reset, no write	-
 0x100F	SFR 0xB0	P3.7	0x00	1	0x01	-	1	not identified	leave at reset, no write	-
 0x1010	0xFE00	P4.0	0x00	1	0x01	-	1	not identified	leave at reset, no write	-

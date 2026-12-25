@@ -38,6 +38,7 @@
 #define SILMA_BL_PWM 1
 
 #include "svc/svc_set.c"
+#include "svc/svc_vcp.c"
 
 #define PIECES (2u * SLOG_PIECES) /* of a save: the extension and the record */
 
@@ -670,13 +671,12 @@ static void test_ddc_and_args(void)
 	EXPECT(col_set == sv_default[SV_COLOUR] && svc_set_put(SV_COLOUR, 3u, SV_SRC_DDC) == E_OK &&
 		       col_set == 3u,
 	       "%s", "colour preset: the default at the load, a DDC change handed over");
-	EXPECT(svc_set_put(SV_COLOUR, 6u, SV_SRC_DDC) == E_ARG &&
-		       svc_set_put(SV_COLOUR, 5u, SV_SRC_KEY) == E_ARG && col_set == 3u && !tmr_due,
-	       "%s", "colour preset above 5, or 5 from a key: refused");
+	EXPECT(svc_set_put(SV_COLOUR, 6u, SV_SRC_DDC) == E_ARG && col_set == 3u && !tmr_due, "%s",
+	       "colour preset above 5: refused");
 	EXPECT(svc_set_put(SV_COLOUR, 5u, SV_SRC_DDC) == E_OK && col_set == 5u &&
 		       svc_set_get(SV_COLOUR) == 5u &&
 		       set_svc.img[SV_COLOUR] == sv_default[SV_COLOUR] && !tmr_due,
-	       "%s", "the user colours from DDC/CI: live, never in the saved image");
+	       "%s", "the user colours from DDC/CI: live, not in the saved image");
 	(void)svc_set_put(SV_COLOUR, sv_default[SV_COLOUR], SV_SRC_DDC);
 	osd_posts = 1u;
 	cts_calls = 0u;
@@ -724,6 +724,106 @@ static void test_ddc_and_args(void)
 		       svc_set_get(SV_LED_NOSIGNAL) == 0u && svc_set_get(SV_LED_SWAP) == 1u &&
 		       led_live(),
 	       "%s", "next boot: DDC values gone, key values (LED) loaded and handed over");
+}
+
+/* the user colours of the store are @gr, @gg, @gb with green's black level @kg */
+static bool user_is(const uint8_t *v, uint8_t gr, uint8_t gg, uint8_t gb, uint8_t kg)
+{
+	return v[SV_COLOUR] == COLOUR_PRESET_USER && v[SV_GAIN_RED] == gr &&
+	       v[SV_GAIN_GREEN] == gg && v[SV_GAIN_BLUE] == gb && v[SV_BLACK_RED] == 128u &&
+	       v[SV_BLACK_GREEN] == kg && v[SV_BLACK_BLUE] == 128u;
+}
+
+/*
+ * spec/settings/README.md "Colour values": the user colours start from the preset in use, a key
+ * change of one or their choice by a key saves them all, DDC/CI saves nothing, a preset keeps them
+ */
+static void test_user_colours(void)
+{
+	uint8_t i;
+
+	flash_fresh();
+	boot_armed();
+	counts_clear();
+	cts_calls = 0u;
+	EXPECT(svc_set_put(SV_COLOUR, COLOUR_PRESET_WARM, SV_SRC_DDC) == E_OK &&
+		       svc_set_put(SV_BLACK_GREEN, 140u, SV_SRC_DDC) == E_OK &&
+		       user_is(set_svc.live, 255u, 229u, 193u, 140u) &&
+		       svc_set_get(SV_COLOUR_TEMP) == 20u && cts_calls == 2u && osd_posts == 2u &&
+		       !tmr_due && set_svc.gen == set_svc.gen_flash,
+	       "%s", "DDC/CI: from Warm, one value moved, handed over, nothing to save");
+	EXPECT(svc_set_put(SV_BLACK_GREEN, 255u, SV_SRC_DDC) == E_ARG &&
+		       svc_set_put(SV_COLOUR_TEMP, 9u, SV_SRC_KEY) == E_ARG && cts_calls == 2u,
+	       "%s", "out of range: refused");
+	/* saturation by a key: that value alone is saved */
+	EXPECT(svc_set_put(SV_SATURATION, 60u, SV_SRC_KEY) == E_OK && tmr_due &&
+		       set_svc.img[SV_SATURATION] == 60u &&
+		       set_svc.img[SV_COLOUR] == sv_default[SV_COLOUR] &&
+		       set_svc.img[SV_BLACK_GREEN] == 128u,
+	       "%s", "saturation alone");
+	(void)timer();
+	boot_armed();
+	EXPECT(svc_set_get(SV_SATURATION) == 60u &&
+		       svc_set_get(SV_COLOUR) == sv_default[SV_COLOUR] &&
+		       svc_set_get(SV_BLACK_GREEN) == 128u,
+	       "%s", "next boot: what DDC/CI set is gone");
+	/* DDC/CI values, then their choice by a key: all of them are saved */
+	(void)svc_set_put(SV_COLOUR, COLOUR_PRESET_COOL, SV_SRC_DDC);
+	(void)svc_set_put(SV_GAIN_RED, 200u, SV_SRC_DDC);
+	EXPECT(!tmr_due, "%s", "nothing to save yet");
+	EXPECT(svc_set_put(SV_COLOUR, COLOUR_PRESET_USER, SV_SRC_KEY) == E_OK && tmr_due &&
+		       user_is(set_svc.img, 200u, 234u, 255u, 128u) &&
+		       set_svc.img[SV_COLOUR_TEMP] == 63u,
+	       "%s", "the choice by a key takes all");
+	(void)timer();
+	boot_armed();
+	EXPECT(user_is(set_svc.live, 200u, 234u, 255u, 128u) && col_set == COLOUR_PRESET_USER, "%s",
+	       "next boot: the user colours");
+	/* again without a change: no save */
+	(void)svc_set_put(SV_COLOUR, COLOUR_PRESET_USER, SV_SRC_KEY);
+	EXPECT(!tmr_due, "%s", "the same colours: no save");
+	/* a preset and back: kept */
+	(void)svc_set_put(SV_COLOUR, COLOUR_PRESET_NATIVE, SV_SRC_KEY);
+	(void)svc_set_put(SV_COLOUR, COLOUR_PRESET_USER, SV_SRC_KEY);
+	EXPECT(user_is(set_svc.live, 200u, 234u, 255u, 128u), "%s", "a preset and back");
+	/* a key change of one value under a preset, to the value it has already */
+	(void)svc_set_put(SV_COLOUR, COLOUR_PRESET_NATIVE, SV_SRC_KEY);
+	EXPECT(svc_set_put(SV_GAIN_RED, 200u, SV_SRC_KEY) == E_OK &&
+		       user_is(set_svc.img, 200u, 255u, 255u, 128u) &&
+		       user_is(set_svc.live, 200u, 255u, 255u, 128u),
+	       "%s", "from Native, although the store still had 200");
+	/* a temperature sets the gains */
+	(void)svc_set_put(SV_COLOUR_TEMP, 20u, SV_SRC_KEY);
+	EXPECT(user_is(set_svc.img, 255u, 229u, 193u, 128u) && set_svc.img[SV_COLOUR_TEMP] == 20u,
+	       "%s", "5000 K");
+	EXPECT(svc_set_reset() == E_OK && live_defaults(), "%s", "a reset takes them too");
+	/* every value of the extension comes back; a record from before these values: defaults */
+	(void)svc_set_put(SV_INPUT_RANGE, 2u, SV_SRC_KEY);
+	(void)svc_set_put(SV_HUE, 100u, SV_SRC_KEY);
+	(void)svc_set_put(SV_GAMMA, 4u, SV_SRC_KEY);
+	(void)svc_set_put(SV_BLACK_BLUE, 254u, SV_SRC_KEY);
+	timers();
+	(void)timer();
+	boot_armed();
+	EXPECT(svc_set_get(SV_INPUT_RANGE) == 2u && svc_set_get(SV_HUE) == 100u &&
+		       svc_set_get(SV_GAMMA) == 4u && svc_set_get(SV_BLACK_BLUE) == 254u,
+	       "%s", "next boot: range, hue, gamma, black level");
+	flash_fresh();
+	put_part(0u, 1u, SLOG_KIND_EXT_V, 3u, 0u);
+	put_part(0u, 2u, SLOG_KIND_V, 3u, 0u);
+	memset(&fl[0][SLOG_SLOT_BYTES + SLOG_R_PAYLOAD + 1u], SLOG_ERASED, SLOG_PAYLOAD - 1u);
+	{
+		uint8_t *b = &fl[0][SLOG_SLOT_BYTES];
+		uint16_t c = slog_crc16(b, SLOG_R_CRC);
+
+		b[SLOG_R_CRC] = (uint8_t)(c >> 8);
+		b[SLOG_R_CRC + 1u] = (uint8_t)c;
+	}
+	boot_armed();
+	EXPECT(svc_set_get(SV_CEC) == 0u, "%s", "the extension of the older form loads");
+	for (i = SV_INPUT_RANGE; i < SV_COUNT; i++)
+		EXPECT(svc_set_get(i) == sv_default[i], "value %u never saved: %u", i,
+		       svc_set_get(i));
 }
 
 /* SL.LOAD: an old record (10 values, the rest 0xFF) and a value out of range give defaults */
@@ -1117,7 +1217,8 @@ static void test_ext(void)
 	       "Off by key: handed over");
 	(void)timer();
 	EXPECT(saved_at(0u, 3u) && fl[0][3u * SLOG_SLOT_BYTES + SLOG_R_PAYLOAD] == 0u &&
-		       fl[0][3u * SLOG_SLOT_BYTES + SLOG_R_PAYLOAD + 1u] == SLOG_ERASED &&
+		       fl[0][3u * SLOG_SLOT_BYTES + SLOG_R_PAYLOAD + SV_COUNT - SLOG_PAYLOAD] ==
+			       SLOG_ERASED &&
 		       fl[0][4u * SLOG_SLOT_BYTES + SLOG_R_VERSION] == SLOG_VERSION_V,
 	       "%s", "saved: the extension, then a version 2 record");
 	CEC_FORGET();
@@ -1631,6 +1732,7 @@ int main(void)
 	test_first();
 	test_key_save();
 	test_ddc_and_args();
+	test_user_colours();
 	test_old_record();
 	test_led_migrate();
 	test_audio();

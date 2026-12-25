@@ -23,6 +23,7 @@ set never enters (no OK key: no edit state). A duplicate page + label in menu.ts
 through the same formatter, whitespace ignored.
 """
 import argparse
+import collections
 import csv
 import os
 import re
@@ -201,18 +202,37 @@ def key_init(k):
     return '{ .short_ev = KEV_%s, .long_ev = KEV_%s, .repeat = %s },' % (k[1], k[2], 'true' if k[3] else 'false')
 
 
+# the ADC line of a board's keys; with keys on two lines the second one and the lowest idle sample, else None
+Line = collections.namedtuple('Line', 'no second floor')
+
+
+def line_code(line, sample):
+    """KEY_SCAN_CODE() of lib/key_scan.h: the line over the 5-bit value of a sample"""
+    return line << 5 | sample >> 3
+
+
 def ladder(board, ks, mirror):
-    """the AD key windows of @board: (line, idle samples, [(lo, hi, key bit, samples, position)]); mirror swaps the
-    keys of the two side_* rows (the board option to mirror the rocker)"""
+    """the AD key windows of @board: (Line, idle samples, [(lo, hi, key bit, samples, position)]); mirror swaps the
+    keys of the two side_* rows (the board option to mirror the rocker). With one line the windows are
+    samples, with two they are line_code()s (spec/keys/README.md "Keys on two lines")"""
     names = [k[0] for k in ks]
     rs = [r for r in rows(LADDER) if r['board'] == board and r['position'] != '-']
     idle = [r for r in rs if r['position'] == 'idle']
     if len(idle) != 1 or not idle[0]['samples'].isdigit():
         die('%s: %s: one idle row with samples expected' % (LADDER, board))
-    line = idle[0]['line']
-    if not re.fullmatch(r'ADC[0-3]', line) or any(r['line'] != line for r in rs):
-        die('%s: %s: all positions on one line ADC0..ADC3' % (LADDER, board))
     keys = [r for r in rs if r['position'] != 'idle']
+    lines = [idle[0]['line']] + sorted({r['line'] for r in keys} - {idle[0]['line']})
+    if len(lines) > 2 or not all(re.fullmatch(r'ADC[0-3]', n) for n in lines):
+        die('%s: %s: the positions on one or two lines ADC0..ADC3, the idle row on the first' % (LADDER, board))
+    if not any(r['line'] == lines[0] for r in keys):
+        die('%s: %s: no key on the line of the idle row' % (LADDER, board))
+    floor = None
+    if len(lines) == 2:
+        if not re.fullmatch(r'0x[0-9A-F]{2}', idle[0]['lo']) or int(idle[0]['hi'], 16) != 0xFF:
+            die('%s: %s: keys on two lines: the idle row needs its lowest sample, up to 0xFF' % (LADDER, board))
+        floor = int(idle[0]['lo'], 16)
+        if floor % 8:
+            die('%s: %s: idle from 0x%02X: not the first sample of a code' % (LADDER, board, floor))
     sides = [r for r in keys if r['position'].startswith('side_')]
     if mirror not in ('yes', 'no'):
         die('%s: %s: mirror yes or no' % (BOARDS, board))
@@ -229,17 +249,36 @@ def ladder(board, ks, mirror):
         lo, hi, n = int(r['lo'], 16), int(r['hi'], 16), int(r['samples'])
         if not 0 <= lo <= hi <= 0xFF or not 0 < n < 0xFF:
             die('%s: %s/%s: bad window or samples' % (LADDER, board, r['position']))
+        if floor is not None:
+            if hi >= floor:
+                die('%s: %s/%s: the window reaches the idle samples' % (LADDER, board, r['position']))
+            lo, hi = (line_code(int(r['line'][3]), v) for v in (lo, hi))
         wins.append((lo, hi, names.index(key), n, r['position']))
     wins.sort()
     for a, b in zip(wins, wins[1:]):
         if a[1] >= b[0]:
             die('%s: %s: windows %s and %s overlap' % (LADDER, board, a[4], b[4]))
-    return int(line[3]), int(idle[0]['samples']), wins
+    return Line(int(lines[0][3]), int(lines[1][3]) if len(lines) == 2 else None, floor), int(idle[0]['samples']), wins
+
+
+def second_line(line):
+    """the header lines of a board with its keys on two lines, none for one line"""
+    if line.second is None:
+        return []
+    return ['/* the second line, read while the first is idle: from this sample on */',
+            '#define BOARD_KEY_ADC_LINE2 %du' % line.second, '#define BOARD_KEY_ADC_IDLE 0x%02Xu' % line.floor]
+
+
+def power_key(ks, wins):
+    """the header line of a board with a POWER key that its ladder can give (svc/power_key.h), none without one"""
+    if not any('POWER' in ks[bit][1:3] for _lo, _hi, bit, _n, _pos in wins):
+        return []
+    return ['/* one of the keys gives KEV_POWER: it switches the display off and on */', '#define BOARD_KEY_POWER 1u']
 
 
 def reset_mask(board, ks, reset, wins):
     """the pressed mask of @board's settings reset hold (spec/keys/README.md "Settings reset at power-on"): the keys
-    of column reset joined by +, - = none (0); the mask must be one the ladder can give (one line: one window)"""
+    of column reset joined by +, - = none (0); the mask must be one the ladder can give (one window at a time)"""
     if reset == '-':
         return 0
     names = [k[0] for k in ks]
@@ -269,12 +308,13 @@ def board_files(board, ks, name, h, lad, mirror):
                             '/* the board key set: index = bit of the pressed mask */',
                             'extern const struct key_def CODE board_keys[];', 'extern const uint8_t CODE board_key_count;',
                             '/* AD key ladder (%s): SAR ADC line, release samples, rocker mirrored */' % LADDER,
-                            '#define BOARD_KEY_ADC_LINE %du' % line, '#define BOARD_KEY_IDLE_SAMPLES %du' % idle,
-                            '#define BOARD_KEY_MIRROR %du' % (mirror == 'yes'),
+                            '#define BOARD_KEY_ADC_LINE %du' % line.no, '#define BOARD_KEY_IDLE_SAMPLES %du' % idle,
+                            '#define BOARD_KEY_MIRROR %du' % (mirror == 'yes')] + second_line(line) + power_key(ks, wins) + [
                             '/* the settings reset hold at power-on (%s column reset: %s); 0 = none */' % (
                                 BOARDS, board_reset(board)),
                             '#define BOARD_KEY_RESET_MASK 0x%02Xu' % reset_mask(board, ks, board_reset(board), wins),
-                            '/* the value windows: inclusive 8-bit sample range, key bit, equal samples */',
+                            '/* the value windows: %s, key bit, equal samples */' % (
+                                'inclusive 8-bit sample range' if line.second is None else 'inclusive range of KEY_SCAN_CODE()'),
                             'extern const struct key_win CODE board_key_wins[];',
                             'extern const uint8_t CODE board_key_win_count;',
                             '/* hint lines (spec/keys/hints.tsv): glyph names in braces */']
@@ -313,8 +353,9 @@ def sets_h(sets, h):
 
 
 def menu_board():
-    """the board of tests/host/menu_pages.h: the first board of spec/keys/boards.tsv with a board directory"""
-    return next(r['board'] for r in rows(BOARDS) if os.path.isdir(os.path.join(ROOT, 'board', r['board'])))
+    """the board of tests/host/menu_pages.h: the first board of spec/keys/boards.tsv with a menu of its own and a board
+    directory"""
+    return next(r['board'] for r in rows(BOARDS) if r['menu'] == 'own' and os.path.isdir(os.path.join(ROOT, 'board', r['board'])))
 
 
 def menu_pages(leds=None):
@@ -662,6 +703,8 @@ def main():
     sets = keysets()
     h = hints(sets)
     files = {OUT_TIMING: timing_h(), OUT_SETS: sets_h(sets, h), OUT_PAGES: pages_h(menu_pages())}
+    if [r['menu'] for r in rows(BOARDS) if r['menu'] != '-'] != ['own']:
+        die('%s: column menu: own for one board, - for the others' % BOARDS)
     for r in rows(BOARDS):
         if r['keyset'] not in sets:
             die('%s: %s: unknown key set %s' % (BOARDS, r['board'], r['keyset']))
@@ -671,6 +714,8 @@ def main():
                                  r['mirror'])
             files['board/%s/keys_cfg.h' % r['board']] = hdr
             files['board/%s/keys_cfg.c' % r['board']] = c
+            if r['menu'] != 'own':
+                continue  # the menu goes with the OSD page stream, and that is another board's
             leds = osd_design.board_leds(r['board'])
             mh, mc = menu_cfg_files(r['board'], menu_pages(leds), consumers())
             files['board/%s/menu_cfg.h' % r['board']] = mh

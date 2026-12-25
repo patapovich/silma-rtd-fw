@@ -171,6 +171,18 @@ static void test_user(void)
 	colour_contrast_prepare(CONTRAST_UNITY, COLOUR_PRESET_NATIVE, 1u);
 	colour_contrast();
 	EXPECT(!(reg_mem[COLOR_PROC_CTRL_REG] & 2u), "%s", "native with a table: no gain");
+	/* the matrix has the white: the Contrast alone in the gains, no black level written */
+	colour_user[3] = 1u;
+	colour_white.in_matrix = 1u;
+	for (i = 0u; i < 2u; i++) {
+		set_both(70u, i != 0u ? COLOUR_PRESET_USER : COLOUR_PRESET_WARM);
+		code = 1248u + 16u * 70u;
+		EXPECT(port[3] == code >> 4 && port[4] == code >> 4 && port[5] == code >> 4 &&
+			       port[0x21] == 0u && port[0x22] == 0u && port_n == 5u,
+		       "without the white: %02X %02X %02X", port[3], port[4], port[5]);
+	}
+	EXPECT(colour_white.black[0] == 1u, "%s", "the black level is kept for the matrix");
+	colour_white.in_matrix = 0u;
 	/* cleared memory = the exact picture */
 	memset(colour_user, 0, sizeof(colour_user));
 	set_both(CONTRAST_UNITY, COLOUR_PRESET_USER);

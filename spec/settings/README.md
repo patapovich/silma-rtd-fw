@@ -50,6 +50,20 @@ the service that saves is `svc/svc_set`.
 | SL.SOURCE | A change from the OSD or the keys changes the live value and the saved image; a change from DDC/CI changes the live value only (rule BLD.DDC) | automated changes never wear the flash |
 | SL.ONLY | Every program and erase of the service goes through the flash engine with the settings sectors as its whole allow list; any other address is refused before a flash command is sent (`spec/flash/README.md` FL.ALLOW) | E3.1: every other sector and the key area stay byte-identical |
 
+## Load time
+
+A release image reads the log at its start, while the core still runs on the crystal clock (some 3.6 cycles per us; 22 with the RUN clock). One call of the
+service takes four slots, and a slot in use has its CRC checked, so the calls get longer with the first saves. An emulator start with blank sectors does not show it.
+
+| log | longest service call | RUN clock at |
+|---|---|---|
+| blank | 3.2 ms | 63 ms |
+| 27 slots used | 6.0 ms (17.0 with the CRC as a bit loop, until 2026-12-25) | 72 ms (134) |
+| sector A full | 6.0 ms (16.9) | 82 ms (162) |
+
+From emu2 with the image of the second board. That board had shown 19 ms with the bit loop: the emulator is some 12 % faster. The picture came at the same time in
+the last two rows, because the panel's own off time is longer. DEBUG images load on the RUN clock, after the read arm, and never showed it.
+
 ## The menu and the store (m3-4b)
 
 One value per setting: the store's live value. The firmware menu (`svc/svc_menu.c`) keeps a copy in its value slots
@@ -58,8 +72,8 @@ for drawing and editing, and the two meet at two points only:
 - key change: `values_put()` gives the value to its consumer first, then `svc_set_put(SV_*, v, SV_SRC_KEY)` (saved,
   SL.SOURCE). A store not read yet (E_BUSY: DEBUG before the read arm) changes nothing for the user: the load
   brings the saved value afterwards.
-- load (and the DEBUG hook save): the store gives Brightness, the LED values, the aspect setting, Contrast, the colour preset and Sharpness
-  (`svc_disp_values()`) to their consumers itself (`values_out()`), since the keys and the menu start later.
+- load (and the DEBUG hook save): the store gives Brightness, the LED values, the aspect setting, the picture's values (Contrast, the colour preset, Sharpness and the rows 25-35,
+  `svc_disp_values()`) to their consumers itself (`values_out()`), since the keys and the menu start later.
 - Audio, Volume and Audio mute: the store hands them to the audio output (`svc_audio_values()`) in the images that have
   one; no menu slot yet.
 - Sharpness and the colour preset: the store is their only consumer path (`svc_disp_values()`, spec/colour/sharp.tsv), so a DEBUG image shows a
@@ -118,11 +132,26 @@ not in a longer slot, for these reasons:
   from 24 on are back at their defaults after a return to new firmware.
 - The sectors, the header, the slot size and the pieces stay, and with them everything the bench has proven about them.
 
-Room: 24 values, of them `cec` (24) in use. A new value is a new row in `values.tsv` and needs no new version while the bytes
+Room: 24 values, of them `cec` (24) and the colour values (25-35) in use. A new value is a new row in `values.tsv` and needs no new version while the bytes
 of the older records read 0xFF there and 0xFF is above its maximum; a value that uses all of 0-255 needs a different way to
-tell "never saved". The state block has room for 14 more values.
+tell "never saved" (the gains: 255 is their default, so it needs none). The state block has room for 3 more values.
 
 `cec` (24): `../cec/README.md` "The setting". An image without the CEC driver keeps the value and does nothing with it.
+
+## Colour values (BL-365)
+
+Rows 25-35: the input range, the user colours (`colour_temp`, the gains, the black levels), saturation, hue and gamma. Contrast, the preset and
+Sharpness are older rows.
+
+- The input range, saturation, hue and gamma are values like any other: a key change saves the one value.
+- The user colours are one picture, and Colour = 5 selects it. A change of one of them makes 5 the preset; under another preset they first take what
+  that preset has, so only the changed value moves the picture (`../ddcci/README.md` "User colours"). A key change of one of them, or the choice of 5 by a
+  key, saves all seven and the preset as they are at that moment: also the values DDC/CI set among them. That is how a calibration over DDC/CI is kept:
+  the user chooses `User` in the menu. DDC/CI alone saves nothing (SL.SOURCE); its command "Save Current Settings" neither.
+- Choosing another preset keeps them: 5 brings them back.
+- Pro (plug cuts, the D CRC of the picture, the flash slots).
+- No menu row sets them yet. `C5 49 1D` of a DEBUG image saves a live value as a key would.
+- A DEBUG DP image has no user colours: it keeps the values, and reads Colour = 5 as Neutral.
 
 ## Wear
 
@@ -155,7 +184,7 @@ DB40 at the main merge 2026-12-15, AUTO m3-1: DB40-DB4F is the LAB TMDS CRC expo
 
 A hook save pauses 300 ms (DB62 changes it) before each of its ten pieces (five a slot), so the write lasts about 3 s and a plug
 cut (Zigbee latency 0.3-2 s) lands inside it, before or after the commit. The trigger replaces the whole image, so a pending key change (debounce or retry) is dropped. Expected image for trigger k:
-the defaults of `values.tsv` with byte 6 = k and, in the extension, `cec` = the lowest bit of k (so a load that mixed two saves would show): rows 0-23 = `64 32 00
+the defaults of `values.tsv` with byte 6 = k and, in the extension (the rest of it the defaults too), `cec` = the lowest bit of k (so a load that mixed two saves would show): rows 0-23 = `64 32 00
 01 00 01 0k 00 01 01 01 00 32 00 00 00 00 00 01 00 04 04 00 00` (images before m3-3f: the first 10 bytes and 14 x `FF`;
 m3-3f to m3-4b: the first 14, led_save 01 before the m3-4a merge, then 10 x `FF`; m3-4b to the aspect row: rows 0-17
 with 12 / 13 = `00 02`, then 6 x `FF`; the aspect row to the LED menu store (BL-155 part 3): rows 0-18, then 5 x

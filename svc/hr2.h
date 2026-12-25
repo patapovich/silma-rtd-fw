@@ -160,8 +160,8 @@
  */
 #define HR2_TRIG_WATCHDOG 0x07u
 /*
- * trigger code: the AVI format (colour space, VIC or pixel repetition) changed while the
- * clock was stable (spec/video/hr2.tsv trig_format)
+ * trigger code: the AVI format (colour format, picture aspect, RGB range or pixel
+ * repetition) changed while the clock was stable (spec/video/hr2.tsv trig_format)
  */
 #define HR2_TRIG_FORMAT 0x08u
 /*

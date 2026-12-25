@@ -329,11 +329,52 @@ static void cut_check(int sector, uint32_t off, int kind, uint8_t value)
 	}
 }
 
+/* the definition of the CRC, bit by bit: what slog_crc16() is compared with */
+static uint16_t crc_bits(uint16_t c, uint8_t v)
+{
+	int k;
+
+	c ^= (uint16_t)(v << 8);
+	for (k = 0; k < 8; k++)
+		c = (uint16_t)((c & 0x8000u) != 0u ? (c << 1) ^ 0x1021 : c << 1);
+	return c;
+}
+
+/*
+ * The two-byte messages reach every one of the 65536 states of the CRC, and a third byte steps on
+ * from each: 0 and the eight single bits
+ */
+static void test_crc_steps(void)
+{
+	static uint8_t seen[65536];
+	uint8_t m[3];
+	uint32_t i, states = 0u, bad = 0u;
+	uint16_t c;
+	int k;
+
+	memset(seen, 0, sizeof(seen));
+	for (i = 0u; i < 65536u; i++) {
+		m[0] = (uint8_t)(i >> 8);
+		m[1] = (uint8_t)i;
+		c = crc_bits(crc_bits(0xFFFFu, m[0]), m[1]);
+		bad += slog_crc16(m, 2u) != c;
+		states += seen[c] == 0u;
+		seen[c] = 1u;
+		for (k = 0; k <= 8; k++) {
+			m[2] = (uint8_t)((1u << k) >> 1);
+			bad += slog_crc16(m, 3u) != crc_bits(c, m[2]);
+		}
+	}
+	EXPECT(states == 65536u, "every CRC state reached");
+	EXPECT(bad == 0u, "the byte steps equal the bit loop");
+}
+
 static void test_crc_and_order(void)
 {
 	static const uint8_t check[] = "123456789";
 
 	EXPECT(slog_crc16(check, 9u) == 0x29B1u, "CRC-16/CCITT-FALSE check value");
+	EXPECT(slog_crc16(check, 0u) == 0xFFFFu, "no byte: the start value");
 	EXPECT(slog_newer(1u, 0u) && !slog_newer(0u, 1u), "newer 1 > 0");
 	EXPECT(slog_newer(0u, 0xFFFFu), "newer across the wrap");
 	EXPECT(!slog_newer(5u, 5u), "equal is not newer");
@@ -512,6 +553,7 @@ static void test_power_cut_fuzz(void)
 int main(void)
 {
 	test_crc_and_order();
+	test_crc_steps();
 	test_pieces();
 	test_golden();
 	test_defaults_table();

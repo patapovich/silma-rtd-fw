@@ -36,6 +36,8 @@
 #define SILMA_DP 0 /* the Makefile builds this test twice: without and with the DP build's part */
 #endif
 
+#define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
+
 #define T_RATE_100KHZ 986u /* 98.6 MHz: the bench mode of alpha */
 #define T_LANE_COUNT  1000u
 #define T_H_TOTAL     2128u
@@ -1388,6 +1390,20 @@ static void cec_says(uint8_t sleep)
 	cec_svc.sleep = sleep;
 	svc_hdmi_run(EV_CEC);
 }
+#endif
+
+#if SVC_STANDBY_IMAGE
+/* the order to go dark: a CEC Standby, in the image without CEC the POWER key */
+static void order_off(void)
+{
+#if SVC_CEC_IMAGE
+	cec_says(1u);
+#else
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_POWER_KEY);
+#endif
+}
 
 /* the timers run for @ms; true = the panel was asked to wake */
 static bool woken_within(int32_t ms)
@@ -1419,7 +1435,7 @@ static void to_standby(bool dark)
 
 	bring_up();
 	svc_hdmi_run(EV_DISP_ARMED);
-	cec_says(1u);
+	order_off();
 	if (dark) {
 		fake_script("svc_disp_sleep", yes, 1u);
 		EXPECT(!woken_within(T_SLEEP_MS * 3), "%s", "test set-up: dark");
@@ -1429,6 +1445,96 @@ static void to_standby(bool dark)
 	}
 }
 
+/* C1, OF1: the order counts with the setting Power saving Off too */
+static void test_order_no_saving(void)
+{
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	fake_power_saving = 0u;
+	order_off();
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_SAVE, 0u) &&
+		       (rxp.st & (RXPW_STANDBY | RXPW_SAVING)) == (RXPW_STANDBY | RXPW_SAVING),
+	       "Power saving Off: the order counts, st %02X", rxp.st);
+	EXPECT(!woken_within(T_KW_LONG_MS), "%s", "Power saving Off: it stays dark");
+	fake_power_saving = 1u;
+}
+#endif
+
+#if SVC_POWER_KEY && !SVC_CEC_IMAGE
+/*
+ * spec/power/power.md OF1-OF3: the POWER key takes the picture away and saves at once; no source
+ * wakes the display, neither the one that sends on nor one that goes and comes back; a key does
+ */
+static void test_key_off(void)
+{
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+	const uint16_t back[] = { count_for_rate() };
+	const uint8_t off = RXPW_STANDBY | RXPW_KEYOFF | RXPW_SAVING;
+	unsigned int dark;
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	order_off();
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_SAVE, 0u) && posted_to(SVC_LED, EV_LED_SAVE, 0u) &&
+		       posted_to(SVC_DISP, EV_IN_LOST, 0u) && !SVC_IN_HDMI.known,
+	       "%s", "OF1: the picture goes, the panel and the LED save");
+	EXPECT(!posted_to(SVC_OSD, EV_OSD_NOSIG, 0u), "%s", "OF1: no card");
+
+	for (dark = 0u; dark < 2u; dark++) {
+		to_standby(dark != 0u);
+		EXPECT(!woken_within(T_KW_LONG_MS), "OF2: the source sends on, no wake (dark %u)",
+		       dark);
+		fake_script("hdmirx_clkdet_count", gone, 1u);
+		EXPECT(!woken_within(T_KW_LONG_MS), "OF2: the source gone (dark %u)", dark);
+		fake_script("hdmirx_clkdet_count", back, 1u);
+		EXPECT(!woken_within(T_KW_LONG_MS), "OF2: it is back, no wake (dark %u)", dark);
+		EXPECT((rxp.st & off) == off, "OF2: still off by the key, st %02X", rxp.st);
+
+		fake_forget();
+		seen = 0u;
+		svc_hdmi_run(EV_KEY);
+		/* at any moment of a look, so its own timer may run (C5 has the look at once) */
+		EXPECT(posted_to(SVC_PANEL, EV_PNL_WAKE, 0u) &&
+			       !posted_to(SVC_PANEL, EV_PNL_KEYWAKE, 0u) &&
+			       pending_ms() <= T_SLEEP_MS,
+		       "OF3: a key wakes for the picture that is there, next step in %d ms",
+		       pending_ms());
+		(void)pump(EV_TIMER);
+		EXPECT(SVC_IN_HDMI.known && rxp.st == 0u, "OF3: the picture is back (dark %u)",
+		       dark);
+	}
+
+	/* no source, the saving asked but the panel still lit: the key makes it an off */
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	fake_now = (uint16_t)(fake_now + T_NOSIG_MS);
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_SAVE, 0u), "%s", "test set-up: power saving");
+	order_off();
+	EXPECT((rxp.st & off) == off, "OF1 while saving: st %02X", rxp.st);
+	EXPECT(!woken_within(T_NOSIG_MS * 3), "%s", "OF1 while saving: dark");
+	fake_script("hdmirx_clkdet_count", back, 1u);
+	EXPECT(!woken_within(T_KW_LONG_MS), "%s", "OF2: a source comes, no wake");
+
+	/* awake by a key without a source (KW2): the key switches it off again */
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	EXPECT(!woken_within(T_SLEEP_MS * 3), "%s", "the source gone again");
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_KEY);
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_WAKE, 0u) && rxp.st == RXPW_KEYED, "OF3: st %02X",
+	       rxp.st);
+	order_off();
+	EXPECT(posted_to(SVC_PANEL, EV_PNL_SAVE, 0u) && (rxp.st & off) == off,
+	       "OF1 in a key wake: st %02X", rxp.st);
+}
+#endif
+
+#if SVC_CEC_IMAGE
 /*
  * spec/power/power.md C1-C5: a CEC Standby takes the picture away and saves at once; the source may
  * go on sending. A source that goes and comes back, View On or a key wakes
@@ -1959,6 +2065,73 @@ static void test_avmute_kept(void)
 	fake_script("k_tmds_take", unstable, 2u);
 	pump(EV_IRQ);
 	EXPECT(posted(EV_IN_LOST, mark) && !svc_in.avmute, "a loss forgets the AV mute");
+}
+
+/* AVI data bytes 1-5 of the source in test_avi_change() */
+static uint8_t avi_src[HDMIRX_AVI_BYTES];
+
+static void fill_avi_src(uint8_t XDATA *pb5)
+{
+	memcpy(pb5, avi_src, HDMIRX_AVI_BYTES);
+}
+
+/*
+ * Trigger (f) of design:glitch by the AVI: the source changes one byte while the picture is shown.
+ * Another colour format, picture aspect, range or repetition parks the picture; another VIC with
+ * the same range and the bits nobody reads change nothing
+ */
+static void test_avi_change(void)
+{
+	static const struct {
+		uint8_t from[HDMIRX_AVI_BYTES];
+		uint8_t byte;
+		uint8_t to;
+		bool parks;
+	} c[] = {
+		{ { 0x10u, 0x28u, 0x04u, 4u, 0u }, AVI_VIC_BYTE, 19u, false },
+		{ { 0x10u, 0x28u, 0x08u, 4u, 0u }, AVI_VIC_BYTE, 0u, false },  /* Q says full */
+		{ { 0x10u, 0x28u, 0x00u, 4u, 0u }, AVI_VIC_BYTE, 19u, false }, /* both limited */
+		{ { 0x10u, 0x28u, 0x00u, 0u, 0u }, AVI_VIC_BYTE, 1u, false },  /* both full */
+		{ { 0x10u, 0x28u, 0x00u, 4u, 0u }, AVI_VIC_BYTE, 0u, true },
+		{ { 0x10u, 0x28u, 0x00u, 1u, 0u }, AVI_VIC_BYTE, 4u, true },
+		{ { 0x10u, 0x28u, 0x00u, 4u, 0u }, AVI_QUANT_BYTE, 0x04u, false }, /* limited */
+		{ { 0x10u, 0x28u, 0x00u, 4u, 0u }, AVI_QUANT_BYTE, 0x08u, true },
+		{ { 0x10u, 0x28u, 0x04u, 4u, 0u }, AVI_QUANT_BYTE, 0x08u, true },
+		{ { 0x10u, 0x28u, 0x04u, 4u, 0u }, AVI_QUANT_BYTE, 0x84u, false }, /* IT content */
+		{ { 0x10u, 0x28u, 0x04u, 4u, 0u }, AVI_PIC_BYTE, 0x18u, true },    /* 16:9 to 4:3 */
+		{ { 0x10u, 0x28u, 0x04u, 4u, 0u }, AVI_PIC_BYTE, 0xA8u, false },   /* colorimetry */
+		{ { 0x10u, 0x28u, 0x04u, 4u, 0u }, AVI_COLOUR_BYTE, 0x50u, true }, /* YCbCr 4:4:4 */
+		{ { 0x10u, 0x28u, 0x04u, 4u, 0u }, AVI_COLOUR_BYTE, 0x12u, false }, /* scan */
+		{ { 0x10u, 0x28u, 0x04u, 4u, 0u }, AVI_REPEAT_BYTE, 0x01u, true },
+		{ { 0x10u, 0x28u, 0x04u, 4u, 0u }, AVI_REPEAT_BYTE, 0x10u, false }, /* content */
+	};
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	uint16_t mark;
+	uint8_t i;
+
+	for (i = 0u; i < ARRAY_SIZE(c); i++) {
+		fake_reset();
+		seen = 0u;
+		script_source(count_for_rate());
+		memcpy(avi_src, c[i].from, sizeof(avi_src));
+		fake_avi_fill = fill_avi_src;
+		pump(EV_START);
+		fake_script("k_tmds_take", stable, 2u);
+		pump(EV_IRQ);
+		svc_hdmi_run(EV_DISP_ARMED);
+		mark = fake_calls();
+		pkt_look(0u);
+		EXPECT(fake_find("hdmirx_mac_avi", mark) >= 0 && !posted(EV_IN_GLITCH, mark),
+		       "AVI case %u: the same AVI, no glitch", i);
+		avi_src[c[i].byte] = c[i].to;
+		mark = fake_calls();
+		pkt_look(0u);
+		pkt_look(0u);
+		EXPECT(posted(EV_IN_GLITCH, mark) == c[i].parks,
+		       "AVI case %u: byte %u %02X to %02X: parked %u, got %u", i, c[i].byte + 1u,
+		       c[i].from[c[i].byte], c[i].to, c[i].parks, !c[i].parks);
+	}
+	fake_avi_fill = NULL;
 }
 
 static void test_escalate(void)
@@ -3367,6 +3540,7 @@ int main(void)
 	test_arm_in_glitch();
 	test_dvi_to_hdmi_no_loss();
 	test_avmute_kept();
+	test_avi_change();
 	test_escalate();
 	test_no_result();
 	test_jitter();
@@ -3399,6 +3573,12 @@ int main(void)
 #if SVC_CEC_IMAGE
 	test_cec_standby();
 	test_cec_view();
+#endif
+#if SVC_STANDBY_IMAGE
+	test_order_no_saving();
+#endif
+#if SVC_POWER_KEY && !SVC_CEC_IMAGE
+	test_key_off();
 #endif
 	test_power_key_wake();
 	test_count_again();

@@ -11,8 +11,9 @@
 #define SILMA_SVC_SVC_HDMI_PWR_H
 
 #include "port/compiler.h"
-#include "lib/records.h" /* bool */
-#include "svc/svc_cec.h" /* SVC_CEC_IMAGE */
+#include "lib/records.h"   /* bool */
+#include "svc/power_key.h" /* SVC_POWER_KEY */
+#include "svc/svc_cec.h"   /* SVC_CEC_IMAGE */
 
 /* (the receiver's design state table; moved here from svc/svc_hdmi.c with BL-164) */
 #define RX_NOSIGNAL_MS  2500u /* RX_WAIT_CLK: HR flag NOSIGNAL */
@@ -24,7 +25,8 @@
 #define RXPW_SAVING 0x04u /* power saving asked of the panel (power.md P2) */
 #define RXPW_DARK   0x08u /* with RXPW_SAVING: the display clock is stopped (power.md P7) */
 #define RXPW_STANDBY \
-	0x10u /* with RXPW_SAVING: a CEC Standby; the source may still send (power.md C1) */
+	0x10u /* with RXPW_SAVING: a Standby; the source may still send (power.md C1, OF1) */
+#define RXPW_KEYOFF 0x20u /* with RXPW_STANDBY: by the POWER key, its source may go (OF2) */
 
 /*
  * power.md P9: builds without the DP input switch the receiver's power groups off in power saving;
@@ -43,20 +45,21 @@ struct rx_pwr {
 
 extern struct rx_pwr XDATA rxp;
 
-/* asleep by a CEC Standby (power.md C1-C5); a constant 0 in images without HDMI CEC */
-#define RX_STANDBY (SVC_CEC_IMAGE && (rxp.st & RXPW_STANDBY) != 0u)
+/* this image can sleep with its source sending: HDMI CEC, or a board with a POWER key */
+#define SVC_STANDBY_IMAGE (SVC_CEC_IMAGE || SVC_POWER_KEY)
+/* asleep by order (power.md C1-C5, OF1-OF3); a constant 0 in an image without both */
+#define RX_STANDBY (SVC_STANDBY_IMAGE && (rxp.st & RXPW_STANDBY) != 0u)
+/* and by the POWER key: the source's going does not end it (OF2) */
+#define RX_KEY_OFF (SVC_POWER_KEY && (rxp.st & RXPW_KEYOFF) != 0u)
 
 uint16_t svc_hdmi_pwr_left(void) BANKED;
 bool svc_hdmi_pwr_look(void) BANKED;
 void svc_hdmi_pwr_step(void) BANKED;
 void svc_hdmi_pwr_wake(void) BANKED;
 bool svc_hdmi_pwr_key(void) BANKED;
-#if SVC_CEC_IMAGE
+#if SVC_STANDBY_IMAGE
 void svc_hdmi_pwr_standby(void) BANKED;
 bool svc_hdmi_pwr_view(void) BANKED;
-#else
-#define svc_hdmi_pwr_standby() ((void)0)
-#define svc_hdmi_pwr_view()    false
 #endif
 
 #endif /* SILMA_SVC_SVC_HDMI_PWR_H */

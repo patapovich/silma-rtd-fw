@@ -13,6 +13,7 @@
 #include "ip/colour/colour_sharp.h"
 #include "ip/colour/colour_srgb.h"
 #include "ip/colour/contrast.h"
+#include "ip/colour/sathue.h"
 #include "ip/colour/srgb.h"
 #include "ip/colour/csc.h"
 #include "ip/colour/colour_dither.h"
@@ -1000,7 +1001,30 @@ static void test_range(void)
 }
 
 /* the store's Contrast and Sharpness as svc/svc_set.c hands them over */
-static uint8_t store_live[SV_COUNT] = { [SV_CONTRAST] = CONTRAST_UNITY };
+static uint8_t store_live[SV_COUNT] = {
+	[SV_CONTRAST] = CONTRAST_UNITY,
+	[SV_GAIN_RED] = U8_MAX,
+	[SV_GAIN_GREEN] = U8_MAX,
+	[SV_GAIN_BLUE] = U8_MAX,
+	[SV_BLACK_RED] = CONTRAST_BLACK_ZERO,
+	[SV_BLACK_GREEN] = CONTRAST_BLACK_ZERO,
+	[SV_BLACK_BLUE] = CONTRAST_BLACK_ZERO,
+	[SV_SATURATION] = COLOUR_SATHUE_OFF,
+	[SV_HUE] = COLOUR_SATHUE_OFF,
+};
+
+/* one value of the store changes */
+static void value_set(uint8_t id, uint8_t v)
+{
+	store_live[id] = v;
+	svc_disp_values(store_live);
+}
+
+/* a change of the matrix values, whatever they are */
+static void sat_change(void)
+{
+	value_set(SV_SATURATION, store_live[SV_SATURATION] == 60u ? 70u : 60u);
+}
 
 static void sharp_set(uint8_t v)
 {
@@ -1054,7 +1078,7 @@ static void test_sharp(void)
 	EXPECT(fake_find("scaler_double_buffer_ready", mark) < 0, "%s", "step 1: no conversion");
 	/* the range with the luma form on: the step kept */
 	mark = fake_calls();
-	EXPECT_EQ(svc_disp_range_set(RANGE_LIMITED), E_OK);
+	value_set(SV_INPUT_RANGE, RANGE_LIMITED);
 	run_change(mark, COLOUR_CSC_LUMA | COLOUR_CSC_EXPAND, 1u, "limited, step 1");
 	/* a sharpness change keeps the expansion that is on */
 	mark = fake_calls();
@@ -1068,14 +1092,14 @@ static void test_sharp(void)
 	run_change(mark, COLOUR_CSC_LUMA | COLOUR_CSC_EXPAND, 4u, "step 4, limited");
 	/* both at once, each way */
 	mark = fake_calls();
-	EXPECT_EQ(svc_disp_range_set(RANGE_FULL), E_OK);
+	value_set(SV_INPUT_RANGE, RANGE_FULL);
 	sharp_set(SHARP_OFF);
 	run_change(mark, 0u, SHARP_OFF, "full and off");
 	mark = fake_calls();
-	EXPECT_EQ(svc_disp_range_set(RANGE_LIMITED), E_OK);
+	value_set(SV_INPUT_RANGE, RANGE_LIMITED);
 	run_change(mark, COLOUR_CSC_EXPAND, SHARP_OFF, "limited alone");
 	mark = fake_calls();
-	EXPECT_EQ(svc_disp_range_set(RANGE_FULL), E_OK);
+	value_set(SV_INPUT_RANGE, RANGE_FULL);
 	sharp_set(2u);
 	run_change(mark, COLOUR_CSC_LUMA, 2u, "full and step 2");
 	/* a newer value while the enables wait */
@@ -1084,7 +1108,7 @@ static void test_sharp(void)
 	svc_disp_pic_sync(); /* the peaking off, the conversions wait */
 	sharp_set(4u);
 	run_change(mark, COLOUR_CSC_LUMA, 4u, "off and on again at once");
-	EXPECT_EQ(svc_disp_range_set(RANGE_LIMITED), E_OK);
+	value_set(SV_INPUT_RANGE, RANGE_LIMITED);
 	/* out of the picture: stored, written at the next show */
 	disp_run(EV_IN_LOST);
 	mark = fake_calls();
@@ -1101,7 +1125,7 @@ static void test_sharp(void)
 	/* no frames any more: everything at once when the search ends */
 	mark = fake_calls();
 	fake_script("scaler_blank_enter", (const uint16_t[]){ 1u }, 1u);
-	EXPECT_EQ(svc_disp_range_set(RANGE_AUTO), E_OK);
+	value_set(SV_INPUT_RANGE, RANGE_AUTO);
 	sharp_set(SHARP_OFF);
 	while (!last("scaler_double_buffer", mark) && fake_calls() < mark + 400u)
 		svc_disp_pic_sync();
@@ -1284,7 +1308,7 @@ static void test_colour_preset(void)
 	EXPECT(last("colour_contrast_prepare", mark)->arg[0] == 40u &&
 		       last("colour_contrast_prepare", mark)->arg[1] == COLOUR_PRESET_WARM,
 	       "%s", "a contrast change keeps the preset");
-	EXPECT_EQ(sv_max[SV_COLOUR], COLOUR_PRESETS - 1); /* a record holds no other value */
+	EXPECT_EQ(sv_max[SV_COLOUR], COLOUR_PRESET_USER);
 	/* the user colours: new values under the same preset are written too */
 	mark = fake_calls();
 	store_live[SV_COLOUR] = COLOUR_PRESET_USER;
@@ -1296,8 +1320,21 @@ static void test_colour_preset(void)
 	mark = fake_calls();
 	svc_disp_values(store_live);
 	EXPECT_EQ(fake_calls(), mark);
-	svc_disp_user();
+	value_set(SV_BLACK_GREEN, 140u);
 	gain_in_blank(mark);
+	EXPECT(colour_user[COLOUR_USER_BLACK + 1u] == (140u ^ CONTRAST_BLACK_ZERO) &&
+		       colour_user[0] == 0u && colour_user[COLOUR_USER_SAT] == 0u,
+	       "%s", "each value in its place, the zero its default");
+	value_set(SV_GAIN_BLUE, 200u);
+	EXPECT_EQ(colour_user[2], 55u);
+	value_set(SV_HUE, 0u);
+	EXPECT_EQ(colour_user[COLOUR_USER_HUE], COLOUR_SATHUE_OFF);
+	value_set(SV_HUE, COLOUR_SATHUE_OFF);
+	value_set(SV_GAIN_BLUE, U8_MAX);
+	value_set(SV_BLACK_GREEN, CONTRAST_BLACK_ZERO);
+	svc_disp_pic_sync();
+	store_live[SV_COLOUR] = COLOUR_PRESET_USER;
+	mark = 0u;
 	EXPECT_EQ(last("colour_contrast_prepare", mark)->arg[1], COLOUR_PRESET_USER);
 	EXPECT_EQ(sv_default[SV_COLOUR], COLOUR_PRESET_NEUTRAL);
 	/* out of the picture: kept, written at the next show */
@@ -1346,7 +1383,8 @@ static void test_colour_srgb(void)
 	EXPECT(last("colour_contrast", mark) == last("scaler_blank_show", mark) + 1 &&
 		       last("colour_srgb_set", mark) == last("colour_contrast", mark) + 1 &&
 		       last("colour_srgb_set", mark)->arg[0] == COLOUR_TABLES_CHAIN &&
-		       last("scaler_blank_leave", mark) == last("colour_srgb_set", mark) + 1,
+		       last("colour_sathue_set", mark) == last("colour_srgb_set", mark) + 1 &&
+		       last("scaler_blank_leave", mark) == last("colour_sathue_set", mark) + 1,
 	       "%s", "the stages and the gain in the blank");
 	EXPECT_EQ(last("colour_contrast_prepare", mark)->arg[1],
 		  U16(COLOUR_TABLES_CHAIN, COLOUR_PRESET_SRGB));
@@ -1432,16 +1470,16 @@ static void test_gamma_choice(void)
 	svc_disp_values(store_live);
 	svc_disp_pic_sync();
 	for (g = 0u; g < COLOUR_GAMMA_CHOICES; g++) {
-		colour_user_gamma = g;
-		svc_disp_user();
+		value_set(SV_GAMMA, g);
+		if (g == COLOUR_GAMMA_NATIVE)
+			continue; /* the choice in use */
 		if (forms[g] != COLOUR_TABLES_NONE)
 			gamma_pass(COLOUR_LOAD_MORE, forms[g], 0u, 0u, true, "a part");
 		gamma_pass(COLOUR_LOAD_READY, forms[g], COLOUR_PRESET_WARM, forms[g], false,
 			   "the table on with its gains");
 	}
 	/* sRGB law to 2.4: the table in use goes off first */
-	colour_user_gamma = COLOUR_GAMMA_HIGH;
-	svc_disp_user();
+	value_set(SV_GAMMA, COLOUR_GAMMA_HIGH);
 	gamma_pass(COLOUR_LOAD_CLEAR, COLOUR_TABLES_HIGH, COLOUR_PRESET_WARM, COLOUR_TABLES_NONE,
 		   true, "off first");
 	gamma_pass(COLOUR_LOAD_MORE, COLOUR_TABLES_HIGH, 0u, 0u, true, "then a part");
@@ -1450,17 +1488,14 @@ static void test_gamma_choice(void)
 	/* the preset sRGB with each law; its own white while its tables change */
 	store_live[SV_COLOUR] = COLOUR_PRESET_SRGB;
 	for (g = 0u; g < COLOUR_GAMMA_CHOICES; g++) {
-		colour_user_gamma = g;
-		svc_disp_values(store_live);
-		svc_disp_user();
+		value_set(SV_GAMMA, g);
 		gamma_pass(COLOUR_LOAD_CLEAR, chain[g], COLOUR_PRESET_NEUTRAL, COLOUR_TABLES_NONE,
 			   true, "the chain off");
 		gamma_pass(COLOUR_LOAD_READY, chain[g], COLOUR_PRESET_SRGB, chain[g], false,
 			   "the chain on");
 	}
 	/* no blank comes: the tables in use go off outside it, the rest is written at once */
-	colour_user_gamma = COLOUR_GAMMA_LOW;
-	svc_disp_user();
+	value_set(SV_GAMMA, COLOUR_GAMMA_LOW);
 	mark = fake_calls();
 	fake_script("scaler_blank_enter", (const uint16_t[]){ 1u }, 1u);
 	for (g = 0u; g < CONTRAST_SEEK_PASSES; g++)
@@ -1478,10 +1513,90 @@ static void test_gamma_choice(void)
 		       fake_find("scaler_blank_show", mark) < 0,
 	       "%s", "at once");
 	fake_script("scaler_blank_enter", (const uint16_t[]){ 0u }, 1u);
-	colour_user_gamma = COLOUR_GAMMA_NATIVE;
+	store_live[SV_GAMMA] = COLOUR_GAMMA_NATIVE;
 	store_live[SV_COLOUR] = COLOUR_PRESET_NATIVE;
 	svc_disp_values(store_live);
 	svc_disp_pic_sync();
+}
+
+/* one pass of a saturation change: what the matrix stage answers and what the pass does with it */
+static uint16_t matrix_pass(uint16_t state, bool load, bool stages, bool more, const char *what)
+{
+	uint16_t mark = fake_calls();
+	int show;
+
+	fake_script("colour_sathue_prepare", &state, 1u);
+	svc_disp_pic_sync();
+	show = fake_find("scaler_blank_show", mark);
+	EXPECT((show >= 0 && fake_find("colour_sathue_load", mark) > show) == load, "%s: load",
+	       what);
+	EXPECT((show >= 0 && fake_find("colour_sathue_set", mark) > show) == stages, "%s: stages",
+	       what);
+	EXPECT((fake_find("colour_contrast", mark) >= 0) == stages, "%s: gains", what);
+	EXPECT(posted(SVC_SET, EV_SET_PICTURE, mark) == more, "%s: the next pass", what);
+	return mark;
+}
+
+/*
+ * design:colour "Saturation and hue": the values are computed in a pass of their own; under a
+ * running stage they go a blank before the gains and the enables, which act a frame sooner
+ */
+static void test_sathue(void)
+{
+	uint16_t mark;
+	uint8_t n;
+
+	boot_to_active();
+	EXPECT(last("colour_sathue_forget", 0u), "%s", "a show loads the values again");
+	sat_change();
+	(void)matrix_pass(COLOUR_MATRIX_MORE, false, false, true, "computed");
+	(void)matrix_pass(COLOUR_MATRIX_MORE, false, false, true, "the next row");
+	mark = matrix_pass(COLOUR_MATRIX_READY, false, true, false, "off to on");
+	EXPECT(last("colour_sathue_set", mark) < last("scaler_blank_leave", mark) &&
+		       last("colour_sathue_prepare", mark) > last("colour_contrast_prepare", mark),
+	       "%s", "in the blank, after the white");
+	sat_change();
+	(void)matrix_pass(COLOUR_MATRIX_MORE, false, false, true, "computed again");
+	/* no blank in this pass: nothing is written */
+	fake_script("scaler_blank_enter", (const uint16_t[]){ 1u }, 1u);
+	(void)matrix_pass(COLOUR_MATRIX_BLANK, false, false, true, "no blank");
+	fake_script("scaler_blank_enter", (const uint16_t[]){ 0u }, 1u);
+	mark = matrix_pass(COLOUR_MATRIX_BLANK, true, false, true, "the values alone");
+	EXPECT(last("colour_sathue_load", mark) < last("scaler_blank_leave", mark), "%s",
+	       "inside the blank");
+	(void)matrix_pass(COLOUR_MATRIX_READY, false, true, false, "the rest in the next");
+	/* the matrix runs beside other tables: a picture without both, then the change again */
+	sat_change();
+	fake_script("colour_sathue_plan", (const uint16_t[]){ 1u }, 1u);
+	mark = matrix_pass(COLOUR_MATRIX_READY, false, true, true, "without the matrix");
+	EXPECT(fake_find("colour_sathue_plan", mark) < fake_find("colour_contrast_prepare", mark) &&
+		       last("colour_sathue_plan", mark)->arg[1] == 1u &&
+		       last("colour_srgb_set", mark)->arg[0] == COLOUR_TABLES_NONE,
+	       "%s", "planned before the gains, no tables");
+	fake_script("colour_sathue_plan", (const uint16_t[]){ 0u }, 1u);
+	(void)matrix_pass(COLOUR_MATRIX_READY, false, true, false, "with the new one");
+	/* no blank comes at all: everything at once */
+	fake_script("scaler_blank_enter", (const uint16_t[]){ 1u }, 1u);
+	sat_change();
+	for (n = 0u; n < CONTRAST_SEEK_PASSES; n++)
+		(void)matrix_pass(COLOUR_MATRIX_BLANK, false, false, true, "seeks");
+	mark = fake_calls();
+	svc_disp_pic_sync();
+	EXPECT(fake_find("colour_sathue_load", mark) >= 0 &&
+		       fake_find("colour_sathue_load", mark) < fake_find("colour_sathue_set", mark),
+	       "%s", "at once");
+	/* a show: computed and written in one call */
+	mark = fake_calls();
+	fake_script("colour_sathue_prepare",
+		    (const uint16_t[]){ COLOUR_MATRIX_MORE, COLOUR_MATRIX_MORE,
+					COLOUR_MATRIX_READY },
+		    3u);
+	svc_disp_pic_show();
+	EXPECT(fake_find("colour_sathue_forget", mark) >= 0 &&
+		       fake_find("colour_sathue_set", mark) >
+			       fake_find("colour_sathue_forget", mark),
+	       "%s", "a show");
+	fake_script("scaler_blank_enter", (const uint16_t[]){ 0u }, 1u);
 }
 
 /* the newest D-dither write since @from: on or off */
@@ -2122,6 +2237,7 @@ int main(void)
 	test_colour_preset();
 	test_colour_srgb();
 	test_gamma_choice();
+	test_sathue();
 	test_dither();
 	test_tune_frames();
 	test_tune_dvs_taken();

@@ -3,9 +3,9 @@
 /*
  * Host test of the line-in converter's verb (ip/audio/audio_linein.c) with the volume block's real
  * code on a register model with the chip's reset values: every write of audio_linein(1) in the
- * order of spec/seq/audio_linein.tsv, the converter muted until its own set-up is done and the
- * DAC's power bits kept; audio_linein(0) gives the receivers back and leaves the converter muted
- * and without power.
+ * order of spec/seq/audio_linein.tsv, the gains taken over after the converter's own mute is off
+ * (without that it gives only zeros) and the DAC's power bits kept; audio_linein(0) gives the
+ * receivers back and leaves the converter muted and without power.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -81,7 +81,7 @@ static void test_on(void)
 	} want[] = {
 		{ 0x102Au, 0x03u }, { 0x102Bu, 0x03u }, { 0x06B4u, 0x48u }, { 0x06B0u, 0xC0u },
 		{ 0x06C0u, 0xFBu }, { 0x06B2u, 0x38u }, { 0x06B3u, 0x77u }, { 0x06B0u, 0xC1u },
-		{ 0x06B6u, 0x17u }, { 0x06B7u, 0x17u }, { 0x06B6u, 0x97u }, { 0x06B5u, 0x00u },
+		{ 0x06B5u, 0x00u }, { 0x06B6u, 0x17u }, { 0x06B7u, 0x17u }, { 0x06B6u, 0x97u },
 		{ 0x06D1u, 0x08u }, { 0x6F01u, 0x06u }, { 0x08A0u, 0xCFu }, { 0x08A0u, 0x8Fu },
 	};
 	unsigned int i;

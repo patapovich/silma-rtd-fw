@@ -6,7 +6,8 @@
  * for the whole run; work structs whose values live only inside one call of their module's public
  * verbs can share one place instead. Users: lib/mode_policy.c (its policy and arithmetic scratch:
  * one decision, in one call or in steps), lib/disp_plan.c (its working values, the display plan
- * verbs), lib/dp_clk.c (DP images: the numbers of one stream, one call) and in layout L1b images
+ * verbs), lib/dp_clk.c (DP images: the numbers of one stream, one call), ip/colour/sathue.c (the
+ * numbers of one matrix, one call; its test poisons the arena itself) and in layout L1b images
  * the updater (lib/upd_int.h struct upd_work, the entries svc/svc_upd.c calls); svc/svc_disp.c runs
  * the policy decision in steps (mode_policy_start() / mode_policy_step()) and then the disp_plan
  * verbs, svc/svc_dp.c calls mode_policy_decide() alone, all in main context. The first bytes are

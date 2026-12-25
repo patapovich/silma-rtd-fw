@@ -7,8 +7,6 @@ stand-in	board/pcb800869/cec_pin.h	the CEC line's pin: its function register is 
 stand-in	board/pcb800869/dpcd_caps.h	names of a table that only an image with a DP input links
 stand-in	board/pcb800869/hdcp_cfg.h	names of the key block: no module that would read it is linked (ip/hdcp/hdcp_none.c)
 stand-in	board/pcb800869/ir_cfg.h	the remote's pin: its function register is refused by the never-write table (PIN.UNUSED)
-stand-in	board/pcb800869/keys_cfg.c	windows of the key voltages: only compared with what the converter reads
-stand-in	board/pcb800869/keys_cfg.h	the converter's channels: inputs, nothing is driven
 stand-in	board/pcb800869/menu_cfg.c	entries of the menu: it draws, and what is set there goes to the settings sectors of this board (rtd2556t_97_flash_write.tsv)
 stand-in	board/pcb800869/menu_cfg.h	as menu_cfg.c
 stand-in	board/pcb800869/pd_cfg.h	names for USB-C, which only an image with a DP input links
