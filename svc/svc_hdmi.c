@@ -1252,12 +1252,20 @@ static void rx_glitch_step(uint8_t vote)
 {
 	uint8_t next = svc_hdmi_glitch_step(vote, &rx.reference, rx_since(rx.t_step));
 
-	if (next == GLITCH_RESUME)
+	if (next == GLITCH_RESUME) {
+		/*
+		 * a source silent for a moment, its clock kept, stops the
+		 * on-line measure by the V sync timeout. The armed watchdog takes a stopped measure
+		 * for a lost input: black six times a second until the input is lost. So it
+		 * starts again before the return arms the watchdog
+		 */
+		measure_watch_start(&rx.reference);
 		rx_go(RXS_LOCKED, rx_watch_ms());
-	else if (next != GLITCH_WAIT)
+	} else if (next != GLITCH_WAIT) {
 		rx_remeasure(next == GLITCH_REVERIFY ? RXS_VERIFY : RXS_MEASURE);
-	else
+	} else {
 		rx_wait(rx_watch_ms());
+	}
 }
 
 /*

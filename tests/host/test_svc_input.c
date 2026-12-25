@@ -107,6 +107,13 @@ uint8_t svc_dp_idle(void)
 	return dp_idle;
 }
 
+static uint8_t dp_trains; /* svc_dp_trains() answer */
+
+uint8_t svc_dp_trains(void)
+{
+	return dp_trains;
+}
+
 void svc_dp_refusal(struct mode_decision XDATA *d)
 {
 	d->reason = POLICY_REASON_HT_COUNTER;
@@ -713,6 +720,31 @@ static void test_nopic_dp_wait(void)
 	svc_input_dp(EV_IN_LOST);
 	now = (uint16_t)(now + DP_WAIT_MS - 1u);
 	EXPECT(svc_input_nopic() == 0u, "%s", "DP loss: the source may train again");
+	/* it trains when the time is over: up to DP_WAIT_MORE_MS more */
+	dp_trains = 1u;
+	now++;
+	EXPECT(svc_input_nopic() == 0u && k_in_req == 0u && inp.dp_held == 0u, "%s",
+	       "a training source keeps the path");
+	now = (uint16_t)(now + DP_WAIT_MORE_MS - 1u);
+	EXPECT(svc_input_nopic() == 0u, "%s", "up to the end of the time more");
+	now++;
+	EXPECT(svc_input_nopic() == 1u, "%s", "a source that only trains: auto is asked for");
+	/* its picture comes in that time: the select stays */
+	reset();
+	dp_timing(1280u);
+	select_in(SVC_INPUT_DP);
+	hdmi_timing(1920u);
+	svc_input_dp(EV_IN_LOST);
+	now = (uint16_t)(now + DP_WAIT_MS + 1u);
+	EXPECT(svc_input_nopic() == 0u, "%s", "trains: no auto");
+	dp_timing(1280u);
+	EXPECT(svc_input_nopic() == 0u && inp.shown == SHOWN_DP && inp.sel == SVC_INPUT_DP, "%s",
+	       "its picture is shown, the select stayed");
+	/* it slept through the time: auto at once, and its next loss has the whole time again */
+	svc_input_dp(EV_IN_LOST);
+	dp_trains = 0u;
+	now = (uint16_t)(now + DP_WAIT_MS - 1u);
+	EXPECT(svc_input_nopic() == 0u, "%s", "a new loss: the whole time");
 	/* the partner leaves: no wait */
 	pd_dp = 0u;
 	EXPECT(svc_input_nopic() == 1u, "%s", "no partner: auto is asked for");

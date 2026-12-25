@@ -4977,20 +4977,22 @@
 #define COLOR_WINDOW_IDX_W1C_MASK    0x00u
 #define COLOR_WINDOW_IDX_FIXED       0x00u
 /* P00.60.idx (RW bits 7:0): index of the port of the window that takes colour stages in or out */
-#define P00_60_IDX_REG             P00_60_REG
-#define P00_60_IDX_MASK            0xFFu
-#define P00_60_IDX_SHIFT           0
-#define P00_60_IDX_WIDTH           8
-#define P00_60_IDX_WR_OK           1
-#define P00_60_IDX_KEEP            0x00u
-#define P00_60_IDX_FIXED           0x00u
-#define COLOR_WINDOW_IDX_IDX_REG   P00_60_REG
-#define COLOR_WINDOW_IDX_IDX_MASK  0xFFu
-#define COLOR_WINDOW_IDX_IDX_SHIFT 0
-#define COLOR_WINDOW_IDX_IDX_WIDTH 8
-#define COLOR_WINDOW_IDX_IDX_WR_OK 1
-#define COLOR_WINDOW_IDX_IDX_KEEP  0x00u
-#define COLOR_WINDOW_IDX_IDX_FIXED 0x00u
+#define P00_60_IDX_REG              P00_60_REG
+#define P00_60_IDX_MASK             0xFFu
+#define P00_60_IDX_SHIFT            0
+#define P00_60_IDX_WIDTH            8
+#define P00_60_IDX_WR_OK            1
+#define P00_60_IDX_KEEP             0x00u
+#define P00_60_IDX_FIXED            0x00u
+#define P00_60_IDX_SWITCH           0x0Cu
+#define COLOR_WINDOW_IDX_IDX_REG    P00_60_REG
+#define COLOR_WINDOW_IDX_IDX_MASK   0xFFu
+#define COLOR_WINDOW_IDX_IDX_SHIFT  0
+#define COLOR_WINDOW_IDX_IDX_WIDTH  8
+#define COLOR_WINDOW_IDX_IDX_WR_OK  1
+#define COLOR_WINDOW_IDX_IDX_KEEP   0x00u
+#define COLOR_WINDOW_IDX_IDX_FIXED  0x00u
+#define COLOR_WINDOW_IDX_IDX_SWITCH 0x0Cu
 
 /* ---- P00_61 (P00.61) COLOR_WINDOW_DATA: page 00 0x0061 */
 #define P00_61_REG                    0x0061u
@@ -19345,7 +19347,8 @@
 #define OSD_GLOBAL_VOFF_W1C_MASK    0x00u
 #define OSD_GLOBAL_VOFF_FIXED       0x00u
 /*
- * P3A.2C.voff (RW4 bits 7:0): fixed vertical alignment offset of the OSD against the display timing
+ * P3A.2C.voff (RW4 bits 7:0): vertical offset of the OSD in lines, counted from the end of the
+ * display vertical sync
  */
 #define P3A_2C_VOFF_REG            P3A_2C_REG
 #define P3A_2C_VOFF_MASK           0xFFu

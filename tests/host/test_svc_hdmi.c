@@ -1771,6 +1771,8 @@ static void test_glitch(void)
 	EXPECT(!posted(EV_IN_RESUME, mark), "no return on a bad pop");
 	look(1u, fill_timing); /* 30 Hz: N_ok = GLITCH_NOK_SLOW_FRAMES = 1 */
 	EXPECT(posted(EV_IN_RESUME, mark), "a pop on the held timing: EV_IN_RESUME");
+	EXPECT(fake_find("measure_watch_start", mark) >= 0,
+	       "return: the on-line measure starts again (a V sync timeout stops it)");
 	EXPECT(link_writes(mark) == 0u, "glitch and return: no PHY / HPD / DPLL / scaler write");
 	EXPECT(!posted(EV_IN_LOST, mark), "glitch: no loss path");
 }

@@ -5,5 +5,5 @@ PO.NO.LINK	refuse	XDATA:0xE800..0xF6FF	-	SDCC linker XRAM: parameters and locals
 PO.NO.DDCRAM	refuse	XDATA:0xE000..0xE7FF	-	DDC RAM: the EDID being served
 PO.NO.M3	refuse	XDATA:0xD900..0xD9FF	-	state of the settings and DDC/CI services: the next flash step and the reply being served come from these bytes
 PO.NO.HR	refuse	XDATA:0xDA00..0xDB3F	-	export blocks of the receiver and display services: a poke would show a state the firmware never had
-PO.NO.SAVE	refuse	XDATA:0xDB60..0xDB64, XDATA:0xDB66..0xDB7F	-	the settings power-cut hook but for its read arm DB65: no settings are saved in this board's flash yet (BL-450), so neither a save nor the write arm is within reach
+PO.NO.SAVE	refuse	XDATA:0xDB63..0xDB64, XDATA:0xDB67..0xDB7F	-	what the settings power-cut hook shows: the flash status and the saved values. Its trigger, its pause and the two arms DB65 / DB66 are free (spec/settings/README.md SL.ARM)
 PO.NO.ARENA	refuse	XDATA:0xDC00..0xDDFF	-	the work arena of a DEBUG image (kernel/work_arena_abs.s) and the bytes after it: a poke would change a plan while it is worked out

@@ -272,6 +272,17 @@ static void plan_scale(uint8_t factor, uint8_t divisor)
  * the bank in a shadow (kernel/bankcall.s, gate_xbank X7), so a nested call is correct; the
  * direct call stays as one trampoline round trip less.
  */
+#if CHIP_DPLL_STEPS
+/* no N.F code on this chip: its PLL makes its own plan from the clock (ip/dpll/dpll_mn.c) */
+static uint8_t dpll_nf(uint32_t dclk_hz, uint8_t XDATA *post, uint32_t XDATA *code)
+{
+	if (!dclk_hz || dclk_hz > CHIP_DPLL_HZ_MAX)
+		return E_PLAN_DPLL;
+	*post = 0u;
+	*code = 0u;
+	return E_OK;
+}
+#else
 static uint8_t dpll_nf(uint32_t dclk_hz, uint8_t XDATA *post, uint32_t XDATA *code)
 {
 	if (!dclk_hz || dclk_hz > (CHIP_DPLL_VCO_MAX_HZ >> 1))
@@ -309,6 +320,7 @@ static uint8_t dpll_nf(uint32_t dclk_hz, uint8_t XDATA *post, uint32_t XDATA *co
 	*code = dm.op.val[PV_ACC] - CHIP_DPLL_NF_BASE;
 	return E_OK;
 }
+#endif
 
 uint8_t disp_dpll_nf(uint32_t dclk_hz, uint8_t XDATA *post, uint32_t XDATA *code) BANKED
 {

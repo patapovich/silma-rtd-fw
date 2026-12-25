@@ -40,7 +40,8 @@ GATE = os.path.join(ROOT, 'tools', 'gates', 'gate_first.py')
 BANK = 0x10000
 SECTOR = 0x1000
 ARENA = 448   # WORK_ARENA_BYTES of lib/work_arena.h
-T_PINS = {0xFE12, 0xFE14, 0xFE20, 0xFE23}   # panel supply, backlight enable, group A supply, hot plug: spec/board/rtd2556t_97_pins.tsv
+# panel supply, backlight enable, flash /WP, group A supply, hot plug: spec/board/rtd2556t_97_pins.tsv
+T_PINS = {0xFE12, 0xFE14, 0xFE19, 0xFE20, 0xFE23}
 T_GATES = ('neverwrite', 'imgcheck', 'image', 'access', 'speccov', 'maskwin', 'memory', 'hdcpguard', 'dbgallow', 'sp_gate', 'xbank')
 BOARDS = (('pcb800869', 'rl6492', 0x7000), ('rtd2556t_97', 'rl6432', 0x0000))
 fails = 0

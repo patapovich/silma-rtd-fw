@@ -10,6 +10,7 @@
 #ifndef SILMA_SVC_SVC_PANEL_INT_H
 #define SILMA_SVC_SVC_PANEL_INT_H
 
+#include "chip/chip.h" /* CHIP_DPLL_STEPS */
 #include "port/compiler.h"
 #include "lib/records.h"
 
@@ -152,6 +153,10 @@
 /* LAB: LAB_PARK(PARK) in TRAINING, the training end steps (0x102 = 00, then idle) */
 #define S_LAB_LTEND  56u
 #define S_LAB_LTEND2 57u
+/* a time without the display clock (CHIP_DPLL_STEPS): idle pattern, then until it is back
+ */
+#define S_GAP_IDLE 58u
+#define S_GAP_END  59u
 
 /* ---- side jobs: job numbers, (any distinct values) */
 #define J_NONE        0u
@@ -222,8 +227,11 @@ struct panel_state {
 	uint16_t t_wait; /* start of the current poll */
 	uint16_t video_t;
 	uint16_t chk_t0;
-	bool bl_free;       /* true: boot backlight hold over (design:boot-hold) */
-	bool plan_stream;   /* true: svc_stream (a display plan) is the stream in force */
+	bool bl_free;     /* true: boot backlight hold over (design:boot-hold) */
+	bool plan_stream; /* true: svc_stream (a display plan) is the stream in force */
+#if CHIP_DPLL_STEPS
+	bool gap_req; /* svc_panel_gap(): takes effect between two steps, like rt_req */
+#endif
 	uint16_t backoff;   /* ms after the last FE21 = 0 */
 	uint8_t fails;      /* failed bring-ups */
 	uint8_t fault_path; /* 1: the running off is a fault off */
@@ -303,6 +311,29 @@ void pnl_disp_show(void);
  * Context: main loop, step S_VID_SETUP after edptx_video_setup(); nothing before the first plan.
  */
 void pnl_stream_replay(void);
+
+#if CHIP_DPLL_STEPS
+/**
+ * pnl_gap() - the request of svc_panel_gap(): take the panel off its frames
+ *
+ * Backlight off and its time T9, then S_GAP_IDLE; the light comes back with the picture
+ * (EV_DISP_SHOW). BANKED: pnl_divert() is reached from banked code, svc/svc_panel_stream.c lies in
+ * HICODE. Context: main loop, pnl_divert().
+ * Return: true when the step machine was diverted; false = no request, or no frames on the link.
+ */
+bool pnl_gap(void) BANKED;
+
+/**
+ * pnl_gap_step() - S_GAP_IDLE and S_GAP_END: idle pattern, its time, then the video-on steps when
+ * the clock is back
+ *
+ * Context: main loop, step machine.
+ */
+void pnl_gap_step(void);
+#else
+#define pnl_gap()      false
+#define pnl_gap_step() ((void)0)
+#endif
 
 /**
  * pnl_disp_stream() - EV_DISP_STREAM: write svc_stream to the eDP transmitter, answer svc_disp

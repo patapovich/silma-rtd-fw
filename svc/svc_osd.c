@@ -1646,6 +1646,11 @@ void svc_osd_card_place(uint8_t at_menu) BANKED
 	osd_svc.cards = at_menu; /* a card up now stays: only the menu, closed by then, sets it */
 }
 
+void svc_osd_shift(uint8_t lines) BANKED
+{
+	osd_shift(lines);
+}
+
 /* the quick card at osd_svc.qv, shown (built first if needed): quick and quick_show */
 static uint8_t quick_go(void)
 {

@@ -133,6 +133,18 @@ extern bool XDATA scaler_deep;
 #define SCALER_DEEP_SET(on) ((void)(on))
 #endif
 
+#if CHIP_REGS_ANY_STATE
+/**
+ * scaler_stages_off() - every colour stage of the display side off
+ *
+ * On a chip whose stages come up in any state (CHIP_REGS_ANY_STATE). Context: main context, with
+ * the first display clock of a boot, before a picture setting is written.
+ */
+void scaler_stages_off(void) BANKED;
+#else
+#define scaler_stages_off() ((void)0)
+#endif
+
 /**
  * scaler_background_colour() - set the background colour
  * @r: red, the upper 8 of 10 bits (low bits 0)

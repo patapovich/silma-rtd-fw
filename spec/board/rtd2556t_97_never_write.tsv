@@ -4,8 +4,8 @@ R1.ISP.DDC3	MCU:0xFE6F	0x08	0x18	bit 3 = 1, bit 0 = 0	ISP enable on DDC3, a chan
 R1.PIN.DDC1_SCL	P10:0x100A	0xFF	none (never written)	never written by Silma	P3.2 must keep its reset function: the HDMI connector's DDC pair	static
 R1.PIN.DDC1_SDA	P10:0x100B	0xFF	none (never written)	never written by Silma	as P3.2	static
 R1.IIC1.ADDR	MCU:0xFE87	0xFE	0x3C	only 0x3C (the park address 0x1E), written by phase 05	as on the first board; bit 0 is reserved on this chip and stays 0	static
-R1.WP	MCU:0xFE19	0x01	none (never written)	never written	P7.1 is the flash's /WP: low, the flash takes no write. No image writes this board's flash itself yet (BL-450)	static
-R1.WP.PIN	P10:0x1029	0xFF	none (never written)	never written	as R1.WP: the pin stays an input	static
+R1.WP	MCU:0xFE19	0x01	0x01 in flash_open only; 0x00 in flash_close only	1 only inside the write window of the flash engine, back to 0 on every path (FL.WINDOW)	P7.1 is the flash's /WP: low, the flash's status register takes no write	static
+R1.WP.PIN	P10:0x1029	0xFF	0x01 in flash_open only; 0x00 in flash_close only	push-pull only inside the write window, else an input as a reset leaves it	as R1.WP; let go, the board holds the pin low	static
 VBUS	-	-	not on this board	-	P3.7 has no known job here; NW-SFR of gate neverwrite still refuses to set it	-
 GA.SUPPLY	MCU:0xFE20	0x01	0x01	only 0x01, by pwr_group_up	P8.0 = 1 is the supply of the chip's power group A; nothing takes it away again but a reset	static
 GA.SUPPLY.PIN	P10:0x1030	0xFF	0x01	only 0x01 (push-pull), by pwr_group_up	as GA.SUPPLY	static

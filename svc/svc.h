@@ -5,6 +5,7 @@
 #define SILMA_SVC_H
 
 #include "port/compiler.h"
+#include "chip/chip.h"         /* CHIP_DPLL_STEPS */
 #include "kernel/k.h"          /* SILMA_BL_SYNC */
 #include "ip/core/core_test.h" /* CORE_TEST_IMAGE, core_test_run(): the svc_dbg_core() hooks */
 #include "lib/extras_image.h"  /* SILMA_EXTRAS */
@@ -157,6 +158,20 @@ void svc_bl_sync_tick(void) BANKED;
  * Return: true while lit. Context: main context.
  */
 bool svc_panel_bl_lit(void);
+
+#if CHIP_DPLL_STEPS
+/**
+ * svc_panel_gap() - ask for a time without the display clock (svc/svc_panel_stream.c)
+ *
+ * Sets svc_stream.gap. A panel that shows frames gets the backlight off and the idle pattern first,
+ * as before its supply goes; ask again in the next passes until the answer is true.
+ * With svc_stream.gap false again the panel service puts the frames back, with the stream of
+ * svc_stream.
+ *
+ * Return: true = the display clock may stop now. Context: main context, svc/svc_disp_boot.c.
+ */
+bool svc_panel_gap(void);
+#endif
 
 /**
  * svc_clk_run() - clock service: the internal oscillator check and the MCU clock profile
@@ -357,11 +372,21 @@ extern struct svc_in_timing XDATA svc_in_dp;
  * struct svc_disp_stream - eDP stream of a display plan, svc_disp -> svc_panel (data, not a call)
  * @s: written by svc_disp before it posts EV_DISP_STREAM to SVC_PANEL
  * @err: written by svc_panel before it answers EV_PNL_STREAM_OK: E_OK, or E_STREAM (no video link)
+ * @gap: svc_panel_gap() was asked and the display clock is not back yet: no video before that
  */
 struct svc_disp_stream {
 	struct dp_stream s;
 	uint8_t err;
+#if CHIP_DPLL_STEPS
+	bool gap;
+#endif
 };
+
+#if CHIP_DPLL_STEPS
+#define SVC_STREAM_GAP() (svc_stream.gap)
+#else
+#define SVC_STREAM_GAP() false
+#endif
 
 extern struct svc_disp_stream XDATA svc_stream;
 /**
@@ -792,6 +817,14 @@ uint8_t svc_osd_place(uint8_t p) BANKED;
 void svc_osd_card_place(uint8_t at_menu) BANKED;
 
 /**
+ * svc_osd_shift() - the OSD goes down with the display timing (ip/osd/osd.h osd_shift())
+ * @lines: the plan's dv_shift
+ *
+ * For svc_disp, together with the timing. Context: main context; BANKED: code bank 1.
+ */
+void svc_osd_shift(uint8_t lines) BANKED;
+
+/**
  * svc_osd_quick() - one quick-adjust step with the menu closed (Amendment 8: quick card)
  * @up: true one step up, false one step down (clamped to the value range)
  *
@@ -1032,6 +1065,7 @@ void svc_dp_pass(void) BANKED;
 void svc_dp_rx_up(void) BANKED;
 void svc_dp_replug(void) BANKED; /* images with the audio output */
 uint8_t svc_dp_idle(void) BANKED;
+uint8_t svc_dp_trains(void) BANKED;
 struct mode_decision;
 void svc_dp_refusal(struct mode_decision XDATA *d) BANKED;
 /*

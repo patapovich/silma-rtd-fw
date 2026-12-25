@@ -156,6 +156,11 @@
  */
 #define EV_PNL_KEYWAKE 12u
 /*
+ * SVC_PANEL, posted by itself in svc_panel_gap() on a chip with CHIP_DPLL_STEPS: the display clock
+ * is to stop, idle pattern first (the next free bit)
+ */
+#define EV_DISP_GAP 13u
+/*
  * SVC_LED, posted by svc_set_reset(): the settings went back to their defaults, blink once
  * (spec/led_menu.md "Reset blink"; bit 7, the next free bit of SVC_LED)
  */
@@ -213,6 +218,7 @@ STATIC_ASSERT(EV_CEC < EV_BITS, "an event bit number is above the pending mask w
 STATIC_ASSERT(EV_JOB < EV_BITS, "an event bit number is above the pending mask width");
 STATIC_ASSERT(EV_PNL_WAKE < EV_BITS, "an event bit number is above the pending mask width");
 STATIC_ASSERT(EV_PNL_KEYWAKE < EV_BITS, "an event bit number is above the pending mask width");
+STATIC_ASSERT(EV_DISP_GAP < EV_BITS, "an event bit number is above the pending mask width");
 STATIC_ASSERT(EV_OSD_UNSUPP < EV_BITS, "an event bit number is above the pending mask width");
 
 /*

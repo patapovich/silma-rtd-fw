@@ -29,10 +29,10 @@ STATIC_ASSERT(((uint32_t)TUNE_TOTAL_MAX + 1u) << LINE_FRAC_BITS <= 1UL << (32u -
 #define TUNE_COUNT_BITS 24u
 #define TUNE_COUNT_MAX  ((1UL << TUNE_COUNT_BITS) - 1u)
 /*
- * the N.F value the tune takes is below 2^TUNE_NF_BITS (the register code is 28 bits, so
- * every code is): the product below then stays in 32 bits
+ * the N.F value the tune takes is below 2^TUNE_NF_BITS (every register code is: 28 bits on
+ * the RL6492, 2^15 at most on the RL6432): the product below then stays in 32 bits
  */
-#define TUNE_NF_BITS  29u
+#define TUNE_NF_BITS  (17u + CHIP_DPLL_NF_CUT)
 #define TUNE_CODE_MAX ((1UL << TUNE_NF_BITS) - CHIP_DPLL_NF_BASE - 1u)
 /* parts per million */
 #define PPM_DIV 1000000UL
@@ -48,10 +48,12 @@ STATIC_ASSERT(((uint32_t)TUNE_TOTAL_MAX + 1u) << LINE_FRAC_BITS <= 1UL << (32u -
 /*
  * the N.F value and the correction are cut by these shifts before their product, which
  * then stays in 32 bits (N.F < 2^TUNE_NF_BITS, |e| < 2^14); the cut costs about 2^NF_CUT / N.F
- * of the correction (1/7800 at N30) and the floor up to one step
+ * of the correction (1/7800 at N30) and the floor up to one step. Without a cut (CHIP_DPLL_NF_CUT
+ * 0) a step is 32 ppm, some 120 clocks of a frame: the count is then rounded to the nearest one
  */
-#define NF_CUT  12u
-#define ERR_CUT (TUNE_FRAC_BITS - NF_CUT)
+#define NF_CUT    CHIP_DPLL_NF_CUT
+#define ERR_CUT   (TUNE_FRAC_BITS - NF_CUT)
+#define STEP_HALF (1UL << (ERR_CUT - 1u))
 /* largest trim step count (dpll_trim takes int16_t) */
 #define TUNE_STEPS_MAX ((uint32_t)INT16_MAX)
 
@@ -206,6 +208,8 @@ uint8_t disp_tune_steps(const struct disp_tune_in XDATA *in, int16_t XDATA *step
 	if (!err_ok(tn.err, TUNE_E_MAX))
 		return E_MEAS;
 	tn.mag *= (tn.in->code + CHIP_DPLL_NF_BASE) >> NF_CUT;
+	if (!NF_CUT)
+		tn.mag += STEP_HALF;
 	tn.mag >>= ERR_CUT;
 	if (tn.mag > TUNE_STEPS_MAX)
 		return E_MEAS;

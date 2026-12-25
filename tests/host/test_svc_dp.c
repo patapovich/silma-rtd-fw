@@ -735,13 +735,13 @@ static void test_quiet(void)
 	EXPECT(n_quiet == 0u, "%s", "a training write starts the time again");
 	now += 1u;
 	svc_dp_pass();
-	EXPECT(n_quiet == 1u, "%s", "quiet after DP_QUIET_MS");
+	EXPECT(n_quiet == 1u && svc_dp_trains() == 0u, "%s", "quiet after DP_QUIET_MS");
 	now += 0x10000u - DP_QUIET_MS;
 	svc_dp_pass();
 	EXPECT(n_quiet == 2u, "%s", "still quiet when the tick has wrapped");
 	path_idle = IN_PATH_WROTE;
 	svc_dp_pass();
-	EXPECT(n_quiet == 2u, "%s", "a training write ends it");
+	EXPECT(n_quiet == 2u && svc_dp_trains() == 1u, "%s", "a training write ends it");
 	path_idle = 0u;
 }
 
@@ -775,7 +775,7 @@ static void test_quiet_sleep(void)
 	EXPECT(n_quiet == 0u, "%s", "being awake starts the time again");
 	now += 1u;
 	svc_dp_pass();
-	EXPECT(n_quiet == 1u, "%s", "quiet after DP_SLEEP_MS asleep");
+	EXPECT(n_quiet == 1u && svc_dp_trains() == 0u, "%s", "quiet after DP_SLEEP_MS asleep");
 	awake = true;
 	svc_dp_pass();
 	EXPECT(n_quiet == 2u, "%s", "awake again: quiet until its training");

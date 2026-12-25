@@ -95,6 +95,14 @@ STATIC_ASSERT(IN_PATH_HDMI == SVC_PATH_HDMI && IN_PATH_DP == SVC_PATH_DP &&
 #define DP_WAIT_MS 10000u
 
 /*
+ * time more for a source that trains when DP_WAIT_MS is over (svc_dp_trains): the path
+ * taken then cuts its new link, and a laptop answers that with a lower link rate for every later
+ * mode. Its picture comes 0.3 s after its first training write
+ *; a source that never gets a link ends here
+ */
+#define DP_WAIT_MORE_MS 3000u
+
+/*
  * tries of the HDMI receiver in a row that found a clock and no data before a clock on the
  * DP input's path counts as the path's own (svc_input_hdmi_free()): a source that switches its
  * clock on before its data gets more than one
@@ -725,8 +733,9 @@ static uint8_t hdmi_waits(void)
  * timing; the menu's value follows). The same for an HDMI source that cannot be measured because
  * the selected DP input holds the path with a link without a stream (hdmi_waits()). No timing held
  * and none waiting: the select stays, and the next call looks again. A selected DP input with a
- * partner attached keeps its select for DP_WAIT_MS from the select or its loss: giving the receive
- * path back sooner would cut its training off.
+ * partner attached keeps its select for DP_WAIT_MS from the select or its loss, up to
+ * DP_WAIT_MORE_MS longer while its source trains: giving the receive path back sooner would cut its
+ * training off.
  *
  * Context: main (the HDMI receiver service, at the power saving time and while saving).
  *
@@ -734,12 +743,16 @@ static uint8_t hdmi_waits(void)
  */
 uint8_t svc_input_nopic(void) BANKED
 {
+	uint16_t since;
+
 	if (inp.sel == SVC_INPUT_AUTO || inp.shown != SHOWN_NONE)
 		return 0u;
 	/* an attached DP source gets its time once; the latch ends it before the tick wraps */
 	if (inp.sel == SVC_INPUT_DP && inp.dp_wait != 0u) {
+		since = (uint16_t)(k_now16() - inp.t_lost);
 		if (pd_sink_dp(0) == PD_DP_CONFIGURED &&
-		    (uint16_t)(k_now16() - inp.t_lost) < DP_WAIT_MS)
+		    (since < DP_WAIT_MS ||
+		     (since < DP_WAIT_MS + DP_WAIT_MORE_MS && svc_dp_trains() != 0u)))
 			return 0u;
 		inp.dp_wait = 0u;
 	}

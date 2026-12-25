@@ -224,6 +224,28 @@ static void bases(uint16_t map_base, uint16_t glyph_base)
 	reg_fwr_rt(OSD_MAP2_BASE_LO_MAPA_BASE_LO, LO8(map_base));
 }
 
+/*
+ * lines the display timing stands lower than in the free run; outside osd_st, for it outlives a
+ * page; 0 after a start, the free run
+ */
+static uint8_t XDATA win_drop;
+
+/*
+ * The OSD counts its lines from the display vertical sync. The panel's first line comes later, by
+ * the back porch and win_drop. The global offset takes both, so no page has to know of them
+ * (spec/osd/README.md "Fixed alignment offsets").
+ */
+static void line_offset(void)
+{
+	reg_fwr_rt(OSD_GLOBAL_VOFF_VOFF, OSD_FIX_GLOBAL_VOFF + win_drop);
+}
+
+void osd_shift(uint8_t lines)
+{
+	win_drop = lines;
+	line_offset();
+}
+
 void osd_origin(uint16_t h, uint16_t v)
 {
 	/*
@@ -232,7 +254,7 @@ void osd_origin(uint16_t h, uint16_t v)
 	 * the display vertical sync. Rotation stays at its reset value (off): no verb until
 	 * OF-OSD-ROTATE closes.
 	 */
-	reg_fwr(OSD_GLOBAL_VOFF_VOFF, OSD_FIX_GLOBAL_VOFF);
+	line_offset();
 	reg_fwr(OSD_GLOBAL_HOFF_HOFF, OSD_FIX_GLOBAL_HOFF);
 	/* window offset H 11 at 90 / 270, 10 at 0 / 180 [spec/osd/driver.tsv win_hoff_rot]
 	 */

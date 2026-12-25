@@ -75,8 +75,10 @@ Font source (12 x 18 ASCII): `font_12x18.txt`. Register rows: `../chip/rl6492/re
   lines. reference build on the 2048 x 1536 panel: 0x3A06 = 00, 0x3A01 = 0x32, 0x3A00 = 0x57, 0x3A02 = 0x80 ->
   H = 202 (x 4 = 808 px), V = 696 lines: the 432 x 144 menu (36 x 8 cells) centred. [(2048 - 432) / 2 = 808, (1536 - 144) / 2 = 696]
 - Fixed alignment offsets (reference build values, same in every reference build run): 0x3A2C = 0x04 (V), 0x3A2F = 0x50 (H),
-  0x3A32 = 0x0A (window offset H 0xA, V 0), 0x3A1E = 0x00, 0x3A18 = 0x10. What they shift is OPEN
-  (OF-OSD-OFFSETS); Silma copies them.
+  0x3A32 = 0x0A (window offset H 0xA, V 0), 0x3A1E = 0x00, 0x3A18 = 0x10. 0x3A2C moves the whole OSD down, one line
+  a step: 4 = the 6 lines from the start of the display vertical sync to the window at 1:1 less the 2 lines of the
+  sync, and Silma adds the shift of the window to it ("Position", `osd_shift`). What the others
+  shift is OPEN (OF-OSD-OFFSETS); Silma copies them.
 - Double size: `OSD_SIZE_BLEND` bit 1 = double width, bit 0 = double height, for the whole OSD. reference build writes 0.
 - Rotation: `OSD_ROTATE` bits 7:6 rotate glyphs while they are loaded (0 none, 3 = 90, 2 = 270, 1 = 180), bit 2
   enables that load rotation, bit 0 draws the map rotated (90 / 270 only); 0x3A41 bit 2 / 1 remap map A / B,
@@ -423,7 +425,21 @@ origins); `osd_page_move` writes only these registers, so a preset change moves 
 same tiles, map and windows (the page hash stays, page_hash.md "Position beside the hash"). A shown page goes there as a
 fade-through (`svc_osd_place()`, "Fade-through"): fade-out, the registers with the overlay off, fade-in, about 80 ms, so
 the open question below is never seen; presets asked for on the way end in one move to the last [osd3 ux-tree].
-A hidden page moves at once. Whether a position
+A hidden page moves at once.
+
+In a scaled mode the display window lies lower than at 1:1 by the plan's `dv_shift` (svc/svc_disp.c `disp_timing()`), and the
+OSD does not follow by itself: its lines are counted from the display vertical sync (0x3A09 bit 4 = 0). With the fixed
+0x3A2C = 4 every page stood that much too high: 7 lines at 1280x720, 50 Hz on 2048x1536, 0 at 2048x1536 itself.
+So `disp_timing` gives the shift to the OSD driver with the timing (`osd_shift`), and the
+driver writes 0x3A2C = 4 + shift; the places of the pages stay as they are. Bit 4 = 1
+(display enable start) is no way out: the page did not follow the window then either, and stood 8 lines above the place
+asked for in one start and 8 lines below it in another, in the same mode. The RL6492
+does the same with 0x3A2C: with the fixed 4 the menu page stood `dv_shift` lines too high at two places (7 lines at
+1280x720 50 Hz, 3 at 1920x1080 60 Hz, 2 at 2560x1440 30 and 60 Hz) and right where the shift is 0 (2048x1536, 3840x2160
+with 4000 pixels a line, 1536x2048); with 4 + shift it stood right in all of them. Bit 4 = 1
+was not tried on the RL6492.
+
+Whether a position
 write can tear a frame mid-scan is OPEN (OF-OSD-DBUF): `OSD_PORT_MISC` bit 7 (double buffer for position writes)
 has reset value 1; Silma runs with `OSD_PORT_MISC` bit 7 = 0 [until OF-OSD-DBUF closes: a known-good value]. The check would be the OF-OSD-DBUF bench task: a move while shown by the DEBUG command `C5 0F`
 (spec/debug_cmds.tsv OSD_PLACE) with the frame CRC watched for one torn frame.

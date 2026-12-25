@@ -6,7 +6,7 @@
 The panel step machine (svc/svc_panel*.c) has its state numbers S_* in svc/svc_panel_int.h and one
 step function per phase; pnl_main_step() dispatches on contiguous S_* ranges. This tool reads:
   - the S_* constants (name, value) of svc/svc_panel_int.h,
-  - the phase ranges of pnl_main_step() ('if (pnl.step <= S_X) FUNC();', '== S_X', the else branch),
+  - the phase ranges of pnl_main_step() ('if (pnl.step <= S_X) FUNC();', '== S_X', '>= S_X', the else branch),
   - every 'case S_X:' of the panel files and the states its code moves to: the S_* arguments of the
     state-change calls (CALLS) and 'pnl.step = S_X', also through the static helpers it calls,
 and writes the phase table plus one mermaid diagram per phase between the markers of the document.
@@ -92,8 +92,9 @@ def model():
     # phases from the dispatch chain of pnl_main_step()
     phases = []
     low = 0
-    # a '==' test may list more named steps: pnl.step == S_A || pnl.step == S_B
-    for m in re.finditer(r'(?:if|else if)\s*\(pnl\.step\s*(<=|==)\s*(S_[A-Z0-9_]+)((?:\s*\|\|\s*pnl\.step\s*==\s*S_[A-Z0-9_]+)*)\)'
+    # a '==' test may list more named steps: pnl.step == S_A || pnl.step == S_B; a '>=' test takes the steps from its bound to the
+    # last one, behind a switch of the chip: CHIP_X && pnl.step >= S_A
+    for m in re.finditer(r'(?:if|else if)\s*\((?:CHIP_[A-Z0-9_]+\s*&&\s*)?pnl\.step\s*(<=|==|>=)\s*(S_[A-Z0-9_]+)((?:\s*\|\|\s*pnl\.step\s*==\s*S_[A-Z0-9_]+)*)\)'
                          r'\s*(?:\{[^}]*?)?(\w+)\(|else\s+(?!if\b)(\w+)\(',
                          funcs['pnl_main_step']):
         if m.group(5):
@@ -104,6 +105,9 @@ def model():
         op, bound, more, fn = m.groups()[:4]
         if op == '==':
             phases.append((fn, [bound] + re.findall(r'S_[A-Z0-9_]+', more or '')))
+            continue
+        if op == '>=':
+            phases.append((fn, [n for n, v in consts if v >= value[bound] and n != 'S_REST' and not in_phase(phases, n)]))
             continue
         phases.append((fn, [n for n, v in consts if low <= v <= value[bound] and n != 'S_REST' and not in_phase(phases, n)]))
         low = value[bound] + 1

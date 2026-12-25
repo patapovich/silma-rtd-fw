@@ -9,6 +9,10 @@
  *
  * Between its steps the PLL needs up to 75 ms, so dpll_set_khz_step() returns them as waits
  * (INTERFACES L6) and no pass of the main loop is held.
+ *
+ * A clock that the running multiplier and divider reach with another offset is set in place, by the
+ * offset alone: the clock never stops, so the panel keeps its frames. That is every picture of
+ * 60 Hz after another one; from 60 to 50 Hz the PLL starts anew (dpll_in_place() tells).
  */
 #include "chip_fields.h"
 #include "hal/reg.h"
@@ -28,13 +32,16 @@
 #define PLL_BITS    15u         /* belief: of the offset's fraction */
 #define PLL_HZ_KHZ  1000UL      /* unit */
 #define PLL_KHZ_MAX 360000UL    /* what four lanes of 2.7 Gb/s carry at 24 bits a pixel */
-#define PLL_ROOM    15u         /* the clock aimed at is 15 / 16 of the PLL's, */
-#define PLL_ROOM_OF 4u          /* so that the offset has room on both sides */
+#define PLL_KHZ_MIN ((PLL_LOW >> PLL_DIV_MAX) / PLL_HZ_KHZ)
+#define PLL_ROOM    15u /* the clock aimed at is 15 / 16 of the PLL's, */
+#define PLL_ROOM_OF 4u  /* so that the offset has room on both sides */
 
 #define PLL_STEP    (PLL_XTAL_HZ >> 2)
 #define PLL_WANT    ((PLL_STEP * PLL_ROOM) >> PLL_ROOM_OF)
 #define PLL_ONE     (1UL << PLL_BITS)
 #define PLL_OFF_MAX (((uint16_t)DTG_DPLL_OFFSET_H_OFFSET_MASK << 8) | DTG_DPLL_OFFSET_L_OFFSET_MASK)
+/* room for the fine tune at both ends of the offset, twice its largest move (700 ppm) */
+#define PLL_OFF_ROOM 48u
 
 /* the longer of two sources each time, as in the first images */
 #define PLL_M_MS      30u
@@ -61,33 +68,53 @@ static struct {
 static uint32_t XDATA pll_hz;
 static uint32_t XDATA pll_top;
 
-/* m, div and offset for pll_hz; false when the PLL cannot make it */
-static bool pll_plan(void)
+/* offset = (top - hz) / top, PLL_BITS bits of the fraction; pll_hz at most pll_top */
+static uint16_t pll_fraction(void)
 {
+	uint16_t v = 0u;
 	uint8_t i;
 
+	pll_hz = pll_top - pll_hz;
+	for (i = PLL_BITS; i != 0u; i--) {
+		pll_hz <<= 1;
+		v <<= 1;
+		if (pll_hz >= pll_top) {
+			pll_hz -= pll_top;
+			v |= 1u;
+		}
+	}
+	return v;
+}
+
+/* the offset that makes @khz with the multiplier and the divider of now; 0 = there is none */
+static uint16_t pll_here(uint32_t khz)
+{
+	uint16_t v;
+
+	if (!pll.set || khz > PLL_KHZ_MAX)
+		return 0u;
+	pll_hz = (khz * PLL_HZ_KHZ) << pll.div;
+	pll_top = (pll.m + PLL_M_LESS) * PLL_STEP;
+	if (pll_hz >= pll_top || pll_hz < (pll_top >> 1))
+		return 0u;
+	v = pll_fraction();
+	if (v < PLL_OFF_ROOM || v > PLL_OFF_MAX - PLL_OFF_ROOM)
+		return 0u;
+	return v;
+}
+
+/* m, div and offset for pll_hz, which PLL_DIV_MAX brings up to PLL_LOW */
+static void pll_plan(void)
+{
 	pll.div = 0u;
 	while (pll_hz < PLL_LOW) {
-		if (pll.div == PLL_DIV_MAX)
-			return false;
 		pll_hz <<= 1;
 		pll.div++;
 	}
 	pll.m = (uint8_t)((pll_hz + (PLL_WANT >> 1)) / PLL_WANT);
 	pll_top = pll.m * PLL_STEP;
 	pll.m -= PLL_M_LESS;
-	/* offset = (top - hz) / top, PLL_BITS bits of the fraction */
-	pll_hz = pll_top - pll_hz;
-	pll.offset = 0u;
-	for (i = PLL_BITS; i != 0u; i--) {
-		pll_hz <<= 1;
-		pll.offset <<= 1;
-		if (pll_hz >= pll_top) {
-			pll_hz -= pll_top;
-			pll.offset |= 1u;
-		}
-	}
-	return true;
+	pll.offset = pll_fraction();
 }
 
 static uint8_t pll_loop(void)
@@ -126,14 +153,27 @@ void dpll_power(bool on) BANKED
 	reg_upd(DTG_DPLL_PWR_REG, DTG_DPLL_PWR_PWDN_MASK, DTG_DPLL_PWR_PWDN_DOWN);
 }
 
+bool dpll_in_place(uint32_t khz) BANKED
+{
+	return pll.step == ST_BEGIN && pll_here(khz) != 0u;
+}
+
 uint8_t dpll_set_khz_step(uint32_t khz) BANKED
 {
+	uint16_t here;
+
 	if (pll.step == ST_BEGIN) {
-		if (!pll.power || khz > PLL_KHZ_MAX)
+		if (!pll.power || khz < PLL_KHZ_MIN || khz > PLL_KHZ_MAX)
 			return STEP_FAIL;
+		here = pll_here(khz);
+		if (here != 0u) {
+			pll.offset = here;
+			pll_offset();
+			pll.step = ST_SET;
+			return PLL_SETTLE_MS;
+		}
 		pll_hz = khz * PLL_HZ_KHZ;
-		if (!pll_plan())
-			return STEP_FAIL;
+		pll_plan();
 		pll.set = false;
 		reg_upd(DTG_DPLL_REF_REG, DTG_DPLL_REF_REF_SEL_MASK, DTG_DPLL_REF_REF_SEL_XTAL);
 		reg_upd(DTG_DPLL_PWR_REG, DTG_DPLL_PWR_PWDN_MASK, DTG_DPLL_PWR_PWDN_DOWN);

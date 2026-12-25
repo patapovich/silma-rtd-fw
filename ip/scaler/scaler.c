@@ -118,6 +118,36 @@ void scaler_display_init(void) BANKED
 	dport(panel.dport_b, PANEL_DPORT_B_LEN);
 }
 
+#if CHIP_REGS_ANY_STATE
+/*
+ * every stage between the line buffer and the display CRC off, as loader/first_stages.c does: one
+ * that comes up on bends the picture. What a shown picture uses is written later
+ * (svc/svc_disp_pic.c)
+ */
+void scaler_stages_off(void) BANKED
+{
+	reg_wr_byte(COLOR_YCC_CTRL, COLOR_YCC_CTRL_BYTE_OFF);
+	reg_wr_byte(COLOR_DLTI_CTRL, COLOR_DLTI_CTRL_BYTE_OFF);
+	reg_wr_byte(COLOR_RINGING_CTRL, COLOR_RINGING_CTRL_BYTE_OFF);
+	reg_wr_byte(COLOR_SHP_CTRL0, COLOR_SHP_CTRL0_BYTE_OFF);
+	reg_wr_byte(COLOR_CSC_CTRL, COLOR_CSC_CTRL_BYTE_OFF);
+	reg_wr_byte(COLOR_LSR_CTRL, COLOR_LSR_CTRL_BYTE_OFF);
+	reg_wr_byte(COLOR_DCC_CTRL, COLOR_DCC_CTRL_BYTE_OFF);
+	reg_wr_byte(COLOR_SCM_CTRL, COLOR_SCM_CTRL_BYTE_OFF);
+	reg_wr_byte(COLOR_ICM_CTRL, COLOR_ICM_CTRL_BYTE_OFF);
+	reg_wr_byte(COLOR_IAPS_CTRL, COLOR_IAPS_CTRL_BYTE_OFF);
+	reg_wr_byte(COLOR_IG_CTRL, COLOR_IG_CTRL_BYTE_OFF);
+	reg_wr_byte(COLOR_G3D_CTRL, COLOR_G3D_CTRL_BYTE_OFF);
+	reg_wr_byte(COLOR_RGBG_CTRL, COLOR_RGBG_CTRL_BYTE_OFF);
+	reg_wr_byte(COLOR_PROC_CTRL, COLOR_PROC_CTRL_BYTE_OFF);
+	reg_wr_byte(COLOR_GAMMA_CTRL, COLOR_GAMMA_CTRL_BYTE_OFF);
+	reg_wr_byte(COLOR_UNIFORM_CTRL, COLOR_UNIFORM_CTRL_BYTE_OFF);
+	reg_wr_byte(COLOR_DPG_R_CTRL, COLOR_DPG_R_CTRL_BYTE_OFF);
+	reg_wr(COLOR_WINDOW_IDX_REG, COLOR_WINDOW_IDX_IDX_SWITCH);
+	reg_wr(COLOR_WINDOW_DATA_REG, COLOR_WINDOW_DATA_DATA_OFF);
+}
+#endif
+
 /* the background colour, see spec/seq/display_freerun.tsv steps 48-54 */
 void scaler_background_colour(uint8_t r, uint8_t g, uint8_t b) BANKED
 {
@@ -379,6 +409,11 @@ void scaler_capture_window(const struct scaler_capture XDATA *c) BANKED
 {
 	uint16_t h_start_reg;
 
+	if (CHIP_REGS_ANY_STATE) { /* as in loader/first_rxcap.c */
+		reg_wr(SCALER_CAP_SYNC_INV_REG, REG_FIELDS_OFF);
+		reg_wr(SCALER_CAP_DELAY_CTRL_REG, REG_FIELDS_OFF);
+		reg_wr(SCALER_CAP_ODD_CTRL_REG, REG_FIELDS_OFF);
+	}
 	h_start_reg = c->h_start - CHIP_CAP_H_START_REG_OFS;
 	/* H width and H start, high bits */
 	reg_wr(SCALER_CAP_H_HI_REG,
@@ -717,12 +752,41 @@ static void mem_geometry(uint16_t w, uint16_t h)
 					MEM_IN_TEST_ROTATE_DBUF_OFF | MEM_IN_TEST_BUS_DEBUG_OFF);
 }
 
+#if CHIP_REGS_ANY_STATE
+/*
+ * what the writes below leave as they find it, as loader/first_scale.c has it: the entries of the
+ * scale-up port without a use here hold any value and an old one of them breaks the picture; the
+ * line buffer's self-test can hold it black until its reset bit was 1 once, mem_geometry() takes
+ * the bit away again
+ */
+static void scaling_known(void)
+{
+	uint8_t i;
+
+	reg_wr(SCALER_SD_CTRL_REG, REG_FIELDS_OFF);
+	reg_wr(SCALER_SU_CTRL_REG, REG_FIELDS_OFF);
+	for (i = 0u; i <= SCALER_SU_IDX_IDX_MASK; i++)
+		su_wr(i, REG_FIELDS_OFF);
+	reg_wr(MEM_IN_TEST_REG, MEM_IN_TEST_BIST_RESET_ON);
+	reg_wr(MEM_MAIN_PIXELS_HI_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_IN_LINES_HI_REG, MEM_IN_LINES_HI_FRAME_MODE_FRAME);
+	reg_wr(MEM_MAIN_LINES_HI_REG, MEM_MAIN_LINES_HI_FRAME_MODE_FRAME);
+	reg_wr(MEM_MAIN_STATUS_REG, REG_FIELDS_OFF);
+}
+#else
+#define scaling_known() ((void)0)
+#endif
+
 /*
  * the scaling passes, see spec/seq/disp_bypass.tsv steps 3-52 (scaled:
  * spec/seq/disp_scale.tsv)
  */
 void scaler_scaling(const struct scale_pass XDATA *down, const struct scale_pass XDATA *up) BANKED
 {
+	/* the self-test of the line buffer takes its reset only with the buffer's clock on */
+	if (CHIP_REGS_ANY_STATE)
+		reg_fwr(CLK_SYS_SEL_FIFO, CHIP_FIFO_CLK_SEL_M2PLL);
+	scaling_known();
 	sd_load(down);
 	su_load(up);
 	fifo_window(down->size[SCALE_H], down->size[SCALE_V]);

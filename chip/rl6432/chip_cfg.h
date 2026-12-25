@@ -1,11 +1,9 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * RL6432 constants that pure library code needs (no register, no address). Desk facts: none was
- * measured on this die (spec/chip/README.md, "Second chip"). Only what a source gives stands here.
- * The compile check and the link of a board that has only a first image (make link, stand-ins for
- * the blocks of this die) borrow the rest from the RL6492; every build that makes an image stops at
- * the name it misses.
+ * RL6432 constants that pure library code needs (no register, no address): what a source gives or
+ * the first images of this chip showed on their board; a number taken over from the RL6492 says so
+ * (spec/chip/README.md, "Second chip").
  */
 #ifndef SILMA_CHIP_RL6432_CHIP_CFG_H
 #define SILMA_CHIP_RL6432_CHIP_CFG_H
@@ -30,16 +28,16 @@
 
 /*
  * the display PLL is set in steps with waits between them (ip/dpll/dpll_mn.c), so the
- * display service comes back to it by its timer; 0 on a chip that sets it in one call
+ * display service comes back to it (disp_clock_step()); 0 on a chip that sets it in one call
  */
 #define CHIP_DPLL_STEPS 1
 
 /*
- * 0 = the display service takes no plan and the panel keeps its free-run frames: the
- * numbers of the display clock, the capture and the scaler are still the RL6492's (below), and a
- * display PLL left half way takes the panel's clock away
+ * the switches of the colour stages, the entries of the scale-up port and some bits of the
+ * capture and the line buffer come up in any state on this die,
+ * so ip/scaler/scaler.c writes them all; 0 on a chip whose reset leaves them known
  */
-#define CHIP_PICTURE_PATH 0
+#define CHIP_REGS_ANY_STATE 1
 
 /*
  * no cell search and no link-quality monitor: they turn the clock recovery of the RL6492
@@ -73,19 +71,73 @@
 #define CHIP_TMDS_LANE_DIV_100KHZ 3000u
 #define CHIP_MEAS_DIV2_100KHZ     3300u
 
-#if defined(SILMA_COMPILE_CHECK) || defined(SILMA_STANDIN)
-/*
- * Numbers of the RL6492 that say nothing about this die: display PLL (another divider form here),
- * capture and scaler offsets. The names of the clocks are in both files with the same text, so the
- * compiler reports a difference; the receiver's numbers above keep those of that file out.
- */
-#include "chip/rl6492/chip_cfg.h"
-#else
 /*
  * Off-line measure clock: M2PLL / 4 with the clock divider the running firmware sets
  * (a line of 37.5 kHz counted 2338 clocks with it, 381 on the crystal)
  */
 #define CHIP_MEAS_CLK_KHZ (CHIP_M2PLL_KHZ / 4UL)
-#endif
+/*
+ * On-line measure time base: input V rate in 0.1 Hz from which the fastest one is used. the
+ * edge of the RL6492 (chip/rl6492/chip_cfg.h), not looked for on this die
+ */
+#define CHIP_MEAS_ONLINE_TOP_V_RATE_DHZ 1043UL
+/* one count step of the clock detector in Hz, 26984 */
+#define CHIP_TMDS_COUNT_HZ ((CHIP_M2PLL_KHZ + (CHIP_TMDS_REF_DIV >> 1)) / CHIP_TMDS_REF_DIV)
+
+/*
+ * Display PLL (ip/dpll/dpll_mn.c): a multiplier and an offset downwards of 1 / 32768. Its code for
+ * the fine tune is 32768 - offset, the clock itself in steps, so there is no base to add and no bit
+ * of it to cut before the product (lib/disp_tune.c). the largest clock is what four lanes
+ * of 2.7 Gb/s carry at 24 bits a pixel
+ */
+#define CHIP_DPLL_HZ_MAX  360000000UL
+#define CHIP_DPLL_NF_BASE 0UL
+#define CHIP_DPLL_NF_CUT  0u
+
+/*
+ * Capture window, as the first images of this chip had it (loader/first_dplan.c), its CRC that of
+ * the source's picture: H start 10 pixels at least and 2 less in
+ * the register, the rest in the H sync delay up to 973; first pixel the one of the boundary search
+ * + 1, first line that of the search, one line of it in the V sync delay
+ */
+#define CHIP_CAP_H_START_MIN     10u
+#define CHIP_CAP_H_DELAY_MAX     973u
+#define CHIP_CAP_H_START_REG_OFS 2u
+#define CHIP_CAP_H_AUTO_OFS      1u
+#define CHIP_CAP_V_AUTO_LEAD     1u
+
+/*
+ * Scaler. The scale-up as in the first images (loader/first_scale.c): factor
+ * 2^20 / ratio, first phase 128 + 128 / ratio. The scale-down has never run on this die: belief,
+ * the numbers of the RL6492
+ */
+#define CHIP_SD_FACTOR_ONE  0x100000UL
+#define CHIP_SU_FACTOR_ONE  0x100000UL
+#define CHIP_SU_PHASE_UNIT  128u
+#define CHIP_SU_FIELD_PHASE 0x40u /* belief: as on the RL6492 */
+#define CHIP_SD_INIT_SHIFT  15u
+#define CHIP_SD_INIT_MAX    0x7Fu
+/* line buffer: shown is what is captured, clock from M2PLL */
+#define CHIP_MEM_MAIN_SOURCE_CAPTURE 2u
+#define CHIP_FIFO_CLK_SEL_M2PLL      3u
+
+/* display totals beside that of the frame sync. those of the RL6492 */
+#define CHIP_DISP_FR_DV_SETUP_LINES  1u
+#define CHIP_DISP_WDOG_DV_MARGIN     64u
+#define CHIP_DISP_FR_DV_ACTIVE_LINES 1u
+
+/*
+ * Delay from the capture to the display in 1/1000 input line: 2.5 lines through the scaler as it
+ * is, 3 with a scale-up (lib/mode_policy.h). 1280x720 to 2048x1536 ran without a flag from 14.9 to
+ * 16.6 lines of its whole delay, 15.9 is what 3 gives; 2.65 with 30 bits a pixel
+ * is belief, the number of the RL6492
+ */
+#define CHIP_SYNC_DT_PER_LINE 1000ul
+#define CHIP_SYNC_DT_BYPASS   2500ul
+#define CHIP_SYNC_DT_UP_30    2650u
+#define CHIP_SYNC_MIN_LINES   2u
+
+/* the registers hold the display H total - 4 (loader/first_display.c) */
+#define CHIP_DTG_DH_TOTAL_REG_OFS 4u
 
 #endif /* SILMA_CHIP_RL6432_CHIP_CFG_H */

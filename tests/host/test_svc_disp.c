@@ -16,6 +16,7 @@
 #include "ip/colour/srgb.h"
 #include "ip/colour/csc.h"
 #include "ip/colour/colour_dither.h"
+#include "ip/osd/osd_tables.h" /* OSD_FIX_GLOBAL_VOFF */
 #include "lib/disp_tune.h"
 #include "lib/settings_values.h"
 #include "lib/mode_policy.h"
@@ -700,6 +701,46 @@ static void test_mode_change(void)
 	EXPECT(bypass_since(mark), "N30 again: 1:1 bypass");
 	EXPECT(!posted(SVC_OSD, EV_OSD_UNSUPP, mark), "N30 again: no unsupported card");
 	EXPECT_EQ(last("scaler_display_timing", mark)->arg[0], grid_mode("N30")->dh);
+}
+
+/*
+ * every mode of the grid at every aspect: the OSD gets the lines the display timing went down by,
+ * and they fit the 8 bits of its offset beside the back porch
+ */
+static void test_osd_shift(void)
+{
+	const uint16_t room = 0xFFu - OSD_FIX_GLOBAL_VOFF;
+	uint16_t most = 0u;
+	uint16_t seen = 0u;
+	size_t i;
+
+	for (i = 0u; i < ARRAY_SIZE(policy_vectors); i++) {
+		const struct policy_vector *v = &policy_vectors[i];
+		const struct fake_call *shift;
+		const struct fake_call *at;
+		uint16_t lines;
+
+		if (v->ret != E_OK)
+			continue;
+		disp_run(EV_IN_LOST);
+		fake_reset();
+		publish_mode(v);
+		EXPECT_EQ(svc_disp_aspect_set(v->aspect), E_OK);
+		disp_run(EV_IN_TIMING);
+		shift = last("osd_shift", 0);
+		at = last("scaler_display_bg_at", 0);
+		if (!shift || !at)
+			continue; /* the plan held is still right: nothing written */
+		seen++;
+		lines = at->arg[1] - panel.v_start;
+		EXPECT(shift->arg[0] == lines, "%s aspect %u: the OSD %u lines, the timing %u",
+		       v->id, v->aspect, shift->arg[0], lines);
+		EXPECT(lines <= room, "%s: %u lines", v->id, lines);
+		if (lines > most)
+			most = lines;
+	}
+	EXPECT(most != 0u, "a mode of the grid with a shift");
+	printf("osd shift: %u timings, up to %u lines of %u\n", seen, most, room);
 }
 
 /*
@@ -2040,5 +2081,6 @@ int main(void)
 	test_fine_tune();
 	test_plan_steps();
 	test_receiver_refused();
+	test_osd_shift(); /* last: it leaves another mode and aspect behind */
 	return expect_summary("svc_disp");
 }

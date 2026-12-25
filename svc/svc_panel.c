@@ -442,6 +442,8 @@ bool pnl_divert(void)
 			return true;
 		}
 	}
+	if (pnl_gap())
+		return true;
 	return false;
 }
 
@@ -481,6 +483,10 @@ static void video_on_step(void)
 	case S_VID_SETUP:
 		if (pnl_divert())
 			break;
+		if (SVC_STREAM_GAP()) { /* no display clock: look again */
+			pnl_wait_ms(S_VID_SETUP, 1u);
+			break;
+		}
 		edptx_video_setup();               /* video set-up registers */
 		pnl_stream_replay();               /* retrain after the handover */
 		pnl_wait_ms(S_VID_ON, TU_WAIT_MS); /* one frame for the new TU set-up */
@@ -488,6 +494,10 @@ static void video_on_step(void)
 	case S_VID_ON:
 		if (pnl_divert()) /* PNL_HOLD(OFF) that came during the TU wait */
 			break;
+		if (SVC_STREAM_GAP()) { /* the display clock went during it */
+			pnl_go(S_VID_SETUP);
+			break;
+		}
 		edptx_send_video(); /* arbiter end count and video pattern */
 		pnl.video_t = k_now16();
 		pnl.retraining = 0u;
@@ -584,7 +594,7 @@ static void backlight_check_step(void)
 			pnl_go(S_BLCHK);
 			break;
 		}
-		if (pnl.rt_req != 0u || pnl.off_req != 0u) {
+		if (pnl.rt_req != 0u || pnl.off_req != 0u || SVC_STREAM_GAP()) {
 			(void)pnl_divert();
 			break;
 		}
@@ -676,6 +686,8 @@ void pnl_main_step(void)
 		aux_end_step();
 	else if (pnl.step == S_DISP_TIMING || pnl.step == S_DISP_CLOCK)
 		pnl_ga_up_step();
+	else if (CHIP_DPLL_STEPS && pnl.step >= S_GAP_IDLE)
+		pnl_gap_step();
 	else
 		pnl_lab_end_step(pnl.step); /* S_LAB_LTEND, S_LAB_LTEND2 (LAB) */
 }
@@ -751,6 +763,9 @@ void svc_panel_run(uint8_t ev)
 		pnl_psave_run(ev);
 		break;
 	default:
+		/* svc_panel_gap(); between two steps pnl_divert() is asked anyway */
+		if (CHIP_DPLL_STEPS && ev == EV_DISP_GAP && pnl.idle != 0u && pnl.job == J_NONE)
+			(void)pnl_divert();
 		break;
 	}
 	pnl_lab_after_event(ev);

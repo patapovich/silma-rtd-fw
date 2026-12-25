@@ -173,6 +173,15 @@ that reported clock recovery in pattern 1 therefore keeps it while its clock hol
 already sees pattern 2 / 3 (emu2 m4-17: one training in a 20-switch run read "clock recovery lost" at its first
 equalisation read and fell back to HBR).
 
+A source that reads faster than the poll comes reads the bytes that stood before its training. After a lost link these
+ask for swing level 2, the first request of a lane without a clock, not for level 3 as the drive of the last
+training would give: a source asked for the top level twice gives up after its second read. On the emulator that was
+1.1 ms after its link setting, while a main loop pass takes up to 3.6 ms as long as the display path plans a picture
+(DP selected, an HDMI source there, the DP source woke within 55 ms after the select went to auto; HBR x4
+became RBR x4 or fewer lanes). With level 2 it reads five more times. The laptop is slower than
+that and was not hit: 27 ms or more from its link setting to pattern 1, 1.5 ms or more to its first status read, 2.4 ms
+or more from one read to the next.
+
 ## Input select (DP builds, `svc/svc_input.c`)
 
 One input is shown at a time; the other one's events are held and its last accepted description kept.
@@ -286,7 +295,10 @@ One input is shown at a time; the other one's events are held and its last accep
   timing, the select goes back to `auto` as if C5 40 00 had asked for it, also later while the panel saves. The
   menu's Input row follows. A selected DP input with a configured USB-C partner has 10 s from the select or its
   loss (`DP_WAIT_MS`): a source that wakes or changes its mode trains longer than the no-signal time, and
-  `auto` with an HDMI picture would take the receive path from it.
+  `auto` with an HDMI picture would take the receive path from it. A source that trains when the 10 s are over gets up
+  to 3 s more (`DP_WAIT_MORE_MS`): before, the select went to `auto` between the training and the first picture
+  and cut the new link. The laptop found its link dead 2 s later, trained twice without the path, and then used a lower
+  link rate for every later mode.
 - The HDMI receiver's measure and glitch look read the receive path, so while the path is DP they would see the DP
   stream (the emulator models it so since m4-12; belief, OF-DP-12): an HDMI input held under a shown DP input
   published a mixed timing (the DP stream's active size with the HDMI clock), shown and planned at the next

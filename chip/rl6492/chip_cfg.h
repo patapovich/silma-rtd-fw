@@ -50,13 +50,7 @@
  */
 #define CHIP_TMDS_COUNT_HZ ((CHIP_M2PLL_KHZ + (CHIP_TMDS_REF_DIV >> 1)) / CHIP_TMDS_REF_DIV)
 
-/*
- * the chip's own switches and receiver numbers; chip/rl6432/chip_cfg.h has its own, before it
- * borrows from here
- */
-#ifndef CHIP_TMDS_BANDS
-/* 1 = the display service plans and shows the input (svc/svc_disp.c) */
-#define CHIP_PICTURE_PATH 1
+/* the chip's own switches and receiver numbers */
 /* 1 = cell search and link-quality monitor (svc/svc_hdmi_learn.h, svc/svc_hdmi_lq.h) */
 #define CHIP_RX_LINK_QUALITY 1
 /* the clock detector has no range register and no divider of its own */
@@ -85,7 +79,6 @@
  * measure takes its clock path halved (not at 329 MHz, halved at 331 MHz).
  */
 #define CHIP_MEAS_DIV2_100KHZ 3300u
-#endif
 
 /*
  * Display PLL (spec/seq/dpll_plan.tsv):
@@ -101,6 +94,8 @@
 #define CHIP_DPLL_FRAC_BITS  20u
 /* N.F - 2^(fraction bits + 1) is the register code (spec/seq/dpll_plan.tsv) */
 #define CHIP_DPLL_NF_BASE (1UL << (CHIP_DPLL_FRAC_BITS + 1u))
+/* low bits the fine tune leaves out of N.F for a product of 32 bits (lib/disp_tune.c) */
+#define CHIP_DPLL_NF_CUT 12u
 
 /*
  * Scaler capture window (spec/seq/disp_capture.tsv,
@@ -217,12 +212,9 @@
  */
 #define CHIP_DTG_DH_TOTAL_REG_OFS 4u
 
-/*
- * 0 = dpll_set_khz_step sets the display clock in one call, without waits (chip/rl6432/
- * chip_cfg.h has 1, before it borrows from this file)
- */
-#ifndef CHIP_DPLL_STEPS
+/* 0 = dpll_set_khz_step sets the display clock in one call, without waits */
 #define CHIP_DPLL_STEPS 0
-#endif
+/* 0 = a reset leaves the registers of the display side known (ip/scaler/scaler.c) */
+#define CHIP_REGS_ANY_STATE 0
 
 #endif /* SILMA_CHIP_RL6492_CHIP_CFG_H */

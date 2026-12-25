@@ -265,10 +265,12 @@ static void disp_capture(void)
  * display timing of the plan: the background is the whole panel, the active area the plan's
  * window (the whole panel at 1:1, so both windows are the same there as in beta-2); both move
  * down by the plan's dv_shift (disp_sync_delay(), the V rows of spec/seq/disp_timing.tsv
- * steps 13-20 + dv_shift; 0 at 1:1)
+ * steps 13-20 + dv_shift; 0 at 1:1), and the OSD goes with them. The shift is some display lines
+ * per input line, far below the 8 bits the OSD takes (tests/host/test_svc_disp.c)
  */
 static void disp_timing(void)
 {
+	svc_osd_shift((uint8_t)disp.plan.dv_shift);
 	disp.tm.dh_total = disp.plan.dh_total;
 	disp.tm.h_sync = (uint8_t)panel.h_sync;
 	disp.tm.v_sync = (uint8_t)panel.v_sync;
@@ -506,6 +508,13 @@ static void disp_setup(void)
 	LDIV.n = disp.plan.dclk_hz; /* kHz by the long division (lib/long_div.h) */
 	LDIV.d = HZ_PER_KHZ;
 	long_div_far();
+	if (CHIP_DPLL_STEPS && err == E_OK) {
+		disp_clock_plan(LDIV.q); /* first: disp_stream() works in the arena of LDIV */
+		/* the stream now: the panel service writes it when the clock is back */
+		disp_stream(&disp.plan, &disp.link, &svc_stream.s);
+		k_post(SVC_DISP, EV_DISP_PLAN); /* disp_clock_run() goes on */
+		return;
+	}
 	if (err == E_OK && dpll_set_khz_step(LDIV.q) != STEP_DONE)
 		err = E_PLAN_DPLL;
 	disp_hr_dpll(dpll_code());
@@ -517,6 +526,49 @@ static void disp_setup(void)
 	disp.fine_due = true;
 	disp_stream_post();
 }
+
+#if CHIP_DPLL_STEPS
+/*
+ * EV_DISP_PLAN on a chip with CHIP_DPLL_STEPS: the display clock, one step at a time beside the
+ * states, so that a loss or a new timing never leaves the panel without one. A clock that came
+ * after its state had gone still needs its stream on the link; the state that comes next asks for
+ * its own.
+ */
+static void disp_clock_run(void)
+{
+	uint8_t end = disp_clock_step();
+
+	if (end == CLOCK_REST)
+		return;
+	k_post(SVC_DISP, EV_DISP_PLAN); /* another clock may wait */
+	if (end == CLOCK_BUSY)
+		return;
+	svc_stream.gap = false; /* the panel service may put the frames back */
+	(void)scaler_crc_start(SCALER_CRC_DISPLAY);
+	if (end == CLOCK_BOOT) {
+		scaler_stages_off(); /* the display side has its clock for the first time */
+		scaler_background_colour(DISP_BOOT_BG, DISP_BOOT_BG, DISP_BOOT_BG);
+		k_post(SVC_PANEL, EV_STEP);
+		return;
+	}
+	disp_hr_dpll(dpll_code());
+	if (disp.state != DS_SETUP) {
+		k_post(SVC_PANEL, EV_DISP_STREAM);
+		return;
+	}
+	if (disp_clock_busy()) /* a newer plan was set up meanwhile: its clock is next */
+		return;
+	if (end == CLOCK_FAIL) {
+		disp.planned = false;
+		disp_go(DS_HOLD, E_PLAN_DPLL);
+		return;
+	}
+	disp.fine_due = true;
+	disp_stream_post();
+}
+#else
+#define disp_clock_run() ((void)0)
+#endif
 
 static void disp_on_timing(void); /* below: a new plan of the held input (aspect setting) */
 
@@ -639,11 +691,6 @@ static void disp_on_lost(void);
  */
 static void disp_on_timing(void)
 {
-	if (!CHIP_PICTURE_PATH) { /* no plan on this chip yet: the free-run frames stay */
-		disp.planned = false;
-		disp_go(DS_HOLD, E_PLAN_DPLL);
-		return;
-	}
 	/*
 	 * the DP receiver refused the input: black, and the card with its reason, no plan. Asked
 	 * first: the timing may be the held one, now on a link too slow for it
@@ -680,6 +727,7 @@ static void disp_on_plan(void)
 {
 	uint8_t err;
 
+	disp_clock_run();
 	if (disp.state != DS_PLAN)
 		return;
 	if (disp.planned) {
@@ -815,6 +863,8 @@ static void disp_on_lost(void)
 	 * the return plans again
 	 */
 	if (disp.state == DS_STREAM || disp.state == DS_PLAN)
+		disp.planned = false;
+	if (CHIP_DPLL_STEPS && disp.state == DS_SETUP) /* the same: its clock is on the way */
 		disp.planned = false;
 	if (disp.state == DS_FREERUN || disp.state == DS_HOLD)
 		return;
@@ -959,12 +1009,18 @@ void svc_disp_run(uint8_t ev) BANKED
 	case EV_DISP_BOOT_TIMING:
 		scaler_display_init();   /* display free run, after the AUX init, before the CMU */
 		disp.setup_stale = true; /* and the DPLL next: a held plan's set-up is gone */
+		if (CHIP_DPLL_STEPS && disp.state == DS_SETUP) {
+			disp.planned = false; /* a plan that waits for its clock: at EV_PNL_VIDEO */
+			disp_go(DS_HOLD, E_STREAM);
+		}
 		k_post(SVC_PANEL, EV_STEP);
 		break;
 	case EV_DISP_BOOT_CLOCK:
-		disp_boot_clock(); /* the DPLL off and on at the panel clock */
-		if (disp_boot_busy())
-			break; /* the timer brings the next step */
+		disp_boot_clock();     /* the DPLL off and on at the panel clock */
+		if (CHIP_DPLL_STEPS) { /* disp_clock_run() makes the other steps */
+			k_post(SVC_DISP, EV_DISP_PLAN);
+			break;
+		}
 		/* then the black background and the display CRC restart */
 		scaler_background_colour(DISP_BOOT_BG, DISP_BOOT_BG, DISP_BOOT_BG);
 		(void)scaler_crc_start(SCALER_CRC_DISPLAY);
@@ -983,10 +1039,7 @@ void svc_disp_run(uint8_t ev) BANKED
 		disp_on_plan();
 		break;
 	case EV_TIMER:
-		if (disp_boot_busy())
-			k_post(SVC_DISP, EV_DISP_BOOT_CLOCK);
-		else
-			disp_on_timer();
+		disp_on_timer();
 		break;
 	default: /* EV_IN_*: the receiver events */
 		disp_on_input(ev);

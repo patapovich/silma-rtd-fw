@@ -440,6 +440,18 @@ uint8_t svc_dp_idle(void) BANKED
 }
 
 /**
+ * svc_dp_trains() - the source trains, or did so within DP_QUIET_MS and has not slept since
+ *
+ * Context: main (the input service).
+ *
+ * Return: 1 while that holds, else 0.
+ */
+uint8_t svc_dp_trains(void) BANKED
+{
+	return svc_dp.quiet == 0u ? 1u : 0u;
+}
+
+/**
  * svc_dp_refusal() - why the DP receiver refused the description it told last
  * @d: the reason and the facts of the refusal (design:refusal-facts) with no path; the rest of the
  *     decision is not meant

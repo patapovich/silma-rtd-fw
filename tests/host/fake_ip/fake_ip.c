@@ -514,6 +514,11 @@ void osd_blend(uint8_t level, uint8_t what)
 	rec(__func__, level, what);
 }
 
+void osd_shift(uint8_t lines)
+{
+	rec(__func__, lines, 0);
+}
+
 void osd_engine(bool on)
 {
 	rec(__func__, on, 0);
@@ -793,6 +798,7 @@ void scaler_display_timing(const struct scaler_timing XDATA *t)
 	/* the picture window (design:aspect): size, then start from the display syncs */
 	rec("scaler_display_act", t->act.width, t->act.height);
 	rec("scaler_display_act_at", t->act.h_start, t->act.v_start);
+	rec("scaler_display_bg_at", t->bg.h_start, t->bg.v_start); /* the whole panel */
 }
 
 void scaler_free_run_total(uint16_t dv_total)

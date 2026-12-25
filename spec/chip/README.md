@@ -41,8 +41,7 @@ What a row of `rl6432/regs.tsv` says and does not say:
 - A port pin has no role name, only its port number: the role is a fact of a board. The four exceptions (`SYS_PIN_PANEL_VCC`,
   `SYS_PIN_BL_EN`, `SYS_PIN58_FN`, `SYS_PIN83_FN`) are names that shared headers ask for.
 
-`chip/rl6432/chip_cfg.h` gives the few constants a source supports. The rest is lent by the RL6492 for the check only; any
-other build stops at the name it misses.
+`chip/rl6432/chip_cfg.h` gives the chip's own numbers, each with its source or marked as a belief; nothing in it is borrowed.
 
 ## Columns of `regs.tsv`
 

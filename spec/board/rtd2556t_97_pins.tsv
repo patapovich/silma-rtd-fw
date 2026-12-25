@@ -43,7 +43,7 @@ fn_reg	level_reg	pin	reset	level	factory_fn	factory_set	factory_pic	board_net	si
 0x1026	0xFE16	P6.6	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
 0x1027	0xFE17	P6.7	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
 0x1028	0xFE18	P7.0	0x00	0	0x01	-	1	not identified	leave at reset, no write	-
-0x1029	0xFE19	P7.1	0x00	0	0x01	0	0	flash /WP, 0 = protected	driven by the flash writer only, while the status register is written	the flash took a write only with it high; driven high it reads 1, let go it reads 0
+0x1029	0xFE19	P7.1	0x00	0	0x01	0	0	flash /WP, 0 = protected	driven by the flash writer while the status register is written, and by the firmware while its write window is open (board/rtd2556t_97/flash_pin.h)	the flash took a write only with it high; driven high it reads 1, let go it reads 0
 0x102A	0xFE1A	P7.2	0x00	1	0x06	0	1	not identified	leave at reset, no write	-
 0x102B	0xFE1B	P7.3	0x00	1	0x01	-	1	not identified	leave at reset, no write	-
 0x102C	0xFE1C	P7.4	0x00	1	0x02	1	1	not identified	leave at reset, no write	-

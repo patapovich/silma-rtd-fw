@@ -6,4 +6,5 @@ kind	start	size	jedec	reason	writer
 flash	0x00000	0x100000	5E6014	part	-
 nokey	-	-	-	hdcp_key	-
 protect	0xBB000	0x2000	-	factory_other	allow
-protect	0xBD000	0x2000	-	settings	allow
+protect	0xBD000	0x1000	-	settings	allow
+protect	0xBE000	0x1000	-	settings	allow

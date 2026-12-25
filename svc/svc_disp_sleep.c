@@ -10,11 +10,14 @@
 #include "kernel/kirq.h"
 #include "kernel/kshared.h"
 #include "svc/svc.h"
+#include "svc/svc_disp_int.h" /* disp_clock_busy */
 #include "svc/svc_panel_psave.h"
 
 /* the DCLK_UP gate of the INT1 handler changes with INT1 masked, as in svc/svc_disp_boot.c */
 bool svc_disp_sleep(void) BANKED
 {
+	if (disp_clock_busy())
+		return false;
 	/* k_dclk_up false: stopped already, or no display clock since the boot */
 	if (!k_dclk_up)
 		return true;

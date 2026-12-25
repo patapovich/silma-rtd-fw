@@ -465,7 +465,7 @@ P00.44.sel	00	0x0044		DTG_LAST_LINE_H	sel	7	RW	0	DV_TOTAL=1				1: this register 
 P00.44	00	0x0044		DTG_LAST_LINE_H		7:0	-	0x1F					select and high bits (4:0) of the last line measure			compile		
 P00.45.sel_meas	00	0x0045		DTG_LAST_LINE_L	sel_meas	7:0	RO	-					low byte of the number bit 7 of P00.44 chooses			compile		
 P00.6A.byte	00	0x006A		COLOR_DDITHER	byte	7:0	RW	0	OFF=0;PORT=0x10;ON=0x30;TABLE_SEQ=0x40;TABLE_DITHER=0x80;TABLE_TEMPORAL=0xC0				display dither control; 0 = off			compile		named values as in the RL6492 table, not tried on this die
-P00.60.idx	00	0x0060		COLOR_WINDOW_IDX	idx	7:0	RW	0					index of the port of the window that takes colour stages in or out			compile		entry 0C only is used
+P00.60.idx	00	0x0060		COLOR_WINDOW_IDX	idx	7:0	RW	0	SWITCH=0xC				index of the port of the window that takes colour stages in or out			compile		entry 0C only is used
 P00.61.data	00	0x0061		COLOR_WINDOW_DATA	data	7:0	RW	0	OFF=0				data of that port; entry 0C bit 0 = window on, with its border			compile		00 in the starts read
 P00.62.byte	00	0x0062		COLOR_PROC_CTRL	byte	7:0	RW	0	OFF=0				colour matrix, gain and offset; 0 = all off			compile		as on RL6492
 P00.67.byte	00	0x0067		COLOR_GAMMA_CTRL	byte	7:0	RW	0	OFF=0				output gamma; 0 = off, its table port closed			compile		as on RL6492
@@ -2149,19 +2149,19 @@ P00.69[0D]	00	0x0069	0x0D	COLOR_DDITHER_SETD		7:0	-	0					D-dither port register
 P00.69[0D].byte	00	0x0069	0x0D	COLOR_DDITHER_SETD	byte	7:0	RW	0	OFF=0x00				D-dither port register 0D: corner table (bit 7 on, bit 6 per frame, bit 5 start at zero), bit 3 the channels share their sequences, bit 1 inverted sequences too, bit 0 their order			compile		as on RL6492, named values too, not tried on this die
 P00.6B.byte	00	0x006B		COLOR_DDITHER_IDX	byte	7:0	RW	0					D-dither port register index for the data port (P00.6A access 00)			compile		as on RL6492, not tried on this die
 P00.6C.	00	0x006C		COLOR_OVERLAY_CTRL		7:0	-	0					background / overlay colour port control			compile		as on RL6492, not tried on this die
-P00.6C.osd_en	00	0x006C		COLOR_OVERLAY_CTRL	osd_en	0	RW	0	OFF=0;ON=1				1 mixes the OSD plane into the display output; 0 hides it at once (the OSD SRAM and settings stay)			compile		as on RL6492, named values too, not tried on this die
+P00.6C.osd_en	00	0x006C		COLOR_OVERLAY_CTRL	osd_en	0	RW	0	OFF=0;ON=1				1 mixes the OSD plane into the display output; 0 hides it at once (the OSD SRAM and settings stay)			compile		as on RL6492
 P00.6C.osd_level_hi	00	0x006C		COLOR_OVERLAY_CTRL	osd_level_hi	4:2	RW	0					OSD transparency level bits 7:5 (bits 4:0 are in 0x008F bits 7:3)			compile		as on RL6492, not tried on this die
-P00.6E.acc	00	0x006E		OSD_LUT_ADDR	acc	7	RW	0	OFF=0;ON=1				1 opens the OSD colour table for writes through OSD_LUT_DATA; write 0 when done			compile		as on RL6492, named values too, not tried on this die
-P00.6E.index	00	0x006E		OSD_LUT_ADDR	index	5:0	RW	0					OSD colour table entry (0-63) the next three data writes fill			compile		as on RL6492, not tried on this die
-P00.6F.data	00	0x006F		OSD_LUT_DATA	data	7:0	WO	-				indexed-data	colour table data: R, G, B of the entry chosen in OSD_LUT_ADDR, three writes per entry			compile		as on RL6492, not tried on this die
+P00.6E.acc	00	0x006E		OSD_LUT_ADDR	acc	7	RW	0	OFF=0;ON=1				1 opens the OSD colour table for writes through OSD_LUT_DATA; write 0 when done			compile		as on RL6492
+P00.6E.index	00	0x006E		OSD_LUT_ADDR	index	5:0	RW	0					OSD colour table entry (0-63) the next three data writes fill			compile		as on RL6492
+P00.6F.data	00	0x006F		OSD_LUT_DATA	data	7:0	WO	-				indexed-data	colour table data: R, G, B of the entry chosen in OSD_LUT_ADDR, three writes per entry			compile		as on RL6492
 P00.8F.level_lo	00	0x008F		OSD_LEVEL_LO	level_lo	7:3	RW	0					OSD transparency level bits 4:0 (bits 7:5 are COLOR_OVERLAY_CTRL.osd_level_hi); bits 2:0 reserved			compile		as on RL6492, not tried on this die
-P00.90.addr_hi	00	0x0090		OSD_PORT_ADDR_HI	addr_hi	6:0	RW	0					OSD port address bits 14:8 (3-byte words in SRAM, register index in the window-control space)			compile		as on RL6492, not tried on this die
-P00.91.addr_lo	00	0x0091		OSD_PORT_ADDR_LO	addr_lo	7:0	RW	0					OSD port address bits 7:0			compile		as on RL6492, not tried on this die
-P00.92.data	00	0x0092		OSD_PORT_DATA	data	7:0	RW	0				indexed-data	OSD port data: each write stores one selected byte of the addressed word; after the last selected byte of a word the address moves to the next word			compile		as on RL6492, not tried on this die
+P00.90.addr_hi	00	0x0090		OSD_PORT_ADDR_HI	addr_hi	6:0	RW	0					OSD port address bits 14:8 (3-byte words in SRAM, register index in the window-control space)			compile		as on RL6492
+P00.91.addr_lo	00	0x0091		OSD_PORT_ADDR_LO	addr_lo	7:0	RW	0					OSD port address bits 7:0			compile		as on RL6492
+P00.92.data	00	0x0092		OSD_PORT_DATA	data	7:0	RW	0				indexed-data	OSD port data: each write stores one selected byte of the addressed word; after the last selected byte of a word the address moves to the next word			compile		as on RL6492
 P00.93.dbuf	00	0x0093		OSD_PORT_MISC	dbuf	7	RW	1	OFF=0;ON=1				1 = OSD position writes wait for the frame double buffer			compile		as on RL6492, named values too, not tried on this die
 P00.93.rsv6_0	00	0x0093		OSD_PORT_MISC	rsv6_0	6:0	RSV	0					reserved on this die (bit 5 selects what a port read returns on the RL6492)			compile		as on RL6492, named values too, not tried on this die
-P00.94.bytesel	00	0x0094		OSD_PORT_WOPT	bytesel	7:5	RW	0	B0=1;B1=2;B2=4;ALL=7				which bytes of a 3-byte word the data port writes: bit 5 byte 0, bit 6 byte 1, bit 7 byte 2; ALL writes byte 0, 1, 2 in that order			compile		as on RL6492, named values too, not tried on this die
-P00.94.target	00	0x0094		OSD_PORT_WOPT	target	3:2	RW	0	WINCTRL=0;SRAM=2;T1=1;T3=3				what the port address points into: 0 = window-control registers, 2 = OSD SRAM			compile		as on RL6492, named values too, not tried on this die
+P00.94.bytesel	00	0x0094		OSD_PORT_WOPT	bytesel	7:5	RW	0	B0=1;B1=2;B2=4;ALL=7				which bytes of a 3-byte word the data port writes: bit 5 byte 0, bit 6 byte 1, bit 7 byte 2; ALL writes byte 0, 1, 2 in that order			compile		as on RL6492
+P00.94.target	00	0x0094		OSD_PORT_WOPT	target	3:2	RW	0	WINCTRL=0;SRAM=2;T1=1;T3=3				what the port address points into: 0 = window-control registers, 2 = OSD SRAM			compile		as on RL6492
 P00.9C	00	0x009C		COLOR_YCC_CTRL		7:0	-	0					RGB to YCbCr conversion control			compile		as on RL6492, not tried on this die
 P00.9C.y_out_shift	00	0x009C		COLOR_YCC_CTRL	y_out_shift	7	RW	0								compile		as on RL6492, not tried on this die
 P00.9C.cb_cr_out_shift	00	0x009C		COLOR_YCC_CTRL	cb_cr_out_shift	6:5	RW	0	OFF=0x0;ADD_2048=0x2				added to Cb and Cr after the conversion: ADD_2048 = half of the 12-bit range, so a grey has mid-scale Cb and Cr			compile		as on RL6492, named values too, not tried on this die
@@ -2492,11 +2492,11 @@ P31.C1.disp_block_sel_en	31	0x31C1		SCALER_DBUF_SEL	disp_block_sel_en	2	RW	0				
 P31.C1.disp_block_sel	31	0x31C1		SCALER_DBUF_SEL	disp_block_sel	1:0	RW	0								compile		as on RL6492, not tried on this die
 P36.40.start	36	0x3640		SCALER_MCRC_CTRL	start	3	RW4	0	STOP=0;RUN=1		unknown		M CRC start: 1 runs (frame memory side, a new value every display V sync); double-buffered: the run starts at a display V sync rising edge, the read value is valid after the double-buffer trigger			compile		as on RL6492, named values too, not tried on this die
 P36.41.crc	36	0x3641		SCALER_MCRC_0	crc	7:0	RO	0					M CRC bits 47:40; the 48-bit value is two 24-bit CRCs, bits 47:24 and 23:0, each with the CRC function X^23 + X^6 + X + 1			compile		as on RL6492, not tried on this die
-P3A.00.vpos_hi	3A	0x3A00		OSD_POS_V	vpos_hi	7:0	RW4	0			unknown		OSD vertical start bits 10:3, in display lines			compile		as on RL6492, not tried on this die
-P3A.01.hpos_mid	3A	0x3A01		OSD_POS_H	hpos_mid	7:0	RW4	0			unknown		OSD horizontal start bits 9:2 (unit: OSD_POS_STEP)			compile		as on RL6492, not tried on this die
-P3A.02.hpos_lo	3A	0x3A02		OSD_POS_EN	hpos_lo	7:6	RW4	0			unknown		OSD horizontal start bits 1:0			compile		as on RL6492, not tried on this die
-P3A.02.vpos_lo	3A	0x3A02		OSD_POS_EN	vpos_lo	5:3	RW4	0			unknown		OSD vertical start bits 2:0			compile		as on RL6492, not tried on this die
-P3A.02.run	3A	0x3A02		OSD_POS_EN	run	0	RW4	0	OFF=0;ON=1		unknown		1 starts the OSD engine (SRAM fetch and drawing); after 0 -> 1 wait two frames before the overlay is turned on			compile		as on RL6492, named values too, not tried on this die
+P3A.00.vpos_hi	3A	0x3A00		OSD_POS_V	vpos_hi	7:0	RW4	0			unknown		OSD vertical start bits 10:3, in display lines			compile		as on RL6492
+P3A.01.hpos_mid	3A	0x3A01		OSD_POS_H	hpos_mid	7:0	RW4	0			unknown		OSD horizontal start bits 9:2 (unit: OSD_POS_STEP)			compile		as on RL6492
+P3A.02.hpos_lo	3A	0x3A02		OSD_POS_EN	hpos_lo	7:6	RW4	0			unknown		OSD horizontal start bits 1:0			compile		as on RL6492
+P3A.02.vpos_lo	3A	0x3A02		OSD_POS_EN	vpos_lo	5:3	RW4	0			unknown		OSD vertical start bits 2:0			compile		as on RL6492
+P3A.02.run	3A	0x3A02		OSD_POS_EN	run	0	RW4	0	OFF=0;ON=1		unknown		1 starts the OSD engine (SRAM fetch and drawing); after 0 -> 1 wait two frames before the overlay is turned on			compile		as on RL6492
 P3A.06.step	3A	0x3A06		OSD_POS_STEP	step	4	RW	0	PX4=0;PX1=1				unit of the horizontal start: 0 = 4 pixels, 1 = 1 pixel			compile		as on RL6492, named values too, not tried on this die
 P3A.06.hpos_top	3A	0x3A06		OSD_POS_STEP	hpos_top	3:2	RW4	0			unknown		OSD horizontal start bits 11:10			compile		as on RL6492, not tried on this die
 P3A.08.win2_over	3A	0x3A08		OSD_BLEND_SEL	win2_over	7	RW	0	OFF=0;ON=1				window 2 is drawn over the characters (1) or under them (0); among the windows over the characters the higher number is on top			compile		as on RL6492, named values too, not tried on this die
@@ -2506,18 +2506,18 @@ P3A.08.onecol_wide	3A	0x3A08		OSD_BLEND_SEL	onecol_wide	4	RW	0	NARROW=0;WIDE=1		
 P3A.08.onecol_hi	3A	0x3A08		OSD_BLEND_SEL	onecol_hi	3:2	RW	0					palette entry blended by one-colour blending, bits 5:4 (bits 3:0 in OSD_VSTART.onecol_lo)			compile		as on RL6492, not tried on this die
 P3A.09.onecol_on	3A	0x3A09		OSD_VSTART	onecol_on	7	RW	0	OFF=0;ON=1				1 = only the one palette entry onecol_hi : onecol_lo blends (blending type 2; the match width is OSD_BLEND_SEL.onecol_wide); other entries stay opaque			compile		as on RL6492, named values too, not tried on this die
 P3A.09.win7_fn	3A	0x3A09		OSD_VSTART	win7_fn	6:5	RW	0	OFF=0;BLEND3=1;REGION_SHOW=2;REGION_CLEAR=3				window-7 special function: 0 off, 1 blending type 3, 2 mask region appears, 3 mask region transparent (0x3A07 bit 3 chooses what the mask covers)			compile		as on RL6492, named values too, not tried on this die
-P3A.09.vstart_sel	3A	0x3A09		OSD_VSTART	vstart_sel	4	RW	0	DVS=0;DEN=1				vertical start reference: 0 = display vertical sync, 1 = display enable start			compile		as on RL6492, named values too, not tried on this die
+P3A.09.vstart_sel	3A	0x3A09		OSD_VSTART	vstart_sel	4	RW	0	DVS=0;DEN=1				vertical start reference: 0 = display vertical sync, 1 = display enable start			compile		both values tried on the RTD2556T: where the vertical count starts, spec/osd/README.md "Position"
 P3A.09.onecol_lo	3A	0x3A09		OSD_VSTART	onecol_lo	3:0	RW	0					palette entry blended by one-colour blending, bits 3:0			compile		as on RL6492, not tried on this die
 P3A.0A.trans_type	3A	0x3A0A		OSD_SIZE_BLEND	trans_type	3:2	RW	0	NONE=0;WINDOW=1;ALL=2;WINDOW_CHARBG=3				which OSD parts the transparency level applies to: none, windows only, everything, windows and character backgrounds			compile		as on RL6492, named values too, not tried on this die
 P3A.0A.dbl_w	3A	0x3A0A		OSD_SIZE_BLEND	dbl_w	1	RW	0	OFF=0;ON=1				1 = whole OSD drawn at double width			compile		as on RL6492, named values too, not tried on this die
 P3A.0A.dbl_h	3A	0x3A0A		OSD_SIZE_BLEND	dbl_h	0	RW	0	OFF=0;ON=1				1 = whole OSD drawn at double height			compile		as on RL6492, named values too, not tried on this die
 P3A.0B.font_rot	3A	0x3A0B		OSD_ROTATE	font_rot	7:6	RW	0	R0=0;R180=1;R270=2;R90=3				rotation applied to glyphs while they are written (font load)			compile		as on RL6492, named values too, not tried on this die
 P3A.0B.load_rot	3A	0x3A0B		OSD_ROTATE	load_rot	2	RW	0	OFF=0;ON=1				1 = the font-load rotation of font_rot is active			compile		as on RL6492, named values too, not tried on this die
-P3A.0B.map_rot	3A	0x3A0B		OSD_ROTATE	map_rot	0	RW	0	OFF=0;ON=1				1 = the character map is drawn rotated (90 or 270 degrees only); alone, without P3A.41.auto_rot, it changes nothing			compile		as on RL6492, named values too, not tried on this die
-P3A.0C.map_base_lo	3A	0x3A0C		OSD_MAP_BASE_LO	map_base_lo	7:0	RW	0					character map base bits 7:0 (SRAM word address)			compile		as on RL6492, not tried on this die
+P3A.0B.map_rot	3A	0x3A0B		OSD_ROTATE	map_rot	0	RW	0	OFF=0;ON=1				1 = the character map is drawn rotated (90 or 270 degrees only); alone, without P3A.41.auto_rot, it changes nothing			compile		as on RL6492
+P3A.0C.map_base_lo	3A	0x3A0C		OSD_MAP_BASE_LO	map_base_lo	7:0	RW	0					character map base bits 7:0 (SRAM word address)			compile		as on RL6492
 P3A.0D.map_base_hi	3A	0x3A0D		OSD_BASES	map_base_hi	7:4	RW	0					character map base bits 11:8			compile		as on RL6492, not tried on this die
-P3A.0D.font_base_lo	3A	0x3A0D		OSD_BASES	font_base_lo	3:0	RW	0					font base bits 3:0 (SRAM word address)			compile		as on RL6492, not tried on this die
-P3A.0E.font_base_mid	3A	0x3A0E		OSD_FONT_BASE	font_base_mid	7:0	RW	0					font base bits 11:4			compile		as on RL6492, not tried on this die
+P3A.0D.font_base_lo	3A	0x3A0D		OSD_BASES	font_base_lo	3:0	RW	0					font base bits 3:0 (SRAM word address)			compile		as on RL6492
+P3A.0E.font_base_mid	3A	0x3A0E		OSD_FONT_BASE	font_base_mid	7:0	RW	0					font base bits 11:4			compile		as on RL6492
 P3A.17.font_base_top	3A	0x3A17		OSD_FONT_LOAD	font_base_top	4:3	RW	0					font base bits 13:12			compile		as on RL6492, not tried on this die
 P3A.17.raw_decode	3A	0x3A17		OSD_FONT_LOAD	raw_decode	1	RW	0	OFF=0;ON=1				1 = data port bytes pass the font decoder as uncompressed glyph data			compile		as on RL6492, named values too, not tried on this die
 P3A.17.decomp	3A	0x3A17		OSD_FONT_LOAD	decomp	0	RW	0	OFF=0;ON=1				1 = data port bytes are a compressed glyph stream that the hardware decoder expands (code table in OSD_VLC rows); 0 = plain writes			compile		as on RL6492, named values too, not tried on this die
@@ -2525,19 +2525,19 @@ P3A.18.vwin_align	3A	0x3A18		OSD_FONT_MODE	vwin_align	4	RW	1	OFF=0;ON=1				font 
 P3A.18.two_maps	3A	0x3A18		OSD_FONT_MODE	two_maps	3	RW	0	OFF=0;ON=1				1 = two character maps (A and B) with their own row bases; 0 = one map			compile		as on RL6492, named values too, not tried on this die
 P3A.19.row_base	3A	0x3A19		OSD_ROW_BASE	row_base	7:0	RW	0					row command base of map A (SRAM word address); one-map mode reads row commands from word 0			compile		as on RL6492, not tried on this die
 P3A.1B.mapa_base_hi	3A	0x3A1B		OSD_MAP2_BASE_HI	mapa_base_hi	7:4	RW	0					map A character base bits 11:8 for two-map mode			compile		as on RL6492, not tried on this die
-P3A.1C.mapa_base_lo	3A	0x3A1C		OSD_MAP2_BASE_LO	mapa_base_lo	7:0	RW	0					map A character base bits 7:0 for two-map mode			compile		as on RL6492, not tried on this die
-P3A.2C.voff	3A	0x3A2C		OSD_GLOBAL_VOFF	voff	7:0	RW4	0			unknown		fixed vertical alignment offset of the OSD against the display timing			compile		as on RL6492, not tried on this die
+P3A.1C.mapa_base_lo	3A	0x3A1C		OSD_MAP2_BASE_LO	mapa_base_lo	7:0	RW	0					map A character base bits 7:0 for two-map mode			compile		as on RL6492
+P3A.2C.voff	3A	0x3A2C		OSD_GLOBAL_VOFF	voff	7:0	RW4	0			unknown		vertical offset of the OSD in lines, counted from the end of the display vertical sync			compile		4 at 1:1, more by the lines the display window lies lower (spec/osd/README.md "Position")
 P3A.2F.hoff	3A	0x3A2F		OSD_GLOBAL_HOFF	hoff	7:0	RW4	0			unknown		fixed horizontal alignment offset of the OSD			compile		as on RL6492, not tried on this die
 P3A.32.win_voff	3A	0x3A32		OSD_WIN_OFFSET	win_voff	7:4	RW	0					window vertical offset against the characters			compile		as on RL6492, not tried on this die
-P3A.32.win_hoff	3A	0x3A32		OSD_WIN_OFFSET	win_hoff	3:0	RW	0					window horizontal offset against the characters			compile		as on RL6492, not tried on this die
-P3A.3E.remap_rows	3A	0x3A3E		OSD_REMAP_ROWS	remap_rows	7:0	RW	0			unknown		row total for the rotation remap = the map's row count (0 = no row walked: an empty card)			compile		as on RL6492, not tried on this die
-P3A.3F.mapa_rows	3A	0x3A3F		OSD_REMAP_MAPA	mapa_rows	7:0	RW	0			unknown		map A row total for the rotation remap; with one map it changes nothing, the walk takes its rows from 0x3A3E			compile		as on RL6492, not tried on this die
+P3A.32.win_hoff	3A	0x3A32		OSD_WIN_OFFSET	win_hoff	3:0	RW	0					window horizontal offset against the characters			compile		as on RL6492
+P3A.3E.remap_rows	3A	0x3A3E		OSD_REMAP_ROWS	remap_rows	7:0	RW	0			unknown		row total for the rotation remap = the map's row count (0 = no row walked: an empty card)			compile		as on RL6492
+P3A.3F.mapa_rows	3A	0x3A3F		OSD_REMAP_MAPA	mapa_rows	7:0	RW	0			unknown		map A row total for the rotation remap; with one map it changes nothing, the walk takes its rows from 0x3A3E			compile		as on RL6492
 P3A.40.mapb_rows	3A	0x3A40		OSD_REMAP_MAPB	mapb_rows	7:0	RW	0	NONE=0		unknown		map B row total for the rotation remap; NONE = one map (no map B walk)			compile		as on RL6492, named values too, not tried on this die
 P3A.41.mapa_remap	3A	0x3A41		OSD_ROT_CTRL	mapa_remap	2	RW4	0	OFF=0;ON=1		unknown		map A character remap for rotation			compile		as on RL6492, named values too, not tried on this die
 P3A.41.mapb_remap	3A	0x3A41		OSD_ROT_CTRL	mapb_remap	1	RW4	0	OFF=0;ON=1		unknown		map B character remap for rotation; the auto rotation writes 1 with it			compile		as on RL6492, named values too, not tried on this die
-P3A.41.auto_rot	3A	0x3A41		OSD_ROT_CTRL	auto_rot	0	RW4	0	OFF=0;ON=1		unknown		1 = auto rotation: the map plane is drawn turned by rot_dir (90 / 270 only), together with P3A.0B.map_rot			compile		as on RL6492, named values too, not tried on this die
-P3A.41.font_back	3A	0x3A41		OSD_ROT_CTRL	font_back	3	RW4	0	OFF=0;ON=1		unknown		1 = turn the whole font library in SRAM by rot_dir (a 24 x 36 glyph becomes its 36 x 24 turn); runs only with the OSD engine on, reads 1 until done			compile		as on RL6492, named values too, not tried on this die
-P3A.41.rot_dir	3A	0x3A41		OSD_ROT_CTRL	rot_dir	5:4	RW4	0	CCW=0;CW=1		unknown		direction of the auto rotation, the map remap and the font library turn: 1 = clockwise (map row 0 at the panel right, word 0 at the top), 0 = counter-clockwise (row 0 at the left, word 0 at the bottom)			compile		as on RL6492, named values too, not tried on this die
+P3A.41.auto_rot	3A	0x3A41		OSD_ROT_CTRL	auto_rot	0	RW4	0	OFF=0;ON=1		unknown		1 = auto rotation: the map plane is drawn turned by rot_dir (90 / 270 only), together with P3A.0B.map_rot			compile		as on RL6492
+P3A.41.font_back	3A	0x3A41		OSD_ROT_CTRL	font_back	3	RW4	0	OFF=0;ON=1		unknown		1 = turn the whole font library in SRAM by rot_dir (a 24 x 36 glyph becomes its 36 x 24 turn); runs only with the OSD engine on, reads 1 until done			compile		as on RL6492
+P3A.41.rot_dir	3A	0x3A41		OSD_ROT_CTRL	rot_dir	5:4	RW4	0	CCW=0;CW=1		unknown		direction of the auto rotation, the map remap and the font library turn: 1 = clockwise (map row 0 at the panel right, word 0 at the top), 0 = counter-clockwise (row 0 at the left, word 0 at the bottom)			compile		0 and 1 tried on the RTD2556T
 P3A.43.big_cell	3A	0x3A43		OSD_CELL_MODE	big_cell	6	RW	0	OFF=0;ON=1				1 = 24 x 36 cells for the whole OSD (0 = 12 x 18)			compile		as on RL6492, named values too, not tried on this die
 P3A.60.cut	3A	0x3A60		OSD_ROUND_PROF8	cut	7:0	RW	0					corner profile of size 8: 3-bit value per corner line (cuts 7 - value pixels), two per byte, low nibble first (0x3A60-0x3A63)			compile		as on RL6492, not tried on this die
 P71.0B	71	0x710B		HDMIRX_CED_ENABLE		7:0	-	0					character error detection (CED) enables and per-channel valid flags			compile		P02.0B on RL6492, not tried on this die

@@ -18,8 +18,9 @@ F = M + R x C, origin (H in 4-pixel steps, V in lines):
 6. Font: WOPT=0xE8, ADDR=F, DATA 27 bytes per glyph for glyphs 0..n-1 (bit order H1, OF-OSD-GLYPHBITS).
 7. Background window (optional; the cells already paint their background): WOPT=0xE0, ADDR=0x100 + 4 w, DATA 12
    bytes: 00 00 00, xs/ys high nibbles, xs, ys, xe/ye high nibbles, xe, ye, 00, colour, 0x01 (0x81 to blend).
-8. Fixed controls as reference build: 0x3A2C = 0x04, 0x3A2F = 0x50, 0x3A32 = 0x0A, 0x3A1E = 0x00, 0x3A18 = 0x10,
-   0x3A09 = 0x00, 0x3A0A = 0x00 (no double size, no transparency), 0x3A0B = 0x00, 0x0093 bit 7 = 0.
+8. Fixed controls as reference build: 0x3A2C = 0x04 (Silma: + the plan's `dv_shift`, README "Position"), 0x3A2F = 0x50,
+   0x3A32 = 0x0A, 0x3A1E = 0x00, 0x3A18 = 0x10, 0x3A09 = 0x00, 0x3A0A = 0x00 (no double size, no
+   transparency), 0x3A0B = 0x00, 0x0093 bit 7 = 0.
 9. Position: 0x3A06 = (H >> 8) & 0x0C; 0x3A01 = (H >> 2) & 0xFF; 0x3A00 = (V >> 3) & 0xFF;
    0x3A02 = ((H & 3) << 6) | ((V & 7) << 3) (bit 0 still 0).
 10. Engine on: 0x3A02 bit 0 = 1; wait two frames (display vertical sync).

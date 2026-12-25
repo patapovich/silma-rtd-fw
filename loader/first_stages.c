@@ -15,8 +15,6 @@
 #define CS_T_FOUND 0x55u /* the switches as this start found them, in the order below */
 #define CS_N       18u
 
-#define CS_X_WINDOW 0x0Cu /* entry with the switch of the window */
-
 static uint8_t XDATA cs_rec[CS_N];
 
 void first_stages_start(void)
@@ -38,7 +36,7 @@ void first_stages_start(void)
 	cs_rec[14] = reg_rd(COLOR_GAMMA_CTRL_REG);
 	cs_rec[15] = reg_rd(COLOR_UNIFORM_CTRL_REG);
 	cs_rec[16] = reg_rd(COLOR_DPG_R_CTRL_REG);
-	reg_wr(COLOR_WINDOW_IDX_REG, CS_X_WINDOW);
+	reg_wr(COLOR_WINDOW_IDX_REG, COLOR_WINDOW_IDX_IDX_SWITCH);
 	cs_rec[17] = reg_rd(COLOR_WINDOW_DATA_REG);
 	(void)first_input_rec(CS_T_FOUND, cs_rec, CS_N);
 }
@@ -62,6 +60,6 @@ void first_stages_off(void)
 	reg_wr(COLOR_GAMMA_CTRL_REG, COLOR_GAMMA_CTRL_BYTE_OFF);
 	reg_wr(COLOR_UNIFORM_CTRL_REG, COLOR_UNIFORM_CTRL_BYTE_OFF);
 	reg_wr(COLOR_DPG_R_CTRL_REG, COLOR_DPG_R_CTRL_BYTE_OFF);
-	reg_wr(COLOR_WINDOW_IDX_REG, CS_X_WINDOW);
+	reg_wr(COLOR_WINDOW_IDX_REG, COLOR_WINDOW_IDX_IDX_SWITCH);
 	reg_wr(COLOR_WINDOW_DATA_REG, COLOR_WINDOW_DATA_DATA_OFF);
 }

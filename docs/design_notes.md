@@ -278,6 +278,9 @@ Silma treats them as their own class: ride through, backlight on, about 0.1 s bl
   them; before that the display path's own tune judges them.
 - Action: park the picture at the last display clock; no PHY, HPD, DPLL, scaler or stream change.
 - Return: after N_ok good frames that match the stored plan (2 at 48 Hz input or more, 1 below).
+  The on-line measure starts again with it: a source silent past the measure's V sync timeout
+  stops it, and the armed watchdog takes a stopped measure for a lost input, so every arm went
+  black again at once.
 - Escalation: no matching frame within 1.0 s re-measures; three agreeing counting pops re-measure
   at once; clock loss is loss.
 - More than 6 glitches per minute set a "source unstable" flag (export only, never a PHY action).

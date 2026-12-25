@@ -535,6 +535,7 @@ static void origin_now(uint16_t *h, uint16_t *v)
  */
 static void test_moves(unsigned int i)
 {
+	const uint8_t p_shift = 7u; /* 1280x720 50 Hz on 2048x1536 */
 	uint8_t p;
 	uint16_t h;
 	uint16_t v;
@@ -542,12 +543,19 @@ static void test_moves(unsigned int i)
 	uint32_t w0 = crc32(win, sizeof(win));
 
 	osd_page_place();
+	EXPECT(reg_mem[OSD_GLOBAL_VOFF_REG] == OSD_FIX_GLOBAL_VOFF, "%s",
+	       "no shift of the display timing: the offset of the free run");
+	osd_shift(p_shift);
 	for (p = 0u; p < OSD_PG_PLACES; p++) {
 		EXPECT(osd_page_move(p) == E_OK, "%s", "osd_page_move(p) == E_OK");
 		origin_now(&h, &v);
 		EXPECT(h == exp_place[i][p][0] && v == exp_place[i][p][1], "program %u preset %u",
 		       i, p);
+		EXPECT(reg_mem[OSD_GLOBAL_VOFF_REG] == OSD_FIX_GLOBAL_VOFF + p_shift, "%s",
+		       "a move keeps the shift of the display timing");
 	}
+	osd_shift(0u);
+	EXPECT(reg_mem[OSD_GLOBAL_VOFF_REG] == OSD_FIX_GLOBAL_VOFF, "%s", "the shift ends at once");
 	EXPECT(osd_page_move(OSD_PG_PLACES) == E_ARG, "%s",
 	       "osd_page_move(OSD_PG_PLACES) == E_ARG");
 	EXPECT(crc32(sram, sizeof(sram)) == s0 && crc32(win, sizeof(win)) == w0, "%s",

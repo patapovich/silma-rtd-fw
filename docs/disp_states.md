@@ -10,6 +10,13 @@ started by the service's own `EV_DISP_PLAN` (design:mode-policy cost): the polic
 then the set-up, which enters `DS_SETUP`; a policy refusal holds at once. `DS_SETUP` is passing: it runs inside that
 last event.
 
+On a chip with `CHIP_DPLL_STEPS` (the RL6432) `DS_SETUP` lasts until the display clock is there. `svc/svc_disp_boot.c` makes
+its steps, one per `EV_DISP_PLAN`, beside the states: a loss or a new timing meanwhile ends the state but not the clock,
+so the panel is never left without one. When the running multiplier reaches the new clock, only its offset is written, and
+the frames go on. Otherwise the clock stops for some 40 ms, and the panel service is asked first (`svc_panel_gap()`): it
+switches the backlight off, waits, sends the idle pattern for 45 ms and says yes; when the clock is back the frames follow
+and `EV_PNL_VIDEO` takes the plan on (`DS_HOLD` E_STREAM until then).
+
 ```mermaid
 stateDiagram-v2
     [*] --> DS_FREERUN: EV_START (M1a panel free run, background forced)

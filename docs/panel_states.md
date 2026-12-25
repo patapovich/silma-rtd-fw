@@ -57,6 +57,7 @@ service posts `EV_DISP_SHOW` or `BL_BOOT_HOLD_MS` (spec/video/disp_timing.tsv bl
 | `pnl_power_off_step` | svc/svc_panel_power.c | `S_OFF1` (49), `S_OFF2` (50), `S_OFF3` (51) |
 | `aux_end_step` | svc/svc_panel.c | `S_AUX` (52) |
 | `pnl_ga_up_step` | svc/svc_panel_power.c | `S_DISP_TIMING` (54), `S_DISP_CLOCK` (55) |
+| `pnl_gap_step` | svc/svc_panel_stream.c | `S_GAP_IDLE` (58), `S_GAP_END` (59) |
 | `pnl_lab_end_step` | svc/svc_panel_lab.c | `S_LAB_LTEND` (56), `S_LAB_LTEND2` (57) |
 | `(rest: nothing to do)` | - | `S_REST` (53) |
 
@@ -68,12 +69,14 @@ stateDiagram-v2
     state "commands, faults, period" as EXT
     EXT --> aux_end_step
     EXT --> pnl_ga_up_step
+    EXT --> pnl_gap_step
     EXT --> pnl_lab_end_step
     EXT --> pnl_link_config_d0_step
     EXT --> pnl_off_state_step
     EXT --> video_on_step
     backlight_check_step --> REST
     backlight_check_step --> aux_end_step
+    backlight_check_step --> pnl_gap_step
     backlight_check_step --> pnl_link_config_d0_step
     backlight_check_step --> pnl_power_off_step
     backlight_check_step --> pnl_power_on_step
@@ -83,6 +86,7 @@ stateDiagram-v2
     pnl_ga_up_step --> pnl_power_off_step
     pnl_link_caps_step --> REST
     pnl_link_caps_step --> aux_end_step
+    pnl_link_caps_step --> pnl_gap_step
     pnl_link_caps_step --> pnl_link_config_d0_step
     pnl_link_caps_step --> pnl_link_train_end_step
     pnl_link_caps_step --> pnl_link_train_setup_step
@@ -90,6 +94,7 @@ stateDiagram-v2
     pnl_link_caps_step --> pnl_power_on_step
     pnl_link_config_d0_step --> REST
     pnl_link_config_d0_step --> aux_end_step
+    pnl_link_config_d0_step --> pnl_gap_step
     pnl_link_config_d0_step --> pnl_link_caps_step
     pnl_link_config_d0_step --> pnl_link_train_end_step
     pnl_link_config_d0_step --> pnl_power_off_step
@@ -100,6 +105,7 @@ stateDiagram-v2
     pnl_link_train_cr_step --> pnl_link_train_eq_step
     pnl_link_train_end_step --> REST
     pnl_link_train_end_step --> aux_end_step
+    pnl_link_train_end_step --> pnl_gap_step
     pnl_link_train_end_step --> pnl_link_config_d0_step
     pnl_link_train_end_step --> pnl_power_off_step
     pnl_link_train_end_step --> pnl_power_on_step
@@ -113,16 +119,19 @@ stateDiagram-v2
     pnl_link_train_setup_step --> pnl_link_train_end_step
     pnl_off_state_step --> REST
     pnl_off_state_step --> pnl_ga_up_step
+    pnl_off_state_step --> pnl_gap_step
     pnl_off_state_step --> pnl_link_config_d0_step
     pnl_off_state_step --> pnl_power_off_step
     pnl_off_state_step --> pnl_power_on_step
     pnl_power_off_step --> REST
     pnl_power_off_step --> pnl_off_state_step
     pnl_power_on_step --> REST
+    pnl_power_on_step --> pnl_gap_step
     pnl_power_on_step --> pnl_link_config_d0_step
     pnl_power_on_step --> pnl_power_off_step
     video_on_step --> REST
     video_on_step --> backlight_check_step
+    video_on_step --> pnl_gap_step
     video_on_step --> pnl_link_config_d0_step
     video_on_step --> pnl_power_off_step
     video_on_step --> pnl_power_on_step
@@ -172,6 +181,7 @@ stateDiagram-v2
     S_OFF --> S_OFF1
     S_OFF --> S_OFF3
     S_OFF --> S_REST
+    S_OFF --> S_GAP_IDLE
     S_OFFWAIT --> S_OFF
     S_OFFWAIT --> S_OFFWAIT
     S_OFFWAIT --> S_HPD
@@ -179,6 +189,7 @@ stateDiagram-v2
     S_OFFWAIT --> S_OFF1
     S_OFFWAIT --> S_OFF3
     S_OFFWAIT --> S_REST
+    S_OFFWAIT --> S_GAP_IDLE
 ```
 
 ### pnl_power_on_step
@@ -194,6 +205,7 @@ stateDiagram-v2
     S_PHY --> S_OFF1
     S_PHY --> S_OFF3
     S_PHY --> S_REST
+    S_PHY --> S_GAP_IDLE
     S_PHY_CHECK --> S_HPD
     S_PHY_CHECK --> S_OFF1
     S_PHY_CHECK --> S_OFF3
@@ -203,6 +215,7 @@ stateDiagram-v2
     S_HPD --> S_OFF1
     S_HPD --> S_OFF3
     S_HPD --> S_REST
+    S_HPD --> S_GAP_IDLE
 ```
 
 ### pnl_link_config_d0_step
@@ -220,6 +233,7 @@ stateDiagram-v2
     S_LC --> S_OFF3
     S_LC --> S_AUX
     S_LC --> S_REST
+    S_LC --> S_GAP_IDLE
     S_LC_D0W --> S_HPD
     S_LC_D0W --> S_LC
     S_LC_D0W --> S_LC_D0END
@@ -227,6 +241,7 @@ stateDiagram-v2
     S_LC_D0W --> S_OFF3
     S_LC_D0W --> S_AUX
     S_LC_D0W --> S_REST
+    S_LC_D0W --> S_GAP_IDLE
     S_LC_D0END --> S_LC_D0W
     S_LC_D0END --> S_LC_D0CHK
     S_LC_D0END --> S_ATT_NEXT
@@ -258,6 +273,7 @@ stateDiagram-v2
     S_T3 --> S_OFF1
     S_T3 --> S_OFF3
     S_T3 --> S_REST
+    S_T3 --> S_GAP_IDLE
 ```
 
 ### pnl_link_train_setup_step
@@ -382,6 +398,7 @@ stateDiagram-v2
     S_ATT_NEXT --> S_OFF1
     S_ATT_NEXT --> S_OFF3
     S_ATT_NEXT --> S_REST
+    S_ATT_NEXT --> S_GAP_IDLE
 ```
 
 ### video_on_step
@@ -392,19 +409,24 @@ stateDiagram-v2
     S_VID_ON
     S_BLCHK
     S_BLCHK_DVS
+    EXT --> S_VID_SETUP
     EXT --> S_BLCHK
     S_VID_SETUP --> S_HPD
     S_VID_SETUP --> S_LC
+    S_VID_SETUP --> S_VID_SETUP
     S_VID_SETUP --> S_VID_ON
     S_VID_SETUP --> S_OFF1
     S_VID_SETUP --> S_OFF3
     S_VID_SETUP --> S_REST
+    S_VID_SETUP --> S_GAP_IDLE
     S_VID_ON --> S_HPD
     S_VID_ON --> S_LC
+    S_VID_ON --> S_VID_SETUP
     S_VID_ON --> S_BLCHK
     S_VID_ON --> S_OFF1
     S_VID_ON --> S_OFF3
     S_VID_ON --> S_REST
+    S_VID_ON --> S_GAP_IDLE
     S_BLCHK --> S_HPD
     S_BLCHK --> S_LC
     S_BLCHK --> S_BLCHK
@@ -412,6 +434,7 @@ stateDiagram-v2
     S_BLCHK --> S_OFF1
     S_BLCHK --> S_OFF3
     S_BLCHK --> S_REST
+    S_BLCHK --> S_GAP_IDLE
     S_BLCHK_DVS --> S_BLCHK_DVS
     S_BLCHK_DVS --> S_BLCHK_FIFO
     S_BLCHK_DVS --> S_OFF1
@@ -438,6 +461,7 @@ stateDiagram-v2
     S_BLCHK_LINK --> S_OFF1
     S_BLCHK_LINK --> S_OFF3
     S_BLCHK_LINK --> S_REST
+    S_BLCHK_LINK --> S_GAP_IDLE
 ```
 
 ### pnl_power_off_step
@@ -472,6 +496,15 @@ stateDiagram-v2
     S_DISP_CLOCK --> S_OFF1
     S_DISP_CLOCK --> S_OFF3
     S_DISP_CLOCK --> S_REST
+```
+
+### pnl_gap_step
+
+```mermaid
+stateDiagram-v2
+    S_GAP_IDLE
+    S_GAP_END
+    EXT --> S_GAP_END
 ```
 
 ### pnl_lab_end_step

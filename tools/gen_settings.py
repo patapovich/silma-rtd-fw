@@ -18,7 +18,7 @@ of tools/board_spec.py) and writes:
                                  regions with write = settings, table order = sector A, B) and the part numbers
 Build errors: a duplicate index of two kept or two retired values, a duplicate name, an index above the values of a save (48), a default outside min..max, a VCP
 code of values.tsv that vcp.tsv does not list (or the other way round for a 'rw' row), a settings region whose
-size is not one sector, not exactly two settings regions, a settings region that overlaps a 'never' or 'image'
+size is not one sector, not exactly two settings regions, a settings region that overlaps another
 region. --check compares the committed files with a fresh generation through the same formatter, whitespace ignored.
 """
 import argparse
@@ -43,7 +43,10 @@ VALUES_MAX = 48       # SLOG_VALUES of lib/settings_log.h (checked against the h
 RESERVED = 0xFF       # SLOG_ERASED of lib/settings_log.h: range, default and record byte of a reserved index
 SECTORS = 2           # SLOG_SECTORS
 LICENCE = ['/* SPDX-License-Identifier: GPL-2.0-or-later */', '/* Copyright (C) 2026 The Silma authors */']
-BOARDS = (target.board(),)
+# every board with a table of its own places; the board of this run (SILMA_BOARD) must have one
+BOARDS = sorted({target.board()} | {f[:-len('_flash_write.tsv')] for f in os.listdir(os.path.join(ROOT, 'spec', 'board'))
+                                    if f.endswith('_flash_write.tsv')})
+LOADER = ('loader_unlock_sr1', 'loader_guard_bytes', 'keymove_unlock_sr1')     # all or none: a board without a loader
 
 
 def die(msg):
@@ -284,9 +287,9 @@ def flash_h(board):
             par[r['name']] = num(r['value'])
         else:
             die('%s: unknown kind %s' % (path, r['kind']))
-    for k in ('sector_bytes', 'page_bytes', 'piece_bytes', 'unlock_sr1', 'unlock_sr2', 'loader_unlock_sr1',
-              'loader_guard_bytes', 'keymove_unlock_sr1', 'lock_sr1', 'lock_sr2',
-              'erase_max_ms'):
+    loader = any(k in par for k in LOADER)
+    for k in ('sector_bytes', 'page_bytes', 'piece_bytes', 'unlock_sr1', 'unlock_sr2', 'lock_sr1', 'lock_sr2',
+              'erase_max_ms') + (LOADER if loader else ()):
         if k not in par:
             die('%s: param %s missing' % (path, k))
     sec = par['sector_bytes']
@@ -310,14 +313,17 @@ def flash_h(board):
     never = [(r['start'], r['size']) for r in reg if r['write'] == 'never']
     if any(k not in never for k in keys):
         die('%s: the hdcp_key range of the flash map %s is not a never region here' % (path, keys))
+    other = sorted((r['start'], r['size']) for r in reg if r['write'] == 'other')
+    if other != sorted((p[0], p[1]) for p in fm['protect'] if p[2] == 'factory_other'):
+        die('%s: the regions with write = other %s differ from the factory_other rows of the flash map' % (path, other))
     # FL.HALF: what the image's write window leaves protected holds every code bank and key region, no settings sector
     win = {r['name']: num(r['value']) for r in rows(path) if r['kind'] == 'param'}
     guard_end = protected_end(path, 'unlock_sr1', win['unlock_sr1'], win['unlock_sr2'])
     # UP.L.BP: the loader's window leaves its own bank protected (loader/ldr_flash.c checks the size against the update table)
-    if protected_end(path, 'loader_unlock_sr1', win['loader_unlock_sr1'], win['unlock_sr2']) != win['loader_guard_bytes']:
+    if loader and protected_end(path, 'loader_unlock_sr1', win['loader_unlock_sr1'], win['unlock_sr2']) != win['loader_guard_bytes']:
         die('%s: loader_unlock_sr1 0x%02X does not protect loader_guard_bytes' % (path, win['loader_unlock_sr1']))
     for r in reg:
-        if (r['write'] == 'settings') != (r['start'] >= guard_end) or r['start'] < guard_end < r['start'] + r['size']:
+        if (r['write'] in ('settings', 'other')) != (r['start'] >= guard_end) or r['start'] < guard_end < r['start'] + r['size']:
             die('%s: unlock_sr1 0x%02X protects 0x00000-0x%05X: wrong for region %s' % (
                 path, win['unlock_sr1'], guard_end - 1, r['name']))
     last = next((r for r in reg if r['start'] + r['size'] == guard_end), None)

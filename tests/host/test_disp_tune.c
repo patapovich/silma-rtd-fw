@@ -27,10 +27,22 @@ struct mode {
 	unsigned long code;
 };
 
+/*
+ * the code of a mode: an N.F of the RL6492, or on a chip with CHIP_DPLL_STEPS (built a second time
+ * as test_disp_tune_mn) 2^15 less the offset near its middle, as dpll_code() gives it
+ */
+#if CHIP_DPLL_STEPS
+#define PLL_CODE(nf) (0x7860UL + 0u * (nf))
+#else
+#define PLL_CODE(nf) (nf)
+#endif
+
 static const struct mode modes[] = {
-	{ "N30", 98632.8, 2128, 1545, 2048, 1536, 2348, 1545, 2048, 1536, 0x1C67D84UL },
-	{ "1080p60", 148500.0, 2200, 1125, 1920, 1080, 2200, 1125, 1920, 1080, 0x1A00000UL },
-	{ "720p scaled", 74250.0, 1650, 750, 1280, 720, 2348, 1600, 2048, 1536, 0x1C00000UL },
+	{ "N30", 98632.8, 2128, 1545, 2048, 1536, 2348, 1545, 2048, 1536, PLL_CODE(0x1C67D84UL) },
+	{ "1080p60", 148500.0, 2200, 1125, 1920, 1080, 2200, 1125, 1920, 1080,
+	  PLL_CODE(0x1A00000UL) },
+	{ "720p scaled", 74250.0, 1650, 750, 1280, 720, 2348, 1600, 2048, 1536,
+	  PLL_CODE(0x1C00000UL) },
 };
 
 static double nf_of(const struct mode *m)
@@ -136,7 +148,11 @@ static void test_n30_plan(void)
 	fill(&in, m, dclk);
 	EXPECT(disp_tune_steps(&in, &steps) == E_OK, "N30 plan clock: E_OK");
 	ppm = steps / nf_of(m) * 1e6;
-	EXPECT(ppm < -38.0 && ppm > -45.0, "N30 plan clock: %.1f ppm, want about -41.3", ppm);
+	if (CHIP_DPLL_STEPS) /* the nearest step to -41.3 ppm: one of 32.4 ppm */
+		EXPECT(steps == -1, "N30 plan clock: %d steps, want -1", steps);
+	else
+		EXPECT(ppm < -38.0 && ppm > -45.0, "N30 plan clock: %.1f ppm, want about -41.3",
+		       ppm);
 }
 
 static void test_refusals(void)

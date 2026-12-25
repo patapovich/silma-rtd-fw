@@ -308,7 +308,7 @@ check(nw is not None, 'the rules of rtd2556t_97: ' + err)
 if nw:
     for a, key, kind, vals in ((0xFE12, 'PANEL', 'one_of', [0x01]), (0xFE14, 'BL', 'one_of', [0x01]),
                                (0x1024, 'BL.PIN', 'one_of', [0x02]), (0x1033, 'HPD.PIN', 'one_of', [0x02]),
-                               (0xFE19, 'R1.WP', 'refuse', []), (0xFE20, 'GA.SUPPLY', 'one_of', []),
+                               (0xFE19, 'R1.WP', 'one_of', []), (0x1029, 'R1.WP.PIN', 'one_of', []), (0xFE20, 'GA.SUPPLY', 'one_of', []),
                                (0xFE21, 'PORT.UNUSED', 'refuse', []), (0x1031, 'PIN.UNUSED', 'refuse', []),
                                (0x100A, 'R1.PIN.DDC1_SCL', 'refuse', []), (0xFE87, 'R1.IIC1.ADDR', 'one_of', [0x3C]),
                                (0x00F0, 'M1A.GAOFF', 'rmw', []), (0x00F1, 'M1A.OTHERGROUPS', 'refuse', [])):
@@ -318,6 +318,8 @@ if nw:
     check(rule_at(0xFE23)['only_in'] == {'0x00': ['_board_hdmi_hpd'], '0x01': ['_board_hdmi_hpd']}, 'the hot plug of rtd2556t_97')
     check(not rule_at(0xFE14)['only_in'], 'no function of rtd2556t_97 switches the backlight on')
     check(rule_at(0xFE12)['only_in'] == {'0x00': ['_pnl_vcc_on']}, 'one function of rtd2556t_97 switches the panel on')
+    check(rule_at(0xFE19)['only_in'] == rule_at(0x1029)['only_in'] == {'0x01': ['_flash_open'], '0x00': ['_flash_close']},
+          'the write protect pin of rtd2556t_97 only in the write window')
     for a in (0x1019, 0x101A, 0x101B):
         check(rule_at(a)['key'] == 'M1A.EDPPINS' and not rule_at(a)['values'] and
               rule_at(a)['only_in'] == {'0x03' if a == 0x101B else '0x06': ['_edptx_pins_init']}, 'the panel pin 0x%04X of rtd2556t_97' % a)

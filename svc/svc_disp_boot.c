@@ -21,7 +21,11 @@
 static struct {
 	uint8_t err; /* E_* of the last boot clock step (E_OK = none), read by svc_disp_error() */
 #if CHIP_DPLL_STEPS
-	bool busy; /* the PLL waits between two steps */
+	uint8_t job;  /* CLOCK_BOOT or CLOCK_PLAN: the PLL waits between two steps */
+	uint8_t wait; /* ms from tick @t to its next step */
+	uint16_t t;
+	bool due; /* the clock @khz of a plan is still to be set */
+	uint32_t khz;
 #endif
 } boot;
 
@@ -39,30 +43,76 @@ static void gate_dclk(bool up)
  * is BANKED, and a BANKED function must not end with a BANKED call (docs/banking.md)
  */
 #if CHIP_DPLL_STEPS
-/* a call that comes while the PLL waits makes its next step (disp_boot_busy()) */
-void disp_boot_clock(void) BANKED
+/* a step of the PLL towards @khz (the first one takes it), and the tick of its wait */
+static void clock_go(uint32_t khz)
 {
-	uint8_t ms;
-
-	if (!boot.busy) {
-		gate_dclk(false);
-		dpll_power(false);
-		dpll_power(true);
-		boot.err = E_OK;
-	}
-	ms = dpll_set_khz_step(panel_dclk_khz());
-	boot.busy = ms != STEP_DONE && ms != STEP_FAIL;
-	if (boot.busy)
-		k_timer_start(TMR_DISP, ms);
-	else if (ms == STEP_DONE)
-		gate_dclk(true);
-	else
-		boot.err = E_ARG; /* the PLL cannot make the clock: the panel faults */
+	boot.wait = dpll_set_khz_step(khz);
+	boot.t = k_now16();
 }
 
-bool disp_boot_busy(void) BANKED
+/* a plan's clock on the way is dropped: its timing is gone too (EV_DISP_BOOT_TIMING) */
+void disp_boot_clock(void) BANKED
 {
-	return boot.busy;
+	boot.due = false;
+	boot.err = E_OK;
+	boot.job = CLOCK_BOOT;
+	gate_dclk(false);
+	dpll_power(false);
+	dpll_power(true);
+	clock_go(panel_dclk_khz());
+}
+
+void disp_clock_plan(uint32_t khz) BANKED
+{
+	boot.khz = khz;
+	boot.due = true;
+}
+
+/* the first step of a plan's clock; false = the panel still shows frames */
+static bool clock_begin(void)
+{
+	if (!dpll_in_place(boot.khz)) {
+		if (!svc_panel_gap())
+			return false;
+		gate_dclk(false);
+	}
+	boot.due = false;
+	boot.job = CLOCK_PLAN;
+	clock_go(boot.khz);
+	return true;
+}
+
+uint8_t disp_clock_step(void) BANKED
+{
+	uint8_t end = boot.job;
+
+	if (end == CLOCK_REST) {
+		if (!boot.due)
+			return CLOCK_REST;
+		if (!clock_begin())
+			return CLOCK_BUSY;
+		end = CLOCK_PLAN;
+	} else if ((uint16_t)(k_now16() - boot.t) > boot.wait) {
+		clock_go(boot.khz); /* only the first step looks at the clock */
+	} else {
+		return CLOCK_BUSY;
+	}
+	if (boot.wait != STEP_DONE && boot.wait != STEP_FAIL)
+		return CLOCK_BUSY;
+	boot.job = CLOCK_REST;
+	if (boot.wait == STEP_FAIL && end == CLOCK_BOOT)
+		boot.err = E_ARG; /* the panel faults */
+	else if (boot.wait == STEP_FAIL)
+		end = CLOCK_FAIL;
+	/* a refused clock leaves the one of before as it was, and there may be none */
+	if (dpll_code() != 0u)
+		gate_dclk(true);
+	return end;
+}
+
+bool disp_clock_busy(void) BANKED
+{
+	return boot.due || boot.job != CLOCK_REST;
 }
 #else
 void disp_boot_clock(void) BANKED

@@ -31,13 +31,23 @@ void dpll_power(bool on) BANKED;
  * spec/seq/dpll_plan.tsv steps 3-12: post divider and N.F code of the clock
  * (disp_dpll_nf), the analog fields that differ (post divider, charge pump, PI current from
  * disp_dpll_analog; in place, the DPLL stays powered), code bytes, apply, spread off.
- * A chip with CHIP_DPLL_STEPS starts its PLL anew and returns the waits between the steps: call
- * again after that many ms, with the same clock, until STEP_DONE.
+ * A chip with CHIP_DPLL_STEPS returns the waits between the steps: call again after that many ms,
+ * with the same clock, until STEP_DONE. It starts its PLL anew, without a clock for some 40 ms,
+ * unless dpll_in_place() is true.
  * Context: main context, after dpll_power(true).
  * Return: STEP_DONE, or STEP_FAIL (DPLL off or clock out of range; nothing written, the code of
  * dpll_code() and dpll_trim() unchanged).
  */
 uint8_t dpll_set_khz_step(uint32_t khz) BANKED;
+
+/**
+ * dpll_in_place() - tell whether dpll_set_khz_step() can go to a clock without stopping it
+ * @khz: display clock in kHz
+ *
+ * Only on a chip with CHIP_DPLL_STEPS. Context: main context, before the first step of the clock.
+ * Return: true = the PLL runs and reaches the clock with its multiplier and divider of now.
+ */
+bool dpll_in_place(uint32_t khz) BANKED;
 
 /**
  * dpll_trim() - move the N.F code by a number of steps, one apply

@@ -22,7 +22,7 @@
 #define AUDIO_FS_BASES 3u /* three base rates per doubling */
 #define AUDIO_CODE_MAX 9u /* belief: highest code of A4, 192 kHz */
 
-/* spec/audio/README.md A5 (belief, OF-AUD-COUNT): samples counted in a 2 ms window */
+/* spec/audio/README.md A5: samples counted in a 2 ms window */
 #define AUDIO_COUNT_WINDOW_MS 2u
 #define AUDIO_MS_PER_S        1000ul
 /* fs = count / window */

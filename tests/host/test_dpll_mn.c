@@ -51,6 +51,13 @@ static uint16_t reg_offset(void)
 			  reg_mem[DTG_DPLL_OFFSET_L_REG]);
 }
 
+/* the clock those registers give */
+static double reg_hz(void)
+{
+	return XTAL_HZ / 4.0 * (reg_mem[DTG_DPLL_M_REG] + 2) /
+	       (1 << (reg_mem[DTG_DPLL_DIV_REG] & 3u)) * (32768 - reg_offset()) / 32768.0;
+}
+
 static void boot(void)
 {
 	memset(reg_mem, 0, sizeof(reg_mem));
@@ -132,8 +139,7 @@ static void check_rates(void)
 
 		boot();
 		EXPECT(set(khz) == STEP_DONE, "%lu kHz", (unsigned long)khz);
-		hz = XTAL_HZ / 4.0 * (reg_mem[DTG_DPLL_M_REG] + 2) /
-		     (1 << (reg_mem[DTG_DPLL_DIV_REG] & 3u)) * (32768 - reg_offset()) / 32768.0;
+		hz = reg_hz();
 		EXPECT(fabs(hz / (khz * 1000.0) - 1.0) < 1.0 / 28672.0, "%lu kHz gives %.0f Hz",
 		       (unsigned long)khz, hz);
 		dp_pll(khz * 1000u);
@@ -183,11 +189,51 @@ static void check_trim(void)
 	EXPECT(dpll_wake() && dpll_is_on(), "the clock after a sleep");
 }
 
+/* a clock near the running one: the offset alone, the PLL is never stopped */
+static void check_in_place(void)
+{
+	static const struct {
+		uint32_t from, to;
+		bool here;
+	} way[] = {
+		{ 205343, 211968, true },  { 211968, 205343, true },  { 205343, 205343, true },
+		{ 205343, 176640, false }, { 176640, 205343, false }, { 205343, 150000, false },
+		{ 205343, 300000, false }, { 205343, 102671, false },
+	};
+	uint8_t i;
+
+	boot();
+	EXPECT(!dpll_in_place(KHZ_PANEL), "in place before a clock was set");
+	for (i = 0u; i < ARRAY_SIZE(way); i++) {
+		boot();
+		EXPECT(set(way[i].from) == STEP_DONE, "%lu kHz", (unsigned long)way[i].from);
+		memcpy(snap, reg_mem, sizeof(snap));
+		EXPECT(dpll_in_place(way[i].to) == way[i].here, "%lu to %lu kHz: in place %u",
+		       (unsigned long)way[i].from, (unsigned long)way[i].to, !way[i].here);
+		EXPECT(memcmp(snap, reg_mem, sizeof(snap)) == 0, "the question wrote");
+		if (way[i].here) {
+			EXPECT(dpll_set_khz_step(way[i].to) == waits[3], "in place: the wait");
+			EXPECT(!dpll_in_place(way[i].to), "in place in the middle of a clock");
+			snap[DTG_DPLL_OFFSET_H_REG] = reg_mem[DTG_DPLL_OFFSET_H_REG];
+			snap[DTG_DPLL_OFFSET_L_REG] = reg_mem[DTG_DPLL_OFFSET_L_REG];
+			EXPECT(memcmp(snap, reg_mem, sizeof(snap)) == 0,
+			       "in place: more than the offset written");
+			EXPECT(dpll_set_khz_step(way[i].to) == STEP_DONE, "in place: the end");
+		} else {
+			EXPECT(set(way[i].to) == STEP_DONE, "%lu kHz", (unsigned long)way[i].to);
+		}
+		EXPECT(fabs(reg_hz() / 1e3 - (double)way[i].to) < XTAL_HZ / 1e3 / 1000.0,
+		       "%lu kHz: the registers give %.1f", (unsigned long)way[i].to,
+		       reg_hz() / 1e3);
+	}
+}
+
 int main(void)
 {
 	check_steps();
 	check_rates();
 	check_refused();
 	check_trim();
+	check_in_place();
 	return expect_summary("test_dpll_mn");
 }

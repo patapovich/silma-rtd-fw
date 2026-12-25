@@ -65,7 +65,7 @@ static void job_end(void)
 		pnl_main_step();
 		return;
 	}
-	if (pnl.idle != 0u && (pnl.off_req != 0u || pnl.rt_req != 0u)) {
+	if (pnl.idle != 0u && (pnl.off_req != 0u || pnl.rt_req != 0u || SVC_STREAM_GAP())) {
 		if (pnl_divert())
 			return;
 	}

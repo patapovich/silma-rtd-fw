@@ -1,8 +1,8 @@
 # Settings log (milestone M3, exit E3.1)
 
 The user's settings live in two 4 KB flash sectors of the board as an append-only, power-cut-safe A/B log. Which
-sectors, and every other flash fact, come from the board description (`spec/board/pcb800869_flash_write.tsv`, checked against the flash map
-`spec/board/pcb800869_flash.tsv`) and the
+sectors, and every other flash fact, come from the board description (`spec/board/<board>_flash_write.tsv`, checked against the flash map
+`spec/board/<board>_flash.tsv`) and the
 flash engine (`spec/flash/README.md`); nothing here names an address. The values and their ranges are
 `values.tsv`. The pure log logic is `lib/settings_log` (host-tested: every byte of every program and erase cut);
 the service that saves is `svc/svc_set`.

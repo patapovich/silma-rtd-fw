@@ -379,6 +379,8 @@ static void layout(void)
 /* a lane that loses its lock after the training clears its bits and the trained flag */
 static void lost_lock(void)
 {
+	/* swing 2 on every lane, two of them with pre-emphasis 1 */
+	const uint8_t set[DPCD_LANES_MAX] = { 0x02u, 0x0Au, 0x02u, 0x0Au };
 	uint8_t got_rate = 0u, got_lanes = 0u;
 	const uint8_t *st;
 
@@ -396,9 +398,20 @@ static void lost_lock(void)
 	EXPECT(dp_sink_trained(), "lock back: trained");
 	EXPECT(st[2] == ALIGN_DONE && st[3] == DPCD_SINK_IN_SYNC, "lock back: in sync (%02X %02X)",
 	       st[2], st[3]);
+	/*
+	 * the clocks gone too (the source asleep): the requests wait for its next training, so
+	 * they are the first answer of one, not level 3 because the last one ended at level 2
+	 */
+	dp_sink_drive(set);
+	st = dp_sink_update(0u, 0u, 0u, false);
+	EXPECT(!dp_sink_trained() && st[0] == 0u && st[1] == 0u, "gone: %02X %02X", st[0], st[1]);
+	EXPECT(st[4] == 0x22u && st[5] == 0x22u, "gone: requests %02X %02X", st[4], st[5]);
+	/* the same drive in a running pattern 1 still gets level 3 */
 	EXPECT(dp_sink_pattern((uint8_t)(DPCD_TP_1 | TP_SCRAMBLE_OFF)) == DP_SINK_CR &&
 		       !dp_sink_trained(),
 	       "a new training clears the flag");
+	st = dp_sink_update(0u, 0u, 0u, false);
+	EXPECT(st[4] == 0x33u && st[5] == 0x33u, "CR at level 2: %02X %02X", st[4], st[5]);
 }
 
 /*

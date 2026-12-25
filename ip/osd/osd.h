@@ -33,6 +33,15 @@ void osd_setup(void);
 void osd_origin(uint16_t h, uint16_t v);
 
 /**
+ * osd_shift() - the lines the display timing stands lower than in the free run
+ * @lines: the plan's dv_shift (lib/disp_plan.h), 0 in the free run and without scaling
+ *
+ * The OSD follows at once, a shown page too: call it with the display timing, over black. It holds
+ * for every page placed later. Context: main context, display power group up.
+ */
+void osd_shift(uint8_t lines);
+
+/**
  * osd_double() - double width and height, set while hidden
  * @on: true = double size
  */

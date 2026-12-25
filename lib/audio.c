@@ -32,7 +32,7 @@ uint32_t audio_fs_hz(uint8_t code)
 }
 
 /**
- * audio_fs_from_count() - sample rate from the 2 ms sample count (A5, belief OF-AUD-COUNT)
+ * audio_fs_from_count() - sample rate from the 2 ms sample count (A5)
  * @count: samples in the 2 ms window
  *
  * Return: fs in Hz

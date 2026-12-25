@@ -113,7 +113,7 @@ def main(argv):
         'edid.hex': first_edid.text(edid).encode()}
     man = {
         'name': 'trial-' + info['name'], 'board': board, 'chip': chip, 'build_id': info['build_id'], 'variant': info['variant'],
-        'kind': 'trial image (docs/porting-guide.md): the full firmware with stand-ins; panel dark, no picture, no flash writes',
+        'kind': 'trial image (docs/porting-guide.md): the full firmware with stand-ins; picture on the panel\'s link, backlight off, writes only the settings sectors',
         'trial': True, 'boot_marker': None,
         'bank0': {'file': 'first-bank0.bin', 'sha256': first_pack.sha(files['first-bank0.bin'])},
         'banks': {'file': 'first-banks.bin', 'sha256': first_pack.sha(files['first-banks.bin']), 'first': '0x%05X' % BANK},

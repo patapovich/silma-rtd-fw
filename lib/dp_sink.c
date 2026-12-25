@@ -14,6 +14,12 @@
  * (no drive level pair above that sum): the pre-emphasis is lowered to fit. The source
  * decides when to give up and lower the rate or the lane count.
  *
+ * A lane lost after the training asks for level 2 whatever drive it had: nobody trains then, and
+ * the first reads of the source's next training may still find these bytes, before the main loop
+ * takes its writes. Level 2 is what a lane without a clock asks for first anyway; a level 3 left
+ * there made the source give up after its second read (spec/dp/README.md
+ * "Link-training matrix").
+ *
  * Link status updated and sink status (0x204 bit 7, 0x205 bit 0; as the factory firmware
  * sets them): every answer of a training (pattern 1, 2 / 3 and after it) has 0x204 bit 7
  * set; it is not cleared on the source's read (the factory's stays set too). 0x205 bit 0
@@ -232,9 +238,13 @@ const uint8_t XDATA *dp_sink_update(uint8_t cr, uint8_t eq, uint8_t sym, bool al
 		if (nib != DPCD_LANE_ALL_DONE)
 			all = false;
 		put_nibble(DPCD_LT_LANE01_IDX, lane, nib);
-		put_nibble(DPCD_ADJ_REQ_OFS, lane,
-			   lane_request(lane, (cr & bit) == 0u,
-					sk.phase == DP_SINK_EQ && (nib & DPCD_LANE_EQ_DONE) == 0u));
+		if (sk.phase == DP_SINK_END && nib == 0u)
+			nib = SWING_FIRST;
+		else
+			nib = lane_request(lane, (cr & bit) == 0u,
+					   sk.phase == DP_SINK_EQ &&
+						   (nib & DPCD_LANE_EQ_DONE) == 0u);
+		put_nibble(DPCD_ADJ_REQ_OFS, lane, nib);
 	}
 	sk.status[DPCD_LT_ALIGN_IDX] = DPCD_LINK_STATUS_UPDATED;
 	if (sk.phase != DP_SINK_CR && all && aligned)
