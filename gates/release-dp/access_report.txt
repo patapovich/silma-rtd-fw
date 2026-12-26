@@ -1,0 +1,314 @@
+INFO ACC-W1C   0x0005 (W1C bits 6,4,2) written unknown value by chip_rl6492_chip:_chip_hdmi_irq_route chip/rl6492/chip.c:267
+INFO ACC-W1C   0x0005 (W1C bits 6,4,2) written unknown value by chip_rl6492_chip:_chip_hdmi_irq_route chip/rl6492/chip.c:268
+INFO ACC-W1C   0x0005 (W1C bits 6,4,2) written unknown value by chip_rl6492_chip:_chip_hdmi_irq_route chip/rl6492/chip.c:269
+INFO ACC-W1C   0x1616 (W1C bits 6,5,4) written unknown value by chip_rl6492_chip:_chip_hdmi_irq_route chip/rl6492/chip.c:270
+INFO ACC-W1C   0x1616 (W1C bits 6,5,4) written unknown value by chip_rl6492_chip:_chip_hdmi_irq_route chip/rl6492/chip.c:271
+INFO ACC-W1C   0x1616 (W1C bits 6,5,4) written unknown value by chip_rl6492_chip:_chip_hdmi_irq_route chip/rl6492/chip.c:272
+INFO ACC-W1C   0x1616 (W1C bits 6,5,4) written unknown value by chip_rl6492_chip:_chip_hdmi_irq_route chip/rl6492/chip.c:273
+INFO ACC-W1C   0x1616 (W1C bits 6,5,4) written unknown value by chip_rl6492_chip:_chip_hdmi_irq_route chip/rl6492/chip.c:274
+INFO ACC-W1C   0x1616 (W1C bits 6,5,4) written unknown value by chip_rl6492_chip:_chip_hdmi_irq_route chip/rl6492/chip.c:275
+INFO ACC-W1C   0x1616 (W1C bits 6,5,4) written unknown value by chip_rl6492_chip:_chip_hdmi_irq_watch chip/rl6492/chip.c:300
+INFO ACC-W1C   0x1616 (W1C bits 6,5,4) written unknown value by chip_rl6492_chip:_chip_hdmi_irq_watch chip/rl6492/chip.c:302
+INFO ACC-W1C   0x1616 (W1C bits 6,5,4) written unknown value by chip_rl6492_chip:_chip_hdmi_irq_watch chip/rl6492/chip.c:304
+INFO ACC-W1C   0x1616 (W1C bits 6,5,4) written unknown value by chip_rl6492_chip:_chip_hdmi_irq_watch chip/rl6492/chip.c:306
+INFO ACC-W1C   0x1616 (W1C bits 6,5,4) written unknown value by chip_rl6492_chip:_chip_hdmi_irq_watch chip/rl6492/chip.c:308
+INFO ACC-W1C   0x1616 (W1C bits 6,5,4) written unknown value by chip_rl6492_chip:_chip_hdmi_irq_watch chip/rl6492/chip.c:310
+INFO ACC-RW4   0x08A5 P08.A5.dvc_gain written by ip_audio_audio_dvc:_audio_dvc_target ip/audio/audio_dvc.c:60; apply unknown
+INFO ACC-RW4   0x08A6 P08.A6.dvc_gain written by ip_audio_audio_dvc:_audio_dvc_target ip/audio/audio_dvc.c:61; apply unknown
+INFO ACC-W1C   0x08C0 (W1C bits 1,0) written unknown value by ip_audio_audio_dvc:_audio_peak_set ip/audio/audio_dvc.c:86
+INFO ACC-W1C   0x08C0 (W1C bits 1,0) written 0x03 by ip_audio_audio_dvc:_audio_peak_set ip/audio/audio_dvc.c:90
+INFO ACC-W1C   0x08C0 (W1C bits 1,0) written unknown value by ip_audio_audio_dvc:_audio_peak_set ip/audio/audio_dvc.c:94
+INFO ACC-RW4   0x0062 P00.62.srgb_wr_ready written by ip_colour_contrast:_ofs_write ip/colour/contrast.c:131; apply unknown
+INFO ACC-RW4   0x0062 P00.62.srgb_wr_ready written by ip_colour_contrast:_ofs_write ip/colour/contrast.c:142; apply unknown
+INFO ACC-RW4   0x0062 P00.62.srgb_wr_ready written by ip_colour_contrast:_colour_contrast ip/colour/contrast.c:184; apply unknown
+INFO ACC-RW4   0x0062 P00.62.srgb_wr_ready written by ip_colour_contrast:_colour_contrast ip/colour/contrast.c:196; apply unknown
+INFO ACC-RW4   0x009C P00.9C.rgb2ycc_en written by ip_colour_csc:_ycc_load ip/colour/csc.c:92; apply P31.C0.imd_db_ready
+INFO ACC-RW4   0x009C P00.9C.rgb2ycc_en written by ip_colour_csc:_ycc_load ip/colour/csc.c:96; apply P31.C0.imd_db_ready
+INFO ACC-RW4   0x009C P00.9C.rgb2ycc_en written by ip_colour_csc:_colour_csc_first ip/colour/csc.c:157; apply P31.C0.imd_db_ready
+INFO ACC-RW4   0x14A1 P14.A1.cb_cr_clamp written by ip_colour_csc:_colour_csc_set ip/colour/csc.c:178; apply unknown
+INFO ACC-RW4   0x14A1 P14.A1.replace_matrix_en written by ip_colour_csc:_colour_csc_set ip/colour/csc.c:178; apply unknown
+INFO ACC-RW4   0x14A1 P14.A1.y_clamp written by ip_colour_csc:_colour_csc_set ip/colour/csc.c:178; apply unknown
+INFO ACC-RW4   0x14A1 P14.A1.ycc2rgb_en written by ip_colour_csc:_colour_csc_set ip/colour/csc.c:178; apply unknown
+INFO ACC-RW4   0x0062 P00.62.srgb_wr_ready written by ip_colour_sathue:_load ip/colour/sathue.c:288; apply unknown
+INFO ACC-RW4   0x0062 P00.62.srgb_wr_ready written by ip_colour_sathue:_load ip/colour/sathue.c:289; apply unknown
+INFO ACC-RW4   0x0062 P00.62.srgb_wr_ready written by ip_colour_sathue:_load ip/colour/sathue.c:297; apply unknown
+INFO ACC-RW4   0x0062 P00.62.srgb_wr_ready written by ip_colour_sathue:_load ip/colour/sathue.c:310; apply unknown
+INFO ACC-RW4   0x0062 P00.62.srgb_wr_ready written by ip_colour_sathue:_off ip/colour/sathue.c:318; apply unknown
+INFO ACC-RW4   0x0062 P00.62.srgb_wr_ready written by ip_colour_sathue:_colour_sathue_prepare ip/colour/sathue.c:374; apply unknown
+INFO ACC-RW4   0x0062 P00.62.srgb_wr_ready written by ip_colour_sathue:_colour_sathue_set ip/colour/sathue.c:393; apply unknown
+INFO ACC-RW4   0x12A0 P12.A0.reg_sharp_en written by ip_colour_sharp:_colour_sharp ip/colour/sharp.c:28; apply P31.C0.imd_db_ready
+INFO ACC-RW4   0x12A0 P12.A0.reg_sharp_en written by ip_colour_sharp:_colour_sharp ip/colour/sharp.c:36; apply P31.C0.imd_db_ready
+INFO ACC-W1C   0xFFB9 (W1C bits 3) written 0x80 by ip_dbgslave_dbgslave:_dbgslave_init ip/dbgslave/dbgslave.c:50
+INFO ACC-W1C   0xFFB8 (W1C bits 3) written 0x80 by ip_dbgslave_dbgslave:_dbgslave_init ip/dbgslave/dbgslave.c:51
+INFO ACC-W1C   0xFFE5 (W1C bits 2,0) written 0x01 by ip_dbgslave_dbgslave_ci:_dbgslave_edid_read ip/dbgslave/dbgslave_ci.c:108
+INFO ACC-W1C   0xFFE5 (W1C bits 2,0) written 0x04 by ip_dbgslave_dbgslave_ci:_dbgslave_bus_seen ip/dbgslave/dbgslave_ci.c:122
+INFO ACC-W1C   0xFFE7 (W1C bits 2,0) written 0x20 by ip_ddc_ddc:_ddc_isp_edid_init ip/ddc/ddc.c:69
+INFO ACC-W1C   0xFFE4 (W1C bits 2,0) written 0x20 by ip_ddc_ddc:_ddc_isp_edid_init ip/ddc/ddc.c:70
+INFO ACC-W1C   0xFFE5 (W1C bits 2,0) written 0x20 by ip_ddc_ddc:_ddc_isp_edid_init ip/ddc/ddc.c:71
+INFO ACC-W1C   0xFE69 (W1C bits 2,0) written 0x20 by ip_ddc_ddc:_ddc_isp_edid_init ip/ddc/ddc.c:72
+INFO ACC-W1C   0xFFE5 (W1C bits 2,0) written 0x00 by ip_ddc_ddc:_ddc_isp_edid_init ip/ddc/ddc.c:87
+INFO ACC-W1C   0xFFE4 (W1C bits 2,0) written 0x00 by ip_ddc_ddc_dp:_ddc_dp_edid ip/ddc/ddc_dp.c:122
+INFO ACC-W1C   0xFFE5 (W1C bits 2,0) written 0x20 by ip_ddc_ddc_feat:_ddc_edid_features ip/ddc/ddc_feat.c:37
+INFO ACC-W1C   0xFFE5 (W1C bits 2,0) written 0x00 by ip_ddc_ddc_feat:_ddc_edid_features ip/ddc/ddc_feat.c:62
+INFO ACC-W1C   0xB670 (W1C bits 3,2,1,0) written 0x03 by ip_dp_rx_dp_audio:_dprx_audio_fifo_clear ip/dp_rx/dp_audio.c:234
+INFO ACC-W1C   0xB600 (W1C bits 4) written unknown value by ip_dp_rx_dp_audio:_dprx_audio_look ip/dp_rx/dp_audio.c:280
+INFO ACC-W1C   0x0B12 (W1C bits 3,2,1,0) written 0xCF by ip_dp_rx_dp_lane:_crc_check ip/dp_rx/dp_lane.c:385
+INFO ACC-W1C   0x0B12 (W1C bits 3,2,1,0) written 0x4F by ip_dp_rx_dp_lane:_crc_check ip/dp_rx/dp_lane.c:389
+INFO ACC-W1C   0x0B12 (W1C bits 3,2,1,0) written 0x8F by ip_dp_rx_dp_lane:_crc_check ip/dp_rx/dp_lane.c:392
+INFO ACC-W1C   0x0B12 (W1C bits 3,2,1,0) written 0x0F by ip_dp_rx_dp_lane:_crc_check ip/dp_rx/dp_lane.c:396
+INFO ACC-W1C   0xB600 (W1C bits 4) written 0xEA by ip_dp_rx_dp_stream:_msa_read ip/dp_rx/dp_stream.c:156
+INFO ACC-RW4   0xB5BD PB5.BD.reg_dpll_o written by ip_dp_rx_dp_stream:_strm_off ip/dp_rx/dp_stream.c:281; apply unknown
+INFO ACC-RW4   0xB5BD PB5.BD.reg_dpll_o written by ip_dp_rx_dp_stream:_strm_pll ip/dp_rx/dp_stream.c:364; apply unknown
+INFO ACC-RW4   0xB5A3 PB5.A3.sclkg_pll_div2_en written by ip_dp_rx_dp_stream:_strm_pll ip/dp_rx/dp_stream.c:372; apply unknown
+INFO ACC-RW4   0xB5A3 PB5.A3.sclkg_pll_divs written by ip_dp_rx_dp_stream:_strm_pll ip/dp_rx/dp_stream.c:372; apply unknown
+INFO ACC-RW4   0xB5A0 PB5.A0.reg_dpll_m written by ip_dp_rx_dp_stream:_strm_pll ip/dp_rx/dp_stream.c:377; apply unknown
+INFO ACC-RW4   0xB5A1 PB5.A1.reg_dpll_m written by ip_dp_rx_dp_stream:_strm_pll ip/dp_rx/dp_stream.c:378; apply unknown
+INFO ACC-RW4   0xB5A2 PB5.A2.reg_dpll_n written by ip_dp_rx_dp_stream:_strm_pll ip/dp_rx/dp_stream.c:379; apply unknown
+INFO ACC-RW4   0xB5A0 PB5.A0.reg_dpll_m written by ip_dp_rx_dp_stream:_strm_pll ip/dp_rx/dp_stream.c:382; apply unknown
+INFO ACC-RW4   0xB5BD PB5.BD.reg_dpll_o written by ip_dp_rx_dp_stream:_strm_pll ip/dp_rx/dp_stream.c:383; apply unknown
+INFO ACC-RW4   0xB5BD PB5.BD.reg_dpll_o written by ip_dp_rx_dp_stream:_strm_pll ip/dp_rx/dp_stream.c:385; apply unknown
+INFO ACC-RW4   0xB5BD PB5.BD.reg_dpll_o written by ip_dp_rx_dp_stream:_strm_pll ip/dp_rx/dp_stream.c:387; apply unknown
+INFO ACC-RW4   0xB5BD PB5.BD.reg_dpll_o written by ip_dp_rx_dp_stream:_strm_pll ip/dp_rx/dp_stream.c:389; apply unknown
+INFO ACC-W1C   0xB5B7 (W1C bits 7) written unknown value by ip_dp_rx_dp_stream:_track_look ip/dp_rx/dp_stream.c:419
+INFO ACC-RW4   0xB5A0 PB5.A0.reg_dpll_m written by ip_dp_rx_dp_stream:_track_fast ip/dp_rx/dp_stream.c:434; apply unknown
+INFO ACC-W1C   0xB521 (W1C bits 4,2,1,0) written 0x15 by ip_dp_rx_dp_stream:_fifo_clear ip/dp_rx/dp_stream.c:463
+INFO ACC-RW4   0x01C1 P01.C1.nf written by ip_dpll_dpll_nf:_nf_write ip/dpll/dpll_nf.c:60; apply P01.C0.apply
+INFO ACC-RW4   0x01C2 P01.C2.f1 written by ip_dpll_dpll_nf:_nf_write ip/dpll/dpll_nf.c:61; apply P01.C0.apply
+INFO ACC-RW4   0x01C3 P01.C3.f0 written by ip_dpll_dpll_nf:_nf_write ip/dpll/dpll_nf.c:62; apply P01.C0.apply
+INFO ACC-RW4   0x01C0 P01.C0.nhi written by ip_dpll_dpll_nf:_nf_write ip/dpll/dpll_nf.c:63; apply P01.C0.apply
+INFO ACC-W1C   0x9DB1 (W1C bits 6,5,4,3,2,1,0) written 0x3F by ip_edp_aux:_aux_engine_abort ip/edp/aux.c:110
+INFO ACC-W1C   0x9DB1 (W1C bits 6,5,4,3,2,1,0) written 0x3F by ip_edp_aux:_aux_issue ip/edp/aux.c:165
+INFO ACC-W1C   0x9DB1 (W1C bits 6,5,4,3,2,1,0) written 0x3F by ip_edp_aux:_aux_finish ip/edp/aux.c:192
+INFO ACC-W1C   0x9C71 (W1C bits 7,6,5,4,3,2,1) written 0xFE by ip_edp_edp_phy:_edptx_aux_hpd_init ip/edp/edp_phy.c:48
+INFO ACC-W1C   0x9C71 (W1C bits 7,6,5,4,3,2,1) written 0xFE by ip_edp_edp_phy:_edptx_hpd_record_clear ip/edp/edp_phy.c:231
+INFO ACC-W1C   0x9DF5 (W1C bits 6) written 0x40 by ip_edp_edp_phy:_edptx_hpd_record_clear ip/edp/edp_phy.c:233
+INFO ACC-W1C   0x9DF7 (W1C bits 3,2,1,0) written 0x0F by ip_edp_edp_phy:_edptx_hpd_record_clear ip/edp/edp_phy.c:235
+INFO ACC-RW4   0x9CA9 P9C.A9.mvid written by ip_edp_edp_stream:_edptx_set_stream ip/edp/edp_stream.c:43; apply P9C.A8.mode.db
+INFO ACC-RW4   0x9CA9 P9C.A9.mvid written by ip_edp_edp_video:_edptx_video_setup ip/edp/edp_video.c:41; apply P9C.A8.mode.db
+INFO ACC-RW4   0x9CAA P9C.AA.mvid written by ip_edp_edp_video:_edptx_video_setup ip/edp/edp_video.c:42; apply P9C.A8.mode.db
+INFO ACC-RW4   0x9CAB P9C.AB.mvid written by ip_edp_edp_video:_edptx_video_setup ip/edp/edp_video.c:43; apply P9C.A8.mode.db
+INFO ACC-RW4   0x9CB7 P9C.B7.msa written by ip_edp_edp_video:_edptx_video_setup ip/edp/edp_video.c:53; apply P9C.B4.db.msa
+INFO ACC-RW4   0x9CB8 P9C.B8.msa written by ip_edp_edp_video:_edptx_video_setup ip/edp/edp_video.c:54; apply P9C.B4.db.msa
+INFO ACC-RW4   0x9CBF P9C.BF.msa written by ip_edp_edp_video:_edptx_video_setup ip/edp/edp_video.c:61; apply P9C.B4.db.msa
+INFO ACC-RW4   0x9CC0 P9C.C0.msa written by ip_edp_edp_video:_edptx_video_setup ip/edp/edp_video.c:62; apply P9C.B4.db.msa
+INFO ACC-RW4   0x9CC1 P9C.C1.msa written by ip_edp_edp_video:_edptx_video_setup ip/edp/edp_video.c:63; apply P9C.B4.db.msa
+INFO ACC-W1C   0x9CA4 (W1C bits 7,6,5,4,3,2,1) written 0xFF by ip_edp_edp_video:_edptx_send_video ip/edp/edp_video.c:97
+INFO ACC-W1C   0x9CA4 (W1C bits 7,6,5,4,3,2,1) written 0xFF by ip_edp_edp_video:_edptx_fifo_clear ip/edp/edp_video.c:135
+INFO ACC-RW4   0x02AE P02.AE.sram_arbiter_mode_sel written by ip_hdcp_hdcp_rx:_hdcp_rx_load ip/hdcp/hdcp_rx.c:146; apply unknown
+INFO ACC-W1C   0x02A9 (W1C bits 7,6,5,2) written 0x00 by ip_hdcp_hdcp_rx:_hdcp_rx_load ip/hdcp/hdcp_rx.c:148
+INFO ACC-RW4   0x02A9 P02.A9.hdcp_key_access_mode written by ip_hdcp_hdcp_rx:_hdcp_rx_load ip/hdcp/hdcp_rx.c:148; apply unknown
+INFO ACC-RW4   0x02C0 P02.C0.dkapde written by ip_hdcp_hdcp_rx:_hdcp_rx_load ip/hdcp/hdcp_rx.c:150; apply unknown
+INFO ACC-W1C   0x02C2 (W1C bits 4) written unknown value by ip_hdcp_hdcp_rx:_hdcp_rx_load ip/hdcp/hdcp_rx.c:154
+INFO ACC-RW4   0x02C0 P02.C0.dkapde written by ip_hdcp_hdcp_rx:_hdcp_rx_load ip/hdcp/hdcp_rx.c:158; apply unknown
+INFO ACC-W1C   0x02A9 (W1C bits 7,6,5,2) written 0x90 by ip_hdcp_hdcp_rx:_hdcp_rx_load ip/hdcp/hdcp_rx.c:163
+INFO ACC-RW4   0x02A9 P02.A9.hdcp_key_access_mode written by ip_hdcp_hdcp_rx:_hdcp_rx_load ip/hdcp/hdcp_rx.c:163; apply unknown
+INFO ACC-RW4   0x02AE P02.AE.sram_arbiter_mode_sel written by ip_hdcp_hdcp_rx:_hdcp_rx_lost ip/hdcp/hdcp_rx.c:180; apply unknown
+INFO ACC-W1C   0x02A9 (W1C bits 7,6,5,2) written 0x90 by ip_hdcp_hdcp_rx:_hdcp_aksv_late ip/hdcp/hdcp_rx.c:192
+INFO ACC-RW4   0x02A9 P02.A9.hdcp_key_access_mode written by ip_hdcp_hdcp_rx:_hdcp_aksv_late ip/hdcp/hdcp_rx.c:192; apply unknown
+INFO ACC-RW4   0x02AE P02.AE.sram_arbiter_mode_sel written by ip_hdcp_hdcp_rx:_hdcp_aksv_late ip/hdcp/hdcp_rx.c:192; apply unknown
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_init ip/hdmi_rx/clkdet.c:62
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_init ip/hdmi_rx/clkdet.c:63
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_init ip/hdmi_rx/clkdet.c:65
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_init ip/hdmi_rx/clkdet.c:76
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_watch ip/hdmi_rx/clkdet.c:93
+INFO ACC-W1C   0x02EF (W1C bits 6) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_watch ip/hdmi_rx/clkdet.c:94
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_watch ip/hdmi_rx/clkdet.c:100
+INFO ACC-W1C   0x02EF (W1C bits 6) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_watch ip/hdmi_rx/clkdet.c:101
+INFO ACC-W1C   0x02EF (W1C bits 6) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_watch ip/hdmi_rx/clkdet.c:102
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_watch ip/hdmi_rx/clkdet.c:104
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_watch ip/hdmi_rx/clkdet.c:105
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_vco_begin ip/hdmi_rx/clkdet.c:140
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_vco_begin ip/hdmi_rx/clkdet.c:141
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_vco_begin ip/hdmi_rx/clkdet.c:142
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_vco_end ip/hdmi_rx/clkdet.c:171
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_vco_end ip/hdmi_rx/clkdet.c:172
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_vco_end ip/hdmi_rx/clkdet.c:173
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by ip_hdmi_rx_clkdet:_hdmirx_clkdet_vco_restore ip/hdmi_rx/clkdet.c:191
+INFO ACC-W1C   0x02A9 (W1C bits 7,6,5,2) written 0xE4 by ip_hdmi_rx_mac:_hdmirx_mac_init ip/hdmi_rx/mac.c:225
+INFO ACC-RW4   0x02A9 P02.A9.hdcp_key_access_mode written by ip_hdmi_rx_mac:_hdmirx_mac_init ip/hdmi_rx/mac.c:225; apply unknown
+INFO ACC-W1C   0x02A4 (W1C bits 7,6,5,4,3) written unknown value by ip_hdmi_rx_mac:_hdmirx_mac_input_restart ip/hdmi_rx/mac.c:247
+INFO ACC-RW4   0x02A4 P02.A4.crcc written by ip_hdmi_rx_mac:_hdmirx_mac_input_restart ip/hdmi_rx/mac.c:247; apply unknown
+INFO ACC-RW4   0x02AF P02.AF.arbiter_priority_sel written by ip_hdmi_rx_mac:_hdmirx_mac_detect_restart ip/hdmi_rx/mac.c:308; apply unknown
+INFO ACC-W1C   0x02A4 (W1C bits 7,6,5,4,3) written unknown value by ip_hdmi_rx_mac:_hdmirx_mac_detect_restart ip/hdmi_rx/mac.c:309
+INFO ACC-RW4   0x02A4 P02.A4.crcc written by ip_hdmi_rx_mac:_hdmirx_mac_detect_restart ip/hdmi_rx/mac.c:309; apply unknown
+INFO ACC-W1C   0x02CC (W1C bits 6,5,4,3,2,1,0) written 0x40 by ip_hdmi_rx_mac:_hdmirx_mac_detect_restart ip/hdmi_rx/mac.c:314
+INFO ACC-W1C   0x02CC (W1C bits 6,5,4,3,2,1,0) written 0x20 by ip_hdmi_rx_mac:_hdmirx_mac_detect_restart ip/hdmi_rx/mac.c:315
+INFO ACC-RW4   0x02AF P02.AF.arbiter_priority_sel written by ip_hdmi_rx_mac:_hdmirx_mac_signal ip/hdmi_rx/mac.c:353; apply unknown
+INFO ACC-RW4   0x02AF P02.AF.arbiter_priority_sel written by ip_hdmi_rx_mac:_hdmirx_mac_signal ip/hdmi_rx/mac.c:358; apply unknown
+INFO ACC-W1C   0x0217 (W1C bits 2,1,0) written unknown value by ip_hdmi_rx_mac:_hdmirx_mac_ced_start ip/hdmi_rx/mac.c:530
+INFO ACC-RW4   0x02AF P02.AF.arbiter_priority_sel written by ip_hdmi_rx_mac:_hdmirx_mac_sync_invert ip/hdmi_rx/mac.c:656; apply unknown
+INFO ACC-W1C   0x02CB (W1C bits 7,5,3,2,1) written 0x80 by ip_hdmi_rx_mac:_hdmirx_mac_packet_watch ip/hdmi_rx/mac.c:710
+INFO ACC-W1C   0x02CC (W1C bits 6,5,4,3,2,1,0) written 0x40 by ip_hdmi_rx_mac:_hdmirx_mac_packet_watch ip/hdmi_rx/mac.c:712
+INFO ACC-W1C   0x02CC (W1C bits 6,5,4,3,2,1,0) written 0x20 by ip_hdmi_rx_mac:_hdmirx_mac_packet_watch ip/hdmi_rx/mac.c:714
+INFO ACC-W1C   0x02CB (W1C bits 7,5,3,2,1) written 0x06 by ip_hdmi_rx_mac_audio_play:_hdmirx_audio_fifo_clear ip/hdmi_rx/mac_audio_play.c:273
+INFO ACC-W1C   0x0003 (W1C bits 3) written 0x01 by ip_measure_measure:_meas_vsync_arm ip/measure/measure.c:64
+INFO ACC-W1C   0x0003 (W1C bits 3) written 0x01 by ip_measure_measure:_meas_vsync_seen ip/measure/measure.c:80
+INFO ACC-W1C   0x0003 (W1C bits 3) written 0x01 by ip_measure_measure:_meas_vsync_seen ip/measure/measure.c:84
+INFO ACC-RW4   0x001E P00.1E.ihs_dly_b8 written by ip_measure_measure:_measure_active_start ip/measure/measure.c:278; apply unknown
+INFO ACC-RW4   0x001E P00.1E.ihs_dly_b9 written by ip_measure_measure:_measure_active_start ip/measure/measure.c:278; apply unknown
+INFO ACC-RW4   0x001E P00.1E.ivs_dly written by ip_measure_measure:_measure_active_start ip/measure/measure.c:278; apply unknown
+INFO ACC-W1C   0x001A (W1C bits 5) written 0x20 by ip_measure_measure:_measure_field_clear ip/measure/measure.c:481
+INFO ACC-RW4   0x3A02 P3A.02.hpos_lo written by ip_osd_osd:_osd_setup ip/osd/osd.c:195; apply unknown
+INFO ACC-RW4   0x3A02 P3A.02.run written by ip_osd_osd:_osd_setup ip/osd/osd.c:195; apply unknown
+INFO ACC-RW4   0x3A02 P3A.02.vpos_lo written by ip_osd_osd:_osd_setup ip/osd/osd.c:195; apply unknown
+INFO ACC-RW4   0x3A2C P3A.2C.voff written by ip_osd_osd:_line_offset ip/osd/osd.c:243; apply unknown
+INFO ACC-RW4   0x3A2F P3A.2F.hoff written by ip_osd_osd:_osd_origin ip/osd/osd.c:261; apply unknown
+INFO ACC-RW4   0x3A06 P3A.06.hpos_top written by ip_osd_osd:_osd_origin ip/osd/osd.c:278; apply unknown
+INFO ACC-RW4   0x3A06 P3A.06.hpos_top written by ip_osd_osd:_osd_origin ip/osd/osd.c:279; apply unknown
+INFO ACC-RW4   0x3A01 P3A.01.hpos_mid written by ip_osd_osd:_osd_origin ip/osd/osd.c:280; apply unknown
+INFO ACC-RW4   0x3A00 P3A.00.vpos_hi written by ip_osd_osd:_osd_origin ip/osd/osd.c:281; apply unknown
+INFO ACC-RW4   0x3A02 P3A.02.hpos_lo written by ip_osd_osd:_osd_origin ip/osd/osd.c:282; apply unknown
+INFO ACC-RW4   0x3A02 P3A.02.run written by ip_osd_osd:_osd_origin ip/osd/osd.c:282; apply unknown
+INFO ACC-RW4   0x3A02 P3A.02.vpos_lo written by ip_osd_osd:_osd_origin ip/osd/osd.c:282; apply unknown
+INFO ACC-RW4   0x3A02 P3A.02.hpos_lo written by ip_osd_osd:_osd_origin ip/osd/osd.c:283; apply unknown
+INFO ACC-RW4   0x3A02 P3A.02.run written by ip_osd_osd:_osd_origin ip/osd/osd.c:283; apply unknown
+INFO ACC-RW4   0x3A02 P3A.02.vpos_lo written by ip_osd_osd:_osd_origin ip/osd/osd.c:283; apply unknown
+INFO ACC-RW4   0x3A02 P3A.02.hpos_lo written by ip_osd_osd:_osd_engine ip/osd/osd.c:354; apply unknown
+INFO ACC-RW4   0x3A02 P3A.02.run written by ip_osd_osd:_osd_engine ip/osd/osd.c:354; apply unknown
+INFO ACC-RW4   0x3A02 P3A.02.vpos_lo written by ip_osd_osd:_osd_engine ip/osd/osd.c:354; apply unknown
+INFO ACC-RW4   0x3A02 P3A.02.hpos_lo written by ip_osd_osd:_osd_engine ip/osd/osd.c:357; apply unknown
+INFO ACC-RW4   0x3A02 P3A.02.run written by ip_osd_osd:_osd_engine ip/osd/osd.c:357; apply unknown
+INFO ACC-RW4   0x3A02 P3A.02.vpos_lo written by ip_osd_osd:_osd_engine ip/osd/osd.c:357; apply unknown
+INFO ACC-RW4   0x3A41 P3A.41.auto_rot written by ip_osd_osd:_osd_orientation ip/osd/osd.c:834; apply unknown
+INFO ACC-RW4   0x3A41 P3A.41.font_back written by ip_osd_osd:_osd_orientation ip/osd/osd.c:834; apply unknown
+INFO ACC-RW4   0x3A41 P3A.41.mapa_remap written by ip_osd_osd:_osd_orientation ip/osd/osd.c:834; apply unknown
+INFO ACC-RW4   0x3A41 P3A.41.mapb_remap written by ip_osd_osd:_osd_orientation ip/osd/osd.c:834; apply unknown
+INFO ACC-RW4   0x3A41 P3A.41.rot_dir written by ip_osd_osd:_osd_orientation ip/osd/osd.c:834; apply unknown
+INFO ACC-RW4   0x3A41 P3A.41.auto_rot written by ip_osd_osd:_osd_font_turn ip/osd/osd.c:852; apply unknown
+INFO ACC-RW4   0x3A41 P3A.41.font_back written by ip_osd_osd:_osd_font_turn ip/osd/osd.c:852; apply unknown
+INFO ACC-RW4   0x3A41 P3A.41.mapa_remap written by ip_osd_osd:_osd_font_turn ip/osd/osd.c:852; apply unknown
+INFO ACC-RW4   0x3A41 P3A.41.mapb_remap written by ip_osd_osd:_osd_font_turn ip/osd/osd.c:852; apply unknown
+INFO ACC-RW4   0x3A41 P3A.41.rot_dir written by ip_osd_osd:_osd_font_turn ip/osd/osd.c:852; apply unknown
+INFO ACC-RW4   0x3A41 P3A.41.auto_rot written by ip_osd_osd:_osd_font_turn ip/osd/osd.c:856; apply unknown
+INFO ACC-RW4   0x3A41 P3A.41.font_back written by ip_osd_osd:_osd_font_turn ip/osd/osd.c:856; apply unknown
+INFO ACC-RW4   0x3A41 P3A.41.mapa_remap written by ip_osd_osd:_osd_font_turn ip/osd/osd.c:856; apply unknown
+INFO ACC-RW4   0x3A41 P3A.41.mapb_remap written by ip_osd_osd:_osd_font_turn ip/osd/osd.c:856; apply unknown
+INFO ACC-RW4   0x3A41 P3A.41.rot_dir written by ip_osd_osd:_osd_font_turn ip/osd/osd.c:856; apply unknown
+INFO ACC-RW4   0x3600 P36.00.start written by ip_scaler_scaler:_scaler_crc_start ip/scaler/scaler.c:182; apply unknown
+INFO ACC-RW4   0x3600 P36.00.start written by ip_scaler_scaler:_scaler_crc_start ip/scaler/scaler.c:184; apply unknown
+INFO ACC-RW4   0x3640 P36.40.start written by ip_scaler_scaler:_scaler_crc_start ip/scaler/scaler.c:190; apply unknown
+INFO ACC-RW4   0x3640 P36.40.start written by ip_scaler_scaler:_scaler_crc_start ip/scaler/scaler.c:191; apply unknown
+INFO ACC-W1C   0x0003 (W1C bits 3) written 0x08 by ip_scaler_scaler:_scaler_dvs_clear ip/scaler/scaler.c:232
+INFO ACC-W1C   0x0008 (W1C bits 6,4) written unknown value by ip_scaler_scaler:_scaler_frame_seen ip/scaler/scaler.c:244
+INFO ACC-W1C   0x0005 (W1C bits 6,4,2) written unknown value by ip_scaler_scaler:_scaler_den_stop_wait ip/scaler/scaler.c:267
+INFO ACC-W1C   0x0005 (W1C bits 6,4,2) written unknown value by ip_scaler_scaler:_scaler_blank_enter ip/scaler/scaler.c:365
+INFO ACC-W1C   0x0003 (W1C bits 3) written 0x04 by ip_scaler_scaler:_scaler_blank_enter ip/scaler/scaler.c:366
+INFO ACC-W1C   0x0005 (W1C bits 6,4,2) written unknown value by ip_scaler_scaler:_scaler_blank_enter ip/scaler/scaler.c:389
+INFO ACC-RW4   0x0014 P00.14.start_hi written by ip_scaler_scaler:_scaler_capture_window ip/scaler/scaler.c:419; apply unknown
+INFO ACC-RW4   0x0014 P00.14.width_hi written by ip_scaler_scaler:_scaler_capture_window ip/scaler/scaler.c:419; apply unknown
+INFO ACC-RW4   0x0016 P00.16.width_top written by ip_scaler_scaler:_scaler_capture_window ip/scaler/scaler.c:423; apply unknown
+INFO ACC-RW4   0x0017 P00.17.width written by ip_scaler_scaler:_scaler_capture_window ip/scaler/scaler.c:426; apply unknown
+INFO ACC-RW4   0x0018 P00.18.height_hi written by ip_scaler_scaler:_scaler_capture_window ip/scaler/scaler.c:428; apply unknown
+INFO ACC-RW4   0x0018 P00.18.start_hi written by ip_scaler_scaler:_scaler_capture_window ip/scaler/scaler.c:428; apply unknown
+INFO ACC-RW4   0x001B P00.1B.height written by ip_scaler_scaler:_scaler_capture_window ip/scaler/scaler.c:432; apply unknown
+INFO ACC-RW4   0x0015 P00.15.start written by ip_scaler_scaler:_scaler_capture_window ip/scaler/scaler.c:434; apply unknown
+INFO ACC-RW4   0x001D P00.1D.ihs_dly written by ip_scaler_scaler:_scaler_capture_window ip/scaler/scaler.c:436; apply unknown
+INFO ACC-RW4   0x0019 P00.19.start written by ip_scaler_scaler:_scaler_capture_window ip/scaler/scaler.c:438; apply unknown
+INFO ACC-RW4   0x001C P00.1C.ivs_dly written by ip_scaler_scaler:_scaler_capture_window ip/scaler/scaler.c:440; apply unknown
+INFO ACC-RW4   0x001E P00.1E.ihs_dly_b8 written by ip_scaler_scaler:_scaler_capture_window ip/scaler/scaler.c:445; apply unknown
+INFO ACC-RW4   0x001E P00.1E.ihs_dly_b9 written by ip_scaler_scaler:_scaler_capture_window ip/scaler/scaler.c:445; apply unknown
+INFO ACC-RW4   0x001E P00.1E.ivs_dly written by ip_scaler_scaler:_scaler_capture_window ip/scaler/scaler.c:445; apply unknown
+INFO ACC-RW4   0x0023 P00.23.h_en written by ip_scaler_scaler:_sd_load ip/scaler/scaler.c:584; apply unknown
+INFO ACC-RW4   0x0023 P00.23.h_nonlinear written by ip_scaler_scaler:_sd_load ip/scaler/scaler.c:584; apply unknown
+INFO ACC-RW4   0x0023 P00.23.out_vs_comp_off written by ip_scaler_scaler:_sd_load ip/scaler/scaler.c:584; apply unknown
+INFO ACC-RW4   0x0023 P00.23.out_win_off written by ip_scaler_scaler:_sd_load ip/scaler/scaler.c:584; apply unknown
+INFO ACC-RW4   0x0023 P00.23.spare written by ip_scaler_scaler:_sd_load ip/scaler/scaler.c:584; apply unknown
+INFO ACC-RW4   0x0023 P00.23.v_comp written by ip_scaler_scaler:_sd_load ip/scaler/scaler.c:584; apply unknown
+INFO ACC-RW4   0x0023 P00.23.v_en written by ip_scaler_scaler:_sd_load ip/scaler/scaler.c:584; apply unknown
+INFO ACC-RW4   0x0035 P00.35.h_table2 written by ip_scaler_scaler:_coef_load ip/scaler/scaler.c:633; apply unknown
+INFO ACC-RW4   0x0035 P00.35.v_table2 written by ip_scaler_scaler:_coef_load ip/scaler/scaler.c:633; apply unknown
+INFO ACC-RW4   0x0035 P00.35.h_table2 written by ip_scaler_scaler:_coef_load ip/scaler/scaler.c:638; apply unknown
+INFO ACC-RW4   0x0035 P00.35.v_table2 written by ip_scaler_scaler:_coef_load ip/scaler/scaler.c:638; apply unknown
+INFO ACC-RW4   0x0035 P00.35.h_table2 written by ip_scaler_scaler:_coef_load ip/scaler/scaler.c:643; apply unknown
+INFO ACC-RW4   0x0035 P00.35.v_table2 written by ip_scaler_scaler:_coef_load ip/scaler/scaler.c:643; apply unknown
+INFO ACC-RW4   0x0032 P00.32.h_en written by ip_scaler_scaler:_su_load ip/scaler/scaler.c:659; apply unknown
+INFO ACC-RW4   0x0032 P00.32.odd_v_en written by ip_scaler_scaler:_su_load ip/scaler/scaler.c:659; apply unknown
+INFO ACC-RW4   0x0032 P00.32.odd_v_inv written by ip_scaler_scaler:_su_load ip/scaler/scaler.c:659; apply unknown
+INFO ACC-RW4   0x0032 P00.32.v_en written by ip_scaler_scaler:_su_load ip/scaler/scaler.c:659; apply unknown
+INFO ACC-RW4   0x003E P00.3E.lines_hi written by ip_scaler_scaler:_sync_delay_bob ip/scaler/scaler.c:851; apply unknown
+INFO ACC-RW4   0x0040 P00.40.lines written by ip_scaler_scaler:_sync_delay_bob ip/scaler/scaler.c:853; apply unknown
+INFO ACC-RW4   0x003F P00.3F.clk16_1_hi written by ip_scaler_scaler:_sync_delay_bob ip/scaler/scaler.c:861; apply unknown
+INFO ACC-RW4   0x003F P00.3F.clk16_2_hi written by ip_scaler_scaler:_sync_delay_bob ip/scaler/scaler.c:861; apply unknown
+INFO ACC-RW4   0x0041 P00.41.clk16_1 written by ip_scaler_scaler:_sync_delay_bob ip/scaler/scaler.c:862; apply unknown
+INFO ACC-RW4   0x003D P00.3D.clk1 written by ip_scaler_scaler:_sync_delay_bob ip/scaler/scaler.c:863; apply unknown
+INFO ACC-RW4   0x003D P00.3D.clk2 written by ip_scaler_scaler:_sync_delay_bob ip/scaler/scaler.c:863; apply unknown
+INFO ACC-RW4   0x0042 P00.42.clk16_2 written by ip_scaler_scaler:_sync_delay_bob ip/scaler/scaler.c:869; apply unknown
+INFO ACC-RW4   0x003F P00.3F.clk16_1_hi written by ip_scaler_scaler:_sync_delay_bob ip/scaler/scaler.c:870; apply unknown
+INFO ACC-RW4   0x003F P00.3F.clk16_2_hi written by ip_scaler_scaler:_sync_delay_bob ip/scaler/scaler.c:870; apply unknown
+INFO ACC-RW4   0x003D P00.3D.clk1 written by ip_scaler_scaler:_sync_delay_bob ip/scaler/scaler.c:871; apply unknown
+INFO ACC-RW4   0x003D P00.3D.clk2 written by ip_scaler_scaler:_sync_delay_bob ip/scaler/scaler.c:871; apply unknown
+INFO ACC-RW4   0x003E P00.3E.lines_hi written by ip_scaler_scaler:_scaler_sync_delay ip/scaler/scaler.c:907; apply unknown
+INFO ACC-RW4   0x0040 P00.40.lines written by ip_scaler_scaler:_scaler_sync_delay ip/scaler/scaler.c:908; apply unknown
+INFO ACC-RW4   0x003F P00.3F.clk16_1_hi written by ip_scaler_scaler:_scaler_sync_delay ip/scaler/scaler.c:910; apply unknown
+INFO ACC-RW4   0x003F P00.3F.clk16_2_hi written by ip_scaler_scaler:_scaler_sync_delay ip/scaler/scaler.c:910; apply unknown
+INFO ACC-RW4   0x0041 P00.41.clk16_1 written by ip_scaler_scaler:_scaler_sync_delay ip/scaler/scaler.c:911; apply unknown
+INFO ACC-RW4   0x0042 P00.42.clk16_2 written by ip_scaler_scaler:_scaler_sync_delay ip/scaler/scaler.c:912; apply unknown
+INFO ACC-RW4   0x003D P00.3D.clk1 written by ip_scaler_scaler:_scaler_sync_delay ip/scaler/scaler.c:914; apply unknown
+INFO ACC-RW4   0x003D P00.3D.clk2 written by ip_scaler_scaler:_scaler_sync_delay ip/scaler/scaler.c:914; apply unknown
+INFO ACC-RW4   0x0032 P00.32.h_en written by ip_scaler_scaler:_scaler_field ip/scaler/scaler.c:938; apply unknown
+INFO ACC-RW4   0x0032 P00.32.odd_v_en written by ip_scaler_scaler:_scaler_field ip/scaler/scaler.c:938; apply unknown
+INFO ACC-RW4   0x0032 P00.32.odd_v_inv written by ip_scaler_scaler:_scaler_field ip/scaler/scaler.c:938; apply unknown
+INFO ACC-RW4   0x0032 P00.32.v_en written by ip_scaler_scaler:_scaler_field ip/scaler/scaler.c:938; apply unknown
+INFO ACC-RW4   0x003F P00.3F.clk16_1_hi written by ip_scaler_scaler:_scaler_field ip/scaler/scaler.c:944; apply unknown
+INFO ACC-RW4   0x003F P00.3F.clk16_2_hi written by ip_scaler_scaler:_scaler_field ip/scaler/scaler.c:944; apply unknown
+INFO ACC-RW4   0x003D P00.3D.clk1 written by ip_scaler_scaler:_scaler_field ip/scaler/scaler.c:945; apply unknown
+INFO ACC-RW4   0x003D P00.3D.clk2 written by ip_scaler_scaler:_scaler_field ip/scaler/scaler.c:945; apply unknown
+INFO ACC-W1C   0x0002 (W1C bits 6,5,1,0) written 0x63 by ip_scaler_scaler:_scaler_faults_clear ip/scaler/scaler.c:1052
+INFO ACC-W1C   0x1616 (W1C bits 6,5,4) written 0x70 by ip_scaler_scaler:_scaler_faults_clear ip/scaler/scaler.c:1060
+INFO ACC-W1C   0x000C (W1C bits 0) written 0x01 by ip_scaler_scaler:_scaler_faults_clear ip/scaler/scaler.c:1061
+INFO ACC-W1C   0x000C (W1C bits 0) written 0x00 by ip_scaler_scaler:_scaler_watchdog_disarm ip/scaler/scaler.c:1108
+INFO ACC-W1C   0x000C (W1C bits 0) written 0x01 by ip_scaler_scaler:_scaler_watchdog_arm ip/scaler/scaler.c:1116
+INFO ACC-W1C   0x0002 (W1C bits 6,5,1,0) written 0x63 by ip_scaler_scaler:_scaler_watchdog_arm ip/scaler/scaler.c:1118
+INFO ACC-W1C   0x1616 (W1C bits 6,5,4) written 0x70 by ip_scaler_scaler:_scaler_watchdog_arm ip/scaler/scaler.c:1119
+INFO ACC-W1C   0x1603 (W1C bits 7,5,4,1,0) written 0xB3 by ip_scaler_scaler:_scaler_watchdog_arm ip/scaler/scaler.c:1120
+INFO ACC-W1C   0x000C (W1C bits 0) written 0xAE by ip_scaler_scaler:_scaler_watchdog_arm ip/scaler/scaler.c:1122
+INFO ACC-W1C   0x65F5 (W1C bits 7,6,5,4,3,2,1,0) written 0xFF by ip_typec_typec:_flags_clear ip/typec/typec.c:117
+INFO ACC-W1C   0x65F6 (W1C bits 7,6,5,4,3,2,1,0) written 0xFF by ip_typec_typec:_flags_clear ip/typec/typec.c:118
+INFO ACC-W1C   0x65DB (W1C bits 3,1) written 0x0A by ip_typec_typec:_flags_clear ip/typec/typec.c:119
+INFO ACC-W1C   0x65DC (W1C bits 5,4,3,2,1,0) written 0x3F by ip_typec_typec:_flags_clear ip/typec/typec.c:120
+INFO ACC-W1C   0x652E (W1C bits 6,3,2,1,0) written 0x4F by ip_typec_typec:_flags_clear ip/typec/typec.c:121
+INFO ACC-W1C   0x6543 (W1C bits 7,5,3,1) written 0xAA by ip_typec_typec:_flags_clear ip/typec/typec.c:122
+INFO ACC-W1C   0x6550 (W1C bits 7,5,3,1) written 0xAA by ip_typec_typec:_flags_clear ip/typec/typec.c:124
+INFO ACC-W1C   0x6551 (W1C bits 6,5,4,3,2,1,0) written 0x7F by ip_typec_typec:_flags_clear ip/typec/typec.c:125
+INFO ACC-W1C   0x6553 (W1C bits 6,5,4,3,0) written 0x79 by ip_typec_typec:_flags_clear ip/typec/typec.c:126
+INFO ACC-W1C   0x6560 (W1C bits 7,5,3,1) written 0xAA by ip_typec_typec:_flags_clear ip/typec/typec.c:127
+INFO ACC-W1C   0x6562 (W1C bits 7,5,3,1) written 0xAA by ip_typec_typec:_flags_clear ip/typec/typec.c:128
+INFO ACC-W1C   0x6542 (W1C bits 6,5,4,2,1,0) written 0x44 by ip_typec_typec:_flags_clear ip/typec/typec.c:129
+INFO ACC-W1C   0x6570 (W1C bits 7,5,3,1) written 0xAA by ip_typec_typec:_flags_clear ip/typec/typec.c:132
+INFO ACC-W1C   0x6571 (W1C bits 6,5,4,3,2,1,0) written 0x7F by ip_typec_typec:_flags_clear ip/typec/typec.c:133
+INFO ACC-W1C   0x6573 (W1C bits 6,5,4,3,0) written 0x79 by ip_typec_typec:_flags_clear ip/typec/typec.c:134
+INFO ACC-W1C   0x6580 (W1C bits 7,5,3,1) written 0xAA by ip_typec_typec:_flags_clear ip/typec/typec.c:135
+INFO ACC-W1C   0x6582 (W1C bits 7,5,3,1) written 0xAA by ip_typec_typec:_flags_clear ip/typec/typec.c:136
+INFO ACC-W1C   0x6542 (W1C bits 6,5,4,2,1,0) written 0x22 by ip_typec_typec:_flags_clear ip/typec/typec.c:137
+INFO ACC-W1C   0x6590 (W1C bits 7,5,3,1) written 0xAA by ip_typec_typec:_flags_clear ip/typec/typec.c:140
+INFO ACC-W1C   0x6591 (W1C bits 6,5,4,3,2,1,0) written 0x7F by ip_typec_typec:_flags_clear ip/typec/typec.c:141
+INFO ACC-W1C   0x6593 (W1C bits 6,5,4,3,0) written 0x79 by ip_typec_typec:_flags_clear ip/typec/typec.c:142
+INFO ACC-W1C   0x65A0 (W1C bits 7,5,3,1) written 0xAA by ip_typec_typec:_flags_clear ip/typec/typec.c:143
+INFO ACC-W1C   0x65A2 (W1C bits 7,5,3,1) written 0xAA by ip_typec_typec:_flags_clear ip/typec/typec.c:144
+INFO ACC-W1C   0x6542 (W1C bits 6,5,4,2,1,0) written 0x11 by ip_typec_typec:_flags_clear ip/typec/typec.c:145
+INFO ACC-W1C   0x6630 (W1C bits 3,1) written 0x00 by ip_typec_typec:_fsm_arm ip/typec/typec.c:161
+INFO ACC-W1C   0x662C (W1C bits 7,5) written 0xA0 by ip_typec_typec:_fsm_arm ip/typec/typec.c:168
+INFO ACC-W1C   0x6630 (W1C bits 3,1) written 0xCA by ip_typec_typec:_fsm_arm ip/typec/typec.c:182
+INFO ACC-W1C   0x6630 (W1C bits 3,1) written 0xEA by ip_typec_typec:_fsm_arm ip/typec/typec.c:188
+INFO ACC-W1C   0x6543 (W1C bits 7,5,3,1) written 0x88 by ip_typec_typec:_attach_blocks ip/typec/typec.c:318
+INFO ACC-W1C   0x7F02 (W1C bits 4,3,2,1,0) written 0x01 by ip_typec_typec:_vbus_read ip/typec/typec.c:521
+INFO ACC-W1C   0x6542 (W1C bits 6,5,4,2,1,0) written 0x44 by ip_typec_typec_pd:_fifo_free ip/typec/typec_pd.c:85
+INFO ACC-W1C   0x6542 (W1C bits 6,5,4,2,1,0) written 0x22 by ip_typec_typec_pd:_fifo_free ip/typec/typec_pd.c:89
+INFO ACC-W1C   0x6542 (W1C bits 6,5,4,2,1,0) written 0x11 by ip_typec_typec_pd:_fifo_free ip/typec/typec_pd.c:93
+INFO ACC-W1C   0x6543 (W1C bits 7,5,3,1) written unknown value by ip_typec_typec_pd:_typec_pd_rx ip/typec/typec_pd.c:178
+INFO ACC-W1C   0x6543 (W1C bits 7,5,3,1) written unknown value by ip_typec_typec_pd:_typec_pd_rx_hard_reset ip/typec/typec_pd.c:189
+INFO ACC-W1C   0x65DC (W1C bits 5,4,3,2,1,0) written unknown value by ip_typec_typec_pd:_send_start ip/typec/typec_pd.c:215
+INFO ACC-W1C   0x65DC (W1C bits 5,4,3,2,1,0) written unknown value by ip_typec_typec_pd:_typec_pd_tx_result ip/typec/typec_pd.c:288
+INFO ACC-W1C   0x02A9 (W1C bits 7,6,5,2) written 0x90 by kernel_isr_exint0:_isr_exint0 kernel/isr_exint0.c:53
+INFO ACC-RW4   0x02A9 P02.A9.hdcp_key_access_mode written by kernel_isr_exint0:_isr_exint0 kernel/isr_exint0.c:53; apply unknown
+INFO ACC-RW4   0x02AE P02.AE.sram_arbiter_mode_sel written by kernel_isr_exint0:_isr_exint0 kernel/isr_exint0.c:53; apply unknown
+INFO ACC-W1C   0x1616 (W1C bits 6,5,4) written 0x00 by kernel_isr_exint0:_isr_exint0 kernel/isr_exint0.c:63
+INFO ACC-W1C   0x02EF (W1C bits 6) written unknown value by kernel_isr_exint0:_isr_exint0 kernel/isr_exint0.c:71
+INFO ACC-W1C   0x02EF (W1C bits 6) written unknown value by kernel_isr_exint0:_isr_exint0 kernel/isr_exint0.c:71
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by kernel_isr_exint0:_isr_exint0 kernel/isr_exint0.c:71
+INFO ACC-W1C   0x02E6 (W1C bits 2) written unknown value by kernel_isr_exint0:_isr_exint0 kernel/isr_exint0.c:71
+INFO ACC-W1C   0xFFEB (W1C bits 7) written 0x90 by kernel_isr_int2_wdt:_int2_crash kernel/isr_int2_wdt.c:66
+INFO ACC-W1C   0xFFEB (W1C bits 7) written 0x18 by kernel_wdt:_wdt_init kernel/wdt.c:28
+INFO ACC-W1C   0xFFEB (W1C bits 7) written 0x98 by kernel_wdt:_wdt_init kernel/wdt.c:32
+INFO ACC-W1C   0xFFEB (W1C bits 7) written 0x1C by kernel_wdt:_wdt_init kernel/wdt.c:34
+# gate_access: 1894 register writes, 0 failures, 146 W1C writes and 167 RW4 writes listed (INFO)
