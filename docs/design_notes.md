@@ -204,8 +204,9 @@ deterministic and record a sha256. The list of gates is in `tools/gates/README.m
 Nothing is scoped out; features are only ordered. The receiver and display milestone does RGB
 4:4:4 8 bpc over HDMI and DVI, all receiver band rows and both CDR paths, the line-buffer frame
 sync with scaling up and down, frame-period waits, pixel repetition, the link-quality monitor and
-re-adaptation, the source glitch ride-through and the CDR learning with a RAM cache. YCbCr, deep
-colour and interlaced input are detected and reported out of range until a later milestone.
+re-adaptation, the source glitch ride-through and the CDR learning with a RAM cache. YCbCr 4:4:4 and
+4:2:2 came later (`design:ycc`). YCbCr 4:2:0, deep colour and interlaced input are detected and
+reported out of range until a later milestone.
 HDMI 2.0 scrambling, HDCP and audio stay off; no-signal power saving, user picture settings, the
 OSD and the second input port come later. Reason: what the EDID offers and the board uses first.
 
@@ -518,9 +519,33 @@ See `docs/disp_states.md`.
   changes while the picture shows, each time with the display double buffer off (the control byte is double-buffered). The block
   stays off (reset state) for a full-range input without a Sharpness step, so a full-range picture is bit-identical
   to before. A Sharpness step uses the same block for its inverse matrix; `colour_csc_set()` writes both jobs.
-- YCbCr input stays out of range for now (`design:hdmi14-receiver`); the same block with a real matrix is its later
-  path. The setting is `input_range` of the settings store (saved like any value), a row of the menu page Colour settings, and the debug command `C5 4A` sets
+- A YCbCr input uses the same block with a real matrix (`design:ycc`). The setting is `input_range` of the settings store (saved like any value), a row of the menu page Colour settings, and the debug command `C5 4A` sets
   the live value.
+
+## ycc: YCbCr input and its matrix
+
+- `struct svc_in_timing.fmt` says what a pixel of the input means: limited range, YCbCr with one of three matrices
+  (BT.601, BT.709, BT.2020), 4:2:2. Its bits are those of `colour_csc_set()`, so `svc_disp_pic.c` hands them on.
+- The HDMI receiver fills it from the AVI InfoFrame: Y1:Y0 the format, C1:C0 and EC2:EC0 the matrix, YQ1:YQ0 the range
+  (limited unless it says full). Without a colorimetry the lines of the picture decide: up to 576 BT.601, above it BT.709
+  (CTA-861). Another value in any of these is a format glitch (`design:glitch`). 4:2:0 and the reserved code are refused
+  (`E_FMT_CS`); so is every deep colour code. A 4:2:2 source sends 12 bits in the same 24 without a depth code.
+- The receiver puts Cr, Y, Cb on the lanes of R, G, B. That is the order the display side block takes and the one the
+  RGB to YCbCr block makes for a Sharpness step, so with a YCbCr input that first block stays off and Sharpness
+  finds luma on its lane.
+- The matrices are computed (`spec/colour/ycc.tsv`): 13 fraction bits, the limited ones with 255 / 219 and 255 / 224 in the
+  coefficients. The black level of a limited input is in the offset, not in the block's own luma shift: offsets,
+  gains and matrix act at once, the control byte waits in the double buffer, and one place less has to agree. White
+  235 gives 4080 = 255 x 16 and black 16 gives 0, both exact.
+- The setting Input range overrides the range as for RGB; a change rewrites the matrix with the offsets in one blank.
+- 4:2:2: a block before the line buffer makes up Cb and Cr of every second pixel (P31.40); it is written only when the
+  input changes. Cb and Cr both belong to the first pixel of a pair; the second gets the mean with the next pair,
+  computed on 12 bits, and 8 bits of each go on.
+- The receiver's porch colour is black in YCbCr (`hdmirx_mac_porch_ycc()`), which RGB black is not (it is green).
+- The EDID of the HDMI input still declares RGB only; it may say YCbCr now that the picture is proven,
+  as a change of its own.
+- Pro, every matrix and range in 4:4:4, two of them in 4:2:2, all 48 bits of the display CRC.
+  The source sent 8 bits in the same 24 as RGB; no real YCbCr source (a console, a player) has been tried.
 
 ## dither: the D-domain dither on for a shown picture
 
@@ -615,9 +640,14 @@ See `docs/disp_states.md`.
   HDMI receiver's code (`E_FMT_CS`) with the facts as sent, until the shared colour conversion is
   there (open fact OF-DP-10). The line buffer keeps eight bits a component of an 8-bit source and
   ten of a deeper one; the dither brings the two more to the 8-bit panel. At 30
-  bits a pixel the buffer holds a fifth fewer pixels, so a height scale-up then starts the display
-  2.65 input lines after the capture instead of 3. The EDID of the USB-C input
-  names ten bits (EDID 1.4, `spec/edid_m0.md`); the HDMI input's names no deep colour.
+  bits a pixel the buffer holds a fifth fewer pixels.
+- The delay of a height scale-up: the display starts 2.6 input lines after the capture, at both depths. Later
+  the line buffer overflows, earlier it runs dry, and both are black. The display total is a whole number of
+  lines, so over a frame the display gets up to half a line ahead of the input or falls behind it. Both ends of
+  the room move with that, and the delay by 0.7 of it: 2.28 to 2.91 lines. One fixed number did not fit all
+  inputs of 1920 pixels a line: 2.46 was too short for one, 2.56 too long for another.
+- The EDID of the USB-C input names ten bits (EDID 1.4, `spec/edid_m0.md`); the HDMI
+  input's names no deep colour.
 - The DP service decides each new description once (the record's change count) and keeps the
   verdict for the debug port; the display path takes it with the input service split.
 

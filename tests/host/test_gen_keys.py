@@ -252,7 +252,8 @@ def test_fw_pages():
 def test_audio_menu():
     # the menu of the images with the audio output (spec/osd/menu_audio.tsv, spec/osd/README.md "Audio page"): the page
     # row of the first page opens the page Audio, its three setting rows have a slot and a consumer, the Back row has
-    # none; the slots of the other rows and their consumers' numbers stay; the other menus call the consumers absent
+    # none; the row HDR of the page Colour settings comes with it; the other rows keep their order of slots; the other
+    # menus call the consumers absent
     board, cons, keep = K.menu_board(), K.consumers(), K.MENU_INPUTS
     base = K.menu_pages()
     h0, _c0 = K.menu_cfg_files(board, base, cons)
@@ -277,11 +278,15 @@ def test_audio_menu():
     assert {k for k in enabled(fw) if k[0] == 'audio'} == {('audio', n) for n in ('Audio', 'Volume', 'Mute', 'Back')}
     was = {(n, d['label']): d['slot'] for n, _t, r in base for d in r if 'slot' in d}
     now = {(n, d['label']): d['slot'] for n, _t, r in pages for d in r if 'slot' in d}
-    assert all(now[k] == s for k, s in was.items()) and len(now) == len(was) + 3, (was, now)
+    new = {('colour', 'HDR'), ('audio', 'Audio'), ('audio', 'Volume'), ('audio', 'Mute')}
+    assert set(now) - set(was) == new and ('colour', 'HDR') in enabled(fw), (was, now)
+    assert [k for k in sorted(now, key=now.get) if k not in new] == sorted(was, key=was.get), (was, now)
+    assert sorted(now.values()) == list(range(len(now))), now
     assert '#define BOARD_MENU_PAGES 10u' in h and '{ .kind = MENU_ROW_BACK, .disabled = false }' in c
     for name in ('', '_VOLUME', '_MUTE'):
         assert re.search(r'#define MENU_USE_AUDIO%s\s+MENU_USE_ABSENT\n' % name, h0), name
         assert re.search(r'#define MENU_USE_AUDIO%s\s+\d+u\n' % name, h), name
+    assert re.search(r'#define MENU_USE_HDR\s+MENU_USE_ABSENT\n', h0) and re.search(r'#define MENU_USE_HDR\s+\d+u\n', h)
 
 
 def test_confirm_row():

@@ -488,6 +488,20 @@ void hdmirx_mac_video_out(bool on)
 }
 
 /**
+ * hdmirx_mac_porch_ycc() - black of a YCbCr input as the porch colour
+ *
+ * See spec/seq/rx_mac_verify.tsv: after hdmirx_mac_video_out(true), which writes the RGB one.
+ *
+ * Context: main.
+ */
+void hdmirx_mac_porch_ycc(void)
+{
+	reg_wr_byte(HDMIRX_PORCH_R_H, HDMIRX_PORCH_R_H_TMDS_ROUT_H_YCC);
+	reg_wr_byte(HDMIRX_PORCH_G_H, HDMIRX_PORCH_G_H_TMDS_GOUT_H_YCC);
+	reg_wr_byte(HDMIRX_PORCH_B_H, HDMIRX_PORCH_B_H_TMDS_BOUT_H_YCC);
+}
+
+/**
  * hdmirx_mac_de_only() - generate the H / V sync towards the capture from DE
  *
  * See spec/seq/rx_mac_verify.tsv (key P02.A7.de_only,

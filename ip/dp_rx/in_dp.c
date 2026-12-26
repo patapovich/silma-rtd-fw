@@ -92,6 +92,11 @@ bool in_dp_awake(void)
 	return (reg_rd(DPRX_DPCD_DATA_REG) & DPCD_POWER_M) == DPCD_POWER_D0;
 }
 
+void in_dp_defer(void)
+{
+	dprx_defer();
+}
+
 uint8_t in_dp_lock_step(void)
 {
 	dprx_poll();

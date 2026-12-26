@@ -484,6 +484,14 @@ static void test_src_polarity(void)
 	}
 }
 
+/* AVI data bytes 1-5 of the source in test_ycc() and test_avi_change() */
+static uint8_t avi_src[HDMIRX_AVI_BYTES];
+
+static void fill_avi_src(uint8_t XDATA *pb5)
+{
+	memcpy(pb5, avi_src, HDMIRX_AVI_BYTES);
+}
+
 static uint8_t avi_byte3;
 static uint8_t avi_byte4;
 
@@ -522,8 +530,9 @@ static void test_range(void)
 		pump(EV_IRQ);
 		EXPECT(fake_find("measure_watch_start", 0) >= 0, "AVI %02X %02X: published",
 		       byte3[i], byte4[i]);
-		EXPECT(svc_in.limited == lim[i], "AVI byte 3 %02X, VIC %u: limited %u, got %u",
-		       byte3[i], byte4[i], lim[i], svc_in.limited);
+		EXPECT(svc_in.fmt == (lim[i] ? SVC_FMT_LIMITED : 0u),
+		       "AVI byte 3 %02X, VIC %u: limited %u, got %u", byte3[i], byte4[i], lim[i],
+		       svc_in.fmt);
 	}
 	/* a DVI source after a limited HDMI one: full (not the bytes of the source before) */
 	fake_reset();
@@ -534,7 +543,57 @@ static void test_range(void)
 	fake_script("k_tmds_take", stable, 2u);
 	pump(EV_IRQ);
 	EXPECT(fake_find("measure_watch_start", 0) >= 0, "DVI after HDMI: published");
-	EXPECT(!svc_in.limited, "DVI after a limited HDMI source: full");
+	EXPECT(svc_in.fmt == 0u, "DVI after a limited HDMI source: full");
+}
+
+/*
+ * design:ycc: YCbCr 4:4:4 and 4:2:2 are published with their matrix and range, and the porch gets
+ * their black; without a colorimetry the lines of the picture say the matrix (this one has more
+ * than 576). A DVI source after it is RGB again
+ */
+static void test_ycc(void)
+{
+	static const struct {
+		uint8_t avi[HDMIRX_AVI_BYTES];
+		uint8_t fmt;
+	} c[] = {
+		{ { 0x50u, 0x68u, 0x00u, 0u, 0x00u }, SVC_FMT_YCC_601 | SVC_FMT_LIMITED },
+		{ { 0x50u, 0xA8u, 0x08u, 4u, 0x00u }, SVC_FMT_YCC_709 | SVC_FMT_LIMITED },
+		{ { 0x50u, 0x68u, 0x04u, 4u, 0x40u }, SVC_FMT_YCC_601 }, /* YQ full */
+		{ { 0x50u, 0x68u, 0x00u, 0u, 0x80u }, SVC_FMT_YCC_601 | SVC_FMT_LIMITED },
+		{ { 0x30u, 0xA8u, 0x00u, 0u, 0x40u }, SVC_FMT_YCC_709 | SVC_FMT_HALF },
+		{ { 0x30u, 0x28u, 0x00u, 0u, 0x00u },
+		  SVC_FMT_YCC_709 | SVC_FMT_LIMITED | SVC_FMT_HALF },
+		{ { 0x50u, 0xE8u, 0x00u, 0u, 0x00u }, SVC_FMT_YCC_601 | SVC_FMT_LIMITED },
+		{ { 0x50u, 0xE8u, 0x10u, 0u, 0x00u }, SVC_FMT_YCC_709 | SVC_FMT_LIMITED },
+		{ { 0x50u, 0xE8u, 0x20u, 0u, 0x40u }, SVC_FMT_YCC_601 },
+		{ { 0x50u, 0xE8u, 0x50u, 0u, 0x00u }, SVC_FMT_YCC_2020 | SVC_FMT_LIMITED },
+		{ { 0x50u, 0xE8u, 0xE0u, 0u, 0x40u }, SVC_FMT_YCC_2020 },
+		{ { 0x10u, 0xE8u, 0x50u, 0u, 0x00u }, 0u }, /* RGB in BT.2020: no matrix */
+	};
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t none[] = { HDMIRX_SIGNAL_NONE };
+	uint8_t i;
+
+	for (i = 0u; i <= ARRAY_SIZE(c); i++) {
+		fake_reset();
+		seen = 0u;
+		script_source(count_for_rate());
+		if (i < ARRAY_SIZE(c))
+			memcpy(avi_src, c[i].avi, sizeof(avi_src));
+		else
+			fake_script("hdmirx_mac_signal", none, 1u); /* DVI after 4:4:4 */
+		fake_avi_fill = fill_avi_src;
+		pump(EV_START);
+		fake_script("k_tmds_take", stable, 2u);
+		pump(EV_IRQ);
+		EXPECT(fake_find("measure_watch_start", 0) >= 0, "format case %u: published", i);
+		EXPECT(svc_in.fmt == (i < ARRAY_SIZE(c) ? c[i].fmt : 0u),
+		       "format case %u: %02X published", i, svc_in.fmt);
+		EXPECT((fake_find("hdmirx_mac_porch_ycc", 0) >= 0) == (i < ARRAY_SIZE(c) - 1u),
+		       "format case %u: the porch colour of YCbCr", i);
+	}
+	fake_avi_fill = NULL;
 }
 
 /*
@@ -2181,14 +2240,6 @@ static void test_hdr(void)
 	EXPECT(posted(EV_IN_LOST, mark) && SVC_IN_HDMI.hdr == SVC_HDR_NONE, "a loss forgets it");
 }
 
-/* AVI data bytes 1-5 of the source in test_avi_change() */
-static uint8_t avi_src[HDMIRX_AVI_BYTES];
-
-static void fill_avi_src(uint8_t XDATA *pb5)
-{
-	memcpy(pb5, avi_src, HDMIRX_AVI_BYTES);
-}
-
 /*
  * Trigger (f) of design:glitch by the AVI: the source changes one byte while the picture is shown.
  * Another colour format, picture aspect, range or repetition parks the picture; another VIC with
@@ -2215,6 +2266,12 @@ static void test_avi_change(void)
 		{ { 0x10u, 0x28u, 0x04u, 4u, 0u }, AVI_PIC_BYTE, 0x18u, true },    /* 16:9 to 4:3 */
 		{ { 0x10u, 0x28u, 0x04u, 4u, 0u }, AVI_PIC_BYTE, 0xA8u, false },   /* colorimetry */
 		{ { 0x10u, 0x28u, 0x04u, 4u, 0u }, AVI_COLOUR_BYTE, 0x50u, true }, /* YCbCr 4:4:4 */
+		{ { 0x50u, 0xA8u, 0x04u, 4u, 0u }, AVI_COLOUR_BYTE, 0x10u, true }, /* back to RGB */
+		{ { 0x50u, 0xA8u, 0x04u, 4u, 0u }, AVI_COLOUR_BYTE, 0x30u, true }, /* to 4:2:2 */
+		{ { 0x50u, 0xA8u, 0x04u, 4u, 0u }, AVI_COLOUR_BYTE, 0x70u, true }, /* to 4:2:0 */
+		{ { 0x50u, 0xA8u, 0x04u, 4u, 0u }, AVI_PIC_BYTE, 0x68u, true },    /* 709 to 601 */
+		{ { 0x50u, 0xA8u, 0x04u, 4u, 0u }, AVI_REPEAT_BYTE, 0x40u, true }, /* YQ full */
+		{ { 0x50u, 0xA8u, 0x04u, 4u, 0u }, AVI_QUANT_BYTE, 0x08u, false }, /* Q: RGB only */
 		{ { 0x10u, 0x28u, 0x04u, 4u, 0u }, AVI_COLOUR_BYTE, 0x12u, false }, /* scan */
 		{ { 0x10u, 0x28u, 0x04u, 4u, 0u }, AVI_REPEAT_BYTE, 0x01u, true },
 		{ { 0x10u, 0x28u, 0x04u, 4u, 0u }, AVI_REPEAT_BYTE, 0x10u, false }, /* content */
@@ -2696,7 +2753,7 @@ static void test_cdr_relock_bound(void)
 
 /* QUAL test gaps (M1b close review logic.md gap 4, qual/RESULT.md): RXS_OOR and the stale count */
 #define T_COUNT_WAIT_MS   20u   /* RX_COUNT_WAIT_MS of svc/svc_hdmi.c */
-#define T_AVI_YCBCR444    0x40u /* AVI data byte 1: YCbCr 4:4:4 */
+#define T_AVI_YCBCR420    0x60u /* AVI data byte 1: YCbCr 4:2:0, refused */
 #define T_STALE_STEPS_MAX 40u   /* timer steps the stale-count test allows */
 #define T_RA_WAIT_MS      3u    /* a scripted level-1 step wait */
 
@@ -2865,10 +2922,10 @@ static void test_oor_card(void)
 	EXPECT(posted_to(SVC_OSD, EV_OSD_UNSUPP, mark), "%s", "and the card comes with the light");
 }
 
-/* the AVI of a source in YCbCr 4:4:4 (CTA-861 data byte 1, bits 6:5) */
-static void fill_ycbcr(uint8_t XDATA *pb5)
+/* the AVI of a source in YCbCr 4:2:0 (CTA-861 data byte 1, bits 6:5) */
+static void fill_ycc420(uint8_t XDATA *pb5)
 {
-	pb5[AVI_COLOUR_BYTE] = T_AVI_YCBCR444;
+	pb5[AVI_COLOUR_BYTE] = T_AVI_YCBCR420;
 }
 
 /* RXS_OOR by a format: the panel lit, the card shown; returns the mark of the source's change */
@@ -2922,7 +2979,7 @@ static void test_oor_format(void)
 	fake_reset();
 	seen = 0u;
 	script_source(count_for_rate());
-	fake_avi_fill = fill_ycbcr;
+	fake_avi_fill = fill_ycc420;
 	(void)format_oor(E_FMT_CS);
 	/* RGB, but in deep colour: still refused */
 	fake_avi_fill = NULL;
@@ -2944,7 +3001,7 @@ static void test_oor_format(void)
 	fake_reset();
 	seen = 0u;
 	script_source(count_for_rate());
-	fake_avi_fill = fill_ycbcr;
+	fake_avi_fill = fill_ycc420;
 	mark = format_oor(E_FMT_CS);
 	fake_script("hdmirx_mac_hdmi_flag", down, 1u);
 	fake_script("hdmirx_mac_signal", dvi, 1u);
@@ -3682,6 +3739,7 @@ int main(void)
 	test_pic_aspect();
 	test_src_polarity();
 	test_range();
+	test_ycc();
 	test_power_wake_early();
 	test_power_clock_stop();
 	test_power_rx_sleep();

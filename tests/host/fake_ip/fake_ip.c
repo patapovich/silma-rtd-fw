@@ -372,6 +372,11 @@ void hdmirx_mac_video_out(bool on)
 	rec(__func__, on, 0);
 }
 
+void hdmirx_mac_porch_ycc(void)
+{
+	rec(__func__, 0, 0);
+}
+
 void hdmirx_mac_de_only(void)
 {
 	rec(__func__, 0, 0);

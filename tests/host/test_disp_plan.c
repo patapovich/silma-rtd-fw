@@ -322,10 +322,65 @@ static void test_plan_scaled(void)
 	EXPECT_EQ(plan.dh_total, dec.dh);
 	EXPECT_EQ(plan.dv_total, dec.dv);
 	EXPECT_EQ(plan.dclk_hz, dec.dclk_khz * HZ_PER_KHZ);
-	EXPECT_EQ(plan.dt, dec.dt_x256 * CHIP_SYNC_DT_PER_LINE / POLICY_DT_UNIT);
+	/* 1600 display lines for 750: no drift (spec/video/disp_plan.tsv sync_dt_up) */
+	EXPECT_EQ(plan.dv_total, 1600u);
+	EXPECT_EQ(plan.dt, 2600u);
 	EXPECT(disp_fsync_ok(&plan, &t), "720p plan frame sync");
 	dec.win_w = panel_geom.width + 2u;
 	EXPECT(disp_plan_scaled(&t, &w, &panel_geom, &dec, &plan) == E_ARG, "window too wide");
+}
+
+/*
+ * the Dt of a height scale-up (spec/video/disp_plan.tsv sync_dt_up 2600, sync_dt_drift 700): the
+ * timings with the display total rounded down, up and not at all. dt = 2600 +
+ * 700 x (DV x input lines / shown lines - input V total), worked out by hand
+ */
+static void test_dt_up(void)
+{
+	static const struct {
+		uint16_t h_total, v_total, h_active, v_active, dv, win_h, dt;
+		uint32_t khz;
+	} cases[] = {
+		{ 2080u, 1223u, 1920u, 1200u, 1565u, 1536u, 2359u, 100000u }, /* -0.344 */
+		{ 2640u, 1480u, 1920u, 1280u, 1579u, 1366u, 2313u, 117216u }, /* -0.410 */
+		{ 2000u, 1112u, 1920u, 1080u, 1582u, 1536u, 2840u, 66720u },  /* +0.344 */
+		{ 928u, 488u, 848u, 480u, 1562u, 1536u, 2687u, 13586u },      /* +0.125 */
+		{ 2200u, 1125u, 1920u, 1080u, 1600u, 1536u, 2600u, 148500u }, /* none */
+	};
+	struct policy_in in;
+	struct policy_panel pp;
+	struct mode_decision dec;
+	struct video_timing t;
+	struct video_window w;
+	struct disp_plan plan;
+	size_t i;
+
+	pp.width = panel_geom.width;
+	pp.height = panel_geom.height;
+	pp.dv_start = panel_geom.v_start;
+	memset(&w, 0, sizeof(w));
+	w.h_start = 40u;
+	w.v_start = 8u;
+	for (i = 0u; i < ARRAY_SIZE(cases); i++) {
+		memset(&t, 0, sizeof(t));
+		t.h_total = cases[i].h_total;
+		t.v_total = cases[i].v_total;
+		t.h_active = cases[i].h_active;
+		t.v_active = cases[i].v_active;
+		t.pixel_khz = cases[i].khz;
+		memset(&in, 0, sizeof(in));
+		in.pixel_khz = t.pixel_khz;
+		in.h_total = t.h_total;
+		in.v_total = t.v_total;
+		in.h_active = t.h_active;
+		in.v_active = t.v_active;
+		in.pixel_rep = POLICY_PIXEL_REP_NONE;
+		EXPECT_EQ(mode_policy_decide(&in, POLICY_ASPECT_DEFAULT, &pp, &dec), E_OK);
+		EXPECT_EQ(disp_plan_scaled(&t, &w, &panel_geom, &dec, &plan), E_OK);
+		EXPECT_EQ(plan.dv_total, cases[i].dv);
+		EXPECT_EQ(plan.win_h, cases[i].win_h);
+		EXPECT_EQ(plan.dt, cases[i].dt);
+	}
 }
 
 /*
@@ -395,5 +450,6 @@ int main(void)
 	test_plan();
 	test_scale();
 	test_plan_scaled();
+	test_dt_up();
 	return expect_summary("test_disp_plan");
 }

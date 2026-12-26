@@ -977,9 +977,9 @@ panel:
 	$(PYTHON) tools/gen_panel.py
 
 # named constants of spec rows (tools/gen_consts.py JOBS): the committed headers must equal a fresh generation
-CONSTS_SPEC := spec/chip/$(CHIP)/dpll_fit.tsv spec/chip/$(CHIP)/learn_grid.tsv spec/video/disp_timing.tsv spec/video/hr_disp.tsv spec/video/hr_lq.tsv spec/video/hr_lab.tsv spec/video/hr2.tsv spec/video/lab_tcrc.tsv spec/video/lab_ring.tsv spec/video/rx_timing.tsv spec/video/lq_limits.tsv spec/video/learn_limits.tsv spec/video/policy_limits.tsv spec/video/avi_fields.tsv spec/colour/range.tsv spec/colour/luma.tsv spec/colour/sharp.tsv spec/colour/contrast.tsv spec/colour/dither.tsv spec/colour/pipe.tsv spec/power/pwr_timing.tsv spec/power/hr_pwr.tsv spec/core_test.tsv spec/cec/timing.tsv spec/cec/messages.tsv \
+CONSTS_SPEC := spec/chip/$(CHIP)/dpll_fit.tsv spec/chip/$(CHIP)/learn_grid.tsv spec/video/disp_timing.tsv spec/video/hr_disp.tsv spec/video/hr_lq.tsv spec/video/hr_lab.tsv spec/video/hr2.tsv spec/video/lab_tcrc.tsv spec/video/lab_ring.tsv spec/video/rx_timing.tsv spec/video/lq_limits.tsv spec/video/learn_limits.tsv spec/video/policy_limits.tsv spec/video/avi_fields.tsv spec/colour/range.tsv spec/colour/luma.tsv spec/colour/ycc.tsv spec/colour/sharp.tsv spec/colour/contrast.tsv spec/colour/dither.tsv spec/colour/pipe.tsv spec/power/pwr_timing.tsv spec/power/hr_pwr.tsv spec/core_test.tsv spec/cec/timing.tsv spec/cec/messages.tsv \
 	spec/panel/$(PANEL).tsv spec/panel/$(PANEL)_policy.tsv spec/update/format.tsv spec/update/protocol.tsv spec/board/$(BOARD)_update.tsv \
-	chip/$(CHIP)/chip_dpll_fit.h chip/$(CHIP)/chip_learn_grid.h svc/disp_timing.h svc/hr_disp.h svc/hr_lq.h svc/hr_lab.h svc/hr2.h svc/lab_tcrc.h svc/lab_ring.h svc/rx_timing.h lib/lq_limits.h lib/learn_limits.h lib/policy_limits.h svc/avi_fields.h ip/colour/colour_range.h ip/colour/colour_luma.h ip/colour/colour_sharp.h ip/colour/colour_contrast.h ip/colour/colour_dither.h ip/colour/colour_pipe.h svc/pwr_timing.h svc/hr_pwr.h ip/core/core_test_blk.h hal/cec_timing.h lib/cec_words.h \
+	chip/$(CHIP)/chip_dpll_fit.h chip/$(CHIP)/chip_learn_grid.h svc/disp_timing.h svc/hr_disp.h svc/hr_lq.h svc/hr_lab.h svc/hr2.h svc/lab_tcrc.h svc/lab_ring.h svc/rx_timing.h lib/lq_limits.h lib/learn_limits.h lib/policy_limits.h svc/avi_fields.h ip/colour/colour_range.h ip/colour/colour_luma.h ip/colour/colour_ycc.h ip/colour/colour_sharp.h ip/colour/colour_contrast.h ip/colour/colour_dither.h ip/colour/colour_pipe.h svc/pwr_timing.h svc/hr_pwr.h ip/core/core_test_blk.h hal/cec_timing.h lib/cec_words.h \
 	panel/$(PANEL)_policy.h lib/upd_fmt.h lib/upd_proto.h board/$(BOARD)/upd_layout.h
 $(GEN)/consts.ok: $(CONSTS_SPEC) tools/gen_consts.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
@@ -1579,7 +1579,7 @@ $(HT)/test_measure_region: tests/host/test_measure_region.c ip/measure/measure.c
 		lib/long_div.c lib/work_arena.c chip/$(CHIP)/seq_tables.c
 
 # the range expansion verb on a register array: the codes and the write order (design:range)
-$(HT)/test_csc: tests/host/test_csc.c ip/colour/csc.c ip/colour/csc.h ip/colour/colour_range.h ip/colour/colour_luma.h hal/reg.h \
+$(HT)/test_csc: tests/host/test_csc.c ip/colour/csc.c ip/colour/csc.h ip/colour/colour_range.h ip/colour/colour_luma.h ip/colour/colour_ycc.h hal/reg.h \
 		chip/chip.h chip/$(CHIP)/chip_cfg.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_csc.c
@@ -1634,7 +1634,7 @@ $(HT)/test_svc_colour_dbg: tests/host/test_svc_colour_dbg.c svc/svc_colour_dbg.c
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -o $@ tests/host/test_svc_colour_dbg.c
 # the display sharpness block settings on a register array that logs the access order (OF-COLOUR-SHP)
-$(HT)/test_shp: tests/host/test_shp.c ip/colour/shp_dbg.c ip/colour/shp.h ip/colour/csc.c ip/colour/csc.h ip/colour/colour_range.h ip/colour/colour_luma.h hal/reg.h chip/chip.h chip/$(CHIP)/chip_cfg.h $(HTHDRS)
+$(HT)/test_shp: tests/host/test_shp.c ip/colour/shp_dbg.c ip/colour/shp.h ip/colour/csc.c ip/colour/csc.h ip/colour/colour_range.h ip/colour/colour_luma.h ip/colour/colour_ycc.h hal/reg.h chip/chip.h chip/$(CHIP)/chip_cfg.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_shp.c
 

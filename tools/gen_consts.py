@@ -82,6 +82,8 @@ JOBS = [
      'Input RGB quantization range settings and the limited -> full expansion codes (ip/colour, design:range).'),
     ('spec/colour/luma.tsv', r'\w+', 'ip/colour/colour_luma.h', 'LUMA_', {}, 'IP_COLOUR_COLOUR_LUMA_H', True,
      'Coefficients of the luma form of an RGB picture (ip/colour/csc.c, design:colour "Sharpness").'),
+    ('spec/colour/ycc.tsv', r'\w+', 'ip/colour/colour_ycc.h', 'YCC_', {}, 'IP_COLOUR_COLOUR_YCC_H', True,
+     'Coefficients of a YCbCr input (ip/colour/csc.c, design:ycc).'),
     ('spec/colour/sharp.tsv', r'\w+', 'ip/colour/colour_sharp.h', 'SHARP_', {}, 'IP_COLOUR_COLOUR_SHARP_H', False,
      'Codes and gains of the Sharpness setting (ip/colour/sharp.c, design:colour "Sharpness").'),
     ('spec/colour/contrast.tsv', r'\w+', 'ip/colour/colour_contrast.h', 'CONTRAST_', {}, 'IP_COLOUR_COLOUR_CONTRAST_H', False,

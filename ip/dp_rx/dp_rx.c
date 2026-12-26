@@ -458,6 +458,26 @@ static bool next_write(void)
 	return false;
 }
 
+void dprx_defer(void) BANKED
+{
+	if (!dp_sink_trained())
+		reg_fwr(DPRX_AUX_MODE_DP_AUX_AUTO_EN, FIELD_OFF);
+}
+
+/*
+ * The replies on again after dprx_defer(). The source asks again 0.4 to 0.6 ms after a DEFER and
+ * may have a long job of every pass in its way, so it gets the time of one write (NEXT_TRIES) here.
+ * A write from before the long job is waiting: writes_taken() answers it and turns them on.
+ */
+static void defer_end(void)
+{
+	if (reg_frd(DPRX_AUX_MODE_DP_AUX_AUTO_EN) != FIELD_OFF ||
+	    reg_rd(DPRX_DPCD_WR_FLAG_REG) != 0u)
+		return;
+	reg_fwr(DPRX_AUX_MODE_DP_AUX_AUTO_EN, FIELD_ON);
+	(void)next_write();
+}
+
 /* a static helper: a BANKED function must not end with a BANKED call (docs/banking.md) */
 static void stream_pass(void)
 {
@@ -470,6 +490,7 @@ void dprx_poll(void) BANKED
 	bool took = false;
 
 	power_look();
+	defer_end();
 	for (n = NEXT_WRITES; n != 0u && writes_taken(); n--) {
 		took = true;
 		if (dp_sink_lanes() == 0u || dp_sink_phase() == DP_SINK_END || dprx.held != 0u ||

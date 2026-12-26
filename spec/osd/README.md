@@ -609,7 +609,9 @@ The rows are an overlay like the DP rows: `menu_audio.tsv` over `menu.tsv` (tool
 that menu.tsv does not have names in the column `before` the row it goes before; rows of a page that menu.tsv does not
 have make a new page, which the stream puts after the setting pages. The generated files are in variant/audio/ (tiles,
 pool parts, menu table) and spec/build/modules.tsv takes them under the condition `audio` (one input); the DP stream of
-variant/dp/ has the same rows after those of `menu_dp.tsv`. A LAB image has no such page. The page's hint is the short line at every size (vkind `short`): the long
+variant/dp/ has the same rows after those of `menu_dp.tsv`. A LAB image has no such page. The same overlay
+adds the row HDR (Off, On; store `hdr`, `../video/hdr.md`) to the page Colour settings, below Input range: it needs the served
+EDID that can change, as the row Audio does, and gives the same hot-plug pulse. The hint of the page Audio is the short line at every size (vkind `short`): the long
 one took 5 KB of the tile pool. Fit (tools/gen_osd_page.py 2026-12-23): the pages leave 501 words of the
 OSD memory free (headroom 216); stream 87277 bytes, bank 2 part 433 bytes below POOL_AT (before the texts became letters, "Text from single letters"); bank 7 has a code reserve
 of its own (budget.toml `bank7_code_reserve_audio_bytes`), for the DEBUG image of layout L1b holds the updater and the

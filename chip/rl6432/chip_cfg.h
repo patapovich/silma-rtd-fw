@@ -130,15 +130,15 @@
 /*
  * Delay from the capture to the display in 1/1000 input line: 2.5 lines through the scaler as it
  * is, 3 with a scale-up (lib/mode_policy.h). 1280x720 to 2048x1536 ran without a flag from 14.9 to
- * 16.6 lines of its whole delay, 15.9 is what 3 gives; 2.65 with 30 bits a pixel
- * is belief, the number of the RL6492. Every height scale-up takes that shorter delay here
- * (CHIP_SYNC_UP_SHORT): at 1920 pixels a line 3 is at the end of the window, and a display total
- * rounded down moves the end of the picture over it (spec/first.md)
+ * 16.6 lines of its whole delay, 15.9 is what 3 gives. Every height scale-up
+ * takes 2.65 (CHIP_SYNC_DT_UP), seen with 24 bits a pixel only: at 1920 pixels a line 3 is at the
+ * end of the window, and a display total rounded down moves the end of the picture over it
+ * (spec/first.md)
  */
 #define CHIP_SYNC_DT_PER_LINE 1000ul
 #define CHIP_SYNC_DT_BYPASS   2500ul
-#define CHIP_SYNC_DT_UP_30    2650u
-#define CHIP_SYNC_UP_SHORT    1
+#define CHIP_SYNC_DT_UP       2650u
+#define CHIP_SYNC_DT_DRIFT    0u /* no part of the drift (lib/disp_plan.c plan_dt_up) */
 #define CHIP_SYNC_MIN_LINES   2u
 
 /* the registers hold the display H total - 4 (loader/first_display.c) */

@@ -14,6 +14,7 @@
 
 struct first_stream XDATA first_stream; /* loader/first_stream.c, which writes registers */
 
+#include "chip_cfg.h"
 #include "lib/disp_plan.h"
 #include "lib/mode_policy.h"
 #include "tests/host/expect.h"
@@ -125,6 +126,12 @@ static void test_against_library(void)
 		EXPECT(plan.dh == ref.dh_total, "%s: %u clocks a line, %u", n, plan.dh,
 		       ref.dh_total);
 		EXPECT(plan.dv == ref.dv_total, "%s: %u lines, %u", n, plan.dv, ref.dv_total);
+		/*
+		 * the input look keeps the 3 lines it ran with (spec/first.md); the library's own
+		 * Dt of a height scale-up is another one (spec/video/disp_plan.tsv sync_dt_up)
+		 */
+		if (ref.win_h > ref.height)
+			ref.dt = 3u * CHIP_SYNC_DT_PER_LINE;
 		a = (uint32_t)plan.lines * in.h_total + plan.rest;
 		b = disp_sync_delay(&ref, &tim, &geom); /* fills in the shift, too */
 		EXPECT(plan.shift == ref.dv_shift, "%s: shift %u, %u", n, plan.shift, ref.dv_shift);

@@ -219,7 +219,7 @@ static void dp_feed(void)
 		dp_unfeed(); /* not reached: called for an accepted description only */
 		return;
 	}
-	svc_in_dp.limited = in_dp_limited();
+	svc_in_dp.fmt = in_dp_limited() ? SVC_FMT_LIMITED : 0u;
 	svc_in_dp.deep = in_dp_deep();
 	svc_in_dp.known = true;
 	dp_facts();
@@ -449,6 +449,20 @@ void svc_dp_replug(void) BANKED
 	svc_dp.t_low = k_now16();
 }
 #endif
+
+/**
+ * svc_dp_long() - a service event of some ms begins: a source that trains waits for the pass's end
+ *
+ * The display service's decision steps take 2.6 to 3.6 ms each, one a pass for about 55 ms. A
+ * source that reads its status every 0.4 ms read the bytes from before its write five times in one
+ * step and gave its link rate up (spec/dp/README.md "Long passes"). Context: main;
+ * svc_dp_pass() of the same pass ends it.
+ */
+void svc_dp_long(void) BANKED
+{
+	if (svc_dp.phase == DP_RUN && svc_dp_away == 0u)
+		in_dp_defer();
+}
 
 /**
  * svc_dp_idle() - the DP link is trained and has brought no stream for DP_STREAM_MS

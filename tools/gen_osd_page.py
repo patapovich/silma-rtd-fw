@@ -1359,7 +1359,7 @@ ENUM_ROWS = (('details', 'Polarity'), ('system', 'Panel ID')) + ENUM_SETTINGS
 # rows an input variant (osd_design.INPUTS) adds to both: the DP build's details Input names the shown input, never
 # a dash, and its menu / Input is the input select (Auto | HDMI | USB-C, a setting the menu changes; spec/osd/
 # README.md "Input rows in DP builds")
-AUDIO_ENUM_ROWS = (('audio', 'Audio'), ('audio', 'Mute'))
+AUDIO_ENUM_ROWS = (('colour', 'HDR'), ('audio', 'Audio'), ('audio', 'Mute'))
 DP_ENUM_ROWS = (('menu', 'Input'), ('details', 'Input'))
 INPUT_ENUM_ROWS = {'dp': DP_ENUM_ROWS + AUDIO_ENUM_ROWS, 'audio': AUDIO_ENUM_ROWS}
 

@@ -142,7 +142,7 @@ tell "never saved" (the gains: 255 is their default, so it needs none). The stat
 
 `cec` (24): `../cec/README.md` "The setting". An image without the CEC driver keeps the value and does nothing with it.
 
-`hdr` (36): `../video/hdr.md`. No menu row sets it yet; an image without the HDR chain keeps the value and does nothing with it.
+`hdr` (36): `../video/hdr.md`, set by the menu row HDR of the page Colour settings; an image without the HDR chain keeps the value and does nothing with it.
 
 ## Colour values (BL-365)
 

@@ -78,6 +78,16 @@ void dprx_aux_on(void) BANKED;
 void dprx_poll(void) BANKED;
 
 /**
+ * dprx_defer() - without a trained link: every AUX request gets DEFER until the next dprx_poll()
+ *
+ * Before a long job of the pass: a source that trains asks again and does not read the
+ * status bytes from before its last write. A trained link keeps the replies. That dprx_poll() may
+ * wait 1 ms for the source's next write.
+ * Context: main, after dprx_aux_on().
+ */
+void dprx_defer(void) BANKED;
+
+/**
  * dprx_path_hdmi() - the shared receive path select back to HDMI
  *
  * A link setting the answer accepts takes the path to DP; this writes it back to HDMI, the value

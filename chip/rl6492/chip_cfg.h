@@ -196,15 +196,14 @@
 /* disp_plan.sync_dt_bypass (2484) */
 #define CHIP_SYNC_DT_BYPASS (CHIP_SYNC_REF_LATENCY * CHIP_SYNC_DT_PER_LINE / CHIP_SYNC_REF_IH_TOTAL)
 /*
- * (spec/video/disp_plan.tsv sync_dt_up_30): Dt of a height scale-up with 30 bits a pixel in
- * the line buffer. The buffer holds 65536 / (bits a pixel) pixels beside the scaler's two lines, so
- * the longest Dt shrinks with the format: the factory allows 2.19 to 3.27 lines for 1920x1080 at 24
- * bits and 2.19 to 2.98 at 30. The 3 lines of the 24-bit plan are past that end
- * and show black; 2.65 lies inside the window of all 13 sizes looked at.
+ * (spec/video/disp_plan.tsv sync_dt_up, sync_dt_drift): Dt of a height scale-up and the
+ * share of the display's drift over a frame it moves by, in 1/1000 (lib/disp_plan.c plan_dt_up()).
+ * A longer Dt overfills the line buffer (65536 / bits a pixel, beside the scaler's two lines), a
+ * shorter one empties it, both black. 3 lines and, with 30 bits a pixel, 2.66 were too long for
+ * some inputs of 1920 and 2560 pixels a line, 2.46 too short for another.
  */
-#define CHIP_SYNC_DT_UP_30 2650u
-/* 0 = only a 30-bit scale-up takes CHIP_SYNC_DT_UP_30, a 24-bit one the 3 lines */
-#define CHIP_SYNC_UP_SHORT 0
+#define CHIP_SYNC_DT_UP    2600u
+#define CHIP_SYNC_DT_DRIFT 700u
 /* the display V start keeps at least 2 input lines before the input start */
 #define CHIP_SYNC_MIN_LINES 2u
 

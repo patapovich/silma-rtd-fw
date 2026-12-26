@@ -20,6 +20,54 @@
 /* colour format value RGB inside colour_mask (spec/video/avi_fields.tsv colour_rgb) */
 #define AVI_COLOUR_RGB 0x00u
 /*
+ * colour format value YCbCr 4:2:2 inside colour_mask (design:ycc) (spec/video/avi_fields.tsv
+ * colour_422)
+ */
+#define AVI_COLOUR_422 0x20u
+/*
+ * colour format value YCbCr 4:4:4 inside colour_mask (11 = 4:2:0 or reserved: refused)
+ * (spec/video/avi_fields.tsv colour_444)
+ */
+#define AVI_COLOUR_444 0x40u
+/*
+ * index of the byte with the colorimetry field in the bytes read (design:ycc)
+ * (spec/video/avi_fields.tsv matrix_byte)
+ */
+#define AVI_MATRIX_BYTE 1u
+/* colorimetry field (spec/video/avi_fields.tsv matrix_mask) */
+#define AVI_MATRIX_MASK 0xC0u
+/*
+ * colorimetry value BT.601 inside matrix_mask (00 = no data: by the lines of the picture)
+ * (spec/video/avi_fields.tsv matrix_601)
+ */
+#define AVI_MATRIX_601 0x40u
+/* colorimetry value BT.709 inside matrix_mask (spec/video/avi_fields.tsv matrix_709) */
+#define AVI_MATRIX_709 0x80u
+/* colorimetry value extended inside matrix_mask (spec/video/avi_fields.tsv matrix_ext) */
+#define AVI_MATRIX_EXT 0xC0u
+/*
+ * index of the byte with the extended colorimetry field in the bytes read
+ * (spec/video/avi_fields.tsv ext_byte)
+ */
+#define AVI_EXT_BYTE 2u
+/* extended colorimetry field (spec/video/avi_fields.tsv ext_mask) */
+#define AVI_EXT_MASK 0x70u
+/*
+ * extended colorimetry value with the matrix of BT.709 inside ext_mask (000, 010, 011:
+ * BT.601) (spec/video/avi_fields.tsv ext_709)
+ */
+#define AVI_EXT_709 0x10u
+/*
+ * lowest extended colorimetry value of BT.2020 inside ext_mask; 101 (constant luminance) is
+ * shown with the matrix of 110 (spec/video/avi_fields.tsv ext_2020)
+ */
+#define AVI_EXT_2020 0x50u
+/*
+ * most lines of a picture that is taken as BT.601 without a colorimetry
+ * (spec/video/avi_fields.tsv sd_lines)
+ */
+#define AVI_SD_LINES 576u
+/*
  * index of the byte with the pixel repetition field in the bytes read
  * (spec/video/avi_fields.tsv repeat_byte)
  */
@@ -29,6 +77,18 @@
  * repeat_mask)
  */
 #define AVI_REPEAT_MASK 0x0Fu
+/*
+ * index of the byte with the YCbCr quantization range field in the bytes read (design:ycc)
+ * (spec/video/avi_fields.tsv ycc_range_byte)
+ */
+#define AVI_YCC_RANGE_BYTE 4u
+/* YCbCr quantization range field (spec/video/avi_fields.tsv ycc_range_mask) */
+#define AVI_YCC_RANGE_MASK 0xC0u
+/*
+ * YCbCr quantization value full range inside ycc_range_mask (every other value: limited)
+ * (spec/video/avi_fields.tsv ycc_range_full)
+ */
+#define AVI_YCC_RANGE_FULL 0x40u
 /*
  * index of the byte with the picture aspect field in the bytes read (design:aspect)
  * (spec/video/avi_fields.tsv pic_byte)

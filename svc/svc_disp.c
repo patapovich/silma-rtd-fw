@@ -227,13 +227,6 @@ static bool disp_plan_in(uint8_t err)
 		if (disp.dec.path == POLICY_PATH_1TO1)
 			disp.plan.dt = CHIP_SYNC_DT_BYPASS;
 	}
-	/*
-	 * the 30-bit line buffer holds fewer lines, so a height scale-up starts sooner
-	 * (spec/video/disp_plan.tsv sync_dt_up_30); with CHIP_SYNC_UP_SHORT
-	 * the 24-bit one does too
-	 */
-	if ((CHIP_SYNC_UP_SHORT || SVC_IN_DEEP(disp.in)) && disp.plan.win_h > disp.plan.height)
-		disp.plan.dt = CHIP_SYNC_DT_UP_30;
 	if (err != E_OK) {
 		disp_go(DS_HOLD, err);
 		return false;
@@ -737,6 +730,7 @@ static void disp_on_plan(void)
 	disp_clock_run();
 	if (disp.state != DS_PLAN)
 		return;
+	svc_dp_long();
 	if (disp.planned) {
 		if (disp.plan_due) {
 			disp_sync_calc();

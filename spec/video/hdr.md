@@ -7,7 +7,7 @@ panel's SDR range in the display colour stages (design:colour). With **HDR = Off
 2026-12-17) nothing changes from today: the EDID advertises no HDR, a source sends SDR, and the colour stages stay as
 the colour service sets them. Status: the setting (`hdr` of `spec/settings/values.tsv`), the EDID blocks, the read of the
 DRM InfoFrame and the chain are in every image with the user colours and an audio output (`lib/colour_image.h`
-`SILMA_HDR_IN`: no LAB, no DEBUG DP image); no menu row sets it yet. The packet memory is a belief until an HDR source has
+`SILMA_HDR_IN`: no LAB, no DEBUG DP image), set by a menu row. The packet memory is a belief until an HDR source has
 sent to the board (OF-HDR-SLOT).
 
 ## The setting
@@ -17,7 +17,7 @@ sent to the board (OF-HDR-SLOT).
 | Off (default) | as today: no HDR static metadata block, no colorimetry block | DRM InfoFrame not read | as for any SDR input |
 | On | both blocks below; luminance bytes only once measured (below) | DRM InfoFrame read in every packet look (130 ms) | the linear-light chain of the transfer function while the source says PQ or HLG; the SDR picture otherwise |
 
-The menu row (Picture, "HDR": Off / On) belongs to the menu owners (spec/menu); a change of the setting changes the
+The menu row is Picture > Colour settings > HDR: Off / On (spec/osd/menu_audio.tsv) [beside Input range, a value set once per source, and the page Picture has no room]. A DEBUG DP image has the row and refuses the change. A change of the setting changes the
 EDID, so it ends with the hot-plug pulse of an EDID change, as any other EDID setting. With On and a source that
 sends SDR (EOTF 0 or no DRM InfoFrame), the picture is the SDR picture.
 

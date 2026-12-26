@@ -72,6 +72,7 @@
 #define MENU_USE_AUDIO        MENU_USE_ABSENT
 #define MENU_USE_AUDIO_MUTE   MENU_USE_ABSENT
 #define MENU_USE_AUDIO_VOLUME MENU_USE_ABSENT
+#define MENU_USE_HDR          MENU_USE_ABSENT
 #define MENU_USE_INPUT_SEL    MENU_USE_ABSENT
 /* the value slot of a consumer, BOARD_MENU_SLOTS = no row in this menu */
 #define BOARD_MENU_SLOT_ASPECT         4u
@@ -109,6 +110,7 @@
 #define BOARD_MENU_SLOT_AUDIO          BOARD_MENU_SLOTS
 #define BOARD_MENU_SLOT_AUDIO_MUTE     BOARD_MENU_SLOTS
 #define BOARD_MENU_SLOT_AUDIO_VOLUME   BOARD_MENU_SLOTS
+#define BOARD_MENU_SLOT_HDR            BOARD_MENU_SLOTS
 #define BOARD_MENU_SLOT_INPUT_SEL      BOARD_MENU_SLOTS
 /* the choice indexes of the enum rows with a consumer (menu.tsv order) */
 #define MENU_VAL_COLOUR_NATIVE             0u

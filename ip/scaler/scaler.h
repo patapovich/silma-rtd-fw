@@ -121,8 +121,8 @@ void scaler_scaling(const struct scale_pass XDATA *down, const struct scale_pass
 
 /*
  * DP builds: written by svc_disp before scaler_scaling(), true = the line buffer keeps ten bits a
- * component. It then holds a fifth fewer pixels, so a height scale-up needs the shorter
- * CHIP_SYNC_DT_UP_30 (chip_cfg.h). Main context only.
+ * component. It then holds a fifth fewer pixels; the delay of a height scale-up has room for that
+ * (CHIP_SYNC_DT_UP, chip_cfg.h). Main context only.
  */
 #if SILMA_DP
 extern bool XDATA scaler_deep;

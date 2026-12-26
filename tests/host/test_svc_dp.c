@@ -102,6 +102,10 @@ void in_dp_answer(void)
 	n_answer++;
 }
 
+void in_dp_defer(void)
+{
+}
+
 uint8_t in_dp_lock_step(void)
 {
 	return lock_st;
@@ -500,7 +504,7 @@ static void test_path_and_verdict(void)
 	svc_dp_pass();
 	EXPECT(n_timing == 1u && n_lost == 0u && svc_dp.fed == 1u, "%s",
 	       "accepted description: EV_IN_TIMING");
-	EXPECT(svc_in_dp.limited, "%s", "the stream's limited range is published");
+	EXPECT(svc_in_dp.fmt == SVC_FMT_LIMITED, "%s", "the stream's limited range is published");
 	EXPECT(svc_in_dp.deep, "%s", "the stream's depth is published");
 	limited = false;
 	deep = false;

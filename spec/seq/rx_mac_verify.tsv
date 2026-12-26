@@ -1,5 +1,5 @@
 step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
-1	NOTE	-	-	-	-	const	block: receiver MAC (HDMIRX_*); writer ip/hdmi_rx/mac.c	verbs: hdmirx_mac_input_restart, hdmirx_mac_lane_count, tmds_lane_ok, hdmirx_mac_detect_restart, hdmirx_mac_signal, hdmirx_mac_sync_seen, hdmirx_mac_avi, hdmirx_mac_colour_depth, hdmirx_mac_video_out; one table never crosses a block (L7)	-	-	main	-	-	-
+1	NOTE	-	-	-	-	const	block: receiver MAC (HDMIRX_*); writer ip/hdmi_rx/mac.c	verbs: hdmirx_mac_input_restart, hdmirx_mac_lane_count, tmds_lane_ok, hdmirx_mac_detect_restart, hdmirx_mac_signal, hdmirx_mac_sync_seen, hdmirx_mac_avi, hdmirx_mac_colour_depth, hdmirx_mac_video_out, hdmirx_mac_porch_ycc; one table never crosses a block (L7)	-	-	main	-	-	-
 2	NOTE	-	-	-	-	const	verb hdmirx_mac_input_restart	the steps below up to the next verb note	-	-	main	-	-	-
 3	RMW	P02:0x02A7	0x1F	0x00	-	const	HDMIRX_INPUT_CTRL = 0x00 (iccaf 0, ecc 0, erip 0, egip 0, ebip 0): TMDS front-end control: DE-only sync generation, B/R and P/N swaps, lane enables	-	-	-	main	P02.A7	-	-
 4	RMW	P02:0x02A7	0x0F	0x0F	-	const	HDMIRX_INPUT_CTRL = 0x0F (ecc 1, erip 1, egip 1, ebip 1): TMDS front-end control: DE-only sync generation, B/R and P/N swaps, lane enables	-	-	-	main	P02.A7	-	-
@@ -56,3 +56,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 51	RMW	P02:0x02A6	0x78	0x00	-	const	HDMIRX_OUT_EN = 0x00 (r_out 0, g_out 0, b_out 0, clk_out 0): TMDS receiver output enables towards the capture: R/G/B data and output clock	read 00 with the input lost and 78 with it back	-	-	main	P02.A6	-	-
 52	NOTE	-	-	-	-	const	verb hdmirx_mac_de_only	the steps below up to the next verb note	-	-	main	-	-	-
 53	RMW	P02:0x02A7	0x80	0x80	-	const	HDMIRX_INPUT_CTRL.de_only = 1: H / V sync towards the capture generated from DE, once the input is accepted and before the rx_measure measure; rx_mac_init #30 / rx_mac_verify #3 masks 0x1F / 0x0F never clear it	after hdmirx_mac_video_out (input accepted), before measure_start	-	-	main	P02.A7.de_only	-	-
+54	NOTE	-	-	-	-	const	verb hdmirx_mac_porch_ycc	the steps below up to the next verb note; after hdmirx_mac_video_out for a YCbCr input only (design:ycc)	-	-	main	-	-	-
+55	W	P02:0x02BA	-	0x80	-	const	HDMIRX_PORCH_R_H = 0x80 (tmds_rout_h 0x80): porch (blanking) colour value: Cr at mid-scale	-	-	-	main	P02.BA	-	-
+56	W	P02:0x02BC	-	0x10	-	const	HDMIRX_PORCH_G_H = 0x10 (tmds_gout_h 0x10): porch (blanking) colour value: Y at the black of the limited range	-	-	-	main	P02.BC	-	-
+57	W	P02:0x02BE	-	0x80	-	const	HDMIRX_PORCH_B_H = 0x80 (tmds_bout_h 0x80): porch (blanking) colour value: Cb at mid-scale	-	-	-	main	P02.BE	-	-

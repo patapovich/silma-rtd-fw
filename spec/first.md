@@ -476,11 +476,11 @@ inside a scaled picture is belief, they are only the same every time.
   belief, page 14 was not read in them. What the first had in P00.13, P00.32, P05.B4, C9 and CA, set by hand in a good start, changed nothing. P05.E4, which
   spec/seq/disp_bypass.tsv sets to 0, is left as it comes up here (6A); written 0 by hand it changed nothing.
 - At 1280 x 720 the flags stay away with a delay of 14.9 to 16.6 input lines, below it is an underflow, above an overflow; the plan takes 15.9.
-- **The delay of a scaled-up picture in the full firmware** (Dt, spec/video/disp_plan.tsv sync_dt_up_30). At 1280 x 720 no flag from 1.04 input lines under Dt 3.00 to 0.81 over it; past
+- **The delay of a scaled-up picture in the full firmware** (Dt, chip/rl6432/chip_cfg.h CHIP_SYNC_DT_UP). At 1280 x 720 no flag from 1.04 input lines under Dt 3.00 to 0.81 over it; past
   either end an overflow that stays when the delay is put back, the same two places with the image that has the shorter delay. The upper end is what the line buffer holds, 65536 / 24 pixels and one line: fewer lines the wider the input.
   Reckoned with that, 1920 pixels a line leave some 0.1 line over Dt 3.00, and less where the display total is rounded down, because the display then falls behind the input over the frame:
   0.4 lines for 1920 x 1200 with 1223 lines in all (1565.44 display lines, 1565 taken). That mode had no picture at Dt 3.00, a fault of the line buffer at every try for 25 s.
-  So a height scale-up takes Dt 2.65 on this chip with 24 bits a pixel too (CHIP_SYNC_UP_SHORT). With it that mode has its picture, and the overflow begins 0.25 to 0.28 lines over it, that is
+  So a height scale-up takes Dt 2.65 on this chip (the RL6492 moves its Dt with the drift, spec/video/disp_plan.tsv sync_dt_drift). With it that mode has its picture, and the overflow begins 0.25 to 0.28 lines over it, that is
   under the old 3.00; at 1920 x 1440 (48.9 Hz) 0.43 to 0.45 and at 1920 x 1080 (60 Hz) 0.53 to 0.55 over it. Downwards 1920 x 1200 has 0.38 lines or more. The reckoning is good to
   0.15 line: it gave 2.98, 2.94 and 3.08 for the three upper ends, the board 2.91, 3.09 and 3.19. Its narrowest lower end is 2.28, at 720 x 480, not measured.
 - **How it is judged.** A picture whose input CRC is the same before and after a round stands still, and the same input CRC has to give the same display CRC

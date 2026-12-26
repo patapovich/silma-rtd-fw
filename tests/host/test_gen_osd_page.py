@@ -1252,6 +1252,13 @@ def test_class_order():
         assert seq == P.class_order(masks), seq
 
 
+def without_hdr(rows):
+    """@rows of the page Colour settings without the row HDR, which the images with the audio output have below Input range"""
+    i = rows.index(('item', 'HDR'))
+    assert (rows[i - 1], rows[i + 1]) == (('item', 'Input range'), ('item', 'Gamma')), rows
+    return rows[:i] + rows[i + 1:]
+
+
 def test_dp_variant():
     """the DP input variant (osd_design.INPUTS 'dp', spec/osd/menu_dp.tsv, menu_audio.tsv): the rows of menu.tsv in the
     same order (an overlay row replaces its row in place), the input select and the page row Audio on the first page above
@@ -1266,6 +1273,8 @@ def test_dp_variant():
             i = rows.index(('item', 'Input'))
             assert rows[i + 1:i + 3] == [('item', 'Audio'), ('item', 'LED')], rows
             rows = rows[:i] + rows[i + 2:]
+        if page == 'colour':
+            rows = without_hdr(rows)
         assert rows == [(r['kind'], r['label']) for r in D.load_menu(base['menu_path'], page, D.RELEASE_VERSION)]
     pic = [r for r in D.load_menu(data['menu_path'], 'menu', D.RELEASE_VERSION) if r['label'] == 'Input'][0]
     assert (pic['value'], pic['choices'], pic['state']) == ('Auto', 'Auto|HDMI|USB-C', 'normal')
@@ -1323,6 +1332,8 @@ def test_audio_variant():
             i = rows.index(('item', 'Audio'))
             assert rows[i + 1] == ('item', 'LED'), rows
             rows = rows[:i] + rows[i + 1:]
+        if page == 'colour':
+            rows = without_hdr(rows)
         assert rows == was, (page, rows, was)
     assert labels(data, 'audio') == [('title', 'Audio'), ('item', 'Audio'), ('item', 'Volume'), ('item', 'Mute'),
                                      ('item', 'Back'), ('hint', '{keys}')], labels(data, 'audio')
@@ -1332,6 +1343,8 @@ def test_audio_variant():
     rooms = D.pool_rooms(banks=data['pool_banks'], inputs='audio')
     assert rooms[-1] < D.pool_rooms(banks=data['pool_banks'])[-1]
     assert all(0 <= n <= room for (_, _, n), room in zip(stream.parts, rooms)), (stream.parts, rooms)
+    hdr = [en for p in progs if p['page'] == 'colour' for en in p['enums'] if en['label'] == 'HDR']
+    assert len(hdr) == len(D.ORIENTS) and all((en['row'], en['choices'], en['default']) == (2, ['Off', 'On'], 0) for en in hdr), hdr
     mine = [p for p in progs if p['page'] == 'audio']
     assert len(mine) == len(D.ORIENTS)
     for p in mine:

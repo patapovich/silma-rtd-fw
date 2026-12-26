@@ -20,6 +20,7 @@
 #include "svc/svc_hdmi_hr.h"
 #include "svc/hr2.h"
 #include "lib/settings_values.h"
+#include "lib/xcopy.h"
 #include "svc/svc_hdmi_lab.h"
 #include "svc/svc_hdmi_glitch.h"
 
@@ -221,56 +222,98 @@ static void glitch_avmute(uint8_t bits)
 
 STATIC_ASSERT(AVI_VIC_IT == 0u && AVI_VIC_VGA == 1u, "the VICs up to VGA are the full range ones");
 
-/* svc_hdmi_avi_limited(), called inside the bank too */
-static bool glitch_avi_limited(const uint8_t XDATA *avi)
+/* the range an RGB source sends (design:range); these read gl.avi_now: XDATA is short in DP images
+ */
+static bool glitch_avi_limited(void)
 {
-	uint8_t q = (uint8_t)(avi[AVI_QUANT_BYTE] & AVI_QUANT_MASK);
+	uint8_t q = (uint8_t)(gl.avi_now[AVI_QUANT_BYTE] & AVI_QUANT_MASK);
 
 	if (q == AVI_QUANT_LIMITED)
 		return true;
 	/* plain returns: a computed bool takes one of the 128 bits of the internal RAM */
-	if (q == AVI_QUANT_FULL || avi[AVI_VIC_BYTE] <= AVI_VIC_VGA)
+	if (q == AVI_QUANT_FULL || gl.avi_now[AVI_VIC_BYTE] <= AVI_VIC_VGA)
 		return false;
 	return true;
 }
 
+/* the matrix of a YCbCr source (design:ycc): SVC_FMT_YCC_* */
+static uint8_t glitch_avi_matrix(void)
+{
+	uint8_t v = (uint8_t)(gl.avi_now[AVI_MATRIX_BYTE] & AVI_MATRIX_MASK);
+	uint16_t lines;
+
+	if (v == AVI_MATRIX_709)
+		return SVC_FMT_YCC_709;
+	if (v == AVI_MATRIX_EXT) {
+		v = (uint8_t)(gl.avi_now[AVI_EXT_BYTE] & AVI_EXT_MASK);
+		if (v >= AVI_EXT_2020)
+			return SVC_FMT_YCC_2020;
+		return v == AVI_EXT_709 ? SVC_FMT_YCC_709 : SVC_FMT_YCC_601;
+	}
+	if (v == 0u) {
+		lines = SVC_IN_HDMI.t.v_active;
+		if (SVC_IN_HDMI.field != SVC_FIELD_NONE)
+			lines += lines;
+		if (lines > AVI_SD_LINES)
+			return SVC_FMT_YCC_709;
+	}
+	return SVC_FMT_YCC_601;
+}
+
+/* no SVC_FMT_* value: a colour format RXS_VERIFY refuses */
+#define AVI_FMT_NONE 0xFFu
+
+/* the format gl.avi_now says */
+static uint8_t glitch_avi_fmt(void)
+{
+	uint8_t v = (uint8_t)(gl.avi_now[AVI_COLOUR_BYTE] & AVI_COLOUR_MASK);
+	uint8_t fmt = 0u;
+
+	if (v == AVI_COLOUR_RGB)
+		return glitch_avi_limited() ? SVC_FMT_LIMITED : 0u;
+	if (v == AVI_COLOUR_422)
+		fmt = SVC_FMT_HALF;
+	else if (v != AVI_COLOUR_444)
+		return AVI_FMT_NONE;
+	if ((gl.avi_now[AVI_YCC_RANGE_BYTE] & AVI_YCC_RANGE_MASK) != AVI_YCC_RANGE_FULL)
+		fmt |= SVC_FMT_LIMITED;
+	return fmt | glitch_avi_matrix();
+}
+
 /**
- * svc_hdmi_avi_limited() - the RGB range an HDMI source sends (design:range)
+ * svc_hdmi_avi_fmt() - what a pixel of an HDMI source means (design:range, design:ycc)
  * @avi: AVI bytes 1-5
  *
- * The AVI Q1:Q0 field when it says limited or full, else the default of the video format
- * (VIC 0 = an IT timing and VIC 1 = 640x480 are full, every other VIC limited).
+ * RGB: limited range by the AVI Q1:Q0 field when it says limited or full, else by the default of
+ * the video format (VIC 0 = an IT timing and VIC 1 = 640x480 are full, every other VIC
+ * limited). YCbCr: limited range unless YQ1:YQ0 says full, and the matrix by the colorimetry
+ * fields, without them by the lines of the timing in SVC_IN_HDMI.
  *
- * Return: true = limited range (16-235).
+ * Return: SVC_FMT_* bits of struct svc_in_timing.fmt; no such value for a refused colour format.
  *
  * Context: main (svc_hdmi).
  */
-bool svc_hdmi_avi_limited(const uint8_t XDATA *avi) BANKED
+uint8_t svc_hdmi_avi_fmt(const uint8_t XDATA *avi) BANKED
 {
-	return glitch_avi_limited(avi);
+	xdata_copy(gl.avi_now, avi, (uint8_t)sizeof(gl.avi_now));
+	return glitch_avi_fmt();
 }
 
 /*
  * The AVI of this window says something else about the picture than what is published from the
- * accepted one (no AVI in the window: false); RXS_VERIFY takes RGB only. A source may write its VIC
- * late or change the content type or the colorimetry while the picture stays
- * as it is: no reason for black.
+ * accepted one (no AVI in the window: false). A source may write its VIC late
+ * or change the content type or the colorimetry of an RGB picture while it stays as it is: no
+ * reason for black.
  */
 static bool glitch_avi_changed(void)
 {
 	if (!hdmirx_mac_avi(gl.avi_now))
 		return false;
-	if ((gl.avi_now[AVI_COLOUR_BYTE] & AVI_COLOUR_MASK) != AVI_COLOUR_RGB ||
+	if (glitch_avi_fmt() != SVC_IN_HDMI.fmt ||
 	    (gl.avi_now[AVI_PIC_BYTE] & AVI_PIC_MASK) != SVC_IN_HDMI.pic_aspect ||
 	    (uint8_t)((gl.avi_now[AVI_REPEAT_BYTE] & AVI_REPEAT_MASK) + 1u) !=
 		    SVC_IN_HDMI.pixel_rep)
 		return true;
-	if (glitch_avi_limited(gl.avi_now)) {
-		if (!SVC_IN_HDMI.limited)
-			return true;
-	} else if (SVC_IN_HDMI.limited) {
-		return true;
-	}
 	return false;
 }
 

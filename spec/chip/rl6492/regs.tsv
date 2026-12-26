@@ -1813,15 +1813,15 @@ P02.B9.rgb_yuv_sel_w	02	0x02B9		HDMIRX_PORCH_CTRL	rgb_yuv_sel_w	6:6	WO	0x00					
 P02.B9.spare	02	0x02B9		HDMIRX_PORCH_CTRL	spare	5:1	RO	0x00								m1b	keep (reserved/dummy)	block HDMI-MAC, prio M1b; final layout differs (RTD2537T: one dummy 6:0 (6 of 7)); M1b writes 0x00 whole (reference build format scan step): 0 in both layouts
 P02.B9.rgb_yuv_sel	02	0x02B9		HDMIRX_PORCH_CTRL	rgb_yuv_sel	0:0	RO	0x00								m1b	written 0 inside the whole-byte write of the reference build format scan step: no effect on a read-only bit	block HDMI-MAC, prio M1b; final layout differs (RTD2537T: one dummy 6:0 (6 of 7)); M1b writes 0x00 whole (reference build format scan step): 0 in both layouts
 P02.BA	02	0x02BA		HDMIRX_PORCH_R_H		7:0	-	0x00					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			m1b	W 0x00 for RGB (YCbCr: Cb/Cr = 0x8000) | value: 0x00	block HDMI-MAC, prio M1b; layout vs RTD2776B: agree
-P02.BA.tmds_rout_h	02	0x02BA		HDMIRX_PORCH_R_H	tmds_rout_h	7:0	RW	0x00								m1b		block HDMI-MAC, prio M1b
+P02.BA.tmds_rout_h	02	0x02BA		HDMIRX_PORCH_R_H	tmds_rout_h	7:0	RW	0x00	YCC=0x80							m1b		block HDMI-MAC, prio M1b
 P02.BB	02	0x02BB		HDMIRX_PORCH_R_L		7:0	-	0x00					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			m1b	W 0x00 for RGB (YCbCr: Cb/Cr = 0x8000) | value: 0x00	block HDMI-MAC, prio M1b; layout vs RTD2776B: agree
 P02.BB.tmds_rout_l	02	0x02BB		HDMIRX_PORCH_R_L	tmds_rout_l	7:0	RW	0x00								m1b		block HDMI-MAC, prio M1b
 P02.BC	02	0x02BC		HDMIRX_PORCH_G_H		7:0	-	0x00					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			m1b	W 0x00 for RGB (YCbCr: Cb/Cr = 0x8000) | value: 0x00	block HDMI-MAC, prio M1b; layout vs RTD2776B: agree
-P02.BC.tmds_gout_h	02	0x02BC		HDMIRX_PORCH_G_H	tmds_gout_h	7:0	RW	0x00								m1b		block HDMI-MAC, prio M1b
+P02.BC.tmds_gout_h	02	0x02BC		HDMIRX_PORCH_G_H	tmds_gout_h	7:0	RW	0x00	YCC=0x10							m1b		block HDMI-MAC, prio M1b
 P02.BD	02	0x02BD		HDMIRX_PORCH_G_L		7:0	-	0x00					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			m1b	W 0x00 for RGB (YCbCr: Cb/Cr = 0x8000) | value: 0x00	block HDMI-MAC, prio M1b; layout vs RTD2776B: agree
 P02.BD.tmds_gout_l	02	0x02BD		HDMIRX_PORCH_G_L	tmds_gout_l	7:0	RW	0x00								m1b		block HDMI-MAC, prio M1b
 P02.BE	02	0x02BE		HDMIRX_PORCH_B_H		7:0	-	0x00					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			m1b	W 0x00 for RGB (YCbCr: Cb/Cr = 0x8000) | value: 0x00	block HDMI-MAC, prio M1b; layout vs RTD2776B: agree
-P02.BE.tmds_bout_h	02	0x02BE		HDMIRX_PORCH_B_H	tmds_bout_h	7:0	RW	0x00								m1b		block HDMI-MAC, prio M1b
+P02.BE.tmds_bout_h	02	0x02BE		HDMIRX_PORCH_B_H	tmds_bout_h	7:0	RW	0x00	YCC=0x80							m1b		block HDMI-MAC, prio M1b
 P02.BF	02	0x02BF		HDMIRX_PORCH_B_L		7:0	-	0x00					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			m1b	W 0x00 for RGB (YCbCr: Cb/Cr = 0x8000) | value: 0x00	block HDMI-MAC, prio M1b; layout vs RTD2776B: agree
 P02.BF.tmds_bout_l	02	0x02BF		HDMIRX_PORCH_B_L	tmds_bout_l	7:0	RW	0x00								m1b		block HDMI-MAC, prio M1b
 P02.C0	02	0x02C0		HDCP_RX_CTRL		7:0	-	0x80					HDCP control; bits 6:5 report the input HSYNC/VSYNC polarity			m1b	RMW bit 0 = 0 in RX_INIT (reference build interrupt-enable zeroing step); M5a: hdcp_rx_load sets bits 7, 1, 0 and clears bit 1 after the key download, both RMW (design:hdcp; 02C0 holds no key data); left out of every probe list and log comparison (emu2 HDCP guard P2_C0-C4) | value: enable = 0	block HDMI-MAC, prio M1b; M1B.HDCP; a LAB build may copy bits 6:5 into the HR block; no bench sweep reads 02C0
@@ -3434,15 +3434,15 @@ P31.0C.fc_en_force_rst_n	31	0x310C		SCALER_FMTCONV_FIFO_CTRL	fc_en_force_rst_n	6
 P31.0C.fc_en_vs_rst	31	0x310C		SCALER_FMTCONV_FIFO_CTRL	fc_en_vs_rst	5:5	RW	0x01								m1b		block FMT-CONV, prio M1b
 P31.0C.clk_gating_dptx	31	0x310C		SCALER_FMTCONV_FIFO_CTRL	clk_gating_dptx	4:4	RW	0x01								m1b	0 (see P31.0C)	block FMT-CONV, prio M1b; not on the HDMI capture path: input CRC same with 0 (Silma) and 1 (reference)
 P31.0C.Dummy_b3_0	31	0x310C		SCALER_FMTCONV_FIFO_CTRL	Dummy	3:0	RW	0x00								m1b	keep (reserved/dummy)	block FMT-CONV, prio M1b; BL-149 part B (silma2 bl-149c / bl-149d): not a plain RW dummy: 3:0 move with the signal on both builds (2 at power-on and with no signal, at LIT Silma 1 / reference 0); the byte reads 0x12 at power-on and with no signal (not the 0x70 reset of this register in) also after Silma's 0x00 write, so the block returns to 0x12 when the input clock stops; the LIT difference goes with bit 4 (Silma 0, reference 1); seven databases call 3:0 a dummy of the CTS FIFO (RW, reset 0): no named function, no A/B (rule: A/B only with a sibling hint)
-P31.40	31	0x3140				7:0	-	0x00					4:2:2 to 4:4:4 (also listed in FMT-CONV)			m1b	verify the bypass value at M1b start (R); write only if it differs from bypass | value: bypass: 0x00	block COLOR-BYPASS, prio M1b-safe; DESIGN M1b: colour pipeline bypassed (gamma, ICM, DCC, dither, OD); the exact bypass value per register must be read cold (reset) and in reference build ACTIVE before deciding
-P31.40.rsv7_7	31	0x3140			Reserved	7:7	RSV	0x00								m1b	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
-P31.40.rsv6_6	31	0x3140			Reserved	6:6	RSV	0x00								m1b	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
-P31.40.rsv5_5	31	0x3140			Reserved	5:5	RSV	0x00								m1b	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
-P31.40.rsv4_4	31	0x3140			Reserved	4:4	RSV	0x00								m1b	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
-P31.40.tr422to444_en_path0	31	0x3140			tr422to444_en_path0	3:3	RW	0x00								m1b		block COLOR-BYPASS, prio M1b-safe
-P31.40.duplicate_path0	31	0x3140			duplicate_path0	2:2	RW	0x00								m1b		block COLOR-BYPASS, prio M1b-safe
-P31.40.out444_fmt_path0	31	0x3140			out444_fmt_path0	1:1	RW	0x00								m1b		block COLOR-BYPASS, prio M1b-safe
-P31.40.uv_swap_path0	31	0x3140			uv_swap_path0	0:0	RW	0x00								m1b		block COLOR-BYPASS, prio M1b-safe
+P31.40	31	0x3140		COLOR_CHROMA_CTRL		7:0	-	0x00					4:2:2 to 4:4:4 of a YCbCr input, before the capture side writes the line buffer			m1b	bit 3 on for a 4:2:2 input (design:ycc), else 00	block COLOR-BYPASS, prio M1b-safe; DESIGN M1b: colour pipeline bypassed (gamma, ICM, DCC, dither, OD); the exact bypass value per register must be read cold (reset) and in reference build ACTIVE before deciding
+P31.40.rsv7_7	31	0x3140		COLOR_CHROMA_CTRL	Reserved	7:7	RSV	0x00								m1b	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
+P31.40.rsv6_6	31	0x3140		COLOR_CHROMA_CTRL	Reserved	6:6	RSV	0x00								m1b	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
+P31.40.rsv5_5	31	0x3140		COLOR_CHROMA_CTRL	Reserved	5:5	RSV	0x00								m1b	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
+P31.40.rsv4_4	31	0x3140		COLOR_CHROMA_CTRL	Reserved	4:4	RSV	0x00								m1b	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
+P31.40.tr422to444_en_path0	31	0x3140		COLOR_CHROMA_CTRL	tr422to444_en_path0	3:3	RW	0x00	OFF=0x0;ON=0x1				conversion on: the missing Cb and Cr of every second pixel are made up			m1b	ip/colour/csc.c colour_csc_first()	block COLOR-BYPASS, prio M1b-safe
+P31.40.duplicate_path0	31	0x3140		COLOR_CHROMA_CTRL	duplicate_path0	2:2	RW	0x00					1 = the sample of the pixel before is repeated, 0 = filtered (belief by the name)			m1b		block COLOR-BYPASS, prio M1b-safe
+P31.40.out444_fmt_path0	31	0x3140		COLOR_CHROMA_CTRL	out444_fmt_path0	1:1	RW	0x00								m1b		block COLOR-BYPASS, prio M1b-safe
+P31.40.uv_swap_path0	31	0x3140		COLOR_CHROMA_CTRL	uv_swap_path0	0:0	RW	0x00								m1b		block COLOR-BYPASS, prio M1b-safe
 P31.A0	31	0x31A0		SCALER_DBUF_IN		7:0	-	0x00					I-domain double-buffer enable/ready			m1b	W 0x00 (no double buffer in M1b) | value: 0x00	block FMT-CONV, prio M1b
 P31.A0.enable	31	0x31A0		SCALER_DBUF_IN	enable	7:7	RW	0x00	OFF=0x0;ON=0x1							m1b		block FMT-CONV, prio M1b
 P31.A0.spare	31	0x31A0		SCALER_DBUF_IN	spare	6:4	RW	0x00								m1b		block FMT-CONV, prio M1b

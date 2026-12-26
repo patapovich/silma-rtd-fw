@@ -4,8 +4,23 @@ name	value	unit	meaning
 colour_byte	0	-	index of the byte with the colour format field in the bytes read
 colour_mask	0x60	-	colour format field (Y2 bit 7 stays 0 for RGB, 4:2:2 and 4:4:4)
 colour_rgb	0x00	-	colour format value RGB inside colour_mask
+colour_422	0x20	-	colour format value YCbCr 4:2:2 inside colour_mask (design:ycc)
+colour_444	0x40	-	colour format value YCbCr 4:4:4 inside colour_mask (11 = 4:2:0 or reserved: refused)
+matrix_byte	1	-	index of the byte with the colorimetry field in the bytes read (design:ycc)
+matrix_mask	0xC0	-	colorimetry field
+matrix_601	0x40	-	colorimetry value BT.601 inside matrix_mask (00 = no data: by the lines of the picture)
+matrix_709	0x80	-	colorimetry value BT.709 inside matrix_mask
+matrix_ext	0xC0	-	colorimetry value extended inside matrix_mask
+ext_byte	2	-	index of the byte with the extended colorimetry field in the bytes read
+ext_mask	0x70	-	extended colorimetry field
+ext_709	0x10	-	extended colorimetry value with the matrix of BT.709 inside ext_mask (000, 010, 011: BT.601)
+ext_2020	0x50	-	lowest extended colorimetry value of BT.2020 inside ext_mask; 101 (constant luminance) is shown with the matrix of 110
+sd_lines	576	-	most lines of a picture that is taken as BT.601 without a colorimetry
 repeat_byte	4	-	index of the byte with the pixel repetition field in the bytes read
 repeat_mask	0x0F	-	pixel repetition field: the repetition factor minus one
+ycc_range_byte	4	-	index of the byte with the YCbCr quantization range field in the bytes read (design:ycc)
+ycc_range_mask	0xC0	-	YCbCr quantization range field
+ycc_range_full	0x40	-	YCbCr quantization value full range inside ycc_range_mask (every other value: limited)
 pic_byte	1	-	index of the byte with the picture aspect field in the bytes read (design:aspect)
 pic_mask	0x30	-	picture aspect field
 pic_4_3	0x10	-	picture aspect value 4:3 inside pic_mask

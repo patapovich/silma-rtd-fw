@@ -83,6 +83,7 @@ enum plan_const {
 	PK_NF_RADIX,
 	PK_DT_UNIT,
 	PK_DT_PER_LINE,
+	PK_DT_DRIFT,
 	PK_SYNC_MIN_LINES,
 	PK_LS_PER_REDUCE,
 	PK_NVID_PER_REDUCE,
@@ -102,6 +103,7 @@ static const uint32_t CODE plan_k[] = {
 	[PK_NF_RADIX - PK_BASE] = 1UL << NF_DIGIT_BITS,
 	[PK_DT_UNIT - PK_BASE] = POLICY_DT_UNIT,
 	[PK_DT_PER_LINE - PK_BASE] = CHIP_SYNC_DT_PER_LINE,
+	[PK_DT_DRIFT - PK_BASE] = CHIP_SYNC_DT_DRIFT,
 	[PK_SYNC_MIN_LINES - PK_BASE] = CHIP_SYNC_MIN_LINES,
 	[PK_LS_PER_REDUCE - PK_BASE] = DP_LS_UNIT_KHZ / DP_MVID_REDUCE,
 	[PK_NVID_PER_REDUCE - PK_BASE] = DP_NVID / DP_MVID_REDUCE,
@@ -419,6 +421,22 @@ static bool plan_scaled_ok(void)
 	       (uint32_t)dm.dec.cap_y + dm.dec.cap_h <= dm.in.t.v_active;
 }
 
+/*
+ * plan_dt_up() - Dt of a height scale-up, inside the room the line buffer leaves
+ * (spec/video/disp_plan.tsv sync_dt_up, sync_dt_drift). The display V total is a
+ * whole number of lines, so over a frame the display runs DV x input lines / shown lines - input V
+ * total lines ahead of the input, at most half a line either way; both ends of the room move with
+ * that, and Dt with them. In 16 bits: the two large terms wrap, their difference is small.
+ */
+static void plan_dt_up(void)
+{
+	plan_load(PI(plan.dv_total));
+	plan_mul(PI(plan.height));
+	plan_scale(PK_DT_DRIFT, PI(plan.win_h));
+	dm.in.plan.dt = (uint16_t)dm.op.val[PV_ACC] + CHIP_SYNC_DT_UP -
+			dm.in.t.v_total * CHIP_SYNC_DT_DRIFT;
+}
+
 uint8_t disp_plan_scaled(const struct video_timing XDATA *t, const struct video_window XDATA *w,
 			 const struct disp_panel_geom XDATA *g,
 			 const struct mode_decision XDATA *dec, struct disp_plan XDATA *plan) BANKED
@@ -446,6 +464,8 @@ uint8_t disp_plan_scaled(const struct video_timing XDATA *t, const struct video_
 	plan_mul(PK_DT_PER_LINE);
 	plan_div(PK_DT_UNIT);
 	dm.in.plan.dt = (uint16_t)dm.op.val[PV_ACC];
+	if (dm.in.plan.win_h > dm.in.plan.height)
+		plan_dt_up();
 	plan_load_long(&dm.dec.dclk_khz);
 	plan_mul(PK_HZ_PER_KHZ);
 	dm.in.plan.dclk_hz = dm.op.val[PV_ACC];

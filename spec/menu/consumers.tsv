@@ -14,6 +14,7 @@ picture	Aspect	aspect	aspect	svc_disp_aspect_set() with the id of the choice (sp
 osd	Rotation	orientation	orientation	svc_osd_orient(): only the OSD turns (Amendment 3); all four in every build (spec/osd/README.md "Rotation")
 picture	Sharpness	sharpness	sharpness	the settings store hands the value to the display service (svc_disp_values()), written in the next vertical blank (design:colour "Sharpness")
 colour	Input range	input_range	input_range	the settings store hands the choice to the display service (svc_disp_values(), spec/colour/range.tsv); the choice index = the stored code
+colour	HDR	hdr	hdr	the store value hdr: the served EDID (svc_audio_values(), spec/video/hdr.md) and the picture of an HDR signal; the row is in the images with the audio output only (spec/osd/menu_audio.tsv)
 colour	Gamma	gamma	gamma	as Input range (spec/colour/README.md); the choice index = the stored code
 colour	Saturation	saturation	saturation	as Input range, 50 = as the picture is
 colour	Hue	hue	hue	as Input range, 50 = as the picture is

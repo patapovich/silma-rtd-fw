@@ -1271,8 +1271,47 @@ static void test_lane_offer(void)
 	regs[DPRX_COMBO_LANES_REG] = 0u;
 }
 
+static bool replies_on(void)
+{
+	return (regs[DPRX_AUX_MODE_REG] & DPRX_AUX_MODE_DP_AUX_AUTO_EN_MASK) != 0u;
+}
+
+/* a long job of the pass (svc_dp_long()): DEFER for a source without a link, until the pass's end
+ */
+static void test_long_pass(void)
+{
+	const uint8_t *st = &dpcd[DPCD_LANE0_1_STATUS];
+
+	start(1000u);
+	svc_dp_long();
+	EXPECT(!replies_on(), "%s", "long job, no link: DEFER");
+	run(1u);
+	EXPECT(replies_on(), "%s", "no write: replies on after the pass");
+	/* a write from before the job: taken by the pass, with the replies off until its answer */
+	src_link();
+	swing = 2u;
+	src_pattern(DPCD_TPS1);
+	svc_dp_long();
+	run(1u);
+	EXPECT(replies_on() && n_cr == 1u && n_replies == 0u && st[0] == 0x11u,
+	       "a write waits: answered (%u set-ups, %u with replies, %02X)", n_cr, n_replies,
+	       st[0]);
+	src_pattern(DPCD_TPS2);
+	run(1u);
+	src_pattern(0u);
+	run(2u);
+	svc_dp_long();
+	EXPECT(replies_on(), "%s", "trained: the replies stay on");
+	start(1000u);
+	tc_st = TYPEC_DETACHED;
+	run(1u);
+	svc_dp_long();
+	EXPECT(replies_on(), "%s", "nothing at the port: nothing to hold");
+}
+
 int main(void)
 {
+	test_long_pass();
 	test_lane_offer();
 	test_stream_popup();
 	test_stream_faults();

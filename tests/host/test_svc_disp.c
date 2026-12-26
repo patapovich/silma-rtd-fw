@@ -63,6 +63,8 @@ bool svc_panel_bl_lit(void)
  */
 #define PAST_FRAMES_MS 160u
 
+static unsigned int n_steps; /* plan steps disp_run() ran */
+
 static void disp_run(uint8_t ev)
 {
 	fake_plan_due = false;
@@ -71,6 +73,7 @@ static void disp_run(uint8_t ev)
 	svc_disp_run(ev);
 	while (fake_plan_due) {
 		fake_plan_due = false;
+		n_steps++;
 		svc_disp_run(EV_DISP_PLAN);
 	}
 }
@@ -945,7 +948,8 @@ static void run_change(uint16_t from, uint8_t form, uint8_t step, const char *wh
 			EXPECT(blank, "%s: the peaking in the blank", what);
 			chip_step = c->arg[0];
 			EXPECT(chip_step == SHARP_OFF ||
-				       (!waits && (chip_form & COLOUR_CSC_LUMA) != 0u),
+				       (!waits &&
+					(chip_form & (COLOUR_CSC_LUMA | COLOUR_CSC_YCC)) != 0u),
 			       "%s: the peaking works on luma", what);
 		} else if (strcmp(c->verb, "colour_contrast") == 0) {
 			EXPECT(blank, "%s: the gains in the blank", what);
@@ -959,7 +963,7 @@ static void run_change(uint16_t from, uint8_t form, uint8_t step, const char *wh
 }
 
 /*
- * design:range: auto follows the source (svc_in.limited) at each show; limited and full override
+ * design:range: auto follows the source (svc_in.fmt) at each show; limited and full override
  * it; a setting change while the picture shows is written at once, out of the picture it waits
  * for the next show; an unknown setting changes nothing
  */
@@ -967,7 +971,7 @@ static void test_range(void)
 {
 	uint16_t mark;
 
-	svc_in.limited = false;
+	svc_in.fmt = 0u;
 	boot_to_active();
 	expect_show(0u, 0u, SHARP_OFF, "auto, full-range source");
 	mark = fake_calls();
@@ -985,7 +989,7 @@ static void test_range(void)
 	EXPECT(fake_find("colour_csc_set", mark) < 0, "no write out of the picture");
 	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
 	publish();
-	svc_in.limited = true; /* after publish(): it writes the whole record */
+	svc_in.fmt = SVC_FMT_LIMITED; /* after publish(): it writes the whole record */
 	disp_run(EV_IN_TIMING);
 	stream_ok();
 	disp_run(EV_TIMER);
@@ -997,7 +1001,7 @@ static void test_range(void)
 	mark = fake_calls();
 	EXPECT_EQ(svc_disp_range_set(RANGE_AUTO), E_OK);
 	run_change(mark, COLOUR_CSC_EXPAND, SHARP_OFF, "auto again");
-	svc_in.limited = false;
+	svc_in.fmt = 0u;
 }
 
 /* the store's Contrast and Sharpness as svc/svc_set.c hands them over */
@@ -1063,7 +1067,7 @@ static void test_sharp(void)
 {
 	uint16_t mark;
 
-	svc_in.limited = false;
+	svc_in.fmt = 0u;
 	boot_to_active();
 	expect_show(0u, 0u, SHARP_OFF, "default at the show");
 	mark = fake_calls();
@@ -1134,6 +1138,52 @@ static void test_sharp(void)
 }
 
 /*
+ * design:ycc: the matrix of a YCbCr input at the show, its range by the setting as for RGB; a
+ * sharpness step finds luma there already: the peaking alone, no conversion changes
+ */
+static void test_ycc(void)
+{
+	static const uint8_t fmt[] = {
+		SVC_FMT_YCC_601 | SVC_FMT_LIMITED,
+		SVC_FMT_YCC_709 | SVC_FMT_LIMITED | SVC_FMT_HALF,
+		SVC_FMT_YCC_2020,
+	};
+	uint16_t mark;
+	uint8_t i;
+
+	for (i = 0u; i < sizeof(fmt); i++) {
+		svc_in.fmt = 0u;
+		boot_to_active();
+		disp_run(EV_IN_LOST);
+		mark = fake_calls();
+		fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+		publish();
+		svc_in.fmt = fmt[i];
+		disp_run(EV_IN_TIMING);
+		stream_ok();
+		disp_run(EV_TIMER);
+		expect_show(mark, fmt[i], SHARP_OFF, "YCbCr at the show");
+		mark = fake_calls();
+		sharp_set(2u);
+		run_change(mark, fmt[i], 2u, "YCbCr, step 2 while shown");
+		EXPECT(fake_find("scaler_double_buffer_ready", mark) < 0, "%s",
+		       "YCbCr, step 2: no conversion");
+		mark = fake_calls();
+		sharp_set(SHARP_OFF);
+		run_change(mark, fmt[i], SHARP_OFF, "YCbCr, off again");
+		mark = fake_calls();
+		value_set(SV_INPUT_RANGE, RANGE_FULL);
+		value_set(SV_INPUT_RANGE, RANGE_LIMITED);
+		run_change(mark, fmt[i] | COLOUR_CSC_EXPAND, SHARP_OFF, "YCbCr, limited");
+		mark = fake_calls();
+		value_set(SV_INPUT_RANGE, RANGE_FULL);
+		run_change(mark, (uint8_t)(fmt[i] & ~COLOUR_CSC_EXPAND), SHARP_OFF, "YCbCr, full");
+		value_set(SV_INPUT_RANGE, RANGE_AUTO);
+	}
+	svc_in.fmt = 0u;
+}
+
+/*
  * svc_disp_values() (the settings store): only a value that differs is written; out of the picture
  * the values wait for the next show
  */
@@ -1144,7 +1194,7 @@ static void test_values(void)
 
 	live[SV_CONTRAST] = CONTRAST_UNITY;
 	live[SV_SHARPNESS] = SHARP_OFF;
-	svc_in.limited = false;
+	svc_in.fmt = 0u;
 	boot_to_active();
 	expect_show(0u, 0u, SHARP_OFF, "the show");
 	mark = fake_calls();
@@ -2125,7 +2175,13 @@ static void test_plan_steps(void)
 
 #if SILMA_DP
 /* the input service of the DP build as far as the display service asks it */
-static uint8_t in_refused; /* svc_input_refused() answer */
+static uint8_t in_refused;  /* svc_input_refused() answer */
+static unsigned int n_long; /* svc_dp_long() calls */
+
+void svc_dp_long(void)
+{
+	n_long++;
+}
 
 uint8_t svc_input_refused(struct mode_decision XDATA *d)
 {
@@ -2178,7 +2234,11 @@ static void test_receiver_refused(void)
 	in_refused = 0u;
 	from = fake_calls();
 	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	n_long = 0u;
+	n_steps = 0u;
 	disp_run(EV_IN_TIMING);
+	EXPECT(n_steps > 2u && n_long == n_steps, "each of %u plan steps holds the DP source (%u)",
+	       n_steps, n_long);
 	stream_ok();
 	disp_run(EV_TIMER);
 	EXPECT(svc_disp_shown() && posted(SVC_OSD, EV_OSD_SIGNAL, from), "%s",
@@ -2200,14 +2260,13 @@ static uint32_t deep_delay(const struct policy_vector *v, bool deep)
 }
 
 /*
- * more than 8 bits a component (spec/video/disp_plan.tsv sync_dt_up_30): the 30-bit line buffer,
- * planned anew also at the held timing; a height scale-up takes the shorter Dt, 1:1 its own
+ * more than 8 bits a component: the 30-bit line buffer, planned anew also at the held timing; the
+ * sync delay stays that of 8 bits, with a height scale-up too (spec/video/disp_plan.tsv sync_dt_up)
  */
 static void test_deep(void)
 {
 	const struct policy_vector *up = NULL;
 	uint32_t plain;
-	uint32_t deep;
 	uint16_t from;
 	size_t i;
 
@@ -2234,9 +2293,7 @@ static void test_deep(void)
 	if (!up)
 		return;
 	plain = deep_delay(up, false);
-	deep = deep_delay(up, true);
-	EXPECT(plain - deep == up->h_total * (3000u - CHIP_SYNC_DT_UP_30) / 1000u,
-	       "%s: 0.35 lines less (%u, %u)", up->id, plain, deep);
+	EXPECT(deep_delay(up, true) == plain, "%s: the same Dt at both depths", up->id);
 	EXPECT(deep_delay(up, false) == plain, "%s", "back at 8 bits: as before");
 }
 #else
@@ -2278,6 +2335,7 @@ int main(void)
 	test_deep();
 	test_values();
 	test_sharp();
+	test_ycc();
 	test_contrast();
 	test_colour_preset();
 	test_colour_srgb();

@@ -81,6 +81,7 @@ bool hdmirx_mac_field_toggled(void);
 bool hdmirx_mac_avi(uint8_t XDATA *pb5) BANKED;
 uint8_t hdmirx_mac_colour_depth(void);
 void hdmirx_mac_video_out(bool on);
+void hdmirx_mac_porch_ycc(void);
 void hdmirx_mac_de_only(void);
 void hdmirx_mac_sync_invert(bool h, bool v);
 uint8_t hdmirx_mac_sync_signs(void);

@@ -138,6 +138,13 @@ bool in_dp_awake(void);
 uint8_t in_dp_lock_step(void);
 
 /**
+ * in_dp_defer() - a long job runs now: a source without a link waits for the next in_dp_lock_step()
+ *
+ * Context: main, after in_dp_answer().
+ */
+void in_dp_defer(void);
+
+/**
  * in_dp_status() - how far the input got
  *
  * Context: main.

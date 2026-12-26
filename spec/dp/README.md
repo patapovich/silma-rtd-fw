@@ -182,6 +182,17 @@ became RBR x4 or fewer lanes). With level 2 it reads five more times. The laptop
 that and was not hit: 27 ms or more from its link setting to pattern 1, 1.5 ms or more to its first status read, 2.4 ms
 or more from one read to the next.
 
+**Long passes.** Level 2 was not enough for every wake in those 55 ms: a source that reads every 0.37 ms reads five
+times inside one decision step, and gives its rate up after the fifth. So each step of the display service's plan begins
+with the AUX replies off (`svc_dp_long()`): the source gets DEFER and asks again, and it reads its status only after
+the pass has taken its write. The pass then turns the replies on and waits up to 1 ms for the source's next write, or a
+source that asks every 0.4 ms could miss the short time between two steps again and again. No hold with a trained
+link or with nothing at the USB-C port. A source that keeps the display in power down is held too: its wake write,
+link setting, pattern and five status reads fit into one step (without that hold 54 of 58). With a source at the port
+that has no link, a plan takes up to 1 ms more per step.
+Fast source, one wake per ms of the 55 ms: 48 of 59 trained at the first try before, 59 with it. It costs
+no interrupt: the write interrupt of the AUX block would do no more (`docs/event_path.md` section 16).
+
 ## Input select (DP builds, `svc/svc_input.c`)
 
 One input is shown at a time; the other one's events are held and its last accepted description kept.

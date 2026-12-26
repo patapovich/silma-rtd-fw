@@ -61,20 +61,30 @@ static struct {
 	uint8_t form;   /* the conversions as written last, COLOUR_CSC_* */
 } IDATA pic;            /* DEBUG DP images have no XDATA left */
 
-/* pic_expand() - the range setting says limited, or auto and the source sends limited range */
-static bool pic_expand(void)
-{
-	return pic.range == RANGE_LIMITED || (pic.range == RANGE_AUTO && svc_in.limited);
-}
+STATIC_ASSERT(SVC_FMT_LIMITED - COLOUR_CSC_EXPAND == 0u && SVC_FMT_YCC - COLOUR_CSC_YCC == 0u &&
+		      SVC_FMT_YCC_601 - COLOUR_CSC_YCC_601 == 0u &&
+		      SVC_FMT_YCC_709 - COLOUR_CSC_YCC_709 == 0u &&
+		      SVC_FMT_YCC_2020 - COLOUR_CSC_YCC_2020 == 0u &&
+		      SVC_FMT_HALF - COLOUR_CSC_HALF == 0u,
+	      "the format bits of an input are those of the conversions");
 
 /*
- * pic_form() - the form of the two colour conversions: 16-235 to 0-255 and the luma form of a
- * sharpness step. The receivers take RGB only (E_FMT_CS), so no other input form exists here.
+ * pic_form() - the form of the two colour conversions: what the input sends, its range by the
+ * setting unless that is auto, and the luma form of a sharpness step, which a YCbCr input has
+ * already
  */
 static uint8_t pic_form(void)
 {
-	return (uint8_t)((pic_expand() ? COLOUR_CSC_EXPAND : 0u) |
-			 (pic.sharp != SHARP_OFF ? COLOUR_CSC_LUMA : 0u));
+	uint8_t form = svc_in.fmt;
+
+	if (pic.range != RANGE_AUTO) {
+		form |= COLOUR_CSC_EXPAND;
+		if (pic.range == RANGE_FULL)
+			form ^= COLOUR_CSC_EXPAND;
+	}
+	if (pic.sharp != SHARP_OFF && (form & COLOUR_CSC_YCC) == 0u)
+		form |= COLOUR_CSC_LUMA;
+	return form;
 }
 
 /* pic_seek() - the next pass looks for a blank, with the whole time again */

@@ -718,7 +718,8 @@ static void test_cursor(void)
 /* a colour value the picture of this image has no use for (lib/colour_image.h) */
 static bool colour_dead(uint8_t row)
 {
-	return !SILMA_COLOUR_USER && row >= SV_COLOUR_TEMP && row <= SV_HUE;
+	return (!SILMA_COLOUR_USER && row >= SV_COLOUR_TEMP && row <= SV_HUE) ||
+	       (!SILMA_HDR_IN && row == SV_HDR);
 }
 
 /* every consumer takes its slot's value; a refusal puts the old value back */
@@ -1133,6 +1134,69 @@ static void test_colour_rows(void)
 	for (i = 0u; i < SV_COUNT; i++)
 		store[i] = sv_default[i];
 	svc_menu_values();
+}
+
+/*
+ * the row HDR of the page Colour settings (spec/video/hdr.md): the images with the page Audio have
+ * it, OK steps it, the choice index is the stored value; the store is its only consumer, so a
+ * refusal keeps the old value. A DEBUG DP image has no HDR picture and refuses the change
+ */
+static void test_hdr(void)
+{
+	uint8_t s = slot_of(MENU_USE_HDR);
+#ifdef BOARD_MENU_PAGE_AUDIO
+	const struct menu_page CODE *pg = &board_menu_pages[BOARD_MENU_PAGE_COLOUR];
+	uint8_t r = 0u;
+	uint8_t v;
+
+	EXPECT(s < BOARD_MENU_SLOTS && MENU_VAL_HDR_OFF == 0u && MENU_VAL_HDR_ON == 1u &&
+		       board_menu_init[s] == sv_default[SV_HDR] && sv_max[SV_HDR] == 1u,
+	       "slot %u: the store's default and range", s);
+	open_page(BOARD_MENU_PAGE_COLOUR);
+	while (r < pg->count && (pg->rows[r].kind != MENU_ROW_ENUM || pg->rows[r].slot != s))
+		r++;
+	while (r < pg->count && osd_menu_row() != r)
+		sample(KEV_DOWN);
+	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_COLOUR && osd_menu_row() == r, "row %u of %u", r,
+	       pg->count);
+	for (v = 1u; v <= 3u; v++) {
+		store_puts = 0u;
+		put_id = SV_NONE;
+		sample(KEV_OK);
+		idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+		if (SILMA_HDR_IN)
+			EXPECT(store_puts == 1u && put_id == SV_HDR && put_v == (v & 1u) &&
+				       put_src == SV_SRC_KEY && osd_val[osd_row(r)] == (v & 1u),
+			       "press %u: %u puts, %u = %u, shows %u", v, store_puts, put_id, put_v,
+			       osd_val[osd_row(r)]);
+		else
+			EXPECT(store_puts == 0u && osd_menu_value(s) == 0u &&
+				       osd_val[osd_row(r)] == 0u,
+			       "press %u without the HDR picture: %u puts, shows %u", v, store_puts,
+			       osd_val[osd_row(r)]);
+	}
+	/* the store refuses (not read yet): the row keeps what it had */
+	v = osd_menu_value(s);
+	put_ret = E_BUSY;
+	sample(KEV_OK);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	put_ret = E_OK;
+	EXPECT(osd_menu_value(s) == v && osd_val[osd_row(r)] == v, "refused: %u, shown %u",
+	       osd_menu_value(s), osd_val[osd_row(r)]);
+	/* a change from elsewhere (a load, the reset) comes to the page, nothing goes back */
+	store_puts = 0u;
+	store[SV_HDR] = v ^ 1u;
+	svc_menu_values();
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_val[osd_row(r)] == (v ^ 1u) && store_puts == 0u, "store %u: shows %u", v ^ 1u,
+	       osd_val[osd_row(r)]);
+	sample(KEV_MENU);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	store[SV_HDR] = sv_default[SV_HDR];
+	svc_menu_values();
+#else
+	EXPECT(s == BOARD_MENU_SLOTS, "%s", "no HDR row");
+#endif
 }
 
 static void test_store_keys(void)
@@ -1569,7 +1633,10 @@ static void walk_page(void)
 				v = osd_menu_value(d->slot);
 				sample(KEV_OK);
 				idle(3u * KEY_DEBOUNCE_PERIOD_MS);
-				EXPECT(osd_menu_value(d->slot) != v || d->max == 0u,
+				/* a DEBUG DP image has no picture for HDR: the row refuses it */
+				EXPECT((osd_menu_value(d->slot) != v) ==
+						       !colour_dead(board_menu_store[d->slot]) ||
+					       d->max == 0u,
 				       "row %u: OK %u changes the choice (stays %u)", r, i, v);
 				/* the page's row shows the choice taken (STYLE.md No silent choice)
 				 */
@@ -1970,6 +2037,7 @@ int main(void)
 	test_contrast();
 	test_colour();
 	test_colour_rows();
+	test_hdr();
 	test_audio();
 	test_store_values();
 	test_store_before_start();

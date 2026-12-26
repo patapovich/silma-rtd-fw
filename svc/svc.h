@@ -299,6 +299,18 @@ void svc_hdmi_run(uint8_t ev);
 #define SVC_HDR_HLG  2u
 #define SVC_HDR_BITS 2u /* the width of the field */
 
+/*
+ * struct svc_in_timing.fmt (the bits of the picture's conversions, ip/colour/csc.h, so
+ * svc_disp hands them on; 0 = the zeroed record is full-range RGB)
+ */
+#define SVC_FMT_LIMITED  0x01u
+#define SVC_FMT_YCC      0x0Cu /* YCbCr by the matrix of one of the three below, else RGB */
+#define SVC_FMT_YCC_601  0x04u
+#define SVC_FMT_YCC_709  0x08u
+#define SVC_FMT_YCC_2020 0x0Cu
+#define SVC_FMT_HALF     0x10u /* YCbCr 4:2:2 */
+#define SVC_FMT_BITS     5u    /* the width of the field */
+
 /**
  * struct svc_in_timing - input timing svc_hdmi publishes (INTERFACES L3: data, not a call)
  * @t: totals, starts, polarities and pixel clock, measured stable; on HDMI the polarities are
@@ -314,10 +326,11 @@ void svc_hdmi_run(uint8_t ev);
  *          and a new measure, cleared when the mute ends, on a loss and on a DVI input
  * @pic_aspect: picture aspect field of the AVI infoframe as read (POLICY_PIC_*: M1:M0 of CTA-861 in
  *              bits 5:4; POLICY_PIC_NONE without an AVI, on a DVI or DP input; design:aspect)
- * @limited: the source sends limited-range RGB (16-235): the AVI Q1:Q0 field, else the default of
- *           the video format (CTA-861: every VIC but 0 and 1); false on a DVI input; on DP the
- *           range bit of the stream attributes
- *           (design:range; svc_disp expands it when the range setting is auto)
+ * @fmt: SVC_FMT_*: what a pixel of the source means. SVC_FMT_LIMITED for RGB: the AVI Q1:Q0 field,
+ *       else the default of the video format (CTA-861: every VIC but 0 and 1); on DP the range bit
+ *       of the stream attributes; never on a DVI input (design:range; svc_disp expands it when the
+ *       range setting is auto). For YCbCr (design:ycc): the AVI YQ1:YQ0 field, and the matrix by
+ *       its colorimetry fields
  * @hdr: SVC_HDR_*: the transfer function of the source's DRM InfoFrame while the setting HDR is On
  *       (design:hdr); it can change under a shown picture, without an input event: EV_SET_PICTURE
  * @hdr_held: DEBUG: C5 49 COLOUR_HDR_IN set @hdr, the receiver leaves it
@@ -335,7 +348,7 @@ void svc_hdmi_run(uint8_t ev);
  *        (SVC_IN_DEEP(); the HDMI receiver refuses deep colour, so its copy stays false)
  *
  * Written by svc_hdmi, before it posts EV_IN_TIMING (@t, @w, @pixel_rep, @field, @pic_aspect,
- * @limited, @known, @src_polarity) or EV_IN_AVMUTE (@avmute) to SVC_DISP, @known also at
+ * @fmt, @known, @src_polarity) or EV_IN_AVMUTE (@avmute) to SVC_DISP, @known also at
  * EV_IN_LOST. In a DP build the receivers write their own copies (svc_in_hdmi, svc_in_dp:
  * @pixel_rep 1, @avmute false) and the input service (svc/svc_input.c) copies the shown input's
  * into svc_in before it posts the event, and clears @known when nothing is shown. Read by svc_disp
@@ -348,7 +361,7 @@ struct svc_in_timing {
 	uint8_t field;
 	bool avmute;
 	uint8_t pic_aspect;
-	uint8_t limited : 1;
+	uint8_t fmt : SVC_FMT_BITS;
 	uint8_t hdr : SVC_HDR_BITS;
 #if SILMA_STUDY
 	uint8_t hdr_held : 1;
@@ -1050,6 +1063,7 @@ void svc_dp_rx_off(void) BANKED;
 #define svc_dp_rx_off() ((void)0) /* only the debug slave's peek gate needs it */
 #endif
 void svc_dp_replug(void) BANKED; /* images with the audio output */
+void svc_dp_long(void) BANKED;
 uint8_t svc_dp_idle(void) BANKED;
 uint8_t svc_dp_trains(void) BANKED;
 struct mode_decision;
@@ -1171,6 +1185,15 @@ uint8_t svc_input_dp_retrain(void) BANKED;
  * Context: main (the kernel's pass).
  */
 inline void svc_dp_pass(void)
+{
+}
+
+/**
+ * svc_dp_long() - build without the DP receiver: no source to hold
+ *
+ * Context: main.
+ */
+inline void svc_dp_long(void)
 {
 }
 

@@ -349,7 +349,8 @@ static uint8_t values_put(uint8_t s)
 	uint8_t err;
 
 	/* the store of such an image keeps the value, but its picture has no use for it */
-	if (!SILMA_COLOUR_USER && row >= SV_COLOUR_TEMP && row <= SV_HUE)
+	if ((!SILMA_COLOUR_USER && row >= SV_COLOUR_TEMP && row <= SV_HUE) ||
+	    (!SILMA_HDR_IN && row == SV_HDR))
 		return E_ARG;
 	err = values_apply(s);
 	if (err != E_OK)

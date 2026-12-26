@@ -421,7 +421,7 @@
 #define OSD_PG_ROW_SETTINGS_RESET_ALL_SETTINGS 5u
 #define OSD_PG_ROW_NOSIG_INPUT                 0u
 #define OSD_PG_ROW_COLOUR_INPUT_RANGE          1u
-#define OSD_PG_ROW_COLOUR_GAMMA                2u
+#define OSD_PG_ROW_COLOUR_GAMMA                3u
 #define OSD_PG_ROW_LED_PRESET                  1u
 #define OSD_PG_ROW_LED_STATE                   2u
 #define OSD_PG_ROW_LED_COLOUR                  3u
@@ -430,6 +430,7 @@
 #define OSD_PG_ROW_LED_SWAP_COLOURS            6u
 #define OSD_PG_ROW_MENU_INPUT                  2u
 #define OSD_PG_ROW_DETAILS_INPUT               1u
+#define OSD_PG_ROW_COLOUR_HDR                  2u
 #define OSD_PG_ROW_AUDIO_AUDIO                 1u
 #define OSD_PG_ROW_AUDIO_MUTE                  3u
 #define OSD_PG_RANGE_TIMING                    0u
@@ -460,7 +461,7 @@
 #define OSD_PG_TEXT_FIRST_SHIFT 3u
 #define OSD_PG_TEXT_RUN_MASK    0x07u
 /* distinct tiles of all pages, 2 bits per pixel, 24 x 36 [OF-OSD-MBITPACK OF-OSD-BIGCELL] */
-#define OSD_TILE_COUNT 641u
+#define OSD_TILE_COUNT 642u
 /* packed tile bytes, plane chunks (4 sub-glyphs x 2), turn pairing [pack_tile_2bit] */
 #define OSD_TILE_BYTES       216u
 #define OSD_TILE_CHUNKS      8u
@@ -471,7 +472,7 @@
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 4815u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
-#define OSD_TILE_PACKED_BYTES 29647u
+#define OSD_TILE_PACKED_BYTES 29860u
 /*
  * the tile pool, whole tiles filled bank after bank, behind them in the last bank the large map
  * images of the programs (spill_secs): code bank OSD_TILE_POOL_BANK (osd_tile_pool,
@@ -482,14 +483,14 @@
  */
 #define OSD_TILE_STREAM_BANK 2u
 #define OSD_TILE_POOL_BANK   3u
-#define OSD_TILE_POOL_BYTES  18168u
-#define OSD_TILE_POOL_SIZE   18168u
+#define OSD_TILE_POOL_BYTES  18159u
+#define OSD_TILE_POOL_SIZE   18159u
 #define OSD_TILE_POOL4_BANK  4u
-#define OSD_TILE_POOL4_BYTES 11612u
-#define OSD_TILE_POOL4_SIZE  11612u
+#define OSD_TILE_POOL4_BYTES 11616u
+#define OSD_TILE_POOL4_SIZE  11616u
 #define OSD_TILE_POOL7_BANK  7u
-#define OSD_TILE_POOL7_BYTES 1743u
-#define OSD_TILE_POOL7_SIZE  1743u
+#define OSD_TILE_POOL7_BYTES 1958u
+#define OSD_TILE_POOL7_SIZE  1958u
 /* zero-run control byte: c >= this = c - 0x7F zeros, else c + 1 literals [zr_pack] */
 #define OSD_TILE_ZR_RUN 0x80u
 
@@ -584,8 +585,8 @@ uint8_t osd_pool7_read(void) BANKED;
  */
 #define OSD_GLYPH_COUNT 85u
 #define OSD_GLYPH_BYTES 9681u
-#define OSD_TEXT_COUNT  136u
-#define OSD_TEXT_BYTES  2010u
+#define OSD_TEXT_COUNT  137u
+#define OSD_TEXT_BYTES  2018u
 #define OSD_TEXT_LEAD   8u
 /* record byte offsets, bytes before the columns / letters, bytes of a letter in a text record */
 #define OSD_GLYPH_AT_COLS 0u

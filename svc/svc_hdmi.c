@@ -802,6 +802,8 @@ static void rx_verify_lanes(void)
 static void rx_video_on(void)
 {
 	hdmirx_mac_video_out(true);
+	if ((rx.avi[AVI_COLOUR_BYTE] & AVI_COLOUR_MASK) != AVI_COLOUR_RGB)
+		hdmirx_mac_porch_ycc();
 	hdmirx_mac_de_only(); /* before the measure: key P02.A7.de_only */
 	hr_flags((uint8_t)(HRF_LINK | (rx.signal == HDMIRX_SIGNAL_HDMI ? HRF_HDMI : 0u)), 0u);
 	hr_time(HR_T_INPUT);
@@ -809,8 +811,9 @@ static void rx_video_on(void)
 }
 
 /*
- * AVI: RGB only; general control packet: 8 bpc or none (M1b, design state table). E_OK, the refusal
- * or E_PKT (no AVI since the last detection restart)
+ * AVI: RGB, YCbCr 4:4:4 or 4:2:2 (design:ycc); general control packet: 8 bpc or none (a 4:2:2
+ * source sends its 12 bits in the same 24, without a depth code). E_OK, the refusal or E_PKT (no
+ * AVI since the last detection restart)
  */
 static uint8_t rx_format(void)
 {
@@ -821,7 +824,7 @@ static uint8_t rx_format(void)
 	hr_avi(rx.avi);
 	bpc = hdmirx_mac_colour_depth();
 	hr_put8(HR_BPC, bpc);
-	if ((rx.avi[AVI_COLOUR_BYTE] & AVI_COLOUR_MASK) != AVI_COLOUR_RGB)
+	if ((rx.avi[AVI_COLOUR_BYTE] & AVI_COLOUR_MASK) == AVI_COLOUR_MASK)
 		return E_FMT_CS;
 	if (bpc != HDMIRX_BPC_UNKNOWN && bpc != HDMIRX_BPC_8)
 		return E_FMT_DEPTH;
@@ -833,7 +836,9 @@ static void rx_verify_packets(void)
 	uint8_t err;
 
 	if (rx.signal != HDMIRX_SIGNAL_HDMI) {
-		/* DVI: no AVI: no repetition, no picture aspect (not the last HDMI source's) */
+		/* DVI: no AVI: RGB, no repetition, no picture aspect (not the last HDMI source's)
+		 */
+		rx.avi[AVI_COLOUR_BYTE] = AVI_COLOUR_RGB;
 		rx.avi[AVI_REPEAT_BYTE] = 0u;
 		rx.avi[AVI_PIC_BYTE] = 0u;
 		rx_video_on(); /* DVI: RGB 8 bpc by definition */
@@ -1073,10 +1078,10 @@ static void rx_publish(void)
 	SVC_IN_HDMI.pixel_rep = (uint8_t)((rx.avi[AVI_REPEAT_BYTE] & AVI_REPEAT_MASK) + 1u);
 	SVC_IN_HDMI.field = rx.field;
 	SVC_IN_HDMI.pic_aspect = (uint8_t)(rx.avi[AVI_PIC_BYTE] & AVI_PIC_MASK);
-	/* design:range: a DVI input sends no AVI and is full */
-	SVC_IN_HDMI.limited = false;
+	/* design:range: a DVI input sends no AVI and is full-range RGB */
+	SVC_IN_HDMI.fmt = 0u;
 	if (rx.signal == HDMIRX_SIGNAL_HDMI)
-		SVC_IN_HDMI.limited = svc_hdmi_avi_limited(rx.avi);
+		SVC_IN_HDMI.fmt = svc_hdmi_avi_fmt(rx.avi);
 	if (rx.signal == HDMIRX_SIGNAL_HDMI)
 		svc_hdmi_glitch_hdr();
 	else

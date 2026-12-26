@@ -2787,7 +2787,6 @@ BANK5_SRCS := \
 	lib/info_calc.c \
 	ip/scaler/scaler.c \
 	svc/svc_disp_pic.c \
-	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/dither.c \
@@ -2832,6 +2831,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
@@ -3087,7 +3087,6 @@ BANK5_SRCS := \
 	lib/info_calc.c \
 	ip/scaler/scaler.c \
 	svc/svc_disp_pic.c \
-	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/dither.c \
@@ -3132,6 +3131,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
@@ -5538,7 +5538,6 @@ BANK5_SRCS := \
 	lib/info_calc.c \
 	ip/scaler/scaler.c \
 	svc/svc_disp_pic.c \
-	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/dither.c \
@@ -5583,6 +5582,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \

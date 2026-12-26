@@ -32,14 +32,14 @@
 /*
  * limits of the state. Value slots: one byte each; 33 = the 32 value rows of the menu
  * pages (Picture 5, Colour settings 4, White balance 7, LED 6, Menu 5, Settings 5) and the input
- * select of the DP builds (spec/osd/menu_dp.tsv), 36 = those 33 and the three of the page Audio in
- * the images that have it
+ * select of the DP builds (spec/osd/menu_dp.tsv), 37 = those 33, the row HDR and the three of the
+ * page Audio in the images that have them
  * (spec/osd/menu_audio.tsv). Back stack depth: 4 pages (the list of pages, a page and two levels
  * below it); the host test refuses page links that go deeper (tests/host/osd_menu_check.h). Pages:
  * at most 16 (one bit each in that check).
  */
 #if SILMA_AUDIO_OUT
-#define MENU_SLOTS 36u
+#define MENU_SLOTS 37u
 #else
 #define MENU_SLOTS 33u
 #endif

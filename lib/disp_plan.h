@@ -130,7 +130,8 @@ struct mode_decision; /* lib/mode_policy.h */
  *
  * The capture is the decision's crop of the measured window, the display shows the window at its
  * place on the panel, and the frame-sync distance is the decision's Dt (the normal branch of
- * design:mode-policy; scale values as the reference's). Context:
+ * design:mode-policy; scale values as the reference's), with a height scale-up
+ * the chip's own (CHIP_SYNC_DT_UP, chip_cfg.h). Context:
  * main only (file scratch union); BANKED: code bank 1, called through the bank trampoline
  * (docs/banking.md), never from an ISR.
  *
