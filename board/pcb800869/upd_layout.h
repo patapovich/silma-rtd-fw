@@ -47,8 +47,11 @@
  * stage_a_start)
  */
 #define UPDL_STAGE_A_START 0xC0000UL
-/* bytes of staging slot A (spec/board/pcb800869_update.tsv stage_a_size) */
-#define UPDL_STAGE_A_SIZE 0x40000UL
+/*
+ * bytes of staging slot A (ends below the two calibration sectors)
+ * (spec/board/pcb800869_update.tsv stage_a_size)
+ */
+#define UPDL_STAGE_A_SIZE 0x3E000UL
 /*
  * staging slot B (below the settings sectors) (spec/board/pcb800869_update.tsv
  * stage_b_start)

@@ -684,8 +684,8 @@ static void disp_on_lost(void);
 
 /*
  * EV_IN_TIMING: the same timing at the same line rate (and the same AVI picture aspect,
- * design:aspect, and the same line-buffer format) returns without a DPLL or stream write (fast
- * path); another one is a stream update: new plan, DPLL in place, stream, no link training
+ * design:aspect, and the same depth, SVC_IN_DEPTH_SAME()) returns without a DPLL or stream write
+ * (fast path); another one is a stream update: new plan, DPLL in place, stream, no link training
  * (design:boot-fast-path, design:rx-rules state never-write). N30 and N60 differ
  * only in the line rate, so video_timing_same() alone took the fast path on a rate change
  */
@@ -704,8 +704,7 @@ static void disp_on_timing(void)
 	}
 	/* planned read where used, not kept: a bool local took internal RAM (DEBUG LAB link) */
 	if (disp.state == DS_HOLD && disp.planned && !disp.aspect_due &&
-	    disp.in.pic_aspect == svc_in.pic_aspect &&
-	    SVC_IN_DEEP(disp.in) == SVC_IN_DEEP(svc_in) &&
+	    disp.in.pic_aspect == svc_in.pic_aspect && SVC_IN_DEPTH_SAME(disp.in, svc_in) &&
 	    video_timing_same_rate(&svc_in.t, &disp.in.t)) {
 		disp_return();
 		return;

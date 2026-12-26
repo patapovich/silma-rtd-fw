@@ -21,6 +21,9 @@ static const uint8_t CODE temp_cut[][COLOUR_PRESET_CHANNELS] = COLOUR_TEMP_CUTS;
 STATIC_ASSERT(sizeof(temp_cut) == (COLOUR_TEMP_MAX - COLOUR_TEMP_MIN + 1u) * COLOUR_PRESET_CHANNELS,
 	      "a row for every colour temperature");
 
+/* CALIBRATED counts as Native here: it has no gain cut and no colour temperature of its own */
+#define SEED(preset) ((preset) < COLOUR_PRESETS ? (preset) : COLOUR_PRESET_NATIVE)
+
 /* the gains of the presets (sRGB: its white is in its matrix) */
 static const uint8_t CODE seed_cut[COLOUR_PRESETS][COLOUR_PRESET_CHANNELS] = {
 	COLOUR_PRESET_CUT_NATIVE, COLOUR_PRESET_CUT_NEUTRAL, COLOUR_PRESET_CUT_WARM,
@@ -34,10 +37,10 @@ STATIC_ASSERT(SV_GAIN_BLUE - SV_GAIN_RED + 1u == COLOUR_PRESET_CHANNELS &&
 uint8_t svc_vcp_preset(uint8_t id, uint8_t preset) BANKED
 {
 	if (id == SV_COLOUR_TEMP)
-		return preset_temp[preset];
+		return preset_temp[SEED(preset)];
 	if (id >= SV_BLACK_RED)
 		return CONTRAST_BLACK_ZERO;
-	return (uint8_t)(U8_MAX - seed_cut[preset][id - SV_GAIN_RED]);
+	return (uint8_t)(U8_MAX - seed_cut[SEED(preset)][id - SV_GAIN_RED]);
 }
 
 void svc_vcp_user(uint8_t XDATA *live, uint8_t id, uint8_t v) BANKED
@@ -45,7 +48,8 @@ void svc_vcp_user(uint8_t XDATA *live, uint8_t id, uint8_t v) BANKED
 	uint8_t i;
 	uint8_t preset = live[SV_COLOUR];
 
-	if (preset < COLOUR_PRESETS) {
+	if (preset != COLOUR_PRESET_USER) {
+		preset = SEED(preset);
 		/* the first change moves one value, not the whole picture */
 		for (i = 0u; i < COLOUR_PRESET_CHANNELS; i++) {
 			live[SV_GAIN_RED + i] = (uint8_t)(U8_MAX - seed_cut[preset][i]);

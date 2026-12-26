@@ -9,3 +9,5 @@ flash	0x00000	0x100000	5E6014	part	-
 protect	0xBB000	0x1000	-	settings	allow
 protect	0xBC000	0x1000	-	settings	allow
 protect	0xBF000	0x1000	-	hdcp_key	refuse
+protect	0xFE000	0x1000	-	calib	allow
+protect	0xFF000	0x1000	-	calib	allow

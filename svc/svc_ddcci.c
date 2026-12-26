@@ -18,6 +18,7 @@
 #include "kernel/k.h"
 #include "kernel/kshared.h"
 #include "svc/svc.h"
+#include "svc/svc_calib.h"
 #include "svc/svc_upd.h"
 #include "svc/svc_vcp.h"
 
@@ -76,8 +77,8 @@ STATIC_ASSERT(DDCCI_QUIET_MS > DDCCI_WINDOW_MS && DDCCI_QUIET_MS > DDCCI_DBG_MS,
 #define SHARE_DBG 0u /* slave 0 at 0x35: the debug protocol, INT1 (the boot mode) */
 #define SHARE_CI  1u /* slave 0 at 0x37: DDC/CI, polled here */
 
-STATIC_ASSERT(MCCS_REPLY_MAX >= MCCS_VCP_REPLY_SIZE, "the reply buffer takes every reply");
-STATIC_ASSERT(MCCS_REPLY_MAX >= MCCS_NULL_REPLY_SIZE, "the reply buffer takes the null message");
+STATIC_ASSERT(DBGSLAVE_CI_DEPTH >= MCCS_VCP_REPLY_SIZE, "the reply buffer takes every reply");
+STATIC_ASSERT(DBGSLAVE_CI_DEPTH >= MCCS_NULL_REPLY_SIZE, "the reply buffer takes the null message");
 
 /**
  * struct ddcci_svc - DDC/CI service state
@@ -96,11 +97,11 @@ STATIC_ASSERT(MCCS_REPLY_MAX >= MCCS_NULL_REPLY_SIZE, "the reply buffer takes th
  * @windows: CI turns opened since boot
  * @busy: switches to CI put off by an open 0x35 command or a C5 05 pause
  * @n: bytes of the last host write in dbgslave_ci_buf
- * @out: the reply
+ * @out: the reply, never longer than the slave's buffer (capabilities: MCCS_CAPS_CHUNK_FOR())
  * @req: the checked request
  * @reqs: requests answered or applied since boot
  * @drops: requests dropped (checksum, length, unknown opcode, too long)
- * @st: timing report scratch: status
+ * @st: scratch: the result of the request check, the status of the timing report
  * @h: line rate (10 Hz)
  * @v: frame rate (0.01 Hz)
  * @vf: the frame rate inputs and scratch of mccs_vfreq() (vf.tot = h_total x v_total); after it
@@ -124,7 +125,7 @@ struct ddcci_svc {
 	uint16_t windows;
 	uint16_t busy;
 	uint8_t n;
-	uint8_t out[MCCS_REPLY_MAX];
+	uint8_t out[DBGSLAVE_CI_DEPTH];
 	struct mccs_req req;
 	uint16_t reqs;
 	uint16_t drops;
@@ -140,7 +141,7 @@ struct ddcci_svc {
 
 /* fixed XDATA X_DDCCI_SVC (spec/settings/README.md "State block"): EV_START clears it first */
 static struct ddcci_svc XDATA __at(X_DDCCI_SVC) ddcci;
-STATIC_ASSERT(sizeof(struct ddcci_svc) <= X_HDMI_HR - X_DDCCI_SVC, "DDC/CI state fits its block");
+STATIC_ASSERT(sizeof(struct ddcci_svc) <= X_CALIB_SVC - X_DDCCI_SVC, "DDC/CI state fits its block");
 
 /* crt0 does not clear the state block: every boot starts from zero */
 static void state_clear(void)
@@ -201,7 +202,7 @@ static uint8_t get_vcp(void)
 	else if (!SILMA_HDMI_ONLY && sv_vcp[r].code == VCP_INPUT_SOURCE)
 		cur = svc_input_named(); /* the place of its code in the list */
 	/* under a preset the user colours answer what it has */
-	if (SV_IS_USER(sv_vcp[r].index) && svc_set_get(SV_COLOUR) < COLOUR_PRESETS)
+	if (SV_IS_USER(sv_vcp[r].index) && svc_set_get(SV_COLOUR) != COLOUR_PRESET_USER)
 		cur = svc_vcp_preset(sv_vcp[r].index, svc_set_get(SV_COLOUR));
 	if (SV_VCP_LISTED(sv_vcp[r].code))
 		cur = SV_VCP_CODE(sv_vcp[r].code, cur); /* the stored value is in its range */
@@ -276,6 +277,10 @@ static void set_vcp(void)
 		for (v = 0u; v <= vcp_max(r); v++)
 			if (SV_VCP_CODE(sv_vcp[r].code, v) == ddcci.req.value)
 				break;
+		/* only with a table: Get tells the host whether it was taken */
+		if (SILMA_CALIB && sv_vcp[r].code == VCP_COLOUR_PRESET &&
+		    v == COLOUR_PRESET_CALIBRATED && svc_calib_table() == 0u)
+			return;
 	}
 	(void)svc_set_put(sv_vcp[r].index, v, SV_SRC_DDC);
 }
@@ -308,8 +313,20 @@ static void serve(void)
 {
 	uint8_t len = 0u;
 
-	if (ddcci.n > DBGSLAVE_CI_DEPTH ||
-	    mccs_parse(dbgslave_ci_sub, dbgslave_ci_buf, ddcci.n, &ddcci.req) != E_OK) {
+	ddcci.st = E_ARG;
+	if (ddcci.n <= DBGSLAVE_CI_DEPTH)
+		ddcci.st = mccs_parse(dbgslave_ci_sub, dbgslave_ci_buf, ddcci.n, &ddcci.req);
+	if (ddcci.st == E_OPCODE) {
+		/* a message of the calibration table (spec/ddcci/README.md "Calibration table") */
+		len = svc_calib_serve();
+		if (len != SVC_CALIB_NOT_MINE) {
+			ddcci.reqs++;
+			if (len != 0u)
+				dbgslave_ci_reply(dbgslave_ci_buf, len);
+			return;
+		}
+	}
+	if (ddcci.st != E_OK) {
 		/* layout L1b: a well-formed request of no lib/mccs opcode may be an update message
 		 */
 		if (svc_upd_serve(ddcci.n))
@@ -335,7 +352,11 @@ static void serve(void)
 				      MCCS_CAPS_CHUNK_FOR(DBGSLAVE_CI_DEPTH));
 		break;
 	default:
-		/* MCCS_OP_SAVE: accepted, no flash write (BLD.DDC: the OSD saves) */
+		/*
+		 * MCCS_OP_SAVE: accepted; no value is saved (BLD.DDC: the OSD saves), an uploaded
+		 * calibration table is committed
+		 */
+		svc_calib_commit();
 		break;
 	}
 	if (len != 0u)
@@ -472,6 +493,7 @@ void svc_ddcci_run(uint8_t ev) BANKED
 		ddcci.int1 = st_blk[ST_INT1 + 1u];
 		/* not last: a BANKED call there ends in sdcc_banked_jump (docs/banking.md) */
 		svc_upd_start();
+		svc_calib_start();
 		k_timer_start(TMR_DDCCI, DDCCI_POLL_MS);
 		return;
 	}
@@ -491,6 +513,7 @@ void svc_ddcci_run(uint8_t ev) BANKED
 	if (svc_set_cut_poll() < SET_ARM_STEPS)
 		return;
 	svc_upd_tick();
+	svc_calib_tick();
 	if (dbgslave_edid_read())
 		ddcci.edid = 1u;
 	if (ddcci.mode == SHARE_CI)

@@ -1740,6 +1740,89 @@ static void test_gamma_choices(void)
 	}
 }
 
+/* a host value of a test curve for channel @ch, point @i */
+static uint16_t cal_value(uint8_t t, uint8_t ch, unsigned int i)
+{
+	static const double g[CHANNELS] = { 2.25, 2.18, 2.12 };
+	static const double top[CHANNELS] = { 1.0, 0.95, 0.88 };
+
+	if (t == 0u)
+		return (uint16_t)(257u * i);
+	if (t == 1u)
+		return (uint16_t)(65535u - 257u * i);
+	if (t == 2u) /* up and down over the whole range */
+		return (i ^ ch) & 1u ? 0xFFFFu : 0u;
+	return (uint16_t)(top[ch] * pow(law(0.0, i / 255.0), 1.0 / g[ch]) * 65535.0 + 0.5);
+}
+
+/* the stored calibration table: every node against whole-number arithmetic of its own */
+static void test_calibrated(void)
+{
+	uint8_t p[COLOUR_CAL_PART_POINTS * 2u];
+	uint8_t cuts[3] = { 9u, 9u, 9u };
+	uint8_t t, ch, r;
+	uint32_t a, b;
+	unsigned int i, k, part;
+
+	for (t = 0u; t < 4u; t++) {
+		model_reset();
+		srgb_at = SRGB_OFF;
+		for (part = 0u; part < CHANNELS * COLOUR_CAL_PARTS; part++) {
+			CHECK(colour_srgb_load(COLOUR_TABLES_CAL_A, part & 1u) ==
+			      COLOUR_LOAD_POINTS + part);
+			colour_srgb_set(COLOUR_TABLES_CAL_A); /* half loaded: stays off */
+			for (i = 0u; i < COLOUR_CAL_PART_POINTS; i++) {
+				k = cal_value(t, (uint8_t)(part / COLOUR_CAL_PARTS),
+					      part % COLOUR_CAL_PARTS * COLOUR_CAL_PART_POINTS + i);
+				p[2u * i] = (uint8_t)(k >> 8);
+				p[2u * i + 1u] = (uint8_t)k;
+			}
+			r = colour_srgb_points(p);
+			CHECK(r == (part == CHANNELS * COLOUR_CAL_PARTS - 1u ? COLOUR_LOAD_READY :
+									       COLOUR_LOAD_MORE));
+			CHECK(!colour_gamma_is_on());
+		}
+		settle();
+		CHECK(gamma_bytes == CHANNELS * TABLE_BYTES && outside == 0u);
+		CHECK(latch_ptr == 0u && ig_opens == 0u && mx_ptr == 0u);
+		for (ch = 0u; ch < CHANNELS; ch++) {
+			for (k = 0u; k < COLOUR_GAMMA_NODES; k++) {
+				a = cal_value(t, ch, k / 4u < 255u ? k / 4u : 255u);
+				b = cal_value(t, ch, k / 4u < 255u ? k / 4u + 1u : 255u);
+				a = (a - a / 256u) / 4u;
+				b = (b - b / 256u) / 4u;
+				a = ((4u - k % 4u) * a + k % 4u * b + 2u) / 4u;
+				CHECK(node_at(ch, (uint16_t)k) == a);
+				if (t == 0u)
+					CHECK(a == (k < 1020u ? 16u * k : 16320u));
+			}
+		}
+		CHECK(colour_srgb_load(COLOUR_TABLES_CAL_A, false) == COLOUR_LOAD_READY);
+		colour_srgb_set(COLOUR_TABLES_CAL_B); /* not this table */
+		CHECK(!colour_gamma_is_on());
+		colour_srgb_set(COLOUR_TABLES_CAL_A);
+		settle();
+		CHECK(colour_gamma_is_on() && !colour_ig_is_on() && !colour_matrix_is_on());
+		CHECK(colour_srgb_load(COLOUR_TABLES_CAL_B, false) == COLOUR_LOAD_CLEAR);
+		colour_srgb_set(COLOUR_TABLES_NONE);
+		CHECK(!colour_gamma_is_on());
+	}
+	/* another table half way: from its first part; so for a gamma choice after a part */
+	CHECK(colour_srgb_load(COLOUR_TABLES_CAL_A, false) == COLOUR_LOAD_POINTS);
+	CHECK(colour_srgb_points(p) == COLOUR_LOAD_MORE);
+	CHECK(colour_srgb_load(COLOUR_TABLES_CAL_B, false) == COLOUR_LOAD_POINTS);
+	CHECK(colour_srgb_points(p) == COLOUR_LOAD_MORE);
+	model_reset();
+	while (colour_srgb_load(COLOUR_TABLES_LOW, false) == COLOUR_LOAD_MORE)
+		;
+	settle();
+	CHECK(nodes_fnv(COLOUR_BLUE) == gamma_vec_fnv[0]);
+	colour_gamma_cuts(cuts, COLOUR_TABLES_CAL_A);
+	colour_gamma_cuts(cuts, COLOUR_TABLES_CAL_B);
+	CHECK(cuts[0] == 9u && cuts[1] == 9u && cuts[2] == 9u);
+	srgb_at = SRGB_OFF;
+}
+
 static void test_srgb(void)
 {
 	uint8_t lb[COLOUR_PCM_LATCH_NODES * 2u];
@@ -1962,6 +2045,7 @@ static void test_sathue(void)
 
 int main(void)
 {
+	test_calibrated();
 	test_srgb();
 	test_gamma_choices();
 	test_hdr_chain();

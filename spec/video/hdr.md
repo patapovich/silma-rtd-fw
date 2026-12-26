@@ -56,7 +56,7 @@ Two fields beside the ones of `spec/video/avi_fields.tsv`: data byte 2 bits 7:6 
 byte 3 bits 6:4 (EC2:EC0, 101 = BT.2020 Y'CC, 110 = BT.2020 RGB or YCbCr). They pick the matrix of a YCbCr signal
 (`design:ycc`), not the tone map: PQ and HLG are with BT.2020 primaries, so the transfer function alone selects the gamut matrix BT.2020 -> panel.
 
-## Receiver capture (open: OF-HDR-SLOT)
+## Receiver capture
 
 The HDMI receiver keeps the AVI InfoFrame in its packet memory (read through P02.CD / P02.CE). For other packet types
 it has four reserved packet slots whose type is programmable: P02.CA port 0x43 (slot 0), 0x44 (slot 1), 0xA4
@@ -64,7 +64,7 @@ it has four reserved packet slots whose type is programmable: P02.CA port 0x43 (
 General Control Packet) and never writes slots 2 and 3. Slot 3 takes the DRM InfoFrame, type 0x87.
 The interrupt enables are port 0xB5 bits 3:0; Silma polls instead.
 
-Packet memory (belief until the bench reads a known DRM InfoFrame, OF-HDR-SLOT):
+Packet memory (of slot 3 the status, version and EOTF bytes are proven; the rest is belief):
 
 | area | addresses | content |
 |---|---|---|
@@ -81,7 +81,8 @@ sending is seen as stopped; a source that ends HDR sends EOTF 0. The deep colour
 ## Bit depth (OF-HDR-DEPTH)
 
 Most HDR sources send 10 bits per component (HDMI deep colour). Silma's receiver accepts 8 bits and its EDID declares
-no deep colour; the DEBUG images with the bench studies also take 10 and 12 bits (`design:hdmi-deep`), not proven on a board. First stage (recommendation taken): HDR On at 8 bits per component (sources
+no deep colour; the DEBUG images with the bench studies also take 10 and 12 bits (`design:hdmi-deep`; 10 bits shown right on the board,
+). First stage (recommendation taken): HDR On at 8 bits per component (sources
 that support it, e.g. the bench Pi with max bpc 8); once a board has shown 10 bits, every image gets the path and
 the HDMI vendor block also declares 30-bit colour with HDR On.
 
@@ -181,9 +182,8 @@ matrix_*, pcm_latch_*; `spec/colour/curves.tsv` lin_*):
 - Tone map table: C5 49-style DEBUG load on the Pi patterns, D CRC = model (no HDR source needed); the linear-light
   chain the same way, against the values without the matrix and of the first stage.
 - Receiver: a source sends the DRM InfoFrame with a known EOTF and luminance; a DEBUG copy of the slot memory equals
-  it (closes OF-HDR-SLOT). The bench Pi cannot be that source: its HDMI output (Pi 3 A+, vc4 KMS) has no HDR
-  metadata, colorimetry or bit depth property. The bench laptop's HDMI output can send it, at 8 and 10 bits (driver state
-  read without a cable; no board has received it); a Pi 4 / Pi 5 should. A MiSTer sends 8 bits as far as our notes know.
+  it, or the picture follows the source (done). The bench Pi cannot be that source: its HDMI output (Pi 3 A+, vc4 KMS) has no HDR
+  metadata, colorimetry or bit depth property. The bench laptop's HDMI output sends it, at 8 and 10 bits; a Pi 4 / Pi 5 should. A MiSTer sends 8 bits as far as our notes know.
 - The chain of the setting: `C5 49 1F v` (COLOUR_HDR_IN, DEBUG images) publishes the transfer function v by hand; the path from
   there on is that of a source, and the D CRC follows from the generator's tables (`--hdr`, `--ig`).
 - EDID: host test of the generated EDID with On / Off; the bench reads the EDID back.

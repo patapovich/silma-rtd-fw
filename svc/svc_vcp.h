@@ -20,7 +20,7 @@
 /**
  * svc_vcp_preset() - what a colour preset has for a value of the user colours
  * @id: SV_COLOUR_TEMP .. SV_BLACK_BLUE
- * @preset: a preset below COLOUR_PRESETS
+ * @preset: any preset but COLOUR_PRESET_USER
  *
  * Context: main context; BANKED: code bank 7.
  * Return: the value in the unit of the store.

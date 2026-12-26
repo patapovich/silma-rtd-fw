@@ -448,7 +448,7 @@ static uint8_t user_shown(uint8_t row)
 	uint8_t v = store[row];
 
 #if SILMA_COLOUR_USER
-	if (store[SV_COLOUR] < COLOUR_PRESETS)
+	if (store[SV_COLOUR] != COLOUR_PRESET_USER)
 		v = svc_vcp_preset(row, store[SV_COLOUR]);
 #endif
 	return row == SV_COLOUR_TEMP ? (uint8_t)(v + 30u) : v; /* 100 K from 3000 K on */
@@ -969,7 +969,7 @@ static void test_colour(void)
 
 	EXPECT(s < BOARD_MENU_SLOTS && board_menu_init[s] == sv_default[SV_COLOUR] &&
 		       sv_default[SV_COLOUR] == MENU_VAL_COLOUR_NEUTRAL &&
-		       sv_max[SV_COLOUR] == MENU_VAL_COLOUR_SRGB + SILMA_COLOUR_USER,
+		       sv_max[SV_COLOUR] == MENU_VAL_COLOUR_SRGB + SILMA_COLOUR_USER + SILMA_CALIB,
 	       "%s", "in every menu, Neutral by default, every preset");
 	EXPECT(OSD_PG_LOAD_COUNT - COLOUR_PRESET_USER == 1u &&
 		       OSD_PG_LOAD_BUILT - MENU_VAL_COLOUR_NEUTRAL == 0u &&
@@ -1003,6 +1003,19 @@ static void test_colour(void)
 		}
 		EXPECT(osd_menu_value(s) == last && store_puts == 0u, "store value %u: choice %u",
 		       v, osd_menu_value(s));
+	}
+	/* the calibration table has no name yet: the row says User */
+	if (SILMA_CALIB) {
+		store[SV_COLOUR] = COLOUR_PRESET_CALIBRATED;
+		choice_asked = 0xFFu;
+		svc_menu_values();
+		EXPECT(choice_asked == COLOUR_PRESET_USER &&
+			       osd_menu_value(s) == COLOUR_PRESET_USER && store_puts == 0u,
+		       "calibrated: name %u, value %u", choice_asked, osd_menu_value(s));
+		EXPECT(osd_menu_value(slot_of(MENU_USE_GAIN_RED)) == user_shown(SV_GAIN_RED),
+		       "calibrated: the gain row %u", osd_menu_value(slot_of(MENU_USE_GAIN_RED)));
+		store[SV_COLOUR] = MENU_VAL_COLOUR_WARM;
+		svc_menu_values();
 	}
 	/*
 	 * the user colours are the last choice: a key goes on to the first preset, or back to the

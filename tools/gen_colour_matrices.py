@@ -397,7 +397,9 @@ def gen_presets(p):
             '/* the values of the stored setting colour (spec/settings/values.tsv) */\n'
             'enum colour_preset {\n%s\n\tCOLOUR_PRESETS,\n'
             '\t/* the gains and black levels of DDC/CI: the store rows gain_red .. */\n'
-            '\tCOLOUR_PRESET_USER = COLOUR_PRESETS\n};\n\n'
+            '\tCOLOUR_PRESET_USER = COLOUR_PRESETS,\n'
+            '\t/* the stored calibration table (lib/calib_image.h); no gain cut */\n'
+            '\tCOLOUR_PRESET_CALIBRATED\n};\n\n'
             '/* a channel keeps gain code x (this - cut) / this; the cuts in the order of the gain port, R G B */\n#define COLOUR_PRESET_CUT_ONE %du\n#define COLOUR_PRESET_CHANNELS 3u\n%s\n\n%s\n\n%s\n\n%s\n\n#endif /* %s */\n'
             % (guard, guard, names, one, vals, gen_temps(p), mat, gen_sathue(p), guard))
 

@@ -26,6 +26,12 @@
 /* settings_b; write: settings */
 #define FLASH_SETTINGS_B_START 0xBC000UL
 #define FLASH_SETTINGS_B_SIZE  0x01000UL
+/* calib_a; write: calib */
+#define FLASH_CALIB_A_START 0xFE000UL
+#define FLASH_CALIB_A_SIZE  0x01000UL
+/* calib_b; write: calib */
+#define FLASH_CALIB_B_START 0xFF000UL
+#define FLASH_CALIB_B_SIZE  0x01000UL
 
 /*
  * FL.ALLOW: the settings sectors in table order (sector A, sector B): the write = settings rows
@@ -33,7 +39,9 @@
  */
 #define FLASH_ALLOW_0     FLASH_SETTINGS_A_START
 #define FLASH_ALLOW_1     FLASH_SETTINGS_B_START
-#define FLASH_ALLOW_COUNT 2u
+#define FLASH_ALLOW_2     FLASH_CALIB_A_START
+#define FLASH_ALLOW_3     FLASH_CALIB_B_START
+#define FLASH_ALLOW_COUNT 4u
 /*
  * FL.HALF: the end of the range that unlock_sr1 protects: the flash itself refuses every erase
  * and program below this address while the write window of the image is open

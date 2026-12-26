@@ -44,7 +44,8 @@ writes 444 KB though it holds about 180 KB. (pack of the built bank files, firmw
 | 0xBB000-0xBCFFF | 2 | settings (UP.SETTINGS) | the settings store |
 | 0xBD000-0xBEFFF | 2 | boot record log (two sectors, one erased at a time) | loader and image (records only) |
 | 0xBF000-0xBFFFF | 1 | spare (erased) | nobody |
-| 0xC0000-0xFFFFF | 64 | staging slot A (256 KB) | the image's updater |
+| 0xC0000-0xFDFFF | 62 | staging slot A (248 KB) | the image's updater |
+| 0xFE000-0xFFFFF | 2 | calibration table (UP.L.CALIB) | the image, `svc/svc_calib.c` |
 
 Rules of the layout:
 
@@ -52,6 +53,7 @@ Rules of the layout:
 |---|---|---|
 | UP.L.SIZE | A package is at most the size of the smaller staging slot (172 KB); the packer refuses a larger one | both slots alternate as "new" and "previous" (`boot.md`) |
 | UP.L.ALLOW | Three generated allow lists, each from the board flash map and this table: the updater's (staging A + B + boot record), the installer's (live slot sectors + boot record), the settings store's (settings). No list holds a bank 0 sector, 0x5F000 or another list's data sectors | one writer per area; a fault in one cannot reach the boot path or the key sector |
+| UP.L.CALIB | The top two sectors are the calibration table's (`spec/settings/README.md` "Calibration sectors"), in no list of the updater or the installer, so an update keeps the table. Slot A was 256 KB until 2026-12-25; the largest package is unchanged (slot B), and a loader built before reads a package from the start of the slot | the settings sectors have no room for 2 KB |
 | UP.L.TOPBANK | Banks 9-11 are never code banks of the live slot (staging B and the settings sit there); growth beyond bank 8 shrinks staging B and needs a new row here first | the settings sectors stay where the board keeps them |
 | UP.L.FREE | The ranges used for staging and the boot record are erased on the factory board and outside the reference build's banks 1-10, except staging B, which a reference-build restore on the bench overwrites (harmless: the loader checks every package's CRC before use) | from the flash survey 2026-12-17 (vendor image: 0x88000-0xBAFFF, 0xBD000-0xFFFFF erased) |
 | UP.L.BP | Bank 0 is block protected from the start of every boot. The loader writes the lock status (FC / 18, the whole part) before it reads the boot record: `flash_lock` in `loader/ldr_main.c` opens and closes its write window once, right after the PLL clock is on (the clock at which the MCU's status writes are bench proven). Its write window for an install is SR1 24 / SR2 18 (`loader_unlock_sr1`), which protects 0x00000-0x0FFFF alone; the image's window is 30 / 18 (`spec/flash/README.md` FL.HALF); both close with the lock status, so no window of the updater or the installer lifts the protect of bank 0. The bit map is proven (OF-FL-BP, bl-188 2026-12-23), the loader's use of it on emu2 only (`boot.md` UP.B.LTEST). A part that does not take the status changes nothing: the loader goes on, FL.ALLOW and UP.L.ALLOW hold as before. The one tool that writes bank 0 is the key move tool, which runs in place of the loader (`keymove_unlock_sr1`, `keys.md` KM.ALLOW). Path B lifts the lock itself, as after every ISP flash | a plug cut leaves the part unprotected (SR1 00); a runaway write cannot reach the loader; volatile, so a bad value is gone after a power cycle |
@@ -71,13 +73,14 @@ sector moved out of the live slot, the live slot is banks 1-8 whole and contiguo
 | 0xBB000-0xBCFFF | 2 | settings (UP.SETTINGS) | the settings store | none |
 | 0xBD000-0xBEFFF | 2 | boot record log | loader and image (records only) | none |
 | 0xBF000-0xBFFFF | 1 | HDCP key sector, moved here from 0x5F000 by the key move stage (`keys.md`); never written after it | the key move tool only | was the spare sector |
-| 0xC0000-0xFFFFF | 64 | staging slot A (256 KB) | the image's updater | none |
+| 0xC0000-0xFDFFF | 62 | staging slot A (248 KB) | the image's updater | none |
+| 0xFE000-0xFFFFF | 2 | calibration table (UP.L.CALIB) | the image, `svc/svc_calib.c` | none |
 
 Where the key sector goes:
 
 | place | for | against |
 |---|---|---|
-| **0xBF000, next to the settings (recommended)** | erased on the factory board and in every board state so far; no Silma image, no reference-build restore (0x00000-0x87FFF) and no older bench writer copy writes there; 0xBB000-0xBFFFF becomes one board-data zone (settings, boot record, keys) that no code or staging range touches; staging A stays one aligned 256 KB block | block protect cannot guard it (it is not at either end of the part); its neighbours are the boot record log (two writers) and the start of staging A: an off-by-one-sector fault there reaches it, so the allow lists keep a static assert on it as today on 0x5F000 |
+| **0xBF000, next to the settings (recommended)** | erased on the factory board and in every board state so far; no Silma image, no reference-build restore (0x00000-0x87FFF) and no older bench writer copy writes there; 0xBB000-0xBFFFF becomes one board-data zone (settings, boot record, keys) that no code or staging range touches; staging A stays one block | block protect cannot guard it (it is not at either end of the part); its neighbours are the boot record log (two writers) and the start of staging A: an off-by-one-sector fault there reaches it, so the allow lists keep a static assert on it as today on 0x5F000 |
 | 0xFF000, the top sector | the only place a 4 KB block protect could guard (SEC 1, TB 0: survey-chip.md, OF-UP-BP) | that protect excludes the bank 0 protect of UP.L.BP (the part has one protected range), so it buys nothing while bank 0 is guarded; staging A shrinks to 252 KB and its end touches the keys (an upload overflow is the nearest fault) |
 | inside bank 0 (0x0F000) | guarded together with the loader by the one bank 0 block protect | every path B write of bank 0 (every bench restore today) must skip it; a writer copy with the old map erases the keys; every L0 image (silma_home, reference build) uses that sector for code |
 

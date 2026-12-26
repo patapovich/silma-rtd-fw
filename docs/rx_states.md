@@ -52,7 +52,8 @@ state the code enters (`rx_go(RXS_...)`) has no arrow into it.
 - `RXS_VERIFY`: `RXV_LANES` -> `RXV_SIGNAL` (HDMI flag or DVI after `RX_HDMI_MS`) -> `RXV_SYNC` (data and both syncs)
   -> `RXV_PACKETS` (AVI and colour depth; DVI skips it)
   -> `RXV_DEEP` (10 or 12 bits per component, DEBUG images with the deep colour path only: the pixel clock starts,
-  `design:hdmi-deep`).
+  `design:hdmi-deep`). In such images `RXS_MEASURE` and `RXS_LOCKED` go back to `RXV_PACKETS` when the depth code comes late or
+  changes.
 - `RXS_MEASURE`: `RXM_START` -> `RXM_POLL` (until `RX_SAME_NEEDED` equal results) -> `RXM_WINDOW` (active window).
 - `RXS_SLEEP` (`spec/power/power.md` P9): `RXZ_OFF` (groups off for 500 ms) -> `RXZ_UP` (groups coming up, receiver
   init) -> `RXZ_LOOK` (at most 60 ms for a stable clock, then `RXS_PHY`; none: `RXZ_OFF` again). A group that does not

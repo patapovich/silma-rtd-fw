@@ -26,6 +26,7 @@
 #include "lib/records.h"
 #include "lib/settings_values.h"
 #include "svc/svc.h"
+#include "svc/svc_calib.h"
 #include "svc/svc_disp_int.h"
 
 /* as svc_osd: the longest edge wait of one pass, under the 5 ms of a handler */
@@ -230,13 +231,62 @@ static const uint8_t CODE pic_forms[2][COLOUR_GAMMA_CHOICES] = {
 /* pic_tables() - the tables an HDR signal, else the colour preset and the gamma choice ask for */
 static uint8_t pic_tables(void)
 {
+	uint8_t t;
+
 	if (PIC_IS_HDR())
 		return (uint8_t)(COLOUR_TABLES_HDR - SVC_HDR_PQ + pic.hdr);
+	if (SILMA_CALIB && pic.colour == COLOUR_PRESET_CALIBRATED) {
+		t = svc_calib_table();
+		if (t != 0u)
+			return t + (COLOUR_TABLES_CAL_A - 1u);
+	}
 	return pic_forms[pic.colour == COLOUR_PRESET_SRGB][colour_user[COLOUR_USER_GAMMA]];
 }
 #else
 #define pic_tables() COLOUR_TABLES_NONE
 #endif
+
+#if SILMA_CALIB
+STATIC_ASSERT(SVC_CALIB_PARTS - COLOUR_CAL_PARTS == 0u &&
+		      SVC_CALIB_PART_POINTS - COLOUR_CAL_PART_POINTS == 0u,
+	      "the parts of the store are those of the stage");
+
+/* the answer of colour_srgb_load(): the part of a stored table that it asks for goes there */
+static uint8_t pic_points(uint8_t load)
+{
+	if (load < COLOUR_LOAD_POINTS)
+		return load;
+	return colour_srgb_points(svc_calib_points(load - COLOUR_LOAD_POINTS));
+}
+
+void svc_disp_calib(void) BANKED
+{
+	if (pic.colour != COLOUR_PRESET_CALIBRATED)
+		return;
+	pic.todo |= PIC_TODO_GAIN;
+	pic_change();
+}
+#else
+#define pic_points(load) (load)
+#endif
+
+/*
+ * pic_white() - the preset of the gain stage with the tables @tables: a preset without its tables
+ * has the white of Neutral, a calibration table has its white in it, the chain of an HDR signal the
+ * white and the range of its picture
+ */
+static uint8_t pic_white(uint8_t tables)
+{
+	uint8_t colour = PIC_IS_HDR() ? COLOUR_PRESET_SRGB : pic.colour;
+
+	if (colour == COLOUR_PRESET_CALIBRATED)
+		/* cppcheck-suppress knownConditionTrueFalse ; DEBUG DP: no tables */
+		return tables < COLOUR_TABLES_CAL_A ? COLOUR_PRESET_NEUTRAL : COLOUR_PRESET_NATIVE;
+	/* cppcheck-suppress knownConditionTrueFalse ; DEBUG DP: no tables */
+	if (colour == COLOUR_PRESET_SRGB && tables == COLOUR_TABLES_NONE)
+		return COLOUR_PRESET_NEUTRAL;
+	return colour;
+}
 
 /* pic_stages() - the prepared gain codes and the stages of @form, the last writes of a change */
 static void pic_stages(uint8_t form)
@@ -302,8 +352,6 @@ static void pic_write(void)
 {
 	uint8_t form = pic_form();
 	uint8_t tables = pic_tables();
-	/* the chain of an HDR signal has the white and the range of its picture */
-	uint8_t colour = PIC_IS_HDR() ? COLOUR_PRESET_SRGB : pic.colour;
 	bool plain = false; /* a picture without the tables and the matrix, then the new ones */
 	uint8_t load;
 	uint8_t cts;
@@ -317,8 +365,8 @@ static void pic_write(void)
 			tables = COLOUR_TABLES_NONE;
 		}
 		/* tables: a pass for each part under a shown picture, then the blank */
-		while (COLOUR_SRGB_IMAGE) {
-			load = colour_srgb_load(tables, false);
+		while (COLOUR_SRGB_IMAGE && !plain) {
+			load = pic_points(colour_srgb_load(tables, false));
 			if (load == COLOUR_LOAD_READY)
 				break;
 			if (load == COLOUR_LOAD_CLEAR) {
@@ -335,13 +383,20 @@ static void pic_write(void)
 				k_post(SVC_SET, EV_SET_PICTURE);
 				return;
 			}
+			/* a stored table takes too long for a show: the rest under the picture */
+			if (SILMA_CALIB && !PIC_IS_HDR() &&
+			    pic.colour == COLOUR_PRESET_CALIBRATED) {
+				plain = true;
+				break;
+			}
 		}
-		if (plain && colour == COLOUR_PRESET_SRGB)
-			colour = COLOUR_PRESET_NEUTRAL;
 		/* the long part, before the blank */
 		if ((pic.todo & PIC_TODO_GAIN) != 0u) {
 			cts = PIC_IS_HDR() ? 0u : pic.cts; /* the chain has its own white */
-			colour_contrast_prepare((uint8_t)(cts + CONTRAST_UNITY), colour, tables);
+			/* cppcheck-suppress duplicateValueTernary ; DEBUG DP: no tables */
+			load = plain ? COLOUR_TABLES_NONE : tables;
+			colour_contrast_prepare((uint8_t)(cts + CONTRAST_UNITY), pic_white(load),
+						tables);
 			matrix = colour_sathue_prepare();
 		}
 		/* cppcheck-suppress knownConditionTrueFalse ; DEBUG DP: no matrix */
@@ -356,6 +411,10 @@ static void pic_write(void)
 		if (matrix == COLOUR_MATRIX_BLANK)
 			colour_sathue_load();
 		pic_write_now(form, tables);
+		if (plain) {
+			pic.todo = PIC_TODO_GAIN;
+			pic_seek();
+		}
 		return;
 	}
 	if ((pic.todo & (PIC_TODO_CSC | PIC_TODO_LATCH)) == PIC_TODO_CSC &&
@@ -426,7 +485,8 @@ void svc_disp_pic_sync(void) BANKED
 	if (svc_disp_shown()) {
 		if (pic.todo != 0u)
 			pic_write();
-	} else if (COLOUR_SRGB_IMAGE && colour_srgb_load(pic_tables(), true) == COLOUR_LOAD_MORE) {
+	} else if (COLOUR_SRGB_IMAGE &&
+		   pic_points(colour_srgb_load(pic_tables(), true)) == COLOUR_LOAD_MORE) {
 		k_post(SVC_SET, EV_SET_PICTURE);
 	}
 }

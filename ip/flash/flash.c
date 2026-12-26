@@ -33,29 +33,42 @@
 #include "lib/upd_fmt.h"
 #endif
 
-/* the allow list has two sectors (spec/settings/README.md, sectors A and B) */
-#define ALLOW_SECTORS 2u
-STATIC_ASSERT(FLASH_ALLOW_COUNT == ALLOW_SECTORS, "flash.c checks two allowed sectors");
+/*
+ * the allow list has the two settings sectors (spec/settings/README.md, sectors A and B)
+ * and, on a board with a calibration table, its two (the same file, "Calibration sectors")
+ */
+#ifdef FLASH_CALIB_A_START
+#define ALLOW_SECTORS 4u /* two settings and two calibration sectors */
+/* FL.ALLOW: a condition that holds for every allowed sector */
+#define FL_EACH(ok) \
+	(ok(FLASH_ALLOW_0) && ok(FLASH_ALLOW_1) && ok(FLASH_ALLOW_2) && ok(FLASH_ALLOW_3))
+#define FL_LISTED(s)                                                             \
+	((s) == FLASH_ALLOW_0 || (s) == FLASH_ALLOW_1 || (s) == FLASH_ALLOW_2 || \
+	 (s) == FLASH_ALLOW_3)
+#else
+#define ALLOW_SECTORS 2u /* as above */
+#define FL_EACH(ok)   (ok(FLASH_ALLOW_0) && ok(FLASH_ALLOW_1))
+#define FL_LISTED(s)  ((s) == FLASH_ALLOW_0 || (s) == FLASH_ALLOW_1)
+#endif
+STATIC_ASSERT(FLASH_ALLOW_COUNT == ALLOW_SECTORS, "flash.c checks every allowed sector");
 /* the key sector and the image banks are never in the allow list (FL.ALLOW; spec/image.md BK6); a
  * board without a key in its flash (nokey row of its flash map) has no such name
  */
 #ifdef FLASH_HDCP_KEYS_START
-STATIC_ASSERT(FLASH_ALLOW_0 != FLASH_HDCP_KEYS_START && FLASH_ALLOW_1 != FLASH_HDCP_KEYS_START,
-	      "the key sector is never writable");
+#define FL_NO_KEY(a) ((a) != FLASH_HDCP_KEYS_START)
+STATIC_ASSERT(FL_EACH(FL_NO_KEY), "the key sector is never writable");
 #endif
-STATIC_ASSERT(FLASH_ALLOW_0 - FLASH_IMAGE_BANKS_START >= FLASH_IMAGE_BANKS_SIZE &&
-		      FLASH_ALLOW_1 - FLASH_IMAGE_BANKS_START >= FLASH_IMAGE_BANKS_SIZE &&
-		      FLASH_ALLOW_0 - FLASH_IMAGE_BANK6_START >= FLASH_IMAGE_BANK6_SIZE &&
-		      FLASH_ALLOW_1 - FLASH_IMAGE_BANK6_START >= FLASH_IMAGE_BANK6_SIZE &&
-		      FLASH_ALLOW_0 - FLASH_IMAGE_BANK7_START >= FLASH_IMAGE_BANK7_SIZE &&
-		      FLASH_ALLOW_1 - FLASH_IMAGE_BANK7_START >= FLASH_IMAGE_BANK7_SIZE,
-	      "no code bank is writable");
-STATIC_ASSERT(FLASH_ALLOW_0 % FLASH_SECTOR_BYTES == 0u && FLASH_ALLOW_1 % FLASH_SECTOR_BYTES == 0u,
-	      "allowed sectors are sector aligned");
+#define FL_NO_CODE(a)                                               \
+	((a) - FLASH_IMAGE_BANKS_START >= FLASH_IMAGE_BANKS_SIZE && \
+	 (a) - FLASH_IMAGE_BANK6_START >= FLASH_IMAGE_BANK6_SIZE && \
+	 (a) - FLASH_IMAGE_BANK7_START >= FLASH_IMAGE_BANK7_SIZE)
+STATIC_ASSERT(FL_EACH(FL_NO_CODE), "no code bank is writable");
+#define FL_ALIGNED(a) ((a) % FLASH_SECTOR_BYTES == 0u)
+STATIC_ASSERT(FL_EACH(FL_ALIGNED), "allowed sectors are sector aligned");
 /* FL.HALF: the open window leaves the lower half protected: every sector written here is above it
  */
-STATIC_ASSERT(FLASH_ALLOW_0 / FLASH_GUARD_END != 0u && FLASH_ALLOW_1 / FLASH_GUARD_END != 0u,
-	      "the write window reaches every allowed sector");
+#define FL_ABOVE(a) ((a) / FLASH_GUARD_END != 0u)
+STATIC_ASSERT(FL_EACH(FL_ABOVE), "the write window reaches every allowed sector");
 
 /* the offset of an address inside its page / sector */
 #define PAGE_OFFSET(a)   ((uint16_t)((a) & (FLASH_PAGE_BYTES - 1u)))
@@ -97,8 +110,8 @@ STATIC_ASSERT(UPDL_STAGE_A_START / FLASH_GUARD_END != 0u &&
 		      UPDL_STAGE_B_START / FLASH_GUARD_END != 0u &&
 		      UPDL_LOG_START / FLASH_GUARD_END != 0u,
 	      "the write window reaches every sector of the update scope");
-STATIC_ASSERT(FL_OUT_UPD(FL_SEC(FLASH_ALLOW_0)) && FL_OUT_UPD(FL_SEC(FLASH_ALLOW_1)),
-	      "no settings sector in the update scope");
+#define FL_NO_UPD(a) FL_OUT_UPD(FL_SEC(a))
+STATIC_ASSERT(FL_EACH(FL_NO_UPD), "no settings or calibration sector in the update scope");
 STATIC_ASSERT(UPDL_LOADER_START + UPDL_LOADER_SIZE <= UPDL_LIVE_START &&
 		      UPDL_LIVE_START + UPDL_LIVE_SIZE <= UPDL_STAGE_B_START &&
 		      UPDL_STAGE_B_START + UPDL_STAGE_B_SIZE <= UPDL_LOG_START &&
@@ -334,7 +347,7 @@ static bool flash_allowed(uint32_t a, uint16_t n)
 			return true;
 		return false;
 	}
-	if (s == FLASH_ALLOW_0 || s == FLASH_ALLOW_1)
+	if (FL_LISTED(s))
 		return true;
 	return false;
 }

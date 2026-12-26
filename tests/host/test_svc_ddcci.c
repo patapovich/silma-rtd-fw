@@ -19,7 +19,7 @@
 #define SILMA_KERNEL_KSHARED_H
 #define __at(a)
 #define X_DDCCI_SVC 0x0000u
-#define X_HDMI_HR   0x1000u
+#define X_CALIB_SVC 0x1000u
 static volatile uint8_t st_blk[256];
 
 #include "svc/svc_ddcci.c"
@@ -107,6 +107,40 @@ void dbgslave_ci_reply(const uint8_t XDATA *buf, uint8_t n)
 uint8_t svc_set_cut_poll(void)
 {
 	return SET_ARM_STEPS; /* the bench has taken the read arm */
+}
+#endif
+
+#if SILMA_CALIB
+/* the calibration table (its own test: test_svc_calib.c) */
+static uint8_t cal_ret = SVC_CALIB_NOT_MINE; /* the next return of svc_calib_serve() */
+static unsigned int cal_serves;
+static unsigned int cal_commits;
+static unsigned int cal_ticks;
+static uint8_t cal_table;
+
+uint8_t svc_calib_table(void)
+{
+	return cal_table;
+}
+
+void svc_calib_start(void)
+{
+}
+
+void svc_calib_tick(void)
+{
+	cal_ticks++;
+}
+
+uint8_t svc_calib_serve(void)
+{
+	cal_serves++;
+	return cal_ret;
+}
+
+void svc_calib_commit(void)
+{
+	cal_commits++;
 }
 #endif
 
@@ -503,6 +537,17 @@ static void colour_preset(void)
 		       ddcci.out[9] == (SILMA_COLOUR_USER ? 0x0Bu : 0x05u),
 	       "Set 0x14 0B: preset %u, Get %02X", store[SV_COLOUR], ddcci.out[9]);
 	store[SV_COLOUR] = 1u;
+#if SILMA_CALIB
+	/* 0C, the calibration table: only while there is one (without: in the list above) */
+	cal_table = 2u;
+	ddcci.req.value = 0x0Cu;
+	set_vcp();
+	(void)get_vcp();
+	EXPECT(store[SV_COLOUR] == 6u && ddcci.out[9] == 0x0Cu, "Set 0x14 0C: preset %u, Get %02X",
+	       store[SV_COLOUR], ddcci.out[9]);
+	cal_table = 0u;
+	store[SV_COLOUR] = 1u;
+#endif
 	/* a continuous value is still clamped to its maximum */
 	ddcci.req.vcp = 0x12u;
 	ddcci.req.value = 300u;
@@ -580,9 +625,10 @@ static void audio_codes(void)
 
 	boot(0u);
 	EXPECT(listed == (SILMA_AUDIO_OUT != 0), "capabilities %s", caps);
-	EXPECT(strstr(caps, SILMA_COLOUR_USER ?
-				    "vcp(08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A " :
-				    "vcp(10 12 14(02 05 04 08 01) ") &&
+	EXPECT(strstr(caps, SILMA_CALIB ? "vcp(08 0B 0C 10 12 14(02 05 04 08 01 0B 0C) 16 18 1A " :
+			    SILMA_COLOUR_USER ?
+					  "vcp(08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A " :
+					  "vcp(10 12 14(02 05 04 08 01) ") &&
 		       !!strstr(caps, " 6C 6E 70 ") == (SILMA_COLOUR_USER != 0) &&
 		       strstr(caps, " D6 DF)"),
 	       "capabilities %s", caps);
@@ -694,6 +740,15 @@ static void user_colours(void)
 			       get(0x0Cu, &max) == temp[p],
 		       "preset %u: green changed alone", p);
 	}
+#if SILMA_CALIB
+	/* so from the calibration table, as from Native */
+	store[SV_COLOUR] = 6u;
+	EXPECT(get(0x18u, &max) == 255 && get(0x0Cu, &max) == temp[0], "%s", "calibrated: no gain");
+	set(0x18u, 100u);
+	EXPECT(store[SV_COLOUR] == 5u && get(0x16u, &max) == 255 && get(0x18u, &max) == 100 &&
+		       get(0x1Au, &max) == 255,
+	       "%s", "calibrated: green changed alone");
+#endif
 	for (i = 0u; i < 6u; i++)
 		for (p = 0u; p <= 300u; p++) {
 			set(code[i], (uint16_t)p);
@@ -854,6 +909,38 @@ static void timing_none(void)
 	in_st = 0u;
 }
 
+#if SILMA_CALIB
+/* what goes to the calibration table: a whole table message, a save; nothing broken */
+static void calib_messages(void)
+{
+	static const uint8_t save[] = { 0x81u, 0x0Cu, 0xB2u };
+	static const uint8_t rd[] = { 0x84u, 0xE2u, 0x74u, 0u, 0u, 0x2Du };
+	unsigned int drops;
+
+	boot(0u);
+	dbgslave_ci_sub = MCCS_HOST_SOURCE;
+	drops = ddcci.drops;
+	memcpy(dbgslave_ci_buf, save, sizeof(save));
+	ddcci.n = sizeof(save);
+	serve();
+	EXPECT(cal_commits == 1u && cal_serves == 0u, "save: %u commits", cal_commits);
+	memcpy(dbgslave_ci_buf, rd, sizeof(rd));
+	ddcci.n = sizeof(rd);
+	cal_ret = 12u;
+	serve();
+	EXPECT(cal_serves == 1u && ddcci.drops == drops, "table read: %u serves", cal_serves);
+	cal_ret = SVC_CALIB_NOT_MINE;
+	serve();
+	EXPECT(cal_serves == 2u && ddcci.drops == drops + 1u, "%s", "a refused one is dropped");
+	dbgslave_ci_buf[5] ^= 1u;
+	serve();
+	EXPECT(cal_serves == 2u && ddcci.drops == drops + 2u, "%s", "a bad checksum gets there");
+	EXPECT(cal_ticks > 0u, "%s", "no tick");
+}
+#else
+#define calib_messages() ((void)0)
+#endif
+
 int main(void)
 {
 	timing_signs();
@@ -870,5 +957,6 @@ int main(void)
 	dbg_first();
 	open_write();
 	counters();
+	calib_messages();
 	return expect_summary("svc_ddcci");
 }

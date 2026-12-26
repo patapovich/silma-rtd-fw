@@ -1051,7 +1051,7 @@ static uint8_t img_put(uint8_t id)
 	uint8_t i;
 	uint8_t changed = img_one(id);
 
-	if (!SV_IS_USER(id) && (id != SV_COLOUR || set_svc.live[SV_COLOUR] < COLOUR_PRESETS))
+	if (!SV_IS_USER(id) && (id != SV_COLOUR || set_svc.live[SV_COLOUR] != COLOUR_PRESET_USER))
 		return changed;
 	changed |= img_one(SV_COLOUR);
 	for (i = SV_COLOUR_TEMP; i <= SV_BLACK_BLUE; i++)

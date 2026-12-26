@@ -17,7 +17,9 @@ enum colour_preset {
 	COLOUR_PRESET_SRGB,    /* sRGB in linear light (ip/colour/srgb.h), no gain cut */
 	COLOUR_PRESETS,
 	/* the gains and black levels of DDC/CI: the store rows gain_red .. */
-	COLOUR_PRESET_USER = COLOUR_PRESETS
+	COLOUR_PRESET_USER = COLOUR_PRESETS,
+	/* the stored calibration table (lib/calib_image.h); no gain cut */
+	COLOUR_PRESET_CALIBRATED
 };
 
 /* a channel keeps gain code x (this - cut) / this; the cuts in the order of the gain port, R G B */

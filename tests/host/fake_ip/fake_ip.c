@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "lib/settings_values.h" /* SV_POWER_SAVING */
+#include "svc/svc_calib.h"
 #include "tests/host/fake_ip/fake_ip.h"
 
 #define FAKE_SCRIPTS    32u /* verbs with a script at one time */
@@ -896,6 +897,29 @@ uint8_t colour_srgb_load(uint8_t form, bool again) BANKED
 {
 	return (uint8_t)rec(__func__, form, again);
 }
+
+#if SILMA_CALIB
+uint8_t colour_srgb_points(const uint8_t XDATA *p) BANKED
+{
+	return (uint8_t)rec(__func__, p[0], p[1]);
+}
+
+/* the store of the calibration table (svc/svc_calib.c is not linked): a part = its number twice */
+uint8_t svc_calib_table(void) BANKED
+{
+	return (uint8_t)rec(__func__, 0, 0);
+}
+
+const uint8_t XDATA *svc_calib_points(uint8_t part) BANKED
+{
+	static uint8_t pts[COLOUR_CAL_PART_POINTS * sizeof(uint16_t)];
+
+	(void)rec(__func__, part, 0);
+	pts[0] = part;
+	pts[1] = part;
+	return pts;
+}
+#endif
 
 void colour_srgb_set(uint8_t form) BANKED
 {

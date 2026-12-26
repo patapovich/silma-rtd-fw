@@ -58,7 +58,8 @@ def main():
         'KSV past the sector': {'ksv_at': lay['sector'] - 2},
         'half a sector': {'log_size': lay['log_size'] - 0x800},
         'staging A over the log': {'stage_a_start': lay['log_start'] + lay['sector']},
-        'past the part': {'stage_a_size': lay['stage_a_size'] + lay['sector']},
+        'staging A over the calibration table': {'stage_a_size': lay['stage_a_size'] + lay['sector']},
+        'past the part': {'stage_a_size': fmap['size'] - lay['stage_a_start'] + lay['sector']},
         'log of one sector': {'log_size': lay['sector']},
         'last bank beyond the live slot': {'last_bank': lay['last_bank'] + 1},
     }

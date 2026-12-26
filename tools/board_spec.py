@@ -25,6 +25,7 @@ import re
 FLASH_COLS = ['kind', 'start', 'size', 'jedec', 'reason', 'writer']
 REASONS = ('hdcp_key', 'settings', 'factory_other')
 WRITERS = ('refuse', 'allow')
+REASONS += ('calib',)                         # the calibration table's sectors (spec/settings/README.md)
 BOOT_KEYS = ('boot_bank', 'bank_size', 'sector_size', 'code_limit', 'bank_switch')
 MARKER_KEYS = ('marker_addr', 'marker_bytes')
 XDATA_FIRST, XDATA_REGS = 0xD700, 0xFD00     # XDATA RAM starts at D700, the MCU registers at FD00 (spec/image.md)

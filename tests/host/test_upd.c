@@ -475,7 +475,9 @@ static void t_allow(void)
 	EXPECT(upd_allowed(UPD_W_UPDATER, 0x90000, UPDL_SECTOR), "updater staging B");
 	EXPECT(upd_allowed(UPD_W_UPDATER, 0xBA000, UPDL_SECTOR), "updater staging B end");
 	EXPECT(!upd_allowed(UPD_W_UPDATER, 0xBAFF0, 0x20), "updater into settings A");
-	EXPECT(upd_allowed(UPD_W_UPDATER, 0xFF000, UPDL_SECTOR), "updater staging A end");
+	EXPECT(upd_allowed(UPD_W_UPDATER, 0xFD000, UPDL_SECTOR), "updater staging A end");
+	EXPECT(!upd_allowed(UPD_W_UPDATER, 0xFDFF0, 0x20), "updater into calibration A");
+	EXPECT(!upd_allowed(UPD_W_UPDATER, 0xFF000, 1), "updater on calibration B");
 	EXPECT(!upd_allowed(UPD_W_UPDATER, 0xBF000, 1), "updater on the HDCP key sector");
 	EXPECT(!upd_allowed(UPD_W_UPDATER, 0xBFFF0, 0x20), "updater from the keys into staging A");
 	EXPECT(!upd_allowed(UPD_W_UPDATER, 0xFFFFF, 2), "updater past the part");

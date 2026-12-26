@@ -238,6 +238,10 @@ static uint8_t from_store(uint8_t use, uint8_t x)
 		return x == STORE_ON ? MENU_VAL_PICTURE_EDIT_COMPACT : MENU_VAL_PICTURE_EDIT_FULL;
 	if (use == MENU_USE_OSD_BLEND)
 		return x == SVC_OSD_BLEND_OFF ? MENU_VAL_OSD_BLEND_OFF : (uint8_t)(x - 1u);
+	/* the row has no name for the stored calibration yet: shown as User, never chosen (BL-511)
+	 */
+	if (SILMA_CALIB && use == MENU_USE_COLOUR && x == COLOUR_PRESET_CALIBRATED)
+		return COLOUR_PRESET_USER;
 	if (use == MENU_USE_ASPECT) {
 		/* the store range-checks the id, so one choice has it */
 		for (v = MENU_VAL_ASPECT_FULL; v < MENU_VAL_ASPECT_SQUARE; v++)
@@ -669,7 +673,7 @@ void svc_menu_values(void)
 			menu_svc.preset = x; /* its slot comes before theirs */
 		/* a user colour under a preset: the row shows what the preset has */
 		if (SV_IS_USER(row)) {
-			if (menu_svc.preset < COLOUR_PRESETS)
+			if (menu_svc.preset != COLOUR_PRESET_USER)
 				x = svc_vcp_preset(row, menu_svc.preset);
 		}
 		(void)osd_menu_set_value(s, from_store(use, x));

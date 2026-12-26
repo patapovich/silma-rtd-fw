@@ -648,6 +648,17 @@ See `docs/disp_states.md`.
   the phase error flag. Only then the video path goes on and the measure starts. A clock that never fits is refused like a
   depth Silma does not take (`E_FMT_DEPTH`), and not tried again until the link is lost. 16 bits stay refused, and
   so does a depth code beside 4:2:2, which has none.
+- The depth code comes later than the AVI InfoFrame, after a source loss by more than 100 ms. An
+  8-bit source may send none at all, so a fixed wait would cost every one of them its length and still not be enough.
+  the first look decides, and every look of the measure and of the locked state reads the code again. Another
+  depth has the packets verified anew on the locked link: before a picture is shown nobody sees it, with one shown it is black
+  as at any new format. No code (0) after a depth changes nothing: a source that ends deep colour changes its clock too.
+  The detection is not restarted for it, which might take the code away again.
+- At 12 bits the H sync made from DE lies on a pixel edge (9 TMDS clocks = 6 pixels after the last pixel), and there the
+  measure reads the active start one pixel less than the capture counts. The start is the H blank less 6, so it is as odd or
+  even as the blank: a start that is not gets one more (`rx_deep_window()`). At 10 bits the edge lies between pixels (7.2).
+- 10 and 12 bits of one mode have the same totals and another start (72 and 74 of a blank of 80), so with deep colour the
+  display's fast return compares the start too (`SVC_IN_DEPTH_SAME()`); without, 10 bits after 12 kept the capture of 12.
 - Everything that took the TMDS clock for the pixel clock asks `RX_PIXEL()`: the published pixel clock, the frame wait, the
   measure clock's range and the glitch votes. The band row, the lane counters and the tracking window stay on the TMDS clock.
 - The line buffer keeps ten bits a component, as for a deeper DP stream; the dither takes them to the panel.
@@ -1093,7 +1104,15 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   source loss too, and none of 192 traced changes showed a mixed frame; that holds up to
   full scale with the stretched top of the input gamma (`ig_stretch_from`).
 - **Calibration**: a host tool measures and computes; the values reach the board over DDC/CI as MCCS
-  gains, black levels, preset and the table features (LUT size, block LUT), stored in the settings log.
+  gains, black levels, preset and the table features (LUT size, single point LUT), stored in the settings log and the two calibration sectors.
+- **Calibrated** (value 6 of `colour`, VCP 0x14 code 0C; `ip/colour/srgb.c`, `svc/svc_calib.c`): the 256 points a channel that a host
+  stored (spec/ddcci/README.md "Calibration table") are the output gamma of that channel, with the gains of Native before it. A 16-bit point v
+  gives node 4i = (v - v / 256) / 4 in 14 bits, so the points 257 i give the unchanged picture; the three nodes between two points are
+  interpolated, rounded. The last point fills the nodes above 1020. All in 16-bit steps. The points are read from the flash in 96 parts of
+  8, one a handler pass. A new table always lies in the other sector and is another form of the stages, so a change from one table to another
+  takes the two blanks of a gamma change, Neutral between them. Whenever the table is not in the stages (no table, before the check
+  after a boot, a show of the picture before the parts are in) the picture is Neutral: a show never waits for it. The computed values of four
+  tables on three pictures are the ones of the emulated display chain; no bench run yet.
 - **User colours** (VCP 0x16 / 0x18 / 0x1A, 0x6C / 0x6E / 0x70, 0x0C, 0x08; `svc/svc_vcp.c`, spec/ddcci/README.md "User colours"):
   gains and black levels a host sets over DDC/CI, as a sixth preset (value 5 of `colour`). The gains are cuts like those of the
   presets, off the gain code after the Contrast; the black levels are offset codes behind the gain with one clamp after both,
@@ -1132,7 +1151,7 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
 ## hdr: HDR input on an SDR panel (Off by default)
 
 The panel shows SDR only. `spec/video/hdr.md` holds the setting, the InfoFrame fields, the EDID blocks and the open
-points (OF-HDR-SLOT, OF-HDR-DEPTH).
+points (OF-HDR-DEPTH).
 
 - **Off by default**: with Off the EDID declares no HDR, so a source sends SDR and nothing else changes.
 - **On = tone map**: the EDID declares PQ, HLG, BT.2020 and YCbCr; the receiver reads the DRM InfoFrame and the AVI

@@ -20,7 +20,7 @@ last_bank	8	-	(layout.md L1b; UP.L.TOPBANK)	last code bank of the live slot
 live_start	0x10000	-	(layout.md L1b)	live slot: banks 1-8 whole (UP.L1B.MAP)
 live_size	0x80000	-	(layout.md L1b; UP.L.TOPBANK)	bytes of the live slot (ends below staging slot B)
 stage_a_start	0xC0000	-	(layout.md L1; UP.L.FREE)	staging slot A (erased on the factory board)
-stage_a_size	0x40000	-	(layout.md L1)	bytes of staging slot A
+stage_a_size	0x3E000	-	(layout.md L1; UP.L.CALIB)	bytes of staging slot A (ends below the two calibration sectors)
 stage_b_start	0x90000	-	(layout.md L1; UP.L.FREE)	staging slot B (below the settings sectors)
 stage_b_size	0x2B000	-	(layout.md L1; UP.L.TOPBANK)	bytes of staging slot B (the largest package, UP.L.SIZE)
 log_start	0xBD000	-	(layout.md L1; UP.L.FREE)	boot record log: two sectors, one erased at a time

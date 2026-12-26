@@ -3771,6 +3771,71 @@ static void deep_shown(uint8_t bpc)
 	       (unsigned int)khz);
 }
 
+/*
+ * the depth code comes after the AVI, while the timing is measured (@looks
+ * reads of 0) or with the picture shown (@looks 0): the packets are verified again on the locked
+ * link, without a new detection, and the deep timing is published
+ */
+static void deep_late(uint8_t looks)
+{
+	static const uint16_t steps[] = { HDMIRX_DEEP_BUSY + 1u, HDMIRX_DEEP_OK + 1u };
+	static const uint16_t none[] = { HDMIRX_BPC_UNKNOWN };
+	static const uint16_t late[] = { HDMIRX_BPC_UNKNOWN, HDMIRX_BPC_UNKNOWN, HDMIRX_BPC_UNKNOWN,
+					 HDMIRX_BPC_10 };
+	uint16_t mark;
+
+	deep_source(HDMIRX_BPC_10);
+	fake_script("hdmirx_deep_step", steps, 2u);
+	if (looks != 0u)
+		fake_script("hdmirx_mac_colour_depth", &late[4u - looks], looks);
+	else
+		fake_script("hdmirx_mac_colour_depth", none, 1u);
+	pump(EV_IRQ);
+	mark = 0u;
+	if (looks == 0u) {
+		EXPECT(posted(EV_IN_TIMING, 0) && !svc_in.deep, "%s", "no code: 8 bits");
+		mark = fake_calls();
+		fake_script("hdmirx_mac_colour_depth", &late[3], 1u);
+		pump(EV_TIMER);
+		EXPECT(posted(EV_IN_LOST, mark), "%s", "a late code in the locked state: black");
+		EXPECT(fake_find("hdmirx_mac_detect_restart", mark) == -1, "%s",
+		       "a late code: no new detection");
+	}
+	EXPECT(fake_find("hdmirx_deep_begin", mark) >= 0 && posted(EV_IN_TIMING, mark) &&
+		       svc_in.deep,
+	       "late code after %u looks: 10 bits", looks);
+	EXPECT(fake_count("hdmirx_clkdet_init") == 1u, "late code after %u looks: link kept",
+	       looks);
+	mark = fake_calls();
+	fake_script("hdmirx_mac_colour_depth", none, 1u);
+	pump(EV_TIMER);
+	EXPECT(!posted(EV_IN_LOST, mark), "%s", "no code for a moment: the picture stays");
+}
+
+/* at 12 bits a start read one low is put right, a right one stays */
+static uint16_t deep_h_start;
+
+static void fill_deep_window(struct video_window XDATA *w)
+{
+	fill_window(w);
+	w->h_start = deep_h_start;
+	w->h_end = deep_h_start + T_H_ACTIVE - 1u;
+}
+
+static void deep_window(uint8_t bpc, uint16_t start, uint16_t want)
+{
+	static const uint16_t ok[] = { HDMIRX_DEEP_OK + 1u };
+
+	deep_source(bpc);
+	fake_script("hdmirx_deep_step", ok, 1u);
+	deep_h_start = start;
+	fake_measure_active_fill = fill_deep_window;
+	pump(EV_IRQ);
+	EXPECT(posted(EV_IN_TIMING, 0) && svc_in.w.h_start == want &&
+		       svc_in.w.h_end == want + T_H_ACTIVE - 1u,
+	       "%u bits: start %u read as %u", bpc, start, svc_in.w.h_start);
+}
+
 /* design:hdmi-deep: 10 and 12 bits are taken, a clock that never fits is refused, 8 bits as ever */
 static void test_deep(void)
 {
@@ -3779,6 +3844,13 @@ static void test_deep(void)
 
 	deep_shown(HDMIRX_BPC_10);
 	deep_shown(HDMIRX_BPC_12);
+	deep_late(0u);
+	deep_late(2u);
+	deep_late(4u);
+	deep_window(HDMIRX_BPC_12, T_H_TOTAL - T_H_ACTIVE - 7u, T_H_TOTAL - T_H_ACTIVE - 6u);
+	deep_window(HDMIRX_BPC_12, T_H_TOTAL - T_H_ACTIVE - 6u, T_H_TOTAL - T_H_ACTIVE - 6u);
+	deep_window(HDMIRX_BPC_10, T_H_TOTAL - T_H_ACTIVE - 8u, T_H_TOTAL - T_H_ACTIVE - 8u);
+	deep_window(HDMIRX_BPC_10, T_H_TOTAL - T_H_ACTIVE - 7u, T_H_TOTAL - T_H_ACTIVE - 7u);
 
 	deep_source(HDMIRX_BPC_10);
 	fake_script("hdmirx_deep_step", fail, 1u);

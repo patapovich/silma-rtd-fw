@@ -1311,6 +1311,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_svc_ddcci
 	$(HT)/test_svc_ddcci_audio
 	$(HT)/test_svc_ddcci_dp
+	$(HT)/test_svc_calib
 	$(HT)/test_svc_led
 	$(HT)/test_svc_led_red
 	$(HT)/test_led_pwm
@@ -1362,6 +1363,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(PYTHON) tests/host/test_fwpkg.py
 	$(PYTHON) tests/host/test_update_layout.py
 	$(MAKE) -s $(HT)/libupd_sim.so $(HT)/upd/new.slmp && $(PYTHON) tests/host/test_silma_update.py $(HT)/libupd_sim.so $(HT)/upd
+	$(PYTHON) tests/host/test_silma_calib.py
 	$(PYTHON) tests/host/test_target.py
 	$(PYTHON) tests/host/test_asm_flatten.py
 	$(PYTHON) tests/host/test_first.py $(SDCC_BIN)
@@ -1398,26 +1400,26 @@ $(HT)/test_edid_gen: tests/host/test_edid_gen.c lib/edid_gen.c lib/edid_gen.h bo
 
 # REG_VFROM of hal/reg.h on the OSD field widths of chip_fields.h (values cut over several fields)
 # settings log: power cut at every byte of every program and erase (spec/settings/README.md, E3.1 host half)
-$(HT)/test_settings_log: tests/host/test_settings_log.c lib/settings_log.c lib/settings_log.h lib/settings_values.h lib/settings_values.c \
+$(HT)/test_settings_log: tests/host/test_settings_log.c lib/settings_log.c lib/settings_log.h lib/settings_values.h lib/calib_image.h lib/settings_values.c \
 		board/$(BOARD)/flash_layout.h lib/records.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_settings_log.c lib/settings_log.c lib/settings_values.c
 
 # DDC/CI request checks and reply bytes against ddcutil-style transcripts (spec/ddcci/README.md)
-$(HT)/test_mccs: tests/host/test_mccs.c lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/records.h lib/settings_values.h $(HTHDRS)
+$(HT)/test_mccs: tests/host/test_mccs.c lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/records.h lib/settings_values.h lib/calib_image.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_mccs.c lib/mccs.c lib/mccs_caps.c
 
 # the 0x35 / 0x37 share of the DDC/CI service over a fake slave (spec/ddcci/README.md "Silma's share rule"), in an
 # image without the audio output (LAB)
-$(HT)/test_svc_ddcci: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc_vcp.c svc/svc_vcp.h svc/svc.h svc/svc_upd.h ip/dbgslave/dbgslave_ci.h kernel/k.h \
-		ip/colour/contrast.h ip/colour/colour_contrast.h ip/colour/colour_presets.h lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/colour_image.h lib/input_image.h lib/records.h lib/settings_values.h $(HTHDRS)
+$(HT)/test_svc_ddcci: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc_vcp.c svc/svc_vcp.h svc/svc_calib.h board/$(BOARD)/flash_layout.h svc/svc.h svc/svc_upd.h ip/dbgslave/dbgslave_ci.h kernel/k.h \
+		ip/colour/contrast.h ip/colour/colour_contrast.h ip/colour/colour_presets.h lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/colour_image.h lib/input_image.h lib/records.h lib/settings_values.h lib/calib_image.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_LAB=1 -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
 
 # the same in an image with the audio output: its VCP codes (spec/ddcci/vcp.tsv image = audio)
-$(HT)/test_svc_ddcci_audio: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc_vcp.c svc/svc_vcp.h svc/svc.h svc/svc_upd.h ip/dbgslave/dbgslave_ci.h kernel/k.h \
-		ip/colour/contrast.h ip/colour/colour_contrast.h ip/colour/colour_presets.h lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/colour_image.h lib/input_image.h lib/records.h lib/settings_values.h lib/audio_image.h $(HTHDRS)
+$(HT)/test_svc_ddcci_audio: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc_vcp.c svc/svc_vcp.h svc/svc_calib.h board/$(BOARD)/flash_layout.h svc/svc.h svc/svc_upd.h ip/dbgslave/dbgslave_ci.h kernel/k.h \
+		ip/colour/contrast.h ip/colour/colour_contrast.h ip/colour/colour_presets.h lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/colour_image.h lib/input_image.h lib/records.h lib/settings_values.h lib/calib_image.h lib/audio_image.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
 
@@ -1426,6 +1428,14 @@ $(HT)/test_svc_ddcci_audio: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc_
 host-test: $(HT)/test_svc_ddcci_dp
 $(HT)/test_svc_ddcci_dp: $(HT)/test_svc_ddcci_audio
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_DP=1 -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
+
+# the stored calibration table: power cut at every byte of every program and at every erase step, the messages
+host-test: $(HT)/test_svc_calib
+$(HT)/test_svc_calib: tests/host/test_svc_calib.c svc/svc_calib.c svc/svc_calib.h svc/svc.h svc/svc_upd.h svc/svc_cec.h ip/cec/cec.h ip/flash/flash.h \
+		ip/dbgslave/dbgslave_ci.h hal/bl_pwm.h hal/led_soft.h kernel/k.h lib/mccs.h lib/colour_image.h lib/extras_image.h lib/records.h \
+		lib/settings_values.h lib/calib_image.h board/$(BOARD)/flash_layout.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_svc_calib.c
 
 $(HT)/test_reg_split: tests/host/test_reg_split.c hal/reg.h chip/$(CHIP)/chip_fields.h $(HTHDRS)
 	@mkdir -p $(HT)
@@ -1650,7 +1660,7 @@ $(HT)/test_colour: tests/host/test_colour.c ip/colour/colour.c ip/colour/colour.
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_colour.c -lm
 # the C5 49 colour proof command: frame-synced matrix and input gamma enables (BL-255), fakes log the calls
 $(HT)/test_svc_colour_dbg: tests/host/test_svc_colour_dbg.c svc/svc_colour_dbg.c ip/colour/colour.h ip/colour/colour_pipe.h ip/colour/colour_matrices.h \
-		ip/colour/colour_curves.h ip/colour/shp.h ip/scaler/scaler.h kernel/k.h kernel/dbg_cmd.h svc/svc.h lib/settings_values.h $(HTHDRS)
+		ip/colour/colour_curves.h ip/colour/shp.h ip/scaler/scaler.h kernel/k.h kernel/dbg_cmd.h svc/svc.h lib/settings_values.h lib/calib_image.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -o $@ tests/host/test_svc_colour_dbg.c
 # the display sharpness block settings on a register array that logs the access order (OF-COLOUR-SHP)
@@ -1912,7 +1922,7 @@ $(HT)/test_svc_audio_amp: tests/host/test_svc_audio.c svc/svc_audio.c svc/svc_au
 
 # the audio output: its step with the real service and math over a fake receiver, volume block and DAC
 $(HT)/test_svc_audio_run: tests/host/test_svc_audio_run.c svc/svc_audio_run.c svc/svc_audio_set.c svc/svc_audio.c svc/svc_audio.h \
-		svc/svc.h lib/edid_feat.h lib/settings_values.h \
+		svc/svc.h lib/edid_feat.h lib/settings_values.h lib/calib_image.h \
 		lib/audio_play.c lib/audio_play.h ip/audio/audio.h ip/hdmi_rx/mac_audio.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_LAB=0 -DSILMA_DP=0 -DSILMA_BL_PWM=1 -o $@ tests/host/test_svc_audio_run.c
@@ -1944,13 +1954,13 @@ $(HT)/test_dp_audio: tests/host/test_dp_audio.c ip/dp_rx/dp_audio.c ip/dp_rx/dp_
 
 # the LED service with stub GPIO and timer (power-save pulse, SAFE blink, the store's LED values)
 $(HT)/test_svc_led: tests/host/test_svc_led.c svc/svc_led.c svc/svc.h kernel/k.h kernel/kshared.h hal/led_pwm.h hal/led_soft.h \
-		board/$(BOARD)/board.h lib/settings_values.h lib/settings_values.c $(HTHDRS)
+		board/$(BOARD)/board.h lib/settings_values.h lib/calib_image.h lib/settings_values.c $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -o $@ tests/host/test_svc_led.c
 
 # the same with the backlight on the red LED's PWM (BACKLIGHT=hw-pwm): the red LED by the slots too
 $(HT)/test_svc_led_red: tests/host/test_svc_led.c svc/svc_led.c svc/svc.h kernel/k.h kernel/kshared.h hal/led_pwm.h hal/led_soft.h \
-		board/$(BOARD)/board.h lib/settings_values.h lib/settings_values.c $(HTHDRS)
+		board/$(BOARD)/board.h lib/settings_values.h lib/calib_image.h lib/settings_values.c $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -DSILMA_LED1_SOFT=1 -o $@ tests/host/test_svc_led.c
 
@@ -2059,7 +2069,7 @@ $(HT)/test_cec_tv: tests/host/test_cec_tv.c lib/cec_tv.c lib/cec_tv.h lib/cec_wo
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_cec_tv.c lib/cec_tv.c board/$(BOARD)/edid_bytes.c
 
 $(HT)/test_svc_menu: tests/host/test_svc_menu.c tests/host/osd_menu_check.h svc/svc_menu.c lib/osd_menu.c lib/osd_menu.h lib/key_event.h \
-		lib/settings_values.c lib/settings_values.h \
+		lib/settings_values.c lib/settings_values.h lib/calib_image.h \
 		lib/key_timing.h board/$(BOARD)/menu_cfg.c board/$(BOARD)/menu_cfg.h ip/osd/osd_tiles.h ip/osd/osd_tables.h \
 		svc/svc.h kernel/k.h lib/records.h $(HTHDRS)
 	@mkdir -p $(HT)
@@ -2068,7 +2078,7 @@ $(HT)/test_svc_menu: tests/host/test_svc_menu.c tests/host/osd_menu_check.h svc/
 
 # the same over the DP build's menu table and OSD header (variant/dp/: picture / Input -> input_sel)
 $(HT)/test_svc_menu_dp: tests/host/test_svc_menu.c tests/host/osd_menu_check.h svc/svc_menu.c lib/osd_menu.c lib/osd_menu.h lib/key_event.h \
-		lib/settings_values.c lib/settings_values.h \
+		lib/settings_values.c lib/settings_values.h lib/calib_image.h \
 		lib/key_timing.h variant/dp/board/$(BOARD)/menu_cfg.c variant/dp/board/$(BOARD)/menu_cfg.h \
 		variant/dp/ip/osd/osd_tiles.h ip/osd/osd_tables.h svc/svc.h kernel/k.h lib/records.h $(HTHDRS)
 	@mkdir -p $(HT)

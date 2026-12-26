@@ -153,14 +153,39 @@ Sharpness are older rows.
 - The user colours are one picture, and Colour = 5 selects it. A change of one of them makes 5 the preset; under another preset they first take what
   that preset has, so only the changed value moves the picture (`../ddcci/README.md` "User colours"). A key change of one of them, or the choice of 5 by a
   key, saves all seven and the preset as they are at that moment: also the values DDC/CI set among them. That is how a calibration over DDC/CI is kept:
-  the user chooses `User` in the menu. DDC/CI alone saves nothing (SL.SOURCE); its command "Save Current Settings" neither.
+  the user chooses `User` in the menu. DDC/CI alone saves nothing (SL.SOURCE); its command "Save Current Settings" neither: it only commits an uploaded calibration table and saves
+  its preset, Colour = 6 ("Calibration sectors").
 - Choosing another preset keeps them: 5 brings them back.
 - Pro (plug cuts, the D CRC of the picture, the flash slots).
 - The menu rows (BL-511, `../osd/STYLE.md` "Page tree"): Input range, Gamma, Saturation and Hue on the page Colour settings, the user colours on the
   page White balance. While a preset is in use, the rows of White balance show what that preset has (`svc_vcp_preset()`): the values the first change starts
   from. A key change there makes the row Colour `User`. The store is the only consumer of these rows, so a value it refuses is not shown.
 - `C5 49 1D` of a DEBUG image saves a live value as a key would.
-- A DEBUG DP image has no user colours: it keeps the values, and reads Colour = 5 as Neutral.
+- A DEBUG DP image has no user colours: it keeps the values, and reads Colour = 5 and 6 as Neutral.
+- Colour = 6 (the calibration table) saves the preset alone; without a table that passes its check the picture is Neutral.
+
+## Calibration sectors (BL-366)
+
+The calibration table that a host sends over DDC/CI (`spec/ddcci/README.md` "Calibration table") has two sectors of its own, `calib_a` 0xFE000 and
+`calib_b` 0xFF000 of `spec/board/pcb800869_flash_write.tsv`: the settings sectors have no room for its 2 KB. `svc/svc_calib.c` is their one writer, through the
+flash engine (FL.ALLOW, FL.WINDOW, FL.VERIFY). A board without these rows has no such table.
+
+| offset | bytes |
+|---|---|
+| 0x000 | head, 16 bytes: `S` `C`, format 1, sequence number (2), CRC-16 of the 2048 table bytes (2), FF up to byte 11, CRC-16 of bytes 0-11 (2), FF, commit byte 00 |
+| 0x100 | 256 points of 8 bytes: R, G, B (2 each, big-endian), mark 00, FF |
+| 0x900 | free |
+
+| key | rule |
+|---|---|
+| CAL.OTHER | An upload goes into the sector whose table is not in use; the first one of a board into sector A. The sector is erased and read back blank first |
+| CAL.POINT | A point is one program piece of 7 bytes, its mark last; it is read back |
+| CAL.COMMIT | Only Save Current Settings commits: all 256 marks are there, the CRC is made from the flash, then the head is written, its commit byte alone and last. A power cut at any place before that leaves the table in use |
+| CAL.NEWEST | At the first ticks after a boot (DEBUG: after the read arm) the sector with the higher number (serial compare, as SL.NEWEST) is summed, 64 bytes a tick; if its CRC fails, the other one |
+| CAL.SOURCE | The one flash write that DDC/CI can start in the settings area (exception to BLD.DDC and SL.SOURCE): only a host that uploads a table starts it, and the commit saves one settings record more, Colour = 6, as a key would. Without an upload, and at a boot, nothing is written or erased. SL.ARM's write arm does not cover the two sectors: a DEBUG image writes them when a host uploads; the settings record waits for the write arm as always |
+
+Proof: `tests/host/test_svc_calib.c` cuts the power before every program byte and every erase step of three uploads, also with a part of the bits changed; on
+the board not yet.
 
 ## Wear
 
@@ -170,7 +195,7 @@ endurance, to be confirmed for this part) that is about 12.6 million saves; at 1
 ## State block (all builds)
 
 The settings service state and the DDC/CI service state sit at fixed XDATA D900-D9FF (`X_SET_SVC` D900, `X_DDCCI_SVC`
-D9A8, kernel/kshared.h), not in the linker XRAM E800-FCFF: the DEBUG DP build had filled that window (m3-4b, AUTO: the
+D9A8, kernel/kshared.h; the calibration table's state `X_CALIB_SVC` D9EA at its end), not in the linker XRAM E800-FCFF: the DEBUG DP build had filled that window (m3-4b, AUTO: the
 block was the EDID staging buffer until M1b beta-2, unused since then). crt0 does not clear D900-D9FF, so each service
 clears its whole state as the first step of its EV_START, before it reads any member. No debug poke there (row
 PO.NO.M3 of spec/debug_poke_allow.tsv); peeks may read it (the emu2 / bench scripts read the members by offset).

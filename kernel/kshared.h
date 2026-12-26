@@ -197,11 +197,13 @@ extern volatile uint8_t DATA k_cur_ev;
 #define X_AUX_REQ          0xD8A0u /* A0 request block D8A0-D8BF */
 /*
  * M3 state block D900-D9FF (spec/settings/README.md "State block"): the settings service state at
- * X_SET_SVC, the DDC/CI service state at X_DDCCI_SVC. Outside the linker XRAM (the DEBUG DP build
+ * X_SET_SVC, the DDC/CI service state at X_DDCCI_SVC, behind it the calibration table's at
+ * X_CALIB_SVC (svc/svc_calib.c). Outside the linker XRAM (the DEBUG DP build
  * filled it); not cleared by crt0: each service clears its part at EV_START. No poke (PO.NO.M3)
  */
 #define X_SET_SVC   0xD900u
 #define X_DDCCI_SVC 0xD9A8u
+#define X_CALIB_SVC 0xD9EAu
 #define X_HDMI_HR   0xDA00u /* DEBUG builds: receiver block DA00-DAFF (svc/svc_hdmi_hr.h) */
 /* DEBUG builds: HR2 glitch and link-quality block DB00-DB3F (svc/hr2.h, spec/video/hr2.tsv) */
 #define X_HDMI_HR2 0xDB00u

@@ -34,7 +34,8 @@ context).
 | null message | 6E 80 BE: no data / not ready |
 | Get VCP (01 vc) | reply 02 rc vc tp mh ml ch cl: rc 00 = no error, 01 = unsupported VCP code; tp 00 = set parameter, 01 = momentary; max and current value big-endian |
 | Set VCP (03 vc vh vl) | no reply; a value above the maximum is clamped to it (MCCS: the display limits), but a volume (62) above it is ignored |
-| Save Current Settings (0C) | accepted, no flash write (rule BLD.DDC: automated changes never wear the flash; the OSD saves) |
+| Save Current Settings (0C) | accepted, no value is saved (rule BLD.DDC: automated changes never wear the flash; the OSD saves); an uploaded calibration table is committed ("Calibration table" below) |
+| Table Write (E7 vc oh ol ..), Table Read (E2 vc oh ol) | VCP 73 and 74 only ("Calibration table" below); reply E4 oh ol + data |
 | Capabilities (F3 oh ol) | reply E3 oh ol + up to 32 bytes of the capabilities string from offset (oh ol); a reply with no string bytes ends the string; no NUL byte is sent (DDC/CI marks the end by the empty fragment) |
 | Timing report (07) | reply without the source/length convention of the others: 6E 06 4E ss hh hl vh vl cs, ss = status (bit 7 sync out of range, bit 6 unstable count, bit 1 / 0 = the H / V sync of the source is positive: `svc_in` src_polarity, as the OSD row Polarity, not the measured timing's, which over HDMI are those of the DE-made syncs; the source turned its signs six times, each pair among them, and the report had the sent ones each time, before the change H+ V+ each time), H frequency in 10 Hz units, V frequency in 0.01 Hz units; cs = XOR of 0x50 and the bytes before it |
 | Timing report, no picture | (the standard has no bit for "no signal"): bit 6 = no measured timing (source off, a loss, a new measure; `svc_in.known` false): both rates 0, no signs. Bit 7 = an input is there and refused: by the mode policy, or a DP description whose timing is known, with its measured rates and signs (bit 6 clear); by the HDMI receiver before the measure (RXS_OOR: rate or format), or a DP description without a timing, with bit 6 too, so C0 and both rates 0. The rates of a source that is gone are never sent. HDMI, 6 s after each change: source off 40 and rates 0, an AVI that says YCbCr 4:2:0 C0 and rates 0, the timing again when the source is back; before the change the last timing as a valid one with the source off |
@@ -52,7 +53,7 @@ the signal). 04 (off) is for power saving, which the firmware does not have yet 
 service reports 01 until power saving exists and keeps the slave answering in it. VCP DF reports MCCS version 2.2 (0x0202).
 
 VCP 14 (select colour preset) is a list: the MCCS codes of the `vcp.tsv` column `codes` stand for the stored values, a
-Set of another code is ignored; 0B = the user colours below. A DEBUG image before the read arm answers the default (05) while the picture is still
+Set of another code is ignored; 0B = the user colours below, 0C = the calibration table below (user 2, ignored while there is no table). A DEBUG image before the read arm answers the default (05) while the picture is still
 Native: the store has handed nothing over yet.
 
 ### User colours
@@ -95,6 +96,41 @@ gamma goes with every colour preset and keeps it; VCP 08 sets it back to Native.
 VCP 8A (colour saturation) and 90 (hue), 0.. 100, 50 = the picture unchanged, in the images with the user colours, not saved by DDC/CI
 as above (design:colour "Saturation and hue"). They go with every colour preset and keep it; a value above 100 is taken as 100; VCP 08
 sets both back to 50. Saturation 0 is a grey picture, 100 is 1.5 times the chroma; hue 0 and 100 are a turn of 30 degrees each way.
+
+### Calibration table
+
+A host stores one output curve for each channel in the monitor: 256 points of 16 bits (`svc/svc_calib.c`; the flash side is `spec/settings/README.md`
+"Calibration sectors"). In the images with the user colours, on a board whose flash table has the two sectors (PCB800869); only these list 73, 74 and the
+14 code 0C in their capabilities (`vcp.tsv` image = calib). only; no bench run.
+
+| message (payload) | answer |
+|---|---|
+| E2 73 0000 | E4 0000 0100 0100 0100 10 10 10: three curves of 256 entries, 16 bits each (MCCS 2.2 LUT size) |
+| E7 74 0000 01 iiii rrrr gggg bbbb | writes point i (0 .. 255); no reply |
+| E7 74 0000 02 iiii, then E2 74 0000 | E4 0000 rrrr gggg bbbb: point i as it was sent, of the upload while one runs, else of the table in use; the null message when there is none |
+| E2 73 / E2 74 at another offset | E4 with that offset and no data: the end of the value |
+| 0C | checks and commits an upload, then shows it: 14 = 0C, saved; without an upload nothing |
+| 14 = 0C | shows the table; ignored while there is none |
+
+- **Point 0 starts an upload**: the monitor erases a sector and stands still for up to 0.3 s, so the host waits 1 s after it. The same point 0 again before
+  point 1 is taken as a message sent twice; later it starts the upload over.
+- **A point that is there is not changed** (a different value for it is ignored): start over with point 0.
+- A message can be lost (a bad checksum, one sent while the monitor is busy with its flash): the host reads all points back before 0C and sends the missing
+  ones again. 0C with a point missing commits nothing, and the upload goes on.
+- After 0C the check takes about 0.2 s; points sent meanwhile are dropped. Until the commit, and after a power cut before its end, the old table stays.
+- From point 0 to the commit the backlight is at 100 % (no PWM edges, BLD.FLASH); 10 s without a point give the user's brightness back, the next point
+  goes on with the upload.
+- A Table Write at an offset other than 0 is ignored: ddcutil ends its table writes with an empty piece.
+- The table is the output curve of the picture (design:colour "Calibrated"): the preset's gains, the black levels and the Gamma choice (72) do not act
+  under it, so a tool measures with 14 = 02 (Native) and Contrast 50 and sends what makes that picture right. 257 x i at point i is the unchanged picture.
+- Under 14 = 0C the gains read 255. A Set of a gain, a black level or the temperature leaves the table for the user colours, which start from Native.
+- An image without the table, and older firmware, reads a saved 0C as Neutral.
+- Host tool: `tools/silma_calib.py` (Linux i2c-dev). `measure` sets 14 = 02, 12 = 50, 72 = 0005, 8A = 50 and 90 = 50, all live only; `upload FILE.cal`
+  takes the curves of an ArgyllCMS dispcal file (the first table, value x 65535 at i / 255), sends them by the rules above and commits; `compare`
+  reads the table back. It leaves 0C for 02 before an upload, so 14 = 0C afterwards tells that the commit was taken. The same curves must not be
+  in the graphics card as well. bl-367 2026-12-26: the DEBUG image, a file of dispcal 3.3.0, 3 % of the messages spoiled: the
+  computed picture; about 50 s.
+- VCP 75 (block LUT) is not served: within the 16 bytes of the slave's buffer it carries less than 74.
 
 VCP 62 (audio speaker volume) and 8D (audio mute, 01 mute, 02 unmute) set Volume and Audio mute of the store in the
 images with the audio output (`vcp.tsv` column image, `lib/audio_image.h`); they are heard only while the setting Audio

@@ -209,6 +209,38 @@ static void rx_deep_lost(void)
 	rx.deep_bad = false;
 }
 
+/*
+ * The depth code can come later than the AVI the verify waits for (after a
+ * source loss more than 100 ms later), and a source without one is 8 bits: so the measure and the
+ * locked state look again, and another depth has the format verified anew
+ */
+static bool rx_depth_late(void)
+{
+	uint8_t bpc;
+
+	if (rx.signal != HDMIRX_SIGNAL_HDMI)
+		return false;
+	bpc = hdmirx_mac_colour_depth();
+	if (bpc == HDMIRX_BPC_UNKNOWN || bpc == rx.bpc)
+		return false;
+	return bpc != HDMIRX_BPC_8 || rx_is_deep();
+}
+
+/*
+ * 12 bits: the H sync made from DE falls on a pixel edge (9 TMDS clocks = 6 pixels after the line's
+ * last one), and there the measure reads the active start one pixel less than the capture counts
+ *. The right one is 6 pixels less than the H blank: as odd or even as that
+ */
+static void rx_deep_window(void)
+{
+	uint16_t n = rx.reference.h_total - rx.reference.h_active - rx.active_win.h_start;
+
+	if (rx.bpc == HDMIRX_BPC_12 && (n & 1u) != 0u) {
+		rx.active_win.h_start++;
+		rx.active_win.h_end++;
+	}
+}
+
 /* a rate or count of the TMDS clock as that of the pixel clock */
 #define RX_PIXEL(tmds)    deep_pixel(tmds, rx.bpc)
 #define RX_PIXEL_KHZ(khz) deep_pixel_khz(khz, rx.bpc)
@@ -217,6 +249,8 @@ static void rx_deep_lost(void)
 #define rx_is_deep()      false
 #define rx_depth(bpc)     ((void)(bpc), false)
 #define rx_deep_lost()    ((void)0)
+#define rx_depth_late()   false
+#define rx_deep_window()  ((void)0)
 #define RX_PIXEL(tmds)    (tmds)
 #define RX_PIXEL_KHZ(khz) (khz)
 #define RX_IN_DEEP()      ((void)0)
@@ -1207,6 +1241,18 @@ static void rx_publish(void)
 	rx_go(RXS_LOCKED, rx_watch_ms());
 }
 
+/*
+ * another depth code than the one taken: the packets again on the locked link (rx_depth_late()).
+ * Not from the lane check, whose detection restart might drop the code once more
+ */
+static void rx_depth_again(void)
+{
+	hdmirx_mac_video_out(false);
+	rx.same_count = 0u;
+	rx_go(RXS_VERIFY, RX_NEXT_TICK_MS);
+	rx.step = RXV_PACKETS;
+}
+
 static void rx_st_measure(void)
 {
 	uint8_t result;
@@ -1229,6 +1275,10 @@ static void rx_st_measure(void)
 		/* power.md C2: the source sends video, nobody wants to see it */
 		rxp.t_nosig = k_now16();
 		rx_lost(E_OK);
+		return;
+	}
+	if (rx_depth_late()) {
+		rx_depth_again();
 		return;
 	}
 	if (rx.step == RXM_START) {
@@ -1265,6 +1315,7 @@ static void rx_st_measure(void)
 		return;
 	}
 	if (measure_active_read(&rx.active_win)) {
+		rx_deep_window();
 		if (video_window_fits(&rx.active_win, &rx.reference))
 			rx_publish();
 		else
@@ -1504,6 +1555,11 @@ static void rx_st_locked(void)
 		}
 		hr2_flags(0u, HR2_FLAG_IN_GLITCH);
 		rx_go(RXS_LOCKED, rx_watch_ms());
+		return;
+	}
+	if (rx.state == RXS_LOCKED && rx_depth_late()) {
+		rx_remeasure(RXS_VERIFY); /* black, as at any new format */
+		rx_depth_again();
 		return;
 	}
 	vote = count != 0u ? svc_hdmi_glitch_look(&rx.measured, &rx.reference, RX_PIXEL(count)) :

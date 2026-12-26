@@ -37,6 +37,8 @@ enum colour_form_tables {
 	COLOUR_TABLES_LOW, /* gamma tables alone */
 	COLOUR_TABLES_HIGH,
 	COLOUR_TABLES_SRGB,
+	COLOUR_TABLES_CAL_A, /* a stored table alone, one code for each of its two places */
+	COLOUR_TABLES_CAL_B,
 	COLOUR_TABLES_CHAIN, /* the preset sRGB with its own decoding, then the other laws */
 	COLOUR_TABLES_CHAIN_LOW,
 	COLOUR_TABLES_CHAIN_MID,
@@ -46,7 +48,7 @@ enum colour_form_tables {
 	COLOUR_TABLES_FORMS,
 };
 
-#define COLOUR_TABLES_ALONE (COLOUR_TABLES_CHAIN - COLOUR_TABLES_LOW)
+#define COLOUR_TABLES_ALONE (COLOUR_TABLES_CAL_A - COLOUR_TABLES_LOW)
 /* the forms this image has */
 #if SILMA_HDR_IN
 #define COLOUR_TABLES_END COLOUR_TABLES_FORMS

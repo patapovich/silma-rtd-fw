@@ -671,8 +671,9 @@ static void test_ddc_and_args(void)
 	EXPECT(col_set == sv_default[SV_COLOUR] && svc_set_put(SV_COLOUR, 3u, SV_SRC_DDC) == E_OK &&
 		       col_set == 3u,
 	       "%s", "colour preset: the default at the load, a DDC change handed over");
-	EXPECT(svc_set_put(SV_COLOUR, 6u, SV_SRC_DDC) == E_ARG && col_set == 3u && !tmr_due, "%s",
-	       "colour preset above 5: refused");
+	EXPECT(svc_set_put(SV_COLOUR, 6u + SILMA_CALIB, SV_SRC_DDC) == E_ARG && col_set == 3u &&
+		       !tmr_due,
+	       "%s", "colour preset above the last: refused");
 	EXPECT(svc_set_put(SV_COLOUR, 5u, SV_SRC_DDC) == E_OK && col_set == 5u &&
 		       svc_set_get(SV_COLOUR) == 5u &&
 		       set_svc.img[SV_COLOUR] == sv_default[SV_COLOUR] && !tmr_due,
@@ -779,6 +780,21 @@ static void test_user_colours(void)
 	boot_armed();
 	EXPECT(user_is(set_svc.live, 200u, 234u, 255u, 128u) && col_set == COLOUR_PRESET_USER, "%s",
 	       "next boot: the user colours");
+#if SILMA_CALIB
+	/* the calibration table saves itself alone, whatever DDC/CI set of the user colours */
+	(void)svc_set_put(SV_GAIN_RED, 90u, SV_SRC_DDC);
+	EXPECT(svc_set_put(SV_COLOUR, COLOUR_PRESET_CALIBRATED, SV_SRC_KEY) == E_OK && tmr_due &&
+		       set_svc.img[SV_COLOUR] == COLOUR_PRESET_CALIBRATED &&
+		       set_svc.img[SV_GAIN_RED] == 200u,
+	       "%s", "calibrated: saved alone");
+	(void)timer();
+	boot_armed();
+	EXPECT(svc_set_get(SV_COLOUR) == COLOUR_PRESET_CALIBRATED &&
+		       col_set == COLOUR_PRESET_CALIBRATED,
+	       "%s", "next boot: calibrated");
+	(void)svc_set_put(SV_COLOUR, COLOUR_PRESET_USER, SV_SRC_KEY);
+	(void)timer();
+#endif
 	/* again without a change: no save */
 	(void)svc_set_put(SV_COLOUR, COLOUR_PRESET_USER, SV_SRC_KEY);
 	EXPECT(!tmr_due, "%s", "the same colours: no save");

@@ -1358,7 +1358,7 @@ static void test_colour_preset(void)
 	EXPECT(last("colour_contrast_prepare", mark)->arg[0] == 40u &&
 		       last("colour_contrast_prepare", mark)->arg[1] == COLOUR_PRESET_WARM,
 	       "%s", "a contrast change keeps the preset");
-	EXPECT_EQ(sv_max[SV_COLOUR], COLOUR_PRESET_USER);
+	EXPECT_EQ(sv_max[SV_COLOUR], COLOUR_PRESET_CALIBRATED);
 	/* the user colours: new values under the same preset are written too */
 	mark = fake_calls();
 	store_live[SV_COLOUR] = COLOUR_PRESET_USER;
@@ -1472,6 +1472,107 @@ static void test_colour_srgb(void)
 	EXPECT(last("colour_srgb_set", mark)->arg[0] == COLOUR_TABLES_NONE &&
 		       last("colour_contrast_prepare", mark)->arg[1] == COLOUR_PRESET_NEUTRAL,
 	       "%s", "off in the blank with the gains of the next preset");
+	store_live[SV_COLOUR] = COLOUR_PRESET_NATIVE;
+	svc_disp_values(store_live);
+	svc_disp_pic_sync();
+}
+
+/* a pass of the stored table: nothing goes to the picture, the part @part is fetched and loaded */
+static void calib_part(uint8_t part, uint16_t mark, const char *what)
+{
+	EXPECT(last("svc_calib_points", mark)->arg[0] == part &&
+		       last("colour_srgb_points", mark)->arg[0] == part &&
+		       fake_find("scaler_blank_show", mark) < 0 &&
+		       fake_find("colour_srgb_set", mark) < 0 &&
+		       posted(SVC_SET, EV_SET_PICTURE, mark),
+	       "%s", what);
+}
+
+/*
+ * design:colour "Calibrated": Neutral without a stored table; with one its curves go in parts, then
+ * on with no gain cut; another table takes a picture without tables; a show does not wait for them
+ */
+static void test_colour_calibrated(void)
+{
+	uint16_t mark;
+
+	boot_to_active();
+	mark = fake_calls();
+	svc_disp_calib();
+	EXPECT_EQ(fake_calls(), mark); /* another preset: the table is no matter */
+	fake_script("svc_calib_table", (const uint16_t[]){ 0u }, 1u);
+	store_live[SV_COLOUR] = COLOUR_PRESET_CALIBRATED;
+	svc_disp_values(store_live);
+	svc_disp_pic_sync();
+	EXPECT(last("colour_contrast_prepare", mark)->arg[1] == COLOUR_PRESET_NEUTRAL &&
+		       last("colour_srgb_set", mark)->arg[0] == COLOUR_TABLES_NONE,
+	       "%s", "no table: Neutral");
+	/* the check after a boot found one */
+	fake_script("svc_calib_table", (const uint16_t[]){ 1u }, 1u);
+	mark = fake_calls();
+	svc_disp_calib();
+	EXPECT(posted(SVC_SET, EV_SET_PICTURE, mark), "%s", "a table: the next pass");
+	fake_script("colour_srgb_load", (const uint16_t[]){ COLOUR_LOAD_POINTS + 95u }, 1u);
+	fake_script("colour_srgb_points", (const uint16_t[]){ COLOUR_LOAD_MORE }, 1u);
+	mark = fake_calls();
+	svc_disp_pic_sync();
+	EXPECT_EQ(last("colour_srgb_load", mark)->arg[0], COLOUR_TABLES_CAL_A);
+	calib_part(95u, mark, "a part alone in its pass");
+	fake_script("colour_srgb_points", (const uint16_t[]){ COLOUR_LOAD_READY }, 1u);
+	mark = fake_calls();
+	svc_disp_pic_sync();
+	EXPECT(last("colour_contrast_prepare", mark)->arg[1] ==
+			       U16(COLOUR_TABLES_CAL_A, COLOUR_PRESET_NATIVE) &&
+		       last("colour_srgb_set", mark)->arg[0] == COLOUR_TABLES_CAL_A &&
+		       last("scaler_blank_show", mark) < last("colour_srgb_set", mark) &&
+		       !posted(SVC_SET, EV_SET_PICTURE, mark),
+	       "%s", "on in the blank, no gain cut");
+	/* a new table: from the other place */
+	fake_script("svc_calib_table", (const uint16_t[]){ 2u }, 1u);
+	svc_disp_calib();
+	fake_script("colour_srgb_load",
+		    (const uint16_t[]){ COLOUR_LOAD_CLEAR, COLOUR_LOAD_POINTS, COLOUR_LOAD_READY },
+		    3u);
+	fake_script("colour_srgb_points", (const uint16_t[]){ COLOUR_LOAD_MORE }, 1u);
+	mark = fake_calls();
+	svc_disp_pic_sync();
+	EXPECT(last("colour_srgb_load", mark)->arg[0] == COLOUR_TABLES_CAL_B &&
+		       last("colour_contrast_prepare", mark)->arg[1] == COLOUR_PRESET_NEUTRAL &&
+		       last("colour_srgb_set", mark)->arg[0] == COLOUR_TABLES_NONE &&
+		       posted(SVC_SET, EV_SET_PICTURE, mark),
+	       "%s", "the old one off first, with the white of Neutral");
+	mark = fake_calls();
+	svc_disp_pic_sync();
+	calib_part(0u, mark, "then the parts");
+	mark = fake_calls();
+	svc_disp_pic_sync();
+	EXPECT_EQ(last("colour_srgb_set", mark)->arg[0], COLOUR_TABLES_CAL_B);
+	/* a show before the table is loaded: Neutral at once, one part in it, the rest after it */
+	disp_run(EV_IN_LOST);
+	fake_script("colour_srgb_load", (const uint16_t[]){ COLOUR_LOAD_POINTS + 7u }, 1u);
+	mark = fake_calls();
+	svc_disp_pic_sync();
+	calib_part(7u, mark, "no picture: a part for the next show");
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	publish();
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	mark = fake_calls();
+	disp_run(EV_TIMER);
+	EXPECT(last("colour_contrast_prepare", mark)->arg[1] ==
+			       U16(COLOUR_TABLES_CAL_B, COLOUR_PRESET_NEUTRAL) &&
+		       last("colour_srgb_points", mark) ==
+			       fake_call_at((uint16_t)fake_find("colour_srgb_points", mark)) &&
+		       posted(SVC_SET, EV_SET_PICTURE, mark),
+	       "%s", "the show does not wait for the table");
+	fake_script("colour_srgb_load", (const uint16_t[]){ COLOUR_LOAD_READY }, 1u);
+	mark = fake_calls();
+	svc_disp_pic_sync();
+	EXPECT(last("colour_contrast_prepare", mark)->arg[1] ==
+			       U16(COLOUR_TABLES_CAL_B, COLOUR_PRESET_NATIVE) &&
+		       last("colour_srgb_set", mark)->arg[0] == COLOUR_TABLES_CAL_B,
+	       "%s", "then it goes on under the picture");
+	fake_script("svc_calib_table", (const uint16_t[]){ 0u }, 1u);
 	store_live[SV_COLOUR] = COLOUR_PRESET_NATIVE;
 	svc_disp_values(store_live);
 	svc_disp_pic_sync();
@@ -1600,6 +1701,19 @@ static void test_hdr_signal(void)
 	svc_disp_pic_sync();
 	EXPECT(last("colour_contrast_prepare", mark)->arg[0] == CONTRAST_UNITY, "%s",
 	       "the Contrast waits for an SDR signal");
+	/* the preset Calibrated: the chain again, its parts before the picture as under any preset
+	 */
+	fake_script("svc_calib_table", (const uint16_t[]){ 1u }, 1u);
+	store_live[SV_COLOUR] = COLOUR_PRESET_CALIBRATED;
+	svc_disp_values(store_live);
+	gamma_pass(COLOUR_LOAD_MORE, COLOUR_TABLES_HLG, 0u, 0u, true, "HDR under Calibrated");
+	gamma_pass(COLOUR_LOAD_READY, COLOUR_TABLES_HLG, COLOUR_PRESET_SRGB, COLOUR_TABLES_HLG,
+		   false, "HDR under Calibrated: its white");
+	fake_script("svc_calib_table", (const uint16_t[]){ 0u }, 1u);
+	store_live[SV_COLOUR] = COLOUR_PRESET_WARM;
+	svc_disp_values(store_live);
+	gamma_pass(COLOUR_LOAD_READY, COLOUR_TABLES_HLG, COLOUR_PRESET_SRGB, COLOUR_TABLES_HLG,
+		   false, "HDR under Warm");
 	svc_in.hdr = SVC_HDR_NONE;
 	gamma_pass(COLOUR_LOAD_CLEAR, COLOUR_TABLES_HIGH, COLOUR_PRESET_WARM, COLOUR_TABLES_NONE,
 		   true, "SDR again: the chain off");
@@ -2286,6 +2400,13 @@ static void test_deep(void)
 	stream_ok();
 	EXPECT(scaler_deep && svc_disp_sync_clocks() == plain, "%s", "1:1: 30 bits, the same Dt");
 	disp_run(EV_IN_LOST);
+	svc_in.w.h_start += 2u;
+	svc_in.w.h_end += 2u;
+	from = fake_calls();
+	disp_run(EV_IN_TIMING);
+	EXPECT(posted(SVC_PANEL, EV_DISP_STREAM, from), "%s", "10 to 12 bits: another start");
+	stream_ok();
+	disp_run(EV_IN_LOST);
 	from = fake_calls();
 	disp_run(EV_IN_TIMING);
 	EXPECT(!posted(SVC_PANEL, EV_DISP_STREAM, from), "%s", "same depth: the fast return");
@@ -2344,6 +2465,7 @@ int main(void)
 	test_contrast();
 	test_colour_preset();
 	test_colour_srgb();
+	test_colour_calibrated();
 	test_gamma_choice();
 	test_hdr_signal();
 	test_sathue();

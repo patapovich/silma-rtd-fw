@@ -142,6 +142,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c
@@ -272,6 +273,7 @@ BANK7_SRCS := \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c
 ifeq ($(LAYOUT),l1b)
 CSRCS += \
@@ -420,6 +422,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c
@@ -547,6 +550,7 @@ BANK7_SRCS := \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c
 ifeq ($(LAYOUT),l1b)
 CSRCS += \
@@ -729,6 +733,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
@@ -833,7 +838,6 @@ BANK5_SRCS := \
 	lib/info_calc.c \
 	ip/scaler/scaler.c \
 	svc/svc_disp_pic.c \
-	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/dither.c \
@@ -892,10 +896,12 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c
 ifeq ($(LAYOUT),l1b)
 CSRCS := $(filter-out \
@@ -925,12 +931,14 @@ BANK1_SRCS += \
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
-	ip/osd/osd_bar.c
+	ip/osd/osd_bar.c \
+	ip/colour/csc.c
 BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
+	lib/panel_facts.c \
 	lib/bl_duty.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
@@ -957,10 +965,12 @@ BANK7_SRCS := $(filter-out \
 	ip/hdmi_rx/mac_deep.c \
 	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
+	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
+	lib/panel_facts.c \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
 	lib/upd_pkg.c \
@@ -1127,6 +1137,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
@@ -1230,7 +1241,6 @@ BANK5_SRCS := \
 	lib/info_calc.c \
 	ip/scaler/scaler.c \
 	svc/svc_disp_pic.c \
-	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/dither.c \
@@ -1287,10 +1297,12 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c
 ifeq ($(LAYOUT),l1b)
 CSRCS := $(filter-out \
@@ -1318,12 +1330,14 @@ ASRCS += \
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
-	ip/osd/osd_bar.c
+	ip/osd/osd_bar.c \
+	ip/colour/csc.c
 BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
-	ip/colour/colour_matrices.c,$(BANK6_SRCS))
+	ip/colour/colour_matrices.c \
+	lib/panel_facts.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
@@ -1349,10 +1363,12 @@ BANK7_SRCS := $(filter-out \
 	ip/hdmi_rx/mac_deep.c \
 	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
+	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
+	lib/panel_facts.c \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
 	lib/upd_pkg.c \
@@ -1487,6 +1503,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
@@ -1634,6 +1651,7 @@ BANK7_SRCS := \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c
 MODULES_BL_PWM := 0
 MODULES_EXTRAS := 1
@@ -1760,6 +1778,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
@@ -1906,6 +1925,7 @@ BANK7_SRCS := \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c
 MODULES_BL_PWM := 0
 MODULES_EXTRAS := 1
@@ -2051,6 +2071,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
@@ -2223,6 +2244,7 @@ BANK7_SRCS := \
 	ip/colour/colour_srgb.c \
 	lib/bl_duty.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
@@ -2374,6 +2396,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
@@ -2543,6 +2566,7 @@ BANK7_SRCS := \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
@@ -2690,6 +2714,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
@@ -2818,7 +2843,6 @@ BANK6_SRCS := \
 	svc/svc_osd_live.c \
 	svc/svc_hdmi_glitch.c \
 	lib/panel_facts.c \
-	ip/edp/edp_stream.c \
 	ip/colour/sathue.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -2847,10 +2871,12 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	ip/edp/edp_stream.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
@@ -2993,6 +3019,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
@@ -3118,7 +3145,6 @@ BANK6_SRCS := \
 	svc/svc_osd_live.c \
 	svc/svc_hdmi_glitch.c \
 	lib/panel_facts.c \
-	ip/edp/edp_stream.c \
 	ip/colour/sathue.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -3147,10 +3173,12 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	ip/edp/edp_stream.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
@@ -3327,6 +3355,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
@@ -3431,7 +3460,6 @@ BANK5_SRCS := \
 	lib/info_calc.c \
 	ip/scaler/scaler.c \
 	svc/svc_disp_pic.c \
-	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/dither.c \
@@ -3490,10 +3518,12 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c
 ifeq ($(LAYOUT),l1b)
 CSRCS := $(filter-out \
@@ -3523,12 +3553,14 @@ BANK1_SRCS += \
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
-	ip/osd/osd_bar.c
+	ip/osd/osd_bar.c \
+	ip/colour/csc.c
 BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
+	lib/panel_facts.c \
 	lib/bl_duty.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
@@ -3555,10 +3587,12 @@ BANK7_SRCS := $(filter-out \
 	ip/hdmi_rx/mac_deep.c \
 	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
+	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
+	lib/panel_facts.c \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
 	lib/upd_pkg.c \
@@ -3732,6 +3766,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
@@ -3836,7 +3871,6 @@ BANK5_SRCS := \
 	lib/info_calc.c \
 	ip/scaler/scaler.c \
 	svc/svc_disp_pic.c \
-	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/dither.c \
@@ -3897,10 +3931,12 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c
 ifeq ($(LAYOUT),l1b)
 CSRCS := $(filter-out \
@@ -3930,12 +3966,14 @@ BANK1_SRCS += \
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
-	ip/osd/osd_bar.c
+	ip/osd/osd_bar.c \
+	ip/colour/csc.c
 BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
+	lib/panel_facts.c \
 	lib/bl_duty.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
@@ -3962,10 +4000,12 @@ BANK7_SRCS := $(filter-out \
 	ip/hdmi_rx/mac_deep.c \
 	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
+	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
+	lib/panel_facts.c \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
 	lib/upd_pkg.c \
@@ -4121,6 +4161,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
@@ -4219,7 +4260,6 @@ BANK5_SRCS := \
 	lib/info_calc.c \
 	ip/scaler/scaler.c \
 	svc/svc_disp_pic.c \
-	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/dither.c \
@@ -4267,10 +4307,12 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c
 ifeq ($(LAYOUT),l1b)
 CSRCS := $(filter-out \
@@ -4298,12 +4340,14 @@ BANK1_SRCS += \
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
-	ip/osd/osd_bar.c
+	ip/osd/osd_bar.c \
+	ip/colour/csc.c
 BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
+	lib/panel_facts.c \
 	lib/bl_duty.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
@@ -4328,10 +4372,12 @@ BANK7_SRCS := $(filter-out \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
 	ip/osd/osd_bar.c \
+	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
+	lib/panel_facts.c \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
 	lib/upd_pkg.c \
@@ -4471,6 +4517,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c
@@ -4599,6 +4646,7 @@ BANK7_SRCS := \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c
 ifeq ($(LAYOUT),l1b)
 CSRCS += \
@@ -4778,6 +4826,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
@@ -4881,7 +4930,6 @@ BANK5_SRCS := \
 	lib/info_calc.c \
 	ip/scaler/scaler.c \
 	svc/svc_disp_pic.c \
-	ip/colour/csc.c \
 	ip/colour/sharp.c \
 	ip/colour/contrast.c \
 	ip/colour/dither.c \
@@ -4939,10 +4987,12 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c
 ifeq ($(LAYOUT),l1b)
 CSRCS := $(filter-out \
@@ -4970,12 +5020,14 @@ ASRCS += \
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
-	ip/osd/osd_bar.c
+	ip/osd/osd_bar.c \
+	ip/colour/csc.c
 BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
-	ip/colour/colour_matrices.c,$(BANK6_SRCS))
+	ip/colour/colour_matrices.c \
+	lib/panel_facts.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
@@ -5001,10 +5053,12 @@ BANK7_SRCS := $(filter-out \
 	ip/hdmi_rx/mac_deep.c \
 	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
+	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
+	lib/panel_facts.c \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
 	lib/upd_pkg.c \
@@ -5153,6 +5207,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
@@ -5323,6 +5378,7 @@ BANK7_SRCS := \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
@@ -5467,6 +5523,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
@@ -5593,7 +5650,6 @@ BANK6_SRCS := \
 	svc/svc_osd_live.c \
 	svc/svc_hdmi_glitch.c \
 	lib/panel_facts.c \
-	ip/edp/edp_stream.c \
 	ip/colour/sathue.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -5622,10 +5678,12 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	ip/edp/edp_stream.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
@@ -5748,6 +5806,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c
@@ -5857,6 +5916,7 @@ BANK7_SRCS := \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c
 ifeq ($(LAYOUT),l1b)
 CSRCS += \
@@ -5993,6 +6053,7 @@ CSRCS := \
 	lib/mccs.c \
 	svc/svc_set.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c
@@ -6094,7 +6155,6 @@ BANK6_SRCS := \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
-	lib/panel_facts.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
@@ -6115,7 +6175,9 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	lib/panel_facts.c \
 	svc/svc_vcp.c \
+	svc/svc_calib.c \
 	lib/mccs_caps.c
 ifeq ($(LAYOUT),l1b)
 CSRCS += \

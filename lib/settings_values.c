@@ -9,7 +9,7 @@
 const uint8_t CODE sv_min[SV_COUNT] = { 0u,  0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
 					0u,  0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
 					10u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u };
-const uint8_t CODE sv_max[SV_COUNT] = { 100u, 100u, 3u,   4u + SILMA_COLOUR_USER,
+const uint8_t CODE sv_max[SV_COUNT] = { 100u, 100u, 3u,   4u + SILMA_COLOUR_USER + SILMA_CALIB,
 					0u,   1u,   8u,   1u,
 					2u,   1u,   1u,   1u,
 					100u, 1u,   2u,   1u,
@@ -27,10 +27,13 @@ const uint8_t CODE sv_saved[SV_COUNT] = { 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u
 					  1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u,
 					  1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u };
 
-const uint8_t CODE sv_colour_preset_code[5u + SILMA_COLOUR_USER] = {
+const uint8_t CODE sv_colour_preset_code[5u + SILMA_COLOUR_USER + SILMA_CALIB] = {
 	0x02u, 0x05u, 0x04u, 0x08u, 0x01u,
 #if SILMA_COLOUR_USER
 	0x0Bu,
+#endif
+#if SILMA_CALIB
+	0x0Cu,
 #endif
 };
 
@@ -50,7 +53,7 @@ const struct sv_vcp CODE sv_vcp[VCP_COUNT] = {
 #endif
 	{ VCP_LUMINANCE, 1u, SV_BRIGHTNESS, 100u },
 	{ VCP_CONTRAST, 1u, SV_CONTRAST, 100u },
-	{ VCP_COLOUR_PRESET, 1u, SV_COLOUR, 4u + SILMA_COLOUR_USER },
+	{ VCP_COLOUR_PRESET, 1u, SV_COLOUR, 4u + SILMA_COLOUR_USER + SILMA_CALIB },
 #if SILMA_COLOUR_USER
 	{ VCP_VIDEO_GAIN_RED, 1u, SV_GAIN_RED, 255u },
 	{ VCP_VIDEO_GAIN_GREEN, 1u, SV_GAIN_GREEN, 255u },

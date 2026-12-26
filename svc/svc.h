@@ -408,8 +408,15 @@ extern struct svc_in_timing XDATA svc_in_dp;
 /* more than 8 bits a component in the struct svc_in_timing @in */
 #if SVC_DEEP_IMAGE
 #define SVC_IN_DEEP(in) ((in).deep)
+/*
+ * two records of one timing that take the same plan: 10 and 12 bits have the same totals, but the H
+ * sync made from DE lies elsewhere in the blank (start 72 and 73)
+ */
+#define SVC_IN_DEPTH_SAME(a, b) \
+	((a).deep == (b).deep && (!(a).deep || (a).w.h_start == (b).w.h_start))
 #else
-#define SVC_IN_DEEP(in) ((void)sizeof(in), false)
+#define SVC_IN_DEEP(in)         ((void)sizeof(in), false)
+#define SVC_IN_DEPTH_SAME(a, b) ((void)sizeof(a), (void)sizeof(b), true)
 #endif
 
 /**
@@ -507,6 +514,14 @@ uint8_t svc_disp_range_set(uint8_t id) BANKED;
  * svc_disp_range_set() and svc_disp_setting() set. Context: main only.
  */
 void svc_disp_values(const uint8_t XDATA *live) BANKED;
+
+/**
+ * svc_disp_calib() - the stored calibration table (svc/svc_calib.h) is another one now
+ *
+ * A picture with the preset Calibrated takes it as any change of the preset, others stay as they
+ * are. In the images of lib/calib_image.h. Context: main only.
+ */
+void svc_disp_calib(void) BANKED;
 
 #if SILMA_STUDY
 /**
