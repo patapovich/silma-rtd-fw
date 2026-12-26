@@ -253,7 +253,6 @@ static uint16_t rx_nosig_left(void)
 	return svc_hdmi_pwr_left();
 }
 
-#if RX_CAN_SLEEP
 /*
  * RXS_SLEEP (spec/power/power.md P9): the receiver's power groups off until the next look. The
  * clock detector reports no source without them, so nothing is watched
@@ -261,15 +260,13 @@ static uint16_t rx_nosig_left(void)
 static void rx_sleep(void)
 {
 	rx_watch_off();
+	svc_dp_rx_off();
 	chip_pwr_down(CHIP_PWR_HDMI_RX);
-	svc_clk_sleep(); /* P10 */
+	/* not after a key wake (the panel needs the RUN clock), not with a USB-C source attached */
+	if (RX_MAY_SLEEP)
+		svc_clk_sleep(); /* P10 */
 	rx_go(RXS_SLEEP, RX_SLEEP_MS);
 }
-#else
-#define rx_sleep()        ((void)0)
-#define rx_st_sleep()     ((void)0)
-#define rx_sleep_irq(irq) ((void)(irq))
-#endif
 
 /* in RXS_WAIT_CLK: the hold of svc_input_hdmi_free(); a constant 0 without the DP receiver */
 #if SILMA_DP
@@ -295,7 +292,7 @@ static void rx_wait_clock(void)
 	 */
 	if (RX_STANDBY && !RX_KEY_OFF && rx_since(rxp.t_nosig) >= PWR_NOSIGNAL_MS)
 		rxp.st &= (uint8_t)~RXPW_STANDBY;
-	if (RX_CAN_SLEEP && (rxp.st & RXPW_DARK) != 0u) {
+	if (RX_MAY_SLEEP) {
 		rx_sleep();
 		return;
 	}
@@ -594,7 +591,6 @@ static void rx_st_wait_clk(void)
 	rx_wait_clock();
 }
 
-#if RX_CAN_SLEEP
 /*
  * RXS_SLEEP: every RX_SLEEP_MS (or at a key wake) the groups come up for one look: the receiver's
  * init, then a stable clock within RX_LOOK_MS (else a live count inside a band row, as in
@@ -615,7 +611,7 @@ static void rx_st_sleep(void)
 	}
 	if (rx.step == RXZ_OFF) {
 		if (!svc_clk_wake()) { /* P10: no look without the RUN clock, the next one tries */
-			rx_wait_clock();
+			rx_sleep();
 			return;
 		}
 		if (HR_ON) { /* the detector without the groups, for the record */
@@ -627,7 +623,7 @@ static void rx_st_sleep(void)
 	result = chip_pwr_up_step(CHIP_PWR_HDMI_RX);
 	if (result == STEP_FAIL) {
 		rx.err = chip_pwr_error();
-		rx_wait_clock();
+		rx_sleep(); /* again at the next look: nothing may use the receiver now */
 	} else if (result != STEP_DONE) {
 		rx_wait(result);
 	} else {
@@ -649,7 +645,6 @@ static void rx_sleep_irq(uint8_t irq)
 	else
 		rx_watch(CLKDET_WATCH_STABLE);
 }
-#endif
 
 /* count -> rate -> band -> lock_begin; the lock steps follow (INTERFACES L6) */
 static void rx_phy_begin(void)
@@ -1437,7 +1432,7 @@ static void rx_on_irq(void)
 	 * or hidden behind one; left up it brings INT0 back at every arming
 	 */
 	hdmirx_mac_irq_ack();
-	if (RX_CAN_SLEEP && rx.state == RXS_SLEEP) {
+	if (rx.state == RXS_SLEEP) {
 		rx_sleep_irq(irq);
 		return;
 	}
@@ -1531,6 +1526,16 @@ static void rx_standby(uint8_t ev)
 #endif
 
 /*
+ * a look now, before the state's own timer: a clock wait (up to RX_NOSIGNAL_MS) takes its next
+ * timer from rx_nosig_left(), a sleeping receiver comes up; every other state steps by itself
+ */
+static void rx_look_now(void)
+{
+	if ((rx.state == RXS_WAIT_CLK && !rx.poll) || (rx.state == RXS_SLEEP && rx.step == RXZ_OFF))
+		rx_wait(RX_NEXT_TICK_MS);
+}
+
+/*
  * The events outside the state steps: EV_START, EV_IRQ, EV_DISP_ARMED, EV_LAB. Then the bound of a
  * level-2 re-set (design:link-watch, LQ_QUIET_BOUND_MS): only EV_TIMER reaches it, and it must
  * catch every state the re-set can stall in (PHY lock, lane check, measure, a clock wait after a
@@ -1556,14 +1561,8 @@ static bool rx_on_event(uint8_t ev)
 		return true;
 	}
 	if (ev == EV_KEY) {
-		/*
-		 * a key wake: the clock wait (up to RX_NOSIGNAL_MS) takes its next timer from
-		 * rx_nosig_left(), look again now; every other state steps on its own timer
-		 */
-		if (svc_hdmi_pwr_key() && !rx.poll &&
-		    (rx.state == RXS_WAIT_CLK ||
-		     (RX_CAN_SLEEP && rx.state == RXS_SLEEP && rx.step == RXZ_OFF)))
-			rx_wait(RX_NEXT_TICK_MS);
+		if (svc_hdmi_pwr_key()) /* a key wake */
+			rx_look_now();
 		return true;
 	}
 	if (ev == EV_LAB) {
@@ -1572,8 +1571,10 @@ static bool rx_on_event(uint8_t ev)
 		rx_lab_act(svc_hdmi_lab_cmd(rx.state == RXS_LOCKED));
 		return true;
 	}
-	if (svc_input_pwr_look(ev)) { /* DP build only: the DP input became shown */
+	if (svc_input_pwr_look(ev)) {
+		/* DP build only: the DP input became shown, or a source came to the USB-C port */
 		rx_power_save();
+		rx_look_now();
 		return true;
 	}
 	if (ev == EV_DISP_ARMED) {
@@ -1608,7 +1609,7 @@ void svc_hdmi_run(uint8_t ev)
 	if (rx_on_event(ev))
 		return;
 	rx_power_save();
-	if (RX_CAN_SLEEP && rx.state == RXS_SLEEP) {
+	if (rx.state == RXS_SLEEP) {
 		rx_st_sleep();
 		return;
 	}

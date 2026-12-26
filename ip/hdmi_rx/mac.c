@@ -366,7 +366,7 @@ uint8_t hdmirx_mac_signal(bool final)
  * bit is set is belief (open fact OF-M1B-FMTFLAG). Context: main.
  * Return: true while the HDMI flag is up.
  */
-bool hdmirx_mac_hdmi_flag(void)
+bool hdmirx_mac_hdmi_flag(void) BANKED
 {
 	return reg_frd(HDMIRX_STATUS_HDMI) != 0u;
 }
@@ -425,7 +425,7 @@ bool hdmirx_mac_field_toggled(void)
  * Context: main.
  * Return: false when no AVI InfoFrame was received since hdmirx_mac_detect_restart().
  */
-bool hdmirx_mac_avi(uint8_t XDATA *pb5)
+bool hdmirx_mac_avi(uint8_t XDATA *pb5) BANKED
 {
 	uint8_t i;
 
@@ -690,7 +690,7 @@ uint8_t hdmirx_mac_sync_signs(void)
  * Context: main.
  * Return: HDMIRX_PKT_* bits.
  */
-uint8_t hdmirx_mac_packet_watch(void)
+uint8_t hdmirx_mac_packet_watch(void) BANKED
 {
 	/* packets seen: P02.CC.pis */
 	uint8_t seen = reg_rd(HDMIRX_PKT_SEEN_REG);

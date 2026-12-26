@@ -219,6 +219,13 @@ uint8_t pd_sink_dp(uint8_t XDATA *pin)
 	return pd_dp;
 }
 
+static uint8_t n_look; /* the HDMI receiver was asked to look (EV_IN_PWR) */
+void k_post(uint8_t svc, uint8_t ev)
+{
+	if (svc == SVC_HDMI && ev == EV_IN_PWR)
+		n_look++;
+}
+
 void svc_input_pass(void)
 {
 }
@@ -323,6 +330,13 @@ static void test_start(void)
 #if SILMA_DEBUG
 	EXPECT(k_tc_up && n_int1_off == 1u && !int1_masked, "%s",
 	       "gate TC open from the run phase on, written in one INT1-masked section");
+	svc_dp_rx_off();
+	EXPECT(!k_tc_up && n_int1_off == 2u && !int1_masked, "%s",
+	       "the receiver goes to sleep: gate TC closed (page 1C has no power)");
+	svc_dp_pass();
+	EXPECT(!k_tc_up, "%s", "asleep: a pass does not open it");
+	svc_dp_rx_up();
+	EXPECT(k_tc_up && n_int1_off == 3u, "%s", "the groups are up again: gate TC open");
 	k_tc_up = false;
 #endif
 	now += 500u;
@@ -350,16 +364,20 @@ static void test_plug(void)
 	to_run();
 	svc_dp_pass();
 	EXPECT(n_plug == 0u, "%s", "attached from the boot: no plug edge");
+	n_look = 0u;
 	EXPECT(svc_dp_away == 0u, "%s", "a source attached: no idle");
 	n_release = 0u;
 	tc_st = TYPEC_DETACHED;
 	svc_dp_pass();
 	svc_dp_pass();
 	EXPECT(n_release == 1u, "a detach gives the path back, once (%u)", n_release);
+	EXPECT(n_look == 0u, "%s", "a detach asks for no look");
 	tc_st = TYPEC_ATTACHED;
 	svc_dp_pass();
 	svc_dp_pass();
 	EXPECT(n_plug == 1u && n_release == 1u, "%s", "detach then attach: one plug edge");
+	EXPECT(n_look == 1u && svc_dp_away == 0u, "%s",
+	       "an attach brings a sleeping receiver up (power.md P9)");
 	tc_st = TYPEC_DETACHED;
 	svc_dp_pass();
 	tc_st = TYPEC_ATTACHED;

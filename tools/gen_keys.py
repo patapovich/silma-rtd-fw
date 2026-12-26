@@ -13,7 +13,7 @@ key set of each board), spec/osd/menu.tsv (pages) and spec/menu/values.tsv (numb
   tests/host/key_sets.h         every key set with its key names and hints (host tests)
   tests/host/menu_pages.h       the pages of menu.tsv as lib/osd_menu rows (host tests)
   board/<board>/menu_cfg.[ch]   the firmware menu of the board (svc/svc_menu.c): the same pages, rows without a consumer
-                                of spec/menu/consumers.tsv disabled, the OSD page program and row number of each page,
+                                of spec/menu/consumers.tsv disabled, no LED page on a board without LEDs, the OSD page program and row number of each page,
                                 the start value and consumer of each value slot, the quick card row
 Event names and the key limit are read from lib/key_event.h (KEV_*, KEY_SET_MAX; no hand copy). A key set must have
 an event of each kind (spec/keys/README.md "Fallback rules"): UP and DOWN, a way to open (OK or MENU), to enter (OK or
@@ -464,10 +464,12 @@ def consumers():
     return out
 
 
-def stream_pages():
+def stream_pages(leds=None):
     """the pages of the OSD page stream of MENU_INPUTS in id order (tools/osd_design.py INPUTS pages + LIVE_PAGES =
-    OSD_PG_PAGE_*)"""
-    return list(osd_design.INPUTS[MENU_INPUTS][2]) + list(osd_design.LIVE_PAGES)
+    OSD_PG_PAGE_*) for a board with @leds LEDs (default: the board the tool works for)"""
+    pages = osd_design.INPUTS[MENU_INPUTS][2]
+    base = osd_design.menu_set(osd_design.LEDS if leds is None else leds)
+    return list(base) + [p for p in pages if p not in osd_design.PAGES] + list(osd_design.LIVE_PAGES)
 
 
 def menu_card_rows():
@@ -525,8 +527,9 @@ def menu_cfg_files(board, pages, cons):
     cons = {k: '-' if k in off else u for k, u in cons.items()}
     uses = ['none'] + sorted({c for c in cons.values() if c != '-'})
     absent = [c for c in absent if c not in uses]
-    title = {r['page'] for r in menu_rows() if r['kind'] == 'title'}
-    on_osd = stream_pages()
+    leds = osd_design.board_leds(board)
+    title = {r['page'] for r in menu_rows(leds) if r['kind'] == 'title'}
+    on_osd = stream_pages(leds)
     pages, why = fw_pages(pages, cons, on_osd)
     seen = set()
     for name, _t, prow in why['all']:
@@ -702,12 +705,14 @@ def main():
     a = ap.parse_args()
     sets = keysets()
     h = hints(sets)
-    files = {OUT_TIMING: timing_h(), OUT_SETS: sets_h(sets, h), OUT_PAGES: pages_h(menu_pages())}
-    if [r['menu'] for r in rows(BOARDS) if r['menu'] != '-'] != ['own']:
-        die('%s: column menu: own for one board, - for the others' % BOARDS)
+    first = menu_board()
+    files = {OUT_TIMING: timing_h(), OUT_SETS: sets_h(sets, h),
+             OUT_PAGES: pages_h(menu_pages(osd_design.board_leds(first)))}
     for r in rows(BOARDS):
         if r['keyset'] not in sets:
             die('%s: %s: unknown key set %s' % (BOARDS, r['board'], r['keyset']))
+        if r['menu'] not in ('own', '-'):
+            die('%s: %s: column menu: own or -' % (BOARDS, r['board']))
         if os.path.isdir(os.path.join(ROOT, 'board', r['board'])):
             ks = sets[r['keyset']]
             hdr, c = board_files(r['board'], ks, r['keyset'], h, ladder(r['board'], ks, r['mirror']),
@@ -720,7 +725,8 @@ def main():
             mh, mc = menu_cfg_files(r['board'], menu_pages(leds), consumers())
             files['board/%s/menu_cfg.h' % r['board']] = mh
             files['board/%s/menu_cfg.c' % r['board']] = mc
-            files.update(variant_menu_files(r['board'], leds))
+            if r['board'] == first:  # only the first board has the streams of the input variants
+                files.update(variant_menu_files(r['board'], leds))
     files = cfmt.format_generated(files, 'gen_keys')
     if a.check:
         for out, text in files.items():

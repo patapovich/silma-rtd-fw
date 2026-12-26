@@ -117,8 +117,8 @@ void measure_read(struct video_timing XDATA *t);
 void measure_active_start(void);
 bool measure_active_read(struct video_window XDATA *w);
 void measure_watch_start(const struct video_timing XDATA *t);
-uint8_t measure_watch_poll(struct video_timing XDATA *t);
-uint8_t measure_range_flags(void);
+uint8_t measure_watch_poll(struct video_timing XDATA *t) BANKED;
+uint8_t measure_range_flags(void) BANKED;
 void measure_field_clear(void);
 bool measure_field_toggled(void);
 /* active-region counts of the display clock fine tune (spec/seq/meas_region.tsv) */

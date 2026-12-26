@@ -249,8 +249,8 @@ its own; ours needs 4 equal ones. No button has been pressed under this firmware
 - No button = F0 and up on both lines (F8).
 - POWER switches the display off and on (`../power/power.md` "Off and on by the POWER key"); in the dark it wakes as every key.
 - Settings reset at power-on: hold MENU.
-- The hint line on the page is still that of the first board ("press select"): the OSD page stream is made for one board
-  (`boards.tsv` column menu).
+- The menu pages show the short line "{up}{down}  MENU  EXIT" of `hints.tsv`: the board has a page stream of its own
+  (`boards.tsv` column menu = `own`, `../osd/README.md` "Page stream of a second board").
 
 ## Settings reset at power-on (`design:settings-reset`)
 

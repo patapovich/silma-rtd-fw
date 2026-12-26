@@ -210,8 +210,17 @@ endif
 # The images with the page Audio (lib/audio_image.h SILMA_AUDIO_OUT) with one input (the condition `audio` of
 # spec/build/modules.tsv) compile those of variant/audio/ in the same way: the menu with the page Audio
 # (spec/osd/menu_audio.tsv, spec/osd/README.md "Audio page").
+# A second board with a menu of its own (spec/keys/boards.tsv column menu, every such row after the first) has its stream in
+# variant/<board>/ip/osd/ and its menu in board/<board>/ (spec/osd/README.md "Page stream of a second board")
 OSD_VARIANT    := $(if $(filter 1,$(SILMA_DP)),dp,$(if $(filter 1,$(SILMA_LAB)),,$(if $(filter-out none,$(AUDIO)),audio)))
-OSD_VDIR       := $(if $(OSD_VARIANT),variant/$(OSD_VARIANT)/)
+OSD_SECOND     := $(shell awk -F'\t' '$$5 == "own" && n++ {print $$1}' spec/keys/boards.tsv)
+OSD_BDIR       := $(if $(filter $(BOARD),$(OSD_SECOND)),variant/$(BOARD)/)
+OSD_VDIR       := $(if $(OSD_VARIANT),variant/$(OSD_VARIANT)/,$(OSD_BDIR))
+OSD_STREAM     := $(addprefix ip/osd/,osd_tiles.c osd_letters.c osd_pool.c osd_pool4.c osd_pool7.c)
+ifneq ($(OSD_BDIR),)
+own_osd = $(foreach s,$(1),$(if $(filter $(OSD_STREAM),$(s)),$(OSD_BDIR))$(s))
+$(foreach l,CSRCS HICODE_SRCS HICONST_SRCS $(foreach n,1 2 3 4 5 6 7,BANK$(n)_SRCS),$(eval $(l) := $$(call own_osd,$$($(l)))))
+endif
 HDRS  := $(wildcard port/*.h chip/*.h chip/$(CHIP)/*.h hal/*.h kernel/*.h lib/*.h svc/*.h ip/*/*.h panel/*.h board/$(BOARD)/*.h \
 	$(if $(OSD_VDIR),$(OSD_VDIR)ip/osd/*.h $(OSD_VDIR)board/$(BOARD)/*.h)) $(STANDIN_HDRS)
 # every file of the repository (the clean-room gate reads all of them, the spec gates read spec/): the gate stamp
@@ -246,7 +255,7 @@ BUILD_ID := $(if $(filter 1-,$(FIRST_ONLY)-$(filter link trial trial-board,$(MAK
 # (gate_memory checks the linked start against it); the C code sees it as SILMA_IDATA_LOC (svc/svc_status.c)
 IDATA_LOC := 0xE8
 CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm \
-	$(if $(AUDIO_TRY),-I$(AUDIO_DIR)) $(if $(OSD_VDIR),-I$(OSD_VDIR:/=) -I$(OSD_VDIR)board/$(BOARD)) -I. -I$(GEN) -Ichip/$(CHIP) -Iboard/$(BOARD) -DSILMA_DEBUG=$(DEBUG) -DSILMA_LAB=$(SILMA_LAB) -DSILMA_CLK_RUN=$(SILMA_CLK_RUN) \
+	$(if $(AUDIO_TRY),-I$(AUDIO_DIR)) $(if $(OSD_VDIR),-I$(OSD_VDIR:/=) $(if $(OSD_VARIANT),-I$(OSD_VDIR)board/$(BOARD))) -I. -I$(GEN) -Ichip/$(CHIP) -Iboard/$(BOARD) -DSILMA_DEBUG=$(DEBUG) -DSILMA_LAB=$(SILMA_LAB) -DSILMA_CLK_RUN=$(SILMA_CLK_RUN) \
 	-DSILMA_BL_PWM=$(SILMA_BL_PWM) -DSILMA_DP=$(SILMA_DP) -DSILMA_BUILD_ID=$(BUILD_ID) \
 	-DSILMA_BOARD_$(BOARD)=1 -DSILMA_IDATA_LOC=$(IDATA_LOC)u $(if $(filter l1b,$(LAYOUT)),-DSILMA_LAYOUT_L1B=1) \
 	$(if $(filter svc/svc_upd.c,$(CSRCS)),-DSILMA_UPD=1) \
@@ -913,15 +922,17 @@ $(GEN)/osd_glyphs.ok: spec/osd/font_12x18.txt tools/gen_osd_font_src.py $(CFG)
 # orientation) and the code bank 2 page programs ip/osd/osd_tiles.[ch] must equal a fresh generation (--check); a
 # build of an input variant (OSD_VARIANT: dp, audio) checks the files of variant/<name>/ip/osd/ too (spec/osd/menu_dp.tsv,
 # menu_audio.tsv, spec/osd/README.md "Input rows in DP builds", "Audio page"; tests/host/test_gen_osd_page.py builds
-# those streams in every host test run)
-OSD_VARIANT_FILES := $(addprefix $(OSD_VDIR)ip/osd/,osd_tiles.h osd_tiles.c osd_letters.c osd_pool.c osd_pool4.c osd_pool7.c)
+# those streams in every host test run). The first board's builds check the streams of the second boards too, a second
+# board's builds their own
+OSD_FILES       := ip/osd/osd_tiles.h $(OSD_STREAM)
+OSD_CHECK_ALSO  := $(if $(OSD_BDIR),,$(OSD_SECOND))
 OSD_SPEC := spec/osd/font_12x18.txt spec/osd/palette.tsv spec/osd/pages.tsv spec/osd/layout.tsv spec/osd/limits.tsv \
 	spec/osd/driver.tsv spec/panel/$(PANEL).tsv board/$(BOARD)/board.mk ip/osd/osd_tables.h \
 	spec/osd/style.tsv spec/osd/style_palette.tsv spec/osd/menu.tsv spec/menu/consumers.tsv \
 	spec/osd/panel_profiles.tsv lib/osd_menu.h \
-	$(wildcard spec/osd/tiles_*.txt) $(wildcard spec/osd/glyphs_*.txt) ip/osd/osd_tiles.h ip/osd/osd_tiles.c ip/osd/osd_letters.c ip/osd/osd_pool.c ip/osd/osd_pool4.c \
-	ip/osd/osd_pool7.c \
-	$(if $(OSD_VARIANT),spec/osd/menu_$(OSD_VARIANT).tsv spec/osd/menu_audio.tsv $(OSD_VARIANT_FILES))
+	$(wildcard spec/osd/tiles_*.txt) $(wildcard spec/osd/glyphs_*.txt) $(OSD_FILES:%=$(OSD_BDIR)%) \
+	$(foreach b,$(OSD_CHECK_ALSO),$(OSD_FILES:%=variant/$(b)/%) board/$(b)/board.h board/$(b)/board.mk) \
+	$(if $(OSD_VARIANT),spec/osd/menu_$(OSD_VARIANT).tsv spec/osd/menu_audio.tsv $(OSD_FILES:%=$(OSD_VDIR)%))
 # The page check (a minute or more) goes through the check result cache (tools/build_cache/check_cache.py
 # --python): a pass is kept by the files the generator reads (this rule's inputs, OSD_PAGE_READS, .clang-format for
 # the pinned formatter); every run is traced, and a read outside them fails the build (CHECK-CACHE), so the lists
@@ -929,9 +940,10 @@ OSD_SPEC := spec/osd/font_12x18.txt spec/osd/palette.tsv spec/osd/pages.tsv spec
 OSD_PAGE_READS := budget.toml toolchain.lock $(REGS_SPEC) spec/keys/boards.tsv spec/keys/hints.tsv \
 	spec/menu/values.tsv spec/osd/char_cmd.tsv spec/osd/font_inter_metrics.tsv spec/osd/row_cmd.tsv \
 	spec/osd/window_fields.tsv board/$(BOARD)/board.h
-OSD_PAGE_CHECK = SILMA_CACHE_MODE=$(CACHE_MODE) SILMA_CACHE_DIR=$(SILMA_CACHE_DIR) $(PYTHON) \
+# a second board ($(3)): its chip's register table instead of this board's
+OSD_PAGE_CHECK = $(if $(3),SILMA_BOARD=$(3)) SILMA_CACHE_MODE=$(CACHE_MODE) SILMA_CACHE_DIR=$(SILMA_CACHE_DIR) $(PYTHON) \
 	tools/build_cache/check_cache.py --python --name osd-page$(1) --input '$(filter-out $(CFG),$^) \
-	$(OSD_PAGE_READS) .clang-format' --exists .git --env 'SILMA_BOARD SILMA_CLANG_FORMAT SILMA_FORMAT_HOST SILMA_FORMAT_SCRATCH' \
+	$(OSD_PAGE_READS) $(if $(3),$(REGS_CHIPS:%=spec/chip/%/regs.tsv)) .clang-format' --exists .git --env 'SILMA_BOARD SILMA_CLANG_FORMAT SILMA_FORMAT_HOST SILMA_FORMAT_SCRATCH' \
 	--allow-exec 'clang-format clang-format-19 git ssh' -- $(PYTHON) tools/gen_osd_page.py --tiles $(2) --check
 $(GEN)/osd_tables.ok: $(OSD_SPEC) tools/gen_osd.py tools/gen_osd_page.py tools/osd_design.py tools/osd_layout.py \
 		tools/osd_preview.py tools/style/cfmt.py $(CFG)
@@ -939,6 +951,7 @@ $(GEN)/osd_tables.ok: $(OSD_SPEC) tools/gen_osd.py tools/gen_osd_page.py tools/o
 	$(PYTHON) tools/gen_osd.py --check
 	$(call OSD_PAGE_CHECK)
 	$(if $(OSD_VARIANT),$(call OSD_PAGE_CHECK,-$(OSD_VARIANT),--inputs $(OSD_VARIANT)))
+	$(foreach b,$(OSD_CHECK_ALSO),$(call OSD_PAGE_CHECK,-$(b),,$(b)) &&) true
 	@touch $@
 
 osd:
@@ -946,6 +959,7 @@ osd:
 	$(PYTHON) tools/gen_osd_page.py --tiles
 	$(PYTHON) tools/gen_osd_page.py --tiles --inputs dp
 	$(PYTHON) tools/gen_osd_page.py --tiles --inputs audio
+	$(foreach b,$(OSD_SECOND),SILMA_BOARD=$(b) $(PYTHON) tools/gen_osd_page.py --tiles &&) true
 
 # the panel profile (panel/$(PANEL).c) is generated from spec/panel/$(PANEL).tsv: the committed file must equal a
 # fresh generation through the pinned formatter (--check, byte compare); tests/host/test_panel_profile computes its
@@ -1005,7 +1019,8 @@ KEYS_SPEC := spec/keys/keysets.tsv spec/keys/timing.tsv spec/keys/hints.tsv spec
 	tests/host/menu_pages.h board/$(BOARD)/keys_cfg.h board/$(BOARD)/keys_cfg.c board/$(BOARD)/menu_cfg.h \
 	board/$(BOARD)/menu_cfg.c spec/osd/menu_dp.tsv variant/dp/board/$(BOARD)/menu_cfg.h variant/dp/board/$(BOARD)/menu_cfg.c \
 	spec/osd/menu_audio.tsv variant/audio/board/$(BOARD)/menu_cfg.h variant/audio/board/$(BOARD)/menu_cfg.c \
-	spec/keys/adc_ladder.tsv board/rtd2556t_97/keys_cfg.h board/rtd2556t_97/keys_cfg.c
+	spec/keys/adc_ladder.tsv board/rtd2556t_97/keys_cfg.h board/rtd2556t_97/keys_cfg.c \
+	$(foreach b,$(OSD_SECOND),board/$(b)/menu_cfg.h board/$(b)/menu_cfg.c board/$(b)/board.h)
 $(GEN)/keys.ok: $(KEYS_SPEC) tools/gen_keys.py tools/osd_design.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/gen_keys.py --check
@@ -1113,10 +1128,11 @@ ifeq ($(FORCE_GATES),1)
 .PHONY: $(GATES)/PASS
 endif
 # the checks that a committed generated file equals a fresh generation; BOARD_OK: those whose files a FIRST_ONLY board or its
-# chip does not have yet (the build of the board it borrows them from checks them)
+# chip does not have yet (the build of the board it borrows them from checks them, and the keys of every board); its own page
+# stream it checks itself
 BOARD_OK := rxphy_bands edid_cfg dpcd_caps pd_cfg hdcp_cfg osd_tables panel_cfg consts keys ir
 GEN_OK   := scaler_coef dither_tables colour_curves colour_matrices audio_cfg osd_glyphs dbgcmds modules \
-	$(if $(filter 1,$(FIRST_ONLY)),own_edid rxphy_rows,$(BOARD_OK))
+	$(if $(filter 1,$(FIRST_ONLY)),own_edid rxphy_rows $(if $(OSD_BDIR),osd_tables),$(BOARD_OK))
 $(GATES)/PASS: $(LNK)/silma.ihx $(GEN)/nw_rules.json $(GEN)/dbg_tables.json $(GEN)/fields.json $(GEN)/seq_tables.json \
 		$(GEN_OK:%=$(GEN)/%.ok) $(B)/unlinked/unlinked.txt $(REPO_FILES) $(CFG) $(TREE)
 	@mkdir -p $(GATES)
@@ -1313,6 +1329,7 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(HT)/test_svc_menu_dp
 	$(HT)/test_svc_menu_dp_dbg
 	$(HT)/test_svc_menu_audio
+	$(HT)/test_svc_menu_second
 	$(HT)/test_bl_pwm
 	$(HT)/test_svc_bl
 	$(HT)/test_svc_bl_sync
@@ -2025,6 +2042,13 @@ $(HT)/test_svc_menu_audio: $(HT)/test_svc_menu variant/audio/board/$(BOARD)/menu
 	$(HOSTCC) -Ivariant/audio -Ivariant/audio/board/$(BOARD) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_LAB=0 -DSILMA_DP=0 \
 		-Wmissing-prototypes -o $@ tests/host/test_svc_menu.c lib/osd_menu.c \
 		variant/audio/board/$(BOARD)/menu_cfg.c
+
+# the menu and the page numbers of a second board (spec/osd/README.md "Page stream of a second board"), which has no LED page
+host-test: $(HT)/test_svc_menu_second
+$(HT)/test_svc_menu_second: $(HT)/test_svc_menu board/rtd2556t_97/menu_cfg.c board/rtd2556t_97/menu_cfg.h \
+		variant/rtd2556t_97/ip/osd/osd_tiles.h
+	$(HOSTCC) -Ivariant/rtd2556t_97 -Iboard/rtd2556t_97 $(HOSTCFLAGS) -Wmissing-prototypes -o $@ tests/host/test_svc_menu.c \
+		lib/osd_menu.c board/rtd2556t_97/menu_cfg.c
 
 $(HT)/test_int1_dbg: tests/host/test_int1_dbg.c tests/host/int1_dbg_host.h kernel/int1.h kernel/int1_dbg.h kernel/dbg_cmd.h svc/svc.h $(HTHDRS)
 	@mkdir -p $(HT)

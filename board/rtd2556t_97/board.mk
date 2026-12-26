@@ -9,8 +9,8 @@ CHIP := rl6432
 # no file of the panel
 PANEL := lp097qx1
 FIRST_ONLY := 1
-# make link and make trial take the files this board does not have yet from here (keys, menu, EDID, flash places): never for
-# an image that a board takes, the flash places of that board hold other data on this one
+# make link and make trial take the files this board does not have yet from here (spec/board/rtd2556t_97_trial.tsv
+# names them): never for an image that a board takes, the flash places of that board hold other data on this one
 STANDIN := pcb800869
 # no audio in any image: the audio parts of this board are not identified
 AUDIO := none

@@ -276,6 +276,7 @@ uint8_t svc_set_reset(void)
 	return reset_ret;
 }
 
+#if MENU_USE_LED_STATE != MENU_USE_ABSENT
 /* the menu's choice order is the store's (svc/svc_menu.c passes the index on) */
 #define SAME(a, b) ((a) == (b))
 STATIC_ASSERT(SAME(MENU_VAL_LED_COLOUR_GREEN, LED_COL_GREEN) &&
@@ -302,6 +303,7 @@ STATIC_ASSERT(SAME(MENU_VAL_LED_STATE_PICTURE, LED_STATE_FIRST) &&
 		      SAME(SV_LED_PICTURE + MENU_VAL_LED_STATE_SEARCHING, SV_LED_SEARCH) &&
 		      SAME(SV_LED_PICTURE + MENU_VAL_LED_STATE_NO_SIGNAL, SV_LED_NOSIGNAL),
 	      "state choices");
+#endif
 
 static uint8_t input_asked = 0xFFu; /* the last svc_input_select() (DP build) */
 
@@ -1150,6 +1152,7 @@ static void test_store_values(void)
 	}
 }
 
+#if MENU_USE_LED_STATE != MENU_USE_ABSENT
 /* the LED page's rows Colour, Style and Level show the store's fields of state @st (menu order) */
 static void led_rows_show(uint8_t st, const char *what)
 {
@@ -1314,6 +1317,37 @@ static void test_led_page(void)
 	sample(KEV_CLOSE);
 	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
 }
+#else
+/* the menu of a board without LEDs (BOARD_LEDS 0): no row has a field of the LED values */
+static void test_led_rows(void)
+{
+	uint8_t s;
+
+	EXPECT(BOARD_MENU_PAGE_LED >= BOARD_MENU_PAGES, "%s", "no LED page");
+	for (s = 0u; s < BOARD_MENU_SLOTS; s++)
+		EXPECT(store_row(board_menu_use[s]) < SV_LED_MENU ||
+			       store_row(board_menu_use[s]) == SV_NONE,
+		       "slot %u is an LED row", s);
+}
+
+/* the LED service hears nothing from any page, a store change or the way out */
+static void test_led_page(void)
+{
+	uint8_t p;
+
+	led_calls = 0u;
+	led_puts = 0u;
+	for (p = 1u; p < BOARD_MENU_PAGES; p++) {
+		open_page(p);
+		svc_menu_values();
+		sample(KEV_BACK);
+		sample(KEV_CLOSE);
+		idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+		EXPECT(osd_menu_state() == MENU_ST_CLOSED, "page %u closed", p);
+	}
+	EXPECT(led_calls == 0u && led_puts == 0u, "%u LED calls, %u puts", led_calls, led_puts);
+}
+#endif
 
 /* the store's values come in before svc_menu_start() only through svc_menu_start() itself */
 static void test_store_before_start(void)
@@ -1678,9 +1712,17 @@ static void test_audio(void)
 /* no audio output: no page, no row, no store id of the audio settings */
 static void test_audio(void)
 {
+	/* the first page and the five every board has, and the page LED on a board with LEDs */
+	uint8_t pages = 6u;
+
+#if MENU_USE_LED_STATE != MENU_USE_ABSENT
+	pages++;
+#endif
+
 	EXPECT(slot_of(MENU_USE_AUDIO) == BOARD_MENU_SLOTS &&
 		       slot_of(MENU_USE_AUDIO_VOLUME) == BOARD_MENU_SLOTS &&
-		       slot_of(MENU_USE_AUDIO_MUTE) == BOARD_MENU_SLOTS && BOARD_MENU_PAGES == 7u,
+		       slot_of(MENU_USE_AUDIO_MUTE) == BOARD_MENU_SLOTS &&
+		       pages == BOARD_MENU_PAGES,
 	       "%s", "no audio rows");
 }
 #endif

@@ -411,7 +411,7 @@ void measure_window_dbg(void) BANKED
  * Return: MEASURE_WATCH_POP, MEASURE_WATCH_NONE (no new result), MEASURE_WATCH_ERROR (a bad pop)
  * or MEASURE_WATCH_IDLE (no off-line measure running: measure_start() missing).
  */
-uint8_t measure_watch_poll(struct video_timing XDATA *t)
+uint8_t measure_watch_poll(struct video_timing XDATA *t) BANKED
 {
 	uint8_t result;
 
@@ -451,7 +451,7 @@ uint8_t measure_watch_poll(struct video_timing XDATA *t)
  *
  * Return: MEASURE_RANGE_* bits, 0 = no flag set.
  */
-uint8_t measure_range_flags(void)
+uint8_t measure_range_flags(void) BANKED
 {
 	uint8_t range = reg_rd(MEAS_ONLINE_IRQ_RANGE_REG);
 	uint8_t status = reg_rd(MEAS_ONLINE_STATUS_REG);

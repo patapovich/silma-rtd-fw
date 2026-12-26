@@ -81,7 +81,7 @@ void hr_init(void)
  *
  * Context: main (DEBUG builds; release builds compile the hook away).
  */
-void hr2_put8(uint8_t off, uint8_t v)
+void hr2_put8(uint8_t off, uint8_t v) BANKED
 {
 	hr2[off] = v;
 }
@@ -117,7 +117,7 @@ static void hr2_put16(uint8_t off, uint16_t v)
  *
  * Context: main (DEBUG builds).
  */
-void hr2_flags(uint8_t set, uint8_t clr)
+void hr2_flags(uint8_t set, uint8_t clr) BANKED
 {
 	hr2[HR2_FLAGS] = (uint8_t)((hr2[HR2_FLAGS] & (uint8_t)~clr) | set);
 }
@@ -140,7 +140,7 @@ void hr2_clear_trial(uint8_t set)
  *
  * Context: main (DEBUG builds).
  */
-void hr2_bad(uint8_t trig, const struct video_timing XDATA *pop)
+void hr2_bad(uint8_t trig, const struct video_timing XDATA *pop) BANKED
 {
 	hr2[HR2_TRIGGER] = trig;
 	hr2_put16(HR2_BAD_V_PERIOD, pop->v_period);
@@ -156,7 +156,7 @@ void hr2_bad(uint8_t trig, const struct video_timing XDATA *pop)
  *
  * Context: main (svc_hdmi_glitch; DEBUG builds).
  */
-void hr2_glitch(void)
+void hr2_glitch(void) BANKED
 {
 	hr2_inc16(HR2_GLITCHES);
 	hr2[HR2_GLITCHES_60S] = rate_window_add(&hr2s.rate, k_now_ms());

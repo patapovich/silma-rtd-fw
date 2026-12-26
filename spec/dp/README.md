@@ -352,7 +352,7 @@ of these rows (their peek tables are unchanged).
 
 | rule |
 |---|
-| The rows carry the gate `TC` (0x08). The bit `k_tc_up` is set by the DP service when it enters its run phase (USB-C group powered and out of reset, AUX set up, the receive PHY group the HDMI receiver powers is up: `chip_dp_rx_ready()`), with INT1 masked, and never cleared: no Silma path powers either group down (`chip_pwr_down()` takes the HDMI group only and has no caller). crt0 clears it. While it is 0 a read of these pages is refused like an address outside the list |
+| The rows carry the gate `TC` (0x08). The bit `k_tc_up` is set by the DP service when it enters its run phase (USB-C group powered and out of reset, AUX set up, the receive PHY group the HDMI receiver powers is up: `chip_dp_rx_ready()`), with INT1 masked, and cleared while the HDMI receiver sleeps with its groups off (`spec/power/power.md` P9, `svc_dp_rx_off()`, before the groups go off); the receiver's init at the next look sets it again (`svc_dp_rx_up()`). Nothing powers the USB-C group down. crt0 clears it. While it is 0 a read of these pages is refused like an address outside the list |
 | Only addresses that are register rows of `spec/chip/rl6492/regs.tsv`; never the AUX data ports B7C4 (DPCD access port data: a read moves the port address), B7D6 (AUX request FIFO read port: a read pops the FIFO the receiver answers from), B7D9, and nothing of page 65 (PD block, its receive FIFOs). Flags of these pages clear by a write of 1, so a read moves nothing |
 | Gate dbgallow PK-TC: TC only in DEBUG DP builds, only on pages 66, 7F, B7, 1C, 0B, B5, only on peek entries; every peek-allowed address of these pages behind TC and a register row |
 

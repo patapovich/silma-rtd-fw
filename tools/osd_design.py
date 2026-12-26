@@ -54,8 +54,14 @@ LED_COLOURS = 'Green|Red|Both|Off'
 LED_ONE = ('On', 'Off')
 LED_SWAP = 'Swap colours'
 LEDS = board_leds()
-# the menu set of the board; quick = the brightness card of the closed menu (STYLE.md "Quick card")
-PAGES = tuple(p for p in ('menu', 'picture', 'quick', LED_PAGE, 'osd', 'settings') if p != LED_PAGE or LEDS)
+
+
+def menu_set(leds):
+    """the menu set of a board with @leds LEDs; quick = the brightness card of the closed menu (STYLE.md "Quick card")"""
+    return tuple(p for p in ('menu', 'picture', 'quick', LED_PAGE, 'osd', 'settings') if p != LED_PAGE or leds)
+
+
+PAGES = menu_set(LEDS)
 MENU_PAGES = ('menu', 'picture', 'audio', LED_PAGE, 'osd', 'settings', 'details', 'system')  # pages placed by the "OSD position" setting
 # pages with live digit runs refreshed while shown (STYLE.md "Info values"): laid out as their own set, so the set
 # above (its cell mode, text size and pinned hashes) stays as it is; signal = the card of EV_OSD_SIGNAL at the quick
@@ -209,6 +215,21 @@ def load_keys(tree):
     return {'hints': hints, 'boards': boards, 'sets': sorted({k for k, _ in hints})}
 
 
+def board_keyset(keys, board=None):
+    """the key set of the OSD's hint line for @board (default: the board the tool works for): its own when it has a menu of
+    its own (column menu of boards.tsv), else that of the first board that has one, whose pages it takes"""
+    own = keys['boards']
+    return own.get(board or target.board(), next(iter(own.values()), None))
+
+
+def second_stream(keys, board=None):
+    """the name of @board (default: the board the tool works for) when it has a page stream of its own beside that of the
+    first board, None for the first one and for a board that takes the first one's (spec/osd/README.md "Page stream of a
+    second board")"""
+    board = board or target.board()
+    return board if board in list(keys['boards'])[1:] else None
+
+
 def load_values(path):
     """spec/menu/values.tsv: {(page, label): (min, max, step)} of the number items."""
     return {(r['page'], r['label']): (int(r['min']), int(r['max']), int(r['step'])) for r in read_table(path)}
@@ -356,8 +377,7 @@ def load_all(tree=ROOT, inputs=None):
         'pool_banks': banks,
         'pages': pages,
         'keys': keys,
-        # the board's key set: the only board of spec/keys/boards.tsv with a menu of its own; a build with more boards passes keyset=
-        'keyset': next(iter(keys['boards'].values())) if len(keys['boards']) == 1 else None,
+        'keyset': board_keyset(keys),
         'values': load_values(os.path.join(tree, 'spec', 'menu', 'values.tsv')),
         'hint_chars': chars,
         'position_step': int(load_numbers(os.path.join(osd, 'layout.tsv'))['position_step']),

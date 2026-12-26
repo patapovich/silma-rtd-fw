@@ -136,7 +136,7 @@ chip/{CHIP}/rxphy_bands.c	hicode	!rl6432	M1b module: code and constants in HICOD
 chip/{CHIP}/rxphy_rows.c	hicode	rl6432	rows of the receiver PHY lock of the RL6432, read by ip/hdmi_rx/phy_rl6432.c: HICODE with it
 chip/{CHIP}/scaler_coef.c	main	all	scaler coefficient table (128 B): common area where the scaler is banked (bank code cannot read HICODE constants; chip modules stay resident, gate_xbank X6): release, DEBUG and DP builds (DP: m4-29t release DP, buildinfra DEBUG DP); LAB too since the scaler went to LAB bank 5 (buildinfra: LAB HICODE had 934 B left)
 svc/svc_hdmi.c	hicode	all	M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)
-svc/svc_hdmi_glitch.c	hicode	all	M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)
+svc/svc_hdmi_glitch.c	hicode | dp: bank6	all	M1b module, every entry BANKED, called by svc/svc_hdmi.c only, main context only, calls the common area and BANKED entries: HICODE; DP images bank 6 (2026-12-25, BL-502: with the sleeping receiver HICODE of DEBUG DP was 150 B over, bank 0 of the release DP image 367 B over its budget)
 svc/svc_hdmi_lq.c	hicode	!rl6432	not on the RL6432 (CHIP_RX_LINK_QUALITY); M1b module: code and constants in HICODE (the main area keeps the kernel and interrupt paths)
 svc/svc_hdmi_learn.c	bank5	!rl6432	CDR / EQ learning search (design:cdr-learning), under EV_IN_QUIET: bank 5 (DEBUG bank 1 overflowed with the menu and HDCP merges)
 lib/cdr_learn.c	bank5	!rl6432	CDR / EQ learning math: bank 5 with svc/svc_hdmi_learn.c
@@ -167,7 +167,7 @@ ip/dpll/dpll_fit.c	bank6 | dp: bank2	!rl6432	DPLL charge pump / PI fit, pure 32-
 panel/panel.c	hicode	all	panel verbs: HICODE (as svc/svc_disp_boot.c)
 svc/svc_hdmi_hr.c	hicode	debug	DEBUG: M1b module, HICODE
 svc/svc_disp_sleep.c	bank5	all	display path service, power saving part (spec/power/power.md P7, P8): the display clock stop and start, two BANKED entries called by svc_hdmi_pwr, main context only, calls BANKED entries: bank 5 beside ip/dpll/dpll_nf.c (HICODE of DEBUG DP and bank 0 of release DP are full)
-svc/svc_clk_sleep.c	bank5	!dp !xtal	clock service, power saving part (spec/power/power.md P10): block clocks and MCU on the crystal, M2PLL off while the receiver sleeps, two BANKED entries called by svc_hdmi (HICODE) and svc_disp_sleep, main context only, calls the common area only: bank 5 beside svc/svc_disp_sleep.c
+svc/svc_clk_sleep.c	bank5	!xtal	clock service, power saving part (spec/power/power.md P10): block clocks and MCU on the crystal, M2PLL off while the receiver sleeps, two BANKED entries called by svc_hdmi (HICODE) and svc_disp_sleep, main context only, calls the common area only: bank 5 beside svc/svc_disp_sleep.c
 svc/svc_disp_dbg.c	hicode	debug	DEBUG: M1b module, HICODE
 kernel/now_ms_dbg.c	hicode	debug	DEBUG: M1b module, HICODE
 board/{BOARD}/hdmi.c	hicode	all	board hook of the HDMI receiver, HICODE with the M1b modules (was board.mk BOARD_M1B_SRCS)

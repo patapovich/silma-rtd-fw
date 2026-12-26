@@ -30,8 +30,8 @@
 #define SET_BUSY_MAX_MS (2u * FLASH_ERASE_MAX_MS)
 /* the spare sector is checked for its tidy erase this often while the PWM runs */
 #define SET_TIDY_MS 10000u
-/* slots read per handler call: 4 x (32 port reads + one CRC-16 of 28 bytes) */
-#define SET_SCAN_SLOTS 4u
+/* slots read per handler call: 2 x (32 port reads + one CRC-16 of 28 bytes) */
+#define SET_SCAN_SLOTS 2u
 /* erase read-back bytes per handler call (FL.VERIFY) */
 #define SET_CHECK_BYTES 128u
 /*

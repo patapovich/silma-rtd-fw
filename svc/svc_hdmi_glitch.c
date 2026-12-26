@@ -38,6 +38,18 @@ static struct {
 	uint8_t avi_now[HDMIRX_AVI_BYTES]; /* AVI bytes of the newest look */
 } XDATA gl;
 
+/* static helpers: a BANKED function must not end with a BANKED call (docs/banking.md) */
+static void glitch_unmute(void)
+{
+	SVC_IN_HDMI.avmute = false;
+	gl.mute_clear = 0u;
+}
+
+static void glitch_tell(void)
+{
+	svc_input_hdmi(EV_IN_GLITCH);
+}
+
 /**
  * svc_hdmi_glitch_watch() - start the vote on a newly published timing
  *
@@ -51,7 +63,7 @@ static struct {
  *
  * Context: main (svc_hdmi, after measure_watch_start() of the published timing).
  */
-void svc_hdmi_glitch_watch(uint8_t signal)
+void svc_hdmi_glitch_watch(uint8_t signal) BANKED
 {
 	gl.vote.agree = 0u;
 	gl.t_pop = k_now16();
@@ -61,7 +73,7 @@ void svc_hdmi_glitch_watch(uint8_t signal)
 	gl.pkt_seen = 0u;
 	gl.pkt_trig = 0u;
 	if (!gl.hdmi)
-		svc_hdmi_glitch_unmute();
+		glitch_unmute();
 }
 
 /**
@@ -74,7 +86,7 @@ void svc_hdmi_glitch_watch(uint8_t signal)
  *
  * Context: main (svc_hdmi).
  */
-void svc_hdmi_glitch_shown(bool shown)
+void svc_hdmi_glitch_shown(bool shown) BANKED
 {
 	gl.shown = shown;
 	gl.mute_clear = 0u;
@@ -89,10 +101,9 @@ void svc_hdmi_glitch_shown(bool shown)
  *
  * Context: main (svc_hdmi).
  */
-void svc_hdmi_glitch_unmute(void)
+void svc_hdmi_glitch_unmute(void) BANKED
 {
-	SVC_IN_HDMI.avmute = false;
-	gl.mute_clear = 0u;
+	glitch_unmute();
 }
 
 /*
@@ -119,6 +130,19 @@ static void glitch_avmute(uint8_t bits)
 
 STATIC_ASSERT(AVI_VIC_IT == 0u && AVI_VIC_VGA == 1u, "the VICs up to VGA are the full range ones");
 
+/* svc_hdmi_avi_limited(), called inside the bank too */
+static bool glitch_avi_limited(const uint8_t XDATA *avi)
+{
+	uint8_t q = (uint8_t)(avi[AVI_QUANT_BYTE] & AVI_QUANT_MASK);
+
+	if (q == AVI_QUANT_LIMITED)
+		return true;
+	/* plain returns: a computed bool takes one of the 128 bits of the internal RAM */
+	if (q == AVI_QUANT_FULL || avi[AVI_VIC_BYTE] <= AVI_VIC_VGA)
+		return false;
+	return true;
+}
+
 /**
  * svc_hdmi_avi_limited() - the RGB range an HDMI source sends (design:range)
  * @avi: AVI bytes 1-5
@@ -130,16 +154,9 @@ STATIC_ASSERT(AVI_VIC_IT == 0u && AVI_VIC_VGA == 1u, "the VICs up to VGA are the
  *
  * Context: main (svc_hdmi).
  */
-bool svc_hdmi_avi_limited(const uint8_t XDATA *avi)
+bool svc_hdmi_avi_limited(const uint8_t XDATA *avi) BANKED
 {
-	uint8_t q = (uint8_t)(avi[AVI_QUANT_BYTE] & AVI_QUANT_MASK);
-
-	if (q == AVI_QUANT_LIMITED)
-		return true;
-	/* plain returns: a computed bool takes one of the 128 bits of the internal RAM */
-	if (q == AVI_QUANT_FULL || avi[AVI_VIC_BYTE] <= AVI_VIC_VGA)
-		return false;
-	return true;
+	return glitch_avi_limited(avi);
 }
 
 /*
@@ -157,7 +174,7 @@ static bool glitch_avi_changed(void)
 	    (uint8_t)((gl.avi_now[AVI_REPEAT_BYTE] & AVI_REPEAT_MASK) + 1u) !=
 		    SVC_IN_HDMI.pixel_rep)
 		return true;
-	if (svc_hdmi_avi_limited(gl.avi_now)) {
+	if (glitch_avi_limited(gl.avi_now)) {
 		if (!SVC_IN_HDMI.limited)
 			return true;
 	} else if (SVC_IN_HDMI.limited) {
@@ -212,7 +229,7 @@ static uint8_t glitch_pkt_look(void)
  *
  * Context: main (svc_hdmi, RXS_LOCKED).
  */
-bool svc_hdmi_glitch_packets(void)
+bool svc_hdmi_glitch_packets(void) BANKED
 {
 	if (!gl.shown || glitch_pkt_look() == 0u)
 		return false;
@@ -227,7 +244,7 @@ bool svc_hdmi_glitch_packets(void)
  *
  * Context: main (svc_hdmi).
  */
-bool svc_hdmi_glitch_is_shown(void)
+bool svc_hdmi_glitch_is_shown(void) BANKED
 {
 	return gl.shown;
 }
@@ -247,7 +264,7 @@ bool svc_hdmi_glitch_is_shown(void)
  * Context: main (svc_hdmi, RXS_LOCKED / RXS_GLITCH).
  */
 uint8_t svc_hdmi_glitch_look(struct video_timing XDATA *pop, const struct video_timing XDATA *ref,
-			     uint16_t count)
+			     uint16_t count) BANKED
 {
 	uint8_t result = measure_watch_poll(pop);
 	bool counting;
@@ -289,7 +306,7 @@ uint8_t svc_hdmi_glitch_look(struct video_timing XDATA *pop, const struct video_
  *
  * Context: main (svc_hdmi, RXS_LOCKED).
  */
-bool svc_hdmi_glitch_faults(void)
+bool svc_hdmi_glitch_faults(void) BANKED
 {
 	/* LAB C5 3A (test L15): the ride-through leaves the VS over-range out; else all count */
 	uint8_t range = (uint8_t)(measure_range_flags() & (uint8_t)~SVC_HDMI_LAB_RANGE_DROP);
@@ -324,7 +341,7 @@ bool svc_hdmi_glitch_faults(void)
  *
  * Context: main (svc_hdmi, RXS_LOCKED).
  */
-void svc_hdmi_glitch_enter(const struct video_timing XDATA *pop)
+void svc_hdmi_glitch_enter(const struct video_timing XDATA *pop) BANKED
 {
 	/* before the arm (set-up or return tune) or after it: HR2 flag_armed */
 	if (gl.shown) /* constant arguments: no spill temporary in the internal RAM */
@@ -337,7 +354,7 @@ void svc_hdmi_glitch_enter(const struct video_timing XDATA *pop)
 	svc_hdmi_ring_ev(LAB_RING_EV_GLITCH, gl.trig, pop); /* LAB: the event ring, an observer */
 	gl.trig = 0u; /* the next entry records only a trigger of its own look */
 	hr2_glitch();
-	svc_input_hdmi(EV_IN_GLITCH);
+	glitch_tell();
 }
 
 /* N_ok of design:glitch: GLITCH_NOK_FAST_FRAMES at GLITCH_NOK_EDGE_HZ or more, else the slow one */
@@ -365,7 +382,8 @@ static uint8_t glitch_nok_needed(const struct video_timing XDATA *ref)
  *
  * Context: main (svc_hdmi, RXS_GLITCH).
  */
-uint8_t svc_hdmi_glitch_step(uint8_t vote, const struct video_timing XDATA *ref, uint16_t since_ms)
+uint8_t svc_hdmi_glitch_step(uint8_t vote, const struct video_timing XDATA *ref,
+			     uint16_t since_ms) BANKED
 {
 	if (vote == POP_SAME && glitch_pkt_look() == 0u && ++gl.nok >= glitch_nok_needed(ref)) {
 		gl.range_seen = measure_range_flags();

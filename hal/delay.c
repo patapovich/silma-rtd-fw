@@ -26,6 +26,16 @@ static uint16_t t2_read(void)
 	return U16(hi, lo);
 }
 
+#ifndef SILMA_FIRST /* a first image stays on the crystal (spec/first.md) */
+/* EA by hand: __critical takes a RAM bit, and a DP image has none left */
+void hal_loops5_set(uint16_t loops)
+{
+	EA = 0;
+	hal_loops5 = loops;
+	EA = 1;
+}
+#endif
+
 void hal_delay_cal(uint16_t period)
 {
 	uint16_t t0;

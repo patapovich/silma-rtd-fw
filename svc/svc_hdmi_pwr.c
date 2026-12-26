@@ -114,8 +114,8 @@ bool svc_hdmi_pwr_look(void) BANKED
 		return true;
 	if ((rxp.st & RXPW_SAVING) == 0u)
 		return false;
-	if (svc_disp_sleep() && RX_CAN_SLEEP) /* P7 */
-		rxp.st |= RXPW_DARK;          /* P9 */
+	if (svc_disp_sleep())        /* P7 */
+		rxp.st |= RXPW_DARK; /* P9 */
 	return true;
 }
 

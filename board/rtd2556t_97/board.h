@@ -9,10 +9,10 @@
 #include "lib/records.h" /* bool */
 
 /*
- * LEDs the menu has rows for. The LED pins of this board are not known (BL-445); 2 keeps the LED
- * page, because the link takes the OSD page stream of the first board
+ * LEDs the menu has rows for: none, so it has no LED page (spec/led_menu.md "Boards with fewer
+ * LEDs"). Whether this board has LEDs, and on which pins, is not known (BL-445)
  */
-#define BOARD_LEDS 2u /* as on the first board, see above */
+#define BOARD_LEDS 0u /* see above */
 
 /* states of the LED service (svc/svc_led.c), which lights nothing on this board */
 #define LED_ST_BOOT             0u

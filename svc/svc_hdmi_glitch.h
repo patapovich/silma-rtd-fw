@@ -25,16 +25,17 @@
 #define GLITCH_ESCALATE 2u /* GLITCH_ESCALATE_MS without that return: measure the timing again */
 #define GLITCH_REVERIFY 3u /* the same after a packet trigger (f): verify the format again */
 
-bool svc_hdmi_avi_limited(const uint8_t XDATA *avi);
-void svc_hdmi_glitch_watch(uint8_t signal);
-void svc_hdmi_glitch_shown(bool shown);
-void svc_hdmi_glitch_unmute(void);
-bool svc_hdmi_glitch_is_shown(void);
+bool svc_hdmi_avi_limited(const uint8_t XDATA *avi) BANKED;
+void svc_hdmi_glitch_watch(uint8_t signal) BANKED;
+void svc_hdmi_glitch_shown(bool shown) BANKED;
+void svc_hdmi_glitch_unmute(void) BANKED;
+bool svc_hdmi_glitch_is_shown(void) BANKED;
 uint8_t svc_hdmi_glitch_look(struct video_timing XDATA *pop, const struct video_timing XDATA *ref,
-			     uint16_t count);
-bool svc_hdmi_glitch_faults(void);
-bool svc_hdmi_glitch_packets(void);
-void svc_hdmi_glitch_enter(const struct video_timing XDATA *pop);
-uint8_t svc_hdmi_glitch_step(uint8_t vote, const struct video_timing XDATA *ref, uint16_t since_ms);
+			     uint16_t count) BANKED;
+bool svc_hdmi_glitch_faults(void) BANKED;
+bool svc_hdmi_glitch_packets(void) BANKED;
+void svc_hdmi_glitch_enter(const struct video_timing XDATA *pop) BANKED;
+uint8_t svc_hdmi_glitch_step(uint8_t vote, const struct video_timing XDATA *ref,
+			     uint16_t since_ms) BANKED;
 
 #endif /* SILMA_SVC_SVC_HDMI_GLITCH_H */

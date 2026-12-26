@@ -34,8 +34,8 @@ stateDiagram-v2
     RXS_OOR --> RXS_LOST: clock changed or gone
     RXS_OOR --> RXS_VERIFY: colour format or depth now taken, or DVI, on the same clock
     RXS_LOST --> RXS_WAIT_CLK: video off, detector restarted
-    RXS_LOST --> RXS_SLEEP: the same in power saving with the display clock stopped (not in DP builds)
-    RXS_WAIT_CLK --> RXS_SLEEP: no clock, power saving with the display clock stopped (not in DP builds)
+    RXS_LOST --> RXS_SLEEP: the same in power saving with the display clock stopped
+    RXS_WAIT_CLK --> RXS_SLEEP: no clock, power saving with the display clock stopped
     RXS_SLEEP --> RXS_PHY: a look every 500 ms or at a key wake: groups up, receiver init, a stable clock
 ```
 

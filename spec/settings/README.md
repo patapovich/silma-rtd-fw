@@ -53,15 +53,16 @@ the service that saves is `svc/svc_set`.
 ## Load time
 
 A release image reads the log at its start, while the core still runs on the crystal clock (some 3.6 cycles per us; 22 with the RUN clock). One call of the
-service takes four slots, and a slot in use has its CRC checked, so the calls get longer with the first saves. An emulator start with blank sectors does not show it.
+service takes two slots, and a slot in use has its CRC checked, so the calls get longer with the first saves. An emulator start with blank sectors does not show it.
 
 | log | longest service call | RUN clock at |
 |---|---|---|
-| blank | 3.2 ms | 63 ms |
-| 27 slots used | 6.0 ms (17.0 with the CRC as a bit loop, until 2026-12-25) | 72 ms (134) |
-| sector A full | 6.0 ms (16.9) | 82 ms (162) |
+| blank | 2 ms | 62 ms |
+| 27 slots used | 3.0 ms (17.0 with four slots a call and the CRC as a bit loop, until 2026-12-25) | 63 ms (134) |
+| sector A full | 3.0 ms (16.9) | 66 ms (162) |
 
-From emu2 with the image of the second board. That board had shown 19 ms with the bit loop: the emulator is some 12 % faster. The picture came at the same time in
+From emu2 with the image of the second board. The board itself is some 2 to 3 ms a call slower with four slots (19 ms for 17.0, 9 ms for 6.0 with the byte CRC): the emulator takes no time
+for a read of the flash port. With two slots its longest call is 6 ms, the same as in a DEBUG image, which reads no log at its start. The picture came at the same time in
 the last two rows, because the panel's own off time is longer. DEBUG images load on the RUN clock, after the read arm, and never showed it.
 
 ## The menu and the store (m3-4b)

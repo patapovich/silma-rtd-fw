@@ -212,7 +212,7 @@ void hr_timing(const struct video_timing XDATA *t, const struct video_window XDA
  *
  * Context: main; DEBUG builds only, release builds get an empty macro.
  */
-void hr2_put8(uint8_t off, uint8_t v);
+void hr2_put8(uint8_t off, uint8_t v) BANKED;
 /**
  * hr2_inc16() - add one to a 16-bit big-endian HR2 counter, saturating
  * @off: HR2_* offset of the high byte
@@ -227,7 +227,7 @@ void hr2_inc16(uint8_t off);
  *
  * Context: main; DEBUG builds only, release builds get an empty macro.
  */
-void hr2_flags(uint8_t set, uint8_t clr);
+void hr2_flags(uint8_t set, uint8_t clr) BANKED;
 /**
  * hr2_bad() - record the trigger and the pop of a glitch entry in HR2
  * @trig: HR2_TRIG_* code of the trigger
@@ -235,13 +235,13 @@ void hr2_flags(uint8_t set, uint8_t clr);
  *
  * Context: main (svc_hdmi_glitch); DEBUG builds only, release builds get an empty macro.
  */
-void hr2_bad(uint8_t trig, const struct video_timing XDATA *pop);
+void hr2_bad(uint8_t trig, const struct video_timing XDATA *pop) BANKED;
 /**
  * hr2_glitch() - count a glitch entry in HR2 glitches and glitches_60s
  *
  * Context: main (svc_hdmi_glitch); DEBUG builds only, release builds get an empty macro.
  */
-void hr2_glitch(void);
+void hr2_glitch(void) BANKED;
 /**
  * hr2_glitch_tick() - slide the HR2 glitches_60s window to now
  *

@@ -59,7 +59,7 @@ extern uint16_t XDATA clk_iosc_count;
 void clk_pll_on(void);
 void clk_pll_wd_pulse(void);
 bool clk_pll_run(void);
-void clk_pll_stop(void);   /* power saving, builds without the DP input */
+void clk_pll_stop(void);   /* power saving */
 bool clk_pll_resume(void); /* its way back */
 /**
  * clk_pll_start() - start the M2PLL (spec/seq/clock_run.tsv steps 2-7)

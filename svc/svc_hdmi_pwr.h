@@ -29,14 +29,11 @@
 #define RXPW_KEYOFF 0x20u /* with RXPW_STANDBY: by the POWER key, its source may go (OF2) */
 
 /*
- * power.md P9: builds without the DP input switch the receiver's power groups off in power saving;
- * a DP build shares them with its own receiver
+ * power.md P9: the receiver may switch its power groups off. A DP build shares the PHY group with
+ * its own receiver, so there only while no source is attached to the USB-C port (a constant 1 in
+ * the other builds)
  */
-#if SILMA_DP
-#define RX_CAN_SLEEP 0
-#else
-#define RX_CAN_SLEEP 1
-#endif
+#define RX_MAY_SLEEP ((rxp.st & RXPW_DARK) != 0u && svc_dp_away != 0u)
 
 struct rx_pwr {
 	uint16_t t_nosig; /* HPD on or the loss of a published timing: the no-signal origin */

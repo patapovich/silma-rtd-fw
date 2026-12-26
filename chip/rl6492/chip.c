@@ -195,7 +195,6 @@ uint8_t chip_pwr_error(void)
 	return chip_pwr.err;
 }
 
-#if !SILMA_DP
 /**
  * chip_pwr_down() - power a group down: isolation on, then its switches off
  * @group: CHIP_PWR_HDMI_RX; other groups are left alone
@@ -205,7 +204,8 @@ uint8_t chip_pwr_error(void)
  * (spec/seq/rx_power.tsv steps 34-45). The resets stay as they are, the next
  * chip_pwr_up_step() sets them. The clock detector goes on without the groups; nothing else of
  * the receiver may be used until they are up again.
- * Context: main; not in DP builds, their own receiver uses the groups too.
+ * A DP build's own receiver uses the PHY group too: only while no source is attached to its USB-C
+ * port. Context: main.
  */
 void chip_pwr_down(uint8_t group)
 {
@@ -234,7 +234,6 @@ void chip_pwr_down(uint8_t group)
 		reg_fval(CLK_MEAS_DIV_DIV, CLK_MEAS_DIV_DIV_XTAL));
 	chip_pwr.phase = PH_SWITCHES;
 }
-#endif
 
 /**
  * chip_pwr_is_up() - whether a power group passes its end check now

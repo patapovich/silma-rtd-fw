@@ -547,7 +547,6 @@ bool svc_disp_sleep(void)
 }
 
 /* svc_clk_sleep.c has its own test (test_clk_sleep.c); a script holds what the start returns */
-#if !SILMA_DP
 void svc_clk_sleep(void)
 {
 	rec(__func__, 0, 0);
@@ -557,7 +556,6 @@ bool svc_clk_wake(void)
 {
 	return rec(__func__, 0, 0) == 0; /* a scripted 1 = the PLL is abnormal */
 }
-#endif
 
 void svc_disp_wake(void)
 {

@@ -60,19 +60,19 @@
 #include "kernel/kirq.h"    /* k_int1_off(): every gate bit write with INT1 masked */
 #include "kernel/kshared.h" /* k_tc_up: the debug slave's peek gate TC */
 /*
- * DEBUG DP builds: the USB-C group (pages 66, 7F, B7) and the receive PHY group (page 1C) are up
- * for good once the replies are on, so the debug slave may read their register rows (gate TC,
- * spec/dp/debug_peek_allow_dp.tsv); written with INT1 masked as every gate bit
- * (spec/edp/debug_panel.md, "The gates")
+ * DEBUG DP builds: once the replies are on, the USB-C group (pages 66, 7F, B7) is up for good and
+ * the receive PHY group (page 1C) except while the HDMI receiver sleeps (power.md P9), so the
+ * debug slave may read their register rows then (gate TC, spec/dp/debug_peek_allow_dp.tsv);
+ * written with INT1 masked as every gate bit (spec/edp/debug_panel.md, "The gates")
  */
-#define TC_GATE_OPEN()        \
-	do {                  \
-		k_int1_off(); \
-		k_tc_up = 1;  \
-		k_int1_on();  \
+#define TC_GATE(open)           \
+	do {                    \
+		k_int1_off();   \
+		k_tc_up = open; \
+		k_int1_on();    \
 	} while (0)
 #else
-#define TC_GATE_OPEN() ((void)0)
+#define TC_GATE(open) ((void)(open))
 #endif
 
 /* service phases */
@@ -296,6 +296,11 @@ static void dp_port(uint8_t st)
 	} else if (tc == TYPEC_ATTACHED && svc_dp_away != 0u) {
 		svc_dp_away = 0u;
 		svc_input_dp_plug();
+		/*
+		 * the lanes need the HDMI receiver's PHY group: a sleeping receiver comes up now
+		 * (power.md P9), long before the source is told HPD high
+		 */
+		k_post(SVC_HDMI, EV_IN_PWR);
 	}
 	if (svc_input_dp_retrain() != 0u && st < IN_ST_LOCKED && svc_dp.hpd_low == 0u) {
 		pd_sink_hpd(false, false);
@@ -398,13 +403,31 @@ static void dp_verdict(void)
 /**
  * svc_dp_rx_up() - the HDMI receiver's init has run: the replies may start
  *
- * Called at the end of the HDMI receiver's init (group up, PHY, MAC and the receive path set).
+ * Called at the end of the HDMI receiver's init (group up, PHY, MAC and the receive path set),
+ * also at each look of a sleeping receiver: the peek gate opens again.
  * Context: main.
  */
 void svc_dp_rx_up(void) BANKED
 {
 	svc_dp.rx_up = 1u;
+#if SILMA_DEBUG
+	if (svc_dp.phase == DP_RUN)
+		TC_GATE(1);
+#endif
 }
+
+#if SILMA_DEBUG
+/**
+ * svc_dp_rx_off() - the HDMI receiver switches its power groups off now: the peek gate closes
+ *
+ * Page 1C lies in the PHY group, and a read of a dead power domain may stall the bus cycle.
+ * Context: main.
+ */
+void svc_dp_rx_off(void) BANKED
+{
+	TC_GATE(0);
+}
+#endif
 
 #if SILMA_AUDIO_OUT
 /**
@@ -514,7 +537,7 @@ void svc_dp_pass(void) BANKED
 			svc_dp.quiet = 1u; /* no training yet */
 			svc_dp.phase = DP_RUN;
 			/* the debug slave may read the receiver's pages from now on */
-			TC_GATE_OPEN();
+			TC_GATE(1);
 		}
 		break;
 	case DP_RUN:

@@ -1,5 +1,5 @@
 step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
-1	NOTE	precondition	-	-	-	const	power saving with the display clock stopped (dpll_plan steps 20-22), the panel held off, the receiver groups off with their clocks on the crystal (rx_power steps 34-45); builds without the DP input	the order of the factory firmware: every block clock to the crystal, the MCU, then the M2PLL off	-	-	main	-	-	-
+1	NOTE	precondition	-	-	-	const	power saving with the display clock stopped (dpll_plan steps 20-22), the panel held off, the receiver groups off with their clocks on the crystal (rx_power steps 34-45); in a DP build no source attached to the USB-C port	the order of the factory firmware: every block clock to the crystal, the MCU, then the M2PLL off	-	-	main	-	-	-
 2	RMW	P00:0x0022	0x04	0x00	-	const	internal clock from the crystal	divider and FIFO bits kept; no transmitter and no display clock runs	-	-	main	P00.22.xtal	-	-
 3	RMW	P80:0x8006	0x10	0x00	-	const	GDI clock from the crystal	verb of display_power step 30	-	-	main	P80.06.sel	-	-
 4	SFRBIT	IE.EA	-	0	-	const	interrupts off for the switch	steps 4-12	clock_save	5	main	-	-	-

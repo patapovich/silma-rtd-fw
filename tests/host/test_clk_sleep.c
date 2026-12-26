@@ -29,7 +29,6 @@ static void st_set_error(uint8_t e)
 	errors = (uint8_t)(errors | e);
 }
 
-#define __critical      /* the target's keyword */
 #define SVC_CEC_IMAGE 1 /* an image with the CEC service */
 #include "svc/svc_clk_sleep.c"
 #include "tests/host/expect.h"
@@ -37,6 +36,12 @@ static void st_set_error(uint8_t e)
 #define T_LOOPS_RUN 61u /* any count of the RUN calibration */
 
 volatile uint16_t hal_loops5;
+
+void hal_loops5_set(uint16_t loops)
+{
+	hal_loops5 = loops;
+}
+
 struct cec_svc cec_svc;
 static uint8_t profile;
 static bool pll_good;

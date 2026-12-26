@@ -2021,6 +2021,7 @@ CSRCS := \
 	panel/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
+	svc/svc_clk_sleep.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
 	board/$(BOARD)/hdmi.c \
@@ -2075,7 +2076,6 @@ HICODE_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
@@ -2098,7 +2098,6 @@ HICONST_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
@@ -2158,6 +2157,7 @@ BANK5_SRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	svc/svc_disp_sleep.c \
+	svc/svc_clk_sleep.c \
 	lib/dp_sink.c
 BANK6_SRCS := \
 	ip/ddc/ddc_feat.c \
@@ -2166,6 +2166,7 @@ BANK6_SRCS := \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
+	svc/svc_hdmi_glitch.c \
 	lib/panel_facts.c \
 	ip/edp/edp_stream.c \
 	ip/dbgslave/dbgslave_ci.c \
@@ -2397,7 +2398,6 @@ HICODE_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
@@ -2420,7 +2420,6 @@ HICONST_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
@@ -2488,6 +2487,7 @@ BANK6_SRCS := \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
+	svc/svc_hdmi_glitch.c \
 	lib/panel_facts.c \
 	ip/edp/edp_stream.c \
 	ip/dbgslave/dbgslave_ci.c \
@@ -2662,6 +2662,7 @@ CSRCS := \
 	ip/dpll/dpll_fit.c \
 	panel/panel.c \
 	svc/svc_disp_sleep.c \
+	svc/svc_clk_sleep.c \
 	board/$(BOARD)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
@@ -2714,7 +2715,6 @@ HICODE_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
@@ -2733,7 +2733,6 @@ HICONST_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
@@ -2790,6 +2789,7 @@ BANK5_SRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	svc/svc_disp_sleep.c \
+	svc/svc_clk_sleep.c \
 	lib/dp_sink.c
 BANK6_SRCS := \
 	ip/ddc/ddc_feat.c \
@@ -2797,6 +2797,7 @@ BANK6_SRCS := \
 	board/$(BOARD)/edid_feat.c \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
+	svc/svc_hdmi_glitch.c \
 	lib/panel_facts.c \
 	ip/edp/edp_stream.c \
 	ip/colour/sathue.c \
@@ -3016,7 +3017,6 @@ HICODE_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
@@ -3035,7 +3035,6 @@ HICONST_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
@@ -3099,6 +3098,7 @@ BANK6_SRCS := \
 	board/$(BOARD)/edid_feat.c \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
+	svc/svc_hdmi_glitch.c \
 	lib/panel_facts.c \
 	ip/edp/edp_stream.c \
 	ip/colour/sathue.c \
@@ -5091,6 +5091,7 @@ CSRCS := \
 	panel/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
+	svc/svc_clk_sleep.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
 	board/$(BOARD)/hdmi.c \
@@ -5143,7 +5144,6 @@ HICODE_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
@@ -5166,7 +5166,6 @@ HICONST_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
@@ -5226,6 +5225,7 @@ BANK5_SRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	svc/svc_disp_sleep.c \
+	svc/svc_clk_sleep.c \
 	lib/dp_sink.c
 BANK6_SRCS := \
 	ip/ddc/ddc_feat.c \
@@ -5234,6 +5234,7 @@ BANK6_SRCS := \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
+	svc/svc_hdmi_glitch.c \
 	lib/panel_facts.c \
 	ip/edp/edp_stream.c \
 	ip/dbgslave/dbgslave_ci.c \
@@ -5406,6 +5407,7 @@ CSRCS := \
 	ip/dpll/dpll_fit.c \
 	panel/panel.c \
 	svc/svc_disp_sleep.c \
+	svc/svc_clk_sleep.c \
 	board/$(BOARD)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -5456,7 +5458,6 @@ HICODE_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
@@ -5475,7 +5476,6 @@ HICONST_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
@@ -5532,6 +5532,7 @@ BANK5_SRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	svc/svc_disp_sleep.c \
+	svc/svc_clk_sleep.c \
 	lib/dp_sink.c
 BANK6_SRCS := \
 	ip/ddc/ddc_feat.c \
@@ -5539,6 +5540,7 @@ BANK6_SRCS := \
 	board/$(BOARD)/edid_feat.c \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
+	svc/svc_hdmi_glitch.c \
 	lib/panel_facts.c \
 	ip/edp/edp_stream.c \
 	ip/colour/sathue.c \

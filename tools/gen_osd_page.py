@@ -29,9 +29,9 @@ from style import cfmt  # noqa: E402
 WORD_BYTES = G.WORD_BYTES
 TILE_FILE = os.path.join(ROOT, 'spec', 'osd', 'tiles_%s_%s.txt')
 GLYPH_FILE = os.path.join(ROOT, 'spec', 'osd', 'glyphs_%s_%s.txt')
-# generated files of an input variant (osd_design.INPUTS), one tree per variant: VARIANT_DIR/<name>/ip/osd/ keeps the
-# include paths of ip/osd/, so the Makefile of that variant's builds puts -I VARIANT_DIR/<name> before -I . and names
-# the variant's .c files (spec/osd/README.md "Input rows in DP builds")
+# generated files of an input variant (osd_design.INPUTS) or of a second board (osd_design.second_stream), one tree each:
+# VARIANT_DIR/<name>/ip/osd/ keeps the include paths of ip/osd/, so the Makefile of those builds puts -I VARIANT_DIR/<name>
+# before -I . and names the .c files there (spec/osd/README.md "Input rows in DP builds", "Page stream of a second board")
 VARIANT_DIR = os.path.join(ROOT, 'variant')
 ROUND_SIZES = (8, 16, 32)          # limits.tsv rounded corner sizes; round_size field = index
 ROUND_WINDOWS = (0, 5)             # README "Window corners and blending": windows 0 and 5 of the main set
@@ -425,13 +425,16 @@ def spec_number(path, key, col=1):
     G.die('%s: no row %s' % (path, key))
 
 
-def reg_addr(name):
-    """address of a register by its Silma name (spec/chip/<chip>/regs.tsv column name)"""
+def reg_addr(name, must=True):
+    """address of a register by its Silma name (spec/chip/<chip>/regs.tsv column name); without @must None for a name the
+    chip's table does not have"""
     for line in open(os.path.join(ROOT, 'spec', 'chip', G.CHIP, 'regs.tsv')):
         f = line.split('\t')
         if len(f) > 4 and f[4] == name:
             return int(f[2], 16)
-    G.die('regs.tsv: no register %s' % name)
+    if must:
+        G.die('regs.tsv: no register %s' % name)
+    return None
 
 
 def round_word_addr(n):
@@ -449,11 +452,14 @@ REGS_FIRST = 'OSD_ROUND_PROF8'   # first register of the register sink window (O
 
 def regs_window():
     """(first register, bytes) of the register sink: the corner profiles OSD_ROUND_PROF8 .. PROF32 back to back; the
-    player refuses any other register (OSD_PG_REGS_FIRST / OSD_PG_REGS_BYTES)"""
+    player refuses any other register (OSD_PG_REGS_FIRST / OSD_PG_REGS_BYTES). The table of a second chip has only the names
+    its code uses, the first one here: the other two are compared where the table has them, the first chip's always"""
     first, n = reg_addr(REGS_FIRST), len(pack_profiles())
-    last = reg_addr('OSD_ROUND_PROF32') + ROUND_SIZES[-1] - 1   # size 32: one byte per corner line
-    if first + n - 1 != last or reg_addr('OSD_ROUND_PROF16') != first + ROUND_SIZES[0] // 2:
-        raise PageError('corner profiles are not one register run 0x%04X..0x%04X' % (first, last))
+    must = D.second_stream(D.load_keys(ROOT)) is None
+    p16, p32 = reg_addr('OSD_ROUND_PROF16', must), reg_addr('OSD_ROUND_PROF32', must)
+    # size 8: two corner lines a byte; size 32: one, up to the end of the run
+    if p16 not in (None, first + ROUND_SIZES[0] // 2) or p32 not in (None, first + n - ROUND_SIZES[-1]):
+        raise PageError('corner profiles are not one register run of %d bytes from 0x%04X' % (n, first))
     return first, n
 
 
@@ -2918,6 +2924,10 @@ const uint8_t CODE osd_font_rev[256] = {
     if data.get('inputs'):  # an input variant (osd_design.INPUTS): its files name the option that wrote them
         out = {k: t.replace('gen_osd_page.py --tiles', 'gen_osd_page.py --tiles --inputs %s' % data['inputs'], 1)
                for k, t in out.items()}
+    second = D.second_stream(data['keys'])
+    if second:  # and those of a second board name the board
+        out = {k: t.replace('gen_osd_page.py --tiles', 'gen_osd_page.py --tiles with SILMA_BOARD=%s' % second, 1)
+               for k, t in out.items()}
     return out, stream.low + stream.pool
 
 
@@ -3005,14 +3015,18 @@ def main():
     ap.add_argument('--check', action='store_true', help='with --tiles: fail if the committed files are stale')
     ap.add_argument('--inputs', choices=[k for k in D.INPUTS if k],
                     help='with --tiles: the input variant (osd_design.INPUTS), written to VARIANT_DIR/<name>/ip/osd')
-    ap.add_argument('--out', help="with --tiles: output directory (default ip/osd, or the input variant's)")
+    ap.add_argument('--out', help="with --tiles: output directory (default ip/osd, or that of the input variant or the second "
+                    'board)')
     a = ap.parse_args()
     data = D.load_all(inputs=a.inputs)
+    second = D.second_stream(data['keys'])
     if a.out is None:
-        a.out = (os.path.join(ROOT, 'ip', 'osd') if a.inputs is None
-                 else os.path.join(VARIANT_DIR, a.inputs, 'ip', 'osd'))
+        name = a.inputs or second
+        a.out = os.path.join(VARIANT_DIR, name, 'ip', 'osd') if name else os.path.join(ROOT, 'ip', 'osd')
     if a.inputs and not a.tiles:
         G.die('--inputs takes --tiles')
+    if a.inputs and second:
+        G.die('--inputs: only the first board has input variants (spec/osd/README.md "Page stream of a second board")')
     if a.tiles:
         files, nb = gen_tile_files(data, G.board_orient(G.BOARD_MK))
         files = cfmt.format_generated(files, 'gen_osd_page')

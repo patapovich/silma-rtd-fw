@@ -313,6 +313,13 @@ uint8_t pd_sink_dp(uint8_t XDATA *pin)
 	return PD_DP_CONFIGURED;
 }
 
+/* the look asked of the HDMI receiver at an attach (test_svc_dp.c) */
+void k_post(uint8_t svc, uint8_t ev)
+{
+	(void)svc;
+	(void)ev;
+}
+
 void svc_input_pass(void)
 {
 }

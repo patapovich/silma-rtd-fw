@@ -558,6 +558,27 @@ measured timing), that the first page has no live row, and in the one-input buil
 file (test_svc_osd, test_svc_osd_dbg) that none of them exists. The DP stream's own widths (spans, the refresh row's
 3-cell Hz strip) come from its header, so the shared expectations use the OSD_PG_* names, not counts.
 
+## Page stream of a second board
+
+A page stream holds things of one board: the hint line of its key set (`../keys/hints.tsv`) and the LED page, which a board
+without LEDs does not have (`../led_menu.md`). A board with `own` in the column menu of `../keys/boards.tsv` gets a stream of
+its own. The stream of the first such row is `ip/osd/osd_tiles.*`; that of another one is in `variant/<board>/ip/osd/`, the
+same file names, and its builds put `-Ivariant/<board>` first, as the DP builds do. With `-` the board takes the stream and
+the menu table of the board `STANDIN` names.
+
+    make osd keys                                                      # the streams and menu tables of every board
+    SILMA_BOARD=rtd2556t_97 tools/gen_osd_page.py --tiles [--check]    # one board's stream
+
+- The page numbers (`OSD_PG_PAGE_*`) belong to the stream: without the LED page every later page is one lower. C code takes
+  them from `osd_tiles.h` and never as a number; a test or a bench script needs the numbers of the image it talks to.
+- The menu table `board/<board>/menu_cfg.[ch]` is made for the same pages, so the two change together.
+- The build of the first board checks the streams of all boards (`osd_tables`), a second board's build checks its own. The menu
+  service runs on both tables on the host (tests/host/test_svc_menu.c, target test_svc_menu_second).
+- Only the first board has input variants (DP, audio). A second board that needs one stops the generator.
+
+(tools/gen_osd_page.py 2026-12-25): the RTD2556T board has 10 pages and 51889 bytes of stream, the first board 11
+pages and 58871 bytes; bank 4 of its image gets 3281 bytes back.
+
 ## Audio page
 
 The images with the audio output (`lib/audio_image.h` SILMA_AUDIO_OUT: every image but LAB) have a page Audio behind the row

@@ -91,7 +91,6 @@ void edp_sysclk_select(void)
 	reg_upd(CLK_SYS_SEL_REG, CLK_SYS_SEL_XTAL_MASK, CLK_SYS_SEL_XTAL_M2PLL);
 }
 
-#if !SILMA_DP
 /**
  * edp_sysclk_xtal() - internal clock from the crystal, before the M2PLL stops
  *
@@ -103,7 +102,6 @@ void edp_sysclk_xtal(void)
 {
 	reg_upd(CLK_SYS_SEL_REG, CLK_SYS_SEL_XTAL_MASK, CLK_SYS_SEL_XTAL_XTAL);
 }
-#endif
 
 /**
  * edp_gdiclk_select() - GDI clock (DP Tx AUX clock) = M2PLL / 13

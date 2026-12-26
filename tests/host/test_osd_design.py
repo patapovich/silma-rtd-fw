@@ -8,6 +8,7 @@ every build error path, and pinned page hashes (page_hash.md v2) of the bench pr
 the committed tiles (no FreeType needed). Prints the size and memory per profile."""
 import copy
 import os
+import re
 import random
 import sys
 import tempfile
@@ -675,6 +676,25 @@ def test_ofl_ships():
     assert 'third_party/inter/OFL.txt' in head and 'OFL-1.1' in head
     with open(os.path.join(ROOT, 'third_party', 'inter', 'README.md'), encoding='utf-8') as f:
         assert 'ships\n  `third_party/inter/OFL.txt`' in f.read()
+
+
+def test_second_stream():
+    """the hint line and the page stream of each board (spec/osd/README.md "Page stream of a second board")"""
+    data = D.load_all()
+    keys = data['keys']
+    assert keys['boards'] == {'pcb800869': 'rocker3', 'rtd2556t_97': 'buttons5'}, keys['boards']
+    assert [D.board_keyset(keys, b) for b in ('pcb800869', 'rtd2556t_97', 'a board without a menu')] == ['rocker3', 'buttons5', 'rocker3']
+    assert [D.second_stream(keys, b) for b in ('pcb800869', 'rtd2556t_97', 'a board without a menu')] == [None, 'rtd2556t_97', None]
+    assert data['keyset'] == 'rocker3'
+    assert D.menu_set(2) == D.PAGES and D.menu_set(0) == tuple(p for p in D.PAGES if p != 'led') and 'led' in D.PAGES
+    assert keys['hints'][('buttons5', 'list')][0].split() == ['{up}{down}', 'choose', 'MENU', 'open', 'EXIT', 'back']
+    # the board without LEDs: no page and no row of it, the later pages one lower than in the first board's stream
+    num = {}
+    for tree in ('', os.path.join('variant', 'rtd2556t_97')):
+        with open(os.path.join(ROOT, tree, 'ip', 'osd', 'osd_tiles.h'), encoding='utf-8') as f:
+            num[tree] = {n: int(v) for n, v in re.findall(r'^#define OSD_PG_PAGE_(\w+)\s+(\d+)u', f.read(), re.M)}
+    first, second = num['']['LED'], num[os.path.join('variant', 'rtd2556t_97')]
+    assert second == {n: v - (v > first) for n, v in num[''].items() if n != 'LED'}, num
 
 
 def test_ofl_letters():

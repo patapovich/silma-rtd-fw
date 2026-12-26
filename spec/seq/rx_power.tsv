@@ -31,7 +31,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 30	RMW	P80:0x800B	0x02	0x02	-	const	PWR_HDCP22_GROUP.iso = 1: HDCP 2.2 group isolated from the running groups before its supply goes	the order of the factory firmware at power saving: isolation, strong switch, weak switch	-	-	main	P80.0B.iso	-	-
 31	RMW	P80:0x800B	0x20	0x00	-	const	PWR_HDCP22_GROUP.strong_en = 0	-	-	-	main	P80.0B.strong_en	-	-
 32	RMW	P80:0x800B	0x10	0x00	-	const	PWR_HDCP22_GROUP.weak_en = 0	-	-	-	main	P80.0B.weak_en	-	-
-33	NOTE	-	-	-	-	const	verb chip_pwr_down(CHIP_PWR_HDMI_RX): both receiver groups off in power saving (spec/power/power.md P9), builds without the DP input	the order and the end state (P6F_26 02, P6F_29 0A, P6F_2A 00) of the reference build; the way back is steps 3-32	-	-	main	-	-	-
+33	NOTE	-	-	-	-	const	verb chip_pwr_down(CHIP_PWR_HDMI_RX): both receiver groups off in power saving (spec/power/power.md P9); DP builds only while no source is attached to the USB-C port (P9a)	the order and the end state (P6F_26 02, P6F_29 0A, P6F_2A 00) of the reference build; the way back is steps 3-32	-	-	main	-	-	-
 34	RMW	P1D:0x1D15	0x01	0x00	-	const	RXPHY_BIAS_CTRL.lv_switch = 0	-	-	-	main	P1D.15.lv_switch	-	-
 35	RMW	P00:0x00F1	0x40	0x00	-	const	PWR_ISO_CTRL1.hdmirx_iso = 0: receiver group isolated	-	-	-	main	P00.F1.hdmirx_iso	-	-
 36	RMW	P6F:0x6F26	0x02	0x02	-	const	PWR_HDMIRX_GROUP.iso = 1	-	-	-	main	P6F.26.iso	-	-

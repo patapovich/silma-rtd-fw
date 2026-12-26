@@ -81,7 +81,6 @@ bool clk_pll_run(void)
 	return true;
 }
 
-#if !SILMA_DP
 /**
  * clk_pll_stop() - MCU back on the crystal, M2PLL off (spec/seq/clock_save.tsv steps 4-13)
  *
@@ -123,4 +122,3 @@ bool clk_pll_resume(void)
 	hal_delay_us(PLL_SETTLE_US);
 	return clk_pll_run();
 }
-#endif

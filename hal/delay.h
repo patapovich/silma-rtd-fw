@@ -18,8 +18,16 @@
  * Registers only, no RAM. Context: any, the reset paths of the handlers included.
  */
 void hal_spin(uint16_t n);
-/* loop count per 5 us (written by hal_delay_cal, read by the reset paths) */
+/* loop count per 5 us (written by hal_delay_cal and hal_loops5_set, read by the reset paths) */
 extern volatile uint16_t DATA hal_loops5;
+
+/**
+ * hal_loops5_set() - write the loop count per 5 us
+ * @loops: the count for the MCU clock in force
+ *
+ * In one piece: the reset paths of the handlers read it. Context: main, interrupts on.
+ */
+void hal_loops5_set(uint16_t loops);
 
 /**
  * hal_delay_cal() - calibrate the busy-wait loop of hal_delay_5us() against Timer2

@@ -4,7 +4,9 @@
  * Clock service, power saving part (spec/power/power.md P10, spec/seq/clock_save.tsv): while the
  * receiver sleeps the block clocks and the MCU run from the crystal and the M2PLL is off. The
  * receiver service stops the PLL after its power groups went off and starts it before they come up;
- * a key wake starts it before the display clock. Builds without the DP input only.
+ * a key wake starts it before the display clock. In a DP build only while no source is attached to
+ * the USB-C port, whose CC and PD block runs from the internal oscillator: an attach is seen
+ * without the PLL.
  */
 #include "hal/clk.h"
 #include "hal/delay.h"
@@ -23,14 +25,6 @@
 /* the delay calibration of the RUN clock while the PLL is off; 0 = the PLL is not stopped */
 static uint16_t XDATA loops_run;
 
-/* the profile's delay loops: read by the reset paths of the handlers, so in one piece */
-static void set_loops(uint16_t loops)
-{
-	__critical {
-		hal_loops5 = loops;
-	}
-}
-
 void svc_clk_sleep(void) BANKED
 {
 	if (k_get_clock() != CLK_PROFILE_RUN || svc_cec_listens())
@@ -39,7 +33,7 @@ void svc_clk_sleep(void) BANKED
 	(void)edp_gdiclk_xtal();
 	clk_pll_stop();
 	loops_run = hal_loops5;
-	set_loops((uint16_t)(loops_run / RUN_TO_XTAL + 1u));
+	hal_loops5_set((uint16_t)(loops_run / RUN_TO_XTAL + 1u));
 	k_set_clock(CLK_PROFILE_XTAL);
 	st_put16(ST_RELOAD, T2_RELOAD_XTAL);
 }
@@ -52,7 +46,7 @@ bool svc_clk_wake(void) BANKED
 		st_set_error(ERR_M2PLL);
 		return false;
 	}
-	set_loops(loops_run);
+	hal_loops5_set(loops_run);
 	loops_run = 0u;
 	k_set_clock(CLK_PROFILE_RUN);
 	st_put16(ST_RELOAD, T2_RELOAD_RUN);

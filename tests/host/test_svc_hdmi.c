@@ -65,6 +65,7 @@
 #define T_CDR_RELOCKS  3u
 
 #if SILMA_DP
+uint8_t XDATA svc_dp_away; /* svc/svc_dp.c: 1 = no source at the USB-C port */
 /*
  * the DP build's input service as the HDMI receiver sees it: its input is the shown one, its
  * events go to the display path, and the receive path is the scripted t_path
@@ -1227,11 +1228,13 @@ static void rx_to_sleep(void)
 	fake_forget();
 	seen = 0u;
 	svc_hdmi_run(EV_TIMER);
-	if (!RX_CAN_SLEEP) {
+#if SILMA_DP
+	if (svc_dp_away == 0u) {
 		EXPECT(fake_find("chip_pwr_down", 0u) == -1 && pending_ms() == T_WAIT_CLK_MS, "%s",
-		       "P9: a DP build keeps the groups on, the looks go on");
+		       "P9: a source at the USB-C port keeps the groups on, the looks go on");
 		return;
 	}
+#endif
 	EXPECT(fake_find("chip_pwr_down", 0u) >= 0, "%s",
 	       "P9: display clock stopped: the receiver's groups go off");
 	EXPECT(before("chip_pwr_down", "svc_clk_sleep"), "%s",
@@ -1291,14 +1294,16 @@ static void test_power_rx_sleep(void)
 	static const uint16_t none[] = { 0u };
 	static const uint16_t part[] = { 100u }; /* below the lowest band */
 	static const uint16_t fail[] = { STEP_FAIL };
-	static const uint16_t bad_pll[] = { 1u, 0u };
 	static const uint16_t no_lane[] = { T_LANE_COUNT, 0u };
 	static const uint16_t lane[] = { T_LANE_COUNT };
 	const uint16_t back[] = { count_for_rate() };
 
+#if SILMA_DP
+	svc_dp_away = 0u;
 	rx_to_sleep();
-	if (!RX_CAN_SLEEP)
-		return;
+	svc_dp_away = 1u;
+#endif
+	rx_to_sleep();
 	pump_max = T_SLEEP_MS;
 	svc_hdmi_run(EV_IRQ);
 	EXPECT(fake_find("chip_pwr_up_step", 0u) == -1, "%s", "asleep: no interrupt counts");
@@ -1326,12 +1331,16 @@ static void test_power_rx_sleep(void)
 		       fake_find("chip_pwr_down", 0u) >= 0 && timer_ms_since(0u) == T_SLEEP_MS,
 	       "%s", "a kept count, the clock lane still: no lock tried, asleep again");
 
-	fake_script("svc_clk_wake", bad_pll, 2u);
-	fake_forget();
-	seen = 0u;
-	svc_hdmi_run(EV_TIMER);
-	EXPECT(fake_find("chip_pwr_up_step", 0u) == -1 && pending_ms() == T_SLEEP_MS, "%s",
-	       "no RUN clock: no look, the next one tries again");
+	{
+		static const uint16_t bad_pll[] = { 1u, 0u };
+
+		fake_script("svc_clk_wake", bad_pll, 2u);
+		fake_forget();
+		seen = 0u;
+		svc_hdmi_run(EV_TIMER);
+		EXPECT(fake_find("chip_pwr_up_step", 0u) == -1 && pending_ms() == T_SLEEP_MS, "%s",
+		       "no RUN clock: no look, the next one tries again");
+	}
 
 	fake_script("chip_pwr_up_step", fail, 1u);
 	fake_forget();
@@ -1376,6 +1385,43 @@ static void test_power_rx_sleep(void)
 	rx_to_look();
 	pump(EV_TIMER);
 	EXPECT(fake_find("chip_pwr_down", 0u) == -1, "%s", "awake by a key: the groups stay on");
+
+	rx_to_sleep();
+	svc_hdmi_run(EV_KEY);
+	fake_script("chip_pwr_up_step", fail, 1u);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(pending_ms() == T_SLEEP_MS && fake_find("hdmirx_clkdet_watch", 0u) >= 0 &&
+		       !det_watched_stable() && fake_find("svc_clk_sleep", 0u) == -1,
+	       "%s", "awake by a key, a group that fails: no watch, the RUN clock stays, a retry");
+#if SILMA_DP
+	rx_to_sleep();
+	svc_dp_away = 0u;
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_IN_PWR);
+	EXPECT(pending_ms() == 1, "%s", "a source at the USB-C port: the groups come up at once");
+	EXPECT(!posted_to(SVC_PANEL, EV_PNL_WAKE, 0u), "%s", "a source alone wakes no panel");
+	fake_script("chip_pwr_up_step", fail, 1u);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_find("svc_clk_wake", 0u) >= 0 && fake_find("svc_clk_sleep", 0u) == -1 &&
+		       pending_ms() == T_SLEEP_MS,
+	       "%s", "a source at the USB-C port, a group that fails: the RUN clock stays");
+	rx_to_look();
+	pump(EV_TIMER);
+	EXPECT(fake_find("chip_pwr_down", 0u) == -1 && det_watched_stable(), "%s",
+	       "a source at the USB-C port: the groups stay on");
+	svc_dp_away = 1u;
+	fake_now = (uint16_t)(fake_now + T_WAIT_CLK_MS);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_find("chip_pwr_down", 0u) >= 0, "%s", "it left: asleep again");
+	svc_dp_away = 0u;
+#endif
 	pump_max = T_CARD_MS;
 }
 

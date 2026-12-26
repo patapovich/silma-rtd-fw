@@ -183,7 +183,7 @@ void svc_clk_run(uint8_t ev);
 #ifndef SILMA_CLK_RUN
 #define SILMA_CLK_RUN 1 /* as hal/clk.h */
 #endif
-#if SILMA_DP || !SILMA_CLK_RUN
+#if !SILMA_CLK_RUN
 #define svc_clk_sleep() ((void)0)
 #define svc_clk_wake()  true
 #else
@@ -1031,6 +1031,11 @@ inline void svc_lab_blk_init(void)
 #if SILMA_DP
 void svc_dp_pass(void) BANKED;
 void svc_dp_rx_up(void) BANKED;
+#if SILMA_DEBUG
+void svc_dp_rx_off(void) BANKED;
+#else
+#define svc_dp_rx_off() ((void)0) /* only the debug slave's peek gate needs it */
+#endif
 void svc_dp_replug(void) BANKED; /* images with the audio output */
 uint8_t svc_dp_idle(void) BANKED;
 uint8_t svc_dp_trains(void) BANKED;
@@ -1162,6 +1167,15 @@ inline void svc_dp_pass(void)
  * Context: main.
  */
 inline void svc_dp_rx_up(void)
+{
+}
+
+/**
+ * svc_dp_rx_off() - build without the DP receiver: no peek gate to close
+ *
+ * Context: main.
+ */
+inline void svc_dp_rx_off(void)
 {
 }
 #endif
