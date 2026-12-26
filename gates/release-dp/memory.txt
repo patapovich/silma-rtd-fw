@@ -1,0 +1,5 @@
+WARN bank4   last byte 0x4FD5E, limit 0x4FDFF: 161 bytes free (margin 512)
+WARN bank5   last byte 0x5EF73, limit 0x5EFFF: 140 bytes free (margin 512)
+WARN xdata   last byte 0xFCF3, limit 0xFCFF: 12 bytes free (margin 64)
+# IRAM symbols: DSEG 66 B (21 named, 45 compiler temporaries), OSEG 27 B before overlay, 126 bits, ISEG 15 B; 14 B named by interrupt handlers
+# gate_memory: 0 over, 3 below margin; free B: IRAM 34 IDATA 9 main 3746 HICODE 6704 B1 1685 B2 840 B3 313 B4 161w B5 140w B6 797 B7 4584 XDATA 12w
