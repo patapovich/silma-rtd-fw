@@ -7,7 +7,8 @@
 # image: all = every image, audio = only the images with the audio output (lib/audio_image.h SILMA_AUDIO_OUT): another image answers unsupported and does not list the code;
 # colour = only the images with the user colours (lib/colour_image.h SILMA_COLOUR_USER), README.md "User colours": a code
 # without a row of values.tsv here has code of its own (svc/svc_ddcci.c, svc/svc_vcp.c). access wo = Set only, Get answers unsupported.
-# hdmi = only the images whose one input is HDMI (lib/input_image.h SILMA_HDMI_ONLY; README.md "Input").
+# hdmi = only the images whose one input is HDMI (lib/input_image.h SILMA_HDMI_ONLY; README.md "Input"); dp = only those with the DP receiver:
+# a list without a stored setting, served by svc/svc_ddcci.c. A code may have one row of each of these two kinds.
 vcp	name	access	setting	max	source	codes	image
 0x08	restore colour defaults	wo	(preset Neutral, user colours cleared)	1	MCCS 2.2 (any value but 0)	-	colour
 0x0B	colour temperature increment	ro	(mtx_temp_inc)	100	MCCS 2.2; spec/colour/matrices.tsv mtx_temp_inc	-	colour
@@ -19,6 +20,7 @@ vcp	name	access	setting	max	source	codes	image
 0x18	video gain green	rw	gain_green	255	MCCS 2.2	-	colour
 0x1A	video gain blue	rw	gain_blue	255	MCCS 2.2	-	colour
 0x60	input source	rw	input	0	MCCS 2.2 (input select: 11 HDMI 1)	11	hdmi
+0x60	input source	rw	(input select)	1	MCCS 2.2 (input select: 11 HDMI 1, 0F DisplayPort 1); the USB-C input is 0F, the signal it carries (MCCS has no code for the plug); the order = SVC_NAMED_* of svc/svc.h	11 0F	dp
 0x62	audio speaker volume	rw	volume	100	MCCS 2.2; spec/audio/README.md C1, S7; a Set above the maximum is ignored, not clamped (a host that means "mute" or "fixed" by a high code must not get full volume)	-	audio
 0x6C	video black level red	rw	black_red	254	MCCS 2.2; spec/colour/contrast.tsv black_zero	-	colour
 0x6E	video black level green	rw	black_green	254	MCCS 2.2; spec/colour/contrast.tsv black_zero	-	colour

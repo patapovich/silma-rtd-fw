@@ -580,7 +580,7 @@ uint32_t disp_sync_delay(struct disp_plan XDATA *plan, const struct video_timing
 	 * input V sync to capture start: IH x cap V + cap H + IH x Dt / dt per line; the Dt
 	 * term is the line-buffer latency that places the picture (1:1: the bypass value,
 	 * disp_plan.sync_dt_bypass; 34 clocks too long =
-	 * shift; scaled: the policy Dt, belief)
+	 * shift; scaled: the policy Dt)
 	 */
 	plan_lines(PI(plan.dt));
 	plan_div(PK_DT_PER_LINE);

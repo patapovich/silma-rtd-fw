@@ -72,12 +72,12 @@ change because 1.4 gives their old value another meaning.
 | 77-7B | "HDMI" 0A | "DP" 0A 20 20 | name "Silma DP" |
 | 7F | 95 | B4 | checksum |
 | 82 | 19 | 11 | detailed timings start at 0x80 + 0x11, 8 bytes earlier |
-| 91-98 | HDMI block | left out | it describes an HDMI link (physical address, TMDS limit) and belongs to EDID 1.3; a laptop takes the same modes and sound without it |
+| 91-98 | HDMI block, and with HDR on the two blocks in front of it (`video/hdr.md`) | left out | it describes an HDMI link (physical address, TMDS limit) and belongs to EDID 1.3; a laptop takes the same modes and sound without it |
 | 91-D8 | (99-E0) | the four DTDs | the same bytes, moved down by 8; D9-FE are padding |
 | FF | F7 | B2 | checksum |
 
 SHA-256 of the 256 bytes: `ee1982d705b400243880b4608ed3d0f759baf1308d2e536b33e7699e136d63e7`.
-With audio on, the audio and speaker blocks (`lib/edid_feat.h`) stand in front of the HDMI block, so the code looks for
+With audio on, the audio and speaker blocks (`lib/edid_feat.h`) stand in front of them, so the code looks for
 the first vendor block instead of a fixed place; a later vendor block (`design:vrr`) stays.
 tests/host/test_dp_path.c makes the copy from the board's bytes, without and with audio, and checks every byte of it.
 

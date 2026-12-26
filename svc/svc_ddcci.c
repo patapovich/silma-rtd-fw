@@ -198,6 +198,8 @@ static uint8_t get_vcp(void)
 		return mccs_reply_vcp(ddcci.out, ddcci.req.vcp, false, MCCS_TYPE_SET, 0u, 0u);
 	if (sv_vcp[r].index != SV_NONE)
 		cur = svc_set_get(sv_vcp[r].index);
+	else if (!SILMA_HDMI_ONLY && sv_vcp[r].code == VCP_INPUT_SOURCE)
+		cur = svc_input_named(); /* the place of its code in the list */
 	/* under a preset the user colours answer what it has */
 	if (SV_IS_USER(sv_vcp[r].index) && svc_set_get(SV_COLOUR) < COLOUR_PRESETS)
 		cur = svc_vcp_preset(sv_vcp[r].index, svc_set_get(SV_COLOUR));
@@ -233,11 +235,28 @@ static void set_colour(void)
 #define set_colour() ((void)0)
 #endif
 
+#if !SILMA_HDMI_ONLY
+/* VCP 0x60: the select of the menu's Input row (spec/ddcci/README.md "Input"), or nothing */
+static void set_input(void)
+{
+	if (ddcci.req.value == sv_input_source_code[SVC_NAMED_HDMI])
+		svc_input_select(SVC_INPUT_HDMI);
+	else if (ddcci.req.value == sv_input_source_code[SVC_NAMED_DP])
+		svc_input_select(SVC_INPUT_DP);
+}
+#else
+#define set_input() ((void)0)
+#endif
+
 static void set_vcp(void)
 {
 	uint8_t r = vcp_row(ddcci.req.vcp);
 	uint8_t v;
 
+	if (!SILMA_HDMI_ONLY && ddcci.req.vcp == VCP_INPUT_SOURCE) {
+		set_input();
+		return;
+	}
 	if (r == VCP_COUNT) {
 		set_colour();
 		return;

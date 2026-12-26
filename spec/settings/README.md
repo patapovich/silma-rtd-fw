@@ -84,10 +84,13 @@ for drawing and editing, and the two meet at two points only:
   (orientation, position, blend, signal card) but never back to the store, so a DDC/CI value is not saved (BLD.DDC); a consumer's
   refusal keeps the menu's value while the store keeps its own, and the next
   EV_OSD_VALUES tries again; a shown page draws the new values at the next key sample. The menu also
-  takes the store values once at `svc_menu_start()` (keys from RUN on; the store has its defaults or the load by then).
+  takes the store values once after `svc_menu_start()`, which posts EV_OSD_VALUES (keys from RUN on; the store has its defaults or the load by then).
+
+The store row of each menu row is the column `store` of `../menu/consumers.tsv` (`board_menu_store[]`).
 
 Menu value vs store value: Brightness (per cent), Rotation (orientation), Position (osd_position) and Sharpness are the same number (the
-choice order of `spec/osd/menu.tsv` = the value order of `values.tsv`); the LED values (led_picture, led_search,
+choice order of `spec/osd/menu.tsv` = the value order of `values.tsv`), and so are the rows of the colour pages but Temperature, which counts from 0 K where
+the store counts from 3000 K (both in 100 K); the LED values (led_picture, led_search,
 led_nosignal: one byte of colour, style and level per state, `../led_menu.md` "Stored values") are split over the rows
 of the LED page: the menu passes a row's choice to the store as the id `SV_LED_MENU` + the field (`svc/svc.h`),
 the store changes that part of the state's byte, works out the Preset row and writes a preset's three bytes, and the
@@ -133,11 +136,13 @@ not in a longer slot, for these reasons:
   from 24 on are back at their defaults after a return to new firmware.
 - The sectors, the header, the slot size and the pieces stay, and with them everything the bench has proven about them.
 
-Room: 24 values, of them `cec` (24) and the colour values (25-35) in use. A new value is a new row in `values.tsv` and needs no new version while the bytes
+Room: 24 values, of them `cec` (24) the colour values (25-35) and `hdr` (36) in use. A new value is a new row in `values.tsv` and needs no new version while the bytes
 of the older records read 0xFF there and 0xFF is above its maximum; a value that uses all of 0-255 needs a different way to
-tell "never saved" (the gains: 255 is their default, so it needs none). The state block has room for 3 more values.
+tell "never saved" (the gains: 255 is their default, so it needs none). The state block has room for 2 more values.
 
 `cec` (24): `../cec/README.md` "The setting". An image without the CEC driver keeps the value and does nothing with it.
+
+`hdr` (36): `../video/hdr.md`. No menu row sets it yet; an image without the HDR chain keeps the value and does nothing with it.
 
 ## Colour values (BL-365)
 
@@ -151,7 +156,10 @@ Sharpness are older rows.
   the user chooses `User` in the menu. DDC/CI alone saves nothing (SL.SOURCE); its command "Save Current Settings" neither.
 - Choosing another preset keeps them: 5 brings them back.
 - Pro (plug cuts, the D CRC of the picture, the flash slots).
-- No menu row sets them yet. `C5 49 1D` of a DEBUG image saves a live value as a key would.
+- The menu rows (BL-511, `../osd/STYLE.md` "Page tree"): Input range, Gamma, Saturation and Hue on the page Colour settings, the user colours on the
+  page White balance. While a preset is in use, the rows of White balance show what that preset has (`svc_vcp_preset()`): the values the first change starts
+  from. A key change there makes the row Colour `User`. The store is the only consumer of these rows, so a value it refuses is not shown.
+- `C5 49 1D` of a DEBUG image saves a live value as a key would.
 - A DEBUG DP image has no user colours: it keeps the values, and reads Colour = 5 as Neutral.
 
 ## Wear

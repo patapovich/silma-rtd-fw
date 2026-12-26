@@ -199,7 +199,7 @@ def test_fw_pages():
     pages, cons = K.menu_pages(), K.consumers()
     # the first page and the pages its page rows open, in the order they are opened
     fw, info = K.fw_pages(pages, cons, K.stream_pages())
-    tree = ['menu', 'picture', 'led', 'osd', 'settings', 'details', 'system']
+    tree = ['menu', 'picture', 'led', 'osd', 'settings', 'details', 'system', 'colour', 'white']
     assert names(fw) == tree and 'no row opens' not in info['note'], (names(fw), info['note'])
     # selectable = every item with a select record (BL-185 item 3: a page with a `selected` row, items not disabled)
     # and a consumer; every page has its way out as its last item: Exit on the first, Back on the others
@@ -223,7 +223,7 @@ def test_fw_pages():
     # the generated files keep every value slot of every page (start value and consumer), also of left-out pages
     board = K.menu_board()
     h, c = K.menu_cfg_files(board, pages, cons)
-    assert '#define BOARD_MENU_PAGES 7u' in h and '#define BOARD_MENU_SLOTS %du' % sum(
+    assert '#define BOARD_MENU_PAGES 9u' in h and '#define BOARD_MENU_SLOTS %du' % sum(
         1 for _n, _t, r in pages for d in r if 'slot' in d) in h
     for n, _t, r in pages:
         for d in r:
@@ -267,7 +267,8 @@ def test_audio_menu():
         assert ('audio', 'Mute') not in enabled(K.fw_pages(pages, off, K.stream_pages())[0])
     finally:
         K.MENU_INPUTS = keep
-    assert set(names(fw)) == {'menu', 'picture', 'audio', 'led', 'osd', 'settings', 'details', 'system'}, (names(fw), info)
+    assert set(names(fw)) == {'menu', 'picture', 'colour', 'white', 'audio', 'led', 'osd', 'settings', 'details',
+                               'system'}, (names(fw), info)
     row = [d for d in fw[0][2] if d['label'] == 'Audio']
     aud = dict((n, r) for n, _t, r in fw)['audio']
     assert len(row) == 1 and (row[0]['kind'], row[0]['page']) == ('PAGE', 'audio') and 'slot' not in row[0], row
@@ -277,7 +278,7 @@ def test_audio_menu():
     was = {(n, d['label']): d['slot'] for n, _t, r in base for d in r if 'slot' in d}
     now = {(n, d['label']): d['slot'] for n, _t, r in pages for d in r if 'slot' in d}
     assert all(now[k] == s for k, s in was.items()) and len(now) == len(was) + 3, (was, now)
-    assert '#define BOARD_MENU_PAGES 8u' in h and '{ .kind = MENU_ROW_BACK, .disabled = false }' in c
+    assert '#define BOARD_MENU_PAGES 10u' in h and '{ .kind = MENU_ROW_BACK, .disabled = false }' in c
     for name in ('', '_VOLUME', '_MUTE'):
         assert re.search(r'#define MENU_USE_AUDIO%s\s+MENU_USE_ABSENT\n' % name, h0), name
         assert re.search(r'#define MENU_USE_AUDIO%s\s+\d+u\n' % name, h), name

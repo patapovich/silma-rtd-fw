@@ -2414,6 +2414,79 @@
 #define SCALER_SD_OUT_HEIGHT_L_HEIGHT_KEEP      0x00u
 #define SCALER_SD_OUT_HEIGHT_L_HEIGHT_FIXED     0x00u
 
+/* ---- P00_25_I40 (P00.25[40]) SCALER_SD_V_INIT_M: page 00 0x0025 index 0x40 */
+#define P00_25_I40_PORT_ADDR           0x0025u
+#define P00_25_I40_INDEX               0x40u
+#define P00_25_I40_NOKEEP_MASK         0x00u
+#define P00_25_I40_NOWR_MASK           0x00u
+#define P00_25_I40_W1C_MASK            0x00u
+#define P00_25_I40_FIXED               0x00u
+#define SCALER_SD_V_INIT_M_PORT_ADDR   0x0025u
+#define SCALER_SD_V_INIT_M_INDEX       0x40u
+#define SCALER_SD_V_INIT_M_NOKEEP_MASK 0x00u
+#define SCALER_SD_V_INIT_M_NOWR_MASK   0x00u
+#define SCALER_SD_V_INIT_M_W1C_MASK    0x00u
+#define SCALER_SD_V_INIT_M_FIXED       0x00u
+/* P00.25[40].init (RW4 bits 7:0): init */
+#define P00_25_I40_INIT_PORT_ADDR         P00_25_I40_PORT_ADDR
+#define P00_25_I40_INIT_INDEX             P00_25_I40_INDEX
+#define P00_25_I40_INIT_MASK              0xFFu
+#define P00_25_I40_INIT_SHIFT             0
+#define P00_25_I40_INIT_WIDTH             8
+#define P00_25_I40_INIT_WR_OK             1
+#define P00_25_I40_INIT_KEEP              0x00u
+#define P00_25_I40_INIT_FIXED             0x00u
+#define SCALER_SD_V_INIT_M_INIT_PORT_ADDR P00_25_I40_PORT_ADDR
+#define SCALER_SD_V_INIT_M_INIT_INDEX     P00_25_I40_INDEX
+#define SCALER_SD_V_INIT_M_INIT_MASK      0xFFu
+#define SCALER_SD_V_INIT_M_INIT_SHIFT     0
+#define SCALER_SD_V_INIT_M_INIT_WIDTH     8
+#define SCALER_SD_V_INIT_M_INIT_WR_OK     1
+#define SCALER_SD_V_INIT_M_INIT_KEEP      0x00u
+#define SCALER_SD_V_INIT_M_INIT_FIXED     0x00u
+
+/* ---- P00_25_I41 (P00.25[41]) SCALER_SD_V_INIT_L: page 00 0x0025 index 0x41 */
+#define P00_25_I41_PORT_ADDR           0x0025u
+#define P00_25_I41_INDEX               0x41u
+#define P00_25_I41_NOKEEP_MASK         0x03u
+#define P00_25_I41_NOWR_MASK           0x03u
+#define P00_25_I41_W1C_MASK            0x00u
+#define P00_25_I41_FIXED               0x00u
+#define SCALER_SD_V_INIT_L_PORT_ADDR   0x0025u
+#define SCALER_SD_V_INIT_L_INDEX       0x41u
+#define SCALER_SD_V_INIT_L_NOKEEP_MASK 0x03u
+#define SCALER_SD_V_INIT_L_NOWR_MASK   0x03u
+#define SCALER_SD_V_INIT_L_W1C_MASK    0x00u
+#define SCALER_SD_V_INIT_L_FIXED       0x00u
+/* P00.25[41].init (RW4 bits 7:2): init */
+#define P00_25_I41_INIT_PORT_ADDR         P00_25_I41_PORT_ADDR
+#define P00_25_I41_INIT_INDEX             P00_25_I41_INDEX
+#define P00_25_I41_INIT_MASK              0xFCu
+#define P00_25_I41_INIT_SHIFT             2
+#define P00_25_I41_INIT_WIDTH             6
+#define P00_25_I41_INIT_WR_OK             1
+#define P00_25_I41_INIT_KEEP              0x00u
+#define P00_25_I41_INIT_FIXED             0x00u
+#define SCALER_SD_V_INIT_L_INIT_PORT_ADDR P00_25_I41_PORT_ADDR
+#define SCALER_SD_V_INIT_L_INIT_INDEX     P00_25_I41_INDEX
+#define SCALER_SD_V_INIT_L_INIT_MASK      0xFCu
+#define SCALER_SD_V_INIT_L_INIT_SHIFT     2
+#define SCALER_SD_V_INIT_L_INIT_WIDTH     6
+#define SCALER_SD_V_INIT_L_INIT_WR_OK     1
+#define SCALER_SD_V_INIT_L_INIT_KEEP      0x00u
+#define SCALER_SD_V_INIT_L_INIT_FIXED     0x00u
+/* P00.25[41].rsv1_0 (RSV bits 1:0): Reserved */
+#define P00_25_I41_RSV1_0_PORT_ADDR         P00_25_I41_PORT_ADDR
+#define P00_25_I41_RSV1_0_INDEX             P00_25_I41_INDEX
+#define P00_25_I41_RSV1_0_MASK              0x03u
+#define P00_25_I41_RSV1_0_SHIFT             0
+#define P00_25_I41_RSV1_0_WIDTH             2
+#define SCALER_SD_V_INIT_L_RSV1_0_PORT_ADDR P00_25_I41_PORT_ADDR
+#define SCALER_SD_V_INIT_L_RSV1_0_INDEX     P00_25_I41_INDEX
+#define SCALER_SD_V_INIT_L_RSV1_0_MASK      0x03u
+#define SCALER_SD_V_INIT_L_RSV1_0_SHIFT     0
+#define SCALER_SD_V_INIT_L_RSV1_0_WIDTH     2
+
 /* ---- P00_25_I42 (P00.25[42]) SCALER_SD_V_FACTOR_EXT: page 00 0x0025 index 0x42 */
 #define P00_25_I42_PORT_ADDR               0x0025u
 #define P00_25_I42_INDEX                   0x42u
@@ -2455,6 +2528,248 @@
 #define SCALER_SD_V_FACTOR_EXT_RSV4_0_MASK      0x1Fu
 #define SCALER_SD_V_FACTOR_EXT_RSV4_0_SHIFT     0
 #define SCALER_SD_V_FACTOR_EXT_RSV4_0_WIDTH     5
+
+/* ---- P00_25_I43 (P00.25[43]) SCALER_SD_H_INIT_M: page 00 0x0025 index 0x43 */
+#define P00_25_I43_PORT_ADDR           0x0025u
+#define P00_25_I43_INDEX               0x43u
+#define P00_25_I43_NOKEEP_MASK         0x00u
+#define P00_25_I43_NOWR_MASK           0x00u
+#define P00_25_I43_W1C_MASK            0x00u
+#define P00_25_I43_FIXED               0x00u
+#define SCALER_SD_H_INIT_M_PORT_ADDR   0x0025u
+#define SCALER_SD_H_INIT_M_INDEX       0x43u
+#define SCALER_SD_H_INIT_M_NOKEEP_MASK 0x00u
+#define SCALER_SD_H_INIT_M_NOWR_MASK   0x00u
+#define SCALER_SD_H_INIT_M_W1C_MASK    0x00u
+#define SCALER_SD_H_INIT_M_FIXED       0x00u
+/* P00.25[43].init (RW4 bits 7:0): init */
+#define P00_25_I43_INIT_PORT_ADDR         P00_25_I43_PORT_ADDR
+#define P00_25_I43_INIT_INDEX             P00_25_I43_INDEX
+#define P00_25_I43_INIT_MASK              0xFFu
+#define P00_25_I43_INIT_SHIFT             0
+#define P00_25_I43_INIT_WIDTH             8
+#define P00_25_I43_INIT_WR_OK             1
+#define P00_25_I43_INIT_KEEP              0x00u
+#define P00_25_I43_INIT_FIXED             0x00u
+#define SCALER_SD_H_INIT_M_INIT_PORT_ADDR P00_25_I43_PORT_ADDR
+#define SCALER_SD_H_INIT_M_INIT_INDEX     P00_25_I43_INDEX
+#define SCALER_SD_H_INIT_M_INIT_MASK      0xFFu
+#define SCALER_SD_H_INIT_M_INIT_SHIFT     0
+#define SCALER_SD_H_INIT_M_INIT_WIDTH     8
+#define SCALER_SD_H_INIT_M_INIT_WR_OK     1
+#define SCALER_SD_H_INIT_M_INIT_KEEP      0x00u
+#define SCALER_SD_H_INIT_M_INIT_FIXED     0x00u
+
+/* ---- P00_25_I44 (P00.25[44]) SCALER_SD_H_INIT_L: page 00 0x0025 index 0x44 */
+#define P00_25_I44_PORT_ADDR           0x0025u
+#define P00_25_I44_INDEX               0x44u
+#define P00_25_I44_NOKEEP_MASK         0x03u
+#define P00_25_I44_NOWR_MASK           0x03u
+#define P00_25_I44_W1C_MASK            0x00u
+#define P00_25_I44_FIXED               0x00u
+#define SCALER_SD_H_INIT_L_PORT_ADDR   0x0025u
+#define SCALER_SD_H_INIT_L_INDEX       0x44u
+#define SCALER_SD_H_INIT_L_NOKEEP_MASK 0x03u
+#define SCALER_SD_H_INIT_L_NOWR_MASK   0x03u
+#define SCALER_SD_H_INIT_L_W1C_MASK    0x00u
+#define SCALER_SD_H_INIT_L_FIXED       0x00u
+/* P00.25[44].init (RW4 bits 7:2): init */
+#define P00_25_I44_INIT_PORT_ADDR         P00_25_I44_PORT_ADDR
+#define P00_25_I44_INIT_INDEX             P00_25_I44_INDEX
+#define P00_25_I44_INIT_MASK              0xFCu
+#define P00_25_I44_INIT_SHIFT             2
+#define P00_25_I44_INIT_WIDTH             6
+#define P00_25_I44_INIT_WR_OK             1
+#define P00_25_I44_INIT_KEEP              0x00u
+#define P00_25_I44_INIT_FIXED             0x00u
+#define SCALER_SD_H_INIT_L_INIT_PORT_ADDR P00_25_I44_PORT_ADDR
+#define SCALER_SD_H_INIT_L_INIT_INDEX     P00_25_I44_INDEX
+#define SCALER_SD_H_INIT_L_INIT_MASK      0xFCu
+#define SCALER_SD_H_INIT_L_INIT_SHIFT     2
+#define SCALER_SD_H_INIT_L_INIT_WIDTH     6
+#define SCALER_SD_H_INIT_L_INIT_WR_OK     1
+#define SCALER_SD_H_INIT_L_INIT_KEEP      0x00u
+#define SCALER_SD_H_INIT_L_INIT_FIXED     0x00u
+/* P00.25[44].rsv1_0 (RSV bits 1:0): Reserved */
+#define P00_25_I44_RSV1_0_PORT_ADDR         P00_25_I44_PORT_ADDR
+#define P00_25_I44_RSV1_0_INDEX             P00_25_I44_INDEX
+#define P00_25_I44_RSV1_0_MASK              0x03u
+#define P00_25_I44_RSV1_0_SHIFT             0
+#define P00_25_I44_RSV1_0_WIDTH             2
+#define SCALER_SD_H_INIT_L_RSV1_0_PORT_ADDR P00_25_I44_PORT_ADDR
+#define SCALER_SD_H_INIT_L_RSV1_0_INDEX     P00_25_I44_INDEX
+#define SCALER_SD_H_INIT_L_RSV1_0_MASK      0x03u
+#define SCALER_SD_H_INIT_L_RSV1_0_SHIFT     0
+#define SCALER_SD_H_INIT_L_RSV1_0_WIDTH     2
+
+/* ---- P00_25_I45 (P00.25[45]) SCALER_SD_H_INIT_H: page 00 0x0025 index 0x45 */
+#define P00_25_I45_PORT_ADDR           0x0025u
+#define P00_25_I45_INDEX               0x45u
+#define P00_25_I45_NOKEEP_MASK         0xFCu
+#define P00_25_I45_NOWR_MASK           0xFCu
+#define P00_25_I45_W1C_MASK            0x00u
+#define P00_25_I45_FIXED               0x00u
+#define SCALER_SD_H_INIT_H_PORT_ADDR   0x0025u
+#define SCALER_SD_H_INIT_H_INDEX       0x45u
+#define SCALER_SD_H_INIT_H_NOKEEP_MASK 0xFCu
+#define SCALER_SD_H_INIT_H_NOWR_MASK   0xFCu
+#define SCALER_SD_H_INIT_H_W1C_MASK    0x00u
+#define SCALER_SD_H_INIT_H_FIXED       0x00u
+/* P00.25[45].rsv7_2 (RSV bits 7:2): Reserved */
+#define P00_25_I45_RSV7_2_PORT_ADDR         P00_25_I45_PORT_ADDR
+#define P00_25_I45_RSV7_2_INDEX             P00_25_I45_INDEX
+#define P00_25_I45_RSV7_2_MASK              0xFCu
+#define P00_25_I45_RSV7_2_SHIFT             2
+#define P00_25_I45_RSV7_2_WIDTH             6
+#define SCALER_SD_H_INIT_H_RSV7_2_PORT_ADDR P00_25_I45_PORT_ADDR
+#define SCALER_SD_H_INIT_H_RSV7_2_INDEX     P00_25_I45_INDEX
+#define SCALER_SD_H_INIT_H_RSV7_2_MASK      0xFCu
+#define SCALER_SD_H_INIT_H_RSV7_2_SHIFT     2
+#define SCALER_SD_H_INIT_H_RSV7_2_WIDTH     6
+/* P00.25[45].init (RW4 bits 1:0): init */
+#define P00_25_I45_INIT_PORT_ADDR         P00_25_I45_PORT_ADDR
+#define P00_25_I45_INIT_INDEX             P00_25_I45_INDEX
+#define P00_25_I45_INIT_MASK              0x03u
+#define P00_25_I45_INIT_SHIFT             0
+#define P00_25_I45_INIT_WIDTH             2
+#define P00_25_I45_INIT_WR_OK             1
+#define P00_25_I45_INIT_KEEP              0x00u
+#define P00_25_I45_INIT_FIXED             0x00u
+#define SCALER_SD_H_INIT_H_INIT_PORT_ADDR P00_25_I45_PORT_ADDR
+#define SCALER_SD_H_INIT_H_INIT_INDEX     P00_25_I45_INDEX
+#define SCALER_SD_H_INIT_H_INIT_MASK      0x03u
+#define SCALER_SD_H_INIT_H_INIT_SHIFT     0
+#define SCALER_SD_H_INIT_H_INIT_WIDTH     2
+#define SCALER_SD_H_INIT_H_INIT_WR_OK     1
+#define SCALER_SD_H_INIT_H_INIT_KEEP      0x00u
+#define SCALER_SD_H_INIT_H_INIT_FIXED     0x00u
+
+/* ---- P00_26 (P00.26) SCALER_SD_COEF_CTRL: page 00 0x0026 */
+#define P00_26_REG                      0x0026u
+#define P00_26_NOKEEP_MASK              0x3Cu
+#define P00_26_NOWR_MASK                0x3Cu
+#define P00_26_W1C_MASK                 0x00u
+#define P00_26_FIXED                    0x00u
+#define SCALER_SD_COEF_CTRL_REG         0x0026u
+#define SCALER_SD_COEF_CTRL_NOKEEP_MASK 0x3Cu
+#define SCALER_SD_COEF_CTRL_NOWR_MASK   0x3Cu
+#define SCALER_SD_COEF_CTRL_W1C_MASK    0x00u
+#define SCALER_SD_COEF_CTRL_FIXED       0x00u
+/* P00.26.wr_en (RW bits 7:7): coefficient port write enable */
+#define P00_26_WR_EN_REG                P00_26_REG
+#define P00_26_WR_EN_MASK               0x80u
+#define P00_26_WR_EN_SHIFT              7
+#define P00_26_WR_EN_WIDTH              1
+#define P00_26_WR_EN_WR_OK              1
+#define P00_26_WR_EN_KEEP               0x43u
+#define P00_26_WR_EN_FIXED              0x00u
+#define P00_26_WR_EN_OFF                0x00u
+#define P00_26_WR_EN_ON                 0x80u
+#define SCALER_SD_COEF_CTRL_WR_EN_REG   P00_26_REG
+#define SCALER_SD_COEF_CTRL_WR_EN_MASK  0x80u
+#define SCALER_SD_COEF_CTRL_WR_EN_SHIFT 7
+#define SCALER_SD_COEF_CTRL_WR_EN_WIDTH 1
+#define SCALER_SD_COEF_CTRL_WR_EN_WR_OK 1
+#define SCALER_SD_COEF_CTRL_WR_EN_KEEP  0x43u
+#define SCALER_SD_COEF_CTRL_WR_EN_FIXED 0x00u
+#define SCALER_SD_COEF_CTRL_WR_EN_OFF   0x00u
+#define SCALER_SD_COEF_CTRL_WR_EN_ON    0x80u
+/*
+ * P00.26.wr_table2 (RW bits 6:6): table the port writes: 0 = horizontal (4 taps), 1 = vertical (2
+ * taps)
+ */
+#define P00_26_WR_TABLE2_REG                 P00_26_REG
+#define P00_26_WR_TABLE2_MASK                0x40u
+#define P00_26_WR_TABLE2_SHIFT               6
+#define P00_26_WR_TABLE2_WIDTH               1
+#define P00_26_WR_TABLE2_WR_OK               1
+#define P00_26_WR_TABLE2_KEEP                0x83u
+#define P00_26_WR_TABLE2_FIXED               0x00u
+#define P00_26_WR_TABLE2_TABLE1              0x00u
+#define P00_26_WR_TABLE2_TABLE2              0x40u
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_REG    P00_26_REG
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_MASK   0x40u
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_SHIFT  6
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_WIDTH  1
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_WR_OK  1
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_KEEP   0x83u
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_FIXED  0x00u
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_TABLE1 0x00u
+#define SCALER_SD_COEF_CTRL_WR_TABLE2_TABLE2 0x40u
+/* P00.26.rsv5_2 (RSV bits 5:2): Reserved */
+#define P00_26_RSV5_2_REG                P00_26_REG
+#define P00_26_RSV5_2_MASK               0x3Cu
+#define P00_26_RSV5_2_SHIFT              2
+#define P00_26_RSV5_2_WIDTH              4
+#define SCALER_SD_COEF_CTRL_RSV5_2_REG   P00_26_REG
+#define SCALER_SD_COEF_CTRL_RSV5_2_MASK  0x3Cu
+#define SCALER_SD_COEF_CTRL_RSV5_2_SHIFT 2
+#define SCALER_SD_COEF_CTRL_RSV5_2_WIDTH 4
+/* P00.26.drr_en (RW bits 1:1): purpose unknown */
+#define P00_26_DRR_EN_REG                P00_26_REG
+#define P00_26_DRR_EN_MASK               0x02u
+#define P00_26_DRR_EN_SHIFT              1
+#define P00_26_DRR_EN_WIDTH              1
+#define P00_26_DRR_EN_WR_OK              1
+#define P00_26_DRR_EN_KEEP               0xC1u
+#define P00_26_DRR_EN_FIXED              0x00u
+#define P00_26_DRR_EN_OFF                0x00u
+#define P00_26_DRR_EN_ON                 0x02u
+#define SCALER_SD_COEF_CTRL_DRR_EN_REG   P00_26_REG
+#define SCALER_SD_COEF_CTRL_DRR_EN_MASK  0x02u
+#define SCALER_SD_COEF_CTRL_DRR_EN_SHIFT 1
+#define SCALER_SD_COEF_CTRL_DRR_EN_WIDTH 1
+#define SCALER_SD_COEF_CTRL_DRR_EN_WR_OK 1
+#define SCALER_SD_COEF_CTRL_DRR_EN_KEEP  0xC1u
+#define SCALER_SD_COEF_CTRL_DRR_EN_FIXED 0x00u
+#define SCALER_SD_COEF_CTRL_DRR_EN_OFF   0x00u
+#define SCALER_SD_COEF_CTRL_DRR_EN_ON    0x02u
+/* P00.26.mask_lsb_en (RW bits 0:0): the two low bits of the input data masked */
+#define P00_26_MASK_LSB_EN_REG                P00_26_REG
+#define P00_26_MASK_LSB_EN_MASK               0x01u
+#define P00_26_MASK_LSB_EN_SHIFT              0
+#define P00_26_MASK_LSB_EN_WIDTH              1
+#define P00_26_MASK_LSB_EN_WR_OK              1
+#define P00_26_MASK_LSB_EN_KEEP               0xC2u
+#define P00_26_MASK_LSB_EN_FIXED              0x00u
+#define P00_26_MASK_LSB_EN_OFF                0x00u
+#define P00_26_MASK_LSB_EN_ON                 0x01u
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_REG   P00_26_REG
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_MASK  0x01u
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_SHIFT 0
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_WIDTH 1
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_WR_OK 1
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_KEEP  0xC2u
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_FIXED 0x00u
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_OFF   0x00u
+#define SCALER_SD_COEF_CTRL_MASK_LSB_EN_ON    0x01u
+
+/* ---- P00_27 (P00.27) SCALER_SD_COEF_DATA: page 00 0x0027 */
+#define P00_27_REG                      0x0027u
+#define P00_27_NOKEEP_MASK              0x00u
+#define P00_27_NOWR_MASK                0x00u
+#define P00_27_W1C_MASK                 0x00u
+#define P00_27_FIXED                    0x00u
+#define SCALER_SD_COEF_DATA_REG         0x0027u
+#define SCALER_SD_COEF_DATA_NOKEEP_MASK 0x00u
+#define SCALER_SD_COEF_DATA_NOWR_MASK   0x00u
+#define SCALER_SD_COEF_DATA_W1C_MASK    0x00u
+#define SCALER_SD_COEF_DATA_FIXED       0x00u
+/* P00.27.data (RW bits 7:0): coefficient byte (see the register row) */
+#define P00_27_DATA_REG                P00_27_REG
+#define P00_27_DATA_MASK               0xFFu
+#define P00_27_DATA_SHIFT              0
+#define P00_27_DATA_WIDTH              8
+#define P00_27_DATA_WR_OK              1
+#define P00_27_DATA_KEEP               0x00u
+#define P00_27_DATA_FIXED              0x00u
+#define SCALER_SD_COEF_DATA_DATA_REG   P00_27_REG
+#define SCALER_SD_COEF_DATA_DATA_MASK  0xFFu
+#define SCALER_SD_COEF_DATA_DATA_SHIFT 0
+#define SCALER_SD_COEF_DATA_DATA_WIDTH 8
+#define SCALER_SD_COEF_DATA_DATA_WR_OK 1
+#define SCALER_SD_COEF_DATA_DATA_KEEP  0x00u
+#define SCALER_SD_COEF_DATA_DATA_FIXED 0x00u
 
 /* ---- P00_28 (P00.28) DTG_CTRL: page 00 0x0028 */
 #define P00_28_REG           0x0028u
@@ -40270,6 +40585,7 @@
 #define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_WR_OK         1
 #define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_KEEP          0xEFu
 #define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_FIXED         0x00u
+#define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_ON            0x10u
 #define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_REG   MCU_FF2A_REG
 #define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_MASK  0x10u
 #define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_SHIFT 4
@@ -40277,6 +40593,7 @@
 #define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_WR_OK 1
 #define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_KEEP  0xEFu
 #define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_FIXED 0x00u
+#define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_ON    0x10u
 /* MCU.FF2A.ddc_buf_full_en (RW bit 2): interrupt on buffer full */
 #define MCU_FF2A_DDC_BUF_FULL_EN_REG           MCU_FF2A_REG
 #define MCU_FF2A_DDC_BUF_FULL_EN_MASK          0x04u
@@ -40320,23 +40637,117 @@
 #define DDC_DBG_CH_CTRL_W1C_MASK    0x00u
 #define DDC_DBG_CH_CTRL_FIXED       0x00u
 /*
- * MCU.FF2B.IIC_CHANNEL_CONTROL (RW bits 7:0): null-message, buffer over/underflow interrupt
- * enables, setup-time option
+ * MCU.FF2B.ch_switch_auto_rst_en (RW bit 7): reset the data buffer when the automatic channel
+ * switch changes the channel
  */
-#define MCU_FF2B_IIC_CHANNEL_CONTROL_REG          MCU_FF2B_REG
-#define MCU_FF2B_IIC_CHANNEL_CONTROL_MASK         0xFFu
-#define MCU_FF2B_IIC_CHANNEL_CONTROL_SHIFT        0
-#define MCU_FF2B_IIC_CHANNEL_CONTROL_WIDTH        8
-#define MCU_FF2B_IIC_CHANNEL_CONTROL_WR_OK        1
-#define MCU_FF2B_IIC_CHANNEL_CONTROL_KEEP         0x00u
-#define MCU_FF2B_IIC_CHANNEL_CONTROL_FIXED        0x00u
-#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_REG   MCU_FF2B_REG
-#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_MASK  0xFFu
-#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_SHIFT 0
-#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_WIDTH 8
-#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_WR_OK 1
-#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_KEEP  0x00u
-#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_FIXED 0x00u
+#define MCU_FF2B_CH_SWITCH_AUTO_RST_EN_REG          MCU_FF2B_REG
+#define MCU_FF2B_CH_SWITCH_AUTO_RST_EN_MASK         0x80u
+#define MCU_FF2B_CH_SWITCH_AUTO_RST_EN_SHIFT        7
+#define MCU_FF2B_CH_SWITCH_AUTO_RST_EN_WIDTH        1
+#define MCU_FF2B_CH_SWITCH_AUTO_RST_EN_WR_OK        1
+#define MCU_FF2B_CH_SWITCH_AUTO_RST_EN_KEEP         0x7Fu
+#define MCU_FF2B_CH_SWITCH_AUTO_RST_EN_FIXED        0x00u
+#define MCU_FF2B_CH_SWITCH_AUTO_RST_EN_ON           0x80u
+#define DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_REG   MCU_FF2B_REG
+#define DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_MASK  0x80u
+#define DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_SHIFT 7
+#define DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_WIDTH 1
+#define DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_WR_OK 1
+#define DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_KEEP  0x7Fu
+#define DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_FIXED 0x00u
+#define DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_ON    0x80u
+/*
+ * MCU.FF2B.force_null_msg_out (RW bit 6): send the null message even when the buffer holds a reply
+ */
+#define MCU_FF2B_FORCE_NULL_MSG_OUT_REG          MCU_FF2B_REG
+#define MCU_FF2B_FORCE_NULL_MSG_OUT_MASK         0x40u
+#define MCU_FF2B_FORCE_NULL_MSG_OUT_SHIFT        6
+#define MCU_FF2B_FORCE_NULL_MSG_OUT_WIDTH        1
+#define MCU_FF2B_FORCE_NULL_MSG_OUT_WR_OK        1
+#define MCU_FF2B_FORCE_NULL_MSG_OUT_KEEP         0xBFu
+#define MCU_FF2B_FORCE_NULL_MSG_OUT_FIXED        0x00u
+#define DDC_DBG_CH_CTRL_FORCE_NULL_MSG_OUT_REG   MCU_FF2B_REG
+#define DDC_DBG_CH_CTRL_FORCE_NULL_MSG_OUT_MASK  0x40u
+#define DDC_DBG_CH_CTRL_FORCE_NULL_MSG_OUT_SHIFT 6
+#define DDC_DBG_CH_CTRL_FORCE_NULL_MSG_OUT_WIDTH 1
+#define DDC_DBG_CH_CTRL_FORCE_NULL_MSG_OUT_WR_OK 1
+#define DDC_DBG_CH_CTRL_FORCE_NULL_MSG_OUT_KEEP  0xBFu
+#define DDC_DBG_CH_CTRL_FORCE_NULL_MSG_OUT_FIXED 0x00u
+/* MCU.FF2B.null_msg_en (RW bit 5): hardware null message */
+#define MCU_FF2B_NULL_MSG_EN_REG          MCU_FF2B_REG
+#define MCU_FF2B_NULL_MSG_EN_MASK         0x20u
+#define MCU_FF2B_NULL_MSG_EN_SHIFT        5
+#define MCU_FF2B_NULL_MSG_EN_WIDTH        1
+#define MCU_FF2B_NULL_MSG_EN_WR_OK        1
+#define MCU_FF2B_NULL_MSG_EN_KEEP         0xDFu
+#define MCU_FF2B_NULL_MSG_EN_FIXED        0x00u
+#define DDC_DBG_CH_CTRL_NULL_MSG_EN_REG   MCU_FF2B_REG
+#define DDC_DBG_CH_CTRL_NULL_MSG_EN_MASK  0x20u
+#define DDC_DBG_CH_CTRL_NULL_MSG_EN_SHIFT 5
+#define DDC_DBG_CH_CTRL_NULL_MSG_EN_WIDTH 1
+#define DDC_DBG_CH_CTRL_NULL_MSG_EN_WR_OK 1
+#define DDC_DBG_CH_CTRL_NULL_MSG_EN_KEEP  0xDFu
+#define DDC_DBG_CH_CTRL_NULL_MSG_EN_FIXED 0x00u
+/* MCU.FF2B.null_msg_rst_buf_en (RW bit 4): reset the data buffer after a hardware null message */
+#define MCU_FF2B_NULL_MSG_RST_BUF_EN_REG          MCU_FF2B_REG
+#define MCU_FF2B_NULL_MSG_RST_BUF_EN_MASK         0x10u
+#define MCU_FF2B_NULL_MSG_RST_BUF_EN_SHIFT        4
+#define MCU_FF2B_NULL_MSG_RST_BUF_EN_WIDTH        1
+#define MCU_FF2B_NULL_MSG_RST_BUF_EN_WR_OK        1
+#define MCU_FF2B_NULL_MSG_RST_BUF_EN_KEEP         0xEFu
+#define MCU_FF2B_NULL_MSG_RST_BUF_EN_FIXED        0x00u
+#define DDC_DBG_CH_CTRL_NULL_MSG_RST_BUF_EN_REG   MCU_FF2B_REG
+#define DDC_DBG_CH_CTRL_NULL_MSG_RST_BUF_EN_MASK  0x10u
+#define DDC_DBG_CH_CTRL_NULL_MSG_RST_BUF_EN_SHIFT 4
+#define DDC_DBG_CH_CTRL_NULL_MSG_RST_BUF_EN_WIDTH 1
+#define DDC_DBG_CH_CTRL_NULL_MSG_RST_BUF_EN_WR_OK 1
+#define DDC_DBG_CH_CTRL_NULL_MSG_RST_BUF_EN_KEEP  0xEFu
+#define DDC_DBG_CH_CTRL_NULL_MSG_RST_BUF_EN_FIXED 0x00u
+/* MCU.FF2B.iic_buf_ov_en (RW bit 3): interrupt on buffer overflow */
+#define MCU_FF2B_IIC_BUF_OV_EN_REG          MCU_FF2B_REG
+#define MCU_FF2B_IIC_BUF_OV_EN_MASK         0x08u
+#define MCU_FF2B_IIC_BUF_OV_EN_SHIFT        3
+#define MCU_FF2B_IIC_BUF_OV_EN_WIDTH        1
+#define MCU_FF2B_IIC_BUF_OV_EN_WR_OK        1
+#define MCU_FF2B_IIC_BUF_OV_EN_KEEP         0xF7u
+#define MCU_FF2B_IIC_BUF_OV_EN_FIXED        0x00u
+#define DDC_DBG_CH_CTRL_IIC_BUF_OV_EN_REG   MCU_FF2B_REG
+#define DDC_DBG_CH_CTRL_IIC_BUF_OV_EN_MASK  0x08u
+#define DDC_DBG_CH_CTRL_IIC_BUF_OV_EN_SHIFT 3
+#define DDC_DBG_CH_CTRL_IIC_BUF_OV_EN_WIDTH 1
+#define DDC_DBG_CH_CTRL_IIC_BUF_OV_EN_WR_OK 1
+#define DDC_DBG_CH_CTRL_IIC_BUF_OV_EN_KEEP  0xF7u
+#define DDC_DBG_CH_CTRL_IIC_BUF_OV_EN_FIXED 0x00u
+/* MCU.FF2B.iic_buf_un_en (RW bit 2): interrupt on buffer underflow */
+#define MCU_FF2B_IIC_BUF_UN_EN_REG          MCU_FF2B_REG
+#define MCU_FF2B_IIC_BUF_UN_EN_MASK         0x04u
+#define MCU_FF2B_IIC_BUF_UN_EN_SHIFT        2
+#define MCU_FF2B_IIC_BUF_UN_EN_WIDTH        1
+#define MCU_FF2B_IIC_BUF_UN_EN_WR_OK        1
+#define MCU_FF2B_IIC_BUF_UN_EN_KEEP         0xFBu
+#define MCU_FF2B_IIC_BUF_UN_EN_FIXED        0x00u
+#define DDC_DBG_CH_CTRL_IIC_BUF_UN_EN_REG   MCU_FF2B_REG
+#define DDC_DBG_CH_CTRL_IIC_BUF_UN_EN_MASK  0x04u
+#define DDC_DBG_CH_CTRL_IIC_BUF_UN_EN_SHIFT 2
+#define DDC_DBG_CH_CTRL_IIC_BUF_UN_EN_WIDTH 1
+#define DDC_DBG_CH_CTRL_IIC_BUF_UN_EN_WR_OK 1
+#define DDC_DBG_CH_CTRL_IIC_BUF_UN_EN_KEEP  0xFBu
+#define DDC_DBG_CH_CTRL_IIC_BUF_UN_EN_FIXED 0x00u
+/* MCU.FF2B.rls_scl_su (RW bit 1): data set-up time when SCL is held low */
+#define MCU_FF2B_RLS_SCL_SU_REG          MCU_FF2B_REG
+#define MCU_FF2B_RLS_SCL_SU_MASK         0x02u
+#define MCU_FF2B_RLS_SCL_SU_SHIFT        1
+#define MCU_FF2B_RLS_SCL_SU_WIDTH        1
+#define MCU_FF2B_RLS_SCL_SU_WR_OK        1
+#define MCU_FF2B_RLS_SCL_SU_KEEP         0xFDu
+#define MCU_FF2B_RLS_SCL_SU_FIXED        0x00u
+#define DDC_DBG_CH_CTRL_RLS_SCL_SU_REG   MCU_FF2B_REG
+#define DDC_DBG_CH_CTRL_RLS_SCL_SU_MASK  0x02u
+#define DDC_DBG_CH_CTRL_RLS_SCL_SU_SHIFT 1
+#define DDC_DBG_CH_CTRL_RLS_SCL_SU_WIDTH 1
+#define DDC_DBG_CH_CTRL_RLS_SCL_SU_WR_OK 1
+#define DDC_DBG_CH_CTRL_RLS_SCL_SU_KEEP  0xFDu
+#define DDC_DBG_CH_CTRL_RLS_SCL_SU_FIXED 0x00u
 
 /* ---- MCU_FF2C (MCU.FF2C) DDC_CH1_EDID_EN: MCU 0xFF2C */
 #define MCU_FF2C_REG                0xFF2Cu

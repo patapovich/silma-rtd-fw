@@ -46,16 +46,18 @@ PANEL = 'lp097qx1'
 # quick card did not change. Re-pinned on purpose (menu of PINNED) for the row LED of the first page (2026-12-23)
 # Re-pinned on purpose (menu and osd of PINNED; every other pin unchanged) for the icons of the first page (STYLE.md
 # "Icons") and the choice High of the row Transparency (2026-12-23). Re-pinned on purpose (osd and settings of PINNED;
-# every other pin unchanged) for the rows Quick card, Rocker direction and Power saving (2026-12-24)
+# every other pin unchanged) for the rows Quick card, Rocker direction and Power saving (2026-12-24). Re-pinned on
+# purpose (picture of PINNED, PINNED_EDIT, PINNED_EDIT_BOARD; every other pin unchanged) for the page rows Colour settings
+# and White balance (BL-511); their two pages are new
 PINNED = {
     (0, 'menu'): 'c46e8cc2fd7eecac8f51ba20399bdeb9a5d95f1206e57ae2dae6feb48c916d87',
     (90, 'menu'): '156dfc7d7688be2eb0df15a61a3579fad45e7e09f8d3b9f737e284ce04d1991c',
     (180, 'menu'): '8ab0dee433d2e68e6d6188f249c2374e8333a0a459d1bf1f380be68f736a712d',
     (270, 'menu'): '75edea980be82b25704464f4950a9892c071f18ec0f284ddd543b30f8744a805',
-    (0, 'picture'): '44cad81eb42cd7604bbae10d98ba6111293e61fffec3397fd3cfdd6ed5c9bded',
-    (90, 'picture'): 'f455a7d38c31ad501d6c7cebcf72421e2f20a64b28c1b16d90035afed78766cd',
-    (180, 'picture'): '51cb2648a7ef11806163592efea42d9195d27ba8181a8f198954d8243bdd86af',
-    (270, 'picture'): '19cc2657759330a2e5e63719462bd3ce2c0d3c6ad420264010cac30e312da49a',
+    (0, 'picture'): '10290d37919b65cb787311ddeebc4f8575e56e424d4a643396fa513dafdf8fc8',
+    (90, 'picture'): '9d722c361ed852bef553c6c0d132cfb398a28fca2cb74d13e3c8c943b319c7c5',
+    (180, 'picture'): '1f6fb5e1c961de5cc7b735514323dfbe3327a5f96ff95c28f686976d333fb379',
+    (270, 'picture'): 'e209e428ffab8ac15dc47fe2316b367dd4c2dd1a2e67e5a3b39556616f10f5cf',
     (0, 'osd'): 'b39aaf139d3962f137b79852d27d2ecf7e34b0abaccdefd7dd7ce2c3ab295b33',
     (90, 'osd'): '5b9e7d83fdd1c0d475aa3d1699f771ee481cf9749fda87707c870a10787e7b23',
     (180, 'osd'): 'b91588c8fe9a8ac4e54ed197992c44b40784ea99fb3a5950037f61491e2e460d',
@@ -74,8 +76,16 @@ PINNED = {
     (90, 'led'): '09504e2d5b97748b2f734879963a0242199790789f9e35824f9af3a9f269d925',
     (180, 'led'): 'f90f6ae5f053b2fa6903a9fb23d4107990cc4a96cd2e5400ab8980a77aa7228f',
     (270, 'led'): '16cb216b2244992c3c410da311269728c6981ffdb25caaa30a5a5f48ad538680',
+    (0, 'colour'): '6548b497f3f31d3b04047cd2ce519a59182dc0ccebb0726dca293d4ee0df1008',
+    (90, 'colour'): '127755786599f69dfa268ff5de94241d2fa58b2ba575b56732549fffb8e34d5c',
+    (180, 'colour'): '5054926c130b25501b8c9616c7db487883a4c8d17949b1db86e1fa47f6dc53be',
+    (270, 'colour'): '5b78c2e7c9bf37d06e4f77d99d6e4e576b353cf63e4bcf4a899b1ccde4a9b82e',
+    (0, 'white'): 'a44729d0ab24e06771de17808a8de29a482aca105444a323943874ef6762a760',
+    (90, 'white'): '5353229ccb48007fd309ac8973616cb6c212ed452c37387b0075045d3b9d6364',
+    (180, 'white'): 'cf6a88ca5ba4c635d5c82425912426626ab734302858878b2615f92b180d3315',
+    (270, 'white'): 'c7c6b9ff3c250044fa2383d658bd31751b4e6d9ca2142ca73962d03e7c2b24a7',
 }
-PINNED_EDIT = '53843ad930fd10d32695221aef2d0e63d549e02999ff26baf0ac2a9dd965d265'  # picture page, orientation 0, key set rocker5, Brightness in value-edit state
+PINNED_EDIT = 'faa4bbdb92ef668f753f0fe79b35193d605770a280a4afae33989ebd85e1deb1'  # picture page, orientation 0, key set rocker5, Brightness in value-edit state
 # the bench board's own key set (spec/keys/boards.tsv: rocker3), Brightness in value-edit state,
 # orientation 0 and 180; re-pinned on purpose for the rocker3 hint lines (the buttons5 pins were E3.2 v2 equal at
 # 13e9807); the emu2 OSD model must give the same hashes from the DEBUG image's SRAM (E3.2 v2 rerun). Re-pinned on
@@ -86,10 +96,10 @@ PINNED_EDIT = '53843ad930fd10d32695221aef2d0e63d549e02999ff26baf0ac2a9dd965d265'
 # PINNED_EDIT_BOARD) for the slider as a window (spec/osd/STYLE.md "Sliders"): the round thumb is a handle bar at the
 # exact fill end; the list pages (PINNED) did not change
 PINNED_EDIT_BOARD = {
-    0: 'ee579584652a8c6710661b97a84a0b3091a5800fbc067d6c6f9ad59103896fc4',
-    90: 'c3ebbb22a7a15596b9654371fd0ef395ab5654379c700b7b5720c3f2d646570a',
-    180: '7f26018f8e45c03642bf5425ef2859a77c53a438f12d63412bc4ebda4110425f',
-    270: 'a191af5bdb623a418432f663f2045b1b11806fbe369661e410c24b13e6003b48',
+    0: '914facb82eac51d7fea660da043bedec609126ca55c0609a79fa2a792cd8790f',
+    90: '1214523c6449558a24b7490799639c4b22d97c65be9a8b65bb1358bed1ecd5c0',
+    180: '1e5ceb195895c1b0d4978400e211bbd7f5e8fbeaf24673ae1a8854e9cc5a58ed',
+    270: 'e0020034a2b74ab2b1bdef606a83d308d24da77da74624e5811c49b57e9e82b6',
 }
 
 
@@ -509,19 +519,32 @@ def test_hint_from_keyset():
 
 
 def test_flash_budget():
-    """STYLE.md "Memory": the zero-run packed tiles of the bench profile (landscape + portrait extra, 180 turned at
-    upload) of the worst key set fit the OSD data bank of budget.toml (bank2_*)"""
+    """STYLE.md "Memory": what the bench profile's pages need of the pool banks (budget.toml) fits them with the worst key
+    set: the tiles that are no text, zero-run packed, and every letter and text (README.md "Text from single letters",
+    counted for all key sets together)"""
     import gen_osd_page as G
     data, prof = bench()
     t = tiles()
 
+    texts, letters = set(), D.read_glyph_file(G.GLYPH_FILE % (prof['name'], 'A'))
+    store = G.TextStore.__new__(G.TextStore)  # its letter records alone: no pool, no texts
+    store.glyphs, store.glyph_no, store.gdata = letters, {}, []
+    for em, c in letters:
+        store.glyph(em, c)
+
     def packed(lay, key):
         cw, ch = lay['mode'][:2]
+        if key[0] == 's':  # a text: its record = baseline, letter count, two bytes a letter, two bytes of table
+            texts.add((key[1], key[2]))
+            return 0
         return len(G.zr_pack(G.pack_tile_2bit(t[key], cw, ch)))
     fl = D.flash_sets(data, prof, 'A', size=packed)
     assert set(fl['keysets']) == set(data['keys']['sets'])
     room = D.flash_room()
     raw = D.flash_sets(data, prof, 'A')
+    text = sum(len(r) + 2 for r in store.gdata) + sum(4 + 2 * len(s) for s, _em in texts)
+    assert len(texts) > 50 and text > 8000, (len(texts), text)
+    fl['total'] += text
     left = D.flash_check(fl, room)
     print('  flash %s: zero-run %d bytes (worst key set %s, %d tiles; raw %d), OSD data bank %d, left %d' %
           (PANEL, fl['total'], fl['worst'], fl['tiles'], raw['total'], room, left))

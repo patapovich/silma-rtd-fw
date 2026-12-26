@@ -17,7 +17,7 @@ CRASHREC_CLEAR	cmd	0x07	1	DEBUG	debug	clear the crash record
 WDT_LATCH	cmd	0x08	1	DEBUG	debug	latch the watchdog counters
 OSD	cmd	0x09	2	DEBUG	debug	OSD page: OSD_OFF hide, OSD_ON show the chosen one (OSD_PAGE; the first page of the menu at start) (built on the first show; spec/osd/)
 OSD_ORIENT	cmd	0x0A	2	DEBUG	debug	OSD panel orientation o = 0..3 (0, 90, 180, 270 degrees): the page program of that orientation (90 / 270 = the chip's auto rotation, open fact OF-OSD-ROTATE); a built page is built again
-OSD_PAGE	cmd	0x0B	2	DEBUG	debug	OSD page p = OSD_PG_PAGE_* of ip/osd/osd_tiles.h: 0 menu (the first page), 1 picture, 2 quick card, 3 led, 4 osd (Menu), 5 settings, 6 details (Signal), 7 signal card, 8 system (Panel & system); images with the audio output: 6 audio, the later ones one more; the service refuses a page the image does not hold; a built page is built again
+OSD_PAGE	cmd	0x0B	2	DEBUG	debug	OSD page p = OSD_PG_PAGE_* of the board's own osd_tiles.h (rtd2556t_97: no led page, the later ones one less); ip/osd/osd_tiles.h: 0 menu (the first page), 1 picture, 2 colour (Colour settings), 3 white (White balance), 4 quick card, 5 led, 6 osd (Menu), 7 settings, 8 details (Signal), 9 signal card, 10 system (Panel & system); images with the audio output: 8 audio, the later ones one more; the service refuses a page the image does not hold; a built page is built again
 OSD_VALUE	cmd	0x0C	3	DEBUG	debug	OSD range item value: r = menu row (title 0; Brightness 1, Contrast 2), v = value on its step grid; only the changed map cells are written; errors (E_ORDER before the page is built, E_ARG) stay in the OSD service state
 OSD_BLEND	cmd	0x0D	2	DEBUG	debug	OSD blend of the panel-colour windows (text opaque), saved as the menu row saves it: the stored value osd_blend, 0 opaque, 1 style.tsv blend_opacity (the default), 2 blend_opacity_low; a built page switches at once (registers only)
 OSD_EDIT	cmd	0x0E	3	DEBUG	debug	OSD value-edit state: r = menu row of a range item (picture page: Brightness 1), e = OSD_OFF the list page, OSD_ON value-edit state (label colours, pill, the edit hint line), OSD_COMPACT the compact card of a picture item (Brightness 1, Contrast 2, Colour 4); played in bounded steps while shown; errors (E_ORDER before the page is built or during a change, E_ARG) stay in the OSD service state
@@ -59,7 +59,7 @@ OSD_OFF	arg	0x00	-	DEBUG	-	OSD argument: hide the page
 OSD_ON	arg	0x01	-	DEBUG	-	OSD argument: show the page
 OSD_COMPACT	arg	0x02	-	DEBUG	-	OSD_EDIT argument: the compact card of a picture item (USER Amendment 15; window and map writes, the quick-card preset); OSD_OFF brings the full page back on the same row
 OSD_EDIT_MAX	arg	0x02	-	DEBUG	-	OSD_EDIT argument: highest mode code (OSD_COMPACT); the INT1 handler refuses a higher one (svc_dbg asserts it is the last svc_osd_edit() mode)
-OSD_PAGE_MAX	arg	0x09	-	DEBUG	-	OSD_PAGE argument: highest page code (the Panel & system page of the images with the audio output)
+OSD_PAGE_MAX	arg	0x0B	-	DEBUG	-	OSD_PAGE argument: highest page code (the Panel & system page of the images with the audio output)
 OSD_BLEND_MAX	arg	0x02	-	DEBUG	-	OSD_BLEND argument: highest setting code (blend_opacity_low); the INT1 handler refuses a higher one (svc_dbg asserts it is SVC_OSD_BLEND_LOW)
 OSD_PLACE_MAX	arg	0x08	-	DEBUG	-	OSD_PLACE argument: highest preset code (bottom-right)
 OSD_QUICK_DOWN	arg	0x00	-	DEBUG	-	OSD_QUICK argument: one step down
@@ -166,7 +166,10 @@ COLOUR_GAMMA	arg	0x1A	-	DEBUG	-	COLOUR argument: the gamma choice v (ip/colour/c
 COLOUR_SAT	arg	0x1B	-	DEBUG	-	COLOUR argument: the saturation v (0 .. 100, 50 unchanged), as VCP 0x8A sets it, as COLOUR_SHARP; a higher v: nothing done
 COLOUR_HUE	arg	0x1C	-	DEBUG	-	COLOUR argument: the hue v (0 .. 100, 50 unchanged), as VCP 0x90 sets it, as COLOUR_SHARP; a higher v: nothing done
 COLOUR_SAVE	arg	0x1D	-	DEBUG	-	COLOUR argument: the live value of setting v (the index of spec/settings/values.tsv) as if a key had set it: saved after the debounce (once the write arm is taken), one of the user colours with all of them; an unknown v: nothing done
-COLOUR_MAX	arg	0x1D	-	DEBUG	-	COLOUR argument: highest operation code (COLOUR_SAVE); the INT1 handler refuses a higher one
+COLOUR_HDR_SET	arg	0x1E	-	DEBUG	-	COLOUR argument: the setting HDR v (0 Off, 1 On), the live value of the store, not saved (COLOUR_SAVE); a higher v: nothing done
+COLOUR_HDR_IN	arg	0x1F	-	DEBUG	-	COLOUR argument: the picture as if the HDMI source sent transfer function v (SVC_HDR_* of svc/svc.h: 0 none, 1 PQ, 2 HLG), whatever the setting HDR and the source say; COLOUR_HDR_IN_FREE = by the source again; another v: nothing done
+COLOUR_HDR_IN_FREE	arg	0xFF	-	DEBUG	-	COLOUR_HDR_IN argument: the receiver decides again
+COLOUR_MAX	arg	0x1F	-	DEBUG	-	COLOUR argument: highest operation code (COLOUR_HDR_IN); the INT1 handler refuses a higher one
 EFUSE_DUMP	cmd	0x4C	3	DEBUG	efuse	eFuse read-only dump t a: the efuse read of spec/seq/dptx_init.tsv steps 25-32 with address type t and start address a (any value), the 16 data bytes P24_A6..P24_B5 into edptx_efuse_win (16 bytes, a status byte E_OK / AUX_REPLY_TIMEOUT, a sequence byte; two bursts); never the program enable (rule M1A.EFUSE.PROG); DEBUG images only (LAB images refuse it: main area; DP images refuse it: XDATA); safe mode refused
 EFUSE_TYPE0	arg	0x00	-	DEBUG	-	EFUSE_DUMP address type 0
 EFUSE_TYPE1	arg	0x01	-	DEBUG	-	EFUSE_DUMP address type 1 (the boot read's type); the INT1 handler refuses a higher one

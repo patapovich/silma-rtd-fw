@@ -130,6 +130,22 @@ uint8_t svc_set_put(uint8_t index, uint8_t value, uint8_t src)
 	return E_OK;
 }
 
+#if !SILMA_HDMI_ONLY
+static uint8_t named;         /* the input in use */
+static unsigned int selected; /* the select asked for, NO_SELECT = none */
+#define NO_SELECT 0x100u
+
+uint8_t svc_input_named(void)
+{
+	return named;
+}
+
+void svc_input_select(uint8_t sel)
+{
+	selected = sel;
+}
+#endif
+
 /* one millisecond; @traffic: a 0x35 transfer in it, answered or not */
 static void ms1(bool traffic)
 {
@@ -490,16 +506,18 @@ static void colour_preset(void)
 }
 
 /*
- * VCP 0x60 (spec/ddcci/vcp.tsv image = hdmi): an image with HDMI as its one input lists it and
- * answers 11, whatever a host sets; an image with the DP receiver answers unsupported
+ * VCP 0x60 (spec/ddcci/README.md "Input"): an image with HDMI as its one input lists it and
+ * answers 11, whatever a host sets; an image with the DP receiver answers the input in use, and a
+ * Set of a code of its list asks for that select, nothing else does
  */
+#if SILMA_HDMI_ONLY
 static void input_code(void)
 {
 	static const char caps[] = SV_CAPS;
 	unsigned int v;
 
 	boot(0u);
-	EXPECT(!!strstr(caps, " 60(11) ") == (SILMA_HDMI_ONLY != 0), "capabilities %s", caps);
+	EXPECT(!!strstr(caps, " 60(11) "), "capabilities %s", caps);
 	for (v = 0u; v <= 0x111u; v++) {
 		set_puts = 0u;
 		ddcci.req.vcp = 0x60u;
@@ -508,11 +526,40 @@ static void input_code(void)
 		/* the store refuses what is above its maximum; only 11 is a value it holds */
 		EXPECT(store[SV_INPUT] == 0u, "Set 0x60 %u: input %u", v, store[SV_INPUT]);
 		(void)get_vcp();
-		EXPECT(ddcci.out[4] == 0x60u && ddcci.out[3] == (SILMA_HDMI_ONLY ? 0u : 1u) &&
-			       ddcci.out[8] == 0u && ddcci.out[9] == (SILMA_HDMI_ONLY ? 0x11u : 0u),
+		EXPECT(ddcci.out[4] == 0x60u && ddcci.out[3] == 0u && ddcci.out[8] == 0u &&
+			       ddcci.out[9] == 0x11u,
 		       "Get 0x60 after %u: rc %u, %02X", v, ddcci.out[3], ddcci.out[9]);
 	}
 }
+#else
+static void input_code(void)
+{
+	static const char caps[] = SV_CAPS;
+	unsigned int v;
+	unsigned int want;
+
+	boot(0u);
+	EXPECT(!!strstr(caps, " 60(11 0F) "), "capabilities %s", caps);
+	set_puts = 0u;
+	for (v = 0u; v <= 0xFFFFu; v++) {
+		selected = NO_SELECT;
+		ddcci.req.vcp = 0x60u;
+		ddcci.req.value = (uint16_t)v;
+		set_vcp();
+		want = v == 0x11u ? SVC_INPUT_HDMI : v == 0x0Fu ? SVC_INPUT_DP : NO_SELECT;
+		EXPECT(selected == want, "Set 0x60 %04X: select %u", v, selected);
+	}
+	EXPECT(set_puts == 0u, "%s", "the store holds no input select");
+	for (v = 0u; v < 2u; v++) {
+		named = v == 0u ? SVC_NAMED_HDMI : SVC_NAMED_DP;
+		ddcci.req.vcp = 0x60u;
+		(void)get_vcp();
+		EXPECT(ddcci.out[4] == 0x60u && ddcci.out[3] == 0u && ddcci.out[7] == 1u &&
+			       ddcci.out[8] == 0u && ddcci.out[9] == (v == 0u ? 0x11u : 0x0Fu),
+		       "Get 0x60, input %u in use: rc %u, %02X", v, ddcci.out[3], ddcci.out[9]);
+	}
+}
+#endif
 
 /*
  * VCP 0x62 and 0x8D (spec/ddcci/vcp.tsv image = audio): an image with the audio output reads and

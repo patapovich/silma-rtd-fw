@@ -2113,6 +2113,74 @@ static void test_avmute_kept(void)
 	EXPECT(posted(EV_IN_LOST, mark) && !svc_in.avmute, "a loss forgets the AV mute");
 }
 
+/* EV_SET_PICTURE went to the settings service since @mark */
+static bool picture_told(uint16_t mark)
+{
+	int at;
+
+	for (at = fake_find("k_post", mark); at >= 0; at = fake_find("k_post", (uint16_t)(at + 1)))
+		if (fake_call_at((uint16_t)at)->arg[0] == SVC_SET &&
+		    fake_call_at((uint16_t)at)->arg[1] == EV_SET_PICTURE)
+			return true;
+	return false;
+}
+
+/* one packet look with the setting HDR @on; @eotf: 0 = no packet, else HDMIRX_HDR_* + 1 */
+static uint16_t hdr_look(uint16_t on, uint16_t eotf)
+{
+	uint16_t mark = fake_calls();
+
+	fake_script("svc_set_get", &on, 1u);
+	fake_script("hdmirx_mac_hdr", &eotf, 1u);
+	pkt_look(0u);
+	EXPECT(!posted(EV_IN_GLITCH, mark), "HDR: no glitch");
+	return mark;
+}
+
+/* design:hdr: the transfer function follows the DRM InfoFrame, only with the setting On */
+static void test_hdr(void)
+{
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+	static const uint16_t none[] = { 0u };
+	static const uint8_t want[] = { SVC_HDR_NONE, SVC_HDR_PQ, SVC_HDR_HLG };
+	uint16_t mark;
+	uint8_t i;
+
+	bring_up();
+	fake_script("hdmirx_mac_avi", none, 1u);
+	svc_hdmi_run(EV_DISP_ARMED);
+	mark = hdr_look(0u, HDMIRX_HDR_PQ + 1u);
+	EXPECT(fake_find("hdmirx_mac_hdr", mark) == -1 && svc_in.hdr == SVC_HDR_NONE,
+	       "HDR Off: the receiver is left alone");
+	for (i = 0u; i < ARRAY_SIZE(want); i++) {
+		(void)hdr_look(1u, HDMIRX_HDR_PQ + 1u);
+		mark = hdr_look(1u, (uint16_t)(i + 1u));
+		EXPECT(svc_in.hdr == want[i], "function %u: %u", i, svc_in.hdr);
+		EXPECT(picture_told(mark) == (want[i] != SVC_HDR_PQ),
+		       "function %u: the picture service told", i);
+	}
+	/* no packet: kept for HDR_KEEP_MS */
+	(void)hdr_look(1u, HDMIRX_HDR_HLG + 1u);
+	for (i = 0u; i < HDR_KEEP_MS / PKT_WATCH_MS; i++)
+		(void)hdr_look(1u, 0u);
+	EXPECT(svc_in.hdr == SVC_HDR_HLG, "kept while the packets are missing");
+	(void)hdr_look(1u, 0u);
+	EXPECT(svc_in.hdr == SVC_HDR_NONE, "then SDR");
+	/* the setting Off, then a loss */
+	(void)hdr_look(1u, HDMIRX_HDR_PQ + 1u);
+	(void)hdr_look(0u, HDMIRX_HDR_PQ + 1u);
+	EXPECT(svc_in.hdr == SVC_HDR_NONE, "setting Off: SDR at the next look");
+	(void)hdr_look(1u, HDMIRX_HDR_PQ + 1u);
+	EXPECT(svc_in.hdr == SVC_HDR_PQ, "On again");
+	fake_script("svc_set_get", none, 1u);
+	mark = fake_calls();
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	EXPECT(posted(EV_IN_LOST, mark) && SVC_IN_HDMI.hdr == SVC_HDR_NONE, "a loss forgets it");
+}
+
 /* AVI data bytes 1-5 of the source in test_avi_change() */
 static uint8_t avi_src[HDMIRX_AVI_BYTES];
 
@@ -2247,7 +2315,7 @@ static void test_no_result(void)
 	fake_now = (uint16_t)(fake_now + left - 1u);
 	svc_hdmi_run(EV_TIMER);
 	EXPECT(!posted_to(SVC_PANEL, EV_PNL_SAVE, 0u), "no power saving before the time");
-	EXPECT(posted_to(SVC_OSD, EV_OSD_NOSIG, 0u), "the clock kept: the card comes too");
+	EXPECT(posted_to(SVC_OSD, EV_OSD_NOSIG, 0u), "the count held: the card comes too");
 	fake_now = (uint16_t)(fake_now + 1u);
 	svc_hdmi_run(EV_TIMER);
 	EXPECT(posted_to(SVC_PANEL, EV_PNL_SAVE, 0u), "power saving counts from the first glitch");
@@ -3047,7 +3115,7 @@ static void test_lq_hold(void)
 }
 
 /*
- * the stuck CH0 flag (reference build link-quality step, open fact P-REF-6): a re-arm that
+ * the stuck CH0 flag (reference build link-quality step): a re-arm that
  * clears the flag restarts the count, LQ_PROXY_REARM_MAX re-arms in a row with the flag still set
  * turn the proxy off for the span (no more re-arms, no level 2), the next monitor start turns it
  * on again. The DEBUG writer of HR2 clear_trial is not host-linked: emu2 lqcheck judges the byte.
@@ -3586,6 +3654,7 @@ int main(void)
 	test_arm_in_glitch();
 	test_dvi_to_hdmi_no_loss();
 	test_avmute_kept();
+	test_hdr();
 	test_avi_change();
 	test_escalate();
 	test_no_result();

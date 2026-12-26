@@ -20,7 +20,7 @@ part itself is proven in the emulator only until the cable batch.
 ## Board (spec/board/pcb800869.md, section "USB-C DP input")
 
 - Input D0 = a DisplayPort receiver behind the "USB-C video" receptacle (DP Alt Mode), EDID in DDC RAM 0: `ip/ddc/ddc_dp.c` copies the HDMI input's there with the name "Silma DP" as EDID 1.4 with ten bits a component
-  (`spec/edid_m0.md`, "The copy of the USB-C input"), and the AUX block serves it as the I2C device 0x50. Before that a source's EDID requests got a NACK.
+  (`spec/edid_m0.md`, "The copy of the USB-C input"), and the AUX block serves it as the I2C device 0x50. DDC/CI at 0x37 is `spec/ddcci/README.md`, row "Channel". Before that a source's EDID requests got a NACK.
 - Up to 4 lanes; the chip's limit on this input is 5.4 Gbit/s per lane (HBR2).
 - No HPD pin: hot-plug and IRQ_HPD go to the source as USB-C attention messages (M4 USB-C stage).
 - AUX on the SBU pins 7 / 8 (pin function 0x03 at reset).
@@ -44,7 +44,7 @@ part itself is proven in the emulator only until the cable batch.
 | 65 | TYPEC_PD_RX_*, TYPEC_PD_RX0-2_*, TYPEC_PD_TX_* | 27 registers | the USB PD block's message layer: receive FIFOs 0-2 (header, length, address, counting data port), the FIFO in use and freed flags, received / hard reset flags, transmit packet, header, FIFO, start bit and result, message id counter resets; field layout of the register database, use by the reference build (FIFO freeing, data byte order, start bit, result bits) until the cable batch; 8 of them written by the factory boot. Read and written by ip/typec/typec_pd.c (DP build only) |
 | 65 | TYPEC_PD_* set-up (clocks, BMC transmitter / receiver timing, resets, receive kinds, acknowledgment, retries, flag registers of the three FIFOs) | 59 registers | the PD block's set-up as the factory boot writes it, the attach-time writes of the reference build (BMC enable, resets, receive kinds, retries); rows of the draft sequences `seq/typec_*.tsv`, empty `use` until the port driver reads them |
 | 64, 66, 7F | TYPEC_BB_*, TYPEC_CC_*, TYPEC_BMC_*, TYPEC_ADC_*, TYPEC_VBUS_* | 9 + 60 registers | the CC state machine and ADC registers the factory boot touches first, then (m4-8d) the CC block's clocks, deglitch, debounce, comparator trims, BMC analog, the state machine's state / VBUS / level registers, the VBUS ADC's set-up, channel 0 result and VBUS thresholds; field layout of the register database |
-| 6F | PWR_RXPORT_FIRST_GROUP (D0), PWR_RXPORT_SECOND_GROUP (D1) | 2 registers | never written by the factory boot (OF-DP-2) |
+| 6F | PWR_RXPORT_FIRST_GROUP (D0), PWR_RXPORT_SECOND_GROUP (D1) | 2 registers | never written by the factory boot, nor by Silma: the DP picture needs no write (OF-DP-2) |
 
 Field names are those of the register databases (the chip with the most common layout); meanings are
 our own words. Behaviour beyond the field names (which DPCD ranges the hardware serves, what the write interrupts
@@ -190,7 +190,7 @@ One input is shown at a time; the other one's events are held and its last accep
   the debug command C5 40 s (`spec/debug_cmds.tsv` INPUT_SEL, s = 00 auto / 01 HDMI / 02 DP; DP builds only, the
   other builds refuse it): the INT1 handler checks s and hands it over in `k_in_req` (s + 1, written only while 0,
   so an earlier select that has not been taken refuses the next one); the input service's pass takes and clears
-  it. The OSD input row follows with the M3 menu.
+  it. The menu's Input row asks the same way, and a host on HDMI by DDC/CI (VCP 60, `spec/ddcci/README.md` "Input").
 - The source is told HPD high again only once the low has reached it (the level of the last DP Status answer or
   Attention, `pd_sink_hpd_told()`), unless DP Alt Mode is not configured: the levels are level-based Attentions,
   and a high set before the low went out would replace it unseen (no new training). A path decision while a

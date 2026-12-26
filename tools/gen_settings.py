@@ -13,8 +13,9 @@ of tools/board_spec.py) and writes:
                                  record byte the erased flash byte 0xFF, not saved; a retired row also gives
                                  SV_RETIRED_<NAME> and SV_RETIRED_<NAME>_MAX (its old range, for a migration)); the
                                  VCP rows of image = audio only in images with the audio output, image = hdmi only in
-                                 images whose one input is HDMI, image = colour only in images with the user
-                                 colours (their codes without a value of values.tsv have no row)
+                                 images whose one input is HDMI, image = dp only in images with the DP receiver, image =
+                                 colour only in images with the user colours (their codes without a value of values.tsv
+                                 have no row)
   board/<board>/flash_layout.h   FLASH_* region starts and sizes, the allow list of the flash engine (FL.ALLOW, the
                                  regions with write = settings, table order = sector A, B) and the part numbers
 Build errors: a duplicate index of two kept or two retired values, a duplicate name, an index above the values of a save (48), a default outside min..max, a VCP
@@ -101,24 +102,28 @@ def values():
 
 def vcps(vals):
     by_name = {v['name']: (i, v) for i, v in vals.items()}
-    out, seen = [], set()
+    out, seen = [], {}
     for r in rows(VCP):
         code = num(r['vcp'])
-        if code in seen:
+        if r['image'] not in ('all', 'audio', 'hdmi', 'dp', 'colour'):
+            die('%s: 0x%02X: image must be all, audio, hdmi, dp or colour' % (VCP, code))
+        # an image is of the kind hdmi or dp, never both: a code may have a row for each
+        kinds = {'hdmi', 'dp'} - {r['image']} if r['image'] in ('hdmi', 'dp') else set()
+        if seen.get(code, set()) - kinds:
             die('%s: duplicate VCP code 0x%02X' % (VCP, code))
-        seen.add(code)
-        if r['image'] not in ('all', 'audio', 'hdmi', 'colour'):
-            die('%s: 0x%02X: image must be all, audio, hdmi or colour' % (VCP, code))
-        audio, hdmi, colour = (r['image'] == k for k in ('audio', 'hdmi', 'colour'))
+        seen.setdefault(code, set()).add(r['image'])
+        audio, hdmi, dp, colour = (r['image'] == k for k in ('audio', 'hdmi', 'dp', 'colour'))
         if r['access'] not in (('rw', 'ro', 'wo') if colour else ('rw', 'ro')):
             die('%s: 0x%02X: access must be rw or ro (wo: image colour only)' % (VCP, code))
         if colour and r['codes'] != '-':
             die('%s: 0x%02X: a code of image colour has no list' % (VCP, code))
         if colour and r['setting'] not in by_name:
             # code of its own in svc/svc_ddcci.c and svc/svc_vcp.c, no row of the code table
-            out.append(dict(code=code, name=r['name'], codes=[], audio=False, hdmi=False, colour=True, row=False, live=None,
-                            index=None))
+            out.append(dict(code=code, name=r['name'], codes=[], audio=False, hdmi=False, dp=False, colour=True, row=False,
+                            live=None, index=None))
             continue
+        if dp and (code != 0x60 or r['setting'] in by_name or r['max'] == '-'):
+            die('%s: 0x%02X: image dp is for the input select 0x60 only: a max, no stored setting' % (VCP, code))
         if r['setting'] in by_name:
             i, v = by_name[r['setting']]
             if v['ddc'] != code:
@@ -133,12 +138,19 @@ def vcps(vals):
             if codes and (len(codes) != v['hi'] + 1 or len(set(codes)) != len(codes)):
                 die('%s: 0x%02X: one own code for each value 0..%d' % (VCP, code, v['hi']))
             out.append(dict(code=code, rw=r['access'] == 'rw', index=i, mx=v['hi'], name=r['name'], codes=codes,
-                            audio=audio, hdmi=hdmi, colour=colour, row=True, live=live[0] if live else None))
+                            audio=audio, hdmi=hdmi, dp=dp, colour=colour, row=True, live=live[0] if live else None))
+        elif dp:
+            # a list the service reads and sets itself (svc/svc_ddcci.c): the input select, no stored value
+            codes = [int(c, 16) for c in r['codes'].split()] if r['codes'] != '-' else []
+            if r['access'] != 'rw' or len(codes) != num(r['max']) + 1 or len(set(codes)) != len(codes):
+                die('%s: 0x%02X: a code of image dp is rw, with one own code for each value 0..max' % (VCP, code))
+            out.append(dict(code=code, rw=True, index=None, mx=num(r['max']), name=r['name'], codes=codes,
+                            audio=False, hdmi=False, dp=True, colour=False, row=True, live=None))
         else:
             if r['access'] == 'rw':
                 die('%s: 0x%02X: a rw code needs a setting of values.tsv' % (VCP, code))
             out.append(dict(code=code, rw=False, index=None, mx=num(r['max']), name=r['name'], codes=[],
-                            audio=audio, hdmi=hdmi, colour=False, row=True, live=None))
+                            audio=audio, hdmi=hdmi, dp=dp, colour=False, row=True, live=None))
     for i, v in vals.items():
         if v['ddc'] is not None and v['ddc'] not in [x['code'] for x in out]:
             die('%s: %s: VCP 0x%02X not in %s' % (VALUES, v['name'], v['ddc'], VCP))
@@ -156,8 +168,9 @@ def comment(text, width=96):
 
 
 def of_image(vcp, audio, hdmi, colour):
-    """the codes an image answers: with / without the audio output, HDMI as the one input, the user colours"""
-    return [v for v in vcp if (audio or not v['audio']) and (hdmi or not v['hdmi']) and (colour or not v['colour'])]
+    """the codes an image answers: with / without the audio output, HDMI as the one input (else the DP receiver too), the
+    user colours"""
+    return [v for v in vcp if (audio or not v['audio']) and not v['dp' if hdmi else 'hdmi'] and (colour or not v['colour'])]
 
 
 def caps(vcp, audio, hdmi, colour):
@@ -194,8 +207,8 @@ def code_macros(vcp):
 
 def guard(v, lines):
     """the lines of a VCP row, compiled only in the images that answer it"""
-    test = next((t for k, t in (('audio', 'SILMA_AUDIO_OUT'), ('hdmi', 'SILMA_HDMI_ONLY'), ('colour', 'SILMA_COLOUR_USER'))
-                 if v[k]), None)
+    test = next((t for k, t in (('audio', 'SILMA_AUDIO_OUT'), ('hdmi', 'SILMA_HDMI_ONLY'), ('dp', '!SILMA_HDMI_ONLY'),
+                                ('colour', 'SILMA_COLOUR_USER')) if v[k]), None)
     return ['#if ' + test] + lines + ['#endif'] if test else lines
 
 
@@ -234,8 +247,8 @@ def values_h(vals, retired, vcp):
             'extern const uint8_t CODE sv_default[SV_COUNT];', '/* 1 = an OSD / key change is saved (SL.SOURCE) */',
             'extern const uint8_t CODE sv_saved[SV_COUNT];']
     out += ['', '/* MCCS VCP codes (spec/ddcci/vcp.tsv) */']
-    for v in vcp:
-        out.append('#define VCP_%s 0x%02Xu /* %s */' % (vcp_name(v), v['code'], v['name']))
+    # a code with a row for each kind of image once
+    out += dict.fromkeys('#define VCP_%s 0x%02Xu /* %s */' % (vcp_name(v), v['code'], v['name']) for v in vcp)
     out += ['', '/* the codes of sv_vcp[] this image answers */']
     user = sum(1 for v in vcp if v['colour'] and v['row'])
 

@@ -15,6 +15,9 @@
 #define SCALER_COEF_TAPS        4u
 #define SCALER_COEF_PHASES      16u
 #define SCALER_COEF_TABLE_BYTES (SCALER_COEF_TAPS * SCALER_COEF_PHASES * 2u)
+/* phase p = p / SCALER_COEF_PHASE_DEN of a pixel; the taps of a phase sum to the unit */
+#define SCALER_COEF_PHASE_DEN 32u
+#define SCALER_COEF_UNIT      1024u
 /* tables the port loads (P00.35 wr_table2 = TABLE1, TABLE2), each with scaler_coef_table */
 #define SCALER_COEF_TABLES 2u
 

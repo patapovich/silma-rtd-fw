@@ -130,7 +130,7 @@ static void digit_cells(uint8_t XDATA *w, uint16_t at, uint8_t nd, uint8_t v)
 static struct {
 	uint16_t at;   /* stream offset of the record's data (glyph words / cells block) */
 	uint8_t n;     /* cells of the record */
-	uint8_t track; /* track cells, 0 = an index record */
+	uint8_t track; /* track cells, 0 = digits alone (or an index record) */
 } XDATA vc;
 
 void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint8_t caps, uint8_t idx) BANKED
@@ -140,7 +140,7 @@ void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint8_t caps,
 	vc.at = U16(rec[OSD_PG_VAL_AT_DATA], rec[OSD_PG_VAL_AT_DATA + 1u]);
 	vc.n = rec[OSD_PG_VAL_AT_CELLS];
 	vc.track = rec[OSD_PG_VAL_AT_TRACK];
-	if (vc.track == 0u) {
+	if (rec[OSD_PG_VAL_AT_SPAN] == 0u) {
 		/* an index record: the cells of the value from its cells block */
 		vc.n = (uint8_t)(vc.n * OSD_WORD_BYTES);
 		vc.at += (uint16_t)idx * vc.n;
@@ -150,7 +150,8 @@ void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint8_t caps,
 	}
 	if (vc.at > OSD_TILE_PACKED_BYTES - OSD_PG_GLYPH_WORDS * OSD_WORD_BYTES || vc.n <= vc.track)
 		return;
-	track_cells(dst, vc.at, vc.track, caps);
+	if (vc.track != 0u) /* else a number without a slider: digits alone */
+		track_cells(dst, vc.at, vc.track, caps);
 	digit_cells(&dst[vc.n * OSD_WORD_BYTES], vc.at, (uint8_t)(vc.n - vc.track),
 		    (uint8_t)(rec[OSD_PG_VAL_AT_FIRST] + k));
 }

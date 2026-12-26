@@ -53,7 +53,8 @@ uint16_t k_now16(void)
 
 void k_post(uint8_t svc, uint8_t ev)
 {
-	EXPECT(svc == SVC_DBG && ev == EV_COLOUR_SYNC, "post %u %u", svc, ev);
+	EXPECT((svc == SVC_DBG && ev == EV_COLOUR_SYNC) || (svc == SVC_SET && ev == EV_SET_PICTURE),
+	       "post %u %u", svc, ev);
 	posts++;
 }
 
@@ -339,7 +340,7 @@ uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src)
 	char w[16];
 
 	if (id >= SV_COUNT || (id == SV_COLOUR && v > 5u) || (id == SV_GAMMA && v > 4u) ||
-	    (id >= SV_SATURATION && v > 100u))
+	    (id == SV_HDR && v > 1u) || (id >= SV_SATURATION && v > 100u))
 		return E_ARG;
 	if (store_busy)
 		return E_BUSY;
@@ -670,6 +671,7 @@ static void test_store_values(void)
 		{ DBG_COLOUR_GAMMA, SV_GAMMA, 4u, 5u },
 		{ DBG_COLOUR_SAT, SV_SATURATION, 75u, 101u },
 		{ DBG_COLOUR_HUE, SV_HUE, 0u, 101u },
+		{ DBG_COLOUR_HDR_SET, SV_HDR, 1u, 2u },
 	};
 	char want[32];
 	uint8_t i;
@@ -696,6 +698,29 @@ static void test_store_values(void)
 	clear();
 	svc_colour_dbg(DBG_COLOUR_SAVE, SV_COUNT);
 	LOG_IS("");
+}
+
+/* C5 49 COLOUR_HDR_IN: the published transfer function by hand, held until it is freed */
+static void test_hdr_in(void)
+{
+	static const uint8_t c[][3] = {
+		{ SVC_HDR_PQ, SVC_HDR_PQ, 1u },
+		{ SVC_HDR_HLG, SVC_HDR_HLG, 1u },
+		{ SVC_HDR_NONE, SVC_HDR_NONE, 1u },
+		{ SVC_HDR_PQ, SVC_HDR_PQ, 1u },
+		{ DBG_COLOUR_HDR_IN_FREE, SVC_HDR_NONE, 0u },
+		{ SVC_HDR_HLG + 1u, SVC_HDR_NONE, 0u },
+	};
+	uint8_t i;
+
+	for (i = 0u; i < ARRAY_SIZE(c); i++) {
+		clear();
+		svc_colour_dbg(DBG_COLOUR_HDR_IN, c[i][0]);
+		EXPECT(svc_in.hdr == c[i][1] && svc_in.hdr_held == c[i][2] &&
+			       posts == (i + 1u < ARRAY_SIZE(c) ? 1u : 0u),
+		       "value %u: %u held %u, %u events", c[i][0], svc_in.hdr, svc_in.hdr_held,
+		       posts);
+	}
 }
 
 /* the gain / offset codes and enables, and the output gamma enable, in the blank */
@@ -757,6 +782,7 @@ int main(void)
 	test_hdr();
 	test_hdr_lin();
 	test_store_values();
+	test_hdr_in();
 	test_gain_offset();
 	return expect_summary("test_svc_colour_dbg");
 }

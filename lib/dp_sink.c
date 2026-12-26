@@ -22,7 +22,7 @@
  *
  * Link status updated and sink status (0x204 bit 7, 0x205 bit 0; as the factory firmware
  * sets them): every answer of a training (pattern 1, 2 / 3 and after it) has 0x204 bit 7
- * set; it is not cleared on the source's read (the factory's stays set too). 0x205 bit 0
+ * set; the chip clears it when the source has read it. 0x205 bit 0
  * (receive port 0 in synchronization) is 1 from the end of a good training (pattern 0 with every
  * active lane done and aligned) while the link holds, and 0 at any other time.
  *

@@ -60,12 +60,13 @@
  */
 #define CHIP_TMDS_LANE_TRIES 13u
 /*
- * Rows of the PHY table (ip/hdmi_rx/phy_rl6432.c) and their lower edges in 100 kHz: has
- * the edges 37.5, 70, 75, 100, 150, 200 and 250 MHz and the top, 290 MHz. the lowest row
+ * Rows of the PHY table (ip/hdmi_rx/phy_rl6432.c) and their lower edges in 100 kHz, from the counts
+ * (spec/first.md "The bands"): a source at exactly 37.5, 70, 75 or 100 MHz belongs to
+ * the row below, one at 150, 200 or 250 MHz to the row above; top 290 MHz. the lowest row
  * begins where the detector's widest window does (ip/hdmi_rx/clkdet.c)
  */
 #define CHIP_TMDS_BANDS           8u
-#define CHIP_TMDS_BAND_LO_100KHZ  { 240u, 375u, 700u, 750u, 1000u, 1500u, 2000u, 2500u }
+#define CHIP_TMDS_BAND_LO_100KHZ  { 240u, 376u, 701u, 751u, 1001u, 1500u, 2000u, 2500u }
 #define CHIP_TMDS_RATE_MAX_100KHZ 2900u
 /* halved input of the lane counter and of the measure: above the top of this receiver, belief */
 #define CHIP_TMDS_LANE_DIV_100KHZ 3000u
@@ -130,11 +131,14 @@
  * Delay from the capture to the display in 1/1000 input line: 2.5 lines through the scaler as it
  * is, 3 with a scale-up (lib/mode_policy.h). 1280x720 to 2048x1536 ran without a flag from 14.9 to
  * 16.6 lines of its whole delay, 15.9 is what 3 gives; 2.65 with 30 bits a pixel
- * is belief, the number of the RL6492
+ * is belief, the number of the RL6492. Every height scale-up takes that shorter delay here
+ * (CHIP_SYNC_UP_SHORT): at 1920 pixels a line 3 is at the end of the window, and a display total
+ * rounded down moves the end of the picture over it (spec/first.md)
  */
 #define CHIP_SYNC_DT_PER_LINE 1000ul
 #define CHIP_SYNC_DT_BYPASS   2500ul
 #define CHIP_SYNC_DT_UP_30    2650u
+#define CHIP_SYNC_UP_SHORT    1
 #define CHIP_SYNC_MIN_LINES   2u
 
 /* the registers hold the display H total - 4 (loader/first_display.c) */

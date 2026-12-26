@@ -136,7 +136,7 @@ void svc_hdmi_lq_hold(void)
 /*
  * One proxy sample. A set flag counts and re-arms the counting; when the flag still reads set
  * right after the re-arm LQ_PROXY_REARM_MAX times in a row, the proxy is off for this span
- * (reference build link-quality step; whether the flag is sticky is open fact P-REF-6).
+ * (reference build link-quality step).
  */
 static void lq_proxy_sample(void)
 {

@@ -172,23 +172,48 @@ static void select_row(uint8_t r)
 	EXPECT_EQ(osd_menu_row(), r);
 }
 
-/* from closed: show page p (open, select its page row, enter) */
+/* the page with the row that opens page p (not the first page); its row number to *row */
+static uint8_t opener(uint8_t p, uint8_t *row)
+{
+	uint8_t q;
+	uint8_t r;
+
+	for (q = 0u; q < ARRAY_LEN(menu_pages); q++) {
+		for (r = 0u; r < menu_pages[q].count; r++) {
+			if (row_def(q, r)->kind == MENU_ROW_PAGE && row_def(q, r)->page == p) {
+				*row = r;
+				return q;
+			}
+		}
+	}
+	EXPECT(false, "page %u: no row opens it", p);
+	*row = 0u;
+	return MENU_PAGE_MENU;
+}
+
+/* pages between the first page and page p */
+static uint8_t depth_of(uint8_t p)
+{
+	uint8_t r;
+
+	return p == MENU_PAGE_MENU ? 0u : (uint8_t)(depth_of(opener(p, &r)) + 1u);
+}
+
+/* from closed: show page p (open, then page row by page row down to it) */
 static void goto_page(uint8_t p)
 {
 	uint8_t r;
 
-	open_menu();
-	if (p == MENU_PAGE_MENU)
+	if (p == MENU_PAGE_MENU) {
+		open_menu();
 		return;
-	for (r = 0u; r < menu_pages[MENU_PAGE_MENU].count; r++) {
-		if (row_def(MENU_PAGE_MENU, r)->page == p)
-			break;
 	}
+	goto_page(opener(p, &r));
 	select_row(r);
 	EXPECT(press(has(KEV_OK) ? KEV_OK : KEV_RIGHT) & MENU_CH_PAGE, "[%s] page %u not opened",
 	       ks->name, p);
 	EXPECT_EQ(osd_menu_page(), p);
-	EXPECT_EQ(osd_menu_depth(), 1u);
+	EXPECT_EQ(osd_menu_depth(), depth_of(p));
 }
 
 /* back towards closed by the set's way back; Return: presses until closed */
@@ -302,9 +327,6 @@ static void check_values(uint8_t p)
 		if (has(KEV_RIGHT) && has(KEV_LEFT)) {
 			EXPECT_EQ(last.row, r);
 			EXPECT_EQ(last.old_val, v);
-			EXPECT_EQ(last.val, osd_menu_value(d->slot));
-			EXPECT_EQ(last.max, d->max);
-			EXPECT_EQ(last.step, d->step);
 		}
 		EXPECT_EQ(step_value(d, false) & MENU_CH_VALUE, MENU_CH_VALUE);
 		EXPECT_EQ(osd_menu_value(d->slot), v);
@@ -443,7 +465,8 @@ static void check_repeat(const struct key_set *set)
 	while ((uint16_t)(now - t0) <= KEY_REPEAT_DELAY_MS + repeats * KEY_REPEAT_PERIOD_MS) {
 		if (sample((uint8_t)(1u << k), &events) & MENU_CH_VALUE) {
 			changes++;
-			EXPECT_EQ(last.old_val + last.step, last.val);
+			EXPECT_EQ(last.old_val + row_def(MENU_PAGE_PICTURE, r)->step,
+				  osd_menu_value(slot));
 			EXPECT_EQ(last.row, r);
 		}
 	}
@@ -567,6 +590,7 @@ static void hold_accel(uint8_t k, uint8_t from, uint8_t to)
 	unsigned int want;
 	unsigned int size;
 	uint8_t bits;
+	uint8_t v;
 
 	osd_menu_set_value(0u, from);
 	t0 = now;
@@ -575,11 +599,12 @@ static void hold_accel(uint8_t k, uint8_t from, uint8_t to)
 		if (!(sample((uint8_t)(1u << k), &events) & MENU_CH_VALUE))
 			continue;
 		want = t < KEY_ACCEL_AFTER_MS ? 1u : ACC_STEP;
-		size = to > from ? (unsigned int)(last.val - last.old_val) :
-				   (unsigned int)(last.old_val - last.val);
+		v = osd_menu_value(0u);
+		size = to > from ? (unsigned int)(v - last.old_val) :
+				   (unsigned int)(last.old_val - v);
 		if (want > 1u)
 			fast++;
-		if (last.val == to)
+		if (v == to)
 			EXPECT(size >= 1u && size <= want,
 			       "[%s] last step %u at %u ms (want <= %u)", ks->name, size, t, want);
 		else
@@ -646,7 +671,7 @@ static void check_accel(const struct key_set *set)
 	t0 = now;
 	while ((uint16_t)(now - t0) <= KEY_ACCEL_AFTER_MS + 2u * KEY_REPEAT_PERIOD_MS) {
 		if (sample((uint8_t)(1u << k), &events) & MENU_CH_VALUE)
-			EXPECT_EQ(last.val - last.old_val, d->step);
+			EXPECT_EQ(osd_menu_value(d->slot) - last.old_val, d->step);
 	}
 	sample(0u, &events);
 	EXPECT_EQ(osd_menu_value(d->slot), d->min + events * d->step);
@@ -784,7 +809,6 @@ static void check_confirm(void)
 			EXPECT_EQ(osd_menu_step(by[i]), MENU_CH_VALUE);
 			osd_menu_change(&last);
 			EXPECT_EQ(last.old_val, 0u);
-			EXPECT_EQ(last.val, 1u);
 			EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);        /* no edit state */
 			EXPECT_EQ(osd_menu_step(by[i] | KEV_REPEAT), 0u); /* the held key: no action
 									   */
@@ -792,7 +816,6 @@ static void check_confirm(void)
 			EXPECT_EQ(osd_menu_step(by[j]), MENU_CH_VALUE); /* the action */
 			osd_menu_change(&last);
 			EXPECT_EQ(last.old_val, 1u);
-			EXPECT_EQ(last.val, 0u);
 			EXPECT_EQ(last.row, 1u);
 			EXPECT_EQ(osd_menu_value(1u), 0u);
 			EXPECT_EQ(osd_menu_step(by[j] | KEV_REPEAT), 0u); /* asks nothing again */
@@ -1006,15 +1029,13 @@ static void check_quick(const struct key_set *set)
 	EXPECT_EQ(press(KEV_DOWN), MENU_CH_QUICK | MENU_CH_VALUE);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_QUICK);
 	EXPECT_EQ(last.old_val, init);
-	EXPECT_EQ(last.val, init - d->step);
-	EXPECT_EQ(last.min, d->min);
-	EXPECT_EQ(last.max, d->max);
+	EXPECT_EQ(osd_menu_value(d->slot), init - d->step);
 	EXPECT_EQ(press(KEV_UP), MENU_CH_QUICK | MENU_CH_VALUE);
 	EXPECT_EQ(osd_menu_value(d->slot), init);
 	/* at the end: the card shows the value, no change */
 	osd_menu_set_value(d->slot, d->max);
 	EXPECT_EQ(press(KEV_UP), MENU_CH_QUICK);
-	EXPECT_EQ(last.val, d->max);
+	EXPECT_EQ(osd_menu_value(d->slot), d->max);
 	/* held: press, delay, then one step per period */
 	osd_menu_set_value(d->slot, d->min);
 	k = key_of(KEV_UP, &lng);

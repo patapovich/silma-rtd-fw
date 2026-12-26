@@ -29,14 +29,15 @@ enum colour_preset {
 #define COLOUR_PRESET_CUT_COOL    { 40u, 21u, 0u }
 
 /*
- * the colour temperature request (VCP 0x0C): value v = 3000 K + v x COLOUR_TEMP_INC; the cuts of
- * the values COLOUR_TEMP_MIN .. COLOUR_TEMP_MAX (R G B, daylight locus), the value nearest to D65
- * and the one nearest to the white of each preset
+ * the colour temperature request (VCP 0x0C): value v = COLOUR_TEMP_BASE K + v x COLOUR_TEMP_INC;
+ * the cuts of the values COLOUR_TEMP_MIN .. COLOUR_TEMP_MAX (R G B, daylight locus), the value
+ * nearest to D65 and the one nearest to the white of each preset
  */
-#define COLOUR_TEMP_INC 100u
-#define COLOUR_TEMP_D65 35u
-#define COLOUR_TEMP_MIN 10u
-#define COLOUR_TEMP_MAX 70u
+#define COLOUR_TEMP_BASE 3000u
+#define COLOUR_TEMP_INC  100u
+#define COLOUR_TEMP_D65  35u
+#define COLOUR_TEMP_MIN  10u
+#define COLOUR_TEMP_MAX  70u
 #define COLOUR_TEMP_CUTS                                                            \
 	{ { 0u, 48u, 104u }, { 0u, 46u, 100u }, { 0u, 43u, 95u }, { 0u, 41u, 91u }, \
 	  { 0u, 39u, 86u },  { 0u, 36u, 82u },  { 0u, 34u, 78u }, { 0u, 32u, 74u }, \
@@ -67,6 +68,17 @@ enum colour_preset {
 	{ 0x40u, 0x2Eu, 0x81u, 0xE0u, 0x41u, 0xF1u, 0x80u, 0x03u, 0x61u, 0xE7u, 0xC0u, 0x08u, \
 	  0xE1u, 0xFEu, 0x20u, 0x0Eu, 0x41u, 0xC0u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u }
 #define COLOUR_PRESET_SRGB_SCALE P00_68_SRGB_PRECI_S0_011
+
+/*
+ * the same for an HDR signal (design:hdr): BT.2020 primaries in linear light, D65 kept: rows
+ * +1.81871 -0.70758 -0.11113 /
+ * -0.10765 +1.07283 +0.01057 /
+ * -0.02300 -0.05549 +0.97934
+ */
+#define COLOUR_HDR_MATRIX                                                                     \
+	{ 0xA0u, 0xD1u, 0xE1u, 0x4Au, 0x81u, 0xE3u, 0x81u, 0xE4u, 0xA0u, 0x12u, 0xC0u, 0x02u, \
+	  0x21u, 0xFAu, 0xC1u, 0xF1u, 0xC1u, 0xFAu, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u }
+#define COLOUR_HDR_SCALE P00_68_SRGB_PRECI_S0_11
 
 /*
  * saturation and hue (design:colour "Saturation and hue"): the settings 0 .. COLOUR_SATHUE_MAX, no

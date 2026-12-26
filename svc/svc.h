@@ -293,6 +293,12 @@ void svc_status_run(uint8_t ev);
 void svc_panel_run(uint8_t ev);
 void svc_hdmi_run(uint8_t ev);
 
+/* struct svc_in_timing.hdr (interface codes; 0 = the zeroed record is SDR) */
+#define SVC_HDR_NONE 0u
+#define SVC_HDR_PQ   1u
+#define SVC_HDR_HLG  2u
+#define SVC_HDR_BITS 2u /* the width of the field */
+
 /**
  * struct svc_in_timing - input timing svc_hdmi publishes (INTERFACES L3: data, not a call)
  * @t: totals, starts, polarities and pixel clock, measured stable; on HDMI the polarities are
@@ -312,6 +318,9 @@ void svc_hdmi_run(uint8_t ev);
  *           the video format (CTA-861: every VIC but 0 and 1); false on a DVI input; on DP the
  *           range bit of the stream attributes
  *           (design:range; svc_disp expands it when the range setting is auto)
+ * @hdr: SVC_HDR_*: the transfer function of the source's DRM InfoFrame while the setting HDR is On
+ *       (design:hdr); it can change under a shown picture, without an input event: EV_SET_PICTURE
+ * @hdr_held: DEBUG: C5 49 COLOUR_HDR_IN set @hdr, the receiver leaves it
  * @known: the record holds a published timing: set with it, cleared with the EV_IN_LOST that ends
  *         it (a loss, a re-measure, an input outside the mode list; in a DP build also no input
  *         shown). The other fields keep their last values (the HDMI receiver compares a timing
@@ -339,7 +348,11 @@ struct svc_in_timing {
 	uint8_t field;
 	bool avmute;
 	uint8_t pic_aspect;
-	bool limited;
+	uint8_t limited : 1;
+	uint8_t hdr : SVC_HDR_BITS;
+#if SILMA_STUDY
+	uint8_t hdr_held : 1;
+#endif
 	bool known;
 	uint8_t src_polarity;
 #if SILMA_DP
@@ -881,11 +894,11 @@ void svc_menu_tick(uint16_t now_ms) BANKED;
 /**
  * svc_menu_values() - the menu takes the settings store's values (svc_set_get())
  *
- * At the store's load and at a DDC/CI change (EV_OSD_VALUES, svc_osd values_take()), and once at
- * svc_menu_start(): every value slot with a store row takes the store value; a changed one goes to
- * its consumer (never back to the store: a DDC/CI value is not saved, BLD.DDC) and the shown page
- * draws it at the next key sample (svc_menu_tick()). A consumer's refusal keeps the old menu value
- * (the store keeps its own; the next call tries again).
+ * At the store's load and at a DDC/CI change (EV_OSD_VALUES, svc_osd values_take()), and once
+ * after svc_menu_start() (the same event): every value slot with a store row takes the store value;
+ * a changed one goes to its consumer (never back to the store: a DDC/CI value is not saved,
+ * BLD.DDC) and the shown page draws it at the next key sample (svc_menu_tick()). A consumer's
+ * refusal keeps the old menu value (the store keeps its own; the next call tries again).
  *
  * Context: main context; code bank 1, called from bank 1 only (svc/svc_osd.c): not BANKED.
  */
@@ -1236,13 +1249,13 @@ uint8_t svc_set_reset(void) BANKED;
 #define AUD_SET_ON 2u /* spec/settings/values.tsv audio: On; every other value is Off */
 #if SILMA_AUDIO_OUT
 /**
- * svc_audio_values() - Audio On / Off, Volume and Audio mute from the settings store
+ * svc_audio_values() - Audio On / Off, Volume, Audio mute and HDR from the settings store
  * @live: the live values of the store by SV_* index, each in its range of
  *        spec/settings/values.tsv
  *
  * On: the EDID with audio (the source reads it after a hot-plug pulse) and the output up with the
- * volume and the mute; Off: neither. The same values again: nothing done.
- * Context: main only; BANKED: code bank 5.
+ * volume and the mute; Off: neither. HDR On: the EDID with the HDR blocks (design:hdr). The same
+ * values again: nothing done. Context: main only; BANKED: code bank 5.
  */
 void svc_audio_values(const uint8_t XDATA *live) BANKED;
 
@@ -1262,7 +1275,9 @@ uint8_t svc_set_writing(void) BANKED;
  * queries and the hot-plug verb are.
  */
 void svc_audio_ev(uint8_t ev) BANKED;
-#define SVC_AUDIO_SETTING(id) ((id) == SV_VOLUME || (id) == SV_AUDIO_MUTE || (id) == SV_AUDIO)
+/* HDR too: it changes the served EDID */
+#define SVC_AUDIO_SETTING(id) \
+	((id) == SV_VOLUME || (id) == SV_AUDIO_MUTE || (id) == SV_AUDIO || (id) == SV_HDR)
 #else
 #define svc_audio_values(live) ((void)(live))
 #define svc_audio_ev(ev)       ((void)(ev))

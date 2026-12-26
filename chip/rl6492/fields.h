@@ -9954,14 +9954,16 @@
 /* ---- P02_14 (P02.14) HDMIRX_CED_CH2: page 02 0x0214 */
 #define P02_14_REG                 0x0214u
 #define P02_14_NOKEEP_MASK         0x10u
-#define P02_14_NOWR_MASK           0x10u
-#define P02_14_W1C_MASK            0x00u
+#define P02_14_NOWR_MASK           0x00u
+#define P02_14_W1C_MASK            0x10u
 #define P02_14_FIXED               0x00u
+#define P02_14_ACKRB_OK            1
 #define HDMIRX_CED_CH2_REG         0x0214u
 #define HDMIRX_CED_CH2_NOKEEP_MASK 0x10u
-#define HDMIRX_CED_CH2_NOWR_MASK   0x10u
-#define HDMIRX_CED_CH2_W1C_MASK    0x00u
+#define HDMIRX_CED_CH2_NOWR_MASK   0x00u
+#define HDMIRX_CED_CH2_W1C_MASK    0x10u
 #define HDMIRX_CED_CH2_FIXED       0x00u
+#define HDMIRX_CED_CH2_ACKRB_OK    1
 /*
  * P02.14.err_clk_1k_div (RW bits 7:6): error-count time base divider; LQ_PROXY = the bench set-up
  * of the link-quality proxy (written 0x40 | MHz >> 8)
@@ -10001,15 +10003,23 @@
 #define HDMIRX_CED_CH2_CED_UPDATE_IE_CH2_FIXED 0x00u
 #define HDMIRX_CED_CH2_CED_UPDATE_IE_CH2_OFF   0x00u
 #define HDMIRX_CED_CH2_CED_UPDATE_IE_CH2_ON    0x20u
-/* P02.14.ced_update_ch2 (RO bits 4:4): ced_update_ch2 */
-#define P02_14_CED_UPDATE_CH2_REG           P02_14_REG
-#define P02_14_CED_UPDATE_CH2_MASK          0x10u
-#define P02_14_CED_UPDATE_CH2_SHIFT         4
-#define P02_14_CED_UPDATE_CH2_WIDTH         1
-#define HDMIRX_CED_CH2_CED_UPDATE_CH2_REG   P02_14_REG
-#define HDMIRX_CED_CH2_CED_UPDATE_CH2_MASK  0x10u
-#define HDMIRX_CED_CH2_CED_UPDATE_CH2_SHIFT 4
-#define HDMIRX_CED_CH2_CED_UPDATE_CH2_WIDTH 1
+/* P02.14.ced_update_ch2 (W1C bits 4:4): ced_update_ch2 */
+#define P02_14_CED_UPDATE_CH2_REG            P02_14_REG
+#define P02_14_CED_UPDATE_CH2_MASK           0x10u
+#define P02_14_CED_UPDATE_CH2_SHIFT          4
+#define P02_14_CED_UPDATE_CH2_WIDTH          1
+#define P02_14_CED_UPDATE_CH2_W1C_OK         1
+#define P02_14_CED_UPDATE_CH2_KEEP           0xEFu
+#define P02_14_CED_UPDATE_CH2_FIXED          0x00u
+#define P02_14_CED_UPDATE_CH2_CLEAR          0x10u
+#define HDMIRX_CED_CH2_CED_UPDATE_CH2_REG    P02_14_REG
+#define HDMIRX_CED_CH2_CED_UPDATE_CH2_MASK   0x10u
+#define HDMIRX_CED_CH2_CED_UPDATE_CH2_SHIFT  4
+#define HDMIRX_CED_CH2_CED_UPDATE_CH2_WIDTH  1
+#define HDMIRX_CED_CH2_CED_UPDATE_CH2_W1C_OK 1
+#define HDMIRX_CED_CH2_CED_UPDATE_CH2_KEEP   0xEFu
+#define HDMIRX_CED_CH2_CED_UPDATE_CH2_FIXED  0x00u
+#define HDMIRX_CED_CH2_CED_UPDATE_CH2_CLEAR  0x10u
 /*
  * P02.14.err_cnt_bound (RW bits 3:0): error-count threshold for the lock flag, bits 11:8 = pixel
  * clock in MHz, high part
@@ -10062,14 +10072,16 @@
 /* ---- P02_16 (P02.16) HDMIRX_CED_CH1: page 02 0x0216 */
 #define P02_16_REG                 0x0216u
 #define P02_16_NOKEEP_MASK         0x40u
-#define P02_16_NOWR_MASK           0x40u
-#define P02_16_W1C_MASK            0x00u
+#define P02_16_NOWR_MASK           0x00u
+#define P02_16_W1C_MASK            0x40u
 #define P02_16_FIXED               0x00u
+#define P02_16_ACKRB_OK            1
 #define HDMIRX_CED_CH1_REG         0x0216u
 #define HDMIRX_CED_CH1_NOKEEP_MASK 0x40u
-#define HDMIRX_CED_CH1_NOWR_MASK   0x40u
-#define HDMIRX_CED_CH1_W1C_MASK    0x00u
+#define HDMIRX_CED_CH1_NOWR_MASK   0x00u
+#define HDMIRX_CED_CH1_W1C_MASK    0x40u
 #define HDMIRX_CED_CH1_FIXED       0x00u
+#define HDMIRX_CED_CH1_ACKRB_OK    1
 /* P02.16.ced_update_ie_ch1 (RW bits 7:7): interrupt on the channel 1 update flag */
 #define P02_16_CED_UPDATE_IE_CH1_REG           P02_16_REG
 #define P02_16_CED_UPDATE_IE_CH1_MASK          0x80u
@@ -10089,15 +10101,23 @@
 #define HDMIRX_CED_CH1_CED_UPDATE_IE_CH1_FIXED 0x00u
 #define HDMIRX_CED_CH1_CED_UPDATE_IE_CH1_OFF   0x00u
 #define HDMIRX_CED_CH1_CED_UPDATE_IE_CH1_ON    0x80u
-/* P02.16.ced_update_ch1 (RO bits 6:6): ced_update_ch1 */
-#define P02_16_CED_UPDATE_CH1_REG           P02_16_REG
-#define P02_16_CED_UPDATE_CH1_MASK          0x40u
-#define P02_16_CED_UPDATE_CH1_SHIFT         6
-#define P02_16_CED_UPDATE_CH1_WIDTH         1
-#define HDMIRX_CED_CH1_CED_UPDATE_CH1_REG   P02_16_REG
-#define HDMIRX_CED_CH1_CED_UPDATE_CH1_MASK  0x40u
-#define HDMIRX_CED_CH1_CED_UPDATE_CH1_SHIFT 6
-#define HDMIRX_CED_CH1_CED_UPDATE_CH1_WIDTH 1
+/* P02.16.ced_update_ch1 (W1C bits 6:6): ced_update_ch1 */
+#define P02_16_CED_UPDATE_CH1_REG            P02_16_REG
+#define P02_16_CED_UPDATE_CH1_MASK           0x40u
+#define P02_16_CED_UPDATE_CH1_SHIFT          6
+#define P02_16_CED_UPDATE_CH1_WIDTH          1
+#define P02_16_CED_UPDATE_CH1_W1C_OK         1
+#define P02_16_CED_UPDATE_CH1_KEEP           0xBFu
+#define P02_16_CED_UPDATE_CH1_FIXED          0x00u
+#define P02_16_CED_UPDATE_CH1_CLEAR          0x40u
+#define HDMIRX_CED_CH1_CED_UPDATE_CH1_REG    P02_16_REG
+#define HDMIRX_CED_CH1_CED_UPDATE_CH1_MASK   0x40u
+#define HDMIRX_CED_CH1_CED_UPDATE_CH1_SHIFT  6
+#define HDMIRX_CED_CH1_CED_UPDATE_CH1_WIDTH  1
+#define HDMIRX_CED_CH1_CED_UPDATE_CH1_W1C_OK 1
+#define HDMIRX_CED_CH1_CED_UPDATE_CH1_KEEP   0xBFu
+#define HDMIRX_CED_CH1_CED_UPDATE_CH1_FIXED  0x00u
+#define HDMIRX_CED_CH1_CED_UPDATE_CH1_CLEAR  0x40u
 /* P02.16.err_cnt_bound_pre (RW bits 5:0): err_cnt_bound_pre */
 #define P02_16_ERR_CNT_BOUND_PRE_REG           P02_16_REG
 #define P02_16_ERR_CNT_BOUND_PRE_MASK          0x3Fu
@@ -10117,14 +10137,14 @@
 /* ---- P02_17 (P02.17) HDMIRX_CED_CH0: page 02 0x0217 */
 #define P02_17_REG                 0x0217u
 #define P02_17_NOKEEP_MASK         0x7Fu
-#define P02_17_NOWR_MASK           0x78u
-#define P02_17_W1C_MASK            0x07u
+#define P02_17_NOWR_MASK           0x38u
+#define P02_17_W1C_MASK            0x47u
 #define P02_17_FIXED               0x00u
 #define P02_17_ACKRB_OK            1
 #define HDMIRX_CED_CH0_REG         0x0217u
 #define HDMIRX_CED_CH0_NOKEEP_MASK 0x7Fu
-#define HDMIRX_CED_CH0_NOWR_MASK   0x78u
-#define HDMIRX_CED_CH0_W1C_MASK    0x07u
+#define HDMIRX_CED_CH0_NOWR_MASK   0x38u
+#define HDMIRX_CED_CH0_W1C_MASK    0x47u
 #define HDMIRX_CED_CH0_FIXED       0x00u
 #define HDMIRX_CED_CH0_ACKRB_OK    1
 /* P02.17.ced_update_ie_ch0 (RW bits 7:7): IRQ enable: CED update channel 0 */
@@ -10146,15 +10166,23 @@
 #define HDMIRX_CED_CH0_CED_UPDATE_IE_CH0_FIXED 0x00u
 #define HDMIRX_CED_CH0_CED_UPDATE_IE_CH0_OFF   0x00u
 #define HDMIRX_CED_CH0_CED_UPDATE_IE_CH0_ON    0x80u
-/* P02.17.ced_update_ch0 (RO bits 6:6): ced_update_ch0 */
-#define P02_17_CED_UPDATE_CH0_REG           P02_17_REG
-#define P02_17_CED_UPDATE_CH0_MASK          0x40u
-#define P02_17_CED_UPDATE_CH0_SHIFT         6
-#define P02_17_CED_UPDATE_CH0_WIDTH         1
-#define HDMIRX_CED_CH0_CED_UPDATE_CH0_REG   P02_17_REG
-#define HDMIRX_CED_CH0_CED_UPDATE_CH0_MASK  0x40u
-#define HDMIRX_CED_CH0_CED_UPDATE_CH0_SHIFT 6
-#define HDMIRX_CED_CH0_CED_UPDATE_CH0_WIDTH 1
+/* P02.17.ced_update_ch0 (W1C bits 6:6): ced_update_ch0 */
+#define P02_17_CED_UPDATE_CH0_REG            P02_17_REG
+#define P02_17_CED_UPDATE_CH0_MASK           0x40u
+#define P02_17_CED_UPDATE_CH0_SHIFT          6
+#define P02_17_CED_UPDATE_CH0_WIDTH          1
+#define P02_17_CED_UPDATE_CH0_W1C_OK         1
+#define P02_17_CED_UPDATE_CH0_KEEP           0x80u
+#define P02_17_CED_UPDATE_CH0_FIXED          0x00u
+#define P02_17_CED_UPDATE_CH0_CLEAR          0x40u
+#define HDMIRX_CED_CH0_CED_UPDATE_CH0_REG    P02_17_REG
+#define HDMIRX_CED_CH0_CED_UPDATE_CH0_MASK   0x40u
+#define HDMIRX_CED_CH0_CED_UPDATE_CH0_SHIFT  6
+#define HDMIRX_CED_CH0_CED_UPDATE_CH0_WIDTH  1
+#define HDMIRX_CED_CH0_CED_UPDATE_CH0_W1C_OK 1
+#define HDMIRX_CED_CH0_CED_UPDATE_CH0_KEEP   0x80u
+#define HDMIRX_CED_CH0_CED_UPDATE_CH0_FIXED  0x00u
+#define HDMIRX_CED_CH0_CED_UPDATE_CH0_CLEAR  0x40u
 /* P02.17.lock_ch2 (RO bits 5:5): channel 2 locked (character errors below the bound) */
 #define P02_17_LOCK_CH2_REG           P02_17_REG
 #define P02_17_LOCK_CH2_MASK          0x20u
@@ -18775,6 +18803,39 @@
 #define HDMIRX_P_AUD_TRACK_DIST_H_REST_A0_KEEP      0xC0u
 #define HDMIRX_P_AUD_TRACK_DIST_H_REST_A0_FIXED     0x00u
 
+/* ---- P02_CA_IA5 (P02.CA[A5]) HDMIRX_P_SLOT3_TYPE: page 02 0x02CA index 0xA5 */
+#define P02_CA_IA5_PORT_ADDR            0x02CAu
+#define P02_CA_IA5_INDEX                0xA5u
+#define P02_CA_IA5_NOKEEP_MASK          0x00u
+#define P02_CA_IA5_NOWR_MASK            0x00u
+#define P02_CA_IA5_W1C_MASK             0x00u
+#define P02_CA_IA5_FIXED                0x00u
+#define HDMIRX_P_SLOT3_TYPE_PORT_ADDR   0x02CAu
+#define HDMIRX_P_SLOT3_TYPE_INDEX       0xA5u
+#define HDMIRX_P_SLOT3_TYPE_NOKEEP_MASK 0x00u
+#define HDMIRX_P_SLOT3_TYPE_NOWR_MASK   0x00u
+#define HDMIRX_P_SLOT3_TYPE_W1C_MASK    0x00u
+#define HDMIRX_P_SLOT3_TYPE_FIXED       0x00u
+/* P02.CA[A5].pt3 (RW bits 7:0): pt3 */
+#define P02_CA_IA5_PT3_PORT_ADDR          P02_CA_IA5_PORT_ADDR
+#define P02_CA_IA5_PT3_INDEX              P02_CA_IA5_INDEX
+#define P02_CA_IA5_PT3_MASK               0xFFu
+#define P02_CA_IA5_PT3_SHIFT              0
+#define P02_CA_IA5_PT3_WIDTH              8
+#define P02_CA_IA5_PT3_WR_OK              1
+#define P02_CA_IA5_PT3_KEEP               0x00u
+#define P02_CA_IA5_PT3_FIXED              0x00u
+#define P02_CA_IA5_PT3_DRM                0x87u
+#define HDMIRX_P_SLOT3_TYPE_PT3_PORT_ADDR P02_CA_IA5_PORT_ADDR
+#define HDMIRX_P_SLOT3_TYPE_PT3_INDEX     P02_CA_IA5_INDEX
+#define HDMIRX_P_SLOT3_TYPE_PT3_MASK      0xFFu
+#define HDMIRX_P_SLOT3_TYPE_PT3_SHIFT     0
+#define HDMIRX_P_SLOT3_TYPE_PT3_WIDTH     8
+#define HDMIRX_P_SLOT3_TYPE_PT3_WR_OK     1
+#define HDMIRX_P_SLOT3_TYPE_PT3_KEEP      0x00u
+#define HDMIRX_P_SLOT3_TYPE_PT3_FIXED     0x00u
+#define HDMIRX_P_SLOT3_TYPE_PT3_DRM       0x87u
+
 /* ---- P02_CA_IA9 (P02.CA[A9]) HDMIRX_P_PKT_VAR_FLAGS: page 02 0x02CA index 0xA9 */
 #define P02_CA_IA9_PORT_ADDR               0x02CAu
 #define P02_CA_IA9_INDEX                   0xA9u
@@ -19914,6 +19975,97 @@
 #define P02_CE_I15_SRAM_15_MASK      0xFFu
 #define P02_CE_I15_SRAM_15_SHIFT     0
 #define P02_CE_I15_SRAM_15_WIDTH     8
+
+/* ---- P02_CE_IAB (P02.CE[AB]) HDMIRX_DRM_STATUS: page 02 0x02CE index 0xAB */
+#define P02_CE_IAB_PORT_ADDR          0x02CEu
+#define P02_CE_IAB_INDEX              0xABu
+#define P02_CE_IAB_NOKEEP_MASK        0x3Fu
+#define P02_CE_IAB_NOWR_MASK          0x3Fu
+#define P02_CE_IAB_W1C_MASK           0x00u
+#define P02_CE_IAB_FIXED              0x00u
+#define HDMIRX_DRM_STATUS_PORT_ADDR   0x02CEu
+#define HDMIRX_DRM_STATUS_INDEX       0xABu
+#define HDMIRX_DRM_STATUS_NOKEEP_MASK 0x3Fu
+#define HDMIRX_DRM_STATUS_NOWR_MASK   0x3Fu
+#define HDMIRX_DRM_STATUS_W1C_MASK    0x00u
+#define HDMIRX_DRM_STATUS_FIXED       0x00u
+/*
+ * P02.CE[AB].errors (RO bits 5:0): DRM InfoFrame in slot 3: error flags of the packet: BCH of the
+ * header and the four blocks (bits 4:0), checksum (bit 5)
+ */
+#define P02_CE_IAB_ERRORS_PORT_ADDR        P02_CE_IAB_PORT_ADDR
+#define P02_CE_IAB_ERRORS_INDEX            P02_CE_IAB_INDEX
+#define P02_CE_IAB_ERRORS_MASK             0x3Fu
+#define P02_CE_IAB_ERRORS_SHIFT            0
+#define P02_CE_IAB_ERRORS_WIDTH            6
+#define HDMIRX_DRM_STATUS_ERRORS_PORT_ADDR P02_CE_IAB_PORT_ADDR
+#define HDMIRX_DRM_STATUS_ERRORS_INDEX     P02_CE_IAB_INDEX
+#define HDMIRX_DRM_STATUS_ERRORS_MASK      0x3Fu
+#define HDMIRX_DRM_STATUS_ERRORS_SHIFT     0
+#define HDMIRX_DRM_STATUS_ERRORS_WIDTH     6
+
+/* ---- P02_CE_IAC (P02.CE[AC]) HDMIRX_DRM_VERSION: page 02 0x02CE index 0xAC */
+#define P02_CE_IAC_PORT_ADDR           0x02CEu
+#define P02_CE_IAC_INDEX               0xACu
+#define P02_CE_IAC_NOKEEP_MASK         0xFFu
+#define P02_CE_IAC_NOWR_MASK           0xFFu
+#define P02_CE_IAC_W1C_MASK            0x00u
+#define P02_CE_IAC_FIXED               0x00u
+#define HDMIRX_DRM_VERSION_PORT_ADDR   0x02CEu
+#define HDMIRX_DRM_VERSION_INDEX       0xACu
+#define HDMIRX_DRM_VERSION_NOKEEP_MASK 0xFFu
+#define HDMIRX_DRM_VERSION_NOWR_MASK   0xFFu
+#define HDMIRX_DRM_VERSION_W1C_MASK    0x00u
+#define HDMIRX_DRM_VERSION_FIXED       0x00u
+/* P02.CE[AC].byte (RO bits 7:0): DRM InfoFrame in slot 3: version */
+#define P02_CE_IAC_BYTE_PORT_ADDR         P02_CE_IAC_PORT_ADDR
+#define P02_CE_IAC_BYTE_INDEX             P02_CE_IAC_INDEX
+#define P02_CE_IAC_BYTE_MASK              0xFFu
+#define P02_CE_IAC_BYTE_SHIFT             0
+#define P02_CE_IAC_BYTE_WIDTH             8
+#define P02_CE_IAC_BYTE_V1                0x01u
+#define HDMIRX_DRM_VERSION_BYTE_PORT_ADDR P02_CE_IAC_PORT_ADDR
+#define HDMIRX_DRM_VERSION_BYTE_INDEX     P02_CE_IAC_INDEX
+#define HDMIRX_DRM_VERSION_BYTE_MASK      0xFFu
+#define HDMIRX_DRM_VERSION_BYTE_SHIFT     0
+#define HDMIRX_DRM_VERSION_BYTE_WIDTH     8
+#define HDMIRX_DRM_VERSION_BYTE_V1        0x01u
+
+/* ---- P02_CE_IAF (P02.CE[AF]) HDMIRX_DRM_EOTF: page 02 0x02CE index 0xAF */
+#define P02_CE_IAF_PORT_ADDR        0x02CEu
+#define P02_CE_IAF_INDEX            0xAFu
+#define P02_CE_IAF_NOKEEP_MASK      0x07u
+#define P02_CE_IAF_NOWR_MASK        0x07u
+#define P02_CE_IAF_W1C_MASK         0x00u
+#define P02_CE_IAF_FIXED            0x00u
+#define HDMIRX_DRM_EOTF_PORT_ADDR   0x02CEu
+#define HDMIRX_DRM_EOTF_INDEX       0xAFu
+#define HDMIRX_DRM_EOTF_NOKEEP_MASK 0x07u
+#define HDMIRX_DRM_EOTF_NOWR_MASK   0x07u
+#define HDMIRX_DRM_EOTF_W1C_MASK    0x00u
+#define HDMIRX_DRM_EOTF_FIXED       0x00u
+/*
+ * P02.CE[AF].eotf (RO bits 2:0): DRM InfoFrame in slot 3: transfer function of the picture; 4-7
+ * reserved
+ */
+#define P02_CE_IAF_EOTF_PORT_ADDR      P02_CE_IAF_PORT_ADDR
+#define P02_CE_IAF_EOTF_INDEX          P02_CE_IAF_INDEX
+#define P02_CE_IAF_EOTF_MASK           0x07u
+#define P02_CE_IAF_EOTF_SHIFT          0
+#define P02_CE_IAF_EOTF_WIDTH          3
+#define P02_CE_IAF_EOTF_SDR            0x00u
+#define P02_CE_IAF_EOTF_GAMMA          0x01u
+#define P02_CE_IAF_EOTF_PQ             0x02u
+#define P02_CE_IAF_EOTF_HLG            0x03u
+#define HDMIRX_DRM_EOTF_EOTF_PORT_ADDR P02_CE_IAF_PORT_ADDR
+#define HDMIRX_DRM_EOTF_EOTF_INDEX     P02_CE_IAF_INDEX
+#define HDMIRX_DRM_EOTF_EOTF_MASK      0x07u
+#define HDMIRX_DRM_EOTF_EOTF_SHIFT     0
+#define HDMIRX_DRM_EOTF_EOTF_WIDTH     3
+#define HDMIRX_DRM_EOTF_EOTF_SDR       0x00u
+#define HDMIRX_DRM_EOTF_EOTF_GAMMA     0x01u
+#define HDMIRX_DRM_EOTF_EOTF_PQ        0x02u
+#define HDMIRX_DRM_EOTF_EOTF_HLG       0x03u
 
 /* ---- P02_E1 (P02.E1) HDMIRX_DET_CLK_CTRL: page 02 0x02E1 */
 #define P02_E1_REG                      0x02E1u
@@ -76472,7 +76624,9 @@
 #define DDC_DBG_BUF_CTRL_DATA_BUF_WEN_MCU   0x20u
 /*
  * MCU.FF2A.ddc_ch_auto_switch_en (RW bit 4): automatic DDC channel switch: 0 manual (FF22 selects),
- * 1 switch to the one active channel. The factory firmware sets it at 647 ms; Silma keeps 0
+ * 1 switch to the one active channel. The factory firmware sets it at 647 ms; Silma sets it while
+ * the slave serves DDC/CI in the images with the DP receiver (spec/ddcci/README.md "Channel"), else
+ * 0. It moved FF22 from DDC1 to DDC0 at a write there, only with FF2B bit 7 = 1, and never back
  */
 #define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_REG           MCU_FF2A_REG
 #define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_MASK          0x10u
@@ -76481,6 +76635,7 @@
 #define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_WR_OK         1
 #define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_KEEP          0xEFu
 #define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_FIXED         0x00u
+#define MCU_FF2A_DDC_CH_AUTO_SWITCH_EN_ON            0x10u
 #define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_REG   MCU_FF2A_REG
 #define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_MASK  0x10u
 #define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_SHIFT 4
@@ -76488,6 +76643,7 @@
 #define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_WR_OK 1
 #define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_KEEP  0xEFu
 #define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_FIXED 0x00u
+#define DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_ON    0x10u
 /* MCU.FF2A.ddc_buf_full_en (RW bit 2): interrupt on buffer full */
 #define MCU_FF2A_DDC_BUF_FULL_EN_REG           MCU_FF2A_REG
 #define MCU_FF2A_DDC_BUF_FULL_EN_MASK          0x04u
@@ -76531,23 +76687,117 @@
 #define DDC_DBG_CH_CTRL_W1C_MASK    0x00u
 #define DDC_DBG_CH_CTRL_FIXED       0x00u
 /*
- * MCU.FF2B.IIC_CHANNEL_CONTROL (RW bits 7:0): null-message, buffer over/underflow interrupt
- * enables, setup-time option
+ * MCU.FF2B.ch_switch_auto_rst_en (RW bit 7): reset the data buffer when the automatic channel
+ * switch changes the channel; with 0 the switch was not seen to work
  */
-#define MCU_FF2B_IIC_CHANNEL_CONTROL_REG          MCU_FF2B_REG
-#define MCU_FF2B_IIC_CHANNEL_CONTROL_MASK         0xFFu
-#define MCU_FF2B_IIC_CHANNEL_CONTROL_SHIFT        0
-#define MCU_FF2B_IIC_CHANNEL_CONTROL_WIDTH        8
-#define MCU_FF2B_IIC_CHANNEL_CONTROL_WR_OK        1
-#define MCU_FF2B_IIC_CHANNEL_CONTROL_KEEP         0x00u
-#define MCU_FF2B_IIC_CHANNEL_CONTROL_FIXED        0x00u
-#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_REG   MCU_FF2B_REG
-#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_MASK  0xFFu
-#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_SHIFT 0
-#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_WIDTH 8
-#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_WR_OK 1
-#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_KEEP  0x00u
-#define DDC_DBG_CH_CTRL_IIC_CHANNEL_CONTROL_FIXED 0x00u
+#define MCU_FF2B_CH_SWITCH_AUTO_RST_EN_REG          MCU_FF2B_REG
+#define MCU_FF2B_CH_SWITCH_AUTO_RST_EN_MASK         0x80u
+#define MCU_FF2B_CH_SWITCH_AUTO_RST_EN_SHIFT        7
+#define MCU_FF2B_CH_SWITCH_AUTO_RST_EN_WIDTH        1
+#define MCU_FF2B_CH_SWITCH_AUTO_RST_EN_WR_OK        1
+#define MCU_FF2B_CH_SWITCH_AUTO_RST_EN_KEEP         0x7Fu
+#define MCU_FF2B_CH_SWITCH_AUTO_RST_EN_FIXED        0x00u
+#define MCU_FF2B_CH_SWITCH_AUTO_RST_EN_ON           0x80u
+#define DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_REG   MCU_FF2B_REG
+#define DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_MASK  0x80u
+#define DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_SHIFT 7
+#define DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_WIDTH 1
+#define DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_WR_OK 1
+#define DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_KEEP  0x7Fu
+#define DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_FIXED 0x00u
+#define DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_ON    0x80u
+/*
+ * MCU.FF2B.force_null_msg_out (RW bit 6): send the null message even when the buffer holds a reply
+ */
+#define MCU_FF2B_FORCE_NULL_MSG_OUT_REG          MCU_FF2B_REG
+#define MCU_FF2B_FORCE_NULL_MSG_OUT_MASK         0x40u
+#define MCU_FF2B_FORCE_NULL_MSG_OUT_SHIFT        6
+#define MCU_FF2B_FORCE_NULL_MSG_OUT_WIDTH        1
+#define MCU_FF2B_FORCE_NULL_MSG_OUT_WR_OK        1
+#define MCU_FF2B_FORCE_NULL_MSG_OUT_KEEP         0xBFu
+#define MCU_FF2B_FORCE_NULL_MSG_OUT_FIXED        0x00u
+#define DDC_DBG_CH_CTRL_FORCE_NULL_MSG_OUT_REG   MCU_FF2B_REG
+#define DDC_DBG_CH_CTRL_FORCE_NULL_MSG_OUT_MASK  0x40u
+#define DDC_DBG_CH_CTRL_FORCE_NULL_MSG_OUT_SHIFT 6
+#define DDC_DBG_CH_CTRL_FORCE_NULL_MSG_OUT_WIDTH 1
+#define DDC_DBG_CH_CTRL_FORCE_NULL_MSG_OUT_WR_OK 1
+#define DDC_DBG_CH_CTRL_FORCE_NULL_MSG_OUT_KEEP  0xBFu
+#define DDC_DBG_CH_CTRL_FORCE_NULL_MSG_OUT_FIXED 0x00u
+/* MCU.FF2B.null_msg_en (RW bit 5): hardware null message */
+#define MCU_FF2B_NULL_MSG_EN_REG          MCU_FF2B_REG
+#define MCU_FF2B_NULL_MSG_EN_MASK         0x20u
+#define MCU_FF2B_NULL_MSG_EN_SHIFT        5
+#define MCU_FF2B_NULL_MSG_EN_WIDTH        1
+#define MCU_FF2B_NULL_MSG_EN_WR_OK        1
+#define MCU_FF2B_NULL_MSG_EN_KEEP         0xDFu
+#define MCU_FF2B_NULL_MSG_EN_FIXED        0x00u
+#define DDC_DBG_CH_CTRL_NULL_MSG_EN_REG   MCU_FF2B_REG
+#define DDC_DBG_CH_CTRL_NULL_MSG_EN_MASK  0x20u
+#define DDC_DBG_CH_CTRL_NULL_MSG_EN_SHIFT 5
+#define DDC_DBG_CH_CTRL_NULL_MSG_EN_WIDTH 1
+#define DDC_DBG_CH_CTRL_NULL_MSG_EN_WR_OK 1
+#define DDC_DBG_CH_CTRL_NULL_MSG_EN_KEEP  0xDFu
+#define DDC_DBG_CH_CTRL_NULL_MSG_EN_FIXED 0x00u
+/* MCU.FF2B.null_msg_rst_buf_en (RW bit 4): reset the data buffer after a hardware null message */
+#define MCU_FF2B_NULL_MSG_RST_BUF_EN_REG          MCU_FF2B_REG
+#define MCU_FF2B_NULL_MSG_RST_BUF_EN_MASK         0x10u
+#define MCU_FF2B_NULL_MSG_RST_BUF_EN_SHIFT        4
+#define MCU_FF2B_NULL_MSG_RST_BUF_EN_WIDTH        1
+#define MCU_FF2B_NULL_MSG_RST_BUF_EN_WR_OK        1
+#define MCU_FF2B_NULL_MSG_RST_BUF_EN_KEEP         0xEFu
+#define MCU_FF2B_NULL_MSG_RST_BUF_EN_FIXED        0x00u
+#define DDC_DBG_CH_CTRL_NULL_MSG_RST_BUF_EN_REG   MCU_FF2B_REG
+#define DDC_DBG_CH_CTRL_NULL_MSG_RST_BUF_EN_MASK  0x10u
+#define DDC_DBG_CH_CTRL_NULL_MSG_RST_BUF_EN_SHIFT 4
+#define DDC_DBG_CH_CTRL_NULL_MSG_RST_BUF_EN_WIDTH 1
+#define DDC_DBG_CH_CTRL_NULL_MSG_RST_BUF_EN_WR_OK 1
+#define DDC_DBG_CH_CTRL_NULL_MSG_RST_BUF_EN_KEEP  0xEFu
+#define DDC_DBG_CH_CTRL_NULL_MSG_RST_BUF_EN_FIXED 0x00u
+/* MCU.FF2B.iic_buf_ov_en (RW bit 3): interrupt on buffer overflow */
+#define MCU_FF2B_IIC_BUF_OV_EN_REG          MCU_FF2B_REG
+#define MCU_FF2B_IIC_BUF_OV_EN_MASK         0x08u
+#define MCU_FF2B_IIC_BUF_OV_EN_SHIFT        3
+#define MCU_FF2B_IIC_BUF_OV_EN_WIDTH        1
+#define MCU_FF2B_IIC_BUF_OV_EN_WR_OK        1
+#define MCU_FF2B_IIC_BUF_OV_EN_KEEP         0xF7u
+#define MCU_FF2B_IIC_BUF_OV_EN_FIXED        0x00u
+#define DDC_DBG_CH_CTRL_IIC_BUF_OV_EN_REG   MCU_FF2B_REG
+#define DDC_DBG_CH_CTRL_IIC_BUF_OV_EN_MASK  0x08u
+#define DDC_DBG_CH_CTRL_IIC_BUF_OV_EN_SHIFT 3
+#define DDC_DBG_CH_CTRL_IIC_BUF_OV_EN_WIDTH 1
+#define DDC_DBG_CH_CTRL_IIC_BUF_OV_EN_WR_OK 1
+#define DDC_DBG_CH_CTRL_IIC_BUF_OV_EN_KEEP  0xF7u
+#define DDC_DBG_CH_CTRL_IIC_BUF_OV_EN_FIXED 0x00u
+/* MCU.FF2B.iic_buf_un_en (RW bit 2): interrupt on buffer underflow */
+#define MCU_FF2B_IIC_BUF_UN_EN_REG          MCU_FF2B_REG
+#define MCU_FF2B_IIC_BUF_UN_EN_MASK         0x04u
+#define MCU_FF2B_IIC_BUF_UN_EN_SHIFT        2
+#define MCU_FF2B_IIC_BUF_UN_EN_WIDTH        1
+#define MCU_FF2B_IIC_BUF_UN_EN_WR_OK        1
+#define MCU_FF2B_IIC_BUF_UN_EN_KEEP         0xFBu
+#define MCU_FF2B_IIC_BUF_UN_EN_FIXED        0x00u
+#define DDC_DBG_CH_CTRL_IIC_BUF_UN_EN_REG   MCU_FF2B_REG
+#define DDC_DBG_CH_CTRL_IIC_BUF_UN_EN_MASK  0x04u
+#define DDC_DBG_CH_CTRL_IIC_BUF_UN_EN_SHIFT 2
+#define DDC_DBG_CH_CTRL_IIC_BUF_UN_EN_WIDTH 1
+#define DDC_DBG_CH_CTRL_IIC_BUF_UN_EN_WR_OK 1
+#define DDC_DBG_CH_CTRL_IIC_BUF_UN_EN_KEEP  0xFBu
+#define DDC_DBG_CH_CTRL_IIC_BUF_UN_EN_FIXED 0x00u
+/* MCU.FF2B.rls_scl_su (RW bit 1): data set-up time when SCL is held low */
+#define MCU_FF2B_RLS_SCL_SU_REG          MCU_FF2B_REG
+#define MCU_FF2B_RLS_SCL_SU_MASK         0x02u
+#define MCU_FF2B_RLS_SCL_SU_SHIFT        1
+#define MCU_FF2B_RLS_SCL_SU_WIDTH        1
+#define MCU_FF2B_RLS_SCL_SU_WR_OK        1
+#define MCU_FF2B_RLS_SCL_SU_KEEP         0xFDu
+#define MCU_FF2B_RLS_SCL_SU_FIXED        0x00u
+#define DDC_DBG_CH_CTRL_RLS_SCL_SU_REG   MCU_FF2B_REG
+#define DDC_DBG_CH_CTRL_RLS_SCL_SU_MASK  0x02u
+#define DDC_DBG_CH_CTRL_RLS_SCL_SU_SHIFT 1
+#define DDC_DBG_CH_CTRL_RLS_SCL_SU_WIDTH 1
+#define DDC_DBG_CH_CTRL_RLS_SCL_SU_WR_OK 1
+#define DDC_DBG_CH_CTRL_RLS_SCL_SU_KEEP  0xFDu
+#define DDC_DBG_CH_CTRL_RLS_SCL_SU_FIXED 0x00u
 
 /* ---- MCU_FF2C (MCU.FF2C) DDC_CH1_EDID_EN: MCU 0xFF2C */
 #define MCU_FF2C_REG                0xFF2Cu

@@ -30,17 +30,18 @@
 #define MENU_ROW_BACK 6u
 
 /*
- * limits of the state. Value slots: one byte each; 22 = the 21 value rows of the menu
- * pages (Picture 5, LED 6, Menu 5, Settings 5) and the input select of the DP builds
- * (spec/osd/menu_dp.tsv), 25 = those 22 and the three of the page Audio in the images that have it
+ * limits of the state. Value slots: one byte each; 33 = the 32 value rows of the menu
+ * pages (Picture 5, Colour settings 4, White balance 7, LED 6, Menu 5, Settings 5) and the input
+ * select of the DP builds (spec/osd/menu_dp.tsv), 36 = those 33 and the three of the page Audio in
+ * the images that have it
  * (spec/osd/menu_audio.tsv). Back stack depth: 4 pages (the list of pages, a page and two levels
  * below it); the host test refuses page links that go deeper (tests/host/osd_menu_check.h). Pages:
  * at most 16 (one bit each in that check).
  */
 #if SILMA_AUDIO_OUT
-#define MENU_SLOTS 25u
+#define MENU_SLOTS 36u
 #else
-#define MENU_SLOTS 22u
+#define MENU_SLOTS 33u
 #endif
 #define MENU_DEPTH_MAX 4u
 #define MENU_PAGES_MAX 16u
@@ -64,8 +65,8 @@
 #define MENU_CH_EDIT  (1u << 5u) /* editing started or ended (the selected row's look) */
 /*
  * the quick card (closed menu, UP / DOWN quick brightness): osd_menu_state() MENU_ST_QUICK = show
- * it or redraw its value, else hide it; in MENU_ST_QUICK the value fields of struct menu_change
- * always hold the quick row's value and range (MENU_CH_VALUE too when the value changed)
+ * it or redraw its value, else hide it; in MENU_ST_QUICK old_val of struct menu_change always holds
+ * the quick row's value before the step (MENU_CH_VALUE too when the value changed)
  */
 #define MENU_CH_QUICK (1u << 6u)
 /*
@@ -114,11 +115,7 @@ struct menu_change {
 	uint8_t page;    /* page shown */
 	uint8_t old_row; /* MENU_CH_ROW: row selected before */
 	uint8_t row;     /* selected row (MENU_NO_ROW: none) */
-	uint8_t old_val; /* MENU_CH_VALUE / MENU_CH_QUICK: value before */
-	uint8_t val;     /* MENU_CH_VALUE / MENU_CH_QUICK: value now */
-	uint8_t min;     /* MENU_CH_VALUE / MENU_CH_QUICK: range of the row (slider) */
-	uint8_t max;
-	uint8_t step;
+	uint8_t old_val; /* MENU_CH_VALUE / MENU_CH_QUICK: value before (now: osd_menu_value()) */
 };
 
 bool osd_menu_row_ok(const struct menu_row CODE *d, uint8_t count);

@@ -43,14 +43,17 @@ STATIC_ASSERT(!COLOUR_PRESET_NATIVE, "colour preset zero = native");
 #define PIC_TODO_CSC   0x02u /* the conversions and the sharpness block: range, Sharpness */
 #define PIC_TODO_LATCH 0x04u /* the chip has to take the enables: the blank of a frame passes */
 
-/* two settings share a byte of the IDATA area, which is full */
+/* small values share a byte of the IDATA area, which is full */
 #define PIC_NIBBLE 4u
-STATIC_ASSERT(((RANGE_SETTING_MAX | DITHER_SETTING_MAX) >> PIC_NIBBLE) == 0u, "both fit a nibble");
+#define PIC_HALF   2u
+STATIC_ASSERT(((RANGE_SETTING_MAX | DITHER_SETTING_MAX | SVC_HDR_HLG) >> PIC_HALF) == 0u,
+	      "three values share a byte");
 
 static struct {
-	uint8_t range : PIC_NIBBLE;  /* RANGE_* */
-	uint8_t dither : PIC_NIBBLE; /* DITHER_* */
-	uint8_t sharp;               /* SHARP_OFF or a step up to SHARP_SETTING_MAX */
+	uint8_t range : PIC_NIBBLE; /* RANGE_* */
+	uint8_t dither : PIC_HALF;  /* DITHER_* */
+	uint8_t hdr : PIC_HALF;     /* SVC_HDR_* of the input, as taken for the picture */
+	uint8_t sharp;              /* SHARP_OFF or a step up to SHARP_SETTING_MAX */
 	uint8_t cts;    /* the Contrast setting minus CONTRAST_UNITY (mod 256): zero = default */
 	uint8_t colour; /* COLOUR_PRESET_* */
 	uint8_t seek;   /* passes left that look for the blank of a change */
@@ -195,6 +198,14 @@ void svc_disp_setting(uint8_t id, uint8_t v) BANKED
 }
 #endif
 
+#if SILMA_HDR_IN
+#define PIC_IS_HDR()   (pic.hdr != SVC_HDR_NONE)
+#define PIC_HDR_LOOK() pic_hdr_look()
+#else
+#define PIC_IS_HDR()   false
+#define PIC_HDR_LOOK() ((void)0)
+#endif
+
 #if COLOUR_SRGB_IMAGE
 STATIC_ASSERT(!COLOUR_GAMMA_NATIVE, "gamma choice zero = native");
 
@@ -206,9 +217,11 @@ static const uint8_t CODE pic_forms[2][COLOUR_GAMMA_CHOICES] = {
 	  COLOUR_TABLES_CHAIN_HIGH, COLOUR_TABLES_CHAIN },
 };
 
-/* pic_tables() - the tables the colour preset and the gamma choice ask for */
+/* pic_tables() - the tables an HDR signal, else the colour preset and the gamma choice ask for */
 static uint8_t pic_tables(void)
 {
+	if (PIC_IS_HDR())
+		return (uint8_t)(COLOUR_TABLES_HDR - SVC_HDR_PQ + pic.hdr);
 	return pic_forms[pic.colour == COLOUR_PRESET_SRGB][colour_user[COLOUR_USER_GAMMA]];
 }
 #else
@@ -279,9 +292,11 @@ static void pic_write(void)
 {
 	uint8_t form = pic_form();
 	uint8_t tables = pic_tables();
-	uint8_t colour = pic.colour;
+	/* the chain of an HDR signal has the white and the range of its picture */
+	uint8_t colour = PIC_IS_HDR() ? COLOUR_PRESET_SRGB : pic.colour;
 	bool plain = false; /* a picture without the tables and the matrix, then the new ones */
 	uint8_t load;
+	uint8_t cts;
 	uint8_t matrix = COLOUR_MATRIX_READY;
 
 	do {
@@ -315,8 +330,8 @@ static void pic_write(void)
 			colour = COLOUR_PRESET_NEUTRAL;
 		/* the long part, before the blank */
 		if ((pic.todo & PIC_TODO_GAIN) != 0u) {
-			colour_contrast_prepare((uint8_t)(pic.cts + CONTRAST_UNITY), colour,
-						tables);
+			cts = PIC_IS_HDR() ? 0u : pic.cts; /* the chain has its own white */
+			colour_contrast_prepare((uint8_t)(cts + CONTRAST_UNITY), colour, tables);
 			matrix = colour_sathue_prepare();
 		}
 		/* cppcheck-suppress knownConditionTrueFalse ; DEBUG DP: no matrix */
@@ -376,14 +391,28 @@ static void pic_write(void)
 void svc_disp_pic_show(void) BANKED
 {
 	colour_dither(pic.dither == DITHER_ON);
+	pic.hdr = svc_in.hdr;
 	pic.seek = 0u; /* the background is still forced: no blank needed */
 	colour_sathue_forget();
 	pic.todo = PIC_TODO_GAIN | PIC_TODO_CSC;
 	pic_write();
 }
 
+#if SILMA_HDR_IN
+/* the source changed its transfer function: no input event, the picture stays */
+static void pic_hdr_look(void)
+{
+	if (pic.hdr == svc_in.hdr)
+		return;
+	pic.hdr = svc_in.hdr;
+	pic.todo |= PIC_TODO_GAIN;
+	pic_change();
+}
+#endif
+
 void svc_disp_pic_sync(void) BANKED
 {
+	PIC_HDR_LOOK();
 	if (svc_disp_shown()) {
 		if (pic.todo != 0u)
 			pic_write();

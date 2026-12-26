@@ -3,14 +3,15 @@
 /*
  * The audio settings and the served EDID (spec/audio/README.md S10): Audio On puts the audio blocks
  * into the EDID and brings the output up with the stored volume and mute, Audio Off takes both
- * away. The source reads a changed EDID after a hot-plug pulse. The pulse starts while the settings
- * store leaves the flash alone, and never before the receiver service has raised the line: until
- * then the new bytes are there for the first read. Main context, code bank 5 (bank 7 holds the
- * output, the tile pool and the updater); the images of svc/svc_audio_run.c, whose step runs
- * svc_audio_edid_step().
+ * away; HDR On puts the HDR blocks there (design:hdr). The source reads a changed EDID after a
+ * hot-plug pulse. The pulse starts while the settings store leaves the flash alone, and never
+ * before the receiver service has raised the line: until then the new bytes are there for the first
+ * read. Main context, code bank 5 (bank 7 holds the output, the tile pool and the updater); the
+ * images of svc/svc_audio_run.c, whose step runs svc_audio_edid_step().
  */
 #include "ip/ddc/ddc.h"
 #include "kernel/k.h"
+#include "lib/colour_image.h" /* SILMA_HDR_IN */
 #include "lib/edid_feat.h"
 #include "lib/settings_values.h"
 #include "svc/svc.h"
@@ -36,7 +37,7 @@
 
 /* in the linker area: cleared at boot, when the EDID is the table without a feature */
 static struct {
-	uint8_t on;     /* the setting Audio is On */
+	uint8_t set;    /* EDID_FEAT_* the settings ask for */
 	uint8_t want;   /* EDID_FEAT_* the EDID shall have */
 	uint8_t have;   /* EDID_FEAT_* it has */
 	uint8_t low;    /* 1 = the hot-plug line is held low here */
@@ -92,18 +93,21 @@ void svc_audio_edid(uint8_t feat) BANKED
 
 void svc_audio_values(const uint8_t XDATA *live) BANKED
 {
-	uint8_t on = live[SV_AUDIO] == AUD_SET_ON ? 1u : 0u;
+	uint8_t feat = live[SV_AUDIO] == AUD_SET_ON ? EDID_FEAT_AUDIO : 0u;
 	uint8_t vol = live[SV_VOLUME];
 
-	if (on != aud_set.on) {
-		svc_audio_edid(on != 0u ? EDID_FEAT_AUDIO : 0u);
-		svc_audio_out(on);
+	if (SILMA_HDR_IN && live[SV_HDR] != 0u)
+		feat |= EDID_FEAT_HDR;
+	if (feat != aud_set.set) {
+		svc_audio_edid(feat);
+		if (((feat ^ aud_set.set) & EDID_FEAT_AUDIO) != 0u)
+			svc_audio_out((feat & EDID_FEAT_AUDIO) != 0u ? 1u : 0u);
 	}
-	if (on != 0u) {
+	if ((feat & EDID_FEAT_AUDIO) != 0u) {
 		if (live[SV_AUDIO_MUTE] != 0u)
 			vol |= AUD_VOL_MUTE;
 		(void)svc_audio_vol(vol);
 	}
 	/* last: a BANKED function that ends with a BANKED call does not link (sdcc_banked_jump) */
-	aud_set.on = on;
+	aud_set.set = feat;
 }

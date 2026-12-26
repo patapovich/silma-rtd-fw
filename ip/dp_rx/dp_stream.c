@@ -188,8 +188,7 @@ static void put_byte(uint8_t XDATA *to, uint8_t v)
  * The read bytes into the record's attributes, M and N left out; msa_new = 1 when a size (not the
  * odd field's total), a sync, the format or the interlace mark is another than before. The words of
  * the block stand in the order of struct dp_msa. Byte order of the words: lower address = high byte
- * (spec rows PB6.08-PB6.1F, OF-DP-9; the emulator's model makes the same assumption, so
- * only a bench read with a DP source proves it)
+ * (spec rows PB6.08-PB6.1F)
  */
 static void msa_decode(void)
 {

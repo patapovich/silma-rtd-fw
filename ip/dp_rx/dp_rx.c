@@ -428,7 +428,7 @@ static bool writes_taken(void)
 	/*
 	 * every raised flag is cleared, also of the writes nothing answers yet (power state, test
 	 * and sink-specific ranges), so an enabled flag never holds the AUX block's interrupt;
-	 * write 1 clears (the clear method is open, OF-DP-3)
+	 * write 1 clears
 	 */
 	reg_wr(DPRX_DPCD_WR_FLAG_REG, flags);
 	if ((flags & WR_TRAIN) == 0u)

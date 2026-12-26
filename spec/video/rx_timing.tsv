@@ -17,3 +17,4 @@ rx_sync_invert_h	0	-	H sync invert the receiver sets before the measure (1 = inv
 rx_sync_invert_v	0	-	V sync invert the receiver sets before the measure (1 = invert)
 pkt_watch	130	ms	period of the packet watch (AVI / GCP flags, AV mute) in RX_ACTIVE; a DVI input reads the HDMI flag only
 avmute_clear_checks	2	-	packet-watch checks with AV mute clear before the mute ends (EV_IN_AVMUTE)
+hdr_keep	2000	ms	time without a DRM InfoFrame after which the input is SDR again

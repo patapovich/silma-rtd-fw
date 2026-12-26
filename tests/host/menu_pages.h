@@ -18,13 +18,15 @@ struct menu_row_info {
 
 #define MENU_PAGE_MENU     0u
 #define MENU_PAGE_PICTURE  1u
-#define MENU_PAGE_LED      2u
-#define MENU_PAGE_OSD      3u
-#define MENU_PAGE_SETTINGS 4u
-#define MENU_PAGE_DETAILS  5u
-#define MENU_PAGE_SYSTEM   6u
+#define MENU_PAGE_COLOUR   2u
+#define MENU_PAGE_WHITE    3u
+#define MENU_PAGE_LED      4u
+#define MENU_PAGE_OSD      5u
+#define MENU_PAGE_SETTINGS 6u
+#define MENU_PAGE_DETAILS  7u
+#define MENU_PAGE_SYSTEM   8u
 /* value slot of the setting "Picture edit" (choice 0 = Compact; osd_menu_set_compact()) */
-#define MENU_COMPACT_SLOT 15u
+#define MENU_COMPACT_SLOT 26u
 
 static const struct menu_row mp_menu[] = {
 	/* Picture */
@@ -70,7 +72,7 @@ static const struct menu_row mp_picture[] = {
 	/* Colour */
 	{ .kind = MENU_ROW_ENUM,
 	  .slot = 2u,
-	  .max = 4u,
+	  .max = 5u,
 	  .step = 1u,
 	  .disabled = false,
 	  .pic_item = MENU_PIC_ITEM },
@@ -88,27 +90,150 @@ static const struct menu_row mp_picture[] = {
 	  .step = 1u,
 	  .disabled = false,
 	  .pic_item = MENU_PIC_ITEM },
+	/* Colour settings */
+	{ .kind = MENU_ROW_PAGE, .page = MENU_PAGE_COLOUR, .disabled = false },
+	/* White balance */
+	{ .kind = MENU_ROW_PAGE, .page = MENU_PAGE_WHITE, .disabled = false },
 	/* Back */
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
 
-static const struct menu_row_info mp_picture_info[] = { { "Brightness", 100u }, { "Contrast", 50u },
-							{ "Colour", 1u },       { "Sharpness", 0u },
-							{ "Aspect", 1u },       { "Back", 0u } };
+static const struct menu_row_info mp_picture_info[] = {
+	{ "Brightness", 100u },  { "Contrast", 50u }, { "Colour", 1u },
+	{ "Sharpness", 0u },     { "Aspect", 1u },    { "Colour settings", 0u },
+	{ "White balance", 0u }, { "Back", 0u }
+};
+
+static const struct menu_row mp_colour[] = {
+	/* Input range */
+	{ .kind = MENU_ROW_ENUM,
+	  .slot = 5u,
+	  .max = 2u,
+	  .step = 1u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_ITEM },
+	/* Gamma */
+	{ .kind = MENU_ROW_ENUM,
+	  .slot = 6u,
+	  .max = 4u,
+	  .step = 1u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_ITEM },
+	/* Saturation */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 7u,
+	  .min = 0u,
+	  .max = 100u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Hue */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 8u,
+	  .min = 0u,
+	  .max = 100u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Back */
+	{ .kind = MENU_ROW_BACK, .disabled = false },
+};
+
+static const struct menu_row_info mp_colour_info[] = { { "Input range", 0u },
+						       { "Gamma", 0u },
+						       { "Saturation", 50u },
+						       { "Hue", 50u },
+						       { "Back", 0u } };
+
+static const struct menu_row mp_white[] = {
+	/* Temperature */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 9u,
+	  .min = 40u,
+	  .max = 100u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Red gain */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 10u,
+	  .min = 0u,
+	  .max = 255u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Green gain */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 11u,
+	  .min = 0u,
+	  .max = 255u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Blue gain */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 12u,
+	  .min = 0u,
+	  .max = 255u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Red offset */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 13u,
+	  .min = 0u,
+	  .max = 254u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Green offset */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 14u,
+	  .min = 0u,
+	  .max = 254u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Blue offset */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 15u,
+	  .min = 0u,
+	  .max = 254u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Back */
+	{ .kind = MENU_ROW_BACK, .disabled = false },
+};
+
+static const struct menu_row_info mp_white_info[] = {
+	{ "Temperature", 65u },  { "Red gain", 255u },   { "Green gain", 255u },
+	{ "Blue gain", 255u },   { "Red offset", 128u }, { "Green offset", 128u },
+	{ "Blue offset", 128u }, { "Back", 0u }
+};
 
 static const struct menu_row mp_led[] = {
 	/* Preset */
-	{ .kind = MENU_ROW_ENUM, .slot = 5u, .max = 4u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 16u, .max = 4u, .step = 1u, .disabled = false },
 	/* State */
-	{ .kind = MENU_ROW_ENUM, .slot = 6u, .max = 2u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 17u, .max = 2u, .step = 1u, .disabled = false },
 	/* Colour */
-	{ .kind = MENU_ROW_ENUM, .slot = 7u, .max = 3u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 18u, .max = 3u, .step = 1u, .disabled = false },
 	/* Style */
-	{ .kind = MENU_ROW_ENUM, .slot = 8u, .max = 2u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 19u, .max = 2u, .step = 1u, .disabled = false },
 	/* Level */
-	{ .kind = MENU_ROW_ENUM, .slot = 9u, .max = 3u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 20u, .max = 3u, .step = 1u, .disabled = false },
 	/* Swap colours */
-	{ .kind = MENU_ROW_ENUM, .slot = 10u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 21u, .max = 1u, .step = 1u, .disabled = false },
 	/* Back */
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
@@ -120,15 +245,15 @@ static const struct menu_row_info mp_led_info[] = { { "Preset", 0u }, { "State",
 
 static const struct menu_row mp_osd[] = {
 	/* Rotation */
-	{ .kind = MENU_ROW_ENUM, .slot = 11u, .max = 3u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 22u, .max = 3u, .step = 1u, .disabled = false },
 	/* Position */
-	{ .kind = MENU_ROW_ENUM, .slot = 12u, .max = 8u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 23u, .max = 8u, .step = 1u, .disabled = false },
 	/* Quick card */
-	{ .kind = MENU_ROW_ENUM, .slot = 13u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 24u, .max = 1u, .step = 1u, .disabled = false },
 	/* Transparency */
-	{ .kind = MENU_ROW_ENUM, .slot = 14u, .max = 2u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 25u, .max = 2u, .step = 1u, .disabled = false },
 	/* Picture edit */
-	{ .kind = MENU_ROW_ENUM, .slot = 15u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 26u, .max = 1u, .step = 1u, .disabled = false },
 	/* Back */
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
@@ -139,15 +264,15 @@ static const struct menu_row_info mp_osd_info[] = { { "Rotation", 0u },     { "P
 
 static const struct menu_row mp_settings[] = {
 	/* Signal info */
-	{ .kind = MENU_ROW_ENUM, .slot = 16u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 27u, .max = 1u, .step = 1u, .disabled = false },
 	/* Scaler delay */
-	{ .kind = MENU_ROW_ENUM, .slot = 17u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 28u, .max = 1u, .step = 1u, .disabled = false },
 	/* Rocker direction */
-	{ .kind = MENU_ROW_ENUM, .slot = 18u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 29u, .max = 1u, .step = 1u, .disabled = false },
 	/* Power saving */
-	{ .kind = MENU_ROW_ENUM, .slot = 19u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 30u, .max = 1u, .step = 1u, .disabled = false },
 	/* Reset all settings */
-	{ .kind = MENU_ROW_CONFIRM, .slot = 20u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_CONFIRM, .slot = 31u, .max = 1u, .step = 1u, .disabled = false },
 	/* Back */
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
@@ -211,6 +336,8 @@ static const struct menu_row_info mp_system_info[] = { { "Panel", 0u },    { "Pa
 static const struct menu_page menu_pages[] = {
 	{ mp_menu, (uint8_t)ARRAY_LEN(mp_menu) },
 	{ mp_picture, (uint8_t)ARRAY_LEN(mp_picture) },
+	{ mp_colour, (uint8_t)ARRAY_LEN(mp_colour) },
+	{ mp_white, (uint8_t)ARRAY_LEN(mp_white) },
 	{ mp_led, (uint8_t)ARRAY_LEN(mp_led) },
 	{ mp_osd, (uint8_t)ARRAY_LEN(mp_osd) },
 	{ mp_settings, (uint8_t)ARRAY_LEN(mp_settings) },
@@ -218,12 +345,13 @@ static const struct menu_page menu_pages[] = {
 	{ mp_system, (uint8_t)ARRAY_LEN(mp_system) },
 };
 
-static const struct menu_row_info *const menu_pages_info[] = { mp_menu_info,     mp_picture_info,
-							       mp_led_info,      mp_osd_info,
-							       mp_settings_info, mp_details_info,
-							       mp_system_info };
+static const struct menu_row_info *const menu_pages_info[] = {
+	mp_menu_info, mp_picture_info,  mp_colour_info,  mp_white_info, mp_led_info,
+	mp_osd_info,  mp_settings_info, mp_details_info, mp_system_info
+};
 
-static const char *const menu_page_names[] = { "Silma",    "Picture", "LED",           "Menu",
-					       "Settings", "Signal",  "Panel & system" };
+static const char *const menu_page_names[] = { "Silma",         "Picture", "Colour settings",
+					       "White balance", "LED",     "Menu",
+					       "Settings",      "Signal",  "Panel & system" };
 
 #endif /* SILMA_TESTS_HOST_MENU_PAGES_H */

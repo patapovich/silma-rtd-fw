@@ -11,7 +11,8 @@
 #define SILMA_SVC_SVC_HDMI_GLITCH_H
 
 #include "port/compiler.h"
-#include "lib/records.h" /* bool */
+#include "lib/colour_image.h" /* SILMA_HDR_IN */
+#include "lib/records.h"      /* bool */
 #include "lib/video_timing.h"
 
 /* svc_hdmi_glitch_look: no new pop since the last look (the code after the POP_* votes)
@@ -29,6 +30,11 @@ bool svc_hdmi_avi_limited(const uint8_t XDATA *avi) BANKED;
 void svc_hdmi_glitch_watch(uint8_t signal) BANKED;
 void svc_hdmi_glitch_shown(bool shown) BANKED;
 void svc_hdmi_glitch_unmute(void) BANKED;
+#if SILMA_HDR_IN
+void svc_hdmi_glitch_hdr(void) BANKED;
+#else
+#define svc_hdmi_glitch_hdr() ((void)0)
+#endif
 bool svc_hdmi_glitch_is_shown(void) BANKED;
 uint8_t svc_hdmi_glitch_look(struct video_timing XDATA *pop, const struct video_timing XDATA *ref,
 			     uint16_t count) BANKED;

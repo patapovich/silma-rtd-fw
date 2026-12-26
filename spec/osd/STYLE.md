@@ -95,7 +95,7 @@ board's profile and fails when it is missing. The tile file header records the F
   layout uses the stream's own checks, a change that grows the text or the records is proven by a stream build
   (`tools/gen_osd_page.py --tiles`; to try another key set, set it in spec/keys/boards.tsv in a scratch copy).
 - The bench panel's pages since the page tree (2026-12-23): every page in its long forms at em 33. SRAM words of 10024
-  (10240 less the headroom), with `osd_design.layout_pages`: Silma 4650 (DP 5961, audio 5021), Picture 7547, LED
+  (10240 less the headroom), with `osd_design.layout_pages`: Silma 4650 (DP 5961, audio 5021), Picture 9089, Colour settings 7175, White balance 7359, LED
   9628, Menu 7227, Settings 5420, Audio 4043, Signal 8514 (DP 8875), Panel & system 9281, refused card 5627. One long settings page had
   needed short forms (`Sharp`, no "hold back" in the hint). The row
   Colour holds the tiles of its shown name only, the others load when they are wanted (README.md "Loaded names"). A choice
@@ -104,10 +104,10 @@ board's profile and fails when it is missing. The tile file header records the F
 - Flash: every tile set the build ships (`osd_design.flash_sets`): the landscape set (0, and the chip-rotated 90 / 270
   when the portrait tiles are equal) and the portrait tiles not in it, each tile once (no turned set: the 180 page
   turns the upright tiles at upload), for every key set (a build ships the board's one; the worst counts). Raw `tiles x 72 x 3` bytes each in 24 x 36
-  mode; in flash zero-run packed (tools/gen_osd_page.py zr_pack). The host test checks the bench profile's packed
-  tiles of the worst key set against the OSD data bank (`budget.toml bank2_*`, the smaller of the limit and the
-  BANK2 area, docs/banking.md "Bank 2"; `osd_design.flash_check`, build error when over); this counts tiles only,
-  the stream's directories and page programs come on top (gate_image counts the whole bank).
+  mode; in flash zero-run packed (tools/gen_osd_page.py zr_pack), a text as letters (README.md "Text from single
+  letters"). The host test checks what the bench profile needs with the worst key set against the pool banks
+  (`budget.toml bankN_*`, `osd_design.flash_check`): the tiles that are no text and all letters and texts; the page
+  programs come on top (tools/gen_osd_page.py stops a build whose stream does not fit).
 
 ## Grid and spacing (em = item text size)
 
@@ -257,12 +257,15 @@ animation: a value, a cursor move and the quick card's value change at once.
 
 ## Page tree (U3 / U5, 2026-12-23; `menu.tsv`)
 
-The menu opens on the page `Silma`, a list of pages; no setting has two places and no page is deeper than two levels.
+The menu opens on the page `Silma`, a list of pages; no setting has two places and no page is deeper than two
+levels, but for the two colour pages behind Picture: values set once, not per picture (BL-511).
 
 | page | rows |
 |---|---|
 | Silma | Picture, Input (DP builds: Auto, HDMI, USB-C), Audio (images with the audio output), LED (boards with LEDs), Menu, Settings; Signal, Panel & system; Exit |
-| Picture | Brightness, Contrast, Colour, Sharpness, Aspect; Back |
+| Picture | Brightness, Contrast, Colour, Sharpness, Aspect, Colour settings, White balance; Back |
+| Colour settings | Input range, Gamma, Saturation, Hue; Back |
+| White balance | Temperature, Red / Green / Blue gain, Red / Green / Blue offset; Back |
 | Audio | Audio, Volume, Mute; Back |
 | LED | Preset, State, Colour, Style, Level, Swap colours; Back (`../led_menu.md` "Page and rows") |
 | Menu | Rotation, Position, Quick card, Transparency, Picture edit; Back |
@@ -354,6 +357,10 @@ form is used when the long one does not fit the card or the memory.
 
 Every number item (Brightness, Contrast, later volume ...) shows a horizontal slider WITH its number; enum
 items (Colour, Input, Aspect, Rotation, Sharpness ...) keep text values; Position shows a picture ("Position" below).
+The rows of the page White balance are numbers without a slider (menu.tsv vkind `plain`): a page has bar windows for two
+sliders, a slider beside the longest label would make every page of the menu 72 px wider ("One width"), and the picture
+beside the card shows the effect. Each is changed on its compact card, like the second slider of a page. The row Temperature shows kelvin: the value counts hundreds, and the unit `00 K` begins with
+two zeros, drawn in digit cells so that they stand like the digits before them.
 
 - Track: dim (`track`), thickness 0.22 em made even, centred on the middle of the capital letters of the row. Fill:
   `fill` (the accent's lighter tint, 3:1 on the track) from the left end up to the value. No handle in the list

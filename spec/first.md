@@ -324,6 +324,12 @@ the clock detector in the row, 26.984 kHz each:
 P7A.A1 is the value while the lock is made. The factory firmware takes the gain 0F two counts before the edge at 150 MHz, we take it with the edge.
 Above 290 MHz it reads the equaliser back, and above 300 MHz it changes the decoder as well: not built, and the image does not try to lock there.
 
+**A source exactly at an edge**: the board counts the clock / 26.984 kHz less 1.1 to 1.35 (933 at 25.175 MHz, 999 at 27.0, 2407 and 2408 at 65.0,
+2750 and 2751 at 74.25, 5502 at 148.5, 7753 at 209.25, now and then one more), so 37.5, 70.0, 75.0 and 100.0 MHz lie in the row below the edge
+(1388, 2593, 2778 and 3704) and 150.0, 200.0 and 250.0 MHz in the row above (5557, 7410 and 9263). Our edges in 0.1 MHz do the same:
+37.6, 70.1, 75.1, 100.1, 150.0, 200.0 and 250.0 (CHIP_TMDS_BAND_LO_100KHZ). Seen on the board: a source at exactly 37.5, 70.0, 75.0,
+100.0, 150.0 and 200.0 MHz took the row and the count meant for it and the receiver kept its lock; 250.0 MHz not.
+
 **Above 200 MHz every data lane has its own VCO** (analog clock recovery). It waits for no status bit: the order and the times are all there is.
 Steps a, c and d are those of the table above with the values of the band; what is different:
 
@@ -448,6 +454,15 @@ inside a scaled picture is belief, they are only the same every time.
   entries 06 to 0F and 12 to 18 of the scale-up port, which no sequence here writes, can hold any value; then there is an overflow and an underflow in
   every frame and a picture that stays the same with the capture off. All entries 00 to 1F are cleared before the factors. A picture has to be compared over
   several starts: one start cannot tell a wrong register that comes up by chance.
+- **The filter tables of the scale-down** (P00.26, 27) can come up wrong. One start of the full firmware, which did not write them, showed the plain colour 123456 wrong at
+  2560 x 1600 and at 3840 x 2160, where the height is scaled down, and 000000, 010101, FFFFFF and the three full colours right. Both display CRCs follow from one table whose
+  rows 1 and 10 sum to 1138 and 1531 instead of 1024; no single row gives either of them. In another start the same colour was right. How the two rows came to be is not known:
+  in the starts read since then the table was the same each time, and not the reference's. With the tables written 123456 was right at both sizes, and at
+  2560 x 1600 in ten starts of ten.
+- The entry 40 of the scale-down port, bits 13:6 of the vertical start phase, came up 01 or 05. That moves the lines at an edge of a phase to the next row of the filter: with
+  the vertical filter on by hand, 05 gave a menu screen another CRC and 01 the old one back.
+- The full firmware writes both tables and the low bits of both start phases before the factors (ip/scaler/scaler.c): across Silma's own filter of the scale-up, down a
+  straight line between two lines. The looks here never scale down and leave them.
 - The field bits P00.32 bits 7:6 and P00.13 come up in any state too and are cleared. Bit 7 of P00.32 set without bit 6 gives a picture another display CRC; the other
   combinations, and P00.13 = 80, gave the same one.
 - **The colour stages** (loader/first_stages.c) lie between the captured picture and the display CRC, and on this die their switches come up in any state too. One
@@ -461,6 +476,13 @@ inside a scaled picture is belief, they are only the same every time.
   belief, page 14 was not read in them. What the first had in P00.13, P00.32, P05.B4, C9 and CA, set by hand in a good start, changed nothing. P05.E4, which
   spec/seq/disp_bypass.tsv sets to 0, is left as it comes up here (6A); written 0 by hand it changed nothing.
 - At 1280 x 720 the flags stay away with a delay of 14.9 to 16.6 input lines, below it is an underflow, above an overflow; the plan takes 15.9.
+- **The delay of a scaled-up picture in the full firmware** (Dt, spec/video/disp_plan.tsv sync_dt_up_30). At 1280 x 720 no flag from 1.04 input lines under Dt 3.00 to 0.81 over it; past
+  either end an overflow that stays when the delay is put back, the same two places with the image that has the shorter delay. The upper end is what the line buffer holds, 65536 / 24 pixels and one line: fewer lines the wider the input.
+  Reckoned with that, 1920 pixels a line leave some 0.1 line over Dt 3.00, and less where the display total is rounded down, because the display then falls behind the input over the frame:
+  0.4 lines for 1920 x 1200 with 1223 lines in all (1565.44 display lines, 1565 taken). That mode had no picture at Dt 3.00, a fault of the line buffer at every try for 25 s.
+  So a height scale-up takes Dt 2.65 on this chip with 24 bits a pixel too (CHIP_SYNC_UP_SHORT). With it that mode has its picture, and the overflow begins 0.25 to 0.28 lines over it, that is
+  under the old 3.00; at 1920 x 1440 (48.9 Hz) 0.43 to 0.45 and at 1920 x 1080 (60 Hz) 0.53 to 0.55 over it. Downwards 1920 x 1200 has 0.38 lines or more. The reckoning is good to
+  0.15 line: it gave 2.98, 2.94 and 3.08 for the three upper ends, the board 2.91, 3.09 and 3.19. Its narrowest lower end is 2.28, at 720 x 480, not measured.
 - **How it is judged.** A picture whose input CRC is the same before and after a round stands still, and the same input CRC has to give the same display CRC
   again. A picture of 2048 x 1536 goes through unchanged, so both CRCs have to be equal; when they are not, the round is not right and bit 4 of the
   record 52 stays set. With another size the image cannot tell. A plain colour stays that colour, so its display CRC is

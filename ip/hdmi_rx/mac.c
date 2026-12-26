@@ -15,6 +15,7 @@
 #include "hal/delay.h"
 #include "hal/reg.h"
 #include "ip/hdmi_rx/mac.h"
+#include "lib/colour_image.h" /* SILMA_HDR_IN */
 #include "ip/hdmi_rx/mac_port.h"
 #include "lib/seq.h"
 #include "lib/video_timing.h"
@@ -519,8 +520,8 @@ static void ced_on(void)
  *
  * See spec/seq/rx_mac_lq.tsv (bench order of the reference build link-quality steps): flags
  * cleared, bound high, bound low = TMDS MHz, counting on, update count. The CH0 clear is an
- * acknowledge read-back: it writes 1 exactly to the flags that read 1, the lock-transition W1C bits
- * and the RO-listed CED-update flag (write-1 trial of P02.17 bit 6, open fact P-REF-6).
+ * acknowledge read-back: it writes 1 exactly to the flags that read 1, the lock-transition bits and
+ * the CED-update flag (P02.17 bit 6).
  *
  * Context: main, at RX_ACTIVE entry.
  */
@@ -539,16 +540,18 @@ void hdmirx_mac_ced_start(uint16_t rate_mhz)
 }
 
 /**
- * hdmirx_mac_ced_rearm() - switch the character-error counting off and on again
+ * hdmirx_mac_ced_rearm() - clear the CH0 flag and start the character-error counting again
  *
- * See spec/seq/rx_mac_lq.tsv. The proxy fallback of the reference build link-quality step while the
- * CH0 flag still reads 1 right after a clear; the caller limits it to LQ_PROXY_REARM_MAX tries.
+ * See spec/seq/rx_mac_lq.tsv. The flag is sticky: a new start of the counting alone leaves it up
+ *, so it takes the same written 1 as in hdmirx_mac_ced_start. The caller
+ * reads the flag back and limits the tries to LQ_PROXY_REARM_MAX.
  *
  * Context: main.
  */
 void hdmirx_mac_ced_rearm(void)
 {
 	hdmirx_mac_ced_stop();
+	reg_ack_rb(HDMIRX_CED_CH0);
 	ced_on();
 }
 
@@ -569,8 +572,8 @@ void hdmirx_mac_ced_stop(void)
  * hdmirx_mac_ced_flags() - the CED-update flags of the three lanes, one proxy sample
  *
  * See spec/seq/rx_mac_lq.tsv. CH0 is the link-quality proxy sample (0 of
- * 1920 samples set on a clean link); CH1 and CH2 are logged only (sticky or not: open fact
- * P-REF-6).
+ * 1920 samples set on a clean link); CH1 and CH2 are logged only. A flag stays up until a 1 is
+ * written to it.
  *
  * Context: main, once per LQ_POLL_MS.
  * Return: HDMIRX_CED_FLAG_CH0 / _CH1 / _CH2 bits.
@@ -716,3 +719,50 @@ uint8_t hdmirx_mac_packet_watch(void) BANKED
 		 HDMIRX_P_DETECT_PIS2_CLEAR);
 	return bits;
 }
+
+#if SILMA_HDR_IN
+/* a byte of the packet memory */
+static uint8_t mac_pkt(uint8_t at)
+{
+	reg_wr(HDMIRX_PKT_ADDR_REG, at);
+	return reg_rd(HDMIRX_PKT_DATA_REG);
+}
+
+#define MAC_DRM(R) \
+	mac_pkt((uint8_t)(R##_INDEX + REG_CONST_CHECK(R##_PORT_ADDR != HDMIRX_PKT_DATA_REG)))
+
+#define MAC_DRM_CLEAR()                                                                  \
+	PORT_UPD(HDMIRX_P_DETECT, HDMIRX_P_DETECT_PIS2_MASK | HDMIRX_P_DETECT_PIS3_MASK, \
+		 HDMIRX_P_DETECT_PIS3_CLEAR)
+
+/**
+ * hdmirx_mac_hdr() - the transfer function of the DRM InfoFrame since the last call
+ *
+ * See spec/seq/rx_pkt_watch.tsv steps 14-19. Packet slot 3 is asked to hold that InfoFrame when it
+ * does not yet (the first call, a MAC reset); its packet comes later. The arrival flag is cleared
+ * before the read: a packet that comes during it is seen by the next call too.
+ *
+ * Context: main.
+ * Return: HDMIRX_HDR_*
+ */
+uint8_t hdmirx_mac_hdr(void) BANKED
+{
+	uint8_t eotf;
+
+	if (PORT_RD(HDMIRX_P_SLOT3_TYPE) != HDMIRX_P_SLOT3_TYPE_PT3_DRM) {
+		PORT_WR(HDMIRX_P_SLOT3_TYPE, HDMIRX_P_SLOT3_TYPE_PT3_DRM);
+		MAC_DRM_CLEAR();
+		return HDMIRX_HDR_NO_PACKET;
+	}
+	if ((PORT_RD(HDMIRX_P_DETECT) & HDMIRX_P_DETECT_PIS3_MASK) == 0u)
+		return HDMIRX_HDR_NO_PACKET;
+	MAC_DRM_CLEAR();
+	if ((MAC_DRM(HDMIRX_DRM_STATUS) & HDMIRX_DRM_STATUS_ERRORS_MASK) != 0u ||
+	    MAC_DRM(HDMIRX_DRM_VERSION) != HDMIRX_DRM_VERSION_BYTE_V1)
+		return HDMIRX_HDR_NO_PACKET;
+	eotf = MAC_DRM(HDMIRX_DRM_EOTF) & HDMIRX_DRM_EOTF_EOTF_MASK;
+	if (eotf == HDMIRX_DRM_EOTF_EOTF_PQ)
+		return HDMIRX_HDR_PQ;
+	return eotf == HDMIRX_DRM_EOTF_EOTF_HLG ? HDMIRX_HDR_HLG : HDMIRX_HDR_SDR;
+}
+#endif

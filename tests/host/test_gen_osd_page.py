@@ -49,6 +49,15 @@ def fields(layout, b):
     return {k: b[at[k]] << 8 | b[at[k] + 1] if n == 2 else b[at[k]] for k, n in layout}
 
 
+def section_entries(built):
+    """the section entries of the page programs of a built stream (stream_of)"""
+    stream, progs, db, _ = built
+    for i in range(len(progs)):
+        d = stream[i * db:(i + 1) * db]
+        for k in range(d[9]):
+            yield fields(P.SEC_FIELDS, d[P.DIR_HEAD + k * P.SEC_BYTES:P.DIR_HEAD + (k + 1) * P.SEC_BYTES])
+
+
 def test_zero_run():
     rnd = random.Random(7)
     for n in (0, 1, 2, 127, 128, 129, 300, 1000):
@@ -59,6 +68,51 @@ def test_zero_run():
             assert all(0 <= b <= 255 for b in packed)
     assert P.zr_pack([0] * 128) == [P.ZR_RUN + 127]
     assert P.zr_pack([5, 0, 6]) == [2, 5, 0, 6]  # a lone zero stays inside the literal run
+
+
+def test_map_xor():
+    # the sink SRAM_MAP: words XORed with the word before them come back whole, and a section of whole words is stored
+    # in the shorter of its two forms (a row of cells that repeat: the XOR form); other sinks and parts of
+    # words are stored as they are
+    rnd = random.Random(9)
+    for n in (0, 1, 2, 50):
+        raw = [rnd.randrange(256) for _ in range(n * P.WORD_BYTES)]
+        assert P.map_words(P.map_xor(raw)) == raw, n
+    assert P.map_xor([1, 2, 3, 1, 2, 7]) == [1, 2, 3, 0, 0, 4]
+    row = [b for k in range(1, 40) for b in (0x81, 1 + k // 4, 0x35)]
+    sink, z = P.pack_sec('sram', row)
+    assert sink == 'sram_map' and P.map_words(P.zr_unpack(z)) == row and len(z) < len(P.zr_pack(row))
+    assert P.pack_sec('winctrl', row) == ('winctrl', tuple(P.zr_pack(row)))
+    assert P.pack_sec('sram', row[:-1]) == ('sram', tuple(P.zr_pack(row[:-1])))
+    assert P.pack_sec('sram', [0] * 30) == ('sram', tuple(P.zr_pack([0] * 30)))  # no shorter: as it is
+    assert 'sram_map' in {P.sec_what(f['what'])[0] for f in section_entries(stream_of()[1])}
+
+
+def test_join_runs():
+    # word runs of a list joined over a gap where the gap costs less than a section entry; never over a cell the
+    # player draws, nor over a gap longer than asked for
+    image = [b for k in range(60) for b in (0x81, k, 0x35)]
+    assert P.join_runs([(0, 2), (4, 6), (40, 41)], image, set())[0][0] == 0
+    assert P.join_runs([(0, 2), (4, 6)], image, set()) == [(0, 6)]
+    assert P.join_runs([(0, 2), (4, 6)], image, {3}) == [(0, 2), (4, 6)]
+    assert P.join_runs([(0, 2), (4, 6)], image, set(), 1) == [(0, 2), (4, 6)]
+    assert P.join_runs([(0, 2), (3, 6)], image, set(), 1) == [(0, 6)]
+    rnd = random.Random(3)
+    noise = [rnd.randrange(1, 256) for _ in range(60 * P.WORD_BYTES)]
+    assert P.join_runs([(0, 2), (30, 32)], noise, set()) == [(0, 2), (30, 32)]
+    # in the stream: no list of a card or of a cursor move writes a word of a value record, the live digits of an
+    # information row among them (they may show another value than the built one), but the other rows' on a card
+    for inputs in (None, 'dp'):
+        for prog in stream_of(inputs)[1][1]:
+            drawn = {v['row']: set(v['words']) for v in prog['values'] + prog['enums'] + prog['hides']}
+            live = {w for g in prog['digits'] for w in g['words']}
+            for e in prog['selects'] + [e for e in prog['edits'] if e['row'] & P.COMPACT_ROW]:
+                num = e['row'] & ~P.COMPACT_ROW
+                keep = drawn.get(num, set()) if e['row'] & P.COMPACT_ROW else set().union(live, *drawn.values())
+                for k in ('on',) if e['row'] & P.COMPACT_ROW else ('on', 'off'):
+                    for sink, a, raw in e[k]:
+                        if sink == 'sram' and not isinstance(raw, tuple) and a < prog['glyph_base']:
+                            assert keep.isdisjoint(range(a, a + len(raw) // P.WORD_BYTES)), (prog['page'], e['label'])
 
 
 def test_tile_2bit():
@@ -188,11 +242,12 @@ def test_spill():
     """large sections leave bank 2 for the first pool bank with room, the largest first, until LOW_ROOM is free"""
     big = [[k] * 1 + list(range(1, 256)) * 2 + [k] * n for k, n in ((1, 90), (2, 60), (3, 30))]
     progs = [dict(secs=[('sram', 0, b) for b in big] + [('sram', 0, [7] * 50)], edits=[], selects=[], load=None)]
-    size = [len(P.zr_pack(b)) for b in big]
+    packed = [P.pack_sec('sram', b)[1] for b in big]
+    size = [len(z) for z in packed]
     assert min(size) >= P.SPILL_MIN and size == sorted(size, reverse=True), size
     room = {3: (100, 100 + size[0] - 1), 4: (0, size[0] + size[2]), 7: (9, 5000)}
     got = P.spill_secs(progs, room, P.POOL_AT)
-    assert [got[tuple(P.zr_pack(b))] for b in big] == [(4, 0), (3, 100), (4, size[0])], got
+    assert [got[z] for z in packed] == [(4, 0), (3, 100), (4, size[0])], got
     assert P.spill_secs(progs, room, P.POOL_AT - P.LOW_ROOM) == {}
     assert len(P.spill_secs(progs, room, P.POOL_AT - P.LOW_ROOM + 1)) == 1
 
@@ -208,9 +263,9 @@ def test_stream_pool():
         font = {}
         for s in range(nsec):
             e = fields(P.SEC_FIELDS, d[P.DIR_HEAD + P.SEC_BYTES * s:P.DIR_HEAD + P.SEC_BYTES * (s + 1)])
-            sink = P.SINKS[e['sink']]
+            sink, bank = P.sec_what(e['what'])
             if sink in ('sram', 'sram_turn', 'text', 'text_turn') and e['addr'] >= fb:
-                at = P.stream_at(stream, e['bank'], e['off'])
+                at = P.stream_at(stream, bank, e['off'])
                 raw = P.zr_unpack(stream[at:at + e['len']])
                 if sink.startswith('text'):
                     raw = sum(text_tiles(stream.store, stream[at:at + e['len']]), [])
@@ -242,7 +297,7 @@ def test_pool_parts():
         d = stream[i * db:(i + 1) * db]
         for k in range(d[9]):  # directory: four 16-bit words, flags, section count (DIR_HEAD)
             e = d[P.DIR_HEAD + k * P.SEC_BYTES:P.DIR_HEAD + (k + 1) * P.SEC_BYTES]
-            bank, off = e[fa['bank']], e[fa['off']] << 8 | e[fa['off'] + 1]
+            bank, off = P.sec_what(e[fa['what']])[1], e[fa['off']] << 8 | e[fa['off'] + 1]
             n = e[fa['len']] << 8 | e[fa['len'] + 1]
             if bank == P.STREAM_BANK:
                 assert off + n <= stream.low
@@ -309,7 +364,7 @@ def test_value_table():
         for r in range(stream[at]):
             e = stream[at + 1 + r * P.VALUE_REC:at + 1 + (r + 1) * P.VALUE_REC]
             f = fields(P.VALUE_FIELDS, e)
-            recs.append(dict(row=f['row'], lo=f['first'], step=f['step'], n=f['count'], nc=f['cells'], cur=f['menu'],
+            recs.append(dict(row=f['row'], lo=f['first'], step=f['step'], n=f['last'] + 1, nc=f['cells'], cur=f['menu'],
                              wo=f['words'], co=f['data'], f=f))
         assert [r['row'] for r in recs] == [v['row'] for v in prog['values'] + prog['hides'] + prog['enums']]
         nglyph = P.GLYPH_DIGITS + len(D.SLIDER_TILES)
@@ -318,11 +373,15 @@ def test_value_table():
             words = [stream[rec['wo'] + 2 * k] << 8 | stream[rec['wo'] + 2 * k + 1] for k in range(rec['nc'])]
             assert rec['nc'] * (2 * W + P.VALUE_WORD_BYTES) + P.GLYPH_COUNT * W <= 216  # the tile buffer
             # a number item is a drawn record: its cells come from its glyph words (the player's compose rule)
-            assert 0 < rec['f']['track'] < rec['nc'] and rec['f']['span'] == val['values'][-1] - rec['lo'], rec['f']
+            plain = val['rec']['bar'] is None  # digits alone: a number without a slider (menu.tsv vkind plain)
+            assert (rec['f']['track'] == 0) == plain and rec['f']['track'] < rec['nc'], rec['f']
+            assert rec['f']['span'] == val['values'][-1] - rec['lo'] > 0, rec['f']
+            nglyph = P.GLYPH_DIGITS + (0 if plain else len(D.SLIDER_TILES))
             glyphs = [list(stream[rec['co'] + g * W:rec['co'] + (g + 1) * W]) for g in range(nglyph)]
             # its bar record in the stream: the window of every value (bar_words, the rule of ip/osd/osd_bar.c) is the
             # window of a fresh layout at that value, turned to the panel
-            rec['f']['bar'] = fields(P.BAR_FIELDS, stream[rec['f']['bar']:][:P.BAR_REC])
+            assert (rec['f']['bar'] == 0) == plain, rec['f']
+            rec['f']['bar'] = None if plain else fields(P.BAR_FIELDS, stream[rec['f']['bar']:][:P.BAR_REC])
             assert rec['f']['bar'] == val['rec']['bar'], (pi, rec['f']['bar'])
             walk = list(range(rec['n'])) + list(range(rec['n'] - 1, -1, -1)) + [0, rec['n'] - 1, rec['cur']]
             for idx in walk:
@@ -330,11 +389,14 @@ def test_value_table():
                 want = D.value_change(scene, val['label'], v)
                 for ri, ci, cell in want:
                     scene.rows[ri]['cells'][ci] = cell
-                px = D.bar_px(idx * rec['step'], rec['f']['bar']['width'], rec['f']['span'], rec['f']['bar']['cap'])
                 box = [w for w in D.value_windows(scene, val['label'], v) if w.get('label') == val['label']]
-                assert [w['n'] for w in box] == [rec['f']['bar']['win']], (pi, box)
-                assert P.bar_words(rec['f']['bar'], px, rec['f']['bar']['col']) == P.window_words(box[0], o, scene), \
-                    (o, val['label'], v)
+                if plain:
+                    assert not box, (pi, box)
+                else:
+                    px = D.bar_px(idx * rec['step'], rec['f']['bar']['width'], rec['f']['span'], rec['f']['bar']['cap'])
+                    assert [w['n'] for w in box] == [rec['f']['bar']['win']], (pi, box)
+                    assert P.bar_words(rec['f']['bar'], px, rec['f']['bar']['col']) == \
+                        P.window_words(box[0], o, scene), (o, val['label'], v)
                 old = [b for c in P.compose_cells(rec['f'], glyphs, rec['cur']) for b in c]
                 new = [b for c in P.compose_cells(rec['f'], glyphs, idx) for b in c]
                 wrote = 0
@@ -359,9 +421,11 @@ def play_list(stream, at, image, wins):
     W = P.WORD_BYTES
     for k in range(stream[at]):
         f = fields(P.SEC_FIELDS, stream[at + 1 + k * P.SEC_BYTES:][:P.SEC_BYTES])
-        at_ = P.stream_at(stream, f['bank'], f['off'])
+        sink, bank = P.sec_what(f['what'])
+        at_ = P.stream_at(stream, bank, f['off'])
         raw = P.zr_unpack(stream[at_:at_ + f['len']])
-        sink = P.SINKS[f['sink']]
+        if sink == 'sram_map':
+            sink, raw = 'sram', P.map_words(raw)
         if sink == 'sram':
             image[f['addr'] * W:f['addr'] * W + len(raw)] = raw
         elif sink == 'winctrl':
@@ -412,9 +476,10 @@ def test_select_table():
             words = [stream[v['words'] + 2 * k] << 8 | stream[v['words'] + 2 * k + 1] for k in range(v['cells'])]
             blk = v['alt'] if alt else v['data']
             assert blk, v
-            if v['track']:
+            if v['span']:
                 glyphs = [list(stream[blk + g * W:blk + (g + 1) * W]) for g in range(nglyph)]
-                cells = P.compose_cells(dict(v, bar=fields(P.BAR_FIELDS, stream[v['bar']:][:P.BAR_REC])), glyphs, idx)
+                bar = fields(P.BAR_FIELDS, stream[v['bar']:][:P.BAR_REC]) if v['bar'] else None
+                cells = P.compose_cells(dict(v, bar=bar), glyphs, idx)
             else:
                 cells = [list(stream[blk + (idx * v['cells'] + k) * W:][:W]) for k in range(v['cells'])]
             for w, c in zip(words, cells):
@@ -443,8 +508,8 @@ def test_select_table():
             for v in vals:
                 if v['row'] != r['row']:
                     continue
-                for idx in sorted({0, v['count'] // 2, v['count'] - 1, v['menu']}):
-                    if v['track']:
+                for idx in sorted({0, v['last'] // 2, v['last'], v['menu']}):
+                    if v['span']:
                         val = v['first'] + idx * v['step']
                         sv = P.value_scene(sx, label, val)
                     else:
@@ -599,7 +664,7 @@ def test_hide_table():
         for j, hid in enumerate(prog['hides']):
             e = stream[at + 1 + (len(prog['values']) + j) * P.VALUE_REC:][:P.VALUE_REC]
             f = fields(P.VALUE_FIELDS, e)
-            assert (f['row'], f['first'], f['step'], f['count'], f['menu']) == (hid['row'], 0, 1, 2, 1), pi
+            assert (f['row'], f['first'], f['step'], f['last'], f['menu']) == (hid['row'], 0, 1, 1, 1), pi
             words = [stream[f['words'] + 2 * k] << 8 | stream[f['words'] + 2 * k + 1] for k in range(f['cells'])]
             digits = set(sc.live[hid['label']]['digits'])
             hidden = copy.copy(sc)
@@ -658,7 +723,10 @@ def test_compact_cut():
     lay, sc = P.page_layout(data, P.board_profile(data), 270, 'picture')
     plain = P.page_layout(data, P.board_profile(data), 270, 'picture', select={'picture': None})[1]
     ch = lay['mode'][1]
-    for label in ('Brightness', 'Contrast', 'Aspect'):
+    white = [P.page_layout(data, P.board_profile(data), 270, 'white', select=s)[1] for s in (None, {'white': None})]
+    for label in ('Brightness', 'Contrast', 'Aspect', 'Red gain', 'Blue offset'):
+        if label == 'Red gain':
+            sc, plain = white
         cur, top, height = P.compact_scene(sc, label, plain)
         out = P.compact_cut(cur, label, top, height, ch)
         a, b = P.sram_rows(cur, 270, ch, rmax), P.sram_rows(out, 270, ch, rmax)
@@ -667,14 +735,14 @@ def test_compact_cut():
         walked = [h for h, _ in b[:out.walk]]
         assert sum(walked) == top + height == out.h and min(walked) >= P.REMAP_ROW_MIN == 10, (label, walked)
         # the last tile row of the item lies inside the walk, above its rest and the padding row; before a gap row
-        # (Aspect) those two are one map row
+        # (Blue offset) those two are one map row
         r1 = sc.items[label]['rows'][1]
         last = out.walk - (2 if P.joined(out.rows[r1 - 1], out.rows[r1], ch) else 3)
-        assert (last == out.walk - 2) == (label == 'Aspect') and any(c[0] == 't' for c in b[last][1]), label
+        assert (last == out.walk - 2) == (label == 'Blue offset') and any(c[0] == 't' for c in b[last][1]), label
         assert all(c == ('b', sc.ctx['tile_w'], 0) for c in b[out.walk - 1][1]), label
-    low = P.compact_scene(sc, 'Brightness', plain)
+    low = P.compact_scene(sc, 'Red gain', plain)
     try:
-        P.sram_rows(P.compact_fold(low[0], 'Brightness', low[1], low[2], ch), 270, ch, rmax)
+        P.sram_rows(P.compact_fold(low[0], 'Red gain', low[1], low[2], ch), 270, ch, rmax)
         assert False, 'folded rows under the remap are not refused'
     except P.PageError:
         pass
@@ -682,22 +750,21 @@ def test_compact_cut():
 
 
 def test_card_compact():
-    # the compact card of every picture item (menu.tsv picture = yes, USER Amendment 15), read as the player reads
+    # the compact card of every picture item of every page (menu.tsv picture = yes, USER Amendment 15), read as the player reads
     # it: edit record row = menu row | COMPACT_ROW, `on` = SRAM words that blank the other rows + the card's windows,
     # `off` = the list page image once + the windows back, pon = origins at the quick-card preset, poff = the
     # program's; no cells (data 0), so the item's value record goes on working
     data, (stream, progs, db, npool) = stream_of()
     W = P.WORD_BYTES
-    picture = [n for n, r in enumerate(D.load_menu(data['menu_path'], 'picture', D.RELEASE_VERSION))
-               if r.get('picture') == 'yes']
-    assert picture == [1, 2, 3, 4, 5], picture
+    want_rows = {page: [n for n, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION))
+                        if r.get('picture') == 'yes'] for page in ('picture', 'colour', 'white')}
+    assert want_rows == dict(picture=[1, 2, 3, 4, 5], colour=[1, 2, 3, 4], white=[1, 2, 3, 4, 5, 6, 7]), want_rows
     seen = {}
     for pi, prog in enumerate(progs):
         comp = [e for e in prog['edits'] if e['row'] & P.COMPACT_ROW]
         if not comp:
             continue
-        assert prog['page'] == 'picture', pi
-        assert sorted(e['row'] & ~P.COMPACT_ROW for e in comp) == picture, pi
+        assert sorted(e['row'] & ~P.COMPACT_ROW for e in comp) == want_rows[prog['page']], pi
         o = D.ORIENTS[pi % len(D.ORIENTS)]
         d = stream[pi * db:(pi + 1) * db]
         at = d[12] << 8 | d[13]
@@ -747,7 +814,7 @@ def test_card_compact():
             assert full == list(want), (pi, e['label'], 'a value of another row stays')
             # the card keeps the margin of the quick card's preset at every orientation, at most a step off (USER
             # 2026-12-19: 376 px off at 180 / 270); in the panel frame, from the origin and window 0
-            lay = P.page_layout(data, P.board_profile(data), o, 'picture')[0]
+            lay = P.page_layout(data, P.board_profile(data), o, prog['page'])[0]
             (vw, vh), step = lay['viewer'], data['position_step']
             assert data['style']['quick_position'] == 'bottom'
             h, vv = e['places_on'][D.PLACES.index('bottom')]
@@ -757,7 +824,7 @@ def test_card_compact():
                    90: vh - 1 - h * step - box['x1']}[o]
             assert 0 <= gap - lay['margin'] < step, (pi, e['label'], o, gap, lay['margin'])
             # the player draws the item's bar at the box the card's scene has
-            if v.get('rec'):
+            if v.get('rec') and v['rec']['bar']:
                 b = v['rec']['bar']
                 P.bar_check(e['scene'], e['label'], o, dict(v['rec'], bar=dict(b, c0=b['k0'], c1=b['k1'])), v['default'])
                 assert (b['k0'] != b['c0']) == (o in (180, 270)), (pi, e['label'], o)
@@ -770,11 +837,11 @@ def test_card_compact():
             for key in ('on', 'off'):
                 lst = stream[f[key]:]
                 assert lst[0] == len(e[key]), (pi, key)
-                assert all(P.SINKS[lst[1 + k * P.SEC_BYTES]] in ('sram', 'winctrl', 'winctrl_b0') +
+                assert all(P.sec_what(lst[1 + k * P.SEC_BYTES])[0] in ('sram', 'sram_map', 'winctrl', 'winctrl_b0') +
                            (('sram_turn', 'text', 'text_turn') if load else ()) for k in range(lst[0])), (pi, key)
             seen[o] = seen.get(o, 0) + 1
     # every orientation: at 90 / 270 svc_osd plays the lists with the font library turned back (page_program)
-    assert sorted(seen) == [0, 90, 180, 270] and set(seen.values()) == {len(picture)}, seen
+    assert sorted(seen) == [0, 90, 180, 270] and set(seen.values()) == {sum(map(len, want_rows.values()))}, seen
     print('compact cards: %s' % seen)
 
 
@@ -799,7 +866,7 @@ def test_load_row():
             row = D.load_menu(data['menu_path'], 'picture', D.RELEASE_VERSION)[load['row']]
             assert load['choices'] == row['choices'].split('|') == \
                 ['Native', 'Neutral', 'Warm', 'Cool', 'sRGB', 'User']
-            assert row['shown'] == 1 and D.key_choices(row) == load['choices'][:-1]
+            assert D.key_choices(row) == load['choices']  # every name a choice of a key
             assert load['choices'][load['built']] == row['value'] == 'Neutral'
             wpt, pidx = len(pool[0]) // W, font[('picture', o % 180)][2]
 
@@ -820,9 +887,9 @@ def test_load_row():
             d = stream[pi * db:(pi + 1) * db]
             at = d[10] << 8 | d[11]
             recs = [fields(P.VALUE_FIELDS, stream[at + 1 + k * P.VALUE_REC:][:P.VALUE_REC]) for k in range(stream[at])]
-            assert [r['row'] for r in recs if not r['track'] and r['bar']] == [load['row']], (inputs, pi)
+            assert [r['row'] for r in recs if not r['span'] and r['bar']] == [load['row']], (inputs, pi)
             f = next(r for r in recs if r['row'] == load['row'])
-            assert (f['count'], f['menu']) == (len(load['choices']) + 1, len(load['choices'])), f
+            assert (f['last'], f['menu']) == (len(load['choices']), len(load['choices'])), f
             card = next(e for e in prog['edits'] if e['row'] == load['row'] | P.COMPACT_ROW)
             on, off = upload(card['on']), upload(card['off'])
             assert set(on) == set(off) and not set(on) & set(load['slots']), (inputs, pi)
@@ -991,10 +1058,10 @@ def test_card_compact_places():
     # profile and orientation: within a step of the preset; only at the top at 0 / 90, where the rows above the item
     # come first in the plane and the origin holds no negative value, it may stand lower: never lower than its own row
     # in the menu page at that preset. Never closer to an edge than the margin
-    data, page, seen, low = D.load_all(), 'picture', 0, set()
+    data, seen, low = D.load_all(), 0, set()
     step = data['position_step']
-    items = [r['label'] for r in D.load_menu(data['menu_path'], page, D.RELEASE_VERSION) if r.get('picture') == 'yes']
-    for prof in data['panels']:
+    for prof, page in itertools.product(data['panels'], ('picture', 'colour', 'white')):
+        items = [r['label'] for r in D.load_menu(data['menu_path'], page, D.RELEASE_VERSION) if r.get('picture') == 'yes']
         for o in D.ORIENTS:
             lay, sc = P.page_layout(data, prof, o, page)
             plain = P.page_layout(data, prof, o, page, select={page: None})[1]
@@ -1003,7 +1070,8 @@ def test_card_compact_places():
                 cur, top, height = P.compact_scene(sc, label, plain)
                 if o in (180, 270):
                     cur = (P.compact_fold if o == 180 else P.compact_cut)(cur, label, top, height, cell_h)
-                places = P.box_places(data, lay, cur, o, top, height, data['style']['quick_position'])[0]
+                places = P.box_places(data, lay, cur, o, top, height, data['style']['quick_position'], P.fold_slack(lay, step))[0]
+                near = P.fold_slack(lay, step) if o == 180 else step  # the folded rows lie before the card there
                 box = P.turn_window(dict(x0=0, y0=top, x1=cur.w - 1, y1=top + height - 1, corners=''), o, cur.w, cur.h,
                                     cur.ctx['tile_w'])
                 w, h = cur.w * scale, height * scale
@@ -1014,7 +1082,7 @@ def test_card_compact_places():
                     row = D.place_view(preset, sc.w * scale, sc.h * scale, vw, vh, lay['margin'])[1] + top * scale
                     at = (prof['name'], o, label, preset, x - wx, y - wy)
                     assert abs(x - wx) <= step and min(x, y, vw - x - w, vh - y - h) >= lay['margin'], at
-                    if abs(y - wy) > step:
+                    if abs(y - wy) > near:
                         low.add((o, preset))
                         assert wy < y <= row, at
                     seen += 1
@@ -1069,7 +1137,7 @@ def test_card_short():
             assert got == list(want), (pi, key, got, want)
         for key in ('on', 'off'):
             lst = stream[f[key]:]
-            assert lst[0] == len(cards[0][key]) and all(P.SINKS[lst[1 + k * P.SEC_BYTES]] in ('winctrl', 'winctrl_b0')
+            assert lst[0] == len(cards[0][key]) and all(P.sec_what(lst[1 + k * P.SEC_BYTES])[0] in ('winctrl', 'winctrl_b0')
                                                          for k in range(lst[0])), (pi, key)
         seen += 1
     assert seen, 'no card of two heights'
@@ -1126,10 +1194,10 @@ def check_enum_table(data, stream, progs, db):
             f = fields(P.VALUE_FIELDS, e)
             n = len(en['choices'])
             if en.get('load'):
-                assert (f['row'], f['first'], f['step'], f['count'], f['menu']) == (en['row'], 0, 1, n + 1, n), pi
+                assert (f['row'], f['first'], f['step'], f['last'], f['menu']) == (en['row'], 0, 1, n, n), pi
                 continue  # names loaded one at a time: test_load_row
             assert not f['bar'], pi
-            assert (f['row'], f['first'], f['step'], f['count']) == (en['row'], 0, 1, n), pi
+            assert (f['row'], f['first'], f['step'], f['last']) == (en['row'], 0, 1, n - 1), pi
             assert not [e for e in prog['enums'] if e is not en and e['row'] != en['row'] and
                         set(e['words']) & set(en['words'])], (pi, en['label'], 'cells of another row')
             # m4-23: a label choice record (gen_osd_page label_records: the label's forms, no dash, label_scene)
@@ -1216,7 +1284,7 @@ def test_dp_variant():
         d = stream[i * db:(i + 1) * db]
         for k in range(d[9]):
             e = d[P.DIR_HEAD + k * P.SEC_BYTES:P.DIR_HEAD + (k + 1) * P.SEC_BYTES]
-            bank, off = e[fa['bank']], e[fa['off']] << 8 | e[fa['off'] + 1]
+            bank, off = P.sec_what(e[fa['what']])[1], e[fa['off']] << 8 | e[fa['off'] + 1]
             n = e[fa['len']] << 8 | e[fa['len'] + 1]
             assert off + n <= (stream.low if bank == P.STREAM_BANK else parts[bank]), (i, k, bank, off, n)
     got = {(p['page'], en['label']): en['choices'] for p in progs for en in p['enums']}

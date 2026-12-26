@@ -1721,7 +1721,7 @@ static void test_gamma_choices(void)
 	colour_gamma_cuts(cuts, COLOUR_TABLES_CHAIN_LOW);
 	CHECK(cuts[0] == 100u);
 	/* the chain with another law: its input gamma, the same output gamma */
-	for (f = COLOUR_TABLES_CHAIN; f < COLOUR_TABLES_FORMS; f++) {
+	for (f = COLOUR_TABLES_CHAIN; f < COLOUR_TABLES_HDR; f++) {
 		model_reset();
 		i = (uint8_t)(f - COLOUR_TABLES_CHAIN);
 		/* a part of another form is dropped */
@@ -1832,6 +1832,61 @@ static void test_srgb(void)
 	CHECK(!(reg_mem[COLOR_IG_CTRL_REG] & COLOR_IG_CTRL_PCM_MODE_MASK));
 }
 
+/* the port bytes of the HDR matrix, computed apart from the generator: less the identity, 1/2048 */
+static const int hdr_want[9] = { 1677, -1449, -228, -220, 149, 22, -47, -114, -42 };
+
+/* an HDR signal (design:hdr): both tables of its curve, a matrix no setting changes */
+static void test_hdr_chain(void)
+{
+	uint8_t lb[COLOUR_PCM_LATCH_NODES * 2u];
+	uint8_t f, sat;
+	unsigned int i, n, w;
+
+	for (f = COLOUR_TABLES_HDR; f < COLOUR_TABLES_FORMS; f++) {
+		uint8_t c = (uint8_t)(f - COLOUR_TABLES_HDR);
+
+		model_reset();
+		colour_sathue_forget();
+		n = 1u;
+		do {
+			memset(&work_arena, 0x5A, sizeof(work_arena));
+			n++;
+		} while (colour_srgb_load(f, false) == COLOUR_LOAD_MORE);
+		settle();
+		CHECK(n - 1u == hdr_vec_parts[c] && outside == 0u && gamma_bytes == TABLE_BYTES);
+		CHECK(latch_ptr == COLOUR_PCM_LATCH_NODES);
+		CHECK(nodes_fnv(COLOUR_RED) == hdr_vec_node_fnv[c] &&
+		      nodes_fnv(COLOUR_BLUE) == hdr_vec_node_fnv[c]);
+		for (i = 0u; i < COLOUR_PCM_LATCH_NODES; i++) {
+			lb[2u * i] = (uint8_t)latch[COLOUR_GREEN][i];
+			lb[2u * i + 1u] = (uint8_t)(latch[COLOUR_GREEN][i] >> BYTE_BITS);
+		}
+		CHECK(bytes_fnv(lb, sizeof(lb)) == hdr_vec_latch_fnv[c]);
+		i = (unsigned int)f - COLOUR_TABLES_CHAIN;
+		CHECK(bytes_fnv(ig_mem, SRGB_IG_STREAM) == srgb_vec_ig_fnv[i]);
+		for (sat = 0u; sat < 2u; sat++) {
+			colour_user[COLOUR_USER_SAT] = sat != 0u ? 0x7Fu : 0u;
+			if (matrix_prepare(f, 0xA5u) == COLOUR_MATRIX_BLANK) {
+				colour_sathue_load();
+				settle();
+			}
+			for (i = 0u; i < 9u; i++) {
+				w = (unsigned int)hdr_want[i] & 0xFFFu;
+				CHECK(mx_mem[2u * i] == (((w & 7u) << 5) | (w >> 11)) &&
+				      mx_mem[2u * i + 1u] == ((w >> 3) & 0xFFu));
+			}
+			CHECK(mx_apply_prec ==
+			      REG_VGET(P00_68_SRGB_PRECI, P00_68_SRGB_PRECI_S0_11));
+			colour_srgb_set(f);
+			colour_sathue_set();
+			settle();
+			CHECK(colour_gamma_is_on() && colour_ig_is_on() && colour_matrix_is_on());
+		}
+		colour_user[COLOUR_USER_SAT] = 0u;
+		stages_set(COLOUR_TABLES_NONE);
+	}
+}
+
 /* one saturation / hue vector: the settings, the white, the form, then the port against its bytes
  */
 static void one_turn(uint8_t n, uint8_t poison)
@@ -1909,6 +1964,7 @@ int main(void)
 {
 	test_srgb();
 	test_gamma_choices();
+	test_hdr_chain();
 	test_sathue();
 	test_fill_all_identity();
 	test_fill_one_channel_invert();

@@ -11,6 +11,7 @@
 #include "chip_fields.h"
 #include "hal/reg.h"
 #include "kernel/kshared.h"
+#include "lib/input_image.h"
 #include "lib/records.h"
 #include "ip/dbgslave/dbgslave_ci.h"
 
@@ -48,6 +49,77 @@ static void flags_clear(void)
 	late = false;
 }
 
+/*
+ * The images with the DP receiver serve two DDC/CI hosts (spec/ddcci/README.md "Channel"): the AUX
+ * block passes the I2C messages of a source on the USB-C input to DDC0, and the chip's own channel
+ * switch takes the slave from DDC1 to the host that writes there. It does not bring it back, so
+ * the firmware does; and it holds the channel while a request is served, so that a message of the
+ * other host does not take the answer. Only while 0x37 is in force: the debug protocol stays on
+ * the HDMI DDC: a laptop's commands to it raise no flag
+ */
+#if !SILMA_HDMI_ONLY
+/*
+ * polls until an answer that its host does not read is given up, 200 ms and more: a host
+ * waits 40-50 ms before it reads (DDC/CI 1.1)
+ */
+#define CH_ANSWER_POLLS 40u
+
+/* polls left until the channel is free for the next host; 0 = it is free */
+static uint8_t XDATA ch_hold;
+
+/* free: on DDC1, and the chip may switch to DDC0 */
+static void channel_free(void)
+{
+	ch_hold = 0u;
+	reg_wr(DDC_DBG_CH_SEL_REG, DDC_DBG_CH_SEL_CH_SEL_DDC1);
+	reg_set(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_ON);
+}
+
+static void channel_both(void)
+{
+	/* a reply for the host on one channel is not left for the other one */
+	reg_wr_byte(DDC_DBG_CH_CTRL, DDC_DBG_CH_CTRL_CH_SWITCH_AUTO_RST_EN_ON);
+	channel_free();
+}
+
+/* a host writes: its channel stays until the request is served, a write alone or its answer */
+static void channel_hold(void)
+{
+	reg_clr(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_MASK);
+	ch_hold = 1u;
+}
+
+/* a poll with no write open and no news */
+static void channel_idle(void)
+{
+	if (ch_hold == 0u) {
+		/* a switch for an address with no byte behind it: no request will end it */
+		if (reg_rd(DDC_DBG_CH_SEL_REG) == DDC_DBG_CH_SEL_CH_SEL_DDC0)
+			ch_hold = CH_ANSWER_POLLS;
+		return;
+	}
+	ch_hold--;
+	if (ch_hold == 0u)
+		channel_free();
+}
+
+static void channel_hdmi(void)
+{
+	reg_clr(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_MASK);
+	reg_wr_byte(DDC_DBG_CH_CTRL, REG_FIELDS_OFF);
+	reg_wr(DDC_DBG_CH_SEL_REG, DDC_DBG_CH_SEL_CH_SEL_DDC1);
+}
+
+#define channel_answer() (ch_hold = CH_ANSWER_POLLS)
+#else
+#define channel_free()   ((void)0)
+#define channel_both()   ((void)0)
+#define channel_hold()   ((void)0)
+#define channel_idle()   ((void)0)
+#define channel_hdmi()   ((void)0)
+#define channel_answer() ((void)0)
+#endif
+
 uint8_t dbgslave_to_ci(void) BANKED
 {
 	/*
@@ -75,9 +147,10 @@ uint8_t dbgslave_to_ci(void) BANKED
 	}
 	flags_clear();
 	used = false;
+	channel_both();
 	/*
-	 * 0x37, the last write: the slave answers DDC/CI from here (FF22 stays DDC1); the auto
-	 * reset of phase 05 (FF2A) empties the buffer at the first DDC/CI host write
+	 * 0x37, the last write: the slave answers DDC/CI from here; the auto reset of phase 05
+	 * (FF2A) empties the buffer at the first DDC/CI host write
 	 */
 	reg_wr(DDC_DBG_ADDR_REG, DDC_DBG_ADDR_IIC_ADDR_DDCCI);
 	return E_OK;
@@ -85,6 +158,7 @@ uint8_t dbgslave_to_ci(void) BANKED
 
 void dbgslave_to_dbg(void) BANKED
 {
+	channel_hdmi();
 	flags_clear();
 	/* DDC/CI bytes in the buffer: reset it, auto reset on a new host write, the host writes */
 	if (used)
@@ -136,6 +210,7 @@ uint8_t dbgslave_ci_poll(void) BANKED
 	reg_wr(DDC_DBG_STATUS2_REG, reg_rd(DDC_DBG_STATUS2_REG) & ST2_KEEP);
 	st = reg_rd(DDC_DBG_STATUS_REG);
 	if ((st & DDC_DBG_STATUS_SUB_I_MASK) != 0u) {
+		channel_hold();
 		dbgslave_ci_sub = reg_rd(DDC_DBG_SUB_IN_REG);
 		have = true;
 		used = true;
@@ -161,6 +236,8 @@ uint8_t dbgslave_ci_poll(void) BANKED
 		STATUS_W0C(DDC_DBG_STATUS_STOP_I_MASK);
 		used = true;
 	} else if (!late) {
+		if (!have)
+			channel_idle();
 		return have ? DBGSLAVE_CI_AGAIN : 0u; /* a write began: its STOP is still to come */
 	}
 	late = false; /* a new STOP, or none: the cleared one was the write's own */
@@ -173,6 +250,7 @@ uint8_t dbgslave_ci_poll(void) BANKED
 		if (!rd)
 			return 0u;
 		rd = false;
+		channel_free();
 		return DBGSLAVE_CI_READ;
 	}
 	have = false;
@@ -193,6 +271,7 @@ void dbgslave_ci_reply(const uint8_t XDATA *buf, uint8_t n) BANKED
 {
 	uint8_t i;
 
+	channel_answer();
 	/* reset the buffer, the MCU writes it, then the host may read it (kernel/isr_exint1.c) */
 	reg_set(DDC_DBG_BUF_CTRL_REG,
 		DDC_DBG_BUF_CTRL_RST_DATA_BUF_ON | DDC_DBG_BUF_CTRL_DATA_BUF_WEN_MCU);

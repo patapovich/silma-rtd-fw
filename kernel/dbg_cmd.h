@@ -46,10 +46,12 @@
 #define DBG_CMD_OSD_ORIENT       0x0Au
 #define DBG_CMD_OSD_ORIENT_NARGS 2u
 /*
- * DEBUG: OSD page p = OSD_PG_PAGE_* of ip/osd/osd_tiles.h: 0 menu (the first page), 1 picture, 2
- * quick card, 3 led, 4 osd (Menu), 5 settings, 6 details (Signal), 7 signal card, 8 system (Panel &
- * system); images with the audio output: 6 audio, the later ones one more; the service refuses a
- * page the image does not hold; a built page is built again
+ * DEBUG: OSD page p = OSD_PG_PAGE_* of the board's own osd_tiles.h (rtd2556t_97: no led page, the
+ * later ones one less); ip/osd/osd_tiles.h: 0 menu (the first page), 1 picture, 2 colour (Colour
+ * settings), 3 white (White balance), 4 quick card, 5 led, 6 osd (Menu), 7 settings, 8 details
+ * (Signal), 9 signal card, 10 system (Panel & system); images with the audio output: 8 audio, the
+ * later ones one more; the service refuses a page the image does not hold; a built page is built
+ * again
  */
 #define DBG_CMD_OSD_PAGE       0x0Bu
 #define DBG_CMD_OSD_PAGE_NARGS 2u
@@ -255,7 +257,7 @@
  * DEBUG: OSD_PAGE argument: highest page code (the Panel & system page of the images with the audio
  * output)
  */
-#define DBG_OSD_PAGE_MAX 0x09u
+#define DBG_OSD_PAGE_MAX 0x0Bu
 /*
  * DEBUG: OSD_BLEND argument: highest setting code (blend_opacity_low); the INT1 handler refuses a
  * higher one (svc_dbg asserts it is SVC_OSD_BLEND_LOW)
@@ -714,10 +716,23 @@
  */
 #define DBG_COLOUR_SAVE 0x1Du
 /*
- * DEBUG: COLOUR argument: highest operation code (COLOUR_SAVE); the INT1 handler refuses a higher
+ * DEBUG: COLOUR argument: the setting HDR v (0 Off, 1 On), the live value of the store, not saved
+ * (COLOUR_SAVE); a higher v: nothing done
+ */
+#define DBG_COLOUR_HDR_SET 0x1Eu
+/*
+ * DEBUG: COLOUR argument: the picture as if the HDMI source sent transfer function v (SVC_HDR_* of
+ * svc/svc.h: 0 none, 1 PQ, 2 HLG), whatever the setting HDR and the source say; COLOUR_HDR_IN_FREE
+ * = by the source again; another v: nothing done
+ */
+#define DBG_COLOUR_HDR_IN 0x1Fu
+/* DEBUG: COLOUR_HDR_IN argument: the receiver decides again */
+#define DBG_COLOUR_HDR_IN_FREE 0xFFu
+/*
+ * DEBUG: COLOUR argument: highest operation code (COLOUR_HDR_IN); the INT1 handler refuses a higher
  * one
  */
-#define DBG_COLOUR_MAX 0x1Du
+#define DBG_COLOUR_MAX 0x1Fu
 /*
  * DEBUG: eFuse read-only dump t a: the efuse read of spec/seq/dptx_init.tsv steps 25-32 with
  * address type t and start address a (any value), the 16 data bytes P24_A6..P24_B5 into

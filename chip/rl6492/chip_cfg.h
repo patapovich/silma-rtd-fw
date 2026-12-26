@@ -37,7 +37,7 @@
  * and above which the fastest time base is used. the edge the reference run row gives
  * (104.3 Hz, named by the TIME_CLK values FROM_104HZ /
  * BELOW_104HZ); not derived from a clock here. The code doubles it per slower base (52.2 Hz,
- * 26.1 Hz are its halvings, belief).
+ * 26.1 Hz are its halvings, the other edges of that row; at 24 to 60 Hz).
  */
 #define CHIP_MEAS_ONLINE_TOP_V_RATE_DHZ 1043UL
 
@@ -175,7 +175,7 @@
  * gives the picture position: capture start to display active start must last
  * CHIP_SYNC_REF_LATENCY input clocks. The reference run's initial Dt of 2.5 lines
  * is 34 clocks longer: saw the picture 34..41 px shifted on the panel
- * H axis. Per-line scaling for other modes is belief.
+ * H axis. The same count of lines holds at other H totals.
  */
 /* reference firmware steady state at N30 (spec/video/disp_plan.tsv ref_*)
  */
@@ -203,6 +203,8 @@
  * and show black; 2.65 lies inside the window of all 13 sizes looked at.
  */
 #define CHIP_SYNC_DT_UP_30 2650u
+/* 0 = only a 30-bit scale-up takes CHIP_SYNC_DT_UP_30, a 24-bit one the 3 lines */
+#define CHIP_SYNC_UP_SHORT 0
 /* the display V start keeps at least 2 input lines before the input start */
 #define CHIP_SYNC_MIN_LINES 2u
 

@@ -519,7 +519,7 @@ See `docs/disp_states.md`.
   stays off (reset state) for a full-range input without a Sharpness step, so a full-range picture is bit-identical
   to before. A Sharpness step uses the same block for its inverse matrix; `colour_csc_set()` writes both jobs.
 - YCbCr input stays out of range for now (`design:hdmi14-receiver`); the same block with a real matrix is its later
-  path. The setting is `input_range` of the settings store (saved like any value); the menu row comes later, and the debug command `C5 4A` sets
+  path. The setting is `input_range` of the settings store (saved like any value), a row of the menu page Colour settings, and the debug command `C5 4A` sets
   the live value.
 
 ## dither: the D-domain dither on for a shown picture
@@ -1050,7 +1050,7 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   are its own decoding there. The table SRAM has no second buffer, so a change between two tables takes two blanks: the stages off (for one to four
   frames the panel's own gamma, in place of the preset sRGB the preset Neutral), the parts of the new tables, the stages
   on. Every frame is of one kind. The first table goes on in one blank. Tables: 0.3 KB for the output gammas, 0.6 KB for the input gammas,
-  0.75 KB for the cut maps, in bank 7. The store saves it like any value (key change only); a menu row comes later. Images: all but DEBUG DP. Pro.
+  0.75 KB for the cut maps, in bank 7. The store saves it like any value (key change only); the menu page Colour settings has its row. Images: all but DEBUG DP. Pro.
 - **Saturation and hue** (`spec/colour/matrices.tsv` mtx_sh_*, VCP 0x8A and 0x90; `ip/colour/sathue.c`): settings 0 .. 100 that go with every
   colour preset, the user colours, the gamma choice and the Contrast. 50 / 50 = the matrix stage off, the picture unchanged.
   Saturation 0 is a grey picture, 100 is 1.5 times the chroma; a hue step is 0.6 degrees, 30 at each end. The matrix is

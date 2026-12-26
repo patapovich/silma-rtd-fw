@@ -1030,7 +1030,8 @@ uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src) BANKED
 	return set_put_value(id, v, src);
 }
 
-STATIC_ASSERT(SV_COUNT - 1u == SV_GAMMA, "the values from the input range on are the picture's");
+STATIC_ASSERT(SV_COUNT - 1u == SV_HDR && SV_HDR - 1u == SV_GAMMA,
+	      "the values from the input range to the gamma are the picture's");
 
 /* the live value @id into the saved image; 1 when that changed it (as img_defaults()) */
 static uint8_t img_one(uint8_t id)
@@ -1073,7 +1074,7 @@ static uint8_t set_put_value(uint8_t id, uint8_t v, uint8_t src)
 		else
 			set_svc.live[id] = v;
 		if (id == SV_CONTRAST || id == SV_COLOUR || id == SV_SHARPNESS ||
-		    id >= SV_INPUT_RANGE)
+		    (id >= SV_INPUT_RANGE && id <= SV_GAMMA))
 			svc_disp_values(set_svc.live);
 		else if (id == SV_LED_PICTURE || id == SV_LED_SEARCH || id == SV_LED_NOSIGNAL ||
 			 id == SV_LED_SWAP)

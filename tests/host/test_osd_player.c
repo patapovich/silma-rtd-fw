@@ -56,7 +56,7 @@ static uint8_t tile_read_cut(uint16_t off, uint8_t XDATA *dst, uint8_t n)
 #define N_COMP (sizeof(exp_comp) / sizeof(*exp_comp))
 #define N_LOAD (sizeof(exp_load) / sizeof(*exp_load))
 /* the most value indices of one walk: up, down, four jumps (gen_osd_player_expect.py walk) */
-#define WALK_MAX (2u * 255u + 4u)
+#define WALK_MAX (2u * 256u + 4u)
 
 STATIC_ASSERT(EXP_LUT_BYTES == LUT_BYTES,
 	      "the expectation and the player agree on the colour table");
@@ -258,7 +258,7 @@ static void test_edit(const struct exp_edit *x, unsigned long *most)
  * the walk of gen_osd_player_expect.py over every value of a range item: index @k of @n values,
  * menu value index @menu
  */
-static uint8_t walk_idx(unsigned int k, uint8_t n, uint8_t menu)
+static uint8_t walk_idx(unsigned int k, uint16_t n, uint8_t menu)
 {
 	if (k < n)
 		return (uint8_t)k;
@@ -303,8 +303,9 @@ static void test_walk(const struct exp_walk *x, bool edit, uint32_t want)
 	EXPECT(crc32(crcs, 8u * k) == want, "walk of row %u in program %u (%s): %u values", x->row,
 	       x->prog, edit ? "value-edit" : "list", x->count);
 	/* past the last value, and between two values of a coarser grid: refused */
-	EXPECT(osd_page_value(x->row, (uint8_t)(x->first + x->count * x->step)) == E_ARG, "%s",
-	       "walk: past the last value");
+	if (x->first + x->count * x->step <= 0xFF)
+		EXPECT(osd_page_value(x->row, (uint8_t)(x->first + x->count * x->step)) == E_ARG,
+		       "%s", "walk: past the last value");
 	if (x->step > 1u)
 		EXPECT(osd_page_value(x->row, (uint8_t)(x->first + 1u)) == E_ARG, "%s",
 		       "walk: off the value grid");
@@ -632,6 +633,7 @@ static void test_programs(void)
 static void refuse_sec(uint8_t sink, uint8_t to, uint16_t addr)
 {
 	unsigned long most;
+	uint8_t *what;
 	uint8_t s;
 	uint16_t at;
 
@@ -640,8 +642,9 @@ static void refuse_sec(uint8_t sink, uint8_t to, uint16_t addr)
 	       "osd_page_open(OSD_PG_PAGE_MENU, OSD_ORIENT_0) == E_OK");
 	for (s = 0u; s < osd_st.dir[OSD_PG_AT_NSEC]; s++) {
 		at = (uint16_t)(OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES);
-		if (osd_st.dir[at + OSD_PG_SEC_AT_SINK] == sink) {
-			osd_st.dir[at + OSD_PG_SEC_AT_SINK] = to;
+		what = &osd_st.dir[at + OSD_PG_SEC_AT_WHAT];
+		if ((*what & OSD_PG_SEC_SINK_MASK) == sink) {
+			*what = (uint8_t)((*what & (uint8_t)~OSD_PG_SEC_SINK_MASK) | to);
 			osd_st.dir[at + OSD_PG_SEC_AT_ADDR] = HI8(addr);
 			osd_st.dir[at + OSD_PG_SEC_AT_ADDR + 1u] = LO8(addr);
 		}
@@ -700,7 +703,8 @@ static void test_guards(void)
 	       "osd_page_open(OSD_PG_PAGE_MENU, OSD_ORIENT_0) == E_OK");
 	for (s = 0u; s < osd_st.dir[OSD_PG_AT_NSEC]; s++) {
 		at = (uint16_t)(OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES);
-		if (osd_st.dir[at + OSD_PG_SEC_AT_SINK] == OSD_PG_SINK_REGS) {
+		if ((osd_st.dir[at + OSD_PG_SEC_AT_WHAT] & OSD_PG_SEC_SINK_MASK) ==
+		    OSD_PG_SINK_REGS) {
 			osd_st.dir[at + OSD_PG_SEC_AT_ADDR] = HI8(OSD_PG_REGS_FIRST - 1u);
 			osd_st.dir[at + OSD_PG_SEC_AT_ADDR + 1u] = LO8(OSD_PG_REGS_FIRST - 1u);
 		}
@@ -718,7 +722,7 @@ static void test_guards(void)
 	refuse_sec(OSD_PG_SINK_LUT, OSD_PG_SINK_LUT, REG_FMAX(OSD_LUT_ADDR_INDEX) + 1u);
 	for (at = 0u; at < sizeof(lut); at++)
 		EXPECT(lut[at] == 0u, "%s", "lut[at] == 0u");
-	refuse_sec(OSD_PG_SINK_REGS, 0xFFu, OSD_PG_REGS_FIRST);
+	refuse_sec(OSD_PG_SINK_REGS, OSD_PG_SEC_SINK_MASK, OSD_PG_REGS_FIRST);
 	/* a directory with more sections than the generator makes: refused */
 	EXPECT(osd_page_open(OSD_PG_PAGES, OSD_ORIENT_0) == E_ARG, "%s",
 	       "osd_page_open(OSD_PG_PAGES, OSD_ORIENT_0) == E_ARG");
@@ -800,7 +804,9 @@ static void test_compact_look(void)
 	unsigned long most;
 	const struct exp_comp *x;
 
-	EXPECT(N_COMP == 5u * OSD_PG_ORIENTS, "%s", "five picture items at every orientation");
+	/* the picture items of the pages Picture, Colour settings and White balance */
+	EXPECT(N_COMP == (5u + 4u + 7u) * OSD_PG_ORIENTS, "%s",
+	       "every picture item at every orientation");
 	for (i = 0u; i < N_COMP; i++) {
 		x = &exp_comp[i];
 		reset_model();
@@ -1113,18 +1119,21 @@ static void test_banks(void)
 	unsigned int text = 0u;
 	unsigned long most;
 	unsigned long before;
+	uint8_t what;
 	uint8_t b;
 
 	for (i = 0u; i < N_PROG; i++) {
 		EXPECT(osd_page_open(exp_prog[i].page, exp_prog[i].orient) == E_OK, "%s", "open");
 		for (s = 0u; s < osd_st.dir[OSD_PG_AT_NSEC]; s++) {
-			b = osd_st.dir[OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES + OSD_PG_SEC_AT_BANK];
+			what = osd_st.dir[OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES +
+					  OSD_PG_SEC_AT_WHAT];
+			b = what >> OSD_PG_SEC_BANK_SHIFT;
 			EXPECT(b == OSD_TILE_STREAM_BANK || b == OSD_TILE_POOL_BANK ||
 				       (b != 0u &&
 					(b == OSD_TILE_POOL4_BANK || b == OSD_TILE_POOL7_BANK)),
 			       "program %u section %u: bank %u", i, s, b);
 			pool += b == OSD_TILE_POOL_BANK;
-			b = osd_st.dir[OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES + OSD_PG_SEC_AT_SINK];
+			b = what & OSD_PG_SEC_SINK_MASK;
 			text += b == OSD_PG_SINK_TEXT || b == OSD_PG_SINK_TEXT_TURN;
 		}
 		(void)play(&most);
@@ -1136,7 +1145,7 @@ static void test_banks(void)
 	EXPECT(osd_page_open(OSD_PG_PAGE_SIGNAL, OSD_ORIENT_0) == E_OK, "%s", "open signal");
 	for (s = 0u; s < osd_st.dir[OSD_PG_AT_NSEC]; s++) {
 		at = (uint16_t)(OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES);
-		osd_st.dir[at + OSD_PG_SEC_AT_BANK] = 0xFFu;
+		osd_st.dir[at + OSD_PG_SEC_AT_WHAT] |= (uint8_t)~OSD_PG_SEC_SINK_MASK;
 	}
 	osd_st.sec = 0u;
 	sec_begin();

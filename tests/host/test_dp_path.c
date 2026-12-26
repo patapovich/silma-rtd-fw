@@ -1209,10 +1209,22 @@ static void test_edid(void)
 
 	/* audio on: its blocks stand in front of the HDMI block */
 	for (i = 0u; i < 256u; i++)
-		in[i] = edid_feat_byte(board_edid, &board_edid_audio, (uint8_t)i);
+		in[i] = edid_feat_byte(board_edid, board_edid_feat, EDID_FEAT_AUDIO, (uint8_t)i);
 	edid_sum();
 	EXPECT(in[0x99] == 0x67u && in[0x82] == 0x21u, "%s", "audio: the HDMI block has moved");
 	edid_copy("audio", 0x99u, 8u);
+
+	/* HDR on, without and with audio: its blocks go with the HDMI block behind them */
+	for (i = 0u; i < 256u; i++)
+		in[i] = edid_feat_byte(board_edid, board_edid_feat, EDID_FEAT_HDR, (uint8_t)i);
+	edid_sum();
+	EXPECT(in[0x91] == 0xE3u && in[0x95] == 0xE3u && in[0x99] == 0x67u, "%s", "HDR blocks");
+	edid_copy("hdr", 0x91u, 16u);
+	for (i = 0u; i < 256u; i++)
+		in[i] = edid_feat_byte(board_edid, board_edid_feat, EDID_FEAT_AUDIO | EDID_FEAT_HDR,
+				       (uint8_t)i);
+	edid_sum();
+	edid_copy("audio and hdr", 0x99u, 16u);
 
 	/* a second vendor block behind it (design:vrr) stays */
 	memcpy(in, board_edid, sizeof(board_edid));

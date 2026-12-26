@@ -5,19 +5,30 @@ The panel is SDR (8 bits per component, an SDR peak luminance and a gamut near s
 the setting **HDR = On** it accepts an HDR signal (PQ or HLG transfer, BT.2020 colorimetry) and maps it into the
 panel's SDR range in the display colour stages (design:colour). With **HDR = Off** (the default, USER
 2026-12-17) nothing changes from today: the EDID advertises no HDR, a source sends SDR, and the colour stages stay as
-the colour service sets them. Status: the tone-map curves are computed and load bit-exactly (DEBUG proof command
-`C5 49 08`); the setting, the receiver part and the EDID blocks are spec only.
+the colour service sets them. Status: the setting (`hdr` of `spec/settings/values.tsv`), the EDID blocks, the read of the
+DRM InfoFrame and the chain are in every image with the user colours and an audio output (`lib/colour_image.h`
+`SILMA_HDR_IN`: no LAB, no DEBUG DP image); no menu row sets it yet. The packet memory is a belief until an HDR source has
+sent to the board (OF-HDR-SLOT).
 
 ## The setting
 
 | value | EDID | receiver | colour stages |
 |---|---|---|---|
 | Off (default) | as today: no HDR static metadata block, no colorimetry block | DRM InfoFrame not read | as for any SDR input |
-| On | both blocks below; luminance bytes only once measured (below) | DRM InfoFrame and AVI colorimetry read in every pass | tone map table and gamut matrix while the source says PQ or HLG; SDR tables otherwise |
+| On | both blocks below; luminance bytes only once measured (below) | DRM InfoFrame read in every packet look (130 ms) | the linear-light chain of the transfer function while the source says PQ or HLG; the SDR picture otherwise |
 
 The menu row (Picture, "HDR": Off / On) belongs to the menu owners (spec/menu); a change of the setting changes the
 EDID, so it ends with the hot-plug pulse of an EDID change, as any other EDID setting. With On and a source that
 sends SDR (EOTF 0 or no DRM InfoFrame), the picture is the SDR picture.
+
+The picture of an HDR signal: the chain below is the whole colour path. The colour preset, the gamma choice, Contrast,
+saturation, hue and the user colours do not act on it and come back with the next SDR signal: their values are measured
+against an SDR white, and the chain needs every code up to the panel's peak. White is D65. The input range and Sharpness act
+as always, before the chain. A change of the transfer function is no input event: the picture stays and the tables change in
+two blanks with the panel's own gamma between them, as another gamma choice does.
+
+The USB-C / DP input: its EDID copy leaves both blocks out with the HDMI block (`ip/ddc/ddc_dp.c`), because the DP receiver
+reads no HDR metadata. An HDMI input that is not shown keeps its transfer function for the moment it is.
 
 ## DRM InfoFrame (Dynamic Range and Mastering)
 
@@ -41,8 +52,8 @@ InfoFrames stop. Silma takes "no DRM InfoFrame for 2 s" as SDR (the same rule).
 ## AVI InfoFrame colorimetry
 
 Two fields beside the ones of `spec/video/avi_fields.tsv`: data byte 2 bits 7:6 (C1:C0, 11 = extended) and data
-byte 3 bits 6:4 (EC2:EC0, 101 = BT.2020 Y'CC, 110 = BT.2020 RGB or YCbCr). BT.2020 selects the gamut matrix
-BT.2020 -> panel; any other colorimetry keeps the SDR matrix. Rows go to avi_fields.tsv with the code that reads them.
+byte 3 bits 6:4 (EC2:EC0, 101 = BT.2020 Y'CC, 110 = BT.2020 RGB or YCbCr). They are not read: PQ and HLG are
+defined with BT.2020 primaries, so the transfer function alone selects the gamut matrix BT.2020 -> panel.
 
 ## Receiver capture (open: OF-HDR-SLOT)
 
@@ -62,9 +73,9 @@ Packet memory (belief until the bench reads a known DRM InfoFrame, OF-HDR-SLOT):
 
 The status byte holds the error flags of the packet (bits 4:0 a two-bit BCH error in the header or in one of the four
 blocks, bit 5 a checksum error); the type byte is not stored (packet memory map). Port 0x00
-bit 6 (pis3) is set when a slot 3 packet arrives and is cleared by writing 1: the reader
-clears it, waits three frames and then reads the slot, so a source that stopped sending is seen as stopped; a
-source that ends HDR sends EOTF 0. The deep colour code of the General Control Packet is P02.B4.
+bit 6 (pis3) is set when a slot 3 packet arrives and is cleared by writing 1: the look
+reads and clears it, then reads the slot when it was set (`spec/seq/rx_pkt_watch.tsv` steps 14-19), so a source that stopped
+sending is seen as stopped; a source that ends HDR sends EOTF 0. The deep colour code of the General Control Packet is P02.B4.
 
 ## Bit depth (OF-HDR-DEPTH)
 
@@ -82,7 +93,9 @@ Two extended-tag data blocks in the CTA extension (the padding of spec/edid_m0.m
 |---|---|---|
 | HDR static metadata | `E3 06 0D 01` | tag 7, length 3, extended tag 6; EOTF byte: SDR gamma (bit 0), PQ (bit 2), HLG (bit 3); static metadata type 1 (bit 0) |
 | HDR static metadata, luminance | +3 bytes, length 6 | desired max luminance, max frame-average, min luminance (CTA coded values) of the panel: only from a meter reading of the panel (11:43); without it the bytes are left out and the source uses its default |
-| colorimetry | `E3 05 C0 00` | tag 7, length 3, extended tag 5; BT2020RGB (byte 3 bit 7), BT2020YCC (bit 6) |
+| colorimetry | `E3 05 80 00` | tag 7, length 3, extended tag 5; BT2020RGB (byte 3 bit 7). BT2020YCC (bit 6) stays 0 while the receiver takes RGB only |
+
+They stand behind the audio blocks and in front of the HDMI block (`board/<board>/edid_feat.c`).
 
 ## Colour stages (design:colour)
 
@@ -122,6 +135,11 @@ The curves (`spec/colour/curves.tsv`, tools/gen_colour_curves.py, `ip/colour/col
   follows from the matrix's whole-code result through the curve's nodes (the order matrix -> output gamma:
   ). Both chains and both forms of the command give the computed values on the bench patterns.
 
+The chain of the setting (`ip/colour/srgb.c`, `ip/colour/sathue.c`): the linear-light chain below in the form of the preset
+sRGB: the same input gamma tables, the output gamma as runs of steps (`hdr_og()` of tools/gen_colour_curves.py, at most one
+code off as every table) and the matrix with D65 kept as white, scaled so that no channel passes 1.0
+(`COLOUR_HDR_MATRIX`). 855 bytes for both curves.
+
 The linear-light chain (the second stage of plan a), all three tables of the PCM form (`spec/colour/pipe.tsv` ig_*,
 matrix_*, pcm_latch_*; `spec/colour/curves.tsv` lin_*):
 
@@ -151,4 +169,6 @@ matrix_*, pcm_latch_*; `spec/colour/curves.tsv` lin_*):
 - Receiver: a source sends the DRM InfoFrame with a known EOTF and luminance; a DEBUG copy of the slot memory equals
   it (closes OF-HDR-SLOT). The bench Pi cannot be that source: its HDMI output (Pi 3 A+, vc4 KMS) has no HDR
   metadata, colorimetry or bit depth property; a Pi 4 / Pi 5, a MiSTer or a PC can.
+- The chain of the setting: `C5 49 1F v` (COLOUR_HDR_IN, DEBUG images) publishes the transfer function v by hand; the path from
+  there on is that of a source, and the D CRC follows from the generator's tables (`--hdr`, `--ig`).
 - EDID: host test of the generated EDID with On / Off; the bench reads the EDID back.

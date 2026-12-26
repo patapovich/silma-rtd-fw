@@ -98,10 +98,12 @@ def gen_h(d):
             '/* bytes of one table: taps x phases words of two bytes (spec/video/scaler_coef.tsv) */\n'
             '#define SCALER_COEF_TAPS %du\n#define SCALER_COEF_PHASES %du\n'
             '#define SCALER_COEF_TABLE_BYTES (SCALER_COEF_TAPS * SCALER_COEF_PHASES * 2u)\n'
+            '/* phase p = p / SCALER_COEF_PHASE_DEN of a pixel; the taps of a phase sum to the unit */\n'
+            '#define SCALER_COEF_PHASE_DEN %du\n#define SCALER_COEF_UNIT %du\n'
             '/* tables the port loads (P00.35 wr_table2 = TABLE1, TABLE2), each with scaler_coef_table */\n'
             '#define SCALER_COEF_TABLES %du\n\n'
             'extern const uint8_t CODE scaler_coef_table[SCALER_COEF_TABLE_BYTES];\n\n#endif /* %s */\n'
-            % (d['lanczos_a'], GUARD, GUARD, d['taps'], d['phases'], d['tables'], GUARD)), n
+            % (d['lanczos_a'], GUARD, GUARD, d['taps'], d['phases'], d['phase_den'], d['unit'], d['tables'], GUARD)), n
 
 
 def gen_c(d, table):

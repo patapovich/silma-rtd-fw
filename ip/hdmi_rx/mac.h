@@ -47,6 +47,12 @@
 #define HDMIRX_PKT_AVMUTE 0x04u /* (software code): AV mute set by the source */
 #define HDMIRX_PKT_HDMI   0x08u /* (software code): HDMI flag set (clear = DVI) */
 
+/* hdmirx_mac_hdr results (interface codes) */
+#define HDMIRX_HDR_SDR       0u /* also every reserved transfer function */
+#define HDMIRX_HDR_PQ        1u
+#define HDMIRX_HDR_HLG       2u
+#define HDMIRX_HDR_NO_PACKET 0xFFu /* no whole DRM InfoFrame came */
+
 /*
  * hdmirx_mac_colour_depth(): bits per component (HDMI 1.4b general control packet colour depth;
  * reported in bits, 0 = unknown)
@@ -79,6 +85,7 @@ void hdmirx_mac_de_only(void);
 void hdmirx_mac_sync_invert(bool h, bool v);
 uint8_t hdmirx_mac_sync_signs(void);
 uint8_t hdmirx_mac_packet_watch(void) BANKED;
+uint8_t hdmirx_mac_hdr(void) BANKED;
 void hdmirx_mac_ced_start(uint16_t rate_mhz);
 void hdmirx_mac_ced_rearm(void);
 void hdmirx_mac_ced_stop(void);

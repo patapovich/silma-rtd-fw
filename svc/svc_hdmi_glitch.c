@@ -19,22 +19,46 @@
 #include "svc/rx_timing.h"
 #include "svc/svc_hdmi_hr.h"
 #include "svc/hr2.h"
+#include "lib/settings_values.h"
 #include "svc/svc_hdmi_lab.h"
 #include "svc/svc_hdmi_glitch.h"
+
+/* the next source starts as SDR */
+#if !SILMA_HDR_IN
+#define GLITCH_HDR() ((void)0)
+#define HDR_FORGET() ((void)0)
+#elif SILMA_STUDY
+#define HDR_FORGET()                                    \
+	do {                                            \
+		if (SVC_IN_HDMI.hdr_held == 0u)         \
+			SVC_IN_HDMI.hdr = SVC_HDR_NONE; \
+	} while (0)
+#else
+#define HDR_FORGET() (SVC_IN_HDMI.hdr = SVC_HDR_NONE)
+#endif
+#if SILMA_HDR_IN
+#define GLITCH_HDR() glitch_hdr()
+#endif
+
+#define MUTE_CLEAR_BITS 3u /* two counts share a byte: XDATA is short */
+#define HDR_MISS_BITS   5u /* the rest of the byte */
+STATIC_ASSERT((AVMUTE_CLEAR_CHECKS >> MUTE_CLEAR_BITS) == 0u, "the checks fit gl.mute_clear");
 
 static struct {
 	struct pop_vote vote; /* debounce of the watch pops (RXS_LOCKED) */
 	uint16_t t_pop;       /* tick of the newest watch pop, good or bad */
 	uint8_t nok;          /* pops on the held timing in RXS_GLITCH */
 	uint8_t range_seen;   /* MEASURE_RANGE_* bits seen at the last look */
-	bool shown;         /* svc_disp armed its faults (EV_DISP_ARMED): they count as triggers */
-	uint8_t trig;       /* HR2_TRIG_* of the last trigger seen (HR2 DB1F at the glitch entry) */
-	bool hdmi;          /* the published input is HDMI: the packet watch runs */
-	uint16_t t_pkt;     /* tick of the last packet-watch look */
-	uint8_t pkt_seen;   /* HDMIRX_PKT_AVI / _GCP seen since the timing was published */
-	uint8_t pkt_trig;   /* HR2_TRIG_FORMAT / _PACKET of the last look, 0 = clean */
-	uint8_t mute_clear; /* looks in a row with the AV mute clear while SVC_IN_HDMI.avmute */
-	uint8_t mute_count; /* AV mute entries since boot (HR2 DB3E, saturating) */
+	bool shown;       /* svc_disp armed its faults (EV_DISP_ARMED): they count as triggers */
+	uint8_t trig;     /* HR2_TRIG_* of the last trigger seen (HR2 DB1F at the glitch entry) */
+	bool hdmi;        /* the published input is HDMI: the packet watch runs */
+	uint16_t t_pkt;   /* tick of the last packet-watch look */
+	uint8_t pkt_seen; /* HDMIRX_PKT_AVI / _GCP seen since the timing was published */
+	uint8_t pkt_trig; /* HR2_TRIG_FORMAT / _PACKET of the last look, 0 = clean */
+	uint8_t mute_clear : MUTE_CLEAR_BITS; /* looks in a row: mute clear, avmute set */
+	/* cppcheck-suppress unusedStructMember ; only an image with the setting HDR counts */
+	uint8_t hdr_miss : HDR_MISS_BITS;  /* looks in a row without a DRM InfoFrame */
+	uint8_t mute_count;                /* AV mute entries since boot (HR2 DB3E, saturating) */
 	uint8_t avi_now[HDMIRX_AVI_BYTES]; /* AVI bytes of the newest look */
 } XDATA gl;
 
@@ -43,6 +67,7 @@ static void glitch_unmute(void)
 {
 	SVC_IN_HDMI.avmute = false;
 	gl.mute_clear = 0u;
+	HDR_FORGET();
 }
 
 static void glitch_tell(void)
@@ -94,7 +119,7 @@ void svc_hdmi_glitch_shown(bool shown) BANKED
 }
 
 /**
- * svc_hdmi_glitch_unmute() - forget the AV mute of the source
+ * svc_hdmi_glitch_unmute() - forget the AV mute and the transfer function of the source
  *
  * On a loss (another source may come) and on a DVI input. No event: the caller's EV_IN_LOST or
  * EV_IN_TIMING already forces the background, svc_disp reads svc_in.avmute when it shows.
@@ -105,6 +130,72 @@ void svc_hdmi_glitch_unmute(void) BANKED
 {
 	glitch_unmute();
 }
+
+#if SILMA_HDR_IN
+/* (a sink keeps the last values for about 2 s): then the input is SDR again */
+#define HDR_MISS_LOOKS (HDR_KEEP_MS / PKT_WATCH_MS)
+STATIC_ASSERT((HDR_MISS_LOOKS >> HDR_MISS_BITS) == 0u, "the looks fit gl.hdr_miss");
+STATIC_ASSERT(HDMIRX_HDR_SDR == SVC_HDR_NONE && HDMIRX_HDR_PQ == SVC_HDR_PQ &&
+		      HDMIRX_HDR_HLG == SVC_HDR_HLG,
+	      "the codes of the MAC are those of svc_in");
+
+#if SILMA_DP
+#define HDR_PUBLISH()                                 \
+	do {                                          \
+		if (svc_input_hdmi_counts())          \
+			svc_in.hdr = SVC_IN_HDMI.hdr; \
+	} while (0)
+#else
+#define HDR_PUBLISH() ((void)0)
+#endif
+
+/* a forced transfer function (C5 49 1F) stays */
+#if SILMA_STUDY
+#define HDR_IS_HELD() (SVC_IN_HDMI.hdr_held != 0u)
+#else
+#define HDR_IS_HELD() false
+#endif
+
+/* the body of svc_hdmi_glitch_hdr() */
+static void glitch_hdr(void)
+{
+	uint8_t v;
+
+	/* cppcheck-suppress knownConditionTrueFalse ; only a study image holds it */
+	if (HDR_IS_HELD())
+		return;
+	v = svc_set_get(SV_HDR); /* Off = 0 = SVC_HDR_NONE */
+	if (v != 0u) {
+		v = hdmirx_mac_hdr();
+		if (v != HDMIRX_HDR_NO_PACKET) {
+			gl.hdr_miss = 0u;
+		} else if (gl.hdr_miss < HDR_MISS_LOOKS) {
+			gl.hdr_miss++;
+			return;
+		}
+		if (v == HDMIRX_HDR_NO_PACKET)
+			v = SVC_HDR_NONE;
+	}
+	if (SVC_IN_HDMI.hdr == v)
+		return;
+	SVC_IN_HDMI.hdr = v;
+	HDR_PUBLISH();
+	k_post(SVC_SET, EV_SET_PICTURE);
+}
+
+/**
+ * svc_hdmi_glitch_hdr() - the transfer function of the source into SVC_IN_HDMI.hdr (design:hdr)
+ *
+ * With the setting HDR Off nothing is read or written. A change is no glitch: the picture stays
+ * and svc_disp_pic changes its colour stages (EV_SET_PICTURE).
+ *
+ * Context: main (svc_hdmi: at a publish, then in every packet look).
+ */
+void svc_hdmi_glitch_hdr(void) BANKED
+{
+	glitch_hdr();
+}
+#endif
 
 /*
  * AV mute of one look (see spec/seq/rx_pkt_watch.tsv; @bits: HDMIRX_PKT_*): SVC_IN_HDMI.avmute and
@@ -214,6 +305,7 @@ static uint8_t glitch_pkt_look(void)
 		gl.pkt_trig = HR2_TRIG_PACKET;
 	gl.pkt_seen |= bits & (HDMIRX_PKT_AVI | HDMIRX_PKT_GCP);
 	glitch_avmute(bits);
+	GLITCH_HDR();
 	return gl.pkt_trig;
 }
 

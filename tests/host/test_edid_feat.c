@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Host test of lib/edid_feat with the board's real table and audio blocks: a sink's view of the
- * result. The base block is unchanged; the extension is walked block by block: the
- * same blocks as before in the same order plus one LPCM audio block and one speaker block, the
+ * Host test of lib/edid_feat with the board's real table, audio and HDR blocks: a sink's view of
+ * the result. The base block is unchanged; the extension is walked block by block: the
+ * same blocks as before in the same order plus those of each feature set, the
  * timings unchanged behind them, the flags byte with basic audio, room left for the checksum.
  */
 #include <stdint.h>
@@ -20,7 +20,7 @@
 static uint8_t out[EDID_SIZE];
 
 /* the copy loop of ip/ddc/ddc_feat.c, with the checksum of each block */
-static void build(void)
+static void build(uint8_t feat)
 {
 	uint8_t sum = 0;
 	unsigned int i;
@@ -30,7 +30,7 @@ static void build(void)
 			sum = 0;
 		out[i] = i == EDID_CTA_SUM_AT ?
 				 (uint8_t)(0u - sum) :
-				 edid_feat_byte(board_edid, &board_edid_audio, (uint8_t)i);
+				 edid_feat_byte(board_edid, board_edid_feat, feat, (uint8_t)i);
 		sum = (uint8_t)(sum + out[i]);
 	}
 	EXPECT(sum == 0u, "extension checksum %02X", sum);
@@ -41,7 +41,7 @@ static void test_base(void)
 	EXPECT(memcmp(out, board_edid, EDID_CTA_AT) == 0, "base block changed");
 }
 
-static void test_blocks(void)
+static void test_blocks(uint8_t feat)
 {
 	const uint8_t *old = board_edid + EDID_CTA_AT;
 	const uint8_t *new = out + EDID_CTA_AT;
@@ -49,6 +49,11 @@ static void test_blocks(void)
 	unsigned int o = 4;
 	unsigned int audio = 0;
 	unsigned int speaker = 0;
+	unsigned int hdr = 0;
+	unsigned int o_end;
+	unsigned int colour = 0;
+	unsigned int on = (feat & EDID_FEAT_AUDIO) ? 1u : 0u;
+	unsigned int hon = (feat & EDID_FEAT_HDR) ? 1u : 0u;
 
 	while (n < new[2]) {
 		unsigned int len = 1u + CTA_LEN(new[n]);
@@ -64,6 +69,15 @@ static void test_blocks(void)
 			EXPECT(len == 4u && new[n + 1] == 1u && new[n + 2] == 0u &&
 				       new[n + 3] == 0u,
 			       "front left / right");
+		} else if (CTA_TAG(new[n]) == 7u && new[n + 1] == 6u) {
+			/* SDR gamma, PQ, HLG; static metadata type 1; no luminance bytes */
+			hdr++;
+			EXPECT(len == 4u && new[n + 2] == 0x0Du && new[n + 3] == 0x01u,
+			       "HDR static metadata");
+		} else if (CTA_TAG(new[n]) == 7u && new[n + 1] == 5u) {
+			colour++;
+			EXPECT(len == 4u && new[n + 2] == 0x80u && new[n + 3] == 0x00u,
+			       "colorimetry: BT.2020 RGB alone");
 		} else {
 			EXPECT(o < old[2] && memcmp(new + n, old + o, len) == 0,
 			       "block at %u is the old one at %u", n, o);
@@ -72,19 +86,27 @@ static void test_blocks(void)
 		n += len;
 	}
 	EXPECT(n == new[2] && o == old[2], "blocks end at the timings: %u / %u", n, o);
-	EXPECT(audio == 1u && speaker == 1u, "%u audio, %u speaker blocks", audio, speaker);
-	EXPECT(new[3] == (old[3] | 0x40u) && (old[3] & 0x40u) == 0u, "flags %02X", new[3]);
+	EXPECT(audio == on && speaker == on && hdr == hon && colour == hon,
+	       "set %u: %u audio, %u speaker, %u HDR, %u colorimetry blocks", feat, audio, speaker,
+	       hdr, colour);
+	EXPECT(new[3] == (old[3] | (on != 0u ? 0x40u : 0u)) && (old[3] & 0x40u) == 0u, "flags %02X",
+	       new[3]);
 	EXPECT(memcmp(new + n, old + o, 127u - n) == 0, "timings and padding moved as they were");
+	o_end = o;
 	for (; o < 127u; o++) {
-		if (o >= 127u - board_edid_audio.len)
+		if (o >= 127u - (n - o_end))
 			EXPECT(old[o] == 0u, "byte %02X of the table was lost", o);
 	}
 }
 
 int main(void)
 {
-	build();
-	test_base();
-	test_blocks();
+	uint8_t feat;
+
+	for (feat = 0u; feat < 1u << EDID_FEATS; feat++) {
+		build(feat);
+		test_base();
+		test_blocks(feat);
+	}
 	return expect_summary("test_edid_feat");
 }

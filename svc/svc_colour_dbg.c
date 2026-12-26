@@ -18,7 +18,9 @@
 #include "lib/settings_values.h"
 #include "svc/svc.h"
 
-STATIC_ASSERT(DBG_COLOUR_MAX - DBG_COLOUR_SAVE == 0u &&
+STATIC_ASSERT(DBG_COLOUR_MAX - DBG_COLOUR_HDR_IN == 0u &&
+		      DBG_COLOUR_HDR_IN - DBG_COLOUR_HDR_SET - 1u == 0u &&
+		      DBG_COLOUR_HDR_SET - DBG_COLOUR_SAVE - 1u == 0u &&
 		      DBG_COLOUR_SAVE - DBG_COLOUR_HUE - 1u == 0u &&
 		      DBG_COLOUR_HUE - DBG_COLOUR_SAT - 1u == 0u &&
 		      DBG_COLOUR_SAT - DBG_COLOUR_GAMMA - 1u == 0u &&
@@ -448,6 +450,23 @@ static void hdr_lin(uint8_t v)
 		sync_start(); /* the matrix port did not answer: the two curves in the blank */
 }
 
+/*
+ * C5 49 COLOUR_HDR_IN v (design:hdr "Proofs"): the published transfer function by hand, the path
+ * from there on is that of a source. A plain function
+ */
+static void hdr_in(uint8_t v)
+{
+	svc_in.hdr_held = 0u;
+	if (v == DBG_COLOUR_HDR_IN_FREE)
+		v = SVC_HDR_NONE;
+	else if (v <= SVC_HDR_HLG)
+		svc_in.hdr_held = 1u;
+	else
+		return;
+	svc_in.hdr = v;
+	k_post(SVC_SET, EV_SET_PICTURE);
+}
+
 void svc_colour_dbg(uint8_t op, uint8_t v) BANKED
 {
 	if (op == DBG_COLOUR_IG) {
@@ -507,6 +526,10 @@ void svc_colour_dbg(uint8_t op, uint8_t v) BANKED
 		setting(SV_HUE, v);
 	} else if (op == DBG_COLOUR_SAVE) {
 		save(v);
+	} else if (op == DBG_COLOUR_HDR_SET) {
+		setting(SV_HDR, v);
+	} else if (op == DBG_COLOUR_HDR_IN) {
+		hdr_in(v);
 	} else if (op >= DBG_COLOUR_CB_IDX) {
 		/* OF-COLOUR-CB-ORDER: one byte of the gain / offset port, at once */
 		if (op == DBG_COLOUR_CB_IDX)

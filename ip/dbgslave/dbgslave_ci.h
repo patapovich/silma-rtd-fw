@@ -37,7 +37,8 @@
  * (interrupts back on); so does a C5 05 pause (the address is parked). Else flags cleared and the
  * address 0x37 last; the buffer is kept (a 0x35 reply not read yet survives a turn without DDC/CI
  * traffic; phase 05's auto reset empties it at the first DDC/CI host write). The channel (FF22)
- * stays DDC1.
+ * stays DDC1; in the images with the DP receiver the chip switches it to DDC0 when a host writes
+ * there (over the AUX channel of the USB-C input), and it is back on DDC1 after each request.
  * Return: E_OK when CI is in force, E_BUSY when a 0x35 command is open and the debug protocol
  * stays (try again at a later tick).
  * Context: main context, not inside a C5 05 pause; BANKED: code bank 6.
@@ -48,7 +49,7 @@ uint8_t dbgslave_to_ci(void) BANKED;
  * dbgslave_to_dbg() - switch slave 0 back to the debug protocol (0x35)
  *
  * Flags cleared, the buffer reset when a DDC/CI host wrote or read in this turn, interrupts
- * STOP_I + SUB_I on, the address 0x35 last (rule R4).
+ * STOP_I + SUB_I on, the address 0x35 last (rule R4), on DDC1 only in every image.
  * Context: main context, mode CI; BANKED: code bank 6.
  */
 void dbgslave_to_dbg(void) BANKED;

@@ -19,7 +19,8 @@
 
 /*
  * each switch flag is polled every 5 us for 10 ms: the wait of the power table (the trace
- * logs no reads, so the HDMI groups' order is mirrored with a longer bound). The bound is
+ * logs no reads, so the HDMI groups' order is mirrored with a longer bound; both flags rise,
+ *). The bound is
  * the millisecond tick, not a count of polls: a count runs long wherever a poll costs more than
  * its 5 us wait (ucsim: 1.4 s for 2000 polls, the main loop's check-in withheld; m4-30)
  */

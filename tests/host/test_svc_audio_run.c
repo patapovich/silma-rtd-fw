@@ -824,6 +824,8 @@ static void test_dark(void)
 }
 
 /* the store hands its values over (svc/svc_set.c values_out(), set_put_value()) */
+static uint8_t hdr_on;
+
 static void setting(uint8_t audio, uint8_t vol, uint8_t mute)
 {
 	static uint8_t live[SV_COUNT];
@@ -832,6 +834,7 @@ static void setting(uint8_t audio, uint8_t vol, uint8_t mute)
 	live[SV_AUDIO] = audio;
 	live[SV_VOLUME] = vol;
 	live[SV_AUDIO_MUTE] = mute;
+	live[SV_HDR] = hdr_on;
 	svc_audio_values(live);
 }
 
@@ -918,6 +921,35 @@ static void test_edid(void)
 	run_ms(300u);
 	EXPECT(hpd && edid == EDID_FEAT_AUDIO && timer == 0u && dac == AUD_OUT_OFF,
 	       "C5 48 03: EDID %02X, timer %u", edid, timer);
+}
+
+/* design:hdr: the setting HDR changes the EDID with a pulse and leaves the audio output alone */
+static void test_hdr(void)
+{
+	uint8_t restarts;
+
+	fresh();
+	hdr_on = 1u;
+	setting(0u, 50u, 0u);
+	run_ms(20u);
+	EXPECT(hpd == !SILMA_HDR_IN && edid == (SILMA_HDR_IN ? EDID_FEAT_HDR : 0u),
+	       "On: hot-plug %u, EDID %02X", hpd, edid);
+	run_ms(500u);
+	EXPECT(hpd && edid_runs == SILMA_HDR_IN && dac == AUD_OUT_OFF && timer == 0u,
+	       "On: %u EDID copies, DAC %u", edid_runs, dac);
+	/* with audio on: both, one set-up of the output */
+	setting(AUD_SET_ON, 50u, 0u);
+	run_ms(1500u);
+	EXPECT(edid == (SILMA_HDR_IN ? (EDID_FEAT_AUDIO | EDID_FEAT_HDR) : EDID_FEAT_AUDIO) && hpd,
+	       "both: EDID %02X", edid);
+	restarts = run.restarts;
+	hdr_on = 0u;
+	setting(AUD_SET_ON, 50u, 0u);
+	run_ms(500u);
+	EXPECT(edid == EDID_FEAT_AUDIO && hpd && dac != AUD_OUT_OFF && run.restarts == restarts,
+	       "Off: EDID %02X, DAC %u, %u set-ups", edid, dac, run.restarts);
+	setting(0u, 0u, 0u);
+	run_ms(1000u);
 }
 
 #if SILMA_DP
@@ -1017,6 +1049,7 @@ static void test_all(void)
 	test_idle();
 	test_setting();
 	test_edid();
+	test_hdr();
 	test_start();
 	test_volumes();
 	test_rate();

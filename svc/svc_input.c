@@ -508,7 +508,7 @@ uint8_t svc_input_glitch_old(void) BANKED
  * INT1 handler (kernel/int1_dp.h: k_in_req = s + 1, only while no request waits). A request of
  * main context replaces one that waits.
  *
- * Context: main.
+ * Context: main (the firmware menu, the DDC/CI service).
  */
 void svc_input_select(uint8_t sel) BANKED
 {
@@ -654,7 +654,7 @@ uint8_t svc_input_dp_retrain(void) BANKED
  * (HDMI before any): never none, so the lines show no dash (spec/osd/README.md "Input rows in DP
  * builds"). The select taken counts (a request still in k_in_req does not).
  *
- * Context: main (the OSD service's live pass).
+ * Context: main (the OSD service's live pass, the DDC/CI service).
  *
  * Return: SVC_NAMED_HDMI or SVC_NAMED_DP (the choice index of the input's name).
  */

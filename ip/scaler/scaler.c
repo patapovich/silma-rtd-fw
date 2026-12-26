@@ -753,17 +753,56 @@ static void mem_geometry(uint16_t w, uint16_t h)
 }
 
 #if CHIP_REGS_ANY_STATE
+/* unit / phase_den (spec/video/scaler_coef.tsv): weight a V phase moves to the next line */
+#define SD_V_STEP (SCALER_COEF_UNIT / SCALER_COEF_PHASE_DEN)
+
+/* sd_coef_put() - one word into the port of the scale-down filter, low byte first */
+static void sd_coef_put(uint16_t w)
+{
+	reg_wr(SCALER_SD_COEF_DATA_REG, LO8(w));
+	reg_wr(SCALER_SD_COEF_DATA_REG, HI8(w));
+}
+
+/*
+ * sd_coef_load() - both filter tables of the scale-down, which came up with two wrong rows in one
+ * start: H = Silma's own 4-tap filter of the scale-up, V = linear between two
+ * lines, phase p = p / SCALER_COEF_PHASE_DEN of a line; the chip mirrors the other half
+ */
+static void sd_coef_load(void)
+{
+	uint8_t i;
+
+	reg_wr(SCALER_SD_COEF_CTRL_REG,
+	       SCALER_SD_COEF_CTRL_WR_EN_ON | SCALER_SD_COEF_CTRL_WR_TABLE2_TABLE1);
+	for (i = 0u; i < SCALER_COEF_TABLE_BYTES; i++)
+		reg_wr(SCALER_SD_COEF_DATA_REG, scaler_coef_table[i]);
+	reg_wr(SCALER_SD_COEF_CTRL_REG,
+	       SCALER_SD_COEF_CTRL_WR_EN_ON | SCALER_SD_COEF_CTRL_WR_TABLE2_TABLE2);
+	for (i = 0u; i < SCALER_COEF_PHASES; i++)
+		sd_coef_put((uint16_t)i * SD_V_STEP);
+	for (i = 0u; i < SCALER_COEF_PHASES; i++)
+		sd_coef_put(SCALER_COEF_UNIT - (uint16_t)i * SD_V_STEP);
+	reg_wr(SCALER_SD_COEF_CTRL_REG, REG_FIELDS_OFF);
+}
+
 /*
  * what the writes below leave as they find it, as loader/first_scale.c has it: the entries of the
  * scale-up port without a use here hold any value and an old one of them breaks the picture; the
  * line buffer's self-test can hold it black until its reset bit was 1 once, mem_geometry() takes
- * the bit away again
+ * the bit away again. The low bits of the scale-down's start phases move a line
+ * to the next row of the filter and come up in another state too
  */
 static void scaling_known(void)
 {
 	uint8_t i;
 
 	reg_wr(SCALER_SD_CTRL_REG, REG_FIELDS_OFF);
+	sd_coef_load();
+	SD_WR(SCALER_SD_V_INIT_M, REG_FIELDS_OFF);
+	SD_WR(SCALER_SD_V_INIT_L, REG_FIELDS_OFF);
+	SD_WR(SCALER_SD_H_INIT_M, REG_FIELDS_OFF);
+	SD_WR(SCALER_SD_H_INIT_L, REG_FIELDS_OFF);
+	SD_WR(SCALER_SD_H_INIT_H, REG_FIELDS_OFF);
 	reg_wr(SCALER_SU_CTRL_REG, REG_FIELDS_OFF);
 	for (i = 0u; i <= SCALER_SU_IDX_IDX_MASK; i++)
 		su_wr(i, REG_FIELDS_OFF);

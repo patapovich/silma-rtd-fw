@@ -154,6 +154,15 @@ uploads it, so a new page costs about 2 bytes per letter of its texts in place o
   part may take): one input 45144 of 90784 (79422 before), DP 46090 of 90784 (81908), with the page Audio 50973 of
   86240 (87277). The letters and texts are 11.3-11.5 KB of it (84 / 85 letters, 73 / 76 / 79 texts).
 
+## Map words in the stream
+
+BL-511 (2026-12-25). A map image and the row changes of a state list hold cell words of 3 bytes; the cells of a row repeat
+their colours. A section of whole words is therefore stored in the shorter of two forms (tools/gen_osd_page.py
+`pack_sec`): as it is, or with each word XORed with the word before it (the first with 0), sink `SRAM_MAP`; then the zero
+runs are packed as always. The player undoes the XOR byte by byte (ip/osd/osd.c `sink_put`). The generator also joins two
+runs of a list over a gap of unchanged words where that takes less room than a section entry (`join_runs`), but never
+over a cell the player draws itself. A section entry is 7 bytes: sink and code bank share one.
+
 ## Large and proportional cells
 
 - Cell sizes: 12 x 18 (default) and 24 x 36 (0x3A43 bit 6 = 1; then character byte 0 width = 24 and the row
@@ -466,11 +475,11 @@ the choice (tools/osd_design.py LOAD_CHOICES, tools/gen_osd_page.py load_row).
   On the bench a name gives the same page by every way in, at all four orientations.
 - A change while the list page stands (DDC/CI, or the setting "Picture edit" at Full): osd_page_choice() asks for a new
   build and svc_osd_choice hides the page and builds it again, as for a new orientation [a rare way in; a tile upload under a shown page would show half a name].
-- A choice in brackets at the end of the row's list (menu.tsv: `(User)`) is a name only: it is loaded and drawn like the
-  others, the menu table counts it out (tools/osd_design.py key_choices), so no key chooses it. The row shows it while the
-  value stands there: the user colours of DDC/CI (spec/ddcci/README.md "User colours"). From it UP goes to the first
-  choice, DOWN to the last (lib/osd_menu.c).
-- DEBUG DP images have no preset sRGB (ip/colour/srgb.h): svc/svc_menu.c refuses the choice and a key goes on to the next.
+- The last choice, User, is the values of the page White balance, also set over DDC/CI (spec/ddcci/README.md "User
+  colours"). It was a name only until that page came (BL-511). A choice in brackets at the end of a row's list is still
+  possible: it is loaded and drawn like the others, but the menu table counts it out (tools/osd_design.py key_choices).
+- DEBUG DP images have neither the preset sRGB (ip/colour/srgb.h) nor the user colours (lib/colour_image.h): svc/svc_menu.c
+  refuses the two choices and a key goes on to the next.
 
 ## Input rows in DP builds (M4)
 
@@ -576,8 +585,8 @@ the menu table of the board `STANDIN` names.
   service runs on both tables on the host (tests/host/test_svc_menu.c, target test_svc_menu_second).
 - Only the first board has input variants (DP, audio). A second board that needs one stops the generator.
 
-(tools/gen_osd_page.py 2026-12-25): the RTD2556T board has 10 pages and 51889 bytes of stream, the first board 11
-pages and 58871 bytes; bank 4 of its image gets 3281 bytes back.
+(tools/gen_osd_page.py 2026-12-26, map words packed): the RTD2556T board has 12 pages and 51769 bytes of stream, the
+first board 13 pages and 56669 bytes.
 
 ## Audio page
 

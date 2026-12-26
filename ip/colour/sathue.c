@@ -36,6 +36,15 @@ static const uint16_t CODE sine[COLOUR_SATHUE_OFF + 1u] = COLOUR_SATHUE_SINE;
 static const uint8_t CODE drop[COLOUR_SATHUE_OFF + 1u] = COLOUR_SATHUE_DROP;
 static const uint8_t CODE srgb_matrix[COLOUR_PRESET_SRGB_BYTES] = COLOUR_PRESET_SRGB_MATRIX;
 
+/* an HDR signal has a matrix of its own, whatever the settings are (design:hdr) */
+#if SILMA_HDR_IN
+static const uint8_t CODE hdr_matrix[COLOUR_PRESET_SRGB_BYTES] = COLOUR_HDR_MATRIX;
+#define IS_HDR() (mx.key.form >= COLOUR_TABLES_HDR)
+#else
+#define hdr_matrix srgb_matrix
+#define IS_HDR()   false
+#endif
+
 /* interface codes of mx.want */
 #define WANT_OFF   0u
 #define WANT_CODES 1u /* on signal codes */
@@ -217,9 +226,9 @@ static void compute(void)
 	uint8_t lo;
 
 	W.chain = mx.want == WANT_CHAIN ? 1u : 0u;
-	if (W.chain != 0u && (mx.key.sat | mx.key.hue) == 0u) {
+	if (W.chain != 0u && (IS_HDR() || (mx.key.sat | mx.key.hue) == 0u)) {
 		for (lo = 0u; lo < sizeof(mx.port); lo++)
-			mx.port[lo] = srgb_matrix[lo];
+			mx.port[lo] = IS_HDR() ? hdr_matrix[lo] : srgb_matrix[lo];
 		mx.rows = 0u;
 		return;
 	}
@@ -291,7 +300,10 @@ static void load(void)
 	do {
 		reg_wr(COLOR_MATRIX_DATA_REG, mx.port[i]);
 	} while (++i != sizeof(mx.port));
-	if (mx.want == WANT_CHAIN && (mx.key.sat | mx.key.hue) == 0u)
+	/* cppcheck-suppress knownConditionTrueFalse ; images without HDR */
+	if (mx.want == WANT_CHAIN && IS_HDR())
+		reg_upd(P00_68_SRGB_PRECI_REG, P00_68_SRGB_PRECI_MASK, COLOUR_HDR_SCALE);
+	else if (mx.want == WANT_CHAIN && (mx.key.sat | mx.key.hue) == 0u)
 		reg_upd(P00_68_SRGB_PRECI_REG, P00_68_SRGB_PRECI_MASK, COLOUR_PRESET_SRGB_SCALE);
 	else
 		reg_upd(P00_68_SRGB_PRECI_REG, P00_68_SRGB_PRECI_MASK, COLOUR_SATHUE_SCALE);

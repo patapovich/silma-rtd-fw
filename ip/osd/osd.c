@@ -65,6 +65,7 @@
  * buffer, not to the port [a byte no OSD_PG_SINK_* reaches, below SINK_NONE]
  */
 #define SINK_CAP 0xFEu
+#define XOR_OFF  0xFFu /* no byte number of a word (osd_st.xi) */
 /* bytes of an entry of the sinks TEXT: a text tile shares its step with no more than its entry */
 #define TEXT_ENTRY 2u /* (tools/gen_osd_page.py TextStore.entries) */
 /*
@@ -106,7 +107,7 @@ STATIC_ASSERT(VAL_REC_AT - VAL_WORDS_AT <= OSD_PG_READ_BYTES,
 STATIC_ASSERT(MV_CAP_AT_N + 1u == OSD_PG_SELECT_CAP_HEAD,
 	      "the head of a read section ends in its count");
 STATIC_ASSERT(OSD_PG_SINK_SRAM_TURN < SINK_CAP && OSD_PG_SINK_REGS < SINK_CAP &&
-		      OSD_PG_SINK_LUT < SINK_CAP,
+		      OSD_PG_SINK_LUT < SINK_CAP && OSD_PG_SINK_SRAM_MAP < SINK_CAP,
 	      "no stream sink is the read-ahead sink");
 
 /* L12: the work the other banks do for the player: reads and tiles (ip/osd/osd_tiles.h) */
@@ -116,6 +117,8 @@ struct osd_rd XDATA osd_rd;
 static struct {
 	uint8_t dir[OSD_PG_DIR_BYTES]; /* directory of the opened page program */
 	uint8_t bi;                    /* next byte of osd_rd.buf */
+	uint8_t xw[OSD_WORD_BYTES];    /* the word before, of a section of the sink SRAM_MAP */
+	uint8_t xi;                    /* its next byte, XOR_OFF = a section of another sink */
 	uint8_t orient;                /* orientation of the opened program */
 	uint8_t rot;                   /* the OSD_ROT_CTRL value of osd_orientation() */
 	uint8_t sec;                   /* section being played */
@@ -440,8 +443,8 @@ static void sec_begin(void)
 				    &osd_st.dir[OSD_PG_DIR_HEAD], OSD_PG_SEC_BYTES);
 	}
 	addr = dir16((uint8_t)(e + OSD_PG_SEC_AT_ADDR));
-	osd_st.sink = osd_st.dir[e + OSD_PG_SEC_AT_SINK];
-	osd_st.bank = osd_st.dir[e + OSD_PG_SEC_AT_BANK];
+	osd_st.sink = osd_st.dir[e + OSD_PG_SEC_AT_WHAT] & OSD_PG_SEC_SINK_MASK;
+	osd_st.bank = osd_st.dir[e + OSD_PG_SEC_AT_WHAT] >> OSD_PG_SEC_BANK_SHIFT;
 	osd_rd.off = dir16((uint8_t)(e + OSD_PG_SEC_AT_OFF));
 	osd_st.end = osd_rd.off + dir16((uint8_t)(e + OSD_PG_SEC_AT_LEN));
 	osd_st.lit = 0u;
@@ -449,6 +452,16 @@ static void sec_begin(void)
 	osd_rd.n = 0u;
 	osd_st.ti = 0u;
 	osd_st.left = 0u;
+	/* SRAM words, each XORed with the word before it: from here on the sink is SRAM (sink_put)
+	 */
+	osd_st.xi = XOR_OFF;
+	if (osd_st.sink == OSD_PG_SINK_SRAM_MAP) {
+		osd_st.sink = OSD_PG_SINK_SRAM;
+		osd_st.xi = 0u;
+		osd_st.xw[0] = 0u;
+		osd_st.xw[1] = 0u;
+		osd_st.xw[2] = 0u;
+	}
 	if (osd_st.mv == MV_ROWS) {
 		cap_head(addr); /* a cursor move reads its lists ahead: nothing to the port */
 		return;
@@ -497,8 +510,14 @@ static void sec_close(void)
 
 static void sink_put(uint8_t b)
 {
-	uint8_t k;
+	uint8_t k = osd_st.xi;
 
+	if (k != XOR_OFF) {
+		b ^= osd_st.xw[k];
+		osd_st.xw[k] = b;
+		k++;
+		osd_st.xi = k == OSD_WORD_BYTES ? 0u : k;
+	}
 	if (osd_st.sink == OSD_PG_SINK_TEXT || osd_st.sink == OSD_PG_SINK_TEXT_TURN) {
 		/* an entry: the text number, then its first tile and tiles - 1 (text_step) */
 		if (osd_st.ti == 0u) {
@@ -1137,7 +1156,7 @@ uint8_t osd_page_value(uint8_t row, uint8_t value)
 		return E_ARG;
 	k = (uint8_t)(value - VREC[OSD_PG_VAL_AT_FIRST]);
 	idx = (uint8_t)(k / VREC[OSD_PG_VAL_AT_STEP]);
-	if (k % VREC[OSD_PG_VAL_AT_STEP] != 0u || idx >= VREC[OSD_PG_VAL_AT_COUNT])
+	if (k % VREC[OSD_PG_VAL_AT_STEP] != 0u || idx > VREC[OSD_PG_VAL_AT_LAST])
 		return E_ARG;
 	if (vrec_loads() != 0u) {
 		/*

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * The served EDID with or without its optional features (design:audio): writes DDC RAM 1 again,
- * with ip/ddc/ddc.c its only writers. The source sees a new EDID only when it reads again: the
- * caller holds the hot-plug line low around this.
+ * The served EDID with or without its optional features (design:audio, design:hdr): writes DDC RAM
+ * 1 again, with ip/ddc/ddc.c its only writers. The source sees a new EDID only when it reads again:
+ * the caller holds the hot-plug line low around this.
  */
 #include "chip_fields.h"
 #include "hal/reg.h"
@@ -40,10 +40,8 @@ uint8_t ddc_edid_features(uint8_t feat) BANKED
 			sum = 0u;
 		if (i == EDID_CTA_SUM_AT)
 			v = (uint8_t)(0u - sum);
-		else if ((feat & EDID_FEAT_AUDIO) != 0u)
-			v = edid_feat_byte(board_edid, &board_edid_audio, i);
 		else
-			v = board_edid[i];
+			v = edid_feat_byte(board_edid, board_edid_feat, feat, i);
 		sum += v;
 		DDC1_EDID_RAM[i] = v;
 		i++;

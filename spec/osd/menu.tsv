@@ -18,12 +18,31 @@ menu	hint	{keys}			short						key help
 picture	title	Picture									settings page
 picture	item	Brightness		100	number	3	%		selected	yes	backlight PWM; start 100 = steady on, the light of an image without the PWM (spec/backlight.md "Release slice")
 picture	item	Contrast		50	number	3	%		normal	yes
-picture	item	Colour		Neutral	enum			Native|Neutral|Warm|Cool|sRGB|(User)	normal	yes	colour preset (design:colour "Colour presets"); the choice index = the preset id (spec/settings/values.tsv colour); User = the user colours of DDC/CI, shown while they are in use; the page holds the tiles of the shown name, the compact card all of them (README.md "Loaded names")
+picture	item	Colour		Neutral	enum			Native|Neutral|Warm|Cool|sRGB|User	normal	yes	colour preset (design:colour "Colour presets"); the choice index = the preset id (spec/settings/values.tsv colour); User = the values of the page White balance, also set over DDC/CI: a change there picks it by itself; the page holds the tiles of the shown name, the compact card all of them (README.md "Loaded names")
 picture	item	Sharpness		Off	enum			Off|1|2|3|4	normal	yes	sharpening of picture edges (design:colour "Sharpness", steps of spec/colour/sharp.tsv; left the steps to us); the choice index = the setting; short label on the shipped page: the OSD memory (STYLE.md "Memory")
 picture	item	Aspect		Keep	enum			Full|Keep|Zoom|1:1|Integer|Square	normal	yes	picture size (design:aspect, spec/video/aspect.md); the choice order is the menu's, svc/svc_menu.c maps it to the ids of policy_limits.tsv aspect_*; default Keep = aspect_default; Square = Integer square
+picture	item	Colour settings		›	page				normal		opens the page of that title: what is set once, not per picture (spec/keys/README.md "Page row")
+picture	item	White balance		›	page				normal		opens the page of that title
 picture	item	Back			none				normal		one page back, as a held press (spec/keys/README.md "Back row")
 picture	hint	{keys}			short						key help
 quick	item	Brightness		100	number	3	%		normal		quick brightness card (closed menu, rocker); label + slider + number, no title, no hint
+colour	title	Colour settings									settings page behind Picture: how the input is read and the colours of every preset (spec/settings/values.tsv input_range .. gamma)
+colour	item	Input range		Auto	enum			Auto|Limited|Full	selected	yes	RGB range of the input (design:range); the choice index = the stored value
+colour	item	Gamma		Native	enum			Native|2.0|2.2|2.4|sRGB	normal	yes	gamma choice (design:colour "Gamma"); the choice index = the stored value; sRGB has no VCP value, only this row sets it
+colour	item	Saturation		50	number	3			normal	yes	50 = the picture unchanged (design:colour "Saturation and hue")
+colour	item	Hue		50	number	3			normal	yes	50 = the picture unchanged, 0.6 degrees a step
+colour	item	Back			none				normal		one page back, as a held press (spec/keys/README.md "Back row")
+colour	hint	{keys}			short						key help
+white	title	White balance									the user colours (spec/ddcci/README.md "User colours"): under a preset the rows show what it has; the first change starts from there and the row Colour goes to User
+white	item	Temperature		65	plain	3	00 K		normal	yes	colour temperature, 100 K a step: the row counts hundreds, the unit has the two zeros; sets the three gains
+white	item	Red gain		255	plain	3			normal	yes	255 = the panel as it is, less = less of this colour in the bright end
+white	item	Green gain		255	plain	3			normal	yes	255 = the panel as it is, less = less of this colour in the bright end
+white	item	Blue gain		255	plain	3			normal	yes	255 = the panel as it is, less = less of this colour in the bright end
+white	item	Red offset		128	plain	3			normal	yes	black level of the colour, 128 = none
+white	item	Green offset		128	plain	3			normal	yes	black level of the colour, 128 = none
+white	item	Blue offset		128	plain	3			normal	yes	black level of the colour, 128 = none
+white	item	Back			none				selected		one page back, as a held press (spec/keys/README.md "Back row")
+white	hint	{keys}			short						key help
 led	title	LED									colour, style and level of the LEDs per state (spec/led_menu.md "Page and rows"); hidden with its page row on a board without LEDs (board data BOARD_LEDS); one-LED board: Colour On|Off, no Swap row (tools/osd_design.py board_rows)
 led	item	Preset		Factory	enum			Factory|No signal|Picture|Off|Custom	selected		the states whose LED is lit: No signal = only without a picture, Picture = only with one; derived from the three states, not stored (spec/led_menu.md "Preset row"); Custom = the last custom set of this power-on, refused (skipped) when there is none
 led	item	State		Picture	enum			Picture|Searching|No signal	normal		which state the next three rows show and change; not stored, Picture at every opening of the page; while the page shows, the LEDs show this state (spec/led_menu.md "Page and rows")

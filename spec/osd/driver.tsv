@@ -25,7 +25,7 @@ page_step_bytes	64	unpacked bytes per page program step (EV_OSD_STEP handler); a
 page_step_us	3400	us, upper bound of the last EV_OSD_STEP handler (osd_page_place, blend and engine on included); the other steps stay under the 3058 us of page_step_bytes
 first_pass_us	450	us, upper bound of the show handler (svc_osd build(): off state, osd_page_open, the first step posted)
 page_value_us	1300	us, upper bound of one osd_page_value (C5 0C, svc_osd_value, the live choice rows): map cell writes of one value change; the slowest is a number item composed at run time (osd_value_cells, bank 2); fast enough for key repeat
-step_cycles_per_byte	225	cycles per unpacked byte of a page step
+step_cycles_per_byte	225	cycles per unpacked byte of a page step; holds for the map words stored as changes too (sink SRAM_MAP, README.md "Map words in the stream"): the slowest step without a text tile takes 30153 cycles for 161 bytes = 187 a byte (emu2 2026-12-25, pages picture, colour, white, menu at 0, 90, 180)
 step_tile180_cycles	18020	cycles a page step spends more to complete one 180 tile (turn in bank 2)
 meas_step1728_cyc_0	388549	cycles, emu2: worst page step of the picture page at 0 with 1728 B per step (debug image of 2db9258)
 meas_step1728_cyc_180	532707	cycles, emu2: worst page step of the picture page at 180 with 1728 B per step (debug image of 2db9258)

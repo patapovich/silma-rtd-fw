@@ -4,27 +4,40 @@
 #include "lib/edid_feat.h"
 
 /**
- * edid_feat_byte() - byte @i of the EDID with one feature on
+ * edid_feat_byte() - byte @i of the EDID with a set of features on
  * @edid: the image's 256-byte EDID table
- * @f: the feature
+ * @f: the features, EDID_FEATS of them, all with the same place @at: their blocks follow each other
+ * @feat: EDID_FEAT_* bits: those that are on
  * @i: byte number
  *
- * The bytes after the insertion move up by the feature's length; the table ends with at least that
+ * The bytes after the insertion move up by the features' length; the table ends with at least that
  * many padding zeros (tools/gen_edid.py checks it). The checksum byte (EDID_CTA_SUM_AT) is not
  * valid here: the caller sums what it writes.
  *
  * Return: the byte
  */
-uint8_t edid_feat_byte(const uint8_t CODE *edid, const struct edid_feat CODE *f, uint8_t i)
+uint8_t edid_feat_byte(const uint8_t CODE *edid, const struct edid_feat CODE *f, uint8_t feat,
+		       uint8_t i)
 {
-	if (i == EDID_CTA_DTD_AT)
-		return (uint8_t)(edid[i] + f->len);
-	if (i == EDID_CTA_FLAGS_AT)
-		return edid[i] | f->flags;
-	if (i < f->at)
-		return edid[i];
-	i -= f->at;
-	if (i < f->len)
-		return f->blk[i];
-	return edid[(uint8_t)(i + f->at - f->len)];
+	uint8_t v = 0u;
+
+	if (i == EDID_CTA_DTD_AT || i == EDID_CTA_FLAGS_AT)
+		v = edid[i];
+	for (; feat != 0u; feat >>= 1, f++) {
+		if ((feat & 1u) == 0u)
+			continue;
+		if (i == EDID_CTA_DTD_AT)
+			v += f->len;
+		if (i == EDID_CTA_FLAGS_AT)
+			v |= f->flags;
+		if (i < f->at)
+			continue;
+		i -= f->at;
+		if (i < f->len)
+			return f->blk[i];
+		i += (uint8_t)(f->at - f->len);
+	}
+	if (i == EDID_CTA_DTD_AT || i == EDID_CTA_FLAGS_AT)
+		return v;
+	return edid[i];
 }

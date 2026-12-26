@@ -345,7 +345,7 @@ static void rx_wake_early(void)
 /*
  * The published timing is gone (every EV_IN_LOST path): searching LED, the no-signal time starts
  * (spec/power/power.md P1). From RXS_GLITCH it counts from the glitch entry: the picture is black
- * since then (a source display off with the clock kept escalates GLITCH_ESCALATE_MS later,
+ * since then (a source display off, its count held, escalates GLITCH_ESCALATE_MS later,
  *). The published record says so (the OSD info rows show dashes); its timing
  * stays for rx_publish()'s same-rate look.
  */
@@ -1077,6 +1077,10 @@ static void rx_publish(void)
 	SVC_IN_HDMI.limited = false;
 	if (rx.signal == HDMIRX_SIGNAL_HDMI)
 		SVC_IN_HDMI.limited = svc_hdmi_avi_limited(rx.avi);
+	if (rx.signal == HDMIRX_SIGNAL_HDMI)
+		svc_hdmi_glitch_hdr();
+	else
+		svc_hdmi_glitch_unmute();
 	SVC_IN_HDMI.src_polarity = hdmirx_mac_sync_signs(); /* the source's: t has DE-made */
 	SVC_IN_HDMI.known = true;
 	svc_input_hdmi(rx.link_up ? EV_IN_TIMING : EV_IN_SHOW);
@@ -1236,7 +1240,7 @@ static void rx_glitch_step(uint8_t vote)
 
 	if (next == GLITCH_RESUME) {
 		/*
-		 * a source silent for a moment, its clock kept, stops the
+		 * a source silent for a moment, its count held, stops the
 		 * on-line measure by the V sync timeout. The armed watchdog takes a stopped measure
 		 * for a lost input: black six times a second until the input is lost. So it
 		 * starts again before the return arms the watchdog

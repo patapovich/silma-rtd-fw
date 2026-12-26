@@ -10,6 +10,7 @@
  */
 #include "board/pcb800869/menu_cfg.h"
 #include "ip/osd/osd_tiles.h"
+#include "lib/settings_values.h"
 
 static const struct menu_row CODE mr_menu[] = {
 	/* Picture */
@@ -52,7 +53,7 @@ static const struct menu_row CODE mr_picture[] = {
 	/* Colour */
 	{ .kind = MENU_ROW_ENUM,
 	  .slot = 2u,
-	  .max = 4u,
+	  .max = 5u,
 	  .step = 1u,
 	  .disabled = false,
 	  .pic_item = MENU_PIC_ITEM },
@@ -70,70 +71,74 @@ static const struct menu_row CODE mr_picture[] = {
 	  .step = 1u,
 	  .disabled = false,
 	  .pic_item = MENU_PIC_ITEM },
+	/* Colour settings */
+	{ .kind = MENU_ROW_PAGE, .page = BOARD_MENU_PAGE_COLOUR, .disabled = false },
+	/* White balance */
+	{ .kind = MENU_ROW_PAGE, .page = BOARD_MENU_PAGE_WHITE, .disabled = false },
 	/* Back */
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
 
 static const struct menu_row CODE mr_audio[] = {
 	/* Audio */
-	{ .kind = MENU_ROW_ENUM, .slot = 21u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 32u, .max = 1u, .step = 1u, .disabled = false },
 	/* Volume */
 	{ .kind = MENU_ROW_NUMBER,
-	  .slot = 22u,
+	  .slot = 33u,
 	  .min = 0u,
 	  .max = 100u,
 	  .step = 1u,
 	  .accel = 5u,
 	  .disabled = false },
 	/* Mute */
-	{ .kind = MENU_ROW_ENUM, .slot = 23u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 34u, .max = 1u, .step = 1u, .disabled = false },
 	/* Back */
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
 
 static const struct menu_row CODE mr_led[] = {
 	/* Preset */
-	{ .kind = MENU_ROW_ENUM, .slot = 5u, .max = 4u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 16u, .max = 4u, .step = 1u, .disabled = false },
 	/* State */
-	{ .kind = MENU_ROW_ENUM, .slot = 6u, .max = 2u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 17u, .max = 2u, .step = 1u, .disabled = false },
 	/* Colour */
-	{ .kind = MENU_ROW_ENUM, .slot = 7u, .max = 3u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 18u, .max = 3u, .step = 1u, .disabled = false },
 	/* Style */
-	{ .kind = MENU_ROW_ENUM, .slot = 8u, .max = 2u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 19u, .max = 2u, .step = 1u, .disabled = false },
 	/* Level */
-	{ .kind = MENU_ROW_ENUM, .slot = 9u, .max = 3u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 20u, .max = 3u, .step = 1u, .disabled = false },
 	/* Swap colours */
-	{ .kind = MENU_ROW_ENUM, .slot = 10u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 21u, .max = 1u, .step = 1u, .disabled = false },
 	/* Back */
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
 
 static const struct menu_row CODE mr_osd[] = {
 	/* Rotation */
-	{ .kind = MENU_ROW_ENUM, .slot = 11u, .max = 3u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 22u, .max = 3u, .step = 1u, .disabled = false },
 	/* Position */
-	{ .kind = MENU_ROW_ENUM, .slot = 12u, .max = 8u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 23u, .max = 8u, .step = 1u, .disabled = false },
 	/* Quick card */
-	{ .kind = MENU_ROW_ENUM, .slot = 13u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 24u, .max = 1u, .step = 1u, .disabled = false },
 	/* Transparency */
-	{ .kind = MENU_ROW_ENUM, .slot = 14u, .max = 2u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 25u, .max = 2u, .step = 1u, .disabled = false },
 	/* Picture edit */
-	{ .kind = MENU_ROW_ENUM, .slot = 15u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 26u, .max = 1u, .step = 1u, .disabled = false },
 	/* Back */
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
 
 static const struct menu_row CODE mr_settings[] = {
 	/* Signal info */
-	{ .kind = MENU_ROW_ENUM, .slot = 16u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 27u, .max = 1u, .step = 1u, .disabled = false },
 	/* Scaler delay */
-	{ .kind = MENU_ROW_ENUM, .slot = 17u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 28u, .max = 1u, .step = 1u, .disabled = false },
 	/* Rocker direction */
-	{ .kind = MENU_ROW_ENUM, .slot = 18u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 29u, .max = 1u, .step = 1u, .disabled = false },
 	/* Power saving */
-	{ .kind = MENU_ROW_ENUM, .slot = 19u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 30u, .max = 1u, .step = 1u, .disabled = false },
 	/* Reset all settings */
-	{ .kind = MENU_ROW_CONFIRM, .slot = 20u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_CONFIRM, .slot = 31u, .max = 1u, .step = 1u, .disabled = false },
 	/* Back */
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
@@ -178,6 +183,111 @@ static const struct menu_row CODE mr_system[] = {
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
 
+static const struct menu_row CODE mr_colour[] = {
+	/* Input range */
+	{ .kind = MENU_ROW_ENUM,
+	  .slot = 5u,
+	  .max = 2u,
+	  .step = 1u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_ITEM },
+	/* Gamma */
+	{ .kind = MENU_ROW_ENUM,
+	  .slot = 6u,
+	  .max = 4u,
+	  .step = 1u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_ITEM },
+	/* Saturation */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 7u,
+	  .min = 0u,
+	  .max = 100u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Hue */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 8u,
+	  .min = 0u,
+	  .max = 100u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Back */
+	{ .kind = MENU_ROW_BACK, .disabled = false },
+};
+
+static const struct menu_row CODE mr_white[] = {
+	/* Temperature */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 9u,
+	  .min = 40u,
+	  .max = 100u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Red gain */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 10u,
+	  .min = 0u,
+	  .max = 255u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Green gain */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 11u,
+	  .min = 0u,
+	  .max = 255u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Blue gain */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 12u,
+	  .min = 0u,
+	  .max = 255u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Red offset */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 13u,
+	  .min = 0u,
+	  .max = 254u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Green offset */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 14u,
+	  .min = 0u,
+	  .max = 254u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Blue offset */
+	{ .kind = MENU_ROW_NUMBER,
+	  .slot = 15u,
+	  .min = 0u,
+	  .max = 254u,
+	  .step = 1u,
+	  .accel = 5u,
+	  .disabled = false,
+	  .pic_item = MENU_PIC_CARD },
+	/* Back */
+	{ .kind = MENU_ROW_BACK, .disabled = false },
+};
+
 const struct menu_page CODE board_menu_pages[] = {
 	{ mr_menu, (uint8_t)ARRAY_LEN(mr_menu) },
 	{ mr_picture, (uint8_t)ARRAY_LEN(mr_picture) },
@@ -187,6 +297,8 @@ const struct menu_page CODE board_menu_pages[] = {
 	{ mr_settings, (uint8_t)ARRAY_LEN(mr_settings) },
 	{ mr_details, (uint8_t)ARRAY_LEN(mr_details) },
 	{ mr_system, (uint8_t)ARRAY_LEN(mr_system) },
+	{ mr_colour, (uint8_t)ARRAY_LEN(mr_colour) },
+	{ mr_white, (uint8_t)ARRAY_LEN(mr_white) },
 };
 
 const uint8_t CODE board_menu_osd_page[] = {
@@ -198,6 +310,8 @@ const uint8_t CODE board_menu_osd_page[] = {
 	OSD_PG_PAGE_SETTINGS, /* settings */
 	OSD_PG_PAGE_DETAILS,  /* details */
 	OSD_PG_PAGE_SYSTEM,   /* system */
+	OSD_PG_PAGE_COLOUR,   /* colour */
+	OSD_PG_PAGE_WHITE,    /* white */
 };
 
 const uint8_t CODE board_menu_osd_row0[] = {
@@ -209,6 +323,8 @@ const uint8_t CODE board_menu_osd_row0[] = {
 	1u, /* settings */
 	1u, /* details */
 	1u, /* system */
+	1u, /* colour */
+	1u, /* white */
 };
 
 const uint8_t CODE board_menu_init[] = {
@@ -217,6 +333,17 @@ const uint8_t CODE board_menu_init[] = {
 	1u,   /* picture/Colour */
 	0u,   /* picture/Sharpness */
 	1u,   /* picture/Aspect */
+	0u,   /* colour/Input range */
+	0u,   /* colour/Gamma */
+	50u,  /* colour/Saturation */
+	50u,  /* colour/Hue */
+	65u,  /* white/Temperature */
+	255u, /* white/Red gain */
+	255u, /* white/Green gain */
+	255u, /* white/Blue gain */
+	128u, /* white/Red offset */
+	128u, /* white/Green offset */
+	128u, /* white/Blue offset */
 	0u,   /* led/Preset */
 	0u,   /* led/State */
 	0u,   /* led/Colour */
@@ -244,6 +371,17 @@ const uint8_t CODE board_menu_use[] = {
 	MENU_USE_COLOUR,         /* picture/Colour */
 	MENU_USE_SHARPNESS,      /* picture/Sharpness */
 	MENU_USE_ASPECT,         /* picture/Aspect */
+	MENU_USE_INPUT_RANGE,    /* colour/Input range */
+	MENU_USE_GAMMA,          /* colour/Gamma */
+	MENU_USE_SATURATION,     /* colour/Saturation */
+	MENU_USE_HUE,            /* colour/Hue */
+	MENU_USE_COLOUR_TEMP,    /* white/Temperature */
+	MENU_USE_GAIN_RED,       /* white/Red gain */
+	MENU_USE_GAIN_GREEN,     /* white/Green gain */
+	MENU_USE_GAIN_BLUE,      /* white/Blue gain */
+	MENU_USE_BLACK_RED,      /* white/Red offset */
+	MENU_USE_BLACK_GREEN,    /* white/Green offset */
+	MENU_USE_BLACK_BLUE,     /* white/Blue offset */
 	MENU_USE_LED_PRESET,     /* led/Preset */
 	MENU_USE_LED_STATE,      /* led/State */
 	MENU_USE_LED_COLOUR,     /* led/Colour */
@@ -263,4 +401,42 @@ const uint8_t CODE board_menu_use[] = {
 	MENU_USE_AUDIO,          /* audio/Audio */
 	MENU_USE_AUDIO_VOLUME,   /* audio/Volume */
 	MENU_USE_AUDIO_MUTE,     /* audio/Mute */
+};
+
+const uint8_t CODE board_menu_store[] = {
+	SV_BRIGHTNESS,      /* picture/Brightness */
+	SV_CONTRAST,        /* picture/Contrast */
+	SV_COLOUR,          /* picture/Colour */
+	SV_SHARPNESS,       /* picture/Sharpness */
+	SV_ASPECT,          /* picture/Aspect */
+	SV_INPUT_RANGE,     /* colour/Input range */
+	SV_GAMMA,           /* colour/Gamma */
+	SV_SATURATION,      /* colour/Saturation */
+	SV_HUE,             /* colour/Hue */
+	SV_COLOUR_TEMP,     /* white/Temperature */
+	SV_GAIN_RED,        /* white/Red gain */
+	SV_GAIN_GREEN,      /* white/Green gain */
+	SV_GAIN_BLUE,       /* white/Blue gain */
+	SV_BLACK_RED,       /* white/Red offset */
+	SV_BLACK_GREEN,     /* white/Green offset */
+	SV_BLACK_BLUE,      /* white/Blue offset */
+	SV_NONE,            /* led/Preset */
+	SV_NONE,            /* led/State */
+	SV_NONE,            /* led/Colour */
+	SV_NONE,            /* led/Style */
+	SV_NONE,            /* led/Level */
+	SV_NONE,            /* led/Swap colours */
+	SV_ORIENTATION,     /* osd/Rotation */
+	SV_OSD_POSITION,    /* osd/Position */
+	SV_QUICK_WITH_MENU, /* osd/Quick card */
+	SV_OSD_BLEND,       /* osd/Transparency */
+	SV_PICTURE_EDIT,    /* osd/Picture edit */
+	SV_SIGNAL_INFO,     /* settings/Signal info */
+	SV_SIGNAL_DELAY,    /* settings/Scaler delay */
+	SV_ROCKER,          /* settings/Rocker direction */
+	SV_POWER_SAVING,    /* settings/Power saving */
+	SV_NONE,            /* settings/Reset all settings */
+	SV_AUDIO,           /* audio/Audio */
+	SV_VOLUME,          /* audio/Volume */
+	SV_AUDIO_MUTE,      /* audio/Mute */
 };

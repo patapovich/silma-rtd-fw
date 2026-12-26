@@ -238,7 +238,7 @@ def main():
             e = next((x for x in p['edits'] if x['row'] == v['row']), None)
             crcs = walk_crcs(data, p, o, base, win, pool, font[(P.PAGES[page], o % 180)][2], v, e)
             walks.append('\t{%du, %du, %du, %du, %du, %du, 0x%08Xu, 0x%08Xu},' % (
-                pi, v['row'], v['lo'], v['step'], len(v['values']), v['default'], crcs[0], crcs[1]))
+                pi, v['row'], v['lo'], v['step'], v['default'], len(v['values']), crcs[0], crcs[1]))
         for e in p['edits']:
             if e['row'] & P.COMPACT_ROW:
                 # the row total of the 90 / 270 remap (0x3A3E): the rows of the walk, else every row of the map
@@ -264,7 +264,7 @@ def main():
     out += vals + ['};', 'static const struct exp_edit { uint8_t prog, row, value; uint32_t sram_on, win_on, sram_val, '
                        'win_val, sram_off, win_off; } exp_edit[] = {']
     out += edits + ['};', 'static const uint16_t exp_place[][%d][2] = {' % len(D.PLACES)]
-    out += places + ['};', 'static const struct exp_walk { uint8_t prog, row, first, step, count, menu; uint32_t list, '
+    out += places + ['};', 'static const struct exp_walk { uint8_t prog, row, first, step, menu; uint16_t count; uint32_t list, '
                      'edit; } exp_walk[] = {']
     out += walks + ['};', 'static const struct exp_sel { uint8_t prog, row, built, value; uint32_t sram, win, sram_val, win_val; '
                      '} exp_sel[] = {']

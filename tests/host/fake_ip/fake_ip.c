@@ -341,6 +341,14 @@ uint8_t hdmirx_mac_packet_watch(void)
 	return (uint8_t)(rec(__func__, 0, 0) ^ (HDMIRX_PKT_HDMI | HDMIRX_PKT_AVI | HDMIRX_PKT_GCP));
 }
 
+/* a script gives a result + 1; without one no DRM InfoFrame ever comes */
+uint8_t hdmirx_mac_hdr(void)
+{
+	int32_t r = rec(__func__, 0, 0);
+
+	return r == 0 ? HDMIRX_HDR_NO_PACKET : (uint8_t)(r - 1);
+}
+
 /* a read AVI is all zero but for what the test sets: no bytes of an earlier test */
 bool hdmirx_mac_avi(uint8_t XDATA *pb5)
 {

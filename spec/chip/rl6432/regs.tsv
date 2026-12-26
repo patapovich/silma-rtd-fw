@@ -294,10 +294,16 @@ MCU.FF29.iic_buf_empty	MCU	0xFF29		DDC_DBG_STATUS2	iic_buf_empty	1	RO	0					buff
 MCU.FF2A.auto_rst_buf	MCU	0xFF2A		DDC_DBG_BUF_CTRL	auto_rst_buf	7	RW	0	ON=1				reset the data buffer when the host starts a new write			compile		named values as in the RL6492 table, not tried on this die
 MCU.FF2A.rst_data_buf	MCU	0xFF2A		DDC_DBG_BUF_CTRL	rst_data_buf	6	RW	0	ON=1			self-clearing	reset the data buffer (self-clearing)			compile		named values as in the RL6492 table, not tried on this die
 MCU.FF2A.data_buf_wen	MCU	0xFF2A		DDC_DBG_BUF_CTRL	data_buf_wen	5	RW	0	HOST=0;MCU=1				buffer writer: 0 = host, 1 = MCU			compile		named values as in the RL6492 table, not tried on this die
-MCU.FF2A.ddc_ch_auto_switch_en	MCU	0xFF2A		DDC_DBG_BUF_CTRL	ddc_ch_auto_switch_en	4	RW	0					automatic DDC channel switch: 0 manual (FF22 selects), 1 switch to the one active channel			compile		
+MCU.FF2A.ddc_ch_auto_switch_en	MCU	0xFF2A		DDC_DBG_BUF_CTRL	ddc_ch_auto_switch_en	4	RW	0	ON=1				automatic DDC channel switch: 0 manual (FF22 selects), 1 switch to the one active channel			compile		named values as in the RL6492 table, not tried on this die
 MCU.FF2A.ddc_buf_full_en	MCU	0xFF2A		DDC_DBG_BUF_CTRL	ddc_buf_full_en	2	RW	0					interrupt on buffer full			compile		
 MCU.FF2A.ddc_buf_empty_en	MCU	0xFF2A		DDC_DBG_BUF_CTRL	ddc_buf_empty_en	1	RW	0					interrupt on buffer empty			compile		
-MCU.FF2B.IIC_CHANNEL_CONTROL	MCU	0xFF2B		DDC_DBG_CH_CTRL	IIC_CHANNEL_CONTROL	7:0	RW	0					null-message, buffer over/underflow interrupt enables, setup-time option			compile		
+MCU.FF2B.ch_switch_auto_rst_en	MCU	0xFF2B		DDC_DBG_CH_CTRL	ch_switch_auto_rst_en	7	RW	0	ON=1				reset the data buffer when the automatic channel switch changes the channel			compile		named values as in the RL6492 table, not tried on this die
+MCU.FF2B.force_null_msg_out	MCU	0xFF2B		DDC_DBG_CH_CTRL	force_null_msg_out	6	RW	0					send the null message even when the buffer holds a reply			compile		
+MCU.FF2B.null_msg_en	MCU	0xFF2B		DDC_DBG_CH_CTRL	null_msg_en	5	RW	0					hardware null message			compile		
+MCU.FF2B.null_msg_rst_buf_en	MCU	0xFF2B		DDC_DBG_CH_CTRL	null_msg_rst_buf_en	4	RW	0					reset the data buffer after a hardware null message			compile		
+MCU.FF2B.iic_buf_ov_en	MCU	0xFF2B		DDC_DBG_CH_CTRL	iic_buf_ov_en	3	RW	0					interrupt on buffer overflow			compile		
+MCU.FF2B.iic_buf_un_en	MCU	0xFF2B		DDC_DBG_CH_CTRL	iic_buf_un_en	2	RW	0					interrupt on buffer underflow			compile		
+MCU.FF2B.rls_scl_su	MCU	0xFF2B		DDC_DBG_CH_CTRL	rls_scl_su	1	RW	0					data set-up time when SCL is held low			compile		
 MCU.FF2C.DDC1.addr	MCU	0xFF2C		DDC_CH1_EDID_EN	DDC1.addr	7:5	RW	0					DDC1: EDID slave address bits 3:1 (address = 0xA0 | value << 1); its DDC RAM is at E280			compile		
 MCU.FF2C.DDC1.dbn_en	MCU	0xFF2C		DDC_CH1_EDID_EN	DDC1.dbn_en	1	RW	1	ON=1				EDID slave input debounce enable			compile		named values as in the RL6492 table, not tried on this die
 MCU.FF2C.DDC1.ddc_en	MCU	0xFF2C		DDC_CH1_EDID_EN	DDC1.ddc_en	0	RW	0	SERVED=1				EDID slave: 0 = DDC RAM for the MCU only, 1 = served to the external DDC bus			compile		named values as in the RL6492 table, not tried on this die
@@ -1957,6 +1963,19 @@ P00.25[38].rsv7_4	00	0x0025	0x38	SCALER_SD_OUT_HEIGHT_H	Reserved	7:4	RSV	0						
 P00.25[38].height	00	0x0025	0x38	SCALER_SD_OUT_HEIGHT_H	height	3:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
 P00.25[39]	00	0x0025	0x39	SCALER_SD_OUT_HEIGHT_L		7:0	-	0					scale-down port entry (initial phase / factor / output size)			compile		as on RL6492, not tried on this die
 P00.25[39].height	00	0x0025	0x39	SCALER_SD_OUT_HEIGHT_L	height	7:0	RW4	0			unknown					compile		as on RL6492, not tried on this die
+P00.25[40]	00	0x0025	0x40	SCALER_SD_V_INIT_M		7:0	-	0					scale-down port entry (initial phase, bits 13:6)			compile		came up 01 in most starts of the RTD2556T, 05 in one; the bit changes the picture with the vertical filter on
+P00.25[40].init	00	0x0025	0x40	SCALER_SD_V_INIT_M	init	7:0	RW4	0			unknown					compile		see the register row
+P00.25[41]	00	0x0025	0x41	SCALER_SD_V_INIT_L		7:0	-	0					scale-down port entry (initial phase, bits 5:0)			compile		not tried on this die
+P00.25[41].init	00	0x0025	0x41	SCALER_SD_V_INIT_L	init	7:2	RW4	0			unknown					compile		not tried on this die
+P00.25[41].rsv1_0	00	0x0025	0x41	SCALER_SD_V_INIT_L	Reserved	1:0	RSV	0								compile		not tried on this die
+P00.25[43]	00	0x0025	0x43	SCALER_SD_H_INIT_M		7:0	-	0					scale-down port entry (initial phase, bits 13:6)			compile		not tried on this die
+P00.25[43].init	00	0x0025	0x43	SCALER_SD_H_INIT_M	init	7:0	RW4	0			unknown					compile		not tried on this die
+P00.25[44]	00	0x0025	0x44	SCALER_SD_H_INIT_L		7:0	-	0					scale-down port entry (initial phase, bits 5:0)			compile		not tried on this die
+P00.25[44].init	00	0x0025	0x44	SCALER_SD_H_INIT_L	init	7:2	RW4	0			unknown					compile		not tried on this die
+P00.25[44].rsv1_0	00	0x0025	0x44	SCALER_SD_H_INIT_L	Reserved	1:0	RSV	0								compile		not tried on this die
+P00.25[45]	00	0x0025	0x45	SCALER_SD_H_INIT_H		7:0	-	0					scale-down port entry (initial phase, bits 23:22)			compile		not tried on this die
+P00.25[45].rsv7_2	00	0x0025	0x45	SCALER_SD_H_INIT_H	Reserved	7:2	RSV	0								compile		not tried on this die
+P00.25[45].init	00	0x0025	0x45	SCALER_SD_H_INIT_H	init	1:0	RW4	0			unknown					compile		not tried on this die
 P00.25[42]	00	0x0025	0x42	SCALER_SD_V_FACTOR_EXT		7:0	-	0					scale-down port entry (initial phase / factor / output size)			compile		as on RL6492, not tried on this die
 P00.25[42].factor_ext	00	0x0025	0x42	SCALER_SD_V_FACTOR_EXT	factor_ext	7:5	RW4	0			unknown					compile		as on RL6492, not tried on this die
 P00.25[42].rsv4_0	00	0x0025	0x42	SCALER_SD_V_FACTOR_EXT	Reserved	4:0	RSV	0								compile		as on RL6492, not tried on this die
@@ -2075,6 +2094,14 @@ P00.34[10]	00	0x0034	0x10	SCALER_SU_H_COEF_INIT		7:0	-	0xC4								compile		as o
 P00.34[10].init	00	0x0034	0x10	SCALER_SU_H_COEF_INIT	init	7:0	RW4	0xC4			unknown					compile		as on RL6492
 P00.34[11]	00	0x0034	0x11	SCALER_SU_V_COEF_INIT		7:0	-	0xC4								compile		as on RL6492
 P00.34[11].init	00	0x0034	0x11	SCALER_SU_V_COEF_INIT	init	7:0	RW4	0xC4			unknown					compile		as on RL6492
+P00.26	00	0x0026		SCALER_SD_COEF_CTRL		7:0	-	0x00					scale-down filter table control: write enable, table the port writes; the load = 80 (table 1, horizontal, 128 bytes), C0 (table 2, vertical, 64 bytes), then 00			compile		as on RL6492; two rows of table 2 were wrong in one start of the RTD2556T
+P00.26.wr_en	00	0x0026		SCALER_SD_COEF_CTRL	wr_en	7:7	RW	0x00	OFF=0;ON=1				coefficient port write enable			compile		as on RL6492
+P00.26.wr_table2	00	0x0026		SCALER_SD_COEF_CTRL	wr_table2	6:6	RW	0x00	TABLE1=0;TABLE2=1				table the port writes: 0 = horizontal (4 taps), 1 = vertical (2 taps)			compile		as on RL6492
+P00.26.rsv5_2	00	0x0026		SCALER_SD_COEF_CTRL	Reserved	5:2	RSV	0x00								compile		as on RL6492
+P00.26.drr_en	00	0x0026		SCALER_SD_COEF_CTRL	drr_en	1:1	RW	0x00	OFF=0;ON=1				purpose unknown			compile		as on RL6492
+P00.26.mask_lsb_en	00	0x0026		SCALER_SD_COEF_CTRL	mask_lsb_en	0:0	RW	0x00	OFF=0;ON=1				the two low bits of the input data masked			compile		as on RL6492
+P00.27	00	0x0027		SCALER_SD_COEF_DATA		7:0	-	0x00					coefficient byte port of the scale-down filter: words low byte first, 12-bit two's complement, tap-major (word = tap x 16 + phase), the taps of a phase sum to 1024; table 1 = 4 taps x 16 phases, table 2 = 2 taps x 16 phases			compile		as on RL6492; a table of zeros makes the picture 000000 on the RTD2556T
+P00.27.data	00	0x0027		SCALER_SD_COEF_DATA	data	7:0	RW	0x00					coefficient byte (see the register row)			compile		as on RL6492
 P00.35	00	0x0035		SCALER_SU_COEF_CTRL		7:0	-	0x00					scale-up coefficient table control: write enable, table the port writes, table each axis reads; the load = 80 (table 1), C0 (table 2), 128 bytes each, then the read select			compile		as on RL6492
 P00.35.wr_en	00	0x0035		SCALER_SU_COEF_CTRL	wr_en	7:7	RW	0x00	OFF=0;ON=1				coefficient port write enable			compile		as on RL6492
 P00.35.wr_table2	00	0x0035		SCALER_SU_COEF_CTRL	wr_table2	6:6	RW	0x00	TABLE1=0;TABLE2=1				table the port writes: 1 = the second table			compile		as on RL6492

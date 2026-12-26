@@ -41,8 +41,8 @@
  */
 extern const struct edid_cfg CODE board_edid_cfg;
 extern const uint8_t CODE board_edid[EDID_SIZE];
-/* the audio blocks a DEBUG image can add to it (gen_edid.py from the board's audio description) */
-extern const struct edid_feat CODE board_edid_audio;
+/* what the settings Audio and HDR add to it (gen_edid.py, design:hdr) */
+extern const struct edid_feat CODE board_edid_feat[EDID_FEATS];
 
 /*
  * the HDMI connector is wired to receiver port D1 (spec/seq/rx_mac_init.tsv: HPD sense on

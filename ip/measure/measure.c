@@ -329,7 +329,7 @@ bool measure_active_read(struct video_window XDATA *w)
 
 #define MEAS_ONLINE_BASES 4u /* the count of the TIME_CLK named values of the byte */
 
-/* the on-line time bases, fastest first (belief: each one covers half the V rate) */
+/* the on-line time bases, fastest first: each one covers half the V rate */
 static const uint8_t meas_online_base[MEAS_ONLINE_BASES] = {
 	MEAS_ONLINE_CLK_TIME_CLK_FROM_104HZ,
 	MEAS_ONLINE_CLK_TIME_CLK_BELOW_104HZ,

@@ -13,7 +13,7 @@ import sys
 
 AUDIO_MOD = re.compile(r'\b((?:svc_svc|ip_audio|ip_hdmi_rx_mac|lib|board_\w+?|tests_host_boards_\w+?)_audio\w*|ip_ddc_ddc_feat|'
                        r'lib_edid_feat|board_\w+_edid_feat)\b')
-AUDIO_SYM = re.compile(r'\b_(svc_audio_\w+|audio_\w+|board_audio_\w+|board_amp_\w+|board_linein_\w+|rxaud_\w+|board_edid_audio)\b')
+AUDIO_SYM = re.compile(r'\b_(svc_audio_\w+|audio_\w+|board_audio_\w+|board_amp_\w+|board_linein_\w+|rxaud_\w+|board_edid_feat)\b')
 DATA_SYM = {'svc_audio_win'}      # the window's address of every DEBUG image (kernel/xram_abs.c), no code
 
 

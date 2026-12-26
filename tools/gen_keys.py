@@ -43,6 +43,8 @@ LADDER = 'spec/keys/adc_ladder.tsv'
 MENU = 'spec/osd/menu.tsv'
 VALUES = 'spec/menu/values.tsv'
 CONSUMERS = 'spec/menu/consumers.tsv'
+SETTINGS = 'spec/settings/values.tsv'
+NUMBERS = osd_design.NUMBER_KINDS
 EVENT_HDR = 'lib/key_event.h'
 MENU_HDR = 'lib/osd_menu.h'
 OUT_TIMING = 'lib/key_timing.h'
@@ -401,14 +403,14 @@ def menu_pages(leds=None):
                      state=r['state'])
             # a second slider of the page has no value-edit state of its own (tools/gen_osd_page.py edit_rows): its
             # value is edited on the compact card whatever "Picture edit" says (lib/osd_menu MENU_PIC_CARD)
-            d['card'] = d['picture'] and r['vkind'] == 'number' and r['state'] != 'selected'
-            if d['picture'] and (r['kind'] != 'item' or r['vkind'] not in ('number', 'enum')):
+            d['card'] = d['picture'] and r['vkind'] in NUMBERS and r['state'] != 'selected'
+            if d['picture'] and (r['kind'] != 'item' or r['vkind'] not in NUMBERS + ('enum',)):
                 die('%s: %s/%s: picture flag on a row without a value' % (MENU, n, r['label']))
             if (n, r['label']) == COMPACT_ITEM:
                 d['compact'] = True
             if r['kind'] == 'line':
                 d['kind'] = 'LINE'
-            elif r['vkind'] == 'number':
+            elif r['vkind'] in NUMBERS:
                 rg = ranges.get((n, r['label'])) or die('%s: no range for %s/%s' % (VALUES, n, r['label']))
                 used.add((n, r['label']))
                 lo, hi, st, v = int(rg['min']), int(rg['max']), int(rg['step']), int(r['value'])
@@ -461,6 +463,17 @@ def consumers():
         if r['consumer'] != '-' and not re.match(r'^[a-z][a-z0-9_]*$', r['consumer']):
             die('%s: %s/%s: consumer %r is no C name' % (CONSUMERS, r['page'], r['label'], r['consumer']))
         out[(r['page'], r['label'])] = r['consumer']
+    return out
+
+
+def stores():
+    """spec/menu/consumers.tsv: {(page, label): row name of spec/settings/values.tsv or '-'}"""
+    have, out = {r['name'] for r in rows(SETTINGS)}, {}
+    for r in rows(CONSUMERS):
+        if r['store'] != '-' and (r['store'] not in have or r['consumer'] == '-'):
+            die('%s: %s/%s: store %r is no row of %s, or the row has no consumer' % (
+                CONSUMERS, r['page'], r['label'], r['store'], SETTINGS))
+        out[(r['page'], r['label'])] = r['store']
     return out
 
 
@@ -580,6 +593,13 @@ def menu_cfg_files(board, pages, cons):
             '/* a consumer with no enabled row in this menu: never in board_menu_use */',
             '#define MENU_USE_ABSENT 0xFFu']
     hdr += ['#define MENU_USE_%s MENU_USE_ABSENT' % cname(u) for u in absent]
+    # constants, no search at run time: the search took a good part of the menu's start (E0.3, 8 ms at 27 MHz)
+    first = {}
+    for name, d in slots:
+        first.setdefault(cons[(name, d['label'])], d['slot'])
+    hdr += ['/* the value slot of a consumer, BOARD_MENU_SLOTS = no row in this menu */']
+    hdr += ['#define BOARD_MENU_SLOT_%s %s' % (cname(u), '%du' % first[u] if u in first else 'BOARD_MENU_SLOTS')
+            for u in list(uses) + list(absent) if u != 'none']
     hdr += ['/* the choice indexes of the enum rows with a consumer (menu.tsv order) */']
     for name, d in slots:
         u = cons[(name, d['label'])]
@@ -590,11 +610,14 @@ def menu_cfg_files(board, pages, cons):
             '/* per page: OSD page program (OSD_PG_PAGE_* or BOARD_MENU_NO_OSD), OSD row number of its row 0 */',
             'extern const uint8_t CODE board_menu_osd_page[];', 'extern const uint8_t CODE board_menu_osd_row0[];',
             '/* per value slot: start value (number value, enum choice index) and consumer (MENU_USE_*) */',
-            'extern const uint8_t CODE board_menu_init[];', 'extern const uint8_t CODE board_menu_use[];', '',
+            'extern const uint8_t CODE board_menu_init[];', 'extern const uint8_t CODE board_menu_use[];',
+            '/* per value slot: its settings row SV_*, SV_NONE = none (column store of the same file) */',
+            'extern const uint8_t CODE board_menu_store[];', '',
             '#endif /* %s */' % guard, '']
     c = ['// ' + LICENCE[0][3:-3]] + LICENCE[1:] + head + ['#include "board/%s/menu_cfg.h"' % board,
-                                                          '#include "ip/osd/osd_tiles.h"', '']
-    init, use = [], []
+                                                          '#include "ip/osd/osd_tiles.h"',
+                                                          '#include "lib/settings_values.h"', '']
+    init, use, keep, kept = [], [], [], stores()
     for name, _t, prow in pages:
         c.append('static const struct menu_row CODE mr_%s[] = {' % name)
         for d in prow:
@@ -629,9 +652,12 @@ def menu_cfg_files(board, pages, cons):
         u = cons[(name, d['label'])]
         init.append((d['init'], '%s/%s' % (name, d['label'])))
         use.append(('none' if u == '-' else u, '%s/%s' % (name, d['label'])))
+        st = kept[(name, d['label'])]
+        keep.append(('NONE' if u == '-' or st == '-' else cname(st), '%s/%s' % (name, d['label'])))
     c += ['const uint8_t CODE board_menu_init[] = {'] + ['\t%du, /* %s */' % v for v in init] + ['};', '']
     c += ['const uint8_t CODE board_menu_use[] = {'] + ['\tMENU_USE_%s, /* %s */' % (cname(u), lb)
                                                         for u, lb in use] + ['};', '']
+    c += ['const uint8_t CODE board_menu_store[] = {'] + ['\tSV_%s, /* %s */' % v for v in keep] + ['};', '']
     return '\n'.join(hdr), '\n'.join(c)
 
 

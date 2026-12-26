@@ -95,5 +95,10 @@
  * (spec/video/rx_timing.tsv avmute_clear_checks)
  */
 #define AVMUTE_CLEAR_CHECKS 2u
+/*
+ * time without a DRM InfoFrame after which the input is SDR again (spec/video/rx_timing.tsv
+ * hdr_keep)
+ */
+#define HDR_KEEP_MS 2000u
 
 #endif

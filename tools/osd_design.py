@@ -58,11 +58,11 @@ LEDS = board_leds()
 
 def menu_set(leds):
     """the menu set of a board with @leds LEDs; quick = the brightness card of the closed menu (STYLE.md "Quick card")"""
-    return tuple(p for p in ('menu', 'picture', 'quick', LED_PAGE, 'osd', 'settings') if p != LED_PAGE or leds)
+    return tuple(p for p in ('menu', 'picture', 'colour', 'white', 'quick', LED_PAGE, 'osd', 'settings') if p != LED_PAGE or leds)
 
 
 PAGES = menu_set(LEDS)
-MENU_PAGES = ('menu', 'picture', 'audio', LED_PAGE, 'osd', 'settings', 'details', 'system')  # pages placed by the "OSD position" setting
+MENU_PAGES = ('menu', 'picture', 'colour', 'white', 'audio', LED_PAGE, 'osd', 'settings', 'details', 'system')  # pages placed by the "OSD position" setting
 # pages with live digit runs refreshed while shown (STYLE.md "Info values"): laid out as their own set, so the set
 # above (its cell mode, text size and pinned hashes) stays as it is; signal = the card of EV_OSD_SIGNAL at the quick
 # card place
@@ -792,12 +792,19 @@ class PageScene:
                              'radius': radius, 'corners': corners})
 
 
+# value kinds of a number the menu changes: with a slider, and without one (a table of numbers: a page has bar windows for
+# two sliders, BAR_WINDOWS)
+NUMBER_KINDS = ('number', 'plain')
+
+
 def value_parts(r):
     """Value of a row as parts: ('d', digits, slots) for live digits, ('s', text) for fixed text.
-    number: digits + unit; live: digit runs (slots from the digits column, '|' separated) between text runs."""
-    if r['vkind'] == 'number':
+    number: digits + unit, the zeros a unit starts with as digit cells of their own ('z', text: `65` + `00 K`); live: digit runs (slots from the digits column, '|' separated) between text runs."""
+    if r['vkind'] in NUMBER_KINDS:
         parts = [('d', r['value'], int(r['digits']))]
-        return parts + ([('s', ' ' + r['unit'])] if r['unit'] else [])
+        zeros = r['unit'][:len(r['unit']) - len(r['unit'].lstrip('0'))]
+        text = r['unit'][len(zeros):].strip()
+        return parts + ([('z', zeros)] if zeros else []) + ([('s', ' ' + text)] if text else [])
     if r['vkind'] == 'live':
         slots = [int(s) for s in r['digits'].split('|')]
         parts = []
@@ -918,6 +925,8 @@ def span_codes(ctx, r, em):
 
 def part_width(ctx, p, em):
     tw = ctx['tile_w']
+    if p[0] == 'z':
+        return len(p[1]) * tw
     return p[2] * tw if p[0] == 'd' else -(-text_width(ctx['metrics'], p[1], em) // tw) * tw
 
 
@@ -1021,7 +1030,7 @@ def edited_in_place(r):
     choices (spec/keys/README.md rule 7; a picture row uses its compact card)"""
     if r['kind'] != 'item' or r['state'] == 'disabled':
         return False
-    return r['vkind'] == 'number' or (r['vkind'] == 'enum' and r['picture'] != 'yes' and
+    return r['vkind'] in NUMBER_KINDS or (r['vkind'] == 'enum' and r['picture'] != 'yes' and
                                       len(key_choices(r)) > cycle_max())
 
 
@@ -1075,6 +1084,8 @@ def place_value(scene, r, x_right, role, em):
         if p[0] == 'd':
             scene.keys.update(('d', d, em) for d in DIGITS + (DIGIT_DASH if ctx.get('dash') else ''))
             segs.append((x, w, digit_cells(ctx, p[1], p[2], ctx['ramps'][role], r['label'])))
+        elif p[0] == 'z':
+            segs.append((x, w, [('t', ('d', d, em), ctx['ramps'][role]) for d in p[1]]))
         else:
             # the last text part ends at the value's right edge like an enum (its slack on the left), the others
             # follow the digits on their left [one right edge for every value column, USER Amendment 13]
@@ -1181,13 +1192,17 @@ def list_scene(ctx, lines, variant, short):
         first = len(sc.rows)
         if r['vkind'] != 'none':
             segs += place_value(sc, r, pad_x + inner, vr, em)
+        if r['vkind'] == 'plain':  # digit cells alone (value_change)
+            lo, hi, _ = ctx['values'][(r['page'], r['label'])]
+            sc.live.setdefault(r['label'], {})['meta'] = {'n': 0, 'lo': lo, 'hi': hi, 'slots': int(r['digits']),
+                                                          'digit_ramp': ctx['ramps'][vr]}
         ty = sc.y
         y_pill = ty + ctx['mid'] - pitch // 2  # pill centred on the cap-height middle, the slider track line
         if r['vkind'] == 'number':
             lo, hi, _ = ctx['values'][(r['page'], r['label'])]
             n = n_row if sc.inline else n_stack
             sc.keys |= slider_keys(ctx)
-            bars = sum('slider' in v['meta'] for v in sc.live.values() if 'meta' in v)
+            bars = sum('win' in v['meta'] for v in sc.live.values() if 'meta' in v)
             if bars >= len(BAR_WINDOWS):
                 raise LayoutError('page with more than %d sliders: no bar window left' % len(BAR_WINDOWS))
             cells = slider_cells(ctx, n, int(r['value']), lo, hi, ctx['ramps'][sr], r['label'])
@@ -1252,9 +1267,9 @@ def value_change(scene, label, value):
     turns them into map word writes. A value outside lo..hi is a LayoutError: the menu clamps before."""
     live = scene.live[label]
     meta, ctx = live['meta'], scene.ctx
-    new = slider_cells(ctx, meta['n'], value, meta['lo'], meta['hi'], meta['slider_ramp'], label)
+    new = slider_cells(ctx, meta['n'], value, meta['lo'], meta['hi'], meta['slider_ramp'], label) if meta['n'] else []
     new += digit_cells(ctx, value, meta['slots'], meta['digit_ramp'], label)
-    where = live['slider'] + live['digits']
+    where = live.get('slider', []) + live['digits']
     if len(new) != len(where):
         raise LayoutError('value change of %r: %d cells for %d places' % (label, len(new), len(where)))
     for c in new:
@@ -1265,6 +1280,8 @@ def value_change(scene, label, value):
 
 def value_windows(scene, label, value):
     """the windows of the page when row `label` shows @value: its bar (and handle) moved, every other as it is"""
+    if not scene.live[label]['meta']['n']:
+        return scene.windows  # a number without a slider
     mine = {w['n']: w for w in slider_windows(scene.ctx, scene.live[label]['meta'], value, label)}
     return [mine.get(w['n'], w) if w.get('label') == label and not w.get('off') else w for w in scene.windows]
 

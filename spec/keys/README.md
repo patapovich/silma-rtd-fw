@@ -311,7 +311,8 @@ Rotation -> `svc_osd_orient`, Position -> `svc_osd_place`, Transparency -> `svc_
 store itself (`svc_set_put()` with the id `SV_LED_MENU` + the field of the state in the row State; the store owns the
 derived Preset and every LED row follows a change, `../led_menu.md` "Page and rows"), State -> the menu itself: the
 rows Colour, Style and Level show that state, and the LEDs too while the page is open,
-Picture edit -> `lib/osd_menu` itself; a refusal (E_ARG) puts the old value back. Start values = `menu.tsv`, but
+Picture edit -> `lib/osd_menu` itself, the rows of the pages Colour settings and White balance -> the settings store alone
+(`../settings/README.md` "Colour values"; Colour and the rows of White balance follow each other); a refusal (E_ARG) puts the old value back. Start values = `menu.tsv`, but
 Signal info, Rotation and Picture edit start at the OSD service's build defaults; then the settings store's values
 come in (`../settings/README.md` "The menu and the store"): a key change goes to the store through `values_put()`, the
 one hook, and the store's load or a DDC/CI change comes back through `svc_menu_values()`.

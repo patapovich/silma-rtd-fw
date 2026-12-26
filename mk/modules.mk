@@ -914,6 +914,8 @@ ASRCS := $(filter-out \
 	kernel/vec_core_test.s,$(ASRCS))
 ASRCS += \
 	kernel/vec_core_off.s
+BANK1_SRCS += \
+	lib/bl_duty.c
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
@@ -922,7 +924,8 @@ BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
-	ip/colour/colour_matrices.c,$(BANK6_SRCS))
+	ip/colour/colour_matrices.c \
+	lib/bl_duty.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
@@ -2751,7 +2754,9 @@ BANK1_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
-	lib/disp_plan.c
+	lib/disp_plan.c \
+	svc/svc_clk_sleep.c \
+	lib/bl_duty.c
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
@@ -2789,7 +2794,6 @@ BANK5_SRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	svc/svc_disp_sleep.c \
-	svc/svc_clk_sleep.c \
 	lib/dp_sink.c
 BANK6_SRCS := \
 	ip/ddc/ddc_feat.c \
@@ -2830,7 +2834,6 @@ BANK7_SRCS := \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
-	lib/bl_duty.c \
 	svc/svc_vcp.c \
 	lib/mccs_caps.c \
 	board/$(BOARD)/dpcd_caps.c \
@@ -3493,6 +3496,8 @@ ASRCS := $(filter-out \
 	kernel/vec_core_test.s,$(ASRCS))
 ASRCS += \
 	kernel/vec_core_off.s
+BANK1_SRCS += \
+	lib/bl_duty.c
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
@@ -3501,7 +3506,8 @@ BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
-	ip/colour/colour_matrices.c,$(BANK6_SRCS))
+	ip/colour/colour_matrices.c \
+	lib/bl_duty.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
@@ -3889,6 +3895,8 @@ ASRCS := $(filter-out \
 	kernel/vec_core_test.s,$(ASRCS))
 ASRCS += \
 	kernel/vec_core_off.s
+BANK1_SRCS += \
+	lib/bl_duty.c
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
@@ -3897,7 +3905,8 @@ BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
-	ip/colour/colour_matrices.c,$(BANK6_SRCS))
+	ip/colour/colour_matrices.c \
+	lib/bl_duty.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
@@ -4252,6 +4261,8 @@ ASRCS := $(filter-out \
 	kernel/vec_core_test.s,$(ASRCS))
 ASRCS += \
 	kernel/vec_core_off.s
+BANK1_SRCS += \
+	lib/bl_duty.c
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
@@ -4260,7 +4271,8 @@ BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
-	ip/colour/colour_matrices.c,$(BANK6_SRCS))
+	ip/colour/colour_matrices.c \
+	lib/bl_duty.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
@@ -5494,7 +5506,8 @@ BANK1_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
-	lib/disp_plan.c
+	lib/disp_plan.c \
+	svc/svc_clk_sleep.c
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
@@ -5532,7 +5545,6 @@ BANK5_SRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	svc/svc_disp_sleep.c \
-	svc/svc_clk_sleep.c \
 	lib/dp_sink.c
 BANK6_SRCS := \
 	ip/ddc/ddc_feat.c \

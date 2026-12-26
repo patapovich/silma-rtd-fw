@@ -14,7 +14,10 @@
 	0x01u /* (feature set bit): basic audio, audio and speaker blocks \
 	       */
 
-#define EDID_FEAT_BLK_MAX 8u /* the largest feature so far: audio */
+#define EDID_FEAT_HDR 0x02u /* (feature set bit): HDR metadata, colorimetry (design:hdr) */
+#define EDID_FEATS    2u    /* feature n has bit n of the set */
+
+#define EDID_FEAT_BLK_MAX 8u /* the largest feature so far: both */
 
 /* places in the extension block, as offsets of the 256-byte table */
 #define EDID_CTA_DTD_AT   0x82u /* where the detailed timings start */
@@ -36,6 +39,7 @@ struct edid_feat {
 	uint8_t blk[EDID_FEAT_BLK_MAX];
 };
 
-uint8_t edid_feat_byte(const uint8_t CODE *edid, const struct edid_feat CODE *f, uint8_t i);
+uint8_t edid_feat_byte(const uint8_t CODE *edid, const struct edid_feat CODE *f, uint8_t feat,
+		       uint8_t i);
 
 #endif /* SILMA_LIB_EDID_FEAT_H */

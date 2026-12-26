@@ -20,11 +20,13 @@
 #define BOARD_MENU_PAGE_SETTINGS 4u
 #define BOARD_MENU_PAGE_DETAILS  5u
 #define BOARD_MENU_PAGE_SYSTEM   6u
-#define BOARD_MENU_PAGES         7u
+#define BOARD_MENU_PAGE_COLOUR   7u
+#define BOARD_MENU_PAGE_WHITE    8u
+#define BOARD_MENU_PAGES         9u
 /* value slots of the number and enum rows */
-#define BOARD_MENU_SLOTS 21u
+#define BOARD_MENU_SLOTS 32u
 /* value slot of the setting "Picture edit" (choice 0 = Compact; osd_menu_set_compact()) */
-#define BOARD_MENU_COMPACT_SLOT 15u
+#define BOARD_MENU_COMPACT_SLOT 26u
 /* the menu row the quick card shows (spec/keys/README.md "Quick adjust") */
 #define BOARD_MENU_QUICK_PAGE 1u
 #define BOARD_MENU_QUICK_ROW  0u
@@ -33,39 +35,88 @@
 /* consumers of spec/menu/consumers.tsv (board_menu_use) */
 #define MENU_USE_NONE           0u
 #define MENU_USE_ASPECT         1u
-#define MENU_USE_BRIGHTNESS     2u
-#define MENU_USE_COLOUR         3u
-#define MENU_USE_CONTRAST       4u
-#define MENU_USE_LED_COLOUR     5u
-#define MENU_USE_LED_LEVEL      6u
-#define MENU_USE_LED_PRESET     7u
-#define MENU_USE_LED_STATE      8u
-#define MENU_USE_LED_STYLE      9u
-#define MENU_USE_LED_SWAP       10u
-#define MENU_USE_ORIENTATION    11u
-#define MENU_USE_OSD_BLEND      12u
-#define MENU_USE_OSD_POSITION   13u
-#define MENU_USE_PICTURE_EDIT   14u
-#define MENU_USE_POWER_SAVING   15u
-#define MENU_USE_QUICK_PLACE    16u
-#define MENU_USE_ROCKER         17u
-#define MENU_USE_SETTINGS_RESET 18u
-#define MENU_USE_SHARPNESS      19u
-#define MENU_USE_SIGNAL_DELAY   20u
-#define MENU_USE_SIGNAL_INFO    21u
-#define MENU_USES               22u
+#define MENU_USE_BLACK_BLUE     2u
+#define MENU_USE_BLACK_GREEN    3u
+#define MENU_USE_BLACK_RED      4u
+#define MENU_USE_BRIGHTNESS     5u
+#define MENU_USE_COLOUR         6u
+#define MENU_USE_COLOUR_TEMP    7u
+#define MENU_USE_CONTRAST       8u
+#define MENU_USE_GAIN_BLUE      9u
+#define MENU_USE_GAIN_GREEN     10u
+#define MENU_USE_GAIN_RED       11u
+#define MENU_USE_GAMMA          12u
+#define MENU_USE_HUE            13u
+#define MENU_USE_INPUT_RANGE    14u
+#define MENU_USE_LED_COLOUR     15u
+#define MENU_USE_LED_LEVEL      16u
+#define MENU_USE_LED_PRESET     17u
+#define MENU_USE_LED_STATE      18u
+#define MENU_USE_LED_STYLE      19u
+#define MENU_USE_LED_SWAP       20u
+#define MENU_USE_ORIENTATION    21u
+#define MENU_USE_OSD_BLEND      22u
+#define MENU_USE_OSD_POSITION   23u
+#define MENU_USE_PICTURE_EDIT   24u
+#define MENU_USE_POWER_SAVING   25u
+#define MENU_USE_QUICK_PLACE    26u
+#define MENU_USE_ROCKER         27u
+#define MENU_USE_SATURATION     28u
+#define MENU_USE_SETTINGS_RESET 29u
+#define MENU_USE_SHARPNESS      30u
+#define MENU_USE_SIGNAL_DELAY   31u
+#define MENU_USE_SIGNAL_INFO    32u
+#define MENU_USES               33u
 /* a consumer with no enabled row in this menu: never in board_menu_use */
 #define MENU_USE_ABSENT       0xFFu
 #define MENU_USE_AUDIO        MENU_USE_ABSENT
 #define MENU_USE_AUDIO_MUTE   MENU_USE_ABSENT
 #define MENU_USE_AUDIO_VOLUME MENU_USE_ABSENT
 #define MENU_USE_INPUT_SEL    MENU_USE_ABSENT
+/* the value slot of a consumer, BOARD_MENU_SLOTS = no row in this menu */
+#define BOARD_MENU_SLOT_ASPECT         4u
+#define BOARD_MENU_SLOT_BLACK_BLUE     15u
+#define BOARD_MENU_SLOT_BLACK_GREEN    14u
+#define BOARD_MENU_SLOT_BLACK_RED      13u
+#define BOARD_MENU_SLOT_BRIGHTNESS     0u
+#define BOARD_MENU_SLOT_COLOUR         2u
+#define BOARD_MENU_SLOT_COLOUR_TEMP    9u
+#define BOARD_MENU_SLOT_CONTRAST       1u
+#define BOARD_MENU_SLOT_GAIN_BLUE      12u
+#define BOARD_MENU_SLOT_GAIN_GREEN     11u
+#define BOARD_MENU_SLOT_GAIN_RED       10u
+#define BOARD_MENU_SLOT_GAMMA          6u
+#define BOARD_MENU_SLOT_HUE            8u
+#define BOARD_MENU_SLOT_INPUT_RANGE    5u
+#define BOARD_MENU_SLOT_LED_COLOUR     18u
+#define BOARD_MENU_SLOT_LED_LEVEL      20u
+#define BOARD_MENU_SLOT_LED_PRESET     16u
+#define BOARD_MENU_SLOT_LED_STATE      17u
+#define BOARD_MENU_SLOT_LED_STYLE      19u
+#define BOARD_MENU_SLOT_LED_SWAP       21u
+#define BOARD_MENU_SLOT_ORIENTATION    22u
+#define BOARD_MENU_SLOT_OSD_BLEND      25u
+#define BOARD_MENU_SLOT_OSD_POSITION   23u
+#define BOARD_MENU_SLOT_PICTURE_EDIT   26u
+#define BOARD_MENU_SLOT_POWER_SAVING   30u
+#define BOARD_MENU_SLOT_QUICK_PLACE    24u
+#define BOARD_MENU_SLOT_ROCKER         29u
+#define BOARD_MENU_SLOT_SATURATION     7u
+#define BOARD_MENU_SLOT_SETTINGS_RESET 31u
+#define BOARD_MENU_SLOT_SHARPNESS      3u
+#define BOARD_MENU_SLOT_SIGNAL_DELAY   28u
+#define BOARD_MENU_SLOT_SIGNAL_INFO    27u
+#define BOARD_MENU_SLOT_AUDIO          BOARD_MENU_SLOTS
+#define BOARD_MENU_SLOT_AUDIO_MUTE     BOARD_MENU_SLOTS
+#define BOARD_MENU_SLOT_AUDIO_VOLUME   BOARD_MENU_SLOTS
+#define BOARD_MENU_SLOT_INPUT_SEL      BOARD_MENU_SLOTS
 /* the choice indexes of the enum rows with a consumer (menu.tsv order) */
 #define MENU_VAL_COLOUR_NATIVE             0u
 #define MENU_VAL_COLOUR_NEUTRAL            1u
 #define MENU_VAL_COLOUR_WARM               2u
 #define MENU_VAL_COLOUR_COOL               3u
 #define MENU_VAL_COLOUR_SRGB               4u
+#define MENU_VAL_COLOUR_USER               5u
 #define MENU_VAL_SHARPNESS_OFF             0u
 #define MENU_VAL_SHARPNESS_1               1u
 #define MENU_VAL_SHARPNESS_2               2u
@@ -77,6 +128,14 @@
 #define MENU_VAL_ASPECT_1_1                3u
 #define MENU_VAL_ASPECT_INTEGER            4u
 #define MENU_VAL_ASPECT_SQUARE             5u
+#define MENU_VAL_INPUT_RANGE_AUTO          0u
+#define MENU_VAL_INPUT_RANGE_LIMITED       1u
+#define MENU_VAL_INPUT_RANGE_FULL          2u
+#define MENU_VAL_GAMMA_NATIVE              0u
+#define MENU_VAL_GAMMA_2_0                 1u
+#define MENU_VAL_GAMMA_2_2                 2u
+#define MENU_VAL_GAMMA_2_4                 3u
+#define MENU_VAL_GAMMA_SRGB                4u
 #define MENU_VAL_LED_PRESET_FACTORY        0u
 #define MENU_VAL_LED_PRESET_NO_SIGNAL      1u
 #define MENU_VAL_LED_PRESET_PICTURE        2u
@@ -134,5 +193,7 @@ extern const uint8_t CODE board_menu_osd_row0[];
 /* per value slot: start value (number value, enum choice index) and consumer (MENU_USE_*) */
 extern const uint8_t CODE board_menu_init[];
 extern const uint8_t CODE board_menu_use[];
+/* per value slot: its settings row SV_*, SV_NONE = none (column store of the same file) */
+extern const uint8_t CODE board_menu_store[];
 
 #endif /* SILMA_BOARD_PCB800869_MENU_CFG_H */

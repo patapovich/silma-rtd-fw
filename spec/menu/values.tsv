@@ -9,3 +9,12 @@ picture	Brightness	0	100	1	5
 picture	Contrast	0	100	1	5
 quick	Brightness	0	100	1	5
 audio	Volume	0	100	1	5
+colour	Saturation	0	100	1	5
+colour	Hue	0	100	1	5
+white	Temperature	40	100	1	5
+white	Red gain	0	255	1	5
+white	Green gain	0	255	1	5
+white	Blue gain	0	255	1	5
+white	Red offset	0	254	1	5
+white	Green offset	0	254	1	5
+white	Blue offset	0	254	1	5

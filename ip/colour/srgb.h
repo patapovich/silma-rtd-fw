@@ -6,6 +6,7 @@
  *   light: sRGB, or the law of a gamma choice), output gamma (light to the panel code); the matrix
  *   between them is in ip/colour/sathue.c;
  * - a gamma choice under every other preset (design:colour "Gamma"): the output gamma alone.
+ * - an HDR signal (design:hdr): both tables of its transfer function, the panel's peak as white.
  * One set at a time, COLOUR_TABLES_* of ip/colour/colour_srgb.h. Owner: svc/svc_disp_pic.c; the
  * only writer of these stages but the DEBUG proof command (ip/colour/colour.h). Display power
  * group up. Main context only.

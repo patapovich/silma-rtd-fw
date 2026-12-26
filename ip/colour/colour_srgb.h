@@ -12,6 +12,8 @@
 #include <stdint.h>
 
 #include "ip/colour/colour_pipe.h"
+#include "ip/colour/colour_curves.h" /* enum colour_curve */
+#include "lib/colour_image.h"
 #include "port/compiler.h"
 
 /* the gamma choices: the light law of the picture (spec/colour/curves.tsv gamma_choice_*) */
@@ -39,11 +41,19 @@ enum colour_form_tables {
 	COLOUR_TABLES_CHAIN_LOW,
 	COLOUR_TABLES_CHAIN_MID,
 	COLOUR_TABLES_CHAIN_HIGH,
+	COLOUR_TABLES_HDR, /* the chain of an HDR signal (design:hdr): PQ */
+	COLOUR_TABLES_HLG = COLOUR_TABLES_HDR + COLOUR_CURVE_HLG,
 	COLOUR_TABLES_FORMS,
 };
 
-#define COLOUR_TABLES_ALONE  (COLOUR_TABLES_CHAIN - COLOUR_TABLES_LOW)
-#define COLOUR_TABLES_CHAINS (COLOUR_TABLES_FORMS - COLOUR_TABLES_CHAIN)
+#define COLOUR_TABLES_ALONE (COLOUR_TABLES_CHAIN - COLOUR_TABLES_LOW)
+/* the forms this image has */
+#if SILMA_HDR_IN
+#define COLOUR_TABLES_END COLOUR_TABLES_FORMS
+#else
+#define COLOUR_TABLES_END COLOUR_TABLES_HDR
+#endif
+#define COLOUR_TABLES_CHAINS (COLOUR_TABLES_END - COLOUR_TABLES_CHAIN)
 
 /* packed stream bytes of an input gamma load, then the last nodes in the fine and the middle scale
  */
@@ -51,7 +61,7 @@ enum colour_form_tables {
 	((COLOUR_IG_NODES + COLOUR_IG_PAD_NODES) / COLOUR_IG_PACK_NODES * COLOUR_IG_PACK_BYTES)
 #define SRGB_IG_BYTES (SRGB_IG_STREAM + 2u)
 /* bytes of the longest output gamma stream */
-#define SRGB_OG_MAX 215u
+#define SRGB_OG_MAX 225u
 
 extern const uint8_t CODE srgb_ig[COLOUR_TABLES_CHAINS][SRGB_IG_BYTES];
 /*
@@ -65,6 +75,10 @@ extern const uint8_t CODE srgb_og[215u];
 extern const uint8_t CODE g20_og[100u];
 extern const uint8_t CODE g24_og[95u];
 extern const uint8_t CODE gsrgb_og[113u];
+#if SILMA_HDR_IN
+extern const uint8_t CODE pq_og[225u];
+extern const uint8_t CODE hlg_og[206u];
+#endif
 
 /*
  * the cut of a gain before a table alone that leaves white as the cut (index) behind it, both in

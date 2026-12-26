@@ -1519,6 +1519,51 @@ static void test_gamma_choice(void)
 	svc_disp_pic_sync();
 }
 
+/*
+ * design:hdr: the transfer function of the source picks the chain of tables without an input event,
+ * whatever the preset, the gamma choice and the Contrast are; they come back with an SDR signal
+ */
+static void test_hdr_signal(void)
+{
+	uint16_t mark;
+	uint8_t i;
+
+	boot_to_active();
+	store_live[SV_COLOUR] = COLOUR_PRESET_WARM;
+	store_live[SV_CONTRAST] = 70u;
+	value_set(SV_GAMMA, COLOUR_GAMMA_HIGH);
+	gamma_pass(COLOUR_LOAD_READY, COLOUR_TABLES_HIGH, COLOUR_PRESET_WARM, COLOUR_TABLES_HIGH,
+		   false, "SDR");
+	for (i = SVC_HDR_PQ; i <= SVC_HDR_HLG; i++) {
+		uint8_t form = i == SVC_HDR_PQ ? COLOUR_TABLES_HDR : COLOUR_TABLES_HLG;
+
+		svc_in.hdr = i;
+		gamma_pass(COLOUR_LOAD_CLEAR, form, COLOUR_PRESET_NEUTRAL, COLOUR_TABLES_NONE, true,
+			   "HDR: the tables in use off");
+		gamma_pass(COLOUR_LOAD_READY, form, COLOUR_PRESET_SRGB, form, false, "HDR on");
+		mark = fake_calls();
+		svc_disp_pic_sync();
+		EXPECT(fake_find("colour_srgb_load", mark) < 0, "%s", "no change: nothing done");
+	}
+	mark = fake_calls();
+	contrast_set(80u);
+	svc_disp_pic_sync();
+	EXPECT(last("colour_contrast_prepare", mark)->arg[0] == CONTRAST_UNITY, "%s",
+	       "the Contrast waits for an SDR signal");
+	svc_in.hdr = SVC_HDR_NONE;
+	gamma_pass(COLOUR_LOAD_CLEAR, COLOUR_TABLES_HIGH, COLOUR_PRESET_WARM, COLOUR_TABLES_NONE,
+		   true, "SDR again: the chain off");
+	mark = fake_calls();
+	gamma_pass(COLOUR_LOAD_READY, COLOUR_TABLES_HIGH, COLOUR_PRESET_WARM, COLOUR_TABLES_HIGH,
+		   false, "the settings are back");
+	EXPECT(last("colour_contrast_prepare", mark)->arg[0] == 80u, "%s", "the Contrast too");
+	store_live[SV_CONTRAST] = CONTRAST_UNITY;
+	store_live[SV_GAMMA] = COLOUR_GAMMA_NATIVE;
+	store_live[SV_COLOUR] = COLOUR_PRESET_NATIVE;
+	svc_disp_values(store_live);
+	svc_disp_pic_sync();
+}
+
 /* one pass of a saturation change: what the matrix stage answers and what the pass does with it */
 static uint16_t matrix_pass(uint16_t state, bool load, bool stages, bool more, const char *what)
 {
@@ -2237,6 +2282,7 @@ int main(void)
 	test_colour_preset();
 	test_colour_srgb();
 	test_gamma_choice();
+	test_hdr_signal();
 	test_sathue();
 	test_dither();
 	test_tune_frames();

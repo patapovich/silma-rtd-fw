@@ -358,17 +358,16 @@ static void menu_back(void)
 static void menu_change_value(const struct menu_row CODE *d, bool up)
 {
 	uint8_t v = mn.val[d->slot];
-	uint8_t lo = 0u;
-	uint8_t step = 1u;
 
 	mn.held_steps = true;
 	if (d->kind == MENU_ROW_NUMBER) {
-		lo = d->min;
+		uint8_t lo = d->min;
+		uint8_t step = d->step;
+
 		if (v < lo)
 			v = lo;
 		else if (v > d->max)
 			v = d->max;
-		step = d->step;
 		/* fast steps of a held key (README rule 6); gen_keys keeps them in a byte */
 		if (mn.reps >= MENU_ACCEL_REPS && d->accel > 1u)
 			step = (uint8_t)(step * d->accel);
@@ -382,10 +381,6 @@ static void menu_change_value(const struct menu_row CODE *d, bool up)
 		v = v != 0u && v <= d->max ? (uint8_t)(v - 1u) : d->max;
 	}
 	mn.ch.old_val = mn.val[d->slot];
-	mn.ch.val = v;
-	mn.ch.min = lo;
-	mn.ch.max = d->max;
-	mn.ch.step = step;
 	if (v == mn.val[d->slot])
 		return;
 	mn.ch.bits |= MENU_CH_VALUE;
@@ -554,10 +549,6 @@ void osd_menu_change(struct menu_change XDATA *out)
 	out->old_row = mn.ch.old_row;
 	out->row = mn.ch.row;
 	out->old_val = mn.ch.old_val;
-	out->val = mn.ch.val;
-	out->min = mn.ch.min;
-	out->max = mn.ch.max;
-	out->step = mn.ch.step;
 }
 
 /**

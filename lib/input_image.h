@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Which images have HDMI as their one input: all but those with the DP receiver. Only they answer
- * and list the input over DDC/CI (spec/ddcci/README.md "Input").
+ * Which images have HDMI as their one input: all but those with the DP receiver. The input source
+ * over DDC/CI is one code there, a select in the others (spec/ddcci/README.md "Input").
  */
 #ifndef SILMA_LIB_INPUT_IMAGE_H
 #define SILMA_LIB_INPUT_IMAGE_H

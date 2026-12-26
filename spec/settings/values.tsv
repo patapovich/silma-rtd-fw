@@ -45,3 +45,4 @@ index	name	min	max	default	save	ddc	unit	source
 33	saturation	0	100	50	yes	0x8A	50 = the picture unchanged, 0 = grey, 100 = 1.5 times the chroma; with every colour preset	design:colour "Saturation and hue"
 34	hue	0	100	50	yes	0x90	50 = the picture unchanged, 0.6 degrees a step; with every colour preset	design:colour "Saturation and hue"
 35	gamma	0	4	0	yes	-	gamma choice: 0 Native, 1 2.0, 2 2.2, 3 2.4, 4 sRGB (enum colour_gamma_choice of ip/colour/colour_srgb.h); VCP 0x72 sets and reads it by codes of its own (spec/ddcci/README.md "Gamma")	(default Native); design:colour "Gamma"
+36	hdr	0	1	0	yes	-	HDR input: 0 Off, 1 On: the EDID offers PQ and HLG, and a signal that says so is mapped to the panel's range; a change ends with a hot-plug pulse. Only the images with the chain apply it (lib/colour_image.h SILMA_HDR_IN), the others keep the value	(default Off, DEC-039); design:hdr

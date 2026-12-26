@@ -12,6 +12,6 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 11	R	P02:0x02A5	-	-	-	const	TMDS_CRC_OUT byte 3 (bits 23:16)	-	crc_out	-	main	P02.A5	-	-
 12	R	P02:0x02A5	-	-	-	const	TMDS_CRC_OUT byte 4 (bits 15:8)	-	crc_out	-	main	P02.A5	-	-
 13	R	P02:0x02A5	-	-	-	const	TMDS_CRC_OUT byte 5 (bits 7:0)	-	crc_out	-	main	P02.A5	-	-
-14	R	P02:0x02A2	0x02	-	-	const	TMDS_CRC_CTRL.crc_nonstable: 1 = the stream changed while the CRC ran (export only)	read after the result, exported with it; the firmware takes no decision from it	-	-	main	P02.A2.crc_nonstable	-	-
+14	R	P02:0x02A2	0x02	-	-	const	TMDS_CRC_CTRL.crc_nonstable: 1 = the result before this one differed from the one before that (export only)	read after the result, exported with it; the firmware takes no decision from it	-	-	main	P02.A2.crc_nonstable	-	-
 15	NOTE	-	-	-	-	const	verb rx_tmds_crc_stop	the step below; after step 14, after a timeout of step 7, and on every receiver loss or re-search while a calculation runs (the receiver leaves the MAC as its own sequences write it)	-	-	main	-	-	-
 16	W	P02:0x02A4	-	crcts << 1	-	derived	HDMIRX_VIDEO_SEEN = crcts << 1 (seen flags 7:3 written 0, crcc 0): the calculation stopped	as step 4; crcts stays as the bench chose it until the next start (the receiver never reads it)	-	-	main	P02.A4	crcts	-

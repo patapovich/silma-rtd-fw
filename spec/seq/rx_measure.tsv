@@ -20,7 +20,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 19	RMW	P30:0x3002	0x21	0x21	-	const	MEAS_OFFLINE_CTRL1 = 0x21 (continuous 1, start 1): off-line measure control 1: finished (7, R), pop-up (6), continuous (5), start (0)	-	-	-	main	P30.02	-	-
 20	NOTE	-	-	-	-	const	verb measure_poll	the steps below up to the next verb note	-	-	main	-	-	-
 21	LOOP	P00:0x0003	0x01	-	10 ms	derived	wait for two input V syncs: clear the flag, read 0, then wait for 1, twice	each wait at most 2 frame periods + 10 ms	-	-	main	P00.03.ivs_start	-	-
-22	POLL	P30:0x3002	0x80	0x00	106 ms	const	MEAS_OFFLINE_CTRL1 result bit = 0: measure finished	timeout about 106 ms (belief); timeout: E_MEAS	-	-	main	P30.02.done	-	0x1E
+22	POLL	P30:0x3002	0x80	0x00	106 ms	const	MEAS_OFFLINE_CTRL1 result bit = 0: measure finished	timeout about 106 ms (the chip's own measure timeout, 95.6 ms, and 10 ms); timeout: E_MEAS	-	-	main	P30.02.done	-	0x1E
 23	CHECK	P30:0x3003	0xB3	0x00	-	const	MEAS_OFFLINE_ERRORS: timeout and the four overflow flags 0	any flag: E_MEAS, and while the picture is watched (measure_watch_poll) steps 16-17 at once and step 19 with the next look, 2 ms or more later; bits 1:0 (digital V / H overflow): H total and active height wrong until the measure is stopped, seen on an RTD2556T, belief for the RL6492 (0 there at 2048x1536 30 and 60 Hz); bit 6 (half timeout) is not judged: it is set on valid counts when the frame is longer than half the measure timeout (256 x 16384 measure clocks = 47.8 ms, below 20.9 Hz)	-	-	main	P30.03	-	-
 24	NOTE	-	-	-	-	const	verb measure_read	the steps below up to the next verb note	-	-	main	-	-	-
 25	RMW	P30:0x3002	0x40	0x40	-	const	MEAS_OFFLINE_CTRL1.pop = 1	-	-	-	main	P30.02.pop	-	-

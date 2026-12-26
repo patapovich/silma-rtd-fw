@@ -5,8 +5,9 @@
  * source as the I2C device 0x50 (spec/seq/ddc_isp_edid.tsv). The bytes are
  * the HDMI input's, which boot has checked in DDC RAM 1, with three things changed: the name of the
  * input, EDID 1.4 instead of 1.3, which has a field for the ten bits a component the input takes,
- * and no HDMI block in the CTA extension (spec/edid_m0.md, "The copy of the USB-C input"). Code
- * bank 7; with ip/ddc/ddc.c the only writer of DDC RAM.
+ * no HDR blocks (the DP receiver reads no HDR metadata) and no HDMI block in the CTA extension
+ * (spec/edid_m0.md, "The copy of the USB-C input"). Code bank 7; with ip/ddc/ddc.c the only writer
+ * of DDC RAM.
  */
 #include "ip/ddc/ddc.h"
 #include "chip_fields.h"
@@ -25,6 +26,7 @@
 #define CTA_DATA_AT    0x84u
 #define CTA_TAG_MASK   0xE0u
 #define CTA_TAG_VENDOR 0x60u /* the first one is the HDMI block (lib/edid_gen.c) */
+#define CTA_TAG_EXT    0xE0u /* the HDR blocks, right before it (board/<board>/edid_feat.c) */
 #define CTA_LEN_MASK   0x1Fu
 
 /* structure 1.4: places in the base block and the values there */
@@ -55,28 +57,36 @@ static const uint8_t CODE name_dp[] = { 'D', 'P', '\n', ' ', ' ' };
 void ddc_dp_edid(void) BANKED
 {
 	uint8_t i = 0u;
-	uint8_t from = 0u; /* the place of byte i in DDC RAM 1 */
+	uint8_t from = CTA_DATA_AT; /* the place of byte i in DDC RAM 1 */
 	uint8_t sum = 0u;
 	uint8_t n = 0u;
-	uint8_t cut = CTA_DATA_AT; /* where the HDMI block starts */
-	uint8_t len = 0u;          /* its bytes, 0 = there is none */
+	uint8_t cut = CTA_DATA_AT; /* where the HDR blocks, else the HDMI block start */
+	uint8_t len = 0u;          /* their bytes, 0 = there are none */
 	uint8_t v;
 
 	/* a boot copy that failed left the HDMI EDID not served (ip/ddc/ddc.c): none here either */
 	if (reg_ftest(DDC_CH1_EDID_EN_DDC_EN) == 0u)
 		return;
 	/*
-	 * the audio blocks, when they are on, stand in front of it: its place moves. The lower
-	 * limit ends the search in damaged bytes, where cut can pass 0xFF and start again at 0
+	 * the audio blocks, when they are on, stand in front of them: their place moves. The lower
+	 * limit ends the search in damaged bytes, where a place can pass 0xFF and start again at 0
 	 */
 	v = (uint8_t)(EDID_CTA_AT + DDC1_EDID_RAM[EDID_CTA_DTD_AT]);
-	while (cut < v && cut >= CTA_DATA_AT) {
-		len = (uint8_t)((DDC1_EDID_RAM[cut] & CTA_LEN_MASK) + 1u);
-		if ((DDC1_EDID_RAM[cut] & CTA_TAG_MASK) == CTA_TAG_VENDOR)
+	while (from < v && from >= CTA_DATA_AT) {
+		sum = DDC1_EDID_RAM[from];
+		n = (uint8_t)((sum & CTA_LEN_MASK) + 1u);
+		sum &= CTA_TAG_MASK;
+		from += n;
+		if (sum == CTA_TAG_VENDOR || sum == CTA_TAG_EXT)
+			len += n;
+		else
+			cut = from;
+		if (sum == CTA_TAG_VENDOR)
 			break;
-		cut += len;
-		len = 0u;
 	}
+	from = 0u;
+	sum = 0u;
+	n = 0u;
 	do {
 		/* what follows the block moves down over it, zeros come in at the end */
 		if (i == cut)
