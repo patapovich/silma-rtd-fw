@@ -280,7 +280,7 @@ static bool key_new(void)
 	return diff;
 }
 
-/* values, scale, apply flag: taken at a frame boundary; the enable as it is */
+/* values, scale, apply flag (when each acts: colour_sathue_load()); the enable as it is */
 static void load(void)
 {
 	uint8_t i = COLOUR_MATRIX_RESET_READS;

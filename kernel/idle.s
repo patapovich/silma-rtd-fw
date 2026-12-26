@@ -14,27 +14,22 @@
 ; Assembly, not C, so that nothing can come between those two instructions, and for its size.
 ; A tick since the start of the pass means that a timer may be due: no idle, the next pass comes at
 ; once. One byte of the tick is enough: a pass is far shorter than 256 ms. PCON.IDL is set by a bit
-; OR, never the stop bit. Uses A, R7 and DPTR only.
+; OR, never the stop bit. Uses A, R0 and DPTR only.
 	.module	idle
 	.globl	_k_idle
-	.globl	_k_pending
+	.globl	_k_posted
 	.globl	_k_pass_tick
 	.globl	_k_raw
 	.globl	_k_tick
-	PEND_LEN	= 26		; bytes of k_pending (kernel/k.h K_PENDING_BYTES)
 	PCON_IDL	= 0x01		; SFR.PCON.IDL
 	_PCON	= 0x0087		; SFR.PCON
 	_EA	= 0x00af		; IE.EA
 
 	.area	CSEG	(CODE)
 _k_idle:
-	mov	dptr,#_k_pending
-	mov	r7,#PEND_LEN
-00001$:
-	movx	a,@dptr
-	jnz	00009$			; an event is pending
-	inc	dptr
-	djnz	r7,00001$
+	mov	r0,#_k_posted		; IDATA
+	mov	a,@r0
+	jnz	00009$			; an event may be pending
 	mov	dptr,#_k_pass_tick	; low byte first (SDCC)
 	movx	a,@dptr
 	clr	_EA

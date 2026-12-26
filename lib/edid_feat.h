@@ -14,7 +14,7 @@
 	0x01u /* (feature set bit): basic audio, audio and speaker blocks \
 	       */
 
-#define EDID_FEAT_HDR 0x02u /* (feature set bit): HDR metadata, colorimetry (design:hdr) */
+#define EDID_FEAT_HDR 0x02u /* (feature set bit): HDR blocks, YCbCr (design:hdr) */
 #define EDID_FEATS    2u    /* feature n has bit n of the set */
 
 #define EDID_FEAT_BLK_MAX 8u /* the largest feature so far: both */

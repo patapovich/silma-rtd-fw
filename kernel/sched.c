@@ -61,15 +61,30 @@ static const uint16_t CODE bitmask[] = {
 
 STATIC_ASSERT(sizeof(bitmask) == EV_BITS * sizeof(uint16_t), "one table entry per event bit");
 
-static uint16_t XDATA tmr_left[TMR_COUNT]; /* 0 = stopped */
-uint16_t XDATA k_pending[SVC_COUNT];
-STATIC_ASSERT(sizeof(k_pending) == K_PENDING_BYTES, "kernel/idle.s looks at every pending byte");
+/*
+ * Most passes find no event and no timer that is due, so neither list is walked for nothing
+ * (speed; docs/event_path.md section 17): k_posted says that an event may be pending, and
+ * tmr_next that no timer is due before tmr_base + tmr_next. Both may look too early, never too
+ * late. They and tmr_base are in IDATA: every pass reads them, and the DP images have no XDATA
+ * left.
+ */
+static uint16_t XDATA tmr_left[TMR_COUNT]; /* from tmr_base on, 0 = stopped */
+static uint16_t IDATA tmr_base;            /* the tick of the last walk */
+static uint8_t IDATA tmr_next;             /* ms, TMR_WALK_MS at most */
+static uint16_t XDATA pending[SVC_COUNT];
+uint8_t IDATA k_posted;
 uint16_t XDATA k_pass_tick;
 static uint16_t XDATA max_handler;
 static uint16_t XDATA max_pass;
-static uint8_t XDATA passes[4];
 static uint8_t PDATA mode;
 static uint8_t XDATA clock;
+
+/*
+ * the longest time between two walks of the timers. k_timer_start adds the time since the
+ * last walk to a 16-bit time, so this is what the longest timer gives up of its 65534 ms
+ */
+#define TMR_WALK_MS 250u
+STATIC_ASSERT(TMR_WALK_MS <= 0xFFu, "tmr_next is one byte");
 
 /* k_now16 and k_now32: kernel/tick.s (tick reads without masking Timer2, spec/watchdog.md) */
 
@@ -118,12 +133,15 @@ void k_init(void)
 	for (i = 0u; i < TMR_COUNT; i++)
 		tmr_left[i] = 0u;
 	for (i = 0u; i < SVC_COUNT; i++)
-		k_pending[i] = 0u;
+		pending[i] = 0u;
+	k_posted = 0u;
 	k_pass_tick = k_now16();
+	tmr_base = k_pass_tick;
+	tmr_next = TMR_WALK_MS;
 	max_handler = 0u;
 	max_pass = 0u;
 	for (i = 0u; i < 4u; i++)
-		passes[i] = 0u;
+		st_blk[ST_PASSES + i] = 0u;
 	k_cur_svc = SVC_KERNEL;
 	k_cur_ev = 0u;
 	rec_bc_idx &= (uint8_t)(BC_ENTRIES - 1u);
@@ -132,22 +150,24 @@ void k_init(void)
 void k_timer_start(uint8_t id, uint16_t ms)
 {
 	/*
-	 * The time runs from this call, not from the pass start (k_pass_tick): the next
-	 * timers_update() subtracts everything since k_pass_tick, so the time the pass has already
-	 * used is added. (m1b/gamma 68c705c DEBUG cold boot,
-	 * emu1 trace): the
-	 * EV_IN_TIMING handler (plan, set-up, DPLL) ran ~65 ms and started the DISP_STREAM_MS
-	 * (20 ms) answer wait at its end; the wait expired in the next pass before the panel had
-	 * seen EV_DISP_STREAM, and the display held with E_STREAM for good although the panel was
-	 * in PS_VIDEO (spec/seq/disp_stream_update.tsv step 16: the answer within DISP_STREAM_MS;
-	 * contract of k_timer_start: at least @ms).
+	 * The time runs from this call, not from the last walk (tmr_base): the next one subtracts
+	 * everything since then, so the time that has already gone is added.
+	 * (m1b/gamma 68c705c DEBUG cold boot, emu1 trace (private
+	 * log, trace_gamma_68c705c.log)): the EV_IN_TIMING handler (plan, set-up, DPLL) ran ~65 ms
+	 * and started the DISP_STREAM_MS (20 ms) answer wait at its end; the wait expired in the
+	 * next pass before the panel had seen EV_DISP_STREAM, and the display held with E_STREAM
+	 * for good although the panel was in PS_VIDEO (spec/seq/disp_stream_update.tsv step 16: the
+	 * answer within DISP_STREAM_MS; contract of k_timer_start(): at least @ms).
 	 * +1: the first tick after the start may come at once.
 	 */
-	uint16_t used = (uint16_t)(k_now16() - k_pass_tick);
+	uint16_t used = (uint16_t)(k_now16() - tmr_base);
 
 	if (ms > (uint16_t)(0xFFFEu - used))
 		ms = (uint16_t)(0xFFFEu - used);
-	tmr_left[id] = (uint16_t)(ms + used + 1u);
+	ms = (uint16_t)(ms + used + 1u);
+	tmr_left[id] = ms;
+	if (ms < tmr_next)
+		tmr_next = (uint8_t)ms;
 }
 
 void k_timer_stop(uint8_t id)
@@ -157,19 +177,22 @@ void k_timer_stop(uint8_t id)
 
 void k_post(uint8_t svc, uint8_t ev)
 {
-	k_pending[svc] |= bitmask[ev & (EV_BITS - 1u)];
+	pending[svc] |= bitmask[ev & (EV_BITS - 1u)];
+	k_posted = 1u;
 }
 
 static void timers_update(void)
 {
 	uint16_t now = k_now16();
-	uint16_t dt = (uint16_t)(now - k_pass_tick);
+	uint16_t dt = (uint16_t)(now - tmr_base);
 	uint8_t i;
 	uint16_t left;
 
-	if (dt == 0u)
-		return;
 	k_pass_tick = now;
+	if (dt < tmr_next)
+		return;
+	tmr_base = now;
+	tmr_next = TMR_WALK_MS;
 	for (i = 0u; i < TMR_COUNT; i++) {
 		left = tmr_left[i];
 		if (left != 0u) {
@@ -177,7 +200,10 @@ static void timers_update(void)
 				tmr_left[i] = 0u;
 				k_post(tmr_owner[i], tmr_event[i]);
 			} else {
-				tmr_left[i] = (uint16_t)(left - dt);
+				left = (uint16_t)(left - dt);
+				tmr_left[i] = left;
+				if (left < tmr_next)
+					tmr_next = (uint8_t)left;
 			}
 		}
 	}
@@ -293,8 +319,11 @@ static void run_services(void)
 	uint16_t start;
 	uint16_t took;
 
+	if (k_posted == 0u)
+		return;
+	k_posted = 0u;
 	for (svc = 0u; svc < SVC_COUNT; svc++) {
-		pend = k_pending[svc];
+		pend = pending[svc];
 		if (pend == 0u)
 			continue;
 		/* one event per service per pass, lowest bit first */
@@ -302,7 +331,10 @@ static void run_services(void)
 			if ((pend & bitmask[ev]) != 0u)
 				break;
 		/* cppcheck-suppress arrayIndexOutOfBounds ; pend != 0: loop broke before EV_BITS */
-		k_pending[svc] &= (uint16_t)~bitmask[ev];
+		pend &= (uint16_t)~bitmask[ev];
+		pending[svc] = pend;
+		if (pend != 0u)
+			k_posted = 1u;
 		start = k_now16();
 		breadcrumb(start, svc, ev);
 		k_cur_ev = ev;
@@ -319,16 +351,13 @@ static void run_services(void)
 
 static void count_pass(void)
 {
-	if (++passes[3] == 0u) {
-		if (++passes[2] == 0u) {
-			if (++passes[1] == 0u)
-				++passes[0];
+	/* 32 bits, high byte first, counted in the status block itself */
+	if (++st_blk[ST_PASSES + 3u] == 0u) {
+		if (++st_blk[ST_PASSES + 2u] == 0u) {
+			if (++st_blk[ST_PASSES + 1u] == 0u)
+				++st_blk[ST_PASSES];
 		}
 	}
-	st_blk[ST_PASSES] = passes[0];
-	st_blk[ST_PASSES + 1u] = passes[1];
-	st_blk[ST_PASSES + 2u] = passes[2];
-	st_blk[ST_PASSES + 3u] = passes[3];
 	st_blk[ST_PINS] = gpio_pin_levels();
 }
 
@@ -352,7 +381,12 @@ void k_run(void)
 			while (k_dbg_hold)
 				k_checkin = 1;
 			k_set_mode(held_mode);
-			k_pass_tick = k_now16(); /* timers resume without a burst of expiries */
+			k_pass_tick = k_now16();
+			/*
+			 * the timers go on without a burst of expiries: the time since the last
+			 * walk (TMR_WALK_MS at most) and the hold do not count for them
+			 */
+			tmr_base = k_pass_tick;
 			t0 = k_pass_tick;
 		}
 		dt = (uint16_t)(k_now16() - t0);

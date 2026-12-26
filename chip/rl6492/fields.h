@@ -5467,7 +5467,8 @@
 #define COLOR_PROC_CTRL_FIXED       0x00u
 /*
  * P00.62.srgb_wr_ready (RW4 bits 7:7): colour matrix apply flag: 1 takes the values written to
- * P00.63 at the next frame start (at once while the input gamma is on); reads 0 once taken (belief)
+ * P00.63 at the next display enable stop; while the input gamma is on they act as they are written,
+ * without it; reads 0 once taken (belief)
  */
 #define P00_62_SRGB_WR_READY_REG            P00_62_REG
 #define P00_62_SRGB_WR_READY_MASK           0x80u
@@ -6215,7 +6216,8 @@
 #define P00_68_RSV7_7_WIDTH 1
 /*
  * P00.68.srgb_preci (RW bits 6:5): colour matrix coefficient scale: the 12-bit code shifted left by
- * 1, 2, 3 or 0 bits (register text: s0.11, s1.10, s2.9, s0.011)
+ * 1, 2, 3 or 0 bits (register text: s0.11, s1.10, s2.9, s0.011); acts at once, without the apply
+ * flag
  */
 #define P00_68_SRGB_PRECI_REG    P00_68_REG
 #define P00_68_SRGB_PRECI_MASK   0x60u
@@ -17664,58 +17666,103 @@
 #define HDMIRX_P_DEEP_SET0_PHASE_CLR_SEL_KEEP      0xFEu
 #define HDMIRX_P_DEEP_SET0_PHASE_CLR_SEL_FIXED     0x00u
 
-/* ---- P02_CA_I82 (P02.CA[82]): page 02 0x02CA index 0x82 */
-#define P02_CA_I82_PORT_ADDR   0x02CAu
-#define P02_CA_I82_INDEX       0x82u
-#define P02_CA_I82_NOKEEP_MASK 0x1Fu
-#define P02_CA_I82_NOWR_MASK   0x07u
-#define P02_CA_I82_W1C_MASK    0x00u
-#define P02_CA_I82_FIXED       0x00u
+/* ---- P02_CA_I82 (P02.CA[82]) HDMIRX_P_DEEP_FLAGS: page 02 0x02CA index 0x82 */
+#define P02_CA_I82_PORT_ADDR            0x02CAu
+#define P02_CA_I82_INDEX                0x82u
+#define P02_CA_I82_NOKEEP_MASK          0x1Fu
+#define P02_CA_I82_NOWR_MASK            0x07u
+#define P02_CA_I82_W1C_MASK             0x00u
+#define P02_CA_I82_FIXED                0x00u
+#define HDMIRX_P_DEEP_FLAGS_PORT_ADDR   0x02CAu
+#define HDMIRX_P_DEEP_FLAGS_INDEX       0x82u
+#define HDMIRX_P_DEEP_FLAGS_NOKEEP_MASK 0x1Fu
+#define HDMIRX_P_DEEP_FLAGS_NOWR_MASK   0x07u
+#define HDMIRX_P_DEEP_FLAGS_W1C_MASK    0x00u
+#define HDMIRX_P_DEEP_FLAGS_FIXED       0x00u
 /* P02.CA[82].fifo_errcnt_in (RW bits 7:5): fifo_errcnt_in */
-#define P02_CA_I82_FIFO_ERRCNT_IN_PORT_ADDR P02_CA_I82_PORT_ADDR
-#define P02_CA_I82_FIFO_ERRCNT_IN_INDEX     P02_CA_I82_INDEX
-#define P02_CA_I82_FIFO_ERRCNT_IN_MASK      0xE0u
-#define P02_CA_I82_FIFO_ERRCNT_IN_SHIFT     5
-#define P02_CA_I82_FIFO_ERRCNT_IN_WIDTH     3
-#define P02_CA_I82_FIFO_ERRCNT_IN_WR_OK     1
-#define P02_CA_I82_FIFO_ERRCNT_IN_KEEP      0x00u
-#define P02_CA_I82_FIFO_ERRCNT_IN_FIXED     0x00u
+#define P02_CA_I82_FIFO_ERRCNT_IN_PORT_ADDR          P02_CA_I82_PORT_ADDR
+#define P02_CA_I82_FIFO_ERRCNT_IN_INDEX              P02_CA_I82_INDEX
+#define P02_CA_I82_FIFO_ERRCNT_IN_MASK               0xE0u
+#define P02_CA_I82_FIFO_ERRCNT_IN_SHIFT              5
+#define P02_CA_I82_FIFO_ERRCNT_IN_WIDTH              3
+#define P02_CA_I82_FIFO_ERRCNT_IN_WR_OK              1
+#define P02_CA_I82_FIFO_ERRCNT_IN_KEEP               0x00u
+#define P02_CA_I82_FIFO_ERRCNT_IN_FIXED              0x00u
+#define HDMIRX_P_DEEP_FLAGS_FIFO_ERRCNT_IN_PORT_ADDR P02_CA_I82_PORT_ADDR
+#define HDMIRX_P_DEEP_FLAGS_FIFO_ERRCNT_IN_INDEX     P02_CA_I82_INDEX
+#define HDMIRX_P_DEEP_FLAGS_FIFO_ERRCNT_IN_MASK      0xE0u
+#define HDMIRX_P_DEEP_FLAGS_FIFO_ERRCNT_IN_SHIFT     5
+#define HDMIRX_P_DEEP_FLAGS_FIFO_ERRCNT_IN_WIDTH     3
+#define HDMIRX_P_DEEP_FLAGS_FIFO_ERRCNT_IN_WR_OK     1
+#define HDMIRX_P_DEEP_FLAGS_FIFO_ERRCNT_IN_KEEP      0x00u
+#define HDMIRX_P_DEEP_FLAGS_FIFO_ERRCNT_IN_FIXED     0x00u
 /* P02.CA[82].clr_phase_flag (WO bits 4:4): clr_phase_flag */
-#define P02_CA_I82_CLR_PHASE_FLAG_PORT_ADDR P02_CA_I82_PORT_ADDR
-#define P02_CA_I82_CLR_PHASE_FLAG_INDEX     P02_CA_I82_INDEX
-#define P02_CA_I82_CLR_PHASE_FLAG_MASK      0x10u
-#define P02_CA_I82_CLR_PHASE_FLAG_SHIFT     4
-#define P02_CA_I82_CLR_PHASE_FLAG_WIDTH     1
-#define P02_CA_I82_CLR_PHASE_FLAG_WR_OK     1
-#define P02_CA_I82_CLR_PHASE_FLAG_KEEP      0xE0u
-#define P02_CA_I82_CLR_PHASE_FLAG_FIXED     0x00u
+#define P02_CA_I82_CLR_PHASE_FLAG_PORT_ADDR          P02_CA_I82_PORT_ADDR
+#define P02_CA_I82_CLR_PHASE_FLAG_INDEX              P02_CA_I82_INDEX
+#define P02_CA_I82_CLR_PHASE_FLAG_MASK               0x10u
+#define P02_CA_I82_CLR_PHASE_FLAG_SHIFT              4
+#define P02_CA_I82_CLR_PHASE_FLAG_WIDTH              1
+#define P02_CA_I82_CLR_PHASE_FLAG_WR_OK              1
+#define P02_CA_I82_CLR_PHASE_FLAG_KEEP               0xE0u
+#define P02_CA_I82_CLR_PHASE_FLAG_FIXED              0x00u
+#define HDMIRX_P_DEEP_FLAGS_CLR_PHASE_FLAG_PORT_ADDR P02_CA_I82_PORT_ADDR
+#define HDMIRX_P_DEEP_FLAGS_CLR_PHASE_FLAG_INDEX     P02_CA_I82_INDEX
+#define HDMIRX_P_DEEP_FLAGS_CLR_PHASE_FLAG_MASK      0x10u
+#define HDMIRX_P_DEEP_FLAGS_CLR_PHASE_FLAG_SHIFT     4
+#define HDMIRX_P_DEEP_FLAGS_CLR_PHASE_FLAG_WIDTH     1
+#define HDMIRX_P_DEEP_FLAGS_CLR_PHASE_FLAG_WR_OK     1
+#define HDMIRX_P_DEEP_FLAGS_CLR_PHASE_FLAG_KEEP      0xE0u
+#define HDMIRX_P_DEEP_FLAGS_CLR_PHASE_FLAG_FIXED     0x00u
 /* P02.CA[82].clr_fifo_flag (WO bits 3:3): clr_fifo_flag */
-#define P02_CA_I82_CLR_FIFO_FLAG_PORT_ADDR P02_CA_I82_PORT_ADDR
-#define P02_CA_I82_CLR_FIFO_FLAG_INDEX     P02_CA_I82_INDEX
-#define P02_CA_I82_CLR_FIFO_FLAG_MASK      0x08u
-#define P02_CA_I82_CLR_FIFO_FLAG_SHIFT     3
-#define P02_CA_I82_CLR_FIFO_FLAG_WIDTH     1
-#define P02_CA_I82_CLR_FIFO_FLAG_WR_OK     1
-#define P02_CA_I82_CLR_FIFO_FLAG_KEEP      0xE0u
-#define P02_CA_I82_CLR_FIFO_FLAG_FIXED     0x00u
+#define P02_CA_I82_CLR_FIFO_FLAG_PORT_ADDR          P02_CA_I82_PORT_ADDR
+#define P02_CA_I82_CLR_FIFO_FLAG_INDEX              P02_CA_I82_INDEX
+#define P02_CA_I82_CLR_FIFO_FLAG_MASK               0x08u
+#define P02_CA_I82_CLR_FIFO_FLAG_SHIFT              3
+#define P02_CA_I82_CLR_FIFO_FLAG_WIDTH              1
+#define P02_CA_I82_CLR_FIFO_FLAG_WR_OK              1
+#define P02_CA_I82_CLR_FIFO_FLAG_KEEP               0xE0u
+#define P02_CA_I82_CLR_FIFO_FLAG_FIXED              0x00u
+#define HDMIRX_P_DEEP_FLAGS_CLR_FIFO_FLAG_PORT_ADDR P02_CA_I82_PORT_ADDR
+#define HDMIRX_P_DEEP_FLAGS_CLR_FIFO_FLAG_INDEX     P02_CA_I82_INDEX
+#define HDMIRX_P_DEEP_FLAGS_CLR_FIFO_FLAG_MASK      0x08u
+#define HDMIRX_P_DEEP_FLAGS_CLR_FIFO_FLAG_SHIFT     3
+#define HDMIRX_P_DEEP_FLAGS_CLR_FIFO_FLAG_WIDTH     1
+#define HDMIRX_P_DEEP_FLAGS_CLR_FIFO_FLAG_WR_OK     1
+#define HDMIRX_P_DEEP_FLAGS_CLR_FIFO_FLAG_KEEP      0xE0u
+#define HDMIRX_P_DEEP_FLAGS_CLR_FIFO_FLAG_FIXED     0x00u
 /* P02.CA[82].dpc_phase_ok (RO bits 2:2): dpc_phase_ok */
-#define P02_CA_I82_DPC_PHASE_OK_PORT_ADDR P02_CA_I82_PORT_ADDR
-#define P02_CA_I82_DPC_PHASE_OK_INDEX     P02_CA_I82_INDEX
-#define P02_CA_I82_DPC_PHASE_OK_MASK      0x04u
-#define P02_CA_I82_DPC_PHASE_OK_SHIFT     2
-#define P02_CA_I82_DPC_PHASE_OK_WIDTH     1
+#define P02_CA_I82_DPC_PHASE_OK_PORT_ADDR          P02_CA_I82_PORT_ADDR
+#define P02_CA_I82_DPC_PHASE_OK_INDEX              P02_CA_I82_INDEX
+#define P02_CA_I82_DPC_PHASE_OK_MASK               0x04u
+#define P02_CA_I82_DPC_PHASE_OK_SHIFT              2
+#define P02_CA_I82_DPC_PHASE_OK_WIDTH              1
+#define HDMIRX_P_DEEP_FLAGS_DPC_PHASE_OK_PORT_ADDR P02_CA_I82_PORT_ADDR
+#define HDMIRX_P_DEEP_FLAGS_DPC_PHASE_OK_INDEX     P02_CA_I82_INDEX
+#define HDMIRX_P_DEEP_FLAGS_DPC_PHASE_OK_MASK      0x04u
+#define HDMIRX_P_DEEP_FLAGS_DPC_PHASE_OK_SHIFT     2
+#define HDMIRX_P_DEEP_FLAGS_DPC_PHASE_OK_WIDTH     1
 /* P02.CA[82].dpc_phase_err_flag (RO bits 1:1): dpc_phase_err_flag */
-#define P02_CA_I82_DPC_PHASE_ERR_FLAG_PORT_ADDR P02_CA_I82_PORT_ADDR
-#define P02_CA_I82_DPC_PHASE_ERR_FLAG_INDEX     P02_CA_I82_INDEX
-#define P02_CA_I82_DPC_PHASE_ERR_FLAG_MASK      0x02u
-#define P02_CA_I82_DPC_PHASE_ERR_FLAG_SHIFT     1
-#define P02_CA_I82_DPC_PHASE_ERR_FLAG_WIDTH     1
+#define P02_CA_I82_DPC_PHASE_ERR_FLAG_PORT_ADDR          P02_CA_I82_PORT_ADDR
+#define P02_CA_I82_DPC_PHASE_ERR_FLAG_INDEX              P02_CA_I82_INDEX
+#define P02_CA_I82_DPC_PHASE_ERR_FLAG_MASK               0x02u
+#define P02_CA_I82_DPC_PHASE_ERR_FLAG_SHIFT              1
+#define P02_CA_I82_DPC_PHASE_ERR_FLAG_WIDTH              1
+#define HDMIRX_P_DEEP_FLAGS_DPC_PHASE_ERR_FLAG_PORT_ADDR P02_CA_I82_PORT_ADDR
+#define HDMIRX_P_DEEP_FLAGS_DPC_PHASE_ERR_FLAG_INDEX     P02_CA_I82_INDEX
+#define HDMIRX_P_DEEP_FLAGS_DPC_PHASE_ERR_FLAG_MASK      0x02u
+#define HDMIRX_P_DEEP_FLAGS_DPC_PHASE_ERR_FLAG_SHIFT     1
+#define HDMIRX_P_DEEP_FLAGS_DPC_PHASE_ERR_FLAG_WIDTH     1
 /* P02.CA[82].dpc_fifo_err_flag (RO bits 0:0): dpc_fifo_err_flag */
-#define P02_CA_I82_DPC_FIFO_ERR_FLAG_PORT_ADDR P02_CA_I82_PORT_ADDR
-#define P02_CA_I82_DPC_FIFO_ERR_FLAG_INDEX     P02_CA_I82_INDEX
-#define P02_CA_I82_DPC_FIFO_ERR_FLAG_MASK      0x01u
-#define P02_CA_I82_DPC_FIFO_ERR_FLAG_SHIFT     0
-#define P02_CA_I82_DPC_FIFO_ERR_FLAG_WIDTH     1
+#define P02_CA_I82_DPC_FIFO_ERR_FLAG_PORT_ADDR          P02_CA_I82_PORT_ADDR
+#define P02_CA_I82_DPC_FIFO_ERR_FLAG_INDEX              P02_CA_I82_INDEX
+#define P02_CA_I82_DPC_FIFO_ERR_FLAG_MASK               0x01u
+#define P02_CA_I82_DPC_FIFO_ERR_FLAG_SHIFT              0
+#define P02_CA_I82_DPC_FIFO_ERR_FLAG_WIDTH              1
+#define HDMIRX_P_DEEP_FLAGS_DPC_FIFO_ERR_FLAG_PORT_ADDR P02_CA_I82_PORT_ADDR
+#define HDMIRX_P_DEEP_FLAGS_DPC_FIFO_ERR_FLAG_INDEX     P02_CA_I82_INDEX
+#define HDMIRX_P_DEEP_FLAGS_DPC_FIFO_ERR_FLAG_MASK      0x01u
+#define HDMIRX_P_DEEP_FLAGS_DPC_FIFO_ERR_FLAG_SHIFT     0
+#define HDMIRX_P_DEEP_FLAGS_DPC_FIFO_ERR_FLAG_WIDTH     1
 
 /* ---- P02_CA_I8A (P02.CA[8A]) HDMIRX_P_AUDIO_DET: page 02 0x02CA index 0x8A */
 #define P02_CA_I8A_PORT_ADDR           0x02CAu
@@ -62311,7 +62358,10 @@
 #define DPRX_PIXGEN_CTRL_PR_LFIFO_RST_SEL_WR_OK 1
 #define DPRX_PIXGEN_CTRL_PR_LFIFO_RST_SEL_KEEP  0xDFu
 #define DPRX_PIXGEN_CTRL_PR_LFIFO_RST_SEL_FIXED 0x00u
-/* PB5.20.component_format (RW bits 4:3): 0 = RGB */
+/*
+ * PB5.20.component_format (RW bits 4:3): component format, the code of MISC0 bits 2:1: 0 = RGB, 1 =
+ * YCbCr 4:2:2, 2 = YCbCr 4:4:4
+ */
 #define PB5_20_COMPONENT_FORMAT_REG             PB5_20_REG
 #define PB5_20_COMPONENT_FORMAT_MASK            0x18u
 #define PB5_20_COMPONENT_FORMAT_SHIFT           3
@@ -63329,6 +63379,174 @@
 #define DPRX_GEN_VSYNC_LO_DPF_VSW_WR_OK 1
 #define DPRX_GEN_VSYNC_LO_DPF_VSW_KEEP  0x00u
 #define DPRX_GEN_VSYNC_LO_DPF_VSW_FIXED 0x00u
+
+/* ---- PB5_51 (PB5.51) DPRX_BLANK_R_HI: page B5 0xB551 */
+#define PB5_51_REG                  0xB551u
+#define PB5_51_NOKEEP_MASK          0x00u
+#define PB5_51_NOWR_MASK            0x00u
+#define PB5_51_W1C_MASK             0x00u
+#define PB5_51_FIXED                0x00u
+#define DPRX_BLANK_R_HI_REG         0xB551u
+#define DPRX_BLANK_R_HI_NOKEEP_MASK 0x00u
+#define DPRX_BLANK_R_HI_NOWR_MASK   0x00u
+#define DPRX_BLANK_R_HI_W1C_MASK    0x00u
+#define DPRX_BLANK_R_HI_FIXED       0x00u
+/* PB5.51.dpf_bg_red (RW bits 7:0): dpf_bg_red */
+#define PB5_51_DPF_BG_RED_REG            PB5_51_REG
+#define PB5_51_DPF_BG_RED_MASK           0xFFu
+#define PB5_51_DPF_BG_RED_SHIFT          0
+#define PB5_51_DPF_BG_RED_WIDTH          8
+#define PB5_51_DPF_BG_RED_WR_OK          1
+#define PB5_51_DPF_BG_RED_KEEP           0x00u
+#define PB5_51_DPF_BG_RED_FIXED          0x00u
+#define PB5_51_DPF_BG_RED_YCC            0x08u
+#define DPRX_BLANK_R_HI_DPF_BG_RED_REG   PB5_51_REG
+#define DPRX_BLANK_R_HI_DPF_BG_RED_MASK  0xFFu
+#define DPRX_BLANK_R_HI_DPF_BG_RED_SHIFT 0
+#define DPRX_BLANK_R_HI_DPF_BG_RED_WIDTH 8
+#define DPRX_BLANK_R_HI_DPF_BG_RED_WR_OK 1
+#define DPRX_BLANK_R_HI_DPF_BG_RED_KEEP  0x00u
+#define DPRX_BLANK_R_HI_DPF_BG_RED_FIXED 0x00u
+#define DPRX_BLANK_R_HI_DPF_BG_RED_YCC   0x08u
+
+/* ---- PB5_52 (PB5.52) DPRX_BLANK_R_LO: page B5 0xB552 */
+#define PB5_52_REG                  0xB552u
+#define PB5_52_NOKEEP_MASK          0x00u
+#define PB5_52_NOWR_MASK            0x00u
+#define PB5_52_W1C_MASK             0x00u
+#define PB5_52_FIXED                0x00u
+#define DPRX_BLANK_R_LO_REG         0xB552u
+#define DPRX_BLANK_R_LO_NOKEEP_MASK 0x00u
+#define DPRX_BLANK_R_LO_NOWR_MASK   0x00u
+#define DPRX_BLANK_R_LO_W1C_MASK    0x00u
+#define DPRX_BLANK_R_LO_FIXED       0x00u
+/* PB5.52.dpf_bg_red (RW bits 7:0): dpf_bg_red */
+#define PB5_52_DPF_BG_RED_REG            PB5_52_REG
+#define PB5_52_DPF_BG_RED_MASK           0xFFu
+#define PB5_52_DPF_BG_RED_SHIFT          0
+#define PB5_52_DPF_BG_RED_WIDTH          8
+#define PB5_52_DPF_BG_RED_WR_OK          1
+#define PB5_52_DPF_BG_RED_KEEP           0x00u
+#define PB5_52_DPF_BG_RED_FIXED          0x00u
+#define DPRX_BLANK_R_LO_DPF_BG_RED_REG   PB5_52_REG
+#define DPRX_BLANK_R_LO_DPF_BG_RED_MASK  0xFFu
+#define DPRX_BLANK_R_LO_DPF_BG_RED_SHIFT 0
+#define DPRX_BLANK_R_LO_DPF_BG_RED_WIDTH 8
+#define DPRX_BLANK_R_LO_DPF_BG_RED_WR_OK 1
+#define DPRX_BLANK_R_LO_DPF_BG_RED_KEEP  0x00u
+#define DPRX_BLANK_R_LO_DPF_BG_RED_FIXED 0x00u
+
+/* ---- PB5_53 (PB5.53) DPRX_BLANK_G_HI: page B5 0xB553 */
+#define PB5_53_REG                  0xB553u
+#define PB5_53_NOKEEP_MASK          0x00u
+#define PB5_53_NOWR_MASK            0x00u
+#define PB5_53_W1C_MASK             0x00u
+#define PB5_53_FIXED                0x00u
+#define DPRX_BLANK_G_HI_REG         0xB553u
+#define DPRX_BLANK_G_HI_NOKEEP_MASK 0x00u
+#define DPRX_BLANK_G_HI_NOWR_MASK   0x00u
+#define DPRX_BLANK_G_HI_W1C_MASK    0x00u
+#define DPRX_BLANK_G_HI_FIXED       0x00u
+/* PB5.53.dpf_bg_grn (RW bits 7:0): dpf_bg_grn */
+#define PB5_53_DPF_BG_GRN_REG            PB5_53_REG
+#define PB5_53_DPF_BG_GRN_MASK           0xFFu
+#define PB5_53_DPF_BG_GRN_SHIFT          0
+#define PB5_53_DPF_BG_GRN_WIDTH          8
+#define PB5_53_DPF_BG_GRN_WR_OK          1
+#define PB5_53_DPF_BG_GRN_KEEP           0x00u
+#define PB5_53_DPF_BG_GRN_FIXED          0x00u
+#define PB5_53_DPF_BG_GRN_YCC            0x01u
+#define DPRX_BLANK_G_HI_DPF_BG_GRN_REG   PB5_53_REG
+#define DPRX_BLANK_G_HI_DPF_BG_GRN_MASK  0xFFu
+#define DPRX_BLANK_G_HI_DPF_BG_GRN_SHIFT 0
+#define DPRX_BLANK_G_HI_DPF_BG_GRN_WIDTH 8
+#define DPRX_BLANK_G_HI_DPF_BG_GRN_WR_OK 1
+#define DPRX_BLANK_G_HI_DPF_BG_GRN_KEEP  0x00u
+#define DPRX_BLANK_G_HI_DPF_BG_GRN_FIXED 0x00u
+#define DPRX_BLANK_G_HI_DPF_BG_GRN_YCC   0x01u
+
+/* ---- PB5_54 (PB5.54) DPRX_BLANK_G_LO: page B5 0xB554 */
+#define PB5_54_REG                  0xB554u
+#define PB5_54_NOKEEP_MASK          0x00u
+#define PB5_54_NOWR_MASK            0x00u
+#define PB5_54_W1C_MASK             0x00u
+#define PB5_54_FIXED                0x00u
+#define DPRX_BLANK_G_LO_REG         0xB554u
+#define DPRX_BLANK_G_LO_NOKEEP_MASK 0x00u
+#define DPRX_BLANK_G_LO_NOWR_MASK   0x00u
+#define DPRX_BLANK_G_LO_W1C_MASK    0x00u
+#define DPRX_BLANK_G_LO_FIXED       0x00u
+/* PB5.54.dpf_bg_grn (RW bits 7:0): dpf_bg_grn */
+#define PB5_54_DPF_BG_GRN_REG            PB5_54_REG
+#define PB5_54_DPF_BG_GRN_MASK           0xFFu
+#define PB5_54_DPF_BG_GRN_SHIFT          0
+#define PB5_54_DPF_BG_GRN_WIDTH          8
+#define PB5_54_DPF_BG_GRN_WR_OK          1
+#define PB5_54_DPF_BG_GRN_KEEP           0x00u
+#define PB5_54_DPF_BG_GRN_FIXED          0x00u
+#define DPRX_BLANK_G_LO_DPF_BG_GRN_REG   PB5_54_REG
+#define DPRX_BLANK_G_LO_DPF_BG_GRN_MASK  0xFFu
+#define DPRX_BLANK_G_LO_DPF_BG_GRN_SHIFT 0
+#define DPRX_BLANK_G_LO_DPF_BG_GRN_WIDTH 8
+#define DPRX_BLANK_G_LO_DPF_BG_GRN_WR_OK 1
+#define DPRX_BLANK_G_LO_DPF_BG_GRN_KEEP  0x00u
+#define DPRX_BLANK_G_LO_DPF_BG_GRN_FIXED 0x00u
+
+/* ---- PB5_55 (PB5.55) DPRX_BLANK_B_HI: page B5 0xB555 */
+#define PB5_55_REG                  0xB555u
+#define PB5_55_NOKEEP_MASK          0x00u
+#define PB5_55_NOWR_MASK            0x00u
+#define PB5_55_W1C_MASK             0x00u
+#define PB5_55_FIXED                0x00u
+#define DPRX_BLANK_B_HI_REG         0xB555u
+#define DPRX_BLANK_B_HI_NOKEEP_MASK 0x00u
+#define DPRX_BLANK_B_HI_NOWR_MASK   0x00u
+#define DPRX_BLANK_B_HI_W1C_MASK    0x00u
+#define DPRX_BLANK_B_HI_FIXED       0x00u
+/* PB5.55.dpf_bg_blu (RW bits 7:0): dpf_bg_blu */
+#define PB5_55_DPF_BG_BLU_REG            PB5_55_REG
+#define PB5_55_DPF_BG_BLU_MASK           0xFFu
+#define PB5_55_DPF_BG_BLU_SHIFT          0
+#define PB5_55_DPF_BG_BLU_WIDTH          8
+#define PB5_55_DPF_BG_BLU_WR_OK          1
+#define PB5_55_DPF_BG_BLU_KEEP           0x00u
+#define PB5_55_DPF_BG_BLU_FIXED          0x00u
+#define PB5_55_DPF_BG_BLU_YCC            0x08u
+#define DPRX_BLANK_B_HI_DPF_BG_BLU_REG   PB5_55_REG
+#define DPRX_BLANK_B_HI_DPF_BG_BLU_MASK  0xFFu
+#define DPRX_BLANK_B_HI_DPF_BG_BLU_SHIFT 0
+#define DPRX_BLANK_B_HI_DPF_BG_BLU_WIDTH 8
+#define DPRX_BLANK_B_HI_DPF_BG_BLU_WR_OK 1
+#define DPRX_BLANK_B_HI_DPF_BG_BLU_KEEP  0x00u
+#define DPRX_BLANK_B_HI_DPF_BG_BLU_FIXED 0x00u
+#define DPRX_BLANK_B_HI_DPF_BG_BLU_YCC   0x08u
+
+/* ---- PB5_56 (PB5.56) DPRX_BLANK_B_LO: page B5 0xB556 */
+#define PB5_56_REG                  0xB556u
+#define PB5_56_NOKEEP_MASK          0x00u
+#define PB5_56_NOWR_MASK            0x00u
+#define PB5_56_W1C_MASK             0x00u
+#define PB5_56_FIXED                0x00u
+#define DPRX_BLANK_B_LO_REG         0xB556u
+#define DPRX_BLANK_B_LO_NOKEEP_MASK 0x00u
+#define DPRX_BLANK_B_LO_NOWR_MASK   0x00u
+#define DPRX_BLANK_B_LO_W1C_MASK    0x00u
+#define DPRX_BLANK_B_LO_FIXED       0x00u
+/* PB5.56.dpf_bg_blu (RW bits 7:0): dpf_bg_blu */
+#define PB5_56_DPF_BG_BLU_REG            PB5_56_REG
+#define PB5_56_DPF_BG_BLU_MASK           0xFFu
+#define PB5_56_DPF_BG_BLU_SHIFT          0
+#define PB5_56_DPF_BG_BLU_WIDTH          8
+#define PB5_56_DPF_BG_BLU_WR_OK          1
+#define PB5_56_DPF_BG_BLU_KEEP           0x00u
+#define PB5_56_DPF_BG_BLU_FIXED          0x00u
+#define DPRX_BLANK_B_LO_DPF_BG_BLU_REG   PB5_56_REG
+#define DPRX_BLANK_B_LO_DPF_BG_BLU_MASK  0xFFu
+#define DPRX_BLANK_B_LO_DPF_BG_BLU_SHIFT 0
+#define DPRX_BLANK_B_LO_DPF_BG_BLU_WIDTH 8
+#define DPRX_BLANK_B_LO_DPF_BG_BLU_WR_OK 1
+#define DPRX_BLANK_B_LO_DPF_BG_BLU_KEEP  0x00u
+#define DPRX_BLANK_B_LO_DPF_BG_BLU_FIXED 0x00u
 
 /* ---- PB5_70 (PB5.70) DPRX_OUT_CRC_CTRL: page B5 0xB570 */
 #define PB5_70_REG                    0xB570u

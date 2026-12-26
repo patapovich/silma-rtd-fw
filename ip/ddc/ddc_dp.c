@@ -28,6 +28,7 @@
 #define CTA_TAG_VENDOR 0x60u /* the first one is the HDMI block (lib/edid_gen.c) */
 #define CTA_TAG_EXT    0xE0u /* the HDR blocks, right before it (board/<board>/edid_feat.c) */
 #define CTA_LEN_MASK   0x1Fu
+#define CTA_FLAGS_YCC  0x30u /* YCbCr 4:4:4, 4:2:2: set with the HDR blocks, not offered here */
 
 /* structure 1.4: places in the base block and the values there */
 #define REVISION_AT   0x13u
@@ -96,6 +97,8 @@ void ddc_dp_edid(void) BANKED
 			v = DDC1_EDID_RAM[from++];
 		if (i == EDID_CTA_DTD_AT)
 			v -= len;
+		if (i == EDID_CTA_FLAGS_AT)
+			v &= (uint8_t)~CTA_FLAGS_YCC;
 		if ((uint8_t)(i - NAME_AT) < sizeof(name_dp))
 			v = name_dp[(uint8_t)(i - NAME_AT)];
 		if (n < ARRAY_LEN(edid_1_4) && edid_1_4[n].at == i) {

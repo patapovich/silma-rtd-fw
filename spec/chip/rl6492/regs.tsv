@@ -1322,7 +1322,7 @@ P00.46	00	0x0046				7:0	-	0x01					last line measured, bit 12			m1b	R	block FRAM
 P00.46.Dummy	00	0x0046			Dummy	7:1	RW	0x00								m1b	keep (reserved/dummy)	block FRAME-SYNC, prio M1b
 P00.46.sel_meas_value	00	0x0046			sel_meas_value	0:0	RO	x								m1b		block FRAME-SYNC, prio M1b
 P00.62	00	0x0062		COLOR_PROC_CTRL		7:0	-	0x00					sRGB / brightness / contrast control			m1b	verify the bypass value at M1b start (R); write only if it differs from bypass | value: bypass: 0x00 (all off)	block COLOR-BYPASS, prio M1b-safe; DESIGN M1b: colour pipeline bypassed (gamma, ICM, DCC, dither, OD); the exact bypass value per register must be read cold (reset) and in reference build ACTIVE before deciding
-P00.62.srgb_wr_ready	00	0x0062		COLOR_PROC_CTRL	srgb_wr_ready	7:7	RW4	0x00	IDLE=0;APPLY=1		unknown		colour matrix apply flag: 1 takes the values written to P00.63 at the next frame start (at once while the input gamma is on); reads 0 once taken (belief)			m1b		block COLOR-BYPASS, prio M1b-safe
+P00.62.srgb_wr_ready	00	0x0062		COLOR_PROC_CTRL	srgb_wr_ready	7:7	RW4	0x00	IDLE=0;APPLY=1		unknown		colour matrix apply flag: 1 takes the values written to P00.63 at the next display enable stop; while the input gamma is on they act as they are written, without it; reads 0 once taken (belief)			m1b		block COLOR-BYPASS, prio M1b-safe
 P00.62.srgb_port_reset	00	0x0062		COLOR_PROC_CTRL	srgb_port_reset	6:6	RW	0x00					1 puts the P00.63 port pointer on the first byte; clears itself			m1b		block COLOR-BYPASS, prio M1b-safe
 P00.62.srgb_coef_wr_enable	00	0x0062		COLOR_PROC_CTRL	srgb_coef_wr_enable	5:3	RW	0x00	AUTO=0;R_COEF=1;G_COEF=2;B_COEF=3;R_OFS=4;G_OFS=5;B_OFS=6				colour matrix port write mode: AUTO one stream through the 9 coefficients and 3 offsets, the others one row or one offset			m1b		block COLOR-BYPASS, prio M1b-safe
 P00.62.srgb_enable	00	0x0062		COLOR_PROC_CTRL	srgb_enable	2:2	RW	0x00	OFF=0;ON=1				colour matrix stage on (needs P01.C7 srgb_clken)			m1b		block COLOR-BYPASS, prio M1b-safe
@@ -1368,7 +1368,7 @@ P00.66	00	0x0066		COLOR_GAMMA_DATA		7:0	-	0x00				fifo	output gamma table data p
 P00.66.data	00	0x0066		COLOR_GAMMA_DATA	data	7:0	WO	0x00				fifo	next table byte: per channel 1025 nodes, 2 bytes each, high byte first, then 2 pad bytes			m3		block COLOR
 P00.68	00	0x0068				7:0	-	0x60					gamma BIST / D-dither control			m1b	verify the bypass value at M1b start (R); write only if it differs from bypass | value: bypass: reset (reference build 0x40)	block COLOR-BYPASS, prio M1b-safe; DESIGN M1b: colour pipeline bypassed (gamma, ICM, DCC, dither, OD); the exact bypass value per register must be read cold (reset) and in reference build ACTIVE before deciding
 P00.68.rsv7_7	00	0x0068			Reserved	7:7	RSV	0x00								m1b	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
-P00.68.srgb_preci	00	0x0068			srgb_preci	6:5	RW	0x03	S0_11=0;S1_10=1;S2_9=2;S0_011=3				colour matrix coefficient scale: the 12-bit code shifted left by 1, 2, 3 or 0 bits (register text: s0.11, s1.10, s2.9, s0.011)			m1b		block COLOR-BYPASS, prio M1b-safe
+P00.68.srgb_preci	00	0x0068			srgb_preci	6:5	RW	0x03	S0_11=0;S1_10=1;S2_9=2;S0_011=3				colour matrix coefficient scale: the 12-bit code shifted left by 1, 2, 3 or 0 bits (register text: s0.11, s1.10, s2.9, s0.011); acts at once, without the apply flag			m1b		block COLOR-BYPASS, prio M1b-safe
 P00.68.rsv4_3	00	0x0068			Reserved	4:3	RSV	0x00								m1b	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
 P00.68.Dummy	00	0x0068			Dummy	2:0	RW	0x00								m1b	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
 P00.70	00	0x0070		MEAS_AUTO_HWIN_H		7:0	-	0x00					boundary search H window high bits (start/end)			m1b	W 0x0F (search the whole line) | value: 0x0F	block AUTO-BOUND, prio M1b-gen; layout vs RTD2525AR: agree
@@ -1826,8 +1826,8 @@ P02.BF	02	0x02BF		HDMIRX_PORCH_B_L		7:0	-	0x00					porch (blanking) colour value
 P02.BF.tmds_bout_l	02	0x02BF		HDMIRX_PORCH_B_L	tmds_bout_l	7:0	RW	0x00								m1b		block HDMI-MAC, prio M1b
 P02.C0	02	0x02C0		HDCP_RX_CTRL		7:0	-	0x80					HDCP control; bits 6:5 report the input HSYNC/VSYNC polarity			m1b	RMW bit 0 = 0 in RX_INIT (reference build interrupt-enable zeroing step); M5a: hdcp_rx_load sets bits 7, 1, 0 and clears bit 1 after the key download, both RMW (design:hdcp; 02C0 holds no key data); left out of every probe list and log comparison (emu2 HDCP guard P2_C0-C4) | value: enable = 0	block HDMI-MAC, prio M1b; M1B.HDCP; a LAB build may copy bits 6:5 into the HR block; no bench sweep reads 02C0
 P02.C0.ac_mod	02	0x02C0		HDCP_RX_CTRL	ac_mod	7:7	RW	0x01	ON=1							m1b		block HDMI-MAC, prio M1b
-P02.C0.ihsp	02	0x02C0		HDCP_RX_CTRL	ihsp	6:6	RO	0x00					input HSYNC polarity seen by the HDCP block			m1b	R by hdmirx_mac_sync_signs at the HDMI publish (M4 OSD polarity row; the off-line measure P30_04 sees the DE-made syncs, both positive): 1 = low-going sync, (the reference build reads E1 = bits 6:5 both 1 with the negative-sync bench source; negative)	block HDMI-MAC, prio M1b; readable by a LAB build (masked into the HR block); never in a sweep (HDCP guard)
-P02.C0.ivsp	02	0x02C0		HDCP_RX_CTRL	ivsp	5:5	RO	0x00					input VSYNC polarity seen by the HDCP block			m1b	R by hdmirx_mac_sync_signs at the HDMI publish (M4 OSD polarity row; the off-line measure P30_04 sees the DE-made syncs, both positive): 1 = low-going sync, (the reference build reads E1 = bits 6:5 both 1 with the negative-sync bench source; negative)	block HDMI-MAC, prio M1b; readable by a LAB build (masked into the HR block); never in a sweep (HDCP guard)
+P02.C0.ihsp	02	0x02C0		HDCP_RX_CTRL	ihsp	6:6	RO	0x00					input HSYNC polarity seen by the HDCP block			m1b	R by hdmirx_mac_sync_signs at the HDMI publish (M4 OSD polarity row; the off-line measure P30_04 sees the DE-made syncs, both positive): 1 = low-going sync, 0 = high-going, every pair read	block HDMI-MAC, prio M1b; readable by a LAB build (masked into the HR block); never in a sweep (HDCP guard)
+P02.C0.ivsp	02	0x02C0		HDCP_RX_CTRL	ivsp	5:5	RO	0x00					input VSYNC polarity seen by the HDCP block			m1b	R by hdmirx_mac_sync_signs at the HDMI publish (M4 OSD polarity row; the off-line measure P30_04 sees the DE-made syncs, both positive): 1 = low-going sync, 0 = high-going, every pair read	block HDMI-MAC, prio M1b; readable by a LAB build (masked into the HR block); never in a sweep (HDCP guard)
 P02.C0.invvs	02	0x02C0		HDCP_RX_CTRL	invvs	4:4	RW	0x00								m1b		block HDMI-MAC, prio M1b
 P02.C0.ivspm	02	0x02C0		HDCP_RX_CTRL	ivspm	3:3	RW	0x00								m1b		block HDMI-MAC, prio M1b
 P02.C0.maddf	02	0x02C0		HDCP_RX_CTRL	maddf	2:2	RW	0x00								m1b		block HDMI-MAC, prio M1b
@@ -2122,13 +2122,13 @@ P02.CA[80].dpc_en	02	0x02CA	0x80	HDMIRX_P_DEEP_SET0	dpc_en	7:7	RW	0x01								m1
 P02.CA[80].phase_errcnt_in	02	0x02CA	0x80	HDMIRX_P_DEEP_SET0	phase_errcnt_in	6:4	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
 P02.CA[80].phase_clrcnt_in	02	0x02CA	0x80	HDMIRX_P_DEEP_SET0	phase_clrcnt_in	3:1	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
 P02.CA[80].phase_clr_sel	02	0x02CA	0x80	HDMIRX_P_DEEP_SET0	phase_clr_sel	0:0	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[82]	02	0x02CA	0x82			7:0	-	0x00					deep colour FIFO/phase error flags			m1b	R (only with deep colour, M2)	block HDMI-PORT, prio M1b-gen; layout vs RTD2537T: agree
-P02.CA[82].fifo_errcnt_in	02	0x02CA	0x82		fifo_errcnt_in	7:5	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[82].clr_phase_flag	02	0x02CA	0x82		clr_phase_flag	4:4	WO	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[82].clr_fifo_flag	02	0x02CA	0x82		clr_fifo_flag	3:3	WO	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[82].dpc_phase_ok	02	0x02CA	0x82		dpc_phase_ok	2:2	RO	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[82].dpc_phase_err_flag	02	0x02CA	0x82		dpc_phase_err_flag	1:1	RO	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[82].dpc_fifo_err_flag	02	0x02CA	0x82		dpc_fifo_err_flag	0:0	RO	0x00								m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[82]	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS		7:0	-	0x00					deep colour FIFO/phase error flags			m1b	design:hdmi-deep	block HDMI-PORT, prio M1b-gen; layout vs RTD2537T: agree
+P02.CA[82].fifo_errcnt_in	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	fifo_errcnt_in	7:5	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[82].clr_phase_flag	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	clr_phase_flag	4:4	WO	0x00								m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[82].clr_fifo_flag	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	clr_fifo_flag	3:3	WO	0x00								m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[82].dpc_phase_ok	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	dpc_phase_ok	2:2	RO	0x00								m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[82].dpc_phase_err_flag	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	dpc_phase_err_flag	1:1	RO	0x00								m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[82].dpc_fifo_err_flag	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	dpc_fifo_err_flag	0:0	RO	0x00								m1b		block HDMI-PORT, prio M1b-gen
 P02.CA[8A]	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET		7:0	-	0x00					HDMI audio path (audio PLL, sample clock tracking, FIFO, outputs)			m1b	RMW bits 3:2 = 0 in RX_INIT (reference build interrupt-enable zeroing step): audio IRQ sources off | value: bits 3:2 = 0	block HDMI-PORT, prio M1b-safe; explicit zero of an unused INT0-class enable in RX_INIT (reference build interrupt-enable zeroing phase; design:interrupts)
 P02.CA[8A].audio_freq_detect	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	audio_freq_detect	7:7	RW4	0x00			unknown					m1b		block HDMI-PORT, prio M1b-safe
 P02.CA[8A].auto_load_scode	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	auto_load_scode	6:6	RW	0x00								m1b		block HDMI-PORT, prio M1b-safe
@@ -3549,7 +3549,7 @@ PB5.00.rsv1_0	B5	0xB500		DPRX_MAC_RESET	Reserved	1:0	RSV	0x00								m1b	keep (r
 PB5.20	B5	0xB520		DPRX_PIXGEN_CTRL		7:0	-	0x01					pixel generator of the DP stream: component format and colour depth of the symbols, video FIFO resets			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
 PB5.20.ovud_clr_sel	B5	0xB520		DPRX_PIXGEN_CTRL	ovud_clr_sel	7:6	RW	0x00								m4		block DP-STREAM, prio M4
 PB5.20.pr_lfifo_rst_sel	B5	0xB520		DPRX_PIXGEN_CTRL	pr_lfifo_rst_sel	5:5	RW	0x00								m4		block DP-STREAM, prio M4
-PB5.20.component_format	B5	0xB520		DPRX_PIXGEN_CTRL	component_format	4:3	RW	0x00					0 = RGB			m4		block DP-STREAM, prio M4
+PB5.20.component_format	B5	0xB520		DPRX_PIXGEN_CTRL	component_format	4:3	RW	0x00					component format, the code of MISC0 bits 2:1: 0 = RGB, 1 = YCbCr 4:2:2, 2 = YCbCr 4:4:4			m4		block DP-STREAM, prio M4
 PB5.20.colorbit	B5	0xB520		DPRX_PIXGEN_CTRL	colorbit	2:0	RW	0x01					bits per component, the code of MISC0 bits 7:5: 0 = 6, 1 = 8, 2 = 10, 3 = 12, 4 = 16			m4		block DP-STREAM, prio M4
 PB5.21	B5	0xB521		DPRX_PIXGEN_FIFO		7:0	-	0x00					video FIFO of the DP stream: over / underflow flags, write 1 to them clears			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
 PB5.21.rsv7_7	B5	0xB521		DPRX_PIXGEN_FIFO	Reserved	7:7	RSV	0x00										block DP-STREAM, prio M4
@@ -3625,6 +3625,18 @@ PB5.4F.dpf_vsp	B5	0xB54F		DPRX_GEN_VSYNC_HI	dpf_vsp	7:7	RW	0x00								m4		block
 PB5.4F.dpf_vsw	B5	0xB54F		DPRX_GEN_VSYNC_HI	dpf_vsw	6:0	RW	0x00								m4		block DP-STREAM, prio M4
 PB5.50	B5	0xB550		DPRX_GEN_VSYNC_LO		7:0	-	0x04					bits 7:0			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
 PB5.50.dpf_vsw	B5	0xB550		DPRX_GEN_VSYNC_LO	dpf_vsw	7:0	RW	0x04								m4		block DP-STREAM, prio M4
+PB5.51	B5	0xB551		DPRX_BLANK_R_HI		7:0	-	0x00					colour of the blanking the DP receiver makes, red, bits 15:8: a 12-bit value; for YCbCr Cr on red, Y on green, Cb on blue			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.51.dpf_bg_red	B5	0xB551		DPRX_BLANK_R_HI	dpf_bg_red	7:0	RW	0x00	YCC=0x08							m4		block DP-STREAM, prio M4
+PB5.52	B5	0xB552		DPRX_BLANK_R_LO		7:0	-	0x00					colour of the blanking the DP receiver makes, red, bits 7:0			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.52.dpf_bg_red	B5	0xB552		DPRX_BLANK_R_LO	dpf_bg_red	7:0	RW	0x00								m4		block DP-STREAM, prio M4
+PB5.53	B5	0xB553		DPRX_BLANK_G_HI		7:0	-	0x00					colour of the blanking the DP receiver makes, green, bits 15:8: a 12-bit value; for YCbCr Cr on red, Y on green, Cb on blue			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.53.dpf_bg_grn	B5	0xB553		DPRX_BLANK_G_HI	dpf_bg_grn	7:0	RW	0x00	YCC=0x01							m4		block DP-STREAM, prio M4
+PB5.54	B5	0xB554		DPRX_BLANK_G_LO		7:0	-	0x00					colour of the blanking the DP receiver makes, green, bits 7:0			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.54.dpf_bg_grn	B5	0xB554		DPRX_BLANK_G_LO	dpf_bg_grn	7:0	RW	0x00								m4		block DP-STREAM, prio M4
+PB5.55	B5	0xB555		DPRX_BLANK_B_HI		7:0	-	0x00					colour of the blanking the DP receiver makes, blue, bits 15:8: a 12-bit value; for YCbCr Cr on red, Y on green, Cb on blue			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.55.dpf_bg_blu	B5	0xB555		DPRX_BLANK_B_HI	dpf_bg_blu	7:0	RW	0x00	YCC=0x08							m4		block DP-STREAM, prio M4
+PB5.56	B5	0xB556		DPRX_BLANK_B_LO		7:0	-	0x00					colour of the blanking the DP receiver makes, blue, bits 7:0			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.56.dpf_bg_blu	B5	0xB556		DPRX_BLANK_B_LO	dpf_bg_blu	7:0	RW	0x00								m4		block DP-STREAM, prio M4
 PB5.70	B5	0xB570		DPRX_OUT_CRC_CTRL		7:0	-	0x00					CRC over the pixels the DP receiver hands to the scaler			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
 PB5.70.crc_start	B5	0xB570		DPRX_OUT_CRC_CTRL	crc_start	7:7	RW	0x00					1 starts it			m4		block DP-STREAM, prio M4
 PB5.70.crc_done	B5	0xB570		DPRX_OUT_CRC_CTRL	crc_done	6:6	RO	0x00					a result is in			m4		block DP-STREAM, prio M4

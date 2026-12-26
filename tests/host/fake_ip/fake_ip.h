@@ -30,6 +30,7 @@
 #include "ip/hdcp/hdcp_rx.h"
 #include "ip/hdmi_rx/clkdet.h"
 #include "ip/hdmi_rx/mac.h"
+#include "ip/hdmi_rx/mac_deep.h"
 #include "ip/hdmi_rx/phy.h"
 #include "ip/measure/measure.h"
 #include "ip/osd/osd.h"

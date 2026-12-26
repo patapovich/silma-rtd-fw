@@ -71,13 +71,18 @@ static void set(uint32_t khz, uint16_t ht, uint16_t vt, uint16_t ha, uint16_t va
 	t.v_active = va;
 }
 
-/* the V delay by colour depth code: bits per component, 2048x1536 and 1080p60 on HBR */
+/*
+ * the V delay by colour depth code: bits per component, 2048x1536 and 1080p60 on HBR; the second
+ * five are YCbCr 4:2:2 (no 6 bits)
+ */
 static const struct {
 	uint8_t depth;
 	uint16_t n30, f60;
 } depths[] = {
 	{ 6, 0x2F6E, 0x207C },  { 8, 0x2EF9, 0x202F },  { 10, 0x2EB2, 0x1FFF },
-	{ 12, 0x2E83, 0x1FE1 }, { 16, 0x2E4A, 0x1FBA },
+	{ 12, 0x2E83, 0x1FE1 }, { 16, 0x2E4A, 0x1FBA }, { 0, 0u, 0u },
+	{ 8, 0x2FA9, 0x20A3 },  { 10, 0x2F3F, 0x205D }, { 12, 0x2EF9, 0x202F },
+	{ 16, 0x2EA2, 0x1FF5 },
 };
 
 static void factory_values(void)
@@ -102,6 +107,8 @@ static void factory_values(void)
 		       g->name, c.vs_delay, g->delay);
 	}
 	for (i = 0u; i < ARRAY_SIZE(depths); i++) {
+		if (depths[i].depth == 0u)
+			continue;
 		set(98550, 2128, 1560, 2048, 1536);
 		EXPECT(dp_clk_plan(&t, HBR, (uint8_t)i, &c) &&
 			       abs(c.vs_delay - depths[i].n30) <= DELAY_TOL,

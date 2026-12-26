@@ -228,6 +228,22 @@ MCU.FF09.data	MCU	0xFF09		MCU_SARADC_LINE0	data	7:0	RO	0xF8					line 0 result: b
 MCU.FF0A.data	MCU	0xFF0A		MCU_SARADC_LINE1	data	7:0	RO	0xF8					line 1 result: bits 7:3 = 5-bit value, bits 2:0 read 0			compile		
 MCU.FF0B.data	MCU	0xFF0B		MCU_SARADC_LINE2	data	7:0	RO	0xF8					line 2 result: bits 7:3 = 5-bit value, bits 2:0 read 0			compile		
 MCU.FF0C.data	MCU	0xFF0C		MCU_SARADC_LINE3	data	7:0	RO	0xF8					line 3 result: bits 7:3 = 5-bit value, bits 2:0 read 0			compile		
+MCU.FF0E.line3_flag	MCU	0xFF0E		MCU_SARADC_IRQ	line3_flag	7	W1C	0	CLEAR=1				threshold flag of line 3 (auto mode); write 1 to clear as on the RL6492, not tried on this die			compile	not written	
+MCU.FF0E.line2_flag	MCU	0xFF0E		MCU_SARADC_IRQ	line2_flag	6	W1C	0	CLEAR=1				threshold flag of line 2 (auto mode); as line 3			compile	not written	
+MCU.FF0E.line1_flag	MCU	0xFF0E		MCU_SARADC_IRQ	line1_flag	5	W1C	0	CLEAR=1				threshold flag of line 1 (auto mode); as line 3			compile	not written	
+MCU.FF0E.line0_flag	MCU	0xFF0E		MCU_SARADC_IRQ	line0_flag	4	W1C	0	CLEAR=1				threshold flag of line 0 (auto mode); as line 3			compile	not written	
+MCU.FF0E.line3_en	MCU	0xFF0E		MCU_SARADC_IRQ	line3_en	3	RW	0	OFF=0;ON=1				interrupt when the value of line 3 lies between its two thresholds			compile	not written	
+MCU.FF0E.line2_en	MCU	0xFF0E		MCU_SARADC_IRQ	line2_en	2	RW	0	OFF=0;ON=1				interrupt when the value of line 2 lies between its two thresholds			compile	not written	
+MCU.FF0E.line1_en	MCU	0xFF0E		MCU_SARADC_IRQ	line1_en	1	RW	0	OFF=0;ON=1				interrupt when the value of line 1 lies between its two thresholds			compile	not written	
+MCU.FF0E.line0_en	MCU	0xFF0E		MCU_SARADC_IRQ	line0_en	0	RW	0	OFF=0;ON=1				interrupt when the value of line 0 lies between its two thresholds			compile	not written	
+MCU.FF0F.high	MCU	0xFF0F		MCU_SARADC_LINE0_HIGH	high	7:3	RW	0	NONE=0				high threshold of line 0; NONE with the low one's NONE = a window no result is in (ip/sar_adc/sar_adc.c)			compile		
+MCU.FF10.low	MCU	0xFF10		MCU_SARADC_LINE0_LOW	low	7:3	RW	0	NONE=0x1F				low threshold of line 0; NONE as at its high one			compile		
+MCU.FF11.high	MCU	0xFF11		MCU_SARADC_LINE1_HIGH	high	7:3	RW	0	NONE=0				high threshold of line 1; NONE as for line 0			compile		
+MCU.FF12.low	MCU	0xFF12		MCU_SARADC_LINE1_LOW	low	7:3	RW	0	NONE=0x1F				low threshold of line 1; NONE as for line 0			compile		
+MCU.FF13.high	MCU	0xFF13		MCU_SARADC_LINE2_HIGH	high	7:3	RW	0	NONE=0				high threshold of line 2; NONE as for line 0			compile		
+MCU.FF14.low	MCU	0xFF14		MCU_SARADC_LINE2_LOW	low	7:3	RW	0	NONE=0x1F				low threshold of line 2; NONE as for line 0			compile		
+MCU.FF15.high	MCU	0xFF15		MCU_SARADC_LINE3_HIGH	high	7:3	RW	0	NONE=0				high threshold of line 3; NONE as for line 0			compile		
+MCU.FF16.low	MCU	0xFF16		MCU_SARADC_LINE3_LOW	low	7:3	RW	0	NONE=0x1F				low threshold of line 3; NONE as for line 0			compile		
 MCU.FF1B.VGA.addr	MCU	0xFF1B		DDC_VGA_EDID_EN	VGA.addr	7:5	RW	0					VGA DDC channel: EDID slave address bits 3:1 (address = 0xA0 | value << 1); its DDC RAM is at E000			compile		
 MCU.FF1B.VGA.dbn_en	MCU	0xFF1B		DDC_VGA_EDID_EN	VGA.dbn_en	1	RW	1	ON=1				EDID slave input debounce enable			compile		named values as in the RL6492 table, not tried on this die
 MCU.FF1B.VGA.ddc_en	MCU	0xFF1B		DDC_VGA_EDID_EN	VGA.ddc_en	0	RW	0	SERVED=1				EDID slave: 0 = DDC RAM for the MCU only, 1 = served to the external DDC bus			compile		named values as in the RL6492 table, not tried on this die

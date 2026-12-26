@@ -60,11 +60,12 @@ SAD_BITS = {'16': 1, '20': 2, '24': 4}
 # 7.5.13 and 7.5.5: the blocks of the setting HDR (spec/video/hdr.md)
 TAG_EXTENDED = 7
 EXT_HDR_STATIC, HDR_EOTFS, HDR_TYPE_1 = 6, 1 << 0 | 1 << 2 | 1 << 3, 1 << 0
-EXT_COLORIMETRY, COLOR_BT2020_RGB = 5, 1 << 7
+EXT_COLORIMETRY, COLOR_BT2020_RGB, COLOR_BT2020_YCC = 5, 1 << 7, 1 << 6
 SAD_LPCM_2CH = 1 << 3 | 1      # coding type 1 (LPCM), channel count - 1
 SPEAKER_FL_FR = 1              # speaker allocation: front left / right
 TAG_AUDIO, TAG_VIDEO, TAG_SPEAKER = 1, 2, 4
 CTA_BASIC_AUDIO = 0x40         # CTA flags byte: the sink takes basic audio
+CTA_YCC = 1 << 5 | 1 << 4      # CTA flags byte: YCbCr 4:4:4 and 4:2:2 (design:ycc)
 CTA_AT, CTA_DTD, CTA_FIRST = 128, 2, 4
 HEX_ROW = 16   # bytes per line of the hex files
 EDID_ROW = 8  # bytes per table row (fits the 100-column limit with the offset comment)
@@ -353,7 +354,7 @@ def gen_feat(data, header):
     if len(blk) > room or any(cta[-1 - len(blk):-1]):
         die('no room for %d bytes of audio blocks' % len(blk))
     # each block: its length is one byte more than the payload, the extended tag
-    hdr = [b for ext, pay in ((EXT_HDR_STATIC, [HDR_EOTFS, HDR_TYPE_1]), (EXT_COLORIMETRY, [COLOR_BT2020_RGB, 0]))
+    hdr = [b for ext, pay in ((EXT_HDR_STATIC, [HDR_EOTFS, HDR_TYPE_1]), (EXT_COLORIMETRY, [COLOR_BT2020_RGB | COLOR_BT2020_YCC, 0]))
            for b in [TAG_EXTENDED << 5 | (len(pay) + 1), ext] + pay]
     if len(hdr) > room or any(cta[-1 - len(blk) - len(hdr):-1]):
         die('no room for %d bytes of HDR blocks behind the audio blocks' % len(hdr))
@@ -361,7 +362,8 @@ def gen_feat(data, header):
     for name, flags, cmt, b in (
             ('EDID_FEAT_AUDIO', '0x%02Xu, /* basic audio */' % CTA_BASIC_AUDIO,
              'audio data block (LPCM, 2 channels), speaker allocation block', blk),
-            ('EDID_FEAT_HDR', '0u,', 'HDR static metadata (gamma, PQ, HLG), colorimetry (BT.2020 RGB)', hdr)):
+            ('EDID_FEAT_HDR', '0x%02Xu, /* YCbCr 4:4:4 and 4:2:2 */' % CTA_YCC,
+             'HDR static metadata (gamma, PQ, HLG), colorimetry (BT.2020 RGB and YCbCr)', hdr)):
         out += ['\t/* %s */' % name, '\t{',
                 '\t\t.at = 0x%02Xu, /* after the video data block */' % (CTA_AT + at),
                 '\t\t.len = %du,' % len(b), '\t\t.flags = %s' % flags, '\t\t/* %s */' % cmt,

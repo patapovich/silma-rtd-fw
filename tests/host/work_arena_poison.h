@@ -13,6 +13,7 @@
 
 #include "lib/disp_plan.h"
 #include "lib/dp_clk.h"
+#include "lib/dp_msa.h"
 #include "lib/mode_policy.h"
 
 /* fill the arena with the byte of SILMA_ARENA_POISON (hex, default A5) */
@@ -84,5 +85,17 @@ bool __real_dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, uin
 			struct dp_clk XDATA *c);
 bool __wrap_dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, uint8_t depth,
 			struct dp_clk XDATA *c);
+
+/* lib/dp_msa.c */
+uint32_t __real_dp_msa_pixel_khz(uint8_t link_bw, uint32_t mvid, uint32_t nvid);
+uint32_t __wrap_dp_msa_pixel_khz(uint8_t link_bw, uint32_t mvid, uint32_t nvid);
+uint8_t __real_dp_msa_check(const struct dp_msa XDATA *m, uint8_t link_bw, uint8_t lanes,
+			    struct video_timing XDATA *t);
+uint8_t __wrap_dp_msa_check(const struct dp_msa XDATA *m, uint8_t link_bw, uint8_t lanes,
+			    struct video_timing XDATA *t);
+uint8_t __real_dp_msa_refusal(uint8_t why, const struct dp_msa XDATA *m, uint8_t link_bw,
+			      uint8_t lanes, struct mode_decision XDATA *d);
+uint8_t __wrap_dp_msa_refusal(uint8_t why, const struct dp_msa XDATA *m, uint8_t link_bw,
+			      uint8_t lanes, struct mode_decision XDATA *d);
 
 #endif /* SILMA_TESTS_HOST_WORK_ARENA_POISON_H */

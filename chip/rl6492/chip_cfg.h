@@ -53,6 +53,8 @@
 /* the chip's own switches and receiver numbers */
 /* 1 = cell search and link-quality monitor (svc/svc_hdmi_learn.h, svc/svc_hdmi_lq.h) */
 #define CHIP_RX_LINK_QUALITY 1
+/* the deep colour path of the HDMI receiver is written (ip/hdmi_rx/mac_deep.c) */
+#define CHIP_RX_DEEP 1
 /* the clock detector has no range register and no divider of its own */
 #define CHIP_TMDS_DET_RANGE 0
 /* looks at the lane counter, 5 us apart: 45 us at most (ip/hdmi_rx/mac.c) */
@@ -217,5 +219,11 @@
 #define CHIP_DPLL_STEPS 0
 /* 0 = a reset leaves the registers of the display side known (ip/scaler/scaler.c) */
 #define CHIP_REGS_ANY_STATE 0
+/*
+ * 0 = the thresholds of the key converter stay at their reset, a window of the sample 00
+ * alone (ip/sar_adc/sar_adc.c): the lowest key of the PCB800869 gives 08, and the
+ * pins of the other three lines are not given to the converter
+ */
+#define CHIP_SARADC_WINDOW 0
 
 #endif /* SILMA_CHIP_RL6492_CHIP_CFG_H */

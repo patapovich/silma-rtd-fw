@@ -67,10 +67,11 @@ change because 1.4 gives their old value another meaning.
 |---|---|---|---|
 | 13 | 03 | 04 | revision 1.4 |
 | 14 | 80 | B5 | digital, 10 bits a component, DisplayPort. The input also takes 12 and 16 bits, but the line buffer keeps ten |
-| 18 | 0E | 06 | bits 4:3 are the display's colour type in 1.3 (01 = RGB) and the encodings a digital input takes in 1.4 (01 = RGB and YCbCr 4:4:4, 00 = RGB only); the DP input refuses YCbCr (OF-DP-10) |
+| 18 | 0E | 06 | bits 4:3 are the display's colour type in 1.3 (01 = RGB) and the encodings a digital input takes in 1.4 (01 = RGB and YCbCr 4:4:4, 00 = RGB only); the DP input takes YCbCr too, but no source that sends it has been tried, so it is not offered |
 | 64 | 00 | 01 | range limits only; 1.4 allows 00 (default GTF) only with feature bit 0 (continuous frequency) set |
 | 77-7B | "HDMI" 0A | "DP" 0A 20 20 | name "Silma DP" |
 | 7F | 95 | B4 | checksum |
+| 83 | 01, with HDR on 31 | 01 | YCbCr is not offered on this input, as in byte 18 |
 | 82 | 19 | 11 | detailed timings start at 0x80 + 0x11, 8 bytes earlier |
 | 91-98 | HDMI block, and with HDR on the two blocks in front of it (`video/hdr.md`) | left out | it describes an HDMI link (physical address, TMDS limit) and belongs to EDID 1.3; a laptop takes the same modes and sound without it |
 | 91-D8 | (99-E0) | the four DTDs | the same bytes, moved down by 8; D9-FE are padding |

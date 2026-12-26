@@ -3,13 +3,14 @@
 /*
  * Main stream attribute check of the DP input (lib/dp_msa.h): Silma's own, from VESA DisplayPort
  * 1.2 sections 2.2.4 (the attributes, MISC0 / MISC1 codes) and 2.2.5 (stream clock = M / N x link
- * symbol clock). Pure: no register, no state beyond its scratch; it writes only the caller's
+ * symbol clock). Pure: no register, no state beyond the work arena; it writes only the caller's
  * records.
  */
 #include "lib/dp_msa.h"
 #include "lib/dp_clk.h" /* the limits of the made timing */
 #include "lib/dpcd.h"   /* rate codes, DPCD_LANES_MAX */
-#include "lib/xcopy.h"  /* XDATA_COPY */
+#include "lib/work_arena.h"
+#include "lib/xcopy.h" /* XDATA_COPY */
 
 /* link symbol clock per unit of the rate code: code x 0.27 Gbit/s, 10 bits a symbol */
 #define KHZ_PER_BW 27000ul
@@ -24,10 +25,8 @@
  */
 #define RATIO_MAX (DPCD_LANES_MAX * BITS_PER_SYMBOL)
 
-/* MISC0 bits 7:5 colour depth, bits 2:1 component format; MISC1 bit 7 one component */
-#define MISC0_FMT_SHIFT 1u
-#define MISC0_FMT_M     0x03u
-#define MISC1_Y_ONLY    0x80u
+/* MISC0 bits 7:5 colour depth, bits 2:1 component format */
+#define MISC0_FMT_M 0x03u
 /* the reserved component format code of MISC0 */
 #define FMT_RESERVED 3u
 /*
@@ -43,10 +42,11 @@
 #define COMP_TWO   2u
 
 /*
- * Every 32-bit temporary of this module, in XDATA: SDCC would otherwise spill them to internal RAM,
- * which the image has no room for (design:memory-map)
+ * Every 32-bit temporary of this module, in the shared work arena (lib/work_arena.h), each written
+ * before it is read within one call of a public verb: SDCC would otherwise spill them to internal
+ * RAM, which the image has no room for (design:memory-map)
  */
-static struct {
+struct msa_work {
 	uint32_t a;            /* mul_div: the factor a, then a / c */
 	uint32_t ar;           /* a % c */
 	uint32_t b;            /* the factor taken bit by bit */
@@ -63,7 +63,11 @@ static struct {
 	uint8_t bpp;           /* dp_msa_refusal(): bits per pixel of the copied attributes */
 	uint8_t reason;        /* dp_msa_refusal(): POLICY_REASON_* */
 	uint8_t unit;          /* dp_msa_refusal(): POLICY_UNIT_* of sc.q (value), sc.cap (limit) */
-} sc;
+};
+
+WORK_ARENA_FITS(struct msa_work);
+
+#define sc (*WORK_ARENA(struct msa_work))
 
 /* sc.r < sc.c after a doubling or an addition: one subtraction keeps it so, the quotient counts */
 static void carry(void)
@@ -134,9 +138,9 @@ uint8_t dp_msa_depth(uint8_t misc0)
 
 uint8_t dp_msa_comp(uint8_t misc0, uint8_t misc1)
 {
-	uint8_t fmt = (uint8_t)((misc0 >> MISC0_FMT_SHIFT) & MISC0_FMT_M);
+	uint8_t fmt = (uint8_t)((misc0 >> DP_MSA_MISC0_FMT_SHIFT) & MISC0_FMT_M);
 
-	if ((misc1 & MISC1_Y_ONLY) != 0u)
+	if ((misc1 & DP_MSA_MISC1_Y_ONLY) != 0u)
 		return DP_MSA_COMP_Y_ONLY;
 	if (fmt == FMT_RESERVED)
 		return DP_MSA_COMP_RESERVED;

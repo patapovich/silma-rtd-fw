@@ -45,6 +45,8 @@ static void popup(void);
 #define SILMA_KERNEL_KSHARED_H
 /* the DP build's declarations of svc/svc.h (also for the style gate's cppcheck, which has no -D) */
 #define SILMA_DP 1
+
+#define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
 #include "ip/dp_rx/dp_rx.c"
 #include "ip/dp_rx/dp_caps.c"
 #include "ip/dp_rx/dp_stream.c"
@@ -821,6 +823,22 @@ static uint8_t stream_up(void)
 
 static void test_stream_faults(void)
 {
+	/*
+	 * MISC0 of a format, the generator's code, the picture's conversions,
+	 * a longer V delay than the first
+	 */
+	static const struct {
+		uint8_t misc0, code, fmt, longer;
+	} fmts[] = {
+		{ 0x28u, 0x01u, COLOUR_CSC_EXPAND, 0u },
+		{ 0x2Cu, 0x11u, COLOUR_CSC_EXPAND | COLOUR_CSC_YCC_601, 0u },
+		{ 0x3Cu, 0x11u, COLOUR_CSC_EXPAND | COLOUR_CSC_YCC_709, 0u },
+		{ 0x34u, 0x11u, COLOUR_CSC_EXPAND | COLOUR_CSC_YCC_709, 0u }, /* xvYCC */
+		{ 0x2Au, 0x09u, COLOUR_CSC_EXPAND | COLOUR_CSC_YCC_601 | COLOUR_CSC_HALF, 1u },
+		{ 0x5Au, 0x0Au, COLOUR_CSC_EXPAND | COLOUR_CSC_YCC_709 | COLOUR_CSC_HALF, 1u },
+	};
+	uint16_t dly8 = 0u;
+	uint16_t dly;
 	struct policy_in XDATA p;
 	struct mode_decision XDATA d;
 	const struct dprx_mode XDATA *m = &dprx_mode;
@@ -943,19 +961,38 @@ static void test_stream_faults(void)
 		/* 10, 12 and 16 bits: the line buffer keeps ten */
 		EXPECT(in_dp_deep() == (i < 3u), "MISC0 %02X: deep", msa_src[0]);
 	}
-	/* the range bit: a new picture that names the limited range */
-	EXPECT(!in_dp_limited(), "%s", "full range without the bit");
-	msa_src[0] = 0x28u;
-	run(READS_MS * 2u + SETUP_MS);
-	EXPECT(m->state == DPRX_MODE_OK && strm.step == STEP_ON && in_dp_limited(), "%s",
-	       "limited range: a picture, and told");
-	/* YCbCr 4:4:4: described for the policy, no picture made */
+	EXPECT(in_dp_fmt() == 0u, "%s", "full-range RGB without the range bit");
+	/* the format bits: a new picture each, with the generator's code and the conversions */
+	for (i = 0u; i < ARRAY_SIZE(fmts); i++) {
+		gen = m->gen;
+		msa_src[0] = fmts[i].misc0;
+		run(READS_MS * 2u + SETUP_MS);
+		EXPECT(m->gen == (uint8_t)(gen + 2u) && m->state == DPRX_MODE_OK &&
+			       strm.step == STEP_ON && regs[DPRX_PIXGEN_CTRL_REG] == fmts[i].code &&
+			       in_dp_fmt() == fmts[i].fmt && in_dp_policy_in(&p, &d) == E_OK,
+		       "MISC0 %02X: a picture (step %u, code %02X, conversions %02X)",
+		       fmts[i].misc0, strm.step, regs[DPRX_PIXGEN_CTRL_REG], in_dp_fmt());
+		dly = U16(regs[DPRX_GEN_VSDLY_EVEN_MID_REG], regs[DPRX_GEN_VSDLY_EVEN_LO_REG]);
+		if (i == 0u)
+			dly8 = dly;
+		else
+			EXPECT((dly > dly8) == (fmts[i].longer != 0u), "MISC0 %02X: V delay %u, %u",
+			       fmts[i].misc0, dly, dly8);
+	}
+	/* one component only: described for the policy, no picture made */
 	gen = m->gen;
-	msa_src[0] = 0x24u;
+	msa_src[0] = 0x20u;
+	msa_src[1] = 0x80u;
 	run(READS_MS * 3u);
-	EXPECT(m->gen == (uint8_t)(gen + 2u) && strm.step == STEP_DARK &&
+	EXPECT(m->gen == (uint8_t)(gen + 2u) && strm.step == STEP_DARK && in_dp_fmt() == 0u &&
 		       in_dp_policy_in(&p, &d) == E_FMT_CS,
-	       "YCbCr: refused by its format (gen %u, was %u, step %u)", m->gen, gen, strm.step);
+	       "Y only: refused by its format (gen %u, was %u, step %u)", m->gen, gen, strm.step);
+	/* the reserved format code: no description that adds up */
+	msa_src[0] = 0x26u;
+	msa_src[1] = 0u;
+	run(READS_MS * 3u);
+	EXPECT(m->state == DPRX_MODE_BAD && in_dp_policy_in(&p, &d) == E_POLICY, "%s",
+	       "the reserved format: refused");
 }
 
 /* blankings at the edge of the made timing, and a line longer than it has */
@@ -1155,6 +1192,9 @@ static void edid_copy(const char *what, unsigned int cut, unsigned int len)
 		case 0xFF:
 			want = (uint8_t)(0u - sum);
 			break;
+		case 0x83: /* no YCbCr, also where the HDMI input takes it (HDR on) */
+			want &= (uint8_t)~0x30u;
+			break;
 		case 0x82: /* the detailed timings follow the last data block */
 			want = (uint8_t)(in[i] - len);
 			break;
@@ -1218,7 +1258,9 @@ static void test_edid(void)
 	for (i = 0u; i < 256u; i++)
 		in[i] = edid_feat_byte(board_edid, board_edid_feat, EDID_FEAT_HDR, (uint8_t)i);
 	edid_sum();
-	EXPECT(in[0x91] == 0xE3u && in[0x95] == 0xE3u && in[0x99] == 0x67u, "%s", "HDR blocks");
+	EXPECT(in[0x91] == 0xE3u && in[0x95] == 0xE3u && in[0x99] == 0x67u &&
+		       (in[0x83] & 0x30u) == 0x30u,
+	       "%s", "HDR blocks, YCbCr");
 	edid_copy("hdr", 0x91u, 16u);
 	for (i = 0u; i < 256u; i++)
 		in[i] = edid_feat_byte(board_edid, board_edid_feat, EDID_FEAT_AUDIO | EDID_FEAT_HDR,

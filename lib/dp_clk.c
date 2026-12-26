@@ -36,10 +36,15 @@
 #define SLOW_KHZ 50000ul
 /*
  * The made V sync comes DP_CLK_V_LESS() lines, 8 pixels and the video FIFO's fill after the
- * source's blank mark; the fill is 2048 bits of a component in whole pixels, 256 at 8 bits
+ * source's blank mark; the fill is 6144 bits of the stream in whole pixels: 256 pixels of three
+ * components of 8 bits, 384 of a 4:2:2 stream's two
  */
-#define FILL(depth) (2048u / (depth))
-static const uint16_t CODE fill[] = { FILL(6u), FILL(8u), FILL(10u), FILL(12u), FILL(16u) };
+#define FILL(bits) (6144u / (bits))
+static const uint16_t CODE fill[] = {
+	FILL(18u), FILL(24u), FILL(30u), FILL(36u), FILL(48u), /* three components */
+	FILL(12u), FILL(16u), FILL(20u), FILL(24u), FILL(32u), /* DP_CLK_HALF */
+};
+
 /* half link clocks in a pixel: rate code x 13.5 MHz / pixel clock, halved to fit 32 bits */
 #define HALF_REF_KHZ (REF_KHZ / 2u)
 

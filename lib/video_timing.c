@@ -6,7 +6,7 @@
  * (CHIP_MEAS_CLK_KHZ) and its halving edge (CHIP_MEAS_DIV2_100KHZ) from chip/chip.h, the chip of
  * the build; no other chip value and no register is used here. Preconditions (enforced by
  * svc_hdmi: YCbCr -> E_FMT_CS, deep colour -> E_FMT_DEPTH): 8-bit colour, TMDS clock = pixel clock
- * (deep colour = gamma).
+ * (design:hdmi-deep: the caller hands in the pixel clock's count).
  */
 #include "chip/chip.h"
 #include "lib/long_div.h"

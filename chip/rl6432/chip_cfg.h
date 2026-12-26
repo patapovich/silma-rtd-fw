@@ -40,6 +40,14 @@
 #define CHIP_REGS_ANY_STATE 1
 
 /*
+ * A result of the key converter inside the threshold window of its line stops the auto mode, all
+ * keys with it. The window of the reset holds the sample 00, which a key of the
+ * RTD2556T board gives, so ip/sar_adc/sar_adc.c writes an empty one first; 0 on a chip whose keys
+ * never give 00
+ */
+#define CHIP_SARADC_WINDOW 1
+
+/*
  * no cell search and no link-quality monitor: they turn the clock recovery of the RL6492
  * and read its error counters; for this PHY there is one row a band (ip/hdmi_rx/phy_rl6432.c).
  * The compile check has them: it is there to compile every service module
@@ -49,6 +57,8 @@
 #else
 #define CHIP_RX_LINK_QUALITY 0
 #endif
+/* the deep colour path is written for the RL6492 only (ip/hdmi_rx/mac_deep.c) */
+#define CHIP_RX_DEEP 0
 /*
  * The clock detector has a range register, and its count is that of the RL6492 only with the
  * divider that goes with it (26.984 kHz a step with both)

@@ -31,12 +31,15 @@
 #include "ip/hdcp/hdcp_rx.h"
 #include "ip/hdmi_rx/clkdet.h"
 #include "ip/hdmi_rx/mac.h"
+#include "ip/hdmi_rx/mac_deep.h"
 #include "ip/hdmi_rx/phy.h"
 #include "ip/measure/measure.h"
 #include "kernel/k.h"
+#include "lib/deep_clk.h"
 #include "lib/disp_plan.h"
 #include "lib/link_quality.h"
 #include "lib/long_div.h"
+#include "lib/mccs.h"          /* MCCS_TIMING_* */
 #include "lib/policy_limits.h" /* POLICY_BOB */
 #include "lib/records.h"
 #include "lib/tmds_rate.h"
@@ -101,8 +104,14 @@
 /* V sync seen (spec/seq/rx_mac_verify.tsv step 26) */
 #define RX_SYNC_MS 100u
 /* AVI / control packet (spec/seq/rx_mac_verify.tsv step 30) */
-#define RX_PKT_MS         130u
-#define RX_STEP_POLL_MS   5u   /* poll period of the verify, measure and watch waits */
+#define RX_PKT_MS       130u
+#define RX_STEP_POLL_MS 5u /* look period of a shown picture, and of a held path */
+/*
+ * look period of the verify and of the measure. A V sync counts only after a look that saw
+ * its flag at 0 again (ip/measure), so each one takes two looks: at 5 ms (5-6 ms apart) the measure
+ * missed frames of a 60 Hz input, two in each lock (bl-180r, docs/event_path.md 19)
+ */
+#define RX_LOCK_POLL_MS   RX_NEXT_TICK_MS
 #define RX_SAME_NEEDED    3u   /* equal measures before the timing is published (design) */
 #define RX_FRAMES         3u   /* frame wait = RX_FRAMES frame periods + slack (design) */
 #define RX_FRAME_SLACK_MS 20u  /* added to the frame wait (design) */
@@ -123,6 +132,7 @@
 #define RXV_SIGNAL    1u
 #define RXV_SYNC      2u
 #define RXV_PACKETS   3u
+#define RXV_DEEP      4u /* deep colour: its pixel clock starts */
 #define RXM_START     0u
 #define RXM_POLL      1u
 #define RXM_WINDOW    2u
@@ -162,6 +172,10 @@ static struct {
 	uint16_t t_park; /* RXS_GLITCH entry: the picture went black there (rx_glitch()) */
 	uint8_t cdr_row; /* row of the newest analog-path lane-check loss, TMDS_BAND_NONE = none */
 	uint8_t cdr_tries; /* analog-path lane re-checks and relocks (RX_CDR_*) */
+#if HDMIRX_DEEP_IMAGE
+	uint8_t bpc;   /* bits per component of the source (HDMIRX_BPC_*) */
+	bool deep_bad; /* no pixel clock for its deep colour: refused until the link is lost */
+#endif
 } XDATA rx;
 
 /*
@@ -174,6 +188,40 @@ static uint16_t rx_since(uint16_t t)
 {
 	return (uint16_t)(k_now16() - t);
 }
+
+#if HDMIRX_DEEP_IMAGE
+static bool rx_is_deep(void)
+{
+	return rx.bpc == HDMIRX_BPC_10 || rx.bpc == HDMIRX_BPC_12;
+}
+
+/* the depth of the source; true = deep colour on the path of its own (design:hdmi-deep) */
+static bool rx_depth(uint8_t bpc)
+{
+	rx.bpc = bpc;
+	return rx_is_deep() && !rx.deep_bad &&
+	       (rx.avi[AVI_COLOUR_BYTE] & AVI_COLOUR_MASK) != AVI_COLOUR_422;
+}
+
+static void rx_deep_lost(void)
+{
+	hdmirx_deep_off();
+	rx.deep_bad = false;
+}
+
+/* a rate or count of the TMDS clock as that of the pixel clock */
+#define RX_PIXEL(tmds)    deep_pixel(tmds, rx.bpc)
+#define RX_PIXEL_KHZ(khz) deep_pixel_khz(khz, rx.bpc)
+#define RX_IN_DEEP()      (SVC_IN_HDMI.deep = rx_is_deep())
+#else
+#define rx_is_deep()      false
+#define rx_depth(bpc)     ((void)(bpc), false)
+#define rx_deep_lost()    ((void)0)
+#define RX_PIXEL(tmds)    (tmds)
+#define RX_PIXEL_KHZ(khz) (khz)
+#define RX_IN_DEEP()      ((void)0)
+#define hdmirx_deep_off() ((void)0)
+#endif
 
 static void rx_wait(uint16_t ms)
 {
@@ -399,6 +447,7 @@ static void rx_lost(uint8_t err)
 	hr_flags(0u, HRF_CLOCK | HRF_PHY | HRF_LINK | HRF_HDMI);
 	hr_time(HR_T_LOSS);
 	hdmirx_mac_video_out(false);
+	rx_deep_lost();
 	hdcp_rx_lost(); /* key ready off: the next Aksv computes afresh (spec/hdcp/README.md H9) */
 	svc_input_hdmi_idle(err); /* DP build: a barred DP input may have the receive path again */
 	svc_input_hdmi(EV_IN_LOST);
@@ -430,6 +479,7 @@ static void rx_oor(uint8_t err)
 	if (svc_input_hdmi_counts())
 		rx_wake_early();
 	hdmirx_mac_video_out(false);
+	hdmirx_deep_off();
 	svc_input_hdmi_idle(err); /* DP build: not showable, the receive path is not needed */
 	svc_input_hdmi(EV_IN_LOST);
 	hdmirx_clkdet_window(tmds_window_lo(rx.clk_count), tmds_window_hi(rx.clk_count));
@@ -796,7 +846,7 @@ static void rx_verify_lanes(void)
 	hdmirx_mac_detect_restart();
 	rx.step = RXV_SIGNAL;
 	rx.t_step = k_now16();
-	rx_wait(RX_STEP_POLL_MS);
+	rx_wait(RX_LOCK_POLL_MS);
 }
 
 static void rx_video_on(void)
@@ -813,7 +863,8 @@ static void rx_video_on(void)
 /*
  * AVI: RGB, YCbCr 4:4:4 or 4:2:2 (design:ycc); general control packet: 8 bpc or none (a 4:2:2
  * source sends its 12 bits in the same 24, without a depth code). E_OK, the refusal or E_PKT (no
- * AVI since the last detection restart)
+ * AVI since the last detection restart). Images with HDMIRX_DEEP_IMAGE take 10 and 12 bits
+ * (design:hdmi-deep)
  */
 static uint8_t rx_format(void)
 {
@@ -826,10 +877,52 @@ static uint8_t rx_format(void)
 	hr_put8(HR_BPC, bpc);
 	if ((rx.avi[AVI_COLOUR_BYTE] & AVI_COLOUR_MASK) == AVI_COLOUR_MASK)
 		return E_FMT_CS;
+	if (rx_depth(bpc))
+		return E_OK;
 	if (bpc != HDMIRX_BPC_UNKNOWN && bpc != HDMIRX_BPC_8)
 		return E_FMT_DEPTH;
 	return E_OK;
 }
+
+#if HDMIRX_DEEP_IMAGE
+/* no pixel clock for the depth: refused, and not tried again on this link (rx_st_oor()) */
+static void rx_deep_refuse(void)
+{
+	rx.deep_bad = true;
+	rx_oor(E_FMT_DEPTH);
+}
+
+/* the start of the pixel clock, then the video path with the deep colour path on */
+static void rx_verify_deep(void)
+{
+	uint8_t r = hdmirx_deep_step();
+
+	if (r == HDMIRX_DEEP_FAIL) {
+		rx_deep_refuse();
+	} else if (r == HDMIRX_DEEP_OK) {
+		rx_video_on();
+		hdmirx_deep_on();
+	} else {
+		rx_wait(RX_STEP_POLL_MS);
+	}
+}
+
+STATIC_ASSERT(RX_STEP_POLL_MS > HDMIRX_DEEP_STEP_MS, "the PLL's time after each step");
+
+/* 10 or 12 bits: the pixel clock starts */
+static void rx_deep_begin(void)
+{
+	if (!hdmirx_deep_begin(rx.rate_100khz, rx.bpc)) {
+		rx_deep_refuse();
+		return;
+	}
+	rx.step = RXV_DEEP;
+	rx_wait(RX_STEP_POLL_MS);
+}
+#else
+#define rx_verify_deep() ((void)0)
+#define rx_deep_begin()  ((void)0)
+#endif
 
 static void rx_verify_packets(void)
 {
@@ -841,6 +934,8 @@ static void rx_verify_packets(void)
 		rx.avi[AVI_COLOUR_BYTE] = AVI_COLOUR_RGB;
 		rx.avi[AVI_REPEAT_BYTE] = 0u;
 		rx.avi[AVI_PIC_BYTE] = 0u;
+		(void)rx_depth(HDMIRX_BPC_8);
+		hdmirx_deep_off();
 		rx_video_on(); /* DVI: RGB 8 bpc by definition */
 		return;
 	}
@@ -849,7 +944,7 @@ static void rx_verify_packets(void)
 		if (rx_since(rx.t_step) >= RX_PKT_MS)
 			rx_lost(E_PKT);
 		else
-			rx_wait(RX_STEP_POLL_MS);
+			rx_wait(RX_LOCK_POLL_MS);
 		return;
 	}
 	if (err == E_FMT_CS) {
@@ -860,6 +955,11 @@ static void rx_verify_packets(void)
 		rx_oor(E_FMT_DEPTH); /* reference format scan: deep colour is format-OOR in M1b */
 		return;
 	}
+	if (rx_is_deep()) {
+		rx_deep_begin();
+		return;
+	}
+	hdmirx_deep_off();
 	rx_video_on();
 }
 
@@ -876,6 +976,10 @@ static void rx_st_verify(void)
 		rx_verify_packets();
 		return;
 	}
+	if (HDMIRX_DEEP_IMAGE && rx.step == RXV_DEEP) {
+		rx_verify_deep();
+		return;
+	}
 	if (rx.step == RXV_SIGNAL) {
 		/* mode bit once, from the final kind (key P02.AF.dvi) */
 		rx.signal = hdmirx_mac_signal(rx_since(rx.t_step) >= RX_HDMI_MS);
@@ -884,7 +988,7 @@ static void rx_st_verify(void)
 			rx.step = RXV_SYNC;
 			rx.t_step = k_now16();
 		}
-		rx_wait(RX_STEP_POLL_MS);
+		rx_wait(RX_LOCK_POLL_MS);
 		return;
 	}
 	seen = hdmirx_mac_sync_seen();
@@ -895,7 +999,7 @@ static void rx_st_verify(void)
 		rx.t_step = k_now16();
 		rx_wait(RX_NEXT_TICK_MS);
 	} else if (rx_since(rx.t_step) < RX_SYNC_MS) {
-		rx_wait(RX_STEP_POLL_MS);
+		rx_wait(RX_LOCK_POLL_MS);
 	} else if ((seen & HDMIRX_SEEN_DATA) != HDMIRX_SEEN_DATA) {
 		rx_lost(E_VIDEO);
 	} else {
@@ -911,7 +1015,7 @@ static uint16_t rx_frame_wait_ms(void)
 {
 	uint32_t ms = RX_FRAME_MAX_MS;
 
-	LDIV.d = (uint32_t)rx.rate_100khz * RX_KHZ_PER_100KHZ;
+	LDIV.d = (uint32_t)RX_PIXEL(rx.rate_100khz) * RX_KHZ_PER_100KHZ;
 	if (LDIV.d != 0u) {
 		LDIV.n = (uint32_t)rx.reference.h_total * rx.reference.v_total;
 		long_div_far();
@@ -1004,7 +1108,7 @@ static void rx_pixel_clock(void)
 
 	if (count < tmds_window_lo(rx.clk_count) || count > tmds_window_hi(rx.clk_count))
 		count = rx.clk_count;
-	rx.measured.pixel_khz = tmds_rate_khz(count);
+	rx.measured.pixel_khz = RX_PIXEL_KHZ(tmds_rate_khz(count));
 }
 
 /*
@@ -1044,16 +1148,19 @@ static void rx_measure_take(void)
 		rx.step = RXM_WINDOW;
 	}
 	rx.t_step = k_now16();
-	rx_wait(RX_STEP_POLL_MS);
+	rx_wait(RX_LOCK_POLL_MS);
 }
 
 STATIC_ASSERT(RX_POLL_MS >= MEASURE_RESET_MS && RX_STEP_POLL_MS >= MEASURE_RESET_MS,
 	      "a bad pop stops the measure, the next look starts it again");
 
-/* period of the RXS_LOCKED / RXS_GLITCH look: the storm guard poll is the shorter one */
+/*
+ * period of the RXS_LOCKED / RXS_GLITCH look: the storm guard poll is the shorter one, and the one
+ * of a parked picture, whose return waits for good results (no frame missed, as RX_LOCK_POLL_MS)
+ */
 static uint16_t rx_watch_ms(void)
 {
-	return rx.poll ? RX_POLL_MS : RX_STEP_POLL_MS;
+	return rx.poll || rx.state == RXS_GLITCH ? RX_POLL_MS : RX_STEP_POLL_MS;
 }
 
 /* design:aspect: the policy takes the AVI picture aspect field as read (an input without AVI: 0) */
@@ -1075,6 +1182,7 @@ static void rx_publish(void)
 	hr_time(HR_T_MEASURE);
 	XDATA_COPY(SVC_IN_HDMI.t, rx.reference);
 	XDATA_COPY(SVC_IN_HDMI.w, rx.active_win);
+	RX_IN_DEEP();
 	SVC_IN_HDMI.pixel_rep = (uint8_t)((rx.avi[AVI_REPEAT_BYTE] & AVI_REPEAT_MASK) + 1u);
 	SVC_IN_HDMI.field = rx.field;
 	SVC_IN_HDMI.pic_aspect = (uint8_t)(rx.avi[AVI_PIC_BYTE] & AVI_PIC_MASK);
@@ -1126,7 +1234,7 @@ static void rx_st_measure(void)
 	if (rx.step == RXM_START) {
 		/* digital port of the connector; the fast bit above the measure clock limit */
 		src = MEASURE_SRC_HDMI;
-		if (rx.rate_100khz >= CHIP_MEAS_DIV2_100KHZ)
+		if (RX_PIXEL(rx.rate_100khz) >= CHIP_MEAS_DIV2_100KHZ)
 			src |= MEASURE_SRC_FAST;
 		/* the sync invert bits before the measure, as reference build does */
 		hdmirx_mac_sync_invert(RX_SYNC_INVERT_H, RX_SYNC_INVERT_V);
@@ -1153,7 +1261,7 @@ static void rx_st_measure(void)
 		else if (result == MEASURE_ERROR || rx_since(rx.t_step) >= MEASURE_WAIT_MS)
 			rx_measure_fail(result);
 		else
-			rx_wait(RX_STEP_POLL_MS);
+			rx_wait(RX_LOCK_POLL_MS);
 		return;
 	}
 	if (measure_active_read(&rx.active_win)) {
@@ -1164,7 +1272,7 @@ static void rx_st_measure(void)
 	} else if (rx_since(rx.t_step) >= rx.frame_wait) {
 		rx_measure_fail(MEASURE_BUSY);
 	} else {
-		rx_wait(RX_STEP_POLL_MS);
+		rx_wait(RX_LOCK_POLL_MS);
 	}
 }
 
@@ -1222,6 +1330,20 @@ static void rx_st_oor(void)
 	rx_wait(rx.poll ? RX_POLL_MS : RX_OOR_LOOK_MS);
 }
 
+uint8_t svc_hdmi_ddcci_state(void) BANKED
+{
+	uint8_t st = 0u; /* no bool: the DP images have no RAM bit left */
+
+	if (!svc_in.known || svc_in.t.h_total == 0u || svc_in.t.v_total == 0u ||
+	    svc_in.t.pixel_khz == 0u)
+		st = MCCS_TIMING_UNSTABLE;
+	if (svc_disp_refused())
+		st |= MCCS_TIMING_OUT_OF_RANGE;
+	else if (rx.state == RXS_OOR && svc_input_hdmi_counts() != 0u)
+		st |= MCCS_TIMING_OUT_OF_RANGE;
+	return st;
+}
+
 /*
  * RXS_GLITCH entry: svc_disp parks black; no HPD, DPLL, scaler or stream write here, of the PHY
  * only the freeze of an open level-1 window (design:readapt-timing)
@@ -1235,7 +1357,7 @@ static void rx_glitch(void)
 	if (svc_hdmi_glitch_is_shown())
 		chip_hdmi_irq_watch(false); /* the glitch entry ends the shown picture */
 	svc_hdmi_glitch_enter(&rx.measured);
-	rx_go(RXS_GLITCH, rx_watch_ms());
+	rx_go(RXS_GLITCH, RX_POLL_MS);
 }
 
 /* RXS_GLITCH: the N_ok return, the escalation or one more look (design:glitch) */
@@ -1377,14 +1499,14 @@ static void rx_st_locked(void)
 		measure_watch_start(&rx.reference);
 		svc_hdmi_glitch_watch(rx.signal);
 		if (vote == SVC_PATH_KEEP && rx.state == RXS_GLITCH) {
-			rx_go(RXS_GLITCH, rx_watch_ms()); /* the escalation time from now */
+			rx_go(RXS_GLITCH, RX_POLL_MS); /* the escalation time from now */
 			return;
 		}
 		hr2_flags(0u, HR2_FLAG_IN_GLITCH);
 		rx_go(RXS_LOCKED, rx_watch_ms());
 		return;
 	}
-	vote = count != 0u ? svc_hdmi_glitch_look(&rx.measured, &rx.reference, count) :
+	vote = count != 0u ? svc_hdmi_glitch_look(&rx.measured, &rx.reference, RX_PIXEL(count)) :
 			     RX_LOOK_NONE;
 	if (vote == POP_CHANGE)
 		rx_remeasure(RXS_MEASURE);

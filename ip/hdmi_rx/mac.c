@@ -677,11 +677,9 @@ void hdmirx_mac_sync_invert(bool h, bool v)
 /**
  * hdmirx_mac_sync_signs() - the source's H / V sync signs as the MAC sees them in the stream
  *
- * Keys P02.C0.ihsp / P02.C0.ivsp (read only): a bit of 1 = a low-going sync. Silma reads
- * both 1 with the bench source's syncs, as the reference build does
- *; those syncs are negative (the off-line measure saw them so before the DE-only
- * step). The positive pairs are a until a positive-sync source
- * is read (OF-M4-POL). With the DE-only sync generation on, the off-line measure sees the syncs
+ * Keys P02.C0.ihsp / P02.C0.ivsp (read only): a bit of 1 = a low-going sync, 0 = a
+ * high-going one; every pair of signs was read, also when the source turns them while locked
+ *. With the DE-only sync generation on, the off-line measure sees the syncs
  * the MAC makes from DE, both positive, so this is the only reader of the
  * source's signs.
  * Context: main, with the link up.

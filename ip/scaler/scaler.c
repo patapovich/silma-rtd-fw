@@ -86,7 +86,7 @@ static struct {
 	struct sync_bob bob;
 } XDATA scaler;
 
-#if SILMA_DP
+#if SVC_DEEP_IMAGE
 bool XDATA scaler_deep;
 #endif
 

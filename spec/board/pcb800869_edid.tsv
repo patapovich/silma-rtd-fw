@@ -95,7 +95,7 @@ range_pclk_10mhz	expr:EDID_RANGE_PCLK(hdmi_max_tmds_5mhz)	range limits: pixel cl
 range_timing	0x00	range descriptor byte 10: no secondary timing formula
 name	str:Silma HDMI	monitor name (padded by the generator: 0x0A, then spaces, to 13 characters)
 cta_revision	3	CTA extension revision
-cta_flags	0x00	no underscan, no basic audio, RGB only (the panel has no speakers; M1 takes RGB 8 bpc only)
+cta_flags	0x00	no underscan, no basic audio, RGB only (the panel has no speakers; YCbCr comes with the setting HDR, design:ycc)
 cta_native_dtds	1	one native DTD
 n_vics_prog	12	progressive VICs in the video data block (vics.0-11): formats the image's mode policy shows
 n_vics_ilace	6	interlaced VICs after them (vics.12-17), listed only with bob (design:edid-caps, design:interlace)

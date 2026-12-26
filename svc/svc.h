@@ -10,6 +10,7 @@
 #include "ip/core/core_test.h" /* CORE_TEST_IMAGE, core_test_run(): the svc_dbg_core() hooks */
 #include "lib/extras_image.h"  /* SILMA_EXTRAS */
 #include "lib/study_image.h"   /* SILMA_STUDY */
+#include "lib/deep_image.h"    /* SVC_DEEP_IMAGE */
 #include "lib/video_timing.h"  /* struct svc_in_timing */
 #include "lib/disp_plan.h"     /* struct svc_disp_stream */
 
@@ -293,6 +294,18 @@ void svc_status_run(uint8_t ev);
 void svc_panel_run(uint8_t ev);
 void svc_hdmi_run(uint8_t ev);
 
+/**
+ * svc_hdmi_ddcci_state() - what the DDC/CI timing report says of the input beside its rates
+ *
+ * Here for the receiver's state, and because the code bank of svc_ddcci.c is full in the release
+ * DP image. An input outside what the HDMI receiver takes (RXS_OOR) was not measured.
+ *
+ * Return: MCCS_TIMING_* bits: UNSTABLE = svc_in has no measured timing (its fields are old ones),
+ * OUT_OF_RANGE = an input is there and refused: by the mode policy, or by its receiver.
+ * Context: main context.
+ */
+uint8_t svc_hdmi_ddcci_state(void) BANKED;
+
 /* struct svc_in_timing.hdr (interface codes; 0 = the zeroed record is SDR) */
 #define SVC_HDR_NONE 0u
 #define SVC_HDR_PQ   1u
@@ -330,7 +343,7 @@ void svc_hdmi_run(uint8_t ev);
  *       else the default of the video format (CTA-861: every VIC but 0 and 1); on DP the range bit
  *       of the stream attributes; never on a DVI input (design:range; svc_disp expands it when the
  *       range setting is auto). For YCbCr (design:ycc): the AVI YQ1:YQ0 field, and the matrix by
- *       its colorimetry fields
+ *       its colorimetry fields; on DP the matrix bit of the stream attributes, always limited
  * @hdr: SVC_HDR_*: the transfer function of the source's DRM InfoFrame while the setting HDR is On
  *       (design:hdr); it can change under a shown picture, without an input event: EV_SET_PICTURE
  * @hdr_held: DEBUG: C5 49 COLOUR_HDR_IN set @hdr, the receiver leaves it
@@ -341,11 +354,12 @@ void svc_hdmi_run(uint8_t ev);
  *         (spec/osd/info_fields.tsv "No measured timing")
  * @src_polarity: the source's sync signs (VIDEO_*SYNC_POSITIVE): the HDMI MAC's stream view
  *                (hdmirx_mac_sync_signs()), read again at every good look at a locked input
- *                without an event, on DP the stream attributes (= @t's); only the OSD polarity
- *                row reads it, the receivers compare @t
+ *                without an event, on DP the stream attributes (= @t's); the OSD polarity row
+ *                and the DDC/CI timing report read it, the receivers compare @t
  *
- * @deep: DP builds: the source sends more than 8 bits a component: the line buffer then keeps ten
- *        (SVC_IN_DEEP(); the HDMI receiver refuses deep colour, so its copy stays false)
+ * @deep: images with SVC_DEEP_IMAGE: the source sends more than 8 bits a component: the line buffer
+ *        then keeps ten (SVC_IN_DEEP(); in a DP build the HDMI receiver refuses deep colour, so its
+ *        copy stays false)
  *
  * Written by svc_hdmi, before it posts EV_IN_TIMING (@t, @w, @pixel_rep, @field, @pic_aspect,
  * @fmt, @known, @src_polarity) or EV_IN_AVMUTE (@avmute) to SVC_DISP, @known also at
@@ -368,7 +382,7 @@ struct svc_in_timing {
 #endif
 	bool known;
 	uint8_t src_polarity;
-#if SILMA_DP
+#if SVC_DEEP_IMAGE
 	bool deep;
 #endif
 };
@@ -387,10 +401,14 @@ extern struct svc_in_timing XDATA svc_in_hdmi;
 extern struct svc_in_timing XDATA svc_in_dp;
 /* the HDMI receiver's published timing (svc_hdmi, svc_hdmi_glitch) */
 #define SVC_IN_HDMI svc_in_hdmi
+#else
+#define SVC_IN_HDMI svc_in
+#endif
+
 /* more than 8 bits a component in the struct svc_in_timing @in */
+#if SVC_DEEP_IMAGE
 #define SVC_IN_DEEP(in) ((in).deep)
 #else
-#define SVC_IN_HDMI     svc_in
 #define SVC_IN_DEEP(in) ((void)sizeof(in), false)
 #endif
 
@@ -551,6 +569,13 @@ struct mode_decision;
  * (design:refusal-facts), valid until the next decision. Context: main context.
  */
 const struct mode_decision XDATA *svc_disp_refusal(void) BANKED;
+
+/**
+ * svc_disp_refused() - the mode policy or the DP receiver refused the input that is there now
+ *
+ * Return: true from the refusal to the next timing or the loss. Context: main context.
+ */
+bool svc_disp_refused(void) BANKED;
 
 /**
  * svc_disp_oor_card() - ask for the refused card of an input its receiver cannot measure

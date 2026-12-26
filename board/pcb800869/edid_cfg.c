@@ -190,8 +190,8 @@
 /* CTA extension revision */
 #define EDID_CTA_REVISION 3u
 /*
- * no underscan, no basic audio, RGB only (the panel has no speakers; M1 takes RGB 8 bpc
- * only)
+ * no underscan, no basic audio, RGB only (the panel has no speakers; YCbCr comes with the
+ * setting HDR, design:ycc)
  */
 #define EDID_CTA_FLAGS 0x00u
 /* one native DTD */

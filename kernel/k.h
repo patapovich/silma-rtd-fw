@@ -52,7 +52,7 @@
 #define SVC_SET    10u /* M3: settings store and log (svc/svc_set.c) */
 #define SVC_DDCCI  11u /* M3: DDC/CI by turns with 0x35 on slave 0 (svc/svc_ddcci.c) */
 #define SVC_AUDIO  12u /* MA: audio output (svc/svc_audio_ev.c); not linked in LAB */
-/* the same in every image: kernel/idle.s has the size of k_pending as a number */
+/* the same in every image */
 #define SVC_COUNT  13u
 #define SVC_KERNEL 0xFFu /* k_cur_svc while no service runs */
 
@@ -303,12 +303,10 @@ uint16_t k_now16(void);
  */
 extern uint16_t XDATA k_pass_tick;
 /*
- * the pending event bits of each service: written by the kernel only (k_post(), the dispatch), read
- * by k_idle(). Context: main loop.
+ * 1 = an event may be pending: set by every k_post(), cleared by the kernel before it looks at all
+ * services. Written by the kernel only, read by k_idle(). Context: main loop.
  */
-extern uint16_t XDATA k_pending[SVC_COUNT];
-/* the size of k_pending (PEND_LEN of kernel/idle.s) */
-#define K_PENDING_BYTES 26u
+extern uint8_t IDATA k_posted;
 /**
  * k_idle() - sleep until the next interrupt when the pass has left nothing to do (design:idle)
  *

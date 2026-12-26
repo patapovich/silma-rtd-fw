@@ -39528,6 +39528,410 @@
 #define MCU_SARADC_LINE3_DATA_SHIFT 0
 #define MCU_SARADC_LINE3_DATA_WIDTH 8
 
+/* ---- MCU_FF0E (MCU.FF0E) MCU_SARADC_IRQ: MCU 0xFF0E */
+#define MCU_FF0E_REG               0xFF0Eu
+#define MCU_FF0E_NOKEEP_MASK       0xF0u
+#define MCU_FF0E_NOWR_MASK         0x00u
+#define MCU_FF0E_W1C_MASK          0xF0u
+#define MCU_FF0E_FIXED             0x00u
+#define MCU_FF0E_ACKRB_OK          1
+#define MCU_SARADC_IRQ_REG         0xFF0Eu
+#define MCU_SARADC_IRQ_NOKEEP_MASK 0xF0u
+#define MCU_SARADC_IRQ_NOWR_MASK   0x00u
+#define MCU_SARADC_IRQ_W1C_MASK    0xF0u
+#define MCU_SARADC_IRQ_FIXED       0x00u
+#define MCU_SARADC_IRQ_ACKRB_OK    1
+/*
+ * MCU.FF0E.line3_flag (W1C bit 7): threshold flag of line 3 (auto mode); write 1 to clear as on the
+ * RL6492, not tried on this die
+ */
+#define MCU_FF0E_LINE3_FLAG_REG          MCU_FF0E_REG
+#define MCU_FF0E_LINE3_FLAG_MASK         0x80u
+#define MCU_FF0E_LINE3_FLAG_SHIFT        7
+#define MCU_FF0E_LINE3_FLAG_WIDTH        1
+#define MCU_FF0E_LINE3_FLAG_W1C_OK       1
+#define MCU_FF0E_LINE3_FLAG_KEEP         0x0Fu
+#define MCU_FF0E_LINE3_FLAG_FIXED        0x00u
+#define MCU_FF0E_LINE3_FLAG_CLEAR        0x80u
+#define MCU_SARADC_IRQ_LINE3_FLAG_REG    MCU_FF0E_REG
+#define MCU_SARADC_IRQ_LINE3_FLAG_MASK   0x80u
+#define MCU_SARADC_IRQ_LINE3_FLAG_SHIFT  7
+#define MCU_SARADC_IRQ_LINE3_FLAG_WIDTH  1
+#define MCU_SARADC_IRQ_LINE3_FLAG_W1C_OK 1
+#define MCU_SARADC_IRQ_LINE3_FLAG_KEEP   0x0Fu
+#define MCU_SARADC_IRQ_LINE3_FLAG_FIXED  0x00u
+#define MCU_SARADC_IRQ_LINE3_FLAG_CLEAR  0x80u
+/* MCU.FF0E.line2_flag (W1C bit 6): threshold flag of line 2 (auto mode); as line 3 */
+#define MCU_FF0E_LINE2_FLAG_REG          MCU_FF0E_REG
+#define MCU_FF0E_LINE2_FLAG_MASK         0x40u
+#define MCU_FF0E_LINE2_FLAG_SHIFT        6
+#define MCU_FF0E_LINE2_FLAG_WIDTH        1
+#define MCU_FF0E_LINE2_FLAG_W1C_OK       1
+#define MCU_FF0E_LINE2_FLAG_KEEP         0x0Fu
+#define MCU_FF0E_LINE2_FLAG_FIXED        0x00u
+#define MCU_FF0E_LINE2_FLAG_CLEAR        0x40u
+#define MCU_SARADC_IRQ_LINE2_FLAG_REG    MCU_FF0E_REG
+#define MCU_SARADC_IRQ_LINE2_FLAG_MASK   0x40u
+#define MCU_SARADC_IRQ_LINE2_FLAG_SHIFT  6
+#define MCU_SARADC_IRQ_LINE2_FLAG_WIDTH  1
+#define MCU_SARADC_IRQ_LINE2_FLAG_W1C_OK 1
+#define MCU_SARADC_IRQ_LINE2_FLAG_KEEP   0x0Fu
+#define MCU_SARADC_IRQ_LINE2_FLAG_FIXED  0x00u
+#define MCU_SARADC_IRQ_LINE2_FLAG_CLEAR  0x40u
+/* MCU.FF0E.line1_flag (W1C bit 5): threshold flag of line 1 (auto mode); as line 3 */
+#define MCU_FF0E_LINE1_FLAG_REG          MCU_FF0E_REG
+#define MCU_FF0E_LINE1_FLAG_MASK         0x20u
+#define MCU_FF0E_LINE1_FLAG_SHIFT        5
+#define MCU_FF0E_LINE1_FLAG_WIDTH        1
+#define MCU_FF0E_LINE1_FLAG_W1C_OK       1
+#define MCU_FF0E_LINE1_FLAG_KEEP         0x0Fu
+#define MCU_FF0E_LINE1_FLAG_FIXED        0x00u
+#define MCU_FF0E_LINE1_FLAG_CLEAR        0x20u
+#define MCU_SARADC_IRQ_LINE1_FLAG_REG    MCU_FF0E_REG
+#define MCU_SARADC_IRQ_LINE1_FLAG_MASK   0x20u
+#define MCU_SARADC_IRQ_LINE1_FLAG_SHIFT  5
+#define MCU_SARADC_IRQ_LINE1_FLAG_WIDTH  1
+#define MCU_SARADC_IRQ_LINE1_FLAG_W1C_OK 1
+#define MCU_SARADC_IRQ_LINE1_FLAG_KEEP   0x0Fu
+#define MCU_SARADC_IRQ_LINE1_FLAG_FIXED  0x00u
+#define MCU_SARADC_IRQ_LINE1_FLAG_CLEAR  0x20u
+/* MCU.FF0E.line0_flag (W1C bit 4): threshold flag of line 0 (auto mode); as line 3 */
+#define MCU_FF0E_LINE0_FLAG_REG          MCU_FF0E_REG
+#define MCU_FF0E_LINE0_FLAG_MASK         0x10u
+#define MCU_FF0E_LINE0_FLAG_SHIFT        4
+#define MCU_FF0E_LINE0_FLAG_WIDTH        1
+#define MCU_FF0E_LINE0_FLAG_W1C_OK       1
+#define MCU_FF0E_LINE0_FLAG_KEEP         0x0Fu
+#define MCU_FF0E_LINE0_FLAG_FIXED        0x00u
+#define MCU_FF0E_LINE0_FLAG_CLEAR        0x10u
+#define MCU_SARADC_IRQ_LINE0_FLAG_REG    MCU_FF0E_REG
+#define MCU_SARADC_IRQ_LINE0_FLAG_MASK   0x10u
+#define MCU_SARADC_IRQ_LINE0_FLAG_SHIFT  4
+#define MCU_SARADC_IRQ_LINE0_FLAG_WIDTH  1
+#define MCU_SARADC_IRQ_LINE0_FLAG_W1C_OK 1
+#define MCU_SARADC_IRQ_LINE0_FLAG_KEEP   0x0Fu
+#define MCU_SARADC_IRQ_LINE0_FLAG_FIXED  0x00u
+#define MCU_SARADC_IRQ_LINE0_FLAG_CLEAR  0x10u
+/*
+ * MCU.FF0E.line3_en (RW bit 3): interrupt when the value of line 3 lies between its two thresholds
+ */
+#define MCU_FF0E_LINE3_EN_REG         MCU_FF0E_REG
+#define MCU_FF0E_LINE3_EN_MASK        0x08u
+#define MCU_FF0E_LINE3_EN_SHIFT       3
+#define MCU_FF0E_LINE3_EN_WIDTH       1
+#define MCU_FF0E_LINE3_EN_WR_OK       1
+#define MCU_FF0E_LINE3_EN_KEEP        0x07u
+#define MCU_FF0E_LINE3_EN_FIXED       0x00u
+#define MCU_FF0E_LINE3_EN_OFF         0x00u
+#define MCU_FF0E_LINE3_EN_ON          0x08u
+#define MCU_SARADC_IRQ_LINE3_EN_REG   MCU_FF0E_REG
+#define MCU_SARADC_IRQ_LINE3_EN_MASK  0x08u
+#define MCU_SARADC_IRQ_LINE3_EN_SHIFT 3
+#define MCU_SARADC_IRQ_LINE3_EN_WIDTH 1
+#define MCU_SARADC_IRQ_LINE3_EN_WR_OK 1
+#define MCU_SARADC_IRQ_LINE3_EN_KEEP  0x07u
+#define MCU_SARADC_IRQ_LINE3_EN_FIXED 0x00u
+#define MCU_SARADC_IRQ_LINE3_EN_OFF   0x00u
+#define MCU_SARADC_IRQ_LINE3_EN_ON    0x08u
+/*
+ * MCU.FF0E.line2_en (RW bit 2): interrupt when the value of line 2 lies between its two thresholds
+ */
+#define MCU_FF0E_LINE2_EN_REG         MCU_FF0E_REG
+#define MCU_FF0E_LINE2_EN_MASK        0x04u
+#define MCU_FF0E_LINE2_EN_SHIFT       2
+#define MCU_FF0E_LINE2_EN_WIDTH       1
+#define MCU_FF0E_LINE2_EN_WR_OK       1
+#define MCU_FF0E_LINE2_EN_KEEP        0x0Bu
+#define MCU_FF0E_LINE2_EN_FIXED       0x00u
+#define MCU_FF0E_LINE2_EN_OFF         0x00u
+#define MCU_FF0E_LINE2_EN_ON          0x04u
+#define MCU_SARADC_IRQ_LINE2_EN_REG   MCU_FF0E_REG
+#define MCU_SARADC_IRQ_LINE2_EN_MASK  0x04u
+#define MCU_SARADC_IRQ_LINE2_EN_SHIFT 2
+#define MCU_SARADC_IRQ_LINE2_EN_WIDTH 1
+#define MCU_SARADC_IRQ_LINE2_EN_WR_OK 1
+#define MCU_SARADC_IRQ_LINE2_EN_KEEP  0x0Bu
+#define MCU_SARADC_IRQ_LINE2_EN_FIXED 0x00u
+#define MCU_SARADC_IRQ_LINE2_EN_OFF   0x00u
+#define MCU_SARADC_IRQ_LINE2_EN_ON    0x04u
+/*
+ * MCU.FF0E.line1_en (RW bit 1): interrupt when the value of line 1 lies between its two thresholds
+ */
+#define MCU_FF0E_LINE1_EN_REG         MCU_FF0E_REG
+#define MCU_FF0E_LINE1_EN_MASK        0x02u
+#define MCU_FF0E_LINE1_EN_SHIFT       1
+#define MCU_FF0E_LINE1_EN_WIDTH       1
+#define MCU_FF0E_LINE1_EN_WR_OK       1
+#define MCU_FF0E_LINE1_EN_KEEP        0x0Du
+#define MCU_FF0E_LINE1_EN_FIXED       0x00u
+#define MCU_FF0E_LINE1_EN_OFF         0x00u
+#define MCU_FF0E_LINE1_EN_ON          0x02u
+#define MCU_SARADC_IRQ_LINE1_EN_REG   MCU_FF0E_REG
+#define MCU_SARADC_IRQ_LINE1_EN_MASK  0x02u
+#define MCU_SARADC_IRQ_LINE1_EN_SHIFT 1
+#define MCU_SARADC_IRQ_LINE1_EN_WIDTH 1
+#define MCU_SARADC_IRQ_LINE1_EN_WR_OK 1
+#define MCU_SARADC_IRQ_LINE1_EN_KEEP  0x0Du
+#define MCU_SARADC_IRQ_LINE1_EN_FIXED 0x00u
+#define MCU_SARADC_IRQ_LINE1_EN_OFF   0x00u
+#define MCU_SARADC_IRQ_LINE1_EN_ON    0x02u
+/*
+ * MCU.FF0E.line0_en (RW bit 0): interrupt when the value of line 0 lies between its two thresholds
+ */
+#define MCU_FF0E_LINE0_EN_REG         MCU_FF0E_REG
+#define MCU_FF0E_LINE0_EN_MASK        0x01u
+#define MCU_FF0E_LINE0_EN_SHIFT       0
+#define MCU_FF0E_LINE0_EN_WIDTH       1
+#define MCU_FF0E_LINE0_EN_WR_OK       1
+#define MCU_FF0E_LINE0_EN_KEEP        0x0Eu
+#define MCU_FF0E_LINE0_EN_FIXED       0x00u
+#define MCU_FF0E_LINE0_EN_OFF         0x00u
+#define MCU_FF0E_LINE0_EN_ON          0x01u
+#define MCU_SARADC_IRQ_LINE0_EN_REG   MCU_FF0E_REG
+#define MCU_SARADC_IRQ_LINE0_EN_MASK  0x01u
+#define MCU_SARADC_IRQ_LINE0_EN_SHIFT 0
+#define MCU_SARADC_IRQ_LINE0_EN_WIDTH 1
+#define MCU_SARADC_IRQ_LINE0_EN_WR_OK 1
+#define MCU_SARADC_IRQ_LINE0_EN_KEEP  0x0Eu
+#define MCU_SARADC_IRQ_LINE0_EN_FIXED 0x00u
+#define MCU_SARADC_IRQ_LINE0_EN_OFF   0x00u
+#define MCU_SARADC_IRQ_LINE0_EN_ON    0x01u
+
+/* ---- MCU_FF0F (MCU.FF0F) MCU_SARADC_LINE0_HIGH: MCU 0xFF0F */
+#define MCU_FF0F_REG                      0xFF0Fu
+#define MCU_FF0F_NOKEEP_MASK              0x00u
+#define MCU_FF0F_NOWR_MASK                0x00u
+#define MCU_FF0F_W1C_MASK                 0x00u
+#define MCU_FF0F_FIXED                    0x00u
+#define MCU_SARADC_LINE0_HIGH_REG         0xFF0Fu
+#define MCU_SARADC_LINE0_HIGH_NOKEEP_MASK 0x00u
+#define MCU_SARADC_LINE0_HIGH_NOWR_MASK   0x00u
+#define MCU_SARADC_LINE0_HIGH_W1C_MASK    0x00u
+#define MCU_SARADC_LINE0_HIGH_FIXED       0x00u
+/*
+ * MCU.FF0F.high (RW bits 7:3): high threshold of line 0; NONE with the low one's NONE = a window no
+ * result is in (ip/sar_adc/sar_adc.c)
+ */
+#define MCU_FF0F_HIGH_REG                MCU_FF0F_REG
+#define MCU_FF0F_HIGH_MASK               0xF8u
+#define MCU_FF0F_HIGH_SHIFT              3
+#define MCU_FF0F_HIGH_WIDTH              5
+#define MCU_FF0F_HIGH_WR_OK              1
+#define MCU_FF0F_HIGH_KEEP               0x07u
+#define MCU_FF0F_HIGH_FIXED              0x00u
+#define MCU_FF0F_HIGH_NONE               0x00u
+#define MCU_SARADC_LINE0_HIGH_HIGH_REG   MCU_FF0F_REG
+#define MCU_SARADC_LINE0_HIGH_HIGH_MASK  0xF8u
+#define MCU_SARADC_LINE0_HIGH_HIGH_SHIFT 3
+#define MCU_SARADC_LINE0_HIGH_HIGH_WIDTH 5
+#define MCU_SARADC_LINE0_HIGH_HIGH_WR_OK 1
+#define MCU_SARADC_LINE0_HIGH_HIGH_KEEP  0x07u
+#define MCU_SARADC_LINE0_HIGH_HIGH_FIXED 0x00u
+#define MCU_SARADC_LINE0_HIGH_HIGH_NONE  0x00u
+
+/* ---- MCU_FF10 (MCU.FF10) MCU_SARADC_LINE0_LOW: MCU 0xFF10 */
+#define MCU_FF10_REG                     0xFF10u
+#define MCU_FF10_NOKEEP_MASK             0x00u
+#define MCU_FF10_NOWR_MASK               0x00u
+#define MCU_FF10_W1C_MASK                0x00u
+#define MCU_FF10_FIXED                   0x00u
+#define MCU_SARADC_LINE0_LOW_REG         0xFF10u
+#define MCU_SARADC_LINE0_LOW_NOKEEP_MASK 0x00u
+#define MCU_SARADC_LINE0_LOW_NOWR_MASK   0x00u
+#define MCU_SARADC_LINE0_LOW_W1C_MASK    0x00u
+#define MCU_SARADC_LINE0_LOW_FIXED       0x00u
+/* MCU.FF10.low (RW bits 7:3): low threshold of line 0; NONE as at its high one */
+#define MCU_FF10_LOW_REG               MCU_FF10_REG
+#define MCU_FF10_LOW_MASK              0xF8u
+#define MCU_FF10_LOW_SHIFT             3
+#define MCU_FF10_LOW_WIDTH             5
+#define MCU_FF10_LOW_WR_OK             1
+#define MCU_FF10_LOW_KEEP              0x07u
+#define MCU_FF10_LOW_FIXED             0x00u
+#define MCU_FF10_LOW_NONE              0xF8u
+#define MCU_SARADC_LINE0_LOW_LOW_REG   MCU_FF10_REG
+#define MCU_SARADC_LINE0_LOW_LOW_MASK  0xF8u
+#define MCU_SARADC_LINE0_LOW_LOW_SHIFT 3
+#define MCU_SARADC_LINE0_LOW_LOW_WIDTH 5
+#define MCU_SARADC_LINE0_LOW_LOW_WR_OK 1
+#define MCU_SARADC_LINE0_LOW_LOW_KEEP  0x07u
+#define MCU_SARADC_LINE0_LOW_LOW_FIXED 0x00u
+#define MCU_SARADC_LINE0_LOW_LOW_NONE  0xF8u
+
+/* ---- MCU_FF11 (MCU.FF11) MCU_SARADC_LINE1_HIGH: MCU 0xFF11 */
+#define MCU_FF11_REG                      0xFF11u
+#define MCU_FF11_NOKEEP_MASK              0x00u
+#define MCU_FF11_NOWR_MASK                0x00u
+#define MCU_FF11_W1C_MASK                 0x00u
+#define MCU_FF11_FIXED                    0x00u
+#define MCU_SARADC_LINE1_HIGH_REG         0xFF11u
+#define MCU_SARADC_LINE1_HIGH_NOKEEP_MASK 0x00u
+#define MCU_SARADC_LINE1_HIGH_NOWR_MASK   0x00u
+#define MCU_SARADC_LINE1_HIGH_W1C_MASK    0x00u
+#define MCU_SARADC_LINE1_HIGH_FIXED       0x00u
+/* MCU.FF11.high (RW bits 7:3): high threshold of line 1; NONE as for line 0 */
+#define MCU_FF11_HIGH_REG                MCU_FF11_REG
+#define MCU_FF11_HIGH_MASK               0xF8u
+#define MCU_FF11_HIGH_SHIFT              3
+#define MCU_FF11_HIGH_WIDTH              5
+#define MCU_FF11_HIGH_WR_OK              1
+#define MCU_FF11_HIGH_KEEP               0x07u
+#define MCU_FF11_HIGH_FIXED              0x00u
+#define MCU_FF11_HIGH_NONE               0x00u
+#define MCU_SARADC_LINE1_HIGH_HIGH_REG   MCU_FF11_REG
+#define MCU_SARADC_LINE1_HIGH_HIGH_MASK  0xF8u
+#define MCU_SARADC_LINE1_HIGH_HIGH_SHIFT 3
+#define MCU_SARADC_LINE1_HIGH_HIGH_WIDTH 5
+#define MCU_SARADC_LINE1_HIGH_HIGH_WR_OK 1
+#define MCU_SARADC_LINE1_HIGH_HIGH_KEEP  0x07u
+#define MCU_SARADC_LINE1_HIGH_HIGH_FIXED 0x00u
+#define MCU_SARADC_LINE1_HIGH_HIGH_NONE  0x00u
+
+/* ---- MCU_FF12 (MCU.FF12) MCU_SARADC_LINE1_LOW: MCU 0xFF12 */
+#define MCU_FF12_REG                     0xFF12u
+#define MCU_FF12_NOKEEP_MASK             0x00u
+#define MCU_FF12_NOWR_MASK               0x00u
+#define MCU_FF12_W1C_MASK                0x00u
+#define MCU_FF12_FIXED                   0x00u
+#define MCU_SARADC_LINE1_LOW_REG         0xFF12u
+#define MCU_SARADC_LINE1_LOW_NOKEEP_MASK 0x00u
+#define MCU_SARADC_LINE1_LOW_NOWR_MASK   0x00u
+#define MCU_SARADC_LINE1_LOW_W1C_MASK    0x00u
+#define MCU_SARADC_LINE1_LOW_FIXED       0x00u
+/* MCU.FF12.low (RW bits 7:3): low threshold of line 1; NONE as for line 0 */
+#define MCU_FF12_LOW_REG               MCU_FF12_REG
+#define MCU_FF12_LOW_MASK              0xF8u
+#define MCU_FF12_LOW_SHIFT             3
+#define MCU_FF12_LOW_WIDTH             5
+#define MCU_FF12_LOW_WR_OK             1
+#define MCU_FF12_LOW_KEEP              0x07u
+#define MCU_FF12_LOW_FIXED             0x00u
+#define MCU_FF12_LOW_NONE              0xF8u
+#define MCU_SARADC_LINE1_LOW_LOW_REG   MCU_FF12_REG
+#define MCU_SARADC_LINE1_LOW_LOW_MASK  0xF8u
+#define MCU_SARADC_LINE1_LOW_LOW_SHIFT 3
+#define MCU_SARADC_LINE1_LOW_LOW_WIDTH 5
+#define MCU_SARADC_LINE1_LOW_LOW_WR_OK 1
+#define MCU_SARADC_LINE1_LOW_LOW_KEEP  0x07u
+#define MCU_SARADC_LINE1_LOW_LOW_FIXED 0x00u
+#define MCU_SARADC_LINE1_LOW_LOW_NONE  0xF8u
+
+/* ---- MCU_FF13 (MCU.FF13) MCU_SARADC_LINE2_HIGH: MCU 0xFF13 */
+#define MCU_FF13_REG                      0xFF13u
+#define MCU_FF13_NOKEEP_MASK              0x00u
+#define MCU_FF13_NOWR_MASK                0x00u
+#define MCU_FF13_W1C_MASK                 0x00u
+#define MCU_FF13_FIXED                    0x00u
+#define MCU_SARADC_LINE2_HIGH_REG         0xFF13u
+#define MCU_SARADC_LINE2_HIGH_NOKEEP_MASK 0x00u
+#define MCU_SARADC_LINE2_HIGH_NOWR_MASK   0x00u
+#define MCU_SARADC_LINE2_HIGH_W1C_MASK    0x00u
+#define MCU_SARADC_LINE2_HIGH_FIXED       0x00u
+/* MCU.FF13.high (RW bits 7:3): high threshold of line 2; NONE as for line 0 */
+#define MCU_FF13_HIGH_REG                MCU_FF13_REG
+#define MCU_FF13_HIGH_MASK               0xF8u
+#define MCU_FF13_HIGH_SHIFT              3
+#define MCU_FF13_HIGH_WIDTH              5
+#define MCU_FF13_HIGH_WR_OK              1
+#define MCU_FF13_HIGH_KEEP               0x07u
+#define MCU_FF13_HIGH_FIXED              0x00u
+#define MCU_FF13_HIGH_NONE               0x00u
+#define MCU_SARADC_LINE2_HIGH_HIGH_REG   MCU_FF13_REG
+#define MCU_SARADC_LINE2_HIGH_HIGH_MASK  0xF8u
+#define MCU_SARADC_LINE2_HIGH_HIGH_SHIFT 3
+#define MCU_SARADC_LINE2_HIGH_HIGH_WIDTH 5
+#define MCU_SARADC_LINE2_HIGH_HIGH_WR_OK 1
+#define MCU_SARADC_LINE2_HIGH_HIGH_KEEP  0x07u
+#define MCU_SARADC_LINE2_HIGH_HIGH_FIXED 0x00u
+#define MCU_SARADC_LINE2_HIGH_HIGH_NONE  0x00u
+
+/* ---- MCU_FF14 (MCU.FF14) MCU_SARADC_LINE2_LOW: MCU 0xFF14 */
+#define MCU_FF14_REG                     0xFF14u
+#define MCU_FF14_NOKEEP_MASK             0x00u
+#define MCU_FF14_NOWR_MASK               0x00u
+#define MCU_FF14_W1C_MASK                0x00u
+#define MCU_FF14_FIXED                   0x00u
+#define MCU_SARADC_LINE2_LOW_REG         0xFF14u
+#define MCU_SARADC_LINE2_LOW_NOKEEP_MASK 0x00u
+#define MCU_SARADC_LINE2_LOW_NOWR_MASK   0x00u
+#define MCU_SARADC_LINE2_LOW_W1C_MASK    0x00u
+#define MCU_SARADC_LINE2_LOW_FIXED       0x00u
+/* MCU.FF14.low (RW bits 7:3): low threshold of line 2; NONE as for line 0 */
+#define MCU_FF14_LOW_REG               MCU_FF14_REG
+#define MCU_FF14_LOW_MASK              0xF8u
+#define MCU_FF14_LOW_SHIFT             3
+#define MCU_FF14_LOW_WIDTH             5
+#define MCU_FF14_LOW_WR_OK             1
+#define MCU_FF14_LOW_KEEP              0x07u
+#define MCU_FF14_LOW_FIXED             0x00u
+#define MCU_FF14_LOW_NONE              0xF8u
+#define MCU_SARADC_LINE2_LOW_LOW_REG   MCU_FF14_REG
+#define MCU_SARADC_LINE2_LOW_LOW_MASK  0xF8u
+#define MCU_SARADC_LINE2_LOW_LOW_SHIFT 3
+#define MCU_SARADC_LINE2_LOW_LOW_WIDTH 5
+#define MCU_SARADC_LINE2_LOW_LOW_WR_OK 1
+#define MCU_SARADC_LINE2_LOW_LOW_KEEP  0x07u
+#define MCU_SARADC_LINE2_LOW_LOW_FIXED 0x00u
+#define MCU_SARADC_LINE2_LOW_LOW_NONE  0xF8u
+
+/* ---- MCU_FF15 (MCU.FF15) MCU_SARADC_LINE3_HIGH: MCU 0xFF15 */
+#define MCU_FF15_REG                      0xFF15u
+#define MCU_FF15_NOKEEP_MASK              0x00u
+#define MCU_FF15_NOWR_MASK                0x00u
+#define MCU_FF15_W1C_MASK                 0x00u
+#define MCU_FF15_FIXED                    0x00u
+#define MCU_SARADC_LINE3_HIGH_REG         0xFF15u
+#define MCU_SARADC_LINE3_HIGH_NOKEEP_MASK 0x00u
+#define MCU_SARADC_LINE3_HIGH_NOWR_MASK   0x00u
+#define MCU_SARADC_LINE3_HIGH_W1C_MASK    0x00u
+#define MCU_SARADC_LINE3_HIGH_FIXED       0x00u
+/* MCU.FF15.high (RW bits 7:3): high threshold of line 3; NONE as for line 0 */
+#define MCU_FF15_HIGH_REG                MCU_FF15_REG
+#define MCU_FF15_HIGH_MASK               0xF8u
+#define MCU_FF15_HIGH_SHIFT              3
+#define MCU_FF15_HIGH_WIDTH              5
+#define MCU_FF15_HIGH_WR_OK              1
+#define MCU_FF15_HIGH_KEEP               0x07u
+#define MCU_FF15_HIGH_FIXED              0x00u
+#define MCU_FF15_HIGH_NONE               0x00u
+#define MCU_SARADC_LINE3_HIGH_HIGH_REG   MCU_FF15_REG
+#define MCU_SARADC_LINE3_HIGH_HIGH_MASK  0xF8u
+#define MCU_SARADC_LINE3_HIGH_HIGH_SHIFT 3
+#define MCU_SARADC_LINE3_HIGH_HIGH_WIDTH 5
+#define MCU_SARADC_LINE3_HIGH_HIGH_WR_OK 1
+#define MCU_SARADC_LINE3_HIGH_HIGH_KEEP  0x07u
+#define MCU_SARADC_LINE3_HIGH_HIGH_FIXED 0x00u
+#define MCU_SARADC_LINE3_HIGH_HIGH_NONE  0x00u
+
+/* ---- MCU_FF16 (MCU.FF16) MCU_SARADC_LINE3_LOW: MCU 0xFF16 */
+#define MCU_FF16_REG                     0xFF16u
+#define MCU_FF16_NOKEEP_MASK             0x00u
+#define MCU_FF16_NOWR_MASK               0x00u
+#define MCU_FF16_W1C_MASK                0x00u
+#define MCU_FF16_FIXED                   0x00u
+#define MCU_SARADC_LINE3_LOW_REG         0xFF16u
+#define MCU_SARADC_LINE3_LOW_NOKEEP_MASK 0x00u
+#define MCU_SARADC_LINE3_LOW_NOWR_MASK   0x00u
+#define MCU_SARADC_LINE3_LOW_W1C_MASK    0x00u
+#define MCU_SARADC_LINE3_LOW_FIXED       0x00u
+/* MCU.FF16.low (RW bits 7:3): low threshold of line 3; NONE as for line 0 */
+#define MCU_FF16_LOW_REG               MCU_FF16_REG
+#define MCU_FF16_LOW_MASK              0xF8u
+#define MCU_FF16_LOW_SHIFT             3
+#define MCU_FF16_LOW_WIDTH             5
+#define MCU_FF16_LOW_WR_OK             1
+#define MCU_FF16_LOW_KEEP              0x07u
+#define MCU_FF16_LOW_FIXED             0x00u
+#define MCU_FF16_LOW_NONE              0xF8u
+#define MCU_SARADC_LINE3_LOW_LOW_REG   MCU_FF16_REG
+#define MCU_SARADC_LINE3_LOW_LOW_MASK  0xF8u
+#define MCU_SARADC_LINE3_LOW_LOW_SHIFT 3
+#define MCU_SARADC_LINE3_LOW_LOW_WIDTH 5
+#define MCU_SARADC_LINE3_LOW_LOW_WR_OK 1
+#define MCU_SARADC_LINE3_LOW_LOW_KEEP  0x07u
+#define MCU_SARADC_LINE3_LOW_LOW_FIXED 0x00u
+#define MCU_SARADC_LINE3_LOW_LOW_NONE  0xF8u
+
 /* ---- MCU_FF1B (MCU.FF1B) DDC_VGA_EDID_EN: MCU 0xFF1B */
 #define MCU_FF1B_REG                0xFF1Bu
 #define MCU_FF1B_NOKEEP_MASK        0x00u

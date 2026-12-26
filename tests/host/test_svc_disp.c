@@ -2210,9 +2210,11 @@ static void test_receiver_refused(void)
 	uint16_t from;
 
 	boot_to_active();
+	EXPECT(!svc_disp_refused(), "%s", "a picture: not refused");
 	from = fake_calls();
 	in_refused = 1u;
 	disp_run(EV_IN_TIMING); /* the same timing, now on a link too slow for it */
+	EXPECT(svc_disp_refused(), "%s", "refused: said so");
 	EXPECT(!svc_disp_shown() && last("scaler_frame_sync", from) &&
 		       last("scaler_frame_sync", from)->arg[0] == 0u,
 	       "%s", "refused: the picture goes black");
@@ -2231,6 +2233,9 @@ static void test_receiver_refused(void)
 	EXPECT(!posted(SVC_OSD, EV_OSD_UNSUPP, from) && !posted(SVC_PANEL, EV_DISP_STREAM, from),
 	       "%s", "a new aspect: still refused, no second card");
 	(void)svc_disp_aspect_set(POLICY_ASPECT_DEFAULT);
+	EXPECT(svc_disp_refused(), "%s", "a new aspect: still refused");
+	disp_run(EV_IN_LOST);
+	EXPECT(!svc_disp_refused(), "%s", "the refused source is gone: nothing is refused");
 	in_refused = 0u;
 	from = fake_calls();
 	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);

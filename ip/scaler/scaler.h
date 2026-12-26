@@ -14,6 +14,7 @@
 #include "port/compiler.h"
 #include "kernel/k.h"         /* SILMA_BL_SYNC */
 #include "lib/extras_image.h" /* SILMA_EXTRAS */
+#include "lib/deep_image.h"   /* SVC_DEEP_IMAGE */
 #include "lib/records.h"      /* bool */
 #include "lib/scale.h"
 
@@ -120,11 +121,11 @@ void scaler_capture_window(const struct scaler_capture XDATA *c) BANKED;
 void scaler_scaling(const struct scale_pass XDATA *down, const struct scale_pass XDATA *up) BANKED;
 
 /*
- * DP builds: written by svc_disp before scaler_scaling(), true = the line buffer keeps ten bits a
- * component. It then holds a fifth fewer pixels; the delay of a height scale-up has room for that
- * (CHIP_SYNC_DT_UP, chip_cfg.h). Main context only.
+ * Images with SVC_DEEP_IMAGE: written by svc_disp before scaler_scaling(), true = the line buffer
+ * keeps ten bits a component. It then holds a fifth fewer pixels; the delay of a height scale-up
+ * has room for that (CHIP_SYNC_DT_UP, chip_cfg.h). Main context only.
  */
-#if SILMA_DP
+#if SVC_DEEP_IMAGE
 extern bool XDATA scaler_deep;
 #define SCALER_DEEP         scaler_deep
 #define SCALER_DEEP_SET(on) (scaler_deep = (on))

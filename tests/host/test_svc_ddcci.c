@@ -35,6 +35,7 @@ uint8_t XDATA dbgslave_ci_sub;
 uint8_t XDATA dbgslave_ci_buf[DBGSLAVE_CI_DEPTH];
 
 static uint16_t now;
+static uint8_t in_st;  /* what the receiver service says of the input: MCCS_TIMING_* bits */
 static int timer;      /* ms to the service's event */
 static bool ci;        /* the slave answers at 0x37 */
 static bool edid;      /* the chip's EDID read flag */
@@ -48,6 +49,11 @@ bool dbgslave_bus_seen(void)
 
 	scl = false;
 	return was;
+}
+
+uint8_t svc_hdmi_ddcci_state(void)
+{
+	return in_st;
 }
 
 uint16_t k_now16(void)
@@ -785,8 +791,73 @@ static void user_colours(void)
 #endif
 }
 
+/*
+ * the timing report (07) carries the source's sync signs, as the OSD polarity row: the measured
+ * timing of an HDMI input has the DE-made syncs, both positive
+ */
+static void timing_signs(void)
+{
+	static const uint8_t want[] = { 0u, MCCS_TIMING_HSYNC_POS, MCCS_TIMING_VSYNC_POS,
+					MCCS_TIMING_HSYNC_POS | MCCS_TIMING_VSYNC_POS };
+	uint8_t src;
+	uint8_t made;
+
+	boot(0u);
+	memset(&svc_in, 0, sizeof(svc_in));
+	svc_in.t.h_total = 2200u;
+	svc_in.t.v_total = 1125u;
+	svc_in.t.pixel_khz = 148500u;
+	for (src = 0u; src < ARRAY_SIZE(want); src++) {
+		for (made = 0u; made < ARRAY_SIZE(want); made++) {
+			svc_in.src_polarity = src; /* VIDEO_HSYNC_POSITIVE 1, VSYNC 2 */
+			svc_in.t.polarity = made;
+			(void)timing();
+			EXPECT(ddcci.out[3] == want[src],
+			       "source signs %u, measured %u: status %02X, want %02X", src, made,
+			       ddcci.out[3], want[src]);
+		}
+	}
+	EXPECT(ddcci.h == 6750u && ddcci.v == 6000u, "1080p60: %u, %u", ddcci.h, ddcci.v);
+}
+
+/*
+ * the timing report without a picture: no rates of a source that is gone (svc_in keeps its last
+ * timing, run 20261226T122642); a refused input is out of range, with the rates it has
+ */
+static void timing_none(void)
+{
+	static const uint8_t want[][2] = {
+		/* state of the input, status byte (the signs come with the rates) */
+		{ 0u, MCCS_TIMING_HSYNC_POS },
+		{ MCCS_TIMING_UNSTABLE, MCCS_TIMING_UNSTABLE },
+		{ MCCS_TIMING_OUT_OF_RANGE, MCCS_TIMING_OUT_OF_RANGE | MCCS_TIMING_HSYNC_POS },
+		{ MCCS_TIMING_OUT_OF_RANGE | MCCS_TIMING_UNSTABLE,
+		  MCCS_TIMING_OUT_OF_RANGE | MCCS_TIMING_UNSTABLE },
+	};
+	uint8_t i;
+
+	boot(0u);
+	memset(&svc_in, 0, sizeof(svc_in));
+	svc_in.t.h_total = 2200u;
+	svc_in.t.v_total = 1125u;
+	svc_in.t.pixel_khz = 148500u;
+	svc_in.src_polarity = VIDEO_HSYNC_POSITIVE;
+	for (i = 0u; i < ARRAY_SIZE(want); i++) {
+		bool rates = (want[i][0] & MCCS_TIMING_UNSTABLE) == 0u;
+
+		in_st = want[i][0];
+		(void)timing();
+		EXPECT(ddcci.out[3] == want[i][1] && ddcci.h == (rates ? 6750u : 0u) &&
+			       ddcci.v == (rates ? 6000u : 0u),
+		       "state %02X: status %02X, %u, %u", in_st, ddcci.out[3], ddcci.h, ddcci.v);
+	}
+	in_st = 0u;
+}
+
 int main(void)
 {
+	timing_signs();
+	timing_none();
 	colour_preset();
 	user_colours();
 	input_code();

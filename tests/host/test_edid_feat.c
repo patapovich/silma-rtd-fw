@@ -76,8 +76,8 @@ static void test_blocks(uint8_t feat)
 			       "HDR static metadata");
 		} else if (CTA_TAG(new[n]) == 7u && new[n + 1] == 5u) {
 			colour++;
-			EXPECT(len == 4u && new[n + 2] == 0x80u && new[n + 3] == 0x00u,
-			       "colorimetry: BT.2020 RGB alone");
+			EXPECT(len == 4u && new[n + 2] == 0xC0u && new[n + 3] == 0x00u,
+			       "colorimetry: BT.2020 RGB and YCbCr");
 		} else {
 			EXPECT(o < old[2] && memcmp(new + n, old + o, len) == 0,
 			       "block at %u is the old one at %u", n, o);
@@ -89,8 +89,10 @@ static void test_blocks(uint8_t feat)
 	EXPECT(audio == on && speaker == on && hdr == hon && colour == hon,
 	       "set %u: %u audio, %u speaker, %u HDR, %u colorimetry blocks", feat, audio, speaker,
 	       hdr, colour);
-	EXPECT(new[3] == (old[3] | (on != 0u ? 0x40u : 0u)) && (old[3] & 0x40u) == 0u, "flags %02X",
-	       new[3]);
+	/* YCbCr 4:4:4 and 4:2:2 come with HDR alone (design:ycc) */
+	EXPECT(new[3] == (old[3] | (on != 0u ? 0x40u : 0u) | (hon != 0u ? 0x30u : 0u)) &&
+		       (old[3] & 0x70u) == 0u,
+	       "flags %02X", new[3]);
 	EXPECT(memcmp(new + n, old + o, 127u - n) == 0, "timings and padding moved as they were");
 	o_end = o;
 	for (; o < 127u; o++) {

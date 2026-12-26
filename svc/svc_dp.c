@@ -219,7 +219,7 @@ static void dp_feed(void)
 		dp_unfeed(); /* not reached: called for an accepted description only */
 		return;
 	}
-	svc_in_dp.fmt = in_dp_limited() ? SVC_FMT_LIMITED : 0u;
+	svc_in_dp.fmt = in_dp_fmt(); /* the same bits (svc/svc_disp_pic.c) */
 	svc_in_dp.deep = in_dp_deep();
 	svc_in_dp.known = true;
 	dp_facts();

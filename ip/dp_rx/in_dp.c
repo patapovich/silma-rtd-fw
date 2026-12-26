@@ -8,6 +8,7 @@
  * accepted one the policy's input.
  */
 #include "ip/in/in.h"
+#include "ip/colour/csc.h" /* COLOUR_CSC_* */
 #include "ip/dp_rx/dp_rx.h"
 #include "chip/chip.h"   /* chip_dp_pwr_up() */
 #include "chip_fields.h" /* DPRX_VBID_* */
@@ -148,10 +149,10 @@ uint8_t in_dp_gen(void)
 	return dprx_mode.gen;
 }
 
-/* the receiver's check of an accepted stream: RGB of any depth (OF-DP-10); E_OK or E_FMT_CS */
+/* the receiver's check of an accepted stream: RGB or YCbCr of any depth; E_OK or E_FMT_CS */
 static uint8_t rec_format(void)
 {
-	if (dp_msa_comp(dprx_mode.msa.misc0, dprx_mode.msa.misc1) != DP_MSA_COMP_RGB)
+	if (dp_msa_comp(dprx_mode.msa.misc0, dprx_mode.msa.misc1) > DP_MSA_COMP_YCC444)
 		return E_FMT_CS;
 	return E_OK;
 }
@@ -213,9 +214,21 @@ bool in_dp_refused(struct video_timing XDATA *t)
 	return true;
 }
 
-bool in_dp_limited(void)
+uint8_t in_dp_fmt(void)
 {
-	return dprx_mode.state == DPRX_MODE_OK && (dprx_mode.msa.misc0 & DP_MSA_MISC0_CEA_M) != 0u;
+	uint8_t misc0 = dprx_mode.msa.misc0;
+	uint8_t fmt;
+
+	if (dprx_mode.state != DPRX_MODE_OK)
+		return 0u;
+	fmt = misc0 & DP_MSA_MISC0_FMT_M;
+	if (fmt == 0u)
+		return (misc0 & DP_MSA_MISC0_CEA_M) != 0u ? COLOUR_CSC_EXPAND : 0u;
+	/* YCbCr is 16-235 / 16-240 with the CEA bit and without it, as xvYCC */
+	fmt = (fmt == DP_MSA_MISC0_YCC422) ? (COLOUR_CSC_HALF | COLOUR_CSC_EXPAND) :
+					     COLOUR_CSC_EXPAND;
+	fmt |= (misc0 & DP_MSA_MISC0_BT709_M) != 0u ? COLOUR_CSC_YCC_709 : COLOUR_CSC_YCC_601;
+	return fmt;
 }
 
 bool in_dp_deep(void)

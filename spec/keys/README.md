@@ -236,7 +236,7 @@ board with one line keeps plain samples, and nothing of this is in its image. Pr
 
 Five separate buttons, the same as under the factory firmware. Which line and which sample belong to which
 button, and what each does, is read from the factory firmware's code: it takes a sample at once, without a debounce of
-its own; ours needs 4 equal ones. No button has been pressed under this firmware yet.
+its own; ours needs 4 equal ones. The user has pressed all five: each level lies in its window.
 
 | button | line, pin | sample | closed | list | edit |
 |---|---|---|---|---|---|
@@ -247,6 +247,10 @@ its own; ours needs 4 equal ones. No button has been pressed under this firmware
 | POWER | ADC1, P3.5 | D0 | display off; the next press: on | the same, the menu closes | the same |
 
 - No button = F0 and up on both lines (F8).
+- EXIT gives the sample 00, and that is the one sample inside the converter's threshold window as a reset leaves it. A sample in
+  its window stops the converter for all keys, so `sar_adc_start` sets a window that no sample is in, on every
+  line, before the converter runs (`CHIP_SARADC_WINDOW`). Proof: tests/host/test_sar_adc.c, and on the
+  board, where MENU still works after EXIT.
 - POWER switches the display off and on (`../power/power.md` "Off and on by the POWER key"); in the dark it wakes as every key.
 - Settings reset at power-on: hold MENU.
 - The menu pages show the short line "{up}{down}  MENU  EXIT" of `hints.tsv`: the board has a page stream of its own

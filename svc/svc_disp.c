@@ -978,6 +978,11 @@ const struct mode_decision XDATA *svc_disp_refusal(void) BANKED
 	return &disp.dec;
 }
 
+bool svc_disp_refused(void) BANKED
+{
+	return disp.err == E_POLICY;
+}
+
 bool svc_disp_oor_card(void) BANKED
 {
 	/* an input the display path refused has its own card and facts (DP builds) */

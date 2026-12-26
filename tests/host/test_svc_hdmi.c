@@ -13,10 +13,12 @@
 #include <string.h>
 #include "chip/chip.h"
 #include "ip/hdmi_rx/mac.h"
+#include "ip/hdmi_rx/mac_deep.h"
 #include "kernel/k.h"
 #include "lib/cdr_learn.h"
 #include "lib/lq_limits.h"
-#include "lib/mode_policy.h"   /* struct mode_decision */
+#include "lib/mode_policy.h" /* struct mode_decision */
+#include "lib/mccs.h"
 #include "lib/policy_limits.h" /* POLICY_BOB, POLICY_PIC_* */
 #include "lib/tmds_rate.h"
 #include "lib/video_timing.h"
@@ -38,6 +40,13 @@
 
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
 
+/* a depth the image under test refuses */
+#if HDMIRX_DEEP_IMAGE
+#define T_BPC_REFUSED HDMIRX_BPC_16
+#else
+#define T_BPC_REFUSED HDMIRX_BPC_10
+#endif
+
 #define T_RATE_100KHZ 986u /* 98.6 MHz: the bench mode of alpha */
 #define T_LANE_COUNT  1000u
 #define T_H_TOTAL     2128u
@@ -57,7 +66,8 @@
 #define T_V_OTHER      1600u /* V total of another timing at the same line rate */
 #define T_ESCALATE_MS  1000u /* GLITCH_ESCALATE_MS */
 #define T_LOOK_MS      5u    /* RX_STEP_POLL_MS: the watch look period */
-#define T_HDMI_POLLS   26u /* RX_HDMI_MS 130 / RX_STEP_POLL_MS 5: HDMI flag polls, the last final */
+#define T_PARK_LOOK_MS 2u    /* RX_POLL_MS: the look period of a parked picture (RXS_GLITCH) */
+#define T_HDMI_POLLS   130u /* RX_HDMI_MS 130, a look every tick: HDMI flag polls, the last final */
 /* verify and measure set-up before the first result: HDMI flag, sync, packets (RX_*_MS) */
 #define T_HDMI_STEPS_MS 400u
 /* RX_CDR_RECHECKS and RX_CDR_RELOCKS of svc/svc_hdmi.c */
@@ -76,6 +86,8 @@ static uint8_t t_path = SVC_PATH_HDMI; /* SVC_PATH_BACK / KEEP are answered once
 void svc_input_hdmi(uint8_t ev)
 {
 	memcpy(&svc_in, &svc_in_hdmi, sizeof(svc_in));
+	if (ev == EV_IN_LOST)
+		svc_in.known = false; /* as show_none() of svc/svc_input.c */
 	k_post(SVC_DISP, ev);
 }
 
@@ -344,6 +356,7 @@ static int invert_before_each_measure(void)
 
 static void test_normal_path(void)
 {
+	uint16_t lines;
 	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
 	uint16_t count = count_for_rate();
 	int i;
@@ -401,6 +414,20 @@ static void test_normal_path(void)
 	EXPECT(i >= 0 && fake_find("measure_watch_start", (uint16_t)i) > i,
 	       "published: the on-line watch starts");
 	EXPECT(SVC_IN_HDMI.known, "published: the record holds a timing");
+	EXPECT(svc_hdmi_ddcci_state() == 0u, "published: DDC/CI state %02X",
+	       svc_hdmi_ddcci_state());
+	/* the mode policy refuses it (no size, svc/svc_disp.c is the real one): the timing stays */
+	lines = svc_in.t.v_active;
+	svc_in.t.v_active = 0u;
+	svc_disp_run(EV_IN_TIMING);
+	for (i = 0; i < 64 && !svc_disp_refused(); i++)
+		svc_disp_run(EV_DISP_PLAN);
+	EXPECT(svc_hdmi_ddcci_state() == MCCS_TIMING_OUT_OF_RANGE, "refused: DDC/CI state %02X",
+	       svc_hdmi_ddcci_state());
+	svc_in.t.v_active = lines;
+	svc_disp_run(EV_IN_LOST);
+	EXPECT(svc_hdmi_ddcci_state() == 0u, "refusal over: DDC/CI state %02X",
+	       svc_hdmi_ddcci_state());
 	EXPECT(fake_find("hdmirx_mac_video_out",
 			 (uint16_t)(fake_find("hdmirx_mac_video_out", 0) + 1)) == -1,
 	       "video stays on");
@@ -705,6 +732,8 @@ static void test_loss(void)
 	EXPECT(fake_find("k_int0_arm", mark) > i, "loss: INT0 armed again");
 	EXPECT(!SVC_IN_HDMI.known && SVC_IN_HDMI.t.v_total == T_V_TOTAL,
 	       "loss: the record holds no timing (V total %u kept)", SVC_IN_HDMI.t.v_total);
+	EXPECT(svc_hdmi_ddcci_state() == MCCS_TIMING_UNSTABLE, "loss: DDC/CI state %02X",
+	       svc_hdmi_ddcci_state());
 	i = fake_count("hdmirx_clkdet_init");
 	fake_now = (uint16_t)(fake_now + T_WAIT_CLK_MS);
 	svc_hdmi_run(EV_TIMER);
@@ -1907,8 +1936,8 @@ static void look(uint8_t n, void (*fill)(struct video_timing XDATA *t))
 /*
  * design:link-watch DVI look (spec/seq/rx_pkt_watch.tsv step 13): a shown DVI source changes to
  * HDMI with no clock loss. The look reads the HDMI flag only (no packet-watch clears); the flag up
- * parks the picture (trigger (f)) and holds it parked, and at GLITCH_ESCALATE_MS the format is
- * verified again: the detection restart comes before the HDMI flag poll, the HDMI path follows.
+ * parks the picture (trigger (f)) and holds it parked, and at the second look in a row the format
+ * is verified again: the detection restart comes before the HDMI flag poll, the HDMI path follows.
  */
 static void test_dvi_to_hdmi_no_loss(void)
 {
@@ -1951,11 +1980,12 @@ static void test_dvi_to_hdmi_no_loss(void)
 	start = fake_now;
 	look(1u, fill_timing);
 	EXPECT(!posted(EV_IN_RESUME, mark), "flag still up: no return on the held timing");
-	fake_now = (uint16_t)(start + T_ESCALATE_MS - T_LOOK_MS);
+	EXPECT(!posted(EV_IN_LOST, mark), "one look with the flag up: no new verify yet");
+	fake_now = (uint16_t)(start + PKT_WATCH_MS);
 	mark = fake_calls();
 	look(1u, fill_timing);
 	EXPECT(posted(EV_IN_LOST, mark) && !posted(EV_IN_RESUME, mark),
-	       "GLITCH_ESCALATE_MS with the flag up: EV_IN_LOST, the format again");
+	       "the second look with the flag up: EV_IN_LOST, the format again");
 
 	fake_script("hdmirx_mac_signal", hdmi, 1u);
 	(void)pending_ms(); /* forget the escalation look's watch poll */
@@ -2315,10 +2345,10 @@ static void test_escalate(void)
 	look(1u, fill_bad);
 	start = fake_now; /* the log keeps FAKE_LOG_MAX calls: jump instead of 200 looks */
 	/* look() adds the look period before the look */
-	fake_now = (uint16_t)(start + T_ESCALATE_MS - 2u * T_LOOK_MS);
+	fake_now = (uint16_t)(start + T_ESCALATE_MS - 2u * T_PARK_LOOK_MS);
 	look(1u, fill_bad);
 	EXPECT(!posted(EV_IN_LOST, mark), "no escalation before GLITCH_ESCALATE_MS");
-	fake_now = (uint16_t)(start + T_ESCALATE_MS - T_LOOK_MS);
+	fake_now = (uint16_t)(start + T_ESCALATE_MS - T_PARK_LOOK_MS);
 	look(1u, fill_bad);
 	EXPECT(posted(EV_IN_LOST, mark), "bad pops for GLITCH_ESCALATE_MS: EV_IN_LOST");
 	svc_hdmi_run(EV_TIMER); /* RXS_MEASURE from its first sub-step */
@@ -2816,6 +2846,9 @@ static void test_oor_rate(void)
 	EXPECT(fake_count("hdmirx_clkdet_init") == 1u, "OOR: the detector is not restarted");
 	EXPECT(timer_ms_since(0u) == T_OOR_LOOK_MS, "OOR: a look every %d ms, got %d",
 	       T_OOR_LOOK_MS, timer_ms_since(0u));
+	svc_in.known = false; /* the fake kernel keeps it from the test before */
+	EXPECT(svc_hdmi_ddcci_state() == (MCCS_TIMING_OUT_OF_RANGE | MCCS_TIMING_UNSTABLE),
+	       "OOR: out of range, no timing: %02X", svc_hdmi_ddcci_state());
 
 	/* the look of a source that is there changes nothing but asks for the card */
 	mark = fake_calls();
@@ -2840,6 +2873,8 @@ static void test_oor_rate(void)
 	       "OOR left: watch for a stable clock");
 	EXPECT(fake_st[ST_RX_ERR] == E_OK, "OOR left: state trail E_OK, got %u",
 	       fake_st[ST_RX_ERR]);
+	EXPECT(svc_hdmi_ddcci_state() == MCCS_TIMING_UNSTABLE,
+	       "OOR left: no timing, not out of range: %02X", svc_hdmi_ddcci_state());
 	fake_script("k_tmds_take", stable, 2u);
 	pump(EV_IRQ);
 	i = fake_find("hdmirx_phy_lock_begin", mark);
@@ -2971,7 +3006,7 @@ static void format_taken(uint16_t mark, const char *what)
 static void test_oor_format(void)
 {
 	static const uint16_t bpc8[] = { HDMIRX_BPC_8 };
-	static const uint16_t bpc10[] = { HDMIRX_BPC_10 };
+	static const uint16_t bpc_no[] = { T_BPC_REFUSED };
 	static const uint16_t dvi[] = { HDMIRX_SIGNAL_DVI };
 	static const uint16_t down[] = { 0u };
 	uint16_t mark;
@@ -2983,19 +3018,20 @@ static void test_oor_format(void)
 	(void)format_oor(E_FMT_CS);
 	/* RGB, but in deep colour: still refused */
 	fake_avi_fill = NULL;
-	fake_script("hdmirx_mac_colour_depth", bpc10, 1u);
+	fake_script("hdmirx_mac_colour_depth", bpc_no, 1u);
 	mark = oor_look();
-	EXPECT(fake_find("hdmirx_mac_detect_restart", mark) == -1, "%s", "RGB 10 bit: refused");
+	EXPECT(fake_find("hdmirx_mac_detect_restart", mark) == -1, "%s",
+	       "RGB in deep colour: refused");
 	fake_script("hdmirx_mac_colour_depth", bpc8, 1u);
 	format_taken(fake_calls(), "YCbCr to RGB");
 
 	fake_reset();
 	seen = 0u;
 	script_source(count_for_rate());
-	fake_script("hdmirx_mac_colour_depth", bpc10, 1u);
+	fake_script("hdmirx_mac_colour_depth", bpc_no, 1u);
 	mark = format_oor(E_FMT_DEPTH);
 	fake_script("hdmirx_mac_colour_depth", bpc8, 1u);
-	format_taken(mark, "10 bit to 8 bit");
+	format_taken(mark, "deep colour to 8 bit");
 
 	/* DVI sends no AVI: the packet memory keeps the old one */
 	fake_reset();
@@ -3694,6 +3730,77 @@ static void test_power_barred(void)
 }
 #endif
 
+#if HDMIRX_DEEP_IMAGE
+bool XDATA scaler_deep; /* ip/scaler/scaler.h: the scaler is not linked */
+
+/* a source of the bench mode with @bpc bits per component: its TMDS clock is bpc / 8 times faster
+ */
+static void deep_source(uint8_t bpc)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	const uint16_t depth[] = { bpc };
+
+	fake_reset();
+	seen = 0u;
+	script_source(count_of((uint16_t)(T_RATE_100KHZ * bpc / 8u)));
+	fake_script("hdmirx_mac_colour_depth", depth, 1u);
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+}
+
+static void deep_shown(uint8_t bpc)
+{
+	static const uint16_t steps[] = { HDMIRX_DEEP_BUSY + 1u, HDMIRX_DEEP_BUSY + 1u,
+					  HDMIRX_DEEP_OK + 1u };
+	uint32_t khz;
+	int i;
+
+	deep_source(bpc);
+	fake_script("hdmirx_deep_step", steps, 3u);
+	pump(EV_IRQ);
+	i = fake_find("hdmirx_deep_begin", 0);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[1] == bpc, "%u bits: the clock starts",
+	       bpc);
+	EXPECT(before("hdmirx_deep_begin", "hdmirx_deep_step") &&
+		       before("hdmirx_deep_step", "hdmirx_deep_on") &&
+		       before("hdmirx_deep_on", "measure_start"),
+	       "%u bits: clock, path, measure", bpc);
+	EXPECT(posted(EV_IN_TIMING, 0), "%u bits: the timing is published", bpc);
+	khz = svc_in.t.pixel_khz;
+	EXPECT(svc_in.deep && khz > 98500ul && khz < 98700ul, "%u bits: pixel clock %u kHz", bpc,
+	       (unsigned int)khz);
+}
+
+/* design:hdmi-deep: 10 and 12 bits are taken, a clock that never fits is refused, 8 bits as ever */
+static void test_deep(void)
+{
+	static const uint16_t fail[] = { HDMIRX_DEEP_FAIL + 1u };
+	uint16_t mark;
+
+	deep_shown(HDMIRX_BPC_10);
+	deep_shown(HDMIRX_BPC_12);
+
+	deep_source(HDMIRX_BPC_10);
+	fake_script("hdmirx_deep_step", fail, 1u);
+	pump_max = T_OOR_LOOK_MS;
+	pump(EV_IRQ);
+	EXPECT(fake_st[ST_RX_ERR] == E_FMT_DEPTH, "no clock: error %u", fake_st[ST_RX_ERR]);
+	EXPECT(fake_find("hdmirx_deep_on", 0) == -1 && fake_find("hdmirx_deep_off", 0) >= 0, "%s",
+	       "no clock: the 8-bit path, PLL down");
+	(void)oor_look();
+	mark = oor_look();
+	EXPECT(fake_find("hdmirx_deep_begin", mark) == -1, "%s",
+	       "no clock: not tried again on this link");
+	pump_max = T_CARD_MS;
+
+	deep_source(HDMIRX_BPC_8);
+	pump(EV_IRQ);
+	EXPECT(fake_find("hdmirx_deep_begin", 0) == -1 && fake_find("hdmirx_deep_on", 0) == -1 &&
+		       posted(EV_IN_TIMING, 0) && !svc_in.deep,
+	       "%s", "8 bits: no deep colour path");
+}
+#endif
+
 int main(void)
 {
 	set_h_period();
@@ -3730,6 +3837,9 @@ int main(void)
 	test_oor_storm();
 	test_oor_card();
 	test_oor_format();
+#if HDMIRX_DEEP_IMAGE
+	test_deep();
+#endif
 	test_lq_hold();
 	test_lq_stuck();
 	test_lq_level1();

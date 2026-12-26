@@ -56,9 +56,10 @@ uint8_t colour_sathue_prepare(void) BANKED;
 /**
  * colour_sathue_load() - the prepared values to the chip
  *
- * While the stage is on: in the vertical blank. The picture has them one frame later than an
- * enable or a gain written in the same blank. All of a load goes in one
- * blank: values or a scale written before it act before the flag.
+ * While the stage is on: in the vertical blank, all of a load in one. The scale acts at once. The
+ * values act at once while the input gamma is on, else one frame later than an enable or a gain
+ * written in the same blank, with the apply flag. So a new scale under a
+ * stage that is on needs the input gamma on: without it one frame has the old values with it.
  *
  * Context: main; BANKED.
  */

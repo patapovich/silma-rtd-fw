@@ -15,7 +15,7 @@ sent to the board (OF-HDR-SLOT).
 | value | EDID | receiver | colour stages |
 |---|---|---|---|
 | Off (default) | as today: no HDR static metadata block, no colorimetry block | DRM InfoFrame not read | as for any SDR input |
-| On | both blocks below; luminance bytes only once measured (below) | DRM InfoFrame read in every packet look (130 ms) | the linear-light chain of the transfer function while the source says PQ or HLG; the SDR picture otherwise |
+| On | both blocks below and YCbCr; luminance bytes only once measured (below) | DRM InfoFrame read in every packet look (130 ms) | the linear-light chain of the transfer function while the source says PQ or HLG; the SDR picture otherwise |
 
 The menu row is Picture > Colour settings > HDR: Off / On (spec/osd/menu_audio.tsv) [beside Input range, a value set once per source, and the page Picture has no room]. A DEBUG DP image has the row and refuses the change. A change of the setting changes the
 EDID, so it ends with the hot-plug pulse of an EDID change, as any other EDID setting. With On and a source that
@@ -28,7 +28,8 @@ as always, before the chain. A change of the transfer function is no input event
 two blanks with the panel's own gamma between them, as another gamma choice does.
 
 The USB-C / DP input: its EDID copy leaves both blocks out with the HDMI block (`ip/ddc/ddc_dp.c`), because the DP receiver
-reads no HDR metadata. An HDMI input that is not shown keeps its transfer function for the moment it is.
+reads no HDR metadata, and the YCbCr bits, which that input does not offer (`spec/edid_m0.md`). An HDMI input that is not
+shown keeps its transfer function for the moment it is.
 
 ## DRM InfoFrame (Dynamic Range and Mastering)
 
@@ -52,8 +53,8 @@ InfoFrames stop. Silma takes "no DRM InfoFrame for 2 s" as SDR (the same rule).
 ## AVI InfoFrame colorimetry
 
 Two fields beside the ones of `spec/video/avi_fields.tsv`: data byte 2 bits 7:6 (C1:C0, 11 = extended) and data
-byte 3 bits 6:4 (EC2:EC0, 101 = BT.2020 Y'CC, 110 = BT.2020 RGB or YCbCr). They are not read: PQ and HLG are
-defined with BT.2020 primaries, so the transfer function alone selects the gamut matrix BT.2020 -> panel.
+byte 3 bits 6:4 (EC2:EC0, 101 = BT.2020 Y'CC, 110 = BT.2020 RGB or YCbCr). They pick the matrix of a YCbCr signal
+(`design:ycc`), not the tone map: PQ and HLG are with BT.2020 primaries, so the transfer function alone selects the gamut matrix BT.2020 -> panel.
 
 ## Receiver capture (open: OF-HDR-SLOT)
 
@@ -80,9 +81,20 @@ sending is seen as stopped; a source that ends HDR sends EOTF 0. The deep colour
 ## Bit depth (OF-HDR-DEPTH)
 
 Most HDR sources send 10 bits per component (HDMI deep colour). Silma's receiver accepts 8 bits and its EDID declares
-no deep colour. First stage (recommendation taken): HDR On at 8 bits per component (sources
-that support it, e.g. the bench Pi with max bpc 8); 10-bit deep colour reception is a later receiver item, after
-which the HDMI vendor block also declares 30-bit colour with HDR On. The display path is 12 bits wide and the dither
+no deep colour; the DEBUG images with the bench studies also take 10 and 12 bits (`design:hdmi-deep`), not proven on a board. First stage (recommendation taken): HDR On at 8 bits per component (sources
+that support it, e.g. the bench Pi with max bpc 8); once a board has shown 10 bits, every image gets the path and
+the HDMI vendor block also declares 30-bit colour with HDR On.
+
+TMDS clock = pixel clock x 1.25 or x 1.5. The EDID's limit of 225 MHz (`edid_m0.md`) leaves:
+
+| mode | pixel clock | 10 bits | 12 bits |
+|---|---|---|---|
+| 1280x720 at 60 Hz, 1920x1080 at 30 Hz | 74.25 MHz | 92.8 MHz | 111.4 MHz |
+| 2048x1536 at 30 Hz | 98.6 MHz | 123.3 MHz | 147.9 MHz |
+| 1920x1080 at 60 Hz | 148.5 MHz | 185.6 MHz | 222.8 MHz |
+| 2048x1536 at 60 Hz | 209.25 MHz | 261.6 MHz: above it, inside the receiver's top row (225-340 MHz) | 313.9 MHz: the same |
+| 2560x1440 at 60 Hz | 241.5 MHz | 301.9 MHz: the same | 362.3 MHz: above the receiver |
+ The display path is 12 bits wide and the dither
 carries the extra bits to the 8-bit panel either way.
 
 ## EDID with HDR On (7.5.13, 7.5.5)
@@ -93,9 +105,11 @@ Two extended-tag data blocks in the CTA extension (the padding of spec/edid_m0.m
 |---|---|---|
 | HDR static metadata | `E3 06 0D 01` | tag 7, length 3, extended tag 6; EOTF byte: SDR gamma (bit 0), PQ (bit 2), HLG (bit 3); static metadata type 1 (bit 0) |
 | HDR static metadata, luminance | +3 bytes, length 6 | desired max luminance, max frame-average, min luminance (CTA coded values) of the panel: only from a meter reading of the panel (11:43); without it the bytes are left out and the source uses its default |
-| colorimetry | `E3 05 80 00` | tag 7, length 3, extended tag 5; BT2020RGB (byte 3 bit 7). BT2020YCC (bit 6) stays 0 while the receiver takes RGB only |
+| colorimetry | `E3 05 C0 00` | tag 7, length 3, extended tag 5; BT2020RGB (byte 3 bit 7) and BT2020YCC (bit 6): an HDR player may send only YCbCr |
 
-They stand behind the audio blocks and in front of the HDMI block (`board/<board>/edid_feat.c`).
+They stand behind the audio blocks and in front of the HDMI block (`board/<board>/edid_feat.c`). The flags byte 0x83 gets
+bits 5:4, YCbCr 4:4:4 and 4:2:2, which BT2020YCC needs; without HDR they stay 0 (`design:ycc` says why). BT2020cYCC
+(constant luminance, byte 3 bit 5) is not declared: the matrix is the one of BT2020YCC.
 
 ## Colour stages (design:colour)
 
@@ -168,7 +182,8 @@ matrix_*, pcm_latch_*; `spec/colour/curves.tsv` lin_*):
   chain the same way, against the values without the matrix and of the first stage.
 - Receiver: a source sends the DRM InfoFrame with a known EOTF and luminance; a DEBUG copy of the slot memory equals
   it (closes OF-HDR-SLOT). The bench Pi cannot be that source: its HDMI output (Pi 3 A+, vc4 KMS) has no HDR
-  metadata, colorimetry or bit depth property; a Pi 4 / Pi 5, a MiSTer or a PC can.
+  metadata, colorimetry or bit depth property. The bench laptop's HDMI output can send it, at 8 and 10 bits (driver state
+  read without a cable; no board has received it); a Pi 4 / Pi 5 should. A MiSTer sends 8 bits as far as our notes know.
 - The chain of the setting: `C5 49 1F v` (COLOUR_HDR_IN, DEBUG images) publishes the transfer function v by hand; the path from
   there on is that of a source, and the D CRC follows from the generator's tables (`--hdr`, `--ig`).
 - EDID: host test of the generated EDID with On / Off; the bench reads the EDID back.

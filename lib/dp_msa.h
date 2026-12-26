@@ -29,9 +29,15 @@
 
 /* the component format bits of MISC0, 0 = RGB, and the place of its depth code (bits 7:5) */
 #define DP_MSA_MISC0_FMT_M       0x06u
+#define DP_MSA_MISC0_FMT_SHIFT   1u
+#define DP_MSA_MISC0_YCC422      0x02u
 #define DP_MSA_MISC0_DEPTH_SHIFT 5u
 /* its dynamic range bit: 1 = the CEA range (RGB 16-235 at 8 bits), 0 = the full range */
 #define DP_MSA_MISC0_CEA_M 0x08u
+/* the matrix of a YCbCr stream: BT.709, else BT.601 */
+#define DP_MSA_MISC0_BT709_M 0x10u
+/* MISC1: one component a pixel only */
+#define DP_MSA_MISC1_Y_ONLY 0x80u
 
 /*
  * dp_msa_comp results: how the pixels' components are sent (MISC0 bits 2:1, MISC1 bit

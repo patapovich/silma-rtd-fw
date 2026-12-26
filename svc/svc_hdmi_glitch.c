@@ -45,6 +45,10 @@
 #define HDR_MISS_BITS   5u /* the rest of the byte */
 STATIC_ASSERT((AVMUTE_CLEAR_CHECKS >> MUTE_CLEAR_BITS) == 0u, "the checks fit gl.mute_clear");
 
+/* gl.pkt_trig: the look before found another format too (no HR2_TRIG_* has this bit) */
+#define PKT_HELD 0x80u
+STATIC_ASSERT((HR2_TRIG_FORMAT & PKT_HELD) == 0u, "the held bit is free");
+
 static struct {
 	struct pop_vote vote; /* debounce of the watch pops (RXS_LOCKED) */
 	uint16_t t_pop;       /* tick of the newest watch pop, good or bad */
@@ -55,7 +59,7 @@ static struct {
 	bool hdmi;        /* the published input is HDMI: the packet watch runs */
 	uint16_t t_pkt;   /* tick of the last packet-watch look */
 	uint8_t pkt_seen; /* HDMIRX_PKT_AVI / _GCP seen since the timing was published */
-	uint8_t pkt_trig; /* HR2_TRIG_FORMAT / _PACKET of the last look, 0 = clean */
+	uint8_t pkt_trig; /* HR2_TRIG_FORMAT / _PACKET of the last look, 0 = clean; PKT_HELD */
 	uint8_t mute_clear : MUTE_CLEAR_BITS; /* looks in a row: mute clear, avmute set */
 	/* cppcheck-suppress unusedStructMember ; only an image with the setting HDR counts */
 	uint8_t hdr_miss : HDR_MISS_BITS;  /* looks in a row without a DRM InfoFrame */
@@ -327,9 +331,11 @@ static bool glitch_avi_changed(void)
  * in RXS_LOCKED, svc_hdmi_glitch_step() in RXS_GLITCH) run in the main loop, at most one per
  * receiver look. A DVI input has no packets: its look reads the HDMI flag only, and the flag up
  * (a change to HDMI without a clock loss) is HR2_TRIG_FORMAT (design:link-watch DVI look).
+ * A second look in a row with another format adds PKT_HELD: not one bad packet, the source changed.
  */
 static uint8_t glitch_pkt_look(void)
 {
+	bool before = gl.pkt_trig != 0u && gl.pkt_trig != HR2_TRIG_PACKET;
 	uint8_t bits;
 
 	if ((uint16_t)(k_now16() - gl.t_pkt) < PKT_WATCH_MS)
@@ -337,12 +343,16 @@ static uint8_t glitch_pkt_look(void)
 	gl.t_pkt = k_now16();
 	if (!gl.hdmi) {
 		gl.pkt_trig = hdmirx_mac_hdmi_flag() ? HR2_TRIG_FORMAT : 0u;
+		if (before && gl.pkt_trig != 0u)
+			gl.pkt_trig |= PKT_HELD;
 		return gl.pkt_trig;
 	}
 	gl.pkt_trig = glitch_avi_changed() ? HR2_TRIG_FORMAT : 0u; /* read before the clears */
 	bits = hdmirx_mac_packet_watch();
 	if ((bits & HDMIRX_PKT_HDMI) == 0u)
 		gl.pkt_trig = HR2_TRIG_FORMAT;
+	if (before && gl.pkt_trig != 0u)
+		gl.pkt_trig |= PKT_HELD;
 	if (gl.pkt_trig == 0u &&
 	    (gl.pkt_seen & (uint8_t)~bits & (HDMIRX_PKT_AVI | HDMIRX_PKT_GCP)) != 0u)
 		gl.pkt_trig = HR2_TRIG_PACKET;
@@ -368,7 +378,7 @@ bool svc_hdmi_glitch_packets(void) BANKED
 {
 	if (!gl.shown || glitch_pkt_look() == 0u)
 		return false;
-	gl.trig = gl.pkt_trig;
+	gl.trig = gl.pkt_trig & (uint8_t)~PKT_HELD;
 	return true;
 }
 
@@ -511,6 +521,9 @@ static uint8_t glitch_nok_needed(const struct video_timing XDATA *ref)
  * N_ok pops on the held timing in a row return (EV_IN_RESUME); GLITCH_ESCALATE_MS after the
  * first bad frame without that return the timing is measured again (design:glitch). While a packet
  * trigger (f) lasts no pop counts; at the bound the format is verified again (GLITCH_REVERIFY).
+ * Good pops with another format at two looks in a row do not wait for the bound: the held picture
+ * can not come back, the source sends another format (an AVI change alone was black for 1.2-1.5 s,
+ * bl-180r).
  * A packet-watch look runs inside (register reads, AV mute events; order: glitch_pkt_look()).
  *
  * Return: GLITCH_WAIT, GLITCH_RESUME, GLITCH_ESCALATE or GLITCH_REVERIFY.
@@ -526,6 +539,10 @@ uint8_t svc_hdmi_glitch_step(uint8_t vote, const struct video_timing XDATA *ref,
 		hr2_flags(HR2_FLAG_FAST, HR2_FLAG_IN_GLITCH);
 		svc_input_hdmi(EV_IN_RESUME);
 		return GLITCH_RESUME;
+	}
+	if (vote == POP_SAME && (gl.pkt_trig & PKT_HELD) != 0u) {
+		hr2_flags(0u, HR2_FLAG_FAST);
+		return GLITCH_REVERIFY;
 	}
 	if (vote != POP_SAME && vote != RX_LOOK_NONE)
 		gl.nok = 0u;

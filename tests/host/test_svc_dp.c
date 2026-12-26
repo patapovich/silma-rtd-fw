@@ -63,7 +63,7 @@ static uint8_t gen;
 static uint8_t policy_verdict = E_OK;
 static uint8_t retrain; /* svc_input_dp_retrain() answers 1 once */
 static bool awake = true;
-static bool limited;       /* in_dp_limited(): the range the stream names */
+static uint8_t fmt;        /* in_dp_fmt(): what the stream's pixels mean */
 static bool deep;          /* in_dp_deep(): more than 8 bits a component */
 static bool ref_known;     /* in_dp_refused(): the refused stream has a timing */
 static uint8_t ref_shown;  /* svc_input_dp_refused() answer: the refused card is shown */
@@ -169,9 +169,9 @@ uint8_t svc_input_dp_refused(void)
 	return ref_shown;
 }
 
-bool in_dp_limited(void)
+uint8_t in_dp_fmt(void)
 {
-	return limited;
+	return fmt;
 }
 
 bool in_dp_deep(void)
@@ -499,14 +499,15 @@ static void test_path_and_verdict(void)
 
 	lock_st = IN_ST_VIDEO;
 	gen++;
-	limited = true;
+	fmt = SVC_FMT_LIMITED | SVC_FMT_YCC_709 | SVC_FMT_HALF;
 	deep = true;
 	svc_dp_pass();
 	EXPECT(n_timing == 1u && n_lost == 0u && svc_dp.fed == 1u, "%s",
 	       "accepted description: EV_IN_TIMING");
-	EXPECT(svc_in_dp.fmt == SVC_FMT_LIMITED, "%s", "the stream's limited range is published");
+	EXPECT(svc_in_dp.fmt == (SVC_FMT_LIMITED | SVC_FMT_YCC_709 | SVC_FMT_HALF), "%s",
+	       "the stream's pixel format is published");
 	EXPECT(svc_in_dp.deep, "%s", "the stream's depth is published");
-	limited = false;
+	fmt = 0u;
 	deep = false;
 	svc_dp_pass();
 	EXPECT(n_timing == 1u, "%s", "same description: nothing new");

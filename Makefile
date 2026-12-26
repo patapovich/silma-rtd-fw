@@ -1226,20 +1226,24 @@ ARENA_VERBS_DP := disp_dpll_nf disp_plan_1to1 disp_plan_scaled disp_sync_bob dis
 # the glue's source, so its own verbs cannot be wrapped; not upd_log_scan, which lib/upd_ci.c calls mid-COMMIT)
 ARENA_VERBS_UPD := upd_ci_start upd_ci_serve upd_ci_open upd_ci_abort upd_confirm
 ARENA_VERBS_CLK := dp_clk_plan
-ARENA_TESTS := test_dp_clk test_mode_policy test_edid_caps test_disp_plan test_dpll_nf test_disp_plan_ref test_svc_upd
+ARENA_VERBS_MSA := dp_msa_pixel_khz dp_msa_check dp_msa_refusal
+ARENA_TESTS := test_dp_clk test_dp_msa test_mode_policy test_edid_caps test_disp_plan test_dpll_nf test_disp_plan_ref test_svc_upd
 ARENA_DEPS := lib/work_arena.c lib/work_arena.h lib/long_div.c lib/long_div.h tests/host/work_arena_poison.c tests/host/work_arena_poison.h \
-	tests/host/work_arena_wrap_mp.c tests/host/work_arena_wrap_dp.c tests/host/work_arena_wrap_upd.c tests/host/work_arena_wrap_clk.c
+	tests/host/work_arena_wrap_mp.c tests/host/work_arena_wrap_dp.c tests/host/work_arena_wrap_upd.c tests/host/work_arena_wrap_clk.c \
+	tests/host/work_arena_wrap_msa.c
 ARENA_ON :=
 ARENA_MP :=
 ARENA_DP :=
 ARENA_UPD :=
 ARENA_CLK :=
+ARENA_MSA :=
 host-test-arena:
 	@$(SUBMAKE) HT=$(HT)/arena ARENA_ON='tests/host/work_arena_poison.c' \
 		ARENA_MP='tests/host/work_arena_wrap_mp.c $(foreach v,$(ARENA_VERBS_MP),-Wl,--wrap=$(v))' \
 		ARENA_DP='tests/host/work_arena_wrap_dp.c $(foreach v,$(ARENA_VERBS_DP),-Wl,--wrap=$(v))' \
 		ARENA_UPD='tests/host/work_arena_wrap_upd.c $(foreach v,$(ARENA_VERBS_UPD),-Wl,--wrap=$(v))' \
 		ARENA_CLK='tests/host/work_arena_wrap_clk.c $(foreach v,$(ARENA_VERBS_CLK),-Wl,--wrap=$(v))' \
+		ARENA_MSA='tests/host/work_arena_wrap_msa.c $(foreach v,$(ARENA_VERBS_MSA),-Wl,--wrap=$(v))' \
 		$(foreach t,$(ARENA_TESTS),$(HT)/arena/$(t))
 	@set -e; for p in 00 A5 FF; do for t in $(ARENA_TESTS); do \
 		a=; if [ $$t = test_svc_upd ]; then a=$(HT)/arena/upd; fi; \
@@ -1248,11 +1252,13 @@ host-test-arena:
 	done; done; echo "PASS: host-test-arena ($(words $(ARENA_TESTS)) tests x poison 00 A5 FF)"
 
 host-test: $(HT)/test_first_dplan $(HT)/test_dpll_mn $(HT)/test_disp_tune_mn
-host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_scaler_sdcoef $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_svc_led_red $(HT)/test_led_pwm $(HT)/test_bl_hw $(HT)/test_bl_hw_pin80 $(HT)/test_led_soft $(HT)/test_led_soft_red $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/libupd_sim.so $(HT)/test_svc_upd
+host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_deep_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_scaler_sdcoef $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_svc_led_red $(HT)/test_led_pwm $(HT)/test_bl_hw $(HT)/test_bl_hw_pin80 $(HT)/test_led_soft $(HT)/test_led_soft_red $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/libupd_sim.so $(HT)/test_svc_upd
+	$(HT)/test_sched
 	$(HT)/test_dp_link
 	$(HT)/test_dp_sink
 	$(HT)/test_dp_msa
 	$(HT)/test_dp_clk
+	$(HT)/test_deep_clk
 	$(HT)/test_pd
 	$(HT)/test_typec_pd
 	$(HT)/test_typec_trim
@@ -1323,6 +1329,8 @@ host-test: host-test-arena $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_m
 	$(HT)/test_dp_audio
 	$(HT)/test_svc_keys
 	$(HT)/test_svc_keys_lines
+	$(HT)/test_sar_adc
+	$(HT)/test_sar_adc_t
 	$(HT)/test_ir
 	$(HT)/test_cec
 	$(HT)/test_cec_tv
@@ -1533,9 +1541,15 @@ $(HT)/test_dp_lane_dbg: $(HT)/test_dp_lane
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -DSILMA_DEBUG=1 -o $@ tests/host/test_dp_lane.c chip/$(CHIP)/seq_tables_dp.c
 
 # the DP input's stream attribute check: pixel clock from M / N against a 64-bit reference, format codes, refusals, link capacity edge
-$(HT)/test_dp_msa: tests/host/test_dp_msa.c lib/dp_msa.c lib/dp_msa.h lib/dp_clk.h lib/xcopy.c lib/video_timing.h lib/dpcd.h lib/mode_policy.h lib/policy_limits.h $(HTHDRS)
+$(HT)/test_dp_msa: $(ARENA_DEPS) tests/host/test_dp_msa.c lib/dp_msa.c lib/dp_msa.h lib/dp_clk.h lib/xcopy.c lib/video_timing.h lib/dpcd.h lib/mode_policy.h lib/policy_limits.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_dp_msa.c lib/dp_msa.c lib/xcopy.c
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_dp_msa.c lib/dp_msa.c lib/xcopy.c lib/work_arena.c $(ARENA_ON) $(ARENA_MSA)
+
+# the deep colour pixel clock's numbers against the factory firmware's register values
+$(HT)/test_deep_clk: tests/host/test_deep_clk.c lib/deep_clk.c lib/deep_clk.h lib/deep_image.h lib/study_image.h lib/long_div.c \
+		lib/long_div.h lib/work_arena.c lib/work_arena.h lib/records.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_deep_clk.c lib/deep_clk.c lib/long_div.c lib/work_arena.c
 
 # the DP stream clock's numbers against the factory firmware's register values
 $(HT)/test_dp_clk: tests/host/test_dp_clk.c lib/dp_clk.c lib/dp_clk.h lib/long_div.c lib/long_div.h lib/work_arena.c lib/work_arena.h \
@@ -1589,6 +1603,12 @@ $(HT)/test_sharp: tests/host/test_sharp.c ip/colour/sharp.c ip/colour/sharp.h ip
 		chip/chip.h chip/$(CHIP)/chip_cfg.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_sharp.c
+
+# the event kernel against a plain model of its timers and events (docs/event_path.md section 17)
+$(HT)/test_sched: tests/host/test_sched.c kernel/sched.c kernel/k.h kernel/kshared.h svc/svc.h hal/reg.h hal/gpio.h lib/records.h \
+		chip/chip.h chip/$(CHIP)/chip_cfg.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_AUDIO_OUT=1 -o $@ tests/host/test_sched.c
 
 # the search for the vertical blank on a model of time (design:colour "Frame-synced writes")
 $(HT)/test_scaler_blank: tests/host/test_scaler_blank.c ip/scaler/scaler.c ip/scaler/scaler.h hal/reg.h hal/clk.h lib/disp_plan.h lib/work_arena.h \
@@ -1743,7 +1763,7 @@ HOST_CORE_SRCS := $(filter-out lib/seq.c lib/upd_%.c,$(sort $(wildcard lib/*.c))
 FAKE_IP := tests/host/fake_ip/fake_ip.c tests/host/fake_ip/fake_ip.h
 
 .PHONY: host-core
-host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/test_svc_hdmi_key $(HT)/test_svc_hdmi_dp $(HT)/test_svc_disp $(HT)/test_svc_disp_dp $(HT)/test_svc_osd $(HT)/test_svc_osd_dbg \
+host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/test_svc_hdmi_key $(HT)/test_svc_hdmi_deep $(HT)/test_svc_hdmi_dp $(HT)/test_svc_disp $(HT)/test_svc_disp_dp $(HT)/test_svc_osd $(HT)/test_svc_osd_dbg \
 		$(HT)/test_svc_osd_dp \
 		$(HT)/test_int1_dbg $(HT)/test_int1_dbg_dp $(HT)/test_int1_peek \
 		$(HT)/test_int1_dbg_upd $(HT)/test_int1_dbg_linein
@@ -1751,6 +1771,7 @@ host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/
 	$(HT)/test_svc_hdmi
 	$(HT)/test_svc_hdmi_cec
 	$(HT)/test_svc_hdmi_key
+	$(HT)/test_svc_hdmi_deep
 	$(HT)/test_svc_hdmi_dp
 	$(HT)/test_svc_disp
 	$(HT)/test_svc_disp_dp
@@ -1780,6 +1801,12 @@ $(HT)/test_svc_hdmi: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS) $(H
 $(HT)/test_svc_hdmi_cec: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSVC_CEC_IMAGE=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
+		tests/host/fake_ip/fake_ip.c $(HOST_CORE_SRCS)
+
+# the receiver with the deep colour path of the DEBUG images (design:hdmi-deep)
+$(HT)/test_svc_hdmi_deep: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DHDMIRX_DEEP_IMAGE=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
 		tests/host/fake_ip/fake_ip.c $(HOST_CORE_SRCS)
 
 # the receiver on a board with a POWER key (spec/power/power.md "Off and on by the POWER key")
@@ -1998,6 +2025,17 @@ host-test: $(HT)/test_svc_keys_lines
 $(HT)/test_svc_keys_lines: tests/host/test_svc_keys_lines.c board/rtd2556t_97/keys_cfg.c board/rtd2556t_97/keys_cfg.h $(HT)/test_svc_keys
 	$(HOSTCC) -Iboard/rtd2556t_97 $(HOSTCFLAGS) -Wmissing-prototypes -o $@ tests/host/test_svc_keys_lines.c lib/key_scan.c \
 		lib/key_event.c board/rtd2556t_97/keys_cfg.c
+
+# the start of the key converter on a model of it, for each chip: no result may stop it
+host-test: $(HT)/test_sar_adc $(HT)/test_sar_adc_t
+$(HT)/test_sar_adc: tests/host/test_sar_adc.c ip/sar_adc/sar_adc.c ip/sar_adc/sar_adc.h hal/reg.h chip/rl6492/chip_cfg.h \
+		chip/rl6492/chip_fields.h chip/rl6492/fields.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) -Ichip/rl6492 $(HOSTCFLAGS) -o $@ tests/host/test_sar_adc.c
+$(HT)/test_sar_adc_t: tests/host/test_sar_adc.c ip/sar_adc/sar_adc.c ip/sar_adc/sar_adc.h hal/reg.h chip/rl6432/chip_cfg.h \
+		chip/rl6432/chip_fields.h chip/rl6432/fields.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) -Ichip/rl6432 $(HOSTCFLAGS) -o $@ tests/host/test_sar_adc.c
 
 # the infrared remote with a fake decoder (spec/ir/README.md)
 host-test: $(HT)/test_ir

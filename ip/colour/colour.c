@@ -901,9 +901,10 @@ bool8_t colour_matrix_load(uint8_t table)
  * colour_matrix_commit() - the loaded matrix's scale and the apply flag
  * @table: the table colour_matrix_load() loaded last (its scale)
  *
- * The port values go to the stage at the next frame boundary: a flag set in the vertical blank
- * after a display enable stop is taken one frame later, so with the stage
- * off it is set at once and only the enable waits for the blank.
+ * The flag is taken at the next display enable stop: one set in the vertical blank after a stop
+ * acts one frame later, so with the stage off it is set at once and only the
+ * enable waits for the blank. The scale acts at once, with the input gamma on the port values too
+ *: a proof table of another scale shows one mixed frame.
  *
  * Context: main, after a true colour_matrix_load(@table).
  */

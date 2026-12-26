@@ -623,6 +623,8 @@ CSRCS := \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/edp/edp_efuse_dbg.c \
 	ip/edp/edp_ssc_dbg.c \
 	ip/core/core_test_dbg.c \
@@ -880,6 +882,8 @@ BANK7_SRCS := \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -900,6 +904,8 @@ CSRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/core/core_test_dbg.c \
 	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
@@ -948,6 +954,8 @@ BANK7_SRCS := $(filter-out \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -1015,6 +1023,8 @@ CSRCS := \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/edp/edp_efuse_dbg.c \
 	ip/edp/edp_ssc_dbg.c \
 	ip/core/core_test_dbg.c \
@@ -1267,6 +1277,8 @@ BANK7_SRCS := \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -1287,6 +1299,8 @@ CSRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/core/core_test_dbg.c \
 	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
@@ -1332,6 +1346,8 @@ BANK7_SRCS := $(filter-out \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -3205,6 +3221,8 @@ CSRCS := \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/edp/edp_efuse_dbg.c \
 	ip/edp/edp_ssc_dbg.c \
 	ip/core/core_test_dbg.c \
@@ -3462,6 +3480,8 @@ BANK7_SRCS := \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -3482,6 +3502,8 @@ CSRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/core/core_test_dbg.c \
 	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
@@ -3530,6 +3552,8 @@ BANK7_SRCS := $(filter-out \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -3602,6 +3626,8 @@ CSRCS := \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/edp/edp_efuse_dbg.c \
 	ip/edp/edp_ssc_dbg.c \
 	ip/core/core_test_dbg.c \
@@ -3861,6 +3887,8 @@ BANK7_SRCS := \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -3881,6 +3909,8 @@ CSRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/core/core_test_dbg.c \
 	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
@@ -3929,6 +3959,8 @@ BANK7_SRCS := $(filter-out \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -4641,6 +4673,8 @@ CSRCS := \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/edp/edp_efuse_dbg.c \
 	ip/edp/edp_ssc_dbg.c \
 	ip/core/core_test_dbg.c \
@@ -4895,6 +4929,8 @@ BANK7_SRCS := \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -4915,6 +4951,8 @@ CSRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/core/core_test_dbg.c \
 	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
@@ -4960,6 +4998,8 @@ BANK7_SRCS := $(filter-out \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \

@@ -235,13 +235,14 @@ bool in_dp_timing(struct video_timing XDATA *t, struct video_window XDATA *w);
 bool in_dp_refused(struct video_timing XDATA *t);
 
 /**
- * in_dp_limited() - the stream's attributes name the limited range (design:range)
+ * in_dp_fmt() - what a pixel of the stream means, by its attributes (design:range, design:ycc)
  *
  * Context: main.
  *
- * Return: true for an accepted stream of limited-range RGB (16-235), else false.
+ * Return: the conversions its picture needs, COLOUR_CSC_* (ip/colour/csc.h); 0 for full-range RGB
+ * and without an accepted stream.
  */
-bool in_dp_limited(void);
+uint8_t in_dp_fmt(void);
 
 /**
  * in_dp_deep() - the stream has more than 8 bits a component

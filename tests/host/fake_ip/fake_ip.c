@@ -367,6 +367,29 @@ uint8_t hdmirx_mac_colour_depth(void)
 	return (uint8_t)rec(__func__, 0, 0);
 }
 
+/* images with HDMIRX_DEEP_IMAGE; hdmirx_deep_step() without a script: at once */
+bool hdmirx_deep_begin(uint16_t rate_100khz, uint8_t bpc) BANKED
+{
+	return rec(__func__, rate_100khz, bpc) == 0;
+}
+
+uint8_t hdmirx_deep_step(void) BANKED
+{
+	int32_t r = rec(__func__, 0, 0);
+
+	return r == 0 ? HDMIRX_DEEP_OK : (uint8_t)(r - 1);
+}
+
+void hdmirx_deep_on(void) BANKED
+{
+	rec(__func__, 0, 0);
+}
+
+void hdmirx_deep_off(void) BANKED
+{
+	rec(__func__, 0, 0);
+}
+
 void hdmirx_mac_video_out(bool on)
 {
 	rec(__func__, on, 0);

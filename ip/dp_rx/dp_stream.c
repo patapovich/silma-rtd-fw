@@ -288,6 +288,9 @@ static void strm_next(uint8_t step)
 	strm.t_look = k_now16();
 }
 
+/* from the format code in MISC0 (bits 2:1) to its place in the generator's control (bits 4:3) */
+#define PIXGEN_FMT_SHIFT (DPRX_PIXGEN_CTRL_COMPONENT_FORMAT_SHIFT - DP_MSA_MISC0_FMT_SHIFT)
+
 /* a pulse of the timing generator's reset, then the time the factory gives it */
 #define GEN_RESET_US 90u
 
@@ -328,8 +331,20 @@ static void strm_timing(void)
 	reg_wr(DPRX_GEN_VSDLY_EVEN_LO_REG, LO8(strm_clk.vs_delay));
 	reg_fwr(DPRX_GEN_MODE_DRR_MODE, FIELD_OFF);
 	reg_wr_byte(DPRX_GEN_CTRL, REG_FIELDS_OFF);
-	/* RGB (0); the generator's depth code is the attributes' */
-	reg_wr(DPRX_PIXGEN_CTRL_REG, dprx_mode.msa.misc0 >> DP_MSA_MISC0_DEPTH_SHIFT);
+	/* the generator's depth and format codes are the attributes' */
+	reg_wr(DPRX_PIXGEN_CTRL_REG,
+	       (uint8_t)((uint8_t)(dprx_mode.msa.misc0 & DP_MSA_MISC0_FMT_M) << PIXGEN_FMT_SHIFT) |
+		       (uint8_t)(dprx_mode.msa.misc0 >> DP_MSA_MISC0_DEPTH_SHIFT));
+	/* the blanking is black: 0 in RGB, Cr and Cb at mid-scale in YCbCr */
+	if ((dprx_mode.msa.misc0 & DP_MSA_MISC0_FMT_M) == 0u) {
+		reg_wr_byte(DPRX_BLANK_R_HI, REG_FIELDS_OFF);
+		reg_wr_byte(DPRX_BLANK_G_HI, REG_FIELDS_OFF);
+		reg_wr_byte(DPRX_BLANK_B_HI, REG_FIELDS_OFF);
+	} else {
+		reg_wr_byte(DPRX_BLANK_R_HI, DPRX_BLANK_R_HI_DPF_BG_RED_YCC);
+		reg_wr_byte(DPRX_BLANK_G_HI, DPRX_BLANK_G_HI_DPF_BG_GRN_YCC);
+		reg_wr_byte(DPRX_BLANK_B_HI, DPRX_BLANK_B_HI_DPF_BG_BLU_YCC);
+	}
 }
 
 /* PLL input = the link clock; every write of the byte loads the PLL's codes */
@@ -474,25 +489,34 @@ static void strm_shown(uint8_t step)
 	dprx_mode.gen++;
 }
 
-/* RGB, of any depth: the one format the receiver hands on */
-static bool strm_rgb(void)
+/* RGB or YCbCr of any depth: what the receiver hands on, the policy refuses the rest */
+static bool strm_taken(void)
 {
-	return (dprx_mode.msa.misc0 & DP_MSA_MISC0_FMT_M) == 0u;
+	return (dprx_mode.msa.misc1 & DP_MSA_MISC1_Y_ONLY) == 0u;
+}
+
+/* the depth code for dp_clk_plan() */
+static uint8_t strm_depth(void)
+{
+	uint8_t depth = (uint8_t)(dprx_mode.msa.misc0 >> DP_MSA_MISC0_DEPTH_SHIFT);
+
+	if ((dprx_mode.msa.misc0 & DP_MSA_MISC0_FMT_M) == DP_MSA_MISC0_YCC422)
+		depth += DP_CLK_HALF;
+	return depth;
 }
 
 /*
  * dp_msa_check() of the description just read, and the numbers of its set-up in strm_clk: a stream
- * the receiver cannot make a timing for is refused with its reason (DP_MSA_MADE). Another format
- * needs no numbers, the policy refuses it (in_dp_policy_in()).
+ * the receiver cannot make a timing for is refused with its reason (DP_MSA_MADE). One component
+ * alone needs no numbers, the policy refuses it (in_dp_policy_in()).
  */
 static uint8_t strm_check(void)
 {
 	uint8_t why =
 		dp_msa_check(&dprx_mode.msa, dprx_mode.link_bw, dprx_mode.lanes, &dprx_mode.t);
 
-	if (why == DP_MSA_OK && strm_rgb() &&
-	    !dp_clk_plan(&dprx_mode.t, dprx_mode.link_bw,
-			 dprx_mode.msa.misc0 >> DP_MSA_MISC0_DEPTH_SHIFT, &strm_clk))
+	if (why == DP_MSA_OK && strm_taken() &&
+	    !dp_clk_plan(&dprx_mode.t, dprx_mode.link_bw, strm_depth(), &strm_clk))
 		return DP_MSA_MADE;
 	return why;
 }
@@ -500,7 +524,7 @@ static uint8_t strm_check(void)
 /* the set-up of the description just accepted (dprx_mode.t), up to the first look */
 static void strm_start(void)
 {
-	if (!strm_rgb()) {
+	if (!strm_taken()) {
 		strm_shown(STEP_DARK);
 		return;
 	}

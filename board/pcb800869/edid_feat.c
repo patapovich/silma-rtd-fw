@@ -20,8 +20,8 @@ const struct edid_feat CODE board_edid_feat[EDID_FEATS] = {
 	{
 		.at = 0x91u, /* after the video data block */
 		.len = 8u,
-		.flags = 0u,
-		/* HDR static metadata (gamma, PQ, HLG), colorimetry (BT.2020 RGB) */
-		.blk = { 0xE3, 0x06, 0x0D, 0x01, 0xE3, 0x05, 0x80, 0x00 },
+		.flags = 0x30u, /* YCbCr 4:4:4 and 4:2:2 */
+		/* HDR static metadata (gamma, PQ, HLG), colorimetry (BT.2020 RGB and YCbCr) */
+		.blk = { 0xE3, 0x06, 0x0D, 0x01, 0xE3, 0x05, 0xC0, 0x00 },
 	},
 };

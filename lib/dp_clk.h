@@ -79,12 +79,16 @@ struct dp_clk {
 	uint8_t vs_delay_hi;
 };
 
+/* a 4:2:2 stream in dp_clk_plan's depth code, the first number above the codes */
+#define DP_CLK_HALF 5u
+
 /**
  * dp_clk_plan() - the numbers of a stream
  * @t: the stream's timing: totals, active sizes, pixel clock
  * @link_bw: the DPCD 0x100 rate code of the trained link
  * @depth: the colour depth code of the attributes, MISC0 bits 7:5 (0-4 = 6, 8, 10, 12, 16 bits per
- *         component; no other code): only the V sync's delay depends on it
+ *         component; no other code), plus DP_CLK_HALF for YCbCr 4:2:2: only the V sync's delay
+ *         depends on it
  * @c: the result, filled only when the stream can be made
  *
  * Uses the shared division operands (lib/long_div.h).

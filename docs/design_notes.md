@@ -77,15 +77,17 @@ RTOS, and no work moves into a handler. The plan, the budgets and the stages are
   too. The V sync interrupts stay off:
   a tick is short against a frame, and no user of a frame edge gains from them (docs/event_path.md
   section 14).
+- The keys stay a poll, also in power saving (docs/event_path.md section 18).
 - Idle between the passes with the 1 ms tick running: design:idle.
-- Idle without a tick in power saving (planned): the 1 ms tick slowed or stopped and the core in PCON IDLE;
-  the wake comes from the key ADC threshold, the TMDS clock detector or a DDC / EDID interrupt
-  (BL-163, BL-164). PCON STOP is never used (it ends only by reset).
+- The 1 ms tick also runs in power saving, and so does the crystal (docs/event_path.md section 17). PCON STOP is
+  never used (it ends only by reset).
+- A pass walks the timers only when the nearest one is due (250 ms at the latest) and the services only
+  after a post. Both marks may be early, never late; a timer ends in the first pass after its time.
 
 ## idle: the core sleeps between main loop passes
 
 - A main loop pass that leaves nothing to do ends in PCON.IDL (kernel/idle.s): the core clock stops
-  until the next interrupt. Nothing to do means no pending event, no raw bit and no tick since the
+  until the next interrupt. Nothing to do means no event posted (k_posted), no raw bit and no tick since the
   start of the pass. The 1 ms tick is always on, so a wait is never longer than one tick, and a timer
   or a poll that is due comes no later than before.
 - The last look and the write of PCON.IDL are one section: interrupts off, look, interrupts on, and
@@ -503,7 +505,7 @@ See `docs/disp_states.md`.
   out (black is grey 16, white is 235). The setting (`spec/colour/range.tsv`): Auto (default), Limited, Full.
 - Auto follows the source: the AVI InfoFrame Q1:Q0 field when it says limited or full, else the default of the video
   format: VIC 0 (an IT timing) and VIC 1 (640x480) full, every other VIC limited. A DVI input (no AVI) is full; a DP
-  input follows the range bit of its stream attributes (MISC0 bit 3, `in_dp_limited()`). Silma's EDID has
+  input follows the range bit of its stream attributes (MISC0 bit 3, `in_dp_fmt()`). Silma's EDID has
   no video capability block, so a source may not send a non-zero Q (CTA-861): with today's EDID Auto mostly means
   "by the VIC". A new Q or VIC that means the other range is a format glitch (`design:glitch`), so it is published.
 - The expansion runs in the colour space conversion block of the display domain with the identity matrix plus one
@@ -529,7 +531,10 @@ See `docs/disp_states.md`.
 - The HDMI receiver fills it from the AVI InfoFrame: Y1:Y0 the format, C1:C0 and EC2:EC0 the matrix, YQ1:YQ0 the range
   (limited unless it says full). Without a colorimetry the lines of the picture decide: up to 576 BT.601, above it BT.709
   (CTA-861). Another value in any of these is a format glitch (`design:glitch`). 4:2:0 and the reserved code are refused
-  (`E_FMT_CS`); so is every deep colour code. A 4:2:2 source sends 12 bits in the same 24 without a depth code.
+  (`E_FMT_CS`); deep colour is `design:hdmi-deep`. A 4:2:2 source sends 12 bits in the same 24 without a depth code.
+- The DP receiver fills it from the stream attributes (`in_dp_fmt()`): MISC0 bits 2:1 the format, bit 4 the matrix
+  (BT.709, else BT.601), bit 3 the range of RGB. YCbCr is limited with bit 3 and without it: there the bit tells ITU-R from
+  xvYCC, which codes the same range. BT.2020 has no code in them.
 - The receiver puts Cr, Y, Cb on the lanes of R, G, B. That is the order the display side block takes and the one the
   RGB to YCbCr block makes for a Sharpness step, so with a YCbCr input that first block stays off and Sharpness
   finds luma on its lane.
@@ -541,11 +546,20 @@ See `docs/disp_states.md`.
 - 4:2:2: a block before the line buffer makes up Cb and Cr of every second pixel (P31.40); it is written only when the
   input changes. Cb and Cr both belong to the first pixel of a pair; the second gets the mean with the next pair,
   computed on 12 bits, and 8 bits of each go on.
-- The receiver's porch colour is black in YCbCr (`hdmirx_mac_porch_ycc()`), which RGB black is not (it is green).
-- The EDID of the HDMI input still declares RGB only; it may say YCbCr now that the picture is proven,
-  as a change of its own.
+  The HDMI word has the low bits of C on B; the DP receiver gives the whole C on R and B, and the same setting is right.
+- The receiver's porch colour is black in YCbCr (`hdmirx_mac_porch_ycc()`, `strm_timing()`), which RGB black is not (it is
+  green).
+- The EDID of the HDMI input declares YCbCr 4:4:4, 4:2:2 and BT.2020 YCbCr only with the setting HDR = On.
+  Every HDMI source has to send RGB, so without the declaration none is lost, and one that sends YCbCr anyway is shown. With it
+  some sources change over by themselves: the Linux driver amdgpu takes YCbCr 4:4:4 whenever the EDID has it. At 8 bits
+  that keeps 16.5 % of the RGB colours apart in limited range, 24.7 % in full range (computed over all of them, BT.709),
+  and 4:2:2 halves the colour detail too. HDR = On is for players and consoles, and BT.2020 often comes as YCbCr there:
+  its matrix and the HDR chain together give the computed picture.
 - Pro, every matrix and range in 4:4:4, two of them in 4:2:2, all 48 bits of the display CRC.
   The source sent 8 bits in the same 24 as RGB; no real YCbCr source (a console, a player) has been tried.
+- Proof over DP, 4:4:4 and 4:2:2 at 8, 10 and 12 bits, from a laptop's RGB symbols with only the
+  format bits changed. One size, 1280x720 as 4:2:2, was steady but not the computed
+  picture (OF-DP-10). No source that sends YCbCr itself has been tried; the USB-C EDID offers RGB only.
 
 ## dither: the D-domain dither on for a shown picture
 
@@ -624,6 +638,25 @@ See `docs/disp_states.md`.
   rows that hide. Its labels are words the info pages have already, so the only new tiles are
   `Timing`, `-` and `OK`. The word is "Unsupported", not "Not supported", for the tile pool too.
 
+## hdmi-deep: 10 and 12 bits per component at the HDMI input
+
+- A deep colour source sends 10 / 8 or 12 / 8 TMDS characters for a pixel, so the TMDS clock is no longer the pixel
+  clock. The receiver unpacks the stream on a path of its own and hands it on with a pixel clock the firmware makes from
+  the TMDS clock, by the generator a DP stream has (`spec/seq/rx_deep.tsv`). The ratio is exact, so
+  nothing tracks: PLL numbers and charge pump come from `lib/deep_clk.c`.
+- After the packets say 10 or 12 bits the verify starts the clock (`RXV_DEEP`), one PLL step a service tick, then looks at
+  the phase error flag. Only then the video path goes on and the measure starts. A clock that never fits is refused like a
+  depth Silma does not take (`E_FMT_DEPTH`), and not tried again until the link is lost. 16 bits stay refused, and
+  so does a depth code beside 4:2:2, which has none.
+- Everything that took the TMDS clock for the pixel clock asks `RX_PIXEL()`: the published pixel clock, the frame wait, the
+  measure clock's range and the glitch votes. The band row, the lane counters and the tracking window stay on the TMDS clock.
+- The line buffer keeps ten bits a component, as for a deeper DP stream; the dither takes them to the panel.
+- the path is in the DEBUG images with the bench studies on the RL6492 only (`lib/deep_image.h`), and no EDID
+  declares deep colour, until a board has shown such a picture (OF-HDR-DEPTH). A release image has not one byte of it.
+- A DP image would share the generator between its two inputs: the HDMI receiver verifies a source while the DP picture
+  runs, and its clock would take that one down. The clock may start there only once the receive path is the HDMI
+  input's. Not written: DP images refuse deep colour.
+
 ## input-verbs: one verb set for every input kind
 
 - BOARD_SPEC section 11 (design repository): one set of input verbs and codes (`ip/in/in.h`), so
@@ -635,10 +668,10 @@ See `docs/disp_states.md`.
 - The DP input (`ip/dp_rx/in_dp.c`, DP builds) is the first kind behind the verbs. The HDMI
   receiver moves behind them with the input service split (first DP picture, M4 beta-1), so the
   HDMI images stay byte for byte as they are until then.
-- Pixel formats: the DP input takes RGB at 6, 8, 10, 12 and 16 bits per component; the receiver
-  hands the scaler the high bits of a component in the same place at every depth. YCbCr gives the
-  HDMI receiver's code (`E_FMT_CS`) with the facts as sent, until the shared colour conversion is
-  there (open fact OF-DP-10). The line buffer keeps eight bits a component of an 8-bit source and
+- Pixel formats: the DP input takes RGB, YCbCr 4:4:4 and 4:2:2 at 6, 8, 10, 12 and 16 bits per
+  component; the receiver hands the scaler the high bits of a component in the same place at every
+  depth. One component alone gives the HDMI receiver's code (`E_FMT_CS`) with the facts as sent.
+  YCbCr goes through the conversion of the HDMI input (`design:ycc`). The line buffer keeps eight bits a component of an 8-bit source and
   ten of a deeper one; the dither brings the two more to the 8-bit panel. At 30
   bits a pixel the buffer holds a fifth fewer pixels.
 - The delay of a height scale-up: the display starts 2.6 input lines after the capture, at both depths. Later
@@ -647,7 +680,7 @@ See `docs/disp_states.md`.
   the room move with that, and the delay by 0.7 of it: 2.28 to 2.91 lines. One fixed number did not fit all
   inputs of 1920 pixels a line: 2.46 was too short for one, 2.56 too long for another.
 - The EDID of the USB-C input names ten bits (EDID 1.4, `spec/edid_m0.md`); the HDMI
-  input's names no deep colour.
+  input's names no deep colour (`design:hdmi-deep`).
 - The DP service decides each new description once (the record's change count) and keeps the
   verdict for the debug port; the display path takes it with the input service split.
 
@@ -857,13 +890,14 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
 - **Frame-synced writes (BL-255)**: the matrix enable takes effect at once, so a write in the middle
   of a frame shows one torn frame, a horizontal stripe at a varying line; the
   pattern generator level is taken at a frame start. A stage change therefore loads its table at once
-  (the matrix port holds it behind the apply flag, taken at the next frame start) and writes the
+  (the matrix port holds it behind the apply flag, taken at the next display enable stop, but only while the input
+  gamma is off: with it on every byte acts as it is written, and the scale always does) and writes the
   enable in the vertical blank right after a display enable stop,
   sought with bounded waits (`scaler_blank_enter()`, 4 ms, a pass at a time, as the OSD fades), at
   once when no fresh stop comes for 200 ms (no frames, nobody sees it; or every stop came late, which can tear). The apply flag set in that blank is
   taken a frame later than the enable, so with the stage off the scale and the
   flag are written with the load and only the enable waits; with it on all three wait (one clean
-  frame of the old table, then the new). Tables without a second buffer
+  frame of the old table, with the new scale if that differs, then the new). Tables without a second buffer
   (input gamma, output gamma) are turned off in one blank, loaded, and turned on in the next: one
   whole frame without the stage, none torn. The gain / offset port has no second buffer either:
   every byte acts at the next pixel (OF-COLOUR-CB-ORDER), so the codes of
@@ -1101,7 +1135,7 @@ The panel shows SDR only. `spec/video/hdr.md` holds the setting, the InfoFrame f
 points (OF-HDR-SLOT, OF-HDR-DEPTH).
 
 - **Off by default**: with Off the EDID declares no HDR, so a source sends SDR and nothing else changes.
-- **On = tone map**: the EDID declares PQ and HLG and BT.2020; the receiver reads the DRM InfoFrame and the AVI
+- **On = tone map**: the EDID declares PQ, HLG, BT.2020 and YCbCr; the receiver reads the DRM InfoFrame and the AVI
   colorimetry; while the source says PQ or HLG the colour service loads a computed tone-map table into the output
   gamma table and a BT.2020 -> panel matrix (design:colour). The panel's luminance goes into the EDID only from a
   meter reading.

@@ -283,22 +283,21 @@ static void set_vcp(void)
 static uint8_t timing(void)
 {
 	/* one 32-bit step per statement in XDATA scratch: no SDCC spill bytes in IRAM */
-	ddcci.st = 0u;
+	ddcci.st = svc_hdmi_ddcci_state();
 	ddcci.h = 0u;
 	ddcci.v = 0u;
-	ddcci.vf.tot = svc_in.t.h_total;
-	ddcci.vf.tot *= svc_in.t.v_total;
-	if (ddcci.vf.tot == 0u || svc_in.t.pixel_khz == 0u) {
-		ddcci.st = MCCS_TIMING_UNSTABLE;
-	} else {
+	if ((ddcci.st & MCCS_TIMING_UNSTABLE) == 0u) {
+		ddcci.vf.tot = svc_in.t.h_total;
+		ddcci.vf.tot *= svc_in.t.v_total;
 		ddcci.vf.num = svc_in.t.pixel_khz;
 		ddcci.v = mccs_vfreq(&ddcci.vf);
 		ddcci.vf.num = svc_in.t.pixel_khz;
 		ddcci.vf.num *= MCCS_HZ10_PER_KHZ;
 		ddcci.h = (uint16_t)(ddcci.vf.num / svc_in.t.h_total);
-		if ((svc_in.t.polarity & VIDEO_HSYNC_POSITIVE) != 0u)
+		/* the source's signs, not @t's: over HDMI those are the DE-made syncs' */
+		if ((svc_in.src_polarity & VIDEO_HSYNC_POSITIVE) != 0u)
 			ddcci.st |= MCCS_TIMING_HSYNC_POS;
-		if ((svc_in.t.polarity & VIDEO_VSYNC_POSITIVE) != 0u)
+		if ((svc_in.src_polarity & VIDEO_VSYNC_POSITIVE) != 0u)
 			ddcci.st |= MCCS_TIMING_VSYNC_POS;
 	}
 	return mccs_reply_timing(ddcci.out, ddcci.st, ddcci.h, ddcci.v);
