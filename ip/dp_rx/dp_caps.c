@@ -32,6 +32,9 @@ static void caps_port_at(uint8_t hi, uint8_t mid, uint8_t lo)
 	reg_wr(DPRX_DPCD_ADDR_LO_REG, lo);
 }
 
+/* the table is in the DPCD memory, so the receiver has its power */
+static uint8_t XDATA caps_loaded;
+
 #if SILMA_DEBUG
 /* DPCD 0x68028-0x68029 (HDCP capability and status) as found before the table's load */
 static uint8_t XDATA dp_hdcp[2];
@@ -60,6 +63,7 @@ void dprx_caps_load(void) BANKED
 	uint8_t n;
 
 	dbg_hdcp();
+	caps_loaded = 1u;
 	for (n = *s; n != 0u; n = *s) {
 		caps_port_at(s[RUN_HI], s[RUN_MID], s[RUN_LO]);
 		s += RUN_HEAD;
@@ -67,6 +71,40 @@ void dprx_caps_load(void) BANKED
 			reg_wr(DPRX_DPCD_DATA_REG, *s);
 			s++;
 		}
+	}
+}
+
+/*
+ * What an HDR source reads more than the table says: revision 1.4 in the extended capabilities,
+ * which its field in 0x000E makes count, and the colour format of the VSC packet. Some
+ * sources ask for the last cell only from revision 1.4 on. The revision at 0x0000 stays 1.2, as
+ * DP 1.4 wants it. Without HDR the values are the table's (spec/dp/dpcd_caps.tsv).
+ */
+static const struct {
+	uint8_t mid;
+	uint8_t lo;
+	uint8_t off;
+	uint8_t on;
+} CODE caps_hdr[] = {
+	{ HI8(DPCD_FEATURES), LO8(DPCD_FEATURES), 0u, DPCD_FEATURE_VSC_COLOUR },
+	{ HI8(DPCD_EXT_REV), LO8(DPCD_EXT_REV), DPCD_REV_1_2, DPCD_REV_1_4 },
+	{ HI8(DPCD_EXT_TRAINING_AUX_RD), LO8(DPCD_EXT_TRAINING_AUX_RD), 0u, DPCD_EXT_CAP_PRESENT },
+	{ HI8(DPCD_TRAINING_AUX_RD), LO8(DPCD_TRAINING_AUX_RD), 0u, DPCD_EXT_CAP_PRESENT },
+};
+
+void dprx_caps_hdr(uint8_t on)
+{
+	uint8_t i;
+	uint8_t v;
+
+	if (caps_loaded == 0u)
+		return;
+	for (i = 0u; i < ARRAY_LEN(caps_hdr); i++) {
+		caps_port_at(0u, caps_hdr[i].mid, caps_hdr[i].lo);
+		v = caps_hdr[i].off;
+		if (on != 0u)
+			v = caps_hdr[i].on;
+		reg_wr(DPRX_DPCD_DATA_REG, v);
 	}
 }
 

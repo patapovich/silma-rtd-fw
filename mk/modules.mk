@@ -2724,6 +2724,8 @@ CSRCS := \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_audio.c \
+	ip/dp_rx/dp_sdp.c \
+	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_stream.c \
 	ip/dp_rx/dp_lane.c \
 	ip/dp_rx/in_dp.c \
@@ -2801,7 +2803,8 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
-	ip/dpll/dpll_fit.c
+	ip/dpll/dpll_fit.c \
+	lib/mccs_caps.c
 BANK3_SRCS := \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
@@ -2826,6 +2829,7 @@ BANK5_SRCS := \
 	lib/cdr_learn.c \
 	svc/svc_hdmi_pwr.c \
 	lib/info_calc.c \
+	ip/edp/edp_stream.c \
 	ip/scaler/scaler.c \
 	svc/svc_disp_pic.c \
 	ip/colour/sharp.c \
@@ -2842,13 +2846,14 @@ BANK6_SRCS := \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	svc/svc_hdmi_glitch.c \
-	lib/panel_facts.c \
+	ip/colour/csc.c \
 	ip/colour/sathue.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
 	lib/mccs.c \
 	svc/svc_set.c \
+	svc/svc_vcp.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
 	ip/dp_rx/in_dp.c \
@@ -2871,16 +2876,15 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
-	ip/edp/edp_stream.c \
-	ip/colour/csc.c \
+	lib/panel_facts.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
-	svc/svc_vcp.c \
 	svc/svc_calib.c \
-	lib/mccs_caps.c \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	ip/dp_rx/dp_audio.c \
+	ip/dp_rx/dp_sdp.c \
+	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_stream.c \
 	lib/dp_clk.c \
 	ip/ddc/ddc_dp.c \
@@ -3029,6 +3033,8 @@ CSRCS := \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_audio.c \
+	ip/dp_rx/dp_sdp.c \
+	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_stream.c \
 	ip/dp_rx/dp_lane.c \
 	ip/dp_rx/in_dp.c \
@@ -3103,7 +3109,8 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
-	ip/dpll/dpll_fit.c
+	ip/dpll/dpll_fit.c \
+	lib/mccs_caps.c
 BANK3_SRCS := \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
@@ -3128,6 +3135,7 @@ BANK5_SRCS := \
 	lib/cdr_learn.c \
 	svc/svc_hdmi_pwr.c \
 	lib/info_calc.c \
+	ip/edp/edp_stream.c \
 	ip/scaler/scaler.c \
 	svc/svc_disp_pic.c \
 	ip/colour/sharp.c \
@@ -3144,13 +3152,14 @@ BANK6_SRCS := \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	svc/svc_hdmi_glitch.c \
-	lib/panel_facts.c \
+	ip/colour/csc.c \
 	ip/colour/sathue.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
 	lib/mccs.c \
 	svc/svc_set.c \
+	svc/svc_vcp.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
 	ip/dp_rx/in_dp.c \
@@ -3173,16 +3182,15 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
-	ip/edp/edp_stream.c \
-	ip/colour/csc.c \
+	lib/panel_facts.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
-	svc/svc_vcp.c \
 	svc/svc_calib.c \
-	lib/mccs_caps.c \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	ip/dp_rx/dp_audio.c \
+	ip/dp_rx/dp_sdp.c \
+	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_stream.c \
 	lib/dp_clk.c \
 	ip/ddc/ddc_dp.c \
@@ -5533,6 +5541,8 @@ CSRCS := \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_audio.c \
+	ip/dp_rx/dp_sdp.c \
+	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_stream.c \
 	ip/dp_rx/dp_lane.c \
 	ip/dp_rx/in_dp.c \
@@ -5608,7 +5618,8 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
-	ip/dpll/dpll_fit.c
+	ip/dpll/dpll_fit.c \
+	lib/mccs_caps.c
 BANK3_SRCS := \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
@@ -5633,6 +5644,7 @@ BANK5_SRCS := \
 	lib/cdr_learn.c \
 	svc/svc_hdmi_pwr.c \
 	lib/info_calc.c \
+	ip/edp/edp_stream.c \
 	ip/scaler/scaler.c \
 	svc/svc_disp_pic.c \
 	ip/colour/sharp.c \
@@ -5649,13 +5661,14 @@ BANK6_SRCS := \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	svc/svc_hdmi_glitch.c \
-	lib/panel_facts.c \
+	ip/colour/csc.c \
 	ip/colour/sathue.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
 	lib/mccs.c \
 	svc/svc_set.c \
+	svc/svc_vcp.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
 	ip/dp_rx/in_dp.c \
@@ -5678,16 +5691,15 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
-	ip/edp/edp_stream.c \
-	ip/colour/csc.c \
+	lib/panel_facts.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
-	svc/svc_vcp.c \
 	svc/svc_calib.c \
-	lib/mccs_caps.c \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	ip/dp_rx/dp_audio.c \
+	ip/dp_rx/dp_sdp.c \
+	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_stream.c \
 	lib/dp_clk.c \
 	ip/ddc/ddc_dp.c \

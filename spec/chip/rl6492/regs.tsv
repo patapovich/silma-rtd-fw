@@ -4860,7 +4860,8 @@ PB6.02.comp_format	B6	0xB602		DPRX_MSA_MISC0	comp_format	2:1	RO	0x00								m4		
 PB6.02.sync_clk_en	B6	0xB602		DPRX_MSA_MISC0	sync_clk_en	0:0	RO	0x00								m4		block DP-SEC, prio M4 draft
 PB6.03	B6	0xB603		DPRX_MSA_MISC1		7:0	-	0x00					MSA MISC1 as received: Y-only, stereo video, vertical total odd / even			m4		block DP-SEC, prio M4 draft (spec/dp/README.md); field layout of RTD2797UPM, agreement 12/14
 PB6.03.y_only_en	B6	0xB603		DPRX_MSA_MISC1	y_only_en	7:7	RO	0x00								m4		block DP-SEC, prio M4 draft
-PB6.03.misc1_rsv	B6	0xB603		DPRX_MSA_MISC1	misc1_rsv	6:3	RO	0x00								m4		block DP-SEC, prio M4 draft
+PB6.03.vsc_colour	B6	0xB603		DPRX_MSA_MISC1	vsc_colour	6:6	RO	0x00					1 = the colour format is in the VSC packet, MISC0 does not count (DP 1.4)			m4		block DP-SEC, prio M4 draft
+PB6.03.misc1_rsv	B6	0xB603		DPRX_MSA_MISC1	misc1_rsv	5:3	RO	0x00								m4		block DP-SEC, prio M4 draft
 PB6.03.stereo_video_attr	B6	0xB603		DPRX_MSA_MISC1	stereo_video_attr	2:1	RO	0x00								m4		block DP-SEC, prio M4 draft
 PB6.03.vtt_even	B6	0xB603		DPRX_MSA_MISC1	vtt_even	0:0	RO	0x00								m4		block DP-SEC, prio M4 draft
 PB6.08	B6	0xB608		DPRX_MSA_HTOTAL_HI		7:0	-	0x00					MSA horizontal total as received, byte 0 of 2 (order: belief, lower address = high byte)			m4		block DP-SEC, prio M4 draft (spec/dp/README.md); field layout of RTD2797UPM, agreement 14/14
@@ -4944,6 +4945,24 @@ PB6.2B.rs_err1	B6	0xB62B		DPRX_SDP_RS	rs_err1	3:3	W1C	0x00					one error found		
 PB6.2B.rs_err2	B6	0xB62B		DPRX_SDP_RS	rs_err2	2:2	W1C	0x00					two errors found			m5	W 1 at the set-up	block DP-AUDIO, milestone MA
 PB6.2B.rs_err2_enh_mode	B6	0xB62B		DPRX_SDP_RS	rs_err2_enh_mode	1:1	RW	0x00					after one error the rest of the packet counts as bad			m5	W 1	block DP-AUDIO, milestone MA
 PB6.2B.rs_err2_mode	B6	0xB62B		DPRX_SDP_RS	rs_err2_mode	0:0	RW	0x00					after two errors the rest of the packet counts as bad			m5	W 1	block DP-AUDIO, milestone MA
+PB6.2C	B6	0xB62C		DPRX_SDP_SLOT0_TYPE		7:0	-	0x00					packet type kept in packet slot 0		hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.2C.pt0	B6	0xB62C		DPRX_SDP_SLOT0_TYPE	pt0	7:0	RW	0x00	NONE=0x00;DRM=0x87				type byte (HB1) of the packets the slot takes		hdr	W DRM while the setting HDR is On		block DP-SDP, design:hdr; OF-DP-SDP
+PB6.2D	B6	0xB62D		DPRX_SDP_SLOT1_TYPE		7:0	-	0x00					packet type kept in packet slot 1		hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.2D.pt1	B6	0xB62D		DPRX_SDP_SLOT1_TYPE	pt1	7:0	RW	0x00					as slot 0; not used by Silma		hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.2E	B6	0xB62E		DPRX_SDP_IRQ		7:0	-	0x00					packet slots: interrupt enables, the third slot's flag		hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.2E.irq_en	B6	0xB62E		DPRX_SDP_IRQ	irq_en	7:2	RW	0x00					interrupts of the received and the change flags		hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.2E.rcv2	B6	0xB62E		DPRX_SDP_IRQ	rcv2	1:1	W1C	0x00					a packet of slot 2 came		hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.2F	B6	0xB62F		DPRX_SDP_FLAGS		7:0	-	0x00					packet slots: a packet came, its bytes changed		hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.2F.rcv1	B6	0xB62F		DPRX_SDP_FLAGS	rcv1	7:7	W1C	0x00					a packet of slot 1 came		hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.2F.rcv0	B6	0xB62F		DPRX_SDP_FLAGS	rcv0	6:6	W1C	0x00	CLEAR=1				a packet of slot 0 came		hdr	R, W 1 while the setting HDR is On		block DP-SDP, design:hdr; OF-DP-SDP
+PB6.2F.chg	B6	0xB62F		DPRX_SDP_FLAGS	chg	5:0	RO	0x00					change flags of the packets		hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.30	B6	0xB630		DPRX_SDP_ADDR		7:0	-	0x00					address of the packet memory		hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.30.adr	B6	0xB630		DPRX_SDP_ADDR	adr	7:0	RW	0x00							hdr	W before each read of DPRX_SDP_DATA		block DP-SDP, design:hdr; OF-DP-SDP
+PB6.31	B6	0xB631		DPRX_SDP_DATA		7:0	-	0x00					packet memory: the byte at DPRX_SDP_ADDR		hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.31.dat	B6	0xB631		DPRX_SDP_DATA	dat	7:0	RO	0x00							hdr	R by the rows of its addresses		block DP-SDP, design:hdr; OF-DP-SDP
+PB6.31[21].byte	B6	0xB631	0x21	DPRX_SDP_DRM_VERSION	byte	7:0	RO	-	V1=0x01				packet slot 0, data byte 0, the version of the DRM InfoFrame		hdr	R while the setting HDR is On		block DP-SDP, design:hdr; OF-DP-SDP
+PB6.31[22].byte	B6	0xB631	0x22	DPRX_SDP_DRM_LENGTH	byte	7:0	RO	-	BYTES=0x1A				packet slot 0, data byte 1, its length		hdr	R while the setting HDR is On		block DP-SDP, design:hdr; OF-DP-SDP
+PB6.31[23].eotf	B6	0xB631	0x23	DPRX_SDP_DRM_EOTF	eotf	2:0	RO	-	SDR=0x0;GAMMA=0x1;PQ=0x2;HLG=0x3				packet slot 0, data byte 2, the transfer function of the picture; 4-7 reserved		hdr	R while the setting HDR is On		block DP-SDP, design:hdr; OF-DP-SDP
 PB6.36	B6	0xB636		DPRX_SEC_STATUS		7:0	-	0x00					change flags: VB-ID bits, stream attributes, audio channel count, audio type, 3D stereo packet					block DP-SEC, prio M4 draft (spec/dp/README.md); field layout of RTD2797UPM, agreement 13/13
 PB6.36.vbid4_chg	B6	0xB636		DPRX_SEC_STATUS	vbid4_chg	7:7	RO	0x00										block DP-SEC, prio M4 draft
 PB6.36.vbid3_chg	B6	0xB636		DPRX_SEC_STATUS	vbid3_chg	6:6	RO	0x00										block DP-SEC, prio M4 draft
@@ -4989,6 +5008,24 @@ PB6.3B.irq_by_vbid2_en	B6	0xB63B		DPRX_SEC_IRQ_EN1	irq_by_vbid2_en	3:3	RW	0x00		
 PB6.3B.irq_by_abuf_ovf_en	B6	0xB63B		DPRX_SEC_IRQ_EN1	irq_by_abuf_ovf_en	2:2	RW	0x00										block DP-SEC, prio M4 draft
 PB6.3B.irq_by_abuf_udf_en	B6	0xB63B		DPRX_SEC_IRQ_EN1	irq_by_abuf_udf_en	1:1	RW	0x00										block DP-SEC, prio M4 draft
 PB6.3B.irq_by_atype_en	B6	0xB63B		DPRX_SEC_IRQ_EN1	irq_by_atype_en	0:0	RW	0x00										block DP-SEC, prio M4 draft
+PB6.3C	B6	0xB63C		DPRX_SDP_RESET		7:0	-	0x00					reset of the packet registers		hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.3C.avi	B6	0xB63C		DPRX_SDP_RESET	avi	7:7	RW	0x00							hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.3C.aud	B6	0xB63C		DPRX_SDP_RESET	aud	6:6	RW	0x00							hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.3C.mpg	B6	0xB63C		DPRX_SDP_RESET	mpg	5:5	RW	0x00							hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.3C.slot0	B6	0xB63C		DPRX_SDP_RESET	slot0	4:4	RW	0x00							hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.3C.vsc	B6	0xB63C		DPRX_SDP_RESET	vsc	3:3	RW	0x00					1 = the registers of the VSC packet are held at 0		hdr	W 1, 0 at every new link		block DP-SDP, design:hdr; OF-DP-SDP
+PB6.3C.slot2	B6	0xB63C		DPRX_SDP_RESET	slot2	2:2	RW	0x00							hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.3C.slot1	B6	0xB63C		DPRX_SDP_RESET	slot1	1:1	RW	0x00							hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.3E	B6	0xB63E		DPRX_SDP_STORE		7:0	-	0x00					packet slots whose packets go to the packet memory		hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.3E.slot2_en	B6	0xB63E		DPRX_SDP_STORE	slot2_en	6:6	RW	0x00							hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.3E.slot1_en	B6	0xB63E		DPRX_SDP_STORE	slot1_en	5:5	RW	0x00							hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.3E.slot0_en	B6	0xB63E		DPRX_SDP_STORE	slot0_en	4:4	RW	0x00					1 = the packets of slot 0 are kept		hdr	W 1 while the setting HDR is On		block DP-SDP, design:hdr; OF-DP-SDP
+PB6.46	B6	0xB646		DPRX_VSC_FORMAT		7:0	-	0x00					VSC packet as received, data byte 16: the colour format of the stream		hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.46.encoding	B6	0xB646		DPRX_VSC_FORMAT	encoding	7:4	RO	0x00	RGB=0;YCC444=1;YCC422=2;YCC420=3;Y_ONLY=4;RAW=5				pixel encoding		hdr	R while MISC1 says the format is there		block DP-SDP, design:hdr; OF-DP-SDP
+PB6.46.colorimetry	B6	0xB646		DPRX_VSC_FORMAT	colorimetry	3:0	RO	0x00	BT601=0;BT709=1;BT2020C=6;BT2020=7				colorimetry of YCbCr; RGB has codes of its own		hdr	R with encoding		block DP-SDP, design:hdr; OF-DP-SDP
+PB6.47	B6	0xB647		DPRX_VSC_DEPTH		7:0	-	0x00					VSC packet as received, data byte 17: range and depth		hdr			block DP-SDP, design:hdr; OF-DP-SDP
+PB6.47.range	B6	0xB647		DPRX_VSC_DEPTH	range	7:7	RO	0x00	FULL=0;CTA=1				range of the component codes		hdr	R with encoding		block DP-SDP, design:hdr; OF-DP-SDP
+PB6.47.bpc	B6	0xB647		DPRX_VSC_DEPTH	bpc	2:0	RO	0x00	B6=0;B8=1;B10=2;B12=3;B16=4				bits per component, the codes of MISC0		hdr	R with encoding		block DP-SDP, design:hdr; OF-DP-SDP
 PB6.50	B6	0xB650		DPRX_AUD_DET		7:0	-	0x83					sample rate detector: enable, counting window, groups			m5		block DP-AUDIO, milestone MA
 PB6.50.afreq_det	B6	0xB650		DPRX_AUD_DET	afreq_det	7:7	RW	0x01					1 = detector on (the reset state)			m5	W 0 for the set-up, then 1	block DP-AUDIO, milestone MA
 PB6.50.freq_change_int_en	B6	0xB650		DPRX_AUD_DET	freq_change_int_en	6:6	RW	0x00								m5		block DP-AUDIO, milestone MA

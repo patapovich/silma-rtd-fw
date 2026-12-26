@@ -101,7 +101,8 @@ sets both back to 50. Saturation 0 is a grey picture, 100 is 1.5 times the chrom
 
 A host stores one output curve for each channel in the monitor: 256 points of 16 bits (`svc/svc_calib.c`; the flash side is `spec/settings/README.md`
 "Calibration sectors"). In the images with the user colours, on a board whose flash table has the two sectors (PCB800869); only these list 73, 74 and the
-14 code 0C in their capabilities (`vcp.tsv` image = calib). only; no bench run.
+14 code 0C in their capabilities (`vcp.tsv` image = calib). On the board: four tables sent, read back and shown, each
+with the display CRCs computed before the run.
 
 | message (payload) | answer |
 |---|---|

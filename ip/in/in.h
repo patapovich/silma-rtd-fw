@@ -145,6 +145,13 @@ uint8_t in_dp_lock_step(void);
 void in_dp_defer(void);
 
 /**
+ * in_dp_link_end() - the link of now does not count any more: the source is told HPD low
+ *
+ * Context: main, after in_dp_answer().
+ */
+void in_dp_link_end(void);
+
+/**
  * in_dp_status() - how far the input got
  *
  * Context: main.

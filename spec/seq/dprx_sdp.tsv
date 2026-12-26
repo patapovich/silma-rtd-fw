@@ -1,0 +1,16 @@
+step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
+1	NOTE	-	-	-	-	const	block: the HDR packet of a DisplayPort source (design:hdr, spec/video/hdr.md "Over DisplayPort"); writer ip/dp_rx/dp_sdp.c, one look every PKT_WATCH_MS by svc/svc_dp_hdr.c	DP images with the setting HDR; nothing else writes the packet slots	-	-	main	-	-	-
+2	NOTE	-	-	-	-	const	verb dprx_sdp_hdr: the transfer function, only while the setting HDR is On	steps 3-5 only when the slot does not take the packet yet (the first look, a reset of the receiver): no packet then, this look does not count	-	-	main	-	-	-
+3	W	PB6:0xB62C	-	0x87	-	const	DPRX_SDP_SLOT0_TYPE = the type byte of the DRM InfoFrame	with 0 here nothing came from the same source	-	-	main	PB6.2C	-	-
+4	RMW	PB6:0xB63E	0x10	0x10	-	const	DPRX_SDP_STORE.slot0_en: the slot's packets go to the packet memory	the bytes were read with the bit at 1; what it does at 0 is open (OF-DP-SDP)	-	-	main	PB6.3E.slot0_en	-	-
+5	W	PB6:0xB62F	-	0x40	-	const	DPRX_SDP_FLAGS.rcv0 clear (W1C)	bit 7 (slot 1) written 0	-	-	main	PB6.2F	-	-
+6	R	PB6:0xB62F	0x40	-	-	const	DPRX_SDP_FLAGS.rcv0 = a packet of slot 0 came since the last look; 0: no packet, no step below	-	-	-	main	PB6.2F.rcv0	-	-
+7	W	PB6:0xB62F	-	0x40	-	const	rcv0 clear before the packet memory is read	a packet that comes during the read is seen by the next look too	-	-	main	PB6.2F	-	-
+8	NOTE	-	-	-	-	const	packet memory by address (DPRX_SDP_ADDR) and data (DPRX_SDP_DATA): 0x21 version 1, 0x22 length 26, 0x23 bits 2:0 the transfer function	0x21 is the packet's data byte 0; another version or length: no packet; the memory keeps the last packet, so only the flag says that one came	-	-	main	PB6.31	-	-
+9	NOTE	-	-	-	-	const	2 = PQ, 3 = HLG, another value or no packet for HDR_KEEP_MS (spec/video/rx_timing.tsv hdr_keep) = SDR; a change goes to svc_in_dp.hdr, for a shown DP input to svc_in.hdr and EV_SET_PICTURE	no glitch and no black; not while the stream is away or HPD is told low: the source trains then, and tables that change hold the answers to it up	-	-	main	-	-	-
+10	NOTE	-	-	-	-	const	verb dprx_sdp_forget: with the setting Off, and for an input that is lost	its last packet is not the next source's	-	-	main	-	-	-
+11	W	PB6:0xB62C	-	0x00	-	const	DPRX_SDP_SLOT0_TYPE = none: steps 3-5 come first at the next dprx_sdp_hdr	-	-	-	main	PB6.2C	-	-
+12	NOTE	-	-	-	-	const	verb dprx_stream_drop: a new link setting; writer ip/dp_rx/dp_stream.c, every DP image	the registers of the VSC packet keep the last packet when no more come	-	-	main	-	-	-
+13	RMW	PB6:0xB63C	0x08	0x08	-	const	DPRX_SDP_RESET.vsc = 1: the registers of the VSC packet to 0	-	-	-	main	PB6.3C.vsc	-	-
+14	RMW	PB6:0xB63C	0x08	0x00	-	const	DPRX_SDP_RESET.vsc = 0: the next packet fills them again	-	-	-	main	PB6.3C.vsc	-	-
+15	NOTE	-	-	-	-	const	with MISC1 bit 6: DPRX_VSC_FORMAT (data byte 16: encoding, colorimetry) and DPRX_VSC_DEPTH (data byte 17: range, bits per component) in place of the format in MISC0; both 0 = no packet, MISC0 stands	misc_read(), before the checks of dprx_mac_msa; 06 01 for BT.2020 RGB at 8 bits, 06 02 at 10	-	-	main	PB6.46	-	-

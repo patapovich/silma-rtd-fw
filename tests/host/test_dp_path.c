@@ -36,6 +36,7 @@ static uint8_t fifo_faults;      /* the video FIFO's flags after a clear */
 
 static volatile uint8_t *model(uint16_t a);
 static void popup(void);
+static volatile uint8_t *sdp_flags(void);
 #define REG8(a) (*model((uint16_t)(a)))
 
 #include "port/compiler.h"
@@ -54,6 +55,11 @@ static void popup(void);
 #include "ip/ddc/ddc_dp.c"
 #include "board.h" /* board_edid */
 #include "svc/svc_dp.c"
+#include "ip/dp_rx/dp_sdp.c"
+#include "svc/svc_dp_hdr.c"
+
+static unsigned int n_vsc_reset; /* accesses of the packet registers' reset */
+static uint8_t sdp_mem[0x100];   /* the packet memory behind its address and data port */
 
 static volatile uint8_t *model(uint16_t a)
 {
@@ -83,11 +89,52 @@ static volatile uint8_t *model(uint16_t a)
 	case DPRX_DPCD_DATA_REG:
 		return &dpcd[(uint16_t)(((uint16_t)regs[DPRX_DPCD_ADDR_MID_REG] << 8) +
 					regs[DPRX_DPCD_ADDR_LO_REG] + dpcd_at++)];
+	case DPRX_SDP_DATA_REG:
+		return &sdp_mem[regs[DPRX_SDP_ADDR_REG]];
+	case DPRX_SDP_FLAGS_REG:
+		return sdp_flags();
+	case DPRX_SDP_RESET_REG:
+		n_vsc_reset++;
+		regs[DPRX_VSC_FORMAT_REG] = 0u;
+		regs[DPRX_VSC_DEPTH_REG] = 0u;
+		return &regs[a];
 	default:
 		if (a >= DPRX_MSA_MISC0_REG && a <= DPRX_MSA_NVID_LO_REG)
 			popup();
 		return &regs[a];
 	}
+}
+
+/*
+ * The packet slot 0: a packet of the slot's type goes to the memory and sets the received flag
+ * while the slot is stored. The access after a flag read as 1 is the clear (write 1), as the
+ * DPCD write flags above.
+ */
+static bool sdp_rcv;  /* the received flag */
+static bool sdp_read; /* it was read as 1 */
+static uint8_t sdp_cell;
+
+static volatile uint8_t *sdp_flags(void)
+{
+	if (sdp_read) {
+		sdp_read = false;
+		sdp_rcv = false;
+	} else {
+		sdp_read = sdp_rcv;
+	}
+	sdp_cell = sdp_read ? DPRX_SDP_FLAGS_RCV0_MASK : 0u;
+	return &sdp_cell;
+}
+
+/* one DRM InfoFrame of the source: @eotf 0 SDR, 2 PQ, 3 HLG */
+static void sdp_drm(uint8_t version, uint8_t len, uint8_t eotf)
+{
+	if (regs[DPRX_SDP_SLOT0_TYPE_REG] != 0x87u || (regs[DPRX_SDP_STORE_REG] & 0x10u) == 0u)
+		return;
+	sdp_mem[0x21] = version;
+	sdp_mem[0x22] = len;
+	sdp_mem[0x23] = eotf;
+	sdp_rcv = true;
 }
 
 /*
@@ -315,11 +362,27 @@ uint8_t pd_sink_dp(uint8_t XDATA *pin)
 	return PD_DP_CONFIGURED;
 }
 
+static unsigned int n_pic; /* EV_SET_PICTURE posts */
+
 /* the look asked of the HDMI receiver at an attach (test_svc_dp.c) */
 void k_post(uint8_t svc, uint8_t ev)
 {
-	(void)svc;
-	(void)ev;
+	if (svc == SVC_SET && ev == EV_SET_PICTURE)
+		n_pic++;
+}
+
+struct svc_in_timing XDATA svc_in;
+static uint8_t set_hdr; /* the setting HDR */
+static uint8_t named;   /* the input the OSD names */
+
+uint8_t svc_set_get(uint8_t id)
+{
+	return id == SV_HDR ? set_hdr : 0u;
+}
+
+uint8_t svc_input_named(void)
+{
+	return named;
 }
 
 void svc_input_pass(void)
@@ -1154,12 +1217,170 @@ static void test_stream_way(void)
 	EXPECT(strm.step == STEP_ON, "FIFO well: the picture (step %u)", strm.step);
 }
 
+/* the MISC bytes as the source's attributes and its VSC packet (DP 1.4) give them */
+static void misc_is(uint8_t misc1, uint8_t db16, uint8_t db17, uint8_t want0, uint8_t want1)
+{
+	regs[DPRX_MSA_MISC0_REG] = 0x20u;
+	regs[DPRX_MSA_MISC1_REG] = misc1;
+	regs[DPRX_VSC_FORMAT_REG] = db16;
+	regs[DPRX_VSC_DEPTH_REG] = db17;
+	regs[DPRX_MSA_CTRL_REG] = 0u;
+	misc_read();
+	EXPECT(misc[0] == want0 && misc[1] == want1,
+	       "VSC %02X %02X, MISC1 %02X: %02X %02X, not %02X %02X", db16, db17, misc1, misc[0],
+	       misc[1], want0, want1);
+}
+
+/* a new link: the format of the packet before it is gone, the reset is not left on */
+static void test_vsc_reset(void)
+{
+	start(1000u);
+	misc_is(0x40u, 0x06u, 0x02u, 0x40u, 0x40u);
+	n_vsc_reset = 0u;
+	regs[DPRX_SDP_RESET_REG] = 0u;
+	dprx_stream_drop();
+	EXPECT(n_vsc_reset != 0u && (regs[DPRX_SDP_RESET_REG] & DPRX_SDP_RESET_VSC_MASK) == 0u,
+	       "%u accesses, left at %02X", n_vsc_reset, regs[DPRX_SDP_RESET_REG]);
+	misc_is(0x40u, regs[DPRX_VSC_FORMAT_REG], regs[DPRX_VSC_DEPTH_REG], 0x20u, 0x40u);
+}
+
+static void test_vsc_format(void)
+{
+	start(1000u);
+	misc_is(0x00u, 0x36u, 0x82u, 0x20u, 0x00u); /* without bit 6 the packet does not count */
+	misc_is(0x08u, 0x36u, 0x82u, 0x20u, 0x00u); /* a reserved bit of the source is not ours */
+	misc_is(0x40u, 0x00u, 0x00u, 0x20u, 0x40u); /* the bit without a packet: MISC0 */
+	misc_is(0x40u, 0x06u, 0x02u, 0x40u, 0x40u); /* BT.2020 RGB, 10 bits, full range */
+	misc_is(0x40u, 0x06u, 0x81u, 0x28u, 0x40u); /* 8 bits, limited range */
+	misc_is(0x40u, 0x16u, 0x82u, 0x4Cu, 0x48u); /* YCbCr 4:4:4, BT.2020 */
+	misc_is(0x40u, 0x17u, 0x82u, 0x4Cu, 0x48u);
+	misc_is(0x40u, 0x21u, 0x82u, 0x5Au, 0x40u); /* 4:2:2, BT.709 */
+	misc_is(0x40u, 0x20u, 0x81u, 0x2Au, 0x40u); /* 4:2:2, BT.601 */
+	misc_is(0x40u, 0x36u, 0x82u, 0x4Eu, 0x48u); /* 4:2:0: the reserved code, refused */
+	EXPECT(dp_msa_comp(misc[0], misc[1]) == DP_MSA_COMP_RESERVED, "%s", "4:2:0 is refused");
+}
+
+/* @ms passes with a DRM InfoFrame of @eotf in each frame, 0xFF = none */
+static void run_drm(unsigned int ms, uint8_t eotf)
+{
+	while (ms-- != 0u) {
+		if (eotf != 0xFFu && ms % 16u == 0u)
+			sdp_drm(1u, 26u, eotf);
+		run(1u);
+	}
+}
+
+static void hdr_is(const char *what, uint8_t dp, uint8_t shown, unsigned int posts)
+{
+	EXPECT(svc_in_dp.hdr == dp && svc_in.hdr == shown && n_pic == posts,
+	       "%s: DP %u shown %u, %u changes", what, svc_in_dp.hdr, svc_in.hdr, n_pic);
+	n_pic = 0u;
+}
+
+/* the DRM InfoFrame of the source on the running service, the DP input shown and not */
+static void test_hdr(void)
+{
+	(void)stream_up();
+	svc_in_dp.known = true;
+	named = SVC_NAMED_DP;
+	n_pic = 0u;
+	run_drm(1000u, 2u);
+	hdr_is("setting Off", SVC_HDR_NONE, SVC_HDR_NONE, 0u);
+	EXPECT(regs[DPRX_SDP_SLOT0_TYPE_REG] == 0u, "%s", "Off: the packet slot is left alone");
+	set_hdr = 1u;
+	run_drm(PKT_WATCH_MS * 3u, 2u);
+	hdr_is("PQ", SVC_HDR_PQ, SVC_HDR_PQ, 1u);
+	run_drm(1000u, 2u);
+	hdr_is("PQ goes on", SVC_HDR_PQ, SVC_HDR_PQ, 0u);
+	run_drm(PKT_WATCH_MS * 2u, 3u);
+	hdr_is("HLG", SVC_HDR_HLG, SVC_HDR_HLG, 1u);
+	run_drm(PKT_WATCH_MS * 2u, 0u);
+	hdr_is("the source says SDR", SVC_HDR_NONE, SVC_HDR_NONE, 1u);
+	run_drm(PKT_WATCH_MS * 2u, 2u);
+	hdr_is("PQ again", SVC_HDR_PQ, SVC_HDR_PQ, 1u);
+	run_drm(HDR_KEEP_MS - 2u * PKT_WATCH_MS, 0xFFu);
+	hdr_is("packets missing for a short time", SVC_HDR_PQ, SVC_HDR_PQ, 0u);
+	sdp_drm(2u, 26u, 2u); /* another version, another length: no DRM InfoFrame we know */
+	run(PKT_WATCH_MS);
+	sdp_drm(1u, 25u, 2u);
+	run(3u * PKT_WATCH_MS);
+	hdr_is("no packet any more", SVC_HDR_NONE, SVC_HDR_NONE, 1u);
+	named = SVC_NAMED_HDMI; /* the other input is shown: its value stays */
+	run_drm(PKT_WATCH_MS * 2u, 2u);
+	hdr_is("not shown", SVC_HDR_PQ, SVC_HDR_NONE, 0u);
+	/* no table is loaded while the source may train: an HPD low is told, no stream, no picture
+	 */
+	named = SVC_NAMED_DP;
+	svc_in.hdr = SVC_HDR_PQ;
+	set_hdr = 0u;
+	run(PKT_WATCH_MS * 2u);
+	hdr_is("Off, the source has not heard", SVC_HDR_PQ, SVC_HDR_PQ, 0u);
+	svc_dp_hdr(IN_ST_NONE);
+	now += PKT_WATCH_MS;
+	svc_dp_hdr(IN_ST_NONE);
+	hdr_is("Off, the pulse of the new EDID runs", SVC_HDR_NONE, SVC_HDR_PQ, 0u);
+	/* the source is back before its loss stands, and sends on: no hold of the old function */
+	run_drm(PKT_WATCH_MS * 2u, 2u);
+	hdr_is("Off, the source is back at once", SVC_HDR_NONE, SVC_HDR_NONE, 1u);
+	svc_in.hdr = SVC_HDR_PQ;
+	svc_in_dp.hdr = SVC_HDR_PQ;
+	sdp_drm(1u, 26u, 2u); /* the last packet before the end */
+	svc_in_dp.known = false;
+	svc_dp_hdr(IN_ST_NONE);
+	hdr_is("no picture", SVC_HDR_NONE, SVC_HDR_PQ, 0u);
+	svc_in_dp.known = true;
+	svc_in_dp.hdr = SVC_HDR_PQ;
+	now += HDR_KEEP_MS; /* a source that sends on over the pulse */
+	svc_dp_hdr(IN_ST_VIDEO);
+	hdr_is("Off, the picture stands", SVC_HDR_NONE, SVC_HDR_NONE, 1u);
+	/* On again, another source, SDR: the packet from before the end does not count */
+	set_hdr = 1u;
+	run_drm(PKT_WATCH_MS * 3u, 0xFFu);
+	hdr_is("the next source sends none", SVC_HDR_NONE, SVC_HDR_NONE, 0u);
+	run_drm(PKT_WATCH_MS * 2u, 3u);
+	hdr_is("the next source sends HLG", SVC_HDR_HLG, SVC_HDR_HLG, 1u);
+	set_hdr = 0u;
+}
+
+/* an HPD low of ours: the source trains before the next pass and must not read the old answers */
+static void test_link_end(void)
+{
+	(void)stream_up();
+	EXPECT(dpcd[DPCD_LANE0_1_STATUS] == 0x77u && dp_sink_trained(), "%s", "a link that stands");
+	in_dp_link_end();
+	run(1u);
+	EXPECT(dpcd[DPCD_LANE0_1_STATUS] == 0u && dpcd[DPCD_LANE0_1_STATUS + 1u] == 0u &&
+		       !dp_sink_trained(),
+	       "ended: %02X %02X", dpcd[DPCD_LANE0_1_STATUS], dpcd[DPCD_LANE0_1_STATUS + 1u]);
+	in_dp_defer();
+	EXPECT((regs[DPRX_AUX_MODE_REG] & DPRX_AUX_MODE_DP_AUX_AUTO_EN_MASK) == 0u, "%s",
+	       "a long pass now holds the source");
+	run(1u);
+	link_up();
+	run(UP_MS);
+	EXPECT(dpcd[DPCD_LANE0_1_STATUS] == 0x77u && dprx_mode.state == DPRX_MODE_OK,
+	       "the next training: %02X, state %u", dpcd[DPCD_LANE0_1_STATUS], dprx_mode.state);
+}
+
+/* the capability cells of DP 1.4 stand only with the HDR blocks in the served EDID */
+static void caps_are(const char *what, bool hdr)
+{
+	EXPECT(dpcd[0x2210] == (hdr ? 0x08u : 0u) && dpcd[0x2200] == (hdr ? 0x14u : 0x12u) &&
+		       dpcd[0x220E] == (hdr ? 0x80u : 0u) && dpcd[0x000E] == (hdr ? 0x80u : 0u),
+	       "%s: %02X %02X %02X %02X", what, dpcd[0x2210], dpcd[0x2200], dpcd[0x220E],
+	       dpcd[0x000E]);
+}
+
+/* the colorimetry byte behind the HDR static metadata block, both at 0x91 without audio */
+#define HDR_COLOUR_AT 0x97u
+
 /*
  * the copy of the EDID in DDC RAM 1, byte by byte: the board's as 1.4, with ten bits and its own
  * name;
- * @cut: where the HDMI block of @len bytes starts, which the copy leaves out
+ * @cut: where the HDMI block of @len bytes starts, which the copy leaves out; @colour: the place of
+ * the colorimetry byte, 0 = none
  */
-static void edid_copy(const char *what, unsigned int cut, unsigned int len)
+static void edid_copy(const char *what, unsigned int cut, unsigned int len, unsigned int colour)
 {
 	const uint8_t *in = &regs[DDC_RAM1_REG];
 	const uint8_t *out = &regs[DDC_RAM0_REG];
@@ -1199,7 +1420,9 @@ static void edid_copy(const char *what, unsigned int cut, unsigned int len)
 			want = (uint8_t)(in[i] - len);
 			break;
 		default:
-			if (i >= 0x77u && i < 0x7Cu)
+			if (i == colour && i != 0u)
+				want = 0x80u; /* BT2020RGB alone */
+			else if (i >= 0x77u && i < 0x7Cu)
 				want = (uint8_t)"DP\n  "[i - 0x77u];
 			else if (i >= cut)
 				want = i + len < 0xFFu ? in[i + len] : 0u;
@@ -1210,6 +1433,7 @@ static void edid_copy(const char *what, unsigned int cut, unsigned int len)
 		if ((i & 0x7Fu) == 0x7Fu)
 			EXPECT(sum == 0u, "%s: block %u: checksum", what, i >> 7);
 	}
+	caps_are(what, colour != 0u);
 	EXPECT((out[0x18] & 1u) == 0u, "%s: not a continuous frequency display", what);
 }
 
@@ -1245,28 +1469,28 @@ static void test_edid(void)
 	       "descriptor 4: the name");
 	EXPECT(memcmp(&in[0x91], "\x67\x03\x0C\0", 4) == 0 && in[0x82] == 0x19u, "%s",
 	       "the HDMI block, then the timings");
-	edid_copy("as built", 0x91u, 8u);
+	edid_copy("as built", 0x91u, 8u, 0u);
 
 	/* audio on: its blocks stand in front of the HDMI block */
 	for (i = 0u; i < 256u; i++)
 		in[i] = edid_feat_byte(board_edid, board_edid_feat, EDID_FEAT_AUDIO, (uint8_t)i);
 	edid_sum();
 	EXPECT(in[0x99] == 0x67u && in[0x82] == 0x21u, "%s", "audio: the HDMI block has moved");
-	edid_copy("audio", 0x99u, 8u);
+	edid_copy("audio", 0x99u, 8u, 0u);
 
-	/* HDR on, without and with audio: its blocks go with the HDMI block behind them */
+	/* HDR on, without and with audio: its blocks stay, the HDMI block behind them goes */
 	for (i = 0u; i < 256u; i++)
 		in[i] = edid_feat_byte(board_edid, board_edid_feat, EDID_FEAT_HDR, (uint8_t)i);
 	edid_sum();
 	EXPECT(in[0x91] == 0xE3u && in[0x95] == 0xE3u && in[0x99] == 0x67u &&
 		       (in[0x83] & 0x30u) == 0x30u,
 	       "%s", "HDR blocks, YCbCr");
-	edid_copy("hdr", 0x91u, 16u);
+	edid_copy("hdr", 0x99u, 8u, HDR_COLOUR_AT);
 	for (i = 0u; i < 256u; i++)
 		in[i] = edid_feat_byte(board_edid, board_edid_feat, EDID_FEAT_AUDIO | EDID_FEAT_HDR,
 				       (uint8_t)i);
 	edid_sum();
-	edid_copy("audio and hdr", 0x99u, 16u);
+	edid_copy("audio and hdr", 0xA1u, 8u, HDR_COLOUR_AT + 8u);
 
 	/* a second vendor block behind it (design:vrr) stays */
 	memcpy(in, board_edid, sizeof(board_edid));
@@ -1274,7 +1498,7 @@ static void test_edid(void)
 	memcpy(&in[0x99], vrr, sizeof(vrr));
 	in[0x82] += (uint8_t)sizeof(vrr);
 	edid_sum();
-	edid_copy("vrr", 0x91u, 8u);
+	edid_copy("vrr", 0x91u, 8u, 0u);
 
 	/* no vendor block: the extension as it is; the timings' own bytes are no block */
 	memcpy(in, board_edid, sizeof(board_edid));
@@ -1283,7 +1507,7 @@ static void test_edid(void)
 	in[0x82] = 0x11u;
 	in[0x91] = 0x67u;
 	edid_sum();
-	edid_copy("no block", 0xFFu, 0u);
+	edid_copy("no block", 0xFFu, 0u, 0u);
 
 	/* damaged bytes, no vendor block and lengths past the end: the search ends */
 	memset(in, 0x1F, 256u);
@@ -1360,6 +1584,10 @@ int main(void)
 	test_stream_edges();
 	test_stream_way();
 	test_edid();
+	test_vsc_format();
+	test_vsc_reset();
+	test_hdr();
+	test_link_end();
 	test_unplug();
 	test_lanes();
 	test_silent();

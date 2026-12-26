@@ -137,6 +137,58 @@ static uint8_t XDATA msa_raw[RAW_LEN]; /* the bytes of the last read (msa_read()
 	 DPRX_MSA_CTRL_MN_AUDIO_POPUP_POPUP | reg_fval(DPRX_MSA_CTRL_AUTO_CLR_MN_EN, FIELD_ON) | \
 	 reg_fval(DPRX_MSA_CTRL_STRM_ATTR_ERRC_EN, FIELD_ON))
 
+static uint8_t XDATA misc[MISC_LEN]; /* MISC0 and MISC1 of msa_read(), see misc_read() */
+
+/* the matrix codes of YCbCr in the VSC packet from here on are BT.2020 (constant luminance too) */
+#define VSC_MATRIX_2020 DPRX_VSC_FORMAT_COLORIMETRY_BT2020C
+
+/*
+ * MISC0 and MISC1. A source that names the colour format in the VSC packet (MISC1 bit 6)
+ * leaves the format, range and matrix bits of MISC0 open: they come from the packet here, in the
+ * codes of MISC0, so all that follows knows one form. The depth codes are the same in both. 4:2:0,
+ * one component and raw become the reserved code: refused as before. A laptop sets the bit also for
+ * a display that does not offer the packet, sends none and fills MISC0 as ever: without a packet
+ * both registers read 0 and MISC0 stands.
+ */
+static void misc_read(void)
+{
+	uint8_t v;
+	uint8_t f;
+	uint8_t m;
+
+	misc[AT_MISC0] = reg_rd(DPRX_MSA_MISC0_REG);
+	misc[AT_MISC1] = reg_rd(DPRX_MSA_MISC1_REG) & (uint8_t)~DP_MSA_MISC1_BT2020;
+	if ((misc[AT_MISC1] & DP_MSA_MISC1_VSC) == 0u)
+		return;
+	v = reg_rd(DPRX_VSC_DEPTH_REG);
+	f = reg_rd(DPRX_VSC_FORMAT_REG);
+	if (v == 0u && f == 0u)
+		return;
+	m = (uint8_t)(REG_VGET(DPRX_VSC_DEPTH_BPC, v) << DP_MSA_MISC0_DEPTH_SHIFT);
+	if (REG_VTEST(DPRX_VSC_DEPTH_RANGE, v) != 0u)
+		m |= DP_MSA_MISC0_CEA_M;
+	switch (REG_VTEST(DPRX_VSC_FORMAT_ENCODING, f)) {
+	case DPRX_VSC_FORMAT_ENCODING_RGB:
+		misc[AT_MISC0] = m;
+		return;
+	case DPRX_VSC_FORMAT_ENCODING_YCC444:
+		m |= DP_MSA_MISC0_YCC444;
+		break;
+	case DPRX_VSC_FORMAT_ENCODING_YCC422:
+		m |= DP_MSA_MISC0_YCC422;
+		break;
+	default:
+		m |= DP_MSA_MISC0_FMT_M;
+		break;
+	}
+	v = REG_VTEST(DPRX_VSC_FORMAT_COLORIMETRY, f);
+	if (v >= VSC_MATRIX_2020)
+		misc[AT_MISC1] |= DP_MSA_MISC1_BT2020;
+	else if ((v & DPRX_VSC_FORMAT_COLORIMETRY_BT709) != 0u) /* and xvYCC 709, code 3 */
+		m |= DP_MSA_MISC0_BT709_M;
+	misc[AT_MISC0] = m;
+}
+
 /* place i is not in the word whose first byte is register R */
 #define OTHER_WORD(i, R) ((uint8_t)((i) - AT(R)) > 1u)
 
@@ -154,9 +206,10 @@ static uint8_t msa_read(void)
 	uint8_t diff = 0u;
 
 	reg_wr_byte(DPRX_MSA_CTRL, MSA_POPUP);
+	misc_read();
 	for (i = 0u; i < RAW_LEN; i++) {
 		if (i < MISC_LEN)
-			v = reg_rd(DPRX_MSA_MISC0_REG + i);
+			v = misc[i];
 		else
 			v = reg_rd(DPRX_MSA_HTOTAL_HI_REG - MISC_LEN + i);
 		if (msa_raw[i] == v)
@@ -711,5 +764,11 @@ void dprx_stream_poll(void) BANKED
 
 void dprx_stream_drop(void) BANKED
 {
+	/*
+	 * the registers of the VSC packet keep the last source's: a stream that
+	 * sends none would take another one's depth from them (misc_read())
+	 */
+	reg_fwr(DPRX_SDP_RESET_VSC, FIELD_ON);
+	reg_fwr(DPRX_SDP_RESET_VSC, FIELD_OFF);
 	mode_drop(DPRX_MODE_NONE);
 }

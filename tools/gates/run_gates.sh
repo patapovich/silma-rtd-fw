@@ -34,7 +34,7 @@ ORDER=()
 ONLY=${SILMA_GATES_ONLY:-}
 only() { [ -z "$ONLY" ] || case " $ONLY threads " in *" $1 "*) ;; *) return 1 ;; esac; }
 # A gate that cannot judge a chip yet passes with the line "# SKIP: reason". Only a trial image (make trial of a FIRST_ONLY
-# board: STANDIN names the board it borrows files from) may have such gates, in every other build they fail; trial.json
+# board: the Makefile sets TRIAL) may have such gates, in every other build they fail; trial.json
 # names them. A reason that ends with "; on a board: why it does no harm" lets the image run on a board without the gate
 # (tools/trial_board.py); without these words it is for the emulator only
 SKIPPED=0
@@ -76,7 +76,7 @@ report() {   # name: the gate's line (and its findings when it failed)
   if [ -n "$why" ]; then
     SKIPPED=$((SKIPPED + 1))
     printf '%s\t%s\n' "$n" "$why" >> "$OUT/skipped.tsv"
-    if [ -z "${STANDIN:-}" ]; then r=1; fi
+    if [ -z "${TRIAL:-}" ]; then r=1; fi
     if [ "$r" -eq 0 ]; then printf '  %-12s %-4s %s\n' "$n" SKIP "$why"; return; fi
   fi
   if [ "$n" = pollloops ]; then

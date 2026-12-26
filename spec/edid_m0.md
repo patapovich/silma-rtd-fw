@@ -71,9 +71,9 @@ change because 1.4 gives their old value another meaning.
 | 64 | 00 | 01 | range limits only; 1.4 allows 00 (default GTF) only with feature bit 0 (continuous frequency) set |
 | 77-7B | "HDMI" 0A | "DP" 0A 20 20 | name "Silma DP" |
 | 7F | 95 | B4 | checksum |
-| 83 | 01, with HDR on 31 | 01 | YCbCr is not offered on this input, as in byte 18 |
+| 83 | 01, with HDR on 31 | 01 | YCbCr is not offered on this input, as in byte 18; for the same reason the colorimetry block, there with HDR on, has the BT.2020 RGB bit only (80 instead of C0) |
 | 82 | 19 | 11 | detailed timings start at 0x80 + 0x11, 8 bytes earlier |
-| 91-98 | HDMI block, and with HDR on the two blocks in front of it (`video/hdr.md`) | left out | it describes an HDMI link (physical address, TMDS limit) and belongs to EDID 1.3; a laptop takes the same modes and sound without it |
+| 91-98 | HDMI block; the two HDR blocks in front of it stay with HDR on (`video/hdr.md`) | left out | it describes an HDMI link (physical address, TMDS limit) and belongs to EDID 1.3; a laptop takes the same modes and sound without it |
 | 91-D8 | (99-E0) | the four DTDs | the same bytes, moved down by 8; D9-FE are padding |
 | FF | F7 | B2 | checksum |
 

@@ -48,7 +48,7 @@ const uint8_t CODE board_dpcd_caps[] = {
 	0x03,                   /* DPCD 0x0040B */
 	1u,   0x00, 0x06, 0x00, /* run of 1 byte from DPCD 0x00600 */
 	0x01,                   /* DPCD 0x00600 */
-	16u,  0x00, 0x22, 0x00, /* run of 16 bytes from DPCD 0x02200 */
+	17u,  0x00, 0x22, 0x00, /* run of 17 bytes from DPCD 0x02200 */
 	0x12,                   /* DPCD 0x02200 */
 	0x14,                   /* DPCD 0x02201 */
 	0xC4,                   /* DPCD 0x02202 */
@@ -65,6 +65,7 @@ const uint8_t CODE board_dpcd_caps[] = {
 	0x00,                   /* DPCD 0x0220D */
 	0x00,                   /* DPCD 0x0220E */
 	0x00,                   /* DPCD 0x0220F */
+	0x00,                   /* DPCD 0x02210 */
 	4u,   0x06, 0x80, 0x28, /* run of 4 bytes from DPCD 0x68028 */
 	0x00,                   /* DPCD 0x68028 */
 	0x00,                   /* DPCD 0x68029 */

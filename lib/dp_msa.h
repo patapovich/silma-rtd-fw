@@ -31,6 +31,7 @@
 #define DP_MSA_MISC0_FMT_M       0x06u
 #define DP_MSA_MISC0_FMT_SHIFT   1u
 #define DP_MSA_MISC0_YCC422      0x02u
+#define DP_MSA_MISC0_YCC444      0x04u
 #define DP_MSA_MISC0_DEPTH_SHIFT 5u
 /* its dynamic range bit: 1 = the CEA range (RGB 16-235 at 8 bits), 0 = the full range */
 #define DP_MSA_MISC0_CEA_M 0x08u
@@ -38,6 +39,13 @@
 #define DP_MSA_MISC0_BT709_M 0x10u
 /* MISC1: one component a pixel only */
 #define DP_MSA_MISC1_Y_ONLY 0x80u
+/* bit 6 of MISC1: the colour format is in the VSC packet, MISC0 does not count */
+#define DP_MSA_MISC1_VSC 0x40u
+/*
+ * a reserved bit of MISC1, never the source's: the receiver (ip/dp_rx/dp_stream.c) sets it
+ * for a YCbCr stream with the BT.2020 matrix, which MISC0 has no code for
+ */
+#define DP_MSA_MISC1_BT2020 0x08u
 
 /*
  * dp_msa_comp results: how the pixels' components are sent (MISC0 bits 2:1, MISC1 bit

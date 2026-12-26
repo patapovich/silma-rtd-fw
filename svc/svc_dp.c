@@ -444,6 +444,7 @@ void svc_dp_replug(void) BANKED
 {
 	if (svc_dp.phase != DP_RUN || svc_dp.hpd_low != 0u)
 		return;
+	in_dp_link_end();
 	pd_sink_hpd(false, false);
 	svc_dp.hpd_low = 1u;
 	svc_dp.t_low = k_now16();
@@ -570,6 +571,7 @@ void svc_dp_pass(void) BANKED
 		if (in_dp_gen() != svc_dp.gen)
 			dp_verdict();
 		dp_stream(st);
+		svc_dp_hdr(svc_dp.hpd_low != 0u ? IN_ST_NONE : st);
 		dp_port(st);
 		dp_hold();
 		break;

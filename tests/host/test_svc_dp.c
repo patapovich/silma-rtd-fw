@@ -49,6 +49,14 @@ static void k_int1_on(void)
 #include "svc/svc_dp.c"
 
 /* the DP receiver's published timing (svc/svc_input.c in the image) and the image's panel */
+#if SILMA_HDR_IN
+/* the HDR step of the run phase has its own test (test_dp_path.c) */
+void svc_dp_hdr(uint8_t st)
+{
+	(void)st;
+}
+#endif
+
 struct svc_in_timing XDATA svc_in_dp;
 const struct panel_profile CODE panel;
 
@@ -109,6 +117,13 @@ void in_dp_defer(void)
 uint8_t in_dp_lock_step(void)
 {
 	return lock_st;
+}
+
+static unsigned int n_link_end; /* in_dp_link_end() calls */
+
+void in_dp_link_end(void)
+{
+	n_link_end++;
 }
 
 void in_dp_path_release(void)
@@ -453,6 +468,7 @@ static void test_replug(void)
 	lock_st = IN_ST_LOCKED;
 	svc_dp_replug();
 	EXPECT(n_hpd == 1u && hpd == 0u && svc_dp.hpd_low == 1u, "%s", "a trained link: HPD low");
+	EXPECT(n_link_end == 1u, "%s", "and the link does not count any more");
 	now += DP_HPD_LOW_MS - 1u;
 	svc_dp_replug();
 	EXPECT(n_hpd == 1u, "%s", "the pulse that runs is enough");

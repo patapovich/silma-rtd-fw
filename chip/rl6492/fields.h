@@ -65746,15 +65746,27 @@
 #define DPRX_MSA_MISC1_Y_ONLY_EN_MASK  0x80u
 #define DPRX_MSA_MISC1_Y_ONLY_EN_SHIFT 7
 #define DPRX_MSA_MISC1_Y_ONLY_EN_WIDTH 1
-/* PB6.03.misc1_rsv (RO bits 6:3): misc1_rsv */
+/*
+ * PB6.03.vsc_colour (RO bits 6:6): 1 = the colour format is in the VSC packet, MISC0 does not count
+ * (DP 1.4)
+ */
+#define PB6_03_VSC_COLOUR_REG           PB6_03_REG
+#define PB6_03_VSC_COLOUR_MASK          0x40u
+#define PB6_03_VSC_COLOUR_SHIFT         6
+#define PB6_03_VSC_COLOUR_WIDTH         1
+#define DPRX_MSA_MISC1_VSC_COLOUR_REG   PB6_03_REG
+#define DPRX_MSA_MISC1_VSC_COLOUR_MASK  0x40u
+#define DPRX_MSA_MISC1_VSC_COLOUR_SHIFT 6
+#define DPRX_MSA_MISC1_VSC_COLOUR_WIDTH 1
+/* PB6.03.misc1_rsv (RO bits 5:3): misc1_rsv */
 #define PB6_03_MISC1_RSV_REG           PB6_03_REG
-#define PB6_03_MISC1_RSV_MASK          0x78u
+#define PB6_03_MISC1_RSV_MASK          0x38u
 #define PB6_03_MISC1_RSV_SHIFT         3
-#define PB6_03_MISC1_RSV_WIDTH         4
+#define PB6_03_MISC1_RSV_WIDTH         3
 #define DPRX_MSA_MISC1_MISC1_RSV_REG   PB6_03_REG
-#define DPRX_MSA_MISC1_MISC1_RSV_MASK  0x78u
+#define DPRX_MSA_MISC1_MISC1_RSV_MASK  0x38u
 #define DPRX_MSA_MISC1_MISC1_RSV_SHIFT 3
-#define DPRX_MSA_MISC1_MISC1_RSV_WIDTH 4
+#define DPRX_MSA_MISC1_MISC1_RSV_WIDTH 3
 /* PB6.03.stereo_video_attr (RO bits 2:1): stereo_video_attr */
 #define PB6_03_STEREO_VIDEO_ATTR_REG           PB6_03_REG
 #define PB6_03_STEREO_VIDEO_ATTR_MASK          0x06u
@@ -66665,6 +66677,305 @@
 #define DPRX_SDP_RS_RS_ERR2_MODE_KEEP  0xF2u
 #define DPRX_SDP_RS_RS_ERR2_MODE_FIXED 0x00u
 
+/* ---- PB6_2C (PB6.2C) DPRX_SDP_SLOT0_TYPE: page B6 0xB62C */
+#define PB6_2C_REG                      0xB62Cu
+#define PB6_2C_NOKEEP_MASK              0x00u
+#define PB6_2C_NOWR_MASK                0x00u
+#define PB6_2C_W1C_MASK                 0x00u
+#define PB6_2C_FIXED                    0x00u
+#define DPRX_SDP_SLOT0_TYPE_REG         0xB62Cu
+#define DPRX_SDP_SLOT0_TYPE_NOKEEP_MASK 0x00u
+#define DPRX_SDP_SLOT0_TYPE_NOWR_MASK   0x00u
+#define DPRX_SDP_SLOT0_TYPE_W1C_MASK    0x00u
+#define DPRX_SDP_SLOT0_TYPE_FIXED       0x00u
+/* PB6.2C.pt0 (RW bits 7:0): type byte (HB1) of the packets the slot takes */
+#define PB6_2C_PT0_REG                PB6_2C_REG
+#define PB6_2C_PT0_MASK               0xFFu
+#define PB6_2C_PT0_SHIFT              0
+#define PB6_2C_PT0_WIDTH              8
+#define PB6_2C_PT0_WR_OK              1
+#define PB6_2C_PT0_KEEP               0x00u
+#define PB6_2C_PT0_FIXED              0x00u
+#define PB6_2C_PT0_NONE               0x00u
+#define PB6_2C_PT0_DRM                0x87u
+#define DPRX_SDP_SLOT0_TYPE_PT0_REG   PB6_2C_REG
+#define DPRX_SDP_SLOT0_TYPE_PT0_MASK  0xFFu
+#define DPRX_SDP_SLOT0_TYPE_PT0_SHIFT 0
+#define DPRX_SDP_SLOT0_TYPE_PT0_WIDTH 8
+#define DPRX_SDP_SLOT0_TYPE_PT0_WR_OK 1
+#define DPRX_SDP_SLOT0_TYPE_PT0_KEEP  0x00u
+#define DPRX_SDP_SLOT0_TYPE_PT0_FIXED 0x00u
+#define DPRX_SDP_SLOT0_TYPE_PT0_NONE  0x00u
+#define DPRX_SDP_SLOT0_TYPE_PT0_DRM   0x87u
+
+/* ---- PB6_2D (PB6.2D) DPRX_SDP_SLOT1_TYPE: page B6 0xB62D */
+#define PB6_2D_REG                      0xB62Du
+#define PB6_2D_NOKEEP_MASK              0x00u
+#define PB6_2D_NOWR_MASK                0x00u
+#define PB6_2D_W1C_MASK                 0x00u
+#define PB6_2D_FIXED                    0x00u
+#define DPRX_SDP_SLOT1_TYPE_REG         0xB62Du
+#define DPRX_SDP_SLOT1_TYPE_NOKEEP_MASK 0x00u
+#define DPRX_SDP_SLOT1_TYPE_NOWR_MASK   0x00u
+#define DPRX_SDP_SLOT1_TYPE_W1C_MASK    0x00u
+#define DPRX_SDP_SLOT1_TYPE_FIXED       0x00u
+/* PB6.2D.pt1 (RW bits 7:0): as slot 0; not used by Silma */
+#define PB6_2D_PT1_REG                PB6_2D_REG
+#define PB6_2D_PT1_MASK               0xFFu
+#define PB6_2D_PT1_SHIFT              0
+#define PB6_2D_PT1_WIDTH              8
+#define PB6_2D_PT1_WR_OK              1
+#define PB6_2D_PT1_KEEP               0x00u
+#define PB6_2D_PT1_FIXED              0x00u
+#define DPRX_SDP_SLOT1_TYPE_PT1_REG   PB6_2D_REG
+#define DPRX_SDP_SLOT1_TYPE_PT1_MASK  0xFFu
+#define DPRX_SDP_SLOT1_TYPE_PT1_SHIFT 0
+#define DPRX_SDP_SLOT1_TYPE_PT1_WIDTH 8
+#define DPRX_SDP_SLOT1_TYPE_PT1_WR_OK 1
+#define DPRX_SDP_SLOT1_TYPE_PT1_KEEP  0x00u
+#define DPRX_SDP_SLOT1_TYPE_PT1_FIXED 0x00u
+
+/* ---- PB6_2E (PB6.2E) DPRX_SDP_IRQ: page B6 0xB62E */
+#define PB6_2E_REG               0xB62Eu
+#define PB6_2E_NOKEEP_MASK       0x02u
+#define PB6_2E_NOWR_MASK         0x00u
+#define PB6_2E_W1C_MASK          0x02u
+#define PB6_2E_FIXED             0x00u
+#define PB6_2E_ACKRB_OK          1
+#define DPRX_SDP_IRQ_REG         0xB62Eu
+#define DPRX_SDP_IRQ_NOKEEP_MASK 0x02u
+#define DPRX_SDP_IRQ_NOWR_MASK   0x00u
+#define DPRX_SDP_IRQ_W1C_MASK    0x02u
+#define DPRX_SDP_IRQ_FIXED       0x00u
+#define DPRX_SDP_IRQ_ACKRB_OK    1
+/* PB6.2E.irq_en (RW bits 7:2): interrupts of the received and the change flags */
+#define PB6_2E_IRQ_EN_REG         PB6_2E_REG
+#define PB6_2E_IRQ_EN_MASK        0xFCu
+#define PB6_2E_IRQ_EN_SHIFT       2
+#define PB6_2E_IRQ_EN_WIDTH       6
+#define PB6_2E_IRQ_EN_WR_OK       1
+#define PB6_2E_IRQ_EN_KEEP        0x01u
+#define PB6_2E_IRQ_EN_FIXED       0x00u
+#define DPRX_SDP_IRQ_IRQ_EN_REG   PB6_2E_REG
+#define DPRX_SDP_IRQ_IRQ_EN_MASK  0xFCu
+#define DPRX_SDP_IRQ_IRQ_EN_SHIFT 2
+#define DPRX_SDP_IRQ_IRQ_EN_WIDTH 6
+#define DPRX_SDP_IRQ_IRQ_EN_WR_OK 1
+#define DPRX_SDP_IRQ_IRQ_EN_KEEP  0x01u
+#define DPRX_SDP_IRQ_IRQ_EN_FIXED 0x00u
+/* PB6.2E.rcv2 (W1C bits 1:1): a packet of slot 2 came */
+#define PB6_2E_RCV2_REG          PB6_2E_REG
+#define PB6_2E_RCV2_MASK         0x02u
+#define PB6_2E_RCV2_SHIFT        1
+#define PB6_2E_RCV2_WIDTH        1
+#define PB6_2E_RCV2_W1C_OK       1
+#define PB6_2E_RCV2_KEEP         0xFDu
+#define PB6_2E_RCV2_FIXED        0x00u
+#define PB6_2E_RCV2_CLEAR        0x02u
+#define DPRX_SDP_IRQ_RCV2_REG    PB6_2E_REG
+#define DPRX_SDP_IRQ_RCV2_MASK   0x02u
+#define DPRX_SDP_IRQ_RCV2_SHIFT  1
+#define DPRX_SDP_IRQ_RCV2_WIDTH  1
+#define DPRX_SDP_IRQ_RCV2_W1C_OK 1
+#define DPRX_SDP_IRQ_RCV2_KEEP   0xFDu
+#define DPRX_SDP_IRQ_RCV2_FIXED  0x00u
+#define DPRX_SDP_IRQ_RCV2_CLEAR  0x02u
+
+/* ---- PB6_2F (PB6.2F) DPRX_SDP_FLAGS: page B6 0xB62F */
+#define PB6_2F_REG                 0xB62Fu
+#define PB6_2F_NOKEEP_MASK         0xFFu
+#define PB6_2F_NOWR_MASK           0x3Fu
+#define PB6_2F_W1C_MASK            0xC0u
+#define PB6_2F_FIXED               0x00u
+#define PB6_2F_ACKRB_OK            1
+#define DPRX_SDP_FLAGS_REG         0xB62Fu
+#define DPRX_SDP_FLAGS_NOKEEP_MASK 0xFFu
+#define DPRX_SDP_FLAGS_NOWR_MASK   0x3Fu
+#define DPRX_SDP_FLAGS_W1C_MASK    0xC0u
+#define DPRX_SDP_FLAGS_FIXED       0x00u
+#define DPRX_SDP_FLAGS_ACKRB_OK    1
+/* PB6.2F.rcv1 (W1C bits 7:7): a packet of slot 1 came */
+#define PB6_2F_RCV1_REG            PB6_2F_REG
+#define PB6_2F_RCV1_MASK           0x80u
+#define PB6_2F_RCV1_SHIFT          7
+#define PB6_2F_RCV1_WIDTH          1
+#define PB6_2F_RCV1_W1C_OK         1
+#define PB6_2F_RCV1_KEEP           0x00u
+#define PB6_2F_RCV1_FIXED          0x00u
+#define PB6_2F_RCV1_CLEAR          0x80u
+#define DPRX_SDP_FLAGS_RCV1_REG    PB6_2F_REG
+#define DPRX_SDP_FLAGS_RCV1_MASK   0x80u
+#define DPRX_SDP_FLAGS_RCV1_SHIFT  7
+#define DPRX_SDP_FLAGS_RCV1_WIDTH  1
+#define DPRX_SDP_FLAGS_RCV1_W1C_OK 1
+#define DPRX_SDP_FLAGS_RCV1_KEEP   0x00u
+#define DPRX_SDP_FLAGS_RCV1_FIXED  0x00u
+#define DPRX_SDP_FLAGS_RCV1_CLEAR  0x80u
+/* PB6.2F.rcv0 (W1C bits 6:6): a packet of slot 0 came */
+#define PB6_2F_RCV0_REG            PB6_2F_REG
+#define PB6_2F_RCV0_MASK           0x40u
+#define PB6_2F_RCV0_SHIFT          6
+#define PB6_2F_RCV0_WIDTH          1
+#define PB6_2F_RCV0_W1C_OK         1
+#define PB6_2F_RCV0_KEEP           0x00u
+#define PB6_2F_RCV0_FIXED          0x00u
+#define PB6_2F_RCV0_CLEAR          0x40u
+#define DPRX_SDP_FLAGS_RCV0_REG    PB6_2F_REG
+#define DPRX_SDP_FLAGS_RCV0_MASK   0x40u
+#define DPRX_SDP_FLAGS_RCV0_SHIFT  6
+#define DPRX_SDP_FLAGS_RCV0_WIDTH  1
+#define DPRX_SDP_FLAGS_RCV0_W1C_OK 1
+#define DPRX_SDP_FLAGS_RCV0_KEEP   0x00u
+#define DPRX_SDP_FLAGS_RCV0_FIXED  0x00u
+#define DPRX_SDP_FLAGS_RCV0_CLEAR  0x40u
+/* PB6.2F.chg (RO bits 5:0): change flags of the packets */
+#define PB6_2F_CHG_REG           PB6_2F_REG
+#define PB6_2F_CHG_MASK          0x3Fu
+#define PB6_2F_CHG_SHIFT         0
+#define PB6_2F_CHG_WIDTH         6
+#define DPRX_SDP_FLAGS_CHG_REG   PB6_2F_REG
+#define DPRX_SDP_FLAGS_CHG_MASK  0x3Fu
+#define DPRX_SDP_FLAGS_CHG_SHIFT 0
+#define DPRX_SDP_FLAGS_CHG_WIDTH 6
+
+/* ---- PB6_30 (PB6.30) DPRX_SDP_ADDR: page B6 0xB630 */
+#define PB6_30_REG                0xB630u
+#define PB6_30_NOKEEP_MASK        0x00u
+#define PB6_30_NOWR_MASK          0x00u
+#define PB6_30_W1C_MASK           0x00u
+#define PB6_30_FIXED              0x00u
+#define DPRX_SDP_ADDR_REG         0xB630u
+#define DPRX_SDP_ADDR_NOKEEP_MASK 0x00u
+#define DPRX_SDP_ADDR_NOWR_MASK   0x00u
+#define DPRX_SDP_ADDR_W1C_MASK    0x00u
+#define DPRX_SDP_ADDR_FIXED       0x00u
+/* PB6.30.adr (RW bits 7:0): adr */
+#define PB6_30_ADR_REG          PB6_30_REG
+#define PB6_30_ADR_MASK         0xFFu
+#define PB6_30_ADR_SHIFT        0
+#define PB6_30_ADR_WIDTH        8
+#define PB6_30_ADR_WR_OK        1
+#define PB6_30_ADR_KEEP         0x00u
+#define PB6_30_ADR_FIXED        0x00u
+#define DPRX_SDP_ADDR_ADR_REG   PB6_30_REG
+#define DPRX_SDP_ADDR_ADR_MASK  0xFFu
+#define DPRX_SDP_ADDR_ADR_SHIFT 0
+#define DPRX_SDP_ADDR_ADR_WIDTH 8
+#define DPRX_SDP_ADDR_ADR_WR_OK 1
+#define DPRX_SDP_ADDR_ADR_KEEP  0x00u
+#define DPRX_SDP_ADDR_ADR_FIXED 0x00u
+
+/* ---- PB6_31 (PB6.31) DPRX_SDP_DATA: page B6 0xB631 */
+#define PB6_31_REG                0xB631u
+#define PB6_31_NOKEEP_MASK        0xFFu
+#define PB6_31_NOWR_MASK          0xFFu
+#define PB6_31_W1C_MASK           0x00u
+#define PB6_31_FIXED              0x00u
+#define DPRX_SDP_DATA_REG         0xB631u
+#define DPRX_SDP_DATA_NOKEEP_MASK 0xFFu
+#define DPRX_SDP_DATA_NOWR_MASK   0xFFu
+#define DPRX_SDP_DATA_W1C_MASK    0x00u
+#define DPRX_SDP_DATA_FIXED       0x00u
+/* PB6.31.dat (RO bits 7:0): dat */
+#define PB6_31_DAT_REG          PB6_31_REG
+#define PB6_31_DAT_MASK         0xFFu
+#define PB6_31_DAT_SHIFT        0
+#define PB6_31_DAT_WIDTH        8
+#define DPRX_SDP_DATA_DAT_REG   PB6_31_REG
+#define DPRX_SDP_DATA_DAT_MASK  0xFFu
+#define DPRX_SDP_DATA_DAT_SHIFT 0
+#define DPRX_SDP_DATA_DAT_WIDTH 8
+
+/* ---- PB6_31_I21 (PB6.31[21]) DPRX_SDP_DRM_VERSION: page B6 0xB631 index 0x21 */
+#define PB6_31_I21_PORT_ADDR             0xB631u
+#define PB6_31_I21_INDEX                 0x21u
+#define PB6_31_I21_NOKEEP_MASK           0xFFu
+#define PB6_31_I21_NOWR_MASK             0xFFu
+#define PB6_31_I21_W1C_MASK              0x00u
+#define PB6_31_I21_FIXED                 0x00u
+#define DPRX_SDP_DRM_VERSION_PORT_ADDR   0xB631u
+#define DPRX_SDP_DRM_VERSION_INDEX       0x21u
+#define DPRX_SDP_DRM_VERSION_NOKEEP_MASK 0xFFu
+#define DPRX_SDP_DRM_VERSION_NOWR_MASK   0xFFu
+#define DPRX_SDP_DRM_VERSION_W1C_MASK    0x00u
+#define DPRX_SDP_DRM_VERSION_FIXED       0x00u
+/* PB6.31[21].byte (RO bits 7:0): packet slot 0, data byte 0, the version of the DRM InfoFrame */
+#define PB6_31_I21_BYTE_PORT_ADDR           PB6_31_I21_PORT_ADDR
+#define PB6_31_I21_BYTE_INDEX               PB6_31_I21_INDEX
+#define PB6_31_I21_BYTE_MASK                0xFFu
+#define PB6_31_I21_BYTE_SHIFT               0
+#define PB6_31_I21_BYTE_WIDTH               8
+#define PB6_31_I21_BYTE_V1                  0x01u
+#define DPRX_SDP_DRM_VERSION_BYTE_PORT_ADDR PB6_31_I21_PORT_ADDR
+#define DPRX_SDP_DRM_VERSION_BYTE_INDEX     PB6_31_I21_INDEX
+#define DPRX_SDP_DRM_VERSION_BYTE_MASK      0xFFu
+#define DPRX_SDP_DRM_VERSION_BYTE_SHIFT     0
+#define DPRX_SDP_DRM_VERSION_BYTE_WIDTH     8
+#define DPRX_SDP_DRM_VERSION_BYTE_V1        0x01u
+
+/* ---- PB6_31_I22 (PB6.31[22]) DPRX_SDP_DRM_LENGTH: page B6 0xB631 index 0x22 */
+#define PB6_31_I22_PORT_ADDR            0xB631u
+#define PB6_31_I22_INDEX                0x22u
+#define PB6_31_I22_NOKEEP_MASK          0xFFu
+#define PB6_31_I22_NOWR_MASK            0xFFu
+#define PB6_31_I22_W1C_MASK             0x00u
+#define PB6_31_I22_FIXED                0x00u
+#define DPRX_SDP_DRM_LENGTH_PORT_ADDR   0xB631u
+#define DPRX_SDP_DRM_LENGTH_INDEX       0x22u
+#define DPRX_SDP_DRM_LENGTH_NOKEEP_MASK 0xFFu
+#define DPRX_SDP_DRM_LENGTH_NOWR_MASK   0xFFu
+#define DPRX_SDP_DRM_LENGTH_W1C_MASK    0x00u
+#define DPRX_SDP_DRM_LENGTH_FIXED       0x00u
+/* PB6.31[22].byte (RO bits 7:0): packet slot 0, data byte 1, its length */
+#define PB6_31_I22_BYTE_PORT_ADDR          PB6_31_I22_PORT_ADDR
+#define PB6_31_I22_BYTE_INDEX              PB6_31_I22_INDEX
+#define PB6_31_I22_BYTE_MASK               0xFFu
+#define PB6_31_I22_BYTE_SHIFT              0
+#define PB6_31_I22_BYTE_WIDTH              8
+#define PB6_31_I22_BYTE_BYTES              0x1Au
+#define DPRX_SDP_DRM_LENGTH_BYTE_PORT_ADDR PB6_31_I22_PORT_ADDR
+#define DPRX_SDP_DRM_LENGTH_BYTE_INDEX     PB6_31_I22_INDEX
+#define DPRX_SDP_DRM_LENGTH_BYTE_MASK      0xFFu
+#define DPRX_SDP_DRM_LENGTH_BYTE_SHIFT     0
+#define DPRX_SDP_DRM_LENGTH_BYTE_WIDTH     8
+#define DPRX_SDP_DRM_LENGTH_BYTE_BYTES     0x1Au
+
+/* ---- PB6_31_I23 (PB6.31[23]) DPRX_SDP_DRM_EOTF: page B6 0xB631 index 0x23 */
+#define PB6_31_I23_PORT_ADDR          0xB631u
+#define PB6_31_I23_INDEX              0x23u
+#define PB6_31_I23_NOKEEP_MASK        0x07u
+#define PB6_31_I23_NOWR_MASK          0x07u
+#define PB6_31_I23_W1C_MASK           0x00u
+#define PB6_31_I23_FIXED              0x00u
+#define DPRX_SDP_DRM_EOTF_PORT_ADDR   0xB631u
+#define DPRX_SDP_DRM_EOTF_INDEX       0x23u
+#define DPRX_SDP_DRM_EOTF_NOKEEP_MASK 0x07u
+#define DPRX_SDP_DRM_EOTF_NOWR_MASK   0x07u
+#define DPRX_SDP_DRM_EOTF_W1C_MASK    0x00u
+#define DPRX_SDP_DRM_EOTF_FIXED       0x00u
+/*
+ * PB6.31[23].eotf (RO bits 2:0): packet slot 0, data byte 2, the transfer function of the picture;
+ * 4-7 reserved
+ */
+#define PB6_31_I23_EOTF_PORT_ADDR        PB6_31_I23_PORT_ADDR
+#define PB6_31_I23_EOTF_INDEX            PB6_31_I23_INDEX
+#define PB6_31_I23_EOTF_MASK             0x07u
+#define PB6_31_I23_EOTF_SHIFT            0
+#define PB6_31_I23_EOTF_WIDTH            3
+#define PB6_31_I23_EOTF_SDR              0x00u
+#define PB6_31_I23_EOTF_GAMMA            0x01u
+#define PB6_31_I23_EOTF_PQ               0x02u
+#define PB6_31_I23_EOTF_HLG              0x03u
+#define DPRX_SDP_DRM_EOTF_EOTF_PORT_ADDR PB6_31_I23_PORT_ADDR
+#define DPRX_SDP_DRM_EOTF_EOTF_INDEX     PB6_31_I23_INDEX
+#define DPRX_SDP_DRM_EOTF_EOTF_MASK      0x07u
+#define DPRX_SDP_DRM_EOTF_EOTF_SHIFT     0
+#define DPRX_SDP_DRM_EOTF_EOTF_WIDTH     3
+#define DPRX_SDP_DRM_EOTF_EOTF_SDR       0x00u
+#define DPRX_SDP_DRM_EOTF_EOTF_GAMMA     0x01u
+#define DPRX_SDP_DRM_EOTF_EOTF_PQ        0x02u
+#define DPRX_SDP_DRM_EOTF_EOTF_HLG       0x03u
+
 /* ---- PB6_36 (PB6.36) DPRX_SEC_STATUS: page B6 0xB636 */
 #define PB6_36_REG                  0xB636u
 #define PB6_36_NOKEEP_MASK          0xFFu
@@ -67270,6 +67581,274 @@
 #define DPRX_SEC_IRQ_EN1_IRQ_BY_ATYPE_EN_WR_OK 1
 #define DPRX_SEC_IRQ_EN1_IRQ_BY_ATYPE_EN_KEEP  0xFEu
 #define DPRX_SEC_IRQ_EN1_IRQ_BY_ATYPE_EN_FIXED 0x00u
+
+/* ---- PB6_3C (PB6.3C) DPRX_SDP_RESET: page B6 0xB63C */
+#define PB6_3C_REG                 0xB63Cu
+#define PB6_3C_NOKEEP_MASK         0x00u
+#define PB6_3C_NOWR_MASK           0x00u
+#define PB6_3C_W1C_MASK            0x00u
+#define PB6_3C_FIXED               0x00u
+#define DPRX_SDP_RESET_REG         0xB63Cu
+#define DPRX_SDP_RESET_NOKEEP_MASK 0x00u
+#define DPRX_SDP_RESET_NOWR_MASK   0x00u
+#define DPRX_SDP_RESET_W1C_MASK    0x00u
+#define DPRX_SDP_RESET_FIXED       0x00u
+/* PB6.3C.avi (RW bits 7:7): avi */
+#define PB6_3C_AVI_REG           PB6_3C_REG
+#define PB6_3C_AVI_MASK          0x80u
+#define PB6_3C_AVI_SHIFT         7
+#define PB6_3C_AVI_WIDTH         1
+#define PB6_3C_AVI_WR_OK         1
+#define PB6_3C_AVI_KEEP          0x7Fu
+#define PB6_3C_AVI_FIXED         0x00u
+#define DPRX_SDP_RESET_AVI_REG   PB6_3C_REG
+#define DPRX_SDP_RESET_AVI_MASK  0x80u
+#define DPRX_SDP_RESET_AVI_SHIFT 7
+#define DPRX_SDP_RESET_AVI_WIDTH 1
+#define DPRX_SDP_RESET_AVI_WR_OK 1
+#define DPRX_SDP_RESET_AVI_KEEP  0x7Fu
+#define DPRX_SDP_RESET_AVI_FIXED 0x00u
+/* PB6.3C.aud (RW bits 6:6): aud */
+#define PB6_3C_AUD_REG           PB6_3C_REG
+#define PB6_3C_AUD_MASK          0x40u
+#define PB6_3C_AUD_SHIFT         6
+#define PB6_3C_AUD_WIDTH         1
+#define PB6_3C_AUD_WR_OK         1
+#define PB6_3C_AUD_KEEP          0xBFu
+#define PB6_3C_AUD_FIXED         0x00u
+#define DPRX_SDP_RESET_AUD_REG   PB6_3C_REG
+#define DPRX_SDP_RESET_AUD_MASK  0x40u
+#define DPRX_SDP_RESET_AUD_SHIFT 6
+#define DPRX_SDP_RESET_AUD_WIDTH 1
+#define DPRX_SDP_RESET_AUD_WR_OK 1
+#define DPRX_SDP_RESET_AUD_KEEP  0xBFu
+#define DPRX_SDP_RESET_AUD_FIXED 0x00u
+/* PB6.3C.mpg (RW bits 5:5): mpg */
+#define PB6_3C_MPG_REG           PB6_3C_REG
+#define PB6_3C_MPG_MASK          0x20u
+#define PB6_3C_MPG_SHIFT         5
+#define PB6_3C_MPG_WIDTH         1
+#define PB6_3C_MPG_WR_OK         1
+#define PB6_3C_MPG_KEEP          0xDFu
+#define PB6_3C_MPG_FIXED         0x00u
+#define DPRX_SDP_RESET_MPG_REG   PB6_3C_REG
+#define DPRX_SDP_RESET_MPG_MASK  0x20u
+#define DPRX_SDP_RESET_MPG_SHIFT 5
+#define DPRX_SDP_RESET_MPG_WIDTH 1
+#define DPRX_SDP_RESET_MPG_WR_OK 1
+#define DPRX_SDP_RESET_MPG_KEEP  0xDFu
+#define DPRX_SDP_RESET_MPG_FIXED 0x00u
+/* PB6.3C.slot0 (RW bits 4:4): slot0 */
+#define PB6_3C_SLOT0_REG           PB6_3C_REG
+#define PB6_3C_SLOT0_MASK          0x10u
+#define PB6_3C_SLOT0_SHIFT         4
+#define PB6_3C_SLOT0_WIDTH         1
+#define PB6_3C_SLOT0_WR_OK         1
+#define PB6_3C_SLOT0_KEEP          0xEFu
+#define PB6_3C_SLOT0_FIXED         0x00u
+#define DPRX_SDP_RESET_SLOT0_REG   PB6_3C_REG
+#define DPRX_SDP_RESET_SLOT0_MASK  0x10u
+#define DPRX_SDP_RESET_SLOT0_SHIFT 4
+#define DPRX_SDP_RESET_SLOT0_WIDTH 1
+#define DPRX_SDP_RESET_SLOT0_WR_OK 1
+#define DPRX_SDP_RESET_SLOT0_KEEP  0xEFu
+#define DPRX_SDP_RESET_SLOT0_FIXED 0x00u
+/* PB6.3C.vsc (RW bits 3:3): 1 = the registers of the VSC packet are held at 0 */
+#define PB6_3C_VSC_REG           PB6_3C_REG
+#define PB6_3C_VSC_MASK          0x08u
+#define PB6_3C_VSC_SHIFT         3
+#define PB6_3C_VSC_WIDTH         1
+#define PB6_3C_VSC_WR_OK         1
+#define PB6_3C_VSC_KEEP          0xF7u
+#define PB6_3C_VSC_FIXED         0x00u
+#define DPRX_SDP_RESET_VSC_REG   PB6_3C_REG
+#define DPRX_SDP_RESET_VSC_MASK  0x08u
+#define DPRX_SDP_RESET_VSC_SHIFT 3
+#define DPRX_SDP_RESET_VSC_WIDTH 1
+#define DPRX_SDP_RESET_VSC_WR_OK 1
+#define DPRX_SDP_RESET_VSC_KEEP  0xF7u
+#define DPRX_SDP_RESET_VSC_FIXED 0x00u
+/* PB6.3C.slot2 (RW bits 2:2): slot2 */
+#define PB6_3C_SLOT2_REG           PB6_3C_REG
+#define PB6_3C_SLOT2_MASK          0x04u
+#define PB6_3C_SLOT2_SHIFT         2
+#define PB6_3C_SLOT2_WIDTH         1
+#define PB6_3C_SLOT2_WR_OK         1
+#define PB6_3C_SLOT2_KEEP          0xFBu
+#define PB6_3C_SLOT2_FIXED         0x00u
+#define DPRX_SDP_RESET_SLOT2_REG   PB6_3C_REG
+#define DPRX_SDP_RESET_SLOT2_MASK  0x04u
+#define DPRX_SDP_RESET_SLOT2_SHIFT 2
+#define DPRX_SDP_RESET_SLOT2_WIDTH 1
+#define DPRX_SDP_RESET_SLOT2_WR_OK 1
+#define DPRX_SDP_RESET_SLOT2_KEEP  0xFBu
+#define DPRX_SDP_RESET_SLOT2_FIXED 0x00u
+/* PB6.3C.slot1 (RW bits 1:1): slot1 */
+#define PB6_3C_SLOT1_REG           PB6_3C_REG
+#define PB6_3C_SLOT1_MASK          0x02u
+#define PB6_3C_SLOT1_SHIFT         1
+#define PB6_3C_SLOT1_WIDTH         1
+#define PB6_3C_SLOT1_WR_OK         1
+#define PB6_3C_SLOT1_KEEP          0xFDu
+#define PB6_3C_SLOT1_FIXED         0x00u
+#define DPRX_SDP_RESET_SLOT1_REG   PB6_3C_REG
+#define DPRX_SDP_RESET_SLOT1_MASK  0x02u
+#define DPRX_SDP_RESET_SLOT1_SHIFT 1
+#define DPRX_SDP_RESET_SLOT1_WIDTH 1
+#define DPRX_SDP_RESET_SLOT1_WR_OK 1
+#define DPRX_SDP_RESET_SLOT1_KEEP  0xFDu
+#define DPRX_SDP_RESET_SLOT1_FIXED 0x00u
+
+/* ---- PB6_3E (PB6.3E) DPRX_SDP_STORE: page B6 0xB63E */
+#define PB6_3E_REG                 0xB63Eu
+#define PB6_3E_NOKEEP_MASK         0x00u
+#define PB6_3E_NOWR_MASK           0x00u
+#define PB6_3E_W1C_MASK            0x00u
+#define PB6_3E_FIXED               0x00u
+#define DPRX_SDP_STORE_REG         0xB63Eu
+#define DPRX_SDP_STORE_NOKEEP_MASK 0x00u
+#define DPRX_SDP_STORE_NOWR_MASK   0x00u
+#define DPRX_SDP_STORE_W1C_MASK    0x00u
+#define DPRX_SDP_STORE_FIXED       0x00u
+/* PB6.3E.slot2_en (RW bits 6:6): slot2_en */
+#define PB6_3E_SLOT2_EN_REG           PB6_3E_REG
+#define PB6_3E_SLOT2_EN_MASK          0x40u
+#define PB6_3E_SLOT2_EN_SHIFT         6
+#define PB6_3E_SLOT2_EN_WIDTH         1
+#define PB6_3E_SLOT2_EN_WR_OK         1
+#define PB6_3E_SLOT2_EN_KEEP          0xBFu
+#define PB6_3E_SLOT2_EN_FIXED         0x00u
+#define DPRX_SDP_STORE_SLOT2_EN_REG   PB6_3E_REG
+#define DPRX_SDP_STORE_SLOT2_EN_MASK  0x40u
+#define DPRX_SDP_STORE_SLOT2_EN_SHIFT 6
+#define DPRX_SDP_STORE_SLOT2_EN_WIDTH 1
+#define DPRX_SDP_STORE_SLOT2_EN_WR_OK 1
+#define DPRX_SDP_STORE_SLOT2_EN_KEEP  0xBFu
+#define DPRX_SDP_STORE_SLOT2_EN_FIXED 0x00u
+/* PB6.3E.slot1_en (RW bits 5:5): slot1_en */
+#define PB6_3E_SLOT1_EN_REG           PB6_3E_REG
+#define PB6_3E_SLOT1_EN_MASK          0x20u
+#define PB6_3E_SLOT1_EN_SHIFT         5
+#define PB6_3E_SLOT1_EN_WIDTH         1
+#define PB6_3E_SLOT1_EN_WR_OK         1
+#define PB6_3E_SLOT1_EN_KEEP          0xDFu
+#define PB6_3E_SLOT1_EN_FIXED         0x00u
+#define DPRX_SDP_STORE_SLOT1_EN_REG   PB6_3E_REG
+#define DPRX_SDP_STORE_SLOT1_EN_MASK  0x20u
+#define DPRX_SDP_STORE_SLOT1_EN_SHIFT 5
+#define DPRX_SDP_STORE_SLOT1_EN_WIDTH 1
+#define DPRX_SDP_STORE_SLOT1_EN_WR_OK 1
+#define DPRX_SDP_STORE_SLOT1_EN_KEEP  0xDFu
+#define DPRX_SDP_STORE_SLOT1_EN_FIXED 0x00u
+/* PB6.3E.slot0_en (RW bits 4:4): 1 = the packets of slot 0 are kept */
+#define PB6_3E_SLOT0_EN_REG           PB6_3E_REG
+#define PB6_3E_SLOT0_EN_MASK          0x10u
+#define PB6_3E_SLOT0_EN_SHIFT         4
+#define PB6_3E_SLOT0_EN_WIDTH         1
+#define PB6_3E_SLOT0_EN_WR_OK         1
+#define PB6_3E_SLOT0_EN_KEEP          0xEFu
+#define PB6_3E_SLOT0_EN_FIXED         0x00u
+#define DPRX_SDP_STORE_SLOT0_EN_REG   PB6_3E_REG
+#define DPRX_SDP_STORE_SLOT0_EN_MASK  0x10u
+#define DPRX_SDP_STORE_SLOT0_EN_SHIFT 4
+#define DPRX_SDP_STORE_SLOT0_EN_WIDTH 1
+#define DPRX_SDP_STORE_SLOT0_EN_WR_OK 1
+#define DPRX_SDP_STORE_SLOT0_EN_KEEP  0xEFu
+#define DPRX_SDP_STORE_SLOT0_EN_FIXED 0x00u
+
+/* ---- PB6_46 (PB6.46) DPRX_VSC_FORMAT: page B6 0xB646 */
+#define PB6_46_REG                  0xB646u
+#define PB6_46_NOKEEP_MASK          0xFFu
+#define PB6_46_NOWR_MASK            0xFFu
+#define PB6_46_W1C_MASK             0x00u
+#define PB6_46_FIXED                0x00u
+#define DPRX_VSC_FORMAT_REG         0xB646u
+#define DPRX_VSC_FORMAT_NOKEEP_MASK 0xFFu
+#define DPRX_VSC_FORMAT_NOWR_MASK   0xFFu
+#define DPRX_VSC_FORMAT_W1C_MASK    0x00u
+#define DPRX_VSC_FORMAT_FIXED       0x00u
+/* PB6.46.encoding (RO bits 7:4): pixel encoding */
+#define PB6_46_ENCODING_REG             PB6_46_REG
+#define PB6_46_ENCODING_MASK            0xF0u
+#define PB6_46_ENCODING_SHIFT           4
+#define PB6_46_ENCODING_WIDTH           4
+#define PB6_46_ENCODING_RGB             0x00u
+#define PB6_46_ENCODING_YCC444          0x10u
+#define PB6_46_ENCODING_YCC422          0x20u
+#define PB6_46_ENCODING_YCC420          0x30u
+#define PB6_46_ENCODING_Y_ONLY          0x40u
+#define PB6_46_ENCODING_RAW             0x50u
+#define DPRX_VSC_FORMAT_ENCODING_REG    PB6_46_REG
+#define DPRX_VSC_FORMAT_ENCODING_MASK   0xF0u
+#define DPRX_VSC_FORMAT_ENCODING_SHIFT  4
+#define DPRX_VSC_FORMAT_ENCODING_WIDTH  4
+#define DPRX_VSC_FORMAT_ENCODING_RGB    0x00u
+#define DPRX_VSC_FORMAT_ENCODING_YCC444 0x10u
+#define DPRX_VSC_FORMAT_ENCODING_YCC422 0x20u
+#define DPRX_VSC_FORMAT_ENCODING_YCC420 0x30u
+#define DPRX_VSC_FORMAT_ENCODING_Y_ONLY 0x40u
+#define DPRX_VSC_FORMAT_ENCODING_RAW    0x50u
+/* PB6.46.colorimetry (RO bits 3:0): colorimetry of YCbCr; RGB has codes of its own */
+#define PB6_46_COLORIMETRY_REG              PB6_46_REG
+#define PB6_46_COLORIMETRY_MASK             0x0Fu
+#define PB6_46_COLORIMETRY_SHIFT            0
+#define PB6_46_COLORIMETRY_WIDTH            4
+#define PB6_46_COLORIMETRY_BT601            0x00u
+#define PB6_46_COLORIMETRY_BT709            0x01u
+#define PB6_46_COLORIMETRY_BT2020C          0x06u
+#define PB6_46_COLORIMETRY_BT2020           0x07u
+#define DPRX_VSC_FORMAT_COLORIMETRY_REG     PB6_46_REG
+#define DPRX_VSC_FORMAT_COLORIMETRY_MASK    0x0Fu
+#define DPRX_VSC_FORMAT_COLORIMETRY_SHIFT   0
+#define DPRX_VSC_FORMAT_COLORIMETRY_WIDTH   4
+#define DPRX_VSC_FORMAT_COLORIMETRY_BT601   0x00u
+#define DPRX_VSC_FORMAT_COLORIMETRY_BT709   0x01u
+#define DPRX_VSC_FORMAT_COLORIMETRY_BT2020C 0x06u
+#define DPRX_VSC_FORMAT_COLORIMETRY_BT2020  0x07u
+
+/* ---- PB6_47 (PB6.47) DPRX_VSC_DEPTH: page B6 0xB647 */
+#define PB6_47_REG                 0xB647u
+#define PB6_47_NOKEEP_MASK         0x87u
+#define PB6_47_NOWR_MASK           0x87u
+#define PB6_47_W1C_MASK            0x00u
+#define PB6_47_FIXED               0x00u
+#define DPRX_VSC_DEPTH_REG         0xB647u
+#define DPRX_VSC_DEPTH_NOKEEP_MASK 0x87u
+#define DPRX_VSC_DEPTH_NOWR_MASK   0x87u
+#define DPRX_VSC_DEPTH_W1C_MASK    0x00u
+#define DPRX_VSC_DEPTH_FIXED       0x00u
+/* PB6.47.range (RO bits 7:7): range of the component codes */
+#define PB6_47_RANGE_REG           PB6_47_REG
+#define PB6_47_RANGE_MASK          0x80u
+#define PB6_47_RANGE_SHIFT         7
+#define PB6_47_RANGE_WIDTH         1
+#define PB6_47_RANGE_FULL          0x00u
+#define PB6_47_RANGE_CTA           0x80u
+#define DPRX_VSC_DEPTH_RANGE_REG   PB6_47_REG
+#define DPRX_VSC_DEPTH_RANGE_MASK  0x80u
+#define DPRX_VSC_DEPTH_RANGE_SHIFT 7
+#define DPRX_VSC_DEPTH_RANGE_WIDTH 1
+#define DPRX_VSC_DEPTH_RANGE_FULL  0x00u
+#define DPRX_VSC_DEPTH_RANGE_CTA   0x80u
+/* PB6.47.bpc (RO bits 2:0): bits per component, the codes of MISC0 */
+#define PB6_47_BPC_REG           PB6_47_REG
+#define PB6_47_BPC_MASK          0x07u
+#define PB6_47_BPC_SHIFT         0
+#define PB6_47_BPC_WIDTH         3
+#define PB6_47_BPC_B6            0x00u
+#define PB6_47_BPC_B8            0x01u
+#define PB6_47_BPC_B10           0x02u
+#define PB6_47_BPC_B12           0x03u
+#define PB6_47_BPC_B16           0x04u
+#define DPRX_VSC_DEPTH_BPC_REG   PB6_47_REG
+#define DPRX_VSC_DEPTH_BPC_MASK  0x07u
+#define DPRX_VSC_DEPTH_BPC_SHIFT 0
+#define DPRX_VSC_DEPTH_BPC_WIDTH 3
+#define DPRX_VSC_DEPTH_BPC_B6    0x00u
+#define DPRX_VSC_DEPTH_BPC_B8    0x01u
+#define DPRX_VSC_DEPTH_BPC_B10   0x02u
+#define DPRX_VSC_DEPTH_BPC_B12   0x03u
+#define DPRX_VSC_DEPTH_BPC_B16   0x04u
 
 /* ---- PB6_50 (PB6.50) DPRX_AUD_DET: page B6 0xB650 */
 #define PB6_50_REG               0xB650u

@@ -98,6 +98,11 @@ void in_dp_defer(void)
 	dprx_defer();
 }
 
+void in_dp_link_end(void)
+{
+	dprx_link_end();
+}
+
 uint8_t in_dp_lock_step(void)
 {
 	dprx_poll();
@@ -227,6 +232,8 @@ uint8_t in_dp_fmt(void)
 	/* YCbCr is 16-235 / 16-240 with the CEA bit and without it, as xvYCC */
 	fmt = (fmt == DP_MSA_MISC0_YCC422) ? (COLOUR_CSC_HALF | COLOUR_CSC_EXPAND) :
 					     COLOUR_CSC_EXPAND;
+	if ((dprx_mode.msa.misc1 & DP_MSA_MISC1_BT2020) != 0u)
+		return fmt | COLOUR_CSC_YCC_2020;
 	fmt |= (misc0 & DP_MSA_MISC0_BT709_M) != 0u ? COLOUR_CSC_YCC_709 : COLOUR_CSC_YCC_601;
 	return fmt;
 }

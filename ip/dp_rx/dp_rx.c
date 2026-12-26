@@ -153,6 +153,11 @@ static void dpcd_setup(void)
 		      (uint8_t)(dprx.caps[DPCD_MAX_LANE_COUNT] & DPCD_MAX_LANE_COUNT_M));
 	/* the load wrote the board's four lanes, whatever the port has connected */
 	dprx_lanes_offer();
+	/*
+	 * the EDID the AUX block serves as the I2C device 0x50; after the capabilities, which say
+	 * what it says about HDR (dprx_caps_hdr())
+	 */
+	ddc_dp_edid();
 	for (i = 0u; i < DPCD_LT_STATUS_LEN; i++)
 		dprx.status[i] = 0u;
 	/* the memory too: it may keep the bytes of an earlier life over a warm restart */
@@ -182,8 +187,6 @@ void dprx_aux_init(void) BANKED
 	reg_fwr(DPRX_DPCD_CTRL_DPCD_ACCESS_PORT_AUTO_INC, FIELD_ON);
 	/* a bit of the lanes' FIFO the factory sets here, meaning open */
 	reg_fwr(DPRX_CHFIFO_CTRL_FIFO_OPT, FIELD_ON);
-	/* the EDID the AUX block serves as the I2C device 0x50 */
-	ddc_dp_edid();
 	dpcd_setup();
 }
 
@@ -500,6 +503,11 @@ void dprx_poll(void) BANKED
 	if (!took && dp_sink_phase() != DP_SINK_IDLE)
 		answer(false);
 	stream_pass();
+}
+
+void dprx_link_end(void) BANKED
+{
+	dprx.tuned = 0u;
 }
 
 void dprx_path_hdmi(void) BANKED

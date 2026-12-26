@@ -27,7 +27,11 @@
 #define DPCD_ALIGN_STATUS           0x0204u
 #define DPCD_SINK_STATUS            0x0205u
 #define DPCD_ADJUST_REQUEST_LANE0_1 0x0206u
+#define DPCD_TRAINING_AUX_RD        0x000Eu
 #define DPCD_SET_POWER              0x0600u
+#define DPCD_EXT_REV                0x2200u /* the extended capabilities */
+#define DPCD_EXT_TRAINING_AUX_RD    0x220Eu
+#define DPCD_FEATURES               0x2210u
 #define DPCD_ADDR_HI_MAX            0x0Fu /* bits 19:16 of a 20-bit address */
 #define DPCD_ADDR_HI(a)             ((uint8_t)((uint32_t)(a) >> 16))
 #define DPCD_ADDR_MID(a)            ((uint8_t)((uint16_t)(a) >> 8))
@@ -45,6 +49,10 @@
 #define DPCD_ENHANCED_FRAME_CAP     0x80u /* 0x002 bit 7 */
 #define DPCD_MAX_DOWNSPREAD_05      0x01u /* 0x003 bit 0: up to 0.5 % down-spread */
 #define DPCD_MSA_TIMING_PAR_IGNORED 0x40u /* 0x007 bit 6 */
+#define DPCD_EXT_CAP_PRESENT        0x80u /* 0x00E bit 7: 0x2200-0x22FF count (DP 1.4) */
+#define DPCD_REV_1_2                0x12u
+#define DPCD_REV_1_4                0x14u
+#define DPCD_FEATURE_VSC_COLOUR     0x08u /* 0x2210 bit 3: colour format in the VSC packet */
 #define DPCD_EDP_ASSR_CAP           0x01u /* 0x00D bit 0: alternate scrambler reset capable */
 #define DPCD_EDP_FRAMING_CHANGE_CAP 0x02u /* 0x00D bit 1 */
 

@@ -60,6 +60,7 @@ cover, hardware-answered training) is until a trace or bench read confirms it.
 | `dprx_lanes.tsv` | the lane receivers: set-up at DP Configure, then per training write the set-up of pattern 1 (clock recovery, by link rate) and of pattern 2 / 3 (equalizer, band correction), the pattern checks and the end |
 | `dprx_mac_msa.tsv` | once the link is trained: video stream present (VB-ID), MISC and MSA read twice, the record held until the link or the stream drops |
 | `dprx_stream.tsv` | after an accepted description: scaler input to the DP receiver, the made timing, the stream clock PLL and its tracking, the video FIFO, R, G and B out; the output off at the stream's end |
+| `dprx_sdp.tsv` | the DRM InfoFrame of an HDR picture (DP images, setting HDR): packet slot 0 of the secondary data, its flag, the transfer function in the packet memory |
 
 ### USB-C port as a PD sink (`spec/seq/typec_*.tsv`)
 
@@ -107,6 +108,9 @@ state register (read-only and reserved bits) and its 01 into the self test error
 taken.
 
 ## DPCD capabilities (`dpcd_caps.tsv`)
+
+With the HDR blocks in the EDID four cells change: revision 1.4 and the colour format packet in the extended cells
+(`dprx_caps_hdr()`, `spec/video/hdr.md` "Over DisplayPort").
 
 `tools/gen_dpcd.py` (`make dpcd`) turns the table into `board/pcb800869/dpcd_caps.c` and `.h`, the stream the
 receiver loads through the DPCD access port (runs of consecutive addresses: byte count, address bits 19:16, 15:8,
@@ -294,8 +298,10 @@ One input is shown at a time; the other one's events are held and its last accep
 - A source that writes power down to DPCD 0x600 ends its link in that pass and the lane status bytes (0x202-0x204) are
   cleared. A source that trains again reads them 100 us after its pattern write; when no pass came between, it read
   the "done" of the link before, ended its training on it and stood without a picture until its next mode set.
-  A laptop powers down 8 ms or more before each training. A source that trains again
-  without a power down can still read the old bytes.
+  A laptop powers down 8 ms or more before each training. The HPD low of a changed EDID
+  ends the link the same way (`svc_dp_replug()`, `dprx_link_end()`): the passes after it are long (new EDID, the picture
+  parked), and a source that trained in one of them read the old "done" and stood without a picture. A
+  source that trains again by itself, without a power down, can still read the old bytes.
 - `HDMI`: the receive path stays HDMI (`in_dp_path_hold(1)`); a DP link setting is answered without the path
   (OF-DP-12). `DP`: HDMI events are held, a DP loss shows nothing (LOST, searching LED).
 - Power saving follows the shown input (`spec/power/power.md` "Two inputs" D1-D4): an HDMI input that may not be

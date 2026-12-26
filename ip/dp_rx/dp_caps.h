@@ -26,4 +26,13 @@ void dprx_caps_load(void) BANKED;
  */
 void dprx_lanes_offer(void) BANKED;
 
+/**
+ * dprx_caps_hdr() - what the capabilities say about HDR
+ * @on: 1 = the served EDID has the HDR blocks, 0 = it has not
+ *
+ * For ip/ddc/ddc_dp.c, plain call: same code bank. Before the load of the capabilities nothing is
+ * written: the EDID copy that follows the load calls again.
+ */
+void dprx_caps_hdr(uint8_t on);
+
 #endif /* SILMA_IP_DP_CAPS_H */

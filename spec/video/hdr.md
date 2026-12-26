@@ -27,9 +27,28 @@ against an SDR white, and the chain needs every code up to the panel's peak. Whi
 as always, before the chain. A change of the transfer function is no input event: the picture stays and the tables change in
 two blanks with the panel's own gamma between them, as another gamma choice does.
 
-The USB-C / DP input: its EDID copy leaves both blocks out with the HDMI block (`ip/ddc/ddc_dp.c`), because the DP receiver
-reads no HDR metadata, and the YCbCr bits, which that input does not offer (`spec/edid_m0.md`). An HDMI input that is not
-shown keeps its transfer function for the moment it is.
+The USB-C / DP input (BL-532): the same setting, the same chain. What differs is how the source hears of it and how the
+signal says it ("Over DisplayPort" below). An input that is not shown keeps its transfer function for the moment it is.
+
+## Over DisplayPort (DP images)
+
+- EDID: the copy for the USB-C input keeps both HDR blocks (`ip/ddc/ddc_dp.c`, `spec/edid_m0.md`). Of the colorimetry block it
+  offers BT.2020 RGB only: that input offers no YCbCr yet (BL-529).
+- DPCD: with the blocks in the EDID the receiver says revision 1.4 and "colour format in the VSC packet" (0x02200 = 0x14, 0x02210
+  bit 3), and that these extended cells count (bit 7 of 0x0000E and 0x0220E); without them the cells are as before
+  (`spec/dp/dpcd_caps.tsv`, `dprx_caps_hdr()`). A source has no other place to say BT.2020 in: MISC0 has no code for it.
+- Transfer function: the DRM InfoFrame comes in a secondary data packet of type 0x87, whose first two data bytes are the
+  InfoFrame's version (1) and length (26); the 26 data bytes follow. Packet slot 0 of the receiver keeps it
+  (`ip/dp_rx/dp_sdp.c`, `spec/seq/dprx_sdp.tsv`). `svc/svc_dp_hdr.c` looks every 130 ms as the HDMI side does, with the same
+  2 s without a packet before the picture is SDR again.
+- Colour format: a source that names it in the VSC packet sets bit 6 of MISC1, and MISC0's format bits do not count. The receiver
+  takes the VSC packet's bytes 16 and 17 from registers and translates them to the codes of MISC0
+  (`ip/dp_rx/dp_stream.c` misc_read()), so what follows knows one form. This does not depend on the setting. A laptop sets
+  the bit for BT.2020 also when the DPCD does not offer the packet, and sends none then: with both
+  registers at 0 MISC0's format counts all the same. The registers keep the last packet, so each new link resets them.
+  YCbCr with a BT.2020 matrix takes the BT.2020 rows of `design:ycc`; 4:2:0 is refused as before.
+- Proof: PQ at 8 and 10 bits and HLG at 8 bits from a laptop, display CRCs as computed, and the setting changed while the
+  source sent PQ.
 
 ## DRM InfoFrame (Dynamic Range and Mastering)
 

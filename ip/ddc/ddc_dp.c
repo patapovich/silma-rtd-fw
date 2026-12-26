@@ -5,14 +5,16 @@
  * source as the I2C device 0x50 (spec/seq/ddc_isp_edid.tsv). The bytes are
  * the HDMI input's, which boot has checked in DDC RAM 1, with three things changed: the name of the
  * input, EDID 1.4 instead of 1.3, which has a field for the ten bits a component the input takes,
- * no HDR blocks (the DP receiver reads no HDR metadata) and no HDMI block in the CTA extension
- * (spec/edid_m0.md, "The copy of the USB-C input"). Code bank 7; with ip/ddc/ddc.c the only writer
+ * and no HDMI block and no YCbCr in the CTA extension (spec/edid_m0.md, "The copy of the USB-C
+ * input"). With the HDR blocks (setting HDR On, design:hdr) the capabilities of the receiver say
+ * so too (dprx_caps_hdr()). Code bank 7; with ip/ddc/ddc.c the only writer
  * of DDC RAM.
  */
 #include "ip/ddc/ddc.h"
 #include "chip_fields.h"
 #include "hal/reg.h"
-#include "kernel/k.h" /* st_set_error() */
+#include "ip/dp_rx/dp_caps.h" /* dprx_caps_hdr() */
+#include "kernel/k.h"         /* st_set_error() */
 #include "kernel/kshared.h"
 #include "lib/edid_feat.h" /* places in the extension */
 
@@ -27,6 +29,9 @@
 #define CTA_TAG_MASK   0xE0u
 #define CTA_TAG_VENDOR 0x60u /* the first one is the HDMI block (lib/edid_gen.c) */
 #define CTA_TAG_EXT    0xE0u /* the HDR blocks, right before it (board/<board>/edid_feat.c) */
+#define CTA_EXT_COLOUR 0x05u /* the extended tag of the colorimetry block, in its second byte */
+#define CTA_COLOUR_AT  2u    /* the place of its third byte */
+#define CTA_COLOUR_RGB 0x80u /* BT2020RGB; the other bits are YCbCr */
 #define CTA_LEN_MASK   0x1Fu
 #define CTA_FLAGS_YCC  0x30u /* YCbCr 4:4:4, 4:2:2: set with the HDR blocks, not offered here */
 
@@ -61,8 +66,10 @@ void ddc_dp_edid(void) BANKED
 	uint8_t from = CTA_DATA_AT; /* the place of byte i in DDC RAM 1 */
 	uint8_t sum = 0u;
 	uint8_t n = 0u;
-	uint8_t cut = CTA_DATA_AT; /* where the HDR blocks, else the HDMI block start */
-	uint8_t len = 0u;          /* their bytes, 0 = there are none */
+	uint8_t len = 0u;    /* bytes of the HDMI block, 0 = there is none */
+	uint8_t hdr = 0u;    /* 1 = the HDR blocks are there */
+	uint8_t colour = 0u; /* the place of the colorimetry byte, 0 = none */
+	uint8_t cut;         /* where the HDMI block starts */
 	uint8_t v;
 
 	/* a boot copy that failed left the HDMI EDID not served (ip/ddc/ddc.c): none here either */
@@ -77,14 +84,18 @@ void ddc_dp_edid(void) BANKED
 		sum = DDC1_EDID_RAM[from];
 		n = (uint8_t)((sum & CTA_LEN_MASK) + 1u);
 		sum &= CTA_TAG_MASK;
-		from += n;
-		if (sum == CTA_TAG_VENDOR || sum == CTA_TAG_EXT)
-			len += n;
-		else
-			cut = from;
-		if (sum == CTA_TAG_VENDOR)
+		if (sum == CTA_TAG_VENDOR) {
+			len = n;
 			break;
+		}
+		if (sum == CTA_TAG_EXT) {
+			hdr = 1u;
+			if (DDC1_EDID_RAM[(uint8_t)(from + 1u)] == CTA_EXT_COLOUR)
+				colour = from + CTA_COLOUR_AT;
+		}
+		from += n;
 	}
+	cut = from;
 	from = 0u;
 	sum = 0u;
 	n = 0u;
@@ -99,6 +110,8 @@ void ddc_dp_edid(void) BANKED
 			v -= len;
 		if (i == EDID_CTA_FLAGS_AT)
 			v &= (uint8_t)~CTA_FLAGS_YCC;
+		if (i == colour && colour != 0u)
+			v &= CTA_COLOUR_RGB;
 		if ((uint8_t)(i - NAME_AT) < sizeof(name_dp))
 			v = name_dp[(uint8_t)(i - NAME_AT)];
 		if (n < ARRAY_LEN(edid_1_4) && edid_1_4[n].at == i) {
@@ -111,6 +124,7 @@ void ddc_dp_edid(void) BANKED
 		DDC0_EDID_RAM[i] = v;
 		i++;
 	} while (i != 0u);
+	dprx_caps_hdr(hdr);
 	/* the read-back in a loop of its own (see ip/ddc/ddc_feat.c); both blocks sum to 0 */
 	sum = 0u;
 	do {

@@ -8,6 +8,7 @@
 #include "chip/chip.h"         /* CHIP_DPLL_STEPS */
 #include "kernel/k.h"          /* SILMA_BL_SYNC */
 #include "ip/core/core_test.h" /* CORE_TEST_IMAGE, core_test_run(): the svc_dbg_core() hooks */
+#include "lib/colour_image.h"  /* SILMA_HDR_IN */
 #include "lib/extras_image.h"  /* SILMA_EXTRAS */
 #include "lib/study_image.h"   /* SILMA_STUDY */
 #include "lib/deep_image.h"    /* SVC_DEEP_IMAGE */
@@ -1103,6 +1104,11 @@ void svc_dp_rx_off(void) BANKED;
 #define svc_dp_rx_off() ((void)0) /* only the debug slave's peek gate needs it */
 #endif
 void svc_dp_replug(void) BANKED; /* images with the audio output */
+#if SILMA_HDR_IN
+void svc_dp_hdr(uint8_t st) BANKED;
+#else
+#define svc_dp_hdr(st) ((void)(st))
+#endif
 void svc_dp_long(void) BANKED;
 uint8_t svc_dp_idle(void) BANKED;
 uint8_t svc_dp_trains(void) BANKED;

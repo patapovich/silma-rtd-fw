@@ -184,8 +184,10 @@ flash engine (FL.ALLOW, FL.WINDOW, FL.VERIFY). A board without these rows has no
 | CAL.NEWEST | At the first ticks after a boot (DEBUG: after the read arm) the sector with the higher number (serial compare, as SL.NEWEST) is summed, 64 bytes a tick; if its CRC fails, the other one |
 | CAL.SOURCE | The one flash write that DDC/CI can start in the settings area (exception to BLD.DDC and SL.SOURCE): only a host that uploads a table starts it, and the commit saves one settings record more, Colour = 6, as a key would. Without an upload, and at a boot, nothing is written or erased. SL.ARM's write arm does not cover the two sectors: a DEBUG image writes them when a host uploads; the settings record waits for the write arm as always |
 
-Proof: `tests/host/test_svc_calib.c` cuts the power before every program byte and every erase step of three uploads, also with a part of the bits changed; on
-the board not yet.
+Proof: `tests/host/test_svc_calib.c` cuts the power before every program byte and every erase step of three uploads, also with a part of the bits changed. On
+the board: the supply cut after 128 points, after all 256 without the commit, and three times while a host started an
+upload over and over (two of these left the sector blank, one left points 0 and 1): the old table and its picture came back each time, and the next
+upload used the torn sector.
 
 ## Wear
 

@@ -1112,7 +1112,7 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   8, one a handler pass. A new table always lies in the other sector and is another form of the stages, so a change from one table to another
   takes the two blanks of a gamma change, Neutral between them. Whenever the table is not in the stages (no table, before the check
   after a boot, a show of the picture before the parts are in) the picture is Neutral: a show never waits for it. The computed values of four
-  tables on three pictures are the ones of the emulated display chain; no bench run yet.
+  tables on three pictures are the ones of the emulated display chain, the same on the board.
 - **User colours** (VCP 0x16 / 0x18 / 0x1A, 0x6C / 0x6E / 0x70, 0x0C, 0x08; `svc/svc_vcp.c`, spec/ddcci/README.md "User colours"):
   gains and black levels a host sets over DDC/CI, as a sixth preset (value 5 of `colour`). The gains are cuts like those of the
   presets, off the gain code after the Contrast; the black levels are offset codes behind the gain with one clamp after both,

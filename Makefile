@@ -110,14 +110,12 @@ endif
 # there is no normal image of the full firmware for it. Three goals build that firmware: link compiles and links the full
 # module list and stops there, trial also runs the gates and makes one file for the emulator, with nothing in it that a
 # writer takes, and trial-board makes the writer's files from that one, if the board's trial table allows every stand-in. A
-# file the board does not have yet comes from the board STANDIN names, and the blocks of a die without a driver yet are
-# stand-ins that report a fault (docs/porting-guide.md, "The trial image")
+# file the board does not have yet comes from the board STANDIN names, if its board.mk names one (without it a missing file
+# stops the compile), and the blocks of a die without a driver yet are stand-ins that report a fault (docs/porting-guide.md,
+# "The trial image")
 ifeq ($(FIRST_ONLY),1)
 ifneq ($(filter-out first link trial trial-board,$(if $(MAKECMDGOALS),$(MAKECMDGOALS),all)),)
 $(error board $(BOARD) has a first image only: make first BOARD=$(BOARD) (spec/first.md); the full firmware for the emulator: make trial BOARD=$(BOARD))
-endif
-ifeq ($(STANDIN),)
-$(error board/$(BOARD)/board.mk does not set STANDIN (the board whose files a link takes for the missing ones))
 endif
 else ifneq ($(filter trial trial-board,$(MAKECMDGOALS)),)
 $(error make trial is for a board with FIRST_ONLY := 1 in its board.mk: board $(BOARD) has real images)
@@ -194,9 +192,9 @@ AS      := $(SDCC_BIN)/sdas8051
 # equals a fresh generation)
 MODULES_MK := $(wildcard mk/modules.mk)
 include mk/modules.mk
-# goals link and trial of a FIRST_ONLY board: the sources and headers of the board that do not exist yet are those of the
-# board STANDIN
-ifeq ($(FIRST_ONLY),1)
+# goals link and trial of a FIRST_ONLY board that names a board STANDIN: the sources and headers of the board that do not
+# exist yet are those of that one
+ifneq ($(and $(filter 1,$(FIRST_ONLY)),$(STANDIN)),)
 standin = $(foreach s,$(1),$(if $(wildcard $(s)),$(s),$(patsubst board/$(BOARD)/%,board/$(STANDIN)/%,$(s))))
 $(foreach l,CSRCS HICODE_SRCS HICONST_SRCS $(foreach n,1 2 3 4 5 6 7,BANK$(n)_SRCS),$(eval $(l) := $$(call standin,$$($(l)))))
 STANDIN_HDRS := $(foreach h,$(wildcard board/$(STANDIN)/*.h),$(if $(wildcard board/$(BOARD)/$(notdir $(h))),,$(h)))
@@ -261,11 +259,11 @@ CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm \
 	$(if $(filter svc/svc_upd.c,$(CSRCS)),-DSILMA_UPD=1) \
 	$(if $(filter 1-0,$(DEBUG)-$(MODULES_EXTRAS)),-DSILMA_NO_EXTRAS=1) $(if $(filter hal/led_soft.c,$(CSRCS)),,-DSILMA_NO_LEDS=1) \
 	$(if $(filter hal/bl_hw.c,$(CSRCS)),-DSILMA_BL_HW=1 $(if $(filter hal/led_soft.c,$(CSRCS)),-DSILMA_LED1_SOFT=1)) $(if $(filter 1,$(DARK)),-DBOARD_LIGHT_DARK=1) \
-	$(if $(filter 1,$(FIRST_ONLY)),-DSILMA_STANDIN=1 -Iboard/$(STANDIN))
+	$(if $(filter 1,$(FIRST_ONLY)),$(if $(STANDIN),-DSILMA_STANDIN=1 -Iboard/$(STANDIN)))
 # SILMA_NO_EXTRAS: a DEBUG build whose module list has no bench studies (condition extras of spec/build/modules.tsv);
 # SILMA_BL_HW: the backlight by a PWM of the chip (condition hwpwm, spec/backlight.md BLD.METHOD); BOARD_LIGHT_DARK: make
 # trial DARK=1, everything but the backlight's enable (board_pins.h); SILMA_LED1_SOFT: the backlight has the PWM of the red LED
-# SILMA_NO_LEDS: a module list without the LED drivers; SILMA_STANDIN: the goals link and trial of a FIRST_ONLY board
+# SILMA_NO_LEDS: a module list without the LED drivers; SILMA_STANDIN: a build with files of the board STANDIN
 # SILMA_UPD: the build links the image's updater (svc/svc_upd.c: module table rows l1b, spec/update/protocol.md
 # UP.T.IMAGE); without it the DDC/CI service and the flash engine compile no part of it
 # The build id changes with every source change. Only the modules of BUILD_ID_SRCS get it: the others' compile
@@ -1138,7 +1136,7 @@ $(GATES)/PASS: $(LNK)/silma.ihx $(GEN)/nw_rules.json $(GEN)/dbg_tables.json $(GE
 	@mkdir -p $(GATES)
 	rm -f $@
 	SDCC_BIN=$(SDCC_BIN) CHIP=$(CHIP) BOARD=$(BOARD) PANEL=$(PANEL) LAYOUT=$(LAYOUT) CFLAGS='$(CFLAGS)' PYTHON=$(PYTHON) SILMA_JOBS=$(SILMA_JOBS) \
-		STANDIN=$(STANDIN) CRT0_FIRST=$(CRT0_FIRST) CRT0_MAPPED=$(CRT0_MAPPED) \
+		TRIAL=$(filter 1,$(FIRST_ONLY)) CRT0_FIRST=$(CRT0_FIRST) CRT0_MAPPED=$(CRT0_MAPPED) \
 		SILMA_CACHE_MODE=$(CACHE_MODE) SILMA_GATE_CACHE_MODE=$(GATE_CACHE_MODE) SILMA_CACHE_DIR=$(SILMA_CACHE_DIR) \
 		tools/gates/run_gates.sh $(B) \
 		'$(CSRCS)' '$(ASRCS)'
@@ -2142,7 +2140,7 @@ $(HT)/test_svc_dp_dbg: tests/host/test_svc_dp.c svc/svc_dp.c lib/xcopy.c svc/svc
 
 # the shared receive path under a silent DP source: the DP receiver service, its verbs, the receiver driver and the
 # training answer on a register model; a link setting alone or a source gone in a training gives the path back
-$(HT)/test_dp_path: tests/host/test_dp_path.c svc/svc_dp.c ip/dp_rx/in_dp.c ip/dp_rx/dp_rx.c ip/dp_rx/dp_rx.h ip/dp_rx/dp_caps.c ip/dp_rx/dp_caps.h ip/dp_rx/dp_lane.h lib/dp_sink.c \
+$(HT)/test_dp_path: tests/host/test_dp_path.c svc/svc_dp.c svc/svc_dp_hdr.c ip/dp_rx/dp_sdp.c ip/dp_rx/dp_sdp.h ip/dp_rx/in_dp.c ip/dp_rx/dp_rx.c ip/dp_rx/dp_rx.h ip/dp_rx/dp_caps.c ip/dp_rx/dp_caps.h ip/dp_rx/dp_lane.h lib/dp_sink.c \
 		ip/dp_rx/dp_stream.c ip/dp_rx/dp_stream.h ip/ddc/ddc_dp.c ip/ddc/ddc.h board/$(BOARD)/edid_bytes.c board/$(BOARD)/edid_feat.c lib/edid_feat.c lib/edid_feat.h board/$(BOARD)/board.h ip/measure/measure.h lib/dp_clk.c lib/dp_clk.h lib/long_div.c \
 		lib/dp_sink.h lib/dp_msa.c lib/dp_msa.h lib/dpcd.h lib/xcopy.c svc/svc.h kernel/k.h ip/in/in.h ip/typec/typec.h lib/pd.h \
 		lib/seq.h hal/reg.h chip/$(CHIP)/fields.h $(HTHDRS)

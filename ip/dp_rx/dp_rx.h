@@ -88,6 +88,15 @@ void dprx_poll(void) BANKED;
 void dprx_defer(void) BANKED;
 
 /**
+ * dprx_link_end() - the link ends by our own word, whatever its lanes say
+ *
+ * Before an HPD low: the next dprx_poll() writes status bytes of 0. A source that trains right
+ * after the pulse, in a long pass, read "done" of the link before it and stopped.
+ * Context: main, after dprx_aux_on().
+ */
+void dprx_link_end(void) BANKED;
+
+/**
  * dprx_path_hdmi() - the shared receive path select back to HDMI
  *
  * A link setting the answer accepts takes the path to DP; this writes it back to HDMI, the value
