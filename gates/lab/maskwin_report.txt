@@ -1,0 +1,17 @@
+field isr_exint1 X 0xD751-0xD752
+field isr_exint1 X 0xD820-0xD827
+field isr_exint1 X 0xD8A0-0xD8A7
+field isr_exint1 X 0xD8B8-0xD8B9
+field isr_exint1 X 0xE993-0xE994
+field isr_exint1 X 0xE995-0xE996
+field isr_exint1 X 0xE998-0xE999
+field isr_exint1 X 0xE99A-0xE99B
+field isr_exint1 D 0x001B-0x001C
+field isr_exint1 D 0x001D-0x001E
+field isr_timer2 D 0x000A-0x000D
+field isr_timer2 D 0x000E-0x000F
+field isr_timer2 X 0xD804-0xD807
+field isr_timer2 X 0xD81C-0xD81F
+reread kernel_tick:_k_now16 DATA 0x000A-0x000D
+reread kernel_tick:_k_now32 DATA 0x000A-0x000D
+# maskwin: 14 multi-byte fields written by returning handlers (isr_exint0 0, isr_exint1 10, isr_timer2 4); 4 multi-byte reads by interruptible code checked (2 by the re-read rule); ET2 by main never cleared; 241 accesses not followed; 261 table rows; 0 violations

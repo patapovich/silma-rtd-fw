@@ -1,0 +1,2 @@
+WARN  SILMA_CLEANROOM_INDEX not set: identifier and 6-gram checks skipped (public checks only)
+# gate_cleanroom: 1141 files, index absent, 0 findings
